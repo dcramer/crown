@@ -897,6 +897,31 @@ export function peatStackStamp(seed: number): Doodad {
   return { pix: grounded(p), ax: 8, ay: 15 };
 }
 
+/**
+ * A boardwalk across a wet patch of the fen, a tile of it running east–west: grey old planks laid across, each its own
+ * length and a finger apart, the odd one gone, a runner's end showing dark in the gaps. Flat on the water: no ink round
+ * it, only the planks' shaded ends (rails along both edges read as a fence fallen flat).
+ */
+export function boardwalkStamps(): Doodad[] {
+  const PL = [0x2e2a24, 0x4a4238, 0x625848, 0x7a6e5a];
+  return [1, 2, 3].map((seed) => {
+    const p = new Pix(16, 16);
+    for (let x = 0; x < 16; x += 3) {
+      if (hash2(x, seed, 91) < 0.1) continue;
+      const top = 6 + (hash2(x, seed, 92) < 0.4 ? 1 : 0),
+        bot = 12 - (hash2(x, seed, 93) < 0.4 ? 1 : 0);
+      p.rect(x, top, 2, bot - top + 1, PL[2]);
+      p.rect(x, top, 2, 1, PL[3]);
+      p.rect(x, bot, 2, 1, PL[1]);
+      if (hash2(x, seed, 94) < 0.5) p.set(x + 1, top + 2 + Math.floor(hash2(x, seed, 95) * 3), PL[1]);
+      // the runners under it, glimpsed in the gap beside each plank
+      p.set(x + 2, 8, PL[0]);
+      p.set(x + 2, 11, PL[0]);
+    }
+    return { pix: p, ax: 8, ay: 15 };
+  });
+}
+
 /** An old stone row: a few low weathered stones, leaning, lichen on their lit sides. */
 export function stoneRowStamp(seed: number): Doodad {
   const p = new Pix(48, 18);

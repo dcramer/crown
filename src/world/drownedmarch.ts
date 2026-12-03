@@ -68,19 +68,21 @@ const DROWNED_MARCH: DuelSpec = {
     ],
     lairs: [
       [118, 142], // the Moot Isle, by the rich vein
-      [22, 70], // up the north island, short of the far bridge
+      [20, 86], // up the north island
       [190, 226], // the south island's far end
     ],
   },
   zones: {
     natural: [[68, 230], [60, 196]],
     lanes: [[34, 124], [150, 222], [40, 76], [176, 240], [70, 134]],
+    // a drawn layout picks three: any three hold one within a 130-second walk (the Empire's relics, mapcheck), since
+    // only the Moot Isle's and the south island's far end lie past it
     lairs: [
       { lair: [118, 142], vein: [116, 130] },
-      { lair: [22, 70], vein: [14, 54] },
+      { lair: [20, 86], vein: [14, 70] },
       { lair: [190, 226], vein: [204, 236] },
       { lair: [52, 104], vein: [40, 96] },
-      { lair: [150, 190], vein: [160, 200] },
+      { lair: [138, 202], vein: [160, 200] },
     ],
     villages: [[80, 236], [44, 126], [140, 194], [58, 92], [124, 220], [30, 92]],
     leys: [[66, 118], [126, 212], [86, 132], [130, 238], [20, 130]],

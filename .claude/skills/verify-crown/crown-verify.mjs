@@ -1691,6 +1691,8 @@ const JOURNEYS = {
       g.rig.jumpTo(w.pos.x, w.pos.z);
       return { f, ok };
     }, n);
+    const state = () => page.evaluate(() => ({ card: [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd), sel: window.game.selection.map((e) => e.key), workerIn: window.__ocWorker?.inside?.key ?? null, mode: window.input.mode?.kind ?? null, ghost: !!window.input.ghost, sites: window.game.players[window.game.localTeam].buildings.filter((b) => b.key === 'farm').length + window.game.players[window.game.localTeam].units.filter((u) => u.order.type === 'build' || u.orderQueue.some((o) => o.type === 'build')).length }));
+    // (with Shift, the state is read while it is still held, then again once it is let go)
     const place = async (t, shift) => {
       await frames(page, 6);
       const pt = await page.evaluate(({ tx, tz }) => { const s = window.input.toScreen({ x: (tx + 1) * 2, y: 0, z: (tz + 1) * 2 }); return { x: Math.round(s.x), y: Math.round(s.y) }; }, t);
@@ -1698,9 +1700,12 @@ const JOURNEYS = {
       await frames(page, 6);
       if (shift) await page.keyboard.down('Shift');
       await page.mouse.click(pt.x, pt.y);
-      if (shift) await page.keyboard.up('Shift');
       await frames(page, 10);
-      return page.evaluate(() => ({ card: [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd), mode: window.input.mode?.kind ?? null, sites: window.game.players[window.game.localTeam].buildings.filter((b) => b.key === 'farm').length + window.game.players[window.game.localTeam].units.filter((u) => u.order.type === 'build' || u.orderQueue.some((o) => o.type === 'build')).length }));
+      const held = await state();
+      if (!shift) return held;
+      await page.keyboard.up('Shift');
+      await frames(page, 6);
+      return { ...held, released: await state() };
     };
     const spots = await spot(3);
     j.expect(spots.ok.length >= 3, `three open spots near the worker (${spots.ok.length})`);
@@ -1709,9 +1714,15 @@ const JOURNEYS = {
     const queued = await place(spots.ok[0], true);
     await j.step('a House Shift-placed: the card', queued);
     j.expect(queued.card.includes('Build House') && queued.mode === 'build', `with Shift held, the build card and the placement stay (${queued.card}, ${queued.mode})`);
+    j.expect(queued.released.mode === null && !queued.released.ghost && !queued.released.card.includes('Build House'), `Shift let go, the placement ends: no ghost, the worker's own card (${queued.released.card}, ${queued.released.mode})`);
+    await page.locator('.card .cmd[data-cmd="Build Basic Structure"]').click();
+    await page.locator('.card .cmd[data-cmd="Build House"]').click();
+    await page.evaluate(() => { window.__ocWorker = window.game.selection[0]; });
     const placed = await place(spots.ok[1], false);
     await j.step('a second House placed without Shift: the card', placed);
-    j.expect(placed.mode === null && placed.card.includes('Build Basic Structure') && placed.card.includes('Move') && !placed.card.includes('Build House'), `after placing, the card is the worker's own (${placed.card})`);
+    // (by now the worker may have reached its first site and gone inside, out of the selection: then the card is the empty one)
+    const own = placed.workerIn ? placed.sel.length === 0 : placed.card.includes('Build Basic Structure') && placed.card.includes('Move');
+    j.expect(placed.mode === null && !placed.ghost && !placed.card.includes('Build House') && own, `after placing, the card is the worker's own, or the empty one once it went inside its site (${placed.card}, inside ${placed.workerIn})`);
   },
   async 'notice-stack'(j) {
     // at most three notices over the field, no holes as they run out, and the docked tip off the field's middle
@@ -2142,10 +2153,10 @@ const JOURNEYS = {
     s = await read();
     await j.step('P and a click: all patrol', s);
     j.expect(s.orders.every((o) => o.endsWith(':patrol')), `every unit patrols (${s.orders})`);
-    await page.keyboard.press('t');
+    await page.keyboard.press('h');
     await frames(page, 10);
     s = await read();
-    await j.step('T: Stand Ground', s);
+    await j.step('H: Stand Ground', s);
     j.expect(s.orders.every((o) => o.endsWith(':standGround')), `every fighter stands its ground, archers too, with ${s.active} on the card (${s.orders})`);
   },
   async 'pause-key'(j) {
@@ -2287,7 +2298,7 @@ const JOURNEYS = {
     const blink = await page.evaluate(() => ({ at: window.game.view.looks.blink.e === window.__foe, kind: window.game.view.looks.blink.kind, attacking: window.__army.some((u) => u.order.type === 'attack') }));
     await j.step('right-click on a foe', blink);
     j.expect(blink.at && blink.kind === 'enemy' && blink.attacking, `the foe blinks red and is attacked (${JSON.stringify(blink)})`);
-    await page.keyboard.press('f');
+    await page.keyboard.press('a');
     const a = await screen(at.x - 4, at.z + 6);
     await page.mouse.click(a.x, a.y);
     const amove = await cues();
@@ -2410,24 +2421,25 @@ const JOURNEYS = {
     await j.step('wheeled out, then Esc', { out: out.scale, esc });
     j.expect(out.scale === 1 && !(await open()) && esc.scale === zoom0 && Math.abs(esc.tx - down.tx) < 2 && Math.abs(esc.tz - down.tz) < 2, `Esc closes the table back to the view and zoom before the wheel-out (${esc.tx},${esc.tz} at ${esc.scale}, want ${down.tx},${down.tz} at ${zoom0})`);
   },
-  async 'classic-keys'(j) {
-    // the Classic preset (Settings): A attacks, S stops, H holds, P patrols; WASD no longer pan, the arrows still do;
-    // the card and the field manual show the keys that are live; Crown's again after
+  async 'hotkeys'(j) {
+    // the default keys are the modern standard: A attacks, S stops, H holds, P patrols; the arrows pan and WASD don't;
+    // the card and the field manual show the live keys; Settings' WASD preset moves the camera to WASD (F, X, T), and back
     const { page } = j;
     await JOURNEYS['start-battle'](j);
     const preset = async (v) => {
       await page.keyboard.press('F10');
       await page.click('[data-a=settings]');
       await page.waitForSelector('.shell-modal.settings', { state: 'visible' });
-      await page.click(`.shell-modal.settings [data-seg=preset] button[data-v=${v}]`);
+      const was = await page.getAttribute('.shell-modal.settings [data-seg=preset] button[aria-pressed=true]', 'data-v');
+      if (v) await page.click(`.shell-modal.settings [data-seg=preset] button[data-v=${v}]`);
       const note = await page.textContent('.shell-modal.settings .preset-note');
       await page.click('.shell-modal.settings .close');
       await page.waitForSelector('.shell-modal.settings', { state: 'detached', timeout: 5_000 }).catch(() => {});
       await page.keyboard.press('Escape').catch(() => {});
       await frames(page, 4);
-      return note;
+      return { was, note };
     };
-    const note = await preset('classic');
+    const first = await preset();
     await page.evaluate(() => {
       const g = window.game, p = g.players[g.localTeam], seat = p.buildings.find((b) => b.def.seat);
       window.__army = [0, 1, 2].map((i) => g.spawnUnit('melee', p.team, p.faction, seat.cx + 8 + i * 1.5, seat.cz + 8));
@@ -2437,8 +2449,8 @@ const JOURNEYS = {
     await frames(page, 6);
     const keys = () => page.$$eval('button.cmd[data-cmd]', (bs) => Object.fromEntries(bs.map((b) => [b.dataset.cmd, b.querySelector('kbd')?.textContent ?? ''])));
     const card = await keys();
-    await j.step('Classic chosen in Settings', { note, card });
-    j.expect(/A attacks, S stops, H holds/.test(note ?? ''), `Settings says what Classic means (${note})`);
+    await j.step('the default keys', { ...first, card });
+    j.expect(first.was === 'standard' && /A attacks, S stops, H holds/.test(first.note ?? ''), `Settings opens on Standard and says what it means (${first.was}: ${first.note})`);
     j.expect(card.Attack === 'A' && card.Stop === 'S' && card['Stand Ground'] === 'H' && card.Patrol === 'P', `the card shows A, S, H and P (${JSON.stringify(card)})`);
     await page.keyboard.press('a');
     const mode = await page.evaluate(() => window.input.mode?.kind);
@@ -2459,29 +2471,37 @@ const JOURNEYS = {
     j.expect(held, 'H holds them');
     j.expect(stopped, 'S stops them');
     // the camera: W held does nothing, the up arrow pans
-    const c0 = await cam(page);
-    await page.keyboard.down('w');
-    await page.waitForTimeout(400);
-    await page.keyboard.up('w');
-    const c1 = await cam(page);
-    await page.keyboard.down('ArrowUp');
-    await page.waitForTimeout(400);
-    await page.keyboard.up('ArrowUp');
-    const c2 = await cam(page);
-    await j.step('W and the up arrow held', { c0, c1, c2 });
-    j.expect(Math.abs(c1.tz - c0.tz) < 0.5, `W no longer pans (${c0.tz} → ${c1.tz})`);
-    j.expect(c2.tz < c1.tz - 2, `the up arrow still pans (${c1.tz} → ${c2.tz})`);
+    const hold = async (key) => {
+      const c0 = await cam(page);
+      await page.keyboard.down(key);
+      await page.waitForTimeout(400);
+      await page.keyboard.up(key);
+      return c0.tz - (await cam(page)).tz;
+    };
+    const w = await hold('w'), up = await hold('ArrowUp');
+    await j.step('W and the up arrow held', { w, up });
+    j.expect(Math.abs(w) < 0.5, `W doesn't pan (${w})`);
+    j.expect(up > 2, `the up arrow pans (${up})`);
     await page.keyboard.press('F1');
     await page.waitForSelector('.modal.help:not(.hidden)', { state: 'visible' });
     const manual = await page.textContent('.modal.help');
     await page.keyboard.press('Escape');
-    j.expect(/M \/ S \/ A \/ P \/ H/.test(manual) && /Arrows, screen edge/.test(manual) && !/WASD/.test(manual), 'the field manual lists the Classic keys');
-    await preset('crown');
+    j.expect(/M \/ S \/ A \/ P \/ H/.test(manual) && /Arrows, screen edge/.test(manual) && !/WASD/.test(manual), 'the field manual lists the standard keys');
+    // the WASD preset: the camera on WASD, the orders on F, X and T
+    const wasd = await preset('wasd');
+    await page.evaluate(() => window.input.setSelection([]));
+    const w2 = await hold('w');
     await page.evaluate(() => window.input.setSelection(window.__army));
     await frames(page, 4);
-    const crown = await keys();
-    await j.step("Crown's keys again", { card: crown });
-    j.expect(crown.Attack === 'F' && crown.Stop === 'X' && crown['Stand Ground'] === 'T', `back to F, X and T (${JSON.stringify(crown)})`);
+    const card2 = await keys();
+    await j.step('the WASD preset', { note: wasd.note, card: card2, w: w2 });
+    j.expect(/F attacks/.test(wasd.note ?? '') && card2.Attack === 'F' && card2.Stop === 'X' && card2['Stand Ground'] === 'T', `F, X and T on the card (${JSON.stringify(card2)})`);
+    j.expect(w2 > 2, `W pans (${w2})`);
+    await preset('standard');
+    await frames(page, 4);
+    const card3 = await keys();
+    await j.step('Standard again', { card: card3 });
+    j.expect(card3.Attack === 'A' && card3.Stop === 'S', `back to A and S (${JSON.stringify(card3)})`);
   },
   async 'field-bars'(j) {
     // the field's bars: a crowd's selection marked by thin bars, not a box each; the setting's four choices;

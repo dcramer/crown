@@ -7,7 +7,8 @@
  *
  * Handoff (see docs/ART-AUDIT.md): `treeStamps()` gives standalone trees; `woodStamps()` pools of
  * crowns without trunk or shadow, for the inside of a wood, stamped north→south so crowns overlap
- * into one mass. Anchor (ax, ay) sits on the centre of the tree's tile, at the foot of the trunk.
+ * into one mass, and the whole trees, bare trees and saplings that break a wood's rim. Anchor (ax, ay)
+ * sits on the centre of the tree's tile, at the foot of the trunk.
  */
 import { Pix, hash2, vnoise } from './Pix';
 import { bayer } from './palette';
@@ -31,6 +32,12 @@ const W = 28,
  * of drawing this colour, so shadows are solid and soft-edged rather than a checkerboard.
  */
 export const SHADOW = 0x1a2416;
+/**
+ * Snow lying on boughs, lit and in shade. Greys, not greens, so the winter theme reads them as snow on a crown
+ * rather than as a crown (terrainPalette.ts `winter`); blue-grey, never white (ART-DIRECTION).
+ */
+const SNOW_LIT = 0xa6aeb8,
+  SNOW_SHADE = 0x7a8492;
 
 /** Pick a ramp step for a lighting value 0..1 with a 4×4 ordered dither between steps. */
 function step(r: Ramp, v: number, x: number, y: number) {
@@ -139,8 +146,7 @@ export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, se
  * left flank, a mid front and a dark right flank, with its drooping hem on the darkest step and
  * ragged tips, so each pine in a wood reads as a tree (a dithered blend read as a dark mush).
  */
-function conifer(p: Pix, cx: number, top: number, base: number, halfW: number, ramp: Ramp, seed: number) {
-  const tiers = 4;
+function conifer(p: Pix, cx: number, top: number, base: number, halfW: number, ramp: Ramp, seed: number, tiers = 4, snow = false) {
   const H = base - top;
   const n = ramp.length - 1;
   for (let y = top; y <= base; y++) {
@@ -164,6 +170,16 @@ function conifer(p: Pix, cx: number, top: number, base: number, halfW: number, r
       // (a hem dark all the way across ruled the wood into lines: only its shaded half drops)
       if (u > 0.82 || (tt > 0.82 && u > -0.3)) k = 0;
       else if (tt > 0.82) k = Math.min(k, 1);
+      // (each tier's top catches the light across its lit half, a bough seen from above: lit only down its
+      // flank, a pinewood read as vertical bands)
+      else if (tt < 0.18 && u < 0.4) k = Math.max(k, u < -0.1 ? n : n - 1);
+      // snow lies on the upper tiers' tops, each its own length, thinning into the shade and lower down (on every
+      // tier alike a pinewood went to rows of white dashes)
+      const reach = (hash2(tier, 1, seed + 6) - 0.4) * (1.3 - tier / tiers);
+      if (snow && u < reach && (tt < 0.24 || (tier === 0 && tt < 0.5)) && hash2(x, y, seed + 5) < (u < -0.2 ? 0.95 : 0.6)) {
+        p.set(x, y, u < -0.2 ? SNOW_LIT : SNOW_SHADE);
+        continue;
+      }
       p.set(x, y, ramp[Math.max(0, Math.min(n, k))]);
     }
   }
@@ -185,14 +201,72 @@ function deadTree(p: Pix, cx: number, foot: number, ramp: Ramp) {
   }
 }
 
+/**
+ * A tree bare for the winter: a trunk forking into three or four limbs that fan up and out and fork again, a haze
+ * of fine twigs filling the crown's outline, snow along the tops of the limbs. Thin enough that the ground shows
+ * through, so a wood of them has depth; dense enough at the twigs that it still reads as a tree.
+ */
+function bare(seed: number, h: number, ramp: Ramp, snow: boolean, shadow: boolean): Pix {
+  const p = new Pix(W, H);
+  if (shadow) castShadow(p, AX + 3, AY, 3 + h * 0.2, 2);
+  const tH = Math.round(h * 0.34);
+  const fork = AY - tH;
+  // the crown's outline, which the twigs fill
+  const rx = Math.min(12, h * 0.46),
+    ry = (h - tH) * 0.52,
+    ey = fork - ry * 0.95;
+  const limbs = new Pix(W, H);
+  for (let y = Math.floor(ey - ry); y <= ey + ry; y++)
+    for (let x = Math.floor(AX - rx); x <= AX + rx; x++) {
+      const d = ((x + 0.5 - AX) / rx) ** 2 + ((y + 0.5 - ey) / ry) ** 2;
+      if (d < 1 && (x + y) % 2 === 0 && hash2(x, y, seed + 40) < 0.62 - d * 0.4) limbs.set(x, y, ramp[0]);
+    }
+  trunk(p, AX, AY, tH, h > 18 ? 3 : 2, ramp);
+  const branch = (x: number, y: number, a: number, len: number, d: number, k: number) => {
+    const x1 = x + Math.cos(a) * len,
+      y1 = y + Math.sin(a) * len;
+    limbs.line(x, y, x1, y1, ramp[d > 1 ? 2 : 1]);
+    if (d > 1 && h > 18) limbs.line(x - 1, y, x1 - 1, y1, ramp[2]);
+    if (!d) return;
+    for (const s of [-1, 1]) branch(x1, y1, a + s * (0.35 + hash2(seed, k * 2 + s, 32) * 0.3), len * 0.58, d - 1, k * 3 + s + 2);
+  };
+  const n = hash2(seed, 1, 30) < 0.5 ? 3 : 4;
+  for (let j = 0; j < n; j++) {
+    const a = -Math.PI / 2 + (j / (n - 1) - 0.5) * 1.5 + (hash2(seed, j, 33) - 0.5) * 0.3;
+    branch(AX, fork, a, ry * (1.05 + hash2(seed, j, 34) * 0.25) * (j === 0 || j === n - 1 ? 0.8 : 1), 2, j + 1);
+  }
+  if (snow)
+    for (let y = 1; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const c = limbs.col(x, y);
+        // (on the main limbs only: snow on every twig read at 3× as white specks across the wood)
+        if (c === ramp[2] && y < fork && !limbs.has(x, y - 1) && hash2(x, y, seed + 36) < 0.7) limbs.set(x, y - 1, x <= AX ? SNOW_LIT : SNOW_SHADE);
+      }
+  p.blit(limbs, 0, 0);
+  return p;
+}
+
+/** Snow on a broadleaf crown: along its upper rim and over the lit tufts, so it reads as boughs under snow. */
+function snowOn(c: Pix, ramp: Ramp, seed: number) {
+  const lit = new Set([ramp[ramp.length - 1], ramp[ramp.length - 2]]);
+  const q = c.clone();
+  for (let y = 0; y < c.h; y++)
+    for (let x = 0; x < c.w; x++) {
+      if (!c.has(x, y)) continue;
+      const rim = !c.has(x, y - 1) || !c.has(x, y - 2);
+      const top = lit.has(c.col(x, y));
+      if ((rim && hash2(x, y, seed) < 0.8) || (top && hash2(x >> 1, y, seed + 1) < 0.75)) q.set(x, y, top || x < c.w / 2 ? SNOW_LIT : SNOW_SHADE);
+    }
+  c.px.set(q.px);
+}
 
 /**
  * A broadleaf crown's clumps from a seed: a central mass of radius about `r` (7 a sapling, 12 a
- * great oak) ringed by five to seven lobes, set above the trunk's foot.
+ * great oak) ringed by five to seven lobes, set `lift` above the trunk's foot.
  */
-function clumpsFor(seed: number, r: number): [number, number, number][] {
+function clumpsFor(seed: number, r: number, lift = 6): [number, number, number][] {
   const cx = AX + (hash2(seed, 9, 7) - 0.5) * 2,
-    cy = Math.max(r + 1, AY - 6 - r);
+    cy = Math.max(r + 1, AY - lift - r);
   const out: [number, number, number][] = [[cx, cy, r * 0.7]];
   const n = 5 + Math.floor(hash2(seed, 1, 7) * 3);
   for (let i = 0; i < n; i++) {
@@ -203,87 +277,132 @@ function clumpsFor(seed: number, r: number): [number, number, number][] {
   return out;
 }
 
-/** One broadleaf tree of radius `r`: crown, and for a lone tree its trunk and shadow. */
-function broadleaf(seed: number, r: number, ramp: Ramp, opts: { trunk: boolean; shadow: boolean }): Pix {
+/**
+ * One broadleaf tree of radius `r`: crown, and for a lone tree its trunk and shadow. `lift` is how much trunk
+ * shows under the crown (a sapling's is short); `snow` lays snow on the crown.
+ */
+function broadleaf(seed: number, r: number, ramp: Ramp, opts: { trunk: boolean; shadow: boolean; snow?: boolean; lift?: number }): Pix {
   const p = new Pix(W, H);
-  if (opts.shadow) castShadow(p, AX + 4, AY, r * 0.85, 3);
+  const lift = opts.lift ?? 6;
+  if (opts.shadow) castShadow(p, AX + 4, AY, r * 0.85, r > 6 ? 3 : 2);
   if (opts.trunk) {
-    trunk(p, AX, AY, 9, 3, CANOPY.bark);
+    trunk(p, AX, AY, lift + 3, r > 6 ? 3 : 2, CANOPY.bark);
     // a fork into the crown, so a lone tree has a silhouette under its leaves
-    p.line(AX - 1, AY - 8, AX - 3, AY - 11, CANOPY.bark[1]);
-    p.line(AX + 1, AY - 8, AX + 3, AY - 12, CANOPY.bark[0]);
+    if (r > 6) {
+      p.line(AX - 1, AY - lift - 2, AX - 3, AY - lift - 5, CANOPY.bark[1]);
+      p.line(AX + 1, AY - lift - 2, AX + 3, AY - lift - 6, CANOPY.bark[0]);
+    }
   }
-  crown(p, clumpsFor(seed, r), ramp, 40 + seed * 7);
+  const c = new Pix(W, H);
+  crown(c, clumpsFor(seed, r, lift), ramp, 40 + seed * 7);
+  if (opts.snow) snowOn(c, ramp, 50 + seed);
+  p.blit(c, 0, 0);
   return p;
 }
 
-/** A pine of a given height and spread. */
-function pine(top: number, halfW: number, ramp: Ramp, seed: number, standing: boolean): Pix {
+/** A pine: `top` is the spire's row (0 the tallest), `halfW` its spread, `tiers` its boughs. */
+function pine(top: number, halfW: number, ramp: Ramp, seed: number, standing: boolean, snow = false, tiers = 4): Pix {
   const p = new Pix(W, H);
+  const stem = top > 14 ? 2 : 4;
   if (standing) {
     castShadow(p, AX + 3, AY, halfW * 0.8, 2.5);
-    trunk(p, AX, AY, 4, 2, CANOPY.bark);
+    trunk(p, AX, AY, stem, 2, CANOPY.bark);
   }
-  conifer(p, AX, top, AY - (standing ? 3 : 2), halfW, ramp, seed);
+  conifer(p, AX, top, AY - (standing ? stem - 1 : 2), halfW, ramp, seed, tiers, snow);
   return p;
 }
 
-let trees: Stamp[] | null = null;
+/**
+ * The crowns' ramps. Under snow a value darker: the winter theme turns a crown's lit greens to snow, and with the
+ * snow now laid on the boughs a whole pinewood went one grey; dark spruce under its own snow reads as a wood.
+ */
+function canopy(snow: boolean) {
+  if (!snow) return CANOPY;
+  const dim = (r: Ramp) => r.map((c) => (Math.round(((c >> 16) & 255) * 0.68) << 16) | (Math.round(((c >> 8) & 255) * 0.68) << 8) | Math.round((c & 255) * 0.68));
+  return { ...CANOPY, broadleaf: dim(CANOPY.broadleaf), conifer: dim(CANOPY.conifer), olive: dim(CANOPY.olive), olivePine: dim(CANOPY.olivePine) };
+}
+
+const trees = new Map<boolean, Stamp[]>();
 
 /**
  * Standalone trees, 28×32 stamps anchored at the foot of the trunk: [0..2] broadleaf, [3] autumn,
- * [4..5] pines, [6] dead.
+ * [4..5] pines, [6] dead. `snow` lays snow on their boughs.
  */
-export function treeStamps(): Stamp[] {
-  if (trees) return trees;
+export function treeStamps(snow = false): Stamp[] {
+  const had = trees.get(snow);
+  if (had) return had;
+  const K = canopy(snow);
   const out: Pix[] = [
-    broadleaf(1, 10, CANOPY.broadleaf, { trunk: true, shadow: true }),
-    broadleaf(2, 9, CANOPY.broadleaf, { trunk: true, shadow: true }),
-    broadleaf(3, 11, CANOPY.broadleaf, { trunk: true, shadow: true }),
-    broadleaf(4, 10, CANOPY.autumn, { trunk: true, shadow: true }),
-    pine(2, 9, CANOPY.conifer, 70, true),
-    pine(5, 8, CANOPY.conifer, 71, true),
+    broadleaf(1, 10, K.broadleaf, { trunk: true, shadow: true, snow }),
+    broadleaf(2, 9, K.broadleaf, { trunk: true, shadow: true, snow }),
+    broadleaf(3, 11, K.broadleaf, { trunk: true, shadow: true, snow }),
+    broadleaf(4, 10, K.autumn, { trunk: true, shadow: true, snow }),
+    pine(2, 9, K.conifer, 70, true, snow),
+    pine(5, 8, K.conifer, 71, true, snow),
   ];
   const dead = new Pix(W, H);
   castShadow(dead, AX + 3, AY, 6, 2);
   deadTree(dead, AX, AY, CANOPY.dead);
   out.push(dead);
-  trees = out.map((pix) => ({ pix, ax: AX, ay: AY }));
-  return trees;
+  const st = out.map((pix) => ({ pix, ax: AX, ay: AY }));
+  trees.set(snow, st);
+  return st;
 }
 
-/** Crowns for the inside of a wood, without trunk or shadow, by kind; stamped north→south. */
+/** A wood's trees by kind: crowns for its inside (no trunk or shadow, stamped north→south), whole trees for its rim. */
 export interface Wood {
   broad: Stamp[];
+  /** Pines by size: `bigPine` one to a tile, `pine` two, `smallPine` three, so a pinewood has no one height. */
   pine: Stamp[];
+  bigPine: Stamp[];
+  smallPine: Stamp[];
   olive: Stamp[];
   rust: Stamp[];
   olivePine: Stamp[];
+  /** Whole trees (trunk and shadow) for the rim, sapling to full: smaller than a lone tree, so the edge steps. */
+  edge: Stamp[];
+  edgePine: Stamp[];
+  /** Bare trees, whole (the Winterfold's broadleaves). */
+  bare: Stamp[];
+  /** Saplings at a wood's foot on the open ground: shorter than a man, so one stands over them. */
+  saplings: Stamp[];
 }
-let wood: Wood | null = null;
+const woods = new Map<boolean, Wood>();
 
 /**
  * Pools of crowns, so a wood is many trees: broadleaf crowns from saplings to a few great oaks
  * that break the rhythm, pines of several heights and spreads, and the odd crown of another green.
+ * `snow` lays snow on every bough (the Winterfold).
  */
-export function woodStamps(): Wood {
+export function woodStamps(snow = false): Wood {
+  let wood = woods.get(snow);
   if (wood) return wood;
+  const K = canopy(snow);
   const st = (pix: Pix): Stamp => ({ pix, ax: AX, ay: AY });
   const radii = [8, 9, 9, 10, 10, 10, 11, 12];
+  const crownOf = (seed: number, r: number, ramp: Ramp) => st(broadleaf(seed, r, ramp, { trunk: false, shadow: false, snow }));
+  // [top, halfW, tiers]
+  const pines = (sizes: number[][], seed: number, ramp: Ramp, standing = false) => sizes.map(([t, w, k], i) => st(pine(t, w, ramp, seed + i, standing, snow, k ?? 4)));
   wood = {
-    broad: radii.map((r, i) => st(broadleaf(10 + i, r, CANOPY.broadleaf, { trunk: false, shadow: false }))),
+    broad: radii.map((r, i) => crownOf(10 + i, r, K.broadleaf)),
     // (tops 0..9: a pinewood of one height read as wallpaper; a few tall pines stand above it)
-    pine: [
-      [4, 9],
-      [7, 7],
-      [9, 6],
-      [0, 10],
-      [5, 8],
-      [2, 9],
-    ].map(([t, w], i) => st(pine(t, w, CANOPY.conifer, 80 + i, false))),
-    olive: [9, 11].map((r, i) => st(broadleaf(30 + i, r, CANOPY.olive, { trunk: false, shadow: false }))),
-    rust: [st(broadleaf(40, 10, CANOPY.autumn, { trunk: false, shadow: false }))],
-    olivePine: [st(pine(5, 8, CANOPY.olivePine, 73, false))],
+    pine: pines([[4, 9], [7, 7], [9, 6], [0, 10], [5, 8], [2, 9]], 80, K.conifer),
+    bigPine: pines([[0, 12, 5], [1, 11, 5], [0, 11, 5]], 90, K.conifer),
+    smallPine: pines([[11, 6, 3], [13, 6, 3], [15, 5, 3], [10, 7, 3]], 95, K.conifer),
+    olive: [9, 11].map((r, i) => crownOf(30 + i, r, K.olive)),
+    rust: [crownOf(40, 10, K.autumn)],
+    olivePine: pines([[5, 8]], 73, K.olivePine),
+    edge: [6, 7, 8, 8, 9].map((r, i) => st(broadleaf(60 + i, r, i === 3 ? K.olive : K.broadleaf, { trunk: true, shadow: true, snow, lift: r < 8 ? 5 : 6 }))),
+    edgePine: pines([[6, 8], [9, 7], [12, 6, 3], [3, 9, 5]], 100, K.conifer, true),
+    bare: [24, 21, 18, 15].map((h, i) => st(bare(110 + i, h, CANOPY.bark, snow, true))),
+    saplings: [
+      st(pine(19, 4, K.conifer, 120, true, snow, 3)),
+      st(pine(17, 5, K.conifer, 121, true, snow, 3)),
+      st(broadleaf(122, 4, K.broadleaf, { trunk: true, shadow: true, snow, lift: 3 })),
+      st(broadleaf(123, 5, K.olive, { trunk: true, shadow: true, snow, lift: 3 })),
+      st(bare(124, 11, CANOPY.bark, snow, true)),
+    ],
   };
+  woods.set(snow, wood);
   return wood;
 }

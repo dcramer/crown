@@ -6,7 +6,10 @@
  *  - share: the team-coloured part of the sprite's opaque pixels (team = what changes with the seat);
  *  - 3×3:   whether the team colour holds a solid 3×3 patch (in at least a quarter of the facings);
  *  - ΔE:    how far the team colour sits from the sprite's own body ramp once graded (CIELAB ΔE76, the median over
- *           team pixels of the distance to the nearest of the colours making up the body, ink left out).
+ *           team pixels of the distance to the nearest of the colours making up the body, ink left out);
+ *  - hue:   whether the seat's colour on the sprite is the seat's colour everywhere else (the lobby chip, HUD,
+ *           minimap: TEAM_CSS), as the CIELAB hue of its team pixels' mean against the chip's, graded by day; and
+ *           whether any two seats wear colours too close to tell apart on that sprite (ΔE of the two means).
  *
  * A sprite is flagged when any seat, by day or night, falls under the bar. The bar was tuned by eye on the worst
  * cases (docs/ART-AUDIT.md §20, round 6): a unit's share 10%, a 3×3 patch, a ΔE of 20. A building is many times a
@@ -15,6 +18,7 @@
  * build list are judged; the world's creatures and sites are measured and listed.
  *
  *   node tools/audit/teamcheck.mjs --url http://localhost:5281 [--json out.json] [--md out.md] [--f crown,horn]
+ *     [--cb]                            the colour-blind side colours (Settings) instead of the usual ones
  *     [--sheet out.png [--buildings]]   a contact sheet: each sprite's eight seats by day, then at night (units at 3×, buildings at 2×)
  */
 import { chromium } from 'playwright-core';
@@ -27,13 +31,15 @@ const opt = (k, d) => {
 };
 const base = opt('--url', process.env.CROWN_URL ?? 'http://localhost:5281');
 const only = opt('--f', '');
-const BAR = { share: Number(opt('--share', '0.1')), bshare: Number(opt('--bshare', '0.02')), banner: Number(opt('--banner', '24')), dE: Number(opt('--de', '20')) };
+const BAR = { share: Number(opt('--share', '0.1')), bshare: Number(opt('--bshare', '0.02')), banner: Number(opt('--banner', '24')), dE: Number(opt('--de', '20')), hue: Number(opt('--hue', '30')), apart: Number(opt('--apart', '15')) };
 
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const b = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
 const p = await b.newPage({ viewport: { width: 800, height: 600 } });
 p.on('pageerror', (err) => console.error('pageerror:', err.message));
 await p.routeWebSocket(/./, () => {});
+// --cb: the colour-blind side colours (Settings), read by pixel/palette.ts once per page load
+if (args.includes('--cb')) await p.addInitScript(() => localStorage.setItem('crown.settings.v1', JSON.stringify({ colourBlind: true })));
 await p.goto(`${base}/?play=1&f=crown&e=horn&d=easy&seed=7`);
 await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
 
@@ -160,6 +166,13 @@ const out = await p.evaluate(
       return out;
     }
 
+    const { TEAM_CSS } = await import('/src/pixel/palette.ts');
+    const CHIP = TEAM_CSS.slice(0, 8).map((css) => {
+      const n = parseInt(css.slice(1), 16);
+      return lab((n >> 16) & 255, (n >> 8) & 255, n & 255);
+    });
+    // a chip's chroma: a near-grey side (the colour-blind black) has no hue to hold
+    const CHIP_C = CHIP.map((L) => Math.hypot(L[1], L[2]));
     const results = [];
     const sheetRows = [];
     for (const f of peoples) {
@@ -290,7 +303,10 @@ const out = await p.evaluate(
                 return m;
               })
               .sort((a, b) => a - b);
-            res[light] = { share: N ? T / N : 0, sq, facings: fr.length, big, dE: dE.length ? dE[dE.length >> 1] : 0 };
+            // the team pixels' mean, the median-lightness half (the colour a glance takes, not its ink or glint)
+            const mid = tl.slice().sort((a, b) => a[0] - b[0]).slice(tl.length >> 2, tl.length - (tl.length >> 2));
+            const mean = mid.length ? [0, 1, 2].map((c) => mid.reduce((s, L) => s + L[c], 0) / mid.length) : null;
+            res[light] = { share: N ? T / N : 0, sq, facings: fr.length, big, dE: dE.length ? dE[dE.length >> 1] : 0, mean };
           });
           pi += fr.length;
           per.push(res);
@@ -305,6 +321,25 @@ const out = await p.evaluate(
             dE: Math.min(...per.map((r) => r[light].dE)),
             dEseat: per.map((r) => r[light].dE).indexOf(Math.min(...per.map((r) => r[light].dE))),
           };
+        // the seats' colours on this sprite: each against its chip, and the closest two against each other
+        const hueOff = (L, ref) => {
+          if (!L) return null;
+          const h = (v) => (Math.atan2(v[2], v[1]) * 180) / Math.PI;
+          return Math.round(((h(L) - h(ref) + 540) % 360) - 180);
+        };
+        const hues = per.map((r, seat) => (seat < 8 ? hueOff(r.day.mean, CHIP[seat]) : null));
+        let near = { dE: 1e9, a: -1, b: -1 };
+        for (const light of ['day', 'night'])
+          for (let a = 0; a < 8; a++)
+            for (let b2 = a + 1; b2 < 8; b2++) {
+              const A = per[a][light].mean,
+                B = per[b2][light].mean;
+              if (!A || !B) continue;
+              const d = Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]);
+              if (d < near.dE) near = { dE: d, a, b: b2, light };
+            }
+        worst.hues = hues;
+        worst.near = near;
         const why = [];
         if (!world)
           for (const light of ['day', 'night']) {
@@ -314,6 +349,11 @@ const out = await p.evaluate(
             if (light === 'day' && kind === 'building' && w.big < BAR.banner) why.push(`banner ${w.big} px`);
             if (w.dE < BAR.dE) why.push(`${light} ΔE ${w.dE.toFixed(0)} (seat ${w.dEseat})`);
           }
+        if (!world) {
+          const off = hues.map((h, seat) => [h, seat]).filter(([h, seat]) => h !== null && Math.abs(h) > BAR.hue && CHIP_C[seat] > 20);
+          if (off.length) why.push(`hue off its chip: ${off.map(([h, seat]) => `seat ${seat} ${h > 0 ? '+' : ''}${h}°`).join(', ')}`);
+          if (near.dE < BAR.apart) why.push(`seats ${near.a} and ${near.b} alike (${near.light} ΔE ${near.dE.toFixed(0)})`);
+        }
         results.push({ f, kind, k, world, worst, per, flag: why });
       }
     }
@@ -393,4 +433,11 @@ const md = [
 if (opt('--md', null)) writeFileSync(opt('--md'), md + '\n');
 if (opt('--json', null)) writeFileSync(opt('--json'), JSON.stringify(rows, null, 1));
 console.log(`${own.length} sprites checked, ${flagged.length} flagged`);
+// each seat across every sprite: how far its colour sits from its chip (median and the worst), day
+for (let seat = 0; seat < 8; seat++) {
+  const hs = own.map((r) => [r.worst.hues[seat], r]).filter(([h]) => h !== null);
+  const sorted = hs.map(([h]) => h).sort((a, b) => a - b);
+  const w = hs.reduce((m, x) => (Math.abs(x[0]) > Math.abs(m[0]) ? x : m), [0, null]);
+  console.log(`  seat ${seat}: hue from its chip, median ${sorted[sorted.length >> 1]}°, worst ${w[0]}°${w[1] ? ` (${w[1].f} ${w[1].kind} ${w[1].k})` : ''}`);
+}
 for (const r of flagged) console.log(`  ${r.f} ${r.kind} ${r.k}: ${r.flag.join(', ')}`);

@@ -9,7 +9,7 @@ import { Ground, N, TILE, WORLD, type GameMap } from './GameMap';
 import { bayer, rgb } from '../pixel/palette';
 import { Pix, hash2 } from '../pixel/Pix';
 import { tint } from '../pixel/mw';
-import { ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, beastBonesStamp, cairnStamp, fieldWallStamps, peatStackStamp, pillarStamp, stoneRowStamp, type Doodad } from '../pixel/props';
+import { boardwalkStamps, ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, beastBonesStamp, cairnStamp, fieldWallStamps, peatStackStamp, pillarStamp, stoneRowStamp, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
 import { SHADOW, treeStamps, woodStamps } from '../pixel/trees';
 
@@ -156,6 +156,9 @@ const PEAT_INK: Record<string, number> = {
 /** The meadow's wildflowers: pale yellow, white, and a dull lilac. */
 const FLOWERS = [0xc8bc78, 0xccc8b4, 0x9a88a4];
 /** How far each row of a cutting stands in from its ends: the lip, then stepping in to the water and the near rim. */
+/** The snow's shade, for the drifts' lee and the scoured hollows: blue-grey, off the sward's ramp (the theme's tone
+ * passes a cold grey nearly as is, and the snow ramp's own shade went warm grey under the screen's grade). */
+const SNOW_LEE = [0x8292ae, 0x9eaac0, 0xa6b0c0, 0xaeb8c8];
 /** How far round each start, in tiles, its opening is dressed (`opening`, the sward's patches). */
 const OPEN_R = 28;
 const PEAT_INSET = [1, 0, 0, 1, 1, 2, 3, 3, 4, 2];
@@ -190,6 +193,16 @@ export class PixelTerrain {
   private seats: { cx: number; cz: number; c: number; s: number }[] = [];
   /** The nearest start within OPEN_R tiles of each tile, or -1. */
   private seatAt = new Int8Array(N * N).fill(-1);
+  /**
+   * The fen's wet ground (round 10: the March's open sward read flat and empty): peat hollows with standing water in
+   * them and lone pools, each laid out in its nearest start's frame so every seat's half of the map holds the same.
+   * In pixels: the middle, the half-axes along and across the frame, the frame's turn; 0 a hollow, 1 a pool.
+   */
+  private fen: { x: number; y: number; rx: number; ry: number; c: number; s: number; kind: number; key: number; walk?: boolean }[] = [];
+  /** The fen spot reaching each tile, or -1. */
+  private fenAt = new Int16Array(N * N).fill(-1);
+  /** How the last `fenPaint` colour is put: 0 graded, 1 raw, 2 raw water. */
+  private fenMode = 0;
   /** Where a worn path from a hall meets a road: a place for a waymark. */
   private junctions: { tx: number; tz: number; seat: number; key: number }[] = [];
   private logs: Stamp[] = [];
@@ -434,6 +447,7 @@ export class PixelTerrain {
     this.wearRamps();
     this.seatFrames();
     this.wearTracks();
+    this.fenSpots();
     this.buildSoft();
     this.buildNear();
     this.placeDecor();
@@ -1138,8 +1152,22 @@ export class PixelTerrain {
           const tuft = this.noise(this.noiseB, x * 0.7 + 90, y * 0.7 + 40);
           if (ly < 4 && hash2(x, Math.floor(yo / 5), 98) < (tall - 0.64) * 5 * (tuft - 0.3) * 2.2) c = ly === 0 ? SW.grass[2][3] : ly === 3 ? SW.grass[0][0] : SW.grass[1][2];
         }
+        if (this.map.theme === 'winter') {
+          const ice = this.frozenPool(x, y, nf);
+          if (ice >= 0) {
+            this.putRaw(x, y, ice);
+            continue;
+          }
+        }
         // the ground's own grain, each theme's marks (tufts, drifts, cracks, clinker)
         c = this.grain(x, y, c, nf);
+        if (this.fenAt[tz * N + tx] >= 0) {
+          const fc = this.fenPaint(x, y, c);
+          if (fc >= 0) {
+            this.put(x, y, fc, this.fenMode === 2, false, this.fenMode > 0);
+            continue;
+          }
+        }
         // bare earth where the sward has worn through: a few solid patches, ragged at the edge in 2px
         // clumps (spread as specks or blobs on a grid, it read as spray or polka dots)
         const bare = this.noise(this.noiseB, x * 0.21 + 820, y * 0.21 + 640) + fj * 0.06;
@@ -1216,8 +1244,8 @@ export class PixelTerrain {
   }
 
   /** `shade` < 1 darkens the stamp (crowns deep inside a wood sit in their neighbours' shade). */
-  /** `crown` marks the stamp's pixels in the canopy mask. */
-  private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false, raw = false, shade = 1, crown = false) {
+  /** `crown` tones the stamp as a tree's crown and, unless `mask` is false (a sapling a man stands over), marks it in the canopy mask. */
+  private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false, raw = false, shade = 1, crown = false, mask = crown) {
     const p = st.pix;
     this.kind = crown ? 2 : 0;
     for (let y = 0; y < p.h; y++) {
@@ -1240,7 +1268,7 @@ export class PixelTerrain {
         this.put(px, py, c, false, false, raw);
         this.foot[(py - R.y0) * (R.x1 - R.x0) + (px - R.x0)] = cy;
         // (the crown's height over its own foot, +1, so the unit shader can tell a tree in front from one behind)
-        if (crown) this.canopy[(py >> 1) * CS + (px >> 1)] = Math.min(255, cy - py + 1);
+        if (mask) this.canopy[(py >> 1) * CS + (px >> 1)] = Math.min(255, cy - py + 1);
         if (shade !== 1) {
           this.data[o] = Math.min(255, this.data[o] * shade);
           this.data[o + 1] = Math.min(255, this.data[o + 1] * shade);
@@ -1249,6 +1277,102 @@ export class PixelTerrain {
       }
     }
     this.kind = 0;
+  }
+
+  /**
+   * One tile of a wood, as trees. Inside, crowns knit into one mass (pines one to three a tile, of every height,
+   * the small ones in the tall ones' shade); at the rim the wood frays: whole trees with trunk and shadow along its
+   * near (south) edge, singly or in pairs, smaller trees and gaps on its flanks where the floor shows, a crown
+   * stepping out now and then, the odd dead tree, and in winter bare broadleaves among snow-laden ones. Every tree
+   * tile still stands a tree on its own ground, so a blocked tile reads as blocked.
+   */
+  private woodTile(tx: number, tz: number, flip: boolean, R: Rect) {
+    const m = this.map;
+    const i = tz * N + tx;
+    const wood = (x: number, z: number) => x >= 0 && z >= 0 && x < N && z < N && !!m.trees[z * N + x];
+    const winter = m.theme === 'winter';
+    const T = treeStamps(winter),
+      C = woodStamps(winter);
+    const stand = this.noise(this.noiseB, tx * 4 + 160, tz * 4 + 90);
+    // (a mixed wood: one tree in ten is of the other kind; a pinewood of nothing but pines read as wallpaper)
+    const pine = (m.level[i] ? stand > 0.4 : stand > 0.62) !== hash2(tx, tz, 71) < 0.1;
+    const pick = hash2(tx, tz, 54);
+    const of = (a: Stamp[], k = pick) => a[Math.floor(k * a.length)];
+    // inside: a tree stands south of this one, whose crown hides this one's trunk
+    const inside = wood(tx, tz + 1);
+    // the wood's north edge sits low: a crown overhanging the open tile above reached a man's feet there, and the
+    // unit (drawn over the baked terrain) stood on top of the canopy
+    const northOpen = tz > 0 && !wood(tx, tz - 1);
+    const westOpen = tx > 0 && !wood(tx - 1, tz),
+      eastOpen = tx + 1 < N && !wood(tx + 1, tz);
+    // break the tile lattice: wide jitter, and rows shifted by half a tile every other row
+    const jx = Math.floor((hash2(tx, tz, 52) - 0.5) * 9) + (tz & 1 ? 4 : -2),
+      jy = northOpen ? (inside ? 7 : 3) : Math.floor((hash2(tx, tz, 53) - 0.5) * 6);
+    // depth into the wood: crowns ringed by trees on every side sit darker (the stand reads as a mass with lit
+    // edges, not an egg carton of identical crowns); crowns on its sunward edge (open west or north) catch the light
+    let ring = 0;
+    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2]]) if (m.trees[Math.max(0, Math.min(N * N - 1, (tz + dz) * N + tx + dx))]) ring++;
+    const sunward = !m.trees[Math.max(0, i - 1)] || northOpen;
+    const shade = sunward ? 1.12 : inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
+    const X = tx * TPX,
+      Z = tz * TPX;
+    const put = (st: Stamp, x: number, y: number, f = flip, s = shade) => this.stamp(st, x, y, R, f, true, s, true);
+    const rim = hash2(tx, tz, 73);
+    const whole = (k = hash2(tx, tz, 75)) => of(pine ? C.edgePine : C.edge, k);
+    // snags in the bog
+    if (m.ground[i] === Ground.Marsh) return put(T[6], X + 8 + jx, Z + 13 + jy);
+    // a third of the winter's broadleaves stand bare, the ground showing through their limbs
+    if (winter && !pine && hash2(tx, tz, 72) < 0.34) return put(of(C.bare, hash2(tx, tz, 74)), X + 8 + (jx >> 1), Z + 13 + (inside ? jy : 0));
+    // the rim's line steps by up to half a tile: a tree stands back (the wood's floor shows in front of it, still on its
+    // own tile) or a few pixels out (±4px of jitter kept a tile edge straight for tiles on end)
+    const back = hash2(tx, tz, 79) < 0.5,
+      reach = Math.floor(hash2(tx, tz, 82) * 5);
+    if (!inside) {
+      // the near edge: whole trees, trunks and shadows showing, of every size, singly or in pairs, the odd one dead
+      const fy = Z + 13 + jy - (back ? 3 + reach : 0);
+      if (rim < 0.05) return put(T[6], X + 8 + jx, fy);
+      if (rim < 0.32) {
+        const dx = 4 + Math.floor(hash2(tx, tz, 77) * 2);
+        put(whole(), X + 8 - dx + (jx >> 1), fy - 3);
+        put(whole(hash2(tx, tz, 76)), X + 8 + dx + (jx >> 1), fy + 1, !flip);
+        return;
+      }
+      const st = rim < 0.62 ? whole() : pine ? T[4 + (pick < 0.5 ? 0 : 1)] : pick < 0.1 && !winter ? T[3] : T[Math.floor(pick * 3)];
+      return put(st, X + 8 + jx, fy);
+    }
+    const flank = westOpen || eastOpen || northOpen;
+    // west or east, the step is along x, signed outward
+    const side = westOpen === eastOpen ? 0 : westOpen ? -1 : 1;
+    const step = side * (back ? -4 - reach : 2 + reach);
+    // on a flank, now and then a smaller tree: the mass steps back and the floor shows between the trunks
+    if (flank && rim < 0.45) return put(whole(), X + 8 + (jx >> 1) + step, Z + 13 + (northOpen ? 3 : jy));
+    if (pine) {
+      // conifer crowns are narrow: one great spruce, two pines or three young ones close a tile of pinewood, each its
+      // own value and a little off the lattice (two of one size to every tile read as a tiled carpet)
+      const q = hash2(tx, tz, 78);
+      const n = q < 0.2 ? 1 : q < 0.78 || flank ? 2 : 3;
+      const odd = hash2(tx, tz, 60) < 0.12;
+      // (each its own place too: sharing the tile's jitter, a pinewood stood in columns)
+      const v = (k: number) => 1 + (hash2(tx, tz, 56 + k) - 0.5) * 0.24;
+      const jit = (k: number) => Math.floor((hash2(tx, tz, 90 + k) - 0.5) * 7);
+      if (n === 1) return put(odd ? C.olivePine[0] : of(C.bigPine), X + 8 + jx, Z + 13 + jy, flip, shade * 1.06 * v(0));
+      if (n === 2) {
+        const j2 = Math.floor((hash2(tx, tz, 55) - 0.5) * 5);
+        // on a west or east flank the outer pine steps in or out, or is missing
+        const gap = side !== 0 && hash2(tx, tz, 81) < 0.3;
+        if (!(gap && side < 0)) put(odd ? C.olivePine[0] : of(C.pine), X + 4 + jx + jit(0) + (side < 0 ? step : 0), Z + 10 + jy, flip, shade * v(0));
+        if (!(gap && side > 0)) put(of(C.pine, hash2(tx, tz, 58)), X + 12 + jx + jit(1) + j2 + (side > 0 ? step : 0), Z + 15 + jy - j2, !flip, shade * 0.96 * v(1));
+        return;
+      }
+      // (the young ones a step darker: they stand in the shade of the tall)
+      for (const [k, px, py] of [[0, 3, 9], [1, 12, 11], [2, 7, 16]]) put(of(C.smallPine, hash2(tx, tz, 80 + k)), X + px + jx + jit(k), Z + py + jy, (k === 1) !== flip, shade * 0.88 * v(k));
+      return;
+    }
+    // (about one crown in eight is another green; rust only now and then: at one crown in twenty-five every wood was
+    // polka-dotted)
+    const odd = hash2(tx, tz, 60);
+    const st = odd < 0.012 ? of(C.rust) : odd < 0.12 ? of(C.olive) : of(C.broad);
+    put(st, X + 8 + jx + step, Z + 13 + jy);
   }
 
   /** Trees, stumps, boulders overlapping the rect, in painter's order. */
@@ -1283,49 +1407,8 @@ export class PixelTerrain {
           continue;
         }
         if (m.trees[i]) {
-          // one tree per tile (the art is twice a man's height): crowns inside a wood, whole trees
-          // (trunk and shadow) where the wood ends to the south and for trees standing alone
-          if ((sx & 1) || (sz & 1)) continue;
-          const stand = this.noise(this.noiseB, tx * 4 + 160, tz * 4 + 90);
-          const pine = m.level[i] ? stand > 0.4 : stand > 0.62;
-          const pick = hash2(tx, tz, 54);
-          const inside = tz + 1 < N && m.trees[(tz + 1) * N + tx];
-          const T = treeStamps(),
-            C = woodStamps();
-          const of = (a: Stamp[], k = pick) => a[Math.floor(k * a.length)];
-          let st;
-          if (m.ground[i] === Ground.Marsh || (!inside && pick < 0.04)) st = T[6]; // snags in the bog, the odd dead tree
-          // (about one crown in eight is another green: olive, rust, an olive pine)
-          else if (inside) {
-            const odd = hash2(tx, tz, 60);
-            // (rust only now and then: at one crown in twenty-five every wood was polka-dotted)
-            st = odd < 0.012 && !pine ? of(C.rust) : odd < 0.12 ? of(pine ? C.olivePine : C.olive) : of(pine ? C.pine : C.broad);
-          }
-          else st = pine ? T[4 + (pick < 0.5 ? 0 : 1)] : pick < 0.1 ? T[3] : T[Math.floor(pick * 3)];
-          // break the tile lattice: wide jitter, and rows shifted by half a tile every other row
-          // the wood's north edge sits low: a crown overhanging the open tile above reached a man's feet
-          // there, and the unit (drawn over the baked terrain) stood on top of the canopy
-          const northOpen = tz > 0 && !m.trees[(tz - 1) * N + tx];
-          const jx = Math.floor((hash2(tx, tz, 52) - 0.5) * 9) + (tz & 1 ? 4 : -2),
-            jy = northOpen ? (inside ? 7 : 3) : Math.floor((hash2(tx, tz, 53) - 0.5) * 6);
-          // depth into the wood: crowns ringed by trees on every side sit darker (the stand reads
-          // as a mass with lit edges, not an egg carton of identical crowns)
-          let ring = 0;
-          for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2]]) if (m.trees[Math.max(0, Math.min(N * N - 1, (tz + dz) * N + tx + dx))]) ring++;
-          // crowns on the wood's sunward edge (open ground west or north) catch the light
-          const sunward = !m.trees[Math.max(0, i - 1)] || (tz > 0 && !m.trees[i - N]);
-          const shade = sunward ? 1.12 : inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
-          if (inside && pine) {
-            // conifer crowns are narrow: two staggered per tile close a pinewood
-            // each pine its own value and a little off the lattice, so the stand isn't a tiled carpet
-            const v1 = 1 + (hash2(tx, tz, 56) - 0.5) * 0.16,
-              v2 = 1 + (hash2(tx, tz, 57) - 0.5) * 0.16;
-            const j2 = Math.floor((hash2(tx, tz, 55) - 0.5) * 5);
-            this.stamp(st, tx * TPX + 4 + jx, tz * TPX + 10 + jy, R, h > 0.5, true, shade * v1, true);
-            // (its own pine, not the same one twice)
-            const st2 = st === T[6] ? st : of(hash2(tx, tz, 60) < 0.12 ? C.olivePine : C.pine, hash2(tx, tz, 58));
-            this.stamp(st2, tx * TPX + 12 + jx + j2, tz * TPX + 15 + jy - j2, R, h < 0.5, true, shade * 0.96 * v2, true);
-          } else this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 13 + jy, R, h > 0.5, true, shade, true);
+          // one tree tile at a time (the art is twice a man's height)
+          if (!(sx & 1) && !(sz & 1)) this.woodTile(tx, tz, h > 0.5, R);
         } else if (m.ground[i] === Ground.Rock && this.rockDist[i] > 0.6) {
           // a range: the height field draws it (mountains()), nothing is stamped on it
           continue;
@@ -1379,6 +1462,22 @@ export class PixelTerrain {
             // (open meadow carries almost none: an even sprinkle of the same rock read as procedural)
             const edge = this.near[i] & F.trees;
             const cliff = this.near[i] & F.cliff;
+            // saplings and brush at a wood's foot, so its edge frays into the open: none a man's height, and none in
+            // the canopy mask, so one walking past stands over them, not behind
+            const wn = tz > 0 && m.trees[i - N],
+              ws = tz + 1 < N && m.trees[i + N],
+              ww = tx > 0 && m.trees[i - 1],
+              we = tx + 1 < N && m.trees[i + 1];
+            if ((wn || ws || ww || we) && hash2(tx, tz, 65) < 0.45) {
+              const k = hash2(tx, tz, 66);
+              const ox = ww ? -4 : we ? 4 : Math.floor((hash2(tx, tz, 68) - 0.5) * 8),
+                oy = wn ? -5 : ws ? 1 : 0;
+              if (k < 0.66) {
+                const S = woodStamps(m.theme === 'winter').saplings;
+                this.stamp(S[Math.floor(hash2(tx, tz, 67) * S.length)], cx + ox, cy + oy, R, k < 0.33, true, 1, true, false);
+              } else this.stamp(this.bushes[Math.floor(hash2(tx, tz, 67) * this.bushes.length)], cx + ox, cy + oy, R, k < 0.83);
+              continue;
+            }
             ht /= (cl > 0.62 ? 2.2 : cl > 0.55 ? 0.35 : 0.03) * (edge ? 2.5 : 1) * (cliff ? 4 : 1);
             if (edge && ht < 0.012) {
               this.stamp(this.logs[Math.floor(hash2(tx, tz, 62) * this.logs.length)], cx + Math.floor((hash2(tx, tz, 63) - 0.5) * 6), cy, R, hash2(tx, tz, 64) < 0.5);
@@ -1408,6 +1507,10 @@ export class PixelTerrain {
     // (each mark's cell hash is drawn first and the cluster field, at the cell, only for those it might pass:
     // the grain runs on every open pixel of the map)
     if (theme === 'winter') {
+      const drift = this.snowDrift(x, y, c, nf);
+      if (drift >= 0) return drift;
+      // (a scoured hollow keeps the ripples and twigs, in its own grey)
+      if (drift === -2) c = SNOW_LEE[2];
       // wind-ripples: contours of a field stretched across the wind, broken into dashes, a shadowed lee under
       // each crest (the lee carries it: snow sits at the top of its ramp, and a lit crest there had nowhere to
       // go). The lee is set to a value, not scaled: the sward's green lies far above the ramp's top, also
@@ -1574,6 +1677,26 @@ export class PixelTerrain {
       // damp hollows: the sward darker and lusher
       const dh = this.noise(this.noiseA, x * 0.09 + 3700, y * 0.09 + 1300);
       if (dh > 0.72) c = scale(c, 0.9);
+      // and broad wet and dry ground a few tiles across, peat-dark where the water lies and pale on the rises, each
+      // edge bent by a fine field (round 10: one moss sward from hall to hall still read as a sheet)
+      const wd = this.noise(this.noiseB, x * 0.16 + 1900, y * 0.16 + 2500) + (this.noise(this.noiseA, x * 0.9 + 60, y * 0.9 + 4000) - 0.5) * 0.06;
+      if (wd > 0.63) c = scale(c, wd > 0.66 ? 0.84 : 0.92);
+      else if (wd < 0.37) c = scale(c, wd < 0.34 ? 1.1 : 1.05);
+      // sedge in clumps where the ground is damp: a fan of stiff blades a hand high, leaning out, darker than the moss
+      // and lit at the tips (round 10: the fen's sward between its features read as empty)
+      const gx = Math.floor(x / 10),
+        gy = Math.floor(y / 8);
+      const gh = hash2(gx, gy, 491);
+      if (gh < 0.3 && gh < (this.noise(this.noiseA, gx * 2.5 + 1300, gy * 2 + 2900) - 0.5) * 1.6) {
+        const ax = gx * 10 + 4 + Math.floor(hash2(gx, gy, 492) * 3),
+          ay = gy * 8 + 6 + Math.floor(hash2(gx, gy, 493) * 2);
+        const up = ay - y;
+        if (up >= 0 && up < 6 && x >= ax - 5 && x <= ax + 5)
+          for (let b = -3; b <= 3; b++) {
+            const tall = 6 - Math.abs(b) - (hash2(gx * 7 + b, gy, 494) < 0.4 ? 1 : 0);
+            if (up < tall && x === ax + b + Math.sign(b) * (up >> 1)) return scale(c, up === tall - 1 ? 1.14 : up === 0 ? 0.66 : 0.8);
+          }
+      }
       // stones gathered at the edges of old fields
       if (this.noise(this.noiseB, x * 0.07 + 600, y * 0.07 + 3300) > 0.62) {
         const sx = Math.floor(x / 7),
@@ -1738,6 +1861,154 @@ export class PixelTerrain {
     if (ly === 8) return hash2(x >> 2, cy, 455) < 0.25 ? 0x9aa6aa : 0x6c7880;
     // the near rim: the moss bruised dark, bare mud only here and there
     return f < 0.4 ? 0x6a5236 : scale(c, 0.8);
+  }
+
+  /**
+   * The snow's lie over tens of tiles: a colour, -2 for a scoured hollow (its grey under the ripples), or -1 where it lies even (round 10: whole screens of the Winterfold read as one
+   * white sheet). Drifts banked across the wind, each a white back with a blue lee along its downwind foot; hollows the
+   * wind has scoured greyer between them, frozen earth, dead tussocks and stones showing through the thinnest of it; the
+   * blue shade in the lee of high ground; and now and then a fox's trail wandering across. Shade is set to a value on
+   * the snow's ramp (the sward lies above its top, so a scale alone stayed white). View only, like all the grain.
+   */
+  private snowDrift(x: number, y: number, c: number, nf: number): number {
+    const z = this.snowZones(x, y);
+    const dj = z[3];
+    // the lee of high ground: low snow under a plateau's southern edge lies in its shade a tile or two out
+    if (nf & F.level && !this.lift) {
+      const lv = this.sf(this.soft.level, x - 10, y - 30) + dj * 8;
+      if (lv > 0.3) return lv > 0.5 ? SNOW_LEE[0] : SNOW_LEE[1];
+    }
+    const T = 0.56 + dj;
+    // (how steeply the drift falls away downwind: where its edge runs along the wind there is no lee, and a band of
+    // shade down it read as a wall)
+    const fall = z[0] - z[2];
+    if (z[0] > T) {
+      // a drift's back, its downwind face in blue shade, deepest right under the crest
+      if (z[1] < T && fall > 0.02) return SNOW_LEE[0];
+      if (z[2] < T && fall > 0.012) return SNOW_LEE[1];
+      return -1;
+    }
+    // and its foot greying out into the flat (shade, then the open snow, read as a groove)
+    if (z[4] > T && fall > 0.012) return -2;
+    const tr = this.foxTrail(x, y);
+    if (tr) return SNOW_LEE[tr === 2 ? 0 : 1];
+    if (z[0] > 0.45 + dj) return -1;
+    // scoured ground between the drifts: greyer, and where the snow is thinnest the ground shows through, frozen
+    // earth in ragged patches and dead tussocks and stones standing out of it
+    if (z[0] < 0.42 + dj && !(nf & F.dirt)) {
+      const bare = this.noise(this.noiseA, x * 1.5 + 4400, y * 2 + 300) - (z[0] - 0.36) * 2.5;
+      if (bare > 0.63) {
+        // (pale frozen earth under a skin of snow, never darker than a man: solid dun patches read as holes in the
+        // snow. Its upper edge a lip of snow in shade, its rim and body flecked with snow in 2px clumps)
+        if (this.noise(this.noiseA, x * 1.5 + 4400, (y - 2) * 2 + 300) - (z[0] - 0.36) * 2.5 <= 0.63) return SNOW_LEE[1];
+        const fh = hash2(x >> 1, y >> 1, 476);
+        if (fh < (bare < 0.67 ? 0.55 : 0.2)) return -2;
+        return fh < 0.4 ? 0x8a806a : 0x9a907a;
+      }
+      const cx = Math.floor(x / 9),
+        cy = Math.floor(y / 7);
+      if (hash2(cx, cy, 472) < (0.42 - z[0]) * 3 + Math.max(0, bare - 0.45) * 2) {
+        const ax = cx * 9 + 2 + Math.floor(hash2(cx, cy, 473) * 4),
+          ay = cy * 7 + 4 + Math.floor(hash2(cx, cy, 474) * 2);
+        const dx = x - ax,
+          dy = y - ay;
+        if (hash2(cx, cy, 475) < 0.65) {
+          // a dead tussock: straw blades fanned through the snow, lit at the tips, its shadow blue
+          if (dy === 1 && dx >= -1 && dx <= 3) return SNOW_LEE[0];
+          const tall = dx === 1 ? 4 : dx === 0 || dx === 2 ? 3 : dx === -1 || dx === 3 ? 2 : 0;
+          if (tall && dy <= 0 && -dy < tall) return -dy === tall - 1 ? 0x9a8a5c : dy === 0 ? 0x5c4e34 : 0x7a6a46;
+        } else {
+          // a stone, lit on its left, snow on its top
+          if (dy === -2 && dx >= 0 && dx <= 1) return c;
+          if (dy >= -1 && dy <= 0 && dx >= -1 && dx <= 1) return dx < 0 ? 0x8a8676 : dx === 0 ? 0x76726a : 0x5e5c54;
+          if (dy === 1 && dx >= 0 && dx <= 2) return SNOW_LEE[0];
+        }
+      }
+    }
+    // (the hollow meets the open snow through one band halfway between: a hard step drew a flat zone like a map region)
+    return z[0] > 0.437 + dj ? SNOW_LEE[3] : -2;
+  }
+
+  /** The snow's drift field, read once for each pair of pixels along a row: its height here, a few pixels downwind
+   * of the light and twice as far (the lee), and a fine smooth jitter that bends every edge cleanly. Banked across
+   * the wind: long east-west, a few tiles deep. */
+  private szf = new Float64Array(5);
+  private szKey = -1;
+  private snowZones(x: number, y: number) {
+    const k = y * SIZE + (x >> 1);
+    if (k === this.szKey) return this.szf;
+    this.szKey = k;
+    x &= ~1;
+    const z = this.szf;
+    z[0] = this.driftH(x, y);
+    z[1] = this.driftH(x, y + 5);
+    z[2] = this.driftH(x, y + 12);
+    z[3] = (this.noise(this.noiseA, x * 0.8 + 2700, y * 0.8 + 1500) - 0.5) * 0.035;
+    z[4] = this.driftH(x, y - 7);
+    return z;
+  }
+  /**
+   * A frozen pool in a scoured hollow, or -1: a small sheet of the mere's own ice, a few tiles across at most, its rim
+   * bent by a fine field, a lip of snow round it. Each lies whole inside its own 64×48 cell, on open snow clear of
+   * roads, woods, rock, water and high ground, and well away from the halls. View only: units walk over it.
+   */
+  private frozenPool(x: number, y: number, nf: number): number {
+    if (nf & (F.water | F.dirt | F.level | F.cliff | F.rock | F.trees)) return -1;
+    const cx = x >> 6,
+      cy = Math.floor(y / 48);
+    if (hash2(cx, cy, 478) > 0.05) return -1;
+    const rx = 9 + hash2(cx, cy, 479) * 12,
+      ry = rx * (0.5 + hash2(cx, cy, 480) * 0.15);
+    const px = cx * 64 + 32 + Math.round((hash2(cx, cy, 481) - 0.5) * (40 - rx * 2)),
+      py = cy * 48 + 24 + Math.round((hash2(cx, cy, 482) - 0.5) * (40 - ry * 2));
+    const dx = (x - px) / rx,
+      dy = (y - py) / ry;
+    const r = dx * dx + dy * dy;
+    if (r > 1.5) return -1;
+    if (this.driftH(px, py) > 0.47) return -1;
+    // (whole on open snow: a pool cut by a wood's or a road's flags ended in a straight edge)
+    for (const [ax, ay] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
+      if (this.near[((py + ay * ry * 1.3) >> 4) * N + ((px + ax * rx * 1.3) >> 4)] & (F.water | F.dirt | F.level | F.cliff | F.rock | F.trees)) return -1;
+    for (const p of this.map.starts) if (Math.abs(p.tx * 16 - px) < 288 && Math.abs(p.tz * 16 - py) < 288) return -1;
+    const e = 1 - Math.sqrt(r) - (this.noise(this.noiseA, x * 0.9 + 3500, y * 0.9 + 700) - 0.5) * 0.35;
+    if (e < 0) return -1;
+    return this.iceAt(x, y, e * 1.2);
+  }
+
+  private driftH(x: number, y: number) {
+    return this.noise(this.noiseB, x * 0.28 + 5100, y * 0.7 + 4300) * 0.8 + this.noise(this.noiseA, x * 0.3 + 800, y * 0.55 + 2200) * 0.2;
+  }
+
+
+  /**
+   * A fox's trail across the snow: prints a few pixels apart, stepping either side of a contour of a slow field that
+   * fades in and out, so a trail wanders over a screen or two and stops. 1 a print, 2 its deeper heel, 0 off it.
+   */
+  private foxTrail(x: number, y: number): number {
+    const cx = Math.floor(x / 5),
+      cy = Math.floor(y / 5);
+    const px = cx * 5 + 2,
+      py = cy * 5 + 2;
+    const v = this.trailF(px, py);
+    // (the field climbs at most ~0.002 a pixel: past this the trail is out of reach)
+    if (v > 0.012 || v < -0.012) return 0;
+    if (this.noise(this.noiseA, px * 0.03 + 600, py * 0.03 + 1900) < 0.55) return 0;
+    const gx = (this.trailF(px + 1, py) - this.trailF(px - 1, py)) * 0.5,
+      gy = (this.trailF(px, py + 1) - this.trailF(px, py - 1)) * 0.5;
+    const g = Math.sqrt(gx * gx + gy * gy);
+    if (g < 1e-5) return 0;
+    const d = v / g;
+    if (d > 2.5 || d < -2.5) return 0;
+    // the print: the trail's nearest point to the cell's middle, stepped a pixel to one side or the other
+    const side = (cx + cy) & 1 ? 1.2 : -1.2;
+    const ax = Math.round(px - (gx / g) * (d - side)),
+      ay = Math.round(py - (gy / g) * (d - side));
+    if (y === ay && x === ax) return 2;
+    return y === ay - 1 && x === ax && hash2(cx, cy, 477) < 0.6 ? 1 : 0;
+  }
+
+  private trailF(x: number, y: number) {
+    return this.noise(this.noiseB, x * 0.035 + 2400, y * 0.035 + 3600) - 0.5;
   }
 
   /** The Waste's zone fields for a pixel, read once for each pair of pixels along a row: they change over tiles, and
@@ -1967,7 +2238,7 @@ export class PixelTerrain {
   private placeDecor() {
     const m = this.map;
     const open = (tx: number, tz: number) =>
-      m.inBounds(tx, tz) && !m.trees[tz * N + tx] && !m.occupied[tz * N + tx] && (m.ground[tz * N + tx] === Ground.Grass || m.ground[tz * N + tx] === Ground.Dirt);
+      m.inBounds(tx, tz) && !m.trees[tz * N + tx] && !m.occupied[tz * N + tx] && this.fenAt[tz * N + tx] < 0 && (m.ground[tz * N + tx] === Ground.Grass || m.ground[tz * N + tx] === Ground.Dirt);
     const add = (tx: number, tz: number, d: Doodad, ox = 8, oy = 14, flip = false, tiles = [tz * N + tx], lit = false) => {
       const i = tz * N + tx;
       const list = this.decor.get(i) ?? [];
@@ -2037,6 +2308,7 @@ export class PixelTerrain {
         const r = ruinStamp(w, h, cx * 7 + cz);
         add(tx0 + (w >> 1), tz0 + h - 1, r, (w & 1) * 8, 16, hash2(cx, cz, 346) < 0.5, tiles);
       }
+    this.boardwalks(add);
     this.opening(open, add);
     this.meadow(open, add);
     this.landmarks(open, add);
@@ -2183,6 +2455,181 @@ export class PixelTerrain {
           add(tx, tz, d, ox, oy, flip);
         }
       }
+  }
+
+  /**
+   * The fen's wet ground, placed once (`fen`): in each start's frame, one try in each 8-tile cell out to 72 tiles, kept
+   * where that start is the nearest by a margin (the seam between two halves stays calm), clear of its building ground
+   * (13 tiles), of paths, roads, woods, water, rock and high ground, and of mines, villages, lairs, leys and ruins.
+   * View only: units walk through all of it.
+   */
+  private fenSpots() {
+    const m = this.map;
+    if (m.theme !== 'swamp') return;
+    const away = (tx: number, tz: number) => {
+      const d = (p: { tx: number; tz: number }, r: number) => Math.hypot(p.tx - tx, p.tz - tz) > r;
+      return m.mines.every((p) => d(p, 5)) && m.villages.every((p) => d(p, 6)) && m.lairs.every((p) => d(p, 6)) && m.leys.every((p) => d(p, 4)) && m.ruins.every((p) => d(p, 4));
+    };
+    /** The tiles a spot would cover if every one is open sward on one level, clear of paths and other spots. */
+    const fits = (S: { c: number; s: number }, cx: number, cz: number, rx: number, ry: number) => {
+      const R = Math.ceil(rx * 1.2 + 1),
+        tiles: number[] = [];
+      const lv = m.inBounds(Math.floor(cx), Math.floor(cz)) ? m.level[Math.floor(cz) * N + Math.floor(cx)] : -1;
+      if (lv < 0) return null;
+      for (let tz = Math.floor(cz) - R; tz <= Math.floor(cz) + R; tz++)
+        for (let tx = Math.floor(cx) - R; tx <= Math.floor(cx) + R; tx++) {
+          const dx = tx + 0.5 - cx,
+            dz = tz + 0.5 - cz;
+          const a = (S.c * dx + S.s * dz) / (rx + 0.7),
+            b = (S.c * dz - S.s * dx) / (ry + 0.7);
+          if (a * a + b * b > 1.45) continue;
+          const i = tz * N + tx;
+          // (marsh may meet it: a pool at a bog's edge is the bog spilling out)
+          if (!m.inBounds(tx, tz) || (m.ground[i] !== Ground.Grass && m.ground[i] !== Ground.Marsh) || m.trees[i] || m.occupied[i] || m.level[i] !== lv || this.wear[i] > 0 || this.fenAt[i] >= 0) return null;
+          tiles.push(i);
+        }
+      return tiles;
+    };
+    for (const [k, S] of this.seats.entries())
+      for (let v = -75; v < 75; v += 5)
+        for (let u = -75; u < 75; u += 5) {
+          const H = (j: number) => hash2(u + 100, v + 100, j);
+          if (H(601) > 0.75) continue;
+          const kind = H(602) < 0.45 ? 1 : 0;
+          const rx = kind ? 1.1 + H(603) * 0.8 : 2.4 + H(603) * 2,
+            ry = rx * (0.55 + H(604) * 0.25);
+          // (a few tries in the cell for room: one fell on a road or a wood too often, and the fen stayed bare)
+          for (let t = 0; t < 4; t++) {
+            const cu = u + 2.5 + (H(605 + t * 2) - 0.5) * 5,
+              cv = v + 2.5 + (H(606 + t * 2) - 0.5) * 5;
+            if (Math.hypot(cu, cv) < 13 + rx) continue;
+            const cx = S.cx + S.c * cu - S.s * cv,
+              cz = S.cz + S.s * cu + S.c * cv;
+            const own = Math.hypot(cx - S.cx, cz - S.cz);
+            if (this.seats.some((o, j) => j !== k && Math.hypot(cx - o.cx, cz - o.cz) < own + 5)) continue;
+            if (!away(cx, cz)) continue;
+            const tiles = fits(S, cx, cz, rx, ry);
+            if (!tiles) continue;
+            for (const i of tiles) this.fenAt[i] = this.fen.length;
+            this.fen.push({ x: cx * 16, y: cz * 16, rx: rx * 16, ry: ry * 16, c: S.c, s: S.s, kind, key: ((u + 100) * 7 + v + 100) % 997 });
+            break;
+          }
+        }
+  }
+
+  /** How deep a pixel lies in a fen spot: above 0 inside it, its rim a little below. Bent by a fine field sampled in
+   * the spot's own frame (so a seat's mirror bends the same), which `fu`/`fv` hold after the call. */
+  private fu = 0;
+  private fv = 0;
+  private fenDepth(S: { x: number; y: number; rx: number; ry: number; c: number; s: number; key: number }, x: number, y: number) {
+    const dx = x + 0.5 - S.x,
+      dy = y + 0.5 - S.y;
+    const u = S.c * dx + S.s * dy,
+      v = S.c * dy - S.s * dx;
+    this.fu = u + S.key * 41 + 3000;
+    this.fv = v + S.key * 17 + 3000;
+    const a = u / S.rx,
+      b = v / S.ry;
+    // (two scales: one broad bend alone left every spot a clean ellipse, a sunk plate)
+    return 1 - Math.sqrt(a * a + b * b) + (this.noise(this.noiseA, this.fu * 0.3, this.fv * 0.3) - 0.5) * 0.5 + (this.noise(this.noiseB, this.fu * 0.9, this.fv * 0.9) - 0.5) * 0.3;
+  }
+
+  /** Whether a pixel of a fen spot is standing water: the whole of a pool's middle, a hollow's deeper parts. */
+  private fenPool(S: { x: number; y: number; rx: number; ry: number; c: number; s: number; kind: number; key: number; walk?: boolean }, x: number, y: number) {
+    const e = this.fenDepth(S, x, y);
+    if (S.kind) return e > 0.16;
+    // (under a boardwalk's run the water lies open: planks laid over dry moss read as a fence fallen flat)
+    const w = S.walk ? Math.max(0, 0.3 - Math.abs(y + 0.5 - S.y) / 40) : 0;
+    return e > 0.06 && this.noise(this.noiseB, this.fu * 1.1 + 300, this.fv * 1.1 + 500) + e * 0.3 + w > 0.72;
+  }
+
+  /**
+   * A fen spot's pixel, or -1 off it (the sward as it is). A hollow: dark wet peat, moss hummocks, bog cotton, standing
+   * water in its deeper parts. A pool: open water. Water carries the bank's reflection under its north edge and the
+   * river's own sway and glints; reeds stand in beds round it, upright on the screen whatever the frame's turn.
+   */
+  private fenPaint(x: number, y: number, c: number): number {
+    const S = this.fen[this.fenAt[(y >> 4) * N + (x >> 4)]];
+    this.fenMode = 0;
+    const e = this.fenDepth(S, x, y);
+    if (e < -0.24) return -1;
+    const fu = this.fu,
+      fv = this.fv;
+    if (this.fenPool(S, x, y)) {
+      this.fenMode = 2;
+      const WD = WATER.depth;
+      // the far bank mirrored a few pixels down into it, and the reeds standing on it darker still
+      for (let k = 1; k <= 4; k++) if (!this.fenPool(S, x, y - k)) return k <= 2 ? 0x2e3a30 : 0x3a4a44;
+      // the sky in the open water: a pale streak here and there, the deep middle a step darker
+      if (hash2(x >> 3, y, 812 + S.key) < 0.06 && e > 0.3) return WD[0];
+      return e > (S.kind ? 0.5 : 0.4) ? WD[2] : WD[1];
+    }
+    // reeds in beds round the water: stems rising from a root a few pixels below, up to five tall, the odd one in seed
+    const bed = this.noise(this.noiseA, fu * 0.12 + 50, fv * 0.12 + 90);
+    if (bed > 0.5 && hash2(x, S.key, 813) < 0.7) {
+      for (let k = 0; k <= 4; k++) {
+        const ry = y + k;
+        if (hash2(x, ry, 814) > 0.45) continue;
+        const ek = this.fenDepth(S, x, ry);
+        const shore = S.kind ? ek > 0.02 : this.fenPool(S, x, ry + 2) || this.fenPool(S, x + 2, ry) || this.fenPool(S, x - 2, ry);
+        if (!shore || this.fenPool(S, x, ry)) continue;
+        const h = 3 + Math.floor(hash2(x, ry, 815) * 3);
+        if (k >= h) continue;
+        this.fenMode = 1;
+        if (k === h - 1 && h === 5 && hash2(x, ry, 816) < 0.35) return 0x5a4028;
+        return k === 0 ? HIGH.reed[0] : k >= h - 2 ? HIGH.reed[1] : HIGH.reed[0];
+      }
+    }
+    if (e < 0) {
+      // the rim: the sward wet and darker, in 2px clumps that thin out away from the spot
+      if (hash2(x >> 1, y >> 1, 817) < (e + 0.24) / 0.24) return scale(c, 0.84);
+      return -1;
+    }
+    if (S.kind) return scale(c, 0.8);
+    // bog cotton over the peat: a pale head on a dark stalk
+    const qx = Math.floor(x / 5),
+      qy = Math.floor(y / 5);
+    if (hash2(qx, qy, 818) < 0.16) {
+      const ax = qx * 5 + 1 + Math.floor(hash2(qx, qy, 819) * 3),
+        ay = qy * 5 + 1 + Math.floor(hash2(qx, qy, 820) * 2);
+      if (x === ax && y === ay) return (this.fenMode = 1), 0xcccabc;
+      if (x === ax && y === ay + 1) return 0x4a3a28;
+    }
+    // wet peat bared in patches (a brown a step under the sward, never black: a dark floor read as a hole), the rest
+    // lush moss with hummocks lit on top (the screen's up, in the spot's frame: two pixels up is -2s, -2c)
+    const pt = this.noise(this.noiseA, fu * 0.8 + 900, fv * 0.8 + 400);
+    // (solid, a lighter rim round each: peat dithered with the moss in 2px clumps read as a grey checker)
+    if (pt > 0.6) return pt < 0.625 ? 0x7a6644 : 0x6c5a40;
+    const hm = this.noise(this.noiseA, fu * 0.9 + 700, fv * 0.9 + 200);
+    if (hm > 0.6) return this.noise(this.noiseA, (fu - 2 * S.s) * 0.9 + 700, (fv - 2 * S.c) * 0.9 + 200) > 0.6 ? scale(c, 0.9) : scale(c, 1.06);
+    if (hm > 0.57) return scale(c, 0.76);
+    return scale(c, 0.88);
+  }
+
+  /** Boardwalks: across the fen's hollows that lie by a path or a road, a run of planks through the middle, the way folk cross. */
+  private boardwalks(add: (tx: number, tz: number, d: Doodad, ox?: number, oy?: number, flip?: boolean, tiles?: number[]) => void) {
+    const m = this.map;
+    if (!this.fen.length) return;
+    const B = boardwalkStamps();
+    for (const S of this.fen) {
+      if (S.kind) continue;
+      const cx = S.x / 16,
+        cz = S.y / 16,
+        reach = S.rx / 16 + 4;
+      let path = false;
+      for (let tz = Math.floor(cz - reach); tz <= cz + reach && !path; tz++)
+        for (let tx = Math.floor(cx - reach); tx <= cx + reach && !path; tx++) path = m.inBounds(tx, tz) && (this.wear[tz * N + tx] >= 0.3 || m.ground[tz * N + tx] === Ground.Dirt);
+      if (!path) continue;
+      // east-west through the middle, from rim to rim, the water opened under it (`fenPool`)
+      const half = Math.floor(Math.hypot(S.rx * S.c, S.ry * S.s) / 16);
+      for (let k = -half; k <= half; k++) {
+        const tx = Math.floor(cx + k),
+          tz = Math.floor(cz);
+        if (!m.inBounds(tx, tz) || this.fenAt[tz * N + tx] < 0 || this.fenDepth(S, tx * 16 + 8, S.y) < 0.15) continue;
+        S.walk = true;
+        add(tx, tz, B[Math.abs(k + S.key) % B.length], 8, Math.round(S.y - tz * 16) + 6, false);
+      }
+    }
   }
 
   /**
@@ -2911,7 +3358,9 @@ export class PixelTerrain {
                       ? HIGH.marsh[0]
                       : g === Ground.Bridge
                         ? HIGH.timber[2]
-                        : GROUND.meadow[1 + ((tx * 7 + tz * 3) & 1)];
+                        : // the painting's own broad swards, lighter and darker, sampled at the tile's middle (every
+                          // other tile a shade apart was a checkerboard wherever the view got ahead of the painter)
+                          GROUND.meadow[this.noise(this.noiseB, (tx * TPX + 8) * 0.5 + 211, (tz * TPX + 8) * 0.5 + 97) > 0.5 ? 2 : 1];
         const v = this.tone ? toned(c, m.trees[i] ? 2 : g === Ground.Water || g === Ground.Shallow ? 1 : 0) : abgr(c);
         for (let y = 0; y < TPX; y++) {
           const o = (tz * TPX + y) * SIZE + tx * TPX;
@@ -2948,28 +3397,61 @@ export class PixelTerrain {
   /** Frames drawn: the first paints its whole view (under the loader); later ones a share, so a jump doesn't stall. */
   private frames = 0;
 
+  /**
+   * Paint the whole of the next frame's view at once, as the first frame does, and the background outward from it:
+   * after a replay's seek, which ran on without drawing and may have left the view on ground not painted yet.
+   */
+  rush() {
+    this.frames = 0;
+  }
+
   /** A frame: the chunks in view painted now if they aren't yet, then the background's share. `view` in tiles. */
   update(t: number, view?: Rect) {
     this.uniforms.uTime.value = t;
-    const t0 = performance.now(),
-      first = this.frames++ === 0;
-    if (view)
-      for (let cz = Math.max(0, Math.floor(view.y0 / CH)); cz <= Math.min(CN - 1, Math.floor(view.y1 / CH)); cz++)
-        for (let cx = Math.max(0, Math.floor(view.x0 / CH)); cx <= Math.min(CN - 1, Math.floor(view.x1 / CH)); cx++) {
-          const i = cz * CN + cx;
-          if (this.paintedChunk[i] || (!first && performance.now() - t0 > 12)) continue;
-          this.paintedChunk[i] = 1;
-          const R = { x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX };
-          this.repaint(R);
-          this.upload(R);
-          this.painted++;
-        }
+    const first = this.frames++ === 0;
+    if (view) {
+      if (first) this.focusOn((view.x0 + view.x1) / 2, (view.y0 + view.y1) / 2);
+      this.paintView(view, first ? Infinity : 12);
+    }
     this.paintSome(5);
     this.paintEdits(1);
     if (this.dirty) {
       this.upload(this.dirty);
       this.dirty = null;
     }
+  }
+
+  /**
+   * The chunks in view not painted yet, for up to `budgetMs`, in rings out from the view's middle: in row order a
+   * jump's first frames painted the top of the screen and left the middle in underpaint.
+   */
+  private paintView(view: Rect, budgetMs: number) {
+    const cx0 = Math.max(0, Math.floor(view.x0 / CH)),
+      cx1 = Math.min(CN - 1, Math.floor(view.x1 / CH)),
+      cz0 = Math.max(0, Math.floor(view.y0 / CH)),
+      cz1 = Math.min(CN - 1, Math.floor(view.y1 / CH));
+    let left = false;
+    for (let cz = cz0; cz <= cz1 && !left; cz++) for (let cx = cx0; cx <= cx1; cx++) if (!this.paintedChunk[cz * CN + cx]) left = true;
+    if (!left) return;
+    const t0 = performance.now(),
+      mx = (cx0 + cx1) >> 1,
+      mz = (cz0 + cz1) >> 1,
+      reach = Math.max(mx - cx0, cx1 - mx, mz - cz0, cz1 - mz);
+    for (let r = 0; r <= reach; r++)
+      for (let cz = Math.max(cz0, mz - r); cz <= Math.min(cz1, mz + r); cz++) {
+        const rim = cz === mz - r || cz === mz + r;
+        for (let cx = Math.max(cx0, mx - r); cx <= Math.min(cx1, mx + r); cx++) {
+          if (!rim && cx !== mx - r && cx !== mx + r) continue;
+          const i = cz * CN + cx;
+          if (this.paintedChunk[i]) continue;
+          if (performance.now() - t0 > budgetMs) return;
+          this.paintedChunk[i] = 1;
+          const R = { x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX };
+          this.repaint(R);
+          this.upload(R);
+          this.painted++;
+        }
+      }
   }
 
   private upload(R: Rect) {

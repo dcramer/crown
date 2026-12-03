@@ -44,24 +44,12 @@ export const P = {
   oil: ramp('#050405', '#0e0b0c', '#1a1517', '#2a2326', '#3d3438'),
 };
 
-/** A six-step ramp from deep shadow to highlight around a hue (0..360) and saturation, for the extra sides. */
-function hueRamp(h: number, sat: number): Ramp {
-  const L = [0.12, 0.2, 0.3, 0.42, 0.55, 0.7];
-  return L.map((l) => {
-    const a = sat * Math.min(l, 1 - l);
-    const f = (n: number) => {
-      const k = (n + h / 30) % 12;
-      return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
-    };
-    return (f(0) << 16) | (f(8) << 8) | f(4);
-  });
-}
-
 /**
- * The colour-blind sides (Settings): blue and red stay (they part on the blue–yellow axis every
- * kind of colour blindness keeps), and the green, purple and pink sides become yellow, teal, bone,
- * a darker orange and magenta, set apart by lightness as much as hue. Read once per page load,
- * because every sprite, bust and icon cache bakes these colours in.
+ * The colour-blind sides (Settings): blue, red and lemon stay, and the rest are chosen so every pair of the eight
+ * sits at a CIELAB ΔE of 29 or more as a protanope, deuteranope and tritanope sees them (Machado 2009, simulated)
+ * and 47 or more with full colour vision: lime, violet, rose, wine and sky. (The bone and black sides they replace
+ * sat on every people's bone and ink, and to a deuteranope the old orange was the red and the magenta the blue.)
+ * Read once per page load, because every sprite, bust and icon cache bakes these colours in.
  */
 const CB = settings.colourBlind;
 
@@ -73,26 +61,34 @@ const CB = settings.colourBlind;
  * peoples' own colours (leather, bone, steel, olive hide, the Rime's violet glow), as a full-saturation mass
  * the screen grade keeps (render/Renderer.ts: team pixels are tagged, so a yellow is not taken for earth).
  */
-// the colour-blind sides' hues (the rest are drawn below)
-const CB_HUES = [52, 175, 40, 28, 300, 230];
+// lemon, a step greener and lighter than the gold of trims and crowns (a hue-turned steel blue came out
+// mustard, and the grade took it for earth: the Moot's yellow Council read as tan)
+const LEMON = ramp('#3a3006', '#6a580a', '#a08a10', '#cdb41a', '#ead436', '#f8ec80');
 export const TEAM_RAMPS: Ramp[] = [
   // steel blue, not royal: the brightest, most saturated thing on screen was a Lionguard banner
   // (lifted in value so tabards and shields read as a mass at 2×, not navy blobs on green)
   ramp('#121e3c', '#24386a', '#38569a', '#5072b8', '#6e8ed0', '#9ab2e2'),
   ramp('#330707', '#5c0d0b', '#8c1712', '#b8261b', '#d9482f', '#ee7c5a'),
   ...(CB
-    ? CB_HUES.map((h, i) => (i === 5 ? ramp('#08080a', '#121216', '#1c1c22', '#28282f', '#36363e', '#4a4a54') : i === 2 ? hueRamp(h, 0.12) : hueRamp(h, 0.75)))
+    ? [
+        LEMON,
+        ramp('#2b391e', '#516c39', '#7fa95a', '#a7da79', '#bcea92', '#d6f5b8'),
+        ramp('#200f3a', '#341467', '#491999', '#5b20bd', '#9d61f1', '#cea4ff'),
+        ramp('#3f2425', '#754245', '#b4656b', '#e5848a', '#ffa6ab', '#ffcecf'),
+        ramp('#2b0c1d', '#4a0d30', '#6c0a47', '#860c58', '#c25a90', '#e89ec1'),
+        ramp('#133b3d', '#1d7174', '#2bb0b4', '#46e3e8', '#71f1f6', '#aafafd'),
+      ]
     : [
-        // lemon, a step greener and lighter than the gold of trims and crowns (a hue-turned steel blue came out
-        // mustard, and the grade took it for earth: the Moot's yellow Council read as tan)
-        ramp('#3a3006', '#6a580a', '#a08a10', '#cdb41a', '#ead436', '#f8ec80'),
+        LEMON,
         // emerald, far brighter and colder than orc olive and the sward (light enough to part from red for a
         // deuteranope: ΔE 26 simulated, where the first four seats' closest pair is now 26 or more for every kind)
         ramp('#0a3a1e', '#145e30', '#208644', '#30b660', '#54d27e', '#9aeab0'),
         // royal violet, bluer and deeper than the Rime's lilac glow
         ramp('#1c0c36', '#34165e', '#4e2288', '#6a34b0', '#8c56cc', '#b688e4'),
-        // flame orange, lit well above leather and hide
-        ramp('#3c1404', '#6c2606', '#a63e0a', '#d85e12', '#f4862a', '#ffb666'),
+        // amber, lit well above leather and hide: a flame orange sat 10° of CIELAB hue from the red, and the night
+        // grade (which lifts red's value) folded the two to a ΔE of 14 on the Thornwild's robes; turned 17° toward
+        // the lemon and a step lighter, it sits midway (ΔE 26 from red, 28 from lemon at worst: teamcheck)
+        ramp('#432309', '#6e3b00', '#a35900', '#d07c00', '#e9a31c', '#f6ce6b'),
         // magenta, set apart from red by its blue
         ramp('#360a2a', '#5e1448', '#8c206e', '#b63494', '#d85cb6', '#f096d8'),
         // cyan-teal, between the blue and the emerald (ΔE 48 and 56): black sat on every people's ink and dark
@@ -123,8 +119,12 @@ export const bayer = (x: number, y: number) => BAYER4[(y & 3) * 4 + (x & 3)];
 
 /** Team colours as CSS (HUD, minimap, lobby), by side, then neutral at index 8: the art pack's cyan and red first. */
 export const TEAM_CSS: readonly string[] = CB
-  ? ['#3a7cc4', '#bc4e4e', '#e0c440', '#3aa89a', '#d8d0bc', '#b0601c', '#b04cb0', '#40404a', '#b1b1b1']
-  : ['#3a7cc4', '#bc4e4e', '#dcc424', '#30b660', '#7a44c0', '#e06a18', '#c43c9c', '#18a4b0', '#b1b1b1'];
+  ? ['#3a7cc4', '#bc4e4e', '#dcc424', '#9fd272', '#5116b5', '#dc7c83', '#7e0051', '#38dbe0', '#b1b1b1']
+  : ['#3a7cc4', '#bc4e4e', '#dcc424', '#30b660', '#7a44c0', '#e07e0b', '#c43c9c', '#18a4b0', '#b1b1b1'];
+/** Each seat's colour by name, to tell two sides of one people apart (ui/sideName.ts). */
+export const TEAM_NAMES: readonly string[] = CB
+  ? ['Blue', 'Red', 'Yellow', 'Lime', 'Violet', 'Rose', 'Wine', 'Cyan', 'Grey']
+  : ['Blue', 'Red', 'Yellow', 'Green', 'Violet', 'Orange', 'Pink', 'Teal', 'Grey'];
 
 /** CPU copy of the screen grade (render/Renderer.ts), for HUD canvases: minimap, portraits. */
 export function grade(r: number, g: number, b: number): [number, number, number] {

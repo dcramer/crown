@@ -7,8 +7,9 @@
  * The camera keys (WASD and the arrows), the group digits and Esc are fixed. Binding a key that
  * another binding holds swaps the two, so no two bindings ever share a key.
  *
- * The Classic preset is WC2's hands: A attacks, S stops, H holds, P patrols, and the camera scrolls on the
- * arrows and the screen edge alone (WASD are the orders' then).
+ * The default is every modern RTS's hands (StarCraft II, Warcraft III, Age of Empires IV): A attacks, S stops,
+ * H holds, P patrols, M moves, and the camera scrolls on the arrows, the screen edge and a middle drag. The WASD
+ * preset puts the camera on WASD instead and moves the orders off it (F attacks, X stops, T holds).
  */
 
 export const ACTIONS = {
@@ -41,20 +42,27 @@ interface Saved {
   binds: Partial<Record<Binding, string>>;
   /** Command card keys go by slot, not by the first free letter of each command's name. */
   grid: boolean;
-  /** WC2's order keys, and no camera on WASD. */
-  classic: boolean;
+  /** The camera on WASD, the orders moved off it. */
+  wasd: boolean;
 }
-const KEY = 'crown.keys.v1';
+const KEY = 'crown.keys.v2';
+/** Before the standard keys were the default: its bindings carry over, its preset doesn't (it couldn't tell a choice from the old default). */
+const OLD = 'crown.keys.v1';
 const saved: Saved = load();
 
 function load(): Saved {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { binds: {}, grid: false, classic: false, ...(JSON.parse(raw) as Partial<Saved>) };
+    if (raw) return { binds: {}, grid: false, wasd: false, ...(JSON.parse(raw) as Partial<Saved>) };
+    const old = localStorage.getItem(OLD);
+    if (old) {
+      const { binds = {}, grid = false } = JSON.parse(old) as Partial<Saved>;
+      return { binds, grid, wasd: false };
+    }
   } catch {
     // private mode or corrupt data: the defaults
   }
-  return { binds: {}, grid: false, classic: false };
+  return { binds: {}, grid: false, wasd: false };
 }
 function save() {
   try {
@@ -74,23 +82,23 @@ export function setGridKeys(on: boolean) {
   save();
 }
 
-export const classicKeys = () => saved.classic;
-export function setClassicKeys(on: boolean) {
-  saved.classic = on;
+export const wasdKeys = () => saved.wasd;
+export function setWasdKeys(on: boolean) {
+  saved.wasd = on;
   save();
 }
 
-/** The unit orders' card keys: Crown's own, or Classic's. */
+/** The unit orders' card keys: the standard's, or the WASD preset's. */
 const ORDERS = {
-  crown: { move: 'M', stop: 'X', attack: 'F', patrol: 'P', stand: 'T' },
-  classic: { move: 'M', stop: 'S', attack: 'A', patrol: 'P', stand: 'H' },
+  standard: { move: 'M', stop: 'S', attack: 'A', patrol: 'P', stand: 'H' },
+  wasd: { move: 'M', stop: 'X', attack: 'F', patrol: 'P', stand: 'T' },
 };
-export type Order = keyof typeof ORDERS.crown;
-export const orderKey = (o: Order) => ORDERS[saved.classic ? 'classic' : 'crown'][o];
+export type Order = keyof typeof ORDERS.standard;
+export const orderKey = (o: Order) => ORDERS[saved.wasd ? 'wasd' : 'standard'][o];
 /** The letters the orders hold, which a command's name-letter hotkey skips where it can. */
-export const orderLetters = () => Object.values(ORDERS[saved.classic ? 'classic' : 'crown']).join('');
-/** The letters that pan the camera: WASD, or none under Classic (the arrows and the edge do). */
-export const cameraLetters = () => (saved.classic ? '' : 'WASD');
+export const orderLetters = () => Object.values(ORDERS[saved.wasd ? 'wasd' : 'standard']).join('');
+/** The letters that pan the camera: none by default (the arrows, the edge and a middle drag do), or WASD. */
+export const cameraLetters = () => (saved.wasd ? 'WASD' : '');
 
 /** Whether this key press is the binding for `id`. */
 export function pressed(e: KeyboardEvent, id: Action) {
@@ -106,7 +114,7 @@ const ALL: Binding[] = [...(Object.keys(ACTIONS) as Action[]), ...GRID.map((_, i
  * is swapped, and that binding's id comes back so the dialog can say so.
  */
 export function assign(id: Binding, code: string): { ok: false; why: string } | { ok: true; swapped?: Binding } {
-  if (RESERVED.test(code)) return { ok: false, why: `${keyLabel(code)} is fixed (camera, groups or Esc)` };
+  if (RESERVED.test(code)) return { ok: false, why: `${keyLabel(code)} is fixed (orders or camera, groups or Esc)` };
   const old = bound(id);
   const other = ALL.find((o) => o !== id && bound(o) === code);
   saved.binds[id] = code;
@@ -118,7 +126,7 @@ export function assign(id: Binding, code: string): { ok: false; why: string } | 
 export function resetKeys() {
   saved.binds = {};
   saved.grid = false;
-  saved.classic = false;
+  saved.wasd = false;
   save();
 }
 
