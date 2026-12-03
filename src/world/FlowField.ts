@@ -198,8 +198,8 @@ export class FlowField {
         out.push({ x: tc(tiles[anchor] % N), z: tc((tiles[anchor] / N) | 0) });
       }
     }
-    // (a slot out of sight of the goal is shut in, behind a wall: the way ends at the goal, outside it)
-    if (slotOpen && (cur === gTile || pf.los(cur, gTile))) out.push({ x: gx, z: gz });
+    // (a slot the field never reached is shut in, behind a wall: the way ends at the goal, outside it)
+    if (slotOpen && this.dist[gTile] < Infinity) out.push({ x: gx, z: gz });
     else out.push({ x: tc(cur % N), z: tc((cur / N) | 0) });
     return out;
   }
