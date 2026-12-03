@@ -123,7 +123,7 @@ fight in the dark, but the Night Elms are what the dark is made of.
 | `caster` | **Druid of the Talion** | Greenwood (Bronze-rank) keepers of the grown magic, and of grudges: **Entangle** (roots hold every foe in the area), **Thicket** (a wall of thorns across a path or bridge for half a minute), **Wild Growth** (green light that mends allies). |
 | `air` | **Hippogriff** | Part bird, part horse, all opinion. Roosts in the crown of an Ancient of Wynd. |
 | `sapper` | **Rotbloom** | A walking fungus that bursts in a cloud of spores. Nobody volunteers; it volunteers itself. |
-| `scout` | **Owl Scout** | A lantern-eyed owl that sees hidden things. |
+| `scout` | **Night Owl** | A lantern-eyed owl that sees hidden things. |
 | `warden` | **Green Warden** | A champion. See Heroes. Only one walks the land at a time. |
 | `treant` | **Woken Oak** | A tree the Green Warden has woken with **Wake the Wood**. Fights for thirty seconds, then goes back to sleep, a little annoyed. |
 | `ancient` | **Uprooted Ancient** | One of their buildings, on foot. Fights with its boughs, eats a tree to mend, and roots again anywhere it can stand. |
@@ -138,7 +138,7 @@ the Prosecutor can uproot and walk.
 |---|---|---|
 | `hall` → `keep` → `castle` | **Tree of Strife** → **Tree of Aches** → **Tree of Grudges** | The seat of the covenant: an ancient that ages into what it remembers. Never "Town Hall". |
 | `farm` | **Moonwell** | A pool that gathers moonlight. Feeds six, and mends their own nearby. |
-| `barracks` | **Ancient of Wars** | It remembers every war it has stood in, and trains for the next. |
+| `barracks` | **Ancient of Woes** | It remembers every war it has stood in, and trains for the next. |
 | `mill` | **Bowyer's Glade** | Archery research. (The code spells it with a straight apostrophe: the pixel font has no curly one; see STYLE §5.) |
 | `smith` | **Thornwright** | Weapons and bark armour. |
 | `stables` | **Elk Paddock** | |
@@ -146,7 +146,7 @@ the Prosecutor can uproot and walk.
 | `aviary` | **Ancient of Wynd** | Hippogriffs roost in its crown. It creaks in any weather. |
 | `tower` | **Ancient Prosecutor** | Their signature defence. It holds a grudge, and a foe: roots that hold attackers in place. |
 | `wall` | **Bramble Hedge** | Grown, not laid. Heals. |
-| `workshop` | **Rot Garden** | Rotblooms and Owl Scouts. |
+| `workshop` | **Rot Garden** | Rotblooms and Night Owls. |
 | `chapel` | **Standing Stones** | The oldest rite in the covenant, kept from before the Wellwrights chose stone over root. The Wild Hunt is sworn here. |
 | `mineworks` | **Entangled Vein** | Roots wound down into a gold vein, so tight the gold comes up with them. |
 | `leywell` | **Wellspring** | A spring on the ley stones, where the ley wells up and the wood drinks it. |

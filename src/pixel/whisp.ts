@@ -11,7 +11,6 @@ import type { MWFrames } from './mwUnits';
 
 /** The light, rim → heart: the Moonwell's pool and the wisp-lanterns' cold green (hero/wild.ts MOON). */
 const L = [0x4e6a3a, 0x6a8a4a, 0x9ec070, 0xd4ec9a, 0xeef8d0];
-const GOLD = [0x7e6030, 0xbea060];
 const C = 24;
 const CX = 12,
   CY = 12;
@@ -62,7 +61,7 @@ function spark(p: Pix, x: number, y: number) {
  * One frame. `dir` is the heading (0 south, clockwise through east, as every unit row); the trail runs
  * the other way, squashed for the camera's tilt. `f` steps the walk's bob, the flicker and the sparks' orbit.
  */
-function frame(dir: number, pose: Pose, f: number, gold: boolean): Pix {
+function frame(dir: number, pose: Pose, f: number): Pix {
   const p = new Pix(C, C);
   const a = (dir * Math.PI) / 4;
   // screen heading: south is down the screen, east is right
@@ -103,13 +102,7 @@ function frame(dir: number, pose: Pose, f: number, gold: boolean): Pix {
     const w = still ? 0 : Math.sin(i * 1.7 + f * (Math.PI / 2)) * 0.9;
     mote(p, CX + tx * t + px * w, cy + ty * t + py * w, still ? 1 : n - i, Math.max(0, (still ? 2 : 3) - i), tx, ty);
   }
-  if (gold) {
-    // a nugget held in the light's foot
-    p.rect(CX - 1, cy + 3, 3, 2, GOLD[1]);
-    p.set(CX + 1, cy + 4, GOLD[0]);
-  }
   orb(p, CX, cy, r, f);
-  if (gold) p.set(CX, cy + 3, GOLD[1]);
   // the crown flickers: two licks of light off the top, swaying with the frame
   const lick = [-1, 1, 0, -1][f & 3];
   for (const [dx, len] of [[-1 + lick, 2], [1 + lick, 1 + (f & 1)]] as const)
@@ -129,16 +122,14 @@ function frame(dir: number, pose: Pose, f: number, gold: boolean): Pix {
   return p;
 }
 
-/** The Whisp's frames: idle, walk ×4, attack ×4, die ×3, then walking and resting with gold (8 facings). */
+/** The Whisp's frames: idle, walk ×4, attack ×4, die ×3 (8 facings). */
 export function whispFrames(team: number): MWFrames {
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
-    const row: Pix[] = [frame(dir, 'idle', 0, false)];
-    for (let i = 0; i < 4; i++) row.push(frame(dir, 'walk', i, false));
-    for (const i of [0, 1, 2, 1]) row.push(frame(dir, 'attack', i, false));
-    for (let i = 0; i < 3; i++) row.push(frame(dir, 'die', i, false));
-    for (let i = 0; i < 4; i++) row.push(frame(dir, 'walk', i, true));
-    row.push(frame(dir, 'idle', 0, true));
+    const row: Pix[] = [frame(dir, 'idle', 0)];
+    for (let i = 0; i < 4; i++) row.push(frame(dir, 'walk', i));
+    for (const i of [0, 1, 2, 1]) row.push(frame(dir, 'attack', i));
+    for (let i = 0; i < 3; i++) row.push(frame(dir, 'die', i));
     frames.push(row.map((p) => teamed(p, team)));
   }
   return {
@@ -152,8 +143,6 @@ export function whispFrames(team: number): MWFrames {
       { action: 'walk', n: 4 },
       { action: 'attack', n: 4 },
       { action: 'die', n: 3 },
-      { action: 'walk', n: 4, carry: 'gold' },
-      { action: 'idle', n: 1, carry: 'gold' },
     ],
   };
 }

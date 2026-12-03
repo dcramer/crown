@@ -246,7 +246,7 @@ if (gameScenes.some(want)) {
     'hud-building-queue',
     () => {
       const me = game.players[game.localTeam];
-      me.gold = me.lumber = me.oil = 20000;
+      me.gold = me.oil = 20000;
       const a = audit.openArea(4, 4);
       const b = game.spawnBuilding('barracks', 0, 'crown', a.tx, a.tz, true);
       for (const k of ['melee', 'ranged', 'melee', 'cavalry']) b.enqueue('unit', k);

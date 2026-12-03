@@ -13,7 +13,7 @@
 import type { GameMap } from './GameMap';
 import { generateDuel, type DuelSpec } from './duel';
 
-export const VALE: DuelSpec = {
+const VALE: DuelSpec = {
   river: { bridges: [0.5, 0.14, 0.86], fords: [0.31, 0.69] },
   massifs: [
     [72, 156, 17, 8, 0.6], // splits the centre lane from the north lane

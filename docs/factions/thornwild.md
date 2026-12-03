@@ -12,7 +12,7 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 
 **Core rules**
 1. **Whisps.** Floating lights for workers. They crew Entangled Veins (their mine works) like anyone's crew. A Whisp parked at a tree draws a little aether from it without felling it. A Whisp can **Detonate**, spending itself to drain the aether of foe casters within 2 tiles and send summoned units home.
-2. **Ancients uproot.** The Tree of Strife, the Ancient of Wars, the Ancient of Lure, the Ancient of Wynd and the Ancient Prosecutor can **Uproot** into a slow melee walker that can **Eat a Tree** (built) to mend, then **Root** again anywhere in 5 s. Its queue pauses while it walks. This reuses the Companies' pack and unpack (`Companies.packed`).
+2. **Ancients uproot.** The Tree of Strife, the Ancient of Woes, the Ancient of Lure, the Ancient of Wynd and the Ancient Prosecutor can **Uproot** into a slow melee walker that can **Eat a Tree** (built) to mend, then **Root** again anywhere in 5 s. Its queue pauses while it walks. This reuses the Companies' pack and unpack (`Companies.packed`).
 3. **Moonwells.** They replace farms: 6 supply each, plus a store that tops up the health and aether of their own units nearby. The store fills twice as fast at night.
 4. **They own the night.** No night sight penalty. At night, a Night Elm who stands still for 1.5 s is hidden anywhere (**Shademeld**) until it moves or strikes. In the woods they hide at any hour (built).
 5. **Starfell** (the user's choice of ultimate, 2026-12-01). The **Priestess of the Gloam**, a mounted archer champion from the Tree of Grudges, channels Starfell: about 45 damage every 1.5 s to every foe within 7 tiles for up to 25 s. She can't move while it falls, and 150 damage breaks it. The sky darkens 2 s before the first star, for everyone.
@@ -31,12 +31,12 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 | Cavalry | Elk Rider | **Hauntress** (bouncing glaive) | the huntress |
 | Siege | Stoneroot | **Mountain Gaunt** (still eats trees) | the mountain giant |
 | Caster | Druid | **Druid of the Talion** (an eye for an eye: they keep grudges) | the caster druid |
-| Air · scout | Moss Drake · Night Owl | **Hippogriff · Owl Scout** | |
+| Air · scout | Moss Drake · Night Owl | **Hippogriff · Night Owl** | |
 | Seat and tiers | Heart Oak → Elder Oak → Mother Tree | **Tree of Strife → Tree of Aches → Tree of Grudges** | tree of life, ages, eternity |
 | Supply | Berry Bower | **Moonwell** | the moon well |
 | Ley well | Moonwell | **Wellspring** | |
 | Mine works | Rootdelve | **Entangled Vein** | the entangled mine |
-| Barracks · arcane · aviary | Hunting Lodge · Moonwell Circle · Drake Hollow | **Ancient of Wars · Ancient of Lure · Ancient of Wynd** | the ancients |
+| Barracks · arcane · aviary | Hunting Lodge · Moonwell Circle · Drake Hollow | **Ancient of Woes · Ancient of Lure · Ancient of Wynd** | the ancients |
 | Tower | Briar Ward | **Ancient Prosecutor** (it holds a grudge, and a foe) | the protector |
 | Hiding | (woods cover) | **Shademeld** | shadowmeld |
 | Ultimate | Old Rowan Walks | **Priestess of the Gloam: Starfell** | the priestess's ultimate |
@@ -85,10 +85,10 @@ They were here first, in every wood, through the Sundering: they don't tell that
 | cavalry | **Hauntress** | Fast (2.3), mail. **Wild Hunters** with Entangle after The Wild Hunt. |
 | siege | **Mountain Gaunt** | 150 hp, armour 2, range 7, hits for 70; can **Eat a Tree**. |
 | caster | **Druid of the Talion** | **Entangle**, then **Thicket** and **Wild Growth**. |
-| air · scout | **Hippogriff · Owl Scout** | |
+| air · scout | **Hippogriff · Night Owl** | |
 | `warden` | **Green Warden** | Champion from the Tree of Aches. **Wake the Wood**. |
 | `treant` | **Woken Oak** | Woken by the Warden for 30 s. |
-| `ancient` | **Uprooted Ancient** | A seat, Ancient of Wars, Lure or Wynd, or Prosecutor walking: 0.6 speed, its building's health, melee 18+4, fortified, fire does double. Eats a tree. |
+| `ancient` | **Uprooted Ancient** | A seat, Ancient of Woes, of Lure or of Wynd, or Prosecutor walking: 0.6 speed, its building's health, melee 18+4, fortified, fire does double. Eats a tree. |
 | `priestess` | **Priestess of the Gloam** | Ultimate from the Tree of Grudges: 750 hp, a mounted archer (range 5), 2000 gold + 500 aether, 2 supply, one at a time. **Starfell**. |
 | farm | **Moonwell** | 6 supply and a store (below). |
 | tower | **Ancient Prosecutor** | Built with its weapon; its roots hold a foe for 2.2 s. |
@@ -97,7 +97,7 @@ What each mechanic does in the code:
 
 - **Whisps at the trees** (`Elms.whispAether`). Each second, every Whisp standing idle on a tree tile (they walk the woods) draws 0.12 aether for its side; each tree counts once, up to 10 trees a side. The tree is never felled. They crew Entangled Veins like anyone's workers (the veins run dry).
 - **Detonate** (`Elms.detonate`, no aether). The Whisp bursts: every foe unit within 2 tiles with aether loses all of it, and every foe summoned thing (a Woken Oak, the Borrowed Dead) goes home at once. The Whisp dies. On the HUD it takes the spell slot of a selected Whisp (one at a time).
-- **Ancients uproot** (`Companies.pack` and `unpack`, the `pack` and `unpack` commands). The Tree of Strife, Aches and Grudges, the Ancients of Wars, Lure and Wynd and the Ancient Prosecutor can **Uproot** (2 s) into an `ancient` that carries the building, its health, queue and rally. Its work waits while it walks. **Root** sends it to a spot and it stands again in 5 s (it doesn't regrow faster near trees while rooting). A seat on the move levies no tax and gives no supply.
+- **Ancients uproot** (`Companies.pack` and `unpack`, the `pack` and `unpack` commands). The Tree of Strife, Aches and Grudges, the Ancients of Woes, Lure and Wynd and the Ancient Prosecutor can **Uproot** (2 s) into an `ancient` that carries the building, its health, queue and rally. Its work waits while it walks. **Root** sends it to a spot and it stands again in 5 s (it doesn't regrow faster near trees while rooting). A seat on the move levies no tax and gives no supply.
 - **Moonwells** (`Elms.moonwells`). A grown Moonwell gives 6 supply and holds a store of up to 300 (it starts at 100). It gathers 1.2 a second, 2.4 at night. Once a second it gives every own unit within 4 tiles of its edge up to 10 health and 5 aether, paid point for point from the store.
 - **The night is theirs.** No night sight penalty (`nightEyed`). **Shademeld** (`shademeld`): after dark, a Night Elm on the ground (not an ancient) that has stood still 1.5 s is concealed anywhere, as under the trees: found by detectors, by towers in sight, or by a foe within 1.6 tiles; a blow reveals it for 3 s, and moving ends it.
 - **Woods cover** (built, kept). Land units path through woods (`woodPath`, a tree tile costs 1.5), move at 70% in them and are concealed under the trees.
@@ -109,7 +109,7 @@ What each mechanic does in the code:
 **The AI** (`WildPlan`, minimal hooks for the AI-design session):
 - Rests a few Whisps (two, one more every five minutes, up to ten) in trees within 13 tiles of the hall, training a spare Whisp for it once the army is going.
 - Waits in a deep wood between the homes; strikes outnumbered (0.62× the foe), at 0.47× after dark, and holds a wave that is ready within 80 s of nightfall.
-- A rush at home (four or more foe soldiers within 16 tiles of the seat): uproots the Ancient of Wars or a Prosecutor near the seat, up to two walking, to fight there; roots them again once it's gone. A hurt ancient eats a tree.
+- A rush at home (four or more foe soldiers within 16 tiles of the seat): uproots the Ancient of Woes or a Prosecutor near the seat, up to two walking, to fight there; roots them again once it's gone. A hurt ancient eats a tree.
 - Trains the Priestess at the Tree of Grudges and calls Starfell on six or more foes in reach.
 - Raises the Green Warden; druids entangle, mend and wall off as before.
 

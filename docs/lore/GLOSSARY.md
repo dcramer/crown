@@ -84,14 +84,14 @@ future veterancy, hero or upgrade system, and for tooltips that want flavour.
 | **pennyweight** | A tiny, weak essence from a lair-runt. | Free Companies text. |
 | **chip**, **slab** | Ley crystal as the coin of the awakened: a fingernail's worth; a hundred in a brick. | Flavour and prices for magic. |
 | **fold** | A lair (or a forest, like the Hush) bigger inside than out. | Lair tooltips; a future fold map feature. |
-| **rime**, **chill**, **frozen** | Rimebound: the frost crust their buildings spread; the slow their blows stack; the hold at three stacks on rime. | Rimebound tooltips and notices. |
-| **the Thinning** | The sky-skin wearing thin as magic is spent; the Rimebound feed on it. | Rimebound economy text. |
+| **rime**, **chill**, **frozen** | Rimeswarm: the frost crust their buildings spread; the slow their blows stack; the hold at three stacks on rime. | Rimeswarm tooltips and notices. |
+| **the Thinning** | The sky-skin wearing thin as magic is spent; the Rimeswarm feed on it. | Rimeswarm economy text. |
 | **powered**, **the grid**, **conduit** | Wellwrought: a building near a live node works; one cut off goes dark. | Wellwrought tooltips ("Unpowered: build a Conduit within 6 tiles"). |
 | **bounty**, **shares** | Free Companies: gold paid per kill; their rank by kills (Iron, Bronze, Silver). | Free Companies tooltips. |
 
 Each people's names for the ranks are in their own file (Tuskborn: pale, blooded, redhand,
 bloodsworn, old tusk, drumheart; Night Elms: unrooted, sapling, greenwood, oakheart, old growth,
-heartwood; Wellwrought: rubble, coursed, dressed, keyed, capstone, crowned; Rimebound: warm,
+heartwood; Wellwrought: rubble, coursed, dressed, keyed, capstone, crowned; Rimeswarm: warm,
 frosted, rimed, hollowed, sunless, the Mouth's own; Free Companies: day-hire, half-share, full
 share, double share, captain's share, the whole ledger). Use the common names in UI and the
 people's own in their voice lines.
@@ -105,7 +105,7 @@ people's own in their voice lines.
 | **Whisp** | Their worker: a light of the Gloaming. Always "Whisp", with the h; never "wisp". |
 | **resting in a tree** | A Whisp parked at a tree draws a little aether from it without felling it. Not "harvesting", not "chopping". |
 | **Detonate** | A Whisp spends itself: foe casters within two tiles lose their aether, and summoned things nearby go home. |
-| **the Ancients** | Their buildings: the Tree of Strife (then of Aches, then of Grudges), the Ancient of Wars, of Lure and of Wynd, and the Ancient Prosecutor. Capitalised as names. |
+| **the Ancients** | Their buildings: the Tree of Strife (then of Aches, then of Grudges), the Ancient of Woes, of Lure and of Wynd, and the Ancient Prosecutor. Capitalised as names. |
 | **Uproot**, **Root** | An ancient pulls up its roots and walks as an **Uprooted Ancient**; it roots again anywhere in five seconds, and its work picks up where it stopped. Not "pack" and "unpack" (that's the Free Companies). |
 | **Eat a Tree** | A Mountain Gaunt or an Uprooted Ancient eats a tree beside it and mends. The tree is gone for good. |
 | **Moonwell** | Their farm and its pool (§2). |
@@ -153,9 +153,9 @@ mechanic's name unless a building or spell is already named for them.
 | **the Tuskborn** (`horn`) | **Keep** | The tusked clans of **the Gnash**. Singular "a Tuskborn". Never "orc". |
 | **the Night Elms** (`wild`) | **Rename** (was the Thornwild) | The forest covenant of **the Hush**, the old wood that walks after dark. Singular "a Night Elm"; adjective "Night Elm" ("a Night Elm archer"). Never "elf", never "night elves". |
 | **the Wellwrought** (`well`) | **Planned** | The Wellwrights' constructs (**wrought**) and the few Wellwrights who refused to drink the Crown (**the Undrunk**). Never "golems" as a people; the Cistern Golem is one machine. |
-| **the Rimebound** (`rime`) | **Planned** | The clans of **the White Stair**, above the Gnash's Cold Stair, who gave their warmth to a Mouth. Never "undead" or "ice elves". |
+| **the Rimeswarm** (`rime`) | Built | The clan of **the White Stair**, above the Gnash's Cold Stair, who gave their warmth to a Mouth (**the Overmaw**) and are hatched again from its **Maws** as **larvae**. Called the Rimebound until 2026-12-01. Never "undead", "ice elves" or "zerg". |
 | **the Free Companies** (`coin`) | **Planned** | Lairbreaker companies under Orm's charter. Singular "a company"; a soldier is "a companyman" or "a sellsword". |
-| The player (Wellwrought / Rimebound / Free Companies) | **Planned** | **Keeper** / **the Speaker** / **Paymaster** ("boss"). |
+| The player (Wellwrought / Rimeswarm / Free Companies) | **Planned** | **Keeper** / **the Speaker** / **Paymaster** ("boss"). |
 | The player (Lionguard) | **Lore** | **Marshal**, addressed as "my lord". |
 | The player (Tuskborn) | **Lore** | **Warlord**, addressed as "warlord" or "chief". |
 | The player (Night Elms) | **Lore** | **Warden**, as the game's voice lines have it ("Yes, Warden?"). Not the same as the Green Warden, the hero. |

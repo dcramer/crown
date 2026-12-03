@@ -6,7 +6,7 @@
  * Priestess of the Gloam calling Starfell on a clump.
  */
 import { DAY, dayPos } from '../core/Weather';
-import { SPELLS, unitDef, type BuildingKey, NEUTRAL } from '../core/defs';
+import { SPELLS, unitDef, NEUTRAL } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -146,7 +146,7 @@ export class WildPlan extends Plan {
   }
 
   /**
-   * A rush at home: the Ancient of Wars and the Prosecutors near the seat uproot to meet it, and root again once
+   * A rush at home: the Ancient of Woes and the Prosecutors near the seat uproot to meet it, and root again once
    * it has gone. A hurt ancient eats a tree.
    */
   private uproot(hall: Building) {

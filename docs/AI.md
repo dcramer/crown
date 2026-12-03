@@ -14,6 +14,7 @@ Every behaviour below is measured in the sim, headless and in Node, so a change 
 |---|---|
 | The idle report on any pairing or map | `node tools/balance.mjs --fa crown,horn --games 24 --idle [--map winter] [--trace]` |
 | The scenario sims, judged against the targets | `node tools/ai-report.mjs [--scenario turtle,rush] [--games 6] [--max 30] [--timeline --json out.json]` |
+| A map feature's usage counter on its own map | `node tools/ai-report.mjs --scenario duel --map winter --games 4 --max 20` (`2v2` for a four-seat map, `3v3` for the Mirefields) |
 | The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle, rush, the 2v2 and the free-for-all, two 12-minute games each) |
 | Watch any scenario game in the browser, at speed | `/?watch=<scenario>&i=<game>&seed0=100&speed=4` on any server, e.g. `npx vite --port 5201`, then `http://localhost:5201/?watch=rush&i=1` |
 | Every pairing on every map, with confidence and the idle report | `node tools/matrix.mjs` (docs/BALANCE.md) |

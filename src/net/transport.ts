@@ -30,7 +30,7 @@ export interface Transport {
 }
 
 /** A peer id for this tab: kept across a refresh (sessionStorage), new for a new tab. */
-export function peerId(): string {
+function peerId(): string {
   const k = 'crown.peer';
   let id = sessionStorage.getItem(k);
   if (!id) {

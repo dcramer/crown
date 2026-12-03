@@ -1,6 +1,6 @@
 # The Night Elms
 
-The Night Elms (`f=wild`), a Warcraft III night-elf homage (docs/factions/thornwild.md). Their seat is the Tree of Strife and their worker the Whisp. A seat, an Ancient of Wars, Lure or Wynd, or an Ancient Prosecutor offers **Uproot** (K): two seconds later an Uprooted Ancient walks, selected in the building's place, carrying its health and queue; its card offers **Root the …** (U) and **Eat a Tree**. Rooting asks for a spot like placing a building; the ancient walks there and stands again in five seconds. A selected Whisp offers **Detonate** (E), which spends that one Whisp. At night, a Night Elm standing still is hidden anywhere (Shademeld); the Priestess of the Gloam's Starfell darkens the sky for everyone.
+The Night Elms (`f=wild`), a Warcraft III night-elf homage (docs/factions/thornwild.md). Their seat is the Tree of Strife and their worker the Whisp. A seat, an Ancient of Woes, Lure or Wynd, or an Ancient Prosecutor offers **Uproot** (K): two seconds later an Uprooted Ancient walks, selected in the building's place, carrying its health and queue; its card offers **Root the …** (U) and **Eat a Tree**. Rooting asks for a spot like placing a building; the ancient walks there and stands again in five seconds. A selected Whisp offers **Detonate** (E), which spends that one Whisp. At night, a Night Elm standing still is hidden anywhere (Shademeld); the Priestess of the Gloam's Starfell darkens the sky for everyone.
 
 ## Sub-features
 

@@ -3,7 +3,8 @@
  * light and spend it mending their own, Whisps drawing aether from the trees, the Whisp's Detonate, and the
  * Priestess of the Gloam's Starfell. The rest of their rules are in Wild.ts; uprooting is Companies' pack and unpack.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
+import type { Stage } from '../pixel/mwBuildings';
 import { NEUTRAL, SPELLS, type Team } from './defs';
 import type { Game } from './Game';
 import type { Building } from '../entities/Building';
@@ -26,7 +27,7 @@ const WHISP_AETHER = defineUsage({ id: 'whisps.aether', about: 'aether Whisps dr
 const STARFELL = defineUsage({ id: 'starfell.called', about: 'Starfells called', people: 'wild', after: 25, min: 0.25 });
 
 const MOON: [number, number, number] = [1.4, 2.2, 4];
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 
 interface Fall {
   priestess: Unit;
@@ -55,6 +56,12 @@ export class Elms {
   /** A Moonwell's store from 0 to 1 (the art dims the pool as it empties). */
   wellFill(b: Building) {
     return (this.wells.get(b) ?? ELMS.well.start) / ELMS.well.max;
+  }
+
+  /** The look a Moonwell shows for its store: its pool dims in a few steps as it empties (view only). */
+  wellLook(b: Building): Stage {
+    const f = this.wellFill(b);
+    return f >= 0.5 ? 'built' : f >= 0.25 ? 'wane' : f >= 0.06 ? 'low' : 'dry';
   }
 
   /** Once a second: each grown Moonwell gathers light and tops up the hurt and drained of its side nearby. */

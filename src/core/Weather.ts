@@ -3,9 +3,9 @@
  * minutes, announced a minute ahead, a minute of wild magic: wells pay double, spells cost half,
  * towers' aim wavers). The sim state here is deterministic; the lightning is presentation only.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import type { Game } from './Game';
-import { NEUTRAL, type Team } from './defs';
+import { NEUTRAL } from './defs';
 import { TILE } from '../world/GameMap';
 import { LIGHT_N } from '../render/Renderer';
 import { GLOW, SHADE, type BuildingLight } from '../pixel/lighting';
@@ -31,7 +31,7 @@ export function phaseAt(t: number): Phase {
 }
 
 /** Daylight 0 (deep night) … 1 (full day). */
-export function daylightAt(t: number) {
+function daylightAt(t: number) {
   const p = dayPos(t);
   if (p < DAY.day) return 1;
   if (p < DAY.day + DAY.dusk) return 1 - (p - DAY.day) / DAY.dusk;
@@ -155,7 +155,7 @@ export class Weather {
         this.boltT = 1.5 + Math.random() * 3.5;
         this.flash = 1;
         const f = g.rig.focus;
-        const p = new THREE.Vector3(f.x + (Math.random() - 0.5) * 60, 0.5, f.z + (Math.random() - 0.5) * 40);
+        const p = new Vec3(f.x + (Math.random() - 0.5) * 60, 0.5, f.z + (Math.random() - 0.5) * 40);
         g.fx.magicBurst(p.clone().setY(1.2), [1.2, 0.9, 2.2], 18);
         g.fx.scorch(p, 1.2);
         g.sound.play('thunder');

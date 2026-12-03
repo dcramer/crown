@@ -468,8 +468,6 @@ export function seatShield(r: Ramp): Pix {
   return p;
 }
 
-export const FIELD = (f: Faction) => HERALDRY[f].field;
-
 /**
  * The wordmark as pixel art: the display face drawn at the art grid with no smoothing, in banded
  * gilt lit from above, cut out in ink with a hard drop. The font must be loaded first.

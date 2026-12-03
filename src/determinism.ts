@@ -39,7 +39,7 @@ import { chained } from './core/Well';
 import type { Unit } from './entities/Unit';
 import { tc } from './world/GameMap';
 import type { Team } from './core/defs';
-import { ALL_FACTIONS, type Faction } from './core/defs';
+import { ALL_FACTIONS, isSeat, type Faction } from './core/defs';
 import { dhypot } from './core/dmath';
 import { driveHomages, stageHomages } from './determinismHomages';
 import { fireStage, shiftStage, thinStage, ventStage, wargStage, wispStage } from './determinismMaps';
@@ -172,7 +172,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   }, false, say('two against two: with pings'));
   // 1c: a staged fight at night where hiding matters: Night Elm sentinels and druids wait in a wood and in
   // Shademeld on open ground, Lionguard soldiers march in. A Moonwell mends them, a Whisp rests in the trees and
-  // another detonates among a magus's escort, the Ancient of Wars uproots and roots again, the Priestess calls
+  // another detonates among a magus's escort, the Ancient of Woes uproots and roots again, the Priestess calls
   // Starfell and a hurt Gaunt eats a tree. Both runs stage it alike; one watches as side 0, the other as side 1.
   const ambush = (g: Game) => {
     g.time = Game.DAY.day + Game.DAY.dusk + 2;
@@ -202,7 +202,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     // a magus with the marchers, and a Whisp that walks out to meet him
     g.spawnUnit('caster', 0, 'crown', tc(tx - 9), tc(tz)).mana = 200;
     g.spawnUnit('worker', 1, 'wild', tc(tx - 3), tc(tz - 3));
-    // the Priestess behind the wood, an Ancient of Wars to uproot, and a hurt Gaunt at the wood's edge
+    // the Priestess behind the wood, an Ancient of Woes to uproot, and a hurt Gaunt at the wood's edge
     g.spawnUnit('priestess', 1, 'wild', tc(tx + 4), tc(tz)).mana = 200;
     place('barracks', tx + 10, tz - 6);
     const st = g.spawnUnit('siege', 1, 'wild', tc(tx + 3), tc(tz + 3));
@@ -296,6 +296,13 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     // a spire to call the Mouth's Hand down over, with the favour already full
     g.spawnBuilding('tower', 0, 'rime', hall.tx + 6, hall.tz + 10, true);
     g.rime.favour[0] = 100;
+    // the swarm (Swarm.ts): the dens its morphs ask for, and Burrow known
+    g.spawnBuilding('barracks', 0, 'rime', hall.tx - 5, hall.tz + 6, true);
+    g.spawnBuilding('stables', 0, 'rime', hall.tx + 6, hall.tz - 5, true);
+    g.players[0].researched.add('burrow');
+    g.players[0].gold += 5000;
+    // a Mutelisk, whose blow leaps from foe to foe
+    g.spawnUnit('air', 0, 'rime', x - 4, z - 4);
     for (let i = 0; i < 14; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 1, 'crown', x + ux * 26 + ((i % 5) - 2) * 2, z + uz * 26 + Math.floor(i / 5) * 2);
   };
   const thaw = (g: Game) => {
@@ -310,6 +317,23 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     if (g.frameNo === 90 && spire) g.apply(0, { k: 'callHand', b: spire.id });
     if (g.frameNo === 150) g.apply(0, { k: 'slap', u: own.filter((u) => u.key === 'melee').map((u) => u.id) });
     if (g.frameNo === 540 && hild) g.apply(0, orderCmd([hild], { type: 'cast', spell: 'longwinter', x: hild.pos.x, z: hild.pos.z }));
+    // the swarm: cocoons hatching side by side from larvae, a Drain spent on a building, morphs, burrowing, more larvae
+    const maw = g.players[0].buildings.find((b) => !b.dead && isSeat(b.key));
+    if (maw && g.frameNo === 20) for (const k of ['melee', 'scout', 'worker', 'melee'] as const) g.apply(0, { k: 'queue', b: maw.id, kind: 'unit', key: k });
+    if (g.frameNo === 45) {
+      g.apply(0, { k: 'morph', u: own.filter((u) => u.key === 'ranged').slice(0, 2).map((u) => u.id) });
+      g.apply(0, { k: 'morph', u: own.filter((u) => u.key === 'melee').slice(0, 1).map((u) => u.id) });
+    }
+    if (maw && g.frameNo === 70 && hild) g.apply(0, orderCmd([hild], { type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz }));
+    const drain = g.players[0].units.find((u) => !u.dead && u.isWorker);
+    if (maw && drain && g.frameNo === 100) g.apply(0, orderCmd([drain], { type: 'build', key: 'mill', tx: maw.tx - 5, tz: maw.tz - 5 }));
+    if (g.frameNo === 200) g.apply(0, { k: 'burrow', u: own.filter((u) => u.key === 'melee').map((u) => u.id), on: 1 });
+    if (g.frameNo === 330) g.apply(0, moveCmd(own.filter((u) => u.key === 'melee'), own[0].pos.x + 3, own[0].pos.z, 'move'));
+    // Hild lays a tumour on the Maw's rime; the Defroster eats a Rimeling; the Mutelisk goes in
+    if (maw && g.frameNo === 260 && hild) g.apply(0, orderCmd([hild], { type: 'cast', spell: 'tumour', x: maw.cx + 9, z: maw.cz + 3 }));
+    const ling = own.find((u) => u.key === 'melee');
+    if (g.frameNo === 380 && singer && ling) g.apply(0, orderCmd([singer], { type: 'cast', spell: 'consume', target: ling }));
+    if (g.frameNo === 400) g.apply(0, moveCmd(own.filter((u) => u.key === 'air'), g.players[1].units[0]?.pos.x ?? own[0].pos.x, g.players[1].units[0]?.pos.z ?? own[0].pos.z, 'attackMove'));
   };
   const rime0 = await play(host, rimeGame, fight, thaw, false, say('rime: as side 0'), frost);
   const rime1 = await play(host, { ...rimeGame, localTeam: 1 }, fight, thaw, false, say('rime: as side 1'), frost);
@@ -434,7 +458,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const gridLen = Math.min(frames, 3 * 3600);
   const grid0 = await play(host, wellOpts, gridLen, grid.drive, false, say('grid: as side 0'), grid.setup);
   const grid1 = await play(host, { ...wellOpts, localTeam: 1 }, gridLen, grid.drive, false, say('grid: as side 1'), grid.setup);
-  // 1d: veins running dry under a works (and a grove), a crew walking on, a works razed mid-draw
+  // 1d: veins running dry under a works, a crew walking on, a works razed mid-draw
   const veinOpts: GameOptions = { ...online, faction: 'crown', enemyFaction: 'wild' };
   const vein0 = await play(host, veinOpts, fight, veinStage.drive, false, say('veins: as side 0'), veinStage.setup);
   const vein1 = await play(host, { ...veinOpts, localTeam: 1 }, fight, veinStage.drive, false, say('veins: as side 1'), veinStage.setup);
@@ -457,7 +481,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Night Elms ambush at night, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('veins running dry, a works razed mid-draw, either side watching', vein0, vein1), compare('Rimebound frost, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Night Elms ambush at night, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('veins running dry, a works razed mid-draw, either side watching', vein0, vein1), compare('Rimeswarm frost, larvae, morphs and burrow, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
       name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
       ok: drawLeaks.frames > 0 && drawLeaks.first === null,
       frames: drawn.hashes.length * HASH_EVERY,

@@ -42,8 +42,7 @@ function cutUnit(f: Faction, k: UnitKey, team: number): Cut | null {
     let col = 0;
     const at: Record<string, [number, number]> = {};
     for (const s of sets) {
-      const name = s.action + (s.carry ? '_' + s.carry : '');
-      at[name] = [col, s.n];
+      at[s.action] = [col, s.n];
       col += s.n;
     }
     const idle = at.idle?.[0] ?? 0;
@@ -344,7 +343,7 @@ export class LivePortrait {
     const ctx = this.ctx;
     ctx.drawImage(backdrop(b.faction, b.team), 0, 0);
     this.blit(art.img, 0, 0, fl);
-    if (b.key === 'goldmine' || b.key === 'leystone' || b.key === 'oilpatch') return;
+    if (b.key === 'goldmine' || b.key === 'leystone') return;
     // three wisps rising from the roof line in 2×2 art pixels: smoke when whole, embers when burning,
     // builders' dust while it goes up
     const cx = (art.left + art.right) >> 1;

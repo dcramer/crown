@@ -4,7 +4,7 @@
  * Warden waking the trees, the Mountain Gaunt's meal, and the night (Shademeld, below). Moonwells, Whisps at the
  * trees and the Priestess's Starfell are the `Elms` class (Elms.ts). Uprooting is the Companies' pack and unpack.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import { NEUTRAL, type Team } from './defs';
 import type { Game } from './Game';
 import { Building } from '../entities/Building';
@@ -14,7 +14,7 @@ import { srand } from './rng';
 import { datan2, dhypot } from './dmath';
 
 
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 const GREEN: [number, number, number] = [1.2, 4, 0.9];
 
 /** Trees within `r` tiles of a footprint's edge. */

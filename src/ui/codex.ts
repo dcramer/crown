@@ -35,6 +35,7 @@ import {
   type SpellKey,
   SPELLS,
   UNIT_DESC,
+  unitDesc,
   UNIT_NAMES,
   ARMOUR_NAMES,
   DAMAGE_NAMES,
@@ -88,7 +89,6 @@ const SECTIONS: { id: CodexSection; title: string; blurb: string; perPeople?: bo
 ];
 
 /** The parked navy stays out of the codex until it sails again. */
-const NAVY = new Set<string>(['tanker', 'destroyer', 'transport', 'battleship', 'submarine', 'shipyard', 'oilrig', 'refinery', 'foundry', 'oilpatch']);
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const TEAM: Record<Faction, Side> = { crown: 0, horn: 1, wild: 0, well: 0, rime: 0, coin: 0 };
@@ -126,7 +126,7 @@ const reqs = (f: Faction, r: readonly string[]) => (r.length ? r.map((k) => reqL
 function peopleBuildings(f: Faction): BuildingKey[] {
   const out: BuildingKey[] = [];
   const add = (k: BuildingKey) => {
-    if (out.includes(k) || NAVY.has(k)) return;
+    if (out.includes(k)) return;
     out.push(k);
     for (const u of buildingDef(f, k).upgradesTo ?? []) add(u);
   };
@@ -139,7 +139,7 @@ function peopleBuildings(f: Faction): BuildingKey[] {
 /** Units a people can field: whatever its buildings train, then the tribute wagon and any summons. */
 function peopleUnits(f: Faction): UnitKey[] {
   const out: UnitKey[] = [];
-  for (const b of peopleBuildings(f)) for (const u of buildingDef(f, b).trains ?? []) if (!out.includes(u) && !NAVY.has(u)) out.push(u);
+  for (const b of peopleBuildings(f)) for (const u of buildingDef(f, b).trains ?? []) if (!out.includes(u)) out.push(u);
   out.push('wagon');
   if (f === 'wild') out.push('treant');
   return out;
@@ -194,7 +194,7 @@ function unitEntry(f: Faction | null, k: UnitKey): Entry {
     art: () => cmdIcon('unit', k, owner, team, 'xl'),
     body: () =>
       flav(fl) +
-      rule(UNIT_DESC[k], fl) +
+      rule(f ? unitDesc(f, k) : UNIT_DESC[k], fl) +
       variants.join('') +
       stats([
         ['Health', d.hp],
@@ -213,7 +213,7 @@ function unitEntry(f: Faction | null, k: UnitKey): Entry {
         ['Trained at', f && at ? link('buildings', f, at, BUILDING_NAMES[f][at]) : undefined],
         ['Requires', f ? reqs(f, d.requires) : undefined],
         ['Spells', f && d.spells?.length ? d.spells.map((s) => link('spells', f, s, SPELL_NAMES[s])).join(', ') : undefined],
-        ['Traits', [d.hero && 'only one at a time', d.stealth && 'hidden', d.detector && 'sees hidden', d.explodes && 'single use', d.domain === 'air' && 'flies'].filter(Boolean).join(', ') || undefined],
+        ['Traits', [d.hero && 'only one at a time', d.detector && 'sees hidden', d.explodes && 'single use', d.domain === 'air' && 'flies'].filter(Boolean).join(', ') || undefined],
       ]),
   };
 }
@@ -247,8 +247,8 @@ function buildingEntry(f: Faction | null, k: BuildingKey): Entry {
         ['Weapon', w ? `${w.basic} + ${w.piercing} piercing, ${DAMAGE_NAMES[w.kind]}, range ${w.range}, ${w.hitsAir ? 'hits air' : 'ground only'}` : undefined],
         ['Counters', w ? againstText(w.kind) : undefined],
         ['Requires', f ? reqs(f, d.requires) : undefined],
-        ['Trains', f && d.trains?.length ? d.trains.filter((u) => !NAVY.has(u)).map((u) => link('units', f, u, UNIT_NAMES[f][u])).join(', ') : undefined],
-        ['Researches', f && d.researches?.length ? d.researches.filter((r) => !/^(ship|hull)/.test(r)).map((r) => link('research', f, r, RESEARCH_NAMES[f][r])).join(', ') : undefined],
+        ['Trains', f && d.trains?.length ? d.trains.map((u) => link('units', f, u, UNIT_NAMES[f][u])).join(', ') : undefined],
+        ['Researches', f && d.researches?.length ? d.researches.map((r) => link('research', f, r, RESEARCH_NAMES[f][r])).join(', ') : undefined],
         ['Upgrades to', f && d.upgradesTo?.length ? d.upgradesTo.map((u) => link('buildings', f, u, BUILDING_NAMES[f][u])).join(', ') : undefined],
       ]),
   };

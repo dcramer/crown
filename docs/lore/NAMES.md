@@ -26,7 +26,7 @@ already fit the lore and keeps the player's muscle memory.
 | `horn` | The Tuskborn | The Tuskborn | Tuskborn | The tusked clans of the Gnash: marauders, boar riders and hexers who come at night. |
 | `wild` | The Thornwild | ✱ **The Night Elms** | Night Elms | The old wood that walks after dark: Whisps, Sentinels and druids who grow their halls, uproot them, and own the night. |
 | `well` *(planned)* | — | The Wellwrought | Wellwrought | The Wellwrights' stone-and-bronze machines, still keeping the wells, led by the few who refused to drink. |
-| `rime` *(planned)* | — | The Rimebound | Rimebound | The White Stair clans, who gave their warmth to the Cold: patient, quiet, and the ground freezes where they stand. |
+| `rime` | — | The Rimeswarm | Rimeswarm | The White Stair clan, who gave their warmth to the Overmaw and are hatched again from its Maws: patient, many, and the ground freezes where they stand. |
 | `coin` *(planned)* | — | The Free Companies | Companies | Lairbreaker companies under Orm's charter: fast, greedy, paid by the head, and gone by sunset. |
 
 ---
@@ -89,7 +89,7 @@ Renamed in their redesign ([factions/thornwild.md](../factions/thornwild.md)): p
 | `caster` | Druid | ✱ **Druid of the Talion** | An eye for an eye, a root for a root. Keeper of the grown magic, and of grudges. |
 | `air` | Moss Drake | ✱ **Hippogriff** | Part bird, part horse, all opinion. |
 | `sapper` | Rotbloom | Rotbloom | A walking fungus that bursts. It volunteers itself. |
-| `scout` | Night Owl | ✱ **Owl Scout** | Lantern-eyed, silent, and sees what hides. |
+| `scout` | Night Owl | ✱ **Night Owl** | Lantern-eyed, silent, and sees what hides. |
 | `warden` | Green Warden | Green Warden | The covenant's champion, who wakes the trees. Only one walks the land. Trees woken: all of the ones nearby. |
 | `treant` | Woken Oak | Woken Oak | A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed. |
 | `ancient` | — | **Uprooted Ancient** | One of their buildings, on foot. It will root again wherever it likes, and its work will be waiting. |
@@ -114,25 +114,26 @@ The player is the **Keeper**. The wrought speak in tones; the Tenders and the Un
 | `golem` | Cistern Golem | A walking well-head. Wherever it stands, the grid stands, so it is always asked to stand very still. |
 | `councillor` | Councillor Ashlar | Starts the war already on the field with her sleeves rolled. Calls her own death "a reset". Resets: several. Kill her from further off than she can burst. |
 
-### The Rimebound
+### The Rimeswarm
 
-The player is **the Speaker**, who speaks for the Mouth. Quiet, slow, never cruel on purpose ("We are patient." "It is warmer there." "We will wait."). They keep the name they had and say what they gave: Hild Who Gave the Sun, Ansa Who Gave Her Children's Names. Spells: **Steal Warmth**, **Whiteout**, **Open the Sky**; champion **Long Winter**. Research: Rimed Edges / Black Ice Edges, Hoarfrost Hides / Glacier Plate, Ice-Tipped Arrows / Shard Arrows, **Stair Watchers**, Deeper Maws / Hungering Maws. Their ultimate is **the Mouth's Hand**, paid for by **the Thinning**; the homage command is **the Slap**.
+The player is **the Speaker**, who speaks for the Overmaw. Quiet, slow, never cruel on purpose ("We are patient." "It is warmer there." "We will wait."). Everything they field hatches from a Maw's larvae; names are sound-alikes of the swarm a StarCraft player knows (PARODY.md), never its own. Hild keeps her old name and takes her new title: Hild, Queen of Shards. Spells: **Steal Warmth**, **Whiteout**, **Open the Sky**; champion **Long Winter** and **Spawn Larvae**. Research: Rimed Claws / Black Ice Claws, Hoarfrost Hides / Glacier Carapace, Ice-Tipped Spines / Shard Spines, **Frozen Spines**, Deeper Maws / Hungering Maws, **Burrow**. Their ultimate is **the Overmaw's Hand**, paid for by **the Thinning**; the homage command is **the Slap**. Units morph in an icy cocoon: Rimeling → Brineling, Hydrolisk → Lurcher, Overlorn → **Oversneer**.
 
 | Key | Name | Flavour |
 |---|---|---|
-| `worker` | Pale Hand | Builds without hurrying, because it can't. Will not go near a well. |
-| `melee` | Frostbitten | Axes rimed to the haft. Slow, hard, and every blow chills. |
-| `ranged` | Rime Archer | Arrows tipped with frost that doesn't melt. |
-| `ranged` + ranger | Stair Watcher | Watched the Stair for forty years. Sees further for it. |
-| `cavalry` | Barrow Hounds | The clan's herding dogs, who followed them into the cold. Come in pairs, because they always did. |
+| `worker` | Drain | Spent on what it builds. Drains warmth from whatever it touches. |
+| `melee` | Rimeling | Two to a larva. Quick, frail, never alone. |
+| `ranged` | Hydrolisk | Spits spines of ice. Sounds like water freezing. |
+| `ranged` + ranger | Spined Hydrolisk | More spines, further. |
+| `cavalry` | Lurcher | A Hydrolisk let out low and long. Digs in and strikes from under the frost. |
 | `siege` | Cold Maw | A jaw with something wearing it. Eats walls, and grows by what it eats. |
-| `caster` | Whitesinger | Gave the warmth of her voice and kept the voice. She doesn't need to cast much: you'll do it for her. |
-| `air` | Rime Wraith | Drifting frost with something inside it. |
-| `scout` | White Crow | The Stair's crows, white since the trade. Sees what hides. |
-| `sapper` | Cold Seed | A shard of the Cold, carried to the wall and let go. |
-| `wearer` | Wearer | An Unfired wearing a dead troll like a coat. The head lolls. Nobody mentions it. |
-| `hild` | Hild Who Gave the Sun | Sees only the warmth of the living, very clearly. The only Rimebound who still seems sad. Foes frozen: all of them, eventually. |
-| `hand` | The Mouth's Hand | Something that has watched the board for a long time, reaching in to take a turn. It can't stand off the rime, and it hates the storm. |
+| `caster` | Defroster | Hatched with the song and none of the warmth. She doesn't need to cast much: you'll do it for her. |
+| `air` | Mutelisk | Flies without a sound. You'll know it's near because you heard nothing. |
+| `scout` | Overlorn | A pale floating sac that carries eight of them. Drifts. Watches. Very sad. |
+| `scout`, morphed | Oversneer | An Overlorn that has seen too much, and now sees what hides. |
+| `sapper` | Brineling | A Rimeling grown round with brine. Rolls at you and bursts. |
+| `wearer` | Glacialisk | An Unfired wearing a dead troll like a coat, grown huge in the cold. The head lolls. Nobody mentions it. |
+| `hild` | Hild, Queen of Shards | Sees only the warmth of the living, very clearly. The only one of them who still seems sad. Foes frozen: all of them, eventually. |
+| `hand` | The Overmaw's Hand | Something that has watched the board for a long time, reaching in to take a turn. It can't stand off the rime, and it hates the storm. |
 
 ### The Free Companies
 
@@ -227,7 +228,7 @@ Every Night Elm building is grown from a seed, grows faster near trees and slowl
 | `keep` | Elder Oak | ✱ **Tree of Aches** | Older, wider, and it feels every one of its years. |
 | `castle` | Mother Tree | ✱ **Tree of Grudges** | Every tree ever cut is written in its rings. The Priestess of the Gloam rides from here. |
 | `farm` | Berry Bower | ✱ **Moonwell** | A pool that gathers moonlight. Feeds six, and mends their own nearby; fills twice as fast after dark. |
-| `barracks` | Hunting Lodge | ✱ **Ancient of Wars** | It remembers every war it has stood in, and trains for the next. |
+| `barracks` | Hunting Lodge | ✱ **Ancient of Woes** | It remembers every war it has stood in, and trains for the next. |
 | `mill` | Bowyer’s Glade | ✱ **Bowyer's Glade** | Living yew bent into bows. (Straight apostrophe: the pixel font has no curly one.) |
 | `smith` | Thornwright | Thornwright | Clubs, thorns and bark armour. |
 | `stables` | Elk Paddock | Elk Paddock | Great elk, and the wildfolk who can sit on one. |
@@ -263,25 +264,24 @@ No farm and no chapel: the wrought don't eat, and the Undrunk don't pray.
 | `wall` | Coping Wall | Carries the grid along its top, as the old aqueducts did. |
 | `conduit` | Conduit | A ley line laid by hand. Cut it and everything past it sulks. |
 
-### The Rimebound
+### The Rimeswarm
 
-No ley well and no chapel: a well is a bonfire, and they've given up on gods.
+No ley well, no chapel and no supply building: a well is a bonfire, they've given up on gods, and the Overlorns carry them.
 
 | Key | Name | Flavour |
 |---|---|---|
-| `hall` | Barrow | They live where the dead used to. The dead didn't mind. |
-| `keep` | Deep Barrow | Deeper, colder, and quieter, if that was possible. |
-| `castle` | Throne of Rime | Nobody sits on it. It is for the Mouth, when it comes through. |
-| `farm` | Cairn | Not a larder: they don't eat. Each cairn lets the Mouth keep four more of them. |
+| `hall` | Hatchmaw | A pit the Overmaw opened in the frost. Larvae wait at its lip. |
+| `keep` | Lairmaw | Deeper, colder, and quieter, if that was possible. |
+| `castle` | Hivemaw | Nobody sits on it. It is for the Overmaw, when it comes through. |
 | `mineworks` | Frost Pit | Gold cut out of frozen ground, slowly. |
-| `barracks` | Long Hall | Long, cold, and very quiet at meals, since there aren't any. |
-| `mill` | Shard Cutter | Ice cut into arrowheads that don't melt. |
-| `smith` | Cold Forge | A forge that runs cold. Its smith is the happiest in the Vale. |
-| `stables` | Hound Barrow | The hounds sleep here. They don't need to. They like to. |
-| `arcane` | Choir Stair | Where the Whitesingers learn the songs that open the sky. |
-| `aviary` | Wraith Roost | A roost for things that don't perch. |
+| `barracks` | Spawning Floe | A sheet of grey ice where larvae learn to be Rimelings. |
+| `mill` | Hydrolisk Den | Where the spines are grown. Nobody goes in twice. |
+| `smith` | Devolution Chamber | They give up a little more here, and come out stronger for it. Its keeper is the happiest in the Vale. |
+| `stables` | Lurcher Den | A burrow for things that would rather be under the ground. |
+| `arcane` | Defroster Mound | Where the Defrosters learn the songs that open the sky. |
+| `aviary` | Mute Spire | A roost for things that don't perch, and don't make a sound. |
 | `workshop` | Maw Pit | Where the Cold Maws are fed until they are hungry enough. |
-| `tower` | Rime Spire | Spreads rime and fires a chilling bolt, and is very patient about both. |
+| `tower` | Shrunken Colony | Spreads rime and fires a chilling bolt. Was once something bigger. |
 | `wall` | Ice Wall | Cheap, built only on rime, and melts in a storm, as ice would. |
 
 ### The Free Companies

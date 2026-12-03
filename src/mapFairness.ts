@@ -14,7 +14,8 @@ import { Game } from './core/Game';
 import { NEUTRAL, type Faction } from './core/defs';
 import { Unit } from './entities/Unit';
 import { veinGolds } from './core/Veins';
-import { N, type GameMap } from './world/GameMap';
+import { Ground, N, type GameMap } from './world/GameMap';
+import { FIRE } from './core/Wildfire';
 import type { MapId } from './world/maps';
 
 export interface FairnessSpec {
@@ -290,6 +291,10 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
   const timeF = halls.map((_, t) => field(hallRing(t), land, slow));
   const woodF = halls.map((_, t) => field(hallRing(t, wood), wood, (i) => (m.trees[i] ? 1.5 : 1)));
   const turnedF = shifting.size ? halls.map((_, t) => field(hallRing(t, turned), turned)) : null;
+  // the twists' ground (docs/MAPS.md), where a map has one: the shore of ground that comes and goes, the warg road
+  const shore: number[] = [];
+  for (const i of shifting) for (const j of [i - 1, i + 1, i - N, i + N]) if (j >= 0 && j < N * N && !shifting.has(j) && land(j % N, (j / N) | 0)) shore.push(j);
+  const road = m.run.map((p) => p.tz * N + p.tx).filter((i) => land(i % N, (i / N) | 0));
   const between = halls.map((_, a) => halls.map((_, b) => (a === b ? 0 : fin(reach(landF[a], hallRing(b)).d))));
 
   const seat = halls.map((hall, t) => {
@@ -357,6 +362,24 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
       }
     out.woods30 = trees;
     out.rimeRoom16 = landTiles;
+    // each twist's reach from this hall (only on a map that has it): every seat must meet it alike
+    if (shore.length) out.twistGround = fin(reach(f, shore).d);
+    if (road.length) out.runRoad = fin(reach(f, road).d);
+    if (m.wildfire || m.wisps) {
+      let strikable = 0,
+        marsh = 0;
+      for (let z = Math.floor(hz - 60); z <= hz + 60; z++)
+        for (let x = Math.floor(hx - 60); x <= hx + 60; x++) {
+          if (!m.inBounds(x, z)) continue;
+          const d = Math.hypot(x + 0.5 - hx, z + 0.5 - hz);
+          const i = z * N + x;
+          if (m.wildfire && d <= 60 && m.trees[i] && m.starts.every((s) => Math.hypot(s.tx + 2 - x, s.tz + 2 - z) >= FIRE.clear)) strikable++;
+          if (m.wisps && d <= 60 && m.ground[i] === Ground.Marsh) marsh++;
+        }
+      // woods lightning may strike within 60 tiles (Wildfire keeps off the halls' own), and the bog lights' marsh
+      if (m.wildfire) out.fireWoods60 = strikable;
+      if (m.wisps) out.marsh60 = marsh;
+    }
     // grove sites: veins and ley stones within a modest walk (src/core/Wild.ts plants beside them)
     out.groveSites = [...ms, ...ls].filter((x) => x.d < 60).length;
     // what the rebuilt peoples lean on (docs/BALANCE.md, "Static checks"): floors, judged in tools/fastsim/fairness.mjs

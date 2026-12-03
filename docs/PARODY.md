@@ -38,33 +38,33 @@ The shared slots. Every people fills them in its own make; the trope is the same
 
 | Slot | Mocks | Silhouette | Gag |
 |---|---|---|---|
-| **Worker** (Serf, Drudge, Whisp, Tender, Pale Hand, Camp Hand) | The peasant who answers every order out loud and builds anything in a minute (the classic orc-and-human worker) | Small, a tool over the shoulder, no weapon | Clicked too often they crack: the Serf's "My lord has a great many fingers", the Drudge's "Still here. Still a drudge.", the Pale Hand's silence and then "We are patient. You are not." |
-| **Melee** (Halberdier, Marauder, Druid of the Clause, Pier Guard, Frostbitten, Sellsword) | The cheap line infantry, footman and grunt, trained in dozens | Shield or polearm, squat | The codex counts them: "Comes in dozens. Leaves in dozens." |
-| **Ranged** (Longbowman, Spearhurler, Sentinel, Spout, Rime Archer, Arbalest) | The archer who out-ranges the thing chasing it | A drawn weapon pointing forward | The upgrade to a "ranger" changes the name and the hat, and nothing else you can see. |
+| **Worker** (Serf, Drudge, Whisp, Tender, Drain, Camp Hand) | The peasant who answers every order out loud and builds anything in a minute (the classic orc-and-human worker) | Small, a tool over the shoulder, no weapon | Clicked too often they crack: the Serf's "My lord has a great many fingers", the Drudge's "Still here. Still a drudge.", the Drain's silence and then "We are patient. You are not." |
+| **Melee** (Halberdier, Marauder, Druid of the Clause, Pier Guard, Rimeling, Sellsword) | The cheap line infantry, footman and grunt, trained in dozens | Shield or polearm, squat | The codex counts them: "Comes in dozens. Leaves in dozens." |
+| **Ranged** (Longbowman, Spearhurler, Sentinel, Spout, Hydrolisk, Arbalest) | The archer who out-ranges the thing chasing it | A drawn weapon pointing forward | The upgrade to a "ranger" changes the name and the hat, and nothing else you can see. |
 | **Cavalry → oath rider** (Knight → Paladin, Tusk Rider → Bloodsworn Rider, Hauntress → Wild Hunter) | The knight who becomes a holy healer with one research | A mount, a lance or tusks | The research is one parchment; the riders come out of the chapel wet-haired and suddenly able to heal. |
 | **Siege** (Mangonel, Skullflinger, Mountain Gaunt, Ley Lance, Cold Maw, Powder Cart) | The catapult that outranges every tower and can't hit a man next to it | The biggest ground silhouette in the army | Stand beside it and it can't touch you (its minimum range is real); its crew pretends not to notice. |
-| **Caster** (Magus, Hexer, Druid of the Talion, Undrunk, Whitesinger, Tallyman) | The mage with a mana bar and a sheep spell | Robes, a staff or a ledger | The Magus's **Shepherding** turns anything into a sheep, because "a sheep is the cheapest shape aether can hold". |
-| **Flier** (Skyhawk Rider, Ember Drake, Hippogriff, Kite Engine, Rime Wraith, Hired Drake) | The dragon and gryphon tier: expensive, flies over walls | Wings over everything | The Hired Drake has flown for every side, and has a little tally of their banners on its saddle. |
-| **Scout** (Ornithopter, Skull Balloon, Owl Scout, Sounding Kite, White Crow, Spyglass Balloon) | The unarmed flying machine whose only job is to see, and to spot hidden things | Small, high, harmless | The codex card for every one ends the same way: "Does not fight. Do not ask it to." |
-| **Sapper** (Powder Sapper, Blastkin, Rotbloom, Burst Cistern, Cold Seed, Petardier) | The demolition squad that runs at a wall and explodes | Small, carrying something round | The Powder Sapper was "paid in advance"; the Blastkin's name goes on the drum. Detonate's tooltip: "Burst right here, taking whatever is near with it." |
+| **Caster** (Magus, Hexer, Druid of the Talion, Undrunk, Defroster, Tallyman) | The mage with a mana bar and a sheep spell | Robes, a staff or a ledger | The Magus's **Shepherding** turns anything into a sheep, because "a sheep is the cheapest shape aether can hold". |
+| **Flier** (Skyhawk Rider, Ember Drake, Hippogriff, Kite Engine, Mutelisk, Hired Drake) | The dragon and gryphon tier: expensive, flies over walls | Wings over everything | The Hired Drake has flown for every side, and has a little tally of their banners on its saddle. |
+| **Scout** (Ornithopter, Skull Balloon, Night Owl, Sounding Kite, Overlorn, Spyglass Balloon) | The unarmed flying machine whose only job is to see, and to spot hidden things | Small, high, harmless | The codex card for every one ends the same way: "Does not fight. Do not ask it to." |
+| **Sapper** (Powder Sapper, Blastkin, Rotbloom, Burst Cistern, Brineling, Petardier) | The demolition squad that runs at a wall and explodes | Small, carrying something round | The Powder Sapper was "paid in advance"; the Blastkin's name goes on the drum. Detonate's tooltip: "Burst right here, taking whatever is near with it." |
 | **Tribute Wagon / Cart** | The supply convoy you escort or raid | An ox-cart heaped with sacks | It always takes the road, past the enemy's front door. "Easy prey for raiders." |
 
 ## Every people's base
 
 | Slot | Mocks | Silhouette | Gag |
 |---|---|---|---|
-| **Seat** (Marshal's Hall, Drum Hall, Tree of Strife, Wellhouse, Barrow, Company Camp) | The town hall: trains workers, takes the gold, and losing it loses you the war | The biggest building, mid-base | A slot by the door, worn smooth, where the gold goes in by the neat load. |
+| **Seat** (Marshal's Hall, Drum Hall, Tree of Strife, Wellhouse, Hatchmaw, Company Camp) | The town hall: trains workers, takes the gold, and losing it loses you the war | The biggest building, mid-base | A slot by the door, worn smooth, where the gold goes in by the neat load. |
 | **Tier-ups** (Keep, Castle; Tusk Hold, Citadel; Tree of Aches, Tree of Grudges; and kin) | Upgrading the hall to unlock the good stuff | Same footprint, taller | Scaffolding goes up around the old hall and nobody moves out while it does. |
-| **Farm** (Farm, Goat Pen, Moonwell, Cairn, Cook Tent; the Wellwrought have none) | The supply depot: build one or be told you need more | A small 2×2 | Each one "feeds four", exactly four (the Moonwell feeds six, and is smug about it), and a certain kind of commander builds them in a line and calls it a wall. |
-| **Barracks** (Barracks, War Camp, Ancient of Wars, Wrighting Floor, Long Hall, Muster Post) | The unit factory | A hall with one big door | Soldiers come out of a door slightly too small for them, already armed and already bored. |
-| **Archery yard** (Fletchery, Spear Yard, Bowyer's Glade, Mason's Lodge, Shard Cutter, Bolt Yard) | The building you need so you can build archers, for reasons | A long shed with targets | Nobody has ever been seen to fletch anything there. |
-| **Forge** (Smithy, Bloodforge, Thornwright, Bronze Kiln, Cold Forge, Armourer's Wagon) | "+1 attack" upgrades in three tiers | An anvil under a roof | The research names promise a story (Tempered Blades, Masterwork Blades); the tooltip says "+2 damage". |
-| **Caster hall** (Arcanum, Hex Altar, Ancient of Lure, Undrunk Cloister, Choir Stair, Tallyhouse) | The mage tower, last in the tech tree | A tower or a ring | It asks for the Castle first. It always asks for the Castle first. |
+| **Farm** (Farm, Goat Pen, Moonwell, Cook Tent; the Wellwrought and the Rimeswarm have none) | The supply depot: build one or be told you need more | A small 2×2 | Each one "feeds four", exactly four (the Moonwell feeds six, and is smug about it), and a certain kind of commander builds them in a line and calls it a wall. |
+| **Barracks** (Barracks, War Camp, Ancient of Woes, Wrighting Floor, Spawning Floe, Muster Post) | The unit factory | A hall with one big door | Soldiers come out of a door slightly too small for them, already armed and already bored. |
+| **Archery yard** (Fletchery, Spear Yard, Bowyer's Glade, Mason's Lodge, Hydrolisk Den, Bolt Yard) | The building you need so you can build archers, for reasons | A long shed with targets | Nobody has ever been seen to fletch anything there. |
+| **Forge** (Smithy, Bloodforge, Thornwright, Bronze Kiln, Devolution Chamber, Armourer's Wagon) | "+1 attack" upgrades in three tiers | An anvil under a roof | The research names promise a story (Tempered Blades, Masterwork Blades); the tooltip says "+2 damage". |
+| **Caster hall** (Arcanum, Hex Altar, Ancient of Lure, Undrunk Cloister, Defroster Mound, Tallyhouse) | The mage tower, last in the tech tree | A tower or a ring | It asks for the Castle first. It always asks for the Castle first. |
 | **Workshop** (Tinker's Workshop, Alchemist Den, Rot Garden, Golem Pit, Maw Pit, Powder Store) | The gnome-and-goblin lab of bombs and flying machines | A cluttered yard | A small fire, permanently, somewhere on the roof. |
-| **Towers** (Watchtower → Bow Tower / Bombard Tower; Lookout → Spear Tower / Storm Totem; Ancient Prosecutor; Spillgate; Rime Spire; Watch Wagon) | Tower defence and the tower rush: towers cheaper than the walls around them | A tall, thin footprint | The Watchtower does nothing but watch until you pay for it to do something. |
+| **Towers** (Watchtower → Bow Tower / Bombard Tower; Lookout → Spear Tower / Storm Totem; Ancient Prosecutor; Spillgate; Shrunken Colony; Watch Wagon) | Tower defence and the tower rush: towers cheaper than the walls around them | A tall, thin footprint | The Watchtower does nothing but watch until you pay for it to do something. |
 | **Walls** (Stone Wall, Palisade, Bramble Hedge, Coping Wall, Ice Wall; the Companies have none) | The one-tile wall you place in a line with Shift | A single block | Laid in a line they never quite join at the corners. The Companies refuse on principle: "Walls don't pack." |
 | **Mine works** (Mine Works, Gold Pit, Entangled Vein, Sluice Works, Frost Pit, Claim) | The gold mine workers vanish into | A pithead over a vein | Workers walk in and the yield goes up; nobody has seen what they do inside. |
-| **Ley well** (Ley Well, Spirit Well, Wellspring, Cistern, Ley Tap; the Rimebound have none) | The second resource node, the one that powers the good stuff | A small well on standing stones | Part shrine, part pump, part bonfire. |
+| **Ley well** (Ley Well, Spirit Well, Wellspring, Cistern, Ley Tap; the Rimeswarm have none) | The second resource node, the one that powers the good stuff | A small well on standing stones | Part shrine, part pump, part bonfire. |
 
 ## The Lionguard
 
@@ -101,9 +101,9 @@ Rebuilt as the Warcraft III homage ([factions/thornwild.md](factions/thornwild.m
 | **Hauntress** | The huntress and her bouncing glaive | A rider throwing a moon-edged glaive | Seen at the edge of the wood, then not. The glaive bounce is *(planned)*; for now she throws it and catches it. |
 | **Mountain Gaunt** | The mountain giant (and ancients eating trees) | A walking crag, all elbows | It eats a tree when hurt, and every tree it eats is one they can no longer hide in. They know. They do it anyway. |
 | **Druid of the Talion** | The talon druid | A druid in feathers and grudges | An eye for an eye, a root for a root: the Night Elms keep grudges the way the fey keep clauses. |
-| **Hippogriff**, **Owl Scout** | The hippogryph and the owl scout | Wings; lantern eyes | Part bird, part horse, all opinion. The owl "does not fight. Do not ask it to." |
+| **Hippogriff**, **Night Owl** | The hippogryph and the owl scout | Wings; lantern eyes | Part bird, part horse, all opinion. The owl "does not fight. Do not ask it to." |
 | **Tree of Strife → Tree of Aches → Tree of Grudges** | The Tree of Life, of Ages and of Eternity | A great tree, older each tier | It ages into what it remembers. Every tree ever cut is written in its rings. |
-| **Ancient of Wars, of Lure, of Wynd**, **Uproot / Root** | The ancients that uproot, walk and eat trees | Trees walking on their roots | A hall that dislikes where it is goes somewhere else. Its queue waits for it, slightly offended. |
+| **Ancient of Woes, of Lure, of Wynd**, **Uproot / Root** | The ancients that uproot, walk and eat trees | Trees walking on their roots | A hall that dislikes where it is goes somewhere else. Its queue waits for it, slightly offended. |
 | **Ancient Prosecutor** | The Ancient Protector | A gnarled tree whose roots strike | It holds a grudge, and a foe. |
 | **Moonwell** | The moon well that mends and fills faster at night | A pool that dims as it empties | It feeds six, where every other farm feeds four. |
 | **Entangled Vein**, **Wellspring** | The entangled gold mine; a well of their own | Roots wound into a vein; a spring on the stones | The gold comes up still wrapped in roots. |
@@ -123,14 +123,19 @@ Rebuilt as the Warcraft III homage ([factions/thornwild.md](factions/thornwild.m
 | **Cistern Golem** | The walking power station | A blocky giant with a cistern in its chest | Wherever it stands, the grid stands, so it is always asked to stand very still. |
 | **Wrought, not born** | Mechanical armies with no healing, only repair | Square, a glowing slot for a face | Tenders repair them like walls, with mortar. |
 
-## The Rimebound
+## The Rimeswarm (StarCraft's swarm)
 
 | Thing | Mocks | Silhouette | Gag |
 |---|---|---|---|
-| **Rime** | Creep you build on, that slows the enemy (the Zerg's) | A blue-white crust on the ground | It spreads one tile every 2 seconds, which the Rimebound consider fast. |
-| **The Mouth's Hand** | The god-hand and the myth unit paid in favour (the god games and Age of Mythology's) | A huge pale hand walking on its fingertips | It is a player's hand reaching down into the board: the Mouth wants to play too. The meter that pays for it is shown to everyone. |
-| **The Speaker's Slap** *(planned)* | Slapping your own minions to make them work faster (Dungeon Keeper's) | A hand-shaped flash on one unit | The only time a Rimebound hurries. |
-| **Wearer** | The unit that carries creep with it | An Unfired wearing a dead troll like a coat | The troll's head lolls. Nobody comments. |
+| **Larvae and the Maw** | Every unit morphing from larvae at the hatchery (the Zerg's) | Pale grubs wriggling at the lip of a frost pit; an icy egg for a cocoon | "Three of them wait at the Maw. Another every fourteen seconds. Nobody asks where they come from." |
+| **The Drain** | The worker who becomes the building (the drone) | A pale hunched figure that climbs into the frost and doesn't come out | The building tooltip never mentions who it used to be. |
+| **The Overlorn** | The floating supply unit, and being told to spawn more of them (the overlord) | A bone-white sac drifting slowly, tendrils hanging | It is very sad. "Lose it, lose them." |
+| **Rimeling, Hydrolisk, Mutelisk, Glacialisk, Lurcher, Brineling, Defroster** | The swarm's roster, by sound (zergling, hydralisk, mutalisk, ultralisk, lurker, baneling, defiler) | Small, quick and paired; hooded serpents; a silent flier; a hulk in a troll's skin; a hound under the frost; a rolling brine-ball | The names are the Overmaw's. The clan says they sound like water freezing. |
+| **Burrow** | Units that dig in and vanish until a detector walks by | A low mound with spines | The Lurcher only strikes from below, and comes up to move. |
+| **Rime** | Creep you build on, that slows the enemy (the Zerg's) | A blue-white crust on the ground | It spreads one tile every 2 seconds, which the swarm considers fast. |
+| **Hild, Queen of Shards** | The swarm's queen | A tall hooded woman with an icicle crown | She can call more larvae out of a Maw. She is the only one who still seems sad. |
+| **The Overmaw's Hand** | The god-hand and the myth unit paid in favour (the god games and Age of Mythology's) | A huge pale hand walking on its fingertips | It is a player's hand reaching down into the board: the Overmaw wants to play too. The meter that pays for it is shown to everyone. |
+| **The Speaker's Slap** | Slapping your own minions to make them work faster (Dungeon Keeper's) | A hand-shaped flash on one unit | The only time the swarm hurries. |
 | **Cold Maw** | The siege unit that eats buildings | A crawling jaw | It heals by what it eats, and it eats walls. |
 | **The Thinning** | Income from the enemy's own actions | | "Your fire is very bright. Thank you." |
 
@@ -174,11 +179,11 @@ Text gags, built from the backlog (`src/ui/notices.ts`, `src/ui/quips.ts`, and t
 | Thing | Mocks | Where | Gag |
 |---|---|---|---|
 | **Work complete** | The peasant who announces every finished job | Building-complete notice | Mine Works complete: "Done and billed." Every people's workers say it, and hate that they do. |
-| **We require more farms** | The supply-cap warning | Out-of-supply notice | "Not enough supply. The Mouth can keep no more of us. Raise a Cairn." |
+| **We require more farms** | The supply-cap warning | Out-of-supply notice | "Not enough supply. The Overmaw can carry no more of us. Hatch more Overlorns." |
 | **The tired herald** | The base-under-attack announcer on repeat | Third alarm in a minute | "Yes. Still under attack." |
 | **The prerequisite** | The tech tree that wants a building for no reason | The top seat tier's requirement | "Requires Fletchery. Nobody knows why." |
 | **That was quick.** | The rush | First blow from a rival before minute 4 | Three words, no exclamation mark. |
-| **Click-spam** | The unit that snaps when clicked too often | Floating text over the unit | "My lord has a great many fingers." The Rimebound: three silences, then "We are patient. You are not." |
+| **Click-spam** | The unit that snaps when clicked too often | Floating text over the unit | "My lord has a great many fingers." The Rimeswarm: three silences, then "We are patient. You are not." |
 | **All of us?** | Select-all, right-click the enemy base | Floating text at the order | "Everyone? That's overtime." |
 | **Busy.** | Clicking very fast to look skilled | Floating text at the spot | It changes nothing. It just says so. |
 | **They had help.** | The Hard AI that cheats | End screen | "They had help: the Hard computer gathers 35% more." Honesty as the joke. |

@@ -22,7 +22,7 @@ const bothM = (ms: [number, number, number][]) => ms.flatMap(([x, z, g]): [numbe
 
 const WEST = { start: [30, 132] as P, vein: [32, 120] as P, ley: [16, 146] as P };
 
-export const LONG_ICE: DuelSpec = {
+const LONG_ICE: DuelSpec = {
   river: null,
   channels: [{ pts: [[-4, -4], [18, 30], [44, 46], [70, 82], [94, 96], [112, 124], [127.5, 127.5]], w: 5 }],
   frozen: 8,

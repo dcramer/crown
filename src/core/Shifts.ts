@@ -19,6 +19,7 @@
 import type { Game } from './Game';
 import { Ground, N, tc, toTile } from '../world/GameMap';
 import { phaseAt } from './Weather';
+import { count, defineUsage } from './usage';
 
 /** A closing takes this share of each soaked unit's full health. */
 const CHILL = 1 / 3;
@@ -32,7 +33,7 @@ export const TRUCE = { ends: 420, warn: 60 };
 /** The wheel: both causeways flooded until `first`, then one drained for each `bell` in turn. */
 export const SLUICE = { first: 300, bell: 180, warn: 20 };
 /** Thin ice: more than `crowd` soldiers on one stretch cracks it, it breaks `warn` seconds later, and freezes again after `refreeze`. */
-export const THIN = { crowd: 12, warn: 4, refreeze: 90 };
+const THIN = { crowd: 12, warn: 4, refreeze: 90 };
 /** The stairs: all open until `first`, then each shut for a `turn` in turn (three of them). */
 export const SLIDE = { first: 300, turn: 240, warn: 20 };
 
@@ -158,6 +159,16 @@ class Group {
   }
 }
 
+/**
+ * Unit-seconds a side's soldiers stand on open ground of a twist's kind: the AI has to use a map's twist, and the
+ * tools fail one it ignores (src/core/usage.ts, tools/ai-report.mjs).
+ */
+const CROSSED: Partial<Record<ShiftKind, string>> = {
+  mere: defineUsage({ id: 'mere.crossed', about: "unit-seconds a side's soldiers stand on the frozen mere", maps: ['winter'], feature: 'mere', after: 12, min: 50 }),
+  tide: defineUsage({ id: 'tide.forded', about: "unit-seconds a side's soldiers stand in the tide's fords at low water", maps: ['march'], feature: 'tide', after: 12, min: 200 }),
+  thin: defineUsage({ id: 'thin.crossed', about: "unit-seconds a side's soldiers stand on the frozen river", maps: ['longice'], feature: 'thin', after: 12, min: 400 }),
+};
+
 export class Shifts {
   readonly groups: Group[];
 
@@ -196,6 +207,7 @@ export class Shifts {
       if (warn && !s.warned) tell(s.open ? k.warning : k.heralding!, 'warn');
       s.warned = warn;
     }
+    this.countCrossings();
     if (changed) {
       g.map.version++;
       // ground that joins or parts the land (a stair shut, a ford drowned, a mere thawed): what a unit can reach
@@ -222,6 +234,19 @@ export class Shifts {
       warn();
     }
     return true;
+  }
+
+  private countCrossings() {
+    const open = this.groups.filter((s) => s.open && CROSSED[s.kind]);
+    if (!open.length) return;
+    const g = this.g;
+    for (const p of g.players)
+      for (const u of p.units) {
+        if (u.dead || u.hidden || u.isWorker || u.domain !== 'land') continue;
+        const tile = toTile(u.pos.z) * N + toTile(u.pos.x);
+        const s = open.find((x) => x.has(tile));
+        if (s) count(g, p.team, CROSSED[s.kind]!);
+      }
   }
 
   /** Everyone on ground that just went: out at the nearest open shore, and colder for it. */

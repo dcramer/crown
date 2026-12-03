@@ -10,8 +10,9 @@
     "test": "node tools/test/run.mjs",
     "smoke": "node tools/smoke/smoke.mjs",
     "ai-gate": "node tools/ai-report.mjs --quick",
-    "ci": "npm run typecheck && npm run determinism:ban && npm test && npm run build && npm run smoke && npm run ai-gate",
+    "ci": "npm run typecheck && npm run determinism:ban && npm run sim:boundary && npm test && npm run build && npm run smoke && npm run ai-gate",
     "determinism:ban": "node tools/determinism-ban.mjs",
+    "sim:boundary": "node tools/sim-boundary.mjs",
     "mapcheck": "node tools/mapcheck.mjs",
     "balance:gate": "node tools/matrix.mjs --gate"
   },

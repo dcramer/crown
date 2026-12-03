@@ -66,7 +66,7 @@ export class WellPlan extends Plan {
   /** Gold over what's held back is refined into aether at every Cistern; below it, they stop. */
   private refine() {
     const p = this.p;
-    const surplus = p.gold > 1500 && this.core.canSpend({ gold: 1500, lumber: 0, oil: 0 });
+    const surplus = p.gold > 1500 && this.core.canSpend({ gold: 1500, oil: 0 });
     for (const b of p.buildings)
       if (!b.dead && b.built && b.key === 'leywell' && isRefining(b) !== surplus) this.g.apply(p.team, { k: 'refine', b: b.id, on: surplus ? 1 : 0 });
   }

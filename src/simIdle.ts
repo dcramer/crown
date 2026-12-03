@@ -72,7 +72,7 @@ const ULTIMATES = new Set(['tusker', 'colossus', 'priestess', 'hand']);
 const NOT_SOLDIER = new Set(['wagon', 'critter', 'drawer', 'treant', 'borrowed', 'hand', 'scout', 'ancient']);
 /** A worker standing idle, not counting a Night Elm Whisp resting in a tree: that is its aether (Elms.ts). */
 const idleHand = (u: Unit) => !u.hidden && u.order.type === 'idle' && !(u.faction === 'wild' && u.game.map.hasTree(toTile(u.pos.x), toTile(u.pos.z)));
-export const soldier = (u: Unit) => !u.dead && !u.isWorker && !NOT_SOLDIER.has(u.key) && u.domain !== 'sea';
+export const soldier = (u: Unit) => !u.dead && !u.isWorker && !NOT_SOLDIER.has(u.key);
 
 export class IdleSampler {
   private idleSince = new Map<Unit, number>();

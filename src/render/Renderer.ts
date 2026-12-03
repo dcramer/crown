@@ -1,3 +1,4 @@
+import type { XYZ } from '../core/vec';
 import * as THREE from 'three';
 import { N, WORLD } from '../world/GameMap';
 
@@ -42,7 +43,7 @@ export class PixelCamera extends THREE.OrthographicCamera {
 }
 
 /** The grim stage of the screen grade: how much saturation the world keeps, the midtone power, the vignette. */
-export const GRIM = { keep: 0.68, mid: 1.04, vignette: 0.22 };
+const GRIM = { keep: 0.68, mid: 1.04, vignette: 0.22 };
 
 export class GameRenderer {
   readonly renderer: THREE.WebGLRenderer;
@@ -299,7 +300,7 @@ export class GameRenderer {
     this.camera.setView(left + w / 2, top + h / 2, w, h);
   }
 
-  updateShadow(_f: THREE.Vector3, _z: number) {}
+  updateShadow(_f: XYZ, _z: number) {}
 
   /** 0 day … 1 deep night (the grade darkens and cools the world). */
   setNight(v: number) {

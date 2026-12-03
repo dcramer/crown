@@ -1,4 +1,4 @@
-import type * as THREE from 'three';
+import type { XYZ } from '../core/vec';
 import type { Game } from '../core/Game';
 import { onSettings, settings } from '../core/settings';
 import { Ambience } from './ambience';
@@ -425,7 +425,7 @@ export class Sound {
    * Where a sound sits from the camera: `e` is how far out it is in screen half-widths (1 is the
    * screen's edge), so the falloff follows what the player can see at any zoom.
    */
-  private reach(pos: THREE.Vector3) {
+  private reach(pos: XYZ) {
     const hw = this.listener.zoom / 1.4;
     const dx = pos.x - this.listener.x,
       dz = pos.z - this.listener.z;
@@ -482,7 +482,7 @@ export class Sound {
     return v;
   }
 
-  play(name: SoundName, pos?: THREE.Vector3) {
+  play(name: SoundName, pos?: XYZ) {
     const ctx = this.ctx;
     if (!ctx || this.muted) return;
     if (name === 'victory' || name === 'defeat') {

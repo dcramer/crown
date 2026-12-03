@@ -190,29 +190,6 @@ function mat(p: Pix, F: number, S: number, seed: number, draw = false) {
     }
 }
 
-/** Thorny bramble: a tangle of dark stems studded with pale thorns. */
-function bramble(p: Pix, x0: number, y0: number, w: number, h: number, seed: number) {
-  layer(p, (q) => {
-    for (let i = 0; i < Math.max(4, (w * h) / 10); i++) {
-      const ax = x0 + hash2(i, seed, 1) * w,
-        ay = y0 + h - hash2(i, seed, 2) * 2,
-        bx = x0 + hash2(i, seed, 3) * w,
-        by = y0 + hash2(i, seed, 4) * h * 0.5;
-      q.line(Math.round(ax), Math.round(ay), Math.round((ax + bx) / 2 + 2), Math.round((ay + by) / 2), B[1]);
-      q.line(Math.round((ax + bx) / 2 + 2), Math.round((ay + by) / 2), Math.round(bx), Math.round(by), B[2]);
-    }
-    // thicken and thorn
-    const m = q.clone();
-    for (let y = 0; y < q.h; y++)
-      for (let x = 0; x < q.w; x++) {
-        if (!m.has(x, y)) continue;
-        if (!m.has(x + 1, y) && hash2(x, y, seed + 5) < 0.5) q.set(x + 1, y, B[0]);
-        if (hash2(x, y, seed + 6) < 0.14) q.set(x, y - 1, THORN);
-        if (hash2(x, y, seed + 7) < 0.06) q.set(x - 1, y, L[2]);
-      }
-  });
-}
-
 /** A band of arch `t` thick springing from `base`: the woven hoop of an arbour or a growing-frame. */
 function hoop(q: Pix, cx: number, base: number, rx: number, ry: number, t: number, c: number) {
   q.ellipse(cx, base, rx, ry, (x, y) => {
@@ -473,16 +450,6 @@ function heartOak(p: Pix, F: number, S: number, grand: 0 | 1 | 2) {
 // ---------------------------------------------------------------------------
 // Production and tech
 
-/** Bilberries (red ones would trip the team swap), a step lighter than the leaf so a cluster reads at play scale. */
-const BERRY = [0x4a2e58, 0x7a4e8e, 0xa47cb8, 0xc8a8d8];
-
-/** A 2×2 cluster of berries, lit on its upper left. */
-function berries(p: Pix, x: number, y: number) {
-  p.set(x, y, BERRY[3]);
-  p.set(x + 1, y, BERRY[2]);
-  p.set(x, y + 1, BERRY[2]);
-  p.set(x + 1, y + 1, BERRY[0]);
-}
 /** Low growth (bushes, turf) a step lighter than tree crowns: at the leaf ramp they read as black blobs on the meadow. */
 const LOW = [0x2c3b23, 0x3c4f2e, 0x4f633a, 0x66794a, 0x7e9058];
 
@@ -1648,21 +1615,6 @@ function stoneCircle(p: Pix, F: number, S: number) {
 
 /** The bower's leaf: lighter again than low growth, or under the grade the arbour sank to a dark mound. */
 const VINE = [0x3a4c2c, 0x50663a, 0x6a824a, 0x86a05c, 0xa2b874];
-
-/** A hanging bunch of bilberries, its top at (x,y): a tapering cluster of round berries, each lit on its upper left, inked. */
-function bunch(p: Pix, x: number, y: number) {
-  layer(p, (q) => {
-    for (const [bx, by] of [[0, 0], [2, 0], [4, 0], [1, 2], [3, 2], [2, 4]] as const) {
-      q.set(x + bx - 1, y + by, BERRY[3]);
-      q.set(x + bx, y + by, BERRY[2]);
-      q.set(x + bx - 1, y + by + 1, BERRY[2]);
-      q.set(x + bx, y + by + 1, BERRY[0]);
-    }
-    q.set(x + 1, y - 1, VINE[3]);
-    q.set(x + 2, y - 1, VINE[4]);
-  });
-}
-
 
 /** A sacred tree's leaf, silvered and pale, and its silver bark, so a Moonwell is never taken for a tree of the wood. */
 const SACRED = [0x64764e, 0x849a68, 0xa6ba84, 0xc4d4a2, 0xdee8c0];

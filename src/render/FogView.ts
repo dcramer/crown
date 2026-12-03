@@ -25,7 +25,7 @@ const VERT = /* glsl */ `
   vFowXZ = fowWorld.xz;
 }
 `;
-export const FOW_FRAG_APPLY = /* glsl */ `
+const FOW_FRAG_APPLY = /* glsl */ `
 {
   float fow = mix(1.0, texture2D(uFowTex, vFowXZ / ${WORLD.toFixed(1)}).r, uFowOn);
   float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));

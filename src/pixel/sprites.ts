@@ -3,7 +3,6 @@
  * Sheets are painted lazily (first time a unit/building type appears) and cached.
  */
 import * as THREE from 'three';
-import { WORLD } from '../world/GameMap';
 import type { Anim, Model } from '../entities/model';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { NEUTRAL, UNITS } from '../core/defs';
@@ -20,11 +19,10 @@ interface UnitSpriteSpec {
   ay: number;
   frames?: FrameSet[];
 }
-import { crop, sealed, sheet as mwSheet, toTeamHue, LIGHT_CYAN } from './mw';
-import { R } from './doll';
+import { sealed, toTeamHue } from './mw';
 import { paintMW, MW_TOP, mwEmitters } from './mwBuildings';
 import { BUILDINGS } from '../core/defs';
-import { P, TEAM_RAMPS } from './palette';
+import { P } from './palette';
 import { buildingGlow, castShadow } from './lighting';
 import { UnitSprite } from './unitBatch';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
@@ -77,7 +75,7 @@ function layout(spec: UnitSpriteSpec) {
   const out: Record<string, { start: number; n: number }> = {};
   let c = 0;
   for (const f of fr) {
-    out[f.action + (f.carry ? '_' + f.carry : '')] = { start: c, n: f.n };
+    out[f.action] = { start: c, n: f.n };
     c += f.n;
   }
   return { map: out, total: c };
@@ -313,30 +311,6 @@ function breakUp(a: Uint8ClampedArray, W: number, H: number, fw: number, fh: num
     }
 }
 
-const bShadowTex = new Map<number, THREE.Texture>();
-function buildingShadow(size: number) {
-  const S = size * 16;
-  let t = bShadowTex.get(size);
-  if (!t) {
-    const p = new Pix(S + 6, S + 4);
-    for (let y = 0; y < p.h; y++)
-      for (let x = 0; x < p.w; x++) {
-        // an L-shaped band along the east and south edges, checker-dithered
-        const inBand = (x >= S - 2 && y >= 4) || (y >= S - 1 && x >= 5);
-        if (inBand) p.set(x, y, 0x0c2410);
-      }
-    t = makeTexture(p.toCanvas());
-    bShadowTex.set(size, t);
-  }
-  const m = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.3, depthWrite: false, depthTest: false }));
-  // lie flat on the ground: the footprint maps 1:1 onto the screen
-  m.rotation.x = -Math.PI / 2;
-  m.scale.set((S + 6) / PPU, (S + 4) / PPU, 1);
-  m.position.set(3 / PPU, 0.01, 2 / PPU);
-  m.renderOrder = -3;
-  return m;
-}
-
 function spriteMesh(sheet: Sheet) {
   const tex = sheet.tex.clone();
   tex.repeat.set(1 / sheet.cols, 1 / sheet.rows);
@@ -357,7 +331,7 @@ function setCell(mesh: THREE.Mesh, sheet: Sheet, col: number, row: number) {
 }
 
 /** Direction index 0..7 (0 = facing south/viewer, clockwise as seen from above). */
-export function dirOf(heading: number) {
+function dirOf(heading: number) {
   const d = Math.round(heading / (Math.PI / 4));
   return ((d % 8) + 8) % 8;
 }
@@ -435,9 +409,9 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model &
         f = Math.min(lay.map.attack.n - 1, Math.floor(a.work * lay.map.attack.n));
       } else if ((a.moving || domain === 'air') && lay.map.walk) {
         walkT += dt * (domain === 'air' ? 6 : Math.max(4, a.speed * 3.2));
-        action = a.carry && lay.map['walk_' + a.carry] ? 'walk_' + a.carry : 'walk';
+        action = 'walk';
         f = Math.floor(walkT) % lay.map[action].n;
-      } else if (a.carry && lay.map['idle_' + a.carry]) action = 'idle_' + a.carry;
+      }
       idleT = action === 'idle' ? idleT + dt : 0;
       if (idleT > 60 && lay.map.sit) action = 'sit';
       // a living flyer drawn higher than the sim's flying height, its shadow and ring left on the ground: at
@@ -478,7 +452,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     return { obj: o, kind: e.kind };
   });
   // a soft cast shadow and a contact shadow (pixel/lighting.ts); windows and forges glow at night
-  const shadow = key !== 'oilpatch' && key !== 'oilrig' ? castShadow(sheet.canvas, stages.indexOf('built'), sheet.fw, sheet.fh, body) : null;
+  const shadow = castShadow(sheet.canvas, stages.indexOf('built'), sheet.fw, sheet.fh, body);
   if (shadow) root.add(shadow);
   const glow = buildingGlow(faction, key, links, body, sheet.fw, sheet.fh);
   if (glow) root.add(glow.mesh);
@@ -526,29 +500,9 @@ export function portraitCanvas(kind: 'unit' | 'building', key: string, f: Factio
 
 export const INK = P.ink;
 
-const objTex = new Map<string, THREE.Texture>();
 /** World units a living flyer's sprite is drawn over its sim height (view only). At 1.6 a flyer still sat inside
  * the melee under it, and two flyers over a packed fight were one pile in every night battle review. */
 const FLY_LIFT = 3;
-
-/** A flat sprite quad cut from a MiniWorld sheet (projectiles, small props). */
-export function objectSprite(name: string, x: number, y: number, w = 16, h = 16, frames = 1): THREE.Mesh {
-  const key = `${name}:${x}:${y}:${w}:${h}:${frames}`;
-  let t = objTex.get(key);
-  if (!t) {
-    const strip = crop(mwSheet(name), x, y, w * frames, h);
-    t = makeTexture(strip.toCanvas());
-    objTex.set(key, t);
-  }
-  const tex = t.clone();
-  tex.repeat.set(1 / frames, 1);
-  const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, transparent: true, depthTest: false, depthWrite: false });
-  const m = new THREE.Mesh(quad, mat);
-  m.scale.set(w / PPU, h / PPU, 1);
-  m.renderOrder = 25;
-  m.userData.frames = frames;
-  return m;
-}
 
 /** Show frame i of an objectSprite strip. */
 export function objectFrame(m: THREE.Mesh, i: number) {
@@ -590,26 +544,6 @@ export function fireGlowSprite(): THREE.Mesh {
   const m = new THREE.Mesh(quad, mat);
   m.scale.set(48 / PPU, 24 / PPU, 1);
   m.renderOrder = 0;
-  return m;
-}
-
-let wakeTex: THREE.Texture | null = null;
-/** A small patch of churned white water left behind a moving ship. */
-export function wakeSprite(): THREE.Mesh {
-  if (!wakeTex) {
-    const p = new Pix(12, 6);
-    for (let y = 0; y < 6; y++)
-      for (let x = 0; x < 12; x++) {
-        const d = Math.hypot((x + 0.5 - 6) / 6, (y + 0.5 - 3) / 3);
-        const h = Math.sin(x * 91.7 + y * 47.3) * 43758.5453;
-        if (d < 1 && h - Math.floor(h) < 0.7 - d * 0.4) p.set(x, y, d < 0.5 ? 0xf2f6ee : 0xb4d4dc);
-      }
-    wakeTex = makeTexture(p.toCanvas());
-  }
-  const mat = new THREE.MeshBasicMaterial({ map: wakeTex, transparent: true, depthTest: false, depthWrite: false });
-  const m = new THREE.Mesh(quad, mat);
-  m.scale.set(12 / PPU, 6 / PPU, 1);
-  m.renderOrder = -1;
   return m;
 }
 

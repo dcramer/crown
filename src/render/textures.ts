@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { createNoise4D } from 'simplex-noise';
 import { mulberry32 } from '../core/util';
 
 function canvas(w: number, h: number) {
@@ -7,111 +6,6 @@ function canvas(w: number, h: number) {
   c.width = w;
   c.height = h;
   return [c, c.getContext('2d')!] as const;
-}
-
-/** Tileable fbm noise via 4D torus mapping. Returns values in roughly [-1, 1]. */
-function tileableNoise(size: number, octaves: number, baseFreq: number, seed: number): Float32Array {
-  const n4 = createNoise4D(mulberry32(seed));
-  const out = new Float32Array(size * size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const u = (x / size) * Math.PI * 2;
-      const v = (y / size) * Math.PI * 2;
-      let amp = 1,
-        f = baseFreq,
-        sum = 0,
-        norm = 0;
-      for (let o = 0; o < octaves; o++) {
-        sum += amp * n4(Math.cos(u) * f, Math.sin(u) * f, Math.cos(v) * f, Math.sin(v) * f);
-        norm += amp;
-        amp *= 0.5;
-        f *= 2;
-      }
-      out[y * size + x] = sum / norm;
-    }
-  }
-  return out;
-}
-
-/** Grayscale detail map (linear data) + matching normal map for terrain micro detail. */
-export function makeTerrainDetail(): { map: THREE.Texture; normal: THREE.Texture } {
-  const size = 256;
-  const n = tileableNoise(size, 5, 0.9, 7);
-  const grit = tileableNoise(size, 2, 6, 11);
-  const [c, ctx] = canvas(size, size);
-  const img = ctx.createImageData(size, size);
-  const h = new Float32Array(size * size);
-  for (let i = 0; i < size * size; i++) {
-    const v = n[i] * 0.7 + grit[i] * 0.3;
-    h[i] = v;
-    const g = Math.round((0.84 + v * 0.16) * 255);
-    img.data[i * 4] = g;
-    img.data[i * 4 + 1] = g;
-    img.data[i * 4 + 2] = g;
-    img.data[i * 4 + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  const map = new THREE.CanvasTexture(c);
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.colorSpace = THREE.NoColorSpace;
-  map.anisotropy = 8;
-
-  const [c2, ctx2] = canvas(size, size);
-  const img2 = ctx2.createImageData(size, size);
-  const at = (x: number, y: number) => h[((y + size) % size) * size + ((x + size) % size)];
-  const strength = 3.0;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
-      const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
-      const len = Math.hypot(dx, dy, 1);
-      const i = (y * size + x) * 4;
-      img2.data[i] = Math.round((-dx / len * 0.5 + 0.5) * 255);
-      img2.data[i + 1] = Math.round((dy / len * 0.5 + 0.5) * 255);
-      img2.data[i + 2] = Math.round((1 / len * 0.5 + 0.5) * 255);
-      img2.data[i + 3] = 255;
-    }
-  }
-  ctx2.putImageData(img2, 0, 0);
-  const normal = new THREE.CanvasTexture(c2);
-  normal.wrapS = normal.wrapT = THREE.RepeatWrapping;
-  normal.colorSpace = THREE.NoColorSpace;
-  normal.anisotropy = 8;
-  return { map, normal };
-}
-
-/** Subtle panel/grime texture for metal & concrete surfaces (linear data). */
-export function makeGrimeTexture(): THREE.Texture {
-  const size = 256;
-  const n = tileableNoise(size, 4, 1.4, 21);
-  const [c, ctx] = canvas(size, size);
-  const img = ctx.createImageData(size, size);
-  for (let i = 0; i < size * size; i++) {
-    const g = Math.round((0.86 + n[i] * 0.14) * 255);
-    img.data[i * 4] = g;
-    img.data[i * 4 + 1] = g;
-    img.data[i * 4 + 2] = g;
-    img.data[i * 4 + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  // panel lines
-  ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-  ctx.lineWidth = 2;
-  for (let i = 0; i <= 4; i++) {
-    ctx.beginPath();
-    ctx.moveTo(0, i * 64);
-    ctx.lineTo(size, i * 64);
-    ctx.stroke();
-  }
-  ctx.beginPath();
-  ctx.moveTo(128, 0);
-  ctx.lineTo(128, size);
-  ctx.stroke();
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = THREE.NoColorSpace;
-  t.anisotropy = 4;
-  return t;
 }
 
 export function makeGlowSprite(): THREE.Texture {

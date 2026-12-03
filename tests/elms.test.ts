@@ -92,7 +92,7 @@ test('Detonate: a Whisp spends itself; foe casters lose their aether and summone
   assert.ok(dead.dead, 'the borrowed dead went home');
 });
 
-test('an Ancient of Wars uproots into a walker carrying its work, and roots again in about five seconds', () => {
+test('an Ancient of Woes uproots into a walker carrying its work, and roots again in about five seconds', () => {
   const s = elms();
   const h = s.home(0);
   const site = s.site(0, 'barracks', h.x + 30, h.z);

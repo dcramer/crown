@@ -6,9 +6,9 @@
  */
 import * as THREE from 'three';
 import { Ground, N, TILE, WORLD, type GameMap } from './GameMap';
-import { P, bayer, rgb, type Ramp } from '../pixel/palette';
+import { bayer, rgb } from '../pixel/palette';
 import { Pix, hash2 } from '../pixel/Pix';
-import { cell, tint } from '../pixel/mw';
+import { tint } from '../pixel/mw';
 import { ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
 import { SHADOW, treeStamps, woodStamps } from '../pixel/trees';
@@ -206,7 +206,6 @@ export class PixelTerrain {
 
   /** Tiles of open water between each water tile and the nearest land. */
   private depth = new Float32Array(N * N);
-  private tiles!: { grass: Pix[]; grassAlt: Pix; grassDark: Pix; grassDeep: Pix; tufts: Pix[]; sand: Pix; dirt: Pix[]; water: Pix[]; rock: Pix };
   private dirty: Rect | null = null;
   /** Chunks still to paint (a 256-tile map is too big to paint in one go at startup). */
   /** Chunks to paint in the background, nearest the focus first (a chunk's own index on the first painting). */
@@ -234,17 +233,6 @@ export class PixelTerrain {
       const d = groundDetailStamps();
       this.detail = { tufts: d.tufts.map(stampOf), heather: d.heather.map(stampOf), pebbles: d.pebbles.map(stampOf) };
     }
-    this.tiles = {
-      grass: [cell('grass', 1, 0), cell('grass-tex', 0, 0), cell('grass-tex', 0, 1)],
-      grassAlt: cell('grass', 2, 0),
-      grassDark: tint(cell('grass', 2, 0), 0.84),
-      grassDeep: tint(cell('grass', 2, 0), 0.7),
-      tufts: [cell('grass-tex', 1, 0), cell('grass-tex', 2, 0), cell('grass-tex', 1, 1), cell('grass-tex', 2, 1)],
-      sand: cell('grass', 3, 0),
-      dirt: [cell('deadgrass', 0, 0), cell('deadgrass', 0, 1), cell('deadgrass', 1, 0), cell('deadgrass', 2, 1)],
-      water: [cell('shore', 1, 0), cell('shore', 2, 0), cell('shore', 3, 0), cell('shore', 4, 0), tint(cell('shore', 4, 0), 0.78)],
-      rock: cell('cliff', 1, 2),
-    };
 
     // mountain height: breadth-first distance from the foot of each massif
     {
@@ -541,30 +529,16 @@ export class PixelTerrain {
     this.data[o + 3] = water && this.lava ? 255 : foam ? 244 : water ? 250 : 255;
   }
 
-  private pick(r: Ramp, v: number, x: number, y: number) {
-    // ordered dither between two ramp steps for soft, painterly gradients
-    const f = Math.max(0, Math.min(r.length - 1.001, v));
-    const i = Math.floor(f);
-    return r[f - i > bayer(x, y) ? Math.min(r.length - 1, i + 1) : i];
-  }
-
   // ---- painting -------------------------------------------------------------
-
-  /** Pixel (x,y) of a 16px tile texture. */
-  private tile(p: Pix, x: number, y: number) {
-    return p.px[(y & 15) * 16 + (x & 15)] & 0xffffff;
-  }
 
   private repaint(R: Rect) {
     const m = this.map;
-    const T = this.tiles;
     // fords and bridges sit in the river: the water is painted under (and through) them
     const isW = (g: Ground) => (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge || g === Ground.Ice ? 1 : 0);
     for (let y = R.y0; y < R.y1; y++)
       for (let x = R.x0; x < R.x1; x++) {
         const tx = x >> 4,
           tz = y >> 4;
-        const tg = m.ground[tz * N + tx];
         const nf = this.near[tz * N + tx];
         this.lift = 0;
         // wavy edges, stepped on a 2px grid like the pack's own coastlines

@@ -6,7 +6,7 @@
  * The grid is sim state: a per-tile cover count and owner, changed only at the spreading or melting front
  * (one ring of tiles per source per step), never by a full scan.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import { NEUTRAL, type Side, type SpellDef, type Team } from './defs';
 import type { Game } from './Game';
 import { Building } from '../entities/Building';
@@ -25,7 +25,7 @@ export const RIME = {
   /** A storm melts a standing source's rime back to this many rings, not to nothing: the heart of a base holds. */
   stormFloor: 2,
   /** How far each building spreads rime beyond its footprint, in tiles. */
-  reach: { hall: 7, keep: 7, castle: 7, tower: 6, wall: 1 } as Partial<Record<string, number>>,
+  reach: { hall: 7, keep: 7, castle: 7, tower: 6, wall: 1, tumour: 5 } as Partial<Record<string, number>>,
   reachOther: 3,
   /** Walking sources: the Wearer and Hild. */
   walker: { wearer: 2, hild: 3 } as Partial<Record<string, number>>,
@@ -60,7 +60,7 @@ type Source = { b: Building | null; u: Unit | null; team: Team; r: number; cx: n
 type Cloud = { x: number; z: number; r: number; until: number };
 type Sky = { x: number; z: number; r: number; waves: number; t: number; team: Side; source: Unit };
 
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 const ICE: [number, number, number] = [2.4, 3.2, 6];
 
 export class Rime {
@@ -169,7 +169,6 @@ export class Rime {
   add(e: Building | Unit) {
     if (!this.active) return;
     if (e instanceof Building) {
-      if (e.def.placement === 'oil') return;
       const s: Source = { b: e, u: null, team: e.team as Team, r: -1, cx: e.tx, cz: e.tz };
       this.sources.push(s);
       // the starting hall stands in its rime from the first moment
@@ -265,7 +264,7 @@ export class Rime {
       if (p.faction !== 'rime') continue;
       const mine = p.team + 1;
       for (const u of p.units) {
-        if (u.dead || u.hidden || u.domain === 'sea') continue;
+        if (u.dead || u.hidden) continue;
         const o = this.under(u);
         // the Hand stands only on rime, and a storm burns it anywhere
         if (u.key === 'hand') u.damage(((o === mine ? 0 : RIME.hand.offRime) + (storm ? RIME.hand.storm : 0)) * dt, null);
@@ -290,7 +289,7 @@ export class Rime {
     if (this.slaps.size && (this.slaps.get(u)?.until ?? -1) > t) m *= RIME.slap.speed;
     if (u.domain === 'land') {
       const o = this.under(u);
-      if (o && o - 1 !== u.team) m *= RIME.slow;
+      if (o && !this.game.allied(o - 1, u.team)) m *= RIME.slow;
     }
     return m;
   }
@@ -299,7 +298,7 @@ export class Rime {
     return this.active && u.chillUntil > this.game.time ? 1 - RIME.chill.per * u.chill : 1;
   }
 
-  /** Every blow passes through here: Frozen halves it; a Rimebound blow chills; a Cold Maw eats. */
+  /** Every blow passes through here: Frozen halves it; a Rimeswarm blow chills (not a Rimeling's); a Cold Maw eats. */
   hit(target: Entity, amount: number, from: Entity | null) {
     if (!this.active) return amount;
     const t = this.game.time;
@@ -312,7 +311,8 @@ export class Rime {
     }
     if (target instanceof Unit) {
       if (target.frozenUntil > t) amount *= 0.5;
-      if (cold && !(from instanceof Unit && from.isWorker)) {
+      // Rimelings come too quick and too many to chill as well: the cold is in the spines and the bolts
+      if (cold && !(from instanceof Unit && (from.isWorker || from.key === 'melee'))) {
         if (from instanceof Unit && from.key === 'siege') amount *= RIME.mawOnUnits;
         this.chill(target);
       }
@@ -375,7 +375,7 @@ export class Rime {
   private addFavour(team: Team, n: number) {
     const was = this.favour[team];
     this.favour[team] = Math.min(RIME.hand.favour, was + n);
-    if (was < RIME.hand.favour && this.favour[team] >= RIME.hand.favour) this.game.notify(team, "The sky is thin enough: call the Mouth's Hand over a Rime Spire", 'good');
+    if (was < RIME.hand.favour && this.favour[team] >= RIME.hand.favour) this.game.notify(team, "The sky is thin enough: call the Overmaw's Hand over a Shrunken Colony", 'good');
   }
 
   // ---------------------------------------------------------------------------
@@ -389,7 +389,7 @@ export class Rime {
     this.favour[team] = 0;
     this.hands.push({ team, x: spire.cx, z: spire.cz + spire.size * TILE * 0.5 + 3 * TILE, at: g.time + RIME.hand.delay });
     // every side sees the split sky, and the ground under it, until the Hand is through
-    announce(g, { x: spire.cx, z: spire.cz, text: 'The sky splits. Something is reaching through.', textFor: (t) => (t === team ? "The sky splits. The Mouth's Hand is coming down." : 'The sky splits. Something is reaching through.'), reveal: RIME.hand.delay + 2, r: 6 });
+    announce(g, { x: spire.cx, z: spire.cz, text: 'The sky splits. Something is reaching through.', textFor: (t) => (t === team ? "The sky splits. The Overmaw's Hand is coming down." : 'The sky splits. Something is reaching through.'), reveal: RIME.hand.delay + 2, r: 6 });
     return null;
   }
 
@@ -408,13 +408,14 @@ export class Rime {
 
   /** Rimebound buildings other than mine works stand only on their own rime. */
   canPlace(team: Team, key: string, tx: number, tz: number, size: number) {
-    if (!this.active || this.game.players[team].faction !== 'rime' || key === 'mineworks') return true;
+    // a new Maw may go down anywhere and spread its own
+    if (!this.active || this.game.players[team].faction !== 'rime' || key === 'mineworks' || key === 'hall') return true;
     for (let z = tz; z < tz + size; z++) for (let x = tx; x < tx + size; x++) if (this.at(x, z) !== team + 1) return false;
     return true;
   }
   /** Placement preview, tile by tile. */
   tileOk(team: Team, key: string, tx: number, tz: number) {
-    return !this.active || this.game.players[team].faction !== 'rime' || key === 'mineworks' || this.at(tx, tz) === team + 1;
+    return !this.active || this.game.players[team].faction !== 'rime' || key === 'mineworks' || key === 'hall' || this.at(tx, tz) === team + 1;
   }
 
   /** A ley well under rime is iced and pays no one. */
@@ -494,8 +495,9 @@ export class Rime {
       s.waves--;
       for (const e of g.spatial.query(s.x, s.z, s.r + 4)) {
         if (e.dead || !g.targetable(e) || e.distTo(s.x, s.z) > s.r) continue;
-        if (e.team !== NEUTRAL && e.faction === 'rime') {
-          if (e instanceof Unit && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + RIME.sky.dps);
+        // the caster's own side and its allies are spared (and the swarm among them mended); everyone else burns
+        if (e.team !== NEUTRAL && g.allied(e.team, s.team)) {
+          if (e.faction === 'rime' && e instanceof Unit && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + RIME.sky.dps);
         } else e.damage(RIME.sky.dps, s.source);
       }
       if (s.waves <= 0) this.skies.splice(i, 1);
@@ -506,7 +508,7 @@ export class Rime {
   longWinter(caster: Unit, r: number) {
     const g = this.game;
     for (const e of g.spatial.query(caster.pos.x, caster.pos.z, r + 2)) {
-      if (!(e instanceof Unit) || e.dead || e.hidden || e.team === caster.team || e.key === 'critter') continue;
+      if (!(e instanceof Unit) || e.dead || e.hidden || this.game.allied(e.team, caster.team) || e.key === 'critter') continue;
       if (dhypot(e.pos.x - caster.pos.x, e.pos.z - caster.pos.z) <= r) this.freeze(e, RIME.longWinter);
     }
     if (g.isVisible(caster)) {
