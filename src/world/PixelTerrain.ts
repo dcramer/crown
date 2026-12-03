@@ -29,6 +29,8 @@ const LUSH = [0x569860, 0x62ac6c, 0x6ec078, 0x7ccc84];
 // (a step below the grass in value, so a road still reads at night when the colour drains out)
 const DIRT = [0x4a3419, 0x6c4a2e, 0x825b44, 0x9a7050];
 const SIZE = N * TPX;
+/** The colour halfway between two. */
+const half = (a: number, b: number) => ((a & 0xfefefe) + (b & 0xfefefe)) >>> 1;
 /** Bits of PixelTerrain.near: water, dirt or wear, high ground and marsh within two tiles; the rest within one. */
 const F = { water: 1, dirt: 2, level: 4, marsh: 8, cliff: 16, rock: 32, trees: 64, bridge: 128, ford: 256, ice: 512 };
 const NG = SIZE / 2 + 2;
@@ -222,6 +224,7 @@ export class PixelTerrain {
     focus: { tx: number; tz: number } = { tx: N / 2, tz: N / 2 },
   ) {
     this.tone = THEMES[map.theme];
+    this.heath = map.theme === 'forest' || map.theme === 'autumn' || map.theme === 'swamp';
     this.lava = map.theme === 'volcanic';
     [this.noiseA, this.noiseB] = noiseFields();
     // drawn props: low dark ringed stumps, forest-green bushes, mossy grey boulders
@@ -426,6 +429,8 @@ export class PixelTerrain {
   private graded = new Map<number, [number, number, number]>();
   /** The map's theme (terrainPalette THEMES), null for the forest; its colours memoised (by the colour it is given). */
   private tone: Tone | null = null;
+  /** Whether heather grows here (the green maps). */
+  private heath = true;
   private toned = new Map<number, number>();
   /** While set, the theme leaves what is painted alone (a vent's fire must stay fire). */
   private untoned = false;
@@ -820,7 +825,8 @@ export class PixelTerrain {
               })()
             : 0;
         // the bog's rim: tussocks of marsh sward clumping out into the meadow, thinning away from it
-        const rim = mf > 0.36 && mf <= 0.5 && hash2(x >> 1, y >> 1, 88) < ((mf - 0.36) / 0.14) ** 1.5;
+        // (islands of sward cut by a smooth noise: tussocks hashed per 2px read as a speckled smear round every bog)
+        const rim = mf > 0.36 && mf <= 0.5 && (this.noise(this.noiseB, x * 0.55 + 61, y * 0.55 + 19) - 0.5) * 2.6 + 0.5 < ((mf - 0.36) / 0.14) * 1.2 - 0.1;
         if (mf > 0.5 || rim) {
           // bog: an olive, tussocky sward with small dark pools and clumps of reeds
           const pool = this.noise(this.noiseA, x * 1.6 + 300, y * 1.6) + (mf - 0.5) * 0.25;
@@ -862,7 +868,7 @@ export class PixelTerrain {
             wy = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.5, y * 0.5 + 97) - 0.5) * 22));
           const wear = (this.sf(this.soft.wear, wx, wy) * 0.6 + this.field(wx, wy, (_g, i) => this.wear[i]) * 0.4) * 1.12 + (this.noise(this.noiseB, x * 0.9 + 37, y * 0.9 + 211) - 0.5) * 0.18;
           worn = wear > road;
-          dirt = Math.max(road, wear) + jit + (hash2(x >> 1, y >> 1, 80) - 0.5) * 0.04;
+          dirt = Math.max(road, wear) + jit;
         }
         const hb = hash2(x, y, 77),
           hc = hash2(x >> 1, y >> 1, 77);
@@ -870,14 +876,17 @@ export class PixelTerrain {
           // the yard's edge: grass trampled thin and yellow with earth showing through in 2px scuffs,
           // thicker toward the yard (no hard rim)
           const t = (dirt - 0.36) / 0.22;
-          const scuff = hash2(x >> 1, y >> 1, 82) * 0.75 + bayer(x, y) * 0.25;
-          if (scuff < t * t) {
-            this.put(x, y, hc < 0.12 ? DIRT[0] : t < 0.7 ? DIRT[1] : DIRT[2]);
+          // (scuffs are blobs a few pixels across from a smooth noise: 2px hashed scuffs over a ring this
+          // wide read as salt and pepper, a grey smear round every yard)
+          // (no dither in the test: on a flat noise the ordered dither decided, and drew a 1px checker)
+          const scuff = (this.noise(this.noiseA, x * 0.45 + 133, y * 0.45 + 71) - 0.5) * 2.6 + 0.5;
+          if (scuff < t * 1.3 - 0.2) {
+            this.put(x, y, t < 0.6 ? DIRT[1] : DIRT[2]);
             continue;
           }
           if (t > 0.25) {
             // (olive, not lime: on lifted high ground a lime ring round every yard glowed like a halo)
-            this.put(x, y, hc < 0.5 ? 0x7c9a58 : 0x86a05e);
+            this.put(x, y, this.noise(this.noiseB, x * 0.5 + 17, y * 0.5 + 5) < 0.5 ? 0x7c9a58 : 0x86a05e);
             continue;
           }
         }
@@ -931,7 +940,10 @@ export class PixelTerrain {
         // (at half the frequency: smaller swards read as cloud shadows or spilt dirt)
         const pn = this.noise(this.noiseB, x * 0.5 + 211, y * 0.5 + 97);
         // broad lighter and darker swards (dithered along their edges) so open fields have shape
-        const pe = pn + (bayer(x, y) - 0.5) * 0.05;
+        // the edges of every sward field below are bent by a fine smooth noise, so each one is a clean organic
+        // contour (a 2px hash or ordered dither on a field that runs flat for tiles sprayed speckle over whole patches)
+        const fj = this.noise(this.noiseA, x * 0.9 + 1234, y * 0.9 + 567) - 0.5;
+        const pe = pn + fj * 0.06;
         const patch = pe > 0.62 ? 1 : pe < 0.33 ? -1 : 0;
         // the sward: a calm base with soft, clustered tone variation (smooth noise, dithered at its
         // edges), not per-pixel salt-and-pepper, which read as noise at 2×
@@ -951,11 +963,15 @@ export class PixelTerrain {
         void hb;
         // darker swards are one step lighter than the deep ramp alone, so they read as variation, not camouflage blots
         let c = GRASS[patch + 1][patch < 0 ? Math.min(3, k + 1) : k];
-        // broad dry swards, ochre-olive, and lush ones, cooler: the meadow changes in hue as well as
-        // value, its edges broken in 2px clumps rather than dithered into smudges
-        const dry = this.noise(this.noiseA, x * 0.11 + 700, y * 0.11 + 300) + (hash2(x >> 1, y >> 1, 85) - 0.5) * 0.06;
-        if (dry > 0.6 && hash2(x >> 1, y >> 1, 86) < (dry - 0.6) * 12) c = DRY[k];
-        else if (patch < 0) c = LUSH[k];
+        if (patch < 0) c = LUSH[k];
+        // each sward meets the next through one band of the colour halfway between them, a few pixels wide: a
+        // hard contour drew a flat zone like a map region, a dithered one a speckled smear
+        if (patch === 0 && pe < 0.36) c = half(c, LUSH[k]);
+        else if (patch === 0 && pe > 0.59) c = half(c, GRASS[2][k]);
+        // broad dry swards, ochre-olive, and lush ones, cooler: the meadow changes in hue as well as value
+        const dry = this.noise(this.noiseA, x * 0.11 + 700, y * 0.11 + 300) + fj * 0.08;
+        if (dry > 0.655) c = DRY[k];
+        else if (dry > 0.62) c = half(c, DRY[k]);
 
         // patches of tall grass: denser, longer blades lit at the tip, so the sward has places in it
         const tall = this.noise(this.noiseA, x * 0.16 + 410, y * 0.16 + 230);
@@ -969,7 +985,7 @@ export class PixelTerrain {
         }
         // bare earth where the sward has worn through: a few solid patches, ragged at the edge in 2px
         // clumps (spread as specks or blobs on a grid, it read as spray or polka dots)
-        const bare = this.noise(this.noiseB, x * 0.21 + 820, y * 0.21 + 640) + (hash2(x >> 1, y >> 1, 99) - 0.5) * 0.04;
+        const bare = this.noise(this.noiseB, x * 0.21 + 820, y * 0.21 + 640) + fj * 0.06;
         if (bare > 0.8) c = bare > 0.815 ? DIRT[2] : DIRT[1];
         // wildflowers: sparse everywhere, gathered into meadows where a slow noise field is high;
         // each meadow keeps to one or two hues so it reads as a patch, not confetti
@@ -1188,7 +1204,8 @@ export class PixelTerrain {
           // (sparse: at a third of the half-tiles the plain turned to noise)
           // (tufts and heather follow the same clumping: an even scatter of dark tufts read as noise)
           if (clump < 0.42) continue;
-          if (heath > 0.7 && hd < 0.14) this.stamp(D.heather[Math.floor(hash2(sx, sz, 92) * D.heather.length)], bx, by, R, hd < 0.07);
+          // (heather only where a meadow grows: on snow, ash and baked earth it was dark specks)
+          if (heath > 0.7 && hd < 0.14 && this.heath) this.stamp(D.heather[Math.floor(hash2(sx, sz, 92) * D.heather.length)], bx, by, R, hd < 0.07);
           else if (hd < 0.03 + Math.max(0, clump - 0.5) * 0.3) this.stamp(D.tufts[Math.floor(hash2(sx, sz, 93) * D.tufts.length)], bx, by, R, hd < 0.015);
           else if (hd > 0.985) this.stamp(D.pebbles[Math.floor(hash2(sx, sz, 94) * D.pebbles.length)], bx, by, R, hd > 0.993);
         } else if ((sx & 1) === 0 && (sz & 1) === 0) {

@@ -368,7 +368,8 @@ export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, f
     for (let x = 0; x < W; x++) {
       const v = a[y * W + x];
       if (!v) continue;
-      const k = Math.floor(v * 4 + (bayer(x, y) - 0.5) * 0.5);
+      // (a narrow dither: at ±0.25 the penumbra was a two-pixel checker band that read as mesh on flat ground)
+      const k = Math.floor(v * 4 + (bayer(x, y) - 0.5) * 0.22);
       if (k <= 0) continue;
       const q = k === 1 ? 0.3 : 0.52;
       const o = (y * W + x) * 4;
