@@ -11,7 +11,7 @@
  * - The **Conscript**: the widest, a horned bronze helm, a team-faced shield, a short cape, a cleaver up past his head.
  * - The **Rocket Shoulder**: a leather cap and goggles, a long bronze tube on his far shoulder behind his cheek, out
  *   behind him and out ahead, a team band on its tail and its breech lit green; his hands brace it from under.
- * - The **Blackened Hand**: a zealot in a team hood and stole over a soot robe, a bone mask, a censer on a staff and
+ * - The **Blackened Hand**: a zealot in a soot hood with a dyed hem and a team stole over a soot robe, a bone mask, a censer on a staff and
  *   one hand dipped black.
  * - The **Sabotusk**: a runner in goggles and a team head-wrap, a tarred keg of Bitterium charge banded in the team's
  *   paint in his arms, its fuse lit.
@@ -23,7 +23,7 @@
  */
 import { Pix } from '../Pix';
 import type { Ramp } from '../palette';
-import { BITTER, BONE, BRONZE, DEAD, FIRE, FUR, GREY, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, shard, slab, tone } from './kit';
+import { BITTER, BONE, BRONZE, DEAD, DYE, FIRE, FUR, GREY, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, shard, slab, tone } from './kit';
 import { BOB, STRIDE, type Ask, type Painter } from '../elms/rig';
 
 type Arms = 'cleaver' | 'rocket' | 'censer' | 'keg' | 'mallet' | 'staff' | 'claws';
@@ -59,6 +59,8 @@ interface Folk {
    * down front and back (`stole`), a loincloth front and back (`rag`).
    */
   drape: 'cape' | 'mantle' | 'tabard' | 'stole' | 'rag';
+  /** What the loincloth is (`rag`): the team's dye unless he wears leather (the Sabotusk, whose side is his wrap and keg). */
+  cloth?: Ramp;
   /** A team hide over both shoulders, ragged at its hem. */
   pelt?: boolean;
   /** A broad team band round the robe's hem (the Prophet: her braids and mantle hide her shoulders). */
@@ -170,7 +172,7 @@ function arm(l: Pix, sx: number, sy: number, hx: number, hy: number, c: Ramp, li
 const lighter = (rp: Ramp, c: number) => rp[Math.min(rp.length - 1, rp.indexOf(c) + 1)] ?? c;
 
 /** Dyed hide (or fur, in `R`): lit from the upper left and falling to its hem, so a mass reads as cloth with a turn, not a sticker. */
-function hide(l: Pix, pts: [number, number][], v: number, fall = 0.4, R: Ramp = TEAM) {
+function hide(l: Pix, pts: [number, number][], v: number, fall = 0.4, R: Ramp = DYE) {
   let x0 = 1e9,
     x1 = -1e9,
     y0 = 1e9,
@@ -181,7 +183,9 @@ function hide(l: Pix, pts: [number, number][], v: number, fall = 0.4, R: Ramp = 
     y0 = Math.min(y0, y);
     y1 = Math.max(y1, y);
   }
-  l.poly(pts, (x, y) => tone(R, v + 0.16 * (0.5 - (x - x0) / Math.max(1, x1 - x0)) - (fall * (y - y0)) / Math.max(1, y1 - y0), x, y));
+  // (the dye a step down from the fur's lighting: it sits in its middle steps, under the pelt and the bone in value)
+  const v0 = R === DYE ? v - 0.07 : v;
+  l.poly(pts, (x, y) => tone(R, v0 + 0.16 * (0.5 - (x - x0) / Math.max(1, x1 - x0)) - (fall * (y - y0)) / Math.max(1, y1 - y0), x, y));
 }
 
 /** A ragged hem under whatever is on `l`: every other column a pixel longer, in the dye's dark step. */
@@ -205,10 +209,10 @@ function side(c: Ctx) {
   // edge-on, a band along its trailing edge (all dye, it met the shield of the man behind and a file ran red)
   if (f.drape === 'cape' || f.drape === 'mantle') {
     const cape = f.drape === 'cape',
-      low = cape ? 3 : hip - 1;
+      low = cape ? 2 : hip - 1;
     part(p, (l) => {
       hide(l, [[X(hx - 0.8), Y(sh + 0.8)], [X(hx - B - 1), Y(sh)], [X(-B - 1.8 - sway), Y(low)], [X(-0.8 - sway), Y(low - 0.6)], [X(0.4), Y(hip)]], 0.6, 0.4, cape ? FUR : TEAM);
-      if (cape) hide(l, [[X(hx - B + 0.6), Y(sh + 0.4)], [X(hx - B - 1), Y(sh)], [X(-B - 1.8 - sway), Y(low)], [X(-B - 0.2 - sway), Y(low - 0.2)]], 0.62);
+      if (cape) hide(l, [[X(hx - B + 1.2), Y(sh + 0.4)], [X(hx - B - 1), Y(sh)], [X(-B - 1.8 - sway), Y(low)], [X(-B + 1.2 - sway), Y(low - 0.2)]], 0.62);
     });
   }
   // the team-dyed seed sack on the back, Bitterium poking from its mouth
@@ -243,13 +247,13 @@ function side(c: Ctx) {
     if (f.drape === 'mantle') hide(l, [[X(hx - 2), Y(sh + 0.8)], [X(hx + B + 0.6), Y(sh + 0.4)], [X(hx + B + 0.8), Y(sh - 2.2)], [X(hx - 2.4), Y(sh - 2.6)]], 0.66, 0.3);
   });
   // the stole down the front of the robe to its hem
-  if (f.drape === 'stole') part(p, (l) => hide(l, [[X(hx + B - 1.6), Y(sh + 0.2)], [X(hx + B + 0.4), Y(sh - 0.2)], [X(B + 0.8 + stride * 0.4), Y(1.4)], [X(B - 1.2 + stride * 0.4), Y(1.4)]], 0.7, 0.3));
+  if (f.drape === 'stole') part(p, (l) => hide(l, [[X(hx + B - 2.4), Y(sh + 0.2)], [X(hx + B + 0.4), Y(sh - 0.2)], [X(B + 0.8 + stride * 0.4), Y(1.4)], [X(B - 2 + stride * 0.4), Y(1.4)]], 0.7, 0.3));
   // the loincloth: a wrap round the hips and a long flap in front that swings with the stride
   if (f.drape === 'rag')
     part(p, (l) => {
-      hide(l, [[X(-B - 0.2), Y(hip + 0.4)], [X(B + 0.2), Y(hip + 0.4)], [X(B + 0.4), Y(hip * 0.72)], [X(-B - 0.4), Y(hip * 0.68)]], 0.62, 0.3);
-      hide(l, [[X(B - 2.2), Y(hip)], [X(B + 0.2), Y(hip)], [X(B + 0.4 + stride * 0.6), Y(hip * 0.45)], [X(B - 2 + stride * 0.6), Y(hip * 0.48)]], 0.6, 0.3);
-      fringe(l);
+      hide(l, [[X(-B - 0.2), Y(hip + 0.4)], [X(B + 0.2), Y(hip + 0.4)], [X(B + 0.4), Y(hip * 0.72)], [X(-B - 0.4), Y(hip * 0.68)]], 0.62, 0.3, f.cloth);
+      hide(l, [[X(B - 2.2), Y(hip)], [X(B + 0.2), Y(hip)], [X(B + 0.4 + stride * 0.6), Y(hip * 0.45)], [X(B - 2 + stride * 0.6), Y(hip * 0.48)]], 0.6, 0.3, f.cloth);
+      fringe(l, (f.cloth ?? DYE)[0]);
     });
   // the wolf pelt over the shoulders, studded where it is laced to the coat
   if (f.pelt)
@@ -296,8 +300,9 @@ function farArmSide(c: Ctx) {
 }
 
 /**
- * The Conscript's shield in profile, on the far arm but drawn over the chest and the cleaver's arm: held forward and a little turned, a
- * team-dyed hide face on a bronze rim (behind the body it was lost, and it is the line's sign at a glance).
+ * The Conscript's shield in profile, on the far arm but drawn over the chest and the cleaver's arm: held forward and a
+ * little turned, a rawhide face in a dyed rim, a bronze boss (behind the body it was lost, and it is the line's sign at
+ * a glance). A face dyed whole was the biggest red thing in a file seen side-on.
  */
 function shieldSide(c: Ctx) {
   const { p, f, X, Y, st, sh } = c;
@@ -307,9 +312,9 @@ function shieldSide(c: Ctx) {
     // (its top clear of the jaw: tucked under it, the helm ate the face of the shield in every side facing)
     const cx = X(hx + 3.8 + fwd),
       cy = Y(sh - 4);
-    l.ellipse(cx, cy, 2.4, 4, (x, y, nx, ny) => (nx > 0.55 ? BRONZE[ny < 0 ? 3 : 1] : nx < -0.6 ? BRONZE[ny < 0 ? 4 : 2] : tone(TEAM, 0.66 - nx * 0.2 - ny * 0.26, x, y)));
-    // (a boss of one pixel: two split the dyed face into slivers)
+    l.ellipse(cx, cy, 2.4, 4, (x, y, nx, ny) => (nx > 0.55 || nx < -0.6 || ny * ny > 0.6 ? tone(DYE, 0.86 - ny * 0.2, x, y) : tone(RAWHIDE, 0.7 - nx * 0.2 - ny * 0.26, x, y)));
     l.set(r(cx), r(cy) - 1, BRONZE[4]);
+    l.set(r(cx), r(cy), BRONZE[2]);
   });
 }
 
@@ -381,8 +386,8 @@ function nearArmSide(c: Ctx) {
         }
         // the team band round its tail, behind his head, and a bronze ring either side of it
         for (let x = xa + 1; x <= xa + 4; x++) {
-          l.set(x, yT, TEAM[4]);
-          l.set(x, yT + 1, TEAM[3]);
+          l.set(x, yT, TEAM[3]);
+          l.set(x, yT + 1, TEAM[2]);
           l.set(x, yT + 2, TEAM[1]);
         }
         for (const bx of [xa, xa + 5]) l.rect(bx, yT, 1, 3, (_x, y) => BRONZE[y === yT ? 4 : 1]);
@@ -471,7 +476,7 @@ function cleaver(l: Pix, x0: number, y0: number, x1: number, y1: number) {
 /** The Drudge's seed sack: sackcloth, a band of the team's dye round its belly (seen from every side he turns). */
 function sack(l: Pix, cx: number, cy: number, rx: number, ry: number, bias: number) {
   ball(l, cx, cy, rx, ry, SACKCLOTH, bias);
-  l.ellipse(cx, cy + 0.6, rx, ry, (x, y, nx, ny) => (Math.abs(ny) < 0.42 ? TEAM[ny < -0.1 ? 4 : nx > 0.4 ? 2 : 3] : null));
+  l.ellipse(cx, cy + 0.6, rx, ry, (x, y, nx, ny) => (Math.abs(ny) < 0.42 ? TEAM[ny < -0.1 ? 3 : nx > 0.4 ? 1 : 2] : null));
 }
 
 /**
@@ -486,7 +491,7 @@ function keg(l: Pix, x: number, y: number, i: number, w = 6) {
   // beside it)
   const band = (px: number) => Math.abs(px - x0 - (w - 1) / 2) < Math.max(1, w / 6);
   l.rect(x0, y0, w, 6, (px, py) =>
-    py === y0 || py === y0 + 5 ? BRONZE[py === y0 ? 4 : 2] : band(px) ? TEAM[py === y0 + 1 ? 4 : py === y0 + 4 ? 2 : 3] : px === x0 + w - 1 ? STAVE[0] : px <= x0 + 1 ? STAVE[3] : STAVE[(px - x0) * 2 >= w + 2 ? 1 : 2],
+    py === y0 || py === y0 + 5 ? BRONZE[py === y0 ? 4 : 2] : band(px) ? TEAM[py === y0 + 1 ? 3 : py === y0 + 4 ? 1 : 2] : px === x0 + w - 1 ? STAVE[0] : px <= x0 + 1 ? STAVE[3] : STAVE[(px - x0) * 2 >= w + 2 ? 1 : 2],
   );
   const dx = w - 2;
   l.set(x0 + dx, y0 + 3, BONE[4]);
@@ -541,7 +546,7 @@ function front(c: Ctx, back: boolean) {
     if (!back) l.set(r(X(0)), r(Y(hip + 0.8)), BRONZE[3]);
     // the team drape: a tabard down the front, a cape over the back, a mantle on the shoulders. The tabard and the cape
     // a strip down the middle, never the width of the man: the coat either side of it is what parts him from the next
-    const T = Math.min(B - 1, 2.2);
+    const T = Math.min(B - 1, 2.6);
     if (!back && (f.drape === 'tabard' || f.drape === 'cape')) hide(l, [[X(-T), Y(sh + 0.2)], [X(T), Y(sh + 0.2)], [X(T - 0.2), Y(hip - 2)], [X(0), Y(hip - 2.8)], [X(-T + 0.2), Y(hip - 2)]], 0.66);
     if (back && f.drape === 'cape') {
       hide(l, [[X(-B - 0.2), Y(sh + 0.6)], [X(B + 0.2), Y(sh + 0.6)], [X(B + 1), Y(3 + lift(1))], [X(-B - 1), Y(3 + lift(-1))]], 0.58, 0.4, FUR);
@@ -556,13 +561,13 @@ function front(c: Ctx, back: boolean) {
     }
   });
   // the stole: a broad band from the shoulders to the hem, front and back
-  if (f.drape === 'stole' && !back) part(p, (l) => hide(l, [[X(-1.2), Y(sh + 0.4)], [X(1.2), Y(sh + 0.4)], [X(1.4), Y(1.2)], [X(-1.4), Y(1.2)]], 0.66, 0.35));
+  if (f.drape === 'stole') part(p, (l) => hide(l, [[X(-1.6), Y(sh + 0.4)], [X(1.6), Y(sh + 0.4)], [X(1.8), Y(1.2)], [X(-1.8), Y(1.2)]], back ? 0.56 : 0.66, 0.35));
   // the loincloth front and back, swinging a pixel with the stride
   if (f.drape === 'rag')
     part(p, (l) => {
       const sw = walking ? [0, 0.6, 0, -0.6][a.i] : 0;
-      hide(l, [[X(-2), Y(hip + 0.4)], [X(2), Y(hip + 0.4)], [X(1.6 + sw), Y(hip * 0.4)], [X(-1.6 + sw), Y(hip * 0.4)]], back ? 0.56 : 0.64, 0.3);
-      fringe(l);
+      hide(l, [[X(-2), Y(hip + 0.4)], [X(2), Y(hip + 0.4)], [X(1.6 + sw), Y(hip * 0.4)], [X(-1.6 + sw), Y(hip * 0.4)]], back ? 0.56 : 0.64, 0.3, f.cloth);
+      fringe(l, (f.cloth ?? DYE)[0]);
     });
   // the wolf pelt over both shoulders, hanging past them
   if (f.pelt)
@@ -586,12 +591,12 @@ function front(c: Ctx, back: boolean) {
     });
 }
 
-/** The Conscript's shield face-on: a round of team-dyed hide on a bronze rim, a bronze boss, the fist daubed in bone. */
+/** The Conscript's shield face-on: a round of rawhide in a dyed rim, a bronze boss, the fist daubed in bone. */
 function shieldFace(l: Pix, cx: number, cy: number, back: boolean) {
   l.ellipse(cx, cy, 3.2, 3.8, (x, y, nx, ny) => {
     const d = nx * nx + ny * ny;
-    if (d > 0.66) return ny < -0.2 ? BRONZE[4] : nx > 0.3 ? BRONZE[1] : BRONZE[2];
-    return back ? STRAP[nx < 0 ? 2 : 1] : tone(TEAM, 0.66 - nx * 0.2 - ny * 0.26, x, y);
+    if (d > 0.6) return back ? BRONZE[ny < -0.2 ? 3 : 1] : tone(DYE, 0.86 - ny * 0.2, x, y);
+    return back ? STRAP[nx < 0 ? 2 : 1] : tone(RAWHIDE, 0.7 - nx * 0.2 - ny * 0.26, x, y);
   });
   if (back) {
     l.line(r(cx) - 1, r(cy), r(cx) + 1, r(cy), STRAP[3]);
@@ -608,7 +613,7 @@ function prayer(l: Pix, x: number, y: number, dir: number) {
   for (let j = 0; j < 7; j++)
     for (let i = 0; i < 3; i++) {
       if (j === 6 && i !== 1) continue;
-      l.set(x + dir * i, y + j, TEAM[i === 0 ? 4 : j > 4 ? 1 : i === 1 ? 3 : 2]);
+      l.set(x + dir * i, y + j, TEAM[i === 0 ? 3 : j > 4 ? 1 : 2]);
     }
 }
 
@@ -774,7 +779,7 @@ interface HeadArt {
 // Every face is the same six-pixel block under its gear (a shadowed brow, two sunk eyes, the snout, a dark mouth, the
 // heavy jaw) with a tusk standing up past the jaw on either side: the tusks are what say Tuskborn at 1x, so they sit
 // outside the face's outline, never inside it. The gear is the role: horns for the line, a cap and goggles for the
-// rockets, a team hood for the Hand, a team wrap for the sappers, a team headband for the Drudge.
+// rockets, a soot hood with a dyed hem for the Hand, a team wrap for the sappers, a team headband for the Drudge.
 const HEADS: Record<Gear, HeadArt> = {
   // a bronze bowl helm with a brim, a crest of black bristle, and a pair of bone horns curling up past it
   helm: {
@@ -790,11 +795,12 @@ const HEADS: Record<Gear, HeadArt> = {
     up: ['..cCCc..', '.cCCCCc.', 'cCCCCCCc', 'CooooooC', 'CsSSSSsC', 'tsSSSSst', '.ssSSss.'],
     jaw: 6,
   },
-  // a deep peaked hood dyed in the team's colour, a bone mask with close-set holes in its shadow
+  // a deep peaked hood of soot cloth, its tip and its hem on the shoulders dyed, a bone mask with close-set holes in its
+  // shadow (dyed whole, every Hand in a crowd was a red cone)
   hood: {
-    down: ['...Rr...', '..RRrn..', '.RRrrnn.', 'RRhmmhnN', 'RrmeemnN', 'rnmMMmNN', 'rnhMMhNN', '.nNhhNN.'],
-    side: ['..Rr....', '.RRrn...', 'RRrrrn..', 'Rrrnhmm.', 'rrnnhem.', 'rnnNhMm.', 'nnNNhM..', 'nNN.....'],
-    up: ['...Rr...', '..RRrn..', '.RRrrnn.', 'RRrrrnnN', 'Rrrrnnnn', 'rrnnnnNN', 'rnnnnNNN', '.nNNNNN.'],
+    down: ['...rr...', '..AAah..', '.AAaahh.', 'AAhmmhhZ', 'AameemhZ', 'ahmMMmZZ', 'nrhMMhrn', '.nNhhNn.'],
+    side: ['..rr....', '.AAah...', 'AAaaah..', 'Aaahhmm.', 'aahhhem.', 'ahhZhMm.', 'rnnNhM..', 'nNN.....'],
+    up: ['...rr...', '..AAah..', '.AAaahh.', 'AAaaahhZ', 'Aaaahhhh', 'aahhhhZZ', 'rnnnnNNN', '.nNNNNN.'],
     jaw: 6,
   },
   // white hair drawn back, braids down over the shoulders to bone beads
@@ -856,6 +862,9 @@ export function headAt(p: Pix, gear: Gear, sk: Ramp, view: 'side' | 'down' | 'up
     g: BITTER[3],
     h: SOOT[2],
     H: SOOT[3],
+    A: SOOT[4],
+    a: SOOT[3],
+    Z: SOOT[1],
     m: BONE[3],
     M: BONE[2],
     w: GREY[4],
@@ -865,7 +874,7 @@ export function headAt(p: Pix, gear: Gear, sk: Ramp, view: 'side' | 'down' | 'up
     k: sk[4],
     i: HOLLOW,
     G: BITTER[4],
-    R: TEAM[4],
+    R: TEAM[3],
     r: TEAM[3],
     n: TEAM[2],
     N: TEAM[1],
@@ -886,6 +895,8 @@ const QUILT = [0x302e2c, 0x504c46, 0x706a62, 0x908a80, 0xb0aa9e];
 // the Drudge's sackcloth and the Sabotusk's tarred staves: the people's own stuff, where team paint was
 const SACKCLOTH = [0x3a3022, 0x5a4a34, 0x7c684a, 0x9c8662, 0xb8a27c];
 const STAVE = [0x2a1e14, 0x45321f, 0x604630, 0x7c5e40];
+// the Conscript's shield face: stretched rawhide, paler than the dye round it
+const RAWHIDE = [0x4a3c2a, 0x6e5a3e, 0x927a56, 0xb09a72, 0xc8b48a];
 
 // (the bodies a step taller and broader than the first pass: at 1x the line stood smaller than a Rimeling)
 // (the Drudge and the Borrowed wear the side's tabard: a loincloth and a sack were too small to carry a side at 1x)
@@ -894,7 +905,7 @@ export const CONSCRIPT_F: Folk = { ...base, hip: 6, sh: 11.6, hy: 13.8, hr: 2.5,
 export const ROCKET_F: Folk = { ...base, w: 34, hip: 6, sh: 11.6, hy: 13.8, hr: 2.4, broad: 3.9, hunch: 0.6, coat: JERKIN, legs: BREECH, skin: SKIN, gear: 'cap', arms: 'rocket', drape: 'rag', pelt: true, tusks: 'full' };
 export const SPOTTER_F: Folk = { ...ROCKET_F, coat: QUILT, gear: 'helm', spotter: true };
 export const HAND_F: Folk = { ...base, hip: 6, sh: 11.4, hy: 13.8, hr: 2.4, broad: 2.9, hunch: 0.8, coat: SOOT, legs: SOOT, robe: SOOT, flare: 1.4, skin: SKIN, gear: 'hood', arms: 'censer', drape: 'stole', tusks: 'full' };
-export const SABO_F: Folk = { ...base, hip: 4.8, sh: 9.2, hy: 11.2, hr: 2.3, broad: 2.9, hunch: 1.4, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'wrap', arms: 'keg', drape: 'rag', tusks: 'full' };
+export const SABO_F: Folk = { ...base, hip: 4.8, sh: 9.2, hy: 11.2, hr: 2.3, broad: 2.9, hunch: 1.4, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'wrap', arms: 'keg', drape: 'rag', cloth: STRAP, tusks: 'full' };
 export const RUK_F: Folk = { w: 36, h: 36, foot: 32, hip: 7, sh: 13.6, hy: 16.4, hr: 3, broad: 4.4, hunch: 1.2, coat: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], legs: SOOT, robe: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], skin: SKIN, gear: 'braids', arms: 'staff', drape: 'mantle', pelt: true, hem: true, tusks: 'full' };
 export const DEAD_F: Folk = { ...base, hip: 5.8, sh: 10.8, hy: 12.6, hr: 2.3, broad: 2.6, hunch: 2.2, coat: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46, 0x6a6058], legs: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46], skin: DEAD, splay: 1.4, gear: 'dead', arms: 'claws', drape: 'tabard', pelt: true, tusks: 'stub' };
 
