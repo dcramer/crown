@@ -86,6 +86,8 @@ export class Plan {
     if (p.has('stables')) out.push(['cavalry', 2]);
     // siege to break what the line can't: more as the war drags on (a defended gate, a ring of towers)
     if (p.has('smith') && this.count('siege') < 2 + Math.floor(this.g.time / 240)) out.push(['siege', 1 + Math.floor(this.g.time / 900)]);
+    // aether piling up: the units that spend it come first (it bought nothing while the mix weighed gold alone)
+    if (p.oil > 800) for (const o of out) if (unitDef(p.faction, o[0]).cost.oil > 0) o[1] *= 3;
     return out;
   }
 
