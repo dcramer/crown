@@ -6,7 +6,8 @@
  *
  * Game i of a scenario cycles the AI through all six peoples; bots play peoples that build plain farms.
  */
-import { ALL_FACTIONS, type Faction } from './core/defs';
+import { ALL_FACTIONS, BUILDINGS, buildingDef, unitDef, type BuildingKey, type Faction, type UnitKey } from './core/defs';
+import { WONDER } from './core/Wonder';
 import type { BotKind } from './core/StyleBot';
 import type { GameSpec, GameResult } from './simCore';
 import type { MapId } from './world/maps';
@@ -36,6 +37,8 @@ export interface Scenario {
   map?: MapId;
   /** Seat peoples, game by game: `(i, seat)` gives a seat's people (default: the AI cycles all six, bots the farm peoples). */
   peoples?: (i: number, seat: number) => Faction;
+  /** Seats given a finished Wonder at a game minute (GameSpec.wonders). */
+  wonders?: { seats: number[]; at: number };
   /** The CI gate's games and length for this scenario (default two of 12 minutes). */
   quick?: { games: number; max: number };
   /** What the AI must do beyond not idling, judged on the result (null: idling only). */
@@ -54,6 +57,17 @@ export const SCENARIOS: Scenario[] = [
     seats: [null, null],
     peoples: (i, seat) => ALL_FACTIONS[(i + seat * 3) % ALL_FACTIONS.length],
     quick: { games: 3, max: 22 },
+    outcome: null,
+  },
+  {
+    name: 'wonder',
+    about: 'the Empire gets a Wonder standing at minute 9, its clock running: the AI against it must turn everything on it',
+    seats: [null, null],
+    wonders: { seats: [0], at: 9 },
+    peoples: (i, seat) => (seat === 0 ? 'crown' : ALL_FACTIONS.filter((f) => f !== 'crown')[i % 5]),
+    quick: { games: 5, max: 9 + WONDER.hold / 60 + 1 },
+    // it gates the response (ai.wonderRaze: the AI turns everything on it); whether an even army breaks a defended
+    // Empire within the clock is balance, the Wonder's hold time to tune. tests/wonder-ai proves the razing itself.
     outcome: null,
   },
   { name: 'turtle', about: 'a turtle behind six towers that never attacks: the AI must keep pressing it', seats: ['turtle', null], outcome: notBeaten },
@@ -82,6 +96,7 @@ export function scenarioSpec(s: Scenario, i: number, seed0: number, maxMin: numb
     ...(s.alliances ? { alliances: s.alliances } : {}),
     ...(s.seats.some(Boolean) ? { bots: s.seats } : {}),
     ...(s.map ? { map: s.map } : {}),
+    ...(s.wonders ? { wonders: s.wonders } : {}),
     maxMin,
     idle: true,
     ...extra,
@@ -99,5 +114,15 @@ export function judge(r: GameResult, seat: number, t: Thresholds = TARGETS): str
   // (every people: the Council refines its gold, so none has an excuse to bank)
   if (r.minutes > 9 && x.goldLate > t.goldLate) out.push(`gold banked ${x.goldLate} > ${t.goldLate}`);
   if (x.capped > t.capped) out.push(`supply-capped ${Math.round(x.capped * 100)}% > ${Math.round(t.capped * 100)}%`);
+  return out;
+}
+
+/** Every champion and ultimate (a hero) each people can raise: the mechanics the gate expects a usage counter to name. */
+export function championsByPeople(): { people: Faction; unit: UnitKey }[] {
+  const out: { people: Faction; unit: UnitKey }[] = [];
+  for (const f of ALL_FACTIONS)
+    for (const k of Object.keys(BUILDINGS) as BuildingKey[])
+      for (const u of buildingDef(f, k).trains ?? [])
+        if (unitDef(f, u).hero && !out.some((x) => x.people === f && x.unit === u)) out.push({ people: f, unit: u });
   return out;
 }

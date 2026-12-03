@@ -11,7 +11,7 @@
  *
  * The counts are a record for the tools: the sim never reads them, so they can't change a game.
  */
-import type { Faction } from './defs';
+import type { Faction, UnitKey } from './defs';
 import type { MapId } from '../world/maps';
 
 export interface UsageDef {
@@ -27,8 +27,12 @@ export interface UsageDef {
   feature?: string;
   /** Judged only in games at least this many game minutes long (the quick gate plays 12). Default 0. */
   after?: number;
-  /** The mean count per side per game the AI must reach. Default 1: on average, once a game. */
+  /** The mean count per side per game the AI must reach. Default 1: on average, once a game. Never 0: the gate rejects a floor that judges nothing. */
   min?: number;
+  /** The champion or ultimate this counter measures: the gate lists every one a people can raise that no counter names. */
+  unit?: UnitKey;
+  /** Judged only in this tools/ai-report.mjs scenario's games (one built to show it, e.g. `wonder`). */
+  scenario?: string;
 }
 
 export const USAGE: UsageDef[] = [];
