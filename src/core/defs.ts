@@ -957,6 +957,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
 export const FACTION_UNIT_DESC: Partial<Record<Faction, Partial<Record<UnitKey, string>>>> = {
   wild: {
     worker: 'Builds, and staffs Entangled Veins and Wellsprings. Resting in a tree, it draws a little aether without felling it. Can Detonate.',
+    cavalry: 'Fast. Her glaive leaps from its mark to two foes beside it, weaker each time. Catches it, mostly.',
   },
   rime: {
     worker: 'Builds by becoming the building: a Drain that raises something is spent on it. Staffs Frost Pits.',

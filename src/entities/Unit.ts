@@ -8,7 +8,7 @@ import { N, TILE, tc, toTile } from '../world/GameMap';
 import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
-import { nightEyed, shademeld } from '../core/Wild';
+import { moonGlaive, nightEyed, shademeld } from '../core/Wild';
 import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick } from '../core/Lionguard';
 import { ROUT, dayBlind, drummed, nightCloaked, nightFury, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { isFire } from '../core/fire';
@@ -805,6 +805,7 @@ export class Unit extends Entity {
       t.damage(dmg, this);
       if (this.key === 'lionknight') cleave(this, t, dmg);
       else if (this.key === 'tusker') sweep(this, t, dmg);
+      else if (this.key === 'cavalry' && this.faction === 'wild') moonGlaive(this, t, s.basic * rage, s.piercing * rage);
       t.aimPoint(tmp);
       if (g.isVisible(t)) {
         g.fx.hit(tmp, t.kind === 'building', this.faction);

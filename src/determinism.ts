@@ -173,7 +173,8 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   // 1c: a staged fight at night where hiding matters: Night Elm sentinels and druids wait in a wood and in
   // Shademeld on open ground, Lionguard soldiers march in. A Moonwell mends them, a Whisp rests in the trees and
   // another detonates among a magus's escort, the Ancient of Woes uproots and roots again, the Priestess calls
-  // Starfell and a hurt Gaunt eats a tree. Both runs stage it alike; one watches as side 0, the other as side 1.
+  // Starfell, a hurt Gaunt eats a tree and two Hauntresses' glaives leap through the marchers. Both runs stage it
+  // alike; one watches as side 0, the other as side 1.
   const ambush = (g: Game) => {
     g.time = Game.DAY.day + Game.DAY.dusk + 2;
     const m = g.map;
@@ -205,6 +206,8 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     // the Priestess behind the wood, an Ancient of Woes to uproot, and a hurt Gaunt at the wood's edge
     g.spawnUnit('priestess', 1, 'wild', tc(tx + 4), tc(tz)).mana = 200;
     place('barracks', tx + 10, tz - 6);
+    // two Hauntresses at the wood's north edge: their glaives leap from foe to foe
+    for (let i = 0; i < 2; i++) g.spawnUnit('cavalry', 1, 'wild', tc(tx - 3 + i * 2), tc(tz - 4));
     const st = g.spawnUnit('siege', 1, 'wild', tc(tx + 3), tc(tz + 3));
     st.mana = 100;
     st.hp = st.maxHp * 0.4;

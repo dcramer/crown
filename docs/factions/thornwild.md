@@ -83,7 +83,7 @@ They were here first, in every wood, through the Sundering: they don't tell that
 | worker | **Whisp** | Builds (plants and walks on), crews Entangled Veins, rests in trees for aether, can **Detonate**. |
 | melee | **Druid of the Clause** | Quick (1.55), armour 3, 400 gold. |
 | ranged | **Sentinel** | 45 hp, 315 gold. **Glade Stalker** after ranger training. |
-| cavalry | **Hauntress** | Fast (2.3), mail. **Wild Hunters** with Entangle after The Wild Hunt. |
+| cavalry | **Hauntress** | Fast (2.3), mail. Her **moon glaive** leaps from its mark to two more foes within 2.5 tiles, at 0.6 and then 0.36 of the blow (`Wild.moonGlaive`). **Wild Hunters** with Entangle after The Wild Hunt. |
 | siege | **Mountain Gaunt** | 150 hp, armour 2, range 7, hits for 70; can **Eat a Tree**. |
 | caster | **Druid of the Talion** | **Entangle**, then **Thicket** and **Wild Growth**. |
 | air · scout | **Hippogriff · Night Owl** | |

@@ -9,6 +9,7 @@ import { NEUTRAL, type Team } from './defs';
 import type { Game } from './Game';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
+import type { Entity } from '../entities/Entity';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
 import { datan2, dhypot } from './dmath';
@@ -128,6 +129,39 @@ export function eatTree(u: Unit, x: number, z: number, r: number) {
   u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.4);
   if (g.isVisible(u)) g.fx.magicBurst(u.pos, GREEN, 14);
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// The Hauntress's glaive (Unit.strike calls in)
+
+/** A Hauntress's glaive leaps on from its target `leaps` times, to a foe within `reach` tiles, keeping `keep` of its bite each leap. */
+export const GLAIVE = { leaps: 2, reach: 2.5, keep: 0.6 };
+const MOON: [number, number, number] = [1.4, 2.2, 4];
+
+/** After the blow on `t` lands, the glaive leaps to the nearest foe it hasn't just struck, weaker each time. */
+export function moonGlaive(u: Unit, t: Entity, basic: number, piercing: number) {
+  const g = u.game;
+  let at: Entity = t,
+    prev: Entity = t,
+    k = 1;
+  for (let n = 0; n < GLAIVE.leaps; n++) {
+    k *= GLAIVE.keep;
+    let next: Entity | null = null,
+      nd = GLAIVE.reach * TILE;
+    for (const e of g.spatial.query(at.pos.x, at.pos.z, nd + 2)) {
+      if (e === at || e === prev || e === t || e.dead || g.allied(e.team, u.team) || (e.team === NEUTRAL && !g.isMonster(e)) || !g.canHit(u, e)) continue;
+      const d = e.distTo(at.pos.x, at.pos.z);
+      if (d < nd) {
+        nd = d;
+        next = e;
+      }
+    }
+    if (!next) break;
+    next.damage(g.combat.roll(u, next, basic * k, piercing * k), u);
+    if (g.isVisible(next)) g.fx.magicBurst(next.aimPoint(tmp), MOON, 5);
+    prev = at;
+    at = next;
+  }
 }
 
 // ---------------------------------------------------------------------------
