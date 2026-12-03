@@ -223,17 +223,19 @@ function rimeling(v: View, act: Act, i: number): Pix {
     L(p, (l) => {
       limb(l, 5 + dx, by + 1, 2 + dx, by + 3 - bob, 1.6, 0.8);
       shell(l, 8.5 + dx, by + 1, 4.6, 2.3, { bands: 3, plate: 0.6, dir: -1 });
+      // (the frill runs the whole back: at night a stub of team colour left a grey curl like a stone)
       frill(l, [
-        [6 + dx, by - 1],
-        [10 + dx, by - 1],
-      ], 1);
+        [4 + dx, by],
+        [7 + dx, by - 1],
+        [11 + dx, by - 1],
+      ], 2);
       // the head thrust low and forward, mandibles of ice, a violet pin
       ball(l, 14 + dx, by + 2, 2.4, 1.8, CHITIN, 0.06);
       l.set(16 + dx, by + 2, pose >= 2 ? HOLLOW : SINEW[2]);
       l.set(16 + dx, by + 3, HOLLOW);
       l.set(17 + dx, by + 1 + (pose >= 2 ? 0 : 1), ICE[3]);
       l.set(17 + dx, by + 4, ICE[2]);
-      eye(l, 14 + dx, by + 1);
+      eye(l, 14 + dx, by + 1, true);
     });
     L(p, (l) => {
       limb(l, 7 + dx, by + 2, 5 - st + dx, by + 4, 1.8, 1.4);
@@ -259,9 +261,9 @@ function rimeling(v: View, act: Act, i: number): Pix {
   L(p, (l) => {
     shell(l, cx, by + 0.5, 4, 2.6, { bands: 2, plate: front ? 0.5 : 0.65, dir: 0 });
     frill(l, [
-      [cx - 2, by - 2],
-      [cx + 2, by - 2],
-    ], 1);
+      [cx - 3, by - 2],
+      [cx + 3, by - 2],
+    ], 2);
     if (front) {
       ball(l, cx, by + 3, 2.4, 1.8, CHITIN, 0.08);
       l.rect(cx - 1, by + 4, 3, pose >= 2 ? 2 : 1, HOLLOW);
@@ -410,7 +412,8 @@ function cowl(l: Pix, x: number, y: number, a0: number, a1: number, n: number, l
   l.poly(pts, (px, py) => {
     const d = Math.hypot(px + 0.5 - x, py + 0.5 - y) / len;
     const lit = (x - px) * 0.05 + (y - py) * 0.07;
-    if (d > 0.72) return TEAM[d > 0.85 ? 2 : 3];
+    // (a broad team rim: at night a thin one went out and the pale hood over a banded column read as an ice spire)
+    if (d > 0.56) return TEAM[d > 0.8 ? 2 : d > 0.68 ? 3 : 4];
     return back ? tone(CHITIN, 0.45 + lit, px, py) : tone(PLATE, 0.55 + lit - d * 0.25, px, py);
   });
   for (const [tx, ty] of tips) {
@@ -443,17 +446,18 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
         let x1 = -1;
         for (let x = l.w - 1; x >= 0 && x1 < 0; x--) if (l.has(x, y)) x1 = x;
         if (x1 < 0) continue;
-        for (const k of [1, 2]) l.set(x1 - k + 1, y, y % 3 === 0 ? CHITIN[1] : PLATE[k === 1 ? 2 : 3]);
+        for (const k of [1, 2]) l.set(x1 - k + 1, y, y % 3 === 0 ? CHITIN[1] : k === 1 ? PLATE[1] : CHITIN[3]);
       }
     });
     L(p, (l) => {
-      for (const [x, y] of [[10, 14], [9, 18], [9, 22]] as const) blade(l, x + sway * 0.5, y, x - 2 + sway * 0.5, y - 1, x - 4 + sway * 0.5, y, 1);
+      // (two spines, not three: a ladder of pale spines down the back striped it like a frosted pillar at night)
+      for (const [x, y] of [[10, 14], [9, 20]] as const) blade(l, x + sway * 0.5, y, x - 2 + sway * 0.5, y - 1, x - 4 + sway * 0.5, y, 1);
       // the head out in front of the hood, a slit of a mouth that opens to spit
       ball(l, nx + 1.5, ny + 1, 2.7, 2.2, CHITIN, 0.05);
       limb(l, nx + 2, ny + 1.5, nx + 5, ny + 2, 2.2, 1.6);
       l.rect(nx + 3, ny + 2, 3, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
       if (spit) l.set(nx + 5, ny + 2, GLOW[4]);
-      eye(l, nx + 2, ny);
+      eye(l, nx + 2, ny, true);
     });
     // the scythe arms folded at the chest, thrown forward with the spit
     L(p, (l) => (spit ? blade(l, nx - 1, ny + 6, nx + 3, ny + 5, nx + 6, ny + 7, 1.1) : blade(l, nx - 1, ny + 6, nx + 3, ny + 8, nx + 4, ny + 4, 1.1)));
@@ -468,15 +472,16 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
     ball(l, 14, foot - 1.5, 7, 2.6, CHITIN, -0.05);
     limb(l, 14, foot - 2, cx, 17, 6, 6);
     limb(l, cx, 17, cx, hy + 3, 6, 3.8);
-    if (front) for (let y = hy + 5; y < foot - 3; y++) l.rect(cx - 1, y, 2, 1, y % 2 ? CHITIN[1] : PLATE[y < 17 ? 3 : 2]);
-    else for (let y = hy + 6; y < foot - 3; y += 3) blade(l, cx, y, cx - 1, y - 1, cx - 2, y - 1, 0.8);
+    // (the scutes a quiet strip, a seam every third row: bright bands every other row striped it like a frosted pillar)
+    if (front) for (let y = hy + 5; y < foot - 3; y++) l.rect(cx - 1, y, 2, 1, y % 3 === 0 ? CHITIN[1] : PLATE[y < 17 ? 2 : 1]);
+    else for (let y = hy + 6; y < foot - 3; y += 5) blade(l, cx, y, cx - 1, y - 1, cx - 2, y - 1, 0.8);
   });
   if (!front) L(p, (l) => cowl(l, cx, hy + 2, Math.PI * 0.95, Math.PI * 2.05, 7, 7 + flare, true));
   if (front) {
     L(p, (l) => {
       ball(l, cx, hy + 2, 2.5, 2.6, CHITIN, 0.08);
-      eye(l, cx - 1, hy + 1);
-      eye(l, cx + 1, hy + 1);
+      eye(l, cx - 2, hy + 1, true);
+      eye(l, cx + 1, hy + 1, true);
       l.rect(cx - 1, hy + 3, 3, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
       if (spit) l.set(cx, hy + 3, GLOW[4]);
     });
