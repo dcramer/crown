@@ -7,7 +7,7 @@
 import { Pix, hash2 } from '../Pix';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
-import { TEAM as FTEAM, ball as fball, bar as fbar, column as fcolumn, layer as fl, slab as fslab, tone as ftone } from '../frames/kit';
+import { INK, TEAM as FTEAM, ball as fball, bar as fbar, column as fcolumn, layer as fl, slab as fslab, tone as ftone } from '../frames/kit';
 import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, R, RD, RL, RX, layer, edges, hideRoof, logs, planks, doorway, boulders, tusk, smallSkull, banner, warDrum, pole, shadeFrom, yard, flaps, tent, greatHall, citadel } from './horn';
 
 // Bitterium: deep → lit, and the glint, a step brighter and yellower than looks right raw (ART-BIBLE production fix 3:
@@ -373,6 +373,232 @@ function tuslaCoil(): Pix {
   return p;
 }
 
+// ---------------------------------------------------------------------------
+// the production buildings that were the Tuskborn's: the Hand of Gnash, the Rocket Pit, the Hellipad
+
+const GS = [0x181412, 0x2a201c, 0x3c302a, 0x524238, 0x6a5848];
+const GZ = [0x2e2212, 0x4a3618, 0x6a4f22, 0x8c6c32, 0xb08e4a];
+const GB = [0x4a4030, 0x6e6248, 0x948666, 0xb8aa86, 0xd4c8a4];
+const GT = [0x2a2622, 0x3c3630, 0x504840, 0x665c50, 0x7c7262];
+const KEG = [0x3a2414, 0x583a1e, 0x785636, 0x9a6c42, 0xb48452];
+// the fist's bronze, polished: a wider ramp than the gear's, so it reads as metal from the field
+const MB = [0x22160a, 0x4a3216, 0x7e5a2c, 0xb4863a, 0xecc878];
+
+/** A crystal lamp: a shard in a bronze cage on a post, `h` px of post under it. */
+function lamp(p: Pix, x: number, by: number, h: number) {
+  fl(p, (l) => {
+    l.rect(x, by - h, 2, h, T3);
+    l.rect(x, by - h, 1, h, T2);
+    l.rect(x - 1, by - h - 1, 4, 1, GZ[2]);
+    l.rect(x - 1, by - h - 6, 4, 1, GZ[3]);
+    l.line(x - 1, by - h - 5, x - 1, by - h - 2, GZ[1]);
+    l.line(x + 2, by - h - 5, x + 2, by - h - 2, GZ[1]);
+    l.rect(x, by - h - 5, 2, 4, X[3]);
+    l.set(x, by - h - 5, X[4]);
+    l.set(x + 1, by - h - 2, X[2]);
+  });
+}
+
+/**
+ * The Hand of Gnash: a long log hall under hide, and out of its roof a great bronze fist, knuckles to the sky, a
+ * Bitterium shard clenched in it and the side's hide bound round the wrist (the Hand of Nod, as the Gnash would cast it).
+ */
+function handOfGnash(): Pix {
+  const p = new Pix(48, 82);
+  yard(p, 0, 74, 48, 8, 5);
+  // the hall
+  layer(p, (l) => {
+    logs(l, 3, 56, 42, 22, false);
+    shadeFrom(l, 34);
+  });
+  hideRoof(p, 24, 44, 23, 16, (t) => 0.35 + 0.65 * t, { ribs: 5, seams: 99, seed: 7, curve: 2 });
+  doorway(p, 6, 64, 9, 14);
+  doorway(p, 33, 64, 9, 14);
+  // the forearm rising through the roof
+  fl(p, (l) => {
+    fcolumn(l, 24, 30, 56, (t) => 6 + t * 2, MB, 0.05);
+    for (const x of [21, 27]) l.line(x, 40, x, 54, MB[1]);
+  });
+  // the shard clenched in the fist, breaking out above the knuckles (drawn first: the fingers close over its foot)
+  fl(p, (l) => {
+    shard(l, 24, 16, 15, 5, 1);
+    l.set(23, 7, X[4]);
+  });
+  fl(p, (l) => {
+    // the back of the hand round the fingers
+    fslab(l, [[12, 14], [36, 14], [38, 30], [33, 36], [15, 36], [10, 30]], MB, 0.28, 0.3);
+    // four fingers curled toward us, each a column lit from the left, the knuckle on top, the bend across the middle
+    for (let i = 0; i < 4; i++) {
+      const x0 = 12 + i * 6,
+        top = i === 0 || i === 3 ? 14 : 12;
+      for (let y = top; y <= 30; y++)
+        for (let x = x0; x < x0 + 5; x++) {
+          if ((y === top || y === 30) && (x === x0 || x === x0 + 4)) continue;
+          const nx = (x - x0 - 2) / 2.5;
+          const v = 0.7 - nx * 0.32 - ((y - top) / 18) * 0.25 - i * 0.05 + (y === 21 || y === 22 ? -0.3 : 0);
+          l.set(x, y, ftone(MB, v, x, y));
+        }
+      l.set(x0 + 1, top, MB[4]);
+      l.set(x0 + 1, top + 1, MB[4]);
+      l.line(x0 + 5, top + 1, x0 + 5, 29, INK);
+    }
+    // the thumb across the front of the first two fingers
+    for (let x = 9; x <= 25; x++) {
+      const y = Math.round(31 - (x - 9) * 0.25);
+      l.set(x, y - 2, MB[4]);
+      l.set(x, y - 1, MB[3]);
+      l.set(x, y, MB[2]);
+      l.set(x, y + 1, MB[1]);
+    }
+    l.set(26, 26, MB[3]);
+    l.set(26, 27, MB[2]);
+    // a bone ring on the middle finger
+    l.line(24, 18, 28, 18, GB[3]);
+    l.set(24, 18, GB[4]);
+  });
+  // the side's hide bound round the wrist, lashed in bone
+  fl(p, (l) => {
+    fslab(l, [[15, 36], [33, 36], [33, 45], [24, 47], [15, 45]], FTEAM, 0.66, 0.5);
+    l.line(15, 39, 33, 39, GB[1]);
+    l.line(15, 43, 33, 43, GB[1]);
+    for (const x of [18, 22, 26, 30]) l.set(x, 41, GB[3]);
+  });
+  lamp(p, 2, 78, 7);
+  lamp(p, 44, 78, 7);
+  banner(p, 40, 48, 22);
+  return p;
+}
+
+/** A rocket lying from its tail (x0, y0) to its nose (x1, y1): a bronze tube lit along its top, a bone warhead, green fins. */
+function rocket(l: Pix, x0: number, y0: number, x1: number, y1: number) {
+  const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (let k = 0; k <= n; k++) {
+    const x = Math.round(x0 + ((x1 - x0) * k) / n),
+      y = Math.round(y0 + ((y1 - y0) * k) / n);
+    const nose = k > n - 3;
+    l.set(x, y - 1, nose ? GB[4] : MB[4]);
+    l.set(x, y, nose ? GB[3] : MB[2]);
+    l.set(x, y + 1, nose ? GB[1] : MB[1]);
+  }
+  l.set(x0 - 1, y0 - 2, X[3]);
+  l.set(x0 - 1, y0 + 2, X[2]);
+  l.set(x0, y0 - 2, X[2]);
+  l.set(x0, y0 + 2, X[1]);
+}
+
+/**
+ * The Rocket Pit: a log-revetted pit dug into the ground, a launch ramp of two rails laid back at the sky over it
+ * with its rockets on it, powder kegs bound in green, a hide awning over the filling bench.
+ */
+function rocketPit(): Pix {
+  const p = new Pix(48, 66);
+  yard(p, 0, 58, 48, 8, 9);
+  // the bank thrown up round the pit, and the pit itself, staked round its lip
+  fl(p, (l) => fball(l, 24, 48, 23, 11, GT, 0.05));
+  fl(
+    p,
+    (l) => {
+      l.ellipse(24, 48, 16, 7, (_x, _y, _nx, ny) => (ny < -0.4 ? T3 : ny < 0.2 ? T5 : 0x3a2a16));
+      for (let a = 0; a < 14; a++) {
+        const t = (a / 14) * Math.PI * 2;
+        l.rect(Math.round(24 + Math.cos(t) * 16), Math.round(48 + Math.sin(t) * 7) - 3, 1, 3, Math.sin(t) > 0 ? T2 : T3);
+      }
+    },
+    null,
+  );
+  // the filling bench under its hide awning, at the back left
+  fl(p, (l) => {
+    fslab(l, [[4, 24], [17, 24], [19, 31], [2, 31]], FTEAM, 0.6, 0.5);
+    l.line(2, 31, 19, 31, GB[1]);
+    l.rect(3, 31, 1, 9, T3);
+    l.rect(18, 31, 1, 9, T3);
+    l.rect(4, 36, 14, 3, T2);
+    l.rect(6, 34, 3, 2, KEG[3]);
+  });
+  // the launch ramp: two rails on trestles from the pit up toward the sky, three rockets laid on it
+  fl(p, (l) => {
+    pole(l, 33, 50, 33, 30, T3, T5);
+    pole(l, 41, 46, 41, 22, T3, T5);
+    pole(l, 14, 52, 44, 14, T3, T5);
+    pole(l, 19, 54, 47, 18, T3, T5);
+    for (let k = 0; k < 3; k++) rocket(l, 18 + k * 4, 46 - k * 1, 34 + k * 4, 26 - k * 1);
+  });
+  // kegs, bound in Bitterium-green iron
+  for (const [x, y] of [
+    [5, 60],
+    [10, 62],
+    [43, 61],
+  ] as const)
+    fl(p, (l) => {
+      fball(l, x, y - 3, 3, 3.6, KEG, 0.2);
+      l.line(x - 3, y - 5, x + 3, y - 5, X[1]);
+      l.line(x - 3, y - 1, x + 3, y - 1, X[1]);
+    });
+  lamp(p, 2, 56, 6);
+  return p;
+}
+
+/**
+ * The Hellipad: a raised log deck, the landing ring painted on it in bone with the snout of Gnash at its heart,
+ * crystal lamps at the corners, a windsock in the side's colours and the fuel kegs stacked by the ramp.
+ */
+function hellipad(): Pix {
+  const p = new Pix(48, 62);
+  yard(p, 0, 54, 48, 8, 11);
+  // the back lamps and the windsock stand behind the deck
+  lamp(p, 3, 26, 4);
+  lamp(p, 43, 26, 4);
+  fl(p, (l) => {
+    l.rect(38, 4, 1, 22, T3);
+    l.set(38, 3, GB[4]);
+    fslab(l, [[39, 4], [46, 6], [45, 9], [39, 8]], FTEAM, 0.62, 0.5);
+  });
+  // the deck: planks running across, the far edge lit, its front face of logs on their sides, on posts
+  fl(p, (l) => {
+    // (the planks run toward the eye, so the deck reads as lying flat, lit from above)
+    for (let y = 24; y < 44; y++)
+      for (let x = 2; x < 46; x++) {
+        const plank = (x - 2) >> 2,
+          seam = (x - 2) % 4 === 3;
+        l.set(x, y, seam ? T2 : hash2(plank, (y + plank * 5) >> 3, 6) < 0.25 ? GL : T1);
+      }
+    l.line(2, 24, 45, 24, T2);
+    for (let j = 0; j < 3; j++)
+      for (let x = 2; x < 46; x++) {
+        l.set(x, 44 + j * 2, x % 11 === 0 ? T5 : T3);
+        l.set(x, 45 + j * 2, T5);
+      }
+    for (const x of [3, 16, 31, 44]) l.rect(x, 50, 2, 4, T5);
+  });
+  // the landing ring and the snout at its heart, in bone paint (worn)
+  fl(
+    p,
+    (l) => {
+      l.ellipse(24, 34, 16, 8.5, (x, y, nx, ny) => (Math.sqrt(nx * nx + ny * ny) > 0.8 && hash2(x, y, 3) > 0.15 ? GB[3] : null));
+      l.ellipse(24, 34, 6.5, 4, (x, y) => (hash2(x, y, 4) > 0.1 ? GB[3] : null));
+      l.ellipse(24, 34, 4.6, 2.6, T2);
+      l.rect(22, 33, 1, 2, GS[0]);
+      l.rect(26, 33, 1, 2, GS[0]);
+    },
+    null,
+  );
+  // the ramp up the left side
+  fl(p, (l) => fslab(l, [[0, 46], [6, 42], [9, 54], [2, 56]], KEG, 0.5, 0.4));
+  // kegs of the bitter fuel stacked on the ground at the right
+  for (const [x, y] of [
+    [40, 58],
+    [45, 58],
+    [42.5, 54],
+  ] as const)
+    fl(p, (l) => {
+      fball(l, x, y, 2.6, 3, KEG, 0.2);
+      l.line(Math.round(x - 2), Math.round(y - 1), Math.round(x + 2), Math.round(y - 1), X[1]);
+    });
+  lamp(p, 3, 46, 4);
+  lamp(p, 33, 46, 4);
+  return p;
+}
+
 export const GNASH_HERO: Partial<Record<BuildingKey, Hero>> = {
   hall: { top: 20, draw: constructionYurt, emitters: [{ x: 32, y: -2, kind: 'smoke' }] },
   keep: { top: 28, draw: ravenTower, emitters: [{ x: 32, y: 40, kind: 'smoke' }] },
@@ -382,4 +608,7 @@ export const GNASH_HERO: Partial<Record<BuildingKey, Hero>> = {
   cannontower: { top: 34, draw: tuslaCoil, emitters: [{ x: 16, y: -26, kind: 'magic' }] },
   farm: { top: 20, draw: powerDrum, emitters: [{ x: 16, y: -18, kind: 'magic' }] },
   mineworks: { top: 12, draw: blossom, emitters: [{ x: 24, y: 2, kind: 'magic' }] },
+  barracks: { top: 34, draw: handOfGnash, emitters: [{ x: 24, y: -28, kind: 'magic' }] },
+  mill: { top: 18, draw: rocketPit, emitters: [{ x: 24, y: 28, kind: 'smoke' }] },
+  aviary: { top: 14, draw: hellipad, emitters: [{ x: 3, y: -6, kind: 'magic' }] },
 };
