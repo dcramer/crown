@@ -18,6 +18,7 @@
  * build list are judged; the world's creatures and sites are measured and listed.
  *
  *   node tools/audit/teamcheck.mjs --url http://localhost:5281 [--json out.json] [--md out.md] [--f crown,horn]
+ *     [--cb]                            the colour-blind side colours (Settings) instead of the usual ones
  *     [--sheet out.png [--buildings]]   a contact sheet: each sprite's eight seats by day, then at night (units at 3×, buildings at 2×)
  */
 import { chromium } from 'playwright-core';
@@ -37,6 +38,8 @@ const b = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-bloc
 const p = await b.newPage({ viewport: { width: 800, height: 600 } });
 p.on('pageerror', (err) => console.error('pageerror:', err.message));
 await p.routeWebSocket(/./, () => {});
+// --cb: the colour-blind side colours (Settings), read by pixel/palette.ts once per page load
+if (args.includes('--cb')) await p.addInitScript(() => localStorage.setItem('crown.settings.v1', JSON.stringify({ colourBlind: true })));
 await p.goto(`${base}/?play=1&f=crown&e=horn&d=easy&seed=7`);
 await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
 

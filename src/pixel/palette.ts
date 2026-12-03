@@ -91,8 +91,10 @@ export const TEAM_RAMPS: Ramp[] = [
         ramp('#0a3a1e', '#145e30', '#208644', '#30b660', '#54d27e', '#9aeab0'),
         // royal violet, bluer and deeper than the Rime's lilac glow
         ramp('#1c0c36', '#34165e', '#4e2288', '#6a34b0', '#8c56cc', '#b688e4'),
-        // flame orange, lit well above leather and hide
-        ramp('#3c1404', '#6c2606', '#a63e0a', '#d85e12', '#f4862a', '#ffb666'),
+        // amber, lit well above leather and hide: a flame orange sat 10° of CIELAB hue from the red, and the night
+        // grade (which lifts red's value) folded the two to a ΔE of 14 on the Thornwild's robes; turned 17° toward
+        // the lemon and a step lighter, it sits midway (ΔE 26 from red, 28 from lemon at worst: teamcheck)
+        ramp('#432309','#6e3b00', '#a35900', '#d07c00', '#e9a31c', '#f6ce6b'),
         // magenta, set apart from red by its blue
         ramp('#360a2a', '#5e1448', '#8c206e', '#b63494', '#d85cb6', '#f096d8'),
         // cyan-teal, between the blue and the emerald (ΔE 48 and 56): black sat on every people's ink and dark
@@ -124,7 +126,7 @@ export const bayer = (x: number, y: number) => BAYER4[(y & 3) * 4 + (x & 3)];
 /** Team colours as CSS (HUD, minimap, lobby), by side, then neutral at index 8: the art pack's cyan and red first. */
 export const TEAM_CSS: readonly string[] = CB
   ? ['#3a7cc4', '#bc4e4e', '#e0c440', '#3aa89a', '#d8d0bc', '#b0601c', '#b04cb0', '#40404a', '#b1b1b1']
-  : ['#3a7cc4', '#bc4e4e', '#dcc424', '#30b660', '#7a44c0', '#e06a18', '#c43c9c', '#18a4b0', '#b1b1b1'];
+  : ['#3a7cc4', '#bc4e4e', '#dcc424', '#30b660', '#7a44c0', '#e07e0b', '#c43c9c', '#18a4b0', '#b1b1b1'];
 /** Each seat's colour by name, to tell two sides of one people apart (ui/sideName.ts). */
 export const TEAM_NAMES: readonly string[] = CB
   ? ['Blue', 'Red', 'Yellow', 'Teal', 'White', 'Rust', 'Purple', 'Black', 'Grey']
