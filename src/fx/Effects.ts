@@ -224,6 +224,8 @@ export class Effects {
   readonly smoke: ParticleSystem;
   /** Dust kicked up off the ground: under every living unit and over the fallen (smoke rides over everything). */
   readonly dirt: ParticleSystem;
+  /** Thin smoke the men read through (the `haze` look): the Company's powder, chimney smoke and steam. */
+  readonly powder: ParticleSystem;
   readonly flames: ParticleSystem;
   /** The Company of Zeroes' barrage shells on their way down (companyFx.ts). */
   readonly company = new CompanyFx(this);
@@ -293,7 +295,8 @@ export class Effects {
     // (in the smoke's pass, a death's dust and a charge's kick hung over the men still fighting in it)
     this.dirt = new ParticleSystem(2000, null, 'puff');
     this.dirt.mesh.renderOrder = 0.6;
-    scene.add(this.smoke.mesh, this.dirt.mesh, this.glow.mesh, this.flames.mesh);
+    this.powder = new ParticleSystem(3000, null, 'haze');
+    scene.add(this.smoke.mesh, this.dirt.mesh, this.powder.mesh, this.glow.mesh, this.flames.mesh);
     this.fsprites = factionSprites(scene);
     this.brood = new Brood(scene);
     this.swarm = new SwarmFx(scene, this.glow, this.smoke);
@@ -665,10 +668,13 @@ export class Effects {
   gunsmoke(pos: XYZ, dx: number, dz: number, big = false) {
     const k = big ? 1.7 : 1;
     this.glow.spawn({ x: pos.x + dx * 0.15, y: pos.y, z: pos.z + dz * 0.15, life: 0.09, size: 0.32 * k, sizeEnd: 0.12, r: 6, g: 4, b: 1.4 });
-    // a few soft puffs that swell, drift down the line of fire and thin away in clumps: a squad's volley is a short
-    // bank of smoke, never a fog over the men behind it
-    for (let i = 0; i < (big ? 4 : 2); i++)
-      this.smoke.spawn({ x: pos.x + dx * 0.3, y: pos.y, z: pos.z + dz * 0.3, vx: dx * rand(0.6, 1.5) + rand(-0.3, 0.3), vy: rand(0.3, 0.7), vz: dz * rand(0.6, 1.5) + rand(-0.3, 0.3), life: rand(0.8, 1.3) * k, size: 0.4 * k, sizeEnd: 1.1 * k, r: 0.78, g: 0.76, b: 0.72, a: 1.05, drag: 1.8 });
+    // a pop of smoke at the muzzle, then a low bank rolling a little way down the line of fire and off with the
+    // wind, spreading flat and breaking into rags. (Opaque billows that swelled and rose laid grey discs over
+    // the whole squad behind the guns.)
+    const w = 0.25 + wind() * 0.35;
+    this.powder.spawn({ x: pos.x + dx * 0.3, y: pos.y, z: pos.z + dz * 0.3, vx: dx * 0.8, vz: dz * 0.8, life: 0.4, size: 0.4 * k, sizeEnd: 0.8 * k, r: 0.86, g: 0.84, b: 0.8, a: 1, drag: 3 });
+    for (let i = 0; i < (big ? 2 : 1); i++)
+      this.powder.spawn({ x: pos.x + dx * 0.4, y: pos.y - 0.15, z: pos.z + dz * 0.4, vx: dx * rand(0.5, 1.1) + w + rand(-0.15, 0.15), vy: rand(0.02, 0.12), vz: dz * rand(0.5, 1.1) + rand(-0.15, 0.15), life: rand(1.6, 2.2) * k, size: 0.6 * k, sizeEnd: 2.2 * k, r: 0.8, g: 0.78, b: 0.74, a: 1, drag: 1.4 });
     this.light(pos.x, pos.z, 2.5 * k, 0.45 * this.dark, 0.12);
   }
 
@@ -745,10 +751,15 @@ export class Effects {
     this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(0.2, 0.6), vy: rand(1.4, 2.2), vz: rand(-0.3, 0.3), life: rand(2, 3), size: 0.7, sizeEnd: 2.6, r: 0.92, g: 0.92, b: 0.92, a: 0.3, drag: 0.5 });
   }
 
-  chimney(pos: XYZ) {
-    // thin and short-lived: two or three fuller wisps drifting at roof height stacked into a
-    // see-through "figure" over the workers standing behind the hall
-    if (Math.random() < 0.4) this.puff(pos.x + rand(-0.06, 0.06), pos.y + 0.25, pos.z, false, rand(0.8, 1.1), 1, 0.75);
+  /**
+   * A building's chimney smoke, or with `steam` the steam off a cook-pot or vat: thin rags of the powder haze that
+   * climb, lean with the wind and come apart. (Solid puffs and a near-white column read as white blobs stood on
+   * every camp, over its flag.)
+   */
+  chimney(pos: XYZ, steam = false) {
+    if (Math.random() > (steam ? 0.85 : 0.5)) return;
+    const c = steam ? 0.86 : 0.62;
+    this.powder.spawn({ x: pos.x + rand(-0.08, 0.08), y: pos.y + 0.1, z: pos.z, vx: 0.2 + wind() * 0.45 + rand(-0.1, 0.1), vy: rand(1.3, 1.7), vz: rand(-0.05, 0.05), life: rand(2.6, 3.2), size: 0.3, sizeEnd: steam ? 1.4 : 1.6, r: c, g: c, b: c - 0.03, a: steam ? 1.4 : 1.1, drag: 0.25 });
   }
 
   flame(pos: XYZ, s = 1) {
@@ -1146,6 +1157,7 @@ export class Effects {
     this.glow.update(dt);
     this.smoke.update(dt);
     this.dirt.update(dt);
+    this.powder.update(dt);
     this.flames.update(dt);
   }
 }
