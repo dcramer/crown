@@ -11,6 +11,7 @@ import { NEUTRAL, SPELLS, type Team } from './defs';
 import { TILE } from '../world/GameMap';
 import { announce } from './announce';
 import { count, defineUsage } from './usage';
+import { WONDER } from './Wonder';
 
 /** What the AI has to be seen doing with the Empire's and the Council's mechanics (docs/BALANCE.md). */
 const USE = {
@@ -20,12 +21,19 @@ const USE = {
   assist: defineUsage({ id: 'sites.assisted', about: 'Ingeneer-seconds spent assisting a site', people: 'well', min: 20, after: 12 }),
   colossus: defineUsage({ id: 'colossus.laid', about: 'Galvanic Colossi laid out', people: 'well', min: 0.1, after: 30 }),
   longbow: defineUsage({ id: 'longbows.trained', about: 'Longbowmen trained at a Castle', people: 'crown', min: 1, after: 25 }),
+  isolde: defineUsage({ id: 'isolde.raised', about: 'times Dame Isolde was trained at the Town Sentry', people: 'crown', min: 0.5, after: 20 }),
+  castle: defineUsage({ id: 'ages.castle', about: 'Empires that reached the Castle Age', people: 'crown', min: 0.5, after: 20 }),
+  imperious: defineUsage({ id: 'ages.imperious', about: 'Empires that reached the Imperious Age', people: 'crown', min: 0.1, after: 30 }),
+  ashlar: defineUsage({ id: 'ashlar.rewoken', about: 'times Ashlar was re-woken at the Wellhouse after she fell', people: 'well', min: 0.05, after: 30 }),
   claws: defineUsage({ id: 'claws.crushed', about: 'foes the Colossus’s tractor claws lifted and crushed', people: 'well', min: 0.1, after: 30 }),
 };
 
 /** A Longbowman stepped out of a Castle. */
-export function longbowTrained(g: Game, team: number) {
-  count(g, team, USE.longbow);
+/** A unit stepped out of a building: the Longbowmen, Isolde and Ashlar re-woken are counted. */
+export function trainedCount(g: Game, team: number, key: string) {
+  if (key === 'longbow') count(g, team, USE.longbow);
+  else if (key === 'lionknight') count(g, team, USE.isolde);
+  else if (key === 'councillor') count(g, team, USE.ashlar);
 }
 
 // ---------------------------------------------------------------------------
@@ -44,6 +52,8 @@ export function ageReached(g: Game, team: Team, key: string) {
   if (!p || p.faction !== 'crown' || !age || p.researched.has(age[1])) return;
   p.researched.add(age[1]);
   count(g, team, USE.ages);
+  if (age[1] === 'castleage') count(g, team, USE.castle);
+  else if (age[1] === 'imperiousage') count(g, team, USE.imperious);
   const at = p.buildings.find((b) => !b.dead && b.def.seat);
   if (!at) return;
   announce(g, { x: at.cx, z: at.cz, text: `Fanfare: the Empire of Ages has reached the ${age[0]} Age`, textFor: (t) => (t === team ? `We have reached the ${age[0]} Age` : `Fanfare: the Empire of Ages has reached the ${age[0]} Age`), kind: 'warn' });
@@ -159,7 +169,7 @@ export const BREACH = { fuse: 3, damage: 400 };
 // ---------------------------------------------------------------------------
 // The Colossus of Saint Oswy
 
-/** Serfs on the site at once (the first inside, the rest beside it); its scaffold's share of the walker's health; its mending. */
+/** Hands on the site at once (the first inside, the rest beside it; a Wonder takes fewer: WONDER.crew); its scaffold's share of the walker's health; its mending. */
 export const COLOSSUS = { crew: 8, scaffold: 0.25, mend: 4, mendR: 5 };
 const crews = new WeakMap<Building, { t: number; n: number }>();
 
@@ -188,7 +198,7 @@ export function assistColossus(b: Building, dt: number) {
   const g = b.game;
   let c = crews.get(b);
   if (!c || c.t !== g.time) crews.set(b, (c = { t: g.time, n: 0 }));
-  if (c.n >= COLOSSUS.crew - 1) return false;
+  if (c.n >= (b.key === 'wonder' ? WONDER.crew : COLOSSUS.crew) - 1) return false;
   c.n++;
   b.construct(dt);
   if (b.faction === 'well') count(g, b.team, USE.assist, dt);
@@ -248,6 +258,8 @@ export function colossusTick(u: Unit, dt: number) {
       g.combat.launch(u, t, 'arrow', loose, (e) => g.combat.roll(p, e, s.basic, s.piercing), 0);
     }
   }
+  // the Council's Colossus mends nothing: its people pay for every repair through the flow
+  if (u.faction === 'well') return;
   for (const e of g.spatial.near(u.pos.x, u.pos.z, COLOSSUS.mendR * TILE + 2)) {
     if (e === u || e.dead || e.kind !== 'unit' || !g.allied(e.team, u.team) || e.hp >= e.maxHp || e.distTo(u.pos.x, u.pos.z) > COLOSSUS.mendR * TILE) continue;
     e.hp = Math.min(e.maxHp, e.hp + COLOSSUS.mend * dt);
@@ -287,13 +299,14 @@ export function hymnTick(f: Unit) {
   }
   if (g.time - f.hymnFrom < HYMN.time) return;
   f.hymnOn = null;
-  // the foe comes over as it is: its people, its wounds; it isn't a death (no corpse, no kill)
-  const u = g.spawnUnit(t.key, f.team as Team, t.faction, t.pos.x, t.pos.z, t.heading);
+  // the foe comes over as it is: its people, its wounds; it isn't a death (no corpse, no kill). A worker joins
+  // the Monk's people and builds from its menu (a hymned Drain would raise rime buildings on no rime)
+  const u = g.spawnUnit(t.key, f.team as Team, t.isWorker ? f.faction : t.faction, t.pos.x, t.pos.z, t.heading);
   count(g, f.team, USE.hymn);
   u.hp = Math.min(u.maxHp, t.hp);
   u.mana = t.mana;
   if (g.isVisible(t)) g.fx.healSwirl(t.aimPoint(flare));
-  g.notify(t.team as Team, `A ${t.name} has gone over to the Lionguard`, 'bad');
+  g.notify(t.team as Team, `A ${t.name} has gone over to the Empire`, 'bad');
   t.hp = 0;
   t.dead = true;
   t.setSelected(false);

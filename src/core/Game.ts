@@ -39,7 +39,7 @@ import { Flow } from './Flow';
 import { Swarm } from './Swarm';
 import { Rime } from './Rime';
 import { Gnash } from './Gnash';
-import { ageReached, colossusAllowed, longbowTrained } from './Lionguard';
+import { ageReached, colossusAllowed, trainedCount } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { Outbox, type Presenter } from './outbox';
@@ -379,7 +379,6 @@ export class Game {
     this.entities.push(u);
     this.byId.set(u.id, u);
     if (team !== NEUTRAL) this.players[team].units.push(u);
-    if (faction === 'rime' && team !== NEUTRAL) this.rime.add(u);
     return u;
   }
 
@@ -468,10 +467,10 @@ export class Game {
         g += drawGold(this, b, bg, step);
       }
       g += tax;
-      // the Company of Zeroes are paid by their stakes that link home (Company.ts)
+      // the Company of Zeroes are paid by their stakes that link home (Company.ts); staked ley floods in a storm too
       const st = this.companies.company.income(p.team, step);
       g += st.gold;
-      a += st.oil;
+      a += st.oil * ley;
       // the Rimebound draw a trickle of aether from the sky thinning over their rime
       a += this.rime.trickle(p.team);
       // an Empire's housed relics
@@ -531,7 +530,7 @@ export class Game {
     p.stats.unitsTrained++;
     this.companies.trained(u, b);
     this.swarm.hatched(u, b);
-    if (key === 'longbow') longbowTrained(this, p.team);
+    trainedCount(this, p.team, key);
     this.onUnitTrained?.(p.team, key);
     if (b.rally) {
       const r = b.rally;
@@ -1060,7 +1059,7 @@ export class Game {
    * to show the player, when one is known at once.
    */
   issue(c: Command): string | null {
-    if ('u' in c && !c.u.length) return null;
+    if ('u' in c && Array.isArray(c.u) && !c.u.length) return null;
     if (this.lockstep) {
       this.lockstep.send(c);
       return null;

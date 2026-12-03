@@ -13,6 +13,7 @@ import type { Entity } from '../entities/Entity';
 import type { Intel } from './Intel';
 import { TILE } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
+import { knowsSpell } from '../core/Autocast';
 
 export type Diff = 'easy' | 'normal' | 'hard';
 export type Pt = { x: number; z: number };
@@ -128,6 +129,10 @@ export class Plan {
   reserve() {
     return 0;
   }
+  /** Aether to keep back likewise (an Empire saving for its Wonder). */
+  reserveAether() {
+    return 0;
+  }
 
   /** A unit out on one of this plan's errands (a Monk fetching a relic): no spell interrupts it. */
   errand(_u: Unit) {
@@ -170,7 +175,7 @@ export class Plan {
       if (c.dead || c.hidden || !c.maxMana || c.order.type === 'cast' || this.errand(c)) continue;
       // only what this unit knows, researched and paid for (a Monk is no hexer, whatever its people's list says)
       const spells = c.spellList();
-      const can = (k: SpellKey) => spells.includes(k) && (!SPELLS[k].requires || p.has(SPELLS[k].requires!)) && c.mana >= g.manaCost(SPELLS[k].mana);
+      const can = (k: SpellKey) => spells.includes(k) && knowsSpell(c, k) && c.mana >= g.manaCost(SPELLS[k].mana);
       if (can('heal')) {
         const hurt = p.units.find((u) => !u.dead && !u.hidden && u !== c && u.domain === 'land' && u.hp < u.maxHp * 0.6 && dhypot(u.pos.x - c.pos.x, u.pos.z - c.pos.z) < 12);
         if (hurt) {

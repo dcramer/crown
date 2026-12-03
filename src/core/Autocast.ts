@@ -33,6 +33,6 @@ export function autocastTarget(caster: Unit, spell: SpellKey): Unit | null {
 
 /** Whether this side has learned the spell. */
 export function knowsSpell(caster: Unit, spell: SpellKey) {
-  const req = SPELLS[spell].requires;
+  const req = caster.faction === 'crown' && caster.key === 'caster' && spell === 'heal' ? undefined : SPELLS[spell].requires;
   return !req || !!caster.game.players[caster.team as Team]?.researched.has(req);
 }
