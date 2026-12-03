@@ -165,6 +165,16 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('rime', 'siege'),
     unit('rime', 'wearer'),
     unit('rime', 'hild', 0),
+    // the Night Elms
+    unit('wild', 'worker', 0),
+    unit('wild', 'ranged', 0),
+    unit('wild', 'melee', 0),
+    unit('wild', 'bear'),
+    unit('wild', 'cavalry'),
+    unit('wild', 'warden', 0),
+    unit('wild', 'priestess'),
+    unit('wild', 'siege'),
+    unit('wild', 'ancient'),
     6,
     ...treeStamps().map((t) => stamp(t.pix, t.ay, t.ax)),
     wood(),
@@ -181,6 +191,10 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     bld('rime', 'barracks'),
     bld('rime', 'hall'),
     bld('rime', 'tower'),
+    bld('wild', 'farm'),
+    bld('wild', 'barracks'),
+    bld('wild', 'hall'),
+    bld('wild', 'tower'),
   ];
   const ground = 120;
   let W = 8;

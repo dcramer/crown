@@ -90,25 +90,34 @@ Stand-ins:
 
 ## The Night Elms (`wild`)
 
-Drawn new for the Night Elms (2026-12-02; reviewed by eye at default zoom, captures in `audit/elms/`):
-- the Whisp (`worker`): `src/pixel/whisp.ts`, a light mote with a trail and two team sparks. No glow of its own at night (it could join the Lanterns batch), and the HUD portrait falls back to the map sprite;
-- the Priestess of the Gloam (`priestess`) on her great-cat: `wildUnits.ts`. Her front view is busy (the cat's face sits under her hands);
-- the Moonwell (`farm`): the old grove art, plus four baked fill steps (`Elms.wellLook`). Full and waning read close under the grade; its night glow is baked from the full art;
-- Starfell: `Effects.starfall`, streaks on the glow batch;
-- the Hippogriff (`air`): `flyers.ts`, riderless; a white eagle head and amber beak, a dappled grey horse body, tawny wings, the team colour on a saddle cloth and the near wing's bars (the Moss Drake is gone);
-- the Bear of the Clause (`bear`): `bearFrame` in `monsters.ts`, a brown bear in a leaf mantle with a team sash, a size up. It rears to strike. Head-on, the raised paws' pale claws read a little like horns.
+Production art (2026-12-02), painted in `src/pixel/elms/` the style frames' way; before and after captures, the
+proportions page and battle shots on the Vale, the Vale at night and the Drowned March in
+`docs/art/production/night-elms/`:
+- **Units** (`elms/units.ts` routes each key; `mwUnits.ts` asks it first): the Sentinel, the Druid of the Clause, the
+  Druid of the Talion and the Green Warden on foot (`folk.ts`); the Hauntress and the Priestess on their great-cats
+  (`riders.ts`); the Bear of the Clause, the Hippogriff and the Mountain Gaunt (`beasts.ts`); every Uprooted Ancient
+  as its own building's tree on striding roots (`walkers.ts`, the look's variant is the packed building). All eight
+  facings, walk, attack and die on one rig (`rig.ts`).
+- **The Whisp** (`whisp.ts`): moonlight lavender, two team sparks.
+- **Buildings** (`hero/wild.ts` wraps them): the Trees of Strife, Aches and Grudges, the Ancients of Woes, Lure and Wynd
+  and the Ancient Prosecutor (`elms/trees.ts`), asleep on root-knees, no faces; the Moonwell by level, the Bowyer's
+  Glade, Haunter's Hall, Nightsabre Den, Altar of Elderly, Entangled Vein (worked, thin, spent) and Wellspring
+  (`elms/groves.ts`).
+- **Night:** lavender moonlight glows in the light map (`lighting.ts`, `MOONGLOW`).
+- **Shademeld:** its owner sees a melded Night Elm rimmed in lavender (the unit shader, `unitBatch.ts`).
+- **Effects:** Starfell's streaks and splashes in moonlight lavender.
+- **Icons:** `starfell`, `detonate`, `eattree`, `bearshape` and `druidshape` in `src/ui/icons.ts`.
 
-Stand-ins:
-- **Uprooted Ancient** (`ancient`): Old Rowan's walking tree for every ancient, whichever building it carries. Wants each walker to look like its building (the seat, the Ancients of Woes, Lure and Wynd, the Prosecutor), and an uproot and root animation (today it pops between building and walker).
-- **Tree of Strife, Aches, Grudges; Ancient of Woes, of Lure, of Wynd; Ancient Prosecutor**: the Thornwild's Heart Oak, Elder Oak, Mother Tree, Hunting Lodge, Moonwell Circle, Drake Hollow and Briar Ward. Want legs folded under and no faces (PARODY.md): an ancient asleep, not a lodge.
-- **Druid of the Clause** (`melee`), **Sentinel** (`ranged`), **Hauntress** (`cavalry`, an elk rider today; wants a great-cat and a glaive), **Mountain Gaunt** (`siege`), **Druid of the Talion** (`caster`): the Thornwild's Briarkin, Thorn Archer, Elk Rider, Stoneroot and Druid. The Druid of the Clause wants a druid in a leaf hood, so the bear shape reads as a change.
-- **Green Warden** (`warden`, the champion): the Thornwild's Warden doll (`GREEN_WARDEN`, `wildUnits.ts`), an antlered druid in a leaf cloak with a living staff, drawn a size up. Fits; wants a keeper's look (a stag's lower body, or at least a taller, wilder silhouette than the Druid of the Talion beside her) and a Wake the Wood cast pose.
-- **Night Owl** (`scout`): the Thornwild's owl (`OWL`, `OWL_SIDE`, `OWL_BACK` in `mwUnits.ts`), drawn at twice its size; faces the camera on the diagonals. Fits; wants lantern-bright eyes at night (it could join the Lanterns batch) and a perch on the Ancient of Wynd.
-- **Entangled Vein** (`mineworks`) and **Wellspring** (`leywell`): the Rootdelve and the old Moonwell. The vein wants roots wrapped round the gold.
-- **Shademeld:** a melded unit only fades, as hidden units do. Wants a shimmer of its own so its owner can tell it is melded.
-- **Effects:** Detonate (a magic burst today), the Hauntress's glaive flying from foe to foe (a moonlit burst at each today), Uproot and Root, the sky darkening before Starfell (the night grade is reused), the bear shift (a moonlit burst and a pop today; wants a two-second change).
-- **Icons:** Bear Shape and Druid Shape reuse the Rimeswarm's `morph` glyph.
-- **Icons:** `pack` and `unpack` reuse the Companies' glyphs for Uproot and Root; `starfell` and `detonate` need their own in `src/ui/icons.ts`.
+Still to do:
+- **Night Owl** (`scout`): the Thornwild's owl (`OWL` in `mwUnits.ts`), drawn at twice its size. Wants lantern-bright
+  eyes at night and a perch on the Ancient of Wynd.
+- **Bramble Hedge** (`wall`) and the **Thicket**: the Thornwild's.
+- **Effects:** Uproot and Root (it pops between building and walker), the bear shift (a burst and a pop; wants a
+  two-second change), the Hauntress's glaive between foes, Detonate's burst (Elms.ts passes a blue-white colour).
+- **Readability:** the folk are slim and dark; at default zoom in a crowd they read by their team cloaks and the
+  bows and staves. The Gaunt reads as a hulking grey mass more than a giant; the Druid of the Clause's leaf hood reads
+  grey-blue rather than leafy. The walkers are the buildings shrunk, so their crowns crop square at the sides.
+- **Icons:** `pack` and `unpack` reuse the Companies' glyphs for Uproot and Root.
 
 ## The Company of Zeroes (`coin`)
 

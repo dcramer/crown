@@ -11,7 +11,7 @@ import { Pix, hash2 } from './Pix';
 import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
 import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
-import { WILD_HERO, halfGrown, moonwellAt, seedMound } from './hero/wild';
+import { WILD_HERO, halfGrown, moonwellAt, seedMound, veinAt } from './hero/wild';
 import { copingWall, sluiceWorksVein } from './hero/well';
 import { RIME_HERO, frostPitVein, halfRaised, rimeSite } from './hero/rime';
 import { COIN_HERO, PAVISE_TOP, paviseWall } from './hero/coin';
@@ -129,6 +129,8 @@ function piece(p: Piece, team: number): Pix {
 export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, links = 0): { pix: Pix; top: number } {
   // a vein running thin or worked out (the Rimeswarm's Frost Pit freezes over: its own art, unweathered)
   if ((stage === 'thin' || stage === 'spent') && f === 'rime' && k === 'mineworks') return { pix: teamed(frostPitVein(stage), team), top: MW_TOP(f, k) };
+  // the Night Elms' Entangled Vein: its own tree, the gold going from its rock (elms/groves.ts)
+  if ((stage === 'thin' || stage === 'spent') && f === 'wild' && k === 'mineworks') return { pix: teamed(veinAt(stage), team), top: MW_TOP(f, k) };
   if (stage === 'thin' || stage === 'spent') {
     const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(f === 'well' ? sluiceWorksVein(stage, links > 0) : mineWorksVein(stage), team);
     return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };

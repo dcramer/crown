@@ -165,6 +165,9 @@ export function halfGrown(full: Pix): Pix {
 /** The Moonwell drawn at a fill level (1 … WELL_LEVELS - 1; level 0 is WILD_HERO.farm). */
 export const moonwellAt = (lv: number) => hero(2, 28, (p, F, S) => moonwell(p, F, S, lv)).draw();
 
+/** The Entangled Vein running thin or spent. */
+export const veinAt = (stage: 'thin' | 'spent') => hero(3, 24, (p, F, S) => vein(p, F, S, stage === 'thin' ? 1 : 2)).draw();
+
 const tree = (k: AncientKind, emitters?: Hero['emitters']) => hero(TREES[k].size, TREES[k].top, TREES[k].paint, emitters);
 
 export const WILD_HERO: Partial<Record<BuildingKey, Hero>> = {

@@ -236,21 +236,22 @@ export function altar(p: Pix, F: number, S: number) {
   });
 }
 
-export function vein(p: Pix, F: number, S: number) {
+/** The Entangled Vein: 0 worked, 1 running thin (a few seams left), 2 spent (the gold gone, the crown thinning). */
+export function vein(p: Pix, F: number, S: number, lv = 0) {
   const cx = S / 2,
     gy = F + S - 5,
     seed = 111;
   const ty = gy - 34;
   layer(p, (l) => mossRing(l, cx, gy - 1, S / 2 - 1, 5, seed), null);
   layer(p, (l) => {
-    const cl = crown(l, cx + 3, ty - 2, S / 2 - 6, 10, seed, { n: 12 });
-    blossoms(l, cl, 3, seed);
+    const cl = crown(l, cx + 3, ty - 2, S / 2 - 6, 10, seed, { n: 12, thin: lv === 2 ? 0.3 : 0 });
+    blossoms(l, cl, lv ? 1 : 3, seed);
   });
   // the outcrop, gold in its seams
   layer(p, (l) => {
     ball(l, cx - 3, gy - 9, 16, 10, STONE, 0.02);
     ball(l, cx + 9, gy - 6, 9, 7, STONE, 0);
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < [26, 7, 0][lv]; i++) {
       const x = Math.round(cx - 16 + hash2(i, 1, seed) * 30),
         y = Math.round(gy - 16 + hash2(i, 2, seed) * 12);
       if (l.has(x, y)) {
@@ -268,10 +269,11 @@ export function vein(p: Pix, F: number, S: number) {
   });
   // the mine's mouth under the roots, lit
   layer(p, (l) => hollow(l, cx - 10, gy - 1, 4.6, 7, false), null);
-  layer(p, (l) => {
-    l.set(cx - 10, gy - 3, GOLD[3]);
-    l.set(cx - 11, gy - 2, GOLD[2]);
-  }, null);
+  if (lv < 2)
+    layer(p, (l) => {
+      l.set(cx - 10, gy - 3, GOLD[3]);
+      l.set(cx - 11, gy - 2, GOLD[2]);
+    }, null);
   layer(p, (l) => ribbon(l, cx + 12, ty + 8, 6, 1));
   layer(p, (l) => lantern(l, cx - 4, ty + 10, 4), null);
 }
