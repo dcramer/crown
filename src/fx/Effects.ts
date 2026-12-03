@@ -17,6 +17,7 @@ import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
 import { Brood } from './Brood';
 import { SwarmFx } from './SwarmFx';
+import { rimeRemains } from '../pixel/rimeRemains';
 import { Wards } from './Wards';
 import { Beams } from './Beams';
 import { CrystalOverlay } from '../render/CrystalOverlay';
@@ -386,31 +387,34 @@ export class Effects {
   blood(pos: XYZ, size: number, life: number) {
     this.decal(this.bloodTex[(Math.random() * this.bloodTex.length) | 0], pos.x + rand(-0.2, 0.2), pos.z + rand(-0.2, 0.2), size, life, 0.85);
   }
-  rubble(pos: XYZ, size: number) {
-    // a drawn rubble pile: scorched earth, stones and charred planks, crisp pixel edges
+  rubble(pos: XYZ, size: number, make?: Make) {
+    // a drawn rubble pile: scorched earth, stones and charred planks, crisp pixel edges (the swarm leaves a husk)
     const px = Math.round(size * 8);
-    const p = new Pix(px, px);
-    const R2 = px / 2;
-    p.ellipse(R2, R2, R2 - 1, R2 * 0.8, 0x7a5434);
-    p.ellipse(R2 - 1, R2 - 1, R2 * 0.7, R2 * 0.55, 0x5a3e24);
-    let s = (Math.floor(pos.x * 13 + pos.z * 7) >>> 0) || 1;
-    const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
-    for (let i = 0; i < px * 1.2; i++) {
-      const x = Math.floor(rnd() * (px - 6)) + 2,
-        y = Math.floor(rnd() * (px - 6)) + 2;
-      if (Math.hypot(x - R2, (y - R2) * 1.25) > R2 - 3) continue;
-      if (rnd() < 0.6) {
-        // a stone: lit top, dark base
-        p.rect(x, y, 3, 2, 0x818181);
-        p.rect(x, y, 3, 1, 0xb1b1b1);
-        p.set(x + 2, y + 1, 0x515151);
-      } else {
-        // a charred plank
-        p.rect(x, y, 4, 1, 0x50391c);
-        p.set(x, y, 0x93674d);
+    const seed = (Math.floor(pos.x * 13 + pos.z * 7) >>> 0) || 1;
+    const p = make === 'rime' ? rimeRemains(px, seed % 997) : new Pix(px, px);
+    if (make !== 'rime') {
+      const R2 = px / 2;
+      p.ellipse(R2, R2, R2 - 1, R2 * 0.8, 0x7a5434);
+      p.ellipse(R2 - 1, R2 - 1, R2 * 0.7, R2 * 0.55, 0x5a3e24);
+      let s = seed;
+      const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
+      for (let i = 0; i < px * 1.2; i++) {
+        const x = Math.floor(rnd() * (px - 6)) + 2,
+          y = Math.floor(rnd() * (px - 6)) + 2;
+        if (Math.hypot(x - R2, (y - R2) * 1.25) > R2 - 3) continue;
+        if (rnd() < 0.6) {
+          // a stone: lit top, dark base
+          p.rect(x, y, 3, 2, 0x818181);
+          p.rect(x, y, 3, 1, 0xb1b1b1);
+          p.set(x + 2, y + 1, 0x515151);
+        } else {
+          // a charred plank
+          p.rect(x, y, 4, 1, 0x50391c);
+          p.set(x, y, 0x93674d);
+        }
       }
+      p.outline(0x171717);
     }
-    p.outline(0x171717);
     const tex = new THREE.CanvasTexture(p.toCanvas());
     tex.magFilter = THREE.NearestFilter;
     tex.minFilter = THREE.NearestFilter;
@@ -617,7 +621,12 @@ export class Effects {
     this.onShake(pos, 0.15 * scale);
   }
 
-  collapse(pos: XYZ, scale: number) {
+  collapse(pos: XYZ, scale: number, make?: Make) {
+    if (make === 'rime') {
+      this.swarm.collapse(this.map, pos, scale);
+      for (let i = 0; i < 3; i++) this.dust(pos, scale);
+      return;
+    }
     this.explosion(pos, scale * 0.8);
     for (let i = 0; i < 3; i++) this.spawnDebris(pos, scale);
     for (let i = 0; i < 6; i++) this.dust(pos, 2 * scale);

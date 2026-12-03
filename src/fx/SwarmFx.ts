@@ -19,7 +19,7 @@ import { QuadBatch } from '../render/QuadBatch';
 import { NEUTRAL, isSeat } from '../core/defs';
 import { SWARM } from '../core/Swarm';
 import { RIME as RIME_RULES } from '../core/Rime';
-import { TILE } from '../world/GameMap';
+import { TILE, type GameMap } from '../world/GameMap';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import type { Building } from '../entities/Building';
@@ -53,8 +53,10 @@ function spineTex() {
         for (let xx = Math.floor(cx - w); xx <= Math.ceil(cx + w); xx++) {
           const u = (xx + 0.5 - cx) / Math.max(0.5, w + 0.5);
           if (Math.abs(u) > 1) continue;
-          // a hard edge down the middle: lit left face, dark right face
-          q.set(xx, SH - 3 - y, u < -0.1 ? ICE[t > 0.6 ? 3 : 2] : u < 0.35 ? ICE[1] : ICE[0]);
+          // a hard edge down the middle: lit left face, dark right face, and the Mouth's light caught in the ice
+          // along the edge (both faces in ice alone went to dark slabs under the night grade)
+          const seam = Math.abs(u - 0.15) < 0.32 && t < 0.8 && w > 0.7;
+          q.set(xx, SH - 3 - y, seam ? GLOW[t < 0.5 ? 3 : 4] :u < -0.1 ? ICE[t > 0.5 ? 3 : 2] : u < 0.4 ? ICE[2] : ICE[1]);
         }
       }
       q.set(Math.round(x + lean), SH - 3 - h, ICE[3]);
@@ -106,30 +108,31 @@ function glaiveTex() {
 }
 
 /**
- * The sky splitting: 24×80, four frames as it opens, a hairline of the Mouth's light, then a ragged rent with the
- * dark showing through and cracks branching off it.
+ * The sky splitting: 48×200 at the art's own scale, four frames as it opens, a hairline of the Mouth's light, then a
+ * ragged rent with the dark showing through and cracks branching off it. It is widest at the top and runs off the top
+ * of the screen, coming down out of the sky to a point over where the Hand will land (a rent pointed at both ends,
+ * drawn larger than the art, read as a thing standing in the field).
  */
-const RW = 24,
-  RH = 80;
+const RW = 48,
+  RH = 200;
 function riftTex() {
   const p = new Pix(RW * 4, RH);
   // the rent's path: a jagged line down the middle, the same in every frame
   const path: number[] = [];
   let x = RW / 2;
   for (let y = 0; y < RH; y++) {
-    if (y % 5 === 0) x = RW / 2 + (hash2(y, 0, 71) - 0.5) * 6;
+    if (y % 6 === 0) x = RW / 2 + (hash2(y, 0, 71) - 0.5) * (4 + 8 * (1 - y / RH));
     path.push(x);
   }
   for (let f = 0; f < 4; f++) {
     const q = new Pix(RW, RH);
-    const open = [0.6, 1.6, 2.8, 4.2][f];
+    const open = [1, 3.4, 6, 8.5][f];
     for (let y = 0; y < RH; y++) {
-      // smoothed between the kinks, tapering to points at both ends
-      const k = Math.floor(y / 5) * 5,
-        t = (y - k) / 5;
-      const cx = path[k] + ((path[Math.min(RH - 1, k + 5)] ?? path[k]) - path[k]) * t;
-      const taper = Math.min(1, Math.sin((y / (RH - 1)) * Math.PI) * 1.6);
-      const w = open * taper;
+      // smoothed between the kinks; wide in the sky, narrowing down to a point over the ground
+      const k = Math.floor(y / 6) * 6,
+        t = (y - k) / 6;
+      const cx = path[k] + ((path[Math.min(RH - 1, k + 6)] ?? path[k]) - path[k]) * t;
+      const w = open * (0.35 + 0.65 * (1 - y / RH)) * Math.min(1, (RH - 1 - y) / 16);
       for (let xx = Math.floor(cx - w - 2); xx <= Math.ceil(cx + w + 2); xx++) {
         const d = Math.abs(xx + 0.5 - cx);
         if (d <= w - 1.2) q.set(xx, y, f >= 2 ? (d < w - 2.4 ? HOLLOW : GLOW[0]) : GLOW[3]);
@@ -139,12 +142,12 @@ function riftTex() {
       }
     }
     // cracks branching off, more as it opens
-    for (let b = 0; b < f * 3; b++) {
-      const y0 = 10 + Math.floor(hash2(b, 1, 74) * (RH - 20));
+    for (let b = 0; b < f * 6; b++) {
+      const y0 = Math.floor(hash2(b, 1, 74) ** 1.5 * (RH - 30));
       const dir = hash2(b, 2, 74) < 0.5 ? -1 : 1;
       let bx = path[y0],
         by = y0;
-      for (let s = 0; s < 4 + f * 2; s++) {
+      for (let s = 0; s < 5 + f * 3; s++) {
         bx += dir * (hash2(b, s, 75) < 0.6 ? 1 : 0);
         by += hash2(b, s, 76) < 0.5 ? 1 : 0;
         q.set(Math.round(bx), by, s < 2 ? GLOW[3] : GLOW[2]);
@@ -313,7 +316,7 @@ export class SwarmFx {
   }
 
   /** Throw a chip from (x, y, z): it arcs, lands, and lies there till its `life` is out. */
-  private chip(g: Game, x: number, y: number, z: number, vx: number, vy: number, vz: number, kind: Chip, life: number, grav = 14) {
+  private chip(g: { map: GameMap }, x: number, y: number, z: number, vx: number, vy: number, vz: number, kind: Chip, life: number, grav = 14) {
     const o = (this.ci++ % MAX_CHIPS) * CF,
       d = this.chipD;
     d[o] = x;
@@ -326,6 +329,23 @@ export class SwarmFx {
     d[o + 7] = kind;
     d[o + 8] = g.map.heightAt(x, z);
     d[o + 9] = grav;
+  }
+
+  /**
+   * A dying swarm building comes apart (Effects.collapse): no fireball and no firelight, but ichor and shards of ice
+   * and plate thrown out of it, a breath of the Mouth's light and a cold steam.
+   */
+  collapse(map: GameMap, pos: { x: number; y: number; z: number }, scale: number) {
+    const ground = { map };
+    const n = Math.round(6 * scale);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2,
+        s = (1.5 + Math.random() * 2.5) * scale;
+      const kind = i % 4 === 0 ? Chip.Crust : i % 4 === 1 ? Chip.Splinter : Chip.Ichor;
+      this.chip(ground, pos.x, pos.y + 0.6, pos.z, Math.cos(a) * s, 3 + Math.random() * 4, Math.sin(a) * s * 0.6, kind, 2 + Math.random() * 2);
+    }
+    for (let i = 0; i < 5 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.4, z: pos.z + 0.1, vx: (Math.random() - 0.5) * 4, vy: 1 + Math.random() * 3, vz: (Math.random() - 0.5) * 2, life: 0.4 + Math.random() * 0.4, size: 0.2 + Math.random() * 0.15, sizeEnd: 0.05, r: 1.1, g: 0.5, b: 2.6, drag: 1.5 });
+    for (let i = 0; i < 2; i++) this.smoke.spawn({ x: pos.x + (Math.random() - 0.5) * scale, y: pos.y + 0.4, z: pos.z, vx: (Math.random() - 0.5) * 0.8, vy: 0.5 + Math.random() * 0.5, vz: 0, life: 1.1 + Math.random() * 0.5, size: 0.8 * scale, sizeEnd: 2 * scale, r: 0.62, g: 0.6, b: 0.7, a: 0.9, drag: 1.5 });
   }
 
   /** Rime.ts drops ice from a splitting sky while a Hand is on its way (Effects.iceShard): gather each into its rent. */
@@ -606,8 +626,8 @@ export class SwarmFx {
       const fr = closing > 0 ? Math.max(0, 3 - Math.floor(closing * 4)) : Math.min(3, Math.floor(open * 4));
       const y = g.map.heightAt(r.x, r.z);
       // high over the spot, a flicker of light down the rent now and then
-      put(this.rift, r.x, y + 4, r.z, fr, 1, 1.6);
-      if (Math.random() < dt * (4 + open * 10)) this.glow.spawn({ x: r.x + (Math.random() - 0.5) * 0.8, y: y + 6 + Math.random() * 8, z: r.z, vy: -6, life: 0.3, size: 0.3, sizeEnd: 0.1, r: 1.2, g: 0.6, b: 3 });
+      put(this.rift, r.x, y + 3, r.z, fr);
+      if (Math.random() < dt * (4 + open * 10)) this.glow.spawn({ x: r.x + (Math.random() - 0.5) * 0.8, y: y + 5 + Math.random() * 16, z: r.z, vy: -6, life: 0.3, size: 0.3, sizeEnd: 0.1, r: 1.2, g: 0.6, b: 3 });
     }
     this.rift.finish();
   }
