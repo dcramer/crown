@@ -13,7 +13,7 @@ import { buckle, flipX, teamed, tint } from '../mw';
 import { downed } from '../flyers';
 import type { FrameSet, MWFrames } from '../mwUnits';
 import { BITTER, BONE, BRONZE, FIRE, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, slab, tusk } from './kit';
-import { headAt } from './folk';
+import { flare, headAt, puff } from './folk';
 
 const r = Math.round;
 
@@ -267,6 +267,18 @@ function bladder(v: View, beat: number, st: number): Pix {
       else l.line(r(X(-2)), r(Y(1.6)), r(X(2)), r(Y(4.4)), BONE[2]);
     }
   });
+  // spotting (its only "attack"): a green signal flare shot off from the basket, then climbing away on its smoke
+  const fx = side ? 7 : back ? -6 : 6;
+  if (st === 1) part(p, (l) => flare(l, r(X(fx)), r(Y(13)), 2), null);
+  if (st === 2)
+    part(
+      p,
+      (l) => {
+        puff(l, X(fx * 0.8), Y(14), 2.6, 2);
+        flare(l, r(X(fx * 1.2)), r(Y(19)), 1.2);
+      },
+      null,
+    );
   return p;
 }
 
