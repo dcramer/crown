@@ -46,14 +46,16 @@ export function moonwell(p: Pix, F: number, S: number, lv = 0) {
     gy = F + S - 5,
     seed = 61;
   layer(p, (l) => mossRing(l, cx, gy - 1, S / 2 - 1, 4, seed), null);
-  // the slender silver tree behind the basin, its crown in blossom
+  // the silver tree behind the basin: a real trunk forking into two limbs under a full crown in blossom (a stick
+  // under a small cloud read as a lollipop)
   layer(p, (l) => {
-    trunk(l, cx + 4, 12, gy - 6, (t) => 2.2 + t * t * 3, (t) => Math.sin(t * 4) * 1.4, ELDER, seed, false);
-    limb(l, cx + 4, 16, cx - 2, 12, cx - 7, 12, 1.2, ELDER);
+    trunk(l, cx + 4, 20, gy - 6, (t) => 2.8 + t * t * 3.4, (t) => Math.sin(t * 4) * 1.2, ELDER, seed, false);
+    limb(l, cx + 4, 26, cx - 1, 19, cx - 8, 14, 1.8, ELDER);
+    limb(l, cx + 5, 24, cx + 9, 18, cx + 12, 12, 1.6, ELDER);
   });
   layer(p, (l) => {
-    const cl = crown(l, cx + 2, 10, 12, 8, seed, { n: 11, size: 0.75 });
-    blossoms(l, cl, lv < 2 ? 6 : 2, seed);
+    const cl = crown(l, cx + 2, 22, 13, 17, seed, { n: 14, size: 1.05, fill: 0.45 });
+    blossoms(l, cl, lv < 2 ? 5 : 2, seed);
   });
   layer(p, (l) => ribbon(l, cx + 6, 19, 6, 1));
   // the basin: a ring of pale stone, the pool in it
@@ -284,10 +286,14 @@ export function wellspring(p: Pix, F: number, S: number) {
     seed = 121;
   layer(p, (l) => mossRing(l, cx, gy - 1, S / 2 - 1, 4, seed), null);
   layer(p, (l) => {
-    const cl = crown(l, cx - 2, 9, 10, 7, seed, { n: 9, size: 0.7 });
+    limb(l, cx - 3, 25, cx - 8, 19, cx - 12, 14, 1.6, ELDER);
+    limb(l, cx - 2, 24, cx + 4, 18, cx + 8, 13, 1.5, ELDER);
+  });
+  layer(p, (l) => {
+    const cl = crown(l, cx - 2, 21, 12, 16, seed, { n: 12, size: 1, fill: 0.45 });
     blossoms(l, cl, 3, seed);
   });
-  layer(p, (l) => trunk(l, cx - 3, 12, gy - 8, (t) => 1.6 + t * t * 2.6, (t) => Math.sin(t * 3.6) * 1.6, ELDER, seed, false));
+  layer(p, (l) => trunk(l, cx - 3, 19, gy - 8, (t) => 2.4 + t * t * 3, (t) => Math.sin(t * 3.6) * 1.4, ELDER, seed, false));
   // the roots parting round the spring
   layer(p, (l) => {
     limb(l, cx - 4, gy - 10, cx - 12, gy - 9, cx - 14, gy - 2, 2.2, ELDER, 0.5);

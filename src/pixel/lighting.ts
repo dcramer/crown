@@ -192,7 +192,9 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
     const cx = sx / n,
       cy = sy / n;
     const s = kind === PANE || kind === WISP ? 0.5 : Math.min(1, 0.55 + n / 20);
-    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: s });
+    // (the Night Elms' moonlight throws no pool: the night light map is lamplight, and their lanterns, blossoms and
+    // hollows, each a lamp, summed to an amber blaze before an Entangled Vein or a Tree of Strife)
+    if (!(f === 'wild' && kind === MAGIC)) lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: s });
     void cy;
   }
   if (!halo.length) return lit;

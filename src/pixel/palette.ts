@@ -126,7 +126,8 @@ export function grade(r: number, g: number, b: number): [number, number, number]
   };
   const band = (x: number, a: number, b2: number) => sm(a - 0.03, a + 0.02, x) * (1 - sm(b2 - 0.02, b2 + 0.03, x));
   const sat = s >= 0.12 ? 1 : 0;
-  const gw = band(h, 0.195, 0.36) * sat;
+  const lit = sm(0.82, 0.95, v) * sm(0.45, 0.6, s);
+  const gw = band(h, 0.195, 0.36) * sat * (1 - lit);
   h = h + (h + (0.3 - h) * 0.6 - h) * gw;
   s *= 1 + (0.95 - 1) * gw;
   v *= 1 + (0.7 - 1) * gw;
@@ -142,13 +143,13 @@ export function grade(r: number, g: number, b: number): [number, number, number]
     return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
   };
   let [R, G, B] = [f(5), f(3), f(1)].map((c) => Math.min(1, Math.max(0, (Math.pow(c, 1.12) - 0.5) * 1.12 + 0.5)));
-  return grim(R, G, B);
+  return grim(R, G, B, lit);
 }
 
 /** The grim stage of the screen grade (Renderer.ts), without the vignette. 0..1 in, 0..255 out. */
 const GRIM_KEEP = 0.68,
   GRIM_MID = 1.04;
-function grim(r: number, g: number, b: number): [number, number, number] {
+function grim(r: number, g: number, b: number, lit = 0): [number, number, number] {
   const mx = Math.max(r, g, b),
     mn = Math.min(r, g, b),
     d = mx - mn;
@@ -163,7 +164,7 @@ function grim(r: number, g: number, b: number): [number, number, number] {
   };
   const band = (x: number, a: number, b2: number) => ss(a - 0.03, a + 0.02, x) * (1 - ss(b2 - 0.02, b2 + 0.03, x));
   const team = (band(h, 0.56, 0.7) + (h >= 0.955 ? 1 : 0) + (h < 0.02 ? 1 : 0)) * ss(0.24, 0.46, s);
-  const leafy = band(h, 0.15, 0.45);
+  const leafy = band(h, 0.15, 0.45) * (1 - lit);
   const glow = ss(0.72, 0.92, v) * ss(0.4, 0.65, s) * (1 - leafy);
   const keep = Math.min(1, Math.max(team * 0.85, glow));
   const lum = 0.299 * r + 0.587 * g + 0.114 * b;

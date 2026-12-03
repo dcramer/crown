@@ -150,8 +150,10 @@ export class GameRenderer {
           float unit = 1.0 - src.a;
           vec3 hsv = rgb2hsv(c);
           float sat = step(0.12, hsv.y);
+          // a bright, saturated green is light, not leaf (Bitterium, spell glow): it skips the foliage pulls
+          float glowing = smoothstep(0.82, 0.95, hsv.z) * smoothstep(0.45, 0.6, hsv.y);
           // lime/yellow-greens → deeper true greens (grass, trees, orc skin)
-          float g = band(hsv.x, 0.195, 0.36) * sat;
+          float g = band(hsv.x, 0.195, 0.36) * sat * (1.0 - glowing);
           hsv.x = mix(hsv.x, mix(hsv.x, uGreenHue, 0.6), g);
           hsv.y *= mix(1.0, uGreenSat, g);
           hsv.z *= mix(1.0, uGreenVal, g);
@@ -177,7 +179,7 @@ export class GameRenderer {
           // sank into the moonlight at night)
           float team = (band(g2.x, 0.56, 0.7) + step(0.955, g2.x) + 1.0 - step(0.02, g2.x)) * smoothstep(0.24, 0.46, g2.y);
           // bright, saturated pixels that aren't foliage: fire, sparks, spells (leaves never glow)
-          float leafy = band(g2.x, 0.15, 0.45);
+          float leafy = band(g2.x, 0.15, 0.45) * (1.0 - glowing);
           float glow = smoothstep(0.72, 0.92, g2.z) * smoothstep(0.4, 0.65, g2.y) * (1.0 - leafy);
           float keep = clamp(max(team * 0.85, glow), 0.0, 1.0);
           // foliage and grass lose a little more colour (the meadow outshone the armies), not value

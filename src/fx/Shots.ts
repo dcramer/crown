@@ -23,7 +23,7 @@ export interface ShotView {
   t: number;
   /** Its heading on screen, for the shots that point along their path. */
   rot: number;
-  attacker: { faction: Make; key?: string };
+  attacker: { faction: Make; kind?: string; key?: string };
 }
 
 /** A cell of the atlas: x, y, w, h in atlas pixels, and how many frames run along it. */
@@ -150,6 +150,8 @@ export class Shots {
     for (const p of list) {
       if (!fog.isVisible(p.pos.x, p.pos.z)) continue;
       const k = p.kind;
+      // the Obelisk of Night's bolt is drawn as its beam (gnashFx.ts)
+      if (k === 'bolt' && p.attacker.key === 'guardtower' && p.attacker.faction === 'horn' && p.attacker.kind === 'building') continue;
       const cell = isGunshot(p) ? BALL : k === 'arrow' ? (sentry(p) ? FIRE_ARROW : ARROW) : k === 'spear' ? SPEAR : k === 'fireball' ? FIREBALL : k === 'skull' ? SKULL : k === 'boulder' ? BOULDER : k === 'cannon' ? CANNON : k === 'bolt' ? (motes.get(tableOf(p.attacker.faction)) ?? motes.get('crown')!) : null;
       if (!cell) continue;
       put(this.shots, p.pos.x, p.pos.y, p.pos.z, k === 'arrow' || k === 'spear' ? p.rot : 0, cell, cell[4] > 1 ? Math.floor(p.t * 14) % cell[4] : 0);

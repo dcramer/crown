@@ -13,7 +13,8 @@ import { figure } from './dollUnits';
 import { flyerFrames } from './flyers';
 import { siegeFrames } from './siege';
 import { teamed, toTeamHue } from './mw';
-import { DOLLS, SIEGE } from './mwUnits';
+import { DOLLS, SIEGE, mwUnitFrames } from './mwUnits';
+import { GNASH_FOOT, hasGnashArt } from './gnash/units';
 import { empireDoll, empireEngineBust } from './empireUnits';
 
 const S = 32;
@@ -58,7 +59,12 @@ export function unitBust(f: Faction, key: UnitKey, team: number, look = 0): Pix[
   let out: Pix[] | null = null;
   const side = team >= 2 && team < NEUTRAL;
   const engine = key === 'siege' && f !== 'crown' ? SIEGE[f] : undefined;
-  if (spec) {
+  if (f === 'horn' && hasGnashArt(key)) {
+    // the Gnash's production art is drawn full size: a bust of the head-on frames (at rest, a step) for those on
+    // foot; beasts and flyers show their map sprite
+    const row = GNASH_FOOT.has(key) ? mwUnitFrames(f, key, team)?.frames[0] : null;
+    out = row ? [bust(row[0]), bust(row[2])] : null;
+  } else if (spec) {
     const paint = (p: Pix) => (side ? toTeamHue(teamed(p, 0), team) : teamed(p, team));
     out = [0, 1].map((i) => paint(bust(figure(spec, 'down', 'walk', i))));
   } else if (f === 'crown' && key === 'siege') {
