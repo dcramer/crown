@@ -1,5 +1,7 @@
 # The Wellwrought
 
+> **Renamed 2026-12-02: the Supreme Council**, the game's Supreme Commander homage (docs/factions/wellwrought.md). The lore below is the Wellwrought's until it is rewritten: the Undrunk's last council, whose one waking member, Ashlar, does all the work.
+
 Internal faction id: `well`. Team colour: verdigris, pale limestone accent. **Planned**: the
 design is in `docs/DESIGN-v2.md` ("Six peoples"); the names below are the source for `defs.ts` when
 the faction is built. See [WORLD.md](WORLD.md) for the world and [GLOSSARY.md](GLOSSARY.md) for

@@ -21,6 +21,28 @@ Stand-ins:
 - **Effects:** a burrow mound and dust; the Mutelisk's leaping blow (ice motes at each foe today); Consume; Spawn Larvae's burst; the Lurcher's spines (ice motes along the line today).
 - **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` command glyphs are quick SVGs in `src/ui/icons.ts`.
 
+## The Empire of Ages (`crown`)
+
+Stand-ins (stage 1):
+- **The Town Sentry** (`hall`, `keep`, `castle`): the Lionguard's Marshal's Hall, Keep and Castle. Wants a town centre with a bell, and a look per Age (thatch, timber, stone, white stone and gold) for every building, which today doesn't change with the Age at all.
+- **House** (`farm`), **Archery Range** (`mill`), **Blacksmith** (`smith`), **Monastery** (`arcane`), **Siege Workshop** (`workshop`), **Mining Camp** (`mineworks`), **Watch Tower / Guard Tower / Bombard Tower**: the Lionguard's Farm, Fletchery, Smithy, Arcanum, Tinker's Workshop, Mine Works and tower line.
+- **Villein**, **Militia → Longer Swordsman**, **Archer**, **Scout Cavalry → Cavalierish**: the Serf, Halberdier, Longbowman and Knight. Wants a step up in kit per Age.
+- **Monk** (`caster`): the Magus. Wants the brown robe and staff (the Chapel Friar's figure is close).
+- **Trebuchet** (`siege`): the Mangonel. Wants a packed and an unpacked frame.
+- **Effects:** Villeins running into the Town Sentry; its arrows; the Age-up fanfare.
+- BASELINE has `crown:farm` failing both reviewers.
+
+## The Supreme Council (`well`)
+
+Stand-ins (stage 1):
+- **Ward Generator** (`wardstone`): the Lionguard's Wardstone, recoloured by the Council's building rules if at all. Wants a shield dome generator.
+- **Galvanic Colossus**: the Colossus of Saint Oswy, cathedral stone. Wants verdigris bronze with a ley core.
+- **Mass Exactor** (`mineworks`): the Sluice Works.
+- **Ingeneer**, **Mech Mason**, **Fat Golem**: the Tender, Pier Guard and Cistern Golem.
+- **Effects:** build beams from each assisting Ingeneer (none drawn today).
+- **Top bar:** Mass and Energy icons (the gold and aether icons today; only the hover titles change).
+- BASELINE has the Wellwrought arcane, aviary, mill and tower failing both reviewers.
+
 ## The Night Elms (`wild`)
 
 Drawn new for the Night Elms (2026-12-02; reviewed by eye at default zoom, captures in `audit/elms/`):

@@ -101,7 +101,7 @@ export class Economy {
   private crewSlots() {
     let n = 0;
     // (a works about to run dry needs no new hands)
-    for (const b of this.p.buildings) if (!b.dead && b.def.crew && !(b.key === 'mineworks' && b.built && this.secondsLeft(b) < 150)) n += b.def.crew;
+    for (const b of this.p.buildings) if (!b.dead && b.def.crew && b.def.crewYield && !(b.key === 'mineworks' && b.built && this.secondsLeft(b) < 150)) n += b.def.crew;
     return n;
   }
 
@@ -115,7 +115,7 @@ export class Economy {
   /** Is there work for a spare worker: a crew place free, or a site worth claiming (or clearing)? */
   workFor() {
     if (this.claimable) return true;
-    for (const b of this.p.buildings) if (!b.dead && b.built && b.def.crew && b.inside < b.def.crew && this.secondsLeft(b) > 30) return true;
+    for (const b of this.p.buildings) if (!b.dead && b.built && b.def.crew && b.def.crewYield && b.inside < b.def.crew && this.secondsLeft(b) > 30) return true;
     return false;
   }
 
@@ -161,7 +161,7 @@ export class Economy {
   /** Spare hands crew the nearest works with room (mine works first), else mend a hurt building, else walk home. */
   private placeWorkers(hall: Building) {
     const p = this.p;
-    const crews = p.buildings.filter((b) => !b.dead && b.built && b.def.crew);
+    const crews = p.buildings.filter((b) => !b.dead && b.built && b.def.crew && b.def.crewYield);
     const coming = new Map<Building, number>();
     for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'staff') coming.set(u.order.target, (coming.get(u.order.target) ?? 0) + 1);
     let repairing = p.units.some((u) => !u.dead && u.order.type === 'repair');
@@ -218,7 +218,7 @@ export class Economy {
     }
     if (!w) {
       // no free hands: the crew nearest the site gives one up for the job
-      const works = p.buildings.filter((b) => !b.dead && b.def.crew && b.inside > 0).sort((a, b) => a.distTo(cx, cz) - b.distTo(cx, cz))[0];
+      const works = p.buildings.filter((b) => !b.dead && b.def.crew && b.def.crewYield && b.inside > 0).sort((a, b) => a.distTo(cx, cz) - b.distTo(cx, cz))[0];
       if (works) w = p.units.find((u) => !u.dead && u.inside === works) ?? null;
       if (!w || !works) return false;
       w.ejectFrom(works);

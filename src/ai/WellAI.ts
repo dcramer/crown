@@ -7,15 +7,17 @@
  */
 import { buildingDef, NEUTRAL, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
+import type { Team } from '../core/defs';
 import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
+import { colossusAllowed } from '../core/Lionguard';
 import { ashlarReady, canMend, chained, isRefining, liveNodes, needsPower, sluiceLine, stormCallReady, wrought } from '../core/Well';
 import { srand } from '../core/rng';
 import { dcos, dhypot, dsin } from '../core/dmath';
 import { Plan, type Pt } from './People';
 
 export class WellPlan extends Plan {
-  override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['workshop', 1], ['barracks', 2], ['tower', 1], ['arcane', 1], ['tower', 2], ['barracks', 3]];
+  override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['wardstone', 1], ['workshop', 1], ['barracks', 2], ['tower', 1], ['arcane', 1], ['tower', 2], ['barracks', 3], ['wardstone', 2]];
   override share = 0.7;
   override raiders = 3;
 
@@ -50,6 +52,7 @@ export class WellPlan extends Plan {
     if (!hall) return;
     this.refine();
     this.extendGrid(hall);
+    this.assist();
     this.mend(hall);
     // Ashlar is the Commander: she clears the pack off the next ley stone (her lance takes two wargs at once),
     // comes home hurt, and otherwise stays home out of the foe's fights
@@ -114,13 +117,37 @@ export class WellPlan extends Plan {
     }
   }
 
-  /** Drawers for the aether (more as gold piles up), and Ashlar re-woken at the Council Seat. */
+  /** Idle Ingeneers assist the nearest site going up (the Council builds in streams). */
+  private assist() {
+    const p = this.p;
+    const sites = p.buildings.filter((b) => !b.dead && !b.built && b.key !== 'colossus');
+    if (!sites.length) return;
+    for (const u of p.units) {
+      if (u.dead || !u.isWorker || u.hidden || u.key === 'councillor' || u.order.type !== 'idle') continue;
+      const b = sites.reduce((a, x) => (x.distTo(u.pos.x, u.pos.z) < a.distTo(u.pos.x, u.pos.z) ? x : a));
+      if (b.distTo(u.pos.x, u.pos.z) < 30 * TILE) u.command({ type: 'build', key: b.key, tx: b.tx, tz: b.tz });
+    }
+  }
+
+  /** Ashlar re-woken at the Mark III Wellhouse, and the Colossus raised. */
+  /** The Galvanic Colossus near home once they can, with four Ingeneers on it together. */
+  private colossus() {
+    const p = this.p,
+      g = this.g;
+    const hall = this.core.hall();
+    if (!hall || !p.has('castle')) return;
+    const cost = buildingDef('well', 'colossus').cost;
+    const site = p.buildings.find((b) => !b.dead && b.key === 'colossus' && !b.built);
+    if (!site && (!colossusAllowed(g, p.team as Team) || p.gold < cost.gold + 200 || p.oil < cost.oil + 20)) return;
+    const at = site ? [site.tx, site.tz] : this.core.findSpot('colossus', hall.cx, hall.cz, 6, 18);
+    if (!at) return;
+    const crew = p.units.filter((u) => !u.dead && u.isWorker && u.order.type === 'build' && u.order.key === 'colossus').length;
+    for (const u of p.units.filter((u) => !u.dead && u.isWorker && !u.hidden && u.order.type !== 'build').slice(0, Math.max(0, 4 - crew))) u.command({ type: 'build', key: 'colossus', tx: at[0], tz: at[1] });
+  }
+
   private raise() {
     const p = this.p;
-    const wells = p.buildings.filter((b) => !b.dead && b.built && b.key === 'leywell').length;
-    // gold buys them little else: every 2000 banked is another Drawer on the stones
-    const want = Math.min(8, Math.max(1, Math.ceil(wells / 2) + Math.floor(p.gold / 2000)));
-    if (this.count('drawer') < want && p.gold >= 900) this.train('drawer');
+    this.colossus();
     const ashlar = p.units.some((u) => !u.dead && u.key === 'councillor') || p.buildings.some((b) => b.queue.some((q) => q.key === 'councillor'));
     if (!ashlar && ashlarReady(this.g, p.team)) {
       const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('councillor') && b.queue.length === 0);

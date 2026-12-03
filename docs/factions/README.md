@@ -24,8 +24,8 @@ The user: "ideally we'd have one race per game", "the core behavior of the facti
 | `rime` | The Rimebound | **The Rimeswarm** | StarCraft | Larvae at a Maw; Drains morph into buildings; rime as creep; Overlorns for supply; burrow | 1 (**built** 2026-12-01) |
 | `horn` | The Tuskborn | **The Brotherhood of the Gnash** | Command & Conquer | Bitterium crystal and Hogvesters; the Construction Yurt sidebar and its Yak; power; Tusla Coil | 2 |
 | `wild` | The Thornwild | **The Night Elms** (built) | Warcraft III | Whisps on trees; ancients that uproot; Moonwells; Shademeld at night; Starfell | 3 |
-| `well` | The Wellwrought | **The Supreme Council** | Supreme Commander | The Councillor on the field; assist and build beams; spend as you earn (Mass, Energy); shields; the Galvanic Colossus | 4 (with `crown`) |
-| `crown` | The Lionguard | **The Empire of Ages** | Age of Empires | Four Ages; the Town Sentry and its bell; Monks and relics; Trebuchets; the Wonder | 4 (with `well`) |
+| `well` | The Wellwrought | **The Supreme Council** (stage 1 built) | Supreme Commander | The Councillor on the field; assist and build beams; spend as you earn (Mass, Energy); shields; the Galvanic Colossus | 4 (with `crown`) |
+| `crown` | The Lionguard | **The Empire of Ages** (stage 1 built) | Age of Empires | Four Ages; the Town Sentry and its bell; Monks and relics; Trebuchets; the Wonder | 4 (with `well`) |
 | `coin` | The Free Companies | **The Company of Zeroes** | Company of Heroes | Squads; stakes linked home; cover and suppression; Retreat; Contracts and call-ins | 5 |
 
 The user's calls on it (2026-12-01): the Gnash alone build from a sidebar (an exception to "workers keep building"); the six names stand; the Wonder is the Empire's own win and the shared Crown Well stays parked; Starfell is the Night Elms' ultimate. **Names are sound-alikes only:** a coined name from another game (Drone, Huntress, Pioneer, Druid of the Talon) is out; generic words and history (Monk, Trebuchet, Paladin) are fine.

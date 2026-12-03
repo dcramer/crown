@@ -12,7 +12,7 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { nightEyed, shademeld } from '../core/Wild';
-import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick, lanternSightMul, sunsWatch } from '../core/Lionguard';
+import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick } from '../core/Lionguard';
 import { ROUT, dayBlind, drummed, nightCloaked, nightFury, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { isFire } from '../core/fire';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
@@ -184,7 +184,7 @@ export class Unit extends Entity {
     return this.team === NEUTRAL ? this.def : this.game.players[this.team as Team].unitStats(this.def);
   }
   get armor() {
-    return this.stats.armor + (this.rank ? this.game.companies.rankArmor(this) : 0) + sunsWatch(this);
+    return this.stats.armor + (this.rank ? this.game.companies.rankArmor(this) : 0);
   }
   get sight() {
     return this.stats.sight - dayBlind(this);
@@ -192,7 +192,7 @@ export class Unit extends Entity {
   /** Sight after the night takes its share: Lionguard lanterns keep more of it, Tuskborn and Night Elm eyes all of it. */
   get seeing() {
     const g = this.game;
-    const m = this.team === NEUTRAL ? g.sightMul : this.faction === 'crown' ? lanternSightMul(g) : this.faction === 'horn' || nightEyed(this) ? 1 : g.sightMul;
+    const m = this.team === NEUTRAL ? g.sightMul : this.faction === 'horn' || nightEyed(this) ? 1 : g.sightMul;
     return this.sight * m;
   }
   /** In the woods (Thornwild), unseen until it attacks or a foe comes close. */
@@ -517,7 +517,8 @@ export class Unit extends Entity {
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
     if (this.key === 'tusker') tuskerTick(this, dt);
     else if (this.key === 'colossus') colossusTick(this, dt);
-    else if (this.key === 'friar') hymnTick(this);
+    // (the Empire's Monks sing the Friar's hymn)
+    else if (this.key === 'friar' || (this.key === 'caster' && this.faction === 'crown')) hymnTick(this);
     // a Drawer left idle goes back to its round
     if (this.key === 'drawer' && this.order.type === 'idle') this.command({ type: 'draw' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
@@ -917,7 +918,8 @@ export class Unit extends Entity {
     }
     if (b.builder && b.builder !== this && !b.builder.dead) {
       // Serfs raise the Colossus together: the rest work from beside the site
-      if (b.key === 'colossus' && assistColossus(b, dt)) {
+      // (the Supreme Council's Ingeneers assist any site the same way)
+      if ((b.key === 'colossus' || this.faction === 'well') && assistColossus(b, dt)) {
         this.face(b.cx, b.cz, dt);
         this.anim.work = ((this.workT += dt) % 0.8) / 0.8;
         if (!b.built && !b.dead) return;

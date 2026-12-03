@@ -47,6 +47,12 @@ const BASE_CELLS: readonly ResCell[] = [
 /** A people's own cells, given the base ones (faction-homages owns these entries). */
 const peopleCells: Partial<Record<Faction, (base: readonly ResCell[]) => ResCell[]>> = {};
 
+// the Supreme Council measure the world in Mass and Energy (docs/factions/wellwrought.md)
+peopleCells.well = (base) =>
+  base.map((c) =>
+    c.id === 'gold' ? { ...c, title: 'Mass: gold from Mass Exactors, hall tolls and village tribute (per second)' } : c.id === 'oil' ? { ...c, title: 'Energy: aether from Cisterns and refining (per second)' } : c,
+  );
+
 /** Cells every player sees while some side plays a people (the Rimebound's Thinning). */
 const sharedCells = (g: Game): ResCell[] =>
   g.rime.active
