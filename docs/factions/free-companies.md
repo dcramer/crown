@@ -12,7 +12,7 @@ Owner: the Free Companies builder session. Status: **playable, with both ultimat
 
 ## The redesign: the Company of Zeroes, a Company of Heroes homage (approved 2026-12-01; built last)
 
-The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Free Companies become **the Company of Zeroes**: lairbreakers call a day-hire a zero, which is what the ledger shows when he doesn't come back. Until this is built, everything after this section describes the game as it plays today.
+The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Free Companies become **the Company of Zeroes**: lairbreakers call a day-hire a zero, which is what the ledger shows when he doesn't come back. Stage 1 of it is built (next section); where the older sections below still speak of mine works, tax or Caltrops, the next section wins.
 
 **Core rules**
 1. **Squads.** Pikeneers, Triflemen, Arbalest teams and Ribald Gun teams train as squads of 3–5 that move and fight as one selection. A squad near any camp building, or near Nell, buys back each man it lost for gold. A wiped squad is gone.
@@ -43,6 +43,43 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 **Counters:** cut the stake chain at its narrowest link; splash kills squads (Skullflingers, the Spout, Starfell); hold the map to starve them; ambush the reinforcing camp and the call-in.
 **AI plan:** stake outward in a chain and relink cut stakes first; pull foe flags with Outriders; retreat any squad under a third of its men and reinforce; sign the Contract by the foe (Siege against turtles, Riders against slow peoples, Lairbreaker otherwise).
 **Art:** team-coloured stake flags, held sectors tinted on the minimap; squad formations and chevrons; the Pavise; the Ribald Gun (a multi-barrel cart) and a pinned pose; a retreat flag.
+
+## As built, stage 1 (2026-12-02)
+
+The rules live in `src/core/Company.ts` (numbers in `ZERO` and `CONTRACTS`), called from `Companies.ts` (bounty, shares, Pack Up, Nell), `Game.ts` (income, setup, hash) and `Entity.damage` (cover, suppression, Retreat). Placeholder art throughout (ART-TODO.md). Not balanced.
+
+- **Squads.** A unit def's `squad` is its men: Pikeneers 3, Triflemen 4, Arbalest Team 3, Ribald Gun Team 3, Outriders 2. One order trains the whole squad for the listed price, and supply is per man. The first man steps out and his mates muster beside him (`Company.muster`). Clicking or box-selecting one man selects the squad (`Company.expand`). A short squad within 8 tiles of any camp building, or 6 of Nell, buys a man back every 3 s for his share of the price. A wiped squad is gone. Kills are shared across the squad, and every man wears its chevron (4, 10 and 20 kills).
+- **Stakes.** There are no mine works or ley wells, and the old mine and tax penalty is gone. The company starts with a squad of Pikeneers and a stake on its home vein. Any squad that stands 10 s within 2 tiles of a vein, ley stones, a village or a ruin plants a stake.
+  - A stake pays only while it links home: within 24 tiles of a camp building (Pavises aside) or of another linked stake.
+  - Payouts: a vein 10 gold a second, drawn out of it; ley stones 1.2 aether; a village 4 gold; a ruin 3.
+  - A foe who stands 5 s on a stake with none of ours there pulls it down.
+  - The HQ still pays its toll.
+- **Cover and suppression.**
+  - A man next to trees or anything solid (a building, a wall, a Pavise) keeps 60% of a ranged blow.
+  - Every Ribald Gun volley suppresses infantry for 3 s, which halves its pace and its blows. Six volleys in a row pin it for 2 s. Mounts, monsters and machines aren't infantry.
+  - The **Pavise** fills the `wall` slot: 75 gold, 120 hp, built by Pikeneers.
+- **Retreat** (the `retreat` command, Z): the squad runs home at 1.4× pace and takes half of every blow. It stops within 6 tiles of the HQ and refills there.
+- **Contracts** (the `contract` command, at a Fortified Camp or Counting House): one a game.
+  - **Lairbreaker:** the Second Bridge Company (two Triflemen squads and an Arbalest team at the third chevron) marches on from the nearest road 30 s after an announcement. 300 Renown, once every 5 minutes.
+  - **Siege:** a Powder Battery barrage, twelve shells round the mark, 10 s after every side is warned. 150 Renown, once every 90 s.
+  - **Riders:** two Outrider pairs ride out to the mark, and you see round it for 30 s. 100 Renown, once every 90 s.
+  - The call-in is the `callin` command, from any HQ.
+  - Renown is half the bounty of every kill. Bounty itself is smaller: an 8% share, 40 for a monster, 400 for a lair.
+- **HUD.** The top bar reads Manpower, Munitions and Renown. The HQ shows the three "Sign the …" buttons (once a Fortified Camp stands), and afterwards the call-in. A company selection gets Retreat.
+- **AI** (`src/ai/CompaniesAI.ts`):
+  - **Stakes:** the first Triflemen squad stakes outward in a chain, with a second from the eighth minute. Sites that relink a cut stake come first, then veins, then the nearest. A site with monsters or three foes on it is skipped, and one not taken in 90 s is left for 3 minutes. Spare Pikeneers stake too, and otherwise hold the stake furthest out.
+  - **Building:** Cook Tents and Watch Wagons go up toward the next site out of reach, to carry the chain on, and ahead of need, since squads eat three or four places at a time. Pavises go up at the rally, one plus one per tier.
+  - **Retreat:** a squad down to a third of its men, far from home, retreats and refits for a minute.
+  - **Contracts:** Siege against the Empire or behind three towers, Riders against the Council or the Rimeswarm, and Lairbreaker otherwise. The call-in goes on a push near home, or else on the nearest foe tower or seat (Siege) or the foe's base.
+  - **Mix and usage:** Ribald Guns are in the mix. Usage counters (`Company.USE`) hold it to every mechanic.
+- **Tests:** `tests/company.test.ts` (11).
+- **Determinism:** the Company case in `src/determinism.ts` covers squads, a stake, Retreat, a Siege barrage and the rest.
+
+**Not built yet:**
+- The roster beyond the five squads. The Outrider, Powder Cart, Tallyman, Hired Drake, Petardier and Spyglass Balloon play as before.
+- The Lairbreaker Contract's hired brood (only its call-in is built).
+- Minimap sector tints.
+- Every piece of art for the above (ART-TODO.md).
 
 ## Inspiration
 

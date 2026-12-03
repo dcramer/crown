@@ -81,6 +81,8 @@ export abstract class Entity {
     if (this.dead) return;
     amount = this.game.rime.hit(this, amount, from);
     amount = wardstoned(this, amount, from);
+    // the Company of Zeroes: cover, a retreat, a Ribald Gun's volley (Company.ts)
+    if (this.game.companies.company.active) amount = this.game.companies.company.taken(this, amount, from);
     // Captain Nell's Last Contract: no one beside her falls
     if (this.hp - amount < 1 && this.game.companies.nell.unbreakable(this)) amount = Math.max(0, this.hp - 1);
     this.hp -= amount;

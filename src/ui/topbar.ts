@@ -60,6 +60,15 @@ peopleCells.well = (base) =>
         : c,
   );
 
+// the Company of Zeroes count Manpower and Munitions, and the Renown their call-ins cost (docs/factions/free-companies.md)
+const RENOWN_ICON = `<svg viewBox="0 0 32 32"><path d="M16 3l4 9 9 1-7 6 2 10-8-5-8 5 2-10-7-6 9-1z" fill="#e8b45a" stroke="#5a3a0a" stroke-width="1.5"/></svg>`;
+peopleCells.coin = (base) => [
+  ...base.map((c) =>
+    c.id === 'gold' ? { ...c, title: 'Manpower: gold from stakes that link home, the HQ toll, tribute and bounty (per second)' } : c.id === 'oil' ? { ...c, title: 'Munitions: aether from staked ley stones (per second)' } : c,
+  ),
+  { id: 'renown', icon: RENOWN_ICON, title: "Renown: earned by kills, spent on the signed Contract's call-in", value: (p, g) => `${Math.floor(g.companies.company.renown[p.team])}` },
+];
+
 /** A wonder's spire, for its clock. */
 const WONDER_ICON = '<svg viewBox="0 0 18 18" width="18" height="18"><path d="M9 1l2 5h-4zM6 6h6v10H6zM3 11h3v5H3zM12 11h3v5h-3z" fill="#e0c890" stroke="#4e3a1c"/></svg>';
 

@@ -76,3 +76,17 @@ Stand-ins:
 - **Shademeld:** a melded unit only fades, as hidden units do. Wants a shimmer of its own so its owner can tell it is melded.
 - **Effects:** Detonate (a magic burst today), the Hauntress's glaive flying from foe to foe (a moonlit burst at each today), Uproot and Root, the sky darkening before Starfell (the night grade is reused).
 - **Icons:** `pack` and `unpack` reuse the Companies' glyphs for Uproot and Root; `starfell` and `detonate` need their own in `src/ui/icons.ts`.
+
+## The Company of Zeroes (`coin`)
+
+Nothing drawn new yet (stage 1, 2026-12-02). Stand-ins:
+- **Pikeneers** (`worker`), **Triflemen** (`melee`), **Arbalest Team** (`ranged`): the old Camp Hand, Sellsword and Arbalest dolls, one per man. Want a squad look: each man a little different (a beard, a hat, a patched coat), and a loose formation when they stand.
+- **Ribald Gun Team** (`ribald`): the Arbalest doll (`src/pixel/companiesUnits.ts`). Wants a little multi-barrel cart with two crew, a volley's smoke and flash, and a reload.
+- **Stake** (a sim record, no entity): a stand-in pole and pennant in team colour, drawn in `src/render/Props.ts` from `stakeFlag` (`src/pixel/companies.ts`). A cut stake's pennant is greyed. Wants a proper flag that a foe pulls down, and a planting animation.
+- **Pavise** (`wall`): the old Stockade art. Wants a big shield on a stake.
+- **HQ Camp** (`hall`): the old Company Camp.
+- **Marks not drawn:** the green cover shield over a man in cover, the suppressed and pinned marks (and a pinned pose: flat on the ground), the retreat flag over a squad running home, a refill sparkle as a man is bought back.
+- **Chevrons:** squads still wear the old rank pips (`pipCanvas`), not chevrons.
+- **Minimap:** no tint for held sectors; stakes don't show at all.
+- **Call-ins:** the barrage reuses the shared explosion and `boom`. It wants a whistle in the warning, and shells falling at an angle. The Outrider sweep's sight circle shows nothing on the map.
+- **Icons:** Retreat reuses `return`, the Contract buttons reuse `skill`, and the Renown icon in the top bar is a quick SVG star in `src/ui/topbar.ts`.

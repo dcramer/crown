@@ -14,8 +14,8 @@
  *    And the Wellwrought grid: a barracks powered only through a conduit, training, while soldiers cut
  *    the conduit and a Tender raises it again (with Ashlar calling the storm and a wrought being mended);
  *    then Ashlar falls, shatters and puts the whole grid out for 90 s. Played once as each side.
- *    And a Free Companies skirmish (bounty, shares, a camp packed up and set up again, caltrops, a priced
- *    foe), played once as each side.
+ *    And a Company of Zeroes skirmish (squads, a stake planted, bounty and chevrons, Retreat, a camp packed up
+ *    and set up again, a Siege Contract's barrage, a Ribald Gun pinning, a priced foe), played once as each side.
  *    And veins running dry (src/determinismVeins.ts), played once as each side.
  *    And the Rimebound at home (rime spread, chill and Frozen, a whiteout, Long Winter), likewise as each side.
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
@@ -238,12 +238,14 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const hom0 = await play(host, online, fight, driveHomages, false, say('map homages: as side 0'), stageHomages);
   const hom1 = await play(host, { ...online, localTeam: 1 }, fight, driveHomages, false, say('map homages: as side 1'), stageHomages);
   // 1d: the Free Companies: a company fights Lionguard soldiers for bounty and shares, while the camp's
-  // hall packs into a wagon and sets up again further off, a camp hand scatters caltrops, a tallyman
-  // prices a foe, Captain Nell levels and picks skills, and the Second Bridge Company is called in
+  // hall packs into a wagon and sets up again further off, a squad stakes a vein and another retreats, a tallyman
+  // prices a foe, Captain Nell levels and picks skills, and a Siege Contract's barrage is called in
   const company: GameOptions = { ...online, faction: 'coin', enemyFaction: 'crown' };
   const muster = (g: Game) => {
     const h = g.players[0].buildings[0];
-    for (let i = 0; i < 10; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 0, 'coin', h.cx + 12 + (i % 5) * 1.5, h.cz + Math.floor(i / 5) * 1.5);
+    // (squads: each man brings his mates, Company.ts)
+    for (let i = 0; i < 4; i++) g.companies.company.muster(g.spawnUnit((['melee', 'ranged', 'ribald', 'melee'] as const)[i], 0, 'coin', h.cx + 12 + i * 2, h.cz), null);
+    g.companies.company.renown[0] = 1000;
     g.spawnUnit('caster', 0, 'coin', h.cx + 10, h.cz + 4).mana = 200;
     for (let i = 0; i < 8; i++) g.spawnUnit(i % 2 ? 'melee' : 'ranged', 1, 'crown', h.cx + 26 + (i % 4) * 1.5, h.cz + Math.floor(i / 4) * 1.5);
     // Captain Nell rides with them, carrying Old Colours; a Counting House stands to call in the Second Bridge Company
@@ -262,7 +264,10 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     const tally = p.units.find((u) => !u.dead && u.key === 'caster');
     if (g.frameNo === 30 && foe) g.apply(0, moveCmd(soldiers, foe.pos.x, foe.pos.z, 'attackMove'));
     if (g.frameNo === 40 && tally && foe) g.apply(0, orderCmd([tally], { type: 'cast', spell: 'appraise', target: foe }));
-    if (g.frameNo === 50 && worker && foe) g.apply(0, orderCmd([worker], { type: 'cast', spell: 'caltrops', x: foe.pos.x, z: foe.pos.z }));
+    if (g.frameNo === 20) g.apply(0, { k: 'contract', c: 'siege' });
+    if (g.frameNo === 50 && soldiers[0]) g.apply(0, { k: 'retreat', u: [soldiers[0].id] });
+    const vein = g.entities.find((e) => e instanceof Building && e.key === 'goldmine' && !e.dead && e.gold > 0 && !g.companies.company.stakeOn(e));
+    if (g.frameNo === 55 && worker && vein) g.apply(0, orderCmd([worker], { type: 'move', x: vein.pos.x + 4, z: vein.pos.z }));
     if (g.frameNo === 60 && hall) g.apply(0, { k: 'pack', b: hall.id });
     if (g.frameNo === 70 && foe) g.apply(0, { k: 'callin', x: foe.pos.x, z: foe.pos.z });
     const offer = g.companies.nell.offer(0);
@@ -487,7 +492,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Night Elms ambush at night, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('veins running dry, a works razed mid-draw, either side watching', vein0, vein1), compare('the Gnash: the field, the sidebar short of power, a capture, the Stealth Boar, the Prophet back, either side watching', gn0, gn1), compare('Rimeswarm frost, larvae, morphs and burrow, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Night Elms ambush at night, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Company of Zeroes: squads, a stake, Retreat, pack-up, Nell, a Contract and its barrage', co0, co1), compare('veins running dry, a works razed mid-draw, either side watching', vein0, vein1), compare('the Gnash: the field, the sidebar short of power, a capture, the Stealth Boar, the Prophet back, either side watching', gn0, gn1), compare('Rimeswarm frost, larvae, morphs and burrow, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
       name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
       ok: drawLeaks.frames > 0 && drawLeaks.first === null,
       frames: drawn.hashes.length * HASH_EVERY,

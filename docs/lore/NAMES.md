@@ -27,7 +27,7 @@ already fit the lore and keeps the player's muscle memory.
 | `wild` | The Thornwild | ✱ **The Night Elms** | Night Elms | The old wood that walks after dark: Whisps, Sentinels and druids who grow their halls, uproot them, and own the night. |
 | `well` *(planned)* | — | The Wellwrought | Wellwrought | The Wellwrights' stone-and-bronze machines, still keeping the wells, led by the few who refused to drink. |
 | `rime` | — | The Rimeswarm | Rimeswarm | The White Stair clan, who gave their warmth to the Overmaw and are hatched again from its Maws: patient, many, and the ground freezes where they stand. |
-| `coin` *(planned)* | — | The Free Companies | Companies | Lairbreaker companies under Orm's charter: fast, greedy, paid by the head, and gone by sunset. |
+| `coin` | — | The Company of Zeroes | Company | Lairbreaker companies under Orm's charter, by the squad: a day-hire is a zero, which is what the ledger shows when he doesn't come back. |
 
 ---
 
@@ -141,15 +141,16 @@ The player is **the Speaker**, who speaks for the Overmaw. Quiet, slow, never cr
 | `hild` | Hild, Queen of Shards | Sees only the warmth of the living, very clearly. The only one of them who still seems sad. Foes frozen: all of them, eventually. |
 | `hand` | The Overmaw's Hand | Something that has watched the board for a long time, reaching in to take a turn. It can't stand off the rime, and it hates the storm. |
 
-### The Free Companies
+### The Company of Zeroes (the Free Companies)
 
-The player is the **Paymaster**, addressed "boss". Banter in prices ("What's it pay?" "Half now, half after." "That's extra."). Names are a given name and a company nickname: Nell Fourteen-Shares, Tam Twice-Paid, Big Odo, Joss Ninepence. Spells: **Appraise**, **Pay the Wounded**, **Writ of Seizure**, **Caltrops**; the captain's **Double Pay**, **Mounted Charge**, **Hire Watch**, **Last Contract**.
+The player is the **Paymaster**, addressed "boss". Banter in prices ("What's it pay?" "Half now, half after." "That's extra."). Names are a given name and a company nickname: Nell Fourteen-Shares, Tam Twice-Paid, Big Odo, Joss Ninepence. Their gold is **Manpower** and their aether **Munitions** (the HUD's words); call-ins cost **Renown**, earned by kills. They hold the map by **stakes** (flags), and sign one **Contract** a game: the **Lairbreaker Contract** (call-in: the Second Bridge Company), the **Siege Contract** (a Powder Battery barrage) or the **Riders' Contract** (an Outrider run). Spells: **Appraise**, **Pay the Wounded**, **Writ of Seizure**; the captain's **Double Pay**, **Mounted Charge**, **Hire Watch**, **Last Contract**.
 
 | Key | Name | Flavour |
 |---|---|---|
-| `worker` | Camp Hand | Cooks, carters and the ones who know which wagon has the ale. Packs anything by sunset. |
-| `melee` | Sellsword | Cheap, brittle and ambitious. Asks for a raise at Silver rank. |
-| `ranged` | Arbalest | A heavy crossbow and the patience to wind it. Punches through plate. |
+| `worker` | Pikeneers | Three to a squad: they dig, carry, plant the stakes and the Pavises, and know which wagon has the ale. |
+| `melee` | Triflemen | Four to a squad, paid a trifle each. Cheap, brittle and ambitious. Asks for a raise at the second chevron. |
+| `ranged` | Arbalest Team | Three heavy crossbows and the patience to wind them. Punches through plate. |
+| `ribald` | Ribald Gun Team | A cart of little barrels that all go off at once. Nobody is hit much; nobody stands up either. |
 | `cavalry` | Outrider | Shoots on the move and never stays. The company's favourite raider. |
 | `siege` | Powder Cart | A gun on a wagon. Unlimbers, fires, limbers, leaves. |
 | `caster` | Tallyman | Orm's priest and the company's accountant. Works miracles, if you pay. |
@@ -297,12 +298,10 @@ No stone walls: walls don't pack.
 
 | Key | Name | Flavour |
 |---|---|---|
-| `hall` | Company Camp | Tents, a strongbox and a sign-up table. Packs by sunset. |
+| `hall` | HQ Camp | Tents, a strongbox and a sign-up table. Packs by sunset. |
 | `keep` | Fortified Camp | The same tents, with a ditch. |
 | `castle` | Counting House | A fortified tent with a very large lock. A company that holds one has credit. |
 | `farm` | Cook Tent | Stew for four. Always four. |
-| `mineworks` | Claim | A staked claim, not a holding. Pays less, and the tallyman checks. |
-| `leywell` | Ley Tap | A tap hammered into the ley stones. Somewhere an Undrunk weeps. |
 | `barracks` | Muster Post | A table, a ledger and a queue. |
 | `mill` | Bolt Yard | Crossbow bolts by the barrel, priced by the dozen. |
 | `smith` | Armourer's Wagon | An anvil on wheels. Mind the brakes. |
@@ -311,7 +310,8 @@ No stone walls: walls don't pack.
 | `aviary` | Drake Pens | Drakes for hire, by the day or the war. |
 | `workshop` | Powder Store | Stand well back. Further. |
 | `tower` | Watch Wagon | An arrow tower on wheels. Packs up like everything else. |
-| `wall` | Stockade | Not a wall: a wall doesn't pack. This packs, just about. |
+| `wall` | Pavise | A big shield on a stake, planted where the squad will stand. Not a wall: a wall doesn't pack. |
+| (stake) | Stake | A pennant on a pole: this is ours, and it pays while the chain to the HQ holds. |
 
 ### Sites of the Vale (every people)
 
