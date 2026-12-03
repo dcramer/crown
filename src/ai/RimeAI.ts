@@ -94,7 +94,7 @@ export class RimePlan extends Plan {
     return this.p.buildings.filter((b) => b.built && !b.dead && isSeat(b.key));
   }
 
-  /** Overlorns carry their supply: one hatches ahead of need, never more than two at once. */
+  /** Overlorns carry their supply: one hatches ahead of need (six a Maw, as Hild spawns more larvae), never more than two at once. */
   override supply() {
     const p = this.p;
     if (p.foodCap >= 200) return true;
@@ -102,7 +102,7 @@ export class RimePlan extends Plan {
     let hatching = 0;
     for (const b of maws) for (const q of b.queue) if (q.key === 'scout') hatching++;
     const lord = unitDef(p.faction, 'scout');
-    if (hatching >= 2 || p.foodCap - p.foodUsed + hatching * (lord.feeds ?? 8) >= 4 + maws.length * 4) return true;
+    if (hatching >= 2 || p.foodCap - p.foodUsed + hatching * (lord.feeds ?? 8) >= 6 + maws.length * 6) return true;
     const maw = maws.find((b) => b.larvae > 0) ?? maws[0];
     if (maw && this.core.canSpend(lord.cost)) maw.enqueue('unit', 'scout');
     return true;
@@ -239,15 +239,14 @@ export class RimePlan extends Plan {
     for (const u of p.units) {
       if (u.dead || u.hidden || u.order.type === 'cast') continue;
       if (u.key === 'hild') {
+        // more larvae at a Maw that's run out: near home with no foe about she needn't keep Long Winter's aether back,
+        // only a tumour's
+        const calm = !u.target && this.foes(u.pos, 10 * TILE, u.team) === 0;
+        const maw = calm && u.mana >= cost('spawnlarvae') + cost('tumour') ? this.maws().find((b) => b.larvae <= 0 && b.distTo(u.pos.x, u.pos.z) < 20 * TILE) : undefined;
+        const tumour = u.mana >= cost('longwinter') + cost('tumour') ? this.tumourAt(u) : null;
         if (u.mana >= cost('longwinter') && this.foes(u.pos, RIME.longWinter * TILE, u.team) >= 3) u.command({ type: 'cast', spell: 'longwinter', x: u.pos.x, z: u.pos.z });
-        else if (u.mana >= cost('longwinter') + cost('tumour') && this.tumourAt(u)) {
-          const at = this.tumourAt(u)!;
-          u.command({ type: 'cast', spell: 'tumour', x: at.x, z: at.z });
-        } else if (u.mana >= cost('longwinter') + cost('spawnlarvae')) {
-          // spare aether at home: more larvae at the nearest Maw that's short
-          const maw = this.maws().find((b) => b.larvae < 2 && b.distTo(u.pos.x, u.pos.z) < 8 * TILE);
-          if (maw) u.command({ type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz });
-        }
+        else if (tumour) u.command({ type: 'cast', spell: 'tumour', x: tumour.x, z: tumour.z });
+        else if (maw) u.command({ type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz });
         continue;
       }
       if (u.key !== 'caster') continue;

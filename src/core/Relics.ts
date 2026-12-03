@@ -33,18 +33,25 @@ const isMonk = (u: Unit) => u.faction === 'crown' && u.key === 'caster' && u.tea
 export const carriesRelic = (g: Game, u: Unit) => states.get(g)?.carried.has(u) ?? false;
 export const relicsAt = (g: Game, b: Building) => states.get(g)?.housed.get(b) ?? 0;
 
-/** Two mirrored relics where an Empire side plays, away from every seat. */
+/** Two mirrored relics where an Empire side plays, away from every seat and reachable on foot from each. */
 export function seedRelics(g: Game) {
   if (!g.players.some((p) => p.faction === 'crown')) return;
   const m = g.map;
   const seats = g.players.flatMap((p) => p.buildings.filter((b) => !b.dead && b.def.seat));
+  // (and a Monk can walk to it from every seat: woods can close off a buildable pocket)
+  const walks = (tx: number, tz: number) =>
+    seats.every((h) => {
+      const path = g.landPath.find(h.cx, h.cz + h.size * TILE, tc(tx), tc(tz));
+      const end = path[path.length - 1];
+      return !!end && dhypot(end.x - tc(tx), end.z - tc(tz)) <= 2 * TILE;
+    });
   const ok = (tx: number, tz: number) => m.buildable(tx, tz) && !seats.some((h) => dhypot(h.cx - tc(tx), h.cz - tc(tz)) < 40 * TILE);
   for (let tries = 0; tries < 80; tries++) {
     const tx = 8 + Math.floor(srand() * (N - 16)),
       tz = 8 + Math.floor(srand() * (N - 16));
     const mx = N - 1 - tx,
       mz = N - 1 - tz;
-    if (!ok(tx, tz) || !ok(mx, mz) || dhypot(tx - mx, tz - mz) < 30) continue;
+    if (!ok(tx, tz) || !ok(mx, mz) || dhypot(tx - mx, tz - mz) < 30 || !walks(tx, tz) || !walks(mx, mz)) continue;
     g.spawnBuilding('relic', NEUTRAL, 'crown', tx, tz, true);
     g.spawnBuilding('relic', NEUTRAL, 'crown', mx, mz, true);
     return;

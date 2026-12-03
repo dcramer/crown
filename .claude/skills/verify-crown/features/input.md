@@ -7,7 +7,7 @@ In a battle the player selects what they click, as it is drawn: a unit's head, r
 - `click-units`: a click on any opaque pixel of a unit's sprite (grown an art pixel, so a spear tip catches) selects it, at the default zoom (scale 3); a unit too small to hit gets a box of at least 10 art pixels. Code: `src/ui/hitbox.ts`, `Input.pick`.
 - `box-select`: a box overlapping a unit's drawn box takes it (it once needed one centre point inside). Code: `Input.boxSelect`.
 - `hover`: the hover name and cursor use the same pick.
-- `wall-line`: every people with walls (Lionguard Stone Wall, Tuskborn Palisade, Thornwild Bramble Hedge, Wellwrought Coping Wall, Rimebound Ice Wall; the Free Companies have none). The selected workers split the line into runs and queue their segments. Code: `Input.updateLine`, `Input.layLine`.
+- `wall-line`: every people with walls (Empire Stone Wall, Tuskborn Palisade, Night Elms Bramble Hedge, Council Coping Wall, Rimeswarm Ice Wall; the Free Companies have none). The selected workers split the line into runs and queue their segments. Code: `Input.updateLine`, `Input.layLine`.
 - `input-audit`: a unit in front of a building over its art, a unit under it, minimap right-click with Shift and with a barracks selected, an attack-move aimed at the minimap, Shift-placed farms refusing an overlap.
 - `hitboxes`: `?hitboxes` on any battle URL (or on the title, carried into the battle) draws every unit's hit pixels and box over the HUD.
 
@@ -35,5 +35,5 @@ Preconditions:
 - Coordinates are worked out from the sprite sheet's own pixels and the camera (`drawn()` in the helper), not from the game's picking, so a journey can catch a hit box drawn in the wrong place.
 - The viewport is 1600×900, which is scale 3, the 1080p default. At another scale the pixel sizes change, but the journeys still hold.
 - Flyers animate in place. A click is aimed at the frame read just before it, and the one-pixel growth covers the next frame.
-- A card holds eight buildings (the ninth slot is Cancel). A people with nine basic buildings loses the last one's button; the Lionguard's wall moved to the advanced card for this.
+- A card holds eight buildings (the ninth slot is Cancel). A people with nine basic buildings loses the last one's button; the Night Elms' wall sits on the advanced card for this.
 - The rally point, the minimap's aimed orders and the hover cursor in watch mode aren't covered for every mode: a click on the minimap with Move or Patrol aimed is untested.

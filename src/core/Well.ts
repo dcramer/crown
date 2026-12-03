@@ -470,11 +470,11 @@ export function callStorm(g: Game, caster: Unit) {
   if (g.isVisible(caster)) g.fx.magicBurst(tmp, AETHER, 30);
 }
 
-/** Cisterns set to refine (the `refine` command): gold in, aether out, every economy tick. */
+/** Cisterns and Wellhouses set to refine (the `refine` command; Fabricate): gold in, aether out, every economy tick. */
 const refining = new WeakSet<Building>();
 export const isRefining = (b: Building) => refining.has(b);
 export function setRefining(b: Building, on: boolean) {
-  if (b.key !== 'leywell' || b.faction !== 'well') return 'Only a Cistern refines';
+  if ((b.key !== 'leywell' && !isSeat(b.key)) || b.faction !== 'well') return 'Only a Cistern or a Wellhouse refines';
   if (on) refining.add(b);
   else refining.delete(b);
   return null;

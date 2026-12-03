@@ -201,10 +201,10 @@ const selected = (page) => page.evaluate(() => window.game.selection.map((e) => 
 
 /** Wall names and which build menu holds them, for each people that raises walls (defs.ts BUILD_MENU). */
 const WALLS = [
-  ['Lionguard', 'Stone Wall', 'Advanced'],
+  ['Empire', 'Stone Wall', 'Basic'],
   ['Tuskborn', 'Palisade', 'Basic'],
-  ['Thornwild', 'Bramble Hedge', 'Advanced'],
-  ['Wellwrought', 'Coping Wall', 'Basic'],
+  ['Night Elms', 'Bramble Hedge', 'Advanced'],
+  ['Council', 'Coping Wall', 'Basic'],
   ['Rimeswarm', 'Ice Wall', 'Basic'],
 ];
 const WALL_RUN = 8;
@@ -826,7 +826,7 @@ const JOURNEYS = {
   },
   async 'click-units'(j) {
     await j.page.goto(`${j.url}/?hitboxes`, { waitUntil: 'commit' });
-    await battleAs(j, 'Lionguard');
+    await battleAs(j, 'Empire');
     // foot, ranged, mounted, the champion, a caster, siege; a flyer and the scout (air) a row south; a hare
     const kinds = [['melee', -21, 0], ['ranged', -15, 0], ['cavalry', -9, 0], ['lionknight', -2, 0], ['caster', 5, 0], ['siege', 11, 0], ['air', -12, 12], ['scout', 0, 12], ['critter', 12, 12, true]];
     const st = await stage(j.page, kinds);
@@ -852,7 +852,7 @@ const JOURNEYS = {
   },
   async 'box-select'(j) {
     await j.page.goto(`${j.url}/?hitboxes`, { waitUntil: 'commit' });
-    await battleAs(j, 'Lionguard');
+    await battleAs(j, 'Empire');
     const st = await stage(j.page, [['lionknight', -6, 0], ['air', 2, 1], ['melee', 10, 0]]);
     await frames(j.page, 8);
     const [tall, fly, foot] = await Promise.all(st.ids.map((id) => drawn(j.page, id)));
@@ -882,7 +882,7 @@ const JOURNEYS = {
   async 'input-audit'(j) {
     const page = j.page;
     await page.goto(`${j.url}/?hitboxes`, { waitUntil: 'commit' });
-    await battleAs(j, 'Lionguard');
+    await battleAs(j, 'Empire');
     // scaffolding: a halberdier in front of the hall (over its art), a serf inside its footprint (under it), a finished barracks
     const st = await page.evaluate(() => {
       const g = window.game, p = g.players[g.localTeam];
@@ -946,7 +946,7 @@ const JOURNEYS = {
     j.expect(!!spot, 'found room for two farms side by side');
     if (spot) {
       await page.click('.card .cmd[data-cmd="Build Basic Structure"]');
-      await page.click('.card .cmd[data-cmd="Build Farm"]');
+      await page.click('.card .cmd[data-cmd="Build House"]'); // the Empire's farm
       const at = (tx) => page.evaluate(([x, z]) => { const v = window.input.toScreen(new window.game.camera.position.constructor(x, 0, z)); return { x: Math.round(v.x), y: Math.round(v.y) }; }, [(tx + 1) * 2, (spot.tz + 1) * 2]);
       await page.keyboard.down('Shift');
       for (const tx of [spot.tx, spot.tx + 1, spot.tx + 2]) {

@@ -3,7 +3,7 @@
  * veins taken on a schedule, the people's opening and tech, tiers, research, and gold that piles up
  * turned into production. It holds back gold only for something planned.
  */
-import { isSeat, BUILD_MENU, RESEARCH, VEIN, buildingDef, unitDef, NEUTRAL, type BuildingKey, type Cost } from '../core/defs';
+import { isSeat, BUILD_MENU, RESEARCH, VEIN, REFINE, buildingDef, unitDef, NEUTRAL, type BuildingKey, type Cost } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -153,7 +153,7 @@ export class Economy {
     for (const u of p.units) if (!u.dead && u.isWorker) have++;
     if (this.g.swarm.isMaw(hall)) for (const b of p.buildings) for (const q of b.queue) if (q.key === 'worker') have++;
     if (holding && have >= 6) return;
-    const want = Math.min(40, Math.round((this.crewSlots() + 1) * this.ai.level.workers));
+    const want = Math.min(40, Math.round((this.crewSlots() + 1 + this.ai.plan.builders()) * this.ai.level.workers));
     const cost = unitDef(p.faction, 'worker').cost;
     if (have < want && p.foodUsed < p.foodCap && this.canSpend(cost)) hall.enqueue('unit', 'worker');
   }
@@ -367,18 +367,19 @@ export class Economy {
     }
     // nothing on the list: gold piling up anyway becomes another barracks, then towers' upgrades
     const busy = this.producers().every((b) => !free(b) || b.key !== fk);
-    // (not the Wellwrought: their gold always piles up, and their wrought wait on aether, not on barracks)
-    if (busy && p.faction !== 'well' && this.count(fk) < (this.ai.diff === 'easy' ? 2 : 9) && p.gold - this.reserve.gold > 1500) go(fk, this.spotFor(fk, hall));
+    if (busy && this.count(fk) < (this.ai.diff === 'easy' ? 2 : 9) && p.gold - this.reserve.gold > 1500) go(fk, this.spotFor(fk, hall));
     this.upgradeTowers();
   }
 
   /**
-   * How many barracks the income keeps busy: one for about 30 gold a second; for the Wellwrought, whose wrought
-   * are bought with aether, one for about 3 aether a second (gold piles up there with nothing to buy).
+   * How many barracks the income keeps busy: one for about 30 gold a second; for the Council, whose wrought
+   * wait on aether, one for about 3 aether a second, counting what their Cisterns can refine.
    */
   private productionIncome() {
     const p = this.p;
-    return p.faction === 'well' ? Math.max(1, Math.floor(p.income.oil / 3)) : Math.floor(p.income.gold / 30);
+    if (p.faction !== 'well') return Math.floor(p.income.gold / 30);
+    const cisterns = this.count('leywell');
+    return Math.max(1, Math.floor((p.income.oil + Math.min(cisterns * REFINE.aether, (p.income.gold * REFINE.aether) / REFINE.gold)) / 3));
   }
 
   /** The supply building we need now, or null. */
