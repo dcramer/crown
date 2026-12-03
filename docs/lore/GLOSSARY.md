@@ -140,7 +140,7 @@ mechanic's name unless a building or spell is already named for them.
 | **Kesk, the Lender** | God of death and debts; patron of hexers. | Kesk's Loan (necromancy: the Borrowed Dead), Kesk's Flies. |
 | **Orm, the Tally** | God of coin, mines and contracts. His priests are **tallymen**. | Gold, tribute. |
 | **Thurl, the Warden of the Sky** | Storm god who fights the Cold. | Ley storms. |
-| **The Gloaming Hart** | The Night Elms' not-a-god of the Gloam, the long dark. | The Priestess of the Gloam, Starfell, Moonwells, Standing Stones. |
+| **The Gloaming Hart** | The Night Elms' not-a-god of the Gloam, the long dark. | The Priestess of the Gloam, Starfell, Moonwells, the Altar of Elderly. |
 | **The Kilnwrights** | The world's makers, long gone. | Menu and campaign text only. Keep them offstage. |
 | **The Wellwrights** | The vanished people who raised the ley stones and caused the Sundering. | Ruins, ley stones, bridge piers. |
 | **The Cold**, **the Unfired**, **Mouths** | What's outside the world; what lives there; the great ones. | Ley storm flavour; a future outer-threat event or campaign. |

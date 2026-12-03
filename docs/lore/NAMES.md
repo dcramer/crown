@@ -86,7 +86,7 @@ Renamed in their redesign ([factions/thornwild.md](../factions/thornwild.md)): p
 | `ranged` | Thorn Archer | ✱ **Sentinel** | Keeps watch from the boughs all night, every night. |
 | `ranged` + ranger | Glade Stalker | Glade Stalker | You won't see one until it wants you to. |
 | `cavalry` | Elk Rider | ✱ **Hauntress** | Seen at the edge of a wood after dark, then not. Throws a moon-edged glaive, and catches it. |
-| `cavalry` + paladin | Wild Hunter | Wild Hunter | Sworn at the Standing Stones to ride the Hunt. Calls Entangle. |
+| `cavalry` + paladin | Wild Hunter | Wild Hunter | Sworn at the Altar of Elderly to ride the Hunt. Calls Entangle. |
 | `siege` | Stoneroot | ✱ **Mountain Gaunt** | A walking crag, all elbows, that throws what it pulls out of the ground. Eats a tree when it's hurt. The tree does not grow back. |
 | `caster` | Druid | ✱ **Druid of the Talion** | An eye for an eye, a root for a root. Keeper of the grown magic, and of grudges. |
 | `air` | Moss Drake | ✱ **Hippogriff** | Part bird, part horse, all opinion. |
@@ -234,14 +234,14 @@ Every Night Elm building is grown from a seed, grows faster near trees and slowl
 | `farm` | Berry Bower | ✱ **Moonwell** | A pool that gathers moonlight. Feeds six, and mends their own nearby; fills twice as fast after dark. |
 | `barracks` | Hunting Lodge | ✱ **Ancient of Woes** | It remembers every war it has stood in, and trains for the next. |
 | `mill` | Bowyer’s Glade | ✱ **Bowyer's Glade** | Living yew bent into bows. (Straight apostrophe: the pixel font has no curly one.) |
-| `smith` | Thornwright | Thornwright | Clubs, thorns and bark armour. |
-| `stables` | Elk Paddock | Elk Paddock | Great elk, and the wildfolk who can sit on one. |
+| `smith` | Thornwright | ✱ **Haunter's Hall** | Clubs, thorns and bark armour, and the Hauntresses' glaives. (The Hunter's Hall, haunted.) |
+| `stables` | Elk Paddock | ✱ **Nightsabre Den** | Great-cats, and the Hauntresses who can sit on one. |
 | `arcane` | Moonwell Circle | ✱ **Ancient of Lure** | Druids learn the grown magic here. The fey teach the small print. |
 | `aviary` | Drake Hollow | ✱ **Ancient of Wynd** | Hippogriffs roost in its crown. It creaks in any weather. |
 | `tower` | Briar Ward | ✱ **Ancient Prosecutor** | It holds a grudge, and a foe: roots that hold whatever comes too close. |
 | `wall` | Bramble Hedge | Bramble Hedge | Grown, not laid. It heals. |
 | `workshop` | Rot Garden | Rot Garden | Rotblooms and owl scouts. Mind the spores. |
-| `chapel` | Standing Stones | Standing Stones | The oldest rite in the covenant. The Wild Hunt is sworn here. |
+| `chapel` | Standing Stones | ✱ **Altar of Elderly** | The oldest rite in the covenant, kept by the oldest elms in it. The Wild Hunt is sworn here. |
 | `mineworks` | Rootdelve | ✱ **Entangled Vein** | Roots wound down into a gold vein, so tight the gold comes up with them. |
 | `leywell` | Moonwell | ✱ **Wellspring** | A spring on the ley stones, where the ley wells up and the wood drinks it. |
 | `thicket` | Thicket | Thicket | A druid's wall of thorns, gone in half a minute. |
