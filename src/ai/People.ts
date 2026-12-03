@@ -14,7 +14,7 @@ import type { Intel } from './Intel';
 import { TILE } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
 import { knowsSpell } from '../core/Autocast';
-import { plainSinks, type AetherSink } from './Aether';
+import { AETHER, plainSinks, type AetherSink } from './Aether';
 
 export type Diff = 'easy' | 'normal' | 'hard';
 export type Pt = { x: number; z: number };
@@ -134,9 +134,12 @@ export class Plan {
     return 0;
   }
 
-  /** Is more aether wanted? False (the Night Elms with aether banked): no wells claimed or crewed, the hands go to gold. */
+  /**
+   * Is more aether wanted? False: no wells claimed or crewed, the hands go to gold. By default, not while more aether
+   * than the core's bank line (Aether.ts) stands beyond what's saved: gold is then what's short.
+   */
   aetherWanted() {
-    return true;
+    return this.p.oil - this.reserveAether() <= AETHER.over;
   }
 
   /** Gold to keep back for something planned (a champion). */
