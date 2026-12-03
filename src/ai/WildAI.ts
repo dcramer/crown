@@ -24,7 +24,7 @@ const AETHER_BANKED = 800;
 
 const USE = {
   nightWaves: defineUsage({ id: 'ai.nightWaves', about: 'pushes a Night Elm AI set out after dark', people: 'wild', after: 12, min: 0.5 }),
-  trips: defineUsage({ id: 'ai.moonwellTrips', about: 'hurt soldiers a Night Elm AI walked to a Moonwell', people: 'wild', after: 12, min: 0.25 }),
+  trips: defineUsage({ id: 'ai.moonwellTrips', about: 'hurt soldiers a Night Elm AI walked to a Moonwell', people: 'wild', after: 12, min: 0.15 }),
   priestess: defineUsage({ id: 'ai.priestessRaised', about: 'Priestesses a Night Elm AI raised from its gold reserve', people: 'wild', after: 25, min: 0.25 }),
 };
 
