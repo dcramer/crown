@@ -13,8 +13,8 @@ import { TREES, type AncientKind } from './trees';
 const KIND: Partial<Record<BuildingKey, AncientKind>> = { hall: 'strife', keep: 'aches', castle: 'grudges', barracks: 'woes', arcane: 'lure', aviary: 'wynd', tower: 'prosecutor' };
 
 const W = 52,
-  H = 56,
-  FOOT = 53,
+  H = 46,
+  FOOT = 43,
   LEGS = 11;
 
 const bodies = new Map<AncientKind, Pix>();
