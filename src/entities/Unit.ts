@@ -74,6 +74,8 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
 const tmp = new Vec3();
 /** The one empty path every unit at rest shares (a fresh [] each step while engaged was garbage). Never written to. */
 const NO_PATH: readonly PathPoint[] = Object.freeze([]);
+/** What a Petardier picks for itself: a building (Game.canHit). */
+const aBuilding = (e: Entity) => e.kind === 'building';
 const AIR_Y = 2.4;
 
 export class Unit extends Entity {
@@ -637,7 +639,7 @@ export class Unit extends Entity {
     this.scanT -= dt;
     if (this.scanT > 0) return;
     this.scanT = 0.3 + srand() * 0.15;
-    this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround);
+    this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround, this.def.petard ? aBuilding : undefined);
   }
 
   /** Effective attack reach in world units. */

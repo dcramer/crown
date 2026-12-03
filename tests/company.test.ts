@@ -289,6 +289,44 @@ test('the Petardier lights a petard on a building and runs; it goes off after th
   s.dispose();
 });
 
+test('a Petardier short of Munitions waits at its mark, says why once, and lights as soon as they come', () => {
+  const { s, p, hq, co } = company();
+  const said: string[] = [];
+  s.game.notify = (_t, text) => void said.push(text);
+  // (a House: nothing shoots back while it waits)
+  const at = s.site(1, 'farm', hq.cx + 24 * TILE, hq.cz);
+  const house = s.building('farm', 1, at.tx, at.tz);
+  const pet = s.spawn('sapper', 0, house.cx + (house.size / 2 + 1.5) * TILE, house.cz);
+  p.oil = 0;
+  s.order(0, [pet], { type: 'attack', target: house });
+  s.step(10);
+  assert.equal(pet.order.type, 'attack', 'still at its mark');
+  assert.ok(!co.retreating(pet), 'nothing lit');
+  const short = said.filter((t) => t.includes('Munitions'));
+  assert.equal(short.length, 1, `told once in 10 s (${said.join(' | ')})`);
+  p.oil = ZERO.petard.cost;
+  s.until(() => co.retreating(pet), unitDef('coin', 'sapper').cooldown + 1, 'lit once the Munitions came');
+  assert.equal(p.oil, 0, 'paid for it');
+  s.dispose();
+});
+
+test('a petard is for buildings: a Petardier sent at a man refuses, and spends nothing', () => {
+  const { s, p, hq, co } = company();
+  const foe = s.spawn('melee', 1, hq.cx + 20 * TILE, hq.cz);
+  const pet = s.spawn('sapper', 0, foe.pos.x + 1.5 * TILE, foe.pos.z);
+  const oil = p.oil,
+    hp = foe.hp;
+  assert.ok(!s.game.canHit(pet, foe), 'no petard on a man');
+  s.order(0, [pet], { type: 'attack', target: foe });
+  s.step(1);
+  assert.notEqual(pet.order.type, 'attack', 'the order is dropped');
+  s.step(ZERO.petard.fuse + 2);
+  assert.equal(p.oil, oil, 'no Munitions spent');
+  assert.ok(!co.retreating(pet), 'nothing lit, no run');
+  assert.equal(foe.hp, hp, 'and the man unhurt');
+  s.dispose();
+});
+
 test('a Spyglass Balloon over a linked stake makes it an observation post that pays more', () => {
   const { s, co } = company();
   const stake = co.stakes.find((x) => x.team === 0)!;
