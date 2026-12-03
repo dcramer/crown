@@ -82,7 +82,8 @@ function side(a: Ask): Pix {
       l.line(X(x + 3), Y(4), X(x), Y(9), LATH[1]);
     }
     ball(l, X(16.4), Y(1.4), 9.4, 3.4, FELT, 0.2);
-    slab(l, [[X(10), Y(-1.6)], [X(22), Y(-1.6)], [X(23), Y(3.6)], [X(20), Y(2.6)], [X(16), Y(3.8)], [X(12), Y(2.6)], [X(9.4), Y(3.4)]], TEAM, 0.66, 0.4);
+    // (the cloth hangs down over the lattice: a strip along the top read as trim, not as whose yak it is)
+    slab(l, [[X(9.4), Y(-1.6)], [X(22.6), Y(-1.6)], [X(24), Y(7)], [X(21), Y(6)], [X(18), Y(7.6)], [X(15), Y(6.2)], [X(12), Y(7.4)], [X(8.6), Y(6)]], TEAM, 0.68, 0.45);
     for (const x of [11, 21]) l.line(X(x), Y(-1), X(x), Y(10), STRAP[3]);
     // the roof poles out behind, the crown ring hung at the back
     for (const [y0, y1] of [[2, 0], [4, 3]] as const) l.line(X(9), Y(y0), X(-1), Y(y1 - 2), LATH[3]);
@@ -123,7 +124,7 @@ function front(a: Ask, back: boolean): Pix {
         l.line(X(x + 3), Y(26), X(x), Y(18), LATH[1]);
       }
       ball(l, X(0), Y(28), 9.6, 3.6, FELT, 0.2);
-      slab(l, [[X(-6), Y(31)], [X(6), Y(31)], [X(6.6), Y(25)], [X(3), Y(26)], [X(0), Y(24.6)], [X(-3), Y(26)], [X(-6.6), Y(25)]], TEAM, 0.66, 0.4);
+      slab(l, [[X(-6.6), Y(31)], [X(6.6), Y(31)], [X(8.6), Y(21)], [X(4), Y(22.4)], [X(0), Y(20.6)], [X(-4), Y(22.4)], [X(-8.6), Y(21)]], TEAM, 0.68, 0.45);
       for (const sd of [-1, 1]) l.line(X(sd * 7), Y(30), X(sd * 7), Y(18), STRAP[3]);
       if (back) {
         // the crown ring hung on the back of the load, the roof poles bundled through it

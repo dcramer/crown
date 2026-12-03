@@ -37,7 +37,10 @@ export class RimeOverlay {
         void main() {
           // one art pixel at a time, like the terrain under it
           vec2 px = floor(vXZ * ${PPU.toFixed(1)});
-          float f = texture2D(uRime, (px + 0.5) / ${PPU.toFixed(1)} / ${WORLD.toFixed(1)}).r;
+          // looked up through a slow warp of up to two tiles, so the crust creeps out in lobes and tongues: the
+          // grid's own outline, a ring of tiles round the hall, read at 1x as a perfect pale disc laid on the map
+          vec2 warp = (vec2(vnoise(px * 0.018 + 71.0), vnoise(px * 0.018 + 143.0)) - 0.5) * 64.0;
+          float f = texture2D(uRime, (px + warp + 0.5) / ${PPU.toFixed(1)} / ${WORLD.toFixed(1)}).r;
           if (f < 0.02) discard;
           // a ragged, frosted edge: the field cut by two octaves of noise
           float n = vnoise(px * 0.11) * 0.6 + vnoise(px * 0.33) * 0.4;

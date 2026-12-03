@@ -24,7 +24,10 @@ const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   siege: gaunt,
 };
 
-/** Who is on foot: a lit top edge (hood, shoulders, weapon) so a crowd of them reads by shape, not only by cloak. */
+/**
+ * Who is on foot: a lit top edge (crest, shoulders, weapon) so a crowd of them reads by shape, not only by cloak. Half
+ * the usual lift: at full strength their crests and staves went near-white and stood pasted on the night.
+ */
 const FOOT = new Set<string>(['melee', 'ranged', 'caster', 'warden']);
 
 const cache = new Map<string, MWFrames>();
@@ -38,6 +41,6 @@ export function elmsUnitFrames(k: UnitKey, team: number, variant = ''): MWFrames
   if (!p) return null;
   const key = k + team + variant;
   let m = cache.get(key);
-  if (!m) cache.set(key, (m = FOOT.has(k) ? litHats(rigFrames(p, team)) : rigFrames(p, team)));
+  if (!m) cache.set(key, (m = FOOT.has(k) ? litHats(rigFrames(p, team), 0.18) : rigFrames(p, team)));
   return m;
 }

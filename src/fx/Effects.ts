@@ -130,7 +130,9 @@ function scorchTexture() {
       // random pixel error under every fight
       else if (u < 1) {
         if (h((x >> 1) * 7 + (y >> 1) * 13) < 0.7) p.set(x, y, 0x4c3e2e);
-      } else if (u < 1.3 && h((x >> 1) * 11 + (y >> 1) * 5) < 0.22) p.set(x, y, 0x4c3e2e);
+      }
+      // and a lip of thrown earth, paler than the char (char alone read as a dirty smudge under the fight)
+      else if (u < 1.3 && h((x >> 1) * 11 + (y >> 1) * 5) < 0.55) p.set(x, y, h((x >> 1) * 3 + (y >> 1) * 29) < 0.5 ? 0x7a6850 : 0x66563f);
     }
   // blast rays thrown out past the rim
   for (let i = 0; i < 7; i++) {

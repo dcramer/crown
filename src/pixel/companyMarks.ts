@@ -104,10 +104,15 @@ const KEY = (m: Record<string, number>) => m;
 /** Tracers: a hot head, a gold body, an amber tail (bright and warm, which the night grade keeps as a glow). */
 const SHOT = KEY({ o: 0xfff8e0, '=': FUSE[2], '-': FUSE[1] });
 
+/**
+ * In cover: a small heater shield, flat-topped and square-shouldered, its face a mid drab under a lit rim. 7×7.
+ * (Round-topped, tapering, and filled with the ramp's palest steps, it was a white map pin stuck over the squad.)
+ */
 function cover(p: Pix) {
-  p.stamp(0, 0, ['.LLLLL.', 'LLMMMMM', 'LMMMMMD', 'LMMMMMD', '.MMMMD.', '.MMMMD.', '..MMD..', '...D...'], KEY({ L: DRAB[3], M: DRAB[2], D: DRAB[1] }));
+  p.stamp(0, 0, ['LLLLLLL', 'LmmmmmD', 'LmmmmmD', 'LmmmmmD', '.mmmmD.', '..mmD..', '...D...'], KEY({ L: DRAB[2], m: DRAB[1], D: DRAB[0] }));
   // the boss
-  p.set(3, 3, DRAB[3]);
+  p.set(3, 2, DRAB[3]);
+  p.set(4, 3, DRAB[0]);
 }
 
 /** Heads down: a man's eyes under a kettle hat ducked low, two tracers flying over it. 13×8. */
@@ -250,7 +255,7 @@ export function markAtlas(): Pix {
   const a = new Pix(ATLAS_W, ATLAS_H);
   for (let r = 1; r <= 3; r++) put(a, MARK.rank[r], 9, 3 * r + 1, (p) => chevrons(p, r));
   put(a, MARK.rank[4], 9, 9, coin);
-  put(a, MARK.cover, 7, 8, cover);
+  put(a, MARK.cover, 7, 7, cover);
   put(a, MARK.suppressed, 13, 8, suppressed);
   put(a, MARK.pinned, 13, 7, pinned);
   MARK.retreat.forEach((c, f) => put(a, c, 9, 13, (p) => flag(p, f)));
