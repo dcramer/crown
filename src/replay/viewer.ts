@@ -7,13 +7,13 @@
 import { Game, type Lockstep } from '../core/Game';
 import { TEMPO } from '../core/tempo';
 import type { Team } from '../core/defs';
-import { FACTIONS } from '../core/defs';
 import { TEAM_CSS } from '../pixel/palette';
 import { layersOpen } from '../ui/layer';
 import { shell } from '../shell';
 import { clock, FPS, type Playback } from './log';
 import type { Stored } from './store';
 import { drawTimeline, observerPanel } from './observer';
+import { sideShort } from '../ui/sideName';
 
 const SPEEDS = [1, 2, 4, 8];
 
@@ -58,7 +58,7 @@ export function mountViewer(g: Game, pb: Playback, rec: Stored, reopen: (frame: 
   el.className = 'replay-bar';
   // whose sight: all, then each side, cycled on one button in the War Council's ‹ › style (a click
   // steps on, a right-click back) instead of the browser's own dropdown
-  const views: { v: Team | null; name: string; color: string }[] = [{ v: null, name: 'All sight', color: '' }, ...g.players.map((p) => ({ v: p.team, name: `${FACTIONS[p.faction].short}'s sight`, color: TEAM_CSS[p.team] }))];
+  const views: { v: Team | null; name: string; color: string }[] = [{ v: null, name: 'All sight', color: '' }, ...g.players.map((p) => ({ v: p.team, name: `${sideShort(g, p)}'s sight`, color: TEAM_CSS[p.team] }))];
   el.innerHTML = `
     <button class="rp-play" title="Play or pause">❚❚</button>
     <span class="rp-speeds">${SPEEDS.map((s) => `<button data-s="${s}"${s === 1 ? ' class="sel"' : ''}>${s}×</button>`).join('')}</span>

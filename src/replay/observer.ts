@@ -4,8 +4,8 @@
  * the replay) to seek along. Both only read the sim.
  */
 import type { Game } from '../core/Game';
-import { FACTIONS } from '../core/defs';
 import { TEAM_CSS } from '../pixel/palette';
+import { sideShort } from '../ui/sideName';
 import { FPS, type Recording } from './log';
 
 /** The observer panel: one row per side. Call `update` a few times a second. */
@@ -13,7 +13,7 @@ export function observerPanel(g: Game) {
   const el = document.createElement('div');
   el.className = 'replay-obs';
   const head = '<tr><th></th><th title="Gold in hand">Gold</th><th title="Gold and aether a minute">Income</th><th title="Supply used / held">Supply</th><th title="Workers alive">Workers</th><th title="The cost of every soldier standing">Army</th></tr>';
-  el.innerHTML = `<table>${head}${g.players.map((p) => `<tr data-t="${p.team}"><td style="color:${TEAM_CSS[p.team]}">${FACTIONS[p.faction].short}</td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</table>`;
+  el.innerHTML = `<table>${head}${g.players.map((p) => `<tr data-t="${p.team}"><td style="color:${TEAM_CSS[p.team]}">${sideShort(g, p)}</td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</table>`;
   const rows = g.players.map((p) => [...el.querySelectorAll<HTMLElement>(`tr[data-t="${p.team}"] td`)].slice(1));
   const n = (v: number) => Math.round(v).toLocaleString();
   return {

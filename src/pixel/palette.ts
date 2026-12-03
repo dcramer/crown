@@ -125,6 +125,10 @@ export const bayer = (x: number, y: number) => BAYER4[(y & 3) * 4 + (x & 3)];
 export const TEAM_CSS: readonly string[] = CB
   ? ['#3a7cc4', '#bc4e4e', '#e0c440', '#3aa89a', '#d8d0bc', '#b0601c', '#b04cb0', '#40404a', '#b1b1b1']
   : ['#3a7cc4', '#bc4e4e', '#dcc424', '#30b660', '#7a44c0', '#e06a18', '#c43c9c', '#18a4b0', '#b1b1b1'];
+/** Each seat's colour by name, to tell two sides of one people apart (ui/sideName.ts). */
+export const TEAM_NAMES: readonly string[] = CB
+  ? ['Blue', 'Red', 'Yellow', 'Teal', 'White', 'Rust', 'Purple', 'Black', 'Grey']
+  : ['Blue', 'Red', 'Yellow', 'Green', 'Violet', 'Orange', 'Pink', 'Teal', 'Grey'];
 
 /** CPU copy of the screen grade (render/Renderer.ts), for HUD canvases: minimap, portraits. */
 export function grade(r: number, g: number, b: number): [number, number, number] {

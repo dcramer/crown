@@ -13,7 +13,7 @@ import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc, tableOf } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc, tableOf } from '../core/defs';
 import { CRAWL, RANKS } from '../core/Companies';
 import { CONTRACTS, CONTRACT_KEYS, ZERO } from '../core/Company';
 import { drawStakes } from './stakeMap';
@@ -36,6 +36,7 @@ import { N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import { orderCmd } from '../core/Commands';
 import { pauseControl } from './pause';
+import { sideName, sideShort } from './sideName';
 import { drawWaypoints } from './Waypoints';
 import { FieldBars, hpColor } from './fieldBars';
 import { ProdTab, queueRows, queuesKey, showsQueues } from './prodTab';
@@ -470,7 +471,7 @@ export class HUD {
     this.applyTheme(this.me.faction);
     if (this.sideBtn && this.sideKey !== team) {
       this.sideKey = team;
-      this.sideBtn.innerHTML = `<img src="${crest(this.me.faction, this.me.team)}" alt=""/><span>${FACTIONS[this.me.faction].short}</span>`;
+      this.sideBtn.innerHTML = `<img src="${crest(this.me.faction, this.me.team)}" alt=""/><span>${sideShort(this.game, this.me)}</span>`;
       this.sideBtn.style.setProperty('--team', TEAM_CSS[team]);
     }
   }
@@ -895,7 +896,7 @@ export class HUD {
     g.players.slice(0, 8).forEach((p, i) => {
       out[i] = {
         icon: crest(p.faction, p.team),
-        title: `Watch the ${FACTIONS[p.faction].short}`,
+        title: `Watch the ${sideShort(g, p)}`,
         key: String(i + 1),
         desc: p.defeated ? 'Beaten.' : `Look at their seat, and show their purse and work on the board.`,
         enabled: !p.defeated,
@@ -1016,7 +1017,7 @@ export class HUD {
     this.info.innerHTML = `<div class="obs n${Math.min(rows.length, 5)}"><span class="obs-h">${head.map((h) => { const [l, sh] = h.split('|'); return sh ? `<i><span class="hl">${l}</span><span class="hs">${sh}</span></i>` : `<i>${l}</i>`; }).join('')}</span>${rows
       .map(
         ({ p, cells, making, forces }) =>
-          `<span class="obs-r${p.team === this.watchedTeam ? ' on' : ''}${p.defeated ? ' out' : ''}" style="--team:${TEAM_CSS[p.team]}"><i class="obs-who"><img src="${crest(p.faction, p.team)}"/>${FACTIONS[p.faction].short}</i>${cells.map((c) => `<b>${c}</b>`).join('')}<i class="obs-mk">${making.map((b) => `<img src="${icon(b)}"/>`).join('')}</i><i class="obs-mk">${forces.map(({ u, n }) => `<img src="${cmdIcon('unit', u.key, u.faction, u.team as Side, 'sm')}"/><small>${n}</small>`).join('')}</i></span>`,
+          `<span class="obs-r${p.team === this.watchedTeam ? ' on' : ''}${p.defeated ? ' out' : ''}" style="--team:${TEAM_CSS[p.team]}"><i class="obs-who"><img src="${crest(p.faction, p.team)}"/>${sideShort(g, p)}</i>${cells.map((c) => `<b>${c}</b>`).join('')}<i class="obs-mk">${making.map((b) => `<img src="${icon(b)}"/>`).join('')}</i><i class="obs-mk">${forces.map(({ u, n }) => `<img src="${cmdIcon('unit', u.key, u.faction, u.team as Side, 'sm')}"/><small>${n}</small>`).join('')}</i></span>`,
       )
       .join('')}</div>`;
   }
@@ -1837,12 +1838,12 @@ export class HUD {
     const why = won
       ? many
         ? 'The last banner standing is yours.'
-        : `${foe.surrendered ? `${FACTIONS[foe.faction].name} yield.` : `${FACTIONS[foe.faction].name} are broken.`}`
-      : `${FACTIONS[me.faction].name} have fallen.`;
+        : `${foe.surrendered ? `${sideName(g, foe)} yield.` : `${sideName(g, foe)} are broken.`}`
+      : `${sideName(g, me)} have fallen.`;
     const table = many
-      ? `<table><tr><th></th>${g.players.map((p) => `<th style="color:${TEAM_CSS[p.team]}">${FACTIONS[p.faction].short}${p === me && !g.opts.spectate ? ' (you)' : ''}</th>`).join('')}</tr>
+      ? `<table><tr><th></th>${g.players.map((p) => `<th style="color:${TEAM_CSS[p.team]}">${sideShort(g, p)}${p === me && !g.opts.spectate ? ' (you)' : ''}</th>`).join('')}</tr>
         ${names.map((n, r) => `<tr><td>${n}</td>${g.players.map((p) => `<td class="num">${stat(p)[r].toLocaleString()}</td>`).join('')}</tr>`).join('')}</table>`
-      : `<table><tr><th></th><th style="color:${TEAM_CSS[0]}">${FACTIONS[a.faction].short}</th><th></th><th style="color:${TEAM_CSS[1]}">${FACTIONS[b.faction].short}</th></tr>
+      : `<table><tr><th></th><th style="color:${TEAM_CSS[a.team]}">${sideShort(g, a)}</th><th></th><th style="color:${TEAM_CSS[b.team]}">${sideShort(g, b)}</th></tr>
       ${names
         .map((n, r) => [n, stat(a)[r], stat(b)[r]] as const)
         .map(([n, x, y]) => `<tr><td>${n}</td><td class="num">${x.toLocaleString()}</td><td class="bars"><div class="b0" style="width:${(x / Math.max(1, x, y)) * 100}%"></div><div class="b1" style="width:${(y / Math.max(1, x, y)) * 100}%"></div></td><td class="num">${y.toLocaleString()}</td></tr>`)
@@ -1851,10 +1852,10 @@ export class HUD {
     // watching, the tally names who won: the seat the camera sat behind isn't "you"
     const victors = g.players.filter((p) => !p.defeated);
     const v = victors[0];
-    const head = g.opts.spectate ? (v ? `${victors.map((p) => FACTIONS[p.faction].short).join(' and ')} ${victors.length > 1 ? 'Win' : 'Wins'}` : 'No One Wins') : won ? 'Victory' : 'Defeat';
-    const sub = g.opts.spectate ? (v ? `${FACTIONS[v.faction].name} hold the field. ${ENDINGS[v.faction].victory}` : 'Every side is broken.') : `${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat}`;
+    const head = g.opts.spectate ? (v ? `${victors.map((p) => sideShort(g, p)).join(' and ')} ${victors.length > 1 ? 'Win' : 'Wins'}` : 'No One Wins') : won ? 'Victory' : 'Defeat';
+    const sub = g.opts.spectate ? (v ? `${sideName(g, v)} hold the field. ${ENDINGS[v.faction].victory}` : 'Every side is broken.') : `${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat}`;
     const el = h('div', `modal end ${won || g.opts.spectate ? 'won' : 'lost'}`);
-    const verdict = `<h1>${head}</h1><p class="sub">${sub} Time ${m}:${String(s).padStart(2, '0')}</p>${many || g.opts.spectate ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, FACTIONS[(won ? foe : me).faction].short)} ${hadHelp(foe.harvestBonus)}</p>`}`;
+    const verdict = `<h1>${head}</h1><p class="sub">${sub} Time ${m}:${String(s).padStart(2, '0')}</p>${many || g.opts.spectate ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, sideShort(g, won ? foe : me))} ${hadHelp(foe.harvestBonus)}</p>`}`;
     el.innerHTML = `<div class="panel wide end-board">${endHeroHtml(g, verdict)}<div class="end-body">${keyMomentsHtml(g)}<div class="end-main">${endTabsHtml(table)}</div></div><div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again" class="primary">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
     // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
     this.closeMenu();
@@ -2144,7 +2145,7 @@ function groupSums(sel: Entity[]) {
 /** Whose it is, as the selection card names it. */
 function ownerOf(g: Game, e: Entity) {
   if (e.team === NEUTRAL) return (e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed';
-  return `${FACTIONS[g.players[e.team].faction].short}${e.team !== g.localTeam && g.allied(e.team, g.localTeam) ? ' (ally)' : ''}`;
+  return `${sideShort(g, g.players[e.team])}${e.team !== g.localTeam && g.allied(e.team, g.localTeam) ? ' (ally)' : ''}`;
 }
 
 /** Team colours for minimap dots, a step brighter than on the field (dark blue vanished on dark green). */
