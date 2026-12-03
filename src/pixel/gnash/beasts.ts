@@ -14,7 +14,7 @@
  */
 import { Pix, hash2 } from '../Pix';
 import type { Ramp } from '../palette';
-import { BITTER, BOAR, BONE, BRONZE, FIRE, GREY, HIDE, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, column, plate, shag, shard, slab, tusk } from './kit';
+import { BITTER, BOAR, BONE, BRONZE, FIRE, GREY, HIDE, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, column, plate, shag, shard, slab, tone, tusk } from './kit';
 import { headAt, type Gear } from './folk';
 import { BOB, type Ask, type Painter } from '../elms/rig';
 
@@ -104,7 +104,7 @@ function hogSide(h: Hog, a: Ask): Pix {
   // the team hide slung over the back, ragged at the hem, studded with bronze
   part(p, (l) => {
     const t = by + 3.8,
-      b = by - 1.2;
+      b = by - 2.2;
     slab(l, [[X(-5), Y(t - 0.6)], [X(2.8), Y(t)], [X(3.2), Y(b + 0.8)], [X(1.6), Y(b)], [X(-0.6), Y(b + 0.8)], [X(-2.6), Y(b)], [X(-5.2), Y(b + 0.8)]], TEAM, 0.64, 0.4);
     for (let x = r(X(-4.4)); x <= X(2.4); x += 3) l.set(x, r(Y(t - 0.8)), BRONZE[4]);
   });
@@ -265,9 +265,11 @@ function hogFront(h: Hog, a: Ask, back: boolean): Pix {
     }
     for (const sd of [-1, 1]) hogLeg(l, X, Y, sd * 3.6, by - 1.6, sd * 3.8, lift(sd), r(2.4 * k), sd < 0 ? 3 : 2);
   });
-  // the team hide down both flanks
+  // the team hide down both flanks, hanging a step past the body: head-on the boar's own head hid a hide cut to its
+  // flanks, and the people's colour went with it
   part(p, (l) => {
-    for (const sd of [-1, 1]) slab(l, [[X(sd * 2.6), Y(by + 4)], [X(sd * 5.8), Y(by + 2.4)], [X(sd * 6), Y(by - 1.6)], [X(sd * 3.6), Y(by - 0.8)]], TEAM, sd < 0 ? 0.68 : 0.46, 0.3);
+    for (const sd of [-1, 1]) slab(l, [[X(sd * 2.6), Y(by + 4.4)], [X(sd * 6.4), Y(by + 3)], [X(sd * 7.2), Y(by - 2.4)], [X(sd * 5.6), Y(by - 1.6)], [X(sd * 4.2), Y(by - 2.6)], [X(sd * 3.4), Y(by - 1)]], TEAM, sd < 0 ? 0.7 : 0.5, 0.35);
+    for (const sd of [-1, 1]) l.set(r(X(sd * 6)) - (sd > 0 ? 1 : 0), r(Y(by + 2.4)), BRONZE[4]);
   });
   if (back)
     part(p, (l) => {
@@ -285,6 +287,8 @@ function hogFront(h: Hog, a: Ask, back: boolean): Pix {
     part(p, (l) => {
       const hy = by + 0.4;
       ball(l, X(0), Y(hy + 0.6), 4.2 * k, 3.6 * k, BOAR, 0.06);
+      // a team hide over the brow under the chamfron: head-on the boar's face is its broadest plane
+      slab(l, [[X(-3.2), Y(hy + 4)], [X(3.2), Y(hy + 4)], [X(2.6), Y(hy + 2)], [X(0), Y(hy + 0.8)], [X(-2.6), Y(hy + 2)]], TEAM, 0.7, 0.4);
       for (const sd of [-1, 1]) {
         const ex = r(X(sd * 3.6) - (sd > 0 ? 1 : 0)),
           ey = r(Y(hy + 3.8));
@@ -314,7 +318,7 @@ function riderFront(p: Pix, a: Ask, X: XF, Y: XF, seat: number, back: boolean) {
     if (back) slab(l, [[X(-2.6), Y(sh + 0.6)], [X(2.6), Y(sh + 0.6)], [X(3.6), Y(seat - 1.6)], [X(-3.6), Y(seat - 1.6)]], TEAM, 0.6, 0.4);
     slab(l, [[X(-2.6), Y(sh + 0.4)], [X(2.6), Y(sh + 0.4)], [X(2), Y(seat)], [X(-2), Y(seat)]], SOOT, back ? 0.5 : 0.64, 0.3);
     if (back) slab(l, [[X(-2.4), Y(sh + 0.6)], [X(2.4), Y(sh + 0.6)], [X(3), Y(seat - 0.6)], [X(-3), Y(seat - 0.6)]], TEAM, 0.6, 0.4);
-    else slab(l, [[X(-1.4), Y(sh + 0.2)], [X(1.4), Y(sh + 0.2)], [X(0.8), Y(seat + 0.4)], [X(-0.8), Y(seat + 0.4)]], TEAM, 0.66, 0.3);
+    else slab(l, [[X(-2.4), Y(sh + 0.2)], [X(2.4), Y(sh + 0.2)], [X(2), Y(seat - 0.4)], [X(-2), Y(seat - 0.4)]], TEAM, 0.66, 0.3);
     for (const sd of [-1, 1]) {
       l.rect(r(X(sd * 2.6)) - (sd > 0 ? 2 : 0), r(Y(sh + 0.8)), 2, 2, BRONZE[3]);
       // the legs either side of the boar's back
@@ -393,8 +397,8 @@ function sledgeSide(p: Pix, a: Ask, X: XF, Y: XF, k: number) {
     slab(l, [[X(-26), Y(8.4)], [X(-13.6), Y(8.4)], [X(-14.6), Y(1.6)], [X(-25), Y(1.6)]], IRON, 0.56, 0.4);
     for (let x = r(X(-25.4)); x <= r(X(-14.2)); x++) l.set(x, r(Y(8.4)), x % 3 ? IRON[4] : BRONZE[4]);
     for (const bx of [-19, -14.6]) l.line(r(X(bx)), r(Y(8)), r(X(bx)), r(Y(2)), IRON[1]);
-    l.set(r(X(-19.8)), r(Y(4.6)), TEAM[2]);
-    l.set(r(X(-19.8)) + 1, r(Y(4.6)), TEAM[1]);
+    // the hopper's side painted in the team's colour between its ribs, the people's mark on its one big plane
+    l.poly([[X(-25), Y(7.4)], [X(-19.6), Y(7.4)], [X(-19.6), Y(2.8)], [X(-24.4), Y(2.8)]], (x, y) => tone(TEAM, 0.66 - (y - Y(7.4)) * 0.05, x, y));
     heap(l, X(-25.4), X(-14.4), r(Y(8.4)) - 1, 7 * k, glint);
   });
 }
@@ -409,7 +413,7 @@ function sledgeEnd(p: Pix, a: Ask, X: XF, Y: XF, near: boolean) {
     for (let x = r(X(-7)); x <= r(X(7)); x++) l.set(x, r(Y(hi)), x % 3 ? IRON[4] : BRONZE[4]);
     if (near) {
       for (const bx of [-3, 3]) l.line(r(X(bx)), r(Y(hi - 0.4)), r(X(bx)), r(Y(lo + 0.4)), IRON[1]);
-      l.rect(r(X(0)) - 1, r(Y(0.6)), 2, 2, TEAM[2]);
+      l.poly([[X(-2.4), Y(hi - 1)], [X(2.4), Y(hi - 1)], [X(2.4), Y(lo + 1)], [X(-2.4), Y(lo + 1)]], (x, y) => tone(TEAM, 0.68 - (y - Y(hi)) * 0.05, x, y));
       for (const sd of [-1, 1]) l.line(r(X(sd * 7.4)), r(Y(lo - 0.4)), r(X(sd * 6.6)), r(Y(lo - 0.4)), IRON[1]);
     }
     heap(l, X(-6.6), X(6.6), r(Y(hi)) - 1, near ? 4 : 7, glint);
@@ -607,6 +611,8 @@ function mammothFront(a: Ask, back: boolean): Pix {
     part(p, (l) => {
       ball(l, X(0), Y(24.6), 8.2, 7.4, HIDE, 0.12);
       ball(l, X(0), Y(30.4), 5.6, 3.6, HIDE, 0.2);
+      // a team caparison down the brow under the plate, the eyes through it: head-on the brow is the beast's biggest plane
+      slab(l, [[X(-6), Y(31)], [X(6), Y(31)], [X(5.4), Y(24.6)], [X(0), Y(22.6)], [X(-5.4), Y(24.6)]], TEAM, 0.72, 0.45);
       slab(l, [[X(-5), Y(31)], [X(5), Y(31)], [X(4), Y(27.6)], [X(-4), Y(27.6)]], BRONZE, 0.7, 0.3);
       for (const sd of [-1, 1]) {
         l.set(r(X(sd * 3.4)) - (sd > 0 ? 1 : 0), r(Y(26.4)), HOLLOW);

@@ -238,7 +238,8 @@ export class GameRenderer {
           nightC = mix(nightC, teamC, clamp(glow * 0.9 + team, 0.0, 1.0));
           c = mix(c, nightC, uNight * (1.0 - 0.4 * unit));
           // firelight by day: a burning building warms the ground and walls round it, in steps
-          float fireLit = clamp(floor(L4.a * 8.0 + bayer(gl_FragCoord.xy / uPx)) / 8.0, 0.0, 1.0);
+          // (sixteen: at eight, each step on bright snow or sand was a hard warm checker round every burning roof)
+          float fireLit = clamp(floor(L4.a * 16.0 + bayer(gl_FragCoord.xy / uPx)) / 16.0, 0.0, 1.0);
           c += c * vec3(0.9, 0.42, 0.08) * fireLit * (1.0 - uNight);
           // dusk and dawn: halfway, green land blended with cold blue passed through teal; a drained,
           // rose-grey cast peaks there instead and is gone by full day and full night
