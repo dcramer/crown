@@ -5,6 +5,8 @@
  *  - roles: can two of a people's units be told apart? Their idle frames are laid at their feet and compared facing
  *    by facing: `sil` is the silhouette's distance (1 − the overlap of the two shapes over their union), `read` also
  *    counts where both are drawn but in colours far apart (CIELAB ΔE over 25), as the eye reads a figure at 1×.
+ *  - buildings: the same two distances between a people's buildings as built, stood on their footprints, and their
+ *    `shape`: the silhouettes' distance with size taken out.
  *  - motion: does an action move? The share of a figure's pixels that change from frame to frame (`step`, the
  *    least of a strip's), and the most any frame strays from the pose at rest (`reach`).
  */
@@ -53,9 +55,9 @@ export function strips(d: Drawn): Record<string, { start: number; n: number }> {
   return out;
 }
 
-const F = 112,
-  AX = 56,
-  AY = 92;
+const F = 192,
+  AX = 96,
+  AY = 160;
 /** A frame laid in a fixed field with its anchor (the feet) at one point: 0 where empty, else its colour | 1<<24. */
 function laid(p: Pix, ax: number, ay: number): Uint32Array {
   const o = new Uint32Array(F * F);
@@ -69,6 +71,24 @@ function laid(p: Pix, ax: number, ay: number): Uint32Array {
   return o;
 }
 
+/** Two drawings laid at their anchors: the silhouette distance and the read distance. */
+export function apart(a: Pix, ax: number, ay: number, b: Pix, bx: number, by: number): { sil: number; read: number } {
+  const A = laid(a, ax, ay),
+    B = laid(b, bx, by);
+  let both = 0,
+    any = 0,
+    far = 0;
+  for (let i = 0; i < A.length; i++) {
+    if (!A[i] && !B[i]) continue;
+    any++;
+    if (A[i] && B[i]) {
+      both++;
+      if (dE(A[i], B[i]) > 25) far++;
+    }
+  }
+  return any ? { sil: 1 - both / any, read: (any - both + far) / any } : { sil: 0, read: 0 };
+}
+
 /** Two units' idle frames, facing by facing: the mean silhouette and read distances. */
 export function roleDistance(a: Drawn, b: Drawn): { sil: number; read: number } {
   const ia = strips(a).idle?.start ?? 0,
@@ -77,23 +97,44 @@ export function roleDistance(a: Drawn, b: Drawn): { sil: number; read: number } 
   let sil = 0,
     read = 0;
   for (let r = 0; r < rows; r++) {
-    const A = laid(a.frames[r][ia], a.spec.ax, a.spec.ay),
-      B = laid(b.frames[r][ib], b.spec.ax, b.spec.ay);
-    let both = 0,
-      any = 0,
-      apart = 0;
-    for (let i = 0; i < A.length; i++) {
-      if (!A[i] && !B[i]) continue;
-      any++;
-      if (A[i] && B[i]) {
-        both++;
-        if (dE(A[i], B[i]) > 25) apart++;
-      }
-    }
-    sil += any ? 1 - both / any : 0;
-    read += any ? (any - both + apart) / any : 0;
+    const d = apart(a.frames[r][ia], a.spec.ax, a.spec.ay, b.frames[r][ib], b.spec.ax, b.spec.ay);
+    sil += d.sil;
+    read += d.read;
   }
   return { sil: sil / rows, read: read / rows };
+}
+
+/** A drawing's shape whatever its size: its drawn box scaled to 24×24. */
+function shapeOf(p: Pix): Uint8Array {
+  let x0 = p.w,
+    y0 = p.h,
+    x1 = -1,
+    y1 = -1;
+  for (let y = 0; y < p.h; y++)
+    for (let x = 0; x < p.w; x++)
+      if (p.px[y * p.w + x]) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+  const o = new Uint8Array(24 * 24);
+  if (x1 < 0) return o;
+  for (let j = 0; j < 24; j++)
+    for (let i = 0; i < 24; i++) {
+      const x = x0 + Math.floor(((i + 0.5) * (x1 - x0 + 1)) / 24),
+        y = y0 + Math.floor(((j + 0.5) * (y1 - y0 + 1)) / 24);
+      o[j * 24 + i] = p.px[y * p.w + x] ? 1 : 0;
+    }
+  return o;
+}
+
+/**
+ * Two buildings as built, stood on their footprints' south edges (the canvas's foot), centred; and `shape`, their
+ * silhouettes' distance with size taken out (a big tree and a small one are the same tree).
+ */
+export function buildingDistance(a: Pix, b: Pix): { sil: number; read: number; shape: number } {
+  const A = shapeOf(a),
+    B = shapeOf(b);
+  let both = 0,
+    any = 0;
+  for (let i = 0; i < A.length; i++) if (A[i] || B[i]) (any++, A[i] && B[i] && both++);
+  return { ...apart(a, a.w >> 1, a.h - 1, b, b.w >> 1, b.h - 1), shape: any ? 1 - both / any : 0 };
 }
 
 /** The share of two frames' drawn pixels that differ (in presence, or by more than a shade). */

@@ -6,12 +6,14 @@
  *  - roles: each pair of a people's units, idle, laid at their feet and compared in every facing. `sil` is the
  *    silhouette distance (1 − overlap / union), `read` adds where both are drawn in colours far apart. A pair is
  *    flagged under the bar (--sil, --read).
+ *  - buildings: each pair of a people's buildings as built, stood on their footprints (--bsil, --bread), and their
+ *    shapes with size taken out (--bshape).
  *  - motion: each unit's attack (its distinct poses, at least wind-up, strike and recovery, and the furthest it strays
  *    from rest), its death (its first frame off the standing pose, wherever it's moved, and at least two poses) and
  *    its idle (does it move at all), in the worst facing.
  *
  *   node tools/audit/rolecheck.mjs --url http://localhost:5433 [--f crown,horn] [--json out.json] [--md out.md]
- *     [--sheet out.png]   each people's roster side by side, idle, in four facings, at 3×
+ *     [--sheet out.png]   each people's roster side by side, idle, in four facings, at 3× (and out-buildings.png: its buildings at 2×)
  *     [--anim out.png]    each unit's idle, attack and death strips, in its side facing, at 3×
  */
 import { chromium } from 'playwright-core';
@@ -31,6 +33,9 @@ const BAR = {
   reach: Number(opt('--reach', '0.2')),
   first: Number(opt('--first', '0.15')),
   idle: Number(opt('--idle', '0.03')),
+  bsil: Number(opt('--bsil', '0.25')),
+  bread: Number(opt('--bread', '0.45')),
+  bshape: Number(opt('--bshape', '0.15')),
 };
 const sheet = opt('--sheet', ''),
   anim = opt('--anim', '');
@@ -49,8 +54,9 @@ const out = await p.evaluate(
     const A = await import('/src/pixel/artcheck.ts');
     const { ROSTER } = A;
     const peoples = only ? only.split(',') : Object.keys(ROSTER);
-    const res = { roles: [], motion: [], flagged: [] };
-    const drawn = {};
+    const res = { roles: [], builds: [], motion: [], flagged: [] };
+    const drawn = {},
+      buildings = {};
     for (const f of peoples) {
       drawn[f] = {};
       for (const k of ROSTER[f]) {
@@ -70,6 +76,29 @@ const out = await p.evaluate(
           const row = { f, a: ks[i], b: ks[j], sil: +d.sil.toFixed(3), read: +d.read.toFixed(3), why };
           res.roles.push(row);
           if (why.length) res.flagged.push(`${f} ${ks[i]} ~ ${ks[j]}: ${why.join(', ')}`);
+        }
+      // its buildings as built (the Empire's in its first Age), each pair
+      const { BUILD_MENU } = await import('/src/core/defs.ts');
+      const { BUILDING_STAGES } = await import('/src/pixel/mwBuildings.ts');
+      const own = [...new Set([...BUILD_MENU[f].basic, ...BUILD_MENU[f].advanced, ...(BUILD_MENU[f].basic.includes('hall') ? ['keep', 'castle'] : [])])].filter((k) => k !== 'wall' && k !== 'wonder');
+      const built = {};
+      for (const k of own)
+        try {
+          built[k] = S.buildingFrames(f, k, 0)[BUILDING_STAGES(k, f).indexOf('built')];
+        } catch {
+          // not drawn for this people
+        }
+      buildings[f] = built;
+      const bs = Object.keys(built);
+      for (let i = 0; i < bs.length; i++)
+        for (let j = i + 1; j < bs.length; j++) {
+          const d = A.buildingDistance(built[bs[i]], built[bs[j]]);
+          const why = [];
+          if (d.sil < BAR.bsil) why.push(`sil ${d.sil.toFixed(2)}`);
+          if (d.read < BAR.bread) why.push(`read ${d.read.toFixed(2)}`);
+          if (d.shape < BAR.bshape) why.push(`shape ${d.shape.toFixed(2)}`);
+          res.builds.push({ f, a: bs[i], b: bs[j], sil: +d.sil.toFixed(3), read: +d.read.toFixed(3), shape: +d.shape.toFixed(3), why });
+          if (why.length) res.flagged.push(`${f} building ${bs[i]} ~ ${bs[j]}: ${why.join(', ')}`);
         }
       for (const k of ks) {
         const d = drawn[f][k];
@@ -140,6 +169,29 @@ const out = await p.evaluate(
         });
       });
       res.sheet = png(c);
+      // and each people's buildings as built, at 2×
+      const Zb = 2,
+        bw = 70 * Zb,
+        bh = 110 * Zb,
+        most = Math.max(...peoples.map((f) => Object.keys(buildings[f]).length));
+      const cb = document.createElement('canvas');
+      cb.width = 90 + Math.min(most, 12) * bw;
+      cb.height = peoples.reduce((n, f) => n + Math.ceil(Object.keys(buildings[f]).length / 12) * (bh + 16), 0);
+      const xb = cb.getContext('2d');
+      xb.fillStyle = '#4a5a3a';
+      xb.fillRect(0, 0, cb.width, cb.height);
+      let yb = 0;
+      for (const f of peoples) {
+        label(xb, f, 6, yb + 16);
+        Object.entries(buildings[f]).forEach(([k, pix], i) => {
+          const x = 90 + (i % 12) * bw,
+            y = yb + Math.floor(i / 12) * (bh + 16);
+          label(xb, k, x, y + 12);
+          xb.drawImage(pix.toCanvas(0, Zb), x + (bw - pix.w * Zb) / 2, y + 16 + bh - pix.h * Zb);
+        });
+        yb += Math.ceil(Object.keys(buildings[f]).length / 12) * (bh + 16);
+      }
+      res.bsheet = png(cb);
     }
     if (wantAnim) {
       const Z = 3,
@@ -175,9 +227,10 @@ const out = await p.evaluate(
 await b.close();
 
 const save = (path, url) => writeFileSync(path, Buffer.from(url.split(',')[1], 'base64'));
-if (sheet) save(sheet, out.sheet), console.log(sheet);
+if (sheet) save(sheet, out.sheet), save(sheet.replace(/\.png$/, '-buildings.png'), out.bsheet), console.log(sheet);
 if (anim) save(anim, out.anim), console.log(anim);
 delete out.sheet;
+delete out.bsheet;
 delete out.anim;
 if (opt('--json', '')) writeFileSync(opt('--json', ''), JSON.stringify(out, null, 1));
 const md = [
@@ -187,11 +240,17 @@ const md = [
   '|---|---|---|---|---|',
   ...out.roles.map((r) => `| ${r.f} | ${r.a} ~ ${r.b} | ${r.sil} | ${r.read} | ${r.why.length ? 'FLAG' : ''} |`),
   '',
+  `Buildings (bar: sil ≥ ${BAR.bsil}, read ≥ ${BAR.bread}, shape ≥ ${BAR.bshape})`,
+  '',
+  '| people | pair | sil | read | shape | |',
+  '|---|---|---|---|---|---|',
+  ...out.builds.map((r) => `| ${r.f} | ${r.a} ~ ${r.b} | ${r.sil} | ${r.read} | ${r.shape} | ${r.why.length ? 'FLAG' : ''} |`),
+  '',
   '| people | unit | frames (idle/attack/die) | idle reach | attack poses | attack reach | death first | death poses | |',
   '|---|---|---|---|---|---|---|---|---|',
   ...out.motion.map((m) => `| ${m.f} | ${m.k} | ${m.idle}/${m.attack}/${m.die} | ${m.idleReach.v} | ${m.atkPoses.v} | ${m.atkReach.v} | ${m.dieFirst.v} | ${m.diePoses.v} | ${m.why.length ? 'FLAG' : ''} |`),
 ].join('\n');
 if (opt('--md', '')) writeFileSync(opt('--md', ''), md);
 console.log(out.flagged.join('\n'));
-console.log(`${out.roles.length} pairs and ${out.motion.length} units checked, ${out.flagged.length} flagged`);
+console.log(`${out.roles.length} unit pairs, ${out.builds.length} building pairs and ${out.motion.length} units checked, ${out.flagged.length} flagged`);
 process.exit(0);
