@@ -81,7 +81,8 @@ export class Looks {
     const g = this.g;
     let model: Model;
     if (e instanceof Unit) {
-      model = this.art.unit(e.key, tableOf(e.faction), e.team);
+      // an uprooted ancient walks as the tree it was
+      model = this.art.unit(e.key, tableOf(e.faction), e.team, e.key === 'ancient' ? (g.companies.cargo(e) ?? undefined) : undefined);
     } else model = this.art.building((e as Building).key, tableOf(e.faction), e.team, this.linksOf(e as Building));
     const t = e.team;
     const ring = this.art.ring(t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy');
