@@ -19,6 +19,7 @@ import { Brood } from './Brood';
 import { Wards, wardRadius } from './Wards';
 import { CrystalOverlay } from '../render/CrystalOverlay';
 import type { Game } from '../core/Game';
+import { CompanyFx } from './companyFx';
 import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, HEX_FRAMES, HEX_ROW, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
@@ -188,6 +189,8 @@ export class Effects {
   readonly glow: ParticleSystem;
   readonly smoke: ParticleSystem;
   readonly flames: ParticleSystem;
+  /** The Company of Zeroes' barrage shells on their way down (companyFx.ts). */
+  readonly company = new CompanyFx(this);
   private flashes: Flash[] = [];
   private debris: Debris[] = [];
   private decals: Decal[] = [];
@@ -656,6 +659,8 @@ export class Effects {
   }
 
   explosion(pos: XYZ, scale: number, make?: Make) {
+    // a Company barrage shell (Company.shell) falls on the slant first (companyFx.ts)
+    if (make === 'coin' && scale === 1.2 && this.company.incoming(pos)) return;
     const faction = make && fxOf(make);
     // fewer, shorter fireballs: a stack of big opaque ones hid the melee they landed in
     const nb = Math.max(1, Math.round(scale * 1.3));
@@ -977,6 +982,7 @@ export class Effects {
 
   update(dt: number) {
     this.updateBolts(dt);
+    this.company.update(dt);
     this.lightBudget = Math.min(8, this.lightBudget + dt * 8);
     if (dt > 0) this.updateWrecks(dt);
     if (!this.ambience && this.camera) this.ambience = new Ambience(this.scene, this.map, this.camera);
