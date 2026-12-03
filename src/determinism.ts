@@ -13,8 +13,7 @@
  *    each side: detection asked about by render code must never change what the sim decides.
  *    And the Wellwrought grid: a barracks powered only through a conduit, training, while soldiers cut
  *    the conduit and a Tender raises it again (with Ashlar calling the storm and a wrought being mended);
- *    then Ashlar falls, shatters and puts the whole grid out for 90 s; a Drawer fills at the ley stones and
- *    the pools the storm leaves and carries the aether home. Played once as each side.
+ *    then Ashlar falls, shatters and puts the whole grid out for 90 s. Played once as each side.
  *    And a Free Companies skirmish (bounty, shares, a camp packed up and set up again, caltrops, a priced
  *    foe), played once as each side.
  *    And veins running dry (src/determinismVeins.ts), played once as each side.
@@ -563,8 +562,13 @@ function gridStage() {
     knights = [0, 1, 2, 3, 4].map((i) => g.spawnUnit('cavalry', 1, 'crown', conduit!.cx + 8 + i, conduit!.cz + 6));
     const guard = g.spawnUnit('melee', 0, 'well', hall.cx + 6, hall.cz + 10);
     guard.hp = 40;
-    // a Drawer on its round: free stones first, then the pools the called storm leaves
-    g.spawnUnit('drawer', 0, 'well', hall.cx - 6, hall.cz + 8);
+    // a Ward Generator over the guard, and two archers shooting into its dome
+    for (let r = 4; r < 12; r++)
+      if (g.canPlace(0, 'wardstone', hall.tx + r, hall.tz + 6)) {
+        g.spawnBuilding('wardstone', 0, 'well', hall.tx + r, hall.tz + 6, true);
+        break;
+      }
+    for (let i = 0; i < 2; i++) g.spawnUnit('ranged', 1, 'crown', hall.cx + 18 + i, hall.cz + 12);
     // a Cistern of its own (on open ground: the check needs one to refine, not its ley stone)
     for (let r = 6; r < 14; r++)
       if (g.canPlace(0, 'barracks', hall.tx - r, hall.tz)) {

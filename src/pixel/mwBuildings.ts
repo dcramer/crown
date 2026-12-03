@@ -143,6 +143,8 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   const size = BUILDINGS[k].size;
   const S = size * 16;
   // a Rime Tumour stands in as an Ice Wall post until it has art of its own (docs/factions/ART-TODO.md)
+  // a Wonder stands in as the Imperious Town Sentry until it has art of its own (docs/factions/ART-TODO.md)
+  if (k === 'wonder') return paintRaw(f, 'castle', stage, team, links);
   if (k === 'wall' || k === 'tumour') return { pix: wallPiece(f, k === 'wall' ? links : 0, team, stage), top: WALL_TOP };
   // Thornwild: a planted seed, then a half-grown shape, then the grown thing (no scaffolds)
   const grown = f === 'wild' ? WILD_HERO[k] : undefined;
@@ -237,7 +239,7 @@ function wallPiece(f: Faction, links: number, team: number, stage: string): Pix 
 }
 
 
-export const MW_TOP = (f: Faction, k: BuildingKey) => (k === 'wall' || k === 'tumour' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' && f !== 'coin' ? FARM_TOP : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
+export const MW_TOP = (f: Faction, k: BuildingKey): number => (k === 'wonder' ? MW_TOP(f, 'castle') : k === 'wall' || k === 'tumour' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' && f !== 'coin' ? FARM_TOP : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
 // a hero's art owns its emitters, none included (falling through to the pack recipe's chimney put smoke on a living tree)
 export const mwEmitters = (f: Faction, k: BuildingKey) => {
   const h = heroFor(f, k);

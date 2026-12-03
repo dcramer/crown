@@ -34,7 +34,6 @@ export type WireOrder =
   | { type: 'unload'; x: number; z: number }
   | { type: 'staff'; target: number }
   | { type: 'mend'; target: number }
-  | { type: 'draw' }
   | { type: 'follow'; target: number };
 
 export type Command =
@@ -141,7 +140,6 @@ const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
   build: (o) => key(BUILDINGS)(o.key) && int(o.tx) && int(o.tz),
   // a spell goes at someone, or at a spot
   cast: (o) => key(SPELLS)(o.spell) && (o.target !== undefined ? int(o.target) : at(o)),
-  draw: () => true,
 };
 
 function validOrder(v: unknown): boolean {

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
-import { DRAWER, drawerLoad, isRefining, powered } from '../core/Well';
+import { isRefining, powered } from '../core/Well';
 import { offGridLine } from './PowerOverlay';
 import { WARD } from '../core/Lionguard';
 import { TOTEM } from '../core/Tuskborn';
@@ -14,6 +14,8 @@ import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
 import { BELL } from '../core/Lionguard';
+import { WONDER } from '../core/Wonder';
+import { RELIC, relicsAt } from '../core/Relics';
 import { SWARM } from '../core/Swarm';
 import { ELMS } from '../core/Elms';
 import { ITEMS } from '../core/items';
@@ -1039,7 +1041,6 @@ export class HUD {
       if (e.key === 'colossus') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
-      if (e.key === 'drawer' && own) side += `<div class="carry">Aether aboard <b>${Math.floor(drawerLoad(e))} / ${DRAWER.load}</b> <i>${RES_ICON.oil}</i></div>`;
       if (e.key === 'pedlar') extra += pedlarSide(g);
       // a Free Company soldier's rank; the captain's level and what she carries
       if (e.rank) side += `<div class="buff">${RANKS[e.rank].name} rank${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
@@ -1072,6 +1073,8 @@ export class HUD {
           .map((it, i) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
       }
+      if (own && b.built && b.key === 'arcane' && b.faction === 'crown') side = `<div class="carry">Relics <b>${relicsAt(g, b)}</b> · ${(relicsAt(g, b) * RELIC.gold).toFixed(2)} gold/s</div>` + side;
+      if (own && b.built && b.key === 'wardstone' && b.faction === 'well') side = `<div class="carry">Ward <b>${Math.floor(b.shield)} / ${WARD.pool}</b></div>` + side;
       if (own && b.built && g.swarm.isMaw(b)) side = `<div class="carry">Larvae <b>${Math.max(0, b.larvae)} / ${SWARM.larvae.max}</b> · cocoons <b>${b.queue.filter((q) => q.kind === 'unit' && q.started).length}</b></div>` + side;
       if (b.team !== NEUTRAL && b.built) {
         const w = b.def.weapon;
@@ -2010,8 +2013,9 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
     aviary: `Trains ${unitName(f, 'air')}s.`,
     wall: 'Cheap barrier. Drag to lay a line of walls; hold Shift to keep building.',
+    wonder: `Every side hears it laid out. Standing, it starts a ${WONDER.hold / 60}-minute countdown every side can see; if it still stands at the end, the war is won. Villeins raise it together.`,
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
-    wardstone: `Raises a dome ${WARD.r} tiles out from the stone: allies under it take ${Math.round(WARD.cut * 100)}% less from arrows, shot and spells. Drinks ${WARD.drain} aether a second; dark when the stores are empty.`,
+    wardstone: `Raises a dome ${WARD.r} tiles out: it soaks every blow struck from range at allies under it, up to ${WARD.pool}, then pops; ${WARD.after} seconds unhit and it fills again. Drinks ${WARD.drain} Energy a second; down with none.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s.`,
     chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f]}s).`,
   };

@@ -84,7 +84,7 @@ test('anything validCommand passes applies without throwing (fuzzed)', () => {
   const pick = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)];
   const val = () => pick<unknown>([pick(ids), pick(ids), 0, -1, 99999, r() * 500, 'x', undefined, null, NaN]);
   const kinds = ['order', 'move', 'stop', 'explode', 'rally', 'queue', 'autocast', 'unqueue', 'cancelBuild', 'release', 'refine', 'pack', 'skill', 'callin', 'unpack', 'callHand', 'slap', 'surrender', 'buy', 'pester', 'ping'];
-  const orders = ['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'mend', 'draw', 'follow'];
+  const orders = ['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'mend', 'follow'];
   let applied = 0;
   for (let i = 0; i < 4000; i++) {
     const c: Record<string, unknown> = { k: pick(kinds), u: [pick(ids), pick(ids)], b: pick(ids), x: r() * 500, z: r() * 500, tx: Math.floor(r() * 256), tz: Math.floor(r() * 256) };

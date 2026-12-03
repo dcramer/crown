@@ -9,10 +9,12 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { moonGlaive, nightEyed, shademeld } from '../core/Wild';
+import { wonderLaid } from '../core/Wonder';
+import { flows } from '../core/Flow';
 import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick } from '../core/Lionguard';
 import { ROUT, dayBlind, drummed, nightCloaked, nightFury, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { isFire } from '../core/fire';
-import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
+import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
 
@@ -35,8 +37,6 @@ export type Order =
   | { type: 'staff'; target: Building }
   /** A Wellwrought Tender mends a wrought (src/core/Well.ts). */
   | { type: 'mend'; target: Unit }
-  /** A Wellwrought Drawer's own round: fill at ley stones and storm pools, carry it home (src/core/Well.ts). */
-  | { type: 'draw' }
   /** Keep close behind a friendly unit. */
   | { type: 'follow'; target: Unit };
 
@@ -287,7 +287,6 @@ export class Unit extends Entity {
       case 'build':
       case 'repair':
       case 'mend':
-      case 'draw':
       case 'cast':
       case 'board':
       case 'unload':
@@ -515,8 +514,6 @@ export class Unit extends Entity {
     else if (this.key === 'colossus') colossusTick(this, dt);
     // (the Empire's Monks sing the Friar's hymn)
     else if (this.key === 'friar' || (this.key === 'caster' && this.faction === 'crown')) hymnTick(this);
-    // a Drawer left idle goes back to its round
-    if (this.key === 'drawer' && this.order.type === 'idle') this.command({ type: 'draw' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
 
     switch (this.order.type) {
@@ -567,9 +564,6 @@ export class Unit extends Entity {
         break;
       case 'mend':
         mend(this, dt);
-        break;
-      case 'draw':
-        draw(this, dt);
         break;
       case 'cast':
         this.updateCast(dt);
@@ -891,14 +885,17 @@ export class Unit extends Entity {
         g.notify(this.team as Team, 'Cannot build there', 'warn');
         return this.idle();
       }
-      const lack = p.lacking(def.cost);
+      // (the Supreme Council pay as the site rises: Flow.ts)
+      const pays = !flows(p.faction, this.team);
+      const lack = pays ? p.lacking(def.cost) : null;
       if (lack) {
         g.herald.notEnough(this.team as Team, p.faction, lack);
         return this.idle();
       }
-      p.spend(def.cost);
+      if (pays) p.spend(def.cost);
       b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
       if (o.key === 'colossus') colossusLaid(b);
+      else if (o.key === 'wonder') wonderLaid(b);
     }
     // a Rimeswarm Drain becomes the building it lays out; a site already rising grows by itself (Swarm.ts).
     // An Ice Wall is only frost: the Drain shapes it and walks on.
@@ -916,7 +913,7 @@ export class Unit extends Entity {
     if (b.builder && b.builder !== this && !b.builder.dead) {
       // Serfs raise the Colossus together: the rest work from beside the site
       // (the Supreme Council's Ingeneers assist any site the same way)
-      if ((b.key === 'colossus' || this.faction === 'well') && assistColossus(b, dt)) {
+      if ((b.key === 'colossus' || b.key === 'wonder' || this.faction === 'well') && assistColossus(b, dt)) {
         this.face(b.cx, b.cz, dt);
         this.anim.work = ((this.workT += dt) % 0.8) / 0.8;
         if (!b.built && !b.dead) return;

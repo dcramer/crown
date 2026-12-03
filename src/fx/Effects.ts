@@ -7,9 +7,9 @@ import { eelRipple, eelStrike } from '../pixel/eel';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeSmokeSprite } from '../render/textures';
 import { patchFog } from '../render/FogView';
-import type { GameMap } from '../world/GameMap';
+import { TILE, type GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
-import type { Faction } from '../core/defs';
+import { BUILDINGS, type Faction } from '../core/defs';
 import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
 import { Lanterns } from './Lanterns';
@@ -517,6 +517,28 @@ export class Effects {
     this.lanterns.update(g);
     this.brood.update(g);
     this.wards.update(g, dt);
+    this.buildBeams(g, dt);
+  }
+
+  /**
+   * The Supreme Council's build beams (a placeholder, docs/factions/ART-TODO.md): a thin trail of aether motes from
+   * each Ingeneer working a site from beside it to the site. View only: it reads orders and positions.
+   */
+  private buildBeams(g: Game, dt: number) {
+    if (!dt) return;
+    for (const p of g.players) {
+      if (p.faction !== 'well') continue;
+      for (const u of p.units) {
+        if (u.dead || u.hidden || u.order.type !== 'build' || !g.isVisible(u) || Math.random() > dt * 8) continue;
+        const o = u.order;
+        const size = BUILDINGS[o.key].size;
+        const x = (o.tx + size / 2) * TILE,
+          z = (o.tz + size / 2) * TILE;
+        if (Math.hypot(x - u.pos.x, z - u.pos.z) > (size / 2 + 2) * TILE) continue;
+        const t = Math.random();
+        this.magicMote({ x: u.pos.x + (x - u.pos.x) * t, y: u.pos.y + 0.8 + t * 0.6, z: u.pos.z + (z - u.pos.z) * t }, 'well');
+      }
+    }
   }
 
   /**

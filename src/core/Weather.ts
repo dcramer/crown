@@ -5,7 +5,6 @@
  */
 import type { Game } from './Game';
 import { srand } from './rng';
-import { stormPassed } from './Well';
 
 export type Phase = 'day' | 'dusk' | 'night' | 'dawn';
 
@@ -73,7 +72,6 @@ export class Weather {
       g.sound.play('thunder');
     } else {
       this.storm = 'calm';
-      stormPassed(g);
       this.stormT = 360 + srand() * 120;
       for (const t of g.teams()) g.notify(t, 'The ley storm passes', 'info');
     }
