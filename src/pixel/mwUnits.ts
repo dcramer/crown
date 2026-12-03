@@ -692,11 +692,12 @@ const outlined = (m0: MWFrames, team: number, lit = true): MWFrames => {
   return { ...m, frames: m.frames.map((r) => r.map((p, i) => teamOutline(p, team, die >= 0 && i >= die))) };
 };
 
-export function mwUnitFrames(f: Faction, k: UnitKey, team: number, look = 0): MWFrames | null {
+export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = ''): MWFrames | null {
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return sheepFrames();
   // the Empire of Ages (empireUnits.ts): its lines in each Age's kit, the Monk with or without a relic, the Trebuchet
   if (f === 'crown') {
+    const look = Number(variant) || 0;
     const doll = empireDoll(k, look);
     if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || k === 'lionknight', BARREL, k === 'lionknight');
     const engine = empireEngine(k, team, look);
@@ -705,7 +706,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, look = 0): MW
   if (k === 'longbow') return mwUnitFrames(f, 'ranged', team);
   if (k === 'wagon') return outlined(wagonFrames(team), team);
   // the Night Elms' production art (elms/units.ts)
-  const elms = f === 'wild' ? elmsUnitFrames(k, team) : null;
+  const elms = f === 'wild' ? elmsUnitFrames(k, team, variant) : null;
   if (elms) return outlined(elms, team);
   // the Gnash's haulers (gnashUnits.ts): the Hogvester's crystal sledge, and the Yurt folded on a yak cart
   if (k === 'hogvester') return outlined(hogvesterFrames(team), team);

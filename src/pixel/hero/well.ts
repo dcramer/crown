@@ -13,17 +13,18 @@ import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { Pix, hash2 } from '../Pix';
 import { goldMine, ORE, type Vein } from './neutral';
+import { councilPose } from '../councilUnits';
+import { LIME as KIT_LIME, VERD as KIT_VERD, LEY_WORKS as LEY, INK, SLOT, block, column, core as leyCore, joint as kitJoint, slab, speckle, tone } from '../councilKit';
 
-const INK = 0x171717;
-/** Limestone, dark → light (kept warm and a little saturated, so the weathering pass leaves it pale). */
-// (a step under its first pass: cream walls stood brighter than anything else in the world)
-const LIME = [0x3e392f, 0x5a5346, 0x7a7262, 0x958b76, 0xa89c84];
-/** Verdigris copper and bronze gone green. */
-const VERD = [0x1e3a2a, 0x2e5a3e, 0x4a7e5a, 0x6a9e78];
-// bronze, saturated enough that weathering keeps it metal (it greyed to timber brown) and green
-// enough that the team swap (mw.ts toCyan) leaves it alone
+/** Limestone, dark → light: the bible's ramp (councilKit.ts) from its second step, so the units and the works are one stone. */
+const LIME = KIT_LIME.slice(1);
+/** Verdigris: bronze gone green, kept under 30% saturation (the bible's; the old greens read as copper roofs). */
+const VERD = KIT_VERD.slice(1);
+// bronze, saturated enough that weathering keeps it metal (the bible's ramp greys to timber brown in
+// weather.ts) and green enough that the team swap (mw.ts toCyan) leaves it alone
 const BRONZE = [0x4a340c, 0x7a5612, 0xa8761e, 0xd0943a];
-const AETH = [0x166a52, 0x2aa880, 0x5adcb0, 0xa8f4d8];
+/** Ley light (the bible's, from its second step, weather-safe): it glows after dusk through lighting.ts LEY_GLOW. */
+const AETH = LEY.slice(1);
 /** The pack's red team ramp (swapped for the owner's colour at bake time). */
 const TEAM = [0x7a2424, 0xa43434, 0xbc4e4e, 0xd8746a];
 
@@ -158,11 +159,17 @@ function teamBand(q: Pix, x: number, y: number, w: number) {
   q.rect(x, y + 1, w, 1, TEAM[1]);
 }
 
-/** The owner's pennant on a bronze staff, flying right from (x, y) (the staff's foot). */
+/**
+ * The owner's cloth: a square of the side's colour hung from a bronze arm on a staff whose foot is (x, y). Square and
+ * still, never a flying pennant (ART-BIBLE §4: everything the Council owns is square).
+ */
 function pennant(p: Pix, x: number, y: number, h = 10) {
   layer(p, (q) => {
     q.rect(x, y - h, 1, h, BRONZE[2]);
-    for (let j = 0; j < 5; j++) q.rect(x + 1, y - h + j, 7 - Math.abs(j - 2) * 2, 1, TEAM[j < 2 ? 3 : j < 4 ? 2 : 1]);
+    q.rect(x, y - h, 7, 1, BRONZE[3]);
+    q.set(x, y - h - 1, BRONZE[3]);
+    for (let j = 0; j < 6; j++)
+      for (let i = 0; i < 5; i++) q.set(x + 1 + i, y - h + 1 + j, j === 5 && i % 2 ? BRONZE[1] : TEAM[j === 0 ? 3 : i === 4 ? 1 : j > 3 ? 1 : 2]);
   });
 }
 
@@ -226,12 +233,15 @@ function seat(p: Pix, F: number, S: number, tier: number) {
   const ly = domeBase - ry;
   layer(p, (q) => {
     dome(q, cx, domeBase, rx, ry);
+    if (tier >= 2) return;
     // the lantern on the crown
     q.rect(cx - 2, ly - 5, 4, 5, LIME[3]);
     q.rect(cx - 3, ly - 6, 6, 2, VERD[2]);
     q.rect(cx - 1, ly - 8, 2, 2, BRONZE[3]);
   });
-  p.rect(cx - 1, ly - 4, 2, 3, AETH[3]);
+  if (tier < 2) p.rect(cx - 1, ly - 4, 2, 3, AETH[3]);
+  // the Council Seat's crown (Mark III): a bronze ring on two arms over the dome, a core of ley light held in it
+  else seatCore(p, cx, ly);
   // the raised arcade across the drum's upper storey
   if (tier >= 1) for (const x of [cx - 10, cx, cx + 10]) layer(p, (q) => arch(q, x, dTop + 13, 6, 11, true));
   // the great arch, aether pooling on its floor, and arched lamps
@@ -275,6 +285,87 @@ function seat(p: Pix, F: number, S: number, tier: number) {
   p.set(cx - 3, F + 48, AETH[3]);
 }
 
+/** A ley core held in a tilted bronze ring on two verdigris arms, standing on a dome's crown at (cx, y). */
+function seatCore(p: Pix, cx: number, y: number) {
+  const cy = y - 7,
+    rx = 10,
+    ry = 3;
+  const ring = (front: boolean) =>
+    layer(p, (q) =>
+      q.ellipse(cx, cy, rx, ry, (x, yy, nx, ny) => {
+        if (nx * nx + ny * ny < 0.5 || (ny > 0) !== front) return null;
+        return BRONZE[ny < -0.3 ? 3 : nx > 0.6 ? 1 : 2];
+      }),
+    );
+  // the arms rise from the dome's shoulders to the ring's ends
+  layer(p, (q) => {
+    for (const s of [-1, 1]) {
+      q.line(cx + s * 6, y + 4, cx + s * (rx - 1), cy + 1, VERD[2]);
+      q.line(cx + s * 7, y + 4, cx + s * rx, cy + 1, s < 0 ? VERD[3] : VERD[1]);
+    }
+    q.rect(cx - 2, y - 1, 4, 3, BRONZE[2]);
+    q.rect(cx - 2, y - 1, 4, 1, BRONZE[3]);
+  });
+  ring(false);
+  layer(p, (q) => leyCore(q, cx, cy - 1, 4.5, 4.5, 1, LEY));
+  ring(true);
+  for (const s of [-1, 1]) p.set(cx + s * rx, cy, BRONZE[3]);
+}
+
+// ---------------------------------------------------------------------------
+// The Ward Generator (wardstone), from the style frame (frames/council.ts): a stepped plinth, four verdigris arms
+// bending in to hold a bronze ring, a core of ley light in it. The dome it throws is an effect (fx/Wards.ts).
+
+function wardGenerator(p: Pix, F: number) {
+  const y = F - 16;
+  // the back arms
+  layer(p, (l) => {
+    for (const x of [9, 22]) {
+      column(l, x, y + 18, y + 33, 1, VERD, -0.1);
+      l.line(x, y + 18, x + (x < 16 ? 3 : -3), y + 13, VERD[1]);
+    }
+  });
+  // the plinth: two steps of dressed stone, ducts low along the lower step, the owner's enamel on the upper
+  layer(p, (l) => {
+    block(l, 2, y + 34, 28, 13, 5, LIME);
+    block(l, 6, y + 28, 20, 9, 4, LIME);
+    for (const x of [5, 11, 19, 25]) {
+      l.rect(x, y + 41, 2, 4, SLOT);
+      l.set(x, y + 44, AETH[0]);
+      l.set(x + 1, y + 43, AETH[1]);
+    }
+    l.rect(12, y + 32, 8, 5, BRONZE[2]);
+    l.rect(12, y + 32, 8, 1, BRONZE[3]);
+    slab(l, [[13, y + 33], [19, y + 33], [19, y + 36], [13, y + 36]], TEAM, 0.72, 0.4);
+    speckle(l, 2, y + 43, 28, 4, LIME[0], 0.3, 5);
+    speckle(l, 6, y + 30, 20, 3, LIME[0], 0.15, 6, LIME[2]);
+    l.rect(2, y + 39, 28, 1, VERD[2]);
+    for (let x = 4; x < 30; x += 4) l.set(x, y + 39, BRONZE[3]);
+  });
+  // the core: ley light riding in a bronze ring, the ring's far half behind it and its near half before
+  const ring = (front: boolean) =>
+    layer(p, (l) =>
+      l.ellipse(16, y + 18, 9, 2.8, (x, yy, nx, ny) => (nx * nx + ny * ny < 0.4 || ny > 0 !== front ? null : tone(BRONZE, 0.7 - ny * 0.4 - nx * 0.2, x, yy))),
+    );
+  ring(false);
+  layer(p, (l) => {
+    leyCore(l, 16, y + 14, 5.5, 5.5, 0.75, LEY);
+    l.set(14, y + 12, AETH[3]);
+  });
+  ring(true);
+  // the near arms, bent in under the ring
+  layer(p, (l) => {
+    for (const x of [5, 26]) {
+      column(l, x, y + 22, y + 37, 1.3, VERD, 0.05);
+      const s = x < 16 ? 1 : -1;
+      l.line(x, y + 22, x + 3 * s, y + 18, VERD[3]);
+      l.line(x + s, y + 22, x + 4 * s, y + 18, VERD[2]);
+      l.set(x, y + 26, BRONZE[3]);
+      l.set(x, y + 32, BRONZE[3]);
+    }
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Wrighting Floor (barracks): a stone hall open along its front, a forge at one end of the floor
 // and a wrought standing on its cradle under a gantry, its arm swung in on a chain to be fitted.
@@ -316,33 +407,13 @@ function wrightingFloor(p: Pix, F: number, S: number) {
     q.rect(10, F + 16, 3, 2, LIME[2]);
     q.rect(13, F + 11, 1, 4, BRONZE[2]);
   });
-  // the cradle and the wrought on it: legs, a plated chest, a lit face-slot; one arm on, one off
-  layer(p, (q) => {
-    ashlar(q, 13, F + 33, 14, 5, 4);
-    q.rect(15, F + 25, 4, 8, LIME[3]);
-    q.rect(21, F + 25, 4, 8, LIME[2]);
-    q.poly([[13, F + 13], [27, F + 13], [25, F + 26], [15, F + 26]], (x) => LIME[x < 17 ? 4 : x < 24 ? 3 : 2]);
-    q.rect(15, F + 17, 10, 4, BRONZE[2]);
-    q.rect(15, F + 17, 10, 1, BRONZE[3]);
-    q.rect(10, F + 13, 4, 12, LIME[3]);
-    q.rect(10, F + 13, 1, 12, LIME[4]);
-    q.ellipse(12, F + 13, 3, 2.5, (_x, _y, nx, ny) => BRONZE[-nx - ny > 0.4 ? 3 : 2]);
-    q.rect(17, F + 6, 7, 7, LIME[4]);
-    q.rect(22, F + 6, 2, 7, LIME[2]);
-    q.rect(17, F + 5, 7, 2, BRONZE[2]);
-  });
-  p.rect(18, F + 10, 5, 1, AETH[3]);
-  p.rect(19, F + 21, 2, 2, AETH[2]);
-  // the empty shoulder socket, and the arm swung in on its chain from the rail
-  p.rect(26, F + 14, 2, 3, VOID);
-  for (let y = F + 6; y < F + 15; y++) p.set(30, y, y % 2 ? BRONZE[1] : BRONZE[3]);
-  layer(p, (q) => {
-    q.rect(29, F + 15, 4, 11, LIME[3]);
-    q.rect(29, F + 15, 1, 11, LIME[4]);
-    q.rect(28, F + 15, 6, 2, BRONZE[2]);
-    q.rect(28, F + 25, 6, 3, LIME[2]);
-  });
-  // parts in the yard before the floor: a chest-plate and a spare head
+  // the cradle, and a Mech Mason stood on it (councilUnits.ts: the wrought the floor raises), a chain from the rail
+  // to its shoulder
+  layer(p, (q) => ashlar(q, 11, F + 33, 18, 5, 4));
+  const mason = councilPose('melee', 'down');
+  if (mason) layer(p, (q) => q.blit(mason, 20 - (mason.w >> 1), F + 35 - mason.h));
+  for (let y = F + 6; y < F + 14; y++) p.set(27, y, y % 2 ? BRONZE[1] : BRONZE[3]);
+  // parts in the yard before the floor: a chest-plate and a spare head  // parts in the yard before the floor: a chest-plate and a spare head
   layer(p, (q) => {
     q.rect(6, F + 41, 8, 3, BRONZE[2]);
     q.rect(6, F + 41, 8, 1, BRONZE[3]);
@@ -383,7 +454,9 @@ function masonsLodge(p: Pix, F: number, S: number) {
     q.rect(10, F - 1, 9, 1, TEAM[3]);
     teamBand(q, 8, F + 12, 12);
   });
-  layer(p, (q) => arch(q, 14, F + 36, 10, 16, true));
+  // (a door lit with ley at its foot read as a flooded lodge: BASELINE)
+  layer(p, (q) => arch(q, 14, F + 36, 10, 16));
+  p.rect(12, F + 26, 4, 1, AETH[1]);
   // the derrick: a bronze mast on a stone footing, its jib raking up and out, a cut block slung
   // from the jib's tip
   const [mx, tx, ty] = [30, 43, F - 4];
@@ -507,9 +580,8 @@ function bronzeKiln(p: Pix, F: number, S: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Strider Gantry (stables): an open yard before a forge, a bronze gantry crane on two stone piers
-// over it, and a Strider standing half-built under the beam: a tall two-legged walker, its cab hung
-// on the crane's chain, the near leg plated, the far one still a bare frame.
+// Walker Gantry (stables): an open yard before a forge, a bronze gantry crane on two stone piers
+// over it, and a Mangoose on its chain under the beam.
 
 /** A thick limb from (x0, y0) down to (x1, y1), lit on its left edge, shaded on its right. */
 function limb(q: Pix, x0: number, y0: number, x1: number, y1: number, w: number, ramp: number[]) {
@@ -519,31 +591,6 @@ function limb(q: Pix, x0: number, y0: number, x1: number, y1: number, w: number,
       y = Math.round(y0 + ((y1 - y0) * k) / n);
     for (let i = 0; i < w; i++) q.set(x + i, y, ramp[i === 0 ? 3 : i === w - 1 ? 0 : i === 1 ? 2 : 1]);
   }
-}
-
-/** A round bronze joint with a dark pin. */
-function joint(q: Pix, x: number, y: number, r: number, ramp: number[]) {
-  q.ellipse(x, y, r, r, (_x, _y, nx, ny) => ramp[-nx - ny > 0.5 ? 3 : nx + ny > 0.6 ? 0 : 2]);
-  q.set(Math.round(x - 0.5), Math.round(y - 0.5), INK);
-}
-
-/**
- * A Strider's leg, as a bird's: hip, a thigh forward and down to the knee, the shin back to a
- * reversed ankle, a short foot-bone forward to a splayed foot.
- */
-function striderLeg(q: Pix, hx: number, hy: number, dx: number, ramp: number[], plated: boolean) {
-  const [kx, ky] = [hx + 6 + dx, hy + 10],
-    [ax, ay] = [hx - 1 + dx, hy + 21],
-    [fx, fy] = [hx + 2 + dx, hy + 29];
-  limb(q, hx, hy, kx, ky, plated ? 5 : 3, ramp);
-  limb(q, kx, ky, ax, ay, plated ? 4 : 2, ramp);
-  limb(q, ax, ay, fx, fy, 3, ramp);
-  // the foot: three toes forward, a spur back
-  q.rect(fx - 3, fy, 9, 2, ramp[1]);
-  q.rect(fx - 3, fy, 9, 1, ramp[2]);
-  q.rect(fx + 5, fy + 1, 2, 1, ramp[1]);
-  joint(q, kx, ky, plated ? 3 : 2, ramp);
-  joint(q, ax, ay, 2, ramp);
 }
 
 function striderGantry(p: Pix, F: number, S: number) {
@@ -576,33 +623,16 @@ function striderGantry(p: Pix, F: number, S: number) {
       }
     ashlar(q, 4, F + 40, S - 8, 5, 2);
   });
-  // the Strider: the far leg a bare frame behind, the cab, then the near leg plated in front
-  const hx = 24,
-    hy = F + 6;
-  const FAR = [0x2e220a, BRONZE[0], BRONZE[1], BRONZE[2]];
-  layer(p, (q) => striderLeg(q, hx - 3, hy, -7, FAR, false));
-  layer(p, (q) => {
-    // the cab: a riveted bronze body, its nose to the right, a copper roof, the hip housing under it
-    q.poly([[15, hy - 11], [30, hy - 11], [35, hy - 6], [32, hy + 1], [16, hy + 1], [14, hy - 4]], (x, y) => {
-      const v = y < hy - 8 ? 3 : x > 31 ? 1 : y > hy - 2 ? 1 : 2;
-      return BRONZE[v];
-    });
-    band(q, 16, hy - 13, 14, 3);
-    q.rect(20, hy + 1, 8, 4, BRONZE[1]);
-    q.rect(20, hy + 1, 8, 1, BRONZE[2]);
-    // the viewport across its nose
-    q.rect(29, hy - 8, 5, 2, VOID);
-  });
-  p.rect(30, hy - 8, 3, 1, AETH[3]);
-  p.set(33, hy - 7, AETH[1]);
-  // a side plate not yet fitted: its ribs bare over the dark inside
-  p.rect(16, hy - 6, 7, 6, VOID);
-  for (const x of [16, 19, 22]) p.rect(x, hy - 6, 1, 6, BRONZE[1]);
-  p.rect(16, hy - 4, 7, 1, BRONZE[0]);
-  teamBand(p, 24, hy - 6, 7);
-  for (let x = 16; x < 31; x += 3) p.set(x, hy - 1, BRONZE[0]);
-  layer(p, (q) => striderLeg(q, hx, hy + 2, 0, BRONZE, true));
-  // the gantry: two stone piers carrying a riveted bronze girder, its trolley over the cab
+  // the Mangoose on the yard under the trolley (councilUnits.ts: the walker the gantry raises)
+  const goose = councilPose('cavalry', 'side');
+  let gTop = F + 6;
+  if (goose) {
+    const gx = 22 - (goose.w >> 1),
+      gy = F + 37 - goose.h;
+    layer(p, (q) => q.blit(goose, gx, gy));
+    for (let y = 0; y < goose.h && gTop === F + 6; y++) for (let x = 0; x < goose.w; x++) if (goose.has(x, y)) (gTop = gy + y), (x = goose.w);
+  }
+  // the gantry: two stone piers carrying a riveted bronze girder, its trolley over the cab  // the gantry: two stone piers carrying a riveted bronze girder, its trolley over the cab
   layer(p, (q) => {
     ashlar(q, 0, F - 12, 6, 57, 3);
     ashlar(q, S - 6, F - 12, 6, 57, 3);
@@ -614,9 +644,9 @@ function striderGantry(p: Pix, F: number, S: number) {
     q.rect(19, F - 12, 10, 3, BRONZE[1]);
     q.rect(19, F - 12, 10, 1, BRONZE[3]);
   });
-  // the chain down to the ring on the cab's roof
-  for (let y = F - 9; y < hy - 13; y++) p.set(24, y, y % 2 ? BRONZE[1] : BRONZE[3]);
-  p.rect(23, hy - 14, 3, 1, BRONZE[3]);
+  // the chain down to the walker's back
+  for (let y = F - 9; y < gTop; y++) p.set(24, y, y % 2 ? BRONZE[1] : BRONZE[3]);
+  p.rect(23, gTop - 1, 3, 1, BRONZE[3]);
   teamBand(p, 1, F, 4);
   teamBand(p, S - 5, F, 4);
   teamBand(p, 1, F + 24, 4);
@@ -658,26 +688,23 @@ function cloister(p: Pix, F: number, S: number) {
     teamBand(q, 4, F + 21, 4);
     teamBand(q, S - 8, F + 21, 4);
   });
-  // the sleeper's stone: a stepped plinth on the flags, a tapering shaft and a pyramidion
+  // the sleeper: an Undrunk's light held in an upright bronze ring (the Parishield's, councilUnits.ts) on a stepped
+  // plinth in the court, two verdigris struts bracing it
+  // (an obelisk from above the roofs to the step read as speared through the building)
   layer(p, (q) => {
     ashlar(q, 16, F + 24, 16, 4, 3);
     ashlar(q, 18, F + 21, 12, 3, 4);
-    for (let y = F - 6; y < F + 21; y++) {
-      const t = (y - (F - 6)) / 27;
-      const hw = 3 + t * 1.5;
-      for (let x = Math.round(24 - hw); x < Math.round(24 + hw); x++) {
-        const u = (x + 0.5 - (24 - hw)) / (hw * 2);
-        q.set(x, y, LIME[u < 0.3 ? 4 : u < 0.72 ? 3 : 1]);
-      }
+    for (const s of [-1, 1]) {
+      q.line(24 + s * 6, F + 21, 24 + s * 8, F + 9, s < 0 ? VERD[3] : VERD[1]);
+      q.line(24 + s * 5, F + 21, 24 + s * 7, F + 9, VERD[2]);
     }
-    q.poly([[21, F - 6], [24, F - 11], [27, F - 6]], (x) => (x < 24 ? LIME[4] : LIME[2]));
   });
-  // its runes and the aether welling in a ring on the flags at its foot
-  for (const y of [F - 2, F + 4, F + 10, F + 16]) {
-    p.set(23, y, AETH[3]);
-    p.set(24, y + 1, AETH[2]);
-  }
-  p.set(24, F - 9, AETH[3]);
+  layer(p, (q) => leyCore(q, 24, F + 7, 4.5, 4.5, 0.9, LEY));
+  layer(p, (q) =>
+    q.ellipse(24, F + 7, 9, 11, (x, y, nx, ny) => (nx * nx + ny * ny < 0.62 ? null : BRONZE[-nx - ny > 0.5 ? 3 : nx + ny > 0.6 ? 1 : 2])),
+  );
+  for (const [x, y] of [[24, F - 4], [15, F + 7], [33, F + 7], [24, F + 18]]) p.set(x, y, AETH[2]);
+  // the ley welling in a ring on the flags at its foot
   for (let x = 13; x < 35; x++) if (x < 16 || x > 31) p.set(x, F + 27, (x & 1) ? AETH[1] : AETH[2]);
   // a low front range closes the court, a gate in the middle
   layer(p, (q) => {
@@ -690,95 +717,48 @@ function cloister(p: Pix, F: number, S: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Kite Loft (aviary): a tall square tower, an open loft under an open launch deck at its head, a
-// winch on the deck and a great delta kite riding the wind just above it on its line: a bronze
-// frame of spine, spreader and ribs, its cloth panels the owner's colour and pale canvas.
+// Kite Loft (aviary): a broad loft-house under an upper storey, its great arched door open on the yard, and on the
+// roof a bronze launch cradle with a Torcher docked in it (councilUnits.ts: the kite the loft raises).
+// (a plain shaft with a slab on top and the kite flying off by itself failed both reviewers: BASELINE)
 
 function kiteLoft(p: Pix, F: number, S: number) {
-  // (a kite high and away on a thin pale string read as part of whatever stood beside the tower,
-  // and the railed deck as a balcony: the kite is big now, close over the deck, on a line you see)
   layer(p, (q) => {
-    ashlar(q, 4, F + 16, 22, 24, 3);
-    band(q, 3, F + 14, 24, 2);
-    ashlar(q, 9, F - 18, 12, 36, 3);
+    ashlar(q, 3, F + 12, S - 6, 33, 3);
+    band(q, 2, F + 10, S - 4, 3);
+    ashlar(q, 10, F - 6, S - 20, 17, 3);
+    band(q, 9, F - 8, S - 18, 3);
   });
-  layer(p, (q) => {
-    arch(q, 15, F - 2, 8, 12);
-    arch(q, 15, F + 40, 6, 10, true);
-  });
-  // the launch deck: a broad flagged slab on braced bronze struts, seen from a little above, a low
-  // rail only along its back, open to the wind at the right
-  layer(p, (q) => {
-    q.line(9, F - 10, 4, F - 18, BRONZE[1]);
-    q.line(20, F - 10, 27, F - 18, BRONZE[1]);
-    for (let y = F - 24; y < F - 20; y++)
-      for (let x = 1; x < 31; x++) q.set(x, y, (x + (y & 1) * 3) % 6 === 0 ? LIME[2] : LIME[y === F - 24 ? 4 : 3]);
-    band(q, 1, F - 20, 30, 2);
-    teamBand(q, 9, F - 17, 12);
-  });
-  // the winch at the deck's back corner, its drum wound with line
-  layer(p, (q) => {
-    q.rect(3, F - 29, 1, 6, BRONZE[1]);
-    q.rect(10, F - 29, 1, 6, BRONZE[1]);
-    q.rect(4, F - 28, 6, 4, 0x8a826c);
-    q.rect(4, F - 28, 6, 1, 0xb8b094);
-    for (const x of [5, 7]) q.rect(x, F - 27, 1, 3, 0x6a6452);
-    q.rect(2, F - 30, 10, 1, BRONZE[3]);
-  });
-  // the line, drawn first so the kite covers its end: from the drum up across the deck to the
-  // bridle, lit with a shade under it so it reads on any ground
-  const [sx, sy, kx, ky] = [10, F - 29, 34, F - 41];
-  const n = Math.max(Math.abs(kx - sx), Math.abs(ky - sy));
-  for (let i = 1; i <= n; i++) {
-    const t = i / n;
-    const x = Math.round(sx + (kx - sx) * t),
-      y = Math.round(sy + (ky - sy) * t + 2.5 * Math.sin(Math.PI * t));
-    p.set(x, y, 0xc8c0a4);
-    p.set(x, y + 1, 0x2a261e);
+  layer(p, (q) => arch(q, S / 2, F + 45, 16, 22, true));
+  for (const x of [5, S - 8]) layer(p, (q) => lamp(q, x, F + 18));
+  // slot windows along the upper storey, ley-lit
+  for (const x of [13, 20, 25, S - 18]) {
+    p.rect(x, F, 3, 3, SLOT);
+    p.rect(x, F + 2, 3, 1, AETH[2]);
   }
-  // the kite: a canvas diamond on a bronze spine and a bowed crosspiece, canted into the wind,
-  // the owner's colour on its lower panels (the Kite Engine's own shape, flyers.ts)
-  const T = [36, F - 52] as const,
-    Rt = [47, F - 41] as const,
-    B = [33, F - 28] as const,
-    Lt = [22, F - 44] as const,
-    C = [35, F - 43] as const;
+  // the cradle: two bronze arms up from the roof's corners, cupped to take the kite's keel
+  const cy = F - 16;
   layer(p, (q) => {
-    q.poly([[T[0], T[1]], [Lt[0], Lt[1]], [C[0], C[1]]], 0xb8b094);
-    q.poly([[T[0], T[1]], [Rt[0], Rt[1]], [C[0], C[1]]], 0x8a8268);
-    q.poly([[Lt[0], Lt[1]], [B[0], B[1]], [C[0], C[1]]], TEAM[2]);
-    q.poly([[Rt[0], Rt[1]], [B[0], B[1]], [C[0], C[1]]], TEAM[1]);
-    // a lit hem along the upper left edges, a shaded one along the lower right
-    q.line(T[0], T[1], Lt[0], Lt[1], BRONZE[3]);
-    q.line(Lt[0], Lt[1], B[0], B[1], BRONZE[2]);
-    q.line(T[0], T[1], Rt[0], Rt[1], BRONZE[2]);
-    q.line(Rt[0], Rt[1], B[0], B[1], BRONZE[1]);
-    q.line(T[0], T[1] + 1, B[0], B[1] - 1, BRONZE[2]);
-    q.line(Lt[0] + 1, Lt[1], C[0], C[1] - 1, BRONZE[1]);
-    q.line(C[0], C[1] - 1, Rt[0] - 1, Rt[1], BRONZE[1]);
-    // ribs fanning from the crossing to the hem, each lower panel cut in three (one sheet of team
-    // cloth that size weathers to a tarred roof: weather.ts)
-    for (const [e0, e1] of [[Lt, B], [Rt, B]] as const)
-      for (const t of [1 / 3, 2 / 3])
-        q.line(C[0], C[1], Math.round(e0[0] + (e1[0] - e0[0]) * t), Math.round(e0[1] + (e1[1] - e0[1]) * t), e0 === Lt ? BRONZE[2] : BRONZE[1]);
-  });
-  // its tail: a cord waving down from the bottom tip, bows tied along it
-  const wave = [0, 1, 1, 1, 0, -1, -1, -1, 0, 1, 1, 1, 0, -1];
-  for (let j = 0; j < wave.length; j++) {
-    const x = B[0] + 1 + wave[j] + Math.round(j * 0.5),
-      y = B[1] + 1 + j;
-    p.set(x, y, 0xc8c0a4);
-    if (j % 5 === 3) {
-      p.set(x - 1, y, TEAM[2]);
-      p.set(x + 1, y, TEAM[1]);
+    for (const s of [-1, 1]) {
+      q.line(S / 2 + s * 12, F - 8, S / 2 + s * 8, cy, s < 0 ? BRONZE[3] : BRONZE[1]);
+      q.line(S / 2 + s * 11, F - 8, S / 2 + s * 7, cy, BRONZE[2]);
     }
+    q.rect(S / 2 - 9, cy, 18, 2, BRONZE[2]);
+    q.rect(S / 2 - 9, cy, 18, 1, BRONZE[3]);
+  });
+  const kite = councilPose('air', 'down');
+  if (kite) {
+    let low = 0;
+    for (let i = 0; i < kite.px.length; i++) if (kite.px[i]) low = Math.floor(i / kite.w);
+    layer(p, (q) => q.blit(kite, S / 2 - (kite.w >> 1), cy + 3 - low));
   }
-  layer(p, (q) => lamp(q, 6, F + 22));
-  layer(p, (q) => lamp(q, 21, F + 22));
-  seam(p, 6, F + 34, 18);
+  seam(p, 6, F + 40, 8);
+  seam(p, S - 14, F + 40, 8);
+  pennant(p, 3, F + 10, 8);
+  pennant(p, S - 9, F + 10, 8);
 }
 
 // ---------------------------------------------------------------------------
+// Golem Pit// ---------------------------------------------------------------------------
 // Golem Pit (workshop): a round pit sunk in the yard inside a ring of coping stones, its wall going
 // down into the dark, a golem of squared, bronze-banded blocks standing in it to the chest, one arm
 // thrown over the rim.
@@ -874,9 +854,8 @@ function golemPit(p: Pix, F: number, S: number) {
     q.rect(cx - 6, g + 9, 1, 3, BRONZE[2]);
     for (const x of [cx - 4, cx, cx + 4]) q.set(x, g + 10, BRONZE[0]);
   });
-  p.rect(cx - 4, g + 4, 2, 1, AETH[3]);
-  p.rect(cx + 2, g + 4, 2, 1, AETH[2]);
-  p.rect(cx - 1, g + 6, 2, 1, LIME[1]);
+  // a slot of ley light for a face, like every wrought (two lit eyes made it a stone troll)
+  for (let x = cx - 4; x <= cx + 4; x++) p.set(x, g + 5, AETH[Math.abs(x - cx) < 2 ? 3 : 2]);
   // its trunk going down into the dark
   for (let y = g + 20; y < F + 42; y++)
     for (let x = 2; x < S - 2; x++) {
@@ -917,35 +896,107 @@ function golemPit(p: Pix, F: number, S: number) {
 }
 
 // ---------------------------------------------------------------------------
-// Sluice Works (mine works): the vein's heap with a bronze sluice running out of its mouth to a
-// small domed pump-house that draws the ore up; the owner's pennant on it.
+// Mass Exactor (mine works): a pump over the vein and no crew (ART-BIBLE §4). A dressed pump-house sunk over the
+// heap's mouth, a walking beam on a verdigris post nodding over its bore, a stone counterweight, a bronze sluice out
+// to the grid. The Mark II (`mark2`, Well.ts markExactor) raises a second storey, a ring and core on the post, and
+// two vent stacks: taller and busier.
 
-function sluiceWorks(p: Pix, F: number, S: number, vein: Vein = 'rich') {
+function massExactor(p: Pix, F: number, S: number, vein: Vein = 'rich', mark2 = false) {
   const base = new Pix(S, S + 18);
   goldMine(base, 18, S, true, vein, true);
   p.blit(base, 0, F - 18);
-  layer(p, (q) => {
-    ashlar(q, 34, F + 22, 12, 16, 3);
-    band(q, 33, F + 20, 14, 2);
-    dome(q, 40, F + 20, 6, 6);
-    q.rect(39, F + 11, 2, 3, BRONZE[3]);
+  const live = vein !== 'spent';
+  const top = mark2 ? F + 4 : F + 14;
+  // the vent stacks (Mark II), behind the house
+  if (mark2)
+    layer(p, (l) => {
+      for (const x of [9, 39]) {
+        column(l, x, F + 2, F + 40, 1.6, VERD, 0.05);
+        l.rect(x - 2, F, 5, 3, BRONZE[2]);
+        l.rect(x - 2, F, 5, 1, BRONZE[3]);
+        for (let y = F + 8; y < F + 40; y += 8) l.rect(x - 2, y, 5, 1, BRONZE[1]);
+      }
+    });
+  // the post: two verdigris legs splayed on the house roof, the pivot at their head
+  const px = 17,
+    py = top - 20;
+  layer(p, (l) => {
+    for (const [x, s] of [[px - 5, -1], [px + 5, 1]] as const) {
+      l.line(x, top + 1, px + s, py + 2, VERD[s < 0 ? 3 : 1]);
+      l.line(x + 1, top + 1, px + s + 1, py + 2, VERD[2]);
+    }
+    l.rect(px - 4, top - 7, 9, 1, BRONZE[2]);
   });
-  layer(p, (q) => arch(q, 40, F + 38, 5, 8, vein !== 'spent'));
-  // the sluice: a bronze trough from the mouth along the apron into the pump-house
-  duct(p, 24, F + 41, 34, F + 41);
-  if (vein !== 'spent') for (let x = 25; x < 34; x += 3) p.set(x, F + 41, ORE[2]);
-  teamBand(p, 35, F + 24, 10);
-  pennant(p, 46, F + 18, 9);
+  // the pump-house: a stepped plinth and a dressed house over the mouth, a second storey on a Mark II
+  layer(p, (l) => {
+    block(l, 9, F + 36, 30, 11, 3, LIME);
+    block(l, 12, F + 14, 24, 24, 4, LIME);
+    if (mark2) block(l, 14, F + 4, 20, 12, 3, LIME);
+    for (let y = F + 19; y < F + 36; y += 4) l.rect(13, y, 22, 1, LIME[1]);
+    l.rect(11, F + 36, 26, 1, VERD[2]);
+    for (let x = 13; x < 36; x += 4) l.set(x, F + 36, BRONZE[3]);
+  });
+  // the face: a slot of ley light under a brow, the owner's enamel plate beneath it, seams down the corners
+  layer(p, (l) => {
+    l.rect(15, F + 22, 18, 1, LIME[4]);
+    l.rect(16, F + 23, 16, 3, SLOT);
+    for (let x = 16; x < 32; x++) l.set(x, F + 25, live ? AETH[Math.abs(x - 23.5) < 3 ? 3 : Math.abs(x - 23.5) < 6 ? 2 : 1] : AETH[0]);
+    l.rect(19, F + 28, 10, 6, BRONZE[2]);
+    l.rect(19, F + 28, 10, 1, BRONZE[3]);
+    for (let j = 0; j < 4; j++) l.rect(20, F + 29 + j, 8, 1, TEAM[j === 0 ? 3 : j === 3 ? 1 : 2]);
+    if (mark2) {
+      l.rect(17, F + 9, 14, 3, SLOT);
+      for (let x = 17; x < 31; x++) l.set(x, F + 11, live ? AETH[Math.abs(x - 23.5) < 3 ? 3 : 2] : AETH[0]);
+    }
+  });
+  if (live)
+    for (const x of [13, 34]) {
+      p.set(x, F + 30, AETH[1]);
+      p.set(x, F + 31, AETH[2]);
+      p.set(x, F + 32, AETH[1]);
+    }
+  // the bore: a bronze collar on the roof, the polished rod rising out of it to the horsehead
+  const bx = 30;
+  layer(p, (l) => {
+    l.ellipse(bx, top + 1, 3.5, 1.6, (x, y, nx, ny) => BRONZE[ny < -0.2 ? 3 : nx > 0.4 ? 1 : 2]);
+    l.rect(bx, py + 6, 1, top - py - 5, BRONZE[3]);
+    l.rect(bx + 1, py + 6, 1, top - py - 5, BRONZE[1]);
+  });
+  // the walking beam: a counterweight block on its short end, the horsehead curving down over the bore
+  layer(p, (l) => {
+    l.rect(px - 13, py - 1, 28, 2, BRONZE[2]);
+    l.rect(px - 13, py - 1, 28, 1, BRONZE[3]);
+    block(l, px - 15, py + 1, 8, 8, 2, LIME);
+    l.poly([[bx - 3, py - 4], [bx + 1, py - 4], [bx + 3, py - 1], [bx + 3, py + 4], [bx + 1, py + 6], [bx - 1, py + 6], [bx - 3, py + 2]], (x, y) =>
+      BRONZE[x < bx - 1 ? 3 : x > bx + 1 ? 1 : 2],
+    );
+  });
+  // the pivot, and on a Mark II a ring with a core of ley light riding over it
+  layer(p, (l) => kitJoint(l, px, py, 2, BRONZE));
+  if (mark2) {
+    layer(p, (l) => leyCore(l, px, py - 7, 3.5, 3.5, live ? 1 : 0.3, LEY));
+    layer(p, (l) =>
+      l.ellipse(px, py - 6, 6, 2, (x, y, nx, ny) => (nx * nx + ny * ny < 0.45 && ny < 0.3 ? null : BRONZE[ny < -0.2 ? 3 : nx > 0.5 ? 1 : 2])),
+    );
+  }
+  // the sluice: a bronze channel out of the house's flank along the apron to the grid
+  duct(p, 37, F + 41, 46, F + 41);
+  if (mark2) duct(p, 2, F + 41, 9, F + 41);
+  if (live) for (let x = 39; x < 46; x += 3) p.set(x, F + 41, ORE[2]);
 }
 
-/** The Sluice Works drawn over a vein running thin or worked out. */
-export function sluiceWorksVein(vein: Vein): Pix {
+/** The Mass Exactor drawn over a vein running thin or worked out. */
+export function sluiceWorksVein(vein: Vein, mark2 = false): Pix {
   const p = new Pix(48, 48 + 30);
-  sluiceWorks(p, 30, 48, vein);
+  massExactor(p, 30, 48, vein, mark2);
   return p;
 }
 
+/** The Mass Exactor Mark II: shown when `links` is set (render/Looks.ts passes a Well mine works' `mark2`). */
+export const WELL_EXACTOR2 = hero(3, 30, (p, F, S) => massExactor(p, F, S, 'rich', true));
+
 // ---------------------------------------------------------------------------
+// The Coping Wall// ---------------------------------------------------------------------------
 // The Coping Wall: dressed limestone under a broad flat verdigris coping that overhangs its face
 // (no merlons: that is the Lionguard's wall), an aether seam along its course, a pier only where
 // runs turn or end. World-aligned periods that divide 16, so neighbouring pieces join seamlessly.
@@ -1130,26 +1181,60 @@ function spillgate(p: Pix, F: number, S: number) {
     q.rect(cx - 4, F - 4, 8, 1, BRONZE[0]);
     q.rect(cx - 4, F - 1, 8, 5, VOID);
   });
-  // the spout jutting from the mouth: a bronze trough, the spill running in it
+  // what the gate holds back: ley light low in the mouth, the tower's one eye (a stream falling from a spout to a
+  // basin read as a leaking tower: BASELINE)
+  for (let x = cx - 4; x < cx + 4; x++) p.set(x, F + 2, AETH[Math.abs(x + 0.5 - cx) < 2 ? 3 : 2]);
+  // the sill under the mouth, ley seams down the battered base
   layer(p, (q) => {
-    q.rect(cx - 4, F + 3, 8, 3, BRONZE[2]);
-    q.rect(cx - 4, F + 3, 1, 3, BRONZE[3]);
-    q.rect(cx + 3, F + 3, 1, 3, BRONZE[1]);
-    q.rect(cx - 4, F + 5, 8, 1, BRONZE[1]);
-    q.rect(cx - 3, F + 3, 6, 2, AETH[2]);
-    q.rect(cx - 2, F + 3, 2, 1, AETH[3]);
+    q.rect(cx - 5, F + 4, 10, 2, BRONZE[2]);
+    q.rect(cx - 5, F + 4, 10, 1, BRONZE[3]);
   });
-  // the basin at the tower's foot, rimmed in stone, the pool in it lit where the spill strikes
-  layer(p, (q) =>
-    q.ellipse(cx, F + 28, 9, 3.5, (_x, _y, nx, ny) => (nx * nx + ny * ny > 0.55 ? LIME[ny < 0 ? 2 : 3] : AETH[nx * nx + ny * ny < 0.15 ? 3 : -nx * 0.5 - ny * 0.8 > 0.2 ? 2 : 1])),
-  );
-  // the spill: a thin bright stream falling from the spout's lip to the basin, a splash at its foot
-  for (let y = F + 6; y < F + 28; y++) {
-    p.set(cx - 1, y, (y - F) % 7 === 3 ? AETH[2] : AETH[3]);
-    p.set(cx, y, (y - F) % 5 === 1 ? AETH[3] : AETH[1]);
+  seam(p, cx - 1, F + S - 10, 6, true);  pennant(p, 5, F - 21, 7);
+}
+
+// ---------------------------------------------------------------------------
+// The Galvanic Colossus's site: the experimental rising from its scaffold (ART-BIBLE §4). A stepped foundation, two
+// lattice towers carrying a bronze girder, and the Colossus itself (councilUnits.ts) stood between them, rails of the
+// scaffold still across its legs. It rises into the unit when built (Well.ts colossusRise).
+
+function colossusSite(p: Pix, F: number, S: number) {
+  const lattice = (q: Pix, x: number, y0: number, y1: number) => {
+    q.rect(x, y0, 1, y1 - y0, BRONZE[3]);
+    q.rect(x + 4, y0, 1, y1 - y0, BRONZE[1]);
+    for (let y = y0; y < y1; y += 6) {
+      q.rect(x, y, 5, 1, BRONZE[2]);
+      q.line(x, y, x + 4, Math.min(y1 - 1, y + 5), BRONZE[1]);
+    }
+  };
+  layer(p, (q) => {
+    lattice(q, 1, F - 20, F + 36);
+    lattice(q, S - 6, F - 20, F + 36);
+    q.rect(0, F - 22, S, 1, BRONZE[3]);
+    q.rect(0, F - 21, S, 2, BRONZE[1]);
+    for (let x = 2; x < S; x += 4) q.set(x, F - 21, BRONZE[0]);
+  });
+  layer(p, (q) => {
+    ashlar(q, 2, F + 36, S - 4, 10, 2);
+    ashlar(q, 7, F + 32, S - 14, 6, 3);
+    band(q, 6, F + 31, S - 12, 2);
+  });
+  const col = councilPose('colossus', 'down');
+  if (col) {
+    let low = 0;
+    for (let i = 0; i < col.px.length; i++) if (col.px[i]) low = Math.floor(i / col.w);
+    layer(p, (q) => q.blit(col, (S - col.w) >> 1, F + 33 - low));
   }
-  for (const [x, y] of [[cx - 3, F + 26], [cx + 2, F + 26], [cx - 4, F + 27], [cx + 3, F + 27], [cx - 2, F + 25], [cx + 1, F + 25]] as const) p.set(x, y, AETH[3]);
-  pennant(p, 5, F - 21, 7);
+  // the scaffold's near rails across its legs, and the trolley's chains down to its shoulders
+  layer(p, (q) => {
+    for (const y of [F + 14, F + 24]) {
+      q.rect(1, y, S - 2, 1, BRONZE[3]);
+      q.rect(1, y + 1, S - 2, 1, BRONZE[1]);
+    }
+  });
+  for (const x of [12, S - 13]) for (let y = F - 19; y < F - 6; y++) p.set(x, y, y % 2 ? BRONZE[1] : BRONZE[3]);
+  seam(p, 10, F + 40, S - 20);
+  teamBand(p, 1, F + 4, 5);
+  teamBand(p, S - 6, F + 4, 5);
 }
 
 // ---------------------------------------------------------------------------
@@ -1169,9 +1254,11 @@ export const WELL_HERO: Partial<Record<BuildingKey, Hero>> = {
   arcane: hero(3, 24, cloister, [{ x: 24, y: -8, kind: 'magic' }]),
   aviary: hero(3, 52, kiteLoft),
   workshop: hero(3, 16, golemPit, [{ x: 36, y: 22, kind: 'steam' }]),
-  mineworks: hero(3, 30, (p, F, S) => sluiceWorks(p, F, S)),
+  mineworks: hero(3, 30, (p, F, S) => massExactor(p, F, S)),
   conduit: hero(1, 14, (p, F) => conduit(p, F), [{ x: 8, y: 5, kind: 'magic' }]),
   leywell: hero(2, 14, cistern, [{ x: 16, y: 8, kind: 'magic' }]),
+  wardstone: hero(2, 16, wardGenerator),
+  colossus: hero(3, 24, colossusSite),
   tower: hero(2, 30, spillgate, [{ x: 16, y: 32, kind: 'magic' }]),
   // (their tower upgrades are Spillgates too: without these they fell through to the Lionguard's)
   guardtower: hero(2, 30, spillgate, [{ x: 16, y: 32, kind: 'magic' }]),

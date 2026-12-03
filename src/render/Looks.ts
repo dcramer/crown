@@ -82,11 +82,11 @@ export class Looks {
     const g = this.g;
     let model: Model;
     if (e instanceof Unit) {
-      model = this.art.unit(e.key, tableOf(e.faction), e.team, unitLook(e));
+      model = this.art.unit(e.key, tableOf(e.faction), e.team, unitVariant(e) || undefined);
     } else model = this.art.building((e as Building).key, tableOf(e.faction), e.team, this.linksOf(e as Building));
     const t = e.team;
     const ring = this.art.ring(t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy');
-    const l: Look = { e, model, ring, key: '', links: e instanceof Unit ? unitLook(e) : 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
+    const l: Look = { e, model, ring, key: e instanceof Unit ? unitVariant(e) : '', links: 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
     this.scene.add(ring);
     if (e instanceof Unit) {
       // selection box hugging the sprite
@@ -124,12 +124,12 @@ export class Looks {
       return;
     }
     if (u.hidden) return;
-    // an Empire unit redrawn in its new kit: an Age reached, a relic lifted or laid down, a Trebuchet packing
-    const look = unitLook(u);
-    if (look !== l.links) {
+    // a unit redrawn in a new look (an Empire unit's Age kit, a relic lifted or laid down, a Trebuchet packing)
+    const variant = unitVariant(u);
+    if (variant !== l.key) {
       const vis = m.root.visible;
       this.scene.remove(m.root);
-      l.model = this.art.unit(u.key, tableOf(u.faction), u.team, (l.links = look));
+      l.model = this.art.unit(u.key, tableOf(u.faction), u.team, (l.key = variant) || undefined);
       place(l.model.root, u.pos);
       l.model.root.visible = vis;
       this.show(l);
@@ -140,7 +140,8 @@ export class Looks {
     // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
     // edge, grey-green on grey-green; a light fade keeps the cue and the figure)
     // (not a flyer: drawn high over open ground, its veil read as a see-through glitch in battle reviews)
-    m.sprite!.opacity = u.concealed && u.def.domain !== 'air' && u.team === g.localTeam && !g.opts.spectate ? 0.8 : 1;
+    // (a Night Elm in Shademeld at 0.78: the unit shader rims it in lavender, unitBatch.ts)
+    m.sprite!.opacity = u.concealed && u.def.domain !== 'air' && u.team === g.localTeam && !g.opts.spectate ? (u.faction === 'wild' ? 0.78 : 0.8) : 1;
     if (!m.root.visible) return;
     if (u.rootedUntil > g.time && Math.random() < dt * 6) this.fx.magicMote(u.pos, 'wild');
     if ((u.frozenUntil > g.time ? 8 : u.chillUntil > g.time ? u.chill : 0) * dt > Math.random()) this.fx.magicMote(u.pos, 'rime');
@@ -153,7 +154,8 @@ export class Looks {
    */
   private linksOf(b: Building) {
     const low = b.key === 'wall' || b.key === 'farm' ? b.links : 0;
-    if (b.faction !== 'crown') return low;
+    // (a Council Mass Exactor's Mark II is drawn as its variant)
+    if (b.faction !== 'crown') return low || (b.key === 'mineworks' && b.mark2 ? 1 : 0);
     const r = this.g.players[b.team]?.researched;
     return ((r ? ageSteps(r) : 0) << 4) | (b.key === 'arcane' ? Math.min(3, relicsAt(this.g, b)) : low);
   }
@@ -270,4 +272,11 @@ export function unitLook(u: Unit): number {
     }
   }
   return 0;
+}
+
+/** A unit's look within its key, as its model is made for it: an uprooted ancient walks as the tree it was, an Empire unit wears its look. */
+export function unitVariant(u: Unit): string {
+  if (u.key === 'ancient') return u.game.companies.cargo(u) ?? '';
+  const look = unitLook(u);
+  return look ? String(look) : '';
 }

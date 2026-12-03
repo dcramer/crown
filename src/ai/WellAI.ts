@@ -196,11 +196,25 @@ export class WellPlan extends Plan {
   private raise() {
     const p = this.p;
     this.colossus();
-    const ashlar = p.units.some((u) => !u.dead && u.key === 'councillor') || p.buildings.some((b) => b.queue.some((q) => q.key === 'councillor'));
-    if (!ashlar && ashlarReady(this.g, p.team)) {
-      const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('councillor') && b.queue.length === 0);
-      if (seat) seat.enqueue('unit', 'councillor');
-    }
+    if (!this.ashlarDue()) return;
+    // behind whatever Ingeneer is in hand: the seat is seldom idle, and she is worth the wait
+    const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('councillor') && b.queue.length < 2);
+    if (seat) seat.enqueue('unit', 'councillor');
+  }
+
+  /** Ashlar has fallen, may be woken again, and nobody is waking her yet. */
+  private ashlarDue() {
+    const p = this.p;
+    if (p.units.some((u) => !u.dead && u.key === 'councillor') || p.buildings.some((b) => b.queue.some((q) => q.key === 'councillor'))) return false;
+    return ashlarReady(this.g, p.team) && p.buildings.some((b) => b.built && !b.dead && b.def.trains?.includes('councillor'));
+  }
+
+  /** Her price is saved for once she can be woken again (the flow pays it as she wakes, but a dry store stalls her). */
+  override reserve() {
+    return this.ashlarDue() ? unitDef(this.p.faction, 'councillor').cost.gold : 0;
+  }
+  override reserveAether() {
+    return this.ashlarDue() ? unitDef(this.p.faction, 'councillor').cost.oil : 0;
   }
 
   /** The Parishields and Ashlar use what they know. */

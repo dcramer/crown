@@ -33,6 +33,8 @@ export function pixelPreview(container: HTMLElement) {
   const bare = !q.has('u') && !q.has('b');
   const units = list(bare ? 'all' : q.get('u'), ALL_UNITS);
   const blds = list(bare ? 'all' : q.get('b'), ALL_BUILDINGS);
+  // &v= a look within a key (an uprooted ancient's building)
+  const variant = q.get('v') ?? '';
   const row = (label: string) => {
     const r = document.createElement('div');
     r.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;align-items:flex-end';
@@ -73,7 +75,7 @@ export function pixelPreview(container: HTMLElement) {
     for (const f of factions) {
       const team = f === 'crown' ? 0 : 1;
       for (const k of units.length ? units : ALL_UNITS) {
-        const e = unitFrames(f, k, team);
+        const e = unitFrames(f, k, team, variant);
         const sets = e.spec.frames ?? [];
         const head = row(`${f} ${k}`);
         head.style.fontWeight = 'bold';
@@ -104,7 +106,7 @@ export function pixelPreview(container: HTMLElement) {
   for (const f of factions) {
     const team = f === 'crown' ? 0 : 1;
     for (const k of units) {
-      const e = unitFrames(f, k, team);
+      const e = unitFrames(f, k, team, variant);
       const r = row(`${f} ${k}`);
       if (q.has('anim')) for (const p of e.frames[q.has('dir') ? Number(q.get('dir')) : 2]) r.appendChild(p.toCanvas(team, scale));
       else for (let dir = 0; dir < 8; dir += q.has('all8') ? 1 : 2) r.appendChild(e.frames[dir][0].toCanvas(team, scale));

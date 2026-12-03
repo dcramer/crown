@@ -127,7 +127,7 @@ export class RimePlan extends Plan {
       if (this.count('wearer') < Math.min(3, 1 + Math.floor(this.core.pushes / 2))) out.push(['wearer', 3]);
       if (this.count('siege') < Math.min(8, 3 + this.core.pushes)) out.push(['siege', 2]);
     }
-    if (p.has('arcane') && this.count('caster') < 4) out.push(['caster', 1]);
+    if (p.has('arcane') && this.count('caster') < 4) out.push(['caster', 3]);
     // Mutelisks answer the foe's fliers
     const air = this.foeAir();
     if (air && p.has('aviary')) out.push(['air', 2 + air]);
@@ -203,6 +203,9 @@ export class RimePlan extends Plan {
     this.tech[this.tech.length - 1][1] = 3 + Math.min(3, Math.floor(p.gold / 3000));
     // a Mute Spire once the foe takes to the air
     if (!this.tech.some((t) => t[0] === 'aviary') && this.foeAir()) this.tech.splice(1, 0, ['aviary', 1]);
+    // the Hivemaw standing: the Defroster Mound next, as their spells are what thin the sky for the Hand
+    const mound = this.tech.findIndex((t) => t[0] === 'arcane');
+    if (mound > 0 && p.has('castle')) this.tech.unshift(...this.tech.splice(mound, 1));
     if (this.hildDue() && p.gold >= 900 && p.oil >= 60) {
       const seat = p.buildings.find((b) => b.built && !b.dead && isSeat(b.key) && free(b));
       seat?.enqueue('unit', 'hild');
@@ -340,8 +343,9 @@ export class RimePlan extends Plan {
       }
       if (u.key !== 'caster') continue;
       const foe = g.findTarget(u, 8 * TILE, true, true);
-      // out of the fight with room for a meal, and Rimelings to spare: one near it goes back into the swarm
-      if (!foe && u.mana <= u.maxMana - SWARM.consume && this.count('melee') > 6) {
+      // out of the fight, short of what Open the Sky costs, and a pair of Rimelings to spare (they hatch two to a larva, so late on a pair is what there is): one
+      // near it goes back into the swarm, so it walks into the next fight with its spells ready
+      if (!foe && u.mana < cost('opensky') && u.mana <= u.maxMana - SWARM.consume && this.count('melee') >= 2) {
         const ling = p.units.find((x) => x.key === 'melee' && !x.dead && !x.hidden && x.distTo(u.pos.x, u.pos.z) < 12 * TILE);
         if (ling) u.command({ type: 'cast', spell: 'consume', target: ling });
         continue;

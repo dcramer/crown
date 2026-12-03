@@ -80,7 +80,7 @@ export function empireSheet(row: (label: string) => HTMLDivElement, q: URLSearch
     for (const [k, looks] of Object.entries(EMPIRE_LOOKS) as [UnitKey, { look: number; name: string }[]][]) {
       if (only && !only.includes(k)) continue;
       for (const { look, name } of looks) {
-        const e = unitFrames('crown', k, team, look);
+        const e = unitFrames('crown', k, team, look ? String(look) : '');
         const dirs = [0, 1, 2, 3, 4];
         const items: Item[] = dirs.map((d) => ({ pix: e.frames[d][0], team }));
         // a walk, a blow and a fall, facing east

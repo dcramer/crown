@@ -11,7 +11,7 @@
  * `--json` writes every game's full result, each AI side's report with its minute-by-minute timeline when
  * `--timeline` is given: workers busy and idle, soldiers by state (idle, holding, moving, fighting), the groups'
  * missions, gold banked and spent, supply, production uptime, works and wells, and when the first contact, the
- * champion and the ultimate came. `--quick` is the CI gate: duel, long (every people twice for 30 minutes), capture (the Gnash against a turtle, eight times), turtle, rush, the 2v2 and the free-for-all, 2 games of 12 minutes each unless a scenario says otherwise,
+ * champion and the ultimate came. `--quick` is the CI gate: duel, long (every people twice for 30 minutes), capture (the Gnash against a turtle, eight times), commander (Ashlar falls) and hivemaw (the Rimeswarm's late start), turtle, rush, the 2v2 and the free-for-all, 2 games of 12 minutes each unless a scenario says otherwise,
  * idling only. To watch any game it plays: /?watch=<scenario>&i=<game>&seed0=<seed0> (see docs/AI.md).
  *
  * Usage lines (docs/BALANCE.md, "The AI has to play the feature"): every usage counter a people module or map feature
@@ -30,7 +30,7 @@ const flag = (name, dflt) => {
 };
 const quick = args.includes('--quick');
 const sim = await loadSim({ log: (s) => process.stderr.write(s + '\n') });
-const want = flag('--scenario', quick ? 'duel,long,wonder,capture,turtle,rush,2v2,ffa' : 'all');
+const want = flag('--scenario', quick ? 'duel,long,wonder,capture,commander,hivemaw,turtle,rush,2v2,ffa' : 'all');
 const names = (want === 'all' ? sim.SCENARIOS.map((s) => s.name) : want.split(',')).filter(Boolean);
 // the quick gate plays each scenario's own count and length (`Scenario.quick`), else two of 12 minutes
 const gamesFor = (sc) => Number(flag('--games', quick ? (sc.quick?.games ?? 2) : 6));
@@ -50,8 +50,14 @@ const out = [];
 const used = new Map();
 const r1 = (x) => (x === null || x === undefined ? '-' : Math.round(x * 10) / 10);
 let failed = 0;
+// the dearest games queue first (game minutes times seats): the pool takes games in the order asked, and a
+// four-sided game left to the end of the queue would set the wall time on its own
+const cost = (name) => {
+  const sc = sim.SCENARIOS.find((s) => s.name === name);
+  return sc ? maxFor(sc) * sc.seats.length : 0;
+};
 await Promise.all(
-  names.map(async (name) => {
+  [...names].sort((a, b) => cost(b) - cost(a)).map(async (name) => {
     const sc = sim.SCENARIOS.find((s) => s.name === name);
     if (!sc) throw new Error(`no scenario ${name}`);
     const ai = sim.aiSeats(sc);

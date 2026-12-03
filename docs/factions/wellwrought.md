@@ -146,7 +146,7 @@ One Ingeneer lays it (3,000 + 600, the Wellhouse Mark III), every side is told, 
 - `colossus.laid` and `claws.crushed`;
 - `golem.forged`;
 - `flow.stalled`;
-- `ashlar.rewoken`. Its floor is 0.05, but the AI never loses her: in probe games she never dropped below 99% health, so this one stays at 0 until the AI risks her.
+- `ashlar.rewoken` (floor 0.5), judged only in the `commander` scenario: a long game seldom loses her (in probe games she never dropped below 99% health), so the scenario stages her fall at minute 6 with the Mark III standing, and the AI must wake her again on its own. It does in every game since it saves her price and queues her behind the Ingeneer in hand (it waited for an idle seat before, which a Wellhouse never is).
 
 ## Look and sound
 
@@ -186,4 +186,3 @@ Where it lives:
 
 - Should the Parishield carry a dome of its own that moves with it (the Parashield proper), with its mana as the pool, in place of casting Ward? It would replace the Ward spell, and Siphon then fills the dome.
 - Siphon and Undertow are the Undrunk's spells, kept on the Parishield so the slot's research still means something. A SupCom bot has no spells; keep them, or trade them for a toggle?
-- Does the AI need to risk Ashlar for the re-wake to count, or should the counter go?

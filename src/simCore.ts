@@ -10,6 +10,7 @@ import { usageOf } from './core/usage';
 import { TEMPO } from './core/tempo';
 import { IdleSampler, type IdleReport } from './simIdle';
 import { dcos, dsin } from './core/dmath';
+import { stage, type StageKey } from './stages';
 
 /** A finished Wonder on the first free ground near a seat's hall, its clock started as if it had just risen. */
 function raiseWonder(game: Game, seat: number) {
@@ -50,6 +51,8 @@ export interface GameSpec {
   timeline?: boolean;
   /** Seats given a finished Wonder beside their hall at `at` game minutes, its clock started then (the `wonder` scenario). */
   wonders?: { seats: number[]; at: number };
+  /** A situation staged for these seats at `at` game minutes (src/stages.ts): a targeted scenario's setup. */
+  stage?: { key: StageKey; seats: number[]; at: number };
   /** Scripted players by seat (src/core/StyleBot.ts): a seat with a bot has no AI. */
   bots?: (BotKind | null)[];
 }
@@ -131,7 +134,8 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
   const defeated: (number | null)[] = game.players.map(() => null);
   const frames = Math.round((spec.maxMin * 60) / Game.STEP);
   const sampler = spec.idle ? new IdleSampler(game, !!spec.trace, !!spec.timeline) : null;
-  let raised = false;
+  let raised = false,
+    staged = false;
   // income: every rise in gold plus aether, step by step, read off at each window's end
   const treasury = game.players.map((p) => p.gold + p.oil);
   const earned = game.players.map(() => 0);
@@ -146,6 +150,10 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
       if (spec.wonders && !raised && game.time >= spec.wonders.at * 60) {
         raised = true;
         for (const seat of spec.wonders.seats) raiseWonder(game, seat);
+      }
+      if (spec.stage && !staged && game.time >= spec.stage.at * 60) {
+        staged = true;
+        stage(game, spec.stage.key, spec.stage.seats);
       }
       sampler?.tick();
       const mark = marks.indexOf(game.frameNo);

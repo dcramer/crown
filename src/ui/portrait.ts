@@ -38,7 +38,7 @@ function cutUnit(f: Faction, k: UnitKey, team: number, look = 0): Cut | null {
   if (cuts.has(id)) return cuts.get(id)!;
   let out: Cut | null = null;
   try {
-    const { frames, spec } = unitFrames(f, k, team, look);
+    const { frames, spec } = unitFrames(f, k, team, look ? String(look) : '');
     const sets = spec.frames ?? [];
     let col = 0;
     const at: Record<string, [number, number]> = {};
