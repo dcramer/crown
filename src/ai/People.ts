@@ -151,7 +151,7 @@ export class Plan {
     return 0;
   }
 
-  /** A unit out on one of this plan's errands (a Monk fetching a relic): no spell interrupts it. */
+  /** A unit out on one of this plan's errands (a Monk fetching a relic, a Whisp behind the army): no spell interrupts it, and the economy doesn't put it to work. */
   errand(_u: Unit) {
     return false;
   }
