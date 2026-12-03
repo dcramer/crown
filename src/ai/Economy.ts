@@ -20,6 +20,8 @@ export interface EconomyHost extends Core {
   armySize(): number;
   /** Ask the army to see a far vein claimed safely. */
   escort(at: Building): void;
+  /** The aether fallback (Aether.ts): the gold it is saving toward a sink. */
+  readonly aether: { held: number };
 }
 
 const ZERO: Cost = { gold: 0, oil: 0 };
@@ -298,6 +300,7 @@ export class Economy {
     }
     this.reserve.gold += this.ai.plan.reserve();
     this.reserve.oil += this.ai.plan.reserveAether();
+    this.reserve.gold += this.ai.aether.held;
     // a building is paid for when its site is laid: whatever a builder is walking to lay, the gold stays for it
     // (once a site, however many builders; nothing once it's laid)
     const p = this.p;

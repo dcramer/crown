@@ -14,6 +14,7 @@ import type { Intel } from './Intel';
 import { TILE } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
 import { knowsSpell } from '../core/Autocast';
+import { plainSinks, type AetherSink } from './Aether';
 
 export type Diff = 'easy' | 'normal' | 'hard';
 export type Pt = { x: number; z: number };
@@ -90,6 +91,14 @@ export class Plan {
     // aether piling up: the units that spend it come first (it bought nothing while the mix weighed gold alone)
     if (p.oil > 800) for (const o of out) if (unitDef(p.faction, o[0]).cost.oil > 0) o[1] *= 3;
     return out;
+  }
+
+  /**
+   * What the core may spend a standing aether bank on (src/ai/Aether.ts): every side-wide aether research and
+   * non-champion aether unit our buildings offer. A plan adds its champion, ultimate or own sinks here, or takes some away.
+   */
+  aetherSinks(): AetherSink[] {
+    return plainSinks(this.p);
   }
 
   /** The share of the foe's strength to push with now (Infinity: not now). */

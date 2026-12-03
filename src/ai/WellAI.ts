@@ -5,6 +5,7 @@
  * fights, a few heavy wrought that wait at home for a ley storm and strike in it, Ashlar kept home building
  * (and re-woken when she falls), and the Undrunk warding, siphoning and pulling foes into a knot.
  */
+import { AETHER } from './Aether';
 import { FOUNDRY, foundryError, foundryOf } from '../core/Foundry';
 import { buildingDef, isSeat, NEUTRAL, RESEARCH, unitDef, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
@@ -75,10 +76,13 @@ export class WellPlan extends Plan {
     else if (ashlar.order.type === 'idle' && far) ashlar.command({ type: 'move', x: hall.cx + (srand() - 0.5) * 6, z: hall.cz + hall.size * TILE * 0.5 + 4 });
   }
 
-  /** Gold over what's held back is refined into aether at every Cistern and Wellhouse (their wrought wait on aether); below it, they stop. */
+  /**
+   * Gold over what's held back is refined into aether at every Cistern and Wellhouse (their wrought wait on aether);
+   * below it, or with aether already piling up (Aether.ts), they stop.
+   */
   private refine() {
     const p = this.p;
-    const surplus = this.core.canSpend({ gold: 600, oil: 0 });
+    const surplus = this.core.canSpend({ gold: 600, oil: 0 }) && p.oil < AETHER.over;
     for (const b of p.buildings)
       if (!b.dead && b.built && (b.key === 'leywell' || isSeat(b.key)) && isRefining(b) !== surplus) this.g.apply(p.team, { k: 'refine', b: b.id, on: surplus ? 1 : 0 });
   }
