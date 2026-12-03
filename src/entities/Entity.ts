@@ -2,7 +2,7 @@ import { Vec3 } from '../core/vec';
 import type { Make, Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { dhypot } from '../core/dmath';
-import { wardstoned } from '../core/Lionguard';
+import { wardstoned } from '../core/Ward';
 
 /** Animation state an entity hands to its sprite each frame. */
 export interface Anim {
@@ -17,10 +17,9 @@ export interface Anim {
   work: number;
   /** Death progress 0..1. */
   dead: number;
-  cargo: number;
 }
 
-export const newAnim = (): Anim => ({ time: Math.random() * 10, heading: 0, moving: false, speed: 0, attack: -1, work: -1, dead: 0, cargo: 0 });
+export const newAnim = (): Anim => ({ time: Math.random() * 10, heading: 0, moving: false, speed: 0, attack: -1, work: -1, dead: 0 });
 
 let nextId = 1;
 /** Ids are part of the lockstep state (commands name entities by id): every game numbers from 1. */

@@ -5,7 +5,7 @@ import { MARK2, isRefining, powered } from '../core/Well';
 import { FOUNDRY, foundryError, foundryOf } from '../core/Foundry';
 import { knowsSpell } from '../core/Autocast';
 import { offGridLine } from './PowerOverlay';
-import { WARD } from '../core/Lionguard';
+import { WARD } from '../core/Ward';
 import { TOTEM } from '../core/Tuskborn';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
@@ -577,8 +577,6 @@ export class HUD {
       const wait = Math.min(...carts.map((u) => g.companies.company.reload(u)));
       out[6] = { icon: glyph('bomb'), title: 'Barrage', key: 'B', cost: { gold: 0, oil: ZERO.barrage.cost }, enabled: wait <= 0, reason: wait > 0 ? `Reloading (${Math.ceil(wait)} s)` : undefined, desc: `Halts, unlimbers and lobs ${ZERO.barrage.shells} shells round a spot up to ${ZERO.barrage.reach} tiles off, seen or not. Moving it off stops the rest. Once every ${ZERO.barrage.every} s, for ${ZERO.barrage.cost} Munitions.`, run: () => this.input.setMode({ kind: 'barrage' }) };
     }
-    // the Colossus lets its gallery of longbowmen down where it stands
-    if (units.some((u) => u.key === 'colossus')) out[5] = { icon: glyph('unload'), title: 'Let the gallery down', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'The longbowmen in its gallery climb down.' };
     if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
     // the Speaker's Slap: the Rimebound hurry, for a little blood
     if (!out[5] && units.every((u) => u.faction === 'rime' && u.domain === 'land')) out[5] = { icon: glyph('slap'), title: 'Slap', key: 'L', enabled: units.some((u) => g.rime.slapReady(u)), reason: 'Still smarting', desc: 'Half again as fast for five seconds, for a twentieth of its health. Each can be slapped once every twenty seconds.', run: () => g.issue({ k: 'slap', u: units.map((u) => u.id) }) };
@@ -1091,7 +1089,6 @@ export class HUD {
         stats = `<div class="stats">${hi ? stat('damage', 'Damage', `${lo}-${hi}`) : ''}${stat('armour', `Armour (${ARMOUR_NAMES[e.def.armourClass]})`, s.armor)}${hi ? stat('range', 'Range', s.range) : ''}${stat('sight', 'Sight', s.sight)}${stat('speed', 'Speed', Math.round(e.def.speed * 7))}</div>`;
       }
       if (e.maxMana) side += `<div class="mana"><small>Aether ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
-      if (e.key === 'colossus') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
       if (e.key === 'hogvester' && own) side += `<div class="carry">Bitterium aboard <b>${Math.floor(g.gnash.load(e))} / ${GNASH.hog.load}</b> <i>${RES_ICON.gold}</i></div>`;

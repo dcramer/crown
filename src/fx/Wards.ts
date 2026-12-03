@@ -1,5 +1,5 @@
 /**
- * The Lionguard Wardstone's dome (Lionguard.ts `WARD`), presentation only. A lit dome (built, its owner
+ * The Lionguard Wardstone's dome (Ward.ts `WARD`), presentation only. A lit dome (built, its owner
  * holding aether) is a faint pale-gold ring on the ground at its reach that breathes slowly; a dark dome
  * shows nothing. A blow it softens (`wardstoned`) flashes a patch of hex light on the dome's surface over
  * the spot and brightens the ring for a moment. Fixed pools; nothing allocated per frame.
@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { Pix } from '../pixel/Pix';
 import { PPU } from '../render/Renderer';
 import { TILE } from '../world/GameMap';
-import { WARD } from '../core/Lionguard';
+import { WARD } from '../core/Ward';
 import type { Game } from '../core/Game';
 import type { Building } from '../entities/Building';
 

@@ -37,7 +37,7 @@ The Lionguard became **the Empire of Ages** in the redesign of 2026-12-01 (desig
 | Champion | The Lion Knight | **Dame Isolde, the Maid of Wendmere** | the campaign heroine |
 | Ultimate | Colossus of Saint Oswy | **The Wonder** | the wonder victory |
 
-**Dropped:** Sun's Watch and Lanterns (the night is the Night Elms', decision 1); the Herald and the Chapel Friar (their code is still there, to go with decision 22's cleanup); the Magus and its spells; the air units (decision 17); the Colossus and the Wardstone (now the Supreme Council's); the Crown Well (decision 21). **Parked:** gates (a wall tile only its own side may path through needs a flow field per side).
+**Dropped:** Sun's Watch and Lanterns (the night is the Night Elms', decision 1); the Herald and the Chapel Friar (their code is gone too); the Magus and its spells; the air units (decision 17); the Colossus and the Wardstone (now the Supreme Council's); the Crown Well (decision 21). **Parked:** gates (a wall tile only its own side may path through needs a flow field per side).
 
 ## Inspiration
 

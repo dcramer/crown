@@ -9,8 +9,8 @@ import { sentryHaste } from '../core/Lionguard';
 import { SWARM } from '../core/Swarm';
 import { flows } from '../core/Flow';
 import { HEAL, growthRate, root } from '../core/Wild';
-import { ashlarReady, drawShot, markExactor, powered } from '../core/Well';
-import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
+import { COLOSSUS, ashlarReady, colossusRise, drawShot, markExactor, powered } from '../core/Well';
+import { wardstoneTick } from '../core/Ward';
 import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
 import { buildingHeight } from '../core/stature';
@@ -44,7 +44,7 @@ export class Building extends Entity {
   /** A Rimeswarm Maw's larvae (-1 until it first works) and the growth toward the next (Swarm.ts). */
   larvae = -1;
   larvaT = 0;
-  /** A Supreme Council Ward Generator's pool, and when it was last struck (Lionguard.ts `wardstoned`). */
+  /** A Supreme Council Ward Generator's pool, and when it was last struck (Ward.ts `wardstoned`). */
   shield = 0;
   shieldHit = -1e9;
   rally: Vec3 | null = null;

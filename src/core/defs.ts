@@ -290,7 +290,6 @@ export interface UnitDef {
   mana?: number;
   spells?: SpellKey[];
   worker?: boolean;
-  capacity?: number;
   minRange?: number;
   /** Suicide unit: explodes for `basic` damage in `splash` tiles. */
   explodes?: boolean;
@@ -425,7 +424,7 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
   // the Tuskborn's ultimate: tramples foot soldiers, mends itself, drums the warband on, and panics in fire (Tuskborn.ts)
   tusker: { key: 'tusker', domain: 'land', hp: 1800, armor: 6, basic: 30, piercing: 10, range: 1, sight: 7, speed: 0.87, cooldown: 2.0, cost: C(2400, 0, 400), time: 60 * T, food: 2, requires: ['castle'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.2, hero: true },
   // the Lionguard's ultimate, walking once its site is raised: slow, huge, mends those around it; fords only
-  colossus: { key: 'colossus', domain: 'land', hp: 3000, armor: 10, basic: 40, piercing: 10, range: 1, sight: 9, speed: 0.48, cooldown: 2.5, cost: C(0), time: 1, food: 0, requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.6, hero: true, capacity: 6 },
+  colossus: { key: 'colossus', domain: 'land', hp: 3000, armor: 10, basic: 40, piercing: 10, range: 1, sight: 9, speed: 0.48, cooldown: 2.5, cost: C(0), time: 1, food: 0, requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.6, hero: true },
   borrowed: { key: 'borrowed', domain: 'land', hp: 50, armor: 0, basic: 6, piercing: 2, range: 1, sight: 4, speed: 1.0, cooldown: 1.1, cost: C(0), time: 1, food: 0, requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.42, lifetime: 40 },
   // the Night Elms: an uprooted ancient (its health is its building's) and their ultimate, a mounted archer
   ancient: { key: 'ancient', domain: 'land', hp: 800, armor: 5, basic: 18, piercing: 4, range: 1, sight: 6, speed: 0.6, cooldown: 1.8, cost: C(0), time: 1, food: 0, requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.2, mana: 100, spells: ['eattree'] },
