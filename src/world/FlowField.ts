@@ -9,7 +9,7 @@ const STEP = [10, 10, 10, 10, 14, 14, 14, 14];
 /** Keys pending at once lie within one move's cost plus the heuristic's change across it, under this. */
 const RING = 64;
 /** How far past the soldiers (tenths of a step) a field is laid, for those who stray or fall behind. */
-const MARGIN = 240;
+const MARGIN = 80;
 
 /** Scratch for the search, shared by every field (one is made at a time): the bucket ring, its entries, each tile's key. */
 let head: Int32Array | null = null;
@@ -136,6 +136,13 @@ export class FlowField {
     return tx >= 0 && tz >= 0 && tx < N && tz < N && this.dist[tz * N + tx] < Infinity;
   }
 
+  /** The tile a soldier at (tx,tz) sets out from down this field: its own, or a step off shut ground; null if neither is on it. */
+  start(tx: number, tz: number): [number, number] | null {
+    if (this.reaches(tx, tz)) return [tx, tz];
+    const o = this.pf.nearestOpen(tx, tz, 3);
+    return o && this.reaches(o[0], o[1]) ? o : null;
+  }
+
   /**
    * Waypoints from (sx,sz) toward (gx,gz), which should lie near the field's goal (a soldier's
    * slot in the formation). Walks downhill until the slot is in plain sight, then heads straight
@@ -144,13 +151,9 @@ export class FlowField {
    */
   pathFrom(sx: number, sz: number, gx: number, gz: number): PathPoint[] | null {
     const pf = this.pf;
-    let tx = toTile(sx),
-      tz = toTile(sz);
-    if (!this.reaches(tx, tz)) {
-      const o = pf.nearestOpen(tx, tz, 3);
-      if (!o || !this.reaches(o[0], o[1])) return null;
-      [tx, tz] = o;
-    }
+    const st = this.start(toTile(sx), toTile(sz));
+    if (!st) return null;
+    const [tx, tz] = st;
     // a slot in the water or a wood stands on the nearest ground to it, not on the field's one goal tile, so a
     // formation spread over a shore lines the shore rather than crowding one spot
     if (pf.blocked(toTile(gx), toTile(gz))) {
@@ -195,7 +198,8 @@ export class FlowField {
         out.push({ x: tc(tiles[anchor] % N), z: tc((tiles[anchor] / N) | 0) });
       }
     }
-    if (slotOpen) out.push({ x: gx, z: gz });
+    // (a slot out of sight of the goal is shut in, behind a wall: the way ends at the goal, outside it)
+    if (slotOpen && (cur === gTile || pf.los(cur, gTile))) out.push({ x: gx, z: gz });
     else out.push({ x: tc(cur % N), z: tc((cur / N) | 0) });
     return out;
   }

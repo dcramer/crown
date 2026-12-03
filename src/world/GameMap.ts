@@ -226,7 +226,7 @@ export class GameMap {
 
   /**
    * The tile nearest (tx,tz) that a land unit at (fx,fz) can walk to (ignoring trees): the near shore of a lake or
-   * a drowned ford it can't cross. Null when there is none within `maxR` tiles.
+   * a drowned ford it can't cross, however far (an island's nearest shore). Null only off the land.
    */
   landToward(fx: number, fz: number, tx: number, tz: number): [number, number] | null {
     const c = this.compNear(fx, fz);
@@ -236,7 +236,7 @@ export class GameMap {
     let hit = this.shores.get(key);
     if (hit === undefined) {
       if (this.shores.size >= 4096) this.shores.clear();
-      this.shores.set(key, (hit = this.nearestOf(c, tx, tz, 64)));
+      this.shores.set(key, (hit = this.nearestOf(c, tx, tz)));
     }
     return hit;
   }
@@ -244,8 +244,8 @@ export class GameMap {
   /** Recent `landToward` answers, by land and target tile; cleared by `relink`. */
   private shores = new Map<number, [number, number] | null>();
 
-  private nearestOf(c: number, tx: number, tz: number, maxR: number): [number, number] | null {
-    for (let r = 0; r <= maxR; r++) {
+  private nearestOf(c: number, tx: number, tz: number): [number, number] | null {
+    for (let r = 0; r < N; r++) {
       let best: [number, number] | null = null,
         bd = Infinity;
       // the ring's edge only: its top and bottom rows, then its two sides between them

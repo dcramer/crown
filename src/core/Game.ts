@@ -983,7 +983,7 @@ export class Game {
     const key = `${domain}:${open[0]},${open[1]}`;
     const fits = (f: FlowField) => {
       if (f.domain !== domain || f.version !== this.map.version || this.time - f.made >= 60) return false;
-      for (const t of from) if (!f.reaches(t % N, (t / N) | 0)) return false;
+      for (const t of from) if (!f.start(t % N, (t / N) | 0)) return false;
       return true;
     };
     const hit = this.flows.get(key);
@@ -1034,7 +1034,18 @@ export class Game {
         groups.set(key, gr);
       }
       const fields = new Map<string, FlowField | null>();
-      for (const [key, gr] of groups) fields.set(key, this.flowField(gr.d, tc(gr.tx), tc(gr.tz), gr.from, 2));
+      for (const [key, gr] of groups) {
+        let f = this.flowField(gr.d, tc(gr.tx), tc(gr.tz), gr.from, 2);
+        // a goal shut in (a walled yard, a ring of buildings): its field never leaves the yard, and each soldier's
+        // own search would hunt to its cap. One search finds the nearest ground outside, and the field is laid from there.
+        const out = f ? gr.from.find((t) => !f!.start(t % N, (t / N) | 0)) : undefined;
+        if (f && out !== undefined) {
+          const p = this.pathfinder(gr.d).find(tc(out % N), tc((out / N) | 0), tc(gr.tx), tc(gr.tz));
+          const end = p[p.length - 1];
+          if (end) f = this.flowField(gr.d, end.x, end.z, gr.from, 2);
+        }
+        fields.set(key, f);
+      }
       units.forEach((u, i) => {
         const key = keyOf[i];
         if (u.domain !== 'air') u.flow = key ? (fields.get(key) ?? null) : null;
