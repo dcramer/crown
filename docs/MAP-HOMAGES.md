@@ -234,6 +234,20 @@ The Crowned Ring at 3 and the Sherds are short too; they belong to whoever owns 
 
 `tests/twists.test.ts` checks that each switch removes its twist and leaves the land alone. With every twist on, the maps' `stateHash` sequences match the build before the ids, second for second.
 
+**Each twist has a mapcheck metric and a usage counter.** The metric (`src/mapFairness.ts`) shows that every seat has the same reach to the twist. The counter (`src/core/usage.ts`) shows that the AI actually plays it; `tools/ai-report.mjs` judges each counter against its floor.
+
+| Twist | Metric (per seat) | Counter | Floor | AI, 4 games |
+|---|---|---|---|---|
+| `winter:mere` | `twistGround`: walk to the mere's shore | `mere.crossed`: unit-seconds on the frozen mere | 50 | 269 |
+| `march:tide` | `twistGround`: walk to a tide ford | `tide.forded`: unit-seconds in the fords at low water | 200 | 1032 |
+| `longice:thin` | `twistGround`: walk to the thin ice | `thin.crossed`: unit-seconds on the frozen river | 400 | 1874 |
+| `crown:wargs` | `runRoad`: walk to the low road | `wargs.met`: seconds with soldiers within 8 tiles of a pack | 30 | 133 |
+| `moot:fire` | `fireWoods60`: trees within 60 tiles that can burn | `fire.through`: unit-seconds on burnt ground | 20 | 81 |
+| `mire:wisps` | `marsh60`: marsh within 60 tiles | `wisps.lured`: soldiers a bog light leads astray | 2 | 8 |
+| `waste:vents` | none yet | none: a burst is a hazard to stay out of, and a counter holds only a floor | | |
+
+Measured by `node tools/ai-report.mjs --scenario duel --map winter --games 4 --max 20`: `duel` for the 1v1s, `2v2` for the Moot and the Long Ice, and `3v3` (new, on the Mirefields) for the bog lights. In every map metric the opposing seats come out equal.
+
 ## 3. New maps
 
 The current suite doesn't evoke Dune, Total Annihilation or a true greatest-hits board.
