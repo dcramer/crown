@@ -1,4 +1,4 @@
-import { tableOf, type Faction, type Make, type UnitKey, type Side } from '../core/defs';
+import { FACTION_SPELLS, RIDER_SPELL, tableOf, type Faction, type Make, type ResearchKey, type UnitKey, type Side } from '../core/defs';
 import { portraitCanvas } from '../pixel/sprites';
 import { grade } from '../pixel/palette';
 import { crop, upscale } from './fine';
@@ -221,6 +221,12 @@ const G: Record<string, string> = {
   ship: `<defs>${metal('m')}</defs><rect x="8" y="26" width="36" height="12" rx="6" fill="url(#m)" stroke="#222" stroke-width="2"/><path d="M44 32h12" stroke="#333" stroke-width="6"/><path d="M50 22l8-6M52 32h8M50 42l8 6" stroke="#ffb030" stroke-width="3" stroke-linecap="round"/>`,
   bomb: `<circle cx="28" cy="38" r="18" fill="#2a2420" stroke="#000" stroke-width="2"/><circle cx="22" cy="32" r="5" fill="#6a5a50"/><path d="M38 24l8-8" stroke="#8a6a3a" stroke-width="4"/><path d="M46 16l4-6M48 18l8-2M46 14l2-8" stroke="#ffb030" stroke-width="3" stroke-linecap="round"/>`,
   heal: `<defs><radialGradient id="hl" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fffbe0"/><stop offset=".6" stop-color="#ffd860"/><stop offset="1" stop-color="#a07010"/></radialGradient></defs><circle cx="32" cy="32" r="26" fill="url(#hl)" opacity=".35"/><path d="M26 10h12v16h16v12H38v16H26V38H10V26h16z" fill="url(#hl)" stroke="#7a5010" stroke-width="2"/>`,
+  // the Monk's Hymn of Turning: a halo over an open hymnal, two notes rising
+  convert: `<defs>${goldG('g')}</defs><circle cx="32" cy="17" r="12" fill="none" stroke="#2a1808" stroke-width="7"/><circle cx="32" cy="17" r="12" fill="none" stroke="url(#g)" stroke-width="3.5"/><path d="M5 40c9-5 19-5 27 1c8-6 18-6 27-1v18c-9-4-19-4-27 2c-8-6-18-6-27-2z" fill="#e2d6b6" stroke="#2a1c10" stroke-width="2.5"/><path d="M32 41v19" stroke="#2a1c10" stroke-width="2"/><path d="M10 46c6-3 11-3 17 0M10 51c6-3 11-3 17 0M37 46c6-3 11-3 17 0M37 51c6-3 11-3 17 0" fill="none" stroke="#7a6248" stroke-width="2"/><g stroke="#2a1808" stroke-width="2"><path d="M14 33V20l6 3" fill="none"/><path d="M53 29V16l6 3" fill="none"/><ellipse cx="11" cy="33" rx="4" ry="3" fill="#ffe6a0"/><ellipse cx="50" cy="29" rx="4" ry="3" fill="#ffe6a0"/></g>`,
+  // Dame Isolde's Breaching Charge: a banded powder keg, its fuse lit
+  breach: `<defs>${woodG('w')}</defs><rect x="14" y="24" width="32" height="34" rx="7" fill="url(#w)" stroke="#1e140a" stroke-width="2.5"/><path d="M14 33h32M14 49h32" stroke="#3a3430" stroke-width="3.5"/><path d="M14 33h32M14 49h32" stroke="#7a746c" stroke-width="1"/><path d="M30 24c0-8 5-10 10-15" fill="none" stroke="#2a1c10" stroke-width="3"/><circle cx="42" cy="8" r="6" fill="#ff9a30" opacity=".45"/><path d="M42 2l1.6 4.4L48 8l-4.4 1.6L42 14l-1.6-4.4L36 8l4.4-1.6z" fill="#fff0a0" stroke="#a04010" stroke-width="1"/>`,
+  // the Prophet's Blood Drum: a war drum with a blood-red head, two sticks raised
+  blooddrum: `<defs>${woodG('w')}</defs><path d="M10 30v16c0 6 10 10 22 10s22-4 22-10V30" fill="url(#w)" stroke="#1e140a" stroke-width="2.5"/><path d="M11 34l9 19M22 38l7 18M35 38l7 17M46 35l6 13" stroke="#3a2010" stroke-width="2"/><ellipse cx="32" cy="30" rx="22" ry="8" fill="#7a1c14" stroke="#1e140a" stroke-width="2.5"/><ellipse cx="32" cy="29" rx="14" ry="4.5" fill="#a8302a"/><path d="M12 6l15 20M52 6L37 26" stroke="#1e140a" stroke-width="7" stroke-linecap="round"/><path d="M12 6l15 20M52 6L37 26" stroke="#d8c8a0" stroke-width="3.5" stroke-linecap="round"/>`,
   runes: `<circle cx="32" cy="32" r="24" fill="none" stroke="#ff5a3a" stroke-width="4"/><path d="M32 12l-8 40M32 12l8 40M20 30h24" stroke="#ffb090" stroke-width="4" stroke-linecap="round"/>`,
   entangle: `<g fill="none" stroke-linecap="round"><path d="M10 58c4-14 14-14 12-28s10-16 8-26" stroke="#5a4028" stroke-width="6"/><path d="M54 58c-6-12-16-10-14-24s-8-14-4-28" stroke="#6a4c30" stroke-width="5"/><path d="M14 40c10-2 26 6 36-4M18 24c8 4 22 0 28 8" stroke="#7a9a40" stroke-width="3"/></g><g fill="#c8d870"><path d="M22 22l4-3-1 5zM40 36l4 1-3 3zM30 48l-4 2 1-4z"/></g>`,
   thicket: `<g stroke="#2a1c10" stroke-width="1.5"><path d="M6 58l6-26 6 26zM18 58l7-34 7 34zM32 58l7-30 7 30zM44 58l7-24 7 24z" fill="#4a5a2a"/></g><g stroke="#c8b080" stroke-width="2" stroke-linecap="round"><path d="M12 40l-4-3M25 34l4-3M25 46l-4-2M39 38l4-3M51 44l4-2M39 50l-4-2"/></g>`,
@@ -367,4 +373,22 @@ export function gradeCanvas(c: HTMLCanvasElement) {
     d[i + 2] = b;
   }
   ctx.putImageData(id, 0, 0);
+}
+
+/** A research's glyph name: the kit it betters, or the spell it teaches. */
+export function researchGlyph(k: ResearchKey, f: Faction) {
+  if (k === 'bitterblood') return 'armor';
+  if (k === 'exactor2') return 'harvest';
+  if (k.startsWith('melee')) return 'melee';
+  if (k.startsWith('armor')) return 'armor';
+  if (k.startsWith('ranged')) return 'ranged';
+  if (k === 'ranger') return 'ranger';
+  if (k.startsWith('siege')) return 'siege';
+  if (k === 'paladin') return RIDER_SPELL[f] ?? 'skill';
+  return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
+}
+
+/** What a building is making, as an icon: the unit, the building it becomes, or the research's glyph. */
+export function jobIcon(q: { kind: 'unit' | 'research' | 'upgrade'; key: string }, f: Make, team: Side, size: 'sm' | 'lg' = 'sm') {
+  return q.kind === 'research' ? glyph(researchGlyph(q.key as ResearchKey, tableOf(f as Faction))) : cmdIcon(q.kind === 'unit' ? 'unit' : 'building', q.key, f, team, size);
 }
