@@ -23,7 +23,8 @@ export function foundryError(u: Unit, key: UnitKey): string | null {
   if (u.key !== 'golem' || u.faction !== 'well' || u.dead || !FOUNDRY.trains.includes(key)) return 'It cannot build that';
   const p = u.game.players[u.team as Team];
   const d = unitDef(p.faction, key);
-  if (!p.has(d.producer) || !p.meets(d.requires)) return 'Requirements not met';
+  // it builds what a Barracks trains, so it needs one standing
+  if (!p.has('barracks') || !p.meets(d.requires)) return 'Requirements not met';
   if (foundryOf(u).length >= FOUNDRY.cap) return 'Queue full';
   return null;
 }

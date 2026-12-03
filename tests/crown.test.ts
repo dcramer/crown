@@ -138,7 +138,7 @@ test('a Monk carries a relic to the Monastery, where it pays for good; one who f
   const mc = s.site(0, 'arcane', hall.cx + 20, hall.cz);
   const monastery = s.building('arcane', 0, mc.tx, mc.tz);
   const rc = s.site(0, 'wall', hall.cx + 40, hall.cz + 10);
-  const relic = g.spawnBuilding('relic', NEUTRAL, 'crown', rc.tx, rc.tz, true);
+  const relic = g.spawnBuilding('relic', NEUTRAL, 'neutral', rc.tx, rc.tz, true);
   const monk = s.spawn('caster', 0, relic.cx - 6, relic.cz);
   s.order(0, [monk], { type: 'move', x: relic.cx, z: relic.cz });
   s.until(() => carriesRelic(g, monk), 20, 'the relic taken up');
@@ -148,7 +148,7 @@ test('a Monk carries a relic to the Monastery, where it pays for good; one who f
   assert.equal(relicIncome(g, 0), RELIC.gold);
   // a second Monk with a relic, struck down: it lies where he fell
   const other = s.spawn('caster', 0, hall.cx + 30, hall.cz + 20);
-  const r2 = g.spawnBuilding('relic', NEUTRAL, 'crown', Math.floor(other.pos.x / 2), Math.floor(other.pos.z / 2), true);
+  const r2 = g.spawnBuilding('relic', NEUTRAL, 'neutral', Math.floor(other.pos.x / 2), Math.floor(other.pos.z / 2), true);
   s.until(() => carriesRelic(g, other), 10, 'the second relic taken up');
   void r2;
   const before = s.buildings(NEUTRAL, 'relic').length;
@@ -205,7 +205,7 @@ test('where an Empire plays, only a Monk lifts a relic: a foe soldier walks over
   const { s, hall } = empire();
   const g = s.game;
   const rc = s.site(0, 'wall', hall.cx + 40, hall.cz + 10);
-  const relic = g.spawnBuilding('relic', NEUTRAL, 'crown', rc.tx, rc.tz, true);
+  const relic = g.spawnBuilding('relic', NEUTRAL, 'neutral', rc.tx, rc.tz, true);
   const foe = s.spawn('melee', 1, relic.cx - 6, relic.cz);
   s.order(1, [foe], { type: 'move', x: relic.cx, z: relic.cz });
   s.step(10);

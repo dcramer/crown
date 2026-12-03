@@ -278,14 +278,14 @@ export class Company {
     return null;
   }
 
-  /** Within reach of one of the side's standing buildings ('camp'), or of its captain or a Tallyman ('tally'). */
+  /** Within reach of one of the side's own standing buildings ('camp': not a claimed village or ruin), or of its captain or a Tallyman ('tally'). */
   private nearCamp(u: Unit, p: Player): 'camp' | 'tally' | null {
     const R = ZERO.reinforce;
     let near: 'camp' | 'tally' | null = null;
     for (const e of this.g.spatial.query(u.pos.x, u.pos.z, R.reach * TILE + 5)) {
       if (e.team !== p.team || e.dead) continue;
       if (e instanceof Building) {
-        if (e.built && e.key !== 'wall' && e.distTo(u.pos.x, u.pos.z) <= R.reach * TILE) return 'camp';
+        if (e.built && e.key !== 'wall' && !e.def.capturable && e.distTo(u.pos.x, u.pos.z) <= R.reach * TILE) return 'camp';
       } else if (e instanceof Unit && (e.key === 'captain' || e.key === 'caster') && !e.hidden && dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) <= R.nell * TILE) {
         if (e.key === 'captain') return 'camp';
         near = 'tally';
@@ -334,9 +334,9 @@ export class Company {
     const mine = this.stakes.filter((s) => s.team === team);
     for (const s of mine) s.linked = false;
     const front: { x: number; z: number }[] = [];
-    // (home is the camp: any of its standing buildings but a Pavise or one packing up, so a tent pitched forward
-    // carries the chain on; a camp on the road is no link)
-    for (const b of g.players[team].buildings) if (!b.dead && b.built && b.key !== 'wall' && b.packAt < 0) front.push({ x: b.cx, z: b.cz });
+    // (home is the camp: any of its standing buildings but a Pavise, a claimed village or ruin, or one packing up,
+    // so a tent pitched forward carries the chain on; a camp on the road is no link)
+    for (const b of g.players[team].buildings) if (!b.dead && b.built && b.key !== 'wall' && !b.def.capturable && b.packAt < 0) front.push({ x: b.cx, z: b.cz });
     while (front.length) {
       const at = front.pop()!;
       for (const s of mine)

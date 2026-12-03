@@ -5,7 +5,7 @@ import { MARK2, isRefining, powered } from '../core/Well';
 import { FOUNDRY, foundryError, foundryOf } from '../core/Foundry';
 import { knowsSpell } from '../core/Autocast';
 import { offGridLine } from './PowerOverlay';
-import { WARD } from '../core/Lionguard';
+import { WARD } from '../core/Ward';
 import { TOTEM } from '../core/Tuskborn';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
@@ -577,8 +577,6 @@ export class HUD {
       const wait = Math.min(...carts.map((u) => g.companies.company.reload(u)));
       out[6] = { icon: glyph('bomb'), title: 'Barrage', key: 'B', cost: { gold: 0, oil: ZERO.barrage.cost }, enabled: wait <= 0, reason: wait > 0 ? `Reloading (${Math.ceil(wait)} s)` : undefined, desc: `Halts, unlimbers and lobs ${ZERO.barrage.shells} shells round a spot up to ${ZERO.barrage.reach} tiles off, seen or not. Moving it off stops the rest. Once every ${ZERO.barrage.every} s, for ${ZERO.barrage.cost} Munitions.`, run: () => this.input.setMode({ kind: 'barrage' }) };
     }
-    // the Colossus lets its gallery of longbowmen down where it stands
-    if (units.some((u) => u.key === 'colossus')) out[5] = { icon: glyph('unload'), title: 'Let the gallery down', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'The longbowmen in its gallery climb down.' };
     if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
     // the Speaker's Slap: the Rimebound hurry, for a little blood
     if (!out[5] && units.every((u) => u.faction === 'rime' && u.domain === 'land')) out[5] = { icon: glyph('slap'), title: 'Slap', key: 'L', enabled: units.some((u) => g.rime.slapReady(u)), reason: 'Still smarting', desc: 'Half again as fast for five seconds, for a twentieth of its health. Each can be slapped once every twenty seconds.', run: () => g.issue({ k: 'slap', u: units.map((u) => u.id) }) };
@@ -963,7 +961,7 @@ export class HUD {
           .join('')}</div>
         ${(() => {
           // one row always: big icons for a small army, compact ones once it has many kinds
-          // keyed by the unit's own people: a friar's convert keeps its faction and has no art in ours
+          // keyed by the unit's own people: a Monk's convert keeps its faction and has no art in ours
           const kinds = Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[`${u.faction}:${u.key}`] = (a[`${u.faction}:${u.key}`] ?? 0) + 1), a), {} as Record<string, number>));
           const compact = kinds.length > 5;
           return `<div class="army${compact ? ' compact' : ''}">${kinds.map(([fk, n]) => { const [f, k] = fk.split(':') as [Faction, string]; return `<span><img src="${cmdIcon('unit', k, f, g.localTeam, compact ? 'sm' : 'lg')}"/><b>${n}</b></span>`; }).join('')}</div>`;
@@ -1091,7 +1089,6 @@ export class HUD {
         stats = `<div class="stats">${hi ? stat('damage', 'Damage', `${lo}-${hi}`) : ''}${stat('armour', `Armour (${ARMOUR_NAMES[e.def.armourClass]})`, s.armor)}${hi ? stat('range', 'Range', s.range) : ''}${stat('sight', 'Sight', s.sight)}${stat('speed', 'Speed', Math.round(e.def.speed * 7))}</div>`;
       }
       if (e.maxMana) side += `<div class="mana"><small>Aether ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
-      if (e.key === 'colossus') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
       if (e.key === 'hogvester' && own) side += `<div class="carry">Bitterium aboard <b>${Math.floor(g.gnash.load(e))} / ${GNASH.hog.load}</b> <i>${RES_ICON.gold}</i></div>`;
@@ -1106,8 +1103,10 @@ export class HUD {
     } else {
       const b = e as Building;
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
-      if (b.key === 'goldmine') side += b.gold > 0 ? `<div class="carry">Gold left <b>${Math.ceil(b.gold)}</b>: raise ${BUILDING_NAMES[this.me.faction].mineworks} here <i>${RES_ICON.gold}</i></div>` : `<div class="carry">Worked out: nothing left to raise works on</div>`;
-      else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
+      // (the Company raises no works or wells: it stakes the site with a squad)
+      const raise = (k: 'mineworks' | 'leywell') => (this.me.faction === 'coin' ? 'stake it with a squad' : `raise ${BUILDING_NAMES[this.me.faction][k]} here`);
+      if (b.key === 'goldmine') side += b.gold > 0 ? `<div class="carry">Gold left <b>${Math.ceil(b.gold)}</b>: ${raise('mineworks')} <i>${RES_ICON.gold}</i></div>` : `<div class="carry">Worked out: nothing left to raise works on</div>`;
+      else if (b.key === 'leystone') side += `<div class="carry">Ley stones: ${raise('leywell')} <i>${RES_ICON.oil}</i></div>`;
       else if (!b.built) side += `<div class="prog"><small>Under construction ${Math.floor(b.progress * 100)}%</small><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div></div>`;
       else if (b.def.crew) {
         // crew and what the works yields right now
@@ -2095,7 +2094,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
     wardstone: `Raises a dome ${WARD.r} tiles out: it soaks every blow struck from range at allies under it, up to ${WARD.pool}, then pops; ${WARD.after} seconds unhit and it fills again. Drinks ${WARD.drain} Energy a second; down with none.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s.`,
-    chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f]}s).`,
+    chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f] ?? unitName(f, 'cavalry')}s).`,
   };
   if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Every strike costs ${TOTEM.aether} aether; with none it falls silent.`;
   if (f === 'wild') {

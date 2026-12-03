@@ -9,8 +9,8 @@ import { sentryHaste } from '../core/Lionguard';
 import { SWARM } from '../core/Swarm';
 import { flows } from '../core/Flow';
 import { HEAL, growthRate, root } from '../core/Wild';
-import { ashlarReady, drawShot, markExactor, powered } from '../core/Well';
-import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
+import { COLOSSUS, ashlarReady, colossusRise, drawShot, markExactor, powered } from '../core/Well';
+import { wardstoneTick } from '../core/Ward';
 import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
 import { buildingHeight } from '../core/stature';
@@ -40,12 +40,11 @@ export class Building extends Entity {
   progress = 0;
   builder: Unit | null = null;
   /** A Herald blinded this tower until this time (Lionguard.ts). */
-  blindUntil = -1;
   queue: QueueItem[] = [];
   /** A Rimeswarm Maw's larvae (-1 until it first works) and the growth toward the next (Swarm.ts). */
   larvae = -1;
   larvaT = 0;
-  /** A Supreme Council Ward Generator's pool, and when it was last struck (Lionguard.ts `wardstoned`). */
+  /** A Supreme Council Ward Generator's pool, and when it was last struck (Ward.ts `wardstoned`). */
   shield = 0;
   shieldHit = -1e9;
   rally: Vec3 | null = null;
@@ -408,7 +407,7 @@ export class Building extends Entity {
     const g = this.game;
     this.cooldown -= dt;
     // inside a whiteout a tower falls silent, and one a Herald visited is blind for a while
-    if (g.rime.silenced(this) || this.blindUntil > g.time) return;
+    if (g.rime.silenced(this)) return;
     if (this.target && (this.target.dead || this.target.distTo(this.cx, this.cz) > w.range * TILE + 1 || !g.targetable(this.target))) this.target = null;
     this.scanT -= dt;
     if (!this.target && this.scanT <= 0) {
