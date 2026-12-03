@@ -5,7 +5,7 @@
  */
 import type { Game } from '../core/Game';
 import type { Input } from './Input';
-import { hotkeyFor, type Cmd } from './HUD';
+import { hotkeyFor, say, type Cmd } from './HUD';
 import type { Building } from '../entities/Building';
 import { BUILD_MENU, BUILDING_NAMES, buildingDef, type BuildingKey } from '../core/defs';
 import { GNASH, type Slot } from '../core/Gnash';
@@ -31,7 +31,7 @@ export function gnashDesc(k: BuildingKey): string | undefined {
   const P = GNASH.power;
   const d: Partial<Record<BuildingKey, string>> = {
     hall: `The Construction Yurt. Builds every Gnash building in the sidebar, one at a time; each Yurt you have standing builds one more at once. Each is placed within ${GNASH.reach} tiles of another of yours (a blossom or a Spirit Well is no foothold). Makes ${P.seat} power. Packs into a Mobile Construction Yak. Lose every Yurt and Yak and the Brotherhood builds no more.`,
-    farm: `Feeds four soldiers (+4 supply) and makes ${P.drum} power.`,
+    farm: `Feeds ${say(buildingDef('horn', 'farm').food)} soldiers (+${buildingDef('horn', 'farm').food ?? 0} supply) and makes ${P.drum} power.`,
     mineworks: `Seeded by a Drudge on a gold vein. The vein pours out as Bitterium on the ground around it, worth a quarter again, and regrows what the Hogvesters strip until the vein is dry. Infantry standing in it are hurt.`,
     refinery: 'Takes the Hogvesters\' Bitterium. Comes with one Hogvester. Researches Bitter Blood.',
     tower: 'The Lookout: sees Stealth Boars, the burrowed and the woods-hidden within its sight, while the power holds. Does not fight.',

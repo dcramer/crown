@@ -670,7 +670,8 @@ export class HUD {
       out[7] = { icon: glyph('hold'), title: held ? 'Buy reinforcements again' : 'Hold reinforcements', key: hotkeyFor('Reinforce', out), enabled: true, desc: held ? 'Every short squad is holding its gold: no man is bought back. Let it go.' : 'Short squads buy back their men beside a camp building, Nell or a Tallyman. Hold that, to save the gold for something dearer.', run: () => g.issue({ k: 'hold', on: held ? 0 : 1 }) };
     }
     if (!out[5] && runners.length && runners.length === units.length) out[5] = { icon: glyph('retreat'), title: 'Retreat', key: 'Z', enabled: true, desc: 'The whole squad runs home at four tenths more pace, taking half of every blow on the way, and buys back its lost men there.', run: () => g.issue({ k: 'retreat', u: runners.map((u) => u.id) }) };
-    const caster = units.find((u) => !u.isWorker && u.spellList().length > 0);
+    // a Whisp's burst has its slot above; a builder who casts more (Ashlar) still gets her spells
+    const caster = units.find((u) => u.spellList().some((s) => !u.isWorker || s !== 'detonate'));
     if (caster) {
       caster.spellList().forEach((sk, i) => {
         const sp = SPELLS[sk];
@@ -1811,7 +1812,7 @@ export class HUD {
       <h3>Victory</h3><p>Destroy every enemy building and worker. The Vale will do the rest.</p></div>
       <div><h3>The war-chest</h3><p>Gold comes in by the second. Send a worker to a <em>gold vein</em> to raise <em>mine works</em> on it, and your hall levies ${BUILDINGS.hall.tax} gold a second in tolls besides (once, however many halls you raise). Right-click a works or a well with workers to staff it: each one inside raises the yield. A vein runs dry: your hall's own lasts a quarter of an hour of full working, the far ones hold more, and you hear when a works is running thin.</p>
       <p><em>Aether</em> is raw magic, drawn by <em>ley wells</em> raised on the old <em>ley stones</em>. It pays for casters, fliers and the stronger upgrades, and casters spend it in battle.</p>
-      <p>Every soldier eats: each takes one <em>supply</em>, and farms feed four. <em>Villages</em> feed more and pay tribute besides: stand soldiers by one, with no enemy near, and it swears fealty to you. Its tribute wagons roll to your nearest hall, and the enemy will try to rob them. Monsters guard the far villages; kill them first.</p>
+      <p>Every soldier eats: each takes one <em>supply</em>, and farms feed ${say(buildingDef(this.game.players[this.game.localTeam]?.faction ?? 'crown', 'farm').food)}. <em>Villages</em> feed more and pay tribute besides: stand soldiers by one, with no enemy near, and it swears fealty to you. Its tribute wagons roll to your nearest hall, and the enemy will try to rob them. Monsters guard the far villages; kill them first.</p>
       <p>Upgrade your hall to reach stronger troops, and research upgrades at your smithy, your archery yard and your casters' hall.</p>
       <h3>The Vale</h3><p><em>Night</em> falls every ten minutes or so and lasts three. ${night} A <em>ley storm</em> is announced a minute before it breaks: for a minute, wells pay double, spells cost half and towers shoot wild.</p>
       <p><em>Monster lairs</em> hold trolls and wargs. Break one and it leaves a <em>relic</em>: claim it before the enemy does. <em>Strongboxes</em> turn up in the wilds; the first soldier to reach one claims it. <em>Bridges</em> burn, and workers can repair them.</p>
@@ -2203,6 +2204,10 @@ export function researchDesc(k: ResearchKey, f?: Faction) {
   return sk ? `Teaches ${SPELL_NAMES[sk]}: ${SPELL_DESC[sk]}` : '';
 }
 
+/** Small numbers in words, for prose whose numbers come from defs. */
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+export const say = (n = 0) => WORDS[n] ?? String(n);
+
 export function buildingDesc(k: BuildingKey, f: Faction) {
   const own = f === 'horn' ? gnashDesc(k) : undefined;
   if (own) return own;
@@ -2211,7 +2216,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     lw = buildingDef(f, 'leywell');
   const tax = buildingDef(f, 'hall').tax ?? 0;
   const d: Partial<Record<BuildingKey, string>> = {
-    farm: 'Feeds four soldiers (+4 supply).',
+    farm: `Feeds ${say(buildingDef(f, 'farm').food)} soldiers (+${buildingDef(f, 'farm').food ?? 0} supply).`,
     barracks: 'Trains infantry, archers, cavalry and siege.',
     mill: 'Needed for archers. Researches ranged upgrades.',
     mineworks: `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second, plus ${mw.crewYield?.gold ?? 0} for each of up to ${mw.crew ?? 0} workers inside, until its vein runs dry: then it falls in.`,
