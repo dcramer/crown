@@ -240,7 +240,8 @@ export class Unit extends Entity {
     if (this.key === 'councillor') return ['sluice', 'callstorm'];
     if (this.key === 'captain') return this.game.companies.nell.spells(this);
     if (this.def.spells) return this.def.spells;
-    if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
+    const ride = this.key === 'cavalry' && this.maxMana ? RIDER_SPELL[this.faction] : undefined;
+    if (ride) return [ride];
     return [];
   }
 
@@ -896,9 +897,9 @@ export class Unit extends Entity {
     const resumed = !!b;
     if (!b) {
       const p = g.players[this.team as Team];
-      // a new site: only a worker (or Ashlar, laying her grid) raises one, of what its people build, once they may
+      // a new site: only a worker (Ashlar is one) raises one, of what its people build, once they may
       const menu = BUILD_MENU[tableOf(this.faction)];
-      const may = (this.isWorker || (this.key === 'councillor' && o.key === 'conduit')) && (menu.basic.includes(o.key) || menu.advanced.includes(o.key)) && p.meets(def.requires);
+      const may = this.isWorker && (menu.basic.includes(o.key) || menu.advanced.includes(o.key)) && p.meets(def.requires);
       if (!may) return this.idle();
       const ok = g.canPlace(this.team as Team, o.key, o.tx, o.tz, this);
       if (!ok) {

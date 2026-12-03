@@ -1085,8 +1085,10 @@ export class HUD {
     } else {
       const b = e as Building;
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
-      if (b.key === 'goldmine') side += b.gold > 0 ? `<div class="carry">Gold left <b>${Math.ceil(b.gold)}</b>: raise ${BUILDING_NAMES[this.me.faction].mineworks} here <i>${RES_ICON.gold}</i></div>` : `<div class="carry">Worked out: nothing left to raise works on</div>`;
-      else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
+      // (the Company raises no works or wells: it stakes the site with a squad)
+      const raise = (k: 'mineworks' | 'leywell') => (this.me.faction === 'coin' ? 'stake it with a squad' : `raise ${BUILDING_NAMES[this.me.faction][k]} here`);
+      if (b.key === 'goldmine') side += b.gold > 0 ? `<div class="carry">Gold left <b>${Math.ceil(b.gold)}</b>: ${raise('mineworks')} <i>${RES_ICON.gold}</i></div>` : `<div class="carry">Worked out: nothing left to raise works on</div>`;
+      else if (b.key === 'leystone') side += `<div class="carry">Ley stones: ${raise('leywell')} <i>${RES_ICON.oil}</i></div>`;
       else if (!b.built) side += `<div class="prog"><small>Under construction ${Math.floor(b.progress * 100)}%</small><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div></div>`;
       else if (b.def.crew) {
         // crew and what the works yields right now
@@ -2014,7 +2016,7 @@ export function researchGlyph(k: ResearchKey, f: Faction) {
   if (k.startsWith('ranged')) return 'ranged';
   if (k === 'ranger') return 'ranger';
   if (k.startsWith('siege')) return 'siege';
-  if (k === 'paladin') return RIDER_SPELL[f];
+  if (k === 'paladin') return RIDER_SPELL[f] ?? 'cavalry';
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
 
@@ -2065,7 +2067,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
     wardstone: `Raises a dome ${WARD.r} tiles out: it soaks every blow struck from range at allies under it, up to ${WARD.pool}, then pops; ${WARD.after} seconds unhit and it fills again. Drinks ${WARD.drain} Energy a second; down with none.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s.`,
-    chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f]}s).`,
+    chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f] ?? unitName(f, 'cavalry')}s).`,
   };
   if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Every strike costs ${TOTEM.aether} aether; with none it falls silent.`;
   if (f === 'wild') {
