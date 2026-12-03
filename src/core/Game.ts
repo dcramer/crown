@@ -33,6 +33,7 @@ import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { drawGold, veinGolds } from './Veins';
 import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
+import { wonderAllowed, wonderHash, wonderStood, wonderWinner } from './Wonder';
 import { Flow } from './Flow';
 import { Swarm } from './Swarm';
 import { Rime } from './Rime';
@@ -578,6 +579,7 @@ export class Game {
       }
     if (key === 'grove' && !canPlantGrove(this, team, tx, tz)) return false;
     if (key === 'colossus' && !colossusAllowed(this, team)) return false;
+    if (key === 'wonder' && !wonderAllowed(this, team)) return false;
     if (!canPower(this, team, key, tx, tz)) return false;
     if (!this.rime.canPlace(team, key, tx, tz, def.size)) return false;
     // town halls keep a distance from gold mines (classic rule)
@@ -814,6 +816,7 @@ export class Game {
 
   onBuildingComplete(b: Building) {
     powerChanged(this, b);
+    if (b.key === 'wonder') wonderStood(b);
     if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall') {
       const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
@@ -1066,6 +1069,7 @@ export class Game {
     int(this.rime.hash());
     int(this.swarm.hash());
     int(this.flow.hash());
+    int(wonderHash(this));
     for (const p of this.players) {
       num(p.gold);
       num(p.oil);
@@ -1379,6 +1383,9 @@ export class Game {
       const alive = p.buildings.some((b) => !b.dead && b.key !== 'thicket' && b.key !== 'tumour') || p.units.some((u) => !u.dead && u.isWorker) || this.companies.hasCamp(p.team);
       if (!alive) p.defeated = true;
     }
+    // a Wonder that has stood its time ends the war for its alliance
+    const w = wonderWinner(this);
+    if (w !== null) for (const p of this.players) if (this.alliance[p.team] !== w) p.defeated = true;
     const me = this.players[this.localTeam];
     const standing = new Set(this.players.filter((p) => !p.defeated).map((p) => this.alliance[p.team]));
     // the match is over when one alliance (or none) stands; allies beaten along the way share its victory

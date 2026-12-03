@@ -14,6 +14,7 @@ import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
 import { BELL } from '../core/Lionguard';
+import { WONDER } from '../core/Wonder';
 import { SWARM } from '../core/Swarm';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
@@ -2000,6 +2001,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
     aviary: `Trains ${unitName(f, 'air')}s.`,
     wall: 'Cheap barrier. Drag to lay a line of walls; hold Shift to keep building.',
+    wonder: `Every side hears it laid out. Standing, it starts a ${WONDER.hold / 60}-minute countdown every side can see; if it still stands at the end, the war is won. Villeins raise it together.`,
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
     wardstone: `Raises a dome ${WARD.r} tiles out: it soaks every blow struck from range at allies under it, up to ${WARD.pool}, then pops; ${WARD.after} seconds unhit and it fills again. Drinks ${WARD.drain} Energy a second; down with none.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s.`,

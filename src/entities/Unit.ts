@@ -12,6 +12,7 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
+import { wonderLaid } from '../core/Wonder';
 import { flows } from '../core/Flow';
 import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick } from '../core/Lionguard';
 import { ROUT, dayBlind, drummed, nightCloaked, nightFury, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
@@ -901,6 +902,7 @@ export class Unit extends Entity {
       if (pays) p.spend(def.cost);
       b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
       if (o.key === 'colossus') colossusLaid(b);
+      else if (o.key === 'wonder') wonderLaid(b);
     }
     // a Rimeswarm Drain becomes the building it lays out; a site already rising grows by itself (Swarm.ts).
     // An Ice Wall is only frost: the Drain shapes it and walks on.
@@ -918,7 +920,7 @@ export class Unit extends Entity {
     if (b.builder && b.builder !== this && !b.builder.dead) {
       // Serfs raise the Colossus together: the rest work from beside the site
       // (the Supreme Council's Ingeneers assist any site the same way)
-      if ((b.key === 'colossus' || this.faction === 'well') && assistColossus(b, dt)) {
+      if ((b.key === 'colossus' || b.key === 'wonder' || this.faction === 'well') && assistColossus(b, dt)) {
         this.face(b.cx, b.cz, dt);
         this.anim.work = ((this.workT += dt) % 0.8) / 0.8;
         if (!b.built && !b.dead) return;

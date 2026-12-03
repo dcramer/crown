@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { RESEARCH, unitName } from '../src/core/defs';
+import { RESEARCH, buildingDef, unitName } from '../src/core/defs';
+import { WONDER } from '../src/core/Wonder';
 
 /** An Empire side with its Dim Age buildings up and gold to spare. */
 function empire() {
@@ -78,4 +79,34 @@ test('a Monk sings a foe over to the Empire', () => {
   s.order(0, [monk], { type: 'cast', spell: 'convert', target: foe });
   s.until(() => s.units(0, 'melee').length > 0, 15, 'the convert');
   s.dispose();
+});
+
+test('a Wonder waits on the Imperious Age; standing its time, it wins the war; razed, the clock stops', () => {
+  const play = (raze: boolean) => {
+    const { s, p, hall } = empire();
+    const c = s.site(0, 'wonder', hall.cx + 30, hall.cz + 10);
+    const villein = s.units(0, 'worker').find((u) => !u.hidden)!;
+    assert.ok(!p.meets(buildingDef('crown', 'wonder').requires), 'a Wonder before the Imperious Age');
+    hall.dead = true; // (scaffolding: the Imperious Town Sentry stands in for the old one)
+    s.building('castle', 0, s.site(0, 'castle', hall.cx - 30, hall.cz).tx, s.site(0, 'castle', hall.cx - 30, hall.cz).tz);
+    assert.ok(p.meets(buildingDef('crown', 'wonder').requires));
+    s.order(0, [villein], { type: 'build', key: 'wonder', tx: c.tx, tz: c.tz });
+    s.until(() => s.buildings(0, 'wonder').length > 0, 60, 'the Wonder laid out');
+    const w = s.buildings(0, 'wonder')[0];
+    w.construct(w.def.time); // (scaffolding: the Villeins' four minutes)
+    s.step(1);
+    assert.ok(w.built);
+    if (raze) {
+      s.step(60);
+      w.damage(w.hp + 1, null);
+      s.step(WONDER.hold);
+      assert.equal(s.game.state, 'playing', 'a razed Wonder still won');
+    } else {
+      s.step(WONDER.hold + 3);
+      assert.ok(s.player(1).defeated, 'the Wonder stood its time and the foe stands');
+    }
+    s.dispose();
+  };
+  play(false);
+  play(true);
 });

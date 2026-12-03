@@ -10,6 +10,7 @@ import type { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { TILE } from '../world/GameMap';
 import { hearsHymn, ringBell } from '../core/Lionguard';
+import { wonderAllowed } from '../core/Wonder';
 import { Plan, free } from './People';
 
 export class LionPlan extends Plan {
@@ -60,6 +61,7 @@ export class LionPlan extends Plan {
     const p = this.p;
     if (this.knightDue() && p.gold >= 900 && p.oil >= 100) this.train('lionknight');
     this.ages();
+    this.wonder();
     this.bell();
     this.monks();
     if (spells) {
@@ -92,6 +94,22 @@ export class LionPlan extends Plan {
     // (ahead of any reserve: everything after the Dim Age waits on it)
     if (!hall || p.researched.has('feudal') || !free(hall) || !p.meets(RESEARCH.feudal.requires) || !p.canAfford(RESEARCH.feudal.cost)) return;
     hall.enqueue('research', 'feudal');
+  }
+
+  /** A Wonder near home once the Imperious Age stands and the treasury can pay for it, with six Villeins on it. */
+  private wonder() {
+    const p = this.p,
+      g = this.g;
+    const hall = this.core.hall();
+    if (!hall || !p.has('castle')) return;
+    const cost = buildingDef(p.faction, 'wonder').cost;
+    const site = p.buildings.find((b) => !b.dead && b.key === 'wonder' && !b.built);
+    if (!site && (!wonderAllowed(g, p.team) || p.gold < cost.gold + 500 || p.oil < cost.oil)) return;
+    if (site?.built) return;
+    const at = site ? [site.tx, site.tz] : this.core.findSpot('wonder', hall.cx, hall.cz, 6, 20);
+    if (!at) return;
+    const crew = p.units.filter((u) => !u.dead && u.isWorker && u.order.type === 'build' && u.order.key === 'wonder').length;
+    for (const u of p.units.filter((u) => !u.dead && u.isWorker && !u.hidden && u.order.type !== 'build').slice(0, Math.max(0, 6 - crew))) u.command({ type: 'build', key: 'wonder', tx: at[0], tz: at[1] });
   }
 
   /** Foes at the Town Sentry and nobody to meet them: ring the bell; the all-clear once they've gone. */
