@@ -121,8 +121,8 @@ The Speaker slaps their own land units: +50% speed for 5 s, for 5% of the unit's
 - Hydrolisks at home morph into Lurchers (more against a crowd of shooters); Rimelings into Brinelings once more than six stand (more against massed foot); one Overlorn into an Oversneer.
 - A Mute Spire and Mutelisks once the foe takes to the air (decision 15).
 - The Speaker slaps Rimelings and Brinelings closing on a foe 2–8 tiles off, if they can spare the blood.
-- Hild spends spare aether on Spawn Larvae and lays tumours toward the foe; Defrosters out of a fight eat a Rimeling when they have room for the mana.
-- A Colony crawls to a Maw under attack with none beside it, and every 20 s a Colony far behind the front crawls forward.
+- Hild spends spare aether on Spawn Larvae and lays tumours toward the foe: on the furthest open tile of her rime up to five tiles from her, else at the rime's edge out from the nearest Maw, and with no foe about without keeping Long Winter's mana back (before 2026-12-02 she tried one spot straight ahead and laid almost none); Defrosters out of a fight eat a Rimeling when they have room for the mana.
+- A Colony crawls to a Maw under attack with none beside it, and every 20 s a Colony a dozen tiles or more behind the front crawls forward.
 - At full favour, the Hand comes down on the Colony nearest the foe's army; everyone off the rime shelters at home in a storm.
 
 **Usage counters** (the AI gate, `npm run ai-gate`; floors per AI side-game):
