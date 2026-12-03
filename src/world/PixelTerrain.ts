@@ -22,7 +22,8 @@ const GRASS = [
   [0x6aac5c, 0x7cc06a, 0x88d07a, 0x9ade8a],
 ];
 /** Dry sward, ochre-olive, and lush sward, a cooler green: the meadow's sub-materials (dark→light). */
-const DRY = [0x5e8448, 0x6c9850, 0x7aaa58, 0x88b462];
+// (dry by hue, near the base by value: an eighth darker, it read at 1× as broad stains across every field)
+const DRY = [0x67914f, 0x78a859, 0x86bb61, 0x97c86d];
 // (close to the base value: a sward a third darker read as a stain or a stray building shadow)
 const LUSH = [0x569860, 0x62ac6c, 0x6ec078, 0x7ccc84];
 /** Trodden earth, dark→light. */
@@ -31,6 +32,27 @@ const DIRT = [0x4a3419, 0x6c4a2e, 0x825b44, 0x9a7050];
 const SIZE = N * TPX;
 /** The colour halfway between two. */
 const half = (a: number, b: number) => ((a & 0xfefefe) + (b & 0xfefefe)) >>> 1;
+/** A colour's value scaled by k, its hue kept. */
+const scale = (c: number, k: number) =>
+  (Math.min(255, Math.round(((c >> 16) & 255) * k)) << 16) | (Math.min(255, Math.round(((c >> 8) & 255) * k)) << 8) | Math.min(255, Math.round((c & 255) * k));
+/** How far (px) a point lies from the nearest seam of a jittered cell field 11 by 8: baked earth's cracks. */
+function seam(px: number, py: number) {
+  const gx = Math.floor(px / 11),
+    gy = Math.floor(py / 8);
+  let d1 = 1e9,
+    d2 = 1e9;
+  for (let j = -1; j <= 1; j++)
+    for (let i = -1; i <= 1; i++) {
+      const dx = px - (gx + i) * 11 - hash2(gx + i, gy + j, 411) * 11,
+        dy = py - (gy + j) * 8 - hash2(gx + i, gy + j, 412) * 8;
+      const d = dx * dx + dy * dy;
+      if (d < d1) {
+        d2 = d1;
+        d1 = d;
+      } else if (d < d2) d2 = d;
+    }
+  return Math.sqrt(d2) - Math.sqrt(d1);
+}
 /** Bits of PixelTerrain.near: water, dirt or wear, high ground and marsh within two tiles; the rest within one. */
 const F = { water: 1, dirt: 2, level: 4, marsh: 8, cliff: 16, rock: 32, trees: 64, bridge: 128, ford: 256, ice: 512 };
 const NG = SIZE / 2 + 2;
@@ -983,6 +1005,8 @@ export class PixelTerrain {
           const tuft = this.noise(this.noiseB, x * 0.7 + 90, y * 0.7 + 40);
           if (ly < 4 && hash2(x, Math.floor(yo / 5), 98) < (tall - 0.64) * 5 * (tuft - 0.3) * 2.2) c = ly === 0 ? GRASS[2][3] : ly === 3 ? GRASS[0][0] : GRASS[1][2];
         }
+        // the ground's own grain, each theme's marks (tufts, drifts, cracks, clinker)
+        c = this.grain(x, y, c, nf);
         // bare earth where the sward has worn through: a few solid patches, ragged at the edge in 2px
         // clumps (spread as specks or blobs on a grid, it read as spray or polka dots)
         const bare = this.noise(this.noiseB, x * 0.21 + 820, y * 0.21 + 640) + fj * 0.06;
@@ -1237,6 +1261,135 @@ export class PixelTerrain {
           }
         }
       }
+  }
+
+  /**
+   * The open ground's grain at tile scale, as WC2's grass had it: marks a few pixels across, scaled off the
+   * sward's own colour so each theme's tone maps them by value. A meadow grows tufts (a fan of blades lit at
+   * the tip), clover and the odd stone, and darkens toward a wood; snow lies in wind-ripples with twigs through
+   * it; baked earth cracks in plates; ash is strewn with clinker and the odd cinder; the bog grows tussocks.
+   * Held to about ±16% of the ground's value, under the armies (round 5: wide fields read as one flat sheet).
+   */
+  private grain(x: number, y: number, c: number, nf: number): number {
+    const theme = this.map.theme;
+    // (each mark's cell hash is drawn first and the cluster field, at the cell, only for those it might pass:
+    // the grain runs on every open pixel of the map)
+    if (theme === 'winter') {
+      // wind-ripples: contours of a field stretched across the wind, broken into dashes, a shadowed lee under
+      // each crest (the lee carries it: snow sits at the top of its ramp, and a lit crest there had nowhere to
+      // go). The lee is set to a value, not scaled: the sward's green lies far above the ramp's top, also
+      // under the high ground's lift (put()), and the tone clamped a lee of 0.8 to the same white
+      const h = hash2(x >> 2, y >> 1, 401);
+      if (h < 0.72 && h < 0.3 + this.dense(x, y) * 0.6) {
+        const f1 = this.ripple(x, y - 1),
+          f2 = this.ripple(x, y - 2);
+        const lum = (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) * (1 + this.lift * 0.25);
+        if (Math.floor(f1) !== Math.floor(f2) && f1 > f2) return scale(c, Math.min(0.82, 136 / lum));
+        if (hash2(x, y, 406) < 0.6) {
+          const f3 = this.ripple(x, y - 3);
+          if (Math.floor(f2) !== Math.floor(f3) && f2 > f3) return scale(c, Math.min(0.9, 160 / lum));
+        }
+      }
+      // twigs and heather through the snow: a short dark stroke, now and then
+      const cx = Math.floor(x / 11),
+        cy = Math.floor(y / 9);
+      const t = hash2(cx, cy, 402);
+      if (t < 0.035 || (t < 0.053 && t < 0.035 + Math.max(0, this.dense(cx * 11, cy * 9) - 0.55) * 0.12)) {
+        const ax = cx * 11 + 2 + Math.floor(hash2(cx, cy, 403) * 7),
+          ay = cy * 9 + 3 + Math.floor(hash2(cx, cy, 404) * 4);
+        if (x === ax && y > ay - 3 && y <= ay) return scale(c, y === ay ? 0.62 : 0.74);
+        if (x === ax + 1 && y === ay - 1 && hash2(cx, cy, 405) < 0.5) return scale(c, 0.78);
+      }
+      return c;
+    }
+    if (theme === 'wasteland') {
+      // the baked crust cracked into plates where it is driest: the seams of a jittered cell field, each plate's
+      // edge lit a row above its crack
+      const dn = this.dense(x, y);
+      if (dn > 0.55) {
+        if (seam(x, y) < 0.7) return scale(c, dn > 0.66 ? 0.78 : 0.86);
+        if (seam(x, y + 1) < 0.7) return scale(c, 1.06);
+      }
+      // grit: a pale stone and its shadow
+      const cx = Math.floor(x / 9),
+        cy = Math.floor(y / 8);
+      if (hash2(cx, cy, 413) < 0.05) {
+        const ax = cx * 9 + 2 + Math.floor(hash2(cx, cy, 414) * 5),
+          ay = cy * 8 + 2 + Math.floor(hash2(cx, cy, 415) * 4);
+        if (y === ay && (x === ax || x === ax + 1)) return scale(c, 1.16);
+        if (y === ay + 1 && (x === ax || x === ax + 1)) return scale(c, 0.8);
+      }
+      return c;
+    }
+    if (theme === 'volcanic') {
+      // clinker strewn over the ash in 2px lumps, lit on top, thicker where the ash lies deep; and the odd cinder
+      // still warm (dull rust: fire is for the melt)
+      const cx = Math.floor(x / 4),
+        cy = Math.floor(y / 4);
+      const h = hash2(cx, cy, 421);
+      if (h < 0.16 || (h < 0.29 && h < 0.16 + Math.max(0, this.dense(cx * 4, cy * 4) - 0.45) * 0.5)) {
+        const ax = cx * 4 + Math.floor(hash2(cx, cy, 422) * 3),
+          ay = cy * 4 + 1 + Math.floor(hash2(cx, cy, 423) * 2);
+        if (y === ay && (x === ax || (x === ax + 1 && h < 0.08))) return h < 0.006 ? 0x8a4424 : scale(c, 0.66);
+        if (y === ay - 1 && x === ax) return scale(c, 1.08);
+      }
+      return c;
+    }
+    // the green maps (forest, autumn, swamp): tufts, clover, a stone, and shade toward a wood
+    let k = 1;
+    if (nf & F.trees) {
+      const w = this.sf(this.soft.wood, x, y + 2);
+      if (w > 0.3) k = 1 - Math.min(0.12, (w - 0.3) * 0.5);
+    }
+    // a tuft: three blades fanned from one root, the middle tallest, lit at the tip, its root in shade; in the
+    // bog a round tussock, lit on top
+    const cx = Math.floor(x / 6),
+      cy = Math.floor(y / 5);
+    const ht = hash2(cx, cy, 431);
+    if (ht < 0.2 || (ht < 0.41 && ht < 0.2 + Math.max(0, this.dense(cx * 6, cy * 5) - 0.4) * 0.7)) {
+      const ax = cx * 6 + 1 + Math.floor(hash2(cx, cy, 432) * 4),
+        ay = cy * 5 + 3 + Math.floor(hash2(cx, cy, 433) * 2);
+      const dx = x - ax,
+        up = ay - y;
+      if (theme === 'swamp') {
+        if (up >= 0 && up < 3 && Math.abs(dx) <= (up === 2 ? 0 : 1)) return scale(c, k * (up === 0 ? 0.76 : up === 2 ? 1.16 : 1.06));
+      } else {
+        const tall = dx === 0 ? 3 : dx === -1 || dx === 1 ? 2 : 0;
+        if (tall && up >= 0 && up < tall) return scale(c, k * (up === tall - 1 ? 1.16 : up === 0 ? 0.84 : 1.04));
+      }
+    }
+    // clover and moss: a small dark blob, a few pixels across
+    const qx = Math.floor(x / 9),
+      qy = Math.floor(y / 7);
+    if (hash2(qx, qy, 434) < 0.09) {
+      const ax = qx * 9 + 2 + hash2(qx, qy, 435) * 5,
+        ay = qy * 7 + 2 + hash2(qx, qy, 436) * 3;
+      const d = ((x - ax) / 1.8) ** 2 + ((y - ay) / 1.2) ** 2;
+      if (d < 1 && hash2(x, y, 437) < 0.85) return scale(c, k * 0.86);
+    }
+    // a stone in the sward, lit on its left, its shadow the ground's own colour darkened
+    // (a grey shadow went blue under the theme's tone and read as a speck of ink)
+    const sx = Math.floor(x / 13),
+      sy = Math.floor(y / 11);
+    if (hash2(sx, sy, 438) < 0.025) {
+      const ax = sx * 13 + 3 + Math.floor(hash2(sx, sy, 439) * 7),
+        ay = sy * 11 + 3 + Math.floor(hash2(sx, sy, 440) * 6);
+      if (y === ay && x === ax) return 0x8a8676;
+      if (y === ay && x === ax + 1) return 0x6c6a5c;
+      if (y === ay + 1 && (x === ax || x === ax + 1)) return scale(c, k * 0.72);
+    }
+    return k < 1 ? scale(c, k) : c;
+  }
+
+  /** Where the grain's marks gather: a field a few tiles across, so every screen has both clusters and quiet
+   * ground between (an even sprinkle read as noise; at ten tiles a whole base sat in a quiet patch). */
+  private dense(x: number, y: number) {
+    return this.noise(this.noiseA, x * 0.3 + 913, y * 0.3 + 1377);
+  }
+
+  /** The snow's wind-ripple field at a pixel: its whole-number contours are the ripples. */
+  private ripple(x: number, y: number) {
+    return this.noise(this.noiseA, x * 0.06 + 500, y * 0.42 + 80) * 9 + this.noise(this.noiseB, x * 0.15, y * 0.2) * 2;
   }
 
   /**
