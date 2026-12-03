@@ -171,7 +171,9 @@ export const SCENARIOS: Scenario[] = [
     about: "AI against AI on the Winterfold: its Watching Stones, Rockfalls, Bright Seams and frozen mere are judged here (stones.held, rocks.broken, seams.mined, mere.crossed), the only scenario that plays the map",
     seats: [null, null],
     map: 'winter',
-    quick: { games: 6, max: 22 },
+    // (a Rockfall is broken about once in three side-games: 12 of them left rocks.broken on its floor by chance alone,
+    // as six seed sets showed, 0.1 to 0.6; 48 hold it there to within about a tenth)
+    quick: { games: 24, max: 22 },
     outcome: null,
   },
   { name: 'turtle', about: 'a turtle behind six towers that never attacks: the AI must keep pressing it', seats: ['turtle', null], outcome: notBeaten },
