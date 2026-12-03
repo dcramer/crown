@@ -537,7 +537,7 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
   // The Gnash: quick to raise, heavier boars, frailer bodies (docs/factions/tuskborn.md); the Rocket Shoulder breaks
   // armour, a slow heavy shot from further out (about the shared damage a second, all of it through armour)
   horn: {
-    melee: { armor: 1, time: 18 * T, armourClass: 'light', cost: C(400) },
+    melee: { armor: 1, time: 18 * T, armourClass: 'light', cost: C(360) },
     ranged: { hp: 45, range: 5, piercing: 10, cooldown: 2.0 },
     cavalry: { hp: 100, armor: 3 },
     siege: { range: 7, splash: 1.6 },
@@ -559,7 +559,7 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
   // (src/core/Well.ts). Ingeneers are apprentices, not wrought: they take no supply.
   well: {
     worker: { food: 0 },
-    melee: { hp: 125, armor: 5, basic: 7, speed: 1.1, cost: C(375, 0, 60), armourClass: 'plate' },
+    melee: { hp: 115, armor: 5, basic: 7, speed: 1.1, cost: C(375, 0, 80), armourClass: 'plate' },
     // the Lobber: mobile artillery, lobbing scalding shells over the line (the recast kept its price and health)
     ranged: { hp: 70, armor: 2, basic: 3, piercing: 6, range: 6, minRange: 2, cooldown: 2.0, projectile: 'boulder', splash: 1, hitsAir: false, cost: C(290, 0, 70), damageKind: 'ley' },
     cavalry: { hp: 110, armor: 1, basic: 4, piercing: 6, range: 3, speed: 2.2, projectile: 'bolt', hitsAir: true, cost: C(340, 0, 90), requires: ['stables'], armourClass: 'mail', damageKind: 'pierce' },
