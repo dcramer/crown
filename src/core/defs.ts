@@ -13,6 +13,10 @@ export type Side = Team | typeof NEUTRAL;
 export const MAX_SIDES = 8;
 export type Faction = 'crown' | 'horn' | 'wild' | 'well' | 'rime' | 'coin';
 export const ALL_FACTIONS: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
+/** What an entity is made by: a people, or no one's (lair beasts, critters, veins, crates, relics, villages, the Pedlar). */
+export type Make = Faction | 'neutral';
+/** The people whose tables a make reads its names, art and stature from: no one's things read the Lionguard's (every people holds the same Relic, Troll and Sheep). */
+export const tableOf = (f: Make): Faction => (f === 'neutral' ? 'crown' : f);
 export type Domain = 'land' | 'air';
 
 /**
@@ -360,6 +364,8 @@ export interface BuildingDef {
   pickup?: 'crate' | 'relic';
   /** A monster lair: hostile to every player, drops a relic when razed. */
   monster?: boolean;
+  /** Sees what hides within its sight while it stands rooted and its side's power is on (Game.detected). */
+  detector?: boolean;
   tier?: number;
   weapon?: { basic: number; piercing: number; range: number; cooldown: number; projectile: ProjectileKind; hitsAir: boolean; splash?: number; kind: DamageKind };
   buildable: boolean;
@@ -514,7 +520,7 @@ type BuildingOverride = Partial<Omit<BuildingDef, 'key'>>;
 /** What a Rimeswarm Maw hatches from its larvae (the Lurcher and the Brineling are morphed instead). */
 export const SWARM_HATCH: UnitKey[] = ['worker', 'scout', 'melee', 'ranged', 'siege', 'caster', 'air', 'wearer', 'hild'];
 
-const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverride>>>> = {
+const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>>> = {
   // The Lionguard: sturdier and longer-ranged, but slower; armoured by day (Sun's Watch) (docs/factions/lionguard.md).
   // Costs stay near the shared ones: the AI's tier-up starves on dearer soldiers.
   crown: {
@@ -523,6 +529,8 @@ const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverrid
     cavalry: { speed: 1.95, requires: ['feudal'] },
     // the Trebuchet: unpacks before it throws, outranges every tower, and wants the Castle Age
     siege: { speed: 0.65, range: 11, minRange: 3, unlimber: 4, requires: ['keep', 'smith'] },
+    // the Empire has no air (decision 17): its towers are its eyes
+    scout: { detector: false },
   },
   // The Tuskborn: quick to raise, short spears that hit hard, heavier boars; frailer bodies (docs/factions/tuskborn.md)
   horn: {
@@ -593,7 +601,7 @@ const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverrid
   },
 };
 
-const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, BuildingOverride>>>> = {
+const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, BuildingOverride>>>> = {
   // The Lionguard build in stone (docs/factions/lionguard.md)
   crown: {
     barracks: { trains: ['melee', 'ranged', 'cavalry', 'siege'] },
@@ -611,7 +619,10 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
     // a House feeds five
     farm: { food: 5 },
     smith: { requires: ['feudal'] },
-    tower: { requires: ['feudal'] },
+    // the Watch, Guard and Bombard towers see what hides: the Empire's detectors
+    tower: { requires: ['feudal'], detector: true },
+    guardtower: { detector: true },
+    cannontower: { detector: true },
     wall: { hp: 90 },
   },
   // The Brotherhood of the Gnash (Gnash.ts): the Construction Yurt builds everything from its sidebar, Power Drums feed the
@@ -624,6 +635,8 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
     castle: { trains: ['worker', 'oldtusk'] },
     mineworks: { cost: C(300), time: 12, hp: 500, yields: undefined, crew: undefined, crewYield: undefined },
     refinery: { size: 3, hp: 900, cost: C(1400), time: 40 * T, sight: 4, requires: [], trains: ['hogvester'], researches: ['bitterblood'], placement: 'land' },
+    // the Lookout sees what hides (the Coil and the Obelisk don't)
+    tower: { detector: true },
     // the Tusla Coil and the Obelisk of Night go up whole from the sidebar, and draw power
     cannontower: { cost: C(1500, 0, 50), time: 40 * T, requires: ['barracks'], buildable: true, weapon: W(12, 10, 6, 2.2, 'none', false, undefined, 'ley') },
     guardtower: { cost: C(1600, 0, 100), time: 45 * T, sight: 10, requires: ['keep'], buildable: true, weapon: W(60, 20, 8, 3.5, 'bolt', false, undefined, 'ley') },
@@ -681,7 +694,8 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
     aviary: { trains: undefined, requires: ['keep'] },
     workshop: { trains: undefined },
     // the Rime Spire: spreads rime and fires a chilling bolt (no upgrades)
-    tower: { hp: 300, armor: 15, cost: C(750), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(6, 8, 6, 1.6, 'bolt', true, undefined, 'ley') },
+    // the Shrunken Colony sees what hides while rooted
+    tower: { hp: 300, armor: 15, cost: C(750), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(6, 8, 6, 1.6, 'bolt', true, undefined, 'ley'), detector: true },
     // the Ice Wall: cheap, and it weeps in a ley storm
     wall: { cost: C(40), time: 4 * T },
   },
@@ -689,7 +703,7 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
 
 const unitCache = new Map<string, UnitDef>();
 /** A faction's version of a unit. */
-export function unitDef(f: Faction, k: UnitKey): UnitDef {
+export function unitDef(f: Make, k: UnitKey): UnitDef {
   const id = f + k;
   let d = unitCache.get(id);
   if (!d) {
@@ -701,7 +715,7 @@ export function unitDef(f: Faction, k: UnitKey): UnitDef {
 }
 const buildingCache = new Map<string, BuildingDef>();
 /** A faction's version of a building. */
-export function buildingDef(f: Faction, k: BuildingKey): BuildingDef {
+export function buildingDef(f: Make, k: BuildingKey): BuildingDef {
   const id = f + k;
   let d = buildingCache.get(id);
   if (!d) {
@@ -713,7 +727,7 @@ export function buildingDef(f: Faction, k: BuildingKey): BuildingDef {
 }
 
 /** Forest walkers: Thornwild land units pass through woods (slowed) and hide in them. */
-export function walksWoods(f: Faction, k: UnitKey) {
+export function walksWoods(f: Make, k: UnitKey) {
   // (an uprooted ancient is the wood: it walks the open ground and never hides)
   return f === 'wild' && UNITS[k].domain === 'land' && k !== 'wagon' && k !== 'critter' && k !== 'ancient';
 }
@@ -1091,7 +1105,8 @@ export const ENDINGS: Record<Faction, { victory: string; defeat: string }> = {
 /** Ages an Empire side has reached past the Dim (0 to 3): its lines rename and step up with each (Player.upgraded). */
 export const ageSteps = (r: ReadonlySet<ResearchKey>) => (r.has('feudal') ? 1 : 0) + (r.has('castleage') ? 1 : 0) + (r.has('imperiousage') ? 1 : 0);
 
-export function unitName(f: Faction, k: UnitKey, researched?: Set<ResearchKey>) {
+export function unitName(make: Make, k: UnitKey, researched?: Set<ResearchKey>) {
+  const f = tableOf(make);
   // the Empire's lines take a new name with every Age
   if (f === 'crown' && k === 'melee') return researched?.has('imperiousage') ? 'Longer Swordsman' : researched?.has('castleage') ? 'Long Swordsman' : researched?.has('feudal') ? 'Man-at-Arms' : 'Militia';
   if (f === 'crown' && k === 'cavalry' && !researched?.has('paladin')) return researched?.has('imperiousage') ? 'Cavalierish' : researched?.has('castleage') ? 'Knight' : 'Scout Cavalry';

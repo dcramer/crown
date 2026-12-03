@@ -1,6 +1,6 @@
 # Map homages
 
-**Status:** approved by the user (2026-12-01), with the decisions in section 4. Nothing is built yet: building starts after the faction redesign lands, one lean at a time. The page: https://claude.ai/artifact/XEN8EhYp5PHXbW8f8QE6H1 (source `docs/design/map-homages.html`).
+**Status:** approved by the user (2026-12-01), with the decisions in section 4 and the audit's in section 5 (2026-12-02). Nothing is built yet: building starts after the faction redesign lands, one lean at a time. The page: https://claude.ai/artifact/XEN8EhYp5PHXbW8f8QE6H1 (source `docs/design/map-homages.html`).
 
 The user: "some maps maybe should lean more towards a specific game. Various things on the map should parody various features from games. Some maps could be a medley."
 
@@ -20,12 +20,14 @@ The peoples already play as homages, one classic RTS each (`docs/factions/README
   - every feature on a map is mirrored (or turned, on a map for many) with its twin;
   - any timer or draw treats every seat alike (twin features fire together, as the vents and bog lights do);
   - `tools/mapcheck.mjs` gets a metric for each feature (the column below) and must score every seat equal.
+- **Every feature says how each people takes part** (section 2a), or that it is not for them. Three gaps catch most features: the Gnash have no builders (they build from the Yurt), the Company has no mining workers (it stakes sites instead), and the Rimeswarm has no ley wells.
 - **No people may depend on what only some maps have.** Where a people's mechanic needs something from the map, every map offers it, and `mapcheck` floors it:
   - **Night Elms** (Whisps draw aether from trees): woods within 30 tiles of every hall (`woods30`). The Cinderwaste's sparse snags need a home grove each.
   - **Empire of Ages** (relics): lairs drop relics on every map, and any map with an Empire side places two mirrored relics.
-  - **Company of Zeroes** (stakes linked home within 24 tiles): every hall needs a stake chain out to at least three sites (new metric `stakeReach`).
-  - **Brotherhood of the Gnash** (Bitterium grows from gold veins): every map has veins. Wild Bitterium (below) is a bonus open to everyone, never a need.
-  - **Rimeswarm** (rime room) and **Supreme Council** (veins for Mass Exactors): already floored by `rimeRoom16` and `vein1`/`vein2`.
+  - **Company of Zeroes** (stakes linked home within 24 tiles): every hall needs a stake chain out to at least three sites (`stakeChain`; met on every 1v1 and team map since 2026-12-02, section 2c).
+  - **Brotherhood of the Gnash** (Bitterium grows from gold veins): every map has veins. **One crystal rule** (section 5): a Bitterium field regrows slowly and can be stripped; only Hogvesters harvest it; any other people can burn it. Wild Bitterium (below) is a neutral field the Gnash may claim, a bonus, never a need. The field rules belong to the Gnash session (`src/core/Gnash.ts`).
+  - **Rimeswarm** (rime room): floored by `rimeRoom16`.
+  - **Supreme Council:** vein points for Mass Exactors (`exactors80`, at least 2 within 80 tiles), and at least 3 ley stones within a 140-tile walk for its wells (`leys<140`).
 - **Gold veins run dry** (since the redesign), so features that pay over time matter more than they did.
 
 ## 1. The maps today: what each leans toward
@@ -47,14 +49,13 @@ Each map keeps its layout and twist. A lean is two or three features that sell i
   - **Black Seeps** in the shallows (the oil-patch nod): tar pools a worker taps for aether.
   - The isle's rich veins are already the islands' prize.
 - **The Cinderwaste.** Lean: Command & Conquer.
-  - **Wild Bitterium** fields in the Scar regrow and sting infantry.
+  - **Wild Bitterium** fields in the Scar: neutral fields the Gnash may claim and anyone else may burn; they regrow slowly and sting infantry.
   - The Wellwright ruins re-dress as tech buildings: the Pumphouse as a **Tar Derrick** (gold trickle), the Mending House as a **Field Infirmary**.
   - Strongboxes drop twice as often here (the crates).
   - The vents stay.
 - **Hollowcrown.** Lean: Warcraft III.
   - The warg pack is already the roaming creep.
   - Lairs get the three den grades: **Quiet, Restless, Hungry Dens** (creep camp levels by danger, shown by the bones round the mouth).
-  - The Pedlar camps on the hill.
   - A **Hireling Post** sits at each ramp's foot.
 
 **The team maps**
@@ -71,7 +72,7 @@ Each map keeps its layout and twist. A lean is two or three features that sell i
 - **The Mirefields.** Lean: medley, "a bit of everything in a bog".
   - The bog lights stay.
   - A **Mending Spring** and a **Still Pool** (mana) on the Rush Bridge island.
-  - Stray Flocks in the reeds, and the Pedlar.
+  - Stray Flocks in the reeds.
 
 **The maps for many players** (proposals for the large-maps session, which owns them)
 
@@ -106,7 +107,7 @@ Each row gives:
 | Our name | Mocks | In Crown's rules | Favours / hurts | Reads as | Reuses | mapcheck | Effort |
 |---|---|---|---|---|---|---|---|
 | **Quiet, Restless and Hungry Dens** | Creep camps graded by level, with item drops | A lair's pack and relic scale with its grade, shown by the bones and banners at the mouth. A Hungry Den drops an item for a champion (Nell, the Priestess, Ashlar). | Company of Zeroes (bounty); champions | Three den sizes, more bones the worse it is | Lairs, relics, `items.ts` | den grades by walk, per seat | S–M |
-| **The Pedlar** | The goblin merchant | Built. Some maps park it (Hollowcrown's hill) instead of touring the villages. | Anyone with gold | The painted wagon | `Pedlar.ts` | walk to its stops | S |
+| **The Pedlar** | The goblin merchant | Built, and stays as built (section 5): it tours the villages on every map. No map parks it. | Anyone with gold | The painted wagon | `Pedlar.ts` | walk to its stops | S |
 | **The Hireling Post** | The mercenary camp | Hire 2–3 brood (wargs, a troll) for gold, once every few minutes per side, if a soldier stands by it. | Gold-rich sides; weak to none | A palisade with a hanging shield and a bench | The Lairbreaker hire, `WARES` | walk to the post | M |
 | **The Mending Spring** / **the Still Pool** | Fountains of health and of mana | Anyone's units within 4 tiles mend 3 hp/s; casters regain aether. No capture, so whoever stands there gets it, foes included. | Armies that fight near it; casters (Night Elms, Council) at the Pool | A stone basin, pale or violet water | The ruins' Mending House rule, without capture | walk to each | S–M |
 | **The Fold Doors** | The Way Gate | A pair of arches. A unit that stands in one for 3 s comes out of its twin; a group can follow. Either side may use either door. | Raiders (Gnash, Company); hurts turtles | Two stone arches, each a dark blur inside | A new shared rule (two tiles, one channel) | walk to each door | M |
@@ -118,7 +119,7 @@ Each row gives:
 | **Bright Seams** | High-yield gold | Rich veins whose loads come out at 1.5 times the rate, and run dry sooner. | Fast economies (Rimeswarm, Gnash) | A vein streaked bright yellow | Vein richness | gold rate within 80/140 tiles | S |
 | **The Watching Stone** | The watchtower held by standing beside it | A standing stone: any side with a unit within 2 tiles sees 14 tiles round it, contested by presence. | Scouting; hurts hiding (Shademeld) only within its ring | A tall grey menhir with a ring of worn grass | The ruins' Old Watchfire sight, without the capture time | walk to the stones | S |
 | **Rockfall** | Destructible rocks blocking a path | Boulders across a narrow pass, 2,000 hp and armour 10. Once broken, the pass is open for good. Any side may break them. | Rushers once open; turtles while shut | A pile of boulders across a gap | `Shifts` `truce` (rock to dirt once), with hp | both walks, rocks shut and open | M |
-| **Island halls** | Island bases | A map layout, not a feature: veins on islands reached by fords or bridges. | Hurts the Gnash's Hogvesters and the Company's stake chains | Land ringed by water | duel.ts channels | `stakeReach`, `chokeOut` | S |
+| **Island halls** | Island bases | A map layout, not a feature: veins on islands reached by fords or bridges. | Hurts the Gnash's Hogvesters and the Company's stake chains | Land ringed by water | duel.ts channels | `stakeChain`, `chokeOut` | S |
 
 ### From Age of Empires
 
@@ -133,7 +134,7 @@ Each row gives:
 
 | Our name | Mocks | In Crown's rules | Favours / hurts | Reads as | Reuses | mapcheck | Effort |
 |---|---|---|---|---|---|---|---|
-| **Wild Bitterium** | Tiberium fields that spread and hurt infantry | Green crystal patches that grow slowly. Any side's workers gather them as gold by hand; the Gnash's Hogvesters gather them three times as fast. Infantry standing in a patch lose 2 hp/s. | The Gnash (a bonus, never a need); hurts infantry armies (the Company's squads) | Sickly green crystal on the ground | The Gnash's Bitterium (when built), `Shifts`-like growth | patch gold within 140, per seat | M |
+| **Wild Bitterium** | Tiberium fields that spread and hurt infantry | Neutral Bitterium fields under the one crystal rule (the Gnash's, `Gnash.ts`): a field regrows slowly and can be stripped. Only Hogvesters harvest it, so the Gnash may claim a field; any other people may burn one to deny it. Infantry standing in a field take its harm. | The Gnash (a bonus, never a need); the others only by burning it; hurts infantry armies (the Company's squads) | Sickly green crystal on the ground | The Gnash's Bitterium (when built), `Shifts`-like growth | patch gold within 140, per seat | M |
 | **Tar Derrick** and **Field Infirmary** | Capturable tech buildings (the oil derrick, the hospital) | Re-dress the Wellwright ruins by map. The Pumphouse becomes the Derrick, paying a gold trickle. The Mending House becomes the Infirmary. The Old Watchfire stays. | Holders of the middle | Ruins re-dressed: a tar rig, a tent with a red-and-white banner | `ruins` kinds 0–2 | already scored (ruins) | S |
 | **Strongboxes** | Crates | Built. A map may double their rate. | Scouts | The iron-banded chest | `Sites` crates | — | S |
 
@@ -172,6 +173,37 @@ Then the M features that make the leans land:
 
 The L features (Muster Stones, Wayside Altars) wait for the people redesign to settle.
 
+## 2a. How each people takes part
+
+Every feature names what each people does with it, or says it is not for them. A feature a people can't use is a fair loss only when its foes can't lean on it either; one that leaves a people out in the cold on a map it leans on needs a way in (most often a stake for the Company, or a field or a Drudge for the Gnash).
+
+| Feature | Empire of Ages | Brotherhood of the Gnash | Night Elms | Supreme Council | Rimeswarm | Company of Zeroes |
+|---|---|---|---|---|---|---|
+| Dens | army clears them; Monks carry the relic home | army clears them | army clears them | army clears them | army clears them | army clears them; bounty and Renown; Nell's items |
+| The Pedlar | buys wares | buys wares | buys wares | buys wares | buys wares | buys wares |
+| Hireling Post | hires | hires | hires | hires | hires | hires (beside the Lairbreaker Contract) |
+| Mending Spring · Still Pool | mends; Monks at the Pool | mends | mends; casters and the Priestess at the Pool | the only field mending wrought get; casters at the Pool | mends (on top of regeneration); Defrosters at the Pool | mends men (lost men are bought back at camp, not here) |
+| Fold Doors | any unit | any unit, the Yak too | any unit, an uprooted ancient too | any unit | any unit | any squad |
+| Bright Seams | Villeins mine them | a blossom on one grows a richer field | Whisps crew them | Exactors, no crew | Drains work them from a Frost Pit | a stake on one pays 1.5× |
+| Watching Stone | a unit beside it | a unit beside it | a unit beside it | a unit beside it | a unit beside it, an Overlorn too | a squad beside it |
+| Rockfall | army; Trebuchets | army | army; ancients | army; the Colossus | army | army; the Siege barrage |
+| Island halls | Villeins cross to mine | Hogvesters ford to the fields; the Yak deploys on an island | Whisps cross | Exactors need no crew there | Drains cross; rime spreads over fords | a chain must reach over the water within 24 tiles |
+| Relic Shrines | Monks carry them home for a trickle | holds one for +10% sight | holds one for +10% sight | holds one for +10% sight | holds one for +10% sight | a held relic becomes Nell's item |
+| Stray Flocks | any unit claims; led to a Town Sentry | led to the Yurt | led to a hall | led to the Council Seat | led to a Maw | led to the HQ Camp |
+| Boar Wallows | army hunts | army hunts | army hunts | army hunts | army hunts | army hunts, with bounty |
+| Market Road | carts between held markets | carts between held markets | not for them (they take no villages) | carts between held markets | carts between held markets | stakes both markets; carts run while both are staked |
+| Wild Bitterium | burns it | claims and harvests it (Hogvesters) | burns it | burns it | burns it | burns it; squads keep out (infantry) |
+| Tar Derrick · Field Infirmary | holds it | holds it (a Drudge may capture) | holds it | holds it | holds it | stakes it |
+| Strongboxes | opens them | opens them | opens them | opens them | opens them | opens them at +50%; they become Nell's items |
+| Shallow Seams | Villeins with a Mining Camp | blossoms make only small fields (a little short) | Whisps crew them | Exactors: their homage | Frost Pits | a stake on each, links in the chain |
+| Old Battlefield | Villeins reclaim | Drudges reclaim | Whisps reclaim | Ingeneers reclaim twice as fast | Drains reclaim | Pikeneers reclaim |
+| Muster Stones | hold by presence | hold by presence | hold by presence | hold by presence | hold by presence (burrowed units count) | hold by presence |
+| Bocage · Craters | a bank to walk round | a bank to walk round | a bank to walk round | a bank to walk round | a bank to walk round | cover for squads: their homage |
+| Something under the dunes | keep moving | keep moving | keep moving | keep moving | keep moving; burrow is no shelter | keep moving |
+| Black Seeps | Villeins raise a Tar Rig | a Tar Rig from the sidebar, if within 6 tiles of a Gnash building (the Yak can bring one) | Whisps raise a Tar Rig | Ingeneers raise a Tar Rig (Energy) | not for them (no ley wells) | a stake on the seep pays Munitions |
+| Wayside Altars | hold to earn a Favour | hold to earn a Favour | hold to earn a Favour | hold to earn a Favour | hold to earn a Favour | hold to earn a Favour |
+| The Hungry Road | towers and the Castle | Tusla Coils and the Obelisk (power permitting) | ancients rooted on the road | towers on the grid | Shrunken Colonies | Watch Wagons; bounty on every kill |
+
 ## 2b. Feature ids, checks and counters
 
 The balancing rules for map features (BALANCE.md, "The plan after the homages") say a feature lands only when it passes three gates:
@@ -186,7 +218,7 @@ Each feature carries its id, its fairness metric and its usage counter from the 
 | Id | Feature | mapcheck metric (equal per seat) | Usage counter (AI report) |
 |---|---|---|---|
 | `dens` | Quiet, Restless and Hungry Dens | walk to each grade of den | dens cleared, by grade |
-| `pedlar` | The Pedlar (parked) | walk to its stop | wares bought |
+| `pedlar` | The Pedlar (as built, touring) | walk to its stops | wares bought (`pedlar.bought`, built) |
 | `hireling` | The Hireling Post | walk to the post | hires |
 | `spring` | Mending Spring · Still Pool | walk to each | unit-seconds mended at each |
 | `doors` | The Fold Doors | walk to each door | units through |
@@ -197,7 +229,7 @@ Each feature carries its id, its fairness metric and its usage counter from the 
 | `flocks` | Stray Flocks | flocks within 40/80 by walk | sheep claimed, sheep led home |
 | `boars` | Boar Wallows | walk to each wallow | boars slain |
 | `market` | The Market Road | road length per side between the markets | cart trips, gold earned |
-| `bitterium` | Wild Bitterium | patch gold within 80/140 | gold gathered, by hand and by Hogvester |
+| `bitterium` | Wild Bitterium | patch gold within 80/140 | gold hauled by Hogvesters; fields burnt |
 | `tech` | Tar Derrick · Field Infirmary | walk to each (as ruins today) | seconds held, gold paid |
 | `crates` | Strongbox rate | — (drawn fairly by the sim) | crates opened |
 | `shallow` | Shallow Seams | seam gold within 80/140 | Exactors and mine works on seams |
@@ -209,19 +241,22 @@ Each feature carries its id, its fairness metric and its usage counter from the 
 | `altars` | Wayside Altars | walk to each altar | Favours earned, Favours used |
 | `road` | The Hungry Road | road walk per seat | waves met, bounty paid |
 
-## 2c. Planned with the rebuilt Company: stake-chain floors
+## 2c. Stake-chain and ley floors (built 2026-12-02)
 
-`mapcheck`'s `stakeChain` floor asks for a Company stake chain from every hall out to at least three sites, each link within 24 tiles. Five maps come up short, at about two: the home vein and the home ley stone, then a gap. They are accepted in `tools/balance-baseline.json` until the Company of Zeroes is rebuilt, so the floor gets tuned against the real mechanic.
+`mapcheck`'s `stakeChain` floor asks for a Company stake chain from every hall out to at least three sites, each link within 24 tiles. Before the rebuilt Company, five of these maps came up at about two: the home vein and the home ley stone, then a gap. The fix gives each hall a **home village** in every layout, mirrored like the home ley stone and within about 20 tiles of the home vein (`DuelSpec.seats[].village`).
 
-| Map | Planned fix |
-|---|---|
-| The Sundered Vale | a mirrored village or ruin between each hall and its next site |
-| The Winterfold | the same |
-| The Drowned March | the same, on the home island |
-| Hollowcrown | the same |
-| The Mirefields | the same, for each of the three halls a side |
+The Supreme Council's floor (`leys<140`: at least 3 ley stones within a 140-tile walk) came at the same time. The Vale and the Cinderwaste were short (2.7 and 2.4), and each now draws three contested ley stones a half instead of two.
 
-The Crowned Ring at 3 and the Sherds are short too; they belong to whoever owns the large maps then.
+| Map | Fix | `stakeChain` before → after | `leys<140` before → after |
+|---|---|---|---|
+| The Sundered Vale | home village; three drawn ley stones a half | 2 → 5.3 | 2.7 → 3.7 |
+| The Winterfold | home village | 2 → 4.6 | 3 |
+| The Drowned March | home village, on the home island | 2.8 → 4.3 | 4 |
+| The Cinderwaste | home village; three drawn ley stones a half | 3.1 (short on 3 of 10 layouts) → 4.8 | 2.4 → 3.4 |
+| Hollowcrown | home village | 2 → 4.3 | 3 |
+| The Mirefields | a home village for each corner hall, on the reflection line (the flanks already reached 5) | 2 → 5.5 at the corners | 4.9 |
+
+Every seat still matches its twin under mapcheck, and every map stays an exact mirror (`tools/maphash.mjs`, `asym=0`). The Crowned Ring at 3 and the Sherds are short too; they belong to the large-maps session.
 
 **The twists are switchable already.** Each has a feature id in `MapInfo.features`, so the A/B can turn it off:
 - `winter:-mere`
@@ -282,9 +317,19 @@ The current suite doesn't evoke Dune, Total Annihilation or a true greatest-hits
    - A lobby mode for any map can come later.
 2. **Wild Bitterium: only on the maps that lean toward Command & Conquer.**
    - That means the Cinderwaste, the Wheelfen and the Board's C&C corner.
-   - Every people may gather it by hand; the Gnash's Hogvesters gather it faster.
+   - Only the Gnash's Hogvesters harvest it; every other people may burn it (the one crystal rule, section 5, replacing "gathered by hand").
    - Why not every map: it would wear down each map's identity, put an infantry hazard everywhere, and blunt the veins running dry. The Gnash already make Bitterium from veins on every map.
 3. **Stray Flocks and the Market Road: only on the maps that lean toward Age of Empires** (the Moot and the medleys).
 4. **Order:**
    - Building starts after the faction redesign lands, one lean at a time, beginning with the Winterfold as StarCraft.
    - The large maps' leans go to whoever owns those maps then.
+
+## 5. The audit's decisions (2026-12-02)
+
+From the design-and-sim audit, the user approved these for the maps:
+
+- **The stake chain matters now** (the Company of Zeroes is rebuilt): every hall reaches three sites. Built for the 1v1 and team maps (section 2c).
+- **The Council's ley floor:** at least 3 ley stones within reach of every seat (`leys<140` in mapcheck). Built (section 2c).
+- **One crystal rule.** A Bitterium field regrows slowly and can be stripped. Only Hogvesters harvest it, and any other people can burn it. Wild Bitterium on the maps that lean toward Command & Conquer becomes neutral fields the Gnash may claim. The Gnash session owns the field rules; the map feature waits for the homage phase.
+- **Every feature says how each people takes part,** or that it is not for them (section 2a).
+- **The Pedlar stays as built:** it tours the villages on every map, and no map parks it.

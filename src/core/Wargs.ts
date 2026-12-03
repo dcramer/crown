@@ -74,7 +74,7 @@ export class Wargs {
     p.next = (p.den + 1) % g.map.run.length;
     p.units = RUN.pack.map((k, i) => {
       const s = g.landNear(tc(d.tx) + (i % 3) * 1.5, tc(d.tz) + Math.floor(i / 3) * 1.5, 4) ?? { x: tc(d.tx), z: tc(d.tz) };
-      return g.spawnUnit(k, NEUTRAL, 'horn', s.x, s.z);
+      return g.spawnUnit(k, NEUTRAL, 'neutral', s.x, s.z);
     });
     for (const t of g.teams()) g.notify(t, 'Wargs are running the low road', 'warn');
   }

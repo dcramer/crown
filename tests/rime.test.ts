@@ -141,11 +141,12 @@ test('a burrowed unit is hidden from a foe walking past, but not from a detector
   const foe = s.spawn('melee', 1, ling.pos.x + 1.2, ling.pos.z);
   s.step(0.2);
   assert.equal(s.game.detected(ling, 1), false, 'a footman found it');
-  const eye = s.spawn('scout', 1, ling.pos.x, ling.pos.z + 2);
+  // (the Lionguard's detector is its Watch Tower: the Empire has no air)
+  const c = s.clearing(2, 2, ling.pos.x, ling.pos.z + 8);
+  s.building('tower', 1, c.tx, c.tz);
   s.step(0.2);
   assert.equal(s.game.detected(ling, 1), true, 'a detector missed it');
   void foe;
-  void eye;
   s.dispose();
 });
 

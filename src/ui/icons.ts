@@ -1,4 +1,4 @@
-import type { Faction, UnitKey, Side } from '../core/defs';
+import { tableOf, type Faction, type Make, type UnitKey, type Side } from '../core/defs';
 import { portraitCanvas } from '../pixel/sprites';
 import { grade } from '../pixel/palette';
 import { crop, upscale } from './fine';
@@ -81,7 +81,8 @@ const ICON: Record<'lg' | 'xl' | 'sm', { w: number; h: number; unit: number }> =
   xl: { w: 112, h: 104, unit: 4 },
   sm: { w: 32, h: 32, unit: 2 },
 };
-export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction, team: Side, size: 'lg' | 'xl' | 'sm' = 'lg'): string {
+export function cmdIcon(kind: 'unit' | 'building', key: string, make: Make, team: Side, size: 'lg' | 'xl' | 'sm' = 'lg'): string {
+  const faction = tableOf(make);
   const id = `${kind}:${key}:${faction}:${team}:${size}`;
   const hit = iconCache.get(id);
   if (hit) return hit;

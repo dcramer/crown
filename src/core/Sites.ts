@@ -63,7 +63,7 @@ export class Sites {
       for (let z = ps.tz; z < ps.tz + BUILDINGS[ps.key].size; z++) for (let x = ps.tx; x < ps.tx + BUILDINGS[ps.key].size; x++) if (this.g.map.occupied[z * N + x]) clear = false;
       if (!clear) continue;
       this.pendingSites.splice(i, 1);
-      const b = this.g.spawnBuilding(ps.key, NEUTRAL, 'crown', ps.tx, ps.tz, true);
+      const b = this.g.spawnBuilding(ps.key, NEUTRAL, 'neutral', ps.tx, ps.tz, true);
       if (ps.key === 'goldmine') b.gold = ps.gold ?? 0;
     }
   }
@@ -129,8 +129,8 @@ export class Sites {
       const mx = N - 1 - tx,
         mz = N - 1 - tz;
       if (!ok(tx, tz) || !ok(mx, mz) || dhypot(tx - mx, tz - mz) < 20) continue;
-      this.g.spawnBuilding('crate', NEUTRAL, 'crown', tx, tz, true);
-      this.g.spawnBuilding('crate', NEUTRAL, 'crown', mx, mz, true);
+      this.g.spawnBuilding('crate', NEUTRAL, 'neutral', tx, tz, true);
+      this.g.spawnBuilding('crate', NEUTRAL, 'neutral', mx, mz, true);
       return;
     }
   }
@@ -150,7 +150,7 @@ export class Sites {
     const near = (k: 'melee' | 'ranged' | 'cavalry' | 'troll', n: number, t: Team) => {
       for (let i = 0; i < n; i++) {
         const s = this.g.freeTileNear(b, 'land', u.pos);
-        if (s) this.g.spawnUnit(k, t, p.faction, s.x, s.z);
+        if (s) this.g.gift(k, t, s.x, s.z);
       }
     };
     // a Free Company's finds go to Captain Nell as items (Companies.ts)
@@ -308,7 +308,7 @@ export class Sites {
     v.setSelected(false);
     v.dispose();
     this.villageState.delete(v);
-    const nv = this.g.spawnBuilding(v.key, team, team === NEUTRAL ? 'crown' : this.g.players[team].faction, tx, tz, true);
+    const nv = this.g.spawnBuilding(v.key, team, 'neutral', tx, tz, true);
     this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
     if (v.key !== 'village') return this.ruinTaken(v.key, was, team, by);
     if (team === NEUTRAL) this.g.notify(by, 'A village is freed from the foe', 'good');

@@ -4,16 +4,16 @@
  * in world units), measured from src/pixel by tests/stature.test.ts, so a headless game aims where a drawn
  * one does without building a model.
  */
-import type { BuildingKey, Faction, UnitKey } from './defs';
+import { tableOf, type BuildingKey, type Faction, type Make, type UnitKey } from './defs';
 
 type Stature = Record<Faction, { units: Partial<Record<UnitKey, number>>; buildings: Partial<Record<BuildingKey, number>> }>;
 
 /** A unit's height over its feet: a body's top, give or take a helmet (never shorter than a man). */
-export const unitHeight = (f: Faction, k: UnitKey) => Math.max(1.2, (STATURE[f].units[k] ?? 2.25) - 0.25);
+export const unitHeight = (f: Make, k: UnitKey) => Math.max(1.2, (STATURE[tableOf(f)].units[k] ?? 2.25) - 0.25);
 /** Where a unit's shots and spells leave it, over its feet. */
-export const unitMuzzle = (f: Faction, k: UnitKey) => (STATURE[f].units[k] ?? 2.25) * 0.55;
+export const unitMuzzle = (f: Make, k: UnitKey) => (STATURE[tableOf(f)].units[k] ?? 2.25) * 0.55;
 /** A building's height over its footing, roof included. */
-export const buildingHeight = (f: Faction, k: BuildingKey) => STATURE[f].buildings[k] ?? 1.5;
+export const buildingHeight = (f: Make, k: BuildingKey) => STATURE[tableOf(f)].buildings[k] ?? 1.5;
 
 // measured: STATURE=write npm test -- stature
 export const STATURE: Stature = {

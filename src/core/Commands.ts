@@ -271,6 +271,8 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       if (!o) return null;
       // each unit gets its own copy: a unit edits its order as it works (a patrol's leg)
       for (const u of units(c.u)) {
+        // only a caster who knows the spell takes a cast (the HUD offers no other; a forged command could)
+        if (o.type === 'cast' && !u.knows(o.spell)) continue;
         if (c.q) u.enqueueOrder({ ...o });
         else u.command({ ...o });
       }

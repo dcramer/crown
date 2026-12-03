@@ -52,8 +52,8 @@ export function seedRelics(g: Game) {
     const mx = N - 1 - tx,
       mz = N - 1 - tz;
     if (!ok(tx, tz) || !ok(mx, mz) || dhypot(tx - mx, tz - mz) < 30 || !walks(tx, tz) || !walks(mx, mz)) continue;
-    g.spawnBuilding('relic', NEUTRAL, 'crown', tx, tz, true);
-    g.spawnBuilding('relic', NEUTRAL, 'crown', mx, mz, true);
+    g.spawnBuilding('relic', NEUTRAL, 'neutral', tx, tz, true);
+    g.spawnBuilding('relic', NEUTRAL, 'neutral', mx, mz, true);
     return;
   }
 }
@@ -72,7 +72,7 @@ export function takeRelic(g: Game, u: Unit) {
 }
 
 function drop(g: Game, x: number, z: number) {
-  g.spawnBuilding('relic', NEUTRAL, 'crown', Math.floor(x / TILE), Math.floor(z / TILE), true);
+  g.spawnBuilding('relic', NEUTRAL, 'neutral', Math.floor(x / TILE), Math.floor(z / TILE), true);
 }
 
 /** Each economy tick: carriers beside their Monastery lay the relic down; the fallen and the razed drop theirs. */

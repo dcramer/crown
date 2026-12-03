@@ -1,8 +1,8 @@
 /**
- * How a good player plays the Lionguard (docs/AI.md, docs/factions/lionguard.md): the slow hammer.
- * A Watchtower and a Wardstone over the approach early, a halberd line with longbows behind it, pushes
- * by day and home at night (their lanterns give them away). The Lion Knight leads and breaches; a
- * Herald walks at the foe's seat; two Friars sing; at the Castle the Colossus is laid and raised.
+ * How a good player plays the Empire of Ages (docs/AI.md, docs/factions/lionguard.md; an Age of Empires homage):
+ * the Feudal Age as soon as it can, a halberd line with bows over it, a watchtower by every far works, the bell
+ * rung when the hall is overrun, Monks fetching relics and singing conversions, the Lion Knight breaching, and
+ * a Wonder raised near home at the Imperious Age.
  */
 import { NEUTRAL, RESEARCH, SPELLS, buildingDef, unitDef, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';

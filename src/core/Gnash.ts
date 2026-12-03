@@ -23,6 +23,7 @@ import type { Entity } from '../entities/Entity';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
 import { count, defineUsage } from './usage';
+import { seizable } from './Companies';
 
 /** What the AI gate checks the Gnash AI uses (src/core/usage.ts). */
 const USE = {
@@ -428,7 +429,8 @@ export class Gnash {
     const d = buildingDef('horn', key);
     if (d.placement === 'ley' || d.placement === 'mine') return true;
     for (const b of this.game.players[team].buildings) {
-      if (b.dead || !b.built || b.key === 'wall') continue;
+      // (a claimed village or ruin is held, not raised: it carries no one's reach)
+      if (b.dead || !b.built || b.key === 'wall' || b.def.capturable) continue;
       const gx = Math.max(b.tx - (tx + d.size), tx - (b.tx + b.size), 0);
       const gz = Math.max(b.tz - (tz + d.size), tz - (b.tz + b.size), 0);
       if (Math.max(gx, gz) <= GNASH.reach) return true;
@@ -488,7 +490,7 @@ export class Gnash {
   /** Can this Drudge take that building? */
   canCapture(u: Unit, b: Entity) {
     const g = this.game;
-    return u.faction === 'horn' && u.isWorker && b instanceof Building && !b.dead && b.built && b.team !== NEUTRAL && !g.allied(b.team, u.team) && !b.def.monster && b.key !== 'wall' && b.hp < b.maxHp * GNASH.capture;
+    return u.faction === 'horn' && u.isWorker && b instanceof Building && !b.dead && seizable(b) && b.team !== NEUTRAL && !g.allied(b.team, u.team) && b.key !== 'wall' && b.hp < b.maxHp * GNASH.capture;
   }
 
   /** A Drudge beside a foe building walks in: the building is the Brotherhood's, and the Drudge is spent. */
@@ -627,7 +629,8 @@ export class Gnash {
     mix(Math.round(total * 64));
     for (let i = 0; i < this.slot.length; i++) {
       const s = this.slot[i];
-      mix(s ? s.key.length * 1000 + Math.round(s.progress * 1e6) : -1);
+      if (s) for (let c = 0; c < s.key.length; c++) mix(s.key.charCodeAt(c));
+      mix(s ? Math.round(s.progress * 1e6) : -1);
       mix(this.power[i].made * 1000 + this.power[i].used);
       mix(this.rukFell[i] < 0 ? -1 : Math.round(this.rukFell[i] * 30));
     }

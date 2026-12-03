@@ -69,7 +69,7 @@ function collapse(g: Game, works: Building) {
   const crew = g.players[team].units.filter((u) => !u.dead && u.inside === works);
   works.releaseCrew();
   works.wither();
-  g.spawnBuilding('goldmine', NEUTRAL, 'crown', works.tx, works.tz, true).gold = 0;
+  g.spawnBuilding('goldmine', NEUTRAL, 'neutral', works.tx, works.tz, true).gold = 0;
   // places already promised to a worker on its way, so two don't walk to the last one
   const promised = new Map<Building, number>();
   let sent = 0;
