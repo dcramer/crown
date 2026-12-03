@@ -360,6 +360,8 @@ export class HUD {
 
   /** Notices on screen and the seconds each has left; they wait while a dialog is up, so none is missed. */
   private notes: { el: HTMLElement; text: string; n: number; left: number; life: number }[] = [];
+  /** At most this many at once over the field (five stacked, with a tip beside them, buried the top of a fight). */
+  private static readonly NOTES = 3;
 
   /** The herald: this side's work finished at (x, z). */
   alert(x: number, z: number, text: string) {
@@ -387,7 +389,7 @@ export class HUD {
     el.textContent = text;
     this.msgs.appendChild(el);
     this.notes.push({ el, text, n: 1, left: life, life });
-    while (this.notes.length > 6) this.notes.shift()!.el.remove();
+    while (this.notes.length > HUD.NOTES) this.notes.shift()!.el.remove();
   }
 
   /** A line made elsewhere (a chat line, ./chat.ts) among the notices for `life` seconds; it never merges with another. */
@@ -395,7 +397,7 @@ export class HUD {
     el.classList.add('msg');
     this.msgs.appendChild(el);
     this.notes.push({ el, text: '\u0000', n: 1, left: life, life });
-    while (this.notes.length > 6) this.notes.shift()!.el.remove();
+    while (this.notes.length > HUD.NOTES) this.notes.shift()!.el.remove();
   }
 
   /** Each notice's clock, on the frame loop; held while a dialog is up. */
@@ -405,7 +407,8 @@ export class HUD {
       m.left -= dt;
       if (m.left <= 0) m.el.classList.add('fade');
     }
-    while (this.notes.length && this.notes[0].left <= -1) this.notes.shift()!.el.remove();
+    // a short notice can run out before an older, longer one: drop it where it stands, or it leaves a hole
+    for (let i = this.notes.length - 1; i >= 0; i--) if (this.notes[i].left <= -1) this.notes.splice(i, 1)[0].el.remove();
   }
 
 

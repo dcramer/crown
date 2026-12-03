@@ -1678,6 +1678,52 @@ const JOURNEYS = {
     j.expect(out.outside === 1 && out.sel.length === 1 && out.sel[0] === 'worker', `B called one worker out and selected it (${JSON.stringify(out)})`);
     j.expect(build.some((t) => /^Build House/.test(t)), `the build card is open with the House (${build})`);
   },
+  async 'notice-stack'(j) {
+    // at most three notices over the field, no holes as they run out, and the docked tip off the field's middle
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    const stack = () => page.evaluate(() => {
+      const els = [...document.querySelectorAll('.messages .msg')];
+      const rects = els.map((e) => e.getBoundingClientRect());
+      const gaps = rects.slice(1).map((r, i) => Math.round(r.top - rects[i].bottom));
+      const tip = document.querySelector('.shell-modal.tut-dock .panel');
+      const t = tip?.offsetParent ? tip.getBoundingClientRect() : null;
+      return { texts: els.map((e) => e.textContent), faded: els.filter((e) => e.classList.contains('fade')).length, gaps, tip: t && { left: Math.round(t.left), top: Math.round(t.top), right: Math.round(t.right), bottom: Math.round(t.bottom) }, vw: innerWidth, vh: innerHeight };
+    });
+    // scaffolding: five notices at once, the second and fourth short-lived (an info line lasts 2.2 s, a warning 5)
+    await page.evaluate(() => {
+      const h = window.game.hud;
+      h.message('A pedlar rolls in', 'warn');
+      h.message('Night falls', 'info');
+      h.message('A ley storm gathers', 'warn');
+      h.message('The storm breaks', 'info');
+      h.message('Our stake is down', 'bad');
+    });
+    await frames(page, 6);
+    const five = await stack();
+    await j.step('five notices raised at once (scaffolding)', five);
+    j.expect(five.texts.length === 3, `three notices at most (${five.texts.length}: ${five.texts})`);
+    j.expect(five.texts.at(-1) === 'Our stake is down', 'the newest is kept, at the foot');
+    // the info line in the middle runs out first (2.2 s of frames, slow under software GL): the stack closes up behind it
+    for (let i = 0; i < 60 && (await stack()).texts.includes('The storm breaks'); i++) await page.waitForTimeout(500);
+    await page.waitForTimeout(400);
+    const later = await stack();
+    await j.step('the short notice spent', later);
+    j.expect(later.texts.length === 2 && !later.texts.includes('The storm breaks'), `the spent notice is gone (${later.texts})`);
+    j.expect(later.gaps.every((g) => g < 12), `no hole in the stack (${later.gaps})`);
+    // the supply tip (H, then Train at the opening's full supply): docked at the bottom left, clear of the field's middle
+    await page.mouse.move(800, 400);
+    await page.keyboard.press('h');
+    await frames(page, 6);
+    await page.locator('.card .cmd[data-cmd^="Train"]').first().click();
+    for (let i = 0; i < 40 && !(await stack()).tip; i++) await page.waitForTimeout(500);
+    const t = (await stack());
+    await j.step('the docked tip', t);
+    if (!t.tip) j.expect(false, 'a tip showed in the opening');
+    else {
+      j.expect(t.tip.right < t.vw / 3 && t.tip.top > t.vh / 2, `the tip sits in the bottom left (${JSON.stringify(t.tip)})`);
+    }
+  },
   async 'selection-grid'(j) {
     // SC2's wireframes: a box-selected mix, its chips by kind, Tab moves the card on, Ctrl, Shift and
     // Ctrl+Shift clicks on a chip, and a caster's spell sweeping while its aether gathers
