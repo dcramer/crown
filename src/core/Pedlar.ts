@@ -74,7 +74,7 @@ export class Pedlar {
       .sort((a, b) => a.a - b.a);
     this.next = Math.floor(srand() * this.stops.length);
     const s = this.stops[this.next];
-    this.wagon = g.spawnUnit('pedlar', NEUTRAL, 'crown', s.x, s.z);
+    this.wagon = g.spawnUnit('pedlar', NEUTRAL, 'neutral', s.x, s.z);
     this.tradeUntil = g.time + TRADES;
     this.stock = g.players.map(() => {
       const o = {} as Record<WareKey, { n: number; at: number }>;

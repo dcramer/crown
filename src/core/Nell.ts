@@ -18,7 +18,7 @@ export type Skill = 'doublepay' | 'dirty' | 'ledger' | 'charge' | 'watch' | 'las
 export const SKILLS: Record<Skill, { name: string; desc: string; spell?: SpellKey; max: number }> = {
   doublepay: { name: 'Double Pay', desc: 'Allies near her strike faster and earn double bounty for a while. Longer with each rank.', spell: 'doublepay', max: 3 },
   dirty: { name: 'Dirty Fighting', desc: 'A foe she strikes misses its next blow (its next two, then three, at higher ranks).', max: 3 },
-  ledger: { name: 'Ledger Mind', desc: 'Soldiers trained within eight tiles of her start at Iron rank (Bronze rank at the third).', max: 3 },
+  ledger: { name: 'Ledger Mind', desc: 'Soldiers trained within eight tiles of her start with a chevron (two at the third).', max: 3 },
   charge: { name: 'Mounted Charge', desc: 'She rides down a foe up to six tiles off and stuns it (longer with each rank).', spell: 'charge', max: 3 },
   watch: { name: 'Hire Watch', desc: 'Arbalests answer her whistle and fight for 45 seconds (two, then three, then four).', spell: 'watch', max: 3 },
   last: { name: 'Last Contract', desc: 'For ten seconds nothing that fights beside her can fall below 1 health. Learned at level 10.', spell: 'last', max: 1 },
@@ -39,7 +39,7 @@ const OFFER: [Skill, Skill][] = [
 ];
 const ORDER: Skill[] = ['doublepay', 'dirty', 'ledger', 'charge', 'watch'];
 
-const NELL = { maxLevel: 10, perLevel: 0.05, reach: 6, back: 90, xpKill: 25, watchFor: 45 };
+export const NELL = { maxLevel: 10, perLevel: 0.05, reach: 6, back: 90, xpKill: 25, watchFor: 45 };
 /** Experience to reach `level` from level 1. */
 const xpFor = (level: number) => (75 * (level - 1) * level) / 2;
 
@@ -196,8 +196,7 @@ export class Nell {
       for (let i = 0; i < n; i++) {
         const s = g.landNear(u.pos.x + (i - n / 2) * 1.4, u.pos.z + 1.5, 2);
         if (!s) continue;
-        const a = g.spawnUnit('ranged', team, 'coin', s.x, s.z);
-        this.hired.set(a, g.time + NELL.watchFor);
+        for (const a of g.gift('ranged', team, s.x, s.z)) this.hired.set(a, g.time + NELL.watchFor);
       }
       return true;
     }
@@ -224,7 +223,9 @@ export class Nell {
         a.hp = 0;
         a.dead = true;
         a.setSelected(false);
-        g.deselect(a);
+        // (it leaves its squad as at a death)
+        g.companies.onDeath(a, null);
+        g.released(a);
         a.dispose();
       }
     }

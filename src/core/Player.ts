@@ -1,5 +1,6 @@
 import { BUILDINGS, RESEARCH, ageSteps, unitDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
 import type { Game } from './Game';
+import { foundryFood } from './Foundry';
 import type { Building } from '../entities/Building';
 import type { Unit } from '../entities/Unit';
 
@@ -69,6 +70,8 @@ export class Player {
       for (const u of this.units) {
         if (u.dead || u.removed) continue;
         used += u.def.food;
+        // a Fat Golem's order in hand (Foundry.ts)
+        if (u.key === 'golem') used += foundryFood(u);
         // an Overlorn carries the Rimeswarm's supply
         if (u.def.feeds) cap += u.def.feeds;
       }
@@ -146,11 +149,13 @@ export class Player {
       range = def.range,
       sight = def.sight;
     const r = this.researched;
-    if (def.key === 'melee' || def.key === 'cavalry' || def.key === 'bear') {
+    // (the Rimeswarm's Lurcher is a Hydrolisk underground: it takes the spines' upgrades, not the claws')
+    const shoots = def.key === 'ranged' || def.key === 'longbow' || (this.faction === 'rime' && def.key === 'cavalry');
+    if (!shoots && (def.key === 'melee' || def.key === 'cavalry' || def.key === 'bear')) {
       basic += (r.has('melee1') ? 2 : 0) + (r.has('melee2') ? 2 : 0);
       armor += (r.has('armor1') ? 2 : 0) + (r.has('armor2') ? 2 : 0);
     }
-    if (def.key === 'ranged' || def.key === 'longbow') {
+    if (shoots) {
       piercing += (r.has('ranged1') ? 1 : 0) + (r.has('ranged2') ? 1 : 0);
       if (r.has('ranger')) {
         range += 1;

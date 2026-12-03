@@ -81,7 +81,7 @@ const wonderCell = (g: Game): ResCell[] =>
         {
           id: 'wonder',
           icon: WONDER_ICON,
-          title: `A Wonder that stands ${WONDER.hold / 60} minutes wins the war for its side. Raze it first.`,
+          title: `A Wonder that stands ${WONDER.hold / 60} minutes (${WONDER.wide / 60} with more than two sides) wins the war for its side. Raze it first.`,
           value: (_p, g) => {
             const c = wonderClocks(g)[0];
             return c ? `${Math.floor(c.left / 60)}:${String(Math.floor(c.left % 60)).padStart(2, '0')}` : '—';

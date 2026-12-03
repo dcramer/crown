@@ -8,10 +8,14 @@
  * needs no second pass over the buildings and stays a pure function of the sim.
  */
 import type { Game } from './Game';
-import { NEUTRAL, type Cost, type Faction, type Side, type Team } from './defs';
+import { NEUTRAL, type Cost, type Make, type Side, type Team } from './defs';
+import { count, defineUsage } from './usage';
+
+/** Seconds a Council side spent short (asking for more than it held): spending as fast as it earns. */
+const STALLED = defineUsage({ id: 'flow.stalled', about: 'seconds the Council asked for more than its store held', people: 'well', min: 5, after: 20 });
 
 /** Does this side spend as it earns? */
-export const flows = (f: Faction, team: Side) => f === 'well' && team !== NEUTRAL;
+export const flows = (f: Make, team: Side) => f === 'well' && team !== NEUTRAL;
 
 export class Flow {
   /** Each side's asks this tick and last tick (gold, aether), and the share of an ask it may pay now. */
@@ -72,6 +76,7 @@ export class Flow {
       a.g = a.o = 0;
       const want = this.last[i];
       this.ratio[i] = Math.min(1, want.g > 0 ? p.gold / want.g : 1, want.o > 0 ? p.oil / want.o : 1);
+      if (this.ratio[i] < 1) count(this.game, i, STALLED, dt);
       if (second) {
         this.drain[i].gold = this.acc[i].g;
         this.drain[i].oil = this.acc[i].o;

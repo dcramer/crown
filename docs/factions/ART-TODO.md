@@ -86,20 +86,40 @@ Stand-ins:
 
 ## The Company of Zeroes (`coin`)
 
-Nothing drawn new yet (stage 1, 2026-12-02). Stand-ins:
-- **Pikeneers** (`worker`), **Triflemen** (`melee`), **Arbalest Team** (`ranged`): the old Camp Hand, Sellsword and Arbalest dolls, one per man. Want a squad look: each man a little different (a beard, a hat, a patched coat), and a loose formation when they stand.
+Nothing drawn new yet for the redesign (stages 1 and 2, 2026-12-02). Stand-ins:
+- **Pikeneers** (`worker`, a squad of 3), **Triflemen** (`melee`, 5), **Arbalest Team** (`ranged`, 3): the old Camp Hand, Sellsword and Arbalest dolls, one per man (`src/pixel/companiesUnits.ts`). They want a squad look: each man a little different (a beard, a hat, a patched coat), and a loose formation when they stand.
+  - The Pikeneers want pikes; they are the melee squad.
+  - The Triflemen are a handgun squad but still carry the Sellsword's blade. They want a long handgun, a powder flask and a smoky shot. Their shot is drawn as an arrow (`projectile: 'arrow'`) until a handgun ball and puff exist.
 - **Ribald Gun Team** (`ribald`): the Arbalest doll (`src/pixel/companiesUnits.ts`). Wants a little multi-barrel cart with two crew, a volley's smoke and flash, and a reload.
 - **Stake** (a sim record, no entity): a stand-in pole and pennant in team colour, drawn in `src/render/Props.ts` from `stakeFlag` (`src/pixel/companies.ts`). A cut stake's pennant is greyed. Wants a proper flag that a foe pulls down, and a planting animation.
 - **Pavise** (`wall`): the old Stockade art. Wants a big shield on a stake.
 - **HQ Camp** (`hall`): the old Company Camp.
 - **Marks not drawn:** the green cover shield over a man in cover, the suppressed and pinned marks (and a pinned pose: flat on the ground), the retreat flag over a squad running home, a refill sparkle as a man is bought back.
-- **Chevrons:** squads still wear the old rank pips (`pipCanvas`), not chevrons.
+- **Chevrons:** a stand-in in both places. Over the head (`rankPips`, `src/pixel/companies.ts`) and on the HUD overlay (`rankMark`, `src/ui/HUD.ts`) they are one to three plain ochre chevrons, and the captain's gold coin. They want a proper stripe badge, the same one in both places.
+- **The pin:** a pinned man (`Company.pinned`) stands as usual. He wants a prone pose, flat behind whatever covers him, and getting up again when the suppression lifts or he retreats.
 - **Minimap:** sectors are flat circles in team colour and a stake is a two-pixel flag (`src/ui/stakeMap.ts`). They want a sector edge that follows the link, and a proper flag glyph.
 - **Stage 2 roster** (nothing drawn): the Outriders, Powder Cart, Tallyman, Hired Drake, Petardier and Spyglass Balloon keep their old dolls.
+  - **Outriders** (`cavalry`, a pair): the Outrider doll on a dun horse (`companiesUnits.ts`). The pair wants to ride as one, and a pose for pulling a flag: leaning from the saddle for the pennant. Their rider spell is gone, so there's no spell glow to draw.
+  - **Powder Cart** (`siege`, a team of 2): a bronze gun on a two-wheeled carriage (`src/pixel/companiesSiege.ts`), drawn once for each man, so a team shows two guns.
+    - It wants one gun with its crew of two: a loader and a layer, each able to fall.
+    - It wants a set-up pose (trail spade down, crew at the wheels), and a barrage's high lob with shells falling at an angle.
+  - **Tallyman** (`caster`): the Tallyman doll with his ledger. As a forward reinforcement point he wants a mark when a squad buys a man back beside him: a page torn from the ledger, or a pennant on his staff.
+  - **Petardier** (`sapper`, a team of 2): the old doll, one per man. It wants the petard itself (a bell-shaped charge on a plank), a placing pose, and a sprint home.
   - The cart's barrage reuses the shared explosion, with no set-up pose and no shells in the air.
   - The petard has no mark on the ground and no fuse spark; its burst is the shared explosion.
   - The balloon's observation post has no mark over the stake.
   - A drake's strafe shows only the suppressed state, which itself has no mark.
 - **Icons:** Barrage reuses `bomb`, and Hold reinforcements reuses `rally`.
+- **Lairbreaker** (`lairbreaker`): the Lairbreaker doll with its cleaver. It is trained with a chevron, so it wants the badge from the start. It also wants the Second Bridge Company's look, shared by the call-in's Triflemen and Arbalests: a bridge badge and road dust.
+- **Captain Nell** (`captain`): the Captain doll, mounted. She wants:
+  - her level shown on the field (a small number beside her coin);
+  - the items she carries, drawn on her (the Old Colours on a pole, the Troll's Collar);
+  - a fall that drops her items as loot on the ground.
+- **Cook Tent** (`farm`): the camp's cook tent (`src/pixel/hero/coin.ts`), with steam. It wants to read as supply at a glance (a cookpot and sacks), and a razed state of collapsed canvas, since the AI now keeps its tents behind the HQ and rebuilds them first.
+- **Watch Wagon** (`tower`): the wagon tower (`hero/coin.ts`). It carries the stake chain, so it wants a pennant pole matching the stake flags.
+- **Camp wagon** (`camp`): the shared wagon (`campWagonFrames` in `src/pixel/mwUnits.ts`). It wants:
+  - the packed building's shape on its bed (the HQ's tent poles, a folded Cook Tent);
+  - a team-coloured tilt;
+  - a pack-up and set-up animation, a frame at a time.
 - **Call-ins:** the barrage reuses the shared explosion and `boom`. It wants a whistle in the warning, and shells falling at an angle. The Outrider sweep's sight circle shows nothing on the map.
 - **Icons:** Retreat reuses `return`, the Contract buttons reuse `skill`, and the Renown icon in the top bar is a quick SVG star in `src/ui/topbar.ts`.

@@ -1,6 +1,6 @@
 /**
  * How a good player plays the Rimebound (docs/AI.md, docs/factions/rimebound.md): the creeping winter.
- * It builds only on its own rime and creeps it toward the foe with Rime Spires and Wearers, gathers and
+ * It builds only on its own rime and creeps it toward the foe with Shrunken Colonies and Tumours, gathers and
  * falls back on the rime's edge, keeps home through ley storms, raises Hild, calls the Mouth's Hand onto
  * the front spire, and has its Whitesingers drain, blind and split the sky over the foe.
  */
@@ -112,7 +112,7 @@ export class RimePlan extends Plan {
    * Gold for gold the Rimebound win in the open. Their axes do little against heavy armour (the Wellwrought's
    * Pier Guards), where only arrows pierce: mostly archers then. Against a crowd of bowmen and spear-throwers,
    * the hounds close the distance and chill them where they stand. The Maw Pit raises Cold Maws to eat what the
-   * rime reaches and a Wearer or two to carry it.
+   * rime reaches and a Glacialisk or two to lead the line.
    */
   override mix(b: Building): [UnitKey, number][] {
     // everything hatches at a Maw
@@ -125,7 +125,17 @@ export class RimePlan extends Plan {
       if (this.count('siege') < Math.min(8, 3 + this.core.pushes)) out.push(['siege', 2]);
     }
     if (p.has('arcane') && this.count('caster') < 4) out.push(['caster', 1]);
+    // Mutelisks answer the foe's fliers
+    const air = this.foeAir();
+    if (air && p.has('aviary')) out.push(['air', 2 + air]);
     return out;
+  }
+
+  /** Foe fliers seen (not their scouts): the Mute Spire goes up for them, and Mutelisks hatch. */
+  private foeAir() {
+    let n = 0;
+    for (const u of this.seenFoes()) if (u.domain === 'air' && !u.def.detector && !u.def.feeds) n++;
+    return n;
   }
 
   /** Against heavy armour only spines pierce: mostly Hydrolisks then. */
@@ -135,8 +145,8 @@ export class RimePlan extends Plan {
   }
 
   /**
-   * Hydrolisks at home morph into Lurchers against a crowd of shooters (and a few anyway); one Overlorn
-   * becomes an Oversneer to find what hides.
+   * Hydrolisks at home morph into Lurchers against a crowd of shooters (and a few anyway); Rimelings into
+   * Brinelings, more against massed foot; one Overlorn becomes an Oversneer to find what hides.
    */
   private morphs() {
     const g = this.g,
@@ -150,9 +160,26 @@ export class RimePlan extends Plan {
         if (h && this.core.canSpend(MORPHS.ranged!.cost)) g.swarm.morph(h);
       }
     }
+    if (p.has('barracks') && this.count('melee') > 6) {
+      const foot = this.seenFoes().filter((u) => u.domain === 'land' && !u.def.hero && u.def.radius <= 0.5).length;
+      if (this.count('sapper') < Math.min(8, 1 + Math.floor(foot / 6) + this.core.pushes)) {
+        const r = p.units.find((u) => !u.dead && !u.hidden && u.key === 'melee' && !this.core.committed(u) && !g.swarm.morphing(u));
+        if (r && this.core.canSpend(MORPHS.melee!.cost)) g.swarm.morph(r);
+      }
+    }
     if (p.has('keep') && !p.units.some((u) => !u.dead && u.seer)) {
       const lord = p.units.find((u) => !u.dead && u.key === 'scout' && !g.swarm.morphing(u));
       if (lord && this.core.canSpend(MORPHS.scout!.cost)) g.swarm.morph(lord);
+    }
+  }
+
+  /** The Speaker hurries the swarm into a fight: a Rimeling or Brineling closing on its foe is slapped, if it can spare the blood. */
+  private slaps() {
+    const g = this.g;
+    for (const u of this.p.units) {
+      if (u.dead || (u.key !== 'melee' && u.key !== 'sapper') || u.order.type !== 'attack' || u.hp < u.maxHp * 0.6 || !g.rime.slapReady(u)) continue;
+      const d = u.order.target.distTo(u.pos.x, u.pos.z);
+      if (d > 2 * TILE && d < 8 * TILE) g.rime.slap(u);
     }
   }
 
@@ -171,11 +198,14 @@ export class RimePlan extends Plan {
     const p = this.p;
     // more Spires as gold piles up: they carry the rime forward
     this.tech[this.tech.length - 1][1] = 3 + Math.min(3, Math.floor(p.gold / 3000));
+    // a Mute Spire once the foe takes to the air
+    if (!this.tech.some((t) => t[0] === 'aviary') && this.foeAir()) this.tech.splice(1, 0, ['aviary', 1]);
     if (this.hildDue() && p.gold >= 900 && p.oil >= 60) {
       const seat = p.buildings.find((b) => b.built && !b.dead && isSeat(b.key) && free(b));
       seat?.enqueue('unit', 'hild');
     }
     this.morphs();
+    this.slaps();
     // the first Rimelings jump the queue of Drains: a swarm with nothing to show for itself is raided
     if (p.has('barracks') && !this.count('melee')) {
       const maw = this.maws()[0];

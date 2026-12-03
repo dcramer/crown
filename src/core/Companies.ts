@@ -1,7 +1,7 @@
 /**
  * The Free Companies' mechanics, kept apart from the shared systems that call into them: bounty on
- * every kill, shares (rank by kills), hiring the brood once a lair falls, camps that pack into wagons
- * and move, and the tallymen's and the captain's spells. The Company of Zeroes' squads, stakes, cover,
+ * every kill, chevrons (veterancy by kills), camps that pack into wagons and move, and the tallymen's
+ * and the captain's spells. The Company of Zeroes' squads, stakes, cover,
  * Retreat and Contracts are Company.ts, reached through `company`.
  */
 import { Vec3 } from './vec';
@@ -18,21 +18,27 @@ import { ITEMS, type ItemKey } from './items';
 import { srand } from './rng';
 import { count, defineUsage } from './usage';
 
+/** Captain Nell on the field, hired or back from a fall (docs/BALANCE.md, "The AI has to play the feature"). */
+const NELL_USE = defineUsage({ id: 'nell.fielded', about: 'times Captain Nell took the field (hired, or back from a fall)', people: 'coin', min: 1, after: 20 });
+
 const tmp = new Vec3();
 
 /** Gold for a kill: a share of the victim's price, flat sums for the wilds and a foe's tribute (a half of it is Renown too). */
 const BOUNTY = { share: 0.08, monster: 40, lair: 400, wagon: TRIBUTE };
 
-/** Shares: a soldier's rank by kills, on the metal ladder. Gold rank is the captain's alone. */
+/**
+ * Chevrons, the one veterancy ladder: kills earn them (a squad's kills are the squad's, and every man wears its
+ * chevrons; a man alone counts his own). The last step is the captain's standing, not a chevron.
+ */
 export const RANKS = [
   { name: '', at: 0, mul: 1, armor: 0, regen: 0 },
-  { name: 'Iron', at: 2, mul: 1.1, armor: 0, regen: 0 },
-  { name: 'Bronze', at: 5, mul: 1.2, armor: 1, regen: 0 },
-  { name: 'Silver', at: 10, mul: 1.35, armor: 1, regen: 0.012 },
-  { name: 'Gold', at: 1e9, mul: 1.35, armor: 2, regen: 0.012 },
+  { name: 'One chevron', at: 4, mul: 1.1, armor: 0, regen: 0 },
+  { name: 'Two chevrons', at: 10, mul: 1.2, armor: 1, regen: 0 },
+  { name: 'Three chevrons', at: 20, mul: 1.35, armor: 1, regen: 0.012 },
+  { name: 'Captain', at: 1e9, mul: 1.35, armor: 2, regen: 0.012 },
 ];
-const IRON = 1,
-  GOLD_RANK = 4;
+const ONE = 1,
+  CAPTAIN = 4;
 
 /** Packing a camp takes a few seconds; setting it up again takes ten. */
 const PACK = { pack: 5, unpack: 10 };
@@ -100,25 +106,28 @@ export class Companies {
   }
 
   // -------------------------------------------------------------------------
-  // Bounty and shares
+  // Bounty and chevrons
 
   onDeath(e: Entity, killer: Entity | null) {
-    const g = this.g;
     if (e instanceof Unit) this.packed.delete(e);
     this.marks.delete(e);
     this.nell.onDeath(e, killer);
     this.company.onDeath(e);
     if (!killer || !isCompany(killer) || killer.team === e.team) return;
-    const team = killer.team as Team;
+    this.pay(e, killer.team as Team, killer);
+  }
+
+  /** A kill with no one to credit but the side (the Powder Battery's shells): its bounty and Renown all the same. */
+  credit(e: Entity, team: Team) {
+    if (e.team !== team && this.g.players[team].faction === 'coin') this.pay(e, team, null);
+  }
+
+  private pay(e: Entity, team: Team, killer: Entity | null) {
+    const g = this.g;
     const p = g.players[team];
-    // a fallen lair's brood will work for whoever broke it
-    if (e instanceof Building && e.key === 'lair' && !p.researched.has('brood')) {
-      p.researched.add('brood');
-      g.notify(team, 'The brood will take our coin now: trolls and wargs for hire at the Muster Post', 'good');
-    }
     let gold = this.bounty(e);
     if (!gold) return;
-    if ((this.marks.get(e) ?? -1) > g.time || this.paidDouble(killer)) gold *= 2;
+    if ((this.marks.get(e) ?? -1) > g.time || (killer && this.paidDouble(killer))) gold *= 2;
     gold *= g.items.bountyMul(team, e.pos.x, e.pos.z);
     gold = Math.round(gold);
     p.gold += gold;
@@ -144,9 +153,9 @@ export class Companies {
     return buildingDef(b.faction, b.key).cost.gold * BOUNTY.share;
   }
 
-  /** A kill earns a soldier a share; enough shares and it ranks up. */
+  /** A kill counts toward a soldier's chevrons (its squad's, if it has one). */
   private share(u: Unit) {
-    if (u.isWorker || u.key === 'camp' || u.rank >= GOLD_RANK) return;
+    if (u.isWorker || u.key === 'camp' || u.rank >= CAPTAIN) return;
     if (this.company.share(u)) return;
     u.kills++;
     while (u.rank < 3 && u.kills >= RANKS[u.rank + 1].at) this.setRank(u, u.rank + 1);
@@ -157,17 +166,18 @@ export class Companies {
     const max = Math.round(u.def.hp * RANKS[rank].mul);
     u.hp = Math.min(max, u.hp + max - u.maxHp);
     u.maxHp = max;
-    if (!quiet && u.team === this.g.localTeam && rank < GOLD_RANK) this.g.notify(u.team as Team, `${u.name} made ${RANKS[rank].name} rank`, 'good');
+    if (!quiet && u.team === this.g.localTeam && rank < CAPTAIN) this.g.notify(u.team as Team, `${u.name}: ${RANKS[rank].name.toLowerCase()}`, 'good');
   }
 
   /**
-   * A new soldier: the Lairbreaker starts at Iron rank, and with Ledger Mind so does anyone trained near
-   * the captain (Bronze rank at its third rank). The captain is Gold rank and takes up her side's record.
+   * A new soldier: the Lairbreaker starts with a chevron, and with Ledger Mind so does anyone trained near
+   * the captain (two at its third rank). The captain stands above the chevrons and takes up her side's record.
    */
   trained(u: Unit, from: Building) {
     if (!isCompany(u)) return;
     if (u.key === 'captain') {
-      this.setRank(u, GOLD_RANK);
+      this.setRank(u, CAPTAIN);
+      count(this.g, u.team, NELL_USE);
       return this.nell.arrive(u);
     }
     if (u.key === 'camp') return;
@@ -176,7 +186,7 @@ export class Companies {
     const team = u.team as Team;
     const ledger = this.nell.rank(team, 'ledger');
     const nell = ledger ? this.g.players[team].units.find((c) => c.key === 'captain' && !c.dead && !c.hidden) : undefined;
-    const rank = nell && from.distTo(nell.pos.x, nell.pos.z) < 8 * TILE ? (ledger >= 3 ? 2 : 1) : u.def.hunter ? IRON : 0;
+    const rank = nell && from.distTo(nell.pos.x, nell.pos.z) < 8 * TILE ? (ledger >= 3 ? 2 : 1) : u.def.hunter ? ONE : 0;
     if (this.company.muster(u, from, rank)) return;
     if (rank) {
       u.kills = Math.max(u.kills, RANKS[rank].at);
@@ -439,7 +449,7 @@ export class Companies {
         c.at = null;
       }
     }
-    // Silver and Gold rank mend as they go
+    // three chevrons and the captain mend as they go
     for (const p of g.players) {
       if (p.faction !== 'coin') continue;
       for (const u of p.units) {
