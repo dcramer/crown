@@ -15,7 +15,7 @@ Every behaviour below is measured in the sim, headless and in Node, so a change 
 | The idle report on any pairing or map | `node tools/balance.mjs --fa crown,horn --games 24 --idle [--map winter] [--trace]` |
 | The scenario sims, judged against the targets | `node tools/ai-report.mjs [--scenario turtle,rush] [--games 6] [--max 30] [--timeline --json out.json]` |
 | A map feature's usage counter on its own map | `node tools/ai-report.mjs --scenario duel --map winter --games 4 --max 20` (`2v2` for a four-seat map, `3v3` for the Mirefields) |
-| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle, rush, the 2v2 and the free-for-all, two 12-minute games each) |
+| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle, rush, the 2v2 and the free-for-all, two 12-minute games each, plus `long`: every people for 22 minutes, so a bank or a cap that only shows late fails) |
 | Watch any scenario game in the browser, at speed | `/?watch=<scenario>&i=<game>&seed0=100&speed=4` on any server, e.g. `npx vite --port 5201`, then `http://localhost:5201/?watch=rush&i=1` |
 | Every pairing on every map, with confidence and the idle report | `node tools/matrix.mjs` (docs/BALANCE.md) |
 
@@ -45,6 +45,7 @@ Every behaviour below is measured in the sim, headless and in Node, so a change 
 | Scenario | The opponent | The AI must |
 |---|---|---|
 | `duel` | another AI, on the Vale | not idle |
+| `long` | another AI, 22 minutes; three duels seat all six peoples | not idle, and no bank: the Council (Wellwrought) included, now that it can refine |
 | `turtle` | a scripted turtle behind six towers that never attacks | not idle, and not lose |
 | `wall` | a turtle that walls in its base, home vein included | not idle, and not lose |
 | `rush` | two barracks and every soldier at the AI from minute 2.5, again and again | not idle, and not lose |
@@ -58,7 +59,7 @@ Each AI side passes when, over the whole game:
 - idle workers average at most 1.5;
 - at most 5% of soldier-samples have stood idle over 20 s outside a hold;
 - the first soldier comes by minute 3.5;
-- at most 1,200 gold is banked after minute 8 (the Wellwrought exempt);
+- at most 1,200 gold is banked after minute 8, beyond what's saved for something planned (every people);
 - at most 10% of the time is spent at the supply cap.
 
 These are the targets below with a little room for a single game's noise. `ai-report.mjs` prints one line per game and a verdict per scenario, and exits 1 on a failure.
@@ -105,6 +106,7 @@ These live in the shared core.
 | **It answers what it sees.** | Unit choice is the people's own mix, weighted by `counterValue` against the census of foes seen (`docs/COUNTERS.md`). |
 | **It plays with its allies.** | It answers foes at an ally's buildings within 60 tiles of its own hall, as it would at its own. It goes with an ally already pushing the same foe, counting both armies and half its own floor. |
 | **In a free-for-all it finishes what it starts.** | It fights the nearest foe, unless another foe's army has been seen broken (under half of its own) with its seat known; that one is finished off first. |
+| **A foe's Wonder comes first.** | A standing Wonder's clock is announced to every side. Each AI turns its whole army on it: tasks and recruits included, siege at the Wonder itself, no falling back. Home comes first only for a threat at its own seat with more than 150 s left. Easy wakes to it only in the last two minutes. `tests/wonder-ai.test.ts` has a Tuskborn army raze a fresh Wonder in time; `ai.wonderRaze` counts it. |
 | **It concedes a lost game.** | It yields when its seat has been gone a while and it has no army and no hope of rebuilding. After minute 40 it also yields a war it is clearly losing: two minutes running with under a quarter of the strength it has seen against it. |
 
 **Strength** is the gold-and-aether cost of a group's units (aether counts double), scaled by their health. The foe's strength is every soldier this side saw in the last five minutes (`Intel`), plus 500 for each tower it knows of.

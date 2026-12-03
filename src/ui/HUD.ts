@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
-import { DRAWER, drawerLoad, isRefining, powered } from '../core/Well';
+import { isRefining, powered } from '../core/Well';
 import { offGridLine } from './PowerOverlay';
 import { WARD } from '../core/Lionguard';
 import { TOTEM } from '../core/Tuskborn';
@@ -11,11 +11,14 @@ import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc } from '../core/defs';
 import { RANKS } from '../core/Companies';
 import { CONTRACTS, CONTRACT_KEYS } from '../core/Company';
 import { BELL } from '../core/Lionguard';
+import { WONDER } from '../core/Wonder';
+import { RELIC, relicsAt } from '../core/Relics';
 import { SWARM } from '../core/Swarm';
+import { ELMS } from '../core/Elms';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
 import { Unit } from '../entities/Unit';
@@ -38,6 +41,8 @@ import { endTabsHtml, mountEndTabs } from './endGraphs';
 import { onSettings, settings } from '../core/settings';
 import { applyGrid, bound, keyLabel, keyWord, letterTaken, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
+import { gnashDesc, gnashSeatCmds } from './gnashCard';
+import { GNASH, yurt } from '../core/Gnash';
 import { hadHelp, lastWord, notEnough, shrug, watchHoard } from './notices';
 import { touchOnly } from './touch';
 import { RES_ICON, resourceCells, type ResCell } from './topbar';
@@ -457,7 +462,7 @@ export class HUD {
           title: `Research ${RESEARCH_NAMES[f][rk]}`,
           key: hotkeyFor(RESEARCH_NAMES[f][rk], out),
           cost: r.cost,
-          desc: researchDesc(rk),
+          desc: researchDesc(rk, f),
           enabled: missing.length === 0 && room === 0,
           reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : room ? 'Busy' : undefined,
           run: () => this.queue(b, 'research', rk),
@@ -477,6 +482,8 @@ export class HUD {
           run: () => this.queue(b, 'upgrade', uk),
         };
       }
+      // the Gnash's Construction Yurt: its sidebar (gnashCard.ts)
+      if (yurt(b) && gnashSeatCmds(g, this.input, b, out, this.submenu === 'larvae' ? null : this.submenu, (m) => (m ? this.openSub(m) : ((this.submenu = null), (this.cardKey = ''))))) return out;
       // the Company of Zeroes: a Contract signed at the Fortified Camp, and its call-in from any HQ (Company.ts)
       if (b.faction === 'coin' && b.def.seat && b.built) {
         const co = g.companies.company,
@@ -493,6 +500,8 @@ export class HUD {
       }
       // a Free Company's camp packs into a wagon and moves on
       if (!out[7] && b.faction === 'coin' && !g.companies.packError(b)) out[7] = { icon: glyph('pack'), title: 'Pack Up', key: 'K', enabled: true, desc: 'Packs into a camp wagon in five seconds. Its work waits until it is set up again.', run: () => g.issue({ k: 'pack', b: b.id }) };
+      // and a Night Elm ancient pulls up its roots and walks
+      if (!out[7] && b.faction === 'wild' && !g.companies.packError(b)) out[7] = { icon: glyph('pack'), title: 'Uproot', key: 'K', enabled: true, desc: 'Pulls up its roots in two seconds and walks as a slow ancient that fights and can eat a tree. Its work waits until it roots again.', run: () => g.issue({ k: 'pack', b: b.id }) };
       // a Rime Spire is where the Speaker calls the Mouth's Hand down
       if (!out[7] && b.faction === 'rime' && b.key === 'tower') {
         const fav = Math.floor(g.rime.favour[p.team]);
@@ -549,8 +558,12 @@ export class HUD {
     if (workers.length && workers.length === units.length) {
       out[3] = { icon: glyph('repair'), title: 'Repair', key: 'R', enabled: true, run: () => this.input.setMode({ kind: 'repair' }) };
       out[4] = { icon: glyph('harvest'), title: 'Raise Works', key: 'H', enabled: true, desc: 'Pick a gold vein or ley stones to raise mine works or a well there.', run: () => this.input.setMode({ kind: 'harvest' }) };
-      out[6] = { icon: glyph('build'), title: 'Build Basic Structure', key: 'B', enabled: true, run: () => this.openSub('basic') };
-      out[7] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, run: () => this.openSub('advanced') };
+      // a Gnash Drudge seeds blossoms and captures; the Yurt's sidebar builds the rest (Gnash.ts)
+      if (f === 'horn') out[4] = { icon: glyph('harvest'), title: 'Seed a Bitter Blossom', key: 'H', enabled: true, desc: `Pick a gold vein: its gold pours out as Bitterium for the Hogvesters. Right-click a foe building under ${GNASH.capture * 100}% health to capture it (the Drudge is spent).`, run: () => this.input.setMode({ kind: 'harvest' }) };
+      else {
+        out[6] = { icon: glyph('build'), title: 'Build Basic Structure', key: 'B', enabled: true, run: () => this.openSub('basic') };
+        out[7] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, run: () => this.openSub('advanced') };
+      }
     }
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     // the Colossus lets its gallery of longbowmen down where it stands
@@ -559,7 +572,14 @@ export class HUD {
     // the Speaker's Slap: the Rimebound hurry, for a little blood
     if (!out[5] && units.every((u) => u.faction === 'rime' && u.domain === 'land')) out[5] = { icon: glyph('slap'), title: 'Slap', key: 'L', enabled: units.some((u) => g.rime.slapReady(u)), reason: 'Still smarting', desc: 'Half again as fast for five seconds, for a twentieth of its health. Each can be slapped once every twenty seconds.', run: () => g.issue({ k: 'slap', u: units.map((u) => u.id) }) };
     const camp = units.length === 1 ? g.companies.cargo(units[0]) : null;
-    if (camp) out[6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
+    if (camp) {
+      // (an ancient's own spell, Eat a Tree, keeps the spell slots)
+      const wild = units[0].faction === 'wild';
+      out[wild ? 5 : 6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: wild ? `Root the ${BUILDING_NAMES[f][camp]}` : `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: wild ? 'Pick a spot: the ancient walks there and roots again in five seconds.' : 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
+    }
+    // a Whisp spends itself in a burst (one at a time: the build buttons keep the spell slots)
+    const whisp = workers.find((w) => w.spellList().includes('detonate'));
+    if (!out[5] && whisp) out[5] = { icon: glyph('bomb'), title: SPELL_NAMES.detonate, key: 'E', desc: SPELL_DESC.detonate, enabled: true, run: () => g.issue({ k: 'order', u: [whisp.id], o: { type: 'cast', spell: 'detonate', x: whisp.pos.x, z: whisp.pos.z } }) };
     // the Company of Zeroes fall back home: quicker, half of every blow, and they refill there (Company.ts)
     const runners = units.filter((u) => u.faction === 'coin' && u.domain === 'land' && u.key !== 'camp');
     if (!out[5] && runners.length && runners.length === units.length) out[5] = { icon: glyph('return'), title: 'Retreat', key: 'Z', enabled: true, desc: 'The whole squad runs home at four tenths more pace, taking half of every blow on the way, and buys back its lost men there.', run: () => g.issue({ k: 'retreat', u: runners.map((u) => u.id) }) };
@@ -1040,7 +1060,7 @@ export class HUD {
       if (e.key === 'colossus') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
-      if (e.key === 'drawer' && own) side += `<div class="carry">Aether aboard <b>${Math.floor(drawerLoad(e))} / ${DRAWER.load}</b> <i>${RES_ICON.oil}</i></div>`;
+      if (e.key === 'hogvester' && own) side += `<div class="carry">Bitterium aboard <b>${Math.floor(g.gnash.load(e))} / ${GNASH.hog.load}</b> <i>${RES_ICON.gold}</i></div>`;
       if (e.key === 'pedlar') extra += pedlarSide(g);
       // a Free Company soldier's rank; the captain's level and what she carries
       if (e.rank) side += `<div class="buff">${RANKS[e.rank].name} rank${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
@@ -1073,6 +1093,8 @@ export class HUD {
           .map((it, i) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
       }
+      if (own && b.built && b.key === 'arcane' && b.faction === 'crown') side = `<div class="carry">Relics <b>${relicsAt(g, b)}</b> · ${(relicsAt(g, b) * RELIC.gold).toFixed(2)} gold/s</div>` + side;
+      if (own && b.built && b.key === 'wardstone' && b.faction === 'well') side = `<div class="carry">Ward <b>${Math.floor(b.shield)} / ${WARD.pool}</b></div>` + side;
       if (own && b.built && g.swarm.isMaw(b)) side = `<div class="carry">Larvae <b>${Math.max(0, b.larvae)} / ${SWARM.larvae.max}</b> · cocoons <b>${b.queue.filter((q) => q.kind === 'unit' && q.started).length}</b></div>` + side;
       if (b.team !== NEUTRAL && b.built) {
         const w = b.def.weapon;
@@ -1947,7 +1969,7 @@ function hpColor(f: number) {
 /** Camera keys: never handed out as command hotkeys. */
 const CAMERA_KEYS = 'WASD';
 
-function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
+export function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
   const used = new Set(taken.filter(Boolean).map((c) => c!.key));
   const letters = name.toUpperCase().replace(/[^A-Z]/g, '');
   // a letter the player bound to a field shortcut (./keybinds.ts) is theirs, not the card's
@@ -1965,6 +1987,7 @@ function nameOf(f: Faction, k: string) {
 }
 
 export function researchGlyph(k: ResearchKey, f: Faction) {
+  if (k === 'bitterblood') return 'armor';
   if (k.startsWith('melee')) return 'melee';
   if (k.startsWith('armor')) return 'armor';
   if (k.startsWith('ranged')) return 'ranged';
@@ -1974,7 +1997,9 @@ export function researchGlyph(k: ResearchKey, f: Faction) {
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
 
-export function researchDesc(k: ResearchKey) {
+export function researchDesc(k: ResearchKey, f?: Faction) {
+  if (k === 'bitterblood') return 'Gnash infantry eat enough of it to stop minding: Bitterium no longer hurts them.';
+  if (k === 'paladin' && f === 'horn') return 'Tusk Riders become Stealth Boars: unseen until they strike, or a foe comes close. They gain aether and a spell.';
   if (k.startsWith('melee')) return '+2 damage for infantry and cavalry.';
   if (k.startsWith('armor')) return '+2 armour for infantry and cavalry.';
   if (k.startsWith('ranged')) return '+1 piercing damage for ranged troops.';
@@ -1985,6 +2010,8 @@ export function researchDesc(k: ResearchKey) {
 }
 
 export function buildingDesc(k: BuildingKey, f: Faction) {
+  const own = f === 'horn' ? gnashDesc(k) : undefined;
+  if (own) return own;
   // numbers come from the data, so the text can't drift from the balance
   const mw = buildingDef(f, 'mineworks'),
     lw = buildingDef(f, 'leywell');
@@ -2011,21 +2038,21 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
     aviary: `Trains ${unitName(f, 'air')}s.`,
     wall: 'Cheap barrier. Drag to lay a line of walls; hold Shift to keep building.',
+    wonder: `Every side hears it laid out. Standing, it starts a ${WONDER.hold / 60}-minute countdown every side can see; if it still stands at the end, the war is won. Villeins raise it together.`,
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
-    wardstone: `Raises a dome ${WARD.r} tiles out from the stone: allies under it take ${Math.round(WARD.cut * 100)}% less from arrows, shot and spells. Drinks ${WARD.drain} aether a second; dark when the stores are empty.`,
+    wardstone: `Raises a dome ${WARD.r} tiles out: it soaks every blow struck from range at allies under it, up to ${WARD.pool}, then pops; ${WARD.after} seconds unhit and it fills again. Drinks ${WARD.drain} Energy a second; down with none.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s.`,
     chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f]}s).`,
-    grove: `Planted within ${GROVE.reach} tiles of a gold vein or ley stones (anyone's). Pays ${GROVE.gold} gold (or ${GROVE.oil} aether) a second with no crew; up to ${GROVE.perSite} per site. Cannot be captured.`,
   };
   if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Every strike costs ${TOTEM.aether} aether; with none it falls silent.`;
   if (f === 'wild') {
     const w: Partial<Record<BuildingKey, string>> = {
       hall: `Seat of the wood: levies ${tax} gold a second (one levy a side). Trains ${unitName(f, 'worker')}s and the Green Warden.`,
       tower: 'Strikes with roots that hold a foe in place for a moment.',
-      farm: 'Feeds four.',
+      farm: `Feeds six. Its pool mends the health and aether of our own within ${ELMS.well.reach} tiles while it holds light, and fills twice as fast at night.`,
     };
-    if (w[k]) return w[k] + ' Grows by itself once planted, faster near trees.';
-    return (d[k] ?? '') + ' Grows by itself once planted, faster near trees.';
+    const walks = ['hall', 'keep', 'castle', 'barracks', 'arcane', 'aviary', 'tower'].includes(k) ? ' Can uproot and walk.' : '';
+    return (w[k] ?? d[k] ?? '') + ' Grows by itself once planted, faster near trees.' + walks;
   }
   if (f === 'rime') {
     const reach = RIME.reach[k] ?? RIME.reachOther;

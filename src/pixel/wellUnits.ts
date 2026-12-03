@@ -186,23 +186,6 @@ export const BURST_CISTERN: FigureSpec = {
   pack: { down: P(-1, 12, ...CISTERN_JAR), side: P(9, 12, ...CISTERN_JAR), up: P(8, 12, ...CISTERN_JAR) },
 };
 
-/**
- * Drawer: a stout wrought under a brass helm, a tall glass tank of aether on its back rising over one shoulder
- * (centred over the helm, the tank read as a television for a head)
- * (with only the hip tank, under the Spout's helm, the two were one figure in a blind test).
- */
-const DRAWER_TANK = ['..gggggg..', '.gggggggg.', '.gffffffg.', '.gfooffgg.', '.gffffffg.', '.gfffoffg.', '.gffffffg.', '.gggggggg.', '.gffffffg.', '.gffffffg.', '..gggggg..'];
-export const DRAWER: FigureSpec = {
-  ...BURST_CISTERN,
-  mats: { ...BURST_CISTERN.mats, g: BRONZE, v: BRONZE, w: VERDI, f: AETH },
-  // (the wrought's cap, not the Spout's diving helm: under the same helm the two were twins)
-  head: wroughtHead,
-  pack: {
-    down: P(1, 12, ...DRAWER_TANK),
-    side: P(8, 12, ...DRAWER_TANK.map((r) => r.slice(2, 9))),
-    up: P(9, 12, ...DRAWER_TANK),
-  },
-};
 
 // ---------------------------------------------------------------------------
 // The Strider's walker: a bronze cistern-body carried high on four thin jointed legs, an aether lamp

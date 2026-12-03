@@ -76,8 +76,7 @@ test('a short squad buys back a man beside a camp building, for its share of the
 });
 
 test('stakes: a squad that stands ten seconds at a site stakes it; it pays only while it links home', () => {
-  const { s, p, hq, co } = company();
-  // a vein out of reach of the camp
+  const { s, p, co } = company();
   // a vein out of reach of every camp (the foe's home vein is under its works)
   const halls = s.game.entities.filter((e): e is Building => e instanceof Building && !e.dead && !!e.def.seat);
   const vein = s.game.entities.find((e): e is Building => e instanceof Building && !e.dead && !e.removed && e.key === 'goldmine' && e.gold > 0 && halls.every((h) => e.distTo(h.cx, h.cz) > (ZERO.link + 4) * TILE))!;

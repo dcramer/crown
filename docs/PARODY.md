@@ -38,13 +38,13 @@ The shared slots. Every people fills them in its own make; the trope is the same
 
 | Slot | Mocks | Silhouette | Gag |
 |---|---|---|---|
-| **Worker** (Serf, Drudge, Seedtender, Tender, Drain, Camp Hand) | The peasant who answers every order out loud and builds anything in a minute (the classic orc-and-human worker) | Small, a tool over the shoulder, no weapon | Clicked too often they crack: the Serf's "My lord has a great many fingers", the Drudge's "Still here. Still a drudge.", the Drain's silence and then "We are patient. You are not." |
-| **Melee** (Halberdier, Marauder, Briarkin, Pier Guard, Rimeling, Sellsword) | The cheap line infantry, footman and grunt, trained in dozens | Shield or polearm, squat | The codex counts them: "Comes in dozens. Leaves in dozens." |
-| **Ranged** (Longbowman, Spearhurler, Thorn Archer, Spout, Hydrolisk, Arbalest) | The archer who out-ranges the thing chasing it | A drawn weapon pointing forward | The upgrade to a "ranger" changes the name and the hat, and nothing else you can see. |
-| **Cavalry → oath rider** (Knight → Paladin, Tusk Rider → Bloodsworn Rider, Elk Rider → Wild Hunter) | The knight who becomes a holy healer with one research | A mount, a lance or tusks | The research is one parchment; the riders come out of the chapel wet-haired and suddenly able to heal. |
-| **Siege** (Mangonel, Skullflinger, Stoneroot, Ley Lance, Cold Maw, Powder Cart) | The catapult that outranges every tower and can't hit a man next to it | The biggest ground silhouette in the army | Stand beside it and it can't touch you (its minimum range is real); its crew pretends not to notice. |
-| **Caster** (Magus, Hexer, Druid, Undrunk, Defroster, Tallyman) | The mage with a mana bar and a sheep spell | Robes, a staff or a ledger | The Magus's **Shepherding** turns anything into a sheep, because "a sheep is the cheapest shape aether can hold". |
-| **Flier** (Skyhawk Rider, Ember Drake, Moss Drake, Kite Engine, Mutelisk, Hired Drake) | The dragon and gryphon tier: expensive, flies over walls | Wings over everything | The Hired Drake has flown for every side, and has a little tally of their banners on its saddle. |
+| **Worker** (Serf, Drudge, Whisp, Tender, Drain, Camp Hand) | The peasant who answers every order out loud and builds anything in a minute (the classic orc-and-human worker) | Small, a tool over the shoulder, no weapon | Clicked too often they crack: the Serf's "My lord has a great many fingers", the Drudge's "Still here. Still a drudge.", the Drain's silence and then "We are patient. You are not." |
+| **Melee** (Halberdier, Marauder, Druid of the Clause, Pier Guard, Rimeling, Sellsword) | The cheap line infantry, footman and grunt, trained in dozens | Shield or polearm, squat | The codex counts them: "Comes in dozens. Leaves in dozens." |
+| **Ranged** (Longbowman, Spearhurler, Sentinel, Spout, Hydrolisk, Arbalest) | The archer who out-ranges the thing chasing it | A drawn weapon pointing forward | The upgrade to a "ranger" changes the name and the hat, and nothing else you can see. |
+| **Cavalry → oath rider** (Knight → Paladin, Tusk Rider → Bloodsworn Rider, Hauntress → Wild Hunter) | The knight who becomes a holy healer with one research | A mount, a lance or tusks | The research is one parchment; the riders come out of the chapel wet-haired and suddenly able to heal. |
+| **Siege** (Mangonel, Skullflinger, Mountain Gaunt, Ley Lance, Cold Maw, Powder Cart) | The catapult that outranges every tower and can't hit a man next to it | The biggest ground silhouette in the army | Stand beside it and it can't touch you (its minimum range is real); its crew pretends not to notice. |
+| **Caster** (Magus, Hexer, Druid of the Talion, Undrunk, Defroster, Tallyman) | The mage with a mana bar and a sheep spell | Robes, a staff or a ledger | The Magus's **Shepherding** turns anything into a sheep, because "a sheep is the cheapest shape aether can hold". |
+| **Flier** (Skyhawk Rider, Ember Drake, Hippogriff, Kite Engine, Mutelisk, Hired Drake) | The dragon and gryphon tier: expensive, flies over walls | Wings over everything | The Hired Drake has flown for every side, and has a little tally of their banners on its saddle. |
 | **Scout** (Ornithopter, Skull Balloon, Night Owl, Sounding Kite, Overlorn, Spyglass Balloon) | The unarmed flying machine whose only job is to see, and to spot hidden things | Small, high, harmless | The codex card for every one ends the same way: "Does not fight. Do not ask it to." |
 | **Sapper** (Powder Sapper, Blastkin, Rotbloom, Burst Cistern, Brineling, Petardier) | The demolition squad that runs at a wall and explodes | Small, carrying something round | The Powder Sapper was "paid in advance"; the Blastkin's name goes on the drum. Detonate's tooltip: "Burst right here, taking whatever is near with it." |
 | **Tribute Wagon / Cart** | The supply convoy you escort or raid | An ox-cart heaped with sacks | It always takes the road, past the enemy's front door. "Easy prey for raiders." |
@@ -53,18 +53,18 @@ The shared slots. Every people fills them in its own make; the trope is the same
 
 | Slot | Mocks | Silhouette | Gag |
 |---|---|---|---|
-| **Seat** (Marshal's Hall, Drum Hall, Heart Oak, Wellhouse, Hatchmaw, Company Camp) | The town hall: trains workers, takes the gold, and losing it loses you the war | The biggest building, mid-base | A slot by the door, worn smooth, where the gold goes in by the neat load. |
-| **Tier-ups** (Keep, Castle; Tusk Hold, Citadel; and kin) | Upgrading the hall to unlock the good stuff | Same footprint, taller | Scaffolding goes up around the old hall and nobody moves out while it does. |
-| **Farm** (Farm, Goat Pen, Berry Bower, Cook Tent; the Wellwrought and the Rimeswarm have none) | The supply depot: build one or be told you need more | A small 2×2 | Each one "feeds four", exactly four, and a certain kind of commander builds them in a line and calls it a wall. |
-| **Barracks** (Barracks, War Camp, Hunting Lodge, Wrighting Floor, Spawning Floe, Muster Post) | The unit factory | A hall with one big door | Soldiers come out of a door slightly too small for them, already armed and already bored. |
+| **Seat** (Marshal's Hall, Drum Hall, Tree of Strife, Wellhouse, Hatchmaw, Company Camp) | The town hall: trains workers, takes the gold, and losing it loses you the war | The biggest building, mid-base | A slot by the door, worn smooth, where the gold goes in by the neat load. |
+| **Tier-ups** (Keep, Castle; Tusk Hold, Citadel; Tree of Aches, Tree of Grudges; and kin) | Upgrading the hall to unlock the good stuff | Same footprint, taller | Scaffolding goes up around the old hall and nobody moves out while it does. |
+| **Farm** (Farm, Goat Pen, Moonwell, Cook Tent; the Wellwrought and the Rimeswarm have none) | The supply depot: build one or be told you need more | A small 2×2 | Each one "feeds four", exactly four (the Moonwell feeds six, and is smug about it), and a certain kind of commander builds them in a line and calls it a wall. |
+| **Barracks** (Barracks, War Camp, Ancient of Woes, Wrighting Floor, Spawning Floe, Muster Post) | The unit factory | A hall with one big door | Soldiers come out of a door slightly too small for them, already armed and already bored. |
 | **Archery yard** (Fletchery, Spear Yard, Bowyer's Glade, Mason's Lodge, Hydrolisk Den, Bolt Yard) | The building you need so you can build archers, for reasons | A long shed with targets | Nobody has ever been seen to fletch anything there. |
-| **Forge** (Smithy, Bloodforge, Thornwright, Bronze Kiln, Devolution Chamber, Armourer's Wagon) | "+1 attack" upgrades in three tiers | An anvil under a roof | The research names promise a story (Tempered Blades, Masterwork Blades); the tooltip says "+2 damage". |
-| **Caster hall** (Arcanum, Hex Altar, Moonwell Circle, Undrunk Cloister, Defroster Mound, Tallyhouse) | The mage tower, last in the tech tree | A tower or a ring | It asks for the Castle first. It always asks for the Castle first. |
+| **Forge** (Smithy, Bloodforge, Haunter's Hall, Bronze Kiln, Devolution Chamber, Armourer's Wagon) | "+1 attack" upgrades in three tiers | An anvil under a roof | The research names promise a story (Tempered Blades, Masterwork Blades); the tooltip says "+2 damage". |
+| **Caster hall** (Arcanum, Hex Altar, Ancient of Lure, Undrunk Cloister, Defroster Mound, Tallyhouse) | The mage tower, last in the tech tree | A tower or a ring | It asks for the Castle first. It always asks for the Castle first. |
 | **Workshop** (Tinker's Workshop, Alchemist Den, Rot Garden, Golem Pit, Maw Pit, Powder Store) | The gnome-and-goblin lab of bombs and flying machines | A cluttered yard | A small fire, permanently, somewhere on the roof. |
-| **Towers** (Watchtower → Bow Tower / Bombard Tower; Lookout → Spear Tower / Storm Totem; Briar Ward; Spillgate; Shrunken Colony; Watch Wagon) | Tower defence and the tower rush: towers cheaper than the walls around them | A tall, thin footprint | The Watchtower does nothing but watch until you pay for it to do something. |
+| **Towers** (Watchtower → Bow Tower / Bombard Tower; Lookout → Spear Tower / Storm Totem; Ancient Prosecutor; Spillgate; Shrunken Colony; Watch Wagon) | Tower defence and the tower rush: towers cheaper than the walls around them | A tall, thin footprint | The Watchtower does nothing but watch until you pay for it to do something. |
 | **Walls** (Stone Wall, Palisade, Bramble Hedge, Coping Wall, Ice Wall; the Companies have none) | The one-tile wall you place in a line with Shift | A single block | Laid in a line they never quite join at the corners. The Companies refuse on principle: "Walls don't pack." |
-| **Mine works** (Mine Works, Gold Pit, Rootdelve, Sluice Works, Frost Pit, Claim) | The gold mine workers vanish into | A pithead over a vein | Workers walk in and the yield goes up; nobody has seen what they do inside. |
-| **Ley well** (Ley Well, Spirit Well, Moonwell, Cistern, Ley Tap; the Rimeswarm have none) | The second resource node, the one that powers the good stuff | A small well on standing stones | Part shrine, part pump, part bonfire. |
+| **Mine works** (Mine Works, Gold Pit, Entangled Vein, Sluice Works, Frost Pit, Claim) | The gold mine workers vanish into | A pithead over a vein | Workers walk in and the yield goes up; nobody has seen what they do inside. |
+| **Ley well** (Ley Well, Spirit Well, Wellspring, Cistern, Ley Tap; the Rimeswarm have none) | The second resource node, the one that powers the good stuff | A small well on standing stones | Part shrine, part pump, part bonfire. |
 
 ## The Lionguard
 
@@ -77,27 +77,47 @@ The shared slots. Every people fills them in its own make; the trope is the same
 | **Wardstone** | The shield generator dome | A standing stone under a glassy dome | It goes dark when the treasury is empty, like everything else the Lionguard own. |
 | **Sun's Watch, Lanterns** | Faction bonuses by time of day | Lanterns on poles at night | The lanterns let them see in the dark and let everyone see them. They have not solved this. |
 
-## The Tuskborn
+## The Brotherhood of the Gnash (the Tuskborn)
 
 | Thing | Mocks | Silhouette | Gag |
 |---|---|---|---|
-| **Storm Totem** | The tesla coil the army walks into (Red Alert's) | A tall hide-and-bone mast with a bronze crown | It costs aether per strike and falls silent when the coffers run dry, mid-arc. |
-| **The Great Tusker** | The mammoth tank: self-repairing, tramples infantry (Command & Conquer's) | A war mammoth under a fortified howdah | Fire panics it, and it tramples its own side. Its tooltip: "Mind the fire. It does." |
+| **Bitterium** and the **Bitter Blossom** | The glowing green crystal that grows out of the ground and is bad for you (Command & Conquer's) | Jagged green shards round a stone-ringed bloom | It's worth a quarter more than the gold it grew from, and it burns your own feet too, just less. "Good. Bitter." |
+| **Hogvester** | The armoured harvester everyone hunts | A war-boar dragging an iron sledge of crystal | It has no weapon and the most enemies of anyone on the field. |
+| **The Construction Yurt's sidebar** | Building from a list at the yard and dropping it whole beside the base | A hide yurt with a crane | The Drudges were told to stop building. They seed, mend and walk into enemy buildings, which they then own. |
+| **Mobile Construction Yak** | The base that packs into a truck and drives off | A shaggy yak under a folded yurt | It goes anywhere legal. The yak decides what's legal. |
+| **Power Drums** | Power plants and the base that goes dark when they fall | A drum the size of a hut | Lose the drums and the Obelisks go quiet, mid-charge, looking embarrassed. |
+| **Drudge capture** | The engineer who walks in and takes the building | A Drudge at an enemy door | Below half health only. The Drudge is not seen again. Nobody asks. |
+| **Tusla Coil** | The coil the army walks into (Red Alert's) | A tall hide-and-bone mast with a bronze crown | It costs aether per strike and falls silent when the drums do, mid-arc. |
+| **Obelisk of Night** | The long-charge beam tower (Command & Conquer's) | A black stone needle with a violet eye | It charges with a hum you learn to hate. |
+| **The Prophet Ruk** | The prophet who never stays dead | An old warrior with a crystal-lit staff | She's back at the seat ninety seconds after she falls. "She has died eleven times. She disputes all of them." |
+| **Stealth Boar** | The cloaked tank | A boar rubbed in crystal ash | Unseen until it strikes, then very seen. |
+| **Mammoth Tusker** | The mammoth tank: self-repairing, tramples infantry | A war mammoth under a fortified howdah | Fire panics it, and it tramples its own side. Its tooltip: "Mind the fire. It does." |
 | **Borrowed Dead** (Kesk's Loan) | Raise Dead from any corpse | Skeletons in whatever they died in | They come back in the enemy's armour and fight for you, briefly, looking embarrassed. |
 | **The Rout** | Morale and routing (Total War's) | A soldier running the wrong way | Units near their own champion never rout: they'd never hear the end of it. |
-| **The Old Tusk** | The hero who carries the whole army | An old warrior, half-blind by day | Sight 4 by day. At night, +50% damage. She calls it "the good hours". |
-| **Nightsight, blood given back** | Faction bonuses and lifesteal on kill | | "Good. Hungry." |
 
-## The Thornwild
+## The Night Elms
+
+Rebuilt as the Warcraft III homage ([factions/thornwild.md](factions/thornwild.md)). Each name is a pun on the night elves' own.
 
 | Thing | Mocks | Silhouette | Gag |
 |---|---|---|---|
-| **Living base** (Seedtenders plant and walk away) | The base that grows itself (the Zerg's) and the buildings that heal (the night elves') | Buildings that are trees, never scaffolds | A building under construction is a seed mound; the Seedtender is already gone. |
-| **Forest walkers** | Hidden in the trees (the night elves') | A faint shape in the woods | "The wood listens." It does. |
-| **Green Warden**, **Woken Oaks** | The hero who wakes the forest to fight | A cloaked druid with an alder staff | The oaks go back to sleep after thirty seconds, "a little annoyed". |
-| **Old Rowan Walks** *(planned)* | The mothership's cloak field and recall (StarCraft II's) | A glade on the move | He speaks once a season, so his voice lines are on a very long cooldown. |
-| **Eat a Tree** *(planned)* | Ancients eating trees to heal (Warcraft III's) | A Stoneroot chewing | Every tree it eats is a tree they can no longer hide in. The Thornwild know. They do it anyway. |
-| **Groves**, **no villages** | The economy you can't steal | A small grove by a vein | They free villages instead of claiming them, and feel very good about it. |
+| **The Night Elms** | The night elves (Warcraft III's) | Bark, moss and antlers; never pointed ears | The Vale's name for them, because the elms by a village are never quite where they were last night. The covenant finds it accurate. |
+| **Whisp** (resting in trees, **Detonate**) | The wisp that harvests a tree without felling it, and detonates to drain mana and dispel summons | A soft light mote with a trail | It works "on terms" Mister Nettle drafted; bursting is in the contract, and it insists on the clause being read aloud. |
+| **Druid of the Clause** | The bear-form druid (the Druid of the Claw) | A bear in a leaf hood | A fey contract holds it to the bear's shape, and it keeps every clause, including the one about honey. |
+| **Sentinel** | The archer who stands watch in the trees | A hooded archer on a bough | Keeps watch all night, every night. Asked when she sleeps: "By day. Obviously." |
+| **Hauntress** | The huntress and her bouncing glaive | A rider throwing a moon-edged glaive | Seen at the edge of the wood, then not. The glaive bounce is *(planned)*; for now she throws it and catches it. |
+| **Mountain Gaunt** | The mountain giant (and ancients eating trees) | A walking crag, all elbows | It eats a tree when hurt, and every tree it eats is one they can no longer hide in. They know. They do it anyway. |
+| **Druid of the Talion** | The talon druid | A druid in feathers and grudges | An eye for an eye, a root for a root: the Night Elms keep grudges the way the fey keep clauses. |
+| **Hippogriff**, **Night Owl** | The hippogryph and the owl scout | Wings; lantern eyes | Part bird, part horse, all opinion. The owl "does not fight. Do not ask it to." |
+| **Tree of Strife → Tree of Aches → Tree of Grudges** | The Tree of Life, of Ages and of Eternity | A great tree, older each tier | It ages into what it remembers. Every tree ever cut is written in its rings. |
+| **Ancient of Woes, of Lure, of Wynd**, **Uproot / Root** | The ancients that uproot, walk and eat trees | Trees walking on their roots | A hall that dislikes where it is goes somewhere else. Its queue waits for it, slightly offended. |
+| **Ancient Prosecutor** | The Ancient Protector | A gnarled tree whose roots strike | It holds a grudge, and a foe. |
+| **Moonwell** | The moon well that mends and fills faster at night | A pool that dims as it empties | It feeds six, where every other farm feeds four. |
+| **Entangled Vein**, **Wellspring** | The entangled gold mine; a well of their own | Roots wound into a vein; a spring on the stones | The gold comes up still wrapped in roots. |
+| **Shademeld** | Shadowmeld: standing still at night to vanish | A faint silhouette, then nothing | "Wait for dark. Then stand still." It is their whole field manual. |
+| **The Priestess of the Gloam**, **Starfell** | The moon priestess on her great-cat and her ultimate | A mounted archer on a pale great-cat; streaks of light | The sky darkens for everyone first: the fey insisted on a clause about fair warning. |
+| **Living base**, **Green Warden**, **Woken Oaks** | The base that grows itself (the Zerg's) and the hero who wakes the forest | Buildings that are trees, never scaffolds; a cloaked druid with an alder staff | A building under construction is a seed mound; the Whisp has already drifted off. The oaks go back to sleep after thirty seconds, "a little annoyed". |
+| **No villages** | The economy you can't steal | | They free villages instead of claiming them, and feel very good about it. |
 
 ## The Wellwrought
 

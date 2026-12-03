@@ -12,6 +12,7 @@
  * so a scenario is a pure function of its seed like any game. `script` is the determinism check's ScriptBot.
  */
 import type { Game } from './Game';
+import { gnashBotBuild } from './Gnash';
 import { isSeat, buildingDef, type BuildingKey, type Team, NEUTRAL } from './defs';
 import type { Command } from './Commands';
 import { moveCmd, orderCmd } from './Commands';
@@ -87,6 +88,8 @@ export class StyleBot implements Bot {
         : !rush && count('smith') < 1 ? 'smith'
         : null;
       if (want === 'mineworks' && vein && can('mineworks')) send(orderCmd([builder], { type: 'build', key: 'mineworks', tx: vein.tx, tz: vein.tz }));
+      // (the Gnash raise the rest at the Yurt's sidebar)
+      else if (p.faction === 'horn') gnashBotBuild(g, this.team, want, send);
       else if (want && can(want)) {
         const spot = this.spot(g, want, hall, builder, want === 'tower' ? 9 : 5, want === 'tower' ? 15 : 18);
         if (spot) send(orderCmd([builder], { type: 'build', key: want, tx: spot[0], tz: spot[1] }));

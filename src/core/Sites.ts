@@ -3,6 +3,7 @@
  * presence and send tribute, treasure chests and the relics razed lairs leave, bridges that burn and
  * are rebuilt, and veins and ley stones coming back where their works or well was razed.
  */
+import { takeRelic } from './Relics';
 import { Vec3 } from './vec';
 import type { Game } from './Game';
 import { BUILDINGS, BUILDING_NAMES, MENDING, TRIBUTE, isSeat, type BuildingKey, type Team, NEUTRAL, type Side } from './defs';
@@ -135,6 +136,13 @@ export class Sites {
 
   private claimPickup(b: Building, u: Unit) {
     const team = u.team as Team;
+    // an Empire's Monk takes a relic up and carries it home rather than spending it (Relics.ts)
+    if (b.def.pickup === 'relic' && takeRelic(this.g, u)) {
+      b.dead = true;
+      b.setOccupancy(-1);
+      b.dispose();
+      return;
+    }
     const p = this.g.players[team];
     const r = srand();
     let text: string;

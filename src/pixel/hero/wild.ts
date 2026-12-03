@@ -7,7 +7,7 @@
  * `size*16` wide, `size*16 + top` tall. Team colour is the placeholder ramp (TK): a ribbon or a
  * painted wisp-lantern, never a whole roof. These skip weather.ts (they are drawn grim already).
  */
-import { FLAME, feedsFour, goldSlot, sporePuff } from './gags';
+import { FLAME, goldSlot, sporePuff } from './gags';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { Pix, hash2, vnoise } from '../Pix';
@@ -450,25 +450,9 @@ function heartOak(p: Pix, F: number, S: number, grand: 0 | 1 | 2) {
 // ---------------------------------------------------------------------------
 // Production and tech
 
-/** Bilberries (red ones would trip the team swap), a step lighter than the leaf so a cluster reads at play scale. */
-const BERRY = [0x4a2e58, 0x7a4e8e, 0xa47cb8, 0xc8a8d8];
-
 /** Low growth (bushes, turf) a step lighter than tree crowns: at the leaf ramp they read as black blobs on the meadow. */
 const LOW = [0x2c3b23, 0x3c4f2e, 0x4f633a, 0x66794a, 0x7e9058];
 
-/** A withy basket heaped with the pick, standing on `y`. */
-function basket(p: Pix, x: number, y: number, seed: number) {
-  layer(p, (q) => {
-    q.ellipse(x + 3.5, y - 5, 4, 2.5, BERRY[1]);
-    for (let i = 0; i < 8; i++) for (let j = -3; j < 0; j++) if (q.has(x + i, y - 5 + j) && hash2(i, j, seed) < 0.45) q.set(x + i, y - 5 + j, BERRY[(i + j) & 1 ? 2 : 0]);
-    q.set(x + 2, y - 7, BERRY[3]);
-    q.rect(x, y - 5, 8, 5, WEAVE[2]);
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 5; j++) if ((i + j * 2 + seed) % 3 === 0) q.set(x + i, y - 5 + j, WEAVE[1]);
-    q.rect(x, y - 5, 2, 5, WEAVE[3]);
-    q.rect(x + 6, y - 5, 2, 5, WEAVE[1]);
-    q.rect(x, y - 5, 8, 1, WEAVE[4]);
-  });
-}
 
 /** Straw thatch, weathered: a warm brown well off the meadow's green, so a roof never reads as a grass mound. */
 const THATCH = [0x3e3020, 0x5a4730, 0x7a6442, 0x9a8258, 0xbca472];
@@ -1632,77 +1616,27 @@ function stoneCircle(p: Pix, F: number, S: number) {
 /** The bower's leaf: lighter again than low growth, or under the grade the arbour sank to a dark mound. */
 const VINE = [0x3a4c2c, 0x50663a, 0x6a824a, 0x86a05c, 0xa2b874];
 
-/** A hanging bunch of bilberries, its top at (x,y): a tapering cluster of round berries, each lit on its upper left, inked. */
-function bunch(p: Pix, x: number, y: number) {
-  layer(p, (q) => {
-    for (const [bx, by] of [[0, 0], [2, 0], [4, 0], [1, 2], [3, 2], [2, 4]] as const) {
-      q.set(x + bx - 1, y + by, BERRY[3]);
-      q.set(x + bx, y + by, BERRY[2]);
-      q.set(x + bx - 1, y + by + 1, BERRY[2]);
-      q.set(x + bx, y + by + 1, BERRY[0]);
-    }
-    q.set(x + 1, y - 1, VINE[3]);
-    q.set(x + 2, y - 1, VINE[4]);
-  });
-}
-
-function berryBower(p: Pix, F: number, S: number) {
-  // a garden arbour of woven withies: a pale near hoop lit on its left, a second behind it for depth,
-  // a roof of bilberry leaf along its crown, canes hanging into the open middle heavy with fruit, the
-  // pick in baskets at its foot (filled with lattice and leaf, it read as a dark dome)
-  const fx = 15,
-    fb = F + 29,
-    frx = 13,
-    fry = 25;
-  const crownY = (x: number, cx: number, base: number) => base - Math.round(fry * Math.sqrt(Math.max(0, 1 - ((x - cx) / frx) ** 2)));
-  // the far hoop, a step up and over, in its own shade
-  layer(p, (q) => {
-    hoop(q, fx + 3, fb - 4, frx, fry, 2, WEAVE[2]);
-    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (q.has(x, y) && (x + y * 2) % 4 === 0) q.set(x, y, WEAVE[1]);
-  });
-  // the leaf roof between the hoops
-  for (const [x, y, r] of [[7, F + 3, 5], [16, F - 3, 5], [25, F + 2, 5]] as const) canopy(p, x, y, r + 2, r, 154 + x, VINE);
-  canopy(p, 3, F + 17, 3, 4, 160, VINE);
-  canopy(p, 29, F + 14, 3, 4, 161, VINE);
-  // canes hanging from the crown into the opening, fruiting
-  const hang: [number, number][] = [[9, 8], [19, 10]];
-  layer(p, (q) => {
-    for (const [x, len] of hang) {
-      const y0 = crownY(x, fx, fb) + 2;
-      for (let k = 0; k < len; k++) q.set(x + (k % 4 === 3 ? 1 : 0), y0 + k, k & 1 ? VINE[2] : VINE[3]);
-      q.set(x - 1, y0 + 3, VINE[4]);
-      q.set(x + 1, y0 + 6, VINE[3]);
-    }
-  }, false);
-  for (const [x, len] of hang) bunch(p, x, crownY(x, fx, fb) + len);
-  // the near hoop, plaited, lit on its left
-  layer(p, (q) => {
-    hoop(q, fx, fb + 1, frx, fry, 3, WEAVE[3]);
-    const m = q.clone();
-    for (let y = 0; y < q.h; y++)
-      for (let x = 0; x < q.w; x++) {
-        if (!m.has(x, y)) continue;
-        const outer = !m.has(x - 1, y) || !m.has(x, y - 1);
-        let c = x < fx ? (outer ? WEAVE[4] : WEAVE[3]) : outer ? WEAVE[3] : WEAVE[2];
-        if ((x + y * 2) % 5 === 0) c = WEAVE[1];
-        q.set(x, y, c);
-      }
-  });
-  // fruit on the roof, leaf climbing the legs
-  for (const [x, y] of [[4, F + 1], [12, F - 4], [21, F - 2]]) bunch(p, x, y);
-  bunch(p, 1, F + 15);
-  basket(p, 7, F + 31, 1);
-  basket(p, 16, F + 31, 2);
-  ribbon(p, 23, F + 8, 4);
-  feedsFour(p, S - 9, F + 30);
-}
-
-/** A sacred tree's leaf, silvered and pale, and its silver bark, so a grove is never taken for a tree of the wood. */
+/** A sacred tree's leaf, silvered and pale, and its silver bark, so a Moonwell is never taken for a tree of the wood. */
 const SACRED = [0x64764e, 0x849a68, 0xa6ba84, 0xc4d4a2, 0xdee8c0];
 /** Its bark a warm pale ash, furrowed (a cool grey trunk read as a stone pillar). */
 const ASH = [0x3c3226, 0x5a4b3a, 0x7a6850, 0x988468, 0xb4a084];
 
-function grove(p: Pix, F: number, S: number) {
+/**
+ * The Moonwell's light by how full its store is (0 brimming … 3 dry): the pool, the shrine in the roots and
+ * the sparks on the stones dim together toward dark water (Elms.wellFill; the lanterns in the tree stay lit).
+ */
+const WELL_LIGHT = {
+  // (brimming a step brighter than it was drawn before it could empty, so full and waning read apart)
+  core: [MOON[3], MOON[2], MOON[0], POOL[1]],
+  mid: [MOON[2], MOON[1], POOL[2], POOL[0]],
+  rim: [MOON[1], MOON[0], POOL[1], POOL[0]],
+  shrine: [WISP[2], WISP[1], MOON[0], 0x2a3424],
+  heart: [MOON[4], WISP[2], WISP[0], 0x34402c],
+  tip: [MOON[4], MOON[3], WISP[1], 0x3e4a32],
+};
+
+function moonwellPool(p: Pix, F: number, S: number, lv = 0) {
+  const W = WELL_LIGHT;
   // a pale silver-barked sacred tree, its broad crown in blossom and hung with wisp-lanterns, and at its
   // roots a shrine: a ring of small standing stones round a hollow brimming with cold light (a pale
   // crown on a trunk over a few pebbles was taken for a tree of the wood)
@@ -1722,12 +1656,12 @@ function grove(p: Pix, F: number, S: number) {
         q.rect(x - 1, y - 2, 1, 3, HOLY[2]);
         q.set(x + 2, y, HOLY[0]);
       });
-      if (!front && deg > 200 && deg < 340) p.set(x, y - 5, WISP[2]);
+      if (!front && deg > 200 && deg < 340 && lv < 2) p.set(x, y - 5, lv ? WISP[1] : WISP[2]);
     }
   };
   ring(false);
   // the light pooled inside the ring
-  layer(p, (q) => q.ellipse(cx, gy + 1, 12, 4.5, (x, y, nx, ny) => (nx * nx + ny * ny < 0.4 ? MOON[2] : hash2(x, y, 170) < 0.5 ? MOON[1] : MOON[0])), false);
+  layer(p, (q) => q.ellipse(cx, gy + 1, 12, 4.5, (x, y, nx, ny) => (nx * nx + ny * ny < 0.4 ? W.core[lv] : hash2(x, y, 170) < 0.5 ? W.mid[lv] : W.rim[lv])), false);
   layer(p, (q) => {
     for (const sd of [-1, 1])
       for (const [dx, dy] of [[9, 2], [6, 3]] as const) {
@@ -1770,9 +1704,9 @@ function grove(p: Pix, F: number, S: number) {
   layer(p, (q) => {
     q.ellipse(cx, gy - 3, 3.5, 7, INK);
     for (let y = gy; y < q.h; y++) for (let x = 0; x < q.w; x++) q.clear(x, y);
-    q.ellipse(cx, gy - 3, 2, 5, (x, y) => (y > gy - 1 ? null : WISP[1]));
-    q.rect(cx - 1, gy - 6, 2, 5, WISP[2]);
-    q.set(cx - 1, gy - 7, MOON[4]);
+    q.ellipse(cx, gy - 3, 2, 5, (x, y) => (y > gy - 1 ? null : W.shrine[lv]));
+    q.rect(cx - 1, gy - 6, 2, 5, W.heart[lv]);
+    q.set(cx - 1, gy - 7, W.tip[lv]);
   }, false);
   ring(true);
   ribbon(p, cx + 4, F - 6, 5);
@@ -1885,12 +1819,16 @@ export function halfGrown(full: Pix): Pix {
   return p;
 }
 
+/** The Moonwell drawn at a fill level (1 … WELL_LEVELS - 1; level 0 is WILD_HERO.farm). */
+export const moonwellAt = (lv: number) => hero(2, 28, (p, F, S) => moonwellPool(p, F, S, lv)).draw();
+
 export const WILD_HERO: Partial<Record<BuildingKey, Hero>> = {
   // (no smoke: a living tree doesn't smoke, and the puffs read as stray white blobs on the trunk)
   hall: hero(4, 40, (p, F, S) => heartOak(p, F, S, 0)),
   keep: hero(4, 48, (p, F, S) => heartOak(p, F, S, 1)),
   castle: hero(4, 64, (p, F, S) => heartOak(p, F, S, 2), [{ x: 18, y: 38, kind: 'magic' }]),
-  farm: hero(2, 12, berryBower),
+  // the Moonwell: a silver sacred tree over a ring of stones round a pool of moonlight
+  farm: hero(2, 28, (p, F, S) => moonwellPool(p, F, S), [{ x: 16, y: 48, kind: 'magic' }]),
   barracks: hero(3, 26, lodge, [{ x: 24, y: 23, kind: 'smoke' }]),
   mill: hero(3, 18, bowyer),
   smith: hero(3, 16, thornwright, [{ x: 33, y: 47, kind: 'smoke' }]),
@@ -1900,6 +1838,5 @@ export const WILD_HERO: Partial<Record<BuildingKey, Hero>> = {
   tower: hero(2, 36, briarWard, [{ x: 16, y: 8, kind: 'magic' }]),
   workshop: hero(3, 18, (p, F) => rotGarden(p, F)),
   chapel: hero(3, 30, stoneCircle, [{ x: 24, y: 48, kind: 'magic' }]),
-  grove: hero(2, 28, grove, [{ x: 16, y: 48, kind: 'magic' }]),
   thicket: hero(1, 12, (p, F) => thicket(p, F)),
 };

@@ -23,8 +23,8 @@ already fit the lore and keeps the player's muscle memory.
 | Id | Current | New | Short | Blurb (title screen) |
 |---|---|---|---|---|
 | `crown` | The Lionguard | The Lionguard | Lionguard | The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day. |
-| `horn` | The Tuskborn | The Tuskborn | Tuskborn | The tusked clans of the Gnash: marauders, boar riders and hexers who come at night. |
-| `wild` | The Thornwild | The Thornwild | Thornwild | The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk. |
+| `horn` | The Tuskborn | ✱ **The Brotherhood of the Gnash** | Gnash | The tusked clans of the Gnash behind the Prophet Ruk: a crystal that grows from the veins, a Yurt that builds whole buildings, and a prophet who won't stay dead. |
+| `wild` | The Thornwild | ✱ **The Night Elms** | Night Elms | The old wood that walks after dark: Whisps, Sentinels and druids who grow their halls, uproot them, and own the night. |
 | `well` *(planned)* | — | The Wellwrought | Wellwrought | The Wellwrights' stone-and-bronze machines, still keeping the wells, led by the few who refused to drink. |
 | `rime` | — | The Rimeswarm | Rimeswarm | The White Stair clan, who gave their warmth to the Overmaw and are hatched again from its Maws: patient, many, and the ground freezes where they stand. |
 | `coin` *(planned)* | — | The Free Companies | Companies | Lairbreaker companies under Orm's charter: fast, greedy, paid by the head, and gone by sunset. |
@@ -55,16 +55,16 @@ already fit the lore and keeps the player's muscle memory.
 | `lionknight` | — | **The Lion Knight** | Dame Isolde Varrow, the throne's Lion. Her blows carry through to the soldier beside, and her powder brings down walls. |
 | `colossus` | — | **Colossus of Saint Oswy** | A walking stone cathedral with a saint inside. Raised by every serf you can spare; too heavy for any bridge. |
 
-### The Tuskborn
+### The Tuskborn (the Brotherhood of the Gnash)
 
 | Key | Current | New | Flavour |
 |---|---|---|---|
 | `worker` | Drudge | Drudge | The young, the tuskless and the old. Everyone works; the drudges eat first. Still here. Still a drudge. |
-| `melee` | Marauder | Marauder | An axe and a grudge. Trains fast. Dies faster. The ones who live get blooded. |
+| `melee` | Marauder | ✱ **Conscript** | An axe and a grudge, sent forward in quantity. Trains fast. Dies faster. The ones who live get blooded. |
 | `ranged` | Spearhurler | Spearhurler | Throws heavy barbed spears, at men or at fliers. |
 | `ranged` + ranger | Trapper | Trapper | Knows the Vale's game-paths, and where to wait on them. |
 | `cavalry` | Tusk Rider | Tusk Rider | A blooded warrior on a war-boar. The boar is the dangerous one. |
-| `cavalry` + paladin | Bloodsworn Rider | Bloodsworn Rider | Sworn in blood at the Altar, Silver rank. Lays Rune Traps. |
+| `cavalry` + paladin | Bloodsworn Rider | ✱ **Stealth Boar** | A boar rubbed in crystal ash: unseen until it strikes. |
 | `siege` | Skullflinger | Skullflinger | Hurls skulls over walls. Enemy skulls; the clans would never waste their own. |
 | `caster` | Hexer | Hexer | An elder of Kesk's craft: Bronze rank, wrinkled, terrifying. |
 | `air` | Ember Drake | Ember Drake | A small fire-breathing drake, ridden by someone brave or unlucky. |
@@ -72,28 +72,32 @@ already fit the lore and keeps the player's muscle memory.
 | `scout` | Skull Balloon | Skull Balloon | A hide balloon with a skull lantern and a drudge with good eyes. |
 | `wagon` | Tribute Cart | Tribute Cart | Goat-drawn, overloaded, squeaking. |
 | `borrowed` | — | **Borrowed Dead** | The dead, back for one more fight on Kesk's credit. Forty seconds, then the debt is paid. |
-| `oldtusk` | — | **The Old Tusk** | Grandmother Ruk Ninewinters: half-blind by day, terrible by night. |
-| `tusker` | — | **Great Tusker** | Tarrag the Mammoth-Wife's war mammoth. It walks through foot soldiers. Mind the fire. It does. |
+| `oldtusk` | The Old Tusk | ✱ **The Prophet Ruk** | Grandmother Ruk Ninewinters, who ate the first shard. She has died eleven times, and disputes all of them: back at the seat ninety seconds after she falls. |
+| `tusker` | Great Tusker | ✱ **Mammoth Tusker** | Tarrag the Mammoth-Wife's war mammoth. It walks through foot soldiers. Mind the fire. It does. |
+| `hogvester` | — | **Hogvester** | A war-boar and an iron sledge of green crystal. Fills at a Bitterium field, hauls it to the Refinery. Hunted. |
+| `camp` | Camp Wagon | ✱ **Mobile Construction Yak** | A Construction Yurt folded onto a very patient yak. |
 
-### The Thornwild
+### The Night Elms
 
-The Thornwild session named these; they stay.
+Renamed in their redesign ([factions/thornwild.md](../factions/thornwild.md)): puns and sound-alikes a fan catches, never another game's real names. The player is the **Warden**.
 
 | Key | Current | New | Flavour |
 |---|---|---|---|
-| `worker` | Seedtender | Seedtender | Plants a building and walks off. It finishes itself. |
-| `melee` | Briarkin | Briarkin | Wildfolk in bark armour with thorned clubs. Never the first to swing. |
-| `ranged` | Thorn Archer | Thorn Archer | Thorn-headed arrows from living yew. |
+| `worker` | Seedtender | ✱ **Whisp** | A light of the Gloaming that works, on terms. Plants a building and drifts off; rests in a tree to draw aether without felling it. |
+| `melee` | Briarkin | ✱ **Druid of the Clause** | Wildfolk in a bear's shape, held to it by a fey contract. Keeps every clause. Never the first to swing. |
+| `ranged` | Thorn Archer | ✱ **Sentinel** | Keeps watch from the boughs all night, every night. |
 | `ranged` + ranger | Glade Stalker | Glade Stalker | You won't see one until it wants you to. |
-| `cavalry` | Elk Rider | Elk Rider | Antlered wildfolk on great elk, quick through the trees. |
-| `cavalry` + paladin | Wild Hunter | Wild Hunter | Sworn at the Standing Stones to ride the Hunt. Calls Entangle. |
-| `siege` | Stoneroot | Stoneroot | An old stump that throws the stones it pulls from the ground. |
-| `caster` | Druid | Druid | Keeper of the grown magic: slow to start, very hard to stop. |
-| `air` | Moss Drake | Moss Drake | Sleeps half the year under moss and fights the other half. |
+| `cavalry` | Elk Rider | ✱ **Hauntress** | Seen at the edge of a wood after dark, then not. Throws a moon-edged glaive, and catches it. |
+| `cavalry` + paladin | Wild Hunter | Wild Hunter | Sworn at the Altar of Elderly to ride the Hunt. Calls Entangle. |
+| `siege` | Stoneroot | ✱ **Mountain Gaunt** | A walking crag, all elbows, that throws what it pulls out of the ground. Eats a tree when it's hurt. The tree does not grow back. |
+| `caster` | Druid | ✱ **Druid of the Talion** | An eye for an eye, a root for a root. Keeper of the grown magic, and of grudges. |
+| `air` | Moss Drake | ✱ **Hippogriff** | Part bird, part horse, all opinion. |
 | `sapper` | Rotbloom | Rotbloom | A walking fungus that bursts. It volunteers itself. |
-| `scout` | Night Owl | Night Owl | Lantern-eyed, silent, and sees what hides. |
+| `scout` | Night Owl | ✱ **Night Owl** | Lantern-eyed, silent, and sees what hides. |
 | `warden` | Green Warden | Green Warden | The covenant's champion, who wakes the trees. Only one walks the land. Trees woken: all of the ones nearby. |
 | `treant` | Woken Oak | Woken Oak | A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed. |
+| `ancient` | — | **Uprooted Ancient** | One of their buildings, on foot. It will root again wherever it likes, and its work will be waiting. |
+| `priestess` | — | **Priestess of the Gloam** | Rides a pale great-cat and asks the sky for its stars. The sky darkens first, for everyone: the fey insisted on fair warning. Stars fallen: all of them nearby. |
 | `wagon` | Tribute Wagon | Tribute Wagon | What a village owes, even to the woods. |
 
 ### The Wellwrought
@@ -201,48 +205,48 @@ names. When the navy returns, rename everything with "oil" in it (GLOSSARY §7).
 
 | Key | Current | New | Flavour |
 |---|---|---|---|
-| `hall` | Great Hall | ✱ **Drum Hall** | Where the war drum hangs and the warband eats. Trains drudges. |
-| `keep` | Stronghold | ✱ **Tusk Hold** | Earth, timber and the tusks of everything the clans have killed. |
-| `castle` | Citadel | Citadel | A hill of bone and iron. The drum can be heard from the Gnash. |
-| `farm` | Goat Pen | Goat Pen | Goats, and the goats' opinions. Feeds four. |
-| `barracks` | War Camp | War Camp | Fires, axes and arguments. |
+| `hall` | Drum Hall | ✱ **Construction Yurt** | Builds every Brotherhood building whole, one at a time, to be set down near another. Packs onto a yak. |
+| `keep` | Tusk Hold | ✱ **Raven Tower** | A watch-frame of tusks and timber over the Yurt, ravens on every spar. Sees far; runs on the drums. |
+| `castle` | Citadel | ✱ **Temple of Gnash** | A hill of bone and iron with a crystal spire, where the Prophet walks back out. |
+| `farm` | Goat Pen | ✱ **Power Drum** | A drum the size of a hut, beaten day and night. Feeds four and powers the defences. |
+| `barracks` | War Camp | ✱ **Hand of Gnash** | Fires, axes and arguments, under a carved fist. |
 | `mill` | Spear Yard | Spear Yard | Spears, barbed and serrated, and the targets that didn't survive practice. |
 | `smith` | Bloodforge | Bloodforge | The Mother's forge: axes quenched in blood. |
 | `stables` | Boar Pens | Boar Pens | Keep your hands outside the fence. |
 | `arcane` | Hex Altar | Hex Altar | Kesk's altar, where the hexers keep their accounts with the dead. |
 | `aviary` | Drake Roost | Drake Roost | Warm rock, cracked eggs and the smell of burning. |
 | `tower` | Lookout | Lookout | A platform, a horn and someone awake. |
-| `guardtower` | Spear Tower | Spear Tower | Hurls spears at whatever comes, fliers included. |
-| `cannontower` | Brazier Tower | Brazier Tower | Throws burning pitch. Ground only. |
+| `guardtower` | Spear Tower | ✱ **Obelisk of Night** | A black stone that charges and burns one foe with a violet bolt. Draws power. |
+| `cannontower` | Storm Totem | ✱ **Tusla Coil** | Lightning that leaps through packed ranks, for aether a strike. Draws power. |
 | `wall` | Palisade | Palisade | Sharpened stakes: quick to raise, quick to burn, quick to raise again. |
 | `workshop` | Alchemist Den | Alchemist Den | Blastkin pots and balloons. Stand well back. |
 | `chapel` | Altar of Blood | Altar of Blood | The Red Mother's altar. Riders swear the Blood Oath here. |
-| `mineworks` | Gold Pit | Gold Pit | Cruder than the Lionguard's works, and deeper. |
+| `mineworks` | Gold Pit | ✱ **Bitter Blossom** | Seeded in a gold vein: the vein pours out as Bitterium around it, a quarter richer. |
+| `refinery` | — | **Bitterium Refinery** | Takes the Hogvesters' loads. Comes with one. Brews Bitter Blood. |
 | `leywell` | Spirit Stones | ✱ **Spirit Well** | A well on the ley stones whose aether keeps the clans' dead warm. |
 
-### The Thornwild
+### The Night Elms
 
-Every Thornwild building is grown from a seed, grows faster near trees and slowly heals.
+Every Night Elm building is grown from a seed, grows faster near trees and slowly heals. The seat, the Ancients and the Prosecutor can uproot and walk.
 
 | Key | Current | New | Flavour |
 |---|---|---|---|
-| `hall` | Heart Oak | Heart Oak | The seat of the grove. Trains seedtenders and the Green Warden. |
-| `keep` | Elder Oak | Elder Oak | Older, wider, and less inclined to be moved. |
-| `castle` | Mother Tree | Mother Tree | The oldest tree in the war. Everything else grew from her seeds. |
-| `farm` | Berry Bower | Berry Bower | Feeds four, and the birds. |
-| `barracks` | Hunting Lodge | Hunting Lodge | Briarkin, archers and elk riders gather here. |
+| `hall` | Heart Oak | ✱ **Tree of Strife** | The seat of the covenant. Trains Whisps and the Green Warden. Walks, if it has to. |
+| `keep` | Elder Oak | ✱ **Tree of Aches** | Older, wider, and it feels every one of its years. |
+| `castle` | Mother Tree | ✱ **Tree of Grudges** | Every tree ever cut is written in its rings. The Priestess of the Gloam rides from here. |
+| `farm` | Berry Bower | ✱ **Moonwell** | A pool that gathers moonlight. Feeds six, and mends their own nearby; fills twice as fast after dark. |
+| `barracks` | Hunting Lodge | ✱ **Ancient of Woes** | It remembers every war it has stood in, and trains for the next. |
 | `mill` | Bowyer’s Glade | ✱ **Bowyer's Glade** | Living yew bent into bows. (Straight apostrophe: the pixel font has no curly one.) |
-| `smith` | Thornwright | Thornwright | Clubs, thorns and bark armour. |
-| `stables` | Elk Paddock | Elk Paddock | Great elk, and the wildfolk who can sit on one. |
-| `arcane` | Moonwell Circle | Moonwell Circle | Where druids learn the grown magic. |
-| `aviary` | Drake Hollow | Drake Hollow | Moss drakes sleep here between wars. |
-| `tower` | Briar Ward | Briar Ward | Roots that hold whatever comes too close. |
+| `smith` | Thornwright | ✱ **Haunter's Hall** | Clubs, thorns and bark armour, and the Hauntresses' glaives. (The Hunter's Hall, haunted.) |
+| `stables` | Elk Paddock | ✱ **Nightsabre Den** | Great-cats, and the Hauntresses who can sit on one. |
+| `arcane` | Moonwell Circle | ✱ **Ancient of Lure** | Druids learn the grown magic here. The fey teach the small print. |
+| `aviary` | Drake Hollow | ✱ **Ancient of Wynd** | Hippogriffs roost in its crown. It creaks in any weather. |
+| `tower` | Briar Ward | ✱ **Ancient Prosecutor** | It holds a grudge, and a foe: roots that hold whatever comes too close. |
 | `wall` | Bramble Hedge | Bramble Hedge | Grown, not laid. It heals. |
-| `workshop` | Rot Garden | Rot Garden | Rotblooms and night owls. Mind the spores. |
-| `chapel` | Standing Stones | Standing Stones | The oldest rite in the covenant. The Wild Hunt is sworn here. |
-| `mineworks` | Rootdelve | Rootdelve | Roots sent down into a gold vein. |
-| `leywell` | Moonwell | Moonwell | A pool on the ley stones that drinks aether by moonlight. |
-| `grove` | Grove | Grove | Planted beside a vein or ley stones. Pays a little, and nobody can take it. |
+| `workshop` | Rot Garden | Rot Garden | Rotblooms and owl scouts. Mind the spores. |
+| `chapel` | Standing Stones | ✱ **Altar of Elderly** | The oldest rite in the covenant, kept by the oldest elms in it. The Wild Hunt is sworn here. |
+| `mineworks` | Rootdelve | ✱ **Entangled Vein** | Roots wound down into a gold vein, so tight the gold comes up with them. |
+| `leywell` | Moonwell | ✱ **Wellspring** | A spring on the ley stones, where the ley wells up and the wood drinks it. |
 | `thicket` | Thicket | Thicket | A druid's wall of thorns, gone in half a minute. |
 
 ### The Wellwrought
@@ -325,7 +329,7 @@ No stone walls: walls don't pack.
 
 ## 4. Research
 
-| Key | Lionguard | Tuskborn | Thornwild | Flavour / effect |
+| Key | Lionguard | Tuskborn | Night Elms | Flavour / effect |
 |---|---|---|---|---|
 | `melee1` | Tempered Blades | Bloodied Axes | Thorned Clubs | +2 damage for infantry and cavalry. |
 | `melee2` | Masterwork Blades | Cleaving Axes | Ironwood Clubs | +2 more. |
@@ -338,7 +342,7 @@ No stone walls: walls don't pack.
 | `siege2` | Firepots | Burning Skulls | Burning Sap | +15 more. |
 | `spell2` | Blizzard → ✱ **Frostfall** | Bloodrage | Thicket | Teaches casters a new spell. |
 | `spell3` | Polymorph → ✱ **Shepherding** | Plague Swarm → ✱ **Kesk's Flies** | Wild Growth | Teaches casters a new spell. |
-| `paladin` | Paladin Order | Blood Oath | The Wild Hunt | Cavalry swear an oath: they gain aether and a spell. |
+| `paladin` | Paladin Order | ✱ **Stealth Boars** | The Wild Hunt | Cavalry swear an oath: they gain aether and a spell (the Brotherhood's boars go unseen until they strike instead). |
 
 (The British spelling "armour" matches the rest of the game's text. The stat line "+2 armor" in
 the HUD may stay as a stat label.)
@@ -357,12 +361,15 @@ the HUD may stay as a stat label.)
 | `bloodrage` | Bloodrage | Bloodrage | Hexer | Blood offered to the Red Mother comes back hot: an ally deals double damage and moves faster for a time. |
 | `plague` | Plague Swarm | ✱ **Kesk's Flies** | Hexer | Kesk sends his flies: a stinging cloud that wounds all within it. |
 | `runes` | Rune Trap | Rune Trap | Bloodsworn Rider | Lays hidden runes that burst beneath enemies. |
-| `entangle` | Entangle | Entangle | Druid, Wild Hunter | Roots burst from the ground and hold every foe in the area for four seconds. |
-| `thicket` | Thicket | Thicket | Druid | Grows a wall of thorns that blocks a path or a bridge for half a minute. |
-| `wildgrowth` | Wild Growth | Wild Growth | Druid | Green light mends every ally in the area over six seconds. |
+| `entangle` | Entangle | Entangle | Druid of the Talion, Wild Hunter | Roots burst from the ground and hold every foe in the area for four seconds. |
+| `thicket` | Thicket | Thicket | Druid of the Talion | Grows a wall of thorns that blocks a path or a bridge for half a minute. |
+| `wildgrowth` | Wild Growth | Wild Growth | Druid of the Talion | Green light mends every ally in the area over six seconds. |
 | `awaken` | Wake the Wood | Wake the Wood | Green Warden | The trees around the target wake and fight for thirty seconds. |
+| `detonate` | — | **Detonate** | Whisp | The Whisp bursts: foe casters within two tiles lose their aether, and summoned things nearby go home. It was in the contract. |
+| `eattree` | Feed on the Wood | ✱ **Eat a Tree** | Mountain Gaunt, Uprooted Ancient | Eats a tree beside it and mends four-tenths of its wounds. Every tree eaten is one fewer to hide in. |
+| `starfell` | — | **Starfell** | Priestess of the Gloam | Stars fall on every foe within seven tiles of her for up to 25 seconds. She can't move while they fall, and enough harm breaks it. The sky darkens first, for everyone. |
 | `breach` | — | **Breaching Charge** | The Lion Knight | Dame Isolde sets a keg of powder against an enemy building. Three seconds later it is a smaller building. |
-| `blooddrum` | — | **Blood Drum** | The Old Tusk | The Old Tusk beats the Red Mother's drum: every ally within four tiles of her rages for six seconds. |
+| `blooddrum` | — | **Blood Drum** | The Prophet Ruk | The Prophet beats the Red Mother's drum: every ally within four tiles of her rages for six seconds. |
 
 ---
 
@@ -417,7 +424,7 @@ are not in the game yet.
 | Mountain massifs | **The Teeth** | Bare rock that splits each half into three lanes. |
 | River marsh | **The Sunder Fens** | Mud to the knee and dead trees to the shoulder. |
 | Lakes | **The Still Waters** | Dark, cold and full of things that don't come up. |
-| Woods | **The Brakes** | They belt the Vale's edges. The Thornwild call them home. |
+| Woods | **The Brakes** | They belt the Vale's edges. The Night Elms call them home. |
 | Lair by the Red Seam | **The Scald** | A split bank where the river steams. |
 | Lair above the north lane's far vein | **Wolfhollow** | Where the Wolfway's wargs come from. |
 | Lair beside the south lane's vein | **The Barrow** | A Wellwright tomb that something moved into. |
@@ -464,11 +471,11 @@ voice. All names and lines below are in the game.
 | Event | Current text | New text | Notes |
 |---|---|---|---|
 | Day (clock) | *(no tag)* | *(no tag)* | Six minutes. |
-| Dusk (clock) | Dusk | Dusk | The Thornwild's hour: they move and see further. |
+| Dusk (clock) | Dusk | Dusk | |
 | Night falls | Night falls: sight is short until dawn | Night falls: sight is short until dawn | Sight drops to 60% at full night. |
-| Night (clock) | Night | Night | The Tuskborn's hour. |
+| Night (clock) | Night | Night | Once the Tuskborn's hour; now the Night Elms': they keep their sight, and stand hidden anywhere (Shademeld). |
 | Dawn breaks | Dawn breaks | ✱ **Dawn breaks: sight returns** | |
-| Dawn (clock) | Dawn | Dawn | The Thornwild's hour again. |
+| Dawn (clock) | Dawn | Dawn | |
 | Storm gathers | A ley storm gathers: in a minute wells pay double and spells cost half | ✱ **A ley storm gathers: in a minute, wells pay double, spells cost half and towers shoot wild** | Thurl fighting the Cold overhead. |
 | Storm breaks | The ley storm breaks | ✱ **The ley storm breaks: towers shoot wild** | |
 | Storm ends | The storm passes | ✱ **The ley storm passes** | |
@@ -492,6 +499,6 @@ voice. All names and lines below are in the game.
 | Enemy takes a relic | The enemy has claimed a relic | The enemy has claimed a relic | |
 | Vein worked out | Gold mine depleted | ✱ **A gold vein runs thin** | Legacy worker-carry path only. |
 | Under attack | Our town is under attack! / Our forces are under attack! | ✱ **Our town is under attack** / **Our soldiers are under attack** | The voice line does the shouting. |
-| Out of supply | Not enough food. Build more Farms. | ✱ **Not enough supply: build more Farms or claim a village** | "Plant" for the Thornwild. |
+| Out of supply | Not enough food. Build more Farms. | ✱ **Not enough supply: build more Farms or claim a village** | "Grow" for the Night Elms, and their farm is the Moonwell. |
 | Can't afford | Not enough gold / aether | Not enough gold / aether | |
 | Caster can't cast | Not enough mana | ✱ **Too drained** | |

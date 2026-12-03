@@ -138,7 +138,7 @@ the wrought do not eat, and the Undrunk do not pray.
 
 **Who they hate.** The Lionguard, for the Chapel's claim on their wells. The Rimeswarm, whose Overmaw
 waited at the crack the council made, and who now want the Vale's magic burned. **Who they
-pity.** The Thornwild, who are their oldest kin (THORNWILD.md: the Wellwrights were wildfolk who
+pity.** The Night Elms, who are their oldest kin (THORNWILD.md: the Wellwrights were wildfolk who
 chose stone over root). Both sides know it. Neither brings it up.
 
 ## Ranks, in their words

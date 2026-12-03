@@ -54,7 +54,8 @@ export class Sky {
     const g = this.g,
       w = g.weather;
     this.viewT += dt;
-    g.renderer.setNight(1 - w.light);
+    // (the sky darkens before a Starfell for everyone: Elms.dark)
+    g.renderer.setNight(Math.max(1 - w.light, g.elms.dark()));
     // windows light up through dusk, ahead of the dark
     const n = 1 - w.light;
     GLOW.value = n <= 0.1 ? 0 : Math.min(1, (n - 0.1) / 0.6);

@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { RESEARCH, unitName } from '../src/core/defs';
+import { NEUTRAL, RESEARCH, buildingDef, unitName } from '../src/core/defs';
+import { RELIC, carriesRelic, relicIncome, relicsAt } from '../src/core/Relics';
+import { WONDER } from '../src/core/Wonder';
 
 /** An Empire side with its Dim Age buildings up and gold to spare. */
 function empire() {
@@ -77,5 +79,64 @@ test('a Monk sings a foe over to the Empire', () => {
   s.order(1, [foe], { type: 'standGround' });
   s.order(0, [monk], { type: 'cast', spell: 'convert', target: foe });
   s.until(() => s.units(0, 'melee').length > 0, 15, 'the convert');
+  s.dispose();
+});
+
+test('a Wonder waits on the Imperious Age; standing its time, it wins the war; razed, the clock stops', () => {
+  const play = (raze: boolean) => {
+    const { s, p, hall } = empire();
+    const c = s.site(0, 'wonder', hall.cx + 30, hall.cz + 10);
+    const villein = s.units(0, 'worker').find((u) => !u.hidden)!;
+    assert.ok(!p.meets(buildingDef('crown', 'wonder').requires), 'a Wonder before the Imperious Age');
+    hall.dead = true; // (scaffolding: the Imperious Town Sentry stands in for the old one)
+    s.building('castle', 0, s.site(0, 'castle', hall.cx - 30, hall.cz).tx, s.site(0, 'castle', hall.cx - 30, hall.cz).tz);
+    assert.ok(p.meets(buildingDef('crown', 'wonder').requires));
+    s.order(0, [villein], { type: 'build', key: 'wonder', tx: c.tx, tz: c.tz });
+    s.until(() => s.buildings(0, 'wonder').length > 0, 60, 'the Wonder laid out');
+    const w = s.buildings(0, 'wonder')[0];
+    w.construct(w.def.time); // (scaffolding: the Villeins' four minutes)
+    s.step(1);
+    assert.ok(w.built);
+    if (raze) {
+      s.step(60);
+      w.damage(w.hp + 1, null);
+      s.step(WONDER.hold);
+      assert.equal(s.game.state, 'playing', 'a razed Wonder still won');
+    } else {
+      s.step(WONDER.hold + 3);
+      assert.ok(s.player(1).defeated, 'the Wonder stood its time and the foe stands');
+    }
+    s.dispose();
+  };
+  play(false);
+  play(true);
+});
+
+test('a Monk carries a relic to the Monastery, where it pays for good; one who falls drops it', () => {
+  const { s, p, hall } = empire();
+  const g = s.game;
+  // the Empire's two mirrored relics are on the map from the start
+  assert.equal(s.buildings(NEUTRAL, 'relic').length >= 2, true, 'no relics seeded');
+  const mc = s.site(0, 'arcane', hall.cx + 20, hall.cz);
+  const monastery = s.building('arcane', 0, mc.tx, mc.tz);
+  const rc = s.site(0, 'wall', hall.cx + 40, hall.cz + 10);
+  const relic = g.spawnBuilding('relic', NEUTRAL, 'crown', rc.tx, rc.tz, true);
+  const monk = s.spawn('caster', 0, relic.cx - 6, relic.cz);
+  s.order(0, [monk], { type: 'move', x: relic.cx, z: relic.cz });
+  s.until(() => carriesRelic(g, monk), 20, 'the relic taken up');
+  assert.ok(relic.dead);
+  s.order(0, [monk], { type: 'move', x: monastery.cx, z: monastery.cz + monastery.size * 2 * 0.5 + 1 });
+  s.until(() => relicsAt(g, monastery) === 1, 40, 'the relic housed');
+  assert.equal(relicIncome(g, 0), RELIC.gold);
+  // a second Monk with a relic, struck down: it lies where he fell
+  const other = s.spawn('caster', 0, hall.cx + 30, hall.cz + 20);
+  const r2 = g.spawnBuilding('relic', NEUTRAL, 'crown', Math.floor(other.pos.x / 2), Math.floor(other.pos.z / 2), true);
+  s.until(() => carriesRelic(g, other), 10, 'the second relic taken up');
+  void r2;
+  const before = s.buildings(NEUTRAL, 'relic').length;
+  other.damage(other.hp + 1, null);
+  s.step(2);
+  assert.equal(s.buildings(NEUTRAL, 'relic').length, before + 1, 'the fallen Monk kept his relic');
+  void p;
   s.dispose();
 });

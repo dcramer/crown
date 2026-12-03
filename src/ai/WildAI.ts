@@ -1,16 +1,18 @@
 /**
- * How a good player plays the Thornwild (docs/AI.md, docs/factions/thornwild.md): the ambush in the woods.
- * Groves on every vein and ley stone it reaches; an army that waits hidden in a deep wood between the
- * homes and strikes at dusk and dawn; raids from the trees; the Green Warden waking the wood, druids
- * rooting clumps and walling off an advance with thickets, Old Rowan cloaking the last pushes.
+ * How a good player plays the Night Elms (docs/AI.md, docs/factions/thornwild.md): the ambush in the woods.
+ * Whisps resting in the trees near home for aether; an army that waits hidden in a deep wood between the
+ * homes and strikes at nightfall; raids from the trees; the Green Warden waking the wood, druids rooting
+ * clumps and walling off an advance with thickets; ancients uprooting to meet a rush at home, and the
+ * Priestess of the Gloam calling Starfell on a clump.
  */
 import { DAY, dayPos } from '../core/Weather';
-import { isSeat, GROVE, SPELLS, buildingDef, NEUTRAL } from '../core/defs';
+import { SPELLS, unitDef, NEUTRAL } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { N, TILE, tc, toTile } from '../world/GameMap';
-import { grovesAt, treesNear } from '../core/Wild';
+import { treesNear } from '../core/Wild';
+import { ELMS } from '../core/Elms';
 import { dhypot } from '../core/dmath';
 import { Plan, type Pt } from './People';
 
@@ -37,15 +39,20 @@ export class WildPlan extends Plan {
   }
 
   /**
-   * Twilight belongs to the Thornwild: they go at dusk and dawn outnumbered, wait for it when it's close,
+   * The night belongs to the Night Elms: they go after dark outnumbered, wait for it when it's close,
    * and otherwise strike at their share (from hiding, with roots and woken trees).
    */
   override pushShare() {
     const ph = this.g.phase;
-    if (ph === 'dusk' || ph === 'dawn') return this.share * 0.75;
+    if (ph === 'night') return this.share * 0.75;
     const p = dayPos(this.g.time);
-    const until = ph === 'day' ? DAY.day - p : DAY.day + DAY.dusk + DAY.night - p;
-    return until < 80 ? this.share * 1.6 : this.share;
+    const until = DAY.day + DAY.dusk - p;
+    return until > 0 && until < 80 ? this.share * 1.6 : this.share;
+  }
+
+  /** Uprooted ancients are the plan's own: they defend home and root again. */
+  override owns(u: Unit) {
+    return u.key === 'ancient';
   }
 
   override reserve() {
@@ -60,14 +67,16 @@ export class WildPlan extends Plan {
 
   override economy() {
     const hall = this.core.hall();
-    if (hall) this.plantGroves(hall);
+    if (hall) this.whispsToTrees(hall);
   }
 
   override think(spells: boolean) {
     const p = this.p;
     if (this.wardenDue() && p.gold >= 900 && p.oil >= 100) this.train('warden');
-    this.rowan();
-    if (spells) this.spells(this.core.hall());
+    this.priestess();
+    const hall = this.core.hall();
+    if (hall) this.uproot(hall);
+    if (spells) this.spells(hall);
   }
 
   /** The deepest reachable wood tile within `r` tiles of a point (null if there is no wood). */
@@ -96,26 +105,85 @@ export class WildPlan extends Plan {
     return best;
   }
 
-  /** Plant groves beside our works and wells, and beside free veins and stones near home. */
-  private plantGroves(hall: Building) {
+  /** A few Whisps rest in the trees near home for aether (a spare one or two trained for it once the army is going). */
+  private whispsToTrees(hall: Building) {
     const p = this.p,
-      g = this.g;
-    if (p.units.some((u) => !u.dead && u.order.type === 'build' && u.order.key === 'grove')) return;
-    const def = buildingDef(p.faction, 'grove');
-    if (!this.core.canSpend(def.cost)) return;
-    const have = p.buildings.filter((b) => !b.dead && b.key === 'grove').length;
-    const works = p.buildings.filter((b) => !b.dead && (b.key === 'mineworks' || b.key === 'leywell')).length;
-    if (have >= Math.min(8, 2 + works)) return;
-    const foes = g.foes(p.team).map((t) => g.players[t]);
-    const sites = g.entities
-      .filter((e): e is Building => e instanceof Building && !e.dead && (((e.key === 'mineworks' || e.key === 'leywell') && e.team === p.team) || ((e.key === 'goldmine' || e.key === 'leystone') && e.team === NEUTRAL)))
-      .filter((s) => s.distTo(hall.cx, hall.cz) < 80 && !foes.some((f) => this.core.intel.buildingsOf(f.team).some((b) => (b.def.weapon || isSeat(b.key)) && b.distTo(s.cx, s.cz) < 30)))
-      .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz));
-    for (const s of sites) {
-      if (grovesAt(g, p.team, s) >= GROVE.perSite) continue;
-      const spot = this.core.findSpot('grove', s.cx, s.cz, 2, GROVE.reach + 1);
-      if (spot && this.core.assignBuilder('grove', spot)) return;
+      g = this.g,
+      m = g.map;
+    const want = Math.min(ELMS.whisp.trees, 2 + Math.floor(g.time / 300));
+    const taken = new Set<number>();
+    const free: Unit[] = [];
+    for (const u of p.units) {
+      if (u.dead || !u.isWorker || u.hidden) continue;
+      const o = u.order;
+      if (o.type === 'move') taken.add(toTile(o.z) * N + toTile(o.x));
+      else if (o.type === 'idle' && m.hasTree(toTile(u.pos.x), toTile(u.pos.z))) taken.add(toTile(u.pos.z) * N + toTile(u.pos.x));
+      else if (o.type === 'idle' && !u.moving) free.push(u);
     }
+    for (const u of free) {
+      if (taken.size >= want) break;
+      const t = this.treeNear(hall, taken);
+      if (t < 0) break;
+      taken.add(t);
+      u.command({ type: 'move', x: tc(t % N), z: tc(Math.floor(t / N)) });
+    }
+    if (taken.size < want && !free.length && p.foodUsed < p.foodCap - 1 && this.core.canSpend(unitDef(p.faction, 'worker').cost) && p.units.length > 12) this.train('worker');
+  }
+
+  /** The nearest free tree tile within a short walk of the hall (-1: none). */
+  private treeNear(hall: Building, taken: Set<number>) {
+    const m = this.g.map;
+    const cx = toTile(hall.cx),
+      cz = toTile(hall.cz);
+    for (let r = 3; r <= 13; r++)
+      for (let dz = -r; dz <= r; dz++)
+        for (let dx = -r; dx <= r; dx += Math.abs(dz) === r ? 1 : 2 * r) {
+          const tx = cx + dx,
+            tz = cz + dz;
+          if (m.hasTree(tx, tz) && m.woodFree(tx, tz) && !taken.has(tz * N + tx) && m.landReachable(cx, cz, tx, tz, 1)) return tz * N + tx;
+        }
+    return -1;
+  }
+
+  /**
+   * A rush at home: the Ancient of Woes and the Prosecutors near the seat uproot to meet it, and root again once
+   * it has gone. A hurt ancient eats a tree.
+   */
+  private uproot(hall: Building) {
+    const g = this.g,
+      p = this.p;
+    const near = g.foes(p.team).reduce((n: number, t) => n + this.core.intel.armyOf(t).filter((e) => !e.dead && e.distTo(hall.cx, hall.cz) <= 16 * TILE).length, 0);
+    const walkers = p.units.filter((u) => !u.dead && u.key === 'ancient');
+    if (near >= 4 && walkers.length < 2) {
+      const b = p.buildings.find((x) => (x.key === 'barracks' || x.key === 'tower') && !x.producing && x.distTo(hall.cx, hall.cz) < 18 * TILE && !g.companies.packError(x));
+      if (b) g.companies.pack(b);
+    }
+    for (const w of walkers) {
+      if (w.order.type === 'cast') continue;
+      if (w.hp < w.maxHp * 0.5 && w.mana >= g.manaCost(SPELLS.eattree.mana) && this.eat(w)) continue;
+      if (near >= 2) {
+        if (w.order.type === 'idle') w.command({ type: 'attackMove', x: hall.cx, z: hall.cz });
+        continue;
+      }
+      const key = g.companies.cargo(w);
+      if (!key || w.moving) continue;
+      const spot = this.core.findSpot(key, w.pos.x, w.pos.z, 2, 10);
+      if (spot) g.companies.unpack(w, spot[0], spot[1]);
+    }
+  }
+
+  /** Eat a tree beside it, if there is one. */
+  private eat(u: Unit) {
+    const g = this.g;
+    const tx = toTile(u.pos.x),
+      tz = toTile(u.pos.z);
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++)
+        if (g.map.hasTree(tx + dx, tz + dz)) {
+          u.command({ type: 'cast', spell: 'eattree', x: tc(tx + dx), z: tc(tz + dz) });
+          return true;
+        }
+    return false;
   }
 
   /** The Warden, the druids and the Wild Hunters use what they know. */
@@ -174,22 +242,17 @@ export class WildPlan extends Plan {
   private foes(at: Pt, r: number, team: number) {
     return this.g.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && !this.g.allied(e.team, team) && e.team !== NEUTRAL && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
   }
-  /** Old Rowan, called at the Mother Tree, gathers a far band to a fight; hurt Stoneroots eat a tree. */
-  private rowan() {
+  /** The Priestess of the Gloam, called at the Tree of Grudges, brings the stars down on a clump; hurt Gaunts eat a tree. */
+  private priestess() {
     const p = this.p,
       g = this.g;
-    const rowan = p.units.find((u) => !u.dead && u.key === 'rowan');
-    if (!rowan) {
-      if (p.has('castle') && p.gold >= 2300 && p.oil >= 550 && !this.count('rowan')) this.train('rowan');
-    } else if (rowan.mana >= g.manaCost(SPELLS.recall.mana) && rowan.order.type !== 'cast') {
-      // facing foes it has seen, Rowan gathers a band that is far off (never a band out on a push: that stalled games)
-      const foes = g.foes(rowan.team).reduce((n: number, t) => n + this.core.intel.armyOf(t).filter((e) => !e.dead && e.distTo(rowan.pos.x, rowan.pos.z) <= 10 * TILE).length, 0) >= 6;
-      const far = p.units.filter((u) => !u.dead && u.woods && !u.isWorker && !this.core.committed(u) && u.distTo(rowan.pos.x, rowan.pos.z) > 20 * TILE);
-      if (foes && far.length >= 6) {
-        const x = far.reduce((s, u) => s + u.pos.x, 0) / far.length,
-          z = far.reduce((s, u) => s + u.pos.z, 0) / far.length;
-        rowan.command({ type: 'cast', spell: 'recall', x, z });
-      }
+    const pr = p.units.find((u) => !u.dead && u.key === 'priestess');
+    if (!pr) {
+      if (p.has('castle') && p.gold >= 2300 && p.oil >= 550 && !this.count('priestess')) this.train('priestess');
+    } else if (!pr.hidden && pr.mana >= g.manaCost(SPELLS.starfell.mana) && pr.order.type !== 'cast' && !g.elms.falling(pr)) {
+      const r = SPELLS.starfell.radius! * TILE;
+      const foes = g.foes(pr.team).reduce((n: number, t) => n + this.core.intel.armyOf(t).filter((e) => !e.dead && e.distTo(pr.pos.x, pr.pos.z) <= r - TILE).length, 0);
+      if (foes >= 6) pr.command({ type: 'cast', spell: 'starfell', x: pr.pos.x, z: pr.pos.z });
     }
     for (const u of p.units) {
       if (u.dead || u.key !== 'siege' || u.hp >= u.maxHp * 0.5 || u.mana < g.manaCost(SPELLS.eattree.mana) || u.order.type === 'cast') continue;

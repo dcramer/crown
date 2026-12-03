@@ -141,7 +141,7 @@ function peopleUnits(f: Faction): UnitKey[] {
   const out: UnitKey[] = [];
   for (const b of peopleBuildings(f)) for (const u of buildingDef(f, b).trains ?? []) if (!out.includes(u)) out.push(u);
   out.push('wagon');
-  if (f === 'wild') out.push('treant');
+  if (f === 'wild') out.push('treant', 'ancient');
   return out;
 }
 
@@ -156,7 +156,7 @@ function peopleSpells(f: Faction): SpellKey[] {
   const out = [...FACTION_SPELLS[f]];
   // riders learn their spell at the chapel: a people without one has no rider spell
   if (rides(f) && !out.includes(RIDER_SPELL[f])) out.push(RIDER_SPELL[f]);
-  if (f === 'wild') out.push('awaken');
+  if (f === 'wild') out.push('awaken', 'detonate', 'eattree', 'starfell');
   if (f === 'well') out.push('sluice', 'callstorm');
   return out;
 }
@@ -167,6 +167,9 @@ function casters(f: Faction, s: SpellKey) {
   if (FACTION_SPELLS[f].includes(s)) who.push(link('units', f, 'caster', UNIT_NAMES[f].caster));
   if (rides(f) && RIDER_SPELL[f] === s) who.push(link('research', f, 'paladin', PALADIN_NAMES[f]));
   if (s === 'awaken') who.push(link('units', f, 'warden', UNIT_NAMES[f].warden));
+  if (s === 'detonate') who.push(link('units', f, 'worker', UNIT_NAMES[f].worker));
+  if (s === 'eattree') who.push(link('units', f, 'siege', UNIT_NAMES[f].siege), link('units', f, 'ancient', UNIT_NAMES[f].ancient));
+  if (s === 'starfell') who.push(link('units', f, 'priestess', UNIT_NAMES[f].priestess));
   if (s === 'sluice' || s === 'callstorm') who.push(link('units', f, 'councillor', UNIT_NAMES[f].councillor));
   return who.join(', ');
 }

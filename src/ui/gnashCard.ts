@@ -1,0 +1,87 @@
+/**
+ * The Brotherhood of the Gnash on the console (src/core/Gnash.ts): the Construction Yurt's sidebar on its command card
+ * (buy a building, watch it build, place it), packing the Yurt into a Yak, the power cell in the top bar, and the
+ * words for their own buildings.
+ */
+import type { Game } from '../core/Game';
+import type { Input } from './Input';
+import { hotkeyFor, type Cmd } from './HUD';
+import type { Building } from '../entities/Building';
+import { BUILD_MENU, BUILDING_NAMES, buildingDef, type BuildingKey } from '../core/defs';
+import { GNASH } from '../core/Gnash';
+import { cmdIcon, glyph } from './icons';
+import { peopleCells } from './topbar';
+
+const POWER_ICON = `<svg viewBox="0 0 32 32"><path d="M18 2L6 18h8l-3 12 13-17h-8z" fill="#9be05a" stroke="#1e3a14" stroke-width="1.5" stroke-linejoin="round"/><path d="M18 2l-9 13h4z" fill="#d8ffa8"/></svg>`;
+
+// the power cell: made over drawn, red when the defences have gone quiet
+peopleCells.horn = (base) => [
+  ...base,
+  {
+    id: 'power',
+    icon: POWER_ICON,
+    title: 'Power: drawn, out of what your Yurts and Power Drums make. Short, the Tusla Coils and Obelisks fall silent and everything builds at half speed.',
+    value: (p, g) => `${g.gnash.power[p.team].used} / ${g.gnash.power[p.team].made}`,
+    warn: (p, g) => g.gnash.short(p.team),
+  },
+];
+
+/** What the Gnash's own buildings do, for the tooltip (undefined: the shared words fit). */
+export function gnashDesc(k: BuildingKey): string | undefined {
+  const P = GNASH.power;
+  const d: Partial<Record<BuildingKey, string>> = {
+    hall: `The Construction Yurt. Builds every Gnash building in its sidebar, one at a time, to be placed within ${GNASH.reach} tiles of another of yours. Makes ${P.seat} power. Packs into a Mobile Construction Yak.`,
+    farm: `Feeds four soldiers (+4 supply) and makes ${P.drum} power.`,
+    mineworks: `Seeded by a Drudge on a gold vein. The vein pours out as Bitterium on the ground around it, worth a quarter again; a dry blossom regrows slowly. Infantry standing in it are hurt.`,
+    refinery: 'Takes the Hogvesters\' Bitterium. Comes with one Hogvester. Researches Bitter Blood.',
+    cannontower: `Lightning that leaps through packed ranks, for aether a strike. Draws ${P.draw.cannontower} power.`,
+    guardtower: `A black stone that charges and burns one foe with a violet bolt at long range. Draws ${P.draw.guardtower} power.`,
+    keep: `The Raven Tower: sees far, unlocks the Boar Pens. Draws ${P.draw.keep} power.`,
+  };
+  return d[k];
+}
+
+/** How far the sidebar's building has come, for its button. */
+const pct = (g: Game, team: number) => Math.floor((g.gnash.slot[team]?.progress ?? 0) * 100);
+
+/**
+ * The Yurt's card. With a menu open: the buildings to buy (and Back). Otherwise its own trains and upgrade stay in the
+ * first slots, and these take 3 (basic), 4 (advanced), 5 (place, or cancel what's building) and 7 (pack).
+ * Returns true when it filled the whole card.
+ */
+export function gnashSeatCmds(g: Game, input: Input, b: Building, out: (Cmd | null)[], menu: 'basic' | 'advanced' | null, open: (m: 'basic' | 'advanced' | null) => void): boolean {
+  const team = g.localTeam,
+    p = g.players[team],
+    gn = g.gnash;
+  const slot = gn.slot[team];
+  if (menu) {
+    for (let i = 0; i < 9; i++) out[i] = null;
+    BUILD_MENU.horn[menu].filter((k) => k !== 'mineworks').forEach((k, i) => {
+      const d = buildingDef('horn', k);
+      const missing = p.missing(d.requires);
+      out[i] = {
+        icon: cmdIcon('building', k, 'horn', team),
+        title: k === 'hall' ? 'Build a Mobile Construction Yak' : `Build ${BUILDING_NAMES.horn[k]}`,
+        key: hotkeyFor(BUILDING_NAMES.horn[k], out),
+        cost: d.cost,
+        desc: gnashDesc(k) ?? '',
+        enabled: !missing.length && !slot,
+        reason: missing.length ? `Requires ${missing.map((m) => (m in BUILDING_NAMES.horn ? BUILDING_NAMES.horn[m as BuildingKey] : m)).join(', ')}` : slot ? 'The Yurt is busy' : undefined,
+        run: () => {
+          const err = g.issue({ k: 'yurt', b: b.id, key: k });
+          if (err) g.hud?.message(err, 'warn');
+          open(null);
+        },
+      };
+    });
+    out[8] = { icon: glyph('cancel'), title: 'Back', key: 'Escape', enabled: true, run: () => open(null) };
+    return true;
+  }
+  out[3] = { icon: glyph('build'), title: 'Build Basic Structure', key: 'B', enabled: true, desc: 'The Yurt builds it whole; you place it when it is ready.', run: () => open('basic') };
+  out[4] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, run: () => open('advanced') };
+  const ready = gn.ready(team);
+  if (ready) out[5] = { icon: cmdIcon('building', ready, 'horn', team), title: `Place ${BUILDING_NAMES.horn[ready]}`, key: 'G', enabled: true, desc: `Ready. Put it down within ${GNASH.reach} tiles of another of your buildings.`, run: () => input.setMode({ kind: 'build', key: ready }) };
+  else if (slot) out[5] = { icon: cmdIcon('building', slot.key, 'horn', team), title: `Cancel ${slot.key === 'hall' ? 'the Yak' : BUILDING_NAMES.horn[slot.key]} (${pct(g, team)}%)`, key: 'G', enabled: true, desc: 'Building at the Yurt. Cancelled, it is refunded in full.', run: () => g.issue({ k: 'yurt', b: b.id }) };
+  if (!g.companies.packError(b)) out[7] = { icon: glyph('pack'), title: 'Pack into a Yak', key: 'K', enabled: true, desc: 'Packs into a Mobile Construction Yak in five seconds, to deploy anywhere it can stand. The sidebar waits meanwhile.', run: () => g.issue({ k: 'pack', b: b.id }) };
+  return false;
+}

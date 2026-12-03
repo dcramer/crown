@@ -1155,12 +1155,6 @@ function spillgate(p: Pix, F: number, S: number) {
 // ---------------------------------------------------------------------------
 // Aether pool: what a ley storm leaves by the stones, a shallow bright pool in a rim of wet ground
 
-function pool(p: Pix, F: number) {
-  p.ellipse(8, F + 9, 7, 4, (x, y, nx, ny) => (nx * nx + ny * ny > 0.7 ? 0x2c2a20 : null));
-  p.ellipse(8, F + 9, 6, 3, (x, y, nx, ny) => AETH[nx * -0.5 + ny * -0.8 > 0.35 ? 3 : nx * nx + ny * ny > 0.6 ? 1 : 2]);
-  p.set(6, F + 8, AETH[3]);
-  p.set(10, F + 10, AETH[3]);
-}
 
 // ---------------------------------------------------------------------------
 
@@ -1177,7 +1171,6 @@ export const WELL_HERO: Partial<Record<BuildingKey, Hero>> = {
   workshop: hero(3, 16, golemPit, [{ x: 36, y: 22, kind: 'steam' }]),
   mineworks: hero(3, 30, (p, F, S) => sluiceWorks(p, F, S)),
   conduit: hero(1, 14, (p, F) => conduit(p, F), [{ x: 8, y: 5, kind: 'magic' }]),
-  puddle: hero(1, 0, (p, F) => pool(p, F), [{ x: 8, y: 9, kind: 'magic' }]),
   leywell: hero(2, 14, cistern, [{ x: 16, y: 8, kind: 'magic' }]),
   tower: hero(2, 30, spillgate, [{ x: 16, y: 32, kind: 'magic' }]),
   // (their tower upgrades are Spillgates too: without these they fell through to the Lionguard's)

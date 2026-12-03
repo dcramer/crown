@@ -11,6 +11,7 @@ import { N, TILE, tc } from '../world/GameMap';
 import { srand } from '../core/rng';
 import { dhypot } from '../core/dmath';
 import { free, type Core, type Plan } from './People';
+import { gnashBuild } from '../core/Gnash';
 
 /** What the economy needs from the AI beyond the plan's view of the core. */
 export interface EconomyHost extends Core {
@@ -60,9 +61,8 @@ export class Economy {
     if (!hall) return '';
     const vs = this.veins.map((v) => Math.round(v.distTo(hall.cx, hall.cz) / TILE) + (monstersNear(this.g, v.cx, v.cz, 18) ? 'm' : '')).sort();
     const ss = this.stones.map((v) => Math.round(v.distTo(hall.cx, hall.cz) / TILE) + (monstersNear(this.g, v.cx, v.cz, 18) ? 'm' : '')).sort();
-    const drawers = this.p.units.filter((u) => !u.dead && u.key === 'drawer').length;
     const hs = this.supplyWanted();
-    return `sup:${hs} seats${this.count("hall")} veins[${vs.join(',')}] stones[${ss.join(',')}] guarded${this.guarded ? Math.round(this.guarded.distTo(hall.cx, hall.cz) / TILE) : '-'} bad${this.badSpots.size} drawers${drawers} hallq${hall.queue.map((q) => q.key).join('+')}`;
+    return `sup:${hs} seats${this.count("hall")} veins[${vs.join(',')}] stones[${ss.join(',')}] guarded${this.guarded ? Math.round(this.guarded.distTo(hall.cx, hall.cz) / TILE) : '-'} bad${this.badSpots.size} hallq${hall.queue.map((q) => q.key).join('+')}`;
   }
 
   think() {
@@ -204,6 +204,8 @@ export class Economy {
   /** Send a worker to build: an idle one, else one pulled out of the crew nearest the site. */
   assignBuilder(key: BuildingKey, spot: [number, number]) {
     const p = this.p;
+    // the Gnash build at the Yurt, not with Drudges (Gnash.ts)
+    if (p.faction === 'horn' && key !== 'mineworks') return gnashBuild(this.g, p, key, spot);
     const cx = tc(spot[0]),
       cz = tc(spot[1]);
     let w: Unit | null = null,
