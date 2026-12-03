@@ -1,9 +1,21 @@
 import { mapFor, type MapId, type Theme } from './maps';
 import type { ShiftKind } from '../core/Shifts';
+import { dhypot } from '../core/dmath';
 
 export const N = 256;
 export const TILE = 2;
 export const WORLD = N * TILE;
+
+/**
+ * (x,z) moved `d` world units straight away from the map's middle: behind a hall, alike for every seat. A fixed
+ * "+z of the hall" is behind one seat's hall and in front of its half-turned twin's, toward the fight.
+ */
+export function awayFromMiddle(x: number, z: number, d: number) {
+  const ox = x - WORLD / 2,
+    oz = z - WORLD / 2,
+    l = dhypot(ox, oz) || 1;
+  return { x: x + (ox / l) * d, z: z + (oz / l) * d };
+}
 
 export const enum Ground {
   Grass = 0,

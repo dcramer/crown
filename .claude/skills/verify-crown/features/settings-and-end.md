@@ -6,7 +6,7 @@ Settings opens from the title and from the in-match menu: sound, camera, the int
 
 - `ui-size`: Interface size offers Auto (the default; the screen's height over 1080), 85%, 100%, 125% and 150%. It sets `--ui-scale` on the root; a narrow screen holds it down and says so.
 - `keys`: click a key, press the new one; taking another shortcut's key swaps the two; Reset keys restores every default.
-- `preset`: Hotkeys, Crown (the default: F attacks, X stops, T holds, WASD and the arrows scroll) or Classic (WC2's: A attacks, S stops, H holds, P patrols; the arrows and the screen edge scroll, WASD do nothing). A note under it says what the chosen one means; the card, its tooltips and the field manual and codex's Controls show the live keys (`orderKey` in `src/ui/keybinds.ts`).
+- `preset`: Hotkeys, Standard (the default, every modern RTS's: A attacks, S stops, H holds, P patrols, M moves; the arrows, the screen edge and a middle drag scroll, WASD do nothing) or WASD camera (WASD scroll too; F attacks, X stops, T holds). A note under it says what the chosen one means; the card, its tooltips and the field manual and codex's Controls show the live keys (`orderKey` in `src/ui/keybinds.ts`).
 - `checkboxes`: Scroll at the screen edge and Colour-blind side colours, drawn in the slot look. The colour-blind note says the change waits for the next load.
 - `field-manual`: on a short screen its columns scroll and its title and Close stay on screen.
 - `confirm`: a question (`h2`, ending in `?`) and what it costs (`.confirm-body`); focus starts on Cancel.
@@ -24,7 +24,7 @@ Preconditions: a server launched by this run, and `doctor` OK.
 
 - **Settings from the title.** Run `node $V drive "$RUN" settings-panel`. Steps: `interface size 125%` (`scale` is `1.25`), `select army rebound` (`before` F2, `after` J), `colour-blind ticked`.
 - **The menu's dialogs at 1280×720.** Run `node $V drive "$RUN" menu-dialogs`. Steps: `field manual at 1280×720`, `about from the menu`, `settings from the menu`, `quit asks first` (its title, body and the focused button).
-- **The Classic preset in a battle.** Run `node $V drive "$RUN" classic-keys`. Steps: `Classic chosen in Settings` (the note, the card's keys), `A, H and S pressed`, `W and the up arrow held` (the camera), `Crown's keys again`.
+- **The hotkey presets in a battle.** Run `node $V drive "$RUN" hotkeys`. Steps: `the default keys` (Settings' choice and note, the card's keys), `A, H and S pressed`, `W and the up arrow held` (the camera), `the WASD preset`, `Standard again`.
 - **The end screen.** Run `node $V drive "$RUN" end-screen`. Steps: `end screen` (the tab ids), `banners and key moments` (the raised and fallen banners' names, every moment's line), `last tab`, `an arrow key steps the tabs`, `play again: a fresh battle`.
 
 ## Gotchas
