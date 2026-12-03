@@ -1014,7 +1014,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   priestess: 'Ultimate. The Priestess of the Gloam rides a pale great-cat and shoots from the saddle. She calls Starfell. Only one may ride at a time.',
   bear: 'A Druid of the Clause in bear shape: a thicker hide and a heavier paw, but slower, and too big to hide in the woods or the shade. Shifts back in two seconds.',
   borrowed: "The dead, back for one more fight on Kesk's credit. Forty seconds, then the debt is paid.",
-  colossus: 'A walking stone cathedral with a saint inside. Slow, vast, too heavy for any bridge; its claws crush the light foes about it, and walls are pebbles to it.',
+  colossus: 'A walking bronze giant with a ley core. Slow, vast, too heavy for any bridge; its claws lift light foes and crush them, and walls are pebbles to it.',
   tusker: "The Mammoth Tusker, Tarrag the Mammoth-Wife's war mammoth. It walks through foot soldiers rather than round them, mends itself when left alone, and its drum lifts every blow nearby. Mind the fire. It does.",
   oldtusk: 'Champion. The Prophet Ruk, who taught the clans to eat the bitter crystal. Her drum sets every warrior near her raging. Comes back to the seat ninety seconds after she falls: she has died eleven times, and disputes all of them.',
   hogvester: 'A boar-drawn iron sledge. Fills at a Bitterium field and hauls the crystal to a Refinery. Everybody hunts them, so they are built like a wall.',
