@@ -46,6 +46,8 @@ export interface FigureSpec {
   pack?: Record<View, Part>;
   /** The summoned dead fall to bones: a collapsing heap, then the settled one, drawn on the foot line (no body, no blood). */
   heap?: [Part, Part];
+  /** Seen from behind, the arm heaves the tool up over the head and drives it down with it (not the tool alone). */
+  heave?: boolean;
 }
 
 /** Infantry cell. */
@@ -107,7 +109,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // passing frames were one pose, so a 4-frame walk showed three)
   const handY = torsoY + arm.ay + (act === 'walk' && frame % 4 === 2 ? -1 : 0);
   const handF = { x: cx + hx, y: handY };
-  const handB = { x: cx - 1 - hx, y: handY };
+  const handB = { x: cx - 1 - hx, y: handY + (s.heave && view === 'up' ? [0, -4, 2][swing] ?? 0 : 0) };
   const handS = { x: cx + 3, y: handY };
   const load = carry && s.carry ? (carry === 'lumber' ? s.carry.lumber : s.carry.gold) : null;
 
