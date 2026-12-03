@@ -83,3 +83,24 @@ Much of the SC2 checklist was in place before this pass:
 
   The HUD doesn't show among the parts. Its new work runs on the 0.12 s slow tick, and a key gates every DOM rewrite.
 - **Captures.** `docs/art/production/hud/`, before and after at 1920×1080 and 1366×768 (`tools/audit/hud-states.mjs`).
+
+### Round 2 (2026-12-03, on main after the art director's world-art pushes)
+
+- **Gates.**
+  - `npm run typecheck`: pass.
+  - `npm test`: 211 pass, 0 fail.
+  - `npm run smoke`: pass (164 s).
+  - `determinism:ban`: pass, 82 files.
+  - `sim:boundary`: pass, 91 files.
+  - `tools/determinism.mjs --engines chromium,firefox`: 84 PASS, none failing.
+  - `tools/shell-test.mjs --gpu`: pass.
+  - All 37 verify-crown journeys, including the new `production-tab`, `building-queues` and `field-bars`.
+- **Perf.** `perf-scene --night --uncapped`, five runs a build against main's build. The box was at load 23–38, so runs of the same build swung fivefold:
+
+  | Build | Mean fps | Main thread | Draws |
+  |---|---|---|---|
+  | main | ≈530 | ≈2.7 ms | ≤112 |
+  | this | ≈515 | ≈2.3 ms | ≤105 |
+
+  "HUD & minimap" measured 0.06–0.29 ms here against 0.15–0.19 ms on main. No measurable change, and a crowd's selection no longer adds a LineSegments per unit.
+- **Captures.** Every `hud-states.mjs` state, now eleven with the explored minimap, building queues and the folded tab, for four peoples at 1366×768, 1920×1080 and 2560×1440. Nothing clips. A selection of them is in `docs/art/production/hud/r2-*`.
