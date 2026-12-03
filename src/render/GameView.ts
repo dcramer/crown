@@ -108,7 +108,13 @@ export class GameView {
     if (g.companies.company.active) this.gunsmoke.frame(g.combat.flying, g.fog, this.fx);
     this.props.frame(vdt);
     this.haulage.frame(vdt);
-    // the ground in view, in tiles (the painting lies flat: its rows are the view's rows)
+    this.fogView.refresh();
+    // crowds and the 1× view mark a selected unit by its thin bar (ui/fieldBars.ts) instead of a bracket box
+    this.looks.compact = this.renderer.scale <= 1 || g.selection.length > 24;
+    this.looks.wide = this.renderer.scale <= 1;
+    this.rig.update(dt, g.state !== 'paused');
+    // the ground in view, in tiles (the painting lies flat: its rows are the view's rows), once the rig has placed
+    // the camera: before it, a game's first frame painted wherever the camera stood before the rig's jump
     const cam = this.camera,
       tv = this.terrainView;
     tv.x0 = (cam.cx - cam.viewW / 2) / TILE;
@@ -116,11 +122,6 @@ export class GameView {
     tv.y0 = (cam.cz - cam.viewH / 2) / TILE;
     tv.y1 = (cam.cz + cam.viewH / 2) / TILE;
     this.terrain.update(performance.now() / 1000, tv);
-    this.fogView.refresh();
-    // crowds and the 1× view mark a selected unit by its thin bar (ui/fieldBars.ts) instead of a bracket box
-    this.looks.compact = this.renderer.scale <= 1 || g.selection.length > 24;
-    this.looks.wide = this.renderer.scale <= 1;
-    this.rig.update(dt, g.state !== 'paused');
     this.renderer.updateShadow(this.rig.focus, this.rig.currentZoom);
     this.sound.listener.x = this.rig.focus.x;
     this.sound.listener.z = this.rig.focus.z;

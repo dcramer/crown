@@ -151,6 +151,8 @@ export function mountViewer(g: Game, pb: Playback, rec: Stored, reopen: (frame: 
       }
       driver.busy = false;
       el.classList.remove('seeking');
+      // the next frame paints all the ground in view (the seek ran on without drawing, and its yards and paths landed)
+      g.view?.terrain.rush();
       if (g.frameNo >= end) finish();
     } finally {
       seeking = false;

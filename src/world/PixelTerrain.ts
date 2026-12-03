@@ -2911,7 +2911,9 @@ export class PixelTerrain {
                       ? HIGH.marsh[0]
                       : g === Ground.Bridge
                         ? HIGH.timber[2]
-                        : GROUND.meadow[1 + ((tx * 7 + tz * 3) & 1)];
+                        : // the painting's own broad swards, lighter and darker, sampled at the tile's middle (every
+                          // other tile a shade apart was a checkerboard wherever the view got ahead of the painter)
+                          GROUND.meadow[this.noise(this.noiseB, (tx * TPX + 8) * 0.5 + 211, (tz * TPX + 8) * 0.5 + 97) > 0.5 ? 2 : 1];
         const v = this.tone ? toned(c, m.trees[i] ? 2 : g === Ground.Water || g === Ground.Shallow ? 1 : 0) : abgr(c);
         for (let y = 0; y < TPX; y++) {
           const o = (tz * TPX + y) * SIZE + tx * TPX;
@@ -2948,28 +2950,61 @@ export class PixelTerrain {
   /** Frames drawn: the first paints its whole view (under the loader); later ones a share, so a jump doesn't stall. */
   private frames = 0;
 
+  /**
+   * Paint the whole of the next frame's view at once, as the first frame does, and the background outward from it:
+   * after a replay's seek, which ran on without drawing and may have left the view on ground not painted yet.
+   */
+  rush() {
+    this.frames = 0;
+  }
+
   /** A frame: the chunks in view painted now if they aren't yet, then the background's share. `view` in tiles. */
   update(t: number, view?: Rect) {
     this.uniforms.uTime.value = t;
-    const t0 = performance.now(),
-      first = this.frames++ === 0;
-    if (view)
-      for (let cz = Math.max(0, Math.floor(view.y0 / CH)); cz <= Math.min(CN - 1, Math.floor(view.y1 / CH)); cz++)
-        for (let cx = Math.max(0, Math.floor(view.x0 / CH)); cx <= Math.min(CN - 1, Math.floor(view.x1 / CH)); cx++) {
-          const i = cz * CN + cx;
-          if (this.paintedChunk[i] || (!first && performance.now() - t0 > 12)) continue;
-          this.paintedChunk[i] = 1;
-          const R = { x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX };
-          this.repaint(R);
-          this.upload(R);
-          this.painted++;
-        }
+    const first = this.frames++ === 0;
+    if (view) {
+      if (first) this.focusOn((view.x0 + view.x1) / 2, (view.y0 + view.y1) / 2);
+      this.paintView(view, first ? Infinity : 12);
+    }
     this.paintSome(5);
     this.paintEdits(1);
     if (this.dirty) {
       this.upload(this.dirty);
       this.dirty = null;
     }
+  }
+
+  /**
+   * The chunks in view not painted yet, for up to `budgetMs`, in rings out from the view's middle: in row order a
+   * jump's first frames painted the top of the screen and left the middle in underpaint.
+   */
+  private paintView(view: Rect, budgetMs: number) {
+    const cx0 = Math.max(0, Math.floor(view.x0 / CH)),
+      cx1 = Math.min(CN - 1, Math.floor(view.x1 / CH)),
+      cz0 = Math.max(0, Math.floor(view.y0 / CH)),
+      cz1 = Math.min(CN - 1, Math.floor(view.y1 / CH));
+    let left = false;
+    for (let cz = cz0; cz <= cz1 && !left; cz++) for (let cx = cx0; cx <= cx1; cx++) if (!this.paintedChunk[cz * CN + cx]) left = true;
+    if (!left) return;
+    const t0 = performance.now(),
+      mx = (cx0 + cx1) >> 1,
+      mz = (cz0 + cz1) >> 1,
+      reach = Math.max(mx - cx0, cx1 - mx, mz - cz0, cz1 - mz);
+    for (let r = 0; r <= reach; r++)
+      for (let cz = Math.max(cz0, mz - r); cz <= Math.min(cz1, mz + r); cz++) {
+        const rim = cz === mz - r || cz === mz + r;
+        for (let cx = Math.max(cx0, mx - r); cx <= Math.min(cx1, mx + r); cx++) {
+          if (!rim && cx !== mx - r && cx !== mx + r) continue;
+          const i = cz * CN + cx;
+          if (this.paintedChunk[i]) continue;
+          if (performance.now() - t0 > budgetMs) return;
+          this.paintedChunk[i] = 1;
+          const R = { x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX };
+          this.repaint(R);
+          this.upload(R);
+          this.painted++;
+        }
+      }
   }
 
   private upload(R: Rect) {
