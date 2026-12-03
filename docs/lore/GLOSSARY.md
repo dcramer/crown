@@ -37,7 +37,7 @@ file.
 | `mineworks` | Mine Works / Bitter Blossom (the Gnash) / Entangled Vein (Night Elms) | **Keep** | **mine works** (plural form, like "ironworks") / **Bitter Blossom** / **Entangled Vein** | Staffed by workers (Whisps, for the Night Elms). A worked-out vein "runs thin". |
 | **Bitterium** | The Gnash's green crystal, grown from a gold vein by a Bitter Blossom | **New** | **Bitterium** (no article: "Bitterium on the road") | Hauled by Hogvesters to the Bitterium Refinery; hurts infantry who stand in it. |
 | `leystone` | Ley Stones | **Keep** | **ley stones** | Wellwright standing stones where aether pools. Build a well on them. |
-| `leywell` | Ley Well / Spirit Stones (Tuskborn) / Wellspring (Night Elms) | **Keep Ley Well and Wellspring; rename Spirit Stones** | **Ley Well** / **Spirit Well** / **Wellspring** | "Spirit Stones" sits on top of "Ley Stones" and reads as the same thing. "Spirit Well" keeps the Tuskborn flavour (their dead are warmed by it) and says what it is. The Night Elms' ley well was the Moonwell until the Moonwell became their farm. |
+| `leywell` | Ley Well / Spirit Stones (the Gnash) / Wellspring (Night Elms) | **Keep Ley Well and Wellspring; rename Spirit Stones** | **Ley Well** / **Spirit Well** / **Wellspring** | "Spirit Stones" sits on top of "Ley Stones" and reads as the same thing. "Spirit Well" keeps the Tuskborn flavour (their dead are warmed by it) and says what it is. The Night Elms' ley well was the Moonwell until the Moonwell became their farm. |
 | *(ley lines)* | — | **Lore** | **the ley** | The cracks aether rises through. "Ley" is always lower case except at the start of a sentence. |
 | `village` | Village | **Keep** | **village** | A village **swears fealty** when claimed and **pays tribute**. When it changes hands, it now **pays the enemy**. |
 | `wagon` | Tribute Wagon / Tribute Cart | **Keep** | **tribute wagon** / **tribute cart** | |
@@ -71,29 +71,29 @@ future veterancy, hero or upgrade system, and for tooltips that want flavour.
 | Term | Meaning | Where to use |
 |---|---|---|
 | **aether** | Raw magic; the world's leftover firing-heat. | Resource, caster pool, flavour. |
-| **essence** | A stone of set aether with an aspect (Lion, Frost, Tusk…). Swallowed, cut in or planted to awaken. | Hero backstories, relic text, a future essence pickup. Peoples' own words: Lionguard *grace*, Tuskborn *tooth*, Night Elms *seed*. |
+| **essence** | A stone of set aether with an aspect (Lion, Frost, Tusk…). Swallowed, cut in or planted to awaken. | Hero backstories, relic text, a future essence pickup. Peoples' own words: the Empire's *grace*, the Brotherhood's *tooth*, Night Elms *seed*. |
 | **awaken / awakened** | Take an essence and become able to hold and spend aether. | Lore, unit descriptions ("an awakened knight"). |
 | **unlit** | Not awakened. Most people. | Lore and descriptions of levy troops. |
 | **drained** | A caster with no aether left. | The "can't cast" reason: "Too drained". |
 | **burn** | To draw and spend aether; how bearers grow in rank. | Lore, and a future veterancy system ("burned enough to rank up"). |
 | **Iron, Bronze, Silver, Gold, Diamond** | The five ranks, lowest to highest. Used for people *and* monsters. | A future veterancy system (a unit that survives enough fights goes Iron → Bronze), monster tooltips ("Bronze-rank"), hero titles. Never "level", never "tier". |
 | **twice-woken**, **thrice-woken** | Bearers of two or three essences. | Hero lore only. |
-| **learned / given / grown magic** | Lionguard magi / god-given (paladins, hexers' rites) / Night Elm druids. | Manual and descriptions. |
+| **learned / given / grown magic** | The Arcanum's magi, the Undrunk / god-given (Monks, paladins, the Blackened Hand's rites) / Night Elm druids. | Manual and descriptions. |
 | **quicken** | What sour aether does to beasts and stone: makes monsters. | Monster descriptions. |
 | **wed / wedding** | Two essences in one bearer setting a third aspect by themselves (Lion and Oath wed into Throne). | Hero lore, future champion upgrades. |
 | **heartstone** | The knot of set aether a dead monster leaves where its heart was; proof of a kill, burned for rank. | Bounty notices ("A heartstone: 60 gold"), monster tooltips. |
-| **pennyweight** | A tiny, weak essence from a lair-runt. | Free Companies text. |
+| **pennyweight** | A tiny, weak essence from a lair-runt. | Company of Zeroes text. |
 | **chip**, **slab** | Ley crystal as the coin of the awakened: a fingernail's worth; a hundred in a brick. | Flavour and prices for magic. |
 | **fold** | A lair (or a forest, like the Hush) bigger inside than out. | Lair tooltips; a future fold map feature. |
 | **rime**, **chill**, **frozen** | Rimeswarm: the frost crust their buildings spread; the slow their blows stack; the hold at three stacks on rime. | Rimeswarm tooltips and notices. |
 | **the Thinning** | The sky-skin wearing thin as magic is spent; the Rimeswarm feed on it. | Rimeswarm economy text. |
-| **powered**, **the grid**, **conduit** | Wellwrought: a building near a live node works; one cut off goes dark. | Wellwrought tooltips ("Unpowered: build a Conduit within 6 tiles"). |
-| **bounty**, **shares** | Free Companies: gold paid per kill; their rank by kills (Iron, Bronze, Silver). | Free Companies tooltips. |
+| **powered**, **the grid**, **conduit** | The Supreme Council: a building near a live node works; one cut off goes dark. | Council tooltips ("Unpowered: build a Conduit within 6 tiles"). |
+| **bounty**, **shares** | The Company of Zeroes: gold paid per kill; their rank by kills (Iron, Bronze, Silver). | Company tooltips. |
 
-Each people's names for the ranks are in their own file (Tuskborn: pale, blooded, redhand,
+Each people's names for the ranks are in their own file (the Gnash: pale, blooded, redhand,
 bloodsworn, old tusk, drumheart; Night Elms: unrooted, sapling, greenwood, oakheart, old growth,
-heartwood; Wellwrought: rubble, coursed, dressed, keyed, capstone, crowned; Rimeswarm: warm,
-frosted, rimed, hollowed, sunless, the Mouth's own; Free Companies: day-hire, half-share, full
+heartwood; the Council: rubble, coursed, dressed, keyed, capstone, crowned; Rimeswarm: warm,
+frosted, rimed, hollowed, sunless, the Mouth's own; the Company: day-hire, half-share, full
 share, double share, captain's share, the whole ledger). Use the common names in UI and the
 people's own in their voice lines.
 
@@ -135,10 +135,10 @@ mechanic's name unless a building or spell is already named for them.
 
 | Name | Who | In game |
 |---|---|---|
-| **Aurel, the Sworn Sun** | Lionguard god of light and oaths. | Chapel of Light, Sun's Mercy, Paladin Order. |
-| **Saint Wenna of the Wick** | Lionguard saint of lanterns and night watches. | Lanterns *(planned)*. |
-| **Ghura, the Red Mother** | Tuskborn mother-god of blood and kin. | Altar of Blood, Blood Oath, Bloodrage. |
-| **Kesk, the Lender** | God of death and debts; patron of hexers. | Kesk's Loan (necromancy: the Borrowed Dead), Kesk's Flies. |
+| **Aurel, the Sworn Sun** | The Empire's god of light and oaths. | Chapel of Light, Sun's Mercy, Paladin Order. |
+| **Saint Wenna of the Wick** | The Empire's saint of lanterns and night watches. | The watch towers' lamps. |
+| **Ghura, the Red Mother** | The Brotherhood's mother-god of blood and kin. | Altar of Blood, Bloodrage, the Blood Drum. |
+| **Kesk, the Lender** | God of death and debts; patron of the Blackened Hand. | Kesk's Loan (necromancy: the Borrowed Dead), Kesk's Flies. |
 | **Orm, the Tally** | God of coin, mines and contracts. His priests are **tallymen**. | Gold, tribute. |
 | **Thurl, the Warden of the Sky** | Storm god who fights the Cold. | Ley storms. |
 | **The Gloaming Hart** | The Night Elms' not-a-god of the Gloam, the long dark. | The Priestess of the Gloam, Starfell, Moonwells, the Altar of Elderly. |
@@ -150,17 +150,17 @@ mechanic's name unless a building or spell is already named for them.
 
 | Term | Status | Use |
 |---|---|---|
-| **the Lionguard** (`crown`) | **Keep** | The people and army of the kingdom of **Wendmere**. Adjective: Lionguard ("a Lionguard knight"). |
-| **the Tuskborn** (`horn`) | **Keep** (lore) / **the Brotherhood of the Gnash** (in play) | The tusked clans of **the Gnash**, behind the Prophet Ruk as one Brotherhood. Singular "a Tuskborn"; short "the Gnash". Never "orc". |
-| **the Night Elms** (`wild`) | **Rename** (was the Thornwild) | The forest covenant of **the Hush**, the old wood that walks after dark. Singular "a Night Elm"; adjective "Night Elm" ("a Night Elm archer"). Never "elf", never "night elves". |
-| **the Wellwrought** (`well`) | **Planned** | The Wellwrights' constructs (**wrought**) and the few Wellwrights who refused to drink the Crown (**the Undrunk**). Never "golems" as a people; the Cistern Golem is one machine. |
-| **the Rimeswarm** (`rime`) | Built | The clan of **the White Stair**, above the Gnash's Cold Stair, who gave their warmth to a Mouth (**the Overmaw**) and are hatched again from its **Maws** as **larvae**. Called the Rimebound until 2026-12-01. Never "undead", "ice elves" or "zerg". |
-| **the Free Companies** (`coin`) | **Planned** | Lairbreaker companies under Orm's charter. Singular "a company"; a soldier is "a companyman" or "a sellsword". |
-| The player (Wellwrought / Rimeswarm / Free Companies) | **Planned** | **Keeper** / **the Speaker** / **Paymaster** ("boss"). |
-| The player (Lionguard) | **Lore** | **Marshal**, addressed as "my lord". |
-| The player (Tuskborn) | **Lore** | **Warlord**, addressed as "warlord" or "chief". |
+| **the Empire of Ages** (`crown`) | **In play** (was the Lionguard) | Wendmere's sworn kingdom, which counts its history in Ages. Short "the Empire"; adjective "Empire" ("an Empire knight"). The kingdom is still **Wendmere**. |
+| **the Brotherhood of the Gnash** (`horn`) | **In play** (was the Tuskborn) | The tusked clans of **the Gnash** mountains, behind the Prophet Ruk as one Brotherhood. Short "the Gnash" or "the Brotherhood"; one of them is "a brother" or "a sister". Never "orc". |
+| **the Night Elms** (`wild`) | **In play** (was the Thornwild) | The forest covenant of **the Hush**, the old wood that walks after dark. Singular "a Night Elm"; adjective "Night Elm" ("a Night Elm archer"). Never "elf", never "night elves". |
+| **the Supreme Council** (`well`) | **In play** (was the Wellwrought) | The Undrunk's last council (Supreme Councillor Ashlar, the one who sits) and the Wellwrights' constructs (**wrought**). Short "the Council". Never "golems" as a people; the Fat Golem is one machine. |
+| **the Rimeswarm** (`rime`) | **In play** (was the Rimebound) | The clan of **the White Stair**, above the Gnash's Cold Stair, who gave their warmth to a Mouth (**the Overmaw**) and are hatched again from its **Maws** as **larvae**. Never "undead", "ice elves" or "zerg". |
+| **the Company of Zeroes** (`coin`) | **In play** (was the Free Companies) | Lairbreaker companies under Orm's charter, fighting by the squad. Short "the Company"; a soldier is "a companyman" or "a sellsword"; a day-hire is "a zero". |
+| The player (Supreme Council / Rimeswarm / Company of Zeroes) | **Lore** | **Keeper** / **the Speaker** / **Paymaster** ("boss"). |
+| The player (Empire of Ages) | **Lore** | **Marshal**, addressed as "my lord". |
+| The player (the Gnash) | **Lore** | **Warlord**, addressed as "warlord" or "chief". |
 | The player (Night Elms) | **Lore** | **Warden**, as the game's voice lines have it ("Yes, Warden?"). Not the same as the Green Warden, the hero. |
-| Heroes | **Lore** | **the Green Warden** and **the Priestess of the Gloam** (Night Elms, in game), **the Lion Knight** (Lionguard, planned), **the Prophet Ruk** (the Gnash, in game; once the Old Tusk). The Green Warden's UNIT_DESC opens with "Hero.": fine as a class label there, but prefer "champion" in running text. Call the class "champion" in UI text, not "hero". |
+| Heroes | **Lore** | **the Green Warden** and **the Priestess of the Gloam** (Night Elms), **Dame Isolde, the Maid of Wendmere** (the Empire), **the Prophet Ruk** (the Gnash), **Supreme Councillor Ashlar** (the Council), **Hild, Queen of Shards** (the Rimeswarm), **Captain Nell Fourteen-Shares** (the Company). The Green Warden's UNIT_DESC opens with "Hero.": fine as a class label there, but prefer "champion" in running text. Call the class "champion" in UI text, not "hero". |
 | **lairbreaker** | **Lore** | Sellswords who clear lairs. Future neutral units. |
 | **villagers**, **sworn villages** | **Lore** | Vale folk who pay whoever protects them. |
 
@@ -194,8 +194,8 @@ These hold for **labels and mechanics text** (buttons, stats, tooltips' first se
 | lumber, wood (as a resource), chop | *(nothing)* | Retired. |
 | food | supply | One word for one thing. |
 | mana | aether; "drained" when empty | One substance. |
-| mage, wizard | magus / magi (Lionguard), hexer (Tuskborn), druid (Night Elms) | Each people names its own casters. |
-| orc, goblin, elf, fairy, wisp | Tuskborn, Night Elms, fey, Whisp | Ours, not stock. |
+| mage, wizard | Monk (the Empire), the Blackened Hand (the Gnash), druid (Night Elms), Defroster (the Rimeswarm), Tallyman (the Company) | Each people names its own casters. |
+| orc, goblin, elf, fairy, wisp | the Gnash, Night Elms, fey, Whisp | Ours, not stock. |
 | level, level up, XP, tier (of a unit) | rank, Iron/Bronze/…, "ranks up" | The world's ladder. ("Tier" is fine for buildings and in design docs.) |
 | hero | champion (or the hero's title) | Fits the voice. |
 | spawn, mob, aggro, DPS, HP | appear/arrive, monster/brood, attack, damage, health | Developer words. |

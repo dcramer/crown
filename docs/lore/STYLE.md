@@ -4,6 +4,12 @@ How in-game text should sound: unit voice lines, notifications, tooltips, menus 
 manual. The world is in [WORLD.md](WORLD.md), the words are in [GLOSSARY.md](GLOSSARY.md), and
 each people's voice is in its own file.
 
+**The peoples' names changed (2026-12-01/02).** Examples below that name the Lionguard, the Tuskborn, the
+Thornwild, the Wellwrought, the Rimebound or the Free Companies were written before the redesign; in
+new text they are the Empire of Ages, the Brotherhood of the Gnash, the Night Elms, the Supreme
+Council, the Rimeswarm and the Company of Zeroes ([GLOSSARY.md](GLOSSARY.md) §6). Each people's
+current voice is in its own file.
+
 The rewrites in §6 and the manual in §7 have been applied to the game; [STORY.md](STORY.md) has the
 final copy and [NAMES.md](NAMES.md) every name. Units no longer speak: they answer with wordless
 calls (`src/audio/calls.ts`), so the voice lines below are a guide to how each people talks in
