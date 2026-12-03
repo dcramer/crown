@@ -2306,12 +2306,22 @@ const JOURNEYS = {
     await page.mouse.move(w / 2, h / 3);
     await page.waitForTimeout(1200);
     const open = () => page.evaluate(() => !!window.game.hud.warTable?.open);
-    const wheelOut = async () => {
-      for (let i = 0; i < 12 && !(await open()); i++) {
-        await page.mouse.wheel(0, 120);
-        await page.waitForTimeout(150);
-      }
-    };
+    // the steps run in the page, 150 ms apart: driven one round trip at a time, a loaded box spaced them over a
+    // second apart, so the game took 1x as the zoom the player rested at (CameraRig.restView) and the checks failed
+    const wheelOut = () =>
+      page.evaluate(
+        ([x, y]) =>
+          new Promise((done) => {
+            let i = 0;
+            const step = () => {
+              if (window.game.hud.warTable?.open || i++ >= 12) return done();
+              document.elementFromPoint(x, y)?.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+              setTimeout(step, 150);
+            };
+            step();
+          }),
+        [w / 2, h / 3],
+      );
     const at = await cam(page);
     j.expect(at.scale === zoom0, `the battle opens at its default zoom (${at.scale}, want ${zoom0} at ${w}x${h})`);
     // the minimap: home bright, a block far from home (unexplored) near black, as the field shows it
