@@ -5,7 +5,8 @@
  * fights, a few heavy wrought that wait at home for a ley storm and strike in it, Ashlar kept home building
  * (and re-woken when she falls), and the Undrunk warding, siphoning and pulling foes into a knot.
  */
-import { buildingDef, isSeat, NEUTRAL, RESEARCH, type BuildingKey, type UnitKey } from '../core/defs';
+import { FOUNDRY, foundryError, foundryOf } from '../core/Foundry';
+import { buildingDef, isSeat, NEUTRAL, RESEARCH, unitDef, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Team } from '../core/defs';
 import type { Building } from '../entities/Building';
@@ -58,6 +59,7 @@ export class WellPlan extends Plan {
     if (!hall) return;
     this.refine();
     this.mark();
+    this.forge();
     this.extendGrid(hall);
     this.assist();
     this.mend(hall);
@@ -87,6 +89,16 @@ export class WellPlan extends Plan {
       r = RESEARCH.exactor2;
     if (!p.meets(r.requires) || !this.core.canSpend(r.cost)) return;
     p.buildings.find((b) => !b.dead && b.built && b.key === 'mineworks' && !b.mark2 && !b.queue.length && b.gold > 8000)?.enqueue('research', 'exactor2');
+  }
+
+  /** Each Fat Golem keeps one unit building as it walks with the army: foot mostly, a Strider now and then. */
+  private forge() {
+    const p = this.p;
+    for (const u of p.units) {
+      if (u.dead || u.key !== 'golem' || foundryOf(u).length) continue;
+      const can = FOUNDRY.trains.filter((k) => !foundryError(u, k) && this.core.canSpend(unitDef(p.faction, k).cost));
+      if (can.length) this.g.apply(p.team, { k: 'foundry', u: u.id, key: can[Math.floor(srand() * can.length)] });
+    }
   }
 
   private ashlar() {

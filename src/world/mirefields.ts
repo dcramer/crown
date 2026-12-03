@@ -20,7 +20,7 @@ const reflTile = ([x, z]: P, s: number): P => [M - z - s + 1, M - x - s + 1];
 const both = (ps: P[]): P[] => ps.flatMap((p) => [p, refl(p)]);
 const bothR = (ws: [number, number, number][]) => ws.flatMap(([x, z, r]): [number, number, number][] => [[x, z, r], [...refl([x, z]), r]]);
 
-const WEST = { start: [14, 116] as P, vein: [16, 104] as P, ley: [4, 130] as P };
+const WEST = { start: [14, 116] as P, vein: [16, 104] as P, ley: [4, 130] as P, seam: [34, 108] as P };
 
 const MIREFIELDS: DuelSpec = {
   river: null,
@@ -51,9 +51,9 @@ const MIREFIELDS: DuelSpec = {
     ] as [number, number, number][]).flatMap(([x, z, r]): [number, number, number][] => [[x, z, r], [...refl([x, z]), r]]),
   ],
   seats: [
-    { start: [32, 220], vein: [44, 209], ley: [20, 234], village: [54, 199] }, // the corner hall, on the line (each its own reflection)
-    { start: WEST.start, vein: WEST.vein, ley: WEST.ley },
-    { start: reflTile(WEST.start, 4), vein: reflTile(WEST.vein, 3), ley: reflTile(WEST.ley, 2) },
+    { start: [32, 220], vein: [44, 209], ley: [20, 234], seam: [58, 195] }, // the corner hall, on the line (each its own reflection)
+    { start: WEST.start, vein: WEST.vein, ley: WEST.ley, seam: WEST.seam },
+    { start: reflTile(WEST.start, 4), vein: reflTile(WEST.vein, 3), ley: reflTile(WEST.ley, 2), seam: reflTile(WEST.seam, 3) },
   ],
   plateaus: [],
   picks: { natural: 3, lanes: 4, villages: 6, leys: 3, ruins: 6 },

@@ -15,6 +15,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { setRefining } from './Well';
+import { foundryCancel, foundryQueue } from './Foundry';
 import { SKILLS, type Skill } from './Nell';
 import { CONTRACTS, type ContractKey } from './Company';
 import { pester } from './Sheep';
@@ -75,9 +76,11 @@ export type Command =
   /** Rimebound: call the Mouth's Hand down over a Rime Spire; the Speaker slaps their own units (Rime.ts). */
   | { k: 'callHand'; b: number }
   | { k: 'slap'; u: number[] }
-  /** Rimeswarm: spin these units into their morphs; burrow them, or bring them up (Swarm.ts). */
+  /** Rimeswarm: spin these units into their morphs (a Night Elm druid: bear shape and back, Elms.ts); burrow them, or bring them up (Swarm.ts). */
   | { k: 'morph'; u: number[] }
   | { k: 'burrow'; u: number[]; on: 0 | 1 }
+  /** Supreme Council: the Fat Golem `u` builds a unit as it walks (no key: drop its last order) (Foundry.ts). */
+  | { k: 'foundry'; u: number; key?: UnitKey }
   /** Empire of Ages: ring the Town Sentry's bell (Villeins in), or ring it again (out) (Lionguard.ts). */
   | { k: 'bell'; b: number }
   | { k: 'surrender' }
@@ -134,6 +137,7 @@ const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
   slap: (c) => ints(c.u),
   morph: (c) => ints(c.u),
   burrow: (c) => ints(c.u) && flag(c.on),
+  foundry: (c) => int(c.u) && opt(key(UNITS))(c.key),
   bell: (c) => int(c.b),
   surrender: () => true,
   buy: (c) => int(c.p) && key(WARES)(c.w) && (c.x === undefined && c.z === undefined ? true : at(c)),
@@ -348,7 +352,8 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     case 'morph': {
       let err: string | null = null;
-      for (const u of units(c.u)) err = g.swarm.morph(u) ?? err;
+      // the Rimeswarm's cocoons; a Night Elm Druid of the Clause's bear shape (Elms.ts)
+      for (const u of units(c.u)) err = (u.faction === 'wild' ? g.elms.shift(u) : g.swarm.morph(u)) ?? err;
       return err;
     }
     case 'bell': {
@@ -361,6 +366,13 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
         else g.swarm.unburrow(u);
       }
       return null;
+    case 'foundry': {
+      const u = own(c.u, Unit);
+      if (!u) return null;
+      if (c.key) return foundryQueue(u, c.key);
+      foundryCancel(u);
+      return null;
+    }
     case 'surrender':
       g.surrender(team);
       return null;

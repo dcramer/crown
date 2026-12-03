@@ -174,7 +174,8 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   // 1c: a staged fight at night where hiding matters: Night Elm sentinels and druids wait in a wood and in
   // Shademeld on open ground, Lionguard soldiers march in. A Moonwell mends them, a Whisp rests in the trees and
   // another detonates among a magus's escort, the Ancient of Woes uproots and roots again, the Priestess calls
-  // Starfell, a hurt Gaunt eats a tree and two Hauntresses' glaives leap through the marchers. Both runs stage it
+  // Starfell, a hurt Gaunt eats a tree and two Hauntresses' glaives leap through the marchers. Two druids take bear
+  // shape (a Tree of Aches stands) and one shifts back; a Hippogriff meets a Skyhawk overhead. Both runs stage it
   // alike; one watches as side 0, the other as side 1.
   const ambush = (g: Game) => {
     g.time = Game.DAY.day + Game.DAY.dusk + 2;
@@ -196,7 +197,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     for (let i = 0; i < 12; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 0, 'crown', tc(tx - 10 + (i % 4)), tc(tz + Math.floor(i / 4) - 1));
     // in Shademeld on the open ground to the wood's south, a Moonwell behind them, a Whisp in the trees
     for (let i = 0; i < 4; i++) g.spawnUnit('ranged', 1, 'wild', tc(tx - 4 + i), tc(tz + 6)).hp = 30;
-    const place = (k: 'farm' | 'barracks', x: number, z: number) => {
+    const place = (k: 'farm' | 'barracks' | 'keep', x: number, z: number) => {
       for (let r = 0; r < 10; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (g.canPlace(1, k, x + dx, z + dz)) return void g.spawnBuilding(k, 1, 'wild', x + dx, z + dz, true);
     };
     place('farm', tx, tz + 9);
@@ -212,6 +213,9 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     const st = g.spawnUnit('siege', 1, 'wild', tc(tx + 3), tc(tz + 3));
     st.mana = 100;
     st.hp = st.maxHp * 0.4;
+    place('keep', tx + 14, tz + 4);
+    g.spawnUnit('air', 1, 'wild', tc(tx + 2), tc(tz - 6));
+    g.spawnUnit('air', 0, 'crown', tc(tx - 6), tc(tz - 6));
   };
   const charge = (g: Game) => {
     const elms = g.players[1];
@@ -227,6 +231,8 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     if (g.frameNo === 400 && ancient) g.apply(1, { k: 'unpack', u: [ancient.id], tx: Math.floor(ancient.pos.x / 2) - 1, tz: Math.floor(ancient.pos.z / 2) + 2 });
     if (g.frameNo === 240 && priestess) g.apply(1, orderCmd([priestess], { type: 'cast', spell: 'starfell', x: priestess.pos.x, z: priestess.pos.z }));
     if (g.frameNo === 60 && stone) g.apply(1, orderCmd([stone], { type: 'cast', spell: 'eattree', x: stone.pos.x - 2, z: stone.pos.z - 2 }));
+    if (g.frameNo === 90) g.apply(1, { k: 'morph', u: elms.units.filter((u) => !u.dead && u.key === 'melee').slice(0, 2).map((u) => u.id) });
+    if (g.frameNo === 300) g.apply(1, { k: 'morph', u: elms.units.filter((u) => !u.dead && u.key === 'bear').slice(0, 1).map((u) => u.id) });
     if (g.frameNo !== 30) return;
     const mine = g.players[0].units.filter((u) => !u.dead && !u.isWorker && u.def.basic + u.def.piercing > 0);
     const foe = g.players[1].units.find((u) => !u.dead && u.faction === 'wild' && !u.isWorker);
@@ -599,6 +605,8 @@ function gridStage() {
         break;
       }
     for (let i = 0; i < 2; i++) g.spawnUnit('ranged', 1, 'crown', hall.cx + 18 + i, hall.cz + 12);
+    // a Fat Golem to build Mech Masons on the move (Foundry.ts)
+    g.spawnUnit('golem', 0, 'well', hall.cx - 6, hall.cz + 10);
     // a Cistern of its own (on open ground: the check needs one to refine, not its ley stone)
     for (let r = 6; r < 14; r++)
       if (g.canPlace(0, 'barracks', hall.tx - r, hall.tz)) {
@@ -616,6 +624,12 @@ function gridStage() {
     const tender = p.units.find((u) => u.key === 'worker' && !u.dead && !u.hidden);
     const hurt = p.units.find((u) => u.key === 'melee' && u.hp < u.maxHp);
     if (f === 40 && tender && hurt) g.apply(0, orderCmd([tender], { type: 'mend', target: hurt }));
+    const golem = p.units.find((u) => u.key === 'golem' && !u.dead);
+    if (f === 30 && golem) {
+      for (let i = 0; i < 3; i++) g.apply(0, { k: 'foundry', u: golem.id, key: 'melee' });
+      g.apply(0, orderCmd([golem], { type: 'move', x: golem.pos.x, z: golem.pos.z + 30 }));
+    }
+    if (f === 90 && golem) g.apply(0, { k: 'foundry', u: golem.id });
     // an Ingeneer stands by the busy barracks and speeds its queue; another copies him (Assist.ts)
     const hands = p.units.filter((u) => u.key === 'worker' && !u.dead && !u.hidden && u !== tender);
     if (f === 30 && hands[0]) g.apply(0, orderCmd([hands[0]], { type: 'assist', target: barracks }));

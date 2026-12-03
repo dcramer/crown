@@ -3,7 +3,7 @@
  * presence and send tribute, treasure chests and the relics razed lairs leave, bridges that burn and
  * are rebuilt, and veins and ley stones coming back where their works or well was razed.
  */
-import { takeRelic } from './Relics';
+import { canLift, takeRelic } from './Relics';
 import { Vec3 } from './vec';
 import type { Game } from './Game';
 import { BUILDINGS, BUILDING_NAMES, MENDING, TRIBUTE, isSeat, type BuildingKey, type Team, NEUTRAL, type Side } from './defs';
@@ -107,6 +107,7 @@ export class Sites {
       let who: Unit | null = null;
       for (const e of this.g.spatial.query(b.cx, b.cz, 3)) {
         if (!(e instanceof Unit) || e.dead || e.hidden || e.team === NEUTRAL || e.domain === 'air' || e.key === 'wagon') continue;
+        if (b.def.pickup === 'relic' && !canLift(this.g, e)) continue;
         if (b.distTo(e.pos.x, e.pos.z) < 1.4) who = e;
       }
       if (who) this.claimPickup(b, who);

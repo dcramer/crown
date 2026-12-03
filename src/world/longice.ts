@@ -20,7 +20,7 @@ const both = (ps: P[]): P[] => ps.flatMap((p) => [p, refl(p)]);
 const bothR = (ws: [number, number, number][]) => ws.flatMap(([x, z, r]): [number, number, number][] => [[x, z, r], [...refl([x, z]), r]]);
 const bothM = (ms: [number, number, number][]) => ms.flatMap(([x, z, g]): [number, number, number, number][] => [[x, z, g, 8], [...reflTile([x, z], 3), g, 8]]);
 
-const WEST = { start: [30, 132] as P, vein: [32, 120] as P, ley: [16, 146] as P };
+const WEST = { start: [30, 132] as P, vein: [32, 120] as P, ley: [16, 146] as P, seam: [43, 129] as P };
 
 const LONG_ICE: DuelSpec = {
   river: null,
@@ -37,8 +37,8 @@ const LONG_ICE: DuelSpec = {
   ridges: [],
   lakes: [],
   seats: [
-    { start: WEST.start, vein: WEST.vein, ley: WEST.ley },
-    { start: reflTile(WEST.start, 4), vein: reflTile(WEST.vein, 3), ley: reflTile(WEST.ley, 2) },
+    { start: WEST.start, vein: WEST.vein, ley: WEST.ley, seam: WEST.seam },
+    { start: reflTile(WEST.start, 4), vein: reflTile(WEST.vein, 3), ley: reflTile(WEST.ley, 2), seam: reflTile(WEST.seam, 3) },
   ],
   plateaus: [
     { c: [32, 136], rx: 18, rz: 16, ramps: [[50, 138], [34, 120]] },

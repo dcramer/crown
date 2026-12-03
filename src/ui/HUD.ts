@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
 import { MARK2, isRefining, powered } from '../core/Well';
+import { FOUNDRY, foundryError, foundryOf } from '../core/Foundry';
+import { knowsSpell } from '../core/Autocast';
 import { offGridLine } from './PowerOverlay';
 import { WARD } from '../core/Lionguard';
 import { TOTEM } from '../core/Tuskborn';
@@ -602,7 +604,7 @@ export class HUD {
     if (caster) {
       caster.spellList().forEach((sk, i) => {
         const sp = SPELLS[sk];
-        const learned = !sp.requires || p.researched.has(sp.requires);
+        const learned = knowsSpell(caster, sk);
         const casters = units.filter((u) => u.spellList().includes(sk));
         const auto = casters.every((u) => u.autocast.has(sk));
         // a builder who casts (Ashlar) keeps her build menus: her spells take the gathering slots
@@ -633,6 +635,13 @@ export class HUD {
         out[3 + i] = { icon: glyph(SKILLS[s].spell ?? 'skill'), title: `Learn ${SKILLS[s].name}${r ? ` (rank ${r + 1})` : ''}`, key: i ? 'J' : 'L', desc: SKILLS[s].desc, enabled: true, run: () => g.issue({ k: 'skill', s }) };
       });
     }
+    // a Night Elm Druid of the Clause: bear shape and back (Elms.ts)
+    const druids = units.filter((u) => u.faction === 'wild' && (u.key === 'melee' || u.key === 'bear'));
+    if (druids.length && !out[6]) {
+      const bear = druids.every((u) => u.key === 'bear');
+      const err = bear ? null : g.elms.shiftError(druids.find((u) => u.key === 'melee')!);
+      out[6] = { icon: glyph('morph'), title: bear ? 'Druid Shape' : 'Bear Shape', key: 'O', enabled: !err, reason: err ?? undefined, desc: bear ? 'Back to the druid in two seconds: quicker, and able to hide in the woods and the shade.' : 'Takes bear shape in two seconds: a thicker hide and a heavier paw, but slower, and too big to hide.', run: () => g.issue({ k: 'morph', u: druids.filter((u) => u.key === (bear ? 'bear' : 'melee')).map((u) => u.id) }) };
+    }
     // the Rimeswarm: a cocoon into the next shape, and digging in
     if (units.length && units.every((u) => u.faction === 'rime')) {
       const k = units[0].key;
@@ -648,6 +657,16 @@ export class HUD {
         const up = diggers.every((u) => u.burrowed);
         out[7] = { icon: glyph('burrow'), title: up ? 'Unburrow' : 'Burrow', key: 'D', enabled: true, desc: up ? 'Come up. A move order brings them up too.' : 'Dig in: hidden from all but detectors, and unable to move or strike. A Lurcher strikes only from below.', run: () => g.issue({ k: 'burrow', u: diggers.map((u) => u.id), on: up ? 0 : 1 }) };
       }
+    }
+    // the Supreme Council's Fat Golem builds as it walks (Foundry.ts)
+    const golem = units.length === 1 && units[0].key === 'golem' && units[0].faction === 'well' ? units[0] : null;
+    if (golem) {
+      FOUNDRY.trains.forEach((uk, i) => {
+        const d = unitDef(f, uk);
+        const why = foundryError(golem, uk);
+        out[5 + i] = { icon: cmdIcon('unit', uk, f, g.localTeam), title: `Build ${unitName(f, uk, p.researched)}`, key: hotkeyFor(unitName(f, uk, p.researched), out), cost: d.cost, supply: d.food, desc: `${unitDesc(f, uk)} The golem builds it on the move, paying as it goes.`, enabled: !why, reason: why ?? undefined, run: () => g.issue({ k: 'foundry', u: golem.id, key: uk }) };
+      });
+      if (foundryOf(golem).length) out[8] = cancel(() => g.issue({ k: 'foundry', u: golem.id }), 'Cancel last order');
     }
     return out;
   }
@@ -1077,6 +1096,8 @@ export class HUD {
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
       if (e.key === 'hogvester' && own) side += `<div class="carry">Bitterium aboard <b>${Math.floor(g.gnash.load(e))} / ${GNASH.hog.load}</b> <i>${RES_ICON.gold}</i></div>`;
       if (e.key === 'pedlar') extra += pedlarSide(g);
+      const forging = own && e.key === 'golem' ? foundryOf(e) : [];
+      if (forging.length) side += `<div class="prog"><small>Building ${unitName(e.faction, forging[0].key, this.me.researched)}</small><div class="bar prog-bar"><i style="width:${forging[0].progress * 100}%"></i></div></div><div class="queue">${forging.map((it, i) => `<img class="${i ? 'q-next' : 'q-now'}" src="${cmdIcon('unit', it.key, e.faction, g.localTeam, i ? 'sm' : 'lg')}"/>`).join('')}</div>`;
       // a Free Company soldier's rank; the captain's level and what she carries
       if (e.rank) side += `<div class="buff">${RANKS[e.rank].name}${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
       const held = g.items.of(e);
@@ -1686,6 +1707,11 @@ export class HUD {
 
   private buildHelp() {
     const el = h('div', 'modal help hidden');
+    // the night is the Night Elms' alone
+    const elms = this.game.players[this.game.localTeam]?.faction === 'wild';
+    const night = elms
+      ? 'Your foes\' sight shrinks to just over half until dawn; yours does not. After dark, a Night Elm that stands still a moment melds into the shade, hidden until it moves, strikes or casts. Buildings keep their torches lit.'
+      : 'Sight shrinks to just over half until dawn (but not the Night Elms\', and theirs melt into the shade after dark); buildings keep their torches lit.';
     el.innerHTML = `<div class="panel wide"><h2>Field Manual</h2><div class="cols">
       <div>${controlsHtml()}
       <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
@@ -1694,7 +1720,7 @@ export class HUD {
       <p><em>Aether</em> is raw magic, drawn by <em>ley wells</em> raised on the old <em>ley stones</em>. It pays for casters, fliers and the stronger upgrades, and casters spend it in battle.</p>
       <p>Every soldier eats: each takes one <em>supply</em>, and farms feed four. <em>Villages</em> feed more and pay tribute besides: stand soldiers by one, with no enemy near, and it swears fealty to you. Its tribute wagons roll to your nearest hall, and the enemy will try to rob them. Monsters guard the far villages; kill them first.</p>
       <p>Upgrade your hall to reach stronger troops, and research upgrades at your smithy, your archery yard and your casters' hall.</p>
-      <h3>The Vale</h3><p><em>Night</em> falls every ten minutes or so and lasts three. Sight shrinks to just over half until dawn; buildings keep their torches lit. A <em>ley storm</em> is announced a minute before it breaks: for a minute, wells pay double, spells cost half and towers shoot wild.</p>
+      <h3>The Vale</h3><p><em>Night</em> falls every ten minutes or so and lasts three. ${night} A <em>ley storm</em> is announced a minute before it breaks: for a minute, wells pay double, spells cost half and towers shoot wild.</p>
       <p><em>Monster lairs</em> hold trolls and wargs. Break one and it leaves a <em>relic</em>: claim it before the enemy does. <em>Strongboxes</em> turn up in the wilds; the first soldier to reach one claims it. <em>Bridges</em> burn, and workers can repair them.</p>
 </div></div>
       <button class="close">Close</button></div>`;
@@ -2065,7 +2091,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     aviary: `Trains ${unitName(f, 'air')}s.`,
     wall: 'Cheap barrier. Drag to lay a line of walls; hold Shift to keep building.',
     fortress: `A fortress of the Castle Age: it shoots arrows ${BUILDINGS.fortress.weapon!.range} tiles and trains ${unitName(f, 'longbow')}s, who outrange every archer.`,
-    wonder: `Every side hears it laid out. Standing, it starts a ${WONDER.hold / 60}-minute countdown every side can see; if it still stands at the end, the war is won. Villeins raise it together.`,
+    wonder: `Every side hears it laid out. Standing, it starts a ${WONDER.hold / 60}-minute countdown every side can see (${WONDER.wide / 60} with more than two sides); if it still stands at the end, the war is won. Up to ${WONDER.crew} Villeins raise it together.`,
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
     wardstone: `Raises a dome ${WARD.r} tiles out: it soaks every blow struck from range at allies under it, up to ${WARD.pool}, then pops; ${WARD.after} seconds unhit and it fills again. Drinks ${WARD.drain} Energy a second; down with none.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s.`,
@@ -2082,7 +2108,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     return (w[k] ?? d[k] ?? '') + ' Grows by itself once planted, faster near trees.' + walks;
   }
   if (f === 'rime') {
-    const reach = RIME.reach[k] ?? RIME.reachOther;
+    const reach = RIME.reach[k] ?? 0;
     const r: Partial<Record<BuildingKey, string>> = {
       tower: `Fires a chilling bolt. Spreads rime ${reach} tiles. The Speaker calls the Overmaw's Hand down over a colony.`,
       wall: 'Cheap, and stands only on rime. Weeps in a ley storm.',
@@ -2097,8 +2123,8 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     };
     if (k === 'keep' || k === 'castle') return r.hall + ` Researches Burrow. Spreads rime ${reach} tiles.`;
     if (k === 'hall') return r.hall + ` May go down off the rime, and spreads its own ${reach} tiles.`;
-    if (k === 'mineworks') return (d[k] ?? '') + ` Spreads rime ${reach} tiles, and may stand off the rime.`;
-    return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' || k === 'tumour' ? '' : ` Stands only on rime; spreads it ${reach} tiles.`);
+    if (k === 'mineworks') return (d[k] ?? '') + ' May stand off the rime.';
+    return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' || k === 'tumour' ? '' : ' Stands only on rime.');
   }
   return d[k] ?? '';
 }

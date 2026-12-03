@@ -8,8 +8,11 @@ import type { Building } from '../entities/Building';
 import { announce } from './announce';
 import { count, defineUsage } from './usage';
 
-/** Seconds a finished Wonder must stand to win. */
-export const WONDER = { hold: 300 };
+/** Seconds a finished Wonder must stand to win (`wide`: with more than two sides); Villeins raising it at once. */
+export const WONDER = { hold: 300, wide: 480, crew: 4 };
+
+/** How long this game's Wonder must stand. */
+export const wonderHold = (g: Game) => (g.players.length > 2 ? WONDER.wide : WONDER.hold);
 
 const USE = {
   laid: defineUsage({ id: 'wonder.laid', about: 'Wonders laid out', people: 'crown', min: 0.05, after: 30 }),
@@ -33,8 +36,8 @@ export function wonderLaid(b: Building) {
 export function wonderStood(b: Building) {
   const g = b.game;
   of(g).set(b, g.time);
-  const m = WONDER.hold / 60;
-  announce(g, { x: b.cx, z: b.cz, text: `A Wonder stands. Raze it within ${m} minutes, or the Empire of Ages wins`, textFor: (t) => (g.allied(t, b.team) ? `Our Wonder stands. Hold it ${m} minutes and the war is ours` : `A Wonder stands. Raze it within ${m} minutes, or the Empire of Ages wins`), kind: 'warn', reveal: WONDER.hold, r: 8 });
+  const m = wonderHold(g) / 60;
+  announce(g, { x: b.cx, z: b.cz, text: `A Wonder stands. Raze it within ${m} minutes, or the Empire of Ages wins`, textFor: (t) => (g.allied(t, b.team) ? `Our Wonder stands. Hold it ${m} minutes and the war is ours` : `A Wonder stands. Raze it within ${m} minutes, or the Empire of Ages wins`), kind: 'warn', reveal: wonderHold(g), r: 8 });
 }
 
 /** The alliance whose Wonder has stood its time, or null. A razed one drops out (and every side hears it). */
@@ -47,7 +50,7 @@ export function wonderWinner(g: Game): number | null {
       announce(g, { x: b.cx, z: b.cz, text: 'The Wonder has fallen', kind: 'info' });
       continue;
     }
-    if (g.time - at >= WONDER.hold) return g.alliance[b.team];
+    if (g.time - at >= wonderHold(g)) return g.alliance[b.team];
   }
   return null;
 }
@@ -55,7 +58,7 @@ export function wonderWinner(g: Game): number | null {
 /** The countdowns running now, soonest first, for the top bar. */
 export function wonderClocks(g: Game): { team: number; left: number }[] {
   const out: { team: number; left: number }[] = [];
-  for (const [b, at] of stood.get(g) ?? []) if (!b.dead) out.push({ team: b.team, left: Math.max(0, WONDER.hold - (g.time - at)) });
+  for (const [b, at] of stood.get(g) ?? []) if (!b.dead) out.push({ team: b.team, left: Math.max(0, wonderHold(g) - (g.time - at)) });
   return out.sort((a, b) => a.left - b.left);
 }
 

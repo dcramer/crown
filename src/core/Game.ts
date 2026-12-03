@@ -39,7 +39,7 @@ import { Flow } from './Flow';
 import { Swarm } from './Swarm';
 import { Rime } from './Rime';
 import { Gnash } from './Gnash';
-import { ageReached, colossusAllowed, heraldHidden, longbowTrained } from './Lionguard';
+import { ageReached, colossusAllowed, heraldHidden, trainedCount } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { Outbox, type Presenter } from './outbox';
@@ -379,7 +379,6 @@ export class Game {
     this.entities.push(u);
     this.byId.set(u.id, u);
     if (team !== NEUTRAL) this.players[team].units.push(u);
-    if (faction === 'rime' && team !== NEUTRAL) this.rime.add(u);
     return u;
   }
 
@@ -531,7 +530,7 @@ export class Game {
     p.stats.unitsTrained++;
     this.companies.trained(u, b);
     this.swarm.hatched(u, b);
-    if (key === 'longbow') longbowTrained(this, p.team);
+    trainedCount(this, p.team, key);
     this.onUnitTrained?.(p.team, key);
     if (b.rally) {
       const r = b.rally;
@@ -1063,7 +1062,7 @@ export class Game {
    * to show the player, when one is known at once.
    */
   issue(c: Command): string | null {
-    if ('u' in c && !c.u.length) return null;
+    if ('u' in c && Array.isArray(c.u) && !c.u.length) return null;
     if (this.lockstep) {
       this.lockstep.send(c);
       return null;

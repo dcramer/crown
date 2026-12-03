@@ -91,8 +91,8 @@ Renamed in their redesign ([factions/thornwild.md](../factions/thornwild.md)): p
 | `cavalry` + paladin | Wild Hunter | Wild Hunter | Sworn at the Altar of Elderly to ride the Hunt. Calls Entangle. |
 | `siege` | Stoneroot | ✱ **Mountain Gaunt** | A walking crag, all elbows, that throws what it pulls out of the ground. Eats a tree when it's hurt. The tree does not grow back. |
 | `caster` | Druid | ✱ **Druid of the Talion** | An eye for an eye, a root for a root. Keeper of the grown magic, and of grudges. |
-| `air` | Moss Drake | ✱ **Hippogriff** | Part bird, part horse, all opinion. |
-| `sapper` | Rotbloom | Rotbloom | A walking fungus that bursts. It volunteers itself. |
+| `air` | Moss Drake | ✱ **Hippogriff** | Part bird, part horse, all opinion. Fights only what flies; looks down on the rest. |
+| `bear` | (none) | ✱ **Bear of the Clause** | A Druid of the Clause who has read the bear clause aloud. Two seconds to put on, two to take off. |
 | `scout` | Night Owl | ✱ **Night Owl** | Lantern-eyed, silent, and sees what hides. |
 | `warden` | Green Warden | Green Warden | The covenant's champion, who wakes the trees. Only one walks the land. Trees woken: all of the ones nearby. |
 | `treant` | Woken Oak | Woken Oak | A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed. |
@@ -244,7 +244,6 @@ Every Night Elm building is grown from a seed, grows faster near trees and slowl
 | `aviary` | Drake Hollow | ✱ **Ancient of Wynd** | Hippogriffs roost in its crown. It creaks in any weather. |
 | `tower` | Briar Ward | ✱ **Ancient Prosecutor** | It holds a grudge, and a foe: roots that hold whatever comes too close. |
 | `wall` | Bramble Hedge | Bramble Hedge | Grown, not laid. It heals. |
-| `workshop` | Rot Garden | Rot Garden | Rotblooms and owl scouts. Mind the spores. |
 | `chapel` | Standing Stones | ✱ **Altar of Elderly** | The oldest rite in the covenant, kept by the oldest elms in it. The Wild Hunt is sworn here. |
 | `mineworks` | Rootdelve | ✱ **Entangled Vein** | Roots wound down into a gold vein, so tight the gold comes up with them. |
 | `leywell` | Moonwell | ✱ **Wellspring** | A spring on the ley stones, where the ley wells up and the wood drinks it. |
