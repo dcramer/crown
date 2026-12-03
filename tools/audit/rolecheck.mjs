@@ -53,6 +53,7 @@ const out = await p.evaluate(
     const S = await import('/src/pixel/sprites.ts');
     const A = await import('/src/pixel/artcheck.ts');
     const { ROSTER } = A;
+    const { UNITS } = await import('/src/core/defs.ts');
     const peoples = only ? only.split(',') : Object.keys(ROSTER);
     const res = { roles: [], builds: [], motion: [], flagged: [] };
     const drawn = {},
@@ -125,7 +126,8 @@ const out = await p.evaluate(
           diePoses: worst('die', 'poses'),
         };
         const why = [];
-        if (st.idle && (row.idleReach.v ?? 0) < BAR.idle) why.push(`idle still (${row.idleReach.v})`);
+        // (a flyer is never drawn idle: it's always on the wing)
+        if (st.idle && UNITS[k].domain !== 'air' && (row.idleReach.v ?? 0) < BAR.idle) why.push(`idle still (${row.idleReach.v})`);
         if (st.attack && row.atkPoses.v < Math.min(BAR.poses, st.attack.n)) why.push(`attack ${row.atkPoses.v} poses (facing ${row.atkPoses.at})`);
         if (st.attack && row.atkReach.v < BAR.reach) why.push(`attack reach ${row.atkReach.v} (facing ${row.atkReach.at})`);
         if (st.die && row.dieFirst.v < BAR.first) why.push(`death starts at rest ${row.dieFirst.v} (facing ${row.dieFirst.at})`);
