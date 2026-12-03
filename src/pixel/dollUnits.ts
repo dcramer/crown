@@ -46,6 +46,18 @@ export interface FigureSpec {
   pack?: Record<View, Part>;
   /** The summoned dead fall to bones: a collapsing heap, then the settled one, drawn on the foot line (no body, no blood). */
   heap?: [Part, Part];
+  /**
+   * A people's own attack (mwUnits dollFrames): frame i of four (wind-up, aim, strike at the blow, recovery) drawn
+   * raw like `figure`, in place of the shared swing through the weapon's three poses.
+   */
+  strike?: (view: View, i: number, turn?: 'down' | 'up') => Pix;
+  /** A people's own idle, `n` frames drawn raw like `figure` (the shared breath, idle.ts, widens only a one-frame idle). */
+  rest?: { n: number; draw: (view: View, i: number, turn?: 'down' | 'up') => Pix };
+  /**
+   * Seen from behind, a blow is heaved over the head, swung across and brought down on the far side, and a bow
+   * is held out wide on the far side and drawn to the ear (`heaveUp`): at rest's place the back hid the swing.
+   */
+  overhead?: boolean;
 }
 
 /** Infantry cell. */
@@ -119,7 +131,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // bow from behind, walking away and while drawing); it goes on after the torso instead
   const isBow = !!s.bowlike || s.weapon === bow || s.weapon === shortbow;
   const late: (() => void)[] = [];
-  if (view === 'up' && s.weapon) {
+  const heave = view === 'up' && !!s.overhead && swing >= 0 && !!weapon;
+  // (a blow heaved overhead is drawn over the head, below)
+  if (view === 'up' && s.weapon && !heave) {
     const w0 = small ? trimShaft(s.weapon[0], 5) : s.weapon[0];
     const put = (dx = 0) => d.put(w0, handB.x + dx, handB.y + (swing === 1 ? -2 : swing === 2 ? 1 : 0), m, 0, true);
     // (a bow slung out past the shoulder: at the hand its stave lay inside the back's outline)
@@ -186,7 +200,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   } else if (view === 'up') {
     // the weapon arm from behind, swinging with the walk (with no arm the back view's passing frames were
     // one pose)
-    if (!mounted) d.put(arm, handB.x, handB.y, m, 3, true);
+    if (!mounted && !heave) d.put(arm, handB.x, handB.y, m, 3, true);
     if (shield) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
   }
   // in profile the weapon arm swings in front of the face when striking, but rests behind it
@@ -205,6 +219,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     if (weapon) d.put(weapon, handS.x + (restBow && isBow ? 1 : restBow ? 2 : 0), handS.y, m, front || restBow ? 6 : 4.4, !front && !(restBow && isBow));
   }
   d.put(headP, cx, neck, m, 5);
+  if (heave) heaveUp(d, arm, weapon!, swing, isBow, cx, torsoY, m);
   if (view === 'down' && weapon && swing === 1) d.put(weapon, handF.x, handF.y, m, 6);
   if (s.pack && view === 'up') d.put(s.pack.up, cx, torsoY, m, 6);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
@@ -225,6 +240,53 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     out.set(cx + r, y0 + 1, s.halo[2]);
   }
   return out;
+}
+
+/** An arm turned up (the hand above the shoulder), still anchored at the hand. */
+const raisedCache = new WeakMap<Part, Part>();
+function raised(arm: Part): Part {
+  let r = raisedCache.get(arm);
+  if (!r) raisedCache.set(arm, (r = part(arm.ax, 0, ...[...arm.rows].reverse())));
+  return r;
+}
+/** An arm held out level from the shoulder, anchored at the shoulder: its sleeve, then the hand. */
+function levelArm(arm: Part, n: number, left: boolean): Part {
+  const sleeve = arm.rows[0].replace(/\./g, '')[0] ?? 't',
+    hand = arm.rows[arm.rows.length - 1].replace(/\./g, '')[0] ?? 's';
+  const row = sleeve.repeat(n - 1) + hand;
+  const rows = [row, row];
+  return left ? part(n - 1, 0, ...rows.map((r) => [...r].reverse().join(''))) : part(0, 0, ...rows);
+}
+
+/**
+ * A blow or a shot seen from behind (FigureSpec.overhead), drawn over the head: the weapon heaved up over the near
+ * shoulder (wind-up), swung across over the head (strike) and brought down out on the far side (recovery); a bow
+ * held out on the far side, its string drawn back to the near shoulder with the elbow out.
+ */
+function heaveUp(d: Doll, arm: Part, weapon: Part, swing: number, isBow: boolean, cx: number, torsoY: number, m: Mats) {
+  const sy = torsoY + 1;
+  if (isBow) {
+    // the bow arm out level on the far side, the bow upright in its fist
+    d.put(levelArm(arm, 4, true), cx - 4, sy, m, 6);
+    d.put(weapon, cx - 8 - (swing === 0 ? 0 : 1), sy + (swing === 0 ? 2 : 1), m, 6.5, swing === 2);
+    // the draw: the elbow out at the near shoulder, high on the full draw, dropped on the loose
+    if (swing === 1) d.put(levelArm(arm, 5, false), cx + 3, sy - 1, m, 6);
+    else d.put(raised(arm), cx + 4, sy - (swing === 0 ? 3 : 1), m, 6, true);
+    return;
+  }
+  if (swing === 0) {
+    // heaved up over the near shoulder, the head of it high over the helm
+    d.put(raised(arm), cx + 4, sy - 4, m, 6, true);
+    d.put(weapon, cx + 4, sy - 4, m, 6, true);
+  } else if (swing === 1) {
+    // swung across over the head toward the far side
+    d.put(weapon, cx + 2, sy - 5, m, 6, true);
+    d.put(raised(arm), cx + 2, sy - 5, m, 6.5, true);
+  } else {
+    // brought down and out past the far hip
+    d.put(weapon, cx - 3, sy + 3, m, 6, true);
+    d.put(levelArm(arm, 5, true), cx + 1, sy + 2, m, 6.5);
+  }
 }
 
 /** A heap frame (FigureSpec.heap) on the infantry cell. */
@@ -440,6 +502,7 @@ export const MARAUDER: FigureSpec = {
 
 export const SAPPER: FigureSpec = {
   build: 'stout',
+  overhead: true,
   squat: true,
   // a pale keg with a bright steel band and a burning fuse (fire may be saturated): a brown keg on brown
   // leather vanished, and he read as a serf
