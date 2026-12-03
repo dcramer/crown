@@ -19,6 +19,7 @@ import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } fro
 import { whispFrames } from './whisp';
 import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
 import { PALE_HAND, WHITESINGER, HILD, COLD_SEED, overlornFrames, rimeBeast } from './rimeUnits';
+import { empireDoll, empireEngine } from './empireUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, LION_KNIGHT, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit';
@@ -686,10 +687,16 @@ const outlined = (m0: MWFrames, team: number, lit = true): MWFrames => {
   return { ...m, frames: m.frames.map((r) => r.map((p, i) => teamOutline(p, team, die >= 0 && i >= die))) };
 };
 
-export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
+export function mwUnitFrames(f: Faction, k: UnitKey, team: number, look = 0): MWFrames | null {
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return sheepFrames();
-  // (placeholder until the art pass, docs/factions/ART-TODO.md: the Empire's Longbowman wears the Archer's frames)
+  // the Empire of Ages (empireUnits.ts): its lines in each Age's kit, the Monk with or without a relic, the Trebuchet
+  if (f === 'crown') {
+    const doll = empireDoll(k, look);
+    if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || k === 'lionknight', BARREL, k === 'lionknight');
+    const engine = empireEngine(k, team, look);
+    if (engine) return outlined(engine, team);
+  }
   if (k === 'longbow') return mwUnitFrames(f, 'ranged', team);
   if (k === 'wagon') return outlined(wagonFrames(team), team);
   // the Gnash's haulers (gnashUnits.ts): the Hogvester's crystal sledge, and the Yurt folded on a yak cart

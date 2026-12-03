@@ -30,7 +30,8 @@ export type RingKind = 'own' | 'ally' | 'enemy' | 'neutral';
 
 /** Where looks come from: pixel/art.ts, which render/GameView.ts hands to its Looks. */
 export interface Art {
-  unit(key: UnitKey, faction: Faction, team: Side): Model;
+  /** `look`: a drawn variant from plain sim state (an Empire line's Age, a Monk carrying a relic). */
+  unit(key: UnitKey, faction: Faction, team: Side, look?: number): Model;
   building(key: BuildingKey, faction: Faction, team: Side, links?: number): BuildingModel;
   /** A selection mark, hidden until its entity is selected. */
   ring(kind: RingKind): THREE.LineSegments;

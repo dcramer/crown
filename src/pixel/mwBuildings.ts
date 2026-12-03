@@ -18,6 +18,7 @@ import { COIN_HERO } from './hero/coin';
 import { framed, siteSprite } from './hero/construction';
 import { goldMineVein } from './hero/neutral';
 import { mineWorksVein } from './hero/sites';
+import { EMPIRE_TOP, empireArt, empireEmitters } from './hero/empire';
 
 /**
  * `thin` and `spent` are a gold vein's: running low, and worked out (a mine and its works). `wane`, `low`
@@ -127,6 +128,10 @@ function piece(p: Piece, team: number): Pix {
 /** Paint a building stage. Canvas: footprint (size×16 square) plus `top` px above. */
 /** A building's art, weathered (weather.ts): slate or tar roofs, soot, mud and moss. */
 export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, links = 0): { pix: Pix; top: number } {
+  // the Empire of Ages draws its own in the look of the side's Age, carried in `links` (hero/empire.ts); drawn
+  // worn already, so not weathered
+  const emp = f === 'crown' ? empireArt(k, stage, links >> 4, links & 15) : null;
+  if (emp) return { pix: teamed(emp, team), top: MW_TOP(f, k) };
   // a vein running thin or worked out (the Rimebound's frost pit has no such art yet: it stays as built)
   if ((stage === 'thin' || stage === 'spent') && !(f === 'rime' && k === 'mineworks')) {
     const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(f === 'well' ? sluiceWorksVein(stage) : mineWorksVein(stage), team);
@@ -239,9 +244,10 @@ function wallPiece(f: Faction, links: number, team: number, stage: string): Pix 
 }
 
 
-export const MW_TOP = (f: Faction, k: BuildingKey): number => (k === 'wonder' || k === 'fortress' ? MW_TOP(f, 'castle') : k === 'wall' || k === 'tumour' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' && f !== 'coin' && f !== 'horn' ? FARM_TOP : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
+export const MW_TOP = (f: Faction, k: BuildingKey): number => (f === 'crown' && EMPIRE_TOP(k) !== undefined ? EMPIRE_TOP(k)! : k === 'wonder' || k === 'fortress' ? MW_TOP(f, 'castle') : k === 'wall' || k === 'tumour' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' && f !== 'coin' && f !== 'horn' ? FARM_TOP : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
 // a hero's art owns its emitters, none included (falling through to the pack recipe's chimney put smoke on a living tree)
 export const mwEmitters = (f: Faction, k: BuildingKey) => {
+  if (f === 'crown' && EMPIRE_TOP(k) !== undefined) return empireEmitters(k);
   const h = heroFor(f, k);
   return h ? (h.emitters ?? []) : (recipe(f, k)?.emitters ?? []);
 };

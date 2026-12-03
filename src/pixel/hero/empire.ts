@@ -1,0 +1,1100 @@
+/**
+ * The Empire of Ages' buildings (docs/factions/ART-BIBLE.md §5), each drawn once from the Age kit (empireKit.ts)
+ * and so in four looks: thatch, then timber and rubble, then dressed stone, then pale stone and gold. The view picks
+ * the look from the side's Age (render/Looks.ts, `ageSteps`), carried to the bake in the high bits of `links`.
+ *
+ * Every function draws on a canvas `size × 16` wide and `size × 16 + top` tall; `G` is the ground line under the
+ * south face. Doors face south, team banners stand beside them, and the walls are the Age's.
+ */
+import { Pix, hash2 } from '../Pix';
+import type { BuildingKey } from '../../core/defs';
+import type { Hero } from '../hero';
+import { goldMine } from './neutral';
+import { framed, siteSprite } from './construction';
+import { tint } from '../mw';
+import type { Stage } from '../mwBuildings';
+import { AETHER, goldSlot } from './gags';
+import {
+  type Age,
+  DARK,
+  DAUB,
+
+  GOLD,
+  IRON,
+  LAMP,
+  LAMP_HI,
+  LIME,
+  PANE,
+  PALE,
+  RUBBLE,
+  SHINGLE,
+
+  STRAW,
+
+  THATCH,
+  TIMBER,
+  apron,
+  ashlar,
+  ball,
+  banner,
+  barrel,
+  bartizan,
+  buttress,
+  butt,
+  chimney,
+  crate,
+  crenels,
+
+  door,
+
+  face,
+  fence,
+  finial,
+
+  gableRoof,
+  hay,
+  hipRoof,
+  horseHead,
+  layer,
+  palisade,
+  pennant,
+  roofRamp,
+  rubble,
+  sacks,
+  slab,
+  slit,
+  speckle,
+  spire,
+  stoneRamp,
+  stones,
+  tone,
+  tower,
+
+  weaponRack,
+  win,
+  woodpile,
+} from './empireKit';
+
+type Emit = NonNullable<Hero['emitters']>;
+type Draw = (p: Pix, a: Age, G: number, S: number, v: number) => void;
+
+interface Spec {
+  size: number;
+  top: number;
+  draw: Draw;
+  emitters?: Emit;
+  /** Stages drawn for themselves (the Wonder's scaffold) rather than the shared site and frame. */
+  stages?: Partial<Record<Stage, Draw>>;
+}
+
+// ---------------------------------------------------------------------------
+// the Town Sentry: the seat, and the widest building on any map. Its bell-cote is the landmark in every Age.
+
+/** The bell in its arch, hung from a beam: bronze, the gold kept to its lip. */
+function bell(l: Pix, cx: number, y: number, a: Age) {
+  l.line(cx - 2, y - 1, cx + 2, y - 1, TIMBER[2]);
+  slab(l, [[cx - 1, y], [cx + 1, y], [cx + 2, y + 4], [cx - 2, y + 4]], GOLD, a === 3 ? 0.85 : 0.68, 0.4);
+  l.rect(cx - 2, y + 4, 5, 1, GOLD[a === 3 ? 4 : 3]);
+  l.set(cx, y + 5, GOLD[1]);
+}
+
+/** The bell-cote at the ridge: a timber bell frame (Dim), a stone cote with a spire (Feudal), a crenellated belfry (Castle), a pale belfry under a gilded dome (Imperious). */
+function bellCote(p: Pix, cx: number, by: number, a: Age, tall = 0) {
+  if (a === 0) {
+    // two posts and a cross-beam, a little thatched hood
+    layer(p, (l) => {
+      l.rect(cx - 6, by - 16, 2, 16, TIMBER[2]);
+      l.rect(cx + 4, by - 16, 2, 16, TIMBER[1]);
+      l.line(cx - 4, by - 2, cx + 3, by - 9, TIMBER[1]);
+    });
+    layer(p, (l) => {
+      l.rect(cx - 6, by - 16, 12, 2, TIMBER[3]);
+      bell(l, cx, by - 13, a);
+    });
+    gableRoof(p, cx - 8, cx + 7, by - 17, by - 24, 3, 0, false);
+    return by - 24;
+  }
+  const r = a === 1 ? RUBBLE : stoneRamp(a);
+  const w = 12 + (a >= 2 ? 2 : 0);
+  const x0 = cx - w / 2;
+  const h = 17 + tall + (a >= 2 ? 6 : 0);
+  const top = by - h;
+  layer(p, (l) => {
+    if (a === 1) rubble(l, x0, top, w, h, 0.68, r);
+    else ashlar(l, x0, top, w, h, r, 0.66, a === 3);
+    for (let y = top; y <= by; y++) for (let x = x0 + w - 3; x < x0 + w; x++) if (l.has(x, y)) l.set(x, y, r[Math.max(0, r.indexOf(l.col(x, y)) - 2)] ?? r[1]);
+    // the open arch, the bell inside it
+    const ay = top + 4 + (a >= 2 ? 2 : 0);
+    l.rect(cx - 3, ay, 6, 8, DARK);
+    l.set(cx - 3, ay, r[3]);
+    l.set(cx + 2, ay, r[3]);
+    bell(l, cx, ay + 1, a);
+    l.rect(x0, ay + 9, w, 1, r[r.length - 1]);
+    if (a >= 2) {
+      // a second arch below, half shuttered: a lamp in the ringing chamber
+      l.rect(cx - 1, ay + 12, 2, 3, a === 3 ? LAMP : DARK);
+    }
+  });
+  if (a === 1) {
+    spire(p, x0, x0 + w - 1, top, 9, a);
+    return top - 9;
+  }
+  if (a === 2) {
+    crenels(p, x0, top, w, a);
+    spire(p, x0 + 2, x0 + w - 3, top - 3, 11, a);
+    return top - 14;
+  }
+  // the Imperious belfry: a gilded dome on a drum, a lantern and a finial
+  layer(p, (l) => {
+    l.rect(x0 - 1, top - 2, w + 2, 2, PALE[4]);
+    l.rect(x0 - 1, top - 1, w + 2, 1, GOLD[2]);
+    ball(l, cx - 0.5, top - 3, w / 2 - 1, 6, [GOLD[0], GOLD[1], GOLD[2], GOLD[3]], -0.05, (x, y) => y > top - 2);
+    for (let x = x0 + 1; x < x0 + w - 1; x += 3) for (let y = top - 7; y < top - 2; y++) if (l.has(x, y)) l.set(x, y, GOLD[1]);
+  });
+  layer(p, (l) => {
+    l.rect(cx - 2, top - 12, 3, 4, PALE[4]);
+    l.set(cx - 1, top - 11, LAMP);
+  });
+  finial(p, cx - 1, top - 13);
+  return top - 16;
+}
+
+/** A round corner tower (the Castle-Age and Imperious Sentries, the Castle), its foot at `by`, capped with a cone. */
+function roundTower(p: Pix, cx: number, by: number, r: number, h: number, a: Age, cap = 10) {
+  const st = stoneRamp(a);
+  const top = by - h;
+  layer(p, (l) => {
+    for (let y = top; y <= by; y++)
+      for (let x = Math.round(cx - r); x <= Math.round(cx + r); x++) {
+        const nx = (x + 0.5 - cx) / (r + 0.5);
+        const course = (y - top) % 3 === 2 || (x + Math.floor((y - top) / 3) * 3) % 6 === 0;
+        const v = 0.78 - (nx + 1) * 0.3 - ((y - top) / h) * 0.1;
+        l.set(x, y, course && Math.abs(nx) < 0.85 ? st[Math.max(0, Math.round(v * st.length) - 2)] ?? st[0] : tone(st, v, x, y));
+      }
+    if (a === 3) for (let x = Math.round(cx - r); x <= Math.round(cx + r); x++) l.set(x, top + 4, (x & 1) ? GOLD[2] : GOLD[3]);
+    speckle(l, Math.round(cx - r), by - 3, Math.round(2 * r + 1), 3, st[0], 0.3, cx);
+  });
+  for (let y = top + 6; y < by - 6; y += 8) slit(p, Math.round(cx), y, 4, a >= 2);
+  // the cap overhangs on corbels
+  layer(p, (l) => {
+    l.rect(Math.round(cx - r) - 1, top - 2, Math.round(2 * r) + 3, 3, st[4]);
+    for (let x = Math.round(cx - r) - 1; x <= Math.round(cx + r) + 1; x += 2) l.set(x, top + 1, st[1]);
+  });
+  if (cap > 0) spire(p, Math.round(cx - r), Math.round(cx + r), top - 2, cap, a === 0 ? 1 : a, true);
+  else crenels(p, Math.round(cx - r) - 1, top - 1, Math.round(2 * r) + 3, a);
+  return top;
+}
+
+/** The Town Sentry. `tier` 0 is the hall (any Age), 1 the Castle-Age Sentry, 2 the Imperious Sentry. */
+function townSentry(tier: number): Draw {
+  return (p, a, G) => {
+    // the lean-tos (the hall) or the corner towers (its upgrades), behind the hall
+    if (tier === 0) {
+      for (const [x0, x1, v] of [[2, 18, 0.62], [46, 62, 0.46]] as const) {
+        layer(p, (l) => face(l, x0, G - 21, x1 - x0, 21, a, v));
+        layer(p, (l) => {
+          // a shed roof sloping down and out from the hall
+          const inner = x0 < 32 ? x1 + 1 : x0 - 1,
+            outer = x0 < 32 ? x0 - 1 : x1 + 1;
+          slab(l, [[inner, G - 30], [outer, G - 24], [outer, G - 20], [inner, G - 20]], roofRamp(a), x0 < 32 ? 0.66 : 0.42, 0.3);
+          if (a === 0) for (let x = Math.min(inner, outer); x <= Math.max(inner, outer); x++) l.set(x, G - 20, THATCH[0]);
+          if (a === 3) l.line(inner, G - 30, outer, G - 24, GOLD[2]);
+        });
+        win(p, x0 + 6, G - 14, a, x0 < 32);
+      }
+    } else {
+      const h = tier === 1 ? 44 : 54;
+      for (const cx of [8, 56]) roundTower(p, cx, G - 1, 7, h, a, tier === 1 ? 11 : 15);
+      // curtain walls from the towers to the hall
+      for (const [x0, x1] of [[14, 13], [50, 50]] as const) layer(p, (l) => face(l, x0, G - 26, x1 - x0 + 2, 26, a, 0.5));
+    }
+    // the hall: a broad block under a great hipped roof
+    const storey = a === 1 ? 12 : 0;
+    layer(p, (l) => face(l, 12, G - 33, 41, 34, a, 0.62, storey));
+    // arrow slits on the ground floor, windows above
+    if (a >= 1) for (const x of [17, 22, 41, 46]) slit(p, x, G - 16, 5, a >= 2);
+    for (const x of [19, 41]) win(p, x, G - 29, a, x === 19 || a === 3);
+    if (a === 0) for (const x of [16, 45]) win(p, x, G - 16, a, x === 16);
+    const eave = G - 33;
+    if (a >= 2) {
+      // a crenellated parapet before the roof, and the roof set back behind it
+      hipRoof(p, 10, 54, eave - 4, eave - 21, 10, a);
+      layer(p, (l) => face(l, 12, eave - 3, 41, 5, a, 0.66));
+      crenels(p, 12, eave - 3, 41, a);
+      // turrets at the corners
+      bartizan(p, 13, eave + 2, a);
+      bartizan(p, 51, eave + 2, a);
+    } else hipRoof(p, 9, 55, eave, eave - 19 - (a === 0 ? 2 : 0), a === 0 ? 11 : 9, a);
+    // the hearth's stack (a smoke hole in the thatch)
+    if (a >= 1) chimney(p, 44, a >= 2 ? G - 44 : G - 42, 4, 10, a);
+    // the bell-cote at the ridge
+    bellCote(p, 32, eave - (a >= 2 ? 10 : 6), a, tier * 5);
+    // the gate: a great arch, the doors open on the dark (the Villeins run in at the bell)
+    door(p, 32, G, 12, 17, a, true);
+    // the gold slot (PARODY.md: the seat takes its tithe through a letterbox)
+    goldSlot(p, 39, G - 6);
+    // banners flanking the gate
+    banner(p, 23, G - 21, 11, a, 4, 0.78);
+    banner(p, 37, G - 21, 11, a, 4, 0.62);
+    if (tier === 0) {
+      pennant(p, 4, G - 20, 11, 5, a);
+      pennant(p, 59, G - 20, 11, 5, a);
+    }
+    // the Dim Age stands behind a palisade, gaps at the gate
+    if (a === 0) {
+      palisade(p, 0, 9, G + 1, 8, 1);
+      palisade(p, 54, 63, G + 1, 8, 2);
+    } else if (a >= 2) {
+      barrel(p, 4, G + 1);
+      crate(p, 55, G + 1);
+    } else {
+      woodpile(p, 2, G + 1, 8);
+      barrel(p, 56, G + 1);
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
+// the town's houses and works
+
+/** A post with a crossbar and a sacking head: the drill yard's pell. */
+function pell(p: Pix, x: number, by: number) {
+  layer(p, (l) => {
+    l.rect(x, by - 10, 1, 11, TIMBER[3]);
+    l.rect(x - 3, by - 8, 7, 1, TIMBER[2]);
+    ball(l, x + 0.5, by - 11, 2, 2, STRAW, 0);
+    l.rect(x - 1, by - 7, 3, 4, STRAW[1]);
+  });
+}
+
+/** The House's sign: a post with five notches cut in its board (PARODY.md: it feeds five). */
+function feedsFive(p: Pix, x: number, by: number) {
+  layer(p, (l) => {
+    l.rect(x + 5, by - 3, 1, 4, TIMBER[2]);
+    l.rect(x, by - 6, 11, 3, 0x7a6448);
+    l.rect(x, by - 6, 11, 1, 0x8e7a58);
+    for (const dx of [1, 3, 5, 7, 9]) l.set(x + dx, by - 5, 0x241a12);
+  });
+}
+
+/** A House: a cottage in the Age's stuff, its yard and roof changing with the plot (`v`). Houses stand in rows. */
+const house: Draw = (p, a, G, S, v) => {
+  void S;
+  const flip = v % 2 === 1,
+    gable = v % 3 !== 0;
+  const q = new Pix(p.w, p.h);
+  const x0 = 3,
+    w = 25,
+    h = a === 0 ? 12 : 14;
+  apron(q, 1, G - 2, 30, 4, a, v);
+  // a lean-to store against the east gable
+  layer(q, (l) => face(l, x0 + w - 1, G - 8, 4, 8, a, 0.45));
+  layer(q, (l) => slab(l, [[x0 + w - 2, G - 13], [x0 + w + 4, G - 10], [x0 + w + 4, G - 8], [x0 + w - 2, G - 8]], roofRamp(a), 0.42, 0.2));
+  layer(q, (l) => face(l, x0, G - h, w, h + 1, a, 0.62, a === 1 ? 7 : 0));
+  if (gable) gableRoof(q, x0 - 1, x0 + w, G - h, G - h - 15, 8, a);
+  else hipRoof(q, x0 - 2, x0 + w + 1, G - h, G - h - 13 - (a === 0 ? 1 : 0), 7, a);
+  if (a >= 1) chimney(q, x0 + w - 7, G - h - (gable ? 7 : 9), 3, gable ? 10 : 9, a);
+  door(q, x0 + 7, G, 5, a === 0 ? 8 : 9, a);
+  win(q, x0 + 16, G - h + (a === 1 ? 8 : 4), a, v % 4 === 1);
+  banner(q, x0 + 11, G - h + 2, 7, a, 2, 0.7);
+  // the yard: firewood, a barrel or sacks, a wattle fence in the Dim Age
+  if (v % 3 === 0) woodpile(q, 22, G + 2, 6);
+  else if (v % 3 === 1) barrel(q, 25, G + 2);
+  else sacks(q, 23, G + 2, 2);
+  if (a === 0) fence(q, 14, 20, G + 2);
+  p.blit(q, 0, 0, flip);
+  // the sign (PARODY.md: it feeds five), never mirrored
+  feedsFive(p, flip ? 20 : 0, G + 2);
+};
+
+/** The Barracks: a long hall with a gate tower and a drill yard (racked polearms, a pell). */
+const barracks: Draw = (p, a, G) => {
+  const h = 16;
+  apron(p, 0, G - 6, 48, 8, a, 3);
+  // the gate tower at the east end, behind the hall's roof line
+  const ttop = tower(p, 33, G - 2, 13, a === 0 ? 34 : 38, a, { crown: a >= 2 });
+  if (a === 1) spire(p, 33, 45, ttop - 1, 9, a);
+  else if (a === 0) gableRoof(p, 31, 47, ttop, ttop - 8, 3, 0, false);
+  else if (a === 3) spire(p, 34, 44, ttop - 4, 10, a);
+  layer(p, (l) => face(l, 2, G - h - 2, 33, h, a, 0.62, a === 1 ? 7 : 0));
+  hipRoof(p, 0, 36, G - h - 2, G - h - 16, 7, a);
+  door(p, 18, G - 2, 10, 12, a, true);
+  for (const x of [6, 28]) win(p, x, G - h + (a === 1 ? 7 : 2), a, x === 6);
+  if (a >= 1) slit(p, 39, G - 14, 5, a >= 2);
+  banner(p, 12, G - h, 9, a);
+  banner(p, 39, ttop + 5, 9, a, 3, 0.6);
+  // the drill yard
+  weaponRack(p, 3, G + 1, 4);
+  pell(p, 33, G + 1);
+  if (a === 0) palisade(p, 40, 47, G + 2, 7, 3);
+  else crate(p, 41, G + 1, 5);
+};
+
+/** The Archery Range: an open-fronted shooting shed, straw butts in the yard, bows racked under the eaves. */
+const range: Draw = (p, a, G) => {
+  apron(p, 0, G - 12, 48, 14, a, 5);
+  // the fletcher's house at the east end
+  layer(p, (l) => face(l, 30, G - 26, 16, 14, a, 0.58, a === 1 ? 6 : 0));
+  gableRoof(p, 29, 46, G - 26, G - 38, 6, a);
+  win(p, 35, G - 21, a, true);
+  // the shooting shed: a back wall, posts (stone piers from the Castle Age), a lean-to roof
+  layer(p, (l) => face(l, 2, G - 28, 28, 12, a, 0.42));
+  layer(p, (l) => {
+    l.rect(3, G - 25, 26, 9, DARK);
+    // bows racked on the back wall, and quivers
+    for (let x = 5; x < 27; x += 4) {
+      l.line(x, G - 23, x + 1, G - 18, 0x8e7a5a);
+      l.set(x + 2, G - 19, TIMBER[3]);
+    }
+  });
+  const pier = a >= 2 ? stoneRamp(a) : TIMBER;
+  layer(p, (l) => {
+    for (const x of [2, 15, 28]) for (let y = G - 26; y <= G - 15; y++) for (let i = 0; i < 2; i++) l.set(x + i, y, pier[i ? 1 : Math.min(pier.length - 1, 3)]);
+  });
+  layer(p, (l) => {
+    slab(l, [[1, G - 36], [31, G - 36], [31, G - 27], [1, G - 27]], roofRamp(a), 0.56, 0.25);
+    const r = roofRamp(a);
+    for (let y = G - 35; y < G - 27; y += a === 0 ? 3 : 2) for (let x = 1; x < 31; x++) if (hash2(x, y, 2) < 0.6) l.set(x, y, r[1]);
+    for (let x = 1; x < 31; x++) l.set(x, G - 27, a === 3 ? GOLD[2] : r[0]);
+  });
+  // the butts down the range, the shooting line
+  butt(p, 8, G - 1);
+  butt(p, 21, G - 3);
+  layer(
+    p,
+    (l) => {
+      for (let x = 2; x < 30; x += 2) l.set(x, G - 13, LIME[2]);
+    },
+    null,
+  );
+  pennant(p, 45, G - 26, 12, 5, a);
+  banner(p, 31, G - 24, 7, a, 3);
+  if (a === 0) palisade(p, 36, 47, G + 2, 6, 5);
+  else barrel(p, 39, G + 1);
+};
+
+/** The Blacksmith: a house and an open forge under a lean-to, the hearth glowing, a tall stack, the anvil out front. */
+const smith: Draw = (p, a, G) => {
+  apron(p, 0, G - 10, 48, 12, a, 7);
+  chimney(p, 34, G - 18, 6, 20, a);
+  layer(p, (l) => face(l, 2, G - 19, 26, 18, a, 0.62, a === 1 ? 8 : 0));
+  hipRoof(p, 0, 29, G - 19, G - 33, 6, a);
+  door(p, 10, G - 1, 6, 10, a);
+  win(p, 20, G - 15 + (a === 1 ? 3 : 0), a, true);
+  // the forge: a hood over a hearth of coals, open to the yard
+  layer(p, (l) => {
+    face(l, 28, G - 17, 18, 16, a, 0.48);
+    l.rect(31, G - 13, 12, 9, DARK);
+    // the coals and their glow
+    for (let x = 32; x < 42; x++) {
+      l.set(x, G - 5, 0x5a2a10);
+      l.set(x, G - 6, x % 3 ? 0xe0a030 : 0xf0c838);
+      if (x % 2) l.set(x, G - 7, 0xe0a030);
+    }
+    l.set(36, G - 8, 0xf0c838);
+    l.set(37, G - 9, 0xe0a030);
+  });
+  layer(p, (l) => slab(l, [[27, G - 24], [47, G - 20], [47, G - 16], [27, G - 17]], roofRamp(a), 0.5, 0.3));
+  // the anvil, a quench tub, a grindstone
+  layer(p, (l) => {
+    l.rect(25, G - 3, 6, 2, IRON[3]);
+    l.rect(24, G - 3, 2, 1, IRON[2]);
+    l.rect(27, G - 1, 2, 2, IRON[1]);
+    l.rect(26, G + 1, 4, 1, IRON[1]);
+  });
+  barrel(p, 41, G + 1);
+  layer(p, (l) => {
+    l.ellipse(5, G - 3, 3, 3, (x, y, nx, ny) => tone(RUBBLE, 0.7 - nx * 0.3 - ny * 0.3, x, y));
+    l.set(5, G - 3, TIMBER[1]);
+    l.rect(4, G, 3, 1, TIMBER[2]);
+  });
+  banner(p, 17, G - 17, 6, a, 3);
+  pennant(p, 45, G - 18, 8, 4, a);
+};
+
+/** The Stables: a long low range of stalls, horses looking out over the half doors, hay and a trough. */
+const stables: Draw = (p, a, G) => {
+  apron(p, 0, G - 6, 48, 8, a, 9);
+  const h = 14;
+  layer(p, (l) => face(l, 2, G - h - 1, 44, h, a, 0.62, a === 1 ? 5 : 0));
+  hipRoof(p, 0, 47, G - h - 1, G - h - 14, 8, a);
+  // a hay loft door in the roof
+  layer(p, (l) => {
+    slab(l, [[21, G - h - 12], [27, G - h - 12], [27, G - h - 5], [21, G - h - 5]], a >= 2 ? stoneRamp(a) : TIMBER.slice(1), 0.6, 0.2);
+    l.rect(22, G - h - 10, 4, 5, DARK);
+    l.rect(22, G - h - 7, 4, 1, STRAW[2]);
+  });
+  // the stalls: half doors, each with a horse looking out
+  const coats = [
+    [0x2e2016, 0x48321f, 0x624730, 0x7a5c3e],
+    [0x1c1a18, 0x2c2a26, 0x45413a, 0x5c574e],
+    [0x3e2e1c, 0x5c4428, 0x7c5c38, 0x9a764a],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const x = 5 + i * 10;
+    layer(p, (l) => {
+      l.rect(x, G - 10, 7, 9, DARK);
+      l.rect(x, G - 5, 7, 4, TIMBER[2]);
+      l.rect(x, G - 5, 7, 1, TIMBER[3]);
+      l.line(x, G - 2, x + 6, G - 5, TIMBER[1]);
+    });
+    if (i !== 2) horseHead(p, x + 2, G - 5, coats[i % 3]);
+  }
+  hay(p, 37, G + 1, 8);
+  layer(p, (l) => {
+    l.rect(2, G - 2, 10, 3, TIMBER[2]);
+    l.rect(3, G - 2, 8, 1, 0x3a4652);
+  });
+  banner(p, 24, G - h + 1, 6, a, 3);
+  pennant(p, 2, G - h - 2, 9, 4, a);
+};
+
+/** The housed relics: a gilded reliquary per relic in the shrine before the church door, glowing pale gold. */
+function reliquaries(p: Pix, x: number, by: number, n: number) {
+  for (let i = 0; i < n; i++)
+    layer(p, (l) => {
+      const cx = x + i * 5;
+      l.rect(cx, by - 4, 4, 4, GOLD[2]);
+      l.rect(cx, by - 4, 4, 1, GOLD[4]);
+      l.rect(cx + 1, by - 6, 2, 2, GOLD[3]);
+      l.set(cx + 1, by - 3, LAMP_HI);
+      l.set(cx + 2, by - 2, LAMP);
+    });
+}
+
+/**
+ * The Monastery: a church with its gable to the south and a round window, a bell-tower behind, a cloister arcade,
+ * the herb garden; before the door, a stone shrine holds the relics its Monks brought home (`v`, up to three shown).
+ */
+const monastery: Draw = (p, a, G, S, v) => {
+  void S;
+  apron(p, 0, G - 6, 48, 8, a, 11);
+  // the bell-tower behind the nave
+  const ttop = tower(p, 27, G - 14, 12, 44, a, { crown: false });
+  layer(p, (l) => {
+    l.rect(30, ttop + 4, 6, 7, DARK);
+    bell(l, 33, ttop + 5, a);
+  });
+  spire(p, 27, 38, ttop - 1, a === 0 ? 8 : 14, a);
+  // the nave
+  layer(p, (l) => face(l, 3, G - 20, 24, 20, a, 0.6, a === 1 ? 9 : 0));
+  gableRoof(p, 1, 28, G - 20, G - 38, 9, a);
+  door(p, 15, G, 7, 11, a);
+  // a round window over the door
+  layer(p, (l) => {
+    l.ellipse(15, G - 16, 2.6, 2.6, PANE);
+    l.set(15, G - 16, a >= 2 ? LAMP : PANE);
+  });
+  for (const x of [5, 22]) win(p, x, G - 13, a, false);
+  // the cloister arcade to the east
+  layer(p, (l) => {
+    face(l, 28, G - 10, 18, 10, a, 0.52);
+    for (let x = 30; x < 45; x += 5) {
+      l.rect(x, G - 7, 3, 7, DARK);
+      l.set(x + 1, G - 8, DARK);
+    }
+  });
+  layer(p, (l) => slab(l, [[27, G - 15], [47, G - 15], [47, G - 10], [27, G - 10]], roofRamp(a), 0.55, 0.3));
+  // the shrine and its relics
+  layer(p, (l) => {
+    slab(l, [[1, G - 4], [12, G - 4], [12, G + 1], [1, G + 1]], stoneRamp(a), 0.66, 0.3);
+    l.rect(1, G - 4, 12, 1, stoneRamp(a)[5] ?? stoneRamp(a)[4]);
+  });
+  reliquaries(p, 2, G - 4, Math.min(3, v));
+  banner(p, 22, G - 22, 7, a, 3);
+  // the herb garden behind a wattle fence
+  layer(p, (l) => {
+    for (let x = 30; x < 46; x += 2) for (let y = G - 3; y <= G; y++) if (hash2(x, y, 7) < 0.7) l.set(x, y, (x + y) % 3 ? 0x34462f : 0x46593c);
+  });
+  fence(p, 29, 46, G + 1);
+};
+
+/** The Siege Workshop: a great barn, its doors open on a Trebuchet's arm, a gin pole hoisting a beam, timber stacked. */
+const workshop: Draw = (p, a, G) => {
+  apron(p, 0, G - 8, 48, 10, a, 13);
+  // the gin pole and its hoisted beam, behind the barn
+  layer(p, (l) => {
+    l.line(42, G - 2, 38, G - 44, TIMBER[3]);
+    l.line(43, G - 2, 39, G - 44, TIMBER[1]);
+    l.line(38, G - 43, 46, G - 2, TIMBER[2]);
+  });
+  layer(p, (l) => {
+    l.line(39, G - 43, 30, G - 40, TIMBER[2]);
+    l.line(31, G - 40, 31, G - 31, IRON[2]);
+    l.rect(26, G - 31, 11, 3, TIMBER[3]);
+    l.rect(26, G - 29, 11, 1, TIMBER[1]);
+  });
+  chimney(p, 6, G - 26, 4, 14, a);
+  layer(p, (l) => face(l, 3, G - 24, 32, 23, a, 0.6, a === 1 ? 10 : 0));
+  gableRoof(p, 1, 36, G - 24, G - 44, 8, a);
+  // the great doors open: inside, a Trebuchet's throwing arm and a wheel
+  layer(p, (l) => {
+    for (let y = G - 18; y <= G - 1; y++) for (let x = 12; x < 27; x++) l.set(x, y, DARK);
+    l.line(13, G - 2, 25, G - 16, TIMBER[3]);
+    l.line(14, G - 2, 26, G - 16, TIMBER[2]);
+    l.ellipse(17, G - 4, 3, 3, (x, y, nx, ny) => (nx * nx + ny * ny > 0.4 ? TIMBER[2] : null));
+    // the open leaves
+    l.rect(10, G - 18, 2, 18, TIMBER[2]);
+    l.rect(27, G - 18, 2, 18, TIMBER[1]);
+    l.rect(12, G - 19, 15, 1, a >= 2 ? stoneRamp(a)[4] : TIMBER[3]);
+  });
+  // timber stacked, a spare wheel
+  woodpile(p, 37, G + 1, 10);
+  layer(p, (l) => {
+    l.ellipse(43, G - 8, 4, 4, (x, y, nx, ny) => (nx * nx + ny * ny > 0.45 ? TIMBER[(x + y) % 2 ? 2 : 3] : x === 43 || y === G - 8 ? TIMBER[1] : null));
+    l.set(43, G - 8, IRON[2]);
+  });
+  stones(p, 1, G + 1, a);
+  banner(p, 6, G - 18, 8, a, 3);
+  banner(p, 30, G - 18, 8, a, 3, 0.6);
+};
+
+/** The Chapel: a parish church smaller than the Monastery, a bell-gable at its west end, a lych-gate and graves. */
+const chapel: Draw = (p, a, G) => {
+  apron(p, 0, G - 4, 48, 6, a, 15);
+  layer(p, (l) => face(l, 6, G - 17, 32, 17, a, 0.6, a === 1 ? 7 : 0));
+  hipRoof(p, 4, 39, G - 17, G - 32, 4, a);
+  // the bell-gable: a little wall rising over the west end with the bell in a pierced arch
+  layer(p, (l) => {
+    const r = a === 0 ? DAUB : stoneRamp(a);
+    l.poly([[6, G - 17], [18, G - 17], [18, G - 38], [12, G - 46], [6, G - 38]], (x, y) => tone(r, 0.66 - (x - 6) * 0.02, x, y));
+    l.rect(10, G - 38, 5, 7, DARK);
+    bell(l, 12, G - 37, a);
+  });
+  if (a === 3) finial(p, 12, G - 47);
+  else
+    layer(p, (l) => {
+      // a cross
+      l.rect(12, G - 51, 1, 5, a === 0 ? TIMBER[3] : IRON[3]);
+      l.rect(11, G - 50, 3, 1, a === 0 ? TIMBER[3] : IRON[3]);
+    });
+  // the porch
+  layer(p, (l) => face(l, 20, G - 9, 10, 9, a, 0.7));
+  gableRoof(p, 19, 30, G - 9, G - 16, 4, a, false);
+  door(p, 25, G, 5, 7, a);
+  for (const x of [9, 33]) win(p, x, G - 12, a, x === 9);
+  // graves to the east, and a yew
+  layer(p, (l) => {
+    for (const [x, y] of [[40, G - 2], [44, G - 5], [41, G - 7]] as const) {
+      l.rect(x, y - 4, 3, 4, RUBBLE[3]);
+      l.set(x + 1, y - 5, RUBBLE[4]);
+      l.set(x, y - 4, RUBBLE[5]);
+    }
+  });
+  layer(p, (l) => {
+    l.ellipse(45, G - 16, 3.5, 6, (x, y, nx, ny) => tone([0x141c14, 0x1e2a1c, 0x2a3826, 0x384830], 0.62 - nx * 0.3 - ny * 0.3, x, y));
+    l.rect(45, G - 10, 1, 3, TIMBER[1]);
+  });
+  banner(p, 31, G - 15, 6, a, 3);
+};
+
+/** The Mining Camp: the vein's crag with a shed at its mouth in the Age's stuff, a windlass or headframe, an ore cart. */
+const miningCamp: Draw = (p, a, G, S, v) => {
+  const F = p.h - S;
+  const vein = v === 2 ? 'spent' : v === 1 ? 'thin' : 'rich';
+  const base = new Pix(S, S + 18);
+  goldMine(base, 18, S, true, vein, a >= 2);
+  p.blit(base, 0, F - 18);
+  // the winding gear over the shaft on the crag
+  const cy = F - 5;
+  if (a === 0) {
+    // a windlass: two forked posts and a log drum
+    layer(p, (l) => {
+      l.rect(22, cy - 8, 1, 9, TIMBER[3]);
+      l.rect(32, cy - 8, 1, 9, TIMBER[2]);
+      l.rect(22, cy - 7, 11, 2, TIMBER[3]);
+      l.rect(22, cy - 6, 11, 1, TIMBER[1]);
+      l.line(33, cy - 6, 35, cy - 3, TIMBER[2]);
+    });
+  } else {
+    const wr = a >= 2 ? stoneRamp(a) : TIMBER;
+    layer(p, (l) => {
+      l.line(20, cy + 1, 25, cy - 16, wr[Math.min(wr.length - 1, 3)]);
+      l.line(35, cy + 1, 30, cy - 16, wr[2]);
+      l.rect(22, cy - 8, 11, 1, wr[2]);
+      l.rect(23, cy - 17, 9, 2, wr[Math.min(wr.length - 1, 3)]);
+    });
+    layer(p, (l) => {
+      l.ellipse(27, cy - 20, 4.6, 4.6, (x, y, nx, ny) => {
+        const r = Math.hypot(nx, ny);
+        if (r > 0.72) return -nx - ny > 0.4 ? TIMBER[3] : TIMBER[2];
+        return x === 27 || y === cy - 20 ? TIMBER[2] : null;
+      });
+      l.set(27, cy - 20, a === 3 ? GOLD[3] : IRON[2]);
+    });
+  }
+  // the camp shed by the mouth: a lean-to of the Age, sacks and tools
+  layer(p, (l) => face(l, 1, G - 14, 12, 12, a, 0.6));
+  layer(p, (l) => {
+    slab(l, [[0, G - 20], [14, G - 18], [14, G - 14], [0, G - 14]], roofRamp(a), 0.62, 0.25);
+    if (a === 3) l.line(0, G - 20, 14, G - 18, GOLD[2]);
+  });
+  door(p, 6, G - 2, 4, 7, a);
+  sacks(p, 13, G + 1, vein === 'spent' ? 1 : 3);
+  pennant(p, 2, G - 20, 9, 4, a);
+  banner(p, 40, G - 22, 7, a, 3);
+};
+
+/** The Ley Well: a stone well-head over the ley water, under a hood of the Age (thatch, shingle, slate, a gilded dome). */
+const leyWell: Draw = (p, a, G) => {
+  apron(p, 0, G - 6, 32, 8, a, 17);
+  const r = a === 0 ? RUBBLE : stoneRamp(a);
+  // the posts or columns behind the well
+  const post = a >= 2 ? r : TIMBER;
+  layer(p, (l) => {
+    for (const x of [7, 23]) for (let y = G - 26; y <= G - 6; y++) for (let i = 0; i < 2; i++) l.set(x + i, y, post[i ? 1 : Math.min(post.length - 1, 3)]);
+  });
+  // the well-head: a drum of stone, the water glowing inside
+  layer(p, (l) => {
+    l.ellipse(16, G - 9, 10, 4, (x, y, nx, ny) => tone(r, 0.72 - nx * 0.25 - ny * 0.2, x, y));
+    for (let y = G - 9; y <= G - 1; y++) for (let x = 6; x <= 26; x++) l.set(x, y, tone(r, 0.62 - (x - 6) * 0.02 - (y - (G - 9)) * 0.02, x, y));
+    for (let y = G - 7; y < G; y += 3) for (let x = 7; x < 26; x += 4) l.set(x + ((y / 3) & 1) * 2, y, r[1]);
+    l.ellipse(16, G - 10, 7.5, 2.4, AETHER);
+    l.ellipse(16, G - 10, 4, 1.2, 0xd8f0f8);
+  });
+  // the windlass and its rope
+  layer(p, (l) => {
+    l.rect(8, G - 22, 17, 2, TIMBER[3]);
+    l.rect(8, G - 21, 17, 1, TIMBER[1]);
+    l.line(16, G - 20, 16, G - 12, IRON[3]);
+    l.rect(15, G - 14, 3, 2, TIMBER[2]);
+  });
+  // the hood
+  if (a === 3) {
+    layer(p, (l) => {
+      l.rect(5, G - 28, 23, 2, PALE[4]);
+      l.rect(5, G - 27, 23, 1, GOLD[2]);
+      ball(l, 16, G - 29, 10, 7, [GOLD[0], GOLD[1], GOLD[2], GOLD[3]], -0.05, (x, y) => y > G - 28);
+    });
+    finial(p, 16, G - 37);
+  } else gableRoof(p, 4, 28, G - 26, G - 36, 4, a, false);
+  pennant(p, 27, G - 4, 10, 4, a);
+};
+
+/** The Watch Tower: the Empire's detector, a lookout under a hood with a lantern hung out over the edge. */
+function lookout(p: Pix, cx: number, top: number, a: Age) {
+  // the lantern on its bracket: what the tower watches by
+  layer(p, (l) => {
+    l.rect(cx + 7, top + 2, 4, 1, IRON[2]);
+    l.rect(cx + 10, top + 3, 1, 2, IRON[2]);
+    l.rect(cx + 9, top + 5, 3, 4, IRON[1]);
+    l.set(cx + 10, top + 6, LAMP_HI);
+    l.set(cx + 10, top + 7, LAMP);
+  });
+}
+
+const watchTower: Draw = (p, a, G) => {
+  apron(p, 0, G - 4, 32, 6, a, 19);
+  const top = tower(p, 9, G, 14, a === 0 ? 38 : 40, a, { crown: false });
+  // the gallery: a boarded walk round the top (stone and crenellated from the Castle Age)
+  if (a >= 2) crenels(p, 8, top + 1, 16, a);
+  else
+    layer(p, (l) => {
+      l.rect(7, top - 1, 18, 4, TIMBER[2]);
+      for (let x = 7; x < 25; x += 2) l.rect(x, top - 1, 1, 4, TIMBER[1]);
+      l.rect(7, top - 1, 18, 1, TIMBER[4]);
+    });
+  // the hood over the watch, on four posts
+  layer(p, (l) => {
+    for (const x of [9, 22]) l.rect(x, top - 9, 1, 8, a >= 2 ? stoneRamp(a)[3] : TIMBER[2]);
+    l.rect(10, top - 8, 12, 6, DARK);
+    // the watchman's lamp inside
+    l.set(16, top - 5, LAMP);
+  });
+  spire(p, 8, 23, top - 10, a === 0 ? 7 : 10, a);
+  lookout(p, 16, top - 8, a);
+  banner(p, 13, top + 8, 7, a, 3);
+  if (a >= 1) door(p, 16, G, 5, 8, a);
+  else barrel(p, 4, G + 1);
+};
+
+/** The Guard Tower: a taller, heavier tower, crenellated, with corner turrets and a lantern. */
+const guardTower: Draw = (p, a, G) => {
+  apron(p, 0, G - 4, 32, 6, a, 21);
+  const top = tower(p, 7, G, 18, 44, a, { crown: false });
+  // a corbelled crown wider than the shaft
+  layer(p, (l) => {
+    const r = a === 0 ? TIMBER : stoneRamp(a);
+    l.rect(5, top - 4, 22, 5, r[Math.min(r.length - 1, 3)]);
+    for (let x = 5; x < 27; x += 2) l.set(x, top, r[1]);
+  });
+  crenels(p, 5, top - 4, 22, Math.max(2, a) as Age);
+  if (a >= 2) {
+    bartizan(p, 6, top - 4, a, 6);
+    bartizan(p, 25, top - 4, a, 6);
+  }
+  // a slate cone behind the merlons
+  spire(p, 11, 20, top - 8, a === 0 ? 6 : 11, a, true);
+  lookout(p, 14, top - 6, a);
+  banner(p, 14, top + 6, 8, a, 4);
+  door(p, 16, G, 6, 9, a);
+};
+
+/** The Bombard Tower: squat and round, a bombard's muzzle through a gun port, powder kegs at its foot. */
+const bombardTower: Draw = (p, a, G) => {
+  apron(p, 0, G - 4, 32, 6, a, 23);
+  const top = roundTower(p, 16, G, 11, 30, a, 0);
+  // the gun port and the bombard's muzzle
+  layer(p, (l) => {
+    l.ellipse(16, top + 10, 4, 3, DARK);
+    l.ellipse(16, top + 10, 3, 2, IRON[2]);
+    l.ellipse(16, top + 10, 1.6, 1, 0x050404);
+    l.set(14, top + 9, IRON[3]);
+  });
+  // a slate hood over the gun deck
+  spire(p, 8, 24, top - 3, a === 0 ? 5 : 8, a, true);
+  barrel(p, 1, G + 1);
+  barrel(p, 26, G + 1);
+  layer(p, (l) => {
+    // round shot stacked
+    for (const [x, y] of [[6, G], [8, G], [7, G - 2]] as const) {
+      l.set(x, y, IRON[2]);
+      l.set(x, y - 1, IRON[3]);
+    }
+  });
+  banner(p, 14, top + 15, 6, a, 4);
+  door(p, 16, G, 5, 8, a);
+};
+
+/** The Castle: a squat keep behind a crenellated curtain wall, drum towers at the gate and the corners, arrow slits everywhere. */
+const fortress: Draw = (p, a, G) => {
+  a = Math.max(2, a) as Age;
+  // the keep, behind
+  const kt = tower(p, 14, G - 22, 36, 44, a, { crown: true });
+  for (const x of [20, 31, 42]) slit(p, x, kt + 8, 5);
+  layer(p, (l) => {
+    l.rect(31, kt - 14, 1, 11, TIMBER[3]);
+  });
+  banner(p, 32, kt - 14, 9, a, 5, 0.75);
+  // corner towers
+  for (const cx of [7, 56]) roundTower(p, cx, G - 6, 7, 36, a, a === 3 ? 12 : 0);
+  // the curtain wall
+  layer(p, (l) => face(l, 8, G - 22, 48, 22, a, 0.6));
+  crenels(p, 8, G - 22, 48, a);
+  for (const x of [13, 18, 45, 50]) slit(p, x, G - 15, 5);
+  // the gatehouse: two drums and the gate between them
+  for (const cx of [24, 40]) roundTower(p, cx, G, 5, 28, a, a === 3 ? 9 : 0);
+  layer(p, (l) => face(l, 28, G - 24, 9, 24, a, 0.66));
+  crenels(p, 28, G - 24, 9, a);
+  door(p, 32, G, 8, 13, a);
+  layer(
+    p,
+    (l) => {
+      // the portcullis, half raised
+      for (let x = 29; x < 36; x += 2) l.rect(x, G - 12, 1, 6, IRON[2]);
+      l.rect(29, G - 9, 7, 1, IRON[2]);
+    },
+    null,
+  );
+  banner(p, 22, G - 22, 9, a, 4);
+  banner(p, 38, G - 22, 9, a, 4, 0.6);
+};
+
+// ---------------------------------------------------------------------------
+// the Wonder: a cathedral climbing out of its scaffold
+
+const WONDER_A: Age = 3;
+
+/** The finished cathedral: a west front with twin spired towers and a great round window, a gilded dome over the crossing. */
+function cathedral(p: Pix, G: number) {
+  const a = WONDER_A;
+  // the dome over the crossing, behind
+  layer(p, (l) => {
+    ashlar(l, 22, G - 70, 20, 14, PALE, 0.62, true);
+    ball(l, 32, G - 70, 10, 10, [GOLD[0], GOLD[1], GOLD[2], GOLD[3], GOLD[4]], -0.05, (x, y) => y > G - 70);
+    for (let x = 23; x < 42; x += 3) for (let y = G - 79; y < G - 70; y++) if (l.has(x, y) && y > G - 78) l.set(x, y, GOLD[1]);
+  });
+  layer(p, (l) => {
+    l.rect(30, G - 86, 5, 6, PALE[4]);
+    l.set(32, G - 84, LAMP);
+  });
+  finial(p, 32, G - 87);
+  // the nave and aisles
+  layer(p, (l) => face(l, 6, G - 38, 52, 38, a, 0.6));
+  hipRoof(p, 4, 59, G - 38, G - 56, 12, a);
+  // flying buttresses down the sides
+  for (const x of [8, 53]) buttress(p, x, G, 30, a);
+  // the twin towers of the west front
+  for (const x of [8, 44]) {
+    const t = tower(p, x, G, 12, 66, a, { crown: false });
+    spire(p, x, x + 11, t - 1, 18, a);
+    layer(p, (l) => {
+      l.rect(x + 4, t + 6, 4, 9, PANE);
+      l.set(x + 5, t + 8, LAMP);
+    });
+  }
+  // the great west window and the portal
+  layer(p, (l) => {
+    l.ellipse(32, G - 28, 8, 8, (x, y, nx, ny) => {
+      const r = Math.hypot(nx, ny);
+      if (r > 0.82) return PALE[4];
+      if (Math.abs(nx) < 0.12 || Math.abs(ny) < 0.12 || Math.abs(nx - ny) < 0.12 || Math.abs(nx + ny) < 0.12) return PALE[3];
+      return r < 0.3 ? LAMP : PANE;
+    });
+  });
+  door(p, 32, G, 10, 15, a);
+  for (const x of [22, 41]) win(p, x, G - 20, a, true);
+  banner(p, 21, G - 36, 12, a, 4);
+  banner(p, 39, G - 36, 12, a, 4, 0.6);
+  // gold on the steps
+  layer(p, (l) => {
+    l.rect(24, G + 1, 17, 2, PALE[3]);
+    l.rect(24, G + 1, 17, 1, PALE[5]);
+  });
+}
+
+/** Scaffold poles and boards over the lower part of a rising building: x0..x1, from `by` up to `top`. */
+function scaffold(p: Pix, x0: number, x1: number, by: number, top: number) {
+  // (unringed: inked, poles every few pixels closed into a cage over the walls)
+  layer(
+    p,
+    (l) => {
+      for (let x = x0; x <= x1; x += 13) {
+        l.rect(x, top, 1, by - top + 1, TIMBER[4]);
+        l.rect(x + 1, top, 1, by - top + 1, TIMBER[1]);
+      }
+      for (let y = top + 3; y <= by - 4; y += 14) {
+        l.rect(x0 - 1, y, x1 - x0 + 3, 1, TIMBER[4]);
+        l.rect(x0 - 1, y + 1, x1 - x0 + 3, 1, TIMBER[1]);
+      }
+      // a ladder up the west end
+      for (let y = top + 4; y <= by; y++) {
+        l.set(x0 + 4, y, TIMBER[3]);
+        l.set(x0 + 7, y, TIMBER[2]);
+        if (y % 3 === 0) l.rect(x0 + 5, y, 2, 1, TIMBER[2]);
+      }
+    },
+    null,
+  );
+}
+
+/** A treadwheel crane: the great wheel, the jib, the rope and a block on it. */
+function crane(p: Pix, x: number, by: number, h: number) {
+  layer(p, (l) => {
+    l.rect(x, by - h, 2, h, TIMBER[3]);
+    l.line(x + 1, by - h, x + 14, by - h - 6, TIMBER[3]);
+    l.line(x + 14, by - h - 5, x + 14, by - h + 12, IRON[2]);
+    l.rect(x + 12, by - h + 12, 5, 4, PALE[3]);
+    l.rect(x + 12, by - h + 12, 5, 1, PALE[5]);
+  });
+  layer(p, (l) => {
+    l.ellipse(x + 1, by - 8, 7, 7, (i, j, nx, ny) => {
+      const r = Math.hypot(nx, ny);
+      if (r > 0.78) return TIMBER[(i + j) % 2 ? 2 : 3];
+      return Math.abs(nx) < 0.15 || Math.abs(ny) < 0.15 ? TIMBER[1] : null;
+    });
+  });
+}
+
+const wonderSite: Draw = (p, a, G) => {
+  void a;
+  // foundations: the plan cut into the ground, the first course laid along the front, blocks waiting
+  apron(p, 6, G - 44, 52, 4, 1, 25);
+  apron(p, 6, G - 44, 3, 44, 1, 26);
+  apron(p, 55, G - 44, 3, 44, 1, 27);
+  apron(p, 6, G - 4, 52, 5, 1, 28);
+  layer(p, (l) => {
+    for (let x = 6; x < 58; x++) {
+      l.set(x, G - 2, PALE[3]);
+      l.set(x, G - 1, PALE[2]);
+      if (x < 40) l.set(x, G - 3, PALE[4]);
+    }
+    for (let y = G - 44; y < G; y++) {
+      l.set(6, y, PALE[3]);
+      l.set(57, y, PALE[2]);
+    }
+    for (let x = 6; x < 58; x++) l.set(x, G - 44, PALE[3]);
+  });
+  stones(p, 14, G - 10, 3);
+  stones(p, 40, G - 20, 3);
+  stones(p, 26, G - 30, 3);
+  crane(p, 46, G - 6, 34);
+};
+
+const wonderFrame: Draw = (p, a, G) => {
+  void a;
+  // the cathedral's lower half risen, the rest still sky; scaffold over all of it
+  const full = new Pix(p.w, p.h);
+  cathedral(full, G);
+  const cut = G - 40;
+  for (let y = cut; y < p.h; y++) for (let x = 0; x < p.w; x++) if (full.px[y * p.w + x]) p.px[y * p.w + x] = full.px[y * p.w + x];
+  // the ragged top course
+  for (let x = 0; x < p.w; x++) if (p.has(x, cut) && hash2(x, 3, 1) < 0.45) p.clear(x, cut);
+  scaffold(p, 4, 60, G - 2, cut - 6);
+  crane(p, 50, G - 4, 52);
+};
+
+// ---------------------------------------------------------------------------
+// walls: a palisade in the Dim Age, rubble in the Feudal, crenellated dressed stone after
+
+const WALL_TOP = 2;
+
+/** One wall tile for its links (N=1 E=2 S=4 W=8): the runs to its neighbours and a post or pier where they meet. */
+const wall: Draw = (p, a, G, S, links) => {
+  void G;
+  void S;
+  const n = links & 1,
+    e = links & 2,
+    s = links & 4,
+    w = links & 8;
+  const runH = (x0: number, x1: number) => (a === 0 ? stakesH(p, x0, x1) : stoneH(p, x0, x1, a));
+  const runV = (y0: number, y1: number) => (a === 0 ? stakesV(p, y0, y1) : stoneV(p, y0, y1, a));
+  if (n && s && !e && !w) return runV(0, 16 + WALL_TOP);
+  if (n) runV(0, 9);
+  if (w) runH(0, 8);
+  if (e) runH(8, 16);
+  if (a === 0) post(p);
+  else pier(p, a, !n && !e && !s && !w);
+  if (s) runV(9, 16 + WALL_TOP);
+};
+
+/** A row of stakes east–west. */
+function stakesH(p: Pix, x0: number, x1: number) {
+  layer(p, (l) => {
+    for (let x = x0; x < x1; x++) {
+      const hh = 11 - ((x * 5) % 3);
+      for (let y = 17 - hh; y <= 16; y++) l.set(x, y, x % 2 ? TIMBER[1] : tone(TIMBER, 0.72 - (y - (17 - hh)) * 0.03, x, y));
+      l.set(x, 16 - hh, x % 2 ? TIMBER[2] : TIMBER[4]);
+    }
+    for (let x = x0; x < x1; x++) l.set(x, 11, TIMBER[0]);
+  });
+}
+
+/** A line of stakes north–south, seen from above: their sharpened heads one after another. */
+function stakesV(p: Pix, y0: number, y1: number) {
+  layer(p, (l) => {
+    for (let y = y0; y < y1; y++) for (let x = 6; x < 10; x++) l.set(x, y, (y + (x < 8 ? 0 : 1)) % 2 ? TIMBER[3] : TIMBER[1]);
+    for (let y = y0; y < y1; y += 2) l.set(6, y, TIMBER[4]);
+  });
+}
+
+function post(p: Pix) {
+  layer(p, (l) => {
+    for (let y = 2; y <= 16; y++) for (let x = 6; x < 10; x++) l.set(x, y, tone(TIMBER, 0.8 - (x - 6) * 0.15, x, y));
+    l.set(7, 1, TIMBER[4]);
+    l.set(8, 1, TIMBER[3]);
+    l.rect(5, 11, 6, 1, TIMBER[0]);
+  });
+}
+
+/** A stone run east–west: its face, its coping, merlons from the Castle Age. */
+function stoneH(p: Pix, x0: number, x1: number, a: Age) {
+  const r = stoneRamp(a);
+  layer(p, (l) => {
+    if (a === 1) rubble(l, x0, 8, x1 - x0, 9, 0.6);
+    else ashlar(l, x0, 8, x1 - x0, 9, r, 0.6);
+    for (let x = x0; x < x1; x++) {
+      l.set(x, 6, r[3]);
+      l.set(x, 7, r[2]);
+      if (a >= 2 && (((x % 8) + 8) % 8 >= 6 || ((x % 8) + 8) % 8 <= 1)) {
+        l.set(x, 3, r[5] ?? r[4]);
+        l.set(x, 4, r[4]);
+        l.set(x, 5, r[3]);
+      }
+      if (a === 1) l.set(x, 5, SHINGLE[3]);
+    }
+  });
+}
+
+/** A stone run north–south, from above: the wall walk between its parapets. */
+function stoneV(p: Pix, y0: number, y1: number, a: Age) {
+  const r = stoneRamp(a);
+  layer(p, (l) => {
+    for (let y = y0; y < y1; y++) {
+      const v = (((y - WALL_TOP) % 8) + 8) % 8;
+      l.set(4, y, a >= 2 && v < 4 ? r[5] ?? r[4] : r[3]);
+      l.set(5, y, a >= 2 && v < 4 ? r[4] : r[2]);
+      for (let x = 6; x < 10; x++) l.set(x, y, (y % 4 === 3 || x === ((y >> 2) & 1 ? 6 : 9)) ? r[1] : r[2]);
+      l.set(10, y, r[3]);
+      l.set(11, y, r[1]);
+    }
+  });
+}
+
+function pier(p: Pix, a: Age, lone: boolean) {
+  const r = stoneRamp(a);
+  layer(p, (l) => {
+    if (a === 1) rubble(l, 3, 6, 10, 11, 0.66);
+    else ashlar(l, 3, 6, 10, 11, r, 0.66);
+    for (let y = 6; y <= 16; y++) l.set(12, y, r[1]);
+    l.rect(2, 3, 12, 3, r[4]);
+    l.rect(2, 3, 12, 1, r[5] ?? r[4]);
+    if (a >= 2) {
+      l.rect(3, 0, 3, 3, r[4]);
+      l.rect(10, 0, 3, 3, r[3]);
+    }
+    if (a === 3) {
+      l.set(4, 0, GOLD[3]);
+      l.set(11, 0, GOLD[2]);
+    }
+    if (a === 1) l.rect(2, 2, 12, 1, SHINGLE[3]);
+    if (lone) l.rect(7, 9, 1, 4, DARK);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// registry
+
+const SPECS: Partial<Record<BuildingKey, Spec>> = {
+  hall: { size: 4, top: 30, draw: townSentry(0), emitters: [{ x: 46, y: 8, kind: 'smoke' }] },
+  keep: { size: 4, top: 30, draw: townSentry(1), emitters: [{ x: 46, y: 8, kind: 'smoke' }] },
+  castle: { size: 4, top: 30, draw: townSentry(2), emitters: [{ x: 46, y: 8, kind: 'smoke' }] },
+  farm: { size: 2, top: 14, draw: house },
+  barracks: { size: 3, top: 22, draw: barracks },
+  mill: { size: 3, top: 14, draw: range },
+  smith: { size: 3, top: 22, draw: smith, emitters: [{ x: 37, y: 6, kind: 'smoke' }] },
+  stables: { size: 3, top: 12, draw: stables },
+  arcane: { size: 3, top: 28, draw: monastery },
+  workshop: { size: 3, top: 22, draw: workshop, emitters: [{ x: 8, y: 4, kind: 'smoke' }] },
+  chapel: { size: 3, top: 24, draw: chapel },
+  mineworks: { size: 3, top: 30, draw: miningCamp },
+  leywell: { size: 2, top: 22, draw: leyWell, emitters: [{ x: 16, y: 16, kind: 'magic' }] },
+  tower: { size: 2, top: 32, draw: watchTower },
+  guardtower: { size: 2, top: 32, draw: guardTower },
+  cannontower: { size: 2, top: 22, draw: bombardTower },
+  fortress: { size: 4, top: 30, draw: fortress },
+  wonder: { size: 4, top: 40, draw: (p, a, G) => cathedral(p, G), stages: { site: wonderSite, frame: wonderFrame } },
+  wall: { size: 1, top: WALL_TOP, draw: wall },
+};
+
+const cache = new Map<string, Hero>();
+const ageOf = (age: number) => Math.max(0, Math.min(3, age | 0)) as Age;
+
+/** The Empire's art for a building in an Age (0 Dim … 3 Imperious); `v` is a House's plot, a wall's links or a Monastery's relics. */
+export function empireHero(k: BuildingKey, age: number, v = 0): Hero | null {
+  const s = SPECS[k];
+  if (!s) return null;
+  const a = ageOf(age);
+  const key = `${k}${a}:${v}`;
+  let h = cache.get(key);
+  if (!h) {
+    h = { top: s.top, emitters: s.emitters, draw: () => paint(s, a, v) };
+    cache.set(key, h);
+  }
+  return h;
+}
+
+function paint(s: Spec, a: Age, v: number, stage: Stage = 'built') {
+  const S = s.size * 16;
+  const p = new Pix(S, S + s.top);
+  (s.stages?.[stage] ?? s.draw)(p, a, S + s.top - 3, S, v);
+  return p;
+}
+
+/** A building's art at a stage, before the team swap: its own site and frame where it has them, else the shared ones. */
+export function empireArt(k: BuildingKey, stage: Stage, age: number, v = 0): Pix | null {
+  const s = SPECS[k];
+  if (!s) return null;
+  const a = ageOf(age);
+  if (s.stages?.[stage]) return paint(s, a, v, stage);
+  // a wall piece going up is the piece, darker
+  if (k === 'wall') return stage === 'built' ? paint(s, a, v) : tint(paint(s, a, v), 0.75);
+  if (stage === 'site') return siteSprite('crown', s.size, s.top);
+  if (stage === 'frame') return framed(paint(s, a, v), s.size, s.top, 'crown');
+  // a Mining Camp's vein running thin and worked out
+  if (stage === 'thin' || stage === 'spent') return paint(s, a, stage === 'thin' ? 1 : 2);
+  return paint(s, a, v);
+}
+
+export const empireEmitters = (k: BuildingKey): Emit => SPECS[k]?.emitters ?? [];
+export const EMPIRE_TOP = (k: BuildingKey) => SPECS[k]?.top;
