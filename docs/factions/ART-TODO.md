@@ -29,6 +29,8 @@ Stand-ins (stage 1):
 - **Villein**, **Militia → Longer Swordsman**, **Archer**, **Scout Cavalry → Cavalierish**: the Serf, Halberdier, Longbowman and Knight. Wants a step up in kit per Age.
 - **Monk** (`caster`): the Magus. Wants the brown robe and staff (the Chapel Friar's figure is close).
 - **Trebuchet** (`siege`): the Mangonel. Wants a packed and an unpacked frame.
+- **Wonder** (`wonder`): the Imperious Town Sentry's sprite (`mwBuildings.ts`). Wants a cathedral climbing out of its scaffold, and a look while the countdown runs.
+- **Relic** on a Monk's back, and laid in the Monastery (today only the panel says so).
 - **Effects:** Villeins running into the Town Sentry; its arrows; the Age-up fanfare.
 - BASELINE has `crown:farm` failing both reviewers.
 
@@ -39,6 +41,6 @@ Stand-ins (stage 1):
 - **Galvanic Colossus**: the Colossus of Saint Oswy, cathedral stone. Wants verdigris bronze with a ley core.
 - **Mass Exactor** (`mineworks`): the Sluice Works.
 - **Ingeneer**, **Mech Mason**, **Fat Golem**: the Tender, Pier Guard and Cistern Golem.
-- **Effects:** build beams from each assisting Ingeneer (none drawn today).
-- **Top bar:** Mass and Energy icons (the gold and aether icons today; only the hover titles change).
+- **Effects:** build beams from each assisting Ingeneer (aether motes today: `Effects.buildBeams`); the Ward Generator's dome popping and refilling (the Wardstone's flare today).
+- **Top bar:** Mass and Energy icons (the gold and aether icons today); the Wonder clock's icon (a quick SVG in `topbar.ts`).
 - BASELINE has the Wellwrought arcane, aviary, mill and tower failing both reviewers.
