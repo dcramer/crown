@@ -94,6 +94,8 @@ The squad sizes follow CoH's logic:
 - **Barrages and petards:**
   - A Powder Cart's barrage credits its kills to the cart. The Powder Battery's kills pay the side their bounty and Renown.
   - No shell or petard hurts a village or a bridge.
+  - **A petard is for buildings** (decided 2026-12-02; CoH's demolition charge, set on a building, not a satchel thrown at men). A Petardier picks only buildings, an order against a man is dropped, and nothing is spent (`Game.canHit`). A man would walk off the 4 s fuse: a probe paid 40 Munitions and ran home, and the petard hit nothing.
+  - **Short of Munitions,** a Petardier stands at its mark and lights the moment 40 come in. Its panel reads "Waiting for 40 Munitions to light a petard", and the side hears "Not enough Munitions for the petard" at most once every 15 s. Before this it stood silent at its mark for good, as far as the player could tell.
 - **Pack Up:** any building but a Pavise packs into a camp wagon (the `pack` and `unpack` commands). It keeps its health and its queue. A camp on the road, or one packing up, is no link for stakes.
 
 ## Roster
@@ -108,7 +110,7 @@ The squad sizes follow CoH's logic:
 | `siege` | Powder Cart | team of 2 | 750 + 60 | Unlimbers to fire. Its **Barrage** (B) lays 4 shells round a spot up to 14 tiles off, seen or not, after 2 s to set up: one barrage a team, 60 Munitions, every 45 s. It stops if the cart moves or dies |
 | `caster` | Tallyman | alone | 900 + 150 | Appraise, Pay the Wounded, Writ of Seizure. A forward reinforcement point |
 | `air` | Hired Drake | alone | 1800 + 250 | Strafes: its blows suppress infantry |
-| `sapper` | Petardier | team of 2 | 825 | Each sets a petard on its mark for 40 Munitions and runs home. It goes off 4 s later, half as hard again on buildings |
+| `sapper` | Petardier | team of 2 | 825 | Each sets a petard on a building for 40 Munitions and runs home. It goes off 4 s later, half as hard again on buildings. Never on men |
 | `scout` | Spyglass Balloon | alone | 550 | An observation post over a stake |
 | `captain` | Captain Nell Fourteen-Shares | alone | 900 + 100 | The officer: levels, skills and items (below) |
 | `lairbreaker` | Lairbreaker | alone | 850 + 50 | Elite monster hunter, trained with a chevron |

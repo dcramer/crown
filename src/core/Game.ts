@@ -734,6 +734,8 @@ export class Game {
     if (!this.targetable(t)) return false;
     if (this.veiled(t) && !this.detected(t, a.team)) return false;
     if (this.rime.veiled(a, t)) return false;
+    // a petard is a demolition charge: a Petardier goes for buildings, never a man, who would walk off the fuse
+    if (a instanceof Unit && a.def.petard && t instanceof Unit) return false;
     const air = t instanceof Unit && t.domain === 'air';
     if (a instanceof Unit) return air ? a.def.hitsAir : a.def.hitsGround;
     return air ? !!a.def.weapon?.hitsAir : true;

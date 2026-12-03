@@ -166,6 +166,8 @@ export class Company {
   readonly hold: boolean[];
   readonly contract: (ContractKey | null)[];
   private lastCall: number[];
+  /** When each side last heard that a Petardier waits on Munitions. */
+  private shortSaid: number[];
   /** When each Powder Cart team (or lone cart) last laid a barrage: keyed by squad id, or the cart. */
   private fired = new Map<number | Unit, number>();
   private calls: Call[] = [];
@@ -180,6 +182,7 @@ export class Company {
     this.hold = new Array(MAX_SIDES).fill(false);
     this.contract = new Array(MAX_SIDES).fill(null);
     this.lastCall = new Array(MAX_SIDES).fill(-1e9);
+    this.shortSaid = new Array(MAX_SIDES).fill(-1e9);
   }
 
   get active() {
@@ -806,13 +809,22 @@ export class Company {
   }
 
 
-  /** A Petardier's strike (Unit.strike): it lights a petard on its mark and runs home. True if it was one. */
+  /**
+   * A Petardier's strike (Unit.strike): it lights a petard on its mark, a building (Game.canHit keeps it off men), and
+   * runs home. True if it was one.
+   */
   petard(u: Unit, t: Entity | null): boolean {
     if (!u.def.petard || !t || t.dead) return false;
     const g = this.g,
       p = g.players[u.team as Team];
-    // (no Munitions, no petard: it waits for them)
-    if (p.oil < ZERO.petard.cost) return true;
+    // short of Munitions it waits at its mark for them, and says so (the HUD shows it waiting too)
+    if (p.oil < ZERO.petard.cost) {
+      if (g.time - this.shortSaid[p.team] >= 15) {
+        this.shortSaid[p.team] = g.time;
+        g.notify(p.team, `Not enough Munitions for the petard (${ZERO.petard.cost})`, 'warn');
+      }
+      return true;
+    }
     p.spend({ gold: 0, oil: ZERO.petard.cost });
     this.calls.push({ team: u.team as Team, kind: 'petard', at: g.time + ZERO.petard.fuse, x: t.pos.x, z: t.pos.z, ex: 0, ez: 0, left: 1, by: u });
     count(g, u.team, USE.petard);

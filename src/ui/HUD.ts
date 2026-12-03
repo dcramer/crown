@@ -1910,6 +1910,8 @@ function doing(u: Unit): string {
     case 'standGround':
       return t ? `Holding against ${t}` : 'Holding ground';
     case 'attack':
+      // (a Petardier short of Munitions stands at its mark till they come: Company.petard)
+      if (u.def.petard && u.game.players[u.team as Team].oil < ZERO.petard.cost) return `Waiting for ${ZERO.petard.cost} Munitions to light a petard`;
       return `Attacking ${o.target.name}`;
     case 'attackGround':
       return 'Bombarding';
