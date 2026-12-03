@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
 import { MARK2, isRefining, powered } from '../core/Well';
+import { knowsSpell } from '../core/Autocast';
 import { offGridLine } from './PowerOverlay';
 import { WARD } from '../core/Lionguard';
 import { TOTEM } from '../core/Tuskborn';
@@ -602,7 +603,7 @@ export class HUD {
     if (caster) {
       caster.spellList().forEach((sk, i) => {
         const sp = SPELLS[sk];
-        const learned = !sp.requires || p.researched.has(sp.requires);
+        const learned = knowsSpell(caster, sk);
         const casters = units.filter((u) => u.spellList().includes(sk));
         const auto = casters.every((u) => u.autocast.has(sk));
         // a builder who casts (Ashlar) keeps her build menus: her spells take the gathering slots
@@ -2061,7 +2062,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     aviary: `Trains ${unitName(f, 'air')}s.`,
     wall: 'Cheap barrier. Drag to lay a line of walls; hold Shift to keep building.',
     fortress: `A fortress of the Castle Age: it shoots arrows ${BUILDINGS.fortress.weapon!.range} tiles and trains ${unitName(f, 'longbow')}s, who outrange every archer.`,
-    wonder: `Every side hears it laid out. Standing, it starts a ${WONDER.hold / 60}-minute countdown every side can see; if it still stands at the end, the war is won. Villeins raise it together.`,
+    wonder: `Every side hears it laid out. Standing, it starts a ${WONDER.hold / 60}-minute countdown every side can see (${WONDER.wide / 60} with more than two sides); if it still stands at the end, the war is won. Up to ${WONDER.crew} Villeins raise it together.`,
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
     wardstone: `Raises a dome ${WARD.r} tiles out: it soaks every blow struck from range at allies under it, up to ${WARD.pool}, then pops; ${WARD.after} seconds unhit and it fills again. Drinks ${WARD.drain} Energy a second; down with none.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s.`,

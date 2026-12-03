@@ -519,7 +519,8 @@ const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverrid
   // Costs stay near the shared ones: the AI's tier-up starves on dearer soldiers.
   crown: {
     melee: { hp: 72, speed: 1.3 },
-    cavalry: { speed: 1.95 },
+    // Scout Cavalry ride from the Feudal Age
+    cavalry: { speed: 1.95, requires: ['feudal'] },
     // the Trebuchet: unpacks before it throws, outranges every tower, and wants the Castle Age
     siege: { speed: 0.65, range: 11, minRange: 3, unlimber: 4, requires: ['keep', 'smith'] },
   },
@@ -600,8 +601,13 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
     keep: { trains: ['worker', 'lionknight'], crew: 10, weapon: W(3, 6, 6, 2.0, 'arrow', true), requires: ['barracks', 'feudal'] },
     castle: { trains: ['worker', 'lionknight'], crew: 10, weapon: W(3, 6, 6, 2.0, 'arrow', true) },
     mill: { requires: ['feudal'] },
-    // the Monastery comes with the Castle Age, and teaches its Monks Shepherding (Sun's Mercy is the Paladin Order's)
+    // the Monastery comes with the Castle Age, and teaches its Monks Shepherding (they mend without it)
     arcane: { requires: ['keep'], researches: ['spell3'] },
+    // no air (the Watch Tower watches the sky): the Siege Workshop makes Powder Sappers only, and there is no Eyrie
+    workshop: { trains: ['sapper'] },
+    aviary: { trains: undefined, buildable: false },
+    // a House feeds five
+    farm: { food: 5 },
     smith: { requires: ['feudal'] },
     tower: { requires: ['feudal'] },
     wall: { hp: 90 },
@@ -712,7 +718,7 @@ export function walksWoods(f: Faction, k: UnitKey) {
 /** Structures a worker of this faction can raise (basic, then advanced). */
 export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: BuildingKey[] }> = {
   // (eight a card at most: the ninth slot is Cancel, and a ninth basic building, the wall, never showed)
-  crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'fortress', 'wonder'] },
+  crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'workshop', 'chapel', 'fortress', 'wonder'] },
   horn: { basic: ['mineworks', 'farm', 'refinery', 'barracks', 'mill', 'smith', 'leywell', 'cannontower', 'guardtower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
   wild: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'] },
   // the Supreme Council: the Ward Generator and the Galvanic Colossus came over from the Lionguard (docs/factions/wellwrought.md)

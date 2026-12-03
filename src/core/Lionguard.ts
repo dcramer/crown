@@ -11,6 +11,7 @@ import { NEUTRAL, SPELLS, type Team } from './defs';
 import { TILE } from '../world/GameMap';
 import { announce } from './announce';
 import { count, defineUsage } from './usage';
+import { WONDER } from './Wonder';
 
 /** What the AI has to be seen doing with the Empire's and the Council's mechanics (docs/BALANCE.md). */
 const USE = {
@@ -159,7 +160,7 @@ export const BREACH = { fuse: 3, damage: 400 };
 // ---------------------------------------------------------------------------
 // The Colossus of Saint Oswy
 
-/** Serfs on the site at once (the first inside, the rest beside it); its scaffold's share of the walker's health; its mending. */
+/** Hands on the site at once (the first inside, the rest beside it; a Wonder takes fewer: WONDER.crew); its scaffold's share of the walker's health; its mending. */
 export const COLOSSUS = { crew: 8, scaffold: 0.25, mend: 4, mendR: 5 };
 const crews = new WeakMap<Building, { t: number; n: number }>();
 
@@ -188,7 +189,7 @@ export function assistColossus(b: Building, dt: number) {
   const g = b.game;
   let c = crews.get(b);
   if (!c || c.t !== g.time) crews.set(b, (c = { t: g.time, n: 0 }));
-  if (c.n >= COLOSSUS.crew - 1) return false;
+  if (c.n >= (b.key === 'wonder' ? WONDER.crew : COLOSSUS.crew) - 1) return false;
   c.n++;
   b.construct(dt);
   if (b.faction === 'well') count(g, b.team, USE.assist, dt);
@@ -330,13 +331,14 @@ export function hymnTick(f: Unit) {
   }
   if (g.time - f.hymnFrom < HYMN.time) return;
   f.hymnOn = null;
-  // the foe comes over as it is: its people, its wounds; it isn't a death (no corpse, no kill)
-  const u = g.spawnUnit(t.key, f.team as Team, t.faction, t.pos.x, t.pos.z, t.heading);
+  // the foe comes over as it is: its people, its wounds; it isn't a death (no corpse, no kill). A worker joins
+  // the Monk's people and builds from its menu (a hymned Drain would raise rime buildings on no rime)
+  const u = g.spawnUnit(t.key, f.team as Team, t.isWorker ? f.faction : t.faction, t.pos.x, t.pos.z, t.heading);
   count(g, f.team, USE.hymn);
   u.hp = Math.min(u.maxHp, t.hp);
   u.mana = t.mana;
   if (g.isVisible(t)) g.fx.healSwirl(t.aimPoint(flare));
-  g.notify(t.team as Team, `A ${t.name} has gone over to the Lionguard`, 'bad');
+  g.notify(t.team as Team, `A ${t.name} has gone over to the Empire`, 'bad');
   t.hp = 0;
   t.dead = true;
   t.setSelected(false);
