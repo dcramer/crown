@@ -108,3 +108,61 @@ Rimeswarm 0.580.
 - teamcheck flags 0 of 156 before the merge of main. After the merge, it flags only the seat 1 vs 5 night sprites already flagged on main.
 - smoke passes.
 - Perf A/B (`perf-scene --night`, 600 units): main 50.7 fps, 49 draws; this change 53.0 fps, 48 draws. That is the same within noise.
+
+## Second pass (the director's review of 2dd109d)
+
+The `-r2` sheets put the first pass (2dd109d) on the left or top and the second on the right or bottom.
+
+### Empty frames
+
+With the hides gone, the twin rig's crossbar and the gallows had nothing hung in them, and they read as unfinished scaffolds.
+
+- **Twin rig:** trimmed to its two drums. The charged rod is now driven into the ground between them.
+- **Gallows:** hangs a hide of the Brotherhood's own smoked leather (`SMOKED`, hero/horn.ts, now exported). The leather is not team colour.
+- **Drum band:** at least 5 rows on every rig, so the raised drum's team share rose from 6.5% to 10.8%.
+
+Team share per rig (px that change with the seat):
+
+| Rig | Team share |
+|---|---|
+| Gallows | 11.3% |
+| Twin | 20.9% |
+| Raised | 10.8% |
+| Cairn | 19.6% |
+
+### Bitterium reads as moss
+
+The first pass put every step but the glint under lighting.ts's MAGIC band. In the graded game that came out a dull grey-green, and after dark only points glowed. Now:
+
+- **The body (three lower steps)** is a middle green, still under the band, so it does not glow.
+- **The lit step (`0x94e05a`)** and the glint sit in the band. Crystal shows a bright lit face or core inside a duller mass, and at night that lit face glows, not the whole mass.
+- **The Refinery vat** has a bright core in a muted pool.
+- **Lamps** are lit through.
+
+Bitterium chroma, measured in the review's packed red base, graded, 3×, buildings only:
+
+| Scene | lime C* (share), before r1 → r1 → r2 |
+|---|---|
+| Winter, day | 57.6 (0.030) → 28.7 (0.005) → 40.4 (0.016) |
+| Winter, night | 48.1 (0.043) → 30.7 (0.011) → 35.7 (0.024) |
+| Vale, day | 57.2 (0.029) → 28.7 (0.005) → 40.5 (0.016) |
+
+On the raw sprites, Bitterium C* went from 67–80 to 35–63, and is now 49–68.
+
+`bitterium-{vale,winter}-{1x,3x}-{day,night}-r2.png` sets the foe's Refinery, Bitter Blossom, field and drum beside a gold mine and the Council's conduit and cistern (ley glow).
+
+- **By day:** the Bitterium reads green and is the Gnash's at a glance at 1× and 3×. It is still well under the field's own lime and the old paint.
+- **At night:** the Blossom's heart and lit faces glow and throw a green pool. The vat's core glows too, though the night grade lifts it to a pale green-white.
+- **Beside the others:** it sits apart from the mine's gold and the ley's cyan.
+
+Edge density and specks are unchanged within noise (sprite table above; the drum rigs' edge fell 0.01–0.07).
+
+### Gates (second pass)
+
+These ran on the tree merged with origin/main at 0065d79, which includes 262deca's teamcheck.
+
+- typecheck and `npm test` pass 237 of 237, with the role check at 0.
+- The stature table is unchanged.
+- teamcheck flags 7 of 156: only the 7 seat 1 red vs seat 5 orange pairs already known on main, all of them units. It flags no building.
+- smoke passes.
+- Perf (`perf-scene --night`, 600 units): 0065d79 56.7 fps, 50 draws, GPU 1.07 ms; this change 54.8 fps, 51 draws, GPU 1.12 ms. That is noise: this change only touches sprite art.
