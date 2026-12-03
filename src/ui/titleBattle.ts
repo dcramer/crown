@@ -34,8 +34,8 @@ function field(map: GameMap) {
   return best;
 }
 
-/** The peoples drawn in their own art so far (the newer three still borrow theirs): the showcase fights with these. */
-const SHOWN: Faction[] = ['crown', 'horn', 'wild'];
+/** Every people has its own art now: the showcase fights with any two of the six. */
+const SHOWN: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
 
 export function titleBattle(app: HTMLElement): Game {
   const a = SHOWN[Math.floor(Math.random() * SHOWN.length)];
