@@ -23,7 +23,7 @@ import { ObserverControls } from './ObserverControls';
 const drawnOver = (a: Unit, b: Unit) => (a.domain === 'air') !== (b.domain === 'air') ? a.domain === 'air' : a.pos.z > b.pos.z;
 
 export type Mode =
-  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' | 'barrage' | 'ping' }
+  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'rally' | 'callin' | 'barrage' | 'ping' }
   | { kind: 'cast'; spell: SpellKey }
   | { kind: 'build'; key: BuildingKey }
   /** Reading a ware bought from the Pedlar's Wagon over a spot. */
@@ -483,11 +483,6 @@ export class Input {
           order(u, { type: 'mend', target });
           continue;
         }
-        // Lionguard longbowmen climb into the Colossus's gallery
-        if (target instanceof Unit && target.team === this.local && target.key === 'colossus' && u.key === 'ranged' && u.faction === 'crown') {
-          order(u, { type: 'board', transport: target });
-          continue;
-        }
         // one Ingeneer on another copies its task
         if (target instanceof Unit && canAssist(u, target)) {
           order(u, { type: 'assist', target });
@@ -503,7 +498,7 @@ export class Input {
     if (noWell) g.notify(this.local, `Drudges raise no ${BUILDING_NAMES.horn.leywell}: place one from the ${BUILDING_NAMES.horn.hall}'s sidebar`, 'warn');
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
-      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'build' || o.type === 'repair' || o.type === 'mend' || o.type === 'board' || o.type === 'staff' || o.type === 'follow' || o.type === 'assist'));
+      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'build' || o.type === 'repair' || o.type === 'mend' || o.type === 'staff' || o.type === 'follow' || o.type === 'assist'));
     });
     if (p && movers.length) {
       g.issue(moveCmd(movers, p.x, p.z, 'move', queue));
@@ -605,10 +600,6 @@ export class Input {
         this.ack(units, p, 0xffcc44);
         break;
       }
-      case 'unload':
-        g.issue(orderCmd(units.filter((u) => u.key === 'colossus'), { type: 'unload', x: p.x, z: p.z }, shift));
-        this.ack(units, p, 0x55aaff);
-        break;
       case 'scroll': {
         const err = g.issue({ k: 'buy', p: m.pedlar, w: m.ware, x: p.x, z: p.z });
         if (err) {

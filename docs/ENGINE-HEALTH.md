@@ -55,7 +55,7 @@ that as "no worse", not as a gain this size. Draw calls didn't change (137 to 17
 | `Game.teamSees` (online) | `alliesOf(team).map(...)` and a closure per candidate in every `findTarget`. | Fixed: a loop over the allies' sight. |
 | `Unit` | `this.path = []` each step while engaged (`updateFollow`, `updateRepair`, `updateCast`, `engageGround`); a `free` closure per land unit per step in `move()`; `onDamaged` filters and sorts the buildings on every hit to a worker. | Fixed: one shared frozen empty path, a method for the step's walkability, `Player.update` and the removal sweep prune in place. The worker-flee sort is open (per hit, not per step). |
 | `Combat` | Each projectile built a Mesh, material and texture (`objectSprite`), even headless, and wasn't disposed; each was a draw call. | Fixed: shots are data in the sim; `src/fx/Shots.ts` draws them all in two instanced batches (shots, shadows) from one atlas. |
-| `Lionguard.wardstoned`, `Rime.seenBy`, `Rime.walk` | A closure and a query copy per ranged hit when a Lionguard side plays; a query copy per entity in a whiteout. | Handed off (per-people modules). |
+| `Ward.wardstoned`, `Rime.seenBy`, `Rime.walk` | A closure and a query copy per ranged hit when a Council side plays; a query copy per entity in a whiteout. | Handed off (per-people modules). |
 | `FlowField`, `Pathfinder` | A fresh 1 MB heap per flow field; four Pathfinders a game at 2 MB each, one of them `seaPath` for the parked navy. | `seaPath` deleted with the navy; the heaps open. |
 
 ## 4. O(n²) and repeated scans

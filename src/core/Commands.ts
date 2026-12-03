@@ -32,8 +32,6 @@ export type WireOrder =
   | { type: 'build'; key: BuildingKey; tx: number; tz: number }
   | { type: 'repair'; target: number }
   | { type: 'cast'; spell: SpellKey; target?: number; x?: number; z?: number }
-  | { type: 'board'; transport: number }
-  | { type: 'unload'; x: number; z: number }
   | { type: 'staff'; target: number }
   | { type: 'haul' }
   | { type: 'mend'; target: number }
@@ -151,7 +149,6 @@ const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
   move: at,
   attackMove: at,
   attackGround: at,
-  unload: at,
   patrol: (o) => num(o.ax) && num(o.az) && num(o.bx) && num(o.bz) && flag(o.leg),
   standGround: () => true,
   attack: (o) => int(o.target),
@@ -161,7 +158,6 @@ const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
   mend: (o) => int(o.target),
   follow: (o) => int(o.target),
   assist: (o) => int(o.target),
-  board: (o) => int(o.transport),
   build: (o) => key(BUILDINGS)(o.key) && int(o.tx) && int(o.tz),
   // a spell goes at someone, or at a spot
   cast: (o) => key(SPELLS)(o.spell) && (o.target !== undefined ? int(o.target) : at(o)),
@@ -195,8 +191,6 @@ export function toWire(o: Order): WireOrder {
       return { ...o, target: o.target.id };
     case 'cast':
       return { type: 'cast', spell: o.spell, target: o.target?.id, x: o.x, z: o.z };
-    case 'board':
-      return { type: 'board', transport: o.transport.id };
     default:
       return o;
   }
@@ -236,10 +230,6 @@ function fromWire(g: Game, o: WireOrder): Order | null {
     case 'mend': {
       const t = ent(o.target);
       return t instanceof Unit && !t.dead ? { type: 'mend', target: t } : null;
-    }
-    case 'board': {
-      const t = ent(o.transport);
-      return t instanceof Unit && !t.dead ? { type: 'board', transport: t } : null;
     }
     case 'follow': {
       const t = ent(o.target);
