@@ -98,7 +98,7 @@ export function openSettings(onClose?: () => void) {
     <div class="set-group"><h3>Interface</h3>
       ${choice('uiScale', 'Interface size', [['0', 'Auto'], ...UI_SIZES.map((v): [string, string] => [String(v), pct(v)])], settings.uiScale ? String(UI_SIZES.reduce((a, b) => (Math.abs(b - settings.uiScale) < Math.abs(a - settings.uiScale) ? b : a))) : '0')}
       <p class="set-note size-note hidden"></p>
-      ${choice('healthBars', 'Health bars', [['selected', 'Selected'], ['damaged', 'Wounded'], ['always', 'Always']], settings.healthBars)}
+      ${choice('healthBars', 'Health bars', [['damaged', 'Selected &amp; hurt'], ['wounded', 'Hurt'], ['always', 'Always'], ['never', 'Never']], settings.healthBars)}
       ${check('colourBlind', 'Colour-blind side colours')}
       <p class="set-note cb-note${settings.colourBlind === cbAtLoad ? ' hidden' : ''}">Side colours change the next time Crown loads.</p>
     </div>

@@ -34,7 +34,7 @@ Each feature file has an H1, a paragraph on the player-visible behaviour, then f
 - [Codex](./codex.md): the reference book, from the title, from the in-match menu, and by link.
 - [Watch a Battle](./watch-a-battle.md): spectating two computer players.
 - [Replays](./replays.md): the archive of past battles, and watching one.
-- [The HUD in play](./hud.md): tooltips, can't-afford and supply feedback, notices, the tray (idle workers, control groups), the selection grid (subgroups, Tab, chip clicks), the card's sweep, the alert log and Space, the resource panels, the interface size.
+- [The HUD in play](./hud.md): tooltips, can't-afford and supply feedback, notices, the tray (idle workers, control groups), the selection grid (subgroups, Tab, chip clicks), the card's sweep, the alert log and Space, the resource panels, the production tab, several buildings' queues, the field's bars and cursors, the interface size.
 - [Settings and the end screen](./settings-and-end.md): the settings panel, the menu's dialogs on a small screen, the end screen's graphs.
 - [Battle input](./input.md): clicking and box-selecting units as drawn, wall lines, the minimap's orders.
 - [The Wellwrought grid](./wellwrought-grid.md): conduits and the power field, placing at the edge of reach, a cut and its restoring.

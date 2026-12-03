@@ -310,8 +310,10 @@ void main() {
     // (a step more for the ground: at 0.5 the dark palettes, Tuskborn, briarkin, striders, melted into a black core
     // where the lines met at night)
     float lift = 0.65 + 0.2 * uAir;
-    float keep = 1.0 - smoothstep(0.12, 0.24, sat0);
-    diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + lift * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * keep) + (0.05 + 0.04 * uAir) * uNightW, vec3(1.0));
+    // ink (the outline, ~0.09) is held out of the lift: lifted, it came out a grey-brown no darker than the moonlit
+    // ground and every sprite at night looked flat, pasted on
+    float keep = (1.0 - smoothstep(0.12, 0.24, sat0)) * smoothstep(0.095, 0.13, yl);
+    diffuseColor.rgb = min(diffuseColor.rgb * (1.0 + lift * uNightW * (1.0 - smoothstep(0.35, 0.55, yl)) * keep) + (0.05 + 0.04 * uAir) * uNightW * smoothstep(0.095, 0.13, yl), vec3(1.0));
     // each people's own hue pushed against the grade's drain (orc green, Thornwild tan and Lionguard blue went to
     // one grey at night, and a battle review told the sides apart only by their rings)
     float yn = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
@@ -320,7 +322,8 @@ void main() {
     // a floor under the darkest painted values at night (ink stays ink): the Rimebound's hood, a strider's underbody
     // and the orcs' olive went to black and their silhouettes leaned on the team rings alone
     float yf = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-    if (yf > 0.075 && yf < 0.15) diffuseColor.rgb *= mix(1.0, 0.15 / yf, uNightW);
+    // (from 0.1: ink is 0x171717, 0.09, and a floor from 0.075 caught it)
+    if (yf > 0.1 && yf < 0.15) diffuseColor.rgb *= mix(1.0, 0.15 / yf, uNightW);
   }
   // after dusk the silhouette's top edge takes the team colour: by day the side reads from
   // cloth and ring, but through the night grade the cloth sank and both armies went grey

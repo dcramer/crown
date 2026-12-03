@@ -361,10 +361,6 @@ canvas.cur-build {
   color: var(--text);
 }
 
-/* nothing selected: crest, a ledger and the army roster in one row (clear of the production list) */
-.info.with-prod {
-  padding-right: 360px;
-}
 .info-empty {
   height: 100%;
   display: flex;
@@ -431,16 +427,14 @@ canvas.cur-build {
   height: 64px;
   image-rendering: pixelated;
 }
-/* compact once it would overflow, and always beside the production list (where big chips ran under it) */
-.army.compact,
-.info.with-prod .army {
+/* compact once it would overflow */
+.army.compact {
   gap: 4px 6px;
   flex-wrap: wrap;
   align-content: center;
   max-height: 100%;
 }
-.army.compact > span > img,
-.info.with-prod .army > span > img {
+.army.compact > span > img {
   /* the 32×32 icon at 1× */
   width: 32px;
   height: 32px;
@@ -638,56 +632,6 @@ canvas.cur-build {
 .chip.group > .bar {
   grid-column: 1 / span 2;
   margin-top: 3px;
-}
-
-/* production list: right side of the info panel while nothing is selected */
-.production {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: end;
-  align-self: stretch;
-  z-index: 1;
-  width: 330px;
-  margin: 8px 10px;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  background: rgba(255, 255, 255, 0.03);
-  box-shadow: 0 0 0 1px rgba(255, 220, 150, 0.12);
-  overflow: hidden;
-}
-.prod-title {
-  color: var(--gold-hi);
-  margin-bottom: 2px;
-}
-.prod {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
-  column-gap: 8px;
-  align-items: center;
-  cursor: pointer;
-}
-.prod:hover small {
-  color: var(--gold-hi);
-}
-.prod > img {
-  width: 32px;
-  height: 32px;
-  image-rendering: pixelated;
-}
-.prod small {
-  display: block;
-  margin-bottom: 3px;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.prod .bar {
-  height: 4px;
-  margin: 0 2px;
-}
-.prod-more {
-  color: var(--dim);
 }
 
 /* spectating: the panels are for reading, not commanding. Dim the buttons, never the panel itself:
@@ -1572,8 +1516,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 .chip::after,
 .bar.hp::after,
 .sel-side .bar::after,
-.sel-side::after,
-.production::after {
+.sel-side::after {
   content: '';
   position: absolute;
   box-sizing: border-box;
@@ -1644,15 +1587,13 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 
 /* the recessed centre panel: a slot rim */
 .info::after,
-.sel-side::after,
-.production::after {
+.sel-side::after {
   inset: 0;
   z-index: 2;
   border: 6px solid transparent;
   border-image: var(--hf-slot) 6 / 6px repeat;
 }
-.sel-side,
-.production {
+.sel-side {
   position: relative;
   box-shadow: none;
   padding: 10px 12px;
@@ -2452,8 +2393,7 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
   font: 700 14px / 1 'Alegreya Sans', sans-serif;
   text-shadow: 0 1px 0 #000, 0 0 3px #000;
 }
-.sel-side small,
-.prod small {
+.sel-side small {
   font-size: 15px;
 }
 
@@ -2580,14 +2520,6 @@ body:has(.modal:not(.tut-dock):not(.hidden)) .shell-modal.tut-dock {
 }
 .prog.stalled .bar {
   background: var(--gold-lo);
-}
-/* the production list's bars wear the slot frame like every other bar */
-.prod .bar {
-  height: 8px;
-  border: 3px solid transparent;
-  border-image: var(--hf-slot) 6 / 3px repeat;
-  background-clip: padding-box;
-  box-shadow: none;
 }
 
 /* ==== end screen tabs and graphs (src/ui/endGraphs.ts) ========================= */
@@ -3539,8 +3471,7 @@ html.touch body {
   zoom: 1;
 }
 .hud.spectate.compact .card,
-.hud.spectate.compact .shoulder,
-.hud.spectate.compact .production {
+.hud.spectate.compact .shoulder {
   display: none !important;
 }
 .hud.spectate.compact .mm-frame {
@@ -4761,33 +4692,6 @@ body:not(:has(.hud)) .stale-note {
   white-space: nowrap;
 }
 
-/* the production list as tiles once more than three things are being made (SC2's production tab) */
-.production.tiles {
-  flex-flow: row wrap;
-  align-content: flex-start;
-  gap: 6px;
-}
-.prod.tile {
-  position: relative;
-  display: block;
-  width: 38px;
-}
-.prod.tile > img {
-  display: block;
-  margin: 0 auto 2px;
-}
-.prod.tile > b {
-  position: absolute;
-  right: 0;
-  top: -2px;
-  font: 700 12px / 1 'Alegreya Sans', sans-serif;
-  color: var(--gold-hi);
-  text-shadow: 0 1px 0 #000, 0 0 2px #000;
-}
-.production.tiles .prod-more {
-  align-self: center;
-}
-
 /* a line over the queue (a Maw's larvae, the Relics, a Ward) left no room for the order in hand at
    64 px: it was cut at the panel's foot. Then every order is small, and the lines sit closer */
 .sel-side:has(> .carry ~ .prog) {
@@ -4806,4 +4710,184 @@ body:not(:has(.hud)) .stale-note {
   grid-template-columns: 32px auto;
   column-gap: 4px;
   padding-right: 6px;
+}
+
+/* ==== hud pass 2: cast and invalid cursors (docs/HUD-AUDIT.md) ==== */
+/* a spell's own sigil (magic may glow), and SC2's "not here" over a bad site or off the map */
+canvas.cur-cast {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><circle cx='16' cy='16' r='11' fill='none' stroke='%23140a24' stroke-width='4.5'/><circle cx='16' cy='16' r='11' fill='none' stroke='%23b89cff' stroke-width='2'/><path d='M16 4L18.2 13.8L28 16L18.2 18.2L16 28L13.8 18.2L4 16L13.8 13.8Z' fill='%23e8dcff' stroke='%23140a24' stroke-width='1.2'/></svg>") 16 16, crosshair;
+}
+canvas.cur-no {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><g fill='none' stroke-linecap='round'><circle cx='16' cy='16' r='10' stroke='%230c0a08' stroke-width='6'/><path d='M9 23L23 9' stroke='%230c0a08' stroke-width='6'/><circle cx='16' cy='16' r='10' stroke='%23d0402e' stroke-width='3'/><path d='M9 23L23 9' stroke='%23d0402e' stroke-width='3'/></g></svg>") 16 16, not-allowed;
+}
+
+/* ==== hud pass 2: the production tab and several buildings' queues (src/ui/prodTab.ts) ==== */
+/* docked under the top bar's right end, scaled with it; the resource panel opens over it */
+.prod-tab {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1;
+  max-width: 560px;
+  padding: 4px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: auto;
+  background: rgba(12, 10, 8, 0.86);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 3px var(--gold-lo);
+  font: 500 14px / 1 'Alegreya Sans', sans-serif;
+  color: var(--text);
+}
+.prod-tab.folded {
+  padding: 0;
+}
+.res-tip {
+  z-index: 2;
+}
+.pt-head {
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border: 0;
+  background: none;
+  font: 600 14px / 1 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+  cursor: pointer;
+}
+.pt-head:hover {
+  color: #fff3c0;
+}
+.pt-head b {
+  color: var(--text);
+}
+.pt-head span {
+  font-size: 11px;
+  color: var(--gold-lo);
+}
+.pt-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 6px;
+}
+.pt-row > i {
+  font-style: normal;
+  color: var(--dim);
+  text-align: right;
+}
+.pt-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pt-t {
+  position: relative;
+  width: 36px;
+  padding: 2px;
+  cursor: pointer;
+  background: rgba(255, 240, 210, 0.04);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.pt-t:hover {
+  box-shadow: 0 0 0 1px var(--gold-hi);
+}
+.pt-t > img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+.pt-t > b {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  font: 700 13px / 1 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+  text-shadow: 0 1px 0 #000, 0 0 2px #000, 0 0 2px #000;
+}
+.pt-t > .bar {
+  height: 3px;
+  margin-top: 2px;
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.pt-t > .bar i {
+  background: var(--gold);
+}
+.pt-more {
+  align-self: center;
+  color: var(--dim);
+}
+.hud.spectate .prod-tab,
+.hud.compact .prod-tab {
+  display: none !important;
+}
+
+/* several of our buildings selected: a row each, the building then its whole queue; a click cancels */
+.q-rows {
+  display: flex;
+  flex-flow: column wrap;
+  align-content: flex-start;
+  gap: 6px 22px;
+  height: calc(100% - 26px);
+  overflow: hidden;
+}
+.q-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.q-row > small {
+  margin-left: 4px;
+  color: var(--dim);
+}
+.q-b,
+.q-it {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  cursor: pointer;
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.q-b {
+  margin-right: 6px;
+  background: var(--team-tint, rgba(255, 255, 255, 0.05));
+}
+.q-it {
+  background: rgba(255, 240, 210, 0.04);
+}
+.q-it:not(.now) {
+  width: 28px;
+  height: 28px;
+}
+.q-b > img,
+.q-it > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.q-it:hover {
+  box-shadow: 0 0 0 1px #d0402e;
+}
+.q-it:hover > img {
+  opacity: 0.6;
+}
+.q-b:hover {
+  box-shadow: 0 0 0 1px var(--gold-hi);
+}
+.q-it .bar {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 3px;
+  height: 4px;
+}
+.q-it .bar i {
+  background: var(--gold);
 }

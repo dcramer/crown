@@ -61,6 +61,9 @@ export class Looks {
     private fx: Effects,
   ) {}
 
+  /** A crowd or the 1× view: units are marked by their bar alone (render/GameView.ts sets it each frame). */
+  compact = false;
+
   of(e: Entity): Look | undefined {
     return this.all.get(e);
   }
@@ -74,9 +77,9 @@ export class Looks {
       if (e instanceof Unit) this.unit(l, e, dt);
       else this.building(l, e as Building, dt);
       const sel = e.selected && !e.dead;
-      l.ring.visible = sel;
+      // in a crowd a unit's mark is its thin bar over the head (ui/fieldBars.ts), not a box each
+      l.ring.visible = sel && !(this.compact && e instanceof Unit);
       l.model.setSelected?.(sel);
-      if (sel && e instanceof Unit) this.art.shapeRing(l.ring);
       if (e.lastHitTime !== l.hitAt) {
         l.hitAt = e.lastHitTime;
         l.model.flash?.();

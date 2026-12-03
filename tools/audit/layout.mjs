@@ -16,7 +16,7 @@ await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 6
 if (js) await p.evaluate(js);
 await p.waitForTimeout(500);
 const rows = await p.evaluate(() => {
-  const sel = ['.console', '.mm-frame', '.minimap', '.info', '.production', '.card', '.cmd', '.topbar', '.tb-clock', '.res', '.menu-btn', '.single', '.portrait', '.who', '.sel-side', '.status'];
+  const sel = ['.console', '.mm-frame', '.minimap', '.info', '.prod-tab', '.card', '.cmd', '.topbar', '.tb-clock', '.res', '.menu-btn', '.single', '.portrait', '.who', '.sel-side', '.status'];
   const out = [];
   for (const s of sel) {
     const el = document.querySelector(s);

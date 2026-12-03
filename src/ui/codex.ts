@@ -43,7 +43,8 @@ import {
   unitDef,
   type UnitKey,
 } from '../core/defs';
-import { buildingDesc, researchDesc, researchGlyph } from './HUD';
+import { buildingDesc, researchDesc } from './HUD';
+import { researchGlyph } from './icons';
 import { cmdIcon, glyph } from './icons';
 import { pushLayer } from './layer';
 import { hashDialog } from '../shell';

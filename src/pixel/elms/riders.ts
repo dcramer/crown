@@ -11,8 +11,6 @@ import { ASH, LEATHER, MOON, SKIN, TEAM, ball, bar, glaive, slab, tines } from '
 import { BOB, part, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
-/** The Hauntress's hood: grey felt, paler than the frame's leather so she reads over her team cloak. */
-const HOOD = [0x2e2a2c, 0x4a4446, 0x6a6262, 0x8e8682, 0xaca49c];
 /** The Priestess's deep hood, night violet dulled: the darkest thing on her, so she reads over the pale cat. */
 const GLOAM = [0x24222e, 0x34303f, 0x4a4558, 0x625c72, 0x7c768a];
 /** Moon-silver: the Priestess's bow and the trim on her saddle. */
@@ -31,7 +29,8 @@ interface Rider {
   cat: number;
 }
 
-const HAUNTRESS: Rider = { s: 1, w: 38, h: 36, foot: 33, hood: HOOD, arms: 'glaive', cat: 1 };
+// (the hood is the cloak's, in team colour: in grey felt only the cloak's wedge carried her side, a sliver head-on)
+const HAUNTRESS: Rider = { s: 1, w: 38, h: 36, foot: 33, hood: TEAM, arms: 'glaive', cat: 1 };
 const PRIESTESS: Rider = { s: 1.22, w: 46, h: 44, foot: 41, hood: GLOAM, arms: 'bow', cat: 1.06 };
 
 /** A leg from (x0, y0) down to the paw at (x1, y1): `w` thick, a broad paw at its foot. */
@@ -104,9 +103,10 @@ function side(r: Rider, a: Ask): Pix {
   });
   // the saddle cloth: team colour down the flank, a pale trim at its hem
   part(p, (l) => {
-    slab(l, [[X(-3.5 * k), Y(by + 3.6 * k)], [X(4.5 * k), Y(by + 3.8 * k)], [X(4.5 * k), Y(by + 0.4)], [X(0.5 * k), Y(by - 0.4)], [X(-3.5 * k), Y(by + 0.4)]], TEAM, 0.62, 0.35);
-    for (let x = Math.round(X(-3.5 * k)); x <= X(4.5 * k); x += 2) {
-      const y = Math.round(Y(by - 0.1));
+    // (a hand deeper than the frame's: at 1× a shallow cloth was a red line on a white cat)
+    slab(l, [[X(-4 * k), Y(by + 3.6 * k)], [X(4.5 * k), Y(by + 3.8 * k)], [X(4.5 * k), Y(by - 0.6)], [X(0.5 * k), Y(by - 1.6)], [X(-4 * k), Y(by - 0.6)]], TEAM, 0.62, 0.35);
+    for (let x = Math.round(X(-4 * k)); x <= X(4.5 * k); x += 2) {
+      const y = Math.round(Y(by - 1.1));
       if (l.has(x, y - 1)) l.set(x, y - 1, r.arms === 'bow' ? SILVER[3] : MOON[3]);
     }
   });
@@ -283,7 +283,8 @@ function riderFB(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: numb
   // the cloak: from behind it is the biggest thing on her, a team mass from the shoulders down over the cat's back
   part(p, (l) => {
     if (back) slab(l, [[X(-3.4), Y(sh + 1)], [X(3.4), Y(sh + 1)], [X(5), Y(hip - 2)], [X(0), Y(hip - 2.8)], [X(-5), Y(hip - 2)]], TEAM, 0.62, 0.4);
-    else for (const sd of [-1, 1]) slab(l, [[X(sd * 2.6), Y(sh + 0.8)], [X(sd * 4.6), Y(sh - 1)], [X(sd * 5), Y(hip - 0.8)], [X(sd * 2.8), Y(hip)]], TEAM, sd < 0 ? 0.7 : 0.48, 0.3);
+    // (spread past the shoulders and down to the saddle: head-on the cloak was two slivers)
+    else for (const sd of [-1, 1]) slab(l, [[X(sd * 2.6), Y(sh + 0.8)], [X(sd * 5.2), Y(sh - 0.6)], [X(sd * 6), Y(hip - 1.6)], [X(sd * 2.8), Y(hip - 0.8)]], TEAM, sd < 0 ? 0.7 : 0.48, 0.3);
   });
   if (!back)
     part(p, (l) => {
