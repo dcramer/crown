@@ -174,7 +174,8 @@ export function blossoms(l: Pix, clumps: [number, number, number][], n: number, 
 /**
  * A team banner hung from (x, y), half again `len` long, swaying `sway` px at its tail, notched at the hem, lit down its
  * left edge and shaded down its right. (Two pixels wide, the ribbons were all the side an Elm grove showed: at night
- * its people and its team went with them.)
+ * its people and its team went with them.) Its mass is the ramp's upper middle: the dark steps sat on the night
+ * leaves' blue-grey, and a teal side's banners sank into the crowns (tools/audit/teamcheck.mjs, ΔE 17).
  */
 export function ribbon(l: Pix, x: number, y: number, len: number, sway = 1, w = 3) {
   const L = Math.round(len * 1.5);
@@ -182,7 +183,7 @@ export function ribbon(l: Pix, x: number, y: number, len: number, sway = 1, w = 
     const s = Math.round((j / Math.max(1, L - 1)) * sway);
     for (let i = 0; i < w; i++) {
       if (j === L - 1 && w > 1 && i === (w >> 1)) continue;
-      l.set(x + i + s, y + j, TEAM[i === 0 ? 4 : i === w - 1 ? 1 : j < 2 ? 3 : 2]);
+      l.set(x + i + s, y + j, TEAM[i === 0 ? 4 : i === w - 1 ? 2 : 3]);
     }
   }
 }
@@ -232,7 +233,7 @@ export function hollow(l: Pix, cx: number, cy: number, rx: number, ry: number, c
     for (let y = top; y <= foot; y++) {
       const t = (y - top) / Math.max(1, foot - top);
       const w = t < 0.25 ? 4 : 3;
-      for (let i = 0; i < w; i++) l.set(x0 + i - (t > 0.6 ? 1 : 0), y, TEAM[i === 0 ? 4 : t > 0.8 || i === w - 1 ? 1 : 2]);
+      for (let i = 0; i < w; i++) l.set(x0 + i - (t > 0.6 ? 1 : 0), y, TEAM[i === 0 ? 4 : t > 0.8 || i === w - 1 ? 2 : 3]);
     }
     l.set(x0 + 4, top, TEAM[3]);
   }
@@ -259,8 +260,8 @@ export function rootKnee(l: Pix, x0: number, y0: number, kx: number, ky: number,
   for (const d of [-2, 1, 3]) l.set(Math.round(x1 + d * 0.7), Math.round(y1 + 1), r[1]);
 }
 
-/** A moon glaive: three crescent blades round a hub at (cx, cy), radius `r`, edges lit with moonlight. */
-export function glaive(l: Pix, cx: number, cy: number, r: number, turn: number, hub = LEATHER[3]) {
+/** A moon glaive: three crescent blades round a hub at (cx, cy), radius `r`, edges lit with moonlight; `blade` their steel. */
+export function glaive(l: Pix, cx: number, cy: number, r: number, turn: number, hub = LEATHER[3], blade = MOON[2]) {
   for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++)
     for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
       const dx = x + 0.5 - cx,
@@ -270,7 +271,7 @@ export function glaive(l: Pix, cx: number, cy: number, r: number, turn: number, 
       const a = (Math.atan2(dy, dx) - turn + Math.PI * 4) % ((Math.PI * 2) / 3);
       const reach = 0.35 + (a / ((Math.PI * 2) / 3)) * 0.75;
       if (d / r > reach) continue;
-      l.set(x, y, d / r > reach - 0.3 ? MOON[4] : MOON[2]);
+      l.set(x, y, d / r > reach - 0.3 ? MOON[4] : blade);
     }
   l.set(Math.round(cx - 0.5), Math.round(cy - 0.5), hub);
 }

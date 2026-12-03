@@ -20,8 +20,12 @@ export function goldSlot(p: Pix, x: number, y: number) {
  */
 export const FLAME = [0xe0a030, 0xf0c838] as const;
 
-/** Pale aether, the Lionguard's warding light (the Wardstone's runes): lighting.ts lets it glow at night. */
-export const AETHER = 0xa8d8f0;
+/**
+ * Pale aether, the Lionguard's warding light (the Wardstone's runes): lighting.ts lets it glow at night. Kept just
+ * under the team swap's saturation (mw.ts toTeamHue: 0.3): at 0xa8d8f0 a Ley Well's water took the side's colour,
+ * yellow for the third seat.
+ */
+export const AETHER = 0xaad8f0;
 
 /** A farm's sign post with four notches cut in its board: it feeds four. 9×9, its foot at (x + 4, by). */
 export function feedsFour(p: Pix, x: number, by: number) {

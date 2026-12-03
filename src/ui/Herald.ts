@@ -33,7 +33,7 @@ export class Herald {
     this.g.notify(team, RUSH, 'warn');
   }
   /** One of this side's is hit at `at` (game time `t`): sound the horn, unless it was lately or the camera is on it. */
-  attacked(team: Team, at: XYZ, building: boolean, t: number) {
+  attacked(team: Team, at: XYZ, building: boolean, t: number, unit?: string) {
     const g = this.g,
       v = g.view!,
       rig = v.rig;
@@ -42,7 +42,7 @@ export class Herald {
     this.lastAlert = t;
     v.sound.play('horn');
     g.notify(team, attackNotice(building, this.alertRun), 'bad');
-    if (g.voice) v.sound.voice(g.players[team].faction, 'attacked');
+    if (g.voice) v.sound.voice(g.players[team].faction, 'attacked', unit);
   }
   lowSupply(team: Team, f: Faction) {
     this.g.notify(team, lowSupply(f), 'warn');

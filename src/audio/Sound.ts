@@ -1,8 +1,9 @@
 import type { XYZ } from '../core/vec';
 import type { Game } from '../core/Game';
+import type { Make } from '../core/defs';
 import { onSettings, settings } from '../core/settings';
 import { Ambience } from './ambience';
-import { CALL_VARIANTS, wordlessCall } from './calls';
+import { CALL_VARIANTS, callRole, type Role, wordlessCall } from './calls';
 import { Score } from './music';
 import { emptyScene, readScene, type AudioScene } from './scene';
 import { pick, rand, Synth } from './synth';
@@ -92,11 +93,13 @@ const UI = new Set<SoundName>(['click', 'ack', 'error', 'uiHover', 'uiSelect', '
 const ALERT = new Set<SoundName>(['horn', 'ready']);
 
 /** Call kinds, most important first: a higher one may cut a lower one off. */
-const VOICE_PRIORITY: Record<string, number> = { attacked: 5, lowFood: 4, ready: 3, built: 3, ack: 2, workDone: 1, select: 1 };
+const VOICE_PRIORITY: Record<string, number> = { attacked: 5, lowFood: 4, ready: 3, built: 3, annoyed: 3, ack: 2, workDone: 1, select: 1 };
 /** Minimum seconds between two calls of the same kind. */
 const VOICE_GAP: Record<string, number> = { select: 0.3, ack: 0.3, workDone: 2.5, built: 1.5, ready: 1.5 };
 /** Call trims (dB): the commonest calls sit back, the alarms come forward. */
-const VOICE_DB: Record<string, number> = { select: -1, ack: -3, workDone: -2, attacked: 2 };
+const VOICE_DB: Record<string, number> = { select: -1, ack: -3, workDone: -2, attacked: 2, annoyed: -1 };
+/** Per-role call trims (dB): the lead-ins add more to some roles than others. */
+const ROLE_DB: Partial<Record<Role, number>> = { champion: -4, mounted: 1 };
 
 const dbGain = (db: number) => Math.pow(10, db / 20);
 /** Drop the instances that have stopped ringing. */
@@ -160,7 +163,7 @@ const LEVEL: Partial<Record<SoundName, number>> = {
   collapse: -1,
 };
 /** Per-people call trims (dB), so every people's calls land at the same loudness. */
-const CALL_DB: Record<string, number> = { crown: -0.5, horn: -1, wild: 1, well: -1.5, rime: 1, coin: 3.5 };
+const CALL_DB: Record<string, number> = { crown: -0.5, horn: -1, wild: 1, well: -1.5, rime: 1, coin: 2.5 };
 
 /** Seconds a bank takes to fade in when it starts, and out when its game is disposed. */
 const FADE_IN = 1.2,
@@ -199,7 +202,7 @@ export class Sound {
   private blowsRinging: number[] = [];
   muted = false;
   musicOn = true;
-  private voiceNow = { kind: '', until: 0 };
+  private voiceNow: { kind: string; until: number; out?: GainNode } = { kind: '', until: 0 };
   private voiceBag = new Map<string, number[]>();
   private voiceLast = new Map<string, number>();
   private voiceAt = new Map<string, number>();
@@ -361,9 +364,11 @@ export class Sound {
   /**
    * A unit's call: the faction's wordless phrase for this kind (no recorded lines, never speech
    * synthesis). Phrasings vary and never repeat back to back, and calls are throttled: a big
-   * selection or fifty workers finishing at once call once.
+   * selection or fifty workers finishing at once call once. `unit` (its key) gives the call its role's
+   * voice; `variant` picks a phrasing instead of the shuffle (how fed up an annoyed unit is). One call
+   * sounds at a time: a new one cuts off the one before.
    */
-  voice(faction: string, kind: string) {
+  voice(faction: string, kind: string, unit?: string, variant?: number) {
     const ctx = this.ctx;
     if (!ctx || this.muted || !CALL_VARIANTS[kind]) return;
     const now = ctx.currentTime;
@@ -372,12 +377,15 @@ export class Sound {
     // never cut off a more important call that is still sounding
     const pri = VOICE_PRIORITY[kind] ?? 1;
     if (now < this.voiceNow.until && (VOICE_PRIORITY[this.voiceNow.kind] ?? 1) > pri) return;
+    const role = unit ? callRole(faction as Make, unit) : undefined;
+    if (now < this.voiceNow.until) this.voiceNow.out?.gain.setTargetAtTime(0, now, 0.03);
     const out = ctx.createGain();
-    out.gain.value = dbGain((VOICE_DB[kind] ?? 0) + (CALL_DB[faction] ?? 0)) * rand(0.9, 1);
+    out.gain.value = dbGain((VOICE_DB[kind] ?? 0) + (CALL_DB[faction] ?? 0) + (role ? (ROLE_DB[role] ?? 0) : 0)) * rand(0.9, 1);
     out.connect(this.voiceBus);
-    const dur = wordlessCall(this.synth, out, now + 0.01, faction, kind, this.nextVoice(`${faction}:${kind}`, CALL_VARIANTS[kind]));
+    const v = variant ?? this.nextVoice(`${faction}:${kind}`, CALL_VARIANTS[kind]);
+    const dur = wordlessCall(this.synth, out, now + 0.01, faction, kind, v, role);
     this.voiceAt.set(kind, now);
-    this.voiceNow = { kind, until: now + dur };
+    this.voiceNow = { kind, until: now + dur, out };
     this.score.duckFor(dur, kind === 'attacked' ? 0.4 : 0.6);
   }
 

@@ -58,6 +58,7 @@ import {
   rubble,
   sacks,
   slab,
+  standard,
   slit,
   speckle,
   spire,
@@ -236,6 +237,10 @@ function townSentry(tier: number): Draw {
     if (tier === 0) {
       pennant(p, 4, G - 20, 11, 5, a);
       pennant(p, 59, G - 20, 11, 5, a);
+    } else {
+      // and down the corner towers' faces (the gate's two alone were 2% of a keep this size)
+      banner(p, 4, G - 34, 12, a, 4, 0.74);
+      banner(p, 56, G - 34, 12, a, 4, 0.56);
     }
     // the Dim Age stands behind a palisade, gaps at the gate
     if (a === 0) {
@@ -292,7 +297,7 @@ const house: Draw = (p, a, G, S, v) => {
   if (a >= 1) chimney(q, x0 + w - 7, G - h - (gable ? 7 : 9), 3, gable ? 10 : 9, a);
   door(q, x0 + 7, G, 5, a === 0 ? 8 : 9, a);
   win(q, x0 + 16, G - h + (a === 1 ? 8 : 4), a, v % 4 === 1);
-  banner(q, x0 + 11, G - h + 2, 7, a, 2, 0.7);
+  banner(q, x0 + 12, G - h + 1, 11, a, 3, 0.7);
   // the yard: firewood, a barrel or sacks, a wattle fence in the Dim Age
   if (v % 3 === 0) woodpile(q, 22, G + 2, 6);
   else if (v % 3 === 1) barrel(q, 25, G + 2);
@@ -318,7 +323,7 @@ const barracks: Draw = (p, a, G) => {
   for (const x of [6, 28]) win(p, x, G - h + (a === 1 ? 7 : 2), a, x === 6);
   if (a >= 1) slit(p, 39, G - 14, 5, a >= 2);
   banner(p, 12, G - h, 9, a);
-  banner(p, 39, ttop + 5, 9, a, 3, 0.6);
+  banner(p, 38, ttop + 5, 11, a, 4, 0.6);
   // the drill yard
   weaponRack(p, 3, G + 1, 4);
   pell(p, 33, G + 1);
@@ -366,7 +371,7 @@ const range: Draw = (p, a, G) => {
     null,
   );
   pennant(p, 45, G - 26, 12, 5, a);
-  banner(p, 31, G - 24, 7, a, 3);
+  banner(p, 40, G - 25, 12, a, 4);
   if (a === 0) palisade(p, 36, 47, G + 2, 6, 5);
   else barrel(p, 39, G + 1);
 };
@@ -407,6 +412,7 @@ const smith: Draw = (p, a, G) => {
     l.rect(4, G, 3, 1, TIMBER[2]);
   });
   banner(p, 17, G - 17, 6, a, 3);
+  banner(p, 4, G - 18, 11, a, 4, 0.66);
   pennant(p, 45, G - 18, 8, 4, a);
 };
 
@@ -443,7 +449,9 @@ const stables: Draw = (p, a, G) => {
     l.rect(2, G - 2, 10, 3, TIMBER[2]);
     l.rect(3, G - 2, 8, 1, 0x3a4652);
   });
-  banner(p, 24, G - h + 1, 6, a, 3);
+  // long banners in the gaps between the stalls (one over a stall's head was a sliver)
+  banner(p, 12, G - h + 1, 12, a, 3);
+  banner(p, 32, G - h + 1, 12, a, 3, 0.6);
   pennant(p, 2, G - h - 2, 9, 4, a);
 };
 
@@ -499,6 +507,8 @@ const monastery: Draw = (p, a, G, S, v) => {
   });
   reliquaries(p, 2, G - 4, Math.min(3, v));
   banner(p, 22, G - 22, 7, a, 3);
+  // and down the bell tower, under the bell
+  banner(p, 31, ttop + 13, 12, a, 4, 0.62);
   // the herb garden behind a wattle fence
   layer(p, (l) => {
     for (let x = 30; x < 46; x += 2) for (let y = G - 3; y <= G; y++) if (hash2(x, y, 7) < 0.7) l.set(x, y, (x + y) % 3 ? 0x34462f : 0x46593c);
@@ -539,8 +549,8 @@ const workshop: Draw = (p, a, G) => {
     l.set(43, G - 8, IRON[2]);
   });
   stones(p, 1, G + 1, a);
-  banner(p, 6, G - 18, 8, a, 3);
-  banner(p, 30, G - 18, 8, a, 3, 0.6);
+  banner(p, 6, G - 18, 12, a, 3);
+  banner(p, 30, G - 18, 12, a, 4, 0.6);
 };
 
 /** The Chapel: a parish church smaller than the Monastery, a bell-gable at its west end, a lych-gate and graves. */
@@ -580,6 +590,8 @@ const chapel: Draw = (p, a, G) => {
     l.rect(45, G - 10, 1, 3, TIMBER[1]);
   });
   banner(p, 31, G - 15, 6, a, 3);
+  // and down the bell-gable, under the bell
+  banner(p, 10, G - 30, 12, a, 4);
 };
 
 /**
@@ -613,6 +625,8 @@ const miningCamp: Draw = (p, a, G, S, v) => {
     sacks(p, 12, G + 1, vein === 'spent' ? 1 : 3);
   } else engineHouse(p, a, G);
   pennant(p, a >= 2 ? 15 : 2, G - (a >= 2 ? 16 : 20), 9, 4, a);
+  // the seat's claim on the vein: a standard planted on the crag
+  standard(p, 40, G - 6, 28, a, 5, 14);
 };
 
 /** The winding gear over the shaft: a windlass, then a headframe in the Age's stuff, its wheel gilded at the last. */
@@ -784,7 +798,7 @@ const leyWell: Draw = (p, a, G) => {
     });
     finial(p, 16, G - 37);
   } else gableRoof(p, 4, 28, G - 26, G - 36, 4, a, false);
-  pennant(p, 27, G - 4, 10, 4, a);
+  standard(p, 26, G - 2, 24, a, 4, 10, 0.62);
 };
 
 /** The Watch Tower: the Empire's detector, a lookout under a hood with a lantern hung out over the edge. */
@@ -819,7 +833,7 @@ const watchTower: Draw = (p, a, G) => {
   });
   spire(p, 8, 23, top - 10, a === 0 ? 7 : 10, a);
   lookout(p, 16, top - 8, a);
-  banner(p, 13, top + 8, 7, a, 3);
+  banner(p, 13, top + 8, 12, a, 4);
   if (a >= 1) door(p, 16, G, 5, 8, a);
   else barrel(p, 4, G + 1);
 };
@@ -881,7 +895,7 @@ const fortress: Draw = (p, a, G) => {
   layer(p, (l) => {
     l.rect(31, kt - 14, 1, 11, TIMBER[3]);
   });
-  banner(p, 32, kt - 14, 9, a, 5, 0.75);
+  banner(p, 32, kt - 14, 11, a, 5, 0.75);
   // corner towers
   for (const cx of [7, 56]) roundTower(p, cx, G - 6, 7, 36, a, a === 3 ? 12 : 0);
   // the curtain wall
@@ -902,8 +916,8 @@ const fortress: Draw = (p, a, G) => {
     },
     null,
   );
-  banner(p, 22, G - 22, 9, a, 4);
-  banner(p, 38, G - 22, 9, a, 4, 0.6);
+  banner(p, 22, G - 22, 11, a, 4);
+  banner(p, 38, G - 22, 11, a, 4, 0.6);
 };
 
 // ---------------------------------------------------------------------------

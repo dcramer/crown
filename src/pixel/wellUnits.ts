@@ -9,9 +9,14 @@ const P = part;
 
 /** Ramps, dark → light. */
 const STONE = [0x4c4940, 0x6e6a5c, 0x948e7c, 0xb8b09a];
-const VERDI = [0x1e3a2a, 0x2e5a3e, 0x4a7e5a, 0x6a9e78];
 const BRONZE = [0x3e3020, 0x5e4a2e, 0x7e6640, 0x9a8258];
 const AETH = [0x166a52, 0x2aa880, 0x5adcb0, 0xa8f4d8];
+/**
+ * His mason's cap and tunic in the side's colour: grey cloth and a verdigris cap left him a 2% bib with no patch to see
+ * at 1× (round 6, tools/audit/teamcheck.mjs); the cap is the one mass every facing shows. On the ramp's darker steps:
+ * lit, a teal side sat beside his goggles' and lens's ley green at night.
+ */
+const CAP = [R.team[0], R.team[1], R.team[1], R.team[2]];
 /** Lens glass: lit through, so the form shading never dulls it. */
 const GLOW = [0x2aa880, 0x5adcb0, 0x5adcb0, 0x8ae8c4];
 
@@ -30,16 +35,18 @@ const beamLens: [Part, Part, Part] = [
 const TOOL_BLOCK = ['qqqqqq', 'qqqqqq', 'qeeeeq', 'qqqqqq', 'qqqqqQ'];
 
 /**
- * The Ingeneer: an apprentice in a leather apron and a verdigris mason's cap with ley goggles, a beam lens in hand and
+ * The Ingeneer: an apprentice in a leather apron and a mason's cap in the side's colour with ley goggles, a beam lens in hand and
  * a dressed stone tool block on his back (a pick alone left him the other peoples' worker).
  */
 export const TENDER: FigureSpec = {
   squat: true,
-  mats: { h: VERDI, c: R.cloth, a: R.leather, t: R.team, l: R.leather, s: R.skin, w: R.steel, d: BRONZE, g: R.gold, q: STONE, b: LENS_BRONZE, e: AETH, o: GLOW },
+  mats: { h: CAP, c: CAP, a: R.leather, t: CAP, l: R.leather, s: R.skin, w: R.steel, d: BRONZE, g: R.gold, q: STONE, b: LENS_BRONZE, e: AETH, o: GLOW },
   head: {
-    down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.bobbob.', '.ssssss.', '..ssss..'),
-    up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.bbbbbb.', '.ssssss.', '..ssss..'),
-    side: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '..bbbbob', '..ssssss', '...ssss.'),
+    // (a cap a row taller than a plain one, and in profile a flap down the back of the head: its top row takes the
+    // light, and the two left under it were a stripe that never made a patch at 1×)
+    down: P(4, 6, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.bobbob.', '.ssssss.', '..ssss..'),
+    up: P(4, 6, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.bbbbbb.', '.ssssss.', '..ssss..'),
+    side: P(4, 6, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhbbob', '..ssssss', '...ssss.'),
   },
   torso: {
     down: P(5, 0, '..cccccc..', '.cttttttc.', 'ccattttacc', 'ccaaaaaacc', 'ccaaaaaacc', 'ssaaaaaass'),

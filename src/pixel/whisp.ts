@@ -1,7 +1,8 @@
 /**
  * The Night Elms' Whisp (docs/factions/thornwild.md): their worker is a soft mote of moonlight, not a
  * person. A glowing orb floating at chest height with a faint trail of motes behind it along its heading,
- * flickering at its crown, and two sparks in its side's colour circling it (the only cloth it wears).
+ * flickering at its crown, its body glowing in its side's colour round a moonlit heart, and two sparks of that colour
+ * circling it. (Moonlight through and through, with only the sparks in team colour, it carried no side at 1×.)
  * Drawn per frame on the infantry cell, no ink line: it is a light, and a dark outline made it a ball.
  */
 import { Pix } from './Pix';
@@ -17,8 +18,21 @@ const CX = 12,
 
 type Pose = 'idle' | 'walk' | 'attack' | 'die';
 
-/** A soft disc: heart, body, rim, and a dithered halo a pixel out (only where nothing brighter is). */
-function orb(p: Pix, cx: number, cy: number, r: number, k = 0, pale = false) {
+/** The orb's body and rim in the side's colour (doll ramp, swapped by `teamed`), dark → lit; its heart stays moonlight. */
+const GLOW = [R.team[1], R.team[2], R.team[3]];
+/** The heart in its glow: a warm pale grey, not the moon's lilac-white, which sat on a steel-blue side's light steps. */
+const HEART = 0xe2dacc;
+/**
+ * Its trail and the licks off its crown, in the glow's colour too (dark → lit, indexed as L): in the moon's lavender
+ * they were the light's own colour, and every step of a steel-blue side sat a ΔE of 12–18 from it (teamcheck).
+ */
+const TRAIL = [GLOW[0], GLOW[0], GLOW[1], GLOW[2], GLOW[2]];
+
+/**
+ * A soft disc: heart, body, rim, and a dithered halo a pixel out (only where nothing brighter is). `side` paints the
+ * body and rim in team colour, the heart a small moonlit core.
+ */
+function orb(p: Pix, cx: number, cy: number, r: number, k = 0, pale = false, side = false) {
   for (let y = Math.floor(cy - r - 2); y <= cy + r + 2; y++)
     for (let x = Math.floor(cx - r - 2); x <= cx + r + 2; x++) {
       // lit from the upper left: the heart sits half a pixel up and left of the centre
@@ -27,7 +41,10 @@ function orb(p: Pix, cx: number, cy: number, r: number, k = 0, pale = false) {
       if (i < 0) continue;
       if (pale) i = Math.min(4, i + 1);
       if (p.has(x, y) && L.indexOf(p.col(x, y)) >= i) continue;
-      p.set(x, y, L[i]);
+      // (the side's colour runs to a pixel of the heart: round a moonlit core the size of the old one it was a ring
+      // too thin to hold the side at 1×)
+      if (side && i >= 1 && d > 1.05) p.set(x, y, GLOW[Math.min(2, i - 1)]);
+      else p.set(x, y, side && i === 4 ? HEART : L[i]);
     }
 }
 
@@ -35,16 +52,16 @@ function orb(p: Pix, cx: number, cy: number, r: number, k = 0, pale = false) {
  * One mote of the trail (or a spark of the death): a pixel, drawn out along (`dx`, `dy`) into a short
  * streak for the bigger ones (a lit cross under a still Whisp read as a sword's hilt).
  */
-function mote(p: Pix, x: number, y: number, size: number, i: number, dx = 0, dy = 1) {
+function mote(p: Pix, x: number, y: number, size: number, i: number, dx = 0, dy = 1, r = L) {
   const put = (k: number, c: number) => {
     // a pixel clear of the cell's edge, where the sprite sealing would ink it
     const px = Math.round(x + dx * k),
       py = Math.round(y + dy * k);
     if (px > 0 && py > 0 && px < C - 1 && py < C - 1 && !p.has(px, py)) p.set(px, py, c);
   };
-  put(0, L[i]);
-  if (size >= 2) put(-1, L[Math.max(0, i - 1)]);
-  if (size >= 3) put(1, L[Math.max(0, i - 2)]);
+  put(0, r[i]);
+  if (size >= 2) put(-1, r[Math.max(0, i - 1)]);
+  if (size >= 3) put(1, r[Math.max(0, i - 2)]);
 }
 
 /** A spark in the side's colour: a 2×2 of team cloth, lit at its top. */
@@ -100,13 +117,13 @@ function frame(dir: number, pose: Pose, f: number): Pix {
   for (let i = 0; i < n; i++) {
     const t = r + 2 + i * (still ? 2 : 2.4);
     const w = still ? 0 : Math.sin(i * 1.7 + f * (Math.PI / 2)) * 0.9;
-    mote(p, CX + tx * t + px * w, cy + ty * t + py * w, still ? 1 : n - i, Math.max(0, (still ? 2 : 3) - i), tx, ty);
+    mote(p, CX + tx * t + px * w, cy + ty * t + py * w, still ? 1 : n - i, Math.max(0, (still ? 2 : 3) - i), tx, ty, TRAIL);
   }
-  orb(p, CX, cy, r, f);
+  orb(p, CX, cy, r, f, false, true);
   // the crown flickers: two licks of light off the top, swaying with the frame
   const lick = [-1, 1, 0, -1][f & 3];
   for (const [dx, len] of [[-1 + lick, 2], [1 + lick, 1 + (f & 1)]] as const)
-    for (let k = 1; k <= len; k++) if (!p.has(CX + dx, cy - Math.ceil(r) - k + 1)) p.set(CX + dx + (k > 1 ? lick : 0), cy - Math.ceil(r) - k + 1, L[k === 1 ? 2 : 1]);
+    for (let k = 1; k <= len; k++) if (!p.has(CX + dx, cy - Math.ceil(r) - k + 1)) p.set(CX + dx + (k > 1 ? lick : 0), cy - Math.ceil(r) - k + 1, TRAIL[k === 1 ? 2 : 1]);
   if (pose === 'attack' && f === 2) {
     // the flare: rays of light thrown toward the foe
     for (const s of [-0.5, 0, 0.5]) {

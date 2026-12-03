@@ -69,7 +69,7 @@ const CB = settings.colourBlind;
  * Team colour ramps, by side (0–7), then neutral at index 8 (NEUTRAL in core/defs). Placeholder hues in
  * art are swapped for these at bake time, and sides 2–7 take side 0's paint onto their own ramp by its
  * brightness (mw.ts toTeamHue). Blue and red are the art pack's own; the rest are drawn here, each at the
- * lightness its hue reads best at: yellow light, violet and black dark. Every one sits apart from the
+ * lightness its hue reads best at: yellow light, violet dark. Every one sits apart from the
  * peoples' own colours (leather, bone, steel, olive hide, the Rime's violet glow), as a full-saturation mass
  * the screen grade keeps (render/Renderer.ts: team pixels are tagged, so a yellow is not taken for earth).
  */
@@ -95,8 +95,9 @@ export const TEAM_RAMPS: Ramp[] = [
         ramp('#3c1404', '#6c2606', '#a63e0a', '#d85e12', '#f4862a', '#ffb666'),
         // magenta, set apart from red by its blue
         ramp('#360a2a', '#5e1448', '#8c206e', '#b63494', '#d85cb6', '#f096d8'),
-        // black, its top step a cold slate so the shapes still read
-        ramp('#08080a', '#121216', '#1c1c22', '#28282f', '#383842', '#50505c'),
+        // cyan-teal, between the blue and the emerald (ΔE 48 and 56): black sat on every people's ink and dark
+        // armour, a ΔE of about 10 (tools/audit/teamcheck.mjs), and could not be told as a side at all
+        ramp('#04262a', '#0a424a', '#106a76', '#18a4b0', '#3cc4cc', '#8ae2e4'),
       ]),
   ramp('#2a2a2a', '#444444', '#5e5e5e', '#7a7a7a', '#999999', '#bbbbbb'),
 ];
@@ -123,7 +124,7 @@ export const bayer = (x: number, y: number) => BAYER4[(y & 3) * 4 + (x & 3)];
 /** Team colours as CSS (HUD, minimap, lobby), by side, then neutral at index 8: the art pack's cyan and red first. */
 export const TEAM_CSS: readonly string[] = CB
   ? ['#3a7cc4', '#bc4e4e', '#e0c440', '#3aa89a', '#d8d0bc', '#b0601c', '#b04cb0', '#40404a', '#b1b1b1']
-  : ['#3a7cc4', '#bc4e4e', '#dcc424', '#30b660', '#7a44c0', '#e06a18', '#c43c9c', '#40404a', '#b1b1b1'];
+  : ['#3a7cc4', '#bc4e4e', '#dcc424', '#30b660', '#7a44c0', '#e06a18', '#c43c9c', '#18a4b0', '#b1b1b1'];
 
 /** CPU copy of the screen grade (render/Renderer.ts), for HUD canvases: minimap, portraits. */
 export function grade(r: number, g: number, b: number): [number, number, number] {

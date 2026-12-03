@@ -13,7 +13,10 @@ import type { Ramp } from '../palette';
 
 /** The Priestess's deep hood, night violet dulled: the darkest thing on her, so she reads over the pale cat. */
 const GLOAM = [0x24222e, 0x34303f, 0x4a4558, 0x625c72, 0x7c768a];
-/** Moon-silver: the Priestess's bow and the trim on her saddle. */
+/**
+ * Moon-silver: the Priestess's bow, the trim on her saddle, and the Hauntress's glaive blades (in the moon's lavender
+ * they sat a ΔE of 12–18 from every step of a blue side's cloak, teamcheck: the cloak read as more glaive).
+ */
 const SILVER = [0x4e5462, 0x767e8e, 0x9ea6b4, 0xc2c8d2, 0xdde0e6];
 
 interface Rider {
@@ -181,7 +184,7 @@ function rider(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: number
       const hand = st === 0 ? { x: 1.6, y: hip + 9 } : st === 1 ? { x: 10, y: hip + 4.6 } : st === 2 ? { x: 9, y: hip + 1.4 } : { x: 8.6, y: hip + 7.6 };
       bar(l, Math.round(X(sh.x)), Math.round(Y(sh.y)), Math.round(X(hand.x)), Math.round(Y(hand.y)), 2, LEATHER[3]);
       const g = st === 0 ? { x: -1.4, y: hand.y + 2.4 } : st === 1 ? { x: 12.8, y: hand.y + 1.6 } : st === 2 ? null : { x: hand.x + 2, y: hand.y + 4 };
-      if (g) glaive(l, X(g.x), Y(g.y), 4 * r.s, a.i * 0.9 + (a.act === 'walk' ? 0.5 : 0));
+      if (g) glaive(l, X(g.x), Y(g.y), 4 * r.s, a.i * 0.9 + (a.act === 'walk' ? 0.5 : 0), LEATHER[3], SILVER[2]);
       if (st === 1)
         for (let t = 0; t <= 1; t += 0.07) {
           const x = Math.round(X(1 + t * 11)),
@@ -309,7 +312,7 @@ function riderFB(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: numb
     if (r.arms === 'glaive') {
       const hand = st === 1 ? { x: sd * 1, y: sh - 1 } : st === 2 ? { x: sd * 2, y: hip } : { x: sd * 4.6, y: sh + 4 };
       bar(l, Math.round(X(sd * 2.8)), Math.round(Y(sh)), Math.round(X(hand.x)), Math.round(Y(hand.y)), 2, LEATHER[3]);
-      if (st !== 2) glaive(l, X(st === 1 ? 0 : sd * 5.6), Y(st === 1 ? sh - 1.5 : hand.y + 2.8), 3.5 * r.s, a.i * 0.9);
+      if (st !== 2) glaive(l, X(st === 1 ? 0 : sd * 5.6), Y(st === 1 ? sh - 1.5 : hand.y + 2.8), 3.5 * r.s, a.i * 0.9, LEATHER[3], SILVER[2]);
     } else {
       const bx = sd * 3.8;
       for (let t = -1; t <= 1; t += 0.08) l.set(Math.round(X(bx + sd * (1 - t * t) * 1.1)), Math.round(Y(sh + 1 + t * 4.6)), SILVER[Math.abs(t) > 0.8 ? 4 : 2]);

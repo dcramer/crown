@@ -120,7 +120,9 @@ function porca(v: View, beat: number, st: number): Pix {
     // a little tusk, and the team hide over her back with a bronze band
     part(p, (l) => tusk(l, X(12.6), Y(2.6), X(14.4), Y(2.4), X(14), Y(0.4), 0.7, []));
     part(p, (l) => {
-      slab(l, [[X(-8), Y(-5.6)], [X(4), Y(-6)], [X(5), Y(-1)], [X(2.4), Y(1)], [X(-1), Y(0)], [X(-4.6), Y(1)], [X(-8.4), Y(-0.6)]], TEAM, 0.66, 0.4);
+      // (down over her flank, to the belly plate: a saddle-sized hide was under a tenth of her, and a sow seen in a flock
+      // of them showed no side)
+      slab(l, [[X(-8.6), Y(-6)], [X(4.6), Y(-6.4)], [X(5.6), Y(0.6)], [X(2.4), Y(2.6)], [X(-1), Y(1.6)], [X(-4.6), Y(2.6)], [X(-9), Y(0.4)]], TEAM, 0.7, 0.3);
       for (let x = r(X(-7)); x <= X(4); x += 3) l.set(x, r(Y(-5.4)), BRONZE[4]);
     });
     // the near pod on its strut, and the rocket rack under the belly
@@ -157,7 +159,7 @@ function porca(v: View, beat: number, st: number): Pix {
     for (let x = r(X(-5)); x <= r(X(5)); x++) l.set(x, r(Y(5.2)), BRONZE[x % 3 ? 2 : 0]);
   });
   part(p, (l) => {
-    for (const sd of [-1, 1]) slab(l, [[X(sd * 1), Y(-6.4)], [X(sd * 6), Y(-5)], [X(sd * 7.6), Y(0.4)], [X(sd * 4), Y(1)]], TEAM, sd < 0 ? 0.68 : 0.46, 0.3);
+    for (const sd of [-1, 1]) slab(l, [[X(sd * 0.6), Y(-6.8)], [X(sd * 6.4), Y(-5.4)], [X(sd * 8), Y(1.4)], [X(sd * 3.4), Y(2.2)]], TEAM, sd < 0 ? 0.7 : 0.56, 0.25);
   });
   if (back)
     part(p, (l) => {
@@ -231,8 +233,9 @@ function bladder(v: View, beat: number, st: number): Pix {
     l.rect(r(X(-1)), r(Y(39.6)), 2, 2, BLAD[1]);
     // the stitched patch of team hide
     const px = side ? 2 : back ? -3 : 1;
-    slab(l, [[X(px - 3.4), Y(32)], [X(px + 3.4), Y(32.6)], [X(px + 3), Y(25)], [X(px - 3.6), Y(25.6)]], TEAM, 0.64, 0.3);
-    for (let y = r(Y(32)); y <= r(Y(25.6)); y += 2) l.set(r(X(px - 3.6)), y, BONE[2]);
+    // (a hand's breadth of hide on a bag this big was under a tenth of it: the patch covers its face now)
+    slab(l, [[X(px - 4.6), Y(34)], [X(px + 4.4), Y(34.6)], [X(px + 4), Y(24)], [X(px - 4.8), Y(24.6)]], TEAM, 0.68, 0.25);
+    for (let y = r(Y(34)); y <= r(Y(24.6)); y += 2) l.set(r(X(px - 4.8)), y, BONE[2]);
     // the neck, tied
     l.rect(r(X(-2)), r(Y(19.4)), 4, 2, BRONZE[3]);
     l.set(r(X(-2)), r(Y(19.4)), BRONZE[4]);

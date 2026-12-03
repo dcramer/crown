@@ -184,10 +184,11 @@ function side(c: Ctx) {
   // the team-dyed seed sack on the back, Bitterium poking from its mouth
   if (f.sack)
     part(p, (l) => {
-      ball(l, X(hx - 3.4), Y(sh - 1.2), 3.3, 3.6, TEAM, -0.08);
-      l.line(r(X(hx - 5)), r(Y(sh + 1.4)), r(X(hx - 2)), r(Y(sh + 1.6)), STRAP[1]);
-      shard(l, r(X(hx - 3.8)), r(Y(sh + 1.6)), 3, 2, -0.5);
-      shard(l, r(X(hx - 2.4)), r(Y(sh + 2)), 3, 2, 0.5);
+      // (riding a step further back than it did, so more than a sliver of it shows past his back)
+      ball(l, X(hx - 4.4), Y(sh - 1.4), 3.6, 3.8, TEAM, -0.04);
+      l.line(r(X(hx - 6)), r(Y(sh + 1.4)), r(X(hx - 3)), r(Y(sh + 1.6)), STRAP[1]);
+      shard(l, r(X(hx - 4.8)), r(Y(sh + 1.6)), 3, 2, -0.5);
+      shard(l, r(X(hx - 3.4)), r(Y(sh + 2)), 3, 2, 0.5);
     });
   // the far arm (shield arm), behind the body
   farArmSide(c);
@@ -421,11 +422,11 @@ function cleaver(l: Pix, x0: number, y0: number, x1: number, y1: number) {
 function keg(l: Pix, x: number, y: number, i: number) {
   const x0 = r(x) - 3,
     y0 = r(y) - 3;
+  // the staves one unbroken face of paint between the hoops, the daub and the slot low at one side (a hoop across its
+  // middle and the daub at its heart cut the paint into slivers, and the side's one big mark was lost)
   l.rect(x0, y0, 6, 6, (px, py) => (py === y0 || py === y0 + 5 ? BRONZE[py === y0 ? 4 : 2] : px === x0 ? TEAM[4] : px === x0 + 5 ? TEAM[1] : px === x0 + 1 ? TEAM[4] : TEAM[3 - ((px - x0) >> 2)]));
-  l.line(x0 + 1, y0 + 2, x0 + 4, y0 + 2, BRONZE[3]);
-  l.set(x0 + 2, y0 + 3, BONE[3]);
-  l.set(x0 + 3, y0 + 3, BONE[4]);
-  l.set(x0 + 3, y0 + 4, BITTER[3]);
+  l.set(x0 + 4, y0 + 3, BONE[4]);
+  l.set(x0 + 4, y0 + 4, BITTER[3]);
   l.set(x0 + 4, y0 - 1, STRAP[2]);
   l.set(x0 + 4 + (i & 1), y0 - 2, FIRE[2 + (i & 1)]);
 }
@@ -496,8 +497,9 @@ function front(c: Ctx, back: boolean) {
     });
   if (back && f.sack)
     part(p, (l) => {
-      ball(l, X(0), Y(sh - 1.2), 3.8, 3.8, TEAM, -0.08);
-      l.line(r(X(-1.4)), r(Y(sh + 1.8)), r(X(1.4)), r(Y(sh + 1.8)), STRAP[1]);
+      // (slung low on his back, under the head that hid all but its foot)
+      ball(l, X(0), Y(sh - 2.4), 3.8, 3.8, TEAM, -0.04);
+      l.line(r(X(-1.4)), r(Y(sh + 0.6)), r(X(1.4)), r(Y(sh + 0.6)), STRAP[1]);
       shard(l, r(X(-1)), r(Y(sh + 2)), 3, 2, -0.4);
       shard(l, r(X(1)), r(Y(sh + 2.4)), 3, 2, 0.4);
     });
@@ -700,11 +702,12 @@ const HEADS: Record<Gear, HeadArt> = {
     up: ['..sSSs..', '.sSSSSs.', '.RRrrnN.', '.sSNNSs.', '.sSNSSs.', 'tsSSSSst', '.ssSSss.'],
     jaw: 6,
   },
-  // grave-grey, Kesk's coin tied on the brow with a team rag, the tusks broken, the eyes lit
+  // grave-grey under a team rag drawn over the skull like a shroud, Kesk's coin tied on its brow, the tusks broken, the
+  // eyes lit (a rag only across the brow was one row of the side on the smallest of them)
   dead: {
-    down: ['.v.sv.', 'sSSSSs', 'nr$rnN', 'SeKSeS', 'sSqqSs', '.TsST.'],
-    side: ['.v.v...', 'sSSSS..', 'Nnr$rn.', '.sSKeS.', '.sSSSq.', '..ssT..'],
-    up: ['.v.sv.', 'sSSSSs', 'nrrrnN', 'sSNNSs', '.sSSs.'],
+    down: ['.nrrrn', 'nrRRrN', 'nr$rnN', 'SeKSeS', 'sSqqSs', '.TsST.'],
+    side: ['.nrrrn.', 'nrRRrn.', 'Nn$rrn.', '.sSKeS.', '.sSSSq.', '..ssT..'],
+    up: ['.nrrrn', 'nrRRrN', 'nrrrnN', 'sSNNSs', '.sSSs.'],
     jaw: 5,
   },
   // a team head-wrap knotted behind, its tails hanging, goggles down over the eyes (the Sabotusk)
@@ -773,14 +776,15 @@ const BREECH = [0x241c16, 0x3a2e24, 0x504034, 0x665444, 0x7c6854];
 const QUILT = [0x302e2c, 0x504c46, 0x706a62, 0x908a80, 0xb0aa9e];
 
 // (the bodies a step taller and broader than the first pass: at 1x the line stood smaller than a Rimeling)
-export const DRUDGE_F: Folk = { ...base, hip: 5, sh: 9.6, hy: 11.4, hr: 2.3, broad: 3.2, hunch: 1.6, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'bare', arms: 'mallet', sack: true, drape: 'rag', tusks: 'full' };
+// (the Drudge and the Borrowed wear the side's tabard: a loincloth and a sack were too small to carry a side at 1x)
+export const DRUDGE_F: Folk = { ...base, hip: 5, sh: 9.6, hy: 11.4, hr: 2.3, broad: 3.2, hunch: 1.6, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'bare', arms: 'mallet', sack: true, drape: 'tabard', tusks: 'full' };
 export const CONSCRIPT_F: Folk = { ...base, hip: 6, sh: 11.6, hy: 13.8, hr: 2.5, broad: 4.8, hunch: 0.6, coat: QUILT, legs: BREECH, skin: SKIN, gear: 'helm', arms: 'cleaver', shield: true, drape: 'cape', pelt: true, tusks: 'full' };
 export const ROCKET_F: Folk = { ...base, hip: 6, sh: 11.6, hy: 13.8, hr: 2.4, broad: 3.9, hunch: 0.6, coat: JERKIN, legs: BREECH, skin: SKIN, gear: 'cap', arms: 'rocket', drape: 'rag', pelt: true, tusks: 'full' };
 export const SPOTTER_F: Folk = { ...ROCKET_F, coat: QUILT, gear: 'helm', spotter: true };
 export const HAND_F: Folk = { ...base, hip: 6, sh: 11.4, hy: 13.8, hr: 2.4, broad: 2.9, hunch: 0.8, coat: SOOT, legs: SOOT, robe: SOOT, skin: SKIN, gear: 'hood', arms: 'censer', drape: 'stole', tusks: 'full' };
 export const SABO_F: Folk = { ...base, hip: 4.8, sh: 9.2, hy: 11.2, hr: 2.3, broad: 2.9, hunch: 1.4, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'wrap', arms: 'keg', drape: 'rag', tusks: 'full' };
 export const RUK_F: Folk = { w: 36, h: 36, foot: 32, hip: 7, sh: 13.6, hy: 16.4, hr: 3, broad: 4.4, hunch: 1.2, coat: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], legs: SOOT, robe: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], skin: SKIN, gear: 'braids', arms: 'staff', drape: 'mantle', pelt: true, hem: true, tusks: 'full' };
-export const DEAD_F: Folk = { ...base, hip: 5, sh: 9.8, hy: 11.6, hr: 2.3, broad: 2.8, hunch: 2.2, coat: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46, 0x6a6058], legs: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46], skin: DEAD, gear: 'dead', arms: 'claws', drape: 'rag', pelt: true, tusks: 'stub' };
+export const DEAD_F: Folk = { ...base, hip: 5, sh: 9.8, hy: 11.6, hr: 2.3, broad: 2.8, hunch: 2.2, coat: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46, 0x6a6058], legs: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46], skin: DEAD, gear: 'dead', arms: 'claws', drape: 'tabard', pelt: true, tusks: 'stub' };
 
 /** A Folk as a rig painter; the dead shuffle at half stride. */
 export function folk(f: Folk): Painter {

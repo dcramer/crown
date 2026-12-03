@@ -224,20 +224,25 @@ export function toCyan(src: Pix): Pix {
 }
 
 /**
- * Sides 2–7 (core/defs: up to eight): their art is side 0's, with its cyan-to-blue team paint laid onto the
+ * Side 0, and sides 2–7 (core/defs: up to eight): their art is side 0's, with its cyan-to-blue team paint laid onto the
  * side's own ramp (palette TEAM_RAMPS) by brightness, so each step of shading keeps its place. Side 0's art is
  * the source because cyan there is only ever team paint, where red art also has fire and blood. (Turning the
- * hue at the same brightness made a dark mustard of yellow and a near-black of violet.)
+ * hue at the same brightness made a dark mustard of yellow and a near-black of violet.) Side 0 itself is laid onto
+ * its steel blue too: the art pack's cyan and the dolls' light cyan were left to the screen grade's teal-to-blue
+ * shift, which tagged paint now skips (render/Renderer.ts), and on screen read beside the teal side 7.
  */
 export function toTeamHue(src: Pix, team: number): Pix {
-  const tr = team >= 2 ? TEAM_RAMPS[team] : undefined;
+  const tr = team !== 1 ? TEAM_RAMPS[team] : undefined;
   if (!tr || team >= TEAM_RAMPS.length - 1) return src;
+  // side 0's own ramp (the placeholder's swap) is already where it belongs
+  const own = team === 0 ? new Set(tr) : null;
   const p = src.clone();
   const n = tr.length - 1;
   for (let i = 0; i < p.px.length; i++) {
     const v = p.px[i];
     if (!v || v >>> 24 !== 1) continue;
     const c = v & 0xffffff;
+    if (own?.has(c)) continue;
     const r = ((c >> 16) & 255) / 255,
       g = ((c >> 8) & 255) / 255,
       b = (c & 255) / 255;
@@ -247,7 +252,8 @@ export function toTeamHue(src: Pix, team: number): Pix {
     if (sat < 0.3 || mx < 0.12) continue;
     const d = mx - mn;
     const h = (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
-    if (h < 165 || h > 245) continue;
+    // (side 0 lays only the cyans onto its ramp: its own blues, weathered or ink-tinted, keep their step)
+    if (h < 165 || h > (own ? 205 : 245)) continue;
     // side 0's paint runs from about 0.2 (its deepest fold) to 0.9 (a lit edge) in value
     const f = Math.max(0, Math.min(1, (mx - 0.2) / 0.7)) * n,
       k = Math.min(n - 1, Math.floor(f)),

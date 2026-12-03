@@ -9,7 +9,7 @@ import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { siteSprite } from './construction';
 import { INK, TEAM as FTEAM, ball as fball, bar as fbar, column as fcolumn, layer as fl, slab as fslab, tone as ftone } from '../frames/kit';
-import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, R, RD, RL, RX, layer, edges, hideRoof, logs, planks, doorway, boulders, tusk, smallSkull, banner, warDrum, pole, shadeFrom, yard, flaps, tent, greatHall, citadel, cone, skull, tuskArch } from './horn';
+import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, R, RD, RL, RX, layer, hideRoof, logs, planks, doorway, boulders, tusk, smallSkull, banner, warDrum, pole, shadeFrom, yard, flaps, tent, greatHall, citadel, cone, skull, tuskArch } from './horn';
 
 // Bitterium: deep → lit, and the glint, a step brighter and yellower than looks right raw (ART-BIBLE production fix 3:
 // the screen grade takes a third off greens); the two lit steps sit in lighting.ts's MAGIC band and glow at night
@@ -36,6 +36,41 @@ function cluster(p: Pix, cx: number, by: number, n: number, h: number, seed = 1)
       const dx = (hash2(i, 1, seed) - 0.5) * n * 3;
       const hh = Math.max(3, Math.round(h * (0.5 + hash2(i, 2, seed) * 0.5)));
       shard(l, Math.round(cx + dx), by - Math.round(hash2(i, 3, seed) * 2), hh, 2 + Math.round(hash2(i, 4, seed) * 2), Math.round((hash2(i, 5, seed) - 0.5) * 4));
+    }
+  });
+}
+
+/**
+ * The side's dye on a hide: lit from the upper left and only a step darker at its hem, so it holds as one mass of the
+ * side's colour. (Shaded down to the ramp's darkest step, the lower half of every hide sank into the timber by day and
+ * the night stone after dark, and a Gnash base could not be told by its side: tools/audit/teamcheck.mjs.)
+ */
+function dyed(l: Pix, pts: [number, number][], v = 0.72) {
+  let x0 = 1e9,
+    x1 = -1e9,
+    y0 = 1e9,
+    y1 = -1e9;
+  for (const [x, y] of pts) {
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y);
+  }
+  l.poly(pts, (x, y) => ftone(FTEAM, v + 0.12 * (0.5 - (x - x0) / Math.max(1, x1 - x0)) - (0.2 * (y - y0)) / Math.max(1, y1 - y0), x, y));
+}
+
+/** A war-hide in the side's dye hung from a timber bar at (x, y), `w` wide and `h` long to a swallowtail, pegged in bone. */
+function warHide(p: Pix, x: number, y: number, w: number, h: number, v = 0.72) {
+  fl(p, (l) => {
+    dyed(l, [[x, y + 1], [x + w, y + 1], [x + w, y + h], [x + w / 2, y + h - 2], [x, y + h]], v);
+    l.rect(x - 1, y, w + 2, 1, T3);
+    l.set(x - 1, y, GB[3]);
+    l.set(x + w, y, GB[3]);
+    // a great one bears the horns of Gnash in bone, high on its face
+    if (w >= 10) {
+      const cx = x + Math.floor(w / 2),
+        sy = y + 3;
+      for (const [dx, dy] of [[-3, 0], [2, 0], [-3, 1], [2, 1], [-2, 2], [1, 2], [-1, 3], [0, 3]] as const) l.set(cx + dx, sy + dy, dy < 2 ? GB[4] : GB[3]);
     }
   });
 }
@@ -69,6 +104,10 @@ function constructionYurt(): Pix {
   layer(p, (l) => {
     for (let y = 14; y < 58; y += 4) l.rect(52, y, 4, 1, T3);
   }, false);
+  // the side's war-hides on the walls either side of the arch (the eave's flaps alone were a line, and the hall the one
+  // building a side is told by)
+  warHide(p, 9, 51, 8, 12);
+  warHide(p, 47, 51, 8, 12, 0.66);
   // Bitterium lamps on stakes either side of the door
   for (const x of [20, 43]) {
     layer(p, (l) => {
@@ -102,6 +141,8 @@ function ravenTower(): Pix {
     l.line(42, 52, 22, 34, T3);
     l.line(23, 34, 40, 26, T2);
   });
+  // the side's great hide hung under the deck, between the legs
+  warHide(p, 26, 24, 12, 13);
   layer(p, (l) => planks(l, 17, 18, 30, 6));
   layer(p, (l) => {
     for (const x of [18, 26, 37, 45]) l.rect(x, 13, 1, 5, T3);
@@ -144,6 +185,10 @@ function temple(): Pix {
   });
   tusk(p, 23, 24, 9, -1, 2);
   tusk(p, 40, 24, 9, 1, 2);
+  // the side's war-hides down both towers, under their slits (the wall's two small hides and the eave's flaps were all
+  // its colour, and blue sank into the black stone)
+  warHide(p, 3, 35, 10, 14);
+  warHide(p, 51, 35, 10, 14, 0.66);
   // green light spilling down the gate
   layer(p, (l) => {
     for (let x = 26; x < 38; x += 2) l.set(x, 79, X[2]);
@@ -180,9 +225,9 @@ function refinery(): Pix {
     l.rect(31, 10, 1, 14, T3);
   });
   layer(p, (l) => {
-    l.poly([[2, 16], [32, 12], [26, 4], [8, 6]], R);
-    for (let y = 4; y < 16; y++) for (let x = 0; x < 34; x++) if (l.has(x, y) && (x + y) % 7 === 0) l.set(x, y, RD);
-    edges(l, R, RL, RX);
+    // in the side's dye (in the art pack's red, a hood this size weathered to tar, weather.ts)
+    dyed(l, [[2, 16], [32, 12], [26, 4], [8, 6]], 0.7);
+    for (let y = 4; y < 16; y++) for (let x = 0; x < 34; x++) if (l.has(x, y) && (x + y) % 9 === 0) l.set(x, y, FTEAM[2]);
   });
   // a pipe from the vat to the stack
   layer(p, (l) => {
@@ -227,6 +272,8 @@ function obelisk(): Pix {
     l.set(15, 3, VI[3]);
     l.set(17, 6, VI[1]);
   });
+  // the side's hide nailed to the needle (it bore no colour at all: whose it was could not be told)
+  warHide(p, 12, 30, 8, 13);
   tusk(p, 7, 52, 10, -1, 2);
   tusk(p, 25, 52, 10, 1, 2);
   smallSkull(p, 16, 46);
@@ -242,6 +289,8 @@ function powerDrum(): Pix {
     pole(l, 28, 48, 25, 10, T3, T5);
     l.rect(5, 10, 22, 2, T2);
   });
+  // the side's hide hung from the frame over the drum (the drum's hoop alone was too thin to carry a side)
+  warHide(p, 10, 11, 12, 12);
   warDrum(p, 16, 47, 20, 18);
   // the rod: an iron spike over the frame, green sparks dancing off it
   layer(p, (l) => {
@@ -280,6 +329,12 @@ function blossom(): Pix {
   layer(p, (l) => {
     l.ellipse(24, 44, 5, 3, (x, y, nx, ny) => (nx * nx + ny * ny < 0.3 ? X[4] : X[3]));
   });
+  // the side's claim: a war-hide on a bone stake driven into the torn rock beside it (the Blossom bore no colour at all)
+  layer(p, (l) => {
+    l.rect(45, 24, 1, 28, GB[2]);
+    l.set(45, 23, GB[4]);
+  });
+  warHide(p, 37, 25, 8, 12);
   return p;
 }
 
@@ -312,9 +367,9 @@ function tuslaCoil(): Pix {
   });
   // team hides round the foot, three of them lashed on (a team mass this big weathers to tar), a bone stake either side
   fl(p, (l) => {
-    fslab(l, [[10, 48 + o], [14, 48 + o], [14, 57 + o], [12, 56 + o], [10, 58 + o]], FTEAM, 0.72, 0.6);
-    fslab(l, [[15, 48 + o], [18, 48 + o], [18.6, 58 + o], [16, 59 + o], [15, 57 + o]], FTEAM, 0.62, 0.6);
-    fslab(l, [[19, 48 + o], [22, 48 + o], [23, 58 + o], [21, 56 + o], [19, 57 + o]], FTEAM, 0.5, 0.6);
+    dyed(l, [[10, 48 + o], [14, 48 + o], [14, 57 + o], [12, 56 + o], [10, 58 + o]], 0.78);
+    dyed(l, [[15, 48 + o], [18, 48 + o], [18.6, 58 + o], [16, 59 + o], [15, 57 + o]], 0.72);
+    dyed(l, [[19, 48 + o], [22, 48 + o], [23, 58 + o], [21, 56 + o], [19, 57 + o]], 0.64);
     for (const x of [14, 18]) l.line(x, 48 + o, x, 57 + o, BONE[1]);
     fbar(l, 4, 51 + o, 7, 60 + o, 1, BONE[3]);
     fbar(l, 27, 51 + o, 24, 60 + o, 1, BONE[2]);
@@ -461,7 +516,7 @@ function handOfGnash(): Pix {
   });
   // the side's hide bound round the wrist, lashed in bone
   fl(p, (l) => {
-    fslab(l, [[15, 36], [33, 36], [33, 45], [24, 47], [15, 45]], FTEAM, 0.66, 0.5);
+    dyed(l, [[15, 36], [33, 36], [33, 45], [24, 47], [15, 45]], 0.74);
     l.line(15, 39, 33, 39, GB[1]);
     l.line(15, 43, 33, 43, GB[1]);
     for (const x of [18, 22, 26, 30]) l.set(x, 41, GB[3]);
@@ -512,7 +567,7 @@ function rocketPit(): Pix {
   );
   // the filling bench under its hide awning, at the back left
   fl(p, (l) => {
-    fslab(l, [[4, 24], [17, 24], [19, 31], [2, 31]], FTEAM, 0.6, 0.5);
+    dyed(l, [[4, 24], [17, 24], [19, 31], [2, 31]], 0.72);
     l.line(2, 31, 19, 31, GB[1]);
     l.rect(3, 31, 1, 9, T3);
     l.rect(18, 31, 1, 9, T3);
@@ -554,9 +609,10 @@ function hellipad(): Pix {
   lamp(p, 3, 32, 4);
   lamp(p, 43, 32, 4);
   fl(p, (l) => {
-    l.rect(38, 10, 1, 22, T3);
-    l.set(38, 9, GB[4]);
-    fslab(l, [[39, 10], [46, 12], [45, 15], [39, 14]], FTEAM, 0.62, 0.5);
+    l.rect(38, 6, 1, 26, T3);
+    l.set(38, 5, GB[4]);
+    // (a windsock as big as a hand, so the pad shows its side from across the field)
+    dyed(l, [[39, 6], [47, 8], [47, 13], [39, 15]], 0.74);
   });
   // the deck: planks running across, the far edge lit, its front face of logs on their sides, on posts
   fl(p, (l) => {
@@ -583,10 +639,11 @@ function hellipad(): Pix {
     p,
     (l) => {
       l.ellipse(24, 37, 17, 5.6, (x, y, nx, ny) => (Math.sqrt(nx * nx + ny * ny) > 0.8 && hash2(x, y, 3) > 0.15 ? GB[3] : null));
-      l.ellipse(24, 37, 7, 2.8, (x, y) => (hash2(x, y, 4) > 0.1 ? GB[3] : null));
-      l.ellipse(24, 37, 5, 1.7, T2);
-      l.set(22, 37, GS[0]);
-      l.set(26, 37, GS[0]);
+      // the snout in the side's paint, inside its bone ring
+      l.ellipse(24, 37, 8, 3.2, (x, y) => (hash2(x, y, 4) > 0.1 ? GB[3] : null));
+      l.ellipse(24, 37, 6.6, 2.4, (x, y, nx) => ftone(FTEAM, 0.76 - nx * 0.12, x, y));
+      l.rect(22, 37, 1, 1, GS[0]);
+      l.rect(26, 37, 1, 1, GS[0]);
     },
     null,
   );
@@ -724,7 +781,7 @@ function bloodforge(): Pix {
     l.rect(2, 62, 10, 1, KEG[4]);
     l.rect(3, 63, 8, 1, 0x2c3a30);
   });
-  fl(p, (l) => fslab(l, [[19, 34], [26, 34], [26, 44], [22, 42], [19, 44]], FTEAM, 0.66, 0.5));
+  fl(p, (l) => dyed(l, [[19, 34], [26, 34], [26, 44], [22, 42], [19, 44]]));
   lamp(p, 45, 68, 5);
   return p;
 }
@@ -757,7 +814,7 @@ function boarPens(): Pix {
     }
   });
   tuskArch(p, 14, 34, 48, 22, 3);
-  fl(p, (l) => fslab(l, [[18, 27], [30, 27], [30, 31], [24, 33], [18, 31]], FTEAM, 0.66, 0.5));
+  fl(p, (l) => dyed(l, [[17, 26], [31, 26], [31, 32], [24, 34], [17, 32]], 0.74));
   // the pen: posts and two rails, open at the gate
   fl(p, (l) => {
     for (const x of [2, 9, 16, 31, 38, 45]) l.rect(x, 50, 2, 12, T3);
@@ -791,7 +848,7 @@ function shrineOfTheHand(): Pix {
     fl(p, (l) => {
       l.rect(x, 18, 1, 26, GB[2]);
       l.set(x, 17, GB[4]);
-      fslab(l, [[x + 1, 19], [x + 5, 20], [x + 5, 30], [x + 3, 28], [x + 1, 31]], FTEAM, 0.62, 0.5);
+      dyed(l, [[x + 1, 19], [x + 5, 20], [x + 5, 30], [x + 3, 28], [x + 1, 31]]);
     });
   // the plinth, two steps
   fl(p, (l) => {
@@ -828,6 +885,8 @@ function alchemistDen(): Pix {
   });
   hideRoof(p, 15, 20, 14, 16, cone, { ribs: 4, seams: 99, seed: 5 });
   doorway(p, 9, 44, 9, 12);
+  // the side's hide on the shed wall beside the door (the den showed no side but a roof's edge)
+  warHide(p, 19, 37, 8, 12);
   // the kettle on its firebox
   fl(p, (l) => {
     l.rect(29, 48, 14, 8, GT[1]);
@@ -899,6 +958,8 @@ function altarOfBlood(): Pix {
     l.rect(15, 34, 18, 2, BLOOD[1]);
     l.rect(18, 34, 9, 1, BLOOD[2]);
   });
+  // the side's hide hung under the arch behind the skull (the altar bore no colour: whose it was could not be told)
+  warHide(p, 18, 13, 12, 20);
   skull(p, 24, 27, true);
   cluster(p, 9, 46, 2, 7, 3);
   cluster(p, 39, 46, 2, 7, 5);
@@ -932,7 +993,7 @@ function lookout(): Pix {
     l.rect(25, 16, 1, 5, T3);
     l.line(6, 16, 25, 16, T3);
   });
-  fl(p, (l) => fslab(l, [[12, 24], [20, 24], [20, 31], [16, 33], [12, 31]], FTEAM, 0.66, 0.5));
+  fl(p, (l) => dyed(l, [[11, 24], [21, 24], [21, 32], [16, 34], [11, 32]], 0.74));
   // the glass: a bronze ring on a post, the crystal disc in it
   fl(p, (l) => {
     l.rect(15, 12, 2, 9, MB[1]);
@@ -978,6 +1039,9 @@ function spiritWell(): Pix {
     },
     null,
   );
+  // the side's hides hung inside the front poles, framing the pool
+  warHide(p, 6, 22, 5, 11);
+  warHide(p, 21, 22, 5, 11, 0.66);
   // the front poles and the drum
   fl(p, (l) => {
     l.rect(4, 22, 1, 28, GB[3]);

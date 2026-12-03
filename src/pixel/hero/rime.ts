@@ -235,6 +235,9 @@ function maw(p: Pix, F: number, S: number, tier: number) {
 // ---------------------------------------------------------------------------
 // The tech buildings: each a grown mass with one organ that says what it hatches
 
+/** The Mouth's light under the floe: dark ice straight to the pale steps. */
+const WELL = [ICE[0], ICE[1], GLOW[3], GLOW[4]];
+
 /** The Spawning Floe: a sheet of frozen brine in a ring of lobes, eggs dark under the ice and the Mouth's light below. */
 function spawningFloe(p: Pix, F: number, S: number) {
   const g = F;
@@ -262,7 +265,9 @@ function spawningFloe(p: Pix, F: number, S: number) {
       if (ny < -0.3 && Math.abs(nx + ny * 0.6 + 0.25) < 0.07) return ICE[3];
       if (ny < -0.5 && d < 0.78) return tone(ICE, 0.55 - d * 0.3, x, y);
       // the Mouth's light welling up under the middle, the ice darkening toward the near rim
-      return d < 0.4 ? tone(GLOW, 0.62 - d * 0.9, x, y) : tone(ICE, 0.32 - d * 0.25 - ny * 0.15, x, y);
+      // (pale light under dark ice: the glow's deep violets pooled a sixth of the floe and were the violet side's own
+      // paint, ΔE 9, tools/audit/teamcheck.mjs)
+      return d < 0.4 ? tone(WELL, 0.62 - d * 0.9, x, y) : tone(ICE, 0.32 - d * 0.25 - ny * 0.15, x, y);
     });
   });
   // the near rim of the ring, low, split into lobes
@@ -337,7 +342,8 @@ function devolutionChamber(p: Pix, F: number, S: number) {
   });
   horn(p, 14, g + 4, 10, g - 4, 7, g - 10, 2.4);
   horn(p, 34, g + 4, 38, g - 4, 41, g - 10, 2.4);
-  web(p, 8, g - 7, 14, g + 3, 4, 63);
+  web(p, 8, g - 7, 14, g + 3, 5, 63);
+  web(p, 34, g + 3, 40, g - 7, 5, 65);
   // the near lobes over the pod's foot
   mass(p, [[8, g + 40, 7, 5], [40, g + 40, 7, 5]], 64);
 }
@@ -370,12 +376,15 @@ function defrosterMound(p: Pix, F: number, S: number) {
   crust(p, 24, g + 28, 24, 20, 81);
   horn(p, 10, g + 22, 6, g + 4, 16, g - 8, 3);
   horn(p, 38, g + 22, 42, g + 4, 32, g - 8, 3);
+  // the side's membrane slung inside each curling tendril (the mound had none: no side showed on it at all)
+  web(p, 6, g + 6, 15, g - 7, 6, 84);
+  web(p, 33, g - 7, 42, g + 6, 6, 85);
   mass(p, [[24, g + 27, 19, 14], [9, g + 36, 8, 6], [39, g + 36, 8, 6], [24, g + 39, 9, 5]], 82);
   // the heart: a split down the crown and the light welling in it
   ink(p, (l) => {
     l.ellipse(24, g + 20, 7, 9, (x, y, nx, ny) => {
       const d = nx * nx + ny * ny;
-      return d > 0.75 ? SINEW[1] : tone(GLOW, 0.95 - d * 0.9 + (ny < 0 ? 0.05 : 0), x, y);
+      return d > 0.75 ? SINEW[1] : tone(WELL, 0.95 - d * 0.9 + (ny < 0 ? 0.05 : 0), x, y);
     });
   });
   // the hood of tendrils over it, and a ring of cold light hung above (the Defroster's halo)
@@ -385,7 +394,7 @@ function defrosterMound(p: Pix, F: number, S: number) {
       const x = Math.round(24 + Math.cos(a) * 9),
         y = Math.round(g - 4 + Math.sin(a) * 2.5);
       if (Math.sin(a) > 0.3 && Math.abs(x - 24) < 2) continue;
-      l.set(x, y, Math.sin(a) < 0 ? GLOW[3] : GLOW[2]);
+      l.set(x, y, Math.sin(a) < 0 ? GLOW[4] : GLOW[3]);
     }
   });
   motes(p, 24, g + 12, 12, 83);
@@ -428,7 +437,9 @@ function muteSpire(p: Pix, F: number, S: number) {
     l.ellipse(21, g - 32, 3, 2, HOLLOW);
     l.set(21, g - 31, GLOW[2]);
   });
-  web(p, 14, g + 12, 18, g + 26, 3, 93);
+  // (one 3-deep sail was a fleck on the spire at 1×: two, slung off its flanks)
+  web(p, 13, g + 10, 17, g + 27, 5, 93);
+  web(p, 31, g + 27, 33, g + 8, 5, 94);
   spines(p, [[11, g + 33, -3, 7], [37, g + 32, 3, 7]]);
 }
 
@@ -438,7 +449,9 @@ function mawPit(p: Pix, F: number, S: number) {
   crust(p, 24, g + 27, 24, 21, 101);
   horn(p, 8, g + 22, 2, g + 6, 9, g - 6, 3.4);
   horn(p, 40, g + 22, 46, g + 6, 39, g - 6, 3.4);
-  web(p, 4, g + 6, 9, g + 20, 3, 102);
+  // (sails high on the mandibles, over the lobes: low between the horn's roots, the lobes covered all but a fleck)
+  web(p, 3, g + 8, 8, g - 5, 5, 102);
+  web(p, 40, g - 5, 45, g + 8, 5, 107);
   mass(p, [[24, g + 16, 18, 8], [6, g + 26, 6, 9], [42, g + 26, 6, 9]], 103, { frost: 1 });
   throat(p, 24, g + 25, 17, 8, 7, 104);
   // the near jaw: a lower lip of lobes, teeth standing up from it
@@ -517,7 +530,10 @@ function frostPit(p: Pix, F: number, S: number, left = 2) {
   mass(p, [[12, g + 35, 10, 6], [36, g + 35, 10, 6], [24, g + 37, 8, 4]], 123, { bias: dull });
   claw(p, 12, g + 30, 18, g + 24, 2);
   claw(p, 36, g + 30, 30, g + 24, 2);
-  if (left > 0) web(p, 3, g + 6, 8, g + 18, 3, 124);
+  // the side's sails on both claws, and still on a spent pit, which the side still holds (one 3-deep sail on a live pit
+  // and none on a spent one: tools/audit/teamcheck.mjs found no side on it)
+  web(p, 3, g + 5, 8, g + 18, left === 0 ? 4 : 5, 124);
+  web(p, 40, g + 18, 45, g + 5, left === 0 ? 4 : 5, 126);
   if (left === 0) speckle(p, 0, g, p.w, p.h - g, RIME[2], 0.06, 125);
 }
 

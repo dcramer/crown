@@ -35,6 +35,14 @@ const HIDE = [0x141318, 0x1f1c26, 0x2d2936, 0x40394b, 0x585066];
 /** Bone: one band under the team back, tusks, flaps. */
 const BONE = [0x3e3d45, 0x5a5962, 0x78767f, 0x96949d, 0xaeacb5];
 
+/**
+ * The Mouth's light as a beast carries it: out of the dark straight to the pale steps. The glow's deep violets sat on the
+ * violet side's own paint (ΔE 7–12, tools/audit/teamcheck.mjs), so a violet Maw's back read as its throat.
+ */
+const THROAT = [HOLLOW, GLOW[3], GLOW[3], GLOW[4]];
+/** A Brineling's sac: cold brine round a pale light (its deep violet pool was a fifth of the body, and the violet side's colour). */
+const POOL = [ICE[1], ICE[2], GLOW[3], GLOW[4]];
+
 /** A ramp step at light `v`, undithered: hide and bone in flat steps (the kit's dither checkered a crowd at night). */
 const flat = (r: number[], v: number) => r[Math.max(0, Math.min(r.length - 1, Math.floor(v * r.length)))];
 
@@ -44,7 +52,7 @@ const lit = (nx: number, ny: number) => 0.22 + 0.78 * Math.max(0, -0.55 * nx - 0
  * Team paint at light `v`, `k` up its plane (0 its foot … 1 its crest): pale where the light strikes, deep at the foot,
  * so the side shows by value as well as hue (a flat mid band of team read as the creature's own markings).
  */
-const teamAt = (v: number, k: number) => TEAM[k < 0.25 ? 1 : v > 0.8 ? 4 : v > 0.55 ? 3 : 2];
+const teamAt = (v: number, k: number) => TEAM[k < 0.14 ? 1 : v > 0.8 ? 4 : v > 0.55 ? 3 : 2];
 
 /**
  * A carapace: a hide ellipsoid whose upper `team` share is the team back, parted by `bands` dark seams that follow the
@@ -622,7 +630,7 @@ function brineling(v: View, act: Act, i: number): Pix {
       const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
       const litv = 0.22 + 0.78 * Math.max(0, nx * -0.55 + ny * -0.62 + nz * 0.56);
       const core = Math.max(0, 1 - Math.hypot(nx + 0.05, ny - 0.2) * 1.6);
-      if (core > 0.2) return tone(GLOW.slice(0, 4), 0.25 + core * 0.7 + swell * 0.1, x, y);
+      if (core > 0.2) return tone(POOL, 0.25 + core * 0.7 + swell * 0.1, x, y);
       return tone(ICE, litv * 0.8, x, y);
     });
     l.set(Math.round(cx), Math.round(cy + 1), swell ? GLOW[4] : GLOW[3]);
@@ -820,7 +828,7 @@ function coldMaw(v: View, act: Act, i: number): Pix {
     L(p, (l) => {
       // the gullet: black at the lips, the Mouth's light deep in the throat; fangs of ice top and bottom
       const my = by + 3.5 + gape * 0.15;
-      l.ellipse(jx + 1, my, 10, 0.8 + gape * 0.55, (x, y, nx) => (nx < -0.3 ? tone(GLOW.slice(0, 4), 0.95 + nx * 0.6, x, y) : HOLLOW));
+      l.ellipse(jx + 1, my, 10, 0.8 + gape * 0.55, (x, y, nx) => (nx < -0.3 ? tone(THROAT, 0.95 + nx * 0.6, x, y) : HOLLOW));
       const top = Math.round(my - 0.8 - gape * 0.5),
         bot = Math.round(my + 0.8 + gape * 0.5);
       for (let x = jx - 3; x <= jx + 9; x += 2) {
@@ -881,7 +889,7 @@ function coldMaw(v: View, act: Act, i: number): Pix {
       const ry = 1.4 + gape * 0.7;
       l.ellipse(cx, my, 9, ry, (x, y, nx, ny) => {
         const r = Math.hypot(nx, ny);
-        return r > 0.86 ? SINEW[2] : r < 0.45 ? tone(GLOW.slice(0, 4), 0.95 - r, x, y) : HOLLOW;
+        return r > 0.86 ? SINEW[2] : r < 0.45 ? tone(THROAT, 0.95 - r, x, y) : HOLLOW;
       });
       for (let x = cx - 7; x <= cx + 7; x += 2) {
         const e = Math.sqrt(Math.max(0, 1 - ((x - cx) / 9) ** 2));
@@ -1195,7 +1203,8 @@ function hild(v: View, act: Act, i: number): Pix {
   const wings = (l: Pix, sx: number, sy: number, s: number, spread: number, len: number) => {
     const tips: [number, number][] = [];
     for (let k = 0; k < 3; k++) {
-      const a = -Math.PI / 2 - s * (spread + k * 0.42);
+      // (fanned wide enough that the membrane shows between the shards: at 0.42 rad the ice hid it)
+      const a = -Math.PI / 2 - s * (spread + k * 0.56);
       tips.push([sx + Math.cos(a) * (len - k * 2.2), sy + Math.sin(a) * (len - k * 2.2)]);
     }
     for (let k = 0; k < 2; k++) membrane(l, tips[k][0], tips[k][1] + 1, tips[k + 1][0], tips[k + 1][1] + 1, 8, 13 + k);
@@ -1257,11 +1266,11 @@ function hild(v: View, act: Act, i: number): Pix {
       // the body leaning into the prowl: a plated abdomen, a narrow waist, a deep plated chest
       shell(l, 15.5, hy + 15, 4.6, 3.6, { team: 0.5, bands: 2, dir: -1 });
       limb(l, 16, hy + 14, 20, hy + 8, 6, 8);
-      shell(l, 20.5, hy + 8, 5.4, 4.8, { team: 0.3, plate: 0.25, bands: 1, dir: -1 });
+      shell(l, 20.5, hy + 8, 5.4, 4.8, { team: 0.48, plate: 0.2, bands: 1, dir: -1 });
       // the shoulder: a bone pauldron with a shard off it
       shell(l, 19, hy + 5.5, 3.6, 2.6, { team: 0.75, plate: 0.2, bands: 1, bias: 0.06 });
       // a mantle of team membrane slung off the shoulder down her back (her shard-wings alone read as a few red ticks)
-      membrane(l, 14, hy + 5, 21, hy + 4, 7, 21);
+      membrane(l, 13, hy + 5, 21, hy + 4, 9, 21);
       blade(l, 18, hy + 4, 16, hy + 1, 14, hy - 1, 1.2, false, true);
       // the head thrust forward: a plated brow, a hollow jaw, a violet pin
       ball(l, 23.5, hy + 2, 3.2, 3.2, HIDE, 0.04);
@@ -1290,11 +1299,12 @@ function hild(v: View, act: Act, i: number): Pix {
       limb(l, cx, hy + 15, cx + 2, hy + 21, 4.4, 3);
       limb(l, cx + 2, hy + 21, cx + 4, foot - 2, 3, 1.6);
     }
-    ball(l, cx, hy + 15, 4.4, 3.2, HIDE, 0.02);
+    // (a third of the chest in team, and none of the abdomen, was 9% of her: a champion's side must read before her crown)
+    shell(l, cx, hy + 15, 4.4, 3.2, { team: 0.5, bands: 1, bias: 0.02 });
     limb(l, cx, hy + 14, cx, hy + 8, 6, 9);
-    shell(l, cx, hy + 8, 6.4, 4.8, { team: front ? 0.3 : 0.55, plate: 0.25, bands: 1 });
+    shell(l, cx, hy + 8, 6.4, 4.8, { team: front ? 0.56 : 0.6, plate: 0.2, bands: 1 });
     for (const s of [-1, 1]) {
-      shell(l, cx + s * 6, hy + 5.5, 3, 2.4, { team: 0.75, plate: 0.2, bands: 1, bias: 0.06 });
+      shell(l, cx + s * 6, hy + 5.5, 3.6, 2.8, { team: 0.78, plate: 0.2, bands: 1, bias: 0.06 });
       blade(l, cx + s * 7, hy + 4, cx + s * 9, hy + 2, cx + s * 10, hy - 1, 1.1, false, true);
     }
     membrane(l, cx - 6, hy + 5, cx + 6, hy + 5, front ? 5 : 6, 21);
@@ -1395,12 +1405,13 @@ function hand(view: View, act: Act, frame: number): Pix {
   const p = d.render({ volume: true });
   // the cuff: the swarm's carapace grown round the torn wrist, banded in plate, the team frill on its rim
   L(p, (l) => {
-    shell(l, cx + lean * 0.3, foot - 4, side ? 6 : 7, 3.4, { team: 0.6, bands: 2 });
-    for (const s of [-1, 1]) blade(l, cx + s * 5, foot - 6, cx + s * 7, foot - 9, cx + s * 9, foot - 10, 1.2, false, true);
+    // (a cuff 3 px deep was 8% of the Hand: its side read as a trim on a pale glove; it climbs the wrist now)
+    shell(l, cx + lean * 0.3, foot - 5, side ? 7 : 8.5, 4.6, { team: 0.72, bands: 2 });
+    for (const s of [-1, 1]) blade(l, cx + s * 6, foot - 8, cx + s * 8, foot - 11, cx + s * 10, foot - 12, 1.2, false, true);
     crest(l, [
-      [cx - 4, foot - 7],
-      [cx + 4, foot - 7],
-    ], 1);
+      [cx - 5, foot - 9],
+      [cx + 5, foot - 9],
+    ], 2);
   });
   // violet ichor welling at the torn edge and running down onto the ground
   for (let x = cx - 6; x <= cx + 6; x++) {
@@ -1471,13 +1482,16 @@ export function withBurrow(m: MWFrames): MWFrames {
 
 /** Bone-white wool: cool, never pure white. */
 const BONEW = [0x55545c, 0x7c7b86, 0xa6a5b0, 0xcac9d2];
-/** Frost-violet mantles. */
-const FROST = [0x302842, 0x4a3e66, 0x6a5c8e, 0x8e84b8];
+/**
+ * Mantles: the beasts' graphite with a breath of frost-violet. A bluer violet hood sat on the steel-blue side's own tabard
+ * (ΔE 17, tools/audit/teamcheck.mjs); this one clears every seat by 28 or more.
+ */
+const FROST = [0x2c2834, 0x443e50, 0x625a70, 0x857c92];
 /** What is left of their skin: grey, cold. */
 const DEAD = [0x4a4c58, 0x6c7080, 0x9298a8, 0xb4bac8];
 const HOLLOWS = [0x0e0d12, 0x18161e, 0x24212c, 0x302c3a];
-/** The Defroster's halo: a cold pale violet. */
-const COLD = [0x6a5ab0, 0x9a8ae0, 0xd0c8f8, 0xf0ecff];
+/** The Defroster's halo and eye-pins: frost-white with a breath of violet (a saturated blue-violet sat on the steel-blue side's tabard). */
+const COLD = [0x8a8098, 0xb4aac8, 0xdcd6ee, 0xf4f0ff];
 
 /** A tall bone-white robe under a deep frost-violet hood, a hollow face with violet pins, a ring of cold light over it. */
 export const DEFROSTER: FigureSpec = {
@@ -1490,12 +1504,13 @@ export const DEFROSTER: FigureSpec = {
     side: P(4, 5, '..hh....', '.hhhh...', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
   },
   torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'hhrttttrhh', 'rrrttttrrr', 'rrrttttrrr', 'ssrttttrss', '..rrrrrr..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhhhhhhhhh', 'rrrttttrrr', 'rrrttttrrr', 'ssrttttrss', '..rrrrrr..'),
-    side: P(3, 0, '.hhhh..', 'hhtttt.', '.rtttt.', '.gtttgg', '.rtttt.', '.rrrrt.'),
+    down: P(5, 0, '.hhhhhhhh.', 'hhttttttth', 'rrttttttrr', 'rrttttttrr', 'ssrttttrss', '..rttttr..'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhhhhhhhhh', 'rrttttttrr', 'rrttttttrr', 'ssrttttrss', '..rttttr..'),
+    side: P(3, 0, '.hhhh..', 'hhtttt.', '.ttttt.', '.gtttgg', '.rtttt.', '.rtttt.'),
   },
-  // the team stole falls from the chest block to the hem (the chest alone was a fleck on a pale robe in a swarm)
-  robe: P(5, 4, '.rgrttrgr.', '.rgrttrgr.', 'rrgrttrgrr', 'rrgrttrgrr', 'gggggggggg'),
+  // the team stole, chest-wide, falls to the hem as a tabard (a 4-wide chest block and a 2-wide stole were 8% of a
+  // Defroster: a fleck on a pale robe in a swarm, tools/audit/teamcheck.mjs)
+  robe: P(5, 4, '.rgttttgr.', '.rgttttgr.', 'rrgttttgrr', 'rrgttttgrr', 'gggggggggg'),
   arm: P(1, 4, 'rrr', 'rrr', 'rrr', '.rr', '.ss'),
   weapon: undefined,
 };

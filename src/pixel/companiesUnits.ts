@@ -93,20 +93,20 @@ const HEADS: Record<Hat, Record<View, Part>> = {
 };
 
 // ---------------------------------------------------------------------------
-// Bodies: coat 'c', a patch 'p', the team sash 't' corner to corner, belt 'b', hands 's'
-// (the sash three pixels broad, shoulder to hip and over the back: one pixel wide, a squad's side was a garnish;
-// in profile it runs down the back half, clear of the weapon arm)
+// Bodies: coat 'c', a patch 'p', belt 'b', hands 's', and the side's cloth 't': the doublet particoloured, one half
+// in the side's colour, the other the man's own coat, the way sellswords slash and dye their livery
+// (a sash three pixels broad, run corner to corner, held no solid patch at 1×: a squad's side was a stripe)
 
 const TORSO: Record<View, Part> = {
-  down: P(5, 0, '.tttccccc.', 'ctttccccpc', 'cctttcccpc', 'ccctttcccc', 'bbbbtttbbb', '.scccttts.'),
-  up: P(5, 0, '.cccccttt.', 'ccccctttcc', 'cpccttttcc', 'cptttccccc', 'btttbbbbbb', '.stttccs..'),
-  side: P(3, 0, '..ttc..', '.tttcc.', '.tttccc', '.ctttcc', '.bbtttb', '.ccttc.'),
+  down: P(5, 0, '.ttttcccc.', 'tttttcccpc', 'tttttcccpc', 'tttttccccc', 'bbbbbbbbbb', '.sttttccs.'),
+  up: P(5, 0, '.cccctttt.', 'cccccttttt', 'cpcccttttt', 'cpcccttttt', 'bbbbbbbbbb', '.scctttts.'),
+  side: P(3, 0, '..ttc..', '.tttcc.', '.tttccc', '.tttccc', '.bbbbbb', '.cttcc.'),
 };
-/** The patch on the other breast, so two men in one coat still differ. */
+/** The patch on the other breast and the side's half on the other side, so two men in one coat still differ. */
 const TORSO_L: Record<View, Part> = {
-  down: P(5, 0, '.tttccccc.', 'ptttcccccc', 'pctttccccc', 'ccctttcccc', 'bbbbtttbbb', '.scccttts.'),
-  up: P(5, 0, '.cccccttt.', 'ccccctttcp', 'ccccttttcp', 'cctttccccc', 'btttbbbbbb', '.stttccs..'),
-  side: P(3, 0, '..ttc..', '.tttcc.', 'ptttccc', 'pctttcc', '.bbtttb', '.ccttc.'),
+  down: P(5, 0, '.cccctttt.', 'pccccttttt', 'pccccttttt', 'cccccttttt', 'bbbbbbbbbb', '.scctttts.'),
+  up: P(5, 0, '.ttttcccc.', 'tttttccccp', 'tttttccccp', 'tttttccccc', 'bbbbbbbbbb', '.sttttccs.'),
+  side: P(3, 0, '..ttc..', '.tttcc.', 'ptttccc', 'ptttccc', '.bbbbbb', '.cttcc.'),
 };
 /**
  * The weapon arm: a sleeve 'j' (the coat's, or particoloured in the side's cloth the way sellswords slash and dye
@@ -243,7 +243,7 @@ const mats = (m: Man, extra: Mats = {}): Mats => ({
   y: m.plume ?? OCH,
   x: GUNMETAL,
   p: m.patch,
-  t: R.team,
+  t: TEAM,
   b: LTH,
   l: m.legs,
   q: m.cuff ?? LTH,
@@ -262,7 +262,12 @@ function spec(m: Man, weapon: [Part, Part, Part], o: Partial<FigureSpec> = {}): 
   return { mats: mats(m), head: HEADS[m.hat], torso: m.left ? TORSO_L : TORSO, arm: ARM, weapon, ...o };
 }
 
-const TEAM = R.team;
+/**
+ * The side's cloth, its lit edge at the ramp's middle: the doll's rim light took the top step, the sky's lift on every
+ * man's top edge (mwUnits skylit, litHats) washed it near white, and the seat recolour (mw.ts toTeamHue) passed it by,
+ * so on a yellow or green side each hat kept a pale blue crown that broke its one solid patch of colour.
+ */
+const TEAM = [R.team[0], R.team[1], R.team[2], R.team[2]];
 /** The Triflemen: five handgunners, each his own man under a plumed slouch hat (one in a cap of the side's cloth). */
 const TRIFLE: Man[] = [
   { hat: 'slouch', hatR: TEAM, coat: DRB, patch: OCH, legs: LTH, sleeve: TEAM },
@@ -387,18 +392,19 @@ const LAIRBREAKER: FigureSpec = {
   handX: -5,
   // a troll's skull for a helm, a mantle of warg fur, a cleaver for hide, and a jack of the side's cloth under it all
   // (in ochre under the fur, only his sash was the side's: the company's champion was nobody's at 1×)
-  mats: { h: R.bone, n: R.bone, f: R.fur, t: R.team, b: LTH, l: LTH, s: R.skin, w: STL, d: R.wood, o: R.team, k: R.dark },
+  mats: { h: R.bone, n: R.bone, f: R.fur, t: TEAM, b: LTH, l: LTH, s: R.skin, w: STL, d: R.wood, o: TEAM, k: R.dark },
   head: {
     down: P(4, 6, 'n......n', 'nn....nn', '.hhhhhh.', 'hkhhhhkh', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
     up: P(4, 6, 'n......n', 'nn....nn', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.ffffff.', '.ffffff.', '..ffff..'),
     side: P(4, 6, '.n......', 'nn......', '.hhhhhh.', 'hhhhhkhh', 'hhhhhhhh', '...hsssk', '...sssss', '....sss.'),
   },
   torso: {
-    down: P(6, 0, 'ffffffffffff', 'fffttfffffff', '.bbottttoob.', '.booootttob.', '.oooooottoo.', '..ssbbbbss..'),
-    up: P(6, 0, 'ffffffffffff', 'fttttttttttf', '.tttttttttt.', '.bbttooootb.', '.oobbbbbboo.', '..ssbbbbss..'),
-    side: P(4, 0, 'fffff...', 'ffftttb.', '.bbtttb.', '.bbotttb', '.oootto.', '.bbbbbb.'),
+    down: P(6, 0, 'ffffffffffff', 'ffttttttffff', '.ootttttooo.', '.ootttttooo.', '.oooooottoo.', '..ssbbbbss..'),
+    up: P(6, 0, 'ffffffffffff', 'fttttttttttf', '.tttttttttt.', '.ottttoooot.', '.oobbbbbboo.', '..ssbbbbss..'),
+    side: P(4, 0, 'fffff...', 'ffftttt.', '.otttto.', '.ootttoo', '.oootto.', '.obbbbo.'),
   },
-  arm: P(2, 4, 'fff', 'fff', 'ttt', '.tt', '.ss'),
+  // (sleeves of the jack from the elbow: fur to it, his side was a waistcoat under a skull)
+  arm: P(2, 4, 'fff', 'ttt', 'ttt', 'ttt', '.ss'),
   weapon: cleaver,
 };
 
@@ -825,6 +831,22 @@ export function litHats(m: MWFrames, k = 0.36): MWFrames {
       if ((r > 1.45 * g && r > 1.45 * b && r > 90) || Math.max(r, g, b) - Math.min(r, g, b) > 70) continue;
       const mix = (c: number, l: number) => Math.round(c + (l - c) * k);
       q.px[y * p.w + x] = 0x1000000 | (mix(r, 0xe0) << 16) | (mix(g, 0xd8) << 8) | mix(b, 0xc4);
+    }
+    // side 0's cyan that the sky's lift (mwUnits skylit) washed toward white on an edge goes back to a cyan the seat
+    // recolour (mw.ts toTeamHue) takes, at the same value: washed, it escaped, and every other side's hats and crests
+    // kept a pale blue rim that broke their one solid patch of colour. (No Company ramp sits at hue 155–196: steel,
+    // even lifted, is under a tenth saturated.)
+    for (let i = 0; i < q.px.length; i++) {
+      const v = q.px[i];
+      if (!v || v >>> 24 !== 1) continue;
+      const r = (v >> 16) & 255,
+        g = (v >> 8) & 255,
+        b = v & 255;
+      const mx = Math.max(r, g, b),
+        mn = Math.min(r, g, b);
+      if (mx <= 60 || mx - mn < 0.1 * mx) continue;
+      const hue = mx === r ? (((g - b) / (mx - mn) + 6) % 6) * 60 : mx === g ? ((b - r) / (mx - mn) + 2) * 60 : ((r - g) / (mx - mn) + 4) * 60;
+      if (hue >= 155 && hue < 196 && mx - mn < 0.3 * mx) q.px[i] = 0x1000000 | (Math.round(mx * 0.62) << 16) | (Math.round(mx * 0.96) << 8) | mx;
     }
     return q;
   };
