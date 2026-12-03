@@ -15,7 +15,8 @@
  *    the conduit and a Tender raises it again (with Ashlar calling the storm and a wrought being mended);
  *    then Ashlar falls, shatters and puts the whole grid out for 90 s. Played once as each side.
  *    And a Company of Zeroes skirmish (squads, a stake planted, bounty and chevrons, Retreat, a camp packed up
- *    and set up again, a Siege Contract's barrage, a Ribald Gun pinning, a priced foe), played once as each side.
+ *    and set up again, a Siege Contract's barrage, a Ribald Gun pinning, a priced foe, a Powder Cart's barrage, a
+ *    petard, a drake's strafe, reinforcements held), played once as each side.
  *    And veins running dry (src/determinismVeins.ts), played once as each side.
  *    And the Rimebound at home (rime spread, chill and Frozen, a whiteout, Long Winter), likewise as each side.
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
@@ -245,7 +246,8 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const hom1 = await play(host, { ...online, localTeam: 1 }, fight, driveHomages, false, say('map homages: as side 1'), stageHomages);
   // 1d: the Free Companies: a company fights Lionguard soldiers for bounty and shares, while the camp's
   // hall packs into a wagon and sets up again further off, a squad stakes a vein and another retreats, a tallyman
-  // prices a foe, Captain Nell levels and picks skills, and a Siege Contract's barrage is called in
+  // prices a foe, Captain Nell levels and picks skills, a Siege Contract's barrage is called in, a Powder Cart lays
+  // its own barrage, a Petardier sets a petard, a drake strafes and reinforcements are held and let go
   const company: GameOptions = { ...online, faction: 'coin', enemyFaction: 'crown' };
   const muster = (g: Game) => {
     const h = g.players[0].buildings[0];
@@ -260,6 +262,11 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     g.items.give(nell, 'colours');
     g.spawnBuilding('castle', 0, 'coin', h.tx + 10, h.tz + 10, true);
     g.players[0].gold += 3000;
+    // (stage 2: a Powder Cart to lay a barrage, a Petardier to set a petard, a drake to strafe; Munitions for all three)
+    g.spawnUnit('siege', 0, 'coin', h.cx + 14, h.cz - 3);
+    g.spawnUnit('sapper', 0, 'coin', h.cx + 16, h.cz - 2);
+    g.spawnUnit('air', 0, 'coin', h.cx + 12, h.cz - 4);
+    g.players[0].oil += 400;
   };
   const contract = (g: Game) => {
     const p = g.players[0];
@@ -276,6 +283,13 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     if (g.frameNo === 55 && worker && vein) g.apply(0, orderCmd([worker], { type: 'move', x: vein.pos.x + 4, z: vein.pos.z }));
     if (g.frameNo === 60 && hall) g.apply(0, { k: 'pack', b: hall.id });
     if (g.frameNo === 70 && foe) g.apply(0, { k: 'callin', x: foe.pos.x, z: foe.pos.z });
+    const cart = p.units.find((u) => !u.dead && u.key === 'siege'),
+      sapper = p.units.find((u) => !u.dead && u.key === 'sapper'),
+      drake = p.units.find((u) => !u.dead && u.key === 'air');
+    if (g.frameNo === 80 && cart && foe) g.apply(0, { k: 'barrage', u: [cart.id], x: foe.pos.x, z: foe.pos.z });
+    if (g.frameNo === 85 && foe) g.apply(0, orderCmd([sapper, drake].filter((u) => !!u), { type: 'attack', target: foe }));
+    if (g.frameNo === 90) g.apply(0, { k: 'hold', on: 1 });
+    if (g.frameNo === 300) g.apply(0, { k: 'hold', on: 0 });
     const offer = g.companies.nell.offer(0);
     if (offer && g.frameNo % 120 === 0) g.apply(0, { k: 'skill', s: offer[g.frameNo % 240 ? 0 : 1] });
     if (g.frameNo === 600) {
@@ -310,6 +324,8 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     // a spire to call the Mouth's Hand down over, with the favour already full
     g.spawnBuilding('tower', 0, 'rime', hall.tx + 6, hall.tz + 10, true);
     g.rime.favour[0] = 100;
+    // and a Shrunken Colony to crawl
+    g.spawnBuilding('tower', 0, 'rime', hall.tx - 8, hall.tz + 10, true);
     // the swarm (Swarm.ts): the dens its morphs ask for, and Burrow known
     g.spawnBuilding('barracks', 0, 'rime', hall.tx - 5, hall.tz + 6, true);
     g.spawnBuilding('stables', 0, 'rime', hall.tx + 6, hall.tz - 5, true);
@@ -338,6 +354,11 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
       g.apply(0, { k: 'morph', u: own.filter((u) => u.key === 'ranged').slice(0, 2).map((u) => u.id) });
       g.apply(0, { k: 'morph', u: own.filter((u) => u.key === 'melee').slice(0, 1).map((u) => u.id) });
     }
+    // a Shrunken Colony pulls itself up, crawls and roots again (Companies.ts movers)
+    const colony = g.players[0].buildings.filter((b) => !b.dead && b.key === 'tower')[1];
+    if (g.frameNo === 110 && colony) g.apply(0, { k: 'pack', b: colony.id });
+    const crawler = g.players[0].units.find((u) => !u.dead && u.key === 'camp');
+    if (maw && g.frameNo === 240 && crawler) g.apply(0, { k: 'unpack', u: [crawler.id], tx: maw.tx - 6, tz: maw.tz + 2 });
     if (maw && g.frameNo === 70 && hild) g.apply(0, orderCmd([hild], { type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz }));
     const drain = g.players[0].units.find((u) => !u.dead && u.isWorker);
     if (maw && drain && g.frameNo === 100) g.apply(0, orderCmd([drain], { type: 'build', key: 'mill', tx: maw.tx - 5, tz: maw.tz - 5 }));

@@ -23,7 +23,8 @@ import { wonderClocks } from '../core/Wonder';
 import { count, defineUsage } from '../core/usage';
 
 const USE = {
-  wonder: defineUsage({ id: 'ai.wonderRaze', about: 'times an AI turned its whole army on a foe Wonder', min: 0 }),
+  // (one AI of the two in each `wonder` game faces the Wonder: half a turn a side-game is every game)
+  wonder: defineUsage({ id: 'ai.wonderRaze', about: 'times an AI turned its whole army on a foe Wonder', min: 0.4, scenario: 'wonder' }),
 };
 
 /** What the army needs from the AI beyond the plan's view of the core. */
@@ -481,7 +482,7 @@ export class Army {
 
   /**
    * A foe's Wonder whose clock runs (announced to every side, so no secret): the soonest to win, with its time
-   * left. Easy only wakes to it in the last two minutes.
+   * left; else one still rising, with no clock yet. Easy only wakes to a standing one, in its last two minutes.
    */
   private wonder(): { b: Building; left: number } | null {
     const g = this.g;
@@ -491,10 +492,15 @@ export class Army {
       const b = g.players[c.team].buildings.find((x) => !x.dead && x.built && x.key === 'wonder');
       if (b && this.walkable(b)) return { b, left: c.left };
     }
+    // one still rising (laid out, announced to every side) is cheaper to raze before its clock starts
+    if (this.ai.diff === 'easy') return null;
+    for (const t of g.foes(this.p.team))
+      for (const b of g.players[t].buildings)
+        if (!b.dead && !b.built && b.key === 'wonder' && this.walkable(b)) return { b, left: Infinity };
     return null;
   }
 
-  /** Everything at the Wonder: the army, recruits, squads out on tasks; no falling back from it. */
+  /** Everything at the Wonder: the army, the guard, recruits, squads out on tasks; no falling back from it. */
   private razeWonder(gr: Group, w: Building, rally: Pt) {
     const g = this.g;
     if (!this.wonderPush || gr.target !== w) {
@@ -503,6 +509,8 @@ export class Army {
       for (const t of [...this.tasks]) for (const u of [...t.units]) this.move(u, gr);
       this.tasks = [];
       for (const u of [...this.fresh.units]) this.move(u, gr);
+      // the guard too: a Wonder standing is the war, and home can be rebuilt
+      for (const u of [...this.guard.units]) this.move(u, gr);
       gr.job = 'push';
       gr.target = w;
       gr.at = { x: w.cx, z: w.cz };

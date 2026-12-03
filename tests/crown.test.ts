@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { NEUTRAL, RESEARCH, buildingDef, unitDef, unitName } from '../src/core/defs';
+import { BUILDINGS, FACTION_SPELLS, NEUTRAL, RESEARCH, SPELLS, buildingDef, unitDef, unitName } from '../src/core/defs';
 import { RELIC, carriesRelic, relicIncome, relicsAt } from '../src/core/Relics';
 import { WONDER } from '../src/core/Wonder';
 
@@ -173,4 +173,12 @@ test('the Empire’s lines step up with each Age; no one else’s do', () => {
   horn.researched.add('feudal');
   assert.equal(horn.unitStats(unitDef('horn', 'melee')).armor, unitDef('horn', 'melee').armor, 'a Gnash soldier stepped up with an Age');
   s.dispose();
+});
+
+test('the Monastery teaches what its Monks cast: Shepherding, and no research that unlocks nothing', () => {
+  const offered = new Set(Object.values(BUILDINGS).flatMap((b) => buildingDef('crown', b.key).researches ?? []));
+  const monk = FACTION_SPELLS.crown.map((k) => SPELLS[k].requires).filter((r) => r !== undefined);
+  for (const r of monk) assert.ok(offered.has(r), `the Monk's spell needs ${r}, which the Empire can't research`);
+  for (const r of buildingDef('crown', 'arcane').researches ?? []) assert.ok(monk.includes(r), `the Monastery sells ${r}, which unlocks nothing for a Monk`);
+  assert.deepEqual(buildingDef('crown', 'arcane').researches, ['spell3']);
 });

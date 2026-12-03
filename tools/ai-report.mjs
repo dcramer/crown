@@ -30,7 +30,7 @@ const flag = (name, dflt) => {
 };
 const quick = args.includes('--quick');
 const sim = await loadSim({ log: (s) => process.stderr.write(s + '\n') });
-const want = flag('--scenario', quick ? 'duel,long,turtle,rush,2v2,ffa' : 'all');
+const want = flag('--scenario', quick ? 'duel,long,wonder,turtle,rush,2v2,ffa' : 'all');
 const names = (want === 'all' ? sim.SCENARIOS.map((s) => s.name) : want.split(',')).filter(Boolean);
 // the quick gate plays each scenario's own count and length (`Scenario.quick`), else two of 12 minutes
 const gamesFor = (sc) => Number(flag('--games', quick ? (sc.quick?.games ?? 2) : 6));
@@ -62,14 +62,16 @@ await Promise.all(
       Array.from({ length: games }, async (_, i) => {
         const r = await pool.run(sim.scenarioSpec(sc, i, seed0, max, diff, { timeline, trace, ...(map ? { map } : {}) }));
         const problems = ai.flatMap((t) => sim.judge(r, t).map((p) => `${r.sides[t].faction}: ${p}`));
-        // the outcome only counts in a full-length game (the quick gate judges idling alone)
-        const bad = !quick && sc.outcome ? sc.outcome(r, ai) : null;
+        // the outcome counts in a full-length game, and in the gate for a scenario built for it
+        // (a scenario built for the gate, with its own quick length, is judged there too)
+        const bad = (!quick || sc.quick) && sc.outcome ? sc.outcome(r, ai) : null;
         if (bad) problems.push(bad);
         if (problems.length) fails.push(i);
         for (const t of ai)
           for (const [id, n] of Object.entries(r.sides[t].usage ?? {})) {
             const def = sim.USAGE.find((d) => d.id === id);
             if (!def || r.minutes < (def.after ?? 0) - 0.01) continue; // a game cut at its limit ends a step short of it
+            if (def.scenario && def.scenario !== name) continue;
             const u = used.get(id) ?? used.set(id, { n: 0, games: 0 }).get(id);
             u.n += n;
             u.games++;
@@ -77,7 +79,7 @@ await Promise.all(
         const who = r.sides.map((s, t) => `${s.faction}${sc.seats[t] ? `(${sc.seats[t]})` : ''}`).join(' v ');
         const side = (t) => {
           const x = r.sides[t].idle;
-          return `${r.sides[t].faction} W${x.workers} S${x.soldiers}/hold${x.held} >20s${Math.round(x.idleLong * 100)}% 1st${r1(x.firstSoldier)} contact${r1(x.events.contact)} champ${r1(x.events.champion)} ult${r1(x.events.ultimate)} gold${x.goldLate} cap${Math.round(x.capped * 100)}%`;
+          return `${r.sides[t].faction} W${x.workers} S${x.soldiers}/hold${x.held} >20s${Math.round(x.idleLong * 100)}% 1st${r1(x.firstSoldier)} contact${r1(x.events.contact)} champ${r1(x.events.champion)} ult${r1(x.events.ultimate)} gold${x.goldLate} aether${x.aetherLate ?? '-'} cap${Math.round(x.capped * 100)}%`;
         };
         const end = r.winner ? `${r.sides.filter((s) => s.won).map((s) => s.faction).join('+')} won ${r1(r.minutes)}m` : `time limit ${r1(r.minutes)}m`;
         process.stdout.write(`${problems.length ? 'FAIL' : 'ok  '} ${name.padEnd(6)} #${i} seed ${r.seed} · ${who} · ${end} · ${ai.map(side).join(' · ')}${problems.length ? ` · ${problems.join('; ')}` : ''}\n`);
@@ -95,7 +97,13 @@ let unused = 0;
 for (const d of sim.USAGE) {
   const u = used.get(d.id);
   const min = d.min ?? 1;
-  const where = [d.people && `the ${d.people}`, d.maps && `on ${d.maps.join('/')}`, d.feature && `feature ${d.feature}`].filter(Boolean).join(', ') || 'every side';
+  // a floor of nothing judges nothing: a counter must name what the AI has to reach
+  if (!(min > 0)) {
+    unused++;
+    process.stderr.write(`FAIL usage ${d.id}: floor ${min} judges nothing (give it a floor above 0, or a scenario that shows it) · ${d.about}\n`);
+    continue;
+  }
+  const where = [d.people && `the ${d.people}`, d.maps && `on ${d.maps.join('/')}`, d.feature && `feature ${d.feature}`, d.scenario && `the ${d.scenario} scenario`].filter(Boolean).join(', ') || 'every side';
   if (!u?.games) {
     process.stderr.write(`  -   usage ${d.id}: not judged (no AI side here${d.after ? ` in a game of ${d.after}+ minutes` : ''}; ${where}) · ${d.about}\n`);
     continue;
@@ -105,6 +113,9 @@ for (const d of sim.USAGE) {
   if (bad) unused++;
   process.stderr.write(`${bad ? 'FAIL' : 'ok  '} usage ${d.id}: ${r1(per)} a game over ${u.games} AI side-games (floor ${min}; ${where}) · ${d.about}\n`);
 }
+// every champion and ultimate a people can raise should have a counter naming it (UsageDef.unit): listed, for its owner
+for (const { people, unit } of sim.championsByPeople())
+  if (!sim.USAGE.some((d) => d.unit === unit && (!d.people || d.people === people))) process.stderr.write(`  !   mechanic ${people} ${unit}: no usage counter names it (defineUsage({ …, unit: '${unit}' }))\n`);
 if (unused) failed++;
 process.stderr.write(`${failed ? `ai-report FAILED: ${failed - (unused ? 1 : 0)} of ${names.length} scenarios${unused ? `, ${unused} usage counter(s) under their floor` : ''}` : `ai-report passed: ${names.length} scenarios`} · ${Math.round((Date.now() - t0) / 1000)} s · targets ${JSON.stringify(sim.TARGETS)}\n`);
 process.exit(failed ? 1 : 0);

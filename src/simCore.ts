@@ -4,11 +4,27 @@
  * the same spec. DOM-free: it needs only a host element for the (headless) renderer.
  */
 import { Game, type GameOptions } from './core/Game';
-import { isSeat, type Faction } from './core/defs';
+import { isSeat, type Faction, type Team } from './core/defs';
 import { mapFor, type MapId } from './world/maps';
 import { usageOf } from './core/usage';
 import { TEMPO } from './core/tempo';
 import { IdleSampler, type IdleReport } from './simIdle';
+import { dcos, dsin } from './core/dmath';
+
+/** A finished Wonder on the first free ground near a seat's hall, its clock started as if it had just risen. */
+function raiseWonder(game: Game, seat: number) {
+  const hall = game.players[seat].buildings.find((b) => !b.dead && isSeat(b.key));
+  if (!hall) return;
+  for (let r = 6; r < 30; r++)
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const tx = Math.round(hall.tx + 2 + dcos(a) * r),
+        tz = Math.round(hall.tz + 2 + dsin(a) * r);
+      if (!game.canPlace(seat as Team, 'wonder', tx, tz)) continue;
+      game.onBuildingComplete(game.spawnBuilding('wonder', seat as Team, game.players[seat].faction, tx, tz, true));
+      return;
+    }
+}
 import type { BotKind } from './core/StyleBot';
 
 export type Difficulty = GameOptions['difficulty'];
@@ -32,6 +48,8 @@ export interface GameSpec {
   trace?: boolean;
   /** With `idle`: a row per minute per side (src/simIdle.ts `Minute`). */
   timeline?: boolean;
+  /** Seats given a finished Wonder beside their hall at `at` game minutes, its clock started then (the `wonder` scenario). */
+  wonders?: { seats: number[]; at: number };
   /** Scripted players by seat (src/core/StyleBot.ts): a seat with a bot has no AI. */
   bots?: (BotKind | null)[];
 }
@@ -113,6 +131,7 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
   const defeated: (number | null)[] = game.players.map(() => null);
   const frames = Math.round((spec.maxMin * 60) / Game.STEP);
   const sampler = spec.idle ? new IdleSampler(game, !!spec.trace, !!spec.timeline) : null;
+  let raised = false;
   // income: every rise in gold plus aether, step by step, read off at each window's end
   const treasury = game.players.map((p) => p.gold + p.oil);
   const earned = game.players.map(() => 0);
@@ -124,6 +143,10 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
     // 30 s of game time per slice, watching for each side's fall every second
     for (let k = 0; k < 30 / Game.STEP && game.frameNo < frames; k++) {
       game.step();
+      if (spec.wonders && !raised && game.time >= spec.wonders.at * 60) {
+        raised = true;
+        for (const seat of spec.wonders.seats) raiseWonder(game, seat);
+      }
       sampler?.tick();
       const mark = marks.indexOf(game.frameNo);
       game.players.forEach((p, t) => {

@@ -27,6 +27,7 @@ export const NEEDS = [
   { key: 'stakeChain', people: 'Company', min: 3, about: 'sites a chain of stakes from the hall holds, every link within 24 tiles' },
   { key: 'bloomRoom', people: 'Gnash', min: 60, about: 'open land within 4 tiles of the nearest vein within 40, for Bitterium' },
   { key: 'exactors80', people: 'Council', min: 2, about: 'vein points within an 80-tile walk, for Exactors' },
+  { key: 'leys<140', people: 'Council', min: 3, about: 'ley stones within a 140-tile walk, for ley wells' },
 ];
 const misses = (need, v) => v === null || v === undefined || (need.min !== undefined && v < need.min) || (need.max !== undefined && v > need.max);
 
@@ -45,7 +46,7 @@ export function mapCases(maps, { only = 'all', seats = null, teams = null } = {}
 }
 
 /** Metrics shown in every table (`--verbose` shows them all). */
-export const CORE = ['vein1', 'vein2', 'gold<80', 'ley1', 'village1', 'centre', 'foeNear', 'allyNear', 'foeTime', 'chokeOut', 'chokeFoe', 'build<20', 'woods30', 'rimeRoom16', 'relicTime', 'stakeChain', 'bloomRoom', 'exactors80'];
+export const CORE = ['vein1', 'vein2', 'gold<80', 'ley1', 'village1', 'centre', 'foeNear', 'allyNear', 'foeTime', 'chokeOut', 'chokeFoe', 'build<20', 'woods30', 'rimeRoom16', 'relicTime', 'stakeChain', 'bloomRoom', 'exactors80', 'leys<140'];
 
 const round = (x) => (x === null || x === undefined ? null : Math.round(x * 10) / 10);
 

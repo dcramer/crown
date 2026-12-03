@@ -38,13 +38,15 @@ Every tool below runs the sim in Node from the current source (`tools/fastsim/`)
 ```ts
 import { count, defineUsage } from './usage';
 // people: only that people's sides; maps: only those maps; feature: not judged with it switched off;
-// after: judged only in games at least that many game minutes long; min: the mean a game the AI must reach (default 1)
+// after: judged only in games at least that many game minutes long; min: the mean a game the AI must reach (default 1;
+// never 0, which the gate fails as judging nothing); scenario: judged only in that ai-report scenario's games (one built
+// to show it, e.g. `wonder`); unit: the champion or ultimate it measures (the gate lists any with no counter)
 const STONE_HELD = defineUsage({ id: 'stones.held', about: 'seconds a Muster Stone is held', maps: ['winter'], feature: 'stones', min: 30 });
 // in sim code, where it happens:
 count(g, team, STONE_HELD);        // or count(g, team, STONE_HELD, seconds)
 ```
 
-The counts are a record for the tools (`src/core/usage.ts`): the sim never reads them. Today's counters are `ruins.taken` (Sites.ts) and `pedlar.bought` (Pedlar.ts).
+The counts are a record for the tools (`src/core/usage.ts`): the sim never reads them. `grep -rn defineUsage src` lists today's counters.
 
 **One pairing, by hand:** `node tools/balance.mjs --fa <a>,<b> --games 24 [--map id] [--idle]` prints one JSON line per game.
 - `--check N` replays N games in Chromium as well and fails unless every end-state hash matches.

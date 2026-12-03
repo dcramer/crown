@@ -1,15 +1,14 @@
 /**
- * How a good player plays the Tuskborn (docs/AI.md, docs/factions/tuskborn.md): the night raiders.
- * Two Barracks early and Marauders out to harass, raids that never stop, the big pushes at dusk and
- * through the night (they're half-blind by day). The Old Tusk drums in the thick of it; the Great
- * Tusker leads the late pushes.
+ * How a good player plays the Brotherhood of the Gnash (docs/AI.md, docs/factions/tuskborn.md; a Command &
+ * Conquer homage): Bitter Blossoms seeded and Hogvesters hauling to Refineries (gnashThink, src/core/Gnash.ts),
+ * buildings bought at the Construction Yurt, raids that never stop and pushes that go as a warband. The Old Tusk
+ * drums in the thick of it; the Great Tusker leads the late pushes. (Night belongs to the Night Elms alone.)
  */
 import { SPELLS, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { TILE } from '../world/GameMap';
-import { DAY, dayPos } from '../core/Weather';
 import { Plan } from './People';
 import { gnashThink } from '../core/Gnash';
 
@@ -31,19 +30,9 @@ export class HornPlan extends Plan {
     return out;
   }
 
-  /** The dark is theirs: they go at dusk and by night, wait for it when it's close, and only press by day with a clear edge. */
+  /** An early harass goes out before the sixth minute; after that, the warband at its share. */
   override pushShare() {
-    const ph = this.g.phase;
-    if (ph === 'night' || ph === 'dusk') return this.share * 0.85;
-    const toDusk = DAY.day - dayPos(this.g.time);
-    if (ph === 'day' && toDusk < 70) return this.share * 1.8;
-    // an early harass goes before the first night
-    return this.g.time < 360 ? this.share * 0.8 : this.share * 1.25;
-  }
-
-  /** Dawn: home before the sun makes them half-blind (the army keeps a push that's winning). */
-  override recall() {
-    return this.g.phase === 'dawn' && this.core.pushes > 1;
+    return this.g.time < 360 ? this.share * 0.8 : this.share;
   }
 
   override reserve() {

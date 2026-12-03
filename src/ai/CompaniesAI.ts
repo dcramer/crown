@@ -5,10 +5,14 @@
  * rally, Ribald Guns in the line, one Contract signed by the foe it faces and its call-in spent as the
  * Renown comes in. And as before: Captain Nell paying double in a fight, tallymen pricing foes, paying the
  * wounded and seizing broken buildings, and a camp that packs up and runs when its seat is about to fall.
+ * The rest of the roster: an Outrider pair on the flags, the Powder Carts' barrage on whatever is in reach,
+ * Petardiers sent to the building the army is already at, a Spyglass Balloon over the stake furthest out, and
+ * the Munitions spent as they come (barrages, petards, Outriders, carts and drakes).
  */
 import { buildingDef, isSeat, unitDef, type BuildingKey, type SpellKey, type UnitKey, NEUTRAL } from '../core/defs';
 import type { Skill } from '../core/Nell';
 import { ZERO, type ContractKey, type Squad } from '../core/Company';
+import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
@@ -21,7 +25,8 @@ const PREFER: Skill[] = ['last', 'doublepay', 'ledger', 'watch', 'charge', 'dirt
 
 export class CompaniesPlan extends Plan {
   override opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1], ['tower', 1]];
-  override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['barracks', 2], ['workshop', 1], ['arcane', 1], ['barracks', 3], ['barracks', 4]];
+  // (the Powder Store before a second Muster Post: the Petardiers and the Spyglass Balloon come from it)
+  override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['workshop', 1], ['barracks', 2], ['arcane', 1], ['barracks', 3], ['aviary', 1], ['barracks', 4]];
   /** A company eats from bounty, so it fights outnumbered rather than sit at home. */
   override share = 0.6;
   override raiders = 5;
@@ -41,10 +46,14 @@ export class CompaniesPlan extends Plan {
 
   /** The usual line with Ribald Guns, plenty of Outriders, Lairbreakers, and the brood once a lair has fallen. */
   override mix(b: Building): [UnitKey, number][] {
+    const p = this.p;
+    // (Munitions piling up: the drakes, the carts and the Outriders are what aether buys)
+    const rich = p.oil > 400;
+    if (b.key === 'aviary') return p.oil >= 250 ? [['air', 1]] : [];
     const out = super.mix(b);
     if (b.key !== 'barracks') return out;
-    const p = this.p;
-    for (const o of out) if (o[0] === 'cavalry') o[1] = 3;
+    for (const o of out) if (o[0] === 'cavalry') o[1] = rich ? 5 : 3;
+    if (rich && p.has('smith') && !out.some((o) => o[0] === 'siege')) out.push(['siege', 2]);
     for (const o of out) if (o[0] === 'ranged') o[1] = 3;
     if (p.has('mill')) out.push(['ribald', 2]);
     if (p.meets(unitDef(p.faction, 'lairbreaker').requires) && this.count('lairbreaker') < 3 + this.count('troll')) out.push(['lairbreaker', 2]);
@@ -52,14 +61,91 @@ export class CompaniesPlan extends Plan {
     return out;
   }
 
+  /**
+   * Squads are dear and the barracks never idles, so the next building on the list is saved for first: without
+   * it a company fought the whole war from one Muster Post.
+   */
+  override reserve() {
+    // a Cook Tent comes before anything else when the cap is near or one was razed
+    if (this.tentDue(true)) return buildingDef(this.p.faction, 'farm').cost.gold;
+    return this.nextTech()?.cost.gold ?? 0;
+  }
+
+  /** Our Cook Tents razed and not yet rebuilt. */
+  private razed = 0;
+
+  override onDeath(e: Entity) {
+    if (e instanceof Building && e.team === this.p.team && e.key === 'farm' && e.built) this.razed++;
+    if (e instanceof Unit) this.sapAt.delete(e);
+    else if (e instanceof Building) this.sapBad.delete(e);
+  }
+
+  /** Tents rising or on their way. */
+  private tentsRising() {
+    const p = this.p;
+    let n = 0;
+    for (const b of p.buildings) if (!b.dead && !b.built && b.key === 'farm') n++;
+    for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'build' && u.order.key === 'farm') n++;
+    return n;
+  }
+
+  /**
+   * Is a Cook Tent wanted now: one razed, or the cap within two squads per producer (squads eat three or four
+   * places at a time)? `urgent` asks for half that lead: the point at which the gold is saved for it ahead of squads.
+   */
+  private tentDue(urgent = false) {
+    const p = this.p,
+      d = buildingDef(p.faction, 'farm');
+    if (p.foodCap >= 200) return false;
+    const rising = this.tentsRising(),
+      free = p.foodCap - p.foodUsed;
+    // (a third at once only when the cap is all but reached: a push trains every producer's squad together)
+    if (rising >= (free < 8 ? 3 : 2)) return false;
+    if (this.razed > rising) return true;
+    const producers = p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && !!b.def.trains?.length).length;
+    // (eight places a producer: two squads each; with one Muster Post that is no more than the core's own lead)
+    const lead = Math.max(6, producers * 8);
+    return free + rising * (d.food ?? 0) < (urgent ? lead / 2 : lead);
+  }
+
+  /** The first building on the tech list still wanted, if its needs are met (from the fifth minute: the opening is the core's). */
+  private nextTech() {
+    const p = this.p;
+    if (this.g.time < 300) return null;
+    for (const [k, n] of this.tech) {
+      let have = 0;
+      for (const b of p.buildings) if (!b.dead && b.key === k) have++;
+      for (const u of p.units) if (!u.dead && u.order.type === 'build' && u.order.key === k) have++;
+      if (have >= n) continue;
+      const d = buildingDef(p.faction, k);
+      return p.meets(d.requires) ? d : null;
+    }
+    return null;
+  }
+
+  /** What the reserve saved for: raised as soon as the gold is there (the core's own check counts it twice). */
+  private techUp(hall: Building) {
+    const d = this.nextTech();
+    if (!d || !this.p.canAfford(d.cost)) return;
+    const spot = this.core.findSpot(d.key, hall.cx, hall.cz, 2, 18);
+    if (spot) this.core.assignBuilder(d.key, spot);
+  }
+
   /** Camp wagons, and squads on stake duty or gone home to refill (asked as each soldier is enlisted). */
   override owns(u: Unit) {
-    if (u.key === 'camp') return true;
+    if (u.key === 'camp' || u.key === 'scout') return true;
+    // a Petardier marches with the army, and is the plan's own once it goes for a building
+    if (u.key === 'sapper') return (u.order.type === 'attack' && u.order.target instanceof Building) || this.co.retreating(u);
     const sq = this.co.squadOf(u);
     if (!sq) return false;
     if (this.stakers.has(sq.id) || this.refit.has(sq.id)) return true;
+    // one Outrider pair rides the flags: it takes them two and a half times quicker
+    if (sq.key === 'cavalry' && ![...this.stakers].some((id) => this.squad(id)?.key === 'cavalry')) {
+      this.stakers.add(sq.id);
+      return true;
+    }
     // the first Triflemen squad stakes the map; a second from the eighth minute
-    if (sq.key === 'melee' && this.stakers.size < (this.g.time > 480 ? 2 : 1)) {
+    if (sq.key === 'melee' && [...this.stakers].filter((id) => this.squad(id)?.key === 'melee').length < (this.g.time > 480 ? 2 : 1)) {
       this.stakers.add(sq.id);
       return true;
     }
@@ -88,7 +174,14 @@ export class CompaniesPlan extends Plan {
     this.callin(hall, this.core.enemyBase());
     if (hall) this.pavise(hall);
     if (hall) this.cookTents(hall);
+    if (hall) this.techUp(hall);
+    this.wagons();
     this.pikeneers();
+    this.munitions();
+    this.barrage();
+    this.reinforcing();
+    this.petardiers();
+    this.balloon(hall);
   }
 
   private noWorks() {
@@ -133,7 +226,9 @@ export class CompaniesPlan extends Plan {
       if (monstersNear(g, b.cx, b.cz, 14) || this.foesNear(b.cx, b.cz, 14) >= 3) continue;
       want.push(b);
     }
-    const score = (b: Building) => b.distTo(hall.cx, hall.cz) - (cut.some((s) => dhypot(s.x - b.cx, s.z - b.cz) <= reach) ? 200 : 0) - (b.key === 'goldmine' ? 30 : 0);
+    // (no ley stones held: Munitions buy the Counting House, the drakes and the barrages, so the stones come first)
+    const dry = !co.stakes.some((s) => s.team === p.team && s.linked && s.kind === 'ley');
+    const score = (b: Building) => b.distTo(hall.cx, hall.cz) - (cut.some((s) => dhypot(s.x - b.cx, s.z - b.cz) <= reach) ? 200 : 0) - (b.key === 'goldmine' ? 30 : 0) - (dry && b.key === 'leystone' ? 120 : 0);
     want.sort((a, b) => score(a) - score(b) || a.id - b.id);
     // squads at work: done when the stake stands, given up after a minute and a half
     for (const [id, d] of this.duty) {
@@ -191,13 +286,21 @@ export class CompaniesPlan extends Plan {
   }
 
   /**
-   * A Cook Tent or Watch Wagon goes up toward the nearest vein or ley stones just out of a link's reach, so the
-   * chain can be carried on to it (any camp building links).
+   * A Cook Tent goes up behind the HQ, away from the foe (a razed tent is supply lost). A Watch Wagon goes up
+   * toward the nearest vein or ley stones just out of a link's reach, so the chain can be carried on to it (any
+   * camp building links).
    */
   override spot(k: BuildingKey): [number, number] | null {
     if (k !== 'farm' && k !== 'tower') return null;
     const hall = this.core.hall();
     if (!hall) return null;
+    if (k === 'farm') {
+      const foe = this.core.enemyBase(),
+        dx = hall.cx - foe.x,
+        dz = hall.cz - foe.z,
+        d = dhypot(dx, dz) || 1;
+      return this.core.findSpot('farm', hall.cx + (dx / d) * 10 * TILE, hall.cz + (dz / d) * 10 * TILE, 1, 14);
+    }
     const reach = ZERO.link * TILE,
       nodes = this.nodes();
     let best: Building | null = null,
@@ -291,19 +394,168 @@ export class CompaniesPlan extends Plan {
     if (spot) this.core.assignBuilder('wall', spot);
   }
 
-  /** Squads eat three or four places at a time: a Cook Tent goes up further ahead of need than the core's. */
+  /**
+   * Munitions spent as they come: the core's production weighs gold alone, so the units aether buys (Outriders,
+   * Powder Carts, Tallymen, drakes) are queued here, each to a modest count, while the gold is there for them.
+   */
+  private munitions() {
+    const p = this.p,
+      t = this.g.time,
+      hall = this.core.hall();
+    // (what the next tier costs in aether stays in the chest: the Counting House is 500 of it)
+    const next = hall?.def.upgradesTo?.[0];
+    const keep = next ? buildingDef(p.faction, next).cost.oil : 0;
+    if (p.oil - keep < 150 || this.tentDue(true)) return;
+    // (the dearest first: a drake is a long save, and the rest would always spend it first)
+    const want: [UnitKey, number][] = [
+      ['air', 1 + Math.floor(t / 900)],
+      ['caster', 1 + Math.floor(t / 900)],
+      ['cavalry', 2 + Math.floor(t / 300)],
+      ['siege', 1 + Math.floor(t / 600)],
+    ];
+    for (const [k, n] of want) {
+      const d = unitDef(p.faction, k);
+      if (this.count(k) >= n * (d.squad ?? 1) || !p.meets(d.requires) || !p.canAfford(d.cost) || p.oil - d.cost.oil < keep || p.foodUsed + (d.squad ?? 1) > p.foodCap) continue;
+      const b = p.buildings.find((x) => x.built && !x.dead && x.def.trains?.includes(k) && x.queue.length < 2 && !x.queue.some((q) => q.key === k));
+      if (b && b.enqueue('unit', k) === null) return;
+      // a drake wanted and its pens standing: save for it rather than spend the aether elsewhere
+      if (k === 'air' && b) return;
+    }
+  }
+
+  /** Buy men back only out of what isn't saved for the next Cook Tent or building on the list. */
+  private reinforcing() {
+    const p = this.p,
+      saving = this.reserve(),
+      hold = saving > 0 && p.gold < saving + 200;
+    if (hold !== this.co.hold[p.team]) this.g.apply(p.team, { k: 'hold', on: hold ? 1 : 0 });
+  }
+
+  // ---------------------------------------------------------------------------
+  // The carts, the Petardiers, the balloon
+
+  /** Each ready Powder Cart lays its barrage on the nearest foe building in reach, else on a knot of foes. */
+  private barrage() {
+    const g = this.g,
+      p = this.p,
+      reach = ZERO.barrage.reach * TILE;
+    if (p.oil < ZERO.barrage.cost) return;
+    for (const cart of p.units) {
+      if (cart.dead || cart.hidden || cart.key !== 'siege' || this.co.reload(cart) > 0) continue;
+      let at: Pt | null = null,
+        bd = reach;
+      for (const t of g.foes(p.team))
+        for (const b of this.core.intel.buildingsOf(t)) {
+          const d = b.dead ? Infinity : b.distTo(cart.pos.x, cart.pos.z);
+          if (d < bd) {
+            bd = d;
+            at = { x: b.cx, z: b.cz };
+          }
+        }
+      if (!at)
+        for (const e of this.foeUnits())
+          if (!e.hidden && !e.isWorker && e.domain === 'land' && dhypot(e.pos.x - cart.pos.x, e.pos.z - cart.pos.z) < reach && this.foes(e.pos, 3 * TILE) >= 4) {
+            at = { x: e.pos.x, z: e.pos.z };
+            break;
+          }
+      if (at) g.apply(p.team, { k: 'barrage', u: [cart.id], x: at.x, z: at.z });
+    }
+  }
+
+  /** Each Petardier's mark, since when and how far off it was; marks given up on, till when. */
+  private sapAt = new Map<Unit, { t: Entity; at: number; d: number }>();
+  private sapBad = new Map<Building, number>();
+
+  /** A Petardier or two from the Powder Store, marching with the army; each goes for a foe building that comes within reach. */
+  private petardiers() {
+    const g = this.g,
+      p = this.p;
+    if (p.has('workshop') && this.count('sapper') < (g.time > 900 ? 2 : 1) && p.gold > 700 && p.oil >= ZERO.petard.cost) this.train('sapper');
+    for (const u of p.units) {
+      if (u.dead || u.hidden || u.key !== 'sapper' || this.co.retreating(u)) continue;
+      const o = u.order;
+      if (o.type === 'attack' && o.target instanceof Building) {
+        // a mark it gets no nearer to in 20 s (behind a wall, in the woods) is left for two minutes
+        const t = o.target,
+          d = t.distTo(u.pos.x, u.pos.z),
+          since = this.sapAt.get(u);
+        if (!since || since.t !== t) this.sapAt.set(u, { t, at: g.time, d });
+        else if (g.time - since.at > 20) {
+          if (since.d - d < 2 * TILE) {
+            this.sapBad.set(t, g.time + 120);
+            u.command({ type: 'idle' });
+          } else this.sapAt.set(u, { t, at: g.time, d });
+        }
+        continue;
+      }
+      if (p.oil < ZERO.petard.cost) continue;
+      let mark: Building | null = null,
+        bd = 14 * TILE;
+      for (const t of g.foes(p.team))
+        for (const b of this.core.intel.buildingsOf(t)) {
+          if (b.dead || (this.sapBad.get(b) ?? 0) > g.time) continue;
+          const d = b.distTo(u.pos.x, u.pos.z);
+          if (d < bd) {
+            bd = d;
+            mark = b;
+          }
+        }
+      if (mark) u.command({ type: 'attack', target: mark });
+    }
+  }
+
+  /** A Spyglass Balloon once three stakes link home, hung over the linked stake furthest out: an observation post. */
+  private balloon(hall: Building | undefined) {
+    const g = this.g,
+      p = this.p;
+    if (!hall) return;
+    const linked = this.co.stakes.filter((s) => s.team === p.team && s.linked);
+    if (p.has('workshop') && linked.length >= 3 && this.count('scout') < (linked.length >= 6 ? 2 : 1) && p.gold > 1000) this.train('scout');
+    const taken = new Set<object>();
+    for (const u of p.units) {
+      if (u.dead || u.key !== 'scout') continue;
+      let best: (typeof linked)[number] | null = null,
+        bd = -1;
+      for (const s of linked) {
+        const d = dhypot(s.x - hall.cx, s.z - hall.cz);
+        if (!taken.has(s) && d > bd && !monstersNear(g, s.x, s.z, 10)) {
+          bd = d;
+          best = s;
+        }
+      }
+      if (!best) continue;
+      taken.add(best);
+      const o = u.order;
+      if (dhypot(u.pos.x - best.x, u.pos.z - best.z) > 2 * TILE && (o.type !== 'move' || dhypot(o.x - best.x, o.z - best.z) > TILE)) g.issueMove([u], best.x, best.z, 'move');
+      else if (o.type === 'idle') u.command({ type: 'standGround' });
+    }
+  }
+
+  /**
+   * Squads eat three or four places at a time: a Cook Tent goes up further ahead of need than the core's, a razed
+   * one is put back first, and the gold for it is saved ahead of squads (reserve()).
+   */
   private cookTents(hall: Building) {
     const p = this.p,
       d = buildingDef(p.faction, 'farm');
-    if (p.foodCap >= 200 || !p.canAfford(d.cost)) return;
-    let rising = 0;
-    for (const b of p.buildings) if (!b.dead && !b.built && b.key === 'farm') rising++;
-    for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'build' && u.order.key === 'farm') rising++;
-    if (rising >= 2) return;
-    const producers = p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && !!b.def.trains?.length).length;
-    if (p.foodCap - p.foodUsed + rising * (d.food ?? 0) >= 6 + producers * 6) return;
+    if (!this.tentDue() || !p.canAfford(d.cost)) return;
+    const rebuild = this.razed > this.tentsRising();
     const spot = this.spot('farm') ?? this.core.findSpot('farm', hall.cx, hall.cz, 2, 14);
-    if (spot) this.core.assignBuilder('farm', spot);
+    if (spot && this.core.assignBuilder('farm', spot) && rebuild) this.razed--;
+  }
+
+  /** A Watch Wagon carried out to the next site past a link's reach, while the chain has somewhere to go. */
+  private wagons() {
+    const p = this.p,
+      d = buildingDef(p.faction, 'tower');
+    if (this.g.time < 360 || !p.canAfford(d.cost) || p.gold < d.cost.gold + 400) return;
+    let n = 0,
+      rising = 0;
+    for (const b of p.buildings) if (!b.dead && b.key === 'tower') (b.built ? n++ : rising++);
+    for (const u of p.units) if (!u.dead && u.order.type === 'build' && u.order.key === 'tower') rising++;
+    if (rising || n >= 2 + Math.floor(this.g.time / 360)) return;
+    const spot = this.spot('tower');
+    if (spot) this.core.assignBuilder('tower', spot);
   }
 
   private foesNear(x: number, z: number, r: number) {

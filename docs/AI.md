@@ -15,7 +15,7 @@ Every behaviour below is measured in the sim, headless and in Node, so a change 
 | The idle report on any pairing or map | `node tools/balance.mjs --fa crown,horn --games 24 --idle [--map winter] [--trace]` |
 | The scenario sims, judged against the targets | `node tools/ai-report.mjs [--scenario turtle,rush] [--games 6] [--max 30] [--timeline --json out.json]` |
 | A map feature's usage counter on its own map | `node tools/ai-report.mjs --scenario duel --map winter --games 4 --max 20` (`2v2` for a four-seat map, `3v3` for the Mirefields) |
-| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle, rush, the 2v2 and the free-for-all, two 12-minute games each, plus `long`: every people for 22 minutes, so a bank or a cap that only shows late fails) |
+| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle, rush, the 2v2 and the free-for-all, two 12-minute games each, plus `long`: every people for 22 minutes, so a bank or a cap that only shows late fails, and `wonder`: five games against a standing Wonder). After the verdicts it judges every usage counter (docs/BALANCE.md): one under its floor fails, and so does one whose floor is 0, which judges nothing. It also lists every champion and ultimate a people can raise that no counter names (`defineUsage({ …, unit })`), so a new one doesn't go unmeasured. |
 | Watch any scenario game in the browser, at speed | `/?watch=<scenario>&i=<game>&seed0=100&speed=4` on any server, e.g. `npx vite --port 5201`, then `http://localhost:5201/?watch=rush&i=1` |
 | Every pairing on every map, with confidence and the idle report | `node tools/matrix.mjs` (docs/BALANCE.md) |
 
@@ -46,6 +46,7 @@ Every behaviour below is measured in the sim, headless and in Node, so a change 
 |---|---|---|
 | `duel` | another AI, on the Vale | not idle |
 | `long` | another AI, 22 minutes; three duels seat all six peoples | not idle, and no bank: the Council (Wellwrought) included, now that it can refine |
+| `wonder` | another AI, on the Vale; the Empire is given a standing Wonder at minute 9, its clock running | not idle, and turn on it: `ai.wonderRaze` (judged only here) |
 | `turtle` | a scripted turtle behind six towers that never attacks | not idle, and not lose |
 | `wall` | a turtle that walls in its base, home vein included | not idle, and not lose |
 | `rush` | two barracks and every soldier at the AI from minute 2.5, again and again | not idle, and not lose |
@@ -103,10 +104,10 @@ These live in the shared core.
 | **Soldiers are in groups with missions.** | Every soldier belongs to one group. The **guard** (15% of the army, two to six) holds a post in front of the hall and answers raids first. The **army** is the field force. The **raid** group is quick units. The **scout** is one unit. **Tasks** are squads split off for a village, a lair, a ruin, a guarded vein or an escort, each given the time it takes to walk there plus a minute and a half. The army always has a mission: defend, clear the next vein, push, take an objective, or regroup. A new soldier joins the guard while it is short, else the army. While the army is out, new soldiers gather at the rally and go out five at a time, so none walks to the front alone. |
 | **It retreats from a losing fight.** | Each group weighs its own strength against the foes near it (spatial query). Losing badly, it falls back to its people's safe ground and rejoins. |
 | **It spends gold rather than banking it.** | The only gold held back is for something planned: a tier, a champion, an ultimate. Anything else is spent on units, production buildings, research and towers. |
-| **It answers what it sees.** | Unit choice is the people's own mix, weighted by `counterValue` against the census of foes seen (`docs/COUNTERS.md`). |
+| **It answers what it sees.** | Unit choice is the people's own mix, weighted by `counterValue` against the census of foes seen (`docs/COUNTERS.md`). With more than 800 aether banked, the units that spend aether weigh triple: a mix that weighs gold alone left the Night Elms sitting on about 1,900. |
 | **It plays with its allies.** | It answers foes at an ally's buildings within 60 tiles of its own hall, as it would at its own. It goes with an ally already pushing the same foe, counting both armies and half its own floor. |
 | **In a free-for-all it finishes what it starts.** | It fights the nearest foe, unless another foe's army has been seen broken (under half of its own) with its seat known; that one is finished off first. |
-| **A foe's Wonder comes first.** | A standing Wonder's clock is announced to every side. Each AI turns its whole army on it: tasks and recruits included, siege at the Wonder itself, no falling back. Home comes first only for a threat at its own seat with more than 150 s left. Easy wakes to it only in the last two minutes. `tests/wonder-ai.test.ts` has a Tuskborn army raze a fresh Wonder in time; `ai.wonderRaze` counts it. |
+| **A foe's Wonder comes first.** | A Wonder is announced to every side from the moment it's laid out. Normal and Hard go for it while it is still rising, when it's cheapest to raze. Once it stands its clock runs, and each AI turns its whole army on it: tasks, recruits and the guard included, siege at the Wonder itself, no falling back. Home comes first only for a threat at its own seat with more than 150 s left. Easy wakes to it only in the last two minutes. `tests/wonder-ai.test.ts` has a Gnash army raze a fresh Wonder in time. The `wonder` scenario gates the response: `ai.wonderRaze` counts each AI that turns on one. |
 | **It concedes a lost game.** | It yields when its seat has been gone a while and it has no army and no hope of rebuilding. After minute 40 it also yields a war it is clearly losing: two minutes running with under a quarter of the strength it has seen against it. |
 
 **Strength** is the gold-and-aether cost of a group's units (aether counts double), scaled by their health. The foe's strength is every soldier this side saw in the last five minutes (`Intel`), plus 500 for each tower it knows of.
@@ -114,8 +115,8 @@ These live in the shared core.
 The army pushes when its strength is above the people's **push share** of the foe's, plus a floor that grows with each push, or when it nears full supply. A long wait at the rally lowers the bar by up to a third over ten minutes. A push goes for an exposed outlying works when the foe is strong, and for the heart of the base (its economy and seat) when the push is clearly stronger. It comes home when it is losing where it stands, or has bled to a third of what set out.
 
 **Holds.** A field army that isn't pushing, clearing a vein or out on a task holds the front: a post forward of home on the line to the nearest foe (a third of the way, at most 40 tiles out), taken in formation across the approach. That's map control, the first line a push meets, and close to any objective that comes up. Objectives are still taken during a hold.
-- The Thornwild hold their wood, and the Rimebound their rime's edge.
-- The Lionguard hold home at night.
+- The Night Elms hold their wood, and the Rimeswarm their rime's edge.
+- The Council holds home in calm weather, waiting for a ley storm.
 - Soldiers that come back (from a task, a fight, a reinforcement) take their places in the line.
 
 These are deliberate holds and aren't counted as idle:
@@ -138,66 +139,88 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 - what to save for;
 - per-think habits for its mechanic, champion and ultimate.
 
-### Lionguard: the slow hammer
+### Empire of Ages: the slow hammer
 
-- **Opening:** a farm and a Barracks, then the home vein, a Mill, a Watchtower and a Wardstone over the approach. The Keep at about minute 5.
-- **Timing:** pushes **by day** at 0.85 of the foe's strength. At dusk the army comes home to the tower line, because lanterns give it away at night.
-- **Mechanic:** halberdiers in front, longbows behind a Wardstone, Mangonels for towers. They take villages and hold them.
-- **Champion and ultimate:**
-  - the Lion Knight leads every push and breaches the nearest tower or seat;
-  - a Herald walks at the foe's seat whenever one is spare;
-  - two Friars sing at the dearest foe in reach;
-  - at the Castle they lay the Colossus, four Serfs raise it, and the next push walks behind it.
-- **Fears:** night raids, magic on knights, and long wars. A watchtower beside every works away from the hall.
-
-### Tuskborn: the night raiders
-
-- **Opening:** Barracks first, Marauders out by minute 2, then the home vein and a Mill. The first push goes before the first night, as an early harass.
-- **Timing:** the army pushes at **dusk and through the night** at 0.6 of the foe's strength, and only as a real warband (about 4,000 gold of fighters at least): small pushes into a defended line bled them, and the Rimebound took them 3–16 until the floor went up (10–11 after). A push that isn't winning comes home at dawn (they're half-blind in the sun). By day it waits for a clear edge (0.9), and holds off entirely in the minute before dusk. The raid group (up to five) goes whenever there are exposed works.
-- **Mechanic:** cheap bodies that heal on kills, so they keep fighting, and the raid group never stops. Hexers raise the fallen in big fights.
-- **Champion and ultimate:** the Old Tusk drums in the thick of every push. The Great Tusker comes at the Citadel and walks with the army.
-- **Fears:** daylight, Wardstones and walls, and fire on the Tusker.
-
-### Thornwild: the ambush in the woods
-
-- **Opening:** a Hunting Lodge with groves planted beside it (beside every works, well and free site near home, up to two a site). Groves are the economy and cost no crew.
-- **Timing:** the army waits **hidden in a deep wood** between the homes; that's its hold. It strikes at **dusk and dawn** at 0.47 of the foe's strength, and at 0.62 otherwise. It waits when twilight is less than 80 s off, and falls back into the woods, not to the hall.
+- **Opening:** a Barracks, an Archery Range and a Watch Tower. The Feudal Age is researched the moment its two buildings stand, ahead of any reserve, since the Archery Range's units, the Blacksmith and the towers wait on it.
+- **Tech:** the Castle Age's two first, the Monastery and the Castle (its Longbowmen), then the Blacksmith, Stables, more Barracks, the Siege Workshop and the Chapel.
+- **Timing:** pushes at 0.85 of the foe's strength, with a raid group of two. No day-or-night bias: night belongs to the Night Elms.
 - **Mechanic:**
-  - groves on every vein and stone they reach;
-  - raids from the woods on works far from towers;
-  - druids root clumps and grow thickets across a column.
-- **Champion and ultimate:**
-  - the Green Warden wakes the wood in every fight;
-  - Old Rowan walks at the Castle, and the last pushes march under his glade;
-  - Stoneroots eat a tree when hurt.
-- **Fears:** detectors (towers, air scouts) and open ground. A wood fight is chosen over an open one.
+  - a halberd line with bows over it (the Barracks weights its melee 4; the Castle trains only Longbowmen);
+  - Engineering: a watchtower beside every works more than 30 tiles from the hall;
+  - the Town Sentry's bell rings when three or more foes outnumber our soldiers at the hall. The all-clear comes after a quiet half-minute, and no second bell within a minute of it, because each one stops the work.
+- **Monks:** one Monk walks to the nearest relic and carries it home to the Monastery; that walk is an errand no spell interrupts. The others sing Conversion at the dearest foe they've seen in reach, or with Shepherding turn the nearest soldier into a sheep.
+- **Champion:** the Lion Knight, trained at the Keep with 900 gold saved for her, again four minutes after she falls. She breaches the nearest foe building in reach.
+- **Ultimate: the Wonder.** At the Imperious Age, when the treasury can pay 500 gold beyond its cost, it lays one near home with up to four Villeins on it. Every AI against it raids it while it rises and turns everything on it once it stands (the shared Wonder habit above).
+- **Fears:** an early rush before the Feudal Age, and a Wonder razed with the army away.
 
-### Rimebound: the creeping winter
+### Brotherhood of the Gnash: the warband
 
-- **Opening:** a Long Hall, then a Rime Spire toward the foe, then a Shard Cutter. Everything is built on their own rime; with no room left, a Spire spreads more.
-- **Timing:** the rime creeps forward with Spires (three to six, more as gold piles up), and the army gathers and fights on its edge. It pushes only in **calm weather**, at 0.7. When a storm breaks, a push comes home and everyone off the rime shelters on it.
-- **Mechanic:** each Spire goes on the edge nearest the foe, so the battle line moves toward them. Retreats go to the rime, where Rimebound mend and foes slow. The Maw Pit raises Wearers (one, plus one every two pushes) and Cold Maws. The Long Hall leans to archers against heavy armour and to hounds against massed shooters.
-- **Champion and ultimate:** Hild with the army, Long Winter when foes close in. The Mouth's Hand is called onto the spire nearest the foe's army.
-- **Fears:** ley storms, losing Spires, and quick raiders on the Pale Hands.
+- **Economy (a Command & Conquer homage):** Bitter Blossoms seeded, with a Refinery beside every blossom and two Hogvesters hauling to each. Power Drums go up ahead of the draw. Buildings are bought at the Construction Yurt's sidebar and put down as soon as they're ready. Drudges take broken foe buildings near home. (`gnashThink` in `src/core/Gnash.ts`.)
+- **Opening:** a Barracks, then a Mill. The first push goes before minute 6 at 0.8 of its share, as an early harass.
+- **Timing:** after minute 6 it pushes at 0.7 of the foe's strength, and only as a real warband: about 4,000 gold of fighters at least. Small pushes into a defended line bled them (3–16 against the Rimebound until the floor went up, 10–11 after). The raid group (up to five) goes whenever there are exposed works. There's no day-or-night timing: night belongs to the Night Elms.
+- **Mix:** a screen of cheap bodies in front of a lot of spears (the Barracks weights its ranged 6). The spears do the killing: 4–19 against the Rimebound with the shared mix, 9–11 with this one.
+- **Champion and ultimate:** the Old Tusk (900 gold saved for her, again four minutes after she falls) drums when her warband is in a fight. The Great Tusker comes once the Citadel stands and the stores can carry it, and walks with the late pushes.
+- **Fears:** Wardstones and walls, and a lost Refinery line.
 
-### Wellwrought: the storm hammer
+### Night Elms: the ambush in the woods
 
-- **Opening:** a Cistern on every ley stone it can hold (supply and aether), before any vein, with conduits ahead of the buildings, then the Wrighting Floor and a Mason's Lodge.
-- **Timing:** a few heavy wrought. The army waits at home (that's its hold) and pushes at 0.7 in calm weather, or at 0.46 once a **ley storm** breaks. Ashlar calls the storm once the army is fighting.
+- **Economy:** Whisps rest in the trees near home for aether: two at first, then one more every five minutes, up to the people's cap. A spare one or two are trained for it once the army is going. Moonwells are their supply.
+- **Timing:** the army waits **hidden in a deep wood** about 22 tiles toward the foe, and that's its hold. It falls back there, not to the hall. The night is theirs: they go after dark at 0.75 of their share, hold off in the 80 s before dusk, and otherwise strike at 0.62.
 - **Mechanic:**
-  - hurt wrought around the hall are mended by Tenders, since they never heal alone;
-  - gold buys Drawers, which carry aether in from free stones: one for every two Cisterns, plus one for every 2,000 gold banked, up to eight.
-  - every Cistern **refines** gold into aether (4 to 1) while more than 1,500 gold is banked beyond what's saved for.
-- **Champion and ultimate:** Ashlar is the Commander. She clears the pack off the next ley stone within 70 tiles (her lance takes two wargs at once), comes home below half health, and otherwise stays home laying conduits. The Golem Pit raises a Cistern Golem, and another every three pushes.
-- **What the map allows:** their supply is the wells they hold and the Wellhouses they raise once the stones run out. Their aether is wells, Drawers and Refine.
+  - **uprooting:** when four or more foes are near the hall, the Ancients of Woes and Prosecutors near the seat pack up and walk out to meet them (two at most), then root again once the danger has gone;
+  - **eating trees:** a hurt ancient, or a hurt Gaunt below half health, eats a tree beside it;
+  - **druids:** they mend a hurt knot with Wild Growth, grow a thicket across a column closing on the hall, and entangle a clump, a rider or siege.
+- **Champions and ultimate:**
+  - the Green Warden (900 gold saved for her, again four minutes after she falls) wakes the wood where it's thickest, around her or around the foe;
+  - the Priestess of the Gloam is called at the Tree of Grudges at the Castle, and brings Starfell down on a clump of six or more foes.
+- **Fears:** detectors, open ground, a fight by day, and fire on a walking ancient. A wood fight is chosen over an open one.
+
+### Rimeswarm: the creeping winter
+
+- **Opening:** a Barracks, then a second Maw early, because one Maw's larvae can't keep Drains, Overlorns and soldiers coming at once. Then a Rime Spire and a Mill. More larvae means more Maws, not more Spawning Floes.
+- **Building on rime:** everything is built on their own rime, around the hall first, then around each building in turn. Spires go on the edge nearest the foe, so the rime creeps toward them; with no room left, a Spire spreads more. More Spires go up as gold piles up.
+- **Timing:** the army gathers on the rime's edge toward the foe, where it mends and the foe is slowed, and falls back there. It pushes at 0.7 only in **calm weather**. When a storm rages, a push under way comes home, and everyone off the rime shelters beside the nearest of our buildings.
+- **Supply:** Overlorns carry it. One hatches ahead of need, never more than two at once. The first Rimelings jump the queue of Drains, since a swarm with nothing to show for itself is raided.
+- **Mix:**
+  - against heavy armour, mostly Hydrolisks, since only spines pierce it;
+  - Hydrolisks at home morph into Lurchers against a crowd of shooters, and a few anyway;
+  - one Overlorn becomes an Oversneer, to find what hides.
+- **Shrunken Colonies:** a Maw under attack calls over the nearest quiet Colony, which crawls to it and roots again beside it. Now and then, one left far behind the front crawls up to it. One moves at a time.
+- **Champion:** Hild, with gold held back for her once the Deep Barrow stands. She lays tumours five tiles ahead on her rime and spawns larvae at a Maw that has run out. She freezes whoever closes on her with Long Winter, and eats a spare Rimeling out of the fight.
+- **Casters:** Whitesingers steal warmth, blind a tower picking at us, and open the sky over crowds.
+- **Ultimate:** at full favour the Mouth's Hand is called onto the spire nearest the foe's army (or their base), and keeps grasping near its rime.
+- **Fears:** ley storms, losing Spires, and quick raiders on the Drains.
+
+### Supreme Council: the storm hammer
+
+- **Economy:**
+  - a Cistern on every ley stone it can hold (supply, aether and the grid's roots), claimed by the economy;
+  - conduits laid out ahead of the buildings that need the grid, by Ashlar when she's free (she builds four times as fast);
+  - Ingeneers to build and assist with: one, plus one for every two Wrighting Floors. Idle ones assist the nearest site going up, else the factory with the longest queue, because the Council builds in streams;
+  - gold over what's held back is **refined** into aether at every Cistern and Wellhouse;
+  - an Exactor with a long vein ahead goes to Mark II once a Wellhouse Mark II stands.
+- **Timing:** a few heavy wrought. The army waits at home in calm weather (its hold) and pushes at 0.7, or at 0.46 once a **ley storm** breaks: Overcharge makes a small army a big one.
+- **Mix:** the line with the Spouts behind it (ranged weighted 5), Striders and Ley Lances, and a Golem from the pit plus another every three pushes. Idle Tenders at home mend the hurt wrought around the hall, since they never heal alone.
+- **Casters:** the Undrunk ward the knot of ours nearest the foe, siphon, and pull foes together with Undertow. A Sluice Lance fires down a line of foes with none of our own in it.
+- **Champion and ultimates:**
+  - Councillor Ashlar is the Commander. She clears the pack off the next ley stone, comes home hurt, and otherwise stays home laying the grid. She calls the storm down on a fight already joined (six or more of ours in it), and is re-woken at the Mark III Wellhouse when she falls.
+  - The Galvanic Colossus goes up near home once they can, with four Ingeneers on it together. It pays as it rises, so a third of its cost in hand is enough to lay it.
 - **Fears:** swarms, cut conduits, and raids on wells.
 
-### Free Companies: the mercenaries
+### Company of Zeroes: the mercenaries
 
-- **Opening:** a Muster Post, a Bolt Yard and a Watch Wagon. Lairs come first among the army's objectives, with a band of six (others wait for twelve), for the bounty and the brood.
-- **Timing:** always fighting something. The army hunts lairs and monsters and raids with Outriders (up to five). It pushes at 0.6 with a low floor, because ranks and bounty give it the edge. The Muster Post weights Arbalests 4 and Outriders 3, then Lairbreakers and the hired brood.
-- **Mechanic:** bounty is income, so a stalled company starves. Fights are picked, not waited for. The camp packs up and runs when its seat is about to fall.
-- **Champion and ultimate:** Nell with the army, picking skills in a fixed order. The Second Bridge Company is called against a push on the camp, or else at the foe's seat.
+- **Opening:** a Barracks (Muster Post), a Mill and a Tower. From minute 5 the next building on the tech list is saved for ahead of squads, since squads are dear and the barracks never idles; without that, a company fought the whole war from one Muster Post.
+- **Stakes:** stakes are planted outward in a chain from the HQ: cut links first, foe flags pulled on the way. A squad stands on a site to plant one, and a squad with no site to take holds the linked stake furthest out. The first Triflemen stake for good, and a second squad later. A Watch Wagon is carried out past a link's reach while the chain has somewhere to go, and a Spyglass Balloon hangs over the furthest stake once three link home.
+- **Squads:**
+  - any squad down to a third of its men runs home on Retreat, and the plan keeps it there till it has refilled. Men are bought back only out of what isn't saved for;
+  - Cook Tents go up further ahead of need than the core's, because squads eat three or four places at a time, and a razed one is put back first;
+  - a Pavise goes where the army gathers, plus one more for each tier.
+- **Timing:** always fighting something. It pushes at 0.6 with a low floor (1,500), and the raid group (up to five) never stops: bounty is income, so a stalled company starves.
+- **Mix:** the usual line with Ribald Guns, plenty of Outriders, Lairbreakers, and the brood once a lair has fallen. Munitions are spent as they come, on Outriders, Powder Carts, Tallymen and the drakes (the dearest first). Powder Carts lay their barrage on the nearest foe building in reach, and a Petardier or two march with the army.
+- **Contract and call-in:** one Contract, picked by the foe: Siege against a turtle, Riders against a slow people, Lairbreaker otherwise. Its call-in is spent as soon as the Renown is there: against a push on the camp, otherwise at the foe tower or seat nearest home.
+- **Champion:** Captain Nell is hired once the camp is fortified, and picks her skills in a fixed order (Last Contract, Double Pay, the Ledger, the Watch, Charge, Dirty Work). In a fight she uses Last Contract when the line is breaking, then Double Pay, the Watch, and a charge at a caster, siege engine or champion.
+- **Tallymen:** they seize broken buildings, pay the wounded and price the dearest foe.
+- **The camp runs:** a seat about to fall packs up, and the wagon sets up again somewhere safe.
 - **Fears:** even fights with nothing to kill, and hunts on its wagons.
 
 ## Difficulty
@@ -220,6 +243,8 @@ The levels differ in how well the AI decides, not only in what it earns. Income:
 Measured on Lionguard–Tuskborn (12 games each, sides and peoples alternating): Hard beat Normal 11–1, and Normal beat Easy 12–0.
 
 ## Results
+
+The numbers below were measured before the faction redesign, under the peoples' old names: Lionguard is now the Empire of Ages, Tuskborn the Brotherhood of the Gnash, Thornwild the Night Elms, Rimebound the Rimeswarm, Wellwrought the Supreme Council, and the Free Companies the Company of Zeroes. Balancing waits for the redesign to settle.
 
 Baseline (the old AI) and the rebuild, 12 games each for Lionguard–Tuskborn, Thornwild–Rimebound, Wellwrought–Free Companies, Lionguard–Thornwild, Tuskborn–Wellwrought and Rimebound–Free Companies (seeds 100–111, Normal, 60-minute cap). Each people is averaged over the 24 games it played.
 

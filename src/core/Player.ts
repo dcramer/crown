@@ -60,7 +60,11 @@ export class Player {
       for (const b of this.buildings) {
         if (b.dead) continue;
         if (b.built && b.def.food) cap += b.def.food;
-        for (const q of b.queue) if (q.kind === 'unit' && q.started) used += unitDef(this.faction, q.key as UnitKey).food;
+        for (const q of b.queue)
+          if (q.kind === 'unit' && q.started) {
+            const d = unitDef(this.faction, q.key as UnitKey);
+            used += d.food * (d.hatch ?? 1);
+          }
       }
       for (const u of this.units) {
         if (u.dead || u.removed) continue;
