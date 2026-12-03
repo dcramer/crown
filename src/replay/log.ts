@@ -6,8 +6,6 @@
  */
 import { Game, type GameOptions } from '../core/Game';
 import type { Stamped } from '../core/Commands';
-import type { Effects } from '../fx/Effects';
-import { nullPresenter } from '../core/headless';
 import { FACTIONS } from '../core/defs';
 import { buildTag } from '../build';
 import { put } from './store';
@@ -148,16 +146,16 @@ export class Playback {
  * the undo. Only presentation changes, so the sim runs exactly as it would drawn.
  */
 function quiet(g: Game) {
-  const fx = g.fx,
+  const on = g.outbox.on,
     headless = g.opts.headless,
-    muted = g.sound.muted;
-  const w = g as unknown as { fx: Effects };
-  w.fx = nullPresenter<Effects>();
+    sound = g.view?.sound,
+    muted = sound?.muted ?? false;
+  g.outbox.on = false;
   g.opts.headless = true;
-  g.sound.muted = true;
+  if (sound) sound.muted = true;
   return () => {
-    w.fx = fx;
+    g.outbox.on = on;
     g.opts.headless = headless;
-    g.sound.muted = muted;
+    if (sound) sound.muted = muted;
   };
 }

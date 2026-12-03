@@ -10,7 +10,6 @@ import type { Unit } from '../entities/Unit';
 import { Ground, N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
 import { dhypot } from './dmath';
-import { eelRipple, eelStrike } from '../pixel/eel';
 
 const CROWD = 12;
 const WARN = 5;
@@ -107,7 +106,7 @@ export class Eel {
     const lost = new Map<Team, number>();
     for (const u of taken) {
       lost.set(u.team as Team, (lost.get(u.team as Team) ?? 0) + 1);
-      if (!g.opts.headless) g.fx.play(eelStrike(), u.pos.x, 0.9, u.pos.z, 1.1);
+      g.fx.strip('eelStrike', u.pos.x, u.pos.z);
       g.fx.splash(u.pos, 1.2);
       u.damage(u.hp + 999, null);
     }
@@ -125,7 +124,7 @@ export class Eel {
       const u = here[Math.floor(Math.random() * here.length)];
       const x = tc(toTile(u.pos.x)) + (Math.random() - 0.5) * TILE * 2,
         z = tc(toTile(u.pos.z)) + (Math.random() - 0.5) * TILE * 2;
-      g.fx.play(eelRipple(), x, 0.05, z, 1.2);
+      g.fx.strip('eelRipple', x, z);
       if (k === 0) g.fx.splash(new Vec3(x, 0, z), 0.4);
     }
   }

@@ -1,56 +1,34 @@
 import { Vec3 } from '../core/vec';
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { type Faction, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import type { Model } from './model';
 import { dhypot } from '../core/dmath';
 import { wardstoned } from '../core/Lionguard';
 
+/** Animation state an entity hands to its sprite each frame. */
+export interface Anim {
+  time: number;
+  /** Which way it faces (radians; a unit's sim heading, handed over for its sprite row). */
+  heading: number;
+  moving: boolean;
+  speed: number;
+  /** Attack phase 0..1, or -1. */
+  attack: number;
+  /** Looping work phase 0..1, or -1. */
+  work: number;
+  /** Death progress 0..1. */
+  dead: number;
+  cargo: number;
+}
+
+export const newAnim = (): Anim => ({ time: Math.random() * 10, heading: 0, moving: false, speed: 0, attack: -1, work: -1, dead: 0, cargo: 0 });
+
 let nextId = 1;
 /** Ids are part of the lockstep state (commands name entities by id): every game numbers from 1. */
 export function resetEntityIds() {
   nextId = 1;
 }
-/** Unit square outline standing upright (x −½..½, y 0..1): the classic selection box. */
-// selection marker: four corner brackets around the sprite (a full box cut through neighbours)
-const B = 0.24;
-const ringGeo = new THREE.BufferGeometry().setAttribute(
-  'position',
-  new THREE.Float32BufferAttribute(
-    [
-      [-0.5, 0, -0.5 + B, 0], [-0.5, 0, -0.5, B],
-      [0.5, 0, 0.5 - B, 0], [0.5, 0, 0.5, B],
-      [-0.5, 1, -0.5 + B, 1], [-0.5, 1, -0.5, 1 - B],
-      [0.5, 1, 0.5 - B, 1], [0.5, 1, 0.5, 1 - B],
-    ].flatMap(([x0, y0, x1, y1]) => [x0, y0, 0, x1, y1, 0]),
-    3,
-  ),
-);
-/** Compact marker for crowds and the 1× view: a short underline at the unit's feet. */
-// compact mark: a short double bar over the head (an underline at the feet vanished into the grass)
-const footGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.24, 0.9, 0, 0.24, 0.9, 0, -0.24, 0.875, 0, 0.24, 0.875, 0], 3));
-let compactRings = false;
-/** Switch unit selection markers between corner brackets and compact underlines. */
-export function setCompactRings(on: boolean) {
-  compactRings = on;
-}
-function unitRingGeometry() {
-  return compactRings ? footGeo : ringGeo;
-}
-const ringMats = new Map<string, THREE.LineBasicMaterial>();
-
-function ringMaterial(kind: 'own' | 'ally' | 'enemy' | 'neutral') {
-  let m = ringMats.get(kind);
-  if (!m) {
-    // own green, allies teal, foes red, the neutral world gold
-    const c = kind === 'own' ? 0x38f048 : kind === 'ally' ? 0x40d0e0 : kind === 'enemy' ? 0xf04030 : 0xf0e060;
-    // transparent pass, so renderOrder puts marks over the sprites (opaque ones drew first and were hidden)
-    m = new THREE.LineBasicMaterial({ color: c, depthTest: false, depthWrite: false, transparent: true });
-    ringMats.set(kind, m);
-  }
-  return m;
-}
-
 export abstract class Entity {
   readonly id = nextId++;
   readonly pos = new Vec3();
@@ -77,10 +55,7 @@ export abstract class Entity {
     game.scene.add(model.root);
     if (model.sprite && !game.opts.headless) game.sprites.add(model.sprite);
     model.root.traverse((o) => (o.userData.entity = this));
-    this.ring = new THREE.LineSegments(ringGeo, ringMaterial(team === NEUTRAL ? 'neutral' : team === game.localTeam ? 'own' : game.allied(team, game.localTeam) ? 'ally' : 'enemy'));
-    this.ring.visible = false;
-    this.ring.renderOrder = 60;
-    this.ring.frustumCulled = false;
+    this.ring = game.art.ring(team === NEUTRAL ? 'neutral' : team === game.localTeam ? 'own' : game.allied(team, game.localTeam) ? 'ally' : 'enemy');
     game.scene.add(this.ring);
   }
 
@@ -88,7 +63,7 @@ export abstract class Entity {
     this.selected = s;
     this.ring.visible = s && !this.dead;
     this.model.setSelected?.(s);
-    if (s && this.kind === 'unit') this.ring.geometry = unitRingGeometry();
+    if (s && this.kind === 'unit') this.game.art.shapeRing(this.ring);
   }
 
   distTo(x: number, z: number): number {

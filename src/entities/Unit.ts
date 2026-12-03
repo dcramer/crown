@@ -1,10 +1,7 @@
 import { Vec3 } from '../core/vec';
 import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
-import { notEnough } from '../ui/notices';
-import { Entity } from './Entity';
-import { newAnim, worldPos, type Anim } from './model';
-import { unitModel } from '../pixel/sprites';
+import { Entity, newAnim, type Anim } from './Entity';
 import type { PathPoint } from '../world/Pathfinder';
 import type { FlowField } from '../world/FlowField';
 import { N, TILE, tc, toTile } from '../world/GameMap';
@@ -20,7 +17,6 @@ import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
 
 const RIME_CASTER: SpellKey[] = [...FACTION_SPELLS.rime, 'consume'];
-import { leaveCorpse } from '../pixel/corpses';
 
 export type Order =
   | { type: 'idle' }
@@ -155,7 +151,7 @@ export class Unit extends Entity {
   constructor(game: Game, key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0) {
     // a Herald looks like one of their own workers to the side it walks among (view only: rules never read a model)
     const disguised = key === 'herald' && team !== NEUTRAL && !game.opts.spectate && !game.allied(team, game.localTeam);
-    super(game, team, faction, disguised ? unitModel('worker', game.players[game.localTeam].faction, game.localTeam) : unitModel(key, faction, team));
+    super(game, team, faction, disguised ? game.art.unit('worker', game.players[game.localTeam].faction, game.localTeam) : game.art.unit(key, faction, team));
     this.key = key;
     this.def = unitDef(faction, key);
     this.woods = walksWoods(faction, key);
@@ -820,7 +816,7 @@ export class Unit extends Entity {
     if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
     // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
-    worldPos(this.model.muzzle, tmp);
+    g.art.worldPos(this.model.muzzle, tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);
     else if (this.groundTarget) g.combat.launchGround(this, this.groundTarget.x, this.groundTarget.z, this.def.projectile, tmp, s.basic * rage, this.def.splash ?? 1);
   }
@@ -896,7 +892,7 @@ export class Unit extends Entity {
       }
       const lack = p.lacking(def.cost);
       if (lack) {
-        g.notify(this.team as Team, notEnough(p.faction, lack), 'warn');
+        g.herald.notEnough(this.team as Team, p.faction, lack);
         return this.idle();
       }
       p.spend(def.cost);
@@ -1013,7 +1009,7 @@ export class Unit extends Entity {
     this.cooldown = 1;
     // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
-    worldPos(this.model.muzzle, tmp);
+    g.art.worldPos(this.model.muzzle, tmp);
     g.combat.cast(this, o.spell, tmp, o.target ?? null, tx, tz);
     this.order = { type: 'idle' };
     this.guard.copy(this.pos);
@@ -1277,10 +1273,8 @@ export class Unit extends Entity {
     if (this.corpseT <= 0) {
       // the sim lets the dead go here; the drawn body lingers on the field, then leaves its bones (view only)
       const bones = this.def.domain === 'land' && this.key !== 'siege';
-      if (!this.game.opts.headless) {
-        const at = this.pos.clone();
-        leaveCorpse(this.game.scene, this.model.sprite!, bones ? () => this.game.fx.bones(at) : null);
-      } else if (bones) this.game.fx.bones(this.pos);
+      const at = this.pos.clone();
+      this.game.art.corpse(this.model, bones ? () => this.game.fx.bones(at) : null);
       this.dispose();
     }
   }

@@ -102,13 +102,17 @@ async function measure(base) {
       for (const ai of g.ais) wrap(ai, 'update', 'AI think');
       wrap(g.fog, 'update', 'fog');
       wrap(g, 'flowField', 'flow fields');
-      wrap(g.weather, 'frame', 'weather & lights');
-      wrap(g.fx, 'update', 'effects');
-      wrap(g.fx, 'view', 'effects');
-      wrap(g.terrain, 'update', 'terrain');
-      wrap(g.fogView, 'refresh', 'fog view');
+      // the drawing half lives on the view (render/GameView.ts) since the sim/view split; older builds kept it on the game
+      const v = g.view ?? g;
+      wrap(v.sky ?? g.weather, 'frame', 'weather & lights');
+      wrap(v.fx, 'update', 'effects');
+      wrap(v.fx, 'view', 'effects');
+      // the effects, sounds and paint the steps asked for, played back before the frame draws (core/outbox.ts)
+      wrap(g.outbox, 'drain', 'effects');
+      wrap(v.terrain, 'update', 'terrain');
+      wrap(v.fogView, 'refresh', 'fog view');
       wrap(g.hud, 'update', 'HUD & minimap');
-      wrap(g.sound, 'update', 'sound');
+      wrap(v.sound, 'update', 'sound');
       // a unit's pose for the frame (once a frame since the sprites were batched; inside the sim step before)
       const someUnit = g.entities.find((e) => e.kind === 'unit');
       if (someUnit) wrap(Object.getPrototypeOf(someUnit), 'draw', 'unit posing');

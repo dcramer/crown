@@ -193,7 +193,6 @@ export class Elms {
       e.damage(S.damage, u);
       if (seen || g.isVisible(e)) g.fx.magicBurst(e.aimPoint(tmp), MOON, 8);
     }
-    if (seen) g.weather.addLight(u.pos.x, u.pos.z, r * 2, 0.7, 0.8);
     if (seen) g.fx.starfall(u.pos.x, u.pos.z, r);
     return g.time < f.until;
   }
