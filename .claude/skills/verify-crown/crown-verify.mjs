@@ -1431,11 +1431,17 @@ const JOURNEYS = {
 
     // 3. a Drain spent on the Spawning Floe it lays out
     const drains = await page.evaluate(() => { const g = window.game, maw = g.players[0].buildings.find((b) => b.def.seat && !b.dead); return g.players[0].units.filter((u) => u.key === 'worker' && !u.dead && !u.hidden && u.order.type === 'idle' && u.distTo(maw.cx, maw.cz) < 24).map((u) => u.id); });
-    let p = await clearPoint(drains);
+    let p;
+    // the game runs between finding a clear point and clicking it, and a Drain may step off it: look again, as a player would
+    for (let tries = 0; tries < 3; tries++) {
+      p = await clearPoint(drains);
+      if (!p) break;
+      await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(200);
+      if (await page.evaluate(() => window.game.selection.some((e) => e.key === 'worker'))) break;
+    }
     j.expect(!!p, 'an idle Drain by the Maw stands clear enough to click');
-    const drainId = p.id;
-    await page.mouse.click(p.x, p.y);
-    await page.waitForTimeout(200);
+    const drainId = await page.evaluate(() => window.game.selection.find((e) => e.key === 'worker')?.id ?? 0);
     j.expect(await page.evaluate(() => window.game.selection.some((e) => e.key === 'worker')), 'a click on a Drain selects it');
     const spot = await page.evaluate(() => {
       const g = window.game, maw = g.players[0].buildings.find((b) => b.def.seat && !b.dead);
@@ -1471,10 +1477,19 @@ const JOURNEYS = {
     await cmd('Train Rimeling');
     await until('two Rimelings hatch from one larva', new Function(`return window.game.players[0].units.filter((u) => u.key === 'melee' && !u.dead).length >= ${r0 + 2}`), 40);
     await page.waitForTimeout(350);
-    p = await clearPoint(await page.evaluate(() => window.game.players[0].units.filter((u) => u.key === 'melee' && !u.dead).map((u) => u.id)));
-    j.expect(!!p, 'a Rimeling stands clear enough to click');
-    await page.mouse.click(p.x, p.y);
+    const rimes = await page.evaluate(() => window.game.players[0].units.filter((u) => u.key === 'melee' && !u.dead).map((u) => u.id));
+    p = await clearPoint(rimes);
+    if (p) await page.mouse.click(p.x, p.y);
+    else {
+      // they hatch into the knot of Drains at the Maw's lip: a player boxes them, and a box over an army and its workers takes just the army
+      const w = await drawn(page, rimes[0]);
+      await page.mouse.move(w.box.x0 - 4, w.box.y0 - 4);
+      await page.mouse.down();
+      await page.mouse.move(w.box.x1 + 4, w.box.y1 + 4, { steps: 4 });
+      await page.mouse.up();
+    }
     await page.waitForTimeout(250);
+    j.expect(await page.evaluate(() => window.game.selection.length > 0 && window.game.selection.every((e) => e.key === 'melee')), `a Rimeling is selected (${p ? 'clicked' : 'boxed out of the Drains'})`);
     j.expect(await has('Morph into Brineling'), 'a Rimeling offers Morph into Brineling');
     await cmd('Morph into Brineling');
     await ff(0.5);
