@@ -181,7 +181,7 @@ export class Plan {
       const foe = g.findTarget(c, 8 * TILE, true, true);
       if (!foe) continue;
       if (can('runes') && foe instanceof Unit && dhypot(foe.pos.x - c.pos.x, foe.pos.z - c.pos.z) < 7 * TILE) c.command({ type: 'cast', spell: 'runes', x: foe.pos.x, z: foe.pos.z });
-      // the Tuskborn's hexers send the flies, else borrow the dead back where the fighting is
+      // the Gnash's Blackened Hands send the flies, else borrow the dead back where the fighting is
       else if (can('plague')) c.command({ type: 'cast', spell: 'plague', x: foe.pos.x, z: foe.pos.z });
       else if (can('kesksloan')) c.command({ type: 'cast', spell: 'kesksloan', x: foe.pos.x, z: foe.pos.z });
       else if (can('blizzard')) c.command({ type: 'cast', spell: 'blizzard', x: foe.pos.x, z: foe.pos.z });

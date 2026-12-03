@@ -12,7 +12,7 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 
 **Keeps:** the Mammoth Tusker (the Great Tusker), the Tusla Coil (the Storm Totem, now on power), Kesk's Loan, the Rout, blood given back.
 **Drops:** Nightsight, night cover and the night bias in the AI (the night goes to the Night Elms); Gold Pits; Drudges as builders; walls (the Gnash raise no Palisade).
-**No healer and no anti-air tower, by design.** Nothing of theirs mends soldiers in the field, and neither the Coil nor the Obelisk hits fliers: Spearhurlers, Trappers and the Mammoth's howdah spears are their answer to the air. It's the C&C trade: a base that hits hard on the ground and has to be fed.
+**No healer and no anti-air tower, by design.** Nothing of theirs mends soldiers in the field, and neither the Coil nor the Obelisk hits fliers: Rocket Shoulders and the Mammoth's howdah spears are their answer to the air. It's the C&C trade: a base that hits hard on the ground and has to be fed.
 
 **Names**
 
@@ -31,6 +31,13 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 | Defences | Storm Totem · Spear Tower | **Tusla Coil · Obelisk of Night** | the coil · the obelisk |
 | Champion | The Old Tusk | **The Prophet Ruk** | the prophet who never stays dead |
 | Ultimate | Great Tusker | **Mammoth Tusker** | the mammoth tank |
+| Ranged | Spearhurler → Trapper | **Rocket Shoulder → Rocket Spotter** | the rocket soldier |
+| Siege | Skullflinger | **Hogtillery** | the artillery |
+| Caster | Hexer | **Blackened Hand** | the black hand |
+| Flier | Ember Drake | **Porca** | the orca |
+| Sapper | Blastkin | **Sabotusk** | the saboteur |
+| Scout | Skull Balloon | **Recon Bladder** | the recon bike |
+| Their buildings | Spear Yard · Hex Altar · Drake Roost | **Rocket Pit · Shrine of the Hand · Hellipad** | the helipad |
 
 **Counters:** hunt Hogvesters; burn blossoms; raid fields with cavalry, not foot; snipe Power Drums to darken the defences; kill the Yurt and its Yak and the base is frozen; fly over them; fire panics the Mammoth.
 
@@ -129,26 +136,34 @@ They came down from the Gnash because their own pools ran dry and their honoured
 ## Core mechanics (kept from the Tuskborn)
 
 1. **Blood given back.** A Gnash unit that lands a killing blow heals 10% of its health.
-2. **Necromancy.** Kesk's ledger of the fallen (`fallen` in `Tuskborn.ts`, one line in `Game.onDeath`) is a sim-side list in order of death, with ids counting up, kept for 40 s of game time. The summoned, the borrowed and the Wellwrought's wrought never enter it. The Hexer's first spell is **Kesk's Loan**: up to four corpses within 2.5 tiles, friend or foe, rise as **Borrowed Dead** (50 hp, 40 s).
+2. **Necromancy.** Kesk's ledger of the fallen (`fallen` in `Tuskborn.ts`, one line in `Game.onDeath`) is a sim-side list in order of death, with ids counting up, kept for 40 s of game time. The summoned, the borrowed and the Wellwrought's wrought never enter it. The Blackened Hand's first spell is **Kesk's Loan**: up to four corpses within 2.5 tiles, friend or foe, rise as **Borrowed Dead** (50 hp, 40 s).
 
-**Economy:** Bitterium (above), Spirit Wells as before. **Magic:** Hexers (Kesk's Loan, Bloodrage, Kesk's Flies), Stealth Boars (the Rune Trap).
+**Economy:** Bitterium (above), Spirit Wells as before. **Magic:** Blackened Hands (Kesk's Loan, Bloodrage, Kesk's Flies), Stealth Boars (the Rune Trap).
 
 ## Roster
+
+**The recast (the user's call, 2026-12-02).** The units the redesign left as Tuskborn take the homage too. Each keeps its slot and takes a sound-alike name and the role it nods to:
+- **Rocket Shoulder** (the rocket soldier): the ranged slot turns armour-breaker. Its reach goes from 3 to 5 and its shot from quick and light to slow and heavy (piercing 6 every 1.25 s, now 10 every 2 s, which is about the same damage a second), so it is what kills a Boar, a Tusker or a tank of anyone's. That is the only stat change: the role asked for it.
+- **Hogtillery** (artillery), **Blackened Hand** (the black hand), **Porca** (the orca), **Sabotusk** (the saboteur) and **Recon Bladder** (the recon bike) keep their stats and spells: the slot already did the job.
+- The buildings named for the old units follow: Rocket Pit, Shrine of the Hand, Hellipad. Their research follows too (Bitter Powder, Twice-Packed Rockets, Spotter Training, Heavier Shells, Bitterium Shells).
+- Their art waits for the art pass; until then they wear the Tuskborn sprites.
 
 | Key | Name | Role |
 |---|---|---|
 | `worker` | Drudge | Seeds blossoms, repairs, staffs Spirit Wells, captures broken foe buildings. Raises nothing else. |
 | `melee` | Conscript | Armour 1, Light (frail: blades and arrows bite ×1.15), trains 10% faster. |
-| `ranged` | Spearhurler → Trapper | 45 hp, range 3; hits fliers. |
+| `ranged` | Rocket Shoulder → Rocket Spotter | The armour-breaker: 45 hp, range 5, a slow heavy shot (piercing 10 every 2 s) that ignores armour; hits fliers. The Spotter Training upgrade adds the usual +1 range and +3 sight. |
 | `cavalry` | Tusk Rider → Stealth Boar | 100 hp, armour 3; unseen until it strikes once sworn. |
-| `siege` | Skullflinger | Range 7, splash 1.6. |
-| `caster` | Hexer | Kesk's Loan, Bloodrage, Kesk's Flies. |
+| `siege` | Hogtillery | Range 7, splash 1.6: shells a line from behind the Conscripts. |
+| `caster` | Blackened Hand | The Hand's zealot: Kesk's Loan, Bloodrage, Kesk's Flies. |
 | `hogvester` | Hogvester | Hauls Bitterium; holds no village. |
 | `camp` | Mobile Construction Yak | A packed Yurt; holds no village. |
-| `air`, `scout`, `sapper` | Ember Drake, Skull Balloon, Blastkin | Shared stats. |
+| `air` | Porca | The gunship, off the Hellipad. Shared stats. |
+| `sapper` | Sabotusk | Runs a charge into a building and goes up with it. Shared stats. |
+| `scout` | Recon Bladder | Sees far and spots the hidden. Shared stats. |
 | `borrowed` | Borrowed Dead | Raised corpses: 50 hp, 40 s, Light/Blade. |
 
-**Buildings.** Construction Yurt → Raven Tower → Temple of Gnash; Power Drum, Hand of Gnash, Bitterium Refinery, Bitter Blossom, Spirit Well, Spear Yard, Bloodforge, Boar Pens, Altar of Blood, Hex Altar, Drake Roost, Alchemist Den; the Tusla Coil and the Obelisk of Night. No walls.
+**Buildings.** Construction Yurt → Raven Tower → Temple of Gnash; Power Drum, Hand of Gnash, Bitterium Refinery, Bitter Blossom, Spirit Well, Rocket Pit, Bloodforge, Boar Pens, Altar of Blood, Shrine of the Hand, Hellipad, Alchemist Den; the Tusla Coil and the Obelisk of Night. No walls.
 
 ## Champion and ultimate
 

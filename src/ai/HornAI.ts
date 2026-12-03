@@ -24,7 +24,7 @@ export class HornPlan extends Plan {
 
   override mix(b: Building): [UnitKey, number][] {
     const out = super.mix(b);
-    // a screen of cheap bodies in front of a lot of spears: the spears do the killing (4–19 against the
+    // a screen of cheap bodies in front of a lot of Rocket Shoulders: the rockets do the killing (4–19 against the
     // Rimebound with the shared mix, 9–11 with this one)
     if (b.key === 'barracks') for (const o of out) if (o[0] === 'ranged') o[1] = 6;
     return out;

@@ -175,7 +175,7 @@ export function fallen(e: Entity) {
   l.list.push({ id: l.next++, x: e.pos.x, z: e.pos.z, t: g.time, used: false });
 }
 
-/** Kesk's Loan: the nearest fresh dead within `r` (world units) of the mark get up for the hexer. Returns how many rose. */
+/** Kesk's Loan: the nearest fresh dead within `r` (world units) of the mark get up for the caster. Returns how many rose. */
 export function kesksLoan(caster: Unit, x: number, z: number, r: number) {
   const g = caster.game;
   const near = ledger(g)

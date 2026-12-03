@@ -417,3 +417,19 @@ test('a hurt soldier mobbed by three of the Gnash runs home; mobbed by three lai
   assert.ok(mob(G, 'melee'), 'three Gnash soldiers rout a hurt foe');
   assert.ok(!mob(NEUTRAL, 'troll'), 'trolls are no Gnash: the lair rouses no rout');
 });
+
+test('the Rocket Shoulder breaks armour from five tiles: it shells a farm from beyond the old reach without closing in', () => {
+  const s = scenario();
+  // a clear strip: a Lionguard farm (armour 20) at one end, the Rocket Shoulder 4.6 tiles past its edge
+  const at = s.clearing(12, 3, s.home(0).x + 24 * TILE, s.home(0).z);
+  const farm = s.building('farm', 0, at.tx, at.tz);
+  const rocket = s.spawn('ranged', G, farm.cx + (farm.size / 2 + 4.6) * TILE, farm.cz);
+  assert.equal(rocket.name, 'Rocket Shoulder');
+  const hp0 = farm.hp;
+  s.order(G, [rocket], { type: 'attack', target: farm });
+  s.step(8);
+  assert.ok(farm.distTo(rocket.pos.x, rocket.pos.z) > 4 * TILE, 'it fires from where it stands, past the shared reach');
+  // piercing goes through armour: basic 3 against armour 20 alone would do the floor of 1 a blow
+  assert.ok(hp0 - farm.hp >= 3 * 5, `three or four blows of 5–10 land (lost ${hp0 - farm.hp})`);
+  s.dispose();
+});
