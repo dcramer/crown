@@ -16,6 +16,7 @@ import { Nell } from './Nell';
 import { Company } from './Company';
 import { ITEMS, type ItemKey } from './items';
 import { srand } from './rng';
+import { wonderTaken } from './Wonder';
 
 const tmp = new Vec3();
 
@@ -340,7 +341,10 @@ export class Companies {
     }
   }
 
-  /** The writ's paperwork (or a Gnash Drudge's): the building changes hands and keeps its damage. */
+  /**
+   * The writ's paperwork (or a Gnash Drudge's): the building changes hands and keeps its damage, its people's make
+   * (a hall stays a hall) and its vein's gold. The loser lets it go as at a death, the taker takes it up as at a build.
+   */
   seize(b: Building, team: Team, how = 'by writ') {
     const g = this.g;
     const was = g.players[b.team as Team];
@@ -348,9 +352,15 @@ export class Companies {
     if (i >= 0) was.buildings.splice(i, 1);
     const hp = b.hp / b.maxHp;
     b.queue = [];
+    b.releaseCrew();
     b.wither();
-    const nb = g.spawnBuilding(b.key, team, g.players[team].faction, b.tx, b.tz, true);
+    this.onDeath(b, null);
+    g.released(b);
+    const nb = g.spawnBuilding(b.key, team, b.faction, b.tx, b.tz, true);
     nb.hp = Math.max(1, nb.maxHp * hp);
+    nb.gold = b.gold;
+    g.joined(nb);
+    if (b.key === 'wonder') wonderTaken(b, nb);
     g.notify(team, `${nb.name} seized`, 'good');
     g.notify(was.team, `${b.name} seized ${how}`, 'bad');
   }

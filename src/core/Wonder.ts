@@ -37,6 +37,12 @@ export function wonderStood(b: Building) {
   announce(g, { x: b.cx, z: b.cz, text: `A Wonder stands. Raze it within ${m} minutes, or the Empire of Ages wins`, textFor: (t) => (g.allied(t, b.team) ? `Our Wonder stands. Hold it ${m} minutes and the war is ours` : `A Wonder stands. Raze it within ${m} minutes, or the Empire of Ages wins`), kind: 'warn', reveal: WONDER.hold, r: 8 });
 }
 
+/** Seized: the loser's clock stops (with no word of a fall, it stands), and the taker's starts. */
+export function wonderTaken(from: Building, to: Building) {
+  of(from.game).delete(from);
+  wonderStood(to);
+}
+
 /** The alliance whose Wonder has stood its time, or null. A razed one drops out (and every side hears it). */
 export function wonderWinner(g: Game): number | null {
   const m = stood.get(g);

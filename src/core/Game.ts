@@ -817,19 +817,22 @@ export class Game {
     }
     bloodBack(e, killer);
     fallen(e);
+    if (e instanceof Unit && e.key === 'councillor') shatter(this, e);
+    this.released(e);
+  }
+
+  /** It leaves its side, fallen or seized: the selection, the walls, the grid and each people's books let it go. */
+  released(e: Entity) {
     this.deselect(e);
     if (e instanceof Building && e.key === 'wall') this.refreshWalls(e.tx, e.tz);
     if (e instanceof Building) powerChanged(this, e);
-    if (e instanceof Unit && e.key === 'councillor') shatter(this, e);
     this.rime.onDeath(e);
     this.gnash.onDeath(e);
     for (const ai of this.ais) ai.onDeath(e);
   }
 
   onBuildingComplete(b: Building) {
-    powerChanged(this, b);
-    this.companies.company.built(b);
-    this.gnash.onBuilt(b);
+    this.joined(b);
     if (b.key === 'wonder') wonderStood(b);
     if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall') {
       const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
@@ -840,6 +843,13 @@ export class Game {
       this.sound.play('ready', b.pos);
       if (b.key !== 'wall') this.speak('built');
     }
+  }
+
+  /** A finished building joins its side, raised or seized: the grid, the Company's books and the Gnash's fields take it up. */
+  joined(b: Building) {
+    powerChanged(this, b);
+    this.companies.company.built(b);
+    this.gnash.onBuilt(b);
   }
 
   onUpgraded(b: Building) {
