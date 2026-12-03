@@ -217,7 +217,7 @@ export function colossusTick(u: Unit, dt: number) {
       const s = p.stats;
       const t = g.findTarget(u, (s.range + GALLERY.reach) * TILE + u.radius, true, true);
       if (!t) break;
-      loose.set(u.pos.x, u.pos.y + u.model.height * 0.8, u.pos.z);
+      loose.set(u.pos.x, u.pos.y + u.height * 0.8, u.pos.z);
       g.combat.launch(u, t, 'arrow', loose, (e) => g.combat.roll(p, e, s.basic, s.piercing), 0);
     }
   }

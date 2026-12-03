@@ -18,6 +18,7 @@ import { isFire } from '../core/fire';
 import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
+import { unitHeight, unitMuzzle } from '../core/stature';
 
 const RIME_CASTER: SpellKey[] = [...FACTION_SPELLS.rime, 'consume'];
 
@@ -167,7 +168,7 @@ export class Unit extends Entity {
     this.lastPos.copy(this.pos);
     // selection box hugging the sprite
     const bw = Math.max(1.4, this.def.radius * 2.2 + 0.2);
-    this.ring.scale.set(bw, Math.max(1.6, this.model.height + 0.3), 1);
+    this.ring.scale.set(bw, Math.max(1.6, this.height + 0.3), 1);
     this.sync(0);
   }
 
@@ -213,6 +214,13 @@ export class Unit extends Entity {
   }
   get hidden() {
     return this.inside !== null;
+  }
+  get height() {
+    return unitHeight(this.faction, this.key);
+  }
+  /** Where its shots and spells leave it. */
+  muzzle(out: Vec3) {
+    return out.set(this.pos.x, this.pos.y + unitMuzzle(this.faction, this.key), this.pos.z);
   }
   get moving() {
     return this.pathIdx < this.path.length;
@@ -819,9 +827,8 @@ export class Unit extends Entity {
     }
     // the Spout's jet scalds a whole line
     if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
-    // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
-    this.model.root.updateMatrixWorld(true);
-    g.art.worldPos(this.model.muzzle, tmp);
+    // where the shot is drawn from (flight time and the landing point come from where it stands, Combat)
+    this.muzzle(tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);
     else if (this.groundTarget) g.combat.launchGround(this, this.groundTarget.x, this.groundTarget.z, this.def.projectile, tmp, s.basic * rage, this.def.splash ?? 1);
   }
@@ -1018,9 +1025,8 @@ export class Unit extends Entity {
     this.attackT = 0;
     this.attackFor = null;
     this.cooldown = 1;
-    // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
-    this.model.root.updateMatrixWorld(true);
-    g.art.worldPos(this.model.muzzle, tmp);
+    // where the shot is drawn from (flight time and the landing point come from where it stands, Combat)
+    this.muzzle(tmp);
     g.combat.cast(this, o.spell, tmp, o.target ?? null, tx, tz);
     this.order = { type: 'idle' };
     this.guard.copy(this.pos);

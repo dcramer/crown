@@ -200,7 +200,7 @@ export class Input {
       const x0 = e.tx * TILE,
         x1 = (e.tx + e.size) * TILE,
         z1 = (e.tz + e.size) * TILE,
-        z0 = e.tz * TILE - Math.max(0, e.model.height - e.size * TILE) * 0.8;
+        z0 = e.tz * TILE - Math.max(0, e.height - e.size * TILE) * 0.8;
       if (p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1 && (!bb || e.tz > bb.tz)) bb = e;
     }
     // a unit behind a building (north of its front edge, a worker inside its works) is drawn under its art

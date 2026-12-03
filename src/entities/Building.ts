@@ -16,6 +16,7 @@ import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
 import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
 import { veinLook } from '../core/Veins';
+import { buildingHeight } from '../core/stature';
 
 export interface QueueItem {
   kind: 'unit' | 'research' | 'upgrade';
@@ -121,6 +122,9 @@ export class Building extends Entity {
   get radius() {
     return (this.size * TILE) / 2;
   }
+  get height() {
+    return buildingHeight(this.faction, this.key);
+  }
   get armor() {
     return this.def.armor;
   }
@@ -221,7 +225,7 @@ export class Building extends Entity {
 
   override aimPoint(out: Vec3, r: () => number = Math.random) {
     const S = this.size * TILE;
-    return out.set(this.cx + (r() - 0.5) * 0.6 * S, this.baseY + this.model.height * (0.2 + r() * 0.25), this.cz + (r() - 0.5) * 0.6 * S);
+    return out.set(this.cx + (r() - 0.5) * 0.6 * S, this.baseY + this.height * (0.2 + r() * 0.25), this.cz + (r() - 0.5) * 0.6 * S);
   }
 
   private get sprite() {
@@ -506,8 +510,6 @@ export class Building extends Entity {
     if (!t) return;
     const desired = datan2(t.pos.x - this.cx, t.pos.z - this.cz);
     this.turretYaw = rotateTowards(this.turretYaw, desired, 3 * dt);
-    const turret = this.model.muzzle;
-    if (turret.name === 'turret') turret.rotation.y = this.turretYaw;
     if (this.cooldown > 0 || Math.abs(angleDiff(this.turretYaw, desired)) > 0.3) return;
     // a Spillgate spends aether on every shot
     if (this.faction === 'well' && !drawShot(this)) return;
@@ -530,7 +532,7 @@ export class Building extends Entity {
       }
       return;
     }
-    tmp.set(this.cx, this.baseY + this.model.height * 0.85, this.cz);
+    tmp.set(this.cx, this.baseY + this.height * 0.85, this.cz);
     g.combat.launch(this, t, w.projectile, tmp, (e) => g.combat.roll(this, e, w.basic, w.piercing), w.splash ?? 0);
   }
 
@@ -555,7 +557,7 @@ export class Building extends Entity {
     this.boomT -= dt;
     if (this.boomT <= 0) {
       this.boomT = 0.25;
-      tmp.set(this.cx + rand(-0.45, 0.45) * this.size * TILE, this.baseY + rand(0.3, this.model.height * 0.6), this.cz + rand(-0.45, 0.45) * this.size * TILE);
+      tmp.set(this.cx + rand(-0.45, 0.45) * this.size * TILE, this.baseY + rand(0.3, this.height * 0.6), this.cz + rand(-0.45, 0.45) * this.size * TILE);
       g.fx.collapse(tmp, 0.8 + this.size * 0.3);
     }
     // the sprite crumbles: flicker out during the blasts

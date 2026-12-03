@@ -214,7 +214,7 @@ export class PowerOverlay {
         if (!this.off.has(b) && this.wasOn.has(b) && needsPower(b.key)) cut.push(b);
         // walls are many and small: the dimming says it, a mark over each would litter the line
         if (b.key === 'wall' || n >= MARKS) continue;
-        m4.makeTranslation(b.cx, b.baseY + b.model.height + 1.2, b.cz + b.size * TILE * 0.5 + 0.05);
+        m4.makeTranslation(b.cx, b.baseY + b.height + 1.2, b.cz + b.size * TILE * 0.5 + 0.05);
         this.marks.setMatrixAt(n++, m4);
       }
     }

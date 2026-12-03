@@ -9,8 +9,6 @@ import type { Anim } from './Entity';
 export interface Model {
   root: THREE.Group;
   body: THREE.Object3D;
-  height: number;
-  muzzle: THREE.Object3D;
   emitters: { obj: THREE.Object3D; kind: 'smoke' | 'fire' | 'magic' | 'steam' }[];
   animate: (dt: number, a: Anim) => void;
   setProgress?: (p: number) => void;
@@ -25,7 +23,7 @@ export interface Model {
 
 
 const at = new THREE.Vector3();
-/** Where a part of a model stands in the world (a muzzle, a chimney): drawing only, never a rule's input. */
+/** Where a part of a model stands in the world (a chimney): drawing only, never a rule's input. */
 function worldPos(o: THREE.Object3D, out: XYZ) {
   o.getWorldPosition(at);
   out.x = at.x;
@@ -56,7 +54,7 @@ export interface Art {
   shapeRing(ring: THREE.LineSegments): void;
   /** Leave a dead unit's sprite lying on the field; `done` runs when it fades. */
   corpse(model: Model, done: (() => void) | null): void;
-  /** Where a part of a model stands in the world (a muzzle, a chimney): drawing only, never a rule's input. */
+  /** Where a part of a model stands in the world (a chimney): drawing only, never a rule's input. */
   worldPos(o: THREE.Object3D, out: XYZ): XYZ;
 }
 
@@ -65,11 +63,10 @@ export const artBase = { worldPos };
 
 const bareModel = (): BuildingModel => {
   const root = new THREE.Group(),
-    body = new THREE.Object3D(),
-    muzzle = new THREE.Object3D();
-  root.add(body, muzzle);
+    body = new THREE.Object3D();
+  root.add(body);
   const nothing = () => {};
-  return { root, body, muzzle, height: 1.5, emitters: [], animate: nothing, setStage: nothing, setTint: nothing };
+  return { root, body, emitters: [], animate: nothing, setStage: nothing, setTint: nothing };
 };
 
 /** A headless game's art: bare transforms with no sprite, sheet or texture behind them. */
