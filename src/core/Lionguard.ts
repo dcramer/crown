@@ -170,7 +170,7 @@ export const BREACH = { fuse: 3, damage: 400 };
 // The Colossus of Saint Oswy
 
 /** Hands on the site at once (the first inside, the rest beside it; a Wonder takes fewer: WONDER.crew); its scaffold's share of the walker's health; its mending. */
-export const COLOSSUS = { crew: 8, scaffold: 0.25, mend: 4, mendR: 5 };
+export const COLOSSUS = { crew: 8, scaffold: 0.25 };
 const crews = new WeakMap<Building, { t: number; n: number }>();
 
 /** Only one Colossus (walking or rising) per side. */
@@ -226,8 +226,8 @@ const light = (e: Entity) => e.kind === 'unit' && e.hp < CLAWS.hp;
 /** Its ley core's cyan (Well.ts AETHER, which this module can't import: Well imports the entities). */
 const CLAW_GLOW: [number, number, number] = [1.1, 4.2, 4.6];
 
-/** Those who fight beside the Colossus mend; walls it walks into fall; its claws crush; its gallery of longbowmen shoots. */
-export function colossusTick(u: Unit, dt: number) {
+/** Walls the Colossus walks into fall; its claws crush; its gallery of longbowmen shoots. */
+export function colossusTick(u: Unit) {
   const g = u.game;
   if (g.time >= (clawed.get(u) ?? 0)) {
     const t = g.findTarget(u, CLAWS.reach * TILE + u.radius, false, true, light);
@@ -257,12 +257,6 @@ export function colossusTick(u: Unit, dt: number) {
       loose.set(u.pos.x, u.pos.y + u.height * 0.8, u.pos.z);
       g.combat.launch(u, t, 'arrow', loose, (e) => g.combat.roll(p, e, s.basic, s.piercing), 0);
     }
-  }
-  // the Council's Colossus mends nothing: its people pay for every repair through the flow
-  if (u.faction === 'well') return;
-  for (const e of g.spatial.near(u.pos.x, u.pos.z, COLOSSUS.mendR * TILE + 2)) {
-    if (e === u || e.dead || e.kind !== 'unit' || !g.allied(e.team, u.team) || e.hp >= e.maxHp || e.distTo(u.pos.x, u.pos.z) > COLOSSUS.mendR * TILE) continue;
-    e.hp = Math.min(e.maxHp, e.hp + COLOSSUS.mend * dt);
   }
 }
 

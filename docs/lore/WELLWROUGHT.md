@@ -112,7 +112,6 @@ Tech and magic: few elite machines on a ley power grid (`DESIGN-v2`).
 | `air` | **Kite Engine** | A bronze-ribbed kite with a ley-fed lamp, flown off a tether. |
 | `scout` | **Sounding Kite** | A small kite for reading the ley from above. Sees what hides. |
 | `sapper` | **Burst Cistern** | A cistern built to fail. It walks to the wall and does. |
-| *homage* | **The Drawer** *(planned)* | A slow tank-construct that fills at ley stones and storm puddles and walks the aether home. Raid it. |
 
 Buildings: Wellhouse → Undercroft → Council Seat (the seat of the grid), Conduit, Cistern (their
 ley well), Sluice Works (their mine works), Wrighting Floor, Mason's Lodge, Bronze Kiln, Strider

@@ -527,7 +527,7 @@ export class Unit extends Entity {
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
     if (this.key === 'golem') foundryTick(this, dt);
     if (this.key === 'tusker') tuskerTick(this, dt);
-    else if (this.key === 'colossus') colossusTick(this, dt);
+    else if (this.key === 'colossus') colossusTick(this);
     // (the Empire's Monks sing the Friar's hymn)
     else if (this.key === 'caster' && this.faction === 'crown') hymnTick(this);
     // a Hogvester left idle goes back to its round

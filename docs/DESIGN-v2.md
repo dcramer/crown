@@ -11,7 +11,7 @@ Status: **decisions recorded below** (2026-12-01). It supersedes the open questi
 - **Monsters guard what's worth taking** (2026-12-01): besides lairs, packs guard the contested villages, the far ley stones and the richest veins. A guarded village can't be claimed while its guards live.
 - **Veins run dry** (2026-12-01, RTS-GAPS #14): gold veins hold a finite amount, as in Warcraft II. See "Veins run dry" below.
 - **A third faction, also asymmetric** (2026-12-01): the Thornwild, now built.
-- **One classic RTS per people** (2026-12-01): each people plays as a recognisable homage to one game, with names that are sound-alikes of it: the Rimeswarm (StarCraft), the Brotherhood of the Gnash (Command & Conquer), the Night Elms (Warcraft III), the Supreme Council (Supreme Commander), the Empire of Ages (Age of Empires) and the Company of Zeroes (Company of Heroes). The Gnash alone build from a Construction Yurt sidebar; the Wonder is the Empire's own win (the shared Crown Well stays parked); Starfell is the Night Elms' ultimate. See [factions/README.md](factions/README.md#the-redesign-one-classic-rts-per-people-approved-2026-12-01).
+- **One classic RTS per people** (2026-12-01): each people plays as a recognisable homage to one game, with names that are sound-alikes of it: the Rimeswarm (StarCraft), the Brotherhood of the Gnash (Command & Conquer), the Night Elms (Warcraft III), the Supreme Council (Supreme Commander), the Empire of Ages (Age of Empires) and the Company of Zeroes (Company of Heroes). The Gnash alone build from a Construction Yurt sidebar; the Wonder is the Empire's own win (the shared Crown Well it replaced is cut, 2026-12-02); Starfell is the Night Elms' ultimate. See [factions/README.md](factions/README.md#the-redesign-one-classic-rts-per-people-approved-2026-12-01).
 - **At least six peoples** (2026-11-30), each with one or two ultimates that parody a classic RTS, and parody as a layer across the game. See [docs/factions/](factions/README.md).
 
 ## The six peoples
@@ -50,13 +50,7 @@ Each people's own homages are in its file under [docs/factions/](factions/README
   *Built:* `Sites.tendVillages` tends every capturable site; placement is `map.ruins` from mapgen; art in `src/pixel/hero/ruins.ts`.
 - **The Sunder's eel** (Dune's sandworm). Something big lives in the river. When more than 12 units stand in ford tiles at once, ripples show for 5 s, then it takes whoever is still in the water (up to 4). Ford in small groups, or quickly. *Built:* `src/core/Eel.ts`.
 - **The sheep that had enough** (the Warcraft II easter egg). Selecting the same sheep 10 times in a few seconds sends a `pester` command; the sheep pops in a puff of wool and the notice reads "That sheep had had enough." It harms no one. *Built:* `src/core/Sheep.ts`.
-- **The Crown Well**, far future (Age of Empires' Wonder and Northgard's lore victory). Raise a well over the Crown at the river's heart and hold it for 10 minutes against a countdown everyone can see. *Hooks only, not built.* When it is built:
-  - **Site:** mapgen and realm add `map.crown` (one 4×4 site at the river's heart, the Ring's lake shore on three or more sides), placed from the layout like every other site. The multiplayer session owns that.
-  - **Data:** a `crownwell` building in defs (buildable only on that site, very costly, long to raise, high hp, not capturable), and its name and line from `docs/lore/`.
-  - **Rule:** one module, `src/core/CrownWell.ts`, ticked from `Sites.tick` like the Pedlar and the eel. Raising one, and its completion, go through `announce()` (`src/core/announce.ts`) with `reveal`, so every side sees it. A completed well starts a 10-minute hold; razing it stops the clock, and a new well starts over.
-  - **Win:** `Game.checkEnd` asks `CrownWell` for a winning alliance before its standing-sides test. That is the only change to the win rule.
-  - **View:** the countdown reads from `CrownWell` in the HUD's top bar (fx-hud's), and the minimap marks the site.
-  - **AI:** `src/ai/neutralsAI.ts` sends every army at a foe's well and starts one only when well ahead. Determinism gets a staged case that raises a well and plays out the clock.
+- **The Crown Well** is cut (2026-12-02, decision 21): the Empire's Wonder took its place as the held-site win.
 
 ### Flavour (owner: each people's builder; codex and tooltips via fx-hud)
 
@@ -82,7 +76,7 @@ Each people's own homages are in its file under [docs/factions/](factions/README
 
 ## The peoples (superseded)
 
-The original two-people sketch (Red Alert's Allies and Soviets, with Waygate, Doom Comet and Bloodrage Drum superweapons and a shared ley power grid) is superseded. The superweapons are out by decision; Wardstones, Storm Totems, Lanterns, Nightsight, Necromancy, Heralds, the Lion Knight, the Colossus and the Great Tusker live on in [lionguard.md](factions/lionguard.md) and [tuskborn.md](factions/tuskborn.md); the power grid became the Wellwrought's ([wellwrought.md](factions/wellwrought.md)).
+The original two-people sketch (Red Alert's Allies and Soviets, with Waygate, Doom Comet and Bloodrage Drum superweapons and a shared ley power grid) is superseded. The superweapons are out by decision. The six peoples as built, each a homage to one classic RTS, are in [factions/README.md](factions/README.md): the matrix, the supply table, champions and ultimates, and the decisions of 2026-12-02. The power grid is the Supreme Council's ([wellwrought.md](factions/wellwrought.md)); the Colossus is theirs too, and the Ward Generator.
 
 ## Building: Red Alert's sidebar, inside a build radius
 
@@ -97,7 +91,7 @@ The sidebar is what makes Red Alert feel fast, and it fits scale: less worker ba
 
 ## Map-wide twists (our own gimmicks)
 
-- **Day and night** (built): night shortens sight. With Lanterns versus Nightsight, the clock becomes faction strategy: the Tuskborn raid at night, the Lionguard push by day.
+- **Day and night** (built): night shortens sight. The night belongs to the Night Elms alone (2026-12-02, decision 1): Shademeld hides them anywhere they stand still after dark. Lanterns, Nightsight and Sun's Watch are gone.
 - **Ley storms**: every so often a storm sweeps the map. Spells cost half and wells pay double, but towers misfire. It's announced a minute ahead.
 - **Monster lairs**: neutral camps (trolls, wyverns) guard the richest veins and relics. Clearing one drops a relic: a one-off power such as a free Waygate, a scroll of fireballs, or a banner that adds a morale aura.
 - **Bridges can be burned** (and rebuilt by engineers), so the river crossings become decisions.
@@ -133,7 +127,7 @@ The user's call on RTS-GAPS #14 (2026-12-01): every gold vein holds a finite amo
 - **Seen.** Selecting a vein shows the gold left. Selecting a works shows the gold left and about how many minutes it lasts at its crew, in amber once thin.
 - **The peoples:**
   - **Thornwild groves** feed on a vein's life, not its ore: a grove pays while the vein beside it (or the works on it, anyone's) holds gold, and takes none of it. A grove beside a spent vein starves until replanted. Groves by ley stones pay aether as before. (Measured: groves that drained the vein too killed Thornwild veins twice as fast, and they lost 1–24 to several peoples. Groves that kept paying beside a spent vein evened the Thornwild out but made them an endless income, the pattern the one-levy tax removed.)
-  - **Wellwrought** aether (ley wells, the pools of a storm, Drawers) is untouched. Only gold runs dry.
+  - **Supreme Council** Energy (Cisterns, Fabricate, a storm's pay) is untouched. Only gold runs dry; a Mark II Mass Exactor pays half again and drains its vein as fast.
   - **Free Companies** bounty is untouched. A vein gives up gold at the same pace whoever works it, so a Claim, paying 22% less, wastes the rest. (Measured: with veins lasting 22% longer for them, the yield penalty that balances bounty vanished, and they won 22–3 and 24–3.)
   - **Rimebound** rime and their sky-trickle of aether are untouched.
   - **Hall tax** stays as a trickle so a mined-out side is poor, not dead, but it is **one levy a side** (8 gold a second, from its best seat), not one a hall. Measured: with veins running dry, the Wellwrought AI (whose supply comes from halls, having no farms) raised ten halls and lived on 80 gold a second of tax, winning 29 of 32 against the Lionguard, Tuskborn and Rimebound.
