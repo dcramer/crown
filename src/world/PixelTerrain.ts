@@ -22,7 +22,8 @@ const GRASS = [
   [0x6aac5c, 0x7cc06a, 0x88d07a, 0x9ade8a],
 ];
 /** Dry sward, ochre-olive, and lush sward, a cooler green: the meadow's sub-materials (dark→light). */
-const DRY = [0x5e8448, 0x6c9850, 0x7aaa58, 0x88b462];
+// (dry by hue, near the base by value: an eighth darker, it read at 1× as broad stains across every field)
+const DRY = [0x67914f, 0x78a859, 0x86bb61, 0x97c86d];
 // (close to the base value: a sward a third darker read as a stain or a stray building shadow)
 const LUSH = [0x569860, 0x62ac6c, 0x6ec078, 0x7ccc84];
 /** Trodden earth, dark→light. */
