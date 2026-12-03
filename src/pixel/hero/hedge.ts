@@ -1,6 +1,7 @@
 /**
- * The Thornwild's Bramble Hedge (wall): living briar on its tile, running out along each link to its
- * neighbours (1 N, 2 E, 4 S, 8 W). Grown, not laid (docs/lore/THORNWILD.md). It is a low bank of
+ * The Night Elms' Bramble Hedge (wall): living briar on its tile, running out along each link to its
+ * neighbours (1 N, 2 E, 4 S, 8 W). Grown, not laid. Night leaf on silvered thorn-wood, a moon blossom here and
+ * there (docs/factions/ART-BIBLE.md §3: their green is the dusk's, their light the moon's). It is a low bank of
  * thorny canes arched over one another in tiers, wider than tall, pale thorns along its crown (a round
  * knot with crossed stakes read as a rabbit or a cabbage). The arches repeat every 8px, so a run of
  * tiles joins without a seam.
@@ -8,11 +9,16 @@
 import { Pix, hash2, vnoise } from '../Pix';
 
 const INK = 0x171717;
-/** Bramble leaf, light for a hedge: the screen grade darkens greens hard, and a darker one sank to a black row. */
-export const LEAF = [0x445634, 0x607848, 0x7e985c, 0x9cb474, 0xbcc6a2];
-/** The canes: weathered thorn-wood, lit along their backs (green enough that the team swap leaves them). */
-const CANE = [0x2a2018, 0x4a3a2a, 0x6c5840, 0x8e7656, 0xa8916c];
-const THORN = [0x9c947c, 0xd0c8aa];
+/**
+ * Night leaf, a dusk blue-green lifted for a hedge (the screen grade darkens hard, and the Night Elms' tree-crown
+ * ramp sank to a black row); under the team swap's saturation, so blue sides leave it alone.
+ */
+export const LEAF = [0x323c40, 0x46545a, 0x5e6e72, 0x788a8a, 0x98a8a2];
+/** The canes: silvered thorn-wood, lit along their backs. */
+export const CANE = [0x262019, 0x3a3028, 0x544838, 0x6e6250, 0x8a7e6a];
+/** Silver thorns, and the moon blossoms set among the leaves. */
+export const THORN = [0x8c8a96, 0xc8c2d0];
+const BLOSSOM = [0xb4a6ea, 0xe6e0fa];
 
 /** One cane arched from its feet at (x0,y0) to (x0+w,y0), `h` high at its crown; `round` < 1 domes it. */
 export type Arch = [x0: number, y0: number, w: number, h: number, round?: number];
@@ -69,6 +75,13 @@ export function briar(q: Pix, arches: Arch[], seed: number, keep: (x: number, y:
       else q.set(x, y, THORN[1]);
     }
   });
+  // a moon blossom on the lit leaf now and then, a pale core over a lavender petal
+  for (let y = 1; y < q.h - 1; y++)
+    for (let x = 1; x < q.w - 1; x++)
+      if (q.col(x, y) === LEAF[3] && hash2(x, y, seed + 9) < 0.05) {
+        q.set(x, y, BLOSSOM[1]);
+        q.set(x, y + 1, BLOSSOM[0]);
+      }
 }
 
 /** Ink a layer's silhouette and lay it over `p`. */

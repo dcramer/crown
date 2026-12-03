@@ -49,7 +49,7 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 
 **Economy:** Entangled Veins worked by Whisps (dry); Wellsprings plus Whisps in the woods for aether; Moonwells for supply.
 **Counters:** push by day with detectors; fire (an uprooted ancient takes double); kill Whisps in the woods; open ground; rush the Priestess while she channels.
-**AI plan:** Whisps to the woods near home; uproot ancients to defend against a rush and root them after; waves at nightfall from Shademeld lines; Starfell on a clump of six or more, with the Warden waking trees beside it; Detonate among foe casters; the hurt to a Moonwell; gold put by for the Priestess.
+**AI plan:** Whisps to the woods near home; uproot ancients to meet a rush or a raid, or to mend by eating a tree, and root them after; waves at nightfall from Shademeld lines; Starfell on a clump of five or more (three with her aether full), with the Warden waking trees beside it; Detonate among foe casters; the hurt to a Moonwell; gold put by for the Priestess.
 **Art:** the Whisp (a soft light mote with a trail); walking ancients from the Old Rowan art; a Moonwell pool that dims as it empties; the Priestess on a pale great-cat; Starfell streaks; a Shademeld silhouette.
 
 ## Inspiration
@@ -119,12 +119,12 @@ What each mechanic does in the code:
 **The AI** (`WildPlan`, minimal hooks for the AI-design session):
 - Rests a few Whisps (two, one more every five minutes, up to ten) in trees within 13 tiles of the hall, training a spare Whisp for it once the army is going.
 - Waits in a deep wood between the homes; strikes outnumbered (0.62× the foe), at 0.47× after dark, and holds a wave that is ready within 80 s of nightfall.
-- A rush at home (four or more foe soldiers within 16 tiles of the seat): uproots the Ancient of Woes or a Prosecutor near the seat, up to two walking, to fight there; roots them again once it's gone. A hurt ancient eats a tree.
-- Puts the Priestess's 2000 gold by once the Tree of Grudges stands (`reserve`), trains her as soon as the aether is there, and calls Starfell on six or more foes in reach. The Warden keeps by her while her stars are ready and wakes the wood beside the fall.
+- Uproots when walking pays, up to two walking: a rush at home (four or more foe soldiers within 16 tiles of the seat) brings out the Ancient of Woes or a Prosecutor near the seat; an ancient a raid is hitting (two or more foes beside it) steps out to fight; one under 45% with no foe within 15 tiles and trees beside it uproots to eat one (one a minute), walking up to six tiles to the tree. Each roots again where it stands once its foes have gone.
+- Puts the Priestess's 2000 gold by once the Tree of Grudges stands (`reserve`), trains her as soon as the aether is there, and calls Starfell on five or more foes in reach, or three once her aether is full (she shoots from five tiles back, so six inside her stars seldom happens); with the Warden a short walk off (9 to 24 tiles) she holds the stars up to 6 s while the Warden comes. The Warden keeps by her while her stars are ready and wakes the wood beside the fall.
 - Raises the Green Warden; druids entangle, mend and wall off as before.
 - A push that sets out after dark leaves from the Shademeld line it held in the wood. After dark, a Sentinel or Hauntress closing on a foe stops just out of reach and stands 3 s to meld, so its first shots come from the shade, then goes on.
 - Soldiers under 60% health, out of the fight and not out on a push, walk to the nearest Moonwell with light left, up to six at a time.
-- Once the foe fields casters, one Whisp walks a few tiles behind the army. It, or any idle Whisp within 30 tiles, runs in and Detonates where a burst is worth a Whisp: a summoned thing counts one, aether a sixtieth a point (a champion or caster with 60 aether is enough).
+- Once the foe fields a caster, one Whisp walks a few tiles behind the army while it pushes: an idle one, else one out of a crew (late on, every hand is at work). The economy leaves it alone (`Plan.errand`). It, or any idle Whisp within 30 tiles, runs in and Detonates where a burst is worth a Whisp: a summoned thing counts one, aether a sixtieth a point (a champion or caster with 60 aether is enough).
 - Druids of the Clause take bear shape when a foe is within 5 tiles; a bear shifts back to meld only at night, idle, 20 s after its last wound and with no foe within 12 tiles.
 - With more than 800 aether banked, rests no Whisps in the trees, claims and crews no more Wellsprings, and moves the Wellsprings' Whisps to veins with room (`aetherWanted`): its gold can't follow that much aether out, so the hands go to gold.
 - Raises the Ancient of Wynd once it has seen three foe fliers, and Hippogriffs while they fly.

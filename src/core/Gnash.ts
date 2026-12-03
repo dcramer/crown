@@ -449,7 +449,7 @@ export class Gnash {
     if (c.t !== t || g.time - c.last > 0.25) {
       c.t = t;
       c.at = 0;
-      if (g.isVisible(b)) g.fx.magicBurst(tmp.set(b.cx, b.baseY + 3, b.cz), [0.66, 0.48, 0.82], 6);
+      if (g.isVisible(b)) g.fx.obeliskCharge(b);
     }
     c.last = g.time;
     c.at += dt;

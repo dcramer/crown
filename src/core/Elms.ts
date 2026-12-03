@@ -28,11 +28,10 @@ export const ELMS = {
 
 const WHISP_AETHER = defineUsage({ id: 'whisps.aether', about: 'aether Whisps drew resting in the trees', people: 'wild', after: 10, min: 30 });
 const BEARS = defineUsage({ id: 'bears.shifted', about: 'Druids of the Clause shifted into bear shape', people: 'wild', after: 15, min: 0.5 });
-const DETONATED = defineUsage({ id: 'whisps.detonated', about: 'Whisps detonated', people: 'wild', after: 20, min: 0.1 });
+const DETONATED = defineUsage({ id: 'whisps.detonated', about: 'Whisps detonated', people: 'wild', after: 12, min: 0.1 });
 const WITH_WARDEN = defineUsage({ id: 'starfell.warden', about: 'Starfells called with the Green Warden beside her', people: 'wild', after: 20, min: 0.1 });
 const STARFELL = defineUsage({ id: 'starfell.called', about: 'Starfells called', people: 'wild', unit: 'priestess', after: 20, min: 0.25 });
 
-const MOON: [number, number, number] = [1.4, 2.2, 4];
 const tmp = new Vec3();
 
 interface Fall {
@@ -146,12 +145,12 @@ export class Elms {
       if (e.def.lifetime) e.wither();
       else if (e.mana > 0) {
         e.mana = 0;
-        if (g.isVisible(e)) g.fx.magicBurst(e.aimPoint(tmp), MOON, 6);
+        if (g.isVisible(e)) g.fx.moonBurst(e.aimPoint(tmp), 6);
       }
     }
     count(g, w.team, DETONATED);
     w.aimPoint(tmp);
-    if (g.isVisible(w)) g.fx.magicBurst(tmp, MOON, 22);
+    if (g.isVisible(w)) g.fx.detonate(tmp);
     w.hp = 0;
     w.dead = true;
     w.setSelected(false);
@@ -183,7 +182,7 @@ export class Elms {
     }
     for (const ai of g.ais) if (ai.player.team === u.team) ai.onTrained(n);
     if (into === 'bear') count(g, u.team as Team, BEARS);
-    if (g.isVisible(n)) g.fx.magicBurst(n.aimPoint(tmp), MOON, 10);
+    if (g.isVisible(n)) g.fx.moonBurst(n.aimPoint(tmp), 10);
     // gone without dying: no corpse, no kill
     u.hp = 0;
     u.dead = true;
@@ -245,7 +244,7 @@ export class Elms {
     for (const e of g.spatial.query(u.pos.x, u.pos.z, r + 2)) {
       if (!(e instanceof Unit) || e.dead || e.hidden || e.key === 'critter' || g.allied(e.team, u.team) || e.distTo(u.pos.x, u.pos.z) > r) continue;
       e.damage(S.damage, u);
-      if (seen || g.isVisible(e)) g.fx.magicBurst(e.aimPoint(tmp), MOON, 8);
+      if (seen || g.isVisible(e)) g.fx.moonBurst(e.aimPoint(tmp), 8);
     }
     if (seen) g.fx.starfall(u.pos.x, u.pos.z, r);
     return g.time < f.until;

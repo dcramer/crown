@@ -3,7 +3,8 @@ import { unitFrames } from './sprites';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { P } from './palette';
 import { crownTownHall } from './hero';
-import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER } from './dollUnits';
+import { figure, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER } from './dollUnits';
+import { empireDoll } from './empireUnits';
 import { teamed } from './mw';
 import { boulderStamps, bushStamps, stumpStamps } from './props';
 import { treeStamps, woodStamps } from './trees';
@@ -46,7 +47,7 @@ export function pixelPreview(container: HTMLElement) {
     return r;
   };
   if (q.has('doll')) {
-    for (const [name, spec, team] of [['footman', FOOTMAN, 0], ['serf', SERF, 0], ['longbow', LONGBOWMAN, 0], ['magus', MAGUS, 0], ['sapper', SAPPER, 0], ['marauder', MARAUDER, 1], ['drudge', DRUDGE, 1], ['spear', SPEARHURLER, 1], ['hexer', HEXER, 1], ['blastkin', BLASTKIN, 1], ['tusk', TUSK_RIDER, 1]] as const) {
+    for (const [name, spec, team] of [['militia', empireDoll('melee', 0)!, 0], ['villein', empireDoll('worker', 0)!, 0], ['longbow', empireDoll('longbow', 0)!, 0], ['monk', empireDoll('caster', 0)!, 0], ['sapper', SAPPER, 0], ['marauder', MARAUDER, 1], ['drudge', DRUDGE, 1], ['spear', SPEARHURLER, 1], ['hexer', HEXER, 1], ['blastkin', BLASTKIN, 1], ['tusk', TUSK_RIDER, 1]] as const) {
       const r = row(name);
       for (const v of ['down', 'side', 'up'] as const) for (let i = 0; i < 2; i++) r.appendChild(teamed(figure(spec, v, 'walk', i), team).toCanvas(0, scale));
       for (const v of ['down', 'side'] as const) for (let i = 0; i < 3; i++) r.appendChild(teamed(figure(spec, v, 'attack', i), team).toCanvas(0, scale));
@@ -162,8 +163,6 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('crown', 'ranged', 0),
     unit('crown', 'worker', 0),
     unit('crown', 'cavalry'),
-    unit('horn', 'melee', 0),
-    unit('horn', 'cavalry'),
     unit('crown', 'siege'),
     unit('rime', 'melee', 0),
     unit('rime', 'worker', 0),
@@ -189,6 +188,8 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('wild', 'ancient'),
     // the Supreme Council: the wrought, Ashlar's suit and the Colossus (councilUnits.ts)
     ...(['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'golem', 'councillor', 'colossus'] as UnitKey[]).map((k) => unit('well', k, 0)),
+    // the Brotherhood of the Gnash (gnash/units.ts)
+    ...(['worker', 'melee', 'ranged', 'sapper', 'caster', 'oldtusk', 'cavalry', 'siege', 'tusker', 'air', 'scout'] as UnitKey[]).map((k) => unit('horn', k, ['cavalry', 'siege', 'tusker', 'air', 'scout'].includes(k) ? 2 : 0)),
     // the Company of Zeroes: a squad of Triflemen man by man, Pikeneers, the Arbalest Team, the crewed guns
     4,
     ...[0, 1, 2, 3, 4].map((i) => unit('coin', 'melee', i % 2 ? 1 : 0, 'm' + i)),
@@ -211,6 +212,9 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     bld('crown', 'farm'),
     bld('crown', 'hall'),
     bld('horn', 'farm'),
+    bld('horn', 'barracks'),
+    bld('horn', 'hall'),
+    bld('horn', 'cannontower'),
     bld('crown', 'barracks'),
     bld('rime', 'barracks'),
     bld('rime', 'hall'),

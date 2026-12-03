@@ -9,7 +9,7 @@ import { canAssist } from '../core/Assist';
 import { PowerOverlay, gridWhy } from './PowerOverlay';
 import { Building } from '../entities/Building';
 import { notEnough } from './notices';
-import { BUILDING_NAMES, ageSteps, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
+import { BUILDING_NAMES, buildingName, ageSteps, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import { N, TILE } from '../world/GameMap';
@@ -771,7 +771,7 @@ export class Input {
     const n = this.lineOk.filter((ok) => ok).length;
     const gold = def.cost.gold * n,
       oil = def.cost.oil * n;
-    const text = `${n} × ${BUILDING_NAMES[p.faction].wall} · ${gold} gold${oil ? ` · ${oil} aether` : ''}`;
+    const text = `${n} × ${buildingName(p.faction, LINE, p.researched)} · ${gold} gold${oil ? ` · ${oil} aether` : ''}`;
     ctx.font = "600 14px 'Alegreya Sans', sans-serif";
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';

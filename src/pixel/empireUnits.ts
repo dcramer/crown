@@ -29,6 +29,8 @@ const HAIR = [0x2a1e16, 0x3e2c1e, 0x584030, 0x6e5440];
 const MAIL = [0x34363a, 0x50545a, 0x6e7278, 0x8e9296];
 /** Plate, the Imperious Age's: brighter and cleaner than the line's steel. */
 const PLATE = [0x4a4e54, 0x767c84, 0xa4aab0, 0xc8ccca];
+/** The Militia's cudgel: pale knotted ash, so it shows against the gambeson. */
+const CUDGEL = [0x6a5038, 0x8e7050, 0xae9068, 0xc8ae84];
 const STRAW = [0x6e5e34, 0x8e7c48, 0xae9a5e, 0xc8b478];
 const WICKER = [0x4e3c22, 0x6e5634, 0x8e7248, 0xa88c5e];
 const ROPE = [0x5e5440, 0x7a6e54, 0x968a6c, 0xb0a484];
@@ -54,9 +56,9 @@ const mattock: [Part, Part, Part] = [
 ];
 /** The Militia's cudgel: a knotted club, iron-studded. */
 const club: [Part, Part, Part] = [
-  P(1, 8, '.oo', 'ooo', 'oio', 'ooo', '.d.', '.d.', '.d.', '.d.', '.d.'),
-  P(1, 4, '....ooo', '...oooi', '...oo..', '..d....', '.d.....', 'd......'),
-  P(0, 1, '.....ooo', 'ddddoooi', '.....oo.'),
+  P(1, 9, '.oo.', 'oooo', 'oioo', 'oooi', '.oo.', '.d..', '.d..', '.d..', '.d..', '.d..'),
+  P(1, 4, '....ooo.', '...ooioo', '...oooo.', '..d.oo..', '.d......', 'd.......'),
+  P(0, 1, '.....oo..', 'ddddooooi', '.....oioo', '......oo.'),
 ];
 /** The Man-at-Arms' arming sword. */
 const sword: [Part, Part, Part] = [
@@ -155,7 +157,7 @@ const VILLEIN: FigureSpec = {
 // ---------------------------------------------------------------------------
 // The Militia line: one man re-equipped every Age
 
-const LINE_MATS: Mats = { a: R.leather, s: R.skin, f: HAIR, c: QUILT, t: R.team, b: R.leather, l: R.cloth, h: R.steel, m: MAIL, w: R.steel, d: R.wood, o: R.wood, g: R.gold, i: R.iron, p: PLATE };
+const LINE_MATS: Mats = { a: R.leather, s: R.skin, f: HAIR, c: QUILT, t: R.team, b: R.leather, l: R.cloth, h: R.steel, m: MAIL, w: R.steel, d: R.wood, o: CUDGEL, g: R.gold, i: R.iron, p: PLATE };
 
 const MILITIA: FigureSpec = {
   mats: LINE_MATS,
@@ -267,11 +269,11 @@ const ARCHER_CASTLE: FigureSpec = {
     side: P(3, 5, '.hh....', 'hhhhh..', 'hhhhhh.', 'mmmssks', 'mmmssss', '.mmmss.'),
   },
   torso: {
-    down: P(5, 0, '.bbbbbbbb.', 'bbbttttbbb', 'bBbttttbBb', 'bbbttttbbb', 'ssiiiiiiss', '.mmttttmm.'),
-    up: P(5, 0, '.bbbbbbbb.', 'bbbbbbbbbb', 'bBbttttbBb', 'bbbttttbbb', 'ssiiiiiiss', '.mmmmmmmm.'),
-    side: P(3, 0, '.bbbb..', 'bbtttb.', 'bBtttb.', '.btttb.', '.iiiii.', '.mttt..'),
+    down: P(5, 0, '.mbbbbbbm.', 'mbbbttbbbm', 'bBbbttbbBb', 'bbbbttbbbb', 'ssiiiiiiss', '.mmmmmmmm.'),
+    up: P(5, 0, '.mbbbbbbm.', 'mbbbbbbbbm', 'bBbbbbbbBb', 'bbbbbbbbbb', 'ssiiiiiiss', '.mmmmmmmm.'),
+    side: P(3, 0, '.mbbb..', 'mbbttb.', 'bBbttb.', '.bbttb.', '.iiiii.', '.mmmm..'),
   },
-  arm: P(0, 4, 'bb', 'bb', 'cc', 'cc', 'ss'),
+  arm: P(0, 4, 'mm', 'bb', 'bb', 'bb', 'ss'),
 };
 
 /** The Imperious Age's: a brimmed sallet, a mail shirt under a long team surcoat. */
@@ -279,14 +281,14 @@ const ARCHER_IMPERIOUS: FigureSpec = {
   ...ARCHER,
   mats: { ...ARCHER_MATS, l: MAIL, h: R.steel },
   head: {
-    down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.mksskm.', '.mssssm.', '..mmmm..'),
-    up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.mmmmmm.', '..mmmm..'),
-    side: P(3, 5, '.hhhh...', 'hhhhhh..', 'hhhhhhhh', '.mmmsks.', '.mmmsss.', '..mmmm..'),
+    down: P(4, 7, '....tt..', '...tt...', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.mksskm.', '.mssssm.', '..mmmm..'),
+    up: P(4, 7, '....tt..', '...tt...', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.mmmmmm.', '..mmmm..'),
+    side: P(3, 7, '.tt.....', 'tt.t....', '.hhhh...', 'hhhhhh..', 'hhhhhhhh', '.mmmsks.', '.mmmsss.', '..mmmm..'),
   },
   torso: {
-    down: P(5, 0, '.mmmmmmmm.', 'mmttttttmm', 'mMttggttMm', 'mmttttttmm', 'ssbbbbbbss', '.tttttttt.'),
-    up: P(5, 0, '.mmmmmmmm.', 'mmttttttmm', 'mMttttttMm', 'mmttttttmm', 'ssbbbbbbss', '.tttttttt.'),
-    side: P(3, 0, '.mmmm..', 'mmtttt.', 'mMtttt.', '.mtttt.', '.bbbbb.', '.tttt..'),
+    down: P(5, 0, '.mmmmmmmm.', 'tttttttttt', 'tttwwtttTt', 'ttwwwwtttt', 'tTtwwtttTt', 'ssgggggggs', 'tttttttttt'),
+    up: P(5, 0, '.mmmmmmmm.', 'tttttttttt', 'tttttttttt', 'tttttttttt', 'tTttttttTt', 'ssgggggggs', 'tttttttttt'),
+    side: P(3, 0, '.mmmm..', 'ttttttt', 'ttwwttt', 'twwwwtt', 'tTwwttt', '.ggggg.', 'ttttt..'),
   },
   arm: P(0, 4, 'mm', 'mm', 'mm', 'mm', 'ss'),
 };
@@ -352,6 +354,9 @@ const MONK: FigureSpec = {
   weapon: crook,
 };
 const MONK_RELIC: FigureSpec = { ...MONK, pack: RELIC };
+/** Singing the Hymn of Turning: the crook lifted high, a ring of light over the bare tonsure. */
+const MONK_HYMN: FigureSpec = { ...MONK, weapon: [crook[1], crook[1], crook[1]], halo: [0xb89a50, 0xe8d088, 0xfff0c0] };
+const MONK_HYMN_RELIC: FigureSpec = { ...MONK_HYMN, pack: RELIC };
 
 // ---------------------------------------------------------------------------
 // Horsemen
@@ -486,6 +491,8 @@ export const EMPIRE_LOOKS: Partial<Record<UnitKey, { look: number; name: string 
   caster: [
     { look: 0, name: 'Monk' },
     { look: 1, name: 'Monk with a relic' },
+    { look: 2, name: 'Monk singing the Hymn' },
+    { look: 3, name: 'Monk singing, with a relic' },
   ],
   cavalry: [
     { look: 1, name: 'Scout Cavalry' },
@@ -512,7 +519,8 @@ export function empireDoll(k: UnitKey, look: number): FigureSpec | null {
     case 'longbow':
       return LONGBOWMAN;
     case 'caster':
-      return look ? MONK_RELIC : MONK;
+      // (look bit 1: a relic on his back; bit 2: singing)
+      return [MONK, MONK_RELIC, MONK_HYMN, MONK_HYMN_RELIC][look & 3];
     case 'cavalry':
       return [SCOUT, SCOUT, KNIGHT, CAVALIERISH, PALADIN][Math.min(4, look)];
     case 'lionknight':
@@ -589,15 +597,40 @@ const BOX = ['iiiiiii', 'esesese', 'eeeeeee', 'esesese', 'iiiiiii'];
  */
 type Pose = 0 | 1 | 2 | 3 | 4 | 5;
 
-/** Profile, facing right; throws to the right. The ground line is row 37. */
-function side(pose: Pose, wheel: number): Doll {
+/**
+ * A three-quarter turn of the profile: the long axis shortened and sloped (`slope` rows per column, down toward the
+ * front when it comes at the viewer), the far side's frame lifted off the near one by `far`, the arm between them.
+ */
+type Quarter = { slope: number; far: [number, number] };
+function warp(g: Grid, q: Quarter | null, depth: 0 | 0.5 | 1): Part {
+  if (!q) return g.part();
+  const out = new Grid();
+  const ox = Math.round(q.far[0] * depth),
+    oy = Math.round(q.far[1] * depth);
+  for (let y = 0; y < T; y++)
+    for (let x = 0; x < T; x++) {
+      const ch = g.g[y][x];
+      if (ch !== '.') out.dot(Math.round(T / 2 + (x - T / 2) * 0.78) + ox, y + Math.round((x - T / 2) * q.slope) + oy, ch);
+    }
+  return out.part();
+}
+
+/** Profile, facing right; throws to the right. The ground line is row 37. With `q`, the same turned a quarter. */
+function side(pose: Pose, wheel: number, q: Quarter | null = null): Doll {
   const d = new Doll(T, T);
   const m = ENGINE;
   const back = new Grid();
-  // the far wheels and the far upright
-  back.stamp(7, 31, WHEEL[1 - wheel]).stamp(27, 31, WHEEL[wheel]);
+  // the far wheels, the far rail of the bed and the far upright
+  back.stamp(7, 31, WHEEL[1 - wheel]).stamp(27, 31, WHEEL[wheel]).fill(2, 33, 36, 2, 'e');
   if (pose >= 1 && pose <= 4) back.line(13, 34, 20, 10, 'd', 2).line(28, 34, 21, 10, 'd', 2);
-  d.put(back.part(), 0, 0, far(m), 0);
+  d.put(warp(back, q, 1), 0, 0, far(m), 0);
+  // turned, the bed shows its deck and the cross-ties between the rails
+  if (q) {
+    const deck = new Grid();
+    deck.fill(4, 33, 32, 1, 'e');
+    for (const x of [4, 14, 24, 34]) deck.fill(x, 33, 1, 2, 'd');
+    d.put(warp(deck, q, 0.5), 0, 0, m, 0.5);
+  }
 
   // the throwing arm about the pivot at (21, 11)
   const arm = new Grid();
@@ -632,7 +665,7 @@ function side(pose: Pose, wheel: number): Doll {
     arm.line(5, 30, 20, 25, 'd', 2).line(22, 24, 33, 28, 'd').stamp(19, 23, ['.p.', 'pp.', '.pp']);
     arm.stamp(28, 32, BOX);
   }
-  d.put(arm.part(), 0, 0, m, 1);
+  d.put(warp(arm, q, 0.5), 0, 0, m, 1);
 
   // the near frame: the long bed on its axles, the upright and its raking brace, the axle-block at the pivot
   const f = new Grid();
@@ -651,14 +684,14 @@ function side(pose: Pose, wheel: number): Doll {
     f.line(12, 32, 22, 27, 'd', 2);
     f.stamp(2, 35, ['d.tt', 'dttt', '.t.t']);
   }
-  d.put(f.part(), 0, 0, m, 2);
+  d.put(warp(f, q, 0), 0, 0, m, 2);
 
   // the near wheels
   const w = new Grid();
   w.stamp(5, 31, WHEEL[wheel]);
   if (pose === 5) w.stamp(26, 36, ['.ddddddd.', 'ddd.dddd.']);
   else w.stamp(28, 31, WHEEL[1 - wheel]);
-  d.put(w.part(), 0, 0, m, 3);
+  d.put(warp(w, q, 0), 0, 0, m, 3);
   return d;
 }
 
@@ -712,24 +745,25 @@ const SETS: FrameSet[] = [
   { action: 'die', n: 3 },
 ];
 
+/** The diagonals: coming toward the viewer the front dips and the far side shows above-right; going away, above-left. */
+const TOWARD: Quarter = { slope: 0.15, far: [3, -3] };
+const AWAY: Quarter = { slope: -0.15, far: [-3, -3] };
+
 function trebuchet(team: number, look: number): MWFrames {
   const rest: Pose = look >= 2 ? 2 : look === 1 ? 1 : 0;
-  const draw = (D: (typeof DIR8)[number], pose: Pose, wheel = 0) => (D === 'left' || D === 'right' ? side(pose, wheel) : end(pose, wheel, D === 'down')).render({ flat: true });
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
-    const tilt = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
-    const fx = (p: Pix) => {
-      const q = tilt ? foreshorten(p, tilt) : p;
-      return teamed(D === 'left' ? flipX(q) : q, team);
-    };
-    const row: Pix[] = [fx(draw(D, rest))];
+    const q = dir === 1 || dir === 7 ? TOWARD : dir === 3 || dir === 5 ? AWAY : null;
+    const draw = (pose: Pose, wheel = 0, d = D) => (d === 'left' || d === 'right' ? side(pose, wheel, q) : end(pose, wheel, d === 'down')).render({ flat: true });
+    const fx = (p: Pix) => teamed(D === 'left' ? flipX(p) : p, team);
+    const row: Pix[] = [fx(draw(rest))];
     // it rolls packed, its wheels turning
-    for (let i = 0; i < 4; i++) row.push(fx(draw(D, 0, i % 2)));
+    for (let i = 0; i < 4; i++) row.push(fx(draw(0, i % 2)));
     // cocked, thrown, swung through, hauled back
-    for (const p of [3, 4, 2, 3] as Pose[]) row.push(fx(draw(D, p)));
+    for (const p of [3, 4, 2, 3] as Pose[]) row.push(fx(draw(p)));
     const body = row[0];
-    const wreck = fx(draw(D === 'up' || D === 'down' ? 'right' : D, 5));
+    const wreck = fx(draw(5, 0, D === 'up' || D === 'down' ? 'right' : D));
     row.push(tint(buckle(body, 0.85), 0.92, 14), tint(wreck, 0.95), tint(wreck, 0.8));
     frames.push(row);
   }
@@ -740,19 +774,50 @@ export function empireEngine(k: UnitKey, team: number, look: number): MWFrames |
   return k === 'siege' ? trebuchet(team, look) : null;
 }
 
-/** A profile seen a quarter turned (as siege.ts turns its engines): narrowed about its centre, the far half a pixel
- * higher turned toward the camera, lower turned away. */
-function foreshorten(src: Pix, tilt: number): Pix {
-  const out = new Pix(src.w, src.h);
-  const cx = src.w / 2;
-  for (let y = 0; y < src.h; y++)
-    for (let x = 0; x < src.w; x++) {
-      const sx = Math.round(cx + (x - cx) / 0.82);
-      const sy = y + (x < cx - 2 ? tilt : 0);
-      if (sx < 0 || sy < 0 || sx >= src.w || sy >= src.h) continue;
-      const v = src.px[sy * src.w + sx];
-      if (v) out.px[y * src.w + x] = v;
-    }
-  return out;
+/** The Trebuchet's portrait (pixel/busts.ts): its three-quarter view in the pose of its look, cut to 32 square on the bottom edge. */
+export function empireEngineBust(team: number, look: number): Pix[] {
+  const row = trebuchet(team, look).frames[1];
+  return (look ? [row[0], row[0]] : [row[1], row[2]]).map((src) => {
+    let x0 = src.w,
+      x1 = -1,
+      y1 = -1;
+    for (let y = 0; y < src.h; y++)
+      for (let x = 0; x < src.w; x++)
+        if (src.px[y * src.w + x]) {
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+          y1 = y;
+        }
+    const out = new Pix(32, 32);
+    const ox = Math.round(16 - (x0 + x1 + 1) / 2),
+      oy = 31 - y1;
+    for (let y = 0; y < 32; y++)
+      for (let x = 0; x < 32; x++) {
+        const sx = x - ox,
+          sy = y - oy;
+        if (sx >= 0 && sy >= 0 && sx < src.w && sy < src.h) out.px[y * 32 + x] = src.px[sy * src.w + sx];
+      }
+    return out;
+  });
 }
 
+/**
+ * A carried relic's light: the casket's grille brightened and a sparse ring of pale gold round it, uninked, so it
+ * reads as light spilling rather than more gold (frames already in team colours; the relic is the only GLOW).
+ */
+export function relicLight(fr: MWFrames): MWFrames {
+  const lit = new Set(GLOW);
+  for (const row of fr.frames)
+    for (const p of row) {
+      const src = p.px.slice();
+      for (let y = 0; y < p.h; y++)
+        for (let x = 0; x < p.w; x++) {
+          const v = src[y * p.w + x];
+          if (!lit.has(v)) continue;
+          if (v === GLOW[2] || v === GLOW[3]) p.px[y * p.w + x] = 0xfff8d8;
+          for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [-1, -2], [1, -2], [-2, -1], [2, -1]])
+            if ((x + dx + y + dy) % 2 === 0 && x + dx >= 0 && x + dx < p.w && y + dy >= 0 && !src[(y + dy) * p.w + x + dx]) p.px[(y + dy) * p.w + x + dx] = GLOW[1];
+        }
+    }
+  return fr;
+}

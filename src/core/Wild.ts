@@ -16,7 +16,8 @@ import { count, defineUsage } from './usage';
 import { datan2, dhypot } from './dmath';
 
 
-const tmp = new Vec3();
+const tmp = new Vec3(),
+  tmp2 = new Vec3();
 const GREEN: [number, number, number] = [1.2, 4, 0.9];
 
 /** Trees within `r` tiles of a footprint's edge. */
@@ -138,7 +139,6 @@ export function eatTree(u: Unit, x: number, z: number, r: number) {
 
 /** A Hauntress's glaive leaps on from its target `leaps` times, to a foe within `reach` tiles, keeping `keep` of its bite each leap. */
 export const GLAIVE = { leaps: 2, reach: 2.5, keep: 0.6 };
-const MOON: [number, number, number] = [1.4, 2.2, 4];
 
 /** After the blow on `t` lands, the glaive leaps to the nearest foe it hasn't just struck, weaker each time. */
 export function moonGlaive(u: Unit, t: Entity, basic: number, piercing: number) {
@@ -160,7 +160,7 @@ export function moonGlaive(u: Unit, t: Entity, basic: number, piercing: number) 
     }
     if (!next) break;
     next.damage(g.combat.roll(u, next, basic * k, piercing * k), u);
-    if (g.isVisible(next)) g.fx.magicBurst(next.aimPoint(tmp), MOON, 5);
+    if (g.isVisible(next) || g.isVisible(at)) g.fx.glaiveLeap(at.aimPoint(tmp), next.aimPoint(tmp2));
     prev = at;
     at = next;
   }

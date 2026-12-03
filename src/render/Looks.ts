@@ -21,6 +21,7 @@ import { STRIKES } from '../pixel/hero/strike';
 import { campLoad } from '../pixel/campWagon';
 import { PACK } from '../core/Companies';
 import type { Effects } from '../fx/Effects';
+import { rooting, rootingFx, shiftFx } from './elmsLook';
 import type { UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model } from './model';
 import { PPU } from './Renderer';
@@ -146,9 +147,14 @@ export class Looks {
     // edge, grey-green on grey-green; a light fade keeps the cue and the figure)
     // (not a flyer: drawn high over open ground, its veil read as a see-through glitch in battle reviews)
     // (a Night Elm in Shademeld at 0.78: the unit shader rims it in lavender, unitBatch.ts)
-    m.sprite!.opacity = u.concealed && u.def.domain !== 'air' && u.team === g.localTeam && !g.opts.spectate ? (u.faction === 'wild' ? 0.78 : 0.8) : 1;
+    const veiled = u.concealed && u.def.domain !== 'air' && u.team === g.localTeam && !g.opts.spectate;
+    // (a Stealth Boar flickers between 0.61 and 0.69, where unitBatch.ts rims it in Bitterium ash)
+    const boar = veiled && u.faction === 'horn' && u.key === 'cavalry';
+    m.sprite!.opacity = !veiled ? 1 : u.faction === 'wild' ? 0.78 : boar ? 0.65 + 0.04 * Math.sin(performance.now() / 70 + u.id * 1.7) : 0.8;
     if (!m.root.visible) return;
+    if (boar && Math.random() < dt * 4) this.fx.magicMote(u.aimPoint(at), 'horn');
     if (u.rootedUntil > g.time && Math.random() < dt * 6) this.fx.magicMote(u.pos, 'wild');
+    shiftFx(g, this.fx, u, dt);
     if ((u.frozenUntil > g.time ? 8 : u.chillUntil > g.time ? u.chill : 0) * dt > Math.random()) this.fx.magicMote(u.pos, 'rime');
     if (u.bloodrageUntil > g.time && Math.random() < dt * 8) this.fx.rageMote(u.aimPoint(at));
   }
@@ -206,13 +212,18 @@ export class Looks {
     const vis = g.isVisible(b);
     // a vein's look follows what is left in it and a Moonwell's pool dims as its store empties, as last seen
     const p = b.progress;
-    const st: Stage = !b.built ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage;
+    // (a Night Elm ancient rooting again stands as itself, not a seed mound: elmsLook.ts)
+    const st: Stage = !b.built && !rooting(g, b) ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage;
     if (st !== l.stage) m.setStage((l.stage = st));
     m.animate(dt, b.anim);
+    if (vis) rootingFx(g, this.fx, b, m.body, dt);
     if (!b.built || !vis) return;
     // broken timbers and stones pile up as the building takes damage
     const hpf = b.hp / b.maxHp;
     const soot = b.neutral || b.key === 'wall' ? 1 : hpf < 0.25 ? 0.78 : hpf < 0.55 ? 0.9 : 1;
+    // a Gnash defence short of power gives off no light, only a dead sputter (gnashFx.ts)
+    const silent = b.faction === 'horn' && g.gnash.silent(b);
+    if (b.faction === 'horn' && (b.key === 'guardtower' || b.key === 'cannontower') && m.emitters.length) this.fx.gnash.frame(b, this.art.worldPos(m.emitters[0].obj, at), dt, silent);
     if (soot !== l.soot) {
       l.soot = soot;
       m.setTint(soot);
@@ -225,7 +236,7 @@ export class Looks {
     l.emitT -= dt;
     if (l.emitT <= 0) {
       l.emitT = 0.15;
-      if (b.faction !== 'well' || powered(b))
+      if ((b.faction !== 'well' || powered(b)) && !silent)
         for (const e of m.emitters) {
           this.art.worldPos(e.obj, at);
           if (e.kind === 'smoke') this.fx.chimney(at);
@@ -271,7 +282,8 @@ export function unitLook(u: Unit): number {
     case 'cavalry':
       return r.has('paladin') ? 4 : Math.max(1, ageSteps(r));
     case 'caster':
-      return carriesRelic(g, u) ? 1 : 0;
+      // a relic on his back, and singing the Hymn (Lionguard.ts `hymnOn`)
+      return (carriesRelic(g, u) ? 1 : 0) | (u.hymnOn ? 2 : 0);
     case 'siege': {
       // packed while it rolls, the frame raised as it stands, the weight hung once it may throw (Unit `unlimber`)
       const still = g.time - u.stillAt;
