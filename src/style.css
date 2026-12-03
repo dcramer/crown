@@ -549,8 +549,7 @@ canvas.cur-build {
 .sel-side .bar {
   margin: 0 2px;
 }
-.carry,
-.cargo {
+.carry {
   color: var(--dim);
 }
 .carry b {
@@ -566,15 +565,13 @@ canvas.cur-build {
 .buff {
   color: #ff8a70;
 }
-.queue,
-.cargo {
+.queue {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.queue > img,
-.cargo > img {
-  /* the 64×64 icon at 1× (cargo: 32×32 at 2×) */
+.queue > img {
+  /* the 64×64 icon at 1× */
   width: 64px;
   height: 64px;
   image-rendering: pixelated;

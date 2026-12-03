@@ -425,10 +425,6 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
       if (site) g.apply(0, orderCmd(serfs, { type: 'build', key: 'colossus', tx: site.tx, tz: site.tz }));
     }
     const hexer = g.players[1].units.find((u) => !u.dead && u.key === 'caster');
-    // once the Colossus has risen, two longbowmen climb into its gallery; later it lets them down
-    const colossus = g.players[0].units.find((u) => !u.dead && u.key === 'colossus');
-    if (g.frameNo === 3300 && colossus) g.apply(0, orderCmd(g.players[0].units.filter((u) => !u.dead && u.key === 'ranged').slice(0, 2), { type: 'board', transport: colossus }));
-    if (g.frameNo === 6000 && colossus) g.apply(0, orderCmd([colossus], { type: 'unload', x: colossus.pos.x, z: colossus.pos.z }));
     const monk = g.players[0].units.filter((u) => !u.dead && u.key === 'caster').at(-1),
       marauder = g.players[1].units.find((u) => !u.dead && u.key === 'melee');
     if (g.frameNo === 150 && monk && marauder) g.apply(0, orderCmd([monk], { type: 'cast', spell: 'convert', target: marauder }));

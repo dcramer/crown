@@ -545,7 +545,7 @@ export class Effects {
   }
 
   /**
-   * A blow softened by a Wardstone's dome (Lionguard.ts `wardstoned`): a patch of hex light flares on the
+   * A blow softened by a Wardstone's dome (Ward.ts `wardstoned`): a patch of hex light flares on the
    * dome's surface over the spot, and the ring on the ground brightens.
    */
   wardFlare(stone: Building, at: XYZ) {
