@@ -18,7 +18,7 @@ export type Skill = 'doublepay' | 'dirty' | 'ledger' | 'charge' | 'watch' | 'las
 export const SKILLS: Record<Skill, { name: string; desc: string; spell?: SpellKey; max: number }> = {
   doublepay: { name: 'Double Pay', desc: 'Allies near her strike faster and earn double bounty for a while. Longer with each rank.', spell: 'doublepay', max: 3 },
   dirty: { name: 'Dirty Fighting', desc: 'A foe she strikes misses its next blow (its next two, then three, at higher ranks).', max: 3 },
-  ledger: { name: 'Ledger Mind', desc: 'Soldiers trained within eight tiles of her start at Iron rank (Bronze rank at the third).', max: 3 },
+  ledger: { name: 'Ledger Mind', desc: 'Soldiers trained within eight tiles of her start with a chevron (two at the third).', max: 3 },
   charge: { name: 'Mounted Charge', desc: 'She rides down a foe up to six tiles off and stuns it (longer with each rank).', spell: 'charge', max: 3 },
   watch: { name: 'Hire Watch', desc: 'Arbalests answer her whistle and fight for 45 seconds (two, then three, then four).', spell: 'watch', max: 3 },
   last: { name: 'Last Contract', desc: 'For ten seconds nothing that fights beside her can fall below 1 health. Learned at level 10.', spell: 'last', max: 1 },

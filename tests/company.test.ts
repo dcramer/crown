@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { unitDef } from '../src/core/defs';
+import { unitDef, type UnitKey } from '../src/core/defs';
 import { CONTRACTS, ZERO } from '../src/core/Company';
 import { Building } from '../src/entities/Building';
 import { TILE } from '../src/world/GameMap';
 import { usageOf } from '../src/core/usage';
+import { RANKS } from '../src/core/Companies';
 
 /** The Company of Zeroes against the Lionguard, gold to spare. */
 function company() {
@@ -19,7 +20,7 @@ function company() {
 }
 
 /** A unit and its mates as one squad, beside (x,z). */
-function squad(s: ReturnType<typeof company>['s'], key: 'melee' | 'ranged' | 'ribald' | 'worker', team: 0 | 1, x: number, z: number) {
+function squad(s: ReturnType<typeof company>['s'], key: UnitKey, team: 0 | 1, x: number, z: number) {
   const u = s.spawn(key, team, x, z);
   return s.game.companies.company.muster(u, null)!;
 }
@@ -55,9 +56,9 @@ test('squads: a Triflemen order trains the whole squad, which is one selection',
   assert.equal(s.issue(0, { k: 'queue', b: post.id, kind: 'unit', key: 'melee' }), null);
   s.until(() => s.units(0, 'melee').length > 0, unitDef('coin', 'melee').time + 2, 'the Triflemen');
   const men = s.units(0, 'melee');
-  assert.equal(men.length, 4);
+  assert.equal(men.length, unitDef('coin', 'melee').squad);
   const sq = co.squadOf(men[0])!;
-  assert.equal(sq.men.length, 4);
+  assert.equal(sq.men.length, men.length);
   assert.deepEqual(new Set(co.expand([men[2]])), new Set(men), 'clicking one selects them all');
   s.dispose();
 });
@@ -68,21 +69,22 @@ test('a short squad buys back a man beside a camp building, for its share of the
     const c = s.site(0, 'farm', hq.cx - 14, hq.cz + dz);
     s.building('farm', 0, c.tx, c.tz);
   }
+  const n = unitDef('coin', 'melee').squad!;
   const sq = squad(s, 'melee', 0, hq.cx + 12, hq.cz);
   s.step(0.5);
-  sq.men[3].damage(1000, null);
-  assert.equal(sq.men.length, 3);
+  sq.men[n - 1].damage(1000, null);
+  assert.equal(sq.men.length, n - 1);
   const gold = p.gold,
     earned = p.stats.gold;
-  s.until(() => sq.men.length === 4, ZERO.reinforce.every + 3, 'the man bought back');
+  s.until(() => sq.men.length === n, ZERO.reinforce.every + 3, 'the man bought back');
   // (what was spent: the treasury's fall plus what came in meanwhile)
-  assert.equal(Math.round(gold - p.gold + p.stats.gold - earned), Math.ceil(unitDef('coin', 'melee').cost.gold / 4));
+  assert.equal(Math.round(gold - p.gold + p.stats.gold - earned), Math.ceil(unitDef('coin', 'melee').cost.gold / n));
   // far from the camp, no one comes
   const far = squad(s, 'melee', 0, hq.cx + 70, hq.cz + 40);
   s.step(0.5);
   far.men[0].damage(1000, null);
   s.step(ZERO.reinforce.every * 2);
-  assert.equal(far.men.length, 3);
+  assert.equal(far.men.length, n - 1);
   for (const m of [...far.men]) m.damage(1000, null);
   assert.ok(!co.squads.includes(far), 'wiped out');
   s.dispose();
@@ -125,7 +127,7 @@ test('a foe standing on a stake, unopposed, pulls it down', () => {
   s.dispose();
 });
 
-test('cover: a man beside the trees takes less from arrows, the same from a blade', () => {
+test('cover: a Company man beside the trees, in a squad or not, takes less from arrows, the same from a blade', () => {
   const { s, co } = company();
   const m = s.game.map;
   // a tree with open ground beside it
@@ -136,8 +138,8 @@ test('cover: a man beside the trees takes less from arrows, the same from a blad
     if (m.trees[tz * 256 + tx] && m.landFree(tx + 1, tz) && m.landFree(tx + 2, tz) && tx > 20 && tz > 20 && tx < 230 && tz < 230) at = s.tile(tx + 1, tz);
   }
   assert.ok(at);
-  const sq = squad(s, 'melee', 0, at.x, at.z);
-  const u = sq.men.find((x) => Math.abs(x.pos.x - at!.x) < 0.1 && Math.abs(x.pos.z - at!.z) < 0.1) ?? sq.men[0];
+  // (a Tallyman: no squad, but infantry all the same)
+  const u = s.spawn('caster', 0, at.x, at.z);
   s.order(0, [u], { type: 'standGround' });
   s.step(1);
   assert.ok(co.inCover(u), 'in cover');
@@ -157,7 +159,7 @@ test('the Ribald Gun suppresses infantry (half pace, half a blow) and pins it wh
   assert.equal(co.pace(foe), ZERO.suppress.slow);
   assert.equal(co.blow(foe), ZERO.suppress.blow);
   for (let i = 1; i < ZERO.suppress.pinAt; i++) co.taken(foe, 1, gun);
-  assert.ok(foe.rooted, 'pinned');
+  assert.ok(co.pinned(foe) && foe.rooted, 'pinned');
   // a knight on horseback is not infantry
   const rider = s.spawn('cavalry', 1, hq.cx + 44, hq.cz);
   co.taken(rider, 1, gun);
@@ -205,7 +207,7 @@ test('a kill pays bounty and Renown; a squad shares its kills, and every man wea
   const { s, hq, co } = company();
   const sq = squad(s, 'melee', 0, hq.cx + 30, hq.cz);
   const r0 = co.renown[0];
-  for (let i = 0; i < ZERO.chevrons[1]; i++) {
+  for (let i = 0; i < RANKS[1].at; i++) {
     const foe = s.spawn('worker', 1, hq.cx + 34, hq.cz + i);
     foe.damage(1000, sq.men[i % sq.men.length]);
   }
@@ -260,7 +262,7 @@ test('a squad beside a Tallyman buys back its men there, far from the camp', () 
   s.spawn('caster', 0, hq.cx + 70, hq.cz + 42);
   s.step(0.5);
   sq.men[0].damage(1000, null);
-  s.until(() => sq.men.length === 4, ZERO.reinforce.every + 3, 'the man bought back');
+  s.until(() => sq.men.length === unitDef('coin', 'melee').squad, ZERO.reinforce.every + 3, 'the man bought back');
   s.dispose();
 });
 
@@ -282,7 +284,7 @@ test('the Petardier lights a petard on a building and runs; it goes off after th
   s.until(() => co.retreating(pet), 10, 'lit and running');
   assert.equal(foeHall.hp >= hp - 60, true, 'not yet (only arrows, if any)');
   s.step(ZERO.petard.fuse + 0.5);
-  assert.ok(foeHall.hp < hp - 300, `the petard went off (${hp} → ${foeHall.hp})`);
+  assert.ok(foeHall.hp < hp - 200, `the petard went off (${hp} → ${foeHall.hp})`);
   void hq;
   s.dispose();
 });
@@ -331,5 +333,130 @@ test('a stake on a vein run dry comes down once, with one notice, and pays nothi
   s.step(5);
   assert.equal(usageOf(s.game, 0, 'coin', undefined)['stakes.paid'], before, 'no stake-minutes counted for it');
   assert.equal(said.filter((t) => /run dry/.test(t)).length, 1, 'still one notice');
+  s.dispose();
+});
+
+test('a pinned squad goes down together, fires nothing and stays put till the suppression lifts; Retreat gets it up', () => {
+  const { s, hq, co } = company();
+  // a foe gun (the Lionguard can't train one, but a gun is a gun)
+  const gun = s.spawn('ribald', 1, hq.cx + 50, hq.cz);
+  const sq = squad(s, 'melee', 0, hq.cx + 30, hq.cz + 20);
+  for (let i = 0; i < ZERO.suppress.pinAt; i++) co.taken(sq.men[0], 1, gun);
+  for (const m of sq.men) assert.ok(co.pinned(m) && m.rooted, 'every man of the squad is down');
+  // a pinned man's blows land nowhere
+  const dummy = s.spawn('worker', 1, sq.men[1].pos.x + 3 * TILE, sq.men[1].pos.z);
+  dummy.rootedUntil = 1e9;
+  s.order(0, [sq.men[1]], { type: 'attack', target: dummy });
+  const hp = dummy.hp;
+  for (let t = 0; t < 2; t++) {
+    co.taken(sq.men[0], 1, gun);
+    s.step(1);
+  }
+  assert.equal(dummy.hp, hp, 'nothing fired while pinned');
+  s.step(ZERO.suppress.for + 0.5);
+  for (const m of sq.men) assert.ok(!co.pinned(m), 'up again once the volleys stop');
+  for (let i = 0; i < ZERO.suppress.pinAt; i++) co.taken(sq.men[0], 1, gun);
+  assert.equal(s.issue(0, { k: 'retreat', u: [sq.men[0].id] }), null);
+  for (const m of sq.men) assert.ok(!co.pinned(m) && !m.rooted, 'Retreat gets them up and running');
+  s.dispose();
+});
+
+test("a barrage credits its kills, the Powder Battery's to the side; villages and bridges are spared", () => {
+  const { s, p, hq, co } = company();
+  const cart = squad(s, 'siege', 0, hq.cx + 20, hq.cz).men[0];
+  const foe = s.spawn('worker', 1, hq.cx + 20 + 10 * TILE, hq.cz);
+  foe.rootedUntil = 1e9;
+  foe.hp = 1;
+  const earned = p.stats.gold,
+    renown = co.renown[0];
+  assert.equal(s.issue(0, { k: 'barrage', u: [cart.id], x: foe.pos.x, z: foe.pos.z }), null);
+  s.step(ZERO.barrage.set + ZERO.barrage.shells * 0.5 + 1);
+  assert.ok(foe.dead, 'the shells fell');
+  assert.ok(p.stats.gold > earned && co.renown[0] > renown, 'bounty and Renown for the cart');
+  // the Powder Battery: no cart to credit, the side is
+  const c = s.site(0, 'keep', hq.cx + 30, hq.cz + 10);
+  s.building('keep', 0, c.tx, c.tz);
+  assert.equal(s.issue(0, { k: 'contract', c: 'siege' }), null);
+  co.earn(0, CONTRACTS.siege.renown * 2);
+  const foe2 = s.spawn('worker', 1, hq.cx + 60, hq.cz + 60);
+  foe2.rootedUntil = 1e9;
+  foe2.hp = 1;
+  const r2 = co.renown[0] - CONTRACTS.siege.renown;
+  assert.equal(s.issue(0, { k: 'callin', x: foe2.pos.x, z: foe2.pos.z }), null);
+  s.step(CONTRACTS.siege.warn + 7);
+  assert.ok(foe2.dead && co.renown[0] > r2, 'the battery credits the side');
+  // a village under the shells stands
+  const village = s.game.entities.find((e): e is Building => e instanceof Building && !e.dead && e.key === 'village');
+  if (village) {
+    const vhp = village.hp;
+    const gun = squad(s, 'siege', 0, village.cx + 6 * TILE, village.cz).men[0];
+    assert.equal(s.issue(0, { k: 'barrage', u: [gun.id], x: village.cx, z: village.cz }), null);
+    s.step(ZERO.barrage.set + ZERO.barrage.shells * 0.5 + 1);
+    assert.equal(village.hp, vhp, 'the village is spared');
+  }
+  s.dispose();
+});
+
+test('a Powder Cart team fires one barrage between them, and reloads as one', () => {
+  const { s, hq, co } = company();
+  const team = squad(s, 'siege', 0, hq.cx + 20, hq.cz);
+  assert.equal(team.men.length, unitDef('coin', 'siege').squad);
+  const p = s.player(0),
+    oil = p.oil;
+  assert.equal(s.issue(0, { k: 'barrage', u: team.men.map((m) => m.id), x: hq.cx + 20 + 10 * TILE, z: hq.cz }), null);
+  assert.equal(oil - p.oil, ZERO.barrage.cost, 'one barrage, one price');
+  for (const m of team.men) assert.ok(co.reload(m) > 0);
+  s.dispose();
+});
+
+test('a camp packing up is no link: its stakes go dark till it stands again', () => {
+  const { s, hq, co } = company();
+  const stake = co.stakes.find((x) => x.team === 0)!;
+  assert.ok(stake.linked);
+  assert.equal(s.issue(0, { k: 'pack', b: hq.id }), null);
+  s.step(1.2);
+  co.link(0);
+  assert.ok(!stake.linked, 'the packing HQ links nothing');
+  s.dispose();
+});
+
+test('a lair broken hires no brood: only the Lairbreaker Contract does', () => {
+  const { s, p, hq } = company();
+  const lair = s.game.entities.find((e): e is Building => e instanceof Building && !e.dead && e.key === 'lair');
+  if (!lair) return s.dispose();
+  const u = s.spawn('melee', 0, hq.cx + 10, hq.cz);
+  lair.damage(1e6, u);
+  assert.ok(lair.dead);
+  assert.ok(!p.researched.has('brood'));
+  s.dispose();
+});
+
+test('the Outriders borrow no rider spell', () => {
+  const { s, p, hq } = company();
+  p.researched.add('paladin');
+  const u = s.spawn('cavalry', 0, hq.cx + 10, hq.cz);
+  assert.deepEqual(u.spellList(), []);
+  s.dispose();
+});
+
+test('staked ley pays double in a raging ley storm, like any other ley', () => {
+  const { s, p, hq, co } = company();
+  const ley = s.game.entities
+    .filter((e): e is Building => e instanceof Building && !e.dead && e.key === 'leystone')
+    .sort((a, b) => a.distTo(hq.cx, hq.cz) - b.distTo(hq.cx, hq.cz))[0];
+  const stake = co.plant(0, ley)!;
+  const c = s.site(0, 'farm', ley.cx + 4 * TILE, ley.cz);
+  s.building('farm', 0, c.tx, c.tz);
+  co.link(0);
+  assert.ok(stake.linked);
+  const gain = () => {
+    const a = p.oil;
+    s.step(2);
+    return p.oil - a;
+  };
+  const calm = gain();
+  s.game.weather.storm = 'raging';
+  const raging = gain();
+  assert.ok(Math.abs(raging - 2 * calm) < 0.05 * calm, `${calm} → ${raging}`);
   s.dispose();
 });

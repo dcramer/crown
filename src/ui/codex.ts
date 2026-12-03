@@ -155,7 +155,8 @@ const rides = (f: Faction) => peopleBuildings(f).includes('chapel');
 function peopleSpells(f: Faction): SpellKey[] {
   const out = [...FACTION_SPELLS[f]];
   // riders learn their spell at the chapel: a people without one has no rider spell
-  if (rides(f) && !out.includes(RIDER_SPELL[f])) out.push(RIDER_SPELL[f]);
+  const rider = RIDER_SPELL[f];
+  if (rides(f) && rider && !out.includes(rider)) out.push(rider);
   if (f === 'wild') out.push('awaken', 'detonate', 'eattree', 'starfell');
   if (f === 'well') out.push('sluice', 'callstorm');
   return out;

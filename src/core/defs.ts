@@ -560,19 +560,23 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
     siege: { hp: 160, armor: 4, basic: 22, piercing: 6, range: 8, minRange: 0, sight: 9, speed: 0.8, cooldown: 1.5, projectile: 'bolt', splash: 0, cost: C(400, 0, 160) },
     caster: { hp: 80, armor: 1, range: 3, cost: C(450, 0, 200) },
   },
-  // The Company of Zeroes: squads bought whole and refilled man by man (Company.ts); they get better by killing
-  // (Companies.ts). A squad's price is the whole squad's; supply is a man's.
+  // The Company of Zeroes: squads bought whole and refilled man by man (Company.ts); they earn chevrons by killing
+  // (Companies.ts). A squad's price is the whole squad's; supply is a man's. As in Company of Heroes: infantry
+  // come as squads (the Pikeneers the melee squad, the Triflemen a handgun squad), crewed weapons as teams of two
+  // or three, mounted men in pairs, and vehicles, flyers and officers alone.
   coin: {
     worker: { speed: 1.6, cost: C(450), squad: 3 },
-    melee: { hp: 45, basic: 5, cost: C(700), squad: 4 },
+    melee: { hp: 45, basic: 2, piercing: 5, range: 4.5, cooldown: 1.4, projectile: 'arrow', hitsAir: true, damageKind: 'pierce', cost: C(875), squad: 5 },
     ranged: { hp: 35, basic: 2, piercing: 12, range: 5, cooldown: 2.2, cost: C(750), pierceArmor: 3, squad: 3 },
     ribald: { squad: 3 },
     cavalry: { hp: 60, armor: 1, basic: 3, piercing: 5, range: 4, speed: 2.5, cooldown: 1.2, projectile: 'arrow', hitsAir: true, cost: C(900, 0, 40), mobileFire: true, armourClass: 'light', damageKind: 'pierce', squad: 2 },
-    siege: { speed: 1.3, cost: C(750, 0, 60), projectile: 'cannon', unlimber: 2, splash: 0.7 },
+    // (a gun and its crew: two men, each half the old cart's weight and toughness, one barrage between them)
+    siege: { hp: 60, basic: 40, speed: 1.3, cost: C(750, 0, 60), projectile: 'cannon', unlimber: 2, splash: 0.7, squad: 2 },
     // the Hired Drake strafes: its blows keep heads down; the Petardier lights a petard and runs (Company.ts)
     air: { suppresses: true },
-    sapper: { explodes: false, petard: true, cooldown: 20 },
-    // the brood, for hire once a lair has fallen
+    // (a sapper team of two, each with half the old petard)
+    sapper: { explodes: false, petard: true, cooldown: 20, basic: 200, squad: 2 },
+    // the brood, hired with the Lairbreaker Contract
     troll: { monster: false, cost: C(800), time: 30 * T, food: 2, producer: 'barracks', requires: ['brood'] },
     warg: { monster: false, cost: C(350), time: 16 * T, food: 1, producer: 'barracks', requires: ['brood'] },
   },
@@ -839,8 +843,9 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
 };
 
 /** Spells cavalry learn from the chapel research. */
-// `rime` and `coin` borrow Lionguard spells until their own are built; the Wellwrought have no rider spell (no chapel)
-export const RIDER_SPELL: Record<Faction, SpellKey> = { crown: 'heal', horn: 'runes', wild: 'entangle', well: 'ward', rime: 'heal', coin: 'heal' };
+// `rime` borrows a Lionguard spell until its own is built; the Wellwrought have no rider spell (no chapel), and the
+// Company's Outriders none at all
+export const RIDER_SPELL: Record<Faction, SpellKey | null> = { crown: 'heal', horn: 'runes', wild: 'entangle', well: 'ward', rime: 'heal', coin: null };
 export const PALADIN_NAMES: Record<Faction, string> = { crown: 'Paladin', horn: 'Stealth Boar', wild: 'Wild Hunter', well: 'Strider', rime: 'Lurcher', coin: 'Outrider' };
 
 export const FACTION_SPELLS: Record<Faction, SpellKey[]> = {
@@ -1000,7 +1005,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
   golem: 'A walking cistern of stone and bronze. Buildings near it count as powered, and it tops up the Undrunk around it.',
   councillor: 'Champion. The last of the Undrunk council: builds four times as fast as a Tender, mends the wrought near her, and can call the next ley storm early. When she falls she shatters, and her grid goes dark for a minute and a half.',
-  lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Iron rank.',
+  lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained with a chevron.',
   captain: 'Champion, and the only one who levels: kills near her teach her a skill at every level, and she carries what her company finds. Comes back to the camp ninety seconds after she falls. Only one may walk the land.',
   camp: 'A building packed for the road. Unpack it anywhere it can stand. Still counts as alive.',
   wearer: 'An Unfired wearing a dead troll, grown huge on the Overmaw\'s cold. Slow, vast, and hard to put down.',
@@ -1024,13 +1029,13 @@ export const UNIT_DESC: Record<UnitKey, string> = {
 export const FACTION_UNIT_DESC: Partial<Record<Faction, Partial<Record<UnitKey, string>>>> = {
   coin: {
     worker: 'A squad of three. Builds, plants Pavises, and stakes a vein, ley stones, a village or a ruin by standing there ten seconds.',
-    melee: 'A squad of four, paid a trifle each. Bought back man by man beside any camp building or Nell.',
+    melee: 'A squad of five handguns, paid a trifle each. Bought back man by man beside any camp building, Nell or a Tallyman.',
     ranged: 'A squad of three heavy crossbows that punch through armour.',
-    cavalry: 'A pair of horse archers who shoot on the move, and stake a site or pull a foe\'s flag in a fraction of the time.',
-    siege: 'Unlimbers to fire. Its Barrage lobs four shells round any spot fourteen tiles off, seen or not: 60 Munitions, every 45 seconds.',
+    cavalry: 'A pair of horse archers who shoot on the move, and stake a site or pull a foe\'s flag in a fraction of the time. No rider spell.',
+    siege: 'A team of two. Unlimbers to fire. Its Barrage lobs four shells round any spot fourteen tiles off, seen or not: 60 Munitions, every 45 seconds.',
     caster: 'Prices foes, pays the wounded and seizes broken buildings. A squad beside one buys back its men there.',
     air: 'Strafes: its blows keep infantry\'s heads down, half pace and half a blow.',
-    sapper: 'Lights a petard on a building, four seconds on the fuse, and runs home. Hits buildings half again as hard. Each petard is 40 Munitions.',
+    sapper: 'A team of two. Each lights a petard on a building, four seconds on the fuse, and runs home. Hits buildings half again as hard. Each petard is 40 Munitions.',
     scout: 'Floats. Hung over a stake that links home, it makes an observation post: the stake pays half again as much.',
   },
   wild: {
