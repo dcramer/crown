@@ -363,16 +363,22 @@ export function explosionStrip(): Pix {
 
 /** 16×16 stamps anchored like the other props: tufts of blades, heather clumps, pebble scatters. */
 export function groundDetailStamps(): { tufts: Pix[]; heather: Pix[]; pebbles: Pix[] } {
-  const BL = [0x2e3a26, 0x46553a, 0x63724e];
+  // (shaded within the sward's own ramp: root a step under it, blade a half step, tip lit. Blades at half the
+  // sward's value, all the same few combs, read at 3× as dark letters typed across every field)
+  const BL = [0x4e8a46, 0x62a458, 0x6aae5e, 0x88cc7a];
   const tuft = (seed: number) => {
     const p = new Pix(16, 16);
-    const n = 3 + Math.floor(hash2(seed, 1, 5) * 3);
+    // a clump: blades fan out from one root, the middle ones tallest, the outer ones leaning away
+    const n = 4 + Math.floor(hash2(seed, 1, 5) * 4);
+    const cx = 7 + Math.floor(hash2(seed, 2, 5) * 2);
     for (let i = 0; i < n; i++) {
-      const x = 5 + Math.floor(hash2(seed, i, 6) * 6),
-        h = 2 + Math.floor(hash2(seed, i, 7) * 3),
-        lean = hash2(seed, i, 8) < 0.5 ? -1 : 1;
-      // mid-green blades with lit tips (a dark root on every one scattered black specks over the plain)
-      for (let j = 0; j < h; j++) p.set(x + (j === h - 1 ? lean : 0), 14 - j, j === h - 1 ? BL[2] : BL[1]);
+      const u = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
+      const h = Math.max(2, Math.round(4.5 - Math.abs(u) * 2 + (hash2(seed, i, 7) - 0.5) * 1.6));
+      const lean = u * (0.55 + hash2(seed, i, 8) * 0.35);
+      for (let j = 0; j < h; j++) {
+        const x = cx + Math.round(u * 1.2 + lean * j);
+        p.set(x, 14 - j, j === h - 1 && h >= 4 ? BL[3] : j === 0 ? BL[0] : hash2(seed, i * 7 + j, 9) < 0.5 ? BL[1] : BL[2]);
+      }
     }
     return p;
   };
@@ -391,18 +397,23 @@ export function groundDetailStamps(): { tufts: Pix[]; heather: Pix[]; pebbles: P
   const ST = [0x3a3934, 0x56544c, 0x777468];
   const pebbles = (seed: number) => {
     const p = new Pix(16, 16);
-    const n = 2 + Math.floor(hash2(seed, 1, 21) * 3);
+    // one stone and a smaller one or two beside it, each a rounded lump lit on its upper left
+    // (two stacked bars of the same width read as an "=" sign)
+    const n = 1 + Math.floor(hash2(seed, 1, 21) * 3);
     for (let i = 0; i < n; i++) {
-      const x = 3 + Math.floor(hash2(seed, i, 22) * 9),
-        y = 11 + Math.floor(hash2(seed, i, 23) * 4),
-        w = 2 + Math.floor(hash2(seed, i, 24) * 2);
-      p.rect(x, y, w, 1, ST[2]);
-      p.rect(x, y + 1, w, 1, ST[1]);
-      p.set(x + w, y + 1, ST[0]);
+      const big = i === 0;
+      const x = big ? 6 : 3 + Math.floor(hash2(seed, i, 22) * 9),
+        y = big ? 12 : 12 + Math.floor(hash2(seed, i, 23) * 3),
+        w = big ? 3 : 2;
+      if (p.has(x, y) || p.has(x + w - 1, y)) continue;
+      if (big) p.rect(x + 1, y - 1, 1, 1, ST[2]);
+      p.rect(x, y, w, 1, ST[1]);
+      p.set(x, y, ST[2]);
+      p.rect(x + 1, y + 1, w - 1, 1, ST[0]);
     }
     return p;
   };
-  return { tufts: [1, 2, 3, 4].map(tuft), heather: [1, 2, 3].map(heather), pebbles: [1, 2, 3].map(pebbles) };
+  return { tufts: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(tuft), heather: [1, 2, 3].map(heather), pebbles: [1, 2, 3, 4].map(pebbles) };
 }
 
 // ---------------------------------------------------------------------------

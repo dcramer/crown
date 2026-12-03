@@ -358,6 +358,10 @@ export class Rime {
     this.slaps.set(u, { until: t + RIME.slap.dur, ready: t + RIME.slap.cooldown });
     count(this.game, u.team, SLAPPED);
   }
+  /** Seconds till this one can be slapped again (the card's sweep). */
+  slapLeft(u: Unit) {
+    return Math.max(0, (this.slaps.get(u)?.ready ?? -1) - this.game.time);
+  }
   slapReady(u: Unit) {
     return (this.slaps.get(u)?.ready ?? -1) <= this.game.time;
   }

@@ -3,7 +3,7 @@
  * through the outbox (`g.herald`), so the pick happens in the view and the sim never imports the words.
  */
 import type { Game } from '../core/Game';
-import type { Faction, Team } from '../core/defs';
+import { RESEARCH, type Faction, type ResearchKey, type Team } from '../core/defs';
 import type { XYZ } from '../core/vec';
 import { RUSH, attackNotice, destroyed, lowSupply, notEnough, researched, upgraded, workDone } from './notices';
 
@@ -15,14 +15,19 @@ export class Herald {
   destroyed(team: Team, name: string, feeds: number) {
     this.g.notify(team, destroyed(name, feeds), 'bad');
   }
-  workDone(team: Team, f: Faction, name: string) {
+  workDone(team: Team, f: Faction, name: string, at: XYZ) {
     this.g.notify(team, workDone(f, name), 'good');
+    this.g.hud?.alert?.(at.x, at.z, `${name} complete`);
   }
-  upgraded(team: Team, name: string, seat: boolean) {
+  upgraded(team: Team, name: string, seat: boolean, at: XYZ) {
     this.g.notify(team, upgraded(name, seat), 'good');
+    this.g.hud?.alert?.(at.x, at.z, `Upgraded: ${name}`);
   }
-  researched(team: Team, key: string, name: string) {
+  researched(team: Team, key: ResearchKey, name: string) {
     this.g.notify(team, researched(key, name), 'good');
+    // where it was learned: the side's own building of the kind that researches it
+    const at = this.g.players[team].buildings.find((b) => !b.dead && b.key === RESEARCH[key].at);
+    if (at) this.g.hud?.alert?.(at.pos.x, at.pos.z, `Researched: ${name}`);
   }
   rush(team: Team) {
     this.g.notify(team, RUSH, 'warn');

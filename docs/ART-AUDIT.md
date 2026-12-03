@@ -548,3 +548,37 @@ What would still move it:
   hover listed above.
 
 Captures: `docs/art-audit/zoom/` (roster at 3×, the battles by day and night, the 3×-against-4× A/B).
+
+## 20. The art director's overnight pass (2026-12-03)
+
+Captured with `tools/audit/director.mjs` (new): a real mixed fight between two peoples (four melee, three ranged, a
+caster, two cavalry, siege, a flyer and a worker a side) beside each side's buildings (one standing, one rising, one
+burning), on any map, by day or night, at 3× and 1×, with the HUD hidden so only the world is judged. `--late` triples
+the armies; `--base` also shoots the local base after a four-minute AI start. Before/after sheets per round are in
+`docs/art/production/director/`.
+
+### The ranked list (what a player notices first in a normal battle)
+
+| # | Problem | Where | Status |
+| --- | --- | --- | --- |
+| 1 | Every open field on every map is typed over with the same four dark "tuft" glyphs (and "=" pebbles, dark heather specks on snow and ash) | `props.ts` `groundDetailStamps`, `PixelTerrain.props` | Fixed, round 1 |
+| 2 | Sward fields (bare earth, dry and lush swards, a bog's rim, a yard's edge) end in 2px hashed or dithered speckle: a grey smear round every base and bog | `PixelTerrain.repaint` | Fixed, round 1 |
+| 3 | Building shadows' penumbra a two-pixel checker that reads as mesh on flat ground | `lighting.ts` `castShadow` | Fixed, round 1 |
+
+### Round 1: the ground
+
+- **Tufts** are clumps now: four to seven blades fanned from one root, the middle tallest, shaded inside the sward's
+  own ramp (root a step under it, blade a half step, only the tallest tip lit), ten variants instead of four. At half
+  the sward's value the old combs read at 3× as dark letters typed across every field, the same four everywhere.
+- **Pebbles** are one rounded stone, lit on its upper left, with one or two smaller ones beside it (two stacked bars
+  read as an "=" sign). **Heather** grows only on the green maps (forest, autumn, swamp); on snow, ash and baked
+  earth it was dark specks.
+- **Field edges.** Every sward field's edge (bare earth, the dry and lush swards, a bog's rim, a trodden yard's edge)
+  is now a clean contour bent by a fine smooth noise, and the swards meet through one band of the colour halfway
+  between them. The old edges added a 2px hash or an ordered dither to a field that runs flat for tiles, so the dither
+  decided across whole patches: the speckled smear round the Gnash Yurt was a bare-earth patch, not wear at all.
+- **Building shadows**: the penumbra's dither is narrower (±0.11 of a step, from ±0.25).
+
+![Vale before/after](art/production/director/r1-terrain/vale-crown-coin-3x-2.png)
+![Cinderwaste before/after](art/production/director/r1-terrain/full/waste-coin-rime-3x-2.png)
+![Drowned March base before/after](art/production/director/r1-terrain/full/march-horn-wild-base.png)

@@ -26,7 +26,7 @@
  * Two verdicts per map and seat count:
  *   FAIL  a metric whose seat averages over all the layouts differ beyond tolerance: the map itself favours a seat.
  *   warn  a metric that differs beyond tolerance on some layouts only: those layouts favour a seat; the share is shown.
- * A difference counts when it is over `--tol` of the metric's mean AND over its floor (6 tiles for distances, one step (2 tiles) for gap widths,
+ * A difference counts when it is over `--tol` of the metric's mean AND over its floor (6 tiles for distances, a tile and a half for gap widths,
  * 5000 gold, one site for counts, 10 tiles for areas). Exits 1 on any FAIL, so CI and map sessions can gate on it.
  */
 import './fastsim/newest-node.mjs'; // first: re-runs this tool on the newest Node installed

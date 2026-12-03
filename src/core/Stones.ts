@@ -16,7 +16,7 @@ import { count, defineUsage } from './usage';
 /** Tiles from the stone a unit must stand to hold it, and the sight in tiles its holder gets round it. */
 export const STONE = { reach: 2, sight: 14 };
 
-const HELD = defineUsage({ id: 'stones.held', about: 'seconds a side holds a Watching Stone', maps: ['winter'], feature: 'stones', after: 12, min: 200 });
+const HELD = defineUsage({ id: 'stones.held', about: 'seconds a side holds a Watching Stone', maps: ['winter'], feature: 'stones', after: 12, min: 200, scenario: 'winter' });
 
 export class Stones {
   readonly stones: Building[];

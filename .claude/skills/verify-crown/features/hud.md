@@ -11,6 +11,10 @@ The battle's chrome: the top bar (clock, a cell per resource, Menu), the minimap
 - `tray`: the idle-worker button (`.tray-idle`, the count of idle workers; a click is the idle key, Ctrl-click takes them all) and a tab per control group (`.tray-group[data-g]`, the most common kind's face and the count; a click recalls, twice looks). Hidden while spectating and on the compact console.
 - `top-bar`: the cells come from `src/ui/topbar.ts` (`resourceCells`). A people renames, re-icons or adds a cell through `peopleCells[faction]`. Spectating, the bar follows the watched side's people.
 - `ui-scale`: Auto (the default) zooms the chrome by the screen's height over 1080 (1.33 at 1440p, 2 at 2160p), held so the console always lays out 1280 px wide. The shell's dialogs follow it on big screens. The camera's south margin is the console's drawn height (`CameraRig.setHud`), so the map's last rows clear the bar at every size.
+- `selection-grid`: several selected, one chip per unit (SC2's wireframes), each kind's chips together, biggest kind first. The kind the card follows (Tab moves it on) is lit and named in the head line with the key. A click takes that one; Shift drops it; Ctrl keeps only its kind; Ctrl+Shift drops its kind. A chip is tinted amber when hurt and red when low. A selected building's chip shows what it is making. Over twelve, a chip per kind.
+- `card-sweep`: a command still waiting (a reload, a spell's aether still gathering) wears a dark sweep (`.cmd.cooling`, `--cd` the share left). A spell's tooltip shows its aether cost, red while the caster is short.
+- `alerts`: an attack and finished work (a building, an upgrade, a research) go in the alert log over the minimap (`.alert-log`, newest first, six kept for two minutes). Finished work rings gold on the minimap; attacks keep their red brackets. Space looks at the newest, again for the one before; a click on one looks at it. The idle card's Last alert button does the same.
+- `resource-panel`: hovering a resource cell shows its title and its lines (`.res-tip`): gold and aether a minute and the workers in their works, supply room or the remedy.
 - `observer-card`: watching on a desktop, the card is a button per side (number keys 1–8) and Next side (N); the watched side is lit.
 
 ## How to get to it (user POV)
@@ -24,6 +28,8 @@ The battle's chrome: the top bar (clock, a cell per resource, Menu), the minimap
 Preconditions: a server launched by this run, and `doctor` OK.
 
 - Run `node $V drive "$RUN" hud-feedback`. Steps: `tooltip over Train` (the tooltip's text and how many cost parts it shows, one red), `queued at the supply cap` (the cell pulses, the queue's label), `purse emptied (scaffolding)` (`poor` is true), `can't afford, twice` (one gold notice with `n: "×2"`), `notices held under the menu` (8 s with F10 open, the notice still there), and `group tab clicked` (the hall selected again).
+- Run `node $V drive "$RUN" selection-grid`: a mixed squad is staged by the seat (scaffolding), box-selected by a real drag, then Tab, Ctrl-, Shift- and Ctrl+Shift-clicks on chips, a plain click, and a drained caster (scaffolding) whose spell sweeps.
+- Run `node $V drive "$RUN" alerts`: the gold cell's hover panel, a staged attack (scaffolding: foes spawned and steps run), Space, a staged finished farm (scaffolding), Space again, and a click on the farm's alert.
 - Interface size is driven by `settings-panel` (features/settings-and-end.md).
 
 ## Gotchas
@@ -31,4 +37,7 @@ Preconditions: a server launched by this run, and `doctor` OK.
 - A new battle starts at 4/4 supply with four workers, so one more worker is supply-blocked at once: the journey relies on it. If the starting supply changes, stage a full supply first.
 - Emptying the purse is scaffolding through `window.game`, logged as a step.
 - The tray is rebuilt on the HUD's slow tick (every 0.12 s): wait a few frames after a key before reading it.
+- A fight still going keeps moving its attack alert to the front of the log: read the log's order before asserting which alert Space looks at.
+- The camera looks a little south of a spot (`lookAt(x, z + 6)`, and the rig settles further): compare a jump loosely.
+- The dev server's file watcher can run out of inotify watches on this box (`ENOSPC` in `vite.log`); then it serves stale modules. Stop and relaunch after editing.
 - The notice text varies (each people grumbles differently); match on its first sentence, never the whole line.

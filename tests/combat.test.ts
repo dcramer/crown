@@ -141,7 +141,9 @@ test('the Pedlar’s wagon is nobody’s to hurt, by blow, blast or spell', () =
 test('runes wait for a foe: an ally walking over them sets nothing off', () => {
   const s = scenario({ sides: ['horn', 'crown', 'wild'], alliances: [0, 0, 1] });
   const h = s.home(0);
-  const at = s.land(h.x + 30, h.z);
+  // open ground for the walks, so nothing bends them off the runes
+  const c = s.clearing(12, 8, h.x + 30, h.z);
+  const at = s.tile(c.tx + 7, c.tz + 3);
   const ally = s.spawn('melee', 1, at.x - 6, at.z);
   const caster = s.spawn('cavalry', 0, at.x - 8, at.z + 6);
   // side 0's runes, right where its ally walks

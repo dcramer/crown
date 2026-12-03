@@ -98,7 +98,10 @@ export function generateRealm(map: GameMap, seed: number, n: number, layout = 0)
   }
 
   // ---------------------------------------------------------------- halls, veins, sites
-  const startR = 98;
+  // at three sides a far rich vein and a neighbour's second sat right at a 140-tile walk, and a turn of a third
+  // reads a walk a few tiles longer on the grid than the diagonal seat's, so one seat had both and another neither:
+  // nearer the middle, every seat has both
+  const startR = n === 3 ? 90 : 98;
   // one draw for every sector (fractions of a sector for angles, tiles for radii)
   const pick = mulberry32((layout * 7919 + 29) >>> 0);
   const range = (classic: number, lo: number, hi: number) => (layout ? lo + pick() * (hi - lo) : classic);

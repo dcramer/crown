@@ -9,6 +9,7 @@
  */
 import { scale2x } from './fine';
 import { Pix } from '../pixel/Pix';
+import { TEAM_RAMPS } from '../pixel/palette';
 import type { Faction } from '../core/defs';
 
 interface Metal {
@@ -257,12 +258,14 @@ export function statGlyph(name: string): string {
 // ---------------------------------------------------------------------------
 // The faction crest: a 32×36 heater shield, shown at 2×
 
-export function crest(f: Faction): string {
-  return memo('crest' + f, () => {
+/** `team`: the field in that side's colour (the observer board, where the people's own colour misled). */
+export function crest(f: Faction, team?: number): string {
+  return memo(`crest${f}${team ?? ''}`, () => {
     const W = 32,
       H = 36;
     const p = new Pix(W, H);
-    const field = f === 'crown' ? [0x34527a, 0x243a5a, 0x16243a] : f === 'horn' ? [0x8a2a24, 0x641c18, 0x3e100e] : [0x4a3c2c, 0x3a2e22, 0x241c14];
+    const tr = team === undefined ? null : TEAM_RAMPS[team];
+    const field = tr ? [tr[3], tr[2], tr[1]] : f === 'crown' ? [0x34527a, 0x243a5a, 0x16243a] : f === 'horn' ? [0x8a2a24, 0x641c18, 0x3e100e] : [0x4a3c2c, 0x3a2e22, 0x241c14];
     const rim = METAL[f];
     // shield outline: straight top, flanks that curve to a point
     const inside = (x: number, y: number) => {
