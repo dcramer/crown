@@ -63,12 +63,13 @@ export class GameRenderer {
   rtW = 1;
   rtH = 1;
   /**
-   * Light on the ground, two bytes per world unit (LIGHT_N², interleaved): torchlight (0), seen only
-   * in the dark, and firelight (1), which warms the ground by day too. Painted by Weather.
+   * Light on the ground, four bytes per texel (LIGHT_N², interleaved): night light as a colour (rgb, its
+   * brightest channel the strength: amber torchlight, sea-green ley, lavender moonlight …), seen only in the
+   * dark, and firelight (a), which warms the ground by day too. Painted by render/Sky.ts.
    */
-  readonly lightMap = new Uint8Array(LIGHT_N * LIGHT_N * 2);
-  /** The light map as a texture (r torchlight, seen only in the dark; g firelight), sampled at xz / WORLD. */
-  readonly lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RGFormat, THREE.UnsignedByteType);
+  readonly lightMap = new Uint8Array(LIGHT_N * LIGHT_N * 4);
+  /** The light map as a texture (rgb night light, seen only in the dark; a firelight), sampled at xz / WORLD. */
+  readonly lightTex = new THREE.DataTexture(this.lightMap, LIGHT_N, LIGHT_N, THREE.RGBAFormat, THREE.UnsignedByteType);
 
   constructor(container: HTMLElement, signal?: AbortSignal) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, stencil: false, depth: true, powerPreference: 'high-performance' });
@@ -206,14 +207,18 @@ export class GameRenderer {
           moon += c * 0.2 * warmMid;
           // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
-          vec2 lightRG = texture2D(uLight, world / ${WORLD.toFixed(1)}).rg;
-          float lit = max(lightRG.r, lightRG.g);
+          vec4 L4 = texture2D(uLight, world / ${WORLD.toFixed(1)});
+          float lamp = max(L4.r, max(L4.g, L4.b));
+          float lit = max(lamp, L4.a);
+          // the light's own colour, normalised (amber torchlight is (1, 0.8, 0.55)); where fire outshines it, fire's
+          vec3 tint = lamp >= L4.a && lamp > 0.004 ? L4.rgb / lamp : vec3(1.0, 0.8, 0.55);
           // (twelve steps, so the dither between them is fine: fewer left a visible screen-door of warm and cold dots)
           lit = clamp(floor(lit * 12.0 + bayer(gl_FragCoord.xy / uPx)) / 12.0, 0.0, 1.0);
           // (half the ground's own colour drains first: torchlight multiplied straight onto grass went olive)
           // (hotter and more orange toward a pool's core: one flat ochre read as a stain, not a fire)
-          vec3 lamp = mix(vec3(lum), c, 0.5) * mix(vec3(1.2, 0.95, 0.66), vec3(1.5, 1.02, 0.56), smoothstep(0.45, 0.95, lit));
-          vec3 nightC = mix(moon, lamp, lit * 0.9);
+          // (for amber, tint·1.2 is (1.2, 0.95, 0.66) and its core (1.5, 1.02, 0.56): the torchlight as it was)
+          vec3 lampC = mix(vec3(lum), c, 0.5) * mix(tint * 1.2, pow(tint, vec3(1.7)) * 1.5, smoothstep(0.45, 0.95, lit));
+          vec3 nightC = mix(moon, lampC, lit * 0.9);
           // team colour holds through the night (at 0.35 a mixed melee by the hall went one dark mass)
           // (all of it now, a touch lifted: Lionguard steel-blue still sank into the moonlight at 0.8)
           // blue team pixels also lift a value step: the moonlit ground is blue too, and steel-blue
@@ -233,7 +238,7 @@ export class GameRenderer {
           nightC = mix(nightC, teamC, clamp(glow * 0.9 + team, 0.0, 1.0));
           c = mix(c, nightC, uNight * (1.0 - 0.4 * unit));
           // firelight by day: a burning building warms the ground and walls round it, in steps
-          float fireLit = clamp(floor(lightRG.g * 8.0 + bayer(gl_FragCoord.xy / uPx)) / 8.0, 0.0, 1.0);
+          float fireLit = clamp(floor(L4.a * 8.0 + bayer(gl_FragCoord.xy / uPx)) / 8.0, 0.0, 1.0);
           c += c * vec3(0.9, 0.42, 0.08) * fireLit * (1.0 - uNight);
           // dusk and dawn: halfway, green land blended with cold blue passed through teal; a drained,
           // rose-grey cast peaks there instead and is gone by full day and full night

@@ -1,6 +1,7 @@
 /**
  * The sky as drawn: the night grade, the storm's cast and its lightning near the camera, and the light map
- * (torchlight round buildings, a lamp on every soldier at night, passing lights from effects). It reads the
+ * (torchlight round buildings, a lamp on every soldier at night, passing lights from effects; a people's own light
+ * where lighting.ts NIGHT_LIGHT gives one). It reads the
  * sim's Weather (core/Weather.ts) and never writes to it.
  */
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ import { NEUTRAL } from '../core/defs';
 import { dhypot } from '../core/dmath';
 import { TILE } from '../world/GameMap';
 import { LIGHT_N } from './Renderer';
-import { GLOW, SHADE, type BuildingLight } from '../pixel/lighting';
+import { GLOW, NIGHT_LIGHT, SHADE, TORCH, type BuildingLight } from '../pixel/lighting';
 
 /** Slots for passing lights (addLight). */
 const FLASHES = 64;
@@ -97,7 +98,11 @@ export class Sky {
     const map = this.g.renderer.lightMap;
     map.fill(0);
     const T = TILE / 2; // world units per light texel
-    const pool = (cx: number, cz: number, r: number, peak: number, ch = 0, max = false) => {
+    // a pool of night light in colour `c` (0xRRGGBB at full strength), or of firelight (the alpha channel)
+    const pool = (cx: number, cz: number, r: number, peak: number, c = TORCH, fire = false, max = false) => {
+      const kr = (c >> 16) / 255,
+        kg = ((c >> 8) & 255) / 255,
+        kb = (c & 255) / 255;
       const x0 = Math.max(0, Math.floor(cx - r)),
         x1 = Math.min(LIGHT_N - 1, Math.ceil(cx + r));
       const z0 = Math.max(0, Math.floor(cz - r)),
@@ -107,9 +112,23 @@ export class Sky {
           const d = dhypot(x + 0.5 - cx, z + 0.5 - cz) / r;
           if (d >= 1) continue;
           // a smooth falloff, added so pools that overlap brighten the ground between them
-          const i = (z * LIGHT_N + x) * 2 + ch;
+          const i = (z * LIGHT_N + x) * 4;
           const v = peak * (1 - d) * (1 - d);
-          map[i] = max ? Math.max(map[i], v) : Math.min(255, map[i] + v);
+          if (fire) map[i + 3] = Math.min(255, map[i + 3] + v);
+          else if (max) {
+            map[i] = Math.max(map[i], v * kr);
+            map[i + 1] = Math.max(map[i + 1], v * kg);
+            map[i + 2] = Math.max(map[i + 2], v * kb);
+          } else {
+            // (scaled down to fit, not clipped: clipped per channel, overlapping ley pools went white)
+            const r2 = map[i] + v * kr,
+              g2 = map[i + 1] + v * kg,
+              b2 = map[i + 2] + v * kb;
+            const s = 255 / Math.max(255, r2, g2, b2);
+            map[i] = r2 * s;
+            map[i + 1] = g2 * s;
+            map[i + 2] = b2 * s;
+          }
         }
     };
     for (const p of this.g.players)
@@ -122,12 +141,13 @@ export class Sky {
         const swarm = b.faction === 'rime';
         const burning = b.hp < b.def.hp * 0.5 && !swarm;
         // firelight, flickering from one paint to the next (presentation only)
-        if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 200 + Math.random() * 55, 1);
+        if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 200 + Math.random() * 55, TORCH, true);
         if (light >= 1 || swarm) continue;
         const lights = b.built ? (this.g.view?.look(b)?.model.root.userData.lights as BuildingLight[] | undefined) : undefined;
         // neutral ruins and lairs stay dark unless something in them glows
-        if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.4, b.size * 1.3 + 3, b.built ? 70 : 40);
-        if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90);
+        const own = NIGHT_LIGHT[b.faction] ?? TORCH;
+        if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.4, b.size * 1.3 + 3, b.built ? 70 : 40, own);
+        if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90, l.c ?? TORCH);
       }
     // every soldier carries a little light at night (a torch, a lantern), so a night fight in the
     // open isn't a melee of silhouettes; repainted often, so the pools keep up with the march
@@ -135,13 +155,13 @@ export class Sky {
     if (light < 1)
       for (const p of this.g.players)
         // (only units this player can see: a torch in the fog would give its bearer away)
-        for (const u of p.units) if (!u.dead && this.g.view?.shown(u)) pool(u.pos.x / T, u.pos.z / T, 3.4, 120, 0, true);
+        for (const u of p.units) if (!u.dead && this.g.view?.shown(u)) pool(u.pos.x / T, u.pos.z / T, 3.4, 120, NIGHT_LIGHT[u.faction] ?? TORCH, false, true);
     // passing lights from effects: the fire channel, so they show by day too, fading as they go
     const f = this.flashes;
     for (let i = 0; i < FLASHES; i++) {
       const left = f[i * 5 + 4] - this.viewT;
       if (left <= 0) continue;
-      pool(f[i * 5] / T, f[i * 5 + 1] / T, f[i * 5 + 2] / T, 255 * f[i * 5 + 3] * (left / this.flashLife[i]), 1);
+      pool(f[i * 5] / T, f[i * 5 + 1] / T, f[i * 5 + 2] / T, 255 * f[i * 5 + 3] * (left / this.flashLife[i]), TORCH, true);
     }
     this.g.renderer.lightsChanged();
   }
