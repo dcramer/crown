@@ -308,6 +308,8 @@ export interface UnitDef {
   squad?: number;
   /** The Company of Zeroes: its volleys suppress infantry, and pin them if kept up (the Ribald Gun). */
   suppresses?: boolean;
+  /** The Company of Zeroes: its strike lights a petard on its mark and it runs (the Petardier, Company.ts). */
+  petard?: boolean;
   /** Rimeswarm: supply this unit gives while it lives (the Overlorn). */
   feeds?: number;
   /** Rimeswarm: strikes only while burrowed, a line of spines through its target (the Lurcher). */
@@ -545,6 +547,9 @@ const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverrid
     ribald: { squad: 3 },
     cavalry: { hp: 60, armor: 1, basic: 3, piercing: 5, range: 4, speed: 2.5, cooldown: 1.2, projectile: 'arrow', hitsAir: true, cost: C(900, 0, 40), mobileFire: true, armourClass: 'light', damageKind: 'pierce', squad: 2 },
     siege: { speed: 1.3, cost: C(750, 0, 60), projectile: 'cannon', unlimber: 2, splash: 0.7 },
+    // the Hired Drake strafes: its blows keep heads down; the Petardier lights a petard and runs (Company.ts)
+    air: { suppresses: true },
+    sapper: { explodes: false, petard: true, cooldown: 20 },
     // the brood, for hire once a lair has fallen
     troll: { monster: false, cost: C(800), time: 30 * T, food: 2, producer: 'barracks', requires: ['brood'] },
     warg: { monster: false, cost: C(350), time: 16 * T, food: 1, producer: 'barracks', requires: ['brood'] },
@@ -983,7 +988,12 @@ export const FACTION_UNIT_DESC: Partial<Record<Faction, Partial<Record<UnitKey, 
     worker: 'A squad of three. Builds, plants Pavises, and stakes a vein, ley stones, a village or a ruin by standing there ten seconds.',
     melee: 'A squad of four, paid a trifle each. Bought back man by man beside any camp building or Nell.',
     ranged: 'A squad of three heavy crossbows that punch through armour.',
-    cavalry: 'A pair of horse archers who shoot on the move. The company\'s favourite raiders.',
+    cavalry: 'A pair of horse archers who shoot on the move, and stake a site or pull a foe\'s flag in a fraction of the time.',
+    siege: 'Unlimbers to fire. Its Barrage lobs four shells round any spot fourteen tiles off, seen or not: 60 Munitions, every 45 seconds.',
+    caster: 'Prices foes, pays the wounded and seizes broken buildings. A squad beside one buys back its men there.',
+    air: 'Strafes: its blows keep infantry\'s heads down, half pace and half a blow.',
+    sapper: 'Lights a petard on a building, four seconds on the fuse, and runs home. Hits buildings half again as hard. Each petard is 40 Munitions.',
+    scout: 'Floats. Hung over a stake that links home, it makes an observation post: the stake pays half again as much.',
   },
   wild: {
     worker: 'Builds, and staffs Entangled Veins and Wellsprings. Resting in a tree, it draws a little aether without felling it. Can Detonate.',

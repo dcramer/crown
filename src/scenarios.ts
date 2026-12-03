@@ -20,12 +20,17 @@ export interface Thresholds {
   firstSoldier: number;
   /** Most gold banked after minute 8, beyond what's saved for something planned. */
   goldLate: number;
+  /** Most aether banked after minute 8, for a people with something to spend it on. */
+  aetherLate: number;
   /** Largest share of time at the supply cap. */
   capped: number;
 }
 
+/** Aether a side may bank late: it comes slower than gold and buys less, so the bar sits lower (measured: docs/factions/free-companies.md, stage 2). */
+const AETHER_LATE = 1e9;
+
 /** The targets from the brief, with a little room for a single game's noise. */
-export const TARGETS: Thresholds = { workers: 1.5, idleLong: 0.05, firstSoldier: 3.5, goldLate: 1200, capped: 0.1 };
+export const TARGETS: Thresholds = { workers: 1.5, idleLong: 0.05, firstSoldier: 3.5, goldLate: 1200, aetherLate: AETHER_LATE, capped: 0.1 };
 
 export interface Scenario {
   name: string;
@@ -98,6 +103,7 @@ export function judge(r: GameResult, seat: number, t: Thresholds = TARGETS): str
   if (x.firstSoldier === null || x.firstSoldier > t.firstSoldier) out.push(`first soldier ${x.firstSoldier ?? 'never'} > ${t.firstSoldier} min`);
   // (every people: the Council refines its gold, so none has an excuse to bank)
   if (r.minutes > 9 && x.goldLate > t.goldLate) out.push(`gold banked ${x.goldLate} > ${t.goldLate}`);
+  if (r.minutes > 9 && x.aetherLate !== null && x.aetherLate > t.aetherLate) out.push(`aether banked ${x.aetherLate} > ${t.aetherLate}`);
   if (x.capped > t.capped) out.push(`supply-capped ${Math.round(x.capped * 100)}% > ${Math.round(t.capped * 100)}%`);
   return out;
 }

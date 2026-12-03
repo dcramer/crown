@@ -4,6 +4,11 @@
  * home; cover and the Ribald Gun's suppression; Retreat; and one Contract a game, whose call-in is paid in
  * Renown earned by kills. Bounty, shares, the moving camp and Captain Nell stay in Companies.ts and Nell.ts.
  *
+ * The rest of the roster, each a Company of Heroes nod: Outriders take and pull flags fast (the recon jeep); the
+ * Powder Cart lays a barrage on a point past its range (the mortar team); a Tallyman is a forward reinforcement
+ * point (the medic and the half-track); the Hired Drake strafes and suppresses (the strafing run); the Petardier
+ * lights a petard and runs (the demolition charge); a Spyglass Balloon over a stake is an observation post.
+ *
  * All of it is sim state, ticked in sim order. Stakes are plain records the view draws (render/Props.ts).
  */
 import { COUNTER, MAX_SIDES, NEUTRAL, isSeat, rollDamage, unitDef, type Team, type UnitKey } from './defs';
@@ -40,6 +45,16 @@ export const ZERO = {
   renown: 0.5,
   /** A squad's kills for each chevron (its men all wear it). */
   chevrons: [0, 4, 10, 20],
+  /** Outriders stake a site and pull a flag this many times quicker. */
+  ride: 2.5,
+  /** The Powder Cart's barrage: reach (tiles), shells, their scatter (tiles), seconds between, to unlimber first, and its Munitions (aether). */
+  barrage: { reach: 14, shells: 4, spread: 2, every: 45, set: 2, cost: 60 },
+  /** The Petardier's petard: seconds on the fuse, how much harder it hits buildings, and its Munitions (aether). */
+  petard: { fuse: 4, building: 1.5, cost: 40 },
+  /** A Spyglass Balloon within `reach` tiles of a linked stake makes it an observation post: it pays this much more. */
+  spot: { reach: 6, pay: 1.5 },
+  /** Renown-free hire: the Lairbreaker Contract brings this brood with the Second Bridge Company. */
+  brood: ['troll', 'warg', 'warg'] as UnitKey[],
 };
 
 export type ContractKey = 'lairbreaker' | 'siege' | 'riders';
@@ -83,6 +98,8 @@ export interface Stake {
   z: number;
   /** Linked home through a chain of stakes: it pays. */
   linked: boolean;
+  /** A Spyglass Balloon of its side hangs over it: an observation post, paying more. */
+  spotted: boolean;
   /** Seconds a foe has stood on it. */
   pullT: number;
 }
@@ -99,12 +116,20 @@ export const USE = {
   retreat: defineUsage({ id: 'squads.retreated', about: 'squads sent home on Retreat', people: 'coin', min: 1, after: 12 }),
   signed: defineUsage({ id: 'contract.signed', about: 'Contracts signed', people: 'coin', min: 0.5, after: 20 }),
   called: defineUsage({ id: 'callins.made', about: 'call-ins paid in Renown', people: 'coin', min: 0.5, after: 20 }),
+  ridden: defineUsage({ id: 'stakes.ridden', about: 'stakes Outriders planted or pulled down', people: 'coin', min: 1, after: 12 }),
+  barrage: defineUsage({ id: 'barrages.fired', about: 'Powder Cart barrages', people: 'coin', min: 1, after: 20 }),
+  petard: defineUsage({ id: 'petards.lit', about: 'petards a Petardier lit', people: 'coin', min: 1, after: 20 }),
+  spotted: defineUsage({ id: 'stakes.spotted', about: 'stake-minutes paid as an observation post (a Spyglass Balloon over it)', people: 'coin', min: 2, after: 20 }),
+  tallied: defineUsage({ id: 'tally.reinforced', about: 'men bought back beside a Tallyman', people: 'coin', min: 1, after: 20 }),
+  strafed: defineUsage({ id: 'drakes.strafed', about: 'infantry a Hired Drake suppressed', people: 'coin', min: 1, after: 25 }),
+  brood: defineUsage({ id: 'brood.hired', about: 'trolls and wargs come with the Lairbreaker Contract', people: 'coin', min: 0, after: 20 }),
 };
 
 /** A pending call-in: the Second Bridge Company on the road, a barrage in the air. */
 interface Call {
   team: Team;
-  kind: ContractKey;
+  /** A Contract's call-in, a Powder Cart's barrage, or a Petardier's petard. */
+  kind: ContractKey | 'cart' | 'petard';
   at: number;
   x: number;
   z: number;
@@ -112,6 +137,8 @@ interface Call {
   ez: number;
   /** Shells still to fall (a barrage). */
   left: number;
+  /** The cart or Petardier it comes from: a barrage stops when its cart dies or moves; a petard's weight. */
+  by?: Unit;
 }
 
 const isCoin = (g: Game, team: number) => team !== NEUTRAL && g.players[team]?.faction === 'coin';
@@ -129,8 +156,12 @@ export class Company {
   /** Running home on Retreat: the order each man was given. */
   private running = new Map<Unit, { x: number; z: number }>();
   readonly renown: number[];
+  /** A side holding its reinforcements (saving for something dearer): no man is bought back till it lets go. */
+  readonly hold: boolean[];
   readonly contract: (ContractKey | null)[];
   private lastCall: number[];
+  /** When each Powder Cart last laid a barrage. */
+  private fired = new Map<Unit, number>();
   private calls: Call[] = [];
   private nextId = 1;
   private coverT = 0;
@@ -140,6 +171,7 @@ export class Company {
   // (made before the sides are seated: Companies is)
   constructor(private g: Game) {
     this.renown = new Array(MAX_SIDES).fill(0);
+    this.hold = new Array(MAX_SIDES).fill(false);
     this.contract = new Array(MAX_SIDES).fill(null);
     this.lastCall = new Array(MAX_SIDES).fill(-1e9);
   }
@@ -211,13 +243,14 @@ export class Company {
     const g = this.g,
       R = ZERO.reinforce;
     for (const sq of this.squads) {
-      if (sq.men.length >= sq.size || g.time - sq.buyT < R.every) continue;
+      if (sq.men.length >= sq.size || g.time - sq.buyT < R.every || this.hold[sq.team]) continue;
       const lead = sq.men[0];
       if (lead.hidden || this.running.has(lead)) continue;
       const p = g.players[sq.team];
       const price = this.manPrice(sq);
       if (p.gold < price.gold || p.oil < price.oil || p.foodUsed + 1 > p.foodCap) continue;
-      if (!this.nearCamp(lead, p)) continue;
+      const at = this.nearCamp(lead, p);
+      if (!at) continue;
       const s = g.landNear(lead.pos.x, lead.pos.z, 3);
       if (!s) continue;
       p.spend(price);
@@ -229,17 +262,30 @@ export class Company {
       sq.buyT = g.time;
       p.foodStale = true;
       count(g, sq.team, USE.reinforced);
+      if (at === 'tally') count(g, sq.team, USE.tallied);
     }
   }
 
-  /** Within reach of one of the side's standing buildings, or of its captain. */
-  private nearCamp(u: Unit, p: Player) {
+  /** Hold the side's reinforcements, or buy them again. */
+  setHold(team: Team, on: boolean) {
+    this.hold[team] = on;
+    return null;
+  }
+
+  /** Within reach of one of the side's standing buildings ('camp'), or of its captain or a Tallyman ('tally'). */
+  private nearCamp(u: Unit, p: Player): 'camp' | 'tally' | null {
     const R = ZERO.reinforce;
+    let near: 'camp' | 'tally' | null = null;
     for (const e of this.g.spatial.query(u.pos.x, u.pos.z, R.reach * TILE + 5)) {
       if (e.team !== p.team || e.dead) continue;
-      if (e instanceof Building ? e.built && e.key !== 'wall' && e.distTo(u.pos.x, u.pos.z) <= R.reach * TILE : e instanceof Unit && e.key === 'captain' && !e.hidden && dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) <= R.nell * TILE) return true;
+      if (e instanceof Building) {
+        if (e.built && e.key !== 'wall' && e.distTo(u.pos.x, u.pos.z) <= R.reach * TILE) return 'camp';
+      } else if (e instanceof Unit && (e.key === 'captain' || e.key === 'caster') && !e.hidden && dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) <= R.nell * TILE) {
+        if (e.key === 'captain') return 'camp';
+        near = 'tally';
+      }
     }
-    return false;
+    return near;
   }
 
   // ---------------------------------------------------------------------------
@@ -259,7 +305,7 @@ export class Company {
   plant(team: Team, site: Building) {
     const kind = kindOf(site);
     if (!kind || this.stakeOn(site)) return null;
-    const s: Stake = { team, site, kind, tx: site.tx, tz: site.tz, x: site.cx, z: site.cz, linked: false, pullT: 0 };
+    const s: Stake = { team, site, kind, tx: site.tx, tz: site.tz, x: site.cx, z: site.cz, linked: false, spotted: false, pullT: 0 };
     this.stakes.push(s);
     this.link(team);
     count(this.g, team, USE.stakes);
@@ -308,15 +354,22 @@ export class Company {
         }
       }
       let foe: Team | null = null,
-        held = false;
+        held = false,
+        rider = false;
       const r = (s.site.size / 2 + ZERO.near) * TILE;
       for (const e of g.spatial.query(s.x, s.z, r + 2)) {
         if (!(e instanceof Unit) || e.dead || e.hidden || e.team === NEUTRAL || e.domain !== 'land' || dhypot(e.pos.x - s.x, e.pos.z - s.z) > r) continue;
         if (g.allied(e.team, s.team)) held = true;
-        else foe = e.team as Team;
+        else {
+          foe = e.team as Team;
+          if (this.rider(e)) rider = true;
+        }
       }
-      s.pullT = foe !== null && !held ? s.pullT + step : 0;
-      if (s.pullT >= ZERO.pull) this.pull(s, foe);
+      s.pullT = foe !== null && !held ? s.pullT + step * (rider ? ZERO.ride : 1) : 0;
+      if (s.pullT >= ZERO.pull) {
+        this.pull(s, foe);
+        if (rider) count(g, foe!, USE.ridden);
+      }
     }
     for (const sq of this.squads) {
       // (any man of it standing there will do: a Pikeneer may be off building)
@@ -327,11 +380,26 @@ export class Company {
         sq.atT = 0;
         continue;
       }
-      if ((sq.atT += step) < ZERO.plant) continue;
+      if ((sq.atT += step * (this.rider(sq.men[0]) ? ZERO.ride : 1)) < ZERO.plant) continue;
       sq.at = null;
       // (a foe's flag has to come down first: standing there does it)
-      if (!this.stakeOn(site)) this.plant(sq.team, site);
+      if (!this.stakeOn(site) && this.plant(sq.team, site) && this.rider(sq.men[0])) count(g, sq.team, USE.ridden);
     }
+    // a Spyglass Balloon hanging over a linked stake makes it an observation post
+    for (const s of this.stakes) {
+      s.spotted = false;
+      if (!s.linked) continue;
+      for (const e of g.spatial.query(s.x, s.z, ZERO.spot.reach * TILE + 2))
+        if (e instanceof Unit && !e.dead && e.key === 'scout' && e.team === s.team && dhypot(e.pos.x - s.x, e.pos.z - s.z) <= ZERO.spot.reach * TILE) {
+          s.spotted = true;
+          break;
+        }
+    }
+  }
+
+  /** An Outrider of the company (they take and pull flags quickly). */
+  private rider(u: Unit | undefined) {
+    return !!u && u.key === 'cavalry' && u.faction === 'coin';
   }
 
   /** The stakeable site a man stands at, if any. */
@@ -348,18 +416,22 @@ export class Company {
       n = 0;
     if (!this.stakes.length) return { gold, oil };
     this.link(team);
+    let spotted = 0;
     for (const s of this.stakes) {
       if (s.team !== team || !s.linked) continue;
       n++;
-      if (s.kind === 'ley') oil += ZERO.pay.ley;
+      const k = s.spotted ? ZERO.spot.pay : 1;
+      if (s.spotted) spotted++;
+      if (s.kind === 'ley') oil += ZERO.pay.ley * k;
       else if (s.kind === 'vein') {
-        const take = Math.min(ZERO.pay.vein * step, s.site.gold);
+        const take = Math.min(ZERO.pay.vein * k * step, s.site.gold);
         s.site.gold -= take;
         gold += take / step;
         if (s.site.gold <= 0) this.g.notify(team, `The vein at our stake has run dry`, 'warn');
-      } else gold += s.kind === 'village' ? ZERO.pay.village : ZERO.pay.ruin;
+      } else gold += (s.kind === 'village' ? ZERO.pay.village : ZERO.pay.ruin) * k;
     }
     if (n) count(this.g, team, USE.linked, (n * step) / 60);
+    if (spotted) count(this.g, team, USE.spotted, (spotted * step) / 60);
     return { gold, oil };
   }
 
@@ -412,7 +484,10 @@ export class Company {
       amount *= ZERO.cover;
       count(this.g, e.team, USE.cover);
     }
-    if (from instanceof Unit && from.def.suppresses && this.infantry(e)) this.volley(e, from);
+    if (from instanceof Unit && from.def.suppresses && this.infantry(e)) {
+      this.volley(e, from);
+      if (from.domain === 'air') count(this.g, from.team, USE.strafed);
+    }
     return amount;
   }
 
@@ -516,6 +591,12 @@ export class Company {
     if (err) return err;
     this.contract[team] = c;
     count(this.g, team, USE.signed);
+    // the Lairbreaker Contract hires the brood: trolls and wargs at the Muster Post from now on
+    const p = this.g.players[team];
+    if (c === 'lairbreaker' && !p.researched.has('brood')) {
+      p.researched.add('brood');
+      this.g.notify(team, 'The brood will take our coin now: trolls and wargs for hire at the Muster Post', 'good');
+    }
     this.g.notify(team, `${CONTRACTS[c].name} signed`, 'good');
     return null;
   }
@@ -585,7 +666,8 @@ export class Company {
 
   private arrive(c: Call) {
     const g = this.g;
-    if (c.kind === 'siege') return this.shell(c);
+    if (c.kind === 'siege' || c.kind === 'cart') return this.shell(c);
+    if (c.kind === 'petard') return this.burst(c);
     const seat = g.players[c.team].buildings.find((b) => !b.dead && b.built && isSeat(b.key));
     const from = c.kind === 'riders' && seat ? { x: seat.cx, z: seat.cz + seat.size * TILE } : { x: c.ex, z: c.ez };
     const keys: UnitKey[] = c.kind === 'riders' ? ['cavalry', 'cavalry'] : ['melee', 'melee', 'ranged'];
@@ -597,6 +679,14 @@ export class Company {
       const sq = this.muster(u, null, c.kind === 'lairbreaker' ? 3 : 0);
       men.push(...(sq ? sq.men : [u]));
     }
+    // the Lairbreaker Contract's brood marches with the company
+    if (c.kind === 'lairbreaker')
+      for (const k of ZERO.brood) {
+        const s = g.landNear(from.x, from.z, 5);
+        if (!s) continue;
+        men.push(g.spawnUnit(k, c.team, 'coin', s.x, s.z));
+        count(g, c.team, USE.brood);
+      }
     g.issueMove(men, c.x, c.z, 'attackMove');
     g.notify(c.team, c.kind === 'riders' ? 'The Outriders are on the field' : 'The Second Bridge Company has arrived', 'good');
   }
@@ -604,8 +694,10 @@ export class Company {
   /** One shell of a barrage: it lands somewhere round the mark and bursts. Twelve, half a second apart. */
   private shell(c: Call) {
     const g = this.g;
+    // a cart's barrage stops when the cart dies or is moved off
+    if (c.kind === 'cart' && (!c.by || c.by.dead || c.by.moving)) return;
     const a = srand() * 6.2832,
-      r = Math.sqrt(srand()) * 3 * TILE;
+      r = Math.sqrt(srand()) * (c.kind === 'cart' ? ZERO.barrage.spread : 3) * TILE;
     const sx = c.x + r * dcos(a),
       sz = c.z + r * dsin(a);
     for (const e of g.spatial.query(sx, sz, 1.5 * TILE + 3)) {
@@ -618,6 +710,75 @@ export class Company {
       c.at = g.time + 0.5;
       this.calls.push(c);
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // The Powder Cart's barrage and the Petardier's petard
+
+  /** Why these carts can't lay a barrage on (x,z), or null. */
+  barrageError(team: Team, units: Unit[], x: number, z: number): string | null {
+    const carts = this.carts(team, units);
+    if (!carts.length) return 'No Powder Cart to fire';
+    const ready = carts.filter((u) => this.g.time - (this.fired.get(u) ?? -1e9) >= ZERO.barrage.every);
+    if (!ready.length) return 'The carts are reloading';
+    if (this.g.players[team].oil < ZERO.barrage.cost) return `Needs ${ZERO.barrage.cost} Munitions`;
+    if (!ready.some((u) => dhypot(u.pos.x - x, u.pos.z - z) <= ZERO.barrage.reach * TILE)) return `Out of reach (${ZERO.barrage.reach} tiles)`;
+    return null;
+  }
+
+  /** Every ready cart in reach halts, unlimbers, and lobs its shells round (x,z), seen or not. */
+  barrage(team: Team, units: Unit[], x: number, z: number): string | null {
+    const err = this.barrageError(team, units, x, z);
+    if (err) return err;
+    const g = this.g,
+      B = ZERO.barrage;
+    const p = g.players[team];
+    for (const u of this.carts(team, units)) {
+      if (g.time - (this.fired.get(u) ?? -1e9) < B.every || dhypot(u.pos.x - x, u.pos.z - z) > B.reach * TILE || p.oil < B.cost) continue;
+      p.spend({ gold: 0, oil: B.cost });
+      this.fired.set(u, g.time);
+      u.command({ type: 'standGround' });
+      this.calls.push({ team, kind: 'cart', at: g.time + B.set, x, z, ex: x, ez: z, left: B.shells, by: u });
+      count(g, team, USE.barrage);
+    }
+    return null;
+  }
+
+  private carts(team: Team, units: Unit[]) {
+    return units.filter((u) => u.team === team && !u.dead && !u.hidden && u.key === 'siege' && u.faction === 'coin');
+  }
+
+  /** Seconds till this cart can lay another barrage. */
+  reload(u: Unit) {
+    return Math.max(0, ZERO.barrage.every - (this.g.time - (this.fired.get(u) ?? -1e9)));
+  }
+
+  /** A Petardier's strike (Unit.strike): it lights a petard on its mark and runs home. True if it was one. */
+  petard(u: Unit, t: Entity | null): boolean {
+    if (!u.def.petard || !t || t.dead) return false;
+    const g = this.g,
+      p = g.players[u.team as Team];
+    // (no Munitions, no petard: it waits for them)
+    if (p.oil < ZERO.petard.cost) return true;
+    p.spend({ gold: 0, oil: ZERO.petard.cost });
+    this.calls.push({ team: u.team as Team, kind: 'petard', at: g.time + ZERO.petard.fuse, x: t.pos.x, z: t.pos.z, ex: 0, ez: 0, left: 1, by: u });
+    count(g, u.team, USE.petard);
+    g.sound.play('place', u.pos);
+    this.retreat(u.team as Team, [u]);
+    return true;
+  }
+
+  /** The petard goes off: its Petardier's weight on all round it, more on buildings. */
+  private burst(c: Call) {
+    const g = this.g,
+      d = c.by ? c.by.def : unitDef('coin', 'sapper');
+    const r = (d.splash ?? 1) * TILE;
+    for (const e of g.spatial.query(c.x, c.z, r + 6)) {
+      if (e.dead || e.team === c.team || (e.team !== NEUTRAL && g.allied(e.team, c.team)) || (e instanceof Unit && (e.domain === 'air' || e.hidden))) continue;
+      if (e.distTo(c.x, c.z) <= r) e.damage(Math.round(d.basic * (e instanceof Building ? ZERO.petard.building : 1)), null);
+    }
+    g.fx.explosion({ x: c.x, y: g.map.heightAt(c.x, c.z), z: c.z }, 2.2, 'coin');
+    g.sound.play('boom', { x: c.x, y: 0, z: c.z });
   }
 
   /** Renown for a kill: a share of its bounty. */
@@ -633,7 +794,7 @@ export class Company {
     const sq: Squad = { id: this.nextId++, team: p.team, key: workers[0].key, size: workers[0].def.squad ?? workers.length, men: workers.slice(), kills: 0, rank: 0, at: null, atT: 0, buyT: 0 };
     this.squads.push(sq);
     for (const m of sq.men) this.of.set(m, sq);
-    if (vein) this.stakes.push({ team: p.team, site: vein, kind: 'vein', tx: vein.tx, tz: vein.tz, x: vein.cx, z: vein.cz, linked: true, pullT: 0 });
+    if (vein) this.stakes.push({ team: p.team, site: vein, kind: 'vein', tx: vein.tx, tz: vein.tz, x: vein.cx, z: vein.cz, linked: true, spotted: false, pullT: 0 });
   }
 
   /** A Pavise up. */
@@ -646,6 +807,7 @@ export class Company {
     this.covered.delete(e);
     this.sup.delete(e);
     this.running.delete(e);
+    this.fired.delete(e);
     const sq = this.of.get(e);
     if (!sq) return;
     this.of.delete(e);
@@ -681,9 +843,11 @@ export class Company {
 
   hash() {
     let h = this.squads.length * 31 + this.stakes.length;
-    for (const s of this.stakes) h = Math.imul(h ^ (s.tx * 256 + s.tz + (s.linked ? 1 << 20 : 0) + s.team * (1 << 22)), 0x01000193);
+    for (const s of this.stakes) h = Math.imul(h ^ (s.tx * 256 + s.tz + (s.linked ? 1 << 20 : 0) + (s.spotted ? 1 << 21 : 0) + s.team * (1 << 22)), 0x01000193);
+    for (const c of this.calls) h = Math.imul(h ^ (Math.floor(c.at * 10) + c.left * 7), 0x01000193);
     for (const sq of this.squads) h = Math.imul(h ^ (sq.men.length + sq.rank * 8 + Math.floor(sq.atT * 4) * 64), 0x01000193);
     for (const r of this.renown) h = Math.imul(h ^ Math.floor(r), 0x01000193);
+    for (let t = 0; t < MAX_SIDES; t++) if (this.hold[t]) h ^= 1 << (24 + t);
     return h ^ (this.running.size << 8) ^ this.sup.size;
   }
 }

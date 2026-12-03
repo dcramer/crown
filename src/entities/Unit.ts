@@ -795,6 +795,7 @@ export class Unit extends Entity {
       this.explode();
       return;
     }
+    if (this.def.petard && g.companies.company.petard(this, t)) return;
     // a Mutelisk's blow leaps on from its target
     if (this.def.bounces) {
       if (t && !t.dead) g.swarm.glaive(this, t, s.basic * rage, s.piercing * rage);
