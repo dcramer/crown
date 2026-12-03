@@ -12,7 +12,7 @@ import { crop, sheet } from '../pixel/mw';
 import { PPU } from '../render/Renderer';
 import { QuadBatch } from '../render/QuadBatch';
 import { MOTE_ORDER, motePix, shotPix } from './factionFx';
-import type { Faction, ProjectileKind } from '../core/defs';
+import { tableOf, type Faction, type Make, type ProjectileKind } from '../core/defs';
 import type { FogOfWar } from '../world/FogOfWar';
 
 /** What the batch needs of a shot (Combat's `Projectile`). */
@@ -23,7 +23,7 @@ export interface ShotView {
   t: number;
   /** Its heading on screen, for the shots that point along their path. */
   rot: number;
-  attacker: { faction: Faction };
+  attacker: { faction: Make };
 }
 
 /** A cell of the atlas: x, y, w, h in atlas pixels, and how many frames run along it. */
@@ -129,7 +129,7 @@ export class Shots {
     for (const p of list) {
       if (!fog.isVisible(p.pos.x, p.pos.z)) continue;
       const k = p.kind;
-      const cell = k === 'arrow' ? ARROW : k === 'spear' ? SPEAR : k === 'fireball' ? FIREBALL : k === 'skull' ? SKULL : k === 'boulder' ? BOULDER : k === 'cannon' ? CANNON : k === 'bolt' ? (motes.get(p.attacker.faction) ?? motes.get('crown')!) : null;
+      const cell = k === 'arrow' ? ARROW : k === 'spear' ? SPEAR : k === 'fireball' ? FIREBALL : k === 'skull' ? SKULL : k === 'boulder' ? BOULDER : k === 'cannon' ? CANNON : k === 'bolt' ? (motes.get(tableOf(p.attacker.faction)) ?? motes.get('crown')!) : null;
       if (!cell) continue;
       put(this.shots, p.pos.x, p.pos.y, p.pos.z, k === 'arrow' || k === 'spear' ? p.rot : 0, cell, cell[4] > 1 ? Math.floor(p.t * 14) % cell[4] : 0);
       if (k === 'boulder' || k === 'cannon' || k === 'bolt') put(this.shadows, p.pos.x, 0.02, p.pos.z, 0, SHADOW, 0);

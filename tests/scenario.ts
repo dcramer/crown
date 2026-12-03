@@ -130,10 +130,10 @@ export class Scenario {
     throw new Error(`nowhere to place a ${key} near ${x},${z}`);
   }
 
-  /** A unit of `team`'s people (the horn's monsters for NEUTRAL), standing on open land nearest (x,z). */
+  /** A unit of `team`'s people (no one's, for NEUTRAL), standing on open land nearest (x,z). */
   spawn(key: UnitKey, team: Side, x: number, z: number): Unit {
     const p = this.land(x, z);
-    const faction = team === NEUTRAL ? 'horn' : this.player(team).faction;
+    const faction = team === NEUTRAL ? 'neutral' : this.player(team).faction;
     return this.game.spawnUnit(key, team, faction, p.x, p.z);
   }
 

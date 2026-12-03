@@ -21,7 +21,7 @@ import type { Herald } from '../ui/Herald';
 import type { Sound, SoundName } from '../audio/Sound';
 import type { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { isSeat, BUILDINGS, buildingDef, unitDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, type Side, RUINS } from './defs';
+import { isSeat, BUILDINGS, buildingDef, unitDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type Make, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, tableOf, type Side, RUINS } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -303,17 +303,17 @@ export class Game {
   private setup() {
     const m = this.map;
     const golds = veinGolds(m);
-    m.mines.forEach((mine, i) => (this.spawnBuilding('goldmine', NEUTRAL, 'crown', mine.tx, mine.tz, true).gold = golds[i]));
-    for (const v of m.villages) this.spawnBuilding('village', NEUTRAL, 'crown', v.tx, v.tz, true);
-    for (const r of m.ruins) this.spawnBuilding(RUINS[r.kind], NEUTRAL, 'crown', r.tx, r.tz, true);
-    for (const l of m.leys) this.spawnBuilding('leystone', NEUTRAL, 'crown', l.tx, l.tz, true);
+    m.mines.forEach((mine, i) => (this.spawnBuilding('goldmine', NEUTRAL, 'neutral', mine.tx, mine.tz, true).gold = golds[i]));
+    for (const v of m.villages) this.spawnBuilding('village', NEUTRAL, 'neutral', v.tx, v.tz, true);
+    for (const r of m.ruins) this.spawnBuilding(RUINS[r.kind], NEUTRAL, 'neutral', r.tx, r.tz, true);
+    for (const l of m.leys) this.spawnBuilding('leystone', NEUTRAL, 'neutral', l.tx, l.tz, true);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins (the map is mirrored, so both sides face the same guards)
     const far = (tx: number, tz: number) => Math.min(...m.starts.map((s) => dhypot(s.tx + 2 - tx, s.tz + 2 - tz)));
     const pack = (cx: number, cz: number, kinds: ('troll' | 'warg')[]) =>
       kinds.forEach((k, i) => {
         const a = (i / kinds.length) * Math.PI * 2 + 0.4;
-        this.spawnUnit(k, NEUTRAL, 'horn', cx + dcos(a) * 4, cz + dsin(a) * 4);
+        this.spawnUnit(k, NEUTRAL, 'neutral', cx + dcos(a) * 4, cz + dsin(a) * 4);
       });
     for (const v of m.villages) {
       const d = far(v.tx + 1.5, v.tz + 1.5);
@@ -322,13 +322,13 @@ export class Game {
     for (const l of m.leys) if (far(l.tx + 1, l.tz + 1) > 60) pack(tc(l.tx) + 1, tc(l.tz) + 1, ['warg', 'warg']);
     for (const mine of m.mines) if (mine.gold >= 50000 && far(mine.tx + 1.5, mine.tz + 1.5) > 50) pack(tc(mine.tx) + 2, tc(mine.tz) + 2, ['troll', 'warg', 'warg']);
     // each bridge carries a marker that can be burnt (and a burnt one rebuilt)
-    for (const c of m.crossings) if (c.kind === 'bridge') this.spawnBuilding('bridge', NEUTRAL, 'crown', Math.floor(c.x), Math.floor(c.z), true);
+    for (const c of m.crossings) if (c.kind === 'bridge') this.spawnBuilding('bridge', NEUTRAL, 'neutral', Math.floor(c.x), Math.floor(c.z), true);
     // monster lairs, each with its pack
     for (const l of m.lairs) {
-      const lair = this.spawnBuilding('lair', NEUTRAL, 'horn', l.tx, l.tz, true);
+      const lair = this.spawnBuilding('lair', NEUTRAL, 'neutral', l.tx, l.tz, true);
       (['troll', 'troll', 'warg', 'warg', 'warg'] as const).forEach((k, i) => {
         const a = (i / 5) * Math.PI * 2;
-        this.spawnUnit(k, NEUTRAL, 'horn', lair.cx + dcos(a) * 5, lair.cz + dsin(a) * 5 + 2);
+        this.spawnUnit(k, NEUTRAL, 'neutral', lair.cx + dcos(a) * 5, lair.cz + dsin(a) * 5 + 2);
       });
     }
     this.players.forEach((p, i) => {
@@ -364,7 +364,7 @@ export class Game {
         tz = 5 + Math.floor(srand() * (N - 10));
       if (!m.landFree(tx, tz)) continue;
       if (m.starts.some((s) => dhypot(s.tx - tx, s.tz - tz) < 12)) continue;
-      this.spawnUnit('critter', NEUTRAL, 'crown', tc(tx), tc(tz), srand() * 6);
+      this.spawnUnit('critter', NEUTRAL, 'neutral', tc(tx), tc(tz), srand() * 6);
       placed++;
     }
     // relics for an Empire's Monks to fetch (Relics.ts)
@@ -374,7 +374,7 @@ export class Game {
   // ---------------------------------------------------------------------------
   // Spawning
 
-  spawnUnit(key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0): Unit {
+  spawnUnit(key: UnitKey, team: Side, faction: Make, x: number, z: number, heading = 0): Unit {
     const u = new Unit(this, key, team, faction, x, z, heading);
     this.entities.push(u);
     this.byId.set(u.id, u);
@@ -383,7 +383,7 @@ export class Game {
     return u;
   }
 
-  spawnBuilding(key: BuildingKey, team: Side, faction: Faction, tx: number, tz: number, built: boolean): Building {
+  spawnBuilding(key: BuildingKey, team: Side, faction: Make, tx: number, tz: number, built: boolean): Building {
     const b = new Building(this, key, team, faction, tx, tz, built);
     this.decor.clear(tx, tz, b.size);
     if (b.def.placement === 'land' && key !== 'thicket') this.terrain.paintDirt(tx, tz, b.size);
@@ -840,7 +840,7 @@ export class Game {
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
     }
     if (b.team === this.localTeam) {
-      this.herald.workDone(this.localTeam, b.faction, b.name);
+      this.herald.workDone(this.localTeam, tableOf(b.faction), b.name);
       this.sound.play('ready', b.pos);
       if (b.key !== 'wall') this.speak('built');
     }
@@ -886,7 +886,7 @@ export class Game {
   polymorph(u: Unit) {
     if (u.dead || u.domain !== 'land' || u.key === 'critter' || u.key === 'pedlar') return;
     this.fx.poof(u.pos);
-    const sheep = this.spawnUnit('critter', NEUTRAL, 'crown', u.pos.x, u.pos.z, u.heading);
+    const sheep = this.spawnUnit('critter', NEUTRAL, 'neutral', u.pos.x, u.pos.z, u.heading);
     sheep.command({ type: 'idle' });
     u.hp = 0;
     u.dead = true;
@@ -929,7 +929,7 @@ export class Game {
       if (u.key === 'critter' && kind === 'select') this.sound.play('baa', u.pos);
       return;
     }
-    this.speak(kind, kind === 'workDone', u.faction);
+    this.speak(kind, kind === 'workDone', tableOf(u.faction));
   }
 
   deselect(e: Entity) {

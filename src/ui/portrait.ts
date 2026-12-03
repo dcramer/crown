@@ -9,7 +9,7 @@ import { crop, upscale } from './fine';
 import { unitFrames } from '../pixel/sprites';
 import { unitBust } from '../pixel/busts';
 import { TEAM_CSS } from '../pixel/palette';
-import type { Faction, UnitKey } from '../core/defs';
+import { tableOf, type Faction, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -273,9 +273,9 @@ export class LivePortrait {
   }
 
   private drawUnit(u: Unit, dt: number, fl: number) {
-    const bust = bustCells(u.faction, u.key as UnitKey, u.team);
+    const bust = bustCells(tableOf(u.faction), u.key as UnitKey, u.team);
     if (bust) return this.drawBust(u, bust, fl);
-    const cut = cutUnit(u.faction, u.key as UnitKey, u.team);
+    const cut = cutUnit(tableOf(u.faction), u.key as UnitKey, u.team);
     if (!cut) return this.drawStatic(u, fl);
     const a = u.anim;
     let row = 0,
@@ -298,7 +298,7 @@ export class LivePortrait {
     this.drawn = u.id * 2;
     this.stateKey = key;
     const ctx = this.ctx;
-    ctx.drawImage(backdrop(u.faction, u.team), 0, 0);
+    ctx.drawImage(backdrop(tableOf(u.faction), u.team), 0, 0);
     this.blit(cell, cut.dx, cut.dy, fl);
   }
 
@@ -316,23 +316,23 @@ export class LivePortrait {
     this.drawn = u.id * 2;
     this.stateKey = key;
     const c = cells[frame];
-    this.ctx.drawImage(backdrop(u.faction, u.team), 0, 0);
+    this.ctx.drawImage(backdrop(tableOf(u.faction), u.team), 0, 0);
     this.blit(c, ((W - c.width) >> 1) + jolt, H - c.height, fl);
   }
 
   private drawStatic(e: Entity, fl: number) {
     if (this.drawn === e.id * 2 && this.stateKey === fl) return;
     const u = e as Unit;
-    const art = buildingArt(u.key, u.faction, u.team);
+    const art = buildingArt(u.key, tableOf(u.faction), u.team);
     if (!art.img.complete) return;
     this.drawn = e.id * 2;
     this.stateKey = fl;
-    this.ctx.drawImage(backdrop(u.faction, u.team), 0, 0);
+    this.ctx.drawImage(backdrop(tableOf(u.faction), u.team), 0, 0);
     this.blit(art.img, 0, 0, fl);
   }
 
   private drawBuilding(b: Building, fl: number) {
-    const art = buildingArt(b.key, b.faction, b.team);
+    const art = buildingArt(b.key, tableOf(b.faction), b.team);
     if (!art.img.complete) return;
     const hurt = b.hp / b.maxHp < 0.5 && b.built;
     const step = Math.floor(this.t * (hurt ? 8 : 4));
@@ -341,7 +341,7 @@ export class LivePortrait {
     this.drawn = b.id * 2 + 1;
     this.stateKey = key;
     const ctx = this.ctx;
-    ctx.drawImage(backdrop(b.faction, b.team), 0, 0);
+    ctx.drawImage(backdrop(tableOf(b.faction), b.team), 0, 0);
     this.blit(art.img, 0, 0, fl);
     if (b.key === 'goldmine' || b.key === 'leystone') return;
     // three wisps rising from the roof line in 2×2 art pixels: smoke when whole, embers when burning,

@@ -13,6 +13,10 @@ export type Side = Team | typeof NEUTRAL;
 export const MAX_SIDES = 8;
 export type Faction = 'crown' | 'horn' | 'wild' | 'well' | 'rime' | 'coin';
 export const ALL_FACTIONS: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
+/** What an entity is made by: a people, or no one's (lair beasts, critters, veins, crates, relics, villages, the Pedlar). */
+export type Make = Faction | 'neutral';
+/** The people whose tables a make reads its names, art and stature from: no one's things read the Lionguard's (every people holds the same Relic, Troll and Sheep). */
+export const tableOf = (f: Make): Faction => (f === 'neutral' ? 'crown' : f);
 export type Domain = 'land' | 'air';
 
 /**
@@ -514,7 +518,7 @@ type BuildingOverride = Partial<Omit<BuildingDef, 'key'>>;
 /** What a Rimeswarm Maw hatches from its larvae (the Lurcher and the Brineling are morphed instead). */
 export const SWARM_HATCH: UnitKey[] = ['worker', 'scout', 'melee', 'ranged', 'siege', 'caster', 'air', 'wearer', 'hild'];
 
-const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverride>>>> = {
+const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>>> = {
   // The Lionguard: sturdier and longer-ranged, but slower; armoured by day (Sun's Watch) (docs/factions/lionguard.md).
   // Costs stay near the shared ones: the AI's tier-up starves on dearer soldiers.
   crown: {
@@ -590,7 +594,7 @@ const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverrid
   },
 };
 
-const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, BuildingOverride>>>> = {
+const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, BuildingOverride>>>> = {
   // The Lionguard build in stone (docs/factions/lionguard.md)
   crown: {
     barracks: { trains: ['melee', 'ranged', 'cavalry', 'siege'] },
@@ -680,7 +684,7 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
 
 const unitCache = new Map<string, UnitDef>();
 /** A faction's version of a unit. */
-export function unitDef(f: Faction, k: UnitKey): UnitDef {
+export function unitDef(f: Make, k: UnitKey): UnitDef {
   const id = f + k;
   let d = unitCache.get(id);
   if (!d) {
@@ -692,7 +696,7 @@ export function unitDef(f: Faction, k: UnitKey): UnitDef {
 }
 const buildingCache = new Map<string, BuildingDef>();
 /** A faction's version of a building. */
-export function buildingDef(f: Faction, k: BuildingKey): BuildingDef {
+export function buildingDef(f: Make, k: BuildingKey): BuildingDef {
   const id = f + k;
   let d = buildingCache.get(id);
   if (!d) {
@@ -704,7 +708,7 @@ export function buildingDef(f: Faction, k: BuildingKey): BuildingDef {
 }
 
 /** Forest walkers: Thornwild land units pass through woods (slowed) and hide in them. */
-export function walksWoods(f: Faction, k: UnitKey) {
+export function walksWoods(f: Make, k: UnitKey) {
   // (an uprooted ancient is the wood: it walks the open ground and never hides)
   return f === 'wild' && UNITS[k].domain === 'land' && k !== 'wagon' && k !== 'critter' && k !== 'ancient';
 }
@@ -1082,7 +1086,8 @@ export const ENDINGS: Record<Faction, { victory: string; defeat: string }> = {
 /** Ages an Empire side has reached past the Dim (0 to 3): its lines rename and step up with each (Player.upgraded). */
 export const ageSteps = (r: ReadonlySet<ResearchKey>) => (r.has('feudal') ? 1 : 0) + (r.has('castleage') ? 1 : 0) + (r.has('imperiousage') ? 1 : 0);
 
-export function unitName(f: Faction, k: UnitKey, researched?: Set<ResearchKey>) {
+export function unitName(make: Make, k: UnitKey, researched?: Set<ResearchKey>) {
+  const f = tableOf(make);
   // the Empire's lines take a new name with every Age
   if (f === 'crown' && k === 'melee') return researched?.has('imperiousage') ? 'Longer Swordsman' : researched?.has('castleage') ? 'Long Swordsman' : researched?.has('feudal') ? 'Man-at-Arms' : 'Militia';
   if (f === 'crown' && k === 'cavalry' && !researched?.has('paladin')) return researched?.has('imperiousage') ? 'Cavalierish' : researched?.has('castleage') ? 'Knight' : 'Scout Cavalry';
