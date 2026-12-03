@@ -164,5 +164,6 @@ These ran on the tree merged with origin/main at 0065d79, which includes 262deca
 - typecheck and `npm test` pass 237 of 237, with the role check at 0.
 - The stature table is unchanged.
 - teamcheck flags 7 of 156: only the 7 seat 1 red vs seat 5 orange pairs already known on main, all of them units. It flags no building.
+- After merging origin/main at 88ae381e, where the red/orange fix has landed, teamcheck flags 0 of 156.
 - smoke passes.
 - Perf (`perf-scene --night`, 600 units): 0065d79 56.7 fps, 50 draws, GPU 1.07 ms; this change 54.8 fps, 51 draws, GPU 1.12 ms. That is noise: this change only touches sprite art.
