@@ -112,6 +112,8 @@ export function unitFrames(f: Faction, k: UnitKey, team = 0, variant = ''): Retu
 }
 
 const STILL: UnitKey[] = ['siege', 'wagon', 'camp'];
+/** The Ultimates that walk: drawn two to three times a cavalryman, and they fall like it. */
+export const TITANS: ReadonlySet<UnitKey> = new Set<UnitKey>(['tusker', 'colossus', 'hand']);
 
 function unitFrames0(f: Faction, k: UnitKey, team = 0, variant = '') {
   const key = f + k + team + variant;
@@ -510,8 +512,11 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
         // full night grade again (they leave the unit mask), and sink toward the ground's value over a few
         // seconds so the dead drop out of a fight at a glance
         deadT += dt;
-        sprite.dead = Math.max(0.001, Math.min(1, Math.max(0, deadT - 0.6) / 2.5));
-        f = Math.min(lay.map.die.n - 1, Math.floor(a.dead * lay.map.die.n * 1.4));
+        // (a titan goes down slowly, a frame every half second, and lies a moment before it sinks: at a soldier's
+        // pace the Colossus dropped like a man)
+        const slow = TITANS.has(key);
+        sprite.dead = Math.max(0.001, Math.min(1, Math.max(0, deadT - (slow ? 2.2 : 0.6)) / 2.5));
+        f = Math.min(lay.map.die.n - 1, slow ? Math.floor((deadT / 1.5) * lay.map.die.n) : Math.floor(a.dead * lay.map.die.n * 1.4));
       } else if (a.attack >= 0 && lay.map.attack) {
         action = 'attack';
         f = Math.min(lay.map.attack.n - 1, Math.floor(a.attack * lay.map.attack.n));

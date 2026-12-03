@@ -22,6 +22,8 @@ import { STRIKES } from '../pixel/hero/strike';
 import { campLoad } from '../pixel/campWagon';
 import { PACK } from '../core/Companies';
 import type { Effects } from '../fx/Effects';
+import type { Titan } from '../fx/ultimateFx';
+import { TITANS } from '../pixel/sprites';
 import { rooting, rootingFx, shiftFx } from './elmsLook';
 import { colonyFx, colonyStage } from './rimeLook';
 import type { UnitSprites } from '../pixel/unitBatch';
@@ -56,6 +58,8 @@ const place = (o: THREE.Object3D, p: Vec3) => o.position.set(snap(p.x), snap(p.y
 
 export class Looks {
   private all = new Map<Entity, Look>();
+  /** Titans already seen to fall (their fall is played once, fx/ultimateFx.ts `titanFalls`). */
+  private felled = new WeakSet<Unit>();
 
   constructor(
     private g: Game,
@@ -185,6 +189,10 @@ export class Looks {
     place(m.root, u.pos);
     m.root.visible = !u.hidden && (u.team === g.viewTeam || g.isVisible(u));
     if (u.dead) {
+      if (TITANS.has(u.key) && m.root.visible && !this.felled.has(u)) {
+        this.felled.add(u);
+        this.fx.titanFalls(u.pos, u.key as Titan);
+      }
       // a body in the Galvanic Colossus's claws hangs where they hold it (fx/clawLift.ts), drawn among the living
       // until it lands (the fallen draw under every living unit: it was lost behind the Colossus) with no base
       const held = this.fx.lifts.active && this.fx.lifts.place(g, u, at.copy(u.pos));

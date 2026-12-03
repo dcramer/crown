@@ -28,7 +28,7 @@ import { BREACH_SCALE, breachBurst } from './empireFx';
 import { GnashFx } from './gnashFx';
 import { Decals } from './Decals';
 import { SpellFx, type Hit, type RampKey } from './spellFx';
-import { UltimateFx } from './ultimateFx';
+import { UltimateFx, type Titan } from './ultimateFx';
 import { DEATH_FRAMES, DEATH_ROW, IMPACT_FRAMES, IMPACT_ROW, SALUTE_FRAMES, SALUTE_ROW, SPRAY, factionSprites } from './factionFx';
 import type { AtlasSprites } from './AtlasSprites';
 import type { Stuff } from '../core/stature';
@@ -441,6 +441,11 @@ export class Effects {
   /** The Great Tusker's tusk sweep (Tuskborn.ts `sweep`). */
   tuskSweep(from: XYZ, to: XYZ) {
     this.ults.tuskSweep(from, to);
+  }
+
+  /** A titan is seen to fall (render/Looks.ts): a burst of its light now, the ground taking it a second later. */
+  titanFalls(at: XYZ, key: Titan) {
+    this.ults.titanFalls(at, key);
   }
 
   /** Ashlar calls the storm (Well.ts `callStorm`). */
