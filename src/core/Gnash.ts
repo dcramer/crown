@@ -627,7 +627,8 @@ export class Gnash {
     mix(Math.round(total * 64));
     for (let i = 0; i < this.slot.length; i++) {
       const s = this.slot[i];
-      mix(s ? s.key.length * 1000 + Math.round(s.progress * 1e6) : -1);
+      if (s) for (let c = 0; c < s.key.length; c++) mix(s.key.charCodeAt(c));
+      mix(s ? Math.round(s.progress * 1e6) : -1);
       mix(this.power[i].made * 1000 + this.power[i].used);
       mix(this.rukFell[i] < 0 ? -1 : Math.round(this.rukFell[i] * 30));
     }
