@@ -52,7 +52,7 @@ const cells = (line: string) =>
 const OWNER: [RegExp, LoreOwner][] = [
   [/lionguard/i, 'crown'],
   [/tuskborn/i, 'horn'],
-  [/thornwild/i, 'wild'],
+  [/night elms|thornwild/i, 'wild'],
   [/wellwrought/i, 'well'],
   [/rimebound/i, 'rime'],
   [/free compan/i, 'coin'],

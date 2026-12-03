@@ -1,28 +1,25 @@
 import { Vec3 } from '../core/vec';
 import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
-import { notEnough } from '../ui/notices';
-import { Entity } from './Entity';
-import { newAnim, worldPos, type Anim } from './model';
-import { unitModel } from '../pixel/sprites';
+import { Entity, newAnim, type Anim } from './Entity';
 import type { PathPoint } from '../world/Pathfinder';
 import type { FlowField } from '../world/FlowField';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
-import { twilight } from '../core/Wild';
+import { nightEyed, shademeld } from '../core/Wild';
+import { wonderLaid } from '../core/Wonder';
+import { flows } from '../core/Flow';
 import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick } from '../core/Lionguard';
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { boarHidden } from '../core/Gnash';
 import { isFire } from '../core/fire';
-import { rowanTick } from '../core/Rowan';
-import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
+import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
 
 const RIME_CASTER: SpellKey[] = [...FACTION_SPELLS.rime, 'consume'];
-import { leaveCorpse } from '../pixel/corpses';
 
 export type Order =
   | { type: 'idle' }
@@ -41,8 +38,8 @@ export type Order =
   | { type: 'staff'; target: Building }
   /** A Wellwrought Tender mends a wrought (src/core/Well.ts). */
   | { type: 'mend'; target: Unit }
-  /** A Wellwrought Drawer's own round: fill at ley stones and storm pools, carry it home (src/core/Well.ts). */
-  | { type: 'draw' }
+  /** A Gnash Hogvester's round: crystal from the field to a Refinery (src/core/Gnash.ts). */
+  | { type: 'haul' }
   /** Keep close behind a friendly unit. */
   | { type: 'follow'; target: Unit };
 
@@ -123,8 +120,6 @@ export class Unit extends Entity {
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
   rootedUntil = -1;
-  /** Under Old Rowan's walking glade until this time: as hidden as under the trees (Rowan.ts). */
-  gladeUntil = -1;
   /** A Chapel Friar's hymn: the foe sung at, and since when (Lionguard.ts). */
   hymnOn: Unit | null = null;
   hymnFrom = -1;
@@ -152,13 +147,14 @@ export class Unit extends Entity {
   /** Free Companies' shares: kills, the rank they've earned, and when a powder cart last stopped (Companies.ts). */
   kills = 0;
   rank = 0;
-  private stillAt = 0;
+  /** Last time it moved: a powder cart unlimbers, a Night Elm melds into the shade (Wild.ts). */
+  stillAt = 0;
   readonly bornAt: number;
 
   constructor(game: Game, key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0) {
     // a Herald looks like one of their own workers to the side it walks among (view only: rules never read a model)
     const disguised = key === 'herald' && team !== NEUTRAL && !game.opts.spectate && !game.allied(team, game.localTeam);
-    super(game, team, faction, disguised ? unitModel('worker', game.players[game.localTeam].faction, game.localTeam) : unitModel(key, faction, team));
+    super(game, team, faction, disguised ? game.art.unit('worker', game.players[game.localTeam].faction, game.localTeam) : game.art.unit(key, faction, team));
     this.key = key;
     this.def = unitDef(faction, key);
     this.woods = walksWoods(faction, key);
@@ -190,22 +186,21 @@ export class Unit extends Entity {
     return this.stats.armor + (this.rank ? this.game.companies.rankArmor(this) : 0);
   }
   get sight() {
-    const s = this.stats.sight;
-    return this.faction === 'wild' && this.team !== NEUTRAL && twilight(this.game) ? s * 1.3 : s;
+    return this.stats.sight;
   }
-  /** Sight after the night takes its share. */
+  /** Sight after the night takes its share: Night Elm eyes keep all of it. */
   get seeing() {
     const g = this.game;
-    const m = g.sightMul;
+    const m = this.team !== NEUTRAL && nightEyed(this) ? 1 : g.sightMul;
     return this.sight * m;
   }
   /** In the woods (Thornwild), unseen until it attacks or a foe comes close. */
   get inWoods() {
-    return this.woods && (this.gladeUntil > this.game.time || this.game.map.hasTree(toTile(this.pos.x), toTile(this.pos.z)));
+    return this.woods && this.game.map.hasTree(toTile(this.pos.x), toTile(this.pos.z));
   }
-  /** Unseen until it attacks or a foe comes close: a forest walker under the trees, or a Gnash Stealth Boar. */
+  /** Unseen until it attacks or a foe comes close: a forest walker under the trees, a Gnash Stealth Boar, a Night Elm in Shademeld. */
   get concealed() {
-    return !this.dead && !this.hidden && this.game.time > this.revealUntil && (this.inWoods || this.burrowed || boarHidden(this));
+    return !this.dead && !this.hidden && this.game.time > this.revealUntil && (this.inWoods || this.burrowed || boarHidden(this) || shademeld(this));
   }
   get rooted() {
     return this.rootedUntil > this.game.time;
@@ -297,7 +292,6 @@ export class Unit extends Entity {
       case 'build':
       case 'repair':
       case 'mend':
-      case 'draw':
       case 'cast':
       case 'board':
       case 'unload':
@@ -438,8 +432,8 @@ export class Unit extends Entity {
   override damage(amount: number, from: Entity | null) {
     // the Pedlar's wagon is nobody's to hurt: no blow aims at it (Game.targetable), and no blast or lance takes it either
     if (this.key === 'pedlar') return;
-    // Old Rowan is a walking wood: fire takes him twice as fast
-    if (this.key === 'rowan' && isFire()) amount *= 2;
+    // an uprooted ancient is a walking wood: fire takes it twice as fast
+    if (this.key === 'ancient' && isFire()) amount *= 2;
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
     if (this.key === 'tusker' && !this.dead && isFire()) panic(this);
     if (from && from.faction === 'horn' && !this.dead && this.hp < this.maxHp * ROUT.below) routCheck(this, from);
@@ -525,9 +519,8 @@ export class Unit extends Entity {
     else if (this.key === 'colossus') colossusTick(this, dt);
     // (the Empire's Monks sing the Friar's hymn)
     else if (this.key === 'friar' || (this.key === 'caster' && this.faction === 'crown')) hymnTick(this);
-    else if (this.key === 'rowan') rowanTick(this, dt);
-    // a Drawer or a Hogvester left idle goes back to its round
-    if ((this.key === 'drawer' || this.key === 'hogvester') && this.order.type === 'idle') this.command({ type: 'draw' });
+    // a Hogvester left idle goes back to its round
+    if (this.key === 'hogvester' && this.order.type === 'idle') this.command({ type: 'haul' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
 
     switch (this.order.type) {
@@ -579,9 +572,8 @@ export class Unit extends Entity {
       case 'mend':
         mend(this, dt);
         break;
-      case 'draw':
-        if (this.key === 'hogvester') this.game.gnash.harvest(this, dt);
-        else draw(this, dt);
+      case 'haul':
+        this.game.gnash.harvest(this, dt);
         break;
       case 'cast':
         this.updateCast(dt);
@@ -828,7 +820,7 @@ export class Unit extends Entity {
     if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
     // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
-    worldPos(this.model.muzzle, tmp);
+    g.art.worldPos(this.model.muzzle, tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);
     else if (this.groundTarget) g.combat.launchGround(this, this.groundTarget.x, this.groundTarget.z, this.def.projectile, tmp, s.basic * rage, this.def.splash ?? 1);
   }
@@ -902,14 +894,17 @@ export class Unit extends Entity {
         g.notify(this.team as Team, 'Cannot build there', 'warn');
         return this.idle();
       }
-      const lack = p.lacking(def.cost);
+      // (the Supreme Council pay as the site rises: Flow.ts)
+      const pays = !flows(p.faction, this.team);
+      const lack = pays ? p.lacking(def.cost) : null;
       if (lack) {
-        g.notify(this.team as Team, notEnough(p.faction, lack), 'warn');
+        g.herald.notEnough(this.team as Team, p.faction, lack);
         return this.idle();
       }
-      p.spend(def.cost);
+      if (pays) p.spend(def.cost);
       b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
       if (o.key === 'colossus') colossusLaid(b);
+      else if (o.key === 'wonder') wonderLaid(b);
     }
     // a Rimeswarm Drain becomes the building it lays out; a site already rising grows by itself (Swarm.ts).
     // An Ice Wall is only frost: the Drain shapes it and walks on.
@@ -927,7 +922,7 @@ export class Unit extends Entity {
     if (b.builder && b.builder !== this && !b.builder.dead) {
       // Serfs raise the Colossus together: the rest work from beside the site
       // (the Supreme Council's Ingeneers assist any site the same way)
-      if ((b.key === 'colossus' || this.faction === 'well') && assistColossus(b, dt)) {
+      if ((b.key === 'colossus' || b.key === 'wonder' || this.faction === 'well') && assistColossus(b, dt)) {
         this.face(b.cx, b.cz, dt);
         this.anim.work = ((this.workT += dt) % 0.8) / 0.8;
         if (!b.built && !b.dead) return;
@@ -1024,7 +1019,7 @@ export class Unit extends Entity {
     this.cooldown = 1;
     // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
-    worldPos(this.model.muzzle, tmp);
+    g.art.worldPos(this.model.muzzle, tmp);
     g.combat.cast(this, o.spell, tmp, o.target ?? null, tx, tz);
     this.order = { type: 'idle' };
     this.guard.copy(this.pos);
@@ -1117,8 +1112,8 @@ export class Unit extends Entity {
   private move(dt: number) {
     const g = this.game;
     let want = 0;
-    // Thornwild: quicker at dusk and dawn, slowed pushing through woods; roots hold anyone fast
-    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * g.companies.slow(this) * g.rime.moveMul(this) * (this.faction === 'well' ? overcharge(g) : 1) * TILE;
+    // forest walkers are slowed pushing through woods; roots hold anyone fast
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * g.companies.slow(this) * g.rime.moveMul(this) * (this.faction === 'well' ? overcharge(g) : 1) * TILE;
     if (this.moving) {
       this.stillAt = g.time;
       const wp = this.path[this.pathIdx];
@@ -1288,10 +1283,8 @@ export class Unit extends Entity {
     if (this.corpseT <= 0) {
       // the sim lets the dead go here; the drawn body lingers on the field, then leaves its bones (view only)
       const bones = this.def.domain === 'land' && this.key !== 'siege';
-      if (!this.game.opts.headless) {
-        const at = this.pos.clone();
-        leaveCorpse(this.game.scene, this.model.sprite!, bones ? () => this.game.fx.bones(at) : null);
-      } else if (bones) this.game.fx.bones(this.pos);
+      const at = this.pos.clone();
+      this.game.art.corpse(this.model, bones ? () => this.game.fx.bones(at) : null);
       this.dispose();
     }
   }

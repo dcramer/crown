@@ -4,16 +4,13 @@
  * and move, caltrops, and the tallymen's and the captain's spells.
  */
 import { Vec3 } from './vec';
-import * as THREE from 'three';
 import { NEUTRAL, TRIBUTE, buildingDef, isSeat, unitDef, type BuildingKey, type Faction, type SpellKey, type Team } from './defs';
-import { yurt } from './Gnash';
 import type { Game } from './Game';
 import { Building, type QueueItem } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { TILE, tc, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
-import { rankPips, caltropsMesh } from '../pixel/companies';
 import { Nell } from './Nell';
 import { announce } from './announce';
 import { ITEMS, type ItemKey } from './items';
@@ -39,7 +36,19 @@ const IRON = 1,
 /** Packing a camp takes a few seconds; setting it up again takes ten. */
 const PACK = { pack: 5, unpack: 10 };
 /** Buildings that stay where they are dug in. */
-const ROOTED = new Set<BuildingKey>(['mineworks', 'leywell', 'wall', 'thicket', 'grove']);
+const ROOTED = new Set<BuildingKey>(['mineworks', 'leywell', 'wall', 'thicket']);
+/** The Night Elms' ancients that can uproot (the seat, the Ancients of Woes, Lure and Wynd, the Prosecutor), and how quick. */
+const ANCIENTS = new Set<BuildingKey>(['hall', 'keep', 'castle', 'barracks', 'arcane', 'aviary', 'tower']);
+export const UPROOT = { pack: 2, unpack: 5 };
+
+/** Who packs up and moves: the Free Companies' camps into wagons, the Night Elms' ancients onto their roots, the Gnash's Yurt into a Yak. */
+const movers = {
+  coin: { unit: 'camp', times: PACK, can: (k: BuildingKey) => !ROOTED.has(k), no: 'That stays dug in' },
+  wild: { unit: 'ancient', times: UPROOT, can: (k: BuildingKey) => ANCIENTS.has(k), no: 'Only an ancient can uproot' },
+  // the Gnash's Construction Yurt packs into a Mobile Construction Yak (Gnash.ts)
+  horn: { unit: 'camp', times: PACK, can: (k: BuildingKey) => isSeat(k), no: 'Only the Yurt packs' },
+} as const;
+const mover = (e: Entity) => (e.team === NEUTRAL ? undefined : e.faction === 'coin' || e.faction === 'wild' || e.faction === 'horn' ? movers[e.faction] : undefined);
 
 /** The Second Bridge Company: its price, how often, how long the road, and who marches. */
 export const CALLIN = { cost: 2400, every: 360, warn: 30, melee: 8, ranged: 2 };
@@ -60,7 +69,6 @@ interface Field {
   tz: number;
   team: Team;
   until: number;
-  mesh: THREE.Object3D | null;
 }
 
 /** Does this belong to a Free Company? By its side, not its make: a lairbreaker another people hires earns no bounty or shares. */
@@ -77,7 +85,8 @@ export class Companies {
   private marks = new Map<Entity, number>();
   /** Captain Nell's Double Pay, per side. */
   private doublePay = new Map<Team, { until: number; captain: Unit }>();
-  private fields: Field[] = [];
+  /** Caltrops on the ground (drawn by render/Props.ts). */
+  readonly fields: Field[] = [];
   /** The Second Bridge Company on the road, and when each side last called it. */
   private road: { team: Team; at: number; ex: number; ez: number; x: number; z: number }[] = [];
   private called = new Map<Team, number>();
@@ -94,7 +103,7 @@ export class Companies {
 
   onDeath(e: Entity, killer: Entity | null) {
     const g = this.g;
-    if (e instanceof Unit && e.key === 'camp') this.packed.delete(e);
+    if (e instanceof Unit) this.packed.delete(e);
     this.marks.delete(e);
     this.nell.onDeath(e, killer);
     if (!killer || !isCompany(killer) || killer.team === e.team) return;
@@ -144,12 +153,6 @@ export class Companies {
     const max = Math.round(u.def.hp * RANKS[rank].mul);
     u.hp = Math.min(max, u.hp + max - u.maxHp);
     u.maxHp = max;
-    if (this.g.opts.headless) return;
-    const old = u.model.root.getObjectByName('pips');
-    if (old) u.model.root.remove(old);
-    const pips = rankPips(rank, u.model.height);
-    pips.name = 'pips';
-    u.model.root.add(pips);
     if (u.team === this.g.localTeam && rank < GOLD_RANK) this.g.notify(u.team as Team, `${u.name} made ${RANKS[rank].name} rank`, 'good');
   }
 
@@ -218,10 +221,10 @@ export class Companies {
 
   /** Why `pack` would refuse, or null. */
   packError(b: Building): string | null {
-    // (the Gnash's Construction Yurt packs into a Mobile Construction Yak the same way: Gnash.ts)
-    if ((!isCompany(b) && !yurt(b)) || b.dead) return 'Cannot pack that';
+    const m = mover(b);
+    if (!m || b.dead) return 'Cannot pack that';
     if (!b.built) return 'Still going up';
-    if (ROOTED.has(b.key)) return 'That stays dug in';
+    if (!m.can(b.key)) return m.no;
     if (this.packing.has(b)) return 'Already packing';
     return null;
   }
@@ -229,7 +232,7 @@ export class Companies {
   pack(b: Building) {
     const err = this.packError(b);
     if (err) return err;
-    this.packing.set(b, this.g.time + PACK.pack);
+    this.packing.set(b, this.g.time + mover(b)!.times.pack);
     b.packAt = this.g.time;
     return null;
   }
@@ -245,9 +248,14 @@ export class Companies {
     return null;
   }
 
-  /** What a wagon carries (for the HUD and the AI). */
+  /** What a wagon or an uprooted ancient carries (for the HUD and the AI). */
   cargo(w: Unit): BuildingKey | null {
     return this.packed.get(w)?.key ?? null;
+  }
+
+  /** Is this a camp being set up (or an ancient rooting) from a wagon? */
+  settingUp(b: Building) {
+    return this.unpacking.has(b);
   }
 
   /** A side that still has a camp on the road isn't beaten. */
@@ -262,7 +270,9 @@ export class Companies {
     const sel = b.selected;
     b.queue = [];
     b.wither();
-    const w = this.wagon(b.team as Team, b.faction, b.key, b.cx, b.cz, c.hp);
+    const w = g.spawnUnit(mover(b)!.unit, b.team as Team, b.faction, b.cx, b.cz);
+    w.maxHp = b.maxHp;
+    w.hp = c.hp;
     this.packed.set(w, c);
     if (sel && b.team === g.localTeam) {
       g.selection.push(w);
@@ -338,13 +348,7 @@ export class Companies {
       case 'caltrops': {
         if (p.gold < SPELL.caltropsCost) return no('Not enough gold for caltrops');
         p.gold -= SPELL.caltropsCost;
-        const f: Field = { tx: toTile(x), tz: toTile(z), team, until: g.time + SPELL.caltropsFor, mesh: null };
-        if (!g.opts.headless) {
-          f.mesh = caltropsMesh();
-          f.mesh.position.set(tc(f.tx), g.map.heightAt(tc(f.tx), tc(f.tz)) + 0.04, tc(f.tz));
-          g.scene.add(f.mesh);
-        }
-        this.fields.push(f);
+        this.fields.push({ tx: toTile(x), tz: toTile(z), team, until: g.time + SPELL.caltropsFor });
         return true;
       }
       default:
@@ -468,7 +472,7 @@ export class Companies {
         continue;
       }
       const hp = b.hp;
-      b.construct((dt * b.def.time) / PACK.unpack);
+      b.construct((dt * b.def.time) / mover(b)!.times.unpack);
       b.hp = hp;
       if (b.built) {
         b.queue = c.queue;
@@ -493,7 +497,7 @@ export class Companies {
       const near = dhypot(w.pos.x - (c.at.tx + size / 2) * TILE, w.pos.z - (c.at.tz + size / 2) * TILE) < size * TILE;
       if (near && g.canPlace(w.team as Team, c.key, c.at.tx, c.at.tz, w)) this.setUp(w, c);
       else if (w.order.type === 'idle') {
-        if (w.team === g.localTeam) g.notify(w.team as Team, 'The camp cannot set up there', 'warn');
+        if (w.team === g.localTeam) g.notify(w.team as Team, w.faction === 'wild' ? 'The ancient cannot root there' : 'The camp cannot set up there', 'warn');
         c.at = null;
       }
     }
@@ -510,7 +514,6 @@ export class Companies {
     for (let i = this.fields.length - 1; i >= 0; i--) {
       const f = this.fields[i];
       if (f.until > g.time) continue;
-      if (f.mesh) g.scene.remove(f.mesh);
       this.fields.splice(i, 1);
     }
   }

@@ -46,10 +46,13 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 - **The Galvanic Colossus and the Ward Generator** came over from the Lionguard. Both are in the Council's advanced build menu, and the Colossus needs only the Mark III Wellhouse. Its code is still `src/core/Lionguard.ts` (`colossusLaid`, `assistColossus`, `colossusRise`, `colossusTick`). It now spawns for its builder's people and announces the Council. The Ward Generator keeps the Wardstone's dome for now: 40% off blows struck from range, drawing aether.
 - **Assist:** an Ingeneer sent to a site that already has a builder works it from beside it, adding its own rate (up to eight), as Serfs once raised the Colossus. The AI sends idle Ingeneers to the nearest site going up.
 - **Mass Exactors:** mine works need no crew; each yields what a full crew would (23 gold a second).
-- **No Drawers:** the Wellhouse trains none and the AI makes none. The Drawer's code, its order and the aether pools are still in place, waiting to be removed.
+- **No Drawers:** the Drawer, its `draw` order and the aether pools a storm left are removed; Cisterns pay the design's half again (×1.5) once more.
+- **Spend as you earn** (stage 2, `src/core/Flow.ts`): nothing is paid up front. Each step of a site rising or an order training pays its share of the cost, Mass and Energy together. The share a side may pay this tick is what it holds against what it asked for last tick, so everything rising slows by the same ratio when the store runs dry (stalling). A cancel gives back what was paid (a site, three-quarters of it). The top bar reads `store +income −drain` and turns red while stalling.
+- **The Ward Generator's pool** (stage 2): the dome soaks every blow struck from range at allies under it, up to 1,200, then pops. Unhit for 5 s it fills again at 30 a second. It draws 0.15 Energy a second and is down with none. Melee walks in under it. Its panel shows the pool.
+- **Build beams** (stage 2): a placeholder trail of aether motes from each Ingeneer working a site from beside it (`Effects.buildBeams`, view only).
 - **Names:** the Supreme Council, Ingeneer, Mech Mason, Wellhouse Mark II and Mark III, Mass Exactor, Ward Generator, Fat Golem, Supreme Councillor Ashlar, Galvanic Colossus. The top bar's gold and aether read Mass and Energy on hover.
 - **Tests and counters:** `tests/well.test.ts`. Counters: `sites.assisted` (Ingeneer-seconds), `colossus.laid`.
-- **Not built yet:** spend-as-you-earn (Mass and Energy drained per second, and stalling); assisting factories and other Ingeneers; build beams; the Ward Generator's soak pool; the Colossus's tractor claws; Mark II Exactors; the strategic zoom's icons; removing the Drawer's code.
+- **Not built yet:** assisting factories and other Ingeneers; the Colossus's tractor claws; Mark II Exactors; the strategic zoom's icons.
 
 ## Inspiration
 

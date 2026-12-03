@@ -2,12 +2,14 @@ import type { XYZ } from '../core/vec';
 import * as THREE from 'three';
 import { explosionSprite, fireGlowSprite, flameSprite, objectFrame, puffSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
+import { woolBurst } from '../pixel/wool';
+import { eelRipple, eelStrike } from '../pixel/eel';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeSmokeSprite } from '../render/textures';
 import { patchFog } from '../render/FogView';
-import type { GameMap } from '../world/GameMap';
+import { TILE, type GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
-import type { Faction } from '../core/defs';
+import { BUILDINGS, type Faction } from '../core/defs';
 import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
 import { Brood } from './Brood';
@@ -515,6 +517,28 @@ export class Effects {
     this.wards.update(g, dt);
     // the Gnash's Bitterium fields (Gnash.ts), built the first time a side has one
     if (g.gnash.active) (this.crystal ??= new CrystalOverlay(this.scene)).refresh(g.gnash.crystal, g.gnash.version, g.time);
+    this.buildBeams(g, dt);
+  }
+
+  /**
+   * The Supreme Council's build beams (a placeholder, docs/factions/ART-TODO.md): a thin trail of aether motes from
+   * each Ingeneer working a site from beside it to the site. View only: it reads orders and positions.
+   */
+  private buildBeams(g: Game, dt: number) {
+    if (!dt) return;
+    for (const p of g.players) {
+      if (p.faction !== 'well') continue;
+      for (const u of p.units) {
+        if (u.dead || u.hidden || u.order.type !== 'build' || !g.isVisible(u) || Math.random() > dt * 8) continue;
+        const o = u.order;
+        const size = BUILDINGS[o.key].size;
+        const x = (o.tx + size / 2) * TILE,
+          z = (o.tz + size / 2) * TILE;
+        if (Math.hypot(x - u.pos.x, z - u.pos.z) > (size / 2 + 2) * TILE) continue;
+        const t = Math.random();
+        this.magicMote({ x: u.pos.x + (x - u.pos.x) * t, y: u.pos.y + 0.8 + t * 0.6, z: u.pos.z + (z - u.pos.z) * t }, 'well');
+      }
+    }
   }
 
   /**
@@ -802,6 +826,34 @@ export class Effects {
     this.smoke.spawn({ x, y: y + 0.2, z, vx: rand(-1, 1), vy: 0.5, vz: rand(-1, 1), life: 1, size: 0.6, sizeEnd: 1.6, r: 0.85, g: 0.92, b: 1, a: 0.6 });
   }
 
+  /**
+   * A wave of Starfell (Elms.ts): falling stars streak down at slant onto random ground within `r`, each a
+   * line of pale moonlight that burns out from the top down, with a splash where it lands. All glow motes:
+   * no mesh, no draw call of its own.
+   */
+  starfall(x: number, z: number, r: number) {
+    this.onLight(x, z, r * 2, 0.7, 0.8);
+    const H = 9,
+      sx = -0.4 * H,
+      sz = -0.25 * H;
+    for (let s = 0; s < 7; s++) {
+      const a = Math.random() * Math.PI * 2,
+        d = Math.sqrt(Math.random()) * r;
+      const gx = x + Math.cos(a) * d,
+        gz = z + Math.sin(a) * d,
+        gy = this.map.heightAt(gx, gz) + 0.2;
+      // (motes closer than their size, a head brighter than any spark: spaced and small, through the dark
+      // grade the streaks were faint dotted lines)
+      const n = 36;
+      for (let i = 0; i < n; i++) {
+        // t: 0 where it lands … 1 at its tail in the sky
+        const t = i / n;
+        this.glow.spawn({ x: gx + sx * t, y: gy + H * t, z: gz + sz * t, vx: 1.6, vy: -4, vz: 1, life: 0.15 + 0.45 * (1 - t) * (0.8 + Math.random() * 0.4), size: 0.7 - 0.5 * t, sizeEnd: 0.1, r: 4 - 3 * t, g: 4.6 - 3.4 * t, b: 6.5 - 4 * t });
+      }
+      for (let i = 0; i < 6; i++) this.glow.spawn({ x: gx, y: gy, z: gz, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-3, 3), life: rand(0.25, 0.45), size: rand(0.12, 0.24), r: 1.6, g: 2.2, b: 3.6, gravity: 6, drag: 1.5 });
+    }
+  }
+
   plague(x: number, z: number, r: number) {
     const y = this.map.heightAt(x, z);
     for (let i = 0; i < 8; i++) {
@@ -876,6 +928,13 @@ export class Effects {
     m.renderOrder = 13;
     this.scene.add(m);
     this.sfx.push({ m, t: 0, life: rand(0.9, 1.4), fps: 0, vy: rand(3, 6) * Math.sqrt(scale), vx: rand(-2.5, 2.5) * scale, loop: false, g: 14, debris: true });
+  }
+
+  /** A one-shot strip the rules name: a sheep's wool flying, the Sunder eel's strike and its ripples. */
+  strip(kind: 'wool' | 'eelStrike' | 'eelRipple', x: number, z: number) {
+    if (kind === 'wool') this.play(woolBurst(), x, 0.8, z, 0.7);
+    else if (kind === 'eelStrike') this.play(eelStrike(), x, 0.9, z, 1.1);
+    else this.play(eelRipple(), x, 0.05, z, 1.2);
   }
 
   /** Play an animated pixel strip made elsewhere (`userData.frames` across its texture) once, over `life` seconds. */

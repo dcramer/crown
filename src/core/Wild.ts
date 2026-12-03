@@ -1,10 +1,11 @@
 /**
- * The Thornwild's mechanics, kept apart from the shared systems that call into them:
- * living buildings that grow and heal, groves, the druids' thicket and entangle, the Briar Ward's
- * roots, the Green Warden waking the trees, and twilight.
+ * The Night Elms' mechanics (docs/factions/thornwild.md), kept apart from the shared systems that call into them:
+ * living buildings that grow and heal, the druids' thicket and entangle, the Ancient Prosecutor's roots, the Green
+ * Warden waking the trees, the Mountain Gaunt's meal, and the night (Shademeld, below). Moonwells, Whisps at the
+ * trees and the Priestess's Starfell are the `Elms` class (Elms.ts). Uprooting is the Companies' pack and unpack.
  */
 import { Vec3 } from './vec';
-import { GROVE, type Team } from './defs';
+import { NEUTRAL, type Team } from './defs';
 import type { Game } from './Game';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
@@ -12,14 +13,9 @@ import { N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
 import { datan2, dhypot } from './dmath';
 
+
 const tmp = new Vec3();
 const GREEN: [number, number, number] = [1.2, 4, 0.9];
-
-/** Dusk and dawn belong to the Thornwild: they move faster and see further. */
-export function twilight(g: Game) {
-  const ph = g.phase;
-  return ph === 'dusk' || ph === 'dawn';
-}
 
 /** Trees within `r` tiles of a footprint's edge. */
 export function treesNear(g: Game, tx: number, tz: number, size: number, r: number) {
@@ -38,47 +34,6 @@ export function growthRate(b: Building) {
 
 /** A grown Thornwild building mends itself once it has been left alone for a few seconds. */
 export const HEAL = { rate: 0.006, after: 6 };
-
-// ---------------------------------------------------------------------------
-// Groves
-
-/** The vein, works, ley stones or well a grove at (tx,tz) would feed on, if one is within reach. */
-export function groveSite(g: Game, tx: number, tz: number, size = 2): Building | null {
-  let best: Building | null = null,
-    bd = 1e9;
-  for (const e of g.spatial.query(tc(tx) + size, tc(tz) + size, (GROVE.reach + 4) * TILE)) {
-    if (!(e instanceof Building) || e.dead) continue;
-    if (e.key !== 'goldmine' && e.key !== 'mineworks' && e.key !== 'leystone' && e.key !== 'leywell') continue;
-    if (e.key === 'goldmine' && e.gold <= 0) continue; // a spent vein feeds nothing
-    // footprint-to-footprint gap in tiles
-    const gx = Math.max(e.tx - (tx + size), tx - (e.tx + e.size), 0),
-      gz = Math.max(e.tz - (tz + size), tz - (e.tz + e.size), 0);
-    const d = Math.max(gx, gz);
-    if (d <= GROVE.reach && d < bd) {
-      bd = d;
-      best = e;
-    }
-  }
-  return best;
-}
-
-/** Groves of `team` already feeding on a site. */
-export function grovesAt(g: Game, team: Team, site: Building, except?: Building) {
-  return g.players[team].buildings.filter((b) => b !== except && !b.dead && b.key === 'grove' && groveSite(g, b.tx, b.tz) === site).length;
-}
-
-export function canPlantGrove(g: Game, team: Team, tx: number, tz: number) {
-  if (g.players[team].faction !== 'wild') return false;
-  const site = groveSite(g, tx, tz);
-  return !!site && grovesAt(g, team, site) < GROVE.perSite;
-}
-
-/** What a standing grove pays per second. */
-export function groveYield(b: Building): { gold: number; oil: number } {
-  const site = groveSite(b.game, b.tx, b.tz);
-  if (!site) return { gold: 0, oil: 0 };
-  return site.key === 'goldmine' || site.key === 'mineworks' ? { gold: GROVE.gold, oil: 0 } : { gold: 0, oil: GROVE.oil };
-}
 
 // ---------------------------------------------------------------------------
 // Spells and roots
@@ -147,4 +102,47 @@ export function awaken(g: Game, caster: Unit, x: number, z: number, r: number) {
     if (g.isVisible(t)) g.fx.magicBurst(tmp, GREEN, 14);
   }
   return woke.length;
+}
+
+/** A Gaunt or an uprooted ancient eats the nearest tree within `r` (world units) of the mark and mends. False if there is none. */
+export function eatTree(u: Unit, x: number, z: number, r: number) {
+  const g = u.game;
+  const R = Math.ceil(r / TILE);
+  const cx = toTile(x),
+    cz = toTile(z);
+  let best = -1,
+    bd = r;
+  for (let dz = -R; dz <= R; dz++)
+    for (let dx = -R; dx <= R; dx++) {
+      const tx = cx + dx,
+        tz = cz + dz;
+      if (!g.map.hasTree(tx, tz)) continue;
+      const d = dhypot(tc(tx) - x, tc(tz) - z);
+      if (d <= bd) {
+        bd = d;
+        best = tz * N + tx;
+      }
+    }
+  if (best < 0) return false;
+  g.fellTree(best);
+  u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.4);
+  if (g.isVisible(u)) g.fx.magicBurst(u.pos, GREEN, 14);
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// The night
+
+/** Seconds a Night Elm must stand still after dark before it melds into the shade. */
+export const SHADEMELD = 1.5;
+
+/** The night is theirs: a Night Elm keeps its full sight after dark. */
+export const nightEyed = (u: Unit) => u.faction === 'wild' && u.team !== NEUTRAL;
+
+/**
+ * Shademeld: after dark, a Night Elm on the ground who has stood still a moment is hidden anywhere, until it moves
+ * or strikes (a blow sets `revealUntil`, which `concealed` reads). An uprooted ancient is too big to hide.
+ */
+export function shademeld(u: Unit) {
+  return u.faction === 'wild' && u.team !== NEUTRAL && u.domain === 'land' && u.key !== 'ancient' && u.game.phase === 'night' && u.game.time - u.stillAt >= SHADEMELD;
 }

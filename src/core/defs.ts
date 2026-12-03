@@ -48,7 +48,6 @@ export type UnitKey =
   /** The Wellwrought champion, Councillor Ashlar. */
   | 'councillor'
   /** Wellwrought: a slow construct that fills with aether at ley stones and storm pools and walks it home. */
-  | 'drawer'
   /** Free Companies: an elite monster hunter. */
   | 'lairbreaker'
   /** Free Companies champion, Captain Nell Fourteen-Shares. */
@@ -75,8 +74,10 @@ export type UnitKey =
   | 'borrowed'
   /** Lionguard: a friar whose hymn turns a foe to the Lionguard's side (Lionguard.ts). */
   | 'friar'
-  /** The Thornwild's ultimate: Old Rowan of the Low Brake, whose glade walks with him (Rowan.ts). */
-  | 'rowan'
+  /** Night Elms: an ancient uprooted to walk, carrying its building's work (Wild.ts, Companies' pack and unpack). */
+  | 'ancient'
+  /** The Night Elms' ultimate: the Priestess of the Gloam, who calls Starfell (Wild.ts). */
+  | 'priestess'
 
   /** The neutral Pedlar's Wagon: sells scrolls and hirelings to any side (src/core/Pedlar.ts). */
   | 'pedlar'
@@ -111,17 +112,15 @@ export type BuildingKey =
   | 'relic'
   | 'lair'
   | 'bridge'
-  /** Thornwild: planted beside a vein or ley stones; pays a little, cannot be taken. */
-  | 'grove'
   /** Thornwild: a druid's short-lived wall of thorns. */
   | 'thicket'
   /** Rimeswarm: a creep spreader Hild lays on her rime (Swarm.ts). */
   | 'tumour'
+  /** Empire of Ages: stand it five minutes and win (Wonder.ts). */
+  | 'wonder'
   /** Wellwrought: a 1×1 node that carries power on from the hall and the wells. */
   | 'conduit'
-  /** A pool of aether a ley storm leaves by the stones (only where a Wellwrought side plays); Drawers drain it. */
-  | 'puddle'
-  /** Lionguard: a shield dome against missiles and spells, fed aether. */
+  /** The Supreme Council's Ward Generator: a dome that soaks blows from range, fed Energy. */
   | 'wardstone'
   /** Lionguard: the Colossus of Saint Oswy's site; raised by Serfs together, it gets up and walks (Lionguard.ts). */
   | 'colossus'
@@ -154,7 +153,7 @@ export type ResearchKey =
   /** The Gnash: their own stop taking harm from Bitterium (Gnash.ts). */
   | 'bitterblood';
 
-export type SpellKey = 'recall' | 'eattree' | 'convert' | 'kesksloan' | 'breach' | 'blooddrum' | 'fireball' | 'blizzard' | 'polymorph' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'charge' | 'watch' | 'last' | 'ward' | 'siphon' | 'undertow' | 'callstorm' | 'sluice' | 'spawnlarvae' | 'tumour' | 'consume';
+export type SpellKey = 'starfell' | 'detonate' | 'eattree' | 'convert' | 'kesksloan' | 'breach' | 'blooddrum' | 'fireball' | 'blizzard' | 'polymorph' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'caltrops' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'charge' | 'watch' | 'last' | 'ward' | 'siphon' | 'undertow' | 'callstorm' | 'sluice' | 'spawnlarvae' | 'tumour' | 'consume';
 
 export type ProjectileKind = 'none' | 'arrow' | 'spear' | 'boulder' | 'skull' | 'bolt' | 'cannon' | 'fire';
 
@@ -205,11 +204,11 @@ const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
   herald: ['light', 'blade'],
   borrowed: ['light', 'blade'],
   friar: ['light', 'blade'],
-  rowan: ['plate', 'blade'],
+  ancient: ['fortified', 'blade'],
+  priestess: ['mail', 'pierce'],
   hand: ['mail', 'siege'],
   golem: ['plate', 'siege'],
   councillor: ['mail', 'ley'],
-  drawer: ['mail', 'blade'],
   pedlar: ['fortified', 'blade'],
   hogvester: ['plate', 'blade'],
 };
@@ -387,7 +386,6 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
   warden: { key: 'warden', domain: 'land', hp: 380, armor: 4, basic: 12, piercing: 5, range: 1, sight: 7, speed: 1.55, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, mana: 200, hero: true },
   treant: { key: 'treant', domain: 'land', hp: 190, armor: 3, basic: 13, piercing: 3, range: 1, sight: 5, speed: 1.0, cooldown: 1.5, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.7, lifetime: 30 },
   // the Wellwrought's Cistern Golem and their champion, Councillor Ashlar
-  drawer: { key: 'drawer', domain: 'land', hp: 220, armor: 4, basic: 0, piercing: 0, range: 0, sight: 5, speed: 0.85, cooldown: 1, cost: C(450), time: 25 * T, food: 1, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.6 },
   golem: { key: 'golem', domain: 'land', hp: 600, armor: 8, basic: 16, piercing: 4, range: 1, sight: 6, speed: 0.8, cooldown: 1.6, cost: C(700, 0, 300), time: 50 * T, food: 3, producer: 'workshop', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.85 },
   // Ashlar starts the game on the field and builds like a Tender, only faster; re-woken at the Council Seat
   councillor: { key: 'councillor', domain: 'land', hp: 900, armor: 5, basic: 3, piercing: 5, range: 4, sight: 8, speed: 1.05, cooldown: 1.4, cost: C(1500, 0, 400), time: 40 * T, food: 1, producer: 'castle', requires: ['castle'], projectile: 'bolt', hitsAir: true, hitsGround: true, radius: 0.5, mana: 200, hero: true, worker: true },
@@ -410,8 +408,9 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
   herald: { key: 'herald', domain: 'land', hp: 40, armor: 0, basic: 1, piercing: 0, range: 1, sight: 6, speed: 1.4, cooldown: 1.0, cost: C(600), time: 25 * T, food: 1, producer: 'barracks', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.42 },
   borrowed: { key: 'borrowed', domain: 'land', hp: 50, armor: 0, basic: 6, piercing: 2, range: 1, sight: 4, speed: 1.0, cooldown: 1.1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.42, lifetime: 40 },
   friar: { key: 'friar', domain: 'land', hp: 40, armor: 0, basic: 0, piercing: 0, range: 0, sight: 7, speed: 1.2, cooldown: 1.0, cost: C(700, 0, 100), time: 30 * T, food: 1, producer: 'chapel', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.42, mana: 200, spells: ['convert'] },
-  // the Thornwild's ultimate: a walking glade; never hidden himself, he hides every Thornwild soldier around him
-  rowan: { key: 'rowan', domain: 'land', hp: 1600, armor: 5, basic: 23, piercing: 4, range: 1, sight: 8, speed: 0.61, cooldown: 2.0, cost: C(2000, 0, 500), time: 60 * T, food: 2, producer: 'castle', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.4, mana: 200, hero: true, spells: ['recall'] },
+  // the Night Elms: an uprooted ancient (its health is its building's) and their ultimate, a mounted archer
+  ancient: { key: 'ancient', domain: 'land', hp: 800, armor: 5, basic: 18, piercing: 4, range: 1, sight: 6, speed: 0.6, cooldown: 1.8, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.2, mana: 100, spells: ['eattree'] },
+  priestess: { key: 'priestess', domain: 'land', hp: 750, armor: 4, basic: 9, piercing: 7, range: 5, sight: 9, speed: 2.0, cooldown: 1.1, cost: C(2000, 0, 500), time: 60 * T, food: 2, producer: 'castle', requires: [], projectile: 'arrow', hitsAir: true, hitsGround: true, radius: 0.65, mana: 200, hero: true, spells: ['starfell'] },
   pedlar: { key: 'pedlar', domain: 'land', hp: 400, armor: 20, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.3, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'village', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.75 },
   // the Gnash's harvester: a boar-drawn iron sledge, slow and hard to kill (Gnash.ts)
   hogvester: { key: 'hogvester', domain: 'land', hp: 420, armor: 5, basic: 0, piercing: 0, range: 0, sight: 5, speed: 0.95, cooldown: 1, cost: C(900), time: 28 * T, food: 0, producer: 'refinery', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.8 },
@@ -447,13 +446,12 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   relic: { key: 'relic', size: 1, hp: 1, armor: 0, cost: C(0), time: 1, sight: 2, requires: [], placement: 'land', buildable: false, pickup: 'relic' },
   bridge: { key: 'bridge', size: 1, hp: 600, armor: 10, cost: C(1200), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   lair: { key: 'lair', size: 3, hp: 1400, armor: 10, cost: C(0), time: 1, sight: 7, requires: [], placement: 'land', buildable: false, monster: true },
-  grove: { key: 'grove', size: 2, hp: 420, armor: 10, cost: C(450), time: 25 * T, sight: 4, requires: [], placement: 'land', buildable: true },
   thicket: { key: 'thicket', size: 1, hp: 90, armor: 6, cost: C(0), time: 1, sight: 1, requires: [], placement: 'land', buildable: false },
   tumour: { key: 'tumour', size: 1, hp: 80, armor: 6, cost: C(0), time: 1, sight: 4, requires: [], placement: 'land', buildable: false },
-  puddle: { key: 'puddle', size: 1, hp: 1, armor: 0, cost: C(0), time: 1, sight: 0, requires: [], placement: 'land', buildable: false },
   conduit: { key: 'conduit', size: 1, hp: 170, armor: 10, cost: C(150), time: 10 * T, sight: 9, requires: [], placement: 'land', buildable: true },
   wardstone: { key: 'wardstone', size: 2, hp: 300, armor: 20, cost: C(600, 0, 50), time: 30 * T, sight: 5, requires: ['barracks'], placement: 'land', buildable: true },
   // (hp 4286 is 3000 after the pacing pass; the site stays at a quarter of it until it rises)
+  wonder: { key: 'wonder', size: 4, hp: 3000, armor: 20, cost: C(4000, 0, 1000), time: 240, sight: 8, requires: ['castle'], placement: 'land', buildable: true },
   colossus: { key: 'colossus', size: 3, hp: 4286, armor: 20, cost: C(3000, 0, 600), time: 180, sight: 6, requires: ['castle', 'chapel'], placement: 'land', buildable: true },
   village: { key: 'village', size: 3, hp: 1000, armor: 20, cost: C(0), time: 1, sight: 5, food: 6, requires: [], placement: 'land', buildable: false, capturable: true },
   pumphouse: { key: 'pumphouse', size: 2, hp: 800, armor: 20, cost: C(0), time: 1, sight: 4, requires: [], placement: 'land', buildable: false, capturable: true, yields: { oil: 0.4 } },
@@ -466,7 +464,7 @@ export const RUINS: BuildingKey[] = ['pumphouse', 'watchfire', 'mendinghouse'];
 export const MENDING = { reach: 5, hp: 2 };
 
 // Pacing (20-35 minute games): a winning army finishes a base quickly and nobody marches forever.
-for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone', 'thicket', 'puddle', 'pumphouse', 'watchfire', 'mendinghouse'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
+for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone', 'thicket', 'pumphouse', 'watchfire', 'mendinghouse'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
 /** The pacing pass on a unit's stats (also applied to each people's overrides, see `unitDef`). */
 function paceUnit<U extends Partial<UnitDef>>(u: U): U {
   if (u.speed !== undefined) u.speed *= 1.15;
@@ -513,7 +511,9 @@ const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverrid
     melee: { armor: 3, speed: 1.55, cost: C(400) },
     ranged: { hp: 45, cost: C(315, 50) },
     cavalry: { hp: 100, speed: 2.3, cost: C(550, 100, 40), armourClass: 'mail' },
-    // the Stoneroot can eat a tree to mend (Rowan.ts)
+    // the Whisp can spend itself in a Detonate (Wild.ts)
+    worker: { spells: ['detonate'] },
+    // the Mountain Gaunt can eat a tree to mend (Wild.ts)
     siege: { hp: 150, armor: 2, basic: 70, range: 7, speed: 0.8, armourClass: 'plate', mana: 100, spells: ['eattree'] },
     caster: { piercing: 7, range: 3 },
   },
@@ -594,7 +594,9 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
   wild: {
     hall: { trains: ['worker', 'warden'] },
     keep: { trains: ['worker', 'warden'] },
-    castle: { trains: ['worker', 'warden', 'rowan'] },
+    castle: { trains: ['worker', 'warden', 'priestess'] },
+    // the Moonwell: more supply than a farm, and a store that mends their own nearby (Wild.ts)
+    farm: { food: 6 },
     // the Briar Ward: a living defence that strikes with roots and holds what it hits
     tower: { hp: 260, armor: 12, cost: C(600, 150), time: 30 * T, sight: 8, requires: ['barracks'], upgradesTo: [], weapon: W(5, 4, 5, 2.0, 'none', false, undefined, 'blade') },
   },
@@ -672,17 +674,16 @@ export function buildingDef(f: Faction, k: BuildingKey): BuildingDef {
 
 /** Forest walkers: Thornwild land units pass through woods (slowed) and hide in them. */
 export function walksWoods(f: Faction, k: UnitKey) {
-  // (Old Rowan is the wood: he walks the open ground and never hides)
-  return f === 'wild' && UNITS[k].domain === 'land' && k !== 'wagon' && k !== 'critter' && k !== 'rowan';
+  // (an uprooted ancient is the wood: it walks the open ground and never hides)
+  return f === 'wild' && UNITS[k].domain === 'land' && k !== 'wagon' && k !== 'critter' && k !== 'ancient';
 }
 
 /** Structures a worker of this faction can raise (basic, then advanced). */
 export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: BuildingKey[] }> = {
   // (eight a card at most: the ninth slot is Cancel, and a ninth basic building, the wall, never showed)
-  crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
-  // the Gnash's (all but the blossom a Drudge seeds) are the Construction Yurt's sidebar (Gnash.ts); its hall rolls out as a Mobile Construction Yak
+  crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wonder'] },
   horn: { basic: ['mineworks', 'farm', 'refinery', 'barracks', 'mill', 'smith', 'leywell', 'cannontower', 'guardtower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
-  wild: { basic: ['mineworks', 'leywell', 'grove', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'] },
+  wild: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'] },
   // the Supreme Council: the Ward Generator and the Galvanic Colossus came over from the Lionguard (docs/factions/wellwrought.md)
   well: { basic: ['mineworks', 'leywell', 'conduit', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'wardstone', 'colossus'] },
   // no ley wells (the Thinning feeds them) and no chapel
@@ -707,9 +708,6 @@ export const MORPHS: Partial<Record<UnitKey, { into: UnitKey; cost: Cost; time: 
  */
 export const REFINE = { gold: 4, aether: 1 };
 
-/** Grove economy: what a grove beside a vein (gold) or ley stones (aether) pays, and how many a site feeds. */
-// gold scaled with the +33% economy (2.5 → 3.3) so the Thornwild keep their tuned share
-export const GROVE = { gold: 4, oil: 0.3, reach: 5, perSite: 2 };
 
 /**
  * Veins run dry (Veins.ts, DESIGN-v2 "Veins run dry"). A hall's own vein holds `home` gold: a full works (23 a
@@ -777,7 +775,9 @@ export const SPELLS: Record<SpellKey, SpellDef> = {
   breach: { key: 'breach', mana: 60, range: 3, target: 'ground', radius: 1.5 },
   kesksloan: { key: 'kesksloan', mana: 100, range: 8, target: 'ground', radius: 2.5 },
   convert: { key: 'convert', mana: 150, range: 5, target: 'enemy' },
-  recall: { key: 'recall', mana: 120, range: 80, target: 'ground', radius: 6 },
+  // the Priestess's channel and the Whisp's burst both centre on the caster, wherever the mark is put
+  starfell: { key: 'starfell', mana: 150, range: 99, target: 'ground', radius: 7 },
+  detonate: { key: 'detonate', mana: 0, range: 99, target: 'ground', radius: 2 },
   eattree: { key: 'eattree', mana: 60, range: 2, target: 'ground', radius: 1.5 },
   blooddrum: { key: 'blooddrum', mana: 100, range: 4, target: 'ground', radius: 4 },
 };
@@ -803,19 +803,19 @@ export const FACTION_SPELLS: Record<Faction, SpellKey[]> = {
 export const FACTIONS: Record<Faction, { name: string; short: string; color: number; accent: number; voice: { pitch: number; rate: number } }> = {
   crown: { name: 'The Empire of Ages', short: 'Empire', color: 0x2f62d8, accent: 0xe8c560, voice: { pitch: 1.0, rate: 1.0 } },
   horn: { name: 'The Brotherhood of the Gnash', short: 'Gnash', color: 0xc22424, accent: 0xd9a35e, voice: { pitch: 0.3, rate: 0.85 } },
-  wild: { name: 'The Thornwild', short: 'Thornwild', color: 0x3f7a3a, accent: 0xa8c070, voice: { pitch: 1.25, rate: 0.9 } },
+  wild: { name: 'The Night Elms', short: 'Night Elms', color: 0x3f7a3a, accent: 0xa8c070, voice: { pitch: 1.25, rate: 0.9 } },
   well: { name: 'The Supreme Council', short: 'Council', color: 0x2f9c8f, accent: 0xd8d0b8, voice: { pitch: 0.8, rate: 0.95 } },
   rime: { name: 'The Rimeswarm', short: 'Rimeswarm', color: 0x8f8ac8, accent: 0xe6f0f5, voice: { pitch: 0.7, rate: 0.75 } },
   coin: { name: 'The Free Companies', short: 'Companies', color: 0xc8802a, accent: 0x6a4a2a, voice: { pitch: 1.1, rate: 1.1 } },
 };
 
 export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
-  crown: { worker: 'Villein', melee: 'Militia', ranged: 'Archer', cavalry: 'Scout Cavalry', siege: 'Trebuchet', caster: 'Monk', air: 'Skyhawk Rider', sapper: 'Powder Sapper', scout: 'Ornithopter', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Prophet Ruk', tusker: 'Mammoth Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', drawer: 'Drawer', hogvester: 'Hogvester' },
-  horn: { worker: 'Drudge', melee: 'Conscript', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', sapper: 'Blastkin', scout: 'Skull Balloon', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Mobile Construction Yak', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Prophet Ruk', tusker: 'Mammoth Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', drawer: 'Drawer', hogvester: 'Hogvester' },
-  wild: { worker: 'Seedtender', melee: 'Briarkin', ranged: 'Thorn Archer', cavalry: 'Elk Rider', siege: 'Stoneroot', caster: 'Druid', air: 'Moss Drake', sapper: 'Rotbloom', scout: 'Night Owl', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Prophet Ruk', tusker: 'Mammoth Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', drawer: 'Drawer', hogvester: 'Hogvester' },
-  well: { worker: 'Ingeneer', melee: 'Mech Mason', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', sapper: 'Burst Cistern', scout: 'Sounding Kite', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Prophet Ruk', tusker: 'Mammoth Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', drawer: 'Drawer', hogvester: 'Hogvester' },
-  rime: { worker: 'Drain', melee: 'Rimeling', ranged: 'Hydrolisk', cavalry: 'Lurcher', siege: 'Cold Maw', caster: 'Defroster', air: 'Mutelisk', sapper: 'Brineling', scout: 'Overlorn', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Prophet Ruk', tusker: 'Mammoth Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', drawer: 'Drawer', hogvester: 'Hogvester' },
-  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', sapper: 'Petardier', scout: 'Spyglass Balloon', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Prophet Ruk', tusker: 'Mammoth Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', rowan: 'Old Rowan', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', drawer: 'Drawer', hogvester: 'Hogvester' },
+  crown: { worker: 'Villein', melee: 'Militia', ranged: 'Archer', cavalry: 'Scout Cavalry', siege: 'Trebuchet', caster: 'Monk', air: 'Skyhawk Rider', sapper: 'Powder Sapper', scout: 'Ornithopter', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester' },
+  horn: { worker: 'Drudge', melee: 'Conscript', ranged: 'Spearhurler', cavalry: 'Tusk Rider', siege: 'Skullflinger', caster: 'Hexer', air: 'Ember Drake', sapper: 'Blastkin', scout: 'Skull Balloon', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Mobile Construction Yak', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Prophet Ruk', tusker: 'Mammoth Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester' },
+  wild: { worker: 'Whisp', melee: 'Druid of the Clause', ranged: 'Sentinel', cavalry: 'Hauntress', siege: 'Mountain Gaunt', caster: 'Druid of the Talion', air: 'Hippogriff', sapper: 'Rotbloom', scout: 'Night Owl', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester' },
+  well: { worker: 'Ingeneer', melee: 'Mech Mason', ranged: 'Spout', cavalry: 'Strider', siege: 'Ley Lance', caster: 'Undrunk', air: 'Kite Engine', sapper: 'Burst Cistern', scout: 'Sounding Kite', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester' },
+  rime: { worker: 'Drain', melee: 'Rimeling', ranged: 'Hydrolisk', cavalry: 'Lurcher', siege: 'Cold Maw', caster: 'Defroster', air: 'Mutelisk', sapper: 'Brineling', scout: 'Overlorn', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester' },
+  coin: { worker: 'Camp Hand', melee: 'Sellsword', ranged: 'Arbalest', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', sapper: 'Petardier', scout: 'Spyglass Balloon', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', herald: 'Herald', borrowed: 'Borrowed Dead', friar: 'Chapel Friar', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester' },
 };
 
 export const RANGER_NAMES: Record<Faction, string> = { crown: 'Crossbowman', horn: 'Trapper', wild: 'Glade Stalker', well: 'High Spout', rime: 'Spined Hydrolisk', coin: 'Arbalest' };
@@ -828,12 +828,12 @@ export const TRIBUTE = 400;
 export const UPHILL_MISS = 0.25;
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
-  crown: { hall: 'Town Sentry', keep: 'Castle-Age Town Sentry', castle: 'Imperious Town Sentry', wall: 'Stone Wall', workshop: 'Siege Workshop', chapel: 'Chapel', farm: 'House', barracks: 'Barracks', mill: 'Archery Range', smith: 'Blacksmith', stables: 'Stables', arcane: 'Monastery', aviary: 'Eyrie', tower: 'Watch Tower', guardtower: 'Guard Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', refinery: 'Bitterium Refinery', mineworks: 'Mining Camp', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', tumour: 'Rime Tumour', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Galvanic Colossus' },
-  horn: { hall: 'Construction Yurt', keep: 'Raven Tower', castle: 'Temple of Gnash', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', farm: 'Power Drum', barracks: 'Hand of Gnash', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', tower: 'Lookout', guardtower: 'Obelisk of Night', cannontower: 'Tusla Coil', goldmine: 'Gold Vein', refinery: 'Bitterium Refinery', mineworks: 'Bitter Blossom', leywell: 'Spirit Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', tumour: 'Rime Tumour', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Galvanic Colossus' },
-  wild: { hall: 'Heart Oak', keep: 'Elder Oak', castle: 'Mother Tree', wall: 'Bramble Hedge', workshop: 'Rot Garden', chapel: 'Standing Stones', farm: 'Berry Bower', barracks: 'Hunting Lodge', mill: "Bowyer's Glade", smith: 'Thornwright', stables: 'Elk Paddock', arcane: 'Moonwell Circle', aviary: 'Drake Hollow', tower: 'Briar Ward', guardtower: 'Briar Ward', cannontower: 'Briar Ward', goldmine: 'Gold Vein', refinery: 'Bitterium Refinery', mineworks: 'Rootdelve', leywell: 'Moonwell', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', tumour: 'Rime Tumour', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Galvanic Colossus' },
-  well: { hall: 'Wellhouse', keep: 'Wellhouse Mark II', castle: 'Wellhouse Mark III', wall: 'Coping Wall', workshop: 'Golem Pit', chapel: 'Chapel', farm: 'Farm', barracks: 'Wrighting Floor', mill: "Mason's Lodge", smith: 'Bronze Kiln', stables: 'Strider Gantry', arcane: 'Undrunk Cloister', aviary: 'Kite Loft', tower: 'Spillgate', guardtower: 'Spillgate', cannontower: 'Spillgate', goldmine: 'Gold Vein', refinery: 'Bitterium Refinery', mineworks: 'Mass Exactor', leywell: 'Cistern', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', tumour: 'Rime Tumour', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Ward Generator', puddle: 'Aether Pool', colossus: 'Galvanic Colossus' },
-  rime: { hall: 'Hatchmaw', keep: 'Lairmaw', castle: 'Hivemaw', wall: 'Ice Wall', workshop: 'Maw Pit', chapel: 'Chapel', farm: 'Cairn', barracks: 'Spawning Floe', mill: 'Hydrolisk Den', smith: 'Devolution Chamber', stables: 'Lurcher Den', arcane: 'Defroster Mound', aviary: 'Mute Spire', tower: 'Shrunken Colony', guardtower: 'Shrunken Colony', cannontower: 'Shrunken Colony', goldmine: 'Gold Vein', refinery: 'Bitterium Refinery', mineworks: 'Frost Pit', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', tumour: 'Rime Tumour', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Galvanic Colossus' },
-  coin: { hall: 'Company Camp', keep: 'Fortified Camp', castle: 'Counting House', wall: 'Stockade', workshop: 'Powder Store', chapel: 'Chapel', farm: 'Cook Tent', barracks: 'Muster Post', mill: 'Bolt Yard', smith: "Armourer's Wagon", stables: 'Remount Lines', arcane: 'Tallyhouse', aviary: 'Drake Pens', tower: 'Watch Wagon', guardtower: 'Watch Wagon', cannontower: 'Watch Wagon', goldmine: 'Gold Vein', refinery: 'Bitterium Refinery', mineworks: 'Claim', leywell: 'Ley Tap', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', grove: 'Grove', thicket: 'Thicket', tumour: 'Rime Tumour', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', puddle: 'Aether Pool', colossus: 'Galvanic Colossus' },
+  crown: { hall: 'Town Sentry', keep: 'Castle-Age Town Sentry', castle: 'Imperious Town Sentry', wall: 'Stone Wall', workshop: 'Siege Workshop', chapel: 'Chapel', farm: 'House', barracks: 'Barracks', mill: 'Archery Range', smith: 'Blacksmith', stables: 'Stables', arcane: 'Monastery', aviary: 'Eyrie', tower: 'Watch Tower', guardtower: 'Guard Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', mineworks: 'Mining Camp', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery' },
+  horn: { hall: 'Construction Yurt', keep: 'Raven Tower', castle: 'Temple of Gnash', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', farm: 'Power Drum', barracks: 'Hand of Gnash', mill: 'Spear Yard', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Hex Altar', aviary: 'Drake Roost', tower: 'Lookout', guardtower: 'Obelisk of Night', cannontower: 'Tusla Coil', goldmine: 'Gold Vein', mineworks: 'Bitter Blossom', leywell: 'Spirit Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery' },
+  wild: { hall: 'Tree of Strife', keep: 'Tree of Aches', castle: 'Tree of Grudges', wall: 'Bramble Hedge', workshop: 'Rot Garden', chapel: 'Standing Stones', farm: 'Moonwell', barracks: 'Ancient of Woes', mill: "Bowyer's Glade", smith: 'Thornwright', stables: 'Elk Paddock', arcane: 'Ancient of Lure', aviary: 'Ancient of Wynd', tower: 'Ancient Prosecutor', guardtower: 'Ancient Prosecutor', cannontower: 'Ancient Prosecutor', goldmine: 'Gold Vein', mineworks: 'Entangled Vein', leywell: 'Wellspring', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery' },
+  well: { hall: 'Wellhouse', keep: 'Wellhouse Mark II', castle: 'Wellhouse Mark III', wall: 'Coping Wall', workshop: 'Golem Pit', chapel: 'Chapel', farm: 'Farm', barracks: 'Wrighting Floor', mill: "Mason's Lodge", smith: 'Bronze Kiln', stables: 'Strider Gantry', arcane: 'Undrunk Cloister', aviary: 'Kite Loft', tower: 'Spillgate', guardtower: 'Spillgate', cannontower: 'Spillgate', goldmine: 'Gold Vein', mineworks: 'Mass Exactor', leywell: 'Cistern', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Ward Generator', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery' },
+  rime: { hall: 'Hatchmaw', keep: 'Lairmaw', castle: 'Hivemaw', wall: 'Ice Wall', workshop: 'Maw Pit', chapel: 'Chapel', farm: 'Cairn', barracks: 'Spawning Floe', mill: 'Hydrolisk Den', smith: 'Devolution Chamber', stables: 'Lurcher Den', arcane: 'Defroster Mound', aviary: 'Mute Spire', tower: 'Shrunken Colony', guardtower: 'Shrunken Colony', cannontower: 'Shrunken Colony', goldmine: 'Gold Vein', mineworks: 'Frost Pit', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery' },
+  coin: { hall: 'Company Camp', keep: 'Fortified Camp', castle: 'Counting House', wall: 'Stockade', workshop: 'Powder Store', chapel: 'Chapel', farm: 'Cook Tent', barracks: 'Muster Post', mill: 'Bolt Yard', smith: "Armourer's Wagon", stables: 'Remount Lines', arcane: 'Tallyhouse', aviary: 'Drake Pens', tower: 'Watch Wagon', guardtower: 'Watch Wagon', cannontower: 'Watch Wagon', goldmine: 'Gold Vein', mineworks: 'Claim', leywell: 'Ley Tap', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery' },
 };
 
 export const RESEARCH_NAMES: Record<Faction, Record<ResearchKey, string>> = {
@@ -880,8 +880,9 @@ export const SPELL_NAMES: Record<SpellKey, string> = {
   breach: 'Breaching Charge',
   kesksloan: "Kesk's Loan",
   convert: 'Hymn of Turning',
-  recall: 'Gather to the Glade',
-  eattree: 'Feed on the Wood',
+  starfell: 'Starfell',
+  detonate: 'Detonate',
+  eattree: 'Eat a Tree',
   blooddrum: 'Blood Drum',
 };
 
@@ -914,11 +915,12 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   whiteout: 'A white cloud for twelve seconds: nobody inside sees out or is seen, and towers inside fall silent.',
   opensky: 'The sky splits for six seconds: every foe beneath takes 15 a second, and the swarm beneath is mended.',
   longwinter: 'Every foe within three tiles of Hild is frozen solid for three seconds.',
+  starfell: 'Stars fall on every foe within seven tiles of the Priestess: about 45 damage every one and a half seconds, for up to 25 seconds. She cannot move while they fall, and 150 damage breaks it. The sky darkens for everyone first.',
+  detonate: 'The Whisp bursts. Every foe caster within two tiles loses its aether, and summoned things nearby go home. The Whisp is spent.',
+  eattree: 'Eats a tree beside it and mends four-tenths of its wounds. The tree does not grow back.',
   spawnlarvae: 'Three more larvae wriggle out of the Maw beside Hild, over and above its own three.',
   tumour: 'Lays a Rime Tumour on her own rime: it spreads rime five tiles about it, so the swarm can build and fight further out.',
   consume: 'Eats one of their own Rimelings for fifty aether.',
-  recall: 'Every Thornwild soldier within six tiles of the mark sinks into the ground and rises around Old Rowan three seconds later.',
-  eattree: 'The Stoneroot eats a tree beside it and mends four-tenths of its wounds. The tree does not grow back.',
   convert: 'The friar sings at one foe for six seconds. If nothing breaks the hymn, the foe knows the words by the end and comes over. Champions, beasts, machines and the summoned do not listen.',
   kesksloan: 'Up to four of the fresh dead near the mark, friend or foe, get up and fight for the hexer for forty seconds. Kesk lends; Kesk collects.',
   breach: 'Dame Isolde sets a keg of powder against an enemy building. Three seconds later it is a smaller building.',
@@ -941,7 +943,6 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   warg: 'A wolf that drank from a sour pool. Swift, and runs with the trolls.',
   warden: 'Champion. Wakes the trees around her to fight. Only one may walk the land.',
   treant: 'A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed.',
-  drawer: 'A slow construct with a tank for a body. Fills at free ley stones and at the pools a ley storm leaves, then walks the aether home to a Cistern. Unarmed, and in no hurry.',
   golem: 'A walking cistern of stone and bronze. Buildings near it count as powered, and it tops up the Undrunk around it.',
   councillor: 'Champion. The last of the Undrunk council: builds four times as fast as a Tender, mends the wrought near her, and can call the next ley storm early. When she falls she shatters, and her grid goes dark for a minute and a half.',
   lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Iron rank.',
@@ -951,7 +952,8 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   hand: 'A great pale hand that walks on its fingers. Every five seconds it takes a foe. It stands only on rime, and a ley storm burns it.',
   hild: 'Champion. Rime forms where she walks. Long Winter freezes every foe around her. Only one may walk the land.',
   lionknight: "Champion. Dame Isolde Varrow, the throne's Lion. Her blows carry through to the soldier beside, and her powder brings down walls. Only one may ride.",
-  rowan: 'Old Rowan of the Low Brake, who speaks once a season, has uprooted, and his glade walks with him. Every Thornwild soldier near him is as hidden as under the trees. He is not. He burns.',
+  ancient: 'An ancient uprooted to walk and fight. Slow, and fire takes it twice as fast. It roots again anywhere, and its work picks up where it stopped.',
+  priestess: 'Champion. The Priestess of the Gloam rides a pale great-cat and shoots from the saddle. She calls Starfell. Only one may ride at a time.',
   friar: 'A friar of the Chapel of Light with a handbell and a very long hymn. Sings one foe over to the Sun, if nobody stops him first.',
   herald: "A Lionguard spy in a borrowed smock. No foe raises a hand to it. Send it into an enemy building: it robs a hall, blinds a tower, or tells you what's inside anything else. Single use.",
   borrowed: "The dead, back for one more fight on Kesk's credit. Forty seconds, then the debt is paid.",
@@ -964,6 +966,9 @@ export const UNIT_DESC: Record<UnitKey, string> = {
 
 /** A people's own word on a shared slot, where the shared one would mislead (the Rimeswarm's hatchlings). */
 export const FACTION_UNIT_DESC: Partial<Record<Faction, Partial<Record<UnitKey, string>>>> = {
+  wild: {
+    worker: 'Builds, and staffs Entangled Veins and Wellsprings. Resting in a tree, it draws a little aether without felling it. Can Detonate.',
+  },
   rime: {
     worker: 'Builds by becoming the building: a Drain that raises something is spent on it. Staffs Frost Pits.',
     melee: 'Hatch two to a larva. Quick, frail, and never alone. Morphs into a Brineling.',

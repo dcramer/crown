@@ -25,7 +25,7 @@ export function lowSupply(f: Faction) {
   const line: Record<Faction, string> = {
     crown: `The men are hungry, my lord. More ${b.farm}s.`,
     horn: `The pens are empty. Dig more ${b.farm}s.`,
-    wild: `The bowers are bare. Plant more ${b.farm}s.`,
+    wild: `The wood can feed no more. Grow more ${b.farm}s.`,
     well: `The grid can keep no more. Raise a ${b.leywell} or a ${b.hall}.`,
     rime: `The Overmaw can carry no more of us. Hatch more ${UNIT_NAMES.rime.scout}s.`,
     coin: `No more stew, boss. Pitch another ${b.farm}.`,
@@ -67,7 +67,7 @@ export const lastWord = (f: Faction, people: string) => `${people}: "${GG[f]}"`;
 const BROKE: Record<Faction, { gold: readonly string[]; oil: readonly string[] }> = {
   crown: { gold: ['The coffers are bare, my lord.', 'Begging your pardon, my lord: the treasury is empty.'], oil: ['The magi are still catching their breath.'] },
   horn: { gold: ['Raid someone.', 'Take it from them.'], oil: ['The spirits want more.'] },
-  wild: { gold: ["The wood can't help you there.", 'Gold does not grow. We checked.'], oil: ['The moonwell is low. It will fill.'] },
+  wild: { gold: ["The wood can't help you there.", 'Gold does not grow. We checked.'], oil: ['The wellspring is low. It will rise.'] },
   well: { gold: ['Measure twice, spend once.', 'The ledger does not balance.'], oil: ['Pressure is low.'] },
   rime: { gold: ['We will wait for it.', 'Patience.'], oil: ['The cold is gathering. Wait.'] },
   coin: { gold: ['Not on credit, boss.', 'Cash first, boss.'], oil: ['No aether on the books, boss.'] },

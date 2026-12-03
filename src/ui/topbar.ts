@@ -9,6 +9,7 @@
  * the player (no scans). `warn` lights the value red (supply at the cap), `blocked` pulses the whole
  * cell (something is waiting on it). The cells are rebuilt when the side shown changes people.
  */
+import { WONDER, wonderClocks } from '../core/Wonder';
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
 import type { Faction } from '../core/defs';
@@ -48,13 +49,40 @@ const BASE_CELLS: readonly ResCell[] = [
 export const peopleCells: Partial<Record<Faction, (base: readonly ResCell[]) => ResCell[]>> = {};
 
 // the Supreme Council measure the world in Mass and Energy (docs/factions/wellwrought.md)
+// they spend as they earn (Flow.ts): each cell shows what comes in and what the rising work draws, red while stalling
+const flowing = (n: number, per: number, drain: number) => `${Math.floor(n).toLocaleString()} +${Math.round(per)} −${Math.round(drain)}`;
 peopleCells.well = (base) =>
   base.map((c) =>
-    c.id === 'gold' ? { ...c, title: 'Mass: gold from Mass Exactors, hall tolls and village tribute (per second)' } : c.id === 'oil' ? { ...c, title: 'Energy: aether from Cisterns and refining (per second)' } : c,
+    c.id === 'gold'
+      ? { ...c, title: 'Mass: gold from Mass Exactors, hall tolls and village tribute; spent as it is earned, by everything rising (per second)', value: (p, g) => flowing(p.gold, p.income.gold, g.flow.drain[p.team].gold), warn: (p, g) => g.flow.ratio[p.team] < 0.99 }
+      : c.id === 'oil'
+        ? { ...c, title: 'Energy: aether from Cisterns and refining; spent as it is earned (per second)', value: (p, g) => flowing(p.oil, p.income.oil, g.flow.drain[p.team].oil), warn: (p, g) => g.flow.ratio[p.team] < 0.99 }
+        : c,
   );
 
-/** Cells every player sees while some side plays a people (the Rimebound's Thinning). */
-const sharedCells = (g: Game): ResCell[] =>
+/** A wonder's spire, for its clock. */
+const WONDER_ICON = '<svg viewBox="0 0 18 18" width="18" height="18"><path d="M9 1l2 5h-4zM6 6h6v10H6zM3 11h3v5H3zM12 11h3v5h-3z" fill="#e0c890" stroke="#4e3a1c"/></svg>';
+
+/** Cells every player sees while some side plays a people (the Rimeswarm's Thinning, the Empire's Wonder clock). */
+const sharedCells = (g: Game): ResCell[] => [...thinCell(g), ...wonderCell(g)];
+
+const wonderCell = (g: Game): ResCell[] =>
+  g.players.some((p) => p.faction === 'crown')
+    ? [
+        {
+          id: 'wonder',
+          icon: WONDER_ICON,
+          title: `A Wonder that stands ${WONDER.hold / 60} minutes wins the war for its side. Raze it first.`,
+          value: (_p, g) => {
+            const c = wonderClocks(g)[0];
+            return c ? `${Math.floor(c.left / 60)}:${String(Math.floor(c.left % 60)).padStart(2, '0')}` : '—';
+          },
+          warn: (p, g) => wonderClocks(g).some((c) => !g.allied(c.team, p.team)),
+        },
+      ]
+    : [];
+
+const thinCell = (g: Game): ResCell[] =>
   g.rime.active
     ? [
         {

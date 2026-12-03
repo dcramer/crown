@@ -33,8 +33,8 @@ export type WireOrder =
   | { type: 'board'; transport: number }
   | { type: 'unload'; x: number; z: number }
   | { type: 'staff'; target: number }
+  | { type: 'haul' }
   | { type: 'mend'; target: number }
-  | { type: 'draw' }
   | { type: 'follow'; target: number };
 
 export type Command =
@@ -54,7 +54,7 @@ export type Command =
   | { k: 'release'; b: number }
   /** A Wellwrought Cistern refines gold into aether (src/core/Well.ts), or stops. */
   | { k: 'refine'; b: number; on: 0 | 1 }
-  /** Free Companies: pack a building into a camp wagon, or set a wagon up at (tx,tz) (Companies.ts). */
+  /** Free Companies: pack a building into a camp wagon, or set a wagon up at (tx,tz); a Night Elm ancient uproots and roots (Companies.ts). */
   | { k: 'pack'; b: number }
   /** Free Companies: Captain Nell learns a skill on offer; the Second Bridge Company is called in toward (x,z). */
   | { k: 'skill'; s: Skill }
@@ -140,13 +140,13 @@ const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
   attack: (o) => int(o.target),
   repair: (o) => int(o.target),
   staff: (o) => int(o.target),
+  haul: () => true,
   mend: (o) => int(o.target),
   follow: (o) => int(o.target),
   board: (o) => int(o.transport),
   build: (o) => key(BUILDINGS)(o.key) && int(o.tx) && int(o.tz),
   // a spell goes at someone, or at a spot
   cast: (o) => key(SPELLS)(o.spell) && (o.target !== undefined ? int(o.target) : at(o)),
-  draw: () => true,
 };
 
 function validOrder(v: unknown): boolean {
@@ -303,7 +303,7 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return b ? g.companies.pack(b) : null;
     }
     case 'unpack': {
-      const w = units(c.u).find((u) => u.key === 'camp');
+      const w = units(c.u).find((u) => g.companies.cargo(u));
       return w ? g.companies.unpack(w, c.tx, c.tz) : null;
     }
     case 'yurt':

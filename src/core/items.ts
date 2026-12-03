@@ -7,13 +7,11 @@
  * All of it is sim state: what is held, what lies where and who reaches it first are the same on every
  * machine. Only the little glint on the ground is view.
  */
-import * as THREE from 'three';
 import { NEUTRAL, type Team } from './defs';
 import type { Game } from './Game';
 import { Unit } from '../entities/Unit';
 import { TILE } from '../world/GameMap';
 import { dhypot } from './dmath';
-import { itemGlint } from '../pixel/companies';
 
 export type ItemKey = 'purse' | 'colours' | 'stone' | 'collar';
 
@@ -32,7 +30,6 @@ interface Ground {
   key: ItemKey;
   x: number;
   z: number;
-  mesh: THREE.Object3D | null;
 }
 
 export class Items {
@@ -40,7 +37,8 @@ export class Items {
   private held = new Map<Unit, ItemKey[]>();
   /** Items a side keeps for a champion who is down (a strongroom). */
   private kept = new Map<Team, ItemKey[]>();
-  private ground: Ground[] = [];
+  /** Items lying where they fell (drawn by render/Props.ts). */
+  readonly ground: Ground[] = [];
   /** The troll each collar keeps at heel. */
   private trolls = new Map<Unit, Unit>();
   /** When each collar troll fell: it comes back a minute after. */
@@ -92,14 +90,7 @@ export class Items {
   }
 
   private place(key: ItemKey, x: number, z: number) {
-    const it: Ground = { key, x, z, mesh: null };
-    if (!this.g.opts.headless) {
-      const m = itemGlint();
-      m.position.set(x, this.g.map.heightAt(x, z) + 0.05, z);
-      this.g.scene.add(m);
-      it.mesh = m;
-    }
-    this.ground.push(it);
+    this.ground.push({ key, x, z });
   }
 
   /** Damage from a carrier's Old Colours on an ally nearby. */
@@ -143,10 +134,8 @@ export class Items {
       let by: Unit | null = null;
       for (const e of g.spatial.query(it.x, it.z, 1.5 * TILE))
         if (e instanceof Unit && !e.dead && !e.hidden && e.team !== NEUTRAL && e.domain === 'land' && dhypot(e.pos.x - it.x, e.pos.z - it.z) < 1.2 * TILE && (!by || e.id < by.id)) by = e;
-      if (it.mesh) it.mesh.visible = g.fog.isExplored(it.x, it.z);
       if (!by) continue;
       this.ground.splice(i, 1);
-      if (it.mesh) g.scene.remove(it.mesh);
       this.claim(by, it.key);
     }
   }

@@ -68,37 +68,49 @@ export function ringBell(hall: Building) {
 export const sentryHaste = (b: Building) => (b.faction === 'crown' && b.def.seat ? 1 + b.inside : 1);
 
 // ---------------------------------------------------------------------------
-// Wardstones
+// The Ward Generator (the Supreme Council's; here because Entity.damage calls in, and this module imports entities by type only)
 
-/** A Wardstone's dome: its reach in tiles from the stone's edge, the share of a ranged blow it turns, and its aether a second. */
-export const WARD = { r: 2.5, cut: 0.4, drain: 0.15 };
+/**
+ * A Ward Generator's dome: its reach in tiles from the generator's edge, the pool of blows it soaks before it pops,
+ * how fast it fills again once it has gone `after` seconds unhit, and its Energy a second.
+ */
+export const WARD = { r: 2.5, pool: 1200, regen: 30, after: 5, drain: 0.15 };
 const flare = new Vec3();
 
 /**
- * Under an allied Wardstone's dome, blows struck from range (arrows, shot, bolts, breath, spells, towers) land
- * lighter, as long as the stone's owner has aether to feed it.
+ * Under an allied Ward Generator's dome, a blow struck from range (arrows, shot, bolts, breath, spells, towers) is
+ * soaked by the dome's pool until it pops; melee walks in under it. A dome without Energy is down.
  */
 export function wardstoned(e: Entity, amount: number, from: Entity | null) {
   if (!from || e.team === NEUTRAL) return amount;
   if (from.kind === 'unit' && (from as Unit).def.range <= 1) return amount;
   const g = e.game;
   if (!g.players.some((p) => p.faction === 'well')) return amount;
-  for (const s of g.spatial.query(e.pos.x, e.pos.z, WARD.r * TILE + 4)) {
+  for (const s of g.spatial.near(e.pos.x, e.pos.z, WARD.r * TILE + 4)) {
     if (s.kind !== 'building' || s.dead) continue;
     const b = s as Building;
-    if (b.key !== 'wardstone' || !b.built || !g.allied(b.team, e.team) || g.players[b.team as Team].oil <= 0) continue;
+    if (b.key !== 'wardstone' || !b.built || b.shield <= 0 || !g.allied(b.team, e.team) || g.players[b.team as Team].oil <= 0) continue;
     if (b.distTo(e.pos.x, e.pos.z) > WARD.r * TILE) continue;
+    const took = Math.min(b.shield, amount);
+    b.shield -= took;
+    b.shieldHit = g.time;
     if (g.isVisible(e)) g.fx.wardFlare(b, e.aimPoint(flare));
-    return amount * (1 - WARD.cut);
+    return amount - took;
   }
   return amount;
 }
 
-/** A standing Wardstone drinks aether from its owner's treasury; with none, its dome is dark. */
+/** A standing Ward Generator drinks Energy; unhit for a while it fills its pool again; with no Energy it is down. */
 export function wardstoneTick(b: Building, dt: number) {
   if (!b.built || b.team === NEUTRAL) return;
-  const p = b.game.players[b.team as Team];
-  if (p.oil > 0) p.oil = Math.max(0, p.oil - WARD.drain * dt);
+  const g = b.game,
+    p = g.players[b.team as Team];
+  if (p.oil <= 0) {
+    b.shield = 0;
+    return;
+  }
+  p.oil = Math.max(0, p.oil - WARD.drain * dt);
+  if (b.shield < WARD.pool && g.time - b.shieldHit > WARD.after) b.shield = Math.min(WARD.pool, b.shield + WARD.regen * dt);
 }
 
 // ---------------------------------------------------------------------------

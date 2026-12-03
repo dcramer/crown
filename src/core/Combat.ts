@@ -1,17 +1,15 @@
 import { Vec3 } from './vec';
-import * as THREE from 'three';
 import { rollDamage, SPELLS, UPHILL_MISS, COUNTER, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
-import { awaken, entangle, growThicket } from './Wild';
+import { awaken, eatTree, entangle, growThicket } from './Wild';
 import { callStorm, siphon, sluice, undertow, ward } from './Well';
 import { BREACH, breachTarget, startHymn } from './Lionguard';
 import { bloodDrum, kesksLoan } from './Tuskborn';
 import { burning } from './fire';
-import { eatTree, recall } from './Rowan';
 import { rand } from './util';
 import { srand } from './rng';
 import { datan2, dcos, dhypot, dsin } from './dmath';
@@ -60,17 +58,16 @@ interface Rune {
   team: number;
   source: Entity;
   life: number;
-  mesh: THREE.Mesh;
 }
 
 const tmp = new Vec3();
 const prev = new Vec3();
-const runeGeo = new THREE.RingGeometry(0.35, 0.55, 6).rotateX(-Math.PI / 2);
 
 export class Combat {
   private list: Projectile[] = [];
   private areas: Area[] = [];
-  private runes: Rune[] = [];
+  /** Tuskborn runes lying in wait (drawn by render/Props.ts). */
+  readonly runes: Rune[] = [];
 
   constructor(private game: Game) {}
 
@@ -186,12 +183,9 @@ export class Combat {
           const a = (i / 2) * Math.PI * 2;
           const rx = x + (i ? dcos(a) * 1.8 : 0),
             rz = z + (i ? dsin(a) * 1.8 : 0);
-          const mesh = new THREE.Mesh(runeGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.5, 0.3), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
-          mesh.position.set(rx, Math.max(-0.05, g.map.heightAt(rx, rz)) + 0.08, rz);
-          mesh.visible = caster.team === g.localTeam && !g.opts.spectate;
-          g.scene.add(mesh);
-          if (mesh.visible) g.fx.runeFlare(mesh.position);
-          this.runes.push({ x: rx, z: rz, team: caster.team, source: caster, life: 120, mesh });
+          // (drawn by render/Props.ts, for its own side only)
+          if (caster.team === g.localTeam && !g.opts.spectate) g.fx.runeFlare(tmp.set(rx, Math.max(-0.05, g.map.heightAt(rx, rz)) + 0.08, rz));
+          this.runes.push({ x: rx, z: rz, team: caster.team, source: caster, life: 120 });
         }
         break;
       case 'entangle':
@@ -258,11 +252,11 @@ export class Combat {
         this.areas.push({ kind: 'charge', target: b, x: caster.pos.x, z: caster.pos.z, r: 0, waves: 1, interval: BREACH.fuse, t: BREACH.fuse, dmg: BREACH.damage, team: caster.team, source: caster });
         break;
       }
-      case 'recall':
-        if (!recall(caster, x, z, sp.radius! * TILE)) {
-          caster.mana += g.manaCost(sp.mana);
-          g.notify(caster.team as 0 | 1, 'None of ours there to gather', 'warn');
-        }
+      case 'starfell':
+        if (!g.elms.starfell(caster)) caster.mana += g.manaCost(sp.mana);
+        break;
+      case 'detonate':
+        g.elms.detonate(caster, sp.radius! * TILE);
         break;
       case 'eattree':
         if (!eatTree(caster, x, z, sp.radius! * TILE)) {
@@ -338,7 +332,6 @@ export class Combat {
     for (let i = this.runes.length - 1; i >= 0; i--) {
       const r = this.runes[i];
       r.life -= dt;
-      r.mesh.rotation.y += dt;
       let boom = false;
       if (r.life > 0)
         for (const e of g.spatial.query(r.x, r.z, 3)) {
@@ -352,7 +345,6 @@ export class Combat {
         this.splashDamage(tmp, TILE * 1.2, r.team, () => 22, r.source, null);
       }
       if (boom || r.life <= 0) {
-        g.scene.remove(r.mesh);
         this.runes.splice(i, 1);
       }
     }

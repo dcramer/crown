@@ -1,11 +1,12 @@
 /**
  * The Thornwild's figures (first pass), on the paper-doll kit (doll.ts, dollUnits.ts): pale fey
- * folk in bark, leaf and moss, with team colour only on a sash or hood-band. Their elk mount, and
+ * folk in bark, leaf and moss, with team colour only on a sash or hood-band. Their elk mount, the Priestess's
+ * pale great-cat, and
  * the woken trees (drawn by recolouring the hill troll's hunched frame into bark and leaf).
  * Grim and muted per docs/ART-DIRECTION.md: no bright greens, no pure white.
  */
 import { R, part, type Part } from './doll';
-import { ASH, FIRE, carry, shortbow, staff, type FigureSpec } from './dollUnits';
+import { ASH, FIRE, bow, shortbow, staff, type FigureSpec } from './dollUnits';
 import { frontGait, frontLegs, legRows, onCanvas, type Gait } from './mounts';
 
 const P = part;
@@ -42,53 +43,12 @@ const club: [Part, Part, Part] = [
   P(1, 5, '...n.n.', '...ooon', '..nooo.', '..don..', '..d....', '.d.....', 'd......'),
   P(0, 1, '......n.n.', 'ddddddoooo', '......n.n.'),
 ];
-/** A short hooked sickle for the Seedtender's work. */
-const sickle: [Part, Part, Part] = [
-  // a planting spade held up by its long handle, its square blade over his hat (a pick made him the
-  // Briarkin with a hat, and a sickle's crescent read as a bow)
-  P(2, 9, '.www.', '.www.', '.www.', '..w..', '..d..', '..d..', '..d..', '..d..', '..d..', '.ddd.'),
-  P(1, 4, '..www', '.w..w', '.d...', 'd....', 'd....'),
-  P(0, 1, '.....ww', 'dddww.w', '......w'),
-];
 /** The druid's staff: a twisted crook with a cold light caught in its hook. */
 // a bud of cold spirit-light on the crook (magic may glow): one pixel of it left the Druid an unarmed hood
 // (a full bud of light, not two pixels: the Druid read as a third green-brown figure beside the Briarkin and the Seedtender)
 const crook = staff(['.e.', 'eee', 'nee', 'n..']);
 /** The Warden's staff: a living branch, still in leaf. */
 const branch = staff(['lel', 'lll', '.n.', '.n.']);
-
-/** Plaited straw, weathered (kept under the red→team swap's threshold). */
-// (a warm straw yellow: grey-brown, the hat read as the Rotbloom's hood)
-const STRAW = [0x5a4a26, 0x7e6a34, 0xa08a48, 0xc0aa60];
-
-export const SEEDTENDER: FigureSpec = {
-  squat: true,
-  // a broad straw hat: the worker's silhouette (a leaf hood made every Thornwild role the same shape)
-  mats: { h: STRAW, c: BARK, t: R.team, b: R.leather, l: R.leather, s: FEY, w: R.steel, d: R.wood, g: R.gold, y: LEAF },
-  head: {
-    down: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..skssks..', '..ssssss..', '...ssss...'),
-    up: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '..ssssss..', '..ssssss..', '...ssss...'),
-    side: P(5, 5, '...hhhh...', '..hhhhhh..', 'hhhhhhhhhh', '....sssss.', '....sssks.', '.....sss..'),
-  },
-  torso: {
-    // a team kerchief at the neck over a leaf-green smock and a bark apron (a full team tunic was the
-    // Lionguard's livery)
-    down: P(5, 0, '..hhhhhh..', '.htttttth.', 'cckyyyykcc', 'cckbbbbkcc', 'cckbbbbkcc', 'sskcccckss'),
-    up: P(5, 0, '..hhhhhh..', '.htttttth.', 'cckyyyykcc', 'cckyyyykcc', 'cckbbbbkcc', 'sskcccckss'),
-    side: P(3, 0, '.hhh...', 'hhtttc.', 'ccyyyy.', '.cbbbb.', '.cbbbb.', '.ccccc.'),
-  },
-  arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
-  weapon: sickle,
-  carry,
-  // a woven seed basket on the back, sprouts showing over the rim: with the hat alone the Seedtender
-  // was the Serf's outline in another colour
-  pack: {
-    down: P(-3, 5, '.y.y', 'ybyb', 'bbbb', 'bybb', 'bbbb'),
-    side: P(7, 5, '.y.y...', 'ybybb..', 'ttttt..', 'bybyb..', 'bbbbb..'),
-    // (team-dyed straps across the basket: from behind it hid the sash and the worker carried no colour)
-    up: P(3, 3, '.y.y.y', 'ybybyb', 'tttttt', 'bybybb', 'tttttt', '.bbbb.'),
-  },
-};
 
 export const BRIARKIN: FigureSpec = {
   // (stout: at a lean archer's build he was the fourth small hooded figure)
@@ -315,6 +275,102 @@ export const ELK_RIDER: FigureSpec = {
     P(3, 1, '..........n.', 'dddddddddwwn', '..........n.'),
   ],
   mount: ELK,
+};
+
+// ---------------------------------------------------------------------------
+// The Priestess of the Gloam's mount: a pale, lean great-cat, long and low where the elk stands tall, a
+// sabre fang under the jaw, faint dark stripes and a long tail curled up at its dark tip
+
+const CAT_SIDE_BODY = [
+  '.........................c..c...', // 13 ear tips
+  '........................cc.cc...', // 14
+  '..mm....................ccccccc.', // 15 the tail's curled tip; the skull
+  '.m.m...................ccckcccc.', // 16 eye
+  '.c.....................cccccpppk', // 17 a pale muzzle, nose
+  '.c....................mccccppppp', // 18 a dark ruff at the throat
+  '.cc..................mmccccccnp.', // 19 the sabre fang
+  '..cc....cccbbbbbbbbbmmcccccc.n..', // 20 the tail rising off the rump; saddle; shoulders
+  '...cccccctttttttttccmccccc......', // 21 saddle-cloth
+  '....ccccctttttttttcccccccc......', // 22
+  '....ccccmcgtgtgtgtgcmccccc......', // 23 silver trim; stripes
+  '.....cccccmcccccmccccccc........', // 24
+  '......ccccccccccccccccc.........', // 25 a lean belly
+];
+const CAT_GAIT: Gait[] = [
+  // a hind leg bends back at the hock; the forelegs are straight posts
+  { hn: [7, 7, 6, 6, 7], hf: [10, 10, 9, 9, 10], fn: [20, 20, 20, 20, 20], ff: [17, 17, 17, 17, 17] },
+  { hn: [7, 6, 5, 4, 4], hf: [10, 10, 11, 12, 13], fn: [20, 21, 22, 23, 24], ff: [17, 17, 16, 15, 14] },
+  { hn: [7, 7, 6, 6, 7], hf: [10, 10, 10, 9], fn: [20, 20, 20, 20, 20], ff: [17, 17, 18, 17] },
+  { hn: [7, 8, 9, 10, 11], hf: [10, 9, 8, 7, 6], fn: [20, 19, 18, 17, 16], ff: [17, 18, 19, 20, 21] },
+];
+const catSide = CAT_GAIT.map((g) => onCanvas(13, ...CAT_SIDE_BODY, ...legRows(5, g, 'c')));
+const CAT_FRONT_BODY = [
+  '..........tttttttttttt..........',
+  '.........ttcccccccccctt.........',
+  '.........tgccccccccccgt.........',
+  '............cccccccc............',
+  '............cccccccc............',
+];
+const catFront = frontGait(6, 12, 18).map((g) => onCanvas(20, ...CAT_FRONT_BODY, ...frontLegs(6, g, 'c')));
+/** Head-on, below the rider's lap: a broad round face, pricked ears, a pale muzzle and two fangs. */
+const catHeadFront = onCanvas(
+  22,
+  // (dark-tipped ears, a striped brow and amber eyes, low between the forelegs: pale on the pale chest and
+  // under the rider's hands, a plain face was lost)
+  '..........mc........cm..........', // 22 ear tips
+  '..........mcc......ccm..........', // 23
+  '..........cccmcmmcmccc..........', // 24 the brow's stripes
+  '..........ccaaccccaacc..........', // 25 eyes
+  '...........cccppppccc...........', // 26 a pale muzzle
+  '............ccpkkpcc............', // 27 nose
+  '.............cnppnc.............', // 28
+  '..............n..n..............', // 29 the fangs
+);
+const CAT_BACK_BODY = [
+  '..........tttttttttttt..........',
+  '.........ttccccmmcccctt.........',
+  '.........tgcccmmmmcccgt.........',
+  '............cccmmccc............',
+  '............cccmmccc............',
+];
+const catBack = frontGait(6, 12, 18).map((g) => {
+  const rows = frontLegs(6, g, 'c');
+  // the long tail hangs between the hind legs and curls up at its dark tip
+  for (const [j, s] of [[0, '.cc.'], [1, '.cc.'], [2, '.cc.'], [3, '..c.'], [4, '..mm'], [5, '...m']] as const) rows[j] = rows[j].slice(0, 14) + s + rows[j].slice(18);
+  return onCanvas(20, ...CAT_BACK_BODY, ...rows);
+});
+const GREAT_CAT = { down: catFront, up: catBack, side: catSide, fore: { down: catHeadFront }, seat: 12 };
+
+/** A deep hood of night violet, dulled: the darkest thing on her, so she reads over the pale cat. */
+const GLOAM = [0x2a2834, 0x3e3a4c, 0x565068, 0x706a84];
+/** Moon-silver: the cat's trim and the Priestess's pale bow (an ash stave was the Sentinel's). */
+const SILVER = [0x4e5462, 0x767e8e, 0x9ea6b4, 0xc2c8d2];
+
+/** The Priestess of the Gloam: a hooded archer on her pale great-cat, a bone crescent at her brow. */
+export const PRIESTESS: FigureSpec = {
+  build: 'lean',
+  mats: {
+    h: GLOAM, s: FEY, t: R.team, l: LEAF, n: R.bone, v: SILVER, y: R.bone, w: R.steel, d: R.wood,
+    c: [0x6a6670, 0x8e8a94, 0xb2aeb4, 0xcecad0], m: [0x3a3642, 0x524e5c, 0x6a6676, 0x84808e], p: [0x8a8478, 0xaaa496, 0xc8c2b2, 0xdcd6c6],
+    f: [0x4a4650, 0x625e68, 0x7a7680, 0x928e98], g: SILVER, b: R.leather, a: AMBER,
+  },
+  head: {
+    // a peaked hood falling to the shoulders, a team band under a bone crescent, the face pale in its shadow
+    // (a rounded crown: a 2px peak, inked, stood up as a pair of ears)
+    down: P(4, 5, '..hhhh..', '.hhnnhh.', 'hhtttthh', 'hsassash', 'hhsssshh', '.hhsshh.', 'hhh..hhh'),
+    up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhtttthh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.', 'hhhhhhhh'),
+    // (a low hood in profile: peaked high behind, it stood over her like a slab)
+    side: P(3, 6, '.hhh...', 'hhhhn..', 'hhhtttt', 'hhhssss', 'hhhssas', 'hhhsss.', '.hhss..', 'hhh....'),
+  },
+  torso: {
+    // a leaf jerkin under the hood's mantle, a team sash across it (the quiver's fletchings over the shoulder)
+    down: P(5, 0, '.hhhhhhhnn', 'hhllllttlh', 'hlllttlllh', 'hlttlllllh', 'sstlllllss', '.llllllll.'),
+    up: P(5, 0, '.hhhhhhnn.', 'hhhhhhhdhh', 'hhttttthdh', 'hhhhhhhdhh', 'sshhhhhhss', '.hhhhhhhh.'),
+    side: P(3, 0, 'nhhh...', 'hhlttl.', 'hhtlll.', '.htlll.', '.hllll.', '.llll..'),
+  },
+  arm: P(0, 4, 'hh', 'hh', 'll', 'll', 'ss'),
+  weapon: bow,
+  mount: GREAT_CAT,
 };
 
 // ---------------------------------------------------------------------------

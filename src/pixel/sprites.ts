@@ -3,7 +3,8 @@
  * Sheets are painted lazily (first time a unit/building type appears) and cached.
  */
 import * as THREE from 'three';
-import type { Anim, Model } from '../entities/model';
+import type { Model } from '../entities/model';
+import type { Anim } from '../entities/Entity';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { NEUTRAL, UNITS } from '../core/defs';
 import { Pix } from './Pix';
@@ -145,7 +146,7 @@ export function buildingFrames(f: Faction, k: BuildingKey, team = 0, links = 0):
   const key = `${f}${k}${team}${links}`;
   let e = bPix.get(key);
   if (!e) {
-    e = extraSide(team) ? buildingFrames(f, k, 0, links).map((p) => toTeamHue(p, team)) : BUILDING_STAGES(k).map((st) => paintMW(f, k, st, team, links).pix);
+    e = extraSide(team) ? buildingFrames(f, k, 0, links).map((p) => toTeamHue(p, team)) : BUILDING_STAGES(k, f).map((st) => paintMW(f, k, st, team, links).pix);
     bPix.set(key, e);
   }
   return e;
@@ -434,7 +435,7 @@ export interface SpriteBuildingModel extends Model {
 export function buildingModel(key: BuildingKey, faction: Faction, team: number, links = 0): SpriteBuildingModel {
   const art = artOf(faction, key);
   const sheet = buildingSheet(faction, key, team, key === 'wall' || key === 'farm' ? links : 0);
-  const stages = BUILDING_STAGES(key);
+  const stages = BUILDING_STAGES(key, faction);
   const root = new THREE.Group();
   const body = spriteMesh(sheet);
   const S = art.size; // tiles
@@ -494,7 +495,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
 
 /** Portrait for the HUD: the unit's south-facing idle frame (or building art), scaled up. */
 export function portraitCanvas(kind: 'unit' | 'building', key: string, f: Faction, team: number): HTMLCanvasElement {
-  const pix = kind === 'unit' ? unitFrames(f, key as UnitKey, team).frames[0][0] : buildingFrames(f, key as BuildingKey, team)[BUILDING_STAGES(key as BuildingKey).indexOf('built')];
+  const pix = kind === 'unit' ? unitFrames(f, key as UnitKey, team).frames[0][0] : buildingFrames(f, key as BuildingKey, team)[BUILDING_STAGES(key as BuildingKey, f).indexOf('built')];
   return pix.toCanvas(team);
 }
 

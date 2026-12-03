@@ -538,7 +538,7 @@ export class Gnash {
     }
     if (b.key === 'refinery') {
       const spot = this.game.freeTileNear(b, 'land', b.pos);
-      if (spot) this.game.spawnUnit('hogvester', b.team, 'horn', spot.x, spot.z).command({ type: 'draw' });
+      if (spot) this.game.spawnUnit('hogvester', b.team, 'horn', spot.x, spot.z).command({ type: 'haul' });
     }
   }
 

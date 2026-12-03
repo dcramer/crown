@@ -45,8 +45,8 @@ interface Task extends Group {
   kind: 'village' | 'lair' | 'ruin' | 'guarded' | 'escort';
 }
 
-/** Units the army never takes: workers, wagons, summons, Drawers. */
-const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'drawer', 'hogvester', 'treant', 'borrowed', 'hand']);
+/** Units the army never takes: workers, wagons, summons, Hogvesters. */
+const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'hogvester', 'treant', 'borrowed', 'hand']);
 /** After this (game seconds) every push is an all-in: it goes at half the foe's strength and never falls back. */
 const ALL_IN = 40 * 60;
 /** Each unit kind's fighting worth (Army.worth), worked out once. */
@@ -507,7 +507,7 @@ export class Army {
     const seat = known.find((b) => isSeat(b.key));
     const strong = this.strength(gr.units) > this.foeStrength() * 1.3;
     if (seat && !strong) {
-      const out = known.filter((b) => (b.key === 'mineworks' || b.key === 'leywell' || b.key === 'grove') && b.distTo(seat.cx, seat.cz) > 30 * TILE);
+      const out = known.filter((b) => (b.key === 'mineworks' || b.key === 'leywell') && b.distTo(seat.cx, seat.cz) > 30 * TILE);
       const o = nearest(out, c);
       if (o) return o;
     }
@@ -730,7 +730,7 @@ export class Army {
     let prey: Building | null = null,
       best = Infinity;
     for (const b of known) {
-      if (b.dead || !(b.key === 'mineworks' || b.key === 'leywell' || b.key === 'grove' || b.key === 'farm')) continue;
+      if (b.dead || !(b.key === 'mineworks' || b.key === 'leywell' || b.key === 'farm')) continue;
       if (known.some((t) => !t.dead && (!!t.def.weapon || isSeat(t.key)) && t.distTo(b.cx, b.cz) < 13 * TILE)) continue;
       const score = b.distTo(c.x, c.z) - (b.key === 'mineworks' ? Math.min(40 * TILE, b.gold / 300) : 0);
       if (score < best) {

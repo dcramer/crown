@@ -52,7 +52,10 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 - **The Trebuchet** (`siege`): range 11, a minimum range of 3, and 4 s to unpack before it throws (the Powder Cart's unlimber). It needs the Castle Age and the Blacksmith.
 - **Moved and dropped:** the Colossus and the Wardstone went to the Supreme Council. Sun's Watch, the Lanterns (their glow, their sight and the lantern pools drawn at night) and the Herald (out of the Barracks and the AI; its code is still there) are out of play.
 - **Tests and counters:** `tests/crown.test.ts` (the Feudal Age gating, the lines' names, the bell, the Sentry's arrows, a Monk's conversion). Counters: `ages.reached`, `bell.rung`, `hymn.turned`.
-- **Not built yet:** relics carried by Monks to the Monastery; the Wonder and its countdown; gates; the Castle building and its Longbowmen; the lines' stats stepping up with each Age (only the names do today); a redrawn base per Age.
+- **The Wonder** (stage 2, `src/core/Wonder.ts`): in the Imperious Age (4×4, 4,000 gold and 1,000 aether, 240 s, one at a time), raised by Villeins together as the Colossus once was. Laying it out and finishing it are announced to every side. A finished Wonder starts a 5:00 countdown shown on every side's top bar while an Empire plays; if it still stands at zero, its side's alliance wins (`Game.checkEnd`). Razing it stops the clock. The AI lays one in the Imperious Age when it can pay for it, with six Villeins.
+- **Relics** (stage 2, `src/core/Relics.ts`): a Monk who reaches a relic takes it up instead of its one-off boon and walks it to a Monastery, where it pays 0.75 gold a second for good. A Monk who falls drops it where he stood, and a razed Monastery spills what it held. Any map an Empire side plays gets two mirrored relics at the start. The AI sends idle Monks for the nearest and walks carriers home.
+- **Counters** (stage 2): `wonder.laid`, `relics.housed`.
+- **Not built yet:** gates (they want a wall tile only its own side may path through, and the pathfinding has no per-side passability); the Castle building and its Longbowmen; the lines' stats stepping up with each Age (only the names do today); a redrawn base per Age; the other AIs dropping everything to raze a standing Wonder.
 
 ## Inspiration
 

@@ -32,7 +32,7 @@ For campaign intros, a "how to play" screen, the store page or a future story pa
 > that make knights into legends are forming faster than anyone has seen.
 >
 > The Lionguard of Wendmere have come to seal the wells under the Sun's church. The Tuskborn have
-> come down from the Gnash because their own pools are dry and their dead are cold. The Thornwild
+> come down from the Gnash because their own pools are dry and their dead are cold. The Night Elms
 > were here first, in every wood, waiting to see who makes the bigger mess.
 >
 > Only one of them will hold the Vale. Whoever it is will find out what the Wellwrights found.
@@ -49,7 +49,7 @@ Tuskborn are broken." / "The Lionguard have fallen."), then one line for the pla
 |---|---|---|
 | Lionguard | The Vale is the Crown's. The Chapel is already arguing over who gets the wells. | The Lion banner comes down over the Vale. Wendmere will hear of it by spring. |
 | Tuskborn | The drums beat until dawn. The Vale is the clans', and so are its goats. | The warband breaks. Kesk will be collecting for a long time. |
-| Thornwild | The wood closes over the Vale. In a hundred years, nobody will know there was a war. | The woods burn. The Hush will remember this for a very long time. |
+| Night Elms | The wood closes over the Vale. In a hundred years, nobody will know there was a war. | The woods burn. The Hush will remember this for a very long time. |
 
 ---
 
@@ -87,9 +87,9 @@ Short, blunt, whole sentences; they call the player "warlord" or "chief".
 | Low supply | The pens are empty. Dig more. |
 | Built | It stands. |
 
-### The Thornwild
+### The Night Elms
 
-Kept from the Thornwild session's lines, which already fit: soft, unhurried, and they call the
+Kept from the Thornwild's lines, which still fit the Night Elms: soft, unhurried, and they call the
 player "Warden".
 
 | Kind | Lines |
@@ -99,7 +99,7 @@ player "Warden".
 | Ready | The wood stirs. |
 | Work done | It has taken root. |
 | Under attack | The wood bleeds! |
-| Low supply | Plant more berry bowers. |
+| Low supply | Grow more moonwells. |
 | Built | It has grown. |
 
 ### Lines for later
@@ -108,7 +108,7 @@ For when more voice kinds exist (unit death, a hero arriving, night falling, vic
 
 - Lionguard, night falls: "Light the lanterns." Victory: "The Sun keeps his promises." Hero: "The Lion Knight rides."
 - Tuskborn, night falls: "Now. Now we go." Victory: "Feast!" Hero: "The Old Tusk walks. Get out of her way."
-- Thornwild, dusk: "The hour between." Victory: "Let it grow over." Hero: "The Warden wakes the wood."
+- Night Elms, night falls: "Ours now." Victory: "Let it grow over." Hero: "The Warden wakes the wood." Starfell: "Look up."
 
 ---
 
