@@ -45,6 +45,8 @@ interface Folk {
   sack?: boolean;
   /** The team drape: a cape from the shoulders (`cape`), a short mantle (`mantle`), a tabard down the front only, a rag. */
   drape: 'cape' | 'mantle' | 'tabard' | 'rag';
+  /** The Rocket Spotter's marker: a pole up off the back, a bronze sighting tube on it, the team's pennant flying. */
+  spotter?: boolean;
   /** Bone tusks up from the jaw (the dead's are broken stubs). */
   tusks: 'full' | 'stub';
   /** Painter canvas. */
@@ -69,6 +71,7 @@ function paint(f: Folk, a: Ask): Pix {
     hy = f.hy - bob;
   const view = a.view;
   const ctx: Ctx = { p, f, a, X, Y, st, hip, sh, hy, stride };
+  if (f.spotter) marker(ctx);
   if (view === 'side') side(ctx);
   else front(ctx, view === 'up');
   return p;
@@ -86,6 +89,22 @@ interface Ctx {
   sh: number;
   hy: number;
   stride: number;
+}
+
+/** The spotter's marker pole behind the shoulders, the pennant streaming back from it as he walks. */
+function marker(c: Ctx) {
+  const { p, f, a, X, Y, sh, hy } = c;
+  const side = a.view === 'side';
+  const px = r(side ? X(-f.hunch - 1.6) : X(a.view === 'up' ? 2.4 : -2.4));
+  const top = r(Y(hy + 7));
+  const flap = a.act === 'walk' ? a.i & 1 : 0;
+  const away = side ? -1 : a.view === 'up' ? 1 : -1;
+  part(p, (l) => {
+    l.line(px, r(Y(sh - 2)), px, top, STRAP[3]);
+    l.rect(px - 1, top - 1, 3, 1, BRONZE[4]);
+    l.set(px + (side ? 1 : 0), top, BRONZE[2]);
+    for (let i = 1; i <= 4; i++) for (let j = 0; j < 3 - (i >> 1); j++) l.set(px + away * i, top + 1 + j + (i > 2 ? flap : 0), TEAM[j === 0 ? 3 : 2]);
+  });
 }
 
 /** Draw on a fresh layer, ink it, stack it. */
@@ -619,12 +638,17 @@ export function headAt(p: Pix, gear: Gear, sk: Ramp, view: 'side' | 'down' | 'up
 // ---------------------------------------------------------------------------
 
 const base = { w: 30, h: 26, foot: 22 };
+// the line's clothes, lighter than soot and off the skin's brown: in soot a crowd at 1× read as a dark smear with only drapes in it
+const JERKIN = [0x32241a, 0x523c2a, 0x765a3e, 0x967652, 0xb4946a];
+const BREECH = [0x241c16, 0x3a2e24, 0x504034, 0x665444, 0x7c6854];
+const QUILT = [0x302e2c, 0x504c46, 0x706a62, 0x908a80, 0xb0aa9e];
 
-export const DRUDGE_F: Folk = { ...base, hip: 4.4, sh: 8.6, hy: 10.4, hr: 2.3, broad: 2.8, hunch: 1.6, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: SOOT, skin: SKIN, gear: 'bare', arms: 'mallet', sack: true, drape: 'rag', tusks: 'full' };
-export const CONSCRIPT_F: Folk = { ...base, hip: 5.2, sh: 10.4, hy: 12.6, hr: 2.5, broad: 3.6, hunch: 0.6, coat: SOOT, legs: SOOT, skin: SKIN, gear: 'helm', arms: 'cleaver', shield: true, drape: 'cape', tusks: 'full' };
-export const ROCKET_F: Folk = { ...base, hip: 5.2, sh: 10.4, hy: 12.6, hr: 2.4, broad: 3.2, hunch: 0.6, coat: SOOT, legs: SOOT, skin: SKIN, gear: 'cap', arms: 'rocket', drape: 'mantle', tusks: 'full' };
+export const DRUDGE_F: Folk = { ...base, hip: 4.4, sh: 8.6, hy: 10.4, hr: 2.3, broad: 2.8, hunch: 1.6, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'bare', arms: 'mallet', sack: true, drape: 'rag', tusks: 'full' };
+export const CONSCRIPT_F: Folk = { ...base, hip: 5.2, sh: 10.4, hy: 12.6, hr: 2.5, broad: 4, hunch: 0.6, coat: QUILT, legs: BREECH, skin: SKIN, gear: 'helm', arms: 'cleaver', shield: true, drape: 'cape', tusks: 'full' };
+export const ROCKET_F: Folk = { ...base, hip: 5.2, sh: 10.4, hy: 12.6, hr: 2.4, broad: 3.5, hunch: 0.6, coat: JERKIN, legs: BREECH, skin: SKIN, gear: 'cap', arms: 'rocket', drape: 'mantle', tusks: 'full' };
+export const SPOTTER_F: Folk = { ...ROCKET_F, coat: QUILT, gear: 'helm', spotter: true };
 export const HAND_F: Folk = { ...base, hip: 6, sh: 11.4, hy: 13.8, hr: 2.4, broad: 2.9, hunch: 0.8, coat: SOOT, legs: SOOT, robe: SOOT, skin: SKIN, gear: 'hood', arms: 'censer', drape: 'tabard', tusks: 'full' };
-export const SABO_F: Folk = { ...base, hip: 4.8, sh: 9.2, hy: 11.2, hr: 2.3, broad: 2.9, hunch: 1.4, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: SOOT, skin: SKIN, gear: 'cap', arms: 'keg', drape: 'rag', tusks: 'full' };
+export const SABO_F: Folk = { ...base, hip: 4.8, sh: 9.2, hy: 11.2, hr: 2.3, broad: 2.9, hunch: 1.4, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'cap', arms: 'keg', drape: 'rag', tusks: 'full' };
 export const RUK_F: Folk = { w: 36, h: 36, foot: 32, hip: 7, sh: 13.6, hy: 16.4, hr: 3, broad: 4.4, hunch: 1.2, coat: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], legs: SOOT, robe: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], skin: SKIN, gear: 'braids', arms: 'staff', drape: 'mantle', tusks: 'full' };
 export const DEAD_F: Folk = { ...base, hip: 5, sh: 9.8, hy: 11.6, hr: 2.3, broad: 2.8, hunch: 2.2, coat: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46, 0x6a6058], legs: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46], skin: DEAD, gear: 'dead', arms: 'claws', drape: 'rag', tusks: 'stub' };
 

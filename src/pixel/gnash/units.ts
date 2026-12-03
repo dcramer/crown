@@ -7,8 +7,9 @@ import type { UnitKey } from '../../core/defs';
 import type { MWFrames } from '../mwUnits';
 import { rigFrames, type Painter } from '../elms/rig';
 import { bladderFrames, porcaFrames } from './air';
-import { hogtillery, mammoth, tuskRider } from './beasts';
-import { CONSCRIPT_F, DEAD_F, DRUDGE_F, HAND_F, ROCKET_F, RUK_F, SABO_F, folk } from './folk';
+import { hogtillery, hogvester, mammoth, tuskRider } from './beasts';
+import { yak } from './yak';
+import { CONSCRIPT_F, DEAD_F, DRUDGE_F, HAND_F, ROCKET_F, RUK_F, SABO_F, SPOTTER_F, folk } from './folk';
 
 const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   worker: folk(DRUDGE_F),
@@ -21,7 +22,11 @@ const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   cavalry: tuskRider,
   siege: hogtillery,
   tusker: mammoth,
+  hogvester,
+  camp: yak,
 };
+/** Research looks (render/Looks.ts `unitVariant`): the Rocket Spotter. */
+const VARIANTS: Record<string, Painter> = { spotter: folk(SPOTTER_F) };
 /** Flyers, drawn in the flyers' layout rather than on the rig. */
 const FLYERS: Partial<Record<UnitKey, (team: number) => MWFrames>> = { air: porcaFrames, scout: bladderFrames };
 
@@ -32,11 +37,11 @@ export const hasGnashArt = (k: UnitKey) => !!(PAINTERS[k] || FLYERS[k]);
 const cache = new Map<string, MWFrames>();
 
 /** A Gnash unit's frames before the shared outline pass, or null when it has no production art yet. */
-export function gnashUnitFrames(k: UnitKey, team: number): { m: MWFrames; flyer: boolean } | null {
-  const p = PAINTERS[k],
+export function gnashUnitFrames(k: UnitKey, team: number, variant = ''): { m: MWFrames; flyer: boolean } | null {
+  const p = VARIANTS[variant] ?? PAINTERS[k],
     fly = FLYERS[k];
   if (!p && !fly) return null;
-  const key = k + team;
+  const key = k + team + variant;
   let m = cache.get(key);
   if (!m) cache.set(key, (m = fly ? fly(team) : rigFrames(p!, team)));
   return { m, flyer: !!fly };
