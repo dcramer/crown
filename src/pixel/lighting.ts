@@ -9,13 +9,13 @@
  *   where the walls meet the ground.
  */
 import * as THREE from 'three';
-import type { BuildingKey, Faction } from '../core/defs';
+import type { BuildingKey, Faction, Make } from '../core/defs';
 import { BUILDINGS } from '../core/defs';
 import { Pix, hash2, isTeam } from './Pix';
 import { heroFor } from './hero';
 import { WILD_HERO } from './hero/wild';
 import { MOONGLOW } from './elms/kit';
-import { LEY_GLOW } from './councilKit';
+import { LEY_GLOW, LEY_LIGHT } from './councilKit';
 import { RIME_HERO } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
 import { farmSprite } from './hero/farms';
@@ -36,6 +36,25 @@ export interface BuildingLight {
   z: number;
   /** 0..1 */
   k: number;
+  /** Its colour at full strength (0xRRGGBB, brightest channel 255); torchlight when absent. */
+  c?: number;
+}
+
+/** Night light's colour when nothing says otherwise: amber torchlight. */
+export const TORCH = 0xffcc8c;
+/**
+ * A people's own night light, thrown round its buildings and carried by its soldiers (render/Sky.ts); the rest carry
+ * torchlight. Any people may add one: the light map holds a colour, at no cost per light.
+ */
+export const NIGHT_LIGHT: Partial<Record<Make, number>> = { well: LEY_LIGHT };
+/** Peoples whose magic throws its own colour on the ground at night, not torchlight. */
+const TINTED = new Set<Faction>(['well', 'wild']);
+
+/** The colour a glow throws: its mean, scaled to full strength and pushed away from grey, so pale glass still tints. */
+function lightOf(r: number, g: number, b: number): number {
+  const m = Math.max(r, g, b, 1);
+  const ch = (v: number) => Math.round(255 * Math.max(0, 1 - (1 - v / m) * 1.0));
+  return (ch(r) << 16) | (ch(g) << 8) | ch(b);
 }
 
 const hsv = (c: number): [number, number, number] => {
@@ -150,6 +169,9 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
       y1 = 0,
       sx = 0,
       sy = 0,
+      cr = 0,
+      cg = 0,
+      cb = 0,
       hot = false;
     for (const j of comp) {
       const x = j % w,
@@ -160,6 +182,9 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
       y1 = Math.max(y1, y);
       sx += x;
       sy += y;
+      cr += (raw.px[j] >> 16) & 255;
+      cg += (raw.px[j] >> 8) & 255;
+      cb += raw.px[j] & 255;
       if (kind === WARM && (raw.px[j] & 0xffffff) === CORE) hot = true;
     }
     const n = comp.length,
@@ -192,9 +217,10 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
     const cx = sx / n,
       cy = sy / n;
     const s = kind === PANE || kind === WISP ? 0.5 : Math.min(1, 0.55 + n / 20);
-    // (the Night Elms' moonlight throws no pool: the night light map is lamplight, and their lanterns, blossoms and
-    // hollows, each a lamp, summed to an amber blaze before an Entangled Vein or a Tree of Strife)
-    if (!(f === 'wild' && kind === MAGIC)) lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: s });
+    // (the Council's ley and the Night Elms' moonlight throw their own colour; the Elms' lanterns, blossoms and hollows
+    // at half strength, since each is a lamp and as torchlight they summed to an amber blaze before a Tree of Strife)
+    const tinted = kind === MAGIC && TINTED.has(f);
+    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: tinted && f === 'wild' ? s * 0.5 : s, c: tinted ? lightOf(cr, cg, cb) : undefined });
     void cy;
   }
   if (!halo.length) return lit;

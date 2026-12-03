@@ -344,13 +344,16 @@ void main() {
   }
   // warm rim: a pixel whose screen-left or screen-up neighbour is empty faces the lit top-left
   // (screen-space via the uv derivatives, so a mirrored facing still lights its left edge)
-  vec2 lg = texture2D(uLight, uvF).rg;
-  float L = floor(clamp(lg.r * uNightW + lg.g, 0.0, 1.0) * 3.0 + 0.25) / 3.0;
+  vec4 lg = texture2D(uLight, uvF);
+  float lamp = max(lg.r, max(lg.g, lg.b)) * uNightW;
+  float L = floor(clamp(lamp + lg.a, 0.0, 1.0) * 3.0 + 0.25) / 3.0;
   if (L > 0.0 && vDead == 0.0) {
     // (the outer silhouette only, two texels of sky: a spoked wheel's gaps lit up as a bright hoop round it)
     bool rim = (texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 && texture2D(map, vMapUv - vec2(2.0 * ts.x * st.x, 0.0)).a < 0.5) || (texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5 && texture2D(map, vMapUv + vec2(0.0, 2.0 * ts.y * st.y)).a < 0.5);
     float y = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-    vec3 amber = vec3(1.0, 0.66, 0.3) * max(y * 1.5, 0.42);
+    // the light's colour squared: amber torchlight (1, 0.8, 0.55) gives the old (1, 0.66, 0.3) rim, ley a sea-green one
+    vec3 tint = lamp >= lg.a && lamp > 0.004 ? lg.rgb * uNightW / lamp : vec3(1.0, 0.8, 0.55);
+    vec3 amber = tint * tint * max(y * 1.5, 0.42);
     diffuseColor.rgb = mix(diffuseColor.rgb, amber, rim ? L * 0.7 : L * 0.1);
   }
   // the fallen settle toward a warm brown, and from the moment they fall nothing on them goes below

@@ -19,6 +19,8 @@ const LEATHER = [0x20140c, 0x342214, 0x4c321e];
  */
 const DRAB = [0x50564a, 0x787f70, 0xa2aa98, 0xc6ccbc];
 const STEEL = [0x2e3438, 0x464e54, 0x646c72, 0x8a9296];
+/** The marks' steel, two steps up: a kettle hat that holds against moonlit grass. */
+const STEEL_HI = [0x646c72, 0x8a9296, 0xb8c0c4];
 const MADDER = [0x2e1a16, 0x48281e, 0x5a3e2e, 0x745240];
 const WOOD = [0x1e150e, 0x302216, 0x463220, 0x5e462c, 0x7a5c3a];
 const BONE = [0x8e8676, 0xb4ac98, 0xd8d0bc, 0xece6d4];
@@ -72,34 +74,35 @@ function put(atlas: Pix, cell: Cell, w: number, h: number, draw: (p: Pix) => voi
   atlas.blit(p, cell[0] + Math.floor((cell[2] - p.w) / 2), cell[1] + cell[3] - p.h);
 }
 
-/** A stripe badge: `rank` gilt chevrons on a dark leather patch with a pointed foot. 11 wide. */
+/** The gilt ramp's lit edge: a chevron's top, the coin's upper rim (pale enough to hold through the night grade). */
+const GILT = 0xf8e8a8;
+
+/**
+ * A stripe badge: `rank` bare gilt chevrons, inked apart (on a leather patch the gaps went brown and the stack
+ * read as one striped block at 1×). Each is two rows, a lit top over a gold body, stacked three rows apart: one
+ * ink row parts them, and the badge's height counts its rank. 9 wide, 3·rank + 1 tall.
+ */
 function chevrons(p: Pix, rank: number) {
-  const h = 3 * rank + 4;
-  for (let y = 0; y < h; y++) {
-    const inset = y === h - 1 ? 4 : y === h - 2 ? 2 : 0;
-    for (let x = inset; x < 11 - inset; x++) p.set(x, y, y === 0 ? LEATHER[2] : x >= 9 - inset || y >= h - 2 ? LEATHER[0] : LEATHER[1]);
-  }
-  for (let i = 0; i < rank; i++) {
-    const y0 = 1 + i * 3;
-    for (let x = 1; x <= 9; x++) {
-      const d = Math.abs(x - 5),
-        y = y0 + (d >> 1);
-      // lit on the left arm and the peak, a step down on the right, a darker underside
-      p.set(x, y, x <= 5 ? COIN[3] : COIN[2]);
-      p.set(x, y + 1, x < 5 ? COIN[2] : COIN[1]);
+  for (let i = 0; i < rank; i++)
+    for (let x = 0; x < 9; x++) {
+      const d = Math.abs(x - 4),
+        y = i * 3 + ((d + 1) >> 1);
+      // lit along the top and the left arm, a step down on the right
+      p.set(x, y, x <= 4 ? GILT : COIN[3]);
+      p.set(x, y + 1, x < 4 ? COIN[3] : COIN[2]);
     }
-  }
 }
 
 /** The captain's gold coin, struck with the company's zero. 9×9. */
 function coin(p: Pix) {
-  p.ellipse(4.5, 4.5, 4.5, 4.5, (x, y, nx, ny) => (nx * nx + ny * ny > 0.62 ? (nx + ny < -0.3 ? COIN[2] : COIN[0]) : nx + ny < -0.5 ? COIN[3] : COIN[2]));
+  p.ellipse(4.5, 4.5, 4.5, 4.5, (x, y, nx, ny) => (nx * nx + ny * ny > 0.62 ? (nx + ny < -0.3 ? GILT : COIN[1]) : nx + ny < -0.5 ? GILT : COIN[3]));
   // the zero: an oval ring sunk into the face
-  for (const [x, y] of [[4, 2], [3, 3], [5, 3], [3, 4], [5, 4], [3, 5], [5, 5], [4, 6]]) p.set(x, y, COIN[0]);
-  p.set(4, 3, COIN[1]);
+  for (const [x, y] of [[4, 2], [3, 3], [5, 3], [3, 4], [5, 4], [3, 5], [5, 5], [4, 6]]) p.set(x, y, COIN[1]);
 }
 
 const KEY = (m: Record<string, number>) => m;
+/** Tracers: a hot head, a gold body, an amber tail (bright and warm, which the night grade keeps as a glow). */
+const SHOT = KEY({ o: 0xfff8e0, '=': FUSE[2], '-': FUSE[1] });
 
 function cover(p: Pix) {
   p.stamp(0, 0, ['.LLLLL.', 'LLMMMMM', 'LMMMMMD', 'LMMMMMD', '.MMMMD.', '.MMMMD.', '..MMD..', '...D...'], KEY({ L: DRAB[3], M: DRAB[2], D: DRAB[1] }));
@@ -107,14 +110,16 @@ function cover(p: Pix) {
   p.set(3, 3, DRAB[3]);
 }
 
-/** Heads down: shot whizzing over a kettle hat, in dull ash. 11×8. */
+/** Heads down: a man's eyes under a kettle hat ducked low, two tracers flying over it. 13×8. */
 function suppressed(p: Pix) {
-  p.stamp(0, 0, ['.WW....WW..', '...WWW.....', '...........', '...HHHHH...', '..HLHHHHH..', '..HHHHHHD..', 'BBBBBBBBBBB', '.DDDDDDDDD.'], KEY({ W: BONE[1], H: STEEL[2], L: STEEL[3], D: STEEL[1], B: STEEL[2] }));
+  p.stamp(0, 0, ['o===--', '', '......o===--'], SHOT);
+  p.stamp(1, 4, ['...LLLH....', '..LHHHHHD..', 'LHHHHHHHHHD', '..SeSSeS...'], KEY({ L: STEEL_HI[2], H: STEEL_HI[1], D: STEEL_HI[0], S: 0xc09070, e: INK }));
 }
 
-/** Pinned flat: a man lying on his face under heavier fire, his coat in dull madder. 11×8. */
+/** Pinned flat: a man face down under three tracers, his coat in madder. 13×7. */
 function pinned(p: Pix) {
-  p.stamp(0, 0, ['WWW..WWWW..', '...WW....WW', '.WW........', '.HH........', 'HLHHCCCCCC.', '.SSCCCCCCBB', 'GGGGGGGGGGG'], KEY({ W: BONE[2], H: STEEL[2], L: STEEL[3], S: 0x92664c, C: MADDER[3], B: LEATHER[2], G: LEATHER[1] }));
+  p.stamp(0, 0, ['o==--...o==--', '', '..o==--'], SHOT);
+  p.stamp(0, 4, ['.LH..........', 'LHHMMMMMMMM..', '.SSCCCCCCCCBB'], KEY({ L: STEEL_HI[2], H: STEEL_HI[1], S: 0xa8785a, M: MADDER[3], C: MADDER[2], B: LEATHER[2] }));
 }
 
 /** The white flag on a short pole, flapping. 9×13. */
@@ -243,11 +248,11 @@ let atlasPix: Pix | null = null;
 export function markAtlas(): Pix {
   if (atlasPix) return atlasPix;
   const a = new Pix(ATLAS_W, ATLAS_H);
-  for (let r = 1; r <= 3; r++) put(a, MARK.rank[r], 11, 3 * r + 4, (p) => chevrons(p, r));
+  for (let r = 1; r <= 3; r++) put(a, MARK.rank[r], 9, 3 * r + 1, (p) => chevrons(p, r));
   put(a, MARK.rank[4], 9, 9, coin);
   put(a, MARK.cover, 7, 8, cover);
-  put(a, MARK.suppressed, 11, 8, suppressed);
-  put(a, MARK.pinned, 11, 7, pinned);
+  put(a, MARK.suppressed, 13, 8, suppressed);
+  put(a, MARK.pinned, 13, 7, pinned);
   MARK.retreat.forEach((c, f) => put(a, c, 9, 13, (p) => flag(p, f)));
   MARK.spark.forEach((c, f) => put(a, c, 7, 7, (p) => spark(p, f), false));
   MARK.spyglass.forEach((c, f) => put(a, c, 11, 5, (p) => spyglass(p, f === 1)));
@@ -288,15 +293,12 @@ export function markCanvas(): HTMLCanvasElement {
   return c;
 }
 
-const badges = new Map<string, HTMLCanvasElement>();
-/** The chevron badge (or the captain's coin) as a canvas at `scale`, for the HUD: the same art as over the head. */
-export function rankBadge(rank: number, scale = 1): HTMLCanvasElement {
-  const id = `${rank}:${scale}`;
-  let c = badges.get(id);
-  if (!c) {
-    const cell = MARK.rank[Math.max(1, Math.min(4, rank))];
+const boxes = new Map<Cell, Cell>();
+/** The drawn pixels' box within a cell (x, y, w, h), so marks set side by side sit a pixel apart, not by cell. */
+export function drawnBox(cell: Cell): Cell {
+  let b = boxes.get(cell);
+  if (!b) {
     const a = markAtlas();
-    // cropped to the drawn pixels
     let x0 = cell[2],
       y0 = cell[3],
       x1 = -1,
@@ -309,7 +311,22 @@ export function rankBadge(rank: number, scale = 1): HTMLCanvasElement {
           x1 = Math.max(x1, x);
           y1 = Math.max(y1, y);
         }
-    const p = new Pix(x1 - x0 + 1, y1 - y0 + 1);
+    boxes.set(cell, (b = [x0, y0, x1 - x0 + 1, y1 - y0 + 1]));
+  }
+  return b;
+}
+
+const badges = new Map<string, HTMLCanvasElement>();
+/** The chevron badge (or the captain's coin) as a canvas at `scale`, for the HUD: the same art as over the head. */
+export function rankBadge(rank: number, scale = 1): HTMLCanvasElement {
+  const id = `${rank}:${scale}`;
+  let c = badges.get(id);
+  if (!c) {
+    const cell = MARK.rank[Math.max(1, Math.min(4, rank))];
+    const a = markAtlas();
+    // cropped to the drawn pixels
+    const [x0, y0, w, h] = drawnBox(cell);
+    const p = new Pix(w, h);
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) p.px[y * p.w + x] = a.get(cell[0] + x0 + x, cell[1] + y0 + y);
     badges.set(id, (c = p.toCanvas(0, scale)));
   }
