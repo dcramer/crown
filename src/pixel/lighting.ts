@@ -14,6 +14,7 @@ import { BUILDINGS } from '../core/defs';
 import { Pix, hash2, isTeam } from './Pix';
 import { heroFor } from './hero';
 import { WILD_HERO } from './hero/wild';
+import { MOONGLOW } from './elms/kit';
 import { RIME_HERO } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
 import { farmSprite } from './hero/farms';
@@ -61,6 +62,8 @@ function classify(v: number, f: Faction, k: BuildingKey): number {
   if (!v) return 0;
   const c = v & 0xffffff;
   if (f === 'wild' && WISP_GLASS.has(c)) return WISP;
+  // the Night Elms' moonlight is too pale for the MAGIC band below (ART-BIBLE production fix 5)
+  if (f === 'wild' && MOONGLOW.includes(c)) return MAGIC;
   if (isTeam(c)) return 0;
   // a mine's gold is ore, not lamplight
   if (LAMP.has(c)) return (k === 'goldmine' || k === 'mineworks') && c === 0xe8c560 ? 0 : WARM;

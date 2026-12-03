@@ -11,8 +11,11 @@ import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { TILE, toTile } from '../world/GameMap';
-import { dhypot } from '../core/dmath';
+import { dcos, dhypot, dsin } from '../core/dmath';
 import { Plan, free, type Pt } from './People';
+
+/** The angles off the line to the foe Hild tries a tumour at, straight ahead first. */
+const TUMOUR_FAN = [0, 0.5, -0.5, 1, -1];
 
 export class RimePlan extends Plan {
   // a second Maw early: one Maw's larvae can't keep Drains, Overlorns and soldiers coming at once
@@ -263,7 +266,8 @@ export class RimePlan extends Plan {
     if (!front) return;
     const enemy = this.core.enemyBase();
     const to = { x: (front[0] + 1) * TILE, z: (front[1] + 1) * TILE };
-    const ahead = dhypot(to.x - enemy.x, to.z - enemy.z) + 25 * TILE;
+    // (a dozen tiles behind is far enough: the front moves on as the rime spreads, and Colonies are built at it)
+    const ahead = dhypot(to.x - enemy.x, to.z - enemy.z) + 12 * TILE;
     const c = colonies
       .filter((c) => c.distTo(enemy.x, enemy.z) > ahead && !g.companies.packError(c) && this.foes({ x: c.cx, z: c.cz }, 12 * TILE, p.team) === 0)
       .sort((a, b) => b.distTo(enemy.x, enemy.z) - a.distTo(enemy.x, enemy.z))[0];
@@ -321,14 +325,17 @@ export class RimePlan extends Plan {
     for (const u of p.units) {
       if (u.dead || u.hidden || u.order.type === 'cast') continue;
       if (u.key === 'hild') {
-        // more larvae at a Maw that's run out: near home with no foe about she needn't keep Long Winter's aether back,
-        // only a tumour's
+        // more larvae at a Maw that's run out, and tumours: with no foe about she keeps back only Spawn Larvae's mana,
+        // not Long Winter's
         const calm = !u.target && this.foes(u.pos, 10 * TILE, u.team) === 0;
-        const maw = calm && u.mana >= cost('spawnlarvae') + cost('tumour') ? this.maws().find((b) => b.larvae <= 0 && b.distTo(u.pos.x, u.pos.z) < 20 * TILE) : undefined;
-        const tumour = u.mana >= cost('longwinter') + cost('tumour') ? this.tumourAt(u) : null;
+        const maw = calm && u.mana >= cost('spawnlarvae') ? this.maws().find((b) => b.larvae <= 0 && b.distTo(u.pos.x, u.pos.z) < 20 * TILE) : undefined;
+        const tumour = u.mana >= (calm ? cost('spawnlarvae') : cost('longwinter')) + cost('tumour') ? this.tumourAt(u) : null;
         if (u.mana >= cost('longwinter') && this.foes(u.pos, RIME.longWinter * TILE, u.team) >= 3) u.command({ type: 'cast', spell: 'longwinter', x: u.pos.x, z: u.pos.z });
-        else if (tumour) u.command({ type: 'cast', spell: 'tumour', x: tumour.x, z: tumour.z });
-        else if (maw) u.command({ type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz });
+        // (a Maw run dry first, larvae being the whole swarm, unless she has laid no tumour for a while)
+        else if (tumour && (!maw || g.time - this.lastTumour > 45)) {
+          u.command({ type: 'cast', spell: 'tumour', x: tumour.x, z: tumour.z });
+          this.lastTumour = g.time;
+        } else if (maw) u.command({ type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz });
         continue;
       }
       if (u.key !== 'caster') continue;
@@ -356,17 +363,37 @@ export class RimePlan extends Plan {
     }
   }
 
-  /** Where Hild should lay a tumour: on her rime, five tiles on toward the foe, with no tumour already near. */
+  /** When Hild last laid a tumour. */
+  private lastTumour = -1e9;
+
+  /**
+   * Where Hild should lay a tumour: the furthest open tile of her own rime toward the foe, a little to either side,
+   * with no tumour already near: up to five tiles from her, else out at the rime's edge from the nearest Maw. (One spot
+   * straight ahead of her was nearly always off her rime or built on, so she laid none.)
+   */
   private tumourAt(h: Unit): Pt | null {
+    const maw = this.maws().sort((a, b) => a.distTo(h.pos.x, h.pos.z) - b.distTo(h.pos.x, h.pos.z))[0];
+    return this.rimeEdge(h.pos.x, h.pos.z, 5, 2) ?? (maw && maw.distTo(h.pos.x, h.pos.z) < 30 * TILE ? this.rimeEdge(maw.cx, maw.cz, 11, 4) : null);
+  }
+
+  private rimeEdge(ox: number, oz: number, far: number, near: number): Pt | null {
     const g = this.g,
       enemy = this.core.enemyBase();
-    const dx = enemy.x - h.pos.x,
-      dz = enemy.z - h.pos.z,
+    const dx = enemy.x - ox,
+      dz = enemy.z - oz,
       d = dhypot(dx, dz) || 1;
-    const x = h.pos.x + (dx / d) * 5 * TILE,
-      z = h.pos.z + (dz / d) * 5 * TILE;
-    if (this.p.buildings.some((b) => b.key === 'tumour' && !b.dead && b.distTo(x, z) < 6 * TILE)) return null;
-    return g.canPlace(this.p.team, 'tumour', toTile(x), toTile(z)) ? { x, z } : null;
+    const ux = dx / d,
+      uz = dz / d;
+    for (let r = far; r >= near; r--)
+      for (const a of TUMOUR_FAN) {
+        const c = dcos(a),
+          s = dsin(a);
+        const x = ox + (ux * c - uz * s) * r * TILE,
+          z = oz + (ux * s + uz * c) * r * TILE;
+        if (this.p.buildings.some((b) => b.key === 'tumour' && !b.dead && b.distTo(x, z) < (RIME.reach.tumour ?? 5) * TILE)) continue;
+        if (g.canPlace(this.p.team, 'tumour', toTile(x), toTile(z))) return { x, z };
+      }
+    return null;
   }
 
   private foes(at: Pt, r: number, team: number) {
