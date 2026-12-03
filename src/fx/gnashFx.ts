@@ -14,6 +14,7 @@ import type { Game } from '../core/Game';
 import type { XYZ } from '../core/vec';
 import { GNASH } from '../core/Gnash';
 import { rand } from '../core/util';
+import { TEAM_RAMPS, rgb } from '../pixel/palette';
 import { Arcs } from './Arcs';
 import type { ParticleSystem } from './Particles';
 
@@ -64,6 +65,30 @@ export class GnashFx {
     this.arcs.add('crawl', from, b, 0.09);
     this.glow.spawn({ x: b.x, y: b.y, z: b.z, life: 0.14, size: 1, sizeEnd: 0.3, r: 2.2, g: 4.4, b: 1.2 });
     for (let k = 0; k < 4; k++) this.glow.spawn({ x: b.x, y: b.y, z: b.z, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-1, 1), life: rand(0.15, 0.3), size: 0.1, r: 3, g: 5, b: 1.6, gravity: 10 });
+  }
+
+  /**
+   * A building taken by a Drudge: the old colours shed off it as it changes hands, the taker's flying up off the roof in
+   * a column of motes, a ring of them running out round the footing, a scatter of Bitterium sparks where he went in.
+   */
+  seized(b: Building, team: number) {
+    // the team's hue pushed to full saturation at the glow's strength (the green motes run 3–5 a channel): the ramps'
+    // own greyish mids add up to white
+    const c = rgb(TEAM_RAMPS[team]?.[3] ?? 0xffffff),
+      lo = Math.min(...c),
+      hi = Math.max(...c);
+    const [r, g, bl] = c.map((v) => 0.3 + (3.2 * (v - lo)) / Math.max(1, hi - lo));
+    const top = b.baseY + b.height,
+      half = b.size; // (half the footprint: a tile is 2 units)
+    for (let i = 0; i < 28; i++)
+      // (over the sprite, which stands on the footprint's south edge)
+      this.glow.spawn({ x: b.cx + rand(-half, half) * 0.8, y: b.baseY + rand(0.2, b.height), z: b.cz + half + rand(0.4, 1), vx: rand(-0.3, 0.3), vy: rand(0.8, 2), vz: rand(-0.3, 0.3), life: rand(1.2, 2), size: rand(1, 1.5), sizeEnd: 0.2, r, g, b: bl, drag: 0.8 });
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      this.glow.spawn({ x: b.cx + Math.cos(a) * half, y: b.baseY + 0.2, z: b.cz + Math.sin(a) * half, vx: Math.cos(a) * 2.6, vy: 0.4, vz: Math.sin(a) * 2.6, life: 0.7, size: 1.1, sizeEnd: 0.3, r, g, b: bl, drag: 2 });
+    }
+    this.glow.spawn({ x: b.cx, y: (top + b.baseY) / 2, z: b.cz + half + 0.8, life: 0.5, size: b.size * 1.6, sizeEnd: b.size * 0.3, r: r * 0.5, g: g * 0.5, b: bl * 0.5 });
+    for (let k = 0; k < 10; k++) this.glow.spawn({ x: b.cx, y: b.baseY + 0.6, z: b.cz + half, vx: rand(-2.5, 2.5), vy: rand(1, 3.5), vz: rand(-0.5, 1.5), life: rand(0.25, 0.5), size: 0.12, r: 3, g: 5, b: 1.6, gravity: 8 });
   }
 
   /** The Obelisk begins a charge (Gnash.ts `charged`: a new target, or after a lapse). */

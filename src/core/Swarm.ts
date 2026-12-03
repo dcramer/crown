@@ -407,12 +407,10 @@ export class Swarm {
 // ---------------------------------------------------------------------------
 // Presentation: the swarm's only calls into the view (view: these become events when the sim/view split lands)
 
-const ICE: [number, number, number] = [2.4, 3.2, 6];
-
-/** A puff of ice motes at a spot the local player can see. */
+/** A puff of ice motes at a spot the local player can see (the view owns their colour: Effects.rimeMotes). */
 function frost(g: Game, x: number, z: number, n: number) {
   if (!g.fog.isVisible(x, z)) return;
-  g.fx.magicBurst({ x, y: g.map.heightAt(x, z) + 0.4, z } as Parameters<Game['fx']['magicBurst']>[0], ICE, n);
+  g.fx.rimeMotes({ x, y: g.map.heightAt(x, z) + 0.4, z }, n);
 }
 
 /** Dust where a unit digs in. */

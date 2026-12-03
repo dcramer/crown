@@ -58,6 +58,9 @@ const SMOKE_PALE = new THREE.Color(0xb4b4b4);
 const QUAD = new THREE.PlaneGeometry(1, 1);
 /** The Night Elms' moonlight in the additive glow (ART-BIBLE §3 Moonlight `#b4a6ea`). */
 const MOONLIT: [number, number, number] = [2.6, 2.2, 4.6];
+// the Rimeswarm's frost: rime-grey motes with a few lit by the Mouth's violet (blue-white read as any people's ice)
+const RIME_MOTE: [number, number, number] = [2.5, 2.6, 3.2];
+const RIME_VIOLET: [number, number, number] = [3.0, 1.6, 5.4];
 const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0xb4a6ea, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
 
 /** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, moonlight lavender. */
@@ -539,6 +542,16 @@ export class Effects {
     this.gnash.charge(b);
   }
 
+  /** A Drudge has walked into a foe building and it is the Brotherhood's (Gnash.ts `capture`; a tile is 2 units, so `size` is half its width). */
+  seized(b: Building, team: number) {
+    const y = this.map.heightAt(b.cx, b.cz);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      this.dust({ x: b.cx + Math.cos(a) * b.size * 1.1, y, z: b.cz + Math.sin(a) * b.size * 1.1 }, 1.3);
+    }
+    this.gnash.seized(b, team);
+  }
+
   /** A soldier near a ping salutes it, with a hand over its head (Pings.add; presentation only). */
   salute(pos: XYZ, height: number) {
     this.fsprites.spawn(SALUTE_ROW, SALUTE_FRAMES, pos.x, pos.y + height, pos.z + 0.05, 1.3, 0, false);
@@ -809,6 +822,13 @@ export class Effects {
       }
       for (let i = 0; i < 6; i++) this.glow.spawn({ x: gx, y: gy, z: gz, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-3, 3), life: rand(0.25, 0.45), size: rand(0.12, 0.24), r: 2.4, g: 2.1, b: 3.8, gravity: 6, drag: 1.5 });
     }
+  }
+
+  /** The Rimeswarm's ice motes: frost where it works, along a Lurcher's spines, off a Mutelisk's glaive. */
+  rimeMotes(pos: XYZ, n = 8) {
+    const v = Math.max(1, Math.round(n / 3));
+    this.magicBurst(pos, RIME_VIOLET, v);
+    if (n > v) this.magicBurst(pos, RIME_MOTE, n - v);
   }
 
   // ---- the Night Elms (ART-BIBLE §3: their magic is lavender-silver moonlight) ----------------------------------

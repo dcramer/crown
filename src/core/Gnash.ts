@@ -621,6 +621,7 @@ export class Gnash {
   capture(u: Unit, b: Building) {
     const g = this.game;
     if (!this.canCapture(u, b)) return u.idle();
+    if (g.isVisible(b)) g.fx.seized(b, u.team);
     g.companies.seize(b, u.team as Team, 'by a Drudge');
     count(g, u.team, USE.captured);
     u.hp = 0;

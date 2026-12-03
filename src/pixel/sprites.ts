@@ -476,6 +476,8 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   const glow = buildingGlow(faction, key, links, body, sheet.fw, sheet.fh);
   if (glow) root.add(glow.mesh);
   root.userData.lights = glow?.lights;
+  // (render/Looks.ts puts it out on a Gnash defence gone silent)
+  root.userData.glow = glow?.mesh;
   const mat = body.material as THREE.MeshBasicMaterial;
   const baseMap = mat.map!;
   let workT = 0;

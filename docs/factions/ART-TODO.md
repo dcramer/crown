@@ -7,16 +7,16 @@ The user's order (2026-12-02): every people's mechanics and units first, with pl
 Drawn in the art pass (2026-12-02), to ART-BIBLE §1 with `src/pixel/rimeKit.ts`; captures in [docs/art/production/rimeswarm/buildings/](../art/production/rimeswarm/buildings/):
 - every building, grown rather than built (`src/pixel/hero/rime.ts`): the Hatchmaw, Lairmaw and Hivemaw (a wide flat ring of plated lobes round a violet throat; a back lobe and second ring of horns; then a spire of horns and a second, smaller maw), the Spawning Floe, Hydrolisk Den, Devolution Chamber, Lurcher Den, Defroster Mound, Mute Spire, Maw Pit, Shrunken Colony, the Frost Pit (full, thin and spent), the Ice Wall (every link) and the Rime Tumour (its own 1-tile growth). The Rimebound Cairn is gone;
 - their stages: a swarm site (a crust patch with an egg mass and chitin nubs) and the half-grown frame (the mass cut off on raw sinew and ice shards);
-- their hurt (`src/pixel/rimeWounds.ts`, hooked from `sprites.ts`): cracked plates weeping ichor and violet, then torn sinew and bites out of the crown. A hurt swarm building bleeds and steams rather than burning, and throws no firelight or lamplight pools (`Looks.ts`, `Sky.ts`);
-- the crawling Shrunken Colony (`camp`): `src/pixel/rimeColony.ts`, a plated bulb on six crab-splayed ice claws;
+- their hurt (`src/pixel/rimeWounds.ts`, hooked from `sprites.ts`): cracked plates weeping ichor and violet, then torn sinew and bites out of the crown. A hurt swarm building bleeds and steams rather than burning, and throws no firelight (`Looks.ts`, `Sky.ts`);
+- the crawling Shrunken Colony (`camp`): `src/pixel/rimeColony.ts`, a plated bulb on six crab-splayed ice claws. Pulling up it heaves, tearing earth and rime, and shrinks to its half-grown frame before the crawler stands; rooting it grows on from that frame (`src/render/rimeLook.ts`, from the public `packAt` and `settingUp`; [colony-crawl.png](../art/production/rimeswarm/units/polish/colony-crawl.png));
 - larvae (banded grubs) on the Maw's throat lip, and the cocoon (a plated shell with a violet heart): `src/fx/Brood.ts`, three instanced draws;
 - the frost crust (`src/render/RimeOverlay.ts`) reads on the Winterfold's snow now: greyer, with dark veins and a darker ragged rim;
 - polish (2026-12-02, [docs/art/production/rimeswarm/buildings/polish/](../art/production/rimeswarm/buildings/polish/)): a dying swarm building comes apart in ichor, ice and plate with a cold steam, no fireball or firelight, and leaves its own remains (`src/pixel/rimeRemains.ts`: a husk of fallen plates round a frozen violet pool, the throat a dark hole, ice shards standing out of it); the Mute Spire's rings five bold bands instead of stripes; the Spawning Floe's pool a dark wet rim, a sky sheen and the light welling under it; the Ice Wall a bright crest over a face in shadow.
 
 Still wanting, from those:
-- a pull-up and dig-in animation for the Shrunken Colony (it still pops between building and crawler: `Companies.ts` keeps the packing state private, so the view can't see it);
-- Drains going in and out of the Frost Pit; the Ice Wall weeping in a storm;
-- the light map has no colour, so a Maw's throat lights nothing at night: the swarm reads by its own glow only.
+- Drains going in and out of the Frost Pit; the Ice Wall weeping in a storm.
+
+At night the swarm throws the Mouth's violet (rimeKit RIME_LIGHT in lighting.ts NIGHT_LIGHT): its throats' glows light the ground in their own colour, a faint pool round each building, and every beast carries violet rather than torchlight ([night-light-before-after.png](../art/production/rimeswarm/units/polish/night-light-before-after.png)).
 
 Every unit drawn in the art pass (2026-12-02), hatched beasts all, in `src/pixel/rimeUnits.ts` with the kit: three drawn views (the side mirrored), walk, attack and die (a flash, a slump, then broken in a pool of ichor; flyers crash), captures in [docs/art/production/rimeswarm/units/](../art/production/rimeswarm/units/) (contact sheets per unit, the proportions line-up, battles on the Vale, the Winterfold and at night):
 - **Drain** (`worker`): a plated dome on short legs, head under its lip, two ice sickles chipping; a sitting pose for the Frost Pit;
@@ -34,10 +34,10 @@ Every unit drawn in the art pass (2026-12-02), hatched beasts all, in `src/pixel
 - **burrowed:** every burrower sinks in two frames to a breathing crust mound with a team frill and a glow pin, and rises back out (`setForm` on the unit model, from `Looks.ts`; view only).
 
 Still wanting, from those:
-- Hild and the Mutelisk are thin at 1×; Hild's portrait is her map sprite (no doll to draw a bust from).
+- Hild's portrait is her map sprite (no doll to draw a bust from). (Hild and the Mutelisk were thin at 1×: fuller now, with a frost rim along their tops; `units/polish/`.)
 
 Effects and icons:
-- **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Polished (2026-12-02): the spines carry a seam of the Mouth's light in the ice, so they keep an edge at night; the rift is drawn at the art's own scale, widest in the sky and running off the top of the screen down to a point over the landing. Still wanted: the ice motes along spines and glaive come from the sim (`Swarm.ts`) and stay blue-white.
+- **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Polished (2026-12-02): the spines carry a seam of the Mouth's light in the ice, so they keep an edge at night; the rift is drawn at the art's own scale, widest in the sky and running off the top of the screen down to a point over the landing. The ice motes off frost, spines and glaive: `Swarm.ts` names them (`g.fx.rimeMotes`) and `Effects` colours them rime-grey with violet glints.
 - **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` redrawn in the swarm's violet and rime (2026-12-02, `docs/art/production/rimeswarm/fx/icons.png`): grubs on a Maw's lit lip, grubs flung up out of the throat, a split rime cocoon, a plated back going under the crust, a pale growth with a violet pore, a Rimeling unravelling into violet threads.
 
 ## The Empire of Ages (`crown`)
@@ -116,31 +116,38 @@ page, battle shots on the Vale, the Vale at night and the Winterfold, and the de
 `docs/art/production/gnash/`:
 - **Units** (`src/pixel/gnash/units.ts` routes each key; `mwUnits.ts` asks it first): the Drudge, Conscript, Rocket
   Shoulder, Blackened Hand, Sabotusk, Prophet Ruk and the Borrowed Dead on foot (`folk.ts`: pixel-template heads, so
-  faces read at 1×, and a team drape on each shoulder); the Tusk Rider, the Hogtillery and the Mammoth Tusker
-  (`beasts.ts`); the Porca and the Recon Bladder (`air.ts`). All eight facings, walk, attack and die.
-- **Buildings** (`hero/gnash.ts`): the Construction Yurt, Raven Tower, Temple of Gnash, Bitterium Refinery, Obelisk of
-  Night, Tusla Coil, Power Drum, Bitter Blossom, the Hand of Gnash (a bronze fist out of the hall's roof), the Rocket
-  Pit and the Hellipad. Crystal lamps on posts mark the Brotherhood's own.
+  faces read at 1×, a team drape on each shoulder, the line in quilt and leather so a crowd reads by body, not only
+  drape); the Rocket Spotter (Spotter Training) with a marker pole and pennant; the Tusk Rider, the Hogtillery, the
+  Hogvester dragging its iron sledge of crystal and the Mammoth Tusker (`beasts.ts`); the Mobile Construction Yak under
+  the packed Yurt and its crane (`yak.ts`); the Porca and the Recon Bladder (`air.ts`). All eight facings, walk,
+  attack and die.
+- **Buildings** (`hero/gnash.ts`): the Construction Yurt (its site and frame stages are the Yurt unfolding off the
+  Yak: the load set down, then the lattice opened under the crown ring on the crane's hook), Raven Tower, Temple of
+  Gnash, Bitterium Refinery, Obelisk of Night, Tusla Coil, Power Drum, Bitter Blossom, the Hand of Gnash (a polished
+  bronze fist out of the hall's roof), the Rocket Pit, the Hellipad, the Bloodforge, Boar Pens, Shrine of the Hand,
+  Alchemist Den, Altar of Blood, Lookout and Spirit Well. Crystal lamps on posts mark the Brotherhood's own. No
+  Palisade: the Gnash raise no wall (`BUILD_MENU.horn`, tuskborn.md).
 - **Effects** (`src/fx/gnashFx.ts`, every arc and beam in one draw through `src/fx/Arcs.ts`): the Tusla Coil's green
   lightning leaps from its shard and the powered coil crawls; the Obelisk charges (violet threads climbing, a swelling
-  eye) and fires a beam; a defence short of power gives off no light, only a dead sputter; Kesk's Flies are black
-  specks in the cloud.
+  eye) and fires a beam; a defence short of power gives off no light (its pools in the night light map and its glow
+  layer go out), only a dead sputter; Kesk's Flies are black specks in the cloud; a Drudge's capture sheds the
+  taker's colours off the building in a column of motes and a ring of dust.
+- **Night light:** Bitterium throws green light round the Brotherhood's buildings at half strength (`lighting.ts`).
+- **Sidebar placement:** a Bitterium wash and edge line over the tiles in reach while placing a finished building
+  (`src/ui/gnashReach.ts`), so the ghost's red past the reach has a border.
 - **Stealth Boar:** its owner sees it ashen, in a flickering rim of crystal light (`unitBatch.ts`), shedding green motes.
 - **Grade:** bright, saturated greens keep their light through the screen grade (`Renderer.ts` and `palette.ts`
   `grade`), so Bitterium no longer goes the colour of grass.
 - **Portraits:** busts of the production art (`busts.ts`); beasts and flyers show their map sprite.
 
 Still to do:
-- **Hogvester** and the **Mobile Construction Yak**: still the wagon sheet in `src/pixel/gnashUnits.ts`.
-- **Rocket Spotter** (`ranger` research): no look of its own yet; it is the Rocket Shoulder.
-- **Buildings:** the Bloodforge, Boar Pens, Shrine of the Hand (the Hex Altar), Alchemist Den, Altar of Blood, Lookout,
-  Spirit Well and Palisade are still the Tuskborn's. The Hellipad's deck reads a little upright, more board than deck.
-- **Effects:** capture (a building changing hands shows nothing of its own); the Yak's deploy unfold; the sidebar's
-  placement ghost; a silent defence's night glow stays lit (the building glow has no switch from the view).
-- **Readability:** the infantry are small and dark at 1× in a crowd and read by their drapes; the Mammoth's head-on
-  view is boxy. Portrait busts are cut from the 1× sprite, so they are blocky beside the dolls' busts.
+- **Portraits:** the busts are the 1× head-on frame doubled, blocky beside the dolls'. The doll-bust path can't take
+  the Gnash: it cuts a bust from a paper doll drawn larger than the map sprite (`figure(spec)` on a `DOLLS` spec),
+  and the Gnash are rig painters drawn at map size with pixel-template heads, so there is no finer source to cut.
+  Proper busts need a bust painter per unit at 2×.
 - **Icons:** the power cell's bolt is a quick SVG in `src/ui/gnashCard.ts`; the Seed and Place buttons reuse the
   harvest and building icons.
+- The Bloodforge's furnace reads as a grey kiln ring at 1×, more than as a forge.
 
 ## The Night Elms (`wild`)
 

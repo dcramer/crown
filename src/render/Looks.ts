@@ -22,6 +22,7 @@ import { campLoad } from '../pixel/campWagon';
 import { PACK } from '../core/Companies';
 import type { Effects } from '../fx/Effects';
 import { rooting, rootingFx, shiftFx } from './elmsLook';
+import { colonyFx, colonyStage } from './rimeLook';
 import type { UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model } from './model';
 import { PPU } from './Renderer';
@@ -213,16 +214,19 @@ export class Looks {
     // a vein's look follows what is left in it and a Moonwell's pool dims as its store empties, as last seen
     const p = b.progress;
     // (a Night Elm ancient rooting again stands as itself, not a seed mound: elmsLook.ts)
-    const st: Stage = !b.built && !rooting(g, b) ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage;
+    const st: Stage = (vis && colonyStage(g, b)) || (!b.built && !rooting(g, b) ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage);
     if (st !== l.stage) m.setStage((l.stage = st));
     m.animate(dt, b.anim);
     if (vis) rootingFx(g, this.fx, b, m.body, dt);
+    if (vis) colonyFx(g, this.fx, b, m.body, dt);
     if (!b.built || !vis) return;
     // broken timbers and stones pile up as the building takes damage
     const hpf = b.hp / b.maxHp;
     const soot = b.neutral || b.key === 'wall' ? 1 : hpf < 0.25 ? 0.78 : hpf < 0.55 ? 0.9 : 1;
     // a Gnash defence short of power gives off no light, only a dead sputter (gnashFx.ts)
     const silent = b.faction === 'horn' && g.gnash.silent(b);
+    const glow = m.root.userData.glow as THREE.Object3D | undefined;
+    if (glow && b.faction === 'horn') glow.visible = !silent;
     if (b.faction === 'horn' && (b.key === 'guardtower' || b.key === 'cannontower') && m.emitters.length) this.fx.gnash.frame(b, this.art.worldPos(m.emitters[0].obj, at), dt, silent);
     if (soot !== l.soot) {
       l.soot = soot;
@@ -299,6 +303,7 @@ export function unitVariant(u: Unit): string {
   if (u.key === 'camp' && u.faction === 'coin') return campLoad(u.game.companies.cargo(u));
   if (u.faction === 'coin') return coinLook(u);
   if (u.key === 'ancient') return u.game.companies.cargo(u) ?? '';
+  if (u.faction === 'horn' && u.key === 'ranged' && u.game.players[u.team]?.researched.has('ranger')) return 'spotter';
   const look = unitLook(u);
   return look ? String(look) : '';
 }
