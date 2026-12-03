@@ -590,6 +590,10 @@ function gridStage() {
     const tender = p.units.find((u) => u.key === 'worker' && !u.dead && !u.hidden);
     const hurt = p.units.find((u) => u.key === 'melee' && u.hp < u.maxHp);
     if (f === 40 && tender && hurt) g.apply(0, orderCmd([tender], { type: 'mend', target: hurt }));
+    // an Ingeneer stands by the busy barracks and speeds its queue; another copies him (Assist.ts)
+    const hands = p.units.filter((u) => u.key === 'worker' && !u.dead && !u.hidden && u !== tender);
+    if (f === 30 && hands[0]) g.apply(0, orderCmd([hands[0]], { type: 'assist', target: barracks }));
+    if (f === 32 && hands[1] && hands[0]) g.apply(0, orderCmd([hands[1]], { type: 'assist', target: hands[0] }));
     // a Cistern refines gold into aether for a while, then stops
     const cistern = p.buildings.find((b) => b.key === 'leywell' && b.built && !b.dead);
     if (cistern && (f === 60 || f === 1800)) g.apply(0, { k: 'refine', b: cistern.id, on: f === 60 ? 1 : 0 });

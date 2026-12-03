@@ -364,6 +364,11 @@ export class Building extends Entity {
     this.finishOrder(it);
   }
 
+  /** Work on the queue from beside it (a Council Ingeneer assisting, Assist.ts), while the building may work. */
+  assistQueue(dt: number) {
+    if (this.built && !this.dead && this.packAt < 0 && (this.faction !== 'well' || powered(this))) this.updateQueue(dt);
+  }
+
   /** A finished order: the unit steps out, the research is known, or the building becomes its upgrade. */
   finishOrder(it: QueueItem) {
     const p = this.game.players[this.team as Team];

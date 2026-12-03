@@ -35,7 +35,8 @@ export type WireOrder =
   | { type: 'staff'; target: number }
   | { type: 'haul' }
   | { type: 'mend'; target: number }
-  | { type: 'follow'; target: number };
+  | { type: 'follow'; target: number }
+  | { type: 'assist'; target: number };
 
 export type Command =
   /** Give each unit an order; `q` shift-queues it. */
@@ -143,6 +144,7 @@ const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
   haul: () => true,
   mend: (o) => int(o.target),
   follow: (o) => int(o.target),
+  assist: (o) => int(o.target),
   board: (o) => int(o.transport),
   build: (o) => key(BUILDINGS)(o.key) && int(o.tx) && int(o.tz),
   // a spell goes at someone, or at a spot
@@ -173,6 +175,7 @@ export function toWire(o: Order): WireOrder {
     case 'staff':
     case 'mend':
     case 'follow':
+    case 'assist':
       return { ...o, target: o.target.id };
     case 'cast':
       return { type: 'cast', spell: o.spell, target: o.target?.id, x: o.x, z: o.z };
@@ -225,6 +228,10 @@ function fromWire(g: Game, o: WireOrder): Order | null {
     case 'follow': {
       const t = ent(o.target);
       return t instanceof Unit && !t.dead ? { type: 'follow', target: t } : null;
+    }
+    case 'assist': {
+      const t = ent(o.target);
+      return (t instanceof Unit || t instanceof Building) && !t.dead ? { type: 'assist', target: t } : null;
     }
     default:
       return o;

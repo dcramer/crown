@@ -11,6 +11,7 @@ import { srand, srange } from '../core/rng';
 import { moonGlaive, nightEyed, shademeld } from '../core/Wild';
 import { wonderLaid } from '../core/Wonder';
 import { flows } from '../core/Flow';
+import { assist } from '../core/Assist';
 import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick } from '../core/Lionguard';
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { boarHidden } from '../core/Gnash';
@@ -42,7 +43,9 @@ export type Order =
   /** A Gnash Hogvester's round: crystal from the field to a Refinery (src/core/Gnash.ts). */
   | { type: 'haul' }
   /** Keep close behind a friendly unit. */
-  | { type: 'follow'; target: Unit };
+  | { type: 'follow'; target: Unit }
+  /** A Council Ingeneer speeds a factory's queue, or copies another Ingeneer's task (src/core/Assist.ts). */
+  | { type: 'assist'; target: Building | Unit };
 
 /** Where an order sends its unit, for queued formation moves and the waypoint lines. */
 export function orderPoint(o: Order): { x: number; z: number } | null {
@@ -59,6 +62,7 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
     case 'staff':
     case 'follow':
     case 'mend':
+    case 'assist':
       return o.target.pos;
     case 'board':
       return o.transport.pos;
@@ -304,6 +308,7 @@ export class Unit extends Entity {
       case 'board':
       case 'unload':
       case 'follow':
+      case 'assist':
         this.path = NO_PATH;
         break;
     }
@@ -426,12 +431,12 @@ export class Unit extends Entity {
   }
 
   /** Path to a tile adjacent to a building (or any tile satisfying test). */
-  private goAdjacent(b: Building, reach = 1) {
+  goAdjacent(b: Building, reach = 1) {
     const m = this.game.map;
     this.goTo(b.cx, b.cz, (tx, tz) => b.adjacentTile(tx, tz, reach) && m.landFree(tx, tz));
   }
 
-  private nearBuilding(b: Building, reach = 1.6) {
+  nearBuilding(b: Building, reach = 1.6) {
     return b.distTo(this.pos.x, this.pos.z) <= reach * TILE * 0.75 + this.radius;
   }
 
@@ -582,6 +587,9 @@ export class Unit extends Entity {
         break;
       case 'haul':
         this.game.gnash.harvest(this, dt);
+        break;
+      case 'assist':
+        assist(this, dt);
         break;
       case 'cast':
         this.updateCast(dt);
