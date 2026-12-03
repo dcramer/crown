@@ -36,6 +36,8 @@ export const LEY_HOT = 0xaaf0d0;
 export const LEY_WORKS = [LEY[0], LEY[1], LEY[2], LEY[3], LEY_HOT];
 /** Ley colours that glow at night on a building (lighting.ts: too pale or too dark for its generic MAGIC band). */
 export const LEY_GLOW: ReadonlySet<number> = new Set([LEY[2], LEY[3], LEY[4], LEY_HOT]);
+/** The ley's light on the ground at night (lighting.ts NIGHT_LIGHT): sea-green, short of the team blues and greens. */
+export const LEY_LIGHT = 0xa8f4ff;
 
 /** Draw on a fresh layer, ring it in ink, and stack it onto `p` (the units' ink, so the bake's outline pass finds it). */
 export function layer(p: Pix, f: (l: Pix) => void, ink: number | null = INK) {

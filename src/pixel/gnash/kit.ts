@@ -46,7 +46,7 @@ export const VIOLET = [0x2e1e4a, 0x4a2a6a, 0x7c529b, 0xa87ad0, 0xe0c8ff];
 /** Leather straps and belts. */
 export const STRAP = [0x1e1410, 0x30221a, 0x463224, 0x5e4630];
 /** Fire, real orange (a fuse, a rocket's tail). */
-export const FIRE = [0x8a3a10, 0xd06a20, 0xf0a840, 0xfce0a0];
+export const FIRE = [0x8a6018, 0xd09030, 0xf0b448, 0xfce0a0];
 /** The dark inside a mouth, a tube's bore, an eye socket. */
 export const HOLLOW = 0x0c0806;
 

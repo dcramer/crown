@@ -40,8 +40,8 @@ export const RANKS = [
 const ONE = 1,
   CAPTAIN = 4;
 
-/** Packing a camp takes a few seconds; setting it up again takes ten. */
-const PACK = { pack: 5, unpack: 10 };
+/** Packing a camp takes a few seconds; setting it up again takes ten (render/Looks.ts strikes the canvas over the first). */
+export const PACK = { pack: 5, unpack: 10 };
 /** Buildings that stay where they are dug in. */
 const ROOTED = new Set<BuildingKey>(['mineworks', 'leywell', 'wall', 'thicket']);
 /** The Night Elms' ancients (the seat, the Ancients of Woes, Lure and Wynd, the Prosecutor): they uproot, and how quick; Moonwells mend them (Elms.ts). */

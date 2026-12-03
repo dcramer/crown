@@ -176,19 +176,6 @@ export class RimePlan extends Plan {
     }
   }
 
-  /**
-   * A Brineling bursts on the nearest foe within reach. One that explodes picks no target of its own, and the army only
-   * sends one at a push's building or a tower as the push sets out, so one morphed later walked with the line unspent.
-   */
-  private brine() {
-    const g = this.g;
-    for (const u of this.p.units) {
-      if (u.dead || u.hidden || u.key !== 'sapper' || u.order.type === 'attack' || g.swarm.morphing(u)) continue;
-      const foe = g.findTarget(u, 8 * TILE, false, true);
-      if (foe) u.command({ type: 'attack', target: foe });
-    }
-  }
-
   /** The Speaker hurries the swarm into a fight: a Rimeling or Brineling closing on its foe is slapped, if it can spare the blood. */
   private slaps() {
     const g = this.g;
@@ -224,7 +211,6 @@ export class RimePlan extends Plan {
       seat?.enqueue('unit', 'hild');
     }
     this.morphs();
-    this.brine();
     this.slaps();
     // the first Rimelings jump the queue of Drains: a swarm with nothing to show for itself is raided
     if (p.has('barracks') && !this.count('melee')) {

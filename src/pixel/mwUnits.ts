@@ -15,7 +15,7 @@ import { isTeam } from './weather';
 import { monsterFrame, rowanMound, woodFrame, BEAR_CELL, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
 import { COIN_DOLLS, coinDoll, litHats, powderGunFrames, proneFrames, ribaldFrames } from './companiesUnits';
-import { campWagonFrames } from './campWagon';
+import { campWagonFrames, type CampLoad } from './campWagon';
 import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } from './wildUnits';
 import { whispFrames } from './whisp';
 import { councilFrames } from './councilUnits';
@@ -718,7 +718,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   if (k === 'hogvester') return outlined(hogvesterFrames(team), team);
   if (k === 'camp' && f === 'horn') return outlined(yakFrames(team), team);
   if (k === 'camp' && f === 'rime') return outlined(colonyFrames(team), team);
-  if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team), team), team);
+  if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team), team, variant as CampLoad), team);
   if (k === 'pedlar') return pedlarFrames();
   // the Company of Zeroes (companiesUnits.ts): each man of a squad his own look, pinned men prone, the crewed guns
   if (f === 'coin') {
