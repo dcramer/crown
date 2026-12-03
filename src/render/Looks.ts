@@ -223,6 +223,8 @@ export class Looks {
     const soot = b.neutral || b.key === 'wall' ? 1 : hpf < 0.25 ? 0.78 : hpf < 0.55 ? 0.9 : 1;
     // a Gnash defence short of power gives off no light, only a dead sputter (gnashFx.ts)
     const silent = b.faction === 'horn' && g.gnash.silent(b);
+    const glow = m.root.userData.glow as THREE.Object3D | undefined;
+    if (glow && b.faction === 'horn') glow.visible = !silent;
     if (b.faction === 'horn' && (b.key === 'guardtower' || b.key === 'cannontower') && m.emitters.length) this.fx.gnash.frame(b, this.art.worldPos(m.emitters[0].obj, at), dt, silent);
     if (soot !== l.soot) {
       l.soot = soot;

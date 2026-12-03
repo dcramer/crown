@@ -7,6 +7,7 @@ import { moveCmd, orderCmd, toWire } from '../core/Commands';
 import { canMend } from '../core/Well';
 import { canAssist } from '../core/Assist';
 import { PowerOverlay, gridWhy } from './PowerOverlay';
+import { GnashReach } from './gnashReach';
 import { Building } from '../entities/Building';
 import { notEnough } from './notices';
 import { BUILDING_NAMES, buildingName, ageSteps, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
@@ -78,6 +79,7 @@ export class Input {
   private marks: THREE.InstancedMesh;
   /** The Wellwrought's grid: its field while placing or with a node selected, and what is off it. */
   private power: PowerOverlay;
+  private reach: GnashReach;
   placeTx = 0;
   placeTz = 0;
   placeOk = false;
@@ -109,6 +111,7 @@ export class Input {
     this.marks.renderOrder = 40;
     game.scene.add(this.marks);
     this.power = new PowerOverlay(game);
+    this.reach = new GnashReach(game);
     this.hit = new UnitHit(game);
     this.bind();
     this.observer = game.opts.spectate ? new ObserverControls(game, this) : null;
@@ -652,6 +655,7 @@ export class Input {
     this.ghost = this.ghostModel.root;
     this.marks.visible = true;
     this.power.show(key);
+    this.reach.show(key);
   }
 
   private cancelGhost() {
@@ -662,6 +666,7 @@ export class Input {
     this.line.length = 0;
     this.marks.visible = false;
     this.power.hide();
+    this.reach.hide();
   }
 
   /** Where a wall line was started (the pointer went down in wall placement), until it comes up. */
@@ -968,6 +973,7 @@ export class Input {
     this.hovered = this.dragStart ? null : this.pick(this.mouse.x, this.mouse.y);
     if (this.mode?.kind === 'build') this.updateGhost(this.mode.key);
     this.power.frame();
+    this.reach.frame();
     const units = this.ownUnits();
     let cur = 'cur-default';
     if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'barrage' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';

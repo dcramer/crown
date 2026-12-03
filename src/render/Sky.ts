@@ -143,7 +143,8 @@ export class Sky {
         // firelight, flickering from one paint to the next (presentation only)
         if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 200 + Math.random() * 55, TORCH, true);
         if (light >= 1 || swarm) continue;
-        const lights = b.built ? (this.g.view?.look(b)?.model.root.userData.lights as BuildingLight[] | undefined) : undefined;
+        // (a Gnash defence short of power is dark: its crystal throws no light, Gnash.ts `silent`)
+        const lights = b.built && !(b.faction === 'horn' && this.g.gnash.silent(b)) ? (this.g.view?.look(b)?.model.root.userData.lights as BuildingLight[] | undefined) : undefined;
         // neutral ruins and lairs stay dark unless something in them glows
         const own = NIGHT_LIGHT[b.faction] ?? TORCH;
         if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.4, b.size * 1.3 + 3, b.built ? 70 : 40, own);

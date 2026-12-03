@@ -48,7 +48,7 @@ export const TORCH = 0xffcc8c;
  */
 export const NIGHT_LIGHT: Partial<Record<Make, number>> = { well: LEY_LIGHT };
 /** Peoples whose magic throws its own colour on the ground at night, not torchlight. */
-const TINTED = new Set<Faction>(['well', 'wild']);
+const TINTED = new Set<Faction>(['well', 'wild', 'horn']);
 
 /** The colour a glow throws: its mean, scaled to full strength and pushed away from grey, so pale glass still tints. */
 function lightOf(r: number, g: number, b: number): number {
@@ -217,10 +217,11 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
     const cx = sx / n,
       cy = sy / n;
     const s = kind === PANE || kind === WISP ? 0.5 : Math.min(1, 0.55 + n / 20);
-    // (the Council's ley and the Night Elms' moonlight throw their own colour; the Elms' lanterns, blossoms and hollows
-    // at half strength, since each is a lamp and as torchlight they summed to an amber blaze before a Tree of Strife)
+    // (the Council's ley, the Night Elms' moonlight and the Gnash's Bitterium throw their own colour; the Elms' and the
+    // Gnash's at half strength, since each is a lamp and as torchlight they summed to an amber blaze before a Tree of
+    // Strife, and a Tusla Coil's crystal at full strength washed its ground acid green)
     const tinted = kind === MAGIC && TINTED.has(f);
-    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: tinted && f === 'wild' ? s * 0.5 : s, c: tinted ? lightOf(cr, cg, cb) : undefined });
+    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: tinted && f !== 'well' ? s * 0.5 : s, c: tinted ? lightOf(cr, cg, cb) : undefined });
     void cy;
   }
   if (!halo.length) return lit;
