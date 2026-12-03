@@ -887,17 +887,17 @@ export class Effects {
     for (let i = 0; i < 12; i++) this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + rand(-0.1, 0.2), z: pos.z, vx: rand(-1.2, 1.2), vy: rand(0, 1.6), vz: rand(-1.2, 1.2), life: rand(0.25, 0.4), size: rand(0.4, 0.6), sizeEnd: 0.1, r: 6, g: 6, b: 6.6 });
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * Math.PI * 2;
-      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: Math.cos(a) * rand(5, 7), vy: rand(0.5, 2), vz: Math.sin(a) * rand(5, 7), life: rand(0.3, 0.5), size: rand(0.18, 0.3), sizeEnd: 0.05, r: 3.4, g: 2.8, b: 6, drag: 2.5 });
+      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: Math.cos(a) * rand(5, 7), vy: rand(0.5, 2), vz: Math.sin(a) * rand(5, 7), life: rand(0.3, 0.5), size: rand(0.18, 0.3), sizeEnd: 0.05, r: 1.5, g: 1.2, b: 3.4, drag: 2.5 });
     }
     this.shock(pos, 0xd8ceff, 2.6);
   }
 
   /** The Hauntress's moon glaive leaping from one foe to the next: a lavender arc between them and a spark where it bites. */
   glaiveLeap(from: XYZ, to: XYZ) {
-    const n = 16;
+    const n = 22;
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      this.glow.spawn({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + Math.sin(t * Math.PI) * 0.9, z: from.z + (to.z - from.z) * t, life: 0.12 + 0.22 * t, size: 0.16 + 0.1 * t, sizeEnd: 0.04, r: 2.6 + 2 * t, g: 2.2 + 1.8 * t, b: 5 + 1.4 * t });
+      this.glow.spawn({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + Math.sin(t * Math.PI) * 0.9, z: from.z + (to.z - from.z) * t, life: 0.14 + 0.24 * t, size: 0.2 + 0.12 * t, sizeEnd: 0.05, r: 1.1 + 0.7 * t, g: 0.9 + 0.5 * t, b: 2.4 + 0.8 * t });
     }
     this.magicBurst(to, MOONLIT, 5);
   }
@@ -906,17 +906,21 @@ export class Effects {
   shiftMote(pos: XYZ, t: number) {
     const a = t * 9 + rand(-0.3, 0.3);
     const r = 0.8 - (t % 1) * 0.3;
-    this.glow.spawn({ x: pos.x + Math.cos(a) * r, y: pos.y - 0.6 + rand(0, 1.4), z: pos.z + Math.sin(a) * r, vx: -Math.sin(a) * 1.4, vy: rand(0.6, 1.4), vz: Math.cos(a) * 1.4, life: rand(0.4, 0.7), size: rand(0.14, 0.26), sizeEnd: 0.04, r: 2.6, g: 2.2, b: 4.6 });
+    this.glow.spawn({ x: pos.x + Math.cos(a) * r, y: pos.y - 0.6 + rand(0, 1.4), z: pos.z + Math.sin(a) * r, vx: -Math.sin(a) * 1.4, vy: rand(0.6, 1.4), vz: Math.cos(a) * 1.4, life: rand(0.5, 0.8), size: rand(0.22, 0.36), sizeEnd: 0.06, r: 3.2, g: 2.7, b: 5.6 });
   }
 
   /** An ancient pulling up or setting down its roots: earth thrown up round its foot. */
   rootEarth(x: number, z: number, r: number) {
-    const a = Math.random() * Math.PI * 2,
+    // (the front arc only: particles draw over the sprite, and earth thrown up behind the trunk lay on the crown)
+    const a = Math.random() * Math.PI,
       px = x + Math.cos(a) * r * rand(0.5, 1),
       pz = z + Math.sin(a) * r * rand(0.5, 1),
       y = this.map.heightAt(px, pz);
-    for (let i = 0; i < 3; i++) this.smoke.spawn({ x: px, y: y + 0.1, z: pz, vx: rand(-1.5, 1.5), vy: rand(1.5, 3.5), vz: rand(-1.5, 1.5), life: rand(0.4, 0.7), size: rand(0.14, 0.22), r: 0.42, g: 0.32, b: 0.22, a: 0.95, gravity: 9 });
-    this.smoke.spawn({ x: px, y: y + 0.2, z: pz, vx: rand(-0.5, 0.5), vy: 0.6, vz: rand(-0.5, 0.5), life: 0.9, size: 0.5, sizeEnd: 1.4, r: 0.5, g: 0.42, b: 0.32, a: 0.45, drag: 1 });
+    // dark clods flung up and falling back over a puff of dry earth (at under full alpha the smoke's dither kept a
+    // pixel in four, and a tearing ancient threw up nothing a still could see)
+    for (let i = 0; i < 3; i++) this.smoke.spawn({ x: px, y: y + 0.1, z: pz, vx: rand(-1.8, 1.8), vy: rand(2.5, 4.5), vz: rand(-1.8, 1.8), life: rand(0.5, 0.8), size: rand(0.3, 0.45), sizeEnd: 0.25, r: 0.2, g: 0.14, b: 0.09, a: 1.2, gravity: 10 });
+    tmpV.set(px, y, pz);
+    this.dust(tmpV, 1.1);
   }
 
   plague(x: number, z: number, r: number) {
