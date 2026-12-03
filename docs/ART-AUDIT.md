@@ -582,6 +582,7 @@ the armies; `--base` also shoots the local base after a four-minute AI start. Be
 | 19 | Open ground is flat: wide fields read as one green, one white or one tan with soft blotches, where WC2's grass had tile-scale detail | `PixelTerrain.grain` | Fixed, round 5 |
 | 20 | At 1× the dry swards read as broad dark stains across every green field (an eighth darker than the base sward, then deepened by the screen grade) | `PixelTerrain.ts` `DRY` | Fixed, round 5 |
 | 21 | Our armies look small in a wide field | the default zoom (`Renderer.scale`) | Measured, not changed: within about 15% of WC2 by height; see round 5 |
+| 22 | A side can't be told by its colour on many sprites: the Council's khaki-and-tan Moot army, the Night Elms bone-grey at night with blue at the feet, black seat 7 on everyone's ink, buildings' banners greyed at night, pennants too small to read | every people's art, `palette.ts`, the screen grade | Fixed and measured, round 6 (`tools/audit/teamcheck.mjs`: 156 of 156 sprites failed, now none) |
 
 ### Round 1: the ground
 
@@ -721,11 +722,81 @@ The world:
 ![Dry swards at 1x, before and after](art/production/director/r5/dry-sward-1x-before-after.png)
 ![The same fight at 3x and 4x](art/production/director/r5/scale-3x-vs-4x.png)
 
+### Round 6: team colour, measured
+
+Fixing palettes by eye had not converged, so round 6 makes it a check. `tools/audit/teamcheck.mjs`:
+- bakes every people's units (at their idle facings) and buildings (standing) for all eight seats;
+- runs them through the game's own screen grade (the real shader, on an atlas, off the lamps), by day and at full night;
+- measures at 1×, against the seat that comes out worst:
+  - **share:** the part of the opaque pixels that changes with the seat;
+  - **3×3:** whether the team colour holds a solid 3×3 patch;
+  - **banner** (buildings): the largest connected team patch;
+  - **ΔE:** CIELAB ΔE76 from the sprite's own body ramp. This is the median over team pixels of the distance to the nearest of the colours making up at least 3% of the body, ink left out. Against every stray pixel, one yellow rivet sank a lemon seat that read plainly.
+
+It judges each people's own roster and build list; the world's creatures and sites are listed but not judged.
+
+```bash
+node tools/audit/teamcheck.mjs --url http://localhost:5281 [--f well] [--md out.md] [--json out.json]
+node tools/audit/teamcheck.mjs --url http://localhost:5281 --sheet units.png              # eight seats, day then night, 3×
+node tools/audit/teamcheck.mjs --url http://localhost:5281 --sheet bld.png --buildings    # the same for buildings, 2×
+```
+
+**The bar, tuned by eye on the worst cases:**
+
+| Kind | Share | Patch | ΔE, day and night |
+| --- | --- | --- | --- |
+| Unit | ≥ 10% | a solid 3×3 in at least a quarter of its facings (a front-on tabard reads; a side-on sliver doesn't) | ≥ 20 |
+| Building | ≥ 2% | one connected patch of ≥ 24 px | ≥ 20 |
+
+The suggested unit bar was 12% with a 3×3 in every facing, but the Crown's worker, footman and archer read plainly at 10% with a front-on tabard. A building is many times a unit's size and carries its side as WC2's did, in a banner, so its bar is size, not share. The Crown's hall, two 3×8 banners at 3%, read at a glance; a 1% pennant on a mill did not.
+
+**Before and after.** Both tables are the final check on the same bar. "Before" is round 5's code (8f10d53): seat 7 black, buildings untagged.
+
+| People | Sprites | Before: flagged | Before: under the share | Before: no 3×3 or banner | Before: ΔE < 20, seats 0–6 | After: flagged |
+| --- | --- | --- | --- | --- | --- | --- |
+| Crown | 26 | 26 | 14 | 11 | 1 | 0 |
+| Gnash | 30 | 30 | 10 | 8 | 10 | 0 |
+| Night Elms | 25 | 25 | 5 | 2 | 4 | 0 |
+| Council | 26 | 26 | 13 | 9 | 0 | 0 |
+| Rimeswarm | 24 | 24 | 7 | 2 | 5 | 0 |
+| Company | 25 | 25 | 4 | 7 | 0 | 0 |
+| **All** | **156** | **156** | **53** | **39** | **20** | **0** |
+
+Every sprite failed before, because black seat 7 sat within ΔE 10 of every people's ink and dark armour. Leaving seat 7 aside, 64 still failed on share or ΔE alone.
+
+![Round 5 above, round 6 below: eight seats by day, then at night](art/production/director/r6/teamcheck-before-after.png)
+
+**What changed:**
+- **Seats** (`pixel/palette.ts`, `pixel/mw.ts`, `render/Renderer.ts`):
+  - **Seat 7** is now cyan-teal (`#18a4b0`), between the blue and the emerald (ΔE 48 and 56). The colour-blind palette is unchanged.
+  - **Seat 0** is baked onto its steel blue, the way seats 2–7 are (`toTeamHue`). The art pack's cyan and the dolls' light cyan had been left to the screen grade's teal-to-blue shift.
+  - **The grade's teal-to-blue shift** now touches land only. On units it pulled the Council's sea-green ley onto the teal seat.
+- **Buildings' team paint is tagged** as units' is (`sprites.ts tagPaint`). Colour blends by the material's opacity as a constant, and the fragment's alpha carries the tag, so the screen grade keeps banners' colour through the foliage pull and the night. Before, an emerald banner went to sward and every seat's went grey at night. This was checked in game on the placement ghost and on a burning building at night.
+- **Tagged paint holds whole** by day and at dusk, as it already did at night and in a storm. The day grade's 85% keep had greyed a lemon toward the Council's brass.
+- **Each people's own kit carries its side:**
+  - **Crown:** banners lengthened and widened on every building through all four Ages, with standards on the mining camp and the Ley Well. The Skyhawk gets a team housing; the sapper a team jack and hose. The Ley Well's water sat on `toTeamHue`'s saturation line and turned yellow for seat 2; it is moved off it.
+  - **Gnash:** war-hides (a dyed hide on a bar, swallow-tailed, horns of Gnash in bone) on the hall, keep, castle, farm, guardtower, workshop, chapel, leywell and mineworks. The old hide fill shaded every hide down to near-black.
+    - The Drudge and the Borrowed wear tabards; the Borrowed's rag covers its skull, its portrait to match.
+    - The sapper's keg is one painted face, and the flyers' hides and the camp's saddle cloth are bigger.
+  - **Night Elms:** the foot folk wear a team tunic on the chest; they had read at night as bone-grey figures with blue at the feet.
+    - Wings carry a dyed bar; the Gaunt a team mantle; the whisp glows in its side's colour.
+    - Ribbons are in the ramp's upper steps, off the night leaves' blue-grey. The Moonwell's pool is dark water round a pale core, not lavender to the rim, and the Hauntress's glaives are silver.
+  - **Council:** a deeper enamel lid clear of the head, enamelled thighs, and a full back plate (an `ENAMEL` ramp of the team's middle and light steps). The Torcher's kite is enamelled, as are the Beadle's dome, the Humming Kite's box and the Ingeneer's cap and tunic. Buildings get bronze-rimmed enamel plates; plates stay under 36 px, or `weather.ts` turns them to slate.
+  - **Rimeswarm:** the deep violet throats and pools are paler, since they had been the violet seat's own paint. Team sails were added to the smith, arcane, aviary, workshop and mineworks. The Defroster's hood and halo are off blue, and the Hand, Hild and the Defroster carry more team.
+  - **Company:** doublets are particoloured. Hats and crests keep their saturation (the sky lift had washed seat 0's cyan to white, which the seat recolour then skipped). The Lairbreaker gets a broader jack and the Hired Drake a caparison. Standards fly at every camp building.
+- The check judges a building standing: a Company camp's last frames are its packing.
+
+**Gates:**
+- `npm test` (214), determinism (the ban, `tools/determinism.mjs`, and the smoke's replays), the sim boundary, and smoke all pass.
+- The stature table is unchanged.
+- Perf for the 600-unit night fight, main's build against this one, interleaved, two pairs of runs: 60.0 fps on both; main-thread work 4.4 and 4.7 ms against 5.7 and 4.6 ms, which is load noise (render call 0.61–0.88 ms on both); 43 draws against 44–47.
+
 ### The final sheet
 
 Six real fights at 3× with the HUD hidden: the Vale by day and by night, the Winterfold, the Cinderwaste, a team map,
 and a late fight at three times the armies. The 1× sheet is beside it. `audit/final-sheet.py` builds both from
-`director.mjs` shots.
+`director.mjs` shots (moved to `tools/audit/final-sheet.py` in round 6, and lossless: round 5's 256-colour median cut
+merged the Moot's lemon Council into its brass, so the coordinator saw khaki where the game drew yellow).
 
 The round-4 sheet:
 
@@ -736,3 +807,9 @@ The round-5 sheet: the same six scenes with the new seats, the grain, and the ev
 
 ![Round 5, 3x](art/production/director/final/round5-3x.png)
 ![Round 5, 1x](art/production/director/final/round5-1x.png)
+
+The round-6 sheet: the same six scenes with every people's team regions, seat 7 teal and seat 0 baked blue (the 1×
+sheet is each shot's middle quarter, where the fight is).
+
+![Round 6, 3x](art/production/director/final/round6-3x.png)
+![Round 6, 1x](art/production/director/final/round6-1x.png)
