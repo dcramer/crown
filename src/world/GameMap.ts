@@ -102,7 +102,10 @@ export class GameMap {
   theme: Theme = 'forest';
   /** The map's name, for the war table's title. */
   name = '';
-  /** Bumped whenever trees change (minimap redraws). */
+  /**
+   * Bumped whenever what can be walked changes (trees, buildings, ground): pathfinders remake their step grids and
+   * flow fields know they are old (the minimap redraws too). Every such change must bump it.
+   */
   version = 0;
   /** Land connectivity component per tile (ignoring trees/buildings), -1 for non-land. */
   readonly landComp = new Int16Array(N * N).fill(-1);
@@ -182,6 +185,7 @@ export class GameMap {
 
   /** Land connectivity again, after ground that joins or parts the land has changed (Shifts). */
   relink() {
+    this.shores.clear();
     this.landComp.fill(-1);
     this.computeComponents();
   }
@@ -213,13 +217,57 @@ export class GameMap {
 
   /** Can a land unit at (tx,tz) walk next to a footprint (ignoring trees)? */
   landReachable(tx: number, tz: number, fx: number, fz: number, size: number) {
-    let c = this.inBounds(tx, tz) ? this.landComp[tz * N + tx] : -1;
-    if (c < 0)
-      for (let dz = -1; dz <= 1 && c < 0; dz++) for (let dx = -1; dx <= 1 && c < 0; dx++) if (this.inBounds(tx + dx, tz + dz)) c = this.landComp[(tz + dz) * N + tx + dx];
+    const c = this.compNear(tx, tz);
     if (c < 0) return false;
     for (let z = fz - 1; z <= fz + size; z++)
       for (let x = fx - 1; x <= fx + size; x++) if (this.inBounds(x, z) && this.landComp[z * N + x] === c) return true;
     return false;
+  }
+
+  /**
+   * The tile nearest (tx,tz) that a land unit at (fx,fz) can walk to (ignoring trees): the near shore of a lake or
+   * a drowned ford it can't cross. Null when there is none within `maxR` tiles.
+   */
+  landToward(fx: number, fz: number, tx: number, tz: number): [number, number] | null {
+    const c = this.compNear(fx, fz);
+    if (c < 0) return null;
+    // (a whole army asks the same of the same shore: kept until the land next joins or parts)
+    const key = c * N * N + tz * N + tx;
+    let hit = this.shores.get(key);
+    if (hit === undefined) {
+      if (this.shores.size >= 4096) this.shores.clear();
+      this.shores.set(key, (hit = this.nearestOf(c, tx, tz, 64)));
+    }
+    return hit;
+  }
+
+  /** Recent `landToward` answers, by land and target tile; cleared by `relink`. */
+  private shores = new Map<number, [number, number] | null>();
+
+  private nearestOf(c: number, tx: number, tz: number, maxR: number): [number, number] | null {
+    for (let r = 0; r <= maxR; r++) {
+      let best: [number, number] | null = null,
+        bd = Infinity;
+      // the ring's edge only: its top and bottom rows, then its two sides between them
+      for (let dz = -r; dz <= r; dz++)
+        for (let dx = -r; dx <= r; dx += dz === -r || dz === r ? 1 : Math.max(1, 2 * r)) {
+          const x = tx + dx,
+            z = tz + dz;
+          if (!this.inBounds(x, z) || this.landComp[z * N + x] !== c || dx * dx + dz * dz >= bd) continue;
+          bd = dx * dx + dz * dz;
+          best = [x, z];
+        }
+      if (best) return best;
+    }
+    return null;
+  }
+
+  /** The land a unit at (tx,tz) stands on (its own tile's, or a neighbour's on a shore or a bridge's end); -1 for none. */
+  private compNear(tx: number, tz: number) {
+    let c = this.inBounds(tx, tz) ? this.landComp[tz * N + tx] : -1;
+    if (c < 0)
+      for (let dz = -1; dz <= 1 && c < 0; dz++) for (let dx = -1; dx <= 1 && c < 0; dx++) if (this.inBounds(tx + dx, tz + dz)) c = this.landComp[(tz + dz) * N + tx + dx];
+    return c;
   }
 
   /** The ground's height under a world point: the pixel map is flat (fliers ride above it, Unit.groundY). */

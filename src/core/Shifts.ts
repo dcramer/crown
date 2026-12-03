@@ -156,6 +156,8 @@ class Group {
     this.open = open;
     const walk = KINDS[this.kind].walk;
     this.tiles.forEach((i, k) => (g.map.ground[i] = open ? walk : this.wet[k]));
+    // at once, not at the end of the tick: a unit hauled out (and a worker it sends running) paths over the ground as it is
+    g.map.version++;
   }
 }
 
@@ -209,7 +211,6 @@ export class Shifts {
     }
     this.countCrossings();
     if (changed) {
-      g.map.version++;
       // ground that joins or parts the land (a stair shut, a ford drowned, a mere thawed): what a unit can reach
       // on foot (landReachable: workers, the AI) follows the ground as it is now
       g.map.relink();

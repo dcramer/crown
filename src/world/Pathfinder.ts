@@ -1,17 +1,11 @@
-import { N, tc, toTile } from './GameMap';
+import { N, tc, toTile, type GameMap } from './GameMap';
 import { dhypot } from '../core/dmath';
 
 const SQRT2 = Math.SQRT2;
-const DIRS = [
-  [1, 0, 1],
-  [-1, 0, 1],
-  [0, 1, 1],
-  [0, -1, 1],
-  [1, 1, SQRT2],
-  [1, -1, SQRT2],
-  [-1, 1, SQRT2],
-  [-1, -1, SQRT2],
-] as const;
+/** The eight steps from a tile, straight ones first (the flow field walks them too), and what each costs on open ground. */
+export const DX = [1, -1, 0, 0, 1, 1, -1, -1];
+export const DZ = [0, 0, 1, -1, 1, -1, 1, -1];
+const COST = [1, 1, 1, 1, SQRT2, SQRT2, SQRT2, SQRT2];
 
 export interface PathPoint {
   x: number;
@@ -20,6 +14,9 @@ export interface PathPoint {
 
 /** Grid A* parameterised by a walkability function (open land, or land and woods). */
 export class Pathfinder {
+  /** Per tile, the cost of stepping onto it (1 open ground), 0 where it is shut: `free` and `stepCost` read once per map change. */
+  private steps = new Float32Array(N * N);
+  private stepsAt = -1;
   private g = new Float32Array(N * N);
   private f = new Float32Array(N * N);
   private parent = new Int32Array(N * N);
@@ -28,18 +25,40 @@ export class Pathfinder {
   private curGen = 1;
   private heap = new Int32Array(N * N * 8);
   private heapSize = 0;
+  /**
+   * The last `find` stopped at its node cap with the goal unfound: its path ends at the nearest tile it got to,
+   * which is not where the way runs out (a long walk round a lake). False when the goal is truly out of reach.
+   */
+  gaveUp = false;
 
   /**
    * `stepCost`, if given, weighs entering a tile (1 = open ground): forest walkers pay more to
    * push through woods, so they take a wood when it saves real distance, not for every corner.
    */
   constructor(
+    private map: GameMap,
     private free: (tx: number, tz: number) => boolean,
-    readonly stepCost?: (i: number) => number,
+    private stepCost?: (i: number) => number,
   ) {}
 
+  /**
+   * The step costs for the ground as it is now. Searches read this rather than calling `free` per neighbour; it is
+   * remade when `map.version` moves, which every change to what can be walked bumps.
+   */
+  grid(): Float32Array {
+    const v = this.map.version;
+    if (this.stepsAt !== v) {
+      this.stepsAt = v;
+      const s = this.steps,
+        free = this.free,
+        cost = this.stepCost;
+      for (let z = 0, i = 0; z < N; z++) for (let x = 0; x < N; x++, i++) s[i] = free(x, z) ? (cost ? cost(i) : 1) : 0;
+    }
+    return this.steps;
+  }
+
   blocked(tx: number, tz: number) {
-    return !this.free(tx, tz);
+    return tx < 0 || tz < 0 || tx >= N || tz >= N || this.grid()[tz * N + tx] === 0;
   }
 
   nearestOpen(tx: number, tz: number, maxR = 12, from?: { tx: number; tz: number }): [number, number] | null {
@@ -47,9 +66,9 @@ export class Pathfinder {
     for (let r = 1; r <= maxR; r++) {
       let best: [number, number] | null = null,
         bd = 1e9;
+      // the ring's edge only, in row order
       for (let dz = -r; dz <= r; dz++)
-        for (let dx = -r; dx <= r; dx++) {
-          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        for (let dx = -r; dx <= r; dx += dz === -r || dz === r ? 1 : 2 * r) {
           if (this.blocked(tx + dx, tz + dz)) continue;
           const d = from ? dhypot(tx + dx - from.tx, tz + dz - from.tz) * 0.01 + dx * dx + dz * dz : dx * dx + dz * dz;
           if (d < bd) {
@@ -112,6 +131,7 @@ export class Pathfinder {
     let gtx = toTile(gx),
       gtz = toTile(gz);
     const test = opts.goalTest;
+    this.gaveUp = false;
     if (!test) {
       const open = this.nearestOpen(gtx, gtz, 12, { tx: stx, tz: stz });
       if (!open) return [];
@@ -127,16 +147,22 @@ export class Pathfinder {
     if (test && test(stx, stz)) return [];
 
     const gen = ++this.curGen;
+    const steps = this.grid(),
+      G = this.g,
+      F = this.f,
+      parent = this.parent,
+      stamp = this.gen,
+      closed = this.closed;
     const hfn = (i: number) => {
       const dx = Math.abs((i % N) - gtx),
         dz = Math.abs(((i / N) | 0) - gtz);
       return dx + dz + (SQRT2 - 2) * Math.min(dx, dz);
     };
     this.heapSize = 0;
-    this.g[start] = 0;
-    this.f[start] = hfn(start);
-    this.gen[start] = gen;
-    this.parent[start] = -1;
+    G[start] = 0;
+    F[start] = hfn(start);
+    stamp[start] = gen;
+    parent[start] = -1;
     this.push(start);
     let best = start,
       bestH = hfn(start),
@@ -145,8 +171,8 @@ export class Pathfinder {
     const maxNodes = opts.maxNodes ?? 9000;
     while (this.heapSize > 0 && expanded < maxNodes) {
       const cur = this.pop();
-      if (this.closed[cur] === gen) continue;
-      this.closed[cur] = gen;
+      if (closed[cur] === gen) continue;
+      closed[cur] = gen;
       expanded++;
       const cx = cur % N,
         cz = (cur / N) | 0;
@@ -155,27 +181,30 @@ export class Pathfinder {
         found = true;
         break;
       }
-      const h = this.f[cur] - this.g[cur];
+      const h = F[cur] - G[cur];
       if (h < bestH) {
         bestH = h;
         best = cur;
       }
-      for (const [dx, dz, cost] of DIRS) {
-        const nx = cx + dx,
-          nz = cz + dz;
-        if (this.blocked(nx, nz)) continue;
-        if (dx !== 0 && dz !== 0 && (this.blocked(cx + dx, cz) || this.blocked(cx, cz + dz))) continue;
+      for (let k = 0; k < 8; k++) {
+        const nx = cx + DX[k],
+          nz = cz + DZ[k];
+        if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
         const ni = nz * N + nx;
-        if (this.closed[ni] === gen) continue;
-        const ng = this.g[cur] + (this.stepCost ? cost * this.stepCost(ni) : cost);
-        if (this.gen[ni] === gen && ng >= this.g[ni]) continue;
-        this.gen[ni] = gen;
-        this.g[ni] = ng;
-        this.f[ni] = ng + hfn(ni) * 1.02;
-        this.parent[ni] = cur;
+        const sc = steps[ni];
+        if (sc === 0) continue;
+        if (k >= 4 && (steps[cz * N + nx] === 0 || steps[nz * N + cx] === 0)) continue;
+        if (closed[ni] === gen) continue;
+        const ng = G[cur] + COST[k] * sc;
+        if (stamp[ni] === gen && ng >= G[ni]) continue;
+        stamp[ni] = gen;
+        G[ni] = ng;
+        F[ni] = ng + hfn(ni) * 1.02;
+        parent[ni] = cur;
         if (this.heapSize < this.heap.length - 1) this.push(ni);
       }
     }
+    this.gaveUp = !found && expanded >= maxNodes && this.heapSize > 0;
     const tiles: number[] = [];
     for (let c = best; c !== -1; c = this.parent[c]) {
       tiles.push(c);

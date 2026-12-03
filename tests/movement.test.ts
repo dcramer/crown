@@ -90,3 +90,39 @@ test('stop clears the order and the path', () => {
   assert.ok(dhypot(a.pos.x - at.x, a.pos.z - at.z) < 1, 'kept walking');
   s.dispose();
 });
+
+/**
+ * The march from one side of a map to the other, 70% of the way to the foe's hall, for `n` soldiers of mixed kinds.
+ * Buildings go up and come down far off as they march (an opponent at work), so the map changes under the group's
+ * field all the way: that once sent the group round the Winterfold's mere on a capped search that stopped at the shore.
+ */
+function crossing(map: 'winter' | 'vale', n: number) {
+  const s = scenario({ map, sides: ['well', 'horn'], seed: 9 });
+  const g = s.game;
+  const h0 = s.home(0),
+    h1 = s.home(1);
+  const kinds = ['melee', 'ranged', 'cavalry', 'melee', 'siege'] as const;
+  const units = Array.from({ length: n }, (_, i) => s.spawn(kinds[i % kinds.length], 0, h0.x + 12 + (i % 10) * 1.5, h0.z - 10 - Math.floor(i / 10) * 1.5));
+  const to = s.land(h0.x + (h1.x - h0.x) * 0.7, h0.z + (h1.z - h0.z) * 0.7);
+  if (n >= 3) s.issue(0, moveCmd(units, to.x, to.z, 'move'));
+  else s.order(0, units, { type: 'move', ...to });
+  const site = s.site(1, 'farm', h1.x - 20, h1.z);
+  const v0 = g.map.version;
+  let farm: ReturnType<typeof s.building> | null = null;
+  s.until(() => {
+    if (Math.round(g.time * 30) % (15 * 30) === 0) {
+      if (farm) farm.damage(farm.hp + 1, null);
+      else farm = s.building('farm', 1, site.tx, site.tz);
+      if (farm?.dead) farm = null;
+    }
+    return units.every((u) => !u.moving);
+  }, 600, 'the march ending');
+  assert.ok(g.map.version - v0 >= 10, `the map changed ${g.map.version - v0} times on the way`);
+  const short = units.filter((u) => dhypot(u.pos.x - to.x, u.pos.z - to.z) > 14 * TILE);
+  assert.equal(short.length, 0, `${short.length} of ${n} stopped short: ${short.map((u) => `${u.key} at ${Math.round(dhypot(u.pos.x - to.x, u.pos.z - to.z))}`).join(', ')}`);
+  s.dispose();
+}
+
+test('a big group sent across the Winterfold goes round the mere and arrives, though the map changes on the way', () => crossing('winter', 40));
+test('a lone soldier sent across the Winterfold goes the whole way round the mere', () => crossing('winter', 1));
+test('a big group sent across the Vale arrives', () => crossing('vale', 40));

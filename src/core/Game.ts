@@ -11,7 +11,7 @@ import type { MapId } from '../world/maps';
 import type { PixelTerrain } from '../world/PixelTerrain';
 import { FogOfWar } from '../world/FogOfWar';
 import { Pathfinder } from '../world/Pathfinder';
-import { FlowField } from '../world/FlowField';
+import { FlowField, type Domain } from '../world/FlowField';
 import { Spatial } from './Spatial';
 import { Combat } from './Combat';
 import { Companies } from './Companies';
@@ -176,7 +176,7 @@ export class Game {
   /** Land without bridges, for the Colossus (made the first time one walks). */
   get heavyPath() {
     // (and through walls: it breaks them as it comes)
-    return (this.heavy ??= new Pathfinder((x, z) => {
+    return (this.heavy ??= new Pathfinder(this.map, (x, z) => {
       const m = this.map,
         i = z * N + x;
       return m.ground[i] !== Ground.Bridge && (m.landFree(x, z) || (m.walls[i] > 0 && m.occupied[i] === m.walls[i] && m.trees[i] === 0));
@@ -259,8 +259,8 @@ export class Game {
     this.fx = this.outbox.presenter(0);
     this.sound = this.outbox.presenter(1);
     this.herald = this.outbox.presenter(3);
-    this.landPath = new Pathfinder((x, z) => this.map.landFree(x, z));
-    this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
+    this.landPath = new Pathfinder(this.map, (x, z) => this.map.landFree(x, z));
+    this.woodPath = new Pathfinder(this.map, (x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
     this.companies = new Companies(this);
     this.elms = new Elms(this);
@@ -963,15 +963,45 @@ export class Game {
   // ---------------------------------------------------------------------------
   // Group orders
 
-  /** A flow field to (x,z), reused while the map's walkability is unchanged. */
-  flowField(domain: 'land' | 'wood', x: number, z: number): FlowField | null {
-    const pf = domain === 'wood' ? this.woodPath : this.landPath;
+  /** The ground each kind of walker crosses. */
+  pathfinder(domain: Domain): Pathfinder {
+    return domain === 'wood' ? this.woodPath : domain === 'heavy' ? this.heavyPath : this.landPath;
+  }
+
+  /**
+   * A flow field to (x,z) that covers every tile of `from` (the soldiers' own), reused while the map's walkability is
+   * unchanged. `near` (tiles) also takes a current field whose goal lies that close, so orders to a point that drifts
+   * (a rally, soldiers sent one by one round a spot) share one search. `build` false: only a field laid already.
+   */
+  flowField(domain: Domain, x: number, z: number, from: readonly number[], near = 0, build = true): FlowField | null {
+    const pf = this.pathfinder(domain);
     const open = pf.nearestOpen(toTile(x), toTile(z), 12);
     if (!open) return null;
     const key = `${domain}:${open[0]},${open[1]}`;
+    const fits = (f: FlowField) => {
+      if (f.domain !== domain || f.version !== this.map.version || this.time - f.made >= 60) return false;
+      for (const t of from) if (!f.reaches(t % N, (t / N) | 0)) return false;
+      return true;
+    };
     const hit = this.flows.get(key);
-    if (hit && hit.version === this.map.version && this.time - hit.made < 60) return hit;
-    const f = new FlowField(pf, open[0], open[1], this.map.version, this.time);
+    if (hit && fits(hit)) return hit;
+    if (near > 0)
+      for (const f of this.flows.values()) if (Math.max(Math.abs((f.goal % N) - open[0]), Math.abs(((f.goal / N) | 0) - open[1])) <= near && fits(f)) return f;
+    if (!build) return null;
+    return this.keepFlow(key, new FlowField(pf, domain, open[0], open[1], this.map.version, this.time, from));
+  }
+
+  /** The same goal's field, over the same ground, as that ground is now (one search, shared again by everyone carrying the old one). */
+  remakeFlow(f: FlowField): FlowField {
+    const tx = f.goal % N,
+      tz = (f.goal / N) | 0;
+    const key = `${f.domain}:${tx},${tz}`;
+    const hit = this.flows.get(key);
+    if (hit && hit.version === this.map.version && hit.reach === f.reach) return hit;
+    return this.keepFlow(key, new FlowField(this.pathfinder(f.domain), f.domain, tx, tz, this.map.version, this.time, f.reach));
+  }
+
+  private keepFlow(key: string, f: FlowField) {
     this.flows.delete(key);
     this.flows.set(key, f);
     // keep only the most recent few (each is a full-map float array)
@@ -983,18 +1013,29 @@ export class Game {
     if (!units.length) return;
     // groups share one flow field per domain instead of one A* search per soldier (a queued leg finds its own way)
     if (!queue && type !== 'patrol' && units.length >= 3) {
-      const fields: Record<string, FlowField | null> = {};
+      // soldiers who can't reach the goal now (water between) make for the near shore (Unit.goTo): their field is laid
+      // to that, not to a goal a search would hunt the whole far side for
+      const gx = toTile(x),
+        gz = toTile(z);
+      const groups = new Map<string, { d: Domain; tx: number; tz: number; from: number[] }>();
+      const keyOf: (string | null)[] = [];
       for (const u of units) {
-        if (u.domain === 'air') continue;
-        // the Colossus finds its own way, round the bridges
-        if (u.key === 'colossus') {
-          u.flow = null;
-          continue;
-        }
-        const d = u.woods ? 'wood' : 'land';
-        if (!(d in fields)) fields[d] = this.flowField(d, x, z);
-        u.flow = fields[d];
+        const tx = toTile(u.pos.x),
+          tz = toTile(u.pos.z);
+        const to = u.domain === 'air' ? null : this.map.landReachable(tx, tz, gx, gz, 1) ? [gx, gz] : this.map.landToward(tx, tz, gx, gz);
+        const key = to && `${u.walkDomain}:${to[0]},${to[1]}`;
+        keyOf.push(key);
+        if (!key) continue;
+        const gr = groups.get(key) ?? { d: u.walkDomain, tx: to![0], tz: to![1], from: [] };
+        gr.from.push(tz * N + tx);
+        groups.set(key, gr);
       }
+      const fields = new Map<string, FlowField | null>();
+      for (const [key, gr] of groups) fields.set(key, this.flowField(gr.d, tc(gr.tx), tc(gr.tz), gr.from, 2));
+      units.forEach((u, i) => {
+        const key = keyOf[i];
+        if (u.domain !== 'air') u.flow = key ? (fields.get(key) ?? null) : null;
+      });
     }
     // a queued leg sets out from where each unit's earlier orders leave it
     const from = units.map((u) => (queue ? u.lastWaypoint() : u.pos));
