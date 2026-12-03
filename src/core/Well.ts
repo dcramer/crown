@@ -460,7 +460,7 @@ export function refine(g: Game, step: number) {
 
 /** A Mass Exactor's Mark II: half again as fast, from the same vein (it drains as fast as it pays: Veins.drawGold). */
 export const MARK2 = { yield: 1.5 };
-const MARKED = defineUsage({ id: 'exactors.marked', about: 'Mass Exactors raised to Mark II', people: 'well', min: 1, after: 20 });
+const MARKED = defineUsage({ id: 'exactors.marked', about: 'Mass Exactors raised to Mark II', people: 'well', min: 1, after: 15 });
 
 /** A finished Mark II, on the one Exactor that ran it. */
 export function markExactor(b: Building) {
@@ -475,8 +475,8 @@ export function markExactor(b: Building) {
 export const COLOSSUS = { crew: 8, scaffold: 0.25 };
 const crews = new WeakMap<Building, { t: number; n: number }>();
 const ASSISTED = defineUsage({ id: 'sites.assisted', about: 'Ingeneer-seconds spent assisting a site', people: 'well', min: 20, after: 12 });
-const LAID = defineUsage({ id: 'colossus.laid', about: 'Galvanic Colossi laid out', people: 'well', min: 0.1, after: 30 });
-const CLAWED = defineUsage({ id: 'claws.crushed', about: 'foes the Colossus’s tractor claws lifted and crushed', people: 'well', min: 0.1, after: 30 });
+const LAID = defineUsage({ id: 'colossus.laid', about: 'Galvanic Colossi laid out', people: 'well', min: 0.1, after: 12, scenario: 'council' });
+const CLAWED = defineUsage({ id: 'claws.crushed', about: 'foes the Colossus’s tractor claws lifted and crushed', people: 'well', min: 0.1, after: 12, scenario: 'council' });
 
 /** Only one Colossus (walking or rising) per side. */
 export function colossusAllowed(g: Game, team: Team) {

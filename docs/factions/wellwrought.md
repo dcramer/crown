@@ -136,16 +136,15 @@ One Ingeneer lays it (3,000 + 600, the Wellhouse Mark III), every side is told, 
 - Lays conduits out from live nodes ahead of the buildings that need them (Ashlar lays them when she's free).
 - Idle Ingeneers assist the nearest site, else the factory with the longest queue; idle ones at home mend hurt wrought.
 - Upgrades any Exactor with more than 8,000 left in its vein to Mark II.
-- Keeps each Fat Golem building one unit at a time as it walks with the army.
+- Queues its first Fat Golem as soon as a Golem Pit stands, and keeps each one building a unit at a time as it walks with the army.
 - Lays the Colossus once it can pay a third of its cost.
 - Holds the army for a ley storm and strikes in it. Ashlar stays home building, clears guards off the next ley stone, and calls the storm on a fight already joined.
 
 **Usage counters** (the AI gate, `npm run ai-gate`; floors per AI side-game):
 - `sites.assisted` and `factory.assisted`;
-- `exactors.marked`;
-- `colossus.laid` and `claws.crushed`;
-- `golem.forged`;
-- `flow.stalled`;
+- `exactors.marked` and `flow.stalled` (after 15 minutes: the Council wins its `long` games near minute 19, so at 20 they judged nothing; it has 4 Mark IIs by then);
+- `colossus.laid` and `claws.crushed`, judged only in the `council` scenario: its seat is the Mark III and it holds a purse at minute 3 (`late`), and the Colossus is laid in every game. A long game never reaches it, because the Council has won by then;
+- `golem.forged` (after 12 minutes). The army's mix waited on 300 banked aether that never piled up, so no golem came. The AI now queues the first golem as soon as its Pit stands, and the flow pays for it (2026-12-02);
 - `ashlar.rewoken` (floor 0.5), judged only in the `commander` scenario: a long game seldom loses her (in probe games she never dropped below 99% health), so the scenario stages her fall at minute 6 with the Mark III standing, and the AI must wake her again on its own. It does in every game since it saves her price and queues her behind the Ingeneer in hand (it waited for an idle seat before, which a Wellhouse never is).
 
 ## Look and sound

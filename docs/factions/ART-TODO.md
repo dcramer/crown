@@ -4,9 +4,6 @@ The user's order (2026-12-02): every people's mechanics and units first, with pl
 
 ## The Rimeswarm (`rime`)
 
-Drawn new for the swarm (2026-12-01, before the order changed; reviewed only by eye at the default zoom):
-- the Overlorn (`scout`), the Rimeling (`melee`), the Hydrolisk (`ranged`): `src/pixel/rimeUnits.ts`.
-
 Drawn in the art pass (2026-12-02), to ART-BIBLE §1 with `src/pixel/rimeKit.ts`; captures in [docs/art/production/rimeswarm/buildings/](../art/production/rimeswarm/buildings/):
 - every building, grown rather than built (`src/pixel/hero/rime.ts`): the Hatchmaw, Lairmaw and Hivemaw (a wide flat ring of plated lobes round a violet throat; a back lobe and second ring of horns; then a spire of horns and a second, smaller maw), the Spawning Floe, Hydrolisk Den, Devolution Chamber, Lurcher Den, Defroster Mound, Mute Spire, Maw Pit, Shrunken Colony, the Frost Pit (full, thin and spent), the Ice Wall (every link) and the Rime Tumour (its own 1-tile growth). The Rimebound Cairn is gone;
 - their stages: a swarm site (a crust patch with an egg mass and chitin nubs) and the half-grown frame (the mass cut off on raw sinew and ice shards);
@@ -21,17 +18,26 @@ Still wanting, from those:
 - a dead swarm building leaves the shared rubble (stones and planks), not a flesh husk;
 - the light map has no colour, so a Maw's throat lights nothing at night: the swarm reads by its own glow only.
 
-Stand-ins:
-- **Drain** (`worker`): the Pale Hand figure. Wants something hatched rather than a robed person.
-- **Lurcher** (`cavalry`): the Barrow Hound pair. Wants a long low burrower, and a look while burrowed (today a burrowed unit only fades, as hidden units do).
-- **Brineling** (`sapper`): the Cold Seed carrier. Wants a round rolling brine-ball.
-- **Defroster** (`caster`), **Mutelisk** (`air`): the Whitesinger and the Rime Wraith.
-- **Glacialisk** (`wearer`): the Wearer, an Unfired in a dead troll. It is a **hatched beast** now (2026-12-02): wants a hulk with plated tusks and the swarm's carapace, nobody inside.
-- **Oversneer**: the Overlorn, unchanged. Wants a mark that it detects.
-- **Hild, Queen of Shards** (`hild`): Hild Who Gave the Sun, the Rimebound's robed champion. Wants a queen of the swarm: carapace and shards of ice, a crown of icicles, a low prowling stance.
-- **Cold Maw** (`siege`): the Rimebound's crawling mouth, which something wore. It is a **hatched beast** now (2026-12-02): wants a crawling jaw with the swarm's carapace, nobody wearing it, and a bite that reads against walls.
-- **The Overmaw's Hand** (`hand`): the Mouth's Hand. Wants the Overmaw's: a pale hand on a torn wrist with carapace at the cuff, closing into a fist to take; and the sky splitting over the Colony it comes down on (the announce reveal only, today).
-- **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Still wanted: the ice motes along spines and glaive come from the sim (`Swarm.ts`) and stay blue-white; spines read as dark slabs at night beyond their glinting tips; the rift is a rent standing in the world rather than in the sky; a burrowed unit's own look (above).
+Every unit drawn in the art pass (2026-12-02), hatched beasts all, in `src/pixel/rimeUnits.ts` with the kit: three drawn views (the side mirrored), walk, attack and die (a flash, a slump, then broken in a pool of ichor; flyers crash), captures in [docs/art/production/rimeswarm/units/](../art/production/rimeswarm/units/) (contact sheets per unit, the proportions line-up, battles on the Vale, the Winterfold and at night):
+- **Drain** (`worker`): a plated dome on short legs, head under its lip, two ice sickles chipping; a sitting pose for the Frost Pit;
+- **Rimeling** (`melee`), redrawn: lean and low, spines swept back, scythes forward. Drawn singly (a hatch of two is two units);
+- **Hydrolisk** (`ranged`), redrawn: an upright S of belly scutes under a bone cowl rimmed in team colour, scythe arms, a glowing spit;
+- **Brineling** (`sapper`): a rolling ball of lit brine banded in plate; its death is the burst, a ragged violet splash then a stain;
+- **Lurcher** (`cavalry`): a long low burrower with raked spines; dug in, a crust mound whose spines thrust up to strike;
+- **Defroster** (`caster`): robed in bone-white under a frost-violet hood, a cold halo, the hollow face;
+- **Mutelisk** (`air`): an undulating eel on sinew wings;
+- **Glacialisk** (`wearer`): a plated hulk on pillar legs with knees, a dark head slung low, great bone tusks that dip and sweep up;
+- **Cold Maw** (`siege`): a crawling jaw, a plated brow over a gullet lit violet deep in the throat and ringed in ice fangs; it gapes and snaps;
+- **Overlorn / Oversneer** (`scout`), redrawn: a chitin sac veined in sinew under a plated cap; as the Oversneer an eye-stalk rises out of it (the mark that it detects);
+- **Hild, Queen of Shards** (`hild`): digitigrade and prowling, a plated chest, shards of ice fanned back with team membranes, a crown of icicles her tallest point, a blade arm;
+- **The Overmaw's Hand** (`hand`): a pale hand on a carapace cuff with team frill and blades, weeping violet ichor; it closes into a fist to take;
+- **burrowed:** every burrower sinks in two frames to a breathing crust mound with a team frill and a glow pin, and rises back out (`setForm` on the unit model, from `Looks.ts`; view only).
+
+Still wanting, from those:
+- Hild and the Mutelisk are thin at 1×; Hild's portrait is her map sprite (no doll to draw a bust from).
+
+Effects and icons:
+- **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Still wanted: the ice motes along spines and glaive come from the sim (`Swarm.ts`) and stay blue-white; spines read as dark slabs at night beyond their glinting tips; the rift is a rent standing in the world rather than in the sky.
 - **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` redrawn in the swarm's violet and rime (2026-12-02, `docs/art/production/rimeswarm/fx/icons.png`): grubs on a Maw's lit lip, grubs flung up out of the throat, a split rime cocoon, a plated back going under the crust, a pale growth with a violet pore, a Rimeling unravelling into violet threads.
 
 ## The Empire of Ages (`crown`)
@@ -78,23 +84,26 @@ Still wanting, from those:
 
 ## The Supreme Council (`well`)
 
-Stand-ins (stage 1):
-- **Ward Generator** (`wardstone`): the Lionguard's Wardstone, recoloured by the Council's building rules if at all. Wants a shield dome generator.
-- **Galvanic Colossus**: the Colossus of Saint Oswy, cathedral stone. Wants verdigris bronze with a ley core.
-- **Mass Exactor** (`mineworks`): the Sluice Works. A Mark II looks the same as a Mark I; it wants a taller, busier works.
-- **The recast bots** (2026-12-02), each still the Wellwrought sprite it replaced:
-  - **Lobber** (`ranged`, the Spout's): wants a squat bot with a mortar on its back; its shells fly as boulders today.
-  - **Mangoose** (`cavalry`, the Strider's): wants a fast two-legged runner with a crank-fed bolt-thrower.
-  - **Parcival** (`siege`, the Ley Lance's): wants a tall armoured bot with a ley cannon, the biggest of the three tiers.
-  - **Parishield** (`caster`, the Undrunk's): wants a wrought carrying a bronze ward ring, an Undrunk's light at its heart.
-  - **Torcher** (`air`, the Kite Engine's): wants a bomber kite dropping burning aether.
-  - **Humming Kite** (`scout`, the Sounding Kite's) and **Fire Beadle** (`sapper`, the Burst Cistern's: wants a bronze beetle).
-  - **Walker Gantry** (`stables`, the Strider Gantry's).
-- **Ingeneer**, **Mech Mason**, **Fat Golem**: the Tender, Pier Guard and Cistern Golem. The Fat Golem is a walking factory now: it wants a hatch in its belly a unit steps out of, and a glow while it builds (today a unit just appears beside it).
-- **Supreme Councillor Ashlar** (`councillor`): Councillor Ashlar's figure. Wants **an armoured command suit** with Ashlar as its pilot (the user's call, 2026-12-02; ART-BIBLE §4): a walking block of limestone and bronze a size step over the Mech Mason, a ley core in the chest, a build lens on one arm and the Sluice Lance on the other, Ashlar in an open cockpit or behind a slot. Her shattering wants a blast of stone and aether, and her grid going dark wants every building's lights out at once (the off-grid mark only, today).
-- **Effects:** build beams from each assisting Ingeneer (aether motes today: `Effects.buildBeams`); the Ward Generator's dome popping and refilling (the Wardstone's flare today); the Colossus's tractor claws lifting a foe and crushing it (an aether burst where it dies today).
+Production pass landed 2026-12-02 (before/after sheets, battles and proportions in `docs/art/production/council/`):
+- **The roster:** all twelve wrought are drawn new on the bible's kit (`src/pixel/councilKit.ts`, `councilUnits.ts`). They are faceless stone blocks with a slot of ley light, and the Ingeneer has a beam lens and a stone tool block. Ashlar's suit is a size step over the Mason, with her in the cockpit. The Colossus has its tractor claws.
+- **The works:** they use the bible's stone, verdigris and ley (`hero/well.ts`), with square hung cloths for team colour.
+  - New: the Ward Generator; the Mass Exactor with a Mark II variant (`links`, from `Building.mark2`); the Colossus's scaffold; the Wellhouse Mark III's ring and core.
+  - The Wrighting Floor, Walker Gantry, Kite Loft and Golem Pit show the wrought they raise.
+  - The Cloister's obelisk is now an upright ring with a ley core in it, the Lodge's flooded door is fixed, and the Spillgate no longer leaks.
+  - Their ley glows after dusk (`lighting.ts` `LEY_GLOW`).
+- **Effects:** both are instanced, one batch each.
+  - Build beams: `src/fx/Beams.ts`, a line from the lens to the work with a sweeping head.
+  - The Ward Generator's dome: `src/fx/Wards.ts`, an outlined hemisphere solved per pixel. It ripples where hit, refills from the ring up and pops in shards.
+
+Still to do:
+- **Night light:** the night light map has one warm channel (`render/Sky.ts`), so Council works and wrought throw orange torchlight pools, not sea-green ones.
+- **Overcharge:** it doesn't flare the slots. Units have no emissive in `unitBatch`, so a slot can't glow on its own at night either.
+- **Ashlar:** her death blast (a ley-white ring) is not drawn, and neither is the whole grid's lights going out at once when hers goes dark.
+- **Fat Golem:** its belly hatch is drawn, but nothing animates a unit stepping out.
+- **Colossus:** the tractor claws don't lift a foe; that is still an aether burst where it dies.
+- **Mangoose:** reads as a runner now but is still the weakest silhouette, and its body sinks into the Walker Gantry's stone at 1×.
 - **Top bar:** Mass and Energy icons (the gold and aether icons today); the Wonder clock's icon (a quick SVG in `topbar.ts`).
-- BASELINE has the Wellwrought arcane, aviary, mill and tower failing both reviewers.
+- **War table:** no strategic-zoom type icons yet.
 
 ## The Brotherhood of the Gnash (`horn`)
 
@@ -144,40 +153,40 @@ Still to do:
 
 ## The Company of Zeroes (`coin`)
 
-Nothing drawn new yet for the redesign (stages 1 and 2, 2026-12-02). Stand-ins:
-- **Pikeneers** (`worker`, a squad of 3), **Triflemen** (`melee`, 5), **Arbalest Team** (`ranged`, 3): the old Camp Hand, Sellsword and Arbalest dolls, one per man (`src/pixel/companiesUnits.ts`). They want a squad look: each man a little different (a beard, a hat, a patched coat), and a loose formation when they stand.
-  - The Pikeneers want pikes; they are the melee squad.
-  - The Triflemen are a handgun squad but still carry the Sellsword's blade. They want a long handgun, a powder flask and a smoky shot. Their shot is drawn as an arrow (`projectile: 'arrow'`) until a handgun ball and puff exist.
-- **Ribald Gun Team** (`ribald`): the Arbalest doll (`src/pixel/companiesUnits.ts`). Wants a little multi-barrel cart with two crew, a volley's smoke and flash, and a reload.
-- **Stake** (a sim record, no entity): a stand-in pole and pennant in team colour, drawn in `src/render/Props.ts` from `stakeFlag` (`src/pixel/companies.ts`). A cut stake's pennant is greyed. Wants a proper flag that a foe pulls down, and a planting animation.
-- **Pavise** (`wall`): the old Stockade art. Wants a big shield on a stake.
-- **HQ Camp** (`hall`): the old Company Camp.
-- **Marks not drawn:** the green cover shield over a man in cover, the suppressed and pinned marks (and a pinned pose: flat on the ground), the retreat flag over a squad running home, a refill sparkle as a man is bought back.
-- **Chevrons:** a stand-in in both places. Over the head (`rankPips`, `src/pixel/companies.ts`) and on the HUD overlay (`rankMark`, `src/ui/HUD.ts`) they are one to three plain ochre chevrons, and the captain's gold coin. They want a proper stripe badge, the same one in both places.
-- **The pin:** a pinned man (`Company.pinned`) stands as usual. He wants a prone pose, flat behind whatever covers him, and getting up again when the suppression lifts or he retreats.
-- **Minimap:** sectors are flat circles in team colour and a stake is a two-pixel flag (`src/ui/stakeMap.ts`). They want a sector edge that follows the link, and a proper flag glyph.
-- **Stage 2 roster** (nothing drawn): the Outriders, Powder Cart, Tallyman, Hired Drake, Petardier and Spyglass Balloon keep their old dolls.
-  - **Outriders** (`cavalry`, a pair): the Outrider doll on a dun horse (`companiesUnits.ts`). The pair wants to ride as one, and a pose for pulling a flag: leaning from the saddle for the pennant. Their rider spell is gone, so there's no spell glow to draw.
-  - **Powder Cart** (`siege`, a team of 2): a bronze gun on a two-wheeled carriage (`src/pixel/companiesSiege.ts`), drawn once for each man, so a team shows two guns.
-    - It wants one gun with its crew of two: a loader and a layer, each able to fall.
-    - It wants a set-up pose (trail spade down, crew at the wheels), and a barrage's high lob with shells falling at an angle.
-  - **Tallyman** (`caster`): the Tallyman doll with his ledger. As a forward reinforcement point he wants a mark when a squad buys a man back beside him: a page torn from the ledger, or a pennant on his staff.
-  - **Petardier** (`sapper`, a team of 2): the old doll, one per man. It wants the petard itself (a bell-shaped charge on a plank), a placing pose, and a sprint home.
-  - The cart's barrage reuses the shared explosion, with no set-up pose and no shells in the air.
-  - The petard has no mark on the ground and no fuse spark; its burst is the shared explosion.
-  - The balloon's observation post has no mark over the stake.
-  - A drake's strafe shows only the suppressed state, which itself has no mark.
-- **Icons:** Barrage reuses `bomb`, and Hold reinforcements reuses `rally`.
-- **Lairbreaker** (`lairbreaker`): the Lairbreaker doll with its cleaver. It is trained with a chevron, so it wants the badge from the start. It also wants the Second Bridge Company's look, shared by the call-in's Triflemen and Arbalests: a bridge badge and road dust.
-- **Captain Nell** (`captain`): the Captain doll, mounted. She wants:
-  - her level shown on the field (a small number beside her coin);
-  - the items she carries, drawn on her (the Old Colours on a pole, the Troll's Collar);
-  - a fall that drops her items as loot on the ground.
-- **Cook Tent** (`farm`): the camp's cook tent (`src/pixel/hero/coin.ts`), with steam. It wants to read as supply at a glance (a cookpot and sacks), and a razed state of collapsed canvas, since the AI now keeps its tents behind the HQ and rebuilds them first.
-- **Watch Wagon** (`tower`): the wagon tower (`hero/coin.ts`). It carries the stake chain, so it wants a pennant pole matching the stake flags.
-- **Camp wagon** (`camp`): the shared wagon (`campWagonFrames` in `src/pixel/mwUnits.ts`). It wants:
-  - the packed building's shape on its bed (the HQ's tent poles, a folded Cook Tent);
-  - a team-coloured tilt;
-  - a pack-up and set-up animation, a frame at a time.
-- **Call-ins:** the barrage reuses the shared explosion and `boom`. It wants a whistle in the warning, and shells falling at an angle. The Outrider sweep's sight circle shows nothing on the map.
-- **Icons:** Retreat reuses `return`, the Contract buttons reuse `skill`, and the Renown icon in the top bar is a quick SVG star in `src/ui/topbar.ts`.
+Production art drawn 2026-12-02 (proof sheets in `docs/art/production/zeroes/`). What is done:
+- **Squads, man by man** (`src/pixel/companiesUnits.ts`, chosen by `src/render/companyLook.ts`). Each man of a squad is his own doll: a different hat (kettle, sallet, cap, hood, slouch hat), coat, beard and kit, and a team sash corner to corner.
+  - Triflemen carry a long handgun and a flask. Their shot is a lead ball with a smoke wake (`src/fx/Shots.ts`), and each gun puffs grey-white smoke with an amber flash, man by man (`src/fx/gunsmoke.ts`).
+  - Pikeneers carry pikes, stakes and rope. The Arbalest Team has a pavise and bolts.
+  - The Ribald Gun is a planked multi-barrel cart worked by its crew, with a big volley puff.
+  - The Powder Cart is one bronze gun on its carriage, carried by the layer: limbered on the move, its spade dug in once it stands (`gun1`). The loader carries the rammer and a keg.
+  - The Petardiers carry a bell-shaped petard on a plank, with a linstock and a keg. The Outriders are a pair on a dun and a bay.
+  - The Tallyman, Captain Nell and the Lairbreaker are redrawn on the same kit.
+- **Prone:** a pinned man (`Company.pinned`) lies flat, with a crawl.
+- **Dark themes:** the first lit pixel of each column's hat and shoulders is lifted toward bone (`litHats`), so the drab men keep an edge on swamp, wasteland and at night.
+- **Buildings:** the HQ Camp, Fortified Camp, Counting House, Cook Tent, Watch Wagon and Pavise are drawn (`hero/coin.ts`, palette in `companiesPalette.ts`).
+- **Marks and effects:**
+  - chevron badges (`companyMarks.ts`);
+  - the cover, suppressed, pinned and retreat marks, and the refill sparkle (`render/CompanyView.ts`);
+  - stakes, batched: they run up, droop as they're pulled (`pullT`), go grey when cut, and show a spyglass when spotted;
+  - held ground on the minimap (`ui/stakeMap.ts`);
+  - barrage shells falling on a slant, the petard's charge and the drum (`fx/companyFx.ts`);
+  - icons for Barrage, Retreat, Hold and Contract, and the Renown coin.
+
+What doesn't read well yet:
+- **Units:**
+  - The prone man's front view (facing the camera) is cramped: at 1× it reads as a lump, not a man.
+  - When the Powder Cart's layer dies, the gun jumps to the loader (the squad's first living man). It wants a gun left standing, served by one man.
+  - Nothing draws a pinned man getting up; he pops back to standing.
+  - The Spyglass Balloon (`SPYGLASS` in `mwUnits.ts`) and the Hired Drake (the `coin` entry in `flyers.ts`) are still the old art.
+  - Captain Nell wants her level shown on the field and her items drawn on her. The Lairbreaker and the Second Bridge Company want a bridge badge.
+- **Marks:**
+  - The chevron badge is unreadable at 1×.
+  - The suppressed mark is unclear at 1×, and its gold is lost at night.
+  - Stakes are small beside Ley Stones and villages.
+  - On the minimap, cut sectors are faint and the Outrider sweep isn't shown.
+- **Effects:** the petard and the drum are detected heuristically, and the barrage has no whistle.
+- **Buildings:**
+  - The camp wagon's load doesn't follow its cargo yet. A pack-up animation wants `Building.packAt` in Looks.
+  - The Cook Tent's razed state wants a Looks stage hook.
+  - The Counting House's lookout reads as a ladder.
+  - The Pavise greys out under the night grade.

@@ -1,404 +1,1177 @@
 /**
- * The Rimeswarm's figures. The few still folk are on the paper-doll kit (doll.ts, dollUnits.ts): tall,
- * thin, spiked, in bone-white wool and frost-violet plate, with black hollows where faces should be and a
- * pin of violet light for eyes; team colour is a solid block on the chest. The rest are beasts hatched
- * from a Maw's larvae: the Lurcher redrawn from the warg and the Glacialisk from the hill troll
- * (monsters.ts); the Rimeling, the Hydrolisk, the Cold Maw, the Overmaw's Hand and the Overlorn (a
- * floating sac, the scout) drawn here. A Maw's larvae and the morphs' cocoons are fx/Brood.ts. Grim and cold per docs/ART-DIRECTION.md: the violet
- * is magic, the only saturated thing on them besides team colour.
+ * The Rimeswarm's units (docs/factions/ART-BIBLE.md §1): beasts hatched from a Maw's larvae, drawn at native size
+ * (one art pixel a texel) with the swarm's kit (rimeKit.ts). Low, horizontal and spiked: dark frost-violet chitin under
+ * bone-white plate bands, ice for every blade and tooth, the Mouth's violet in every hollow, and team colour on the
+ * dorsal frill along the ridge of the back. The Defroster is the one robed figure left on the paper-doll kit (doll.ts),
+ * so it stands out tall and thin in a swarm. A Maw's larvae and the morphs' cocoons are fx/Brood.ts; the crawling
+ * Shrunken Colony is rimeColony.ts.
  *
- * Violets sit past hue 250° and the ice stays under 30% saturation: sides 2–7 repaint any
- * cyan-to-blue (165–245°, saturated) pixel as team colour (mw.ts toTeamHue).
+ * Each beast is drawn in three views (head-on, side on facing right, from behind) and mirrored for the left; every
+ * frame set sits before `die` (mwUnits.ts treats every frame from `die` on as fallen).
  */
-import { Doll, R, part, type Part, type Mats, type View } from './doll';
-import { carry, staff, type FigureSpec } from './dollUnits';
-import { Grid, monsterFrame } from './monsters';
+import { R, part as P, type Mats } from './doll';
+import type { FigureSpec } from './dollUnits';
+import { Doll } from './doll';
+import { Grid } from './monsters';
 import { downed } from './flyers';
-import { fallen, flipX, teamed, tint } from './mw';
+import { flipX, teamed, tint } from './mw';
 import { Pix, hash2 } from './Pix';
 import type { FrameSet, MWFrames } from './mwUnits';
+import { BLOOD, CHITIN, GLOW, HOLLOW, ICE, PLATE, RIME, SINEW, TEAM, UNIT_INK, ball, blade, eye, frill, layer, limb, membrane, shell, tone } from './rimeKit';
 
-const P = part;
+type View = 'down' | 'side' | 'up';
+type Act = 'walk' | 'attack';
 
-/** Ramps, dark → light. */
-/** Bone-white wool and hide: cool, never pure white. */
-const BONEW = [0x55545c, 0x7c7b86, 0xa6a5b0, 0xcac9d2];
-/** Frost-violet plate and mantles. */
-const FROST = [0x302842, 0x4a3e66, 0x6a5c8e, 0x8e84b8];
-/** Ice: blue-white crust and blades. */
-const ICE = [0x56646e, 0x8094a0, 0xaabcc6, 0xdae6ec];
-/** What is left of their skin: grey, cold, a little blue. */
-const DEAD = [0x4a4c58, 0x6c7080, 0x9298a8, 0xb4bac8];
-/** The hollow where a face was. */
-const HOLLOW = [0x0e0d12, 0x18161e, 0x24212c, 0x302c3a];
-/** Violet light: the Mouth looking out through them. */
-const GLOW = [0x4a2a8a, 0x7a4ad0, 0xb080ff, 0xe0c8ff];
-/** Cold light in Hild's staff, a paler violet. */
-const COLD = [0x6a5ab0, 0x9a8ae0, 0xd0c8f8, 0xf0ecff];
+/** A layer ringed in the units' ink (the bake's outline pass recolours it). */
+const L = (p: Pix, f: (l: Pix) => void) => layer(p, f, UNIT_INK);
+/** Earth turned up by a burrow: a cold grey-brown (r stays under the bake's red test). */
+const EARTH = [0x221c1c, 0x332a28, 0x463c36, 0x5a504a];
 
 // ---------------------------------------------------------------------------
-// Weapons
+// The frame sheet
 
-/** The Pale Hand's ice-cutter's pick, taller than they are, its head a long blade of ice. */
-const cutterPick: [Part, Part, Part] = [
-  P(3, 11, 'www....', '.wwwwww', '...h..w', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...', '...h...'),
-  P(1, 5, '...www', '..hw.w', '..h..w', '.h....', '.h....', 'h.....'),
-  P(0, 1, '.......w', 'hhhhhhhw', '.......w', '.......w'),
-];
-/** Hild's staff: cold light caught in ice. */
-const hildStaff = staff(['geg', 'eee', 'geg', '.g.']);
-/** The Cold Seed: a frozen orb with a violet heart, carried at the hip. */
-const seedOrb: [Part, Part, Part] = [
-  P(2, 6, '..w..', '.www.', 'wwgww', 'wgggw', 'wwgww', '.www.', '..s..'),
-  P(2, 6, '..w..', '.wgw.', 'wgggw', 'wwgww', 'wwwww', '.www.', '..s..'),
-  P(1, 2, '.www...', 'wwgww..', 'wgggwss', 'wwgww..', '.www...'),
-];
-
-// ---------------------------------------------------------------------------
-// Figures
-
-/** Worker: hooded in pale wool, a hollow under the hood, frost-violet sleeves, an ice-headed pick. */
-export const PALE_HAND: FigureSpec = {
-  squat: true,
-  // (a labourer's leather over the wool, not the soldiers' frost-violet: in it the worker, the Frostbitten and
-  // the Whitesinger were one palette)
-  mats: { h: BONEW, c: R.leather, t: R.team, b: HOLLOW, l: R.leather, s: DEAD, w: ICE, d: R.wood, g: R.gold, q: HOLLOW, e: GLOW },
-  head: {
-    // a broad-brimmed frost hat over the hood: the labourer's own outline (under the same pale hood as the
-    // archer, singer and soldier, the five were one figure in a blind test)
-    // (the brim two pixels past the hood each side and in pale ice: narrow and in frost-violet, it was lost)
-    // a dead grey face under the brim, not the soldiers' black hollow: the labourer was the one thing the
-    // Mouth left a face
-    down: P(5, 4, '...wwww...', 'wwwwwwwwww', '..hssssh..', '..hksskh..', '...hssh...'),
-    up: P(5, 4, '...wwww...', 'wwwwwwwwww', '..hhhhhh..', '..hhhhhh..', '...hhhh...'),
-    side: P(5, 4, '...wwww...', 'wwwwwwwwww', '..hhhhss..', '..hhhhsk..', '...hhss...'),
-  },
-  torso: {
-    down: P(5, 0, '..hhhhhh..', '.hhtttthh.', 'chkttttkhc', 'chkttttkhc', 'chkttttkhc', 'sskcccckss'),
-    up: P(5, 0, '..hhhhhh..', '.hhtttthh.', 'chkttttkhc', 'chkttttkhc', 'chkttttkhc', 'sskcccckss'),
-    side: P(3, 0, '.hhhh..', 'hhtttc.', 'hhtttt.', '.ctttt.', '.ttttt.', '.ccccc.'),
-  },
-  arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
-  weapon: cutterPick,
-  carry,
-};
-
-/** Caster: a tall bone-white robe and headdress, a hollow face, a bone fork holding violet light. */
-export const WHITESINGER: FigureSpec = {
-  halo: COLD,
-  mats: { h: BONEW, t: R.team, g: FROST, s: DEAD, d: HOLLOW, e: COLD, n: ICE, q: HOLLOW },
-  head: {
-    // an ice crescent swept up from the brow, horns wide (a small peak was lost among the other hoods)
-    // (a ring of cold light over the head, a halo, in her own bright glow: in ice-white it vanished, and the
-    // crescent's horns read as bunny ears)
-    // (the halo is the spec's `halo`, painted unoutlined: drawn in the head, its hole filled with ink)
-    down: P(4, 4, '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
-    up: P(4, 4, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(4, 4, '..hhhh..', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
-  },
-  torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..hhhhhh..'),
-    side: P(3, 0, '.hhhh..', 'hhtttt.', '.htttt.', '.gtttgg', '.htttt.', '.hhhht.'),
-  },
-  robe: P(5, 4, '.hghhhhgh.', '.hghhhhgh.', 'hhghhhhghh', 'hhghhhhghh', 'gggggggggg'),
-  arm: P(1, 4, 'hhh', 'hhh', 'hhh', '.hh', '.ss'),
-  // (no staff: she sings, and with a staff under her crescent she was Hild's double in a blind test)
-  weapon: undefined,
-};
-
-/** Hild Who Gave the Sun: tall, a crown of ice spikes over a hollow, a violet mantle, cold light in ice. */
-export const HILD: FigureSpec = {
-  // (the staff in her other hand: with it on the same side as the Green Warden's and Ashlar's, the three robed
-  // champions stacked into one tall box with a staff)
-  handX: 5,
-  // her mantle a step lighter than the soldiers' frost-violet (in it, mantle, arm and staff merged into one
-  // dark board beside her)
-  mats: { h: [0x463c62, 0x625684, 0x8478aa, 0xa69ccc], c: BONEW, t: R.team, g: ICE, i: ICE, s: DEAD, d: HOLLOW, e: COLD, q: HOLLOW },
-  head: {
-    down: P(4, 7, 'i..ii..i', 'ii.ii.ii', '.iiiiii.', '.cccccc.', 'cqqqqqqc', 'cqeqqeqc', '.cqqqqc.', '..cqqc..'),
-    up: P(4, 7, 'i..ii..i', 'ii.ii.ii', '.iiiiii.', '.cccccc.', 'cccccccc', 'cccccccc', '.cccccc.', '..cccc..'),
-    side: P(4, 7, '..i.i...', '.ii.ii..', '.iiiii..', '.cccccc.', 'cccccqqq', 'cccccqeq', '.ccccqq.', '..ccc...'),
-  },
-  torso: {
-    down: P(5, 0, 'hhhhhhhhhh', 'hhcttttchh', 'hhcttttchh', 'hhcttttchh', 'ssgttttgss', '.hcccccch.'),
-    up: P(5, 0, 'hhhhhhhhhh', 'hhhtttthhh', 'hhhtttthhh', 'hhhtttthhh', 'sshtttthss', '.hhhhhhhh.'),
-    side: P(3, 0, 'hhhh...', 'hhtttt.', 'hhtttt.', 'hgtttgg', '.htttt.', '.hcccc.'),
-  },
-  // (the hem parted over the feet: a full-width hem stood her on a plinth)
-  robe: P(5, 4, '.hcccccch.', 'hhcccccchh', 'hhcccccchh', 'hhhhh.hhhh', '.gggg.ggg.'),
-  arm: P(1, 4, 'hhh', 'hhh', 'hh.', '.hh', '.ss'),
-  weapon: hildStaff,
-};
-
-/** Sapper: a squat hooded thing hugging a frozen seed that bursts on the foe. */
-export const COLD_SEED: FigureSpec = {
-  build: 'stout',
-  squat: true,
-  // (a frost-violet hood, the orb the one pale thing on it: in pale bone wool its wide hood read as the Pale
-  // Hand's brim)
-  mats: { h: FROST, n: ICE, s: DEAD, t: R.team, b: FROST, l: FROST, d: HOLLOW, w: ICE, g: GLOW, c: BONEW, q: HOLLOW, e: GLOW },
-  head: {
-    down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hqqqqh.', '.heqqeh.', '..hqqh..'),
-    up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),
-    side: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '..hhqqq.', '..hhqeq.', '...hqq..'),
-  },
-  torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..cccccc..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhhtttthhh', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..cccccc..'),
-    side: P(4, 0, '.hhhhh..', 'hhbtttb.', 'bbbtttb.', '.cctttc.', '.bbtttb.', '.cccccc.'),
-  },
-  arm: P(1, 4, 'hhh', 'hhh', '.bb', '.bb', '.ss'),
-  weapon: seedOrb,
-};
-
-// ---------------------------------------------------------------------------
-// Beasts: the Barrow Hound (from the warg), the Wearer (from the troll), the Cold Maw (drawn here)
-
-/** The warg's pelt (monsters.ts WARG_MATS f), ruff (m) and amber eyes (e). */
-const WARG_FUR = [0x1e1b18, 0x332e28, 0x4a433a, 0x645a4c];
-const WARG_RUFF = [0x121110, 0x201d1a, 0x302b26, 0x423b33];
-const AMBER = [0x8a6a1c, 0xb08a2a, 0xd0a83c, 0xe8c658];
-/** The troll's hide (TROLL_MATS s), its mossy hair (m) and its club (R.wood). */
-const TROLL_SKIN = [0x2e2f28, 0x47483c, 0x646654, 0x84866e];
-const TROLL_HAIR = [0x1c1c18, 0x2c2c26, 0x3e3e34, 0x52524a];
-/** A dead troll's hide, gone grey-violet under the frost. */
-const CORPSE = [0x3a3644, 0x585266, 0x7a7488, 0x9c96a8];
-
-function swap(src: Pix, map: [number[], number[]][], extra?: (p: Pix, i: number, k: number, from: number[]) => void): Pix {
-  const p = src.clone();
-  for (let i = 0; i < p.px.length; i++) {
-    const v = p.px[i];
-    if (!v) continue;
-    const c = v & 0xffffff;
-    for (const [from, to] of map) {
-      const k = from.indexOf(c);
-      if (k < 0) continue;
-      p.px[i] = 0x1000000 | to[k];
-      extra?.(p, i, k, from);
-      break;
-    }
-  }
-  return p;
+interface Beast {
+  cell: number;
+  /** The foot row. */
+  foot: number;
+  draw: (v: View, act: Act, i: number) => Pix;
+  /** Dug in: two frames going down, the mound, and the mound striking or breathing. */
+  burrow?: (v: View, i: number) => Pix;
+  /** The worker sat down after a minute idle (parody). */
+  sit?: (v: View) => Pix;
+  /** An alternate body for a morph that keeps its key (the Oversneer), drawn over its walk frames. */
+  alt?: (v: View, i: number) => Pix;
+  /** Walk frames (a flyer's wingbeat may want more). */
+  walkN?: number;
+  /** A flyer: brought down and crashed rather than slumped. */
+  air?: boolean;
 }
 
-/** A Barrow Hound: the warg in a bone-white pelt with a rime-crusted ruff, starved ribs and violet eyes. */
-function houndFrom(src: Pix, view: View): Pix {
-  const p = houndPelt(src);
-  if (view === 'side') return p;
-  // head-on and from behind the pale body read as a blob: give it a face, legs, a spine and a tail
+/** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
+const VIEW8: View[] = ['down', 'side', 'side', 'side', 'up', 'side', 'side', 'side'];
+
+function sheetOf(b: Beast, team: number): MWFrames {
+  const wn = b.walkN ?? 4;
+  const sets: FrameSet[] = [
+    { action: 'idle', n: 1 },
+    { action: 'walk', n: wn },
+    { action: 'attack', n: 4 },
+  ];
+  if (b.sit) sets.push({ action: 'sit', n: 1 });
+  if (b.alt) sets.push({ action: 'seer', n: wn });
+  if (b.burrow) sets.push({ action: 'burrow', n: 4 });
+  sets.push({ action: 'die', n: 3 });
+  const frames: Pix[][] = [];
+  for (let dir = 0; dir < 8; dir++) {
+    const v = VIEW8[dir];
+    const fx = (p: Pix) => teamed(dir > 4 ? flipX(p) : p, team);
+    const walk = Array.from({ length: wn }, (_, i) => fx(b.draw(v, 'walk', i)));
+    const row = [walk[0], ...walk, ...[0, 1, 2, 3].map((i) => fx(b.draw(v, 'attack', i)))];
+    if (b.sit) row.push(fx(b.sit(v)));
+    if (b.alt) for (let i = 0; i < wn; i++) row.push(fx(b.alt(v, i)));
+    if (b.burrow) for (let i = 0; i < 4; i++) row.push(fx(b.burrow(v, i)));
+    row.push(...(b.air ? crash(walk[0], b.foot) : death(walk[0], b.foot)));
+    frames.push(row);
+  }
+  return { frames, w: b.cell, h: b.cell, ax: b.cell / 2, ay: b.foot, sets };
+}
+
+/** The extent of the drawn pixels. */
+function bounds(p: Pix) {
   let x0 = p.w,
     x1 = -1,
     y0 = p.h,
     y1 = -1;
   for (let y = 0; y < p.h; y++)
     for (let x = 0; x < p.w; x++)
-      if (p.has(x, y)) {
+      if (p.px[y * p.w + x]) {
         x0 = Math.min(x0, x);
         x1 = Math.max(x1, x);
         y0 = Math.min(y0, y);
         y1 = Math.max(y1, y);
       }
-  const cx = Math.floor((x0 + x1) / 2);
-  const dark = (x: number, y: number, c: number) => p.has(x, y) && p.set(x, y, c);
-  if (view === 'down') {
-    // eye sockets: a dark ring under each violet eye
-    let ey = -1;
-    for (let y = y0; y < y1 && ey < 0; y++) for (let x = x0; x <= x1; x++) if (p.has(x, y) && GLOW.includes(p.get(x, y) & 0xffffff)) ey = y;
-    if (ey < 0) ey = y0 + Math.round((y1 - y0) * 0.3);
-    for (const sx of [-3, 2]) for (const [dx, dy] of [[0, 1], [1, 1], [-1, 0], [2, 0]]) dark(cx + sx + dx, ey + dy, HOLLOW[1]);
-    // the muzzle: a dark snout and nose below the eyes
-    for (let y = ey + 3; y <= ey + 5; y++) for (let x = cx - 1; x <= cx + 1; x++) dark(x, y, y === ey + 5 ? HOLLOW[0] : HOLLOW[2]);
-    // two forelegs: a gap between them at the foot of the body
-    for (let y = y1 - 5; y <= y1; y++) {
-      for (const x of [cx, cx + 1]) p.clear(x, y);
-      dark(cx - 1, y, BONEW[0]);
-      dark(cx + 2, y, BONEW[0]);
-    }
-  } else {
-    // a dark ridge of spine down the back, and a lean tail hanging between the hind legs
-    for (let y = y0 + 3; y <= y1 - 6; y++) {
-      dark(cx, y, BONEW[0]);
-      dark(cx + 1, y, BONEW[1]);
-    }
-    for (let y = y1 - 6; y <= y1 - 1; y++) {
-      const x = cx + (y > y1 - 3 ? 1 : 0);
-      p.set(x, y, FROST[1]);
-      p.set(x + 1, y, FROST[0]);
-    }
-  }
-  return p;
+  return { x0, x1, y0, y1 };
 }
-function houndPelt(src: Pix): Pix {
-  return swap(
-    src,
-    [
-      [WARG_FUR, BONEW],
-      [WARG_RUFF, ICE],
-      [AMBER, GLOW],
-    ],
-    (p, i, k, from) => {
-      // the ribs show through: dark bars across the flank
-      const x = i % p.w,
-        y = Math.floor(i / p.w);
-      if (from === WARG_FUR && k > 0 && y >= 17 && y <= 22 && x % 3 === 0) p.px[i] = 0x1000000 | BONEW[k - 1];
-    },
-  );
-}
-
-/** The Wearer: the troll's hide gone corpse-grey, its hair a crust of rime, spikes of ice on the shoulders. */
-function wearerFrom(src: Pix, loll = 0): Pix {
-  // the head lolls as it walks, as if nobody inside is holding it up (the troll's head sits in rows 0–6, columns 10–21)
-  if (loll) {
-    // on a copy: the troll's frames are shared with the lair trolls
-    const head = src;
-    src = src.clone();
-    for (let y = 0; y <= 6; y++) for (let x = 10; x <= 21; x++) src.px[y * src.w + x] = 0;
-    for (let y = 0; y <= 6; y++)
-      for (let x = 10; x <= 21; x++) {
-        const v = head.px[y * head.w + x];
-        if (v) src.set(x + loll, y + (loll > 1 && y < 4 ? 1 : 0), v & 0xffffff);
-      }
-  }
-  let top = src.h;
-  for (let i = 0; i < src.px.length; i++) if (src.px[i] && TROLL_SKIN.includes(src.px[i] & 0xffffff)) top = Math.min(top, Math.floor(i / src.w));
-  const p = swap(
-    src,
-    [
-      [TROLL_SKIN, CORPSE],
-      [TROLL_HAIR, ICE],
-      [AMBER, GLOW],
-      // the club: a black, frost-dark bone (a pale one outshone the whole beast)
-      [R.wood, FROST],
-    ],
-    (q, i, k, from) => {
-      if (from !== TROLL_SKIN) return;
-      const x = i % q.w,
-        y = Math.floor(i / q.w);
-      // rime crusts the shoulders and back
-      // (thin, and off the head: a 45% crust over head and shoulders turned the troll's face into a white lump,
-      // and in blind tests the Wearer was a pale blob with a club)
-      if (y >= top + 5 && y < top + 9 && (x < 10 || x > 21) && hash2(x, y, 41) < 0.25) q.px[i] = 0x1000000 | ICE[Math.min(3, k + 1)];
-    },
-  );
-  // ice spikes rising from the shoulders: pale shards with a dark root
-  for (let x = 1; x < p.w - 1; x++) {
-    let y0 = -1;
-    for (let y = 0; y < p.h; y++)
-      if (p.px[y * p.w + x] && CORPSE.concat(ICE).includes(p.px[y * p.w + x] & 0xffffff)) {
-        y0 = y;
-        break;
-      }
-    if (y0 < 3 || y0 > top + 6 || (x >= 10 && x <= 21 && y0 < top + 6) || hash2(x, 3, 43) > 0.28) continue;
-    const h = 2 + Math.floor(hash2(x, 5, 47) * 3);
-    for (let j = 1; j <= h; j++) p.set(x, y0 - j, j === h ? 0x171717 : ICE[j === 1 ? 2 : 3]);
-  }
-  // the hide split down the chest, and in the split the wearer: a black hollow with two violet eyes (a pale
-  // troll alone read as a brute with a club, and nothing said it was worn)
-  for (let y = top + 8; y < top + 13; y++)
-    for (let x = 14; x < 18; x++) if (p.px[y * p.w + x]) p.set(x, y, x === 14 || x === 17 ? CORPSE[0] : HOLLOW[1]);
-  for (const x of [15, 16]) if (p.px[(top + 9) * p.w + x]) p.set(x, top + 9, GLOW[3]);
-  return p;
-}
-
-/** Cold Maw palette: pale flesh, bone plates, ice teeth, the dark gullet, violet eyes, team strap. */
-const MAW_MATS: Mats = { f: CORPSE, n: BONEW, i: ICE, q: HOLLOW, e: GLOW, t: R.team };
-const MAW_CELL = 30;
 
 /**
- * The Cold Maw: a low, wide crawling thing that is mostly mouth, on six spindly bone legs, plated
- * along the back with bone and ice. Its jaws gape wider to bite.
+ * The body pressed down onto its foot row (`k` of its height) and spread (`spread`), over a pool of dark blood the
+ * size of `pool` (0 for none); its legs give and it settles into the ground.
  */
-function mawFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
-  const W = MAW_CELL;
-  const d = new Doll(W, W);
-  const g = new Grid(W, W);
-  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
-  const swing = act === 'attack' ? Math.min(2, frame) : -1;
-  // (the maw held open even at rest: a slit of a mouth left a grey slab on legs, a beast or a table)
-  const gape = swing < 0 ? 2 : swing === 0 ? 3 : swing === 1 ? 5 : 4;
-  const lunge = swing === 2 ? 2 : 0;
-  const step = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
-  const by = 19 + bob;
-  if (view === 'side') {
-    // legs: three pairs, splayed, alternating with the walk
-    for (let i = 0; i < 3; i++) {
-      const x = 7 + i * 6 + lunge,
-        s = (i & 1 ? 1 : -1) * step;
-      g.line(x, by + 2, x - 2 + s, 27, 'n', 1.6, 1);
-      g.line(x + 2, by + 2, x + 3 - s, 28, 'n', 1.6, 1);
+function slump(src: Pix, foot: number, k: number, spread: number, pool: number): Pix {
+  const out = new Pix(src.w, src.h);
+  const { x0, x1 } = bounds(src);
+  const cx = (x0 + x1) / 2;
+  if (pool) {
+    const rx = ((x1 - x0) / 2) * pool;
+    out.ellipse(cx, foot - 0.5, rx, 1.6 + pool, (x, y, nx, ny) => (nx * nx + ny * ny > 0.6 && hash2(x, y, 3) < 0.4 ? null : BLOOD[ny < -0.2 ? 2 : nx > 0.3 ? 0 : 1]));
+  }
+  for (let y = 0; y <= foot; y++)
+    for (let x = 0; x < src.w; x++) {
+      const sy = Math.round(foot - (foot - y) / k),
+        sx = Math.round(cx + (x - cx) / spread);
+      if (sy < 0) continue;
+      const v = src.get(sx, sy);
+      if (v) out.px[y * out.w + x] = v;
     }
-    // a short tail at the back end, so the open maw can only be the front (with nothing behind, a blind test
-    // took the maw for a tail)
-    g.line(4 + lunge, by + 1, 1 + lunge, by + 3, 'f', 2, 1);
-    // the body: a hump of pale flesh, low and long, the mouth end swollen
-    g.ellipse(12 + lunge, by, 9, 5, 'f', 0.8, 3);
-    g.ellipse(21 + lunge, by + 1, 6, 5.5, 'f', 0.6, 5);
-    // bone plates along the spine, fewer toward the mouth
-    // (a low ridge of plates, not tall spikes: spikes above and legs below read as a caterpillar)
-    for (let x = 5; x <= 15; x += 4) g.line(x + lunge, by - 4, x - 1 + lunge, by - 5 - (x % 2), x === 9 ? 'i' : 'n', 2, 1);
-    // the team strap round the body
-    g.rect(12 + lunge, by - 4, 2, 9, 't');
-    // the mouth: the whole front end splits open, a dark gullet between rows of ice teeth
-    const mx = 19 + lunge,
-      my = by + 1;
-    // (bone lips round the gape and fangs pointing into it: ice teeth on the silhouette's own edge read as a
-    // dark smear, and the Maw as a boar or a badger)
-    for (let x = mx; x <= 28 + lunge; x++) {
-      const open = Math.min(2 + gape, Math.round(((x - mx) / 8) * (3 + gape)));
-      for (let y = my - open; y <= my + open; y++) g.set(x, y, 'q');
-      if (open < 1) continue;
-      g.set(x, my - open - 1, 'n');
-      g.set(x, my + open + 1, 'n');
-      if ((x - mx) % 2 === 1 && open >= 2) {
-        g.set(x, my - open, 'i');
-        g.set(x, my + open, 'i');
-        if (open >= 4) {
-          g.set(x, my - open + 1, 'i');
-          g.set(x, my + open - 1, 'i');
-        }
-      }
+  return out;
+}
+
+/** Hit, then the legs give, then it lies broken in its blood with chips of plate and ice about it. */
+function death(body: Pix, foot: number): Pix[] {
+  const last = tint(slump(body, foot, 0.4, 1.18, 1.1), 0.84);
+  const { x0, x1 } = bounds(body);
+  for (let i = 0; i < 6; i++) {
+    const x = Math.round(x0 - 2 + hash2(i, 1, 9) * (x1 - x0 + 4)),
+      y = foot - Math.floor(hash2(i, 2, 9) * 3);
+    if (!last.has(x, y)) last.set(x, y, i & 1 ? PLATE[2] : ICE[1]);
+  }
+  return [tint(body, 0.92, 14), slump(body, foot, 0.7, 1.06, 0.6), last];
+}
+
+/** A flyer struck down: hit, falling, crashed flat on the ground. */
+function crash(body: Pix, foot: number): Pix[] {
+  return [tint(body, 0.92, 14), downed(body, false, false, foot), tint(downed(body, true, false, foot), 0.84)];
+}
+
+/** A mound of turned earth crusted with rime, `w` across and `h` high at (cx, foot), with the team frill along its crest. */
+function mound(p: Pix, cx: number, foot: number, w: number, h: number, seed: number, breathe = 0) {
+  L(p, (l) => {
+    l.ellipse(cx, foot, w / 2, h + breathe, (x, y, nx, ny) => {
+      if (ny > 0.15) return null;
+      const lit = -nx * 0.45 - ny * 0.7;
+      const crust = hash2(x, y, seed) < 0.45 - ny * 0.4;
+      return crust ? tone(RIME, 0.45 + lit * 0.5, x, y) : tone(EARTH, 0.4 + lit * 0.6, x, y);
+    });
+    frill(l, [
+      [cx - Math.round(w * 0.18), foot - h - breathe],
+      [cx + Math.round(w * 0.18), foot - h - breathe],
+    ], 1);
+    // the Mouth looking out through the dirt
+    l.set(cx + Math.round(w * 0.22), foot - Math.round(h * 0.45), GLOW[3]);
+  });
+}
+
+/** A spray of earth and rime round a unit going down or coming up. */
+function spray(p: Pix, cx: number, foot: number, w: number, seed: number) {
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI * (0.1 + hash2(i, 0, seed) * 0.8);
+    const r = w / 2 + hash2(i, 1, seed) * 3;
+    const x = Math.round(cx - Math.cos(a) * r),
+      y = Math.round(foot - Math.sin(a) * r * 0.5);
+    p.set(x, y, i & 1 ? EARTH[2] : RIME[2]);
+  }
+}
+
+/** The common burrow: the body sinking into a ring of spray, then the mound (it breathes on the fourth frame). */
+function sinking(draw: Beast['draw'], foot: number, w: number, h: number) {
+  return (v: View, i: number) => {
+    const body = draw(v, 'walk', 0);
+    if (i < 2) {
+      const p = slump(body, foot + 1, i ? 0.3 : 0.6, 1, 0);
+      // only what is above the ground shows
+      for (let y = foot + 1; y < p.h; y++) for (let x = 0; x < p.w; x++) p.px[y * p.w + x] = 0;
+      if (i) mound(p, Math.round(p.w / 2), foot, w * 0.8, h - 1, 7);
+      spray(p, p.w / 2, foot, w, i + 3);
+      return p;
     }
-    g.set(mx - 1, my - 4, 'e');
-  } else {
-    const front = view === 'down';
-    // legs splay out either side
-    for (const sx of [-1, 1])
-      for (let i = 0; i < 3; i++) {
-        const s = (i & 1 ? 1 : -1) * step * sx;
-        g.line(15 + sx * (5 + i * 2), by + 1, 15 + sx * (9 + i * 3) + s, 27 - (i === 1 ? 0 : 1), 'n', 1.6, 1);
-      }
-    g.ellipse(15, by, 11, 6, 'f', 0.8, 3);
-    for (let x = 7; x <= 23; x += 3) g.line(x, by - 5, x + (x < 15 ? -1 : 1), by - 6 - (x % 2), x % 6 === 1 ? 'i' : 'n', 2, 1);
+    const p = new Pix(body.w, body.h);
+    mound(p, Math.round(p.w / 2), foot, w, h, 7, i === 3 ? 1 : 0);
+    return p;
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The Rimeling (melee): two to a larva; low, lean and quick, scythes held forward, ice spines swept back
+
+/** The Rimeling's scythe forelimb from the shoulder (sx, sy): 0 at guard, 1 reared, 2 slashing, 3 struck down. */
+function lingScythe(l: Pix, sx: number, sy: number, pose: number, s = 1) {
+  const c = [
+    [sx + 3 * s, sy - 2, sx + 5 * s, sy + 1],
+    [sx + 1 * s, sy - 5, sx + 4 * s, sy - 5],
+    [sx + 4 * s, sy - 1, sx + 7 * s, sy + 2],
+    [sx + 3 * s, sy + 2, sx + 5 * s, sy + 5],
+  ][pose];
+  blade(l, sx, sy, c[0], c[1], c[2], c[3], 1);
+}
+
+function rimeling(v: View, act: Act, i: number): Pix {
+  const p = new Pix(20, 20);
+  const walk = act === 'walk';
+  const st = walk ? [0, 1, 0, -1][i] : 0;
+  const bob = walk && i % 2 ? 1 : 0;
+  const pose = walk ? 0 : [1, 2, 3, 3][i];
+  const dx = walk ? 0 : [0, 1, 2, 1][i];
+  const foot = 17,
+    by = 11 + bob + (pose === 3 ? 1 : 0);
+  if (v === 'side') {
+    L(p, (l) => {
+      // far legs and the far scythe
+      limb(l, 6 + dx, by + 2, 4 + st + dx, by + 4, 1.4, 1.2, CHITIN, -0.2);
+      limb(l, 4 + st + dx, by + 4, 5 + st + dx, foot, 1.2, 1, CHITIN, -0.2);
+      limb(l, 11 + dx, by + 2, 12 - st + dx, foot, 1.4, 1, CHITIN, -0.2);
+      lingScythe(l, 12 + dx, by + 1, pose);
+    });
+    L(p, (l) => {
+      // the spines swept back off the shoulders, the Rimeling's wings
+      blade(l, 9 + dx, by, 7 + dx, by - 3, 3 + dx, by - 4, 1.1);
+      blade(l, 7 + dx, by, 5 + dx, by - 2, 2 + dx, by - 2, 0.9);
+    });
+    L(p, (l) => {
+      limb(l, 5 + dx, by + 1, 2 + dx, by + 3 - bob, 1.6, 0.8);
+      shell(l, 8.5 + dx, by + 1, 4.6, 2.3, { bands: 3, plate: 0.6, dir: -1 });
+      frill(l, [
+        [6 + dx, by - 1],
+        [10 + dx, by - 1],
+      ], 1);
+      // the head thrust low and forward, mandibles of ice, a violet pin
+      ball(l, 14 + dx, by + 2, 2.4, 1.8, CHITIN, 0.06);
+      l.set(16 + dx, by + 2, pose >= 2 ? HOLLOW : SINEW[2]);
+      l.set(16 + dx, by + 3, HOLLOW);
+      l.set(17 + dx, by + 1 + (pose >= 2 ? 0 : 1), ICE[3]);
+      l.set(17 + dx, by + 4, ICE[2]);
+      eye(l, 14 + dx, by + 1);
+    });
+    L(p, (l) => {
+      limb(l, 7 + dx, by + 2, 5 - st + dx, by + 4, 1.8, 1.4);
+      limb(l, 5 - st + dx, by + 4, 6 - st + dx, foot, 1.4, 1.1);
+      limb(l, 11 + dx, by + 2, 12 + st + dx, foot, 1.6, 1.1);
+      l.set(6 - st + dx, foot, ICE[2]);
+      l.set(12 + st + dx, foot, ICE[2]);
+      lingScythe(l, 13 + dx, by + 2, pose);
+    });
+    return p;
+  }
+  const cx = 10,
+    front = v === 'down';
+  L(p, (l) => {
+    for (const s of [-1, 1]) {
+      const k = s * st > 0 ? 1 : 0;
+      limb(l, cx + s * 3, by + 1, cx + s * (6 + k), foot, 1.4, 1, CHITIN, -0.1);
+      limb(l, cx + s * 2, by + 2, cx + s * (4 - k), foot, 1.4, 1, CHITIN, -0.15);
+    }
+    // the spines swept up and back off either shoulder
+    for (const s of [-1, 1]) blade(l, cx + s * 2, by, cx + s * 4, by - 3, cx + s * 6, by - 5, 1);
+  });
+  L(p, (l) => {
+    shell(l, cx, by + 0.5, 4, 2.6, { bands: 2, plate: front ? 0.5 : 0.65, dir: 0 });
+    frill(l, [
+      [cx - 2, by - 2],
+      [cx + 2, by - 2],
+    ], 1);
     if (front) {
-      // the mouth faces you: a wide dark gullet, teeth top and bottom, two violet pinpricks above
-      g.ellipse(15, by + 1, 6, 2 + gape * 0.8, 'q');
-      for (let x = 10; x <= 20; x += 2) {
-        g.set(x, by - 1 - Math.round(gape * 0.8), 'i');
-        g.set(x + 1, by + 3 + Math.round(gape * 0.8), 'i');
-      }
-      g.set(12, by - 4, 'e');
-      g.set(18, by - 4, 'e');
-      g.rect(8, by - 3, 2, 6, 't');
-    } else {
-      g.rect(14, by - 5, 2, 11, 't');
+      ball(l, cx, by + 3, 2.4, 1.8, CHITIN, 0.08);
+      l.rect(cx - 1, by + 4, 3, pose >= 2 ? 2 : 1, HOLLOW);
+      l.set(cx - 2, by + 5, ICE[2]);
+      l.set(cx + 2, by + 5, ICE[2]);
+      eye(l, cx - 1, by + 2);
+      eye(l, cx + 1, by + 2);
+    } else limb(l, cx, by + 2, cx + 1 - bob, by + 5, 1.4, 0.8);
+  });
+  L(p, (l) => {
+    // the scythes held either side, hooking in (struck down across the face)
+    for (const s of [-1, 1]) {
+      const sx = cx + s * 4,
+        sy = by + 1;
+      if (pose === 1) blade(l, sx, sy, sx + s * 1, sy - 5, sx - s * 1, sy - 6, 1);
+      else if (pose >= 2) blade(l, sx, sy, sx - s * 1, sy + 3, sx - s * 3, sy + 4, 1);
+      else blade(l, sx, sy, sx + s * 1, sy - 3, sx - s * 1, sy - 2, 1);
     }
-  }
-  d.put(g.part(), 0, 0, MAW_MATS, 1);
-  return d.render({ volume: true });
+  });
+  return p;
 }
 
-/** The Mouth's Hand palette: pale dead skin, ice-blue knuckles and nails, the dark seam of the palm, a violet eye in it. */
-const HAND_MATS: Mats = { f: BONEW, b: DEAD, n: ICE, q: HOLLOW, e: GLOW, t: R.team };
-const HAND_CELL = 40;
+// ---------------------------------------------------------------------------
+// The Drain (worker): hatched to cut the frost; a plated dome on four legs, two ice sickles raised, no face
+
+/** The Drain's sickle from (sx, sy): raised and hooked forward at rest; 1–3 the cutting stroke; 4 folded (sat). */
+function drainSickle(l: Pix, sx: number, sy: number, pose: number, s = 1) {
+  const c = [
+    [sx + 1 * s, sy - 5, sx + 4 * s, sy - 5],
+    [sx - 1 * s, sy - 6, sx + 2 * s, sy - 7],
+    [sx + 5 * s, sy - 2, sx + 7 * s, sy + 2],
+    [sx + 4 * s, sy + 2, sx + 5 * s, sy + 6],
+    [sx - 3 * s, sy - 1, sx - 6 * s, sy + 1],
+  ][pose];
+  blade(l, sx, sy, c[0], c[1], c[2], c[3], 1.1);
+}
+
+function drainBody(v: View, pose: number, st: number, bob: number, sit = false): Pix {
+  const p = new Pix(24, 24);
+  const foot = 21;
+  const by = 14 + bob + (sit ? 2 : 0) + (pose === 3 ? 1 : 0);
+  const legY = sit ? foot - 1 : foot;
+  if (v === 'side') {
+    L(p, (l) => {
+      limb(l, 9, by + 2, 7 - st, legY, 1.6, 1.1, CHITIN, -0.2);
+      limb(l, 14, by + 2, 15 + st, legY, 1.6, 1.1, CHITIN, -0.2);
+      drainSickle(l, 13, by - 3, sit ? 4 : pose);
+    });
+    // the abdomen dragging behind, segmented
+    L(p, (l) => shell(l, 6, by + 2, 4, 3, { bands: 3, plate: 0.55, dir: -1, bias: -0.06 }));
+    L(p, (l) => {
+      // the dome: a high plated carapace, the team frill along its ridge
+      shell(l, 11.5, by, 5, 4.2, { bands: 2, plate: 0.55, dir: -1 });
+      frill(l, [
+        [8, by - 3],
+        [11, by - 4],
+        [14, by - 3],
+      ], 2);
+    });
+    L(p, (l) => {
+      // the head low under the dome's lip: a hollow, a pin of violet, sinew mandibles
+      ball(l, 16.5, by + 2, 2.4, 2, CHITIN, 0.05);
+      l.rect(17, by + 3, 2, 1, HOLLOW);
+      l.set(18, by + 2, HOLLOW);
+      l.set(19, by + 3, SINEW[3]);
+      eye(l, 17, by + 1);
+    });
+    L(p, (l) => {
+      limb(l, 10, by + 3, 8 + st, legY, 1.9, 1.2);
+      limb(l, 13, by + 3, 12 - st, legY, 1.9, 1.2);
+      l.set(8 + st, legY, ICE[2]);
+      l.set(12 - st, legY, ICE[2]);
+      drainSickle(l, 15, by - 2, sit ? 4 : pose);
+    });
+    return p;
+  }
+  const cx = 12,
+    front = v === 'down';
+  L(p, (l) => {
+    for (const s of [-1, 1]) {
+      const k = s * st > 0 ? 1 : 0;
+      limb(l, cx + s * 4, by + 2, cx + s * (8 + k), legY, 1.8, 1.2, CHITIN, -0.1);
+      limb(l, cx + s * 2, by + 3, cx + s * (5 - k), legY, 1.8, 1.2, CHITIN, -0.15);
+    }
+  });
+  const sickles = (l: Pix) => {
+    for (const s of [-1, 1]) {
+      const sx = cx + s * 3,
+        sy = by - 3;
+      if (sit) blade(l, sx, sy, sx + s * 3, sy, sx + s * 5, sy + 2, 1.1);
+      else if (pose <= 1) blade(l, sx, sy, sx + s * 2, sy - 4 - pose, sx - s * 0, sy - 6 - pose, 1.1);
+      else blade(l, sx, sy, sx - s * 0, sy + 3, sx - s * 2, sy + 5 + (pose === 3 ? 1 : 0), 1.1);
+    }
+  };
+  if (!front) L(p, sickles);
+  L(p, (l) => {
+    if (!front) shell(l, cx, by + 3, 3.6, 2.6, { bands: 2, plate: 0.6, dir: 0, bias: -0.08 });
+    shell(l, cx, by, 5.4, 4, { bands: 2, plate: 0.55, dir: 0 });
+    frill(l, [
+      [cx - 3, by - 3],
+      [cx + 3, by - 3],
+    ], 2);
+  });
+  if (front) {
+    L(p, (l) => {
+      ball(l, cx, by + 3, 2.6, 2, CHITIN, 0.08);
+      l.rect(cx - 1, by + 4, 3, 1, HOLLOW);
+      l.set(cx - 2, by + 5, SINEW[3]);
+      l.set(cx + 2, by + 5, SINEW[3]);
+      eye(l, cx, by + 2);
+    });
+    L(p, sickles);
+  }
+  return p;
+}
+
+function drain(v: View, act: Act, i: number): Pix {
+  if (act === 'walk') return drainBody(v, 0, [0, 1, 0, -1][i], i % 2);
+  const p = drainBody(v, [1, 2, 3, 0][i], 0, 0);
+  // the stroke bites the frost: a chip of ice flies off the struck ground
+  if (i === 2) {
+    const x = v === 'side' ? 21 : 9;
+    p.set(x, 19, ICE[3]);
+    p.set(x + 1, 18, ICE[2]);
+    p.set(x - 1, 17, RIME[3]);
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// The Hydrolisk (ranged): an upright serpent with a frost hood
 
 /**
- * The Mouth's Hand: a great pale hand risen upright on its torn wrist, open, the fingers spread, dragging itself
- * over the rime. To take something it rears and closes into a fist. (It walked on its fingers, palm down, for
- * twenty-odd blind tests and was named a table, a spider, a llama or a camel in every one: five fingers up is
- * the one silhouette that says hand at any size.)
+ * The hood: a cowl of bone plate fanned from (x, y) between angles a0 and a1 out to `len`, ribbed in chitin, each rib
+ * tipped in ice, and the team membrane along its outer rim between the ribs. `back` shows its chitin underside.
  */
-function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+function cowl(l: Pix, x: number, y: number, a0: number, a1: number, n: number, len: number, back = false) {
+  const pts: [number, number][] = [[x, y]];
+  const tips: [number, number][] = [];
+  for (let k = 0; k < n; k++) {
+    const a = a0 + ((a1 - a0) * k) / (n - 1);
+    const ln = len * (0.86 + 0.14 * Math.sin((k / (n - 1)) * Math.PI));
+    tips.push([x + Math.cos(a) * ln, y + Math.sin(a) * ln]);
+    pts.push([x + Math.cos(a) * (ln - 1.2), y + Math.sin(a) * (ln - 1.2)]);
+  }
+  l.poly(pts, (px, py) => {
+    const d = Math.hypot(px + 0.5 - x, py + 0.5 - y) / len;
+    const lit = (x - px) * 0.05 + (y - py) * 0.07;
+    if (d > 0.72) return TEAM[d > 0.85 ? 2 : 3];
+    return back ? tone(CHITIN, 0.45 + lit, px, py) : tone(PLATE, 0.55 + lit - d * 0.25, px, py);
+  });
+  for (const [tx, ty] of tips) {
+    l.line(x, y, tx, ty, back ? CHITIN[0] : CHITIN[1]);
+    l.set(Math.round(tx), Math.round(ty), ICE[3]);
+  }
+}
+
+function hydrolisk(v: View, act: Act, i: number): Pix {
+  const p = new Pix(28, 28);
+  const foot = 25;
+  const sway = act === 'walk' ? [0, 1, 0, -1][i] : 0;
+  // to spit: the head drawn back with the hood flared, then thrown forward, the throat lit
+  const reach = act === 'walk' ? 0 : [-1, 2, 1, 0][i];
+  const flare = act === 'attack' && i < 2 ? 1 : 0;
+  const spit = act === 'attack' && (i === 1 || i === 2);
+  if (v === 'side') {
+    const nx = 15 + reach,
+      ny = 9 - flare;
+    L(p, (l) => cowl(l, nx - 1, ny + 1, Math.PI * (1.02 - flare * 0.06), Math.PI * 1.55, 4, 8 + flare));
+    L(p, (l) => {
+      // the coil on the ground behind, rippling as it slides
+      limb(l, 15, foot - 1, 9, foot - 1 - (sway > 0 ? 1 : 0), 5, 4, CHITIN, -0.05);
+      limb(l, 9, foot - 1 - (sway > 0 ? 1 : 0), 4, foot - 2 + sway, 4, 1.6, CHITIN, -0.08);
+      // reared up in an S, into the neck
+      limb(l, 14, foot - 1, 12 + sway * 0.5, 18, 5.6, 5);
+      limb(l, 12 + sway * 0.5, 18, nx - 1, ny + 3, 5, 3.6);
+      // a band of bone scutes down its front, a seam every other row
+      for (let y = ny + 4; y < foot - 1; y++) {
+        let x1 = -1;
+        for (let x = l.w - 1; x >= 0 && x1 < 0; x--) if (l.has(x, y)) x1 = x;
+        if (x1 < 0) continue;
+        for (const k of [1, 2]) l.set(x1 - k + 1, y, y % 3 === 0 ? CHITIN[1] : PLATE[k === 1 ? 2 : 3]);
+      }
+    });
+    L(p, (l) => {
+      for (const [x, y] of [[10, 14], [9, 18], [9, 22]] as const) blade(l, x + sway * 0.5, y, x - 2 + sway * 0.5, y - 1, x - 4 + sway * 0.5, y, 1);
+      // the head out in front of the hood, a slit of a mouth that opens to spit
+      ball(l, nx + 1.5, ny + 1, 2.7, 2.2, CHITIN, 0.05);
+      limb(l, nx + 2, ny + 1.5, nx + 5, ny + 2, 2.2, 1.6);
+      l.rect(nx + 3, ny + 2, 3, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
+      if (spit) l.set(nx + 5, ny + 2, GLOW[4]);
+      eye(l, nx + 2, ny);
+    });
+    // the scythe arms folded at the chest, thrown forward with the spit
+    L(p, (l) => (spit ? blade(l, nx - 1, ny + 6, nx + 3, ny + 5, nx + 6, ny + 7, 1.1) : blade(l, nx - 1, ny + 6, nx + 3, ny + 8, nx + 4, ny + 4, 1.1)));
+    return p;
+  }
+  const cx = 14 + sway,
+    front = v === 'down';
+  const hy = 9 - flare;
+  if (front) L(p, (l) => cowl(l, cx, hy + 2, Math.PI * (0.92 + flare * 0.04), Math.PI * (2.08 - flare * 0.04), 7, 7.5 + flare));
+  L(p, (l) => {
+    // the coil spread wide on the ground, the body rising out of it
+    ball(l, 14, foot - 1.5, 7, 2.6, CHITIN, -0.05);
+    limb(l, 14, foot - 2, cx, 17, 6, 6);
+    limb(l, cx, 17, cx, hy + 3, 6, 3.8);
+    if (front) for (let y = hy + 5; y < foot - 3; y++) l.rect(cx - 1, y, 2, 1, y % 2 ? CHITIN[1] : PLATE[y < 17 ? 3 : 2]);
+    else for (let y = hy + 6; y < foot - 3; y += 3) blade(l, cx, y, cx - 1, y - 1, cx - 2, y - 1, 0.8);
+  });
+  if (!front) L(p, (l) => cowl(l, cx, hy + 2, Math.PI * 0.95, Math.PI * 2.05, 7, 7 + flare, true));
+  if (front) {
+    L(p, (l) => {
+      ball(l, cx, hy + 2, 2.5, 2.6, CHITIN, 0.08);
+      eye(l, cx - 1, hy + 1);
+      eye(l, cx + 1, hy + 1);
+      l.rect(cx - 1, hy + 3, 3, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
+      if (spit) l.set(cx, hy + 3, GLOW[4]);
+    });
+    L(p, (l) => {
+      for (const s of [-1, 1]) (spit ? blade(l, cx + s * 3, 15, cx + s * 5, 18, cx + s * 4, 20, 1) : blade(l, cx + s * 3, 15, cx + s * 6, 17, cx + s * 6, 13, 1));
+    });
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// The Brineling (sapper): a round brine-ball, glowing, rolling on stubby legs
+
+function brineling(v: View, act: Act, i: number): Pix {
+  const p = new Pix(20, 20);
+  const foot = 17;
+  // it swells to burst
+  const swell = act === 'attack' ? [0, 1, 1, 2][i] : 0;
+  const roll = act === 'walk' ? i : 0;
+  const bob = act === 'walk' && i % 2 ? 1 : 0;
+  const cx = v === 'side' ? 9 : 10,
+    cy = 11 - swell * 0.5 + bob * 0.5;
+  const rx = 5.6 + swell,
+    ry = 5.2 + swell;
+  L(p, (l) => {
+    // stubby legs scrabbling under it
+    for (const [x, s] of [[-3, 1], [-1, -1], [2, 1], [4, -1]] as const) limb(l, cx + x, cy + 3, cx + x + (act === 'walk' ? s * [0, 1, 0, -1][i] : 0), foot, 1.4, 1, CHITIN, -0.15);
+  });
+  L(p, (l) => {
+    // the sac: cold brine, the Mouth's light pooled deep inside it and brighter as it swells
+    l.ellipse(cx, cy, rx, ry, (x, y, nx, ny) => {
+      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      const litv = 0.22 + 0.78 * Math.max(0, nx * -0.55 + ny * -0.62 + nz * 0.56);
+      const core = Math.max(0, 1 - Math.hypot(nx + 0.05, ny - 0.2) * 1.6);
+      if (core > 0.2) return tone(GLOW.slice(0, 4), 0.25 + core * 0.7 + swell * 0.1, x, y);
+      return tone(ICE, litv * 0.8, x, y);
+    });
+    l.set(Math.round(cx), Math.round(cy + 1), swell ? GLOW[4] : GLOW[3]);
+    // two plate bands across its crown, turning as it rolls
+    for (let y = Math.floor(cy - ry); y < cy - 1; y++)
+      for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+        if (!l.has(x, y)) continue;
+        const b = (x + roll * 2 + (y - cy) * 0.6) / 4;
+        const f = b - Math.floor(b);
+        if (f < 0.6) l.set(x, y, f < 0.12 ? CHITIN[1] : tone(PLATE, 0.8 - f * 0.5 - (y - cy + ry) * 0.05, x, y));
+      }
+    frill(l, [
+      [cx - 2, Math.round(cy - ry) + 1],
+      [cx + 2, Math.round(cy - ry) + 1],
+    ], 1);
+    l.set(Math.round(cx - rx * 0.5), Math.round(cy - ry * 0.3), ICE[3]);
+  });
+  if (v !== 'up')
+    L(p, (l) => {
+      // a small chitin face low at the front, all mouth
+      const fx = v === 'side' ? cx + rx - 1.5 : cx,
+        fy = cy + ry - 2.5;
+      ball(l, fx, fy, 2.2, 1.7, CHITIN, 0.05);
+      l.set(Math.round(fx) + (v === 'side' ? 1 : 0), Math.round(fy) + 1, HOLLOW);
+      eye(l, Math.round(fx) - (v === 'side' ? 0 : 1), Math.round(fy) - 1);
+      if (v !== 'side') eye(l, Math.round(fx) + 1, Math.round(fy) - 1);
+    });
+  return p;
+}
+
+/** The Brineling dies by bursting: a splash of brine and violet light, then a stain. */
+function brineBurst(body: Pix, foot: number): Pix[] {
+  const pop = new Pix(body.w, body.h);
+  const cx = body.w / 2;
+  // a ragged splash: one body of brine flung out in tongues, the light at its heart
+  pop.ellipse(cx, 11, 8, 6, (x, y, nx, ny) => {
+    const a = Math.atan2(ny, nx);
+    const r = Math.hypot(nx, ny);
+    const reach = 0.45 + 0.55 * hash2(Math.round(a * 4), 0, 5);
+    if (r > reach) return null;
+    return r < 0.25 ? GLOW[3] : r < 0.4 ? GLOW[2] : hash2(x, y, 6) < 0.5 ? ICE[2] : ICE[1];
+  });
+  pop.set(Math.round(cx), 11, GLOW[4]);
+  const stain = new Pix(body.w, body.h);
+  stain.ellipse(cx, foot - 0.5, 6, 1.8, (x, y, nx) => (hash2(x, y, 2) < 0.3 ? null : nx < 0 ? ICE[0] : CHITIN[2]));
+  for (const [x, c] of [[-3, PLATE[2]], [2, CHITIN[3]], [4, PLATE[1]]] as const) stain.set(cx + x, foot - 1, c);
+  return [tint(body, 1, 40), pop, stain];
+}
+// ---------------------------------------------------------------------------
+// The Lurcher (cavalry): long, low and spined; it strikes only from under the ground
+
+function lurcherBody(v: View, st: number, bob: number, flare: number): Pix {
+  const p = new Pix(34, 34);
+  const foot = 30,
+    by = 24 + bob;
+  // the spines along its back, raked back at rest; flared forward and up to strike
+  const spine = (l: Pix, x: number, y: number, k: number, s = 1) => blade(l, x, y, x - s * (2 - flare * 2), y - 6 - flare, x - s * (5 - flare * 4), y - 8 - flare * 2 + k, 1.6);
+  if (v === 'side') {
+    L(p, (l) => {
+      for (const [x, s] of [[10, 1], [16, -1], [22, 1]] as const) {
+        const k = s * st;
+        limb(l, x, by + 2, x - 2 + k, by + 4, 1.6, 1.4, CHITIN, -0.2);
+        limb(l, x - 2 + k, by + 4, x - 1 + k, foot, 1.4, 1.1, CHITIN, -0.2);
+      }
+    });
+    L(p, (l) => {
+      spine(l, 10, by - 2, 1);
+      spine(l, 16, by - 3, 0);
+      spine(l, 21, by - 2, 2);
+    });
+    L(p, (l) => {
+      limb(l, 6, by + 1, 2, by + 3 - bob, 2.4, 1);
+      shell(l, 10, by + 1, 5, 3.1, { bands: 2, plate: 0.6, dir: -1, bias: -0.04 });
+      shell(l, 15.5, by, 5, 3.5, { bands: 2, plate: 0.6, dir: -1 });
+      shell(l, 21, by + 1, 4.5, 3.1, { bands: 2, plate: 0.6, dir: -1 });
+      frill(l, [
+        [7, by - 2],
+        [12, by - 3],
+        [18, by - 3],
+        [23, by - 2],
+      ], 1);
+      // the head low at the front, ice mandibles either side of a dark mouth
+      ball(l, 26, by + 2, 2.6, 2, CHITIN, 0.06);
+      l.set(28, by + 2, HOLLOW);
+      eye(l, 26, by + 1);
+    });
+    L(p, (l) => {
+      blade(l, 27, by + 1, 29, by, 30, by + 2, 0.9);
+      blade(l, 27, by + 3, 29, by + 4, 30, by + 3, 0.9);
+      for (const [x, s] of [[11, -1], [17, 1], [23, -1]] as const) {
+        const k = s * st;
+        limb(l, x, by + 3, x - 2 + k, by + 5, 1.8, 1.5);
+        limb(l, x - 2 + k, by + 5, x - 1 + k, foot, 1.5, 1.2);
+        l.set(x - 1 + k, foot, ICE[2]);
+      }
+    });
+    return p;
+  }
+  const cx = 17,
+    front = v === 'down';
+  L(p, (l) => {
+    for (const s of [-1, 1])
+      for (let k = 0; k < 3; k++) {
+        const w = 4 + k * 2,
+          d = s * st * (k === 1 ? -1 : 1) > 0 ? 1 : 0;
+        limb(l, cx + s * 3, by + 1 - k, cx + s * (w + 2), by + 3 - k, 1.6, 1.4, CHITIN, -0.1 - k * 0.05);
+        limb(l, cx + s * (w + 2), by + 3 - k, cx + s * (w + 3 + d), foot - k, 1.4, 1.1, CHITIN, -0.1 - k * 0.05);
+      }
+  });
+  L(p, (l) => {
+    for (const [x, k] of [[-4, 1], [0, 0], [4, 1]] as const) blade(l, cx + x, by - 2, cx + x * 1.6, by - 8 - flare * 2 + k, cx + x * 2.4, by - 10 - flare * 3 + k, 1.6);
+  });
+  L(p, (l) => {
+    if (!front) shell(l, cx, by + 2, 4.5, 3, { bands: 2, plate: 0.6, dir: 0, bias: -0.06 });
+    shell(l, cx, by - 0.5, 6, 3.6, { bands: 2, plate: 0.55, dir: 0 });
+    frill(l, [
+      [cx - 3, by - 3],
+      [cx + 3, by - 3],
+    ], 1);
+    if (front) {
+      ball(l, cx, by + 2.5, 2.8, 2, CHITIN, 0.08);
+      l.rect(cx - 1, by + 3, 3, 1, HOLLOW);
+      eye(l, cx - 1, by + 2);
+      eye(l, cx + 1, by + 2);
+      for (const s of [-1, 1]) blade(l, cx + s * 2, by + 3, cx + s * 3, by + 5, cx + s * 1, by + 6, 0.9);
+    } else limb(l, cx, by + 3, cx + 1, by + 6 - bob, 2, 1);
+  });
+  return p;
+}
+
+function lurcher(v: View, act: Act, i: number): Pix {
+  return act === 'walk' ? lurcherBody(v, [0, 1, 0, -1][i], i % 2, 0) : lurcherBody(v, 0, 0, [0, 1, 1, 0][i]);
+}
+
+/** The Lurcher dug in: a long mound with its spines raked back out of it and its frill along the crest; it strikes by thrusting them up. */
+function lurcherBurrow(v: View, i: number): Pix {
+  if (i < 2) return sinking(lurcher, 30, 22, 4)(v, i);
+  const p = new Pix(34, 34);
+  const foot = 30,
+    cx = 17,
+    strike = i === 3;
+  L(p, (l) => {
+    const xs = v === 'side' ? [10, 16, 22] : [12, 17, 22];
+    xs.forEach((x, k) => {
+      const lean = v === 'side' ? 1 : x < cx ? 1 : x > cx ? -1 : 0;
+      if (strike) blade(l, x, foot - 3, x - lean, foot - 10, x - lean * 2, foot - 14 + (k & 1), 1.6);
+      else blade(l, x, foot - 3, x - lean * 3, foot - 7, x - lean * 6, foot - 8 + (k & 1), 1.5);
+    });
+  });
+  mound(p, cx, foot, 24, 5, 11, 0);
+  if (strike) {
+    p.set(cx - 5, foot - 2, GLOW[4]);
+    spray(p, cx, foot, 22, 5);
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// The Cold Maw (siege): a hatched crawling jaw that eats buildings
+
+function coldMaw(v: View, act: Act, i: number): Pix {
+  const p = new Pix(38, 38);
+  const foot = 34;
+  const walk = act === 'walk';
+  const st = walk ? [0, 1, 0, -1][i] : 0;
+  const bob = walk && i % 2 ? 1 : 0;
+  // the jaws hang open even at rest (a shut mouth on legs read as a slab); wide, snapped, chewing to bite
+  const gape = walk ? 3 : [5, 8, 0, 2][i];
+  const dx = walk ? 0 : [0, -1, 2, 1][i];
+  const by = 22 + bob;
+  /** A crawling leg: up and out to a knee, then down to an ice claw. */
+  const leg = (l: Pix, x: number, y: number, k: number, d: number, bias = 0) => {
+    limb(l, x, y, x + k, y - 2, 3.4, 3, CHITIN, bias);
+    limb(l, x + k, y - 2, x + d, foot, 3, 2, CHITIN, bias - 0.05);
+    l.set(Math.round(x + d), foot, ICE[2]);
+  };
+  if (v === 'side') {
+    const jx = 21 + dx;
+    L(p, (l) => {
+      leg(l, 9, by + 4, -3, -2 - st, -0.22);
+      leg(l, 19 + dx, by + 6, 2, 3 + st, -0.22);
+    });
+    L(p, (l) => {
+      // the body behind the head: a short plated hump, a stub of tail, spines laid flat along it
+      for (const x of [5, 9]) blade(l, x, by - 2, x - 3, by - 4, x - 6, by - 4, 1.2);
+      shell(l, 9, by + 1, 6.5, 5, { bands: 3, plate: 0.38, dir: -1, bias: -0.06 });
+    });
+    L(p, (l) => {
+      // the lower jaw, hinged far back and dropping as it gapes, a sinew lip along it
+      const ly = by + 6 + gape * 0.45;
+      shell(l, jx + 1, ly, 10, 3.2, { bands: 3, plate: 0.2, dir: -1, bias: -0.05 });
+      for (let x = jx - 6; x <= jx + 9; x++) if (l.has(x, Math.round(ly - 3))) l.set(x, Math.round(ly - 3), SINEW[2]);
+    });
+    L(p, (l) => {
+      // the gullet: black at the lips, the Mouth's light deep in the throat; fangs of ice top and bottom
+      const my = by + 3.5 + gape * 0.15;
+      l.ellipse(jx + 1, my, 10, 0.8 + gape * 0.55, (x, y, nx) => (nx < -0.3 ? tone(GLOW.slice(0, 4), 0.95 + nx * 0.6, x, y) : HOLLOW));
+      const top = Math.round(my - 0.8 - gape * 0.5),
+        bot = Math.round(my + 0.8 + gape * 0.5);
+      for (let x = jx - 3; x <= jx + 9; x += 2) {
+        l.set(x, top, ICE[3]);
+        l.set(x, top + 1, ICE[1]);
+        l.set(x + 1, bot, ICE[2]);
+        if (gape > 3) l.set(x + 1, bot - 1, ICE[1]);
+      }
+    });
+    L(p, (l) => {
+      // the brow: a great plated dome over the mouth, its front edge a lip of bone
+      const ty = by - gape * 0.35;
+      shell(l, jx, ty, 10, 4.6, { bands: 4, plate: 0.4, dir: -1 });
+      limb(l, jx - 3, ty + 3.5, jx + 9, ty + 3, 1.8, 1.4, PLATE, 0.05);
+      frill(l, [
+        [jx - 7, Math.round(ty - 3)],
+        [jx - 1, Math.round(ty - 4)],
+        [jx + 5, Math.round(ty - 3)],
+      ], 2);
+      eye(l, jx + 6, Math.round(ty - 1));
+      eye(l, jx + 3, Math.round(ty - 2));
+    });
+    L(p, (l) => {
+      leg(l, 12, by + 5, -3, -2 + st);
+      leg(l, 22 + dx, by + 7, 3, 4 - st);
+    });
+    if (act === 'attack' && i === 2) for (const [x, y] of [[jx + 12, by + 2], [jx + 13, by + 5], [jx + 11, by]]) p.set(x, y, ICE[3]);
+    return p;
+  }
+  const cx = 19,
+    front = v === 'down';
+  L(p, (l) => {
+    for (const s of [-1, 1]) {
+      const d = s * st > 0 ? 1 : 0;
+      leg(l, cx + s * 7, by + 3, s * 4, s * (8 + d), -0.15);
+      leg(l, cx + s * 5, by + 6, s * 3, s * (5 - d), -0.05);
+    }
+  });
+  if (!front)
+    L(p, (l) => {
+      for (const s of [-1, 1]) blade(l, cx + s * 3, by - 3, cx + s * 6, by - 5, cx + s * 8, by - 5, 1.2);
+    });
+  L(p, (l) => {
+    if (front) shell(l, cx, by + 7 + gape * 0.5, 10, 3, { bands: 2, plate: 0.2, dir: 0, bias: -0.05 });
+    else shell(l, cx, by + 3, 7, 4.5, { bands: 3, plate: 0.38, dir: 0, bias: -0.06 });
+  });
+  L(p, (l) => {
+    shell(l, cx, by - (front ? gape * 0.3 : 0), 11, 5.5, { bands: 3, plate: 0.4, dir: 0 });
+    frill(l, [
+      [cx - 4, Math.round(by - 5 - (front ? gape * 0.3 : 0))],
+      [cx + 4, Math.round(by - 5 - (front ? gape * 0.3 : 0))],
+    ], 2);
+  });
+  if (front)
+    L(p, (l) => {
+      // the maw facing you: a wide gullet, its throat lit, ringed in ice fangs and a sinew lip
+      const my = by + 4;
+      const ry = 1.4 + gape * 0.7;
+      l.ellipse(cx, my, 9, ry, (x, y, nx, ny) => {
+        const r = Math.hypot(nx, ny);
+        return r > 0.86 ? SINEW[2] : r < 0.45 ? tone(GLOW.slice(0, 4), 0.95 - r, x, y) : HOLLOW;
+      });
+      for (let x = cx - 7; x <= cx + 7; x += 2) {
+        const e = Math.sqrt(Math.max(0, 1 - ((x - cx) / 9) ** 2));
+        l.set(x, Math.round(my - ry * e) + 1, ICE[3]);
+        l.set(x + 1, Math.round(my + ry * e) - 1, ICE[2]);
+      }
+      eye(l, cx - 3, Math.round(by - 2 - gape * 0.3));
+      eye(l, cx + 3, Math.round(by - 2 - gape * 0.3));
+    });
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// The Glacialisk (wearer): a hatched hulk under plate, two great tusks of ice and bone
+
+function glacialisk(v: View, act: Act, i: number): Pix {
+  const p = new Pix(42, 42);
+  const foot = 38;
+  const walk = act === 'walk';
+  const st = walk ? [0, 1, 0, -1][i] : 0;
+  const bob = walk && i % 2 ? 1 : 0;
+  // the tusks: carried low and forward; to strike the head goes down, then sweeps up and through
+  const sw = walk ? 0 : [1, 2, 3, 0][i];
+  const by = 22 + bob;
+  /** A great tusk from the jaw at (x, y): forward, then hooking up; `s` the side it sweeps to. */
+  const tusk = (l: Pix, x: number, y: number, s: number, w = 2.6) => {
+    const t = [
+      [x + s * 7, y + 2, x + s * 9, y - 7],
+      [x + s * 6, y + 4, x + s * 10, y + 4],
+      [x + s * 4, y - 5, x + s * 3, y - 13],
+      [x + s * 8, y + 3, x + s * 11, y - 2],
+    ][sw];
+    blade(l, x, y, t[0], t[1], t[2], t[3], w, true);
+  };
+  /** A pillar of a leg with a knee and a splay of ice claws. */
+  const leg = (l: Pix, x: number, y: number, k: number, d: number, bias = 0) => {
+    limb(l, x, y, x + k, y + 7, 5.4, 4.6, CHITIN, bias);
+    limb(l, x + k, y + 7, x + d, foot, 4.6, 3.8, CHITIN, bias - 0.05);
+    for (const t of [-1, 0, 1]) l.set(Math.round(x + d) + t * 2, foot, ICE[t ? 1 : 2]);
+  };
+  if (v === 'side') {
+    const hx = 31,
+      hy = by + 7 + (sw === 1 ? 1 : 0) - (sw === 2 ? 1 : 0);
+    L(p, (l) => {
+      leg(l, 10, by + 3, -1, -st, -0.22);
+      leg(l, 24, by + 3, 1, 1 + st, -0.22);
+      tusk(l, hx + 1, hy, 1, 2);
+    });
+    L(p, (l) => {
+      // a ridge of spines raked back off the hump, the tail a short club
+      for (const [x, y] of [[13, by - 6], [18, by - 8], [23, by - 7]] as const) blade(l, x, y, x - 3, y - 4, x - 6, y - 5, 1.6);
+      limb(l, 7, by + 2, 2, by + 6 - bob, 4, 2);
+      // the hulk: a long low back under plate, the shoulders heaved up over the head
+      shell(l, 15, by + 1, 10, 7, { bands: 4, plate: 0.38, dir: -1, bias: -0.04 });
+      shell(l, 23.5, by, 6.5, 7.5, { bands: 2, plate: 0.42, dir: -1 });
+      frill(l, [
+        [9, by - 5],
+        [15, by - 6],
+        [21, by - 7],
+        [27, by - 5],
+      ], 2);
+    });
+    L(p, (l) => {
+      // the head slung low and forward of the shoulders: dark, eyeless but for one pin, a slit of a mouth
+      ball(l, hx, hy, 4.4, 3.6, CHITIN, 0.06);
+      limb(l, hx + 1, hy - 2.5, hx + 4, hy - 1.5, 2.4, 1.6, PLATE, 0.02);
+      l.rect(hx + 1, hy + 1, 4, 1, HOLLOW);
+      eye(l, hx + 2, hy - 1);
+    });
+    L(p, (l) => {
+      leg(l, 13, by + 4, -1, st);
+      leg(l, 26, by + 4, 1, 2 - st);
+      tusk(l, hx + 2, hy + 1, 1);
+    });
+    return p;
+  }
+  const cx = 21,
+    front = v === 'down';
+  L(p, (l) => {
+    for (const s of [-1, 1]) {
+      const d = s * st > 0 ? 1 : 0;
+      leg(l, cx + s * 9, by + 2, s, s * (2 + d), -0.18);
+      leg(l, cx + s * 5, by + 5, 0, s * (1 - d), -0.05);
+    }
+  });
+  L(p, (l) => {
+    for (const x of [-5, 0, 5]) blade(l, cx + x, by - 6, cx + x * 1.4, by - 11, cx + x * 2, by - 13, 1.6);
+    shell(l, cx, by, 12, 8, { bands: 3, plate: 0.38, dir: 0, bias: -0.04 });
+    frill(l, [
+      [cx - 5, by - 7],
+      [cx + 5, by - 7],
+    ], 2);
+    if (!front) limb(l, cx, by + 6, cx + 1, by + 10 - bob, 4, 2);
+  });
+  if (front)
+    L(p, (l) => {
+      const hy = by + 6 + (sw === 1 ? 1 : 0);
+      ball(l, cx, hy, 4.6, 3.6, CHITIN, 0.08);
+      limb(l, cx - 3, hy - 2.5, cx + 3, hy - 2.5, 2.4, 2.4, PLATE, 0.04);
+      l.rect(cx - 2, hy + 1, 5, 1, HOLLOW);
+      eye(l, cx - 2, hy - 1);
+      eye(l, cx + 2, hy - 1);
+      for (const s of [-1, 1]) {
+        const t = [
+          [cx + s * 9, hy + 2, cx + s * 10, hy - 8],
+          [cx + s * 6, hy + 5, cx + s * 4, hy + 6],
+          [cx + s * 10, hy - 4, cx + s * 9, hy - 14],
+          [cx + s * 10, hy + 3, cx + s * 12, hy - 4],
+        ][sw];
+        blade(l, cx + s * 3, hy + 1, t[0], t[1], t[2], t[3], 2.4, true);
+      }
+    });
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// The Mutelisk (air): a silent winged eel
+
+function mutelisk(v: View, act: Act, i: number): Pix {
+  const p = new Pix(36, 36);
+  // the wingbeat: up, level, down, level; it opens its mouth on the glaive's throw
+  const beat = act === 'walk' ? i : 1;
+  const spit = act === 'attack' && (i === 1 || i === 2);
+  const lift = [0, 1, 2, 1][beat];
+  const wy = [-11, -4, 7, -4][beat];
+  const wing = (l: Pix, sx: number, sy: number, s: number, far: boolean) => {
+    // a membrane of sinew on three struts of chitin, its trailing edge ragged
+    const tip: [number, number] = [sx + s * (far ? 10 : 13), sy + wy * (far ? 0.8 : 1)];
+    const mid: [number, number] = [sx + s * (far ? 6 : 8), sy + wy * 0.6 - 1];
+    const back: [number, number] = [sx - (v === 'side' ? 6 : 0) + (v === 'side' ? 0 : s * 3), sy + 3];
+    l.poly([[sx, sy], mid, tip, [tip[0] - s * 2, tip[1] + 3], [mid[0] - s * 1, mid[1] + 4], back], (x, y) => (hash2(x, y, 4) < 0.08 ? null : tone(SINEW, far ? 0.35 : 0.55 - (y - sy) * 0.02, x, y)));
+    limb(l, sx, sy, mid[0], mid[1], 1.6, 1.2, CHITIN, far ? -0.2 : 0);
+    limb(l, mid[0], mid[1], tip[0], tip[1], 1.2, 0.8, CHITIN, far ? -0.2 : 0);
+    limb(l, mid[0], mid[1], mid[0] - s * 1, mid[1] + 4, 1, 0.8, CHITIN, -0.1);
+    l.set(Math.round(tip[0]), Math.round(tip[1]), ICE[3]);
+  };
+  if (v === 'side') {
+    const y0 = 16 + lift;
+    L(p, (l) => wing(l, 17, y0 - 1, -1, true));
+    L(p, (l) => {
+      // the eel: a long undulating body from the barbed tail to the head
+      const pts: [number, number][] = [];
+      for (let k = 0; k <= 10; k++) {
+        const x = 3 + k * 2.3;
+        pts.push([x, y0 + 2 + Math.sin(k * 0.8 + beat * 1.5) * 1.6 * (1 - k / 12)]);
+      }
+      for (let k = 0; k < pts.length - 1; k++) limb(l, pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], 1 + k * 0.38, 1.38 + k * 0.38, CHITIN, k > 6 ? 0.04 : -0.04);
+      for (let k = 3; k < 10; k += 2) l.set(Math.round(pts[k][0]), Math.round(pts[k][1] - (0.6 + k * 0.19)), PLATE[3]);
+      frill(l, [
+        [pts[4][0], pts[4][1] - 2],
+        [pts[8][0], pts[8][1] - 3],
+      ], 1);
+      blade(l, 4, pts[0][1], 1, pts[0][1] - 1, 0, pts[0][1] + 2, 1);
+      ball(l, 28, y0, 2.8, 2.2, CHITIN, 0.06);
+      l.rect(29, y0 + 1, 2, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
+      if (spit) l.set(30, y0 + 1, GLOW[4]);
+      eye(l, 29, y0 - 1);
+    });
+    L(p, (l) => wing(l, 19, y0, -1, false));
+    return p;
+  }
+  const cx = 18,
+    front = v === 'down',
+    y0 = 14 + lift;
+  L(p, (l) => {
+    // the tail hanging under it, curling
+    limb(l, cx, y0 + 2, cx + 1, y0 + 9, 3, 2);
+    limb(l, cx + 1, y0 + 9, cx + 3 - (beat & 1), y0 + 13, 2, 1);
+    blade(l, cx + 3 - (beat & 1), y0 + 13, cx + 4, y0 + 15, cx + 2, y0 + 16, 0.9);
+  });
+  L(p, (l) => {
+    for (const s of [-1, 1]) wing(l, cx + s * 2, y0, s, false);
+  });
+  L(p, (l) => {
+    shell(l, cx, y0 + 1, 3.6, 3.4, { bands: 2, plate: front ? 0.3 : 0.6, dir: 0 });
+    frill(l, [
+      [cx - 1, y0 - 2],
+      [cx + 1, y0 - 2],
+    ], 1);
+    if (front) {
+      l.rect(cx - 1, y0 + 2, 3, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
+      if (spit) l.set(cx, y0 + 2, GLOW[4]);
+      eye(l, cx - 1, y0);
+      eye(l, cx + 1, y0);
+    }
+  });
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// The Overlorn (scout) and the Oversneer it morphs into: a floating sac that carries the swarm's supply
+
+function overlorn(v: View, i: number, seer = false): Pix {
+  const W = 40;
+  const p = new Pix(W, W);
+  const by = 15 + [0, 0, 1, 1, 1, 1, 0, 0][i % 8];
+  const sw = (k: number) => Math.round(Math.sin(((i + k * 1.7) / 8) * Math.PI * 2) * 1.2);
+  const tendril = (l: Pix, x: number, y: number, len: number, drift: number, s: number) => {
+    const mx = x + drift / 2 - s,
+      my = y + len * 0.55;
+    limb(l, x, y, mx, my, 2.2, 1.6, CHITIN, -0.1);
+    limb(l, mx, my, x + drift + s, y + len, 1.6, 0.8, CHITIN, -0.15);
+  };
+  const sac = (l: Pix, cx: number, cy: number, rx: number, ry: number) =>
+    l.ellipse(cx, cy, rx, ry, (x, y, nx, ny) => {
+      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      const litv = 0.22 + 0.78 * Math.max(0, nx * -0.55 + ny * -0.62 + nz * 0.56);
+      // veins showing through the swollen sinew
+      return Math.abs(Math.sin(nx * 7 + ny * 3)) < 0.14 ? SINEW[2] : ny > 0.45 ? tone(SINEW, litv + 0.15, x, y) : tone(CHITIN, litv + 0.12, x, y);
+    });
+  const stalk = (l: Pix, x: number, y: number) => {
+    // the Oversneer's eye: a stalk rising off the cap, a great violet eye on it
+    limb(l, x, y, x + 1, y - 7, 2, 1.4, CHITIN);
+    ball(l, x + 1, y - 9, 2.6, 2.4, PLATE, 0.05);
+    l.ellipse(x + 1.5, y - 9, 1.6, 1.5, GLOW[2]);
+    l.set(Math.round(x + 1), y - 10, GLOW[4]);
+    l.set(Math.round(x + 2), y - 9, HOLLOW);
+  };
+  if (v === 'side') {
+    L(p, (l) => {
+      for (const [x, len] of [[11, 8], [16, 12], [21, 9], [25, 6]] as const) tendril(l, x, by + 7, len, -2, sw(x));
+    });
+    L(p, (l) => {
+      sac(l, 18, by + 3, 11, 8);
+      sac(l, 24, by + 6, 6.5, 5.5);
+      // the face at the front: a hollow with a violet eye in it
+      l.ellipse(28.5, by + 5, 2.4, 2.6, HOLLOW);
+      eye(l, 29, by + 4, seer);
+    });
+    L(p, (l) => {
+      // the plated cap over its back, two stubby flaps, the team frill along its ridge
+      shell(l, 17, by - 1, 10.5, 5, { bands: 4, plate: 0.5, dir: -1 });
+      limb(l, 12, by - 1, 5, by - 4 - (i % 8 > 3 ? 1 : 0), 4, 1.6, PLATE, -0.05);
+      frill(l, [
+        [10, by - 5],
+        [17, by - 6],
+        [24, by - 4],
+      ], 2);
+      if (seer) stalk(l, 20, by - 5);
+    });
+    return p;
+  }
+  const cx = 20,
+    front = v === 'down';
+  L(p, (l) => {
+    for (const [x, len] of [[-7, 7], [-3, 12], [2, 9], [6, 11]] as const) tendril(l, cx + x, by + 9, len, 0, sw(x + 9));
+  });
+  L(p, (l) => {
+    sac(l, cx, by + 4, 12, 7.5);
+    sac(l, cx - 7, by + 7, 6.5, 5);
+    sac(l, cx + 7, by + 7, 6.5, 5);
+    if (front) {
+      l.ellipse(cx, by + 6, 3.8, 2.6, HOLLOW);
+      eye(l, cx - 2, by + 5, seer);
+      eye(l, cx + 1, by + 5, seer);
+    }
+  });
+  L(p, (l) => {
+    shell(l, cx, by - 1, 11, 5, { bands: 3, plate: 0.6, dir: 0 });
+    for (const s of [-1, 1]) limb(l, cx + s * 9, by, cx + s * 16, by - 3 - (i % 8 > 3 ? 1 : 0), 4, 1.6, PLATE, -0.05);
+    frill(l, [
+      [cx - 5, by - 5],
+      [cx + 5, by - 5],
+    ], 2);
+    if (seer) stalk(l, cx - 1, by - 5);
+  });
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// Hild, Queen of Shards (`hild`): the champion; carapace and shards of ice, an icicle crown, a prowl
+
+function hild(v: View, act: Act, i: number): Pix {
+  const p = new Pix(34, 34);
+  const foot = 31;
+  const walk = act === 'walk';
+  const st = walk ? [0, 1, 0, -1][i] : 0;
+  const bob = walk && i % 2 ? 1 : 0;
+  // the blade arm: low at guard; raised, slashing through, struck down
+  const sw = walk ? 0 : [1, 2, 3, 0][i];
+  const hy = 9 + bob;
+  const shards = (l: Pix, cx: number, s: number, n: number) => {
+    // the shards fanned off her back like folded wings, team membranes slung between them
+    const tips: [number, number][] = [];
+    for (let k = 0; k < n; k++) {
+      const a = -Math.PI / 2 - s * (0.35 + k * 0.32);
+      tips.push([cx + Math.cos(a) * (11 - k * 1.5), hy + 5 + Math.sin(a) * (11 - k * 1.5)]);
+    }
+    for (let k = 0; k < n - 1; k++) membrane(l, tips[k][0], tips[k][1] + 2, tips[k + 1][0], tips[k + 1][1] + 2, 3, 13 + k);
+    for (const [tx, ty] of tips) blade(l, cx, hy + 5, (cx + tx) / 2 + s, (hy + 5 + ty) / 2, tx, ty, 1.6);
+  };
+  const crown = (l: Pix, x: number, y: number, side: boolean) => {
+    // the icicle crown: her one tall vertical
+    for (const [dx, h] of side ? ([[-2, 4], [0, 7], [2, 5]] as const) : ([[-3, 4], [0, 7], [3, 4], [-1.5, 5], [1.5, 5]] as const)) blade(l, x + dx, y, x + dx * 1.2, y - h / 2, x + dx * 1.6, y - h, 0.8);
+  };
+  if (v === 'side') {
+    const ax = 18,
+      ay = hy + 6;
+    const arm = (l: Pix, far: boolean) => {
+      const o = far ? -2 : 0;
+      const e: [number, number] = [
+        [ax + 3 + o, ay + 4],
+        [ax + 1 + o, ay - 3],
+        [ax + 5 + o, ay + 1],
+        [ax + 4 + o, ay + 6],
+      ][sw] as [number, number];
+      limb(l, ax + o, ay, e[0], e[1], 2, 1.6, CHITIN, far ? -0.2 : 0);
+      const t = [
+        [e[0] + 3, e[1] - 1, e[0] + 5, e[1] + 2],
+        [e[0] + 1, e[1] - 4, e[0] + 4, e[1] - 6],
+        [e[0] + 4, e[1] + 1, e[0] + 7, e[1] + 4],
+        [e[0] + 2, e[1] + 3, e[0] + 3, e[1] + 6],
+      ][sw];
+      blade(l, e[0], e[1], t[0], t[1], t[2], t[3], 1.2);
+    };
+    L(p, (l) => {
+      // the far leg and arm
+      limb(l, 15, 20, 17 - st, 25, 2.4, 2, CHITIN, -0.2);
+      limb(l, 17 - st, 25, 14 - st, 28, 2, 1.6, CHITIN, -0.2);
+      limb(l, 14 - st, 28, 16 - st, foot, 1.6, 1.2, CHITIN, -0.2);
+      arm(l, true);
+    });
+    L(p, (l) => shards(l, 15, 1, 3));
+    L(p, (l) => {
+      // the tail, segmented, ending in an ice barb
+      limb(l, 13, 20, 9, 24 + bob, 3.6, 2.4);
+      limb(l, 9, 24 + bob, 7, 28, 2.4, 1.2);
+      blade(l, 7, 28, 5, 29, 4, 27, 0.9);
+      // the body leaning into the prowl: a plated chest, a narrow waist of sinew
+      limb(l, 15, 21, 17, hy + 6, 4.4, 5.4);
+      shell(l, 17.5, hy + 7, 3.2, 3.4, { bands: 2, plate: 0.6, dir: -1 });
+      l.set(16, 19, SINEW[3]);
+      l.set(15, 18, SINEW[2]);
+      // the head: a hollow face under a plated brow, violet pins, the crown
+      ball(l, 19.5, hy + 1.5, 2.4, 2.7, CHITIN, 0.02);
+      l.set(19, hy - 1, PLATE[3]);
+      l.set(20, hy - 1, PLATE[2]);
+      l.rect(20, hy + 2, 2, 2, HOLLOW);
+      eye(l, 21, hy + 2);
+      crown(l, 19, hy - 1, true);
+    });
+    L(p, (l) => {
+      limb(l, 16, 21, 18 + st, 25, 2.6, 2.2);
+      limb(l, 18 + st, 25, 15 + st, 28, 2.2, 1.8);
+      limb(l, 15 + st, 28, 17 + st, foot, 1.8, 1.3);
+      l.set(17 + st, foot, ICE[2]);
+      arm(l, false);
+    });
+    return p;
+  }
+  const cx = 17,
+    front = v === 'down';
+  L(p, (l) => {
+    for (const s of [-1, 1]) shards(l, cx + s * 2, s, 3);
+  });
+  if (front)
+    L(p, (l) => {
+      limb(l, cx, 21, cx + 1, 27, 3, 1.6);
+    });
+  L(p, (l) => {
+    for (const s of [-1, 1]) {
+      const d = s * st > 0 ? 1 : 0;
+      limb(l, cx + s * 2, 20, cx + s * 4, 25 - d, 2.6, 2.2);
+      limb(l, cx + s * 4, 25 - d, cx + s * 3, foot - d, 2.2, 1.4);
+    }
+    limb(l, cx, 21, cx, hy + 6, 3.6, 5.6);
+    shell(l, cx, hy + 7, 3.6, 3.4, { bands: 2, plate: front ? 0.55 : 0.7, dir: 0 });
+    if (!front) limb(l, cx, 21, cx + 1, 28, 3.2, 1.4);
+    ball(l, cx, hy + 1.5, 2.6, 2.8, CHITIN, 0.02);
+    l.rect(cx - 1, hy - 1, 3, 1, PLATE[3]);
+    if (front) {
+      l.rect(cx - 1, hy + 2, 3, 2, HOLLOW);
+      eye(l, cx - 1, hy + 2);
+      eye(l, cx + 1, hy + 2);
+      l.rect(cx - 1, hy + 9, 3, 2, TEAM[3]);
+    }
+    crown(l, cx, hy - 1, false);
+  });
+  L(p, (l) => {
+    for (const s of [-1, 1]) {
+      const raised = sw === 1 || (sw === 2 && s === 1);
+      const ex = cx + s * 5,
+        ey = raised ? hy + 2 : hy + 11;
+      limb(l, cx + s * 3, hy + 5, ex, ey, 2, 1.6);
+      if (raised) blade(l, ex, ey, ex + s * 1, ey - 4, ex - s * 1, ey - 6, 1.2);
+      else if (sw === 3 && s === 1) blade(l, ex, ey, ex - 2, ey + 2, ex - 5, ey + 3, 1.2);
+      else blade(l, ex, ey, ex + s * 2, ey + 3, ex + s * 1, ey + 6, 1.2);
+    }
+  });
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// The Overmaw's Hand (`hand`): the ultimate; a pale hand on its torn wrist, a cuff of carapace, violet ichor
+
+const BONEW_HAND = [0x55545c, 0x7c7b86, 0xa6a5b0, 0xcac9d2];
+const DEAD_HAND = [0x4a4c58, 0x6c7080, 0x9298a8, 0xb4bac8];
+const HAND_MATS: Mats = { f: BONEW_HAND, b: DEAD_HAND, n: ICE, q: [HOLLOW, 0x18161e, 0x24212c, 0x302c3a], e: GLOW.slice(1), t: R.team };
+const HAND_CELL = 44;
+
+/**
+ * Upright on its wrist, open, the fingers spread, dragging itself over the rime; to take something it rears and closes
+ * into a fist. (On its fingers, palm down, it was a table, a spider or a camel in every blind test: five fingers up is
+ * the one silhouette that says hand.) The wrist ends in a cuff of the swarm's carapace with violet ichor running from it.
+ */
+function hand(view: View, act: Act, frame: number): Pix {
   const W = HAND_CELL;
   const d = new Doll(W, W);
   const g = new Grid(W, W);
@@ -406,409 +1179,149 @@ function handFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
   const rear = swing === 0 ? 1 : swing === 1 ? 2 : 0;
   const fist = swing === 2;
   const bob = act === 'walk' && frame % 2 ? 1 : 0;
-  // leaning into its drag on the walk, side on
   const side = view === 'side';
   const lean = side ? 1 : act === 'walk' ? [0, 1, 0, -1][frame % 4] * 0.5 : 0;
-  const foot = 38,
-    top = 22 - rear * 2 + bob; // the palm's top edge, where the fingers root
-  const cx = 20;
-  // the wrist: a thick stump torn off at the ground in a ragged frozen edge, the Mouth's band round it
-  g.line(cx, foot, cx + lean, top + 10, 'f', side ? 7 : 8, side ? 7 : 9);
-  for (let x = cx - 4; x <= cx + 4; x++) if (hash2(x, 7, 23) < 0.6) g.set(x, foot - (hash2(x, 2, 5) < 0.4 ? 1 : 0), 'q');
-  g.rect(cx - 4 + Math.round(lean), top + 12, 9, 2, 't');
-  // the palm, square, a shade darker down its far edge and mottled with the grey of dead skin
+  const foot = 41,
+    top = 22 - rear * 2 + bob;
+  const cx = 22;
+  g.line(cx, foot - 6, cx + lean, top + 10, 'f', side ? 7 : 8, side ? 7 : 9);
   const pw = side ? 6 : 8;
   g.ellipse(cx + lean, top + 6, pw, 6.5, 'f');
   g.rect(Math.round(cx + lean - pw), top, pw * 2 + 1, 8, 'f');
   for (let y = top + 1; y <= top + 11; y++) g.set(Math.round(cx + lean + pw) - (y > top + 8 ? 1 : 0), y, 'b');
   for (let y = top + 2; y <= top + 10; y++) for (let x = cx - pw; x <= cx + pw; x++) if (hash2(x, y, 31) < 0.07) g.set(Math.round(x + lean), y, 'b');
-  // four fingers of unequal length, gaps between them widening to the tips; closed, four knuckles in a row
   const len = [10, 13, 12, 8];
-  for (let i = 0; i < 4; i++) {
-    const bx = cx + lean + (side ? (i - 1.5) * 2.2 : (i - 1.5) * 4.4);
-    const fan = side ? 2 : (i - 1.5) * 1.8;
+  for (let k = 0; k < 4; k++) {
+    const bx = cx + lean + (side ? (k - 1.5) * 2.2 : (k - 1.5) * 4.4);
+    const fan = side ? 2 : (k - 1.5) * 1.8;
     if (fist) {
-      g.line(bx, top + 2, bx + (side ? 1 : 0), top - 3, i % 2 ? 'b' : 'f', 3.6, 3.6);
+      g.line(bx, top + 2, bx + (side ? 1 : 0), top - 3, k % 2 ? 'b' : 'f', 3.6, 3.6);
       g.set(Math.round(bx), top - 3, 'n');
       continue;
     }
-    const l = len[i] + rear * 2;
+    const l = len[k] + rear * 2;
     const tx = bx + fan,
       ty = top - l;
-    g.line(bx, top + 1, tx, ty, side && i % 2 ? 'b' : 'f', 3.4, 2.6);
-    // a crease at each joint; nails on the back of the hand
+    g.line(bx, top + 1, tx, ty, side && k % 2 ? 'b' : 'f', 3.4, 2.6);
     for (const t of [0.35, 0.68]) g.set(Math.round(bx + fan * t), Math.round(top - l * t), 'b');
-    if (view === 'up') {
-      g.set(Math.round(tx), Math.round(ty) + 1, 'n');
-      g.set(Math.round(tx), Math.round(ty) + 2, 'n');
-    }
+    // ice nails on every finger
+    g.set(Math.round(tx), Math.round(ty), 'n');
+    if (view === 'up') g.set(Math.round(tx), Math.round(ty) + 1, 'n');
   }
-  // the thumb splayed out from the palm's side (ahead of it, side on), folded across when it grips
   const thumbSide = view === 'up' ? 1 : -1;
   if (side) g.line(cx + lean + 4, top + 7, cx + lean + (fist ? 6 : 11), top + (fist ? 3 : 0), 'f', 3.4, 2.8);
   else if (fist) g.line(cx + lean + thumbSide * 8, top + 6, cx + lean - thumbSide * 2, top + 2, 'b', 3.4, 3);
   else g.line(cx + lean + thumbSide * 8, top + 8, cx + lean + thumbSide * 14, top, 'f', 3.6, 2.8);
-  // the palm's lines meet on a violet eye: the Mouth looking out of its hand
   if (view === 'down' && !fist) {
     g.line(cx - 5, top + 3, cx + 3, top + 7, 'b', 1, 1);
     g.line(cx - 4, top + 9, cx + 1, top + 6, 'b', 1, 1);
     g.rect(cx, top + 5, 2, 2, 'e');
   }
-  // knuckles across the back of the hand
-  if (view === 'up') for (let i = 0; i < 4; i++) g.set(Math.round(cx + (i - 1.5) * 4.4), top + 1, 'n');
+  if (view === 'up') for (let k = 0; k < 4; k++) g.set(Math.round(cx + (k - 1.5) * 4.4), top + 1, 'n');
   d.put(g.part(), 0, 0, HAND_MATS, 1);
-  return d.render({ volume: true });
-}
-
-/**
- * The Barrow Hounds as a pack: a second hound a step behind and darker, out of step with the first (one wolf
- * for a unit called Hounds read as a single beast in every blind test).
- */
-function pack(lead: Pix, second: Pix, v: View): Pix {
-  const out = new Pix(lead.w, lead.h);
-  // (a body back and a gap between them: closer, the two fused into one two-headed beast)
-  const dx = v === 'side' ? -9 : 7,
-    dy = -4;
-  const back = tint(second, 0.78);
-  out.blit(back, dx, dy);
-  out.blit(lead, 0, 0);
-  return out;
-}
-
-/** Rimeling palette: grey-violet hide, a frost-violet carapace, ice blades and claws, violet eyes, the dark maw, team strap. */
-const LING_MATS: Mats = { f: CORPSE, c: [0x3a3054, 0x564a7a, 0x786ca2, 0x9a90c4], i: ICE, e: GLOW, q: HOLLOW, t: R.team };
-export const LING_CELL = 24;
-
-/**
- * A Rimeling: a small, low, quick beast on four short legs, hunched under a frost-violet carapace with a
- * ridge of spikes, two long ice sickles arched up off its shoulders and a low head that is mostly jaw.
- * It lunges and brings the sickles down to strike.
- */
-function rimelingFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
-  const W = LING_CELL;
-  const d = new Doll(W, W);
-  const g = new Grid(W, W);
-  const swing = act === 'attack' ? Math.min(2, frame) : -1;
-  const lunge = swing === 1 ? 1 : swing === 2 ? 2 : 0;
-  const crouch = swing === 0 ? 1 : 0;
-  const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
-  const step = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
-  const foot = 21;
-  const by = 15 + crouch + bob;
-  // the sickles: raised and swept back at rest, cocked further on the crouch, slashed down and forward on the strike
-  const sick = swing === 0 ? -1 : swing === 2 ? 2 : swing === 1 ? 1 : 0;
-  if (view === 'side') {
-    const dx = lunge - 1;
-    // drawn in layers, far to near, so the doll inks a seam between them: far legs and sickle, body, head, near
-    // legs and sickle (in one layer the side view was a grey slab with no head)
-    const far = new Grid(W, W),
-      head = new Grid(W, W),
-      near = new Grid(W, W);
-    // four thin legs, the hind pair bent back like a hound's, the fore pair straight with ice claws; near and far
-    // out of step, a scuttle
-    const leg = (q: Grid, hx: number, s: number, hind: boolean) => {
-      const kx = hind ? hx - 2 + s : hx + s * 0.5,
-        ky = by + 3;
-      q.line(hx + dx, by + 1, kx + dx, ky, 'f', 2, 1.4);
-      q.line(kx + dx, ky, hx + (hind ? -1 : 1) + s + dx, foot, 'f', 1.4, 1.2);
-      q.set(hx + (hind ? 0 : 2) + s + dx, foot, 'i');
-    };
-    leg(far, 9, -step, true);
-    leg(far, 15, step, false);
-    leg(near, 7, step, true);
-    leg(near, 13, -step, false);
-    // the sickles off the shoulders: tall, curved up and hooked forward at the tip
-    const sickle = (q: Grid, sx: number, ch: string) => {
-      const sy = by - 3;
-      // a crescent: swept back off the shoulder, over, and down to a forward point
-      const s = Math.max(0, sick);
-      const bx = sx - 1 + sick * 2,
-        bY = sy - 4 + s;
-      const tx = sx + 1 + sick * 3,
-        tY = sy - 7 + s * 3;
-      q.line(sx + dx, sy, bx + dx, bY, ch, 2, 1.6);
-      q.line(bx + dx, bY, tx + dx, tY, ch, 1.6, 1.4);
-      q.line(tx + dx, tY, tx + 3 + s + dx, tY + 1 + s * 2, ch, 1.4, 1);
-    };
-    sickle(far, 11, 'C');
-    // a short whip of a tail
-    g.line(5 + dx, by, 2 + dx, by + 2 - bob, 'f', 2, 1);
-    // the body: low, hunched, the shoulders over the rump
-    g.ellipse(9 + dx, by + 0.5, 4.5, 2.5, 'f');
-    g.ellipse(13 + dx, by - 0.5, 3.5, 3, 'f');
-    // the carapace over the back, a ridge of three swept-back spikes on it
-    g.ellipse(11 + dx, by - 2, 5, 1.8, 'c');
-    for (const [x, h] of [[8, 2], [11, 3], [14, 2]] as const) g.line(x + dx, by - 3, x - 2 + dx, by - 3 - h, 'c', 2, 1);
-    g.rect(12 + dx, by - 1, 1, 3, 't');
-    // the head: thrust low and forward off the shoulders, mostly jaw, a violet eye
-    const hy = by + 1 + (swing === 2 ? 1 : 0);
-    head.ellipse(17.5 + dx, hy - 0.5, 2.6, 2.2, 'f');
-    head.rect(18 + dx, hy, 4, 2, 'f');
-    head.rect(19 + dx, hy + (swing >= 1 ? 1 : 0), 3, 1, 'q');
-    if (swing >= 1) head.rect(19 + dx, hy + 2, 3, 1, 'f');
-    head.set(18 + dx, hy - 1, 'e');
-    sickle(near, 13, 'i');
-    d.put(far.part(), 0, 0, LING_MATS, 0);
-    d.put(g.part(), 0, 0, LING_MATS, 1);
-    d.put(head.part(), 0, 0, LING_MATS, 2);
-    d.put(near.part(), 0, 0, LING_MATS, 3);
-    return d.render({ volume: true });
-  } else {
-    const front = view === 'down';
-    const cx = 12;
-    // legs splayed out either side, scuttling
-    for (const sd of [-1, 1]) {
-      g.line(cx + sd * 3, by + 1, cx + sd * 5 + step * sd, foot, 'f', 1.8, 1.2);
-      g.line(cx + sd * 5, by, cx + sd * 7 - step * sd, foot - 1, 'f', 1.6, 1.2);
-      g.set(cx + sd * 5 + step * sd, foot, front ? 'i' : 'f');
-    }
-    g.ellipse(cx, by, 5.5, 3.2, 'f');
-    // the carapace, its ridge of spikes down the middle
-    g.ellipse(cx, by - 2, 4.5, 2, 'c');
-    for (const [x, h] of [[-3, 2], [0, 3], [3, 2]] as const) g.line(cx + x, by - 3, cx + x * 1.3, by - 3 - h, 'c', 2, 1);
-    // the sickles rising off either shoulder in a V, tips hooked in
-    for (const sd of [-1, 1]) {
-      const sx = cx + sd * 4,
-        sy = by - 2;
-      const tx = cx + sd * (7 - sick),
-        ty = sy - 6 + Math.max(0, sick) * 3;
-      g.line(sx, sy, tx, ty, 'i', 1.6, 1.2);
-      g.line(tx, ty, tx - sd * 2, ty + 1 + Math.max(0, sick), 'i', 1.2, 1);
-    }
-    if (front) {
-      // the head low between the shoulders, two violet eyes over a wide dark jaw
-      g.ellipse(cx, by + 1.5, 3.2, 2.4, 'f');
-      g.rect(cx - 2, by + 2 + (swing >= 1 ? 0 : 1), 4, swing >= 1 ? 2 : 1, 'q');
-      g.set(cx - 2, by, 'e');
-      g.set(cx + 1, by, 'e');
-      g.rect(cx - 5, by - 1, 1, 3, 't');
-    } else {
-      g.line(cx, by + 2, cx + 1 - bob, by + 5, 'f', 2, 1);
-      g.rect(cx + 4, by - 1, 1, 3, 't');
-    }
-  }
-  d.put(g.part(), 0, 0, LING_MATS, 1);
-  return d.render({ volume: true });
-}
-
-/** Hydrolisk palette: grey-violet hide (pale, it was a white ghost with a tail), bone belly plates (b), the frost hood (h) edged in ice, spines, eyes, team band. */
-const HYDRA_MATS: Mats = { f: CORPSE, b: BONEW, h: [0x3a3054, 0x564a7a, 0x786ca2, 0x9a90c4], i: ICE, e: GLOW, q: HOLLOW, t: R.team };
-export const HYDRA_CELL = 32;
-
-/**
- * The Hydrolisk: a grey serpent reared up off its coiled tail, a hood of frost-violet plates flared round a
- * small head like a cobra's, spines of ice down its back and two short scythes at its chest. To spit it
- * draws its head back with the hood flared wide, then throws it forward, mouth open.
- */
-function hydroliskFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
-  const W = HYDRA_CELL;
-  const d = new Doll(W, W);
-  const g = new Grid(W, W);
-  const swing = act === 'attack' ? Math.min(2, frame) : -1;
-  const sway = act === 'walk' ? [0, 1, 0, -1][frame % 4] : 0;
-  const foot = 29;
-  // the head drawn back to spit, then thrown forward
-  const reach = swing === 0 ? -1 : swing === 1 ? 2 : swing === 2 ? 1 : 0;
-  const flare = swing === 0 || swing === 1 ? 1 : 0;
-  // drawn in layers so the doll inks the seams: the hood behind, the body, then the head and scythes in front
-  const hood = new Grid(W, W),
-    head = new Grid(W, W);
-  /** The hood: a fan of frost plates radiating from (x, y) between angles a0 and a1, each tipped in ice. */
-  const fan = (x: number, y: number, a0: number, a1: number, n: number, len: number, w = 3.2) => {
-    for (let i = 0; i < n; i++) {
-      const a = a0 + ((a1 - a0) * i) / (n - 1);
-      const l = len - Math.abs(i - (n - 1) / 2) * 0.6;
-      const tx = x + Math.cos(a) * l,
-        ty = y + Math.sin(a) * l;
-      hood.line(x, y, tx, ty, 'h', w, 1);
-      hood.set(tx, ty, 'i');
-    }
-  };
-  if (view === 'side') {
-    // the coil on the ground behind, rippling as it slides
-    g.line(16, foot - 1, 9, foot - (sway > 0 ? 1 : 0), 'f', 5, 4);
-    g.line(9, foot - (sway > 0 ? 1 : 0), 4, foot - 2 + sway, 'f', 4, 2);
-    g.line(4, foot - 2 + sway, 3, foot - 5 + sway, 'f', 2, 1);
-    // the body reared up in an S: back from the coil, then forward into the neck
-    const nx = 17 + reach,
-      ny = 10;
-    g.line(15, foot - 1, 13 + sway * 0.5, 19, 'f', 6, 5);
-    g.line(13 + sway * 0.5, 19, nx - 1, ny + 2, 'f', 5, 3.5);
-    // belly plates down its front, spines of ice down its back
-    for (let y = 14; y < foot - 1; y += 2) {
-      const t = y < 19 ? (19 - y) / (19 - ny - 2) : (y - 19) / (foot - 20);
-      const fx = y < 19 ? 13 + sway * 0.5 + (nx - 14 - sway * 0.5) * t + 2 : 13 + sway * 0.5 + 2 * t + 2;
-      g.set(fx, y, 'b');
-      if (y % 4 === 0) g.line(fx - 4, y, fx - 6, y + 1, 'i', 1.4, 1);
-    }
-    g.rect(11 + sway * 0.5, 21, 6, 1, 't');
-    // the hood in profile: three blades swept back off the head (fanned upward it was a cockscomb, broad a flag,
-    // four of them a hand)
-    fan(nx, ny, Math.PI * (0.94 - flare * 0.04), Math.PI * 1.2, 3, 10 + flare, 3);
-    // the head out in front of the hood, a dark slit of a mouth, opening to spit; the scythes at the chest
-    head.ellipse(nx + 2, ny + 0.5, 3, 2.4, 'f');
-    head.rect(nx + 3, ny, 3, 2, 'f');
-    head.rect(nx + 3, ny + 1, 3, 1 + (swing === 1 ? 1 : 0), 'q');
-    head.set(nx + 2, ny - 1, 'e');
-    head.line(nx, 16, nx + 3, 18, 'i', 1.4, 1.2);
-    head.line(nx + 3, 18, nx + 4, 15, 'i', 1.2, 1);
-  } else {
-    const front = view === 'down';
-    const cx = 16 + sway;
-    // the coil spread wide on the ground
-    g.ellipse(16, foot - 1, 7, 2.6, 'f');
-    g.ellipse(16 - sway, foot - 2, 4, 2, 'b');
-    // the body rising out of it, broad at the chest, narrowing into the neck
-    g.line(16, foot - 2, cx, 18, 'f', 6, 6);
-    g.line(cx, 18, cx, 11, 'f', 6, 3.5);
-    if (front) for (let y = 15; y < foot - 3; y += 2) g.rect(cx - 1, y, 2, 1, 'b');
-    else for (let y = 14; y < foot - 3; y += 3) g.set(cx, y, 'i');
-    g.rect(cx - 3, 20, 6, 1, 't');
-    // the hood: a cobra's frill of frost plates fanned out round the head, ice at every tip
-    const hy = 9 + (swing === 0 ? -1 : 0);
-    fan(cx, hy + 1, Math.PI * (0.92 + flare * 0.04), Math.PI * (2.08 - flare * 0.04), 7, 8 + flare);
-    hood.ellipse(cx, hy, 4.5, 4, 'h');
-    if (front) {
-      // the head in the hood's hollow, two violet eyes, the mouth open to spit; the scythes either side of the chest
-      head.ellipse(cx, hy + 1, 2.4, 2.8, 'f');
-      head.set(cx - 1, hy, 'e');
-      head.set(cx + 1, hy, 'e');
-      head.rect(cx - 1, hy + 2, 3, swing === 1 ? 2 : 1, 'q');
-      for (const sd of [-1, 1]) {
-        head.line(cx + sd * 3, 16, cx + sd * 6, 18, 'i', 1.4, 1.2);
-        head.line(cx + sd * 6, 18, cx + sd * 6, 15, 'i', 1.2, 1);
-      }
-    } else {
-      // the back of the hood: a ridge of ice down its middle
-      hood.line(cx, hy - 5, cx, hy + 4, 'i', 1, 1);
-    }
-  }
-  // (from behind, the hood is the near thing)
-  if (view === 'up') d.put(g.part(), 0, 0, HYDRA_MATS, 0);
-  d.put(hood.part(), 0, 0, HYDRA_MATS, view === 'up' ? 1 : 0);
-  if (view !== 'up') d.put(g.part(), 0, 0, HYDRA_MATS, 1);
-  d.put(head.part(), 0, 0, HYDRA_MATS, 2);
-  return d.render({ volume: true });
-}
-
-/** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
-const VIEW8: ('down' | 'side' | 'up')[] = ['down', 'side', 'side', 'side', 'up', 'side', 'side', 'side'];
-const SETS: FrameSet[] = [
-  { action: 'idle', n: 1 },
-  { action: 'walk', n: 4 },
-  { action: 'attack', n: 4 },
-  { action: 'die', n: 3 },
-];
-
-/**
- * Frames for the Rimebound beasts in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings):
- * the Lurcher (cavalry, the old Barrow Hound pack), the Rimeling (melee), the Hydrolisk (ranged), the Cold Maw (siege), the
- * Glacialisk (wearer) and the Overmaw's Hand. Null for anything else.
- */
-export function rimeBeast(k: string, team: number): MWFrames | null {
-  const draw = k === 'cavalry' ? (v: View, a: 'walk' | 'attack', i: number) => pack(houndFrom(monsterFrame('warg', v, a, i), v), houndFrom(monsterFrame('warg', v, a, (i + 2) % 4), v), v) : k === 'wearer' ? (v: View, a: 'walk' | 'attack', i: number) => wearerFrom(monsterFrame('troll', v, a, i), a === 'walk' ? [0, 1, 2, 1][i % 4] : 0) : k === 'siege' ? mawFrame : k === 'hand' ? handFrame : k === 'melee' ? rimelingFrame : k === 'ranged' ? hydroliskFrame : null;
-  if (!draw) return null;
-  const sz = k === 'cavalry' ? 32 : k === 'wearer' ? 30 : k === 'hand' ? HAND_CELL : k === 'melee' ? LING_CELL : k === 'ranged' ? HYDRA_CELL : MAW_CELL;
-  const frames: Pix[][] = [];
-  for (let dir = 0; dir < 8; dir++) {
-    // (the Mouth's Hand shows its back on the diagonals, the dome over fanned fingers: in profile a hand on its
-    // fingers is four legs and a neck, and a blind test saw an ox)
-    const view = k === 'hand' && dir % 4 !== 2 && dir % 4 !== 0 ? (dir === 1 || dir === 7 ? 'down' : 'up') : VIEW8[dir];
-    const flip = dir > 4;
-    const fx = (p: Pix) => teamed(flip ? flipX(p) : p, team);
-    const walk = [0, 1, 2, 3].map((i) => fx(draw(view, 'walk', i)));
-    const atk = [0, 1, 2, 2].map((i) => fx(draw(view, 'attack', i)));
-    const body = walk[0];
-    frames.push([body, ...walk, ...atk, tint(body, 0.92, 14), tint(fallen(body), 0.85), tint(fallen(body, undefined, true), 0.76)]);
-  }
-  return { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets: [...SETS] };
-}
-
-/** Overlorn palette: a bone-white sac (f), its dead-grey tendrils (d), frost-violet plates and flaps (c), ice, the hollow, eyes, team. */
-const LORN_MATS: Mats = { f: BONEW, d: DEAD, c: [0x3a3054, 0x564a7a, 0x786ca2, 0x9a90c4], i: ICE, e: GLOW, q: HOLLOW, t: R.team };
-const LORN_CELL = 40;
-/** A slow bob over the eight hover frames (air units turn their walk over six a second), and the tendrils' sway. */
-const LORN_BOB = [0, 0, 1, 1, 1, 1, 0, 0];
-
-/**
- * The Overlorn: a great floating sac, wide and bulbous, capped with frost-violet plates and two stubby flaps,
- * a dark hollow low on its face with two violet points of light in it, and tendrils hanging below that sway
- * as it drifts. Head-on, side on, and from behind (no face).
- */
-function overlornFrame(view: View, i: number): Pix {
-  const W = LORN_CELL;
-  const d = new Doll(W, W);
-  const back = new Grid(W, W),
-    sac = new Grid(W, W),
-    cap = new Grid(W, W);
-  const by = 14 + LORN_BOB[i % 8];
-  const sw = (k: number) => Math.round(Math.sin(((i + k * 1.7) / 8) * Math.PI * 2) * 1.2);
-  const eyes: [number, number][] = [];
-  // a tendril: down, kinked one way at the middle and back the other at the tip (straight, they were table legs)
-  const tendril = (x: number, y: number, l: number, drift: number, s: number) => {
-    const mx = x + drift / 2 - s,
-      my = y + l * 0.55;
-    back.line(x, y, mx, my, 'd', 2.4, 1.6);
-    back.line(mx, my, x + drift + s, y + l, 'd', 1.6, 1);
-  };
-  if (view === 'side') {
-    // tendrils trailing back and down
-    for (const [x, l] of [[11, 8], [16, 12], [21, 9], [25, 6]] as const) tendril(x, by + 8, l, -2, sw(x));
-    // the sac, its lobes swollen low
-    sac.ellipse(17, by + 2, 11.5, 8.5, 'f');
-    sac.ellipse(23, by + 5, 7, 6.5, 'f');
-    sac.ellipse(11, by + 5, 6.5, 6, 'f');
-    sac.rect(12, by + 1, 2, 3, 't');
-    // the face at the front: a dark hollow with a violet eye in it
-    sac.ellipse(28, by + 5, 2.6, 2.8, 'q');
-    eyes.push([28, by + 4]);
-    // the plates over the back, a stubby flap off the shoulder
-    cap.ellipse(17, by - 4, 9.5, 3.4, 'c');
-    for (const x of [11, 16, 21]) cap.line(x, by - 7, x - 1, by - 2, 'C', 1, 1);
-    cap.line(13, by - 3, 6, by - 6 - LORN_BOB[(i + 2) % 8], 'c', 3.5, 1.6);
-  } else {
-    const front = view === 'down';
-    const cx = 20;
-    for (const [x, l] of [[-7, 7], [-3, 12], [2, 9], [6, 11]] as const) tendril(cx + x, by + 9, l, 0, sw(x + 9));
-    // the sac: a broad dome over two swollen low lobes
-    sac.ellipse(cx, by + 2, 12.5, 8.5, 'f');
-    sac.ellipse(cx - 7, by + 6, 7, 6, 'f');
-    sac.ellipse(cx + 7, by + 6, 7, 6, 'f');
-    sac.rect(cx - 12, by + 3, 2, 3, 't');
-    sac.rect(cx + 11, by + 3, 2, 3, 't');
-    if (front) {
-      // the hollow on its face, two violet points in it
-      sac.ellipse(cx, by + 4, 4.5, 3, 'q');
-      eyes.push([cx - 2, by + 3], [cx + 1, by + 3]);
-    }
-    // the plates over the crown, a stubby flap either side
-    cap.ellipse(cx, by - 4, front ? 9 : 10, 3.4, 'c');
-    for (const x of [-4, 0, 4]) cap.line(cx + x, by - 7, cx + x * 1.4, by - 2, 'C', 1, 1);
-    for (const sd of [-1, 1]) cap.line(cx + sd * 10, by - 2, cx + sd * 16, by - 5 - LORN_BOB[(i + 2) % 8], 'c', 3.5, 1.6);
-  }
-  d.put(back.part(), 0, 0, LORN_MATS, 0);
-  d.put(sac.part(), 0, 0, LORN_MATS, 1);
-  d.put(cap.part(), 0, 0, LORN_MATS, 2);
   const p = d.render({ volume: true });
-  // the eyes at full glow (the doll's shading dims a lone pixel)
-  for (const [x, y] of eyes) p.set(x, y, GLOW[2]);
+  // the cuff: the swarm's carapace grown round the torn wrist, banded in plate, the team frill on its rim
+  L(p, (l) => {
+    shell(l, cx + lean * 0.3, foot - 4, side ? 6 : 7, 3.4, { bands: 4, plate: 0.6, dir: 0 });
+    for (const s of [-1, 1]) blade(l, cx + s * 5, foot - 6, cx + s * 7, foot - 9, cx + s * 9, foot - 10, 1.2);
+    frill(l, [
+      [cx - 4, foot - 7],
+      [cx + 4, foot - 7],
+    ], 1);
+  });
+  // violet ichor welling at the torn edge and running down onto the ground
+  for (let x = cx - 6; x <= cx + 6; x++) {
+    if (hash2(x, 3, 17) < 0.45) continue;
+    const run = 1 + Math.floor(hash2(x, 4, 17 + frame) * 3);
+    for (let y = foot - 1; y < foot - 1 + run; y++) p.set(x, y, y === foot - 1 ? GLOW[2] : GLOW[1]);
+  }
+  p.ellipse(cx, foot + 1, 7, 1.2, (x, y) => (hash2(x, y, 5) < 0.3 ? null : GLOW[1]));
   return p;
 }
 
-/** The Overlorn's frames (idle, hover ×8, a still attack, die ×3; 8 facings): a slow drift, and it sags to the ground. */
-export function overlornFrames(team: number): MWFrames {
-  const sets: FrameSet[] = [
-    { action: 'idle', n: 1 },
-    { action: 'walk', n: 8 },
-    { action: 'attack', n: 1 },
-    { action: 'die', n: 3 },
-  ];
-  const frames: Pix[][] = [];
-  for (let dir = 0; dir < 8; dir++) {
-    const fx = (p: Pix) => teamed(dir > 4 ? flipX(p) : p, team);
-    const walk = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => fx(overlornFrame(VIEW8[dir], i)));
-    const hover = walk[0];
-    frames.push([hover, ...walk, hover, tint(hover, 0.92, 14), downed(hover, false, false, LORN_CELL - 4), tint(downed(hover, false, false, LORN_CELL - 4), 0.85)]);
-  }
-  return { frames, w: LORN_CELL, h: LORN_CELL, ax: LORN_CELL / 2, ay: LORN_CELL - 6, sets };
+// ---------------------------------------------------------------------------
+// Assembly
+
+const BEASTS: Partial<Record<string, Beast>> = {
+  worker: { cell: 24, foot: 21, draw: drain, sit: (v) => drainBody(v, 0, 0, 0, true) },
+  melee: { cell: 20, foot: 17, draw: rimeling },
+  ranged: { cell: 28, foot: 25, draw: hydrolisk },
+  sapper: { cell: 20, foot: 17, draw: brineling },
+  cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow },
+  siege: { cell: 38, foot: 34, draw: coldMaw },
+  wearer: { cell: 42, foot: 38, draw: glacialisk },
+  air: { cell: 36, foot: 30, draw: mutelisk, air: true },
+  scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true },
+  hild: { cell: 34, foot: 31, draw: hild },
+  hand: { cell: HAND_CELL, foot: 41, draw: hand },
+};
+// everything on the ground that can dig in (not Hild, not the Hand) sinks into a mound its own width
+for (const [k, w, h] of [['worker', 14, 4], ['melee', 12, 3], ['ranged', 14, 4], ['sapper', 12, 4], ['siege', 26, 6], ['wearer', 28, 7]] as const) {
+  const b = BEASTS[k]!;
+  b.burrow = sinking(b.draw, b.foot, w, h);
 }
+
+/**
+ * Frames for the Rimeswarm's units in the shared layout (idle, walk, attack x4, then any sit, seer and burrow sets,
+ * then die x3; 8 facings). Null for the Defroster, which is a doll.
+ */
+export function rimeBeast(k: string, team: number): MWFrames | null {
+  const b = BEASTS[k];
+  if (!b) return null;
+  const m = sheetOf(b, team);
+  if (k === 'sapper') m.frames = m.frames.map((row) => [...row.slice(0, -3), ...brineBurst(row[0], b.foot)]);
+  return m;
+}
+
+/** A doll's frames (the Defroster) given the swarm's burrow: the figure sinking, then a small mound, before `die`. */
+export function withBurrow(m: MWFrames): MWFrames {
+  const at = m.sets.findIndex((s) => s.action === 'die');
+  let col = 0;
+  for (let k = 0; k < at; k++) col += m.sets[k].n;
+  const dig = sinking(() => new Pix(m.w, m.h), m.ay, 12, 4);
+  const frames = m.frames.map((row) => {
+    const sink = (i: number) => {
+      if (i >= 2) return dig('down', i);
+      const p = slump(row[0], m.ay + 1, i ? 0.35 : 0.65, 1, 0);
+      for (let y = m.ay + 1; y < p.h; y++) for (let x = 0; x < p.w; x++) p.px[y * p.w + x] = 0;
+      spray(p, p.w / 2, m.ay, 12, i + 3);
+      return p;
+    };
+    return [...row.slice(0, col), ...[0, 1, 2, 3].map(sink), ...row.slice(col)];
+  });
+  const sets = [...m.sets.slice(0, at), { action: 'burrow' as const, n: 4 }, ...m.sets.slice(at)];
+  return { ...m, frames, sets };
+}
+
+// ---------------------------------------------------------------------------
+// The Defroster (caster): the robed few, on the paper-doll kit
+
+/** Bone-white wool: cool, never pure white. */
+const BONEW = [0x55545c, 0x7c7b86, 0xa6a5b0, 0xcac9d2];
+/** Frost-violet mantles. */
+const FROST = [0x302842, 0x4a3e66, 0x6a5c8e, 0x8e84b8];
+/** What is left of their skin: grey, cold. */
+const DEAD = [0x4a4c58, 0x6c7080, 0x9298a8, 0xb4bac8];
+const HOLLOWS = [0x0e0d12, 0x18161e, 0x24212c, 0x302c3a];
+/** The Defroster's halo: a cold pale violet. */
+const COLD = [0x6a5ab0, 0x9a8ae0, 0xd0c8f8, 0xf0ecff];
+
+/** A tall bone-white robe under a deep frost-violet hood, a hollow face with violet pins, a ring of cold light over it. */
+export const DEFROSTER: FigureSpec = {
+  halo: COLD,
+  mats: { h: FROST, r: BONEW, t: R.team, g: FROST, s: DEAD, d: HOLLOWS, e: COLD, n: ICE, q: HOLLOWS },
+  head: {
+    // a deep hood drawn to a point, its mouth a black hollow with two pins of light
+    down: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),
+    up: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
+    side: P(4, 5, '..hh....', '.hhhh...', '.hhhhhh.', 'hhhhhqqq', 'hhhhhqeq', '.hhhhqq.'),
+  },
+  torso: {
+    down: P(5, 0, '.hhhhhhhh.', 'hhrttttrhh', 'rrrttttrrr', 'rrrttttrrr', 'ssrttttrss', '..rrrrrr..'),
+    up: P(5, 0, '.hhhhhhhh.', 'hhhhhhhhhh', 'rrrttttrrr', 'rrrttttrrr', 'ssrttttrss', '..rrrrrr..'),
+    side: P(3, 0, '.hhhh..', 'hhtttt.', '.rtttt.', '.gtttgg', '.rtttt.', '.rrrrt.'),
+  },
+  robe: P(5, 4, '.rgrrrrgr.', '.rgrrrrgr.', 'rrgrrrrgrr', 'rrgrrrrgrr', 'gggggggggg'),
+  arm: P(1, 4, 'rrr', 'rrr', 'rrr', '.rr', '.ss'),
+  weapon: undefined,
+};

@@ -116,7 +116,9 @@ Rules 2 and 3 above.
 - `ages.reached`, `ages.castle`, `ages.imperious`;
 - `bell.rung`, `hymn.turned`, `relics.housed`, `longbows.trained`;
 - `isolde.raised`;
-- `wonder.laid`. Its floor is 0.05, and it sits at 0 for now. The AI reaches the Imperious Age in about one game in three, near minute 23, and then short of the Wonder's 1,000 aether. It saves for it now, but rarely in time inside a 30-minute game.
+- `wonder.laid` (floor 0.05).
+
+The Empire's late counters are judged in the `empire` scenario: ten 30-minute games, two against each other people. In `long`, both of the Empire's games end before minute 20, when the Council wins, so they judged nothing. The `empire` scenario showed the Empire stuck in the Castle Age. Its tech list opens with its two dearest buildings, the Monastery (1,000 gold) and the Castle (1,400 gold), and the soldiers spent every coin first, so the Blacksmith and Stables the Imperious Age needs came near minute 22, or never. The core now saves for a building the list has waited two minutes on (2026-12-02). In 12 probe games, Imperious went from 4 to 5 and the Wonder stayed at 2. The Empire reaches 30 minutes in two or more of the gate's ten.
 
 ## Look and sound
 

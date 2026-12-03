@@ -35,11 +35,19 @@ const ARROW: Cell = [0, 0, 16, 16, 1],
   SPEAR: Cell = [16, 0, 16, 16, 1],
   FIREBALL: Cell = [32, 0, 16, 16, 1],
   SKULL: Cell = [48, 0, 16, 16, 4],
-  FIRE_ARROW: Cell = [112, 0, 16, 16, 1],
   BOULDER: Cell = [0, 16, 8, 8, 1],
   CANNON: Cell = [8, 16, 8, 8, 1],
   MOTES = 16,
-  SHADOW: Cell = [64, 16, 8, 4, 1];
+  SHADOW: Cell = [64, 16, 8, 4, 1],
+  BALL: Cell = [112, 0, 16, 16, 1],
+  // (in row 1 past the shadow, a whole 16 square)
+  FIRE_ARROW: Cell = [80, 16, 16, 16, 1];
+
+const GUNS = new Set(['melee', 'ribald', 'cavalry']);
+/** A Company handgun's shot (an arrow to the rules): drawn as a lead ball, and it smokes (fx/gunsmoke.ts). */
+export function isGunshot(p: { kind: string; attacker: { faction: Make; key?: string } }) {
+  return p.kind === 'arrow' && p.attacker.faction === 'coin' && GUNS.has(p.attacker.key ?? '');
+}
 
 function atlas(): THREE.Texture {
   const p = new Pix(W, H);
@@ -54,6 +62,10 @@ function atlas(): THREE.Texture {
     p.set(FIRE_ARROW[0] + x, FIRE_ARROW[1] + y, c);
   p.blit(shotPix(), BOULDER[0], BOULDER[1]);
   p.blit(motePix(), MOTES, 16);
+  // a lead ball with a short wake of powder smoke behind it, pointing right like the arrow
+  for (let x = 0; x < 8; x++) if (x > 3 || (x + 1) % 2) p.set(BALL[0] + 3 + x, BALL[1] + 8, x < 4 ? 0x8a867e : 0xb0aca2);
+  p.rect(BALL[0] + 11, BALL[1] + 7, 2, 2, 0x3a3c40);
+  p.set(BALL[0] + 11, BALL[1] + 7, 0x8a9296);
   p.ellipse(SHADOW[0] + 3.5, SHADOW[1] + 1.5, 3.5, 1.6, (x, y, nx, ny) => (nx * nx + ny * ny < 0.55 || (x + y) % 2 ? 0x0a0c0a : null));
   const t = new THREE.CanvasTexture(p.toCanvas());
   t.magFilter = THREE.NearestFilter;
@@ -138,7 +150,7 @@ export class Shots {
     for (const p of list) {
       if (!fog.isVisible(p.pos.x, p.pos.z)) continue;
       const k = p.kind;
-      const cell = k === 'arrow' ? (sentry(p) ? FIRE_ARROW : ARROW) : k === 'spear' ? SPEAR : k === 'fireball' ? FIREBALL : k === 'skull' ? SKULL : k === 'boulder' ? BOULDER : k === 'cannon' ? CANNON : k === 'bolt' ? (motes.get(tableOf(p.attacker.faction)) ?? motes.get('crown')!) : null;
+      const cell = isGunshot(p) ? BALL : k === 'arrow' ? (sentry(p) ? FIRE_ARROW : ARROW) : k === 'spear' ? SPEAR : k === 'fireball' ? FIREBALL : k === 'skull' ? SKULL : k === 'boulder' ? BOULDER : k === 'cannon' ? CANNON : k === 'bolt' ? (motes.get(tableOf(p.attacker.faction)) ?? motes.get('crown')!) : null;
       if (!cell) continue;
       put(this.shots, p.pos.x, p.pos.y, p.pos.z, k === 'arrow' || k === 'spear' ? p.rot : 0, cell, cell[4] > 1 ? Math.floor(p.t * 14) % cell[4] : 0);
       if (k === 'boulder' || k === 'cannon' || k === 'bolt') put(this.shadows, p.pos.x, 0.02, p.pos.z, 0, SHADOW, 0);

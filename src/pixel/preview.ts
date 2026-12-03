@@ -135,9 +135,9 @@ export function pixelPreview(container: HTMLElement) {
  */
 function proportions(container: HTMLElement, row: (label: string) => HTMLDivElement) {
   type Item = { c: HTMLCanvasElement; ay: number; ax?: number };
-  const unit = (f: Faction, k: UnitKey, dir = 2): Item => {
+  const unit = (f: Faction, k: UnitKey, dir = 2, v = ''): Item => {
     const team = f === 'crown' ? 0 : 1;
-    const e = unitFrames(f, k, team);
+    const e = unitFrames(f, k, team, v);
     return { c: e.frames[dir][0].toCanvas(team), ay: e.spec.ay };
   };
   const bld = (f: Faction, k: BuildingKey): Item => {
@@ -168,10 +168,16 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('crown', 'siege'),
     unit('rime', 'melee', 0),
     unit('rime', 'worker', 0),
+    unit('rime', 'sapper', 0),
+    unit('rime', 'ranged', 0),
+    unit('rime', 'caster', 0),
     unit('rime', 'cavalry'),
     unit('rime', 'siege'),
     unit('rime', 'wearer'),
     unit('rime', 'hild', 0),
+    unit('rime', 'hand', 0),
+    unit('rime', 'air'),
+    unit('rime', 'scout'),
     // the Night Elms
     unit('wild', 'worker', 0),
     unit('wild', 'ranged', 0),
@@ -182,6 +188,18 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('wild', 'priestess'),
     unit('wild', 'siege'),
     unit('wild', 'ancient'),
+    // the Supreme Council: the wrought, Ashlar's suit and the Colossus (councilUnits.ts)
+    ...(['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'golem', 'councillor', 'colossus'] as UnitKey[]).map((k) => unit('well', k, 0)),
+    // the Company of Zeroes: a squad of Triflemen man by man, Pikeneers, the Arbalest Team, the crewed guns
+    4,
+    ...[0, 1, 2, 3, 4].map((i) => unit('coin', 'melee', i % 2 ? 1 : 0, 'm' + i)),
+    ...[0, 1, 2].map((i) => unit('coin', 'worker', 0, 'm' + i)),
+    ...[0, 1, 2].map((i) => unit('coin', 'ranged', 0, 'm' + i)),
+    unit('coin', 'ribald', 1, 'gun'),
+    unit('coin', 'siege', 1, 'gun1'),
+    unit('coin', 'cavalry', 1, 'm0'),
+    unit('coin', 'captain'),
+    unit('coin', 'melee', 1, 'm2p'),
     6,
     ...treeStamps().map((t) => stamp(t.pix, t.ay, t.ax)),
     wood(),
@@ -202,6 +220,10 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     bld('wild', 'barracks'),
     bld('wild', 'hall'),
     bld('wild', 'tower'),
+    bld('coin', 'hall'),
+    bld('coin', 'farm'),
+    bld('well', 'hall'),
+    bld('well', 'wardstone'),
   ];
   const ground = 120;
   let W = 8;

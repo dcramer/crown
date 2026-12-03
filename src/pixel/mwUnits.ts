@@ -14,19 +14,19 @@ import { buckle, cell, fallen, flipX, sheet, teamed, tint } from './mw';
 import { isTeam } from './weather';
 import { monsterFrame, rowanMound, woodFrame, BEAR_CELL, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
-import { COIN_DOLLS } from './companiesUnits';
-import { powderCartFrames } from './companiesSiege';
+import { COIN_DOLLS, coinDoll, litHats, powderGunFrames, proneFrames, ribaldFrames } from './companiesUnits';
 import { campWagonFrames } from './campWagon';
 import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } from './wildUnits';
 import { whispFrames } from './whisp';
 import { councilFrames } from './councilUnits';
 import { elmsUnitFrames } from './elms/units';
-import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
-import { PALE_HAND, WHITESINGER, HILD, COLD_SEED, overlornFrames, rimeBeast } from './rimeUnits';
+import { gnashUnitFrames } from './gnash/units';
+import { TENDER } from './wellUnits';
+import { DEFROSTER, rimeBeast, withBurrow } from './rimeUnits';
 import { empireDoll, empireEngine, relicLight } from './empireUnits';
 import { figure, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
-export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit';
+export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit' | 'burrow' | 'seer';
 export interface FrameSet {
   action: Action;
   n: number;
@@ -301,8 +301,9 @@ export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>
   crown: { sapper: SAPPER },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER, oldtusk: OLD_TUSK, borrowed: BORROWED },
   wild: { melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, cavalry: ELK_RIDER, warden: GREEN_WARDEN, priestess: PRIESTESS },
-  well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR },
-  rime: { worker: PALE_HAND, caster: WHITESINGER, sapper: COLD_SEED, hild: HILD },
+  // (the rest of the Council are drawn whole in councilUnits.ts: their portraits are the map sprite)
+  well: { worker: TENDER },
+  rime: { caster: DEFROSTER },
   coin: COIN_DOLLS,
 };
 
@@ -343,7 +344,6 @@ function smear(p: Pix, view: 'down' | 'up' | 'side'): Pix {
 /** What an idle worker sits on, in its people's make: [body ramp, band or top ramp]. */
 const SEATS: Partial<Record<Faction, [number[], number[]]>> = {
   horn: [R.hide, R.bone], // a hide drum, bone-rimmed
-  rime: [[0x2a2219, 0x44372a, 0x5e4e3c, 0x786650], R.bone], // a frosted stump
 };
 const BARREL: [number[], number[]] = [R.wood, R.iron];
 
@@ -711,14 +711,24 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   // the Night Elms' production art (elms/units.ts)
   const elms = f === 'wild' ? elmsUnitFrames(k, team, variant) : null;
   if (elms) return outlined(elms, team);
+  // the Gnash's production art (gnash/units.ts)
+  const gn = f === 'horn' ? gnashUnitFrames(k, team) : null;
+  if (gn) return gn.flyer ? outlined(gn.m, team, false) : outlined(gn.m, team);
   // the Gnash's haulers (gnashUnits.ts): the Hogvester's crystal sledge, and the Yurt folded on a yak cart
   if (k === 'hogvester') return outlined(hogvesterFrames(team), team);
   if (k === 'camp' && f === 'horn') return outlined(yakFrames(team), team);
   if (k === 'camp' && f === 'rime') return outlined(colonyFrames(team), team);
   if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team), team), team);
   if (k === 'pedlar') return pedlarFrames();
-  // the Supreme Council's wrought (councilUnits.ts); the Colossus is theirs whoever holds it
-  const cu = f === 'well' || k === 'colossus' ? councilFrames(k) : null;
+  // the Company of Zeroes (companiesUnits.ts): each man of a squad his own look, pinned men prone, the crewed guns
+  if (f === 'coin') {
+    const gun = (k === 'ribald' || k === 'siege') && (!variant || variant.startsWith('gun'));
+    if (gun) return litHats(outlined(k === 'ribald' ? ribaldFrames(team) : powderGunFrames(team, variant === 'gun1'), team));
+    const man = coinDoll(k, variant);
+    if (man) return litHats(variant.endsWith('p') ? outlined(proneFrames(man, team), team) : dollFrames(man, team, k === 'captain' || k === 'lairbreaker', SEATS.coin, k === 'captain'));
+  }
+  // the Supreme Council's wrought (councilUnits.ts); the Colossus and the Fat Golem are theirs whoever holds them
+  const cu = f === 'well' || k === 'colossus' || k === 'golem' ? councilFrames(k) : null;
   if (cu) return k === 'air' || k === 'scout' ? outlined(skylit(cu), team, false) : outlined(cu, team);
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
   if (k === 'troll' || k === 'warg') {
@@ -730,10 +740,6 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   // (the Stoneroot grown a step: at a soldier's size it read as a heavy brute, not an engine)
   if (k === 'siege' && f === 'wild') return outlined(grow(woodFrames('mossback', team)), team);
   if (k === 'treant') return outlined(woodFrames('oak', team), team);
-  // the Wellwrought (wellUnits.ts): the golem recut from the troll, the Ley Lance drawn as its own engine
-  // (the Kite Engine is drawn in flyers.ts, the Sounding Kite with the other hand-drawn scouts)
-  // (a size step up, like the champions: at the troll's size the heavy unit read small and crouched)
-  if (k === 'golem') return outlined(grow(monsterFrames('troll', team, golemFrom)), team);
   // the Great Tusker: a war mammoth under a fortified howdah (monsters.ts)
   if (k === 'tusker') return outlined(monsterFrames('mammoth', team), team);
   // the Colossus of Saint Oswy: a walking bell-tower (monsters.ts)
@@ -743,12 +749,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   // the Druid of the Clause in bear shape (monsters.ts), a size step up like the Stoneroot: drawn on the warg's
   // frame it stood no bigger than the druid it came from, a brown blob beside the Hauntress's elk
   if (k === 'bear') return outlined(grow(monsterFrames('bear', team)), team);
-  if (f === 'well' && k === 'siege') return outlined(lanceFrames(team), team);
-  // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
-  if (k === 'siege' && f === 'coin') return outlined(powderCartFrames(team), team);
-  // the Rimeswarm's beasts (rimeUnits.ts): the Lurcher, Rimeling, Hydrolisk, Cold Maw, Glacialisk and the Hand
+  // the Rimeswarm's beasts (rimeUnits.ts): everything but the Defroster; the flyers lit from the open sky
   const rb = f === 'rime' ? rimeBeast(k, team) : null;
-  if (rb) return outlined(rb, team);
+  if (rb) return k === 'air' || k === 'scout' ? outlined(skylit(rb), team, false) : outlined(rb, team);
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) return outlined(siegeFrames(engine, team), team);
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
@@ -760,11 +763,11 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   const doll = DOLLS[f]?.[k];
   // (the robed champions a further step: on foot in a robe at the champions' 4/3, the Green Warden was the
   // Druid and Ashlar the Undrunk a few pixels taller; the Priestess shoots, so no swing arc)
+  // (the Defroster digs in like the rest of the swarm: rimeUnits.ts withBurrow)
+  if (doll && f === 'rime') return withBurrow(dollFrames(doll, team, false, SEATS[f], false, 4 / 3));
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || (CHAMPIONS.has(k) && k !== 'priestess'), SEATS[f], CHAMPIONS.has(k), k === 'warden' || k === 'councillor' || k === 'oldtusk' ? 1.6 : 4 / 3);
-  // the Rimeswarm's Overlorn: a floating sac, its own drawing (rimeUnits.ts)
-  if (k === 'scout' && f === 'rime') return outlined(skylit(overlornFrames(team)), team, false);
   if (k === 'scout') {
-    const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
+    const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'coin' ? SPYGLASS : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
     // grown a step: at their drawn 16px, beside full-size units, the scouts were featureless dark blobs
     // (the owl, like the crow, faces the camera on the diagonals units stand on: its profile was any brown bird,

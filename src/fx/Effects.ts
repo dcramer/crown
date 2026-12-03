@@ -7,9 +7,9 @@ import { eelRipple, eelStrike } from '../pixel/eel';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeSmokeSprite } from '../render/textures';
 import { patchFog } from '../render/FogView';
-import { TILE, type GameMap } from '../world/GameMap';
+import type { GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
-import { BUILDINGS, type Faction, type Make } from '../core/defs';
+import type { Faction, Make } from '../core/defs';
 
 /** A people's light; no one's beasts strike and bleed in the Gnash's colours, as they always have. */
 const fxOf = (f: Make): Faction => (f === 'neutral' ? 'horn' : f);
@@ -17,12 +17,13 @@ import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
 import { Brood } from './Brood';
 import { SwarmFx } from './SwarmFx';
-import { Wards, wardRadius } from './Wards';
+import { Wards } from './Wards';
+import { Beams } from './Beams';
 import { CrystalOverlay } from '../render/CrystalOverlay';
 import type { Game } from '../core/Game';
 import { CompanyFx } from './companyFx';
 import { BREACH_SCALE, breachBurst } from './empireFx';
-import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, HEX_FRAMES, HEX_ROW, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
+import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
   light: THREE.PointLight;
@@ -210,6 +211,7 @@ export class Effects {
   private brood: Brood;
   private swarm: SwarmFx;
   private wards: Wards;
+  private beams: Beams;
   private crystal: CrystalOverlay | null = null;
   private bolts: { core: THREE.Line; aura: THREE.Group; t: number; rejag: number }[] = [];
   /** Each bolt's ends (from xyz, to xyz), so it can be re-jagged while it lives. */
@@ -251,6 +253,7 @@ export class Effects {
     this.brood = new Brood(scene);
     this.swarm = new SwarmFx(scene, this.glow, this.smoke);
     this.wards = new Wards(scene);
+    this.beams = new Beams(scene);
     const auraMat = new THREE.LineBasicMaterial({ color: 0x8a5ae0, transparent: true, depthTest: false, depthWrite: false });
     for (let i = 0; i < BOLTS; i++) {
       const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(BOLT_PTS * 3), 3));
@@ -528,40 +531,14 @@ export class Effects {
     this.wards.update(g, dt);
     // the Gnash's Bitterium fields (Gnash.ts), built the first time a side has one
     if (g.gnash.active) (this.crystal ??= new CrystalOverlay(this.scene)).refresh(g.gnash.crystal, g.gnash.version, g.time);
-    this.buildBeams(g, dt);
+    this.beams.update(g);
   }
 
-  /**
-   * The Supreme Council's build beams (a placeholder, docs/factions/ART-TODO.md): a thin trail of aether motes from
-   * each Ingeneer working a site from beside it to the site. View only: it reads orders and positions.
-   */
-  private buildBeams(g: Game, dt: number) {
-    if (!dt) return;
-    for (const p of g.players) {
-      if (p.faction !== 'well') continue;
-      for (const u of p.units) {
-        if (u.dead || u.hidden || u.order.type !== 'build' || !g.isVisible(u) || Math.random() > dt * 8) continue;
-        const o = u.order;
-        const size = BUILDINGS[o.key].size;
-        const x = (o.tx + size / 2) * TILE,
-          z = (o.tz + size / 2) * TILE;
-        if (Math.hypot(x - u.pos.x, z - u.pos.z) > (size / 2 + 2) * TILE) continue;
-        const t = Math.random();
-        this.magicMote({ x: u.pos.x + (x - u.pos.x) * t, y: u.pos.y + 0.8 + t * 0.6, z: u.pos.z + (z - u.pos.z) * t }, 'well');
-      }
-    }
-  }
-
-  /**
-   * A blow softened by a Wardstone's dome (Ward.ts `wardstoned`): a patch of hex light flares on the
+  /**   * A blow softened by a Wardstone's dome (Ward.ts `wardstoned`): a patch of hex light flares on the
    * dome's surface over the spot, and the ring on the ground brightens.
    */
   wardFlare(stone: Building, at: XYZ) {
-    const R = wardRadius(stone.size);
-    const d = Math.hypot(at.x - stone.cx, at.z - stone.cz);
-    const h = Math.sqrt(Math.max(0, R * R - d * d)) * 0.5;
-    this.fsprites.spawn(HEX_ROW, HEX_FRAMES, at.x, Math.max(at.y, h), at.z + 0.05, 0.35, 0, false);
-    this.wards.struck(stone);
+    this.wards.struck(stone, at);
   }
 
   /**
@@ -653,6 +630,18 @@ export class Effects {
     this.dust(pos, 0.9);
     for (let i = 0; i < 9; i++)
       this.glow.spawn({ x: pos.x + rand(-0.35, 0.35), y: pos.y + rand(0, 0.5), z: pos.z, vx: rand(-0.4, 0.4), vy: rand(0.8, 2), vz: 0, life: rand(0.7, 1.2), size: rand(0.08, 0.14), sizeEnd: 0.04, r: heart[0] * 0.5, g: heart[1] * 0.5, b: heart[2] * 0.5, r2: ember[0] * 0.5, g2: ember[1] * 0.5, b2: ember[2] * 0.5, drag: 1 });
+  }
+
+  /**
+   * A Company gun fires (fx/gunsmoke.ts): an amber flash at the muzzle, then powder smoke rolling off it toward
+   * (dx, dz), the line of fire. `big` for the guns on carriages. Man by man, so a volley ripples along a squad.
+   */
+  gunsmoke(pos: XYZ, dx: number, dz: number, big = false) {
+    const k = big ? 1.7 : 1;
+    this.glow.spawn({ x: pos.x + dx * 0.15, y: pos.y, z: pos.z + dz * 0.15, life: 0.09, size: 0.32 * k, sizeEnd: 0.12, r: 6, g: 4, b: 1.4 });
+    for (let i = 0; i < (big ? 5 : 3); i++)
+      this.smoke.spawn({ x: pos.x + dx * 0.25, y: pos.y, z: pos.z + dz * 0.25, vx: dx * rand(0.5, 1.4) + rand(-0.3, 0.3), vy: rand(0.35, 0.8), vz: dz * rand(0.5, 1.4) + rand(-0.3, 0.3), life: rand(1.0, 1.8) * k, size: 0.45 * k, sizeEnd: 1.6 * k, r: 0.86, g: 0.84, b: 0.8, a: 0.95, drag: 1.8 });
+    this.light(pos.x, pos.z, 2.5 * k, 0.45 * this.dark, 0.12);
   }
 
   sparks(pos: XYZ, n = 4) {
