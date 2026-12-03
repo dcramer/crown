@@ -49,6 +49,7 @@ export const SCENARIOS: Scenario[] = [
   { name: 'expand', about: 'a fast expander with a token army: the AI should punish it', seats: ['expand', null], outcome: notBeaten },
   { name: '2v2', about: 'two against two, the AI with a human-like (scripted) ally', seats: [null, 'script', null, null], alliances: [0, 0, 1, 1], outcome: null },
   { name: 'ffa', about: 'four AIs, each for itself, on the Crowned Ring', seats: [null, null, null, null], map: 'ring', outcome: null },
+  { name: '3v3', about: 'three AIs against three on the Mirefields', seats: [null, null, null, null, null, null], alliances: [0, 0, 0, 1, 1, 1], map: 'mire', outcome: null },
 ];
 
 export const scenario = (name: string) => SCENARIOS.find((s) => s.name === name) ?? null;

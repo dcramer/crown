@@ -24,7 +24,7 @@ export const RIME = {
   /** A storm melts a standing source's rime back to this many rings, not to nothing: the heart of a base holds. */
   stormFloor: 2,
   /** How far each building spreads rime beyond its footprint, in tiles. */
-  reach: { hall: 7, keep: 7, castle: 7, tower: 6, wall: 1 } as Partial<Record<string, number>>,
+  reach: { hall: 7, keep: 7, castle: 7, tower: 6, wall: 1, tumour: 5 } as Partial<Record<string, number>>,
   reachOther: 3,
   /** Walking sources: the Wearer and Hild. */
   walker: { wearer: 2, hild: 3 } as Partial<Record<string, number>>,

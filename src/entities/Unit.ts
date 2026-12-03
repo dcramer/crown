@@ -17,6 +17,8 @@ import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from 
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
 
+const RIME_CASTER: SpellKey[] = [...FACTION_SPELLS.rime, 'consume'];
+
 export type Order =
   | { type: 'idle' }
   | { type: 'move'; x: number; z: number }
@@ -225,7 +227,8 @@ export class Unit extends Entity {
   }
   /** Spells this unit can currently cast. */
   spellList(): SpellKey[] {
-    if (this.key === 'caster') return FACTION_SPELLS[this.faction];
+    // a Defroster also eats Rimelings (its fourth spell sits in the card's spare slot: HUD)
+    if (this.key === 'caster') return this.faction === 'rime' ? RIME_CASTER : FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
     if (this.key === 'councillor') return ['sluice', 'callstorm'];
     if (this.key === 'captain') return this.game.companies.nell.spells(this);
@@ -782,6 +785,11 @@ export class Unit extends Entity {
     this.revealUntil = g.time + 3;
     if (this.def.explodes) {
       this.explode();
+      return;
+    }
+    // a Mutelisk's blow leaps on from its target
+    if (this.def.bounces) {
+      if (t && !t.dead) g.swarm.glaive(this, t, s.basic * rage, s.piercing * rage);
       return;
     }
     // a Lurcher's spines run on through its target

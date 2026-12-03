@@ -139,3 +139,53 @@ test('Spawn Larvae puts three more at the Maw, over its own three', () => {
   assert.equal(maw.larvae, SWARM.larvae.max + SWARM.larvae.spawn);
   s.dispose();
 });
+
+test('Hild lays a Rime Tumour on her rime, and it spreads rime of its own; off the rime the aether comes back', () => {
+  const { s, maw } = swarm();
+  s.step(20); // the Maw's rime grows out
+  const hild = s.spawn('hild', 0, maw.cx + 6, maw.cz + 6);
+  hild.mana = 200;
+  const g = s.game;
+  // a free tile on the rime's edge, toward the open
+  let at: { tx: number; tz: number } | null = null;
+  for (let r = 8; r < 20 && !at; r++) for (const [dx, dz] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
+    const tx = maw.tx + 2 + dx, tz = maw.tz + 2 + dz;
+    if (!at && g.canPlace(0, 'tumour', tx, tz) && g.rime.at(tx, tz) === 1) at = { tx, tz };
+  }
+  assert.ok(at, 'no rime to lay on');
+  s.order(0, [hild], { type: 'cast', spell: 'tumour', x: at!.tx * 2 + 1, z: at!.tz * 2 + 1 });
+  s.until(() => s.buildings(0, 'tumour').length > 0, 10, 'the tumour');
+  const t = s.buildings(0, 'tumour')[0];
+  const far = (r: number) => g.rime.at(t.tx + r, t.tz) === 1 || g.rime.at(t.tx - r, t.tz) === 1;
+  s.step(15);
+  assert.ok(far(4), 'the tumour spread no rime');
+  // far off the rime: refused, the aether back
+  const mana = hild.mana;
+  s.order(0, [hild], { type: 'cast', spell: 'tumour', x: hild.pos.x + 200, z: hild.pos.z });
+  s.step(1);
+  assert.equal(s.buildings(0, 'tumour').length, 1);
+  assert.ok(hild.mana >= mana - 1, 'paid for a tumour it never laid');
+  s.dispose();
+});
+
+test('a Defroster eats a Rimeling for aether', () => {
+  const { s, maw } = swarm();
+  const d = s.spawn('caster', 0, maw.cx + 10, maw.cz + 10);
+  d.mana = 0;
+  const ling = s.spawn('melee', 0, d.pos.x + 1.5, d.pos.z);
+  s.order(0, [d], { type: 'cast', spell: 'consume', target: ling });
+  s.until(() => ling.dead, 5, 'the meal');
+  assert.ok(d.mana >= 49, `aether ${d.mana}`);
+  s.dispose();
+});
+
+test("a Mutelisk's blow leaps on to two more foes", () => {
+  const { s, maw } = swarm();
+  const x = maw.cx + 40,
+    z = maw.cz;
+  const foes = [0, 1, 2].map((i) => s.spawn('melee', 1, x + i * 1.5, z));
+  const m = s.spawn('air', 0, x - 6, z);
+  s.order(0, [m], { type: 'attack', target: foes[0] });
+  s.until(() => foes.every((f) => f.hp < f.maxHp), 15, 'all three struck');
+  s.dispose();
+});

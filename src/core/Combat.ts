@@ -237,6 +237,12 @@ export class Combat {
       case 'spawnlarvae':
         if (!g.swarm.spawnLarvae(caster, x, z, sp.radius! * TILE)) caster.mana += g.manaCost(sp.mana);
         break;
+      case 'tumour':
+        if (!g.swarm.layTumour(caster, x, z)) caster.mana += g.manaCost(sp.mana);
+        break;
+      case 'consume':
+        g.swarm.devour(caster, target);
+        break;
       case 'breach': {
         const b = breachTarget(g, caster, x, z, sp.radius! * TILE);
         if (!b) {

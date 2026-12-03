@@ -6,7 +6,7 @@
  * beat fails). Prints one line per game and a verdict per scenario; exits 1 if any fails.
  *
  *   node tools/ai-report.mjs [--scenario duel,turtle,…|all] [--games 6] [--max 30] [--d normal] [--seed0 100]
- *                            [--json out.json] [--timeline] [--trace] [--quick]
+ *                            [--json out.json] [--timeline] [--trace] [--quick] [--map id]
  *
  * `--json` writes every game's full result, each AI side's report with its minute-by-minute timeline when
  * `--timeline` is given: workers busy and idle, soldiers by state (idle, holding, moving, fighting), the groups'
@@ -17,6 +17,7 @@
  * Usage lines (docs/BALANCE.md, "The AI has to play the feature"): every usage counter a people module or map feature
  * registers (src/core/usage.ts `defineUsage`) is pooled over the AI sides it applies to, in games long enough for it
  * (its `after`), and printed with its floor; one below its floor (a mechanic or feature the AI ignores) is a FAIL.
+ * `--map id` plays every scenario on that map instead, to judge a map feature's counter: `--scenario duel --map winter`.
  */
 import { writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -38,6 +39,7 @@ const seed0 = Number(flag('--seed0', 100));
 const timeline = args.includes('--timeline');
 const trace = args.includes('--trace');
 const json = flag('--json', null);
+const map = flag('--map', null);
 const jobs = Math.min(names.length * games, Number(flag('--jobs', defaultJobs(availableParallelism()))));
 
 const pool = await createPool({ jobs, label: 'ai-report' });
@@ -55,7 +57,7 @@ await Promise.all(
     const fails = [];
     await Promise.all(
       Array.from({ length: games }, async (_, i) => {
-        const r = await pool.run(sim.scenarioSpec(sc, i, seed0, max, diff, { timeline, trace }));
+        const r = await pool.run(sim.scenarioSpec(sc, i, seed0, max, diff, { timeline, trace, ...(map ? { map } : {}) }));
         const problems = ai.flatMap((t) => sim.judge(r, t).map((p) => `${r.sides[t].faction}: ${p}`));
         // the outcome only counts in a full-length game (the quick gate judges idling alone)
         const bad = !quick && sc.outcome ? sc.outcome(r, ai) : null;
@@ -80,7 +82,7 @@ await Promise.all(
       }),
     );
     if (fails.length) failed++;
-    process.stderr.write(`${fails.length ? 'FAIL' : 'PASS'} ${name}: ${games - fails.length} of ${games} games within the targets${fails.length ? ` (failed: #${fails.join(', #')})` : ''} · ${sc.about}\n`);
+    process.stderr.write(`${fails.length ? 'FAIL' : 'PASS'} ${name}: ${games - fails.length} of ${games} games within the targets${fails.length ? ` (failed: #${fails.join(', #')})` : ''} · ${sc.about}${map ? ` (played on ${map})` : ''}\n`);
   }),
 );
 await pool.close();
