@@ -171,13 +171,18 @@ export function blossoms(l: Pix, clumps: [number, number, number][], n: number, 
   }
 }
 
-/** A team ribbon hung from (x, y), `len` long, swaying `sway` px at its tail, notched at the hem. */
-export function ribbon(l: Pix, x: number, y: number, len: number, sway = 1, w = 2) {
-  for (let j = 0; j < len; j++) {
-    const s = Math.round((j / Math.max(1, len - 1)) * sway);
+/**
+ * A team banner hung from (x, y), half again `len` long, swaying `sway` px at its tail, notched at the hem, lit down its
+ * left edge and shaded down its right. (Two pixels wide, the ribbons were all the side an Elm grove showed: at night
+ * its people and its team went with them.)
+ */
+export function ribbon(l: Pix, x: number, y: number, len: number, sway = 1, w = 3) {
+  const L = Math.round(len * 1.5);
+  for (let j = 0; j < L; j++) {
+    const s = Math.round((j / Math.max(1, L - 1)) * sway);
     for (let i = 0; i < w; i++) {
-      if (j === len - 1 && w > 1 && i === w - 1) continue;
-      l.set(x + i + s, y + j, TEAM[i === 0 ? 4 : j < 2 ? 3 : 2]);
+      if (j === L - 1 && w > 1 && i === (w >> 1)) continue;
+      l.set(x + i + s, y + j, TEAM[i === 0 ? 4 : i === w - 1 ? 1 : j < 2 ? 3 : 2]);
     }
   }
 }
@@ -226,10 +231,10 @@ export function hollow(l: Pix, cx: number, cy: number, rx: number, ry: number, c
       x0 = Math.round(cx - rx);
     for (let y = top; y <= foot; y++) {
       const t = (y - top) / Math.max(1, foot - top);
-      const w = t < 0.25 ? 3 : 2;
-      for (let i = 0; i < w; i++) l.set(x0 + i - (t > 0.6 ? 1 : 0), y, TEAM[i === 0 ? 4 : t > 0.8 ? 1 : 2]);
+      const w = t < 0.25 ? 4 : 3;
+      for (let i = 0; i < w; i++) l.set(x0 + i - (t > 0.6 ? 1 : 0), y, TEAM[i === 0 ? 4 : t > 0.8 || i === w - 1 ? 1 : 2]);
     }
-    l.set(x0 + 3, top, TEAM[3]);
+    l.set(x0 + 4, top, TEAM[3]);
   }
 }
 
