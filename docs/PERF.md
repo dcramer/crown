@@ -96,14 +96,17 @@ sprites are capped at `SFX_MAX` (200, src/fx/Effects.ts), so with every pool ful
 lays a paused, seeded plate of marks and flashes and captures it at 3× and 1×, day and night, for a
 before/after: the batched build matched the old one to the pixel there.
 
-A/B, 2026-12-03, interleaved, machine load ~30, before is main at eb1361d (12 s runs):
+A/B, 2026-12-03, interleaved, two 12 s runs each, machine load 8 to 22; before is main's build at eb1361d,
+after the batched build. Work and render call are means; the draws are the most in a frame:
 
-| 600 on screen, 1080p @3x | draws before → after | fps | main-thread work, ms | render call, ms |
-|---|---:|---:|---:|---:|
-| crown v horn, day | 276–296 → **39–43** | 57.9 → 58.5 | 11.0 → 9.4 | 2.9–3.2 → 1.4–1.7 |
-| crown v horn, night | 283–295 → **40–45** | 58.5 → 58.7 | 10.7 → 9.7 | |
-| wild v well, day | 392–424 → **166–201** | 55.3 → 58.1 | 13.5 → 11.0 | GPU 2.2–2.8 → 1.9–2.3 |
-| rime v coin, day | 343 → **60** | 58.0 → 59.1 | 12.6 (p95 19.1) → 10.1 (p95 14.9) | 3.5 → 1.6 |
+| 600 on screen, 1080p @3x | draws before → after | fps | main-thread work, ms | render call, ms | GPU, ms |
+|---|---:|---:|---:|---:|---:|
+| crown v horn, day | 316 → **39** | 59.8 → 59.9 | 5.7 → 4.9 | 1.13 → 0.74 | 0.74 → 0.69 |
+| crown v horn, night | 289 → **45** | 59.0 → 59.6 | 8.2 → 5.7 | 3.08 → 0.55 | 0.88 → 0.65 |
+| wild v well, day | 435 → **185** | 59.7 → 59.8 | 6.3 → 5.5 | 1.79 → 1.00 | 1.20 → 1.03 |
+| rime v coin, day | 351 → **68** | 59.9 → 59.8 | 6.0 → 5.5 | 1.45 → 1.00 | 0.71 → 0.66 |
+
+Before the batching, wild against well passed the 400-draw budget.
 
 **The p95 spikes.** `perf-scene.mjs` now also prints the parts of its slowest 5% of frames by work. Those frames
 run two or three sim steps where most run one or two (a late frame catches up), and three things fill them:
@@ -113,7 +116,7 @@ run two or three sim steps where most run one or two (a late frame catches up), 
   `Game.detected` (2%); posing (`Looks.unit`, `updateMatrixWorld`, `unitModel.animate`, `UnitSprites.build`)
   is ~3% each. `Unit.move`'s separation now rejects a neighbour by its box before the `dhypot`, which changes
   no result (the end-state hashes of 14 balance games matched bit for bit).
-- **Group orders.** A group's move builds a flow field (`flow fields` and `AI think`, 4–19 ms in a slow frame).
+- **Group orders.** A group's move builds a flow field (`AI think` and `flow fields`, 2–4 ms of a slow frame).
   `perf-scene.mjs` used to send its reinforcements as groups, which fed on itself (a slow frame ran more catch-up
   steps, which sent more groups); it now sends each soldier alone, and what is left is the AIs' own orders.
 - **The terrain painter.** Each building placed paints its trodden yard (`PixelTerrain.paintDirt`, from
