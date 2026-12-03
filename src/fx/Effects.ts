@@ -21,6 +21,7 @@ import { Wards, wardRadius } from './Wards';
 import { CrystalOverlay } from '../render/CrystalOverlay';
 import type { Game } from '../core/Game';
 import { CompanyFx } from './companyFx';
+import { BREACH_SCALE, breachBurst } from './empireFx';
 import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, HEX_FRAMES, HEX_ROW, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
@@ -665,6 +666,8 @@ export class Effects {
   explosion(pos: XYZ, scale: number, make?: Make) {
     // a Company barrage shell (Company.shell) falls on the slant first (companyFx.ts)
     if (make === 'coin' && scale === 1.2 && this.company.incoming(pos)) return;
+    // the Empire's Breaching Charge goes up in powder smoke and ribbon (empireFx.ts)
+    if (make === 'crown' && scale === BREACH_SCALE) breachBurst(this, pos);
     const faction = make && fxOf(make);
     // fewer, shorter fireballs: a stack of big opaque ones hid the melee they landed in
     const nb = Math.max(1, Math.round(scale * 1.3));

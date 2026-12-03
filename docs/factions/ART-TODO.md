@@ -49,12 +49,32 @@ Drawn in the art pass (2026-12-02), to ART-BIBLE §5. Sheets and captures are in
   - the Trebuchet, packed on its cart while it rolls, unpacking as it stands, unpacked once it may throw (`unlimber`).
 - **No Eyrie:** the Empire has no air (decision 17), so the Eyrie, Skyhawk and Ornithopter need no Empire art.
 
+Polished (2026-12-02, second pass):
+- **The Mining Camp** is worked harder each Age:
+  - Dim: a windlass, a thatched lean-to and a spoil heap;
+  - Feudal: a timber headframe, a framed shed, and an ore cart on its rails;
+  - Castle: a stone engine house whose stack stands over the crag, and an ore bin on piers;
+  - Imperious: a pale engine house, a gilded wheel, and a stamp battery.
+- **The Archer's Castle kit is now dark:** a brigandine, mail sleeves, and the team colour only in a strip. The Imperious kit is a full team surcoat under a plumed sallet. **The Militia's club** is pale knotted ash, a head wider.
+- **The Trebuchet's diagonals are a true three-quarter view.** The far frame and rail are lifted off the near ones, with the deck and cross-ties between them and the arm in the middle (`warp` in empireUnits.ts). **Its portrait** is that view in the pose of its look.
+- **The Monk singing the Hymn** (`hymnOn`) lifts his crook under a ring of light. **A carried relic** shines: a bright grille and a sparse uninked halo round the casket (`relicLight`).
+- **Walls by Age:**
+  - Dim: a palisade lashed with withies;
+  - Feudal: rubble under a boarded hoarding, its piers roofed in shingle;
+  - Castle: dressed stone with cross-loops and machicolated piers;
+  - Imperious: pale stone, gilt-capped, with banners on its corners and ends.
+  - The Dim Age wall is called the **Palisade Wall** (`PALISADE_NAMES`, `buildingName` in defs.ts).
+- **Siege Workshop and Archery Range:** the Workshop has a spare throwing arm leant against its end instead of the gin pole. The Range's lane is trodden earth in every Age, with a flagged step from the Castle Age.
+- **Effects:**
+  - the Breaching Charge goes up in powder smoke, keg staves and ribbon scraps over the shared blast (`src/fx/empireFx.ts`);
+  - the Town Sentry shoots fire arrows (`src/fx/Shots.ts`).
+  - Both are view-side only.
+
 Still wanting, from those:
-- the Monk's Hymn pose (a raised hand), and a glow on a carried relic (it reads by its gold);
-- the Mining Camp's crag is the shared neutral rock, so its Ages differ only in the works;
-- the Trebuchet's diagonals are the profile foreshortened, like the other engines;
-- the Archer's Castle and Imperious kits are close to each other at 1×;
-- the Breaching Charge's burst is still the shared explosion; Villeins running into the Sentry, and the Sentry's arrows, are the shared effects.
+- the Wonder is the same cathedral in every Age;
+- the Monk's Hymn is a held pose, not a gesture (the doll has no free-hand raise);
+- Villeins running into the Sentry are still the shared effect;
+- the Sentry's fire arrows are a few pixels at play scale: they read as sparks, not as arrows.
 
 ## The Supreme Council (`well`)
 

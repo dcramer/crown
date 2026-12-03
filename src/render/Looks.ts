@@ -264,7 +264,8 @@ export function unitLook(u: Unit): number {
     case 'cavalry':
       return r.has('paladin') ? 4 : Math.max(1, ageSteps(r));
     case 'caster':
-      return carriesRelic(g, u) ? 1 : 0;
+      // a relic on his back, and singing the Hymn (Lionguard.ts `hymnOn`)
+      return (carriesRelic(g, u) ? 1 : 0) | (u.hymnOn ? 2 : 0);
     case 'siege': {
       // packed while it rolls, the frame raised as it stands, the weight hung once it may throw (Unit `unlimber`)
       const still = g.time - u.stillAt;

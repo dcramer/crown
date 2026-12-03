@@ -35,7 +35,7 @@ already fit the lore and keeps the player's muscle memory.
 
 ### The Lionguard
 
-**Renamed 2026-12-02: the Empire of Ages** (the Age of Empires homage; the table below is the Lionguard's, kept until the lore is rewritten). In the game now: Villein; Militia → Man-at-Arms → Long Swordsman → Longer Swordsman (by Age); Archer → Crossbowman; Scout Cavalry → Knight → Cavalierish → Paladin; Trebuchet; Monk; Dame Isolde, the Maid of Wendmere. Buildings: Town Sentry (Castle-Age, Imperious), House, Archery Range, Blacksmith, Monastery, Siege Workshop, Mining Camp, Watch Tower → Guard Tower / Bombard Tower, Chapel. The Ages: Dim, Feudal, Castle, Imperious.
+**Renamed 2026-12-02: the Empire of Ages** (the Age of Empires homage; the table below is the Lionguard's, kept until the lore is rewritten). In the game now: Villein; Militia → Man-at-Arms → Long Swordsman → Longer Swordsman (by Age); Archer → Crossbowman; Scout Cavalry → Knight → Cavalierish → Paladin; Trebuchet; Monk; Dame Isolde, the Maid of Wendmere. Buildings: Town Sentry (Castle-Age, Imperious), House, Archery Range, Blacksmith, Monastery, Siege Workshop, Mining Camp, Watch Tower → Guard Tower / Bombard Tower, Chapel; Palisade Wall in the Dim Age, Stone Wall from the Feudal (`PALISADE_NAMES`). The Ages: Dim, Feudal, Castle, Imperious.
 
 | Key | Current | New | Flavour |
 |---|---|---|---|

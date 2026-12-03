@@ -883,6 +883,8 @@ export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
   coin: { worker: 'Pikeneers', melee: 'Triflemen', ranged: 'Arbalest Team', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', sapper: 'Petardier', scout: 'Spyglass Balloon', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', longbow: 'Longbowman' },
 };
 
+/** A wall's name before the Feudal Age, where its people raise timber first (the Empire's palisade). */
+export const PALISADE_NAMES: Partial<Record<Faction, string>> = { crown: 'Palisade Wall' };
 export const RANGER_NAMES: Record<Faction, string> = { crown: 'Crossbowman', horn: 'Rocket Spotter', wild: 'Glade Stalker', well: 'Long Lobber', rime: 'Spined Hydrolisk', coin: 'Arbalest Team' };
 
 /** Is this building a seat of power (hall, keep, castle)? */
@@ -1133,6 +1135,12 @@ export function unitName(make: Make, k: UnitKey, researched?: Set<ResearchKey>) 
   if (k === 'ranged' && researched?.has('ranger')) return RANGER_NAMES[f];
   if (k === 'cavalry' && researched?.has('paladin') && PALADIN_NAMES[f]) return PALADIN_NAMES[f];
   return UNIT_NAMES[f][k];
+}
+
+export function buildingName(make: Make, k: BuildingKey, researched?: Set<ResearchKey>) {
+  const f = tableOf(make);
+  if (k === 'wall' && researched && PALISADE_NAMES[f] && !ageSteps(researched)) return PALISADE_NAMES[f]!;
+  return BUILDING_NAMES[f][k];
 }
 
 export function costString(c: Cost) {
