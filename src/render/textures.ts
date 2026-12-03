@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mulberry32 } from '../core/util';
 
 function canvas(w: number, h: number) {
   const c = document.createElement('canvas');
@@ -20,25 +19,6 @@ export function makeGlowSprite(): THREE.Texture {
   ctx.fillRect(0, 0, s, s);
   const t = new THREE.CanvasTexture(c);
   return t;
-}
-
-export function makeSmokeSprite(): THREE.Texture {
-  const s = 128;
-  const [c, ctx] = canvas(s, s);
-  const rng = mulberry32(5);
-  for (let i = 0; i < 26; i++) {
-    const r = s * (0.12 + rng() * 0.18);
-    const a = rng() * Math.PI * 2;
-    const d = rng() * s * 0.2;
-    const x = s / 2 + Math.cos(a) * d;
-    const y = s / 2 + Math.sin(a) * d;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(255,255,255,0.28)');
-    g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, s, s);
-  }
-  return new THREE.CanvasTexture(c);
 }
 
 export function makeRingTexture(): THREE.Texture {

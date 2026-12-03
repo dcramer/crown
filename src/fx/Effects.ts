@@ -5,10 +5,10 @@ import { Pix } from '../pixel/Pix';
 import { woolBurst } from '../pixel/wool';
 import { eelRipple, eelStrike } from '../pixel/eel';
 import { ParticleSystem } from './Particles';
-import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeSmokeSprite } from '../render/textures';
+import { makeFlameSprite, makeGlowSprite, makeRingTexture } from '../render/textures';
 import type { GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
-import type { Faction, Make } from '../core/defs';
+import type { Faction, Make, SpellKey } from '../core/defs';
 
 /** A people's light; no one's beasts strike and bleed in the Gnash's colours, as they always have. */
 const fxOf = (f: Make): Faction => (f === 'neutral' ? 'horn' : f);
@@ -27,7 +27,10 @@ import { CompanyFx } from './companyFx';
 import { BREACH_SCALE, breachBurst } from './empireFx';
 import { GnashFx } from './gnashFx';
 import { Decals } from './Decals';
-import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
+import { SpellFx } from './spellFx';
+import { DEATH_FRAMES, DEATH_ROW, IMPACT_FRAMES, IMPACT_ROW, SALUTE_FRAMES, SALUTE_ROW, SPRAY, factionSprites } from './factionFx';
+import type { AtlasSprites } from './AtlasSprites';
+import type { Stuff } from '../core/stature';
 
 interface Flash {
   light: THREE.PointLight;
@@ -56,7 +59,6 @@ const MOONLIT: [number, number, number] = [2.6, 2.2, 4.6];
 // the Rimeswarm's frost: rime-grey motes with a few lit by the Mouth's violet (blue-white read as any people's ice)
 const RIME_MOTE: [number, number, number] = [2.5, 2.6, 3.2];
 const RIME_VIOLET: [number, number, number] = [3.0, 1.6, 5.4];
-const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0xb4a6ea, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
 
 /** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, moonlight lavender. */
 const SPARK: Record<Faction, readonly [readonly [number, number, number], readonly [number, number, number]]> = {
@@ -206,12 +208,14 @@ export class Effects {
   private bonesTex = bonesTexture();
   private bloodTex = [1, 2, 3, 4].map(bloodTexture);
   private rubbleTex = rubbleTexture();
-  private fsprites: FactionSprites;
+  private fsprites: AtlasSprites;
   private brood: Brood;
   private swarm: SwarmFx;
   private wards: Wards;
   private beams: Beams;
   private council = new CouncilFx(this);
+  /** Every spell's cast, impact and ring, and the shock rings (spellFx.ts). */
+  private spells: SpellFx;
   /** The Galvanic Colossus's claws at work (clawLift.ts); Looks hangs the lifted bodies from it. */
   readonly lifts = new ClawLifts({
     crush: (at) => this.clawCrush(at),
@@ -250,12 +254,12 @@ export class Effects {
   ) {
     // the pixel stamps (scorch, bones) keep raw colours like every sprite; an sRGB decode drew them near black
     for (const t of [this.rubbleTex, ...this.bloodTex]) t.colorSpace = THREE.SRGBColorSpace;
-    this.glow = new ParticleSystem(6000, makeGlowSprite(), true);
-    this.smoke = new ParticleSystem(5000, makeSmokeSprite(), false);
-    this.flames = new ParticleSystem(3000, makeFlameSprite(), false);
+    this.glow = new ParticleSystem(6000, makeGlowSprite(), 'glow');
+    this.smoke = new ParticleSystem(5000, null, 'puff');
+    this.flames = new ParticleSystem(3000, makeFlameSprite(), 'sprite');
     this.flames.mesh.renderOrder = 9;
     scene.add(this.smoke.mesh, this.glow.mesh, this.flames.mesh);
-    this.fsprites = new FactionSprites(scene);
+    this.fsprites = factionSprites(scene);
     this.brood = new Brood(scene);
     this.swarm = new SwarmFx(scene, this.glow, this.smoke);
     this.wards = new Wards(scene);
@@ -267,6 +271,7 @@ export class Effects {
       this.flashes.push({ light, life: 0, max: 1, peak: 0 });
     }
     this.decals = new Decals(scene);
+    this.spells = new SpellFx(scene);
     const pg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     const ringTex = this.pixelize(makeRingTexture(), 32);
     for (let i = 0; i < 8; i++) {
@@ -339,14 +344,19 @@ export class Effects {
     this.decal(this.scorchTex, pos.x, pos.z, size > 5 ? 8 : 4, 30, 0.62);
   }
 
-  /** Expanding shockwave ring on the ground. */
-  shock(pos: XYZ, color: THREE.ColorRepresentation, size = 3) {
-    const p = this.pings[this.pi++ % this.pings.length];
-    p.mesh.position.set(pos.x, Math.max(-0.05, this.map.heightAt(pos.x, pos.z)) + 0.2, pos.z);
-    p.mat.color.set(color).multiplyScalar(2.5);
-    p.life = 0.6;
-    p.mesh.visible = true;
-    p.mesh.userData.grow = size;
+  private ground = (x: number, z: number) => Math.max(-0.05, this.map.heightAt(x, z));
+
+  /** A ring blown out over the ground in a people's light (fire when none), `size` world units across. */
+  shock(pos: XYZ, f: Faction | null, size = 3) {
+    this.spells.shock(pos, f, size, this.ground);
+  }
+
+  /**
+   * A spell has taken (Combat.cast): its people's cast on the caster (`from`, its middle), the impact where it lands
+   * (`to`) and a ring on the ground as wide as it reaches (spellFx.ts).
+   */
+  spellCast(spell: SpellKey, from: XYZ, to: XYZ) {
+    this.spells.cast(spell, from, to, this.ground);
   }
 
   healSwirl(pos: XYZ) {
@@ -355,7 +365,7 @@ export class Effects {
       const r = 0.7 - i * 0.015;
       this.glow.spawn({ x: pos.x + Math.cos(a) * r, y: pos.y - 0.8 + i * 0.07, z: pos.z + Math.sin(a) * r, vx: -Math.sin(a) * 1.2, vy: 1.4, vz: Math.cos(a) * 1.2, life: 0.9, size: 0.28, sizeEnd: 0.05, r: 6, g: 5, b: 2 });
     }
-    this.shock(pos, 0xffe08a, 2.2);
+    this.shock(pos, 'crown', 2.2);
   }
 
   runeFlare(pos: XYZ) {
@@ -404,7 +414,6 @@ export class Effects {
 
   ping(pos: XYZ, color: THREE.ColorRepresentation) {
     const p = this.pings[this.pi++ % this.pings.length];
-    p.mesh.userData.grow = undefined;
     p.mesh.position.set(pos.x, Math.max(-0.05, this.map.heightAt(pos.x, pos.z)) + 0.15, pos.z);
     p.mat.color.set(color).multiplyScalar(2.2);
     p.life = 0.6;
@@ -414,22 +423,23 @@ export class Effects {
   // --- combat ------------------------------------------------------------
 
   /**
-   * A blow lands. The flare is the striker's (`faction`): a holy-gold cross, a ragged blood-fire
-   * burst or a spore puff with thorns, sized to a man (about half a unit's height at 2×).
+   * A blow lands. The flare is the striker's (`faction`, factionFx.ts): a holy-gold cross, a blood-fire burst, thorns
+   * and spores, a square of ley, a star of ice, a powder flash; under it the spray of what it lands on (`stuff`):
+   * blood, sparks, ichor, splinters or chips. Four frames, about half a man across at its widest.
    */
-  hit(pos: XYZ, building: boolean, make?: Make) {
+  hit(pos: XYZ, building: boolean, make?: Make, stuff: Stuff = building ? 'wood' : 'flesh') {
     const f = make ? fxOf(make) : 'horn';
     const [heart, ember] = SPARK[f];
+    const m = Math.random() < 0.5;
+    for (const row of SPRAY[stuff]) this.fsprites.spawn(row, IMPACT_FRAMES, pos.x, pos.y - 0.1, pos.z + 0.04, 0.4, 0, m);
     // long enough that a melee always has some on screen: a 0.3 s flare was gone between captures
-    this.fsprites.spawn(FACTION_ROW[f], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.42);
+    this.fsprites.spawn(IMPACT_ROW[f], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.4);
     // an additive pop under the flare, so every blow in a crowded melee still registers
     this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.09, size: building ? 0.7 : 0.5, sizeEnd: 0.15, r: heart[0] * 0.35, g: heart[1] * 0.35, b: heart[2] * 0.35 });
-    for (let i = 0; i < (building ? 4 : 3); i++)
+    for (let i = 0; i < 2; i++)
       this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-4, 4), vy: rand(1, 5), vz: rand(-4, 4), life: rand(0.2, 0.4), size: rand(0.07, 0.14), r: heart[0] * 0.4, g: heart[1] * 0.4, b: heart[2] * 0.4, r2: ember[0], g2: ember[1], b2: ember[2], gravity: f === 'wild' ? -1 : 14, drag: f === 'wild' ? 3 : 0 });
-    // steel on steel: three hot white sparks that arc and fall, whoever strikes (big enough to see in a still)
-    for (let i = 0; i < 3; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.1, z: pos.z, vx: rand(-3.5, 3.5), vy: rand(2.5, 5), vz: rand(-1, 1), life: rand(0.22, 0.4), size: 0.16, sizeEnd: 0.06, r: 4, g: 3.6, b: 2.4, gravity: 18 });
     if (building) this.dust(pos, 0.8);
-    else {
+    else if (stuff === 'flesh' || stuff === 'mail') {
       // the feet scuffle: a low kick of dust under the blow
       if (Math.random() < 0.5) this.dust(tmpV.set(pos.x + rand(-0.3, 0.3), Math.max(0, pos.y - 0.9), pos.z), 0.45);
       // a spray of dark blood that falls to the ground, and now and then a stain where it lands
@@ -491,6 +501,7 @@ export class Effects {
     // after everything that marks the ground or flashes this frame (corpses settle into bones after update)
     this.decals.draw();
     this.fsprites.draw();
+    this.spells.draw();
   }
 
   /**   * A blow softened by a Wardstone's dome (Ward.ts `wardstoned`): a patch of hex light flares on the
@@ -530,7 +541,7 @@ export class Effects {
     const faction = fxOf(make);
     // the flare sprite is the hot heart; the burst only its people's colour, cooler (heart-hot motes
     // all on one point summed to a flat cream disc for a frame)
-    this.fsprites.spawn(FACTION_ROW[faction], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.36);
+    this.fsprites.spawn(IMPACT_ROW[faction], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.36);
     this.magicBurst(pos, SPARK[faction][1] as [number, number, number], 8);
   }
 
@@ -542,7 +553,7 @@ export class Effects {
     const faction = fxOf(make);
     const [heart, ember] = SPARK[faction];
     const holy = faction === 'crown';
-    this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, holy ? 0.9 : 1.5);
+    this.fsprites.spawn(DEATH_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, holy ? 0.9 : 1.5);
     // a fall lights a night fight; by day the sun outshines it (the day grade's firelight multiplies
     // pale pixels, and a light over bone and steel clipped to a flat cream patch)
     this.light(pos.x, pos.z, holy ? 7 : 5, (holy ? 0.7 : 0.45) * this.dark, 1.2);
@@ -561,8 +572,10 @@ export class Effects {
   gunsmoke(pos: XYZ, dx: number, dz: number, big = false) {
     const k = big ? 1.7 : 1;
     this.glow.spawn({ x: pos.x + dx * 0.15, y: pos.y, z: pos.z + dz * 0.15, life: 0.09, size: 0.32 * k, sizeEnd: 0.12, r: 6, g: 4, b: 1.4 });
-    for (let i = 0; i < (big ? 5 : 3); i++)
-      this.smoke.spawn({ x: pos.x + dx * 0.25, y: pos.y, z: pos.z + dz * 0.25, vx: dx * rand(0.5, 1.4) + rand(-0.3, 0.3), vy: rand(0.35, 0.8), vz: dz * rand(0.5, 1.4) + rand(-0.3, 0.3), life: rand(1.0, 1.8) * k, size: 0.45 * k, sizeEnd: 1.6 * k, r: 0.86, g: 0.84, b: 0.8, a: 0.95, drag: 1.8 });
+    // a few soft puffs that swell, drift down the line of fire and thin away in clumps: a squad's volley is a short
+    // bank of smoke, never a fog over the men behind it
+    for (let i = 0; i < (big ? 4 : 2); i++)
+      this.smoke.spawn({ x: pos.x + dx * 0.3, y: pos.y, z: pos.z + dz * 0.3, vx: dx * rand(0.6, 1.5) + rand(-0.3, 0.3), vy: rand(0.3, 0.7), vz: dz * rand(0.6, 1.5) + rand(-0.3, 0.3), life: rand(0.8, 1.3) * k, size: 0.4 * k, sizeEnd: 1.1 * k, r: 0.78, g: 0.76, b: 0.72, a: 1.05, drag: 1.8 });
     this.light(pos.x, pos.z, 2.5 * k, 0.45 * this.dark, 0.12);
   }
 
@@ -589,7 +602,7 @@ export class Effects {
     // the thrower's sparks: gilt shards from a Lionguard engine, red cinders from a Tuskborn one, spores from the Thornwild's
     const sp = faction ? SPARK[faction][0] : null;
     for (let i = 0; i < 10 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-9, 9) * scale, vy: rand(4, 11) * scale, vz: rand(-9, 9) * scale, life: rand(0.4, 0.9), size: rand(0.1, 0.25), r: sp ? sp[0] : 7, g: sp ? sp[1] : 3.5, b: sp ? sp[2] : 1, gravity: 20, drag: 0.8 });
-    if (faction) this.fsprites.spawn(FACTION_ROW[faction], IMPACT_FRAMES, pos.x, pos.y + 0.5, pos.z + 0.06, 0.4);
+    if (faction) this.fsprites.spawn(IMPACT_ROW[faction], IMPACT_FRAMES, pos.x, pos.y + 0.5, pos.z + 0.06, 0.4);
     // smoke rises from above the blast so the fighters underneath stay readable
     // one billow at most: a column of them stood over the fight like a wall
     const np = scale < 0.5 ? (Math.random() < 0.5 ? 1 : 0) : 1;
@@ -599,7 +612,7 @@ export class Effects {
         this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
     this.light(pos.x, pos.z, 8 + scale * 5, Math.min(1, 0.5 + scale * 0.3) * (0.5 + 0.5 * this.dark), 1.2);
     // a thin ground ring in the thrower's colour, no wider than the blast's reach
-    if (scale >= 1) this.shock(pos, faction ? SHOCK[faction] : 0xffa050, 0.8 + scale * 0.9);
+    if (scale >= 1) this.shock(pos, faction ?? null, 0.8 + scale * 0.9);
     if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
     else this.splash(pos, scale);
     this.onShake(pos, 0.15 * scale);
@@ -823,7 +836,7 @@ export class Effects {
       const a = (i / 26) * Math.PI * 2;
       this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: Math.cos(a) * rand(5, 7), vy: rand(0.5, 2), vz: Math.sin(a) * rand(5, 7), life: rand(0.3, 0.5), size: rand(0.18, 0.3), sizeEnd: 0.05, r: 1.5, g: 1.2, b: 3.4, drag: 2.5 });
     }
-    this.shock(pos, 0xd8ceff, 2.6);
+    this.shock(pos, 'wild', 2.6);
   }
 
   /** The Hauntress's moon glaive leaping from one foe to the next: a lavender arc between them and a spark where it bites. */
@@ -980,6 +993,7 @@ export class Effects {
     if (!this.ambience && this.camera) this.ambience = new Ambience(this.scene, this.map, this.camera);
     this.ambience?.update(dt);
     this.fsprites.update(dt);
+    this.spells.update(dt);
     for (let i = this.sfx.length - 1; i >= 0; i--) {
       const f = this.sfx[i];
       f.t += dt;
@@ -1038,8 +1052,7 @@ export class Effects {
         continue;
       }
       const t = 1 - p.life / 0.6;
-      const grow = p.mesh.userData.grow as number | undefined;
-      const s = grow ? 0.5 + t * grow * 2 : 2.6 - t * 1.8;
+      const s = 2.6 - t * 1.8;
       p.mesh.scale.set(s, 1, s);
       p.mat.opacity = 1 - t;
     }

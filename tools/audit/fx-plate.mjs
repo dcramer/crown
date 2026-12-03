@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * A fixed plate of ground marks and hit flashes for before/after captures of the effects that draw them
- * (src/fx/Effects.ts decals, src/fx/factionFx.ts FactionSprites): blood of every size, scorches, bones, rubble,
+ * (src/fx/Effects.ts decals, src/fx/factionFx.ts blows and deaths): blood of every size, scorches, bones, rubble,
  * marks heaped on each other, a fading stain, and each people's hit and death flash at several frames. The game
  * is paused and Math.random seeded, so two builds draw the same plate.
  *
@@ -63,13 +63,19 @@ for (const night of [false, true])
         fx.scorch(at(9, -8.4), 1.2);
         fx.bones(at(9.5, -8.2));
         for (let i = 0; i < 4; i++) fx.blood(at(13, -8), 1 + i * 0.3, 50);
-        // hit and death flashes, each people's, caught at different frames, one rising
-        const fs = fx.fsprites;
+        // hits and deaths through the public calls, so any build draws them: each people's blow on each stuff (a
+        // build without stuffs ignores it) and each people's death, caught at different frames
+        const peoples = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
+        const stuffs = ['flesh', 'mail', 'plate', 'chitin', 'wood', 'stone'];
+        for (let k = 0; k < 6; k++) {
+          fx.death(at(-9 + k * 3.6, -18), peoples[k]);
+          fx.fsprites.update(0.1);
+        }
         for (let k = 0; k < 12; k++) {
-          const row = (k % 3) + (k >= 6 ? 3 : 0);
           const p = at(-16 + k * 3, -14);
-          fs.spawn(row, k >= 6 ? 6 : 5, p.x, p.y + 1, p.z, k >= 6 ? 1.2 : 0.42, k === 11 ? 0.8 : 0);
-          fs.update(0.035);
+          p.y += 1;
+          fx.hit(p, false, peoples[k % 6], stuffs[(k + Math.floor(k / 6)) % 6]);
+          fx.fsprites.update(0.025);
         }
         // rubble last: a build that makes a texture per rubble draws on Math.random for its uuid, and would turn every
         // mark after it differently
