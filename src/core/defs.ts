@@ -693,7 +693,8 @@ export const MORPHS: Partial<Record<UnitKey, { into: UnitKey; cost: Cost; time: 
  * The Wellwrought's Refine (docs/factions/wellwrought.md): a Cistern set to refine turns gold into aether at a
  * deliberately poor rate, so gold is never dead and aether stays the scarce thing. Per Cistern, per second.
  */
-export const REFINE = { gold: 4, aether: 1 };
+/** A refining Cistern's gold in and aether out a second: the rate is the price, the size is how much gold it can turn (two Cisterns take a third of a grown economy's gold). */
+export const REFINE = { gold: 20, aether: 5 };
 
 
 /**

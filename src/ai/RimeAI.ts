@@ -239,14 +239,14 @@ export class RimePlan extends Plan {
     for (const u of p.units) {
       if (u.dead || u.hidden || u.order.type === 'cast') continue;
       if (u.key === 'hild') {
+        // more larvae at a Maw that's short: near home with no foe about she needn't keep Long Winter's aether back
+        const calm = !u.target && this.foes(u.pos, 10 * TILE, u.team) === 0;
+        const maw = calm && u.mana >= cost('spawnlarvae') ? this.maws().find((b) => b.larvae < 2 && b.distTo(u.pos.x, u.pos.z) < 20 * TILE) : undefined;
         if (u.mana >= cost('longwinter') && this.foes(u.pos, RIME.longWinter * TILE, u.team) >= 3) u.command({ type: 'cast', spell: 'longwinter', x: u.pos.x, z: u.pos.z });
+        else if (maw) u.command({ type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz });
         else if (u.mana >= cost('longwinter') + cost('tumour') && this.tumourAt(u)) {
           const at = this.tumourAt(u)!;
           u.command({ type: 'cast', spell: 'tumour', x: at.x, z: at.z });
-        } else if (u.mana >= cost('longwinter') + cost('spawnlarvae')) {
-          // spare aether at home: more larvae at the nearest Maw that's short
-          const maw = this.maws().find((b) => b.larvae < 2 && b.distTo(u.pos.x, u.pos.z) < 8 * TILE);
-          if (maw) u.command({ type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz });
         }
         continue;
       }

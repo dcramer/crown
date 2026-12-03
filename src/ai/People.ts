@@ -117,6 +117,11 @@ export class Plan {
     return true;
   }
 
+  /** Workers kept beyond the crews, as builders (the Council's Ingeneers build and assist; nothing crews an Exactor). */
+  builders() {
+    return 0;
+  }
+
   /** Gold to keep back for something planned (a champion). */
   reserve() {
     return 0;

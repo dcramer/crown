@@ -11,7 +11,7 @@ import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
 import { BELL } from '../core/Lionguard';
 import { WONDER } from '../core/Wonder';
@@ -493,8 +493,8 @@ export class HUD {
         const fav = Math.floor(g.rime.favour[p.team]);
         out[7] = { icon: glyph('hand'), title: "Call the Overmaw's Hand", key: 'H', enabled: fav >= 100, reason: fav < 100 ? `The Thinning stands at ${fav} of 100` : undefined, desc: "The sky splits over this spire for all to see, and five seconds later the Hand comes down. It takes a foe every five seconds, stands only on rime, and burns in a ley storm.", run: () => g.issue({ k: 'callHand', b: b.id }) };
       }
-      // a Wellwrought Cistern refines gold into aether, at a poor rate
-      if (!out[7] && b.faction === 'well' && b.key === 'leywell' && b.built) {
+      // a Council Cistern or Wellhouse refines gold into aether, at a poor rate
+      if (!out[7] && b.faction === 'well' && (b.key === 'leywell' || isSeat(b.key)) && b.built) {
         const on = isRefining(b);
         out[7] = { icon: glyph('harvest'), title: on ? 'Stop refining' : 'Refine', key: 'F', enabled: true, desc: `Turns ${REFINE.gold} gold into ${REFINE.aether} aether every second while the gold lasts. ${on ? 'Refining now.' : 'Gold is never dead to the Wellwrought; aether stays dear.'}`, run: () => g.issue({ k: 'refine', b: b.id, on: on ? 0 : 1 }) };
       }
