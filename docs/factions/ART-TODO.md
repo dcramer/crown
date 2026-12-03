@@ -107,7 +107,7 @@ Polish pass (2026-12-02, the same folder: `overcharge-night`, `ashlar-*`, `golem
 
 Still to do:
 - **Colossus:** the tractor claws don't lift a foe, which is still an aether burst where it dies. The view can't tell which foe the claws took. That needs an `fx` recorder call in `Well.ts colossusTick`: no sim state, but it is a sim-file edit.
-- **Mangoose:** reads as a runner, but is still the weakest silhouette in the roster.
+- **Mangoose:** redrawn in the readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)): a reversed knee in two clean strokes per leg (a "<" of stone thigh and bronze shin on a flat foot, the far leg back in shade) where three-stroke bird legs had crossed into a tangle; a wedge of hull leaning into the run with its slotted head thrust forward low; the bolt-thrower longer than the hull with its limbs swept back; head-on a broad hull on legs planted wide, the bow's limbs a V over the shoulders (level, they made it a table). Its team plate is still small for a crowd.
 - **Ley pools on grass:** they lean lime where the meadow's green comes back under them. Teal would need the grade's teal-to-blue pull (`Renderer.ts`) to spare light.
 
 ## The Brotherhood of the Gnash (`horn`)
