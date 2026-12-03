@@ -14,6 +14,7 @@ import { GameRenderer, type PixelCamera } from './Renderer';
 import { FogTexture, fowUniforms, fogOverlay } from './FogView';
 import { Sky } from './Sky';
 import { Props } from './Props';
+import { Haulage } from './Haulage';
 import { Looks, type Look } from './Looks';
 import { Herald } from '../ui/Herald';
 import { Effects } from '../fx/Effects';
@@ -42,6 +43,7 @@ export class GameView {
   /** Every entity's model and selection mark. */
   readonly looks: Looks;
   private readonly props: Props;
+  private readonly haulage: Haulage;
   /** What the outbox's calls land on, by its presenters' numbers (Game). */
   private readonly outs: readonly object[];
   private readonly fogView: FogTexture;
@@ -73,6 +75,7 @@ export class GameView {
     this.shots = new Shots(this.scene);
     this.looks = new Looks(g, this.scene, this.sprites, this.art, this.fx);
     this.props = new Props(g, this.scene, this.fx);
+    this.haulage = new Haulage(g, this.scene, this.sprites, this.art, this.fx);
     this.outs = [this.fx, this.sound, this.terrain, new Herald(g)];
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, g.map);
@@ -104,6 +107,7 @@ export class GameView {
     this.shots.draw(g.combat.flying, g.fog);
     if (g.companies.company.active) this.gunsmoke.frame(g.combat.flying, g.fog, this.fx);
     this.props.frame(vdt);
+    this.haulage.frame(vdt);
     // the ground in view, in tiles (the painting lies flat: its rows are the view's rows)
     const cam = this.camera,
       tv = this.terrainView;

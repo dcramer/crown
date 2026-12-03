@@ -58,6 +58,7 @@ Journeys walk real player paths by clicking real controls:
 | `menu-codex` | Battle → F10 → Codex → Esc |
 | `quit-to-title` | Battle → F10 → Quit to Main Menu → confirm → title |
 | `watch` | Title → Watch a Battle → spectating two computers → a left drag pans the view → the card's side buttons and the number keys move the watch |
+| `watch-director` | Title → Watch a Battle → a staged fight far off (the camera goes there by itself) → a left drag, a second fight elsewhere (the camera stays where the viewer put it) |
 | `replays` | Battle (fast-forwarded past a minute) → quit → Replays → Watch |
 | `replay-export` | As `replays`, then quit the viewer → Replays → Export (a `.crownreplay` download) |
 | `setup-cyclers` | Title → change the map and seat 2's who (selectors change in place) |
@@ -73,13 +74,15 @@ Journeys walk real player paths by clicking real controls:
 | `wall-line` | For each people with walls: battle → box two workers → wall → Shift-drag a line of 8 → it stands |
 | `input-audit` | Battle (staged) → unit over and under a building, minimap orders and rally, Shift-placed farms |
 | `hud-feedback` | Battle → workers staged up to the supply cap → H selects the hall → hover Train (tooltip with gold and supply cost) → queue at the supply cap (the supply cell pulses, the queue says why) → an empty purse (poor buttons: drained art, red tab, the lacking price on the button; one notice counting ×2) → the notices hold under the menu → Ctrl+1 and the tray's group tab |
+| `opening-crew` | Battle → every worker sent into the works with the idle key and right-clicks → H, Train (the stalled queue says "build a House") → nothing selected, B (a worker called out of the works, selected, its build card open) → a House Shift-placed (the build card stays) → another placed without Shift (the card is the worker's own again) |
+| `notice-stack` | Battle → five notices at once (three shown, the newest at the foot) → the short one in the middle runs out (no hole) → H, Train: the supply tip docks bottom left, off the field's middle |
 | `selection-grid` | Battle → a staged mixed squad, box-selected → chips grouped by kind, the head names the kind with the card → Tab twice (the caster's card) → Ctrl-click keeps a kind, Shift-click drops one, Ctrl+Shift-click drops a kind, a click takes one → a drained caster's spell sweeps, its tooltip's aether in red |
 | `production-tab` | Battle → a staged queue at the seat in the tab → a worker selected, the tab stays → a click selects the seat, a right-click cancels its last order → the head folds and opens it → F4 twice |
 | `building-queues` | Battle → two staged barracks with orders, selected → a row each with every order → a click cancels one → a click on a building selects it alone |
 | `stand-ground` | Battle → three soldiers and three archers staged, box-selected → P and a click (all patrol) → T (all stand their ground) |
 | `esc-cancel` | Battle → two staged orders at the seat, H → Esc, Esc (both cancelled) → Esc deselects → a staged construction site, Esc cancels it → Esc opens the menu |
 | `order-cues` | Battle → a staged squad and a foe → a right-click on the ground (a green ring shrinks onto it, about half a second) → a right-click on the foe (it blinks red, attacked) → F and a click (a red ring) |
-| `war-table` | Battle → the wheel rolled out past the widest view (the war table; unexplored land shows its lie faintly) → the wheel back in over unexplored ground (the camera returns where it was) → the wheel out and back in over our own ground (it descends there) → the wheel out and Esc (the view as it was); every return lands at the battle's default zoom, not 1× |
+| `war-table` | Battle → the wheel rolled out past the widest view (the minimap's unexplored ground near black; the war table, unexplored land blank vellum) → the wheel back in over unexplored ground (the camera returns where it was) → the wheel out and back in over our own ground (it descends there) → the wheel out and Esc (the view as it was); every return lands at the battle's default zoom, not 1× |
 | `classic-keys` | Battle → F10 → Settings → Hotkeys: Classic → a staged squad's card shows A, S, H, P → A takes an attack order, H holds, a right-click and S stops → W held does not pan, the up arrow does → F1 lists the Classic keys → Crown again: F, X, T |
 | `field-bars` | Battle → thirty staged and selected: one batch of ellipses, the bars inked on the overlay → the health-bar setting's four choices → the cast cursor, and "not here" over the seat |
 | `alerts` | Battle → hover the gold cell (income a minute, crews) → a staged attack in the alert log → Space looks at it → a staged finished farm in the log → Space looks at the newest → a click on an alert looks at it |
@@ -89,6 +92,7 @@ Journeys walk real player paths by clicking real controls:
 | `end-screen` | Battle (a minute) → surrender → the winner's banner raised and the fallen's lowered, the key moments ending with who holds the field → every graph tab by click, Left steps back a tab → Play Again starts a fresh battle |
 | `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
 | `gnash` | A Gnash skirmish: the Bitterium field, the Yurt's sidebar buys a Power Drum, placed refused past reach and whole in reach, the power cell, a Drudge's card, a Hogvester's load, the Yurt packed into a Yak |
+| `starfell` | A Night Elms skirmish: a staged Priestess clicked → Starfell from the card → her status line says "Channelling Starfell" while the stars fall, not Idle |
 | `night-elms` | A Night Elms skirmish: H selects the Tree of Strife → Uproot → the ancient walks → Root it a few tiles off → it stands there; a Whisp's Detonate |
 | `swarm` | A Rimeswarm skirmish: the Maw's larvae and Hatch card, three cocoons at once, an Overlorn's supply, a Drain spent on a Spawning Floe, Rimelings two to a larva, a Brineling morph |
 | `mobile-title` | A phone or tablet (`--device iphone`, `iphone-landscape`, `pixel`, `ipad`): the watch-only title and its note |

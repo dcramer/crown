@@ -29,6 +29,7 @@ import { buildingGlow, castShadow } from './lighting';
 import { UnitSprite } from './unitBatch';
 import { rimeWounds } from './rimeWounds';
 import { breathe } from './idle';
+import { HAUL, haulFrames } from './haul';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -112,12 +113,15 @@ export function unitFrames(f: Faction, k: UnitKey, team = 0, variant = ''): Retu
 }
 
 const STILL: UnitKey[] = ['siege', 'wagon', 'camp'];
+/** The Ultimates that walk: drawn two to three times a cavalryman, and they fall like it. */
+export const TITANS: ReadonlySet<UnitKey> = new Set<UnitKey>(['tusker', 'colossus', 'hand']);
 
 function unitFrames0(f: Faction, k: UnitKey, team = 0, variant = '') {
   const key = f + k + team + variant;
   let e = unitPix.get(key);
   if (!e) {
-    const raw = mwUnitFrames(f, k, team, variant);
+    // (a worker hauling home from the works carries its load: pixel/haul.ts)
+    const raw = variant === HAUL ? haulFrames(f, mwUnitFrames(f, k, team)!) : mwUnitFrames(f, k, team, variant);
     const mw = raw && sealed(raw);
     if (mw) {
       // (an engine or a cart doesn't breathe, and a flyer is always on the wing)
@@ -411,7 +415,8 @@ function spriteMesh(sheet: Sheet) {
  * A building's team paint (texel alpha 254, sheetFrom) is tagged in the frame as a unit's is (pixel/unitBatch.ts:
  * frame alpha ≈12/255), so the screen grade keeps its colour: untagged, an emerald banner went to sward through the
  * foliage pull and every seat's went grey at night. Colour blends by the material's opacity as a constant (the
- * placement ghost is drawn at 0.7), so the fragment's alpha is free to carry the tag; the rest writes 1, as land.
+ * placement ghost is drawn at 0.7), so the fragment's alpha is free to carry the tag; the rest writes 0.875, which the
+ * grade reads as a building (lifted out of the night a step, as the living are), not as land.
  */
 function tagPaint(mesh: THREE.Mesh, mat: THREE.MeshBasicMaterial) {
   mat.blending = THREE.CustomBlending;
@@ -426,7 +431,7 @@ function tagPaint(mesh: THREE.Mesh, mat: THREE.MeshBasicMaterial) {
   mat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <dithering_fragment>',
-      '#include <dithering_fragment>\n  gl_FragColor.a = sampledDiffuseColor.a > 0.5 && sampledDiffuseColor.a < 0.999 ? 0.047 : 1.0;',
+      '#include <dithering_fragment>\n  gl_FragColor.a = sampledDiffuseColor.a > 0.5 && sampledDiffuseColor.a < 0.999 ? 0.047 : 0.875;',
     );
   };
   mat.customProgramCacheKey = () => 'tagPaint';
@@ -510,8 +515,11 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
         // full night grade again (they leave the unit mask), and sink toward the ground's value over a few
         // seconds so the dead drop out of a fight at a glance
         deadT += dt;
-        sprite.dead = Math.max(0.001, Math.min(1, Math.max(0, deadT - 0.6) / 2.5));
-        f = Math.min(lay.map.die.n - 1, Math.floor(a.dead * lay.map.die.n * 1.4));
+        // (a titan goes down slowly, a frame every half second, and lies a moment before it sinks: at a soldier's
+        // pace the Colossus dropped like a man)
+        const slow = TITANS.has(key);
+        sprite.dead = Math.max(0.001, Math.min(1, Math.max(0, deadT - (slow ? 2.2 : 0.6)) / 2.5));
+        f = Math.min(lay.map.die.n - 1, slow ? Math.floor((deadT / 1.5) * lay.map.die.n) : Math.floor(a.dead * lay.map.die.n * 1.4));
       } else if (a.attack >= 0 && lay.map.attack) {
         action = 'attack';
         f = Math.min(lay.map.attack.n - 1, Math.floor(a.attack * lay.map.attack.n));
