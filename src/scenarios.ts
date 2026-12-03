@@ -18,7 +18,7 @@ export interface Thresholds {
   idleLong: number;
   /** Latest first soldier (minutes). */
   firstSoldier: number;
-  /** Most gold banked after minute 8 (the Wellwrought exempt: their gold has little to buy). */
+  /** Most gold banked after minute 8, beyond what's saved for something planned. */
   goldLate: number;
   /** Largest share of time at the supply cap. */
   capped: number;
@@ -34,6 +34,10 @@ export interface Scenario {
   seats: (BotKind | null)[];
   alliances?: number[];
   map?: MapId;
+  /** Seat peoples, game by game: `(i, seat)` gives a seat's people (default: the AI cycles all six, bots the farm peoples). */
+  peoples?: (i: number, seat: number) => Faction;
+  /** The CI gate's games and length for this scenario (default two of 12 minutes). */
+  quick?: { games: number; max: number };
   /** What the AI must do beyond not idling, judged on the result (null: idling only). */
   outcome: ((r: GameResult, ai: number[]) => string | null) | null;
 }
@@ -43,6 +47,14 @@ const notBeaten = (r: GameResult, ai: number[]) => (ai.some((t) => r.sides[t].de
 
 export const SCENARIOS: Scenario[] = [
   { name: 'duel', about: 'AI against AI on the Vale', seats: [null, null], outcome: null },
+  {
+    name: 'long',
+    about: 'every people played 22 minutes against another AI (three duels seat all six): a bank, a cap or idling that only shows late fails here',
+    seats: [null, null],
+    peoples: (i, seat) => ALL_FACTIONS[(i + seat * 3) % ALL_FACTIONS.length],
+    quick: { games: 3, max: 22 },
+    outcome: null,
+  },
   { name: 'turtle', about: 'a turtle behind six towers that never attacks: the AI must keep pressing it', seats: ['turtle', null], outcome: notBeaten },
   { name: 'wall', about: 'a turtle that walls in its base, home vein included', seats: ['wall', null], outcome: notBeaten },
   { name: 'rush', about: 'two barracks and every soldier at the AI from minute 2.5, again and again: the AI must hold', seats: ['rush', null], outcome: notBeaten },
@@ -60,7 +72,7 @@ export const aiSeats = (s: Scenario) => s.seats.flatMap((b, i) => (b ? [] : [i])
 /** Game i of a scenario. */
 export function scenarioSpec(s: Scenario, i: number, seed0: number, maxMin: number, difficulty: GameSpec['difficulties'][number] = 'normal', extra: Partial<GameSpec> = {}): GameSpec {
   let k = 0;
-  const sides = s.seats.map((b, seat) => (b ? BOT_PEOPLES[(i + seat) % BOT_PEOPLES.length] : ALL_FACTIONS[(i + 2 * k++) % ALL_FACTIONS.length]));
+  const sides = s.seats.map((b, seat) => (s.peoples ? s.peoples(i, seat) : b ? BOT_PEOPLES[(i + seat) % BOT_PEOPLES.length] : ALL_FACTIONS[(i + 2 * k++) % ALL_FACTIONS.length]));
   return {
     index: i,
     seed: (seed0 + i) >>> 0,
@@ -83,7 +95,8 @@ export function judge(r: GameResult, seat: number, t: Thresholds = TARGETS): str
   if (x.workers > t.workers) out.push(`idle workers ${x.workers} > ${t.workers}`);
   if (x.idleLong > t.idleLong) out.push(`soldiers idle over 20 s ${Math.round(x.idleLong * 100)}% > ${Math.round(t.idleLong * 100)}%`);
   if (x.firstSoldier === null || x.firstSoldier > t.firstSoldier) out.push(`first soldier ${x.firstSoldier ?? 'never'} > ${t.firstSoldier} min`);
-  if (r.sides[seat].faction !== 'well' && r.minutes > 9 && x.goldLate > t.goldLate) out.push(`gold banked ${x.goldLate} > ${t.goldLate}`);
+  // (every people: the Council refines its gold, so none has an excuse to bank)
+  if (r.minutes > 9 && x.goldLate > t.goldLate) out.push(`gold banked ${x.goldLate} > ${t.goldLate}`);
   if (x.capped > t.capped) out.push(`supply-capped ${Math.round(x.capped * 100)}% > ${Math.round(t.capped * 100)}%`);
   return out;
 }

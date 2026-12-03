@@ -11,7 +11,7 @@
  * `--json` writes every game's full result, each AI side's report with its minute-by-minute timeline when
  * `--timeline` is given: workers busy and idle, soldiers by state (idle, holding, moving, fighting), the groups'
  * missions, gold banked and spent, supply, production uptime, works and wells, and when the first contact, the
- * champion and the ultimate came. `--quick` is the CI gate: duel, turtle, rush, the 2v2 and the free-for-all, 2 games each, 12 minutes,
+ * champion and the ultimate came. `--quick` is the CI gate: duel, long (every people for 22 minutes), turtle, rush, the 2v2 and the free-for-all, 2 games of 12 minutes each unless a scenario says otherwise,
  * idling only. To watch any game it plays: /?watch=<scenario>&i=<game>&seed0=<seed0> (see docs/AI.md).
  *
  * Usage lines (docs/BALANCE.md, "The AI has to play the feature"): every usage counter a people module or map feature
@@ -30,17 +30,18 @@ const flag = (name, dflt) => {
 };
 const quick = args.includes('--quick');
 const sim = await loadSim({ log: (s) => process.stderr.write(s + '\n') });
-const want = flag('--scenario', quick ? 'duel,turtle,rush,2v2,ffa' : 'all');
+const want = flag('--scenario', quick ? 'duel,long,turtle,rush,2v2,ffa' : 'all');
 const names = (want === 'all' ? sim.SCENARIOS.map((s) => s.name) : want.split(',')).filter(Boolean);
-const games = Number(flag('--games', quick ? 2 : 6));
-const max = Number(flag('--max', quick ? 12 : 30));
+// the quick gate plays each scenario's own count and length (`Scenario.quick`), else two of 12 minutes
+const gamesFor = (sc) => Number(flag('--games', quick ? (sc.quick?.games ?? 2) : 6));
+const maxFor = (sc) => Number(flag('--max', quick ? (sc.quick?.max ?? 12) : 30));
 const diff = flag('--d', 'normal');
 const seed0 = Number(flag('--seed0', 100));
 const timeline = args.includes('--timeline');
 const trace = args.includes('--trace');
 const json = flag('--json', null);
 const map = flag('--map', null);
-const jobs = Math.min(names.length * games, Number(flag('--jobs', defaultJobs(availableParallelism()))));
+const jobs = Math.min(names.length * 6, Number(flag('--jobs', defaultJobs(availableParallelism()))));
 
 const pool = await createPool({ jobs, label: 'ai-report' });
 const t0 = Date.now();
@@ -54,6 +55,8 @@ await Promise.all(
     const sc = sim.SCENARIOS.find((s) => s.name === name);
     if (!sc) throw new Error(`no scenario ${name}`);
     const ai = sim.aiSeats(sc);
+    const games = gamesFor(sc),
+      max = maxFor(sc);
     const fails = [];
     await Promise.all(
       Array.from({ length: games }, async (_, i) => {

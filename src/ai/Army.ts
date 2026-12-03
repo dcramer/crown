@@ -19,6 +19,12 @@ import { dhypot } from '../core/dmath';
 import { heraldHidden } from '../core/Lionguard';
 import { free, type Core, type Plan, type Pt } from './People';
 import { monstersNear, type Economy } from './Economy';
+import { wonderClocks } from '../core/Wonder';
+import { count, defineUsage } from '../core/usage';
+
+const USE = {
+  wonder: defineUsage({ id: 'ai.wonderRaze', about: 'times an AI turned its whole army on a foe Wonder', min: 0 }),
+};
 
 /** What the army needs from the AI beyond the plan's view of the core. */
 export interface ArmyHost extends Core {
@@ -359,6 +365,9 @@ export class Army {
       g = this.g;
     if (!gr.units.length) return;
     const mine = this.strength(gr.units);
+    // a foe's Wonder standing is the war: everything goes at it (home comes first only while there's time)
+    const wonder = this.wonder();
+    if (wonder && !(threat?.seat && wonder.left > 150)) return this.razeWonder(gr, wonder.b, rally);
     // home first: a threat the guard can't hold, or any threat while the army isn't away pushing
     if (threat && (gr.job !== 'push' || (threat.seat && threat.strength > this.strength(this.guard.units) * 1.2))) {
       if (threat.strength > this.strength(this.guard.units) * 0.8 || gr.job !== 'push') if (this.defend(gr, threat.at)) return;
@@ -369,6 +378,12 @@ export class Army {
     if (vein0 && this.ai.econ.spareHands && !this.tasks.some((t) => t.target === vein0)) this.newTask(rally, { b: vein0, need: 2 + Math.ceil(monstersNear(g, vein0.cx, vein0.cz, 18) * 1.5), kind: 'guarded' });
     if (gr.job === 'push') {
       // a push that's bleeding, or losing where it stands, comes home to mend and gather
+      if (this.wonderPush) {
+        // (the Wonder fell, or its side went down: back to the war as it was)
+        this.wonderPush = false;
+        this.regroup(gr, rally, 0);
+        return;
+      }
       if (this.losing(gr) || (mine < this.pushStrength * 0.35 && g.time < ALL_IN) || (this.ai.plan.recall() && !this.winning(gr) && g.time < ALL_IN)) {
         this.regroup(gr, rally, 30);
         return;
@@ -463,6 +478,48 @@ export class Army {
     }
     for (const u of f.units) if (u.order.type === 'idle' && dhypot(u.pos.x - rally.x, u.pos.z - rally.z) > 6 * TILE) u.command({ type: 'move', x: rally.x + (srand() - 0.5) * 6, z: rally.z + (srand() - 0.5) * 6 });
   }
+
+  /**
+   * A foe's Wonder whose clock runs (announced to every side, so no secret): the soonest to win, with its time
+   * left. Easy only wakes to it in the last two minutes.
+   */
+  private wonder(): { b: Building; left: number } | null {
+    const g = this.g;
+    for (const c of wonderClocks(g)) {
+      if (g.allied(c.team, this.p.team) || g.players[c.team].defeated) continue;
+      if (this.ai.diff === 'easy' && c.left > 120) continue;
+      const b = g.players[c.team].buildings.find((x) => !x.dead && x.built && x.key === 'wonder');
+      if (b && this.walkable(b)) return { b, left: c.left };
+    }
+    return null;
+  }
+
+  /** Everything at the Wonder: the army, recruits, squads out on tasks; no falling back from it. */
+  private razeWonder(gr: Group, w: Building, rally: Pt) {
+    const g = this.g;
+    if (!this.wonderPush || gr.target !== w) {
+      this.wonderPush = true;
+      count(g, this.p.team, USE.wonder);
+      for (const t of [...this.tasks]) for (const u of [...t.units]) this.move(u, gr);
+      this.tasks = [];
+      for (const u of [...this.fresh.units]) this.move(u, gr);
+      gr.job = 'push';
+      gr.target = w;
+      gr.at = { x: w.cx, z: w.cz };
+      gr.since = gr.until = g.time;
+      this.pushStrength = this.strength(gr.units);
+      this.g.issueMove(gr.units, w.cx, w.cz, 'attackMove');
+    }
+    for (const u of this.fresh.units) this.move(u, gr);
+    // (never the four-minute retarget: the Wonder is the target until it falls)
+    gr.until = g.time;
+    this.pressPush(gr);
+    // siege and sappers go for the Wonder itself, not the towers round it
+    for (const u of gr.units) if ((u.def.explodes || (u.def.range >= 6 && u.def.basic >= 20)) && u.order.type !== 'attack') u.command({ type: 'attack', target: w });
+    void rally;
+  }
+  /** The army is out at a foe's Wonder. */
+  private wonderPush = false;
 
   private startPush(gr: Group, mine: number) {
     gr.job = 'push';

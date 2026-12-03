@@ -7,7 +7,7 @@
 export const floorOf = (k) =>
   k.startsWith('gold') || k === 'vein1Gold'
     ? 5000
-    : /^(veins|leys|villages)</.test(k) || ['groveSites', 'stakeChain', 'exactors80'].includes(k)
+    : /^(veins|leys|villages)</.test(k) || ['stakeChain', 'exactors80'].includes(k)
       ? 1
       : k.startsWith('build') || ['woods30', 'rimeRoom16', 'bloomRoom', 'fireWoods60', 'marsh60'].includes(k)
         ? 10
