@@ -421,7 +421,7 @@ export class HUD {
           key: hotkeyFor(unitName(f, uk, p.researched), out),
           cost: d.cost,
           supply: d.food,
-          desc: `${UNIT_DESC[uk]} ${unitCounterLine(d)}`,
+          desc: `${UNIT_DESC[uk]}${f === 'wild' && uk === 'worker' ? ' Resting in a tree, it draws a little aether without felling it.' : ''} ${unitCounterLine(d)}`,
           enabled: missing.length === 0 && room < 5,
           reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : undefined,
           run: () => this.queue(b, 'unit', uk),
