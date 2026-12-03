@@ -6,7 +6,6 @@ import { woolBurst } from '../pixel/wool';
 import { eelRipple, eelStrike } from '../pixel/eel';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeSmokeSprite } from '../render/textures';
-import { patchFog } from '../render/FogView';
 import type { GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
 import type { Faction, Make } from '../core/defs';
@@ -27,6 +26,7 @@ import type { Game } from '../core/Game';
 import { CompanyFx } from './companyFx';
 import { BREACH_SCALE, breachBurst } from './empireFx';
 import { GnashFx } from './gnashFx';
+import { Decals } from './Decals';
 import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
@@ -34,18 +34,6 @@ interface Flash {
   life: number;
   max: number;
   peak: number;
-}
-interface Debris {
-  mesh: THREE.Mesh;
-  vel: THREE.Vector3;
-  spin: THREE.Vector3;
-  life: number;
-}
-interface Decal {
-  mesh: THREE.Mesh;
-  mat: THREE.MeshBasicMaterial;
-  life: number;
-  max: number;
 }
 interface FloatText {
   el: HTMLDivElement;
@@ -55,6 +43,12 @@ interface FloatText {
 
 const tmpV = new THREE.Vector3();
 const SMOKE_PALE = new THREE.Color(0xb4b4b4);
+/**
+ * The most short-lived effect sprites (puffs, flames, blasts, chunks, strips) alive at once. Each is a mesh and a draw
+ * of its own, the one pool not batched, so this is its share of the frame's 400-draw budget (AGENTS.md); past it a new
+ * one is skipped, which only a frame already full of them would show.
+ */
+const SFX_MAX = 200;
 /** One quad for every short-lived effect mesh (a geometry per debris chunk was never freed). */
 const QUAD = new THREE.PlaneGeometry(1, 1);
 /** The Night Elms' moonlight in the additive glow (ART-BIBLE §3 Moonlight `#b4a6ea`). */
@@ -203,13 +197,10 @@ export class Effects {
   /** The Company of Zeroes' barrage shells on their way down (companyFx.ts). */
   readonly company = new CompanyFx(this);
   private flashes: Flash[] = [];
-  private debris: Debris[] = [];
-  private decals: Decal[] = [];
+  private decals: Decals;
   private pings: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; life: number }[] = [];
   private texts: FloatText[] = [];
   private fi = 0;
-  private di = 0;
-  private dci = 0;
   private pi = 0;
   private scorchTex = scorchTexture();
   private bonesTex = bonesTexture();
@@ -275,24 +266,8 @@ export class Effects {
       scene.add(light);
       this.flashes.push({ light, life: 0, max: 1, peak: 0 });
     }
-    const dmats = [0x3a2c20, 0x6e6a62, 0x7a5532].map((c) => patchFog(new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 }), undefined, 'p'));
-    const dg = new THREE.BoxGeometry(1, 1, 1);
-    for (let i = 0; i < 60; i++) {
-      const mesh = new THREE.Mesh(dg, dmats[i % 3]);
-      mesh.castShadow = true;
-      mesh.visible = false;
-      scene.add(mesh);
-      this.debris.push({ mesh, vel: new THREE.Vector3(), spin: new THREE.Vector3(), life: 0 });
-    }
+    this.decals = new Decals(scene);
     const pg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    for (let i = 0; i < 200; i++) {
-      const mat = patchFog(new THREE.MeshBasicMaterial({ map: this.scorchTex, transparent: true, alphaTest: 0.5, depthWrite: false, depthTest: false }), undefined, 'decal');
-      const mesh = new THREE.Mesh(pg, mat);
-      mesh.visible = false;
-      mesh.renderOrder = -4; // ground decals: under shadows (-3/-2) and sprite bodies (1)
-      scene.add(mesh);
-      this.decals.push({ mesh, mat, life: 0, max: 1 });
-    }
     const ringTex = this.pixelize(makeRingTexture(), 32);
     for (let i = 0; i < 8; i++) {
       const mat = new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, alphaTest: 0.5, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
@@ -352,17 +327,10 @@ export class Effects {
     // size × PPU, the stamps (scorch, bones) are pixel art already
     const px = Math.max(4, Math.round(size * 8));
     if (tex !== this.scorchTex && tex !== this.bonesTex) tex = this.pixelize(tex, px);
-    const d = this.decals[this.dci++ % this.decals.length];
+    const i = this.decals.take();
     const h = this.map.heightAt(x, z);
     if (h < -0.3) return;
-    d.mat.map = tex;
-    d.mesh.position.set(Math.round(x * 8) / 8, h + 0.05, Math.round(z * 8) / 8);
-    d.mesh.rotation.set(0, Math.floor(Math.random() * 4) * (Math.PI / 2), 0);
-    d.mesh.scale.set(px / 8, 1, px / 8);
-    d.mesh.visible = true;
-    d.life = d.max = life;
-    d.mat.opacity = opacity;
-    d.mat.userData.base = opacity;
+    this.decals.show(i, tex.image as HTMLCanvasElement, false, Math.round(x * 8) / 8, h + 0.05, Math.round(z * 8) / 8, px, Math.floor(Math.random() * 4), life, opacity);
   }
 
   scorch(pos: XYZ, size: number) {
@@ -431,21 +399,7 @@ export class Effects {
       }
       p.outline(0x171717);
     }
-    const tex = new THREE.CanvasTexture(p.toCanvas());
-    tex.magFilter = THREE.NearestFilter;
-    tex.minFilter = THREE.NearestFilter;
-    const d = this.decals[this.dci++ % this.decals.length];
-    d.mat.map = tex;
-    d.mat.needsUpdate = true;
-    d.mesh.position.set(pos.x, 0.02, pos.z);
-    d.mesh.scale.set(px / 8, 1, px / 8);
-    d.mesh.rotation.y = 0;
-    d.mesh.visible = true;
-    d.life = 120;
-    d.max = 120;
-    d.mat.opacity = 1;
-    d.mat.userData.base = 1;
-    return;
+    this.decals.show(this.decals.take(), p.toCanvas(), true, pos.x, 0.02, pos.z, px, 0, 120, 1);
   }
 
   ping(pos: XYZ, color: THREE.ColorRepresentation) {
@@ -534,6 +488,9 @@ export class Effects {
     this.beams.update(g, this.lifts);
     this.council.view(g, dt);
     this.gnash.view(g);
+    // after everything that marks the ground or flashes this frame (corpses settle into bones after update)
+    this.decals.draw();
+    this.fsprites.draw();
   }
 
   /**   * A blow softened by a Wardstone's dome (Ward.ts `wardstoned`): a patch of hex light flares on the
@@ -655,25 +612,11 @@ export class Effects {
       return;
     }
     this.explosion(pos, scale * 0.8);
-    for (let i = 0; i < 3; i++) this.spawnDebris(pos, scale);
     for (let i = 0; i < 6; i++) this.dust(pos, 2 * scale);
   }
 
   splash(pos: XYZ, scale: number) {
     for (let i = 0; i < 14 * scale; i++) this.smoke.spawn({ x: pos.x, y: -0.1, z: pos.z, vx: rand(-2, 2) * scale, vy: rand(3, 7) * scale, vz: rand(-2, 2) * scale, life: rand(0.5, 0.9), size: rand(0.3, 0.6) * scale, sizeEnd: 1.2 * scale, r: 0.85, g: 0.92, b: 0.95, a: 0.8, gravity: 14 });
-  }
-
-  /** Churned white water behind a moving ship: pixel foam patches that fade where they fell. */
-  private spawnDebris(pos: XYZ, scale: number) {
-    return void pos, void scale;
-    const d = this.debris[this.di++ % this.debris.length];
-    d.mesh.visible = true;
-    d.mesh.position.copy(pos);
-    const s = rand(0.15, 0.4) * Math.sqrt(scale);
-    d.mesh.scale.set(s * rand(0.6, 1.6), s * rand(0.4, 1), s * rand(0.6, 1.6));
-    d.vel.set(rand(-6, 6), rand(6, 12), rand(-6, 6));
-    d.spin.set(rand(-10, 10), rand(-10, 10), rand(-10, 10));
-    d.life = rand(2, 3.5);
   }
 
   // --- ambient ------------------------------------------------------------
@@ -709,7 +652,7 @@ export class Effects {
   private fireLightT = 0;
   /** A flickering pool of firelight on the ground under a burning building. */
   private glowFx(x: number, z: number, scale: number) {
-    if (this.sfx.length > 260) return;
+    if (this.sfx.length >= SFX_MAX) return;
     const m = fireGlowSprite();
     m.userData.sharedMap = true;
     m.scale.multiplyScalar(scale);
@@ -944,7 +887,7 @@ export class Effects {
   // ---- pixel sprite effects (flames, blasts) -------------------------------
   private sfx: { m: THREE.Mesh; t: number; life: number; fps: number; vy: number; vx?: number; loop: boolean; g?: number; debris?: boolean }[] = [];
   private puff(x: number, y: number, z: number, dark: boolean, life = 1.6, size = 1, op = 1) {
-    if (this.sfx.length > 260) return;
+    if (this.sfx.length >= SFX_MAX) return;
     const m = puffSprite(dark);
     // chimney smoke: small see-through wisps that climb fast (a solid grey blob read as a rock);
     // fire smoke: full-size billows, still slightly see-through so a burning building shows
@@ -964,7 +907,7 @@ export class Effects {
    * 4×3 box read as a hollow UI square over the fight).
    */
   private debrisChunk(x: number, y: number, z: number, scale: number) {
-    if (this.sfx.length > 260) return;
+    if (this.sfx.length >= SFX_MAX) return;
     if (!this.debrisTex) {
       const p = new Pix(12, 4);
       const shapes = [
@@ -1001,14 +944,14 @@ export class Effects {
 
   /** Play an animated pixel strip made elsewhere (`userData.frames` across its texture) once, over `life` seconds. */
   play(m: THREE.Mesh, x: number, y: number, z: number, life: number) {
-    if (this.sfx.length > 260) return;
+    if (this.sfx.length >= SFX_MAX) return;
     m.position.set(Math.round(x * 8) / 8, Math.round(y * 8) / 8, z);
     this.scene.add(m);
     this.sfx.push({ m, t: 0, life, fps: 0, vy: 0, loop: false });
   }
 
   private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number, scale = 1) {
-    if (this.sfx.length > 260) return;
+    if (this.sfx.length >= SFX_MAX) return;
     const m = kind === 'boom' ? explosionSprite() : flameSprite(kind === 'bigflame');
     // shown 1:1 (the strip draws the blast about 20 px across, a man and a half), and a little
     // see-through so the fighters it lands on still show
@@ -1086,34 +1029,7 @@ export class Effects {
       const t = Math.max(0, f.life / f.max);
       f.light.intensity = f.peak * t * t;
     }
-    for (const d of this.debris) {
-      if (!d.mesh.visible) continue;
-      d.life -= dt;
-      if (d.life <= 0) {
-        d.mesh.visible = false;
-        continue;
-      }
-      d.vel.y -= 24 * dt;
-      d.mesh.position.addScaledVector(d.vel, dt);
-      d.mesh.rotation.x += d.spin.x * dt;
-      d.mesh.rotation.y += d.spin.y * dt;
-      const h = this.map.heightAt(d.mesh.position.x, d.mesh.position.z);
-      if (d.mesh.position.y < h + 0.1) {
-        d.mesh.position.y = h + 0.1;
-        d.vel.multiplyScalar(0.4);
-        d.vel.y = Math.abs(d.vel.y);
-        d.spin.multiplyScalar(0.5);
-      }
-    }
-    for (const d of this.decals) {
-      if (!d.mesh.visible) continue;
-      d.life -= dt;
-      if (d.life <= 0) {
-        d.mesh.visible = false;
-        continue;
-      }
-      d.mat.opacity = Math.min(1, d.life / 8) * (d.mat.userData.base ?? 1);
-    }
+    this.decals.update(dt);
     for (const p of this.pings) {
       if (!p.mesh.visible) continue;
       p.life -= dt;

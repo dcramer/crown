@@ -175,6 +175,30 @@ export class PixelTerrain {
     }
     return a;
   }
+  /**
+   * One pass of `softMap` redone over a block of tiles where `src` changed, and the rim the kernel reaches: the same
+   * numbers as softening the whole map again, for a block's worth of work (a yard's wear softened the whole map, ~2 ms).
+   */
+  private resoften(dst: Float32Array, src: Float32Array, tx0: number, tz0: number, tx1: number, tz1: number) {
+    const x0 = Math.max(0, tx0 - 1),
+      x1 = Math.min(N - 1, tx1 + 1),
+      z0 = Math.max(0, tz0 - 1),
+      z1 = Math.min(N - 1, tz1 + 1),
+      W = x1 - x0 + 1;
+    const at = (xx: number, zz: number) => src[zz * N + Math.max(0, Math.min(N - 1, xx))];
+    // the row pass over rows z0-1..z1+1 (clamped as softMap clamps), rounded to float32 as softMap's array stores it
+    const b = new Float32Array(W * (z1 - z0 + 3));
+    for (let r = 0; r < z1 - z0 + 3; r++) {
+      const z = Math.max(0, Math.min(N - 1, z0 - 1 + r));
+      for (let x = x0; x <= x1; x++) b[r * W + x - x0] = (at(x - 1, z) + 2 * at(x, z) + at(x + 1, z)) * 0.25;
+    }
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
+        const r = z - z0 + 1,
+          c = x - x0;
+        dst[z * N + x] = (b[(r - 1) * W + c] + 2 * b[r * W + c] + b[(r + 1) * W + c]) * 0.25;
+      }
+  }
   /** Bilinear sample of a soft map at a pixel (clamped to the map). */
   private sf(a: Float32Array, px: number, py: number) {
     return this.field(Math.max(0, Math.min(SIZE - 1, px)), Math.max(0, Math.min(SIZE - 1, py)), (_g, i) => a[i]);
@@ -558,7 +582,8 @@ export class PixelTerrain {
 
   // ---- painting -------------------------------------------------------------
 
-  private repaint(R: Rect) {
+  /** `soften` false leaves the canopy's seams for the caller to soften over a larger rect (a strip of an edit). */
+  private repaint(R: Rect, soften = true) {
     const m = this.map;
     // fords and bridges sit in the river: the water is painted under (and through) them
     const isW = (g: Ground) => (g === Ground.Water || g === Ground.Shallow || g === Ground.Ford || g === Ground.Bridge || g === Ground.Ice ? 1 : 0);
@@ -1047,7 +1072,7 @@ export class PixelTerrain {
     this.lift = 0;
     this.props(R);
     this.mountains(R);
-    this.softenCanopy(R);
+    if (soften) this.softenCanopy(R);
   }
 
   /** Inside a wood, ink between crowns becomes a deep-green seam: the stand reads as one dark mass outlined only at its rim. */
@@ -1781,9 +1806,26 @@ export class PixelTerrain {
     for (let cz = Math.floor(R.y0 / TPX / CH); cz <= Math.min(CN - 1, Math.floor((R.y1 - 1) / TPX / CH)) && !any; cz++)
       for (let cx = Math.floor(R.x0 / TPX / CH); cx <= Math.min(CN - 1, Math.floor((R.x1 - 1) / TPX / CH)); cx++) if (this.paintedChunk[cz * CN + cx]) any = true;
     if (!any) return;
-    this.repaint(R);
-    const d = this.dirty;
-    this.dirty = d ? { x0: Math.min(d.x0, R.x0), y0: Math.min(d.y0, R.y0), x1: Math.max(d.x1, R.x1), y1: Math.max(d.y1, R.y1) } : R;
+    // painted a tile-high strip at a time, the canopy's seams softened over the whole once its last strip is down:
+    // the same pixels as painting it at once, which took a building's yard ~5 ms of one frame
+    for (let y = R.y0; y < R.y1; y += TPX) this.edits.push({ x0: R.x0, y0: y, x1: R.x1, y1: Math.min(R.y1, y + TPX), whole: y + TPX >= R.y1 ? R : undefined });
+  }
+
+  /** Edits to painted ground, waiting their turn (`touch`): strips, the last of each carrying the rect it ends. */
+  private edits: (Rect & { whole?: Rect })[] = [];
+
+  /** Paint waiting edits for about `budgetMs` (one strip at least). */
+  private paintEdits(budgetMs: number) {
+    const t0 = performance.now();
+    while (this.edits.length) {
+      const e = this.edits.shift()!;
+      this.repaint(e, false);
+      if (e.whole) this.softenCanopy(e.whole);
+      const R = e.whole ?? e,
+        d = this.dirty;
+      this.dirty = d ? { x0: Math.min(d.x0, R.x0), y0: Math.min(d.y0, R.y0), x1: Math.max(d.x1, R.x1), y1: Math.max(d.y1, R.y1) } : R;
+      if (performance.now() - t0 >= budgetMs) break;
+    }
   }
 
   fell(tile: number) {
@@ -1816,7 +1858,7 @@ export class PixelTerrain {
         this.wear[z * N + x] = Math.max(this.wear[z * N + x], w);
       }
     this.buildNear(tx - 4, tz - 4, tx + size + 4, tz + size + 4);
-    this.soft.wear = this.softMap((_g, i) => this.wear[i]);
+    this.resoften(this.soft.wear, this.wear, tx - 2, tz - 2, tx + size + 1, tz + size + 1);
     this.touch(tx - 2, tz - 2, tx + size + 1, tz + size + 1);
   }
 
@@ -1853,7 +1895,7 @@ export class PixelTerrain {
     }
     if (c >= a) {
       this.buildNear(a - 2, b - 2, c + 2, d + 2);
-      this.soft.wear = this.softMap((_g, i) => this.wear[i]);
+      this.resoften(this.soft.wear, this.wear, a, b, c, d);
       this.touch(a, b, c, d);
     }
   }
@@ -1932,6 +1974,7 @@ export class PixelTerrain {
   /** Finish all background painting now (tests, captures). */
   paintAll() {
     while (this.paintSome(1000));
+    this.paintEdits(Infinity);
   }
 
   /** Frames drawn: the first paints its whole view (under the loader); later ones a share, so a jump doesn't stall. */
@@ -1954,6 +1997,7 @@ export class PixelTerrain {
           this.painted++;
         }
     this.paintSome(5);
+    this.paintEdits(1);
     if (this.dirty) {
       this.upload(this.dirty);
       this.dirty = null;

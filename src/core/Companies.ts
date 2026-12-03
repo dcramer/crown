@@ -35,7 +35,7 @@ export const RANKS = [
   { name: 'One chevron', at: 4, mul: 1.1, armor: 0, regen: 0 },
   { name: 'Two chevrons', at: 10, mul: 1.2, armor: 1, regen: 0 },
   { name: 'Three chevrons', at: 20, mul: 1.35, armor: 1, regen: 0.012 },
-  { name: 'Captain', at: 1e9, mul: 1.35, armor: 2, regen: 0.012 },
+  { name: 'Captain', at: 1e9, mul: 1.15, armor: 1, regen: 0.003 },
 ];
 const ONE = 1,
   CAPTAIN = 4;

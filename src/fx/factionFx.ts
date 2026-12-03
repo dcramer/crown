@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Pix } from '../pixel/Pix';
 import { PPU } from '../render/Renderer';
+import { QuadBatch } from '../render/QuadBatch';
 import type { Faction } from '../core/defs';
 
 /**
@@ -346,33 +347,59 @@ function atlas() {
   return t;
 }
 
+const VERT = /* glsl */ `
+attribute vec4 aPos; // x, y, z (the quad's middle); 1, or -1 mirrored
+attribute vec2 aCell; // frame (column), row
+varying vec2 vUv;
+void main() {
+  gl_Position = projectionMatrix * viewMatrix * vec4(aPos.xyz + vec3(position.xy * ${(C / PPU).toFixed(1)}, 0.0), 1.0);
+  vUv = vec2((aPos.w < 0.0 ? 1.0 - uv.x : uv.x) + aCell.x, uv.y + ${ROWS - 1}.0 - aCell.y) / vec2(${COLS}.0, ${ROWS}.0);
+}`;
+const FRAG = /* glsl */ `
+uniform sampler2D map;
+varying vec2 vUv;
+void main() {
+  vec4 c = texture2D(map, vUv);
+  if (c.a < 0.5) discard;
+  gl_FragColor = c;
+}`;
+
 /**
  * A fixed pool of animated atlas quads: a busy melee spawns hundreds of hits a second, so nothing
- * is created per hit. The oldest effect gives up its slot when the pool is full.
+ * is created per hit. The oldest effect gives up its slot when the pool is full. All of them are one
+ * instanced draw, written in `draw` once a frame, south over north as three.js sorted the quads they were.
  */
 export class FactionSprites {
-  private meshes: THREE.Mesh[] = [];
+  private batch: QuadBatch;
+  private on: Uint8Array;
+  private x: Float32Array;
+  private y: Float32Array;
+  private z: Float32Array;
+  private mirror: Float32Array;
+  private frame: Uint8Array;
   private t: Float32Array;
   private life: Float32Array;
   private row: Uint8Array;
   private frames: Uint8Array;
   private vy: Float32Array;
+  /** The live slots, north to south (then by slot, three.js's tie-break): kept sorted as they come and go. */
+  private order: number[] = [];
   private next = 0;
   private live = 0;
 
   constructor(scene: THREE.Scene, private n = 96) {
-    const tex = atlas();
-    const geo = new THREE.PlaneGeometry(1, 1);
-    for (let i = 0; i < n; i++) {
-      const map = tex.clone();
-      map.repeat.set(1 / COLS, 1 / ROWS);
-      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, transparent: true, alphaTest: 0.5, depthTest: false, depthWrite: false }));
-      m.renderOrder = 12;
-      m.visible = false;
-      m.frustumCulled = false;
-      scene.add(m);
-      this.meshes.push(m);
-    }
+    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: atlas() } }, transparent: true, depthTest: false, depthWrite: false });
+    this.batch = new QuadBatch(scene, mat, [
+      ['aPos', 4],
+      ['aCell', 2],
+    ]);
+    this.batch.mesh.renderOrder = 12;
+    this.on = new Uint8Array(n);
+    this.x = new Float32Array(n);
+    this.y = new Float32Array(n);
+    this.z = new Float32Array(n);
+    this.mirror = new Float32Array(n);
+    this.frame = new Uint8Array(n);
     this.t = new Float32Array(n);
     this.life = new Float32Array(n);
     this.row = new Uint8Array(n);
@@ -383,41 +410,61 @@ export class FactionSprites {
   spawn(row: number, frames: number, x: number, y: number, z: number, life: number, vy = 0, mirror = true) {
     const i = this.next;
     this.next = (i + 1) % this.n;
-    const m = this.meshes[i];
-    if (!m.visible) this.live++;
-    m.visible = true;
+    if (!this.on[i]) this.live++;
+    else this.order.splice(this.order.indexOf(i), 1);
+    this.on[i] = 1;
     // snap to the art grid so the flare's pixels land on screen pixels
-    m.position.set(Math.round(x * PPU) / PPU, Math.round(y * PPU) / PPU, z);
+    this.x[i] = Math.round(x * PPU) / PPU;
+    this.y[i] = Math.round(y * PPU) / PPU;
+    this.z[i] = z;
     // always 1:1, so each art pixel lands on one screen pixel (times the view scale)
-    const s = C / PPU;
-    m.scale.set(mirror && Math.random() < 0.5 ? -s : s, s, 1);
+    this.mirror[i] = mirror && Math.random() < 0.5 ? -1 : 1;
     this.t[i] = 0;
     this.life[i] = life;
     this.row[i] = row;
     this.frames[i] = frames;
     this.vy[i] = vy;
-    this.setFrame(i, 0);
+    this.frame[i] = 0;
+    let k = this.order.length;
+    while (k > 0 && this.after(this.order[k - 1], i)) k--;
+    this.order.splice(k, 0, i);
   }
 
-  private setFrame(i: number, f: number) {
-    const map = (this.meshes[i].material as THREE.MeshBasicMaterial).map!;
-    map.offset.set(f / COLS, 1 - (this.row[i] + 1) / ROWS);
+  /** Is slot a drawn after slot b: further south, or level and a later slot. */
+  private after(a: number, b: number) {
+    return this.z[a] > this.z[b] || (this.z[a] === this.z[b] && a > b);
   }
 
   update(dt: number) {
     if (!this.live) return;
     for (let i = 0; i < this.n; i++) {
-      const m = this.meshes[i];
-      if (!m.visible) continue;
+      if (!this.on[i]) continue;
       const t = (this.t[i] += dt);
       if (t >= this.life[i]) {
-        m.visible = false;
+        this.on[i] = 0;
         this.live--;
+        this.order.splice(this.order.indexOf(i), 1);
         continue;
       }
-      if (this.vy[i]) m.position.y += this.vy[i] * dt;
-      this.setFrame(i, Math.min(this.frames[i] - 1, Math.floor((t / this.life[i]) * this.frames[i])));
+      if (this.vy[i]) this.y[i] += this.vy[i] * dt;
+      this.frame[i] = Math.min(this.frames[i] - 1, Math.floor((t / this.life[i]) * this.frames[i]));
     }
+  }
+
+  /** This frame's quads into the batch. */
+  draw() {
+    const b = this.batch;
+    b.begin();
+    for (const i of this.order) {
+      const o = b.next() * 6;
+      b.d[o] = this.x[i];
+      b.d[o + 1] = this.y[i];
+      b.d[o + 2] = this.z[i];
+      b.d[o + 3] = this.mirror[i];
+      b.d[o + 4] = this.frame[i];
+      b.d[o + 5] = this.row[i];
+    }
+    b.finish();
   }
 }
 
