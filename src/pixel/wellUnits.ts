@@ -12,9 +12,10 @@ const STONE = [0x4c4940, 0x6e6a5c, 0x948e7c, 0xb8b09a];
 const BRONZE = [0x3e3020, 0x5e4a2e, 0x7e6640, 0x9a8258];
 const AETH = [0x166a52, 0x2aa880, 0x5adcb0, 0xa8f4d8];
 /**
- * His mason's cap and tunic in the side's colour: grey cloth and a verdigris cap left him a 2% bib with no patch to see
- * at 1× (round 6, tools/audit/teamcheck.mjs); the cap is the one mass every facing shows. On the ramp's darker steps:
- * lit, a teal side sat beside his goggles' and lens's ley green at night.
+ * His mason's cap in the side's colour: a verdigris cap left him a 2% bib with no patch to see at 1× (round 6,
+ * tools/audit/teamcheck.mjs); the cap is the one mass every facing shows. His tunic was dyed too until round 9, and
+ * a gang of Ingeneers was one block of the side's colour; it is grey cloth now. On the ramp's darker steps: lit, a
+ * teal side sat beside his goggles' and lens's ley green at night.
  */
 const CAP = [R.team[0], R.team[1], R.team[1], R.team[2]];
 /** Lens glass: lit through, so the form shading never dulls it. */
@@ -35,14 +36,14 @@ const beamLens: [Part, Part, Part] = [
 const TOOL_BLOCK = ['qqqqqq', 'qqqqqq', 'qeeeeq', 'qqqqqq', 'qqqqqQ'];
 
 /**
- * The Ingeneer: an apprentice in a leather apron and a mason's cap in the side's colour with ley goggles, a beam lens in hand and
+ * The Ingeneer: an apprentice in grey cloth and a leather apron, a mason's cap in the side's colour with ley goggles, a beam lens in hand and
  * a dressed stone tool block on his back (a pick alone left him the other peoples' worker).
  */
 export const TENDER: FigureSpec = {
   squat: true,
   // (from behind, the lens alone rose two pixels over his tool block: his blow never showed)
   overhead: true,
-  mats: { h: CAP, c: CAP, a: R.leather, t: CAP, l: R.leather, s: R.skin, w: R.steel, d: BRONZE, g: R.gold, q: STONE, b: LENS_BRONZE, e: AETH, o: GLOW },
+  mats: { h: CAP, c: R.cloth, a: R.leather, t: R.cloth, l: R.leather, s: R.skin, w: R.steel, d: BRONZE, g: R.gold, q: STONE, b: LENS_BRONZE, e: AETH, o: GLOW },
   head: {
     // (a cap a row taller than a plain one, and in profile a flap down the back of the head: its top row takes the
     // light, and the two left under it were a stripe that never made a patch at 1×)
