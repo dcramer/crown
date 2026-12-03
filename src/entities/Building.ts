@@ -314,7 +314,9 @@ export class Building extends Entity {
     if (!it) return;
     const p = this.game.players[this.team as Team];
     if (it.kind === 'unit' && !it.started) {
-      const food = unitDef(p.faction, it.key as UnitKey).food;
+      const d = unitDef(p.faction, it.key as UnitKey);
+      // (a squad's men all eat: Company.ts)
+      const food = d.food * (d.squad ?? 1);
       if (p.foodUsed + food > p.foodCap) {
         this.game.warnFood(p.team);
         return;
@@ -326,6 +328,11 @@ export class Building extends Entity {
     if (it.progress < 1) return;
     this.queue.shift();
     this.finishOrder(it);
+  }
+
+  /** Work on the queue from beside it (a Council Ingeneer assisting, Assist.ts), while the building may work. */
+  assistQueue(dt: number) {
+    if (this.built && !this.dead && this.packAt < 0 && (this.faction !== 'well' || powered(this))) this.updateQueue(dt);
   }
 
   /** A finished order: the unit steps out, the research is known, or the building becomes its upgrade. */

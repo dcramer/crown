@@ -234,6 +234,8 @@ export const COIN_DOLLS: Partial<Record<UnitKey, FigureSpec>> = {
   worker: CAMP_HAND,
   melee: SELLSWORD,
   ranged: ARBALEST,
+  // (a stand-in until the Ribald Gun's cart is drawn: docs/factions/ART-TODO.md)
+  ribald: ARBALEST,
   caster: TALLYMAN,
   sapper: PETARDIER,
   cavalry: OUTRIDER,

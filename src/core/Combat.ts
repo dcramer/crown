@@ -280,7 +280,6 @@ export class Combat {
       case 'paywounded':
       case 'writ':
       case 'doublepay':
-      case 'caltrops':
         if (!g.companies.cast(caster, spell, target, x, z)) caster.mana += g.manaCost(sp.mana);
         break;
       case 'bloodrage':

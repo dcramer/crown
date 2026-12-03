@@ -7,7 +7,7 @@ In a battle the player selects what they click, as it is drawn: a unit's head, r
 - `click-units`: a click on any opaque pixel of a unit's sprite (grown an art pixel, so a spear tip catches) selects it, at the default zoom (scale 3); a unit too small to hit gets a box of at least 10 art pixels. Code: `src/ui/hitbox.ts`, `Input.pick`.
 - `box-select`: a box overlapping a unit's drawn box takes it (it once needed one centre point inside). Code: `Input.boxSelect`.
 - `hover`: the hover name and cursor use the same pick.
-- `wall-line`: every people with walls (Empire Stone Wall, Tuskborn Palisade, Night Elms Bramble Hedge, Council Coping Wall, Rimeswarm Ice Wall; the Free Companies have none). The selected workers split the line into runs and queue their segments. Code: `Input.updateLine`, `Input.layLine`.
+- `wall-line`: every people with walls (Empire Stone Wall, Night Elms Bramble Hedge, Council Coping Wall, Rimeswarm Ice Wall, the Company of Zeroes' Pavises; the Gnash have none). The selected workers split the line into runs and queue their segments. Code: `Input.updateLine`, `Input.layLine`.
 - `input-audit`: a unit in front of a building over its art, a unit under it, minimap right-click with Shift and with a barracks selected, an attack-move aimed at the minimap, Shift-placed farms refusing an overlap.
 - `hitboxes`: `?hitboxes` on any battle URL (or on the title, carried into the battle) draws every unit's hit pixels and box over the HUD.
 

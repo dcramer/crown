@@ -203,7 +203,6 @@ const selected = (page) => page.evaluate(() => window.game.selection.map((e) => 
 /** Wall names and which build menu holds them, for each people that raises walls (defs.ts BUILD_MENU). */
 const WALLS = [
   ['Empire', 'Stone Wall', 'Basic'],
-  ['Tuskborn', 'Palisade', 'Basic'],
   ['Night Elms', 'Bramble Hedge', 'Advanced'],
   ['Council', 'Coping Wall', 'Basic'],
   ['Rimeswarm', 'Ice Wall', 'Basic'],

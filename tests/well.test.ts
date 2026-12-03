@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { scenario } from './scenario';
 import { BUILD_MENU, REFINE, UNITS, buildingDef, unitDef } from '../src/core/defs';
 import { WARD } from '../src/core/Lionguard';
+import { ASSIST } from '../src/core/Assist';
 
 test('a Mass Exactor yields by itself: no crew to staff it', () => {
   const s = scenario({ sides: ['well', 'crown'] });
@@ -122,5 +123,49 @@ test('a Wellhouse refines gold into aether as a Cistern does; no one else’s ha
   s.step(10);
   assert.ok(p.oil >= REFINE.aether * 9, `it poured ${p.oil} aether in 10 s`);
   assert.notEqual(s.issue(1, { k: 'refine', b: s.buildings(1, 'hall')[0].id, on: 1 }), null, 'an Empire hall refined');
+  s.dispose();
+});
+
+test('Ingeneers assisting a factory speed its queue, half its pace again each', () => {
+  const trained = (n: number) => {
+    const { s, p, floor } = council();
+    p.gold = 20000;
+    p.oil = 5000;
+    const hands = s.units(0, 'worker').filter((u) => !u.hidden).slice(0, n);
+    assert.equal(hands.length, n, 'not enough Ingeneers');
+    if (n) s.order(0, hands, { type: 'assist', target: floor });
+    s.step(8); // the walk over
+    assert.equal(s.issue(0, { k: 'queue', b: floor.id, kind: 'unit', key: 'melee' }), null);
+    s.step(5);
+    const at = floor.queue[0]?.progress ?? 1;
+    s.dispose();
+    return at;
+  };
+  const alone = trained(0),
+    helped = trained(2);
+  assert.ok(helped > alone * (1 + 2 * ASSIST.rate) * 0.9, `two helpers: ${helped.toFixed(3)} against ${alone.toFixed(3)} alone`);
+});
+
+test('an Ingeneer assisting another raises the site it raises', () => {
+  const s = scenario({ sides: ['well', 'crown'] });
+  const p = s.player(0);
+  p.gold = 20000;
+  p.oil = 5000;
+  const h = s.home(0);
+  const [lead, aide] = s.units(0, 'worker').filter((u) => !u.hidden);
+  s.order(0, [aide], { type: 'assist', target: lead });
+  const c = s.site(0, 'barracks', h.x + 10, h.z + 10);
+  s.order(0, [lead], { type: 'build', key: 'barracks', tx: c.tx, tz: c.tz });
+  const site = () => s.buildings(0, 'barracks')[0];
+  s.until(() => !!site() && aide.nearBuilding(site()), 60, 'the aide at the site');
+  assert.equal(aide.order.type, 'assist');
+  const before = site().progress;
+  s.step(2);
+  const both = site().progress - before;
+  aide.command({ type: 'idle' });
+  const mid = site().progress;
+  s.step(2);
+  const one = site().progress - mid;
+  assert.ok(both > one * 1.5, `two hands raised ${both.toFixed(3)} in 2 s, one ${one.toFixed(3)}`);
   s.dispose();
 });

@@ -1,18 +1,20 @@
 /**
- * How a good player plays the Free Companies (docs/AI.md, docs/factions/free-companies.md): the
- * mercenaries, always fighting something. Lairs hunted early for their bounty and their brood (the army
- * picks them first, with a smaller band), Outriders raiding, Lairbreakers and hired trolls and wargs at the
- * Muster Post, Captain Nell paying double in a fight, tallymen pricing foes, paying the wounded and seizing
- * broken buildings, caltrops across a column closing on the camp, and a camp that packs up and runs when
- * its seat is about to fall.
+ * How a good player plays the Company of Zeroes (docs/AI.md, docs/factions/free-companies.md): stakes
+ * planted outward in a chain from the HQ (cut links first, foe flags pulled on the way), a squad or two
+ * kept on that duty, any squad down to a third of its men sent home on Retreat to refill, Pavises at the
+ * rally, Ribald Guns in the line, one Contract signed by the foe it faces and its call-in spent as the
+ * Renown comes in. And as before: Captain Nell paying double in a fight, tallymen pricing foes, paying the
+ * wounded and seizing broken buildings, and a camp that packs up and runs when its seat is about to fall.
  */
-import { isSeat, unitDef, type BuildingKey, type SpellKey, type UnitKey, NEUTRAL } from '../core/defs';
+import { buildingDef, isSeat, unitDef, type BuildingKey, type SpellKey, type UnitKey, NEUTRAL } from '../core/defs';
 import type { Skill } from '../core/Nell';
+import { ZERO, type ContractKey, type Squad } from '../core/Company';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
 import { Plan, type Pt } from './People';
+import { monstersNear } from './Economy';
 
 /** The skills the AI's captain prefers, best first. */
 const PREFER: Skill[] = ['last', 'doublepay', 'ledger', 'watch', 'charge', 'dirty'];
@@ -26,31 +28,292 @@ export class CompaniesPlan extends Plan {
   override pushFloor = 1500;
   /** When Nell was last seen alive: a new captain is hired no sooner than three minutes after. */
   private nellSeen = -1e9;
-  private caltropsT = 0;
+  /** Squads on stake duty (by id), the site each is sent to, and since when. */
+  private duty = new Map<number, { site: Building; since: number }>();
+  /** Squads that stake for good: the first Triflemen, a second later. */
+  private stakers = new Set<number>();
+  /** Squads gone home to refill, and until when the plan keeps them. */
+  private refit = new Map<number, number>();
+  /** Sites that wouldn't take a stake (unreachable, held), and when. */
+  private badSite = new Map<Building, number>();
+  private sitesT = -1e9;
+  private sites: Building[] = [];
 
-  /** The usual line with plenty of Outriders, Lairbreakers, and the brood once a lair has fallen. */
+  /** The usual line with Ribald Guns, plenty of Outriders, Lairbreakers, and the brood once a lair has fallen. */
   override mix(b: Building): [UnitKey, number][] {
     const out = super.mix(b);
     if (b.key !== 'barracks') return out;
     const p = this.p;
     for (const o of out) if (o[0] === 'cavalry') o[1] = 3;
-    for (const o of out) if (o[0] === 'ranged') o[1] = 4;
+    for (const o of out) if (o[0] === 'ranged') o[1] = 3;
+    if (p.has('mill')) out.push(['ribald', 2]);
     if (p.meets(unitDef(p.faction, 'lairbreaker').requires) && this.count('lairbreaker') < 3 + this.count('troll')) out.push(['lairbreaker', 2]);
     if (p.researched.has('brood')) out.push(['warg', 1], ['troll', 1]);
     return out;
   }
 
+  /** Camp wagons, and squads on stake duty or gone home to refill (asked as each soldier is enlisted). */
   override owns(u: Unit) {
-    return u.key === 'camp';
+    if (u.key === 'camp') return true;
+    const sq = this.co.squadOf(u);
+    if (!sq) return false;
+    if (this.stakers.has(sq.id) || this.refit.has(sq.id)) return true;
+    // the first Triflemen squad stakes the map; a second from the eighth minute
+    if (sq.key === 'melee' && this.stakers.size < (this.g.time > 480 ? 2 : 1)) {
+      this.stakers.add(sq.id);
+      return true;
+    }
+    return false;
+  }
+
+  private get co() {
+    return this.g.companies.company;
+  }
+
+  /** The core sends a hand to raise works on a vein; the company stakes veins instead. */
+  override economy() {
+    this.noWorks();
   }
 
   override think(spells: boolean) {
     const hall = this.core.hall();
+    this.noWorks();
     this.captain();
     if (spells) this.spells(hall);
     this.camp(hall, this.core.enemyBase());
+    for (const id of this.stakers) if (!this.squad(id)) this.stakers.delete(id);
+    this.stakes(hall);
+    this.retreats(hall);
+    this.contract();
     this.callin(hall, this.core.enemyBase());
+    if (hall) this.pavise(hall);
+    if (hall) this.cookTents(hall);
+    this.pikeneers();
   }
+
+  private noWorks() {
+    for (const u of this.p.units) if (!u.dead && u.order.type === 'build' && (u.order.key === 'mineworks' || u.order.key === 'leywell')) u.command({ type: 'idle' });
+  }
+
+  /** A second squad of Pikeneers once the camp is going, to build while the first stakes. */
+  private pikeneers() {
+    const p = this.p;
+    if (this.g.time > 150 && this.count('worker') < 6 && p.gold > 600 && p.foodUsed + 3 <= p.foodCap) this.train('worker');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Stakes
+
+  /** Every site a stake could stand on (refreshed every few seconds). */
+  private allSites() {
+    if (this.g.time - this.sitesT > 5) {
+      this.sitesT = this.g.time;
+      this.sites = this.g.entities.filter((e): e is Building => e instanceof Building && this.co.stakeable(e));
+    }
+    return this.sites;
+  }
+
+  /**
+   * Stake outward in a chain: the next site within a link of something linked home, a site that relinks a cut
+   * stake first, nearest home next. Pikeneers take it while they've nothing to build, the staker squads always.
+   */
+  private stakes(hall: Building | undefined) {
+    const g = this.g,
+      p = this.p,
+      co = this.co;
+    if (!hall) return;
+    const reach = ZERO.link * TILE;
+    const nodes = this.nodes();
+    const cut = co.stakes.filter((s) => s.team === p.team && !s.linked);
+    const taken = new Set([...this.duty.values()].map((d) => d.site));
+    const want: Building[] = [];
+    for (const b of this.allSites()) {
+      if (b.dead || taken.has(b) || co.stakeOn(b, p.team) || (this.badSite.get(b) ?? -1e9) > g.time - 180) continue;
+      if (!nodes.some((n) => dhypot(n.x - b.cx, n.z - b.cz) <= reach)) continue;
+      if (monstersNear(g, b.cx, b.cz, 14) || this.foesNear(b.cx, b.cz, 14) >= 3) continue;
+      want.push(b);
+    }
+    const score = (b: Building) => b.distTo(hall.cx, hall.cz) - (cut.some((s) => dhypot(s.x - b.cx, s.z - b.cz) <= reach) ? 200 : 0) - (b.key === 'goldmine' ? 30 : 0);
+    want.sort((a, b) => score(a) - score(b) || a.id - b.id);
+    // squads at work: done when the stake stands, given up after a minute and a half
+    for (const [id, d] of this.duty) {
+      const sq = this.squad(id);
+      const done = !!co.stakeOn(d.site, p.team);
+      if (!sq || done || d.site.dead || g.time - d.since > 90 || this.refit.has(id)) {
+        if (sq && !done && g.time - d.since > 90) this.badSite.set(d.site, g.time);
+        this.duty.delete(id);
+        continue;
+      }
+      this.goStand(sq, d.site);
+    }
+    for (const sq of co.squads) {
+      if (sq.team !== p.team || this.duty.has(sq.id) || this.refit.has(sq.id)) continue;
+      const pikes = sq.key === 'worker';
+      if (!(pikes ? sq.men.some((m) => m.order.type === 'idle' || m.order.type === 'standGround') : this.stakers.has(sq.id))) continue;
+      const site = want.shift();
+      if (!site) {
+        // nothing to stake: stand guard on the stake furthest out (a held stake can't be pulled down)
+        this.guardStake(sq, hall);
+        continue;
+      }
+      this.duty.set(sq.id, { site, since: g.time });
+      this.goStand(sq, site);
+    }
+  }
+
+  /** To the near side of the site, then stand there (standing is how a stake is planted). */
+  private goStand(sq: Squad, site: Building) {
+    // (a Pikeneer the economy sent to build stays at it)
+    const men = sq.men.filter((m) => m.order.type !== 'build' && m.order.type !== 'repair' && !m.hidden);
+    const lead = men[0];
+    if (!lead) return;
+    if (site.distTo(lead.pos.x, lead.pos.z) <= ZERO.near * TILE * 0.8) {
+      for (const m of men) if (m.order.type !== 'standGround' && !m.moving) m.command({ type: 'standGround' });
+      return;
+    }
+    const dx = lead.pos.x - site.cx,
+      dz = lead.pos.z - site.cz,
+      d = dhypot(dx, dz) || 1;
+    const off = (site.size / 2 + 1) * TILE;
+    const x = site.cx + (dx / d) * off,
+      z = site.cz + (dz / d) * off;
+    const o = lead.order;
+    // (a man the economy pulled off and let go catches up)
+    const go = o.type !== 'move' || dhypot(o.x - x, o.z - z) > 4 * TILE ? men : men.filter((m) => m.order.type === 'idle');
+    if (go.length) this.g.issueMove(go, x, z, 'move');
+  }
+
+  /** What a stake links to: the camp's standing buildings (not Pavises) and our stakes that link home. */
+  private nodes() {
+    const nodes: { x: number; z: number }[] = this.p.buildings.filter((b) => !b.dead && b.built && b.key !== 'wall').map((b) => ({ x: b.cx, z: b.cz }));
+    for (const s of this.co.stakes) if (s.team === this.p.team && s.linked) nodes.push(s);
+    return nodes;
+  }
+
+  /**
+   * A Cook Tent or Watch Wagon goes up toward the nearest vein or ley stones just out of a link's reach, so the
+   * chain can be carried on to it (any camp building links).
+   */
+  override spot(k: BuildingKey): [number, number] | null {
+    if (k !== 'farm' && k !== 'tower') return null;
+    const hall = this.core.hall();
+    if (!hall) return null;
+    const reach = ZERO.link * TILE,
+      nodes = this.nodes();
+    let best: Building | null = null,
+      bd = Infinity;
+    for (const b of this.allSites()) {
+      if (b.dead || (b.key !== 'goldmine' && b.key !== 'leystone') || this.co.stakeOn(b, this.p.team) || monstersNear(this.g, b.cx, b.cz, 14)) continue;
+      let near = Infinity;
+      for (const n of nodes) near = Math.min(near, dhypot(n.x - b.cx, n.z - b.cz));
+      if (near <= reach || near > reach * 2.2) continue;
+      const d = b.distTo(hall.cx, hall.cz);
+      if (d < bd && this.g.map.landReachable(Math.floor(hall.cx / TILE), Math.floor(hall.cz / TILE), b.tx, b.tz, b.size)) {
+        bd = d;
+        best = b;
+      }
+    }
+    if (!best) return null;
+    // two thirds of a link short of it, on the way from home
+    const dx = hall.cx - best.cx,
+      dz = hall.cz - best.cz,
+      d = dhypot(dx, dz) || 1;
+    const r = Math.min(d * 0.6, reach * 0.6);
+    return this.core.findSpot(k, best.cx + (dx / d) * r, best.cz + (dz / d) * r, 0, 6);
+  }
+
+  /** A squad with no site to take holds the linked stake furthest from home. */
+  private guardStake(sq: Squad, hall: Building) {
+    let far: Building | null = null,
+      fd = -1;
+    for (const s of this.co.stakes) {
+      if (s.team !== this.p.team || !s.linked) continue;
+      const d = dhypot(s.x - hall.cx, s.z - hall.cz);
+      if (d > fd) {
+        fd = d;
+        far = s.site;
+      }
+    }
+    if (far) this.goStand(sq, far);
+    else for (const m of sq.men) if (m.order.type === 'idle') m.command({ type: 'standGround' });
+  }
+
+  private squad(id: number) {
+    return this.co.squads.find((s) => s.id === id);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Retreat, the Contract, Pavises
+
+  /** A squad down to a third of its men runs home on Retreat, and the plan keeps it there till it has refilled. */
+  private retreats(hall: Building | undefined) {
+    const g = this.g,
+      p = this.p,
+      co = this.co;
+    for (const [id, until] of this.refit) {
+      const sq = this.squad(id);
+      if (!sq || g.time > until || (sq.men.length >= sq.size && !co.retreating(sq.men[0]))) this.refit.delete(id);
+    }
+    if (!hall) return;
+    for (const sq of co.squads) {
+      if (sq.team !== p.team || sq.key === 'worker' || this.refit.has(sq.id) || sq.men.length * 3 > sq.size) continue;
+      const lead = sq.men[0];
+      if (lead.hidden || hall.distTo(lead.pos.x, lead.pos.z) < 14 * TILE) continue;
+      if (g.apply(p.team, { k: 'retreat', u: sq.men.map((m) => m.id) }) === null) {
+        this.refit.set(sq.id, g.time + 60);
+        this.duty.delete(sq.id);
+      }
+    }
+  }
+
+  /** One Contract, by the foe: Siege against a turtle, Riders against a slow people, Lairbreaker otherwise. */
+  private contract() {
+    const g = this.g,
+      p = this.p;
+    if (this.co.contract[p.team] || !p.has('keep')) return;
+    const foe = g.pickFoe(p.team);
+    const f = foe === null ? null : g.players[foe].faction;
+    const towers = foe === null ? 0 : this.core.intel.buildingsOf(foe).filter((b) => !b.dead && !!b.def.weapon).length;
+    const c: ContractKey = f === 'crown' || towers >= 3 ? 'siege' : f === 'well' || f === 'rime' ? 'riders' : 'lairbreaker';
+    g.apply(p.team, { k: 'contract', c });
+  }
+
+  /** A Pavise where the army gathers, and one more for each tier. */
+  private pavise(hall: Building) {
+    const p = this.p;
+    if (!p.has('barracks') || p.gold < 300) return;
+    let n = 0;
+    for (const b of p.buildings) if (!b.dead && b.key === 'wall') n++;
+    for (const u of p.units) if (!u.dead && u.order.type === 'build' && u.order.key === 'wall') n++;
+    if (n >= 1 + p.tier()) return;
+    const at = this.rally(hall, this.core.enemyBase());
+    const spot = this.core.findSpot('wall', at.x, at.z, 1, 6);
+    if (spot) this.core.assignBuilder('wall', spot);
+  }
+
+  /** Squads eat three or four places at a time: a Cook Tent goes up further ahead of need than the core's. */
+  private cookTents(hall: Building) {
+    const p = this.p,
+      d = buildingDef(p.faction, 'farm');
+    if (p.foodCap >= 200 || !p.canAfford(d.cost)) return;
+    let rising = 0;
+    for (const b of p.buildings) if (!b.dead && !b.built && b.key === 'farm') rising++;
+    for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'build' && u.order.key === 'farm') rising++;
+    if (rising >= 2) return;
+    const producers = p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && !!b.def.trains?.length).length;
+    if (p.foodCap - p.foodUsed + rising * (d.food ?? 0) >= 6 + producers * 6) return;
+    const spot = this.spot('farm') ?? this.core.findSpot('farm', hall.cx, hall.cz, 2, 14);
+    if (spot) this.core.assignBuilder('farm', spot);
+  }
+
+  private foesNear(x: number, z: number, r: number) {
+    let n = 0;
+    for (const t of this.g.foes(this.p.team)) for (const u of this.core.intel.armyOf(t, 60)) if (!u.dead && dhypot(u.pos.x - x, u.pos.z - z) < r * TILE) n++;
+    return n;
+  }
+
+  // ---------------------------------------------------------------------------
+  // The captain, the tallymen, the call-in, the camp
 
   /** Hire Captain Nell once the camp is fortified (once: after that she comes back by herself), and pick her skills. */
   private captain() {
@@ -69,15 +332,14 @@ export class CompaniesPlan extends Plan {
     seat?.enqueue('unit', 'captain');
   }
 
-  /** The tallymen, the captain and the camp hands use what they know. */
-  private spells(hall: Building | undefined) {
+  /** The tallymen and the captain use what they know. */
+  private spells(_hall: Building | undefined) {
     const p = this.p;
     for (const u of p.units) {
       if (u.dead || u.hidden || u.order.type === 'cast') continue;
       if (u.key === 'captain') this.nell(u);
       else if (u.key === 'caster') this.tally(u);
     }
-    if (hall) this.caltrops(hall);
   }
 
   /** Captain Nell in a fight: Last Contract when the line is breaking, then Double Pay, the watch, a charge. */
@@ -95,17 +357,27 @@ export class CompaniesPlan extends Plan {
     if (can('charge', 60) && foe instanceof Unit && (foe.key === 'caster' || foe.key === 'siege' || foe.def.hero)) u.command({ type: 'cast', spell: 'charge', target: foe });
   }
 
-  /** The Second Bridge Company: against a push on the camp, or else at the foe's seat. */
+  /**
+   * The Contract's call-in as soon as the Renown is there: against a push on the camp, else the barrage on the
+   * foe tower or seat nearest home, the company and the Outriders at the foe's seat.
+   */
   private callin(hall: Building | undefined, enemy: Pt) {
     const g = this.g,
-      p = this.p;
-    if (g.companies.callinError(p.team) || p.gold < 2400 + 600 || g.pickFoe(p.team) === null) return;
+      p = this.p,
+      c = this.co.contract[p.team];
+    const foe = g.pickFoe(p.team);
+    if (!c || foe === null || this.co.callError(p.team)) return;
     const push = hall ? this.foeUnits().filter((e) => !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 40 * TILE) : [];
-    if (push.length >= 8) {
-      const x = push.reduce((s, e) => s + e.pos.x, 0) / push.length,
-        z = push.reduce((s, e) => s + e.pos.z, 0) / push.length;
-      g.apply(p.team, { k: 'callin', x, z });
-    } else g.apply(p.team, { k: 'callin', x: enemy.x, z: enemy.z });
+    let at: Pt = enemy;
+    if (push.length >= 5) at = { x: push.reduce((s, e) => s + e.pos.x, 0) / push.length, z: push.reduce((s, e) => s + e.pos.z, 0) / push.length };
+    else if (c === 'siege' && hall) {
+      const t = this.core.intel
+        .buildingsOf(foe)
+        .filter((b) => !b.dead && (b.def.weapon || isSeat(b.key)))
+        .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
+      if (t) at = { x: t.cx, z: t.cz };
+    }
+    g.apply(p.team, { k: 'callin', x: at.x, z: at.z });
   }
 
   private tally(u: Unit) {
@@ -137,21 +409,6 @@ export class CompaniesPlan extends Plan {
       }
     }
     if (best && bv >= 500) u.command({ type: 'cast', spell: 'appraise', target: best });
-  }
-
-  /** A column closing on the camp: a camp hand scatters caltrops across its way. */
-  private caltrops(hall: Building) {
-    const g = this.g,
-      p = this.p;
-    if (g.time < this.caltropsT || p.gold < 400) return;
-    const near = this.foeUnits().filter((e) => !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 30);
-    if (near.length < 5) return;
-    const cx = near.reduce((s, e) => s + e.pos.x, 0) / near.length,
-      cz = near.reduce((s, e) => s + e.pos.z, 0) / near.length;
-    const hand = p.units.find((w) => !w.dead && !w.hidden && w.isWorker && w.order.type !== 'build' && dhypot(w.pos.x - cx, w.pos.z - cz) < 30);
-    if (!hand) return;
-    this.caltropsT = g.time + 25;
-    hand.command({ type: 'cast', spell: 'caltrops', x: cx, z: cz });
   }
 
   /**

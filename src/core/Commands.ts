@@ -16,6 +16,7 @@ import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { setRefining } from './Well';
 import { SKILLS, type Skill } from './Nell';
+import { CONTRACTS, type ContractKey } from './Company';
 import { pester } from './Sheep';
 
 /** An `Order` with its entity references replaced by ids. */
@@ -35,7 +36,8 @@ export type WireOrder =
   | { type: 'staff'; target: number }
   | { type: 'haul' }
   | { type: 'mend'; target: number }
-  | { type: 'follow'; target: number };
+  | { type: 'follow'; target: number }
+  | { type: 'assist'; target: number };
 
 export type Command =
   /** Give each unit an order; `q` shift-queues it. */
@@ -56,9 +58,12 @@ export type Command =
   | { k: 'refine'; b: number; on: 0 | 1 }
   /** Free Companies: pack a building into a camp wagon, or set a wagon up at (tx,tz); a Night Elm ancient uproots and roots (Companies.ts). */
   | { k: 'pack'; b: number }
-  /** Free Companies: Captain Nell learns a skill on offer; the Second Bridge Company is called in toward (x,z). */
+  /** Free Companies: Captain Nell learns a skill on offer; the signed Contract's call-in comes in toward (x,z) (Company.ts). */
   | { k: 'skill'; s: Skill }
   | { k: 'callin'; x: number; z: number }
+  /** The Company of Zeroes: these squads fall back home (Retreat); a Contract is signed for the game (Company.ts). */
+  | { k: 'retreat'; u: number[] }
+  | { k: 'contract'; c: ContractKey }
   | { k: 'unpack'; u: number[]; tx: number; tz: number }
   /** The Gnash: buy a building at the Construction Yurt `b` (no key: cancel it), and put the finished one down (Gnash.ts). */
   | { k: 'yurt'; b: number; key?: BuildingKey }
@@ -114,6 +119,8 @@ const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
   pack: (c) => int(c.b),
   skill: (c) => key(SKILLS)(c.s),
   callin: at,
+  retreat: (c) => ints(c.u),
+  contract: (c) => key(CONTRACTS)(c.c),
   unpack: (c) => ints(c.u) && int(c.tx) && int(c.tz),
   yurt: (c) => int(c.b) && opt(key(BUILDINGS))(c.key),
   place: (c) => int(c.tx) && int(c.tz),
@@ -143,6 +150,7 @@ const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
   haul: () => true,
   mend: (o) => int(o.target),
   follow: (o) => int(o.target),
+  assist: (o) => int(o.target),
   board: (o) => int(o.transport),
   build: (o) => key(BUILDINGS)(o.key) && int(o.tx) && int(o.tz),
   // a spell goes at someone, or at a spot
@@ -173,6 +181,7 @@ export function toWire(o: Order): WireOrder {
     case 'staff':
     case 'mend':
     case 'follow':
+    case 'assist':
       return { ...o, target: o.target.id };
     case 'cast':
       return { type: 'cast', spell: o.spell, target: o.target?.id, x: o.x, z: o.z };
@@ -225,6 +234,10 @@ function fromWire(g: Game, o: WireOrder): Order | null {
     case 'follow': {
       const t = ent(o.target);
       return t instanceof Unit && !t.dead ? { type: 'follow', target: t } : null;
+    }
+    case 'assist': {
+      const t = ent(o.target);
+      return (t instanceof Unit || t instanceof Building) && !t.dead ? { type: 'assist', target: t } : null;
     }
     default:
       return o;
@@ -297,7 +310,11 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     case 'skill':
       return g.companies.nell.learn(team, c.s);
     case 'callin':
-      return g.companies.callin(team, c.x, c.z);
+      return g.companies.company.callIn(team, c.x, c.z);
+    case 'retreat':
+      return g.companies.company.retreat(team, units(c.u));
+    case 'contract':
+      return g.companies.company.sign(team, c.c);
     case 'pack': {
       const b = own(c.b, Building);
       return b ? g.companies.pack(b) : null;
