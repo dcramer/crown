@@ -1109,7 +1109,8 @@ export class HUD {
       if (b.key === 'goldmine') side += b.gold > 0 ? `<div class="carry">Gold left <b>${Math.ceil(b.gold)}</b>: ${raise('mineworks')} <i>${RES_ICON.gold}</i></div>` : `<div class="carry">Worked out: nothing left to raise works on</div>`;
       else if (b.key === 'leystone') side += `<div class="carry">Ley stones: ${raise('leywell')} <i>${RES_ICON.oil}</i></div>`;
       else if (!b.built) side += `<div class="prog"><small>Under construction ${Math.floor(b.progress * 100)}%</small><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div></div>`;
-      else if (b.def.crew) {
+      // (a works yields; the Town Sentry's crew is a garrison, and its training queue shows below)
+      else if (b.def.crew && (b.def.yields || b.def.crewYield)) {
         // crew and what the works yields right now
         const y = b.def.yields ?? {},
           cy = b.def.crewYield ?? {};
