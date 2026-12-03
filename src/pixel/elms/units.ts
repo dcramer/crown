@@ -6,7 +6,9 @@ import type { UnitKey } from '../../core/defs';
 import type { MWFrames } from '../mwUnits';
 import { rigFrames, type Painter } from './rig';
 import { hauntress, priestess } from './riders';
-import { clause, sentinel, talion } from './folk';
+import { clause, sentinel, talion, warden } from './folk';
+import { bear, gaunt, hippogriff } from './beasts';
+import { walker } from './walkers';
 
 const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   cavalry: hauntress,
@@ -14,15 +16,22 @@ const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   ranged: sentinel,
   caster: talion,
   priestess,
+  warden,
+  bear,
+  air: hippogriff,
+  siege: gaunt,
 };
 
 const cache = new Map<string, MWFrames>();
 
-/** A Night Elm unit's frames before the shared outline pass, or null when it has no production art yet. */
-export function elmsUnitFrames(k: UnitKey, team: number): MWFrames | null {
-  const p = PAINTERS[k];
+/**
+ * A Night Elm unit's frames before the shared outline pass, or null when it has no production art yet. `variant` is
+ * what an uprooted ancient was (its building's key): each walks as its own tree.
+ */
+export function elmsUnitFrames(k: UnitKey, team: number, variant = ''): MWFrames | null {
+  const p = k === 'ancient' ? walker(variant) : PAINTERS[k];
   if (!p) return null;
-  const key = k + team;
+  const key = k + team + variant;
   let m = cache.get(key);
   if (!m) cache.set(key, (m = rigFrames(p, team)));
   return m;

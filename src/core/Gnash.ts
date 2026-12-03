@@ -2,18 +2,22 @@
  * The Brotherhood of the Gnash (`horn`; docs/factions/tuskborn.md, "The redesign"), a Command & Conquer homage:
  *
  * - **Bitterium.** A Drudge seeds a Bitter Blossom (their `mineworks`) on a vein. The vein's gold pours out as crystal on
- *   the tiles around it, a ring at a time, worth a quarter again what the vein held; a dry blossom still regrows a trickle.
- *   Infantry standing in it are hurt. The field is sim state: a per-tile amount, filled from each blossom's own list of
- *   tiles and emptied by the Hogvester standing on one, never by a scan of the map.
+ *   the tiles around it, a ring at a time, worth a quarter again what the vein held, and regrows as it is stripped
+ *   until the vein is dry; then the field is the last of it. A map may lay wild fields (`wild`), nobody's, that any
+ *   Gnash side's Hogvesters may strip. Infantry standing in crystal are hurt. The field is sim state: a per-tile amount,
+ *   filled from each field's own list of tiles and emptied by the Hogvester standing on one, never by a scan of the map.
  * - **Hogvesters** fill at a field and haul the load to a Bitterium Refinery (each Refinery comes with one).
  * - **The Construction Yurt's sidebar.** Buildings are bought at the seat, one at a time, and placed whole within a few
  *   tiles of another Gnash building. A finished `hall` rolls out as a Mobile Construction Yak (Companies.ts packs and unpacks it).
  * - **Power.** Seats and Power Drums make it; the Coil, the Obelisk and the Raven Tower draw it. Short, the defences fall
  *   silent and every queue (the sidebar's too) runs at half speed.
- * - **Capture**, the **Prophet Ruk** coming back, and the **Stealth Boar**.
+ * - **Capture**, the **Prophet Ruk** coming back at the Temple, the **Stealth Boar**, the **Obelisk's** charge and the
+ *   **Raven Tower's** radar.
+ * - **A lost seat stays lost.** Only a standing Gnash Yurt builds, and only a Yak makes another: lose both and the
+ *   Brotherhood builds no more.
  */
 import { Vec3 } from './vec';
-import { BUILD_MENU, BUILDING_NAMES, buildingDef, isSeat, NEUTRAL, type BuildingKey, type Cost, type Team } from './defs';
+import { BUILD_MENU, BUILDING_NAMES, buildingDef, isSeat, NEUTRAL, RESEARCH, type BuildingKey, type Cost, type Team } from './defs';
 import type { Game } from './Game';
 import type { Command } from './Commands';
 import type { Player } from './Player';
@@ -30,14 +34,26 @@ const USE = {
   seeded: defineUsage({ id: 'blossoms.seeded', about: 'Bitter Blossoms seeded on veins', people: 'horn', min: 1, after: 12 }),
   hauled: defineUsage({ id: 'bitterium.hauled', about: 'Hogvester loads brought to a Refinery', people: 'horn', min: 20, after: 12 }),
   placed: defineUsage({ id: 'sidebar.placed', about: 'buildings put down from the Yurt\'s sidebar', people: 'horn', min: 4, after: 12 }),
-  captured: defineUsage({ id: 'drudge.captured', about: 'foe buildings taken by a Drudge', people: 'horn', min: 0 }),
-  ruk: defineUsage({ id: 'ruk.returned', about: 'times the Prophet Ruk walked back', people: 'horn', min: 0 }),
+  // (judged where the army breaks buildings: against the Rimeswarm in the long duels it almost never does)
+  captured: defineUsage({ id: 'drudge.captured', about: 'foe buildings taken by a Drudge', people: 'horn', min: 0.1, after: 12, scenario: 'capture' }),
+  // (fielded, not returned: her walk back is the Temple's, not a choice, and a fall at the right hour is luck)
+  ruk: defineUsage({ id: 'ruk.fielded', about: 'times the Prophet Ruk took the field (trained, or back out of the Temple)', people: 'horn', min: 0.5, after: 12, unit: 'oldtusk' }),
+  tusker: defineUsage({ id: 'tusker.raised', about: 'Mammoth Tuskers raised at the Temple', people: 'horn', min: 0.25, after: 20, unit: 'tusker' }),
+  blood: defineUsage({ id: 'bitterblood.learned', about: 'Bitter Blood learned at a Refinery', people: 'horn', min: 0.5, after: 12 }),
+  altar: defineUsage({ id: 'altar.raised', about: 'Altars of Blood put down', people: 'horn', min: 0.5, after: 20 }),
+  boar: defineUsage({ id: 'boar.struck', about: 'blows a Stealth Boar struck from hiding', people: 'horn', min: 1, after: 20 }),
+  obelisk: defineUsage({ id: 'obelisk.raised', about: 'Obelisks of Night put down', people: 'horn', min: 0.5, after: 20 }),
 };
+
+/** Laid by a Stealth Boar's rider (Combat.ts): counted there. */
+export const RUNES_LAID = defineUsage({ id: 'runes.laid', about: 'Rune Traps laid by Stealth Boars', people: 'horn', min: 0.5, after: 20 });
 
 /** The numbers, in one place for the balance passes. */
 export const GNASH = {
   /** A field: rings beyond the blossom's footprint, crystal a tile holds, gold a second the blossom pours, and what it is worth. */
   field: { reach: 4, cap: 300, pour: 24, worth: 1.25, regrow: 2, creep: 6, every: 2, head: 1200 },
+  /** A wild field (a map's): rings around its heart, and gold a second its store regrows into it. */
+  wild: { reach: 3, regrow: 2 },
   /** Infantry in crystal lose this a second (the Gnash's own `own`, none after Bitter Blood). */
   burn: { foe: 3, own: 1, every: 0.5 },
   /** A Hogvester's load and how fast it fills. */
@@ -50,8 +66,14 @@ export const GNASH = {
   reach: 6,
   /** A Drudge captures a foe building below this share of its health. */
   capture: 0.5,
-  /** The Prophet comes back this long after she falls (s). */
+  /** The Prophet comes back at the Temple this long after she falls (s). */
   back: 90,
+  /** The Obelisk of Night charges this long before each bolt (s). */
+  charge: 1.2,
+  /** A powered Raven Tower (and the Temple above it) sees this many tiles farther. */
+  radar: 10,
+  /** The most Yurts the AI unfolds to build faster when it banks (each standing Yurt is a sidebar slot). */
+  yurtsWanted: 4,
 };
 
 /** A sidebar item: bought, building, then waiting to be placed. */
@@ -62,7 +84,12 @@ export interface Slot {
 }
 
 interface Field {
-  b: Building;
+  /** The blossom (null: a wild field, nobody's). */
+  b: Building | null;
+  /** Where its gold comes from: the blossom's vein, or a wild field's own store. */
+  vein: { gold: number };
+  /** For the hash: the blossom's id, or a wild field's heart tile (negated). */
+  id: number;
   /** The field's tiles, inner ring first; `ring[i]` is each one's ring. */
   tiles: number[];
   ring: number[];
@@ -92,14 +119,14 @@ const isInfantry = (u: Unit) => u.domain === 'land' && u.def.radius <= 0.5 && u.
 export class Gnash {
   /** Crystal on each tile, in gold. */
   readonly crystal = new Float64Array(N * N);
-  /** Any Gnash side in the match: everything here is skipped when not. */
-  readonly active: boolean;
+  /** Any Gnash side in the match, or a wild field: everything here is skipped when not. */
+  active: boolean;
   /** Bumped whenever a tile fills from nothing or empties (the overlay redraws). */
   version = 0;
   /** Each side's power: made and drawn. */
   readonly power: { made: number; used: number }[];
-  /** Each side's sidebar. */
-  readonly slot: (Slot | null)[];
+  /** Each side's sidebar: what its Yurts are building, one thing to a standing Yurt (C&C 3's queue a yard). */
+  readonly slots: Slot[][];
   /** When each side's Prophet fell (-1: standing, or never raised). */
   private rukFell: number[];
   /** Gold hauled in over the last stretch, and its rate (for the income shown and the AI). */
@@ -108,6 +135,8 @@ export class Gnash {
   private haulT = 0;
   private fields: Field[] = [];
   private hauls = new WeakMap<Unit, Haul>();
+  /** Each Obelisk's charge: its target, how far it has come, and when it last charged (a lapse starts over). */
+  private charges = new WeakMap<Building, { t: Entity; at: number; last: number }>();
   private pourT = 0;
   private burnT = 0;
   private powerT = 0;
@@ -115,7 +144,7 @@ export class Gnash {
   constructor(private game: Game) {
     this.active = game.players.some((p) => p.faction === 'horn');
     this.power = game.players.map(() => ({ made: 0, used: 0 }));
-    this.slot = game.players.map(() => null);
+    this.slots = game.players.map(() => []);
     this.rukFell = game.players.map(() => -1);
     this.hauled = game.players.map(() => 0);
     this.haulRate = game.players.map(() => 0);
@@ -124,26 +153,43 @@ export class Gnash {
   // ---------------------------------------------------------------------------
   // Bitterium
 
-  /** A blossom stands: its field's tiles, inner ring first (a rounded square, as the rime spreads). */
-  private seed(b: Building) {
-    const m = this.game.map,
-      R = GNASH.field.reach,
-      s = b.size;
+  /** A field around the `s`-square at (tx,tz): its tiles out to `R` rings, inner ring first (a rounded square, as the rime spreads). */
+  private seed(b: Building | null, vein: { gold: number }, id: number, tx: number, tz: number, s: number, R: number) {
+    const m = this.game.map;
     const tiles: number[] = [],
       ring: number[] = [];
+    // a wild field's heart is crystal too
+    if (s === 1 && m.isLandTile(tx, tz)) {
+      tiles.push(tz * N + tx);
+      ring.push(1);
+    }
     for (let r = 1; r <= R; r++)
-      for (let z = b.tz - r; z < b.tz + s + r; z++)
-        for (let x = b.tx - r; x < b.tx + s + r; x++) {
+      for (let z = tz - r; z < tz + s + r; z++)
+        for (let x = tx - r; x < tx + s + r; x++) {
           if (!m.isLandTile(x, z)) continue;
-          const dx = x < b.tx ? b.tx - x : x >= b.tx + s ? x - (b.tx + s - 1) : 0;
-          const dz = z < b.tz ? b.tz - z : z >= b.tz + s ? z - (b.tz + s - 1) : 0;
+          const dx = x < tx ? tx - x : x >= tx + s ? x - (tx + s - 1) : 0;
+          const dz = z < tz ? tz - z : z >= tz + s ? z - (tz + s - 1) : 0;
           const d2 = dx * dx + dz * dz;
           if (d2 <= r * r + r && d2 > (r - 1) * (r - 1) + (r - 1)) {
             tiles.push(z * N + x);
             ring.push(r);
           }
         }
-    this.fields.push({ b, tiles, ring, open: 1, creepT: GNASH.field.creep, dry: b.gold <= 0 });
+    const f: Field = { b, vein, id, tiles, ring, open: 1, creepT: GNASH.field.creep, dry: vein.gold <= 0 };
+    this.fields.push(f);
+    return f;
+  }
+
+  /**
+   * A wild field of Bitterium the map lays at tile (tx,tz) (the maps' side, docs/MAP-HOMAGES.md): nobody's, it stings
+   * infantry like any other, and any Gnash side's Hogvesters may strip it. `gold` is all it will ever give, a slow
+   * regrowth into what's stripped; it blooms with a fifth of it. Call it while the map is laid, before the first step.
+   */
+  wild(tx: number, tz: number, gold: number) {
+    this.active = true;
+    const f = this.seed(null, { gold }, -(tz * N + tx) - 1, tx, tz, 1, GNASH.wild.reach);
+    f.open = GNASH.wild.reach;
+    f.vein.gold -= this.pour(f, gold / 5);
   }
 
   /** Pour `gold` worth of crystal into the field's open rings, inner tiles first; returns what went down. */
@@ -170,25 +216,30 @@ export class Gnash {
     const F = GNASH.field;
     for (let i = this.fields.length - 1; i >= 0; i--) {
       const f = this.fields[i];
+      const b = f.b;
       // a burnt blossom leaves its crystal on the ground, and grows no more
-      if (f.b.dead || f.b.removed) {
+      if (b && (b.dead || b.removed)) {
         this.fields.splice(i, 1);
         continue;
       }
-      f.creepT -= step;
-      if (f.creepT <= 0 && f.open < F.reach) {
-        f.open++;
-        f.creepT = F.creep;
-      }
-      if (f.b.gold > 0) {
-        const want = Math.min(F.pour * step, f.b.gold);
-        f.b.gold -= this.pour(f, want * F.worth) / F.worth;
-        if (f.b.gold <= 1e-6) {
-          f.b.gold = 0;
-          if (!f.dry) this.game.notify(f.b.team as Team, 'A Bitter Blossom has drunk its vein dry: it regrows slowly now', 'warn');
-          f.dry = true;
+      // what's stripped regrows from the vein until the vein is dry: then what lies there is the last of it
+      if (f.dry) continue;
+      if (b) {
+        f.creepT -= step;
+        if (f.creepT <= 0 && f.open < F.reach) {
+          f.open++;
+          f.creepT = F.creep;
         }
-      } else this.pour(f, F.regrow * step);
+      }
+      const rate = b ? F.pour : GNASH.wild.regrow,
+        worth = b ? F.worth : 1;
+      const want = Math.min(rate * step, f.vein.gold);
+      f.vein.gold -= this.pour(f, want * worth) / worth;
+      if (f.vein.gold <= 1e-6) {
+        f.vein.gold = 0;
+        f.dry = true;
+        if (b) this.game.notify(b.team as Team, 'A Bitter Blossom has drunk its vein dry: its field will not grow back', 'warn');
+      }
     }
   }
 
@@ -251,12 +302,21 @@ export class Gnash {
     return !!f && f.tiles.some((i) => this.crystal[i] > 0);
   }
 
+  /** Seconds a blossom's field and vein would last two Hogvesters (Infinity for anything else; the AI's runningDry). */
+  secondsLeft(b: Building) {
+    const f = this.fields.find((x) => x.b === b);
+    if (!f) return Infinity;
+    let left = f.vein.gold * GNASH.field.worth;
+    for (const t of f.tiles) left += this.crystal[t];
+    return left / 20;
+  }
+
   /** How much a Hogvester carries, for the HUD. */
   load(u: Unit) {
     return this.hauls.get(u)?.load ?? 0;
   }
 
-  /** A Hogvester's round (its `draw` order): fill at a field, haul it to a Refinery, go again. */
+  /** A Hogvester's round (its `haul` order): fill at a field, haul it to a Refinery, go again. */
   harvest(u: Unit, dt: number) {
     const g = this.game;
     let s = this.hauls.get(u);
@@ -378,12 +438,49 @@ export class Gnash {
     return b.faction === 'horn' && b.team !== NEUTRAL && (GNASH.power.draw[b.key] ?? 0) > 0 && this.short(b.team as Team);
   }
 
+  /**
+   * The Obelisk of Night charges before every bolt (Building.updateTower asks, each step it could fire): true when the
+   * charge is full. A new target, or a lapse (the drums failed and it fell silent), starts it over.
+   */
+  charged(b: Building, t: Entity, dt: number) {
+    const g = this.game;
+    let c = this.charges.get(b);
+    if (!c) this.charges.set(b, (c = { t, at: 0, last: -1 }));
+    if (c.t !== t || g.time - c.last > 0.25) {
+      c.t = t;
+      c.at = 0;
+      if (g.isVisible(b)) g.fx.magicBurst(tmp.set(b.cx, b.baseY + 3, b.cz), [0.66, 0.48, 0.82], 6);
+    }
+    c.last = g.time;
+    c.at += dt;
+    if (c.at < GNASH.charge) return false;
+    c.at = 0;
+    return true;
+  }
+
+  /** How much farther a Gnash seat sees: the Raven Tower's radar (the Temple keeps it), while the drums keep up. */
+  radar(b: Building) {
+    return this.active && b.faction === 'horn' && (b.key === 'keep' || b.key === 'castle') && b.team !== NEUTRAL && !this.short(b.team as Team) ? GNASH.radar : 0;
+  }
+
   // ---------------------------------------------------------------------------
   // The sidebar
 
-  /** The side's standing seat (the sidebar builds while one stands). */
+  /** The side's standing Yurt (the sidebar builds while one stands; a foe's seat a Drudge takes stays its people's, no Yurt). */
   seat(team: Team) {
-    return this.game.players[team].buildings.find((b) => !b.dead && b.built && isSeat(b.key) && b.packAt < 0) ?? null;
+    return this.game.players[team].buildings.find((b) => !b.dead && b.built && isSeat(b.key) && b.faction === 'horn' && b.packAt < 0) ?? null;
+  }
+
+  /** How many things the sidebar builds at once: one for each standing Yurt. */
+  yurts(team: Team) {
+    let n = 0;
+    for (const b of this.game.players[team].buildings) if (!b.dead && b.built && isSeat(b.key) && b.faction === 'horn' && b.packAt < 0) n++;
+    return n;
+  }
+
+  /** Has the sidebar a Yurt free to start something? */
+  free(team: Team) {
+    return this.slots[team].length < this.yurts(team);
   }
 
   /** Why `buy` would refuse, or null. */
@@ -392,8 +489,8 @@ export class Gnash {
     if (p.faction !== 'horn') return 'Only the Gnash build from a Yurt';
     const m = BUILD_MENU.horn;
     if (key === 'mineworks' || (!m.basic.includes(key) && !m.advanced.includes(key))) return 'Not on the sidebar';
-    if (this.slot[team]) return 'The Yurt is busy';
     if (!this.seat(team)) return 'No Construction Yurt stands';
+    if (!this.free(team)) return this.yurts(team) > 1 ? 'Every Yurt is busy' : 'The Yurt is busy';
     const d = buildingDef('horn', key);
     if (!p.meets(d.requires)) return 'Requirements not met';
     const lack = p.lacking(d.cost);
@@ -401,36 +498,57 @@ export class Gnash {
     return null;
   }
 
-  /** Start a building at the seat (the `yurt` command), or cancel what's there for a refund (no key). */
+  /** Start a building at a free Yurt (the `yurt` command), or cancel for a full refund (no key): the newest still building, else the newest. */
   buy(team: Team, key?: BuildingKey): string | null {
     const p = this.game.players[team];
+    const list = this.slots[team];
     if (!key) {
-      const s = this.slot[team];
-      if (s) p.refund(s.cost);
-      this.slot[team] = null;
+      let i = list.length - 1;
+      while (i >= 0 && list[i].progress >= 1) i--;
+      if (i < 0) i = list.length - 1;
+      if (i >= 0) p.refund(list.splice(i, 1)[0].cost);
       return null;
     }
     const err = this.buyError(team, key);
     if (err) return err;
     const cost = buildingDef('horn', key).cost;
     p.spend(cost);
-    this.slot[team] = { key, progress: 0, cost };
+    list.push({ key, progress: 0, cost });
     return null;
   }
 
-  /** The sidebar's finished building, waiting to be placed. */
-  ready(team: Team): BuildingKey | null {
-    const s = this.slot[team];
-    return s && s.progress >= 1 ? s.key : null;
+  /** Sell a finished building back unplaced, for a full refund (the AI's, when it finds no place for it). */
+  sell(team: Team, key: BuildingKey) {
+    const list = this.slots[team];
+    const i = list.findIndex((s) => s.key === key && s.progress >= 1);
+    if (i >= 0) this.game.players[team].refund(list.splice(i, 1)[0].cost);
   }
 
-  /** Is (tx,tz) within reach of another of the side's buildings? Buildings on a site (a well on stones) go anywhere. */
+  /** The sidebar's first finished building, waiting to be placed. */
+  ready(team: Team): BuildingKey | null {
+    return this.slots[team].find((s) => s.progress >= 1)?.key ?? null;
+  }
+
+  /** Is one of these finished, waiting to be placed? */
+  isReady(team: Team, key: BuildingKey) {
+    return this.slots[team].some((s) => s.key === key && s.progress >= 1);
+  }
+
+  /** Is one of these on the sidebar, finished or not? */
+  holdsKey(team: Team, key: BuildingKey) {
+    return this.slots[team].filter((s) => s.key === key).length;
+  }
+
+  /**
+   * Is (tx,tz) within reach of another of the side's own Gnash buildings? Buildings on a site (a well on stones) go
+   * anywhere, and don't reach: a blossom or a well far out is no foothold (a Yak is).
+   */
   inReach(team: Team, key: BuildingKey, tx: number, tz: number) {
     const d = buildingDef('horn', key);
     if (d.placement === 'ley' || d.placement === 'mine') return true;
     for (const b of this.game.players[team].buildings) {
       // (a claimed village or ruin is held, not raised: it carries no one's reach)
-      if (b.dead || !b.built || b.key === 'wall' || b.def.capturable) continue;
+      if (b.dead || !b.built || b.key === 'wall' || b.def.capturable || b.faction !== 'horn' || b.def.placement !== 'land') continue;
       const gx = Math.max(b.tx - (tx + d.size), tx - (b.tx + b.size), 0);
       const gz = Math.max(b.tz - (tz + d.size), tz - (b.tz + b.size), 0);
       if (Math.max(gx, gz) <= GNASH.reach) return true;
@@ -438,21 +556,21 @@ export class Gnash {
     return false;
   }
 
-  /** Why `place` would refuse, or null. */
-  placeError(team: Team, tx: number, tz: number): string | null {
-    const key = this.ready(team);
+  /** Why `place` would refuse, or null (`key`: which finished building; default the first). */
+  placeError(team: Team, tx: number, tz: number, want?: BuildingKey): string | null {
+    const key = want && this.isReady(team, want) ? want : want ? null : this.ready(team);
     if (!key) return 'Nothing is ready to place';
     if (!this.game.canPlace(team, key, tx, tz)) return 'Cannot build there';
     if (!this.inReach(team, key, tx, tz)) return `Too far: within ${GNASH.reach} tiles of another of your buildings`;
     return null;
   }
 
-  /** Put the sidebar's finished building down whole (the `place` command). */
-  place(team: Team, tx: number, tz: number): string | null {
-    const err = this.placeError(team, tx, tz);
+  /** Put a finished building down whole (the `place` command; `key` picks which, default the first finished). */
+  place(team: Team, tx: number, tz: number, want?: BuildingKey): string | null {
+    const err = this.placeError(team, tx, tz, want);
     if (err) return err;
-    const key = this.slot[team]!.key;
-    this.slot[team] = null;
+    const list = this.slots[team];
+    const key = list.splice(list.findIndex((s) => s.progress >= 1 && (!want || s.key === want)), 1)[0].key;
     const b = this.game.startConstruction(key, team, tx, tz);
     b.progress = 1;
     b.finish();
@@ -464,23 +582,29 @@ export class Gnash {
   private tickSidebar(dt: number) {
     const g = this.game;
     for (const p of g.players) {
-      const s = this.slot[p.team];
-      if (!s || s.progress >= 1 || !this.seat(p.team)) continue;
-      s.progress = Math.min(1, s.progress + (dt / buildingDef('horn', s.key).time) * (this.short(p.team) ? GNASH.short : 1));
-      if (s.progress < 1) continue;
-      // a new seat rolls out of the Yurt as a Mobile Construction Yak
-      if (s.key === 'hall') {
-        const seat = this.seat(p.team)!;
-        const spot = g.freeTileNear(seat, 'land', seat.pos);
-        if (!spot) {
-          s.progress = 0.99;
-          continue;
-        }
-        this.slot[p.team] = null;
-        g.companies.wagon(seat.team as Team, 'horn', 'hall', spot.x, spot.z);
-        g.notify(p.team, 'A Mobile Construction Yak rolls out', 'good');
-      } else g.notify(p.team, `${BUILDING_NAMES.horn[s.key]} ready to place`, 'good');
-      if (p.team === g.localTeam) g.sound.play('ready');
+      const list = this.slots[p.team];
+      if (!list.length) continue;
+      // one thing to a standing Yurt: with Yurts lost, what's beyond them waits
+      const n = this.yurts(p.team);
+      for (let i = 0; i < list.length && i < n; i++) {
+        const s = list[i];
+        if (s.progress >= 1) continue;
+        s.progress = Math.min(1, s.progress + (dt / buildingDef('horn', s.key).time) * (this.short(p.team) ? GNASH.short : 1));
+        if (s.progress < 1) continue;
+        // a new seat rolls out of the Yurt as a Mobile Construction Yak
+        if (s.key === 'hall') {
+          const seat = this.seat(p.team)!;
+          const spot = g.freeTileNear(seat, 'land', seat.pos);
+          if (!spot) {
+            s.progress = 0.99;
+            continue;
+          }
+          list.splice(i--, 1);
+          g.companies.wagon(seat.team as Team, 'horn', 'hall', spot.x, spot.z);
+          g.notify(p.team, 'A Mobile Construction Yak rolls out', 'good');
+        } else g.notify(p.team, `${BUILDING_NAMES.horn[s.key]} ready to place`, 'good');
+        if (p.team === g.localTeam) g.sound.play('ready');
+      }
     }
   }
 
@@ -511,33 +635,57 @@ export class Gnash {
     return this.rukFell[team] >= 0;
   }
 
+  /** The side's standing Temple of Gnash (the seat's last tier), where the Prophet walks back out. */
+  private temple(team: Team) {
+    return this.game.players[team].buildings.find((b) => !b.dead && b.built && b.key === 'castle' && b.faction === 'horn') ?? null;
+  }
+
   private tickRuk() {
     const g = this.game;
     for (const p of g.players) {
       const t = this.rukFell[p.team];
       if (t < 0 || g.time - t < GNASH.back) continue;
-      const seat = this.seat(p.team);
-      const spot = seat && g.freeTileNear(seat, 'land', seat.pos);
-      if (!spot) continue;
+      const temple = this.temple(p.team);
+      const spot = temple && g.freeTileNear(temple, 'land', temple.pos);
+      if (temple && !spot) continue;
       this.rukFell[p.team] = -1;
+      // the Temple fell while she was away: nobody to walk back to, so she is trained again like anyone
+      if (!spot) {
+        g.notify(p.team, 'No Temple stands for the Prophet to walk back to', 'warn');
+        continue;
+      }
       const u = g.spawnUnit('oldtusk', p.team, p.faction, spot.x, spot.z);
       g.notify(p.team, `${u.name} is back. She disputes the whole thing`, 'good');
       count(g, p.team, USE.ruk);
     }
   }
 
-  /** Something fell: the Prophet starts her walk back. */
+  /** Something fell: with a Temple standing, the Prophet starts her walk back (without one she is simply dead). */
   onDeath(e: Entity) {
-    if (e instanceof Unit && e.key === 'oldtusk' && e.faction === 'horn' && e.team !== NEUTRAL) this.rukFell[e.team] = this.game.time;
+    if (e instanceof Unit && e.key === 'oldtusk' && e.faction === 'horn' && e.team !== NEUTRAL && this.temple(e.team as Team)) this.rukFell[e.team] = this.game.time;
+  }
+
+  /** A side learned something: Bitter Blood is counted for the AI gate. */
+  onResearched(team: Team, key: string) {
+    if (key === 'bitterblood') count(this.game, team, USE.blood);
+  }
+
+  /** A unit came out of a building: a Mammoth Tusker or the Prophet is counted for the AI gate. */
+  trained(u: Unit) {
+    if (u.faction !== 'horn' || u.team === NEUTRAL) return;
+    if (u.key === 'tusker') count(this.game, u.team, USE.tusker);
+    if (u.key === 'oldtusk') count(this.game, u.team, USE.ruk);
   }
 
   /** A building stood: a blossom starts its field, and a Refinery comes with its Hogvester. */
   onBuilt(b: Building) {
     if (b.faction !== 'horn' || b.team === NEUTRAL) return;
     if (b.key === 'mineworks') {
-      this.seed(b);
+      this.seed(b, b, b.id, b.tx, b.tz, b.size, GNASH.field.reach);
       count(this.game, b.team, USE.seeded);
     }
+    if (b.key === 'chapel') count(this.game, b.team, USE.altar);
+    if (b.key === 'guardtower') count(this.game, b.team, USE.obelisk);
     if (b.key === 'refinery') {
       const spot = this.game.freeTileNear(b, 'land', b.pos);
       if (spot) this.game.spawnUnit('hogvester', b.team, 'horn', spot.x, spot.z).command({ type: 'haul' });
@@ -560,8 +708,11 @@ export class Gnash {
     r.hp = r.maxHp;
   }
 
-  /** The nearest place within `r` tiles of (x,z) where the side may put this building down from the sidebar. */
-  spotNear(team: Team, key: BuildingKey, x: number, z: number, r: number): [number, number] | null {
+  /**
+   * The nearest place within `r` tiles of (x,z) where the side may put this building down from the sidebar (`anywhere`:
+   * out of reach too, where a Yak would set up).
+   */
+  spotNear(team: Team, key: BuildingKey, x: number, z: number, r: number, anywhere = false): [number, number] | null {
     const s = buildingDef('horn', key).size;
     const cx = toTile(x) - (s >> 1),
       cz = toTile(z) - (s >> 1);
@@ -571,7 +722,7 @@ export class Gnash {
           if (Math.max(Math.abs(dx), Math.abs(dz)) !== d) continue;
           const tx = cx + dx,
             tz = cz + dz;
-          if (this.game.canPlace(team, key, tx, tz) && this.inReach(team, key, tx, tz) && !this.onField(tx, tz, s)) return [tx, tz];
+          if (this.game.canPlace(team, key, tx, tz) && (anywhere || this.inReach(team, key, tx, tz)) && !this.onField(tx, tz, s)) return [tx, tz];
         }
     return null;
   }
@@ -622,15 +773,17 @@ export class Gnash {
     const mix = (v: number) => (h = Math.imul(h ^ (v | 0), 0x01000193));
     let total = 0;
     for (const f of this.fields) {
-      mix(f.b.id);
+      mix(f.id);
       mix(f.open);
       for (const t of f.tiles) total += this.crystal[t];
     }
     mix(Math.round(total * 64));
-    for (let i = 0; i < this.slot.length; i++) {
-      const s = this.slot[i];
-      if (s) for (let c = 0; c < s.key.length; c++) mix(s.key.charCodeAt(c));
-      mix(s ? Math.round(s.progress * 1e6) : -1);
+    for (let i = 0; i < this.slots.length; i++) {
+      mix(this.slots[i].length);
+      for (const s of this.slots[i]) {
+        for (let c = 0; c < s.key.length; c++) mix(s.key.charCodeAt(c));
+        mix(Math.round(s.progress * 1e6));
+      }
       mix(this.power[i].made * 1000 + this.power[i].used);
       mix(this.rukFell[i] < 0 ? -1 : Math.round(this.rukFell[i] * 30));
     }
@@ -643,11 +796,23 @@ export function boarHidden(u: Unit) {
   return u.faction === 'horn' && u.key === 'cavalry' && u.team !== NEUTRAL && u.domain === 'land' && u.game.players[u.team as Team].researched.has('paladin');
 }
 
+/** A Stealth Boar strikes out of hiding (Unit's attack, before the blow reveals it): counted for the AI gate. */
+export function boarStrikes(u: Unit) {
+  if (u.key === 'cavalry' && u.concealed && boarHidden(u)) count(u.game, u.team, USE.boar);
+}
+
 /** Can this side's seat pack into a Mobile Construction Yak? */
 export const yurt = (b: Building) => b.faction === 'horn' && b.team !== NEUTRAL && isSeat(b.key);
 
+/** AI sides that have seen a foe that hides near their buildings (a Lookout is due). */
+const sawHidden = new WeakSet<Player>();
+
 /** When each AI side's sidebar item came ready (the AI's own bookkeeping). */
 const readySince = new WeakMap<Player, number>();
+
+/** Gold each AI side's Gnash errand is saving for (a Yak, a Refinery): HornPlan's reserve holds it back. */
+const owed = new WeakMap<Player, number>();
+export const gnashOwed = (p: Player) => owed.get(p) ?? 0;
 
 /** An own Yak, not yet unpacking (the AI's). */
 const yakOf = (g: Game, p: Player) => p.units.find((u) => !u.dead && u.key === 'camp' && g.companies.cargo(u) === 'hall' && u.order.type === 'idle') ?? null;
@@ -659,37 +824,45 @@ const yakOf = (g: Game, p: Player) => p.units.find((u) => !u.dead && u.key === '
  */
 export function gnashBuild(g: Game, p: Player, key: BuildingKey, spot: [number, number]): boolean {
   const gn = g.gnash;
-  // the shared plans ask for a watchtower; the Gnash's is the Coil
+  // the shared plans ask for a watchtower meaning a defence: the Gnash's is the Coil (the Lookout, their detector,
+  // is gnashThink's to raise when a foe that hides shows up)
   if (key === 'tower') key = 'cannontower';
   if (key === 'hall') {
     const yak = yakOf(g, p);
     if (yak) return !g.apply(p.team, { k: 'unpack', u: [yak.id], tx: spot[0], tz: spot[1] });
     if (p.units.some((u) => !u.dead && u.key === 'camp')) return true;
   }
-  const ready = gn.ready(p.team);
-  if (ready === key) {
+  if (gn.isReady(p.team, key)) {
     const d = buildingDef('horn', key);
-    const at = gn.placeError(p.team, spot[0], spot[1]) ? gn.spotNear(p.team, key, tc(spot[0]) + (d.size * TILE) / 2, tc(spot[1]) + (d.size * TILE) / 2, 10) : spot;
-    return !!at && !gn.place(p.team, at[0], at[1]);
+    const at = gn.placeError(p.team, spot[0], spot[1], key) ? gn.spotNear(p.team, key, tc(spot[0]) + (d.size * TILE) / 2, tc(spot[1]) + (d.size * TILE) / 2, 10) : spot;
+    return !!at && !gn.place(p.team, at[0], at[1], key);
   }
-  // already building at the Yurt: under way (the cost was paid when it was bought), so the plan doesn't ask again
-  const slot = gn.slot[p.team];
-  if (ready || slot) return !ready && slot?.key === key;
-  return !gn.buy(p.team, key);
+  // already building at a Yurt: under way (the cost was paid when it was bought), so the plan doesn't ask again
+  if (gn.holdsKey(p.team, key)) return true;
+  return gn.free(p.team) && !gn.buy(p.team, key);
 }
 
 /**
- * What a Gnash AI sees to beyond the shared plan (src/ai/HornAI.ts): a Refinery by every blossom, two Hogvesters
- * to each, Power Drums ahead of the draw, whatever the Yurt has ready put down, and Drudges sent to take broken
- * foe buildings near home.
+ * What a Gnash AI sees to beyond the shared plan (src/ai/HornAI.ts): a Refinery by every blossom and a Yak out to a
+ * blossom too far for one, two Hogvesters to each Refinery, Power Drums ahead of the draw, a spare Yak against the
+ * Yurt's loss, a Tusla Coil by the Yurt, the Obelisk toward the foe, the Altar, Bitter Blood and the Stealth Boar,
+ * whatever the Yurt has ready put down, and Drudges sent to take broken foe buildings near home or where the army is.
  */
-export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean) {
+export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, planWaits = false) {
   const gn = g.gnash,
     team = p.team;
   const seat = gn.seat(team);
-  if (!seat) return;
+  const yak = yakOf(g, p);
+  // the Yurt is gone (or packed): the spare Yak sets up where it stands
+  if (!seat) {
+    const at = yak && gn.spotNear(team, 'hall', yak.pos.x, yak.pos.z, 12, true);
+    if (yak && at) g.apply(team, { k: 'unpack', u: [yak.id], tx: at[0], tz: at[1] });
+    return;
+  }
   let refineries = 0,
-    hogs = 0;
+    hogs = 0,
+    coil = false,
+    obelisk = false;
   const lonely: Building[] = [];
   for (const b of p.buildings) {
     if (b.dead || !b.built) continue;
@@ -697,8 +870,31 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean) {
       refineries++;
       hogs += b.queue.filter((q) => q.key === 'hogvester').length;
     } else if (b.key === 'mineworks' && (b.gold > 0 || gn.holds(b)) && !p.buildings.some((r) => !r.dead && r.key === 'refinery' && r.distTo(b.cx, b.cz) < 12 * TILE)) lonely.push(b);
+    else if (b.key === 'cannontower' && b.distTo(seat.cx, seat.cz) < 12 * TILE) coil = true;
+    else if (b.key === 'guardtower') obelisk = true;
   }
   for (const u of p.units) if (!u.dead && u.key === 'hogvester') hogs++;
+  const yaks = p.units.some((u) => !u.dead && u.key === 'camp');
+  // a blossom with no Refinery in reach (blossoms are no foothold): the Yak goes out and sets up beside it
+  const far = lonely.find((b) => !p.buildings.some((x) => !x.dead && x.built && x.faction === 'horn' && x.def.placement === 'land' && x.key !== 'wall' && x.distTo(b.cx, b.cz) < 18 * TILE)) ?? null;
+  if (far && yak) {
+    const at = gn.spotNear(team, 'hall', far.cx, far.cz, 10, true);
+    if (at) g.apply(team, { k: 'unpack', u: [yak.id], tx: at[0], tz: at[1] });
+  }
+  // gold banking, or an army capped while the Drums wait their turn: another Yurt is another slot, so the spare Yak
+  // sets up by the seat (and the sidebar buys the next spare)
+  const yurts = gn.yurts(team);
+  const rich = yurts < GNASH.yurtsWanted && (canSpend({ gold: 2500, oil: 0 }) || (p.foodCap < 200 && p.foodUsed >= p.foodCap - 1 && canSpend({ gold: 1000, oil: 0 })));
+  if (rich && !far && yak) {
+    const at = gn.spotNear(team, 'hall', seat.cx, seat.cz, 14, true);
+    if (at) g.apply(team, { k: 'unpack', u: [yak.id], tx: at[0], tz: at[1] });
+  }
+  // a foe that hides has come near: a Lookout (the one Gnash detector) goes by the seat
+  if (!sawHidden.has(p))
+    for (const t of g.foes(team))
+      for (const u of g.players[t].units)
+        if (u.concealed && p.buildings.some((b) => !b.dead && b.distTo(u.pos.x, u.pos.z) < 20 * TILE)) sawHidden.add(p);
+  const lookout = p.buildings.some((b) => !b.dead && b.key === 'tower' && b.faction === 'horn') || gn.holdsKey(team, 'tower') > 0;
   // the ready one goes down at once: a Refinery by the blossom that lacks one, a well on the nearest free stone,
   // anything else by the seat; one that finds no place in half a minute is sold back, so the Yurt never stands blocked
   const ready = gn.ready(team);
@@ -707,44 +903,119 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean) {
     readySince.set(p, since);
     const place = buildingDef('horn', ready).placement;
     if (place === 'land') {
-      const by = ready === 'refinery' && lonely.length ? lonely[0] : seat;
+      // (the Obelisk on the side toward the foe, where the fights come)
+      const foe = g.foes(team).map((t) => g.players[t].buildings.find((b) => !b.dead && isSeat(b.key))).find((b) => b);
+      const k = foe ? 10 * TILE / (dhypot(foe.cx - seat.cx, foe.cz - seat.cz) || 1) : 0;
+      const by = ready === 'refinery' && lonely.length ? (lonely.find((b) => b !== far) ?? lonely[0]) : ready === 'guardtower' && foe ? { cx: seat.cx + (foe.cx - seat.cx) * k, cz: seat.cz + (foe.cz - seat.cz) * k } : seat;
       const at = gn.spotNear(team, ready, by.cx, by.cz, 14) ?? (by !== seat ? gn.spotNear(team, ready, seat.cx, seat.cz, 14) : null);
-      if (at && !gn.place(team, at[0], at[1])) readySince.delete(p);
+      if (at && !gn.place(team, at[0], at[1], ready)) readySince.delete(p);
     } else if (place === 'ley') {
       const stone = nearestStone(g, team, seat);
-      if (stone && !gn.place(team, stone.tx, stone.tz)) readySince.delete(p);
+      if (stone && !gn.place(team, stone.tx, stone.tz, ready)) readySince.delete(p);
     }
-    if (g.time - since > 30) {
-      gn.buy(team);
+    if (readySince.has(p) && g.time - since > 30) {
+      gn.sell(team, ready);
       readySince.delete(p);
     }
-  } else if (!gn.slot[team]) {
+  }
+  if (gn.free(team)) {
     const pw = gn.power[team];
-    // power first (short, everything runs at half speed); a well for Drudges with nothing to do (no mine to crew,
-    // the Gnash have little else for them); gold the Hands can't spend fast enough buys another Hand, ahead of a
-    // Refinery that would only bank more (gold the plan holds back, for a tier or the Prophet, is left alone)
+    // power first (short, everything runs at half speed), and supply (the core's farm waits behind this slot, and a
+    // capped army banks what it can't train: the Drum is both); a well for Drudges with nothing to do (no mine to crew,
+    // the Gnash have little else for them); a Yak for a far blossom; the Coil by the Yurt, the Altar and the Obelisk as
+    // they open; a spare Yak once the Raven Tower stands; gold the Hands can't spend fast enough buys another Hand,
+    // ahead of a Refinery that would only bank more (gold the plan holds back, for a tier or the Prophet, is left alone)
     const hands = p.buildings.filter((b) => !b.dead && b.key === 'barracks').length;
+    const seats = p.buildings.filter((b) => !b.dead && isSeat(b.key)).length;
+    // what the other Yurts are already building counts: a Drum on the way is power and supply on the way
+    const drums = gn.holdsKey(team, 'farm');
     let idle = 0;
     for (const u of p.units) if (!u.dead && u.isWorker && !u.hidden && u.order.type === 'idle') idle++;
     const want: BuildingKey | null =
-      pw.made - pw.used < 4 ? 'farm'
+      pw.made + drums * GNASH.power.drum - pw.used < 4 || (p.foodCap < 200 && p.foodCap + drums * buildingDef('horn', 'farm').food! - p.foodUsed < 4 + hands * 4) ? 'farm'
+      : sawHidden.has(p) && !lookout ? 'tower'
+      : rich && !yaks && seats < GNASH.yurtsWanted ? 'hall'
       : idle >= 2 && nearestStone(g, team, seat) ? 'leywell'
+      : far && !yaks && seats < 4 ? 'hall'
+      : hands >= 2 && !coil ? 'cannontower'
+      : p.has('stables') && !p.has('chapel') ? 'chapel'
+      : p.has('keep') && !obelisk ? 'guardtower'
+      : p.has('keep') && !yaks ? 'hall'
       : hands && hands < 5 && canSpend({ gold: 1200, oil: 0 }) ? 'barracks'
-      : lonely.length ? 'refinery'
+      : lonely.length > (far ? 1 : 0) ? 'refinery'
       : null;
-    if (want && !gn.buyError(team, want) && (want === 'farm' || canSpend(buildingDef('horn', want).cost))) gn.buy(team, want);
+    // what the Gnash's own errand needs is saved for (the plan's reserve holds it), unless the plan's own next building
+    // is open to buy: then the errand waits for gold to spare, and leaves the Yurt to the plan (or the tech starves)
+    const saved = !!want && !planWaits && want !== 'farm' && want !== 'leywell' && want !== 'barracks';
+    // (held only while gold is what's lacking: a want blocked by aether or a requirement holds nothing back)
+    // (one of a kind at a time on the sidebar, but Drums, which count what's on the way above)
+    const err = want && (want !== 'farm' && gn.holdsKey(team, want) ? 'Already building' : gn.buyError(team, want));
+    owed.set(p, saved && (!err || err === 'Not enough gold') ? buildingDef('horn', want!).cost.gold : 0);
+    if (want && !err && (want === 'farm' || (saved ? p.canAfford(buildingDef('horn', want).cost) : (want === 'leywell' || !planWaits) && canSpend(buildingDef('horn', want).cost)))) {
+      gn.buy(team, want);
+      owed.set(p, 0);
+    }
+  } else owed.set(p, 0);
+  // Bitter Blood at a Refinery, the Stealth Boar at the Altar
+  for (const [at, r] of [['refinery', 'bitterblood'], ['chapel', 'paladin']] as const) {
+    const b = !p.researched.has(r) && p.buildings.find((x) => !x.dead && x.built && x.key === at && !x.queue.length);
+    if (b && !b.queueError('research', r) && canSpend(RESEARCH[r].cost)) b.enqueue('research', r);
   }
   // two Hogvesters a Refinery
   if (hogs < refineries * 2) {
     const r = p.buildings.find((b) => !b.dead && b.built && b.key === 'refinery' && !b.queue.length);
     if (r && !r.queueError('unit', 'hogvester')) r.enqueue('unit', 'hogvester');
   }
-  // a Drudge to a broken foe building near home
-  const drudge = p.units.find((u) => !u.dead && u.isWorker && !u.hidden && u.order.type === 'idle');
-  if (drudge)
-    for (const t of g.foes(team))
-      for (const b of g.players[t].buildings)
-        if (gn.canCapture(drudge, b) && b.distTo(seat.cx, seat.cz) < 24 * TILE) return void drudge.command({ type: 'repair', target: b });
+  engineer(g, p, seat);
+}
+
+/** Each AI side's engineer: a Drudge that walks behind the push to take what the army breaks. */
+const engineers = new WeakMap<Player, Unit>();
+
+/** A Drudge to a broken foe building near home or near it; with none, it follows a push (C&C's engineer). */
+function engineer(g: Game, p: Player, seat: Building) {
+  const team = p.team;
+  let e = engineers.get(p);
+  if (!e || e.dead || !e.isWorker) {
+    // (only with hands to spare: four Drudges at least)
+    e = p.units.filter((u) => !u.dead && u.isWorker).length >= 4 ? p.units.find((u) => !u.dead && u.isWorker && !u.hidden && u.order.type === 'idle') : undefined;
+    if (!e) return;
+    engineers.set(p, e);
+  }
+  // already walking into a foe's building: let it
+  if (e.order.type === 'repair' && e.order.target.team !== team) return;
+  // another errand took it (a blossom to seed, a well to staff): it's that errand's, and the next idle hand is the engineer
+  if (e.hidden || e.order.type === 'repair' || e.order.type === 'build') return void engineers.delete(p);
+  for (const t of g.foes(team))
+    for (const b of g.players[t].buildings)
+      if (g.gnash.canCapture(e, b) && (b.distTo(seat.cx, seat.cz) < 24 * TILE || b.distTo(e.pos.x, e.pos.z) < 14 * TILE)) return void e.command({ type: 'repair', target: b });
+  // a foe building the push is breaking, near it: wait at its side, to walk in the moment it's broken
+  let near: Building | null = null,
+    nd = 16 * TILE;
+  for (const t of g.foes(team))
+    for (const b of g.players[t].buildings) {
+      if (b.dead || !seizable(b) || b.key === 'wall' || b.hp >= b.maxHp * 0.9) continue;
+      const d = b.distTo(e.pos.x, e.pos.z);
+      if (d < nd) (nd = d), (near = b);
+    }
+  if (near) {
+    const r = (near.size / 2 + 1.5) * TILE,
+      dc = dhypot(e.pos.x - near.cx, e.pos.z - near.cz) || 1;
+    if (dc > r + TILE) e.command({ type: 'move', x: near.cx + ((e.pos.x - near.cx) / dc) * r, z: near.cz + ((e.pos.z - near.cz) / dc) * r });
+    return;
+  }
+  // the push: it follows a soldier well out from home (five or more out), or stays by the Yurt
+  let lead: Unit | null = null,
+    n = 0;
+  for (const u of p.units)
+    if (!u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'hogvester' && u.key !== 'camp' && u.distTo(seat.cx, seat.cz) > 25 * TILE) {
+      n++;
+      lead ??= u;
+    }
+  const o = e.order;
+  if (n >= 5 && lead) {
+    if (o.type !== 'follow' || o.target.dead || o.target.distTo(seat.cx, seat.cz) <= 25 * TILE) e.command({ type: 'follow', target: lead });
+  } else if (o.type === 'follow' || (o.type === 'idle' && e.distTo(seat.cx, seat.cz) > 12 * TILE)) e.command({ type: 'move', x: seat.cx, z: seat.cz });
 }
 
 /** The nearest free ley stone within 45 tiles of the seat, with no monsters on it, where this side may put a Spirit Well. */

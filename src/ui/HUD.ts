@@ -590,7 +590,7 @@ export class HUD {
     }
     // a Whisp spends itself in a burst (one at a time: the build buttons keep the spell slots)
     const whisp = workers.find((w) => w.spellList().includes('detonate'));
-    if (!out[5] && whisp) out[5] = { icon: glyph('bomb'), title: SPELL_NAMES.detonate, key: 'E', desc: SPELL_DESC.detonate, enabled: true, run: () => g.issue({ k: 'order', u: [whisp.id], o: { type: 'cast', spell: 'detonate', x: whisp.pos.x, z: whisp.pos.z } }) };
+    if (!out[5] && whisp) out[5] = { icon: glyph('detonate'), title: SPELL_NAMES.detonate, key: 'E', desc: SPELL_DESC.detonate, enabled: true, run: () => g.issue({ k: 'order', u: [whisp.id], o: { type: 'cast', spell: 'detonate', x: whisp.pos.x, z: whisp.pos.z } }) };
     // the Company of Zeroes fall back home: quicker, half of every blow, and they refill there (Company.ts)
     const runners = units.filter((u) => u.faction === 'coin' && u.domain === 'land' && u.key !== 'camp');
     if (runners.length && runners.length === units.length && !out[7] && units.some((u) => g.companies.company.squadOf(u))) {
@@ -638,7 +638,7 @@ export class HUD {
     if (druids.length && !out[6]) {
       const bear = druids.every((u) => u.key === 'bear');
       const err = bear ? null : g.elms.shiftError(druids.find((u) => u.key === 'melee')!);
-      out[6] = { icon: glyph('morph'), title: bear ? 'Druid Shape' : 'Bear Shape', key: 'O', enabled: !err, reason: err ?? undefined, desc: bear ? 'Back to the druid in two seconds: quicker, and able to hide in the woods and the shade.' : 'Takes bear shape in two seconds: a thicker hide and a heavier paw, but slower, and too big to hide.', run: () => g.issue({ k: 'morph', u: druids.filter((u) => u.key === (bear ? 'bear' : 'melee')).map((u) => u.id) }) };
+      out[6] = { icon: glyph(bear ? 'druidshape' : 'bearshape'), title: bear ? 'Druid Shape' : 'Bear Shape', key: 'O', enabled: !err, reason: err ?? undefined, desc: bear ? 'Back to the druid in two seconds: quicker, and able to hide in the woods and the shade.' : 'Takes bear shape in two seconds: a thicker hide and a heavier paw, but slower, and too big to hide.', run: () => g.issue({ k: 'morph', u: druids.filter((u) => u.key === (bear ? 'bear' : 'melee')).map((u) => u.id) }) };
     }
     // the Rimeswarm: a cocoon into the next shape, and digging in
     if (units.length && units.every((u) => u.faction === 'rime')) {
@@ -2053,7 +2053,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s.`,
     chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f] ?? unitName(f, 'cavalry')}s).`,
   };
-  if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Every strike costs ${TOTEM.aether} aether; with none it falls silent.`;
+  if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Runs on power: short of it, it falls silent.`;
   if (f === 'wild') {
     const w: Partial<Record<BuildingKey, string>> = {
       hall: `Seat of the wood: levies ${tax} gold a second (one levy a side). Trains ${unitName(f, 'worker')}s and the Green Warden.`,

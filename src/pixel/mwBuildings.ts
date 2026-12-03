@@ -13,11 +13,12 @@ import { heroFor } from './hero';
 import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
 import { WILD_HERO, halfGrown, moonwellAt, seedMound } from './hero/wild';
 import { copingWall, sluiceWorksVein } from './hero/well';
-import { RIME_HERO, halfRaised, rimeSite } from './hero/rime';
+import { RIME_HERO, frostPitVein, halfRaised, rimeSite } from './hero/rime';
 import { COIN_HERO, PAVISE_TOP, paviseWall } from './hero/coin';
 import { framed, siteSprite } from './hero/construction';
 import { goldMineVein } from './hero/neutral';
 import { mineWorksVein } from './hero/sites';
+import { EMPIRE_TOP, empireArt, empireEmitters } from './hero/empire';
 
 /**
  * `thin` and `spent` are a gold vein's: running low, and worked out (a mine and its works). `wane`, `low`
@@ -127,13 +128,18 @@ function piece(p: Piece, team: number): Pix {
 /** Paint a building stage. Canvas: footprint (size×16 square) plus `top` px above. */
 /** A building's art, weathered (weather.ts): slate or tar roofs, soot, mud and moss. */
 export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, links = 0): { pix: Pix; top: number } {
-  // a vein running thin or worked out (the Rimebound's frost pit has no such art yet: it stays as built)
-  if ((stage === 'thin' || stage === 'spent') && !(f === 'rime' && k === 'mineworks')) {
-    const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(f === 'well' ? sluiceWorksVein(stage) : mineWorksVein(stage), team);
+  // the Empire of Ages draws its own in the look of the side's Age, carried in `links` (hero/empire.ts); drawn
+  // worn already, so not weathered
+  const emp = f === 'crown' ? empireArt(k, stage, links >> 4, links & 15) : null;
+  if (emp) return { pix: teamed(emp, team), top: MW_TOP(f, k) };
+  // a vein running thin or worked out (the Rimeswarm's Frost Pit freezes over: its own art, unweathered)
+  if ((stage === 'thin' || stage === 'spent') && f === 'rime' && k === 'mineworks') return { pix: teamed(frostPitVein(stage), team), top: MW_TOP(f, k) };
+  if (stage === 'thin' || stage === 'spent') {
+    const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(f === 'well' ? sluiceWorksVein(stage, links > 0) : mineWorksVein(stage), team);
     return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };
   }
   if (stage === 'wane' || stage === 'low' || stage === 'dry') return { pix: teamed(moonwellAt(WELL_STAGES.indexOf(stage)), team), top: MW_TOP(f, k) };
-  const r = paintRaw(f, k, stage === 'thin' || stage === 'spent' ? 'built' : stage, team, links);
+  const r = paintRaw(f, k, stage, team, links);
   // the Thornwild's living buildings are drawn weathered already
   if ((f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && COIN_HERO[k])) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
@@ -142,10 +148,9 @@ export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, 
 function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
   const size = BUILDINGS[k].size;
   const S = size * 16;
-  // a Rime Tumour stands in as an Ice Wall post until it has art of its own (docs/factions/ART-TODO.md)
   // the Wonder and the Empire's Castle stand in as the Imperious Town Sentry until they have art of their own (docs/factions/ART-TODO.md)
   if (k === 'wonder' || k === 'fortress') return paintRaw(f, 'castle', stage, team, links);
-  if (k === 'wall' || k === 'tumour') return { pix: wallPiece(f, k === 'wall' ? links : 0, team, stage), top: wallTop(f, k) };
+  if (k === 'wall') return { pix: wallPiece(f, links, team, stage), top: wallTop(f, k) };
   // Thornwild: a planted seed, then a half-grown shape, then the grown thing (no scaffolds)
   const grown = f === 'wild' ? WILD_HERO[k] : undefined;
   if (grown) {
@@ -153,7 +158,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
     const full = teamed(grown.draw(), team);
     return { pix: stage === 'frame' ? halfGrown(full) : full, top: grown.top };
   }
-  // Rimebound: a ring of stones on the rime, then the lower half under forming ice
+  // Rimeswarm: a swarm site on the crust, then the half-grown mass (hero/rime.ts)
   const rimed = f === 'rime' ? RIME_HERO[k] : undefined;
   if (rimed) {
     if (stage === 'site') return { pix: rimeSite(size, rimed.top), top: rimed.top };
@@ -161,7 +166,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
     return { pix: stage === 'frame' ? halfRaised(full) : full, top: rimed.top };
   }
   // farms are drawn per plot: `links` picks one of three variants
-  const hero = k === 'farm' && f !== 'coin' && f !== 'horn' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
+  const hero = k === 'farm' && f !== 'coin' && f !== 'horn' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k, links);
   if (hero) {
     if (stage === 'site') return { pix: siteSprite(f, size, hero.top), top: hero.top };
     const pix = teamed(hero.draw(), team);
@@ -238,12 +243,12 @@ function wallPiece(f: Faction, links: number, team: number, stage: string): Pix 
   return stage === 'built' ? out : tint(out, 0.75);
 }
 
-
 /** The Company's Pavise stands a man high over its tile; every other wall piece rises WALL_TOP. */
 const wallTop = (f: Faction, k: BuildingKey) => (f === 'coin' && k === 'wall' ? PAVISE_TOP : WALL_TOP);
-export const MW_TOP = (f: Faction, k: BuildingKey): number => (k === 'wonder' || k === 'fortress' ? MW_TOP(f, 'castle') : k === 'wall' || k === 'tumour' ? wallTop(f, k) : k === 'farm' && f !== 'wild' && f !== 'rime' && f !== 'coin' && f !== 'horn' ? FARM_TOP : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
+export const MW_TOP = (f: Faction, k: BuildingKey): number => (f === 'crown' && EMPIRE_TOP(k) !== undefined ? EMPIRE_TOP(k)! : k === 'wonder' || k === 'fortress' ? MW_TOP(f, 'castle') : k === 'wall' ? wallTop(f, k) : k === 'farm' && f !== 'wild' && f !== 'coin' && f !== 'horn' ? FARM_TOP : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
 // a hero's art owns its emitters, none included (falling through to the pack recipe's chimney put smoke on a living tree)
 export const mwEmitters = (f: Faction, k: BuildingKey) => {
+  if (f === 'crown' && EMPIRE_TOP(k) !== undefined) return empireEmitters(k);
   const h = heroFor(f, k);
   return h ? (h.emitters ?? []) : (recipe(f, k)?.emitters ?? []);
 };

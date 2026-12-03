@@ -11,12 +11,12 @@
  * `--json` writes every game's full result, each AI side's report with its minute-by-minute timeline when
  * `--timeline` is given: workers busy and idle, soldiers by state (idle, holding, moving, fighting), the groups'
  * missions, gold banked and spent, supply, production uptime, works and wells, and when the first contact, the
- * champion and the ultimate came. `--quick` is the CI gate: duel, long (every people for 30 minutes), turtle, rush, the 2v2 and the free-for-all, 2 games of 12 minutes each unless a scenario says otherwise,
+ * champion and the ultimate came. `--quick` is the CI gate: duel, long (every people twice for 30 minutes), capture (the Gnash against a turtle, eight times), commander (Ashlar falls) and hivemaw (the Rimeswarm's late start), turtle, rush, the 2v2 and the free-for-all, 2 games of 12 minutes each unless a scenario says otherwise,
  * idling only. To watch any game it plays: /?watch=<scenario>&i=<game>&seed0=<seed0> (see docs/AI.md).
  *
  * Usage lines (docs/BALANCE.md, "The AI has to play the feature"): every usage counter a people module or map feature
  * registers (src/core/usage.ts `defineUsage`) is pooled over the AI sides it applies to, in games long enough for it
- * (its `after`), and printed with its floor; one below its floor (a mechanic or feature the AI ignores) is a FAIL.
+ * (its `after`), as a mean per side-game over two or more (one game judges nothing, and a counter given only one fails), and printed with its floor; one below its floor (a mechanic or feature the AI ignores) is a FAIL.
  * `--map id` plays every scenario on that map instead, to judge a map feature's counter: `--scenario duel --map winter`.
  */
 import { writeFileSync } from 'node:fs';
@@ -30,7 +30,7 @@ const flag = (name, dflt) => {
 };
 const quick = args.includes('--quick');
 const sim = await loadSim({ log: (s) => process.stderr.write(s + '\n') });
-const want = flag('--scenario', quick ? 'duel,long,wonder,turtle,rush,2v2,ffa' : 'all');
+const want = flag('--scenario', quick ? 'duel,long,wonder,capture,commander,hivemaw,turtle,rush,2v2,ffa' : 'all');
 const names = (want === 'all' ? sim.SCENARIOS.map((s) => s.name) : want.split(',')).filter(Boolean);
 // the quick gate plays each scenario's own count and length (`Scenario.quick`), else two of 12 minutes
 const gamesFor = (sc) => Number(flag('--games', quick ? (sc.quick?.games ?? 2) : 6));
@@ -50,8 +50,14 @@ const out = [];
 const used = new Map();
 const r1 = (x) => (x === null || x === undefined ? '-' : Math.round(x * 10) / 10);
 let failed = 0;
+// the dearest games queue first (game minutes times seats): the pool takes games in the order asked, and a
+// four-sided game left to the end of the queue would set the wall time on its own
+const cost = (name) => {
+  const sc = sim.SCENARIOS.find((s) => s.name === name);
+  return sc ? maxFor(sc) * sc.seats.length : 0;
+};
 await Promise.all(
-  names.map(async (name) => {
+  [...names].sort((a, b) => cost(b) - cost(a)).map(async (name) => {
     const sc = sim.SCENARIOS.find((s) => s.name === name);
     if (!sc) throw new Error(`no scenario ${name}`);
     const ai = sim.aiSeats(sc);
@@ -106,6 +112,13 @@ for (const d of sim.USAGE) {
   const where = [d.people && `the ${d.people}`, d.maps && `on ${d.maps.join('/')}`, d.feature && `feature ${d.feature}`, d.scenario && `the ${d.scenario} scenario`].filter(Boolean).join(', ') || 'every side';
   if (!u?.games) {
     process.stderr.write(`  -   usage ${d.id}: not judged (no AI side here${d.after ? ` in a game of ${d.after}+ minutes` : ''}; ${where}) · ${d.about}\n`);
+    continue;
+  }
+  // a rare counter is a rate over a people's games, never one game's luck: one side-game judges nothing, and a
+  // counter the run gave only one is a fail (a scenario must play it twice), so none slips by unjudged
+  if (u.games < 2) {
+    unused++;
+    process.stderr.write(`FAIL usage ${d.id}: one AI side-game only${d.after ? ` of ${d.after}+ minutes` : ''}, which judges nothing (play it in two or more: more games, or a scenario that shows it; ${where}) · ${d.about}\n`);
     continue;
   }
   const per = u.n / u.games;

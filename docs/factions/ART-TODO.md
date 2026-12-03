@@ -5,13 +5,23 @@ The user's order (2026-12-02): every people's mechanics and units first, with pl
 ## The Rimeswarm (`rime`)
 
 Drawn new for the swarm (2026-12-01, before the order changed; reviewed only by eye at the default zoom):
-- the Overlorn (`scout`), the Rimeling (`melee`), the Hydrolisk (`ranged`): `src/pixel/rimeUnits.ts`;
-- larvae at a Maw's lip and the cocoon over a morphing unit: `src/fx/Brood.ts`, three instanced draws.
+- the Overlorn (`scout`), the Rimeling (`melee`), the Hydrolisk (`ranged`): `src/pixel/rimeUnits.ts`.
+
+Drawn in the art pass (2026-12-02), to ART-BIBLE §1 with `src/pixel/rimeKit.ts`; captures in [docs/art/production/rimeswarm/buildings/](../art/production/rimeswarm/buildings/):
+- every building, grown rather than built (`src/pixel/hero/rime.ts`): the Hatchmaw, Lairmaw and Hivemaw (a wide flat ring of plated lobes round a violet throat; a back lobe and second ring of horns; then a spire of horns and a second, smaller maw), the Spawning Floe, Hydrolisk Den, Devolution Chamber, Lurcher Den, Defroster Mound, Mute Spire, Maw Pit, Shrunken Colony, the Frost Pit (full, thin and spent), the Ice Wall (every link) and the Rime Tumour (its own 1-tile growth). The Rimebound Cairn is gone;
+- their stages: a swarm site (a crust patch with an egg mass and chitin nubs) and the half-grown frame (the mass cut off on raw sinew and ice shards);
+- their hurt (`src/pixel/rimeWounds.ts`, hooked from `sprites.ts`): cracked plates weeping ichor and violet, then torn sinew and bites out of the crown. A hurt swarm building bleeds and steams rather than burning, and throws no firelight or lamplight pools (`Looks.ts`, `Sky.ts`);
+- the crawling Shrunken Colony (`camp`): `src/pixel/rimeColony.ts`, a plated bulb on six crab-splayed ice claws;
+- larvae (banded grubs) on the Maw's throat lip, and the cocoon (a plated shell with a violet heart): `src/fx/Brood.ts`, three instanced draws;
+- the frost crust (`src/render/RimeOverlay.ts`) reads on the Winterfold's snow now: greyer, with dark veins and a darker ragged rim.
+
+Still wanting, from those:
+- a pull-up and dig-in animation for the Shrunken Colony (it still pops between building and crawler: `Companies.ts` keeps the packing state private, so the view can't see it);
+- Drains going in and out of the Frost Pit; the Ice Wall weeping in a storm;
+- a dead swarm building leaves the shared rubble (stones and planks), not a flesh husk;
+- the light map has no colour, so a Maw's throat lights nothing at night: the swarm reads by its own glow only.
 
 Stand-ins:
-- **The Maws** (`hall`, `keep`, `castle`): the old Rimebound barrow (a stone dome). Wants a frost pit opening in the ground, a lip the larvae sit on (Brood.ts places them for the barrow's door today), and a look that grows from Hatchmaw to Lairmaw to Hivemaw. BASELINE has the Rimebound hall failing both reviewers.
-- **Spawning Floe** (`barracks`), **Hydrolisk Den** (`mill`), **Devolution Chamber** (`smith`), **Lurcher Den** (`stables`), **Defroster Mound** (`arcane`), **Mute Spire** (`aviary`), **Maw Pit** (`workshop`): the Rimebound's Long Hall, Shard Cutter, Cold Forge, Hound Barrow, Choir Stair, Wraith Roost and Maw Pit. Grown, not built: frost and carapace rather than masonry. BASELINE has the Rimebound arcane, aviary and mill failing both reviewers.
-- **Shrunken Colony** (`tower`): the Rime Spire. Crawling, it is the shared camp wagon (`camp`). Wants a colony hauling itself along on ice claws, and a pull-up and dig-in animation (today it pops between building and crawler).
 - **Drain** (`worker`): the Pale Hand figure. Wants something hatched rather than a robed person.
 - **Lurcher** (`cavalry`): the Barrow Hound pair. Wants a long low burrower, and a look while burrowed (today a burrowed unit only fades, as hidden units do).
 - **Brineling** (`sapper`): the Cold Seed carrier. Wants a round rolling brine-ball.
@@ -21,30 +31,30 @@ Stand-ins:
 - **Hild, Queen of Shards** (`hild`): Hild Who Gave the Sun, the Rimebound's robed champion. Wants a queen of the swarm: carapace and shards of ice, a crown of icicles, a low prowling stance.
 - **Cold Maw** (`siege`): the Rimebound's crawling mouth, which something wore. It is a **hatched beast** now (2026-12-02): wants a crawling jaw with the swarm's carapace, nobody wearing it, and a bite that reads against walls.
 - **The Overmaw's Hand** (`hand`): the Mouth's Hand. Wants the Overmaw's: a pale hand on a torn wrist with carapace at the cuff, closing into a fist to take; and the sky splitting over the Colony it comes down on (the announce reveal only, today).
-- **Frost Pit** (`mineworks`): the Rimebound mine works. Wants a pit bored into the vein with frost-rimmed carapace around it, and Drains going in and out.
-- **Ice Wall** (`wall`): the Rimebound's ice posts. Wants a ridge of grown ice rather than set stones, and its weeping in a storm (no mark today).
-- **Rime Tumour** (`tumour`): an Ice Wall post (`mwBuildings.ts`). Wants a pale growth on the frost, small and a little alive.
-- **Effects:** a burrow mound and dust; the Mutelisk's leaping blow (ice motes at each foe today); Consume; Spawn Larvae's burst; the Lurcher's spines (ice motes along the line today).
-- **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` command glyphs are quick SVGs in `src/ui/icons.ts`.
+- **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Still wanted: the ice motes along spines and glaive come from the sim (`Swarm.ts`) and stay blue-white; spines read as dark slabs at night beyond their glinting tips; the rift is a rent standing in the world rather than in the sky; a burrowed unit's own look (above).
+- **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` redrawn in the swarm's violet and rime (2026-12-02, `docs/art/production/rimeswarm/fx/icons.png`): grubs on a Maw's lit lip, grubs flung up out of the throat, a split rime cocoon, a plated back going under the crust, a pale growth with a violet pore, a Rimeling unravelling into violet threads.
 
 ## The Empire of Ages (`crown`)
 
-Stand-ins (stage 1):
-- **The Town Sentry** (`hall`, `keep`, `castle`): the Lionguard's Marshal's Hall, Keep and Castle. Wants a town centre with a bell, and a look per Age (thatch, timber, stone, white stone and gold) for every building, which today doesn't change with the Age at all.
-- **House** (`farm`), **Archery Range** (`mill`), **Blacksmith** (`smith`), **Monastery** (`arcane`), **Siege Workshop** (`workshop`), **Mining Camp** (`mineworks`), **Watch Tower / Guard Tower / Bombard Tower**: the Lionguard's Farm, Fletchery, Smithy, Arcanum, Tinker's Workshop, Mine Works and tower line.
-- **Villein**, **Militia → Longer Swordsman**, **Archer**, **Scout Cavalry → Cavalierish**: the Serf, Halberdier, Longbowman and Knight. Wants a step up in kit per Age.
-- **Monk** (`caster`): the Magus. Wants the brown robe and staff (the Chapel Friar's figure is close).
-- **Trebuchet** (`siege`): the Mangonel. Wants a packed and an unpacked frame.
-- **Wonder** (`wonder`): the Imperious Town Sentry's sprite (`mwBuildings.ts`). Wants a cathedral climbing out of its scaffold, and a look while the countdown runs.
-- **Castle** (`fortress`): the Imperious Town Sentry's sprite, as the Wonder. Wants a squat stone keep with a curtain wall and arrow slits.
-- **Longbowman** (`longbow`): the Archer's frames. Wants a longer bow and a hood.
-- **Relic** on a Monk's back, and laid in the Monastery (today only the panel says so).
-- **Dame Isolde** (`lionknight`): the Lion Knight's figure. Wants the Maid of Wendmere: a young knight on a white horse under the Empire's banner, a little too bright for the Ages around her; and her Breaching Charge's powder keg and burst (the shared explosion today).
-- **Every Empire building, four times** (the user's call, 2026-12-02): one look per Age, thatch → timber and rubble → dressed stone → white stone and gold, chosen in the view from the side's `ageSteps` (0–3). Today each building has one look whatever the Age.
-- **Chapel** (`chapel`): the Lionguard's Chapel of Light. It trains nothing now and holds the Paladin Order, so it wants a smaller parish church in each Age's stone.
+Drawn in the art pass (2026-12-02), to ART-BIBLE §5. Sheets and captures are in [docs/art/production/empire/](../art/production/empire/): `buildings-all-ages*.png`, `units-all-looks.png`, `battle/`, `journeys/`, and `before/` beside `after/`. The gallery is `/?gallery=pixel&ages` (`&ages=units` for the units; `&graded&theme=winter`, `&stages`, `&b=`, `&u=`).
+- **Every building in four looks, one per Age** (`src/pixel/hero/empire.ts`, kit `empireKit.ts`): thatch and daub; timber over rubble with shingle; dressed stone, slate and crenels; pale stone with gilt ridges. That covers the Town Sentry (hall, keep and castle tiers, its bell-cote the landmark in every Age), House, Barracks, Archery Range, Blacksmith, Stables, Monastery (its housed relics shown in reliquaries), Siege Workshop, Chapel, Mining Camp (full, thin and spent), Ley Well, the Watch Tower (a lookout's lantern: the detector), Guard Tower, Bombard Tower, Castle and the walls (a palisade in the Dim Age). The Wonder is a cathedral climbing out of its scaffold: a site with a treadwheel crane, then the frame.
+- **The view picks the Age from plain sim state** (`render/Looks.ts`): `ageSteps` of the side's research rides in a building's links. An Age-up redraws the base with a flash of gold. The placement ghost and the HUD portrait follow the Age. No getter was added.
+- **Units** (`src/pixel/empireUnits.ts`), every facing and frame:
+  - the Villein (straw hat, mattock, wicker basket);
+  - the Militia line per Age: Militia (leather cap, club), Man-at-Arms (kettle helm, mail, sword and heater), Long Swordsman (great helm, surcoat), Longer Swordsman (plate, a blade as tall as two men);
+  - the Archer per Age, and the Crossbowman; the Longbowman (hood and liripipe, a bow past both ends);
+  - the Monk (tonsure, habit, team stole, crook), and with a relic casket on his back while he carries one;
+  - Scout Cavalry, Knight, Cavalierish (dark caparison) and Paladin (grey horse, pale linen);
+  - Dame Isolde (bare-faced under a team plume, a white horse, the ribboned keg);
+  - the Trebuchet, packed on its cart while it rolls, unpacking as it stands, unpacked once it may throw (`unlimber`).
 - **No Eyrie:** the Empire has no air (decision 17), so the Eyrie, Skyhawk and Ornithopter need no Empire art.
-- **Effects:** Villeins running into the Town Sentry; its arrows; the Age-up fanfare.
-- BASELINE has `crown:farm` failing both reviewers.
+
+Still wanting, from those:
+- the Monk's Hymn pose (a raised hand), and a glow on a carried relic (it reads by its gold);
+- the Mining Camp's crag is the shared neutral rock, so its Ages differ only in the works;
+- the Trebuchet's diagonals are the profile foreshortened, like the other engines;
+- the Archer's Castle and Imperious kits are close to each other at 1×;
+- the Breaching Charge's burst is still the shared explosion; Villeins running into the Sentry, and the Sentry's arrows, are the shared effects.
 
 ## The Supreme Council (`well`)
 

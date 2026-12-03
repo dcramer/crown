@@ -16,6 +16,7 @@ const fxOf = (f: Make): Faction => (f === 'neutral' ? 'horn' : f);
 import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
 import { Brood } from './Brood';
+import { SwarmFx } from './SwarmFx';
 import { Wards, wardRadius } from './Wards';
 import { CrystalOverlay } from '../render/CrystalOverlay';
 import type { Game } from '../core/Game';
@@ -206,6 +207,7 @@ export class Effects {
   private rubbleTex = rubbleTexture();
   private fsprites: FactionSprites;
   private brood: Brood;
+  private swarm: SwarmFx;
   private wards: Wards;
   private crystal: CrystalOverlay | null = null;
   private bolts: { core: THREE.Line; aura: THREE.Group; t: number; rejag: number }[] = [];
@@ -246,6 +248,7 @@ export class Effects {
     scene.add(this.smoke.mesh, this.glow.mesh, this.flames.mesh);
     this.fsprites = new FactionSprites(scene);
     this.brood = new Brood(scene);
+    this.swarm = new SwarmFx(scene, this.glow, this.smoke);
     this.wards = new Wards(scene);
     const auraMat = new THREE.LineBasicMaterial({ color: 0x8a5ae0, transparent: true, depthTest: false, depthWrite: false });
     for (let i = 0; i < BOLTS; i++) {
@@ -520,6 +523,7 @@ export class Effects {
     this.viewT = now;
     this.dark = 1 - g.weather.light;
     this.brood.update(g);
+    this.swarm.update(g, dt);
     this.wards.update(g, dt);
     // the Gnash's Bitterium fields (Gnash.ts), built the first time a side has one
     if (g.gnash.active) (this.crystal ??= new CrystalOverlay(this.scene)).refresh(g.gnash.crystal, g.gnash.version, g.time);
@@ -835,9 +839,10 @@ export class Effects {
   }
 
   iceShard(x: number, z: number) {
+    this.swarm.shard(x, z);
     const y = this.map.heightAt(x, z);
     for (let i = 0; i < 3; i++) this.glow.spawn({ x: x + rand(-0.3, 0.3), y: y + 7, z: z + rand(-0.3, 0.3), vy: -22, life: 0.32, size: 0.4, r: 2, g: 4, b: 7 });
-    this.smoke.spawn({ x, y: y + 0.2, z, vx: rand(-1, 1), vy: 0.5, vz: rand(-1, 1), life: 1, size: 0.6, sizeEnd: 1.6, r: 0.85, g: 0.92, b: 1, a: 0.6 });
+    this.smoke.spawn({ x, y: y + 0.2, z, vx: rand(-1, 1), vy: 0.5, vz: rand(-1, 1), life: 1, size: 0.6, sizeEnd: 1.6, r: 0.62, g: 0.68, b: 0.76, a: 0.6 });
   }
 
   /**
@@ -862,9 +867,9 @@ export class Effects {
       for (let i = 0; i < n; i++) {
         // t: 0 where it lands … 1 at its tail in the sky
         const t = i / n;
-        this.glow.spawn({ x: gx + sx * t, y: gy + H * t, z: gz + sz * t, vx: 1.6, vy: -4, vz: 1, life: 0.15 + 0.45 * (1 - t) * (0.8 + Math.random() * 0.4), size: 0.7 - 0.5 * t, sizeEnd: 0.1, r: 4 - 3 * t, g: 4.6 - 3.4 * t, b: 6.5 - 4 * t });
+        this.glow.spawn({ x: gx + sx * t, y: gy + H * t, z: gz + sz * t, vx: 1.6, vy: -4, vz: 1, life: 0.15 + 0.45 * (1 - t) * (0.8 + Math.random() * 0.4), size: 0.7 - 0.5 * t, sizeEnd: 0.1, r: 4.6 - 3.2 * t, g: 4.2 - 3.3 * t, b: 6.5 - 4 * t });
       }
-      for (let i = 0; i < 6; i++) this.glow.spawn({ x: gx, y: gy, z: gz, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-3, 3), life: rand(0.25, 0.45), size: rand(0.12, 0.24), r: 1.6, g: 2.2, b: 3.6, gravity: 6, drag: 1.5 });
+      for (let i = 0; i < 6; i++) this.glow.spawn({ x: gx, y: gy, z: gz, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-3, 3), life: rand(0.25, 0.45), size: rand(0.12, 0.24), r: 2.4, g: 2.1, b: 3.8, gravity: 6, drag: 1.5 });
     }
   }
 

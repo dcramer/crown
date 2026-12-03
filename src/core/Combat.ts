@@ -1,3 +1,5 @@
+import { RUNES_LAID } from './Gnash';
+import { count } from './usage';
 import { Vec3 } from './vec';
 import { rollDamage, SPELLS, UPHILL_MISS, COUNTER, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
 import type { Game } from './Game';
@@ -187,6 +189,7 @@ export class Combat {
           if (caster.team === g.localTeam && !g.opts.spectate) g.fx.runeFlare(tmp.set(rx, Math.max(-0.05, g.map.heightAt(rx, rz)) + 0.08, rz));
           this.runes.push({ x: rx, z: rz, team: caster.team, source: caster, life: 120 });
         }
+        count(g, caster.team, RUNES_LAID);
         break;
       case 'entangle':
         entangle(g, caster, x, z, sp.radius! * TILE);

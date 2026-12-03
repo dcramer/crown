@@ -168,7 +168,7 @@ The only levelling champion in the game: the company's soldiers earn chevrons, a
   - Reinforcements are held while it saves for a tier or a tent.
 - **Contracts:** Siege against the Empire or behind three towers, Riders against the Council or the Rimeswarm, and Lairbreaker otherwise.
 - **Usage counters** (`Company.USE`, plus `nell.fielded` in `Companies.ts`) hold it to every mechanic.
-  - drakes.strafed is judged only in games of 30 minutes or more (floor 0.1), as colossus.laid is: drakes are Counting House tier and come late. Once a drake is out, the AI sends it at the nearest foe foot within 40 tiles.
+  - drakes.strafed (floor 0.1) and tally.reinforced (floor 1) are judged only in games of 20 minutes or more: drakes and the Tallyman come late (the first drake at 16–20 minutes in `long`), and the Company usually wins those games before 30 minutes, so a 30-minute bar judged nothing. Once a drake is out, the AI sends it at the nearest foe foot within 40 tiles.
   - bridge.called (floor 0.3) and brood.hired (floor 0.5, three a call-in) count only when Lairbreaker is the Contract, which is about half the matchups.
   - cover.blows (floor 3) checks that cover works and that the AI's fights reach it, not how often: the count follows how much ranged fire the foe brings, from about 9 to 80 a game. An AI that steps its squads into cover before firing was tried and measured. It covered no larger share of the blows (23–48% with it, 32–42% without), and the first version slowed the AI's pushes, so it is not built.
 

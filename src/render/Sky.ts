@@ -117,10 +117,13 @@ export class Sky {
         if (b.dead) continue;
         const cx = b.cx / T,
           cz = b.cz / T;
-        const burning = b.hp < b.def.hp * 0.5;
+        // (the Rimeswarm's buildings are flesh, with no hearth or lamp: they neither burn nor throw lamplight, and
+        // show at night by the violet in their throats alone)
+        const swarm = b.faction === 'rime';
+        const burning = b.hp < b.def.hp * 0.5 && !swarm;
         // firelight, flickering from one paint to the next (presentation only)
         if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 200 + Math.random() * 55, 1);
-        if (light >= 1) continue;
+        if (light >= 1 || swarm) continue;
         const lights = b.built ? (this.g.view?.look(b)?.model.root.userData.lights as BuildingLight[] | undefined) : undefined;
         // neutral ruins and lairs stay dark unless something in them glows
         if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.4, b.size * 1.3 + 3, b.built ? 70 : 40);
