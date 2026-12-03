@@ -428,13 +428,98 @@ function ingot(p: Pix, x: number, y: number) {
   });
 }
 
-/** The gold mine drawn for a vein in a given state (the `thin` and `spent` stages). */
-export function goldMineVein(vein: Vein): Pix {
+/** The gold mine drawn for a vein in a given state (the `thin` and `spent` stages); a Bright Seam keeps its streak while thin. */
+export function goldMineVein(vein: Vein, bright = false): Pix {
   const p = new Pix(48, 48 + 18);
   goldMine(p, 18, 48, false, vein);
+  if (bright && vein !== 'spent') seamStreak(p);
   return p;
 }
 
 export const NEUTRAL_HERO: Partial<Record<BuildingKey, Hero>> = {
   goldmine: hero(3, 18, goldMine),
 };
+
+// ---------------------------------------------------------------------------
+// The Winterfold's homage features (docs/MAP-HOMAGES.md §6): placeholders while the art is paused, drawn so
+// their rule readouts (a stone's holder, a heap's cracks, a seam's streak) read at a glance.
+
+const SNOW = [0x8e98a4, 0xb8c2cc, 0xdde4ea];
+const FROST = [0xc8d8e6, 0xeef4fa];
+// team placeholder ramp (swapped for the holder's colours at bake time)
+const TK = [0xff00f0, 0xff00f1, 0xff00f2, 0xff00f3, 0xff00f4, 0xff00f5];
+
+/** A Bright Seam: veins of raw gold streaked through the vein's rock, on rock only. */
+function seamStreak(p: Pix) {
+  for (const [x0, y0, x1, y1] of [[8, 8, 22, 20], [26, 4, 40, 16], [14, 22, 30, 30]] as const)
+    for (let k = 0; k <= 16; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / 16),
+        y = Math.round(y0 + ((y1 - y0) * k) / 16 + (hash2(k, x0, 7) < 0.4 ? 1 : 0));
+      if (isRock(p, x, y)) p.set(x, y, k % 3 ? ORE[3] : ORE[4]);
+      if (isRock(p, x, y + 1)) p.set(x, y + 1, ORE[2]);
+    }
+}
+
+/** A Watching Stone: a tall grey menhir, frost on its north face, in a ring of trampled snow; held, it wears its holder's colour. */
+function watchStone(held: boolean) {
+  return (p: Pix, F: number) => {
+    p.ellipse(8, F + 12, 7, 3, (x, y) => (hash2(x, y, 9) < 0.3 ? SNOW[0] : SNOW[1]));
+    layer(p, (q) => {
+      q.poly([[4, F + 13], [3, F - 8], [6, F - 18], [9, F - 19], [12, F - 9], [12, F + 13]], (x, y) => {
+        const v = (x - 4) / 8 + hash2(x, y, 5) * 0.2;
+        return v < 0.35 ? ROCK[4] : v < 0.7 ? ROCK[3] : ROCK[2];
+      });
+      // frost on its north face (the top and the upper left)
+      for (let y = F - 19; y < F - 6; y++)
+        for (let x = 3; x < 13; x++) if (q.has(x, y) && (!q.has(x, y - 1) || !q.has(x - 1, y)) && hash2(x, y, 6) < 0.8) q.set(x, y, FROST[y < F - 14 ? 1 : 0]);
+      if (!held) return;
+      // the holder's sash round its middle, and a pennant at its head
+      for (let y = F - 4; y < F; y++) for (let x = 3; x < 13; x++) if (q.has(x, y)) q.set(x, y, TK[y === F - 4 ? 5 : x < 7 ? 4 : 3]);
+      q.rect(12, F - 17, 1, 9, ROCK[1]);
+      for (let j = 0; j < 4; j++) q.rect(13, F - 17 + j, j === 3 ? 1 : 3 - (j >> 1), 1, TK[j === 0 ? 5 : 3]);
+    });
+  };
+}
+
+/** The boulders heaped across a Rockfall's slot. */
+const HEAP: Boulder[] = [
+  [16, 30, 12, 10, 71],
+  [44, 28, 13, 11, 72],
+  [30, 18, 12, 10, 73],
+  [10, 50, 9, 8, 74],
+  [52, 50, 10, 8, 75],
+  [31, 46, 15, 12, 76],
+];
+
+/** A Rockfall: boulders snowed over, cracked wider the more it is beaten (`cracks` 0 to 2). */
+function rockfall(cracks: number) {
+  return (p: Pix, F: number) => {
+    rockHeap(p, HEAP.map(([x, y, rx, ry, seed]) => [x, F + y - 10, rx, ry, seed] as Boulder));
+    // snow on the tops of the stones
+    const tops: [number, number][] = [];
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (litRock(p, x, y) && !isRock(p, x, y - 1)) tops.push([x, y]);
+    for (const [x, y] of tops) for (let d = 0; d < 2; d++) if (isRock(p, x, y + d)) p.set(x, y + d, SNOW[2 - d]);
+    // the cracks: one line at a third down, three and wider at two thirds
+    const lines: [number, number, number, number][] = [[8, F + 18, 56, F + 34], [20, F + 4, 36, F + 50], [44, F + 10, 30, F + 44]];
+    for (let c = 0; c < (cracks === 0 ? 0 : cracks === 1 ? 1 : 3); c++) {
+      const [x0, y0, x1, y1] = lines[c];
+      for (let k = 0; k <= 48; k++) {
+        const x = Math.round(x0 + ((x1 - x0) * k) / 48 + (hash2(k >> 2, c, 3) - 0.5) * 3),
+          y = Math.round(y0 + ((y1 - y0) * k) / 48);
+        for (let w = 0; w <= cracks; w++) if (isRock(p, x + w, y)) p.set(x + w, y, w < cracks ? INK : ROCK[0]);
+      }
+    }
+  };
+}
+
+/** A map feature's look by its state (render/Looks.ts `linksOf`): a held stone, a heap's cracks, a Bright Seam. */
+export function featureHero(k: BuildingKey, links: number): Hero | null {
+  if (k === 'watchstone') return hero(1, 22, watchStone(links > 0));
+  if (k === 'rocks') return hero(4, 10, rockfall(links));
+  if (k === 'goldmine' && links)
+    return hero(3, 18, (p, F, S) => {
+      goldMine(p, F, S);
+      seamStreak(p);
+    });
+  return null;
+}

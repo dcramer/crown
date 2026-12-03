@@ -8,7 +8,7 @@
  * - roads from each base to each gate, woods (spruce, in this theme) belting the edges.
  * Everything below is on the south-west half; duel.ts mirrors it for the north-east.
  */
-import type { GameMap } from './GameMap';
+import { Ground, N, mirror, type GameMap } from './GameMap';
 import { generateDuel, type DuelSpec } from './duel';
 
 const WINTERFOLD: DuelSpec = {
@@ -104,4 +104,46 @@ const WINTERFOLD: DuelSpec = {
 
 export function generateWinterfold(map: GameMap, seed: number, layout = 0) {
   generateDuel(map, seed, layout, WINTERFOLD);
+  // the StarCraft homage (docs/MAP-HOMAGES.md §6), each feature switched off in maps.ts
+  map.stones.push({ tx: 58, tz: 58 }, { tx: mirror(58, 1), tz: mirror(58, 1) });
+  rockfall(map, 102);
+  brightSeams(map);
+}
+
+/** The Rockfall's heap is this many tiles a side (defs.ts `rocks`). */
+const HEAP = 4;
+
+/**
+ * A third way through the Rimewall, shut by a heap of boulders: a slot five diagonals wide across the spine at
+ * x + z = 2c, open up to the heap from either side, and its mirror on the far half. The heap stands on the spine's
+ * middle, so each side walks up to it and nobody walks round it.
+ */
+function rockfall(map: GameMap, c: number) {
+  const band: number[] = [];
+  let off = 0;
+  for (let z = c - 14; z <= c + 14; z++)
+    for (let x = c - 14; x <= c + 14; x++) {
+      const i = z * N + x;
+      if (Math.abs(x + z - 2 * c) > 2 || map.ground[i] !== Ground.Rock) continue;
+      band.push(i);
+      off += x - z;
+    }
+  // the spine's middle across the slot (x - z there), odd so the heap sits square on the band
+  let o = Math.round(off / band.length);
+  if (!(o & 1)) o += o * band.length < off ? 1 : -1;
+  const tx = (2 * c - (HEAP - 1) + o) / 2,
+    tz = (2 * c - (HEAP - 1) - o) / 2;
+  const shut = band.filter((i) => Math.abs((i % N) - ((i / N) | 0) - o) <= HEAP - 1);
+  const turn = (i: number) => (N - 1 - ((i / N) | 0)) * N + (N - 1 - (i % N));
+  for (const i of band) if (!shut.includes(i)) map.ground[i] = map.ground[turn(i)] = Ground.Dirt;
+  map.rocks.push({ tx, tz, shut, cut: band }, { tx: mirror(tx, HEAP), tz: mirror(tz, HEAP), shut: shut.map(turn), cut: band.map(turn) });
+}
+
+/** The richest vein in each half beyond the halls' own (the rich shore vein, or the lair's) is a Bright Seam. */
+function brightSeams(map: GameMap) {
+  // veins come in mirrored pairs, the halls' own first (duel.ts addMine)
+  const first = 2 * WINTERFOLD.seats.length;
+  let best = -1;
+  for (let i = first; i < map.mines.length; i += 2) if (best < 0 || map.mines[i].gold > map.mines[best].gold) best = i;
+  if (best >= 0) map.seams.push(...[map.mines[best], map.mines[best + 1]].map(({ tx, tz }) => ({ tx, tz })));
 }

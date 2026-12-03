@@ -20,9 +20,14 @@
  *
  * Hollowcrown's warg run (src/core/Wargs.ts): just before the packs come out, a band of each side waits on the low
  * road a little way round from each den, and the packs run into them.
+ *
+ * The Winterfold's homage (docs/MAP-HOMAGES.md §6): a few of each side hold the Watching Stone nearer the other's
+ * Rockfall while a band of each breaks a Rockfall (worn down beforehand, to fall within the stage), then marches
+ * through the open slot onto the stone the other holds.
  */
 import type { Game } from './core/Game';
-import { moveCmd } from './core/Commands';
+import { moveCmd, orderCmd } from './core/Commands';
+import { Building } from './entities/Building';
 import { N, tc } from './world/GameMap';
 import type { Team } from './core/defs';
 import { DAY } from './core/Weather';
@@ -190,5 +195,49 @@ export const wispStage = {
           if (p) g.spawnUnit(i % 2 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
         }
     if (g.frameNo === 4 * 60) for (const t of [0, 1] as Team[]) g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), l[t].x + 12, l[t].z, 'move'));
+  },
+};
+
+/** The Winterfold's heaps and stones, in map order (one on each half). */
+const feature = (g: Game, key: 'rocks' | 'watchstone') => g.entities.filter((e): e is Building => e instanceof Building && e.key === key);
+
+/** The open end of a Rockfall's slot nearer a side's hall. */
+function mouth(g: Game, k: number, t: Team) {
+  const s = g.map.starts[t];
+  const ends = g.map.rocks[k].cut.filter((i) => g.map.landFree(i % N, (i / N) | 0));
+  let best = ends[0];
+  for (const i of ends) if (dhypot((i % N) - s.tx, ((i / N) | 0) - s.tz) < dhypot((best % N) - s.tx, ((best / N) | 0) - s.tz)) best = i;
+  return { x: tc(best % N), z: tc((best / N) | 0) };
+}
+
+export const leanStage = {
+  setup(g: Game) {
+    const stones = feature(g, 'watchstone');
+    for (const h of feature(g, 'rocks')) h.hp = 300;
+    for (const t of [0, 1] as Team[]) {
+      const at = mouth(g, t, t);
+      for (let i = 0; i < 6; i++) {
+        const p = g.landNear(at.x + ((i % 3) - 1) * 2, at.z + Math.floor(i / 3) * 2, 8);
+        if (p) g.spawnUnit(i % 2 ? 'melee' : 'siege', t, g.players[t].faction, p.x, p.z);
+      }
+      const st = stones[t];
+      for (let i = 0; i < 2; i++) {
+        const p = g.landNear(st.cx + (i ? 2 : -2), st.cz + 2, 4);
+        if (p) g.spawnUnit('ranged', t, g.players[t].faction, p.x, p.z);
+      }
+    }
+  },
+  drive(g: Game) {
+    const f = g.frameNo;
+    const heaps = feature(g, 'rocks');
+    const band = (t: Team) => g.players[t].units.filter((u) => !u.dead && !u.isWorker && u.key !== 'ranged');
+    // each side's band breaks the heap before it
+    if (f === 2 * 60) for (const t of [0, 1] as Team[]) if (heaps[t]) g.apply(t, orderCmd(band(t), { type: 'attack', target: heaps[t] }));
+    // and marches through onto the stone the other side holds
+    if (f === 14 * 60)
+      for (const t of [0, 1] as Team[]) {
+        const st = feature(g, 'watchstone')[1 - t];
+        g.apply(t, moveCmd(band(t), st.cx, st.cz, 'attackMove'));
+      }
   },
 };

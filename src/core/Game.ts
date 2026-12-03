@@ -32,6 +32,7 @@ import { applyCommand, type Command } from './Commands';
 import { shademeld } from './Wild';
 import { Elms } from './Elms';
 import { drawGold, veinGolds } from './Veins';
+import { rocksDown } from './Rockfall';
 import { MARK2, canPower, colossusAllowed, leyPay, powerChanged, powered, refine, shatter, wakeAshlar } from './Well';
 import { relicHash, relicIncome, relicsTick, seedRelics } from './Relics';
 import { wonderAllowed, wonderHash, wonderStood, wonderWinner } from './Wonder';
@@ -307,6 +308,9 @@ export class Game {
     for (const v of m.villages) this.spawnBuilding('village', NEUTRAL, 'neutral', v.tx, v.tz, true);
     for (const r of m.ruins) this.spawnBuilding(RUINS[r.kind], NEUTRAL, 'neutral', r.tx, r.tz, true);
     for (const l of m.leys) this.spawnBuilding('leystone', NEUTRAL, 'neutral', l.tx, l.tz, true);
+    // the Winterfold's Watching Stones and Rockfalls (Stones.ts, Rockfall.ts)
+    for (const s of m.stones) this.spawnBuilding('watchstone', NEUTRAL, 'neutral', s.tx, s.tz, true);
+    for (const r of m.rocks) this.spawnBuilding('rocks', NEUTRAL, 'neutral', r.tx, r.tz, true);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins (the map is mirrored, so both sides face the same guards)
     const far = (tx: number, tz: number) => Math.min(...m.starts.map((s) => dhypot(s.tx + 2 - tx, s.tz + 2 - tz)));
@@ -724,7 +728,7 @@ export class Game {
   targetable(e: Entity) {
     if (e.dead || e.removed) return false;
     // villages change hands by presence, never by the sword
-    if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken))) return false;
+    if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken) || e.key === 'watchstone')) return false;
     if (e instanceof Unit && e.key === 'pedlar') return false;
     if (e instanceof Unit && e.hidden) return false;
     return true;
@@ -815,6 +819,7 @@ export class Game {
       this.sites.pendingSites.push({ key: 'relic', tx: e.tx + 1, tz: e.tz + 1, t: this.time + 1.5 });
       if (killer && killer.team !== NEUTRAL) this.notify(killer.team as Team, 'The lair is broken: claim its relic', 'good');
     }
+    if (e instanceof Building && e.key === 'rocks') rocksDown(this, e, killer);
     if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell')) {
       const b = e;
       this.sites.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6, gold: b.gold });

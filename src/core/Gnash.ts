@@ -27,6 +27,7 @@ import type { Entity } from '../entities/Entity';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
 import { count, defineUsage } from './usage';
+import { seamMined, seamYield } from './Seams';
 import { seizable } from './Companies';
 
 /** What the AI gate checks the Gnash AI uses (src/core/usage.ts). */
@@ -231,10 +232,14 @@ export class Gnash {
           f.creepT = F.creep;
         }
       }
-      const rate = b ? F.pour : GNASH.wild.regrow,
+      // (a blossom on a Bright Seam grows its field half again as fast: Seams.ts)
+      const seam = b ? seamYield(this.game, b) : 1;
+      const rate = b ? F.pour * seam : GNASH.wild.regrow,
         worth = b ? F.worth : 1;
       const want = Math.min(rate * step, f.vein.gold);
-      f.vein.gold -= this.pour(f, want * worth) / worth;
+      const poured = this.pour(f, want * worth) / worth;
+      f.vein.gold -= poured;
+      if (seam > 1) seamMined(this.game, b!.team, poured);
       if (f.vein.gold <= 1e-6) {
         f.vein.gold = 0;
         f.dry = true;

@@ -444,7 +444,7 @@ export class Input {
           order(u, { type: 'repair', target });
           continue;
         }
-        if (!g.allied(target.team, this.local) && (target.team !== NEUTRAL || g.isMonster(target)) && g.canHit(u, target)) {
+        if (!g.allied(target.team, this.local) && (target.team !== NEUTRAL || g.isMonster(target) || (target instanceof Building && target.def.breakable)) && g.canHit(u, target)) {
           order(u, { type: 'attack', target });
           continue;
         }
