@@ -183,7 +183,7 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
   - **eating trees:** a hurt ancient, or a hurt Gaunt below half health, eats a tree beside it;
   - **druids:** they mend a hurt knot with Wild Growth, grow a thicket across a column closing on the hall, and entangle a clump, a rider or siege;
   - **bear shape:** a Druid of the Clause goes bear when a foe is within 5 tiles, and back only at night, idle, 20 s after its last wound with no foe near;
-  - **Moonwells:** soldiers under 60% health, out of the fight and not on a push, walk to the nearest Moonwell with light left (six at a time);
+  - **Moonwells:** soldiers under 60% health and out of the fight, or under 30% on a push, walk to the nearest Moonwell with light left (six at a time), stand there to drink and rejoin the army at 90%;
   - **Detonate:** once the foe fields a caster, a Whisp walks behind the army (pulled out of a crew if none is idle, and kept out by `Plan.errand`); it or an idle Whisp near home runs in and bursts where it drains at least a Whisp's worth (a summoned thing, or 60 aether).
 - **Champions and ultimate:**
   - the Green Warden (900 gold saved for her, again four minutes after she falls) wakes the wood where it's thickest, around her or around the foe;

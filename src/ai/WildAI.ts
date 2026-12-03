@@ -37,7 +37,7 @@ export class WildPlan extends Plan {
   private wardenFell = -1e9;
   private pushesSeen = 0;
   /** Hurt soldiers on their way to a Moonwell, and when they went. */
-  private trips = new Map<Unit, number>();
+  private trips = new Map<Unit, { t: number; well: Building }>();
   /** A Whisp running in to Detonate, and at whom. */
   private bomber: { w: Unit; at: Unit; since: number } | null = null;
   /** When the Priestess began holding her stars for the Warden (-1: she isn't). */
@@ -263,20 +263,30 @@ export class WildPlan extends Plan {
     } else if (pr.mana >= g.manaCost(SPELLS.starfell.mana) && d > 8 * TILE && !w.target) w.command({ type: 'attackMove', x: pr.pos.x, z: pr.pos.z });
   }
 
-  /** Soldiers badly hurt and out of the fight walk to a Moonwell that has light to give; back to the army when mended. */
+  /**
+   * Soldiers badly hurt and out of the fight walk to a Moonwell that has light to give, and so does one of a push
+   * near death: a soldier pulled out lives to fight again. At the well it stands to drink, out of the army's
+   * orders (it sends idle soldiers off at once); mended, it goes back to the army.
+   */
   private moonwells(hall: Building) {
     const g = this.g,
       p = this.p;
-    for (const [u, t] of this.trips) if (u.dead || u.hp >= u.maxHp * 0.9 || g.time - t > 45) this.trips.delete(u);
+    for (const [u, trip] of this.trips) {
+      if (u.dead || u.hp >= u.maxHp * 0.9 || g.time - trip.t > 75 || trip.well.dead) {
+        this.trips.delete(u);
+        if (!u.dead && u.order.type === 'standGround') u.command({ type: 'idle' });
+      } else if (u.order.type === 'move' && trip.well.distTo(u.pos.x, u.pos.z) < (ELMS.well.reach + trip.well.size / 2) * TILE) u.command({ type: 'standGround' });
+    }
     if (this.trips.size >= 6) return;
     const wells = p.buildings.filter((b) => b.key === 'farm' && b.built && !b.dead && g.elms.wellFill(b) > 0.15 && b.distTo(hall.cx, hall.cz) < 30 * TILE);
     if (!wells.length) return;
     for (const u of p.units) {
       if (this.trips.size >= 6) break;
-      if (u.dead || u.hidden || u.isWorker || u.domain !== 'land' || u.key === 'ancient' || u.def.hero || u.hp >= u.maxHp * 0.6 || u.target || u.moving || this.trips.has(u) || this.core.committed(u)) continue;
-      if (u.order.type !== 'idle' && u.order.type !== 'attackMove') continue;
+      if (u.dead || u.hidden || u.isWorker || u.domain !== 'land' || u.key === 'ancient' || u.def.hero || this.trips.has(u)) continue;
+      const pulled = this.core.committed(u);
+      if (pulled ? u.hp >= u.maxHp * 0.3 || u.order.type === 'move' : u.hp >= u.maxHp * 0.6 || u.target || u.moving || (u.order.type !== 'idle' && u.order.type !== 'attackMove')) continue;
       let best: Building | null = null,
-        bd = 40 * TILE;
+        bd = (pulled ? 60 : 40) * TILE;
       for (const b of wells) {
         const d = b.distTo(u.pos.x, u.pos.z);
         if (d < bd) {
@@ -286,7 +296,7 @@ export class WildPlan extends Plan {
       }
       if (!best || bd < 3 * TILE) continue;
       u.command({ type: 'move', x: best.cx, z: best.cz + (best.size / 2 + 1.5) * TILE });
-      this.trips.set(u, g.time);
+      this.trips.set(u, { t: g.time, well: best });
       count(g, p.team, USE.trips);
     }
   }
