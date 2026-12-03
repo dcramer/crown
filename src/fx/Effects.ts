@@ -1,4 +1,5 @@
 import type { XYZ } from '../core/vec';
+import { AETHER } from '../core/Well';
 import * as THREE from 'three';
 import { explosionSprite, fireGlowSprite, flameSprite, objectFrame, puffSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
@@ -836,6 +837,14 @@ export class Effects {
   /** A burst of moonlight: a drained caster, a Moonwell's mend, a druid's change. */
   moonBurst(pos: XYZ, n = 8) {
     this.magicBurst(pos, MOONLIT, n);
+  }
+
+  /**
+   * The Galvanic Colossus's claws take a foe (Well.ts `colossusTick`): the foe's id, the Colossus's, and where the foe
+   * stood. For now a burst of aether where it is lifted; the lift itself is the view's to draw.
+   */
+  clawLift(_foe: number, _claw: number, at: XYZ) {
+    this.magicBurst({ x: at.x, y: at.y + 1.5, z: at.z }, AETHER, 6);
   }
 
   /** A Whisp bursting: a white core blown out through a ring of lavender, a pale shock on the ground. */
