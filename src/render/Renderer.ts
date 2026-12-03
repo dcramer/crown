@@ -208,6 +208,12 @@ export class GameRenderer {
           // a third of each material's own colour rides on top so meadow, road and stone stay apart
           vec3 grad = lum < 0.5 ? mix(vec3(0.055, 0.05, 0.1), vec3(0.2, 0.235, 0.33), lum * 2.0) : mix(vec3(0.2, 0.235, 0.33), vec3(0.5, 0.52, 0.58), lum * 2.0 - 1.0);
           vec3 moon = grad * mix(vec3(1.0), c / max(lum, 0.04), 0.35);
+          // the land (not the living, nor their paint, which keep the map above): its value through a steeper curve
+          // in the mids, so the ground's grain and the meadow's swards survive, and more of each material's own hue
+          // under a cool moon (moonlit greens, grey roads and stone), where the map above took every field to one navy
+          float fv = lum < 0.45 ? max(0.045 + 0.3 * lum, 0.145 + 0.6 * (lum - 0.25)) : 0.265 + 0.5 * (lum - 0.45);
+          vec3 moonLand = fv * mix(vec3(1.0), c / max(lum, 0.04), 0.6) * vec3(0.84, 0.99, 1.18);
+          moon = mix(moonLand, moon, step(0.5, unit));
           // warm mid-tones (skin, leather, timber) keep a step more of their light
           float warmMid = band(g2.x, 0.02, 0.14) * smoothstep(0.15, 0.35, g2.y) * smoothstep(0.06, 0.18, lum) * (1.0 - smoothstep(0.45, 0.7, lum));
           moon += c * 0.2 * warmMid;

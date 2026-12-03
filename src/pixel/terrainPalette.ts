@@ -59,6 +59,8 @@ export const HIGH = {
   cliffLip: [0x8a8474, 0xa49a86],
   timber: [0x2a2018, 0x3e3024, 0x52402e, 0x66523c],
   timberSeam: 0x1a140e,
+  /** A bridge's deck planks, weathered: a step above the timber so the deck stands off the water and its kerbs. */
+  plank: [0x56442f, 0x66523a, 0x786248, 0x8c7860],
   // boggy sward a step below the meadow, and pools that hold the grey sky (not black holes)
   marsh: [0x525c3e, 0x606c4a, 0x6e7a54, 0x7e8860],
   marshPool: [0x3e4c4e, 0x506266, 0x6e8284],
@@ -159,8 +161,20 @@ export function gradeStamp(p: Pix): Pix {
 export type ToneKind = 0 | 1 | 2;
 export type Tone = (r: number, g: number, b: number, kind: ToneKind) => [number, number, number];
 
-/** A frozen mere: the sheet dark→light, its fissures, and snow blown across it. */
-export const ICE = { sheet: [0x7e9098, 0x92a4aa, 0xa4b4b8, 0xb4c0c2], crack: 0x5a6c76, snow: 0xbcc0be };
+/**
+ * A frozen mere: the sheet dark→light, black ice where it froze clear (dark→light), its fissures and the lit lip
+ * under each, the sky's sheen in polished streaks, and snow blown across it. The sheen sits above the night grade's
+ * highlight cut (Renderer.ts `hiLite`) and the black ice and cracks well under it, so the ice keeps its shine and its
+ * cracks by moonlight instead of going one dark disc.
+ */
+export const ICE = {
+  sheet: [0x7e9098, 0x92a4aa, 0xa4b4b8, 0xb4c0c2],
+  black: [0x3c4c58, 0x4c5e6a, 0x5e707a],
+  crack: 0x2e3c48,
+  lip: 0xc2ccce,
+  sheen: [0xc6d0d2, 0xd8e0e0],
+  snow: 0xbcc0be,
+};
 
 const lerp3 = (a: number, b: number, t: number): [number, number, number] => {
   const [ar, ag, ab] = rgb(a),
