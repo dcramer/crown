@@ -1409,9 +1409,9 @@ export class HUD {
       }
       const vis = g.fog.visible,
         exp = g.fog.explored;
-      // the map is known before the battle (SC2's minimap): unexplored ground shows as a silhouette, not a black
-      // square (at 190 the opening minimap was all but black)
-      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 120;
+      // unexplored ground is dark, as on the field (Warcraft II): a click on ground the minimap showed bright
+      // landed the camera on black; only the faintest lie of the land shows through
+      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 236;
       this.fogCtx.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
     }

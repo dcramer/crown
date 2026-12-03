@@ -2187,8 +2187,8 @@ const JOURNEYS = {
     j.expect(amove.includes(2), `a red ring marks an attack-move (${amove})`);
   },
   async 'war-table'(j) {
-    // the war table: the wheel rolled out past the widest view opens it; its parchment shows the lie of the land
-    // even unexplored; a wheel back in over unknown ground returns to where the camera was, over known ground it
+    // the war table: the wheel rolled out past the widest view opens it; unexplored land on it, and on the minimap,
+    // reads as unexplored (blank vellum, near black), as on the field; a wheel back in over unknown ground returns to where the camera was, over known ground it
     // descends there; either way, and on Esc, at the zoom the player held before wheeling out (the battle's
     // default, 3x at 1600x900 and 4x at 1920x1080), not at 1x
     const { page } = j;
@@ -2206,22 +2206,44 @@ const JOURNEYS = {
     };
     const at = await cam(page);
     j.expect(at.scale === zoom0, `the battle opens at its default zoom (${at.scale}, want ${zoom0} at ${w}x${h})`);
+    // the minimap: home bright, a block far from home (unexplored) near black, as the field shows it
+    for (let i = 0; i < 40 && !(await page.evaluate(() => window.game.view?.terrain.painted >= 1)); i++) await page.waitForTimeout(500);
+    await page.waitForTimeout(2500);
+    const mini = await page.evaluate(() => {
+      const c = document.querySelector('canvas.minimap');
+      const g = window.game, seat = g.players[g.localTeam].buildings.find((b) => b.def.seat);
+      const lum = (fx, fz) => {
+        const n = Math.max(4, Math.round(c.width * 0.08));
+        const d = c.getContext('2d').getImageData(Math.round(c.width * fx - n / 2), Math.round(c.height * fz - n / 2), n, n).data;
+        let s = 0;
+        for (let i = 0; i < d.length; i += 4) s += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+        return Math.round(s / (d.length / 4));
+      };
+      const hx = seat.cx / 512, hz = seat.cz / 512, fx = hx < 0.5 ? 0.82 : 0.18, fz = hz < 0.5 ? 0.82 : 0.18;
+      return { home: lum(hx, hz + 0.04), far: lum(fx, fz), farExplored: g.fog.isExplored(fx * 512, fz * 512) };
+    });
+    await j.step('the minimap: home and unexplored ground', mini);
+    j.expect(!mini.farExplored && mini.far < 30, `unexplored ground on the minimap is near black (${mini.far})`);
+    j.expect(mini.home > mini.far * 2, `home is plain beside it (${mini.home} against ${mini.far})`);
     await wheelOut();
     await frames(page, 6);
-    // a block of the sheet far from home: blank vellum was one flat colour
+    // a block of the sheet far from home is blank vellum: next to no contrast, against the inked land at home
     const sheet = await page.evaluate(() => {
       const c = document.querySelector('canvas.war-table');
       const g = window.game, seat = g.players[g.localTeam].buildings.find((b) => b.def.seat);
       const s = Math.min((c.width - 40) / 256, (c.height - 40) / 256), ox = (c.width - s * 256) / 2, oy = (c.height - s * 256) / 2;
+      const spread = (fx, fz) => {
+        const d = c.getContext('2d').getImageData(Math.round(ox + s * 256 * fx), Math.round(oy + s * 256 * fz), Math.round(s * 24), Math.round(s * 24)).data;
+        let a = 0, b = 0, n = d.length / 4;
+        for (let i = 0; i < d.length; i += 4) { const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; a += l; b += l * l; }
+        return Math.round(Math.sqrt(Math.max(0, b / n - (a / n) ** 2)) * 10) / 10;
+      };
       const fx = seat.cx < 256 ? 0.7 : 0.1, fz = seat.cz < 256 ? 0.7 : 0.1;
-      const d = c.getContext('2d').getImageData(Math.round(ox + s * 256 * fx), Math.round(oy + s * 256 * fz), Math.round(s * 64), Math.round(s * 64)).data;
-      const tones = new Set();
-      for (let i = 0; i < d.length; i += 4) tones.add((d[i] >> 3) * 1024 + (d[i + 1] >> 3) * 32 + (d[i + 2] >> 3));
-      return { tones: tones.size, far: { x: ox + s * 256 * (fx + 0.12), y: oy + s * 256 * (fz + 0.12) }, explored: g.fog.isExplored(256 * 2 * (fx + 0.12), 256 * 2 * (fz + 0.12)) };
+      return { blank: spread(fx, fz), home: spread(seat.cx / 512 - 0.05, seat.cz / 512 - 0.05), far: { x: ox + s * 256 * (fx + 0.12), y: oy + s * 256 * (fz + 0.12) }, explored: g.fog.isExplored(256 * 2 * (fx + 0.12), 256 * 2 * (fz + 0.12)) };
     });
-    await j.step('zoomed out past the widest view: the war table', { from: at, scale: (await cam(page)).scale, tones: sheet.tones });
+    await j.step('zoomed out past the widest view: the war table', { from: at, scale: (await cam(page)).scale, contrast: { blank: sheet.blank, home: sheet.home } });
     j.expect(await open(), 'rolling the wheel out past the widest view opens the war table');
-    j.expect(sheet.tones > 12, `unexplored land shows its rivers, woods and hills faintly (${sheet.tones} tones in a block far from home)`);
+    j.expect(sheet.blank * 3 < sheet.home, `unexplored land is blank vellum: its contrast ${sheet.blank} against ${sheet.home} at home`);
     j.expect(!sheet.explored, 'the block sampled is unexplored');
     await page.mouse.move(sheet.far.x, sheet.far.y);
     await page.mouse.wheel(0, -120);
