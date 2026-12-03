@@ -11,6 +11,8 @@ import { dhypot } from '../core/dmath';
 import { TILE } from '../world/GameMap';
 import { LIGHT_N } from './Renderer';
 import { GLOW, NIGHT_LIGHT, SHADE, TORCH, type BuildingLight } from '../pixel/lighting';
+import { LEY_FLARE } from '../pixel/unitBatch';
+import { powered } from '../core/Well';
 
 /** Slots for passing lights (addLight). */
 const FLASHES = 64;
@@ -67,6 +69,8 @@ export class Sky {
       this.lightT = this.flashesLive() ? 0.08 : w.light < 1 ? 0.2 : 0.5;
       this.paintLights();
     }
+    // Overcharge (core/Well.ts): in a raging storm the Council's wrought flare at the slot, pulsing
+    LEY_FLARE.value = w.storm === 'raging' ? 0.6 + 0.4 * Math.sin(this.viewT * 7) : 0;
     const want = w.storm === 'raging' ? 1 : w.storm === 'gathering' ? 0.35 : 0;
     this.stormVis += (want - this.stormVis) * Math.min(1, dt * 0.8);
     this.flash = Math.max(0, this.flash - dt * 4);
@@ -142,7 +146,8 @@ export class Sky {
         const burning = b.hp < b.def.hp * 0.5 && !swarm;
         // firelight, flickering from one paint to the next (presentation only)
         if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 200 + Math.random() * 55, TORCH, true);
-        if (light >= 1 || swarm) continue;
+        // (a Council work off the grid, Ashlar's blackout above all, has its ley out: no light at all)
+        if (light >= 1 || swarm || !powered(b)) continue;
         const lights = b.built ? (this.g.view?.look(b)?.model.root.userData.lights as BuildingLight[] | undefined) : undefined;
         // neutral ruins and lairs stay dark unless something in them glows
         const own = NIGHT_LIGHT[b.faction] ?? TORCH;

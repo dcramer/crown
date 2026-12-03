@@ -14,7 +14,8 @@ import type { Hero } from '../hero';
 import { Pix, hash2 } from '../Pix';
 import { goldMine, ORE, type Vein } from './neutral';
 import { councilPose } from '../councilUnits';
-import { LIME as KIT_LIME, VERD as KIT_VERD, LEY_WORKS as LEY, INK, SLOT, block, column, core as leyCore, joint as kitJoint, slab, speckle, tone } from '../councilKit';
+import type { View } from '../doll';
+import { LIME as KIT_LIME, VERD as KIT_VERD, BRONZE as KIT_BRONZE, LEY_WORKS as LEY, INK, SLOT, block, column, core as leyCore, joint as kitJoint, slab, speckle, tone } from '../councilKit';
 
 /** Limestone, dark → light: the bible's ramp (councilKit.ts) from its second step, so the units and the works are one stone. */
 const LIME = KIT_LIME.slice(1);
@@ -23,6 +24,18 @@ const VERD = KIT_VERD.slice(1);
 // bronze, saturated enough that weathering keeps it metal (the bible's ramp greys to timber brown in
 // weather.ts) and green enough that the team swap (mw.ts toCyan) leaves it alone
 const BRONZE = [0x4a340c, 0x7a5612, 0xa8761e, 0xd0943a];
+/** A wrought posed in its works: its bronze moved onto the ramp above, which weathering leaves metal (the kit's own
+ * ramp went timber-brown, and a walker's legs sank into the dark of its bay). */
+function posed(k: string, view: View): Pix | null {
+  const p = councilPose(k, view);
+  if (!p) return null;
+  const to = new Map(KIT_BRONZE.map((c, i) => [c, BRONZE[Math.max(0, i - 1)]]));
+  for (let i = 0; i < p.px.length; i++) {
+    const c = to.get(p.px[i] & 0xffffff);
+    if (c !== undefined) p.px[i] = (p.px[i] & ~0xffffff) | c;
+  }
+  return p;
+}
 /** Ley light (the bible's, from its second step, weather-safe): it glows after dusk through lighting.ts LEY_GLOW. */
 const AETH = LEY.slice(1);
 /** The pack's red team ramp (swapped for the owner's colour at bake time). */
@@ -410,7 +423,7 @@ function wrightingFloor(p: Pix, F: number, S: number) {
   // the cradle, and a Mech Mason stood on it (councilUnits.ts: the wrought the floor raises), a chain from the rail
   // to its shoulder
   layer(p, (q) => ashlar(q, 11, F + 33, 18, 5, 4));
-  const mason = councilPose('melee', 'down');
+  const mason = posed('melee', 'down');
   if (mason) layer(p, (q) => q.blit(mason, 20 - (mason.w >> 1), F + 35 - mason.h));
   for (let y = F + 6; y < F + 14; y++) p.set(27, y, y % 2 ? BRONZE[1] : BRONZE[3]);
   // parts in the yard before the floor: a chest-plate and a spare head  // parts in the yard before the floor: a chest-plate and a spare head
@@ -604,6 +617,14 @@ function striderGantry(p: Pix, F: number, S: number) {
   layer(p, (q) => {
     q.rect(32, F + 18, 9, 14, VOID);
     q.ellipse(36.5, F + 18, 4.5, 3, (_x, y) => (y <= F + 18 ? VOID : null));
+    // the walker's bay: an open shed, dark inside, so the stone-and-bronze walker stands out against it
+    // (against the forge-house's own stone it sank into the wall at 1×)
+    // (dark above, behind the pale hull; the back wall's foot lit by the forge, behind the dark legs and their ink)
+    for (let y = F + 13; y < F + 32; y++)
+      for (let x = 9; x < 30; x++) {
+        const lit = y >= F + 22 && !(y >= F + 28 && hash2(x, y, 43) < 0.25);
+        q.set(x, y, lit ? ((y - F) % 4 === 1 || x % 8 === (y - F < 26 ? 3 : 7) ? KIT_LIME[0] : x > 22 && hash2(x, y, 44) < 0.4 ? 0x5a4a36 : KIT_LIME[1]) : VOID);
+      }
   });
   // the fire: tongues licking up out of a bed of coals
   for (let x = 33; x < 40; x++) {
@@ -624,7 +645,7 @@ function striderGantry(p: Pix, F: number, S: number) {
     ashlar(q, 4, F + 40, S - 8, 5, 2);
   });
   // the Mangoose on the yard under the trolley (councilUnits.ts: the walker the gantry raises)
-  const goose = councilPose('cavalry', 'side');
+  const goose = posed('cavalry', 'side');
   let gTop = F + 6;
   if (goose) {
     const gx = 22 - (goose.w >> 1),
@@ -632,7 +653,7 @@ function striderGantry(p: Pix, F: number, S: number) {
     layer(p, (q) => q.blit(goose, gx, gy));
     for (let y = 0; y < goose.h && gTop === F + 6; y++) for (let x = 0; x < goose.w; x++) if (goose.has(x, y)) (gTop = gy + y), (x = goose.w);
   }
-  // the gantry: two stone piers carrying a riveted bronze girder, its trolley over the cab  // the gantry: two stone piers carrying a riveted bronze girder, its trolley over the cab
+  // the gantry: two stone piers carrying a riveted bronze girder, its trolley over the cab
   layer(p, (q) => {
     ashlar(q, 0, F - 12, 6, 57, 3);
     ashlar(q, S - 6, F - 12, 6, 57, 3);
@@ -745,7 +766,7 @@ function kiteLoft(p: Pix, F: number, S: number) {
     q.rect(S / 2 - 9, cy, 18, 2, BRONZE[2]);
     q.rect(S / 2 - 9, cy, 18, 1, BRONZE[3]);
   });
-  const kite = councilPose('air', 'down');
+  const kite = posed('air', 'down');
   if (kite) {
     let low = 0;
     for (let i = 0; i < kite.px.length; i++) if (kite.px[i]) low = Math.floor(i / kite.w);
@@ -1218,7 +1239,7 @@ function colossusSite(p: Pix, F: number, S: number) {
     ashlar(q, 7, F + 32, S - 14, 6, 3);
     band(q, 6, F + 31, S - 12, 2);
   });
-  const col = councilPose('colossus', 'down');
+  const col = posed('colossus', 'down');
   if (col) {
     let low = 0;
     for (let i = 0; i < col.px.length; i++) if (col.px[i]) low = Math.floor(i / col.w);

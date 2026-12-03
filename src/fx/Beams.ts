@@ -39,7 +39,8 @@ varying float vK;
 void main() {
   // dim at the lens, brightening to a hot head at the work
   vec3 c = vT > 0.9 ? uHot : uLine * (0.45 + 0.55 * vT);
-  gl_FragColor = vec4(c * (0.7 + 0.3 * vK), 1.0);
+  // (laid over, premultiplied, not added: added, the beam vanished on snow)
+  gl_FragColor = vec4(c * (0.7 + 0.3 * vK), 0.85);
 }`;
 
 export class Beams {
@@ -53,7 +54,9 @@ export class Beams {
       transparent: true,
       depthTest: false,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
     });
     this.batch = new QuadBatch(scene, mat, [
       ['aFrom', 3],
@@ -69,8 +72,11 @@ export class Beams {
     for (const p of g.players) {
       if (p.faction !== 'well') continue;
       for (const u of p.units) {
-        if (u.dead || u.hidden || u.anim.work < 0 || !g.isVisible(u)) continue;
+        if (u.dead) continue;
         const o = u.order;
+        // the first Ingeneer on a site works from inside it, hidden: its beam rises from the site's front edge
+        const inside = u.hidden && o.type === 'build';
+        if (!inside && (u.hidden || u.anim.work < 0 || !g.isVisible(u))) continue;
         let x: number, z: number, y: number, reach: number;
         if (o.type === 'build') {
           const size = BUILDINGS[o.key].size;
@@ -85,12 +91,20 @@ export class Beams {
           y = 0.6;
           reach = e.kind === 'building' ? (e as { size: number }).size * TILE * 0.35 : 0.2;
         } else continue;
+        if (inside && !g.fog.isVisible(x, z)) continue;
         // the head sweeps over the work, each Ingeneer on its own phase
         const ph = t * 1.3 + u.id * 1.7;
         const i = b.next() * 7;
-        b.d[i] = u.pos.x;
-        b.d[i + 1] = u.pos.y + 0.95;
-        b.d[i + 2] = u.pos.z;
+        if (inside) {
+          // (on the front edge, off to one side, so it reads as a crew at work and not a lamp in the middle)
+          b.d[i] = x - reach * 0.85;
+          b.d[i + 1] = 0.3;
+          b.d[i + 2] = z + reach * 1.43;
+        } else {
+          b.d[i] = u.pos.x;
+          b.d[i + 1] = u.pos.y + 0.95;
+          b.d[i + 2] = u.pos.z;
+        }
         b.d[i + 3] = x + Math.sin(ph) * reach;
         b.d[i + 4] = y + (Math.sin(ph * 1.9) * 0.5 + 0.5) * 0.6;
         b.d[i + 5] = z + Math.cos(ph * 0.7) * reach * 0.5;

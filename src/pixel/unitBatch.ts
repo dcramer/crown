@@ -27,6 +27,8 @@ export interface BatchSheet {
   rows: number;
   ax: number;
   ay: number;
+  /** Drawn with the Council's ley slots (councilUnits.ts): they glow after dusk and flare under Overcharge. */
+  ley?: boolean;
 }
 
 /** One unit's sprite: where it stands, which cell of its sheet it shows, and how. */
@@ -111,6 +113,8 @@ const nightU = {
     return nightOf();
   },
 };
+/** The Council's Overcharge, 0..1 and pulsing (render/Sky.ts): their wrought's ley slots flare. */
+export const LEY_FLARE = { value: 0 };
 export function setUnitLight(t: THREE.Texture | null, night: () => number) {
   lightU.value = t;
   nightOf = night;
@@ -212,6 +216,8 @@ uniform float uXray;
 uniform float uNightW;
 uniform float uAir;
 uniform float uLarge;
+uniform float uLey;
+uniform float uFlare;
 uniform vec3 uTeam;
 uniform float uTeamOn;
 varying vec2 vMapUv;
@@ -283,6 +289,13 @@ void main() {
   // (halfway, keeping the sprite's own values under it: a full flash made a boxy Marauder a blank pale
   // panel for a frame, which read as a rendering fault at night)
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.84, 0.78) / 1.08, vFlash * 0.5);
+  // the Council's ley slots: their sea-green (and nothing a side's teal or green can be) burns up to a bright,
+  // saturated ley that the screen grade keeps as light, after dusk and under Overcharge
+  if (uLey > 0.5 && vDead == 0.0) {
+    vec3 d = diffuseColor.rgb;
+    if (d.g > 0.6 && d.g > d.r + 0.2 && d.b > d.r + 0.1 && d.b < d.g - 0.08)
+      diffuseColor.rgb = mix(d, mix(vec3(0.42, 1.0, 0.76), vec3(0.8, 1.0, 0.92), uFlare * 0.6), max(uNightW * 0.7, uFlare));
+  }
   // at night the living lift a step before the screen grade darkens them with the ground: graded
   // as hard as the earth, a Marauder, a Spearhurler and a Hexer were one black shape inside a team rim
   // (darks and mids only: lifted too, bright mail highlights went to beige-and-black speckle in a crowd)
@@ -313,6 +326,11 @@ void main() {
   // cloth and ring, but through the night grade the cloth sank and both armies went grey
   vec2 ts = 1.0 / vec2(textureSize(map, 0));
   vec2 st = vec2(sign(dFdx(vMapUv.x)), sign(dFdy(vMapUv.y)));
+  // Overcharge: the wrought's outline crackles with ley, pulsing with the storm (render/Sky.ts drives uFlare)
+  if (uLey > 0.5 && uFlare > 0.0 && vDead == 0.0) {
+    bool edge = texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(ts.x * st.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
+    if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 1.0, 0.82), 0.55 * uFlare);
+  }
   if (uTeamOn > 0.5 && uNightW > 0.0 && vDead == 0.0) {
     // the team's own cloth lifted by hue, not value: a pixel whose colour leans the same way as the
     // team colour, and well saturated, brightens toward it (the night grade left Tuskborn red brown-grey)
@@ -433,6 +451,8 @@ export class UnitSprites {
           uTeamOn: { value: tc ? 1 : 0 },
           uAir: { value: mode === Mode.Air ? 1 : 0 },
           uLarge: { value: sh.fw >= 34 ? 1 : 0 },
+          uLey: { value: sh.ley ? 1 : 0 },
+          uFlare: LEY_FLARE,
         },
         transparent: true,
         // the fallen lie under every living unit, a flyer's too (a downed flyer drawn in the air pass lay over the
