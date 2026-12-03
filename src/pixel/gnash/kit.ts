@@ -17,6 +17,12 @@ export { ball, column, slab, bar, speckle, tone } from '../frames/kit';
 /** Units ink with the doll kit's black (mwUnits' outline pass keys on it). */
 export const UNIT_INK = 0x171717;
 export const TEAM: Ramp = TEAM_KEY;
+/**
+ * The team ramp without its darkest and lightest steps: a Gnash man's dye sits darker than the bone, fur and bronze beside it, so
+ * it marks him without being the lightest thing on him (the pale steps made each man's trim the brightest thing in a
+ * packed line, and the line one red field).
+ */
+export const DYE: Ramp = TEAM_KEY.slice(1, 5);
 
 /** Soot-black hide and tarred timber: the people's black. */
 export const SOOT = [0x181412, 0x2a201c, 0x3c302a, 0x524238, 0x6a5848];
