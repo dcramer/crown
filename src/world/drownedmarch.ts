@@ -47,7 +47,7 @@ const DROWNED_MARCH: DuelSpec = {
     [40, 92, 4],
     [166, 214, 5],
   ],
-  seats: [{ start: [34, 212], vein: [37, 202], ley: [22, 198], village: [50, 196] }],
+  seats: [{ start: [34, 212], vein: [37, 202], ley: [22, 198], seam: [54, 204] }],
   plateaus: [],
   classic: {
     mines: [
