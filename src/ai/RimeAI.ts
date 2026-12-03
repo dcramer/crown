@@ -188,7 +188,43 @@ export class RimePlan extends Plan {
     }
     this.storm(this.core.hall());
     this.hand(this.core.enemyBase());
+    this.crawl();
     if (spells) this.spells();
+  }
+
+  /** Where the Colony on its claws is bound, if one is. */
+  private crawlTo: Pt | null = null;
+
+  /**
+   * A Maw under attack with no Shrunken Colony beside it calls the nearest quiet one over: it uproots, crawls,
+   * and roots again beside the Maw. One at a time.
+   */
+  private crawl() {
+    const g = this.g,
+      p = this.p;
+    const w = p.units.find((u) => !u.dead && g.companies.cargo(u) === 'tower');
+    if (w) {
+      const hall = this.core.hall();
+      const at = this.crawlTo ?? (hall ? { x: hall.cx, z: hall.cz } : w.pos);
+      const s = w.moving ? null : this.core.findSpot('tower', at.x, at.z, 1, 8);
+      if (s) g.apply(p.team, { k: 'unpack', u: [w.id], tx: s[0], tz: s[1] });
+      return;
+    }
+    // (still pulling itself up, or rooting again)
+    if (p.buildings.some((b) => !b.dead && b.key === 'tower' && (b.packAt >= 0 || g.companies.settingUp(b)))) return;
+    this.crawlTo = null;
+    const colonies = p.buildings.filter((b) => b.built && !b.dead && b.key === 'tower');
+    for (const m of this.maws()) {
+      const at = { x: m.cx, z: m.cz };
+      if (this.foes(at, 14 * TILE, p.team) < 3 || colonies.some((c) => c.distTo(at.x, at.z) < 12 * TILE)) continue;
+      const c = colonies
+        .filter((c) => c.distTo(at.x, at.z) < 50 * TILE && !g.companies.packError(c) && this.foes({ x: c.cx, z: c.cz }, 12 * TILE, p.team) === 0)
+        .sort((a, b) => a.distTo(at.x, at.z) - b.distTo(at.x, at.z))[0];
+      if (!c) continue;
+      g.apply(p.team, { k: 'pack', b: c.id });
+      this.crawlTo = at;
+      return;
+    }
   }
 
   /**

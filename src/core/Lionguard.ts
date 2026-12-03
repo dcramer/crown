@@ -20,6 +20,7 @@ const USE = {
   assist: defineUsage({ id: 'sites.assisted', about: 'Ingeneer-seconds spent assisting a site', people: 'well', min: 20, after: 12 }),
   colossus: defineUsage({ id: 'colossus.laid', about: 'Galvanic Colossi laid out', people: 'well', min: 0.1, after: 30 }),
   longbow: defineUsage({ id: 'longbows.trained', about: 'Longbowmen trained at a Castle', people: 'crown', min: 1, after: 25 }),
+  claws: defineUsage({ id: 'claws.crushed', about: 'foes the Colossus’s tractor claws lifted and crushed', people: 'well', min: 0.1, after: 30 }),
 };
 
 /** A Longbowman stepped out of a Castle. */
@@ -208,9 +209,29 @@ const GALLERY = { seats: 6, reach: 1, every: 1.25 };
 const volleys = new WeakMap<Unit, number>();
 const loose = new Vec3();
 
-/** Those who fight beside the Colossus mend; walls it walks into fall; its gallery of longbowmen shoots. */
+/** The tractor claws: every few seconds the Colossus lifts one foe lighter than `hp` within `reach` tiles and crushes it. */
+export const CLAWS = { every: 4, hp: 300, reach: 3 };
+const clawed = new WeakMap<Unit, number>();
+const light = (e: Entity) => e.kind === 'unit' && e.hp < CLAWS.hp;
+/** Its ley core's cyan (Well.ts AETHER, which this module can't import: Well imports the entities). */
+const CLAW_GLOW: [number, number, number] = [1.1, 4.2, 4.6];
+
+/** Those who fight beside the Colossus mend; walls it walks into fall; its claws crush; its gallery of longbowmen shoots. */
 export function colossusTick(u: Unit, dt: number) {
   const g = u.game;
+  if (g.time >= (clawed.get(u) ?? 0)) {
+    const t = g.findTarget(u, CLAWS.reach * TILE + u.radius, false, true, undefined, light);
+    if (t) {
+      clawed.set(u, g.time + CLAWS.every);
+      if (g.isVisible(t)) {
+        loose.set(t.pos.x, t.pos.y + 1.5, t.pos.z);
+        g.fx.magicBurst(loose, CLAW_GLOW, 6);
+        g.sound.play('hammer', t.pos);
+      }
+      t.damage(t.hp + 1, u);
+      count(g, u.team, USE.claws);
+    }
+  }
   // walls are pebbles to it, its own included
   for (const e of g.spatial.near(u.pos.x, u.pos.z, u.radius + 2 * TILE)) {
     if (e.kind !== 'building' || e.dead || (e as Building).key !== 'wall' || e.distTo(u.pos.x, u.pos.z) > u.radius + 0.6) continue;

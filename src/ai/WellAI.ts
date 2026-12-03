@@ -5,7 +5,7 @@
  * fights, a few heavy wrought that wait at home for a ley storm and strike in it, Ashlar kept home building
  * (and re-woken when she falls), and the Undrunk warding, siphoning and pulling foes into a knot.
  */
-import { buildingDef, isSeat, NEUTRAL, type BuildingKey, type UnitKey } from '../core/defs';
+import { buildingDef, isSeat, NEUTRAL, RESEARCH, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Team } from '../core/defs';
 import type { Building } from '../entities/Building';
@@ -57,6 +57,7 @@ export class WellPlan extends Plan {
     const hall = this.core.hall();
     if (!hall) return;
     this.refine();
+    this.mark();
     this.extendGrid(hall);
     this.assist();
     this.mend(hall);
@@ -78,6 +79,14 @@ export class WellPlan extends Plan {
     const surplus = this.core.canSpend({ gold: 600, oil: 0 });
     for (const b of p.buildings)
       if (!b.dead && b.built && (b.key === 'leywell' || isSeat(b.key)) && isRefining(b) !== surplus) this.g.apply(p.team, { k: 'refine', b: b.id, on: surplus ? 1 : 0 });
+  }
+
+  /** An Exactor with a long vein ahead goes to Mark II once a Wellhouse Mark II stands. */
+  private mark() {
+    const p = this.p,
+      r = RESEARCH.exactor2;
+    if (!p.meets(r.requires) || !this.core.canSpend(r.cost)) return;
+    p.buildings.find((b) => !b.dead && b.built && b.key === 'mineworks' && !b.mark2 && !b.queue.length && b.gold > 8000)?.enqueue('research', 'exactor2');
   }
 
   private ashlar() {
