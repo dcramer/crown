@@ -5,6 +5,7 @@
  * the front spire, and has its Whitesingers drain, blind and split the sky over the foe.
  */
 import { RIME } from '../core/Rime';
+import { SWARM } from '../core/Swarm';
 import { isSeat, MORPHS, NEUTRAL, SPELLS, buildingDef, unitDef, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
@@ -251,9 +252,9 @@ export class RimePlan extends Plan {
       }
       if (u.key !== 'caster') continue;
       const foe = g.findTarget(u, 8 * TILE, true, true);
-      // out of aether and out of the fight: a Rimeling beside it goes back into the swarm
-      if (!foe && u.mana < cost('stealwarmth')) {
-        const ling = p.units.find((x) => x.key === 'melee' && !x.dead && !x.hidden && x.distTo(u.pos.x, u.pos.z) < 2 * TILE);
+      // out of the fight with room for a meal, and Rimelings to spare: one beside it goes back into the swarm
+      if (!foe && u.mana <= u.maxMana - SWARM.consume && this.count('melee') > 8) {
+        const ling = p.units.find((x) => x.key === 'melee' && !x.dead && !x.hidden && x.distTo(u.pos.x, u.pos.z) < 4 * TILE);
         if (ling) u.command({ type: 'cast', spell: 'consume', target: ling });
         continue;
       }

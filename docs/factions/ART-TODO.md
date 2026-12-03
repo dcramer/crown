@@ -17,5 +17,6 @@ Stand-ins:
 - **Brineling** (`sapper`): the Cold Seed carrier. Wants a round rolling brine-ball.
 - **Defroster** (`caster`), **Mutelisk** (`air`), **Glacialisk** (`wearer`): the Whitesinger, the Rime Wraith, the Wearer.
 - **Oversneer**: the Overlorn, unchanged. Wants a mark that it detects.
-- **Effects:** a burrow mound and dust; Spawn Larvae's burst; the Lurcher's spines (ice motes along the line today).
-- **Icons:** `larvae`, `spawnlarvae`, `morph` and `burrow` command glyphs are quick SVGs in `src/ui/icons.ts`.
+- **Rime Tumour** (`tumour`): an Ice Wall post (`mwBuildings.ts`). Wants a pale growth on the frost, small and a little alive.
+- **Effects:** a burrow mound and dust; the Mutelisk's leaping blow (ice motes at each foe today); Consume; Spawn Larvae's burst; the Lurcher's spines (ice motes along the line today).
+- **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` command glyphs are quick SVGs in `src/ui/icons.ts`.

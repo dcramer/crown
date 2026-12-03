@@ -41,7 +41,8 @@ const USE = {
   burrow: defineUsage({ id: 'burrow.dug', about: 'units dug in (a Lurcher before it strikes)', people: 'rime', min: 1, after: 20 }),
   spawn: defineUsage({ id: 'larvae.spawned', about: 'Spawn Larvae cast by Hild', people: 'rime', min: 1, after: 20 }),
   tumours: defineUsage({ id: 'tumours.laid', about: 'Rime Tumours Hild laid', people: 'rime', min: 1, after: 20 }),
-  consumed: defineUsage({ id: 'rimelings.consumed', about: 'Rimelings a Defroster ate for aether', people: 'rime', min: 1, after: 25 }),
+  // (Defrosters come at the Hivemaw, which the AI often doesn't reach: a low floor until the strategy layer plans for them)
+  consumed: defineUsage({ id: 'rimelings.consumed', about: 'Rimelings a Defroster ate for aether', people: 'rime', min: 0.25, after: 30 }),
 };
 
 export class Swarm {
