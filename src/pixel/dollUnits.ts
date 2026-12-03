@@ -58,6 +58,11 @@ export interface FigureSpec {
    * is held out wide on the far side and drawn to the ear (`heaveUp`): at rest's place the back hid the swing.
    */
   overhead?: boolean;
+  /**
+   * Head-on and from behind, the weapon in the other hand (the figure laid out mirrored before it's shaded, so the
+   * light still falls from the upper left): a load held clear of the side every bow is on.
+   */
+  offHand?: boolean;
 }
 
 /** Infantry cell. */
@@ -224,6 +229,10 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   if (s.pack && view === 'up') d.put(s.pack.up, cx, torsoY, m, 6);
   if (load && view === 'up') d.put(load, cx + 1, torsoY + 1, m, 8);
   if (load && view === 'side') d.put(load, cx - 3, torsoY + 1, m, 8);
+  if (s.offHand && view !== 'side') {
+    const c = d.cells.slice();
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) d.cells[y * size + x] = c[y * size + size - 1 - x];
+  }
   const out = d.render({ volume: true });
   // (inked like the rest, a ring this small closed into a striped cap: the Whitesinger's halo read as a hat)
   if (s.halo) {
@@ -504,6 +513,9 @@ export const SAPPER: FigureSpec = {
   build: 'stout',
   overhead: true,
   squat: true,
+  // (the keg on the side away from the bows: on theirs, head-on and from behind, keg and bow lay in one place and
+  // a squat Sapper hid inside an Archer's outline)
+  offHand: true,
   // a pale keg with a bright steel band and a burning fuse (fire may be saturated): a brown keg on brown
   // leather vanished, and he read as a serf
   // (the keg dark staved oak, its steel hoops bright: pale with a team band it was a blue and white bundle, and
@@ -531,9 +543,11 @@ export const SAPPER: FigureSpec = {
     // (held out at his side, clear of the body: hugged to the chest it read as a sack)
     // (a barrel's outline: bulging between two dark iron hoops near its ends, on lighter oak; steel hoops on dark
     // oak in alternate rows shaded to one grey lump, a bowl or an anvil in blind tests)
-    P(5, 9, '...f...', '...f...', '...g...', '.vvvvv.', '.uuuuu.', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', '.uuuuu.', '.vvvvv.', '...s...'),
-    P(5, 9, '....f..', '...ff..', '...g...', '.vvvvv.', '.uuuuu.', 'vvvvvvv', 'vvvvvvv', 'vvvvvvv', '.uuuuu.', '.vvvvv.', '...s...'),
-    P(1, 3, '.vvvvvv..', 'vuvvvuv..', 'vuvvvuvff', 'vuvvvuv..', '.vvvvvv..'),
+    // (a keg broader than a shield, held well out: at a shield's size it sat where the Man-at-Arms' shield does and the
+    // squat Sapper hid inside his outline)
+    P(7, 10, '....f....', '....f....', '....g....', '..vvvvv..', '.uuuuuuu.', 'vvvvvvvvv', 'vvvvvvvvv', 'vvvvvvvvv', 'vvvvvvvvv', '.uuuuuuu.', '..vvvvv..', '....s....'),
+    P(7, 10, '.....f...', '....ff...', '....g....', '..vvvvv..', '.uuuuuuu.', 'vvvvvvvvv', 'vvvvvvvvv', 'vvvvvvvvv', 'vvvvvvvvv', '.uuuuuuu.', '..vvvvv..', '....s....'),
+    P(1, 3, '.vvvvvvv...', 'vuvvvvvuv..', 'vuvvvvvuvff', 'vuvvvvvuv..', 'vuvvvvvuv..', '.vvvvvvv...'),
   ],
   // (one keg, in hand: with a second slung on his back, the two grey lumps read as axe heads or pauldrons)
 };

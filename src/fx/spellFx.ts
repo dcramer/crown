@@ -22,7 +22,7 @@ import { AtlasSprites, RAMP, atlasTexture, type Ramp } from './AtlasSprites';
 
 // ---- the peoples' magic light (rim, lo, mid, hi, heart) --------------------------------------------------------
 
-const RAMPS = {
+export const RAMPS = {
   holy: [0x5a4214, 0x8a6420, 0xc49a38, 0xf0d070, 0xfff6d8],
   bitter: [0x1e3a16, 0x2e5a22, 0x4e8a34, 0x7cc04a, 0xd8f8a0],
   blood: [0x3a0a08, 0x6e0e0c, 0xa82a14, 0xe0641e, 0xffc070],
@@ -33,8 +33,8 @@ const RAMPS = {
   fire: [0x4a1208, 0xa82a14, 0xe0641e, 0xffb84a, 0xffeab0],
   frost: [0x2a3a58, 0x4a6488, 0x7a9cc4, 0xb4d0ea, 0xf0f8ff],
 } satisfies Record<string, Ramp>;
-type RampKey = keyof typeof RAMPS;
-const RAMP_KEYS = Object.keys(RAMPS) as RampKey[];
+export type RampKey = keyof typeof RAMPS;
+export const RAMP_KEYS = Object.keys(RAMPS) as RampKey[];
 const pal = (k: RampKey) => RAMP_KEYS.indexOf(k);
 
 // literal colours: bark, ice, ink, wax
@@ -51,7 +51,7 @@ const C = 40,
 const CASTS = ['halo', 'arc', 'moonfall', 'beam', 'welling', 'coin'] as const;
 const HITS = ['sun', 'shards', 'burst', 'moon', 'roots', 'slot', 'maw', 'glint', 'seal'] as const;
 type Cast = (typeof CASTS)[number];
-type Hit = (typeof HITS)[number];
+export type Hit = (typeof HITS)[number];
 const ROWS = CASTS.length + HITS.length;
 
 const r = RAMP;
@@ -625,6 +625,16 @@ export class SpellFx {
     if (L.hit) this.sprites.spawn(CASTS.length + HITS.indexOf(L.hit), FRAMES, at.x, at.y, at.z + 0.07, 0.55, 0, true, p);
     const R = (SPELLS[spell].radius ?? L.r ?? 1) * TILE;
     this.rings.add(at.x, ground(at.x, at.z) + 0.05, at.z, L.pull ? -R : R, L.ring, p, R > 6 ? 1.6 : 1.1);
+  }
+
+  /** One impact of the atlas (`hit`) in a ramp, its middle at `at`. */
+  impact(hit: Hit, ramp: RampKey, x: number, y: number, z: number) {
+    this.sprites.spawn(CASTS.length + HITS.indexOf(hit), FRAMES, x, y, z, 0.55, 0, true, pal(ramp));
+  }
+
+  /** A ring on the ground in a people's style and a ramp, `radius` world units across, for `life` seconds. */
+  ring(x: number, y: number, z: number, radius: number, f: Faction, ramp: RampKey, life: number) {
+    this.rings.add(x, y, z, radius, RING[f], pal(ramp), life);
   }
 
   /** A shock ring in a people's light (or fire), `size` world units across at its widest. */

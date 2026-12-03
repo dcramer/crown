@@ -431,7 +431,9 @@ export function callStorm(g: Game, caster: Unit) {
   if (!c) calls.set(g, (c = []));
   c[team] = g.time;
   caster.aimPoint(tmp);
-  if (g.isVisible(caster)) g.fx.magicBurst(tmp, AETHER, 30);
+  if (!g.isVisible(caster)) return;
+  g.fx.magicBurst(tmp, AETHER, 30);
+  g.fx.stormCalled(tmp);
 }
 
 /** Cisterns and Wellhouses set to refine (the `refine` command; Fabricate): gold in, aether out, every economy tick. */
