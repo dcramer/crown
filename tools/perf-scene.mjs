@@ -8,7 +8,7 @@
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
  *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--uncapped] [--swiftshader]
- *     [--startup] [--json] [--min-fps n] [--max-draws n]
+ *     [--startup] [--json] [--min-fps n] [--max-draws n] [--fa crown,horn]
  *
  * Without --url it serves dist/ (run `npm run build` first). Give two urls (a production build of each side:
  * `npx vite preview --port …`) for an A/B: runs alternate between them, so whatever else loads the machine falls
@@ -35,6 +35,8 @@ const runs = Number(flag('--runs', 1));
 const secs = Number(flag('--secs', 12));
 const units = Number(flag('--units', 600));
 const map = flag('--map', 'vale');
+// --fa a,b: the two peoples fighting (a people's art on the hot path is measured in its own fight)
+const [fa, fb] = flag('--fa', 'crown,horn').split(',');
 const [vw, vh] = flag('--size', '1920x1080').split('x').map(Number);
 const scale = Number(flag('--scale', 0));
 const uncapped = args.includes('--uncapped');
@@ -49,7 +51,7 @@ const browser = await chromium.launch({ executablePath: browserPath(), args: [..
 async function measure(base) {
   const page = await browser.newPage({ viewport: { width: vw, height: vh } });
   page.on('pageerror', (e) => console.error(`[pageerror] ${e.message}`));
-  await page.goto(`${base}/?play=1&f=crown&e=horn&d=normal&spectate=1&map=${map}&seed=4242`);
+  await page.goto(`${base}/?play=1&f=${fa}&e=${fb}&d=normal&spectate=1&map=${map}&seed=4242`);
   await page.waitForFunction(() => window.game?.hud && window.game.frameNo > 0, null, { timeout: 120000, polling: 50 });
   // the whole map painted now, rather than waiting on the background painter (minutes on CI's software GL)
   await page.evaluate(() => window.game.terrain.paintAll());

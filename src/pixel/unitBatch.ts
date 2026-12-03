@@ -222,6 +222,18 @@ varying float vFlash;
 varying float vDead;
 void main() {
   vec4 texel = texture2D(map, vMapUv);
+  // Shademeld seen by its owner (opacity 0.78, render/Looks.ts): a faint lavender rim round the hidden Night Elm, a
+  // shimmer of its own rather than a fade alone (ART-BIBLE §3)
+  if (vOpacity > 0.7 && vOpacity < 0.79 && vDead == 0.0) {
+    if (texel.a < 0.5) {
+      vec2 t = 1.0 / vec2(textureSize(map, 0));
+      float a = max(max(texture2D(map, vMapUv + vec2(t.x, 0.0)).a, texture2D(map, vMapUv - vec2(t.x, 0.0)).a), max(texture2D(map, vMapUv + vec2(0.0, t.y)).a, texture2D(map, vMapUv - vec2(0.0, t.y)).a));
+      if (a < 0.5) discard;
+      gl_FragColor = vec4(0.62, 0.54, 0.86, 1.0);
+      return;
+    }
+    texel.rgb = mix(texel.rgb, vec3(0.30, 0.26, 0.46), 0.35);
+  }
   // a flyer's halo: a dark band just outside its silhouette, so over a melee its outline holds against what is
   // under it (flyers over siege and riders read as one pile in every night battle review), stronger at night.
   // Drawn by the flyer's own quad, so a flyer in front rings itself off the one behind it too (in a pass under
