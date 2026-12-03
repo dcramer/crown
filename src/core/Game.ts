@@ -32,7 +32,7 @@ import { applyCommand, type Command } from './Commands';
 import { shademeld } from './Wild';
 import { Elms } from './Elms';
 import { drawGold, veinGolds } from './Veins';
-import { MARK2, canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
+import { MARK2, canPower, leyPay, powerChanged, powered, refine, shatter, wakeAshlar } from './Well';
 import { relicHash, relicIncome, relicsTick, seedRelics } from './Relics';
 import { wonderAllowed, wonderHash, wonderStood, wonderWinner } from './Wonder';
 import { Flow } from './Flow';
@@ -576,13 +576,17 @@ export class Game {
     const near = (u.inWoods || shademeld(u) ? 1.6 : NIGHT_SPOTTED) * TILE;
     for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
       if (!this.allied(e.team, team) || e.dead) continue;
-      const det = e instanceof Unit ? (!!e.def.detector || e.seer) && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
+      const det = e instanceof Unit ? (!!e.def.detector || e.seer) && !e.hidden : e instanceof Building && this.watching(e);
       const d = e.distTo(u.pos.x, u.pos.z);
       if (det && d <= e.sight * TILE) return true;
       // someone hiding is found by a foe who walks up to them
       if (hid && !u.burrowed && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= near) return true;
     }
     return false;
+  }
+  /** A detector building on watch: finished, rooted (not packing up or crawling) and with its side's power on. */
+  private watching(b: Building) {
+    return !!b.def.detector && b.built && b.packAt < 0 && powered(b) && !(b.faction === 'horn' && this.gnash.short(b.team as Team));
   }
   /** Hidden from enemy eyes: a forest walker under the trees, a Tuskborn in the dark (Unit.concealed). */
   private veiled(e: Entity): e is Unit {

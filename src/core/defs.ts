@@ -364,6 +364,8 @@ export interface BuildingDef {
   pickup?: 'crate' | 'relic';
   /** A monster lair: hostile to every player, drops a relic when razed. */
   monster?: boolean;
+  /** Sees what hides within its sight while it stands rooted and its side's power is on (Game.detected). */
+  detector?: boolean;
   tier?: number;
   weapon?: { basic: number; piercing: number; range: number; cooldown: number; projectile: ProjectileKind; hitsAir: boolean; splash?: number; kind: DamageKind };
   buildable: boolean;
@@ -526,6 +528,8 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
     cavalry: { speed: 1.95 },
     // the Trebuchet: unpacks before it throws, outranges every tower, and wants the Castle Age
     siege: { speed: 0.65, range: 11, minRange: 3, unlimber: 4, requires: ['keep', 'smith'] },
+    // the Empire has no air (decision 17): its towers are its eyes
+    scout: { detector: false },
   },
   // The Tuskborn: quick to raise, short spears that hit hard, heavier boars; frailer bodies (docs/factions/tuskborn.md)
   horn: {
@@ -607,7 +611,10 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
     // the Monastery comes with the Castle Age, and teaches its Monks Shepherding (Sun's Mercy is the Paladin Order's)
     arcane: { requires: ['keep'], researches: ['spell3'] },
     smith: { requires: ['feudal'] },
-    tower: { requires: ['feudal'] },
+    // the Watch, Guard and Bombard towers see what hides: the Empire's detectors
+    tower: { requires: ['feudal'], detector: true },
+    guardtower: { detector: true },
+    cannontower: { detector: true },
     wall: { hp: 90 },
   },
   // The Brotherhood of the Gnash (Gnash.ts): the Construction Yurt builds everything from its sidebar, Power Drums feed the
@@ -620,6 +627,8 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
     castle: { trains: ['worker', 'oldtusk'] },
     mineworks: { cost: C(300), time: 12, hp: 500, yields: undefined, crew: undefined, crewYield: undefined },
     refinery: { size: 3, hp: 900, cost: C(1400), time: 40 * T, sight: 4, requires: [], trains: ['hogvester'], researches: ['bitterblood'], placement: 'land' },
+    // the Lookout sees what hides (the Coil and the Obelisk don't)
+    tower: { detector: true },
     // the Tusla Coil and the Obelisk of Night go up whole from the sidebar, and draw power
     cannontower: { cost: C(1500, 0, 50), time: 40 * T, requires: ['barracks'], buildable: true, weapon: W(12, 10, 6, 2.2, 'none', false, undefined, 'ley') },
     guardtower: { cost: C(1600, 0, 100), time: 45 * T, sight: 10, requires: ['keep'], buildable: true, weapon: W(60, 20, 8, 3.5, 'bolt', false, undefined, 'ley') },
@@ -676,7 +685,8 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
     aviary: { trains: undefined },
     workshop: { trains: undefined },
     // the Rime Spire: spreads rime and fires a chilling bolt (no upgrades)
-    tower: { hp: 300, armor: 15, cost: C(750), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(6, 8, 6, 1.6, 'bolt', true, undefined, 'ley') },
+    // the Shrunken Colony sees what hides while rooted
+    tower: { hp: 300, armor: 15, cost: C(750), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(6, 8, 6, 1.6, 'bolt', true, undefined, 'ley'), detector: true },
     // the Ice Wall: cheap, and it weeps in a ley storm
     wall: { cost: C(40), time: 4 * T },
   },
