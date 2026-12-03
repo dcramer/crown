@@ -8,7 +8,7 @@
 import type { UnitKey } from '../../core/defs';
 import { Pix, hash2 } from '../Pix';
 import type { Ramp } from '../palette';
-import { BITTER, BOAR, BONE, BRONZE, DEAD, FIRE, GREY, HIDE, HOLLOW, SKIN, SOOT, STONE, STRAP, TEAM, UNIT_INK, ball, column, shard, slab, tone, tusk } from './kit';
+import { BITTER, BOAR, BONE, BRONZE, DEAD, FIRE, FUR, GREY, HIDE, HOLLOW, SKIN, SOOT, STONE, STRAP, TEAM, UNIT_INK, ball, column, shard, slab, tone, tusk } from './kit';
 
 const S = 32;
 const r = Math.round;
@@ -40,8 +40,8 @@ function torso(l: Pix, cx: number, top: number, half: number, c: Ramp) {
   }
 }
 
-/** The team hide across the shoulders: a mantle with a ragged hem, lit like the shoulders under it. */
-function mantle(l: Pix, cx: number, top: number, half: number, deep: number, seed = 1) {
+/** The team hide (or a pelt, in `R`) across the shoulders: a mantle with a ragged hem, lit like the shoulders under it. */
+function mantle(l: Pix, cx: number, top: number, half: number, deep: number, seed = 1, R: Ramp = TEAM) {
   for (let y = top - 1; y < S; y++) {
     const t = y - top + 1;
     const w = half * Math.min(1, 0.5 + t * 0.17) + 0.6;
@@ -50,7 +50,7 @@ function mantle(l: Pix, cx: number, top: number, half: number, deep: number, see
       // the hem dips at the middle and frays
       const hem = deep - Math.abs(nx) * 2.5 + ((x * 7 + seed) % 3 === 0 ? 1 : 0);
       if (t > hem + Math.abs(nx) * 3) continue;
-      l.set(x, y, tone(TEAM, 0.7 - nx * 0.3 - t * 0.03 + (t < 2 ? 0.08 : 0), x, y));
+      l.set(x, y, tone(R, 0.7 - nx * 0.3 - t * 0.03 + (t < 2 ? 0.08 : 0), x, y));
     }
   }
 }
@@ -446,7 +446,8 @@ const PAINT: Partial<Record<UnitKey, (p: Pix) => void>> = {
     const cx = 17,
       ey = 13;
     part(p, (l) => torso(l, cx, 21, 14, COAT));
-    part(p, (l) => mantle(l, cx, 21, 14, 5, 3));
+    // (the wolf pelt, as on the field; his side is the band on the tube)
+    part(p, (l) => mantle(l, cx, 21, 14, 5, 3, FUR));
     face(p, cx, ey, { gear: 'cap', sk: SKIN, tusks: 'full' });
     part(p, (l) => {
       // the tube, foreshortened: its band and the bell mouth
@@ -457,8 +458,7 @@ const PAINT: Partial<Record<UnitKey, (p: Pix) => void>> = {
     part(p, (l) => {
       l.rect(9, 25, 4, 7, BRONZE[2]);
       l.line(9, 25, 9, 31, BRONZE[4]);
-      l.rect(9, 27, 4, 1, BITTER[3]);
-      l.set(9, 27, BITTER[4]);
+      l.rect(9, 27, 4, 3, (x) => TEAM[x === 9 ? 4 : x === 12 ? 2 : 3]);
       fist(l, 11, 25);
     });
   },
