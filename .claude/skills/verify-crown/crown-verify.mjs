@@ -206,6 +206,7 @@ const WALLS = [
   ['Night Elms', 'Bramble Hedge', 'Advanced'],
   ['Council', 'Coping Wall', 'Basic'],
   ['Rimeswarm', 'Ice Wall', 'Basic'],
+  ['Company', 'Pavise', 'Basic'],
 ];
 const WALL_RUN = 8;
 

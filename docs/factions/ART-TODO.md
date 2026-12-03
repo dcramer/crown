@@ -10,12 +10,12 @@ Drawn in the art pass (2026-12-02), to ART-BIBLE §1 with `src/pixel/rimeKit.ts`
 - their hurt (`src/pixel/rimeWounds.ts`, hooked from `sprites.ts`): cracked plates weeping ichor and violet, then torn sinew and bites out of the crown. A hurt swarm building bleeds and steams rather than burning, and throws no firelight or lamplight pools (`Looks.ts`, `Sky.ts`);
 - the crawling Shrunken Colony (`camp`): `src/pixel/rimeColony.ts`, a plated bulb on six crab-splayed ice claws;
 - larvae (banded grubs) on the Maw's throat lip, and the cocoon (a plated shell with a violet heart): `src/fx/Brood.ts`, three instanced draws;
-- the frost crust (`src/render/RimeOverlay.ts`) reads on the Winterfold's snow now: greyer, with dark veins and a darker ragged rim.
+- the frost crust (`src/render/RimeOverlay.ts`) reads on the Winterfold's snow now: greyer, with dark veins and a darker ragged rim;
+- polish (2026-12-02, [docs/art/production/rimeswarm/buildings/polish/](../art/production/rimeswarm/buildings/polish/)): a dying swarm building comes apart in ichor, ice and plate with a cold steam, no fireball or firelight, and leaves its own remains (`src/pixel/rimeRemains.ts`: a husk of fallen plates round a frozen violet pool, the throat a dark hole, ice shards standing out of it); the Mute Spire's rings five bold bands instead of stripes; the Spawning Floe's pool a dark wet rim, a sky sheen and the light welling under it; the Ice Wall a bright crest over a face in shadow.
 
 Still wanting, from those:
 - a pull-up and dig-in animation for the Shrunken Colony (it still pops between building and crawler: `Companies.ts` keeps the packing state private, so the view can't see it);
 - Drains going in and out of the Frost Pit; the Ice Wall weeping in a storm;
-- a dead swarm building leaves the shared rubble (stones and planks), not a flesh husk;
 - the light map has no colour, so a Maw's throat lights nothing at night: the swarm reads by its own glow only.
 
 Every unit drawn in the art pass (2026-12-02), hatched beasts all, in `src/pixel/rimeUnits.ts` with the kit: three drawn views (the side mirrored), walk, attack and die (a flash, a slump, then broken in a pool of ichor; flyers crash), captures in [docs/art/production/rimeswarm/units/](../art/production/rimeswarm/units/) (contact sheets per unit, the proportions line-up, battles on the Vale, the Winterfold and at night):
@@ -37,7 +37,7 @@ Still wanting, from those:
 - Hild and the Mutelisk are thin at 1×; Hild's portrait is her map sprite (no doll to draw a bust from).
 
 Effects and icons:
-- **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Still wanted: the ice motes along spines and glaive come from the sim (`Swarm.ts`) and stay blue-white; spines read as dark slabs at night beyond their glinting tips; the rift is a rent standing in the world rather than in the sky.
+- **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Polished (2026-12-02): the spines carry a seam of the Mouth's light in the ice, so they keep an edge at night; the rift is drawn at the art's own scale, widest in the sky and running off the top of the screen down to a point over the landing. Still wanted: the ice motes along spines and glaive come from the sim (`Swarm.ts`) and stay blue-white.
 - **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` redrawn in the swarm's violet and rime (2026-12-02, `docs/art/production/rimeswarm/fx/icons.png`): grubs on a Maw's lit lip, grubs flung up out of the throat, a split rime cocoon, a plated back going under the crust, a pale growth with a violet pore, a Rimeling unravelling into violet threads.
 
 ## The Empire of Ages (`crown`)
@@ -189,12 +189,18 @@ Production art drawn 2026-12-02 (proof sheets in `docs/art/production/zeroes/`).
   - The Powder Cart is one bronze gun on its carriage, carried by the layer: limbered on the move, its spade dug in once it stands (`gun1`). The loader carries the rammer and a keg.
   - The Petardiers carry a bell-shaped petard on a plank, with a linstock and a keg. The Outriders are a pair on a dun and a bay.
   - The Tallyman, Captain Nell and the Lairbreaker are redrawn on the same kit.
-- **Prone:** a pinned man (`Company.pinned`) lies flat, with a crawl.
+- **Prone:** a pinned man (`Company.pinned`) lies flat, with a crawl. Head-on, his back and legs run up the screen above his hat and his elbows are planted wide. When the pin lifts he rises through a crouch for half a second (`k`, `risingFrames`).
+- **Flyers:**
+  - The Spyglass Balloon is drawn at full size (`balloonFrames`): gored canvas with two patched gores, a team band, a net, a wicker basket with sandbags, and an observer whose spyglass turns with the heading.
+  - The Hired Drake's rider has a kettle hat and a handgun, and smaller saddlebags (`flyers.ts`).
 - **Dark themes:** the first lit pixel of each column's hat and shoulders is lifted toward bone (`litHats`), so the drab men keep an edge on swamp, wasteland and at night.
 - **Buildings:** the HQ Camp, Fortified Camp, Counting House, Cook Tent, Watch Wagon and Pavise are drawn (`hero/coin.ts`, palette in `companiesPalette.ts`).
+  - The Counting House's lookout is a braced timber watch platform.
+  - The Pavise has a steel rim and a team ridge that hold at night, and it skips weathering.
+  - The camp wagon's load follows its cargo (`campLoad`). A packing building strikes its canvas in three stages (`strike1`–`strike3`, from `packAt`).
 - **Marks and effects:**
-  - chevron badges (`companyMarks.ts`);
-  - the cover, suppressed, pinned and retreat marks, and the refill sparkle (`render/CompanyView.ts`);
+  - chevron badges (`companyMarks.ts`): bare gold chevrons, so a badge's height tells its rank at 1×;
+  - the cover, suppressed, pinned and retreat marks, and the refill sparkle (`render/CompanyView.ts`). Suppressed is a ducked helmet under tracers, and pinned is a man flat under tracers. The marks get the units' lighter night grade, and they clear every head in the squad;
   - stakes, batched: they run up, droop as they're pulled (`pullT`), go grey when cut, and show a spyglass when spotted;
   - held ground on the minimap (`ui/stakeMap.ts`);
   - barrage shells falling on a slant, the petard's charge and the drum (`fx/companyFx.ts`);
@@ -202,19 +208,18 @@ Production art drawn 2026-12-02 (proof sheets in `docs/art/production/zeroes/`).
 
 What doesn't read well yet:
 - **Units:**
-  - The prone man's front view (facing the camera) is cramped: at 1× it reads as a lump, not a man.
-  - When the Powder Cart's layer dies, the gun jumps to the loader (the squad's first living man). It wants a gun left standing, served by one man.
-  - Nothing draws a pinned man getting up; he pops back to standing.
-  - The Spyglass Balloon (`SPYGLASS` in `mwUnits.ts`) and the Hired Drake (the `coin` entry in `flyers.ts`) are still the old art.
+  - When the Powder Cart's layer dies, the gun jumps to the loader (the squad's first living man). It wants a gun left standing, served by one man, which needs the gun drawn apart from the man's sheet.
+  - The Hired Drake's rider is still small beside the drake.
   - Captain Nell wants her level shown on the field and her items drawn on her. The Lairbreaker and the Second Bridge Company want a bridge badge.
 - **Marks:**
-  - The chevron badge is unreadable at 1×.
-  - The suppressed mark is unclear at 1×, and its gold is lost at night.
+  - The rank-1 badge is easy to miss in a crowded fight.
+  - On snow, the gold chevrons, the cover shield and the white flag read only by their outline.
+  - At night, pinned reads mostly by its tracers.
   - Stakes are small beside Ley Stones and villages.
   - On the minimap, cut sectors are faint and the Outrider sweep isn't shown.
 - **Effects:** the petard and the drum are detected heuristically, and the barrage has no whistle.
 - **Buildings:**
-  - The camp wagon's load doesn't follow its cargo yet. A pack-up animation wants `Building.packAt` in Looks.
+  - The last strike stage reads as debris rather than a neat pile. Its poles can land at a tent's edge, and the Cook Tent's cauldron is squashed with the rest.
   - The Cook Tent's razed state wants a Looks stage hook.
-  - The Counting House's lookout reads as a ladder.
-  - The Pavise greys out under the night grade.
+  - The Pavise's face still goes slate at night; the cap and team ridge carry it.
+  - The parapet's steel cap and the sentry's hat look flat by day.

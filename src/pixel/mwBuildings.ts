@@ -15,6 +15,7 @@ import { WILD_HERO, halfGrown, moonwellAt, seedMound, veinAt } from './hero/wild
 import { copingWall, sluiceWorksVein } from './hero/well';
 import { RIME_HERO, frostPitVein, halfRaised, rimeSite } from './hero/rime';
 import { COIN_HERO, PAVISE_TOP, paviseWall } from './hero/coin';
+import { STRIKES, isStrike, struck, type Strike } from './hero/strike';
 import { framed, siteSprite } from './hero/construction';
 import { goldMineVein } from './hero/neutral';
 import { mineWorksVein } from './hero/sites';
@@ -22,11 +23,15 @@ import { EMPIRE_TOP, empireArt, empireEmitters } from './hero/empire';
 
 /**
  * `thin` and `spent` are a gold vein's: running low, and worked out (a mine and its works). `wane`, `low`
- * and `dry` are a Moonwell's pool dimming as its store empties (Elms.ts `wellLook`).
+ * and `dry` are a Moonwell's pool dimming as its store empties (Elms.ts `wellLook`). `strike1`..`strike3` are a
+ * Company camp coming down to pack (hero/strike.ts).
  */
-export type Stage = 'site' | 'frame' | 'built' | 'thin' | 'spent' | 'wane' | 'low' | 'dry';
+export type Stage = 'site' | 'frame' | 'built' | 'thin' | 'spent' | 'wane' | 'low' | 'dry' | Strike;
 const WELL_STAGES: Stage[] = ['built', 'wane', 'low', 'dry'];
+/** Does this building strike its canvas when it packs (render/Looks.ts)? */
+export const strikes = (f: string, k: BuildingKey) => f === 'coin' && !!COIN_HERO[k];
 export function BUILDING_STAGES(k: BuildingKey, f?: Faction): Stage[] {
+  if (f && strikes(f, k)) return ['site', 'frame', 'built', ...STRIKES];
   if (k === 'farm' && f === 'wild') return ['site', 'frame', ...WELL_STAGES];
   if (k === 'goldmine') return ['built', 'thin', 'spent'];
   if (k === 'mineworks') return ['site', 'frame', 'built', 'thin', 'spent'];
@@ -141,9 +146,14 @@ export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, 
     return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };
   }
   if (stage === 'wane' || stage === 'low' || stage === 'dry') return { pix: teamed(moonwellAt(WELL_STAGES.indexOf(stage)), team), top: MW_TOP(f, k) };
+  if (isStrike(stage)) {
+    const h = COIN_HERO[k]!;
+    return { pix: teamed(struck(h.draw(), BUILDINGS[k].size, h.top, STRIKES.indexOf(stage)), team), top: h.top };
+  }
   const r = paintRaw(f, k, stage, team, links);
-  // the Thornwild's living buildings are drawn weathered already
-  if ((f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && COIN_HERO[k])) return r;
+  // the Thornwild's living buildings are drawn weathered already, and so is the Company's camp, its Pavise with it
+  // (weathered again, the Pavise's ochre went to grey-brown and mud, and then to slate under the night grade)
+  if ((f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && (COIN_HERO[k] || k === 'wall'))) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
 }
 
