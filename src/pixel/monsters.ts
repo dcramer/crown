@@ -333,8 +333,139 @@ function shiftGait(g: Gait, dx: number): Gait {
 }
 
 /** A monster frame: `kind` troll or warg, view, walk (frames 0..3) or attack (0..2). */
-export function monsterFrame(kind: 'troll' | 'warg' | 'mammoth' | 'colossus' | 'rowan', view: View, act: 'walk' | 'attack', frame: number): Pix {
-  return kind === 'troll' ? trollFrame(view, act, frame) : kind === 'warg' ? wargFrame(view, act, frame) : kind === 'mammoth' ? mammothFrame(view, act, frame) : kind === 'rowan' ? rowanFrame(view, act, frame) : colossusFrame(view, act, frame);
+export function monsterFrame(kind: 'troll' | 'warg' | 'mammoth' | 'colossus' | 'rowan' | 'bear', view: View, act: 'walk' | 'attack', frame: number): Pix {
+  return kind === 'troll' ? trollFrame(view, act, frame) : kind === 'warg' ? wargFrame(view, act, frame) : kind === 'bear' ? bearFrame(view, act, frame) : kind === 'mammoth' ? mammothFrame(view, act, frame) : kind === 'rowan' ? rowanFrame(view, act, frame) : colossusFrame(view, act, frame);
+}
+
+// ---------------------------------------------------------------------------
+// The Night Elms' Druid of the Clause in bear shape: a heavy brown bear, hump-shouldered, a tan muzzle and round
+// ears, a leaf mantle over the hump and a leaf behind the ear, and a team-dyed sash hanging from the mantle
+
+export const BEAR_CELL = 32;
+
+const BEAR_MATS: Mats = {
+  // a warm brown pelt and a darker grizzled hump (warm ramps under the team swap's red test)
+  f: [0x2a2018, 0x463426, 0x624a36, 0x7e6448],
+  m: [0x1c1610, 0x30261c, 0x46382a, 0x5e4c38],
+  l: R.green,
+  q: R.dark,
+  e: [0x6a5a1c, 0x8e7a2a, 0xb09a3c, 0xcab658],
+  n: R.bone,
+  // the muzzle, a dull tan
+  u: [0x5a4634, 0x7e6650, 0x9c8468, 0xb49e80],
+  t: R.team,
+};
+
+/** Side gait (facing right): short, thick legs and a rolling walk. */
+const BEAR_GAIT: Gait[] = [
+  { hn: [7, 7, 7, 7, 7], hf: [10, 10, 10, 10, 10], fn: [20, 20, 20, 20, 20], ff: [17, 17, 17, 17, 17] },
+  { hn: [7, 6, 5, 4, 4], hf: [10, 10, 11, 12, 12], fn: [20, 21, 22, 23, 23], ff: [17, 16, 15, 14, 14] },
+  { hn: [7, 7, 7, 7, 7], hf: [10, 10, 10, 10], fn: [20, 20, 20, 20, 20], ff: [17, 17, 17, 17] },
+  { hn: [7, 8, 9, 10, 10], hf: [10, 9, 8, 7, 7], fn: [20, 19, 18, 17, 17], ff: [17, 18, 19, 20, 20] },
+];
+
+function bearFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
+  const W = BEAR_CELL;
+  const d = new Doll(W, W);
+  const swing = act === 'attack' ? Math.min(2, frame) : -1;
+  // the blow: rear back with a paw raised, then bring it down in front
+  const crouch = swing === 0 ? 1 : 0;
+  const rear = swing === 1 ? 2 : 0;
+  const pose = act === 'walk' ? frame % 4 : 0;
+  const g = new Grid(W, W);
+  if (view === 'side') {
+    const by = 20 + crouch,
+      dx = swing === 2 ? 2 : 0;
+    // the rump low, a stub of tail
+    g.ellipse(6 + dx, by - 1, 1.6, 1.4, 'm');
+    // body: a deep barrel, the shoulders humped high over the forelegs (the bear's own outline), lifting on the rear
+    g.ellipse(12 + dx, by, 7.6, 4.8, 'f', 0.9, 2);
+    g.ellipse(18 + dx, by - 2 - rear, 5.6, 5.4, 'f', 0.9, 5);
+    g.ellipse(17 + dx, by - 6 - rear, 4, 2.2, 'm', 1.2, 7);
+    // the leaf mantle over the hump, scalloped, and the team sash hanging from it
+    g.ellipse(16 + dx, by - 7 - rear, 4.4, 1.6, 'l', 1.2, 3);
+    for (const x of [13, 15, 17, 19]) g.set(x + dx, by - 5 - rear, 'l');
+    g.rect(15 + dx, by - 6 - rear, 2, 6, 't');
+    // the head: low and heavy, a short blunt muzzle, a round ear, the druid's bark antlers swept back
+    const hx = 24 + dx,
+      hy = by - 3 - rear * 2 + crouch;
+    g.ellipse(hx, hy, 3.8, 3.2, 'f');
+    // a pale tan muzzle, blunt, with a black nose: the bear's own face (in the pelt's brown it read as a boar)
+    g.rect(hx + 2, hy, 4, 2, 'u');
+    g.set(hx + 5, hy, 'k');
+    g.set(hx + 1, hy - 1, 'e');
+    // a round ear, and a leaf tucked behind it: the druid's, the only antler-and-leaf left of him (antlers on a
+    // bear read as a bull or a moose)
+    g.ellipse(hx - 2, hy - 3, 1.6, 1.6, 'm');
+    g.set(hx - 2, hy - 3, 'F');
+    g.line(hx - 3, hy - 4, hx - 6, hy - 5, 'l', 2, 1);
+    if (swing >= 1) {
+      // jaws open on the blow
+      g.rect(hx + 2, hy + 2, 3, 1, 'k');
+      g.set(hx + 3, hy + 2, 'n');
+    }
+    // legs from the gait table; on the blow the near foreleg is a raised paw with pale claws
+    const gait = BEAR_GAIT[pose];
+    const near = swing >= 1 ? { ...gait, fn: [] as number[] } : gait;
+    const rows = legRows(5, shiftGait(near, dx), 'f', 'q', 3);
+    rows.forEach((r, j) => {
+      for (let x = 0; x < W; x++) if (r[x] !== '.') g.set(x, by + 3 + j - crouch, r[x]);
+    });
+    if (swing === 1) {
+      g.line(20 + dx, by - 2, 25 + dx, by - 7, 'f', 3, 2);
+      for (let i = 0; i < 3; i++) g.set(26 + dx, by - 9 + i, 'n');
+    } else if (swing === 2) {
+      g.line(20 + dx, by - 1, 26 + dx, by + 5, 'f', 3, 2);
+      for (let i = 0; i < 3; i++) g.set(26 + dx + i, by + 7, 'n');
+    }
+    d.put(g.part(), 0, 0, BEAR_MATS, 1);
+  } else {
+    // head-on or from behind: a broad body, the hump and mantle, forelegs planted wide
+    const front = view === 'down';
+    const by = 20 + crouch;
+    const legs = frontLegs(6, frontGait(6, 10, 19)[pose], 'f', 'q');
+    legs.forEach((r, j) => {
+      for (let x = 0; x < W; x++) if (r[x] !== '.') g.set(x, by + 2 + j - crouch, r[x]);
+      for (let x = 0; x < W; x++) if (r[x] !== '.') g.set(x + 1, by + 2 + j - crouch, r[x]);
+    });
+    g.ellipse(16, by, 8.4, 5.4, 'f', 0.9, 3);
+    g.ellipse(16, by - 4 - rear, 7, 3.2, 'm', 1.2, 7);
+    g.ellipse(16, by - 6 - rear, 5.4, 1.8, 'l', 1.2, 3);
+    if (front) {
+      // the sash down the chest, the head toward us: wide skull, round ears, antlers spread, the muzzle
+      g.rect(12, by - 3 - rear, 2, 6, 't');
+      const hy = by - 3 - rear * 2 + crouch;
+      g.ellipse(16, hy, 4.4, 3.4, 'f');
+      // round ears with a lighter inside, a leaf crown between them
+      g.ellipse(12, hy - 3, 1.7, 1.7, 'm');
+      g.ellipse(20, hy - 3, 1.7, 1.7, 'm');
+      g.set(12, hy - 3, 'F');
+      g.set(20, hy - 3, 'F');
+      g.line(14, hy - 3, 18, hy - 3, 'l', 2, 2);
+      g.set(14, hy - 1, 'e');
+      g.set(18, hy - 1, 'e');
+      g.rect(14, hy + 1, 5, 2, 'u');
+      g.set(16, hy + 1, 'k');
+      g.set(15, hy + 1, 'k');
+      if (swing >= 1) {
+        // both paws up, claws out
+        for (const s of [-1, 1]) {
+          g.line(16 + s * 5, by - 1, 16 + s * 8, by - 6 - rear, 'f', 3, 2);
+          for (let i = -1; i <= 1; i++) g.set(16 + s * 8 + i, by - 8 - rear, 'n');
+        }
+        g.rect(15, hy + 3, 3, 1, 'k');
+      }
+    } else {
+      g.rect(18, by - 3 - rear, 2, 6, 't');
+      g.ellipse(16, by - 7 - rear, 3.2, 2.4, 'f');
+      g.ellipse(13, by - 9 - rear, 1.5, 1.5, 'm');
+      g.ellipse(19, by - 9 - rear, 1.5, 1.5, 'm');
+      g.line(14, by - 9 - rear, 18, by - 9 - rear, 'l', 2, 2);
+      g.ellipse(16, by + 3, 1.4, 1.2, 'm');
+    }
+    d.put(g.part(), 0, 0, BEAR_MATS, 1);
+  }
+  return d.render({ volume: true });
 }
 
 // ---------------------------------------------------------------------------

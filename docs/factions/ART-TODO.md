@@ -77,15 +77,20 @@ Drawn new for the Night Elms (2026-12-02; reviewed by eye at default zoom, captu
 - the Whisp (`worker`): `src/pixel/whisp.ts`, a light mote with a trail and two team sparks. No glow of its own at night (it could join the Lanterns batch), and the HUD portrait falls back to the map sprite;
 - the Priestess of the Gloam (`priestess`) on her great-cat: `wildUnits.ts`. Her front view is busy (the cat's face sits under her hands);
 - the Moonwell (`farm`): the old grove art, plus four baked fill steps (`Elms.wellLook`). Full and waning read close under the grade; its night glow is baked from the full art;
-- Starfell: `Effects.starfall`, streaks on the glow batch.
+- Starfell: `Effects.starfall`, streaks on the glow batch;
+- the Hippogriff (`air`): `flyers.ts`, riderless; a white eagle head and amber beak, a dappled grey horse body, tawny wings, the team colour on a saddle cloth and the near wing's bars (the Moss Drake is gone);
+- the Bear of the Clause (`bear`): `bearFrame` in `monsters.ts`, a brown bear in a leaf mantle with a team sash, a size up. It rears to strike. Head-on, the raised paws' pale claws read a little like horns.
 
 Stand-ins:
 - **Uprooted Ancient** (`ancient`): Old Rowan's walking tree for every ancient, whichever building it carries. Wants each walker to look like its building (the seat, the Ancients of Woes, Lure and Wynd, the Prosecutor), and an uproot and root animation (today it pops between building and walker).
 - **Tree of Strife, Aches, Grudges; Ancient of Woes, of Lure, of Wynd; Ancient Prosecutor**: the Thornwild's Heart Oak, Elder Oak, Mother Tree, Hunting Lodge, Moonwell Circle, Drake Hollow and Briar Ward. Want faces and legs folded under: an ancient asleep, not a lodge.
-- **Druid of the Clause** (`melee`), **Sentinel** (`ranged`), **Hauntress** (`cavalry`, an elk rider today; wants a great-cat and a glaive), **Mountain Gaunt** (`siege`), **Druid of the Talion** (`caster`), **Hippogriff** (`air`): the Thornwild's Briarkin, Thorn Archer, Elk Rider, Stoneroot, Druid and Moss Drake.
+- **Druid of the Clause** (`melee`), **Sentinel** (`ranged`), **Hauntress** (`cavalry`, an elk rider today; wants a great-cat and a glaive), **Mountain Gaunt** (`siege`), **Druid of the Talion** (`caster`): the Thornwild's Briarkin, Thorn Archer, Elk Rider, Stoneroot and Druid. The Druid of the Clause wants a druid in a leaf hood, so the bear shape reads as a change.
+- **Green Warden** (`warden`, the champion): the Thornwild's Warden doll (`GREEN_WARDEN`, `wildUnits.ts`), an antlered druid in a leaf cloak with a living staff, drawn a size up. Fits; wants a keeper's look (a stag's lower body, or at least a taller, wilder silhouette than the Druid of the Talion beside her) and a Wake the Wood cast pose.
+- **Night Owl** (`scout`): the Thornwild's owl (`OWL`, `OWL_SIDE`, `OWL_BACK` in `mwUnits.ts`), drawn at twice its size; faces the camera on the diagonals. Fits; wants lantern-bright eyes at night (it could join the Lanterns batch) and a perch on the Ancient of Wynd.
 - **Entangled Vein** (`mineworks`) and **Wellspring** (`leywell`): the Rootdelve and the old Moonwell. The vein wants roots wrapped round the gold.
 - **Shademeld:** a melded unit only fades, as hidden units do. Wants a shimmer of its own so its owner can tell it is melded.
-- **Effects:** Detonate (a magic burst today), the Hauntress's glaive flying from foe to foe (a moonlit burst at each today), Uproot and Root, the sky darkening before Starfell (the night grade is reused).
+- **Effects:** Detonate (a magic burst today), the Hauntress's glaive flying from foe to foe (a moonlit burst at each today), Uproot and Root, the sky darkening before Starfell (the night grade is reused), the bear shift (a moonlit burst and a pop today; wants a two-second change).
+- **Icons:** Bear Shape and Druid Shape reuse the Rimeswarm's `morph` glyph.
 - **Icons:** `pack` and `unpack` reuse the Companies' glyphs for Uproot and Root; `starfell` and `detonate` need their own in `src/ui/icons.ts`.
 
 ## The Company of Zeroes (`coin`)
