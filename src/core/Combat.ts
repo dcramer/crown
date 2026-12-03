@@ -284,6 +284,9 @@ export class Combat {
       case 'paywounded':
       case 'writ':
       case 'doublepay':
+      case 'charge':
+      case 'watch':
+      case 'last':
         if (!g.companies.cast(caster, spell, target, x, z)) failed = true;
         break;
       case 'bloodrage':
