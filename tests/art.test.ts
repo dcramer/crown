@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { BUILD_MENU, UNITS, type BuildingKey, type Faction, type UnitKey } from '../src/core/defs';
 import { buildingFrames, unitFrames } from '../src/pixel/sprites';
 import { BUILDING_STAGES } from '../src/pixel/mwBuildings';
-import { BAR, OPEN, PASSED_BY_EYE, ROSTER, buildingDistance, compared, drawnRoster, motion, roleDistance, strips } from '../src/pixel/artcheck';
+import { BAR, PASSED_BY_EYE, ROSTER, buildingDistance, compared, drawnRoster, motion, roleDistance, strips } from '../src/pixel/artcheck';
 import { loadMW } from '../src/pixel/mw';
 
 await loadMW();
@@ -21,7 +21,7 @@ for (const f of peoples) {
       for (let j = i + 1; j < ks.length; j++) {
         if (!compared(f, ks[i], ks[j])) continue;
         const r = roleDistance(d[ks[i]], d[ks[j]]);
-        if ((r.sil < BAR.sil || r.read < BAR.read) && !PASSED_BY_EYE.has(`${f} ${ks[i]} ~ ${ks[j]}`) && !OPEN.has(`${f} ${ks[i]} ~ ${ks[j]}`)) miss.push(`${ks[i]} ~ ${ks[j]} sil ${r.sil.toFixed(2)} read ${r.read.toFixed(2)}`);
+        if ((r.sil < BAR.sil || r.read < BAR.read) && !PASSED_BY_EYE.has(`${f} ${ks[i]} ~ ${ks[j]}`)) miss.push(`${ks[i]} ~ ${ks[j]} sil ${r.sil.toFixed(2)} read ${r.read.toFixed(2)}`);
       }
     for (const k of ks) {
       const u = d[k],
@@ -33,7 +33,7 @@ for (const f of peoples) {
       if (st.die && worst('die', 'first') < BAR.first) miss.push(`${k} death starts at rest`);
       if (st.die && worst('die', 'poses') < Math.min(2, st.die.n)) miss.push(`${k} death poses`);
     }
-    assert.deepEqual(miss.filter((m) => !OPEN.has(`${f} ${m}`)), []);
+    assert.deepEqual(miss, []);
   });
 
   test(`${f}: its buildings read apart`, () => {

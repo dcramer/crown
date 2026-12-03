@@ -256,10 +256,3 @@ export const BAR = { sil: 0.3, read: 0.45, poses: 3, reach: 0.2, first: 0.15, id
  * a club, the Longbowman a stave taller than he is.)
  */
 export const PASSED_BY_EYE = new Set(['crown building mineworks ~ hall', 'crown worker ~ melee:3', 'crown melee ~ longbow']);
-
-/**
- * Round 8's flags under the measure judged from every side and in every look: work open, not passed. Each people's
- * fixer deletes its own as it fixes them, and the round ends with this empty (tests/art.test.ts lets these through
- * until then; tools/audit/rolecheck.mjs still flags them).
- */
-export const OPEN = new Set<string>([]);
