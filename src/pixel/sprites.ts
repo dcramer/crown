@@ -355,9 +355,6 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model &
     shadow.renderOrder = 2;
     root.add(shadow);
   }
-  const muzzle = new THREE.Object3D();
-  muzzle.position.set(0, (spec.ay * 0.55) / PPU, 0);
-  root.add(muzzle);
   let turned = false;
   let walkT = 0;
   let deadT = 0;
@@ -365,13 +362,10 @@ export function unitModel(key: UnitKey, faction: Faction, team: number): Model &
   // frames it is drawn, never from the sim), and a selected unit at rest stands a pixel straighter
   let idleT = 0,
     straight = false;
-  const height = Math.max(1.2, (spec.ay - 2) / PPU);
   return {
     root,
     body: root,
     sprite,
-    height,
-    muzzle,
     emitters: [],
     flying: domain === 'air',
     setSelected(on: boolean) {
@@ -442,9 +436,6 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   const half = S; // world units from centre to south edge (TILE = 2)
   body.position.set(0, half + (sheet.ay - sheet.fh / 2) / PPU, half);
   root.add(body);
-  const muzzle = new THREE.Object3D();
-  muzzle.position.set(0, art.top / PPU * 0.8, 0);
-  root.add(muzzle);
   const emitters = art.emitters.map((e) => {
     const o = new THREE.Object3D();
     // pixel coords (x right, y up, z south, origin at footprint centre)
@@ -464,8 +455,6 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   return {
     root,
     body,
-    height: art.top / PPU,
-    muzzle,
     emitters,
     animate(dt: number, a: Anim) {
       root.rotation.set(0, 0, 0);

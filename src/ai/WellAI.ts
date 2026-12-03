@@ -5,7 +5,7 @@
  * fights, a few heavy wrought that wait at home for a ley storm and strike in it, Ashlar kept home building
  * (and re-woken when she falls), and the Undrunk warding, siphoning and pulling foes into a knot.
  */
-import { buildingDef, NEUTRAL, type BuildingKey, type UnitKey } from '../core/defs';
+import { buildingDef, isSeat, NEUTRAL, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Team } from '../core/defs';
 import type { Building } from '../entities/Building';
@@ -37,6 +37,11 @@ export class WellPlan extends Plan {
     return this.g.storm === 'calm';
   }
 
+  /** Ingeneers to build and assist with: one, and one more for every two Wrighting Floors. */
+  override builders() {
+    return 1 + Math.floor(this.p.buildings.filter((b) => !b.dead && b.key === 'barracks').length / 2);
+  }
+
   override owns(u: Unit) {
     return u.key === 'councillor';
   }
@@ -66,12 +71,12 @@ export class WellPlan extends Plan {
     else if (ashlar.order.type === 'idle' && far) ashlar.command({ type: 'move', x: hall.cx + (srand() - 0.5) * 6, z: hall.cz + hall.size * TILE * 0.5 + 4 });
   }
 
-  /** Gold over what's held back is refined into aether at every Cistern; below it, they stop. */
+  /** Gold over what's held back is refined into aether at every Cistern and Wellhouse (their wrought wait on aether); below it, they stop. */
   private refine() {
     const p = this.p;
-    const surplus = p.gold > 1500 && this.core.canSpend({ gold: 1500, oil: 0 });
+    const surplus = this.core.canSpend({ gold: 600, oil: 0 });
     for (const b of p.buildings)
-      if (!b.dead && b.built && b.key === 'leywell' && isRefining(b) !== surplus) this.g.apply(p.team, { k: 'refine', b: b.id, on: surplus ? 1 : 0 });
+      if (!b.dead && b.built && (b.key === 'leywell' || isSeat(b.key)) && isRefining(b) !== surplus) this.g.apply(p.team, { k: 'refine', b: b.id, on: surplus ? 1 : 0 });
   }
 
   private ashlar() {

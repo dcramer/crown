@@ -103,7 +103,7 @@ export class Props {
       const root = e.model.root;
       const old = root.getObjectByName('pips');
       if (old) root.remove(old);
-      const pips = rankPips(e.rank, e.model.height);
+      const pips = rankPips(e.rank, e.height);
       pips.name = 'pips';
       root.add(pips);
       this.pips.set(e, e.rank);

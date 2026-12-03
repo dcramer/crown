@@ -9,6 +9,7 @@ import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { TILE } from '../world/GameMap';
+import { dhypot } from '../core/dmath';
 import { hearsHymn, ringBell } from '../core/Lionguard';
 import { wonderAllowed } from '../core/Wonder';
 import { carriesRelic } from '../core/Relics';
@@ -22,6 +23,8 @@ export class LionPlan extends Plan {
   override share = 0.85;
   override raiders = 2;
   private knightFell = -1e9;
+  /** The Monk fetching relics, while any lie about. */
+  private seeker: Unit | null = null;
   private lastFoe = -1e9;
   private clearAt = -1e9;
 
@@ -30,6 +33,10 @@ export class LionPlan extends Plan {
     // the line holds, the bows shoot over it
     if (b.key === 'barracks') for (const o of out) if (o[0] === 'melee') o[1] = 4;
     return out;
+  }
+
+  override owns(u: Unit) {
+    return u === this.seeker;
   }
 
   override reserve() {
@@ -139,26 +146,28 @@ export class LionPlan extends Plan {
     const p = this.p,
       g = this.g;
     const fs = p.units.filter((u) => !u.dead && u.key === 'caster');
-    // relics first: a Monk with one walks it home, an idle one goes for the nearest lying about
+    // relics first: one Monk (the army leaves him be) walks to the nearest lying about and carries it home
     const home = p.buildings.find((b) => b.built && !b.dead && b.key === 'arcane');
-    for (const f of fs) {
-      if (!home || f.hymnOn) continue;
-      if (carriesRelic(g, f)) {
-        if (f.order.type !== 'move') f.command({ type: 'move', x: home.cx, z: home.cz + home.size * TILE * 0.5 + 1 });
-        continue;
-      }
-      if (f.order.type !== 'idle') continue;
-      let relic: Building | null = null,
-        rd = 80 * TILE;
-      for (const e of g.entities) {
-        if (e.dead || e.kind !== 'building' || (e as Building).key !== 'relic') continue;
-        const d = e.distTo(f.pos.x, f.pos.z);
-        if (d < rd) {
-          rd = d;
-          relic = e as Building;
+    if (this.seeker?.dead) this.seeker = null;
+    const seeker = home ? (this.seeker ??= fs.find((f) => !f.hymnOn) ?? null) : null;
+    if (seeker) {
+      if (carriesRelic(g, seeker)) {
+        if (seeker.order.type !== 'move') seeker.command({ type: 'move', x: home!.cx, z: home!.cz + home!.size * TILE * 0.5 + 1 });
+      } else {
+        let relic: Building | null = null,
+          rd = Infinity;
+        for (const e of g.entities) {
+          if (e.dead || e.kind !== 'building' || (e as Building).key !== 'relic') continue;
+          const d = e.distTo(seeker.pos.x, seeker.pos.z);
+          if (d < rd) {
+            rd = d;
+            relic = e as Building;
+          }
         }
+        // none left: he goes back to the army
+        if (!relic) this.seeker = null;
+        else if (seeker.order.type !== 'move' || dhypot(seeker.order.x - relic.cx, seeker.order.z - relic.cz) > 1) seeker.command({ type: 'move', x: relic.cx, z: relic.cz });
       }
-      if (relic) f.command({ type: 'move', x: relic.cx, z: relic.cz });
     }
     for (const f of fs) {
       if (carriesRelic(g, f)) continue;

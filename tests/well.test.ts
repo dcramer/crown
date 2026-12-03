@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { BUILD_MENU, UNITS, buildingDef, unitDef } from '../src/core/defs';
+import { BUILD_MENU, REFINE, UNITS, buildingDef, unitDef } from '../src/core/defs';
 import { WARD } from '../src/core/Lionguard';
 
 test('a Mass Exactor yields by itself: no crew to staff it', () => {
@@ -108,5 +108,19 @@ test('a Ward Generator soaks blows from range at those under it until it pops; m
   w.shield = 20;
   ward.damage(50, archer);
   assert.equal(ward.hp, hp - 10 - 30, 'a popped dome let the rest through');
+  s.dispose();
+});
+
+test('a Wellhouse refines gold into aether as a Cistern does; no one else’s hall does', () => {
+  const s = scenario({ sides: ['well', 'crown'] });
+  const p = s.player(0);
+  p.gold = 5000;
+  p.oil = 0;
+  p.harvestBonus = 0;
+  const hall = s.buildings(0, 'hall')[0];
+  assert.equal(s.issue(0, { k: 'refine', b: hall.id, on: 1 }), null);
+  s.step(10);
+  assert.ok(p.oil >= REFINE.aether * 9, `it poured ${p.oil} aether in 10 s`);
+  assert.notEqual(s.issue(1, { k: 'refine', b: s.buildings(1, 'hall')[0].id, on: 1 }), null, 'an Empire hall refined');
   s.dispose();
 });

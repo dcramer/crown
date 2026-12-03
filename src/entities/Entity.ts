@@ -45,6 +45,8 @@ export abstract class Entity {
   abstract get armor(): number;
   abstract get sight(): number;
   abstract get name(): string;
+  /** How tall it stands over its feet (core/stature.ts: the art's numbers, which rules may read). */
+  abstract get height(): number;
 
   constructor(
     public game: Game,
@@ -72,7 +74,7 @@ export abstract class Entity {
 
   /** Where shots land. `r` is the randomness: the sim passes `srand`, effects leave the default. */
   aimPoint(out: Vec3, _r: () => number = Math.random) {
-    return out.copy(this.pos).setY(this.pos.y + this.model.height * 0.45);
+    return out.copy(this.pos).setY(this.pos.y + this.height * 0.45);
   }
 
   damage(amount: number, from: Entity | null) {

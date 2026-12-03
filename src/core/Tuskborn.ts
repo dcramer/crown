@@ -55,7 +55,7 @@ export function stormStrike(b: Building, t: Entity): boolean {
   const struck: Entity[] = [];
   let cur: Entity | null = t,
     share = 1;
-  from.set(b.cx, b.baseY + b.model.height * 0.9, b.cz);
+  from.set(b.cx, b.baseY + b.height * 0.9, b.cz);
   while (cur && struck.length <= TOTEM.arcs) {
     struck.push(cur);
     cur.damage(Math.max(1, Math.round(g.combat.roll(b, cur, w.basic, w.piercing) * share)), b);
@@ -107,7 +107,7 @@ export function tuskerTick(u: Unit, dt: number) {
     // (with nothing in reach the spearmen look again in a moment, not every tick)
     throws.set(u, g.time + (t ? HOWDAH.every : 0.3));
     if (t) {
-      howdah.set(u.pos.x, u.pos.y + u.model.height * 0.9, u.pos.z);
+      howdah.set(u.pos.x, u.pos.y + u.height * 0.9, u.pos.z);
       g.combat.launch(u, t, 'spear', howdah, (e) => rollDamage(HOWDAH.basic, HOWDAH.piercing, g.armorOf(e), COUNTER.pierce[e instanceof Unit ? e.def.armourClass : 'fortified']), 0);
     }
   }
