@@ -1,6 +1,7 @@
-# The Tuskborn
+# The Tuskborn: the Brotherhood of the Gnash
 
-Internal faction id: `horn`. Team colour: oxblood red, tarnished bronze accent. See
+Internal faction id: `horn`. In play they are **the Brotherhood of the Gnash** (since 2026-12-02; the design is in
+[tuskborn.md](../factions/tuskborn.md)): the clans as one brotherhood, behind a prophet, on a bitter crystal. Team colour: oxblood red, tarnished bronze accent. See
 [WORLD.md](WORLD.md) for the world they live in and [GLOSSARY.md](GLOSSARY.md) for the in-game
 names.
 
@@ -8,6 +9,34 @@ names.
 > too strong to carry water.
 
 ---
+
+## The Brotherhood of the Gnash
+
+The clans found the gold in their veins gone **bitter**. Where the Sundering's soured aether seeped into the
+mountains, the gold grew into a glowing green crystal, **Bitterium**, that blisters the feet of anyone who walks in
+it. Grandmother Ruk Ninewinters, the Old Tusk, walked into the first field barefoot, ate a shard, and came out the
+other side as **the Prophet Ruk**. The clans have followed her since, as one **Brotherhood**.
+
+- **Bitterium** is planted, not mined. A Drudge seeds a **Bitter Blossom** in a gold vein, and the vein pours out as
+  crystal on the ground around it, a quarter richer than it went in. A dry blossom keeps growing a little, forever.
+  It hurts anyone standing in it; the Brotherhood less, and those who drink **Bitter Blood** not at all.
+- **Hogvesters** (a war-boar dragging an iron sledge) fill up in the fields and haul it to the **Bitterium
+  Refinery**. Raiders hunt them. The boars know, and are rude about it.
+- **The Construction Yurt** builds everything the Brotherhood raises, whole, and has it carried out and set down
+  beside another of theirs. The Drudges stopped building when the Prophet said so; they seed, mend, and walk into
+  broken enemy buildings and come out owning them (and do not come out).
+- **The Mobile Construction Yak** is a Yurt folded onto a very patient yak.
+- **Power** is drums. **Power Drums** are beaten day and night, and the Tusla Coils, the Obelisks of Night and the
+  Raven Tower run on the noise. When the drummers can't keep up, the defences go quiet.
+- **The Prophet Ruk** has died eleven times and disputes all of them. Ninety seconds after she falls she walks back
+  out of the Temple of Gnash, annoyed.
+
+Names in play: Construction Yurt → Raven Tower → Temple of Gnash (the seat and its tiers), Power Drum, Hand of
+Gnash (the barracks), Bitterium Refinery, Bitter Blossom, Tusla Coil, Obelisk of Night; the Conscript (melee), the
+Stealth Boar (the Tusk Rider after the oath: unseen until it strikes), the Hogvester, the Mammoth Tusker.
+
+The sections below are the clans as they were before the Prophet: still true of who they are, and of everything the
+Brotherhood kept.
 
 ## Who they are
 
@@ -41,8 +70,9 @@ cold mountains north-east of the Vale, honeycombed with caves that go down a ver
   Bloodrage is: blood offered to the Mother and returned, hot, to a warrior's arm. The **Altar of
   Blood** is where oaths are made in it, and a warrior who swears the Blood Oath becomes a
   **Bloodsworn Rider**.
-- **The night is ours.** The Sworn Sun's eye is shut at night, and the Tuskborn see well in the
-  dark *(planned: Nightsight)*. They raid at dusk and fight through the dark.
+- **The night was ours.** The Sworn Sun's eye is shut at night, and the clans used to raid at dusk
+  and fight through the dark. The Prophet's Brotherhood fights by the glow of the crystal instead,
+  and leaves the night to the Thornwild's Night Elms.
 
 **Kesk, the Lender**, is the clans' second god, kept by the **hexers**. Every life is a loan from
 Kesk; at death the debt is paid and the dead owe nothing to anyone. So a hexer who borrows a
@@ -55,7 +85,8 @@ belonged to everyone, and the Mother let them choke on it.
 
 ## How they wage war
 
-Red Alert's Soviets in spirit (`DESIGN-v2`): heavy, cheap, brutal, strongest after dark.
+Once the Soviets of the cold-war classics in spirit, heavy, cheap and brutal; now the crystal-war brotherhood behind a
+prophet who will not stay dead (`docs/factions/tuskborn.md`).
 
 - **Numbers and weight.** Cheap marauders in quantity, thrown forward behind spearhurlers. A
   Tuskborn warband looks like a landslide with a drum in it.
@@ -86,19 +117,24 @@ Red Alert's Soviets in spirit (`DESIGN-v2`): heavy, cheap, brutal, strongest aft
 | Key | Name | Who they are |
 |---|---|---|
 | `worker` | **Drudge** | The young, the tuskless and the old. Build, repair, staff the gold pits and wells. Drudges are kin, and get the first bowl at the feast. |
-| `melee` | **Marauder** | Unlit warriors with an axe and a grudge. The ones who survive long enough get blooded (Iron rank). |
+| `melee` | **Conscript** | Unlit warriors with an axe and a grudge, sent forward in quantity. The ones who survive long enough get blooded (Iron rank). |
 | `ranged` | **Spearhurler** | Throws heavy barbed spears. With Trapper Training they become **Trappers**, who set snares and know the Vale's game-paths. |
-| `cavalry` | **Tusk Rider** | Blooded warriors on war-boars. After the Blood Oath, **Bloodsworn Riders**: Silver rank, sworn at the Altar of Blood, and able to lay Rune Traps. |
+| `cavalry` | **Tusk Rider** | Blooded warriors on war-boars. After the oath, **Stealth Boars**: boars rubbed in crystal ash, unseen until they strike. |
 | `siege` | **Skullflinger** | A throwing engine that hurls skulls. The skulls are enemy skulls; the Tuskborn would never waste their own. |
 | `caster` | **Hexer** | Kesk's elders. Never call them shamans or witches. |
 | `air` | **Ember Drake** | A small fire-breathing drake raised in the Drake Roost and ridden by somebody brave or unlucky. |
 | `sapper` | **Blastkin** | A volunteer with a pot of alchemist's fire and a short fuse. Their names go on the drum. |
 | `scout` | **Skull Balloon** | A hide balloon with a skull lantern, crewed by a drudge with good eyes. Sees hidden things. |
 | `wagon` | **Tribute Cart** | Goat-drawn, overloaded, and squeaking. |
+| `hogvester` | **Hogvester** | A war-boar and an iron sledge of green crystal. Slow, armoured, and always being hunted. |
+| `camp` | **Mobile Construction Yak** | A Construction Yurt folded onto a yak. |
+| `oldtusk` | **The Prophet Ruk** | See below. |
+| `tusker` | **Mammoth Tusker** | A war mammoth under a fortified howdah. |
 
-Buildings: Drum Hall, Tusk Hold, Citadel, Goat Pen, War Camp, Spear Yard, Bloodforge, Boar
-Pens, Hex Altar, Drake Roost, Lookout, Spear Tower, Brazier Tower, Palisade, Alchemist Den, Altar
-of Blood, Gold Pit, and the **Spirit Well**, a ley well whose aether keeps the clans' dead warm.
+Buildings: Construction Yurt, Raven Tower, Temple of Gnash, Power Drum, Hand of Gnash, Bitterium
+Refinery, Bitter Blossom, Spear Yard, Bloodforge, Boar Pens, Hex Altar, Drake Roost, Tusla Coil,
+Obelisk of Night, Alchemist Den, Altar of Blood, and the **Spirit Well**, a ley well whose aether
+keeps the clans' dead warm.
 
 ## What they want from the Vale
 
@@ -128,18 +164,18 @@ The Tuskborn know the same five ranks as everyone, and name them for the blood:
 
 ## Heroes and notable people
 
-- **The Old Tusk** *(planned hero; proposed name)*: the oldest living Gold-rank champion of the
-  clans. The title passes when its holder dies, which hasn't happened in a while. The current Old
-  Tusk is **Grandmother Ruk Ninewinters**: half-blind by day, unstoppable by night, and has
-  outlived three warlords. She chose to forget which side of the Gnash she was born on, so that
-  every clan could claim her.
+- **The Prophet Ruk**, once the Old Tusk: **Grandmother Ruk Ninewinters**, the oldest living
+  Gold-rank champion of the clans, who has outlived three warlords and ate the first shard of
+  Bitterium. The title of Old Tusk passes when its holder dies; she has died eleven times and
+  disputes all of them, so it hasn't. She chose to forget which side of the Gnash she was born
+  on, so that every clan could claim her.
 - **Warlord**: the player's title. Warriors call you "warlord" or "chief".
 - **Hexmother Vosk**, eldest of Kesk's hexers: has borrowed back more dead than anyone alive, and
   says they're good company.
 - **Urrd Bridgeburner** of the Long Night: earned the name in the Vale's first week. He will tell
   you about it.
-- **Tarrag the Mammoth-Wife** of the Goat Hill clan: raised the first Great Tusker *(planned
-  experimental)* from a calf and still sings to it.
+- **Tarrag the Mammoth-Wife** of the Goat Hill clan: raised the first Mammoth Tusker from a calf
+  and still sings to it.
 
 ## Names
 

@@ -1,6 +1,6 @@
 # The Tuskborn (`horn`)
 
-Owner: the asymmetry session. Status: playable; every part of this design is built: stage 1 (stats, Nightsight, blood given back), stage 2 (defences), stage 3 (the Old Tusk, the Great Tusker), stage 4 (Kesk's Loan) and the homage (the Rout). Numbers live in `src/core/defs.ts`; this file holds the intent.
+Owner: the asymmetry session. Status: **the Brotherhood of the Gnash is built (2026-12-02)**: Bitterium, Hogvesters and the Refinery, the Yurt's sidebar and the Yak, power, capture, the Prophet's return and the Stealth Boar, with Nightsight and night cover dropped. The rules are `src/core/Gnash.ts` (its numbers in `GNASH`), the console `src/ui/gnashCard.ts`, the art `src/pixel/hero/gnash.ts`, `src/pixel/gnashUnits.ts` and `src/render/CrystalOverlay.ts`, the tests `tests/gnash.test.ts`. The sections after the redesign describe the Tuskborn as they were, kept for what the Brotherhood kept (the Rout, Kesk's Loan, blood given back).
 
 > **A landslide with a drum in it, out of the dark.**
 
@@ -8,7 +8,7 @@ Owner: the asymmetry session. Status: playable; every part of this design is bui
 
 ## The redesign: the Brotherhood of the Gnash, a Command & Conquer homage (approved 2026-12-01)
 
-The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Tuskborn become **the Brotherhood of the Gnash**. The clans found the gold in their veins gone bitter: a glowing green crystal from the Sundering's soured aether. A prophet taught them to eat it. Until this is built, everything after this section describes the game as it plays today.
+The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Tuskborn become **the Brotherhood of the Gnash**. The clans found the gold in their veins gone bitter: a glowing green crystal from the Sundering's soured aether. A prophet taught them to eat it. Everything after this section describes the Tuskborn before it.
 
 **Core rules**
 1. **Bitterium.** No mine works. A Drudge seeds a **Bitter Blossom** on a gold vein, and the vein's gold pours out as crystal on the tiles around it, out to about 4 tiles. A field holds the vein's gold ×1.25. Once the vein is dry, the blossom still regrows a slow trickle for good. The field creeps outward and grows over roads. Any infantry standing in it takes 3 hp/s; their own take 1, and none after **Bitter Blood**.
