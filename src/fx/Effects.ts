@@ -195,6 +195,8 @@ function rubbleTexture() {
 export class Effects {
   readonly glow: ParticleSystem;
   readonly smoke: ParticleSystem;
+  /** Dust kicked up off the ground: under every living unit and over the fallen (smoke rides over everything). */
+  readonly dirt: ParticleSystem;
   readonly flames: ParticleSystem;
   /** The Company of Zeroes' barrage shells on their way down (companyFx.ts). */
   readonly company = new CompanyFx(this);
@@ -258,7 +260,10 @@ export class Effects {
     this.smoke = new ParticleSystem(5000, null, 'puff');
     this.flames = new ParticleSystem(3000, makeFlameSprite(), 'sprite');
     this.flames.mesh.renderOrder = 9;
-    scene.add(this.smoke.mesh, this.glow.mesh, this.flames.mesh);
+    // (in the smoke's pass, a death's dust and a charge's kick hung over the men still fighting in it)
+    this.dirt = new ParticleSystem(2000, null, 'puff');
+    this.dirt.mesh.renderOrder = 0.6;
+    scene.add(this.smoke.mesh, this.dirt.mesh, this.glow.mesh, this.flames.mesh);
     this.fsprites = factionSprites(scene);
     this.brood = new Brood(scene);
     this.swarm = new SwarmFx(scene, this.glow, this.smoke);
@@ -637,7 +642,7 @@ export class Effects {
   dust(pos: XYZ, amount = 1) {
     // dry earth that rolls out low and wide. At a third of full strength the smoke dither kept one
     // pixel in four, so hooves and charges kicked up nothing a still could see
-    this.smoke.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.1, z: pos.z + rand(-0.4, 0.4), vx: rand(-0.8, 0.8), vy: rand(0.15, 0.5), vz: rand(-0.6, 0.6), life: rand(0.6, 1.1), size: 0.55 * amount, sizeEnd: 1.5 * amount, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2 });
+    this.dirt.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.1, z: pos.z + rand(-0.4, 0.4), vx: rand(-0.8, 0.8), vy: rand(0.15, 0.5), vz: rand(-0.6, 0.6), life: rand(0.6, 1.1), size: 0.55 * amount, sizeEnd: 1.5 * amount, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2 });
   }
 
   /** Hooves, wheels or a charge's feet throwing dirt back from a runner: two low puffs behind it. */
@@ -645,7 +650,7 @@ export class Effects {
     const bx = -Math.sin(heading),
       bz = -Math.cos(heading);
     for (let i = 0; i < 2; i++)
-      this.smoke.spawn({ x: pos.x + bx * 0.85 + rand(-0.25, 0.25), y: pos.y + 0.05, z: pos.z + bz * 0.85 + rand(-0.2, 0.2), vx: bx * 0.6 + rand(-0.4, 0.4), vy: rand(0.2, 0.5), vz: bz * 0.6 + rand(-0.3, 0.3), life: rand(0.5, 0.8), size: 0.5 * amount, sizeEnd: 1.4 * amount, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2.5 });
+      this.dirt.spawn({ x: pos.x + bx * 0.85 + rand(-0.25, 0.25), y: pos.y + 0.05, z: pos.z + bz * 0.85 + rand(-0.2, 0.2), vx: bx * 0.6 + rand(-0.4, 0.4), vy: rand(0.2, 0.5), vz: bz * 0.6 + rand(-0.3, 0.3), life: rand(0.5, 0.8), size: 0.5 * amount, sizeEnd: 1.4 * amount, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2.5 });
   }
 
   steam(pos: XYZ) {
@@ -1069,6 +1074,7 @@ export class Effects {
     }
     this.glow.update(dt);
     this.smoke.update(dt);
+    this.dirt.update(dt);
     this.flames.update(dt);
   }
 }
