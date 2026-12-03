@@ -21,7 +21,8 @@ export const floorOf = (k) =>
  */
 export const NEEDS = [
   { key: 'woods30', people: 'Night Elms', min: 100, about: 'trees within 30 tiles of the hall' },
-  { key: 'rimeRoom16', people: 'Rimeswarm', min: 400, about: 'land within 16 tiles of the hall, for rime' },
+  // soft: a Maw can stand off the rime and spread its own, so a seat short of room is a warning, never a FAIL
+  { key: 'rimeRoom16', people: 'Rimeswarm', min: 400, soft: true, about: 'land within 16 tiles of the hall, for rime' },
   { key: 'relicTime', people: 'Empire', max: 130, about: 'walking time to the nearest relic source (lairs; shrines once built)' },
   { key: 'stakeChain', people: 'Company', min: 3, about: 'sites a chain of stakes from the hall holds, every link within 24 tiles' },
   { key: 'bloomRoom', people: 'Gnash', min: 60, about: 'open land within 4 tiles of the nearest vein within 40, for Bitterium' },
@@ -91,7 +92,7 @@ export function judge(reports, tol = 0.1) {
     const flaggedLayouts = perLayout.map((v, li) => ({ layout: reports[li].layout, why: overAll(k, v, alliances, tol) })).filter((x) => x.why);
     return { key: k, means: means.map(round), systematic: overAll(k, means, alliances, tol), flaggedLayouts };
   });
-  // the needs: FAIL when a seat misses on average, warn when it misses on some layouts
+  // the needs: FAIL when a seat misses on average, warn when it misses on some layouts (or at all, for a soft need)
   for (const need of NEEDS) {
     const m = metrics.find((x) => x.key === need.key);
     if (!m) continue;
@@ -99,7 +100,8 @@ export function judge(reports, tol = 0.1) {
     const short = m.means.map((v, t) => (misses(need, v) ? t : -1)).filter((t) => t >= 0);
     const layoutsShort = reports.filter((r) => r.seat.some((s) => misses(need, s[need.key]))).map((r) => r.layout);
     m.need = { ...need, bar, seats: short, layouts: layoutsShort };
-    if (short.length) m.systematic = `${m.systematic ? `${m.systematic}; ` : ''}seat${short.length > 1 ? 's' : ''} ${short.join(', ')} short of the ${need.people}'s need (${bar})`;
+    if (short.length && need.soft) m.flaggedLayouts = layoutsShort.map((layout) => ({ layout, why: `short of the ${need.people}'s need (${bar})` }));
+    else if (short.length) m.systematic = `${m.systematic ? `${m.systematic}; ` : ''}seat${short.length > 1 ? 's' : ''} ${short.join(', ')} short of the ${need.people}'s need (${bar})`;
     else if (layoutsShort.length && !m.flaggedLayouts.length) m.flaggedLayouts = layoutsShort.map((layout) => ({ layout, why: `short of the ${need.people}'s need (${bar})` }));
   }
   const fail = metrics.filter((m) => m.systematic);
