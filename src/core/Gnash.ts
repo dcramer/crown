@@ -25,7 +25,7 @@ import { dhypot } from './dmath';
 /** The numbers, in one place for the balance passes. */
 export const GNASH = {
   /** A field: rings beyond the blossom's footprint, crystal a tile holds, gold a second the blossom pours, and what it is worth. */
-  field: { reach: 4, cap: 300, pour: 40, worth: 1.25, regrow: 2, creep: 6, every: 2, head: 1500 },
+  field: { reach: 4, cap: 300, pour: 24, worth: 1.25, regrow: 2, creep: 6, every: 2, head: 1200 },
   /** Infantry in crystal lose this a second (the Gnash's own `own`, none after Bitter Blood). */
   burn: { foe: 3, own: 1, every: 0.5 },
   /** A Hogvester's load and how fast it fills. */
