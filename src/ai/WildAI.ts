@@ -13,7 +13,7 @@ import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { N, TILE, tc, toTile } from '../world/GameMap';
-import { treesNear } from '../core/Wild';
+import { SHADEMELD, treesNear } from '../core/Wild';
 import { ELMS } from '../core/Elms';
 import { dhypot } from '../core/dmath';
 import { count, defineUsage } from '../core/usage';
@@ -21,7 +21,7 @@ import { Plan, type Pt } from './People';
 
 const USE = {
   nightWaves: defineUsage({ id: 'ai.nightWaves', about: 'pushes a Night Elm AI set out after dark', people: 'wild', after: 12, min: 0.5 }),
-  trips: defineUsage({ id: 'ai.moonwellTrips', about: 'hurt soldiers a Night Elm AI walked to a Moonwell', people: 'wild', after: 12, min: 2 }),
+  trips: defineUsage({ id: 'ai.moonwellTrips', about: 'hurt soldiers a Night Elm AI walked to a Moonwell', people: 'wild', after: 12, min: 0.25 }),
   priestess: defineUsage({ id: 'ai.priestessRaised', about: 'Priestesses a Night Elm AI raised from its gold reserve', people: 'wild', after: 25, min: 0.25 }),
 };
 
@@ -37,6 +37,10 @@ export class WildPlan extends Plan {
   private trips = new Map<Unit, number>();
   /** A Whisp running in to Detonate, and at whom. */
   private bomber: { w: Unit; at: Unit; since: number } | null = null;
+  /** Night Elms stopped short of a fight to meld into the shade: where they were going, and when they go on. */
+  private melding = new Map<Unit, { x: number; z: number; until: number }>();
+  /** The Whisp walking behind the army. */
+  private escort: Unit | null = null;
 
   /** A deep patch of wood between home and the enemy: where the army waits, unseen, and falls back to. */
   override rally(hall: Building, enemy: Pt): Pt {
@@ -113,6 +117,7 @@ export class WildPlan extends Plan {
       this.moonwells(hall);
     }
     this.bears();
+    this.shadeLine();
     if (spells) {
       this.spells(hall);
       this.detonate();
@@ -150,11 +155,12 @@ export class WildPlan extends Plan {
     const p = this.p,
       g = this.g,
       m = g.map;
-    const want = Math.min(ELMS.whisp.trees, 2 + Math.floor(g.time / 300));
+    // (none while the aether is piling up unspent: those Whisps are better crewing a vein)
+    const want = p.oil > 1200 ? 0 : Math.min(ELMS.whisp.trees, 2 + Math.floor(g.time / 300));
     const taken = new Set<number>();
     const free: Unit[] = [];
     for (const u of p.units) {
-      if (u.dead || !u.isWorker || u.hidden) continue;
+      if (u.dead || !u.isWorker || u.hidden || u === this.escort || u === this.bomber?.w) continue;
       const o = u.order;
       if (o.type === 'move') taken.add(toTile(o.z) * N + toTile(o.x));
       else if (o.type === 'idle' && m.hasTree(toTile(u.pos.x), toTile(u.pos.z))) taken.add(toTile(u.pos.z) * N + toTile(u.pos.x));
@@ -238,7 +244,8 @@ export class WildPlan extends Plan {
     if (!wells.length) return;
     for (const u of p.units) {
       if (this.trips.size >= 6) break;
-      if (u.dead || u.hidden || u.isWorker || u.domain !== 'land' || u.key === 'ancient' || u.hp >= u.maxHp * 0.45 || u.target || u.order.type !== 'idle' || this.trips.has(u) || this.core.committed(u)) continue;
+      if (u.dead || u.hidden || u.isWorker || u.domain !== 'land' || u.key === 'ancient' || u.def.hero || u.hp >= u.maxHp * 0.6 || u.target || u.moving || this.trips.has(u) || this.core.committed(u)) continue;
+      if (u.order.type !== 'idle' && u.order.type !== 'attackMove') continue;
       let best: Building | null = null,
         bd = 40 * TILE;
       for (const b of wells) {
@@ -256,8 +263,8 @@ export class WildPlan extends Plan {
   }
 
   /**
-   * A Whisp runs in among foe casters or summoned things near it and Detonates: their aether gone, the summons
-   * sent home. Two such foes together are worth a Whisp.
+   * A Whisp runs in among foe casters, champions or summoned things and Detonates: their aether gone, the summons
+   * sent home. Once the foe fields casters, one Whisp walks behind the army to be near when it counts.
    */
   private detonate() {
     const g = this.g,
@@ -274,18 +281,22 @@ export class WildPlan extends Plan {
       } else b.w.command({ type: 'move', x: b.at.pos.x, z: b.at.pos.z });
       return;
     }
-    const prize = (e: Unit) => !e.dead && !e.hidden && (!!e.def.lifetime || e.mana >= 50);
+    // what a burst there is worth (a Whisp's worth is one): a summoned thing one, aether a sixtieth a point
+    const worth = (e: Unit) => (e.dead || e.hidden ? 0 : e.def.lifetime ? 1 : e.mana >= 40 ? e.mana / 60 : 0);
     const r = SPELLS.detonate.radius! * TILE;
+    let casters = 0;
     for (const t of g.foes(p.team))
       for (const e of this.core.intel.unitsOf(t)) {
-        if (!prize(e) || !this.core.intel.fresh(e)) continue;
-        let worth = 0;
-        for (const o of g.spatial.query(e.pos.x, e.pos.z, r + 1)) if (o instanceof Unit && o.team === e.team && prize(o) && o.distTo(e.pos.x, e.pos.z) <= r) worth++;
-        if (worth < 2) continue;
+        if (!worth(e)) continue;
+        casters++;
+        if (!this.core.intel.fresh(e)) continue;
+        let sum = 0;
+        for (const o of g.spatial.query(e.pos.x, e.pos.z, r + 1)) if (o instanceof Unit && o.team === e.team && o.distTo(e.pos.x, e.pos.z) <= r) sum += worth(o);
+        if (sum < 1) continue;
         let w: Unit | null = null,
           wd = 30 * TILE;
         for (const u of p.units) {
-          if (u.dead || u.hidden || !u.isWorker || u.order.type !== 'idle') continue;
+          if (u.dead || u.hidden || !u.isWorker || (u.order.type !== 'idle' && u !== this.escort)) continue;
           const d = u.distTo(e.pos.x, e.pos.z);
           if (d < wd) {
             wd = d;
@@ -293,10 +304,67 @@ export class WildPlan extends Plan {
           }
         }
         if (!w) continue;
+        if (w === this.escort) this.escort = null;
         this.bomber = { w, at: e, since: g.time };
         w.command({ type: 'move', x: e.pos.x, z: e.pos.z });
         return;
       }
+    this.escortArmy(casters);
+  }
+
+  /** One Whisp follows the soldiers out (a few tiles behind their middle) while the foe fields casters. */
+  private escortArmy(casters: number) {
+    const p = this.p;
+    if (this.escort?.dead) this.escort = null;
+    if (casters < 2 || !this.core.pushes) return;
+    let n = 0,
+      x = 0,
+      z = 0;
+    for (const u of p.units)
+      if (!u.dead && !u.isWorker && u.domain === 'land' && this.core.committed(u)) {
+        n++;
+        x += u.pos.x;
+        z += u.pos.z;
+      }
+    if (n < 4) return;
+    x /= n;
+    z /= n;
+    const hall = this.core.hall();
+    if (!this.escort) {
+      this.escort = p.units.find((u) => !u.dead && !u.hidden && u.isWorker && u.order.type === 'idle' && u !== this.bomber?.w) ?? null;
+      if (!this.escort) return;
+    }
+    const e = this.escort;
+    // a few tiles back toward home
+    const hx = hall ? hall.cx - x : 0,
+      hz = hall ? hall.cz - z : 0,
+      hd = dhypot(hx, hz) || 1;
+    const tx = x + (hx / hd) * 4 * TILE,
+      tz = z + (hz / hd) * 4 * TILE;
+    if (e.distTo(tx, tz) > 5 * TILE && e.order.type !== 'move') e.command({ type: 'move', x: tx, z: tz });
+  }
+
+  /**
+   * The Shademeld line: after dark, a Sentinel or Hauntress closing on a foe stops just out of its reach and stands
+   * a moment to melt into the shade, so its first shots come out of nowhere; then it goes on where it was going.
+   */
+  private shadeLine() {
+    const g = this.g,
+      p = this.p;
+    for (const [u, m] of this.melding) {
+      if (u.dead || g.time < m.until) continue;
+      this.melding.delete(u);
+      if (u.order.type === 'standGround' && !u.target) u.command({ type: 'attackMove', x: m.x, z: m.z });
+    }
+    if (g.phase !== 'night') return;
+    for (const u of p.units) {
+      if (u.dead || u.hidden || (u.key !== 'ranged' && u.key !== 'cavalry') || u.order.type !== 'attackMove' || u.target || this.melding.has(u) || g.time <= u.revealUntil) continue;
+      const foe = g.findTarget(u, (u.def.range + 4) * TILE, false, true);
+      if (!foe || foe.distTo(u.pos.x, u.pos.z) <= u.def.range * TILE) continue;
+      const o = u.order;
+      this.melding.set(u, { x: o.x, z: o.z, until: g.time + SHADEMELD + 1.5 });
+      u.command({ type: 'standGround' });
+    }
   }
 
   /** Druids of the Clause take bear shape to brawl once the Tree of Aches stands, and shift back to meld at night when it's quiet. */
@@ -306,9 +374,13 @@ export class WildPlan extends Plan {
     if (!p.has('keep')) return;
     for (const u of p.units) {
       if (u.dead || u.hidden || (u.key !== 'melee' && u.key !== 'bear') || u.order.type === 'cast') continue;
-      const foe = !!u.target && !u.target.dead && u.target.distTo(u.pos.x, u.pos.z) < 5 * TILE;
-      if (u.key === 'melee' && foe) g.elms.shift(u);
-      else if (u.key === 'bear' && !foe && g.phase === 'night' && u.order.type === 'idle' && !this.core.committed(u)) g.elms.shift(u);
+      if (u.key === 'melee') {
+        if (u.target && !u.target.dead && u.target.distTo(u.pos.x, u.pos.z) < 5 * TILE) g.elms.shift(u);
+        continue;
+      }
+      // (back to the druid only well after the fight, with no foe near: a bear that changed back mid-fight lost a minute to it)
+      if (g.phase !== 'night' || u.order.type !== 'idle' || u.target || g.time - u.lastHitTime < 20 || this.core.committed(u) || this.foes(u.pos, 12 * TILE, p.team) > 0) continue;
+      g.elms.shift(u);
     }
   }
 

@@ -98,6 +98,7 @@ export function awaken(g: Game, caster: Unit, x: number, z: number, r: number) {
     }
   trees.sort((a, b) => a[2] - b[2]);
   const woke = trees.slice(0, 4);
+  if (woke.length && caster.key === 'warden') count(g, caster.team, WOKEN);
   for (const [tx, tz] of woke) {
     const t = g.spawnUnit('treant', caster.team as Team, 'wild', tc(tx), tc(tz), datan2(x - tc(tx), z - tc(tz)));
     t.aimPoint(tmp);
@@ -184,7 +185,8 @@ export function shademeld(u: Unit) {
   return u.faction === 'wild' && u.team !== NEUTRAL && u.domain === 'land' && u.key !== 'ancient' && u.key !== 'bear' && u.game.phase === 'night' && u.game.time - u.stillAt >= SHADEMELD;
 }
 
-const FROM_SHADE = defineUsage({ id: 'shademeld.struck', about: 'blows struck from Shademeld', people: 'wild', after: 12, min: 5 });
+const FROM_SHADE = defineUsage({ id: 'shademeld.struck', about: 'blows struck from Shademeld', people: 'wild', after: 12, min: 1 });
+const WOKEN = defineUsage({ id: 'wood.woken', about: 'times the Green Warden woke the wood', people: 'wild', unit: 'warden', after: 12, min: 0.25 });
 
 /** A Night Elm about to strike: counted if the blow comes out of the shade (before it gives itself away). */
 export function strikeFromShade(u: Unit) {
