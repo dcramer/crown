@@ -626,13 +626,35 @@ export function villageStamps(): { cart: Doodad; sacks: Doodad; post: Doodad; st
     q.rect(10, 10, 5, 1, G4);
     q.rect(14, 5, 1, 7, TIM[1]);
   }, PROP_EDGE);
-  const post = new Pix(16, 20);
+  // the village fingerpost: a capped post, two arms pointing different roads at different heights (the lower one
+  // sagging off a lost nail), each lit along its top with carved letters, packed with stones at its foot (one flat
+  // board on a stick read as a T glyph)
+  const post = new Pix(20, 24);
   layer(post, (q) => {
-    q.rect(7, 4, 2, 15, TIM[1]);
-    q.rect(7, 4, 1, 15, TIM[2]);
-    q.poly([[2, 5], [13, 4], [14, 7], [3, 9]], TIM[2]);
-    q.line(2, 5, 13, 4, TIM[3]);
-    q.line(4, 7, 11, 6, TIM[0]);
+    q.stamp(0, 0, [
+      '.........cc.........',
+      '........cCCd........',
+      '.........Pp.........',
+      '.........Pp.........',
+      '...TTTTTTPp.........',
+      '..BkBkkBBPp.........',
+      '.........Pp.........',
+      '.........Pp.........',
+      '.........PpTTTT.....',
+      '.........PpBkBBTTT..',
+      '.........Pp...BkBBt.',
+      '.........Pp.........',
+      '.........gp.........',
+      '.........Pp.........',
+      '.........Pp.........',
+      '.........Pg.........',
+      '.........Pp.........',
+      '.........Pp.........',
+      '........sPpS........',
+      '.......sSPpSs.......',
+      '......sSSssSSs......',
+      '.....lsSSsSSsss.....',
+    ], { c: 0xa08a68, C: 0x7e6848, d: 0x4e3e2c, P: 0x947a58, p: 0x5e4a36, g: 0x4e3e2c, T: 0xae9670, t: 0x8e7656, B: 0x86704f, k: 0x3e3024, u: 0x4e3e2c, s: G1, S: G2, l: L2 });
   }, PROP_EDGE);
   const standard = new Pix(16, 28);
   layer(standard, (q) => {
@@ -646,7 +668,7 @@ export function villageStamps(): { cart: Doodad; sacks: Doodad; post: Doodad; st
         q.set(x, y, x < 6 ? RAG[2] : x > 9 ? RAG[0] : RAG[1]);
       }
   }, PROP_EDGE);
-  return { cart: { pix: cart, ax: 16, ay: 18 }, sacks: { pix: sacks, ax: 8, ay: 15 }, post: { pix: post, ax: 8, ay: 18 }, standard: { pix: standard, ax: 7, ay: 26 } };
+  return { cart: { pix: cart, ax: 16, ay: 18 }, sacks: { pix: sacks, ax: 8, ay: 15 }, post: { pix: grounded(post), ax: 9, ay: 21 }, standard: { pix: standard, ax: 7, ay: 26 } };
 }
 
 /** A milestone by a road: a short upright stone, notched, mossy at the foot. */
