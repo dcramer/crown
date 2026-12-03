@@ -2,7 +2,7 @@
  * The Wellwrought's mechanics, kept apart from the shared systems that call into them: the power
  * grid (halls and wells feed conduits and coping walls; a building off the grid falls silent),
  * wrought that mend only under a Tender's hands or near Councillor Ashlar, Overcharge in a ley
- * storm, the Spout's scalding line, the Ley Lance's ramp, the Cistern Golem, and the spells.
+ * storm, the Spout's scalding line, the Ley Lance's ramp, the Cistern Golem, the Galvanic Colossus, and the spells.
  */
 import { Vec3 } from './vec';
 import { BUILDINGS, NEUTRAL, REFINE, isSeat, type BuildingKey, type Faction, type Team } from './defs';
@@ -14,6 +14,8 @@ import type { Entity } from '../entities/Entity';
 import { TILE, toTile } from '../world/GameMap';
 import { datan2, dhypot } from './dmath';
 import { count, defineUsage } from './usage';
+import { announce } from './announce';
+import { WONDER } from './Wonder';
 
 const tmp = new Vec3();
 /** Aether cyan, for bursts and sparks. */
@@ -498,4 +500,84 @@ const MARKED = defineUsage({ id: 'exactors.marked', about: 'Mass Exactors raised
 export function markExactor(b: Building) {
   b.mark2 = true;
   count(b.game, b.team, MARKED);
+}
+
+// ---------------------------------------------------------------------------
+// The Galvanic Colossus
+
+/** Hands on the site at once (the first inside, the rest beside it; a Wonder takes fewer: WONDER.crew), and its scaffold's share of the walker's health. */
+export const COLOSSUS = { crew: 8, scaffold: 0.25 };
+const crews = new WeakMap<Building, { t: number; n: number }>();
+const ASSISTED = defineUsage({ id: 'sites.assisted', about: 'Ingeneer-seconds spent assisting a site', people: 'well', min: 20, after: 12 });
+const LAID = defineUsage({ id: 'colossus.laid', about: 'Galvanic Colossi laid out', people: 'well', min: 0.1, after: 30 });
+const CLAWED = defineUsage({ id: 'claws.crushed', about: 'foes the Colossus’s tractor claws lifted and crushed', people: 'well', min: 0.1, after: 30 });
+
+/** Only one Colossus (walking or rising) per side. */
+export function colossusAllowed(g: Game, team: Team) {
+  const p = g.players[team];
+  return !p.units.some((u) => !u.dead && u.key === 'colossus') && !p.buildings.some((b) => !b.dead && b.key === 'colossus');
+}
+
+/** The foundation stone is laid: every side hears the bells and sees where. */
+export function colossusLaid(b: Building) {
+  count(b.game, b.team, LAID);
+  announce(b.game, {
+    x: b.cx,
+    z: b.cz,
+    text: 'The ground hums: the Supreme Council is raising a Galvanic Colossus',
+    textFor: (t) => (b.game.allied(t, b.team) ? 'The Colossus is laid out: put every Ingeneer you can spare on it' : 'The ground hums: the Supreme Council is raising a Galvanic Colossus'),
+    kind: 'warn',
+    reveal: 20,
+    r: 6,
+  });
+}
+
+/** A worker beside the site lends a hand (they raise it together, up to the crew). False when the crew is full. */
+export function assistColossus(b: Building, dt: number) {
+  const g = b.game;
+  let c = crews.get(b);
+  if (!c || c.t !== g.time) crews.set(b, (c = { t: g.time, n: 0 }));
+  if (c.n >= (b.key === 'wonder' ? WONDER.crew : COLOSSUS.crew) - 1) return false;
+  c.n++;
+  b.construct(dt);
+  if (b.faction === 'well') count(g, b.team, ASSISTED, dt);
+  return true;
+}
+
+/** Raised: the scaffold falls away and the Colossus walks; the crew goes back to work. */
+export function colossusRise(b: Building) {
+  const g = b.game;
+  const team = b.team as Team;
+  for (const u of g.players[team].units) if (!u.dead && u.order.type === 'build' && u.order.key === 'colossus') u.command({ type: 'idle' });
+  b.wither();
+  g.spawnUnit('colossus', team, b.faction, b.cx, b.cz);
+}
+
+/** The tractor claws: every few seconds the Colossus lifts one foe lighter than `hp` within `reach` tiles and crushes it. */
+export const CLAWS = { every: 4, hp: 300, reach: 3 };
+const clawed = new WeakMap<Unit, number>();
+const light = (e: Entity) => e.kind === 'unit' && e.hp < CLAWS.hp;
+const lift = new Vec3();
+
+/** Its claws crush, and walls it walks into fall. */
+export function colossusTick(u: Unit) {
+  const g = u.game;
+  if (g.time >= (clawed.get(u) ?? 0)) {
+    const t = g.findTarget(u, CLAWS.reach * TILE + u.radius, false, true, light);
+    if (t) {
+      clawed.set(u, g.time + CLAWS.every);
+      if (g.isVisible(t)) {
+        lift.set(t.pos.x, t.pos.y + 1.5, t.pos.z);
+        g.fx.magicBurst(lift, AETHER, 6);
+        g.sound.play('hammer', t.pos);
+      }
+      t.damage(t.hp + 1, u);
+      count(g, u.team, CLAWED);
+    }
+  }
+  // walls are pebbles to it, its own included
+  for (const e of g.spatial.near(u.pos.x, u.pos.z, u.radius + 2 * TILE)) {
+    if (e.kind !== 'building' || e.dead || (e as Building).key !== 'wall' || e.distTo(u.pos.x, u.pos.z) > u.radius + 0.6) continue;
+    e.damage(e.hp + 1, u);
+  }
 }

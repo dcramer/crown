@@ -12,12 +12,12 @@ import { moonGlaive, nightEyed, shademeld, strikeFromShade } from '../core/Wild'
 import { wonderLaid } from '../core/Wonder';
 import { flows } from '../core/Flow';
 import { assist } from '../core/Assist';
-import { assistColossus, cleave, colossusLaid, colossusTick, hymnTick } from '../core/Lionguard';
+import { cleave, hymnTick } from '../core/Lionguard';
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { boarHidden } from '../core/Gnash';
 import { isFire } from '../core/fire';
 import { foundryTick } from '../core/Foundry';
-import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
+import { ASHLAR, assistColossus, colossusLaid, colossusTick, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
 import { unitHeight, unitMuzzle } from '../core/stature';
@@ -35,8 +35,6 @@ export type Order =
   | { type: 'build'; key: BuildingKey; tx: number; tz: number }
   | { type: 'repair'; target: Building }
   | { type: 'cast'; spell: SpellKey; target?: Entity; x?: number; z?: number }
-  | { type: 'board'; transport: Unit }
-  | { type: 'unload'; x: number; z: number }
   /** A worker joins the crew of a mine works or ley well. */
   | { type: 'staff'; target: Building }
   /** A Wellwrought Tender mends a wrought (src/core/Well.ts). */
@@ -54,7 +52,6 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
     case 'move':
     case 'attackMove':
     case 'attackGround':
-    case 'unload':
       return o;
     case 'patrol':
       return { x: o.bx, z: o.bz };
@@ -65,8 +62,6 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
     case 'mend':
     case 'assist':
       return o.target.pos;
-    case 'board':
-      return o.transport.pos;
     case 'build':
       return { x: (o.tx + 1) * TILE, z: (o.tz + 1) * TILE };
     case 'cast':
@@ -93,7 +88,6 @@ export class Unit extends Entity {
   target: Entity | null = null;
   mana = 0;
   inside: Building | Unit | null = null;
-  passengers: Unit[] = [];
   bloodrageUntil = -1;
   /** A Scroll of the Long Road (the Pedlar's Wagon): quicker march until then. */
   strideUntil = -1;
@@ -303,8 +297,6 @@ export class Unit extends Entity {
       case 'repair':
       case 'mend':
       case 'cast':
-      case 'board':
-      case 'unload':
       case 'follow':
       case 'assist':
         this.path = NO_PATH;
@@ -472,8 +464,6 @@ export class Unit extends Entity {
     this.anim.attack = -1;
     this.anim.work = -1;
     if (this.inside instanceof Building) this.inside.inside = Math.max(0, this.inside.inside - 1);
-    // a fallen Colossus's gallery climbs down out of the rubble
-    this.dropPassengers();
     const g = this.game;
     if (this.def.domain === 'air') {
       this.anim.dead = 0.01;
@@ -504,7 +494,6 @@ export class Unit extends Entity {
     const a = this.anim;
     a.time += dt;
     a.heading = this.heading;
-    a.cargo = this.passengers.length;
     if (this.dead) {
       this.updateCorpse(dt);
       return;
@@ -527,7 +516,7 @@ export class Unit extends Entity {
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
     if (this.key === 'golem') foundryTick(this, dt);
     if (this.key === 'tusker') tuskerTick(this, dt);
-    else if (this.key === 'colossus') colossusTick(this, dt);
+    else if (this.key === 'colossus') colossusTick(this);
     // (the Empire's Monks sing the Friar's hymn)
     else if (this.key === 'caster' && this.faction === 'crown') hymnTick(this);
     // a Hogvester left idle goes back to its round
@@ -594,12 +583,6 @@ export class Unit extends Entity {
         break;
       case 'staff':
         this.updateStaff(dt);
-        break;
-      case 'board':
-        this.updateBoard(dt);
-        break;
-      case 'unload':
-        this.updateUnload();
         break;
       case 'follow':
         this.updateFollow(dt);
@@ -1067,52 +1050,6 @@ export class Unit extends Entity {
       this.chaseGoal.copy(t.pos);
       this.goTo(t.pos.x, t.pos.z);
     }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Transports
-
-  private updateBoard(dt: number) {
-    const o = this.order as Extract<Order, { type: 'board' }>;
-    const t = o.transport;
-    // the Colossus's gallery takes Lionguard longbowmen only
-    if (t.dead || t.team !== this.team || t.passengers.length >= (t.def.capacity ?? 0) || (t.key === 'colossus' && (this.key !== 'ranged' || this.faction !== 'crown'))) return this.idle();
-    const d = dhypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
-    if (d < 6.5 || (d < 9 && !this.moving && !t.moving)) {
-      t.passengers.push(this);
-      this.inside = t;
-      this.path = NO_PATH;
-      this.order = { type: 'idle' };
-      this.game.deselect(this);
-      return;
-    }
-    this.repathT -= dt;
-    if (this.repathT <= 0 || !this.moving) {
-      this.repathT = 1;
-      const m = this.game.map;
-      const ttx = toTile(t.pos.x),
-        ttz = toTile(t.pos.z);
-      this.goTo(t.pos.x, t.pos.z, (x, z) => m.landFree(x, z) && Math.abs(x - ttx) <= 2 && Math.abs(z - ttz) <= 2);
-    }
-  }
-
-  /** Everyone carried climbs out onto the land around it (the Colossus's gallery). */
-  private dropPassengers() {
-    const g = this.game;
-    const out = this.passengers;
-    this.passengers = [];
-    for (const p of out) {
-      const spot = g.landNear(this.pos.x, this.pos.z, 4);
-      p.inside = null;
-      if (spot) p.pos.set(spot.x, g.map.heightAt(spot.x, spot.z), spot.z);
-      p.command({ type: 'idle' });
-    }
-  }
-
-  /** The Colossus lets its gallery down where it stands. */
-  private updateUnload() {
-    this.dropPassengers();
-    this.order = { type: 'idle' };
   }
 
   // ---------------------------------------------------------------------------
