@@ -55,7 +55,7 @@ The numbers are `GNASH` in `src/core/Gnash.ts` unless a line says otherwise.
 **Hogvesters and the Refinery.** A Hogvester fills 300 at 30 a second, then hauls it to the nearest Bitterium Refinery (1400 gold, which comes with one). The round is its own order, `haul`. The Gnash start with the home vein in bloom, a Refinery beside it and one Hogvester.
 
 **The Construction Yurt and its sidebar.**
-- Every Gnash building is bought at the Yurt, one at a time, and built there.
+- Every Gnash building is bought at a Yurt and built there. **Each standing Yurt is one slot** (the C&C 3 nod, where every construction yard adds a queue): one Yurt builds one thing at a time, three build three. A rich Brotherhood builds faster by unfolding more Yaks into Yurts. The slots share one sidebar, and only a standing, unpacked Yurt counts.
 - When it's done, it's placed whole within 6 tiles of another of the side's own Gnash buildings that stand on open ground. A Bitter Blossom or a Spirit Well is **no foothold**: to build by a far vein, a Yak goes there.
 - Blossoms and Spirit Wells go on their own sites anywhere.
 - Drudges raise nothing but blossoms. They repair, and they capture.
@@ -79,7 +79,8 @@ Short of power (drawn above made), the Coils and Obelisks fall silent, every que
 **The defences.**
 - **Tusla Coil** (`cannontower`, 1500 gold + 50 aether, after a Hand of Gnash): every 2.2 s, lightning strikes a foe within 6 tiles and leaps to the nearest unstruck foe within 2 tiles, up to three more, each leap at 75% of the last (`stormStrike` in `Tuskborn.ts`). It runs on power alone, with no aether a strike.
 - **Obelisk of Night** (`guardtower`, 1600 gold + 100 aether, after the Raven Tower): a violet bolt at 8 tiles, 60 + 20. It charges 1.2 s before every bolt, after its 3.5 s reload. A new target, or a lapse of power, starts the charge over.
-- Neither hits fliers.
+- **Lookout** (`tower`, the guard post): the Gnash's one detector. While its side has power it sees Stealth Boars, the burrowed, the woods-hidden and anything else that hides, within its sight. It doesn't fight.
+- Neither the Coil nor the Obelisk hits fliers, and neither detects.
 
 **The seat's tiers.** The Yurt upgrades in place to the **Raven Tower** and then the **Temple of Gnash**. A powered Raven Tower (and the Temple, which keeps it) sees 10 tiles beyond its own sight: the radar.
 
@@ -95,14 +96,16 @@ Short of power (drawn above made), the Coils and Obelisks fall silent, every que
 - seeds blossoms with Drudges on the shared expansion schedule; a blossom whose vein is running dry counts as running dry (`secondsLeft`);
 - puts a Refinery by every blossom, and keeps two Hogvesters to each Refinery;
 - sends a Yak (its spare, or a new one off the sidebar) to set up beside a blossom too far for a Refinery;
-- keeps the power at least 4 ahead of the draw;
+- keeps the power at least 4 ahead of the draw, and the supply ahead of what its Hands will train;
+- unfolds another Yak into a Yurt by the seat when gold banks or the supply sits capped (each Yurt is another slot);
+- puts a Lookout by the seat once a foe that hides shows up (a Stealth Boar, a burrowed Rimeling, a woods-hidden Thornwilder);
 - puts a Spirit Well on the nearest free stone when Drudges stand idle;
 - keeps a Tusla Coil beside the Yurt, and a spare Yak once two Hands stand; when the Yurt falls, the spare sets up where it stands;
 - builds more Hands with gold it can't spend, then an Obelisk once the Raven Tower stands (two with the Temple), and the Altar once the Boar Pens stand;
 - researches Bitter Blood and the Stealth Boar;
 - sends Drudges to take broken foe buildings near home or where its soldiers stand.
 
-The AI gate checks each of these by a usage counter with a floor: `blossoms.seeded`, `bitterium.hauled`, `sidebar.placed`, `drudge.captured`, `ruk.returned`, `bitterblood.learned`, `altar.raised`, `boar.struck`, `obelisk.bolts` and `runes.laid`.
+The AI gate checks each of these by a usage counter with a floor: `blossoms.seeded`, `bitterium.hauled`, `sidebar.placed`, `drudge.captured`, `ruk.returned`, `tusker.raised`, `bitterblood.learned`, `altar.raised`, `boar.struck`, `obelisk.raised` and `runes.laid`. Captures are judged in the `capture` scenario (the Gnash pressing a tower turtle): against the Rimeswarm in the long duels, the army almost never breaks a building far enough to take.
 
 ## Inspiration
 
@@ -163,7 +166,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 | `scout` | Recon Bladder | Sees far and spots the hidden. Shared stats. |
 | `borrowed` | Borrowed Dead | Raised corpses: 50 hp, 40 s, Light/Blade. |
 
-**Buildings.** Construction Yurt → Raven Tower → Temple of Gnash; Power Drum, Hand of Gnash, Bitterium Refinery, Bitter Blossom, Spirit Well, Rocket Pit, Bloodforge, Boar Pens, Altar of Blood, Shrine of the Hand, Hellipad, Alchemist Den; the Tusla Coil and the Obelisk of Night. No walls.
+**Buildings.** Construction Yurt → Raven Tower → Temple of Gnash; Power Drum, Hand of Gnash, Bitterium Refinery, Bitter Blossom, Spirit Well, Rocket Pit, Bloodforge, Boar Pens, Altar of Blood, Shrine of the Hand, Hellipad, Alchemist Den; the Lookout, the Tusla Coil and the Obelisk of Night. No walls.
 
 ## Champion and ultimate
 
