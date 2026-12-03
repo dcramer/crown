@@ -143,7 +143,23 @@ export class Army {
     this.runTasks(rally);
     this.runRaid(rally, threat);
     this.runScout();
+    this.sappers();
     if (this.ai.level.focus) this.focusFire();
+  }
+
+  /**
+   * An exploding unit picks no target of its own (Unit.acquire), and a push names one only as it sets out: any of
+   * ours not already bursting on something goes for the nearest foe within 8 tiles, else its push's target. One
+   * that joined a group later (a Brineling morphed after the push left) walked with the line unspent.
+   */
+  private sappers() {
+    const g = this.g;
+    for (const [u, gr] of this.member) {
+      if (!u.def.explodes || u.dead || u.hidden || u.order.type === 'attack' || g.swarm.morphing(u)) continue;
+      const foe = g.findTarget(u, 8 * TILE, false, true);
+      if (foe) u.command({ type: 'attack', target: foe });
+      else if (gr === this.army && gr.job === 'push' && gr.target && !gr.target.dead) u.command({ type: 'attack', target: gr.target });
+    }
   }
 
   // ---------------------------------------------------------------------------

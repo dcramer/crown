@@ -175,7 +175,7 @@ export class Economy {
     for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'staff') coming.set(u.order.target, (coming.get(u.order.target) ?? 0) + 1);
     let repairing = p.units.some((u) => !u.dead && u.order.type === 'repair');
     for (const w of p.units) {
-      if (w.dead || !w.isWorker || w.hidden || w.order.type !== 'idle' || this.buildOrders.has(w)) continue;
+      if (w.dead || !w.isWorker || w.hidden || w.order.type !== 'idle' || this.buildOrders.has(w) || this.ai.plan.errand(w)) continue;
       let best: Building | null = null,
         bs = Infinity;
       for (const b of crews) {
@@ -229,7 +229,7 @@ export class Economy {
     let w: Unit | null = null,
       wd = Infinity;
     for (const u of p.units) {
-      if (u.dead || !u.isWorker || u.hidden || u.order.type === 'build' || u.order.type === 'staff') continue;
+      if (u.dead || !u.isWorker || u.hidden || u.order.type === 'build' || u.order.type === 'staff' || this.ai.plan.errand(u)) continue;
       const d = dhypot(u.pos.x - cx, u.pos.z - cz) + (u.order.type === 'idle' ? 0 : 40);
       if (d < wd) {
         wd = d;

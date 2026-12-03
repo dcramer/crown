@@ -39,7 +39,9 @@ const ARROW: Cell = [0, 0, 16, 16, 1],
   CANNON: Cell = [8, 16, 8, 8, 1],
   MOTES = 16,
   SHADOW: Cell = [64, 16, 8, 4, 1],
-  BALL: Cell = [112, 0, 16, 16, 1];
+  BALL: Cell = [112, 0, 16, 16, 1],
+  // (in row 1 past the shadow, a whole 16 square)
+  FIRE_ARROW: Cell = [80, 16, 16, 16, 1];
 
 const GUNS = new Set(['melee', 'ribald', 'cavalry']);
 /** A Company handgun's shot (an arrow to the rules): drawn as a lead ball, and it smokes (fx/gunsmoke.ts). */
@@ -53,6 +55,11 @@ function atlas(): THREE.Texture {
   p.blit(crop(sheet('spear'), 0, 0, 16, 16), SPEAR[0], SPEAR[1]);
   p.blit(crop(sheet('fireball'), 0, 0, 16, 16), FIREBALL[0], FIREBALL[1]);
   p.blit(crop(sheet('axe'), 0, 0, 64, 16), SKULL[0], SKULL[1]);
+  // the Empire's Town Sentry shoots fire arrows from its bell-cote: the shaft, its head a knot of burning tow
+  p.blit(crop(sheet('arrow'), 16, 16, 16, 16), FIRE_ARROW[0], FIRE_ARROW[1]);
+  // (the flame wraps the head and streams back along the shaft: a block of it round the tip read as a lantern)
+  for (const [x, y, c] of [[12, 8, 0xffd060], [11, 8, 0xffe070], [10, 8, 0xff8a20], [9, 8, 0xc04010], [11, 7, 0xff8a20], [12, 7, 0xc04010], [10, 7, 0xc04010], [11, 9, 0xff8a20], [10, 9, 0xc04010]] as const)
+    p.set(FIRE_ARROW[0] + x, FIRE_ARROW[1] + y, c);
   p.blit(shotPix(), BOULDER[0], BOULDER[1]);
   p.blit(motePix(), MOTES, 16);
   // a lead ball with a short wake of powder smoke behind it, pointing right like the arrow
@@ -119,6 +126,9 @@ function put(b: QuadBatch, x: number, y: number, z: number, rot: number, cell: C
   d[o + 9] = ch / PPU;
 }
 
+/** A shot loosed by the Empire's Town Sentry (in any of its tiers). */
+const sentry = (p: ShotView) => tableOf(p.attacker.faction) === 'crown' && (p.attacker.key === 'hall' || p.attacker.key === 'keep' || p.attacker.key === 'castle');
+
 const motes = new Map<Faction, Cell>(MOTE_ORDER.map((f, i) => [f, [MOTES + i * 8, 16, 8, 8, 1]]));
 
 export class Shots {
@@ -142,7 +152,7 @@ export class Shots {
       const k = p.kind;
       // the Obelisk of Night's bolt is drawn as its beam (gnashFx.ts)
       if (k === 'bolt' && p.attacker.key === 'guardtower' && p.attacker.faction === 'horn' && p.attacker.kind === 'building') continue;
-      const cell = isGunshot(p) ? BALL : k === 'arrow' ? ARROW : k === 'spear' ? SPEAR : k === 'fireball' ? FIREBALL : k === 'skull' ? SKULL : k === 'boulder' ? BOULDER : k === 'cannon' ? CANNON : k === 'bolt' ? (motes.get(tableOf(p.attacker.faction)) ?? motes.get('crown')!) : null;
+      const cell = isGunshot(p) ? BALL : k === 'arrow' ? (sentry(p) ? FIRE_ARROW : ARROW) : k === 'spear' ? SPEAR : k === 'fireball' ? FIREBALL : k === 'skull' ? SKULL : k === 'boulder' ? BOULDER : k === 'cannon' ? CANNON : k === 'bolt' ? (motes.get(tableOf(p.attacker.faction)) ?? motes.get('crown')!) : null;
       if (!cell) continue;
       put(this.shots, p.pos.x, p.pos.y, p.pos.z, k === 'arrow' || k === 'spear' ? p.rot : 0, cell, cell[4] > 1 ? Math.floor(p.t * 14) % cell[4] : 0);
       if (k === 'boulder' || k === 'cannon' || k === 'bolt') put(this.shadows, p.pos.x, 0.02, p.pos.z, 0, SHADOW, 0);

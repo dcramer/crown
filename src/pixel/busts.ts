@@ -15,7 +15,7 @@ import { siegeFrames } from './siege';
 import { teamed, toTeamHue } from './mw';
 import { DOLLS, SIEGE, mwUnitFrames } from './mwUnits';
 import { GNASH_FOOT, hasGnashArt } from './gnash/units';
-import { empireDoll } from './empireUnits';
+import { empireDoll, empireEngineBust } from './empireUnits';
 
 const S = 32;
 const cache = new Map<string, Pix[] | null>();
@@ -54,7 +54,7 @@ function bust(src: Pix): Pix {
 export function unitBust(f: Faction, key: UnitKey, team: number, look = 0): Pix[] | null {
   const id = `${f}:${key}:${team}:${look}`;
   if (cache.has(id)) return cache.get(id)!;
-  // the Empire's in the kit of its look (render/Looks.ts unitLook); its Trebuchet has no head-on bust, so the portrait cuts its sprite
+  // the Empire's in the kit of its look (render/Looks.ts unitLook), its Trebuchet three-quarter on, packed or standing
   const spec = (f === 'crown' ? empireDoll(key, look) : null) ?? DOLLS[f]?.[key];
   let out: Pix[] | null = null;
   const side = team >= 2 && team < NEUTRAL;
@@ -67,6 +67,8 @@ export function unitBust(f: Faction, key: UnitKey, team: number, look = 0): Pix[
   } else if (spec) {
     const paint = (p: Pix) => (side ? toTeamHue(teamed(p, 0), team) : teamed(p, team));
     out = [0, 1].map((i) => paint(bust(figure(spec, 'down', 'walk', i))));
+  } else if (f === 'crown' && key === 'siege') {
+    out = side ? empireEngineBust(0, look).map((p) => toTeamHue(p, team)) : empireEngineBust(team, look);
   } else if ((key === 'air' && f !== 'rime' && f !== 'well') || engine) {
     // (the Council's Torcher is drawn whole in councilUnits.ts: its portrait is the map sprite)
     // the head-on row's first two walk frames (a wingbeat, a wheel turn), already in team colours
