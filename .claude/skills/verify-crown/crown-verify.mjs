@@ -1208,7 +1208,7 @@ const JOURNEYS = {
     j.expect(!sidebar.includes('Build Bitter Blossom'), 'the blossom is not on the sidebar (a Drudge seeds it)');
     await cmd('Build Power Drum');
     await page.waitForTimeout(200);
-    j.expect(await page.evaluate(() => window.game.gnash.slot[0]?.key === 'farm'), 'the Power Drum is building at the Yurt');
+    j.expect(await page.evaluate(() => !!window.game.gnash.slots[0]?.some((s) => s?.key === 'farm')), 'the Power Drum is building at the Yurt');
     const cancel = await page.$$eval('button.cmd[data-cmd^="Cancel Power Drum"]', (b) => b.map((x) => x.dataset.cmd));
     j.expect(cancel.length === 1, `the card shows it building, with its progress (${cancel[0]})`);
     for (let t = 0; t < 40 && !(await page.evaluate(() => window.game.gnash.ready(0))); t++) await ff(1);
@@ -1270,6 +1270,8 @@ const JOURNEYS = {
     await ff(40);
     const g1 = await page.evaluate(() => window.game.players[0].stats.gold);
     await clickOn(ids.hog);
+    // (the panel fills on the HUD's next refresh, not on the click)
+    await page.waitForFunction(() => /Bitterium aboard/.test(document.body.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
     const aboard = await page.evaluate(() => [...document.querySelectorAll('.hud, body')].map((e) => e.textContent).join(' ').match(/Bitterium aboard[^\n]{0,12}/)?.[0] ?? null);
     await j.step('a Hogvester selected: its load', { aboard, mined: [g0, g1] });
     j.expect(!!aboard, 'the panel says how much Bitterium the Hogvester carries');

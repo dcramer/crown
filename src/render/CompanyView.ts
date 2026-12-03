@@ -22,7 +22,8 @@ import { rand } from '../core/util';
 import { PPU } from './Renderer';
 import { QuadBatch } from './QuadBatch';
 import { TEAM_RAMPS } from '../pixel/palette';
-import { ATLAS_H, ATLAS_W, MARK, STAKE, type Cell, markCanvas } from '../pixel/companyMarks';
+import { GLOW } from '../pixel/lighting';
+import { ATLAS_H, ATLAS_W, MARK, STAKE, type Cell, drawnBox, markCanvas } from '../pixel/companyMarks';
 
 const VERT = /* glsl */ `
 attribute vec4 aPos;  // x, y, z (the quad's foot, centred); side (0-8)
@@ -40,6 +41,7 @@ void main() {
 const FRAG = /* glsl */ `
 uniform sampler2D map;
 uniform vec3 uRamp[54];
+uniform float uNight;
 varying vec2 vUv;
 varying float vTeam;
 varying float vGrey;
@@ -54,6 +56,11 @@ void main() {
     // a stake that doesn't link home: its cloth faded to dun
     if (vGrey > 0.5) col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), vec3(0.45, 0.42, 0.36), 0.35) * 0.85;
   }
+  // after dark the pale greys over the heads (the hat, the shield, the white flag) a step brighter: the grade drains
+  // them to the moonlit ground's slate, where the gilt and the tracers hold by their colour
+  float chroma = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
+  float pale = step(0.3, dot(col, vec3(0.299, 0.587, 0.114))) * step(chroma, 0.25);
+  col = mix(col, min(col * 1.45, vec3(1.0)), uNight * pale);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -70,7 +77,15 @@ function material(over: boolean) {
       ramp.push(new THREE.Vector3(((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255));
     }
   // on the ground: depth-tested with the bodies (pixel/sprites.ts); over: drawn over everything, like the old pips
-  return new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: t }, uRamp: { value: ramp } }, transparent: true, depthTest: !over, depthWrite: !over });
+  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: t }, uRamp: { value: ramp }, uNight: over ? GLOW : { value: 0 } }, transparent: true, depthTest: !over, depthWrite: !over });
+  // the marks over the heads write alpha 0, as the living bodies under them do (pixel/unitBatch.ts): the screen
+  // grade takes them through the night as lightly as the men, or the gilt sank to the moonlit ground's slate
+  if (over) {
+    m.blending = THREE.CustomBlending;
+    m.blendSrcAlpha = THREE.ZeroFactor;
+    m.blendDstAlpha = THREE.ZeroFactor;
+  }
+  return m;
 }
 
 const snap = (v: number) => Math.round(v * PPU) / PPU;
@@ -113,6 +128,8 @@ interface Petard {
 
 /** Things that cover a squad: what a mark is drawn over. */
 const MAN_TOP = 2 / PPU;
+/** How far to the side a squad man's head can still reach up into the marks (half the widest pair, and a man). */
+const HEAD_REACH = 18 / PPU;
 
 export class CompanyView {
   private ground: QuadBatch;
@@ -216,6 +233,18 @@ export class CompanyView {
     return cover * 2 > men.length ? MARK.cover : null;
   }
 
+  /**
+   * A man's head as seen from (x, z): how high a mark standing there must be to clear it on screen (screen up is
+   * y − z), or −∞ for a man off to the side. Over the whole squad, not just its lead: a man a step behind him
+   * stood his head up through the badge.
+   */
+  private headTop(m: Unit, x: number, z: number) {
+    const r = this.g.view!.look(m)!.model,
+      p = r.root.position;
+    if (Math.abs(p.x - x) > HEAD_REACH) return -Infinity;
+    return p.y + (r.sprite?.dy ?? 0) + (this.g.companies.company.pinned(m) ? m.height * 0.45 : m.height) - (p.z - z);
+  }
+
   private drawMen(f: number, dt: number) {
     const g = this.g,
       co = g.companies.company,
@@ -238,14 +267,18 @@ export class CompanyView {
         const state = coin ? this.stateOf(sq ? sq.men : [u]) : co.suppressed(u) ? (co.pinned(u) ? MARK.pinned : MARK.suppressed) : null;
         const rank = u.rank ? MARK.rank[Math.min(4, u.rank)] : null;
         if (!state && !rank) continue;
-        const r = view.look(u)!.model,
-          at = r.root.position;
-        const y = at.y + (r.sprite?.dy ?? 0) + (co.pinned(u) ? u.height * 0.45 : u.height) + MAN_TOP;
-        // side by side over the head: the state mark to the left of the badge
-        const gap = 1 / PPU;
+        const at = view.look(u)!.model.root.position;
+        let y = this.headTop(u, at.x, at.z);
+        if (sq) for (const m of sq.men) if (m !== u && view.shown(m)) y = Math.max(y, this.headTop(m, at.x, at.z));
+        y += MAN_TOP;
+        // side by side over the head, a pixel apart: the state mark to the left of the badge (each cell set so
+        // its drawn pixels, not the cell, land there)
         if (state && rank) {
-          put(this.over, at.x - (state[2] / 2 - 4) / PPU - gap, y, at.z, state);
-          put(this.over, at.x + (rank[2] / 2 - 4) / PPU + gap, y, at.z, rank);
+          const sb = drawnBox(state),
+            rb = drawnBox(rank);
+          const left = -Math.floor((sb[2] + 1 + rb[2]) / 2);
+          put(this.over, at.x + (left - sb[0] + state[2] / 2) / PPU, y, at.z, state);
+          put(this.over, at.x + (left + sb[2] + 1 - rb[0] + rank[2] / 2) / PPU, y, at.z, rank);
         } else put(this.over, at.x, y, at.z, (state ?? rank)!);
       }
     }
