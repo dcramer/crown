@@ -19,18 +19,34 @@ import { STRIKES, isStrike, struck, type Strike } from './hero/strike';
 import { framed, siteSprite } from './hero/construction';
 import { goldMineVein } from './hero/neutral';
 import { mineWorksVein } from './hero/sites';
-import { EMPIRE_TOP, empireArt, empireEmitters } from './hero/empire';
+import { EMPIRE_TOP, empireArt, empireEmitters, empireWork } from './hero/empire';
 
 /**
  * `thin` and `spent` are a gold vein's: running low, and worked out (a mine and its works). `wane`, `low`
  * and `dry` are a Moonwell's pool dimming as its store empties (Elms.ts `wellLook`). `strike1`..`strike3` are a
  * Company camp coming down to pack (hero/strike.ts).
  */
-export type Stage = 'site' | 'frame' | 'built' | 'thin' | 'spent' | 'wane' | 'low' | 'dry' | Strike;
+export type Stage = 'site' | 'frame' | 'built' | 'thin' | 'spent' | 'wane' | 'low' | 'dry' | Strike | Work;
+/** A working building's motion, frames of its built art (Hero `work`), after every other stage. */
+export type Work = 'work1' | 'work2' | 'work3';
+export const WORKS: Work[] = ['work1', 'work2', 'work3'];
+const isWork = (s: Stage): s is Work => s.startsWith('work');
 const WELL_STAGES: Stage[] = ['built', 'wane', 'low', 'dry'];
 /** Does this building strike its canvas when it packs (render/Looks.ts)? */
 export const strikes = (f: string, k: BuildingKey) => f === 'coin' && !!COIN_HERO[k];
+
+/** A working building's motion: how many frames it has beyond its built art, and whether it moves idle too. */
+export function motionOf(f: Faction, k: BuildingKey): { n: number; always?: boolean } | null {
+  const w = f === 'crown' ? empireWork(k) : heroFor(f, k)?.work;
+  return w ? { n: Math.min(3, w.n), always: w.always } : null;
+}
+
 export function BUILDING_STAGES(k: BuildingKey, f?: Faction): Stage[] {
+  const m = f && motionOf(f, k);
+  return m ? [...stagesOf(k, f), ...WORKS.slice(0, m.n)] : stagesOf(k, f);
+}
+
+function stagesOf(k: BuildingKey, f?: Faction): Stage[] {
   if (f && strikes(f, k)) return ['site', 'frame', 'built', ...STRIKES];
   if (k === 'farm' && f === 'wild') return ['site', 'frame', ...WELL_STAGES];
   if (k === 'goldmine') return ['built', 'thin', 'spent'];
@@ -146,6 +162,12 @@ export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, 
     return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };
   }
   if (stage === 'wane' || stage === 'low' || stage === 'dry') return { pix: teamed(moonwellAt(WELL_STAGES.indexOf(stage)), team), top: MW_TOP(f, k) };
+  if (isWork(stage)) {
+    const w = heroFor(f, k, links)?.work;
+    if (!w) return paintMW(f, k, 'built', team, links);
+    const pix = teamed(w.draw(WORKS.indexOf(stage) + 1), team);
+    return { pix: drawnWorn(f, k) ? pix : weather(pix, f, team, k.length * 7 + links), top: MW_TOP(f, k) };
+  }
   if (isStrike(stage)) {
     const h = COIN_HERO[k]!;
     return { pix: teamed(struck(h.draw(), BUILDINGS[k].size, h.top, STRIKES.indexOf(stage)), team), top: h.top };
@@ -153,9 +175,11 @@ export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, 
   const r = paintRaw(f, k, stage, team, links);
   // the Thornwild's living buildings are drawn weathered already, and so is the Company's camp, its Pavise with it
   // (weathered again, the Pavise's ochre went to grey-brown and mud, and then to slate under the night grade)
-  if ((f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && (COIN_HERO[k] || k === 'wall'))) return r;
+  if (drawnWorn(f, k)) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
 }
+
+const drawnWorn = (f: Faction, k: BuildingKey) => (f === 'wild' && !!WILD_HERO[k]) || (f === 'rime' && !!RIME_HERO[k]) || (f === 'coin' && (!!COIN_HERO[k] || k === 'wall'));
 
 function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
   const size = BUILDINGS[k].size;

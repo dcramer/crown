@@ -39,7 +39,7 @@ const OFFER: [Skill, Skill][] = [
 ];
 const ORDER: Skill[] = ['doublepay', 'dirty', 'ledger', 'charge', 'watch'];
 
-export const NELL = { maxLevel: 10, perLevel: 0.05, reach: 6, back: 90, xpKill: 25, watchFor: 45 };
+export const NELL = { maxLevel: 10, perLevel: 0.03, reach: 6, back: 90, xpKill: 25, watchFor: 45 };
 /** Experience to reach `level` from level 1. */
 const xpFor = (level: number) => (75 * (level - 1) * level) / 2;
 
