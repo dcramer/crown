@@ -18,6 +18,7 @@ import { veinLook } from '../core/Veins';
 import { TILE } from '../world/GameMap';
 import type { Stage } from '../pixel/mwBuildings';
 import type { Effects } from '../fx/Effects';
+import { rooting, rootingFx, shiftFx } from './elmsLook';
 import type { UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model } from './model';
 import { PPU } from './Renderer';
@@ -144,6 +145,7 @@ export class Looks {
     m.sprite!.opacity = u.concealed && u.def.domain !== 'air' && u.team === g.localTeam && !g.opts.spectate ? (u.faction === 'wild' ? 0.78 : 0.8) : 1;
     if (!m.root.visible) return;
     if (u.rootedUntil > g.time && Math.random() < dt * 6) this.fx.magicMote(u.pos, 'wild');
+    shiftFx(g, this.fx, u, dt);
     if ((u.frozenUntil > g.time ? 8 : u.chillUntil > g.time ? u.chill : 0) * dt > Math.random()) this.fx.magicMote(u.pos, 'rime');
     if (u.bloodrageUntil > g.time && Math.random() < dt * 8) this.fx.rageMote(u.aimPoint(at));
   }
@@ -201,9 +203,11 @@ export class Looks {
     const vis = g.isVisible(b);
     // a vein's look follows what is left in it and a Moonwell's pool dims as its store empties, as last seen
     const p = b.progress;
-    const st: Stage = !b.built ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage;
+    // (a Night Elm ancient rooting again stands as itself, not a seed mound: elmsLook.ts)
+    const st: Stage = !b.built && !rooting(g, b) ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage;
     if (st !== l.stage) m.setStage((l.stage = st));
     m.animate(dt, b.anim);
+    if (vis) rootingFx(g, this.fx, b, m.body, dt);
     if (!b.built || !vis) return;
     // broken timbers and stones pile up as the building takes damage
     const hpf = b.hp / b.maxHp;

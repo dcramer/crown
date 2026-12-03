@@ -54,13 +54,15 @@ const QUAD = new THREE.PlaneGeometry(1, 1);
 /** Chain lightning: bolts alive at once, and points along each. */
 const BOLTS = 16,
   BOLT_PTS = 9;
-const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0x8ad040, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
+/** The Night Elms' moonlight in the additive glow (ART-BIBLE §3 Moonlight `#b4a6ea`). */
+const MOONLIT: [number, number, number] = [2.6, 2.2, 4.6];
+const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0xb4a6ea, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
 
-/** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, spore green. */
+/** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, moonlight lavender. */
 const SPARK: Record<Faction, readonly [readonly [number, number, number], readonly [number, number, number]]> = {
   crown: [[6, 4.8, 2], [2.6, 1.9, 0.6]],
   horn: [[6, 2.2, 0.5], [2.8, 0.6, 0.15]],
-  wild: [[2.2, 4.2, 1], [1, 2.1, 0.45]],
+  wild: [[3.6, 3.1, 6], [1.5, 1.2, 2.8]],
   well: [[1.2, 4.6, 4.4], [0.4, 2, 1.9]],
   rime: [[3.6, 3.6, 6], [1.6, 1.5, 2.8]],
   coin: [[6, 3.6, 1], [2.6, 1.4, 0.3]],
@@ -777,7 +779,7 @@ export class Effects {
 
   magicMote(pos: XYZ, make: Make) {
     const faction = fxOf(make);
-    const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [1.6, 3.6, 0.7] : faction === 'well' ? [0.9, 4, 4.4] : [1.5, 5, 1];
+    const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [2.2, 1.9, 4] : faction === 'well' ? [0.9, 4, 4.4] : [1.5, 5, 1];
     this.glow.spawn({ x: pos.x + rand(-0.5, 0.5), y: pos.y + rand(-0.4, 0.4), z: pos.z + rand(-0.5, 0.5), vx: rand(-0.3, 0.3), vy: rand(0.4, 1.2), vz: rand(-0.3, 0.3), life: rand(0.6, 1.1), size: rand(0.15, 0.3), r: c[0], g: c[1], b: c[2] });
   }
 
@@ -871,6 +873,50 @@ export class Effects {
       }
       for (let i = 0; i < 6; i++) this.glow.spawn({ x: gx, y: gy, z: gz, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-3, 3), life: rand(0.25, 0.45), size: rand(0.12, 0.24), r: 2.4, g: 2.1, b: 3.8, gravity: 6, drag: 1.5 });
     }
+  }
+
+  // ---- the Night Elms (ART-BIBLE §3: their magic is lavender-silver moonlight) ----------------------------------
+
+  /** A burst of moonlight: a drained caster, a Moonwell's mend, a druid's change. */
+  moonBurst(pos: XYZ, n = 8) {
+    this.magicBurst(pos, MOONLIT, n);
+  }
+
+  /** A Whisp bursting: a white core blown out through a ring of lavender, a pale shock on the ground. */
+  detonate(pos: XYZ) {
+    for (let i = 0; i < 12; i++) this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + rand(-0.1, 0.2), z: pos.z, vx: rand(-1.2, 1.2), vy: rand(0, 1.6), vz: rand(-1.2, 1.2), life: rand(0.25, 0.4), size: rand(0.4, 0.6), sizeEnd: 0.1, r: 6, g: 6, b: 6.6 });
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2;
+      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: Math.cos(a) * rand(5, 7), vy: rand(0.5, 2), vz: Math.sin(a) * rand(5, 7), life: rand(0.3, 0.5), size: rand(0.18, 0.3), sizeEnd: 0.05, r: 3.4, g: 2.8, b: 6, drag: 2.5 });
+    }
+    this.shock(pos, 0xd8ceff, 2.6);
+  }
+
+  /** The Hauntress's moon glaive leaping from one foe to the next: a lavender arc between them and a spark where it bites. */
+  glaiveLeap(from: XYZ, to: XYZ) {
+    const n = 16;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      this.glow.spawn({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + Math.sin(t * Math.PI) * 0.9, z: from.z + (to.z - from.z) * t, life: 0.12 + 0.22 * t, size: 0.16 + 0.1 * t, sizeEnd: 0.04, r: 2.6 + 2 * t, g: 2.2 + 1.8 * t, b: 5 + 1.4 * t });
+    }
+    this.magicBurst(to, MOONLIT, 5);
+  }
+
+  /** A Druid of the Clause in the middle of his change: moonlight wound round him, rising. */
+  shiftMote(pos: XYZ, t: number) {
+    const a = t * 9 + rand(-0.3, 0.3);
+    const r = 0.8 - (t % 1) * 0.3;
+    this.glow.spawn({ x: pos.x + Math.cos(a) * r, y: pos.y - 0.6 + rand(0, 1.4), z: pos.z + Math.sin(a) * r, vx: -Math.sin(a) * 1.4, vy: rand(0.6, 1.4), vz: Math.cos(a) * 1.4, life: rand(0.4, 0.7), size: rand(0.14, 0.26), sizeEnd: 0.04, r: 2.6, g: 2.2, b: 4.6 });
+  }
+
+  /** An ancient pulling up or setting down its roots: earth thrown up round its foot. */
+  rootEarth(x: number, z: number, r: number) {
+    const a = Math.random() * Math.PI * 2,
+      px = x + Math.cos(a) * r * rand(0.5, 1),
+      pz = z + Math.sin(a) * r * rand(0.5, 1),
+      y = this.map.heightAt(px, pz);
+    for (let i = 0; i < 3; i++) this.smoke.spawn({ x: px, y: y + 0.1, z: pz, vx: rand(-1.5, 1.5), vy: rand(1.5, 3.5), vz: rand(-1.5, 1.5), life: rand(0.4, 0.7), size: rand(0.14, 0.22), r: 0.42, g: 0.32, b: 0.22, a: 0.95, gravity: 9 });
+    this.smoke.spawn({ x: px, y: y + 0.2, z: pz, vx: rand(-0.5, 0.5), vy: 0.6, vz: rand(-0.5, 0.5), life: 0.9, size: 0.5, sizeEnd: 1.4, r: 0.5, g: 0.42, b: 0.32, a: 0.45, drag: 1 });
   }
 
   plague(x: number, z: number, r: number) {
