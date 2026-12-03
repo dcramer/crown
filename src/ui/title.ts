@@ -84,7 +84,7 @@ const PLAY: Record<Faction, string> = {
   wild: 'Whisps, sentinels and druids. Grows its halls, walks them, and owns the night.',
   well: 'Ingeneers, Mech Masons and a Councillor on the field. Builds together; raises a Galvanic Colossus.',
   rime: 'Rimelings by the pair, Hydrolisks and Overlorns. Everything hatches; the ground freezes where they stand.',
-  coin: 'Sellswords, outriders and tallymen. Fast, greedy, paid by the head.',
+  coin: 'Pikeneers, Triflemen and Ribald Guns, by the squad. Stakes the map, and calls in its Contract.',
 };
 
 const MORE: { m: string; label: string; hint: string }[] = [
