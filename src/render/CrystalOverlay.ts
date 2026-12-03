@@ -16,8 +16,8 @@ export class CrystalOverlay {
 
   constructor(scene: THREE.Scene) {
     this.tex = new THREE.DataTexture(this.data, N, N, THREE.RedFormat, THREE.UnsignedByteType);
-    this.tex.magFilter = THREE.NearestFilter;
-    this.tex.minFilter = THREE.NearestFilter;
+    this.tex.magFilter = THREE.LinearFilter;
+    this.tex.minFilter = THREE.LinearFilter;
     this.tex.needsUpdate = true;
     const mat = new THREE.ShaderMaterial({
       transparent: true,
@@ -29,30 +29,45 @@ export class CrystalOverlay {
       fragmentShader: /* glsl */ `
         uniform sampler2D uField; uniform float uTime; varying vec2 vXZ;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+        }
         void main() {
           vec2 px = floor(vXZ * ${PPU.toFixed(1)});
-          vec2 uv = (px + 0.5) / ${PPU.toFixed(1)} / ${WORLD.toFixed(1)};
-          float f = texture2D(uField, uv).r;
-          if (f < 0.01) discard;
-          // shards: each 5x5 cell of art pixels may hold one, likelier where the tile holds more
-          vec2 cell = floor(px / 5.0);
+          float f = texture2D(uField, (px + 0.5) / ${PPU.toFixed(1)} / ${WORLD.toFixed(1)}).r;
+          if (f < 0.02) discard;
+          // a ragged edge: the field cut by noise, so the rings never read as squares
+          float n = vnoise(px * 0.09) * 0.6 + vnoise(px * 0.27) * 0.4;
+          float e = f + (n - 0.5) * 0.6;
+          if (e < 0.3) discard;
+          // the poisoned ground: a sour stain the terrain shows through
+          vec3 col = mix(vec3(0.22, 0.30, 0.14), vec3(0.30, 0.40, 0.16), vnoise(px * 0.15 + 7.0));
+          float a = e < 0.36 ? 0.55 : 0.4;
+          // shards: one may stand in each 8x8 cell of art pixels, likelier and taller where the tile holds more
+          vec2 cell = floor(px / 8.0);
           float h = hash(cell);
-          if (h > 0.25 + f * 0.7) discard;
-          vec2 c = fract(px / 5.0) * 5.0;
-          // a jagged upright shard: narrow at the top, a lit face and a shadowed one
-          float lean = floor(hash(cell + 3.1) * 3.0) - 1.0;
-          float w = (c.y) * 0.45 + 0.3;
-          float dx = c.x - 2.0 - lean * (1.0 - c.y / 5.0);
-          if (abs(dx) > w) discard;
-          vec3 dark = vec3(0.13, 0.30, 0.10), mid = vec3(0.36, 0.66, 0.18), lit = vec3(0.66, 0.92, 0.34);
-          vec3 col = dx < 0.0 ? lit : mid;
-          if (c.y > 3.5) col = dark;
-          if (abs(dx) > w - 0.6) col = dark * 0.8;
-          // a slow sickly pulse and rare glints
-          float pulse = 0.5 + 0.5 * sin(uTime * 1.3 + h * 6.28);
-          col += vec3(0.05, 0.10, 0.02) * pulse;
-          if (hash(px + floor(uTime * 2.0)) > 0.997) col = vec3(0.85, 1.0, 0.6);
-          gl_FragColor = vec4(col, 0.92);
+          if (h < 0.1 + e * 0.55) {
+            vec2 c = px - cell * 8.0;
+            float bx = 2.0 + floor(hash(cell + 1.7) * 4.0);
+            float tall = 4.0 + floor(hash(cell + 4.3) * (2.0 + e * 4.0));
+            float lean = floor(hash(cell + 3.1) * 3.0) - 1.0;
+            // the base sits on the cell's bottom row; t runs 0 at the base to 1 at the tip
+            float t = (7.0 - c.y) / tall;
+            float dx = c.x - bx - lean * t * 1.5;
+            float w = (1.0 - t) * 2.4 + 0.4;
+            if (t >= 0.0 && t <= 1.0 && abs(dx) <= w) {
+              col = dx < 0.0 ? vec3(0.62, 1.0, 0.30) : vec3(0.30, 0.80, 0.16);
+              if (abs(dx) > w - 0.7) col = vec3(0.08, 0.26, 0.06);
+              if (t > 0.7 && abs(dx) <= w - 0.7) col = vec3(0.88, 1.0, 0.60);
+              col += vec3(0.06, 0.14, 0.03) * (0.5 + 0.5 * sin(uTime * 1.3 + h * 6.28));
+              a = 1.0;
+            }
+          }
+          // a rare glint
+          if (hash(px + floor(uTime * 2.0)) > 0.998) { col = vec3(0.9, 1.0, 0.7); a = 1.0; }
+          gl_FragColor = vec4(col, a);
         }`,
     });
     const g = new THREE.PlaneGeometry(WORLD, WORLD);

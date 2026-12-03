@@ -132,6 +132,7 @@ export function crownTownHall(): Pix {
 import type { BuildingKey, Faction } from '../core/defs';
 import { CROWN_HERO } from './hero/crown';
 import { HORN_HERO } from './hero/horn';
+import { GNASH_HERO } from './hero/gnash';
 import { NEUTRAL_HERO } from './hero/neutral';
 import { SITES_HERO } from './hero/sites';
 import { WILD_HERO } from './hero/wild';
@@ -158,5 +159,7 @@ export function heroFor(f: Faction, k: BuildingKey): Hero | null {
   if (f === 'rime') return RIME_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? HORN_HERO[k] ?? null;
   // the Free Companies pitch tents and park wagons; works and wells borrow the Tuskborn's timber
   if (f === 'coin') return COIN_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? HORN_HERO[k] ?? null;
+  // the Brotherhood of the Gnash keep the Tuskborn's hides and add their own (hero/gnash.ts)
+  if (f === 'horn') return GNASH_HERO[k] ?? HORN_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? null;
   return (f === 'crown' ? CROWN_HERO[k] : HORN_HERO[k]) ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? null;
 }

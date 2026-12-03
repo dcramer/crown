@@ -2253,3 +2253,6 @@ export const HORN_HERO: Partial<Record<BuildingKey, Hero>> = {
   refinery: { top: 12, draw: tarPits, emitters: [{ x: 32, y: -8, kind: 'smoke' }, { x: 16, y: 38, kind: 'steam' }] },
   foundry: { top: 22, draw: ironworks, emitters: [{ x: 21, y: -12, kind: 'fire' }, { x: 21, y: 38, kind: 'fire' }] },
 };
+
+// the Brotherhood of the Gnash's own buildings (hero/gnash.ts) are cut from the same hides, logs and bones
+export { K, W, BN, B1, B8, B5, T1, T2, T3, T5, GL, G1, G2, G3, R, RD, RL, RX, layer, edges, hideShape, hideDetail, hideRoof, logs, planks, doorway, boulders, tusk, skull, smallSkull, banner, flame, torch, warDrum, tuskArch, pole, shadeFrom, lean, yard, tarred, flaps, dome, cone, tent, greatHall, stronghold, citadel };

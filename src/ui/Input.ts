@@ -438,6 +438,11 @@ export class Input {
     };
     for (const u of units) {
       if (target && target !== u) {
+        // a Gnash Drudge sent into a foe building under half health captures it (Gnash.ts)
+        if (target instanceof Building && g.gnash.canCapture(u, target)) {
+          order(u, { type: 'repair', target });
+          continue;
+        }
         if (!g.allied(target.team, this.local) && (target.team !== NEUTRAL || g.isMonster(target)) && g.canHit(u, target)) {
           order(u, { type: 'attack', target });
           continue;
@@ -801,6 +806,8 @@ export class Input {
     if (key === LINE) return this.updateLine(key, tx, tz, builder);
     this.ghost.visible = true;
     this.placeOk = g.canPlace(this.local, key, tx, tz, builder) && g.fog.isExplored(tx * TILE + 1, tz * TILE + 1) && !this.overlapsReserved(tx, tz, def.size);
+    // the Gnash's sidebar puts a building down within reach of another of theirs (a Yak deploys anywhere)
+    if (this.placeOk && g.gnash.ready(this.local) === key && !this.ownUnits().some((u) => u.key === 'camp')) this.placeOk = g.gnash.inReach(this.local, key, tx, tz);
     const tiles = g.placementTiles(key, tx, tz);
     this.ghost.position.set((tx + def.size / 2) * TILE, 0, (tz + def.size / 2) * TILE);
     this.power.ghostAt(tx, tz, g.map.heightAt((tx + 0.5) * TILE, (tz + 0.5) * TILE));
@@ -839,6 +846,18 @@ export class Input {
     if (wagon) {
       const err = g.issue({ k: 'unpack', u: [wagon.id], tx: this.placeTx, tz: this.placeTz });
       if (err) g.notify(this.local, err, 'warn');
+      this.setMode(null);
+      return;
+    }
+    // the Gnash's sidebar: its finished building goes down whole (Gnash.ts)
+    if (g.gnash.ready(this.local) === m.key) {
+      const err = g.issue({ k: 'place', tx: this.placeTx, tz: this.placeTz });
+      if (err) {
+        g.sound.play('error');
+        g.notify(this.local, err, 'warn');
+        return;
+      }
+      g.fx.ping(new THREE.Vector3((this.placeTx + def.size / 2) * TILE, 0, (this.placeTz + def.size / 2) * TILE), 0x9be05a);
       this.setMode(null);
       return;
     }
