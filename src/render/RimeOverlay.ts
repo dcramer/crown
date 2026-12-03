@@ -44,14 +44,23 @@ export class RimeOverlay {
           float e = f + (n - 0.5) * 0.55;
           if (e < 0.42) discard;
           float h = hash(px);
-          // a thin blue-white crust the ground shows through, a colder rim where it thins, rare glints
+          // the crust (ART-BIBLE §1 RIME, matched to the swarm's art): a blue-grey a step darker than any snow, the
+          // ground showing through it, so on the Winterfold it reads as a crust on the snow and not more snow
           float drift = vnoise(px * 0.05 + 31.0);
-          vec3 crust = mix(vec3(0.64, 0.69, 0.81), vec3(0.72, 0.77, 0.87), drift);
-          float a = mix(0.36, 0.5, smoothstep(0.45, 0.9, e));
+          vec3 crust = mix(vec3(0.46, 0.51, 0.55), vec3(0.57, 0.61, 0.64), drift);
+          float a = mix(0.42, 0.56, smoothstep(0.45, 0.9, e));
           // short frost strokes, three art pixels long, catch the light
-          if (hash(floor(px / vec2(3.0, 1.0)) + 7.0) > 0.965) { crust = vec3(0.84, 0.88, 0.95); a += 0.12; }
-          if (e < 0.48) { crust = vec3(0.50, 0.55, 0.72); a = 0.55; }
-          else if (h > 0.99) { crust = vec3(0.92, 0.95, 1.0); a = 0.75; }
+          if (hash(floor(px / vec2(3.0, 1.0)) + 7.0) > 0.968) { crust = vec3(0.66, 0.70, 0.72); a += 0.12; }
+          // frost veins: dark lines wandering through it, the creep's grain (production fix 1: a plain pale crust
+          // vanished on snow)
+          // (warped, so they wander rather than close into rings, and broken up so they never read as a maze)
+          vec2 w = px * 0.045 + vec2(vnoise(px * 0.09 + 11.0), vnoise(px * 0.09 + 23.0)) * 3.0;
+          float v1 = abs(vnoise(w + 5.0) - 0.5);
+          if (v1 < 0.026 && vnoise(px * 0.08 + 41.0) > 0.3) { crust = vec3(0.24, 0.27, 0.32); a = 0.6; }
+          // the rim: dark and ragged where the crust thins out over the ground
+          float rim = 0.5 + (vnoise(px * 0.21 + 3.0) - 0.5) * 0.08;
+          if (e < rim) { crust = h > 0.5 ? vec3(0.18, 0.20, 0.25) : vec3(0.24, 0.27, 0.32); a = 0.72; }
+          else if (h > 0.992) { crust = vec3(0.82, 0.86, 0.88); a = 0.7; }
           gl_FragColor = vec4(crust, a);
         }`,
     });

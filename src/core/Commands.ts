@@ -70,7 +70,7 @@ export type Command =
   | { k: 'unpack'; u: number[]; tx: number; tz: number }
   /** The Gnash: buy a building at the Construction Yurt `b` (no key: cancel it), and put the finished one down (Gnash.ts). */
   | { k: 'yurt'; b: number; key?: BuildingKey }
-  | { k: 'place'; tx: number; tz: number }
+  | { k: 'place'; tx: number; tz: number; key?: BuildingKey }
   /** Rimebound: call the Mouth's Hand down over a Rime Spire; the Speaker slaps their own units (Rime.ts). */
   | { k: 'callHand'; b: number }
   | { k: 'slap'; u: number[] }
@@ -130,7 +130,7 @@ const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
   hold: (c) => flag(c.on),
   unpack: (c) => ints(c.u) && int(c.tx) && int(c.tz),
   yurt: (c) => int(c.b) && opt(key(BUILDINGS))(c.key),
-  place: (c) => int(c.tx) && int(c.tz),
+  place: (c) => int(c.tx) && int(c.tz) && opt(key(BUILDINGS))(c.key),
   callHand: (c) => int(c.b),
   slap: (c) => ints(c.u),
   morph: (c) => ints(c.u),
@@ -332,7 +332,7 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     case 'yurt':
       return own(c.b, Building) ? g.gnash.buy(team, c.key) : null;
     case 'place':
-      return g.gnash.place(team, c.tx, c.tz);
+      return g.gnash.place(team, c.tx, c.tz, c.key);
     case 'callHand': {
       const b = own(c.b, Building);
       return b ? g.rime.callHand(team, b) : null;

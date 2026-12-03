@@ -176,7 +176,7 @@ these need changing:
 | `BUILDING_NAMES.wild.mill` | Bowyer’s Glade (curly apostrophe) | **Bowyer's Glade** (straight) | The pixel font has no `’` glyph (STYLE §5). |
 | `UNIT_DESC.caster` | "Wields spells. Requires mana." | "Spends aether on battle-spells. Fragile." | Mana → aether. |
 | `HUD.ts` upgrade desc, keep | "Unlocks stables, rangers and battleships." | Faction names: "Unlocks the Stables, the Tinker's Workshop and The Wick's Watch." | The navy is parked; "rangers" is the wrong name. |
-| `HUD.ts` upgrade desc, castle | "Unlocks mages and flyers." | "Unlocks the Arcanum and the Eyrie." (Tuskborn: "the Hex Altar and the Drake Roost.") | "Mages" is wrong (magi, hexers); use the buildings' names. |
+| `HUD.ts` upgrade desc, castle | "Unlocks mages and flyers." | "Unlocks the Arcanum and the Eyrie." (the Gnash: "the Shrine of the Hand and the Hellipad.") | "Mages" is wrong (magi, hexers); use the buildings' names. |
 | Worker command card | "Harvest Lumber / Mine Gold" | **"Staff"**, with desc "Send workers into mine works or a ley well to raise its yield." | Lumber is retired; staffing is what the order does now. Check the `harvest` input mode before renaming. |
 
 Naval units (`tanker`, `destroyer`, `transport`, `battleship`, `submarine`) and their buildings

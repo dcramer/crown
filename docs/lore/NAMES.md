@@ -61,15 +61,15 @@ already fit the lore and keeps the player's muscle memory.
 |---|---|---|---|
 | `worker` | Drudge | Drudge | The young, the tuskless and the old. Everyone works; the drudges eat first. Still here. Still a drudge. |
 | `melee` | Marauder | ✱ **Conscript** | An axe and a grudge, sent forward in quantity. Trains fast. Dies faster. The ones who live get blooded. |
-| `ranged` | Spearhurler | Spearhurler | Throws heavy barbed spears, at men or at fliers. |
-| `ranged` + ranger | Trapper | Trapper | Knows the Vale's game-paths, and where to wait on them. |
+| `ranged` | Spearhurler | Rocket Shoulder | A Bitterium rocket on a shoulder: slow to load, and it goes through armour. Fliers too. |
+| `ranged` + ranger | Trapper | Rocket Spotter | Sees what it's going to hit before it hits it, which the Hand calls progress. |
 | `cavalry` | Tusk Rider | Tusk Rider | A blooded warrior on a war-boar. The boar is the dangerous one. |
 | `cavalry` + paladin | Bloodsworn Rider | ✱ **Stealth Boar** | A boar rubbed in crystal ash: unseen until it strikes. |
-| `siege` | Skullflinger | Skullflinger | Hurls skulls over walls. Enemy skulls; the clans would never waste their own. |
-| `caster` | Hexer | Hexer | An elder of Kesk's craft: Bronze rank, wrinkled, terrifying. |
-| `air` | Ember Drake | Ember Drake | A small fire-breathing drake, ridden by someone brave or unlucky. |
-| `sapper` | Blastkin | Blastkin | A pot of alchemist's fire and a short fuse. Their names go on the drum. |
-| `scout` | Skull Balloon | Skull Balloon | A hide balloon with a skull lantern and a drudge with good eyes. |
+| `siege` | Skullflinger | Hogtillery | A gun the size of a boar, drawn by one, that shells a line from behind the Conscripts. |
+| `caster` | Hexer | Blackened Hand | The Hand's zealots, their hands burned black in Kesk's service. They borrow the dead. |
+| `air` | Ember Drake | Porca | A flying war-sow with rockets slung under her: the Brotherhood's gunship. |
+| `sapper` | Blastkin | Sabotusk | Carries a charge into a foe's building and doesn't come back out. Their names go on the drum. |
+| `scout` | Skull Balloon | Recon Bladder | A hog's bladder blown up and sent aloft with a Drudge with good eyes. Sees hidden things. |
 | `wagon` | Tribute Cart | Tribute Cart | Goat-drawn, overloaded, squeaking. |
 | `borrowed` | — | **Borrowed Dead** | The dead, back for one more fight on Kesk's credit. Forty seconds, then the debt is paid. |
 | `oldtusk` | The Old Tusk | ✱ **The Prophet Ruk** | Grandmother Ruk Ninewinters, who ate the first shard. She has died eleven times, and disputes all of them: back at the seat ninety seconds after she falls. |
@@ -211,16 +211,16 @@ names. When the navy returns, rename everything with "oil" in it (GLOSSARY §7).
 | `castle` | Citadel | ✱ **Temple of Gnash** | A hill of bone and iron with a crystal spire, where the Prophet walks back out. |
 | `farm` | Goat Pen | ✱ **Power Drum** | A drum the size of a hut, beaten day and night. Feeds four and powers the defences. |
 | `barracks` | War Camp | ✱ **Hand of Gnash** | Fires, axes and arguments, under a carved fist. |
-| `mill` | Spear Yard | Spear Yard | Spears, barbed and serrated, and the targets that didn't survive practice. |
+| `mill` | Spear Yard | Rocket Pit | Where the rockets are packed, as far from everything else as the Brotherhood remembers to put it. |
 | `smith` | Bloodforge | Bloodforge | The Mother's forge: axes quenched in blood. |
 | `stables` | Boar Pens | Boar Pens | Keep your hands outside the fence. |
-| `arcane` | Hex Altar | Hex Altar | Kesk's altar, where the hexers keep their accounts with the dead. |
-| `aviary` | Drake Roost | Drake Roost | Warm rock, cracked eggs and the smell of burning. |
+| `arcane` | Hex Altar | Shrine of the Hand | Kesk's shrine, where the Blackened Hands keep their accounts with the dead. |
+| `aviary` | Drake Roost | Hellipad | A flat of scorched stone the Porcas come down on. The name is the Prophet's. |
 | `tower` | Lookout | Lookout | A platform, a horn and someone awake. |
 | `guardtower` | Spear Tower | ✱ **Obelisk of Night** | A black stone that charges and burns one foe with a violet bolt. Draws power. |
 | `cannontower` | Storm Totem | ✱ **Tusla Coil** | Lightning that leaps through packed ranks, for aether a strike. Draws power. |
 | `wall` | Palisade | Palisade | Sharpened stakes: quick to raise, quick to burn, quick to raise again. |
-| `workshop` | Alchemist Den | Alchemist Den | Blastkin pots and balloons. Stand well back. |
+| `workshop` | Alchemist Den | Alchemist Den | Sabotusk charges and Recon Bladders. Stand well back. |
 | `chapel` | Altar of Blood | Altar of Blood | The Red Mother's altar. Riders swear the Blood Oath here. |
 | `mineworks` | Gold Pit | ✱ **Bitter Blossom** | Seeded in a gold vein: the vein pours out as Bitterium around it, a quarter richer. |
 | `refinery` | — | **Bitterium Refinery** | Takes the Hogvesters' loads. Comes with one. Brews Bitter Blood. |
@@ -334,11 +334,11 @@ No stone walls: walls don't pack.
 | `melee2` | Masterwork Blades | Cleaving Axes | Ironwood Clubs | +2 more. |
 | `armor1` | Chain Mail | Hide Armor → ✱ **Hide Armour** | Bark Hide | +2 armour for infantry and cavalry. |
 | `armor2` | Plate Armor → ✱ **Plate Armour** | Bone Plate | Heartwood Mail | +2 more. |
-| `ranged1` | Bodkin Arrows | Barbed Spears | Thorn Arrows | +1 piercing damage for ranged troops. |
-| `ranged2` | Broadhead Arrows | Serrated Spears | Barbed Thorns | +1 more. |
-| `ranger` | Warden Training → ✱ **The Wick's Watch** | Trapper Training | Stalker Training | Ranged troops gain +1 range and +3 sight. |
-| `siege1` | Iron-Shod Stones | Spiked Skulls | Heavier Stones | +15 damage for siege engines. |
-| `siege2` | Firepots | Burning Skulls | Burning Sap | +15 more. |
+| `ranged1` | Bodkin Arrows | Bitter Powder | Thorn Arrows | +1 piercing damage for ranged troops. |
+| `ranged2` | Broadhead Arrows | Twice-Packed Rockets | Barbed Thorns | +1 more. |
+| `ranger` | Warden Training → ✱ **The Wick's Watch** | Spotter Training | Stalker Training | Ranged troops gain +1 range and +3 sight. |
+| `siege1` | Iron-Shod Stones | Heavier Shells | Heavier Stones | +15 damage for siege engines. |
+| `siege2` | Firepots | Bitterium Shells | Burning Sap | +15 more. |
 | `spell2` | Blizzard → ✱ **Frostfall** | Bloodrage | Thicket | Teaches casters a new spell. |
 | `spell3` | Polymorph → ✱ **Shepherding** | Plague Swarm → ✱ **Kesk's Flies** | Wild Growth | Teaches casters a new spell. |
 | `paladin` | Paladin Order | ✱ **Stealth Boars** | The Wild Hunt | Cavalry swear an oath: they gain aether and a spell (the Brotherhood's boars go unseen until they strike instead). |
@@ -356,9 +356,9 @@ the HUD may stay as a stat label.)
 | `blizzard` | Blizzard | ✱ **Frostfall** | Magus | Calls down shards of ice over an area. |
 | `polymorph` | Polymorph | ✱ **Shepherding** | Magus | Turns an enemy into a sheep: the cheapest shape aether can hold. |
 | `heal` | Holy Light | ✱ **Sun's Mercy** | Paladin | Restores 40 health to an ally and 25 to up to four wounded allies beside it. |
-| `kesksloan` | Hex Bolt | ✱ **Kesk's Loan** | Hexer | Up to four of the fresh dead near the mark, friend or foe, get up and fight for the hexer for forty seconds. Kesk lends; Kesk collects. |
-| `bloodrage` | Bloodrage | Bloodrage | Hexer | Blood offered to the Red Mother comes back hot: an ally deals double damage and moves faster for a time. |
-| `plague` | Plague Swarm | ✱ **Kesk's Flies** | Hexer | Kesk sends his flies: a stinging cloud that wounds all within it. |
+| `kesksloan` | Hex Bolt | ✱ **Kesk's Loan** | Blackened Hand | Up to four of the fresh dead near the mark, friend or foe, get up and fight for the caster for forty seconds. Kesk lends; Kesk collects. |
+| `bloodrage` | Bloodrage | Bloodrage | Blackened Hand | Blood offered to the Red Mother comes back hot: an ally deals double damage and moves faster for a time. |
+| `plague` | Plague Swarm | ✱ **Kesk's Flies** | Blackened Hand | Kesk sends his flies: a stinging cloud that wounds all within it. |
 | `runes` | Rune Trap | Rune Trap | Bloodsworn Rider | Lays hidden runes that burst beneath enemies. |
 | `entangle` | Entangle | Entangle | Druid of the Talion, Wild Hunter | Roots burst from the ground and hold every foe in the area for four seconds. |
 | `thicket` | Thicket | Thicket | Druid of the Talion | Grows a wall of thorns that blocks a path or a bridge for half a minute. |

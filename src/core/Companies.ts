@@ -47,7 +47,7 @@ const ROOTED = new Set<BuildingKey>(['mineworks', 'leywell', 'wall', 'thicket'])
 /** The Night Elms' ancients (the seat, the Ancients of Woes, Lure and Wynd, the Prosecutor): they uproot, and how quick; Moonwells mend them (Elms.ts). */
 export const ANCIENTS = new Set<BuildingKey>(['hall', 'keep', 'castle', 'barracks', 'arcane', 'aviary', 'tower']);
 export const UPROOT = { pack: 2, unpack: 5 };
-const UPROOTED = defineUsage({ id: 'ancients.uprooted', about: 'Night Elm ancients uprooted (a rush at home)', people: 'wild', after: 25, min: 0.25 });
+const UPROOTED = defineUsage({ id: 'ancients.uprooted', about: 'Night Elm ancients uprooted (a rush at home)', people: 'wild', after: 20, min: 0.25 });
 
 /** The Rimeswarm's Shrunken Colony pulls itself up quickly and roots slowly, on rime only (Rime.ts placement). */
 export const CRAWL = { pack: 2, unpack: 8 };

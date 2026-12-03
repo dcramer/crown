@@ -231,7 +231,8 @@ export class Sites {
       const wild = this.g.players.map(() => 0);
       let guarded = false;
       for (const e of this.g.spatial.query(v.cx, v.cz, R + v.size * TILE + 8)) {
-        if (!(e instanceof Unit) || e.dead || e.hidden || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter') continue;
+        // (nor do the Gnash's Hogvesters and Yaks hold one)
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.domain === 'air' || e.key === 'wagon' || e.key === 'critter' || e.key === 'hogvester' || (e.key === 'camp' && e.faction === 'horn')) continue;
         // a village's monster guards must fall before anyone can claim it
         if (e.def.monster) {
           if (v.distTo(e.pos.x, e.pos.z) < R + 8) guarded = true;

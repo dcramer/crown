@@ -1,0 +1,276 @@
+/**
+ * The Night Elms' production kit (docs/factions/ART-BIBLE.md §3): their ramps and the shapes every tree, ancient and
+ * rider is built from, drawn the way the approved style frames are (`frames/nightElms.ts`): lit forms in banded ramps
+ * with an ordered dither, each mass on its own inked layer.
+ *
+ * The old wood after dark: grey bark and moss, crowns gone the blue-grey of a tree at night, pale ash great-cats, and a
+ * cold lavender moonlight kept to small points and edges. Team colour is the placeholder ramp (cloaks, saddle cloths,
+ * ribbons in the boughs, a cloth over a hollow's door), swapped at bake time.
+ */
+import { Pix, hash2 } from '../Pix';
+import { TEAM_KEY, type Ramp } from '../palette';
+import { ball, tone } from '../frames/kit';
+
+export { ball, column, slab, bar, speckle, tone } from '../frames/kit';
+
+/** Units ink with the doll kit's black (mwUnits' outline pass keys on it); buildings with a warm brown-black. */
+export const UNIT_INK = 0x171717;
+export const INK = 0x1a120e;
+export const TEAM: Ramp = TEAM_KEY;
+
+/** Bark: warm grey-brown, a step lighter than the forest's so a walking tree keeps an edge in the wood. */
+export const BARK = [0x1e1812, 0x2e241a, 0x403226, 0x544434, 0x6a5844];
+/** Living bark on an ancient: the same wood a step lighter and greyer (a sleeping ancient is old, silvered wood). */
+export const ELDER = [0x262019, 0x382e24, 0x4c4032, 0x625444, 0x7a6c5a];
+/** Moss on the roots, sparingly (the swamp's moss ground matches it). */
+export const MOSS = [0x24301e, 0x334228, 0x445634, 0x5a6c42];
+/** Night leaves: blue-grey under 30% saturation, so sides 2–7 never repaint them as team colour. */
+export const NIGHTLEAF = [0x1c2026, 0x262e36, 0x36424c, 0x4a5862, 0x627078];
+/** Great-cats, the Priestess's mount, pale stone. */
+export const ASH = [0x3e3c46, 0x5c5a66, 0x807e8a, 0xa6a2ac, 0xc8c2c8];
+/** Moonlight, their magic: lavender, past the team blues. The two light steps glow at night (lighting.ts). */
+export const MOON = [0x302650, 0x4c3e82, 0x8070c4, 0xb4a6ea, 0xe6e0fa];
+/** Riders' hoods and jerkins. */
+export const LEATHER = [0x1e1614, 0x30241e, 0x44342a, 0x5a4636];
+/** Their faces: pale and cool, a little warm in the light (moonlight on grey, never violet skin). */
+export const SKIN = [0x4a4246, 0x6c6264, 0x948682, 0xb8a8a0];
+/** Stone, for the Wellspring's rim and the Prosecutor's boulder: the ash a step darker and warmer. */
+export const STONE = [0x2e2c30, 0x44424a, 0x5e5c64, 0x7c7a80, 0x9c989c];
+/** Feathers (the Talion's mantle, the owl): dusk-brown barred with ash. */
+export const FEATHER = [0x221c1a, 0x362c26, 0x4c3e34, 0x64544a, 0x7e6e62];
+
+/** The colours that glow after dark on a Night Elm building (lighting.ts: too pale for its MAGIC band). */
+export const MOONGLOW = [MOON[3], MOON[4]];
+
+/** Draw on a fresh layer, ring it in `ink`, and stack it onto `p`. */
+export function layer(p: Pix, f: (l: Pix) => void, ink: number | null = INK) {
+  const l = new Pix(p.w, p.h);
+  f(l);
+  if (ink !== null) l.outline(ink);
+  p.blit(l, 0, 0);
+}
+
+/**
+ * A limb from (x0, y0) bowing through (kx, ky) to (x1, y1), `w` thick at its root and tapering: roots folded like
+ * knees, boughs resting like arms, a crown's limbs. Lit from the upper left round its own axis.
+ */
+export function limb(l: Pix, x0: number, y0: number, kx: number, ky: number, x1: number, y1: number, w: number, r: Ramp = BARK, taper = 0.6, bias = 0) {
+  const n = Math.max(12, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n,
+      u = 1 - t;
+    const x = u * u * x0 + 2 * u * t * kx + t * t * x1,
+      y = u * u * y0 + 2 * u * t * ky + t * t * y1;
+    const rr = Math.max(0.6, w * (1 - t * taper));
+    for (let yy = Math.floor(y - rr); yy <= y + rr; yy++)
+      for (let xx = Math.floor(x - rr); xx <= x + rr; xx++) {
+        const dx = xx + 0.5 - x,
+          dy = yy + 0.5 - y;
+        if (dx * dx + dy * dy > rr * rr) continue;
+        l.set(xx, yy, tone(r, 0.6 + bias - (dy / rr) * 0.3 - (dx / rr) * 0.15, xx, yy));
+      }
+  }
+}
+
+/**
+ * A trunk from y0 (top) down to y1 (the ground), half-width `hw(t)` (t 0 top … 1 foot), its axis swaying by `lean(t)`,
+ * lit round its own form, with bark furrows twisting down it and a little moss at the foot.
+ */
+export function trunk(l: Pix, cx: number, y0: number, y1: number, hw: (t: number) => number, lean: (t: number) => number, r: Ramp = BARK, seed = 1, furrows = true) {
+  for (let y = Math.floor(y0); y <= y1; y++) {
+    const t = (y - y0) / Math.max(1, y1 - y0);
+    const w = hw(t),
+      c = cx + lean(t);
+    for (let x = Math.round(c - w); x <= Math.round(c + w); x++) {
+      const nx = Math.max(-1, Math.min(1, (x + 0.5 - c) / (w + 0.5)));
+      const v = 0.1 + 0.95 * Math.max(0, -nx * 0.62 + Math.sqrt(Math.max(0, 1 - nx * nx)) * 0.5) + (hash2(x, y >> 2, seed) < 0.12 ? -0.12 : 0);
+      l.set(x, y, tone(r, v, x, y));
+    }
+    // the lit flank: a pale edge down the trunk's left, broken where the bark is ridged
+    const xl = Math.round(c - w);
+    if (hash2(xl, y >> 1, seed + 3) < 0.8) l.set(xl + 1, y, r[r.length - 1]);
+  }
+  if (!furrows) return;
+  // furrows: dark grooves twisting down the bark, spreading with the flare
+  const w0 = hw(0.5);
+  const k = Math.max(2, Math.round(w0 / 1.6));
+  for (let j = 0; j <= k; j++) {
+    const off = -w0 + (j * 2 * w0) / k;
+    for (let y = Math.floor(y0) + 1; y < y1; y++) {
+      const t = (y - y0) / Math.max(1, y1 - y0);
+      const x = Math.round(cx + lean(t) + off * (hw(t) / w0) + Math.sin(y * 0.2 + j * 1.7 + seed) * 1.1);
+      if (l.has(x, y) && l.has(x - 1, y) && l.has(x + 1, y) && hash2(j, y >> 2, seed + 5) < 0.82) l.set(x, y, r[0]);
+    }
+  }
+}
+
+/**
+ * A night crown: an elm's vase of leaf clumps along an arch over (cx, cy), `rx` × `ry`, each clump lit on top and
+ * dark beneath with ragged edges, fringes drooping at the ends (never one round blob: a blob read as a storm cloud).
+ * `thin` (0..1) opens gaps for an old, thinning crown; `lean` sweeps the clumps sideways (a wind-blown crown).
+ * Returns the clump centres, for blossoms and ribbons.
+ */
+export function crown(l: Pix, cx: number, cy: number, rx: number, ry: number, seed: number, o: { n?: number; thin?: number; lean?: number; r?: Ramp; size?: number; fill?: number } = {}) {
+  const r = o.r ?? NIGHTLEAF;
+  const n = o.n ?? Math.max(8, Math.round((rx * ry) / 14));
+  const size = o.size ?? 1;
+  const clumps: [number, number, number][] = [];
+  for (let k = 0; k < n; k++) {
+    if (o.thin && hash2(k, 9, seed) < o.thin) continue;
+    const t = hash2(k, 1, seed);
+    const a = Math.PI * (0.04 + 0.92 * t);
+    // most clumps on the arch's rim, a few filling it (an elm is a vase, open beneath)
+    const rr = (o.fill ?? 0.62) + hash2(k, 2, seed) * (1 - (o.fill ?? 0.62)) * 1.15;
+    const end = Math.abs(t - 0.5) > 0.38;
+    const x = cx - Math.cos(a) * rx * rr + (o.lean ?? 0) * (1 - Math.sin(a)) * rx * 0.4;
+    const y = cy - Math.sin(a) * ry * rr + (end ? ry * 0.28 : 0);
+    clumps.push([x, y, (2.6 + hash2(k, 3, seed) * 2.4) * size]);
+  }
+  // the crown's shaded heart under the clumps, so the gaps between them are leaf in shadow and not sky (an open
+  // arch of clumps read as a ring of rocks)
+  if (!o.thin || o.thin < 0.2)
+    l.ellipse(cx + (o.lean ?? 0) * rx * 0.15, cy - ry * 0.42, rx * 0.8, ry * 0.62, (x, y, nx, ny) =>
+      nx * nx + ny * ny > 0.7 && hash2(x, y, seed + 6) < 0.5 ? null : tone(r, 0.18 - ny * 0.14 + (hash2(x >> 1, y >> 1, seed) - 0.5) * 0.2, x, y),
+    );
+  // the far clumps first, so the near ones (lower on the arch) overlap them
+  clumps.sort((a, b) => a[1] - b[1]);
+  for (const [bx, by, s] of clumps)
+    ball(l, bx, by, s, s * 0.8, r, 0.06, (x, y) => {
+      const nx = (x + 0.5 - bx) / s,
+        ny = (y + 0.5 - by) / (s * 0.8);
+      return nx * nx + ny * ny > 0.6 && hash2(x, y, seed + 4) < 0.5;
+    });
+  // dark undersides: the bottom pixel of every clump column drops a step
+  const o2 = l.clone();
+  for (let y = 0; y < l.h - 1; y++)
+    for (let x = 0; x < l.w; x++) {
+      const v = o2.col(x, y);
+      const i = r.indexOf(v);
+      if (i > 0 && !o2.has(x, y + 1)) l.set(x, y, r[Math.max(0, i - 2)]);
+    }
+  // hanging fringes: an elm droops
+  for (const [bx, by, s] of clumps)
+    for (const sd of [-1, 1]) {
+      const x = Math.round(bx + sd * s * 0.5),
+        y0 = Math.round(by + s * 0.7);
+      const len = 1 + Math.round(hash2(x, y0, seed + 5) * 2 * size);
+      for (let j = 0; j < len; j++) if (!l.has(x, y0 + j)) l.set(x, y0 + j, r[1]);
+    }
+  return clumps;
+}
+
+/** Moon blossoms scattered on a crown's lit clumps: single pale points (moonlight under 10% of a sprite). */
+export function blossoms(l: Pix, clumps: [number, number, number][], n: number, seed: number) {
+  for (let k = 0; k < n && clumps.length; k++) {
+    const [bx, by, s] = clumps[Math.floor(hash2(k, 1, seed) * clumps.length)];
+    const x = Math.round(bx - s * 0.4 + hash2(k, 2, seed) * s * 0.8),
+      y = Math.round(by - s * 0.5 + hash2(k, 3, seed) * s * 0.5);
+    if (l.has(x, y)) l.set(x, y, MOON[hash2(k, 4, seed) < 0.4 ? 4 : 3]);
+  }
+}
+
+/** A team ribbon hung from (x, y), `len` long, swaying `sway` px at its tail, notched at the hem. */
+export function ribbon(l: Pix, x: number, y: number, len: number, sway = 1, w = 2) {
+  for (let j = 0; j < len; j++) {
+    const s = Math.round((j / Math.max(1, len - 1)) * sway);
+    for (let i = 0; i < w; i++) {
+      if (j === len - 1 && w > 1 && i === w - 1) continue;
+      l.set(x + i + s, y + j, TEAM[i === 0 ? 4 : j < 2 ? 3 : 2]);
+    }
+  }
+}
+
+/** A moon lantern hung on a cord from (x, y): a pale gourd of light, 3 wide. */
+export function lantern(l: Pix, x: number, y: number, cord = 3) {
+  l.line(x, y, x, y + cord - 1, BARK[1]);
+  l.rect(x - 1, y + cord, 3, 3, MOON[2]);
+  l.set(x, y + cord, MOON[3]);
+  l.set(x - 1, y + cord + 1, MOON[3]);
+  l.set(x, y + cord + 1, MOON[4]);
+  l.set(x, y + cord + 3, MOON[1]);
+}
+
+/** A ring of moss round a footing, broken and dithered at its rim. */
+export function mossRing(l: Pix, cx: number, cy: number, rx: number, ry: number, seed: number) {
+  l.ellipse(cx, cy, rx, ry, (x, y, nx, ny) => (nx * nx + ny * ny > 0.72 && hash2(x, y, seed) < 0.55 ? null : tone(MOSS, 0.58 - ny * 0.3 + (hash2(x >> 1, y, seed + 1) - 0.5) * 0.3, x, y)));
+}
+
+/** A hollow in the bark: dark at its crown, moonlight pooling at its floor, a team cloth over its lintel. */
+export function hollow(l: Pix, cx: number, cy: number, rx: number, ry: number, cloth = true) {
+  // an arched dark mouth (its foot cut flat on the ground line), light pooling on the floor only: a lit bowl
+  // the hollow's size read as a lamp
+  const foot = Math.round(cy + ry * 0.55);
+  l.ellipse(cx, cy, rx, ry, (x, y, nx) => {
+    if (y > foot) return null;
+    const fl = foot - y;
+    if (fl === 0) return Math.abs(nx) < 0.5 ? MOON[3] : MOON[2];
+    if (fl === 1) return Math.abs(nx) < 0.35 ? MOON[2] : MOON[1];
+    if (fl === 2 && Math.abs(nx) < 0.3) return MOON[0];
+    return 0x0c0a0e;
+  });
+  // the bark lip round it, lit on its upper left
+  for (let y = Math.round(cy - ry) - 1; y <= foot; y++)
+    for (let x = Math.round(cx - rx) - 1; x <= Math.round(cx + rx) + 1; x++) {
+      if (l.has(x, y)) continue;
+      const nx = (x + 0.5 - cx) / rx,
+        ny = (y + 0.5 - cy) / ry;
+      const d = nx * nx + ny * ny;
+      if (d > 1 && d < 1.7) l.set(x, y, nx < 0 && ny < 0.3 ? BARK[4] : BARK[1]);
+    }
+  if (cloth) {
+    // a team cloth over the door, drawn aside to its left and hanging down that jamb (a swag across the lintel
+    // read as a red lip, and the hollow under a brow as a mouth)
+    const top = Math.round(cy - ry * 0.75),
+      x0 = Math.round(cx - rx);
+    for (let y = top; y <= foot; y++) {
+      const t = (y - top) / Math.max(1, foot - top);
+      const w = t < 0.25 ? 3 : 2;
+      for (let i = 0; i < w; i++) l.set(x0 + i - (t > 0.6 ? 1 : 0), y, TEAM[i === 0 ? 4 : t > 0.8 ? 1 : 2]);
+    }
+    l.set(x0 + 3, top, TEAM[3]);
+  }
+}
+
+/**
+ * A root leaving the trunk at (x0, y0), rising to a folded knee at (kx, ky) and diving into the ground at (x1, y1):
+ * thick at the trunk, a lit top and a shaded flank, a groove along it, moss on its back and rootlets where it goes in.
+ */
+export function rootKnee(l: Pix, x0: number, y0: number, kx: number, ky: number, x1: number, y1: number, w: number, r: Ramp = BARK, seed = 1) {
+  limb(l, x0, y0, kx, ky, x1, y1, w, r, 0.72, -0.08);
+  // the groove along its back
+  const n = 40;
+  for (let i = 4; i < n - 4; i++) {
+    const t = i / n,
+      u = 1 - t;
+    const x = u * u * x0 + 2 * u * t * kx + t * t * x1,
+      y = u * u * y0 + 2 * u * t * ky + t * t * y1;
+    const rr = Math.max(0.6, w * (1 - t * 0.72));
+    if (rr > 1.6 && hash2(i, 1, seed) < 0.85) l.set(Math.round(x + rr * 0.15), Math.round(y + rr * 0.1), r[0]);
+    if (rr > 1.2 && hash2(i, 2, seed) < 0.35) l.set(Math.round(x - rr * 0.3), Math.round(y - rr * 0.7), MOSS[3]);
+  }
+  // rootlets into the soil
+  for (const d of [-2, 1, 3]) l.set(Math.round(x1 + d * 0.7), Math.round(y1 + 1), r[1]);
+}
+
+/** A moon glaive: three crescent blades round a hub at (cx, cy), radius `r`, edges lit with moonlight. */
+export function glaive(l: Pix, cx: number, cy: number, r: number, turn: number, hub = LEATHER[3]) {
+  for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++)
+    for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
+      const dx = x + 0.5 - cx,
+        dy = y + 0.5 - cy;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d > r + 0.3 || d < 0.8) continue;
+      const a = (Math.atan2(dy, dx) - turn + Math.PI * 4) % ((Math.PI * 2) / 3);
+      const reach = 0.35 + (a / ((Math.PI * 2) / 3)) * 0.75;
+      if (d / r > reach) continue;
+      l.set(x, y, d / r > reach - 0.3 ? MOON[4] : MOON[2]);
+    }
+  l.set(Math.round(cx - 0.5), Math.round(cy - 0.5), hub);
+}
+
+/** Antler tines on a hood: a short branched tine swept back from (x, y) toward `dir` (−1 left, 1 right). */
+export function tines(l: Pix, x: number, y: number, dir: number, len = 3, r: Ramp = BARK) {
+  l.line(x, y, x + dir * len, y - len + 1, r[4]);
+  l.set(x + dir * (len - 1), y - len, r[3]);
+  if (len >= 3) l.set(x + dir * 1, y - 2, r[3]);
+}
