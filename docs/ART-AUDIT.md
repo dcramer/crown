@@ -992,7 +992,7 @@ Its verdict: "The gap is battle presentation." It named the cases:
 
 **Perf**, main 3eaaa8c against 79a750b (`perf-scene`, real GPU, load around 60):
 - **At night:** 52.9 and 55.8 fps against 50.8 and 45.8. GPU 1.25–1.41 ms against 1.24–1.40, and 41–47 draws against 45–51.
-- **By day the scene broke.** 56.4 and 52.5 fps against 34.8 and 32.1. On the newer build the scene can't hold its 600 on screen (fewest 511–535), so it replaced 1,271–1,605 units against 775, and the sim step tripled. GPU time and draws are level, so this is the scene churning, not the art. The suspects are the watched-game camera director (f65d756, since the scene spectates) and the 4× opening (4d639f1). A bisect is running.
+- **By day the scene broke.** 56.4 and 52.5 fps against 34.8 and 32.1. On the newer build the scene can't hold its 600 on screen (fewest 511–535), so it replaced 1,271–1,605 units against 775, and the sim step tripled. GPU time and draws are level, so this is the scene churning, not the art. The bisect found the cause: the watched-game camera director (f65d756). The scene spectates, and the director kept pulling the camera to the thickest fight. perf-scene now turns the director off (019607e). With the fix, 3eaaa8c and a018a23 hold the same 763–790 units, the same 5.8–6.3 ms sim step and 54–58 fps: rounds 8 and 9 cost nothing on the frame.
 - **Startup:** cold 7.5–7.9 s on 3eaaa8c against 3.6–3.8 s now; warm 3.9–4.4 s against 3.0–4.5 s.
 
 **Still open:**
@@ -1001,7 +1001,7 @@ Its verdict: "The gap is battle presentation." It named the cases:
 - The Lairbreaker call-in has no moment of its own.
 - The shots' pale streaks are now the most solid thing over a firing squad.
 - Ashlar's Sluice Lance reads a little club-like.
-- The terrain's open-field props (round 9, 4e022fc) went too far: near-black stones evenly across every field, as dark as a unit's ink. They are being thinned, lightened and clustered.
+- The terrain's open-field props (round 9, 4e022fc) went too far: near-black stones evenly across every field, as dark as a unit's ink. They were thinned, lightened and clustered in 89e21bc; see round 9.
 
 **Round 8's sheets.** Before and after for each item are in the records above, plus:
 - the corpse fade: [r8/corpse](art/production/director/r8/corpse/corpse.png);
@@ -1009,6 +1009,63 @@ Its verdict: "The gap is battle presentation." It named the cases:
 - the six scenes before ([3eaaa8c](art/production/director/r8/scenes-before-3x.png)) and after (the round-8 sheet under "The final sheet").
 
 The after was captured at 79a750b, which already carries round 9's first landings: the night grade, the porters, the titans, status looks and the Gnash's trim.
+
+### Round 9: night, crowds and presence
+
+A third fresh-eyes review (main a235637, 1080p, real GPU) scored three reviewers, first/second/third:
+
+| Area | Scores |
+| --- | --- |
+| Readability | 3/2.5/2 |
+| Lighting | 4/3.5/2.5 |
+| Animation | 2/3/3 |
+| Buildings | 3/4/3.5 |
+| Terrain | 4/3/3 |
+| Effects | 2/2/3 |
+| Cohesion | 3/3.5/3.5 |
+
+Readability and lighting were falling.
+- **Night** was a mean of 38–48/255, against about 103 by day.
+- **Crowds** of one side merged into a red or blue mass.
+- **Frozen foes** showed nothing.
+- **The Ultimate units** were the size of cavalry.
+- **The economy** looked static.
+- **The opening** was flat grass.
+- **The Company's base** vanished at night.
+- **Selection marks** hid under the bodies.
+
+| Item | Commits | Before → after | Record |
+| --- | --- | --- | --- |
+| Night and storm | dcebd4e, 4a4bd9e | Night mean, at 4×: Vale fight 45 → 59, Vale base 68 → 85, Mire 45 → 58; night storm 32 → 53. Units keep half the grade. | [r9/night](art/production/director/r9/night/README.md) |
+| Lamps | 4a4bd9e | Every built building lights its door, wall and ground in its people's light. | same |
+| Lightning on snow | 4a4bd9e | Near-white screen 30% → 0.1%. | same |
+| Team share in a crowd | 4d1c7d4, c79d672 | Empire 21 → 13%, Gnash 19 → 11%, Elms 16 → 10%, Council 15 → 13%, Rimeswarm 15 → 13%, Company 22 → 14%. Teamcheck's 10% floor per unit is kept. | [r9/teamshare](art/production/director/r9/teamshare/README.md) |
+| Status looks | 2cbead9 | Eleven statuses had no look; all show for as long as they last. Frozen is glazed in ice and stands in a crust. | [r9/status](art/production/director/r9/status/README.md) |
+| Ultimate units | dbc71ce | Colossus 46 → 84, Tusker 46 → 83, Hand 34 → 62 art px tall: 2.6–3.2× their cavalry. Deaths take 1.5 s. | [r9/ultimates](art/production/director/r9/ultimates/README.md) |
+| The economy | 5cdbe1a | Porters carry their people's load from works to hall. Moving pixels in the corridor: Empire 3186 → 9174 (median per frame). | [r9/economy](art/production/director/r9/economy/README.md) |
+| Company base | ff74f10 | The HQ is a command pavilion with a standard; the Fortified Camp is a wagon laager. Night pop on the Mire 14.4 → 16.6. | [r9/company-base](art/production/director/r9/company-base/README.md) |
+| Selection in a crowd | ea21fe8 | Corner brackets over the bodies. Units showing a visible mark: 12 selected 8 → 12, 24 selected 15 → 24, 48 selected 25 → 48. | [r9/selection](art/production/director/r9/selection/README.md) |
+| Terrain | 4e022fc, 89e21bc, 81aa7d0 | Peat reads as cut turf. The opening has paths, clumps, patches and logs. Plain grass at 4×: Vale 15 → 11.5%, March 36.5 → 28%, Mire 29 → 26%. | [r9/terrain](art/production/director/r9/terrain/README.md) |
+
+**Calls made:**
+- **Teamcheck's 10% floor stays** (the coordinator agreed). It is what tells seven seats apart at 1× at night, so a crowd can't fall much below 10% team colour. If crowds still mass, the next lever is separating overlapping bodies by value or contour, not less colour.
+- **The first open-field pass was rejected.** It strewed near-black stones like confetti, the darkest marks on the field. Props now sit in mid tones, in drifts with a reason, and the mid-field stays calm.
+- **Night is carried by a blue cast and less saturation, not by darkness.** Team colour keeps its full value at night, so trim is the brightest thing in a crowd; that is deliberate.
+
+**Gates:**
+- Every landing passed typecheck, `npm test`, smoke and teamcheck (0 of 156); the role check stayed at 0.
+- Sim-touching landings also passed the ban, the boundary and `tools/determinism.mjs`. The status looks added two view-only fields on `Unit`, and the titans changed `stature.ts` for those three units only.
+- Perf is level at night throughout: 56–59 fps, 44–51 draws.
+- `perf-scene` gained `--storm`, `--statuses` and `--select`.
+
+**Still open:**
+- The fen opening needs sedge and standing water.
+- The Company's Watch Wagon, Armourer's Wagon and Bolt Yard are light on mass.
+- Bloodrage reads weakly on a red team; Dirty Fighting, Last Contract's allies and a Friar's hymn have no look.
+- The Hand stands on a heavy team-coloured block.
+- Health bars sit mid-body on titans and flyers; that belongs to the HUD.
+- An empty porter looks like a worker. The Gnash and the Company show no haul, and there are no ore piles.
+- The Rimeswarm frost overlay speckles the Waste.
 
 ### The final sheet
 
