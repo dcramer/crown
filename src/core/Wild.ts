@@ -45,6 +45,7 @@ export const HEAL = { rate: 0.006, after: 6 };
 export function root(u: Unit, seconds: number) {
   if (u.dead || u.domain !== 'land') return;
   u.rootedUntil = Math.max(u.rootedUntil, u.game.time + seconds);
+  u.rootsUntil = Math.max(u.rootsUntil, u.game.time + seconds);
   u.path = [];
 }
 

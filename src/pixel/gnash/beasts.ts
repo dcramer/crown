@@ -589,112 +589,146 @@ export const hogvester = hogPainter(HAULHOG);
 // ---------------------------------------------------------------------------
 // the Mammoth Tusker
 
-const MW = 58,
-  MH = 52,
-  MF = 48;
+/**
+ * The style frame's beast drawn half again its size (at it, the Tusker stood a Tusk Rider and a half and was lost in a
+ * fight): the rig units below are the style frame's, scaled by `K` as they are painted, so every form stays round and
+ * every pixel one texel.
+ */
+const K = 1.5;
+const MW = 78,
+  MH = 86,
+  MF = 82;
+const k = (v: number) => v * K;
+/** A detail `s` style-frame pixels square at (x, y), scaled. */
+const dot = (l: Pix, x: number, y: number, c: number, s = 1) => l.rect(r(x), r(y), Math.max(1, r(s * K)), Math.max(1, r(s * K)), c);
+/** A tube from (x0, y0) to (x1, y1), one style-frame pixel thick. */
+const tube = (l: Pix, x0: number, y0: number, x1: number, y1: number, c: number) => {
+  for (let d = 0; d < Math.max(1, r(K)); d++) l.line(r(x0), r(y0) + d, r(x1), r(y1) + d, c);
+};
 
 /** A pillar leg from the body down to the ground: wool to the knee, a bone-nailed foot. */
 function mLeg(l: Pix, cx: number, y0: number, by: number, hw: number, dark: number) {
   column(l, cx, y0, by - 1, (t) => hw * (1 - t * 0.12), HIDE, -dark);
-  for (let x = r(cx - hw); x <= r(cx + hw); x++) l.set(x, by, x % 2 ? BONE[2] : HIDE[0]);
-  for (let x = r(cx - hw - 1); x <= r(cx + hw + 1); x++) if (hash2(x, 1, cx) < 0.7) l.set(x, y0 + 3 + r(hash2(x, 2, cx) * 2), HIDE[1]);
+  for (let x = r(cx - hw); x <= r(cx + hw); x++) l.set(x, by, x % 3 === 0 ? BONE[2] : HIDE[0]);
+  for (let x = r(cx - hw - 1); x <= r(cx + hw + 1); x++) if (hash2(x, 1, cx) < 0.7) l.set(x, r(y0 + k(3) + hash2(x, 2, cx) * k(2)), HIDE[1]);
+}
+
+/**
+ * The war standard over the howdah: a bone pole lashed to its back corner with a ragged team pennant streaming from it,
+ * the Gnash fist daubed on, a tusk crowning the pole. No other unit carries one: it marks the Tusker over a melee.
+ */
+function standard(l: Pix, x: number, y: number, h: number, dir: number, wave: number) {
+  const top = y - h;
+  tube(l, x, y, x, top, BONE[2]);
+  l.line(r(x) + 1, r(y), r(x) + 1, r(top), BONE[1]);
+  const fw = k(9) * dir,
+    fh = k(6);
+  const w = wave * K;
+  slab(l, [[x + dir, top + k(1)], [x + fw * 0.55, top + k(1) + w * 0.5], [x + fw, top + k(2) + w], [x + fw * 0.8, top + fh * 0.6 + w], [x + fw, top + fh + w], [x + fw * 0.45, top + fh - k(0.5) + w * 0.5], [x + dir, top + fh]], TEAM, 0.72, 0.35);
+  dot(l, x + fw * 0.4 - (dir < 0 ? k(2) : 0), top + k(2.5) + w * 0.4, BONE[3], 2);
+  tusk(l, x, top + k(1), x + dir * k(1), top - k(3), x + dir * k(3), top - k(4), k(1.1), [0.4]);
 }
 
 /** The Tusker in profile, facing right: the style frame's beast, its howdah narrowed and set back on the hump. */
 function mammothSide(a: Ask): Pix {
   const p = new Pix(MW, MH);
-  const ox = 4,
-    oy = MF - 39;
+  const ox = 4;
   const walking = a.act === 'walk';
   const st = a.act === 'attack' ? a.i : -1;
   const bob = walking ? BOB[a.i] : 0;
   const sw = walking ? [0, 1.5, 0, -1.5][a.i] : 0;
-  const X = (x: number) => ox + x,
-    Y = (y: number) => oy + y + bob;
+  const X = (x: number) => ox + x * K,
+    Y = (y: number) => MF - (39 - y) * K + bob;
+  const lift = (i: number) => (walking && a.i === i ? 1 : 0);
   // the far legs, in shade
   part(p, (l) => {
-    mLeg(l, X(10 - sw), Y(30), MF - (walking && a.i === 3 ? 1 : 0), 2.4, 0.3);
-    mLeg(l, X(26 + sw), Y(30), MF - (walking && a.i === 1 ? 1 : 0), 2.4, 0.3);
+    mLeg(l, X(10 - sw), Y(30), MF - lift(3), k(2.4), 0.3);
+    mLeg(l, X(26 + sw), Y(30), MF - lift(1), k(2.4), 0.3);
   });
   // the body: the shoulder hump high, the back sloping to the rump; wool hanging in a skirt
   part(p, (l) => {
-    ball(l, X(16), Y(25), 11, 8.5, HIDE, 0.06);
-    ball(l, X(26), Y(21), 9, 10, HIDE, 0.12);
-    for (let x = X(6); x <= X(34); x++) {
-      const top = Y(28);
-      if (!l.has(x, r(top))) continue;
-      shag(l, x, x, r(top), 4 + r(hash2(x, 3, 1) * 3), HIDE, 2);
+    ball(l, X(16), Y(25), k(11), k(8.5), HIDE, 0.06);
+    ball(l, X(26), Y(21), k(9), k(10), HIDE, 0.12);
+    for (let x = r(X(6)); x <= r(X(34)); x++) {
+      const top = r(Y(28));
+      if (!l.has(x, top)) continue;
+      shag(l, x, x, top, k(4) + r(hash2(x, 3, 1) * k(3)), HIDE, 2);
     }
-    for (let x = 7; x < 34; x += 2) l.line(X(x), Y(22 + (x % 3)), X(x + (x % 4 === 0 ? 1 : 0)), Y(31), HIDE[1]);
+    for (let x = 7; x < 34; x += 1.5) l.line(r(X(x)), r(Y(22 + (r(x * 2) % 3))), r(X(x + (r(x * 2) % 4 === 0 ? 1 : 0))), r(Y(31)), HIDE[1]);
   });
   // the near legs under the skirt
   part(p, (l) => {
-    mLeg(l, X(13 + sw), Y(33), MF - (walking && a.i === 1 ? 1 : 0), 3, 0);
-    mLeg(l, X(29 - sw), Y(33), MF - (walking && a.i === 3 ? 1 : 0), 3, 0.05);
+    mLeg(l, X(13 + sw), Y(33), MF - lift(1), k(3), 0);
+    mLeg(l, X(29 - sw), Y(33), MF - lift(3), k(3), 0.05);
   });
   // the sack of crystal slung behind
   part(p, (l) => {
-    ball(l, X(7), Y(19), 3.5, 4, SOOT, 0.2);
-    for (const [x, y, hh] of [[5, 15, 3], [7, 14, 4], [9, 16, 2]] as const) for (let k = 0; k < hh; k++) l.set(X(x), Y(y + k), k ? BITTER[2] : BITTER[4]);
+    ball(l, X(7), Y(19), k(3.5), k(4), SOOT, 0.2);
+    for (const [x, y, hh] of [[5, 15, 3], [7, 14, 4], [9, 16, 2]] as const) {
+      l.rect(r(X(x)), r(Y(y)), r(K), r(k(hh)), BITTER[2]);
+      dot(l, X(x), Y(y), BITTER[4]);
+    }
   });
+  // the war standard at the howdah's back corner, streaming back
+  part(p, (l) => standard(l, X(14.6), Y(8), k(10), -1, walking ? [0, 1, 0, -1][a.i] : 0));
   // the howdah: narrower and set on the hump, a soot-timber box under a bronze rim, spiked with bone
   part(p, (l) => {
     slab(l, [[X(15), Y(8)], [X(25), Y(8)], [X(25.6), Y(18)], [X(14.4), Y(18)]], SOOT, 0.62, 0.45);
     slab(l, [[X(14), Y(6)], [X(26), Y(6)], [X(26), Y(9)], [X(14), Y(9)]], BRONZE, 0.72, 0.2);
     for (let x = 16; x < 24; x += 4) {
-      l.rect(X(x), Y(11), 3, 5, BRONZE[1]);
-      l.set(X(x), Y(11), BRONZE[3]);
-      l.set(X(x + 1), Y(13), HOLLOW);
+      l.rect(r(X(x)), r(Y(11)), r(k(3)), r(k(5)), BRONZE[1]);
+      dot(l, X(x), Y(11), BRONZE[3]);
+      dot(l, X(x + 1), Y(13), HOLLOW);
     }
     for (const x of [14, 18, 22, 26]) {
-      l.set(X(x), Y(5), BONE[3]);
-      l.set(X(x), Y(4), BONE[4]);
+      dot(l, X(x), Y(5), BONE[3]);
+      dot(l, X(x), Y(4), BONE[4]);
     }
   });
   // the head: a high domed skull, low and forward, the trunk swinging
   part(p, (l) => {
-    ball(l, X(36), Y(22), 6, 7, HIDE, 0.12);
-    ball(l, X(36), Y(16), 4.5, 4, HIDE, 0.22);
+    ball(l, X(36), Y(22), k(6), k(7), HIDE, 0.12);
+    ball(l, X(36), Y(16), k(4.5), k(4), HIDE, 0.22);
     const tw = st === 1 ? 2 : walking ? [0, 0.6, 0, -0.6][a.i] : 0;
-    column(l, X(38.5), Y(25), Y(36), (t) => 1.9 - t * 0.8, HIDE, 0);
-    l.set(X(39 + tw), Y(37), HIDE[2]);
-    l.set(X(40 + tw), Y(36), HIDE[2]);
+    column(l, X(38.5), Y(25), Y(36), (t) => k(1.9 - t * 0.8), HIDE, 0);
+    dot(l, X(39 + tw), Y(37), HIDE[2]);
+    dot(l, X(40 + tw), Y(36), HIDE[2]);
     slab(l, [[X(31), Y(16)], [X(39), Y(15)], [X(40), Y(19)], [X(32), Y(19)]], BRONZE, 0.7, 0.3);
-    l.set(X(37), Y(21), HOLLOW);
-    l.set(X(37), Y(20), BITTER[3]);
+    dot(l, X(37), Y(21), HOLLOW);
+    dot(l, X(37), Y(20), BITTER[3]);
   });
   // the lesser tusks, then the great
   part(p, (l) => {
-    tusk(l, X(36), Y(28), X(40), Y(33), X(43), Y(29), 1.4, [0.5]);
-    tusk(l, X(34), Y(28), X(37), Y(33), X(40), Y(31), 1.1, []);
+    tusk(l, X(36), Y(28), X(40), Y(33), X(43), Y(29), k(1.4), [0.5]);
+    tusk(l, X(34), Y(28), X(37), Y(33), X(40), Y(31), k(1.1), []);
   });
-  part(p, (l) => tusk(l, X(37), Y(27), X(45), Y(33), X(44), Y(21), 2, [0.35, 0.6]));
+  part(p, (l) => tusk(l, X(37), Y(27), X(45), Y(33), X(44), Y(21), k(2), [0.35, 0.6]));
   // team hides slung from the howdah down the flank, ragged, the Gnash fist daubed on in bone
   part(p, (l) => {
     slab(l, [[X(12), Y(16)], [X(27), Y(16)], [X(27), Y(24)], [X(24), Y(27)], [X(21), Y(24)], [X(17), Y(27)], [X(14), Y(24)], [X(12), Y(26)]], TEAM, 0.75, 0.5);
-    for (let x = 13; x < 27; x += 3) l.set(X(x), Y(17), BRONZE[3]);
-    l.rect(X(18), Y(19), 3, 3, BONE[2]);
-    l.set(X(21), Y(19), BONE[3]);
-    l.set(X(18), Y(22), BONE[1]);
+    for (let x = 13; x < 27; x += 3) dot(l, X(x), Y(17), BRONZE[3]);
+    dot(l, X(18), Y(19), BONE[2], 3);
+    dot(l, X(21), Y(19), BONE[3]);
+    dot(l, X(18), Y(22), BONE[1]);
   });
   // the twin tubes over the brow, green at each breech, a flash at the mouths as they fire
   part(p, (l) => {
     const kick = st === 2 ? -1 : 0;
-    bar(l, X(24 + kick), Y(7), X(34 + kick), Y(5), 1, BRONZE[2]);
-    bar(l, X(24 + kick), Y(8), X(34 + kick), Y(6), 1, BRONZE[0]);
-    bar(l, X(24 + kick), Y(11), X(35 + kick), Y(9), 1, BRONZE[2]);
-    bar(l, X(24 + kick), Y(12), X(35 + kick), Y(10), 1, BRONZE[0]);
-    l.rect(X(34 + kick), Y(4), 2, 3, BRONZE[3]);
-    l.rect(X(35 + kick), Y(8), 2, 3, BRONZE[3]);
-    l.set(X(36 + kick), Y(5), BITTER[4]);
-    l.set(X(37 + kick), Y(9), BITTER[4]);
-    l.set(X(23), Y(7), BITTER[3]);
-    l.set(X(23), Y(11), BITTER[3]);
+    tube(l, X(24 + kick), Y(7), X(34 + kick), Y(5), BRONZE[2]);
+    tube(l, X(24 + kick), Y(8), X(34 + kick), Y(6), BRONZE[0]);
+    tube(l, X(24 + kick), Y(11), X(35 + kick), Y(9), BRONZE[2]);
+    tube(l, X(24 + kick), Y(12), X(35 + kick), Y(10), BRONZE[0]);
+    l.rect(r(X(34 + kick)), r(Y(4)), r(k(2)), r(k(3)), BRONZE[3]);
+    l.rect(r(X(35 + kick)), r(Y(8)), r(k(2)), r(k(3)), BRONZE[3]);
+    dot(l, X(36 + kick), Y(5), BITTER[4]);
+    dot(l, X(37 + kick), Y(9), BITTER[4]);
+    dot(l, X(23), Y(7), BITTER[3]);
+    dot(l, X(23), Y(11), BITTER[3]);
     if (st === 1)
       for (const [x, y] of [[38, 5], [39, 9]]) {
-        l.rect(X(x), Y(y) - 1, 2, 3, FIRE[2]);
-        l.set(X(x), Y(y), FIRE[3]);
-        l.set(X(x + 2), Y(y), BITTER[3]);
+        l.rect(r(X(x)), r(Y(y) - K), r(k(2)), r(k(3)), FIRE[2]);
+        dot(l, X(x), Y(y), FIRE[3]);
+        dot(l, X(x + 2), Y(y), BITTER[3]);
       }
   });
   return p;
@@ -707,29 +741,32 @@ function mammothFront(a: Ask, back: boolean): Pix {
   const st = a.act === 'attack' ? a.i : -1;
   const bob = walking ? BOB[a.i] : 0;
   const cx = MW / 2;
-  const X = (x: number) => cx + x,
-    Y = (y: number) => MF - y + bob;
+  const X = (x: number) => cx + x * K,
+    Y = (y: number) => MF - y * K + bob;
   const lift = (sd: number) => (walking && ((a.i === 1 && sd < 0) || (a.i === 3 && sd > 0)) ? 1 : 0);
+  const wave = walking ? [0, 1, 0, -1][a.i] : 0;
+  // the war standard behind the howdah head-on; from behind it is drawn over the howdah below
+  if (!back) part(p, (l) => standard(l, X(5.4), Y(40), k(9), 1, wave));
   // the far legs, then the body, the near legs in front
   part(p, (l) => {
-    for (const sd of [-1, 1]) mLeg(l, X(sd * 6), Y(14), MF - lift(-sd), 2.6, 0.3);
+    for (const sd of [-1, 1]) mLeg(l, X(sd * 6), Y(14), MF - lift(-sd), k(2.6), 0.3);
   });
   part(p, (l) => {
-    ball(l, X(0), Y(27), 10, 6, HIDE, 0.06);
-    ball(l, X(0), Y(20), 15.4, 10, HIDE, 0.08);
-    shag(l, X(-14), X(14), r(Y(12)), 5, HIDE, 4);
-    for (let x = -13; x <= 13; x += 2) l.line(X(x), Y(23 - Math.abs(x) * 0.25), X(x + (x % 4 === 0 ? 1 : 0)), Y(12), HIDE[1]);
+    ball(l, X(0), Y(27), k(10), k(6), HIDE, 0.06);
+    ball(l, X(0), Y(20), k(15.4), k(10), HIDE, 0.08);
+    shag(l, X(-14), X(14), r(Y(12)), k(5), HIDE, 4);
+    for (let x = -13; x <= 13; x += 1.5) l.line(r(X(x)), r(Y(23 - Math.abs(x) * 0.25)), r(X(x + (r(x * 2) % 4 === 0 ? 1 : 0))), r(Y(12)), HIDE[1]);
   });
   part(p, (l) => {
-    for (const sd of [-1, 1]) mLeg(l, X(sd * 10.4), Y(12), MF - lift(sd), 3.4, sd < 0 ? 0 : 0.08);
+    for (const sd of [-1, 1]) mLeg(l, X(sd * 10.4), Y(12), MF - lift(sd), k(3.4), sd < 0 ? 0 : 0.08);
   });
   // team drapes down both flanks from the howdah
   part(p, (l) => {
     for (const sd of [-1, 1]) {
       slab(l, [[X(sd * 6), Y(32)], [X(sd * 14.6), Y(29)], [X(sd * 16.8), Y(19)], [X(sd * 14), Y(17)], [X(sd * 11.4), Y(19.6)], [X(sd * 8.4), Y(18.4)]], TEAM, sd < 0 ? 0.74 : 0.5, 0.45);
       if (back) {
-        l.rect(r(X(sd * 11)) - 1, r(Y(25)), 3, 3, BONE[2]);
-        l.set(r(X(sd * 11)) + 1, r(Y(25)), BONE[3]);
+        dot(l, X(sd * 11) - K, Y(25), BONE[2], 3);
+        dot(l, X(sd * 11) + K, Y(25), BONE[3]);
       }
     }
   });
@@ -738,37 +775,38 @@ function mammothFront(a: Ask, back: boolean): Pix {
     slab(l, [[X(-6.4), Y(39)], [X(6.4), Y(39)], [X(6.8), Y(32)], [X(-6.8), Y(32)]], SOOT, 0.6, 0.4);
     slab(l, [[X(-7.4), Y(41)], [X(7.4), Y(41)], [X(7.4), Y(38.4)], [X(-7.4), Y(38.4)]], BRONZE, 0.7, 0.2);
     for (const x of [-7, -3, 2, 6]) {
-      l.set(X(x), Y(42), BONE[3]);
-      l.set(X(x), Y(43), BONE[4]);
+      dot(l, X(x), Y(42), BONE[3]);
+      dot(l, X(x), Y(43), BONE[4]);
     }
   });
+  if (back) part(p, (l) => standard(l, X(-5.4), Y(38), k(11), -1, wave));
   if (!back) {
     // the twin tubes' mouths over the brow, green-lit inside, flashing
     part(p, (l) => {
       for (const sd of [-1, 1]) {
         const tx = X(sd * 3.6),
           ty = Y(36);
-        l.ellipse(tx, ty, 2, 2, (x, y, nx, ny) => (nx * nx + ny * ny < 0.35 ? (st === 1 ? FIRE[3] : HOLLOW) : ny < 0 ? BRONZE[4] : BRONZE[2]));
-        if (st === 1) l.set(r(tx) - (sd > 0 ? 0 : 1), r(ty) - 3, FIRE[2]);
+        l.ellipse(tx, ty, k(2), k(2), (x, y, nx, ny) => (nx * nx + ny * ny < 0.35 ? (st === 1 ? FIRE[3] : HOLLOW) : ny < 0 ? BRONZE[4] : BRONZE[2]));
+        if (st === 1) dot(l, tx - (sd > 0 ? 0 : K), ty - k(3), FIRE[2]);
       }
     });
     // the head: a domed skull under a bronze brow plate, eyes lit, the trunk down the middle
     part(p, (l) => {
-      ball(l, X(0), Y(24.6), 8.2, 7.4, HIDE, 0.12);
-      ball(l, X(0), Y(30.4), 5.6, 3.6, HIDE, 0.2);
+      ball(l, X(0), Y(24.6), k(8.2), k(7.4), HIDE, 0.12);
+      ball(l, X(0), Y(30.4), k(5.6), k(3.6), HIDE, 0.2);
       // a team caparison down the brow under the plate, the eyes through it: head-on the brow is the beast's biggest plane
       slab(l, [[X(-6), Y(31)], [X(6), Y(31)], [X(5.4), Y(24.6)], [X(0), Y(22.6)], [X(-5.4), Y(24.6)]], TEAM, 0.72, 0.45);
       slab(l, [[X(-5), Y(31)], [X(5), Y(31)], [X(4), Y(27.6)], [X(-4), Y(27.6)]], BRONZE, 0.7, 0.3);
       for (const sd of [-1, 1]) {
-        l.set(r(X(sd * 3.4)) - (sd > 0 ? 1 : 0), r(Y(26.4)), HOLLOW);
-        l.set(r(X(sd * 3.4)) - (sd > 0 ? 1 : 0), r(Y(25.4)), HIDE[3]);
+        dot(l, X(sd * 3.4) - (sd > 0 ? K : 0), Y(26.4), HOLLOW);
+        dot(l, X(sd * 3.4) - (sd > 0 ? K : 0), Y(25.4), HIDE[3]);
         // the ears, flat fans of wool
-        ball(l, X(sd * 9.4), Y(24.4), 3.6, 5.2, HIDE, sd < 0 ? 0.1 : -0.1);
-        for (let k = -3; k <= 3; k += 2) l.set(r(X(sd * (9.4 + 1.6))), r(Y(24.4 + k)), HIDE[0]);
+        ball(l, X(sd * 9.4), Y(24.4), k(3.6), k(5.2), HIDE, sd < 0 ? 0.1 : -0.1);
+        for (let j = -3; j <= 3; j += 1.5) l.set(r(X(sd * (9.4 + 1.6))), r(Y(24.4 + j)), HIDE[0]);
       }
       const tw = st === 1 ? 1 : walking ? [0, 0.6, 0, -0.6][a.i] : 0;
-      column(l, X(tw * 0.5), Y(22), Y(9), (t) => 2.2 - t * 0.9, HIDE, 0.05);
-      l.set(r(X(tw)), r(Y(8)), HIDE[2]);
+      column(l, X(tw * 0.5), Y(22), Y(9), (t) => k(2.2 - t * 0.9), HIDE, 0.05);
+      dot(l, X(tw), Y(8), HIDE[2]);
     });
     // head-on the ears hide the flank drapes: their outer edges hang clear, past the ears, so the team still shows
     part(p, (l) => {
@@ -776,22 +814,25 @@ function mammothFront(a: Ask, back: boolean): Pix {
     });
     // the four tusks: two lesser inside, two great sweeping out and up
     part(p, (l) => {
-      for (const sd of [-1, 1]) tusk(l, X(sd * 2.4), Y(21), X(sd * 5), Y(13), X(sd * 7.4), Y(16), 1.1, []);
+      for (const sd of [-1, 1]) tusk(l, X(sd * 2.4), Y(21), X(sd * 5), Y(13), X(sd * 7.4), Y(16), k(1.1), []);
     });
     part(p, (l) => {
-      for (const sd of [-1, 1]) tusk(l, X(sd * 3.8), Y(20.6), X(sd * 12.6), Y(8), X(sd * 15.6), Y(26), 1.9, [0.35, 0.6]);
+      for (const sd of [-1, 1]) tusk(l, X(sd * 3.8), Y(20.6), X(sd * 12.6), Y(8), X(sd * 15.6), Y(26), k(1.9), [0.35, 0.6]);
     });
   } else
     part(p, (l) => {
       // the rump's tail, a wool tassel; the sack of crystal on the howdah's back
-      column(l, X(0), Y(24), Y(14), 0.8, HIDE, 0);
-      shag(l, X(-1), X(1), r(Y(14)), 3, HIDE, 6);
-      ball(l, X(0), Y(31), 3.4, 3, SOOT, 0.2);
-      for (const [x, hh] of [[-1.5, 3], [0, 4], [1.5, 2]] as const) for (let k = 0; k < hh; k++) l.set(r(X(x)), r(Y(33 + k)), k === hh - 1 ? BITTER[4] : BITTER[2]);
+      column(l, X(0), Y(24), Y(14), k(0.8), HIDE, 0);
+      shag(l, X(-1), X(1), r(Y(14)), k(3), HIDE, 6);
+      ball(l, X(0), Y(31), k(3.4), k(3), SOOT, 0.2);
+      for (const [x, hh] of [[-1.5, 3], [0, 4], [1.5, 2]] as const) {
+        l.rect(r(X(x)), r(Y(33 + hh)), r(K), r(k(hh)), BITTER[2]);
+        dot(l, X(x), Y(33 + hh), BITTER[4]);
+      }
       // the tubes' breeches, lit green
       for (const sd of [-1, 1]) {
-        l.rect(r(X(sd * 3.6)) - 1, r(Y(40)), 2, 2, BRONZE[3]);
-        l.set(r(X(sd * 3.6)) - (sd > 0 ? 0 : 1), r(Y(40)), BITTER[st === 1 ? 4 : 3]);
+        dot(l, X(sd * 3.6) - K, Y(40), BRONZE[3], 2);
+        dot(l, X(sd * 3.6) - (sd > 0 ? 0 : K), Y(40), BITTER[st === 1 ? 4 : 3]);
       }
     });
   return p;

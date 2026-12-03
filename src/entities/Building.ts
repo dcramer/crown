@@ -39,7 +39,6 @@ export class Building extends Entity {
   built = false;
   progress = 0;
   builder: Unit | null = null;
-  /** A Herald blinded this tower until this time (Lionguard.ts). */
   queue: QueueItem[] = [];
   /** A Rimeswarm Maw's larvae (-1 until it first works) and the growth toward the next (Swarm.ts). */
   larvae = -1;
