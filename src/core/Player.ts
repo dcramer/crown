@@ -146,11 +146,13 @@ export class Player {
       range = def.range,
       sight = def.sight;
     const r = this.researched;
-    if (def.key === 'melee' || def.key === 'cavalry') {
+    // (the Rimeswarm's Lurcher is a Hydrolisk underground: it takes the spines' upgrades, not the claws')
+    const shoots = def.key === 'ranged' || def.key === 'longbow' || (this.faction === 'rime' && def.key === 'cavalry');
+    if (!shoots && (def.key === 'melee' || def.key === 'cavalry')) {
       basic += (r.has('melee1') ? 2 : 0) + (r.has('melee2') ? 2 : 0);
       armor += (r.has('armor1') ? 2 : 0) + (r.has('armor2') ? 2 : 0);
     }
-    if (def.key === 'ranged' || def.key === 'longbow') {
+    if (shoots) {
       piercing += (r.has('ranged1') ? 1 : 0) + (r.has('ranged2') ? 1 : 0);
       if (r.has('ranger')) {
         range += 1;

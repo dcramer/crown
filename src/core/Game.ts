@@ -379,7 +379,6 @@ export class Game {
     this.entities.push(u);
     this.byId.set(u.id, u);
     if (team !== NEUTRAL) this.players[team].units.push(u);
-    if (faction === 'rime' && team !== NEUTRAL) this.rime.add(u);
     return u;
   }
 

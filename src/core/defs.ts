@@ -54,7 +54,7 @@ export type UnitKey =
   | 'captain'
   /** Free Companies: a building packed up into a camp wagon (see Companies.ts). */
   | 'camp'
-  /** Rimebound: an Unfired wearing a dead troll; rime forms where it walks. */
+  /** The Rimeswarm's Glacialisk: an Unfired wearing a dead troll. */
   | 'wearer'
   /** The Rimeswarm's queen, Hild, Queen of Shards. */
   | 'hild'
@@ -413,7 +413,7 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
   lairbreaker: { key: 'lairbreaker', domain: 'land', hp: 160, armor: 3, basic: 11, piercing: 4, range: 1, sight: 6, speed: 1.5, cooldown: 1.1, cost: C(850, 0, 50), time: 32 * T, food: 1, producer: 'barracks', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.5, hunter: true },
   captain: { key: 'captain', domain: 'land', hp: 340, armor: 4, basic: 13, piercing: 5, range: 1, sight: 7, speed: 2.1, cooldown: 1.0, cost: C(900, 0, 100), time: 40 * T, food: 1, producer: 'hall', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.65, mana: 200, hero: true },
   camp: { key: 'camp', domain: 'land', hp: 300, armor: 5, basic: 0, piercing: 0, range: 0, sight: 4, speed: 0.9, cooldown: 1, cost: C(0), time: 1, food: 0, producer: 'hall', requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.85 },
-  // the Rimebound's walking rime source and their hero (Rime.ts)
+  // the Rimeswarm's Glacialisk and their champion
   wearer: { key: 'wearer', domain: 'land', hp: 500, armor: 4, basic: 14, piercing: 4, range: 1, sight: 5, speed: 0.85, cooldown: 1.6, cost: C(900), time: 40 * T, food: 2, producer: 'workshop', requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.85 },
   // its grasp is its blow: every 5 s it takes a foe whole (150 hp or less) or tears 80 from it (Rime.hit)
   hand: { key: 'hand', domain: 'land', hp: 1400, armor: 4, basic: 1, piercing: 0, range: 1, sight: 6, speed: 0.9, cooldown: 5, cost: C(0), time: 1, food: 0, producer: 'tower', requires: [], projectile: 'none', hitsAir: false, hitsGround: true, radius: 1.1 },
@@ -575,7 +575,9 @@ const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverrid
     worker: { speed: 1.3 },
     // Rimelings hatch two to a larva: the price is the pair's
     melee: { hatch: 2, hp: 25, armor: 1, basic: 3, piercing: 2, speed: 2.3, cooldown: 0.8, radius: 0.42, cost: C(550), requires: ['barracks'], armourClass: 'light' },
-    // the Lurcher: morphed from a Hydrolisk; strikes only burrowed, a line of spines (Swarm.ts)
+    // the Hydrolisk: the longest reach on the ground, and frail
+    ranged: { hp: 30, range: 6, sight: 7 },
+    // the Lurcher: morphed from a Hydrolisk; strikes only burrowed, a line of spines (Swarm.ts); upgraded as a shooter
     cavalry: { hp: 120, armor: 1, basic: 7, piercing: 7, range: 5, sight: 7, speed: 2.0, cooldown: 2.0, radius: 0.55, cost: C(700, 0, 50), requires: ['stables'], burrowStrike: true, armourClass: 'mail', damageKind: 'pierce' },
     caster: { cost: C(900, 0, 60), requires: ['arcane'] },
     // the Mutelisk: a blow that leaps on to two more foes, a third as hard each time (Swarm.ts)
@@ -675,7 +677,8 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
     barracks: { trains: undefined },
     stables: { trains: undefined },
     arcane: { trains: undefined },
-    aviary: { trains: undefined },
+    // the Mute Spire comes with the Lairmaw, as the spire with the lair
+    aviary: { trains: undefined, requires: ['keep'] },
     workshop: { trains: undefined },
     // the Rime Spire: spreads rime and fires a chilling bolt (no upgrades)
     tower: { hp: 300, armor: 15, cost: C(750), time: 30 * T, sight: 9, requires: ['barracks'], upgradesTo: [], weapon: W(6, 8, 6, 1.6, 'bolt', true, undefined, 'ley') },
@@ -986,9 +989,9 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   lairbreaker: 'An elite monster hunter. Double damage to monsters, champions and summoned things. Trained at Iron rank.',
   captain: 'Champion, and the only one who levels: kills near her teach her a skill at every level, and she carries what her company finds. Comes back to the camp ninety seconds after she falls. Only one may walk the land.',
   camp: 'A building packed for the road. Unpack it anywhere it can stand. Still counts as alive.',
-  wearer: 'An Unfired wearing a dead troll, grown huge on the Overmaw\'s cold. Rime forms under it wherever it walks, so the Rimeswarm can build forward.',
+  wearer: 'An Unfired wearing a dead troll, grown huge on the Overmaw\'s cold. Slow, vast, and hard to put down.',
   hand: 'A great pale hand that walks on its fingers. Every five seconds it takes a foe. It stands only on rime, and a ley storm burns it.',
-  hild: 'Champion. Rime forms where she walks. Long Winter freezes every foe around her. Only one may walk the land.',
+  hild: 'Champion. Lays Rime Tumours and spawns larvae at a Maw; Long Winter freezes every foe around her. Only one may walk the land.',
   lionknight: "Champion. Dame Isolde Varrow, the throne's Lion. Her blows carry through to the soldier beside, and her powder brings down walls. Only one may ride.",
   ancient: 'An ancient uprooted to walk and fight. Slow, and fire takes it twice as fast. It roots again anywhere, and its work picks up where it stopped.',
   priestess: 'Champion. The Priestess of the Gloam rides a pale great-cat and shoots from the saddle. She calls Starfell. Only one may ride at a time.',

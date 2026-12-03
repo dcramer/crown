@@ -2079,7 +2079,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     return (w[k] ?? d[k] ?? '') + ' Grows by itself once planted, faster near trees.' + walks;
   }
   if (f === 'rime') {
-    const reach = RIME.reach[k] ?? RIME.reachOther;
+    const reach = RIME.reach[k] ?? 0;
     const r: Partial<Record<BuildingKey, string>> = {
       tower: `Fires a chilling bolt. Spreads rime ${reach} tiles. The Speaker calls the Overmaw's Hand down over a colony.`,
       wall: 'Cheap, and stands only on rime. Weeps in a ley storm.',
@@ -2094,8 +2094,8 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     };
     if (k === 'keep' || k === 'castle') return r.hall + ` Researches Burrow. Spreads rime ${reach} tiles.`;
     if (k === 'hall') return r.hall + ` May go down off the rime, and spreads its own ${reach} tiles.`;
-    if (k === 'mineworks') return (d[k] ?? '') + ` Spreads rime ${reach} tiles, and may stand off the rime.`;
-    return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' || k === 'tumour' ? '' : ` Stands only on rime; spreads it ${reach} tiles.`);
+    if (k === 'mineworks') return (d[k] ?? '') + ' May stand off the rime.';
+    return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' || k === 'tumour' ? '' : ' Stands only on rime.');
   }
   return d[k] ?? '';
 }

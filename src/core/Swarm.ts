@@ -21,15 +21,21 @@ export const SWARM = {
   larvae: { max: 3, every: 19, fresh: 1, cap: 6, spawn: 3 },
   /** A Maw's queue holds more than a barracks': its cocoons hatch side by side. */
   queue: 8,
-  /** Health a second every one of them mends anywhere (on their rime, Rime.ts mends more). */
-  regen: 0.2,
-  /** Seconds to burrow; the Lurcher's spines reach this far past its target, in tiles. */
+  /** Health a second every one of them mends anywhere, and on their own rime (the Hand mends only there). */
+  regen: { anywhere: 0.5, rime: 2 },
+  /** Seconds to burrow; the Lurcher's spines reach this far past its target, in tiles, and show it this long. */
   burrow: 1,
   spines: 2,
+  revealed: 2,
   /** Aether a Defroster gets for a Rimeling it eats; tiles a Mutelisk's blow leaps, and what's left of it each leap. */
   consume: 50,
   glaive: { reach: 2, keep: 1 / 3 },
+  /** A Rime Tumour buds once, this long after it took root, `reach` tiles out on its own rime: the creep walks itself. */
+  bud: { after: 25, reach: 5 },
 };
+
+/** The eight ways a tumour may bud, in a fixed order. */
+const WAYS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
 
 
 /** What the AI has to be seen doing with the swarm (docs/BALANCE.md, "The AI has to play the feature"). */
@@ -48,6 +54,8 @@ const USE = {
 export class Swarm {
   /** Units spinning a cocoon: what they come out as, and when. */
   private cocoons = new Map<Unit, { into: UnitKey; at: number; seer: boolean }>();
+  /** Tumours that have yet to bud, and when they will. */
+  private buds = new Map<Building, number>();
   readonly active: boolean;
   private regenT = 0;
 
@@ -250,10 +258,35 @@ export class Swarm {
     const tx = toTile(x),
       tz = toTile(z);
     if (!g.canPlace(team, 'tumour', tx, tz)) return false;
-    g.spawnBuilding('tumour', team, 'rime', tx, tz, true);
+    this.buds.set(g.spawnBuilding('tumour', team, 'rime', tx, tz, true), g.time + SWARM.bud.after);
     count(g, team, USE.tumours);
     frost(g, x, z, 10);
     return true;
+  }
+
+  /** Tumours due to bud lay one more each, out on their rime, furthest from their side's Maws; the new one buds in turn. */
+  private budding() {
+    const g = this.game;
+    for (const [b, at] of this.buds) {
+      if (b.dead) this.buds.delete(b);
+      if (b.dead || g.time < at) continue;
+      this.buds.delete(b);
+      const team = b.team as Team;
+      let best: [number, number] | null = null,
+        far = -1;
+      for (const [dx, dz] of WAYS) {
+        const tx = b.tx + dx * SWARM.bud.reach,
+          tz = b.tz + dz * SWARM.bud.reach;
+        if (g.rime.at(tx, tz) !== team + 1 || !g.canPlace(team, 'tumour', tx, tz)) continue;
+        let d = 1e9;
+        for (const m of g.players[team].buildings) if (!m.dead && isSeat(m.key)) d = Math.min(d, m.distTo(tx * TILE, tz * TILE));
+        if (d > far) {
+          far = d;
+          best = [tx, tz];
+        }
+      }
+      if (best) this.buds.set(g.spawnBuilding('tumour', team, 'rime', best[0], best[1], true), g.time + SWARM.bud.after);
+    }
   }
 
   /** A Defroster eats one of its own Rimelings for aether. */
@@ -303,6 +336,8 @@ export class Swarm {
   /** A line of ice spines from the Lurcher through its target and on past it: everything on the ground in it is struck. */
   spines(u: Unit, t: Entity, basic: number, piercing: number) {
     const g = this.game;
+    // a strike gives it away: seen, burrowed or not, for a moment
+    u.revealUntil = g.time + SWARM.revealed;
     t.damage(g.combat.roll(u, t, basic, piercing), u);
     const dx = t.pos.x - u.pos.x,
       dz = t.pos.z - u.pos.z;
@@ -335,13 +370,18 @@ export class Swarm {
           this.hatch(u, c);
         }
       }
-    // every one of them mends anywhere, a little (Rime.mend adds more on their rime)
+    // every one of them mends anywhere, a little, and more on their rime
     if ((this.regenT += dt) < 0.5) return;
     const step = this.regenT;
     this.regenT = 0;
+    if (this.buds.size) this.budding();
     for (const p of g.players) {
       if (p.faction !== 'rime') continue;
-      for (const u of p.units) if (!u.dead && !u.hidden && u.hp < u.maxHp && u.key !== 'hand') u.hp = Math.min(u.maxHp, u.hp + SWARM.regen * step);
+      for (const u of p.units) {
+        if (u.dead || u.hidden || u.hp >= u.maxHp) continue;
+        const rate = g.rime.at(toTile(u.pos.x), toTile(u.pos.z)) === p.team + 1 ? SWARM.regen.rime : u.key === 'hand' ? 0 : SWARM.regen.anywhere;
+        u.hp = Math.min(u.maxHp, u.hp + rate * step);
+      }
     }
   }
 

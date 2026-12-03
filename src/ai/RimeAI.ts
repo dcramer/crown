@@ -1,6 +1,6 @@
 /**
  * How a good player plays the Rimebound (docs/AI.md, docs/factions/rimebound.md): the creeping winter.
- * It builds only on its own rime and creeps it toward the foe with Rime Spires and Wearers, gathers and
+ * It builds only on its own rime and creeps it toward the foe with Shrunken Colonies and Tumours, gathers and
  * falls back on the rime's edge, keeps home through ley storms, raises Hild, calls the Mouth's Hand onto
  * the front spire, and has its Whitesingers drain, blind and split the sky over the foe.
  */
@@ -112,7 +112,7 @@ export class RimePlan extends Plan {
    * Gold for gold the Rimebound win in the open. Their axes do little against heavy armour (the Wellwrought's
    * Pier Guards), where only arrows pierce: mostly archers then. Against a crowd of bowmen and spear-throwers,
    * the hounds close the distance and chill them where they stand. The Maw Pit raises Cold Maws to eat what the
-   * rime reaches and a Wearer or two to carry it.
+   * rime reaches and a Glacialisk or two to lead the line.
    */
   override mix(b: Building): [UnitKey, number][] {
     // everything hatches at a Maw
@@ -125,7 +125,17 @@ export class RimePlan extends Plan {
       if (this.count('siege') < Math.min(8, 3 + this.core.pushes)) out.push(['siege', 2]);
     }
     if (p.has('arcane') && this.count('caster') < 4) out.push(['caster', 1]);
+    // Mutelisks answer the foe's fliers
+    const air = this.foeAir();
+    if (air && p.has('aviary')) out.push(['air', 2 + air]);
     return out;
+  }
+
+  /** Foe fliers seen (not their scouts): the Mute Spire goes up for them, and Mutelisks hatch. */
+  private foeAir() {
+    let n = 0;
+    for (const u of this.seenFoes()) if (u.domain === 'air' && !u.def.detector && !u.def.feeds) n++;
+    return n;
   }
 
   /** Against heavy armour only spines pierce: mostly Hydrolisks then. */
@@ -171,6 +181,8 @@ export class RimePlan extends Plan {
     const p = this.p;
     // more Spires as gold piles up: they carry the rime forward
     this.tech[this.tech.length - 1][1] = 3 + Math.min(3, Math.floor(p.gold / 3000));
+    // a Mute Spire once the foe takes to the air
+    if (!this.tech.some((t) => t[0] === 'aviary') && this.foeAir()) this.tech.splice(1, 0, ['aviary', 1]);
     if (this.hildDue() && p.gold >= 900 && p.oil >= 60) {
       const seat = p.buildings.find((b) => b.built && !b.dead && isSeat(b.key) && free(b));
       seat?.enqueue('unit', 'hild');
