@@ -43,15 +43,32 @@ export const councilBody = (left = '') => `
       <div class="fe-grid fe-mapsel"><span class="lbl">Mode</span>${cycler('mode', 'The game mode')}<span class="lbl">Players</span>${cycler('n', 'How many play')}</div>
       <div class="fe-well"></div>
       ${left}
+      <div class="fe-rules">
+        <div class="fe-layout"><span class="lbl">Layout</span><b></b><button class="sec reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div>
+        <div class="fe-grid fe-opts">${OPTS.map(([k, name, tip]) => `<div class="fe-opt" data-o="${k}" title="${tip}"><span class="lbl">${name}</span>${cycler(k, name)}</div>`).join('')}</div>
+      </div>
     </div>
     <div class="fe-mapcol">
       ${cycler('map', 'The map')}
       <figure class="fe-map"><canvas width="${MAP}" height="${MAP}"></canvas></figure>
       <dl class="fe-facts"></dl>
-      <div class="fe-layout"><span class="lbl">Layout</span><b></b><button class="sec reroll" title="Lay out the veins, villages and lairs afresh (the land stays)">Reroll</button></div>
-      <div class="fe-grid fe-opts">${OPTS.map(([k, name, tip]) => `<div class="fe-opt" data-o="${k}" title="${tip}"><span class="lbl">${name}</span>${cycler(k, name)}</div>`).join('')}</div>
     </div>
   </div>`;
+
+/**
+ * The rules (layout, speed, purse …) sit under the seats or under the map, whichever leaves the board shorter:
+ * under the seats a 1v1's board lost its empty well, under the map a 4v4's still fits the screen.
+ */
+export function placeRules(host: HTMLElement) {
+  const rules = host.querySelector<HTMLElement>('.fe-rules')!,
+    left = host.querySelector<HTMLElement>('.fe-left')!,
+    col = host.querySelector<HTMLElement>('.fe-mapcol')!;
+  const r = rules.offsetHeight;
+  const l = left.offsetHeight - (rules.parentElement === left ? r : 0);
+  const m = col.offsetHeight - (rules.parentElement === col ? r : 0);
+  const to = Math.max(l + r, m) <= Math.max(l, m + r) ? left : col;
+  if (rules.parentElement !== to) to.append(rules);
+}
 
 /** Show a match option (or hide it, where it means nothing), with its value. */
 export function setOpt(host: HTMLElement, k: CycleKey, html: string, live: boolean, shown = true) {
