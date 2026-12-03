@@ -25,7 +25,7 @@ export interface UsageDef {
   maps?: MapId[];
   /** The map feature it belongs to (`MapInfo.features`): not judged in a game that switched it off. */
   feature?: string;
-  /** Judged only in games at least this many game minutes long (the quick gate plays 12). Default 0. */
+  /** Judged only in games at least this many game minutes long (the quick gate plays 12). Default 0. Past 12, a people's counter is judged only in its people's home scenario (src/scenarios.ts `homeOf`). */
   after?: number;
   /** The mean count per side per game the AI must reach. Default 1: on average, once a game. Never 0: the gate rejects a floor that judges nothing. */
   min?: number;

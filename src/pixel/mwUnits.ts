@@ -23,7 +23,7 @@ import { elmsUnitFrames } from './elms/units';
 import { gnashUnitFrames } from './gnash/units';
 import { TENDER } from './wellUnits';
 import { DEFROSTER, rimeBeast, withBurrow } from './rimeUnits';
-import { empireDoll, empireEngine } from './empireUnits';
+import { empireDoll, empireEngine, relicLight } from './empireUnits';
 import { figure, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit' | 'burrow' | 'seer';
@@ -699,7 +699,10 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   if (f === 'crown') {
     const look = Number(variant) || 0;
     const doll = empireDoll(k, look);
-    if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || k === 'lionknight', BARREL, k === 'lionknight');
+    if (doll) {
+      const fr = dollFrames(doll, team, k === 'melee' || k === 'cavalry' || k === 'lionknight', BARREL, k === 'lionknight');
+      return k === 'caster' && look & 1 ? relicLight(fr) : fr;
+    }
     const engine = empireEngine(k, team, look);
     if (engine) return outlined(engine, team);
   }

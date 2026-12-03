@@ -329,15 +329,6 @@ const axe: [Part, Part, Part] = [
   P(1, 6, '...wwww..', '..wwwwww.', '..wwwdwww', '...dwwww.', '..d.www..', '.d...w...', 'd........'),
   P(1, 1, '......ww.w', 'dddddddddd', '......wwww', '......wwww', '.......www', '........ww'),
 ];
-/** A halberd: spike and axe blade high on a long shaft, held upright at rest; raised, then chopped down. */
-const halberd: [Part, Part, Part] = [
-  P(1, 15, '.w..', '.ww.', '.www', 'wwww', '.www', '.ww.', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..', '.d..'),
-  // the windup: heaved up and back over the shoulder at full length (a short diagonal read as a sword)
-  P(11, 10, 'ww..........', 'www.........', 'wwdw........', '.ww.d.......', '.....d......', '......d.....', '.......d....', '........d...', '.........d..', '..........d.', '...........d'),
-  // the strike: a full-length chop forward and down at 45° (a level thrust hid half its shaft behind
-  // the body and read as a 6px stub)
-  P(3, 3, 'd..........', '.d.........', '..d........', '...d.......', '....d......', '.....d.....', '......d.ww.', '.......dwww', '........ww.', '.........w.'),
-];
 export const spear: [Part, Part, Part] = [
   P(1, 14, '.w.', 'www', '.w.', '.t.', '.t.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.', '.d.'),
   P(3, 5, '........w', '.......ww', '......tt.', '.....d...', '....d....', '...d.....', '..d......', '.d.......', 'd........'),
@@ -404,27 +395,6 @@ export const carry = {
 };
 
 // ---------------------------------------------------------------------------
-// Crown Halberdier: crested helm, steel pauldrons over a team tabard, a halberd held high
-
-export const FOOTMAN: FigureSpec = {
-  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.iron, s: R.skin, w: R.steel, d: R.wood },
-  head: {
-    down: P(3, 5, '..tt..', '.hhhh.', 'hhhhhh', 'hksskh', 'hssssh', '.ssss.'),
-    up: P(3, 5, '..tt..', '.hhhh.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.iiii.'),
-    side: P(3, 5, '.tt....', 'hhhhh..', 'hhhhhh.', 'ihhhskh', 'iihssss', '.iisss.'),
-  },
-  torso: {
-    down: P(5, 0, '.hhtttthh.', 'hhtttttthh', '.itttttti.', '.itttttti.', '.itttttti.', '.ssttttss.'),
-    up: P(5, 0, '.hhtttthh.', 'hhtttttthh', '.itttttti.', '.itttttti.', '.itttttti.', '.ssttttss.'),
-    side: P(3, 0, '..ttt..', '.tttttt', 'itttttt', '.ttttt.', '.btttb.', '.ttttt.'),
-  },
-  arm: P(1, 4, 'hhh', 'hhh', '.ii', '.ii', '.ss'),
-  // the Halberdier's polearm, held upright well over the helm (lore: a levy with a polearm and a
-  // breastplate); two-handed, so no shield. With a short sword he read as a generic footman.
-  weapon: halberd,
-};
-
-// ---------------------------------------------------------------------------
 // Horn marauder: hulking orc, horned black helm, spiked pauldrons, bare arms, a huge axe
 
 export const MARAUDER: FigureSpec = {
@@ -461,76 +431,6 @@ export const MARAUDER: FigureSpec = {
   // a team armband: in profile the pauldrons and arm hid his sash, and his side carried no colour
   arm: P(2, 4, 'nhnh', 'hhhh', 'tttt', 'ttt.', 'ooo.'),
   weapon: axe,
-};
-
-// ---------------------------------------------------------------------------
-// Crown
-
-/** Burlap, pale and coarse: the Serf's sack. */
-const SACKCLOTH = [0x6a5a40, 0x8a7856, 0xa8966e, 0xc2b088];
-export const SERF: FigureSpec = {
-  squat: true,
-  // a team-dyed hood over an undyed tunic and a leather apron: the worker's own read, not a soldier's
-  // tabard (in the team tunic he was the same grey-blue figure as the halberdier and the bowman)
-  mats: { h: R.team, c: R.cloth, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold, q: SACKCLOTH },
-  head: {
-    down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
-    up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '..ssss..'),
-    side: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '..ssssss', '..ssssks', '...ssss.'),
-  },
-  torso: {
-    down: P(5, 0, '..tttttt..', '.cccccccc.', 'cccbbbbccc', 'cccbbbbccc', 'cccbbbbccc', 'sscbbbbcss'),
-    up: P(5, 0, '..tttttt..', '.cccccccc.', 'cccccccccc', 'cccccccccc', 'cbbbbbbbbc', 'sscccccccs'),
-    side: P(3, 0, '.tttt..', 'cccccc.', 'cccbbb.', '.ccbbb.', '.cccbb.', '.ccccc.'),
-  },
-  arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
-  weapon: pick,
-  carry,
-  // a burlap sack humped on his back (with only a pick over the shoulder, five peoples' workers were one doll)
-  pack: { down: P(-2, 4, '..qq...', '.qqqqq.', 'qqqqqqq', 'qqqqqqq', 'qqqqqqq', '.qqqqq.'), side: P(10, 4, '..qq...', '.qqqqq.', 'qqqqqqq', 'qqqqqqq', 'qqqqqqq', '.qqqqq.'), up: P(3, 4, '..qq...', '.qqqqq.', 'qqqqqqq', 'qqqqqqq', 'qqqqqqq', '.qqqqq.') },
-};
-
-export const LONGBOWMAN: FigureSpec = {
-  build: 'lean',
-  // grey-brown wool, not dark leather: in leather under the grade the archer read as a black column
-  // (a steel-grey hood: moss green was the Thornwild's material, and he read as one of theirs)
-  mats: { h: R.iron, t: R.team, b: R.cloth, l: R.cloth, s: R.skin, w: R.steel, d: R.wood, c: R.cloth, n: R.bone, v: ASH, y: R.bone },
-  head: {
-    down: P(3, 5, '..hh..', '.hhhh.', 'hhsshh', 'hksskh', 'hssssh', '.hhhh.'),
-    up: P(3, 5, '..hh..', '.hhhh.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 5, 'hh.....', 'hhhhh..', 'hhhhhh.', 'hhhssss', 'hhhssks', '.hhhss.'),
-  },
-  torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'bhtttttthb', 'bttttttttb', 'bttttttttb', 'ssttttttss', '.tttttttt.'),
-    up: P(5, 0, '.hhhhhnnh.', 'hhtttttthh', 'bttttttttb', 'bttttttttb', 'ssttttttss', '.tttttttt.'),
-    side: P(3, 0, 'nhhh...', 'bhttth.', 'bbtttt.', '.btttt.', '.btttb.', '.tttt..'),
-  },
-  arm: P(0, 4, 'bb', 'bb', 'bb', 'bb', 'ss'),
-  weapon: bow,
-};
-
-export const MAGUS: FigureSpec = {
-  mats: { h: R.purple, t: R.team, g: R.gold, s: R.skin, d: R.wood, e: [0x4e88c8, 0x7ab0e8, 0xbfe0ff, 0xe8f4ff], n: R.bone },
-  head: {
-    // a deep cowl with a team band, the face in its shadow over a grey beard (a pointed wizard's hat was a
-    // storybook mage, too cartoon for a grim war-mage)
-    down: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhtttthh', 'hskssksh', 'hhsssshh', '.hnssnh.', '.hnnnnh.', '..nnnn..', '...nn...'),
-    up: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhtttthh', 'hhhhhhhh', 'hhhhhhhh', '.hhhhhh.'),
-    side: P(4, 5, '..hh....', '.hhhh...', 'hhhhhh..', 'hhtttth.', 'hhhssks.', 'hhhssss.', '.hhnsss.', '..hnnnn.', '...nnn..', '...nn...'),
-  },
-  torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..thhhht..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhkttttkhh', 'hhkttttkhh', 'hhkttttkhh', 'sskttttkss', '..hhhhhh..'),
-    side: P(3, 0, '.hhhh..', 'hhtttt.', '.htttt.', '.gtttgg', '.htttt.', '.hhhht.'),
-  },
-  robe: P(5, 4, '.hthhhhth.', '.hthhhhth.', 'hhthhhhthh', 'hhthhhhthh', 'gggggggggg'),
-  arm: P(1, 4, 'hhh', 'hhh', 'hhh', '.hh', '.ss'),
-  weapon: staff(['geg', 'eee', 'geg', '.g.']),
-  // a bound grimoire in the off hand, gold-clasped: his mark beside the tall hat (the casters shared an outline)
-  shield: {
-    front: P(2, 0, 'kkkk.', 'khhgk', 'khhhk', 'kgghk', 'kkkk.'),
-    side: P(1, 0, 'kk', 'hg', 'hh', 'kk'),
-  },
 };
 
 /** A keg on the back (v pale stave, u band, f fuse fire): over the shoulder head-on, behind in profile, on one shoulder blade from behind (the team panel shows beside it). */

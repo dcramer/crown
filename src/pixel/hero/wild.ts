@@ -9,6 +9,7 @@
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { Pix, hash2, vnoise } from '../Pix';
+import { CANE, LEAF, THORN } from './hedge';
 import { TREES, type AncientKind } from '../elms/trees';
 import { altar, bowyer as glade, den, haunter, moonwell, vein, wellspring } from '../elms/groves';
 
@@ -55,12 +56,7 @@ function shade(q: Pix, ramp: number[], seed: number, rough = 0.35) {
     }
 }
 
-/** Thorn canes: weathered thorn-wood a good step above the ground, lit along their backs, so each cane reads apart. */
-const CANE = [0x2a2018, 0x3e3024, 0x5a4834, 0x76604a, 0x8c7656];
-const THORN_HI = 0xe0d8b8;
-/** The thicket's leaf: the hedge's, a step toward olive, so a lone knot stands off the meadow's grey-green. */
-const KNOT_LEAF = [0x3e4a2c, 0x58663c, 0x74844e, 0x90a064, 0xaab882];
-
+/** The Thicket: a knot of the Bramble Hedge, in its night leaf and silvered canes, moon blossoms caught in it. */
 function thicket(p: Pix, F: number) {
   // a low clump of living bramble filling its tile, kin to the Bramble Hedge: wider than tall, a dark
   // tangle of stems at its foot, arched canes heaped over leaf, and three canes arching out sideways over
@@ -73,7 +69,7 @@ function thicket(p: Pix, F: number) {
   q.ellipse(8, gy - 3, 8, 5, (x, y, nx, ny) => {
     if (ny < -0.4 && hash2(x, y, 19) < 0.4) return null;
     const l = -(nx * 0.8 + ny) * 1.4 + (vnoise(x * 0.5, y * 0.5, 20) - 0.5) * 1.6;
-    return KNOT_LEAF[l > 1.1 ? 4 : l > 0.4 ? 3 : l > -0.3 ? 2 : l > -0.9 ? 1 : 0];
+    return LEAF[l > 1.1 ? 4 : l > 0.4 ? 3 : l > -0.3 ? 2 : l > -0.9 ? 1 : 0];
   });
   // the dark tangle of old stems at its foot
   for (let x = 0; x < 16; x++)
@@ -95,8 +91,13 @@ function thicket(p: Pix, F: number) {
       (lx = x), (ly = y), i++;
       q.set(x, y + 1, CANE[1]);
       q.set(x, y, x < 8 ? CANE[4] : CANE[3]);
-      if ((i + k) % 3 === 0) q.set(x + (x < x1 ? -1 : x > x1 ? 1 : 0), y - 1, THORN_HI);
+      if ((i + k) % 3 === 0) q.set(x + (x < x1 ? -1 : x > x1 ? 1 : 0), y - 1, THORN[1]);
     }
+  }
+  // moon blossoms caught in it
+  for (const [x, y] of [[5, gy - 6], [11, gy - 5], [8, gy - 7]] as const) {
+    q.set(x, y, 0xe6e0fa);
+    q.set(x, y + 1, 0xb4a6ea);
   }
   q.outline(INK);
   p.blit(q, 0, 0);

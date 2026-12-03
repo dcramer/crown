@@ -22,6 +22,8 @@ import { Beams } from './Beams';
 import { CrystalOverlay } from '../render/CrystalOverlay';
 import type { Game } from '../core/Game';
 import { CompanyFx } from './companyFx';
+import { BREACH_SCALE, breachBurst } from './empireFx';
+import { GnashFx } from './gnashFx';
 import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
@@ -52,16 +54,15 @@ const tmpV = new THREE.Vector3();
 const SMOKE_PALE = new THREE.Color(0xb4b4b4);
 /** One quad for every short-lived effect mesh (a geometry per debris chunk was never freed). */
 const QUAD = new THREE.PlaneGeometry(1, 1);
-/** Chain lightning: bolts alive at once, and points along each. */
-const BOLTS = 16,
-  BOLT_PTS = 9;
-const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0x8ad040, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
+/** The Night Elms' moonlight in the additive glow (ART-BIBLE §3 Moonlight `#b4a6ea`). */
+const MOONLIT: [number, number, number] = [2.6, 2.2, 4.6];
+const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0xb4a6ea, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
 
-/** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, spore green. */
+/** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, moonlight lavender. */
 const SPARK: Record<Faction, readonly [readonly [number, number, number], readonly [number, number, number]]> = {
   crown: [[6, 4.8, 2], [2.6, 1.9, 0.6]],
   horn: [[6, 2.2, 0.5], [2.8, 0.6, 0.15]],
-  wild: [[2.2, 4.2, 1], [1, 2.1, 0.45]],
+  wild: [[3.6, 3.1, 6], [1.5, 1.2, 2.8]],
   well: [[1.2, 4.6, 4.4], [0.4, 2, 1.9]],
   rime: [[3.6, 3.6, 6], [1.6, 1.5, 2.8]],
   coin: [[6, 3.6, 1], [2.6, 1.4, 0.3]],
@@ -212,10 +213,8 @@ export class Effects {
   private wards: Wards;
   private beams: Beams;
   private crystal: CrystalOverlay | null = null;
-  private bolts: { core: THREE.Line; aura: THREE.Group; t: number; rejag: number }[] = [];
-  /** Each bolt's ends (from xyz, to xyz), so it can be re-jagged while it lives. */
-  private boltEnds = new Float32Array(BOLTS * 6);
-  private bi = 0;
+  /** The Gnash's lightning, beams and power sputter (gnashFx.ts). */
+  readonly gnash: GnashFx;
   private viewT = 0;
   /** Burning wrecks (destroyed siege engines): x, y, z, seconds left, and the next puff's timer. */
   private wrecks = new Float32Array(8 * 5);
@@ -253,25 +252,7 @@ export class Effects {
     this.swarm = new SwarmFx(scene, this.glow, this.smoke);
     this.wards = new Wards(scene);
     this.beams = new Beams(scene);
-    const auraMat = new THREE.LineBasicMaterial({ color: 0x8a5ae0, transparent: true, depthTest: false, depthWrite: false });
-    for (let i = 0; i < BOLTS; i++) {
-      const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(BOLT_PTS * 3), 3));
-      const core = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf6f0ff, transparent: true, depthTest: false, depthWrite: false }));
-      core.renderOrder = 41;
-      // a violet aura one art pixel either side of the white core: a 3 px bolt that reads on any ground
-      const aura = new THREE.Group();
-      for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const l = new THREE.Line(geo, auraMat);
-        l.position.set(ox / 8, oy / 8, 0);
-        l.renderOrder = 40;
-        l.frustumCulled = false;
-        aura.add(l);
-      }
-      core.visible = aura.visible = false;
-      core.frustumCulled = false;
-      scene.add(core, aura);
-      this.bolts.push({ core, aura, t: 0, rejag: 0 });
-    }
+    this.gnash = new GnashFx(scene, this.glow, this.smoke);
     for (let i = 0; i < 6; i++) {
       const light = new THREE.PointLight(0xffaa55, 0, 24, 1.6);
       scene.add(light);
@@ -531,6 +512,7 @@ export class Effects {
     // the Gnash's Bitterium fields (Gnash.ts), built the first time a side has one
     if (g.gnash.active) (this.crystal ??= new CrystalOverlay(this.scene)).refresh(g.gnash.crystal, g.gnash.version, g.time);
     this.beams.update(g);
+    this.gnash.view(g);
   }
 
   /**   * A blow softened by a Wardstone's dome (Ward.ts `wardstoned`): a patch of hex light flares on the
@@ -540,61 +522,14 @@ export class Effects {
     this.wards.struck(stone, at);
   }
 
-  /**
-   * Chain lightning from `from` to `to` (the Storm Totem): a jagged white bolt in a violet aura for
-   * 0.2 s, re-jagged every 0.05 s while it lives, and a flash where it lands.
-   */
+  /** One leap of the Tusla Coil's lightning (Tuskborn.ts `stormStrike`), drawn by gnashFx.ts. */
   chainBolt(from: XYZ, to: XYZ) {
-    const i = this.bi;
-    this.bi = (i + 1) % BOLTS;
-    const e = this.boltEnds;
-    e[i * 6] = from.x;
-    e[i * 6 + 1] = from.y;
-    e[i * 6 + 2] = from.z;
-    e[i * 6 + 3] = to.x;
-    e[i * 6 + 4] = to.y;
-    e[i * 6 + 5] = to.z;
-    const b = this.bolts[i];
-    b.t = 0.2;
-    b.rejag = 0;
-    b.core.visible = b.aura.visible = true;
-    this.glow.spawn({ x: to.x, y: to.y, z: to.z, life: 0.12, size: 0.9, sizeEnd: 0.3, r: 2.4, g: 2, b: 4 });
-    for (let k = 0; k < 3; k++) this.glow.spawn({ x: to.x, y: to.y, z: to.z, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-1, 1), life: rand(0.15, 0.3), size: 0.1, r: 3, g: 2.6, b: 5, gravity: 10 });
+    this.gnash.bolt(from, to);
   }
 
-  private updateBolts(dt: number) {
-    for (let i = 0; i < BOLTS; i++) {
-      const b = this.bolts[i];
-      if (!b.core.visible) continue;
-      b.t -= dt;
-      if (b.t <= 0) {
-        b.core.visible = b.aura.visible = false;
-        continue;
-      }
-      b.rejag -= dt;
-      if (b.rejag > 0) continue;
-      b.rejag = 0.05;
-      // a fresh jag: points along the line pushed sideways in the screen's plane, most in the middle
-      const e = this.boltEnds;
-      const attr = b.core.geometry.getAttribute('position') as THREE.BufferAttribute;
-      const a = attr.array as Float32Array;
-      const fx = e[i * 6],
-        fy = e[i * 6 + 1],
-        fz = e[i * 6 + 2],
-        dx = e[i * 6 + 3] - fx,
-        dy = e[i * 6 + 4] - fy,
-        dz = e[i * 6 + 5] - fz;
-      const len = Math.hypot(dx, dy - dz) || 1;
-      for (let k = 0; k < BOLT_PTS; k++) {
-        const u = k / (BOLT_PTS - 1);
-        const j = k === 0 || k === BOLT_PTS - 1 ? 0 : rand(-0.8, 0.8) * Math.sin(u * Math.PI) * Math.min(1.6, len * 0.3);
-        // sideways on screen: across the bolt's on-screen direction (x, y−z)
-        a[k * 3] = Math.round((fx + dx * u + (-(dy - dz) / len) * j) * 8) / 8;
-        a[k * 3 + 1] = Math.round((fy + dy * u + (dx / len) * j) * 8) / 8;
-        a[k * 3 + 2] = fz + dz * u;
-      }
-      attr.needsUpdate = true;
-    }
+  /** The Obelisk of Night begins a charge (Gnash.ts `charged`). */
+  obeliskCharge(b: Building) {
+    this.gnash.charge(b);
   }
 
   /** A soldier near a ping salutes it, with a hand over its head (Pings.add; presentation only). */
@@ -654,6 +589,8 @@ export class Effects {
   explosion(pos: XYZ, scale: number, make?: Make) {
     // a Company barrage shell (Company.shell) falls on the slant first (companyFx.ts)
     if (make === 'coin' && scale === 1.2 && this.company.incoming(pos)) return;
+    // the Empire's Breaching Charge goes up in powder smoke and ribbon (empireFx.ts)
+    if (make === 'crown' && scale === BREACH_SCALE) breachBurst(this, pos);
     const faction = make && fxOf(make);
     // fewer, shorter fireballs: a stack of big opaque ones hid the melee they landed in
     const nb = Math.max(1, Math.round(scale * 1.3));
@@ -766,7 +703,7 @@ export class Effects {
 
   magicMote(pos: XYZ, make: Make) {
     const faction = fxOf(make);
-    const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [1.6, 3.6, 0.7] : faction === 'well' ? [0.9, 4, 4.4] : [1.5, 5, 1];
+    const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [2.2, 1.9, 4] : faction === 'well' ? [0.9, 4, 4.4] : [1.5, 5, 1];
     this.glow.spawn({ x: pos.x + rand(-0.5, 0.5), y: pos.y + rand(-0.4, 0.4), z: pos.z + rand(-0.5, 0.5), vx: rand(-0.3, 0.3), vy: rand(0.4, 1.2), vz: rand(-0.3, 0.3), life: rand(0.6, 1.1), size: rand(0.15, 0.3), r: c[0], g: c[1], b: c[2] });
   }
 
@@ -860,6 +797,54 @@ export class Effects {
       }
       for (let i = 0; i < 6; i++) this.glow.spawn({ x: gx, y: gy, z: gz, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-3, 3), life: rand(0.25, 0.45), size: rand(0.12, 0.24), r: 2.4, g: 2.1, b: 3.8, gravity: 6, drag: 1.5 });
     }
+  }
+
+  // ---- the Night Elms (ART-BIBLE §3: their magic is lavender-silver moonlight) ----------------------------------
+
+  /** A burst of moonlight: a drained caster, a Moonwell's mend, a druid's change. */
+  moonBurst(pos: XYZ, n = 8) {
+    this.magicBurst(pos, MOONLIT, n);
+  }
+
+  /** A Whisp bursting: a white core blown out through a ring of lavender, a pale shock on the ground. */
+  detonate(pos: XYZ) {
+    for (let i = 0; i < 12; i++) this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + rand(-0.1, 0.2), z: pos.z, vx: rand(-1.2, 1.2), vy: rand(0, 1.6), vz: rand(-1.2, 1.2), life: rand(0.25, 0.4), size: rand(0.4, 0.6), sizeEnd: 0.1, r: 6, g: 6, b: 6.6 });
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2;
+      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: Math.cos(a) * rand(5, 7), vy: rand(0.5, 2), vz: Math.sin(a) * rand(5, 7), life: rand(0.3, 0.5), size: rand(0.18, 0.3), sizeEnd: 0.05, r: 1.5, g: 1.2, b: 3.4, drag: 2.5 });
+    }
+    this.shock(pos, 0xd8ceff, 2.6);
+  }
+
+  /** The Hauntress's moon glaive leaping from one foe to the next: a lavender arc between them and a spark where it bites. */
+  glaiveLeap(from: XYZ, to: XYZ) {
+    const n = 22;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      this.glow.spawn({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + Math.sin(t * Math.PI) * 0.9, z: from.z + (to.z - from.z) * t, life: 0.14 + 0.24 * t, size: 0.2 + 0.12 * t, sizeEnd: 0.05, r: 1.1 + 0.7 * t, g: 0.9 + 0.5 * t, b: 2.4 + 0.8 * t });
+    }
+    this.magicBurst(to, MOONLIT, 5);
+  }
+
+  /** A Druid of the Clause in the middle of his change: moonlight wound round him, rising. */
+  shiftMote(pos: XYZ, t: number) {
+    const a = t * 9 + rand(-0.3, 0.3);
+    const r = 0.8 - (t % 1) * 0.3;
+    this.glow.spawn({ x: pos.x + Math.cos(a) * r, y: pos.y - 0.6 + rand(0, 1.4), z: pos.z + Math.sin(a) * r, vx: -Math.sin(a) * 1.4, vy: rand(0.6, 1.4), vz: Math.cos(a) * 1.4, life: rand(0.5, 0.8), size: rand(0.22, 0.36), sizeEnd: 0.06, r: 3.2, g: 2.7, b: 5.6 });
+  }
+
+  /** An ancient pulling up or setting down its roots: earth thrown up round its foot. */
+  rootEarth(x: number, z: number, r: number) {
+    // (the front arc only: particles draw over the sprite, and earth thrown up behind the trunk lay on the crown)
+    const a = Math.random() * Math.PI,
+      px = x + Math.cos(a) * r * rand(0.5, 1),
+      pz = z + Math.sin(a) * r * rand(0.5, 1),
+      y = this.map.heightAt(px, pz);
+    // dark clods flung up and falling back over a puff of dry earth (at under full alpha the smoke's dither kept a
+    // pixel in four, and a tearing ancient threw up nothing a still could see)
+    for (let i = 0; i < 3; i++) this.smoke.spawn({ x: px, y: y + 0.1, z: pz, vx: rand(-1.8, 1.8), vy: rand(2.5, 4.5), vz: rand(-1.8, 1.8), life: rand(0.5, 0.8), size: rand(0.3, 0.45), sizeEnd: 0.25, r: 0.2, g: 0.14, b: 0.09, a: 1.2, gravity: 10 });
+    tmpV.set(px, y, pz);
+    this.dust(tmpV, 1.1);
   }
 
   plague(x: number, z: number, r: number) {
@@ -975,7 +960,7 @@ export class Effects {
   }
 
   update(dt: number) {
-    this.updateBolts(dt);
+    this.gnash.update(dt);
     this.company.update(dt);
     this.lightBudget = Math.min(8, this.lightBudget + dt * 8);
     if (dt > 0) this.updateWrecks(dt);
