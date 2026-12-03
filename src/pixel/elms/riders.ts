@@ -1,8 +1,9 @@
 /**
  * The Night Elms' riders on their pale great-cats (ART-BIBLE §3): the Hauntress, a low hooded rider with antler tines
  * swept back, a team cloak and saddle cloth, a three-crescent moon glaive raised; and the Priestess of the Gloam on a
- * larger cat, a bow drawn. The cats are pale ash, striped dark, long and low, ears and muzzle drawn to read at 1×
- * (the frames' production fix); the riders a step bigger and paler than in the frame, so they hold against the cloak.
+ * larger cat, a bow drawn, a moon-silver crescent standing behind her hood. The cats are pale ash, striped dark, long
+ * and low, ears and muzzle drawn to read at 1× (the frames' production fix); the riders a step bigger and paler than
+ * in the frame, so they hold against the cloak.
  *
  * Painted in "rig" units: x forward from the cat's middle, y up from the ground, `s` px per unit.
  */
@@ -169,6 +170,7 @@ function rider(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: number
     l.line(Math.round(X(1.6)), Math.round(Y(hip + 1)), Math.round(X(4.6)), Math.round(Y(hip + 4)), r.hood[3]);
   });
   part(p, (l) => {
+    if (r.arms === 'bow') crescent(l, X(hd.x - 0.8), Y(hd.y + 3.6), 3.8);
     ball(l, X(hd.x), Y(hd.y), 2.5 * r.s, 2.4 * r.s, r.hood, 0.12);
     const fx = Math.round(X(hd.x + 1.5)),
       fy = Math.round(Y(hd.y - 0.4));
@@ -224,20 +226,21 @@ function frontBack(r: Rider, a: Ask, back: boolean): Pix {
   part(p, (l) => {
     for (const sd of [-1, 1]) leg(l, X, Y, sd * 2.4 * k, by - 2, sd * 2.6 * k, lift(-sd) * 0.6, 2, ASH, 0);
   });
-  // the body, foreshortened: a broad chest (or rump) and the barrel behind it, the near legs in the same mass
+  // the body, foreshortened: a broad chest (or rump) and the barrel behind it, the near legs in the same mass, planted
+  // wide (a great-cat's stance: narrower, head-on she stood on a robed figure's outline)
   part(p, (l) => {
-    ball(l, X(0), Y(by + 0.8), 6.4 * s * k, 4.8 * s * k, ASH, -0.06);
+    ball(l, X(0), Y(by + 0.8), 7.4 * s * k, 4.8 * s * k, ASH, -0.06);
     for (const sx of [-4, -2, 2, 4]) {
       const x = Math.round(X(sx * k));
       const y = Math.round(Y(by + 4.8 * k));
       for (let j = 1; j < 3; j++) if (l.has(x, y + j) && l.has(x, y + j - 1)) l.set(x + (sx > 0 ? j - 1 : 1 - j), y + j, ASH[0]);
     }
-    for (const sd of [-1, 1]) leg(l, X, Y, sd * 4 * k, by - 1.2, sd * 4.2 * k, lift(sd), Math.round(2.6 * s), ASH, sd < 0 ? 3 : 2);
+    for (const sd of [-1, 1]) leg(l, X, Y, sd * 4.8 * k, by - 1.2, sd * 5.6 * k, lift(sd), Math.round(2.6 * s), ASH, sd < 0 ? 3 : 2);
   });
   // the saddle cloth on both flanks
   part(p, (l) => {
     for (const sd of [-1, 1])
-      slab(l, [[X(sd * 3.4 * k), Y(by + 4.4 * k)], [X(sd * 6.4 * k), Y(by + 2.8 * k)], [X(sd * 6.8 * k), Y(by - 1.2)], [X(sd * 4.2 * k), Y(by - 0.6)]], TEAM, sd < 0 ? 0.68 : 0.45, 0.3);
+      slab(l, [[X(sd * 3.4 * k), Y(by + 4.4 * k)], [X(sd * 7.4 * k), Y(by + 2.8 * k)], [X(sd * 7.8 * k), Y(by - 1.2)], [X(sd * 4.6 * k), Y(by - 0.6)]], TEAM, sd < 0 ? 0.68 : 0.45, 0.3);
   });
   if (back)
     // the tail, up the middle and curling over at its dark tip
@@ -299,6 +302,7 @@ function riderFB(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: numb
       l.line(Math.round(X(-2)), Math.round(Y(sh)), Math.round(X(1.6)), Math.round(Y(hip + 0.6)), r.hood[3]);
     });
   part(p, (l) => {
+    if (r.arms === 'bow') crescent(l, X(0) - 0.5, Y(sh + 6.8), 6);
     ball(l, X(0), Y(sh + 2.8), 2.8 * r.s, 2.6 * r.s, r.hood, 0.14);
     if (!back) {
       const fy = Math.round(Y(sh + 2.4));
@@ -335,6 +339,22 @@ function riderFB(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: numb
         for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 1], [-2, -1]] as const) l.set(Math.round(X(bx + sd * 1.4)) + dx, Math.round(Y(byy)) + dy, Math.abs(dx) + Math.abs(dy) > 1 ? MOON[3] : MOON[4]);
     }
   });
+}
+
+/**
+ * The Priestess's crescent: a moon on its back standing behind her hood, its horns over her head, `rx` px from the
+ * middle (narrower in profile). From behind and at a distance it is what tells her cat from the Hauntress's.
+ */
+function crescent(l: Pix, cx: number, cy: number, rx: number) {
+  const R = Math.round;
+  for (let t = 0.08; t <= 0.92; t += 0.03) {
+    const ang = Math.PI * t;
+    const x = cx - Math.cos(ang) * rx,
+      y = cy + Math.sin(ang) * rx * 0.75;
+    const tip = t < 0.2 || t > 0.8;
+    l.set(R(x), R(y), tip ? SILVER[4] : SILVER[3]);
+    l.set(R(x), R(y) + 1, tip ? SILVER[2] : SILVER[1]);
+  }
 }
 
 function painter(r: Rider): Painter {

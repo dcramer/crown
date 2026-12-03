@@ -123,8 +123,11 @@ export class Unit extends Entity {
   private wakeT = 0;
   /** Thornwild: walks through woods (slowed) and hides in them. */
   readonly woods: boolean;
-  /** Held in place by roots (Briar Ward, Entangle) until this time. */
+  /** Held in place (roots, a stun, pinned, digging in) until this time. */
   rootedUntil = -1;
+  /** What holds it, for the view alone (render/statusLook.ts; no rule reads them): roots (Wild.ts `root`), and a foe's stun. */
+  rootsUntil = -1;
+  dazedUntil = -1;
   /** A Chapel Friar's hymn: the foe sung at, and since when (Lionguard.ts). */
   hymnOn: Unit | null = null;
   hymnFrom = -1;
@@ -788,9 +791,10 @@ export class Unit extends Entity {
     return true;
   }
 
-  /** Stunned (Captain Nell's charge): no moving and no striking for a while. */
-  stun(seconds: number) {
+  /** Stunned: no moving and no striking for a while. `dazed`: a foe's doing (Captain Nell's charge, a bog light), not its own pause. */
+  stun(seconds: number, dazed = false) {
     this.rootedUntil = Math.max(this.rootedUntil, this.game.time + seconds);
+    if (dazed) this.dazedUntil = Math.max(this.dazedUntil, this.rootedUntil);
     this.cooldown = Math.max(this.cooldown, seconds);
     this.attackT = -1;
     this.path = NO_PATH;

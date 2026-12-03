@@ -48,11 +48,11 @@ const BURROWED = 'hidden from all but detectors, and unable to move or strike. A
 const MAW_CARD: UnitKey[] = ['worker', 'scout', 'hild'];
 import { endHeroHtml, endTabsHtml, keyMomentsHtml, mountEndTabs } from './endGraphs';
 import { onSettings } from '../core/settings';
-import { applyGrid, bound, keyLabel, keyWord, letterTaken, pressed, slotPressed } from './keybinds';
+import { applyGrid, bound, cameraLetters, keyLabel, keyWord, letterTaken, orderKey, orderLetters, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
 import { gnashDesc, gnashSeatCmds } from './gnashCard';
 import { GNASH, yurt } from '../core/Gnash';
-import { hadHelp, lastWord, notEnough, shrug, watchHoard } from './notices';
+import { hadHelp, lastWord, notEnough, shrug, supplyRemedy, watchHoard } from './notices';
 import { touchOnly } from './touch';
 import { RES_ICON, resourceCells, type ResCell } from './topbar';
 import { Tray } from './tray';
@@ -241,6 +241,12 @@ export class HUD {
       this.cardKey = '';
       this.infoKey = '';
     };
+    // a building placed (Shift keeps the menu, to queue more): back to the worker's own card
+    input.onPlaced = () => {
+      if (this.submenu !== 'basic' && this.submenu !== 'advanced') return;
+      this.submenu = null;
+      this.cardKey = '';
+    };
     if (game.view) game.view.fx.textLayer = this.textLayer;
     if (game.opts.spectate) this.observerChrome(top, con);
   }
@@ -360,6 +366,8 @@ export class HUD {
 
   /** Notices on screen and the seconds each has left; they wait while a dialog is up, so none is missed. */
   private notes: { el: HTMLElement; text: string; n: number; left: number; life: number }[] = [];
+  /** At most this many at once over the field (five stacked, with a tip beside them, buried the top of a fight). */
+  private static readonly NOTES = 3;
 
   /** The herald: this side's work finished at (x, z). */
   alert(x: number, z: number, text: string) {
@@ -387,7 +395,7 @@ export class HUD {
     el.textContent = text;
     this.msgs.appendChild(el);
     this.notes.push({ el, text, n: 1, left: life, life });
-    while (this.notes.length > 6) this.notes.shift()!.el.remove();
+    while (this.notes.length > HUD.NOTES) this.notes.shift()!.el.remove();
   }
 
   /** A line made elsewhere (a chat line, ./chat.ts) among the notices for `life` seconds; it never merges with another. */
@@ -395,7 +403,7 @@ export class HUD {
     el.classList.add('msg');
     this.msgs.appendChild(el);
     this.notes.push({ el, text: '\u0000', n: 1, left: life, life });
-    while (this.notes.length > 6) this.notes.shift()!.el.remove();
+    while (this.notes.length > HUD.NOTES) this.notes.shift()!.el.remove();
   }
 
   /** Each notice's clock, on the frame loop; held while a dialog is up. */
@@ -405,7 +413,8 @@ export class HUD {
       m.left -= dt;
       if (m.left <= 0) m.el.classList.add('fade');
     }
-    while (this.notes.length && this.notes[0].left <= -1) this.notes.shift()!.el.remove();
+    // a short notice can run out before an older, longer one: drop it where it stands, or it leaves a hole
+    for (let i = this.notes.length - 1; i >= 0; i--) if (this.notes[i].left <= -1) this.notes.splice(i, 1)[0].el.remove();
   }
 
 
@@ -615,13 +624,13 @@ export class HUD {
       return out;
     }
     const fighters = units.filter((u) => u.def.basic + u.def.piercing > 0);
-    out[0] = { icon: glyph('move'), title: 'Move', key: 'M', enabled: true, run: () => this.input.setMode({ kind: 'move' }) };
-    out[1] = { icon: glyph('stop'), title: 'Stop', key: 'X', enabled: true, run: () => g.issue({ k: 'stop', u: all.map((u) => u.id) }) };
+    out[0] = { icon: glyph('move'), title: 'Move', key: orderKey('move'), enabled: true, run: () => this.input.setMode({ kind: 'move' }) };
+    out[1] = { icon: glyph('stop'), title: 'Stop', key: orderKey('stop'), enabled: true, run: () => g.issue({ k: 'stop', u: all.map((u) => u.id) }) };
     if (fighters.length) {
-      out[2] = { icon: glyph('attack'), title: 'Attack', key: 'F', enabled: true, run: () => this.input.setMode({ kind: 'attack' }) };
-      out[3] = { icon: glyph('patrol'), title: 'Patrol', key: 'P', enabled: true, run: () => this.input.setMode({ kind: 'patrol' }) };
+      out[2] = { icon: glyph('attack'), title: 'Attack', key: orderKey('attack'), enabled: true, run: () => this.input.setMode({ kind: 'attack' }) };
+      out[3] = { icon: glyph('patrol'), title: 'Patrol', key: orderKey('patrol'), enabled: true, run: () => this.input.setMode({ kind: 'patrol' }) };
       // like Stop, it reaches every fighter selected, not only the kind the card shows
-      out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: 'T', enabled: true, run: () => g.issue(orderCmd(all.filter((u) => u.def.basic + u.def.piercing > 0), { type: 'standGround' })) };
+      out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: orderKey('stand'), enabled: true, run: () => g.issue(orderCmd(all.filter((u) => u.def.basic + u.def.piercing > 0), { type: 'standGround' })) };
     }
     if (workers.length && workers.length === units.length) {
       out[3] = { icon: glyph('repair'), title: 'Repair', key: 'R', enabled: true, run: () => this.input.setMode({ kind: 'repair' }) };
@@ -820,6 +829,12 @@ export class HUD {
         enabled: true,
         run: () => look([seat]),
       };
+    // a worker to build with, even when every one is in a crew (an opening that staffed the works had no way to a House)
+    if (f !== 'horn' && p.units.some((u) => u.isWorker && !u.dead && !u.def.hero)) {
+      const why = 'Picks a worker, calling one out of a crew if none is outside, and opens what it can build.';
+      out[6] = { icon: glyph('build'), title: 'Build Basic Structure', key: 'B', enabled: true, desc: why, run: () => this.buildWith('basic') };
+      out[7] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, desc: why, run: () => this.buildWith('advanced') };
+    }
     const alert = this.input.alerts.list.length > 0;
     out[3] = {
       icon: glyph('ground'),
@@ -831,6 +846,46 @@ export class HUD {
       run: () => this.input.jumpToAlert(),
     };
     return out;
+  }
+
+  /** A worker called out of a crew to build, picked up once it is outside (at once in single player, a few frames on online). */
+  private calling: { id: number; sub: 'basic' | 'advanced' } | null = null;
+
+  /** Nothing selected, B or V: the idle worker nearest the view (else any outside), else one called out of the nearest crew. */
+  private buildWith(sub: 'basic' | 'advanced') {
+    const g = this.game,
+      p = this.me,
+      at = g.rig.focus;
+    const near = <T extends Entity>(list: T[]) => list.reduce<T | null>((a, e) => (!a || e.pos.distanceToSquared(at) < a.pos.distanceToSquared(at) ? e : a), null);
+    const out = p.units.filter((u) => u.isWorker && !u.dead && !u.hidden && !u.def.hero);
+    const w = near(out.filter((u) => u.order.type === 'idle')) ?? near(out);
+    if (w) return this.takeBuilder(w, sub);
+    const works = near(p.buildings.filter((b) => !b.dead && b.def.crew && b.inside > 0));
+    // release lets out the first of its crew in the side's roster: that one
+    const crew = works && p.units.find((u) => !u.dead && u.inside === works);
+    if (!works || !crew) {
+      this.message(`No ${unitName(p.faction, 'worker', p.researched)} to build with`, 'warn');
+      return this.game.sound.play('error');
+    }
+    g.issue({ k: 'release', b: works.id, n: 1 });
+    this.calling = { id: crew.id, sub };
+    this.pickUpCalled();
+  }
+
+  private pickUpCalled() {
+    const c = this.calling;
+    const u = c && this.me.units.find((x) => x.id === c.id);
+    if (!c || !u || u.dead) return void (this.calling = null);
+    if (u.hidden) return;
+    this.calling = null;
+    this.takeBuilder(u, c.sub);
+  }
+
+  private takeBuilder(w: Unit, sub: 'basic' | 'advanced') {
+    this.input.setSelection([w]);
+    this.input.centerOn([w]);
+    this.game.say(w, 'select');
+    this.openSub(sub);
   }
 
   /** Watching: a button per side to look at its seat (its number key does the same), then the next side. */
@@ -1018,7 +1073,7 @@ export class HUD {
     // the type the card follows (Tab cycles it) is lit among the chips
     const active = this.input.activeKey();
     if (showsQueues(g, sel)) return this.renderQueues(sel, active);
-    const key = 'multi' + active + sel.map((e) => `${e.id}:${Math.ceil((e.hp / e.maxHp) * 20)}:${(e as Unit).maxMana ? Math.ceil(((e as Unit).mana / (e as Unit).maxMana) * 10) : ''}${e instanceof Building && e.queue.length ? `q${e.queue[0].key}${Math.floor(e.queue[0].progress * 20)}` : ''}`).join(',');
+    const key = 'multi' + active + sel.map((e) => `${e.id}:${sel.length <= WIDE_CHIPS && e instanceof Unit ? e.order.type + e.orderQueue.length + (e.target?.id ?? '') : ''}${Math.ceil((e.hp / e.maxHp) * 20)}:${(e as Unit).maxMana ? Math.ceil(((e as Unit).mana / (e as Unit).maxMana) * 10) : ''}${e instanceof Building && e.queue.length ? `q${e.queue[0].key}${Math.floor(e.queue[0].progress * 20)}` : ''}`).join(',');
     if (key === this.infoKey) return;
     this.infoKey = key;
     if (sel.length > 12) return this.renderGroups(sel);
@@ -1030,8 +1085,10 @@ export class HUD {
     const chips = sel.slice().sort((a, b) => rank(a) - rank(b) || a.id - b.id);
     // one row of full chips while they fit beside the group well, else two rows of small ones
     const w = this.info.clientWidth;
-    const compact = sel.length * 76 > w - Math.min(540, Math.max(440, w * 0.4)) - 16;
-    this.info.innerHTML = `<div class="multi-wrap"><div class="multi-main">${this.multiHead(sel, active)}<div class="multi${compact ? ' compact' : ''}">${chips
+    const room = w - Math.min(540, Math.max(440, w * 0.4)) - 16;
+    const compact = sel.length * 76 > room;
+    const wide = sel.length <= WIDE_CHIPS && sel.length * 204 <= room;
+    this.info.innerHTML = `<div class="multi-wrap"><div class="multi-main">${this.multiHead(sel, active)}<div class="multi${compact ? ' compact' : wide ? ' wide' : ''}">${chips
       .map((e) => {
         const u = e as Unit;
         const f = e.hp / e.maxHp;
@@ -1040,7 +1097,8 @@ export class HUD {
         const q = e instanceof Building && e.team === g.localTeam ? e.queue[0] : undefined;
         const making = q ? `<img class="chip-q" src="${jobIcon(q, e.faction, e.team as Side)}"/><div class="bar chip-prog"><i style="width:${q.progress * 100}%"></i></div>` : '';
         // a box-drag can catch a building with the units: draw it as one, not as a unit
-        return `<div class="chip${active && u.key === active ? ' active' : ''}${f < 0.34 ? ' low' : f < 0.67 ? ' hurt' : ''}" data-id="${e.id}" title="${e.name} · ${Math.ceil(e.hp)} / ${e.maxHp}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side, compact ? 'sm' : 'lg')}"/>${making}<div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${mana}</div>`;
+        const words = wide ? `<div class="chip-words"><b>${e.name}</b><small>${Math.ceil(e.hp)} / ${e.maxHp}</small>${u instanceof Unit && u.team === g.localTeam ? `<span>${doing(u)}</span>` : ''}</div>` : '';
+        return `<div class="chip${active && u.key === active ? ' active' : ''}${f < 0.34 ? ' low' : f < 0.67 ? ' hurt' : ''}" data-id="${e.id}" title="${e.name} · ${Math.ceil(e.hp)} / ${e.maxHp}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side, compact ? 'sm' : 'lg')}"/>${words}${making}<div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${mana}</div>`;
       })
       .join('')}</div></div>${this.groupSummary(sel)}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
@@ -1179,7 +1237,7 @@ export class HUD {
       if (e.rank) side += `<div class="buff"><img class="rank-badge" src="${rankBadgeUrl(e.rank)}" alt="">${RANKS[e.rank].name}${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
       const held = g.items.of(e);
       if (held.length) side += `<div class="carry">${held.map((k) => ITEMS[k].name).join(' · ')}</div>`;
-      if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
+      if (own && e.key !== 'critter') side = doingHtml(e) + side;
     } else {
       const b = e as Building;
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
@@ -1205,7 +1263,8 @@ export class HUD {
         const q = b.queue[0];
         // the sim holds a unit that hasn't started while there's no supply for it (Building.updateQueue): say so
         const stalled = q.kind === 'unit' && !q.started && this.me.foodUsed + UNITS[q.key as UnitKey].food > this.me.foodCap;
-        const label = stalled ? `Needs supply` : q.kind === 'unit' ? `${g.swarm.isMaw(b) ? 'Hatching' : 'Training'} ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[tableOf(b.faction)][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[tableOf(b.faction)][q.key as BuildingKey]}`;
+        const fix = stalled ? supplyRemedy(this.me.faction) : '';
+        const label = stalled ? `No supply: ${fix[0].toLowerCase()}${fix.slice(1)}` : q.kind === 'unit' ? `${g.swarm.isMaw(b) ? 'Hatching' : 'Training'} ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[tableOf(b.faction)][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[tableOf(b.faction)][q.key as BuildingKey]}`;
         side += `<div class="prog${stalled ? ' stalled' : ''}"><small>${label}</small><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div></div><div class="queue">${b.queue
           // the order in hand large, the ones waiting behind it small (five 64 px icons overran the column)
           .map((it, i) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${jobIcon(it, b.faction, g.localTeam, i ? 'sm' : 'lg')}"/>`)
@@ -1356,8 +1415,9 @@ export class HUD {
       }
       const vis = g.fog.visible,
         exp = g.fog.explored;
-      // the map is known before the battle (SC2's minimap): unexplored ground shows faintly, not as a black square
-      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 190;
+      // unexplored ground is dark, as on the field (Warcraft II): a click on ground the minimap showed bright
+      // landed the camera on black; only the faintest lie of the land shows through
+      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 236;
       this.fogCtx.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
     }
@@ -1528,8 +1588,8 @@ export class HUD {
         return;
       }
       if (g.state === 'paused' || g.state === 'won' || g.state === 'lost') return;
-      // WASD and the arrows pan the camera; no command hotkey ever uses those four letters
-      if (k.startsWith('Arrow') || (/^[wasd]$/i.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      // the arrows pan the camera, and WASD unless the keys are Classic (./keybinds.ts); no command hotkey uses a camera letter
+      if (k.startsWith('Arrow') || (k.length === 1 && cameraLetters().includes(k.toUpperCase()) && !e.ctrlKey && !e.metaKey && !e.altKey)) {
         e.preventDefault();
         g.rig.keys.add(k.toLowerCase());
         return;
@@ -1830,6 +1890,7 @@ export class HUD {
     if (this.slowT <= 0) {
       this.slowT = 0.12;
       if (this.game.opts.spectate) this.watch();
+      if (this.calling) this.pickUpCalled();
       this.supplyBlocked();
       this.tray.update();
       this.input.alerts.update();
@@ -1952,8 +2013,33 @@ function panelTexture(f: Faction) {
 }
 
 /** What a unit is doing, for the selection panel. */
+/** What a unit is doing, as the card's side column heads it: the order's glyph and words, and the orders queued after it. */
+function doingHtml(u: Unit) {
+  const type = u.order.type;
+  // idle, advancing or patrolling with a foe in hand, it is fighting (as doing() says)
+  const icon = channelling(u) ? 'starfell' : u.target && !u.target.dead && (type === 'idle' || type === 'attackMove' || type === 'patrol') ? 'attack' : (ORDER_GLYPH[type] ?? '');
+  const n = u.orderQueue.length;
+  return `<div class="doing">${icon ? `<img src="${glyph(icon)}" alt=""/>` : ''}<span>${doing(u)}${n ? `<small>then ${n} more order${n > 1 ? 's' : ''}</small>` : ''}</span></div>`;
+}
+const ORDER_GLYPH: Partial<Record<Unit['order']['type'], string>> = {
+  idle: 'stop',
+  move: 'move',
+  attackMove: 'attack',
+  attack: 'attack',
+  patrol: 'patrol',
+  standGround: 'stand',
+  attackGround: 'ground',
+  build: 'build',
+  repair: 'repair',
+  staff: 'harvest',
+};
+
+/** A Priestess calling Starfell stands on an idle order (Elms.starfell) for its whole length: she isn't idle. */
+const channelling = (u: Unit) => u.key === 'priestess' && u.game.elms.falling(u);
+
 function doing(u: Unit): string {
   const o = u.order;
+  if (channelling(u)) return `Channelling ${SPELL_NAMES.starfell}`;
   const t = u.target && !u.target.dead ? u.target.name : '';
   switch (o.type) {
     case 'idle':
@@ -2011,8 +2097,11 @@ function brackets(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 
 /** A framed stat cell: glyph and value, the name on hover. */
 function stat(glyphName: string, label: string, v: string | number) {
-  return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
+  return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><em>${label.split(' (')[0]}</em><b>${v}</b></span>`;
 }
+
+/** At most this many selected get a wide chip each (name, health, what it is doing) when the bar has room. */
+const WIDE_CHIPS = 4;
 
 /** A phone upright or on its side: too small for a group's chips beside its well (a tablet keeps them). */
 const PHONE = '(max-width: 600px), (max-height: 520px)';
@@ -2070,16 +2159,14 @@ function lift(c: [number, number, number]): [number, number, number] {
   return [Math.min(255, c[0] * 1.45 + 14), Math.min(255, c[1] * 1.45 + 14), Math.min(255, c[2] * 1.45 + 14)];
 }
 
-/** Camera keys: never handed out as command hotkeys. */
-const CAMERA_KEYS = 'WASD';
-
 export function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
   const used = new Set(taken.filter(Boolean).map((c) => c!.key));
   const letters = name.toUpperCase().replace(/[^A-Z]/g, '');
-  // a letter the player bound to a field shortcut (./keybinds.ts) is theirs, not the card's
-  for (const ch of CAMERA_KEYS) used.add(ch);
+  // the camera's letters are never a command's; a letter the player bound to a field shortcut (./keybinds.ts) is theirs
+  for (const ch of cameraLetters()) used.add(ch);
   for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') if (letterTaken(ch)) used.add(ch);
-  for (const ch of letters) if (!used.has(ch) && !'MFXPT'.includes(ch)) return ch;
+  const orders = orderLetters();
+  for (const ch of letters) if (!used.has(ch) && !orders.includes(ch)) return ch;
   for (const ch of letters) if (!used.has(ch)) return ch;
   for (const ch of 'QERTZXCVBNMUIOPGHJKLY') if (!used.has(ch)) return ch;
   return 'Q';

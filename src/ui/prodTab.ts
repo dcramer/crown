@@ -12,7 +12,6 @@ import { setSetting, settings } from '../core/settings';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import type { Unit } from '../entities/Unit';
-import { uiScale } from './dialogs';
 import { bound, keyLabel } from './keybinds';
 import { cmdIcon, jobIcon } from './icons';
 import type { Input } from './Input';
@@ -30,7 +29,6 @@ function jobName(g: Game, b: Building, q: Job) {
 export class ProdTab {
   readonly el = document.createElement('div');
   private key = '';
-  private drop = 0;
 
   constructor(
     private g: Game,
@@ -46,7 +44,6 @@ export class ProdTab {
     const g = this.g;
     const p = g.players[g.localTeam];
     if (g.opts.spectate || !p) return this.show('');
-    this.clearTip();
     const making: string[] = [],
       research: string[] = [];
     let jobs = 0;
@@ -61,7 +58,7 @@ export class ProdTab {
       if (!settings.prodTab) continue;
       const name = q ? jobName(g, b, q) : `${b.name} (building)`;
       const more = b.queue.length > 1 ? `<b>+${b.queue.length - 1}</b>` : '';
-      const tile = `<div class="pt-t" data-b="${b.id}" title="${name}${b.queue.length > 1 ? `, ${b.queue.length - 1} more after` : ''} · click: select · right-click: cancel the last"><img src="${q ? jobIcon(q, b.faction, b.team as Side) : cmdIcon('building', b.key, b.faction, b.team as Side, 'sm')}"/>${more}<div class="bar prog-bar"><i style="width:${prog * 100}%"></i></div></div>`;
+      const tile = `<div class="pt-t" data-b="${b.id}" title="${name}${b.queue.length > 1 ? `, ${b.queue.length - 1} more after` : ''} · click: select · right-click: cancel the last"><img src="${q ? jobIcon(q, b.faction, b.team as Side, 'lg') : cmdIcon('building', b.key, b.faction, b.team as Side)}"/>${more}<div class="bar prog-bar"><i style="width:${prog * 100}%"></i></div></div>`;
       (q?.kind === 'research' ? research : making).push(tile);
     }
     const kinds = new Map<string, { u: Unit; n: number }>();
@@ -80,7 +77,7 @@ export class ProdTab {
     const head = `<button class="pt-head" title="${settings.prodTab ? 'Fold the production tab away' : 'Show what is being made'} (${keyLabel(bound('prodTab'))})">Production${jobs ? ` <b>${jobs}</b>` : ''}<span>${settings.prodTab ? '▴' : '▾'}</span></button>`;
     if (!settings.prodTab) return this.show(head, true);
     const row = (label: string, tiles: string[]) => (tiles.length ? `<div class="pt-row"><i>${label}</i><div class="pt-tiles">${tiles.slice(0, ROW).join('')}${tiles.length > ROW ? `<span class="pt-more">+${tiles.length - ROW}</span>` : ''}</div></div>` : '');
-    const armyTiles = army.map(([id, { u, n }]) => `<div class="pt-t" data-k="${id}" title="${n} ${u.name} · click: select them all"><img src="${cmdIcon('unit', u.key, u.faction, u.team as Side, 'sm')}"/><b>${n}</b></div>`);
+    const armyTiles = army.map(([id, { u, n }]) => `<div class="pt-t" data-k="${id}" title="${n} ${u.name} · click: select them all"><img src="${cmdIcon('unit', u.key, u.faction, u.team as Side)}"/><b>${n}</b></div>`);
     this.show(head + row('Making', making) + row('Research', research) + row('Army', armyTiles), false);
   }
 
@@ -89,16 +86,6 @@ export class ProdTab {
     setSetting('prodTab', !settings.prodTab);
     this.g.sound.play('click');
     this.update();
-  }
-
-  /** A docked tip (Tips.ts) sits in the same corner: the tab steps down below it while it's up. */
-  private clearTip() {
-    const tip = document.querySelector<HTMLElement>('.shell-modal.tut-dock .panel');
-    const bar = this.el.parentElement;
-    const drop = tip?.offsetParent && bar ? Math.max(0, Math.round((tip.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom) / uiScale())) : 0;
-    if (drop === this.drop) return;
-    this.drop = drop;
-    this.el.style.marginTop = drop ? `${drop + 4}px` : '';
   }
 
   private show(html: string, folded = false) {

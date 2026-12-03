@@ -250,27 +250,9 @@ export const BAR = { sil: 0.3, read: 0.45, poses: 3, reach: 0.2, first: 0.15, id
 
 /**
  * Pairs passed by eye under the bar, each with its reason: a judge's call, not a loosened bar.
- * (The Empire's Mining Camp is the shared grey gold crag under its headframe; the hall is thatch and a bell frame.)
+ * (The Empire's Mining Camp is the shared grey gold crag under its headframe; the hall is thatch and a bell frame.
+ * Walking away, at 0.29 in that one facing only: the Villein is a pale straw brim wider than his shoulders over a
+ * wicker basket, the Longer Swordsman a steel helm and a greatsword's blade up past it; the Militia a round board and
+ * a club, the Longbowman a stave taller than he is.)
  */
-export const PASSED_BY_EYE = new Set(['crown building mineworks ~ hall']);
-
-/**
- * Round 8's flags under the measure judged from every side and in every look: work open, not passed. Each people's
- * fixer deletes its own as it fixes them, and the round ends with this empty (tests/art.test.ts lets these through
- * until then; tools/audit/rolecheck.mjs still flags them).
- */
-export const OPEN = new Set([
-  'crown worker ~ melee:1', 'crown worker ~ melee:2', 'crown worker ~ ranged:2', 'crown worker ~ ranged:4',
-  'crown worker ~ sapper', 'crown melee:1 ~ ranged:1', 'crown melee:1 ~ caster', 'crown melee:1 ~ longbow',
-  'crown melee:2 ~ ranged:2', 'crown melee:2 ~ ranged:4', 'crown melee:2 ~ caster', 'crown melee:3 ~ ranged:3',
-  'crown melee:3 ~ ranged:4', 'crown melee:3 ~ caster', 'crown melee ~ ranged:1', 'crown melee ~ caster',
-  'crown melee ~ longbow', 'crown ranged:1 ~ sapper', 'crown ranged:1 ~ longbow', 'crown ranged:2 ~ sapper',
-  'crown ranged:2 ~ longbow', 'crown ranged:3 ~ sapper', 'crown ranged:3 ~ longbow', 'crown ranged:4 ~ caster',
-  'crown ranged:4 ~ sapper', 'crown ranged:4 ~ longbow', 'crown caster ~ longbow', 'crown ranged:4 attack reach',
-  'crown cavalry:2 attack reach', 'crown cavalry:3 attack reach', 'crown cavalry:4 attack reach',
-  'horn worker ~ caster', 'horn worker ~ sapper', 'horn worker ~ borrowed', 'horn cavalry ~ siege',
-  'horn sapper ~ borrowed', 'wild melee ~ ranged', 'wild melee ~ caster', 'wild ranged ~ caster',
-  'wild cavalry ~ warden', 'wild cavalry ~ priestess', 'wild caster ~ warden', 'well melee ~ caster',
-  'well siege ~ councillor', 'coin worker ~ ranged', 'coin worker ~ sapper', 'coin melee ~ sapper',
-  'coin ranged ~ lairbreaker'
-]);
+export const PASSED_BY_EYE = new Set(['crown building mineworks ~ hall', 'crown worker ~ melee:3', 'crown melee ~ longbow']);
