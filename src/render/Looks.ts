@@ -16,7 +16,10 @@ import { rand } from '../core/util';
 import { powered } from '../core/Well';
 import { veinLook } from '../core/Veins';
 import { TILE } from '../world/GameMap';
-import type { Stage } from '../pixel/mwBuildings';
+import { strikes, type Stage } from '../pixel/mwBuildings';
+import { STRIKES } from '../pixel/hero/strike';
+import { campLoad } from '../pixel/campWagon';
+import { PACK } from '../core/Companies';
 import type { Effects } from '../fx/Effects';
 import type { UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model } from './model';
@@ -246,6 +249,8 @@ export class Looks {
   }
 
   private builtStage(b: Building): Stage {
+    // a Company camp packing strikes its canvas a stage at a time over the pack
+    if (b.packAt >= 0 && strikes(b.faction, b.key)) return STRIKES[Math.min(2, Math.floor(((this.g.time - b.packAt) / PACK.pack) * 3))];
     if (b.key === 'goldmine' || b.key === 'mineworks') return veinLook(b.gold);
     if (b.key === 'farm' && b.faction === 'wild') return this.g.elms.wellLook(b);
     return 'built';
@@ -278,6 +283,8 @@ export function unitLook(u: Unit): number {
 
 /** A unit's look within its key, as its model is made for it: an uprooted ancient walks as the tree it was, an Empire unit wears its look. */
 export function unitVariant(u: Unit): string {
+  // a Company camp wagon is loaded with the camp it will set up as
+  if (u.key === 'camp' && u.faction === 'coin') return campLoad(u.game.companies.cargo(u));
   if (u.faction === 'coin') return coinLook(u);
   if (u.key === 'ancient') return u.game.companies.cargo(u) ?? '';
   const look = unitLook(u);
