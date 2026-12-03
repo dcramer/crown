@@ -17,6 +17,7 @@ import { WILD_HERO } from './hero/wild';
 import { MOONGLOW } from './elms/kit';
 import { LEY_GLOW, LEY_LIGHT } from './councilKit';
 import { RIME_HERO } from './hero/rime';
+import { RIME_LIGHT } from './rimeKit';
 import { COIN_HERO } from './hero/coin';
 import { farmSprite } from './hero/farms';
 import { empireArt } from './hero/empire';
@@ -46,9 +47,9 @@ export const TORCH = 0xffcc8c;
  * A people's own night light, thrown round its buildings and carried by its soldiers (render/Sky.ts); the rest carry
  * torchlight. Any people may add one: the light map holds a colour, at no cost per light.
  */
-export const NIGHT_LIGHT: Partial<Record<Make, number>> = { well: LEY_LIGHT };
+export const NIGHT_LIGHT: Partial<Record<Make, number>> = { well: LEY_LIGHT, rime: RIME_LIGHT };
 /** Peoples whose magic throws its own colour on the ground at night, not torchlight. */
-const TINTED = new Set<Faction>(['well', 'wild', 'horn']);
+const TINTED = new Set<Faction>(['well', 'wild', 'rime', 'horn']);
 
 /** The colour a glow throws: its mean, scaled to full strength and pushed away from grey, so pale glass still tints. */
 function lightOf(r: number, g: number, b: number): number {
@@ -217,11 +218,11 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
     const cx = sx / n,
       cy = sy / n;
     const s = kind === PANE || kind === WISP ? 0.5 : Math.min(1, 0.55 + n / 20);
-    // (the Council's ley, the Night Elms' moonlight and the Gnash's Bitterium throw their own colour; the Elms' and the
+    // (the Council's ley, the Night Elms' moonlight, the Rimeswarm's and the Gnash's Bitterium throw their own colour; the Elms' and the
     // Gnash's at half strength, since each is a lamp and as torchlight they summed to an amber blaze before a Tree of
     // Strife, and a Tusla Coil's crystal at full strength washed its ground acid green)
     const tinted = kind === MAGIC && TINTED.has(f);
-    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: tinted && f !== 'well' ? s * 0.5 : s, c: tinted ? lightOf(cr, cg, cb) : undefined });
+    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: tinted && (f === 'wild' || f === 'horn') ? s * 0.5 : s, c: tinted ? lightOf(cr, cg, cb) : undefined });
     void cy;
   }
   if (!halo.length) return lit;

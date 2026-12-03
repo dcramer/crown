@@ -128,6 +128,15 @@ export const SCENARIOS: Scenario[] = [
     outcome: null,
   },
   {
+    name: 'imperious',
+    about: 'the Empire starts late, its Town Sentry Imperious and a purse in hand at minute 6: it must lay its Wonder (wonder.laid; in `empire` the Imperious Age comes too late for one in most games)',
+    seats: [null, null],
+    stage: { key: 'late', seats: [0], at: 6 },
+    peoples: (i, seat) => (seat === 0 ? 'crown' : ALL_FACTIONS.filter((f) => f !== 'crown')[i % 5]),
+    quick: { games: 4, max: 14 },
+    outcome: null,
+  },
+  {
     name: 'empire',
     about: "the Empire of Ages played 30 minutes against each other people, twice: its late Ages, Longbowmen, relics, hymns, the bell and a Wonder are judged here (a long game where the Council beats it by minute 20 never reaches them)",
     seats: [null, null],

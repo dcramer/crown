@@ -17,7 +17,7 @@ import { downed } from './flyers';
 import { flipX, teamed, tint } from './mw';
 import { Pix, hash2 } from './Pix';
 import type { FrameSet, MWFrames } from './mwUnits';
-import { BLOOD, CHITIN, GLOW, HOLLOW, ICE, PLATE, RIME, SINEW, TEAM, UNIT_INK, ball, blade, eye, frill, layer, limb, membrane, shell, tone } from './rimeKit';
+import { BLOOD, CHITIN, GLOW, HOLLOW, ICE, PLATE, RIME, SINEW, TEAM, UNIT_INK, ball, blade, eye, frill, layer, limb, membrane, shell, skyEdge, tone } from './rimeKit';
 
 type View = 'down' | 'side' | 'up';
 type Act = 'walk' | 'attack';
@@ -25,6 +25,10 @@ type Act = 'walk' | 'attack';
 /** A layer ringed in the units' ink (the bake's outline pass recolours it). */
 const L = (p: Pix, f: (l: Pix) => void) => layer(p, f, UNIT_INK);
 /** Earth turned up by a burrow: a cold grey-brown (r stays under the bake's red test). */
+/** Frost catching the top edge of a dark body: thin beasts went to a dark smear at 1× without it. */
+const RIMLIT = [CHITIN[2], CHITIN[3], CHITIN[4], PLATE[3], PLATE[4], PLATE[4]];
+const rimlit = (l: Pix) => skyEdge(l, CHITIN, RIMLIT);
+
 const EARTH = [0x221c1c, 0x332a28, 0x463c36, 0x5a504a];
 
 // ---------------------------------------------------------------------------
@@ -896,9 +900,9 @@ function mutelisk(v: View, act: Act, i: number): Pix {
     const tip: [number, number] = [sx + s * (far ? 10 : 13), sy + wy * (far ? 0.8 : 1)];
     const mid: [number, number] = [sx + s * (far ? 6 : 8), sy + wy * 0.6 - 1];
     const back: [number, number] = [sx - (v === 'side' ? 6 : 0) + (v === 'side' ? 0 : s * 3), sy + 3];
-    l.poly([[sx, sy], mid, tip, [tip[0] - s * 2, tip[1] + 3], [mid[0] - s * 1, mid[1] + 4], back], (x, y) => (hash2(x, y, 4) < 0.08 ? null : tone(SINEW, far ? 0.35 : 0.55 - (y - sy) * 0.02, x, y)));
-    limb(l, sx, sy, mid[0], mid[1], 1.6, 1.2, CHITIN, far ? -0.2 : 0);
-    limb(l, mid[0], mid[1], tip[0], tip[1], 1.2, 0.8, CHITIN, far ? -0.2 : 0);
+    l.poly([[sx, sy], mid, tip, [tip[0] - s * 2, tip[1] + 3], [mid[0] - s * 1, mid[1] + 4], back], (x, y) => (hash2(x, y, 4) < 0.08 ? null : tone(SINEW, far ? 0.4 : 0.72 - (y - sy) * 0.02, x, y)));
+    limb(l, sx, sy, mid[0], mid[1], 2.2, 1.6, CHITIN, far ? -0.2 : 0.06);
+    limb(l, mid[0], mid[1], tip[0], tip[1], 1.6, 1, CHITIN, far ? -0.2 : 0.06);
     limb(l, mid[0], mid[1], mid[0] - s * 1, mid[1] + 4, 1, 0.8, CHITIN, -0.1);
     l.set(Math.round(tip[0]), Math.round(tip[1]), ICE[3]);
   };
@@ -912,17 +916,18 @@ function mutelisk(v: View, act: Act, i: number): Pix {
         const x = 3 + k * 2.3;
         pts.push([x, y0 + 2 + Math.sin(k * 0.8 + beat * 1.5) * 1.6 * (1 - k / 12)]);
       }
-      for (let k = 0; k < pts.length - 1; k++) limb(l, pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], 1 + k * 0.38, 1.38 + k * 0.38, CHITIN, k > 6 ? 0.04 : -0.04);
+      for (let k = 0; k < pts.length - 1; k++) limb(l, pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], 1.6 + k * 0.5, 2.1 + k * 0.5, CHITIN, k > 6 ? 0.06 : -0.02);
       for (let k = 3; k < 10; k += 2) l.set(Math.round(pts[k][0]), Math.round(pts[k][1] - (0.6 + k * 0.19)), PLATE[3]);
       frill(l, [
         [pts[4][0], pts[4][1] - 2],
         [pts[8][0], pts[8][1] - 3],
       ], 1);
       blade(l, 4, pts[0][1], 1, pts[0][1] - 1, 0, pts[0][1] + 2, 1);
-      ball(l, 28, y0, 2.8, 2.2, CHITIN, 0.06);
+      ball(l, 28.5, y0, 3.4, 2.8, CHITIN, 0.08);
       l.rect(29, y0 + 1, 2, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
       if (spit) l.set(30, y0 + 1, GLOW[4]);
       eye(l, 29, y0 - 1);
+      rimlit(l);
     });
     L(p, (l) => wing(l, 19, y0, -1, false));
     return p;
@@ -932,7 +937,7 @@ function mutelisk(v: View, act: Act, i: number): Pix {
     y0 = 14 + lift;
   L(p, (l) => {
     // the tail hanging under it, curling
-    limb(l, cx, y0 + 2, cx + 1, y0 + 9, 3, 2);
+    limb(l, cx, y0 + 2, cx + 1, y0 + 9, 4.2, 2.8);
     limb(l, cx + 1, y0 + 9, cx + 3 - (beat & 1), y0 + 13, 2, 1);
     blade(l, cx + 3 - (beat & 1), y0 + 13, cx + 4, y0 + 15, cx + 2, y0 + 16, 0.9);
   });
@@ -940,7 +945,7 @@ function mutelisk(v: View, act: Act, i: number): Pix {
     for (const s of [-1, 1]) wing(l, cx + s * 2, y0, s, false);
   });
   L(p, (l) => {
-    shell(l, cx, y0 + 1, 3.6, 3.4, { bands: 2, plate: front ? 0.3 : 0.6, dir: 0 });
+    shell(l, cx, y0 + 1, 4.8, 4.2, { bands: 2, plate: front ? 0.3 : 0.6, dir: 0 });
     frill(l, [
       [cx - 1, y0 - 2],
       [cx + 1, y0 - 2],
@@ -951,6 +956,7 @@ function mutelisk(v: View, act: Act, i: number): Pix {
       eye(l, cx - 1, y0);
       eye(l, cx + 1, y0);
     }
+    rimlit(l);
   });
   return p;
 }
@@ -1052,10 +1058,10 @@ function hild(v: View, act: Act, i: number): Pix {
     const tips: [number, number][] = [];
     for (let k = 0; k < n; k++) {
       const a = -Math.PI / 2 - s * (0.35 + k * 0.32);
-      tips.push([cx + Math.cos(a) * (11 - k * 1.5), hy + 5 + Math.sin(a) * (11 - k * 1.5)]);
+      tips.push([cx + Math.cos(a) * (12.5 - k * 1.5), hy + 5 + Math.sin(a) * (12.5 - k * 1.5)]);
     }
     for (let k = 0; k < n - 1; k++) membrane(l, tips[k][0], tips[k][1] + 2, tips[k + 1][0], tips[k + 1][1] + 2, 3, 13 + k);
-    for (const [tx, ty] of tips) blade(l, cx, hy + 5, (cx + tx) / 2 + s, (hy + 5 + ty) / 2, tx, ty, 1.6);
+    for (const [tx, ty] of tips) blade(l, cx, hy + 5, (cx + tx) / 2 + s, (hy + 5 + ty) / 2, tx, ty, 2);
   };
   const crown = (l: Pix, x: number, y: number, side: boolean) => {
     // the icicle crown: her one tall vertical
@@ -1083,8 +1089,8 @@ function hild(v: View, act: Act, i: number): Pix {
     };
     L(p, (l) => {
       // the far leg and arm
-      limb(l, 15, 20, 17 - st, 25, 2.4, 2, CHITIN, -0.2);
-      limb(l, 17 - st, 25, 14 - st, 28, 2, 1.6, CHITIN, -0.2);
+      limb(l, 15, 20, 17 - st, 25, 3.4, 2.6, CHITIN, -0.2);
+      limb(l, 17 - st, 25, 14 - st, 28, 2.6, 2, CHITIN, -0.2);
       limb(l, 14 - st, 28, 16 - st, foot, 1.6, 1.2, CHITIN, -0.2);
       arm(l, true);
     });
@@ -1095,8 +1101,8 @@ function hild(v: View, act: Act, i: number): Pix {
       limb(l, 9, 24 + bob, 7, 28, 2.4, 1.2);
       blade(l, 7, 28, 5, 29, 4, 27, 0.9);
       // the body leaning into the prowl: a plated chest, a narrow waist of sinew
-      limb(l, 15, 21, 17, hy + 6, 4.4, 5.4);
-      shell(l, 17.5, hy + 7, 3.2, 3.4, { bands: 2, plate: 0.6, dir: -1 });
+      limb(l, 15, 21, 17, hy + 6, 5.4, 6.6);
+      shell(l, 17.5, hy + 7, 4.2, 4, { bands: 2, plate: 0.6, dir: -1 });
       l.set(16, 19, SINEW[3]);
       l.set(15, 18, SINEW[2]);
       // the head: a hollow face under a plated brow, violet pins, the crown
@@ -1106,10 +1112,11 @@ function hild(v: View, act: Act, i: number): Pix {
       l.rect(20, hy + 2, 2, 2, HOLLOW);
       eye(l, 21, hy + 2);
       crown(l, 19, hy - 1, true);
+      rimlit(l);
     });
     L(p, (l) => {
-      limb(l, 16, 21, 18 + st, 25, 2.6, 2.2);
-      limb(l, 18 + st, 25, 15 + st, 28, 2.2, 1.8);
+      limb(l, 16, 21, 18 + st, 25, 3.6, 2.8);
+      limb(l, 18 + st, 25, 15 + st, 28, 2.8, 2);
       limb(l, 15 + st, 28, 17 + st, foot, 1.8, 1.3);
       l.set(17 + st, foot, ICE[2]);
       arm(l, false);
@@ -1128,11 +1135,11 @@ function hild(v: View, act: Act, i: number): Pix {
   L(p, (l) => {
     for (const s of [-1, 1]) {
       const d = s * st > 0 ? 1 : 0;
-      limb(l, cx + s * 2, 20, cx + s * 4, 25 - d, 2.6, 2.2);
-      limb(l, cx + s * 4, 25 - d, cx + s * 3, foot - d, 2.2, 1.4);
+      limb(l, cx + s * 2, 20, cx + s * 4, 25 - d, 3.6, 2.8);
+      limb(l, cx + s * 4, 25 - d, cx + s * 3, foot - d, 2.8, 1.6);
     }
-    limb(l, cx, 21, cx, hy + 6, 3.6, 5.6);
-    shell(l, cx, hy + 7, 3.6, 3.4, { bands: 2, plate: front ? 0.55 : 0.7, dir: 0 });
+    limb(l, cx, 21, cx, hy + 6, 4.8, 7.2);
+    shell(l, cx, hy + 7, 4.8, 4, { bands: 2, plate: front ? 0.55 : 0.7, dir: 0 });
     if (!front) limb(l, cx, 21, cx + 1, 28, 3.2, 1.4);
     ball(l, cx, hy + 1.5, 2.6, 2.8, CHITIN, 0.02);
     l.rect(cx - 1, hy - 1, 3, 1, PLATE[3]);
@@ -1143,6 +1150,7 @@ function hild(v: View, act: Act, i: number): Pix {
       l.rect(cx - 1, hy + 9, 3, 2, TEAM[3]);
     }
     crown(l, cx, hy - 1, false);
+    rimlit(l);
   });
   L(p, (l) => {
     for (const s of [-1, 1]) {

@@ -103,6 +103,7 @@ Short of power (drawn above made), the Coils and Obelisks fall silent, every que
 - keeps a Tusla Coil beside the Yurt, and a spare Yak once two Hands stand; when the Yurt falls, the spare sets up where it stands;
 - builds more Hands with gold it can't spend, then an Obelisk once the Raven Tower stands (two with the Temple), and the Altar once the Boar Pens stand;
 - researches Bitter Blood and the Stealth Boar;
+- once sworn, trains Boars until a pack of four stands, and hunts with it apart from the warband: hidden, at the nearest hand, shooter, siege or caster that no known detector watches (else an unwatched works), lurking just outside the foe's eyes when it knows of none; a hurt Boar goes back to the warband;
 - sends Drudges to take broken foe buildings near home or where its soldiers stand.
 
 The AI gate checks each of these by a usage counter with a floor: `blossoms.seeded`, `bitterium.hauled`, `sidebar.placed`, `drudge.captured`, `ruk.fielded` (trained, or back out of the Temple), `tusker.raised`, `bitterblood.learned`, `altar.raised`, `boar.struck`, `obelisk.raised` and `runes.laid`. Captures are judged in the `capture` scenario (the Gnash pressing a tower turtle): against the Rimeswarm in the long duels, the army almost never breaks a building far enough to take.
