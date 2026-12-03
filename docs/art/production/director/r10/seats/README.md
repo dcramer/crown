@@ -84,3 +84,56 @@ GPU 1.04 → 1.13 ms.
 **By eye.** Before, at night, the Thornwild robes and wardens of red and orange were one colour at 1×. After, amber
 reads as its own side at 4× and at 1×. Amber and lemon are closer than red and orange were, but stay apart by eye:
 amber is orange-gold, lemon is a green-leaning yellow, and lemon is lighter.
+
+## The draw count (a follow-up)
+
+The 44 → 53 draws in the commit was noise. "Up to N draws" is the peak over a run, and it moves with the effects
+alive at the time. Here are six `perf-scene --night` runs of each build, three in each order, one build against the
+other:
+
+| build | peak draws | fps |
+| --- | --- | --- |
+| the commit before (262deca's palette) | 51, 49, 45, 52, 45, 46 | 58.1, 57.3, 55.3, 58.8, 53.4, 58.2 |
+| seat 5 amber | 52, 44, 48, 48, 48, 52 | 57.3, 58.7, 57.7, 56.6, 56.4, 58.7 |
+
+# The colour-blind sides (Settings → Colour-blind side colours)
+
+`teamcheck --cb` on main (after the amber commit, whose CB branch is unchanged) flagged **155 of 156**. Every flag
+was body ΔE: the bone seat 4 and the black seat 7 sat on every people's bone and ink, at ΔE 2 to 19. No seat pair
+fell under 15 with full colour vision; the closest was 1-5 at 21.3.
+
+The palette also failed its own purpose. Simulated for a deuteranope (Machado 2009, full severity), red against the
+"darker orange" was ΔE 3.7, and steel blue against magenta was 3.9.
+
+**Fix.**
+
+- Blue, red and lemon stay, as with full colour vision.
+- Seats 3 to 7 become lime, a deep violet, rose, wine and sky cyan.
+- They were found by a search that builds each seat as a whole ramp and maximises the smallest ΔE between any two
+  seats at the same ramp step, under full colour vision and simulated protan, deutan and tritan vision.
+- Scoring single colours wasn't enough: a violet at steel blue's lightness reads as the same blue to a deuteranope
+  wherever a sprite paints with the ramps' light steps (the Company tower, ΔE 1.8).
+- The chips are the targets the ramps were built from.
+
+**Result.**
+
+- `teamcheck --cb` flags **0 of 156**, and every pair is ΔE 22.7 or more by day and at night.
+- Simulated, the worst pair over the 156 sprites is 10.6 (tritan: red against wine, Council workshop by day) and
+  12.6 (protan: lemon against lime, Crown longbow at night). Before, the worst was 3.7.
+- With the fixed blue, red and lemon ramps, scoring all six steps tops out at about ΔE 13, so this is close to
+  what is possible without moving those three.
+
+| seats (closest 8, CB) | day before | day after | night before | night after |
+| --- | --- | --- | --- | --- |
+| 1-5 | 21.9 | 23.9 | 21.3 | 22.7 |
+| 1-6 | 70.4 | 32.9 | 70.7 | 34.4 |
+| 5-6 | 89 | 38.6 | 86.7 | 35 |
+| 2-3 | 63.8 | 37.2 | 64.4 | 38 |
+| 0-4 | 52 | 42.8 | 54.7 | 39.8 |
+| 0-6 | 41.5 | 46.6 | 42.3 | 51.4 |
+| 3-7 | 56 | 51.9 | 56.1 | 50.3 |
+| 4-6 | 77.2 | 54.6 | 75.8 | 54 |
+
+`cb-teamcheck-sheet-before-after.png` shows a unit of each people, with all eight seats by day and at night. Before,
+seats 4 and 7 were not there to see. After, every seat reads at a glance. Wine is the darkest, but it stays clear of
+ink.

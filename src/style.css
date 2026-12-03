@@ -5305,3 +5305,8 @@ canvas.cur-no {
   left: 14px;
   bottom: calc(var(--wing-h) + 10px);
 }
+
+/* ==== the smallest HUD words at 1080p: none under 13 px (the docked tip's "Tip" was 12) ==== */
+.tut-head {
+  font-size: 13px;
+}

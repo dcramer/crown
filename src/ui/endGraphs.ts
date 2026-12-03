@@ -7,19 +7,21 @@
  */
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { FACTIONS, type Faction } from '../core/defs';
+import type { Faction } from '../core/defs';
 import { SERIES, type Series } from '../core/Timeline';
 import { TEAM_CSS } from '../pixel/palette';
 import { banner, toCanvas } from './heraldry';
+import { sideShort } from './sideName';
 
-const banners = new Map<Faction, string>();
-const bannerUrl = (f: Faction) => banners.get(f) ?? banners.set(f, toCanvas(banner(f)).toDataURL()).get(f)!;
+const banners = new Map<string, string>();
+/** A people's banner in its seat's colour (a red-seated Empire's banner is red, as its name under it is). */
+const bannerUrl = (f: Faction, team: number) => banners.get(f + team) ?? banners.set(f + team, toCanvas(banner(f, team)).toDataURL()).get(f + team)!;
 
 /** The verdict between banners: the winner's people raised on the left, the fallen lowered on the right. */
 export function endHeroHtml(g: Game, verdict: string) {
   const won = g.players.filter((p) => !p.defeated);
   const lost = g.players.filter((p) => p.defeated);
-  const ban = (p: Player, cls: string) => `<figure class="end-ban ${cls}" style="--c:${TEAM_CSS[p.team]}"><img src="${bannerUrl(p.faction)}" alt=""/><figcaption>${FACTIONS[p.faction].short}</figcaption></figure>`;
+  const ban = (p: Player, cls: string) => `<figure class="end-ban ${cls}" style="--c:${TEAM_CSS[p.team]}"><img src="${bannerUrl(p.faction, p.team)}" alt=""/><figcaption>${sideShort(g, p)}</figcaption></figure>`;
   return `<div class="end-hero">${won.length && won.length <= 2 ? `<div class="end-bans">${won.map((p) => ban(p, 'raised')).join('')}</div>` : ''}<div class="end-verdict">${verdict}</div>${lost.length && lost.length <= 2 ? `<div class="end-bans">${lost.map((p) => ban(p, 'fallen')).join('')}</div>` : ''}</div>`;
 }
 
@@ -33,7 +35,7 @@ export function keyMomentsHtml(g: Game) {
   g.timeline.finish();
   const t = g.timeline.t;
   const v = g.timeline.v;
-  const who = (p: Player) => `<b style="color:${TEAM_CSS[p.team]}">${FACTIONS[p.faction].short}</b>`;
+  const who = (p: Player) => `<b style="color:${TEAM_CSS[p.team]}">${sideShort(g, p)}</b>`;
   const out: { at: number; line: string }[] = [];
   const sides = g.players;
   const row = (s: Series, p: Player) => v[s][p.team] ?? [];
@@ -119,7 +121,7 @@ export function mountEndTabs(root: HTMLElement, g: Game): (e: KeyboardEvent) => 
   const tip = graph.querySelector<HTMLElement>('.eg-tip')!;
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('.end-tabs button')];
   const me = g.localTeam;
-  const name = (i: number) => FACTIONS[g.players[i].faction].short;
+  const name = (i: number) => sideShort(g, g.players[i]);
   graph.querySelector('.eg-legend')!.innerHTML = g.players.map((p, i) => `<span style="--c:${TEAM_CSS[p.team]}"><i></i>${name(i)}${p.team === me && !g.opts.spectate ? ' (you)' : ''}</span>`).join('');
   // the local side last, so its line is on top
   const order = g.players.map((_, i) => i).sort((a, b) => Number(g.players[a].team === me) - Number(g.players[b].team === me));

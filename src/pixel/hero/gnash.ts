@@ -11,13 +11,13 @@ import { siteSprite } from './construction';
 import { flipX } from '../mw';
 import { tusk as gtusk } from '../gnash/kit';
 import { INK, TEAM as FTEAM, ball as fball, bar as fbar, column as fcolumn, layer as fl, slab as fslab, tone as ftone } from '../frames/kit';
-import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, R, RD, RL, RX, layer, hideRoof, logs, planks, doorway, boulders, tusk, warDrum, pole, shadeFrom, flaps, tent, greatHall, citadel, cone, skull, tuskArch } from './horn';
+import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, R, RD, RL, RX, SMOKED, layer, hideRoof, logs, planks, doorway, boulders, tusk, warDrum, pole, shadeFrom, flaps, tent, greatHall, citadel, cone, skull, tuskArch } from './horn';
 
-// Bitterium: deep → lit, and the glint. The four body steps are a muted jade under lighting.ts's MAGIC band, so crystal
-// reads as stone with a charge in it; only the glint sits in the band and glows at night, and it's kept to points of
-// two or three px (a lamp, a shard's tip, a bubble). Painted lime in every vat, shard and lamp was the loudest thing in
-// a Gnash base by day and a field of green blobs at night (round 10).
-const X = [0x2c4224, 0x46683a, 0x62904a, 0x82b062, 0xb8ff8c] as const;
+// Bitterium: deep → lit, and the glint. The body (the first three steps) is a muted green under lighting.ts's MAGIC
+// band; the lit step and the glint sit in it and glow, so crystal shows a bright rim or core inside a dull mass, and a
+// lit edge, not a wash, at night. (Lime through every step was the loudest thing in a base by day and a green wash at
+// night; all but the glint under the band, round 10's first pass, read as moss and as points only after dark.)
+const X = [0x2c4c22, 0x467c32, 0x62a040, 0x94e05a, 0xc4ff8c] as const;
 // the Obelisk's night stone and its violet charge
 const NS = [0x14121a, 0x26222e, 0x3a3446, 0x544c62] as const;
 const VI = [0x4a2a6a, 0x7c529b, 0xa87ad0, 0xe0c8ff] as const;
@@ -133,7 +133,7 @@ function constructionYurt(): Pix {
   for (const x of [20, 43]) {
     layer(p, (l) => {
       l.rect(x, 70, 1, 12, T3);
-      l.rect(x - 1, 66, 3, 4, X[2]);
+      l.rect(x - 1, 66, 3, 4, X[3]);
       l.rect(x - 1, 66, 2, 2, X[4]);
       l.set(x + 1, 69, X[1]);
     });
@@ -233,7 +233,11 @@ function refinery(boil = 0): Pix {
   layer(p, (l) => {
     for (let y = 20; y < 46; y++) for (let x = 6; x < 30; x++) l.set(x, y, x < 9 ? T2 : x > 26 ? T5 : (x - 6) % 4 === 1 ? T5 : T3);
     for (const y of [24, 34, 43]) for (let x = 6; x < 30; x++) l.set(x, y, x < 9 ? B1 : x > 26 ? B5 : B8);
-    l.ellipse(18, 20, 12, 4, (x, y, nx, ny) => (nx * nx + ny * ny > 0.7 ? T5 : ny < -0.2 ? X[3] : nx > 0.3 ? X[1] : X[2]));
+    // (a muted pool with its charge bright at the heart)
+    l.ellipse(18, 20, 12, 4, (x, y, nx, ny) => {
+      const d = nx * nx + ny * ny;
+      return d > 0.7 ? T5 : d < 0.36 ? X[3] : nx > 0.3 ? X[1] : X[2];
+    });
   });
   layer(p, (l) => {
     // (the vat boils as it stands: the bubbles break in a new place each frame, Hero `work`)
@@ -443,7 +447,7 @@ function lamp(p: Pix, x: number, by: number, h: number) {
     l.rect(x - 1, by - h - 6, 4, 1, GZ[3]);
     l.line(x - 1, by - h - 5, x - 1, by - h - 2, GZ[1]);
     l.line(x + 2, by - h - 5, x + 2, by - h - 2, GZ[1]);
-    l.rect(x, by - h - 5, 2, 4, X[2]);
+    l.rect(x, by - h - 5, 2, 4, X[3]);
     l.rect(x, by - h - 5, 2, 2, X[4]);
   });
 }
@@ -1208,7 +1212,7 @@ function drum(p: Pix, cx: number, by: number, w: number, h: number, beat: number
       for (let i = ins; i < w - ins; i++) l.set(x0 + i, y, i < 2 ? T2 : i > w - 4 ? T5 : T3);
     }
     // the wrap: a band round the shell's middle, staves showing above and below it
-    const bh = Math.max(3, Math.round((h - 6) * 0.45)),
+    const bh = Math.max(5, Math.round((h - 6) * 0.5)),
       b0 = Math.round(top + 2 + (h - 2 - bh) / 2);
     for (let y = b0; y < b0 + bh; y++)
       for (let i = 0; i < w; i++) l.set(x0 + i, y, ftone(FTEAM, 0.7 + 0.16 * (0.5 - i / w) - (0.1 * (y - b0)) / bh, x0 + i, y));
@@ -1253,24 +1257,24 @@ function drumFrame(beat: number): Pix {
     gtusk(l, 1.5, 12, -1, 6, 3, 1, 1.6);
     gtusk(l, 29.5, 12, 32, 6, 28, 1, 1.6);
   });
+  // a hide of the Brotherhood's own smoked leather hung from the bar to dry (the gallows stood empty once the side's
+  // colour moved onto the drum, and read as a scaffold)
+  fl(p, (l) => {
+    l.poly([[11, 14], [21, 14], [21, 23], [16, 21], [11, 23]], (x, y) => SMOKED[x < 13 ? 0 : x > 18 ? 2 : y > 19 ? 2 : 1]);
+    l.rect(10, 13, 12, 1, T3);
+  });
   drum(p, 16, 47, 22, 18, beat);
   rod(p, 13, 0);
   return p;
 }
 
-/** Twin drums side by side under a long crossbar, the rod over it. */
+/** Twin drums side by side, the rod driven into the ground between them (a crossbar over them, with nothing hung from it, was a bare scaffold). */
 function drumTwin(beat: number): Pix {
   const p = new Pix(32, 52);
   footing(p, 0, 42, 32, 9);
-  layer(p, (l) => {
-    pole(l, 1, 49, 2, 16);
-    pole(l, 29, 49, 28, 16, T3, T5);
-    l.rect(1, 15, 30, 2, T2);
-    l.rect(1, 15, 30, 1, GL);
-  });
+  rod(p, 46, 16);
   drum(p, 8, 48, 13, 14, beat);
   drum(p, 24, 49, 13, 14, (beat + 1) % 3);
-  rod(p, 16, 4);
   return p;
 }
 

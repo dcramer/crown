@@ -1,6 +1,6 @@
 # Battle input: picking, box-select, wall lines, the minimap
 
-In a battle the player selects what they click, as it is drawn: a unit's head, raised weapon, rider or wings select it, the front-most of overlapping units wins (flyers over the ground), and a building wins over a unit hidden under its art. A box takes every own unit whose drawn figure it touches. In wall placement, a drag (Shift held, or not) lays a line of segments with a ghost for each, red where one can't stand, and the line's cost by the pointer; Shift keeps placement open. The minimap takes right-click moves (Shift queues), aimed orders and rally points.
+In a battle the player selects what they click, as it is drawn: a unit's head, raised weapon, rider or wings select it, the front-most of overlapping units wins (flyers over the ground), and a building wins over a unit hidden under its art. A box takes every own unit whose drawn figure it touches. In wall placement, a drag (Shift held, or not) lays a line of segments with a ghost for each, red where one can't stand, and the line's cost by the pointer; Shift keeps placement open while it is held; let go after Shift-placing, the placement ends. The minimap takes right-click moves (Shift queues), aimed orders and rally points.
 
 ## Sub-features
 

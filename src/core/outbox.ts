@@ -20,6 +20,8 @@ const CAP = 8192;
 export class Outbox {
   /** Off when nobody draws (headless), and while a replay catches up. */
   on: boolean;
+  /** A view object still recorded while off: a replay's catch-up keeps the terrain (felled trees, yards, paths). */
+  keep = -1;
   private to: number[] = [];
   private names: string[] = [];
   private args: unknown[][] = [];
@@ -41,7 +43,7 @@ export class Outbox {
           made.set(
             name,
             (f = (...a: unknown[]) => {
-              if (!this.on || this.to.length >= CAP) return;
+              if ((!this.on && to !== this.keep) || this.to.length >= CAP) return;
               for (let i = 0; i < a.length; i++) {
                 const v = a[i];
                 if (isXYZ(v)) a[i] = new Vec3(v.x, v.y, v.z);
