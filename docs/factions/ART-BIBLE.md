@@ -314,7 +314,7 @@ The Wellwrought's leftover slots are recast as SupCom sound-alikes (decision 4, 
 - Ashlar's death blast is a ley-white ring.
 
 **Readability rules.**
-- **Team colour:** a **squared enamel plate rimmed in bronze**, on the chest of a wrought and on a plinth's face, plus square hung cloths on big buildings. Never a flowing banner: everything they own is square.
+- **Team colour:** a **squared enamel plate rimmed in bronze**, on the chest of a wrought (on its flank in profile, its back from behind) and on a plinth's face, plus square hung cloths on big buildings; on a wrought, too, an enamelled lip under its pale stone lid and enamel faces under its pauldrons' stone caps. Enamel is the ramp's middle, never the lightest thing on a wrought. Never a flowing banner: everything they own is square.
 - Ley light stays under 165° hue.
 - The verdigris stays desaturated, or it turns to team colour on sides 2–7.
 
