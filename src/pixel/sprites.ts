@@ -86,23 +86,24 @@ function layout(spec: UnitSpriteSpec) {
 /** Sides 2–7 wear side 0's art in their own hue (mw.ts toTeamHue). */
 const extraSide = (team: number) => team >= 2 && team < NEUTRAL;
 
-export function unitFrames(f: Faction, k: UnitKey, team = 0): ReturnType<typeof unitFrames0> {
-  if (!extraSide(team)) return unitFrames0(f, k, team);
-  const key = f + k + team;
+/** `variant` picks a look within one key (an uprooted ancient walks as the tree it was). */
+export function unitFrames(f: Faction, k: UnitKey, team = 0, variant = ''): ReturnType<typeof unitFrames0> {
+  if (!extraSide(team)) return unitFrames0(f, k, team, variant);
+  const key = f + k + team + variant;
   let e = unitPix.get(key);
   if (!e) {
-    const base = unitFrames0(f, k, 0);
+    const base = unitFrames0(f, k, 0, variant);
     e = { frames: base.frames.map((row) => row.map((p) => toTeamHue(p, team))), spec: base.spec };
     unitPix.set(key, e);
   }
   return e;
 }
 
-function unitFrames0(f: Faction, k: UnitKey, team = 0) {
-  const key = f + k + team;
+function unitFrames0(f: Faction, k: UnitKey, team = 0, variant = '') {
+  const key = f + k + team + variant;
   let e = unitPix.get(key);
   if (!e) {
-    const raw = mwUnitFrames(f, k, team);
+    const raw = mwUnitFrames(f, k, team, variant);
     const mw = raw && sealed(raw);
     if (mw) {
       e = { frames: mw.frames, spec: { w: mw.w, h: mw.h, ax: mw.ax, ay: mw.ay, frames: mw.sets } };
@@ -114,10 +115,10 @@ function unitFrames0(f: Faction, k: UnitKey, team = 0) {
   return e;
 }
 
-export function unitSheet(f: Faction, k: UnitKey, team: number): Sheet & { spec: UnitSpriteSpec } {
-  const key = `${f}${k}${team}`;
+export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): Sheet & { spec: UnitSpriteSpec } {
+  const key = `${f}${k}${team}${variant}`;
   let s = unitSheets.get(key);
-  const e = unitFrames(f, k, team);
+  const e = unitFrames(f, k, team, variant);
   if (!s) {
     s = sheetFrom(e.frames, team, e.spec.ax, e.spec.ay);
     unitSheets.set(key, s);
@@ -345,8 +346,8 @@ function dirOf(heading: number) {
   return ((d % 8) + 8) % 8;
 }
 
-export function unitModel(key: UnitKey, faction: Faction, team: number): Model & { sprite: UnitSprite } {
-  const sheet = unitSheet(faction, key, team);
+export function unitModel(key: UnitKey, faction: Faction, team: number, variant = ''): Model & { sprite: UnitSprite } {
+  const sheet = unitSheet(faction, key, team, variant);
   const spec = sheet.spec;
   const lay = layout(spec);
   const root = new THREE.Group();
