@@ -134,7 +134,8 @@ plain, practical, with the real numbers.
 | Right click | Move, attack, raise works on a vein or ley stones, staff works and wells, repair |
 | Command card | Buttons and their hotkeys (shown on each button) |
 | Ctrl + 1-9 / 1-9 | Assign / recall group (tap twice to jump) |
-| WASD, arrows, screen edge, middle drag | Scroll the map |
+| M / S / A / P / H | Move, Stop, Attack, Patrol, Stand Ground |
+| Arrows, screen edge, middle drag | Scroll the map (WASD too, under the WASD camera keys) |
 | Wheel | Zoom |
 | Space | Center on selection |
 | + / - | Game speed |
@@ -149,7 +150,7 @@ staff it: each one inside raises the yield.
 **Aether** is raw magic, drawn by **ley wells** raised on the old **ley stones**. It pays for
 casters, fliers and the stronger upgrades, and casters spend it in battle.
 
-Every soldier eats: each takes one **supply**. Farms feed four. **Villages** feed more and pay
+Every soldier eats: each takes one **supply**. Farms feed four (the Empire's Houses five). **Villages** feed more and pay
 tribute besides: stand soldiers by one, with no enemy near, and it swears fealty to you. Its
 tribute wagons roll to your nearest hall, and the enemy will try to rob them. Monsters guard the
 far villages; kill them first.
