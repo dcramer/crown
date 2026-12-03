@@ -282,7 +282,7 @@ test('the Stealth Boar is sworn at the Altar, and the Altar wants the Boar Pens,
   assert.ok(d.researches?.includes('paladin'));
 });
 
-test('a lost seat stays lost: no Yurt and no Yak, nothing is built (a foe seat a Drudge takes is a Yurt again)', () => {
+test('a lost seat stays lost: no Yurt and no Yak, nothing is built (a foe seat a Drudge takes is no Yurt)', () => {
   const s = scenario();
   const g = s.game,
     p = s.player(G);
@@ -299,14 +299,15 @@ test('a lost seat stays lost: no Yurt and no Yak, nothing is built (a foe seat a
   const at = s.site(G, 'hall', home.x, home.z);
   s.order(G, [w], { type: 'build', key: 'hall', tx: at.tx, tz: at.tz });
   assert.notEqual(w.order.type, 'build');
-  // as in the original: a foe's seat walked into is the Brotherhood's own
+  // a foe's seat walked into stays the hall it was: no Yurt, no sidebar
   const f = s.site(0, 'hall', home.x + 16 * TILE, home.z + 4 * TILE);
   const foeHall = s.building('hall', 0, f.tx, f.tz);
   foeHall.hp = foeHall.maxHp * 0.3;
   s.order(G, [w], { type: 'repair', target: foeHall });
   s.until(() => w.dead, 60, 'the capture');
   s.step(1);
-  assert.ok(g.gnash.seat(G) !== null, 'a Yurt again');
+  assert.ok(s.buildings(G, 'hall').some((b) => !b.dead), 'the taken seat is ours');
+  assert.equal(g.gnash.seat(G), null, 'but no Yurt');
   s.dispose();
 });
 

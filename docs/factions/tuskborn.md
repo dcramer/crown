@@ -54,7 +54,7 @@ The numbers are `GNASH` in `src/core/Gnash.ts` unless a line says otherwise.
 - Drudges raise nothing but blossoms. They repair, and they capture.
 - The Yurt packs into the **Mobile Construction Yak** and sets up anywhere a seat may stand. A Yurt bought from the sidebar rolls out as a Yak.
 
-**A lost seat stays lost.** Only a standing Yurt builds, and only a Yak makes another. Lose every Yurt and Yak and the Brotherhood builds no more, as in C&C. The one way back is a foe's seat walked into by a Drudge: a captured building becomes the Brotherhood's own, so a captured seat is a Yurt.
+**A lost seat stays lost.** Only a standing Yurt builds, and only a Yak makes another. Lose every Yurt and Yak and the Brotherhood builds no more, as in C&C. A foe's seat taken by a Drudge stays the hall it was (it trains what that people train), so it is no Yurt.
 
 **Power.**
 
@@ -76,7 +76,7 @@ Short of power (drawn above made), the Coils and Obelisks fall silent, every que
 
 **The seat's tiers.** The Yurt upgrades in place to the **Raven Tower** and then the **Temple of Gnash**. A powered Raven Tower (and the Temple, which keeps it) sees 10 tiles beyond its own sight: the radar.
 
-**Capture.** A Drudge sent into a foe building below half health takes it, and is spent. The building is the Brotherhood's own people's version, at the health it had.
+**Capture.** A Drudge sent into a foe building below half health takes it, and is spent. The building stays the one it was (the foe people's), now the Brotherhood's, at the health it had.
 
 **The Prophet Ruk** (`oldtusk`, at the seat once the Raven Tower stands). If a Temple of Gnash stands when she falls, she walks back out of it 90 s later, and she can't be trained meanwhile. If no Temple stands, she is simply dead and is trained again like anyone. If the Temple falls while she is away, she has nothing to walk back to.
 

@@ -518,6 +518,7 @@ export class Game {
     p.stats.unitsTrained++;
     this.companies.trained(u, b);
     this.swarm.hatched(u, b);
+    this.gnash.trained(u);
     if (key === 'longbow') longbowTrained(this, p.team);
     this.onUnitTrained?.(p.team, key);
     if (b.rally) {

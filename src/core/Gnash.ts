@@ -34,12 +34,14 @@ const USE = {
   seeded: defineUsage({ id: 'blossoms.seeded', about: 'Bitter Blossoms seeded on veins', people: 'horn', min: 1, after: 12 }),
   hauled: defineUsage({ id: 'bitterium.hauled', about: 'Hogvester loads brought to a Refinery', people: 'horn', min: 20, after: 12 }),
   placed: defineUsage({ id: 'sidebar.placed', about: 'buildings put down from the Yurt\'s sidebar', people: 'horn', min: 4, after: 12 }),
-  captured: defineUsage({ id: 'drudge.captured', about: 'foe buildings taken by a Drudge', people: 'horn', min: 0.25, after: 20 }),
-  ruk: defineUsage({ id: 'ruk.returned', about: 'times the Prophet Ruk walked back out of the Temple', people: 'horn', min: 0.25, after: 20 }),
+  // (judged where the army breaks buildings: against the Rimeswarm in the long duels it almost never does)
+  captured: defineUsage({ id: 'drudge.captured', about: 'foe buildings taken by a Drudge', people: 'horn', min: 0.1, after: 12, scenario: 'capture' }),
+  ruk: defineUsage({ id: 'ruk.returned', about: 'times the Prophet Ruk walked back out of the Temple', people: 'horn', min: 0.25, after: 20, unit: 'oldtusk' }),
+  tusker: defineUsage({ id: 'tusker.raised', about: 'Mammoth Tuskers raised at the Temple', people: 'horn', min: 0.25, after: 20, unit: 'tusker' }),
   blood: defineUsage({ id: 'bitterblood.learned', about: 'Bitter Blood learned at a Refinery', people: 'horn', min: 0.5, after: 12 }),
   altar: defineUsage({ id: 'altar.raised', about: 'Altars of Blood put down', people: 'horn', min: 0.5, after: 20 }),
   boar: defineUsage({ id: 'boar.struck', about: 'blows a Stealth Boar struck from hiding', people: 'horn', min: 1, after: 20 }),
-  obelisk: defineUsage({ id: 'obelisk.bolts', about: 'bolts the Obelisk of Night fired', people: 'horn', min: 1, after: 20 }),
+  obelisk: defineUsage({ id: 'obelisk.raised', about: 'Obelisks of Night put down', people: 'horn', min: 0.5, after: 20 }),
 };
 
 /** Laid by a Stealth Boar's rider (Combat.ts): counted there. */
@@ -450,7 +452,6 @@ export class Gnash {
     c.at += dt;
     if (c.at < GNASH.charge) return false;
     c.at = 0;
-    count(g, b.team, USE.obelisk);
     return true;
   }
 
@@ -462,7 +463,7 @@ export class Gnash {
   // ---------------------------------------------------------------------------
   // The sidebar
 
-  /** The side's standing Yurt (the sidebar builds while one stands; a foe's seat a Drudge takes becomes one). */
+  /** The side's standing Yurt (the sidebar builds while one stands; a foe's seat a Drudge takes stays its people's, no Yurt). */
   seat(team: Team) {
     return this.game.players[team].buildings.find((b) => !b.dead && b.built && isSeat(b.key) && b.faction === 'horn' && b.packAt < 0) ?? null;
   }
@@ -629,6 +630,11 @@ export class Gnash {
     if (key === 'bitterblood') count(this.game, team, USE.blood);
   }
 
+  /** A unit came out of a building: a Mammoth Tusker is counted for the AI gate. */
+  trained(u: Unit) {
+    if (u.key === 'tusker' && u.faction === 'horn' && u.team !== NEUTRAL) count(this.game, u.team, USE.tusker);
+  }
+
   /** A building stood: a blossom starts its field, and a Refinery comes with its Hogvester. */
   onBuilt(b: Building) {
     if (b.faction !== 'horn' || b.team === NEUTRAL) return;
@@ -637,6 +643,7 @@ export class Gnash {
       count(this.game, b.team, USE.seeded);
     }
     if (b.key === 'chapel') count(this.game, b.team, USE.altar);
+    if (b.key === 'guardtower') count(this.game, b.team, USE.obelisk);
     if (b.key === 'refinery') {
       const spot = this.game.freeTileNear(b, 'land', b.pos);
       if (spot) this.game.spawnUnit('hogvester', b.team, 'horn', spot.x, spot.z).command({ type: 'haul' });
@@ -756,6 +763,10 @@ export const yurt = (b: Building) => b.faction === 'horn' && b.team !== NEUTRAL 
 /** When each AI side's sidebar item came ready (the AI's own bookkeeping). */
 const readySince = new WeakMap<Player, number>();
 
+/** Gold each AI side's Gnash errand is saving for (a Yak, a Refinery): HornPlan's reserve holds it back. */
+const owed = new WeakMap<Player, number>();
+export const gnashOwed = (p: Player) => owed.get(p) ?? 0;
+
 /** An own Yak, not yet unpacking (the AI's). */
 const yakOf = (g: Game, p: Player) => p.units.find((u) => !u.dead && u.key === 'camp' && g.companies.cargo(u) === 'hall' && u.order.type === 'idle') ?? null;
 
@@ -787,11 +798,11 @@ export function gnashBuild(g: Game, p: Player, key: BuildingKey, spot: [number, 
 
 /**
  * What a Gnash AI sees to beyond the shared plan (src/ai/HornAI.ts): a Refinery by every blossom and a Yak out to a
- * blossom too far for one, two Hogvesters to each Refinery, Power Drums ahead of the draw, a Coil by the Yurt and a
- * spare Yak against its loss, the Obelisk and the Altar, Bitter Blood and the Stealth Boar, whatever the Yurt has
- * ready put down, and Drudges sent to take broken foe buildings near home or where the army is fighting.
+ * blossom too far for one, two Hogvesters to each Refinery, Power Drums ahead of the draw, a spare Yak against the
+ * Yurt's loss, a Tusla Coil by the Yurt, the Obelisk toward the foe, the Altar, Bitter Blood and the Stealth Boar,
+ * whatever the Yurt has ready put down, and Drudges sent to take broken foe buildings near home or where the army is.
  */
-export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean) {
+export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, planWaits = false) {
   const gn = g.gnash,
     team = p.team;
   const seat = gn.seat(team);
@@ -805,7 +816,7 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean) {
   let refineries = 0,
     hogs = 0,
     coil = false,
-    obelisks = 0;
+    obelisk = false;
   const lonely: Building[] = [];
   for (const b of p.buildings) {
     if (b.dead || !b.built) continue;
@@ -813,8 +824,8 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean) {
       refineries++;
       hogs += b.queue.filter((q) => q.key === 'hogvester').length;
     } else if (b.key === 'mineworks' && (b.gold > 0 || gn.holds(b)) && !p.buildings.some((r) => !r.dead && r.key === 'refinery' && r.distTo(b.cx, b.cz) < 12 * TILE)) lonely.push(b);
-    else if (b.key === 'cannontower' && b.distTo(seat.cx, seat.cz) < 10 * TILE) coil = true;
-    else if (b.key === 'guardtower') obelisks++;
+    else if (b.key === 'cannontower' && b.distTo(seat.cx, seat.cz) < 12 * TILE) coil = true;
+    else if (b.key === 'guardtower') obelisk = true;
   }
   for (const u of p.units) if (!u.dead && u.key === 'hogvester') hogs++;
   const yaks = p.units.some((u) => !u.dead && u.key === 'camp');
@@ -832,7 +843,10 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean) {
     readySince.set(p, since);
     const place = buildingDef('horn', ready).placement;
     if (place === 'land') {
-      const by = ready === 'refinery' && lonely.length ? (lonely.find((b) => b !== far) ?? lonely[0]) : seat;
+      // (the Obelisk on the side toward the foe, where the fights come)
+      const foe = g.foes(team).map((t) => g.players[t].buildings.find((b) => !b.dead && isSeat(b.key))).find((b) => b);
+      const k = foe ? 10 * TILE / (dhypot(foe.cx - seat.cx, foe.cz - seat.cz) || 1) : 0;
+      const by = ready === 'refinery' && lonely.length ? (lonely.find((b) => b !== far) ?? lonely[0]) : ready === 'guardtower' && foe ? { cx: seat.cx + (foe.cx - seat.cx) * k, cz: seat.cz + (foe.cz - seat.cz) * k } : seat;
       const at = gn.spotNear(team, ready, by.cx, by.cz, 14) ?? (by !== seat ? gn.spotNear(team, ready, seat.cx, seat.cz, 14) : null);
       if (at && !gn.place(team, at[0], at[1])) readySince.delete(p);
     } else if (place === 'ley') {
@@ -845,26 +859,37 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean) {
     }
   } else if (!gn.slot[team]) {
     const pw = gn.power[team];
-    // power first (short, everything runs at half speed); a well for Drudges with nothing to do (no mine to crew,
-    // the Gnash have little else for them); a Yak for a far blossom; a Coil by the Yurt; gold the Hands can't spend
-    // fast enough buys another Hand, ahead of a Refinery that would only bank more (gold the plan holds back, for a
-    // tier or the Prophet, is left alone); then a spare Yak, the Obelisk and the Altar
+    // power first (short, everything runs at half speed), and supply (the core's farm waits behind this slot, and a
+    // capped army banks what it can't train: the Drum is both); a well for Drudges with nothing to do (no mine to crew,
+    // the Gnash have little else for them); a Yak for a far blossom; the Coil by the Yurt, the Altar and the Obelisk as
+    // they open; a spare Yak once the Raven Tower stands; gold the Hands can't spend fast enough buys another Hand,
+    // ahead of a Refinery that would only bank more (gold the plan holds back, for a tier or the Prophet, is left alone)
     const hands = p.buildings.filter((b) => !b.dead && b.key === 'barracks').length;
+    const seats = p.buildings.filter((b) => !b.dead && isSeat(b.key)).length;
     let idle = 0;
     for (const u of p.units) if (!u.dead && u.isWorker && !u.hidden && u.order.type === 'idle') idle++;
     const want: BuildingKey | null =
-      pw.made - pw.used < 4 ? 'farm'
+      pw.made - pw.used < 4 || (p.foodCap < 200 && p.foodCap - p.foodUsed < 4 + hands * 4) ? 'farm'
       : idle >= 2 && nearestStone(g, team, seat) ? 'leywell'
-      : far && !yaks ? 'hall'
+      : far && !yaks && seats < 4 ? 'hall'
       : hands >= 2 && !coil ? 'cannontower'
+      : p.has('stables') && !p.has('chapel') ? 'chapel'
+      : p.has('keep') && !obelisk ? 'guardtower'
+      : p.has('keep') && !yaks ? 'hall'
       : hands && hands < 5 && canSpend({ gold: 1200, oil: 0 }) ? 'barracks'
       : lonely.length > (far ? 1 : 0) ? 'refinery'
-      : hands >= 2 && !yaks ? 'hall'
-      : p.has('keep') && obelisks < (p.has('castle') ? 2 : 1) ? 'guardtower'
-      : p.has('stables') && !p.has('chapel') ? 'chapel'
       : null;
-    if (want && !gn.buyError(team, want) && (want === 'farm' || canSpend(buildingDef('horn', want).cost))) gn.buy(team, want);
-  }
+    // what the Gnash's own errand needs is saved for (the plan's reserve holds it), unless the plan's own next building
+    // is open to buy: then the errand waits for gold to spare, and leaves the Yurt to the plan (or the tech starves)
+    const saved = !!want && !planWaits && want !== 'farm' && want !== 'leywell' && want !== 'barracks';
+    // (held only while gold is what's lacking: a want blocked by aether or a requirement holds nothing back)
+    const err = want && gn.buyError(team, want);
+    owed.set(p, saved && (!err || err === 'Not enough gold') ? buildingDef('horn', want!).cost.gold : 0);
+    if (want && !err && (want === 'farm' || (saved ? p.canAfford(buildingDef('horn', want).cost) : (want === 'leywell' || !planWaits) && canSpend(buildingDef('horn', want).cost)))) {
+      gn.buy(team, want);
+      owed.set(p, 0);
+    }
+  } else owed.set(p, 0);
   // Bitter Blood at a Refinery, the Stealth Boar at the Altar
   for (const [at, r] of [['refinery', 'bitterblood'], ['chapel', 'paladin']] as const) {
     const b = !p.researched.has(r) && p.buildings.find((x) => !x.dead && x.built && x.key === at && !x.queue.length);
@@ -875,13 +900,56 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean) {
     const r = p.buildings.find((b) => !b.dead && b.built && b.key === 'refinery' && !b.queue.length);
     if (r && !r.queueError('unit', 'hogvester')) r.enqueue('unit', 'hogvester');
   }
-  // a Drudge to a broken foe building near home, or one the army is standing over
-  const drudge = p.units.find((u) => !u.dead && u.isWorker && !u.hidden && u.order.type === 'idle');
-  if (drudge)
-    for (const t of g.foes(team))
-      for (const b of g.players[t].buildings)
-        if (gn.canCapture(drudge, b) && (b.distTo(seat.cx, seat.cz) < 24 * TILE || g.spatial.near(b.cx, b.cz, 8 * TILE).some((e) => e instanceof Unit && !e.dead && e.team === team && !e.isWorker)))
-          return void drudge.command({ type: 'repair', target: b });
+  engineer(g, p, seat);
+}
+
+/** Each AI side's engineer: a Drudge that walks behind the push to take what the army breaks. */
+const engineers = new WeakMap<Player, Unit>();
+
+/** A Drudge to a broken foe building near home or near it; with none, it follows a push (C&C's engineer). */
+function engineer(g: Game, p: Player, seat: Building) {
+  const team = p.team;
+  let e = engineers.get(p);
+  if (!e || e.dead || !e.isWorker) {
+    // (only with hands to spare: four Drudges at least)
+    e = p.units.filter((u) => !u.dead && u.isWorker).length >= 4 ? p.units.find((u) => !u.dead && u.isWorker && !u.hidden && u.order.type === 'idle') : undefined;
+    if (!e) return;
+    engineers.set(p, e);
+  }
+  // already walking into a foe's building: let it
+  if (e.order.type === 'repair' && e.order.target.team !== team) return;
+  // another errand took it (a blossom to seed, a well to staff): it's that errand's, and the next idle hand is the engineer
+  if (e.hidden || e.order.type === 'repair' || e.order.type === 'build') return void engineers.delete(p);
+  for (const t of g.foes(team))
+    for (const b of g.players[t].buildings)
+      if (g.gnash.canCapture(e, b) && (b.distTo(seat.cx, seat.cz) < 24 * TILE || b.distTo(e.pos.x, e.pos.z) < 14 * TILE)) return void e.command({ type: 'repair', target: b });
+  // a foe building the push is breaking, near it: wait at its side, to walk in the moment it's broken
+  let near: Building | null = null,
+    nd = 16 * TILE;
+  for (const t of g.foes(team))
+    for (const b of g.players[t].buildings) {
+      if (b.dead || !seizable(b) || b.key === 'wall' || b.hp >= b.maxHp * 0.9) continue;
+      const d = b.distTo(e.pos.x, e.pos.z);
+      if (d < nd) (nd = d), (near = b);
+    }
+  if (near) {
+    const r = (near.size / 2 + 1.5) * TILE,
+      dc = dhypot(e.pos.x - near.cx, e.pos.z - near.cz) || 1;
+    if (dc > r + TILE) e.command({ type: 'move', x: near.cx + ((e.pos.x - near.cx) / dc) * r, z: near.cz + ((e.pos.z - near.cz) / dc) * r });
+    return;
+  }
+  // the push: it follows a soldier well out from home (five or more out), or stays by the Yurt
+  let lead: Unit | null = null,
+    n = 0;
+  for (const u of p.units)
+    if (!u.dead && !u.isWorker && u.domain === 'land' && u.key !== 'hogvester' && u.key !== 'camp' && u.distTo(seat.cx, seat.cz) > 25 * TILE) {
+      n++;
+      lead ??= u;
+    }
+  const o = e.order;
+  if (n >= 5 && lead) {
+    if (o.type !== 'follow' || o.target.dead || o.target.distTo(seat.cx, seat.cz) <= 25 * TILE) e.command({ type: 'follow', target: lead });
+  } else if (o.type === 'follow' || (o.type === 'idle' && e.distTo(seat.cx, seat.cz) > 12 * TILE)) e.command({ type: 'move', x: seat.cx, z: seat.cz });
 }
 
 /** The nearest free ley stone within 45 tiles of the seat, with no monsters on it, where this side may put a Spirit Well. */

@@ -18,7 +18,7 @@ it. Grandmother Ruk Ninewinters, the Old Tusk, walked into the first field baref
 other side as **the Prophet Ruk**. The clans have followed her since, as one **Brotherhood**.
 
 - **Bitterium** is planted, not mined. A Drudge seeds a **Bitter Blossom** in a gold vein, and the vein pours out as
-  crystal on the ground around it, a quarter richer than it went in. A dry blossom keeps growing a little, forever.
+  crystal on the ground around it, a quarter richer than it went in, and grows back what is cut until the vein is drunk dry.
   It hurts anyone standing in it; the Brotherhood less, and those who drink **Bitter Blood** not at all.
 - **Hogvesters** (a war-boar dragging an iron sledge) fill up in the fields and haul it to the **Bitterium
   Refinery**. Raiders hunt them. The boars know, and are rude about it.

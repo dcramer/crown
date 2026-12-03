@@ -2,15 +2,15 @@
  * How a good player plays the Brotherhood of the Gnash (docs/AI.md, docs/factions/tuskborn.md; a Command &
  * Conquer homage): Bitter Blossoms seeded and Hogvesters hauling to Refineries (gnashThink, src/core/Gnash.ts),
  * buildings bought at the Construction Yurt, raids that never stop and pushes that go as a warband. The Old Tusk
- * drums in the thick of it; the Great Tusker leads the late pushes. (Night belongs to the Night Elms alone.)
+ * drums in the thick of it; the Mammoth Tusker, saved for once the Temple stands, leads the late pushes. (Night belongs to the Night Elms alone.)
  */
-import { SPELLS, type BuildingKey, type UnitKey } from '../core/defs';
+import { buildingDef, SPELLS, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { TILE } from '../world/GameMap';
 import { Plan } from './People';
-import { gnashThink } from '../core/Gnash';
+import { gnashOwed, gnashThink } from '../core/Gnash';
 
 export class HornPlan extends Plan {
   override opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1]];
@@ -36,7 +36,13 @@ export class HornPlan extends Plan {
   }
 
   override reserve() {
-    return this.tuskDue() ? 900 : 0;
+    // (and what the Gnash's own errand saves for: a Yak, a Refinery; gnashThink)
+    // (and the Mammoth Tusker once the Temple stands: 2400 never piles up while the army spends as it comes)
+    return (this.tuskDue() ? 900 : 0) + (this.tuskerDue() ? 2400 : 0) + gnashOwed(this.p);
+  }
+  private tuskerDue() {
+    // (after the Stealth Boars' oath: the saving would starve it)
+    return this.p.has('castle') && this.p.researched.has('paladin') && !this.count('tusker');
   }
   private tuskDue() {
     return this.p.has('keep') && !this.count('oldtusk') && this.g.time - this.tuskFell > 240;
@@ -47,10 +53,12 @@ export class HornPlan extends Plan {
 
   override think(spells: boolean) {
     const p = this.p;
-    gnashThink(this.g, p, (c) => this.core.canSpend(c));
+    // (the opening and the first tech, the Bloodforge and the Boar Pens, go first at the Yurt once they can be bought)
+    const waits = [...this.opening, ...this.tech.slice(0, 2)].some(([k, n]) => p.meets(buildingDef('horn', k).requires) && p.buildings.filter((b) => !b.dead && b.key === k).length < n);
+    gnashThink(this.g, p, (c) => this.core.canSpend(c), waits);
     if (this.tuskDue() && p.gold >= 900 && p.oil >= 100) this.train('oldtusk');
     // the Great Tusker once the Citadel stands and the stores can carry it
-    if (p.has('castle') && p.gold >= 2600 && p.oil >= 420 && !this.count('tusker')) this.train('tusker');
+    if (this.tuskerDue() && p.gold >= 2400 && p.oil >= 400) this.train('tusker');
     if (spells) {
       this.drum();
       this.castShared();

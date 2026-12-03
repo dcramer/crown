@@ -62,10 +62,10 @@ export const SCENARIOS: Scenario[] = [
   { name: 'duel', about: 'AI against AI on the Vale', seats: [null, null], outcome: null },
   {
     name: 'long',
-    about: 'every people played 22 minutes against another AI (three duels seat all six): a bank, a cap or idling that only shows late fails here',
+    about: 'every people played 22 minutes against another AI, twice (six duels, each people once on either seat): a bank, a cap or idling that only shows late fails here, and a rare late counter is judged over two games',
     seats: [null, null],
     peoples: (i, seat) => ALL_FACTIONS[(i + seat * 3) % ALL_FACTIONS.length],
-    quick: { games: 3, max: 22 },
+    quick: { games: 6, max: 22 },
     outcome: null,
   },
   {
@@ -77,6 +77,14 @@ export const SCENARIOS: Scenario[] = [
     quick: { games: 5, max: 9 + WONDER.hold / 60 + 1 },
     // it gates the response (ai.wonderRaze: the AI turns everything on it); whether an even army breaks a defended
     // Empire within the clock is balance, the Wonder's hold time to tune. tests/wonder-ai proves the razing itself.
+    outcome: null,
+  },
+  {
+    name: 'capture',
+    about: 'the Gnash press a turtle behind six towers: a Drudge must walk into one the army has broken (drudge.captured; a capture needs a push that breaks a building, about one game in two by minute 18; its games also count toward the Gnash\'s late counters)',
+    seats: ['wall', null],
+    peoples: (_i, seat) => (seat === 0 ? 'crown' : 'horn'),
+    quick: { games: 8, max: 22 },
     outcome: null,
   },
   { name: 'turtle', about: 'a turtle behind six towers that never attacks: the AI must keep pressing it', seats: ['turtle', null], outcome: notBeaten },

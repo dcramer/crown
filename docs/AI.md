@@ -15,7 +15,7 @@ Every behaviour below is measured in the sim, headless and in Node, so a change 
 | The idle report on any pairing or map | `node tools/balance.mjs --fa crown,horn --games 24 --idle [--map winter] [--trace]` |
 | The scenario sims, judged against the targets | `node tools/ai-report.mjs [--scenario turtle,rush] [--games 6] [--max 30] [--timeline --json out.json]` |
 | A map feature's usage counter on its own map | `node tools/ai-report.mjs --scenario duel --map winter --games 4 --max 20` (`2v2` for a four-seat map, `3v3` for the Mirefields) |
-| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle, rush, the 2v2 and the free-for-all, two 12-minute games each, plus `long`: every people for 22 minutes, so a bank or a cap that only shows late fails, and `wonder`: five games against a standing Wonder). After the verdicts it judges every usage counter (docs/BALANCE.md): one under its floor fails, and so does one whose floor is 0, which judges nothing. It also lists every champion and ultimate a people can raise that no counter names (`defineUsage({ …, unit })`), so a new one doesn't go unmeasured. |
+| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle, rush, the 2v2 and the free-for-all, two 12-minute games each, plus `long`: every people twice for 22 minutes, so a bank or a cap that only shows late fails, and `wonder`: five games against a standing Wonder). After the verdicts it judges every usage counter (docs/BALANCE.md): one under its floor fails, and so does one whose floor is 0, which judges nothing. A counter is a mean over every AI side-game long enough for it (its `after`), all scenarios pooled, and one side-game judges nothing: a rare late counter (a champion's return) is judged over a people's two `long` games. It also lists every champion and ultimate a people can raise that no counter names (`defineUsage({ …, unit })`), so a new one doesn't go unmeasured. |
 | Watch any scenario game in the browser, at speed | `/?watch=<scenario>&i=<game>&seed0=100&speed=4` on any server, e.g. `npx vite --port 5201`, then `http://localhost:5201/?watch=rush&i=1` |
 | Every pairing on every map, with confidence and the idle report | `node tools/matrix.mjs` (docs/BALANCE.md) |
 
@@ -45,7 +45,7 @@ Every behaviour below is measured in the sim, headless and in Node, so a change 
 | Scenario | The opponent | The AI must |
 |---|---|---|
 | `duel` | another AI, on the Vale | not idle |
-| `long` | another AI, 22 minutes; three duels seat all six peoples | not idle, and no bank: the Council (Wellwrought) included, now that it can refine |
+| `long` | another AI, 22 minutes; six duels seat each people twice, once on either side | not idle, and no bank: the Council (Wellwrought) included, now that it can refine |
 | `wonder` | another AI, on the Vale; the Empire is given a standing Wonder at minute 9, its clock running | not idle, and turn on it: `ai.wonderRaze` (judged only here) |
 | `turtle` | a scripted turtle behind six towers that never attacks | not idle, and not lose |
 | `wall` | a turtle that walls in its base, home vein included | not idle, and not lose |
