@@ -32,7 +32,7 @@ import { applyCommand, type Command } from './Commands';
 import { shademeld } from './Wild';
 import { Elms } from './Elms';
 import { drawGold, veinGolds } from './Veins';
-import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
+import { MARK2, canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
 import { relicHash, relicIncome, relicsTick, seedRelics } from './Relics';
 import { wonderAllowed, wonderHash, wonderStood, wonderWinner } from './Wonder';
 import { Flow } from './Flow';
@@ -450,6 +450,7 @@ export class Game {
           bg += (cy.gold ?? 0) * n;
           a += (cy.oil ?? 0) * n * ley;
         }
+        if (b.mark2) bg *= MARK2.yield;
         // what a works pays comes out of its vein, until the vein is spent
         g += drawGold(this, b, bg, step);
       }
@@ -532,7 +533,7 @@ export class Game {
     }
     for (const ai of this.ais) if (ai.player === p) ai.onTrained(u);
     // Rimelings hatch two to a larva
-    if (twin && p.faction === 'rime' && key === 'melee') this.spawnTrained(b, key, false);
+    if (twin) for (let i = 1; i < (unitDef(p.faction, key).hatch ?? 1); i++) this.spawnTrained(b, key, false);
   }
 
   /** Re-link wall segments around a tile. */
@@ -730,7 +731,7 @@ export class Game {
   }
 
   /** `lit`: how far a foe's lantern is noticed after dark (a soldier's full daytime sight); defaults to `range`. */
-  findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean, lit = range): Entity | null {
+  findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean, lit = range, only?: (e: Entity) => boolean): Entity | null {
     let best: Entity | null = null,
       bs = 1e9;
     // a shooter picks off archers and casters; melee holds the line and fights whoever is fighting it
@@ -741,7 +742,7 @@ export class Game {
       // neutral things (sheep, sites) are left alone; monsters and their lairs are everyone's foe
       if (this.allied(e.team, a.team) || (e.team === NEUTRAL && !this.isMonster(e)) || !this.targetable(e)) continue;
       const air = e instanceof Unit && e.domain === 'air';
-      if (air ? !hitsAir : !hitsGround) continue;
+      if ((air ? !hitsAir : !hitsGround) || (only && !only(e))) continue;
       if (this.veiled(e) && !this.detected(e, a.team)) continue;
       if (this.rime.veiled(a, e)) continue;
       // nobody raises a hand to a Herald, which looks like one of their own, until it is caught at its deed

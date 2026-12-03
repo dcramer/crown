@@ -5,6 +5,7 @@ import { unitDef } from '../src/core/defs';
 import { CONTRACTS, ZERO } from '../src/core/Company';
 import { Building } from '../src/entities/Building';
 import { TILE } from '../src/world/GameMap';
+import { usageOf } from '../src/core/usage';
 
 /** The Company of Zeroes against the Lionguard, gold to spare. */
 function company() {
@@ -211,5 +212,124 @@ test('a kill pays bounty and Renown; a squad shares its kills, and every man wea
   assert.ok(co.renown[0] > r0);
   assert.equal(sq.rank, 1);
   for (const m of sq.men) assert.equal(m.rank, 1);
+  s.dispose();
+});
+
+// ---------------------------------------------------------------------------
+// The rest of the roster (stage 2)
+
+/** A vein no camp reaches (the foe's home vein is under its works). */
+function farVein(s: ReturnType<typeof company>['s']) {
+  const halls = s.game.entities.filter((e): e is Building => e instanceof Building && !e.dead && !!e.def.seat);
+  return s.game.entities.find((e): e is Building => e instanceof Building && !e.dead && !e.removed && e.key === 'goldmine' && e.gold > 0 && halls.every((h) => e.distTo(h.cx, h.cz) > (ZERO.link + 4) * TILE))!;
+}
+
+test('Outriders stake a site in a fraction of the time', () => {
+  const { s, co } = company();
+  const vein = farVein(s);
+  squad(s, 'cavalry' as 'melee', 0, vein.cx + vein.size * TILE, vein.cz);
+  const t = s.until(() => !!co.stakeOn(vein, 0), ZERO.plant, 'the stake');
+  assert.ok(t <= ZERO.plant / ZERO.ride + 2, `staked in ${t} s`);
+  s.dispose();
+});
+
+test('the Powder Cart lays a barrage past its range, after it unlimbers; then it reloads', () => {
+  const { s, hq, co } = company();
+  const cart = s.spawn('siege', 0, hq.cx + 20, hq.cz);
+  const foe = s.spawn('melee', 1, hq.cx + 20 + 12 * TILE, hq.cz);
+  foe.rootedUntil = 1e9;
+  assert.ok(s.issue(0, { k: 'barrage', u: [cart.id], x: hq.cx + 20 + 30 * TILE, z: hq.cz }), 'out of reach');
+  assert.equal(s.issue(0, { k: 'barrage', u: [cart.id], x: foe.pos.x, z: foe.pos.z }), null);
+  const hp = foe.hp;
+  s.step(ZERO.barrage.set - 0.5);
+  assert.equal(foe.hp, hp, 'unlimbering first');
+  s.step(3);
+  assert.ok(foe.dead || foe.hp < hp, 'the shells fell');
+  assert.ok(s.issue(0, { k: 'barrage', u: [cart.id], x: foe.pos.x, z: foe.pos.z }), 'reloading');
+  assert.ok(co.reload(cart) > 0);
+  s.dispose();
+});
+
+test('a squad beside a Tallyman buys back its men there, far from the camp', () => {
+  const { s, hq } = company();
+  for (const dz of [-14, 14]) {
+    const c = s.site(0, 'farm', hq.cx - 14, hq.cz + dz);
+    s.building('farm', 0, c.tx, c.tz);
+  }
+  const sq = squad(s, 'melee', 0, hq.cx + 70, hq.cz + 40);
+  s.spawn('caster', 0, hq.cx + 70, hq.cz + 42);
+  s.step(0.5);
+  sq.men[0].damage(1000, null);
+  s.until(() => sq.men.length === 4, ZERO.reinforce.every + 3, 'the man bought back');
+  s.dispose();
+});
+
+test('the Hired Drake strafes: its blows suppress infantry', () => {
+  const { s, hq, co } = company();
+  const drake = s.spawn('air', 0, hq.cx + 20, hq.cz);
+  const foe = s.spawn('ranged', 1, hq.cx + 30, hq.cz);
+  co.taken(foe, 1, drake);
+  assert.ok(co.suppressed(foe));
+  s.dispose();
+});
+
+test('the Petardier lights a petard on a building and runs; it goes off after the fuse', () => {
+  const { s, hq, co } = company();
+  const foeHall = s.buildings(1).find((b) => b.def.seat)!;
+  const pet = s.spawn('sapper', 0, foeHall.cx + (foeHall.size / 2 + 1.5) * TILE, foeHall.cz);
+  s.order(0, [pet], { type: 'attack', target: foeHall });
+  const hp = foeHall.hp;
+  s.until(() => co.retreating(pet), 10, 'lit and running');
+  assert.equal(foeHall.hp >= hp - 60, true, 'not yet (only arrows, if any)');
+  s.step(ZERO.petard.fuse + 0.5);
+  assert.ok(foeHall.hp < hp - 300, `the petard went off (${hp} → ${foeHall.hp})`);
+  void hq;
+  s.dispose();
+});
+
+test('a Spyglass Balloon over a linked stake makes it an observation post that pays more', () => {
+  const { s, co } = company();
+  const stake = co.stakes.find((x) => x.team === 0)!;
+  s.step(1.2);
+  const plain = co.income(0, 1).gold;
+  s.spawn('scout', 0, stake.x, stake.z + 2 * TILE);
+  s.step(1.2);
+  assert.ok(stake.spotted);
+  const spotted = co.income(0, 1).gold;
+  assert.ok(Math.abs(spotted - plain * ZERO.spot.pay) < 0.01, `${plain} → ${spotted}`);
+  s.dispose();
+});
+
+test('the Lairbreaker Contract hires the brood, and its call-in brings a troll and wargs', () => {
+  const { s, p, hq, co } = company();
+  const c = s.site(0, 'keep', hq.cx + 30, hq.cz + 10);
+  s.building('keep', 0, c.tx, c.tz);
+  assert.ok(!p.researched.has('brood'));
+  assert.equal(s.issue(0, { k: 'contract', c: 'lairbreaker' }), null);
+  assert.ok(p.researched.has('brood'), 'trolls and wargs for hire');
+  co.earn(0, CONTRACTS.lairbreaker.renown * 2);
+  assert.equal(s.issue(0, { k: 'callin', x: hq.cx + 40, z: hq.cz + 40 }), null);
+  s.step(CONTRACTS.lairbreaker.warn + 1);
+  assert.ok(s.units(0, 'troll').length >= 1 && s.units(0, 'warg').length >= 1);
+  s.dispose();
+});
+
+test('a stake on a vein run dry comes down once, with one notice, and pays nothing after', () => {
+  const { s, co } = company();
+  const stake = co.stakes.find((x) => x.team === 0 && x.kind === 'vein')!;
+  const said: string[] = [];
+  const notify = s.game.notify.bind(s.game);
+  s.game.notify = (team, text, kind) => {
+    if (team === 0) said.push(text);
+    notify(team, text, kind);
+  };
+  stake.site.gold = 5;
+  s.step(3);
+  assert.ok(!co.stakes.includes(stake), 'the stake is down');
+  assert.equal(said.filter((t) => /run dry/.test(t)).length, 1, 'one notice');
+  const before = usageOf(s.game, 0, 'coin', undefined)['stakes.paid'];
+  s.step(5);
+  assert.equal(usageOf(s.game, 0, 'coin', undefined)['stakes.paid'], before, 'no stake-minutes counted for it');
+  assert.equal(said.filter((t) => /run dry/.test(t)).length, 1, 'still one notice');
   s.dispose();
 });

@@ -64,6 +64,10 @@ export type Command =
   /** The Company of Zeroes: these squads fall back home (Retreat); a Contract is signed for the game (Company.ts). */
   | { k: 'retreat'; u: number[] }
   | { k: 'contract'; c: ContractKey }
+  /** The Company of Zeroes: these Powder Carts lay a barrage on (x,z) (Company.ts). */
+  | { k: 'barrage'; u: number[]; x: number; z: number }
+  /** The Company of Zeroes: hold the side's reinforcements (1), or buy them again (0) (Company.ts). */
+  | { k: 'hold'; on: 0 | 1 }
   | { k: 'unpack'; u: number[]; tx: number; tz: number }
   /** The Gnash: buy a building at the Construction Yurt `b` (no key: cancel it), and put the finished one down (Gnash.ts). */
   | { k: 'yurt'; b: number; key?: BuildingKey }
@@ -121,6 +125,8 @@ const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
   callin: at,
   retreat: (c) => ints(c.u),
   contract: (c) => key(CONTRACTS)(c.c),
+  barrage: (c) => ints(c.u) && at(c),
+  hold: (c) => flag(c.on),
   unpack: (c) => ints(c.u) && int(c.tx) && int(c.tz),
   yurt: (c) => int(c.b) && opt(key(BUILDINGS))(c.key),
   place: (c) => int(c.tx) && int(c.tz),
@@ -317,6 +323,10 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return g.companies.company.retreat(team, units(c.u));
     case 'contract':
       return g.companies.company.sign(team, c.c);
+    case 'barrage':
+      return g.companies.company.barrage(team, units(c.u), c.x, c.z);
+    case 'hold':
+      return g.companies.company.setHold(team, !!c.on);
     case 'pack': {
       const b = own(c.b, Building);
       return b ? g.companies.pack(b) : null;
