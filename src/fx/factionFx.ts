@@ -23,9 +23,6 @@ export const DEATH_FRAMES = 6;
 /** Row 6: the ping salute, a hand that comes up to the brow without much conviction and sags. */
 export const SALUTE_ROW = 6;
 export const SALUTE_FRAMES = 6;
-/** Row 7: a Wardstone's dome taking a blow, a patch of hex light that opens out and fades. */
-export const HEX_ROW = 7;
-export const HEX_FRAMES = 5;
 
 // palettes: muted at the rim, saturated only at the heart (docs/ART-DIRECTION.md: magic, fire, blood)
 const HOLY = { white: 0xfffbe6, hi: 0xfff0b8, mid: 0xecc860, lo: 0xb8902e, rim: 0x7a5c1e };
@@ -329,28 +326,6 @@ function salute(p: Pix, ox: number, oy: number, deg: number, lift: number) {
   p.blit(q, ox, oy);
 }
 
-/** One small hexagon outline (5 wide, 5 tall) centred on (cx, cy). */
-function hex(p: Pix, cx: number, cy: number, c: number) {
-  for (const [dx, dy] of [[-1, -2], [0, -2], [1, -2], [-2, -1], [2, -1], [-2, 0], [2, 0], [-2, 1], [2, 1], [-1, 2], [0, 2], [1, 2]]) p.set(cx + dx, cy + dy, c);
-}
-/** Frame `f` of the dome's hex flare: the struck cell, then its six neighbours, then embers of light. */
-function hexes(p: Pix, ox: number, oy: number, f: number) {
-  const cx = ox + 12,
-    cy = oy + 12;
-  const ring: [number, number][] = [[4, 0], [-4, 0], [2, -4], [-2, -4], [2, 4], [-2, 4]];
-  if (f === 0) {
-    hex(p, cx, cy, HOLY.white);
-    p.set(cx, cy, HOLY.hi);
-  } else if (f === 1) {
-    hex(p, cx, cy, HOLY.hi);
-    for (const [dx, dy] of ring) hex(p, cx + dx, cy + dy, HOLY.mid);
-  } else if (f === 2) {
-    hex(p, cx, cy, HOLY.lo);
-    for (const [dx, dy] of ring) hex(p, cx + dx, cy + dy, HOLY.hi);
-  } else if (f === 3) for (const [dx, dy] of ring) hex(p, cx + dx, cy + dy, HOLY.lo);
-  else for (const [dx, dy] of ring) p.set(cx + dx, cy + dy - 2, HOLY.rim);
-}
-
 let atlasTex: THREE.Texture | null = null;
 function atlas() {
   if (atlasTex) return atlasTex;
@@ -360,8 +335,6 @@ function atlas() {
     impacts[f].forEach((draw, i) => draw(out, i * C, r * C));
     deaths[f].forEach((draw, i) => draw(out, i * C, (DEATH_ROW + r) * C));
   }
-  // the ward's hex shimmer
-  for (let f = 0; f < HEX_FRAMES; f++) hexes(out, f * C, HEX_ROW * C, f);
   // the salute: forearm and flat hand over the soldier's head, rising to the brow, then sagging
   [-80, -55, -28, -38, -58, -82].forEach((deg, i) => salute(out, i * C, SALUTE_ROW * C, deg, i === 2 ? 2 : i === 3 ? 1 : 0));
   const t = new THREE.CanvasTexture(out.toCanvas());

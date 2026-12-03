@@ -55,23 +55,26 @@ Stand-ins (stage 1):
 
 ## The Supreme Council (`well`)
 
-Stand-ins (stage 1):
-- **Ward Generator** (`wardstone`): the Lionguard's Wardstone, recoloured by the Council's building rules if at all. Wants a shield dome generator.
-- **Galvanic Colossus**: the Colossus of Saint Oswy, cathedral stone. Wants verdigris bronze with a ley core.
-- **Mass Exactor** (`mineworks`): the Sluice Works. A Mark II looks the same as a Mark I; it wants a taller, busier works.
-- **The recast bots** (2026-12-02), each still the Wellwrought sprite it replaced:
-  - **Lobber** (`ranged`, the Spout's): wants a squat bot with a mortar on its back; its shells fly as boulders today.
-  - **Mangoose** (`cavalry`, the Strider's): wants a fast two-legged runner with a crank-fed bolt-thrower.
-  - **Parcival** (`siege`, the Ley Lance's): wants a tall armoured bot with a ley cannon, the biggest of the three tiers.
-  - **Parishield** (`caster`, the Undrunk's): wants a wrought carrying a bronze ward ring, an Undrunk's light at its heart.
-  - **Torcher** (`air`, the Kite Engine's): wants a bomber kite dropping burning aether.
-  - **Humming Kite** (`scout`, the Sounding Kite's) and **Fire Beadle** (`sapper`, the Burst Cistern's: wants a bronze beetle).
-  - **Walker Gantry** (`stables`, the Strider Gantry's).
-- **Ingeneer**, **Mech Mason**, **Fat Golem**: the Tender, Pier Guard and Cistern Golem. The Fat Golem is a walking factory now: it wants a hatch in its belly a unit steps out of, and a glow while it builds (today a unit just appears beside it).
-- **Supreme Councillor Ashlar** (`councillor`): Councillor Ashlar's figure. Wants **an armoured command suit** with Ashlar as its pilot (the user's call, 2026-12-02; ART-BIBLE §4): a walking block of limestone and bronze a size step over the Mech Mason, a ley core in the chest, a build lens on one arm and the Sluice Lance on the other, Ashlar in an open cockpit or behind a slot. Her shattering wants a blast of stone and aether, and her grid going dark wants every building's lights out at once (the off-grid mark only, today).
-- **Effects:** build beams from each assisting Ingeneer (aether motes today: `Effects.buildBeams`); the Ward Generator's dome popping and refilling (the Wardstone's flare today); the Colossus's tractor claws lifting a foe and crushing it (an aether burst where it dies today).
+Production pass landed 2026-12-02 (before/after sheets, battles and proportions in `docs/art/production/council/`):
+- **The roster:** all twelve wrought are drawn new on the bible's kit (`src/pixel/councilKit.ts`, `councilUnits.ts`). They are faceless stone blocks with a slot of ley light, and the Ingeneer has a beam lens and a stone tool block. Ashlar's suit is a size step over the Mason, with her in the cockpit. The Colossus has its tractor claws.
+- **The works:** they use the bible's stone, verdigris and ley (`hero/well.ts`), with square hung cloths for team colour.
+  - New: the Ward Generator; the Mass Exactor with a Mark II variant (`links`, from `Building.mark2`); the Colossus's scaffold; the Wellhouse Mark III's ring and core.
+  - The Wrighting Floor, Walker Gantry, Kite Loft and Golem Pit show the wrought they raise.
+  - The Cloister's obelisk is now an upright ring with a ley core in it, the Lodge's flooded door is fixed, and the Spillgate no longer leaks.
+  - Their ley glows after dusk (`lighting.ts` `LEY_GLOW`).
+- **Effects:** both are instanced, one batch each.
+  - Build beams: `src/fx/Beams.ts`, a line from the lens to the work with a sweeping head.
+  - The Ward Generator's dome: `src/fx/Wards.ts`, an outlined hemisphere solved per pixel. It ripples where hit, refills from the ring up and pops in shards.
+
+Still to do:
+- **Night light:** the night light map has one warm channel (`render/Sky.ts`), so Council works and wrought throw orange torchlight pools, not sea-green ones.
+- **Overcharge:** it doesn't flare the slots. Units have no emissive in `unitBatch`, so a slot can't glow on its own at night either.
+- **Ashlar:** her death blast (a ley-white ring) is not drawn, and neither is the whole grid's lights going out at once when hers goes dark.
+- **Fat Golem:** its belly hatch is drawn, but nothing animates a unit stepping out.
+- **Colossus:** the tractor claws don't lift a foe; that is still an aether burst where it dies.
+- **Mangoose:** reads as a runner now but is still the weakest silhouette, and its body sinks into the Walker Gantry's stone at 1×.
 - **Top bar:** Mass and Energy icons (the gold and aether icons today); the Wonder clock's icon (a quick SVG in `topbar.ts`).
-- BASELINE has the Wellwrought arcane, aviary, mill and tower failing both reviewers.
+- **War table:** no strategic-zoom type icons yet.
 
 ## The Brotherhood of the Gnash (`horn`)
 

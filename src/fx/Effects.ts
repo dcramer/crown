@@ -7,9 +7,9 @@ import { eelRipple, eelStrike } from '../pixel/eel';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeSmokeSprite } from '../render/textures';
 import { patchFog } from '../render/FogView';
-import { TILE, type GameMap } from '../world/GameMap';
+import type { GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
-import { BUILDINGS, type Faction, type Make } from '../core/defs';
+import type { Faction, Make } from '../core/defs';
 
 /** A people's light; no one's beasts strike and bleed in the Gnash's colours, as they always have. */
 const fxOf = (f: Make): Faction => (f === 'neutral' ? 'horn' : f);
@@ -17,10 +17,11 @@ import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
 import { Brood } from './Brood';
 import { SwarmFx } from './SwarmFx';
-import { Wards, wardRadius } from './Wards';
+import { Wards } from './Wards';
+import { Beams } from './Beams';
 import { CrystalOverlay } from '../render/CrystalOverlay';
 import type { Game } from '../core/Game';
-import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, HEX_FRAMES, HEX_ROW, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
+import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
   light: THREE.PointLight;
@@ -206,6 +207,7 @@ export class Effects {
   private brood: Brood;
   private swarm: SwarmFx;
   private wards: Wards;
+  private beams: Beams;
   private crystal: CrystalOverlay | null = null;
   private bolts: { core: THREE.Line; aura: THREE.Group; t: number; rejag: number }[] = [];
   /** Each bolt's ends (from xyz, to xyz), so it can be re-jagged while it lives. */
@@ -247,6 +249,7 @@ export class Effects {
     this.brood = new Brood(scene);
     this.swarm = new SwarmFx(scene, this.glow, this.smoke);
     this.wards = new Wards(scene);
+    this.beams = new Beams(scene);
     const auraMat = new THREE.LineBasicMaterial({ color: 0x8a5ae0, transparent: true, depthTest: false, depthWrite: false });
     for (let i = 0; i < BOLTS; i++) {
       const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(BOLT_PTS * 3), 3));
@@ -524,40 +527,14 @@ export class Effects {
     this.wards.update(g, dt);
     // the Gnash's Bitterium fields (Gnash.ts), built the first time a side has one
     if (g.gnash.active) (this.crystal ??= new CrystalOverlay(this.scene)).refresh(g.gnash.crystal, g.gnash.version, g.time);
-    this.buildBeams(g, dt);
+    this.beams.update(g);
   }
 
-  /**
-   * The Supreme Council's build beams (a placeholder, docs/factions/ART-TODO.md): a thin trail of aether motes from
-   * each Ingeneer working a site from beside it to the site. View only: it reads orders and positions.
-   */
-  private buildBeams(g: Game, dt: number) {
-    if (!dt) return;
-    for (const p of g.players) {
-      if (p.faction !== 'well') continue;
-      for (const u of p.units) {
-        if (u.dead || u.hidden || u.order.type !== 'build' || !g.isVisible(u) || Math.random() > dt * 8) continue;
-        const o = u.order;
-        const size = BUILDINGS[o.key].size;
-        const x = (o.tx + size / 2) * TILE,
-          z = (o.tz + size / 2) * TILE;
-        if (Math.hypot(x - u.pos.x, z - u.pos.z) > (size / 2 + 2) * TILE) continue;
-        const t = Math.random();
-        this.magicMote({ x: u.pos.x + (x - u.pos.x) * t, y: u.pos.y + 0.8 + t * 0.6, z: u.pos.z + (z - u.pos.z) * t }, 'well');
-      }
-    }
-  }
-
-  /**
-   * A blow softened by a Wardstone's dome (Ward.ts `wardstoned`): a patch of hex light flares on the
+  /**   * A blow softened by a Wardstone's dome (Ward.ts `wardstoned`): a patch of hex light flares on the
    * dome's surface over the spot, and the ring on the ground brightens.
    */
   wardFlare(stone: Building, at: XYZ) {
-    const R = wardRadius(stone.size);
-    const d = Math.hypot(at.x - stone.cx, at.z - stone.cz);
-    const h = Math.sqrt(Math.max(0, R * R - d * d)) * 0.5;
-    this.fsprites.spawn(HEX_ROW, HEX_FRAMES, at.x, Math.max(at.y, h), at.z + 0.05, 0.35, 0, false);
-    this.wards.struck(stone);
+    this.wards.struck(stone, at);
   }
 
   /**

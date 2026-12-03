@@ -7,7 +7,7 @@
  * render call) plus the GPU's time for the render where the driver exposes a timer.
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
- *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--uncapped] [--swiftshader]
+ *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--fa crown,horn] [--night] [--uncapped] [--swiftshader]
  *     [--startup] [--json] [--min-fps n] [--max-draws n]
  *
  * Without --url it serves dist/ (run `npm run build` first). Give two urls (a production build of each side:
@@ -39,6 +39,8 @@ const [vw, vh] = flag('--size', '1920x1080').split('x').map(Number);
 const scale = Number(flag('--scale', 0));
 const uncapped = args.includes('--uncapped');
 const night = args.includes('--night');
+// the two peoples fighting (--fa well,horn: a people's own art and effects under the budget)
+const [fa, fb] = flag('--fa', 'crown,horn').split(',');
 const json = args.includes('--json');
 const minFps = Number(flag('--min-fps', 0));
 const maxDraws = Number(flag('--max-draws', 0));
@@ -49,7 +51,7 @@ const browser = await chromium.launch({ executablePath: browserPath(), args: [..
 async function measure(base) {
   const page = await browser.newPage({ viewport: { width: vw, height: vh } });
   page.on('pageerror', (e) => console.error(`[pageerror] ${e.message}`));
-  await page.goto(`${base}/?play=1&f=crown&e=horn&d=normal&spectate=1&map=${map}&seed=4242`);
+  await page.goto(`${base}/?play=1&f=${fa}&e=${fb}&d=normal&spectate=1&map=${map}&seed=4242`);
   await page.waitForFunction(() => window.game?.hud && window.game.frameNo > 0, null, { timeout: 120000, polling: 50 });
   // the whole map painted now, rather than waiting on the background painter (minutes on CI's software GL)
   await page.evaluate(() => window.game.terrain.paintAll());
