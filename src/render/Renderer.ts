@@ -51,11 +51,11 @@ export class GameRenderer {
   readonly camera = new PixelCamera();
   readonly sunDir = new THREE.Vector3(-0.5, 0.85, 0.28).normalize();
   quality: Quality = 'high';
-  /** Screen pixels per art pixel: ~360 art rows on screen (3x at 1080p, 4x at 1440p), a
-   *  Warcraft II-like field of view rather than a close-up. */
-  // (3x at 1080p again, the user's call after the unit-art bake-off: at 2x a soldier was about 16 screen
-  // pixels per world unit and the types could not be told apart; the player still zooms out with the wheel)
-  scale = Math.max(2, Math.min(4, Math.round(window.innerHeight / 360)));
+  /** Screen pixels per art pixel: ~270 art rows and at least ~480 art columns on screen (4x at 1080p, 3x at
+   *  768p, 5x at 1440p), still about twice Warcraft II's field at 640x480. */
+  // (4x at 1080p, the user's call after the second review: at 3x roles blurred together in a melee; the
+  // width bound keeps phones and narrow windows from zooming in past a usable field; the wheel zooms out)
+  scale = Math.max(2, Math.min(5, Math.round(Math.min(window.innerHeight / 270, window.innerWidth / 480))));
   private rt: THREE.WebGLRenderTarget;
   private blitScene = new THREE.Scene();
   private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

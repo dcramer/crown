@@ -83,7 +83,9 @@ export class GameView {
       if (k > 0) this.rig.shake(amt * k);
     };
     const s = g.map.starts[g.localTeam];
-    this.rig.jumpTo(tc(s.tx) + 4, tc(s.tz) - 6);
+    // the seat a little south-east of centre by the same screen distance at any zoom, clear of the console
+    const k = 3 / this.renderer.scale;
+    this.rig.jumpTo(tc(s.tx) + 4 * k, tc(s.tz) - 6 * k);
   }
 
   /** Draw one frame: the frame loop's, and the determinism check's (drawing must never move the sim). */

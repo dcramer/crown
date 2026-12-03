@@ -3,7 +3,7 @@
  * The frame-time budget (AGENTS.md: 60 fps with 600 units fighting on screen at 1080p) as one fixed scene:
  * the Sundered Vale on a fixed seed, two AIs spectated, and 600 soldiers (300 a side, footmen, archers and
  * riders) in two close-ranked blocks locked on the open ground nearest the middle, all in the camera's view at
- * the default zoom; the fallen and anyone chased off the screen are replaced from the rear ranks, so 600 stay in
+ * 3x (--scale; the game opens at 4x, which shows fewer); the fallen and anyone chased off the screen are replaced from the rear ranks, so 600 stay in
  * view all through the window. Reports the frame rate, frame-time percentiles, where a frame's main-thread work
  * goes (sim steps, AI think, fog, flow fields, looks and sprite batching, effects, HUD, terrain, the render
  * call), the GPU's time for the render where the driver exposes a timer, and the units on screen (mean and
@@ -41,7 +41,8 @@ const map = flag('--map', 'vale');
 // --fa a,b: the two peoples fighting (a people's art on the hot path is measured in its own fight)
 const [fa, fb] = flag('--fa', 'crown,horn').split(',');
 const [vw, vh] = flag('--size', '1920x1080').split('x').map(Number);
-const scale = Number(flag('--scale', 0));
+// (3x by default, not the game's 4x: the budget is 600 fighting on one 1080p screen, which 4x can't hold)
+const scale = Number(flag('--scale', 3));
 const uncapped = args.includes('--uncapped');
 const night = args.includes('--night');
 const json = args.includes('--json');
