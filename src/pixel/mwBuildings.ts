@@ -129,7 +129,7 @@ function piece(p: Piece, team: number): Pix {
 export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, links = 0): { pix: Pix; top: number } {
   // a vein running thin or worked out (the Rimebound's frost pit has no such art yet: it stays as built)
   if ((stage === 'thin' || stage === 'spent') && !(f === 'rime' && k === 'mineworks')) {
-    const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(f === 'well' ? sluiceWorksVein(stage) : mineWorksVein(stage), team);
+    const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(f === 'well' ? sluiceWorksVein(stage, links > 0) : mineWorksVein(stage), team);
     return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };
   }
   if (stage === 'wane' || stage === 'low' || stage === 'dry') return { pix: teamed(moonwellAt(WELL_STAGES.indexOf(stage)), team), top: MW_TOP(f, k) };
@@ -161,7 +161,7 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
     return { pix: stage === 'frame' ? halfRaised(full) : full, top: rimed.top };
   }
   // farms are drawn per plot: `links` picks one of three variants
-  const hero = k === 'farm' && f !== 'coin' && f !== 'horn' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k);
+  const hero = k === 'farm' && f !== 'coin' && f !== 'horn' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k, links);
   if (hero) {
     if (stage === 'site') return { pix: siteSprite(f, size, hero.top), top: hero.top };
     const pix = teamed(hero.draw(), team);

@@ -427,7 +427,7 @@ export interface SpriteBuildingModel extends Model {
 
 export function buildingModel(key: BuildingKey, faction: Faction, team: number, links = 0): SpriteBuildingModel {
   const art = artOf(faction, key);
-  const sheet = buildingSheet(faction, key, team, key === 'wall' || key === 'farm' ? links : 0);
+  const sheet = buildingSheet(faction, key, team, key === 'wall' || key === 'farm' || (key === 'mineworks' && faction === 'well') ? links : 0);
   const stages = BUILDING_STAGES(key, faction);
   const root = new THREE.Group();
   const body = spriteMesh(sheet);

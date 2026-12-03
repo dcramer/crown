@@ -27,8 +27,15 @@ export const SLOT = 0x0e1210;
 export const TEAM = TEAM_KEY;
 /** The units' ink: the bake's outline pass (mwUnits teamOutline) recolours it by what it bounds. */
 export const INK = 0x171717;
+/**
+ * The works' brightest ley: LEY[4] is pale enough that weathering (weather.ts) turns it to bone, so a building's
+ * ramp tops out here instead.
+ */
+export const LEY_HOT = 0xaaf0d0;
+/** Ley light as the works draw it (weather-safe). */
+export const LEY_WORKS = [LEY[0], LEY[1], LEY[2], LEY[3], LEY_HOT];
 /** Ley colours that glow at night on a building (lighting.ts: too pale or too dark for its generic MAGIC band). */
-export const LEY_GLOW: ReadonlySet<number> = new Set([LEY[2], LEY[3], LEY[4]]);
+export const LEY_GLOW: ReadonlySet<number> = new Set([LEY[2], LEY[3], LEY[4], LEY_HOT]);
 
 /** Draw on a fresh layer, ring it in ink, and stack it onto `p` (the units' ink, so the bake's outline pass finds it). */
 export function layer(p: Pix, f: (l: Pix) => void, ink: number | null = INK) {
@@ -190,10 +197,10 @@ export function seam(l: Pix, x: number, y: number, len: number, vertical = false
 }
 
 /** A lit ellipsoid of light (a core): LEY from its rim in to a white-green heart. */
-export function core(l: Pix, cx: number, cy: number, rx: number, ry: number, bright = 1) {
+export function core(l: Pix, cx: number, cy: number, rx: number, ry: number, bright = 1, r = LEY) {
   l.ellipse(cx, cy, rx, ry, (x, y, nx, ny) => {
     const d = Math.sqrt(nx * nx + ny * ny);
     const v = (1 - d) * 1.1 * bright + 0.2 - (nx + ny) * 0.08;
-    return tone(LEY, v, x, y);
+    return tone(r, v, x, y);
   });
 }
