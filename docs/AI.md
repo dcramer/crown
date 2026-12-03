@@ -203,11 +203,11 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
   - a Cistern on every ley stone it can hold (supply, aether and the grid's roots), claimed by the economy;
   - conduits laid out ahead of the buildings that need the grid, by Ashlar when she's free (she builds four times as fast);
   - Ingeneers to build and assist with: one, plus one for every two Wrighting Floors. Idle ones assist the nearest site going up, else the factory with the longest queue, because the Council builds in streams;
-  - gold over what's held back is **refined** into aether at every Cistern and Wellhouse;
+  - gold over what's held back is **refined** into aether at every Cistern and Wellhouse, until 500 aether beyond what's saved is in hand;
   - an Exactor with a long vein ahead goes to Mark II once a Wellhouse Mark II stands.
-- **Timing:** a few heavy wrought. The army waits at home in calm weather (its hold) and pushes at 0.7, or at 0.46 once a **ley storm** breaks: Overcharge makes a small army a big one.
-- **Mix:** the line with the Spouts behind it (ranged weighted 5), Striders and Ley Lances, and a Golem from the pit plus another every three pushes. Idle Tenders at home mend the hurt wrought around the hall, since they never heal alone.
-- **Casters:** the Undrunk ward the knot of ours nearest the foe, siphon, and pull foes together with Undertow. A Sluice Lance fires down a line of foes with none of our own in it.
+- **Timing:** a few heavy bots. The army waits at home in calm weather (its hold) and pushes at 0.7, or at 0.46 once a **ley storm** breaks: Overcharge makes a small army a big one.
+- **Mix:** the Mech Masons' line with the Lobbers behind it (ranged weighted 5), Mangooses and Parcivals, and a Fat Golem from the pit plus another every three pushes, each keeping one unit building as it walks. Idle Ingeneers at home mend the hurt wrought around the hall, since they never heal alone.
+- **Casters:** the Parishields ward the knot of ours nearest the foe, siphon, and pull foes together with Undertow. A Sluice Lance fires down a line of foes with none of our own in it.
 - **Champion and ultimates:**
   - Councillor Ashlar is the Commander. She clears the pack off the next ley stone, comes home hurt, and otherwise stays home laying the grid. She calls the storm down on a fight already joined (six or more of ours in it), and is re-woken at the Mark III Wellhouse when she falls.
   - The Galvanic Colossus goes up near home once they can, with four Ingeneers on it together. It pays as it rises, so a third of its cost in hand is enough to lay it.
