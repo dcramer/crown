@@ -1,6 +1,6 @@
 # Map homages
 
-**Status:** approved by the user (2026-12-01), with the decisions in section 4 and the audit's in section 5 (2026-12-02). Nothing is built yet: building starts after the faction redesign lands, one lean at a time. The page: https://claude.ai/artifact/XEN8EhYp5PHXbW8f8QE6H1 (source `docs/design/map-homages.html`).
+**Status:** approved by the user (2026-12-01), with the decisions in section 4 and the audit's in section 5 (2026-12-02). No homage feature is built yet: building starts after the balancing round, one lean at a time. The first, the Winterfold as StarCraft, is planned in section 6. The page: https://claude.ai/artifact/XEN8EhYp5PHXbW8f8QE6H1 (source `docs/design/map-homages.html`).
 
 The user: "some maps maybe should lean more towards a specific game. Various things on the map should parody various features from games. Some maps could be a medley."
 
@@ -333,3 +333,71 @@ From the design-and-sim audit, the user approved these for the maps:
 - **One crystal rule.** A Bitterium field regrows slowly and can be stripped. Only Hogvesters harvest it, and any other people can burn it. Wild Bitterium on the maps that lean toward Command & Conquer becomes neutral fields the Gnash may claim. The Gnash session owns the field rules; the map feature waits for the homage phase.
 - **Every feature says how each people takes part,** or that it is not for them (section 2a).
 - **The Pedlar stays as built:** it tours the villages on every map, and no map parks it.
+
+## 6. The first homage: the Winterfold as StarCraft (plan, 2026-12-02)
+
+A written plan only. Building waits for the balancing round. The lean is §1's: a **Watching Stone** at each gate, a **Rockfall** backdoor behind each natural, and the rich veins as **Bright Seams**. The Hoarmere stays. Its homage people is the Rimeswarm, which must finish at 58% at most on the Winterfold with the lean on.
+
+### What gets built
+
+- **Watching Stones** (`stones`), one at each gate of the Rimewall.
+  - The stones stand at the north gate (about [58, 58]) and the south gate (its mirror), on the crease, each a 1×1 menhir in the middle of its 12-tile slot. Its twin is the other gate's stone, so each seat has a nearer stone and a farther one, and its foe has the same two the other way round.
+  - **Rule:** a side with a unit within 2 tiles, and no foe unit within 2, sees 14 tiles round the stone. With units of both sides there, nobody holds it. This is the Old Watchfire's sight (`Sites`) without the capture time.
+  - **Tell:** a held stone flies its holder's colour, seen by everyone who sees the stone. A hidden holder (Shademeld, burrow) still holds it but shows its colour, so holding the stone gives the hider away.
+  - **Reads as:** a tall grey menhir, frost on its north face, in a ring of trampled snow.
+- **Rockfall** (`rocks`), a backdoor into each natural.
+  - A second slot, about 4 tiles wide, through the lane ridge (`ridges[1]`) behind the natural, near [76, 191], joining the north lane to the natural under the east ramp, and its mirror on the far half. The exact spot gets fixed against mapcheck when it's built.
+  - **Rule:** the slot is shut by a pile of boulders, a neutral building of 2,000 hp and armour 10 that blocks the slot's tiles. Any side may attack it. When it falls, the slot is open for good: its tiles become dirt and the paths relink, as the Tithe Wall's `truce` does today. Every side is told: "The rocks behind the natural are down".
+  - **Reads as:** boulders heaped across the gap, snow on top, a crack line that widens with damage.
+  - **Why it's StarCraft:** shut, the natural is safe behind its ramp. Open, the north lane has a short way into it, and a defender must choose to break their own rocks for a quick road out or keep them as a wall.
+- **Bright Seams** (`seams`), the rich veins.
+  - These are the classic layout's rich vein on the Hoarmere's shore ([104, 112], 60,000) and, in a drawn layout, the vein under the lair. There is one a half, mirrored.
+  - **Rule:** each load comes out at 1.5 times the gold, from the same total, so a Bright Seam runs dry sooner. A Company stake on one pays 15 gold a second instead of 10.
+  - **Reads as:** a vein streaked bright yellow through the ice.
+- **The Hoarmere stays** (`mere`), with its metric and counter as in §2c.
+
+### Ids, mapcheck metrics and usage counters
+
+| Id | Switch | mapcheck metric (equal per seat) | Usage counter | Floor (to set from the first runs) |
+|---|---|---|---|---|
+| `stones` | `winter:-stones` | `stoneNear`, `stoneFar`: walk to the nearer and the farther stone | `stones.held`: seconds a side holds a stone (`after: 12`) | about 60 a game |
+| `rocks` | `winter:-rocks` | `foeTimeOpen`, `chokeOutOpen`: the walk to the foe and the narrowest way out with the rocks down (shut, the slot is rock, so today's `foeTime` and `chokeOut` stand) | `rocks.broken`: rocks a side broke (`after: 20`) | about 0.3 a game (rocks are a choice, not a must) |
+| `seams` | `winter:-seams` | `seamGold80`, `seamGold140`: Bright Seam gold within 80 and 140 tiles | `seams.mined`: gold a side took from Bright Seams (`after: 20`) | about 5,000 a game |
+| `mere` | `winter:-mere` (built) | `twistGround` (built) | `mere.crossed` (built) | 50 (built) |
+
+Each switch's `off(map)` removes the feature and leaves the land alone. Without its stones, the gate is the bare slot. Without its rocks, the backdoor is solid rock, which is today's map. Without its seams, the rich veins are plain veins. As for the twists, a test checks each switch, and the land's hash with every feature off matches today's Winterfold.
+
+### How each people takes part
+
+| Feature | Empire of Ages | Brotherhood of the Gnash | Night Elms | Supreme Council | Rimeswarm | Company of Zeroes |
+|---|---|---|---|---|---|---|
+| Watching Stone | any unit holds it; a Monk is cheap to park | any unit, a Drudge too | any unit; a Shademelded one holds it but shows its colour | any unit, an Ingeneer too | any unit, an Overlorn floating over it; burrowed units hold it but show | any squad; an Outrider pair is quick to take it |
+| Rockfall | army; Trebuchets unpack out of the rocks' way and break them fastest | army; the Mammoth Tusker | army; an uprooted ancient | army; the Ley Lance's ramp suits a rock's hp; the Colossus | army; Cold Maws and the Glacialisk | army; a Petardier's petard (×1.5 on buildings); the Siege barrage |
+| Bright Seam | Villeins with a Mining Camp | a blossom on it grows its field faster | Whisps crew it | Exactors, no crew, Mark II | Drains and a Frost Pit | a stake on it pays 15 gold a second |
+| The Hoarmere | crosses at night | crosses at night | crosses at night, and Shademeld works on the ice | crosses at night | crosses at night; rime doesn't spread on the ice | crosses at night |
+
+No feature here is "not for them". The rocks and the stones are open to any army, and every people has a way to work a vein.
+
+### The AI (for the AI-design session)
+
+- **Stones:** an idle cheap unit (a worker, an Overlorn, an Outrider) stands at the nearer stone once its army is near that gate, and it leaves the stone when its own army is beaten there.
+- **Rocks:** break the rocks when the walk to the foe is at least 20 s shorter through them and the army is already attacking. Never break your own while losing at home. The Company sends a Petardier.
+- **Seams:** an expansion is ranked by gold a second, not gold, so a Bright Seam wins a tie.
+- Each counter's floor is set after the first AI runs, then the gate holds it.
+
+### Checks before it lands
+
+- `node tools/mapcheck.mjs --map winter` equal per seat, and each of `winter:-stones`, `winter:-rocks` and `winter:-seams` too.
+- `node tools/maphash.mjs --only winter`: `asym=0`.
+- `tests/winter-lean.test.ts`:
+  - a stone is held by presence and contested by two sides;
+  - the rocks block until broken and then the path relinks;
+  - a Bright Seam pays 1.5 times per load and runs dry sooner;
+  - each switch removes its feature.
+- A determinism stage on the Winterfold that breaks the rocks and holds a stone (`src/determinismMaps.ts`).
+- `node tools/ai-report.mjs --scenario duel --map winter`: each counter at or above its floor.
+- The on/off A/B on the same seats (`node tools/matrix.mjs --maps winter:-stones,winter:-rocks,winter:-seams`):
+  - every people stays within 42–58% on the Winterfold;
+  - the Rimeswarm stays at 58% or less;
+  - a feature's own numbers are tuned, never a people's.
+- A 1920 capture of each feature, before and after (`tools/audit/map.mjs`).

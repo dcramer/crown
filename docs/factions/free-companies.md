@@ -170,6 +170,7 @@ The only levelling champion in the game: the company's soldiers earn chevrons, a
 - **Usage counters** (`Company.USE`, plus `nell.fielded` in `Companies.ts`) hold it to every mechanic.
   - drakes.strafed is judged only in games of 30 minutes or more (floor 0.1), as colossus.laid is: drakes are Counting House tier and come late. Once a drake is out, the AI sends it at the nearest foe foot within 40 tiles.
   - bridge.called (floor 0.3) and brood.hired (floor 0.5, three a call-in) count only when Lairbreaker is the Contract, which is about half the matchups.
+  - cover.blows (floor 3) checks that cover works and that the AI's fights reach it, not how often: the count follows how much ranged fire the foe brings, from about 9 to 80 a game. An AI that steps its squads into cover before firing was tried and measured. It covered no larger share of the blows (23–48% with it, 32–42% without), and the first version slowed the AI's pushes, so it is not built.
 
 ## Measures
 
@@ -223,7 +224,7 @@ The lairbreakers came for the Swell's relics and essences. Each company is a joi
 ## Counters and weaknesses
 
 - **Cut the stake chain at its narrowest link.**
-- **Splash kills squads:** Skullflingers, the Spout, Starfell.
+- **Splash kills squads:** Skullflingers, the Lobber, Starfell.
 - **Hold the map to starve them.**
 - **Hunt the wagons:** a packed building is a slow, soft target.
 - **Kill Nell where you can grab the loot.**

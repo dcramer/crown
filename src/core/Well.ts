@@ -1,8 +1,8 @@
 /**
- * The Wellwrought's mechanics, kept apart from the shared systems that call into them: the power
+ * The Supreme Council's mechanics, kept apart from the shared systems that call into them: the power
  * grid (halls and wells feed conduits and coping walls; a building off the grid falls silent),
- * wrought that mend only under a Tender's hands or near Councillor Ashlar, Overcharge in a ley
- * storm, the Spout's scalding line, the Ley Lance's ramp, the Cistern Golem, the Galvanic Colossus, and the spells.
+ * wrought that mend only under an Ingeneer's hands or near Ashlar, Overcharge in a ley storm, the
+ * Parcival's ramp, the Fat Golem's store, Ashlar, the Galvanic Colossus, and the Parishield's spells.
  */
 import { Vec3 } from './vec';
 import { BUILDINGS, NEUTRAL, REFINE, isSeat, type BuildingKey, type Faction, type Team } from './defs';
@@ -149,12 +149,12 @@ export function liveNodes(g: Game, team: Team): readonly Building[] {
 // Economy and the storm
 
 /**
- * What a ley well pays its owner against its base yield: ×2 in a raging storm, ×3 for the Supreme Council,
- * whose storm it is, and half again for them always (the design's figure, back now the Drawers are gone).
+ * What a ley well pays its owner against its base yield: ×2 in a raging storm. The Supreme Council's Cisterns pay
+ * half again always, and ×3 in a storm, whose storm it is (decision 16).
  */
 export function leyPay(g: Game, f: Faction) {
   const raging = g.storm === 'raging';
-  return f === 'well' ? (raging ? 3 : 1) * 1.5 : raging ? 2 : 1;
+  return f === 'well' ? (raging ? 3 : 1.5) : raging ? 2 : 1;
 }
 
 /** Overcharge: in a raging ley storm the wrought move and strike a quarter harder. */
@@ -173,10 +173,10 @@ export function drawShot(b: Building) {
 // ---------------------------------------------------------------------------
 // The wrought in a fight
 
-/** The Ley Lance's lock on its target: the beam builds while it stays on one foe. */
+/** The Parcival's lock on its target: the beam builds while it stays on one foe. */
 const lances = new WeakMap<Unit, { t: Entity | null; since: number; last: number }>();
 
-/** How much harder a Wellwrought blow lands: Overcharge, and the Ley Lance's ramp (×1 to ×3 over 4 s on one target). */
+/** How much harder a Council blow lands: Overcharge, and the Parcival's ramp (×1 to ×3 over 4 s on one target). */
 export function surge(u: Unit, t: Entity | null) {
   let k = overcharge(u.game);
   if (u.key === 'siege') {
@@ -194,41 +194,7 @@ export function surge(u: Unit, t: Entity | null) {
   return k;
 }
 
-/** The Spout's scalding jet hits every foe on the ground along three tiles of line through its target. */
-export function spout(u: Unit, t: Entity, basic: number, piercing: number) {
-  const g = u.game;
-  t.damage(g.combat.roll(u, t, basic, piercing), u);
-  const dx = t.pos.x - u.pos.x,
-    dz = t.pos.z - u.pos.z;
-  const d = dhypot(dx, dz) || 1;
-  const ux = dx / d,
-    uz = dz / d;
-  // from a tile short of the target to two beyond it
-  const a = Math.max(0, d - TILE),
-    b = d + 2 * TILE;
-  const mx = u.pos.x + (ux * (a + b)) / 2,
-    mz = u.pos.z + (uz * (a + b)) / 2;
-  for (const e of g.spatial.query(mx, mz, (b - a) / 2 + 3)) {
-    if (e === t || e.dead || e.team === u.team || (e.team === NEUTRAL && !g.isMonster(e)) || !g.canHit(u, e)) continue;
-    if (e instanceof Unit && e.domain === 'air') continue;
-    const rx = e.pos.x - u.pos.x,
-      rz = e.pos.z - u.pos.z;
-    const along = rx * ux + rz * uz;
-    if (along < a || along > b || Math.abs(rx * uz - rz * ux) > TILE * 0.6 + e.radius * 0.5) continue;
-    e.damage(g.combat.roll(u, e, basic, piercing), u);
-  }
-  if (g.isVisible(u) || g.isVisible(t)) {
-    for (let s = 0.3; s <= 1; s += 0.35) {
-      tmp.set(u.pos.x + ux * (d + 2 * TILE) * s, t.pos.y + 0.5, u.pos.z + uz * (d + 2 * TILE) * s);
-      g.fx.magicBurst(tmp, AETHER, 4);
-    }
-    t.aimPoint(tmp);
-    g.fx.steam(tmp);
-    g.sound.play('zap', u.pos);
-  }
-}
-
-/** Mended by Tenders and near Ashlar: every Wellwrought fighter (wrought never heal on their own). */
+/** Mended by Ingeneers and near Ashlar: every Wellwrought fighter (wrought never heal on their own). */
 export function wrought(u: Unit) {
   return u.faction === 'well' && u.team !== NEUTRAL && !u.isWorker;
 }
@@ -236,7 +202,7 @@ export function wrought(u: Unit) {
 const mendState = new WeakMap<Unit, { work: number; repath: number }>();
 
 /**
- * A Tender mends a wrought as a worker repairs a building, at twice the pace: a share of its
+ * An Ingeneer mends a wrought as a worker repairs a building, at twice the pace: a share of its
  * gold price for each piece of health put back.
  */
 export function mend(u: Unit, dt: number) {
@@ -366,11 +332,11 @@ export function sluiceLine(g: Game, caster: Unit, ux: number, uz: number, len = 
 }
 
 const tickT = new WeakMap<Unit, number>();
-/** The golem's aether store, which tops up the Undrunk around it. */
+/** The golem's aether store, which tops up the Parishields around it. */
 const stores = new WeakMap<Unit, number>();
 const GOLEM = { store: 200, give: 4, refill: 2, reach: 3 };
 
-/** Twice a second: Ashlar mends the wrought around her; a golem pours aether into the Undrunk and refills on the grid. */
+/** Twice a second: Ashlar mends the wrought around her; a golem pours aether into the Parishields and refills on the grid. */
 export function wroughtTick(u: Unit, dt: number) {
   const left = (tickT.get(u) ?? 0) - dt;
   if (left > 0) return void tickT.set(u, left);
@@ -415,7 +381,7 @@ export function ward(g: Game, caster: Unit, x: number, z: number, r: number) {
   }
 }
 
-/** Siphon: up to 50 aether from every foe caster in the area, into the Undrunk's own store. */
+/** Siphon: up to 50 aether from every foe caster in the area, into the Parishield's own store. */
 export function siphon(g: Game, caster: Unit, x: number, z: number, r: number) {
   let took = 0;
   for (const e of g.spatial.query(x, z, r + 1)) {
