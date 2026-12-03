@@ -10,7 +10,7 @@
  * fewest sampled); it fails when the fewest falls under 95% of --units, a scene no longer showing its claim.
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
- *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--uncapped] [--swiftshader]
+ *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--storm] [--uncapped] [--swiftshader]
  *     [--startup] [--json] [--min-fps n] [--max-draws n] [--fa crown,horn] [--statuses]
  *
  * Without --url it serves dist/ (run `npm run build` first). Give two urls (a production build of each side:
@@ -45,6 +45,8 @@ const [vw, vh] = flag('--size', '1920x1080').split('x').map(Number);
 const scale = Number(flag('--scale', 3));
 const uncapped = args.includes('--uncapped');
 const night = args.includes('--night');
+// --storm: a ley storm raging all through the window (its rain, cast and lightning on the frame's bill)
+const storm = args.includes('--storm');
 // --statuses: seven soldiers in eight carry a status for the whole fight (Frozen, chilled, rooted, dazed, bloodraged,
 // warded, striding: render/statusLook.ts), so their looks are on the frame's bill
 const statuses = args.includes('--statuses');
@@ -63,7 +65,7 @@ async function measure(base) {
   // the whole map painted now, rather than waiting on the background painter (minutes on CI's software GL)
   await page.evaluate(() => window.game.terrain.paintAll());
   const r = await page.evaluate(
-    async ([n, scale, secs, night, statuses]) => {
+    async ([n, scale, secs, night, statuses, storm]) => {
       const g = window.game;
       // every unit drawn: the fog would hide whatever the spectator hasn't seen yet
       g.revealMap(true);
@@ -72,6 +74,10 @@ async function measure(base) {
       if (night) {
         g.time = 360 + 45 + 60;
         g.weather.tick(0);
+      }
+      if (storm) {
+        g.weather.storm = 'raging';
+        g.weather.stormT = 1e9;
       }
       // the field: the screen-sized stretch of open ground (fewest trees, rocks and water) within 60 of the map's
       // middle, so the whole fight fits one screen at this zoom (the Vale's very middle is the river)
@@ -310,7 +316,7 @@ async function measure(base) {
         draws: Math.max(...draws),
       };
     },
-    [units, scale, secs, night, statuses],
+    [units, scale, secs, night, statuses, storm],
   );
   await page.close();
   return r;
@@ -379,7 +385,7 @@ for (let i = 0; i < runs; i++)
           .map(([k, v]) => `${k} ${v.toFixed(2)}`)
           .join(', ');
       console.log(
-        `${u} ${map}${night ? ' night' : ''} ${vw}x${vh}@${r.scale}x: ${f(r.fps)} fps (frame p50 ${f(r.p50)} p95 ${f(r.p95)} p99 ${f(r.p99)} ms); main-thread work ${f(r.work)} ms (p95 ${f(r.workP95)}, worst ${f(r.workMax)})` +
+        `${u} ${map}${night ? ' night' : ''}${storm ? ' storm' : ''} ${vw}x${vh}@${r.scale}x: ${f(r.fps)} fps (frame p50 ${f(r.p50)} p95 ${f(r.p95)} p99 ${f(r.p99)} ms); main-thread work ${f(r.work)} ms (p95 ${f(r.workP95)}, worst ${f(r.workMax)})` +
           `${r.gpu !== null ? `, GPU ${r.gpu.toFixed(2)} ms` : ''}; ${r.units} units, ${r.onScreen} on screen (fewest ${r.onScreenMin}), up to ${r.draws} draws; load ${load.toFixed(0)}\n    ms/frame (${r.steps.toFixed(2)} sim steps): ${list(r.breakdown)}` +
           `\n    slowest 5% by work (${r.slow.steps.toFixed(2)} sim steps): ${list(r.slow)}`,
       );

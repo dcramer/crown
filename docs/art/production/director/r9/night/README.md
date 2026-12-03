@@ -89,7 +89,7 @@ row says 1×.
     not the separation.
   - On the Winterfold's Rimeswarm yard (dark creep on snow) it falls from 36 to 34 at night and from 40 to 35 in the
     storm.
-  - A flash on snow now nearly whites out the field for its quarter second (190 mean).
+  - A flash on snow nearly whited out the field for its quarter second (190 mean). The follow-up below caps it.
 
 ## Still open
 
@@ -98,8 +98,74 @@ row says 1×.
 - **The title's live backdrop at night** was not captured: the backdrop game isn't exposed to scripts. It shares this
   grade, and the title renders as before.
 - **The war table** draws on its own canvas and is unaffected (checked over a night storm).
-- **The rain's cost** was not measured separately. `perf-scene` has no storm, and the rain is a few hashes per pixel
-  in the existing blit.
+- **The rain's cost:** see the follow-up below (`perf-scene --storm`).
+
+## Follow-up: the flash capped, the lamps lit
+
+The coordinator asked for two fixes after the first pass. The lightning flash on snow nearly whited out the screen.
+The lamps were too faint: the Crown hall was still a dark block with a small glow at its door.
+
+### The flash
+
+- The flash now eases on bright ground, as the firelight does (b7e22f2): its lift falls by up to three quarters
+  between luma 0.3 and 0.8.
+- It is then capped: no pixel goes above the brighter of 0.8 and its own value before the flash, so a flash never
+  makes anything whiter than it was.
+- The table shows the flash's peak frame (`dayflash`, `nightflash`: storm plus a full flash, the bolt's first frame).
+  `>220` and `>240` are the shares of the frame above those lumas.
+
+| scene | mean | >240 % | >220 % |
+|---|---|---|---|
+| winter-dayflash | 188 → 167 | 0.52 → 0.02 | 31.13 → 0.12 |
+| winter-nightflash | 190 → 168 | 0.54 → 0.00 | 29.32 → 0.09 |
+| waste-dayflash | 117 → 117 | 0.35 → 0.01 | 0.45 → 0.09 |
+| waste-nightflash | 135 → 134 | 0.32 → 0.00 | 0.49 → 0.07 |
+| vale-dayflash | 93 → 93 | 0.33 → 0.00 | 0.44 → 0.09 |
+| vale-nightflash | 102 → 102 | 0.32 → 0.00 | 0.47 → 0.07 |
+
+- On the Winterfold a flash took a third of the screen over 220. Now it takes a tenth of a percent: the snow goes
+  lavender, not white.
+- On darker ground the flash is as bright as before. Its figure ΔE (units against the ground) stays at 52–63.
+- Calm and storm frames are unchanged.
+
+### The lamps
+
+All of this is in the light map, at no draw-call cost (`render/Sky.ts`, `render/Renderer.ts`).
+
+- **The yard.** Every built work lights the ground in front of it: peak 150, centred at `cz + 0.9·size`. The old
+  pool was peak 70, round the footprint.
+- **The face.** The door lamp lights the lower walls. The lamp's own glow is stronger on a building's face
+  (`0.15 + 0.12` on building pixels), so the lit wall reads as lit.
+- **The flame.** Each built work has one light-map texel at full strength beside its door. Pools now stop at 228
+  (`POOL_MAX`), so a full texel can only be a lamp.
+  - The grade draws a small flame inside that texel's 8×8 art-pixel square: a 3×4 teardrop in the light's own colour
+    with a white heart, a flickering tip and a dithered halo.
+  - Its colour is amber for the Empire, the Gnash and the Company, ley for the Council and moonlight for the Elms.
+  - There is no flame for the Rimeswarm, whose flesh keeps no lamp, nor for a dark Gnash defence.
+  - A work in the fog shows no flame, and a unit passing in front hides it.
+- **Crisp light.** The light map is now read at each art pixel's centre, so pool steps and the flame's edge fall on
+  the art grid.
+
+### The rain's cost
+
+`perf-scene --storm` holds a ley storm raging through the window: rain, cast, bolts and their bursts.
+
+- **Before the hash change** (night storm, the pre-round build without rain against this one): GPU 1.56/1.53 ms
+  against 2.02/2.17 ms, about +0.55 ms, mostly the rain's six `sin()` hashes per pixel.
+- **The fix:** the rain now draws its three numbers per cell from one arithmetic hash. After it: GPU 1.54/1.52 ms
+  against 1.50/1.87 ms, so +0.15 ms on average, within the noise of a machine at load 60. Draws are unchanged
+  (43–51 on both).
+- **Calm night** (this round's first pass against the follow-up): 84.5 against 93.2 fps, GPU 1.23/1.55 ms against
+  1.57/1.53 ms, draws 44–49 on both. No cost measurable.
+
+### Verdict by eye
+
+- At 4× each built work shows a small flame by its door, a warm-lit lower wall and a pool on the ground before it.
+  At 1× the lamps read as warm points with pools across a base.
+- The Elms' lamps are moon-white, the Council's sea-green.
+- A flash on snow is a lavender lift, not a white-out.
+- Still open: the hall's roof stays dark, as lamplight from the door would leave it. A building whose door is off
+  centre gets its flame beside its middle, not its door.
 
 ## Sheets
 
@@ -110,3 +176,7 @@ Before is on the left of each sheet:
 - `day-storm-flash.png`: day (unchanged), day storm, night flash, night storm at 1×.
 - `bases.png`: every people's hall and works at night.
 - `nightstorm-hud.png`: the after with the HUD, the review's shot 53 scene.
+- `flash.png`: a flash's peak on the Winterfold and the Cinderwaste, by day and at night (follow-up).
+- `lamps.png`: every people's base at night, 4× (follow-up; before is the first pass).
+- `lamps-crown-4x.png`: the Crown hall at night, full size (follow-up).
+- `lamps-1x.png`: five peoples' bases at night at 1× (shown 2×, nearest), before and after (follow-up).
