@@ -25,14 +25,18 @@ import type { Effects } from '../fx/Effects';
 import { rooting, rootingFx, shiftFx } from './elmsLook';
 import { colonyFx, colonyStage } from './rimeLook';
 import type { UnitSprites } from '../pixel/unitBatch';
-import type { Art, BuildingModel, Model } from './model';
+import type { Art, BuildingModel, Model, RingKind } from './model';
+import { SelectMarks } from './SelectMarks';
 import { PPU } from './Renderer';
 import { coinLook } from './companyLook';
 
 export interface Look {
   readonly e: Entity;
   model: Model;
-  readonly ring: THREE.LineSegments;
+  /** Where the selection mark sits and how big the entity stands (ui/fieldBars.ts hangs its bar off the top): never drawn. */
+  readonly ring: THREE.Object3D;
+  /** The mark's colour, as this machine sees the side. */
+  readonly kind: RingKind;
   /** What the model was made for: a building rebuilds its look when it upgrades or its walls join. */
   key: string;
   links: number;
@@ -59,9 +63,12 @@ export class Looks {
     private sprites: UnitSprites,
     private art: Art,
     private fx: Effects,
-  ) {}
+  ) {
+    this.marks = new SelectMarks(scene);
+  }
+  private marks: SelectMarks;
 
-  /** A crowd or the 1× view: units are marked by their bar alone (render/GameView.ts sets it each frame). */
+  /** A crowd or the 1× view: units' bars go thin (ui/fieldBars.ts; render/GameView.ts sets it each frame). */
   compact = false;
 
   of(e: Entity): Look | undefined {
@@ -71,14 +78,14 @@ export class Looks {
   /** Pose every look for this drawn frame (`dt` the view's: zero while paused). */
   frame(dt: number) {
     const g = this.g;
+    this.marks.begin();
     for (const e of g.entities) {
       if (e.removed) continue;
       const l = this.all.get(e) ?? this.make(e);
       if (e instanceof Unit) this.unit(l, e, dt);
       else this.building(l, e as Building, dt);
       const sel = e.selected && !e.dead;
-      // in a crowd a unit's mark is its thin bar over the head (ui/fieldBars.ts), not a box each
-      l.ring.visible = sel && !(this.compact && e instanceof Unit);
+      if (sel && l.model.root.visible) this.mark(l, e);
       l.model.setSelected?.(sel);
       if (e.lastHitTime !== l.hitAt) {
         l.hitAt = e.lastHitTime;
@@ -86,6 +93,24 @@ export class Looks {
       }
     }
     for (const l of this.all.values()) if (l.e.removed) this.drop(l);
+    this.marks.finish();
+  }
+
+  /** A selected entity's ellipse: just outside a unit's team ring, or round a building's base. */
+  private mark(l: Look, e: Entity) {
+    const s = l.model.sprite;
+    if (s) {
+      // centred on the team ring (unitBatch.ts BASE_VERT, 6 art pixels tall), clear of it all round
+      const p = l.model.root.position;
+      // a flyer's on the ground under it, as SC2 draws it: at its own height the body (drawn over everything) hid it
+      const y = s.air ? this.g.map.heightAt(p.x, p.z) : p.y - 0.05;
+      this.marks.put(p.x + 0.1, y, p.z, (s.baseW + 8) / 2 / PPU, 6 / PPU, l.kind);
+      return;
+    }
+    const b = e as Building;
+    const S = b.size * TILE;
+    // its far arc behind the walls, its near arc just under the sprite's foot, its sides past the eaves
+    this.marks.put(b.cx, 0, b.cz + S / 2, S * 0.62, S * 0.28, l.kind);
   }
 
   private make(e: Entity): Look {
@@ -98,11 +123,11 @@ export class Looks {
       model = this.art.building((e as Building).key, tableOf(e.faction), drawnTeam(e as Building, links), links);
     }
     const t = e.team;
-    const ring = this.art.ring(t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy');
-    const l: Look = { e, model, ring, key: e instanceof Unit ? unitVariant(e) : '', links: 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
-    this.scene.add(ring);
+    const ring = new THREE.Object3D();
+    const kind: RingKind = t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy';
+    const l: Look = { e, model, ring, kind, key: e instanceof Unit ? unitVariant(e) : '', links: 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
     if (e instanceof Unit) {
-      // selection box hugging the sprite
+      // the sprite's box, for the bar over its head
       ring.scale.set(Math.max(1.4, e.def.radius * 2.2 + 0.2), Math.max(1.6, e.height + 0.3), 1);
       this.show(l);
     } else this.dress(l, e as Building, model as BuildingModel);
@@ -123,7 +148,7 @@ export class Looks {
       const where = e.pos.clone();
       this.art.corpse(l.model, bones ? () => this.fx.bones(where) : null);
     }
-    this.scene.remove(l.model.root, l.ring);
+    this.scene.remove(l.model.root);
     this.all.delete(e);
   }
 
@@ -196,8 +221,8 @@ export class Looks {
     m.root.rotation.y = b.facing;
     m.setStage(l.stage);
     if (l.soot < 1) m.setTint(l.soot);
-    // selection box round the whole drawn building: an upright frame on the south edge, as tall as the
-    // sprite quad (which stands on that edge and already spans footprint + roof)
+    // the whole drawn building's box, for the bar over it: upright on the south edge, as tall as the sprite quad
+    // (which stands on that edge and already spans footprint + roof)
     const spriteH = Math.abs(m.body.scale.y);
     l.ring.scale.set(b.size * TILE, spriteH + 0.2, 1);
     l.ring.position.set(b.cx, 0, b.cz + (b.size * TILE) / 2);

@@ -27,7 +27,7 @@ export interface BuildingModel extends Model {
   setTint(k: number): void;
 }
 
-/** The colour a selection mark is drawn in, as this machine sees the side. */
+/** The colour a selection mark is drawn in, as this machine sees the side (render/SelectMarks.ts). */
 export type RingKind = 'own' | 'ally' | 'enemy' | 'neutral';
 
 /** Where looks come from: pixel/art.ts, which render/GameView.ts hands to its Looks. */
@@ -35,8 +35,6 @@ export interface Art {
   /** `variant`: a look within the key (an uprooted ancient's building, an Empire unit's Age kit: render/Looks.ts `unitVariant`). */
   unit(key: UnitKey, faction: Faction, team: Side, variant?: string): Model;
   building(key: BuildingKey, faction: Faction, team: Side, links?: number): BuildingModel;
-  /** A selection mark, hidden until its entity is selected. */
-  ring(kind: RingKind): THREE.LineSegments;
   /** Leave a dead unit's sprite lying on the field; `done` runs when it fades. */
   corpse(model: Model, done: (() => void) | null): void;
   /** Where a part of a model stands in the world (a chimney). */

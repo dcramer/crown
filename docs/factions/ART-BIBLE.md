@@ -89,9 +89,9 @@ The older Rimebound ramps in `rimeUnits.ts` (`BONEW`, `FROST`, `ICE`, `GLOW`) ar
 - The Hand descends with violet ichor at the wrist.
 
 **Readability rules.**
-- **Team colour:** on beasts, the **dorsal frill**, a strip along the ridge of the back, read from above. On buildings, **torn membranes** slung between horns. On robed figures, the chest block, as today.
-- Never colour a whole carapace in team.
-- A burrowed unit keeps its team frill visible to its owner.
+- **Team colour:** on beasts, the **back**: the upper half of the carapace in team paint, pale where it is lit and dark at its lower edge, parted by a few dark seams, with a crest deep at the root and pale at the points; a bone band under it and hide below (the art director's pass, 2026-12-03: a dorsal frill alone was 2–9% of a beast, and blue on violet vanished). On buildings, **torn membranes** slung between horns. On robed figures, the chest block, as today.
+- The beasts' hide is graphite (`HIDE` and `BONE` in `rimeUnits.ts`), not the chitin ramp, so no side's colour lands on its hue; violet is for eyes, throats and cores. Buildings, the Colony and effects keep the chitin ramp.
+- A burrowed unit keeps its team crest visible to its owner.
 
 **Style frame:** the **Drain** (worker) and the **Hatchmaw** (seat).
 
@@ -384,7 +384,7 @@ We never copy any AoE civilisation's architecture set, the town centre's model o
 |---|---|---|---|
 | S | Villein | 12–13 | Tool over the shoulder: an axe, a pick or a basket. Never a weapon. |
 | M | Militia line, Archer / Crossbowman, Longbowman | 13–18 | Upright; the weapon tells the line. |
-| M+ | Monk | 14×22 with the crook | Brown habit, tonsure, crook, team stole. |
+| M+ | Monk | 14×22 with the crook | Brown habit, tonsure, crook, team scapular. |
 | L | Scout Cavalry → Knight → Cavalierish → Paladin | 22×23 | The horse's barding and the rider's helm step up per Age. |
 | XL | Mangonel, Trebuchet | 24–34 | A Trebuchet packed (a long cart with its arm down) and unpacked (the arm up, the counterweight hung). |
 | Champion | Dame Isolde | 22–24 | Mounted, plumed, a keg with a ribbon. |
@@ -407,7 +407,7 @@ We never copy any AoE civilisation's architecture set, the town centre's model o
 - The Trebuchet's stone, and fire.
 
 **Readability rules.**
-- **Team colour:** **banners, pennants, surcoats and the Monk's stole**, upright strips, never broad drapes. That keeps them apart from the Gnash at a glance.
+- **Team colour:** a broad mass in plain heraldic cuts: tabards, gambesons, surcoats, hoods, the Monk's scapular, caparisons that grow with each Age, banners and the crossbowman's pavise (the art director's pass, 2026-12-03: as upright strips it was 2–14% of a sprite, and the army read as beige). The Gnash wear theirs as hides and paint, so the cut, not the amount, keeps the two apart.
 - Gold stays small: bell, charge, finial.
 - Team side 2 is a gold hue (45°), so the Empire's gold must be a step browner and much smaller than any team area.
 

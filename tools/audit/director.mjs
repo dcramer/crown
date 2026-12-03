@@ -6,7 +6,7 @@
  *
  *   node tools/audit/director.mjs out/ --url http://localhost:5281 [--f crown --e coin] [--map vale] [--night] [--name tag] [--late]
  *
- * `--late` makes it a big late fight: three times the armies. `--base` also shoots the local base after
+ * `--late` makes it a big late fight: three times the armies. `--select` selects the local army and a barracks. `--base` also shoots the local base after
  * a spectated four-minute AI start. Writes `<name>-3x-{1,2,3}.png` and `<name>-1x.png`.
  */
 import { chromium } from 'playwright-core';
@@ -33,6 +33,7 @@ const f = opt('--f', 'crown'),
   seed = opt('--seed', '7');
 const night = flag('--night'),
   late = flag('--late'),
+  select = flag('--select'),
   shootBase = flag('--base');
 let name = opt('--name', null);
 const out = args[0] ?? 'audit/director';
@@ -66,7 +67,7 @@ if (shootBase) {
 }
 
 const info = await p.evaluate(
-  ([night, late]) => {
+  ([night, late, select]) => {
     const g = game;
     g.revealMap(true);
     g.rig.r.setScale(3);
@@ -132,11 +133,17 @@ const info = await p.evaluate(
     for (const u of g.entities)
       if (u.kind === 'unit' && !u.dead && (u.team === 0 || u.team === foe) && !u.isWorker)
         u.command({ type: 'attackMove', x: W(u.team === 0 ? right : left), z: W(z0 + 4) });
+    // `--select`: the local army and its standing barracks selected, as a player's box-drag leaves them
+    if (select) {
+      const own = g.entities.filter((e) => e.team === 0 && !e.dead && (e.kind === 'unit' || e.key === 'barracks'));
+      g.selection = own;
+      for (const e of own) e.setSelected(true);
+    }
     window.__mid = { x: W(best.tx + FW / 2), z: W(best.tz + FH / 2) };
     g.rig.jumpTo(__mid.x, __mid.z);
     return { best, errs, sides: [g.players[0].faction, g.players[foe].faction] };
   },
-  [night, late],
+  [night, late, select],
 );
 if (info.errs.length) console.error(info.errs.join('\n'));
 name = named(info.sides);
