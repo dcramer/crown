@@ -22,7 +22,7 @@ const both = (ps: P[]): P[] => ps.flatMap((p) => [p, refl(p)]);
 /** A wood [x, z, radius] and its reflection. */
 const bothR = (ws: [number, number, number][]) => ws.flatMap(([x, z, r]): [number, number, number][] => [[x, z, r], [...refl([x, z]), r]]);
 
-const WEST = { start: [18, 140] as P, vein: [20, 128] as P, ley: [6, 154] as P, seam: [31, 133] as P };
+const WEST = { start: [18, 140] as P, vein: [20, 128] as P, ley: [6, 154] as P };
 const C = M / 2;
 
 const MOOT: DuelSpec = {
@@ -44,8 +44,8 @@ const MOOT: DuelSpec = {
     [175, 195, 5],
   ],
   seats: [
-    { start: WEST.start, vein: WEST.vein, ley: WEST.ley, seam: WEST.seam },
-    { start: reflTile(WEST.start, 4), vein: reflTile(WEST.vein, 3), ley: reflTile(WEST.ley, 2), seam: reflTile(WEST.seam, 3) },
+    { start: WEST.start, vein: WEST.vein, ley: WEST.ley },
+    { start: reflTile(WEST.start, 4), vein: reflTile(WEST.vein, 3), ley: reflTile(WEST.ley, 2) },
   ],
   plateaus: [
     { c: [22, 144], rx: 19, rz: 17, ramps: [[41, 146], [22, 127]] },
