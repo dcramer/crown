@@ -32,3 +32,8 @@
 {"look": "ribald-m1", "reroll": [["attack","south-east","df2169d9-125c-441d-9349-c4d26f8e689a"],["walk","north-east","c6f2bbd1-db80-4d26-bcd4-b274089e9acd"],["walk","north","c6f2bbd1-db80-4d26-bcd4-b274089e9acd"]], "balance_after": 16.45}
 {"look": "sapper-m0", "reroll": [["attack","north","fa62a093-8584-4f93-b271-9e1fe703d16b"]], "balance_after": 16.43}
 {"look": "sapper-m1", "reroll": [["attack","south","5378d06f-2151-4be8-8e5c-c95f10df28e8"]], "balance_after": 16.43}
+{"look": "sapper-m1", "reroll": [["attack","south","db9b446c-e3df-4494-8675-89430d31be7d"]], "balance_after": 16.39}
+{"look": "melee-m1", "reroll": [["walk","north-east","57b3543d-f4ca-4c06-b792-8336b7463dbd"]], "balance_after": 16.39}
+{"look": "melee-m3", "reroll": [["attack","south-east","cc754df3-6cc6-459e-a31c-9c8c264f4d7e"]], "balance_after": 16.39}
+{"look": "ranged-m1", "reroll": [["walk","north","f9042ae0-91e1-421b-8ad8-756fc62eb743"]], "balance_after": 16.39}
+{"look": "worker-m2", "reroll": [["attack","south","52ee3c8e-2e0a-4b25-872a-89551ca0b0d8"]], "balance_after": 16.39}

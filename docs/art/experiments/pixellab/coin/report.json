@@ -378,12 +378,12 @@
     "fit": 1.0,
     "grid": [
      1.0,
-     0.74,
-     0.81,
-     0.77,
-     0.63
+     0.89,
+     0.88,
+     0.83,
+     0.81
     ],
-    "effects_px": 183
+    "effects_px": 473
    },
    "die south": {
     "fit": 1.0,
@@ -407,17 +407,7 @@
     ],
     "effects_px": 0
    },
-   "attack south-east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.73,
-     0.78,
-     0.71,
-     0.79
-    ],
-    "effects_px": 223
-   },
+   "attack south-east": "ours",
    "die south-east": {
     "fit": 1.0,
     "grid": [
@@ -816,17 +806,7 @@
     ],
     "effects_px": 20
    },
-   "walk north-east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.86,
-     0.85,
-     0.68,
-     0.76
-    ],
-    "effects_px": 126
-   },
+   "walk north-east": "ours",
    "attack north-east": {
     "fit": 1.0,
     "grid": [
@@ -1119,12 +1099,12 @@
     "fit": 1.0,
     "grid": [
      1.0,
-     0.67,
-     0.81,
-     0.77,
-     0.78
+     0.72,
+     0.83,
+     0.8,
+     0.8
     ],
-    "effects_px": 0
+    "effects_px": 162
    },
    "die south-east": {
     "fit": 1.0,
@@ -1646,17 +1626,7 @@
     ],
     "effects_px": 248
    },
-   "attack south-east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.86,
-     0.89,
-     0.85,
-     0.84
-    ],
-    "effects_px": 180
-   },
+   "attack south-east": "ours",
    "die south-east": {
     "fit": 1.0,
     "grid": [
@@ -1734,28 +1704,8 @@
     ],
     "effects_px": 1
    },
-   "walk north": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.75,
-     0.83,
-     0.84,
-     0.81
-    ],
-    "effects_px": 72
-   },
-   "attack north": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.88,
-     0.89,
-     0.89,
-     0.9
-    ],
-    "effects_px": 152
-   },
+   "walk north": "ours",
+   "attack north": "ours",
    "die north": {
     "fit": 1.0,
     "grid": [
@@ -1779,17 +1729,7 @@
    "rows": 8
   },
   "clips": {
-   "walk south": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.78,
-     0.88,
-     0.87,
-     0.85
-    ],
-    "effects_px": 212
-   },
+   "walk south": "ours",
    "attack south": {
     "fit": 1.0,
     "grid": [
@@ -1812,17 +1752,7 @@
     ],
     "effects_px": 45
    },
-   "walk south-east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.77,
-     0.7,
-     0.68,
-     0.71
-    ],
-    "effects_px": 76
-   },
+   "walk south-east": "ours",
    "attack south-east": {
     "fit": 1.0,
     "grid": [
@@ -1856,17 +1786,7 @@
     ],
     "effects_px": 45
    },
-   "attack east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.87,
-     0.87,
-     0.8,
-     0.82
-    ],
-    "effects_px": 357
-   },
+   "attack east": "ours",
    "die east": {
     "fit": 1.0,
     "grid": [
@@ -1878,17 +1798,7 @@
     ],
     "effects_px": 97
    },
-   "walk north-east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.9,
-     0.9,
-     0.88,
-     0.87
-    ],
-    "effects_px": 266
-   },
+   "walk north-east": "ours",
    "attack north-east": {
     "fit": 1.0,
     "grid": [
@@ -1922,17 +1832,7 @@
     ],
     "effects_px": 132
    },
-   "attack north": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.83,
-     0.83,
-     0.76,
-     0.83
-    ],
-    "effects_px": 96
-   },
+   "attack north": "ours",
    "die north": {
     "fit": 1.0,
     "grid": [
@@ -2055,17 +1955,7 @@
     ],
     "effects_px": 9
    },
-   "walk north-east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.78,
-     0.93,
-     0.76,
-     0.86
-    ],
-    "effects_px": 132
-   },
+   "walk north-east": "ours",
    "attack north-east": {
     "fit": 1.0,
     "grid": [
@@ -2177,17 +2067,7 @@
     ],
     "effects_px": 141
    },
-   "attack south-east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.72,
-     0.75,
-     0.71,
-     0.68
-    ],
-    "effects_px": 114
-   },
+   "attack south-east": "ours",
    "die south-east": {
     "fit": 1.0,
     "grid": [
@@ -2852,17 +2732,7 @@
     ],
     "effects_px": 0
    },
-   "attack south": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.8,
-     0.85,
-     0.87,
-     0.89
-    ],
-    "effects_px": 168
-   },
+   "attack south": "ours",
    "die south": {
     "fit": 1.0,
     "grid": [
@@ -3195,28 +3065,8 @@
    "rows": 8
   },
   "clips": {
-   "walk south": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.84,
-     0.82,
-     0.81,
-     0.81
-    ],
-    "effects_px": 19
-   },
-   "attack south": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.8,
-     0.77,
-     0.87,
-     0.82
-    ],
-    "effects_px": 298
-   },
+   "walk south": "ours",
+   "attack south": "ours",
    "die south": {
     "fit": 1.0,
     "grid": [
@@ -3250,28 +3100,8 @@
     ],
     "effects_px": 68
    },
-   "die south-east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.72,
-     0.78,
-     0.71,
-     0.8
-    ],
-    "effects_px": 31
-   },
-   "walk east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.85,
-     0.87,
-     0.8,
-     0.81
-    ],
-    "effects_px": 75
-   },
+   "die south-east": "ours",
+   "walk east": "ours",
    "attack east": {
     "fit": 1.0,
     "grid": [
@@ -3327,28 +3157,8 @@
     ],
     "effects_px": 0
    },
-   "walk north": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.79,
-     0.81,
-     0.74,
-     0.79
-    ],
-    "effects_px": 0
-   },
-   "attack north": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.83,
-     0.85,
-     0.86,
-     0.87
-    ],
-    "effects_px": 31
-   },
+   "walk north": "ours",
+   "attack north": "ours",
    "die north": {
     "fit": 1.0,
     "grid": [
@@ -3372,28 +3182,8 @@
    "rows": 8
   },
   "clips": {
-   "walk south": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.72,
-     0.71,
-     0.73,
-     0.75
-    ],
-    "effects_px": 0
-   },
-   "attack south": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.85,
-     0.84,
-     0.83,
-     0.85
-    ],
-    "effects_px": 39
-   },
+   "walk south": "ours",
+   "attack south": "ours",
    "die south": {
     "fit": 1.0,
     "grid": [
@@ -3482,17 +3272,7 @@
     ],
     "effects_px": 0
    },
-   "attack north-east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.81,
-     0.84,
-     0.83,
-     0.8
-    ],
-    "effects_px": 126
-   },
+   "attack north-east": "ours",
    "die north-east": {
     "fit": 1.0,
     "grid": [
@@ -3504,17 +3284,7 @@
     ],
     "effects_px": 0
    },
-   "walk north": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.67,
-     0.7,
-     0.72,
-     0.72
-    ],
-    "effects_px": 0
-   },
+   "walk north": "ours",
    "attack north": {
     "fit": 1.0,
     "grid": [
@@ -3560,17 +3330,7 @@
     ],
     "effects_px": 0
    },
-   "attack south": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.84,
-     0.84,
-     0.9,
-     0.89
-    ],
-    "effects_px": 175
-   },
+   "attack south": "ours",
    "die south": {
     "fit": 1.0,
     "grid": [
@@ -3670,17 +3430,7 @@
     ],
     "effects_px": 103
    },
-   "die north-east": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.58,
-     0.62,
-     0.58,
-     0.61
-    ],
-    "effects_px": 0
-   },
+   "die north-east": "ours",
    "walk north": {
     "fit": 1.0,
     "grid": [
@@ -3703,17 +3453,7 @@
     ],
     "effects_px": 151
    },
-   "die north": {
-    "fit": 1.0,
-    "grid": [
-     1.0,
-     0.67,
-     0.73,
-     0.69,
-     0.7
-    ],
-    "effects_px": 0
-   }
+   "die north": "ours"
   }
  }
 }

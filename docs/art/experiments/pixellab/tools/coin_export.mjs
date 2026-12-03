@@ -2,7 +2,7 @@
 //   node tools/coin_export.mjs coin/ours
 import { chromium } from '/home/dcramer/src/rts-8557ab7852640d08/elastic-cartwright-0e53f1/node_modules/playwright-core/index.mjs';
 import { writeFileSync } from 'node:fs';
-const out = process.argv[2], base = 'http://localhost:5291';
+const out = process.argv[2], base = `http://localhost:${process.env.PORT ?? 5291}`;
 const exe = `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const b = await chromium.launch({ executablePath: exe });
 const p = await b.newPage({ viewport: { width: 800, height: 600 } });

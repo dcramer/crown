@@ -1,5 +1,5 @@
 // The Company of Zeroes (side 0, every look) against a line of the other five peoples (side 1), the same seed and the
-// same spawns with and without ?anim=pl: an idle parade, then two moments of the fight. Needs a dev server on :5291.
+// same spawns with and without ?anim=pl: an idle parade, then two moments of the fight. Needs a dev server on :5291 (or PORT).
 //   node tools/coin_battle.mjs <outdir> <scale> <ours|pl>
 import { chromium } from '/home/dcramer/src/rts-8557ab7852640d08/elastic-cartwright-0e53f1/node_modules/playwright-core/index.mjs';
 const [out, sc, mode] = [process.argv[2], Number(process.argv[3] ?? 3), process.argv[4] ?? 'ours'];
@@ -7,10 +7,12 @@ const exe = `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux
 const b = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
 const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
 p.on('pageerror', (e) => console.error('pageerror', e.message));
-await p.goto(`http://localhost:5291/?play=1&f=coin&e=crown&d=easy&seed=7&map=vale${mode === 'pl' ? '&anim=pl' : ''}`);
+await p.goto(`http://localhost:${process.env.PORT ?? 5291}/?play=1&f=coin&e=crown&d=easy&seed=7&map=vale${mode === 'pl' ? '&anim=pl' : ''}`);
 await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
 await p.evaluate((sc) => {
   const g = game;
+  // (frozen: only simulate() moves the battle, so ours and ?anim=pl show the same moment)
+  g.speed = 0;
   g.revealMap(true);
   g.rig.r.setScale(sc);
   g.rig.zoom = sc;
@@ -33,7 +35,8 @@ await p.evaluate((sc) => {
   g.simulate(0.2);
   g.rig.jumpTo(m.x, m.z);
 }, sc);
-await p.waitForTimeout(700);
+// (at 1x the whole map is in view: wait for the background terrain painter)
+await p.waitForTimeout(sc === 1 ? 50000 : 700);
 await p.screenshot({ path: `${out}/${mode}-x${sc}-parade.png` });
 await p.evaluate(() => {
   const m = __mid;

@@ -1,6 +1,6 @@
 # PixelLab vs drawn-in-code: a three-unit test
 
-An experiment, not a change to the game. Nothing here is in `src/` or on `main`. It tests whether PixelLab's AI pixel art could replace or sit beside Crown's procedural sprites, using three units from two peoples:
+An experiment, not a change to the game. Nothing here is on `main`; the one hook in `src/` is the pilot's `?anim=pl` switch ("The pilot" below). It tests whether PixelLab's AI pixel art could replace or sit beside Crown's procedural sprites, using three units from two peoples:
 
 | Unit | People | Ours (native) | PixelLab final |
 |---|---|---|---|
@@ -148,6 +148,96 @@ The Pikeneer's walk, pike thrust and death look like our art moving, with better
 - Check every sheet against the battle at 3×.
 
 The import keeps only 60–90% of the 2× grid (`style/ours-anim/report.json`). Halving back loses a little detail, which is why the frames read slightly softer than ours.
+
+## The pilot: the whole Company, animated
+
+Route 4 on every Company of Zeroes look seen on foot or mounted, 21 in all:
+- 3 workers, 5 melee men, 3 ranged men, 2 ribalds, 2 siege crew and 2 sappers;
+- the 2 cavalry, the caster and the captain.
+
+Each look gets PixelLab's walk, attack and death for the five east-half facings, with the west half mirrored. Its idle facings are our own. Everything is brought back to our grid and colours, and the game loads it in place of our sheets behind `?anim=pl` (`src/pixel/plSheets.ts`, one hook in `unitSheet`). The prone and rising men and the guns stay ours.
+
+**This branch is pinned to the art the pilot animated.** Main's overnight team-colour pass ("every people's army wears its side's colour as a mass") changed every Company look after the animations were made: team-colour hats, and new weapons and poses for the melee men, ranged-m1 and the ribalds (`coin/sheets/art-changed-on-main.png`). So the branch stays at the pre-overhaul main plus the pilot; it doesn't merge main. To see it: check out this branch, `npm run dev`, open `/?play=1&f=coin&anim=pl`.
+
+### Look first
+
+| Sheet | What |
+|---|---|
+| `coin/battle/side-x3-{parade,clash,fight}.png` | One battle at 3×, ours left, PixelLab right. Same seed, same spawns and the same moment: the sim steps only by `simulate()`. |
+| `coin/battle/side-x1-*.png` | The same at 1× |
+| `coin/sheets/<look>.gif` | Each look's walk, attack and death, facing south and east, ours above and PixelLab below |
+| `coin/sheets/<look>-3x.png` | Each look, all five drawn facings, ours over PixelLab |
+| `coin/sheets/roster-{south,east}-3x-{1,2,3}.png` | The roster, facing south and facing east |
+| `coin/sheets/peoples-3x.png` | Cohesion: the six peoples' core rosters (idle and mid-attack, south and east), with the Company twice |
+
+### Verdict
+
+**Cohesive: yes.** Next to the other five peoples' posed frames (`peoples-3x.png`), the animated Company has the same size, palette, outline and pixel density as ours. These are our pixels moving, not PixelLab's style.
+
+In a still battle frame at 3× you can barely tell the two sides apart. The difference is the motion:
+- pikes come down level, and a thrust has a lunge and a recovery;
+- men fall and lie flat;
+- horses go down with their riders.
+
+Ours are posed frames.
+
+**Not clean enough to ship as it comes.** v3 adds effects whatever the prompt says, and it sometimes changes the figure:
+- **Re-rolls:** 39 of 315 clips (12%) were re-rolled, up to three takes each.
+- **Fallbacks:** 26 clips (8%) are still bad and fall back to our frames (`coin/rerolls.json`, "ours").
+- **Worst cases:**
+  - head-on views of a horse: from the front or back, its head turns into a pale horned shape over the rider;
+  - the crossbowmen hoist the crossbow overhead inside a pale halo;
+  - a north walk that shows the man's face.
+- **Small oddities in kept clips:** a washed-out frame, a weapon spinning off in a death, a pike pointed at both ends.
+
+**Fragile.** These sheets animate one version of the art. Any change to a unit's art retires its animations. Remapping colours can't save them either: after the team-colour pass, 5–45% of each look's pixels would land on the wrong colour, because one old brown is now partly cloth and partly team colour.
+
+### Cost
+
+- **This round:** $2.73 of the $4.00 cap ($19.12 → $16.39). That bought:
+  - 21 imports;
+  - 315 clips;
+  - 39 re-rolls (rounds of 20, 14 and 5; the third was stopped when the art changed).
+
+  That's about $0.13 a look.
+- **Every change to a unit's art means paying again** to regenerate its animations, about $0.13 a look:
+  - the Company alone, about $2.70;
+  - all six peoples, about $15–20 at today's re-roll rate.
+
+  The other five peoples field 11–13 unit kinds each, about 60–70 looks with variants, and creatures and machines morph more than men do.
+- **This round, the overnight art pass alone retired a whole people's sheets.** Regenerating the Company on current art would cost about $2.60.
+- **Time:** the trial account runs one job at a time. The 21 looks and their re-rolls took about 7 hours of generation.
+- **Review:** a person looked at every clip.
+
+### What a person still has to do
+
+- Look at every clip in every facing. `tools/coin_flags.py` points at likely problems: a frame that grows, or turns pale, against the idle frame. It caught most of the bad clips here, but not all.
+- Re-roll the bad ones, and give up on a clip after two or three takes (`"ours"` in `coin/rerolls.json` keeps our frames).
+- Regenerate after every art change to a unit.
+- Look at the result in battle at 3× and 1×.
+
+### Limits and loose ends
+
+- **Base ring:** the PixelLab cell is 6 px wider and taller than ours so a levelled pike isn't clipped. `unitBatch` sizes the team base ring from the frame width, so a man's ring is 24 px instead of 20.
+- **Not covered:** the units the Company hires or shares (lairbreaker, warg, troll, flyer, scout, Hogvester, Longbowman) were outside the 21 looks.
+- **Current main:** main now tags team paint at alpha 254 for the screen grade. The loader has to carry that tag. `coin/teampaint-loader.patch` has the version merged by hand against current main: `plSheet` maps colour and alpha for every side, side 1 included.
+
+### How the pilot was made
+
+Run from this folder, with a dev server on :5291 (or `PORT=`):
+1. `tools/coin_export.mjs coin/ours` exports our sheets (sides 0, 1 and 3). The inputs in `coin/in/` are the 8 idle facings, padded and 2× nearest, plus each look's colours.
+2. PixelLab:
+   - `create_character` (v3) imports our facings; nothing is regenerated. Horses use `quadruped` and `horse`.
+   - `animate_character` (v3, 4 frames, `palette` set to the look's own colours, one facing a call) makes each clip.
+   - Character and group ids are in `coin/raw/log.jsonl`, and the frames in `coin/raw/<look>/`. Re-rolls are in `<look>/reroll/` and win over the first take.
+3. `tools/coin_process.py`:
+   - halves each frame to our grid and snaps it to the look's colours;
+   - drops effect pixels (pale clusters, specks);
+   - registers frame 0 on our idle (fit 1.0 in every clip) and aligns the feet;
+   - mirrors the west half;
+   - writes `public/pl/coin/<look>.png` and `meta.json`.
+4. Checks: `tools/coin_flags.py` flags clips to look at, and `tools/coin_review.py` makes a contact sheet of named clips.
+5. Sheets and captures: `tools/coin_sheets.py` (GIFs, per-look and roster sheets), `tools/coin_battle.mjs <dir> <scale> <ours|pl>` with `tools/coin_side.py` (the battles), and `tools/peoples_export.mjs` with `tools/peoples_sheet.py` (cohesion).
 
 ## How it was made
 

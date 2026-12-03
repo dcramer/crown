@@ -359,5 +359,191 @@
    "south-east",
    "pale grey shape"
   ]
+ ],
+ "round3_done": [
+  [
+   "sapper-m1",
+   "attack",
+   "south"
+  ],
+  [
+   "melee-m1",
+   "walk",
+   "north-east"
+  ],
+  [
+   "melee-m3",
+   "attack",
+   "south-east"
+  ],
+  [
+   "ranged-m1",
+   "walk",
+   "north"
+  ],
+  [
+   "worker-m2",
+   "attack",
+   "south"
+  ]
+ ],
+ "_round3_note": "round 3 was stopped after 5 clips: main's art overhaul retired the art these sheets animate (README, 'The pilot')",
+ "ours": [
+  [
+   "melee-m1",
+   "walk",
+   "north-east",
+   "smoke ring in all three takes"
+  ],
+  [
+   "ranged-m1",
+   "walk",
+   "north",
+   "shows his face walking away, three takes"
+  ],
+  [
+   "ranged-m1",
+   "attack",
+   "south-east",
+   "pale rings, two takes"
+  ],
+  [
+   "ranged-m1",
+   "attack",
+   "north",
+   "white swoosh, two takes"
+  ],
+  [
+   "sapper-m1",
+   "attack",
+   "south",
+   "grows, three takes"
+  ],
+  [
+   "worker-m2",
+   "attack",
+   "south-east",
+   "swoosh trails, two takes"
+  ],
+  [
+   "ranged-m2",
+   "walk",
+   "south",
+   "pale halo, two takes"
+  ],
+  [
+   "ranged-m2",
+   "walk",
+   "south-east",
+   "pale halo, two takes"
+  ],
+  [
+   "ranged-m2",
+   "attack",
+   "east",
+   "pale halo, two takes"
+  ],
+  [
+   "ranged-m2",
+   "walk",
+   "north-east",
+   "pale halo, two takes"
+  ],
+  [
+   "ranged-m2",
+   "attack",
+   "north",
+   "pale halo, two takes"
+  ],
+  [
+   "ribald-m1",
+   "attack",
+   "south-east",
+   "dust cloud, two takes"
+  ],
+  [
+   "cavalry-m0",
+   "walk",
+   "south",
+   "horse's head turns into a pale shape over the rider"
+  ],
+  [
+   "cavalry-m0",
+   "attack",
+   "south",
+   "washes out"
+  ],
+  [
+   "cavalry-m0",
+   "walk",
+   "north",
+   "rider stretches"
+  ],
+  [
+   "cavalry-m0",
+   "attack",
+   "north-east",
+   "white swoosh"
+  ],
+  [
+   "cavalry-m1",
+   "attack",
+   "south",
+   "pale streaks"
+  ],
+  [
+   "cavalry-m1",
+   "die",
+   "north",
+   "horse rears straight up"
+  ],
+  [
+   "cavalry-m1",
+   "die",
+   "north-east",
+   "ring"
+  ],
+  [
+   "captain-m0",
+   "walk",
+   "south",
+   "pale horned shape over the rider"
+  ],
+  [
+   "captain-m0",
+   "attack",
+   "south",
+   "white outline"
+  ],
+  [
+   "captain-m0",
+   "walk",
+   "east",
+   "floating banner"
+  ],
+  [
+   "captain-m0",
+   "walk",
+   "north",
+   "pale horned shape over the rider"
+  ],
+  [
+   "captain-m0",
+   "attack",
+   "north",
+   "white glow"
+  ],
+  [
+   "captain-m0",
+   "die",
+   "south-east",
+   "pale grey shape"
+  ],
+  [
+   "ribald-m0",
+   "walk",
+   "north-east",
+   "white puff over his head (not re-rolled: the art had moved on)"
+  ]
  ]
 }

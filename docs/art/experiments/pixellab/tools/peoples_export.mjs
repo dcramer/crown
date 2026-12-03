@@ -1,17 +1,17 @@
 // Each people's core roster, one idle and one mid-attack frame facing south and east, side 0, from a dev server on :5291.
-// The Company twice: ours, and with ?anim=pl the PixelLab sheets as the game loads them.
+// The Company twice: ours, and the PixelLab sheets (?anim=pl) as a battle loads them.
 //   node tools/peoples_export.mjs coin/peoples
 import { chromium } from '/home/dcramer/src/rts-8557ab7852640d08/elastic-cartwright-0e53f1/node_modules/playwright-core/index.mjs';
 import { writeFileSync } from 'node:fs';
-const out = process.argv[2], base = 'http://localhost:5291';
+const out = process.argv[2], base = `http://localhost:${process.env.PORT ?? 5291}`;
 const exe = `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const KEYS = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'sapper', 'caster', 'captain'];
 const b = await chromium.launch({ executablePath: exe });
 async function grab(q, factions, tag) {
   const p = await b.newPage({ viewport: { width: 800, height: 600 } });
   p.on('pageerror', (e) => console.error('pageerror', e.message));
-  await p.goto(base + '/?gallery=pixel' + q);
-  await p.waitForTimeout(5000);
+  await p.goto(base + q);
+  await p.waitForTimeout(9000);
   const res = await p.evaluate(async ({ factions, KEYS }) => {
     const { unitSheet } = await import('/src/pixel/sprites.ts');
     const { preloadPL } = await import('/src/pixel/plSheets.ts');
@@ -40,7 +40,8 @@ async function grab(q, factions, tag) {
   await p.close();
   return meta;
 }
-const meta = { ...(await grab('', ['crown', 'horn', 'wild', 'well', 'rime', 'coin'], '')), ...(await grab('&anim=pl', ['coin'], 'pl-')) };
+// (the PixelLab sheets from a battle page: it loads them before building any sprite, where the gallery draws the Company first)
+const meta = { ...(await grab('/?gallery=pixel', ['crown', 'horn', 'wild', 'well', 'rime', 'coin'], '')), ...(await grab('/?play=1&f=coin&e=crown&d=easy&seed=7&map=vale&anim=pl', ['coin'], 'pl-')) };
 writeFileSync(out + '/meta.json', JSON.stringify(meta, null, 1));
 console.log(Object.keys(meta).length, 'units');
 await b.close();

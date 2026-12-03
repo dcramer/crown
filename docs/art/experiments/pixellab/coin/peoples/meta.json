@@ -992,133 +992,133 @@
  "pl-coin-ranged": [
   {
    "file": "pl-coin-ranged-0.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-ranged-1.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-ranged-2.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-ranged-3.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   }
  ],
  "pl-coin-cavalry": [
   {
    "file": "pl-coin-cavalry-0.png",
-   "ax": 17,
-   "ay": 31
+   "ax": 20,
+   "ay": 37
   },
   {
    "file": "pl-coin-cavalry-1.png",
-   "ax": 17,
-   "ay": 31
+   "ax": 20,
+   "ay": 37
   },
   {
    "file": "pl-coin-cavalry-2.png",
-   "ax": 17,
-   "ay": 31
+   "ax": 20,
+   "ay": 37
   },
   {
    "file": "pl-coin-cavalry-3.png",
-   "ax": 17,
-   "ay": 31
+   "ax": 20,
+   "ay": 37
   }
  ],
  "pl-coin-siege": [
   {
    "file": "pl-coin-siege-0.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-siege-1.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-siege-2.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-siege-3.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   }
  ],
  "pl-coin-sapper": [
   {
    "file": "pl-coin-sapper-0.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-sapper-1.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-sapper-2.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-sapper-3.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   }
  ],
  "pl-coin-caster": [
   {
    "file": "pl-coin-caster-0.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-caster-1.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-caster-2.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   },
   {
    "file": "pl-coin-caster-3.png",
-   "ax": 13,
-   "ay": 23
+   "ax": 16,
+   "ay": 29
   }
  ],
  "pl-coin-captain": [
   {
    "file": "pl-coin-captain-0.png",
-   "ax": 22,
-   "ay": 41
+   "ax": 25,
+   "ay": 47
   },
   {
    "file": "pl-coin-captain-1.png",
-   "ax": 22,
-   "ay": 41
+   "ax": 25,
+   "ay": 47
   },
   {
    "file": "pl-coin-captain-2.png",
-   "ax": 22,
-   "ay": 41
+   "ax": 25,
+   "ay": 47
   },
   {
    "file": "pl-coin-captain-3.png",
-   "ax": 22,
-   "ay": 41
+   "ax": 25,
+   "ay": 47
   }
  ]
 }
