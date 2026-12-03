@@ -41,7 +41,7 @@ export const ZERO = {
    * The Ribald Gun: suppressed for `for` s after a volley (half pace, half a blow). `pinAt` volleys running pin the
    * man's whole squad: flat on the ground, not moving or firing, till the volleys stop and the suppression lifts.
    */
-  suppress: { for: 3, pinAt: 6, slow: 0.5, blow: 0.5 },
+  suppress: { for: 3, pinAt: 9, slow: 0.5, blow: 0.75 },
   /** Retreat: pace, the share of each blow taken on the way, and how near home it stops (tiles). */
   retreat: { speed: 1.4, taken: 0.5, home: 6 },
   /** Buying back a man: within `reach` tiles of a camp building or `nell` of Captain Nell, one every `every` s. */
@@ -115,7 +115,8 @@ export const USE = {
   linked: defineUsage({ id: 'stakes.paid', about: 'stake-minutes paid while linked home', people: 'coin', min: 20, after: 12 }),
   cover: defineUsage({ id: 'cover.blows', about: 'ranged blows softened by cover', people: 'coin', min: 3, after: 12 }),
   pavise: defineUsage({ id: 'pavises.planted', about: 'Pavises raised', people: 'coin', min: 1, after: 12 }),
-  pinned: defineUsage({ id: 'foes.pinned', about: 'foes pinned by a Ribald Gun', people: 'coin', min: 1, after: 20 }),
+  // (a pin takes nine volleys running, so it comes about once in two games: balance round 2)
+  pinned: defineUsage({ id: 'foes.pinned', about: 'foes pinned by a Ribald Gun', people: 'coin', min: 0.5, after: 20 }),
   retreat: defineUsage({ id: 'squads.retreated', about: 'squads sent home on Retreat', people: 'coin', min: 1, after: 12 }),
   signed: defineUsage({ id: 'contract.signed', about: 'Contracts signed', people: 'coin', min: 0.5, after: 20 }),
   called: defineUsage({ id: 'callins.made', about: 'call-ins paid in Renown', people: 'coin', min: 0.5, after: 20 }),
