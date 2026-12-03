@@ -1,4 +1,4 @@
-import { BUILDINGS, RESEARCH, unitDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
+import { BUILDINGS, RESEARCH, ageSteps, unitDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
 import type { Game } from './Game';
 import type { Building } from '../entities/Building';
 import type { Unit } from '../entities/Unit';
@@ -146,12 +146,20 @@ export class Player {
       basic += (r.has('melee1') ? 2 : 0) + (r.has('melee2') ? 2 : 0);
       armor += (r.has('armor1') ? 2 : 0) + (r.has('armor2') ? 2 : 0);
     }
-    if (def.key === 'ranged') {
+    if (def.key === 'ranged' || def.key === 'longbow') {
       piercing += (r.has('ranged1') ? 1 : 0) + (r.has('ranged2') ? 1 : 0);
       if (r.has('ranger')) {
         range += 1;
         sight += 3;
       }
+    }
+    // the Empire's lines step up with each Age past the Dim, as they rename (Militia to Long Swordsman)
+    if (this.faction === 'crown') {
+      const ages = ageSteps(r);
+      if (def.key === 'melee' || def.key === 'cavalry') {
+        basic += ages;
+        armor += ages;
+      } else if (def.key === 'ranged' || def.key === 'longbow') piercing += ages;
     }
     if (def.key === 'siege') basic += (r.has('siege1') ? 15 : 0) + (r.has('siege2') ? 15 : 0);
     return { basic, piercing, armor, range, sight };

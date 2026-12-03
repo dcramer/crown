@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { NEUTRAL, RESEARCH, buildingDef, unitName } from '../src/core/defs';
+import { NEUTRAL, RESEARCH, buildingDef, unitDef, unitName } from '../src/core/defs';
 import { RELIC, carriesRelic, relicIncome, relicsAt } from '../src/core/Relics';
 import { WONDER } from '../src/core/Wonder';
 
@@ -138,5 +138,39 @@ test('a Monk carries a relic to the Monastery, where it pays for good; one who f
   s.step(2);
   assert.equal(s.buildings(NEUTRAL, 'relic').length, before + 1, 'the fallen Monk kept his relic');
   void p;
+  s.dispose();
+});
+
+test('the Castle waits on the Castle Age, shoots, and trains Longbowmen who outrange the Archer', () => {
+  const { s, p, hall } = empire();
+  assert.ok(!p.meets(buildingDef('crown', 'fortress').requires), 'a Castle before the Castle Age');
+  s.issue(0, { k: 'queue', b: hall.id, kind: 'research', key: 'feudal' });
+  s.step(RESEARCH.feudal.time + 1);
+  s.issue(0, { k: 'queue', b: hall.id, kind: 'upgrade', key: 'keep' });
+  s.until(() => s.buildings(0, 'keep').length > 0, 200, 'the Castle Age');
+  assert.ok(p.meets(buildingDef('crown', 'fortress').requires));
+  const h = s.home(0);
+  const c = s.site(0, 'fortress', h.x - 30, h.z - 10);
+  const castle = s.building('fortress', 0, c.tx, c.tz);
+  assert.ok(castle.def.weapon, 'the Castle has no bow');
+  assert.equal(s.issue(0, { k: 'queue', b: castle.id, kind: 'unit', key: 'longbow' }), null);
+  s.until(() => s.units(0, 'longbow').length > 0, 120, 'a Longbowman');
+  const bow = s.units(0, 'longbow')[0];
+  assert.ok(p.unitStats(bow.def).range > p.unitStats(unitDef('crown', 'ranged')).range, 'the Longbowman does not outrange the Archer');
+  s.dispose();
+});
+
+test('the Empire’s lines step up with each Age; no one else’s do', () => {
+  const { s, p, hall } = empire();
+  const melee = unitDef('crown', 'melee');
+  const dim = p.unitStats(melee);
+  s.issue(0, { k: 'queue', b: hall.id, kind: 'research', key: 'feudal' });
+  s.step(RESEARCH.feudal.time + 1);
+  const feudal = p.unitStats(melee);
+  assert.equal(feudal.armor, dim.armor + 1);
+  assert.equal(feudal.basic, dim.basic + 1);
+  const horn = s.player(1);
+  horn.researched.add('feudal');
+  assert.equal(horn.unitStats(unitDef('horn', 'melee')).armor, unitDef('horn', 'melee').armor, 'a Gnash soldier stepped up with an Age');
   s.dispose();
 });
