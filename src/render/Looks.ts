@@ -74,7 +74,7 @@ export class Looks {
         l.model.flash?.();
       }
     }
-    for (const [e, l] of this.all) if (e.removed) this.drop(l);
+    for (const l of this.all.values()) if (l.e.removed) this.drop(l);
   }
 
   private make(e: Entity): Look {
