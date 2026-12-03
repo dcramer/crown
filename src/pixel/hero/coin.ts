@@ -95,30 +95,6 @@ function ground(p: Pix, F: number, S: number, seed: number) {
   }
 }
 
-/** A round bell tent on a centre pole: a cone of canvas, lit on the left. */
-function bellTent(p: Pix, cx: number, base: number, r: number, h: number, seed: number) {
-  layer(p, (q) => {
-    for (let y = base - h; y <= base; y++) {
-      const t = (y - (base - h)) / h;
-      const half = Math.round(r * Math.min(1, 0.15 + t * 1.1));
-      for (let x = cx - half; x <= cx + half; x++) {
-        const side = (x - cx) / Math.max(1, half);
-        const i = side < -0.45 ? 4 : side < 0 ? 3 : side < 0.5 ? 2 : 1;
-        q.set(x, y, CANVAS[i]);
-      }
-    }
-    // a skirt of ochre around the hem
-    for (let x = cx - r; x <= cx + r; x++) {
-      if (q.has(x, base - 1)) q.set(x, base - 1, OCHRE[x - cx < 0 ? 2 : 1]);
-      if (q.has(x, base - 2)) q.set(x, base - 2, TK[x - cx < 0 ? 3 : 1]);
-    }
-    // door
-    q.rect(cx - 1, base - Math.round(h * 0.4), 3, Math.round(h * 0.4), INK);
-    if (hash2(seed, 5, 1) < 0.5) q.rect(cx + 2, base - Math.round(h * 0.4), 1, Math.round(h * 0.4), CANVAS[4]);
-  });
-  p.rect(cx, base - h - 3, 1, 3, WOOD[1]);
-}
-
 /** A covered wagon side-on: spoked wheels, a plank bed and hooped canvas. `cover` false leaves it open. */
 function wagon(p: Pix, x: number, base: number, w: number, seed: number, cover = true, load?: (q: Pix, x: number, y: number, w: number) => void) {
   const wr = 3;
@@ -208,18 +184,6 @@ function strongbox(p: Pix, x: number, y: number) {
     q.rect(x + 4, y, 1, 4, IRON[2]);
     q.set(x + 2, y + 2, GOLD[2]);
     q.set(x + 3, y + 2, GOLD[2]);
-  });
-}
-
-/** A row of sharpened stakes (the Fortified Camp's laager). */
-function stakes(p: Pix, x: number, base: number, w: number, seed: number) {
-  layer(p, (q) => {
-    for (let xx = x; xx < x + w; xx += 2) {
-      const h = 5 + Math.floor(hash2(xx, seed, 4) * 3);
-      q.rect(xx, base - h, 1, h, xx % 4 ? WOOD[3] : WOOD[2]);
-      q.set(xx, base - h - 1, WOOD[4]);
-    }
-    q.rect(x, base - 3, w, 1, WOOD[1]);
   });
 }
 
@@ -505,39 +469,236 @@ function brazier(p: Pix, x: number, y: number) {
 // The buildings
 
 /**
- * HQ Camp (the approved frame, ART-BIBLE §6): the command tent with its striped door and lamplight, the company's
- * covered wagon pulled up at the gable (the camp packs into it), crates and the map table, a double line of earth
- * sacks bowed across the front, and the home stake behind: the first link of the chain.
+ * The company standard on its own tall pole, (x, foot) the pole's foot: a banner hung from a crossbar in the owner's
+ * colour, bordered in ochre, the coin sigil big on it and a swallow-tailed foot that stirs in the wind. The same
+ * colours as every stake's flag, at the size of a castle's banner: the camp's mark at 1×.
  */
-function hall(p: Pix, F: number, S: number) {
-  ground(p, F, S, 11);
-  homeStake(p, 52, F + 26, 52);
-  campTent(p, 19, F + 2, 30, 28, 3);
-  coveredWagon(p, 1, F + 51, 22, 2);
-  crate(p, 45, F + 36, 6);
-  crate(p, 50, F + 41, 5);
-  crate(p, 44, F + 42, 5);
-  mapTable(p, 28, F + 41, 12);
-  brazier(p, 56, F + 50);
-  sackLine(p, 32, F + 63, 10, 2, 5);
+function standard(p: Pix, x: number, foot: number, h: number, stones = true) {
+  const top = foot - h;
+  layer(p, (q) => {
+    if (stones) q.ellipse(x, foot, 4, 1.6, (xx, yy, nx) => tone(STONE, 0.6 - nx * 0.3, xx, yy));
+    q.rect(x, top, 1, h, WOOD[3]);
+    q.rect(x + 1, top, 1, h, WOOD[1]);
+    q.rect(x - 7, top + 3, 16, 1, WOOD[3]);
+    q.rect(x - 7, top + 4, 16, 1, WOOD[1]);
+    q.rect(x, top - 3, 2, 3, BRASS[2]);
+    q.set(x, top - 3, BRASS[3]);
+  });
+  const bw = 14,
+    bh = 17,
+    x0 = x - 6,
+    y0 = top + 5;
+  const sway = [0, 1, 0, -1][beat];
+  layer(p, (q) => {
+    for (let j = 0; j < bh + 5; j++) {
+      const dx = Math.round((sway * j) / (bh + 4));
+      for (let i = 0; i < bw; i++) {
+        // the swallow tail: a notch cut up into the foot
+        if (j >= bh && Math.abs(i - (bw - 1) / 2) < (j - bh + 1) * 1.5) continue;
+        if (j >= bh && (i === 0 || i === bw - 1) && j === bh + 4) continue;
+        const edge = i === 0 || i === bw - 1 || j === 0;
+        // hung cloth folds: light, then shade, across it
+        const fold = [0.85, 0.7, 0.55, 0.5, 0.62, 0.74, 0.66, 0.5, 0.42, 0.5, 0.6, 0.5, 0.4, 0.3][i];
+        q.set(x0 + i + dx, y0 + j, edge ? (i === bw - 1 ? OCHRE[1] : OCHRE[3]) : tone(TK, fold - j * 0.008, x0 + i, y0 + j));
+      }
+    }
+    // the coin: a round of tarnished gold, lit on its upper left
+    const cx = x0 + 7 + Math.round((sway * 8) / (bh + 4)),
+      cy = y0 + 8;
+    q.ellipse(cx, cy, 3.4, 3.4, (_x, _y, nx, ny) => (nx + ny < -0.6 ? COIN[3] : nx + ny > 0.7 ? COIN[0] : nx * nx + ny * ny < 0.2 ? COIN[1] : COIN[2]));
+  });
 }
 
 /**
- * Fortified Camp: the HQ dug in. The command tent and a bell tent behind a laager of two wagons, a row of sharpened
- * stakes, and a breastwork of sacks three courses high with a way through the middle; a second pennant.
+ * The command pavilion: a great square marquee on a king pole, its roof pitched from the peak and sagging between
+ * the hips (the left slope in the light), a scalloped valance in the owner's colour and ochre round the eaves, canvas
+ * walls on corner poles, guy lines out to pegs, and an open front with its flaps tied back on the lamplit map table.
+ * (cx, apex) the peak, `eave` and `foot` the walls' top and foot, `hw` half the walls' width.
+ */
+function pavilion(p: Pix, cx: number, apex: number, eave: number, foot: number, hw: number, seed: number) {
+  const rw = hw + 3;
+  // guy lines from the eaves' corners out to their pegs, behind everything
+  for (const d of [-1, 1]) {
+    p.line(cx + d * rw, eave + 1, cx + d * (rw + 5), foot + 2, d < 0 ? WOOD[3] : WOOD[2]);
+    p.set(cx + d * (rw + 5), foot + 3, WOOD[1]);
+  }
+  // the walls: lit on the west face, shaded on the east, seamed, darkening to the foot
+  layer(p, (q) => {
+    for (let y = eave; y <= foot; y++)
+      for (let x = cx - hw; x <= cx + hw; x++) {
+        const side = x < cx - hw + 5 ? 0.78 : x > cx + hw - 5 ? 0.34 : 0.56;
+        q.set(x, y, tone(CANVAS, side - ((y - eave) / (foot - eave)) * 0.16, x, y));
+      }
+    for (let x = cx - hw + 5; x < cx + hw - 4; x += 6) q.line(x, eave + 1, x, foot, CANVAS[1]);
+    for (const x of [cx - hw + 5, cx + hw - 5]) q.line(x, eave, x, foot, CANVAS[0]);
+    // the owner's colour in a band along the foot
+    q.rect(cx - hw, foot - 1, hw * 2 + 1, 2, TK[2]);
+    q.rect(cx - hw, foot - 1, 5, 1, TK[4]);
+    speckle(q, cx - hw, foot - 8, hw * 2 + 1, 7, CANVAS[0], 0.1, seed);
+  });
+  // the open front: the dark inside, the flaps tied back in the owner's stripes, the map table under the lamp
+  const dw = Math.round(hw * 0.36),
+    dt = eave + 6;
+  layer(p, (q) => {
+    slab(q, [[cx - dw + 2, dt], [cx + dw - 2, dt], [cx + dw, foot], [cx - dw, foot]], DARK, 0.5, 0);
+    q.rect(cx - dw + 2, dt, dw * 2 - 3, 2, DARK[0]);
+  });
+  layer(p, (q) => {
+    for (const d of [-1, 1]) {
+      const x = cx + d * (dw + 1);
+      slab(q, [[x - 1, dt - 2], [x + 1, dt - 2], [x + d * 2 + 1, foot], [x + d * 2 - 2, foot]], TK, d < 0 ? 0.8 : 0.45, 0.2);
+      q.line(x - 1 + (d > 0 ? 1 : 0), dt - 1, x + d * 2 - 1 + (d > 0 ? 1 : 0), foot, d < 0 ? OCHRE[3] : OCHRE[1]);
+      q.rect(x + d - 1, dt + 9, 3, 1, Z.LEATHER[2]);
+    }
+  });
+  mapTable(p, cx - 6, foot - 6, 12);
+  layer(p, (q) => {
+    // the hanging lamp over the table (a 2×3 block of lamplight: lighting.ts throws its pool at night)
+    q.rect(cx, dt + 1, 1, 4, IRON[2]);
+    q.rect(cx - 1, dt + 5, 3, 1, IRON[3]);
+    q.rect(cx - 1, dt + 6, 3, 3, LAMP);
+    q.set(cx, dt + 7, LAMP_HI);
+  });
+  // the roof: pitched from the king pole, sagging between the hips; the west slope lit, the east in shade
+  const hipL = (y: number) => cx - 2 - (rw - 2) * Math.pow((y - apex) / (eave - apex), 1.35);
+  const hipR = (y: number) => cx + 2 + (rw - 2) * Math.pow((y - apex) / (eave - apex), 1.35);
+  layer(p, (q) => {
+    for (let y = apex; y <= eave; y++) {
+      const l = Math.round(hipL(y)),
+        r = Math.round(hipR(y)),
+        t = (y - apex) / (eave - apex);
+      // the front face between the hips' lines, the side slopes outside them
+      const fl = cx - 2 - (hw - 4) * t,
+        fr = cx + 2 + (hw - 4) * t;
+      for (let x = l; x <= r; x++) q.set(x, y, tone(CANVAS, x < fl ? 0.86 : x > fr ? 0.3 : 0.62 - t * 0.12, x, y));
+    }
+    // the hips and the seams running down from the peak, a patch sewn on
+    for (const [d, c] of [[-1, CANVAS[4]], [1, CANVAS[0]]] as const) q.line(cx + d * 2, apex + 1, cx + d * (hw - 3), eave, c);
+    for (const k of [-0.5, 0, 0.5]) q.line(cx + Math.round(k * 2), apex + 3, cx + Math.round(k * (hw - 4)), eave - 1, CANVAS[1]);
+    const px = cx + 3 + Math.round(hash2(seed, 2, 2) * 4);
+    slab(q, [[px, eave - 12], [px + 5, eave - 12], [px + 6, eave - 7], [px + 1, eave - 7]], MADDER, 0.5, 0.2);
+    slab(q, [[cx - 11, eave - 6], [cx - 7, eave - 6], [cx - 7, eave - 3], [cx - 12, eave - 3]], DRAB, 0.6, 0.2);
+  });
+  // the valance round the eaves: scallops of the owner's colour and ochre
+  layer(p, (q) => {
+    for (let x = cx - rw; x <= cx + rw; x++) {
+      const k = (x - cx + rw) % 6,
+        band = Math.floor((x - cx + rw) / 6) & 1;
+      const drop = k >= 1 && k <= 4 ? (k === 2 || k === 3 ? 2 : 1) : 0;
+      for (let y = eave; y <= eave + 2 + drop; y++) q.set(x, y, band ? (y === eave ? OCHRE[3] : OCHRE[2]) : y === eave ? TK[4] : x > cx + hw - 4 ? TK[1] : TK[2]);
+    }
+  });
+  // the king pole's head over the peak, a brass finial, and the corner poles' tips
+  layer(p, (q) => {
+    q.rect(cx, apex - 5, 1, 6, WOOD[3]);
+    q.rect(cx - 1, apex - 7, 3, 2, BRASS[2]);
+    q.set(cx - 1, apex - 7, BRASS[3]);
+    for (const d of [-1, 1]) q.rect(cx + d * rw, eave - 2, 1, 2, WOOD[2]);
+  });
+}
+
+/**
+ * A lantern hung from the crook of a pole, (x, foot) the pole's foot, `d` the way the crook reaches: an iron cage
+ * round a 2×3 block of lamplight (lighting.ts finds it and throws its pool at night).
+ */
+function lanternPole(p: Pix, x: number, foot: number, h: number, d: 1 | -1 = 1) {
+  const top = foot - h;
+  layer(p, (q) => {
+    q.rect(x, top, 1, h, WOOD[3]);
+    q.line(x, top, x + d * 3, top, WOOD[3]);
+    q.set(x + d * 3, top + 1, IRON[2]);
+  });
+  layer(p, (q) => {
+    const lx = x + d * 3 - 1;
+    q.rect(lx, top + 2, 3, 1, IRON[3]);
+    q.rect(lx - 1, top + 3, 1, 3, IRON[1]);
+    q.rect(lx + 3, top + 3, 1, 3, IRON[1]);
+    q.rect(lx, top + 3, 3, 3, LAMP);
+    q.set(lx + 1, top + 4, LAMP_HI);
+    q.rect(lx - 1, top + 6, 5, 1, IRON[2]);
+  });
+}
+
+/** A cook fire, (x, y) its foot: a ring of stones, crossed logs, flames with a white core (so it glows after dark) and a kettle on a tripod over it. */
+function cookFire(p: Pix, x: number, y: number) {
+  layer(p, (q) => {
+    q.line(x - 5, y - 9, x - 1, y - 16, WOOD[2]);
+    q.line(x + 5, y - 9, x + 1, y - 16, WOOD[1]);
+  });
+  layer(p, (q) => {
+    for (const [dx, dy] of [[-6, -1], [-3, 0], [1, 0], [4, 0], [6, -1]] as const) {
+      q.rect(x + dx - 1, y + dy - 1, 3, 2, STONE[2]);
+      q.set(x + dx - 1, y + dy - 1, STONE[4]);
+    }
+  });
+  layer(p, (q) => {
+    q.line(x, y - 16, x, y - 12, IRON[1]);
+    q.ellipse(x, y - 9, 3.5, 2.6, (_x, _y, nx, ny) => (nx + ny < -0.5 ? IRON[3] : ny > 0.4 ? 0x5c4428 : IRON[1]));
+  });
+  const FL = [
+    ['.y...y.', 'yYy.yYy', 'YWYyYWY', '.YWCWY.'],
+    ['..y.y..', '.yYyYy.', 'yYWYWYy', '.YWCWY.'],
+    ['.y....y', 'yYy.yYy', 'YWYYWYy', '.YCWWY.'],
+    ['...y...', '.yYyYy.', 'yYWYWYY', '.YWWCY.'],
+  ];
+  p.stamp(x - 3, y - 5, FL[beat], { y: FIRE[1], Y: FLAME[0], W: FLAME[1], C: 0xf4f4f4 });
+}
+
+/**
+ * HQ Camp: the company's command pavilion, a great marquee under a scalloped valance with its front open on the
+ * lamplit map table; the company standard on its tall pole (the first link of the chain); the covered wagon the camp
+ * packs into drawn up at its west side; lanterns on poles at the door, a cook fire, crates and kegs, a short
+ * breastwork of sacks.
+ */
+function hall(p: Pix, F: number, S: number) {
+  ground(p, F, S, 11);
+  standard(p, 55, F + 40, 68);
+  pavilion(p, 30, F - 8, F + 14, F + 46, 19, 3);
+  coveredWagon(p, 0, F + 61, 22, 2);
+  crate(p, 49, F + 42, 6);
+  crate(p, 55, F + 46, 5);
+  barrel(p, 50, F + 49);
+  lanternPole(p, 19, F + 56, 22, -1);
+  lanternPole(p, 41, F + 56, 22, 1);
+  cookFire(p, 52, F + 61);
+  sackLine(p, 31, F + 63, 4, 1, 5);
+}
+
+/**
+ * A palisade of sharpened logs from x0 to x1 standing on `foot`, about `h` tall: each log lit on its west side,
+ * its point cut, two rails lashed across the back.
+ */
+function palisade(p: Pix, x0: number, x1: number, foot: number, h: number, seed: number) {
+  layer(p, (q) => {
+    q.rect(x0, foot - Math.round(h * 0.7), x1 - x0 + 1, 1, WOOD[1]);
+    q.rect(x0, foot - 4, x1 - x0 + 1, 1, WOOD[1]);
+    for (let x = x0; x <= x1 - 2; x += 3) {
+      const top = foot - h - Math.floor(hash2(x, seed, 4) * 3) + 1;
+      q.rect(x, top + 1, 1, foot - top, WOOD[4]);
+      q.rect(x + 1, top, 1, foot - top + 1, WOOD[3]);
+      q.rect(x + 2, top + 2, 1, foot - top - 1, WOOD[1]);
+      q.set(x + 1, top - 1, WOOD[2]);
+    }
+    speckle(q, x0, foot - 6, x1 - x0 + 1, 6, EARTH[0], 0.15, seed);
+  });
+}
+
+/**
+ * Fortified Camp: the HQ dug in, a laager. A palisade of sharpened logs round the back, the command pavilion within
+ * it, the company standard moved up onto the west corner, two covered wagons drawn up either side of the gate with a
+ * breastwork of sacks between them, lanterns at the gate and a brazier in it.
  */
 function keep(p: Pix, F: number, S: number) {
   ground(p, F, S, 12);
-  homeStake(p, 6, F + 24, 56);
-  homeStake(p, 57, F + 22, 40, false);
-  stakes(p, 2, F + 30, S - 4, 3);
-  campTent(p, 20, F + 1, 30, 29, 4);
-  bellTent(p, 56, F + 38, 7, 15, 6);
-  coveredWagon(p, 1, F + 53, 21, 4);
-  coveredWagon(p, S - 22, F + 53, 21, 5, 1);
-  mapTable(p, 27, F + 42, 12);
-  brazier(p, 41, F + 44);
-  sackLine(p, 32, F + 63, 10, 3, 7, 6, 4, 1);
+  standard(p, 7, F + 26, 62);
+  palisade(p, 0, S - 1, F + 26, 15, 3);
+  pavilion(p, 35, F - 6, F + 14, F + 44, 17, 4);
+  coveredWagon(p, 1, F + 60, 21, 4);
+  coveredWagon(p, S - 22, F + 60, 21, 5, 1);
+  lanternPole(p, 23, F + 58, 20, -1);
+  lanternPole(p, 44, F + 58, 20, 1);
+  brazier(p, 34, F + 56);
+  sackLine(p, 34, F + 63, 8, 2, 7, 6, 2, 1);
 }
 
 /** A strongbox wagon's load: iron-bound chests, coin spilling from one. */
@@ -556,7 +717,7 @@ function chests(q: Pix, x: number, bed: number) {
 /**
  * The Counting House's lookout, its deck at `deck` and its feet at `foot`: a timber watch platform on four splayed
  * legs, X-braced in two bays and lashed at every joint, a planked deck with a parapet of pavise boards, a sentry's
- * kettle hat over it and the home pennant. The ladder keeps to the shaded back bay.
+ * kettle hat over it and the company standard. The ladder keeps to the shaded back bay.
  * (two poles with a ladder between them read as a ladder stood on end)
  */
 function lookout(p: Pix, deck: number, foot: number) {
@@ -594,8 +755,8 @@ function lookout(p: Pix, deck: number, foot: number) {
     const y = Math.round((y0 + y1) / 2);
     p.set(Math.round((legL(y) + legR(y)) / 2) + 1, y, Z.LEATHER[3]);
   }
-  // the home pennant planted at the deck's back corner (its foot hidden by the parapet)
-  homeStake(p, 19, deck - 3, 20);
+  // the company standard planted at the deck's back corner, its banner flying clear over the parapet
+  standard(p, 19, deck - 3, 36, false);
   // the deck: planks overhanging the legs, their ends and the joists showing under the lip
   layer(p, (q) => {
     slab(q, [[0, deck - 2], [25, deck - 2], [25, deck + 1], [0, deck + 1]], WOOD, 0.7, 0.35);
@@ -627,7 +788,7 @@ function lookout(p: Pix, deck: number, foot: number) {
 /**
  * Counting House: the company rich and staying a while, still on wheels and poles (nothing is masonry). A great
  * two-peaked pay pavilion with a scalloped valance in the owner's colour, the pay table lamplit in its open front;
- * a braced timber watch platform before its west end with a sentry, a pavise parapet and the home pennant; a wagon of strongboxes,
+ * a braced timber watch platform before its west end with a sentry, a pavise parapet and the company standard; a wagon of strongboxes,
  * the tallyman's scale and a breastwork of sacks in the yard.
  */
 function castle(p: Pix, F: number, S: number) {
@@ -1626,44 +1787,19 @@ function stakeFlag(p: Pix, x: number, foot: number, h: number) {
 }
 
 /**
- * Cook Tent: supply at a glance. A canvas fly on four poles hemmed in the owner's colour, sacks of meal and a barrel
- * heaped under it with a ham hung from the ridge, and beside it a round-bellied cauldron on a ring of stones over a
- * fire (lit at night), steam off the stew.
+ * Cook Tent: supply at a glance. A ridge tent with a lamplit door, sacks of meal and a barrel at its foot, and before
+ * it a round-bellied cauldron on a ring of stones over a fire (lit at night), steam off the stew.
  */
 function farm(p: Pix, F: number, S: number) {
   ground(p, F, S, 31);
-  // the fly: a canvas awning sloping down to the front on four poles, its valance in the owner's stripes
-  layer(p, (q) => {
-    q.rect(3, F - 9, 1, 30, WOOD[1]);
-    q.rect(13, F - 11, 1, 30, WOOD[1]);
-  });
-  layer(p, (q) => {
-    // (flat-lit like a board: a gradient down it rounded the fly into a boulder)
-    q.poly([[2, F - 10], [14, F - 12], [17, F - 2], [0, F]], (x, y) => tone(CANVAS, x > 12 ? 0.5 : 0.68, x, y));
-    q.line(2, F - 10, 14, F - 12, CANVAS[4]);
-    for (const x0 of [6, 10]) q.line(x0, F - 10, x0 - 1, F - 1, CANVAS[2]);
-    slab(q, [[8, F - 8], [11, F - 8], [11, F - 5], [8, F - 5]], Z.MADDER, 0.6, 0.2);
-    for (let x = 0; x <= 17; x++) {
-      const y0 = F + (x < 9 ? 0 : -1) - Math.round(x / 9);
-      const band = (x >> 1) & 1;
-      q.set(x, y0, band ? CANVAS[4] : TK[3]);
-      q.set(x, y0 + 1, band ? CANVAS[3] : TK[2]);
-      if ((x & 1) === 0) q.set(x, y0 + 2, band ? CANVAS[2] : TK[1]);
-    }
-  });
-  // its front poles, the shade under it, a ham hung from the ridge
-  p.ellipse(9, F + 22, 9, 3, (x, y) => (hash2(x, y, 4) < 0.6 ? 0x2a2218 : null));
-  layer(p, (q) => {
-    q.rect(1, F + 2, 1, 22, WOOD[3]);
-    q.rect(16, F + 1, 1, 23, WOOD[2]);
-    q.rect(9, F + 2, 1, 2, Z.LEATHER[3]);
-    slab(q, [[8, F + 4], [11, F + 4], [11, F + 8], [9, F + 9], [8, F + 7]], MADDER, 0.7, 0.3);
-  });
-  // meal sacks stood under the fly, necks tied, and a barrel at the end
-  for (const [x, y] of [[4, F + 22], [9, F + 23], [6, F + 18]] as const) layer(p, (q) => mealSack(q, x, y));
-  barrel(p, 12, F + 18);
-  // the company's flag staked behind the fire, over the steam (the fly's striped valance alone was 3% in threads)
-  homeStake(p, 20, F + 12, 26);
+  // the company's flag staked behind the tent (the old fly's striped valance alone was 3% in threads)
+  homeStake(p, 27, F + 6, 22);
+  // the mess tent: a ridge tent with its lamplit door in the gable, the mass the old open fly lacked (it read as a
+  // prop beside the other peoples' houses)
+  campTent(p, 4, F - 10, 16, 24, 31);
+  // meal sacks stood at the gable's foot, necks tied, and a barrel
+  for (const [x, y] of [[2, F + 23], [6, F + 24]] as const) layer(p, (q) => mealSack(q, x, y));
+  barrel(p, 10, F + 19);
   // the firelight on the trampled ground
   p.ellipse(23, F + 28, 9, 3, (_x, _y, nx, ny) => (nx * nx + ny * ny < 0.35 ? 0x5a4426 : 0x3e3222));
   // the fire pit: a ring of stones, crossed logs
@@ -1746,9 +1882,9 @@ export function paviseWall(links: number): Pix {
 
 export const COIN_HERO: Partial<Record<BuildingKey, Hero>> = {
   // (in motion the whole time where something burns, breathes or flies in the wind; the rest while they work)
-  hall: hero(4, 28, hall, [{ x: 52, y: 41, kind: 'smoke' }], { always: true }),
-  keep: hero(4, 34, keep, [{ x: 41, y: 39, kind: 'smoke' }], { always: true }),
-  castle: hero(4, 44, castle, [{ x: 60, y: 43, kind: 'smoke' }], { always: true }),
+  hall: hero(4, 32, hall, [{ x: 52, y: 44, kind: 'smoke' }], { always: true }),
+  keep: hero(4, 38, keep, [{ x: 34, y: 50, kind: 'smoke' }], { always: true }),
+  castle: hero(4, 56, castle, [{ x: 60, y: 43, kind: 'smoke' }], { always: true }),
   farm: hero(2, 18, farm, [{ x: 23, y: 10, kind: 'steam' }], { always: true }),
   barracks: hero(3, 18, barracks, undefined, {}),
   mill: hero(3, 16, mill, undefined, {}),
