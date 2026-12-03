@@ -799,7 +799,8 @@ export class Effects {
 
   magicMote(pos: XYZ, make: Make) {
     const faction = fxOf(make);
-    const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [2.2, 1.9, 4] : faction === 'well' ? [0.9, 4, 4.4] : [1.5, 5, 1];
+    // (the Rimebound's ice, not the Gnash's fel green they fell through to: a Frozen unit gave off green motes)
+    const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [2.2, 1.9, 4] : faction === 'well' ? [0.9, 4, 4.4] : faction === 'rime' ? [2.6, 4, 5.4] : [1.5, 5, 1];
     this.glow.spawn({ x: pos.x + rand(-0.5, 0.5), y: pos.y + rand(-0.4, 0.4), z: pos.z + rand(-0.5, 0.5), vx: rand(-0.3, 0.3), vy: rand(0.4, 1.2), vz: rand(-0.3, 0.3), life: rand(0.6, 1.1), size: rand(0.15, 0.3), r: c[0], g: c[1], b: c[2] });
   }
 
