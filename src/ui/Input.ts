@@ -433,6 +433,7 @@ export class Input {
       if (b) b.units.push(u);
       else batches.set(key, { o, units: [u] });
     };
+    let noWell = false;
     for (const u of units) {
       if (target && target !== u) {
         // a Gnash Drudge sent into a foe building under half health captures it (Gnash.ts)
@@ -445,8 +446,9 @@ export class Input {
           continue;
         }
         if (target instanceof Building) {
-          // a worker sent to a vein or ley stones raises the works (or well) on it
-          if (u.isWorker && (target.key === 'goldmine' || target.key === 'leystone')) {
+          // a worker sent to a vein or ley stones raises the works (or well) on it; a Drudge raises no well (the Yurt places it)
+          if (u.isWorker && target.key === 'leystone' && u.faction === 'horn') noWell = true;
+          else if (u.isWorker && (target.key === 'goldmine' || target.key === 'leystone')) {
             order(u, { type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
             continue;
           }
@@ -498,6 +500,7 @@ export class Input {
       }
     }
     for (const b of batches.values()) g.issue(orderCmd(b.units, b.o, queue));
+    if (noWell) g.notify(this.local, `Drudges raise no ${BUILDING_NAMES.horn.leywell}: place one from the ${BUILDING_NAMES.horn.hall}'s sidebar`, 'warn');
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
       return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'build' || o.type === 'repair' || o.type === 'mend' || o.type === 'board' || o.type === 'staff' || o.type === 'follow' || o.type === 'assist'));

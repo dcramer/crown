@@ -318,6 +318,8 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     // a spire to call the Mouth's Hand down over, with the favour already full
     g.spawnBuilding('tower', 0, 'rime', hall.tx + 6, hall.tz + 10, true);
     g.rime.favour[0] = 100;
+    // and a Shrunken Colony to crawl
+    g.spawnBuilding('tower', 0, 'rime', hall.tx - 8, hall.tz + 10, true);
     // the swarm (Swarm.ts): the dens its morphs ask for, and Burrow known
     g.spawnBuilding('barracks', 0, 'rime', hall.tx - 5, hall.tz + 6, true);
     g.spawnBuilding('stables', 0, 'rime', hall.tx + 6, hall.tz - 5, true);
@@ -346,6 +348,11 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
       g.apply(0, { k: 'morph', u: own.filter((u) => u.key === 'ranged').slice(0, 2).map((u) => u.id) });
       g.apply(0, { k: 'morph', u: own.filter((u) => u.key === 'melee').slice(0, 1).map((u) => u.id) });
     }
+    // a Shrunken Colony pulls itself up, crawls and roots again (Companies.ts movers)
+    const colony = g.players[0].buildings.filter((b) => !b.dead && b.key === 'tower')[1];
+    if (g.frameNo === 110 && colony) g.apply(0, { k: 'pack', b: colony.id });
+    const crawler = g.players[0].units.find((u) => !u.dead && u.key === 'camp');
+    if (maw && g.frameNo === 240 && crawler) g.apply(0, { k: 'unpack', u: [crawler.id], tx: maw.tx - 6, tz: maw.tz + 2 });
     if (maw && g.frameNo === 70 && hild) g.apply(0, orderCmd([hild], { type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz }));
     const drain = g.players[0].units.find((u) => !u.dead && u.isWorker);
     if (maw && drain && g.frameNo === 100) g.apply(0, orderCmd([drain], { type: 'build', key: 'mill', tx: maw.tx - 5, tz: maw.tz - 5 }));

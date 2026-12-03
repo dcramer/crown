@@ -1,8 +1,8 @@
 /**
- * How a good player plays the Lionguard (docs/AI.md, docs/factions/lionguard.md): the slow hammer.
- * A Watchtower and a Wardstone over the approach early, a halberd line with longbows behind it, pushes
- * by day and home at night (their lanterns give them away). The Lion Knight leads and breaches; a
- * Herald walks at the foe's seat; two Friars sing; at the Castle the Colossus is laid and raised.
+ * How a good player plays the Empire of Ages (docs/AI.md, docs/factions/lionguard.md; an Age of Empires homage):
+ * the Feudal Age as soon as it can, a halberd line with bows over it, a watchtower by every far works, the bell
+ * rung when the hall is overrun, Monks fetching relics and singing conversions, the Lion Knight breaching, and
+ * a Wonder raised near home at the Imperious Age.
  */
 import { NEUTRAL, RESEARCH, SPELLS, buildingDef, unitDef, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
@@ -15,11 +15,14 @@ import { wonderAllowed } from '../core/Wonder';
 import { carriesRelic } from '../core/Relics';
 import { Plan, free } from './People';
 
+/** Worth Shepherding: a soldier, not a worker, a beast of the wilds or a champion. */
+const sheepable = (e: Entity) => e instanceof Unit && !e.isWorker && !e.def.hero && !e.def.monster && e.key !== 'critter';
+
 export class LionPlan extends Plan {
   override opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1], ['tower', 1]];
   // the Castle Age's two: the Monastery (Monks convert and fetch relics) and the Castle (its Longbowmen), then the Blacksmith
   override tech: [BuildingKey, number][] = [['arcane', 1], ['fortress', 1], ['smith', 1], ['stables', 1], ['barracks', 2], ['workshop', 1], ['chapel', 1], ['barracks', 3], ['tower', 2]];
-  override research = ['melee1', 'armor1', 'ranged1', 'ranger', 'melee2', 'armor2', 'ranged2', 'siege1', 'paladin', 'spell2'] as Plan['research'];
+  override research = ['melee1', 'armor1', 'ranged1', 'ranger', 'melee2', 'armor2', 'ranged2', 'siege1', 'paladin', 'spell3'] as Plan['research'];
   override share = 0.85;
   override raiders = 2;
   private knightFell = -1e9;
@@ -105,7 +108,7 @@ export class LionPlan extends Plan {
     hall.enqueue('research', 'feudal');
   }
 
-  /** A Wonder near home once the Imperious Age stands and the treasury can pay for it, with six Villeins on it. */
+  /** A Wonder near home once the Imperious Age stands and the treasury can pay for it, with four Villeins on it (the most a Wonder takes). */
   private wonder() {
     const p = this.p,
       g = this.g;
@@ -118,7 +121,7 @@ export class LionPlan extends Plan {
     const at = site ? [site.tx, site.tz] : this.core.findSpot('wonder', hall.cx, hall.cz, 6, 20);
     if (!at) return;
     const crew = p.units.filter((u) => !u.dead && u.isWorker && u.order.type === 'build' && u.order.key === 'wonder').length;
-    for (const u of p.units.filter((u) => !u.dead && u.isWorker && !u.hidden && u.order.type !== 'build').slice(0, Math.max(0, 6 - crew))) u.command({ type: 'build', key: 'wonder', tx: at[0], tz: at[1] });
+    for (const u of p.units.filter((u) => !u.dead && u.isWorker && !u.hidden && u.order.type !== 'build').slice(0, Math.max(0, 4 - crew))) u.command({ type: 'build', key: 'wonder', tx: at[0], tz: at[1] });
   }
 
   /** Foes at the Town Sentry and nobody to meet them: ring the bell; the all-clear once they've gone. */
@@ -190,6 +193,11 @@ export class LionPlan extends Plan {
           }
         }
       if (best) f.command({ type: 'cast', spell: 'convert', target: best });
+      // none to sing over: Shepherding turns the nearest threat into a sheep
+      else if (p.researched.has('spell3') && f.mana >= g.manaCost(SPELLS.polymorph.mana)) {
+        const t = g.findTarget(f, SPELLS.polymorph.range * TILE, false, true, undefined, sheepable);
+        if (t) f.command({ type: 'cast', spell: 'polymorph', target: t });
+      }
     }
   }
 

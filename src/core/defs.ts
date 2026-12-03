@@ -157,7 +157,9 @@ export type ResearchKey =
   /** Free Companies: not researched but earned, by razing a lair (trolls and wargs for hire). */
   | 'brood'
   /** The Gnash: their own stop taking harm from Bitterium (Gnash.ts). */
-  | 'bitterblood';
+  | 'bitterblood'
+  /** The Council: one Mass Exactor's Mark II (a `local` research: Well.ts markExactor). */
+  | 'exactor2';
 
 export type SpellKey = 'starfell' | 'detonate' | 'eattree' | 'convert' | 'kesksloan' | 'breach' | 'blooddrum' | 'fireball' | 'blizzard' | 'polymorph' | 'bloodrage' | 'plague' | 'heal' | 'runes' | 'entangle' | 'thicket' | 'wildgrowth' | 'awaken' | 'appraise' | 'paywounded' | 'writ' | 'doublepay' | 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'charge' | 'watch' | 'last' | 'ward' | 'siphon' | 'undertow' | 'callstorm' | 'sluice' | 'spawnlarvae' | 'tumour' | 'consume';
 
@@ -311,6 +313,8 @@ export interface UnitDef {
   hunter?: boolean;
   /** The Company of Zeroes: trained and fought as a squad of this many men; the cost is the squad's (Company.ts). */
   squad?: number;
+  /** The Rimeswarm: this many hatch from one larva, and the price is theirs together (Rimelings, two). */
+  hatch?: number;
   /** The Company of Zeroes: its volleys suppress infantry, and pin them if kept up (the Ribald Gun). */
   suppresses?: boolean;
   /** The Company of Zeroes: its strike lights a petard on its mark and it runs (the Petardier, Company.ts). */
@@ -367,6 +371,8 @@ export interface ResearchDef {
   time: number;
   at: BuildingKey;
   requires: (BuildingKey | ResearchKey)[];
+  /** It improves the one building that ran it, not the side (each Mass Exactor's Mark II). */
+  local?: true;
 }
 
 export interface SpellDef {
@@ -570,8 +576,8 @@ const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverrid
   // asks for its tech building rather than being trained at it
   rime: {
     worker: { speed: 1.3 },
-    // Rimelings hatch two to a larva (Game.spawnTrained): the price is the pair's
-    melee: { hp: 25, armor: 1, basic: 3, piercing: 2, speed: 2.3, cooldown: 0.8, radius: 0.42, cost: C(550), requires: ['barracks'], armourClass: 'light' },
+    // Rimelings hatch two to a larva: the price is the pair's
+    melee: { hatch: 2, hp: 25, armor: 1, basic: 3, piercing: 2, speed: 2.3, cooldown: 0.8, radius: 0.42, cost: C(550), requires: ['barracks'], armourClass: 'light' },
     // the Lurcher: morphed from a Hydrolisk; strikes only burrowed, a line of spines (Swarm.ts)
     cavalry: { hp: 120, armor: 1, basic: 7, piercing: 7, range: 5, sight: 7, speed: 2.0, cooldown: 2.0, radius: 0.55, cost: C(700, 0, 50), requires: ['stables'], burrowStrike: true, armourClass: 'mail', damageKind: 'pierce' },
     caster: { cost: C(900, 0, 60), requires: ['arcane'] },
@@ -598,8 +604,8 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
     keep: { trains: ['worker', 'lionknight'], crew: 10, weapon: W(3, 6, 6, 2.0, 'arrow', true), requires: ['barracks', 'feudal'] },
     castle: { trains: ['worker', 'lionknight'], crew: 10, weapon: W(3, 6, 6, 2.0, 'arrow', true) },
     mill: { requires: ['feudal'] },
-    // the Monastery comes with the Castle Age
-    arcane: { requires: ['keep'] },
+    // the Monastery comes with the Castle Age, and teaches its Monks Shepherding (Sun's Mercy is the Paladin Order's)
+    arcane: { requires: ['keep'], researches: ['spell3'] },
     smith: { requires: ['feudal'] },
     tower: { requires: ['feudal'] },
     wall: { hp: 90 },
@@ -633,7 +639,7 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
     keep: { food: 6, trains: ['worker'] },
     castle: { food: 6, trains: ['worker', 'councillor'] },
     // the Mass Exactor runs by itself: no crew, the yield a full crew would bring
-    mineworks: { crew: 0, yields: { gold: 23 } },
+    mineworks: { crew: 0, yields: { gold: 23 }, researches: ['exactor2'] },
     // raised by Ingeneers alone: no chapel to bless it
     colossus: { requires: ['castle'] },
     // a Cistern sees its whole field (GRID.cover), or the field's far half can't be built on (a conduit,
@@ -769,6 +775,7 @@ export const RESEARCH: Record<ResearchKey, ResearchDef> = {
   // no building researches it: a Free Company earns it by razing a lair (Companies.ts)
   brood: { key: 'brood', cost: C(0), time: 1, at: 'barracks', requires: [] },
   bitterblood: { key: 'bitterblood', cost: C(700), time: 45, at: 'refinery', requires: [] },
+  exactor2: { key: 'exactor2', cost: C(800), time: 40, at: 'mineworks', requires: ['keep'], local: true },
 };
 
 export const SPELLS: Record<SpellKey, SpellDef> = {
@@ -868,12 +875,12 @@ export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
 };
 
 export const RESEARCH_NAMES: Record<Faction, Record<ResearchKey, string>> = {
-  crown: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: 'Crossbows', siege1: 'Iron-Shod Stones', siege2: 'Firepots', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order', bitterblood: 'Bitter Blood' },
-  horn: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armour', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', spell2: 'Bloodrage', spell3: "Kesk's Flies", paladin: 'Stealth Boars', bitterblood: 'Bitter Blood' },
-  wild: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Thorned Clubs', melee2: 'Ironwood Clubs', armor1: 'Bark Hide', armor2: 'Heartwood Mail', ranged1: 'Thorn Arrows', ranged2: 'Barbed Thorns', ranger: 'Stalker Training', siege1: 'Heavier Stones', siege2: 'Burning Sap', spell2: 'Thicket', spell3: 'Wild Growth', paladin: 'The Wild Hunt', bitterblood: 'Bitter Blood' },
-  well: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Bronze Fists', melee2: 'Ashlar Fists', armor1: 'Dressed Stone', armor2: 'Bonded Stone', ranged1: 'Hotter Spouts', ranged2: 'Scalding Spouts', ranger: 'High Pressure', siege1: 'Ground Lenses', siege2: 'True Lenses', spell2: 'Siphon', spell3: 'Undertow', paladin: 'Strider Gantry', bitterblood: 'Bitter Blood' },
-  rime: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Rimed Claws', melee2: 'Black Ice Claws', armor1: 'Hoarfrost Hides', armor2: 'Glacier Carapace', ranged1: 'Ice-Tipped Spines', ranged2: 'Shard Spines', ranger: 'Frozen Spines', siege1: 'Deeper Maws', siege2: 'Hungering Maws', spell2: 'Whiteout', spell3: 'Open the Sky', paladin: 'Grave Hunt', bitterblood: 'Bitter Blood' },
-  coin: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Whetted Steel', melee2: 'Lairbreaker Steel', armor1: 'Patched Mail', armor2: 'Captured Plate', ranged1: 'Steel Bolts', ranged2: 'Bodkin Bolts', ranger: "Bolt-Hunter's Cut", siege1: 'Corned Powder', siege2: 'Double Charges', spell2: 'Pay the Wounded', spell3: 'Writ of Seizure', paladin: 'Paladin Order', bitterblood: 'Bitter Blood' },
+  crown: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Tempered Blades', melee2: 'Masterwork Blades', armor1: 'Chain Mail', armor2: 'Plate Armour', ranged1: 'Bodkin Arrows', ranged2: 'Broadhead Arrows', ranger: 'Crossbows', siege1: 'Iron-Shod Stones', siege2: 'Firepots', spell2: 'Frostfall', spell3: 'Shepherding', paladin: 'Paladin Order', bitterblood: 'Bitter Blood', exactor2: 'Mark II Exactor' },
+  horn: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Bloodied Axes', melee2: 'Cleaving Axes', armor1: 'Hide Armour', armor2: 'Bone Plate', ranged1: 'Barbed Spears', ranged2: 'Serrated Spears', ranger: 'Trapper Training', siege1: 'Spiked Skulls', siege2: 'Burning Skulls', spell2: 'Bloodrage', spell3: "Kesk's Flies", paladin: 'Stealth Boars', bitterblood: 'Bitter Blood', exactor2: 'Mark II Exactor' },
+  wild: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Thorned Clubs', melee2: 'Ironwood Clubs', armor1: 'Bark Hide', armor2: 'Heartwood Mail', ranged1: 'Thorn Arrows', ranged2: 'Barbed Thorns', ranger: 'Stalker Training', siege1: 'Heavier Stones', siege2: 'Burning Sap', spell2: 'Thicket', spell3: 'Wild Growth', paladin: 'The Wild Hunt', bitterblood: 'Bitter Blood', exactor2: 'Mark II Exactor' },
+  well: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Bronze Fists', melee2: 'Ashlar Fists', armor1: 'Dressed Stone', armor2: 'Bonded Stone', ranged1: 'Hotter Spouts', ranged2: 'Scalding Spouts', ranger: 'High Pressure', siege1: 'Ground Lenses', siege2: 'True Lenses', spell2: 'Siphon', spell3: 'Undertow', paladin: 'Strider Gantry', bitterblood: 'Bitter Blood', exactor2: 'Mark II Exactor' },
+  rime: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Rimed Claws', melee2: 'Black Ice Claws', armor1: 'Hoarfrost Hides', armor2: 'Glacier Carapace', ranged1: 'Ice-Tipped Spines', ranged2: 'Shard Spines', ranger: 'Frozen Spines', siege1: 'Deeper Maws', siege2: 'Hungering Maws', spell2: 'Whiteout', spell3: 'Open the Sky', paladin: 'Grave Hunt', bitterblood: 'Bitter Blood', exactor2: 'Mark II Exactor' },
+  coin: { brood: 'Hired Brood', burrow: 'Burrow', feudal: 'Feudal Age', castleage: 'Castle Age', imperiousage: 'Imperious Age', melee1: 'Whetted Steel', melee2: 'Lairbreaker Steel', armor1: 'Patched Mail', armor2: 'Captured Plate', ranged1: 'Steel Bolts', ranged2: 'Bodkin Bolts', ranger: "Bolt-Hunter's Cut", siege1: 'Corned Powder', siege2: 'Double Charges', spell2: 'Pay the Wounded', spell3: 'Writ of Seizure', paladin: 'Paladin Order', bitterblood: 'Bitter Blood', exactor2: 'Mark II Exactor' },
 };
 
 export const SPELL_NAMES: Record<SpellKey, string> = {

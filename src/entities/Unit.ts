@@ -243,6 +243,11 @@ export class Unit extends Entity {
     return [];
   }
 
+  /** It has this spell and its side has learned it (a forged command could name any). */
+  knows(spell: SpellKey) {
+    return this.spellList().includes(spell) && knowsSpell(this, spell);
+  }
+
   private groundY(x: number, z: number) {
     if (this.def.domain === 'air') return this.game.map.heightAt(x, z) * 0.3 + AIR_Y;
     return this.game.map.heightAt(x, z);
@@ -440,7 +445,8 @@ export class Unit extends Entity {
     if (this.key === 'ancient' && isFire()) amount *= 2;
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
     if (this.key === 'tusker' && !this.dead && isFire()) panic(this);
-    if (from && from.faction === 'horn' && !this.dead && this.hp < this.maxHp * ROUT.below) routCheck(this, from);
+    // (a player side's Gnash: lair beasts and wargs wear the Gnash's faction too, but rout no one)
+    if (from && from.faction === 'horn' && from.team !== NEUTRAL && !this.dead && this.hp < this.maxHp * ROUT.below) routCheck(this, from);
   }
 
   protected override onDamaged(from: Entity | null) {

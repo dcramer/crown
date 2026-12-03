@@ -29,7 +29,7 @@ const HOLLOWCROWN: DuelSpec = {
     [44, 110, 5],
     [150, 220, 5],
   ],
-  seats: [{ start: [34, 212], vein: [37, 202], ley: [22, 198] }],
+  seats: [{ start: [34, 212], vein: [37, 202], ley: [22, 198], village: [50, 196] }],
   plateaus: [
     { c: [38, 214], rx: 25, rz: 21, ramps: [[63, 211], [41, 192]] },
     // the hill: one plateau at the middle (its own mirror), ramps toward each hall's two roads

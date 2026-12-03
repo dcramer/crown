@@ -48,14 +48,22 @@ const ROOTED = new Set<BuildingKey>(['mineworks', 'leywell', 'wall', 'thicket'])
 const ANCIENTS = new Set<BuildingKey>(['hall', 'keep', 'castle', 'barracks', 'arcane', 'aviary', 'tower']);
 export const UPROOT = { pack: 2, unpack: 5 };
 
-/** Who packs up and moves: the Free Companies' camps into wagons, the Night Elms' ancients onto their roots, the Gnash's Yurt into a Yak. */
+/** The Rimeswarm's Shrunken Colony pulls itself up quickly and roots slowly, on rime only (Rime.ts placement). */
+export const CRAWL = { pack: 2, unpack: 8 };
+const CRAWLED = defineUsage({ id: 'colonies.crawled', about: 'Shrunken Colonies that crawled and rooted again', people: 'rime', min: 0.1, after: 25 });
+
+/**
+ * Who packs up and moves: the Free Companies' camps into wagons, the Night Elms' ancients onto their roots, the
+ * Gnash's Yurt into a Yak, a Shrunken Colony onto its claws.
+ */
 const movers = {
   coin: { unit: 'camp', times: PACK, can: (k: BuildingKey) => !ROOTED.has(k), no: 'That stays dug in' },
   wild: { unit: 'ancient', times: UPROOT, can: (k: BuildingKey) => ANCIENTS.has(k), no: 'Only an ancient can uproot' },
   // the Gnash's Construction Yurt packs into a Mobile Construction Yak (Gnash.ts)
   horn: { unit: 'camp', times: PACK, can: (k: BuildingKey) => isSeat(k), no: 'Only the Yurt packs' },
+  rime: { unit: 'camp', times: CRAWL, can: (k: BuildingKey) => k === 'tower', no: 'Only a Shrunken Colony crawls' },
 } as const;
-const mover = (e: Entity) => (e.team === NEUTRAL ? undefined : e.faction === 'coin' || e.faction === 'wild' || e.faction === 'horn' ? movers[e.faction] : undefined);
+const mover = (e: Entity) => (e.team === NEUTRAL ? undefined : e.faction === 'coin' || e.faction === 'wild' || e.faction === 'horn' || e.faction === 'rime' ? movers[e.faction] : undefined);
 
 const SPELL = { appraise: 15, appraiseMul: 1.25, pay: 150, payHeal: 50, writHp: 0.3, doublePay: 15, haste: 1.3 };
 
@@ -69,6 +77,9 @@ interface Packed {
 }
 
 /** Does this belong to a Free Company? By its side, not its make: a lairbreaker another people hires earns no bounty or shares. */
+/** What a writ or a Drudge may take: a finished building, never a monster's lair or a Wonder (raised, never taken). */
+export const seizable = (b: Building) => b.built && !b.def.monster && b.key !== 'wonder';
+
 export const isCompany = (e: Entity | null | undefined) => !!e && e.team !== NEUTRAL && e.game.players[e.team].faction === 'coin';
 
 export class Companies {
@@ -302,6 +313,7 @@ export class Companies {
     const b = g.spawnBuilding(c.key, w.team as Team, w.faction, at.tx, at.tz, false);
     b.hp = c.hp;
     this.unpacking.set(b, c);
+    if (b.faction === 'rime') count(g, b.team, CRAWLED);
   }
 
   // -------------------------------------------------------------------------
@@ -334,7 +346,8 @@ export class Companies {
       }
       case 'writ': {
         if (!(target instanceof Building) || target.dead || target.team === NEUTRAL || g.allied(target.team, team)) return no('Only an enemy building can be seized');
-        if (isSeat(target.key) || target.hp > target.maxHp * SPELL.writHp || !target.built || target.def.monster) return no('The writ needs a building under 30% health, and not a seat');
+        if (target.key === 'wonder') return no('A Wonder cannot be seized');
+        if (isSeat(target.key) || target.hp > target.maxHp * SPELL.writHp || !seizable(target)) return no('The writ needs a building under 30% health, and not a seat');
         this.seize(target, team);
         return true;
       }
@@ -351,7 +364,11 @@ export class Companies {
     }
   }
 
-  /** The writ's paperwork (or a Gnash Drudge's): the building changes hands and keeps its damage. */
+  /**
+   * The writ's paperwork (or a Gnash Drudge's): the building changes hands and keeps its damage, its people's make
+   * (a hall stays a hall) and its vein's gold. The loser lets it go as at a death, the taker takes it up as at a build.
+   * Callers check `seizable` first.
+   */
   seize(b: Building, team: Team, how = 'by writ') {
     const g = this.g;
     const was = g.players[b.team as Team];
@@ -359,9 +376,14 @@ export class Companies {
     if (i >= 0) was.buildings.splice(i, 1);
     const hp = b.hp / b.maxHp;
     b.queue = [];
+    b.releaseCrew();
     b.wither();
-    const nb = g.spawnBuilding(b.key, team, g.players[team].faction, b.tx, b.tz, true);
+    this.onDeath(b, null);
+    g.released(b);
+    const nb = g.spawnBuilding(b.key, team, b.faction, b.tx, b.tz, true);
     nb.hp = Math.max(1, nb.maxHp * hp);
+    nb.gold = b.gold;
+    g.joined(nb);
     g.notify(team, `${nb.name} seized`, 'good');
     g.notify(was.team, `${b.name} seized ${how}`, 'bad');
   }
@@ -421,7 +443,7 @@ export class Companies {
       const near = dhypot(w.pos.x - (c.at.tx + size / 2) * TILE, w.pos.z - (c.at.tz + size / 2) * TILE) < size * TILE;
       if (near && g.canPlace(w.team as Team, c.key, c.at.tx, c.at.tz, w)) this.setUp(w, c);
       else if (w.order.type === 'idle') {
-        if (w.team === g.localTeam) g.notify(w.team as Team, w.faction === 'wild' ? 'The ancient cannot root there' : 'The camp cannot set up there', 'warn');
+        if (w.team === g.localTeam) g.notify(w.team as Team, w.faction === 'wild' ? 'The ancient cannot root there' : w.faction === 'rime' ? 'The colony roots only on our rime' : 'The camp cannot set up there', 'warn');
         c.at = null;
       }
     }

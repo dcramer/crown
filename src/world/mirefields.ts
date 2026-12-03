@@ -51,7 +51,7 @@ const MIREFIELDS: DuelSpec = {
     ] as [number, number, number][]).flatMap(([x, z, r]): [number, number, number][] => [[x, z, r], [...refl([x, z]), r]]),
   ],
   seats: [
-    { start: [32, 220], vein: [44, 209], ley: [20, 234] }, // the corner hall, on the line (each its own reflection)
+    { start: [32, 220], vein: [44, 209], ley: [20, 234], village: [54, 199] }, // the corner hall, on the line (each its own reflection)
     { start: WEST.start, vein: WEST.vein, ley: WEST.ley },
     { start: reflTile(WEST.start, 4), vein: reflTile(WEST.vein, 3), ley: reflTile(WEST.ley, 2) },
   ],
