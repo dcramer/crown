@@ -636,8 +636,8 @@ export function walksWoods(f: Faction, k: UnitKey) {
 export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: BuildingKey[] }> = {
   // (eight a card at most: the ninth slot is Cancel, and a ninth basic building, the wall, never showed)
   crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wardstone'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'colossus', 'wall'] },
-  // the Gnash's are the Construction Yurt's sidebar, not a Drudge's (Gnash.ts); its hall rolls out as a Mobile Construction Yak
-  horn: { basic: ['farm', 'refinery', 'barracks', 'mill', 'smith', 'leywell', 'cannontower', 'guardtower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
+  // the Gnash's (all but the blossom a Drudge seeds) are the Construction Yurt's sidebar (Gnash.ts); its hall rolls out as a Mobile Construction Yak
+  horn: { basic: ['mineworks', 'farm', 'refinery', 'barracks', 'mill', 'smith', 'leywell', 'cannontower', 'guardtower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
   wild: { basic: ['mineworks', 'leywell', 'grove', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'] },
   well: { basic: ['mineworks', 'leywell', 'conduit', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },
   // no ley wells (the Thinning feeds them) and no chapel

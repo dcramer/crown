@@ -152,6 +152,8 @@ export interface Hero {
 export function heroFor(f: Faction, k: BuildingKey): Hero | null {
   // the Wellwright ruins look the same whoever holds them
   if (RUINS_HERO[k]) return RUINS_HERO[k];
+  // only the Gnash raise a Refinery: a captured one keeps its look
+  if (k === 'refinery') return GNASH_HERO.refinery ?? null;
   // the Thornwild grow their own; anything they have no art for yet borrows the Tuskborn's
   if (f === 'wild') return WILD_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? HORN_HERO[k] ?? null;
   // the Wellwrought build in limestone and verdigris (hero/well.ts)

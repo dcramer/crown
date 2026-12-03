@@ -66,7 +66,13 @@ interface Haul {
   home: boolean;
   scan: number;
   repath: number;
+  /** Walks begun toward this tile without reaching it, and the last tile given up on as out of reach. */
+  tries: number;
+  skip: number;
 }
+
+/** A stopped Hogvester's path (shared: a round allocates nothing). */
+const STILL: Unit['path'] = Object.freeze([]);
 
 const tmp = new Vec3();
 const isInfantry = (u: Unit) => u.domain === 'land' && u.def.radius <= 0.5 && u.key !== 'critter' && !u.def.hero;
@@ -197,12 +203,13 @@ export class Gnash {
   // Hogvesters
 
   /** The nearest tile with crystal on it, from any field. */
-  private nearestCrystal(u: Unit) {
+  private nearestCrystal(u: Unit, skip: number) {
+    const map = this.game.map;
     let best = -1,
       bd = Infinity;
     for (const f of this.fields)
       for (const t of f.tiles) {
-        if (this.crystal[t] <= 0) continue;
+        if (this.crystal[t] <= 0 || t === skip || !map.landFree(t % N, (t / N) | 0)) continue;
         const d = dhypot(tc(t % N) - u.pos.x, tc((t / N) | 0) - u.pos.z);
         if (d < bd) {
           bd = d;
@@ -226,6 +233,12 @@ export class Gnash {
     return best;
   }
 
+  /** Does this blossom's field still hold crystal? */
+  holds(b: Building) {
+    const f = this.fields.find((x) => x.b === b);
+    return !!f && f.tiles.some((i) => this.crystal[i] > 0);
+  }
+
   /** How much a Hogvester carries, for the HUD. */
   load(u: Unit) {
     return this.hauls.get(u)?.load ?? 0;
@@ -235,7 +248,7 @@ export class Gnash {
   harvest(u: Unit, dt: number) {
     const g = this.game;
     let s = this.hauls.get(u);
-    if (!s) this.hauls.set(u, (s = { load: 0, tile: -1, home: false, scan: 0, repath: 0 }));
+    if (!s) this.hauls.set(u, (s = { load: 0, tile: -1, home: false, scan: 0, repath: 0, tries: 0, skip: -1 }));
     if (s.home) {
       const r = this.refineryFor(u);
       if (!r) return;
@@ -246,7 +259,7 @@ export class Gnash {
         u.goTo(r.cx, r.cz, (tx, tz) => r.adjacentTile(tx, tz, 1) && g.map.landFree(tx, tz));
         return;
       }
-      u.path = [];
+      u.path = STILL;
       const p = g.players[u.team as Team];
       const amt = s.load * p.harvestBonus;
       p.gold += amt;
@@ -265,7 +278,8 @@ export class Gnash {
       s.scan -= dt;
       if (s.scan > 0) return;
       s.scan = 1;
-      s.tile = this.nearestCrystal(u);
+      s.tile = this.nearestCrystal(u, s.skip);
+      s.tries = 0;
       // nothing to fill at: haul home what it has, or wait
       if (s.tile < 0) {
         if (s.load > 0) s.home = true;
@@ -279,10 +293,17 @@ export class Gnash {
       s.repath -= dt;
       if (u.moving && s.repath > 0) return;
       s.repath = 2;
+      // a tile it can't get to (a building put down by it, a crowd): try another
+      if (++s.tries > 4) {
+        s.skip = s.tile;
+        s.tile = -1;
+        return;
+      }
       u.goTo(x, z);
       return;
     }
-    u.path = [];
+    u.path = STILL;
+    s.tries = 0;
     u.anim.work = (g.time % 0.8) / 0.8;
     const take = Math.min(GNASH.hog.rate * dt, GNASH.hog.load - s.load, this.crystal[s.tile]);
     this.crystal[s.tile] -= take;
@@ -348,7 +369,7 @@ export class Gnash {
   // The sidebar
 
   /** The side's standing seat (the sidebar builds while one stands). */
-  private seat(team: Team) {
+  seat(team: Team) {
     return this.game.players[team].buildings.find((b) => !b.dead && b.built && isSeat(b.key) && b.packAt < 0) ?? null;
   }
 
@@ -357,7 +378,7 @@ export class Gnash {
     const p = this.game.players[team];
     if (p.faction !== 'horn') return 'Only the Gnash build from a Yurt';
     const m = BUILD_MENU.horn;
-    if (!m.basic.includes(key) && !m.advanced.includes(key)) return 'Not on the sidebar';
+    if (key === 'mineworks' || (!m.basic.includes(key) && !m.advanced.includes(key))) return 'Not on the sidebar';
     if (this.slot[team]) return 'The Yurt is busy';
     if (!this.seat(team)) return 'No Construction Yurt stands';
     const d = buildingDef('horn', key);
@@ -604,20 +625,74 @@ export function boarHidden(u: Unit) {
 /** Can this side's seat pack into a Mobile Construction Yak? */
 export const yurt = (b: Building) => b.faction === 'horn' && b.team !== NEUTRAL && isSeat(b.key);
 
+/** An own Yak, not yet unpacking (the AI's). */
+const yakOf = (g: Game, p: Player) => p.units.find((u) => !u.dead && u.key === 'camp' && g.companies.cargo(u) === 'hall' && u.order.type === 'idle') ?? null;
+
 /**
  * The AI's road to the sidebar (src/ai/Economy.ts assignBuilder): buy `key` when the Yurt is free, and put it down
- * at `spot` (or the nearest place in reach) once it's ready. Returns whether the build is under way.
+ * at `spot` (or the nearest place in reach) once it's ready; a new seat is a Yak sent to unpack there. Returns
+ * whether the build is under way.
  */
 export function gnashBuild(g: Game, p: Player, key: BuildingKey, spot: [number, number]): boolean {
   const gn = g.gnash;
+  // the shared plans ask for a watchtower; the Gnash's is the Coil
+  if (key === 'tower') key = 'cannontower';
+  if (key === 'hall') {
+    const yak = yakOf(g, p);
+    if (yak) return !g.apply(p.team, { k: 'unpack', u: [yak.id], tx: spot[0], tz: spot[1] });
+    if (p.units.some((u) => !u.dead && u.key === 'camp')) return true;
+  }
   const ready = gn.ready(p.team);
   if (ready === key) {
     const d = buildingDef('horn', key);
     const at = gn.placeError(p.team, spot[0], spot[1]) ? gn.spotNear(p.team, key, tc(spot[0]) + (d.size * TILE) / 2, tc(spot[1]) + (d.size * TILE) / 2, 10) : spot;
-    const seat = at ? null : p.buildings.find((b) => !b.dead && b.built && isSeat(b.key));
-    const near = at ?? (seat && gn.spotNear(p.team, key, seat.cx, seat.cz, 14));
-    return !!near && !gn.place(p.team, near[0], near[1]);
+    return !!at && !gn.place(p.team, at[0], at[1]);
   }
   if (ready || gn.slot[p.team]) return false;
   return !gn.buy(p.team, key);
+}
+
+/**
+ * What a Gnash AI sees to beyond the shared plan (src/ai/HornAI.ts): a Refinery by every blossom, two Hogvesters
+ * to each, Power Drums ahead of the draw, whatever the Yurt has ready put down, and Drudges sent to take broken
+ * foe buildings near home.
+ */
+export function gnashThink(g: Game, p: Player) {
+  const gn = g.gnash,
+    team = p.team;
+  const seat = gn.seat(team);
+  if (!seat) return;
+  let refineries = 0,
+    hogs = 0;
+  const lonely: Building[] = [];
+  for (const b of p.buildings) {
+    if (b.dead || !b.built) continue;
+    if (b.key === 'refinery') {
+      refineries++;
+      hogs += b.queue.filter((q) => q.key === 'hogvester').length;
+    } else if (b.key === 'mineworks' && (b.gold > 0 || gn.holds(b)) && !p.buildings.some((r) => !r.dead && r.key === 'refinery' && r.distTo(b.cx, b.cz) < 12 * TILE)) lonely.push(b);
+  }
+  for (const u of p.units) if (!u.dead && u.key === 'hogvester') hogs++;
+  // the ready one goes down at once: a Refinery by the blossom that lacks one, anything else by the seat
+  const ready = gn.ready(team);
+  if (ready) {
+    const by = ready === 'refinery' && lonely.length ? lonely[0] : seat;
+    const at = gn.spotNear(team, ready, by.cx, by.cz, 14);
+    if (at) gn.place(team, at[0], at[1]);
+  } else if (!gn.slot[team]) {
+    const pw = gn.power[team];
+    const want: BuildingKey | null = lonely.length ? 'refinery' : pw.made - pw.used < 4 ? 'farm' : null;
+    if (want && !gn.buyError(team, want)) gn.buy(team, want);
+  }
+  // two Hogvesters a Refinery
+  if (hogs < refineries * 2) {
+    const r = p.buildings.find((b) => !b.dead && b.built && b.key === 'refinery' && !b.queue.length);
+    if (r && !r.queueError('unit', 'hogvester')) r.enqueue('unit', 'hogvester');
+  }
+  // a Drudge to a broken foe building near home
+  const drudge = p.units.find((u) => !u.dead && u.isWorker && !u.hidden && u.order.type === 'idle');
+  if (drudge)
+    for (const t of g.foes(team))
+      for (const b of g.players[t].buildings)
+        if (gn.canCapture(drudge, b) && b.distTo(seat.cx, seat.cz) < 24 * TILE) return void drudge.command({ type: 'repair', target: b });
 }

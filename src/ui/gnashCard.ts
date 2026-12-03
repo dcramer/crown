@@ -56,7 +56,7 @@ export function gnashSeatCmds(g: Game, input: Input, b: Building, out: (Cmd | nu
   const slot = gn.slot[team];
   if (menu) {
     for (let i = 0; i < 9; i++) out[i] = null;
-    BUILD_MENU.horn[menu].forEach((k, i) => {
+    BUILD_MENU.horn[menu].filter((k) => k !== 'mineworks').forEach((k, i) => {
       const d = buildingDef('horn', k);
       const missing = p.missing(d.requires);
       out[i] = {

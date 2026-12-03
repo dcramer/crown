@@ -46,7 +46,7 @@ interface Task extends Group {
 }
 
 /** Units the army never takes: workers, wagons, summons, Drawers. */
-const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'drawer', 'treant', 'borrowed', 'hand']);
+const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'drawer', 'hogvester', 'treant', 'borrowed', 'hand']);
 /** After this (game seconds) every push is an all-in: it goes at half the foe's strength and never falls back. */
 const ALL_IN = 40 * 60;
 /** Each unit kind's fighting worth (Army.worth), worked out once. */
