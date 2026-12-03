@@ -122,13 +122,14 @@ What each mechanic does in the code:
 - A rush at home (four or more foe soldiers within 16 tiles of the seat): uproots the Ancient of Woes or a Prosecutor near the seat, up to two walking, to fight there; roots them again once it's gone. A hurt ancient eats a tree.
 - Puts the Priestess's 2000 gold by once the Tree of Grudges stands (`reserve`), trains her as soon as the aether is there, and calls Starfell on six or more foes in reach. The Warden keeps by her while her stars are ready and wakes the wood beside the fall.
 - Raises the Green Warden; druids entangle, mend and wall off as before.
-- A push that sets out after dark leaves from the Shademeld line it held in the wood.
-- Soldiers under 45% health with no fight on walk to the nearest Moonwell with light left, up to six at a time.
-- A Whisp idle within 30 tiles runs in and Detonates where two or more foe casters (50 aether or more) or summoned things stand together.
-- Druids of the Clause take bear shape when a foe is within 5 tiles, and shift back to meld at night when idle.
+- A push that sets out after dark leaves from the Shademeld line it held in the wood. After dark, a Sentinel or Hauntress closing on a foe stops just out of reach and stands 3 s to meld, so its first shots come from the shade, then goes on.
+- Soldiers under 60% health, out of the fight and not out on a push, walk to the nearest Moonwell with light left, up to six at a time.
+- Once the foe fields casters, one Whisp walks a few tiles behind the army. It, or any idle Whisp within 30 tiles, runs in and Detonates where a burst is worth a Whisp: a summoned thing counts one, aether a sixtieth a point (a champion or caster with 60 aether is enough).
+- Druids of the Clause take bear shape when a foe is within 5 tiles; a bear shifts back to meld only at night, idle, 20 s after its last wound and with no foe within 12 tiles.
+- Rests no Whisps in the trees while 1200 aether or more is banked.
 - Raises the Ancient of Wynd once it has seen three foe fliers, and Hippogriffs while they fly.
 
-**Measured.** Rules tests in `tests/elms.test.ts`; the determinism check's "Night Elms ambush at night" plays Shademeld, a Moonwell, Whisps, Detonate, an uproot and root, Starfell and Eat a Tree, watched from either side. Usage counters for the AI gate (`src/core/usage.ts`): `whisps.aether`, `whisps.detonated`, `ancients.uprooted`, `shademeld.struck` (blows from the shade), `bears.shifted`, `starfell.called`, `starfell.warden`, and the AI's own `ai.nightWaves`, `ai.moonwellTrips` and `ai.priestessRaised`.
+**Measured.** Rules tests in `tests/elms.test.ts`; the determinism check's "Night Elms ambush at night" plays Shademeld, a Moonwell, Whisps, Detonate, an uproot and root, Starfell and Eat a Tree, watched from either side. Usage counters for the AI gate (`src/core/usage.ts`), with what the AI did in 30-minute duels (`tools/ai-report.mjs --scenario duel,long --games 8 --max 30`, a game): `whisps.aether` (260), `whisps.detonated` (0.4), `ancients.uprooted` (2.4), `shademeld.struck` (22 blows from the shade), `bears.shifted` (86), `wood.woken` (6.4, the Warden's), `starfell.called` (2, the Priestess's), `starfell.warden` (1.5), and the AI's own `ai.nightWaves` (1.2), `ai.moonwellTrips` (0.4) and `ai.priestessRaised` (2.5). The floors sit under those numbers. In those duels the Night Elms won all five of their games against the Empire and the Rimeswarm and lost both to the Company: the AI's new habits moved the matchups, and the balance pass that waits on the six rebuilds should start from a fresh matrix.
 
 **Baseline, not yet balanced** (the user's call: no balancing until every people is rebuilt). `tools/matrix.mjs`, 24 games a cell at build 3c052cab86b4 (after the Rimeswarm merge, before the Council and Empire), wild's wins first:
 
