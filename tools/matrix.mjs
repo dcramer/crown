@@ -315,6 +315,8 @@ const lengthOf = (games) => {
     in20to35: r2(games.length ? decided.filter((m) => m / sim.TEMPO >= 20 && m / sim.TEMPO <= 35).length / games.length : null),
     over50: decided.filter((m) => m / sim.TEMPO > 50).length,
     timeouts: games.length - decided.length,
+    // the pace band (docs/BALANCE.md §2): a mean of 20–35 real minutes, and timeouts at most a quarter
+    pace: !games.length ? null : mean(decided) / sim.TEMPO >= 20 && mean(decided) / sim.TEMPO <= 35 && games.length - decided.length <= games.length / 4 ? 'ok' : 'off',
   };
 };
 const IDLE_KEYS = ['workers', 'soldiers', 'idleLong', 'goldLate', 'capped', 'firstSoldier', 'producers'];
@@ -334,6 +336,8 @@ const summary = {
   commit,
   hash: pool.hash,
   tempo: sim.TEMPO,
+  // each people's short name (src/core/defs.ts), for the report and the docs table
+  names: Object.fromEntries(Object.entries(sim.FACTIONS).map(([f, x]) => [f, x.short])),
   gate,
   settings: { ...S, fixed: fixed !== null },
   setups: SETUPS.map((setup) => {
@@ -377,7 +381,7 @@ const tty = process.stderr.isTTY;
 const paint = (v, s) => (!tty ? s : `\x1b[${{ fine: 32, ok: 32, lean: 33, broken: 31 }[v] ?? 0}m${s}\x1b[0m`);
 const mark = { fine: '✓', ok: ' ', lean: '!', broken: '✗' };
 for (const st of summary.setups) {
-  say(`\n${st.name} (${st.id})${st.alliances ? ` · teams ${st.alliances.join(',')}` : ''} · ${st.length.games} games · mean ${st.length.mean ?? '-'} · median ${st.length.median ?? '-'} game min (${st.length.realMean ?? '-'} · ${st.length.realMedian ?? '-'} real) · ${Math.round((st.length.in20to35 ?? 0) * 100)}% in 20–35 real · ${st.length.over50} past 50 real · ${st.length.timeouts} timeouts`);
+  say(`\n${st.name} (${st.id})${st.alliances ? ` · teams ${st.alliances.join(',')}` : ''} · ${st.length.games} games · mean ${st.length.mean ?? '-'} · median ${st.length.median ?? '-'} game min (${st.length.realMean ?? '-'} · ${st.length.realMedian ?? '-'} real) · ${Math.round((st.length.in20to35 ?? 0) * 100)}% in 20–35 real · ${st.length.over50} past 50 real · ${st.length.timeouts} timeouts${st.length.pace === 'off' ? ' · PACE OUT OF BAND (20–35 real, timeouts ≤ ¼)' : st.length.pace ? ' · pace ok' : ''}`);
   if (st.cells) {
     const fs = [...new Set(st.cells.flatMap((c) => [c.a, c.b]))];
     const prev = trendFor(history, st.id, summary);
