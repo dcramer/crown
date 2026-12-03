@@ -34,7 +34,7 @@ Every unit drawn in the art pass (2026-12-02), hatched beasts all, in `src/pixel
 - **burrowed:** every burrower sinks in two frames to a breathing crust mound with a team frill and a glow pin, and rises back out (`setForm` on the unit model, from `Looks.ts`; view only).
 
 Still wanting, from those:
-- Readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)): Hild is redrawn a champion's size (a 40 px cell): heavy reversed-knee legs in a wide stance, a deep plated chest and bone pauldrons, shard-wings fanned out from the shoulders with the team membrane slung between them (her one team region), and a crown of five icicles apart against the sky. The Mutelisk is a long plated eel in an S, thickest a third back from a jawed head, bone rings along its back and the team frill down its spine, on short wings.
+- Readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)): Hild is redrawn a champion's size (a 40 px cell): heavy reversed-knee legs in a wide stance, a deep plated chest and bone pauldrons, shard-wings fanned out from the shoulders with the team membrane slung between them (her one team region), and a crown of five icicles apart against the sky. The Mutelisk is a long plated eel in an S, thickest a third back from a jawed head, bone rings along its back and the team frill down its spine, on short wings. At night in a crowd the Rimelings and Hydrolisks read as ice spires (an outside review): the Hydrolisk's cowl is now rimmed broad in team colour, its eyes two-pixel violet, its belly scutes a quiet strip with two back spines, not a ladder of pale bands; the Rimeling's team frill runs its whole back. Both keep the pale ice blades, so in a dense night melee they are still busy rather than clean.
 - Portraits: every unit's is a painted bust now (`src/pixel/rimeBusts.ts`), Hild's included: chitin plates over a real head. The legs and tendrils still dither faintly, the Drain and the Overlorn are the closest pair, and the busts predate the readability pass (Hild's crown and shard-wings match; the Mutelisk's eel body does not show in a head-on bust).
 
 Effects and icons:
@@ -77,8 +77,11 @@ Polished (2026-12-02, second pass):
   - the Town Sentry shoots fire arrows (`src/fx/Shots.ts`).
   - Both are view-side only.
 
+Readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)):
+- **The Wonder has four Age looks:** a timber minster under deep thatch with one tall belfry of posts and a carved wheel window (Dim); a rubble abbey under shingle, two squat capped towers and a lantern (Feudal); a dressed-stone cathedral under slate with flying buttresses, twin spires, a rose window and a needle spire over the crossing (Castle); the pale cathedral with its gilded dome (Imperious). Its site and frame are in the Age's stuff too.
+- **The Feudal wall's hoarding is one gallery:** mid-run tiles no longer stand a roofed turret each (a row of little roofs); the boarded gallery and its shingle pentice run on unbroken between the corner and end turrets, and a run through a tile is drawn in one stroke (two halves cut an ink seam down every tile).
+
 Still wanting, from those:
-- the Wonder is the same cathedral in every Age;
 - the Monk's Hymn is a held pose, not a gesture (the doll has no free-hand raise);
 - Villeins running into the Sentry are still the shared effect;
 - the Sentry's fire arrows are a few pixels at play scale: they read as sparks, not as arrows.
@@ -108,7 +111,7 @@ Polish pass (2026-12-02, the same folder: `overcharge-night`, `ashlar-*`, `golem
 - **Top bar and war table:** Mass, Energy and the Wonder clock have icons. A Council player's war table shows strategic icons, a frame per domain and a mark per role.
 
 Still to do:
-- **Mangoose:** reads as a runner, but is still the weakest silhouette in the roster.
+- **Mangoose:** redrawn in the readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)): a reversed knee in two clean strokes per leg (a "<" of stone thigh and bronze shin on a flat foot, the far leg back in shade) where three-stroke bird legs had crossed into a tangle; a wedge of hull leaning into the run with its slotted head thrust forward low; the bolt-thrower longer than the hull with its limbs swept back; head-on a broad hull on legs planted wide, the bow's limbs a V over the shoulders (level, they made it a table). Its team plate is still small for a crowd.
 - **Ley pools on grass:** they lean lime where the meadow's green comes back under them. Teal would need the grade's teal-to-blue pull (`Renderer.ts`) to spare light.
 
 ## The Brotherhood of the Gnash (`horn`)

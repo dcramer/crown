@@ -48,13 +48,14 @@ These are at the default settings, with the camera at 1080p and pixel scale 2. S
 | A building's collapse | M −20 |
 | A people's calls (the set) | I −31 |
 | The score: explore / combat | I −30 / −27 |
+| A victory / defeat stinger | M −21 / −26 |
 | Ambience: night / day / storm / a burning base | I −40 / −36 / −33 / −32 |
 | A 10-against-10 skirmish; 300 against 300 on screen; the same with the score | M −23; −19; −17 |
-| 300 against 300, half a screen past the edge | M −30 |
+| 300 against 300, half a screen past the edge | M −32 |
 
 ### Measuring
 
-- **`/?audio=1`** lists every scenario: each sound alone, each people's calls, the score's layers, four ambience beds and four battles. Click a row to hear it. **Measure all offline** renders each one in an `OfflineAudioContext` and fills in its peak, loudness, distance from its target, and HF (the energy above 4 kHz relative to the whole: around −12 is hissy, −25 is warm).
+- **`/?audio=1`** lists every scenario: each sound alone, each people's calls, all six themes (explore and combat) and their stingers, four ambience beds and four battles. Click a row to hear it. **Measure all offline** renders each one in an `OfflineAudioContext` and fills in its peak, loudness, distance from its target, and HF (the energy above 4 kHz relative to the whole: around −12 is hissy, −25 is warm).
 - **`node tools/audio-mix.mjs --url http://localhost:<port>`** prints the same table from headless Chromium and fails if anything clips. `--only battle` filters it. The sounds are random, so a run lands within about 2 LU of the last one; the battles can swing 3–4 LU when a siege impact falls near the centre.
 - **`node tools/audio-mix.mjs --game --gpu`** spectates a real skirmish, spawns 600 soldiers fighting on screen, and samples the live output for 25 s.
 
@@ -122,24 +123,38 @@ The score has three layers on one clock and crossfades between them:
 
 The intensity rises in about a second and falls slowly: combat holds for 9 s and tension for 7 s, so the score doesn't flap with every skirmish. The tempo rises with intensity, by up to about 24 bpm.
 
-Each faction has its own theme:
+Each people has its own theme: its mode, chords, tempo and instruments. Each is an homage to the musical identity of the game that people parodies, in the house sound (procedural, filtered, grim rather than bright) and without borrowing a note. `THEMES` in `music.ts` holds the modes and patterns. The Empire, the Gnash and the Night Elms share one explore arrangement (`oldGuard`) and one combat arrangement; the three newer peoples each have their own method (`swarm`, `company`, `council`).
 
-| | Lionguard (`crown`) | Tuskborn (`horn`) |
-| --- | --- | --- |
-| Mode | D mixolydian | D phrygian |
-| Explore | Formant choir, lute arpeggio and flute | Low war horns, a hide-drum heartbeat and a sparse bone flute |
-| Combat | Timpani and snare, a rising brass call, held brass fifths | Big war drums, horn blasts in fifths, a growled chant |
+| People | Mode (day / night), tempo | Explore | Combat |
+| --- | --- | --- | --- |
+| Empire (`crown`) | D mixolydian / aeolian, 76 | Formant choir, lute arpeggio, flute | Timpani and snare, a rising brass call, held brass fifths |
+| Gnash (`horn`) | D phrygian / locrian, 72 | Low war horns, a hide-drum heartbeat, a sparse bone flute | Big war drums, horn blasts in fifths, a growled chant |
+| Night Elms (`wild`) | D lydian / dorian, 80 | An "oo" choir, an off-beat harp, seed-pod shakers, birdlike pipes | Hand drums and rattles, darting pipes, a rising choir |
+| Council (`well`), after SupCom: vast, mechanical, choral | D dorian / aeolian, 68 | A wide choir and a deep pad over a clockwork ostinato of muted metal ticks; a far anvil every four bars | Strings driving in two octaves, anvils on the beat, choir power chords, low brass blasts |
+| Rimeswarm (`rime`), after the Zerg: organic, alien, pulsing | D phrygian dominant / locrian, 62 | A lub-dub heartbeat, a breathing pad (noise through formants opening "oo" to "ah"), a wide-detuned drone, wet chirps, a wail that slides into its notes | The heart races, chirps swarm, a growl in minor seconds, chromatic low strings |
+| Company (`coin`), after Company of Heroes: martial, brass and drums | D aeolian, 72 | A brass chorale (massed soft horns) over a field snare, a lone trumpet | Bass drum, snare rolls into each bar, low brass stabs, a held chorale, timpani |
 
-The Thornwild (`wild`) got its own theme too. It uses D lydian by day and D dorian at night. Its explore layer is an "oo" choir, an off-beat harp, seed-pod shakers and birdlike pipes. Its combat layer is hand drums and rattles with darting pipe figures. It also has its own stingers and a wooden-horn alarm.
+The tension layer is shared: low spiccato strings, the theme's timpani pulse and a held dissonance. The dissonance is a low horn for the Gnash, a breathing pad for the Rimeswarm, and a choir for the others. `Theme.db` trims each theme so all six land at their targets (explore I −30, combat I −27).
 
 At night (`game.light` → 0) the score changes:
-- The mode darkens to aeolian (Lionguard) or locrian (Tuskborn), and the chord progression changes.
+- Each theme's mode darkens to its night mode (see the table), and the chord progression changes.
 - The tempo drops by up to 8 bpm.
 - The lute thins to the downbeats.
-- The Lionguard's flute gives way to a solo "oo" choir.
+- The Empire's flute gives way to a solo "oo" choir, and the Council's choir sings "oo" in place of "ah".
 - A low-pass filter closes over the whole score, from 9 kHz by day to about 2 kHz at night.
 
-**Stingers.** `play('victory')` and `play('defeat')` fade the score out and play a faction phrase. Lionguard victory is a brass fanfare with a choir chord and a timpani roll. Tuskborn victory is a drum roll into horns roaring in fifths. Defeat is a falling minor line over tolling bells (Lionguard) or dying drums (Tuskborn). Stingers go through the SFX bus, so they still play with the music turned off.
+**Stingers.** `play('victory')` and `play('defeat')` fade the score out and play the people's phrase. Victory targets M −21 and defeat, the softer of the two, M −26.
+
+| People | Victory | Defeat |
+| --- | --- | --- |
+| Empire | A brass fanfare, a choir chord, a timpani roll | A falling "oo" line over tolling bells |
+| Gnash | A drum roll into horns roaring in fifths | A falling horn line over dying drums |
+| Night Elms | Pipes racing up the mode, the forest choir opening out | A falling pipe line over a low choir |
+| Council | Three anvils, then a vast choir chord over a low horn | A falling choir line as the clockwork ticks slow down |
+| Rimeswarm | The heart races, the swarm breathes out, wails rise | The heart slows and the breath fades under falling wails |
+| Company | A snare roll into the chorale's full chord and a trumpet call | A lone trumpet over a tolling bass drum |
+
+Stingers go through the SFX bus, so they still play with the music turned off.
 
 ## Sound effects
 

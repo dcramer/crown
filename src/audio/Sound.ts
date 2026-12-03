@@ -143,7 +143,7 @@ const LEVEL: Partial<Record<SoundName, number>> = {
   throw: 12.5,
   death: 1,
   growl: -1,
-  thunk: 10.5,
+  thunk: 11.5,
   hammer: 7.5,
   coin: 7,
   baa: -2,

@@ -907,55 +907,97 @@ const fortress: Draw = (p, a, G) => {
 };
 
 // ---------------------------------------------------------------------------
-// the Wonder: a cathedral climbing out of its scaffold
+// the Wonder: a cathedral climbing out of its scaffold, in its side's Age (it is rebuilt in the new stuff on an Age-up, as every Empire building is)
 
-const WONDER_A: Age = 3;
-
-/** The finished cathedral: a west front with twin spired towers and a great round window, a gilded dome over the crossing. */
-function cathedral(p: Pix, G: number) {
-  const a = WONDER_A;
-  // the dome over the crossing, behind
-  layer(p, (l) => {
-    ashlar(l, 22, G - 70, 20, 14, PALE, 0.62, true);
-    ball(l, 32, G - 70, 10, 10, [GOLD[0], GOLD[1], GOLD[2], GOLD[3], GOLD[4]], -0.05, (x, y) => y > G - 70);
-    for (let x = 23; x < 42; x += 3) for (let y = G - 79; y < G - 70; y++) if (l.has(x, y) && y > G - 78) l.set(x, y, GOLD[1]);
-  });
-  layer(p, (l) => {
-    l.rect(30, G - 86, 5, 6, PALE[4]);
-    l.set(32, G - 84, LAMP);
-  });
-  finial(p, 32, G - 87);
+/**
+ * The finished Wonder in the side's Age, the west front always facing south and always the tallest thing it builds:
+ * - Dim: a great timber minster, daub under a deep thatch, one tall belfry of posts over the crossing under a thatch
+ *   cone, a carved wheel for a window;
+ * - Feudal: a rubble abbey under shingle, two squat west towers with pyramid caps and a low lantern over the crossing;
+ * - Castle: a dressed-stone cathedral under slate, flying buttresses, twin spired towers, a rose window and a needle
+ *   spire over the crossing;
+ * - Imperious: pale stone, the spires gilt-tipped, a gilded dome over the crossing.
+ */
+function cathedral(p: Pix, G: number, a: Age) {
+  const stone = stoneRamp(a);
+  // over the crossing, behind: the dome, a needle spire, a lantern, or the minster's belfry
+  if (a === 3) {
+    layer(p, (l) => {
+      ashlar(l, 22, G - 70, 20, 14, PALE, 0.62, true);
+      ball(l, 32, G - 70, 10, 10, [GOLD[0], GOLD[1], GOLD[2], GOLD[3], GOLD[4]], -0.05, (x, y) => y > G - 70);
+      for (let x = 23; x < 42; x += 3) for (let y = G - 79; y < G - 70; y++) if (l.has(x, y) && y > G - 78) l.set(x, y, GOLD[1]);
+    });
+    layer(p, (l) => {
+      l.rect(30, G - 86, 5, 6, PALE[4]);
+      l.set(32, G - 84, LAMP);
+    });
+    finial(p, 32, G - 87);
+  } else if (a === 2) {
+    layer(p, (l) => ashlar(l, 26, G - 72, 12, 18, DRESSED, 0.62));
+    for (const x of [28, 34]) slit(p, x, G - 68, 6);
+    spire(p, 26, 37, G - 73, 22, a);
+  } else if (a === 1) {
+    layer(p, (l) => rubble(l, 25, G - 66, 14, 12, 0.64));
+    for (const x of [28, 35]) win(p, x, G - 63, a);
+    spire(p, 25, 38, G - 67, 10, a);
+  } else {
+    const t = tower(p, 25, G - 20, 14, 54, a, { crown: false });
+    spire(p, 25, 38, t - 1, 17, a);
+    // the bell hung in the open frame under the cone
+    layer(p, (l) => {
+      l.rect(30, t + 5, 4, 4, IRON[2]);
+      l.rect(30, t + 5, 4, 1, IRON[3]);
+      l.set(31, t + 9, IRON[1]);
+    });
+  }
   // the nave and aisles
   layer(p, (l) => face(l, 6, G - 38, 52, 38, a, 0.6));
   hipRoof(p, 4, 59, G - 38, G - 56, 12, a);
-  // flying buttresses down the sides
-  for (const x of [8, 53]) buttress(p, x, G, 30, a);
-  // the twin towers of the west front
-  for (const x of [8, 44]) {
-    const t = tower(p, x, G, 12, 66, a, { crown: false });
-    spire(p, x, x + 11, t - 1, 18, a);
+  // flying buttresses down the sides once there is stone to fly them; the minster's corner posts before that
+  if (a >= 2) for (const x of [8, 53]) buttress(p, x, G, 30, a);
+  else if (a === 0)
     layer(p, (l) => {
-      l.rect(x + 4, t + 6, 4, 9, PANE);
-      l.set(x + 5, t + 8, LAMP);
+      for (const x of [5, 57]) {
+        l.rect(x, G - 40, 2, 40, TIMBER[2]);
+        l.rect(x, G - 40, 1, 40, TIMBER[3]);
+      }
     });
-  }
-  // the great west window and the portal
+  // the twin towers of the west front: squat and capped in the Feudal Age, tall and spired after; the minster has none
+  if (a >= 1)
+    for (const x of [8, 44]) {
+      const h = a === 1 ? 58 : 66;
+      const t = tower(p, x, G, 12, h, a, { crown: false });
+      spire(p, x, x + 11, t - 1, a === 1 ? 12 : 18, a);
+      layer(p, (l) => {
+        l.rect(x + 4, t + 6, 4, a === 1 ? 6 : 9, PANE);
+        l.set(x + 5, t + 8, LAMP);
+      });
+    }
+  // the west window: a carved wheel in timber, a small round in rubble, the great rose in stone
+  const R = a === 0 ? 5 : a === 1 ? 6 : 8;
   layer(p, (l) => {
-    l.ellipse(32, G - 28, 8, 8, (x, y, nx, ny) => {
+    l.ellipse(32, G - 28, R, R, (x, y, nx, ny) => {
       const r = Math.hypot(nx, ny);
-      if (r > 0.82) return PALE[4];
-      if (Math.abs(nx) < 0.12 || Math.abs(ny) < 0.12 || Math.abs(nx - ny) < 0.12 || Math.abs(nx + ny) < 0.12) return PALE[3];
+      if (a === 0) return r > 0.74 ? TIMBER[3] : Math.abs(nx) < 0.2 || Math.abs(ny) < 0.2 ? TIMBER[2] : r < 0.3 ? LAMP : DARK;
+      if (r > 0.82) return stone[stone.length - 1];
+      const spokes = Math.abs(nx) < 0.12 || Math.abs(ny) < 0.12 || (a >= 2 && (Math.abs(nx - ny) < 0.12 || Math.abs(nx + ny) < 0.12));
+      if (spokes) return stone[stone.length - 2];
       return r < 0.3 ? LAMP : PANE;
     });
   });
-  door(p, 32, G, 10, 15, a);
+  door(p, 32, G, 10, a === 0 ? 13 : 15, a);
   for (const x of [22, 41]) win(p, x, G - 20, a, true);
   banner(p, 21, G - 36, 12, a, 4);
   banner(p, 39, G - 36, 12, a, 4, 0.6);
-  // gold on the steps
+  // the steps: trodden earth and a timber sill, then stone, pale at the last
   layer(p, (l) => {
-    l.rect(24, G + 1, 17, 2, PALE[3]);
-    l.rect(24, G + 1, 17, 1, PALE[5]);
+    if (a === 0) {
+      l.rect(24, G + 1, 17, 2, TIMBER[2]);
+      l.rect(24, G + 1, 17, 1, TIMBER[3]);
+      return;
+    }
+    l.rect(24, G + 1, 17, 2, stone[3]);
+    l.rect(24, G + 1, 17, 1, stone[stone.length - 1]);
   });
 }
 
@@ -1003,33 +1045,35 @@ function crane(p: Pix, x: number, by: number, h: number) {
 }
 
 const wonderSite: Draw = (p, a, G) => {
-  // foundations: the plan cut into the ground, the first course laid along the front, blocks waiting
+  // foundations: the plan cut into the ground, the first course laid along the front, blocks waiting; the minster's
+  // first course is sill beams, the rest are the Age's stone
+  const c = a === 0 ? TIMBER : stoneRamp(a);
   apron(p, 6, G - 44, 52, 4, 1, 25);
   apron(p, 6, G - 44, 3, 44, 1, 26);
   apron(p, 55, G - 44, 3, 44, 1, 27);
   apron(p, 6, G - 4, 52, 5, 1, 28);
   layer(p, (l) => {
     for (let x = 6; x < 58; x++) {
-      l.set(x, G - 2, PALE[3]);
-      l.set(x, G - 1, PALE[2]);
-      if (x < 40) l.set(x, G - 3, PALE[4]);
+      l.set(x, G - 2, c[3]);
+      l.set(x, G - 1, c[2]);
+      if (x < 40) l.set(x, G - 3, c[4]);
     }
     for (let y = G - 44; y < G; y++) {
-      l.set(6, y, PALE[3]);
-      l.set(57, y, PALE[2]);
+      l.set(6, y, c[3]);
+      l.set(57, y, c[2]);
     }
-    for (let x = 6; x < 58; x++) l.set(x, G - 44, PALE[3]);
+    for (let x = 6; x < 58; x++) l.set(x, G - 44, c[3]);
   });
-  stones(p, 14, G - 10, 3);
-  stones(p, 40, G - 20, 3);
-  stones(p, 26, G - 30, 3);
+  stones(p, 14, G - 10, a);
+  stones(p, 40, G - 20, a);
+  stones(p, 26, G - 30, a);
   crane(p, 46, G - 6, 34);
 };
 
 const wonderFrame: Draw = (p, a, G) => {
   // the cathedral's lower half risen, the rest still sky; scaffold over all of it
   const full = new Pix(p.w, p.h);
-  cathedral(full, G);
+  cathedral(full, G, a);
   const cut = G - 40;
   for (let y = cut; y < p.h; y++) for (let x = 0; x < p.w; x++) if (full.px[y * p.w + x]) p.px[y * p.w + x] = full.px[y * p.w + x];
   // the ragged top course
@@ -1054,10 +1098,14 @@ const wall: Draw = (p, a, G, S, links) => {
   const runV = (y0: number, y1: number) => (a === 0 ? stakesV(p, y0, y1) : stoneV(p, y0, y1, a));
   if (n && s && !e && !w) return runV(0, 16 + WALL_TOP);
   if (n) runV(0, 9);
-  if (w) runH(0, 8);
-  if (e) runH(8, 16);
+  // (a run through is one stroke: drawn as two halves, each half's ink cut a seam down the middle of the tile)
+  if (w && e) runH(0, 16);
+  else if (w) runH(0, 8);
+  else if (e) runH(8, 16);
+  const run = !!(e && w && !n && !s);
   if (a === 0) post(p);
-  else pier(p, a, !n && !e && !s && !w, !!(e && w && !n && !s));
+  // (mid-run the Feudal hoarding runs on unbroken: a roofed turret on every tile read as a row of little roofs)
+  else if (!(a === 1 && run)) pier(p, a, !n && !e && !s && !w, run);
   if (s) runV(9, 16 + WALL_TOP);
 };
 
@@ -1106,11 +1154,14 @@ function stoneH(p: Pix, x0: number, x1: number, a: Age) {
     else ashlar(l, x0, 8, x1 - x0, 9, r, 0.6, a === 3);
     for (let x = x0; x < x1; x++) {
       if (a === 1) {
-        // the hoarding: a boarded gallery over the wall head, its shingled pentice above
-        for (let y = 4; y < 8; y++) l.set(x, y, x % 3 === 0 ? TIMBER[1] : tone(TIMBER, 0.62 - (y - 4) * 0.06, x, y));
-        l.set(x, 3, SHINGLE[3]);
-        l.set(x, 2, SHINGLE[x % 2 ? 2 : 4]);
-        if (m(x) === 4) l.set(x, 6, DARK);
+        // the hoarding: one boarded gallery along the wall head under one shingled pentice, its eave a line of shadow,
+        // an upright every 8 px and a shot-hole between them
+        l.set(x, 1, SHINGLE[4]);
+        l.set(x, 2, SHINGLE[x % 2 ? 3 : 2]);
+        l.set(x, 3, SHINGLE[(x >> 1) % 2 ? 2 : 1]);
+        l.set(x, 4, TIMBER[0]);
+        for (let y = 5; y < 8; y++) l.set(x, y, m(x) === 0 ? TIMBER[1] : tone(TIMBER, 0.66 - (y - 5) * 0.08, x, y));
+        if (m(x) === 4) l.rect(x, 6, 1, 1, DARK);
         continue;
       }
       l.set(x, 6, r[3]);
@@ -1197,7 +1248,7 @@ const SPECS: Partial<Record<BuildingKey, Spec>> = {
   guardtower: { size: 2, top: 32, draw: guardTower },
   cannontower: { size: 2, top: 22, draw: bombardTower },
   fortress: { size: 4, top: 30, draw: fortress },
-  wonder: { size: 4, top: 40, draw: (p, a, G) => cathedral(p, G), stages: { site: wonderSite, frame: wonderFrame } },
+  wonder: { size: 4, top: 40, draw: (p, a, G) => cathedral(p, G, a), stages: { site: wonderSite, frame: wonderFrame } },
   wall: { size: 1, top: WALL_TOP, draw: wall },
 };
 
