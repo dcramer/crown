@@ -22,7 +22,9 @@ const BREECH = [0x1c1818, 0x2c2626, 0x403836, 0x564c48];
 type Weapon = 'bow' | 'claw' | 'crook';
 interface Folk {
   hood: Ramp;
-  crest: 'peak' | 'leaf' | 'feather';
+  crest: 'peak' | 'leaf' | 'feather' | 'antlers';
+  /** A champion stands a size up: the body's heights scaled by this. */
+  tall?: number;
   body: Ramp;
   mantle?: Ramp;
   /** A robe to the shins over the legs. */
@@ -35,10 +37,14 @@ interface Folk {
 
 const W = 28,
   H = 28,
-  FOOT = 25;
+  FOOT0 = 25,
+  TALL_H = 36,
+  TALL_FOOT = 33;
 
 function paint(f: Folk, a: Ask): Pix {
-  const p = new Pix(W, H);
+  const T = f.tall ?? 1;
+  const p = new Pix(W, f.tall ? TALL_H : H);
+  const FOOT = f.tall ? TALL_FOOT : FOOT0;
   const ox = W / 2;
   const X = (x: number) => ox + x,
     Y = (y: number) => FOOT - y;
@@ -46,9 +52,9 @@ function paint(f: Folk, a: Ask): Pix {
   const stride = walking ? STRIDE[a.i] : 0;
   const bob = walking ? BOB[a.i] * 0.6 : a.i === 1 ? 0.6 : 0;
   const st = a.act === 'attack' ? a.i : -1;
-  const hip = 8 - bob,
-    sh = 13.6 - bob,
-    hy = 16.8 - bob;
+  const hip = 8 * T - bob,
+    sh = 13.6 * T - bob,
+    hy = 13.6 * T + 3.2 - bob;
   const side = a.view === 'side',
     back = a.view === 'up';
   const B = f.broad;
@@ -135,6 +141,15 @@ function head(p: Pix, f: Folk, a: Ask, cx: number, cy: number, view: 'side' | 'd
     } else if (f.crest === 'leaf')
       // leaf tufts sprouting from the hood, the bear-druid's clump
       for (const [dx, dy, c] of [[-2, 0, 2], [-1, -1, 3], [0, -1, 4], [1, -1, 3], [2, 0, 2], [-3, 1, 1], [3, 1, 1], [0, -2, 3]] as const) l.set(Math.round(cx + dx), top + dy, NIGHTLEAF[c]);
+    else if (f.crest === 'antlers')
+      // a great rack of antlers, the Warden's crown, branching up and out
+      for (const sd of view === 'side' ? [-1] : [-1, 1]) {
+        const bx = Math.round(cx + sd * 1.2 - (view === 'side' ? 0.4 : 0.5));
+        tines(l, bx, top + 1, sd, 6, [0, 0, 0, 0x8a7a64, 0xb0a088]);
+        l.set(bx + sd * 2, top - 2, 0xb0a088);
+        l.set(bx + sd * 2, top - 3, 0x8a7a64);
+        l.set(bx + sd * 4, top - 3, 0xb0a088);
+      }
     else
       // a feathered crest raked back
       for (let j = 0; j < 4; j++) {
@@ -274,8 +289,12 @@ const SENTINEL: Folk = { hood: [0x24221e, 0x3a3530, 0x544c44, 0x6e6458, 0x887c6c
 const CLAUSE: Folk = { hood: NIGHTLEAF, crest: 'leaf', body: ELDER, mantle: NIGHTLEAF, weapon: 'claw', broad: 2.6 };
 const TALION: Folk = { hood: FEATHER, crest: 'feather', body: LEATHER, mantle: FEATHER, robe: [0x22201e, 0x34302c, 0x4a443e, 0x605850], weapon: 'crook', broad: 2 };
 
-const folk = (f: Folk): Painter => ({ w: W, h: H, foot: FOOT, paint: (a) => paint(f, a) });
+/** The Green Warden: a keeper of the grove a size up, antlered, robed in night leaves, bark-skinned, a moonlit staff. */
+const WARDEN: Folk = { hood: [0x2a2622, 0x3e3830, 0x564e44, 0x6e6458, 0x887c6c], crest: 'antlers', body: ELDER, mantle: NIGHTLEAF, robe: NIGHTLEAF, weapon: 'crook', broad: 2.6, tall: 1.3 };
+
+const folk = (f: Folk): Painter => ({ w: W, h: f.tall ? TALL_H : H, foot: f.tall ? TALL_FOOT : FOOT0, paint: (a) => paint(f, a) });
 export const sentinel = folk(SENTINEL);
 export const clause = folk(CLAUSE);
 export const talion = folk(TALION);
+export const warden = folk(WARDEN);
 void BARK;

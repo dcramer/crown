@@ -6,6 +6,7 @@ import { type Faction, type UnitKey, NEUTRAL } from '../core/defs';
 import { wagonFrames } from './wagon';
 import { hogvesterFrames, yakFrames } from './gnashUnits';
 import { pedlarFrames } from './pedlar';
+import { colonyFrames } from './rimeColony';
 import { Pix } from './Pix';
 import { R } from './doll';
 import { downed, flyerFrames, turned } from './flyers';
@@ -18,6 +19,7 @@ import { powderCartFrames } from './companiesSiege';
 import { campWagonFrames } from './campWagon';
 import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } from './wildUnits';
 import { whispFrames } from './whisp';
+import { councilFrames } from './councilUnits';
 import { elmsUnitFrames } from './elms/units';
 import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
 import { PALE_HAND, WHITESINGER, HILD, COLD_SEED, overlornFrames, rimeBeast } from './rimeUnits';
@@ -688,20 +690,24 @@ const outlined = (m0: MWFrames, team: number, lit = true): MWFrames => {
   return { ...m, frames: m.frames.map((r) => r.map((p, i) => teamOutline(p, team, die >= 0 && i >= die))) };
 };
 
-export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
+export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = ''): MWFrames | null {
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return sheepFrames();
   // (placeholder until the art pass, docs/factions/ART-TODO.md: the Empire's Longbowman wears the Archer's frames)
   if (k === 'longbow') return mwUnitFrames(f, 'ranged', team);
   if (k === 'wagon') return outlined(wagonFrames(team), team);
   // the Night Elms' production art (elms/units.ts)
-  const elms = f === 'wild' ? elmsUnitFrames(k, team) : null;
+  const elms = f === 'wild' ? elmsUnitFrames(k, team, variant) : null;
   if (elms) return outlined(elms, team);
   // the Gnash's haulers (gnashUnits.ts): the Hogvester's crystal sledge, and the Yurt folded on a yak cart
   if (k === 'hogvester') return outlined(hogvesterFrames(team), team);
   if (k === 'camp' && f === 'horn') return outlined(yakFrames(team), team);
+  if (k === 'camp' && f === 'rime') return outlined(colonyFrames(team), team);
   if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team), team), team);
   if (k === 'pedlar') return pedlarFrames();
+  // the Supreme Council's wrought (councilUnits.ts); the Colossus is theirs whoever holds it
+  const cu = f === 'well' || k === 'colossus' ? councilFrames(k) : null;
+  if (cu) return k === 'air' || k === 'scout' ? outlined(skylit(cu), team, false) : outlined(cu, team);
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
   if (k === 'troll' || k === 'warg') {
     const m = monsterFrames(k, team);
