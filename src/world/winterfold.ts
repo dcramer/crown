@@ -37,7 +37,7 @@ const WINTERFOLD: DuelSpec = {
     // a knoll over the south gate road
     { c: [140, 188], rx: 9, rz: 8, ramps: [[132, 194]] },
   ],
-  seats: [{ start: [34, 212], vein: [37, 202], ley: [22, 198] }],
+  seats: [{ start: [34, 212], vein: [37, 202], ley: [22, 198], village: [50, 196] }],
   classic: {
     mines: [
       [72, 226, 40000, 8], // natural, below the east ramp
