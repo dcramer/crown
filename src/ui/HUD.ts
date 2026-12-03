@@ -46,7 +46,7 @@ const BURROWED = 'hidden from all but detectors, and unable to move or strike. A
 
 /** What a Maw's own card hatches; the rest of its list is on the larvae card. */
 const MAW_CARD: UnitKey[] = ['worker', 'scout', 'hild'];
-import { endTabsHtml, mountEndTabs } from './endGraphs';
+import { endHeroHtml, endTabsHtml, keyMomentsHtml, mountEndTabs } from './endGraphs';
 import { onSettings } from '../core/settings';
 import { applyGrid, bound, keyLabel, keyWord, letterTaken, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
@@ -364,14 +364,19 @@ export class HUD {
 
   message(text: string, kind: 'good' | 'bad' | 'warn' | 'info') {
     const life = kind === 'info' ? 2.2 : 5;
-    const last = this.notes[this.notes.length - 1];
     // the same notice by its first sentence ("Not enough gold." comes with a different grumble each
-    // time) counts up on one line (×3) instead of stacking copies
+    // time) counts up on one line (×3) and moves to the newest place, even with others between
+    // (three "Not enough supply" lines stacked round a "Barracks complete")
     const head = (t: string) => t.split(/[.:!?]/)[0];
-    if (last && head(last.text) === head(text) && last.left > 0) {
-      last.el.dataset.n = `×${++last.n}`;
-      last.el.textContent = last.text = text;
-      last.left = last.life;
+    const same = this.notes.find((m) => m.left > -1 && head(m.text) === head(text));
+    if (same) {
+      same.el.dataset.n = `×${++same.n}`;
+      same.el.textContent = same.text = text;
+      same.el.classList.remove('fade');
+      same.left = same.life;
+      this.notes.splice(this.notes.indexOf(same), 1);
+      this.notes.push(same);
+      this.msgs.appendChild(same.el);
       return;
     }
     const el = h('div', `msg ${kind === 'info' ? 'note' : kind}`);
@@ -1345,25 +1350,6 @@ export class HUD {
     }
     // the Company's stakes: held sectors tinted, a flag on each (stakeMap.ts)
     drawStakes(ctx, g, k, px);
-    // units: an ink square under every dot first (one fill colour for all), then each colour in one
-    // pass; 5 px in a lifted team colour so an army reads at a glance, beasts smaller and dimmer
-    ctx.fillStyle = '#0c0a08';
-    for (const e of g.entities) {
-      if (e.dead || e instanceof Building || (e as Unit).hidden || !view.shown(e)) continue;
-      const sz = e.team === NEUTRAL && !e.selected ? 3 : 5;
-      ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1) - 1, Math.round(e.pos.z * k) - (sz >> 1) - 1, sz + 2, sz + 2);
-    }
-    for (let team = 0; team <= NEUTRAL + 1; team++) {
-      // the selection last, in white, on top
-      const sel = team === NEUTRAL + 1;
-      ctx.fillStyle = sel ? '#fff' : team === NEUTRAL ? '#8a826e' : (MINI_DOT[team] ??= liftCss(TEAM_CSS[team]));
-      const sz = !sel && team === NEUTRAL ? 3 : 5;
-      for (const e of g.entities) {
-        if (e.dead || e instanceof Building || (sel ? !e.selected : e.selected || e.team !== team)) continue;
-        if ((e as Unit).hidden || !view.shown(e)) continue;
-        ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1), Math.round(e.pos.z * k) - (sz >> 1), sz, sz);
-      }
-    }
     if (!g.fog.revealAll) {
       // the fog's colour never changes: only its alpha is written each time
       const fd = this.fogImg.data;
@@ -1380,7 +1366,7 @@ export class HUD {
       const vis = g.fog.visible,
         exp = g.fog.explored;
       // the map is known before the battle (SC2's minimap): unexplored ground shows faintly, not as a black square
-      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 110 : 215;
+      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 190;
       this.fogCtx.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
     }
@@ -1415,6 +1401,28 @@ export class HUD {
       squareRing(ctx, Math.round(a.x * k), Math.round(a.z * k), Math.round((6 + t * 16) * px), px, '#f0d070');
       ctx.globalAlpha = 1;
     }
+    // units over the fog and the alerts (a raid's brackets hid the very soldiers they pointed at): an ink
+    // square under every dot first (one fill colour for all), then each colour in one pass; 6 px in a lifted
+    // team colour so an army reads at a glance, beasts smaller and dimmer
+    const big = 4 + 2 * px,
+      small = 2 + px;
+    ctx.fillStyle = '#0c0a08';
+    for (const e of g.entities) {
+      if (e.dead || e instanceof Building || (e as Unit).hidden || !view.shown(e)) continue;
+      const sz = e.team === NEUTRAL && !e.selected ? small : big;
+      ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1) - 1, Math.round(e.pos.z * k) - (sz >> 1) - 1, sz + 2, sz + 2);
+    }
+    for (let team = 0; team <= NEUTRAL + 1; team++) {
+      // the selection last, in white, on top
+      const sel = team === NEUTRAL + 1;
+      ctx.fillStyle = sel ? '#fff' : team === NEUTRAL ? '#8a826e' : (MINI_DOT[team] ??= liftCss(TEAM_CSS[team]));
+      const sz = !sel && team === NEUTRAL ? small : big;
+      for (const e of g.entities) {
+        if (e.dead || e instanceof Building || (sel ? !e.selected : e.selected || e.team !== team)) continue;
+        if ((e as Unit).hidden || !view.shown(e)) continue;
+        ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1), Math.round(e.pos.z * k) - (sz >> 1), sz, sz);
+      }
+    }
     this.input.pings.drawMinimap(ctx, k, px);
     const pts: { x: number; z: number }[] = [];
     const inset = 290 * uiScale();
@@ -1443,10 +1451,11 @@ export class HUD {
         ry = Math.round(y0),
         rw = Math.round(x1) - rx,
         rh = Math.round(y1) - ry;
-      ctx.fillStyle = 'rgba(12,10,8,0.85)';
-      box(ctx, rx - px, ry - px, rw + px * 2, rh + px * 2, px * 3);
-      ctx.fillStyle = '#e8e0cc';
-      box(ctx, rx, ry, rw, rh, px);
+      // two pixels of white between ink, so it holds over snow and over the fog alike
+      ctx.fillStyle = 'rgba(12,10,8,0.9)';
+      box(ctx, rx - px * 2, ry - px * 2, rw + px * 4, rh + px * 4, px * 4);
+      ctx.fillStyle = '#f4efe2';
+      box(ctx, rx - px, ry - px, rw + px * 2, rh + px * 2, px * 2);
     }
     this.mmFrame.classList.toggle('alert', this.alertFlash > 0 && this.alertFlash % 0.35 > 0.12);
   }
@@ -1793,8 +1802,8 @@ export class HUD {
     const head = g.opts.spectate ? (v ? `${victors.map((p) => FACTIONS[p.faction].short).join(' and ')} ${victors.length > 1 ? 'Win' : 'Wins'}` : 'No One Wins') : won ? 'Victory' : 'Defeat';
     const sub = g.opts.spectate ? (v ? `${FACTIONS[v.faction].name} hold the field. ${ENDINGS[v.faction].victory}` : 'Every side is broken.') : `${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat}`;
     const el = h('div', `modal end ${won || g.opts.spectate ? 'won' : 'lost'}`);
-    el.innerHTML = `<div class="panel wide"><h1>${head}</h1><p class="sub">${sub} Time ${m}:${String(s).padStart(2, '0')}</p>${many || g.opts.spectate ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, FACTIONS[(won ? foe : me).faction].short)} ${hadHelp(foe.harvestBonus)}</p>`}
-      ${endTabsHtml(table)}<div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again" class="primary">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
+    const verdict = `<h1>${head}</h1><p class="sub">${sub} Time ${m}:${String(s).padStart(2, '0')}</p>${many || g.opts.spectate ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, FACTIONS[(won ? foe : me).faction].short)} ${hadHelp(foe.harvestBonus)}</p>`}`;
+    el.innerHTML = `<div class="panel wide end-board">${endHeroHtml(g, verdict)}<div class="end-body">${keyMomentsHtml(g)}<div class="end-main">${endTabsHtml(table)}</div></div><div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again" class="primary">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
     // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
     this.closeMenu();
     this.closeHelp();
@@ -2024,7 +2033,7 @@ function liftCss(css: string) {
 
 /** The minimap's terrain, lifted toward the light (value only; hue and saturation stay). */
 function lift(c: [number, number, number]): [number, number, number] {
-  return [Math.min(255, c[0] * 1.3 + 8), Math.min(255, c[1] * 1.3 + 8), Math.min(255, c[2] * 1.3 + 8)];
+  return [Math.min(255, c[0] * 1.45 + 14), Math.min(255, c[1] * 1.45 + 14), Math.min(255, c[2] * 1.45 + 14)];
 }
 
 /** Camera keys: never handed out as command hotkeys. */

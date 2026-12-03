@@ -1,13 +1,93 @@
 /**
- * The end screen's tabs: the tally table, then a line graph per series of the match's Timeline
- * (src/core/Timeline.ts), one line per side in its team colour. Hovering reads off every side's
- * value at that moment. Lines and rules are canvas; every word and number is HTML over it, so the
- * type is the HUD's (Alegreya Sans, lining numerals).
+ * The end screen's parts, as WC2's and SC2's summaries have them: the winner's banner over the verdict,
+ * the match's key moments, and tabs of the tally table and a line graph per series of the match's
+ * Timeline (src/core/Timeline.ts), one line per side in its team colour. Hovering reads off every
+ * side's value at that moment. Lines and rules are canvas; every word and number is HTML over it, so
+ * the type is the HUD's (Alegreya Sans, lining numerals).
  */
 import type { Game } from '../core/Game';
-import { FACTIONS } from '../core/defs';
+import type { Player } from '../core/Player';
+import { FACTIONS, type Faction } from '../core/defs';
 import { SERIES, type Series } from '../core/Timeline';
 import { TEAM_CSS } from '../pixel/palette';
+import { banner, toCanvas } from './heraldry';
+
+const banners = new Map<Faction, string>();
+const bannerUrl = (f: Faction) => banners.get(f) ?? banners.set(f, toCanvas(banner(f)).toDataURL()).get(f)!;
+
+/** The verdict between banners: the winner's people raised on the left, the fallen lowered on the right. */
+export function endHeroHtml(g: Game, verdict: string) {
+  const won = g.players.filter((p) => !p.defeated);
+  const lost = g.players.filter((p) => p.defeated);
+  const ban = (p: Player, cls: string) => `<figure class="end-ban ${cls}" style="--c:${TEAM_CSS[p.team]}"><img src="${bannerUrl(p.faction)}" alt=""/><figcaption>${FACTIONS[p.faction].short}</figcaption></figure>`;
+  return `<div class="end-hero">${won.length && won.length <= 2 ? `<div class="end-bans">${won.map((p) => ban(p, 'raised')).join('')}</div>` : ''}<div class="end-verdict">${verdict}</div>${lost.length && lost.length <= 2 ? `<div class="end-bans">${lost.map((p) => ban(p, 'fallen')).join('')}</div>` : ''}</div>`;
+}
+
+const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+/**
+ * The match's turning points, read off the timeline: first blood, each side's army at its height,
+ * the lead in arms changing hands, the richest moment, and the end. At most eight, in time order.
+ */
+export function keyMomentsHtml(g: Game) {
+  g.timeline.finish();
+  const t = g.timeline.t;
+  const v = g.timeline.v;
+  const who = (p: Player) => `<b style="color:${TEAM_CSS[p.team]}">${FACTIONS[p.faction].short}</b>`;
+  const out: { at: number; line: string }[] = [];
+  const sides = g.players;
+  const row = (s: Series, p: Player) => v[s][p.team] ?? [];
+  // first blood: the first sample in which anyone has a kill
+  const fb = t.findIndex((_, j) => sides.some((p) => (row('kills', p)[j] ?? 0) > 0));
+  if (fb >= 0) {
+    const first = sides.filter((p) => (row('kills', p)[fb] ?? 0) > 0);
+    out.push({ at: t[fb], line: `First blood: ${first.map(who).join(' and ')}` });
+  }
+  // the lead in arms changing hands (the latest two), once there are armies to speak of
+  let lead: Player | null = null;
+  const leads: { at: number; line: string }[] = [];
+  t.forEach((at, j) => {
+    let best = sides[0],
+      top = 0;
+    for (const p of sides) {
+      const x = row('army', p)[j] ?? 0;
+      if (x > top) {
+        top = x;
+        best = p;
+      }
+    }
+    if (top >= 400 && best !== lead) {
+      if (lead) leads.push({ at, line: `The lead in arms passes to ${who(best)}` });
+      lead = best;
+    }
+  });
+  out.push(...leads.slice(-2));
+  // each side's army at its height (in a crowd of sides, only the greatest)
+  const peaks = sides
+    .map((p) => {
+      const r = row('army', p);
+      const j = r.reduce((b, x, i) => (x > r[b] ? i : b), 0);
+      return { p, j, x: r[j] ?? 0 };
+    })
+    .filter((k) => k.x > 0)
+    .sort((a, b) => b.x - a.x)
+    .slice(0, sides.length > 2 ? 1 : 2);
+  for (const k of peaks) out.push({ at: t[k.j], line: `${who(k.p)} army at its height: <em>${k.x.toLocaleString()}</em> gold in soldiers` });
+  // the richest moment
+  let rich = { p: sides[0], j: -1, x: 0 };
+  for (const p of sides)
+    row('income', p).forEach((x, j) => {
+      if (x > rich.x) rich = { p, j, x };
+    });
+  if (rich.j >= 0) out.push({ at: t[rich.j], line: `${who(rich.p)} income at its height: <em>${rich.x.toLocaleString()}</em> a minute` });
+  const won = sides.filter((p) => !p.defeated);
+  out.push({ at: g.time, line: won.length ? `The field is held by ${won.map(who).join(' and ')}` : `No side is left standing` });
+  out.sort((a, b) => a.at - b.at);
+  return `<section class="end-moments"><h3>Key moments</h3><ol>${out
+    .slice(-8)
+    .map((m) => `<li><time>${clock(m.at)}</time><span>${m.line}</span></li>`)
+    .join('')}</ol></section>`;
+}
 
 const LABEL: Record<Series, [string, string]> = {
   army: ['Army', 'The cost of every soldier standing'],

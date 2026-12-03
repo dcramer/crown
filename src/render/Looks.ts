@@ -26,7 +26,7 @@ import { rooting, rootingFx, shiftFx } from './elmsLook';
 import { colonyFx, colonyStage } from './rimeLook';
 import type { UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model, RingKind } from './model';
-import { SelectMarks } from './SelectMarks';
+import { SelectMarks, type MarkKind } from './SelectMarks';
 import { PPU } from './Renderer';
 import { coinLook } from './companyLook';
 
@@ -70,15 +70,34 @@ export class Looks {
 
   /** A crowd or the 1× view: units' bars go thin (ui/fieldBars.ts; render/GameView.ts sets it each frame). */
   compact = false;
+  /** The entity last right-clicked, blinking its mark in the order's colour (SC2's target flash). */
+  private blink: { e: Entity | null; kind: MarkKind; t: number } = { e: null, kind: 'enemy', t: 0 };
+
+  /** At 1× the marks' lines go two art pixels wide (render/GameView.ts sets it each frame). */
+  set wide(v: boolean) {
+    this.marks.wide = v;
+  }
+
+  /** An order sent to (x, z): a ring shrinks onto the spot. */
+  cue(x: number, z: number, kind: MarkKind) {
+    this.marks.cue(x, Math.max(-0.05, this.g.map.heightAt(x, z)), z, kind);
+  }
+
+  /** An order sent at `e`: its mark blinks in the order's colour. */
+  flash(e: Entity, kind: MarkKind) {
+    this.blink.e = e;
+    this.blink.kind = kind;
+    this.blink.t = 0;
+  }
 
   of(e: Entity): Look | undefined {
     return this.all.get(e);
   }
 
-  /** Pose every look for this drawn frame (`dt` the view's: zero while paused). */
-  frame(dt: number) {
+  /** Pose every look for this drawn frame (`dt` the view's: zero while paused; `real` the wall clock's, for order cues). */
+  frame(dt: number, real = dt) {
     const g = this.g;
-    this.marks.begin();
+    this.marks.begin(real);
     for (const e of g.entities) {
       if (e.removed) continue;
       const l = this.all.get(e) ?? this.make(e);
@@ -92,12 +111,19 @@ export class Looks {
         l.model.flash?.();
       }
     }
+    const b = this.blink;
+    if (b.e) {
+      b.t += real;
+      const l = this.all.get(b.e);
+      if (!l || b.e.dead || b.t > 1) b.e = null;
+      else if (SelectMarks.blink(b.t) && l.model.root.visible) this.mark(l, b.e, b.kind, this.marks.wide ? 3 : 2);
+    }
     for (const l of this.all.values()) if (l.e.removed) this.drop(l);
     this.marks.finish();
   }
 
   /** A selected entity's ellipse: just outside a unit's team ring, or round a building's base. */
-  private mark(l: Look, e: Entity) {
+  private mark(l: Look, e: Entity, kind: MarkKind = l.kind, w?: number) {
     const s = l.model.sprite;
     if (s) {
       // centred on the team ring (unitBatch.ts BASE_VERT, 6 art pixels tall), clear of it all round
@@ -105,13 +131,13 @@ export class Looks {
       // a flyer's round its shadow on the ground (pixel/sprites.ts), as SC2 draws it: at the flyer's own height the
       // body, drawn over everything, hid it
       const y = s.air ? 0 : p.y - 0.05;
-      this.marks.put(p.x + 0.1, y, p.z, (s.baseW + 8) / 2 / PPU, 6 / PPU, l.kind);
+      this.marks.put(p.x + 0.1, y, p.z, (s.baseW + 8) / 2 / PPU, 6 / PPU, kind, w);
       return;
     }
     const b = e as Building;
     const S = b.size * TILE;
     // its far arc behind the walls, its near arc just under the sprite's foot, its sides past the eaves
-    this.marks.put(b.cx, 0, b.cz + S / 2, S * 0.62, S * 0.28, l.kind);
+    this.marks.put(b.cx, 0, b.cz + S / 2, S * 0.62, S * 0.28, kind, w);
   }
 
   private make(e: Entity): Look {
