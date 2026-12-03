@@ -5,6 +5,7 @@ import { unitDef } from '../src/core/defs';
 import { CONTRACTS, ZERO } from '../src/core/Company';
 import { Building } from '../src/entities/Building';
 import { TILE } from '../src/world/GameMap';
+import { usageOf } from '../src/core/usage';
 
 /** The Company of Zeroes against the Lionguard, gold to spare. */
 function company() {
@@ -310,5 +311,25 @@ test('the Lairbreaker Contract hires the brood, and its call-in brings a troll a
   assert.equal(s.issue(0, { k: 'callin', x: hq.cx + 40, z: hq.cz + 40 }), null);
   s.step(CONTRACTS.lairbreaker.warn + 1);
   assert.ok(s.units(0, 'troll').length >= 1 && s.units(0, 'warg').length >= 1);
+  s.dispose();
+});
+
+test('a stake on a vein run dry comes down once, with one notice, and pays nothing after', () => {
+  const { s, co } = company();
+  const stake = co.stakes.find((x) => x.team === 0 && x.kind === 'vein')!;
+  const said: string[] = [];
+  const notify = s.game.notify.bind(s.game);
+  s.game.notify = (team, text, kind) => {
+    if (team === 0) said.push(text);
+    notify(team, text, kind);
+  };
+  stake.site.gold = 5;
+  s.step(3);
+  assert.ok(!co.stakes.includes(stake), 'the stake is down');
+  assert.equal(said.filter((t) => /run dry/.test(t)).length, 1, 'one notice');
+  const before = usageOf(s.game, 0, 'coin', undefined)['stakes.paid'];
+  s.step(5);
+  assert.equal(usageOf(s.game, 0, 'coin', undefined)['stakes.paid'], before, 'no stake-minutes counted for it');
+  assert.equal(said.filter((t) => /run dry/.test(t)).length, 1, 'still one notice');
   s.dispose();
 });

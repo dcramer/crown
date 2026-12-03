@@ -89,13 +89,15 @@ The rest of the roster, the brood, the minimap and the AI's spending. The number
 - **Powder Cart** (`siege`): the `barrage` command (B, and a cursor like attack). For 60 Munitions it sets up for 2 s, then lays 4 shells round a mark up to 14 tiles off. It reloads in 45 s. The barrage stops if the cart dies or moves. The AI shells the nearest foe building in reach, or else a knot of four foes.
 - **Tallyman** (`caster`): a short squad within Nell's reach of a Tallyman buys its men back there, as at a camp.
 - **Hired Drake** (`air`): its blows suppress infantry, like a Ribald Gun's volley.
-- **Petardier** (`sapper`): it no longer explodes. At its target it sets a petard for 40 Munitions and runs home on Retreat. The petard goes off 4 s later with the Petardier's blow, 1.5 times as hard on buildings. With no Munitions it waits. The AI keeps one or two, and sends them to the building its soldiers are already striking.
+- **Petardier** (`sapper`): it no longer explodes. At its target it sets a petard for 40 Munitions and runs home on Retreat. The petard goes off 4 s later with the Petardier's blow, 1.5 times as hard on buildings. With no Munitions it waits. The AI keeps one or two. They march with the army, each going for any foe building that comes within 14 tiles, and give up for two minutes on one they get no nearer to in 20 s.
 - **Spyglass Balloon** (`scout`): an observation post. A linked stake with a balloon of its side within 6 tiles pays 1.5 times as much. The AI hangs one over the linked stake furthest out once three stakes link (two once six do).
 - **Hold reinforcements** (the `hold` command; a toggle on any squad selection): no short squad buys a man back until the hold is let go. The AI holds while saving for its next tier or a Cook Tent.
 - **Lairbreaker's brood:** signing the Lairbreaker Contract also hires a troll and two wargs, who march on with the Second Bridge Company.
 - **Minimap** (`src/ui/stakeMap.ts`, view only): each stake's sector is a circle in team colour (grey when cut), with a small flag. You see your own and your allies' stakes, and a foe's where you can see it.
 - **The AI's supply** (the 22-minute free-for-all sat capped 17% of the time):
-  - The AI saves for a Cook Tent ahead of squads once fewer than 8 places, plus 8 per producer, are free (a push trains every producer's squad at once). It rebuilds a razed tent first, and puts up a third at once when the cap is all but reached.
+  - The AI builds a Cook Tent, when it can afford one, once fewer than 8 places per producer are free (two squads each, since a push trains every producer's squad at once).
+  - It saves for the tent ahead of squads once fewer than half that are free.
+  - It rebuilds a razed tent first, and puts up a third tent at once when the cap is all but reached.
   - Tents go up 10 tiles behind the HQ, away from the foe. Watch Wagons still go forward to carry the chain.
   - No rules number changed. In the same run (`node tools/ai-report.mjs --scenario ffa --games 6 --max 22`), the Company is now capped 0% in every game.
 - **The AI's aether:**
@@ -113,8 +115,11 @@ The rest of the roster, the brood, the minimap and the AI's spending. The number
   - drakes.strafed and brood.hired are measured but have no floor.
   - Drakes need a castle and an aviary, so the AI fields its first one only around minute 24, and in few games.
   - The brood comes only when Lairbreaker is the Contract the AI picks.
-- **Tests:** `tests/company.test.ts` (18).
+- **Tests:** `tests/company.test.ts` (19).
 - **Determinism:** the Company case also lays a cart's barrage, sets a petard, strafes with a drake, and holds reinforcements and lets them go.
+
+- **A vein run dry** brings its stake down, with one notice, and pays and counts nothing more. A dry vein can't be staked again.
+- **Hash and fuzz:** the state hash covers each side's Contract and last call-in, and every pending call (its side, kind and mark). The commands fuzz test includes `retreat`, `contract`, `barrage` and `hold`.
 
 **Not built yet:** the Riders Contract's recon is unchanged. There is no art for any of the above (ART-TODO.md).
 

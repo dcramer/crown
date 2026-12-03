@@ -315,7 +315,8 @@ export class Company {
 
   private pull(s: Stake, by: Team | null) {
     this.stakes.splice(this.stakes.indexOf(s), 1);
-    this.g.notify(s.team, `Our stake at the ${s.site.name} is down`, 'bad');
+    if (s.kind === 'vein' && s.site.gold <= 0) this.g.notify(s.team, `The vein at our stake has run dry: the stake is down`, 'warn');
+    else this.g.notify(s.team, `Our stake at the ${s.site.name} is down`, 'bad');
     if (by !== null) this.g.notify(by, `A foe's stake at the ${s.site.name} pulled down`, 'good');
     this.link(s.team);
   }
@@ -344,6 +345,11 @@ export class Company {
     const g = this.g;
     for (let i = this.stakes.length - 1; i >= 0; i--) {
       const s = this.stakes[i];
+      // a vein run dry ends its stake (it pays nothing more, and the place may be staked elsewhere)
+      if (s.kind === 'vein' && s.site.gold <= 0) {
+        this.pull(s, null);
+        continue;
+      }
       // a village changes hands as a new building: follow it; a works raised on the vein ends the stake
       if (s.site.dead) {
         const again = g.spatial.query(s.x, s.z, 3).find((e): e is Building => e instanceof Building && !e.dead && e.tx === s.tx && e.tz === s.tz && kindOf(e) !== null);
@@ -418,7 +424,7 @@ export class Company {
     this.link(team);
     let spotted = 0;
     for (const s of this.stakes) {
-      if (s.team !== team || !s.linked) continue;
+      if (s.team !== team || !s.linked || (s.kind === 'vein' && s.site.gold <= 0)) continue;
       n++;
       const k = s.spotted ? ZERO.spot.pay : 1;
       if (s.spotted) spotted++;
@@ -427,7 +433,6 @@ export class Company {
         const take = Math.min(ZERO.pay.vein * k * step, s.site.gold);
         s.site.gold -= take;
         gold += take / step;
-        if (s.site.gold <= 0) this.g.notify(team, `The vein at our stake has run dry`, 'warn');
       } else gold += (s.kind === 'village' ? ZERO.pay.village : ZERO.pay.ruin) * k;
     }
     if (n) count(this.g, team, USE.linked, (n * step) / 60);
@@ -844,7 +849,8 @@ export class Company {
   hash() {
     let h = this.squads.length * 31 + this.stakes.length;
     for (const s of this.stakes) h = Math.imul(h ^ (s.tx * 256 + s.tz + (s.linked ? 1 << 20 : 0) + (s.spotted ? 1 << 21 : 0) + s.team * (1 << 22)), 0x01000193);
-    for (const c of this.calls) h = Math.imul(h ^ (Math.floor(c.at * 10) + c.left * 7), 0x01000193);
+    for (const c of this.calls) h = Math.imul(h ^ (Math.floor(c.at * 10) + c.left * 7 + c.team * 4096 + (c.kind.length * 131 + c.kind.charCodeAt(0)) * 65536 + Math.floor(c.x) * 31 + Math.floor(c.z) * 17), 0x01000193);
+    for (let t = 0; t < MAX_SIDES; t++) h = Math.imul(h ^ ((this.contract[t] ? this.contract[t]!.length * 7 + this.contract[t]!.charCodeAt(0) : 0) + Math.floor(this.lastCall[t] * 10)), 0x01000193);
     for (const sq of this.squads) h = Math.imul(h ^ (sq.men.length + sq.rank * 8 + Math.floor(sq.atT * 4) * 64), 0x01000193);
     for (const r of this.renown) h = Math.imul(h ^ Math.floor(r), 0x01000193);
     for (let t = 0; t < MAX_SIDES; t++) if (this.hold[t]) h ^= 1 << (24 + t);
