@@ -174,10 +174,12 @@ export class Building extends Entity {
     this.dispose();
   }
 
-  /** Send the crew of a works (or well) back out. */
-  releaseCrew() {
+  /** Send the crew of a works (or well) back out: all of it, or `n` of it. */
+  releaseCrew(n = Infinity) {
     for (const u of this.game.players[this.team as Team]?.units ?? []) {
+      if (n <= 0) break;
       if (u.dead || u.inside !== this) continue;
+      n--;
       u.ejectFrom(this);
       u.command({ type: 'idle' });
     }

@@ -52,7 +52,7 @@ import { applyGrid, bound, cameraLetters, keyLabel, keyWord, letterTaken, orderK
 import { pedlarCmds, pedlarSide } from './pedlarCard';
 import { gnashDesc, gnashSeatCmds } from './gnashCard';
 import { GNASH, yurt } from '../core/Gnash';
-import { hadHelp, lastWord, notEnough, shrug, watchHoard } from './notices';
+import { hadHelp, lastWord, notEnough, shrug, supplyRemedy, watchHoard } from './notices';
 import { touchOnly } from './touch';
 import { RES_ICON, resourceCells, type ResCell } from './topbar';
 import { Tray } from './tray';
@@ -820,6 +820,12 @@ export class HUD {
         enabled: true,
         run: () => look([seat]),
       };
+    // a worker to build with, even when every one is in a crew (an opening that staffed the works had no way to a House)
+    if (f !== 'horn' && p.units.some((u) => u.isWorker && !u.dead && !u.def.hero)) {
+      const why = 'Picks a worker, calling one out of a crew if none is outside, and opens what it can build.';
+      out[6] = { icon: glyph('build'), title: 'Build Basic Structure', key: 'B', enabled: true, desc: why, run: () => this.buildWith('basic') };
+      out[7] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, desc: why, run: () => this.buildWith('advanced') };
+    }
     const alert = this.input.alerts.list.length > 0;
     out[3] = {
       icon: glyph('ground'),
@@ -831,6 +837,46 @@ export class HUD {
       run: () => this.input.jumpToAlert(),
     };
     return out;
+  }
+
+  /** A worker called out of a crew to build, picked up once it is outside (at once in single player, a few frames on online). */
+  private calling: { id: number; sub: 'basic' | 'advanced' } | null = null;
+
+  /** Nothing selected, B or V: the idle worker nearest the view (else any outside), else one called out of the nearest crew. */
+  private buildWith(sub: 'basic' | 'advanced') {
+    const g = this.game,
+      p = this.me,
+      at = g.rig.focus;
+    const near = <T extends Entity>(list: T[]) => list.reduce<T | null>((a, e) => (!a || e.pos.distanceToSquared(at) < a.pos.distanceToSquared(at) ? e : a), null);
+    const out = p.units.filter((u) => u.isWorker && !u.dead && !u.hidden && !u.def.hero);
+    const w = near(out.filter((u) => u.order.type === 'idle')) ?? near(out);
+    if (w) return this.takeBuilder(w, sub);
+    const works = near(p.buildings.filter((b) => !b.dead && b.def.crew && b.inside > 0));
+    // release lets out the first of its crew in the side's roster: that one
+    const crew = works && p.units.find((u) => !u.dead && u.inside === works);
+    if (!works || !crew) {
+      this.message(`No ${unitName(p.faction, 'worker', p.researched)} to build with`, 'warn');
+      return this.game.sound.play('error');
+    }
+    g.issue({ k: 'release', b: works.id, n: 1 });
+    this.calling = { id: crew.id, sub };
+    this.pickUpCalled();
+  }
+
+  private pickUpCalled() {
+    const c = this.calling;
+    const u = c && this.me.units.find((x) => x.id === c.id);
+    if (!c || !u || u.dead) return void (this.calling = null);
+    if (u.hidden) return;
+    this.calling = null;
+    this.takeBuilder(u, c.sub);
+  }
+
+  private takeBuilder(w: Unit, sub: 'basic' | 'advanced') {
+    this.input.setSelection([w]);
+    this.input.centerOn([w]);
+    this.game.say(w, 'select');
+    this.openSub(sub);
   }
 
   /** Watching: a button per side to look at its seat (its number key does the same), then the next side. */
@@ -1208,7 +1254,8 @@ export class HUD {
         const q = b.queue[0];
         // the sim holds a unit that hasn't started while there's no supply for it (Building.updateQueue): say so
         const stalled = q.kind === 'unit' && !q.started && this.me.foodUsed + UNITS[q.key as UnitKey].food > this.me.foodCap;
-        const label = stalled ? `Needs supply` : q.kind === 'unit' ? `${g.swarm.isMaw(b) ? 'Hatching' : 'Training'} ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[tableOf(b.faction)][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[tableOf(b.faction)][q.key as BuildingKey]}`;
+        const fix = stalled ? supplyRemedy(this.me.faction) : '';
+        const label = stalled ? `No supply: ${fix[0].toLowerCase()}${fix.slice(1)}` : q.kind === 'unit' ? `${g.swarm.isMaw(b) ? 'Hatching' : 'Training'} ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[tableOf(b.faction)][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[tableOf(b.faction)][q.key as BuildingKey]}`;
         side += `<div class="prog${stalled ? ' stalled' : ''}"><small>${label}</small><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div></div><div class="queue">${b.queue
           // the order in hand large, the ones waiting behind it small (five 64 px icons overran the column)
           .map((it, i) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${jobIcon(it, b.faction, g.localTeam, i ? 'sm' : 'lg')}"/>`)
@@ -1834,6 +1881,7 @@ export class HUD {
     if (this.slowT <= 0) {
       this.slowT = 0.12;
       if (this.game.opts.spectate) this.watch();
+      if (this.calling) this.pickUpCalled();
       this.supplyBlocked();
       this.tray.update();
       this.input.alerts.update();

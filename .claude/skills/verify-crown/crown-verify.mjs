@@ -1617,6 +1617,67 @@ const JOURNEYS = {
     await j.step('group tab clicked', { back });
     j.expect(back.length === 1 && back[0] === 'hall', `the group's tab selects the group (${back})`);
   },
+  async 'opening-crew'(j) {
+    // the opening's dead end: every worker sent into the works, the hall waits on supply, and no worker is outside
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    const crew = () => page.evaluate(() => {
+      const g = window.game, p = g.players[g.localTeam], w = p.buildings.find((b) => b.key === 'mineworks');
+      return { inside: w?.inside, outside: p.units.filter((u) => u.isWorker && !u.dead && !u.hidden).length, food: `${p.foodUsed}/${p.foodCap}`, sel: g.selection.map((e) => e.key) };
+    });
+    // the player's path: the idle key, then a right-click on the works, until no one is idle
+    for (let i = 0; i < 4; i++) {
+      const idle = await page.evaluate(() => window.game.hud.input.idleWorkers().length);
+      if (!idle) break;
+      await page.keyboard.press('Period');
+      await frames(page, 6);
+      await page.evaluate(() => {
+        const g = window.game, w = g.players[g.localTeam].buildings.find((b) => b.key === 'mineworks');
+        g.rig.jumpTo(w.cx, w.cz + 4);
+      });
+      await frames(page, 6);
+      const pt = await page.evaluate(() => {
+        const g = window.game, w = g.players[g.localTeam].buildings.find((b) => b.key === 'mineworks');
+        const s = window.input.toScreen({ x: w.cx, y: w.baseY + 1, z: w.cz });
+        return { x: Math.round(s.x), y: Math.round(s.y) };
+      });
+      await page.mouse.click(pt.x, pt.y, { button: 'right' });
+      await frames(page, 6);
+    }
+    for (let i = 0; i < 60 && (await crew()).outside > 0; i++) await page.waitForTimeout(500);
+    const allIn = await crew();
+    await j.step('every worker in the works', allIn);
+    j.expect(allIn.outside === 0 && allIn.inside >= 4, `no worker is outside (${JSON.stringify(allIn)})`);
+    // the hall: Train waits on supply, and its queue names the remedy
+    await page.mouse.move(800, 400);
+    await page.keyboard.press('h');
+    await frames(page, 6);
+    await page.locator('.card .cmd[data-cmd^="Train"]').first().click();
+    await frames(page, 20);
+    const label = await page.evaluate(() => document.querySelector('.sel-side small')?.textContent ?? '');
+    await j.step('Train at the supply cap', { label });
+    j.expect(/build a House/i.test(label), `the stalled queue says what to build (${label})`);
+    // nothing selected (a click on open ground: Esc would cancel the order), the card offers Build;
+    // B calls a worker out of the works and opens its build card
+    await page.evaluate(() => {
+      const g = window.game, h = g.players[g.localTeam].buildings.find((b) => b.key === 'hall');
+      g.rig.jumpTo(h.cx - 14, h.cz + 10);
+    });
+    await frames(page, 6);
+    await page.mouse.click(960, 450);
+    await frames(page, 10);
+    j.expect((await crew()).sel.length === 0, 'a click on open ground leaves nothing selected');
+    const card = await page.evaluate(() => [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd));
+    j.expect(card.includes('Build Basic Structure'), `with nothing selected the card offers Build Basic Structure (${card})`);
+    await j.step('nothing selected: the card', { card });
+    await page.keyboard.press('b');
+    await frames(page, 12);
+    const out = await crew();
+    const build = await page.evaluate(() => [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd));
+    await j.step('B: a worker called out, its build card open', { ...out, build });
+    j.expect(out.outside === 1 && out.sel.length === 1 && out.sel[0] === 'worker', `B called one worker out and selected it (${JSON.stringify(out)})`);
+    j.expect(build.some((t) => /^Build House/.test(t)), `the build card is open with the House (${build})`);
+  },
   async 'selection-grid'(j) {
     // SC2's wireframes: a box-selected mix, its chips by kind, Tab moves the card on, Ctrl, Shift and
     // Ctrl+Shift clicks on a chip, and a caster's spell sweeping while its aether gathers
