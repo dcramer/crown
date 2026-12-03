@@ -10,6 +10,7 @@ import { NEUTRAL, UNITS } from '../core/defs';
 import { Pix } from './Pix';
 import { explosionStrip } from './props';
 import { BUILDING_STAGES, type Stage } from './mwBuildings';
+import { isStrike } from './hero/strike';
 import { PPU } from '../render/Renderer';
 import { mwUnitFrames, FRAMES, type FrameSet } from './mwUnits';
 
@@ -493,9 +494,11 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
       const i = Math.max(0, stages.indexOf(st));
       setCell(body, sheet, i, 0);
       const up = st !== 'site' && st !== 'frame';
-      if (glow) glow.mesh.visible = up && st !== 'spent';
+      // (a camp striking has put out its lamps; its roofs are down, so the shadow goes with them)
+      const strike = isStrike(st);
+      if (glow) glow.mesh.visible = up && st !== 'spent' && !strike;
       // (the shadow is the finished building's: a building site cast it over empty ground)
-      if (shadow) shadow.visible = up;
+      if (shadow) shadow.visible = up && (!strike || st === 'strike1');
     },
     setTint(k: number) {
       // damage shows as opaque soot dithered over the art, not a muddy tint

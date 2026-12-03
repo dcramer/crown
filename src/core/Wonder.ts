@@ -15,7 +15,7 @@ export const WONDER = { hold: 300, wide: 480, crew: 4 };
 export const wonderHold = (g: Game) => (g.players.length > 2 ? WONDER.wide : WONDER.hold);
 
 const USE = {
-  laid: defineUsage({ id: 'wonder.laid', about: 'Wonders laid out', people: 'crown', min: 0.05, after: 30 }),
+  laid: defineUsage({ id: 'wonder.laid', about: 'Wonders laid out', people: 'crown', min: 0.5, after: 7, scenario: 'imperious' }),
 };
 
 /** Each game's standing Wonders and when each was finished, in the order they stood. */

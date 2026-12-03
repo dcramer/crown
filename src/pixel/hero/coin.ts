@@ -516,34 +516,84 @@ function chests(q: Pix, x: number, bed: number) {
 }
 
 /**
+ * The Counting House's lookout, its deck at `deck` and its feet at `foot`: a timber watch platform on four splayed
+ * legs, X-braced in two bays and lashed at every joint, a planked deck with a parapet of pavise boards, a sentry's
+ * kettle hat over it and the home pennant. The ladder keeps to the shaded back bay.
+ * (two poles with a ladder between them read as a ladder stood on end)
+ */
+function lookout(p: Pix, deck: number, foot: number) {
+  const waist = Math.round((deck + foot) / 2) + 2;
+  const lean = (y: number) => (foot - y) / (foot - deck);
+  const legL = (y: number) => Math.round(1 + 3 * lean(y)),
+    legR = (y: number) => Math.round(22 - 3 * lean(y));
+  // the back legs in shade
+  layer(p, (q) => {
+    q.line(7, foot - 6, 8, deck, WOOD[1]);
+    q.line(17, foot - 6, 16, deck, WOOD[1]);
+  });
+  // a cross-brace in each bay, each timber inked on its own so the X stays open
+  for (const [y0, y1] of [[waist, foot - 2], [deck + 2, waist]] as const) {
+    layer(p, (q) => q.line(legL(y1) + 1, y1, legR(y0), y0, WOOD[3]));
+    layer(p, (q) => q.line(legL(y0) + 1, y0, legR(y1), y1, WOOD[4]));
+  }
+  // the front legs: squared timbers two pixels thick, lit on the left, and the ledger across the waist
+  layer(p, (q) => {
+    for (let y = deck; y <= foot; y++) {
+      q.set(legL(y), y, WOOD[3]);
+      q.set(legL(y) + 1, y, WOOD[2]);
+      q.set(legR(y), y, WOOD[2]);
+      q.set(legR(y) + 1, y, WOOD[1]);
+    }
+    q.rect(legL(waist), waist - 1, legR(waist) - legL(waist) + 2, 1, WOOD[4]);
+    q.rect(legL(waist), waist, legR(waist) - legL(waist) + 2, 1, WOOD[1]);
+  });
+  // lashings where the ledger and the braces meet the legs, and where the braces cross
+  for (const y of [waist, deck + 2, foot - 2]) {
+    p.set(legL(y), y + 1, Z.LEATHER[3]);
+    p.set(legR(y) + 1, y + 1, Z.LEATHER[3]);
+  }
+  for (const [y0, y1] of [[waist, foot - 2], [deck + 2, waist]]) {
+    const y = Math.round((y0 + y1) / 2);
+    p.set(Math.round((legL(y) + legR(y)) / 2) + 1, y, Z.LEATHER[3]);
+  }
+  // the home pennant planted at the deck's back corner (its foot hidden by the parapet)
+  homeStake(p, 19, deck - 3, 20);
+  // the deck: planks overhanging the legs, their ends and the joists showing under the lip
+  layer(p, (q) => {
+    slab(q, [[0, deck - 2], [25, deck - 2], [25, deck + 1], [0, deck + 1]], WOOD, 0.7, 0.35);
+    q.rect(0, deck - 2, 26, 1, WOOD[4]);
+    for (let x = 2; x < 25; x += 4) q.set(x, deck, WOOD[1]);
+    q.set(2, deck + 2, WOOD[1]);
+    q.set(22, deck + 2, WOOD[1]);
+  });
+  // the sentry over the parapet: a face under a kettle hat, its brim catching the light
+  layer(p, (q) => {
+    q.rect(8, deck - 14, 4, 2, SKIN);
+    q.set(11, deck - 13, SKIN_D);
+    q.rect(8, deck - 18, 4, 3, STEEL[3]);
+    q.rect(8, deck - 18, 3, 1, STEEL[4]);
+    q.rect(6, deck - 15, 8, 1, STEEL[2]);
+  });
+  // the parapet: pavise boards in ochre, a steel-capped top lit along its length, the owner's stripe down the middle
+  layer(p, (q) => {
+    slab(q, [[1, deck - 11], [24, deck - 11], [24, deck - 2], [1, deck - 2]], OCHRE, 0.72, 0.3);
+    for (let x = 4; x < 24; x += 3) q.rect(x, deck - 10, 1, 8, OCHRE[0]);
+    q.rect(1, deck - 11, 24, 1, STEEL[4]);
+    q.rect(1, deck - 10, 24, 1, STEEL[2]);
+    q.rect(14, deck - 9, 3, 7, TK[2]);
+    q.rect(14, deck - 9, 1, 7, TK[4]);
+    q.rect(15, deck - 7, 1, 2, COIN[2]);
+  });
+}
+
+/**
  * Counting House: the company rich and staying a while, still on wheels and poles (nothing is masonry). A great
  * two-peaked pay pavilion with a scalloped valance in the owner's colour, the pay table lamplit in its open front;
- * a timber lookout lashed up beside it with a pavise screen and the home pennant on top; a wagon of strongboxes,
+ * a braced timber watch platform before its west end with a sentry, a pavise parapet and the home pennant; a wagon of strongboxes,
  * the tallyman's scale and a breastwork of sacks in the yard.
  */
 function castle(p: Pix, F: number, S: number) {
   ground(p, F, S, 13);
-  // the lookout: two stout poles lashed up with a ladder between them and one cross brace, a platform and its screen
-  layer(p, (q) => {
-    for (let y = F - 22; y < F + 34; y += 3) q.rect(6, y, 7, 1, WOOD[2]);
-    q.line(5, F + 2, 14, F + 18, WOOD[1]);
-  });
-  layer(p, (q) => {
-    column(q, 4, F - 24, F + 34, 1, WOOD, 0.05);
-    column(q, 15, F - 24, F + 34, 1, WOOD, -0.1);
-    for (const y of [F - 10, F + 10]) {
-      q.set(4, y, Z.LEATHER[3]);
-      q.set(15, y, Z.LEATHER[3]);
-    }
-  });
-  layer(p, (q) => slab(q, [[1, F - 26], [19, F - 26], [19, F - 23], [1, F - 23]], WOOD, 0.75, 0.3));
-  homeStake(p, 6, F - 26, 18);
-  layer(p, (q) => {
-    slab(q, [[2, F - 34], [17, F - 34], [17, F - 26], [2, F - 26]], OCHRE, 0.7, 0.25);
-    for (let x = 4; x < 17; x += 3) q.rect(x, F - 34, 1, 8, OCHRE[0]);
-    q.rect(9, F - 34, 2, 8, TK[3]);
-    q.rect(2, F - 34, 16, 1, STEEL[3]);
-  });
   // the pavilion's roof: two cones joined by a ridge, shaded away from the light, folds from each peak
   const roof: [number, number][] = [[17, F + 8], [22, F - 4], [29, F - 16], [35, F - 6], [44, F - 6], [50, F - 16], [56, F - 4], [62, F + 8]];
   layer(p, (q) => {
@@ -589,6 +639,8 @@ function castle(p: Pix, F: number, S: number) {
   // the peaks' finials and pennons
   pennant(p, 29, F - 16, 6);
   pennant(p, 50, F - 16, 6, true);
+  // the lookout stands before the pavilion's west end, its open timbers dark against the canvas
+  lookout(p, F - 14, F + 39);
   coveredWagon(p, 1, F + 60, 19, 8, -1, chests);
   scale(p, 25, F + 56);
   strongbox(p, 28, F + 52);
@@ -1466,29 +1518,37 @@ function tower(p: Pix, F: number, S: number) {
 const SKIN = 0x92664c,
   SKIN_D = 0x6c4c3a;
 
+/** The pavise's steel cap, pale where it catches the light: the one edge that holds its value under the moon. */
+const CAP = 0xb8bcb4;
+
 /**
- * A pavise, (x, y) its top-left: a tall shield of painted ochre boards with an arched top and two feet, a raised
- * ridge down the middle in the owner's colour, a brass coin boss, a dull steel edge. Flat-lit like a board (shaded
- * round, a row of them read as kegs).
+ * A pavise, (x, y) its top-left: a tall shield of painted ochre boards with an arched top and two feet, a broad
+ * raised ridge down the middle in the owner's colour, a brass coin boss. Its rim is steel: capped pale along the
+ * arch, lit down the left, dark down the right and along the foot. Flat-lit like a board (shaded round, a row of them
+ * read as kegs). (Rimmed in mid steel, its face of mid ochre went one slate grey under the night grade.)
  */
 function shieldScreen(p: Pix, x: number, y: number, w: number, h: number) {
   layer(p, (q) => {
     const m = (w - 1) / 2;
+    const cut = (i: number, j: number) => {
+      const d = Math.abs(i - m) / m;
+      return (j === 0 && d > 0.45) || (j === 1 && d > 0.8) || (j === h - 1 && d < 0.6) || j < 0 || i < 0 || i >= w;
+    };
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
-        // the arched top: corners cut away over the first rows; two feet under the bottom board
-        const d = Math.abs(i - m) / m;
-        if ((j === 0 && d > 0.45) || (j === 1 && d > 0.8)) continue;
-        if (j === h - 1 && d < 0.6) continue;
-        let c = tone(OCHRE, 0.7 - (j / h) * 0.25 - (i > m + 1 ? 0.12 : 0), x + i, y + j);
+        if (cut(i, j)) continue;
+        let c = tone(OCHRE, 0.82 - (j / h) * 0.3 - (i > m + 1 ? 0.12 : 0), x + i, y + j);
         if (i % 3 === 2 && j > 1 && j < h - 1) c = OCHRE[1];
-        if (i === 0 || j <= 1 - (d > 0.45 ? 0 : 1) || (j === 1 && d > 0.45)) c = STEEL[3];
-        else if (i === w - 1 || j === h - 2) c = STEEL[1];
+        if (cut(i, j - 1)) c = CAP;
+        else if (i === 0) c = STEEL[4];
+        else if (i === w - 1 || j >= h - 2) c = STEEL[0];
+        else if (cut(i, j - 2)) c = STEEL[3];
         q.set(x + i, y + j, c);
       }
-    const r = x + Math.floor(m);
-    q.rect(r, y + 1, 2, h - 3, TK[2]);
-    q.rect(r, y + 1, 1, h - 3, TK[4]);
+    const r = x + Math.round(m);
+    q.rect(r - 1, y + 2, 3, h - 4, TK[3]);
+    q.rect(r - 1, y + 2, 1, h - 4, TK[4]);
+    q.rect(r + 1, y + 2, 1, h - 4, TK[1]);
     const by = y + Math.round(h * 0.42);
     q.rect(r, by, 2, 2, COIN[2]);
     q.set(r, by, COIN[3]);

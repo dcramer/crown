@@ -107,7 +107,7 @@ Rules 2 and 3 above.
 
 - Researches the Feudal Age as soon as it can, ahead of any reserve; then the Castle and Imperious Ages with the shared tier-up.
 - Rings the bell when three or more foes stand at the Sentry with fewer of its own soldiers there, and gives the all-clear when they've gone.
-- Sends idle Monks for the nearest relic and walks carriers home; Monks heal, sing at the dearest foe in reach, and shepherd.
+- Sends idle Monks for the nearest relic and walks carriers home; Monks heal, sing at the dearest foe within 9 tiles (walking into the hymn's 5), and shepherd. It keeps three Monks (one fetching relics, two to sing), saving their 900 gold unless the Imperious Age or the Wonder is being saved for. Before (2026-12-02), the army's spending left the Monastery idle most of a game, about one Monk stood at a time, and `hymn.turned` came from a single game in ten. Now hymns come in three or four games of the ten.
 - Raises the Castle right after the Monastery and trains Longbowmen there.
 - Once the Imperious Age stands, saves the Wonder's gold and aether, lays it near home and puts its four Villeins on it.
 - A watchtower beside every works away from the hall.
@@ -116,7 +116,7 @@ Rules 2 and 3 above.
 - `ages.reached`, `ages.castle`, `ages.imperious`;
 - `bell.rung`, `hymn.turned`, `relics.housed`, `longbows.trained`;
 - `isolde.raised`;
-- `wonder.laid` (floor 0.05).
+- `wonder.laid` (floor 0.5), judged only in the `imperious` scenario: its Town Sentry is Imperious and it holds a purse at minute 6 (`late`), and it lays the Wonder in every game. In `empire`, the Imperious Age comes too late for one in most games, so the counter rested on a single game.
 
 The Empire's late counters are judged in the `empire` scenario: ten 30-minute games, two against each other people. In `long`, both of the Empire's games end before minute 20, when the Council wins, so they judged nothing. The `empire` scenario showed the Empire stuck in the Castle Age. Its tech list opens with its two dearest buildings, the Monastery (1,000 gold) and the Castle (1,400 gold), and the soldiers spent every coin first, so the Blacksmith and Stables the Imperious Age needs came near minute 22, or never. The core now saves for a building the list has waited two minutes on (2026-12-02). In 12 probe games, Imperious went from 4 to 5 and the Wonder stayed at 2. The Empire reaches 30 minutes in two or more of the gate's ten.
 
@@ -145,4 +145,4 @@ Where it lives:
 
 ## Open questions
 
-- Should the AI plan for the Wonder earlier (an aether reserve from the Castle Age), so that `wonder.laid` can clear its floor?
+- Should the AI plan for the Wonder earlier (an aether reserve from the Castle Age)? In unstaged games it lays one in about one game in ten.

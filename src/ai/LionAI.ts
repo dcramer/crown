@@ -43,12 +43,26 @@ export class LionPlan extends Plan {
     return u === this.seeker;
   }
 
-  /** Gold kept back for Isolde, and for a Wonder once the Imperious Age stands. */
+  /** Gold kept back for Isolde, for the Monks, and for a Wonder once the Imperious Age stands. */
   override reserve() {
-    return (this.knightDue() ? 900 : 0) + (this.wonderDue() ? buildingDef(this.p.faction, 'wonder').cost.gold : 0);
+    return (this.knightDue() ? 900 : 0) + (this.monkDue() ? this.monk().gold : 0) + (this.wonderDue() ? buildingDef(this.p.faction, 'wonder').cost.gold : 0);
   }
   override reserveAether() {
-    return this.wonderDue() ? buildingDef(this.p.faction, 'wonder').cost.oil : 0;
+    return (this.monkDue() ? this.monk().oil : 0) + (this.wonderDue() ? buildingDef(this.p.faction, 'wonder').cost.oil : 0);
+  }
+  private monk() {
+    return unitDef(this.p.faction, 'caster').cost;
+  }
+  /**
+   * Three Monks kept (one fetching relics, two to sing and heal): at 900 gold the army's flow spent every coin before
+   * one could be bought, and a Monastery stood idle through most of a 30-minute game. Not while the Imperious Age or
+   * the Wonder is saved for: those come first.
+   */
+  private monkDue() {
+    const p = this.p,
+      hall = this.core.hall();
+    if (this.wonderDue() || (hall?.key === 'keep' && p.meets(buildingDef(p.faction, 'castle').requires))) return false;
+    return p.buildings.some((b) => b.built && !b.dead && b.key === 'arcane') && this.count('caster') < 3;
   }
   private wonderDue() {
     return this.p.has('castle') && wonderAllowed(this.g, this.p.team);
@@ -79,6 +93,7 @@ export class LionPlan extends Plan {
   override think(spells: boolean) {
     const p = this.p;
     if (this.knightDue() && p.gold >= 900 && p.oil >= 100) this.train('lionknight');
+    if (this.monkDue() && p.canAfford(this.monk())) this.train('caster');
     this.ages();
     this.wonder();
     this.bell();
@@ -192,7 +207,8 @@ export class LionPlan extends Plan {
         worth = 0;
       for (const t of g.foes(f.team))
         for (const e of this.core.intel.armyOf(t)) {
-          if (e.dead || !hearsHymn(e) || e.distTo(f.pos.x, f.pos.z) > 5 * TILE) continue;
+          // (out to 9 tiles: the cast walks him into its 5, where a Monk waiting for a foe to come to him had healed his mana away first)
+          if (e.dead || !hearsHymn(e) || e.distTo(f.pos.x, f.pos.z) > 9 * TILE) continue;
           const w = unitDef(e.faction, e.key).cost.gold;
           if (w > worth) {
             worth = w;
