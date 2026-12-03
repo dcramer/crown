@@ -801,6 +801,8 @@ export class Effects {
         d = Math.random() * r;
       this.smoke.spawn({ x: x + Math.cos(a) * d, y: y + rand(0.3, 1.8), z: z + Math.sin(a) * d, vx: rand(-1, 1), vy: rand(-0.2, 0.4), vz: rand(-1, 1), life: rand(0.8, 1.4), size: 0.9, sizeEnd: 2.2, r: 0.25, g: 0.38, b: 0.12, a: 0.35, drag: 1 });
       this.glow.spawn({ x: x + Math.cos(a) * d, y: y + rand(0.5, 1.5), z: z + Math.sin(a) * d, vx: rand(-3, 3), vy: rand(-1, 1), vz: rand(-3, 3), life: 0.5, size: 0.08, r: 0.5, g: 1.2, b: 0.2 });
+      // Kesk's Flies themselves: black specks darting about in the cloud
+      for (let k = 0; k < 3; k++) this.smoke.spawn({ x: x + Math.cos(a) * d, y: y + rand(0.4, 1.8), z: z + Math.sin(a) * d, vx: rand(-4, 4), vy: rand(-1.5, 1.5), vz: rand(-4, 4), life: rand(0.25, 0.5), size: 0.09, r: 0.04, g: 0.05, b: 0.03, a: 1 });
     }
   }
 

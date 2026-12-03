@@ -162,8 +162,6 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('crown', 'ranged', 0),
     unit('crown', 'worker', 0),
     unit('crown', 'cavalry'),
-    unit('horn', 'melee', 0),
-    unit('horn', 'cavalry'),
     unit('crown', 'siege'),
     unit('rime', 'melee', 0),
     unit('rime', 'worker', 0),
@@ -189,6 +187,8 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('wild', 'ancient'),
     // the Supreme Council: the wrought, Ashlar's suit and the Colossus (councilUnits.ts)
     ...(['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'golem', 'councillor', 'colossus'] as UnitKey[]).map((k) => unit('well', k, 0)),
+    // the Brotherhood of the Gnash (gnash/units.ts)
+    ...(['worker', 'melee', 'ranged', 'sapper', 'caster', 'oldtusk', 'cavalry', 'siege', 'tusker', 'air', 'scout'] as UnitKey[]).map((k) => unit('horn', k, ['cavalry', 'siege', 'tusker', 'air', 'scout'].includes(k) ? 2 : 0)),
     // the Company of Zeroes: a squad of Triflemen man by man, Pikeneers, the Arbalest Team, the crewed guns
     4,
     ...[0, 1, 2, 3, 4].map((i) => unit('coin', 'melee', i % 2 ? 1 : 0, 'm' + i)),
@@ -211,6 +211,9 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     bld('crown', 'farm'),
     bld('crown', 'hall'),
     bld('horn', 'farm'),
+    bld('horn', 'barracks'),
+    bld('horn', 'hall'),
+    bld('horn', 'cannontower'),
     bld('crown', 'barracks'),
     bld('rime', 'barracks'),
     bld('rime', 'hall'),

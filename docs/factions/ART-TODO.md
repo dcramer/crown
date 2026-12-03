@@ -87,18 +87,36 @@ Still to do:
 
 ## The Brotherhood of the Gnash (`horn`)
 
-Drawn new for the Gnash (2026-12-02; reviewed only by eye at the default zoom and in `tools/audit/sprites.mjs`):
-- the Construction Yurt, Raven Tower, Temple of Gnash, Bitterium Refinery, Obelisk of Night, Power Drum and Bitter Blossom: `src/pixel/hero/gnash.ts` (built on the Tuskborn's hide-and-timber kit in `hero/horn.ts`);
-- the Hogvester and the Mobile Construction Yak: `src/pixel/gnashUnits.ts` (the wagon sheet: side, down and up views);
-- the Bitterium field: `src/render/CrystalOverlay.ts`, one plane, shards cut in the shader.
+Production art (2026-12-02), drawn on the Night Elms' rig (`elms/rig.ts`); before and after captures, the proportions
+page, battle shots on the Vale, the Vale at night and the Winterfold, and the defences in action in
+`docs/art/production/gnash/`:
+- **Units** (`src/pixel/gnash/units.ts` routes each key; `mwUnits.ts` asks it first): the Drudge, Conscript, Rocket
+  Shoulder, Blackened Hand, Sabotusk, Prophet Ruk and the Borrowed Dead on foot (`folk.ts`: pixel-template heads, so
+  faces read at 1×, and a team drape on each shoulder); the Tusk Rider, the Hogtillery and the Mammoth Tusker
+  (`beasts.ts`); the Porca and the Recon Bladder (`air.ts`). All eight facings, walk, attack and die.
+- **Buildings** (`hero/gnash.ts`): the Construction Yurt, Raven Tower, Temple of Gnash, Bitterium Refinery, Obelisk of
+  Night, Tusla Coil, Power Drum, Bitter Blossom, the Hand of Gnash (a bronze fist out of the hall's roof), the Rocket
+  Pit and the Hellipad. Crystal lamps on posts mark the Brotherhood's own.
+- **Effects** (`src/fx/gnashFx.ts`, every arc and beam in one draw through `src/fx/Arcs.ts`): the Tusla Coil's green
+  lightning leaps from its shard and the powered coil crawls; the Obelisk charges (violet threads climbing, a swelling
+  eye) and fires a beam; a defence short of power gives off no light, only a dead sputter; Kesk's Flies are black
+  specks in the cloud.
+- **Stealth Boar:** its owner sees it ashen, in a flickering rim of crystal light (`unitBatch.ts`), shedding green motes.
+- **Grade:** bright, saturated greens keep their light through the screen grade (`Renderer.ts` and `palette.ts`
+  `grade`), so Bitterium no longer goes the colour of grass.
+- **Portraits:** busts of the production art (`busts.ts`); beasts and flyers show their map sprite.
 
-Stand-ins:
-- **Tusla Coil** (`cannontower`): the Storm Totem. Wants a coil: a bronze-banded mast that crackles green before a strike.
-- **Hand of Gnash** (`barracks`), **Spear Yard**, **Bloodforge**, **Boar Pens**, **Hex Altar**, **Drake Roost**, **Alchemist Den**, **Altar of Blood**, **Spirit Well**: the Tuskborn's. Want a touch of the Brotherhood: crystal-lit lamps, the Gnash fist.
-- **Conscript** (`melee`): the Marauder. **The Prophet Ruk** (`oldtusk`): the Old Tusk. Wants a crystal-lit staff and a prophet's mantle. **Mammoth Tusker**: the Great Tusker.
-- **Stealth Boar** (cavalry after the oath): the Tusk Rider, faded as every concealed unit is. Wants a shimmer.
-- **Effects:** the Yak's deploy unfold (it sets up as a Companies wagon does, a frame at a time); the Obelisk's bolt (the shared bolt); crystal underfoot burning infantry (no mark today); a Hogvester's fill at the field (the work pose only).
-- **Icons:** the power cell's bolt is a quick SVG in `src/ui/gnashCard.ts`; the Seed and Place buttons reuse the harvest and building icons.
+Still to do:
+- **Hogvester** and the **Mobile Construction Yak**: still the wagon sheet in `src/pixel/gnashUnits.ts`.
+- **Rocket Spotter** (`ranger` research): no look of its own yet; it is the Rocket Shoulder.
+- **Buildings:** the Bloodforge, Boar Pens, Shrine of the Hand (the Hex Altar), Alchemist Den, Altar of Blood, Lookout,
+  Spirit Well and Palisade are still the Tuskborn's. The Hellipad's deck reads a little upright, more board than deck.
+- **Effects:** capture (a building changing hands shows nothing of its own); the Yak's deploy unfold; the sidebar's
+  placement ghost; a silent defence's night glow stays lit (the building glow has no switch from the view).
+- **Readability:** the infantry are small and dark at 1× in a crowd and read by their drapes; the Mammoth's head-on
+  view is boxy. Portrait busts are cut from the 1× sprite, so they are blocky beside the dolls' busts.
+- **Icons:** the power cell's bolt is a quick SVG in `src/ui/gnashCard.ts`; the Seed and Place buttons reuse the
+  harvest and building icons.
 
 ## The Night Elms (`wild`)
 
