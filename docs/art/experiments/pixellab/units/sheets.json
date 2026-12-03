@@ -1,0 +1,89 @@
+{
+ "hild": {
+  "cell_2x": [
+   84,
+   72
+  ],
+  "cell_1x": [
+   42,
+   36
+  ],
+  "foot_2x": 69,
+  "colours": 31,
+  "figure_2x": [
+   11,
+   2,
+   72,
+   70
+  ],
+  "cols": "idle 1 | walk 4 | attack 4 | die 4",
+  "rows": [
+   "south",
+   "south-east",
+   "east",
+   "north-east",
+   "north",
+   "north-west",
+   "west",
+   "south-west"
+  ]
+ },
+ "rimeling": {
+  "cell_2x": [
+   64,
+   56
+  ],
+  "cell_1x": [
+   32,
+   28
+  ],
+  "foot_2x": 53,
+  "colours": 25,
+  "figure_2x": [
+   14,
+   7,
+   51,
+   54
+  ],
+  "cols": "idle 1 | walk 4 | attack 4 | die 4",
+  "rows": [
+   "south",
+   "south-east",
+   "east",
+   "north-east",
+   "north",
+   "north-west",
+   "west",
+   "south-west"
+  ]
+ },
+ "pikeneer": {
+  "cell_2x": [
+   70,
+   56
+  ],
+  "cell_1x": [
+   35,
+   28
+  ],
+  "foot_2x": 53,
+  "colours": 45,
+  "figure_2x": [
+   19,
+   1,
+   56,
+   54
+  ],
+  "cols": "idle 1 | walk 4 | attack 4 | die 4",
+  "rows": [
+   "south",
+   "south-east",
+   "east",
+   "north-east",
+   "north",
+   "north-west",
+   "west",
+   "south-west"
+  ]
+ }
+}

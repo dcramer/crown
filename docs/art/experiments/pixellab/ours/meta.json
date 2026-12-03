@@ -1,0 +1,158 @@
+{
+ "hild-t0": {
+  "fw": 36,
+  "fh": 36,
+  "cols": 12,
+  "rows": 8,
+  "ax": 18,
+  "ay": 32,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "hild-t1": {
+  "fw": 36,
+  "fh": 36,
+  "cols": 12,
+  "rows": 8,
+  "ax": 18,
+  "ay": 32,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "hild-t3": {
+  "fw": 36,
+  "fh": 36,
+  "cols": 12,
+  "rows": 8,
+  "ax": 18,
+  "ay": 32,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "pikeneer-t0": {
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "pikeneer-t1": {
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "pikeneer-t3": {
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ }
+}

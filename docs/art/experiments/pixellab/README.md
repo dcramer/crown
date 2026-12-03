@@ -1,0 +1,135 @@
+# PixelLab vs drawn-in-code: a three-unit test
+
+An experiment, not a change to the game. Nothing here is in `src/` or on `main`. It tests whether PixelLab's AI pixel art could replace or sit beside Crown's procedural sprites, using three units from two peoples:
+
+| Unit | People | Ours (native) | PixelLab final |
+|---|---|---|---|
+| Hild, Queen of Shards | Rimeswarm (champion) | 36 px cell, `unitSheet('rime', champion)` | v3 text, 72 px canvas, `4b612a4d-cd48-4ebe-a012-f8ef87b00a5e` |
+| Rimeling | Rimeswarm (melee, two per larva) | 22 px cell, `unitSheet('rime', 'melee')` | pro flash, `dog` template, 48 px canvas, rime palette, seed 23, `ee2a950d-0a09-488f-b853-80f94fb52798` |
+| Pikeneer | Company of Zeroes (worker/m0) | 26 px cell, `unitSheet('coin', 'worker')` | v3 text, 56 px canvas, `8d2139f9-fd9d-4ee4-bb4b-24afe44d6c40` |
+
+Each final unit has 8 facings plus walk, attack and death. Each was palette-snapped, its magenta keyed to `TEAM_KEY`, and laid out in the engine's sheet format (8 rows S, SE, E, NE, N, NW, W, SW × idle 1 | walk 4 | attack 4 | die 4). Every unit exists at 2× resolution and as a 1× downscale.
+
+## Look first
+
+| Sheet | What |
+|---|---|
+| `sheets/units-battle-3x-crop.png` (full: `units-battle-3x.png`) | The game's default zoom. Ours on the left; PixelLab's 1× downscales at the same 3 screen px per art px on the right (Hild, 4 Rimelings, 6 Pikeneers) |
+| `sheets/units-battle-2x-crop.png`, `units-battle-4x-crop.png` | The 2× art drawn at half scale (1 and 2 screen px per art px) beside ours: the "higher resolution" option |
+| `sheets/units-facings.png` | All 8 facings: ours @4×, the 1× downscale @4×, the 2× art @2× (same on-screen size) |
+| `sheets/units-team-colour.png` | Sides 0, 1, 3 through the same team bake the engine uses |
+| `sheets/units-<unit>-anims.png` | Walk, attack and death, south and east: ours, 1× and 2× |
+| `sheets/units-<unit>-{walk,attack,die}.gif` | The same, moving |
+| `units/<unit>-{2x,1x}-keyed.png` | The engine-format sheets, with `TEAM_KEY` magenta still in (what a loader would read); `units/sheets.json` has cell sizes and foot lines |
+| `units/<unit>-{2x,1x}-preview.png` | Those sheets baked to the unit's side on grass |
+
+The first round (Hild four ways and a Pikeneer, all at native size) is kept for the record in `sheets/hild-rotations-*.png`, `pikeneer-rotations-*.png`, `team-colour-3x.png`, `battle-3x-*.png`, `battle-*-hires-*.png`, `hires-before-after.png`, `downscale-test.png` and `anim-*`.
+
+## Verdict
+
+**The quality is real.** The 2× art drawn at half scale (`units-battle-2x-crop.png`, `units-battle-4x-crop.png`) looks better than ours: rounder forms, real shading, faces and gear you can read. The 1× downscales are about even with ours: the Pikeneer is better and the Hild worse. It's usable, but not with a prompt-and-paste workflow. Each unit needs a palette snap, a team-key step, a size target and a pass to pick or re-roll bad facings. A person still has to review every sheet.
+
+| Criterion | PixelLab vs ours | Why |
+|---|---|---|
+| Silhouette at 1× | **Mixed** | The Pikeneer reads better than ours: hat, sash, pike, stocky body. Hild's 1× downscale clumps into a dark mass of claws, where ours has a thin but clear pose. 2× art drawn at half scale is **better** on all three. |
+| Crowd readability | **Better, if sized** | Six Pikeneers read as a pike block, with more contrast than ours. The Rimeling came out about 1.6–2× our size, far bigger than a swarm melee unit should be, and plum where Rimeswarm is blue-violet. A real pipeline needs a size target per unit (canvas and bbox), not just a prompt. |
+| Consistency | **Worse across facings, good within one** | Rotations hold together. Animations drift between facings: template deaths turn the man into someone else on some facings, the template walk dropped the pike, the Pikeneer's generated west facing is a darker different figure, and Hild becomes a cloaked figure in one template walk. Generating the east half and mirroring the west is more consistent than taking all 8. |
+| Animation | **Better** | The v3 attacks have a real lunge and recovery (Pikeneer thrust, Rimeling bite, Hild's double slash). Ours are posed frames. v3 deaths are decent. 5-frame v3 clips repeat the idle as frame 0, which we drop. |
+| Palette fit | **Worse raw, fits after snapping** | Raw output has 347–703 colours per set. Hild's ice is saturated blue (17% of pixels in the hue band `toTeamHue` repaints, so she turns green for side 3), and 10% of the Pikeneer is red enough for `toCyan` to turn his jerkin teal for side 0. After a redmean snap to the people's palette: 25–45 colours, 0% in either band. |
+| Team colour | **Same, after keying** | A magenta area (frill, crest, sash) keys cleanly to the six `TEAM_KEY` shades by value and bakes through the engine's own pipeline (`units-team-colour.png`). The model also uses magenta for eyes and accents, so the Rimeling's eyes turned team-coloured. Prompts must say "magenta only on X". |
+| Transparency, pixel grid | **Same** | Alpha is always 0 or 255 and the grid is clean at native size. The 2× art drawn beside a 1× world mixes pixel densities. |
+
+### Higher resolution
+
+Yes, higher-resolution art can be scaled down, but there are two ways to do it:
+
+- **Draw the 2× art at half scale.** This gives the best result, shown in the 2× and 4× composites. Units then carry twice the pixel density of the terrain and buildings. Many modern pixel games do this, and it reads fine at play zoom, but it's a style choice for the whole game, not per unit. The renderer only needs a per-sheet scale (`fw`/`fh` halved in world units).
+- **Downscale to 1× in a script** (`tools/process.py`: 2×2 majority, ties to the darkest). This keeps one pixel density but loses about half the benefit. Outlines break in places, and Hild clumps. Smooth downscales were mush (`sheets/downscale-test.png`).
+
+512 px is not needed. Our largest unit at 2× is 72 px, and buildings at 2× would be 128–192 px. PixelLab tools cap at 256 px.
+
+### Animation modes
+
+| Mode | Cost (as billed here) | Finding |
+|---|---|---|
+| v3 text (`action_description`) | 1 generation per facing | Best, especially attacks and deaths; follows the prompt; keeps held props |
+| Template (`walking-4-frames`, `falling-back-death`, `walk-4-frames` for `dog`) | 1 per facing | Fine walks for people and beasts. Deaths change identity on some facings; the walk can drop the pike |
+| skeleton-v3 | 3 per facing | Dropped the pike entirely: not for units with held weapons |
+
+## Cost
+
+- Balance before and after: **$20.00 → $19.44 of credits ($0.56)**, plus **39.10 of the 40 trial generations** and the banked daily bonus.
+- PixelLab characters: v3 text 2.0 generations (8 facings), v3 with a reference image 1.0, pro flash billed per job. Colour reduction 0.1.
+- The trial allows one job at a time and one facing per animation call. That cost time, not quality.
+
+**Tier:** a pilot of one people (about 10 units) needs around 300 generations with re-rolls, which Tier 1 ($12/month, 2,000 generations, 8 concurrent) covers. All six peoples (about 60 units, roughly 20 generations each plus re-rolls) is about 2,500–3,000 generations: Tier 2 ($24/month, 5,000, 10 concurrent) does it in a month. Tier 3 isn't needed. Music and sound effects need Tier 2, but Crown's audio is procedural and out of scope here.
+
+## What a pipeline would take
+
+1. **Check in the sheets; don't generate at build time.** Generation is slow, costs money, isn't deterministic and needs a token in the build. Keyed PNGs plus a `prompts.json` (prompt, mode, size, seed, palette and character id per unit) live in the repo, and regenerating is a deliberate act by a person.
+2. **Process with one script** (`tools/process.py` here):
+   - snap to the people's ramps (the same ramps in `src/pixel/*Kit.ts` / `*Palette.ts`, exported, so there's one owner);
+   - key magenta to `TEAM_KEY` by value;
+   - mirror the west half from the east;
+   - crop to the engine's cell and foot line.
+3. **Team colour** comes free through `Pix.writeRGBA` and `teamed()` once the art is snapped and keyed. Nothing new in the renderer.
+4. **Load it:** a sheet loader that returns the same `{canvas, fw, fh, ax, ay, spec}` shape as `unitSheet`, so `unitBatch.ts` and `Looks.ts` don't change. At 2×, also a scale on the sheet.
+5. **Prompt rules learned here:**
+   - name a size and say it's small for swarm units;
+   - avoid saturated blue and red in the body (or rely on the snap);
+   - "bright pure magenta only on the X (team colour)";
+   - "dark outline", "grim, muted, desaturated";
+   - use v3 actions for attack and death.
+6. **Review** every sheet against `docs/ART-DIRECTION.md` and re-roll bad facings: about a third of first tries needed one.
+
+**The tension:** AGENTS.md says every sprite and terrain pixel is drawn procedurally in code. Checked-in generated sheets would break that for units: a second way to make art, with assets to keep in step with `defs.ts`. CC0 MiniWorld in `public/mw/` is precedent for checked-in art, but it's third-party, not a pipeline. Adopting this is a design decision for the user, not an engineering one. The cleanest split is probably PixelLab for units, where animation is where it wins, and code for terrain, buildings and effects.
+
+**Terms of service:** PixelLab outputs may be used in the game but may not be used to train other models. Don't add these images to any dataset.
+
+## How it was made
+
+Prompts and parameters for the three final units:
+
+- **Hild** (`create_character`, `mode: v3`, `size: 72`, `view: low top-down`, `outline: single color black outline`, `detail: medium detail`): "Hild, Queen of Shards: a tall insectoid swarm queen standing upright, carapace of dark frost-violet chitin with bone-white plates, jagged pale ice shards along her arms, a fanned crown of icicles on her head, long curved ice-sickle claws hanging at her sides, small glowing violet eyes, a bright pure magenta membrane frill on her chest (team colour). Grim, muted, dark fantasy RTS unit."
+  - walk (v3, S/SE/E/NE/N): "prowling forward with slow, menacing strides, ice-sickle claws held low and swaying";
+  - attack (v3): "slashing forward with both long ice-sickle claws, a quick lunge and recover";
+  - die (v3): "struck down: staggering, ice shards cracking off, crumpling to her knees and collapsing face down";
+  - also a template `walking-4-frames` S/E for comparison.
+- **Rimeling** (`create_character_pro_flash`, `template_id: dog`, 48×48, `view: low top-down`, `seed: 23`, `palette`: the 30-colour Rimeswarm palette in `ref/rime-palette.png`): "Rimeling: a lean, low, four-legged swarm predator like a starved hunting hound crossed with an insect, its whole body dark violet-black chitin, a few small bone-grey plates only along the top of its spine, two scythe-like pale ice blades sweeping up and back from its shoulders, a narrow fanged head held low, small glowing violet eyes, a thin bright magenta crest of membrane along its back (team colour), standing on all four legs. Grim, dark, muted, menacing RTS swarm unit, dark outline."
+  - walk (v3): "trotting forward quickly on all four legs, legs striding clearly, head low";
+  - attack: "lunging forward and biting savagely, slashing with the shoulder ice blades, then recoiling";
+  - die: "struck dead: rearing back, legs buckling, collapsing onto its side and going still";
+  - template `walk-4-frames` S/E.
+  - A first, unpaletted try (seed 11, `990a6559-…`) came out pale cream and piglike.
+- **Pikeneer** (`create_character`, `mode: v3`, `size: 56`, same view, outline and detail as Hild): "A drab mercenary pikeman, short and stocky, standing at ease: a dented dull grey steel kettle hat with a wide brim, a faded ochre padded jerkin, dull brown breeches and worn leather boots, a bright pure magenta sash across his chest (team colour). He holds a very long wooden pike upright beside him, twice his own height, its iron point far above his head. Grim, muted, desaturated dark fantasy RTS soldier, dark outline."
+  - walk: template `walking-4-frames`, all 8 facings; also skeleton-v3 E and v3 E ("marching forward at a steady walk, carrying the long pike upright in one hand the whole time");
+  - attack (v3, all 8): "lowering the long pike level and thrusting it forward hard, then pulling it back upright";
+  - die: template `falling-back-death`, all 8.
+
+The first round used native sizes: Hild (a) v3 text 36 px, (b) v3 with our south frame as reference, (c) pro flash locked to the rime palette with the `mannequin` template, (d) v3 text 72 px; Pikeneer (a) v3 text 28 px. Their raw output and snapped variants are in `gen/`. (d) and the 2× Pikeneer won, which is why the final round is at 2×.
+
+Folders:
+
+- `ours/`: our sheets exported from `unitSheet` (sides 0, 1, 3) and the proportions page;
+- `ref/`: palettes and the magenta-keyed reference frame;
+- `full/<unit>-raw/`: PixelLab's ZIPs unpacked;
+- `battle/`: real battle screenshots (`?play=1`, Rime vs the Company) at zoom 2, 3 and 4, with ours in them;
+- `tools/`: the scripts, run from this folder with a dev server on :5291 for the `.mjs` ones:
+  - `ours*.mjs`, `battle.mjs`: capture;
+  - `process.py`: snap, key and sheet;
+  - `teamsim.py`: the engine's team bake, in Python;
+  - `compose3.py`, `battle3.py`: the final sheets;
+  - `fit.py`: the metrics below;
+  - the rest: the first round.
+
+Engine-fit metrics (`tools/fit.py`; "band" is the hue band `toTeamHue` repaints, "red" is what `toCyan` repaints, "iso" is pixels with no same-colour neighbour, a noise proxy):
+
+| Set | Colours | Semi-alpha | Band | Red | Iso |
+|---|---|---|---|---|---|
+| Hild raw | 703 | 0% | 17.3% | 0% | 44.7% |
+| Hild 2× / 1× processed | 31 / 30 | 0% | 0% | 0% | 23.0% / 26.6% |
+| Rimeling raw | 366 | 0% | 0.1% | 0% | 17.5% |
+| Rimeling 2× / 1× processed | 25 / 24 | 0% | 0% | 0% | 16.2% / 22.3% |
+| Pikeneer raw | 347 | 0% | 0% | 9.9% | 29.7% |
+| Pikeneer 2× / 1× processed | 45 / 42 | 0% | 0% | 0% | 19.6% / 18.1% |
+| Ours: Hild / Rimeling / Pikeneer (side 1) | 133 / 164 / 217 | 0% | 0% | team red only | 41.0% / 47.1% / 32.6% |
