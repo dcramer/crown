@@ -542,8 +542,9 @@ export class HUD {
     if (!out[5] && units.every((u) => u.faction === 'rime' && u.domain === 'land')) out[5] = { icon: glyph('slap'), title: 'Slap', key: 'L', enabled: units.some((u) => g.rime.slapReady(u)), reason: 'Still smarting', desc: 'Half again as fast for five seconds, for a twentieth of its health. Each can be slapped once every twenty seconds.', run: () => g.issue({ k: 'slap', u: units.map((u) => u.id) }) };
     const camp = units.length === 1 ? g.companies.cargo(units[0]) : null;
     if (camp) {
+      // (an ancient's own spell, Eat a Tree, keeps the spell slots)
       const wild = units[0].faction === 'wild';
-      out[6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: wild ? `Root the ${BUILDING_NAMES[f][camp]}` : `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: wild ? 'Pick a spot: the ancient walks there and roots again in five seconds.' : 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
+      out[wild ? 5 : 6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: wild ? `Root the ${BUILDING_NAMES[f][camp]}` : `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: wild ? 'Pick a spot: the ancient walks there and roots again in five seconds.' : 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
     }
     // a Whisp spends itself in a burst (one at a time: the build buttons keep the spell slots)
     const whisp = workers.find((w) => w.spellList().includes('detonate'));

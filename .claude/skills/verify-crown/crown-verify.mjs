@@ -1166,6 +1166,84 @@ const JOURNEYS = {
     j.expect(after.length === 0, 'the HUD no longer says "Off the grid"');
     j.expect(r1 > r0 || r0 === -1, 'training resumes on the grid');
   },
+  async 'night-elms'(j) {
+    // The Night Elms (docs/factions/thornwild.md): their names on the HUD, the seat uprooting into a walking
+    // ancient and rooting again where the player sends it, and a Whisp's Detonate.
+    const { page } = j;
+    await page.goto(`${j.url}/?play=1&f=wild&e=crown&d=normal`, { waitUntil: 'commit' });
+    await page.waitForFunction(() => window.game && window.game.time > 1, null, { timeout: 90_000 });
+    const ff = (s) => page.evaluate((s) => { const g = window.game; for (let i = 0, n = Math.round(s / g.constructor.STEP); i < n; i++) g.step(); }, s);
+    // scaffolding: the camera jumps where a player would scroll (the minimap is dark in software GL)
+    const look = async (x, z) => (await page.evaluate(([x, z]) => window.game.rig.jumpTo(x, z), [x, z]), page.waitForTimeout(350));
+    const screen = (x, z, h = 0) => page.evaluate(([x, z, h]) => { const g = window.game; return g.hud.input.toScreen(g.camera.position.clone().set(x, g.map.heightAt(x, z) + h, z)); }, [x, z, h]);
+    const cmds = () => page.$$eval('.card button.cmd', (b) => b.map((x) => x.dataset.cmd));
+    const until = async (what, test, s = 30) => {
+      for (let t = 0; t < s && !(await page.evaluate(test)); t++) await ff(1);
+      j.expect(await page.evaluate(test), what);
+    };
+
+    // 1. H selects the seat: the Tree of Strife, training Whisps, and it can uproot
+    await page.mouse.move(800, 400);
+    await page.keyboard.press('h');
+    await page.waitForTimeout(300);
+    const hallCmds = await cmds();
+    const hall = await page.evaluate(() => { const b = window.game.selection[0]; return b && { id: b.id, name: b.name, tx: b.tx, tz: b.tz, cx: b.cx, cz: b.cz }; });
+    await j.step('the seat selected: the Tree of Strife', { hall, cmds: hallCmds });
+    j.expect(hall?.name === 'Tree of Strife', `the seat is the Tree of Strife (${hall?.name})`);
+    j.expect(hallCmds.includes('Train Whisp'), 'it trains Whisps');
+    j.expect(hallCmds.includes('Uproot'), 'it can uproot');
+
+    // 2. Uproot: two seconds later an ancient walks, selected, carrying the Tree of Strife
+    await page.click('.card button.cmd[data-cmd="Uproot"]');
+    await ff(2.5);
+    await page.waitForTimeout(400);
+    const walker = await page.evaluate(() => { const g = window.game; const u = g.players[0].units.find((u) => u.key === 'ancient' && !u.dead); return u && { id: u.id, name: u.name, selected: g.selection.includes(u), x: u.pos.x, z: u.pos.z, cargo: g.companies.cargo(u) }; });
+    const walkCmds = await cmds();
+    await j.step('uprooted: the ancient walks', { walker, cmds: walkCmds });
+    j.expect(!!walker && walker.cargo === 'hall', 'an ancient carries the seat');
+    j.expect(walker?.selected, 'the ancient is selected in its place');
+    j.expect(walkCmds.includes('Root the Tree of Strife'), 'it offers to root again');
+    j.expect(walkCmds.includes('Eat a Tree'), 'it can eat a tree');
+
+    // 3. Root the Tree of Strife a few tiles off: the walker goes there and the seat stands again
+    const spot = await page.evaluate(([tx, tz]) => {
+      const g = window.game;
+      for (let r = 6; r < 16; r++) for (let dz = -r; dz <= r; dz++) for (const dx of [-r, r]) if (g.canPlace(0, 'hall', tx + dx, tz + dz, g.players[0].units.find((u) => u.key === 'ancient')) && g.fog.isExplored((tx + dx) * 2 + 1, (tz + dz) * 2 + 1)) return { tx: tx + dx, tz: tz + dz };
+      return null;
+    }, [hall.tx, hall.tz]);
+    j.expect(!!spot, 'there is open, explored ground for the seat nearby');
+    await look((spot.tx + 2) * 2, (spot.tz + 2) * 2 + 4);
+    await page.click('.card button.cmd[data-cmd="Root the Tree of Strife"]');
+    const p = await screen((spot.tx + 2) * 2, (spot.tz + 2) * 2);
+    await page.mouse.move(p.x - 4, p.y);
+    await page.mouse.move(p.x, p.y);
+    await page.waitForTimeout(150);
+    const at = await page.evaluate(() => { const i = window.game.hud.input; return { tx: i.placeTx, tz: i.placeTz }; });
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(200);
+    await until('the Tree of Strife stands again', () => window.game.players[0].buildings.some((b) => b.key === 'hall' && b.built && !b.dead), 60);
+    const rooted = await page.evaluate(() => { const b = window.game.players[0].buildings.find((b) => b.key === 'hall' && !b.dead); return { tx: b.tx, tz: b.tz }; });
+    await j.step('rooted again where it was sent', { aimed: at, rooted });
+    j.expect(rooted.tx === at.tx && rooted.tz === at.tz, `it rooted where it was sent (${JSON.stringify(rooted)} vs ${JSON.stringify(at)})`);
+
+    // 4. A Whisp, clicked, offers Detonate; it spends itself
+    const wid = await page.evaluate(() => { const g = window.game; const u = g.players[0].units.find((u) => u.key === 'worker' && !u.dead && !u.hidden && u.model.root.visible); g.rig.jumpTo(u.pos.x, u.pos.z); return u.id; });
+    await page.waitForTimeout(400);
+    const wp = await page.evaluate((id) => { const g = window.game, u = g.byId.get(id); return g.hud.input.toScreen(u.pos.clone().setY(u.pos.y + u.model.height * 0.45)); }, wid);
+    await page.mouse.click(wp.x, wp.y);
+    await page.waitForTimeout(300);
+    const wcmds = await cmds();
+    const sel = await page.evaluate(() => window.game.selection.map((e) => e.name));
+    await j.step('a Whisp selected', { sel, cmds: wcmds });
+    j.expect(sel.includes('Whisp'), `a click selects a Whisp (${sel})`);
+    j.expect(wcmds.includes('Detonate'), 'it offers Detonate');
+    const id = await page.evaluate(() => window.game.selection.find((e) => e.key === 'worker' && e.spellList().includes('detonate'))?.id);
+    await page.click('.card button.cmd[data-cmd="Detonate"]');
+    await ff(0.5);
+    await page.waitForTimeout(300);
+    j.expect(await page.evaluate((id) => window.game.byId.get(id)?.dead ?? true, id), 'the Whisp is spent');
+    await j.step('the Whisp detonated', {});
+  },
   async 'hud-feedback'(j) {
     // tooltips, can't-afford and supply feedback, notices that count up, and the tray (idle workers, groups)
     const { page } = j;

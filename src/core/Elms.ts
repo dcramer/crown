@@ -10,6 +10,7 @@ import type { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import { N, TILE, toTile } from '../world/GameMap';
 import { announce } from './announce';
+import { count, defineUsage } from './usage';
 
 /** The numbers, in one place for the balance passes. */
 export const ELMS = {
@@ -20,6 +21,9 @@ export const ELMS = {
   /** Starfell: the dark before it, how long it falls, how often a star lands, what each does, what breaks it. */
   starfell: { warn: 2, length: 25, every: 1.5, damage: 45, breaks: 150 },
 };
+
+const WHISP_AETHER = defineUsage({ id: 'whisps.aether', about: 'aether Whisps drew resting in the trees', people: 'wild', after: 10, min: 30 });
+const STARFELL = defineUsage({ id: 'starfell.called', about: 'Starfells called', people: 'wild', after: 25, min: 0.25 });
 
 const MOON: [number, number, number] = [1.4, 2.2, 4];
 const tmp = new THREE.Vector3();
@@ -101,7 +105,9 @@ export class Elms {
         tz = toTile(u.pos.z);
       if (g.map.hasTree(tx, tz)) trees.add(tz * N + tx);
     }
-    return Math.min(trees.size, ELMS.whisp.trees) * ELMS.whisp.aether;
+    const a = Math.min(trees.size, ELMS.whisp.trees) * ELMS.whisp.aether;
+    if (a) count(g, team, WHISP_AETHER, a);
+    return a;
   }
 
   // -------------------------------------------------------------------------
@@ -144,6 +150,7 @@ export class Elms {
     this.falls.push({ priestess: u, called: g.time, start, until: start + S.length, next: start, taken: 0, lastHp: u.hp });
     u.command({ type: 'idle' });
     const team = u.team as Team;
+    count(g, team, STARFELL);
     announce(g, {
       x: u.pos.x,
       z: u.pos.z,

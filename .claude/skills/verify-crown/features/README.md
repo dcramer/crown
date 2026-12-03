@@ -38,4 +38,5 @@ Each feature file has an H1, a paragraph on the player-visible behaviour, then f
 - [Settings and the end screen](./settings-and-end.md): the settings panel, the menu's dialogs on a small screen, the end screen's graphs.
 - [Battle input](./input.md): clicking and box-selecting units as drawn, wall lines, the minimap's orders.
 - [The Wellwrought grid](./wellwrought-grid.md): conduits and the power field, placing at the edge of reach, a cut and its restoring.
+- [The Night Elms](./night-elms.md): their names on the HUD, an ancient uprooting and rooting where it is sent, a Whisp's Detonate.
 - [Mobile observer](./mobile-observer.md): watching on a phone or tablet: the watch-only title, touch pan, pinch, tap and follow, the compact observer HUD, replays and rooms by touch, and the frame rate.
