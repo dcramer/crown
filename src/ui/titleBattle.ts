@@ -52,7 +52,7 @@ export function titleBattle(app: HTMLElement): Game {
   const staged: Unit[][] = [[], []];
   // The terrain paints outward from the first seat over a minute: from the field instead (what is in view
   // is painted as it comes into view, the land the camera wanders over first in the background)
-  game.terrain.focusOn(F.tx + FW / 2, F.tz + FH / 2);
+  game.view?.terrain.focusOn(F.tx + FW / 2, F.tz + FH / 2);
 
   /** The nearest free land tile to a point (spawning in a wood or the river strands a unit). */
   const free = (x: number, z: number) => {

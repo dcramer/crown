@@ -214,7 +214,7 @@ export class HUD {
       this.cardKey = '';
       this.infoKey = '';
     };
-    game.fx.textLayer = this.textLayer;
+    if (game.view) game.view.fx.textLayer = this.textLayer;
     if (game.opts.spectate) this.observerChrome(top, con);
   }
 
@@ -1065,7 +1065,7 @@ export class HUD {
       // colours, so each is graded once (grading all 65k tiles every pass was the minimap's cost)
       let col = wood;
       if (!m.trees[i]) {
-        const [r, g, b] = this.game.terrain.tileColor(i % N, Math.floor(i / N));
+        const [r, g, b] = this.game.view!.terrain.tileColor(i % N, Math.floor(i / N));
         const key = (r << 16) | (g << 8) | b;
         col = this.gradeMemo.get(key) ?? this.gradeMemo.set(key, lift(grade(r, g, b))).get(key)!;
       }
@@ -1122,7 +1122,7 @@ export class HUD {
     const px = Math.max(1, Math.round(S / 214));
     // re-sample the terrain when the map changes, but while the background painter is still working
     // (the first minute) at most every two seconds: a full 256×256 pass each tick was 2 ms a frame
-    const ver = g.map.version * 4096 + g.terrain.painted;
+    const ver = g.map.version * 4096 + (g.view?.terrain.painted ?? 0);
     if (ver !== this.terrainVer && (Math.floor(ver / 4096) !== Math.floor(this.terrainVer / 4096) || performance.now() - this.terrainAt > 2000)) {
       this.terrainVer = ver;
       this.terrainAt = performance.now();
@@ -1551,7 +1551,7 @@ export class HUD {
             break;
           }
           case 'music':
-            el.querySelector('.mu')!.textContent = g.sound.toggleMusic() ? 'On' : 'Off';
+            el.querySelector('.mu')!.textContent = g.view?.sound.toggleMusic() ? 'On' : 'Off';
             break;
           case 'voice':
             g.voice = !g.voice;

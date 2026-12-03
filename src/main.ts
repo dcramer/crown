@@ -29,9 +29,11 @@ import { keepReplay, Playback } from './replay/log';
 import { get as getReplay, type Stored } from './replay/store';
 import { mapById } from './world/maps';
 import { installTouch } from './ui/touch';
+import { dressGames } from './render/GameView';
 
 const app = document.getElementById('app')!;
 installTouch();
+dressGames();
 const params = new URLSearchParams(location.search);
 
 // ---------------------------------------------------------------------------
@@ -238,7 +240,7 @@ async function raiseBackdrop() {
   if (backdrop) return;
   backdrop = world = titleBattle(app);
   veil?.progress(1);
-  installUiSounds(() => backdrop?.sound ?? null);
+  installUiSounds(() => backdrop?.view?.sound ?? null);
   unlockSound(backdrop);
 }
 function dropBackdrop() {
@@ -314,7 +316,7 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
   });
   veil.progress(1);
   const banner = session ? netBanner(session) : null;
-  installUiSounds(() => game.sound);
+  installUiSounds(() => game.view?.sound ?? null);
   unlockSound(game);
   Object.assign(window, { game, input, hud, table });
   // one-time tips: the game's onboarding (not while watching a replay)
@@ -334,11 +336,11 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
 /** The browser won't play sound before a gesture: the first click or key starts this game's (at once, once the page has had one). */
 function unlockSound(game: Game) {
   // back from a battle the page has had its gesture: no need to wait for another
-  if (navigator.userActivation?.hasBeenActive) return game.sound.init();
+  if (navigator.userActivation?.hasBeenActive) return game.view?.sound.init();
   const life = new AbortController();
   game.life.signal.addEventListener('abort', () => life.abort());
   const unlock = () => {
-    game.sound.init();
+    game.view?.sound.init();
     life.abort();
   };
   window.addEventListener('pointerdown', unlock, { signal: life.signal });

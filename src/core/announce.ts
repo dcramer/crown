@@ -8,7 +8,7 @@
  * may target there is the same on every machine. The line, the ping and the flash are this machine's view.
  */
 import { Vec3 } from './vec';
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import type { Team } from './defs';
 import type { Game } from './Game';
 

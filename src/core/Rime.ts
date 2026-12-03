@@ -14,7 +14,6 @@ import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { N, TILE, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
-import { RimeOverlay } from '../render/RimeOverlay';
 import { announce } from './announce';
 
 /** The numbers, in one place for the balance passes. */
@@ -89,7 +88,6 @@ export class Rime {
   private hands: { team: Team; x: number; z: number; at: number }[] = [];
   private slaps = new Map<Unit, { until: number; ready: number }>();
   /** The crust drawn over the terrain (view only, built on the first drawn tick). */
-  private overlay: RimeOverlay | null = null;
 
   constructor(private game: Game) {
     this.active = game.players.some((p) => p.faction === 'rime');
@@ -234,7 +232,6 @@ export class Rime {
       this.effT += 0.5;
       this.mend(0.5, storm);
     }
-    if (!g.opts.headless) this.view(dt);
   }
 
   private walk(s: Source, i: number) {
@@ -520,24 +517,5 @@ export class Rime {
     let f = 0;
     for (const v of this.favour) f = Math.imul(f, 131) + Math.floor(v * 16);
     return (this.acc ^ (this.clouds.length * 31 + this.skies.length + this.hands.length * 7) ^ f) >>> 0;
-  }
-
-  /** Presentation: whiteout mist where someone can see it. */
-  private view(dt: number) {
-    const g = this.game;
-    if (!this.overlay) {
-      this.overlay = new RimeOverlay();
-      g.scene.add(this.overlay.mesh);
-    }
-    this.overlay.refresh(this.owner, this.version);
-    for (const c of this.clouds) {
-      if (!g.fog.isVisible(c.x, c.z)) continue;
-      for (let k = 0; k < 3; k++) {
-        if (Math.random() > dt * 12) continue; // determinism: view (mist)
-        const a = Math.random() * 6.283, // determinism: view (mist)
-          d = Math.sqrt(Math.random()) * c.r; // determinism: view (mist)
-        g.fx.steam(tmp.set(c.x + Math.cos(a) * d, 0.2, c.z + Math.sin(a) * d)); // determinism: view (mist)
-      }
-    }
   }
 }

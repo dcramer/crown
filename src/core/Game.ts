@@ -1,26 +1,25 @@
 import { Vec3 } from './vec';
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { TEMPO } from './tempo';
 import { Sites } from './Sites';
 import { DAY, Weather, type Phase } from './Weather';
-import { resetEntityIds, setCompactRings } from '../entities/Entity';
-import { GameRenderer } from '../render/Renderer';
+import { resetEntityIds } from '../entities/Entity';
+import type { GameRenderer, PixelCamera } from '../render/Renderer';
+import type { GameView } from '../render/GameView';
 import { GameMap, N, TILE, tc, toTile, Ground, TERRAIN_SEED } from '../world/GameMap';
 import type { MapId } from '../world/maps';
-import { PixelTerrain } from '../world/PixelTerrain';
+import type { PixelTerrain } from '../world/PixelTerrain';
 import { FogOfWar } from '../world/FogOfWar';
-import { FogTexture, fowUniforms, fogOverlay } from '../render/FogView';
-import { PPU, PixelCamera } from '../render/Renderer';
 import { Pathfinder } from '../world/Pathfinder';
 import { FlowField } from '../world/FlowField';
 import { Spatial } from './Spatial';
 import { Combat } from './Combat';
 import { Companies } from './Companies';
 import { Items } from './items';
-import { Effects } from '../fx/Effects';
+import type { Effects } from '../fx/Effects';
 import { RUSH, attackNotice, destroyed, lowSupply, researched, upgraded, workDone } from '../ui/notices';
-import { Sound, type SoundName } from '../audio/Sound';
-import { CameraRig } from './CameraRig';
+import type { Sound, SoundName } from '../audio/Sound';
+import type { CameraRig } from './CameraRig';
 import { Player } from './Player';
 import { isSeat, BUILDINGS, buildingDef, unitDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, type Side, RUINS } from './defs';
 import type { Entity } from '../entities/Entity';
@@ -38,11 +37,9 @@ import { LANTERN_GLOW, colossusAllowed, heraldHidden, lanternLit } from './Liong
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
+import { Outbox, type Presenter } from './outbox';
 import { datan2, dcos, dhypot, dsin } from './dmath';
-import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
-import { tickCorpses } from '../pixel/corpses';
-import { UnitSprites } from '../pixel/unitBatch';
-import { Shots } from '../fx/Shots';
+import type { UnitSprites } from '../pixel/unitBatch';
 
 export interface GameOptions {
   faction: Faction;
@@ -130,15 +127,22 @@ export class Game {
   /** Game seconds per real second (src/core/tempo.ts): how many fixed steps a real second runs, and how fast effects play. */
   speed = TEMPO;
   readonly opts: GameOptions;
+  /**
+   * Builds the view of a game that isn't headless: render/GameView.ts sets it (`dressGames`, from main.ts),
+   * so the sim never imports what draws it.
+   */
+  static dress: ((g: Game, host: HTMLElement) => GameView) | null = null;
+  /** The game as drawn; null when headless, and then the view's parts below are no-op stand-ins. */
+  readonly view: GameView | null;
   readonly renderer: GameRenderer;
   readonly scene: THREE.Scene;
   /** Every unit's sprite, drawn in a few instanced batches (view only). */
   readonly sprites: UnitSprites;
   readonly camera: PixelCamera;
   readonly map: GameMap;
-  readonly terrain: PixelTerrain;
-  readonly forest: PixelTerrain;
-  readonly decor: PixelTerrain;
+  readonly terrain: Presenter<PixelTerrain>;
+  readonly forest: Presenter<PixelTerrain>;
+  readonly decor: Presenter<PixelTerrain>;
   /** The fog as drawn and as the view asks it (`isVisible`). */
   readonly fog: FogOfWar;
   /**
@@ -152,8 +156,6 @@ export class Game {
   private viewAll = false;
   /** Sim time owed to single-player play: it steps by the fixed `STEP`, as many as the frame has earned. */
   private owed = 0;
-  /** The fog as drawn (null when headless). */
-  private readonly fogView: FogTexture | null;
   readonly landPath: Pathfinder;
   /** Forest walkers' paths: woods are open to them, at half again the cost of open ground. */
   readonly woodPath: Pathfinder;
@@ -170,7 +172,6 @@ export class Game {
   /** Recent flow fields by domain and goal tile, shared by every unit of a group order. */
   private flows = new Map<string, FlowField>();
   private econT = 0;
-  private compactSel = false;
   /** Villages, tribute, treasure, lairs' relics, bridges and razed sites coming back: see Sites.ts. */
   readonly sites = new Sites(this);
   /** The Rimebound's rime, chill and whiteouts (Rime.ts); idle when no side plays them. */
@@ -184,10 +185,10 @@ export class Game {
   readonly timeline = new Timeline(this);
   /** Items on champions, and on the ground where one fell (items.ts). */
   readonly items: Items;
-  readonly fx: Effects;
-  /** Every shot in flight, drawn in one batch (view only; null when headless). */
-  private readonly shots: Shots | null;
-  readonly sound = new Sound();
+  /** Effects, sound and terrain painting as the rules call them: recorded for the view to replay (outbox.ts). */
+  readonly outbox: Outbox;
+  readonly fx: Presenter<Effects>;
+  readonly sound: Presenter<Sound>;
   /**
    * Aborted when the game is disposed. Everything that hangs off a game (its HUD, input, war table,
    * renderer, tips) passes this signal to its window listeners, so a disposed game leaves nothing
@@ -229,39 +230,27 @@ export class Game {
     seedSim(this.seed);
     this.weather = new Weather(this);
     const sides = opts.sides ?? [opts.faction, opts.enemyFaction];
-    this.renderer = new GameRenderer(container, this.life.signal);
-    this.scene = this.renderer.scene;
-    this.sprites = new UnitSprites(this.scene);
-    this.camera = this.renderer.camera;
     this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed, opts.map, opts.featuresOff);
     this.fog = new FogOfWar(this.map.sightLevel);
     this.sight = opts.replay ? new FogOfWar(this.map.sightLevel) : this.fog;
-    // paint the home ground first; the rest of the realm fills in behind the fog
-    this.terrain = opts.headless ? nullPresenter<PixelTerrain>() : new PixelTerrain(this.map, this.map.starts[this.localTeam]);
-    if (!opts.headless) setCanopyTexture(this.terrain.canopyTex);
-    if (!opts.headless) setUnitLight(this.renderer.lightTex, () => 1 - this.weather.light);
-    this.terrain.renderer = this.renderer.renderer;
-    if (!opts.headless) this.scene.add(this.terrain.mesh);
+    if (!opts.headless && !Game.dress) throw new Error('a drawn game needs its view: call dressGames() (render/GameView.ts) first');
+    this.outbox = new Outbox(!opts.headless);
+    const v = (this.view = opts.headless ? null : Game.dress!(this, container));
+    this.renderer = v?.renderer ?? nullPresenter();
+    this.scene = v?.scene ?? nullPresenter();
+    this.sprites = v?.sprites ?? nullPresenter();
+    this.camera = v?.camera ?? nullPresenter();
+    this.terrain = this.outbox.presenter(2);
     this.forest = this.terrain;
     this.decor = this.terrain;
-    fowUniforms.uFowOn.value = 0;
-    this.fogView = opts.headless ? null : new FogTexture(this.fog);
-    if (this.fogView) this.scene.add(fogOverlay(this.fogView));
+    this.fx = this.outbox.presenter(0);
+    this.rig = v?.rig ?? nullPresenter();
+    this.sound = this.outbox.presenter(1);
     this.landPath = new Pathfinder((x, z) => this.map.landFree(x, z));
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
     this.companies = new Companies(this);
     this.items = new Items(this);
-    this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
-    this.shots = opts.headless ? null : new Shots(this.scene);
-    this.fx.camera = this.camera;
-    this.rig = new CameraRig(this.renderer, this.map);
-    this.fx.onLight = (x, z, r, k, s) => this.weather.addLight(x, z, r, k, s);
-    this.fx.onShake = (pos, amt) => {
-      const d = dhypot(pos.x - this.rig.focus.x, pos.z - this.rig.focus.z);
-      const k = Math.max(0, 1 - d / (this.rig.currentZoom * 1.1));
-      if (k > 0) this.rig.shake(amt * k);
-    };
     this.players = sides.map((f, i) => new Player(i as Team, f, this));
     this.rime = new Rime(this);
     this.alliance = sides.map((_, i) => opts.alliances?.[i] ?? i);
@@ -291,8 +280,6 @@ export class Game {
     if (opts.spectate && opts.online) this.fog.revealAll = true;
     opts.bots?.forEach((k, i) => k && this.players[i] && this.bots.push(makeBot(k, i as Team, this.seed)));
     for (const p of this.players) p.ai = this.ais.some((a) => a.player === p);
-    const s = this.map.starts[this.localTeam];
-    this.rig.jumpTo(tc(s.tx) + 4, tc(s.tz) - 6);
     this.fog.update(this.visionSources(this.viewTeam));
     if (this.sight !== this.fog) this.sight.update(this.visionSources(this.localTeam));
   }
@@ -886,7 +873,7 @@ export class Game {
 
   /** A faction call (wordless and procedural; there are no recorded lines). */
   speak(kind: 'select' | 'ack' | 'ready' | 'workDone' | 'attacked' | 'lowFood' | 'built', force = false, faction?: Faction) {
-    if (!this.voice || this.sound.muted) return;
+    if (!this.voice) return;
     const now = performance.now(); // determinism: view (voice throttle)
     if (!force && now - this.lastVoice < 900) return;
     this.lastVoice = now;
@@ -1189,65 +1176,9 @@ export class Game {
     this.raf = 0;
   }
 
-  private terrainView = { x0: 0, y0: 0, x1: 0, y1: 0 };
-  /** Root positions as the sim left them, while `frame` draws them snapped to the pixel grid. */
-  private unsnapped = new Float64Array(0);
-
   /** Draw one frame: the frame loop's, and the determinism check's (drawing must never move the sim). */
   frame(dt: number) {
-    // what this machine's view shows of the others' (view only: once a drawn frame, never in the sim's step)
-    for (const e of this.entities) {
-      if (e.team === this.viewTeam || e.removed) continue;
-      if (e instanceof Unit) {
-        if (!e.hidden) e.model.root.visible = this.isVisible(e);
-      } else e.model.root.visible = this.fog.isExplored((e as Building).cx, (e as Building).cz);
-    }
-    this.weather.frame(dt);
-    const vdt = this.state === 'paused' ? 0 : dt * this.speed;
-    this.fx.update(vdt);
-    tickCorpses(this.scene, vdt);
-    this.fx.view(this);
-    this.shots?.draw(this.combat.flying, this.fog);
-    // the ground in view, in tiles (the painting lies flat: its rows are the view's rows)
-    const cam = this.camera,
-      tv = this.terrainView;
-    tv.x0 = (cam.cx - cam.viewW / 2) / TILE;
-    tv.x1 = (cam.cx + cam.viewW / 2) / TILE;
-    tv.y0 = (cam.cz - cam.viewH / 2) / TILE;
-    tv.y1 = (cam.cz + cam.viewH / 2) / TILE;
-    this.terrain.update(performance.now() / 1000, tv); // determinism: view (terrain shimmer)
-    this.fogView?.refresh();
-    // crowds and the 1× view get compact selection marks instead of bracket boxes
-    const compact = this.renderer.scale <= 1 || this.selection.length > 24;
-    if (compact !== this.compactSel) {
-      this.compactSel = compact;
-      setCompactRings(compact);
-      for (const e of this.selection) e.setSelected(true);
-    }
-    this.rig.update(dt, this.state !== 'paused');
-    // land every sprite on a whole art pixel so nothing shimmers, for this render only: a shot leaves
-    // from its unit's muzzle, under the root, so the sim must find the root where it left it
-    const drawn = this.entities;
-    // units pose once per drawn frame, not once per sim step
-    for (let i = 0; i < drawn.length; i++) if (drawn[i].kind === 'unit') (drawn[i] as Unit).draw(vdt);
-    if (this.unsnapped.length < drawn.length * 3) this.unsnapped = new Float64Array(drawn.length * 6);
-    const u = this.unsnapped;
-    for (let i = 0; i < drawn.length; i++) {
-      const p = drawn[i].model.root.position;
-      u[i * 3] = p.x;
-      u[i * 3 + 1] = p.y;
-      u[i * 3 + 2] = p.z;
-      p.set(Math.round(p.x * PPU) / PPU, Math.round(p.y * PPU) / PPU, Math.round(p.z * PPU) / PPU);
-    }
-    this.renderer.updateShadow(this.rig.focus, this.rig.currentZoom);
-    this.sound.listener.x = this.rig.focus.x;
-    this.sound.listener.z = this.rig.focus.z;
-    this.sound.listener.zoom = this.rig.currentZoom;
-    this.sound.update(this, dt);
-    this.hud?.update(dt);
-    this.sprites.build(this.camera);
-    this.renderer.render(dt);
-    for (let i = 0; i < drawn.length; i++) drawn[i].model.root.position.set(u[i * 3], u[i * 3 + 1], u[i * 3 + 2]);
+    this.view?.frame(dt);
   }
 
   /** Optional observer for every unit a building finishes training (used by the balance sim). */
@@ -1262,16 +1193,13 @@ export class Game {
     this.stop();
     this.life.abort();
     this.hud = null;
-    this.sound.dispose();
-    this.renderer.renderer.dispose();
-    this.renderer.renderer.forceContextLoss();
-    this.renderer.renderer.domElement.remove();
+    this.view?.dispose();
   }
 
   simulate(seconds: number, step = 1 / 30) {
     for (let t = 0; t < seconds; t += step) {
       this.tick(step);
-      this.fx.update(step);
+      this.view?.settle(step);
     }
   }
 

@@ -4,7 +4,6 @@
  * and move, caltrops, and the tallymen's and the captain's spells.
  */
 import { Vec3 } from './vec';
-import * as THREE from 'three';
 import { NEUTRAL, TRIBUTE, buildingDef, isSeat, unitDef, type BuildingKey, type SpellKey, type Team } from './defs';
 import type { Game } from './Game';
 import { Building, type QueueItem } from '../entities/Building';
@@ -12,7 +11,6 @@ import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { TILE, tc, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
-import { rankPips, caltropsMesh } from '../pixel/companies';
 import { Nell } from './Nell';
 import { announce } from './announce';
 import { ITEMS, type ItemKey } from './items';
@@ -59,7 +57,6 @@ interface Field {
   tz: number;
   team: Team;
   until: number;
-  mesh: THREE.Object3D | null;
 }
 
 /** Does this belong to a Free Company? By its side, not its make: a lairbreaker another people hires earns no bounty or shares. */
@@ -76,7 +73,8 @@ export class Companies {
   private marks = new Map<Entity, number>();
   /** Captain Nell's Double Pay, per side. */
   private doublePay = new Map<Team, { until: number; captain: Unit }>();
-  private fields: Field[] = [];
+  /** Caltrops on the ground (drawn by render/Props.ts). */
+  readonly fields: Field[] = [];
   /** The Second Bridge Company on the road, and when each side last called it. */
   private road: { team: Team; at: number; ex: number; ez: number; x: number; z: number }[] = [];
   private called = new Map<Team, number>();
@@ -143,12 +141,6 @@ export class Companies {
     const max = Math.round(u.def.hp * RANKS[rank].mul);
     u.hp = Math.min(max, u.hp + max - u.maxHp);
     u.maxHp = max;
-    if (this.g.opts.headless) return;
-    const old = u.model.root.getObjectByName('pips');
-    if (old) u.model.root.remove(old);
-    const pips = rankPips(rank, u.model.height);
-    pips.name = 'pips';
-    u.model.root.add(pips);
     if (u.team === this.g.localTeam && rank < GOLD_RANK) this.g.notify(u.team as Team, `${u.name} made ${RANKS[rank].name} rank`, 'good');
   }
 
@@ -329,13 +321,7 @@ export class Companies {
       case 'caltrops': {
         if (p.gold < SPELL.caltropsCost) return no('Not enough gold for caltrops');
         p.gold -= SPELL.caltropsCost;
-        const f: Field = { tx: toTile(x), tz: toTile(z), team, until: g.time + SPELL.caltropsFor, mesh: null };
-        if (!g.opts.headless) {
-          f.mesh = caltropsMesh();
-          f.mesh.position.set(tc(f.tx), g.map.heightAt(tc(f.tx), tc(f.tz)) + 0.04, tc(f.tz));
-          g.scene.add(f.mesh);
-        }
-        this.fields.push(f);
+        this.fields.push({ tx: toTile(x), tz: toTile(z), team, until: g.time + SPELL.caltropsFor });
         return true;
       }
       default:
@@ -501,7 +487,6 @@ export class Companies {
     for (let i = this.fields.length - 1; i >= 0; i--) {
       const f = this.fields[i];
       if (f.until > g.time) continue;
-      if (f.mesh) g.scene.remove(f.mesh);
       this.fields.splice(i, 1);
     }
   }

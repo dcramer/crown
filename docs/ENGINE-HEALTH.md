@@ -117,3 +117,35 @@ neutral world), production (cost, time, the queue cap, refunds, what a building 
 research and upgrades, build placement and the build rules, fog and per-side sight (allies share it, a third side's
 doesn't count), veins draining, collapsing and coming back, victory and defeat (alliances, surrender, three sides),
 `stateHash` stability, replays re-playing to the same hash, and land reachability following the ground (bridges, stairs, tides).
+
+## Sim and view
+
+The sim is meant to run with no graphics at all. `npm run sim:boundary` (tools/sim-boundary.mjs) fails any sim file
+(`src/core`, `src/entities`, `src/ai`, `src/world` other than the terrain painter) that imports `three` or anything under
+`src/pixel`, `src/render`, `src/fx`, `src/audio` or `src/ui`. Type-only imports are allowed. Today's offenders are on
+an allowlist that can only shrink.
+
+- **Positions** are `core/vec.ts`'s `Vec3`, not `THREE.Vector3`. Its methods do the same float operations in the same
+  order, so the hash didn't move. The view takes any `{x, y, z}`.
+- **The view** is `render/GameView.ts`: the renderer, scene, camera, painted terrain, drawn fog, effects, shots, sky
+  (`render/Sky.ts`, Weather's drawing half), camera rig and audio. `Game` builds none of it. A drawing page calls
+  `dressGames()` once (main.ts). A headless game has no view, and its `renderer`, `scene`, `sprites`, `camera` and `rig`
+  are no-op stand-ins.
+- **Presentation calls** from rules (`g.fx.*`, `g.sound.*`, `g.terrain.*`) are recorded by `core/outbox.ts` and
+  replayed by the view before it draws.
+  - Positions are copied when a call is made.
+  - Headless records nothing.
+  - A replay's catch-up switches recording off.
+  - Nothing is returned, so no rule can read the view back.
+- **Things on the ground** are plain records in the rules: Combat's runes, Companies' caltrops, items lying where they
+  fell, and Rime's crust and clouds. `render/Props.ts` matches meshes to those records each frame, and puts rank pips
+  on Free Company soldiers.
+
+Left to move (the allowlist):
+
+- **Entities still own their models.** `Unit`/`Building` build a model through `pixel/sprites`, rings are Three.js
+  objects on `Entity`, and the sim toggles `model.root.visible` and reads `model.height` for effect positions.
+  - The next step is an EntityView the GameView makes per entity when it draws.
+  - Visibility would become sim state (`hidden`, garrisoned, loaded) that the view reads.
+  - Selection rings would live in the view.
+- **Notice text** (`ui/notices`) is picked in rules code, with `Math.random`, but only for the HUD.
