@@ -142,7 +142,7 @@ test('the sidebar builds at the Yurt and places within reach of another Gnash bu
   assert.equal(s.issue(G, { k: 'place', tx: near.tx, tz: near.tz }), null);
   const drum = s.buildings(G, 'farm')[0];
   assert.ok(drum?.built && drum.hp === drum.maxHp);
-  assert.equal(g.gnash.slot[G], null);
+  assert.equal(g.gnash.slots[G].length, 0);
   s.dispose();
 });
 
@@ -431,5 +431,31 @@ test('the Rocket Shoulder breaks armour from five tiles: it shells a farm from b
   assert.ok(farm.distTo(rocket.pos.x, rocket.pos.z) > 4 * TILE, 'it fires from where it stands, past the shared reach');
   // piercing goes through armour: basic 3 against armour 20 alone would do the floor of 1 a blow
   assert.ok(hp0 - farm.hp >= 3 * 5, `three or four blows of 5–10 land (lost ${hp0 - farm.hp})`);
+  s.dispose();
+});
+
+test('each standing Yurt is a sidebar slot: a second builds a second building at once, and the Lookout is on the sidebar', () => {
+  const s = scenario();
+  const g = s.game,
+    p = s.player(G);
+  p.gold = 9000;
+  p.oil = 2000;
+  const hall = s.buildings(G, 'hall')[0];
+  assert.equal(g.gnash.yurts(G), 1);
+  assert.equal(s.issue(G, { k: 'yurt', b: hall.id, key: 'farm' }), null);
+  assert.match(s.issue(G, { k: 'yurt', b: hall.id, key: 'tower' }) ?? '', /The Yurt is busy/);
+  // a second Yurt (as a Yak unfolds into one): a second slot
+  const at = s.clearing(4, 4, hall.cx + 12 * TILE, hall.cz);
+  s.building('hall', G, at.tx, at.tz);
+  assert.equal(g.gnash.yurts(G), 2);
+  assert.equal(s.issue(G, { k: 'yurt', b: hall.id, key: 'tower' }), null, 'the Lookout, bought at once');
+  assert.match(s.issue(G, { k: 'yurt', b: hall.id, key: 'barracks' }) ?? '', /Every Yurt is busy/);
+  s.until(() => g.gnash.isReady(G, 'farm') && g.gnash.isReady(G, 'tower'), Math.max(buildingDef('horn', 'farm').time, buildingDef('horn', 'tower').time) + 2, 'both built side by side');
+  // either goes down by name, whichever is first
+  const spot = s.site(G, 'tower', hall.cx - 6 * TILE, hall.cz);
+  assert.equal(s.issue(G, { k: 'place', tx: spot.tx, tz: spot.tz, key: 'tower' }), null);
+  const lookout = s.buildings(G, 'tower')[0];
+  assert.ok(lookout?.built && lookout.def.detector, 'a Lookout stands, and it detects');
+  assert.deepEqual(g.gnash.slots[G].map((x) => x.key), ['farm']);
   s.dispose();
 });

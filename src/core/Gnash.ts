@@ -71,6 +71,8 @@ export const GNASH = {
   charge: 1.2,
   /** A powered Raven Tower (and the Temple above it) sees this many tiles farther. */
   radar: 10,
+  /** The most Yurts the AI unfolds to build faster when it banks (each standing Yurt is a sidebar slot). */
+  yurtsWanted: 4,
 };
 
 /** A sidebar item: bought, building, then waiting to be placed. */
@@ -122,8 +124,8 @@ export class Gnash {
   version = 0;
   /** Each side's power: made and drawn. */
   readonly power: { made: number; used: number }[];
-  /** Each side's sidebar. */
-  readonly slot: (Slot | null)[];
+  /** Each side's sidebar: what its Yurts are building, one thing to a standing Yurt (C&C 3's queue a yard). */
+  readonly slots: Slot[][];
   /** When each side's Prophet fell (-1: standing, or never raised). */
   private rukFell: number[];
   /** Gold hauled in over the last stretch, and its rate (for the income shown and the AI). */
@@ -141,7 +143,7 @@ export class Gnash {
   constructor(private game: Game) {
     this.active = game.players.some((p) => p.faction === 'horn');
     this.power = game.players.map(() => ({ made: 0, used: 0 }));
-    this.slot = game.players.map(() => null);
+    this.slots = game.players.map(() => []);
     this.rukFell = game.players.map(() => -1);
     this.hauled = game.players.map(() => 0);
     this.haulRate = game.players.map(() => 0);
@@ -468,14 +470,26 @@ export class Gnash {
     return this.game.players[team].buildings.find((b) => !b.dead && b.built && isSeat(b.key) && b.faction === 'horn' && b.packAt < 0) ?? null;
   }
 
+  /** How many things the sidebar builds at once: one for each standing Yurt. */
+  yurts(team: Team) {
+    let n = 0;
+    for (const b of this.game.players[team].buildings) if (!b.dead && b.built && isSeat(b.key) && b.faction === 'horn' && b.packAt < 0) n++;
+    return n;
+  }
+
+  /** Has the sidebar a Yurt free to start something? */
+  free(team: Team) {
+    return this.slots[team].length < this.yurts(team);
+  }
+
   /** Why `buy` would refuse, or null. */
   buyError(team: Team, key: BuildingKey): string | null {
     const p = this.game.players[team];
     if (p.faction !== 'horn') return 'Only the Gnash build from a Yurt';
     const m = BUILD_MENU.horn;
     if (key === 'mineworks' || (!m.basic.includes(key) && !m.advanced.includes(key))) return 'Not on the sidebar';
-    if (this.slot[team]) return 'The Yurt is busy';
     if (!this.seat(team)) return 'No Construction Yurt stands';
+    if (!this.free(team)) return this.yurts(team) > 1 ? 'Every Yurt is busy' : 'The Yurt is busy';
     const d = buildingDef('horn', key);
     if (!p.meets(d.requires)) return 'Requirements not met';
     const lack = p.lacking(d.cost);
@@ -483,27 +497,45 @@ export class Gnash {
     return null;
   }
 
-  /** Start a building at the seat (the `yurt` command), or cancel what's there for a refund (no key). */
+  /** Start a building at a free Yurt (the `yurt` command), or cancel for a full refund (no key): the newest still building, else the newest. */
   buy(team: Team, key?: BuildingKey): string | null {
     const p = this.game.players[team];
+    const list = this.slots[team];
     if (!key) {
-      const s = this.slot[team];
-      if (s) p.refund(s.cost);
-      this.slot[team] = null;
+      let i = list.length - 1;
+      while (i >= 0 && list[i].progress >= 1) i--;
+      if (i < 0) i = list.length - 1;
+      if (i >= 0) p.refund(list.splice(i, 1)[0].cost);
       return null;
     }
     const err = this.buyError(team, key);
     if (err) return err;
     const cost = buildingDef('horn', key).cost;
     p.spend(cost);
-    this.slot[team] = { key, progress: 0, cost };
+    list.push({ key, progress: 0, cost });
     return null;
   }
 
-  /** The sidebar's finished building, waiting to be placed. */
+  /** Sell a finished building back unplaced, for a full refund (the AI's, when it finds no place for it). */
+  sell(team: Team, key: BuildingKey) {
+    const list = this.slots[team];
+    const i = list.findIndex((s) => s.key === key && s.progress >= 1);
+    if (i >= 0) this.game.players[team].refund(list.splice(i, 1)[0].cost);
+  }
+
+  /** The sidebar's first finished building, waiting to be placed. */
   ready(team: Team): BuildingKey | null {
-    const s = this.slot[team];
-    return s && s.progress >= 1 ? s.key : null;
+    return this.slots[team].find((s) => s.progress >= 1)?.key ?? null;
+  }
+
+  /** Is one of these finished, waiting to be placed? */
+  isReady(team: Team, key: BuildingKey) {
+    return this.slots[team].some((s) => s.key === key && s.progress >= 1);
+  }
+
+  /** Is one of these on the sidebar, finished or not? */
+  holdsKey(team: Team, key: BuildingKey) {
+    return this.slots[team].filter((s) => s.key === key).length;
   }
 
   /**
@@ -523,21 +555,21 @@ export class Gnash {
     return false;
   }
 
-  /** Why `place` would refuse, or null. */
-  placeError(team: Team, tx: number, tz: number): string | null {
-    const key = this.ready(team);
+  /** Why `place` would refuse, or null (`key`: which finished building; default the first). */
+  placeError(team: Team, tx: number, tz: number, want?: BuildingKey): string | null {
+    const key = want && this.isReady(team, want) ? want : want ? null : this.ready(team);
     if (!key) return 'Nothing is ready to place';
     if (!this.game.canPlace(team, key, tx, tz)) return 'Cannot build there';
     if (!this.inReach(team, key, tx, tz)) return `Too far: within ${GNASH.reach} tiles of another of your buildings`;
     return null;
   }
 
-  /** Put the sidebar's finished building down whole (the `place` command). */
-  place(team: Team, tx: number, tz: number): string | null {
-    const err = this.placeError(team, tx, tz);
+  /** Put a finished building down whole (the `place` command; `key` picks which, default the first finished). */
+  place(team: Team, tx: number, tz: number, want?: BuildingKey): string | null {
+    const err = this.placeError(team, tx, tz, want);
     if (err) return err;
-    const key = this.slot[team]!.key;
-    this.slot[team] = null;
+    const list = this.slots[team];
+    const key = list.splice(list.findIndex((s) => s.progress >= 1 && (!want || s.key === want)), 1)[0].key;
     const b = this.game.startConstruction(key, team, tx, tz);
     b.progress = 1;
     b.finish();
@@ -549,23 +581,29 @@ export class Gnash {
   private tickSidebar(dt: number) {
     const g = this.game;
     for (const p of g.players) {
-      const s = this.slot[p.team];
-      if (!s || s.progress >= 1 || !this.seat(p.team)) continue;
-      s.progress = Math.min(1, s.progress + (dt / buildingDef('horn', s.key).time) * (this.short(p.team) ? GNASH.short : 1));
-      if (s.progress < 1) continue;
-      // a new seat rolls out of the Yurt as a Mobile Construction Yak
-      if (s.key === 'hall') {
-        const seat = this.seat(p.team)!;
-        const spot = g.freeTileNear(seat, 'land', seat.pos);
-        if (!spot) {
-          s.progress = 0.99;
-          continue;
-        }
-        this.slot[p.team] = null;
-        g.companies.wagon(seat.team as Team, 'horn', 'hall', spot.x, spot.z);
-        g.notify(p.team, 'A Mobile Construction Yak rolls out', 'good');
-      } else g.notify(p.team, `${BUILDING_NAMES.horn[s.key]} ready to place`, 'good');
-      if (p.team === g.localTeam) g.sound.play('ready');
+      const list = this.slots[p.team];
+      if (!list.length) continue;
+      // one thing to a standing Yurt: with Yurts lost, what's beyond them waits
+      const n = this.yurts(p.team);
+      for (let i = 0; i < list.length && i < n; i++) {
+        const s = list[i];
+        if (s.progress >= 1) continue;
+        s.progress = Math.min(1, s.progress + (dt / buildingDef('horn', s.key).time) * (this.short(p.team) ? GNASH.short : 1));
+        if (s.progress < 1) continue;
+        // a new seat rolls out of the Yurt as a Mobile Construction Yak
+        if (s.key === 'hall') {
+          const seat = this.seat(p.team)!;
+          const spot = g.freeTileNear(seat, 'land', seat.pos);
+          if (!spot) {
+            s.progress = 0.99;
+            continue;
+          }
+          list.splice(i--, 1);
+          g.companies.wagon(seat.team as Team, 'horn', 'hall', spot.x, spot.z);
+          g.notify(p.team, 'A Mobile Construction Yak rolls out', 'good');
+        } else g.notify(p.team, `${BUILDING_NAMES.horn[s.key]} ready to place`, 'good');
+        if (p.team === g.localTeam) g.sound.play('ready');
+      }
     }
   }
 
@@ -737,10 +775,12 @@ export class Gnash {
       for (const t of f.tiles) total += this.crystal[t];
     }
     mix(Math.round(total * 64));
-    for (let i = 0; i < this.slot.length; i++) {
-      const s = this.slot[i];
-      if (s) for (let c = 0; c < s.key.length; c++) mix(s.key.charCodeAt(c));
-      mix(s ? Math.round(s.progress * 1e6) : -1);
+    for (let i = 0; i < this.slots.length; i++) {
+      mix(this.slots[i].length);
+      for (const s of this.slots[i]) {
+        for (let c = 0; c < s.key.length; c++) mix(s.key.charCodeAt(c));
+        mix(Math.round(s.progress * 1e6));
+      }
       mix(this.power[i].made * 1000 + this.power[i].used);
       mix(this.rukFell[i] < 0 ? -1 : Math.round(this.rukFell[i] * 30));
     }
@@ -761,6 +801,9 @@ export function boarStrikes(u: Unit) {
 /** Can this side's seat pack into a Mobile Construction Yak? */
 export const yurt = (b: Building) => b.faction === 'horn' && b.team !== NEUTRAL && isSeat(b.key);
 
+/** AI sides that have seen a foe that hides near their buildings (a Lookout is due). */
+const sawHidden = new WeakSet<Player>();
+
 /** When each AI side's sidebar item came ready (the AI's own bookkeeping). */
 const readySince = new WeakMap<Player, number>();
 
@@ -778,23 +821,22 @@ const yakOf = (g: Game, p: Player) => p.units.find((u) => !u.dead && u.key === '
  */
 export function gnashBuild(g: Game, p: Player, key: BuildingKey, spot: [number, number]): boolean {
   const gn = g.gnash;
-  // the shared plans ask for a watchtower; the Gnash's is the Coil
+  // the shared plans ask for a watchtower meaning a defence: the Gnash's is the Coil (the Lookout, their detector,
+  // is gnashThink's to raise when a foe that hides shows up)
   if (key === 'tower') key = 'cannontower';
   if (key === 'hall') {
     const yak = yakOf(g, p);
     if (yak) return !g.apply(p.team, { k: 'unpack', u: [yak.id], tx: spot[0], tz: spot[1] });
     if (p.units.some((u) => !u.dead && u.key === 'camp')) return true;
   }
-  const ready = gn.ready(p.team);
-  if (ready === key) {
+  if (gn.isReady(p.team, key)) {
     const d = buildingDef('horn', key);
-    const at = gn.placeError(p.team, spot[0], spot[1]) ? gn.spotNear(p.team, key, tc(spot[0]) + (d.size * TILE) / 2, tc(spot[1]) + (d.size * TILE) / 2, 10) : spot;
-    return !!at && !gn.place(p.team, at[0], at[1]);
+    const at = gn.placeError(p.team, spot[0], spot[1], key) ? gn.spotNear(p.team, key, tc(spot[0]) + (d.size * TILE) / 2, tc(spot[1]) + (d.size * TILE) / 2, 10) : spot;
+    return !!at && !gn.place(p.team, at[0], at[1], key);
   }
-  // already building at the Yurt: under way (the cost was paid when it was bought), so the plan doesn't ask again
-  const slot = gn.slot[p.team];
-  if (ready || slot) return !ready && slot?.key === key;
-  return !gn.buy(p.team, key);
+  // already building at a Yurt: under way (the cost was paid when it was bought), so the plan doesn't ask again
+  if (gn.holdsKey(p.team, key)) return true;
+  return gn.free(p.team) && !gn.buy(p.team, key);
 }
 
 /**
@@ -836,6 +878,20 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, p
     const at = gn.spotNear(team, 'hall', far.cx, far.cz, 10, true);
     if (at) g.apply(team, { k: 'unpack', u: [yak.id], tx: at[0], tz: at[1] });
   }
+  // gold banking, or an army capped while the Drums wait their turn: another Yurt is another slot, so the spare Yak
+  // sets up by the seat (and the sidebar buys the next spare)
+  const yurts = gn.yurts(team);
+  const rich = yurts < GNASH.yurtsWanted && (canSpend({ gold: 2500, oil: 0 }) || (p.foodCap < 200 && p.foodUsed >= p.foodCap - 1 && canSpend({ gold: 1000, oil: 0 })));
+  if (rich && !far && yak) {
+    const at = gn.spotNear(team, 'hall', seat.cx, seat.cz, 14, true);
+    if (at) g.apply(team, { k: 'unpack', u: [yak.id], tx: at[0], tz: at[1] });
+  }
+  // a foe that hides has come near: a Lookout (the one Gnash detector) goes by the seat
+  if (!sawHidden.has(p))
+    for (const t of g.foes(team))
+      for (const u of g.players[t].units)
+        if (u.concealed && p.buildings.some((b) => !b.dead && b.distTo(u.pos.x, u.pos.z) < 20 * TILE)) sawHidden.add(p);
+  const lookout = p.buildings.some((b) => !b.dead && b.key === 'tower' && b.faction === 'horn') || gn.holdsKey(team, 'tower') > 0;
   // the ready one goes down at once: a Refinery by the blossom that lacks one, a well on the nearest free stone,
   // anything else by the seat; one that finds no place in half a minute is sold back, so the Yurt never stands blocked
   const ready = gn.ready(team);
@@ -849,16 +905,17 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, p
       const k = foe ? 10 * TILE / (dhypot(foe.cx - seat.cx, foe.cz - seat.cz) || 1) : 0;
       const by = ready === 'refinery' && lonely.length ? (lonely.find((b) => b !== far) ?? lonely[0]) : ready === 'guardtower' && foe ? { cx: seat.cx + (foe.cx - seat.cx) * k, cz: seat.cz + (foe.cz - seat.cz) * k } : seat;
       const at = gn.spotNear(team, ready, by.cx, by.cz, 14) ?? (by !== seat ? gn.spotNear(team, ready, seat.cx, seat.cz, 14) : null);
-      if (at && !gn.place(team, at[0], at[1])) readySince.delete(p);
+      if (at && !gn.place(team, at[0], at[1], ready)) readySince.delete(p);
     } else if (place === 'ley') {
       const stone = nearestStone(g, team, seat);
-      if (stone && !gn.place(team, stone.tx, stone.tz)) readySince.delete(p);
+      if (stone && !gn.place(team, stone.tx, stone.tz, ready)) readySince.delete(p);
     }
-    if (g.time - since > 30) {
-      gn.buy(team);
+    if (readySince.has(p) && g.time - since > 30) {
+      gn.sell(team, ready);
       readySince.delete(p);
     }
-  } else if (!gn.slot[team]) {
+  }
+  if (gn.free(team)) {
     const pw = gn.power[team];
     // power first (short, everything runs at half speed), and supply (the core's farm waits behind this slot, and a
     // capped army banks what it can't train: the Drum is both); a well for Drudges with nothing to do (no mine to crew,
@@ -867,10 +924,14 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, p
     // ahead of a Refinery that would only bank more (gold the plan holds back, for a tier or the Prophet, is left alone)
     const hands = p.buildings.filter((b) => !b.dead && b.key === 'barracks').length;
     const seats = p.buildings.filter((b) => !b.dead && isSeat(b.key)).length;
+    // what the other Yurts are already building counts: a Drum on the way is power and supply on the way
+    const drums = gn.holdsKey(team, 'farm');
     let idle = 0;
     for (const u of p.units) if (!u.dead && u.isWorker && !u.hidden && u.order.type === 'idle') idle++;
     const want: BuildingKey | null =
-      pw.made - pw.used < 4 || (p.foodCap < 200 && p.foodCap - p.foodUsed < 4 + hands * 4) ? 'farm'
+      pw.made + drums * GNASH.power.drum - pw.used < 4 || (p.foodCap < 200 && p.foodCap + drums * buildingDef('horn', 'farm').food! - p.foodUsed < 4 + hands * 4) ? 'farm'
+      : sawHidden.has(p) && !lookout ? 'tower'
+      : rich && !yaks && seats < GNASH.yurtsWanted ? 'hall'
       : idle >= 2 && nearestStone(g, team, seat) ? 'leywell'
       : far && !yaks && seats < 4 ? 'hall'
       : hands >= 2 && !coil ? 'cannontower'
@@ -884,7 +945,8 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, p
     // is open to buy: then the errand waits for gold to spare, and leaves the Yurt to the plan (or the tech starves)
     const saved = !!want && !planWaits && want !== 'farm' && want !== 'leywell' && want !== 'barracks';
     // (held only while gold is what's lacking: a want blocked by aether or a requirement holds nothing back)
-    const err = want && gn.buyError(team, want);
+    // (one of a kind at a time on the sidebar, but Drums, which count what's on the way above)
+    const err = want && (want !== 'farm' && gn.holdsKey(team, want) ? 'Already building' : gn.buyError(team, want));
     owed.set(p, saved && (!err || err === 'Not enough gold') ? buildingDef('horn', want!).cost.gold : 0);
     if (want && !err && (want === 'farm' || (saved ? p.canAfford(buildingDef('horn', want).cost) : (want === 'leywell' || !planWaits) && canSpend(buildingDef('horn', want).cost)))) {
       gn.buy(team, want);

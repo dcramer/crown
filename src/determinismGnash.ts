@@ -34,6 +34,9 @@ export const gnashStage = {
     // an Obelisk draws more than the seat makes: the side starts short
     const ob = spot(g, G, 'guardtower', hall.tx - 4, hall.tz + 6);
     if (ob) g.spawnBuilding('guardtower', G, 'horn', ob[0], ob[1], true);
+    // a second Yurt: a second sidebar slot
+    const y2 = spot(g, G, 'hall', hall.tx + 8, hall.tz + 8);
+    if (y2) g.spawnBuilding('hall', G, 'horn', y2[0], y2[1], true);
     // the Prophet, a Stealth Boar and a few Conscripts by the seat
     g.spawnUnit('oldtusk', G, 'horn', hall.cx + 8, hall.cz + 2);
     p.researched.add('paladin');
@@ -56,10 +59,12 @@ export const gnashStage = {
     if (f === 400) g.apply(1, moveCmd(g.players[1].units.filter((u) => !u.dead && !u.isWorker), hall.cx, hall.cz, 'attackMove'));
     // the sidebar: a Drum to light the Obelisk (built at half speed while short)
     if (f === 60) g.apply(G, { k: 'yurt', b: hall.id, key: 'farm' });
+    // and the Lookout beside it at the second Yurt, to see the Stealth Boar's kind
+    if (f === 61) g.apply(G, { k: 'yurt', b: hall.id, key: 'tower' });
     const ready = g.gnash.ready(G);
     if (ready && f % 30 === 0) {
       const at = spot(g, G, ready, hall.tx + 2, hall.tz + 2, (x, z) => g.gnash.inReach(G, ready, x, z));
-      if (at) g.apply(G, { k: 'place', tx: at[0], tz: at[1] });
+      if (at) g.apply(G, { k: 'place', tx: at[0], tz: at[1], key: ready });
     }
     // the refinery researches Bitter Blood (at half speed while short)
     const refinery = own(g, 'refinery');

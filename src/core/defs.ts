@@ -640,8 +640,9 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
     castle: { trains: ['worker', 'oldtusk'] },
     mineworks: { cost: C(300), time: 12, hp: 500, yields: undefined, crew: undefined, crewYield: undefined },
     refinery: { size: 3, hp: 900, cost: C(1400), time: 40 * T, sight: 4, requires: [], trains: ['hogvester'], researches: ['bitterblood'], placement: 'land' },
-    // the Lookout sees what hides (the Coil and the Obelisk don't)
-    tower: { detector: true },
+    // the Lookout, the guard post: the Gnash's one detector, off the sidebar whole (the Coil and the Obelisk are bought
+    // whole too, so it upgrades to neither), and blind while the drums are short
+    tower: { detector: true, upgradesTo: [] },
     // the Tusla Coil and the Obelisk of Night go up whole from the sidebar, and draw power
     cannontower: { cost: C(1500, 0, 50), time: 40 * T, requires: ['barracks'], buildable: true, weapon: W(12, 10, 6, 2.2, 'none', false, undefined, 'ley') },
     guardtower: { cost: C(1600, 0, 100), time: 45 * T, sight: 10, requires: ['keep'], buildable: true, weapon: W(60, 20, 8, 3.5, 'bolt', false, undefined, 'ley') },
@@ -743,7 +744,7 @@ export function walksWoods(f: Make, k: UnitKey) {
 export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: BuildingKey[] }> = {
   // (eight a card at most: the ninth slot is Cancel, and a ninth basic building, the wall, never showed)
   crown: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'workshop', 'chapel', 'fortress', 'wonder'] },
-  horn: { basic: ['mineworks', 'farm', 'refinery', 'barracks', 'mill', 'smith', 'leywell', 'cannontower', 'guardtower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel'] },
+  horn: { basic: ['mineworks', 'farm', 'refinery', 'barracks', 'mill', 'smith', 'leywell', 'tower', 'cannontower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'guardtower'] },
   // no workshop: the Night Owl comes from the Ancient of Wynd
   wild: { basic: ['mineworks', 'leywell', 'farm', 'barracks', 'mill', 'smith', 'tower'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'chapel', 'wall'] },
   // the Supreme Council: the Ward Generator and the Galvanic Colossus came over from the Lionguard (docs/factions/wellwrought.md)
