@@ -168,8 +168,8 @@ The only levelling champion in the game: the company's soldiers earn chevrons, a
   - Reinforcements are held while it saves for a tier or a tent.
 - **Contracts:** Siege against the Empire or behind three towers, Riders against the Council or the Rimeswarm, and Lairbreaker otherwise.
 - **Usage counters** (`Company.USE`, plus `nell.fielded` in `Companies.ts`) hold it to every mechanic.
-  - drakes.strafed and brood.hired are measured with no floor. Drakes are castle-tier and come late, and the brood comes only with Lairbreaker.
-  - bridge.called has a floor of 0.3 a game, since Lairbreaker is the Contract in about half the matchups.
+  - drakes.strafed is judged only in games of 30 minutes or more (floor 0.1), as colossus.laid is: drakes are Counting House tier and come late. Once a drake is out, the AI sends it at the nearest foe foot within 40 tiles.
+  - bridge.called (floor 0.3) and brood.hired (floor 0.5, three a call-in) count only when Lairbreaker is the Contract, which is about half the matchups.
 
 ## Measures
 

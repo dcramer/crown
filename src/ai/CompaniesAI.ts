@@ -136,6 +136,8 @@ export class CompaniesPlan extends Plan {
   /** Camp wagons, and squads on stake duty or gone home to refill (asked as each soldier is enlisted). */
   override owns(u: Unit) {
     if (u.key === 'camp' || u.key === 'scout') return true;
+    // a Hired Drake is the plan's own while it strafes foot
+    if (u.key === 'air') return u.order.type === 'attack' && u.order.target instanceof Unit && !u.order.target.dead;
     // a Petardier marches with the army, and is the plan's own once it goes for a building
     if (u.key === 'sapper') return (u.order.type === 'attack' && u.order.target instanceof Building) || this.co.retreating(u);
     const sq = this.co.squadOf(u);
@@ -183,6 +185,7 @@ export class CompaniesPlan extends Plan {
     this.barrage();
     this.reinforcing();
     this.petardiers();
+    this.drakes();
     this.balloon(hall);
   }
 
@@ -505,6 +508,27 @@ export class CompaniesPlan extends Plan {
             mark = b;
           }
         }
+      if (mark) u.command({ type: 'attack', target: mark });
+    }
+  }
+
+  /** Each Hired Drake strafes the nearest foe foot within 40 tiles: its blows keep their heads down. */
+  private drakes() {
+    const p = this.p;
+    for (const u of p.units) {
+      if (u.dead || u.key !== 'air') continue;
+      const o = u.order;
+      if (o.type === 'attack' && o.target instanceof Unit && !o.target.dead) continue;
+      let mark: Unit | null = null,
+        bd = 40 * TILE;
+      for (const e of this.foeUnits()) {
+        if (e.hidden || e.domain !== 'land' || e.def.hero || e.def.monster || e.def.radius > 0.5) continue;
+        const d = dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z);
+        if (d < bd) {
+          bd = d;
+          mark = e;
+        }
+      }
       if (mark) u.command({ type: 'attack', target: mark });
     }
   }
