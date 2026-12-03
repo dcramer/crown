@@ -567,6 +567,15 @@ the armies; `--base` also shoots the local base after a four-minute AI start. Be
 | 4 | The Council's wrought show their side only in a few chest-plate pixels; the Mangoose's plate is 6×4 on a thin runner | `councilUnits.ts` | Fixed, round 2 |
 | 5 | The title's live battle fights with only three of the six peoples (a stale "the newer three borrow art" note) | `ui/titleBattle.ts` | Fixed, round 2 |
 | 6 | Firelight by day steps in eighths with an ordered dither: a hard warm checker round every burning roof on snow and sand | `Renderer.ts` | Fixed, round 2 |
+| 7 | Team colour is a garnish, not a mass: a 2–4px sash and the foot ring, 2–10% of a sprite, so armies read as beige people | every people's unit art | Fixed, round 3 (13–24% on most units) |
+| 8 | Roles inside a people share one silhouette (Empire archer and footman, Company hats and coats, Elm pillars, Gnash lumps) | every people's unit art | Fixed, round 3 |
+| 9 | Magic light pools flood their yards: the Gnash's acid green, the Rime throats' violet | `lighting.ts` `lightOf` | Fixed, round 3 |
+| 10 | Cinderwaste yards and roads are cool grey slabs; the Hearth's cinder is pastel salmon | `terrainPalette.ts` | Fixed, round 3 |
+| 11 | The Rime crust is a perfect pale disc round the hall at 1× | `render/RimeOverlay.ts` | Fixed, round 3 |
+| 12 | The Company's in-cover mark is a white map pin over the squad | `companyMarks.ts` `cover()` | Fixed, round 3 |
+| 13 | At night the ink outline is lifted to a grey-brown no darker than the ground: sprites look flat, pasted on | `unitBatch.ts` night lift | Fixed, round 3 |
+| 14 | A rectangle of fresh ice at 1× on the Long Ice | the mere's freeze repaint (`Shifts`), chunk by chunk | Not a fault in play: it wipes in within a second; the capture's time jumps outran the painter (`director.mjs` now lets it catch up) |
+| 15 | The Council's struck-through bolt over a building off the grid | `ui/PowerOverlay.ts` | Kept: a status mark like C&C's power-off icon, shown only because the capture spawns Council buildings off the grid |
 
 ### Round 1: the ground
 
@@ -595,3 +604,44 @@ the armies; `--base` also shoots the local base after a four-minute AI start. Be
 
 ![Council before/after](art/production/director/r2-council/winter-well-horn-3x-2.png)
 ![Mangoose after](art/production/director/r2-council/mangoose-after-5x.png)
+
+### Round 3: every people's colours and roles, light, ash and cinder
+
+Five agents, one people each (the Council had its turn in round 2), raised the team colour to a mass on planes the
+camera sees from all three views, and gave each role a signature outline; heights and frames are unchanged.
+
+- **The Empire:** gambesons, tabards, surcoats and hoods in the team colour; caparisons that grow with each Age; the
+  quiver moved to the hip (its fletching beside the head made the archer the footman's twin); the crossbowman's back
+  pavise; a team counterweight and banner on the trebuchet. 2–14% to 13–22%.
+- **The Company:** a three-pixel sash, a dyed sleeve on the weapon arm, team hat covers; the handgun dark gunmetal
+  and two pixels wide (bright, it read as a sword); a pavise carried in front; painted mantlets; closed saddle cloths.
+  The in-cover mark is a small muted heater shield, not a white map pin. 3–8% to 12–19%.
+- **The Gnash:** faces wider and lit, tusks past the jaw; per-role headgear (horned helm, goggled cap, team hood,
+  head-wrap); team shields, pelts, tubes and kegs; flank hides on the boars. 0–17% to 9–30%.
+- **The Night Elms:** three roles apart at 1×: the Sentinel's team hood and deep D of a bow, the Clause's leaf mantle and
+  raised talon staff, the Talion's team A-line robe and feather fan; pale wood, bone and silver a step darker so the
+  brightest pixels are accents at night. 3–10% to 12–27%.
+- **The Rimeswarm:** the beasts' carapace is graphite (`HIDE`), its back the team's paint with a pale lit edge and dark
+  seams, crests deep at the root; violet only in eyes, throats and cores; flat steps, no dither, so a melee at night is
+  shapes, not a checker. 2–9% to 12–24%.
+
+The world:
+
+- **Light from magic** is half way to white (`lightOf`): the Gnash Bitterium and the Rime throats tint their ground
+  instead of dyeing it.
+- **Ink stays ink at night:** the unit night lift and its floor now leave the 0x171717 outline alone.
+- **The Cinderwaste's** trodden earth is a darker warm dust, and the **Hearth's** cinder a dark rust.
+- **The Rime crust** is looked up through a slow two-tile warp, so it creeps out in lobes.
+- **Blast marks** have a crater's lip of thrown earth.
+- `director.mjs` fights a hostile seat and names its files from the peoples actually fighting, raises each people's own
+  building, holds the dev server's hot reload off and lets the painter catch up after its time jumps; its later shots
+  are in the melee.
+
+![Empire](art/production/director/r3-empire/battle.png)
+![Company](art/production/director/r3-company/battle-day-3x.png)
+![Gnash](art/production/director/r3-gnash/battle-day-3x.png)
+![Night Elms](art/production/director/r3-night-elms/battle-3x-day-night.png)
+![Rimeswarm](art/production/director/r3-rimeswarm/rimeswarm-blue-3x.png)
+![Gnash light at night](art/production/director/r3-world/gnash-light-night-3x.png)
+![Cinderwaste earth](art/production/director/r3-world/waste-earth-1x.png)
+![Hearth cinder and crust](art/production/director/r3-world/hearth-cinder-creep-1x.png)

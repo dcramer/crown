@@ -51,10 +51,13 @@ export const NIGHT_LIGHT: Partial<Record<Make, number>> = { well: LEY_LIGHT, rim
 /** Peoples whose magic throws its own colour on the ground at night, not torchlight. */
 const TINTED = new Set<Faction>(['well', 'wild', 'rime', 'horn']);
 
-/** The colour a glow throws: its mean, scaled to full strength and pushed away from grey, so pale glass still tints. */
+/**
+ * The colour a glow throws: its mean, scaled to full strength and half-way to white, so magic tints the ground
+ * without dyeing it (at its own full saturation a Gnash crystal flooded its yard acid green and a Rime throat violet).
+ */
 function lightOf(r: number, g: number, b: number): number {
   const m = Math.max(r, g, b, 1);
-  const ch = (v: number) => Math.round(255 * Math.max(0, 1 - (1 - v / m) * 1.0));
+  const ch = (v: number) => Math.round(255 * Math.max(0, 1 - (1 - v / m) * 0.5));
   return (ch(r) << 16) | (ch(g) << 8) | ch(b);
 }
 

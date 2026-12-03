@@ -303,7 +303,8 @@ const volcanic: Tone = (r, g, b, kind) => {
   const green = g >= r && g >= b && sat > 0.1;
   if (green && kind === 2) return [clamp8(lum * 0.42 + 6), clamp8(lum * 0.4 + 4), clamp8(lum * 0.4 + 2)];
   if (green) return along(ASH, lum);
-  if (sat > 0.12) return [clamp8(lum * 0.9 + (r - lum) * 0.9 + 8), clamp8(lum * 0.78 + (g - lum) * 0.3), clamp8(lum * 0.7 + (b - lum) * 0.2)];
+  // (rust-dark cinder: brighter, every yard and road on the ash went a pastel salmon)
+  if (sat > 0.12) return [clamp8(lum * 0.8 + (r - lum) * 0.6 + 4), clamp8(lum * 0.7 + (g - lum) * 0.3), clamp8(lum * 0.62 + (b - lum) * 0.2)];
   // basalt: dark, and the painter's snow on the peaks goes to grey ash
   return [clamp8(lum * 0.5 + 8), clamp8(lum * 0.48 + 7), clamp8(lum * 0.5 + 8)];
 };
@@ -354,7 +355,7 @@ const BAKED: [number, number][] = [
 ];
 /**
  * Wasteland: the sward baked to cracked red earth, woods dead and scorched to grey-brown snags, roads and earth
- * grey with ash (so they still read against the red), water dark as tar.
+ * trodden to a darker dust (so they still read against the baked ground), water dark as tar.
  */
 const wasteland: Tone = (r, g, b, kind) => {
   const { lum, green } = read(r, g, b);
@@ -363,7 +364,8 @@ const wasteland: Tone = (r, g, b, kind) => {
   if (green) return along(BAKED, lum);
   // no snow on these peaks: pale stone goes to ash
   if (lum > 140) return [clamp8(lum * 0.8), clamp8(lum * 0.74), clamp8(lum * 0.68)];
-  return lum > 40 ? mixGrey(r, g, b, 0.4, 0.92) : [r, g, b];
+  // (trodden dust a step darker and still warm: greyed, every yard and road read as a poured concrete slab)
+  return lum > 40 ? mixGrey(r, g, b, 0.7, 0.8) : [r, g, b];
 };
 
 /** Each theme's transform; the forest (null) is painted as is. Keyed by maps.ts `Theme`. */

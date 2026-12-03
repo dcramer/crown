@@ -34,18 +34,22 @@ const f = opt('--f', 'crown'),
 const night = flag('--night'),
   late = flag('--late'),
   shootBase = flag('--base');
-const name = opt('--name', `${map}-${f}-${e}${night ? '-night' : ''}`);
+let name = opt('--name', null);
 const out = args[0] ?? 'audit/director';
 mkdirSync(out, { recursive: true });
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const b = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
 const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
 p.on('pageerror', (err) => console.error('pageerror:', err.message));
+// a dev server's hot reload restarts the page when anyone saves a file: hold its socket open and silent
+await p.routeWebSocket(/./, () => {});
 await p.goto(`${base}/?play=1&f=${f}&e=${e}&d=easy&seed=${seed}&map=${map}`);
 await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
 // only the world: hide every overlay but the canvas
 await p.addStyleTag({ content: 'body *:not(canvas){visibility:hidden !important} canvas{visibility:visible !important}' });
 
+// named from the peoples actually fighting: a map of more seats deals its own
+const named = (sides) => name ?? `${map}-${sides[0]}-${sides[1]}${night ? '-night' : ''}`;
 if (shootBase) {
   await p.evaluate(() => {
     game.revealMap(true);
@@ -56,8 +60,9 @@ if (shootBase) {
     game.rig.jumpTo(hall.pos.x, hall.pos.z + 4);
   });
   await p.waitForTimeout(1500);
-  await p.screenshot({ path: `${out}/${name}-base.png` });
-  console.log(`${out}/${name}-base.png`);
+  const sides = await p.evaluate(() => [game.players[0].faction, game.players.find((q, t) => t && !game.allied(0, t))?.faction]);
+  await p.screenshot({ path: `${out}/${named(sides)}-base.png` });
+  console.log(`${out}/${named(sides)}-base.png`);
 }
 
 const info = await p.evaluate(
@@ -110,33 +115,40 @@ const info = await p.evaluate(
         i++;
       }
     };
+    // on a map of more seats, side 1 may be an ally: fight the first foe instead
+    const foe = g.teams().find((t) => t !== 0 && !g.allied(0, t)) ?? 1;
     army(0, left, -1);
-    army(1, right, 1);
+    army(foe, right, 1);
     // each side's buildings at the field's edge: one standing, one rising, one burning
-    const bk = ['barracks', 'farm', 'tower'];
-    for (const team of [0, 1]) {
+    for (const team of [0, foe]) {
       const bx = team === 0 ? best.tx - 6 : best.tx + FW + 2;
       const a = bld('barracks', team, bx, best.tz, true);
-      const s = bld('farm', team, bx, best.tz + 5, false);
+      // (a people's own: the Rimeswarm and the Council raise no farm, and a farm spawned for them drew a stranger's)
+      const s = bld(['well', 'rime'].includes(g.players[team].faction) ? 'mill' : 'farm', team, bx, best.tz + 5, false);
       if (s) s.progress = 0.45;
       const t = bld('barracks', team, bx, best.tz + 9, true);
       if (t) t.hp = Math.max(1, t.maxHp * 0.25);
     }
     for (const u of g.entities)
-      if (u.kind === 'unit' && !u.dead && (u.team === 0 || u.team === 1) && !u.isWorker)
+      if (u.kind === 'unit' && !u.dead && (u.team === 0 || u.team === foe) && !u.isWorker)
         u.command({ type: 'attackMove', x: W(u.team === 0 ? right : left), z: W(z0 + 4) });
     window.__mid = { x: W(best.tx + FW / 2), z: W(best.tz + FH / 2) };
     g.rig.jumpTo(__mid.x, __mid.z);
-    return { best, errs };
+    return { best, errs, sides: [g.players[0].faction, g.players[foe].faction] };
   },
   [night, late],
 );
 if (info.errs.length) console.error(info.errs.join('\n'));
+name = named(info.sides);
 let i = 0;
-for (const t of [3.2, 1.8, 2.5]) {
+// (the approach, first contact, and the melee joined)
+for (const t of [3.2, 3.3, 3.5]) {
   i++;
   await p.evaluate((t) => {
     game.simulate(t);
+    // a jump of seconds outruns the painter's per-frame share (a mere freezing over showed as a ruled
+    // square of fresh ice); real frames keep up within a second, so let it catch up as they would
+    game.view.terrain.paintAll();
     game.rig.r.setScale(3);
     game.rig.zoom = 3;
     game.rig.jumpTo(__mid.x, __mid.z);
