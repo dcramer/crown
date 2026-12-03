@@ -62,7 +62,7 @@ Journeys walk real player paths by clicking real controls:
 | `purse` | Title → the Purse cycler through Default, High, Low and back to High (saved) → Start Battle → every side opens with 6,000 gold and 300 aether |
 | `pick-mode` | Title → walk the Mode cycler through 1 v 1, 2 v 2, 3 v 3, 4 v 4, Custom teams and Free for all: each offers only its maps, its seats in team boxes; a custom seat changes box with its team |
 | `start-4v4` | Title → Mode 4 v 4 → Start Battle → eight sides, four against four, every computer side building three minutes in |
-| `pause-key` | Battle → Pause/Break (paused under a banner, the clock still) → F10 and Esc (still paused) → Pause again (plays on) → F1 lists the key |
+| `pause-key` | Battle → Pause/Break (paused under a banner, the clock still) → F10 and Esc (still paused) → Pause again (plays on) → F1 lists the key → Enter says chat is for online games |
 | `restart` | Battle → F10 → Restart Battle → confirm → a fresh battle |
 | `surrender` | Battle → F10 → Surrender → confirm → end screen → Main Menu |
 | `room` | Title → seat 2 to Open seat → Open the Room (the room keeps the title's mode and map) → browser Back → title |

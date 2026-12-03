@@ -381,6 +381,14 @@ export class HUD {
     while (this.notes.length > 6) this.notes.shift()!.el.remove();
   }
 
+  /** A line made elsewhere (a chat line, ./chat.ts) among the notices for `life` seconds; it never merges with another. */
+  notice(el: HTMLElement, life: number) {
+    el.classList.add('msg');
+    this.msgs.appendChild(el);
+    this.notes.push({ el, text: '\u0000', n: 1, left: life, life });
+    while (this.notes.length > 6) this.notes.shift()!.el.remove();
+  }
+
   /** Each notice's clock, on the frame loop; held while a dialog is up. */
   private tickNotes(dt: number) {
     if (layersOpen() || !this.notes.length) return;

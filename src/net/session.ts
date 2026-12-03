@@ -149,7 +149,28 @@ type Msg =
   | { t: 'a'; f: number }
   | { t: 'wait'; who: string[]; left: number }
   | { t: 'desync'; f: number; who: string }
-  | { t: 'ping' };
+  | { t: 'ping' }
+  /** Chat: a player's line to the host (`say`), and the host's relay to each who hears it (`chat`). */
+  | { t: 'say'; text: string; team: boolean }
+  | { t: 'chat'; side: number; text: string; team: boolean };
+
+/**
+ * A chat line. It crosses the wire beside the commands, never among them: no frame stamp, no replay log,
+ * nothing the sim or the state hash can see. Text only, at most CHAT_MAX characters.
+ */
+export interface ChatLine {
+  side: Team;
+  name: string;
+  text: string;
+  /** To the speaker's allies only. */
+  team: boolean;
+}
+export const CHAT_MAX = 120;
+/** A line as anyone may send it: a string, no control characters, trimmed, at most CHAT_MAX. */
+export const cleanChat = (s: unknown) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, CHAT_MAX) : '');
+/** A speaker gets this many lines in CHAT_WINDOW ms; a flood off the wire is dropped. */
+const CHAT_BURST = 5;
+const CHAT_WINDOW = 5000;
 
 /** Silence that pauses the match. */
 const SILENT_MS = 2500;
@@ -212,6 +233,9 @@ export class NetSession implements Lockstep {
   onStart: (s: MatchStart) => void = () => {};
   /** Something about the match changed that the screen shows (waiting, desync). */
   onView: (v: NetView) => void = () => {};
+  /** A chat line this machine hears (src/ui/chat.ts), its own included. */
+  onChat: (l: ChatLine) => void = () => {};
+  private said = new Map<string, number[]>();
 
   constructor(
     readonly t: Transport,
@@ -260,6 +284,7 @@ export class NetSession implements Lockstep {
     this.worker = null;
     this.onLobby = () => {};
     this.onStart = () => {};
+    this.onChat = () => {};
     this.onView = () => {};
     this.t.close();
   }
@@ -649,6 +674,15 @@ export class NetSession implements Lockstep {
         }
         return;
       }
+      case 'say':
+        if (host && this.game) this.relayChat(from, cleanChat(m.text), m.team === true);
+        return;
+      case 'chat': {
+        const seat = Number.isSafeInteger(m.side) ? this.seats[m.side] : undefined;
+        const text = cleanChat(m.text);
+        if (!host && seat && !seat.ai && text) this.onChat({ side: m.side as Team, name: seat.name, text, team: m.team === true });
+        return;
+      }
       case 'wait':
         if (!host && Array.isArray(m.who)) {
           this.hostWait = m.who.length ? { who: m.who.map(String), left: Number(m.left) } : null;
@@ -662,6 +696,33 @@ export class NetSession implements Lockstep {
           this.onView(this.view);
         }
         return;
+    }
+  }
+
+  /**
+   * Say a line to everyone in the match, or (`team`) to this side's allies. The host relays it to whoever hears
+   * it (a guest's goes through the host, star-wise). Watchers listen; they don't speak to the players.
+   */
+  chat(text: string, team: boolean) {
+    const t = cleanChat(text);
+    if (!t || !this.game || this.observer) return;
+    if (this.isHost()) this.relayChat(this.t.self, t, team);
+    else this.post({ t: 'say', text: t, team });
+  }
+
+  /** Host: a line from `from` to each machine that hears it (allies only for team chat; watchers hear the rest). */
+  private relayChat(from: string, text: string, team: boolean) {
+    const side = this.seats.findIndex((s) => s.peer === from);
+    if (side < 0 || this.dropped.has(from)) return;
+    const now = performance.now();
+    const recent = (this.said.get(from) ?? []).filter((t) => now - t < CHAT_WINDOW);
+    if (recent.length >= CHAT_BURST) return;
+    this.said.set(from, [...recent, now]);
+    const ally = this.seats[side].alliance;
+    const hear = [...this.seats.filter((s) => !s.ai && (!team || s.alliance === ally)).map((s) => s.peer), ...(team ? [] : this.observers.map((o) => o.peer))];
+    for (const peer of hear) {
+      if (peer === this.t.self) this.onChat({ side: side as Team, name: this.seats[side].name, text, team });
+      else this.post({ t: 'chat', side, text, team }, peer);
     }
   }
 

@@ -1947,6 +1947,13 @@ const JOURNEYS = {
     await j.step('the field manual', { listed });
     j.expect(listed, 'the field manual lists the pause key');
     await page.keyboard.press('Escape');
+    // chat is online only: Enter in a single-player battle says so and opens no box
+    await frames(page, 4);
+    await page.keyboard.press('Enter');
+    await frames(page, 6);
+    const chat = await page.evaluate(() => ({ box: !!document.querySelector('.chat-bar:not(.hidden)'), note: [...document.querySelectorAll('.messages .msg')].some((m) => /Chat is for online games/.test(m.textContent ?? '')) }));
+    await j.step('Enter in a single-player battle', chat);
+    j.expect(!chat.box && chat.note, `no chat box, a note that chat is for online games (${JSON.stringify(chat)})`);
   },
   async 'esc-cancel'(j) {
     // Esc runs the card's [Esc] button: Cancel last order twice, then (nothing left to cancel) it deselects;
