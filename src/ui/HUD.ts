@@ -1581,14 +1581,22 @@ export class HUD {
   /** The war table, when the game has one: Esc folds it before it clears the selection. */
   warTable: { open: boolean; toggle(on?: boolean): void } | null = null;
 
-  /** Esc backs out one step at a time: a targeting mode, a submenu, the war table, the selection, then the menu. */
+  /**
+   * Esc backs out one step at a time: a targeting mode, the war table, the card's [Esc] button (a
+   * submenu's Back, Cancel construction, Cancel last order), the selection, then the menu.
+   */
   private escape() {
-    if (this.input.mode) this.input.setMode(null);
-    else if (this.submenu) {
+    if (this.input.mode) return this.input.setMode(null);
+    if (this.warTable?.open) return this.warTable.toggle(false);
+    if (this.game.state !== 'won' && this.game.state !== 'lost') {
+      this.cmds = applyGrid(this.buildCmds());
+      const i = this.cmds.findIndex((c) => c?.key === 'Escape');
+      if (i >= 0) return this.click(i);
+    }
+    if (this.submenu) {
       this.submenu = null;
       this.cardKey = '';
-    } else if (this.warTable?.open) this.warTable.toggle(false);
-    else if (this.game.selection.length) this.input.setSelection([]);
+    } else if (this.game.selection.length) this.input.setSelection([]);
     else this.openMenu();
   }
 

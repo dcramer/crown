@@ -1837,6 +1837,72 @@ const JOURNEYS = {
     const sel = await page.evaluate(() => window.game.selection.map((e) => e.id));
     j.expect(sel.length === 1 && sel[0] === ids[0], 'a click on the building selects it alone');
   },
+  async 'esc-cancel'(j) {
+    // Esc runs the card's [Esc] button: Cancel last order twice, then (nothing left to cancel) it deselects;
+    // a construction site's Esc cancels it
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    await page.mouse.move(800, 400);
+    // scaffolding: a deep purse and two orders at the seat
+    await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      p.gold = p.oil = 5000;
+      const seat = p.buildings.find((b) => b.def.seat);
+      for (let i = 0; i < 2; i++) g.issue({ k: 'queue', b: seat.id, kind: 'unit', key: seat.def.trains[0] });
+    });
+    await frames(page, 6);
+    await page.keyboard.press('h');
+    await frames(page, 10);
+    const read = () =>
+      page.evaluate(() => {
+        const g = window.game;
+        const seat = g.players[g.localTeam].buildings.find((b) => b.def.seat);
+        return { queue: seat.queue.length, selected: g.selection.map((e) => e.key), menu: !document.querySelector('.game-menu')?.closest('.modal')?.classList.contains('hidden'), esc: [...document.querySelectorAll('.card .cmd')].filter((b) => /Esc/.test(b.textContent ?? '')).map((b) => b.dataset.cmd) };
+      });
+    let s = await read();
+    await j.step('the seat selected with two orders (scaffolding)', s);
+    j.expect(s.queue === 2 && s.esc.includes('Cancel last order'), `two orders, Cancel last order on [Esc] (${JSON.stringify(s)})`);
+    await page.keyboard.press('Escape');
+    await frames(page, 8);
+    s = await read();
+    await j.step('Esc', s);
+    j.expect(s.queue === 1 && s.selected.length === 1, `Esc cancels the last order and keeps the selection (${JSON.stringify(s)})`);
+    await page.keyboard.press('Escape');
+    await frames(page, 8);
+    s = await read();
+    await j.step('Esc again', s);
+    j.expect(s.queue === 0 && s.selected.length === 1, `a second Esc cancels the other (${JSON.stringify(s)})`);
+    await page.keyboard.press('Escape');
+    await frames(page, 8);
+    s = await read();
+    await j.step('Esc with nothing to cancel', s);
+    j.expect(s.selected.length === 0 && !s.menu, `then Esc deselects, menu still closed (${JSON.stringify(s)})`);
+    // scaffolding: a fresh construction site beside the seat, selected
+    const site = await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      const seat = p.buildings.find((b) => b.def.seat);
+      const b = g.spawnBuilding('farm', p.team, p.faction, seat.tx - 6, seat.tz + 8, false);
+      window.input.setSelection([b]);
+      return b.id;
+    });
+    await frames(page, 10);
+    const siteState = () => page.evaluate((id) => { const b = window.game.entityById(id); return { standing: !!b && !b.dead, built: b?.built, esc: [...document.querySelectorAll('.card .cmd')].filter((x) => /Esc/.test(x.textContent ?? '')).map((x) => x.dataset.cmd) }; }, site);
+    let t = await siteState();
+    await j.step('a construction site selected (scaffolding)', t);
+    j.expect(t.standing && !t.built && t.esc.includes('Cancel construction'), `the site stands, Cancel construction on [Esc] (${JSON.stringify(t)})`);
+    await page.keyboard.press('Escape');
+    await frames(page, 10);
+    t = await siteState();
+    await j.step('Esc on the site', t);
+    j.expect(!t.standing, `Esc cancels the construction (${JSON.stringify(t)})`);
+    await page.keyboard.press('Escape');
+    await frames(page, 8);
+    const menu = await page.evaluate(() => !document.querySelector('.game-menu')?.closest('.modal')?.classList.contains('hidden'));
+    await j.step('Esc with nothing selected', { menu });
+    j.expect(menu, 'Esc with nothing selected opens the menu');
+  },
   async 'field-bars'(j) {
     // the field's bars: a crowd's selection marked by thin bars, not a box each; the setting's four choices;
     // and the cast and "not here" cursors

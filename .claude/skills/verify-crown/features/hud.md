@@ -19,6 +19,7 @@ The battle's chrome: the top bar (clock, a cell per resource, Menu), the minimap
 - `field-bars`: the bars over the field (`src/ui/fieldBars.ts`, on the HUD's 2D overlay, no draw per unit). Health in a muted ramp, a Ward's shield as a pale line over it, our casters' aether under it. The setting: Selected & hurt (default), Hurt, Always, Never. In a crowd (over 24 selected) or at 1×, a selected unit's thin bar is its mark: `g.view.looks.compact`, and units draw no bracket box.
 - `cursors`: a spell's sigil while choosing its target (`canvas.cur-cast`); "not here" (`canvas.cur-no`) over a site that won't take the building or a target order off the map.
 - `resource-panel`: hovering a resource cell shows its title and its lines (`.res-tip`): gold and aether a minute and the workers in their works, supply room or the remedy.
+- `esc-cancel`: Esc backs out one step: a targeting mode, the war table, then the card's `[Esc]` button when it has one (a submenu's Back, Cancel construction, Cancel last order), then the selection, then the menu.
 - `observer-card`: watching on a desktop, the card is a button per side (number keys 1–8) and Next side (N); the watched side is lit.
 
 ## How to get to it (user POV)
@@ -36,6 +37,7 @@ Preconditions: a server launched by this run, and `doctor` OK.
 - Run `node $V drive "$RUN" alerts`: the gold cell's hover panel, a staged attack (scaffolding: foes spawned and steps run), Space, a staged finished farm (scaffolding), Space again, and a click on the farm's alert.
 - Run `node $V drive "$RUN" production-tab`: three workers queued at the seat (scaffolding), a worker selected (the tab stays), a click and a right-click on the job, the head folds and opens it, F4 twice.
 - Run `node $V drive "$RUN" building-queues`: two barracks with two orders each (scaffolding), a click cancels one order, a click on a building selects it alone.
+- Run `node $V drive "$RUN" esc-cancel`: two orders at the seat (scaffolding), H selects it, Esc twice cancels both, a third Esc deselects; a staged construction site (scaffolding), Esc cancels it; Esc again opens the menu.
 - Run `node $V drive "$RUN" field-bars`: thirty selected (scaffolding): no bracket boxes, the overlay inked; the setting's four choices; the cast cursor and "not here" over the seat in build mode.
 - Interface size is driven by `settings-panel` (features/settings-and-end.md).
 

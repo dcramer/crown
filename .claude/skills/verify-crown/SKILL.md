@@ -72,6 +72,7 @@ Journeys walk real player paths by clicking real controls:
 | `selection-grid` | Battle → a staged mixed squad, box-selected → chips grouped by kind, the head names the kind with the card → Tab twice (the caster's card) → Ctrl-click keeps a kind, Shift-click drops one, Ctrl+Shift-click drops a kind, a click takes one → a drained caster's spell sweeps, its tooltip's aether in red |
 | `production-tab` | Battle → a staged queue at the seat in the tab → a worker selected, the tab stays → a click selects the seat, a right-click cancels its last order → the head folds and opens it → F4 twice |
 | `building-queues` | Battle → two staged barracks with orders, selected → a row each with every order → a click cancels one → a click on a building selects it alone |
+| `esc-cancel` | Battle → two staged orders at the seat, H → Esc, Esc (both cancelled) → Esc deselects → a staged construction site, Esc cancels it → Esc opens the menu |
 | `field-bars` | Battle → thirty staged and selected: no bracket boxes, the bars inked on the overlay → the health-bar setting's four choices → the cast cursor, and "not here" over the seat |
 | `alerts` | Battle → hover the gold cell (income a minute, crews) → a staged attack in the alert log → Space looks at it → a staged finished farm in the log → Space looks at the newest → a click on an alert looks at it |
 | `menu-dialogs` | At 1280×720: F10 → Field Manual (fits, Close on screen, columns scroll) → About → Settings (fits) → Quit asks a short question, focus on Cancel |
