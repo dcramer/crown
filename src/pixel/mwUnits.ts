@@ -23,7 +23,8 @@ import { councilFrames } from './councilUnits';
 import { elmsUnitFrames } from './elms/units';
 import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
 import { PALE_HAND, WHITESINGER, HILD, COLD_SEED, overlornFrames, rimeBeast } from './rimeUnits';
-import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, LION_KNIGHT, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
+import { empireDoll, empireEngine } from './empireUnits';
+import { figure, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit';
 export interface FrameSet {
@@ -296,7 +297,8 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
 }
 
 export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
-  crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL, lionknight: LION_KNIGHT },
+  // (the Empire's own figures are in empireUnits.ts, ahead of this table)
+  crown: { sapper: SAPPER },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER, oldtusk: OLD_TUSK, borrowed: BORROWED },
   wild: { melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, cavalry: ELK_RIDER, warden: GREEN_WARDEN, priestess: PRIESTESS },
   well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR },
@@ -693,7 +695,14 @@ const outlined = (m0: MWFrames, team: number, lit = true): MWFrames => {
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = ''): MWFrames | null {
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return sheepFrames();
-  // (placeholder until the art pass, docs/factions/ART-TODO.md: the Empire's Longbowman wears the Archer's frames)
+  // the Empire of Ages (empireUnits.ts): its lines in each Age's kit, the Monk with or without a relic, the Trebuchet
+  if (f === 'crown') {
+    const look = Number(variant) || 0;
+    const doll = empireDoll(k, look);
+    if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || k === 'lionknight', BARREL, k === 'lionknight');
+    const engine = empireEngine(k, team, look);
+    if (engine) return outlined(engine, team);
+  }
   if (k === 'longbow') return mwUnitFrames(f, 'ranged', team);
   if (k === 'wagon') return outlined(wagonFrames(team), team);
   // the Night Elms' production art (elms/units.ts)

@@ -17,6 +17,7 @@ import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, 
 import { CRAWL, RANKS } from '../core/Companies';
 import { CONTRACTS, CONTRACT_KEYS, ZERO } from '../core/Company';
 import { drawStakes } from './stakeMap';
+import { rankBadgeUrl } from '../pixel/companyMarks';
 import { BELL } from '../core/Lionguard';
 import { WONDER } from '../core/Wonder';
 import { RELIC, relicsAt } from '../core/Relics';
@@ -30,7 +31,6 @@ import type { Entity } from '../entities/Entity';
 import { cmdIcon, glyph } from './icons';
 import { crest, plateFrame, slotFrame, statGlyph } from './hudArt';
 import { scale2x } from './fine';
-import { Pix } from '../pixel/Pix';
 import { LivePortrait } from './portrait';
 import { N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
@@ -498,7 +498,7 @@ export class HUD {
         } else if (b.key !== 'hall')
           CONTRACT_KEYS.forEach((k, j) => {
             const C = CONTRACTS[k];
-            out[3 + j] = { icon: glyph('skill'), title: `Sign the ${C.name}`, key: ['1', '2', '3'][j], desc: `One Contract a game. Its call-in: ${C.callin.toLowerCase()}. ${C.desc} ${C.renown} Renown, earned by kills.`, enabled: true, run: () => g.issue({ k: 'contract', c: k }) };
+            out[3 + j] = { icon: glyph('contract'), title: `Sign the ${C.name}`, key: ['1', '2', '3'][j], desc: `One Contract a game. Its call-in: ${C.callin.toLowerCase()}. ${C.desc} ${C.renown} Renown, earned by kills.`, enabled: true, run: () => g.issue({ k: 'contract', c: k }) };
           });
       }
       // a Free Company's camp packs into a wagon and moves on
@@ -575,7 +575,7 @@ export class HUD {
     const carts = units.filter((u) => u.key === 'siege' && u.faction === 'coin');
     if (!out[6] && carts.length) {
       const wait = Math.min(...carts.map((u) => g.companies.company.reload(u)));
-      out[6] = { icon: glyph('bomb'), title: 'Barrage', key: 'B', cost: { gold: 0, oil: ZERO.barrage.cost }, enabled: wait <= 0, reason: wait > 0 ? `Reloading (${Math.ceil(wait)} s)` : undefined, desc: `Halts, unlimbers and lobs ${ZERO.barrage.shells} shells round a spot up to ${ZERO.barrage.reach} tiles off, seen or not. Moving it off stops the rest. Once every ${ZERO.barrage.every} s, for ${ZERO.barrage.cost} Munitions.`, run: () => this.input.setMode({ kind: 'barrage' }) };
+      out[6] = { icon: glyph('barrage'), title: 'Barrage', key: 'B', cost: { gold: 0, oil: ZERO.barrage.cost }, enabled: wait <= 0, reason: wait > 0 ? `Reloading (${Math.ceil(wait)} s)` : undefined, desc: `Halts, unlimbers and lobs ${ZERO.barrage.shells} shells round a spot up to ${ZERO.barrage.reach} tiles off, seen or not. Moving it off stops the rest. Once every ${ZERO.barrage.every} s, for ${ZERO.barrage.cost} Munitions.`, run: () => this.input.setMode({ kind: 'barrage' }) };
     }
     if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
     // the Speaker's Slap: the Rimebound hurry, for a little blood
@@ -595,9 +595,9 @@ export class HUD {
     const runners = units.filter((u) => u.faction === 'coin' && u.domain === 'land' && u.key !== 'camp');
     if (runners.length && runners.length === units.length && !out[7] && units.some((u) => g.companies.company.squadOf(u))) {
       const held = g.companies.company.hold[g.localTeam];
-      out[7] = { icon: glyph('rally'), title: held ? 'Buy reinforcements again' : 'Hold reinforcements', key: hotkeyFor('Reinforce', out), enabled: true, desc: held ? 'Every short squad is holding its gold: no man is bought back. Let it go.' : 'Short squads buy back their men beside a camp building, Nell or a Tallyman. Hold that, to save the gold for something dearer.', run: () => g.issue({ k: 'hold', on: held ? 0 : 1 }) };
+      out[7] = { icon: glyph('hold'), title: held ? 'Buy reinforcements again' : 'Hold reinforcements', key: hotkeyFor('Reinforce', out), enabled: true, desc: held ? 'Every short squad is holding its gold: no man is bought back. Let it go.' : 'Short squads buy back their men beside a camp building, Nell or a Tallyman. Hold that, to save the gold for something dearer.', run: () => g.issue({ k: 'hold', on: held ? 0 : 1 }) };
     }
-    if (!out[5] && runners.length && runners.length === units.length) out[5] = { icon: glyph('return'), title: 'Retreat', key: 'Z', enabled: true, desc: 'The whole squad runs home at four tenths more pace, taking half of every blow on the way, and buys back its lost men there.', run: () => g.issue({ k: 'retreat', u: runners.map((u) => u.id) }) };
+    if (!out[5] && runners.length && runners.length === units.length) out[5] = { icon: glyph('retreat'), title: 'Retreat', key: 'Z', enabled: true, desc: 'The whole squad runs home at four tenths more pace, taking half of every blow on the way, and buys back its lost men there.', run: () => g.issue({ k: 'retreat', u: runners.map((u) => u.id) }) };
     const caster = units.find((u) => !u.isWorker && u.spellList().length > 0);
     if (caster) {
       caster.spellList().forEach((sk, i) => {
@@ -1096,7 +1096,8 @@ export class HUD {
       const forging = own && e.key === 'golem' ? foundryOf(e) : [];
       if (forging.length) side += `<div class="prog"><small>Building ${unitName(e.faction, forging[0].key, this.me.researched)}</small><div class="bar prog-bar"><i style="width:${forging[0].progress * 100}%"></i></div></div><div class="queue">${forging.map((it, i) => `<img class="${i ? 'q-next' : 'q-now'}" src="${cmdIcon('unit', it.key, e.faction, g.localTeam, i ? 'sm' : 'lg')}"/>`).join('')}</div>`;
       // a Free Company soldier's rank; the captain's level and what she carries
-      if (e.rank) side += `<div class="buff">${RANKS[e.rank].name}${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
+      // (the badge over the head, the same art: render/CompanyView.ts)
+      if (e.rank) side += `<div class="buff"><img class="rank-badge" src="${rankBadgeUrl(e.rank)}" alt="">${RANKS[e.rank].name}${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
       const held = g.items.of(e);
       if (held.length) side += `<div class="carry">${held.map((k) => ITEMS[k].name).join(' · ')}</div>`;
       if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
@@ -1364,22 +1365,6 @@ export class HUD {
 
   /** Whose health bars to draw this frame: one set, cleared each frame. */
   private barSet = new Set<Entity>();
-  /** The Company's chevrons over every veteran in view (one to three), and the captain's gold coin. */
-  private drawRanks(ctx: CanvasRenderingContext2D, p: THREE.Vector3) {
-    const g = this.game;
-    const f = g.rig.focus,
-      v = g.renderer.viewSize;
-    for (const e of g.spatial.near(f.x, f.z, Math.hypot(v.w, v.h) * 0.6 + 2)) {
-      const l = g.view!.look(e);
-      if (!(e instanceof Unit) || !e.rank || e.dead || e.hidden || !l?.model.root.visible) continue;
-      p.set(l.ring.position.x, l.ring.position.y + l.ring.scale.y, l.ring.position.z);
-      const s = this.input.toScreen(p);
-      if (s.behind || s.x < -40 || s.y < -20 || s.x > window.innerWidth + 40 || s.y > window.innerHeight + 20) continue;
-      const mark = rankMark(e.rank);
-      ctx.drawImage(mark, Math.round(s.x - mark.width / 2), Math.round(s.y - 6 - mark.height));
-    }
-  }
-
   private drawOverlay() {
     const g = this.game;
     const ctx = this.octx;
@@ -1447,7 +1432,6 @@ export class HUD {
         ctx.fillText(e.name, Math.round(s.x), Math.round(s.y - 4));
       }
     }
-    this.drawRanks(ctx, p);
     drawWaypoints(ctx, g, this.input);
     this.input.drawOverlay(ctx);
     const b = this.input.ownBuilding();
@@ -1968,33 +1952,6 @@ function brackets(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 /** A framed stat cell: glyph and value, the name on hover. */
 function stat(glyphName: string, label: string, v: string | number) {
   return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
-}
-
-/** Chevrons per rank, and above them the captain's 9×9 gold coin: an ink rim, the metal with a lit edge, a dot struck in the middle. */
-const COINS: HTMLCanvasElement[] = [];
-/** Stacked ochre chevrons for one to three, the captain's gold coin above that. */
-function rankMark(rank: number) {
-  if (COINS[rank]) return COINS[rank];
-  if (rank < 4) {
-    const p = new Pix(9, rank * 3 + 1);
-    for (let i = 0; i < rank; i++)
-      for (let x = 0; x < 9; x++) {
-        const y = i * 3 + Math.min(2, Math.abs(x - 4) >> 1);
-        p.set(x, y, 0x1a1008);
-        p.set(x, y + 1, x < 4 ? 0xe8b45a : 0xc8802a);
-      }
-    return (COINS[rank] = p.toCanvas());
-  }
-  const metal = 0xc8a048;
-  const p = new Pix(9, 9);
-  p.ellipse(4.5, 4.5, 4.5, 4.5, 0x0c0a08);
-  p.ellipse(4.5, 4.5, 3.5, 3.5, metal);
-  // the lit upper-left of the rim and the shade below, then the struck dot
-  const lift = (c: number, k: number) => ((Math.min(255, ((c >> 16) & 255) * k) << 16) | (Math.min(255, ((c >> 8) & 255) * k) << 8) | Math.min(255, (c & 255) * k)) >>> 0;
-  for (const [x, y] of [[3, 1], [4, 1], [2, 2], [1, 3], [1, 4]]) p.set(x, y, lift(metal, 1.35));
-  for (const [x, y] of [[7, 4], [7, 5], [6, 6], [5, 7], [4, 7]]) p.set(x, y, lift(metal, 0.62));
-  p.set(4, 4, lift(metal, 0.45));
-  return (COINS[rank] = p.toCanvas());
 }
 
 /** Team colours for minimap dots, a step brighter than on the field (dark blue vanished on dark green). */

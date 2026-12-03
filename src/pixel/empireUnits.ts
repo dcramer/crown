@@ -1,0 +1,758 @@
+/**
+ * The Empire of Ages' units (docs/factions/ART-BIBLE.md §5): the paper-doll kit dressed per Age. The lines step
+ * up in kit with each Age, visibly: the Militia's leather cap and club, the Man-at-Arms' kettle helm, mail and
+ * sword, the Long Swordsman's great helm and surcoat, the Longer Swordsman's plate and absurdly long blade. Team
+ * colour sits on surcoats, tabards, pennons, plumes and the Monk's stole: upright strips, never broad drapes.
+ * The view picks a look from plain sim state (render/Looks.ts `unitLook`); the Trebuchet's are packed,
+ * unpacking and unpacked.
+ */
+import type { UnitKey } from '../core/defs';
+import { R, part, Doll, type Mats, type Part, type View } from './doll';
+import { ASH, carry, longbow, spear, type FigureSpec } from './dollUnits';
+import { HORSE } from './mounts';
+import { Pix } from './Pix';
+import { buckle, flipX, teamed, tint } from './mw';
+import type { FrameSet, MWFrames } from './mwUnits';
+
+const P = part;
+
+// ---------------------------------------------------------------------------
+// Materials
+
+/** Undyed brown wool: the Monk's habit (the bible's Habit ramp, its four lighter steps). */
+const HABIT = [0x382618, 0x4e3622, 0x664830, 0x7e5c3e];
+/** Padded linen: the Militia's gambeson, the archers' jacks. Never white. */
+const QUILT = [0x4e483e, 0x6a6354, 0x878070, 0xa29a86];
+const CAP = [0x3e2c20, 0x5a4230, 0x765a42, 0x907456];
+const HAIR = [0x2a1e16, 0x3e2c1e, 0x584030, 0x6e5440];
+/** Mail: ringed with forced-dark pixels in the parts, so it reads as mail, not cloth. */
+const MAIL = [0x34363a, 0x50545a, 0x6e7278, 0x8e9296];
+/** Plate, the Imperious Age's: brighter and cleaner than the line's steel. */
+const PLATE = [0x4a4e54, 0x767c84, 0xa4aab0, 0xc8ccca];
+const STRAW = [0x6e5e34, 0x8e7c48, 0xae9a5e, 0xc8b478];
+const WICKER = [0x4e3c22, 0x6e5634, 0x8e7248, 0xa88c5e];
+const ROPE = [0x5e5440, 0x7a6e54, 0x968a6c, 0xb0a484];
+/** A relic's pale gold glow. */
+const GLOW = [0xa08040, 0xc8a858, 0xe0c878, 0xf0e0a8];
+const HOOD = [0x3a3226, 0x524636, 0x6c5c46, 0x857258];
+/** Caparisons: dark dyed wool for the Cavalierish, pale linen for the Paladin and Dame Isolde. */
+const WOOL = [0x2c2a2e, 0x403c40, 0x585256, 0x6e686a];
+const LINEN = [0x6a6454, 0x8a8370, 0xa8a08a, 0xc0b8a0];
+const BAY = [0x382a1e, 0x52402e, 0x6c5640, 0x86705a];
+const GREY = [0x5a5854, 0x7a7872, 0x9a968e, 0xb4b0a6];
+const WHITE = [0x8a887e, 0xaeaaa0, 0xcac6b8, 0xdedacc];
+const FLAX = [0x7e7058, 0xa09070, 0xc0b088, 0xd4c8a0];
+
+// ---------------------------------------------------------------------------
+// Weapons and tools, anchored at the grip: raised (idle/walk), mid-swing, struck
+
+/** A Villein's mattock carried over the shoulder: a tool, never a weapon. */
+const mattock: [Part, Part, Part] = [
+  P(7, 8, 'ww......', 'wwd.....', 'w..d....', '....d...', '.....d..', '......d.', '.......d', '.......d', '.......d'),
+  P(1, 5, '..www', '..dww', '..d.w', '.d...', '.d...', 'd....'),
+  P(0, 1, '........', 'ddddddww', '......ww', '.......w'),
+];
+/** The Militia's cudgel: a knotted club, iron-studded. */
+const club: [Part, Part, Part] = [
+  P(1, 8, '.oo', 'ooo', 'oio', 'ooo', '.d.', '.d.', '.d.', '.d.', '.d.'),
+  P(1, 4, '....ooo', '...oooi', '...oo..', '..d....', '.d.....', 'd......'),
+  P(0, 1, '.....ooo', 'ddddoooi', '.....oo.'),
+];
+/** The Man-at-Arms' arming sword. */
+const sword: [Part, Part, Part] = [
+  P(1, 9, '.w.', '.w.', '.w.', '.w.', '.w.', '.w.', 'ggg', '.d.', '.d.', '.d.', '.g.'),
+  P(1, 5, '......w', '.....w.', '....w..', '.g.w...', '..g....', '.d.g...', 'g......'),
+  P(0, 1, '.g......', 'dgwwwwww', '.g......'),
+];
+/** The Long Swordsman's hand-and-a-half sword, carried upright. */
+const longsword: [Part, Part, Part] = [
+  P(1, 11, '.w.', '.w.', '.w.', '.w.', '.w.', '.w.', '.w.', '.w.', '.w.', 'ggg', '.d.', '.d.', '.g.'),
+  P(2, 7, '........w', '.......w.', '......w..', '.....w...', '....w....', '..gw.....', '.ggg.....', '.dg......', 'g........'),
+  P(1, 1, '.g..........', 'dgwwwwwwwwww', '.g..........'),
+];
+/**
+ * The Longer Swordsman's blade: a two-hander as tall as two men, parrying hooks and all (the joke in the art).
+ * Raised, it runs off the top of his cell.
+ */
+const longerSword: [Part, Part, Part] = [
+  P(2, 18, '..w..', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', 'w.w.w', '.www.', 'ggggg', '..d..', '..d..', '..d..', '..g..'),
+  P(2, 10, '...........ww', '..........www', '.........www.', '........www..', '.......www...', '......www....', '.....www.....', '....www......', '..g.ww.......', '..ggw........', '.ggg.........', '.dg..........', 'g............'),
+  P(1, 1, '.g..w..............', 'dgwwwwwwwwwwwwwwwwww', '.gwwwwwwwwwwwwwwwwww', '.g..w..............'),
+];
+/** The Knight's lance with a team pennon below its head. */
+const lance: [Part, Part, Part] = [
+  P(1, 13, '....w', '....w', '..ttd', '...td', '...d.', '...d.', '...d.', '...d.', '..d..', '..d..', '..d..', '..d..', '.d...', '.ad..', '.d...', '.d...', 'd....'),
+  P(2, 5, '........w', '.......w.', '.....td..', '....ttd..', '...ad....', '..aa.....', '.d.......', 'd........'),
+  P(3, 1, '....a.......', 'ddddaaddddww', '....a..ttt..', '........tt..'),
+];
+/** Dame Isolde's greatsword, swung wide. */
+const greatsword: [Part, Part, Part] = [
+  P(2, 14, '..w..', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', 'ggggg', '.gdg.', '..d..', '..d..', '..g..'),
+  P(2, 7, '.......ww', '......www', '.....www.', '....www..', '...www...', '..gww....', '.ggg.....', 'd.g......'),
+  P(1, 1, '.g..........', 'dgwwwwwwwwww', '.gwwwwwwwwww', '.g..........'),
+];
+/** A Monk's crook, a head taller than he is: carried, lifted for the Hymn, planted. */
+const CROOK = ['.dd.', 'd..d', 'd..d', 'd...', ...Array<string>(15).fill('d...')];
+const crook: [Part, Part, Part] = [P(0, 14, ...CROOK), P(0, 17, ...CROOK), P(0, 13, ...CROOK)];
+/** The Crossbowman's crossbow: carried butt-down, levelled, loosed (the prod flattened). */
+const crossbow: [Part, Part, Part] = [
+  P(2, 8, 'wwwww', '..d..', '..d..', '..d..', '..d..', '..i..', '..d..', '..d..', '..d..'),
+  P(0, 2, '.......w', '.......w', 'dddddiwd', '.......w', '.......w'),
+  P(0, 2, '........', '......w.', 'dddddiwd', '......w.', '........'),
+];
+/** Archers' bows: the Archer's at his own height, the Longbowman's two rows past both ends of it. */
+const archerBow: [Part, Part, Part] = [longbow(false, false, true, 15), longbow(true, true, false, 15), longbow(false, false, false, 15)];
+const yewBow: [Part, Part, Part] = [longbow(false, false, true, 19), longbow(true, true, false, 19), longbow(false, false, false, 19)];
+
+/** Quivers on the back: fletching over the shoulder from the front, the whole quiver behind. */
+const QUIVER: Record<View, Part> = {
+  down: P(-3, 3, 'y.y', 'ddd', 'bbb', 'btb', 'bbb', 'bbb'),
+  side: P(7, 3, 'y.y.', '.ddd', '.bbb', 'bbtb', 'bbb.', 'bb..'),
+  up: P(-1, 3, 'y.y', 'ddd', 'bbb', 'btb', 'bbb', 'bbb', '.b.'),
+};
+/** The Villein's wicker back-basket. */
+const BASKET: Record<View, Part> = {
+  down: P(-2, 4, '.qqq.', 'qQqQq', 'qqqqq', 'qQqQq', '.qqq.'),
+  side: P(8, 4, '.qqq.', 'qQqQq', 'qqqqq', 'qQqQq', 'qqqqq', '.qqq.'),
+  up: P(2, 3, '.qqq.', 'qQqQq', 'qqqqq', 'qQqQq', 'qqqqq', 'qQqQq', '.qqq.'),
+};
+/** A relic carried home: a small gabled casket of gold, glowing pale through its grille. */
+const RELIC: Record<View, Part> = {
+  down: P(-2, 4, '..g..', '.ggg.', 'gyyyg', 'gygyg', 'ggggg'),
+  side: P(8, 4, '..g..', '.ggg.', 'gyyyg', 'gygyg', 'ggggg'),
+  up: P(2, 3, '..g..', '.ggg.', 'gyyyg', 'gygyg', 'ggggg'),
+};
+/** Dame Isolde's Breaching Charge behind the saddle, its ribbon tied in a bow (docs/PARODY.md). */
+const RIBBON_KEG: Record<View, Part> = {
+  down: P(-3, -2, '.t.t', '..t.', 'vvvv', 'uvvu', 'vvvv'),
+  side: P(8, -2, '.t.t..', '..t...', 'vvvv..', 'uvvu..', 'vvvv..'),
+  up: P(1, -2, '.t.t', '..t.', 'vvvv', 'uvvu', 'vvvv'),
+};
+
+// ---------------------------------------------------------------------------
+// The Villein
+
+const VILLEIN: FigureSpec = {
+  squat: true,
+  // a broad straw hat, a team-dyed shoulder cape over an undyed tunic and apron, a wicker basket: the field hand
+  mats: { y: STRAW, t: R.team, c: QUILT, b: R.leather, l: R.cloth, s: R.skin, f: HAIR, w: R.steel, d: R.wood, g: R.gold, q: WICKER },
+  head: {
+    down: P(4, 5, '..yyyy..', 'yyyyyyyy', '.ffffff.', '.skssks.', '.ssssss.', '..ssss..'),
+    up: P(4, 5, '..yyyy..', 'yyyyyyyy', '.ffffff.', '.ffffff.', '.ffffff.', '..ssss..'),
+    side: P(4, 5, '...yyy..', 'yyyyyyyy', '..ffsss.', '..fssks.', '..fssss.', '...sss..'),
+  },
+  torso: {
+    down: P(5, 0, '.tttttttt.', 'tttttttttt', 'ccbbbbbbcc', 'ccbbbbbbcc', 'ccbbbbbbcc', 'sscbbbbcss'),
+    up: P(5, 0, '.tttttttt.', 'tttttttttt', 'cccccccccc', 'cccccccccc', 'cbbbbbbbbc', 'sscccccccs'),
+    side: P(3, 0, '.tttt..', 'tttttt.', 'cccbbb.', '.ccbbb.', '.cccbb.', '.ccccc.'),
+  },
+  arm: P(1, 4, 'tt', 'cc', 'cc', 'cc', 'ss'),
+  weapon: mattock,
+  carry,
+  pack: BASKET,
+};
+
+// ---------------------------------------------------------------------------
+// The Militia line: one man re-equipped every Age
+
+const LINE_MATS: Mats = { a: R.leather, s: R.skin, f: HAIR, c: QUILT, t: R.team, b: R.leather, l: R.cloth, h: R.steel, m: MAIL, w: R.steel, d: R.wood, o: R.wood, g: R.gold, i: R.iron, p: PLATE };
+
+const MILITIA: FigureSpec = {
+  mats: LINE_MATS,
+  head: {
+    down: P(3, 5, '.aaaa.', 'aaaaaa', 'aassaa', 'skssks', 'ssssss', '.ssss.'),
+    up: P(3, 5, '.aaaa.', 'aaaaaa', 'aaaaaa', 'ffffff', 'ffffff', '.ssss.'),
+    side: P(3, 5, '..aaa..', '.aaaaa.', 'aaaaaaa', 'ffsssks', 'fssssss', '.sssss.'),
+  },
+  // a quilted gambeson with a narrow team tabard down its front, a leather belt
+  torso: {
+    down: P(5, 0, '.ccttttcc.', 'cccttttccc', 'cCcttttcCc', 'cccttttccc', '.bbbbbbbb.', '.ssttttss.'),
+    up: P(5, 0, '.cccccccc.', 'cccttttccc', 'cCcttttcCc', 'cccttttccc', '.bbbbbbbb.', '.ssccccss.'),
+    side: P(3, 0, '..ccc..', '.cctttc', 'cCctttc', '.cctttc', '.bbbbb.', '.cctt..'),
+  },
+  arm: P(1, 4, 'ccc', 'ccc', '.cc', '.cc', '.ss'),
+  weapon: club,
+};
+
+const MAN_AT_ARMS: FigureSpec = {
+  mats: { ...LINE_MATS, l: MAIL },
+  // a broad-brimmed kettle helm over a mail coif
+  head: {
+    down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.mksskm.', '.mssssm.', '..mmmm..'),
+    up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.mmmmmm.', '.mMmMmm.', '..mmmm..'),
+    side: P(3, 5, '..hhh...', '.hhhhh..', 'hhhhhhhh', '.mmmsks.', '.mmmsss.', '..mmmm..'),
+  },
+  // a mail hauberk, the team tabard over it, a mail skirt
+  torso: {
+    down: P(5, 0, '.mmttttmm.', 'mmmttttmmm', 'mMmttttmMm', 'mmmttttmmm', '.bbbbbbbb.', '.MmttttmM.'),
+    up: P(5, 0, '.mmmmmmmm.', 'mmmttttmmm', 'mMmttttmMm', 'mmmttttmmm', '.bbbbbbbb.', '.MmmmmmmM.'),
+    side: P(3, 0, '..mmm..', '.mmtttm', 'mMmtttm', '.mmtttm', '.bbbbb.', '.Mmtt..'),
+  },
+  arm: P(1, 4, 'mmm', 'mMm', '.mm', '.mm', '.ss'),
+  weapon: sword,
+  // a small heater shield, iron-rimmed, the team on its face round a gold boss
+  shield: {
+    front: P(2, 0, 'iiiii', 'ittti', 'itgti', 'ittti', '.iti.', '..i..'),
+    side: P(1, 0, 'ii', 'ti', 'ti', '.i'),
+  },
+};
+
+const LONG_SWORDSMAN: FigureSpec = {
+  mats: { ...LINE_MATS, l: MAIL },
+  // a flat-topped great helm, its eye slit dark and a gilt cross below it
+  head: {
+    down: P(3, 6, 'hhhhhh', 'hhhhhh', 'hkkkkh', 'hhgghh', 'hhgghh', 'hhhhhh', '.mmmm.'),
+    up: P(3, 6, 'hhhhhh', 'hhhhhh', 'hhhhhh', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.mmmm.'),
+    side: P(3, 6, '.hhhhh.', 'hhhhhhh', 'hhhhkkk', 'hhhhhgh', 'hhhhhgh', 'hhhhhhh', '.mmmmm.'),
+  },
+  // a long team surcoat over mail, a gold charge on the breast
+  torso: {
+    down: P(5, 0, '.mmttttmm.', 'mmttttttmm', 'mMttggttMm', 'mmttttttmm', '.bbbbbbbb.', '.tttttttt.'),
+    up: P(5, 0, '.mmttttmm.', 'mmttttttmm', 'mMttttttMm', 'mmttttttmm', '.bbbbbbbb.', '.tttttttt.'),
+    side: P(3, 0, '..mmm..', '.mtttt.', 'mMttttt', '.mtttt.', '.bbbbb.', '.ttttt.'),
+  },
+  arm: P(1, 4, 'mmm', 'mMm', '.mm', '.mm', '.ii'),
+  weapon: longsword,
+};
+
+const LONGER_SWORDSMAN: FigureSpec = {
+  mats: { ...LINE_MATS, l: PLATE, b: R.iron, h: PLATE },
+  // a visored armet under a team plume, a gilt gorget
+  head: {
+    down: P(3, 7, '...tt.', '..tt..', '.pppp.', 'pppppp', 'pkkkkp', 'pppppp', 'pppppp', '.pggp.'),
+    up: P(3, 7, '...tt.', '..tt..', '.pppp.', 'pppppp', 'pppppp', 'pppppp', 'pppppp', '.pppp.'),
+    side: P(3, 7, '..tt...', '.tt....', '.ppppp.', 'ppppppp', 'pppppkk', 'ppppppp', 'ppppppp', '.ppgp..'),
+  },
+  // full plate, broad pauldrons, a short team tabard
+  torso: {
+    down: P(6, 0, 'pppppppppppp', '.pppttttppp.', '..ppttttpp..', '..ppttttpp..', '..iiiiiiii..', '..ppttttpp..'),
+    up: P(6, 0, 'pppppppppppp', '.pppppppppp.', '..pppppppp..', '..pppppppp..', '..iiiiiiii..', '..pppppppp..'),
+    side: P(3, 0, '.ppppp.', 'pptttp.', 'ppttttp', '.ptttt.', '.iiiii.', '.pttt..'),
+  },
+  arm: P(1, 4, 'ppp', 'ppp', '.pp', '.pp', '.ii'),
+  weapon: longerSword,
+};
+
+// ---------------------------------------------------------------------------
+// The archers
+
+const ARCHER_MATS: Mats = { a: CAP, h: R.iron, s: R.skin, f: HAIR, c: QUILT, t: R.team, b: R.leather, l: R.cloth, m: MAIL, w: R.steel, d: R.wood, v: ASH, y: R.bone, n: R.bone, g: R.gold, i: R.iron, o: HOOD };
+
+/** The Archer of the Dim and Feudal Ages: a felt cap, a quilted jack, a bow at his own height. */
+const ARCHER: FigureSpec = {
+  build: 'lean',
+  mats: ARCHER_MATS,
+  head: {
+    down: P(3, 5, '..aa..', '.aaaa.', 'aaaaaa', 'skssks', 'ssssss', '.ssss.'),
+    up: P(3, 5, '..aa..', '.aaaa.', 'aaaaaa', 'ffffff', 'ffffff', '.ssss.'),
+    side: P(3, 5, '.aa....', 'aaaaa..', 'aaaaaaa', 'ffsssks', 'ffsssss', '.fssss.'),
+  },
+  torso: {
+    down: P(5, 0, '.cccccccc.', 'bccttttccb', 'bccttttccb', 'bccttttccb', 'ssbbbbbbss', '.ccttttcc.'),
+    up: P(5, 0, '.cccccccc.', 'bccccccccb', 'bccttttccb', 'bccttttccb', 'ssbbbbbbss', '.cccccccc.'),
+    side: P(3, 0, '.cccc..', 'bctttc.', 'bctttc.', '.ctttc.', '.bbbbb.', '.cttt..'),
+  },
+  arm: P(0, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
+  weapon: archerBow,
+  bowlike: true,
+  pack: QUIVER,
+};
+
+/** The Castle Age's: an iron skullcap and mail aventail, a leather brigandine. */
+const ARCHER_CASTLE: FigureSpec = {
+  ...ARCHER,
+  head: {
+    down: P(3, 5, '..hh..', '.hhhh.', 'hhhhhh', 'mksskm', 'mssssm', '.mmmm.'),
+    up: P(3, 5, '..hh..', '.hhhh.', 'hhhhhh', 'mmmmmm', 'mMmMmm', '.mmmm.'),
+    side: P(3, 5, '.hh....', 'hhhhh..', 'hhhhhh.', 'mmmssks', 'mmmssss', '.mmmss.'),
+  },
+  torso: {
+    down: P(5, 0, '.bbbbbbbb.', 'bbbttttbbb', 'bBbttttbBb', 'bbbttttbbb', 'ssiiiiiiss', '.mmttttmm.'),
+    up: P(5, 0, '.bbbbbbbb.', 'bbbbbbbbbb', 'bBbttttbBb', 'bbbttttbbb', 'ssiiiiiiss', '.mmmmmmmm.'),
+    side: P(3, 0, '.bbbb..', 'bbtttb.', 'bBtttb.', '.btttb.', '.iiiii.', '.mttt..'),
+  },
+  arm: P(0, 4, 'bb', 'bb', 'cc', 'cc', 'ss'),
+};
+
+/** The Imperious Age's: a brimmed sallet, a mail shirt under a long team surcoat. */
+const ARCHER_IMPERIOUS: FigureSpec = {
+  ...ARCHER,
+  mats: { ...ARCHER_MATS, l: MAIL, h: R.steel },
+  head: {
+    down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.mksskm.', '.mssssm.', '..mmmm..'),
+    up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.mmmmmm.', '..mmmm..'),
+    side: P(3, 5, '.hhhh...', 'hhhhhh..', 'hhhhhhhh', '.mmmsks.', '.mmmsss.', '..mmmm..'),
+  },
+  torso: {
+    down: P(5, 0, '.mmmmmmmm.', 'mmttttttmm', 'mMttggttMm', 'mmttttttmm', 'ssbbbbbbss', '.tttttttt.'),
+    up: P(5, 0, '.mmmmmmmm.', 'mmttttttmm', 'mMttttttMm', 'mmttttttmm', 'ssbbbbbbss', '.tttttttt.'),
+    side: P(3, 0, '.mmmm..', 'mmtttt.', 'mMtttt.', '.mtttt.', '.bbbbb.', '.tttt..'),
+  },
+  arm: P(0, 4, 'mm', 'mm', 'mm', 'mm', 'ss'),
+};
+
+/** The Crossbowman: a kettle hat, a padded jack, a crossbow carried butt-down. */
+const CROSSBOWMAN: FigureSpec = {
+  mats: { ...ARCHER_MATS, h: R.steel },
+  head: {
+    down: P(4, 5, '...hh...', '..hhhh..', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
+    up: P(4, 5, '...hh...', '..hhhh..', 'hhhhhhhh', '.ffffff.', '.ffffff.', '..ssss..'),
+    side: P(3, 5, '...hh...', '..hhhh..', 'hhhhhhhh', '.ffsssks', '.ffssss.', '..ssss..'),
+  },
+  torso: {
+    down: P(5, 0, '.cccccccc.', 'cccttttccc', 'cCcttttcCc', 'cccttttccc', 'ssbbbbbbss', '.ccttttcc.'),
+    up: P(5, 0, '.cccccccc.', 'cccttttccc', 'cCcttttcCc', 'cccttttccc', 'ssbbbbbbss', '.cccccccc.'),
+    side: P(3, 0, '.cccc..', 'cctttc.', 'cCtttc.', '.ctttc.', '.bbbbb.', '.cttt..'),
+  },
+  arm: P(1, 4, 'ccc', 'ccc', '.cc', '.cc', '.ss'),
+  weapon: crossbow,
+  pack: QUIVER,
+};
+
+/** The Longbowman: a hood and liripipe over a quilted jack, a yew bow past both his ends. */
+const LONGBOWMAN: FigureSpec = {
+  build: 'lean',
+  mats: ARCHER_MATS,
+  head: {
+    down: P(3, 5, '..oo..', '.oooo.', 'oossoo', 'okssko', 'osssso', '.oooo.'),
+    up: P(3, 5, '..oo..', '.oooo.', 'oooooo', 'oooooo', 'oooooo', '.oooo.'),
+    // the liripipe trailing down his back
+    side: P(4, 5, '..oo....', '.ooooo..', 'oooooo..', 'oooossss', 'o.oossks', 'o..oss..'),
+  },
+  torso: {
+    down: P(5, 0, '.oooooooo.', 'bccttttccb', 'bccttttccb', 'bccttttccb', 'ssbbbbbbss', '.cttttttc.'),
+    up: P(5, 0, '.oooooooo.', 'boooooooob', 'bccttttccb', 'bccttttccb', 'ssbbbbbbss', '.cccccccc.'),
+    side: P(3, 0, 'ooooo..', 'bctttc.', 'bctttc.', '.ctttc.', '.bbbbb.', '.cttt..'),
+  },
+  arm: P(0, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
+  weapon: yewBow,
+  bowlike: true,
+  pack: QUIVER,
+};
+
+// ---------------------------------------------------------------------------
+// The Monk
+
+const MONK: FigureSpec = {
+  // the hood fallen back on his shoulders, the tonsure bare, a ring of hair; brown habit, rope girdle, team stole
+  mats: { o: HABIT, s: R.skin, f: HAIR, t: R.team, r: ROPE, d: R.wood, g: R.gold, y: GLOW, l: HABIT, b: R.leather },
+  head: {
+    down: P(3, 5, '.ssss.', 'fssssf', 'fksskf', 'ssssss', '.ssss.', '..ss..'),
+    up: P(3, 5, '.ssss.', 'fssssf', 'ffffff', 'ffffff', '.ffff.', '..ss..'),
+    side: P(3, 5, '.ssss..', 'fssssss', 'ffsssks', 'fffssss', '.fssss.', '..ss...'),
+  },
+  torso: {
+    down: P(5, 0, 'oooooooooo', 'ooottttooo', 'ooottttooo', 'ooottttooo', 'rrrttttrrr', 'ooottttooo'),
+    up: P(5, 0, 'oooooooooo', 'oooooooooo', 'ooooOooooo', 'oooooooooo', 'rrrrrrrrrr', 'oooooooooo'),
+    side: P(3, 0, 'ooooo..', 'oottoo.', 'oottooo', '.ottoo.', '.rrrrr.', '.ottoo.'),
+  },
+  // the habit falls to his feet, the stole's ends hanging to its hem
+  robe: P(5, 4, '.oottttoo.', '.oottttoo.', 'ooottttooo', 'oooTooTooo', 'oooooooooo'),
+  arm: P(1, 4, 'ooo', 'ooo', 'ooo', '.oo', '.ss'),
+  weapon: crook,
+};
+const MONK_RELIC: FigureSpec = { ...MONK, pack: RELIC };
+
+// ---------------------------------------------------------------------------
+// Horsemen
+
+/** A horse's part redrawn: `coat` rows recoloured as a caparison down to the knees, with a gilt hem. */
+function caparison(p: Part, body: [number, number], skirt: number, x0: number, x1: number): Part {
+  const rows = p.rows.map((r, j) => {
+    const a = [...r];
+    if (j >= body[0] && j <= body[1]) for (let x = x0; x <= x1; x++) if (a[x] === 'c' || a[x] === 'C') a[x] = 'q';
+    if (j > body[1] && j <= body[1] + skirt) for (let x = x0; x <= x1; x++) a[x] = j === body[1] + skirt ? (x % 3 === 0 ? 'g' : 'Q') : 'q';
+    return a.join('');
+  });
+  return part(p.ax, p.ay, ...rows);
+}
+/** A barded horse (Cavalierish, Paladin, Dame Isolde): the stock warhorse under a caparison. */
+const BARDED = {
+  ...HORSE,
+  side: HORSE.side.map((p) => caparison(p, [9, 14], 2, 5, 25)),
+  down: HORSE.down.map((p) => caparison(p, [1, 6], 2, 8, 23)),
+  up: HORSE.up.map((p) => caparison(p, [1, 6], 2, 8, 23)),
+};
+
+const RIDER_MATS: Mats = { a: R.steel, m: MAIL, s: R.skin, f: HAIR, t: R.team, b: R.leather, w: R.steel, d: R.wood, g: R.gold, i: R.iron, p: PLATE, c: BAY, h: R.steel, n: R.bone, q: WOOL, l: R.leather };
+
+/** Scout Cavalry: a mail coif and an open nasal helm, a leather jack, a light spear; a bare horse. */
+const SCOUT: FigureSpec = {
+  // (the chanfron's letter on the bay coat: no head armour)
+  mats: { ...RIDER_MATS, h: BAY, m: R.dark, f: R.dark, l: R.steel },
+  head: {
+    down: P(3, 6, '..aa..', '.aaaa.', 'aaaaaa', 'mkaakm', 'mssssm', 'mmssmm', '.mmmm.'),
+    up: P(3, 6, '..aa..', '.aaaa.', 'aaaaaa', 'mmmmmm', 'mmmmmm', 'mmmmmm', '.mmmm.'),
+    side: P(3, 6, '.aa....', 'aaaaa..', 'aaaaaa.', 'mmmmsks', 'mmmssss', 'mmmmss.', '.mmmm..'),
+  },
+  torso: {
+    down: P(5, 0, '.bbbbbbbb.', 'bbbttttbbb', '.bbttttbb.', '.bbttttbb.', '.bbttttbb.', '.ssttttss.'),
+    up: P(5, 0, '.bbbbbbbb.', 'bbbttttbbb', '.bbttttbb.', '.bbttttbb.', '.bbttttbb.', '.ssttttss.'),
+    side: P(3, 0, '..bbb..', '.bbtttt', 'bbbtttt', '.btttt.', '.btttb.', '.tttt..'),
+  },
+  arm: P(1, 4, 'bbb', 'bbb', '.bb', '.bb', '.ss'),
+  weapon: spear,
+  mount: HORSE,
+};
+
+/** The Knight: a great helm crested in the team, a long surcoat over mail, lance and heater shield. */
+const KNIGHT: FigureSpec = {
+  mats: { ...RIDER_MATS, m: R.dark, f: R.dark },
+  head: {
+    down: P(3, 6, '..tt..', '.tttt.', 'aaaaaa', 'aaaaaa', 'akkkka', 'aaggaa', '.aaaa.'),
+    up: P(3, 6, '..tt..', '.tttt.', 'aaaaaa', 'aaaaaa', 'aaaaaa', 'aaaaaa', '.aaaa.'),
+    side: P(3, 6, '.tt....', 'tttt...', '.aaaaa.', 'aaaaaaa', 'aaaakkk', 'aaaaaga', '.aaaaa.'),
+  },
+  torso: {
+    down: P(5, 0, '.mmttttmm.', 'mmttttttmm', '.mttggttm.', '.mttttttm.', '.mttttttm.', '.stttttts.'),
+    up: P(5, 0, '.mmttttmm.', 'mmttttttmm', '.mttttttm.', '.mttttttm.', '.mttttttm.', '.stttttts.'),
+    side: P(3, 0, '..mmm..', '.mtttt.', 'mmttttt', '.ttttt.', '.btttb.', '.ttttt.'),
+  },
+  arm: P(1, 4, 'mmm', 'mmm', '.mm', '.mm', '.ii'),
+  weapon: lance,
+  shield: {
+    front: P(2, 0, 'aaaaa', 'atgta', 'aggga', 'atgta', '.ata.', '..a..'),
+    side: P(1, 0, 'aa', 'tg', 'tt', '.t'),
+  },
+  mount: HORSE,
+};
+
+/** The Cavalierish: plate under a team plume, the horse in a dark caparison with a gilt hem. */
+const CAVALIERISH: FigureSpec = {
+  ...KNIGHT,
+  mats: { ...RIDER_MATS, a: PLATE, m: R.dark, f: R.dark, h: PLATE },
+  head: {
+    down: P(3, 7, '...tt.', '..tt..', '.aaaa.', 'aaaaaa', 'akkkka', 'aaaaaa', 'aaaaaa', '.agga.'),
+    up: P(3, 7, '...tt.', '..tt..', '.aaaa.', 'aaaaaa', 'aaaaaa', 'aaaaaa', 'aaaaaa', '.aaaa.'),
+    side: P(3, 7, '..tt...', '.tt....', '.aaaaa.', 'aaaaaaa', 'aaaaakk', 'aaaaaaa', 'aaaaaaa', '.aaga..'),
+  },
+  torso: {
+    down: P(5, 0, 'aaaaaaaaaa', 'aaattttaaa', '.aattttaa.', '.aattttaa.', '.iiiiiiii.', '.sattttas.'),
+    up: P(5, 0, 'aaaaaaaaaa', 'aaaaaaaaaa', '.aaaaaaaa.', '.aaaaaaaa.', '.iiiiiiii.', '.saaaaaas.'),
+    side: P(3, 0, '.aaaa..', 'aatttaa', 'aatttta', '.atttt.', '.iiiii.', '.attt..'),
+  },
+  arm: P(1, 4, 'aaa', 'aaa', '.aa', '.aa', '.ii'),
+  mount: BARDED,
+};
+
+/** The Paladin: gilt-crested plate on a grey horse in pale linen. */
+const PALADIN: FigureSpec = {
+  ...CAVALIERISH,
+  mats: { ...RIDER_MATS, a: PLATE, m: R.dark, f: R.dark, h: PLATE, c: GREY, q: LINEN },
+  head: {
+    down: P(3, 7, '..tt..', '.gttg.', '.aaaa.', 'aaaaaa', 'akkkka', 'aaggaa', 'aaaaaa', '.agga.'),
+    up: P(3, 7, '..tt..', '.gttg.', '.aaaa.', 'aaaaaa', 'aaaaaa', 'aaaaaa', 'aaaaaa', '.aaaa.'),
+    side: P(3, 7, '.tt....', 'gttg...', '.aaaaa.', 'aaaaaaa', 'aaaaakk', 'aaaaaga', 'aaaaaaa', '.aaga..'),
+  },
+};
+
+/** Dame Isolde, the Maid of Wendmere: a young knight bare-faced under a tall plume, on a white horse in linen and gold, her ribboned keg behind the saddle. */
+const ISOLDE: FigureSpec = {
+  ...CAVALIERISH,
+  mats: { ...RIDER_MATS, a: PLATE, m: FLAX, f: R.dark, h: PLATE, c: WHITE, q: LINEN, v: ASH, u: R.steel, y: FLAX },
+  head: {
+    down: P(3, 7, '..tt..', '..tt..', '.aaaa.', 'aaaaaa', 'assssa', 'askska', 'yssssy', '.yssy.'),
+    up: P(3, 7, '..tt..', '..tt..', '.aaaa.', 'aaaaaa', 'aaaaaa', 'yaaaay', 'yyyyyy', '.yyyy.'),
+    side: P(3, 7, '.tt....', '.tt....', '.aaaaa.', 'aaaaaaa', 'yaassss', 'yyassks', 'yyysss.', '.yyss..'),
+  },
+  torso: {
+    down: P(5, 0, 'aaaaaaaaaa', 'aaattttaaa', '.aattttaa.', '.aattttaa.', '.gggggggg.', '.sattttas.'),
+    up: P(5, 0, 'aaaaaaaaaa', 'aaattttaaa', '.aattttaa.', '.aattttaa.', '.gggggggg.', '.sattttas.'),
+    side: P(3, 0, '.aaaa..', 'aatttaa', 'aatttta', '.atttt.', '.ggggg.', '.attt..'),
+  },
+  weapon: greatsword,
+  shield: undefined,
+  pack: RIBBON_KEG,
+};
+
+// ---------------------------------------------------------------------------
+
+/** Each unit's looks, by the number the view hands its model (render/Looks.ts `unitLook`). */
+export const EMPIRE_LOOKS: Partial<Record<UnitKey, { look: number; name: string }[]>> = {
+  worker: [{ look: 0, name: 'Villein' }],
+  melee: [
+    { look: 0, name: 'Militia' },
+    { look: 1, name: 'Man-at-Arms' },
+    { look: 2, name: 'Long Swordsman' },
+    { look: 3, name: 'Longer Swordsman' },
+  ],
+  ranged: [
+    { look: 1, name: 'Archer' },
+    { look: 2, name: 'Archer (Castle)' },
+    { look: 3, name: 'Archer (Imperious)' },
+    { look: 4, name: 'Crossbowman' },
+  ],
+  longbow: [{ look: 0, name: 'Longbowman' }],
+  caster: [
+    { look: 0, name: 'Monk' },
+    { look: 1, name: 'Monk with a relic' },
+  ],
+  cavalry: [
+    { look: 1, name: 'Scout Cavalry' },
+    { look: 2, name: 'Knight' },
+    { look: 3, name: 'Cavalierish' },
+    { look: 4, name: 'Paladin' },
+  ],
+  lionknight: [{ look: 0, name: 'Dame Isolde' }],
+  siege: [
+    { look: 0, name: 'Trebuchet (packed)' },
+    { look: 1, name: 'Trebuchet (unpacking)' },
+    { look: 2, name: 'Trebuchet (unpacked)' },
+  ],
+};
+
+export function empireDoll(k: UnitKey, look: number): FigureSpec | null {
+  switch (k) {
+    case 'worker':
+      return VILLEIN;
+    case 'melee':
+      return [MILITIA, MAN_AT_ARMS, LONG_SWORDSMAN, LONGER_SWORDSMAN][Math.min(3, look)];
+    case 'ranged':
+      return look >= 4 ? CROSSBOWMAN : look === 3 ? ARCHER_IMPERIOUS : look === 2 ? ARCHER_CASTLE : ARCHER;
+    case 'longbow':
+      return LONGBOWMAN;
+    case 'caster':
+      return look ? MONK_RELIC : MONK;
+    case 'cavalry':
+      return [SCOUT, SCOUT, KNIGHT, CAVALIERISH, PALADIN][Math.min(4, look)];
+    case 'lionknight':
+      return ISOLDE;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// The Trebuchet: a long cart with its arm laid down, then the frame raised and the counterweight hung
+
+const T = 40;
+/** A 40×40 char grid drawn in canvas coordinates, turned into a kit part. */
+class Grid {
+  g: string[][] = Array.from({ length: T }, () => Array<string>(T).fill('.'));
+  dot(x: number, y: number, ch: string) {
+    if (x >= 0 && y >= 0 && x < T && y < T) this.g[y][x] = ch;
+    return this;
+  }
+  fill(x: number, y: number, w: number, h: number, ch: string) {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.dot(x + i, y + j, ch);
+    return this;
+  }
+  stamp(x: number, y: number, rows: string[]) {
+    rows.forEach((r, j) => {
+      for (let i = 0; i < r.length; i++) if (r[i] !== '.') this.dot(x + i, y + j, r[i]);
+    });
+    return this;
+  }
+  /** A line `thick` pixels wide (doubled below when shallow, to the right when steep). */
+  line(x0: number, y0: number, x1: number, y1: number, ch: string, thick = 1) {
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    const steep = Math.abs(y1 - y0) > Math.abs(x1 - x0);
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round(x0 + ((x1 - x0) * i) / n),
+        y = Math.round(y0 + ((y1 - y0) * i) / n);
+      this.dot(x, y, ch);
+      if (thick > 1) this.dot(steep ? x + 1 : x, steep ? y : y + 1, ch);
+    }
+    return this;
+  }
+  part(): Part {
+    return part(0, 0, ...this.g.map((r) => r.join('')));
+  }
+}
+const ENGINE: Mats = {
+  d: [0x4e3e2c, 0x6e5a42, 0x8e7858, 0xa8926e],
+  e: [0x3e3022, 0x56442f, 0x6e5a42, 0x8a7458],
+  i: R.steel,
+  r: ROPE,
+  t: R.team,
+  g: R.gold,
+  s: [0x5a5650, 0x7a766c, 0x9a958a, 0xb4ae9e],
+  b: R.leather,
+  p: [0x8a7a5a, 0xa89670, 0xc4b088, 0xd8c8a0],
+};
+const far = (m: Mats): Mats => Object.fromEntries(Object.entries(m).map(([k, r]) => [k, [r[0], r[0], r[1], r[2]]]));
+
+const WHEEL = [
+  ['..iii..', '.i.d.i.', 'i..d..i', 'iddDddi', 'i..d..i', '.i.d.i.', '..iii..'],
+  ['..iii..', '.id.di.', 'i.d.d.i', 'i..D..i', 'i.d.d.i', '.id.di.', '..iii..'],
+];
+const EDGE = [
+  ['.i.', 'idi', 'iDi', 'idi', 'iDi', 'idi', '.i.'],
+  ['.i.', 'iDi', 'idi', 'iDi', 'idi', 'iDi', '.i.'],
+];
+const STONE = ['.ss.', 'ssss', 'ssss', '.ss.'];
+/** The counterweight: an iron-bound box of stones. */
+const BOX = ['iiiiiii', 'esesese', 'eeeeeee', 'esesese', 'iiiiiii'];
+
+/**
+ * The engine's poses: 0 packed on its cart, 1 unpacking (the frame up, the arm still down), 2 unpacked at rest
+ * (arm up, counterweight hung low), 3 cocked (arm hauled down, the weight high), 4 the throw, 5 wrecked.
+ */
+type Pose = 0 | 1 | 2 | 3 | 4 | 5;
+
+/** Profile, facing right; throws to the right. The ground line is row 37. */
+function side(pose: Pose, wheel: number): Doll {
+  const d = new Doll(T, T);
+  const m = ENGINE;
+  const back = new Grid();
+  // the far wheels and the far upright
+  back.stamp(7, 31, WHEEL[1 - wheel]).stamp(27, 31, WHEEL[wheel]);
+  if (pose >= 1 && pose <= 4) back.line(13, 34, 20, 10, 'd', 2).line(28, 34, 21, 10, 'd', 2);
+  d.put(back.part(), 0, 0, far(m), 0);
+
+  // the throwing arm about the pivot at (21, 11)
+  const arm = new Grid();
+  const px = 21,
+    py = 11;
+  if (pose === 0) {
+    // laid along the cart, the sling coiled at its tail, the counterweight box lashed on at the front
+    arm.line(3, 29, 34, 29, 'd', 2).stamp(1, 28, ['rr', 'rr', 'r.']);
+    arm.stamp(26, 24, BOX);
+    arm.fill(29, 22, 1, 2, 'i');
+  } else if (pose === 1) {
+    // the arm still lies low, run up to the axle from the ground behind; the box waits on the ground
+    arm.line(px, py, 3, 33, 'd', 2).stamp(1, 33, ['rrr', 'r.r']);
+    arm.stamp(27, 32, BOX);
+  } else if (pose === 2) {
+    // at rest: the long arm standing up and back over the frame, the sling hanging; the weight hung low
+    arm.line(px, py + 3, 17, 0, 'd', 2).line(17, 1, 15, 8, 'r');
+    arm.line(px, py, px + 4, py + 5, 'd', 2);
+    arm.line(px + 4, py + 6, px + 4, py + 11, 'i').stamp(px + 1, py + 12, BOX);
+  } else if (pose === 3) {
+    // cocked: the arm hauled down to the trough behind, the stone in its sling; the weight swung high
+    arm.line(px, py, 4, 31, 'd', 2).stamp(1, 31, STONE).line(4, 31, 2, 33, 'r');
+    arm.line(px, py, px + 5, py - 4, 'd', 2);
+    arm.line(px + 6, py - 3, px + 6, py, 'i').stamp(px + 3, py + 1, BOX);
+  } else if (pose === 4) {
+    // the throw: the arm whipped up over the top and forward, the sling flung out ahead, the weight dropped
+    arm.line(px, py + 2, 29, 0, 'd', 2).line(30, 0, 36, 3, 'r').stamp(35, 1, STONE);
+    arm.line(px, py, px - 3, py + 5, 'd', 2);
+    arm.line(px - 3, py + 6, px - 3, py + 12, 'i').stamp(px - 6, py + 13, BOX);
+  } else {
+    // wrecked: the frame down, the snapped arm across it, splintered ends in fresh wood
+    arm.line(5, 30, 20, 25, 'd', 2).line(22, 24, 33, 28, 'd').stamp(19, 23, ['.p.', 'pp.', '.pp']);
+    arm.stamp(28, 32, BOX);
+  }
+  d.put(arm.part(), 0, 0, m, 1);
+
+  // the near frame: the long bed on its axles, the upright and its raking brace, the axle-block at the pivot
+  const f = new Grid();
+  f.fill(2, 33, 36, 2, 'e').fill(2, 33, 1, 2, 'i').fill(37, 33, 1, 2, 'i');
+  for (const x of [10, 20, 30]) f.fill(x, 33, 1, 2, 'i');
+  if (pose >= 1 && pose <= 4) {
+    f.line(14, 34, 21, 10, 'd', 2).line(29, 34, 22, 10, 'd', 2).line(17, 24, 26, 24, 'd');
+    f.stamp(19, 9, ['iiii', 'iddi', 'iiii']);
+    // a team pennon on a staff lashed to the upright
+    f.line(26, 33, 26, 14, 'd').stamp(27, 14, ['tttt', 'ttt.', 'tt..']).dot(26, 13, 'g');
+  } else if (pose === 0) {
+    // the frame's timbers stacked on the bed, the pennon at the front
+    f.fill(6, 31, 22, 1, 'e').fill(8, 30, 16, 1, 'd');
+    f.line(35, 32, 35, 20, 'd').stamp(36, 20, ['tttt', 'ttt.', 'tt..']).dot(35, 19, 'g');
+  } else {
+    f.line(12, 32, 22, 27, 'd', 2);
+    f.stamp(2, 35, ['d.tt', 'dttt', '.t.t']);
+  }
+  d.put(f.part(), 0, 0, m, 2);
+
+  // the near wheels
+  const w = new Grid();
+  w.stamp(5, 31, WHEEL[wheel]);
+  if (pose === 5) w.stamp(26, 36, ['.ddddddd.', 'ddd.dddd.']);
+  else w.stamp(28, 31, WHEEL[1 - wheel]);
+  d.put(w.part(), 0, 0, m, 3);
+  return d;
+}
+
+/** Head-on (throws toward the viewer when `toward`, else away): the two A-frames, the arm edge-on between them. */
+function end(pose: Pose, wheel: number, toward: boolean): Doll {
+  const d = new Doll(T, T);
+  const m = ENGINE;
+  const bk = new Grid();
+  bk.stamp(9, 28, EDGE[1 - wheel]).stamp(28, 28, EDGE[1 - wheel]);
+  bk.fill(11, 30, 18, 2, 'e');
+  d.put(bk.part(), 0, 0, far(m), 0);
+
+  const up = pose >= 1 && pose <= 4;
+  const fr = new Grid();
+  if (up) {
+    // two uprights either side, braced, the axle across their tops
+    fr.line(11, 34, 14, 9, 'd', 2).line(28, 34, 25, 9, 'd', 2).fill(13, 8, 14, 2, 'd').fill(13, 8, 1, 2, 'i').fill(26, 8, 1, 2, 'i');
+    fr.fill(12, 24, 16, 1, 'd');
+    fr.line(30, 34, 30, 14, 'd').stamp(31, 14, ['ttt', 'tt.', 't..']).dot(30, 13, 'g');
+  }
+  d.put(fr.part(), 0, 0, m, 1);
+
+  // the arm and weight, edge-on: nearer than the frame thrown toward the viewer, behind it thrown away
+  const a = new Grid();
+  if (pose === 0) {
+    // packed, the arm's butt and the lashed box seen end-on over the bed
+    a.stamp(17, 25, BOX).fill(19, 21, 2, 4, 'd').fill(16, 29, 8, 1, 'e');
+  } else if (pose === 1) a.fill(19, 9, 2, 22, 'd').stamp(17, 32, BOX);
+  else if (pose === 2) a.fill(19, 0, 2, 12, 'd').fill(20, 12, 1, 8, 'i').stamp(17, 20, BOX);
+  else if (pose === 3) a.fill(19, 10, 2, 18, 'd').stamp(18, 28, STONE).stamp(17, 3, BOX);
+  else if (pose === 4) a.fill(19, 1, 2, 10, 'd').stamp(18, toward ? 34 : 0, STONE).stamp(17, 22, BOX);
+  else a.line(10, 33, 30, 27, 'd', 2).stamp(16, 32, BOX);
+  d.put(a.part(), 0, 0, m, toward ? 3 : 0.5);
+
+  const bed = new Grid();
+  bed.fill(9, 33, 22, 2, 'e').fill(9, 33, 1, 2, 'i').fill(30, 33, 1, 2, 'i').fill(19, 33, 2, 2, 'i');
+  if (pose === 0) bed.line(31, 32, 31, 18, 'd').stamp(32, 18, ['ttt', 'tt.', 't..']).dot(31, 17, 'g');
+  d.put(bed.part(), 0, 0, m, 2);
+
+  const w = new Grid();
+  w.stamp(6, 30, EDGE[wheel]).stamp(31, 30, EDGE[wheel]);
+  d.put(w.part(), 0, 0, m, 4);
+  return d;
+}
+
+const DIR8: ('down' | 'up' | 'right' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
+const SETS: FrameSet[] = [
+  { action: 'idle', n: 1 },
+  { action: 'walk', n: 4 },
+  { action: 'attack', n: 4 },
+  { action: 'die', n: 3 },
+];
+
+function trebuchet(team: number, look: number): MWFrames {
+  const rest: Pose = look >= 2 ? 2 : look === 1 ? 1 : 0;
+  const draw = (D: (typeof DIR8)[number], pose: Pose, wheel = 0) => (D === 'left' || D === 'right' ? side(pose, wheel) : end(pose, wheel, D === 'down')).render({ flat: true });
+  const frames: Pix[][] = [];
+  for (let dir = 0; dir < 8; dir++) {
+    const D = DIR8[dir];
+    const tilt = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    const fx = (p: Pix) => {
+      const q = tilt ? foreshorten(p, tilt) : p;
+      return teamed(D === 'left' ? flipX(q) : q, team);
+    };
+    const row: Pix[] = [fx(draw(D, rest))];
+    // it rolls packed, its wheels turning
+    for (let i = 0; i < 4; i++) row.push(fx(draw(D, 0, i % 2)));
+    // cocked, thrown, swung through, hauled back
+    for (const p of [3, 4, 2, 3] as Pose[]) row.push(fx(draw(D, p)));
+    const body = row[0];
+    const wreck = fx(draw(D === 'up' || D === 'down' ? 'right' : D, 5));
+    row.push(tint(buckle(body, 0.85), 0.92, 14), tint(wreck, 0.95), tint(wreck, 0.8));
+    frames.push(row);
+  }
+  return { frames, w: T, h: T, ax: T / 2, ay: 36, sets: SETS.map((s) => ({ ...s })) };
+}
+
+export function empireEngine(k: UnitKey, team: number, look: number): MWFrames | null {
+  return k === 'siege' ? trebuchet(team, look) : null;
+}
+
+/** A profile seen a quarter turned (as siege.ts turns its engines): narrowed about its centre, the far half a pixel
+ * higher turned toward the camera, lower turned away. */
+function foreshorten(src: Pix, tilt: number): Pix {
+  const out = new Pix(src.w, src.h);
+  const cx = src.w / 2;
+  for (let y = 0; y < src.h; y++)
+    for (let x = 0; x < src.w; x++) {
+      const sx = Math.round(cx + (x - cx) / 0.82);
+      const sy = y + (x < cx - 2 ? tilt : 0);
+      if (sx < 0 || sy < 0 || sx >= src.w || sy >= src.h) continue;
+      const v = src.px[sy * src.w + sx];
+      if (v) out.px[y * src.w + x] = v;
+    }
+  return out;
+}
+
