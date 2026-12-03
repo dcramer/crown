@@ -138,7 +138,8 @@ export class Looks {
   }
 
   private linksOf(b: Building) {
-    return b.key === 'wall' || b.key === 'farm' ? b.links : 0;
+    // (a Council Mass Exactor's Mark II is drawn as its variant)
+    return b.key === 'wall' || b.key === 'farm' ? b.links : b.key === 'mineworks' && b.mark2 ? 1 : 0;
   }
 
   /** A building's fresh model: placed, its mark fitted round it, its fire points found on the sprite. */
