@@ -1790,6 +1790,48 @@ const JOURNEYS = {
     j.expect(states.some((s) => s.falling && s.order === 'idle'), `she channels on an idle order (${JSON.stringify(states)})`);
     j.expect(states.filter((s) => s.falling).every((s) => /Channelling Starfell/.test(s.doing)), `while channelling her status says so, not Idle (${states.map((s) => s.doing)})`);
   },
+  async 'watch-director'(j) {
+    // watching, the camera goes to a fight on its own; once the viewer moves the view, it stays where they put it
+    const { page } = j;
+    await JOURNEYS.title(j);
+    await page.click('.fe-more [data-m=watch]');
+    await page.waitForFunction(() => window.game && window.game.time > 1, null, { timeout: 90_000 });
+    await page.mouse.move(960, 400);
+    // scaffolding: two squads at each other far from the view (the map's quarter across from the camera)
+    const fight = (far) => page.evaluate((far) => {
+      const g = window.game, f = g.rig.focus;
+      const x = far ? (f.x < 256 ? 400 : 110) : f.x + (f.x < 256 ? 140 : -140), z = f.z < 256 ? 380 : 130;
+      for (let i = 0; i < 12; i++) {
+        g.spawnUnit('melee', 0, g.players[0].faction, x - 3 + (i % 4) * 1.2, z + Math.floor(i / 4) * 1.2);
+        g.spawnUnit('melee', 1, g.players[1].faction, x + 3 + (i % 4) * 1.2, z + Math.floor(i / 4) * 1.2);
+      }
+      return { x, z };
+    }, far);
+    const near = (c, at, r) => Math.hypot(c.tx - at.x, c.tz - at.z) < r;
+    const at = await fight(true);
+    const c0 = await cam(page);
+    await j.step('a fight staged far from the view (scaffolding)', { at, cam: c0 });
+    let c1 = c0;
+    for (let i = 0; i < 30 && !near(c1, at, 30); i++) {
+      await page.waitForTimeout(500);
+      c1 = await cam(page);
+    }
+    await j.step('the camera went to the fight', { at, cam: c1 });
+    j.expect(!near(c0, at, 60), `the fight began well off the view (${JSON.stringify(c0)})`);
+    j.expect(near(c1, at, 30), `the camera went to the fight by itself (${JSON.stringify(c1)} for ${JSON.stringify(at)})`);
+    // the viewer drags the view away; a second fight elsewhere doesn't take it back
+    await page.mouse.move(900, 400);
+    await page.mouse.down();
+    await page.mouse.move(500, 300, { steps: 8 });
+    await page.mouse.up();
+    await frames(page, 6);
+    const held = await cam(page);
+    const at2 = await fight(false);
+    await page.waitForTimeout(7000);
+    const c2 = await cam(page);
+    await j.step('the viewer moved it: a second fight does not pull it back', { held, at2, cam: c2 });
+    j.expect(Math.hypot(c2.tx - held.tx, c2.tz - held.tz) < 4, `the camera stays where the viewer put it (${JSON.stringify(held)} → ${JSON.stringify(c2)})`);
+  },
   async 'selection-grid'(j) {
     // SC2's wireframes: a box-selected mix, its chips by kind, Tab moves the card on, Ctrl, Shift and
     // Ctrl+Shift clicks on a chip, and a caster's spell sweeping while its aether gathers

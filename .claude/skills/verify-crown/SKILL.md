@@ -58,6 +58,7 @@ Journeys walk real player paths by clicking real controls:
 | `menu-codex` | Battle → F10 → Codex → Esc |
 | `quit-to-title` | Battle → F10 → Quit to Main Menu → confirm → title |
 | `watch` | Title → Watch a Battle → spectating two computers → a left drag pans the view → the card's side buttons and the number keys move the watch |
+| `watch-director` | Title → Watch a Battle → a staged fight far off (the camera goes there by itself) → a left drag, a second fight elsewhere (the camera stays where the viewer put it) |
 | `replays` | Battle (fast-forwarded past a minute) → quit → Replays → Watch |
 | `replay-export` | As `replays`, then quit the viewer → Replays → Export (a `.crownreplay` download) |
 | `setup-cyclers` | Title → change the map and seat 2's who (selectors change in place) |
