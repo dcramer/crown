@@ -2,6 +2,8 @@ import type { XYZ } from '../core/vec';
 import * as THREE from 'three';
 import { explosionSprite, fireGlowSprite, flameSprite, objectFrame, puffSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
+import { woolBurst } from '../pixel/wool';
+import { eelRipple, eelStrike } from '../pixel/eel';
 import { ParticleSystem } from './Particles';
 import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeSmokeSprite } from '../render/textures';
 import { patchFog } from '../render/FogView';
@@ -898,6 +900,13 @@ export class Effects {
     m.renderOrder = 13;
     this.scene.add(m);
     this.sfx.push({ m, t: 0, life: rand(0.9, 1.4), fps: 0, vy: rand(3, 6) * Math.sqrt(scale), vx: rand(-2.5, 2.5) * scale, loop: false, g: 14, debris: true });
+  }
+
+  /** A one-shot strip the rules name: a sheep's wool flying, the Sunder eel's strike and its ripples. */
+  strip(kind: 'wool' | 'eelStrike' | 'eelRipple', x: number, z: number) {
+    if (kind === 'wool') this.play(woolBurst(), x, 0.8, z, 0.7);
+    else if (kind === 'eelStrike') this.play(eelStrike(), x, 0.9, z, 1.1);
+    else this.play(eelRipple(), x, 0.05, z, 1.2);
   }
 
   /** Play an animated pixel strip made elsewhere (`userData.frames` across its texture) once, over `life` seconds. */

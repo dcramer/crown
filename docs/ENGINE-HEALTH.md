@@ -22,7 +22,7 @@ The rules tests (`npm test`, `tests/`) are the other half of this: see "Testing"
 | 8 | Low | `Pedlar.ts` | Only `targetable` protected the Pedlar's wagon. Area damage that skips it (Ashlar's Sluice Lance at 400 against the wagon's 400, vent bursts, Entangle) could kill it, and the Pedlar then traded from a corpse for the rest of the match. | Fixed: the wagon takes no damage and can't be turned into a sheep. `tests/combat.test.ts`. |
 | 9 | Low | `items.ts` | The Troll's Collar's troll came back the moment it died if it had lived a minute (the wait was measured from its birth, not its fall). | Fixed: measured from its fall. |
 | 10 | Low | `Game.visionSources` | The drawn fog of any side took the *local* side's site sights (`allied(s.team, localTeam)` instead of the side asked about); a replay viewing another side showed the wrong watchfires. View only. | Fixed. |
-| 11 | Medium | per-people modules | Area spells that ignore alliances: Spout's splash, Siphon and Undertow (`Well.ts`) and Long Winter (`Rime.ts`) hit allies; Open Sky (`Rime.ts`) heals every Rimebound entity, a foe's included; `Rime.moveMul` slows allies on an allied side's rime. Rime tile ownership goes stale where two sides' rime overlaps (`Rime.ts` `inc`/`dec`). The Writ of Seizure (`Companies.ts` `seize`) re-creates a works with no gold, so a seized works pays nothing and its vein is lost, and never calls `powerChanged`. The Great Tusker's trample (`Tuskborn.ts`) iterates the shared `spatial.near()` array while `damage` → `routCheck` refills it. The Chapel Friar's hymn kills without `onDeath`, orphaning side tables (a converted camp wagon loses its packed camp). | Handed off to faction-homages, which is redesigning these peoples. |
+| 11 | Medium | per-people modules | Area spells that ignore alliances: Spout's splash, Siphon and Undertow (`Well.ts`) and Long Winter (`Rime.ts`) hit allies; Open Sky (`Rime.ts`) heals every Rimebound entity, a foe's included; `Rime.moveMul` slows allies on an allied side's rime. Rime tile ownership went stale where two sides' rime overlaps (`Rime.ts` `inc`/`dec`; fixed since: cover is counted per side, `tests/rimegrid.test.ts`). The Writ of Seizure (`Companies.ts` `seize`) re-creates a works with no gold, so a seized works pays nothing and its vein is lost, and never calls `powerChanged`. The Great Tusker's trample (`Tuskborn.ts`) iterates the shared `spatial.near()` array while `damage` → `routCheck` refills it. The Chapel Friar's hymn kills without `onDeath`, orphaning side tables (a converted camp wagon loses its packed camp). | Handed off to faction-homages, which is redesigning these peoples. |
 | 12 | Low | `replay/viewer.ts` | Overlapping forward seeks: a second seek during a catch-up captures the already-silenced `fx` and sound, and restores that when the first finishes, leaving the replay silent; both catch-ups stepped the same game. | Fixed: one catch-up at a time, a newer seek retargets it. |
 | 13 | Low | `Sites.ts`, `Shifts.ts` | Breaking or mending a bridge, and the mere, tide and thin-ice shifts, change what is land without `map.relink()`, so `landReachable` (Drawers, `nearestMine`, the AI) can answer from stale components (and a rockfall relink picked up whatever the tide was doing). | Fixed: every change of ground relinks. `tests/terrain.test.ts` (a burnt and a mended bridge, a Sherds stair, the March's fords). |
 
@@ -117,3 +117,50 @@ neutral world), production (cost, time, the queue cap, refunds, what a building 
 research and upgrades, build placement and the build rules, fog and per-side sight (allies share it, a third side's
 doesn't count), veins draining, collapsing and coming back, victory and defeat (alliances, surrender, three sides),
 `stateHash` stability, replays re-playing to the same hash, and land reachability following the ground (bridges, stairs, tides).
+
+## Sim and view
+
+The sim is meant to run with no graphics at all. `npm run sim:boundary` (tools/sim-boundary.mjs) fails any sim file
+(`src/core`, `src/entities`, `src/ai`, `src/world` other than the terrain painter) that imports `three` or anything under
+`src/pixel`, `src/render`, `src/fx`, `src/audio` or `src/ui`. Type-only imports are allowed. Today's offenders are on
+an allowlist that can only shrink.
+
+- **Positions** are `core/vec.ts`'s `Vec3`, not `THREE.Vector3`. Its methods do the same float operations in the same
+  order, so the hash didn't move. The view takes any `{x, y, z}`.
+- **The view** is `render/GameView.ts`: the renderer, scene, camera, painted terrain, drawn fog, effects, shots, sky
+  (`render/Sky.ts`, Weather's drawing half), camera rig and audio. `Game` builds none of it. A drawing page calls
+  `dressGames()` once (main.ts). A headless game has no view, and its `renderer`, `scene`, `sprites`, `camera` and `rig`
+  are no-op stand-ins.
+- **Presentation calls** from rules (`g.fx.*`, `g.sound.*`, `g.terrain.*`) are recorded by `core/outbox.ts` and
+  replayed by the view before it draws.
+  - Positions are copied when a call is made.
+  - Headless records nothing.
+  - A replay's catch-up switches recording off.
+  - Nothing is returned, so no rule can read the view back.
+- **Things on the ground** are plain records in the rules: Combat's runes, Companies' caltrops, items lying where they
+  fell, and Rime's crust and clouds. `render/Props.ts` matches meshes to those records each frame, and puts rank pips
+  on Free Company soldiers.
+
+- **Entities get their looks from `g.art`** (`entities/model.ts` `Art`).
+  - A drawn game's is `pixel/art.ts`: sprite models, selection marks and corpses.
+  - A headless game's is `bareArt`: bare transforms with no sprite, sheet or texture. Spawning a unit headless dropped
+    from about 85 to 34 µs.
+  - `Unit` and `Building` import no art.
+- **Worded notices** (the people's random lines, `ui/notices`) go through `g.herald` (`ui/Herald.ts`), another outbox
+  presenter, so the words are picked in the view.
+
+Measured against main before the split (bb874fe), on a 400-unit headless fight in Node, three interleaved runs each:
+
+| Measure | Before | After |
+|---|---|---|
+| State hash | 3927803666 | 3927803666 |
+| Spawn, per unit | 181–249 µs | 16–23 µs |
+| Step p50 | 1.15–1.21 ms | 1.09–1.15 ms |
+| Game creation | 409–449 ms | 383–510 ms |
+
+Game creation is noise: map generation is most of it. The perf-scene night fight, uncapped, six runs each: 148.5 fps
+and 5.8 ms of main-thread work before, 150.1 fps and 5.8 ms after. The box was at load 35–43, so take both within noise.
+
+Left to move: `Game` imports `bareArt`, so the headless sim still loads Three.js for its bare transforms. The sim also
+still sets `model.root` positions and visibility and reads `model.height` and muzzles for where effects start. The next
+step is sim-side transform state with no Object3D at all; then the view would own every Object3D.

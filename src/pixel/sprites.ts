@@ -3,7 +3,8 @@
  * Sheets are painted lazily (first time a unit/building type appears) and cached.
  */
 import * as THREE from 'three';
-import type { Anim, Model } from '../entities/model';
+import type { Model } from '../entities/model';
+import type { Anim } from '../entities/Entity';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { NEUTRAL, UNITS } from '../core/defs';
 import { Pix } from './Pix';

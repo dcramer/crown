@@ -1,22 +1,9 @@
 import * as THREE from 'three';
 import type { XYZ } from '../core/vec';
 import type { UnitSprite } from '../pixel/unitBatch';
-
-/** Animation state an entity hands to its sprite each frame. */
-export interface Anim {
-  time: number;
-  /** Which way it faces (radians; a unit's sim heading, handed over for its sprite row). */
-  heading: number;
-  moving: boolean;
-  speed: number;
-  /** Attack phase 0..1, or -1. */
-  attack: number;
-  /** Looping work phase 0..1, or -1. */
-  work: number;
-  /** Death progress 0..1. */
-  dead: number;
-  cargo: number;
-}
+import type { Stage } from '../pixel/mwBuildings';
+import type { BuildingKey, Faction, Side, UnitKey } from '../core/defs';
+import type { Anim } from './Entity';
 
 /** What the simulation needs from an entity's visual. */
 export interface Model {
@@ -36,14 +23,61 @@ export interface Model {
   sprite?: UnitSprite;
 }
 
-export const newAnim = (): Anim => ({ time: Math.random() * 10, heading: 0, moving: false, speed: 0, attack: -1, work: -1, dead: 0, cargo: 0 });
 
 const at = new THREE.Vector3();
 /** Where a part of a model stands in the world (a muzzle, a chimney): drawing only, never a rule's input. */
-export function worldPos(o: THREE.Object3D, out: XYZ) {
+function worldPos(o: THREE.Object3D, out: XYZ) {
   o.getWorldPosition(at);
   out.x = at.x;
   out.y = at.y;
   out.z = at.z;
   return out;
 }
+
+/** A building's look: a model that also shows its construction stage and its damage. */
+export interface BuildingModel extends Model {
+  setStage(st: Stage): void;
+  setTint(k: number): void;
+}
+
+/** The colour a selection mark is drawn in, as this machine sees the side. */
+export type RingKind = 'own' | 'ally' | 'enemy' | 'neutral';
+
+/**
+ * Where entities get their looks: pixel/art.ts when a game is drawn (render/GameView.ts hands it over), `bareArt`
+ * when it's headless. Entities never import art themselves, and nothing here is read by a rule.
+ */
+export interface Art {
+  unit(key: UnitKey, faction: Faction, team: Side): Model;
+  building(key: BuildingKey, faction: Faction, team: Side, links?: number): BuildingModel;
+  /** A selection mark, hidden until its entity is selected. */
+  ring(kind: RingKind): THREE.LineSegments;
+  /** Give a unit's mark the current shape (corner brackets, or compact bars in a crowd). */
+  shapeRing(ring: THREE.LineSegments): void;
+  /** Leave a dead unit's sprite lying on the field; `done` runs when it fades. */
+  corpse(model: Model, done: (() => void) | null): void;
+  /** Where a part of a model stands in the world (a muzzle, a chimney): drawing only, never a rule's input. */
+  worldPos(o: THREE.Object3D, out: XYZ): XYZ;
+}
+
+/** Bare models and the world position of their parts, for both kinds of art. */
+export const artBase = { worldPos };
+
+const bareModel = (): BuildingModel => {
+  const root = new THREE.Group(),
+    body = new THREE.Object3D(),
+    muzzle = new THREE.Object3D();
+  root.add(body, muzzle);
+  const nothing = () => {};
+  return { root, body, muzzle, height: 1.5, emitters: [], animate: nothing, setStage: nothing, setTint: nothing };
+};
+
+/** A headless game's art: bare transforms with no sprite, sheet or texture behind them. */
+export const bareArt: Art = {
+  unit: bareModel,
+  building: bareModel,
+  ring: () => new THREE.LineSegments(),
+  shapeRing: () => {},
+  corpse: () => {},
+  worldPos,
+};
