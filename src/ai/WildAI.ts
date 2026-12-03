@@ -8,7 +8,7 @@
  * come once the foe flies.
  */
 import { DAY, dayPos } from '../core/Weather';
-import { SPELLS, buildingDef, unitDef, NEUTRAL, type BuildingKey, type UnitKey } from '../core/defs';
+import { SPELLS, buildingDef, isSeat, unitDef, NEUTRAL, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -40,6 +40,10 @@ export class WildPlan extends Plan {
   private trips = new Map<Unit, number>();
   /** A Whisp running in to Detonate, and at whom. */
   private bomber: { w: Unit; at: Unit; since: number } | null = null;
+  /** When the Priestess began holding her stars for the Warden (-1: she isn't). */
+  private starsHeld = -1;
+  /** When an ancient last uprooted to mend (one a minute: a walker that finds no tree roots again). */
+  private mendAt = -Infinity;
   /** Night Elms stopped short of a fight to meld into the shade: where they were going, and when they go on. */
   private melding = new Map<Unit, { x: number; z: number; until: number }>();
   /** The Whisp walking behind the army. */
@@ -89,6 +93,11 @@ export class WildPlan extends Plan {
   override mix(b: Building): [UnitKey, number][] {
     if (b.key === 'aviary') return this.foeFlyers() >= 2 ? [['air', 2]] : [];
     return super.mix(b);
+  }
+
+  /** The Whisp walking behind the army and the one running in to Detonate stay out of the crews. */
+  override errand(u: Unit) {
+    return u === this.escort || u === this.bomber?.w;
   }
 
   override aetherWanted() {
@@ -205,25 +214,32 @@ export class WildPlan extends Plan {
   }
 
   /**
-   * A rush at home: the Ancient of Woes and the Prosecutors near the seat uproot to meet it, and root again once
-   * it has gone. A hurt ancient eats a tree.
+   * The ancients walk when walking pays: a rush at home brings the Ancient of Woes and the Prosecutors out to meet it,
+   * an ancient a raid is hitting steps out to fight it, and one left badly hurt with no foe near uproots to eat a tree.
+   * Each roots again where it stands once its foes have gone (and its wounds, if it had trees to eat).
    */
   private uproot(hall: Building) {
     const g = this.g,
       p = this.p;
     const near = g.foes(p.team).reduce((n: number, t) => n + this.core.intel.armyOf(t).filter((e) => !e.dead && e.distTo(hall.cx, hall.cz) <= 16 * TILE).length, 0);
     const walkers = p.units.filter((u) => !u.dead && u.key === 'ancient');
-    if (near >= 4 && walkers.length < 2) {
-      const b = p.buildings.find((x) => (x.key === 'barracks' || x.key === 'tower') && !x.producing && x.distTo(hall.cx, hall.cz) < 18 * TILE && !g.companies.packError(x));
-      if (b) g.companies.pack(b);
+    if (walkers.length < 2) {
+      const idle = (x: Building) => !x.dead && x.built && !x.producing && !isSeat(x.key) && !g.companies.packError(x);
+      const b =
+        (near >= 4 && p.buildings.find((x) => (x.key === 'barracks' || x.key === 'tower') && idle(x) && x.distTo(hall.cx, hall.cz) < 18 * TILE)) ||
+        p.buildings.find((x) => idle(x) && g.time - x.lastHitTime < 3 && this.foes(x.pos, (x.size / 2 + 6) * TILE, p.team) >= 2) ||
+        (g.time - this.mendAt > 60 && p.buildings.find((x) => idle(x) && x.hp < x.maxHp * 0.45 && g.time - x.lastHitTime > 10 && treesNear(g, x.tx, x.tz, x.size, 3) > 0 && !this.foes(x.pos, 15 * TILE, p.team)));
+      if (b && !g.companies.pack(b) && b.hp < b.maxHp * 0.45 && g.time - b.lastHitTime > 10) this.mendAt = g.time;
     }
     for (const w of walkers) {
       if (w.order.type === 'cast') continue;
-      if (w.hp < w.maxHp * 0.5 && w.mana >= g.manaCost(SPELLS.eattree.mana) && this.eat(w)) continue;
+      if (w.hp < w.maxHp * 0.5 && w.mana >= g.manaCost(SPELLS.eattree.mana) && this.eat(w, near >= 2 ? 1 : 6)) continue;
       if (near >= 2) {
         if (w.order.type === 'idle') w.command({ type: 'attackMove', x: hall.cx, z: hall.cz });
         continue;
       }
+      // (it fights whatever is still beside it: an idle walker takes on foes in reach by itself)
+      if (this.foes(w.pos, 8 * TILE, p.team)) continue;
       const key = g.companies.cargo(w);
       if (!key || w.moving) continue;
       const spot = this.core.findSpot(key, w.pos.x, w.pos.z, 2, 10);
@@ -329,7 +345,10 @@ export class WildPlan extends Plan {
   private escortArmy(casters: number) {
     const p = this.p;
     if (this.escort?.dead) this.escort = null;
-    if (casters < 2 || !this.core.pushes) return;
+    if (!casters || !this.core.pushes) {
+      this.escort = null;
+      return;
+    }
     let n = 0,
       x = 0,
       z = 0;
@@ -344,8 +363,15 @@ export class WildPlan extends Plan {
     z /= n;
     const hall = this.core.hall();
     if (!this.escort) {
+      // an idle Whisp (one at the trees included), else one out of a crew: late on every hand is at work
       this.escort = p.units.find((u) => !u.dead && !u.hidden && u.isWorker && u.order.type === 'idle' && u !== this.bomber?.w) ?? null;
-      if (!this.escort) return;
+      if (!this.escort) {
+        const crew = p.buildings.find((b) => !b.dead && b.built && b.def.crew && b.inside > 1);
+        const w = crew && p.units.find((u) => !u.dead && u.inside === crew);
+        if (!w) return;
+        w.ejectFrom(crew);
+        this.escort = w;
+      }
     }
     const e = this.escort;
     // a few tiles back toward home
@@ -413,17 +439,27 @@ export class WildPlan extends Plan {
   }
 
   /** Eat a tree beside it, if there is one. */
-  private eat(u: Unit) {
+  private eat(u: Unit, reach = 1) {
     const g = this.g;
     const tx = toTile(u.pos.x),
       tz = toTile(u.pos.z);
-    for (let dz = -1; dz <= 1; dz++)
-      for (let dx = -1; dx <= 1; dx++)
-        if (g.map.hasTree(tx + dx, tz + dz)) {
-          u.command({ type: 'cast', spell: 'eattree', x: tc(tx + dx), z: tc(tz + dz) });
-          return true;
+    let best = -1,
+      bd = Infinity;
+    for (let dz = -reach; dz <= reach; dz++)
+      for (let dx = -reach; dx <= reach; dx++) {
+        const d = Math.abs(dx) + Math.abs(dz);
+        if (d < bd && g.map.hasTree(tx + dx, tz + dz)) {
+          bd = d;
+          best = (tz + dz) * N + tx + dx;
         }
-    return false;
+      }
+    if (best < 0) return false;
+    const x = tc(best % N),
+      z = tc(Math.floor(best / N));
+    // (a tree a few steps off: walk up to it first)
+    if (Math.max(Math.abs(toTile(x) - tx), Math.abs(toTile(z) - tz)) <= 1) u.command({ type: 'cast', spell: 'eattree', x, z });
+    else if (!u.moving) u.command({ type: 'move', x, z });
+    return true;
   }
 
   /** The Warden, the druids and the Wild Hunters use what they know. */
@@ -493,7 +529,17 @@ export class WildPlan extends Plan {
     } else if (!pr.hidden && pr.mana >= g.manaCost(SPELLS.starfell.mana) && pr.order.type !== 'cast' && !g.elms.falling(pr)) {
       const r = SPELLS.starfell.radius! * TILE;
       const foes = g.foes(pr.team).reduce((n: number, t) => n + this.core.intel.armyOf(t).filter((e) => !e.dead && e.distTo(pr.pos.x, pr.pos.z) <= r - TILE).length, 0);
-      if (foes >= 6) pr.command({ type: 'cast', spell: 'starfell', x: pr.pos.x, z: pr.pos.z });
+      // (the Warden a short walk off: the stars wait a few seconds for her, so her oaks can hold the clump under them)
+      const w = p.units.find((u) => !u.dead && !u.hidden && u.key === 'warden');
+      const d = w ? w.distTo(pr.pos.x, pr.pos.z) : Infinity;
+      // (she shoots from five tiles back, so six foes inside her stars seldom happens: five will do, three once her aether is full)
+      const worth = foes >= 5 || (foes >= 3 && pr.mana >= pr.maxMana - 1);
+      const wait = worth && w && d > 9 * TILE && d < 24 * TILE && pr.hp > pr.maxHp * 0.5 && (this.starsHeld < 0 || g.time - this.starsHeld < 6);
+      if (wait) {
+        if (this.starsHeld < 0) this.starsHeld = g.time;
+        if (w.order.type !== 'move') w.command({ type: 'move', x: pr.pos.x, z: pr.pos.z });
+      } else if (worth) pr.command({ type: 'cast', spell: 'starfell', x: pr.pos.x, z: pr.pos.z });
+      if (!wait) this.starsHeld = -1;
     }
     if (pr) this.wardenBeside(pr);
     for (const u of p.units) {

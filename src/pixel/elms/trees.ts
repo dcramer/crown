@@ -62,8 +62,8 @@ function ancient(p: Pix, F: number, S: number, kind: 'woes' | 'lure' | 'wynd') {
     rx = lure ? half - 4 : wynd ? half - 3 : half - 1,
     ry = lure ? 26 : wynd ? 17 : 17;
   layer(p, (l) => {
-    const cl = crown(l, cx + (wynd ? 3 : 0), cy, rx, ry, seed + 20, { lean: wynd ? 2.6 : 0, n: lure ? 44 : 40, fill: 0.55 });
-    blossoms(l, cl, lure ? 16 : 10, seed);
+    const cl = crown(l, cx + (wynd ? 3 : 0), cy, rx, ry, seed + 20, { lean: wynd ? 1.3 : 0, n: lure ? 26 : 22, size: 1.35, fill: 0.55 });
+    blossoms(l, cl, lure ? 8 : 5, seed);
     if (wynd)
       for (let k = 0; k < 8; k++) {
         const x = Math.round(S - 5 + hash2(k, 1, seed) * 4),
@@ -162,8 +162,8 @@ function seat(p: Pix, F: number, S: number, tier: 0 | 1 | 2) {
     ry = 25 + tier * 3,
     cy = ty;
   layer(p, (l) => {
-    const cl = crown(l, cx, cy, rx, ry, seed + 40, { n: tier === 2 ? 60 : 54 + tier * 8, thin: tier === 2 ? 0.22 : 0, size: 1.25 + tier * 0.1, fill: tier === 2 ? 0.45 : 0.5 });
-    blossoms(l, cl, 14 + tier * 6, seed);
+    const cl = crown(l, cx, cy, rx, ry, seed + 40, { n: tier === 2 ? 36 : 30 + tier * 4, thin: tier === 2 ? 0.22 : 0, size: 1.6 + tier * 0.1, fill: tier === 2 ? 0.45 : 0.5 });
+    blossoms(l, cl, 7 + tier * 3, seed);
     if (tier === 2) {
       // the limbs bare through the thinning crown
       limb(l, cx - 10, ty - 8, cx - 16, ty - 14, cx - 20, ty - 22, 1.4, BARK);
@@ -242,8 +242,8 @@ function prosecutor(p: Pix, F: number, S: number) {
     limb(l, cx, ty + 4, cx + 3, ty - 6, cx + 6, ty - 12, 1.8, ELDER);
   });
   layer(p, (l) => {
-    const cl = crown(l, cx, ty - 2, S / 2 - 5, 15, seed, { n: 18, size: 0.9 });
-    blossoms(l, cl, 6, seed);
+    const cl = crown(l, cx, ty - 2, S / 2 - 5, 15, seed, { n: 12, size: 1.1 });
+    blossoms(l, cl, 4, seed);
   });
   // the bough raised over its shoulder, a boulder gripped in its twigs
   layer(p, (l) => {

@@ -232,7 +232,9 @@ void main() {
       gl_FragColor = vec4(0.62, 0.54, 0.86, 1.0);
       return;
     }
-    texel.rgb = mix(texel.rgb, vec3(0.30, 0.26, 0.46), 0.35);
+    // the body inside the rim sinks into a deep violet shadow, opaque: blended at 0.78 over the ground and tinted to
+    // a mid lavender it washed out to a pale grey ghost, the rim's light lost against it
+    texel.rgb = mix(texel.rgb, vec3(0.12, 0.10, 0.22), 0.45);
   }
   // a Stealth Boar seen by its owner (opacity 0.61–0.69, render/Looks.ts): ashen, in a flickering rim of crystal
   // light, the Gnash's own shimmer rather than the Elms' lavender
@@ -264,6 +266,7 @@ void main() {
     return;
   }
   vec4 diffuseColor = vec4(vec3(${UNIT_LIFT.toFixed(2)}), vOpacity) * texel;
+  if (vOpacity > 0.7 && vOpacity < 0.79) diffuseColor.a = texel.a;
   if (diffuseColor.a < 0.5) discard;
   vec2 uvF = vFoot / ${WORLD.toFixed(1)};
   vec2 uvG = vGround / ${WORLD.toFixed(1)};

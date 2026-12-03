@@ -3,7 +3,8 @@ import { unitFrames } from './sprites';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { P } from './palette';
 import { crownTownHall } from './hero';
-import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER } from './dollUnits';
+import { figure, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER } from './dollUnits';
+import { empireDoll } from './empireUnits';
 import { teamed } from './mw';
 import { boulderStamps, bushStamps, stumpStamps } from './props';
 import { treeStamps, woodStamps } from './trees';
@@ -46,7 +47,7 @@ export function pixelPreview(container: HTMLElement) {
     return r;
   };
   if (q.has('doll')) {
-    for (const [name, spec, team] of [['footman', FOOTMAN, 0], ['serf', SERF, 0], ['longbow', LONGBOWMAN, 0], ['magus', MAGUS, 0], ['sapper', SAPPER, 0], ['marauder', MARAUDER, 1], ['drudge', DRUDGE, 1], ['spear', SPEARHURLER, 1], ['hexer', HEXER, 1], ['blastkin', BLASTKIN, 1], ['tusk', TUSK_RIDER, 1]] as const) {
+    for (const [name, spec, team] of [['militia', empireDoll('melee', 0)!, 0], ['villein', empireDoll('worker', 0)!, 0], ['longbow', empireDoll('longbow', 0)!, 0], ['monk', empireDoll('caster', 0)!, 0], ['sapper', SAPPER, 0], ['marauder', MARAUDER, 1], ['drudge', DRUDGE, 1], ['spear', SPEARHURLER, 1], ['hexer', HEXER, 1], ['blastkin', BLASTKIN, 1], ['tusk', TUSK_RIDER, 1]] as const) {
       const r = row(name);
       for (const v of ['down', 'side', 'up'] as const) for (let i = 0; i < 2; i++) r.appendChild(teamed(figure(spec, v, 'walk', i), team).toCanvas(0, scale));
       for (const v of ['down', 'side'] as const) for (let i = 0; i < 3; i++) r.appendChild(teamed(figure(spec, v, 'attack', i), team).toCanvas(0, scale));

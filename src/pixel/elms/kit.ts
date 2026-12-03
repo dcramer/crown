@@ -122,15 +122,17 @@ export function crown(l: Pix, cx: number, cy: number, rx: number, ry: number, se
     // most clumps on the arch's rim, a few filling it (an elm is a vase, open beneath)
     const rr = (o.fill ?? 0.62) + hash2(k, 2, seed) * (1 - (o.fill ?? 0.62)) * 1.15;
     const end = Math.abs(t - 0.5) > 0.38;
-    const x = cx - Math.cos(a) * rx * rr + (o.lean ?? 0) * (1 - Math.sin(a)) * rx * 0.4;
-    const y = cy - Math.sin(a) * ry * rr + (end ? ry * 0.28 : 0);
-    clumps.push([x, y, (2.6 + hash2(k, 3, seed) * 2.4) * size]);
+    const s = (2.6 + hash2(k, 3, seed) * 2.4) * size;
+    // every clump whole inside the canvas: one past its edge was cut flat, and a row of them squared the crown off
+    const x = Math.min(l.w - s - 1, Math.max(s + 1, cx - Math.cos(a) * rx * rr + (o.lean ?? 0) * (1 - Math.sin(a)) * rx * 0.4));
+    const y = Math.max(s * 0.8 + 1, cy - Math.sin(a) * ry * rr + (end ? ry * 0.28 : 0));
+    clumps.push([x, y, s]);
   }
   // the crown's shaded heart under the clumps, so the gaps between them are leaf in shadow and not sky (an open
   // arch of clumps read as a ring of rocks)
   if (!o.thin || o.thin < 0.2)
     l.ellipse(cx + (o.lean ?? 0) * rx * 0.15, cy - ry * 0.42, rx * 0.8, ry * 0.62, (x, y, nx, ny) =>
-      nx * nx + ny * ny > 0.7 && hash2(x, y, seed + 6) < 0.5 ? null : tone(r, 0.18 - ny * 0.14 + (hash2(x >> 1, y >> 1, seed) - 0.5) * 0.2, x, y),
+      nx * nx + ny * ny > 0.7 && hash2(x, y, seed + 6) < 0.5 ? null : tone(r, 0.18 - ny * 0.14 + (hash2(x >> 1, y >> 1, seed) - 0.5) * 0.1, x, y),
     );
   // the far clumps first, so the near ones (lower on the arch) overlap them
   clumps.sort((a, b) => a[1] - b[1]);

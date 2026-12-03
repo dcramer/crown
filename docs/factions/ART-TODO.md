@@ -55,12 +55,32 @@ Drawn in the art pass (2026-12-02), to ART-BIBLE §5. Sheets and captures are in
   - the Trebuchet, packed on its cart while it rolls, unpacking as it stands, unpacked once it may throw (`unlimber`).
 - **No Eyrie:** the Empire has no air (decision 17), so the Eyrie, Skyhawk and Ornithopter need no Empire art.
 
+Polished (2026-12-02, second pass):
+- **The Mining Camp** is worked harder each Age:
+  - Dim: a windlass, a thatched lean-to and a spoil heap;
+  - Feudal: a timber headframe, a framed shed, and an ore cart on its rails;
+  - Castle: a stone engine house whose stack stands over the crag, and an ore bin on piers;
+  - Imperious: a pale engine house, a gilded wheel, and a stamp battery.
+- **The Archer's Castle kit is now dark:** a brigandine, mail sleeves, and the team colour only in a strip. The Imperious kit is a full team surcoat under a plumed sallet. **The Militia's club** is pale knotted ash, a head wider.
+- **The Trebuchet's diagonals are a true three-quarter view.** The far frame and rail are lifted off the near ones, with the deck and cross-ties between them and the arm in the middle (`warp` in empireUnits.ts). **Its portrait** is that view in the pose of its look.
+- **The Monk singing the Hymn** (`hymnOn`) lifts his crook under a ring of light. **A carried relic** shines: a bright grille and a sparse uninked halo round the casket (`relicLight`).
+- **Walls by Age:**
+  - Dim: a palisade lashed with withies;
+  - Feudal: rubble under a boarded hoarding, its piers roofed in shingle;
+  - Castle: dressed stone with cross-loops and machicolated piers;
+  - Imperious: pale stone, gilt-capped, with banners on its corners and ends.
+  - The Dim Age wall is called the **Palisade Wall** (`PALISADE_NAMES`, `buildingName` in defs.ts).
+- **Siege Workshop and Archery Range:** the Workshop has a spare throwing arm leant against its end instead of the gin pole. The Range's lane is trodden earth in every Age, with a flagged step from the Castle Age.
+- **Effects:**
+  - the Breaching Charge goes up in powder smoke, keg staves and ribbon scraps over the shared blast (`src/fx/empireFx.ts`);
+  - the Town Sentry shoots fire arrows (`src/fx/Shots.ts`).
+  - Both are view-side only.
+
 Still wanting, from those:
-- the Monk's Hymn pose (a raised hand), and a glow on a carried relic (it reads by its gold);
-- the Mining Camp's crag is the shared neutral rock, so its Ages differ only in the works;
-- the Trebuchet's diagonals are the profile foreshortened, like the other engines;
-- the Archer's Castle and Imperious kits are close to each other at 1×;
-- the Breaching Charge's burst is still the shared explosion; Villeins running into the Sentry, and the Sentry's arrows, are the shared effects.
+- the Wonder is the same cathedral in every Age;
+- the Monk's Hymn is a held pose, not a gesture (the doll has no free-hand raise);
+- Villeins running into the Sentry are still the shared effect;
+- the Sentry's fire arrows are a few pixels at play scale: they read as sparks, not as arrows.
 
 ## The Supreme Council (`well`)
 
@@ -124,29 +144,39 @@ Production art (2026-12-02), painted in `src/pixel/elms/` the style frames' way;
 proportions page and battle shots on the Vale, the Vale at night and the Drowned March in
 `docs/art/production/night-elms/`:
 - **Units** (`elms/units.ts` routes each key; `mwUnits.ts` asks it first): the Sentinel, the Druid of the Clause, the
-  Druid of the Talion and the Green Warden on foot (`folk.ts`); the Hauntress and the Priestess on their great-cats
-  (`riders.ts`); the Bear of the Clause, the Hippogriff and the Mountain Gaunt (`beasts.ts`); every Uprooted Ancient
-  as its own building's tree on striding roots (`walkers.ts`, the look's variant is the packed building). All eight
-  facings, walk, attack and die on one rig (`rig.ts`).
+  Druid of the Talion and the Green Warden on foot (`folk.ts`: silver pauldrons and bracers, dusk tunics, moonlit eyes,
+  the Clause's hood of pointed leaves, the Sentinel's quiver); the Hauntress and the Priestess on their great-cats
+  (`riders.ts`); the Bear of the Clause, the Hippogriff, the Night Owl (lantern eyes, barred wings, team jesses) and the
+  Mountain Gaunt (a giant: head clear of the shoulders, a V of a torso, long arms bent at the elbow) (`beasts.ts`);
+  every Uprooted Ancient as its own building's tree on striding roots (`walkers.ts`, the look's variant is the packed
+  building). All eight facings, walk, attack and die on one rig (`rig.ts`).
 - **The Whisp** (`whisp.ts`): moonlight lavender, two team sparks.
 - **Buildings** (`hero/wild.ts` wraps them): the Trees of Strife, Aches and Grudges, the Ancients of Woes, Lure and Wynd
-  and the Ancient Prosecutor (`elms/trees.ts`), asleep on root-knees, no faces; the Moonwell by level, the Bowyer's
+  and the Ancient Prosecutor (`elms/trees.ts`), asleep on root-knees, no faces, their crowns a few large masses with
+  sparse blossoms and never cut square by the canvas (`crown()` in `elms/kit.ts`); the Moonwell by level, the Bowyer's
   Glade, Haunter's Hall, Nightsabre Den, Altar of Elderly, Entangled Vein (worked, thin, spent) and Wellspring
-  (`elms/groves.ts`).
-- **Night:** lavender moonlight glows in the light map (`lighting.ts`, `MOONGLOW`).
-- **Shademeld:** its owner sees a melded Night Elm rimmed in lavender (the unit shader, `unitBatch.ts`).
-- **Effects:** Starfell's streaks and splashes in moonlight lavender.
+  (`elms/groves.ts`; the Moonwell's and Wellspring's trees have a trunk, two limbs and a full crown); the Bramble Hedge
+  and the Thicket in night leaf on silvered thorn-wood with moon blossoms (`hero/hedge.ts`, `hero/wild.ts`).
+- **Night:** lavender moonlight glows in the light map (`lighting.ts`, `MOONGLOW`) but throws no lamplight pool (the
+  Vein's amber blaze was a dozen of them summed).
+- **Shademeld:** its owner sees a melded Night Elm sunk opaque into violet inside a lavender rim (`unitBatch.ts`).
+- **Motion** (`render/elmsLook.ts`, from plain sim state): an uprooting ancient heaves and throws up clods from its
+  front for its two seconds (`packAt`); rooting again it stands as itself, not a seed mound, throwing up earth; a druid
+  changing shape is wound in rising moonlight for the two seconds `Elms.shift` holds him.
+- **Effects** (`fx/Effects.ts`; the rules name the effect, never its colour): `moonBurst`, `detonate` (a white core
+  through a lavender ring and a pale shock), `glaiveLeap` (a lavender arc foe to foe), `shiftMote`, `rootEarth`;
+  Starfell's streaks and splashes in moonlight lavender.
 - **Icons:** `starfell`, `detonate`, `eattree`, `bearshape` and `druidshape` in `src/ui/icons.ts`.
 
 Still to do:
-- **Night Owl** (`scout`): the Thornwild's owl (`OWL` in `mwUnits.ts`), drawn at twice its size. Wants lantern-bright
-  eyes at night and a perch on the Ancient of Wynd.
-- **Bramble Hedge** (`wall`) and the **Thicket**: the Thornwild's.
-- **Effects:** Uproot and Root (it pops between building and walker), the bear shift (a burst and a pop; wants a
-  two-second change), the Hauntress's glaive between foes, Detonate's burst (Elms.ts passes a blue-white colour).
-- **Readability:** the folk are slim and dark; at default zoom in a crowd they read by their team cloaks and the
-  bows and staves. The Gaunt reads as a hulking grey mass more than a giant; the Druid of the Clause's leaf hood reads
-  grey-blue rather than leafy. The walkers are the buildings shrunk, so their crowns crop square at the sides.
+- **Night Owl:** a perch on the Ancient of Wynd.
+- **Uproot and Root:** the building still swaps to the walker in one frame at the end of the two seconds; a rising or
+  settling frame between them would sell it.
+- **Readability:** the Gaunt's profile is a broad grey mass with an arm in front; at 1× the head-on view reads as the
+  giant, the side less so. The folk at default zoom still lean on their team cloaks in a crowd. The hedge is dark by
+  day.
+- **Night:** every building's dim lamplight pool round its foot is amber, the elms' too (`render/Sky.ts`); a moonlit
+  pool would want a channel of its own in the light map.
 - **Icons:** `pack` and `unpack` reuse the Companies' glyphs for Uproot and Root.
 
 ## The Company of Zeroes (`coin`)

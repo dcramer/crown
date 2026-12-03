@@ -7,7 +7,7 @@ import type { MWFrames } from '../mwUnits';
 import { rigFrames, type Painter } from './rig';
 import { hauntress, priestess } from './riders';
 import { clause, sentinel, talion, warden } from './folk';
-import { bear, gaunt, hippogriff } from './beasts';
+import { bear, gaunt, hippogriff, owl } from './beasts';
 import { walker } from './walkers';
 
 const PAINTERS: Partial<Record<UnitKey, Painter>> = {
@@ -19,6 +19,7 @@ const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   warden,
   bear,
   air: hippogriff,
+  scout: owl,
   siege: gaunt,
 };
 

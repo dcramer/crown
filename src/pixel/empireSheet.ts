@@ -103,7 +103,8 @@ export function empireSheet(row: (label: string) => HTMLDivElement, q: URLSearch
       const stages: Stage[] = q.has('stages') ? ['site', 'frame', 'built'] : ['built'];
       for (const st of stages) items.push({ pix: paintMW('crown', k, st, team, (a << 4) | v).pix, team });
     }
-    if (k === 'wall') for (const links of [5, 3, 15, 0]) items.push({ pix: paintMW('crown', k, 'built', team, (2 << 4) | links).pix, team });
+    // a wall in every Age: a run, a corner, a crossing, a lone pier, and a north–south run
+    if (k === 'wall') for (let a = 0; a < 4; a++) for (const links of [3, 15, 0, 5]) items.push({ pix: paintMW('crown', k, 'built', team, (a << 4) | links).pix, team });
     row(`${k} · ${AGE_NAMES.join(' / ')}`).appendChild(scaled(strip(items, theme, graded), scale));
   }
 }
