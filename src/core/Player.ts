@@ -62,7 +62,12 @@ export class Player {
         if (b.built && b.def.food) cap += b.def.food;
         for (const q of b.queue) if (q.kind === 'unit' && q.started) used += unitDef(this.faction, q.key as UnitKey).food;
       }
-      for (const u of this.units) if (!u.dead && !u.removed) used += u.def.food;
+      for (const u of this.units) {
+        if (u.dead || u.removed) continue;
+        used += u.def.food;
+        // an Overlorn carries the Rimeswarm's supply
+        if (u.def.feeds) cap += u.def.feeds;
+      }
       this.foodCache = { cap: Math.min(200, cap), used };
       this.foodAt = this.game.time;
       this.foodStale = false;

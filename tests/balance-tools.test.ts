@@ -39,6 +39,10 @@ test("a seat short of a people's need fails however equal the seats are", () => 
   mixed[1].seat[0].stakeChain = need.min! - 1;
   mixed[1].seat[1].stakeChain = need.min! - 1;
   assert.equal(judge(mixed).verdict, 'warn');
+  // a soft need (room for rime) only ever warns
+  const soft = NEEDS.find((n) => n.key === 'rimeRoom16')!;
+  const short = [100, 101].map((layout) => ({ map: 'Test', mapId: 'vale', seats: 2, layout, alliances: [0, 1], seat: [{ rimeRoom16: soft.min! - 1 }, { rimeRoom16: soft.min! - 1 }], between: [], ms: 0 }));
+  assert.equal(judge(short).verdict, 'warn');
 });
 
 test('usage counters count per side, only where they apply', () => {

@@ -83,7 +83,7 @@ const PLAY: Record<Faction, string> = {
   horn: 'Marauders, tusk riders and hexers. Raids at dusk, fights in the dark.',
   wild: 'Briarkin, elk riders and druids. Grows its halls; strikes at dusk.',
   well: 'Pier guards, striders and the Undrunk. Stone-hard keepers of the wells.',
-  rime: 'Frostbitten, barrow hounds and whitesingers. Patient; the ground freezes where they stand.',
+  rime: 'Rimelings by the pair, Hydrolisks and Overlorns. Everything hatches; the ground freezes where they stand.',
   coin: 'Sellswords, outriders and tallymen. Fast, greedy, paid by the head.',
 };
 

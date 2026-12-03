@@ -7,6 +7,7 @@ import { N, TILE } from '../world/GameMap';
 import type { BuildingModel } from './model';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
+import { SWARM } from '../core/Swarm';
 import { HEAL, growthRate, root } from '../core/Wild';
 import { ashlarReady, drawShot, powered } from '../core/Well';
 import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
@@ -41,6 +42,9 @@ export class Building extends Entity {
   /** A Herald blinded this tower until this time (Lionguard.ts). */
   blindUntil = -1;
   queue: QueueItem[] = [];
+  /** A Rimeswarm Maw's larvae (-1 until it first works) and the growth toward the next (Swarm.ts). */
+  larvae = -1;
+  larvaT = 0;
   rally: Vec3 | null = null;
   gold = 0;
   /** View only: the stage drawn for what is left in a vein (updateVeinLook). */
@@ -257,6 +261,7 @@ export class Building extends Entity {
   cancelConstruction() {
     if (this.built) return;
     this.game.players[this.team as Team]?.refund(this.def.cost, 0.75);
+    this.game.swarm.unmorph(this);
     this.hp = 0;
     this.dead = true;
     this.game.onDeath(this, null);
@@ -266,7 +271,7 @@ export class Building extends Entity {
   // -- production -----------------------------------------------------------
 
   canQueue(): boolean {
-    return this.built && !this.dead && this.queue.length < 5;
+    return this.built && !this.dead && this.queue.length < (this.game.swarm.isMaw(this) ? SWARM.queue : 5);
   }
 
   /** Why this can't be queued here now, or its price. Changes nothing. */
@@ -292,7 +297,8 @@ export class Building extends Entity {
       time = r.time;
     } else {
       const d = buildingDef(p.faction, key as BuildingKey);
-      if (this.queue.length) return 'Busy';
+      // a Maw's cocoons don't hold up its tier
+      if (this.game.swarm.isMaw(this) ? this.queue.some((q) => q.kind !== 'unit') : this.queue.length) return 'Busy';
       if (!p.meets(d.requires)) return 'Requirements not met';
       cost = d.cost;
       time = d.time;
@@ -321,9 +327,11 @@ export class Building extends Entity {
     if (!it) return;
     this.queue.splice(index, 1);
     this.game.players[this.team as Team]?.refund(it.cost);
+    this.game.swarm.cancelled(this, it);
   }
 
   private updateQueue(dt: number) {
+    if (this.game.swarm.isMaw(this)) return this.game.swarm.updateQueue(this, dt);
     const it = this.queue[0];
     if (!it) return;
     const p = this.game.players[this.team as Team];
@@ -339,6 +347,12 @@ export class Building extends Entity {
     it.progress += dt / it.time;
     if (it.progress < 1) return;
     this.queue.shift();
+    this.finishOrder(it);
+  }
+
+  /** A finished order: the unit steps out, the research is known, or the building becomes its upgrade. */
+  finishOrder(it: QueueItem) {
+    const p = this.game.players[this.team as Team];
     if (it.kind === 'unit') this.game.spawnTrained(this, it.key as UnitKey);
     else if (it.kind === 'research') {
       p.researched.add(it.key as ResearchKey);
@@ -388,12 +402,12 @@ export class Building extends Entity {
     }
     if (this.expireAt > 0 && g.time > this.expireAt) return this.wither();
     if (!this.built) {
-      // the Thornwild's buildings grow by themselves once planted (faster near trees)
-      if (this.faction === 'wild' && this.team !== NEUTRAL) {
+      // the Thornwild's buildings grow by themselves once planted (faster near trees), and a Drain becomes its building
+      if ((this.faction === 'wild' || this.faction === 'rime') && this.team !== NEUTRAL) {
         this.growT -= dt;
         if (this.growT <= 0) {
           this.growT = 3;
-          this.grow = growthRate(this);
+          this.grow = this.faction === 'rime' ? 1 : growthRate(this);
         }
         this.construct(dt * this.grow);
       }

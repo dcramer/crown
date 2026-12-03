@@ -10,7 +10,7 @@ import { Building } from '../entities/Building';
 import { N, TILE, tc } from '../world/GameMap';
 import { srand } from '../core/rng';
 import { dhypot } from '../core/dmath';
-import type { Core, Plan } from './People';
+import { free, type Core, type Plan } from './People';
 
 /** What the economy needs from the AI beyond the plan's view of the core. */
 export interface EconomyHost extends Core {
@@ -146,9 +146,12 @@ export class Economy {
 
   private trainWorkers(hall: Building, holding = false) {
     const p = this.p;
-    if (!hall.built || hall.queue.length) return;
+    // a Rimeswarm Drain hatches at whichever Maw has a larva free (and the ones in cocoons count)
+    if (this.g.swarm.isMaw(hall)) hall = p.buildings.filter((b) => b.built && !b.dead && this.g.swarm.isMaw(b) && free(b)).sort((a, b) => b.larvae - a.larvae)[0] ?? hall;
+    if (!hall.built || !free(hall)) return;
     let have = 0;
     for (const u of p.units) if (!u.dead && u.isWorker) have++;
+    if (this.g.swarm.isMaw(hall)) for (const b of p.buildings) for (const q of b.queue) if (q.key === 'worker') have++;
     if (holding && have >= 6) return;
     const want = Math.min(40, Math.round((this.crewSlots() + 1) * this.ai.level.workers));
     const cost = unitDef(p.faction, 'worker').cost;
@@ -279,7 +282,7 @@ export class Economy {
 
   /** Production buildings this people trains its soldiers at (not a Chapel kept for two Friars). */
   producers() {
-    return this.p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && !!b.def.trains?.length && this.ai.plan.mix(b).length > 0);
+    return this.p.buildings.filter((b) => !b.dead && b.built && (!isSeat(b.key) || this.g.swarm.isMaw(b)) && !!b.def.trains?.length && this.ai.plan.mix(b).length > 0);
   }
 
   /** Gold held back for a tier (once an army stands) and for the plan's champion. */
@@ -287,7 +290,7 @@ export class Economy {
     this.supplyShort = false;
     this.reserve = { ...ZERO };
     const tier = this.tierWanted(hall);
-    if (tier && hall.queue.length === 0 && !this.starved && (this.ai.armySize() >= 6 || this.g.time > this.tierAt(tier) + 120)) {
+    if (tier && free(hall) && !this.starved && (this.ai.armySize() >= 6 || this.g.time > this.tierAt(tier) + 120)) {
       const c = this.bdef(tier).cost;
       this.reserve = { gold: c.gold, oil: c.oil };
     }
@@ -325,7 +328,7 @@ export class Economy {
     const p = this.p;
     // tiers come out of the hall's queue
     const tier = this.tierWanted(hall);
-    if (tier && hall.built && hall.queue.length === 0 && p.canAfford(this.bdef(tier).cost) && (this.ai.armySize() >= 6 || this.g.time > this.tierAt(tier) + 120)) hall.enqueue('upgrade', tier);
+    if (tier && hall.built && free(hall) && p.canAfford(this.bdef(tier).cost) && (this.ai.armySize() >= 6 || this.g.time > this.tierAt(tier) + 120)) hall.enqueue('upgrade', tier);
 
     let sites = this.rising();
     const maxSites = Math.min(5, 2 + Math.floor(this.workers().length / 8) + Math.floor(p.gold / 1500));
@@ -346,9 +349,10 @@ export class Economy {
     this.expand(hall);
     if (sites >= maxSites) return;
     // production to match income: a barracks keeps busy on about 30 gold a second
-    const prods = this.count('barracks');
-    if (p.has('barracks') && prods < Math.min(this.ai.diff === 'easy' ? 2 : 9, this.productionIncome()) && p.gold - this.reserve.gold >= this.bdef('barracks').cost.gold) {
-      go('barracks', this.spotFor('barracks', hall));
+    const fk = this.ai.plan.factory;
+    const prods = this.count(fk);
+    if (p.has(fk) && prods < Math.min(this.ai.diff === 'easy' ? 2 : 9, this.productionIncome()) && p.gold - this.reserve.gold >= this.bdef(fk).cost.gold) {
+      go(fk, this.spotFor(fk, hall));
       if (sites >= maxSites) return;
     }
     const want = this.nextBuilding();
@@ -360,9 +364,9 @@ export class Economy {
       return;
     }
     // nothing on the list: gold piling up anyway becomes another barracks, then towers' upgrades
-    const busy = this.producers().every((b) => b.queue.length > 0 || b.key !== 'barracks');
+    const busy = this.producers().every((b) => !free(b) || b.key !== fk);
     // (not the Wellwrought: their gold always piles up, and their wrought wait on aether, not on barracks)
-    if (busy && p.faction !== 'well' && this.count('barracks') < (this.ai.diff === 'easy' ? 2 : 9) && p.gold - this.reserve.gold > 1500) go('barracks', this.spotFor('barracks', hall));
+    if (busy && p.faction !== 'well' && this.count(fk) < (this.ai.diff === 'easy' ? 2 : 9) && p.gold - this.reserve.gold > 1500) go(fk, this.spotFor(fk, hall));
     this.upgradeTowers();
   }
 
@@ -378,6 +382,7 @@ export class Economy {
   /** The supply building we need now, or null. */
   private supplyWanted(): BuildingKey | null {
     const p = this.p;
+    if (this.ai.plan.supply()) return null;
     // the Wellwrought raise no farms: their supply is wells (expand()), and once the stones run out, another Wellhouse
     const k: BuildingKey = this.menu('farm') ? 'farm' : 'hall';
     let rising = 0;
@@ -586,7 +591,7 @@ export class Economy {
     if (p.gold - this.reserve.gold < (this.ai.diff === 'easy' ? 2000 : 700)) return;
     for (const r of this.ai.plan.research) {
       if (p.researched.has(r) || this.g.researching(p.team, r)) continue;
-      const at = p.buildings.find((b) => b.built && !b.dead && b.def.researches?.includes(r) && b.queue.length === 0);
+      const at = p.buildings.find((b) => b.built && !b.dead && b.def.researches?.includes(r) && free(b));
       if (!at || !this.canSpend(RESEARCH[r].cost)) continue;
       if (at.enqueue('research', r) === null) return;
     }

@@ -16,7 +16,7 @@ import { COIN_DOLLS } from './companiesUnits';
 import { campWagonFrames, powderCartFrames } from './companiesSiege';
 import { SEEDTENDER, BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN } from './wildUnits';
 import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, DRAWER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
-import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW, CROW_SIDE, rimeBeast } from './rimeUnits';
+import { PALE_HAND, WHITESINGER, HILD, COLD_SEED, overlornFrames, rimeBeast } from './rimeUnits';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, LION_KNIGHT, OLD_TUSK, HERALD, BORROWED, FRIAR, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit';
@@ -294,7 +294,7 @@ export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER, oldtusk: OLD_TUSK, borrowed: BORROWED },
   wild: { worker: SEEDTENDER, melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN },
   well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR, drawer: DRAWER },
-  rime: { worker: PALE_HAND, melee: FROSTBITTEN, ranged: RIME_ARCHER, caster: WHITESINGER, sapper: COLD_SEED, hild: HILD },
+  rime: { worker: PALE_HAND, caster: WHITESINGER, sapper: COLD_SEED, hild: HILD },
   coin: COIN_DOLLS,
 };
 
@@ -714,7 +714,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (f === 'well' && k === 'siege') return outlined(lanceFrames(team), team);
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
   if (k === 'siege' && f === 'coin') return outlined(powderCartFrames(team), team);
-  // the Rimebound's beasts: Barrow Hounds (shrunk like a mount), the Cold Maw (shrunk like the Stoneroot), the Wearer (troll-sized)
+  // the Rimeswarm's beasts (rimeUnits.ts): the Lurcher, Rimeling, Hydrolisk, Cold Maw, Glacialisk and the Hand
   const rb = f === 'rime' ? rimeBeast(k, team) : null;
   if (rb) return outlined(rb, team);
   const engine = k === 'siege' ? SIEGE[f] : undefined;
@@ -727,15 +727,17 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // (the robed champions a further step: on foot in a robe at the champions' 4/3, the Green Warden was the
   // Druid and Ashlar the Undrunk a few pixels taller)
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || CHAMPIONS.has(k), SEATS[f], CHAMPIONS.has(k), k === 'warden' || k === 'councillor' || k === 'oldtusk' ? 1.6 : 4 / 3);
+  // the Rimeswarm's Overlorn: a floating sac, its own drawing (rimeUnits.ts)
+  if (k === 'scout' && f === 'rime') return outlined(skylit(overlornFrames(team)), team, false);
   if (k === 'scout') {
-    const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'rime' ? CROW : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
+    const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
     // grown a step: at their drawn 16px, beside full-size units, the scouts were featureless dark blobs
     // (the owl, like the crow, faces the camera on the diagonals units stand on: its profile was any brown bird,
     // a hawk or a duck, and the face with its two eyes is the owl)
     // (scouts twice their drawn size: at 4/3 their marks were two or three pixels; the user chose larger
     // in an A/B, and twice keeps every pixel even)
-    return epx2(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : f === 'rime' ? CROW_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS || grid === ORNITHOPTER, grid === CROW || grid === OWL));
+    return epx2(handFrames(grid === ORNITHOPTER ? ORNITHOPTER_3 : grid === BALLOON ? BALLOON_3 : grid, team, grid !== BALLOON && grid !== SPYGLASS, f === 'crown' ? ORNITHOPTER_SIDE_3 : f === 'wild' ? OWL_SIDE : grid === BALLOON ? BALLOON_SIDE : undefined, f === 'crown' ? ORNITHOPTER_BACK : f === 'wild' ? OWL_BACK : undefined, grid === BALLOON || grid === SPYGLASS || grid === ORNITHOPTER, grid === OWL));
   }
   const d = mwDesc(f, k);
   if (!d) return null;

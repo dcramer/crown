@@ -62,6 +62,9 @@ export type Command =
   /** Rimebound: call the Mouth's Hand down over a Rime Spire; the Speaker slaps their own units (Rime.ts). */
   | { k: 'callHand'; b: number }
   | { k: 'slap'; u: number[] }
+  /** Rimeswarm: spin these units into their morphs; burrow them, or bring them up (Swarm.ts). */
+  | { k: 'morph'; u: number[] }
+  | { k: 'burrow'; u: number[]; on: 0 | 1 }
   | { k: 'surrender' }
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
@@ -108,6 +111,8 @@ const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
   unpack: (c) => ints(c.u) && int(c.tx) && int(c.tz),
   callHand: (c) => int(c.b),
   slap: (c) => ints(c.u),
+  morph: (c) => ints(c.u),
+  burrow: (c) => ints(c.u) && flag(c.on),
   surrender: () => true,
   buy: (c) => int(c.p) && key(WARES)(c.w) && (c.x === undefined && c.z === undefined ? true : at(c)),
   pester: (c) => int(c.s),
@@ -298,6 +303,17 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     }
     case 'slap':
       for (const u of units(c.u)) g.rime.slap(u);
+      return null;
+    case 'morph': {
+      let err: string | null = null;
+      for (const u of units(c.u)) err = g.swarm.morph(u) ?? err;
+      return err;
+    }
+    case 'burrow':
+      for (const u of units(c.u)) {
+        if (c.on) g.swarm.burrow(u);
+        else g.swarm.unburrow(u);
+      }
       return null;
     case 'surrender':
       g.surrender(team);

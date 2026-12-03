@@ -358,7 +358,7 @@ Short notes for writers:
 ## 6. The Cold: outer threats
 
 The real enemy of everyone in the Vale is something almost nobody is fighting yet, and one people
-(the Rimebound) is on the side of.
+(the Rimeswarm) is on the side of.
 
 - **The Unfired** are what lives in the Cold: things never shaped, never baked, that want warmth
   the way a drowning man wants air. They have no fixed form outside the world. Inside it, they
@@ -463,7 +463,7 @@ to become the richest place in the world in essences and the most dangerous in m
 - The **Wellwrought** woke up. A few hundred Wellwright apprentices, the **Undrunk**, refused to
   drink the Crown and slept in the ley stones; the Swell warmed them awake, and their wrought
   answer to them again. They want every well drawn properly, by them ([WELLWROUGHT.md](WELLWROUGHT.md)).
-- The **Rimebound** came down from the White Stair, the clan that let a Mouth take their warmth
+- The **Rimeswarm** (once the Rimebound) came down from the White Stair, the clan that let a Mouth take their warmth
   forty years ago. They want the Vale's magic spent, so the sky thins and their Mouth comes closer
   ([RIMEBOUND.md](RIMEBOUND.md)).
 - The **Free Companies** signed on. Every lairbreaker company from the coast to the Gnash smelled
@@ -529,7 +529,7 @@ inspiration's concepts to ours; use it when writing anything new.
 
 | Concept in the books | Ours | Where |
 |---|---|---|
-| Essences, and awakening by taking them | **essences** (graces, teeth, seeds, sets); **kindling**, **biting**, **rooting**, **laying**, **signing on**, and the Rimebound's **giving** | §3, each people's file |
+| Essences, and awakening by taking them | **essences** (graces, teeth, seeds, sets); **kindling**, **biting**, **rooting**, **laying**, **signing on**, and the Rimeswarm's **giving** | §3, each people's file |
 | Confluence (essences combining into another) | **wedding**: two aspects that set a third inside the bearer | §3 |
 | The rank ladder | **Iron, Bronze, Silver, Gold, Diamond**: the books' metals, by the user's choice, with our own costs, our own forge reading (§3) and every people's own names for them. | §3 |
 | Spirit coins | **ley crystal**, priced by the chip and the slab | §2 |
@@ -540,7 +540,7 @@ inspiration's concepts to ours; use it when writing anything new.
 | Great beings above the gods | the **Kilnwrights**, who made the world and left | §1 |
 | Gods with churches and chosen | **Aurel**, **Ghura**, **Kesk**, **Orm**, **Thurl**, the **Gloaming Hart** | §5 |
 | Monster surges where magic pools | **spills** from **sour pools**, guarded **lairs** | §4 |
-| Power that costs the one who holds it | every rank's price; the Rimebound's gifts; the Wellwrights' drink | §3, §7 |
+| Power that costs the one who holds it | every rank's price; the Rimeswarm's gifts; the Wellwrights' drink | §3, §7 |
 | Dry humour in dark places | the house voice | STYLE.md |
 
 ## 11. Writing in this world
@@ -559,7 +559,7 @@ Never in the game: the codex shows §0's quote and nothing else, so the joke is 
 - **Why it all still matters.** Resets are no comfort to the ones in the war; the dead are dead
   this time round, Kesk still collects, and nobody remembers the last war except as a feeling.
   The grim stays grim. The joke is that it's also a game, and everyone in it suspects so.
-- **Why the Rimebound's Mouth reaches down with a hand.** It wants to be a player too.
+- **Why the Rimeswarm's Overmaw reaches down with a hand.** It wants to be a player too.
 
 ### The house voice
 

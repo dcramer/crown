@@ -234,6 +234,9 @@ export class Combat {
       case 'longwinter':
         g.rime.longWinter(caster, sp.radius! * TILE);
         break;
+      case 'spawnlarvae':
+        if (!g.swarm.spawnLarvae(caster, x, z, sp.radius! * TILE)) caster.mana += g.manaCost(sp.mana);
+        break;
       case 'breach': {
         const b = breachTarget(g, caster, x, z, sp.radius! * TILE);
         if (!b) {

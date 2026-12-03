@@ -54,7 +54,7 @@ const sharedCells = (g: Game): ResCell[] =>
         {
           id: 'thin',
           icon: THIN_ICON,
-          title: "The Thinning: the Rimebound's favour, fed by every spell cast and every death on their rime. At 100 they can call the Mouth's Hand.",
+          title: "The Thinning: the Rimeswarm's favour, fed by every spell cast and every death on their rime. At 100 they can call the Overmaw's Hand.",
           value: (_p, g) =>
             g.players
               .filter((q) => q.faction === 'rime')

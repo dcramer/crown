@@ -21,7 +21,7 @@ The user: "ideally we'd have one race per game", "the core behavior of the facti
 
 | Id | Today | Becomes | Game | What a player of it recognises first | Build order |
 |---|---|---|---|---|---|
-| `rime` | The Rimebound | **The Rimeswarm** | StarCraft | Larvae at a Maw; Drains morph into buildings; rime as creep; Overlorns for supply; burrow | 1 |
+| `rime` | The Rimebound | **The Rimeswarm** | StarCraft | Larvae at a Maw; Drains morph into buildings; rime as creep; Overlorns for supply; burrow | 1 (**built** 2026-12-01) |
 | `horn` | The Tuskborn | **The Brotherhood of the Gnash** | Command & Conquer | Bitterium crystal and Hogvesters; the Construction Yurt sidebar and its Yak; power; Tusla Coil | 2 |
 | `wild` | The Thornwild | **The Night Elms** | Warcraft III | Whisps on trees; ancients that uproot; Moonwells; Shademeld at night; Starfell | 3 |
 | `well` | The Wellwrought | **The Supreme Council** | Supreme Commander | The Councillor on the field; assist and build beams; spend as you earn (Mass, Energy); shields; the Galvanic Colossus | 4 (with `crown`) |
