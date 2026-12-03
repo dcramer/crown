@@ -22,6 +22,7 @@ import { Beams } from './Beams';
 import { CrystalOverlay } from '../render/CrystalOverlay';
 import type { Game } from '../core/Game';
 import { CompanyFx } from './companyFx';
+import { GnashFx } from './gnashFx';
 import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
@@ -52,9 +53,6 @@ const tmpV = new THREE.Vector3();
 const SMOKE_PALE = new THREE.Color(0xb4b4b4);
 /** One quad for every short-lived effect mesh (a geometry per debris chunk was never freed). */
 const QUAD = new THREE.PlaneGeometry(1, 1);
-/** Chain lightning: bolts alive at once, and points along each. */
-const BOLTS = 16,
-  BOLT_PTS = 9;
 const SHOCK: Record<Faction, number> = { crown: 0xe8c060, horn: 0xd04a20, wild: 0x8ad040, well: 0x4ad0c0, rime: 0xc8c4f0, coin: 0xe0a040 };
 
 /** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, spore green. */
@@ -212,10 +210,8 @@ export class Effects {
   private wards: Wards;
   private beams: Beams;
   private crystal: CrystalOverlay | null = null;
-  private bolts: { core: THREE.Line; aura: THREE.Group; t: number; rejag: number }[] = [];
-  /** Each bolt's ends (from xyz, to xyz), so it can be re-jagged while it lives. */
-  private boltEnds = new Float32Array(BOLTS * 6);
-  private bi = 0;
+  /** The Gnash's lightning, beams and power sputter (gnashFx.ts). */
+  readonly gnash: GnashFx;
   private viewT = 0;
   /** Burning wrecks (destroyed siege engines): x, y, z, seconds left, and the next puff's timer. */
   private wrecks = new Float32Array(8 * 5);
@@ -253,25 +249,7 @@ export class Effects {
     this.swarm = new SwarmFx(scene, this.glow, this.smoke);
     this.wards = new Wards(scene);
     this.beams = new Beams(scene);
-    const auraMat = new THREE.LineBasicMaterial({ color: 0x8a5ae0, transparent: true, depthTest: false, depthWrite: false });
-    for (let i = 0; i < BOLTS; i++) {
-      const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(BOLT_PTS * 3), 3));
-      const core = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf6f0ff, transparent: true, depthTest: false, depthWrite: false }));
-      core.renderOrder = 41;
-      // a violet aura one art pixel either side of the white core: a 3 px bolt that reads on any ground
-      const aura = new THREE.Group();
-      for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const l = new THREE.Line(geo, auraMat);
-        l.position.set(ox / 8, oy / 8, 0);
-        l.renderOrder = 40;
-        l.frustumCulled = false;
-        aura.add(l);
-      }
-      core.visible = aura.visible = false;
-      core.frustumCulled = false;
-      scene.add(core, aura);
-      this.bolts.push({ core, aura, t: 0, rejag: 0 });
-    }
+    this.gnash = new GnashFx(scene, this.glow, this.smoke);
     for (let i = 0; i < 6; i++) {
       const light = new THREE.PointLight(0xffaa55, 0, 24, 1.6);
       scene.add(light);
@@ -531,6 +509,7 @@ export class Effects {
     // the Gnash's Bitterium fields (Gnash.ts), built the first time a side has one
     if (g.gnash.active) (this.crystal ??= new CrystalOverlay(this.scene)).refresh(g.gnash.crystal, g.gnash.version, g.time);
     this.beams.update(g);
+    this.gnash.view(g);
   }
 
   /**   * A blow softened by a Wardstone's dome (Ward.ts `wardstoned`): a patch of hex light flares on the
@@ -540,61 +519,14 @@ export class Effects {
     this.wards.struck(stone, at);
   }
 
-  /**
-   * Chain lightning from `from` to `to` (the Storm Totem): a jagged white bolt in a violet aura for
-   * 0.2 s, re-jagged every 0.05 s while it lives, and a flash where it lands.
-   */
+  /** One leap of the Tusla Coil's lightning (Tuskborn.ts `stormStrike`), drawn by gnashFx.ts. */
   chainBolt(from: XYZ, to: XYZ) {
-    const i = this.bi;
-    this.bi = (i + 1) % BOLTS;
-    const e = this.boltEnds;
-    e[i * 6] = from.x;
-    e[i * 6 + 1] = from.y;
-    e[i * 6 + 2] = from.z;
-    e[i * 6 + 3] = to.x;
-    e[i * 6 + 4] = to.y;
-    e[i * 6 + 5] = to.z;
-    const b = this.bolts[i];
-    b.t = 0.2;
-    b.rejag = 0;
-    b.core.visible = b.aura.visible = true;
-    this.glow.spawn({ x: to.x, y: to.y, z: to.z, life: 0.12, size: 0.9, sizeEnd: 0.3, r: 2.4, g: 2, b: 4 });
-    for (let k = 0; k < 3; k++) this.glow.spawn({ x: to.x, y: to.y, z: to.z, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-1, 1), life: rand(0.15, 0.3), size: 0.1, r: 3, g: 2.6, b: 5, gravity: 10 });
+    this.gnash.bolt(from, to);
   }
 
-  private updateBolts(dt: number) {
-    for (let i = 0; i < BOLTS; i++) {
-      const b = this.bolts[i];
-      if (!b.core.visible) continue;
-      b.t -= dt;
-      if (b.t <= 0) {
-        b.core.visible = b.aura.visible = false;
-        continue;
-      }
-      b.rejag -= dt;
-      if (b.rejag > 0) continue;
-      b.rejag = 0.05;
-      // a fresh jag: points along the line pushed sideways in the screen's plane, most in the middle
-      const e = this.boltEnds;
-      const attr = b.core.geometry.getAttribute('position') as THREE.BufferAttribute;
-      const a = attr.array as Float32Array;
-      const fx = e[i * 6],
-        fy = e[i * 6 + 1],
-        fz = e[i * 6 + 2],
-        dx = e[i * 6 + 3] - fx,
-        dy = e[i * 6 + 4] - fy,
-        dz = e[i * 6 + 5] - fz;
-      const len = Math.hypot(dx, dy - dz) || 1;
-      for (let k = 0; k < BOLT_PTS; k++) {
-        const u = k / (BOLT_PTS - 1);
-        const j = k === 0 || k === BOLT_PTS - 1 ? 0 : rand(-0.8, 0.8) * Math.sin(u * Math.PI) * Math.min(1.6, len * 0.3);
-        // sideways on screen: across the bolt's on-screen direction (x, y−z)
-        a[k * 3] = Math.round((fx + dx * u + (-(dy - dz) / len) * j) * 8) / 8;
-        a[k * 3 + 1] = Math.round((fy + dy * u + (dx / len) * j) * 8) / 8;
-        a[k * 3 + 2] = fz + dz * u;
-      }
-      attr.needsUpdate = true;
-    }
+  /** The Obelisk of Night begins a charge (Gnash.ts `charged`). */
+  obeliskCharge(b: Building) {
+    this.gnash.charge(b);
   }
 
   /** A soldier near a ping salutes it, with a hand over its head (Pings.add; presentation only). */
@@ -975,7 +907,7 @@ export class Effects {
   }
 
   update(dt: number) {
-    this.updateBolts(dt);
+    this.gnash.update(dt);
     this.company.update(dt);
     this.lightBudget = Math.min(8, this.lightBudget + dt * 8);
     if (dt > 0) this.updateWrecks(dt);
