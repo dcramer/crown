@@ -36,22 +36,25 @@ Stand-ins:
 
 ## The Empire of Ages (`crown`)
 
-Stand-ins (stage 1):
-- **The Town Sentry** (`hall`, `keep`, `castle`): the Lionguard's Marshal's Hall, Keep and Castle. Wants a town centre with a bell, and a look per Age (thatch, timber, stone, white stone and gold) for every building, which today doesn't change with the Age at all.
-- **House** (`farm`), **Archery Range** (`mill`), **Blacksmith** (`smith`), **Monastery** (`arcane`), **Siege Workshop** (`workshop`), **Mining Camp** (`mineworks`), **Watch Tower / Guard Tower / Bombard Tower**: the Lionguard's Farm, Fletchery, Smithy, Arcanum, Tinker's Workshop, Mine Works and tower line.
-- **Villein**, **Militia → Longer Swordsman**, **Archer**, **Scout Cavalry → Cavalierish**: the Serf, Halberdier, Longbowman and Knight. Wants a step up in kit per Age.
-- **Monk** (`caster`): the Magus. Wants the brown robe and staff (the Chapel Friar's figure is close).
-- **Trebuchet** (`siege`): the Mangonel. Wants a packed and an unpacked frame.
-- **Wonder** (`wonder`): the Imperious Town Sentry's sprite (`mwBuildings.ts`). Wants a cathedral climbing out of its scaffold, and a look while the countdown runs.
-- **Castle** (`fortress`): the Imperious Town Sentry's sprite, as the Wonder. Wants a squat stone keep with a curtain wall and arrow slits.
-- **Longbowman** (`longbow`): the Archer's frames. Wants a longer bow and a hood.
-- **Relic** on a Monk's back, and laid in the Monastery (today only the panel says so).
-- **Dame Isolde** (`lionknight`): the Lion Knight's figure. Wants the Maid of Wendmere: a young knight on a white horse under the Empire's banner, a little too bright for the Ages around her; and her Breaching Charge's powder keg and burst (the shared explosion today).
-- **Every Empire building, four times** (the user's call, 2026-12-02): one look per Age, thatch → timber and rubble → dressed stone → white stone and gold, chosen in the view from the side's `ageSteps` (0–3). Today each building has one look whatever the Age.
-- **Chapel** (`chapel`): the Lionguard's Chapel of Light. It trains nothing now and holds the Paladin Order, so it wants a smaller parish church in each Age's stone.
+Drawn in the art pass (2026-12-02), to ART-BIBLE §5. Sheets and captures are in [docs/art/production/empire/](../art/production/empire/): `buildings-all-ages*.png`, `units-all-looks.png`, `battle/`, `journeys/`, and `before/` beside `after/`. The gallery is `/?gallery=pixel&ages` (`&ages=units` for the units; `&graded&theme=winter`, `&stages`, `&b=`, `&u=`).
+- **Every building in four looks, one per Age** (`src/pixel/hero/empire.ts`, kit `empireKit.ts`): thatch and daub; timber over rubble with shingle; dressed stone, slate and crenels; pale stone with gilt ridges. That covers the Town Sentry (hall, keep and castle tiers, its bell-cote the landmark in every Age), House, Barracks, Archery Range, Blacksmith, Stables, Monastery (its housed relics shown in reliquaries), Siege Workshop, Chapel, Mining Camp (full, thin and spent), Ley Well, the Watch Tower (a lookout's lantern: the detector), Guard Tower, Bombard Tower, Castle and the walls (a palisade in the Dim Age). The Wonder is a cathedral climbing out of its scaffold: a site with a treadwheel crane, then the frame.
+- **The view picks the Age from plain sim state** (`render/Looks.ts`): `ageSteps` of the side's research rides in a building's links. An Age-up redraws the base with a flash of gold. The placement ghost and the HUD portrait follow the Age. No getter was added.
+- **Units** (`src/pixel/empireUnits.ts`), every facing and frame:
+  - the Villein (straw hat, mattock, wicker basket);
+  - the Militia line per Age: Militia (leather cap, club), Man-at-Arms (kettle helm, mail, sword and heater), Long Swordsman (great helm, surcoat), Longer Swordsman (plate, a blade as tall as two men);
+  - the Archer per Age, and the Crossbowman; the Longbowman (hood and liripipe, a bow past both ends);
+  - the Monk (tonsure, habit, team stole, crook), and with a relic casket on his back while he carries one;
+  - Scout Cavalry, Knight, Cavalierish (dark caparison) and Paladin (grey horse, pale linen);
+  - Dame Isolde (bare-faced under a team plume, a white horse, the ribboned keg);
+  - the Trebuchet, packed on its cart while it rolls, unpacking as it stands, unpacked once it may throw (`unlimber`).
 - **No Eyrie:** the Empire has no air (decision 17), so the Eyrie, Skyhawk and Ornithopter need no Empire art.
-- **Effects:** Villeins running into the Town Sentry; its arrows; the Age-up fanfare.
-- BASELINE has `crown:farm` failing both reviewers.
+
+Still wanting, from those:
+- the Monk's Hymn pose (a raised hand), and a glow on a carried relic (it reads by its gold);
+- the Mining Camp's crag is the shared neutral rock, so its Ages differ only in the works;
+- the Trebuchet's diagonals are the profile foreshortened, like the other engines;
+- the Archer's Castle and Imperious kits are close to each other at 1×;
+- the Breaching Charge's burst is still the shared explosion; Villeins running into the Sentry, and the Sentry's arrows, are the shared effects.
 
 ## The Supreme Council (`well`)
 
@@ -90,25 +93,34 @@ Stand-ins:
 
 ## The Night Elms (`wild`)
 
-Drawn new for the Night Elms (2026-12-02; reviewed by eye at default zoom, captures in `audit/elms/`):
-- the Whisp (`worker`): `src/pixel/whisp.ts`, a light mote with a trail and two team sparks. No glow of its own at night (it could join the Lanterns batch), and the HUD portrait falls back to the map sprite;
-- the Priestess of the Gloam (`priestess`) on her great-cat: `wildUnits.ts`. Her front view is busy (the cat's face sits under her hands);
-- the Moonwell (`farm`): the old grove art, plus four baked fill steps (`Elms.wellLook`). Full and waning read close under the grade; its night glow is baked from the full art;
-- Starfell: `Effects.starfall`, streaks on the glow batch;
-- the Hippogriff (`air`): `flyers.ts`, riderless; a white eagle head and amber beak, a dappled grey horse body, tawny wings, the team colour on a saddle cloth and the near wing's bars (the Moss Drake is gone);
-- the Bear of the Clause (`bear`): `bearFrame` in `monsters.ts`, a brown bear in a leaf mantle with a team sash, a size up. It rears to strike. Head-on, the raised paws' pale claws read a little like horns.
+Production art (2026-12-02), painted in `src/pixel/elms/` the style frames' way; before and after captures, the
+proportions page and battle shots on the Vale, the Vale at night and the Drowned March in
+`docs/art/production/night-elms/`:
+- **Units** (`elms/units.ts` routes each key; `mwUnits.ts` asks it first): the Sentinel, the Druid of the Clause, the
+  Druid of the Talion and the Green Warden on foot (`folk.ts`); the Hauntress and the Priestess on their great-cats
+  (`riders.ts`); the Bear of the Clause, the Hippogriff and the Mountain Gaunt (`beasts.ts`); every Uprooted Ancient
+  as its own building's tree on striding roots (`walkers.ts`, the look's variant is the packed building). All eight
+  facings, walk, attack and die on one rig (`rig.ts`).
+- **The Whisp** (`whisp.ts`): moonlight lavender, two team sparks.
+- **Buildings** (`hero/wild.ts` wraps them): the Trees of Strife, Aches and Grudges, the Ancients of Woes, Lure and Wynd
+  and the Ancient Prosecutor (`elms/trees.ts`), asleep on root-knees, no faces; the Moonwell by level, the Bowyer's
+  Glade, Haunter's Hall, Nightsabre Den, Altar of Elderly, Entangled Vein (worked, thin, spent) and Wellspring
+  (`elms/groves.ts`).
+- **Night:** lavender moonlight glows in the light map (`lighting.ts`, `MOONGLOW`).
+- **Shademeld:** its owner sees a melded Night Elm rimmed in lavender (the unit shader, `unitBatch.ts`).
+- **Effects:** Starfell's streaks and splashes in moonlight lavender.
+- **Icons:** `starfell`, `detonate`, `eattree`, `bearshape` and `druidshape` in `src/ui/icons.ts`.
 
-Stand-ins:
-- **Uprooted Ancient** (`ancient`): Old Rowan's walking tree for every ancient, whichever building it carries. Wants each walker to look like its building (the seat, the Ancients of Woes, Lure and Wynd, the Prosecutor), and an uproot and root animation (today it pops between building and walker).
-- **Tree of Strife, Aches, Grudges; Ancient of Woes, of Lure, of Wynd; Ancient Prosecutor**: the Thornwild's Heart Oak, Elder Oak, Mother Tree, Hunting Lodge, Moonwell Circle, Drake Hollow and Briar Ward. Want legs folded under and no faces (PARODY.md): an ancient asleep, not a lodge.
-- **Druid of the Clause** (`melee`), **Sentinel** (`ranged`), **Hauntress** (`cavalry`, an elk rider today; wants a great-cat and a glaive), **Mountain Gaunt** (`siege`), **Druid of the Talion** (`caster`): the Thornwild's Briarkin, Thorn Archer, Elk Rider, Stoneroot and Druid. The Druid of the Clause wants a druid in a leaf hood, so the bear shape reads as a change.
-- **Green Warden** (`warden`, the champion): the Thornwild's Warden doll (`GREEN_WARDEN`, `wildUnits.ts`), an antlered druid in a leaf cloak with a living staff, drawn a size up. Fits; wants a keeper's look (a stag's lower body, or at least a taller, wilder silhouette than the Druid of the Talion beside her) and a Wake the Wood cast pose.
-- **Night Owl** (`scout`): the Thornwild's owl (`OWL`, `OWL_SIDE`, `OWL_BACK` in `mwUnits.ts`), drawn at twice its size; faces the camera on the diagonals. Fits; wants lantern-bright eyes at night (it could join the Lanterns batch) and a perch on the Ancient of Wynd.
-- **Entangled Vein** (`mineworks`) and **Wellspring** (`leywell`): the Rootdelve and the old Moonwell. The vein wants roots wrapped round the gold.
-- **Shademeld:** a melded unit only fades, as hidden units do. Wants a shimmer of its own so its owner can tell it is melded.
-- **Effects:** Detonate (a magic burst today), the Hauntress's glaive flying from foe to foe (a moonlit burst at each today), Uproot and Root, the sky darkening before Starfell (the night grade is reused), the bear shift (a moonlit burst and a pop today; wants a two-second change).
-- **Icons:** Bear Shape and Druid Shape reuse the Rimeswarm's `morph` glyph.
-- **Icons:** `pack` and `unpack` reuse the Companies' glyphs for Uproot and Root; `starfell` and `detonate` need their own in `src/ui/icons.ts`.
+Still to do:
+- **Night Owl** (`scout`): the Thornwild's owl (`OWL` in `mwUnits.ts`), drawn at twice its size. Wants lantern-bright
+  eyes at night and a perch on the Ancient of Wynd.
+- **Bramble Hedge** (`wall`) and the **Thicket**: the Thornwild's.
+- **Effects:** Uproot and Root (it pops between building and walker), the bear shift (a burst and a pop; wants a
+  two-second change), the Hauntress's glaive between foes, Detonate's burst (Elms.ts passes a blue-white colour).
+- **Readability:** the folk are slim and dark; at default zoom in a crowd they read by their team cloaks and the
+  bows and staves. The Gaunt reads as a hulking grey mass more than a giant; the Druid of the Clause's leaf hood reads
+  grey-blue rather than leafy. The walkers are the buildings shrunk, so their crowns crop square at the sides.
+- **Icons:** `pack` and `unpack` reuse the Companies' glyphs for Uproot and Root.
 
 ## The Company of Zeroes (`coin`)
 

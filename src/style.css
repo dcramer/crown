@@ -4555,3 +4555,10 @@ body:not(:has(.hud)) .stale-note {
 .hud.spectate.compact .obs-h .hs {
   display: inline;
 }
+
+/* ==== Company of Zeroes: the chevron badge on the unit card (pixel/companyMarks.ts) ==== */
+.buff .rank-badge {
+  vertical-align: middle;
+  margin: -2px 5px 0 0;
+  image-rendering: pixelated;
+}

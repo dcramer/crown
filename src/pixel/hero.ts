@@ -136,7 +136,7 @@ import { GNASH_HERO } from './hero/gnash';
 import { NEUTRAL_HERO } from './hero/neutral';
 import { SITES_HERO } from './hero/sites';
 import { WILD_HERO } from './hero/wild';
-import { WELL_HERO } from './hero/well';
+import { WELL_HERO, WELL_EXACTOR2 } from './hero/well';
 import { RIME_HERO } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
 import { RUINS_HERO } from './hero/ruins';
@@ -149,7 +149,8 @@ export interface Hero {
   emitters?: { x: number; y: number; kind: 'smoke' | 'fire' | 'magic' | 'steam' }[];
 }
 
-export function heroFor(f: Faction, k: BuildingKey): Hero | null {
+/** `links` is a variant's index: a Well mine works' Mark II (render/Looks.ts). */
+export function heroFor(f: Faction, k: BuildingKey, links = 0): Hero | null {
   // the Wellwright ruins look the same whoever holds them
   if (RUINS_HERO[k]) return RUINS_HERO[k];
   // only the Gnash raise a Refinery: a captured one keeps its look
@@ -157,7 +158,7 @@ export function heroFor(f: Faction, k: BuildingKey): Hero | null {
   // the Thornwild grow their own; anything they have no art for yet borrows the Tuskborn's
   if (f === 'wild') return WILD_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? HORN_HERO[k] ?? null;
   // the Wellwrought build in limestone and verdigris (hero/well.ts)
-  if (f === 'well') return WELL_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? CROWN_HERO[k] ?? null;
+  if (f === 'well') return (k === 'mineworks' && links ? WELL_EXACTOR2 : WELL_HERO[k]) ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? CROWN_HERO[k] ?? null;
   if (f === 'rime') return RIME_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? HORN_HERO[k] ?? null;
   // the Free Companies pitch tents and park wagons; works and wells borrow the Tuskborn's timber
   if (f === 'coin') return COIN_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? HORN_HERO[k] ?? null;

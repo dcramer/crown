@@ -9,7 +9,8 @@ import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
-import { NEUTRAL, tableOf } from '../core/defs';
+import { NEUTRAL, ageSteps, tableOf } from '../core/defs';
+import { carriesRelic, relicsAt } from '../core/Relics';
 import { Vec3 } from '../core/vec';
 import { rand } from '../core/util';
 import { powered } from '../core/Well';
@@ -81,12 +82,11 @@ export class Looks {
     const g = this.g;
     let model: Model;
     if (e instanceof Unit) {
-      // an uprooted ancient walks as the tree it was
-      model = this.art.unit(e.key, tableOf(e.faction), e.team, e.key === 'ancient' ? (g.companies.cargo(e) ?? undefined) : undefined);
+      model = this.art.unit(e.key, tableOf(e.faction), e.team, unitVariant(e) || undefined);
     } else model = this.art.building((e as Building).key, tableOf(e.faction), e.team, this.linksOf(e as Building));
     const t = e.team;
     const ring = this.art.ring(t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy');
-    const l: Look = { e, model, ring, key: '', links: 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
+    const l: Look = { e, model, ring, key: e instanceof Unit ? unitVariant(e) : '', links: 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
     this.scene.add(ring);
     if (e instanceof Unit) {
       // selection box hugging the sprite
@@ -124,20 +124,40 @@ export class Looks {
       return;
     }
     if (u.hidden) return;
+    // a unit redrawn in a new look (an Empire unit's Age kit, a relic lifted or laid down, a Trebuchet packing)
+    const variant = unitVariant(u);
+    if (variant !== l.key) {
+      const vis = m.root.visible;
+      this.scene.remove(m.root);
+      l.model = this.art.unit(u.key, tableOf(u.faction), u.team, (l.key = variant) || undefined);
+      place(l.model.root, u.pos);
+      l.model.root.visible = vis;
+      this.show(l);
+      return;
+    }
     l.ring.position.set(u.pos.x, u.pos.y - 0.15, u.pos.z + 0.01);
     m.animate(dt, u.anim);
     // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
     // edge, grey-green on grey-green; a light fade keeps the cue and the figure)
     // (not a flyer: drawn high over open ground, its veil read as a see-through glitch in battle reviews)
-    m.sprite!.opacity = u.concealed && u.def.domain !== 'air' && u.team === g.localTeam && !g.opts.spectate ? 0.8 : 1;
+    // (a Night Elm in Shademeld at 0.78: the unit shader rims it in lavender, unitBatch.ts)
+    m.sprite!.opacity = u.concealed && u.def.domain !== 'air' && u.team === g.localTeam && !g.opts.spectate ? (u.faction === 'wild' ? 0.78 : 0.8) : 1;
     if (!m.root.visible) return;
     if (u.rootedUntil > g.time && Math.random() < dt * 6) this.fx.magicMote(u.pos, 'wild');
     if ((u.frozenUntil > g.time ? 8 : u.chillUntil > g.time ? u.chill : 0) * dt > Math.random()) this.fx.magicMote(u.pos, 'rime');
     if (u.bloodrageUntil > g.time && Math.random() < dt * 8) this.fx.rageMote(u.aimPoint(at));
   }
 
+  /**
+   * A building's look beyond its key: a wall's or a House's links, and for the Empire its side's Age in the
+   * high bits (hero/empire.ts), with a Monastery's housed relics in the low ones.
+   */
   private linksOf(b: Building) {
-    return b.key === 'wall' || b.key === 'farm' ? b.links : 0;
+    const low = b.key === 'wall' || b.key === 'farm' ? b.links : 0;
+    // (a Council Mass Exactor's Mark II is drawn as its variant)
+    if (b.faction !== 'crown') return low || (b.key === 'mineworks' && b.mark2 ? 1 : 0);
+    const r = this.g.players[b.team]?.researched;
+    return ((r ? ageSteps(r) : 0) << 4) | (b.key === 'arcane' ? Math.min(3, relicsAt(this.g, b)) : low);
   }
 
   /** A building's fresh model: placed, its mark fitted round it, its fire points found on the sprite. */
@@ -162,10 +182,13 @@ export class Looks {
   private building(l: Look, b: Building, dt: number) {
     const g = this.g;
     let m = l.model as BuildingModel;
-    if (b.key !== l.key || this.linksOf(b) !== l.links) {
+    const links = this.linksOf(b);
+    if (b.key !== l.key || links !== l.links) {
+      // an Empire building redrawn for a new Age goes up in a flash of gold (ART-BIBLE §5)
+      if (links >> 4 !== l.links >> 4 && b.key === l.key && b.key !== 'wall' && b.built && !b.dead && g.isVisible(b)) this.fx.magicBurst(at.set(b.cx, b.baseY + b.size * 1.5, b.cz + b.size), [1, 0.82, 0.4], 10 + b.size * 6);
       const vis = m.root.visible;
       this.scene.remove(m.root);
-      l.model = m = this.art.building(b.key, tableOf(b.faction), b.team, this.linksOf(b));
+      l.model = m = this.art.building(b.key, tableOf(b.faction), b.team, links);
       m.root.visible = vis;
       this.dress(l, b, m);
     }
@@ -225,4 +248,35 @@ export class Looks {
     if (b.key === 'farm' && b.faction === 'wild') return this.g.elms.wellLook(b);
     return 'built';
   }
+}
+
+/** An Empire unit's look (pixel/empireUnits.ts `EMPIRE_LOOKS`), from the plain state of its side and itself. */
+export function unitLook(u: Unit): number {
+  if (u.faction !== 'crown') return 0;
+  const g = u.game;
+  const r = g.players[u.team]?.researched;
+  if (!r) return 0;
+  switch (u.key) {
+    case 'melee':
+      return ageSteps(r);
+    case 'ranged':
+      return r.has('ranger') ? 4 : Math.max(1, ageSteps(r));
+    case 'cavalry':
+      return r.has('paladin') ? 4 : Math.max(1, ageSteps(r));
+    case 'caster':
+      return carriesRelic(g, u) ? 1 : 0;
+    case 'siege': {
+      // packed while it rolls, the frame raised as it stands, the weight hung once it may throw (Unit `unlimber`)
+      const still = g.time - u.stillAt;
+      return still >= (u.def.unlimber ?? 0) ? 2 : still >= 0.5 ? 1 : 0;
+    }
+  }
+  return 0;
+}
+
+/** A unit's look within its key, as its model is made for it: an uprooted ancient walks as the tree it was, an Empire unit wears its look. */
+export function unitVariant(u: Unit): string {
+  if (u.key === 'ancient') return u.game.companies.cargo(u) ?? '';
+  const look = unitLook(u);
+  return look ? String(look) : '';
 }

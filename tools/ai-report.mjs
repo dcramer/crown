@@ -50,8 +50,14 @@ const out = [];
 const used = new Map();
 const r1 = (x) => (x === null || x === undefined ? '-' : Math.round(x * 10) / 10);
 let failed = 0;
+// the dearest games queue first (game minutes times seats): the pool takes games in the order asked, and a
+// four-sided game left to the end of the queue would set the wall time on its own
+const cost = (name) => {
+  const sc = sim.SCENARIOS.find((s) => s.name === name);
+  return sc ? maxFor(sc) * sc.seats.length : 0;
+};
 await Promise.all(
-  names.map(async (name) => {
+  [...names].sort((a, b) => cost(b) - cost(a)).map(async (name) => {
     const sc = sim.SCENARIOS.find((s) => s.name === name);
     if (!sc) throw new Error(`no scenario ${name}`);
     const ai = sim.aiSeats(sc);

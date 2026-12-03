@@ -9,7 +9,7 @@ import { canAssist } from '../core/Assist';
 import { PowerOverlay, gridWhy } from './PowerOverlay';
 import { Building } from '../entities/Building';
 import { notEnough } from './notices';
-import { BUILDING_NAMES, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
+import { BUILDING_NAMES, ageSteps, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import { N, TILE } from '../world/GameMap';
@@ -630,7 +630,9 @@ export class Input {
   // Placement
 
   private makeGhost(key: BuildingKey, links = 0): SpriteBuildingModel {
-    const m = buildingModel(key, this.game.players[this.local].faction, this.local, links);
+    const p = this.game.players[this.local];
+    // the Empire's ghost in its Age's look (hero/empire.ts: the Age in the high bits)
+    const m = buildingModel(key, p.faction, this.local, p.faction === 'crown' ? (ageSteps(p.researched) << 4) | links : links);
     m.setStage('built');
     const mm = (m.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
     mm.transparent = true;

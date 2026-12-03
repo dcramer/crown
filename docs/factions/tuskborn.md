@@ -105,7 +105,7 @@ Short of power (drawn above made), the Coils and Obelisks fall silent, every que
 - researches Bitter Blood and the Stealth Boar;
 - sends Drudges to take broken foe buildings near home or where its soldiers stand.
 
-The AI gate checks each of these by a usage counter with a floor: `blossoms.seeded`, `bitterium.hauled`, `sidebar.placed`, `drudge.captured`, `ruk.returned`, `tusker.raised`, `bitterblood.learned`, `altar.raised`, `boar.struck`, `obelisk.raised` and `runes.laid`. Captures are judged in the `capture` scenario (the Gnash pressing a tower turtle): against the Rimeswarm in the long duels, the army almost never breaks a building far enough to take.
+The AI gate checks each of these by a usage counter with a floor: `blossoms.seeded`, `bitterium.hauled`, `sidebar.placed`, `drudge.captured`, `ruk.fielded` (trained, or back out of the Temple), `tusker.raised`, `bitterblood.learned`, `altar.raised`, `boar.struck`, `obelisk.raised` and `runes.laid`. Captures are judged in the `capture` scenario (the Gnash pressing a tower turtle): against the Rimeswarm in the long duels, the army almost never breaks a building far enough to take.
 
 ## Inspiration
 

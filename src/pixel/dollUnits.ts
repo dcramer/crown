@@ -6,7 +6,7 @@
  */
 import { Doll, R, legs, part, type Build, type Mats, type Part, type View } from './doll';
 import type { Pix } from './Pix';
-import { BOAR, HORSE, MOUNT_CELL } from './mounts';
+import { BOAR, MOUNT_CELL } from './mounts';
 
 export type Act = 'walk' | 'attack';
 
@@ -22,6 +22,8 @@ export interface FigureSpec {
   handX?: number;
   /** Weapon in three poses: raised, mid-swing, struck; anchored at the grip. */
   weapon?: [Part, Part, Part];
+  /** The weapon is a bow (drawn and held as one) though not the shared `bow` or `shortbow` part. */
+  bowlike?: boolean;
   /** Off-hand gear (shield), front view and side view, anchored at the top centre. */
   shield?: { front: Part; side: Part };
   /** The shield carried in front of the body in profile (a tower shield), not hung behind it. */
@@ -115,7 +117,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // never moved; the swing frames' diagonals hid behind the back)
   // a bow is never put under the body (the torso goes on after these and covered it: archers lost their
   // bow from behind, walking away and while drawing); it goes on after the torso instead
-  const isBow = s.weapon === bow || s.weapon === shortbow;
+  const isBow = !!s.bowlike || s.weapon === bow || s.weapon === shortbow;
   const late: (() => void)[] = [];
   if (view === 'up' && s.weapon) {
     const w0 = small ? trimShaft(s.weapon[0], 5) : s.weapon[0];
@@ -156,7 +158,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   }
   // an archer's draw in profile goes behind the body, so the tabard stays in view (drawn over it, the arm
   // blanked the team colour on every shot); the bow still reaches out past the outline
-  const bowDraw = view === 'side' && swing >= 0 && (s.weapon === bow || s.weapon === shortbow);
+  const bowDraw = view === 'side' && swing >= 0 && isBow;
   if (bowDraw) {
     d.put(reach(arm), cx + 3, handY, m, 0.4);
     // (three pixels further forward than the hand: anchored at it, the drawn bow lay inside the body's
@@ -176,7 +178,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     // (the windup is raised over the helm, so it goes on after the head, below; under it, a broad
     // brute's axe vanished and his swing read as a flinch)
     if (weapon && swing !== 1) {
-      d.put(weapon, handF.x - ((s.weapon === bow || s.weapon === shortbow) && swing < 0 ? 3 : 0), handF.y, m, 3);
+      d.put(weapon, handF.x - (isBow && swing < 0 ? 3 : 0), handF.y, m, 3);
       // the fist closed over the haft (put first, the haft ran through the hand and the hand was gone)
       if (!isBow) d.put(fistOf(arm), handF.x, handF.y, m, 3);
     }
@@ -347,7 +349,7 @@ export const spear: [Part, Part, Part] = [
  * the wood faces outward in the front view (profile views mirror it back).
  */
 /** A longbow taller than the archer, its upper limb past his head: at 13 rows it hid in his outline. */
-function longbow(pull: boolean, arrow: boolean, mirror = false, n = 17): Part {
+export function longbow(pull: boolean, arrow: boolean, mirror = false, n = 17): Part {
   const rows: string[] = [];
   for (let r = 0; r < n; r++) {
     const e = Math.min(r, n - 1 - r);
@@ -709,71 +711,7 @@ export const TUSK_RIDER: FigureSpec = {
 };
 
 // ---------------------------------------------------------------------------
-// Crown Knight: a plate-armoured rider on a barded warhorse, couched lance
-
-const lance: [Part, Part, Part] = [
-  // (at rest slanted forward, a pixel every four rows: dead upright, it cut the rider and his horse in two)
-  P(1, 13, '....w', '....w', '..ttd', '...td', '...d.', '...d.', '...d.', '...d.', '..d..', '..d..', '..d..', '..d..', '.d...', '.hd..', '.d...', '.d...', 'd....'),
-  P(2, 5, '........w', '.......w.', '.....td..', '....ttd..', '...hd....', '..hh.....', '.d.......', 'd........'),
-  P(3, 1, '....h.......', 'ddddhhddddww', '....h..ttt..', '........tt..'),
-];
-
-export const KNIGHT: FigureSpec = {
-  // a dull bay destrier: brown coat, black mane, tail and hooves (kept under the red→team hue swap's threshold;
-  // a brighter tan horse outshone its rider and the team colour)
-  mats: { h: R.steel, i: R.iron, t: R.team, g: R.gold, b: R.leather, l: R.steel, s: R.skin, w: R.steel, d: R.wood, c: [0x382a1e, 0x52402e, 0x6c5640, 0x86705a], m: R.dark, f: R.dark, n: R.bone },
-  head: {
-    down: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhhhhh', 'hkkkkh', 'hhgghh', '.hhhh.'),
-    up: P(3, 6, '..tt..', '.tttt.', '.hhhh.', 'hhtthh', 'hhhhhh', 'hhhhhh', '.hhhh.'),
-    side: P(3, 6, '.tt....', 'tttt...', '.hhhhh.', 'hhhhhhh', 'hhhhkkk', 'hhhhhgh', '.hhhhh.'),
-  },
-  torso: FOOTMAN.torso,
-  arm: P(1, 4, 'hhh', 'hhh', '.hh', '.hh', '.hh'),
-  weapon: lance,
-  shield: {
-    front: P(2, 0, 'hhhhh', 'htgth', 'hgggh', 'htgth', '.hth.', '..h..'),
-    side: P(1, 0, 'hh', 'tg', 'tt', '.t'),
-  },
-  mount: HORSE,
-};
-
-// ---------------------------------------------------------------------------
 // Champions (docs/factions): a mark above their people's ranks, each its own outline
-
-/** A heavy two-handed blade, swung wide: raised, mid-cleave, struck level. */
-const greatsword: [Part, Part, Part] = [
-  // (a guard wider than the blade: as wide, the sword was a pale bar)
-  P(2, 14, '..w..', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', 'ggggg', '.gdg.', '..d..', '..d..', '..g..'),
-  P(2, 7, '.......ww', '......www', '.....www.', '....www..', '...www...', '..gww....', '.ggg.....', 'd.g......'),
-  P(1, 1, '.g..........', 'dgwwwwwwwwww', '.gwwwwwwwwww', '.g..........'),
-];
-/** A keg with a ribbon bow (docs/PARODY.md): the Lion Knight's Breaching Charge, slung behind the saddle. */
-const RIBBON_KEG: Record<View, Part> = {
-  // (down at the saddle: slung at the rider's shoulder, the keg read as a second head)
-  down: P(-3, -2, '.g.g', '..g.', 'vvvv', 'uvvu', 'vvvv'),
-  side: P(8, -2, '.g.g..', '..g...', 'vvvv..', 'uvvu..', 'vvvv..'),
-  up: P(1, -2, '.g.g', '..g.', 'vvvv', 'uvvu', 'vvvv'),
-};
-
-/**
- * Dame Isolde Varrow, the Lion Knight: worn plate under a gold-maned lion-mask helm, a short blue cloak,
- * a greatsword swung wide, her Breaching Charge behind the saddle with its ribbon, on a pale grey warhorse
- * in the team caparison. Fifty, thirty-one years in the title: dulled steel, not polish.
- */
-export const LION_KNIGHT: FigureSpec = {
-  ...KNIGHT,
-  mats: { ...KNIGHT.mats, h: [0x3e4046, 0x5c5f66, 0x7e8188, 0xa0a2a6], c: [0x4e4e4a, 0x6c6c66, 0x8a8a84, 0xa6a49c], v: ASH, u: R.steel },
-  head: {
-    // a lion's head for a helm: ear nubs and a ragged mane in two golds round the visor (a smooth gold ring
-    // read as a tan blob)
-    down: P(3, 7, 'g.tt.g', 'GgttgG', 'gghhgg', 'GhkkhG', 'ghhhhg', 'GghhgG', 'gGggGg', '.G..G.'),
-    up: P(3, 7, '..tt..', '.gttg.', 'gghhgg', 'ghhhhg', 'ghhhhg', 'gthhtg', '.tttt.', '..tt..'),
-    side: P(3, 7, '.tt....', 'gttg...', 'gghhhh.', 'ghhhkkh', 'ghhhhgh', 'gghhhh.', '.gggh..', '..gg...'),
-  },
-  weapon: greatsword,
-  shield: undefined,
-  pack: RIBBON_KEG,
-};
 
 /** A war maul: an iron block on a long haft, raised, swinging, struck. */
 const maul: [Part, Part, Part] = [
