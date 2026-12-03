@@ -12,7 +12,7 @@ import { Doll, R, part, type Mats, type Part, type View } from './doll';
 import { flipX, teamed, tint } from './mw';
 import { turned } from './flyers';
 import type { FrameSet, MWFrames } from './mwUnits';
-import { pick, carry, staff, SAPPER, type FigureSpec } from './dollUnits';
+import { carry, staff, SAPPER, type FigureSpec } from './dollUnits';
 import { onCanvas } from './mounts';
 import { Pix, hash2 } from './Pix';
 
@@ -57,14 +57,31 @@ const spoutHead = {
   side: P(3, 5, '.gggg..', 'gggggg.', 'gggggko', 'ggggkoo', 'gggggg.', '.gggg..'),
 };
 
-/** Tender: an apprentice in a leather apron and a verdigris mason's cap, a pick in hand and nothing on the back. */
+/** Worn bronze for the doll kit's four steps (councilKit's ramp, its darkest four). */
+const LENS_BRONZE = [0x3a2a18, 0x5e4426, 0x86643a, 0xae8a52];
+/**
+ * The Ingeneer's beam lens: a bronze rod crowned with a ring of ley glass, raised, levelled and thrust at the work
+ * (the build beam leaves its glass: fx/Beams.ts).
+ */
+const beamLens: [Part, Part, Part] = [
+  P(2, 10, '.bbb.', 'beeeb', 'beoeb', 'beeeb', '.bbb.', '..b..', '..d..', '..d..', '..d..', '..d..', '..d..', '..d..'),
+  P(1, 4, '..bbb', '.beob', '.bbbb', '.d...', 'd....'),
+  P(0, 1, '.....bbb', 'dddddbob', '.....bbb'),
+];
+/** His tool block: a dressed stone on his back, a seam of ley across it. */
+const TOOL_BLOCK = ['qqqqqq', 'qqqqqq', 'qeeeeq', 'qqqqqq', 'qqqqqQ'];
+
+/**
+ * The Ingeneer: an apprentice in a leather apron and a verdigris mason's cap with ley goggles, a beam lens in hand and
+ * a dressed stone tool block on his back (a pick alone left him the other peoples' worker).
+ */
 export const TENDER: FigureSpec = {
   squat: true,
-  mats: { h: VERDI, c: R.cloth, a: R.leather, t: R.team, b: R.leather, l: R.leather, s: R.skin, w: R.steel, d: R.wood, g: R.gold, q: STONE },
+  mats: { h: VERDI, c: R.cloth, a: R.leather, t: R.team, l: R.leather, s: R.skin, w: R.steel, d: BRONZE, g: R.gold, q: STONE, b: LENS_BRONZE, e: AETH, o: GLOW },
   head: {
-    down: P(4, 5, '...hh...', '.hhhhhh.', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
-    up: P(4, 5, '...hh...', '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.ssssss.', '..ssss..'),
-    side: P(4, 5, '...hh...', '.hhhhhh.', 'hhhhhhhh', '..ssssss', '..ssssks', '...ssss.'),
+    down: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.bobbob.', '.ssssss.', '..ssss..'),
+    up: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '.bbbbbb.', '.ssssss.', '..ssss..'),
+    side: P(4, 5, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', '..bbbbob', '..ssssss', '...ssss.'),
   },
   torso: {
     down: P(5, 0, '..cccccc..', '.cttttttc.', 'ccattttacc', 'ccaaaaaacc', 'ccaaaaaacc', 'ssaaaaaass'),
@@ -72,12 +89,10 @@ export const TENDER: FigureSpec = {
     side: P(3, 0, '.cccc..', 'cctttc.', 'cctttaa', '.ctaaa.', '.caaaa.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
-  weapon: pick,
+  weapon: beamLens,
   carry,
-  // a dressed stone block strapped to his back (a pick alone left him the other peoples' worker)
-  pack: { down: P(-2, 4, 'qqqqqq', 'qqqqqq', 'qQqqqq', 'qqqqqq', 'qqqqqQ'), side: P(10, 4, 'qqqqqq', 'qqqqqq', 'qQqqqq', 'qqqqqq', 'qqqqqQ'), up: P(3, 4, 'qqqqqq', 'qqqqqq', 'qQqqqq', 'qqqqqq', 'qqqqqQ') },
+  pack: { down: P(-2, 4, ...TOOL_BLOCK), side: P(10, 4, ...TOOL_BLOCK), up: P(3, 4, ...TOOL_BLOCK) },
 };
-
 /** Pier Guard: a broad stone soldier behind a slab shield rimmed in bronze, a stone maul in the other hand. */
 export const PIER_GUARD: FigureSpec = {
   build: 'stout',

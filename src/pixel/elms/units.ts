@@ -7,6 +7,7 @@ import type { MWFrames } from '../mwUnits';
 import { rigFrames, type Painter } from './rig';
 import { hauntress, priestess } from './riders';
 import { clause, sentinel, talion } from './folk';
+import { bear, gaunt, hippogriff } from './beasts';
 
 const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   cavalry: hauntress,
@@ -14,6 +15,9 @@ const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   ranged: sentinel,
   caster: talion,
   priestess,
+  bear,
+  air: hippogriff,
+  siege: gaunt,
 };
 
 const cache = new Map<string, MWFrames>();
