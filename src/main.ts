@@ -415,6 +415,7 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
       map: s.map,
       localTeam: session.team,
       speed: (SPEEDS[s.speed ?? 1] ?? SPEEDS[1]).x * TEMPO,
+      ...(s.purse && s.purse !== 'default' ? { purse: s.purse } : {}),
     };
     void show({ to: 'play', opts, session }, 'replace');
   };

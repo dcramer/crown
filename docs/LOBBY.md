@@ -66,7 +66,8 @@ control, random races, observers (none, on defeat, allowed, referees).
 - **Sit** (BAR's join-a-team, AoE's click-a-slot). Every open seat shows a *Sit* button to anyone in the room
   not in it, seated or watching: that's how a player changes team in a preset, or a watcher takes a seat.
 - **The host's settings**, at the right under the map and its preview: mode and players over the seats; then
-  the map, its layout, **Speed** (every machine plays at the host's), **Teams together**, **Lock teams** (online:
+  the map, its layout, **Speed** (every machine plays at the host's), **Purse** (each side's opening gold and
+  aether: Low half, Default, High three times; `GameOptions.purse`, so a replay keeps it), **Teams together**, **Lock teams** (online:
   guests can't change team or Sit across teams; the host still can) and **Watch delay**.
 - **The map's facts under its preview** (AoE's and SC2's map panel): who plays it (the range, and its split:
   4 v 4, three teams of two, each for themselves), its size and land, its veins (and how many a hall), villages,

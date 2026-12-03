@@ -59,6 +59,7 @@ Journeys walk real player paths by clicking real controls:
 | `replays` | Battle (fast-forwarded past a minute) → quit → Replays → Watch |
 | `replay-export` | As `replays`, then quit the viewer → Replays → Export (a `.crownreplay` download) |
 | `setup-cyclers` | Title → change the map and seat 2's who (selectors change in place) |
+| `purse` | Title → the Purse cycler through Default, High, Low and back to High (saved) → Start Battle → every side opens with 6,000 gold and 300 aether |
 | `pick-mode` | Title → walk the Mode cycler through 1 v 1, 2 v 2, 3 v 3, 4 v 4, Custom teams and Free for all: each offers only its maps, its seats in team boxes; a custom seat changes box with its team |
 | `start-4v4` | Title → Mode 4 v 4 → Start Battle → eight sides, four against four, every computer side building three minutes in |
 | `pause-key` | Battle → Pause/Break (paused under a banner, the clock still) → F10 and Esc (still paused) → Pause again (plays on) → F1 lists the key |

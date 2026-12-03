@@ -22,7 +22,7 @@
 import { Game, type GameOptions, type Lockstep } from '../core/Game';
 import { SPEEDS, TEMPO } from '../core/tempo';
 import { validCommand, type Command, type Stamped } from '../core/Commands';
-import { ALL_FACTIONS, type Faction, type Team } from '../core/defs';
+import { ALL_FACTIONS, PURSE_KEYS, type Faction, type Purse, type Team } from '../core/defs';
 import { MAX_OBSERVERS, MAX_PLAYERS } from './signal-protocol';
 import { mapById, type MapId } from '../world/maps';
 import { MAX_TEAMS, MODES, TEAM_BASE, allianceOf, fits, mapsFor, modeById, seatRange, sideOrder, teamOf, type ModeId } from '../world/modes';
@@ -75,11 +75,13 @@ export interface RoomSettings {
   delay: number;
   /** The game speed (`SPEEDS` index). */
   speed: number;
+  /** The opening purse (GameOptions.purse). */
+  purse: Purse;
 }
 /** The watch delays a room offers: none, as SC2 and AoE offer, up to five minutes. */
 export const DELAYS = [0, 60, 120, 300];
 /** A fresh room: a one-against-one on the Vale, as the home screen's default. */
-const FRESH: RoomSettings = { mode: '1v1', map: 'vale', n: 2, together: true, lock: false, delay: 0, speed: 1 };
+const FRESH: RoomSettings = { mode: '1v1', map: 'vale', n: 2, together: true, lock: false, delay: 0, speed: 1, purse: 'default' };
 
 /** People watching a room rather than playing (MAX_OBSERVERS): they get the seed and the command stream, and see everything. */
 export interface Observer {
@@ -127,6 +129,8 @@ export interface MatchStart {
   speed?: number;
   /** The watch delay in real seconds. */
   delay?: number;
+  /** The opening purse, Default when absent. */
+  purse?: Purse;
 }
 
 /** Guest → host and host → guest messages. Parsed where they arrive; anything else is dropped. */
@@ -138,7 +142,7 @@ type Msg =
   | { t: 'ready'; on: boolean }
   | { t: 'lobby'; slots: Slot[]; observers?: Observer[]; layout?: number; settings?: RoomSettings }
   | { t: 'refuse'; why: string }
-  | { t: 'start'; seed: number; seats: Seat[]; observers?: Observer[]; layout?: number; map?: MapId; speed?: number; delay?: number }
+  | { t: 'start'; seed: number; seats: Seat[]; observers?: Observer[]; layout?: number; map?: MapId; speed?: number; delay?: number; purse?: Purse }
   | { t: 'c'; c: Command[] }
   | { t: 'b'; f: number; c: Stamped[] }
   | { t: 'h'; f: number; h: number }
@@ -432,6 +436,7 @@ export class NetSession implements Lockstep {
     if (typeof c.lock === 'boolean') s.lock = c.lock;
     if (DELAYS.includes(c.delay!)) s.delay = c.delay!;
     if (Number.isSafeInteger(c.speed) && c.speed! >= 0 && c.speed! < SPEEDS.length) s.speed = c.speed!;
+    if (PURSE_KEYS.includes(c.purse!)) s.purse = c.purse!;
     this.settings = s;
     for (let i = was.n; i < s.n; i++) if (this.slots[i]?.kind === 'closed') this.vacate(i);
     for (let i = s.n; i < this.slots.length; i++) {
@@ -481,8 +486,8 @@ export class NetSession implements Lockstep {
   start(layout?: number) {
     if (!this.isHost() || this.readiness() !== true || this.game) return;
     const seed = (Math.random() * 4294967296) >>> 0;
-    const { map, speed, delay } = this.settings;
-    const s: MatchStart = { seed, seats: this.filled(), observers: this.observers, layout: Number.isSafeInteger(layout) ? layout : this.layout, map, speed, delay };
+    const { map, speed, delay, purse } = this.settings;
+    const s: MatchStart = { seed, seats: this.filled(), observers: this.observers, layout: Number.isSafeInteger(layout) ? layout : this.layout, map, speed, delay, purse };
     this.post({ t: 'start', ...s });
     this.begin(s);
   }
@@ -607,7 +612,7 @@ export class NetSession implements Lockstep {
         return;
       case 'start':
         if (!host && !this.game && Number.isSafeInteger(m.seed) && Array.isArray(m.seats) && (m.seats.some((s) => s.peer === this.t.self) || m.observers?.some((o) => o.peer === this.t.self)))
-          this.begin({ seed: m.seed, seats: m.seats, observers: Array.isArray(m.observers) ? m.observers : [], ...(Number.isSafeInteger(m.layout) ? { layout: m.layout } : {}), ...(mapById(m.map) ? { map: m.map } : {}), speed: Number(m.speed) | 0, delay: Number(m.delay) | 0 });
+          this.begin({ seed: m.seed, seats: m.seats, observers: Array.isArray(m.observers) ? m.observers : [], ...(Number.isSafeInteger(m.layout) ? { layout: m.layout } : {}), ...(mapById(m.map) ? { map: m.map } : {}), speed: Number(m.speed) | 0, delay: Number(m.delay) | 0, ...(PURSE_KEYS.includes(m.purse!) ? { purse: m.purse } : {}) });
         return;
       case 'c': {
         // the host stamps a guest's commands for that guest's own side, whatever they say

@@ -707,6 +707,33 @@ const JOURNEYS = {
     j.expect(map0 !== map1, 'the map cycler changes the map');
     j.expect(who0 !== who1, "seat 2's who cycler changes who sits there");
   },
+  async purse(j) {
+    // Title → the Purse cycler walks Low, Default, High and keeps the choice → Start: every side opens with that purse
+    const { page } = j;
+    await JOURNEYS.title(j);
+    const val = () => page.textContent('.fe-opt[data-o=purse] .fe-cycle .val').then((t) => t?.trim());
+    const seen = [await val()];
+    for (let i = 0; i < 3; i++) {
+      await page.click('.fe-opt[data-o=purse] .fe-cycle .next');
+      seen.push(await val());
+    }
+    await j.step('the Purse cycler walked', { seen });
+    j.expect(seen.join(',') === 'Default,High,Low,Default', `Default, High, Low and round again (${seen})`);
+    await page.click('.fe-opt[data-o=purse] .fe-cycle .prev');
+    const low = await val();
+    await page.click('.fe-opt[data-o=purse] .fe-cycle .prev');
+    const high = await val();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('crown.match') ?? '{}').purse);
+    await j.step('back two: Low, then High', { low, high, saved });
+    j.expect(low === 'Low' && high === 'High' && saved === 'high', `‹ steps back through Low to High, and the setup keeps it (${low}, ${high}, ${saved})`);
+    await page.click('.go.start');
+    await page.waitForFunction(() => window.game && window.game.time > 0.2 && window.game.state === 'playing', null, { timeout: 90_000 });
+    const s = await page.evaluate(() => ({ purse: window.game.opts.purse, sides: window.game.players.map((p) => ({ gold: Math.round(p.gold), oil: Math.round(p.oil) })), cell: document.querySelector('.res-gold')?.textContent?.trim() }));
+    await j.step('battle on a High purse', s);
+    // (a fraction of a second in, a worker may already have spent or brought in a little)
+    j.expect(s.purse === 'high' && s.sides.every((p) => p.gold > 5000 && p.oil >= 290), `every side opens with about 6,000 gold and 300 aether (${JSON.stringify(s)})`);
+    j.expect(/^6,?\d{3}/.test(s.cell ?? ''), `the gold cell shows it (${s.cell})`);
+  },
   async 'pick-mode'(j) {
     // Title → walk the Mode cycler through every mode: each offers only its maps, shows its seats in team boxes,
     // and a preset's seat count is fixed; then Custom teams moves a seat to another team's box.
