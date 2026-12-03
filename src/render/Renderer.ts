@@ -264,16 +264,19 @@ export class GameRenderer {
           // (tagged paint holds whole through dusk, as through the night and the storm)
           c = mix(c, duskC, dusk * 0.55 * (1.0 - 0.4 * unit) * (1.0 - clamp(glow + max(team * 0.5, paint), 0.0, 1.0)));
           // a ley storm: a bruised violet cast, and the flash of its lightning
-          // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold whole, and units
-          // take the cast lighter, as they do the night's: at half the team colour a melee went one violet mass)
+          // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold whole)
+          // The living keep their own value and colour under only a breath of the cast, so the land darkens and
+          // bruises round fighters who stand out of it: graded at half, every man went the land's grey-violet and
+          // an open-field fight read as one flat mass.
           float sl = dot(c, vec3(0.299, 0.587, 0.114));
           vec3 stormC = mix(vec3(sl), c, 0.5) * vec3(0.7, 0.58, 0.96);
           stormC = mix(stormC, c, clamp(glow + team, 0.0, 1.0));
-          c = mix(c, stormC, min(uStorm, 1.0) * 0.9 * (1.0 - 0.45 * unit));
+          stormC = mix(stormC, c * vec3(0.96, 0.94, 1.02), unit);
+          c = mix(c, stormC, min(uStorm, 1.0) * 0.9);
           // the flash lifts what is lit and leaves the darks: a flat violet added over the screen washed every
-          // outline and team colour to the same lavender
+          // outline and team colour to the same lavender (and the living are lit in their own colour)
           float flash = max(uStorm - 1.0, 0.0);
-          c += (c * vec3(0.8, 0.7, 1.1) + vec3(0.05, 0.04, 0.09)) * flash;
+          c += mix(c * vec3(0.8, 0.7, 1.1) + vec3(0.05, 0.04, 0.09), c * 0.7, unit) * flash;
           // vignette
           vec2 dv = (vUv - 0.5) * vec2(1.0, 1.2);
           c *= 1.0 - uVig * smoothstep(0.32, 0.8, length(dv));

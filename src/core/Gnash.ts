@@ -882,7 +882,11 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, p
   for (const u of p.units) if (!u.dead && u.key === 'hogvester') hogs++;
   const yaks = p.units.some((u) => !u.dead && u.key === 'camp');
   // a blossom with no Refinery in reach (blossoms are no foothold): the Yak goes out and sets up beside it
-  const far = lonely.find((b) => !p.buildings.some((x) => !x.dead && x.built && x.faction === 'horn' && x.def.placement === 'land' && x.key !== 'wall' && x.distTo(b.cx, b.cz) < 18 * TILE)) ?? null;
+  const reach = (b: Building) => p.buildings.some((x) => !x.dead && x.built && x.faction === 'horn' && x.def.placement === 'land' && x.key !== 'wall' && x.distTo(b.cx, b.cz) < 18 * TILE);
+  const far = lonely.find((b) => !reach(b)) ?? null;
+  // a Refinery only for a blossom it can be put down by: one bought for a far one went down at the Yurt, the blossom
+  // stayed lonely, and the next was bought (13 Refineries by minute 22, 11 at home)
+  const near = lonely.filter(reach);
   if (far && yak) {
     const at = gn.spotNear(team, 'hall', far.cx, far.cz, 10, true);
     if (at) g.apply(team, { k: 'unpack', u: [yak.id], tx: at[0], tz: at[1] });
@@ -912,8 +916,9 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, p
       // (the Obelisk on the side toward the foe, where the fights come)
       const foe = g.foes(team).map((t) => g.players[t].buildings.find((b) => !b.dead && isSeat(b.key))).find((b) => b);
       const k = foe ? 10 * TILE / (dhypot(foe.cx - seat.cx, foe.cz - seat.cz) || 1) : 0;
-      const by = ready === 'refinery' && lonely.length ? (lonely.find((b) => b !== far) ?? lonely[0]) : ready === 'guardtower' && foe ? { cx: seat.cx + (foe.cx - seat.cx) * k, cz: seat.cz + (foe.cz - seat.cz) * k } : seat;
-      const at = gn.spotNear(team, ready, by.cx, by.cz, 14) ?? (by !== seat ? gn.spotNear(team, ready, seat.cx, seat.cz, 14) : null);
+      // (a Refinery goes by its blossom or nowhere: at the Yurt it serves nothing, and is sold back below)
+      const by = ready === 'refinery' ? (near[0] ?? null) : ready === 'guardtower' && foe ? { cx: seat.cx + (foe.cx - seat.cx) * k, cz: seat.cz + (foe.cz - seat.cz) * k } : seat;
+      const at = by && (gn.spotNear(team, ready, by.cx, by.cz, 14) ?? (by !== seat && ready !== 'refinery' ? gn.spotNear(team, ready, seat.cx, seat.cz, 14) : null));
       if (at && !gn.place(team, at[0], at[1], ready)) readySince.delete(p);
     } else if (place === 'ley') {
       const stone = nearestStone(g, team, seat);
@@ -948,7 +953,7 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, p
       : p.has('keep') && !obelisk ? 'guardtower'
       : p.has('keep') && !yaks ? 'hall'
       : hands && hands < 5 && canSpend({ gold: 1200, oil: 0 }) ? 'barracks'
-      : lonely.length > (far ? 1 : 0) ? 'refinery'
+      : near.length ? 'refinery'
       : null;
     // what the Gnash's own errand needs is saved for (the plan's reserve holds it), unless the plan's own next building
     // is open to buy: then the errand waits for gold to spare, and leaves the Yurt to the plan (or the tech starves)

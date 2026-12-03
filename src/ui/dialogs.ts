@@ -4,7 +4,7 @@
  */
 import type { Sound } from '../audio/Sound';
 import { onSettings, setSetting, settings, type Settings } from '../core/settings';
-import { ACTIONS, assign, bound, gridKeys, keyLabel, keyWord, resetKeys, setGridKeys, slotId, type Action, type Binding } from './keybinds';
+import { ACTIONS, assign, bound, classicKeys, gridKeys, keyLabel, keyWord, orderKey, resetKeys, setClassicKeys, setGridKeys, slotId, type Action, type Binding } from './keybinds';
 import { pushLayer } from './layer';
 
 let current: () => Sound | null = () => null;
@@ -103,13 +103,15 @@ export function openSettings(onClose?: () => void) {
       <p class="set-note cb-note${settings.colourBlind === cbAtLoad ? ' hidden' : ''}">Side colours change the next time Crown loads.</p>
     </div>
     </div><div class="set-group keys"><h3>Keys</h3>
+      ${choice('preset', 'Hotkeys', [['crown', 'Crown'], ['classic', 'Classic']], classicKeys() ? 'classic' : 'crown')}
+      <p class="set-note preset-note"></p>
       ${choice('grid', 'Command card', [['name', 'By name'], ['grid', 'By position']], gridKeys() ? 'grid' : 'name')}
       <div class="key-slots"></div>
       <div class="key-list"></div>
       <p class="set-note key-note">Click a key, then press the new one. Taking a key another shortcut holds swaps the two.</p>
       <button class="key-reset">Reset keys</button>
     </div></div>
-    <p class="set-note">WASD or the arrow keys scroll · 1–9 recall groups · wheel to zoom · zoom out past the widest view (or press <kbd>${keyWord(keyLabel(bound('warTable')))}</kbd>) for the war table</p>
+    <p class="set-note scroll-note"><span class="scroll-keys"></span> scroll · 1–9 recall groups · wheel to zoom · zoom out past the widest view (or press <kbd>${keyWord(keyLabel(bound('warTable')))}</kbd>) for the war table</p>
     <button class="close primary">Done</button>`,
     'settings',
   );
@@ -156,6 +158,17 @@ export function openSettings(onClose?: () => void) {
     setGridKeys(v === 'grid');
     drawKeys();
   });
+  // what the preset means, in its own keys (the card and the codex read the same table)
+  const presetNote = () => {
+    const scroll = classicKeys() ? 'The arrow keys and the screen edge' : 'WASD or the arrow keys';
+    el.querySelector('.preset-note')!.textContent = `${orderKey('attack')} attacks, ${orderKey('stop')} stops, ${orderKey('stand')} holds, ${orderKey('patrol')} patrols, ${orderKey('move')} moves. ${scroll} scroll.`;
+    el.querySelector('.scroll-keys')!.textContent = scroll;
+  };
+  presetNote();
+  seg('preset', (v) => {
+    setClassicKeys(v === 'classic');
+    presetNote();
+  });
 
   // ---- keys
   const note = el.querySelector<HTMLElement>('.key-note')!;
@@ -197,6 +210,8 @@ export function openSettings(onClose?: () => void) {
   el.querySelector<HTMLButtonElement>('.key-reset')!.onclick = () => {
     resetKeys();
     el.querySelectorAll<HTMLButtonElement>('[data-seg=grid] button').forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.v === 'name')));
+    el.querySelectorAll<HTMLButtonElement>('[data-seg=preset] button').forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.v === 'crown')));
+    presetNote();
     note.textContent = 'Every key is back to its default.';
     note.classList.remove('warn');
     drawKeys();

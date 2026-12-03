@@ -2067,6 +2067,147 @@ const JOURNEYS = {
     await j.step('attack-move', { amove });
     j.expect(amove.includes(2), `a red ring marks an attack-move (${amove})`);
   },
+  async 'war-table'(j) {
+    // the war table: the wheel rolled out past the widest view opens it; its parchment shows the lie of the land
+    // even unexplored; a wheel back in over unknown ground returns to where the camera was, over known ground it
+    // descends there
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    const { w, h } = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+    await page.mouse.move(w / 2, h / 3);
+    const open = () => page.evaluate(() => !!window.game.hud.warTable?.open);
+    let at = null;
+    for (let i = 0; i < 12 && !(await open()); i++) {
+      if ((await cam(page)).scale === 1 && !at) at = await cam(page);
+      await page.mouse.wheel(0, 120);
+      await page.waitForTimeout(150);
+    }
+    await frames(page, 6);
+    // a block of the sheet far from home: blank vellum was one flat colour
+    const sheet = await page.evaluate(() => {
+      const c = document.querySelector('canvas.war-table');
+      const g = window.game, seat = g.players[g.localTeam].buildings.find((b) => b.def.seat);
+      const s = Math.min((c.width - 40) / 256, (c.height - 40) / 256), ox = (c.width - s * 256) / 2, oy = (c.height - s * 256) / 2;
+      const fx = seat.cx < 256 ? 0.7 : 0.1, fz = seat.cz < 256 ? 0.7 : 0.1;
+      const d = c.getContext('2d').getImageData(Math.round(ox + s * 256 * fx), Math.round(oy + s * 256 * fz), Math.round(s * 64), Math.round(s * 64)).data;
+      const tones = new Set();
+      for (let i = 0; i < d.length; i += 4) tones.add((d[i] >> 3) * 1024 + (d[i + 1] >> 3) * 32 + (d[i + 2] >> 3));
+      return { tones: tones.size, far: { x: ox + s * 256 * (fx + 0.12), y: oy + s * 256 * (fz + 0.12) }, explored: g.fog.isExplored(256 * 2 * (fx + 0.12), 256 * 2 * (fz + 0.12)) };
+    });
+    await j.step('zoomed out past the widest view: the war table', { from: at, tones: sheet.tones });
+    j.expect(await open(), 'rolling the wheel out past the widest view opens the war table');
+    j.expect(sheet.tones > 12, `unexplored land shows its rivers, woods and hills faintly (${sheet.tones} tones in a block far from home)`);
+    j.expect(!sheet.explored, 'the block sampled is unexplored');
+    await page.mouse.move(sheet.far.x, sheet.far.y);
+    await page.mouse.wheel(0, -120);
+    await frames(page, 6);
+    const back = await cam(page);
+    await j.step('wheeled back in over unexplored ground', { back, was: at });
+    j.expect(!(await open()), 'the wheel back in closes the table');
+    j.expect(at && Math.abs(back.tx - at.tx) < 2 && Math.abs(back.tz - at.tz) < 2, `the camera returns to where it was (${at?.tx},${at?.tz} → ${back.tx},${back.tz}), not into the black`);
+    // over known ground: it descends where the cursor points
+    const home = await page.evaluate(() => {
+      const g = window.game, seat = g.players[g.localTeam].buildings.find((b) => b.def.seat);
+      // a little way from the seat toward the middle, where the camera can centre at the widest view
+      return { x: seat.cx + Math.sign(256 - seat.cx) * 16, z: seat.cz + Math.sign(256 - seat.cz) * 10 };
+    });
+    // (scaffolding: the camera looks at the middle of the map first, so a descent home is told apart from a return)
+    await page.evaluate(() => window.game.rig.jumpTo(256, 256));
+    await frames(page, 4);
+    for (let i = 0; i < 4 && !(await open()); i++) {
+      await page.mouse.wheel(0, 120);
+      await page.waitForTimeout(150);
+    }
+    const p = await page.evaluate(({ x, z }) => {
+      const c = document.querySelector('canvas.war-table').getBoundingClientRect();
+      const s = Math.min((c.width - 40) / 256, (c.height - 40) / 256), ox = (c.width - s * 256) / 2, oy = (c.height - s * 256) / 2;
+      return { x: c.left + ox + (x / 2) * s, y: c.top + oy + (z / 2) * s, explored: window.game.fog.isExplored(x, z) };
+    }, home);
+    await page.mouse.move(p.x, p.y);
+    await page.mouse.wheel(0, -120);
+    await frames(page, 6);
+    const down = await cam(page);
+    // where the camera can centre on that point at this zoom: it stops at the map's edge (and the south edge may run under the bar)
+    const fit = await page.evaluate(({ x, z }) => {
+      const { w, h } = window.game.renderer.viewSize;
+      return { x: Math.min(Math.max(x, w / 2), 512 - w / 2), z0: Math.min(Math.max(z, h / 2), 512 - h / 2), z1: Math.min(Math.max(z, h / 2), 512 - h / 2 + 30) };
+    }, home);
+    await j.step('wheeled back in over our own ground', { to: home, fit, cam: down });
+    j.expect(p.explored && Math.abs(down.tx - fit.x) < 2 && down.tz > fit.z0 - 2 && down.tz < fit.z1 + 2, `over known ground it descends where the cursor points (${home.x},${home.z} → ${down.tx},${down.tz}, as near as the map's edge lets it: ${fit.x},${fit.z0}–${fit.z1})`);
+  },
+  async 'classic-keys'(j) {
+    // the Classic preset (Settings): A attacks, S stops, H holds, P patrols; WASD no longer pan, the arrows still do;
+    // the card and the field manual show the keys that are live; Crown's again after
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    const preset = async (v) => {
+      await page.keyboard.press('F10');
+      await page.click('[data-a=settings]');
+      await page.waitForSelector('.shell-modal.settings', { state: 'visible' });
+      await page.click(`.shell-modal.settings [data-seg=preset] button[data-v=${v}]`);
+      const note = await page.textContent('.shell-modal.settings .preset-note');
+      await page.click('.shell-modal.settings .close');
+      await page.waitForSelector('.shell-modal.settings', { state: 'detached', timeout: 5_000 }).catch(() => {});
+      await page.keyboard.press('Escape').catch(() => {});
+      await frames(page, 4);
+      return note;
+    };
+    const note = await preset('classic');
+    await page.evaluate(() => {
+      const g = window.game, p = g.players[g.localTeam], seat = p.buildings.find((b) => b.def.seat);
+      window.__army = [0, 1, 2].map((i) => g.spawnUnit('melee', p.team, p.faction, seat.cx + 8 + i * 1.5, seat.cz + 8));
+      window.input.setSelection(window.__army);
+      g.rig.jumpTo(seat.cx + 8, seat.cz + 6);
+    });
+    await frames(page, 6);
+    const keys = () => page.$$eval('button.cmd[data-cmd]', (bs) => Object.fromEntries(bs.map((b) => [b.dataset.cmd, b.querySelector('kbd')?.textContent ?? ''])));
+    const card = await keys();
+    await j.step('Classic chosen in Settings', { note, card });
+    j.expect(/A attacks, S stops, H holds/.test(note ?? ''), `Settings says what Classic means (${note})`);
+    j.expect(card.Attack === 'A' && card.Stop === 'S' && card['Stand Ground'] === 'H' && card.Patrol === 'P', `the card shows A, S, H and P (${JSON.stringify(card)})`);
+    await page.keyboard.press('a');
+    const mode = await page.evaluate(() => window.input.mode?.kind);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('h');
+    await frames(page, 2);
+    const held = await page.evaluate(() => window.__army.every((u) => u.order.type === 'standGround'));
+    // a right-click sends them off, and S stops them
+    const to = await page.evaluate(() => { const u = window.__army[0]; return window.input.toScreen({ x: u.pos.x + 10, y: 0, z: u.pos.z }); });
+    await page.mouse.click(to.x, to.y, { button: 'right' });
+    await frames(page, 2);
+    const moving = await page.evaluate(() => window.__army.every((u) => u.order.type === 'move'));
+    await page.keyboard.press('s');
+    await frames(page, 2);
+    const stopped = moving && (await page.evaluate(() => window.__army.every((u) => u.order.type === 'idle')));
+    await j.step('A, H and S pressed', { mode, held, moving, stopped });
+    j.expect(mode === 'attack', `A takes an attack order (${mode})`);
+    j.expect(held, 'H holds them');
+    j.expect(stopped, 'S stops them');
+    // the camera: W held does nothing, the up arrow pans
+    const c0 = await cam(page);
+    await page.keyboard.down('w');
+    await page.waitForTimeout(400);
+    await page.keyboard.up('w');
+    const c1 = await cam(page);
+    await page.keyboard.down('ArrowUp');
+    await page.waitForTimeout(400);
+    await page.keyboard.up('ArrowUp');
+    const c2 = await cam(page);
+    await j.step('W and the up arrow held', { c0, c1, c2 });
+    j.expect(Math.abs(c1.tz - c0.tz) < 0.5, `W no longer pans (${c0.tz} → ${c1.tz})`);
+    j.expect(c2.tz < c1.tz - 2, `the up arrow still pans (${c1.tz} → ${c2.tz})`);
+    await page.keyboard.press('F1');
+    await page.waitForSelector('.modal.help:not(.hidden)', { state: 'visible' });
+    const manual = await page.textContent('.modal.help');
+    await page.keyboard.press('Escape');
+    j.expect(/M \/ S \/ A \/ P \/ H/.test(manual) && /Arrows, screen edge/.test(manual) && !/WASD/.test(manual), 'the field manual lists the Classic keys');
+    await preset('crown');
+    await page.evaluate(() => window.input.setSelection(window.__army));
+    await frames(page, 4);
+    const crown = await keys();
+    await j.step("Crown's keys again", { card: crown });
+    j.expect(crown.Attack === 'F' && crown.Stop === 'X' && crown['Stand Ground'] === 'T', `back to F, X and T (${JSON.stringify(crown)})`);
+  },
   async 'field-bars'(j) {
     // the field's bars: a crowd's selection marked by thin bars, not a box each; the setting's four choices;
     // and the cast and "not here" cursors

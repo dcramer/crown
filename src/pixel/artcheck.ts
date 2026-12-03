@@ -262,10 +262,4 @@ export const PASSED_BY_EYE = new Set(['crown building mineworks ~ hall', 'crown 
  * fixer deletes its own as it fixes them, and the round ends with this empty (tests/art.test.ts lets these through
  * until then; tools/audit/rolecheck.mjs still flags them).
  */
-export const OPEN = new Set([
-  'horn worker ~ caster', 'horn worker ~ sapper', 'horn worker ~ borrowed', 'horn cavalry ~ siege',
-  'horn sapper ~ borrowed', 'wild melee ~ ranged', 'wild melee ~ caster', 'wild ranged ~ caster',
-  'wild cavalry ~ warden', 'wild cavalry ~ priestess', 'wild caster ~ warden', 'well melee ~ caster',
-  'well siege ~ councillor', 'coin worker ~ ranged', 'coin worker ~ sapper', 'coin melee ~ sapper',
-  'coin ranged ~ lairbreaker'
-]);
+export const OPEN = new Set<string>([]);

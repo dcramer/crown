@@ -315,7 +315,7 @@ export class Looks {
           if (e.kind === 'smoke') this.fx.chimney(at);
           else if (e.kind === 'fire') this.fx.flame(at, 0.5);
           else if (e.kind === 'magic') this.fx.magicMote(at, b.faction);
-          else this.fx.steam(at);
+          else this.fx.chimney(at, true);
         }
     }
     if (hpf < 0.5 && !b.neutral) {
