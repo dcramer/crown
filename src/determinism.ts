@@ -538,6 +538,13 @@ function gridStage() {
     knights = [0, 1, 2, 3, 4].map((i) => g.spawnUnit('cavalry', 1, 'crown', conduit!.cx + 8 + i, conduit!.cz + 6));
     const guard = g.spawnUnit('melee', 0, 'well', hall.cx + 6, hall.cz + 10);
     guard.hp = 40;
+    // a Ward Generator over the guard, and two archers shooting into its dome
+    for (let r = 4; r < 12; r++)
+      if (g.canPlace(0, 'wardstone', hall.tx + r, hall.tz + 6)) {
+        g.spawnBuilding('wardstone', 0, 'well', hall.tx + r, hall.tz + 6, true);
+        break;
+      }
+    for (let i = 0; i < 2; i++) g.spawnUnit('ranged', 1, 'crown', hall.cx + 18 + i, hall.cz + 12);
     // a Cistern of its own (on open ground: the check needs one to refine, not its ley stone)
     for (let r = 6; r < 14; r++)
       if (g.canPlace(0, 'barracks', hall.tx - r, hall.tz)) {

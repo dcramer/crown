@@ -33,6 +33,7 @@ import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { drawGold, veinGolds } from './Veins';
 import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
+import { relicHash, relicIncome, relicsTick, seedRelics } from './Relics';
 import { wonderAllowed, wonderHash, wonderStood, wonderWinner } from './Wonder';
 import { Flow } from './Flow';
 import { Swarm } from './Swarm';
@@ -366,6 +367,8 @@ export class Game {
       this.spawnUnit('critter', NEUTRAL, 'crown', tc(tx), tc(tz), srand() * 6);
       placed++;
     }
+    // relics for an Empire's Monks to fetch (Relics.ts)
+    seedRelics(this);
   }
 
   // ---------------------------------------------------------------------------
@@ -454,6 +457,8 @@ export class Game {
       g += tax;
       // the Rimebound draw a trickle of aether from the sky thinning over their rime
       a += this.rime.trickle(p.team);
+      // an Empire's housed relics
+      g += relicIncome(this, p.team);
       g *= p.harvestBonus;
       a *= p.harvestBonus;
       p.gold += g * step;
@@ -464,6 +469,7 @@ export class Game {
     }
     refine(this, step);
     this.sites.tick(step);
+    relicsTick(this);
   }
 
   /** Is a site of this kind (a relic, a vein) waiting to appear where something fell? */
@@ -1070,6 +1076,7 @@ export class Game {
     int(this.swarm.hash());
     int(this.flow.hash());
     int(wonderHash(this));
+    int(relicHash(this));
     for (const p of this.players) {
       num(p.gold);
       num(p.oil);

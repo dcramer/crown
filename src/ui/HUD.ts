@@ -15,6 +15,7 @@ import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, 
 import { CALLIN, RANKS } from '../core/Companies';
 import { BELL } from '../core/Lionguard';
 import { WONDER } from '../core/Wonder';
+import { RELIC, relicsAt } from '../core/Relics';
 import { SWARM } from '../core/Swarm';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
@@ -1062,6 +1063,7 @@ export class HUD {
           .map((it, i) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
           .join('')}</div>`;
       }
+      if (own && b.built && b.key === 'arcane' && b.faction === 'crown') side = `<div class="carry">Relics <b>${relicsAt(g, b)}</b> · ${(relicsAt(g, b) * RELIC.gold).toFixed(2)} gold/s</div>` + side;
       if (own && b.built && b.key === 'wardstone' && b.faction === 'well') side = `<div class="carry">Ward <b>${Math.floor(b.shield)} / ${WARD.pool}</b></div>` + side;
       if (own && b.built && g.swarm.isMaw(b)) side = `<div class="carry">Larvae <b>${Math.max(0, b.larvae)} / ${SWARM.larvae.max}</b> · cocoons <b>${b.queue.filter((q) => q.kind === 'unit' && q.started).length}</b></div>` + side;
       if (b.team !== NEUTRAL && b.built) {

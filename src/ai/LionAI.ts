@@ -11,6 +11,7 @@ import type { Entity } from '../entities/Entity';
 import { TILE } from '../world/GameMap';
 import { hearsHymn, ringBell } from '../core/Lionguard';
 import { wonderAllowed } from '../core/Wonder';
+import { carriesRelic } from '../core/Relics';
 import { Plan, free } from './People';
 
 export class LionPlan extends Plan {
@@ -138,7 +139,29 @@ export class LionPlan extends Plan {
     const p = this.p,
       g = this.g;
     const fs = p.units.filter((u) => !u.dead && u.key === 'caster');
+    // relics first: a Monk with one walks it home, an idle one goes for the nearest lying about
+    const home = p.buildings.find((b) => b.built && !b.dead && b.key === 'arcane');
     for (const f of fs) {
+      if (!home || f.hymnOn) continue;
+      if (carriesRelic(g, f)) {
+        if (f.order.type !== 'move') f.command({ type: 'move', x: home.cx, z: home.cz + home.size * TILE * 0.5 + 1 });
+        continue;
+      }
+      if (f.order.type !== 'idle') continue;
+      let relic: Building | null = null,
+        rd = 80 * TILE;
+      for (const e of g.entities) {
+        if (e.dead || e.kind !== 'building' || (e as Building).key !== 'relic') continue;
+        const d = e.distTo(f.pos.x, f.pos.z);
+        if (d < rd) {
+          rd = d;
+          relic = e as Building;
+        }
+      }
+      if (relic) f.command({ type: 'move', x: relic.cx, z: relic.cz });
+    }
+    for (const f of fs) {
+      if (carriesRelic(g, f)) continue;
       if (f.hymnOn || f.order.type === 'cast' || f.mana < g.manaCost(SPELLS.convert.mana)) continue;
       let best: Unit | null = null,
         worth = 0;

@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { RESEARCH, buildingDef, unitName } from '../src/core/defs';
+import { NEUTRAL, RESEARCH, buildingDef, unitName } from '../src/core/defs';
+import { RELIC, carriesRelic, relicIncome, relicsAt } from '../src/core/Relics';
 import { WONDER } from '../src/core/Wonder';
 
 /** An Empire side with its Dim Age buildings up and gold to spare. */
@@ -109,4 +110,33 @@ test('a Wonder waits on the Imperious Age; standing its time, it wins the war; r
   };
   play(false);
   play(true);
+});
+
+test('a Monk carries a relic to the Monastery, where it pays for good; one who falls drops it', () => {
+  const { s, p, hall } = empire();
+  const g = s.game;
+  // the Empire's two mirrored relics are on the map from the start
+  assert.equal(s.buildings(NEUTRAL, 'relic').length >= 2, true, 'no relics seeded');
+  const mc = s.site(0, 'arcane', hall.cx + 20, hall.cz);
+  const monastery = s.building('arcane', 0, mc.tx, mc.tz);
+  const rc = s.site(0, 'wall', hall.cx + 40, hall.cz + 10);
+  const relic = g.spawnBuilding('relic', NEUTRAL, 'crown', rc.tx, rc.tz, true);
+  const monk = s.spawn('caster', 0, relic.cx - 6, relic.cz);
+  s.order(0, [monk], { type: 'move', x: relic.cx, z: relic.cz });
+  s.until(() => carriesRelic(g, monk), 20, 'the relic taken up');
+  assert.ok(relic.dead);
+  s.order(0, [monk], { type: 'move', x: monastery.cx, z: monastery.cz + monastery.size * 2 * 0.5 + 1 });
+  s.until(() => relicsAt(g, monastery) === 1, 40, 'the relic housed');
+  assert.equal(relicIncome(g, 0), RELIC.gold);
+  // a second Monk with a relic, struck down: it lies where he fell
+  const other = s.spawn('caster', 0, hall.cx + 30, hall.cz + 20);
+  const r2 = g.spawnBuilding('relic', NEUTRAL, 'crown', Math.floor(other.pos.x / 2), Math.floor(other.pos.z / 2), true);
+  s.until(() => carriesRelic(g, other), 10, 'the second relic taken up');
+  void r2;
+  const before = s.buildings(NEUTRAL, 'relic').length;
+  other.damage(other.hp + 1, null);
+  s.step(2);
+  assert.equal(s.buildings(NEUTRAL, 'relic').length, before + 1, 'the fallen Monk kept his relic');
+  void p;
+  s.dispose();
 });
