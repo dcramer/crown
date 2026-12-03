@@ -199,7 +199,8 @@ export class Army {
       if (u.dead || this.member.has(u) || u.isWorker || NOT_ARMY.has(u.key) || plan.owns(u)) continue;
       if (u.hidden && u.inside) continue;
       if (u.key === 'scout') this.move(u, this.scout);
-      else if (this.guard.units.length < this.guardWant() && u.def.basic + u.def.piercing > 0 && u.domain === 'land') this.move(u, this.guard);
+      // (not one that bursts: a Brineling kept home waits all game for a raider, and is spent at the front)
+      else if (this.guard.units.length < this.guardWant() && u.def.basic + u.def.piercing > 0 && u.domain === 'land' && !u.def.explodes) this.move(u, this.guard);
       else this.move(u, this.army.job === 'push' ? this.fresh : this.army);
     }
   }

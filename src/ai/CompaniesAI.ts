@@ -26,7 +26,7 @@ const PREFER: Skill[] = ['last', 'doublepay', 'ledger', 'watch', 'charge', 'dirt
 export class CompaniesPlan extends Plan {
   override opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1], ['tower', 1]];
   // (the Powder Store before a second Muster Post: the Petardiers and the Spyglass Balloon come from it)
-  override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['workshop', 1], ['barracks', 2], ['arcane', 1], ['barracks', 3], ['aviary', 1], ['barracks', 4]];
+  override tech: [BuildingKey, number][] = [['smith', 1], ['workshop', 1], ['arcane', 1], ['stables', 1], ['barracks', 2], ['barracks', 3], ['aviary', 1], ['barracks', 4]];
   /** A company eats from bounty, so it fights outnumbered rather than sit at home. */
   override share = 0.6;
   override raiders = 5;
@@ -516,8 +516,9 @@ export class CompaniesPlan extends Plan {
         continue;
       }
       if (p.oil < ZERO.petard.cost + this.drakeOil()) continue;
+      // (on a push, any foe building seen within 30 tiles: the army is going that way, and a mark beats lighting by luck)
       let mark: Building | null = null,
-        bd = 14 * TILE;
+        bd = (this.core.committed(u) ? 30 : 14) * TILE;
       for (const t of g.foes(p.team))
         for (const b of this.core.intel.buildingsOf(t)) {
           if (b.dead || (this.sapBad.get(b) ?? 0) > g.time) continue;
