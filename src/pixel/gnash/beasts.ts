@@ -37,8 +37,8 @@ interface Hog {
   k: number;
   load: 'rider' | 'gun';
 }
-const RIDER: Hog = { w: 44, h: 40, foot: 36, k: 1.15, load: 'rider' };
-const GUNHOG: Hog = { w: 48, h: 42, foot: 38, k: 1.3, load: 'gun' };
+const RIDER: Hog = { w: 44, h: 34, foot: 30, k: 1.15, load: 'rider' };
+const GUNHOG: Hog = { w: 48, h: 37, foot: 33, k: 1.3, load: 'gun' };
 
 /** A short boar's leg from the body (x0, y0) to the trotter at (x1, y1): 2 px, a dark cloven hoof. */
 function hogLeg(l: Pix, X: XF, Y: XF, x0: number, y0: number, x1: number, y1: number, w: number, lit: number) {

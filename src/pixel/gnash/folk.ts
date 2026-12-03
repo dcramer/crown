@@ -618,14 +618,14 @@ export function headAt(p: Pix, gear: Gear, sk: Ramp, view: 'side' | 'down' | 'up
 
 // ---------------------------------------------------------------------------
 
-const base = { w: 30, h: 34, foot: 30 };
+const base = { w: 30, h: 26, foot: 22 };
 
 export const DRUDGE_F: Folk = { ...base, hip: 4.4, sh: 8.6, hy: 10.4, hr: 2.3, broad: 2.8, hunch: 1.6, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: SOOT, skin: SKIN, gear: 'bare', arms: 'mallet', sack: true, drape: 'rag', tusks: 'full' };
 export const CONSCRIPT_F: Folk = { ...base, hip: 5.2, sh: 10.4, hy: 12.6, hr: 2.5, broad: 3.6, hunch: 0.6, coat: SOOT, legs: SOOT, skin: SKIN, gear: 'helm', arms: 'cleaver', shield: true, drape: 'cape', tusks: 'full' };
 export const ROCKET_F: Folk = { ...base, hip: 5.2, sh: 10.4, hy: 12.6, hr: 2.4, broad: 3.2, hunch: 0.6, coat: SOOT, legs: SOOT, skin: SKIN, gear: 'cap', arms: 'rocket', drape: 'mantle', tusks: 'full' };
 export const HAND_F: Folk = { ...base, hip: 6, sh: 11.4, hy: 13.8, hr: 2.4, broad: 2.9, hunch: 0.8, coat: SOOT, legs: SOOT, robe: SOOT, skin: SKIN, gear: 'hood', arms: 'censer', drape: 'tabard', tusks: 'full' };
 export const SABO_F: Folk = { ...base, hip: 4.8, sh: 9.2, hy: 11.2, hr: 2.3, broad: 2.9, hunch: 1.4, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: SOOT, skin: SKIN, gear: 'cap', arms: 'keg', drape: 'rag', tusks: 'full' };
-export const RUK_F: Folk = { w: 36, h: 42, foot: 38, hip: 7, sh: 13.6, hy: 16.4, hr: 3, broad: 4.4, hunch: 1.2, coat: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], legs: SOOT, robe: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], skin: SKIN, gear: 'braids', arms: 'staff', drape: 'mantle', tusks: 'full' };
+export const RUK_F: Folk = { w: 36, h: 36, foot: 32, hip: 7, sh: 13.6, hy: 16.4, hr: 3, broad: 4.4, hunch: 1.2, coat: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], legs: SOOT, robe: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], skin: SKIN, gear: 'braids', arms: 'staff', drape: 'mantle', tusks: 'full' };
 export const DEAD_F: Folk = { ...base, hip: 5, sh: 9.8, hy: 11.6, hr: 2.3, broad: 2.8, hunch: 2.2, coat: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46, 0x6a6058], legs: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46], skin: DEAD, gear: 'dead', arms: 'claws', drape: 'rag', tusks: 'stub' };
 
 /** A Folk as a rig painter; the dead shuffle at half stride. */
