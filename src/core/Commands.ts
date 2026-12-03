@@ -7,13 +7,13 @@
  * sends it to the host, which stamps it with a frame; both machines apply it at the start of that frame,
  * so both run the same simulation. Entities cross the wire by id.
  */
+import { Vec3 } from './vec';
 import { BUILDINGS, RESEARCH, SPELLS, UNITS, WARES, type WareKey, type BuildingKey, type ResearchKey, type SpellKey, type Team, type UnitKey } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { setRefining } from './Well';
-import * as THREE from 'three';
 import { SKILLS, type Skill } from './Nell';
 import { pester } from './Sheep';
 
@@ -26,8 +26,6 @@ export type WireOrder =
   | { type: 'standGround' }
   | { type: 'attack'; target: number }
   | { type: 'attackGround'; x: number; z: number }
-  | { type: 'gather'; res: 'gold' | 'lumber' | 'oil'; source?: number; tile?: number }
-  | { type: 'return' }
   | { type: 'build'; key: BuildingKey; tx: number; tz: number }
   | { type: 'repair'; target: number }
   | { type: 'cast'; spell: SpellKey; target?: number; x?: number; z?: number }
@@ -136,9 +134,6 @@ const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
   mend: (o) => int(o.target),
   follow: (o) => int(o.target),
   board: (o) => int(o.transport),
-  // only a tanker's oil: workers staff works now, and lumber is retired
-  gather: (o) => o.res === 'oil' && opt(int)(o.source) && opt(int)(o.tile),
-  return: () => true,
   build: (o) => key(BUILDINGS)(o.key) && int(o.tx) && int(o.tz),
   // a spell goes at someone, or at a spot
   cast: (o) => key(SPELLS)(o.spell) && (o.target !== undefined ? int(o.target) : at(o)),
@@ -170,8 +165,6 @@ export function toWire(o: Order): WireOrder {
     case 'mend':
     case 'follow':
       return { ...o, target: o.target.id };
-    case 'gather':
-      return { type: 'gather', res: o.res, source: o.source?.id, tile: o.tile };
     case 'cast':
       return { type: 'cast', spell: o.spell, target: o.target?.id, x: o.x, z: o.z };
     case 'board':
@@ -206,10 +199,6 @@ function fromWire(g: Game, o: WireOrder): Order | null {
     case 'staff': {
       const t = ent(o.target);
       return t instanceof Building && !t.dead ? { type: o.type, target: t } : null;
-    }
-    case 'gather': {
-      const s = ent(o.source);
-      return { type: 'gather', res: o.res, source: s instanceof Building ? s : undefined, tile: o.tile };
     }
     case 'cast': {
       const t = ent(o.target);
@@ -248,7 +237,7 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     case 'order': {
       const o = fromWire(g, c.o);
       if (!o) return null;
-      // each unit gets its own copy: a unit edits its order as it works (a patrol's leg, a gather's source)
+      // each unit gets its own copy: a unit edits its order as it works (a patrol's leg)
       for (const u of units(c.u)) {
         if (c.q) u.enqueueOrder({ ...o });
         else u.command({ ...o });
@@ -266,7 +255,7 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     case 'rally': {
       const b = own(c.b, Building);
-      if (b) b.rally = new THREE.Vector3(c.x, g.map.heightAt(c.x, c.z), c.z);
+      if (b) b.rally = new Vec3(c.x, g.map.heightAt(c.x, c.z), c.z);
       return null;
     }
     case 'queue': {

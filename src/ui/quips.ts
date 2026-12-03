@@ -3,7 +3,7 @@
  * clicks the same soldier over and over, orders the whole army at once, or hammers one spot.
  * Presentation only: never a command, never game state; performance.now and the UI's own picks.
  */
-import type * as THREE from 'three';
+import type { XYZ } from '../core/vec';
 import type { Faction } from '../core/defs';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
@@ -56,13 +56,13 @@ const BUSY_MS = 1000;
 const BUSY_REACH = 3;
 let spot = { x: 0, z: 0, times: [] as number[], said: -1e9 };
 
-export function orderQuip(g: Game, count: number, p: THREE.Vector3 | null) {
+export function orderQuip(g: Game, count: number, p: XYZ | null) {
   if (!p) return;
   const now = performance.now();
   const f = g.players[g.localTeam].faction;
   if (count >= EVERYONE_AT && now - everyoneAt > 60000) {
     everyoneAt = now;
-    g.fx.floatText(p.clone().setY(1.5), EVERYONE[f], INK);
+    g.fx.floatText({ x: p.x, y: 1.5, z: p.z }, EVERYONE[f], INK);
   }
   if (Math.hypot(p.x - spot.x, p.z - spot.z) > BUSY_REACH) spot = { x: p.x, z: p.z, times: [], said: spot.said };
   spot.times = spot.times.filter((t) => now - t < BUSY_MS);
@@ -70,6 +70,6 @@ export function orderQuip(g: Game, count: number, p: THREE.Vector3 | null) {
   if (spot.times.length >= BUSY_CLICKS && now - spot.said > 10000) {
     spot.said = now;
     spot.times = [];
-    g.fx.floatText(p.clone().setY(1.2), 'Busy.', INK);
+    g.fx.floatText({ x: p.x, y: 1.2, z: p.z }, 'Busy.', INK);
   }
 }

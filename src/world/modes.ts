@@ -57,7 +57,7 @@ export function seatRange(mode: Mode, m: MapInfo): [number, number] {
 }
 
 /** A custom split's opening team for seat `i` of `n`: the map's own sides in seat order, else halves. */
-export const defaultTeam = (m: MapInfo, i: number, n: number) => 1 + Math.floor((i * (m.sides ?? 2)) / Math.max(1, n));
+const defaultTeam = (m: MapInfo, i: number, n: number) => 1 + Math.floor((i * (m.sides ?? 2)) / Math.max(1, n));
 
 /** Seat `i`'s team (0: on its own). `chosen` is a custom split's pick for the seat (0 for its default). */
 export function teamOf(mode: Mode, m: MapInfo, i: number, n: number, chosen = 0): number {

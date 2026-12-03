@@ -11,7 +11,6 @@ export interface Stats {
   buildingsLost: number;
   razed: number;
   gold: number;
-  lumber: number;
   oil: number;
 }
 
@@ -26,8 +25,6 @@ export interface UnitStats {
 
 export class Player {
   gold = 2000;
-  /** Retired resource (kept so legacy code paths compile); nothing costs lumber any more. */
-  lumber = 0;
   /** Aether (the `oil` slot): from ley wells. */
   oil = 100;
   /** Income over the last second, for the HUD. */
@@ -35,7 +32,7 @@ export class Player {
   researched = new Set<ResearchKey>();
   buildings: Building[] = [];
   units: Unit[] = [];
-  stats: Stats = { unitsTrained: 0, unitsLost: 0, kills: 0, buildingsBuilt: 0, buildingsLost: 0, razed: 0, gold: 0, lumber: 0, oil: 0 };
+  stats: Stats = { unitsTrained: 0, unitsLost: 0, kills: 0, buildingsBuilt: 0, buildingsLost: 0, razed: 0, gold: 0, oil: 0 };
   /** Gather-rate multiplier (AI difficulty). */
   harvestBonus = 1;
   /** A war banner (relic) lifts every soldier's damage until this time. */
@@ -102,33 +99,24 @@ export class Player {
   }
 
   canAfford(c: Cost) {
-    return this.gold >= c.gold && this.lumber >= c.lumber && this.oil >= c.oil;
+    return this.gold >= c.gold && this.oil >= c.oil;
   }
 
   /** Name of the first resource we lack, or null. */
-  lacking(c: Cost): 'gold' | 'lumber' | 'oil' | null {
+  lacking(c: Cost): 'gold' | 'oil' | null {
     if (this.gold < c.gold) return 'gold';
-    if (this.lumber < c.lumber) return 'lumber';
     if (this.oil < c.oil) return 'oil';
     return null;
   }
 
   spend(c: Cost) {
     this.gold -= c.gold;
-    this.lumber -= c.lumber;
     this.oil -= c.oil;
   }
 
   refund(c: Cost, frac = 1) {
     this.gold += Math.floor(c.gold * frac);
-    this.lumber += Math.floor(c.lumber * frac);
     this.oil += Math.floor(c.oil * frac);
-  }
-
-  deposit(kind: 'gold' | 'lumber' | 'oil', amount: number) {
-    const a = Math.round(amount * this.harvestBonus);
-    this[kind] += a;
-    this.stats[kind] += a;
   }
 
   /** Each unit def's stats under this side's research, worked out once per research learnt (read per blow and per scan). */
@@ -166,8 +154,6 @@ export class Player {
       }
     }
     if (def.key === 'siege') basic += (r.has('siege1') ? 15 : 0) + (r.has('siege2') ? 15 : 0);
-    if (def.key === 'destroyer' || def.key === 'battleship') basic += (r.has('ship1') ? 5 : 0) + (r.has('ship2') ? 5 : 0);
-    if (def.domain === 'sea') armor += (r.has('hull1') ? 5 : 0) + (r.has('hull2') ? 5 : 0);
     return { basic, piercing, armor, range, sight };
   }
 
@@ -177,10 +163,16 @@ export class Player {
     return 1;
   }
 
+  /** Drop the fallen from the side's lists (in place: no new arrays, no closures, every step). */
   update() {
-    if (this.buildings.some((b) => b.dead) || this.units.some((u) => u.dead)) {
-      this.buildings = this.buildings.filter((b) => !b.dead);
-      this.units = this.units.filter((u) => !u.dead);
-    }
+    prune(this.buildings);
+    prune(this.units);
   }
+}
+
+/** Remove the dead from a list in place, keeping the order. */
+function prune(list: { dead: boolean }[]) {
+  let n = 0;
+  for (let i = 0; i < list.length; i++) if (!list[i].dead) list[n++] = list[i];
+  list.length = n;
 }

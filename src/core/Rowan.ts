@@ -10,7 +10,7 @@ import { N, TILE, tc, toTile } from '../world/GameMap';
 import { dcos, dhypot, dsin } from './dmath';
 
 /** The glade's reach (tiles), the recall's delay (s), and how much a Stoneroot mends on a tree. */
-export const ROWAN = { glade: 4, recallDelay: 3, feed: 0.4 };
+const ROWAN = { glade: 4, recallDelay: 3, feed: 0.4 };
 const GREEN: [number, number, number] = [1.2, 4, 0.9];
 
 const recalls = new WeakMap<Game, { rowan: Unit; units: Unit[]; at: number }[]>();
@@ -102,6 +102,3 @@ export function eatTree(u: Unit, x: number, z: number, r: number) {
   if (g.isVisible(u)) g.fx.magicBurst(u.pos, GREEN, 14);
   return true;
 }
-
-/** Is a Thornwild soldier under Rowan's walking glade? */
-export const inGlade = (u: Unit) => u.gladeUntil > u.game.time;

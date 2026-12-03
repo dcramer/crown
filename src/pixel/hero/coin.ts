@@ -28,7 +28,6 @@ const EARTH = [0x3a3024, 0x4a3e2e, 0x5c4e3a];
 const STRAW = [0x5a4e34, 0x76683e, 0x928250];
 // (kept under the team swap's red test, r < 1.45 g: a redder fire turned teal on side 0)
 const FIRE = [0x765628, 0xd09a40, 0xf0c060];
-const POWDER = 0x1c1a18;
 const BONE = 0xc8bca0;
 /** Goose-grey fletching. */
 const BONE_F = 0xa8a294;
@@ -283,16 +282,6 @@ function stakes(p: Pix, x: number, base: number, w: number, seed: number) {
       q.set(xx, base - h - 1, WOOD[4]);
     }
     q.rect(x, base - 3, w, 1, WOOD[1]);
-  });
-}
-
-/** A weapon rack: three poles and a crossbar with blades. */
-function rack(p: Pix, x: number, base: number) {
-  layer(p, (q) => {
-    q.rect(x, base - 7, 9, 1, WOOD[2]);
-    q.rect(x, base - 7, 1, 7, WOOD[1]);
-    q.rect(x + 8, base - 7, 1, 7, WOOD[1]);
-    for (const dx of [2, 4, 6]) q.rect(x + dx, base - 10, 1, 9, IRON[3]);
   });
 }
 
@@ -557,51 +546,6 @@ function castle(p: Pix, F: number, S: number) {
   strongbox(p, 38, F + 58);
   bellTent(p, S - 11, F + 58, 8, 14, 9);
   campfire(p, 46, F + 61);
-}
-
-/**
- * A long marquee seen from its long side: the front roof slope (lit at the left end, seamed), a
- * scalloped valance with the owner's hem, and a canvas wall with its flaps rolled up over dark bays.
- * The pavilion (ridgeTent) faces the viewer end-on; this one lies across the yard, so the two read apart.
- */
-function longTent(p: Pix, x: number, base: number, w: number, wallH: number, roofH: number, seed: number) {
-  const eave = base - wallH,
-    ridge = eave - roofH;
-  layer(p, (q) => {
-    // the wall and its open bays between the poles
-    q.rect(x + 1, eave, w - 2, wallH, CANVAS[1]);
-    q.rect(x + 1, eave, 2, wallH, CANVAS[2]);
-    const bays = Math.max(2, Math.round(w / 12));
-    const bw = Math.floor((w - 4) / bays);
-    for (let i = 0; i < bays; i++) {
-      const bx = x + 3 + i * bw;
-      q.rect(bx, eave + 3, bw - 3, wallH - 3, 0x1e1a16);
-      // a cot inside, the rolled flap over the opening
-      q.rect(bx + 1, base - 3, bw - 5, 1, CANVAS[2]);
-      q.rect(bx - 1, eave + 2, bw + 1, 2, CANVAS[3]);
-      q.rect(bx - 1, eave + 3, bw + 1, 1, CANVAS[0]);
-      q.rect(bx + bw - 2, eave, 1, wallH, WOOD[1]);
-    }
-    // the roof slope: the gable end at the left lit, seams down the slope, patches
-    q.poly([[x + 4, ridge], [x + w - 4, ridge], [x + w, eave], [x - 1, eave]], (xx, y) => {
-      const t = (xx - x) / w;
-      if (y === ridge) return CANVAS[4];
-      if ((xx - x + Math.round((y - ridge) * 0.25)) % 5 === 0) return t < 0.5 ? CANVAS[2] : CANVAS[0];
-      return t < 0.25 ? CANVAS[4] : t < 0.7 ? CANVAS[3] : CANVAS[2];
-    });
-    const px = x + 6 + Math.floor(hash2(seed, 1, 5) * (w - 16));
-    q.rect(px, ridge + 3, 5, 3, OCHRE[2]);
-    q.rect(px, ridge + 3, 5, 1, OCHRE[3]);
-    q.rect(x + w - 12, ridge + 5, 4, 3, SLATE[1]);
-    for (let xx = x - 1; xx <= x + w; xx++) {
-      q.set(xx, eave, TK[xx < x + w / 3 ? 3 : 2]);
-      q.set(xx, eave + 1, (xx - x) % 4 < 3 ? TK[1] : CANVAS[1]);
-    }
-  });
-  // poles above the ridge, guy lines to pegs at both ends
-  for (const px of [x + 4, x + w - 5]) p.rect(px, ridge - 3, 1, 3, WOOD[1]);
-  p.line(x - 1, eave, x - 4, base, WOOD[2]);
-  p.line(x + w, eave, x + w + 3, base, WOOD[2]);
 }
 
 /** A heater shield hung by its strap, (x, y) its top-left: the owner's colour with an ochre pale and a brass boss. */
@@ -1257,8 +1201,6 @@ function aviary(p: Pix, F: number, S: number) {
 
 /** Keg staves: warm oak, kept under the team swap's red test (r < 1.45 g) so it stays wood on side 0. */
 const KEG = [0x3e2e1a, 0x5a4226, 0x7a5a32, 0x9a7640, 0xb69452];
-/** Sandbags: pale sacking. */
-const SAND = [0x5e584a, 0x7e7864, 0x9e977e, 0xb8b096];
 
 /** One powder keg standing: bellied oak staves lit on the left, its lid catching the light, two iron hoops, a mark on some. */
 function keg(p: Pix, x: number, y: number, mark: boolean) {

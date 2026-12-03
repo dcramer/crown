@@ -5,7 +5,7 @@
  * rooting clumps and walling off an advance with thickets, Old Rowan cloaking the last pushes.
  */
 import { DAY, dayPos } from '../core/Weather';
-import { isSeat, GROVE, SPELLS, buildingDef, type BuildingKey, NEUTRAL } from '../core/defs';
+import { isSeat, GROVE, SPELLS, buildingDef, NEUTRAL } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';

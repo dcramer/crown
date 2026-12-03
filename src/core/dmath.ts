@@ -136,7 +136,7 @@ const AT = [
 ];
 
 /** Deterministic arctangent. */
-export function datan(x: number): number {
+function datan(x: number): number {
   if (Number.isNaN(x)) return NaN;
   const neg = x < 0;
   let a = Math.abs(x);
@@ -212,7 +212,7 @@ const P4 = -1.6533902205465251539e-6;
 const P5 = 4.13813679705723846039e-8;
 
 /** Deterministic e^x. */
-export function dexp(x: number): number {
+function dexp(x: number): number {
   if (Number.isNaN(x)) return NaN;
   if (x > 7.09782712893383973096e2) return Infinity;
   if (x < -7.4513321910194110842e2) return 0;
@@ -244,7 +244,7 @@ const LG6 = 1.531383769920937332e-1;
 const LG7 = 1.479819860511658591e-1;
 
 /** Deterministic natural log. */
-export function dlog(x: number): number {
+function dlog(x: number): number {
   if (Number.isNaN(x) || x < 0) return NaN;
   if (x === 0) return -Infinity;
   if (x === Infinity) return Infinity;

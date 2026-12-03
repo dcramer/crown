@@ -33,8 +33,5 @@ export function rotateTowards(cur: number, target: number, maxStep: number): num
 /** Frame-rate independent exponential smoothing factor. */
 export const damp = (lambda: number, dt: number) => 1 - Math.exp(-lambda * dt);
 
-/** sRGB component (0..1) to linear. */
-export const s2l = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-
 export const rand = (a: number, b: number) => a + Math.random() * (b - a);
 export const pick = <T>(arr: readonly T[]): T => arr[(Math.random() * arr.length) | 0];

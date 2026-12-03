@@ -7,7 +7,7 @@
  *
  * A map opts in with `map.wildfire` (duel.ts); the draws come from the sim stream only on such a map.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import type { Game } from './Game';
 import { N, tc } from '../world/GameMap';
 import { dhypot } from './dmath';
@@ -27,7 +27,7 @@ export const FIRE = {
   clear: 32,
 };
 
-const at = new THREE.Vector3();
+const at = new Vec3();
 
 export class Wildfire {
   private next: number;

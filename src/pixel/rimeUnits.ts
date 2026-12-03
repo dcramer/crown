@@ -303,7 +303,7 @@ function wearerFrom(src: Pix, loll = 0): Pix {
 
 /** Cold Maw palette: pale flesh, bone plates, ice teeth, the dark gullet, violet eyes, team strap. */
 const MAW_MATS: Mats = { f: CORPSE, n: BONEW, i: ICE, q: HOLLOW, e: GLOW, t: R.team };
-export const MAW_CELL = 30;
+const MAW_CELL = 30;
 
 /**
  * The Cold Maw: a low, wide crawling thing that is mostly mouth, on six spindly bone legs, plated
@@ -390,7 +390,7 @@ function mawFrame(view: View, act: 'walk' | 'attack', frame: number): Pix {
 
 /** The Mouth's Hand palette: pale dead skin, ice-blue knuckles and nails, the dark seam of the palm, a violet eye in it. */
 const HAND_MATS: Mats = { f: BONEW, b: DEAD, n: ICE, q: HOLLOW, e: GLOW, t: R.team };
-export const HAND_CELL = 40;
+const HAND_CELL = 40;
 
 /**
  * The Mouth's Hand: a great pale hand risen upright on its torn wrist, open, the fingers spread, dragging itself

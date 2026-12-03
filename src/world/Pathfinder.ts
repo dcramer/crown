@@ -18,7 +18,7 @@ export interface PathPoint {
   z: number;
 }
 
-/** Grid A* parameterised by a walkability function (land or sea). */
+/** Grid A* parameterised by a walkability function (open land, or land and woods). */
 export class Pathfinder {
   private g = new Float32Array(N * N);
   private f = new Float32Array(N * N);

@@ -258,7 +258,7 @@ function logEnd(p: Pix, x: number, y: number) {
 // ---------------------------------------------------------------------------
 
 /** The mound of a vein, shared by the raw mine and the mine works. */
-export const MINE_ROCK = (F: number): Boulder[] => [
+const MINE_ROCK = (F: number): Boulder[] => [
   // the high back crag, one great stone, two lesser and a broken peak
   [28, F - 11, 7, 7, 11],
   [17, F - 8, 7, 7, 12],

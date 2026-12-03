@@ -74,10 +74,10 @@ const BROKE: Record<Faction, { gold: readonly string[]; oil: readonly string[] }
 };
 let brokeAt = -1e9;
 
-export function notEnough(f: Faction, lack: 'gold' | 'lumber' | 'oil') {
+export function notEnough(f: Faction, lack: 'gold' | 'oil') {
   const plain = `Not enough ${lack === 'oil' ? 'aether' : lack}`;
   const now = performance.now();
-  if (lack === 'lumber' || now - brokeAt < 20000) return plain;
+  if (now - brokeAt < 20000) return plain;
   brokeAt = now;
   return `${plain}. ${pick(BROKE[f][lack])}`;
 }

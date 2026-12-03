@@ -209,6 +209,31 @@ Each feature carries its id, its fairness metric and its usage counter from the 
 | `altars` | Wayside Altars | walk to each altar | Favours earned, Favours used |
 | `road` | The Hungry Road | road walk per seat | waves met, bounty paid |
 
+## 2c. Planned with the rebuilt Company: stake-chain floors
+
+`mapcheck`'s `stakeChain` floor asks for a Company stake chain from every hall out to at least three sites, each link within 24 tiles. Five maps come up short, at about two: the home vein and the home ley stone, then a gap. They are accepted in `tools/balance-baseline.json` until the Company of Zeroes is rebuilt, so the floor gets tuned against the real mechanic.
+
+| Map | Planned fix |
+|---|---|
+| The Sundered Vale | a mirrored village or ruin between each hall and its next site |
+| The Winterfold | the same |
+| The Drowned March | the same, on the home island |
+| Hollowcrown | the same |
+| The Mirefields | the same, for each of the three halls a side |
+
+The Crowned Ring at 3 and the Sherds are short too; they belong to whoever owns the large maps then.
+
+**The twists are switchable already.** Each has a feature id in `MapInfo.features`, so the A/B can turn it off:
+- `winter:-mere`
+- `march:-tide`
+- `waste:-vents`
+- `crown:-wargs`
+- `moot:-fire`
+- `longice:-thin`
+- `mire:-wisps`
+
+`tests/twists.test.ts` checks that each switch removes its twist and leaves the land alone. With every twist on, the maps' `stateHash` sequences match the build before the ids, second for second.
+
 ## 3. New maps
 
 The current suite doesn't evoke Dune, Total Annihilation or a true greatest-hits board.

@@ -71,8 +71,7 @@ export class CompaniesPlan extends Plan {
 
   /** The tallymen, the captain and the camp hands use what they know. */
   private spells(hall: Building | undefined) {
-    const g = this.g,
-      p = this.p;
+    const p = this.p;
     for (const u of p.units) {
       if (u.dead || u.hidden || u.order.type === 'cast') continue;
       if (u.key === 'captain') this.nell(u);

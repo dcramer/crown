@@ -29,7 +29,7 @@ const each = <T>(fn: (at: (dx: number, dz: number) => P) => T[]): T[] => SEATS.f
 type Mine = [number, number, number, number];
 type Ruin = [number, number, 0 | 1 | 2];
 
-export const TITHEFIELDS: ManySpec = {
+const TITHEFIELDS: ManySpec = {
   k: 2,
   angle: Math.PI / 2,
   seats: SEATS.map(seat),

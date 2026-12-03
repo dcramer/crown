@@ -21,7 +21,7 @@ export interface EconomyHost extends Core {
   escort(at: Building): void;
 }
 
-const ZERO: Cost = { gold: 0, lumber: 0, oil: 0 };
+const ZERO: Cost = { gold: 0, oil: 0 };
 
 export class Economy {
   /** Held back this think for something planned: a tier, a champion, the next opening building. */
@@ -292,7 +292,7 @@ export class Economy {
     const tier = this.tierWanted(hall);
     if (tier && free(hall) && !this.starved && (this.ai.armySize() >= 6 || this.g.time > this.tierAt(tier) + 120)) {
       const c = this.bdef(tier).cost;
-      this.reserve = { gold: c.gold, lumber: 0, oil: c.oil };
+      this.reserve = { gold: c.gold, oil: c.oil };
     }
     this.reserve.gold += this.ai.plan.reserve();
     // a building is paid for when its site is laid: whatever a builder is walking to lay, the gold stays for it

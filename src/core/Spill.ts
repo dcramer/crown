@@ -14,7 +14,7 @@
  * (hearthmouth.ts); a map without one never builds this. It reads only the clock and each side's own supply, so
  * every machine spills on the same step at the same side.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import type { Game } from './Game';
 import type { Unit } from '../entities/Unit';
 import { FACTIONS, NEUTRAL, isSeat } from './defs';
@@ -100,7 +100,7 @@ export class Spill {
       this.brood.push({ u, mark: cull ? target : -1 });
     });
     if (!keys.length) return;
-    g.fx.magicBurst(new THREE.Vector3(cx, 0.6, cz), EMBER, 24);
+    g.fx.magicBurst(new Vec3(cx, 0.6, cz), EMBER, 24);
     g.alerts.push({ x: cx, z: cz, t: g.time });
     for (const t of g.teams())
       g.notify(t, t === target ? 'The Hearthmouth spills, and its brood is coming for you' : `The Hearthmouth spills: its brood goes for the ${cull ? 'weakest' : 'strongest'}, the ${FACTIONS[p.faction].name}`, t === target ? 'bad' : 'warn');

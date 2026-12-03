@@ -75,7 +75,7 @@ function classify(v: number, f: Faction, k: BuildingKey): number {
 
 /** The building's art before weathering, where its lamplight is still lamplight. */
 function rawArt(f: Faction, k: BuildingKey, links: number): Pix | null {
-  if (k === 'wall' || k === 'oilpatch') return null;
+  if (k === 'wall') return null;
   const wild = f === 'wild' ? WILD_HERO[k] : f === 'rime' ? RIME_HERO[k] : f === 'coin' ? COIN_HERO[k] : undefined;
   if (wild) return wild.draw();
   if (k === 'farm') return farmSprite(f, links);

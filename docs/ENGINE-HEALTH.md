@@ -23,8 +23,8 @@ The rules tests (`npm test`, `tests/`) are the other half of this: see "Testing"
 | 9 | Low | `items.ts` | The Troll's Collar's troll came back the moment it died if it had lived a minute (the wait was measured from its birth, not its fall). | Fixed: measured from its fall. |
 | 10 | Low | `Game.visionSources` | The drawn fog of any side took the *local* side's site sights (`allied(s.team, localTeam)` instead of the side asked about); a replay viewing another side showed the wrong watchfires. View only. | Fixed. |
 | 11 | Medium | per-people modules | Area spells that ignore alliances: Spout's splash, Siphon and Undertow (`Well.ts`) and Long Winter (`Rime.ts`) hit allies; Open Sky (`Rime.ts`) heals every Rimebound entity, a foe's included; `Rime.moveMul` slows allies on an allied side's rime. Rime tile ownership goes stale where two sides' rime overlaps (`Rime.ts` `inc`/`dec`). The Writ of Seizure (`Companies.ts` `seize`) re-creates a works with no gold, so a seized works pays nothing and its vein is lost, and never calls `powerChanged`. The Great Tusker's trample (`Tuskborn.ts`) iterates the shared `spatial.near()` array while `damage` → `routCheck` refills it. The Chapel Friar's hymn kills without `onDeath`, orphaning side tables (a converted camp wagon loses its packed camp). | Handed off to faction-homages, which is redesigning these peoples. |
-| 12 | Low | `replay/viewer.ts` | Overlapping forward seeks: a second seek during a catch-up captures the already-silenced `fx` and sound, and restores that when the first finishes, leaving the replay silent. | Open (UI; the replay viewer's owner). |
-| 13 | Low | `Sites.ts`, `Shifts.ts` | Breaking or mending a bridge, and the mere, tide and thin-ice shifts, change what is land without `map.relink()`, so `landReachable` (Drawers, `nearestMine`, the AI) can answer from stale components. | Open: needs a decision on whether a burnt bridge should cut reachability for the AI. |
+| 12 | Low | `replay/viewer.ts` | Overlapping forward seeks: a second seek during a catch-up captures the already-silenced `fx` and sound, and restores that when the first finishes, leaving the replay silent; both catch-ups stepped the same game. | Fixed: one catch-up at a time, a newer seek retargets it. |
+| 13 | Low | `Sites.ts`, `Shifts.ts` | Breaking or mending a bridge, and the mere, tide and thin-ice shifts, change what is land without `map.relink()`, so `landReachable` (Drawers, `nearestMine`, the AI) can answer from stale components (and a rockfall relink picked up whatever the tide was doing). | Fixed: every change of ground relinks. `tests/terrain.test.ts` (a burnt and a mended bridge, a Sherds stair, the March's fords). |
 
 ## 2. Determinism hazards
 
@@ -53,10 +53,10 @@ that as "no worse", not as a gain this size. Draw calls didn't change (137 to 17
 | `Game.tick` | `spatial.rebuild(this.entities.filter(...))` copied the entity list every step; `alerts.filter` every step. | Fixed: the grid skips hidden units itself; stale alerts are dropped from the front. |
 | `Game.tick` | Every step set every foreign model's `visible` from `isVisible` (a fog read, `detected` scans for veiled units, a `buildings.some` per unit): view work in the sim step, done even headless and several times per drawn frame at speed. | Fixed: once per drawn frame, in `frame()`. |
 | `Game.teamSees` (online) | `alliesOf(team).map(...)` and a closure per candidate in every `findTarget`. | Fixed: a loop over the allies' sight. |
-| `Unit` | `this.path = []` each step while engaged (`updateFollow`, `updateRepair`, `updateCast`, `engageGround`); a `free` closure per land unit per step in `move()`; `onDamaged` filters and sorts the buildings on every hit to a worker. | Open, small. |
-| `Combat` | Each projectile builds a Mesh, material and texture (`objectSprite`), even headless, and isn't disposed; each is a draw call. | Open: belongs with the instanced-batch work (docs/PERF.md). |
+| `Unit` | `this.path = []` each step while engaged (`updateFollow`, `updateRepair`, `updateCast`, `engageGround`); a `free` closure per land unit per step in `move()`; `onDamaged` filters and sorts the buildings on every hit to a worker. | Fixed: one shared frozen empty path, a method for the step's walkability, `Player.update` and the removal sweep prune in place. The worker-flee sort is open (per hit, not per step). |
+| `Combat` | Each projectile built a Mesh, material and texture (`objectSprite`), even headless, and wasn't disposed; each was a draw call. | Fixed: shots are data in the sim; `src/fx/Shots.ts` draws them all in two instanced batches (shots, shadows) from one atlas. |
 | `Lionguard.wardstoned`, `Rime.seenBy`, `Rime.walk` | A closure and a query copy per ranged hit when a Lionguard side plays; a query copy per entity in a whiteout. | Handed off (per-people modules). |
-| `FlowField`, `Pathfinder` | A fresh 1 MB heap per flow field; four Pathfinders a game at 2 MB each, one of them `seaPath` for the parked navy. | `seaPath` fixed (built on first use); the heaps open. |
+| `FlowField`, `Pathfinder` | A fresh 1 MB heap per flow field; four Pathfinders a game at 2 MB each, one of them `seaPath` for the parked navy. | `seaPath` deleted with the navy; the heaps open. |
 
 ## 4. O(n²) and repeated scans
 
@@ -69,28 +69,28 @@ No entity-against-entity loop in the per-unit step; everything goes through `spa
 
 ## 5. Dead and half-wired code
 
-- **The navy is unreachable but wired through live code.** No people's `BUILD_MENU` has a shipyard and `GameMap.oil` is
-  never filled, so no sea unit, oil rig or tanker can appear in a game. `src/pixel/ships.ts` (1377 lines) was reachable
-  only from the sprite gallery. *Deleted*, with its hook in `mwUnits.ts` and the gallery's ship keys; `seaPath` is now
-  built only if something sails. Still wired and *open*: the sea unit and building defs, the ship research, sea
-  branches in `Unit.ts` (transport, tanker, docks), the tanker card in `HUD.ts` and `Input.ts`, navy building art in
-  `hero/crown.ts` and `hero/horn.ts` (~500 lines). Removing those touches defs, HUD and Input, which other sessions own;
-  it wants one deliberate pass.
-- **The gather pipeline.** Workers staff works; nobody gathers gold or lumber, and only tankers gather oil.
-  `updateGather`, `deliver`, `depotFor`, `updateReturn`, `adjacentTree` and the lumber carry (`Unit.ts`), `Building.accepts`
-  and `Player.lumber` are dead in a real game. `validCommand` no longer accepts a gold or lumber gather. The code is *open*
-  (it shares the tanker's path).
+- **The navy** was retired by the user's decision but wired through live code. *Deleted*: the five sea units, the
+  shipyard, oil rig, oil seep, refinery and foundry, the ship research, `Domain`'s `'sea'`, `seaPath`, `seaFree`,
+  `touchesWater`, the `coast` and `oil` placements, `GameMap.oil`, the sea branches in `Unit.ts` (transports, docks,
+  wakes, sinking), the tanker and transport cards in `HUD.ts` and `Input.ts`, `src/pixel/ships.ts` (1377 lines), the navy
+  building art in `hero/crown.ts` and `hero/horn.ts` (~460 lines) and `mwBuildings.ts`, the batch's wet and foam
+  modes, and seven MiniWorld sheets no longer loaded. Git keeps all of it.
+- **The gather pipeline** (workers carrying gold and lumber home; tankers oil): *deleted* (`updateGather`, `deliver`,
+  `depotFor`, `updateReturn`, `adjacentTree`, `carry`, `Building.accepts`, the `gather` and `return` orders) with the
+  workers' carrying frames and `Cost`'s and the player's `lumber` (`C` still folds a legacy lumber price into gold).
 - **Building.ts:** `makeScaffold`, `makeScaffold3d`, the code after `applyProgress`'s and `updateDamageLook`'s early
   returns, and the rubble meshes and materials only they used. *Deleted.*
 - **GameMap:** `heightAt` returns 0 before its body, so `heights`, `minH`/`maxH`, `shore`, `computeHeights`,
   `computeShore` and `deepness` were computed for every map (previews included) and never read. *Deleted.*
 - **Small:** `thinRing`/`ringTex` (Entity), `Player.game_`, unused `Unit` fields (`UP`, `nrm`, `q1`, `q2`, `tilt`, `tick`).
-  *Deleted.* Unused exports (`Veins.veinGold`, `Veins.spent`, `Items.has`, `Rowan.inGlade`, `defs.bestAgainst`,
-  `textures.makeTerrainDetail`/`makeGrimeTexture` and others): *open*, a sweep for a quiet day.
+  *Deleted.* Exports nothing imports (18, from `Veins.veinGold` to `textures.makeTerrainDetail`): *deleted*; 73 more
+  used only in their own file: no longer exported. Unused locals (45, among them a per-pixel read in
+  `PixelTerrain.repaint` and the terrain painter's unread tile set, built at startup): *deleted*, and `noUnusedLocals`
+  is on in tsconfig so they don't come back.
 
 ## 6. Duplicated rules
 
-- Which pathfinder a unit walks by is written three times (`Unit.goTo`, `Unit.clearLine`, `Game.flowField`). Open.
+- Which pathfinder a unit walks by was written out three times. Fixed: `Unit.walker()` (`Game.flowField` picks by domain).
 - The walkable ground list is written three times in `GameMap` (`isLandTile`, `landFree`, `woodFree`). Open.
 - "Remove without a death" (`hp = 0; dead = true; setSelected(false); deselect; dispose`) is hand-copied in six
   per-people places; the hymn bug above is one copy drifting. Handed off.
@@ -116,4 +116,4 @@ in formation, an unreachable goal), combat (the counter web, the armour roll, at
 neutral world), production (cost, time, the queue cap, refunds, what a building offers, supply, each people's supply),
 research and upgrades, build placement and the build rules, fog and per-side sight (allies share it, a third side's
 doesn't count), veins draining, collapsing and coming back, victory and defeat (alliances, surrender, three sides),
-`stateHash` stability, and replays re-playing to the same hash.
+`stateHash` stability, replays re-playing to the same hash, and land reachability following the ground (bridges, stairs, tides).

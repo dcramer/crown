@@ -211,7 +211,7 @@ const db = (v: number) => (v > 0 ? 20 * Math.log10(v) : -Infinity);
 const lufs = (ms: number) => (ms > 0 ? -0.691 + 10 * Math.log10(ms) : -Infinity);
 
 /** Integrated loudness is the measure for beds, calls and music; momentary max for everything else. */
-export const metricOf = (cat: Scenario['cat']) => (cat === 'voice' || cat === 'music' || cat === 'ambience' ? 'I' : 'M');
+const metricOf = (cat: Scenario['cat']) => (cat === 'voice' || cat === 'music' || cat === 'ambience' ? 'I' : 'M');
 
 export interface Meter {
   /** Sample peak, dBFS. */
@@ -292,7 +292,7 @@ export function meter(buf: AudioBuffer): Meter {
 export type Row = Meter & { name: string; cat: string; target?: number; off?: number };
 
 /** Render and meter every scenario (or those `only` keeps), calling `each` as each row is ready. */
-export async function measureAll(only?: (s: Scenario) => boolean, each?: (r: Row) => void) {
+async function measureAll(only?: (s: Scenario) => boolean, each?: (r: Row) => void) {
   const rows: Row[] = [];
   for (const sc of SCENARIOS.filter(only ?? (() => true))) {
     const m = meter(await render(sc));

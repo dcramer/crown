@@ -46,7 +46,7 @@ interface Task extends Group {
 }
 
 /** Units the army never takes: workers, wagons, summons, Drawers. */
-const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'drawer', 'treant', 'borrowed', 'hand', 'tanker', 'destroyer', 'battleship', 'submarine', 'transport']);
+const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'drawer', 'treant', 'borrowed', 'hand']);
 /** After this (game seconds) every push is an all-in: it goes at half the foe's strength and never falls back. */
 const ALL_IN = 40 * 60;
 /** Each unit kind's fighting worth (Army.worth), worked out once. */
@@ -174,7 +174,7 @@ export class Army {
   private enlist() {
     const plan = this.ai.plan;
     for (const u of this.p.units) {
-      if (u.dead || this.member.has(u) || u.isWorker || NOT_ARMY.has(u.key) || u.domain === 'sea' || plan.owns(u)) continue;
+      if (u.dead || this.member.has(u) || u.isWorker || NOT_ARMY.has(u.key) || plan.owns(u)) continue;
       if (u.hidden && u.inside) continue;
       if (u.key === 'scout') this.move(u, this.scout);
       else if (this.guard.units.length < this.guardWant() && u.def.basic + u.def.piercing > 0 && u.domain === 'land') this.move(u, this.guard);
@@ -297,11 +297,17 @@ export class Army {
       n = 0,
       s = 0,
       seat = false;
+    // ours, and an ally's within reach of home: a team-mate under attack next door is defended too
+    const hall = this.ai.hall();
+    const homes: Building[] = [...p.buildings];
+    if (hall)
+      for (const t of g.alliesOf(p.team))
+        if (t !== p.team) for (const b of g.players[t].buildings) if (!b.dead && b.distTo(hall.cx, hall.cz) < 60 * TILE) homes.push(b);
     for (const t of g.foes(p.team))
       for (const u of intel.armyOf(t)) {
         if (u.dead || !intel.fresh(u)) continue;
         let near: Building | null = null;
-        for (const b of p.buildings) if (!b.dead && b.distTo(u.pos.x, u.pos.z) < 20 * TILE) near = b;
+        for (const b of homes) if (!b.dead && b.distTo(u.pos.x, u.pos.z) < 20 * TILE) near = b;
         if (!near) continue;
         x += u.pos.x;
         z += u.pos.z;
@@ -383,9 +389,11 @@ export class Army {
     const waited = gr.job === 'regroup' || gr.job === 'hold' ? Math.min(0.35, (g.time - gr.since) / 600) : 0;
     const floor = this.ai.econ.starved ? 0 : this.ai.plan.pushFloor + 400 * Math.min(6, this.pushes);
     const late = g.time > ALL_IN;
+    // an ally already pushing the same foe: go with it, counting both armies
+    const ally = this.allyPushing();
     const ready =
       gr.units.length >= 3 &&
-      ((share < Infinity && mine >= share * (1 - waited) * theirs + floor) || this.p.foodUsed >= 190 || (late && mine >= theirs * 0.5) || (this.ai.econ.starved && gr.units.length >= 2));
+      ((share < Infinity && mine + ally >= share * (1 - waited) * theirs + (ally ? floor / 2 : floor)) || this.p.foodUsed >= 190 || (late && mine >= theirs * 0.5) || (this.ai.econ.starved && gr.units.length >= 2));
     if (ready) return this.startPush(gr, mine);
     // not strong enough yet: take something worth having on the way, else hold the front
     if (this.newTask(rally)) return;
@@ -420,6 +428,25 @@ export class Army {
         this.g.issueMove(far, post.x, post.z, 'attackMove');
       }
     }
+  }
+
+  /** The strength of allied armies out pushing our foe right now (0: none). */
+  private allyPushing() {
+    const g = this.g,
+      foe = this.ai.foeTeam();
+    let s = 0;
+    for (const a of g.ais) {
+      if (a.army === this || !g.allied(a.player.team, this.p.team) || a.foeTeam() !== foe || !a.army.pushing()) continue;
+      s += a.army.fieldStrength();
+    }
+    return s;
+  }
+  pushing() {
+    return this.army.job === 'push';
+  }
+  /** The field army's strength, as `worth` counts it. */
+  fieldStrength() {
+    return this.strength(this.army.units);
   }
 
   /** Recruits gather at the rally while the army is out, and join it five at a time (all at once when it's home). */
@@ -474,7 +501,7 @@ export class Army {
     const foe = this.ai.foeTeam();
     if (foe === null) return null;
     // (only what the army can walk to: a building across water stood a push still for minutes)
-    const known = this.ai.intel.buildingsOf(foe).filter((b) => !b.dead && b.key !== 'oilrig' && this.walkable(b));
+    const known = this.ai.intel.buildingsOf(foe).filter((b) => !b.dead && this.walkable(b));
     if (!known.length) return null;
     const c = this.centre(gr.units);
     const seat = known.find((b) => isSeat(b.key));
@@ -766,7 +793,7 @@ export class Army {
     if (foe === null) return false;
     const intel = this.ai.intel;
     if (!intel.startScouted(foe) || intel.buildingsOf(foe).some((b) => !b.dead)) return false;
-    const prey = intel.unitsOf(foe).filter((u) => !u.dead && !u.hidden && u.domain !== 'sea');
+    const prey = intel.unitsOf(foe).filter((u) => !u.dead && !u.hidden);
     if (!prey.length) return false;
     for (const h of this.member.keys()) {
       if (h.order.type === 'attack') continue;
