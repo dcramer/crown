@@ -20,6 +20,7 @@ import { SwarmFx } from './SwarmFx';
 import { rimeRemains } from '../pixel/rimeRemains';
 import { Wards } from './Wards';
 import { Beams } from './Beams';
+import { CouncilFx } from './councilFx';
 import { CrystalOverlay } from '../render/CrystalOverlay';
 import type { Game } from '../core/Game';
 import { CompanyFx } from './companyFx';
@@ -216,6 +217,7 @@ export class Effects {
   private swarm: SwarmFx;
   private wards: Wards;
   private beams: Beams;
+  private council = new CouncilFx(this);
   private crystal: CrystalOverlay | null = null;
   /** The Gnash's lightning, beams and power sputter (gnashFx.ts). */
   readonly gnash: GnashFx;
@@ -519,6 +521,7 @@ export class Effects {
     // the Gnash's Bitterium fields (Gnash.ts), built the first time a side has one
     if (g.gnash.active) (this.crystal ??= new CrystalOverlay(this.scene)).refresh(g.gnash.crystal, g.gnash.version, g.time);
     this.beams.update(g);
+    this.council.view(g, dt);
     this.gnash.view(g);
   }
 

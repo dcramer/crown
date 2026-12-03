@@ -28,6 +28,19 @@ const INK = '#3a2c1e';
 
 type Cluster = { team: number; x: number; z: number; units: Unit[] };
 
+/** The unit most of a band are (by key), for its strategic icon. */
+function mostOf(units: Unit[]): Unit {
+  const n = new Map<string, number>();
+  let best = units[0],
+    top = 0;
+  for (const u of units) {
+    const c = (n.get(u.key) ?? 0) + 1;
+    n.set(u.key, c);
+    if (c > top) (top = c), (best = u);
+  }
+  return best;
+}
+
 export class WarTable {
   open = false;
   private canvas: HTMLCanvasElement;
@@ -203,6 +216,8 @@ export class WarTable {
     const clusters = this.clusters(seen);
     const sel = new Set(g.selection);
     const fights: { x: number; y: number }[] = [];
+    // the Supreme Council read the war in strategic icons, a shape per class (their SupCom nod, ART-BIBLE §4)
+    const strat = g.players[me]?.faction === 'well';
     for (const cl of clusters) {
       const s = this.toScreen(cl.x, cl.z);
       const n = cl.units.length;
@@ -219,6 +234,10 @@ export class WarTable {
       if (n <= 2) {
         for (const u of cl.units) {
           const p = this.toScreen(u.pos.x, u.pos.z);
+          if (strat) {
+            this.strategic(p.x, p.y, u, cl.team, picked);
+            continue;
+          }
           ctx.fillStyle = TEAM(cl.team);
           ctx.strokeStyle = picked ? '#ffffff' : TEAM_DK[cl.team];
           ctx.lineWidth = picked ? 2 : 1;
@@ -227,7 +246,12 @@ export class WarTable {
           ctx.fill();
           ctx.stroke();
         }
-      } else this.shield(s.x, s.y, 7 + Math.sqrt(n) * 1.6, cl.team, n, picked);
+      } else {
+        const r = 7 + Math.sqrt(n) * 1.6;
+        this.shield(s.x, s.y, r, cl.team, n, picked);
+        // the class most of the band are, over the shield
+        if (strat) this.strategic(s.x, s.y - r * 0.9 - 6, mostOf(cl.units), cl.team, false, 4);
+      }
       for (const o of clusters) if (o.team !== cl.team && Math.hypot(o.x - cl.x, o.z - cl.z) < 14 * TILE) fights.push({ x: (s.x + this.toScreen(o.x, o.z).x) / 2, y: (s.y + this.toScreen(o.x, o.z).y) / 2 });
     }
     // crossed swords where armies meet, pulsing
@@ -296,6 +320,57 @@ export class WarTable {
   }
 
   // ---- glyphs -----------------------------------------------------------------
+
+  /**
+   * A strategic icon: the frame says where it fights (a square on the ground, a delta in the air, a diamond for a
+   * champion or a walking engine), the mark inside what it does (a cross builds, a bar closes in, a dot shoots,
+   * a ring throws from afar, nothing for a scout).
+   */
+  private strategic(x: number, y: number, u: Unit, team: number, picked: boolean, s = 5) {
+    const ctx = this.ctx;
+    const d = u.def;
+    const big = !!d.hero || u.key === 'colossus' || u.key === 'golem';
+    const r = big ? s * 1.4 : s;
+    ctx.beginPath();
+    if (u.domain === 'air') {
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x + r * 1.15, y + r * 0.8);
+      ctx.lineTo(x - r * 1.15, y + r * 0.8);
+    } else if (big) {
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x + r, y);
+      ctx.lineTo(x, y + r);
+      ctx.lineTo(x - r, y);
+    } else ctx.rect(x - r, y - r, r * 2, r * 2);
+    ctx.closePath();
+    ctx.fillStyle = TEAM(team);
+    ctx.fill();
+    ctx.lineWidth = picked ? 2 : 1.2;
+    ctx.strokeStyle = picked ? '#fff6d8' : (TEAM_DK[team] ?? INK);
+    ctx.stroke();
+    const m = r * 0.5;
+    const my = u.domain === 'air' ? y + r * 0.2 : y;
+    ctx.strokeStyle = ctx.fillStyle = '#fff6e0';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    if (d.worker) {
+      ctx.moveTo(x - m, my);
+      ctx.lineTo(x + m, my);
+      ctx.moveTo(x, my - m);
+      ctx.lineTo(x, my + m);
+      ctx.stroke();
+    } else if (d.range >= 6) {
+      ctx.arc(x, my, m * 0.8, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (d.range >= 2) {
+      ctx.arc(x, my, m * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (d.basic + d.piercing > 0) {
+      ctx.moveTo(x - m, my);
+      ctx.lineTo(x + m, my);
+      ctx.stroke();
+    }
+  }
 
   private shield(x: number, y: number, r: number, team: number, n: number, picked: boolean) {
     const ctx = this.ctx;

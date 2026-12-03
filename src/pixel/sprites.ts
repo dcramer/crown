@@ -116,7 +116,7 @@ function unitFrames0(f: Faction, k: UnitKey, team = 0, variant = '') {
   return e;
 }
 
-export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): Sheet & { spec: UnitSpriteSpec } {
+export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): Sheet & { spec: UnitSpriteSpec; ley: boolean } {
   const key = `${f}${k}${team}${variant}`;
   let s = unitSheets.get(key);
   const e = unitFrames(f, k, team, variant);
@@ -124,7 +124,8 @@ export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): S
     s = sheetFrom(e.frames, team, e.spec.ax, e.spec.ay);
     unitSheets.set(key, s);
   }
-  return { ...s, spec: e.spec };
+  // (the Council's wrought, and its Golem and Colossus whoever holds them, are drawn with ley slots: unitBatch.ts)
+  return { ...s, spec: e.spec, ley: f === 'well' || k === 'golem' || k === 'colossus' };
 }
 
 // ---------------------------------------------------------------------------

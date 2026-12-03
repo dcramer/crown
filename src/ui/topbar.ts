@@ -48,15 +48,18 @@ const BASE_CELLS: readonly ResCell[] = [
 /** A people's own cells, given the base ones (faction-homages owns these entries). */
 export const peopleCells: Partial<Record<Faction, (base: readonly ResCell[]) => ResCell[]>> = {};
 
-// the Supreme Council measure the world in Mass and Energy (docs/factions/wellwrought.md)
+// the Supreme Council measure the world in Mass and Energy (docs/factions/wellwrought.md): a dressed limestone block
+// on a bronze strap, and a bolt of their sea-green ley (ART-BIBLE §4)
+const MASS_ICON = `<svg viewBox="0 0 32 32"><path d="M16 4l12 6-12 6-12-6z" fill="#aca28a"/><path d="M4 10l12 6v13L4 23z" fill="#787060"/><path d="M28 10l-12 6v13l12-6z" fill="#5e5848"/><path d="M4 16l12 6 12-6" fill="none" stroke="#ae8a52" stroke-width="2.6"/><path d="M4 16l12 6 12-6" fill="none" stroke="#caa86c" stroke-width="1"/><path d="M10 7l12 6" stroke="#928a72" stroke-width="1"/><path d="M16 4l12 6v13l-12 6-12-6V10z M4 10l12 6 12-6 M16 16v13" fill="none" stroke="#2e2b25" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const ENERGY_ICON = `<svg viewBox="0 0 32 32"><path d="M19 2L6 18h8l-4 12 16-18h-9l4-10z" fill="#52b088" stroke="#1c4a3a" stroke-width="1.8" stroke-linejoin="round"/><path d="M18 5l-9 11h7l-2 7 8-10h-7z" fill="#96e0bc"/><path d="M16 9l-4 5h3" fill="none" stroke="#d4f8e6" stroke-width="1.4"/></svg>`;
 // they spend as they earn (Flow.ts): each cell shows what comes in and what the rising work draws, red while stalling
 const flowing = (n: number, per: number, drain: number) => `${Math.floor(n).toLocaleString()} +${Math.round(per)} −${Math.round(drain)}`;
 peopleCells.well = (base) =>
   base.map((c) =>
     c.id === 'gold'
-      ? { ...c, title: 'Mass: gold from Mass Exactors, hall tolls and village tribute; spent as it is earned, by everything rising (per second)', value: (p, g) => flowing(p.gold, p.income.gold, g.flow.drain[p.team].gold), warn: (p, g) => g.flow.ratio[p.team] < 0.99 }
+      ? { ...c, icon: MASS_ICON, title: 'Mass: gold from Mass Exactors, hall tolls and village tribute; spent as it is earned, by everything rising (per second)', value: (p, g) => flowing(p.gold, p.income.gold, g.flow.drain[p.team].gold), warn: (p, g) => g.flow.ratio[p.team] < 0.99 }
       : c.id === 'oil'
-        ? { ...c, title: 'Energy: aether from Cisterns and refining; spent as it is earned (per second)', value: (p, g) => flowing(p.oil, p.income.oil, g.flow.drain[p.team].oil), warn: (p, g) => g.flow.ratio[p.team] < 0.99 }
+        ? { ...c, icon: ENERGY_ICON, title: 'Energy: aether from Cisterns and refining; spent as it is earned (per second)', value: (p, g) => flowing(p.oil, p.income.oil, g.flow.drain[p.team].oil), warn: (p, g) => g.flow.ratio[p.team] < 0.99 }
         : c,
   );
 
@@ -69,8 +72,8 @@ peopleCells.coin = (base) => [
   { id: 'renown', icon: RENOWN_ICON, title: "Renown: earned by kills, spent on the signed Contract's call-in", value: (p, g) => `${Math.floor(g.companies.company.renown[p.team])}` },
 ];
 
-/** A wonder's spire, for its clock. */
-const WONDER_ICON = '<svg viewBox="0 0 18 18" width="18" height="18"><path d="M9 1l2 5h-4zM6 6h6v10H6zM3 11h3v5H3zM12 11h3v5h-3z" fill="#e0c890" stroke="#4e3a1c"/></svg>';
+/** A wonder's clock: a stepped wonder under its spire, a dial on its face with the hand running down. */
+const WONDER_ICON = `<svg viewBox="0 0 32 32"><path d="M2 29h28v-3H2z M5 26h22v-4H5z" fill="#a8905c" stroke="#3a2a12" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 22V10h14v12z" fill="#e0c890" stroke="#3a2a12" stroke-width="1.4"/><path d="M12 10l4-8 4 8z" fill="#c8a860" stroke="#3a2a12" stroke-width="1.4" stroke-linejoin="round"/><circle cx="16" cy="16" r="4.6" fill="#f4ecd0" stroke="#3a2a12" stroke-width="1.4"/><path d="M16 16v-3.2M16 16l2.4 1.4" stroke="#3a2a12" stroke-width="1.4" stroke-linecap="round"/><path d="M10 11h12" stroke="#f4e4b0" stroke-width="1"/></svg>`;
 
 /** Cells every player sees while some side plays a people (the Rimeswarm's Thinning, the Empire's Wonder clock). */
 const sharedCells = (g: Game): ResCell[] => [...thinCell(g), ...wonderCell(g)];

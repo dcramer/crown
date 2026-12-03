@@ -95,15 +95,19 @@ Production pass landed 2026-12-02 (before/after sheets, battles and proportions 
   - Build beams: `src/fx/Beams.ts`, a line from the lens to the work with a sweeping head.
   - The Ward Generator's dome: `src/fx/Wards.ts`, an outlined hemisphere solved per pixel. It ripples where hit, refills from the ring up and pops in shards.
 
+Polish pass (2026-12-02, the same folder: `overcharge-night`, `ashlar-*`, `golem-hatch-night`, `ward-dome-snow`, `walker-gantry-before-after-3x`, `topbar`, `war-table`, `night-elms-moonlight`):
+- **Coloured night light:** the light map is RGBA (`Renderer.lightMap`: rgb night light as a colour, a firelight). Any people can throw its own light with a `lighting.ts` `NIGHT_LIGHT` entry or a `BuildingLight.c`. The Council throws ley (`LEY_LIGHT`), and the Night Elms' moonglow throws lavender at half strength.
+- **Slots and Overcharge** (`unitBatch.ts`, a sheet's `ley` flag): the slots light up to a ley the grade keeps after dusk. Under Overcharge they flare and the wrought's outline crackles with ley.
+- **Ashlar** (`fx/councilFx.ts`): a ley-white ring blown out to the burst's reach as she shatters. Her blackout puts out every Council work's night light (off the grid is dark).
+- **Fat Golem:** steam and ley at the hatch as an order nears done, and a gust as the unit steps out.
+- **Ward dome and beams:** laid over the ground rather than added. The dome's outline is two-tone, so it holds on snow and at night. The first Ingeneer, hidden in its site, beams from the site's front edge.
+- **Walker Gantry:** the walker stands in a dark bay, and posed wrought in the works take weather-safe bronze.
+- **Top bar and war table:** Mass, Energy and the Wonder clock have icons. A Council player's war table shows strategic icons, a frame per domain and a mark per role.
+
 Still to do:
-- **Night light:** the night light map has one warm channel (`render/Sky.ts`), so Council works and wrought throw orange torchlight pools, not sea-green ones.
-- **Overcharge:** it doesn't flare the slots. Units have no emissive in `unitBatch`, so a slot can't glow on its own at night either.
-- **Ashlar:** her death blast (a ley-white ring) is not drawn, and neither is the whole grid's lights going out at once when hers goes dark.
-- **Fat Golem:** its belly hatch is drawn, but nothing animates a unit stepping out.
-- **Colossus:** the tractor claws don't lift a foe; that is still an aether burst where it dies.
-- **Mangoose:** reads as a runner now but is still the weakest silhouette, and its body sinks into the Walker Gantry's stone at 1×.
-- **Top bar:** Mass and Energy icons (the gold and aether icons today); the Wonder clock's icon (a quick SVG in `topbar.ts`).
-- **War table:** no strategic-zoom type icons yet.
+- **Colossus:** the tractor claws don't lift a foe, which is still an aether burst where it dies. The view can't tell which foe the claws took. That needs an `fx` recorder call in `Well.ts colossusTick`: no sim state, but it is a sim-file edit.
+- **Mangoose:** reads as a runner, but is still the weakest silhouette in the roster.
+- **Ley pools on grass:** they lean lime where the meadow's green comes back under them. Teal would need the grade's teal-to-blue pull (`Renderer.ts`) to spare light.
 
 ## The Brotherhood of the Gnash (`horn`)
 

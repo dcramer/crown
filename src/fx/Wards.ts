@@ -72,12 +72,15 @@ void main() {
       // the outline: the silhouette, where the ray grazes the sphere (disc → 0), one pixel thick: its distance in from
       // the edge is disc over the gradient's length (√disc itself shrinks to nothing a hair inside the edge)
       float edge = disc / max(1e-4, length(vec2(4.0 * p.x, 2.0 * p.y)));
-      if (near && edge < onePx) a = max(a, 0.85);
+      // (two tones, a dark line outside a lit one, so it reads on snow and on the night's dark ground alike)
+      if (near && edge < onePx) { a = 0.9; col = uDeep; }
+      // (the lit one pale enough that the night grade keeps it as a highlight)
+      else if (near && edge < 2.0 * onePx) { a = max(a, 0.85); col = uHot; }
       else {
-        // two rings of latitude, dotted, on the near face; the far face a sparse stipple seen through it
+        // two rings of latitude, dotted dark and lit by turns, on the near face; the far face a sparse stipple
         float band = R / 3.0;
         float lat = abs(fract(hf / band + 0.5) - 0.5) * band;
-        if (near && hf > band * 0.5 && lat < 0.5 * onePx && mod(px.x, 2.0) < 1.0) a = max(a, 0.35);
+        if (near && hf > band * 0.5 && lat < 0.5 * onePx && mod(px.x, 2.0) < 1.0) { a = max(a, 0.5); if (mod(px.x, 4.0) < 1.0) col = uDeep; }
         else if (far && mod(px.x + px.y, 6.0) < 1.0) a = max(a, 0.14);
       }
       // the refill's leading edge glows as it climbs
@@ -98,7 +101,9 @@ void main() {
     }
   }
   if (a <= 0.0) discard;
-  gl_FragColor = vec4(col * a, 1.0);
+  // premultiplied over, not added: added, a pale line vanished on snow; laid over, it holds there and still
+  // glows on dark ground
+  gl_FragColor = vec4(col * a, a);
 }`;
 
 const N = 48;
@@ -119,7 +124,9 @@ export class Wards {
       transparent: true,
       depthTest: false,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
     });
     this.batch = new QuadBatch(scene, mat, [
       ['aDome', 4],
