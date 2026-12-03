@@ -150,8 +150,8 @@ export class Brood {
         if (p.faction !== 'rime') continue;
         const own = p.team === g.localTeam;
         for (const b of p.buildings) {
-          if (b.larvae <= 0 || !b.built || b.dead || b.team === NEUTRAL || !isSeat(b.key) || !b.model.root.visible || (!own && !g.isVisible(b))) continue;
-          const r = b.model.root.position;
+          if (b.larvae <= 0 || !b.built || b.dead || b.team === NEUTRAL || !isSeat(b.key) || !g.view?.shown(b) || (!own && !g.isVisible(b))) continue;
+          const r = g.view.look(b)!.model.root.position;
           // the body's plane stands on the footprint's south edge (pixel/sprites.ts buildingModel)
           const z = r.z + b.size + 0.05;
           for (let i = 0; i < Math.min(6, b.larvae); i++) {
@@ -163,11 +163,12 @@ export class Brood {
           }
         }
         for (const u of p.units) {
-          if (u.frozenUntil <= g.time || !g.swarm.morphing(u) || !u.model.root.visible || (!own && !g.isVisible(u))) continue;
-          const r = u.model.root.position;
+          if (u.frozenUntil <= g.time || !g.swarm.morphing(u) || !g.view?.shown(u) || (!own && !g.isVisible(u))) continue;
+          const m = g.view.look(u)!.model,
+            r = m.root.position;
           const air = u.domain === 'air';
           // (a flyer's egg raised onto its body: at its foot, the sac hung out over the top)
-          put(air ? this.airCocoons : this.cocoons, snap(r.x), r.y + (u.model.sprite?.dy ?? 0) + (air ? 8 : 1) / PPU, r.z + 0.05, 0);
+          put(air ? this.airCocoons : this.cocoons, snap(r.x), r.y + (m.sprite?.dy ?? 0) + (air ? 8 : 1) / PPU, r.z + 0.05, 0);
         }
       }
     }

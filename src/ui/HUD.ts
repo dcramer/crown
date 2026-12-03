@@ -1203,8 +1203,9 @@ export class HUD {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(this.terrainImg, 0, 0, S, S);
     // buildings first, then units in one pass per colour: a fillStyle change per dot was most of the cost
+    const view = g.view!;
     for (const e of g.entities) {
-      if (e.dead || !(e instanceof Building) || !e.model.root.visible) continue;
+      if (e.dead || !(e instanceof Building) || !view.shown(e)) continue;
       // an ink edge round every block, so a base reads as buildings and not a smear of team colour
       const bx = Math.round(e.tx * TILE * k),
         bz = Math.round(e.tz * TILE * k),
@@ -1224,7 +1225,7 @@ export class HUD {
     // pass; 5 px in a lifted team colour so an army reads at a glance, beasts smaller and dimmer
     ctx.fillStyle = '#0c0a08';
     for (const e of g.entities) {
-      if (e.dead || e instanceof Building || (e as Unit).hidden || !e.model.root.visible) continue;
+      if (e.dead || e instanceof Building || (e as Unit).hidden || !view.shown(e)) continue;
       const sz = e.team === NEUTRAL && !e.selected ? 3 : 5;
       ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1) - 1, Math.round(e.pos.z * k) - (sz >> 1) - 1, sz + 2, sz + 2);
     }
@@ -1235,7 +1236,7 @@ export class HUD {
       const sz = !sel && team === NEUTRAL ? 3 : 5;
       for (const e of g.entities) {
         if (e.dead || e instanceof Building || (sel ? !e.selected : e.selected || e.team !== team)) continue;
-        if ((e as Unit).hidden || !e.model.root.visible) continue;
+        if ((e as Unit).hidden || !view.shown(e)) continue;
         ctx.fillRect(Math.round(e.pos.x * k) - (sz >> 1), Math.round(e.pos.z * k) - (sz >> 1), sz, sz);
       }
     }
@@ -1335,8 +1336,9 @@ export class HUD {
     const f = g.rig.focus,
       v = g.renderer.viewSize;
     for (const e of g.spatial.near(f.x, f.z, Math.hypot(v.w, v.h) * 0.6 + 2)) {
-      if (!(e instanceof Unit) || !e.rank || e.dead || e.hidden || !e.model.root.visible) continue;
-      p.set(e.ring.position.x, e.ring.position.y + e.ring.scale.y, e.ring.position.z);
+      const l = g.view!.look(e);
+      if (!(e instanceof Unit) || !e.rank || e.dead || e.hidden || !l?.model.root.visible) continue;
+      p.set(l.ring.position.x, l.ring.position.y + l.ring.scale.y, l.ring.position.z);
       const s = this.input.toScreen(p);
       if (s.behind || s.x < -40 || s.y < -20 || s.x > window.innerWidth + 40 || s.y > window.innerHeight + 20) continue;
       const coin = rankCoin(e.rank);
@@ -1365,10 +1367,11 @@ export class HUD {
     }
     const p = new THREE.Vector3();
     for (const e of show) {
-      if (e.dead || (e instanceof Unit && e.hidden) || !e.model.root.visible) continue;
+      const l = g.view!.look(e);
+      if (e.dead || (e instanceof Unit && e.hidden) || !l?.model.root.visible) continue;
       if (e.team === NEUTRAL && e instanceof Building) continue;
       // on the top edge of the selection marker, so bar and brackets read as one unit
-      p.set(e.ring.position.x, e.ring.position.y + e.ring.scale.y, e.ring.position.z);
+      p.set(l.ring.position.x, l.ring.position.y + l.ring.scale.y, l.ring.position.z);
       const s = this.input.toScreen(p);
       if (s.behind || s.x < -40 || s.y < -20 || s.x > window.innerWidth + 40 || s.y > window.innerHeight + 20) continue;
       const f = e.hp / e.maxHp;

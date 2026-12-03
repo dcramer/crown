@@ -1,0 +1,43 @@
+import type * as THREE from 'three';
+import type { XYZ } from '../core/vec';
+import type { UnitSprite } from '../pixel/unitBatch';
+import type { Stage } from '../pixel/mwBuildings';
+import type { BuildingKey, Faction, Side, UnitKey } from '../core/defs';
+import type { Anim } from '../entities/Entity';
+
+/** An entity's look (render/Looks.ts poses it from the sim each frame; the sim never sees it). */
+export interface Model {
+  root: THREE.Group;
+  body: THREE.Object3D;
+  emitters: { obj: THREE.Object3D; kind: 'smoke' | 'fire' | 'magic' | 'steam' }[];
+  animate: (dt: number, a: Anim) => void;
+  /** A one-frame hit flash (unit models). */
+  flash?: () => void;
+  /** Local selection, for posture only (unit models). */
+  setSelected?: (on: boolean) => void;
+  /** A unit's batched sprite (pixel/unitBatch.ts), drawn in place of meshes under the root. */
+  sprite?: UnitSprite;
+}
+
+/** A building's look: a model that also shows its construction stage and its damage. */
+export interface BuildingModel extends Model {
+  setStage(st: Stage): void;
+  setTint(k: number): void;
+}
+
+/** The colour a selection mark is drawn in, as this machine sees the side. */
+export type RingKind = 'own' | 'ally' | 'enemy' | 'neutral';
+
+/** Where looks come from: pixel/art.ts, which render/GameView.ts hands to its Looks. */
+export interface Art {
+  unit(key: UnitKey, faction: Faction, team: Side): Model;
+  building(key: BuildingKey, faction: Faction, team: Side, links?: number): BuildingModel;
+  /** A selection mark, hidden until its entity is selected. */
+  ring(kind: RingKind): THREE.LineSegments;
+  /** Give a unit's mark the current shape (corner brackets, or compact bars in a crowd). */
+  shapeRing(ring: THREE.LineSegments): void;
+  /** Leave a dead unit's sprite lying on the field; `done` runs when it fades. */
+  corpse(model: Model, done: (() => void) | null): void;
+  /** Where a part of a model stands in the world (a chimney). */
+  worldPos(o: THREE.Object3D, out: XYZ): XYZ;
+}

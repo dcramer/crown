@@ -63,23 +63,23 @@ export interface DeterminismResult {
 
 const HASH_EVERY = 60;
 /**
- * Drawing must hand the sim back exactly what it found: every model root where it was (a shot leaves from a
+ * Drawing must hand the sim back exactly what it found: every entity where it was (a shot once left from a
  * model's muzzle, so a root left snapped to the pixel grid made machines that draw at different rates drift,
  * rarely and late; 9addae8). Every drawn frame below checks it, which catches that whole class of bug cheaply,
  * where comparing hashes would need many minutes of drawing to see the drift.
  */
 const drawLeaks = { frames: 0, first: null as number | null, what: '' };
 function drawChecked(g: Game) {
-  const before = g.entities.map((e) => [e, e.model.root.position.x, e.model.root.position.y, e.model.root.position.z] as const);
+  const before = g.entities.map((e) => [e, e.pos.x, e.pos.y, e.pos.z] as const);
   g.frame(Game.STEP);
   drawLeaks.frames++;
   if (drawLeaks.first !== null) return;
   for (const [e, x, y, z] of before) {
-    const p = e.model.root.position;
+    const p = e.pos;
     if (p.x !== x || p.y !== y || p.z !== z) {
       drawLeaks.first = g.frameNo;
       drawLeaks.what = `${e.kind} ${e.id} moved from ${x},${y},${z} to ${p.x},${p.y},${p.z}`;
-      console.error(`[determinism] drawing moved a model root at frame ${g.frameNo}: ${drawLeaks.what}`);
+      console.error(`[determinism] drawing moved an entity at frame ${g.frameNo}: ${drawLeaks.what}`);
       return;
     }
   }
@@ -493,7 +493,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   host.remove();
 
   const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Night Elms ambush at night, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Company of Zeroes: squads, a stake, Retreat, pack-up, Nell, a Contract and its barrage', co0, co1), compare('veins running dry, a works razed mid-draw, either side watching', vein0, vein1), compare('the Gnash: the field, the sidebar short of power, a capture, the Stealth Boar, the Prophet back, either side watching', gn0, gn1), compare('Rimeswarm frost, larvae, morphs and burrow, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
-      name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
+      name: `drawing leaves every entity where the sim put it (${drawLeaks.frames} frames drawn)`,
       ok: drawLeaks.frames > 0 && drawLeaks.first === null,
       frames: drawn.hashes.length * HASH_EVERY,
       firstMismatch: drawLeaks.first,

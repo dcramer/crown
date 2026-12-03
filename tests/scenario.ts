@@ -21,10 +21,6 @@ import { Building } from '../src/entities/Building';
 import { N, TILE, tc, toTile } from '../src/world/GameMap';
 import type { MapId } from '../src/world/maps';
 import type { Player } from '../src/core/Player';
-import { loadMW } from '../src/pixel/mw';
-
-// the art sheets every model is cut from (a headless game still builds its models)
-await loadMW();
 
 export interface ScenarioOptions {
   /** Each seat's people, in seat order (default Lionguard against Tuskborn). */

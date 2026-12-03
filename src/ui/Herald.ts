@@ -4,9 +4,13 @@
  */
 import type { Game } from '../core/Game';
 import type { Faction, Team } from '../core/defs';
+import type { XYZ } from '../core/vec';
 import { RUSH, attackNotice, destroyed, lowSupply, notEnough, researched, upgraded, workDone } from './notices';
 
 export class Herald {
+  /** When the last alarm sounded, and how many have come in a row (the herald gets tired). */
+  private lastAlert = -100;
+  private alertRun = 0;
   constructor(private g: Game) {}
   destroyed(team: Team, name: string, feeds: number) {
     this.g.notify(team, destroyed(name, feeds), 'bad');
@@ -23,8 +27,17 @@ export class Herald {
   rush(team: Team) {
     this.g.notify(team, RUSH, 'warn');
   }
-  attacked(team: Team, building: boolean, run: number) {
-    this.g.notify(team, attackNotice(building, run), 'bad');
+  /** One of this side's is hit at `at` (game time `t`): sound the horn, unless it was lately or the camera is on it. */
+  attacked(team: Team, at: XYZ, building: boolean, t: number) {
+    const g = this.g,
+      v = g.view!,
+      rig = v.rig;
+    if (t - this.lastAlert < 12 || Math.hypot(at.x - rig.focus.x, at.z - rig.focus.z) < rig.currentZoom * 0.45) return;
+    this.alertRun = t - this.lastAlert < 60 ? this.alertRun + 1 : 0;
+    this.lastAlert = t;
+    v.sound.play('horn');
+    g.notify(team, attackNotice(building, this.alertRun), 'bad');
+    if (g.voice) v.sound.voice(g.players[team].faction, 'attacked');
   }
   lowSupply(team: Team, f: Faction) {
     this.g.notify(team, lowSupply(f), 'warn');

@@ -231,12 +231,14 @@ export class PowerOverlay {
 
   private dim(b: Building, on: boolean) {
     const had = this.dimmed.get(b);
-    if (on ? had === b.model.root : !had) return;
-    const mat = (b.model.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    const m = this.game.view?.look(b)?.model;
+    if (!m) return void this.dimmed.delete(b);
+    if (on ? had === m.root : !had) return;
+    const mat = (m.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
     mat.color.copy(on && !b.dead ? DIM : WHITE);
     // the windows' night glow goes out with the power
-    for (const c of b.model.root.children) if (((c as THREE.Mesh).material as THREE.ShaderMaterial)?.uniforms?.uGlow) c.visible = !on;
-    if (on && !b.dead) this.dimmed.set(b, b.model.root);
+    for (const c of m.root.children) if (((c as THREE.Mesh).material as THREE.ShaderMaterial)?.uniforms?.uGlow) c.visible = !on;
+    if (on && !b.dead) this.dimmed.set(b, m.root);
     else this.dimmed.delete(b);
   }
 

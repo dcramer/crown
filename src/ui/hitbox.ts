@@ -80,11 +80,12 @@ export class UnitHit {
 
   /** Place `u`'s current frame; false when it isn't drawn. */
   place(u: Unit): boolean {
-    const s = u.model.sprite;
-    if (!s || u.dead || u.hidden || !u.model.root.visible || s.opacity <= 0) return false;
+    const m = this.game.view?.look(u)?.model,
+      s = m?.sprite;
+    if (!m || !s || u.dead || u.hidden || !m.root.visible || s.opacity <= 0) return false;
     const cam = this.game.camera,
       sh = s.sheet;
-    const p = u.model.root.position;
+    const p = m.root.position;
     const k = this.game.renderer.scale;
     // as drawn (render/Renderer.ts PixelCamera): screen x is world x, screen y is z less height
     this.fx = (p.x + s.dx - sh.ax / PPU - (cam.cx - cam.viewW / 2)) * PPU * k;
