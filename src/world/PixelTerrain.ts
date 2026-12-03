@@ -156,6 +156,8 @@ const PEAT_INK: Record<string, number> = {
 /** The meadow's wildflowers: pale yellow, white, and a dull lilac. */
 const FLOWERS = [0xc8bc78, 0xccc8b4, 0x9a88a4];
 /** How far each row of a cutting stands in from its ends: the lip, then stepping in to the water and the near rim. */
+/** How far round each start, in tiles, its opening is dressed (`opening`, the sward's patches). */
+const OPEN_R = 28;
 const PEAT_INSET = [1, 0, 0, 1, 1, 2, 3, 3, 4, 2];
 
 export class PixelTerrain {
@@ -178,6 +180,18 @@ export class PixelTerrain {
   private boulders: Stamp[] = [];
   /** The boulders lifted toward the sward's middle values, for stones lying in grass: dark, they read as bodies. */
   private fieldStones: Stamp[] = [];
+  /** Bushes lifted the same way, and tufts in flower: the low things of an opening's clumps. */
+  private shrubs: Stamp[] = [];
+  private blooms: Stamp[] = [];
+  /**
+   * Each start's frame for the dressing round it: its hall's centre in tiles and the turn from the map's middle out
+   * to it. Placed in that frame, every seat's opening is the same, turned to face the middle.
+   */
+  private seats: { cx: number; cz: number; c: number; s: number }[] = [];
+  /** The nearest start within OPEN_R tiles of each tile, or -1. */
+  private seatAt = new Int8Array(N * N).fill(-1);
+  /** Where a worn path from a hall meets a road: a place for a waymark. */
+  private junctions: { tx: number; tz: number; seat: number; key: number }[] = [];
   private logs: Stamp[] = [];
   private detail: { tufts: Stamp[]; heather: Stamp[]; pebbles: Stamp[] } = { tufts: [], heather: [], pebbles: [] };
   private felled = new Uint8Array(N * N);
@@ -327,6 +341,24 @@ export class PixelTerrain {
     {
       const d = groundDetailStamps();
       this.detail = { tufts: d.tufts.map(stampOf), heather: d.heather.map(stampOf), pebbles: d.pebbles.map(stampOf) };
+      this.shrubs = bushStamps().map((p) => {
+        const q = tint(p, 0.85, 26);
+        for (let k = 0; k < p.px.length; k++) if ((p.px[k] & 0xffffff) === SHADOW) q.px[k] = p.px[k];
+        return stampOf(q);
+      });
+      // a tuft in flower: a head on a few of its tallest blades
+      this.blooms = d.tufts.flatMap((t, j) =>
+        (map.theme === 'swamp' ? [0xc4c4b4, 0xd0ccb8, 0xb4b8a4] : FLOWERS).map((fc, h) => {
+          const q = t.clone();
+          for (let x = 0; x < q.w; x++)
+            for (let y = 0; y < q.h; y++)
+              if (q.has(x, y)) {
+                if (hash2(x, j * 3 + h, 600) < 0.55) q.set(x, y, fc);
+                break;
+              }
+          return stampOf(q);
+        }),
+      );
     }
 
     // mountain height: breadth-first distance from the foot of each massif
@@ -400,6 +432,7 @@ export class PixelTerrain {
         }
     }
     this.wearRamps();
+    this.seatFrames();
     this.wearTracks();
     this.buildSoft();
     this.buildNear();
@@ -1076,6 +1109,24 @@ export class PixelTerrain {
         const dry = this.noise(this.noiseA, x * 0.11 + 700, y * 0.11 + 300) + fj * 0.08;
         if (dry > 0.655) c = SW.dry[k];
         else if (dry > 0.62) c = half(c, SW.dry[k]);
+        // round each start, meadow patches a few tiles across, laid out in the start's own frame so every seat opens
+        // on the same field: darker clover, dry straw, a damp hollow, thinning out toward the middle
+        const st = this.heath ? this.seatAt[(y >> 4) * N + (x >> 4)] : -1;
+        if (st >= 0) {
+          const S = this.seats[st];
+          const dx = x + 0.5 - S.cx * 16,
+            dy = y + 0.5 - S.cz * 16;
+          const u = S.c * dx + S.s * dy + 2000,
+            v = S.c * dy - S.s * dx + 2000;
+          const near = Math.min(1, (OPEN_R * 16 - Math.sqrt(dx * dx + dy * dy)) / 160);
+          const pf = this.noise(this.noiseB, u * 0.45, v * 0.45) + fj * 0.05 - (1 - near) * 0.3;
+          if (pf > 0.54) {
+            const kind = this.noise(this.noiseA, u * 0.05 + 300, v * 0.05 + 800);
+            // (each a step in value as well as hue: under a theme's tone, which maps by value, a hue alone vanished)
+            const pc = kind < 0.44 ? scale(SW.lush[k], 0.88) : kind > 0.56 ? scale(SW.dry[k], 1.1) : scale(SW.grass[0][k], 0.84);
+            c = pf > 0.57 ? pc : half(c, pc);
+          }
+        }
 
         // patches of tall grass: denser, longer blades lit at the tip, so the sward has places in it
         const tall = this.noise(this.noiseA, x * 0.16 + 410, y * 0.16 + 230);
@@ -1802,12 +1853,20 @@ export class PixelTerrain {
   private wearTracks() {
     const m = this.map,
       mid = N / 2;
-    const walk = (x0: number, z0: number, x1: number, z1: number, w: number, seed: number) => {
+    const walk = (seat: number, x1: number, z1: number, w: number) => {
+      const S = this.seats[seat],
+        x0 = S.cx,
+        z0 = S.cz;
       const len = Math.hypot(x1 - x0, z1 - z0),
         n = Math.ceil(len * 2);
       if (!n) return;
+      // (the bend is seeded by the end's place in the start's frame, so a seat's mirror bends the same way)
+      const du = S.c * (x1 - x0) + S.s * (z1 - z0),
+        dv = S.c * (z1 - z0) - S.s * (x1 - x0);
+      const seed = (((Math.round(du) + 80) * 7 + Math.round(dv) + 80) % 211) + 1;
       const px = (z0 - z1) / len,
         pz = (x1 - x0) / len;
+      let met = false;
       for (let i = 0; i <= n; i++) {
         const t = i / n,
           bend =
@@ -1820,17 +1879,53 @@ export class PixelTerrain {
         const k = tz * N + tx;
         if (m.ground[k] !== Ground.Grass || m.trees[k]) continue;
         this.wear[k] = Math.max(this.wear[k], w);
+        // where the path first meets a road, clear of the yard
+        if (!met && t * len > 6 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => m.groundAt(tx + a, tz + b) === Ground.Dirt)) {
+          met = true;
+          this.junctions.push({ tx, tz, seat, key: seed });
+        }
       }
     };
-    for (const [k, s] of m.starts.entries()) {
-      const hx = s.tx + 1.5,
-        hz = s.tz + 2.5;
-      for (const g of m.mines)
-        if (Math.hypot(g.tx - s.tx, g.tz - s.tz) < 22) walk(hx, hz, g.tx + 1, g.tz + 1, 0.58, k * 7 + g.tx);
-      const d = Math.hypot(mid - hx, mid - hz);
-      if (d > 10)
-        walk(hx, hz, hx + (mid - hx) * Math.min(1, 34 / d), hz + (mid - hz) * Math.min(1, 34 / d), 0.52, k * 13 + 5);
+    for (const [k, S] of this.seats.entries()) {
+      for (const g of m.mines) if (Math.hypot(g.tx + 1 - S.cx, g.tz + 1 - S.cz) < 22) walk(k, g.tx + 1, g.tz + 1, 0.58);
+      const d = Math.hypot(mid - S.cx, mid - S.cz);
+      if (d > 10) walk(k, S.cx + (mid - S.cx) * Math.min(1, 34 / d), S.cz + (mid - S.cz) * Math.min(1, 34 / d), 0.52);
+      // a fainter path to the nearest wood's edge, where the hall's people go for timber and kindling
+      let best = 1e9,
+        bx = 0,
+        bz = 0;
+      for (let v = -16; v <= 16; v++)
+        for (let u = -16; u <= 16; u++) {
+          const r = Math.hypot(u, v);
+          if (r < 7 || r > 16 || r >= best) continue;
+          const tx = Math.floor(S.cx + S.c * u - S.s * v),
+            tz = Math.floor(S.cz + S.s * u + S.c * v);
+          if (!m.inBounds(tx, tz) || !m.trees[tz * N + tx]) continue;
+          best = r;
+          bx = tx + 0.5;
+          bz = tz + 0.5;
+        }
+      if (best < 1e9) walk(k, bx, bz, 0.42);
     }
+  }
+
+  /** Each start's frame (see `seats`), and which tiles lie in each start's opening. */
+  private seatFrames() {
+    const m = this.map;
+    this.seats = m.starts.map((p) => {
+      const cx = p.tx + 1.5,
+        cz = p.tz + 1.5;
+      const b = Math.atan2(cz - N / 2, cx - N / 2);
+      return { cx, cz, c: Math.cos(b), s: Math.sin(b) };
+    });
+    for (const [k, S] of this.seats.entries())
+      for (let tz = Math.max(0, Math.floor(S.cz - OPEN_R)); tz <= Math.min(N - 1, S.cz + OPEN_R); tz++)
+        for (let tx = Math.max(0, Math.floor(S.cx - OPEN_R)); tx <= Math.min(N - 1, S.cx + OPEN_R); tx++) {
+          const d = Math.hypot(tx + 0.5 - S.cx, tz + 0.5 - S.cz),
+            i = tz * N + tx,
+            o = this.seatAt[i];
+          if (d <= OPEN_R && (o < 0 || d < Math.hypot(tx + 0.5 - this.seats[o].cx, tz + 0.5 - this.seats[o].cz))) this.seatAt[i] = k;
+        }
   }
 
   /**
@@ -1942,8 +2037,97 @@ export class PixelTerrain {
         const r = ruinStamp(w, h, cx * 7 + cz);
         add(tx0 + (w >> 1), tz0 + h - 1, r, (w & 1) * 8, 16, hash2(cx, cz, 346) < 0.5, tiles);
       }
+    this.opening(open, add);
     this.meadow(open, add);
     this.landmarks(open, add);
+  }
+
+  /**
+   * Each start's opening dressed as a lived-in meadow, the same for every seat (placed in the start's frame, `seats`):
+   * clumps of three to eight tufts, flowers and low shrubs along path verges, at the woods' edges and round rocks; a
+   * fallen log or a stump where a wood faces the hall; a waymark, a cairn or a broken fence where a path meets a road.
+   * Nothing raised within 8 tiles of the hall (its building ground), all of it low and in the sward's own values.
+   */
+  private opening(
+    open: (tx: number, tz: number) => boolean,
+    add: (tx: number, tz: number, d: Doodad, ox?: number, oy?: number, flip?: boolean, tiles?: number[]) => void,
+  ) {
+    const m = this.map;
+    if (!this.heath) return;
+    const D = this.detail,
+      mile = milestoneStamp(),
+      fences = fenceStamps();
+    const R = OPEN_R - 4;
+    const free = (tx: number, tz: number) => m.inBounds(tx, tz) && open(tx, tz) && m.ground[tz * N + tx] === Ground.Grass && this.wear[tz * N + tx] < 0.3;
+    for (const [k, S] of this.seats.entries()) {
+      const turn = S.c < 0;
+      /** Put a stamp with its foot at (u, v) tiles plus (ou, ov) pixels in the start's frame. */
+      const put = (u: number, v: number, ou: number, ov: number, d: Doodad, flip: boolean) => {
+        const fx = Math.floor((S.cx + S.c * u - S.s * v) * 16 + S.c * ou - S.s * ov),
+          fz = Math.floor((S.cz + S.s * u + S.c * v) * 16 + S.s * ou + S.c * ov);
+        const tx = fx >> 4,
+          tz = fz >> 4;
+        if (!free(tx, tz)) return false;
+        add(tx, tz, d, fx - tx * 16, fz - tz * 16, flip !== turn);
+        return true;
+      };
+      const pick = <T>(a: T[], h: number) => a[Math.floor(h * a.length)];
+      // clumps, one try in each 3-tile cell, thinning toward the edge of the opening
+      for (let v = -R; v <= R; v += 3)
+        for (let u = -R; u <= R; u += 3) {
+          const H = (j: number) => hash2(u + 64, v + 64, j);
+          if (H(503) > 0.9 * Math.min(1, (R - Math.hypot(u, v)) / 8)) continue;
+          // (a few tries in the cell for a place with a reason: a verge, a wood's edge, a rock)
+          let cu = 0,
+            cv = 0,
+            kind = 0;
+          for (let t = 0; t < 3 && !kind; t++) {
+            cu = u + Math.floor(H(501 + t * 7) * 3);
+            cv = v + Math.floor(H(502 + t * 7) * 3);
+            const tx = Math.floor(S.cx + S.c * cu - S.s * cv),
+              tz = Math.floor(S.cz + S.s * cu + S.c * cv);
+            if (Math.hypot(cu, cv) < 5 || !free(tx, tz)) continue;
+            const f = this.near[tz * N + tx];
+            kind = f & (F.rock | F.cliff) ? 1 : f & F.trees ? 2 : f & F.dirt ? 3 : H(505) < 0.45 ? 4 : 0;
+          }
+          if (!kind) continue;
+          const r = Math.hypot(cu, cv);
+          const n = 3 + Math.floor(H(504) * 6);
+          for (let j = 0; j < n; j++) {
+            const h = H(550 + j);
+            const shrub = r >= 8 && (kind === 2 ? h < 0.3 : kind === 1 ? h < 0.25 : kind === 3 ? h < 0.08 : false);
+            const d = shrub ? pick(this.shrubs, H(570 + j)) : h > (kind === 3 ? 0.5 : 0.65) ? pick(this.blooms, H(570 + j)) : pick(D.tufts, H(570 + j));
+            put(cu, cv, (H(510 + j) - 0.5) * 22, (H(530 + j) - 0.5) * 14, d, H(590 + j) < 0.5);
+          }
+        }
+      // a log or a stump where a wood faces the hall: grass toward the hall, trees behind
+      let logs = 0;
+      for (let v = -R; v <= R && logs < 5; v++)
+        for (let u = -R; u <= R && logs < 5; u++) {
+          const r = Math.hypot(u, v);
+          if (r < 9 || r > R || hash2(u + 64, v + 64, 560) > 0.3) continue;
+          const at = (q: number) => [Math.floor(S.cx + S.c * u * q - S.s * v * q), Math.floor(S.cz + S.s * u * q + S.c * v * q)];
+          const [tx, tz] = at(1),
+            [bx, bz] = at(1 + 1.5 / r),
+            [hx, hz] = at(1 - 1.5 / r);
+          if (!free(tx, tz) || !m.inBounds(bx, bz) || !m.trees[bz * N + bx] || !free(hx, hz)) continue;
+          const h = hash2(u + 64, v + 64, 561);
+          if (put(u, v, 0, 0, h < 0.6 ? pick(this.logs, hash2(u + 64, v + 64, 562)) : pick(this.stumps, hash2(u + 64, v + 64, 562)), h < 0.3)) logs++;
+        }
+      // where a path meets a road: a waymark, a cairn, or a short fence, broken
+      for (const J of this.junctions) {
+        if (J.seat !== k || Math.hypot(J.tx + 0.5 - S.cx, J.tz + 0.5 - S.cz) < 8) continue;
+        const ju = S.c * (J.tx + 0.5 - S.cx) + S.s * (J.tz + 0.5 - S.cz),
+          jv = S.c * (J.tz + 0.5 - S.cz) - S.s * (J.tx + 0.5 - S.cx);
+        const h = hash2(J.key, 7, 563);
+        for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1]]) {
+          const u = Math.round(ju) + a,
+            v = Math.round(jv) + b;
+          if (h < 0.4 ? put(u, v, 0, -1, mile, false) : h < 0.7 ? put(u, v, 0, -1, cairnStamp(J.key), false) : put(u, v, -6, -2, pick(fences, hash2(J.key, 1, 564)), false) && (put(u, v, 8, -2, pick(fences, hash2(J.key, 2, 564)), false), true))
+            break;
+        }
+      }
+    }
   }
 
   /**
