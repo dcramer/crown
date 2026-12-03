@@ -11,6 +11,7 @@ import { NEUTRAL, type Team } from './defs';
 import { Unit } from '../entities/Unit';
 import { Ground, N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
+import { count, defineUsage } from './usage';
 import { dhypot } from './dmath';
 
 export const WISP = {
@@ -33,6 +34,9 @@ interface Light {
 
 const at = new THREE.Vector3();
 const GLOW: [number, number, number] = [0.7, 1, 0.55];
+
+/** Soldiers a side lost to a bog light: the hazard the AI walks into (or learns to skirt). */
+const LURED = defineUsage({ id: 'wisps.lured', about: 'soldiers a bog light left standing lost', maps: ['mire'], feature: 'wisps', after: 20, min: 2 });
 
 export class Wisps {
   /** The lights, each pair side by side (the determinism check stages a band at a pair). */
@@ -90,6 +94,7 @@ export class Wisps {
       for (const u of lured) {
         u.stun(WISP.lost);
         teams.add(u.team as Team);
+        count(g, u.team, LURED);
       }
       for (const t of teams) g.notify(t, `A bog light: ${lured.filter((u) => u.team === t).length} of ours stand lost in the marsh`, 'warn');
       l.out = g.time + WISP.back;
