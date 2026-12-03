@@ -512,10 +512,10 @@ export class HUD {
         const fav = Math.floor(g.rime.favour[p.team]);
         out[7] = { icon: glyph('hand'), title: "Call the Overmaw's Hand", key: 'H', enabled: fav >= 100, reason: fav < 100 ? `The Thinning stands at ${fav} of 100` : undefined, desc: "The sky splits over this spire for all to see, and five seconds later the Hand comes down. It takes a foe every five seconds, stands only on rime, and burns in a ley storm.", run: () => g.issue({ k: 'callHand', b: b.id }) };
       }
-      // a Council Cistern or Wellhouse refines gold into aether, at a poor rate
+      // a Council Cistern or Wellhouse fabricates aether out of gold, at a poor rate
       if (!out[7] && b.faction === 'well' && (b.key === 'leywell' || isSeat(b.key)) && b.built) {
         const on = isRefining(b);
-        out[7] = { icon: glyph('harvest'), title: on ? 'Stop refining' : 'Refine', key: 'F', enabled: true, desc: `Turns ${REFINE.gold} gold into ${REFINE.aether} aether every second while the gold lasts. ${on ? 'Refining now.' : 'Gold is never dead to the Wellwrought; aether stays dear.'}`, run: () => g.issue({ k: 'refine', b: b.id, on: on ? 0 : 1 }) };
+        out[7] = { icon: glyph('harvest'), title: on ? 'Stop fabricating' : 'Fabricate', key: 'F', enabled: true, desc: `Turns ${REFINE.gold} gold into ${REFINE.aether} aether every second while the gold lasts. ${on ? 'Fabricating now.' : 'Gold is never dead to the Council; aether stays dear.'}`, run: () => g.issue({ k: 'refine', b: b.id, on: on ? 0 : 1 }) };
       }
       const last = bs.reduce((a, x) => (x.queue.length > a.queue.length ? x : a), b);
       if (last.queue.length) out[8] = cancel(() => g.issue({ k: 'unqueue', b: last.id, i: last.queue.length - 1 }), 'Cancel last order');

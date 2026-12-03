@@ -62,10 +62,10 @@ export const SCENARIOS: Scenario[] = [
   { name: 'duel', about: 'AI against AI on the Vale', seats: [null, null], outcome: null },
   {
     name: 'long',
-    about: 'every people played 22 minutes against another AI (three duels seat all six): a bank, a cap or idling that only shows late fails here',
+    about: 'every people played 30 minutes against another AI (three duels seat all six): a bank (gold or aether), a cap or idling that only shows late fails here',
     seats: [null, null],
     peoples: (i, seat) => ALL_FACTIONS[(i + seat * 3) % ALL_FACTIONS.length],
-    quick: { games: 3, max: 22 },
+    quick: { games: 3, max: 30 },
     outcome: null,
   },
   {
