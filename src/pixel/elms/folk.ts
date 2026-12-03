@@ -213,7 +213,8 @@ function head(p: Pix, f: Folk, cx: number, cy: number, view: 'side' | 'down' | '
     if (f.crest === 'feather') {
       // a fan of long feathers raised over the cowl, raked back in profile: the caster's crown at any distance
       // (barred dark and pale, tipped pale: in the cowl's own brown they were lost against it)
-      const fan = view === 'side' ? [[-0.35, 5], [-0.75, 5], [-1.15, 4], [-1.55, 3]] : [[-1.2, 3], [-0.6, 4], [0, 5], [0.6, 4], [1.2, 3]];
+      // (a war-bonnet's spread, wide over the cowl: a small fan left her a stick with a crook, the Clause's twin)
+      const fan = view === 'side' ? [[-0.25, 6], [-0.65, 6], [-1.05, 5], [-1.45, 5], [-1.85, 4]] : [[-1.4, 4], [-0.9, 5], [-0.45, 6], [0, 6], [0.45, 6], [0.9, 5], [1.4, 4]];
       for (const [ang, len] of fan) {
         const ux = Math.sin(ang),
           uy = -Math.cos(ang);
@@ -446,18 +447,28 @@ function weaponFB(p: Pix, f: Folk, a: Ask, st: number, sh: number, X: Map1, Y: M
     return;
   }
   part(p, (l) => {
-    const raise = st === 0 ? 3 : st === 1 ? 1 : st === 2 ? -1 : 0;
+    const crook = f.weapon === 'crook';
+    // (the crook lifted high, then swept over and down with a burst of moonlight at its hook: held upright and only
+    // raised a hand, a casting head-on hardly moved)
+    const raise = st === 0 ? (crook ? 4.5 : 3) : st === 1 ? 1 : st === 2 ? -1 : 0;
     const hx = sd * (B + (f.weapon === 'claw' ? 2.2 : 1.8)),
       hy = sh - 3 + raise;
     const bx = R(X(hx)) - nudge;
     const up = f.weapon === 'claw' ? 7.8 - Math.max(0, raise - 1) : 10.6;
     // the claw leans out from the body, the crook stands upright
-    const lean = f.weapon === 'claw' ? sd * 0.2 : 0;
+    const lean = f.weapon === 'claw' ? sd * 0.2 : st === 1 ? -sd * 0.35 : st === 2 ? -sd * 0.55 : 0;
     const tx = R(bx + lean * up),
       ty = R(Y(hy + up));
     l.line(R(bx - lean * 5), R(Y(hy - 5)), tx, ty, PALEWOOD[2]);
     // (the paw curls in over his head: curled outward it ran off the frame)
     staffHead(l, f.weapon, tx + 0.5, ty, Math.PI / 2 - lean, st === 1 || st === 2, f.weapon === 'claw' ? -sd : sd);
+    if (crook && st === 1)
+      for (let k = 0; k < 10; k++) {
+        const ang = (k / 10) * Math.PI * 2;
+        const x = R(tx + 0.5 + Math.cos(ang) * 3.4),
+          y = R(ty + 1 + Math.sin(ang) * 3.4);
+        if (!l.has(x, y)) l.set(x, y, k & 1 ? MOON[3] : MOON[4]);
+      }
     bar(l, R(X(sd * (B + 0.2))) - nudge, R(Y(sh)), bx, R(Y(hy)), 1, f.body[3]);
   });
 }
@@ -466,7 +477,7 @@ function weaponFB(p: Pix, f: Folk, a: Ask, st: number, sh: number, X: Map1, Y: M
 // a robe in it, a night battle showed grey figures with a sliver of colour at their feet, and they read as the dead,
 // not the Elms (round 6)
 const SENTINEL: Folk = { hood: TEAM, crest: 'peak', body: GLOAM, tunic: TEAM, weapon: 'bow', broad: 2.4, tines: true };
-const CLAUSE: Folk = { hood: LEAF, crest: 'leaf', body: ELDER, tunic: TEAM, mantle: LEAF, apron: true, weapon: 'claw', broad: 3 };
+const CLAUSE: Folk = { hood: LEAF, crest: 'leaf', body: ELDER, tunic: TEAM, mantle: LEAF, apron: true, weapon: 'claw', broad: 3.6 };
 const TALION: Folk = { hood: COWL, crest: 'feather', body: GLOAM, tunic: TEAM, mantle: FEATHER, robe: TEAM, weapon: 'crook', broad: 2.4 };
 
 /**
