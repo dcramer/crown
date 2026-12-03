@@ -119,7 +119,7 @@ The Speaker slaps their own land units: +50% speed for 5 s, for 5% of the unit's
 
 - A second Maw in the opening; the first Rimelings hatch ahead of any Drain waiting for a larva; Maws instead of barracks as income grows; an Overlorn ahead of the supply.
 - Hydrolisks at home morph into Lurchers (more against a crowd of shooters); Rimelings into Brinelings once more than six stand (more against massed foot); one Overlorn into an Oversneer.
-- A Brineling bursts on the nearest foe within 8 tiles. A unit that explodes picks no target of its own, so a Brineling the army hadn't sent at a building walked with the line unspent: `brinelings.burst` was 0.2 a game in `hivemaw` before (2026-12-02) and is 1.8–2.5 now.
+- A Brineling bursts on the nearest foe within 8 tiles. A unit that explodes picks no target of its own, so a Brineling the army hadn't sent at a building walked with the line unspent: `brinelings.burst` was 0.2 a game in `hivemaw` before (2026-12-02). The army also never keeps a Brineling in its home guard, where it waited all game for a raider; with both it is 1.6–2.5 a game in `hivemaw`.
 - A Mute Spire and Mutelisks once the foe takes to the air (decision 15).
 - The Speaker slaps Rimelings and Brinelings closing on a foe 2–8 tiles off, if they can spare the blood.
 - Hild spends spare mana on Spawn Larvae and lays tumours toward the foe: on the furthest open tile of her rime up to five tiles from her, else at the rime's edge out from the nearest Maw, with no foe about keeping back only Spawn Larvae's mana, not Long Winter's, and ahead of Spawn Larvae when she has laid none for 45 s (before 2026-12-02 she tried one spot straight ahead and laid almost none); Defrosters out of a fight eat a Rimeling when they have room for the mana.

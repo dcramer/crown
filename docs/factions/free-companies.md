@@ -162,10 +162,11 @@ The only levelling champion in the game: the company's soldiers earn chevrons, a
   - A razed tent is rebuilt first. Tents go up behind the HQ.
   - Watch Wagons go forward to carry the chain.
 - **Retreat:** a squad down to a third of its men, far from home, retreats and refits.
+- **Tech order:** the Armourer, then the Powder Store and the Tallyhouse, then the Stables and more Muster Posts. Built later, the Petardiers and the Tallyman came too late to be used (`petards.lit` and `tally.reinforced` under their floors in the gate, 2026-12-02); now 1.5 and 4.5.
 - **Munitions** are spent as they come: barrages, petards, Outriders, carts and drakes. The AI keeps back only the next tier's aether.
 - **The roster:**
   - Carts shell the nearest foe building in reach, or else a knot of foes.
-  - Petardier teams march with the army and go for a foe building that comes within 14 tiles.
+  - Petardier teams march with the army and go for a foe building that comes within 14 tiles, or, on a push, any foe building the side has seen within 30.
   - A balloon hangs over the furthest linked stake.
   - Reinforcements are held while it saves for a tier or a tent.
 - **Contracts:** Siege against the Empire or behind three towers, Riders against the Council or the Rimeswarm, and Lairbreaker otherwise.
