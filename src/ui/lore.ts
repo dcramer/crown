@@ -50,12 +50,12 @@ const cells = (line: string) =>
     .map((c) => c.trim());
 
 const OWNER: [RegExp, LoreOwner][] = [
-  [/lionguard/i, 'crown'],
-  [/tuskborn/i, 'horn'],
+  [/empire of ages|lionguard/i, 'crown'],
+  [/gnash|tuskborn/i, 'horn'],
   [/night elms|thornwild/i, 'wild'],
-  [/wellwrought/i, 'well'],
-  [/rimebound/i, 'rime'],
-  [/free compan/i, 'coin'],
+  [/supreme council|wellwrought/i, 'well'],
+  [/rimeswarm|rimebound/i, 'rime'],
+  [/company of zeroes|free compan/i, 'coin'],
 ];
 
 /** Flavour by table and owner: `flavour.unit.crown.cavalry`, `flavour.unit.crown['cavalry+paladin']`. */
@@ -218,7 +218,7 @@ export function worldSections(): LoreSection[] {
   return out;
 }
 
-// the newer peoples have no lore file yet: their page is empty until one lands
+// the files keep the peoples' first names (LIONGUARD.md is the Empire of Ages')
 const PEOPLE: Record<Faction, string> = { crown: LIONGUARD, horn: TUSKBORN, wild: THORNWILD, well: WELLWROUGHT, rime: RIMEBOUND, coin: FREE_COMPANIES };
 
 /** A people's file as one page: its motto, then who they are, what they believe and want, and their notables. */

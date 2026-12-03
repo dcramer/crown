@@ -9,7 +9,7 @@ const pick = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 
 /** #1: what a people's workers say when a building is finished. They all say it. They hate that. */
 const WORK_DONE: Record<Faction, readonly string[]> = {
-  crown: ["It's finished, my lord.", 'Work complete. As ever.', 'Done, my lord. The serfs would like a word.'],
+  crown: ["It's finished, my lord.", 'Work complete. As ever.', 'Done, my lord. The Villeins would like a word.'],
   horn: ['Done. What next?', 'It stands.', 'Work done. Still a drudge.'],
   wild: ['It has grown.', 'It has taken root.', 'It grew. We watched.'],
   well: ['Laid true.', 'Within tolerance.', 'Built properly. For once.'],
@@ -65,7 +65,7 @@ export const lastWord = (f: Faction, people: string) => `${people}: "${GG[f]}"`;
  * so the plain notice stays the one you read a hundred times.
  */
 const BROKE: Record<Faction, { gold: readonly string[]; oil: readonly string[] }> = {
-  crown: { gold: ['The coffers are bare, my lord.', 'Begging your pardon, my lord: the treasury is empty.'], oil: ['The magi are still catching their breath.'] },
+  crown: { gold: ['The coffers are bare, my lord.', 'Begging your pardon, my lord: the treasury is empty.'], oil: ['The Monks are still at their prayers.'] },
   horn: { gold: ['Raid someone.', 'Take it from them.'], oil: ['The spirits want more.'] },
   wild: { gold: ["The wood can't help you there.", 'Gold does not grow. We checked.'], oil: ['The wellspring is low. It will rise.'] },
   well: { gold: ['Measure twice, spend once.', 'The ledger does not balance.'], oil: ['Pressure is low.'] },
