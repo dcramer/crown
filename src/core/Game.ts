@@ -34,7 +34,7 @@ import { drawGold, veinGolds } from './Veins';
 import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
 import { Swarm } from './Swarm';
 import { Rime } from './Rime';
-import { LANTERN_GLOW, colossusAllowed, heraldHidden, lanternLit } from './Lionguard';
+import { ageReached, colossusAllowed, heraldHidden } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
@@ -725,7 +725,7 @@ export class Game {
       // nobody raises a hand to a Herald, which looks like one of their own, until it is caught at its deed
       if (e instanceof Unit && heraldHidden(e)) continue;
       const d = e.distTo(x, z);
-      if (d > range && !(d <= lit && e instanceof Unit && lanternLit(e))) continue;
+      if (d > range) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
       if (this.vision ? a.team !== NEUTRAL && !this.teamSees(a.team as Team, e) : a.team === this.localTeam && !this.seenIn(this.sight, this.localTeam, false, e)) continue;
       // threats first: whoever is fighting this side, before the nearest body
@@ -817,6 +817,7 @@ export class Game {
   }
 
   onUpgraded(b: Building) {
+    ageReached(b.game, b.team as Team, b.key);
     if (b.team === this.localTeam) {
       this.herald.upgraded(this.localTeam, b.name, isSeat(b.key));
       this.sound.play('ready');
@@ -824,6 +825,7 @@ export class Game {
   }
 
   onResearched(team: Team, key: ResearchKey) {
+    if (key === 'feudal') ageReached(this, team, key);
     if (team === this.localTeam) {
       this.herald.researched(team, key, RESEARCH_NAMES[this.players[team].faction][key]);
       this.sound.play('ready');
@@ -1093,13 +1095,11 @@ export class Game {
     }
     vis.fill(0);
     for (const e of this.entities) {
-      // a foe's lantern shows where it walks
-      const glow = !this.allied(e.team, team) && e instanceof Unit && lanternLit(e);
-      if (!glow && (e.team !== team || e.dead)) continue;
+      if (e.team !== team || e.dead) continue;
       if (e instanceof Unit && e.hidden) continue;
-      const r = glow ? LANTERN_GLOW : e instanceof Building ? e.sight + e.size / 2 : (e as Unit).seeing + 0.5;
+      const r = e instanceof Building ? e.sight + e.size / 2 : (e as Unit).seeing + 0.5;
       // the same reach as the drawn fog's "visible" threshold (FogOfWar.visibleTile)
-      this.seeAround(vis, e.pos.x, e.pos.z, glow ? r + 0.55 : this.rime.sightCap(e, r + 0.55), glow ? 2 : this.eyeLevel(e));
+      this.seeAround(vis, e.pos.x, e.pos.z, this.rime.sightCap(e, r + 0.55), this.eyeLevel(e));
     }
     for (const s of this.sites.sights) if (s.team === team) this.seeAround(vis, s.x, s.z, s.r + 0.55, 2);
   }
@@ -1149,11 +1149,10 @@ export class Game {
   private visionSources(team: Team) {
     const out: { x: number; z: number; r: number; lv?: number }[] = [];
     for (const e of this.entities) {
-      const glow = !this.allied(e.team, team) && e instanceof Unit && lanternLit(e);
-      if (!glow && (!this.allied(e.team, team) || e.dead)) continue;
+      if (!this.allied(e.team, team) || e.dead) continue;
       if (e instanceof Unit && e.hidden) continue;
-      // at night units see less; buildings keep their torches lit; a foe's lantern gives it away
-      out.push({ x: e.pos.x, z: e.pos.z, r: glow ? LANTERN_GLOW : e instanceof Building ? e.sight + e.size / 2 : (e as Unit).seeing + 0.5, lv: glow ? 2 : this.eyeLevel(e) });
+      // at night units see less; buildings keep their torches lit
+      out.push({ x: e.pos.x, z: e.pos.z, r: e instanceof Building ? e.sight + e.size / 2 : (e as Unit).seeing + 0.5, lv: this.eyeLevel(e) });
     }
     for (const s of this.sites.sights) if (this.allied(s.team, team)) out.push(s);
     return out;

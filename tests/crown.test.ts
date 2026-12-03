@@ -1,0 +1,81 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scenario } from './scenario';
+import { RESEARCH, unitName } from '../src/core/defs';
+
+/** An Empire side with its Dim Age buildings up and gold to spare. */
+function empire() {
+  const s = scenario({ sides: ['crown', 'horn'] });
+  const p = s.player(0);
+  p.gold = 50000;
+  p.oil = 5000;
+  const h = s.home(0);
+  const at = (key: Parameters<typeof s.site>[1], dx: number) => {
+    const c = s.site(0, key, h.x + dx, h.z + 24);
+    return s.building(key, 0, c.tx, c.tz);
+  };
+  at('barracks', -16);
+  at('farm', 16);
+  const hall = s.buildings(0).find((b) => b.def.seat)!;
+  return { s, p, hall };
+}
+
+test('the Feudal Age comes first: the Castle Age and the Archery Range wait on it', () => {
+  const { s, p, hall } = empire();
+  assert.equal(s.issue(0, { k: 'queue', b: hall.id, kind: 'upgrade', key: 'keep' }), 'Requirements not met');
+  assert.ok(!p.meets(['feudal']));
+  assert.equal(s.issue(0, { k: 'queue', b: hall.id, kind: 'research', key: 'feudal' }), null);
+  s.step(RESEARCH.feudal.time + 1);
+  assert.ok(p.researched.has('feudal'));
+  assert.equal(unitName('crown', 'melee', p.researched), 'Man-at-Arms');
+  assert.equal(s.issue(0, { k: 'queue', b: hall.id, kind: 'upgrade', key: 'keep' }), null);
+  s.until(() => s.buildings(0, 'keep').length > 0, 200, 'the Castle Age');
+  assert.ok(p.researched.has('castleage'), 'the Castle Age came without its mark');
+  assert.equal(unitName('crown', 'melee', p.researched), 'Long Swordsman');
+  s.dispose();
+});
+
+test('the bell brings Villeins inside the Town Sentry, and the all-clear sends them out', () => {
+  const { s, hall } = empire();
+  const villeins = s.units(0, 'worker').filter((u) => !u.hidden);
+  assert.ok(villeins.length > 0);
+  assert.equal(s.issue(0, { k: 'bell', b: hall.id }), null);
+  s.until(() => hall.inside >= villeins.length, 20, 'the Villeins inside');
+  s.issue(0, { k: 'bell', b: hall.id });
+  s.step(0.5);
+  assert.equal(hall.inside, 0);
+  assert.ok(villeins.every((u) => !u.hidden));
+  s.dispose();
+});
+
+test('the Town Sentry shoots, and shoots harder with Villeins inside', () => {
+  const shots = (bell: boolean) => {
+    const { s, hall } = empire();
+    if (bell) {
+      s.issue(0, { k: 'bell', b: hall.id });
+      s.until(() => hall.inside > 2, 20, 'Villeins inside');
+    }
+    const foe = s.spawn('cavalry', 1, hall.cx + 8, hall.cz);
+    foe.hp = foe.maxHp = 5000;
+    s.step(10);
+    const dealt = foe.maxHp - foe.hp;
+    s.dispose();
+    return dealt;
+  };
+  const alone = shots(false),
+    rung = shots(true);
+  assert.ok(alone > 0, 'the Town Sentry never shot');
+  assert.ok(rung > alone * 1.5, `with Villeins ${rung}, alone ${alone}`);
+});
+
+test('a Monk sings a foe over to the Empire', () => {
+  const { s, hall } = empire();
+  const monk = s.spawn('caster', 0, hall.cx + 14, hall.cz);
+  monk.mana = 200;
+  // (a blow on the Monk breaks the hymn: this foe holds its ground out of reach)
+  const foe = s.spawn('melee', 1, monk.pos.x + 8, monk.pos.z);
+  s.order(1, [foe], { type: 'standGround' });
+  s.order(0, [monk], { type: 'cast', spell: 'convert', target: foe });
+  s.until(() => s.units(0, 'melee').length > 0, 15, 'the convert');
+  s.dispose();
+});

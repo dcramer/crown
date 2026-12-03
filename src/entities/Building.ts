@@ -7,6 +7,7 @@ import { N, TILE } from '../world/GameMap';
 import type { BuildingModel } from './model';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
+import { sentryHaste } from '../core/Lionguard';
 import { SWARM } from '../core/Swarm';
 import { HEAL, growthRate, root } from '../core/Wild';
 import { ashlarReady, drawShot, powered } from '../core/Well';
@@ -495,7 +496,7 @@ export class Building extends Entity {
     // a Spillgate spends aether on every shot
     if (this.faction === 'well' && !drawShot(this)) return;
     // a ley storm throws a tower's aim off (the Wellwrought's never misfire: the storm is theirs)
-    this.cooldown = w.cooldown * (this.game.storm === 'raging' && this.faction !== 'well' ? 1.6 : 1);
+    this.cooldown = (w.cooldown * (this.game.storm === 'raging' && this.faction !== 'well' ? 1.6 : 1)) / sentryHaste(this);
     // the Storm Totem: lightning that leaps through packed ranks, paid for in aether
     if (this.faction === 'horn' && this.key === 'cannontower') {
       if (!stormStrike(this, t)) this.cooldown = 0.5;

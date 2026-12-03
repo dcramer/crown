@@ -105,7 +105,8 @@ test('research: a second rank waits for the first, and the first lifts the soldi
 });
 
 test('upgrading the hall: needs a barracks, takes its time, and the keep stands in its place', () => {
-  const { s, p, hall, barracks } = base();
+  // (the Tuskborn's: the Empire's Town Sentry also waits on the Feudal Age, tests/crown.test.ts)
+  const { s, p, hall, barracks } = base({ sides: ['horn', 'crown'] });
   barracks.damage(barracks.hp + 1, null);
   s.step(0.1);
   assert.equal(s.issue(0, { k: 'queue', b: hall.id, kind: 'upgrade', key: 'keep' }), 'Requirements not met');

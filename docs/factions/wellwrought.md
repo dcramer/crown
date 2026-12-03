@@ -1,4 +1,4 @@
-# The Wellwrought (`well`)
+# The Supreme Council (`well`)
 
 Owner: the Wellwrought builder session. Status: **built and playable**, with the Drawer homage (first pass; see *As built* below). `src/core/defs.ts` holds the numbers; the design below is the intent.
 
@@ -40,6 +40,16 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 **Counters:** cut the grid; raid unmanned Exactors; kill Ashlar from beyond 5 tiles; pop shields with burst; rush the Colossus scaffold.
 **AI plan:** idle Ingeneers assist the busiest factory; never stall below 90%; Ward Generators over the core and the front; lay the Colossus at about 18:00 with every Ingeneer on it; Ashlar builds forward and stays out of fights.
 **Art:** build beams; the Ingeneer; the Mech Mason; the Ward Generator dome; the Colossus recut from cathedral stone to verdigris bronze with a ley core; Mass and Energy on the HUD.
+
+### As built, stage 1 (2026-12-02)
+
+- **The Galvanic Colossus and the Ward Generator** came over from the Lionguard. Both are in the Council's advanced build menu, and the Colossus needs only the Mark III Wellhouse. Its code is still `src/core/Lionguard.ts` (`colossusLaid`, `assistColossus`, `colossusRise`, `colossusTick`). It now spawns for its builder's people and announces the Council. The Ward Generator keeps the Wardstone's dome for now: 40% off blows struck from range, drawing aether.
+- **Assist:** an Ingeneer sent to a site that already has a builder works it from beside it, adding its own rate (up to eight), as Serfs once raised the Colossus. The AI sends idle Ingeneers to the nearest site going up.
+- **Mass Exactors:** mine works need no crew; each yields what a full crew would (23 gold a second).
+- **No Drawers:** the Wellhouse trains none and the AI makes none. The Drawer's code, its order and the aether pools are still in place, waiting to be removed.
+- **Names:** the Supreme Council, Ingeneer, Mech Mason, Wellhouse Mark II and Mark III, Mass Exactor, Ward Generator, Fat Golem, Supreme Councillor Ashlar, Galvanic Colossus. The top bar's gold and aether read Mass and Energy on hover.
+- **Tests and counters:** `tests/well.test.ts`. Counters: `sites.assisted` (Ingeneer-seconds), `colossus.laid`.
+- **Not built yet:** spend-as-you-earn (Mass and Energy drained per second, and stalling); assisting factories and other Ingeneers; build beams; the Ward Generator's soak pool; the Colossus's tractor claws; Mark II Exactors; the strategic zoom's icons; removing the Drawer's code.
 
 ## Inspiration
 
