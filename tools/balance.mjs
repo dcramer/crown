@@ -6,7 +6,7 @@
  * same games. Prints one JSON line per game as it finishes, then a summary line.
  *
  *   node tools/balance.mjs [--games 20] [--fa crown,horn] [--d normal] [--vs hard] [--max 84]
- *                          [--seed0 100] [--layout 0] [--map winter] [--seats a,b,c,d] [--jobs N] [--idle [--trace]] [--quiet]
+ *                          [--seed0 100] [--layout 0] [--map winter] [--seats a,b,c,d] [--swap] [--jobs N] [--idle [--trace]] [--quiet]
  *                          [--engine node|browser] [--url http://localhost:5206] [--dist dir] [--check N] [--no-lock]
  *
  * Game i (0-based) uses seed seed0+i, and sides alternate the way /?sim alternates them, so game i
@@ -23,6 +23,9 @@
  * Every game takes a machine-wide CPU slot first (tools/fastsim/slots.mjs), so runs from several
  * sessions queue instead of oversubscribing the machine; `--no-lock` skips that. `--jobs` defaults to
  * the slot count, capped at the cores less two.
+ * `--swap` seats a duel's two sides on each other's halls (GameOptions.swapHalls). Every map is a half turn of itself,
+ * so with `--fa x,x` the seat line (in the summary) should hold level both ways: an edge that follows the hall is a rule
+ * tied to a compass direction. The matrix plays it per people as its seat check (tools/matrix.mjs).
  * `--idle` adds the idle report (src/simIdle.ts) to every side and a per-faction summary: idle workers and
  * soldiers, soldiers idle over 20 s, gold banked after minute 8, time at the supply cap, first soldier,
  * production buildings with nothing queued, and army and worker counts at minutes 6, 12, 18 and 24.
@@ -59,6 +62,7 @@ const jobs = Math.max(1, Math.min(games, Number(flag('--jobs', defaultJobs(avail
 const quiet = args.includes('--quiet');
 const idle = args.includes('--idle');
 const trace = args.includes('--trace');
+const swap = args.includes('--swap');
 const log = (s) => !quiet && process.stderr.write(s + '\n');
 
 const sim = await loadSim({ log });
@@ -71,7 +75,7 @@ const teamSpec = (i) => {
   const order = i % 2 ? [...seats.slice(h), ...seats.slice(0, h)] : seats;
   return { index: i, seed: (seed0 + i) >>> 0, sides: order, difficulties: order.map(() => diff), alliances: order.map((_, k) => (k < h ? 0 : 1)), maxMin: Math.max(5, max), idle, trace, ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}) };
 };
-const spec = (i) => seats ? teamSpec(i) : sim.pairSpec(i, facs, diff, vs, seed0, Math.max(5, max), { ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}), idle, trace });
+const spec = (i) => seats ? teamSpec(i) : sim.pairSpec(i, facs, diff, vs, seed0, Math.max(5, max), { ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}), idle, trace, ...(swap ? { swap } : {}) });
 const round = (x) => (x === null || x === undefined ? null : Math.round(x * 100) / 100);
 
 if (check) {
@@ -136,6 +140,8 @@ const inWindow = decided.filter((m) => real(m) >= 20 && real(m) <= 35).length;
 const wins = {};
 for (const f of fa.split(',')) wins[f] = 0;
 for (const r of results) if (r.winner) wins[r.winner] = (wins[r.winner] ?? 0) + 1;
+// wins by seat (side order): a mirror's seat line
+const seatWins = [0, 1].map((k) => results.filter((r) => r.sides[k]?.won).length);
 const r2 = (x) => (x === null ? null : Math.round(x * 100) / 100);
 const summary = {
   summary: true,
@@ -154,6 +160,8 @@ const summary = {
   in20to35: inWindow,
   in20to35Share: results.length ? r2(inWindow / results.length) : null,
   wins,
+  seatWins,
+  swap,
   timeouts: results.filter((r) => r.timeout).length,
   wallSeconds: Math.round((Date.now() - t0) / 1000),
   gamesPerMinute: r2((results.length * 60000) / (Date.now() - t0)),
@@ -174,6 +182,6 @@ if (idle) {
 }
 process.stdout.write(JSON.stringify(summary) + '\n');
 log(
-  `\n${results.length} games in ${summary.wallSeconds} s (${summary.gamesPerMinute}/min, ${engine}) · mean ${mean?.toFixed(1) ?? '-'} · median ${median?.toFixed(1) ?? '-'} game min (decided; ${summary.realMeanMinutes ?? '-'} · ${summary.realMedianMinutes ?? '-'} real) · ${inWindow}/${results.length} (${Math.round((summary.in20to35Share ?? 0) * 100)}%) in 20–35 real min · wins ${Object.entries(wins).map(([f, n]) => `${f} ${n}`).join(', ')} · time limit ${summary.timeouts}`,
+  `\n${results.length} games in ${summary.wallSeconds} s (${summary.gamesPerMinute}/min, ${engine}) · mean ${mean?.toFixed(1) ?? '-'} · median ${median?.toFixed(1) ?? '-'} game min (decided; ${summary.realMeanMinutes ?? '-'} · ${summary.realMedianMinutes ?? '-'} real) · ${inWindow}/${results.length} (${Math.round((summary.in20to35Share ?? 0) * 100)}%) in 20–35 real min · wins ${Object.entries(wins).map(([f, n]) => `${f} ${n}`).join(', ')} · seat 0 ${seatWins[0]}–${seatWins[1]} seat 1${swap ? ' (halls swapped)' : ''} · time limit ${summary.timeouts}`,
 );
 process.exit(failed ? 1 : 0);

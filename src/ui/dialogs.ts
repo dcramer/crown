@@ -4,7 +4,7 @@
  */
 import type { Sound } from '../audio/Sound';
 import { onSettings, setSetting, settings, type Settings } from '../core/settings';
-import { ACTIONS, assign, bound, classicKeys, gridKeys, keyLabel, keyWord, orderKey, resetKeys, setClassicKeys, setGridKeys, slotId, type Action, type Binding } from './keybinds';
+import { ACTIONS, assign, bound, gridKeys, keyLabel, keyWord, orderKey, resetKeys, setGridKeys, setWasdKeys, slotId, wasdKeys, type Action, type Binding } from './keybinds';
 import { pushLayer } from './layer';
 
 let current: () => Sound | null = () => null;
@@ -103,7 +103,7 @@ export function openSettings(onClose?: () => void) {
       <p class="set-note cb-note${settings.colourBlind === cbAtLoad ? ' hidden' : ''}">Side colours change the next time Crown loads.</p>
     </div>
     </div><div class="set-group keys"><h3>Keys</h3>
-      ${choice('preset', 'Hotkeys', [['crown', 'Crown'], ['classic', 'Classic']], classicKeys() ? 'classic' : 'crown')}
+      ${choice('preset', 'Hotkeys', [['standard', 'Standard'], ['wasd', 'WASD camera']], wasdKeys() ? 'wasd' : 'standard')}
       <p class="set-note preset-note"></p>
       ${choice('grid', 'Command card', [['name', 'By name'], ['grid', 'By position']], gridKeys() ? 'grid' : 'name')}
       <div class="key-slots"></div>
@@ -160,13 +160,13 @@ export function openSettings(onClose?: () => void) {
   });
   // what the preset means, in its own keys (the card and the codex read the same table)
   const presetNote = () => {
-    const scroll = classicKeys() ? 'The arrow keys and the screen edge' : 'WASD or the arrow keys';
+    const scroll = wasdKeys() ? 'WASD, the arrow keys and the screen edge' : 'The arrow keys and the screen edge';
     el.querySelector('.preset-note')!.textContent = `${orderKey('attack')} attacks, ${orderKey('stop')} stops, ${orderKey('stand')} holds, ${orderKey('patrol')} patrols, ${orderKey('move')} moves. ${scroll} scroll.`;
     el.querySelector('.scroll-keys')!.textContent = scroll;
   };
   presetNote();
   seg('preset', (v) => {
-    setClassicKeys(v === 'classic');
+    setWasdKeys(v === 'wasd');
     presetNote();
   });
 
@@ -210,7 +210,7 @@ export function openSettings(onClose?: () => void) {
   el.querySelector<HTMLButtonElement>('.key-reset')!.onclick = () => {
     resetKeys();
     el.querySelectorAll<HTMLButtonElement>('[data-seg=grid] button').forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.v === 'name')));
-    el.querySelectorAll<HTMLButtonElement>('[data-seg=preset] button').forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.v === 'crown')));
+    el.querySelectorAll<HTMLButtonElement>('[data-seg=preset] button').forEach((o) => o.setAttribute('aria-pressed', String(o.dataset.v === 'standard')));
     presetNote();
     note.textContent = 'Every key is back to its default.';
     note.classList.remove('warn');

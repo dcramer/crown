@@ -8,7 +8,8 @@
  *   - a cache by build hash, shared by every session and worktree (tools/fastsim/cache.mjs): a game already
  *     played on these sources is never played again, and a pairing a change didn't touch carries over from
  *     the last build once two of its games replay bit-identical;
- *   - seat win rates per map, game length and timeouts, the idle report per people, and the static map
+ *   - seat win rates per map, and the hall check: each people's mirror on every one-against-one map, each seed
+ *     played on the halls as drawn and on the halls swapped (below), game length and timeouts, the idle report per people, and the static map
  *     fairness check (tools/mapcheck.mjs) for each map;
  *   - per map and mode, each people's share of wins against all others (the 42–58% band) and its income at
  *     5, 10 and 20 real minutes (tools/fastsim/peoples.mjs);
@@ -18,6 +19,7 @@
  *   node tools/matrix.mjs [--fa all|crown,horn,…] [--pairs crown-horn,wild-rime] [--maps vale,winter,ring:2v2,ring:ffa4|all]
  *                         [--seed0 100] [--max 84] [--games N | --min-games 16 --min-fine 24 --max-games 48 --batch 8]
  *                         [--line 0.62] [--jobs N] [--no-lock] [--no-cache] [--html file] [--write-docs] [--json file] [--quiet]
+ *                         [--hall-games 16 | --no-hall-check]
  *   node tools/matrix.mjs --gate [--update-baseline]      the CI regression gate (see below)
  *
  * Maps: an id plays its seats one against one (pairs). `id:2v2`, `id:3v3`, `id:4v4` play teams of one people
@@ -31,6 +33,12 @@
  * beside the map as made on the same seeds and pairings, and reports each people's share with them on less off, with
  * a 95% interval (the A/B). `--neutral` plays the neutral pool instead of `--maps`: the Vale, and the Tourney once it
  * exists, with every homage feature off (docs/BALANCE.md, "The plan after the homages").
+ *
+ * The hall check: a one-against-one map is a half turn of itself, so in a mirror neither hall should win more. Each
+ * people plays itself `--hall-games` times (default 16; off in the gate, and with `--no-hall-check`), every seed twice:
+ * once as drawn, once with the seats on each other's halls (GameOptions.swapHalls). A hall that wins more than its
+ * share is a rule tied to a compass direction (a fixed "+z of the hall", a scan from the north-west); a seat that wins
+ * more on both halls is one tied to seat order. Each is flagged OFF when its 95% interval leaves a half.
  *
  * `--points`: a game at the time limit counts for the side clearly ahead on worth (a third more standing, by cost).
  *
@@ -95,6 +103,7 @@ const fa = flag('--fa', 'all') === 'all' ? FACTIONS : flag('--fa').split(',');
 const pairs = flag('--pairs', null)?.split(',').map((p) => p.split('-')) ?? fa.flatMap((a, i) => fa.slice(i + 1).map((b) => [a, b]));
 const jobs = Math.max(1, Number(flag('--jobs', process.env.CI ? availableParallelism() : defaultJobs(availableParallelism()))));
 const useCache = !has('--no-cache');
+const hallGames = gate || has('--no-hall-check') ? 0 : Math.max(2, Number(flag('--hall-games', 16)) & ~1);
 
 /**
  * Map setups: `vale`, `ring:2v2`, `ring:0,1,0,1`, `ring:ffa4`. A bare id plays the map as it's made: one against
@@ -167,6 +176,8 @@ function specOf(cell, i) {
     const side = (k) => cell.setup.alliances?.[k] ?? k;
     return { ...base, sides: Array.from({ length: cell.setup.seats }, (_, k) => fa[(i + side(k)) % fa.length]), difficulties: Array(cell.setup.seats).fill('normal'), ...(cell.setup.alliances ? { alliances: cell.setup.alliances } : {}) };
   }
+  // the hall check: seed k twice, as drawn and with the halls swapped
+  if (cell.mirror) return { ...sim.pairSpec(i, [cell.a, cell.a], 'normal', null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true, ...off }), seed: (S.seed0 + (i >> 1)) >>> 0, ...(i & 1 ? { swap: true } : {}) };
   if (!cell.setup.alliances) return sim.pairSpec(i, [cell.a, cell.b], 'normal', null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true, ...off });
   return { ...base, sides: cell.setup.alliances.map((al) => ((al + i) % 2 === 0 ? cell.a : cell.b)), difficulties: Array(cell.setup.seats).fill('normal'), alliances: cell.setup.alliances };
 }
@@ -176,8 +187,13 @@ const FIELD = fieldOf(fa);
 const cells = SETUPS.flatMap((setup, k) =>
   setup.kind === 'ffa'
     ? [{ id: setup.id, setup, games: [] }]
-    : (setup.kind === 'mixed' ? pairsOf(fa) : pairsFor(setup, k)).map(([a, b]) => ({ id: `${setup.id}|${a}-${b}`, setup, a, b, games: [] })),
+    : [
+        ...(setup.kind === 'mixed' ? pairsOf(fa) : pairsFor(setup, k)).map(([a, b]) => ({ id: `${setup.id}|${a}-${b}`, setup, a, b, games: [] })),
+        ...(hallGames && setup.kind === 'pair' && !setup.alliances ? fa.map((f) => ({ id: `${setup.id}|${f}-${f}|halls`, setup, a: f, b: f, mirror: true, games: [] })) : []),
+      ],
 );
+/** The hall a game counts for in the hall check: the winner's seat, turned over on a swapped game; else null. */
+const hallOf = (r) => (winOf(r) === null ? null : winSeat(r) ^ (r.index & 1));
 
 const commit = (() => {
   try {
@@ -263,6 +279,13 @@ function tally(cell) {
 
 async function runCell(cell) {
   await carry(cell);
+  if (cell.mirror) {
+    cell.games = await Promise.all(Array.from({ length: hallGames }, (_, i) => game(cell, i)));
+    const h0 = cell.games.filter((r) => hallOf(r) === 0).length,
+      h1 = cell.games.filter((r) => hallOf(r) === 1).length;
+    log(`  ${cell.setup.id.padEnd(10)} ${`${cell.a} mirror`.padEnd(11)} hall 0 ${h0}–${h1} hall 1 · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+    return;
+  }
   for (let i = 0; i < S.maxGames; ) {
     const n = Math.min(S.batch, S.maxGames - i);
     const got = await Promise.all(Array.from({ length: n }, (_, k) => game(cell, i + k)));
@@ -341,7 +364,7 @@ const summary = {
   gate,
   settings: { ...S, fixed: fixed !== null },
   setups: SETUPS.map((setup) => {
-    const mine = cells.filter((c) => c.setup === setup);
+    const mine = cells.filter((c) => c.setup === setup && !c.mirror);
     const games = mine.flatMap((c) => c.games);
     // seats (one against one) or sides of the table (teams): who wins from where
     const slots = setup.alliances ? new Set(setup.alliances).size : setup.seats;
@@ -366,6 +389,17 @@ const summary = {
         return { id: c.id, a: c.a, b: c.b, winsA: a, winsB: b, timeouts: t, played: c.games.length, verdict: c.v.verdict, p: r2(c.v.p), ci95: [r2(c.v.ci95.lo), r2(c.v.ci95.hi)], ci80: [r2(c.v.ci80.lo), r2(c.v.ci80.hi)], length: lengthOf(c.games), carried: c.carried ?? null };
       });
     out.fairness = fairness.find((f) => f.key === fairKey(setup)) ?? null;
+    const mirrors = cells.filter((c) => c.setup === setup && c.mirror);
+    if (mirrors.length) {
+      // the hall check: each people's mirrors, and all of them pooled
+      const line = (gs) => {
+        const d = gs.filter((r) => winOf(r) !== null);
+        const hall = d.filter((r) => hallOf(r) === 0).length,
+          seat = d.filter((r) => winSeat(r) === 0).length;
+        return { n: d.length, hall0: hall, seat0: seat, hall: offShare(hall, d.length, 0.5), seat: offShare(seat, d.length, 0.5) };
+      };
+      out.halls = { all: line(mirrors.flatMap((c) => c.games)), byPeople: Object.fromEntries(mirrors.map((c) => [c.a, line(c.games)])) };
+    }
     return out;
   }),
   games: { played, cached, carried },
@@ -412,6 +446,11 @@ for (const st of summary.setups) {
   if (Object.keys(inc.byPeople).length) say(`  income at ${inc.at.join('/')} real min (gold + aether a minute): ${Object.entries(inc.byPeople).map(([f, x]) => `${f} ${x.map((v) => v ?? '–').join('/')}`).join(' · ')} · spread ${inc.spread.map((v) => (v === null ? '–' : `${Math.round(v * 100)}%`)).join('/')}`);
   if (st.factions) say(`  wins by people: ${st.factions.map((f) => `${f.faction} ${f.wins}/${f.n}${f.off ? ' (off 1/' + st.seats + ')' : ''}`).join(' · ')}`);
   say(`  seats: ${st.seat.map((s) => `${st.alliances ? 'team' : 'seat'} ${s.seat} ${s.wins}/${s.n} [${r2(s.lo)}–${r2(s.hi)}]${s.off ? ' OFF' : ''}`).join(' · ')}`);
+  if (st.halls) {
+    const h = st.halls.all,
+      pct = (x) => `[${Math.round(x.lo * 100)}–${Math.round(x.hi * 100)}%]`;
+    say(`  halls (each people's mirror, every seed on both halls): hall 0 ${h.hall0}/${h.n} ${pct(h.hall)}${h.hall.off ? ' OFF: a rule tied to a compass direction' : ''} · seat 0 ${h.seat0}/${h.n} ${pct(h.seat)}${h.seat.off ? ' OFF: a rule tied to seat order' : ''} · ${Object.entries(st.halls.byPeople).map(([f, x]) => `${f} ${x.hall0}–${x.n - x.hall0}${x.hall.off ? ' OFF' : ''}`).join(' · ')}`);
+  }
   if (st.fairness) say(`  map check (${st.fairness.seats} seats, 10 layouts): ${st.fairness.verdict}${st.fairness.fails.length ? ` · ${st.fairness.fails.join(', ')}` : ''}`);
 }
 for (const ab of summary.ab)

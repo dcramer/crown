@@ -1589,7 +1589,7 @@ export class HUD {
         return;
       }
       if (g.state === 'paused' || g.state === 'won' || g.state === 'lost') return;
-      // the arrows pan the camera, and WASD unless the keys are Classic (./keybinds.ts); no command hotkey uses a camera letter
+      // the arrows pan the camera, and WASD under the WASD preset (./keybinds.ts); no command hotkey uses a camera letter
       if (k.startsWith('Arrow') || (k.length === 1 && cameraLetters().includes(k.toUpperCase()) && !e.ctrlKey && !e.metaKey && !e.altKey)) {
         e.preventDefault();
         g.rig.keys.add(k.toLowerCase());
