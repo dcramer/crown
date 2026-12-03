@@ -62,7 +62,8 @@ function paint(f: Folk, a: Ask): Pix {
   if (side) {
     // the cloak, hanging behind and stirring as she walks
     const sway = walking ? [0, 1, 0, 1][a.i] * 0.7 : 0;
-    part(p, (l) => slab(l, [[X(-0.6), Y(sh + 0.6)], [X(-2), Y(sh)], [X(-3.6 - sway), Y(2)], [X(-1.4 - sway), Y(1.4)], [X(0.4), Y(hip)]], TEAM, 0.62, 0.4));
+    // (wide and lit: a narrow dark strip left a Sentinel without a side in a battle shot)
+    part(p, (l) => slab(l, [[X(0), Y(sh + 0.8)], [X(-2.4), Y(sh + 0.2)], [X(-5 - sway), Y(1.6)], [X(-1.2 - sway), Y(1.2)], [X(0.6), Y(hip)]], TEAM, 0.78, 0.35));
     if (f.weapon === 'bow') weaponSide(p, f, a, st, sh, hy, X, Y, true);
     // the legs: the far one in shade, then the near one; a robe over them for the Talion
     if (!f.robe) {
