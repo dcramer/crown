@@ -2,9 +2,10 @@
  * Measures the art is held to (tools/audit/rolecheck.mjs reports them, tests/art.test.ts holds the bar), over the
  * frames as drawn at 1×:
  *
- *  - roles: can two of a people's units be told apart? Their idle frames are laid at their feet and compared facing
- *    by facing: `sil` is the silhouette's distance (1 − the overlap of the two shapes over their union), `read` also
- *    counts where both are drawn but in colours far apart (CIELAB ΔE over 25), as the eye reads a figure at 1×.
+ *  - roles: can two of a people's units be told apart from every side? Their idle frames are laid at their feet and
+ *    compared facing by facing, judged where they're closest: `sil` is the silhouette's distance (1 − the overlap
+ *    of the two shapes over their union), `read` also counts where both are drawn but in colours far apart (CIELAB
+ *    ΔE over 25), as the eye reads a figure at 1×.
  *  - buildings: the same two distances between a people's buildings as built, stood on their footprints, and their
  *    `shape`: the silhouettes' distance with size taken out.
  *  - motion: does an action move? The share of a figure's pixels that change from frame to frame (`step`, the
@@ -55,53 +56,51 @@ export function strips(d: Drawn): Record<string, { start: number; n: number }> {
   return out;
 }
 
-const F = 192,
-  AX = 96,
-  AY = 160;
-/** A frame laid in a fixed field with its anchor (the feet) at one point: 0 where empty, else its colour | 1<<24. */
-function laid(p: Pix, ax: number, ay: number): Uint32Array {
-  const o = new Uint32Array(F * F);
-  for (let y = 0; y < p.h; y++)
-    for (let x = 0; x < p.w; x++) {
-      const v = p.px[y * p.w + x];
-      const X = AX + x - ax,
-        Y = AY + y - ay;
-      if (v && X >= 0 && Y >= 0 && X < F && Y < F) o[Y * F + X] = (v & 0xffffff) | 0x1000000;
-    }
-  return o;
-}
-
-/** Two drawings laid at their anchors: the silhouette distance and the read distance. */
+/** Two drawings laid at their anchors (the feet): the silhouette distance and the read distance. */
 export function apart(a: Pix, ax: number, ay: number, b: Pix, bx: number, by: number): { sil: number; read: number } {
-  const A = laid(a, ax, ay),
-    B = laid(b, bx, by);
+  const x0 = Math.min(-ax, -bx),
+    x1 = Math.max(a.w - ax, b.w - bx),
+    y0 = Math.min(-ay, -by),
+    y1 = Math.max(a.h - ay, b.h - by);
   let both = 0,
     any = 0,
     far = 0;
-  for (let i = 0; i < A.length; i++) {
-    if (!A[i] && !B[i]) continue;
-    any++;
-    if (A[i] && B[i]) {
-      both++;
-      if (dE(A[i], B[i]) > 25) far++;
+  for (let Y = y0; Y < y1; Y++)
+    for (let X = x0; X < x1; X++) {
+      const xa = X + ax,
+        ya = Y + ay,
+        xb = X + bx,
+        yb = Y + by;
+      const va = xa >= 0 && ya >= 0 && xa < a.w && ya < a.h ? a.px[ya * a.w + xa] : 0;
+      const vb = xb >= 0 && yb >= 0 && xb < b.w && yb < b.h ? b.px[yb * b.w + xb] : 0;
+      if (!va && !vb) continue;
+      any++;
+      if (va && vb) {
+        both++;
+        if (dE(va, vb) > 25) far++;
+      }
     }
-  }
   return any ? { sil: 1 - both / any, read: (any - both + far) / any } : { sil: 0, read: 0 };
 }
 
-/** Two units' idle frames, facing by facing: the mean silhouette and read distances. */
-export function roleDistance(a: Drawn, b: Drawn): { sil: number; read: number } {
+/**
+ * Two units' idle frames, facing by facing: the silhouette and read distances in the facing where they're closest
+ * (`row`), as a player sees a squad from any side. (A mean over the facings let a pair that parted well from the
+ * front hide one that was one figure from behind.)
+ */
+export function roleDistance(a: Drawn, b: Drawn): { sil: number; read: number; row: number } {
   const ia = strips(a).idle?.start ?? 0,
     ib = strips(b).idle?.start ?? 0;
   const rows = Math.min(a.frames.length, b.frames.length);
-  let sil = 0,
-    read = 0;
+  let sil = Infinity,
+    read = Infinity,
+    row = 0;
   for (let r = 0; r < rows; r++) {
     const d = apart(a.frames[r][ia], a.spec.ax, a.spec.ay, b.frames[r][ib], b.spec.ax, b.spec.ay);
-    sil += d.sil;
-    read += d.read;
+    if (d.sil < sil) (sil = d.sil), (row = r);
+    read = Math.min(read, d.read);
   }
-  return { sil: sil / rows, read: read / rows };
+  return { sil, read, row };
 }
 
 /** A drawing's shape whatever its size: its drawn box scaled to 24×24. */
@@ -212,6 +211,40 @@ export const ROSTER: Record<string, string[]> = {
   rime: [...CORE, 'wearer', 'hand', 'hild'],
 };
 
+/**
+ * The looks a unit is drawn in during play where they change its outline (render/Looks.ts unitLook), and the Ages
+ * each is seen in: the Empire's soldiers change kit with the Age (its Archer and Scout Cavalry are never seen in the
+ * first look), and a Ranger or a Paladin fights beside that Age's swordsmen.
+ */
+const LOOKS: Record<string, Record<string, number[]>> = {
+  'crown melee': { '': [0], 1: [1], 2: [2], 3: [3] },
+  'crown ranged': { 1: [0, 1], 2: [2], 3: [3], 4: [2, 3] },
+  'crown cavalry': { 1: [0, 1], 2: [2], 3: [3], 4: [1, 2, 3] },
+};
+const ANY = [0, 1, 2, 3];
+
+/** A people's roster as drawn, every look of every unit, keyed `unit` or `unit:look`. */
+export function drawnRoster(f: string, draw: (f: string, k: string, look: string) => Drawn): Record<string, Drawn> {
+  const out: Record<string, Drawn> = {};
+  for (const k of ROSTER[f])
+    for (const v of Object.keys(LOOKS[`${f} ${k}`] ?? { '': ANY }))
+      try {
+        out[v ? `${k}:${v}` : k] = draw(f, k, v);
+      } catch {
+        // not this people's
+      }
+  return out;
+}
+
+/** Whether two of a roster's keys are told apart in play: two units (not one in two looks) seen in the same Age. */
+export function compared(f: string, a: string, b: string): boolean {
+  const [ka, va = ''] = a.split(':'),
+    [kb, vb = ''] = b.split(':');
+  if (ka === kb) return false;
+  const ages = (k: string, v: string) => LOOKS[`${f} ${k}`]?.[v] ?? ANY;
+  return ages(ka, va).some((x) => ages(kb, vb).includes(x));
+}
+
 /** The bar, tuned by eye on round 7's worst cases (docs/ART-AUDIT.md §20). tools/audit/rolecheck.mjs reads it too. */
 export const BAR = { sil: 0.3, read: 0.45, poses: 3, reach: 0.2, first: 0.15, idle: 0.03, bsil: 0.25, bread: 0.45, bshape: 0.15 };
 
@@ -220,3 +253,24 @@ export const BAR = { sil: 0.3, read: 0.45, poses: 3, reach: 0.2, first: 0.15, id
  * (The Empire's Mining Camp is the shared grey gold crag under its headframe; the hall is thatch and a bell frame.)
  */
 export const PASSED_BY_EYE = new Set(['crown building mineworks ~ hall']);
+
+/**
+ * Round 8's flags under the measure judged from every side and in every look: work open, not passed. Each people's
+ * fixer deletes its own as it fixes them, and the round ends with this empty (tests/art.test.ts lets these through
+ * until then; tools/audit/rolecheck.mjs still flags them).
+ */
+export const OPEN = new Set([
+  'crown worker ~ melee:1', 'crown worker ~ melee:2', 'crown worker ~ ranged:2', 'crown worker ~ ranged:4',
+  'crown worker ~ sapper', 'crown melee:1 ~ ranged:1', 'crown melee:1 ~ caster', 'crown melee:1 ~ longbow',
+  'crown melee:2 ~ ranged:2', 'crown melee:2 ~ ranged:4', 'crown melee:2 ~ caster', 'crown melee:3 ~ ranged:3',
+  'crown melee:3 ~ ranged:4', 'crown melee:3 ~ caster', 'crown melee ~ ranged:1', 'crown melee ~ caster',
+  'crown melee ~ longbow', 'crown ranged:1 ~ sapper', 'crown ranged:1 ~ longbow', 'crown ranged:2 ~ sapper',
+  'crown ranged:2 ~ longbow', 'crown ranged:3 ~ sapper', 'crown ranged:3 ~ longbow', 'crown ranged:4 ~ caster',
+  'crown ranged:4 ~ sapper', 'crown ranged:4 ~ longbow', 'crown caster ~ longbow', 'crown ranged:4 attack reach',
+  'crown cavalry:2 attack reach', 'crown cavalry:3 attack reach', 'crown cavalry:4 attack reach',
+  'horn worker ~ caster', 'horn worker ~ sapper', 'horn worker ~ borrowed', 'horn cavalry ~ siege',
+  'horn sapper ~ borrowed', 'wild melee ~ ranged', 'wild melee ~ caster', 'wild ranged ~ caster',
+  'wild cavalry ~ warden', 'wild cavalry ~ priestess', 'wild caster ~ warden', 'well melee ~ caster',
+  'well siege ~ councillor', 'coin worker ~ ranged', 'coin worker ~ sapper', 'coin melee ~ sapper',
+  'coin ranged ~ lairbreaker'
+]);

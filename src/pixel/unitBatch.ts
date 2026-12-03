@@ -276,6 +276,16 @@ void main() {
   }
   vec4 diffuseColor = vec4(vec3(${UNIT_LIFT.toFixed(2)}), vOpacity) * texel;
   if (vOpacity > 0.7 && vOpacity < 0.79) diffuseColor.a = texel.a;
+  // the fallen fade in place, never by alpha: blended at half, a body left half a unit's flag in the frame's alpha
+  // and the screen grade drew it as a pale pink-beige smear (render/Renderer.ts reads 1 − a as "a unit here").
+  // It sinks toward the ground's dark first, then crumbles away in 2×2 clumps.
+  if (vDead > 0.0) {
+    diffuseColor.a = texel.a;
+    float f = 1.0 - vOpacity;
+    vec2 cl = floor(vMapUv * vec2(textureSize(map, 0)) * 0.5);
+    if (fract(sin(dot(cl, vec2(12.9898, 78.233))) * 43758.5453) < f * 2.0 - 1.0) discard;
+    diffuseColor.rgb *= 1.0 - 0.5 * min(f * 2.0, 1.0);
+  }
   if (diffuseColor.a < 0.5) discard;
   vec2 uvF = vFoot / ${WORLD.toFixed(1)};
   vec2 uvG = vGround / ${WORLD.toFixed(1)};

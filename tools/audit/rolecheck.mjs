@@ -3,9 +3,9 @@
  * Can a people's units be told apart, and do they move? Every people's roster, at 1×, measured with
  * src/pixel/artcheck.ts:
  *
- *  - roles: each pair of a people's units, idle, laid at their feet and compared in every facing. `sil` is the
- *    silhouette distance (1 − overlap / union), `read` adds where both are drawn in colours far apart. A pair is
- *    flagged under the bar (--sil, --read).
+ *  - roles: each pair of a people's units, idle, in every look seen in play (the Empire's Age kits), laid at their
+ *    feet and judged in the facing where they're closest. `sil` is the silhouette distance (1 − overlap / union),
+ *    `read` adds where both are drawn in colours far apart. A pair is flagged under the bar (--sil, --read).
  *  - buildings: each pair of a people's buildings as built, stood on their footprints (--bsil, --bread), and their
  *    shapes with size taken out (--bshape).
  *  - motion: each unit's attack (its distinct poses, at least wind-up, strike and recovery, and the furthest it strays
@@ -53,17 +53,11 @@ const out = await p.evaluate(
     const drawn = {},
       buildings = {};
     for (const f of peoples) {
-      drawn[f] = {};
-      for (const k of ROSTER[f]) {
-        try {
-          drawn[f][k] = S.unitFrames(f, k, 0);
-        } catch {
-          // not this people's
-        }
-      }
+      drawn[f] = A.drawnRoster(f, (f, k, v) => S.unitFrames(f, k, 0, v));
       const ks = Object.keys(drawn[f]);
       for (let i = 0; i < ks.length; i++)
         for (let j = i + 1; j < ks.length; j++) {
+          if (!A.compared(f, ks[i], ks[j])) continue;
           const d = A.roleDistance(drawn[f][ks[i]], drawn[f][ks[j]]);
           const why = [];
           if (d.sil < BAR.sil) why.push(`sil ${d.sil.toFixed(2)}`);
@@ -122,7 +116,7 @@ const out = await p.evaluate(
         };
         const why = [];
         // (a flyer is never drawn idle: it's always on the wing)
-        if (st.idle && UNITS[k].domain !== 'air' && (row.idleReach.v ?? 0) < BAR.idle) why.push(`idle still (${row.idleReach.v})`);
+        if (st.idle && UNITS[k.split(':')[0]].domain !== 'air' && (row.idleReach.v ?? 0) < BAR.idle) why.push(`idle still (${row.idleReach.v})`);
         if (st.attack && row.atkPoses.v < Math.min(BAR.poses, st.attack.n)) why.push(`attack ${row.atkPoses.v} poses (facing ${row.atkPoses.at})`);
         if (st.attack && row.atkReach.v < BAR.reach) why.push(`attack reach ${row.atkReach.v} (facing ${row.atkReach.at})`);
         if (st.die && row.dieFirst.v < BAR.first) why.push(`death starts at rest ${row.dieFirst.v} (facing ${row.dieFirst.at})`);
