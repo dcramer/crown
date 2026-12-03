@@ -128,7 +128,7 @@ export class WellPlan extends Plan {
     const p = this.p;
     const sites = p.buildings.filter((b) => !b.dead && !b.built && b.key !== 'colossus');
     let busiest: Building | null = null;
-    for (const b of p.buildings) if (b.built && !b.dead && b.queue.length > 1 && (!busiest || b.queue.length > busiest.queue.length)) busiest = b;
+    for (const b of p.buildings) if (b.built && !b.dead && b.queue.length > 0 && (!busiest || b.queue.length > busiest.queue.length)) busiest = b;
     if (!sites.length && !busiest) return;
     for (const u of p.units) {
       if (u.dead || !u.isWorker || u.hidden || u.key === 'councillor' || u.order.type !== 'idle') continue;
