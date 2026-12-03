@@ -411,8 +411,9 @@ export class Building extends Entity {
     }
     if (this.expireAt > 0 && g.time > this.expireAt) return this.wither();
     if (!this.built) {
-      // the Thornwild's buildings grow by themselves once planted (faster near trees), and a Drain becomes its building
-      if ((this.faction === 'wild' || this.faction === 'rime') && this.team !== NEUTRAL) {
+      // the Night Elms' buildings grow by themselves once planted (faster near trees), and a Drain becomes its
+      // building; an ancient rooting from a walk takes its own time (Companies.ts)
+      if ((this.faction === 'wild' || this.faction === 'rime') && this.team !== NEUTRAL && !g.companies.settingUp(this)) {
         this.growT -= dt;
         if (this.growT <= 0) {
           this.growT = 3;
@@ -447,6 +448,8 @@ export class Building extends Entity {
       const hpf = this.hp / this.maxHp;
       this.updateDamageLook(hpf);
       if (this.key === 'goldmine' || this.key === 'mineworks') this.updateVeinLook();
+      // a Moonwell's pool dims as its store empties (view only: reads the store, changes nothing)
+      else if (this.key === 'farm' && this.faction === 'wild') this.showStage(g.elms.wellLook(this));
       if (hpf < 0.5 && !this.neutral) {
         const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
         for (let i = 0; i < n; i++) {
@@ -467,7 +470,10 @@ export class Building extends Entity {
    */
   private updateVeinLook() {
     if (this.key === 'mineworks' && !this.built) return;
-    const st = veinLook(this.gold);
+    this.showStage(veinLook(this.gold));
+  }
+
+  private showStage(st: Stage) {
     if (st === this.shownVein) return;
     this.shownVein = st;
     this.sprite.setStage(st);

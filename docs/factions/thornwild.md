@@ -1,14 +1,14 @@
-# The Thornwild (`wild`)
+# The Night Elms (`wild`), once the Thornwild
 
-Owner: the asymmetry session until another session takes it (the balance session owns `src/ai/WildAI.ts` and Thornwild balance). Status: **built and playable**, with the ultimate (Old Rowan Walks) and the homage (Eat a Tree). Numbers live in `src/core/defs.ts`; mechanics in `src/core/Wild.ts` and, for Old Rowan and the Stoneroot's meal, `src/core/Rowan.ts`.
+Owner: the asymmetry session until another session takes it (the AI-design session owns `src/ai/WildAI.ts`). Status: **rebuilt as the Night Elms and playable** (2026-12-02): Whisps, uprooting ancients, Moonwells, Shademeld and Starfell. Numbers live in `src/core/defs.ts` and `ELMS` in `src/core/Elms.ts`; mechanics in `src/core/Wild.ts` (the night, living buildings, roots, Eat a Tree) and `src/core/Elms.ts` (Moonwells, Whisps at the trees, Detonate, Starfell). Uprooting is the Free Companies' pack and unpack (`src/core/Companies.ts`).
 
-> **The woods walk: they hide in the trees, grow their halls, and strike at dusk.**
+> **The old wood walks after dark: they hide in the trees, rest their lights in the branches, and bring the stars down.**
 
-**Play style:** ambush and guerrilla. A living base that grows and heals itself, an army that vanishes into any wood, and the twilight hours.
+**Play style:** ambush and the night. A living base that grows, heals and walks, an army that vanishes into any wood by day and anywhere by night, and an ultimate that rains on a clump.
 
 ## The redesign: the Night Elms, a Warcraft III homage (approved 2026-12-01)
 
-The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Thornwild become **the Night Elms**: the old wood that walks after dark. They keep the Hush, their bargains and their grudges. Until this is built, everything after this section describes the game as it plays today.
+The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Thornwild become **the Night Elms**: the old wood that walks after dark. They keep the Hush, their bargains and their grudges. Built 2026-12-02: "Core mechanics (built)" below is how it plays.
 
 **Core rules**
 1. **Whisps.** Floating lights for workers. They crew Entangled Veins (their mine works) like anyone's crew. A Whisp parked at a tree draws a little aether from it without felling it. A Whisp can **Detonate**, spending itself to drain the aether of foe casters within 2 tiles and send summoned units home.
@@ -61,8 +61,7 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 
 ### Systems (parodied in mechanics and text, by trope and spoof: [PARODY.md](../PARODY.md))
 
-- **Warcraft III's night elves:** hidden in the trees, buildings that heal, ancients that eat trees (Eat a Tree).
-- **StarCraft II's Protoss Mothership:** a cloak field and recall (Old Rowan).
+- **Warcraft III's night elves:** wisps that gather from trees without felling them and detonate, ancients that uproot, walk and eat trees, moon wells, shadowmeld, the priestess's falling stars.
 - **The Zerg:** a base that grows rather than gets built.
 
 ## Lore fit
@@ -76,41 +75,59 @@ They were here first, in every wood, through the Sundering: they don't tell that
 
 ## Core mechanics (built)
 
-**How it's built.** All six peoples share unit and building *keys*, so the tech tree, HUD and AI stay one system. A people's own stats, costs and rosters are overrides merged on top: `FACTION_UNITS`, `FACTION_BUILDINGS`, `unitDef(f, k)` and `buildingDef(f, k)` in `src/core/defs.ts`. Thornwild mechanics live in `src/core/Wild.ts`, their AI in `src/ai/WildAI.ts`, and their art in `src/pixel/wildUnits.ts` and `src/pixel/hero/wild.ts`.
+**How it's built.** All the peoples share unit and building *keys*, so the tech tree, HUD and AI stay one system. A people's own stats, costs and rosters are overrides merged on top (`FACTION_UNITS`, `FACTION_BUILDINGS`, `unitDef`, `buildingDef` in `src/core/defs.ts`). Two keys are their own: `ancient` (an uprooted ancient) and `priestess` (the Priestess of the Gloam).
 
-| Key | Thornwild | Notes |
+| Key | Night Elms | Notes |
 |---|---|---|
-| worker | **Seedtender** | Plants a building and walks away (see below). |
-| melee | **Briarkin** | Quicker than a halberdier (speed 1.55), and a little cheaper (425 gold). |
-| ranged | **Thorn Archer** | Cheaper (350 gold), a little frailer. Becomes the **Glade Stalker** after ranger training. |
-| cavalry | **Elk Rider** | Fast (2.3), armour 3. After **The Wild Hunt** they become **Wild Hunters** and can cast Entangle. |
-| siege | **Stoneroot** | A walking stone-tree: 150 hp, armour 2, range 7, hits for 70. |
-| caster | **Druid** | Spells: **Entangle**, then **Thicket** (spell2) and **Wild Growth** (spell3). |
-| `warden` (new) | **Green Warden** | Hero, trained at the Elder Oak (tier 2). Only one at a time. Casts **Wake the Wood**. |
-| `treant` (new) | **Woken Oak** | Summoned by the Warden: 190 hp, fights for 30 seconds, then sleeps again. |
-| tower | **Briar Ward** | Built with its weapon (no upgrades). Its roots strike and hold a foe in place for 2.2 seconds. |
-| `grove` (new) | **Grove** | Economy (see below). |
-| `thicket` (new) | **Thicket** | A druid's thorn wall, 1×1 tiles, 90 hp each, withers after about 25 seconds. |
+| worker | **Whisp** | Builds (plants and walks on), crews Entangled Veins, rests in trees for aether, can **Detonate**. |
+| melee | **Druid of the Clause** | Quick (1.55), armour 3, 400 gold. |
+| ranged | **Sentinel** | 45 hp, 315 gold. **Glade Stalker** after ranger training. |
+| cavalry | **Hauntress** | Fast (2.3), mail. **Wild Hunters** with Entangle after The Wild Hunt. |
+| siege | **Mountain Gaunt** | 150 hp, armour 2, range 7, hits for 70; can **Eat a Tree**. |
+| caster | **Druid of the Talion** | **Entangle**, then **Thicket** and **Wild Growth**. |
+| air · scout | **Hippogriff · Night Owl** | |
+| `warden` | **Green Warden** | Champion from the Tree of Aches. **Wake the Wood**. |
+| `treant` | **Woken Oak** | Woken by the Warden for 30 s. |
+| `ancient` | **Uprooted Ancient** | A seat, Ancient of Woes, of Lure or of Wynd, or Prosecutor walking: 0.6 speed, its building's health, melee 18+4, fortified, fire does double. Eats a tree. |
+| `priestess` | **Priestess of the Gloam** | Ultimate from the Tree of Grudges: 750 hp, a mounted archer (range 5), 2000 gold + 500 aether, 2 supply, one at a time. **Starfell**. |
+| farm | **Moonwell** | 6 supply and a store (below). |
+| tower | **Ancient Prosecutor** | Built with its weapon; its roots hold a foe for 2.2 s. |
 
 What each mechanic does in the code:
 
-- **A living base.** A Seedtender pays, plants a seed and walks on. The site grows by itself at 0.8× the normal build speed in the open, rising to 1.6× with many trees within three tiles (`growthRate`). The art grows with it: a seed mound, then a half-grown shape, never a scaffold. Once grown, a Thornwild building left alone for six seconds heals 0.6% of its health a second.
-- **Forest walkers.** Thornwild land units path through woods: a third pathfinder, `woodPath`, where a tree tile costs 1.5. Shared flow fields are keyed `wood`. In the trees they move at 70% speed and are **concealed**: enemies can't see, target or auto-acquire them. They are found by detectors, towers in sight range, or any enemy unit within 1.6 tiles. A walker who strikes is revealed for 3 seconds. Your own hidden units draw faintly.
-- **Roots.** The Briar Ward and Entangle root land units (`rootedUntil`): rooted units can't move but can still fight. **Entangle** (70 mana) roots every foe in 1.8 tiles for 4 seconds and deals 10 damage. **Thicket** (80 mana) grows thorn tiles over open ground within about 1.8 tiles, bridges included, but never on a unit; it refunds its mana if there's no room. **Wild Growth** (110 mana) heals allies in the area 9 hp a second for 6 seconds.
-- **Twilight.** At dusk and dawn (`game.phase`), Thornwild units move ×1.2 and see ×1.3. Full day and full night are neutral for them.
-- **The Green Warden.** **Wake the Wood** (100 mana) wakes up to four trees within 4 tiles of the target point as Woken Oaks. With no trees in reach it refunds its mana.
-- **Economy.** **Groves** (450 gold, 2×2) are planted within 5 tiles of a gold vein or mine works (3.8 gold/s), or of ley stones or a ley well (0.28 aether/s), whoever owns the site. They need no crew, and up to two groves can draw on one site. The Thornwild **never claim villages**. Their presence contests a capture, and standing alone at a village a foe holds sets it free (it goes back to neutral). They still raise mine works and ley wells.
+- **Whisps at the trees** (`Elms.whispAether`). Each second, every Whisp standing idle on a tree tile (they walk the woods) draws 0.12 aether for its side; each tree counts once, up to 10 trees a side. The tree is never felled. They crew Entangled Veins like anyone's workers (the veins run dry).
+- **Detonate** (`Elms.detonate`, no aether). The Whisp bursts: every foe unit within 2 tiles with aether loses all of it, and every foe summoned thing (a Woken Oak, the Borrowed Dead) goes home at once. The Whisp dies. On the HUD it takes the spell slot of a selected Whisp (one at a time).
+- **Ancients uproot** (`Companies.pack` and `unpack`, the `pack` and `unpack` commands). The Tree of Strife, Aches and Grudges, the Ancients of Woes, Lure and Wynd and the Ancient Prosecutor can **Uproot** (2 s) into an `ancient` that carries the building, its health, queue and rally. Its work waits while it walks. **Root** sends it to a spot and it stands again in 5 s (it doesn't regrow faster near trees while rooting). A seat on the move levies no tax and gives no supply.
+- **Moonwells** (`Elms.moonwells`). A grown Moonwell gives 6 supply and holds a store of up to 300 (it starts at 100). It gathers 1.2 a second, 2.4 at night. Once a second it gives every own unit within 4 tiles of its edge up to 10 health and 5 aether, paid point for point from the store.
+- **The night is theirs.** No night sight penalty (`nightEyed`). **Shademeld** (`shademeld`): after dark, a Night Elm on the ground (not an ancient) that has stood still 1.5 s is concealed anywhere, as under the trees: found by detectors, by towers in sight, or by a foe within 1.6 tiles; a blow reveals it for 3 s, and moving ends it.
+- **Woods cover** (built, kept). Land units path through woods (`woodPath`, a tree tile costs 1.5), move at 70% in them and are concealed under the trees.
+- **Living buildings** (built, kept). A planted building grows by itself at 0.8× (to 1.6× with trees within three tiles) and mends 0.6% a second once left alone for 6 s.
+- **Roots, Thicket, Wild Growth, Wake the Wood, Eat a Tree** (built, kept): as before; Eat a Tree (60 aether) fells the nearest tree within 1.5 tiles and mends 40%.
+- **Starfell** (`Elms.starfell`, 150 aether). Every side is told and sees the ground around her; the sky darkens over 2 s for everyone (`Elms.dark`, read by the night grade). Then every 1.5 s, for up to 25 s, every foe unit within 7 tiles of her takes 45. She can't move meanwhile (held as if stunned, and she doesn't shoot); an order to move ends it, and so does 150 damage taken since it began.
+- **Dropped:** groves, the twilight bonus, Old Rowan with his cloak field and Gather to the Glade.
 
-**The AI** (`WildPlan`):
-- Plants groves beside its own works and wells and beside free sites near home.
-- Rallies new troops in a deep wood between home and the enemy.
-- Strikes outnumbered: a wave goes at 0.62× the foe's army (0.54× at dusk or dawn), where the other peoples wait for 0.75×. Without that, the Thornwild never attacked.
-- Times waves to twilight: a wave that is ready close to dusk or dawn waits for it, and one that is three-quarters ready at twilight goes anyway.
-- Raises the Green Warden early and has her wake trees in fights.
-- Has druids entangle clumps (or cavalry and siege), mend hurt knots with Wild Growth, and grow thickets across a column closing on the hall.
-- Frees foe-held villages instead of claiming neutral ones.
+**The AI** (`WildPlan`, minimal hooks for the AI-design session):
+- Rests a few Whisps (two, one more every five minutes, up to ten) in trees within 13 tiles of the hall, training a spare Whisp for it once the army is going.
+- Waits in a deep wood between the homes; strikes outnumbered (0.62× the foe), at 0.47× after dark, and holds a wave that is ready within 80 s of nightfall.
+- A rush at home (four or more foe soldiers within 16 tiles of the seat): uproots the Ancient of Woes or a Prosecutor near the seat, up to two walking, to fight there; roots them again once it's gone. A hurt ancient eats a tree.
+- Trains the Priestess at the Tree of Grudges and calls Starfell on six or more foes in reach.
+- Raises the Green Warden; druids entangle, mend and wall off as before.
 
-**Balance log.** Early runs used `?sim=6`; from the second table on, `tools/balance.mjs`, 24 fixed-seed games, normal, max 60 minutes. A 24-game set swings about ±2.5 wins on noise alone.
+**Measured.** Rules tests in `tests/elms.test.ts`; the determinism check's "Night Elms ambush at night" plays Shademeld, a Moonwell, Whisps, Detonate, an uproot and root, Starfell and Eat a Tree, watched from either side. Usage counters for the AI gate: `whisps.aether` and `starfell.called` (`src/core/usage.ts`).
+
+**Baseline, not yet balanced** (the user's call: no balancing until every people is rebuilt). `tools/matrix.mjs`, 24 games a cell at build 3c052cab86b4 (after the Rimeswarm merge, before the Council and Empire), wild's wins first:
+
+| | Vale | Winterfold | Marches | Waste | Crowned Ring |
+|---|---|---|---|---|---|
+| crown | 13–10 | 9–11 | 19–5 | 11–12 | |
+| horn | 9–9 | 6–16 | 15–3 | | |
+| well | | | | | 1–21 |
+| rime | 7–16 | 13–9 | | | 3–17 |
+| coin | 6–15 | 8–12 | | | 4–15 |
+
+(The run stopped part-way; before the merge the Vale, the Marches and the Waste had well at 23–1, 22–2 and 23–1.) The Wellwrought outlast them: in long games (50 to 70 minutes) the Night Elms field the larger army and still lose. The first thing to try when balancing opens is income. With the Entangled Vein at five Whisps drawing 5 gold each, against four drawing 4, the Vale went from 1–23 to 17–7 against well, 21–3 against coin and 24–0 against horn: too much, so the answer is a smaller step.
+
+**Balance log (the Thornwild).** Kept for history: early runs used `?sim=6`, then `tools/balance.mjs`, 24 fixed-seed games, normal, max 60 minutes.
 
 | Step (6-game sims) | Lionguard–Thornwild | Tuskborn–Thornwild |
 |---|---|---|
@@ -128,36 +145,33 @@ What each mechanic does in the code:
 
 Note: the loser always shows tier 1 at the end of a run. That's because its keep or castle is razed by then, not because it never teched.
 
-## Ultimate (built): Old Rowan Walks (StarCraft II Mothership)
+## Ultimate (built): the Priestess of the Gloam, Starfell (Warcraft III's priestess)
 
-Old Rowan of the Low Brake, the heartwood druid who speaks once a season, uproots, and his glade walks with him. Called at the Mother Tree; 2000 gold + 500 aether, 2 supply. One at a time (`rowan`, Plate/Blade).
-- 1600 hp, armour 5, speed 0.7. Root slams (30, splash 1.2).
-- **Cloak field:** twice a second, every Thornwild soldier within 4 tiles of him is marked as under his glade (`gladeUntil`), so `Unit.inWoods` holds and it is concealed anywhere, under the forest's rules. He walks the open ground himself (not a forest walker), so he is never hidden.
-- **Gather to the Glade** (`recall`, 120 aether, about once every two minutes): every Thornwild soldier within 6 tiles of the mark sinks into the ground and rises in rings around Rowan 3 s later, on open land; refunds if none of his are there.
-- **Counter:** Rowan is never hidden and takes double damage from fire (the shared fire tag, `src/core/fire.ts`). One Ornithopter or Skull Balloon over the field shows everything under it.
+She rides out of the Tree of Grudges on a pale great-cat when the wood has run out of patience. Starfell is described above. **Counter:** rush her while she channels (150 damage breaks it), or get more than seven tiles off: a side that sees the sky darken has two seconds to pull back.
 
-AI (`RowanPlan` in `src/ai/ChampionAI.ts`): calls him at the Mother Tree; facing foes it has seen, he gathers a far-off band of six or more. Art: art-audit's walking rowan (monsters.ts).
+## Homage (built): Eat a Tree and the walking ancients (Warcraft III ancients)
 
-## Homage (built): Eat a Tree (Warcraft III ancients)
-
-A Stoneroot casts **Feed on the Wood** (`eattree`, 60 of its 100 aether): it eats the nearest tree within 1.5 tiles (`Game.fellTree`) and mends 40% of its health. The tree is gone for good, so feeding thins the woods they hide in. The AI feeds a Stoneroot below half its health that stands by a tree.
+A Mountain Gaunt or an uprooted ancient casts **Eat a Tree** (`eattree`, 60 aether): it eats the nearest tree within 1.5 tiles (`Game.fellTree`) and mends 40% of its health. The tree is gone for good, so feeding thins the woods they hide in.
 
 ## Counters and weaknesses
 
-- **Detectors:** towers, Ornithopters and Skull Balloons see into the woods.
-- **Open ground** strips their main trick, and a wide clearing is a wall to them.
-- **Fire** hurts Old Rowan double.
-- **Full day and full night** are neutral for them: the Lionguard's day and the Tuskborn's night are both bad hours to start a fight.
+- **Detectors:** towers, Ornithopters and Skull Balloons see into the woods and through Shademeld.
+- **Push by day:** Shademeld needs the dark; by day only the woods hide them.
+- **Open ground** strips the woods' cover, and a wide clearing is a wall to them.
+- **Fire:** an uprooted ancient takes double.
+- **Kill Whisps in the woods:** they are the aether.
+- **Rush the Priestess** while she channels.
 
 ## Look and sound
 
 - **Palette:** moss-green team colour, lichen accent, bark, berry-red and pale ash.
-- **Silhouettes:** rounded and organic. Hoods, antlers, straw hats on the Seedtenders, and buildings that are trees (never scaffolds).
+- **Silhouettes:** rounded and organic. Hoods and antlers, Whisps as soft lights, the Priestess on a pale great-cat, and buildings that are trees (never scaffolds) and walk.
 - **Voice:** soft, unhurried, a little too calm ("The wood listens." "As the root grows."). See [lore/THORNWILD.md](../lore/THORNWILD.md#how-they-sound).
 
 ## Open questions
 
 - Art is owned by the art session. Shipyard-line buildings still borrow Tuskborn art.
 - The menu's key art shows only two peoples.
-- No recorded Thornwild voice clips.
+- No recorded Night Elm voice clips.
+- The Gnash and the Rimeswarm are being rebuilt alongside; the Night Elms' matrix numbers are against today's other peoples.
 - Balance rests on small samples. Long games (timeouts at 50 minutes) hide the result of most Lionguard–Thornwild games.

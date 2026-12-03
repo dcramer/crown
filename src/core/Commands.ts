@@ -53,7 +53,7 @@ export type Command =
   | { k: 'release'; b: number }
   /** A Wellwrought Cistern refines gold into aether (src/core/Well.ts), or stops. */
   | { k: 'refine'; b: number; on: 0 | 1 }
-  /** Free Companies: pack a building into a camp wagon, or set a wagon up at (tx,tz) (Companies.ts). */
+  /** Free Companies: pack a building into a camp wagon, or set a wagon up at (tx,tz); a Night Elm ancient uproots and roots (Companies.ts). */
   | { k: 'pack'; b: number }
   /** Free Companies: Captain Nell learns a skill on offer; the Second Bridge Company is called in toward (x,z). */
   | { k: 'skill'; s: Skill }
@@ -296,7 +296,7 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return b ? g.companies.pack(b) : null;
     }
     case 'unpack': {
-      const w = units(c.u).find((u) => u.key === 'camp');
+      const w = units(c.u).find((u) => g.companies.cargo(u));
       return w ? g.companies.unpack(w, c.tx, c.tz) : null;
     }
     case 'callHand': {

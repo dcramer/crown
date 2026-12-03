@@ -12,7 +12,7 @@ import { Pix as PixC } from './Pix';
 import type { Pix } from './Pix';
 
 const ALL_UNITS: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'critter', 'wagon', 'pedlar', 'troll', 'warg'];
-const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'goldmine', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'grove', 'thicket', 'pumphouse', 'watchfire', 'mendinghouse'];
+const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'goldmine', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'thicket', 'pumphouse', 'watchfire', 'mendinghouse'];
 
 /**
  * Debug sheet of painted sprites on grass.
@@ -103,7 +103,7 @@ export function pixelPreview(container: HTMLElement) {
         if (f === 'horn' && k === 'goldmine') continue;
         // the Thornwild never raise the stone tower upgrades: no borrowed art in their row
         if (f === 'wild' && (k === 'guardtower' || k === 'cannontower')) continue;
-        for (const st of q.has('stages') ? BUILDING_STAGES(k) : (['built'] as const)) {
+        for (const st of q.has('stages') ? BUILDING_STAGES(k, f) : (['built'] as const)) {
           const c = paintMW(f, k, st, team, k === 'wall' ? 10 : 0).pix.toCanvas(team, scale);
           c.title = k;
           r.appendChild(c);

@@ -8,13 +8,12 @@ import { N, TILE, tc, toTile } from '../world/GameMap';
 import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
-import { twilight } from '../core/Wild';
+import { nightEyed, shademeld } from '../core/Wild';
 import { wonderLaid } from '../core/Wonder';
 import { flows } from '../core/Flow';
 import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick } from '../core/Lionguard';
 import { ROUT, dayBlind, drummed, nightCloaked, nightFury, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { isFire } from '../core/fire';
-import { rowanTick } from '../core/Rowan';
 import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
@@ -118,8 +117,6 @@ export class Unit extends Entity {
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
   rootedUntil = -1;
-  /** Under Old Rowan's walking glade until this time: as hidden as under the trees (Rowan.ts). */
-  gladeUntil = -1;
   /** A Chapel Friar's hymn: the foe sung at, and since when (Lionguard.ts). */
   hymnOn: Unit | null = null;
   hymnFrom = -1;
@@ -147,7 +144,8 @@ export class Unit extends Entity {
   /** Free Companies' shares: kills, the rank they've earned, and when a powder cart last stopped (Companies.ts). */
   kills = 0;
   rank = 0;
-  private stillAt = 0;
+  /** Last time it moved: a powder cart unlimbers, a Night Elm melds into the shade (Wild.ts). */
+  stillAt = 0;
   readonly bornAt: number;
 
   constructor(game: Game, key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0) {
@@ -185,22 +183,21 @@ export class Unit extends Entity {
     return this.stats.armor + (this.rank ? this.game.companies.rankArmor(this) : 0);
   }
   get sight() {
-    const s = this.stats.sight - dayBlind(this);
-    return this.faction === 'wild' && this.team !== NEUTRAL && twilight(this.game) ? s * 1.3 : s;
+    return this.stats.sight - dayBlind(this);
   }
-  /** Sight after the night takes its share: Lionguard lanterns keep more of it, Tuskborn eyes all of it. */
+  /** Sight after the night takes its share: Lionguard lanterns keep more of it, Tuskborn and Night Elm eyes all of it. */
   get seeing() {
     const g = this.game;
-    const m = this.team === NEUTRAL ? g.sightMul : this.faction === 'horn' ? 1 : g.sightMul;
+    const m = this.team === NEUTRAL ? g.sightMul : this.faction === 'horn' || nightEyed(this) ? 1 : g.sightMul;
     return this.sight * m;
   }
   /** In the woods (Thornwild), unseen until it attacks or a foe comes close. */
   get inWoods() {
-    return this.woods && (this.gladeUntil > this.game.time || this.game.map.hasTree(toTile(this.pos.x), toTile(this.pos.z)));
+    return this.woods && this.game.map.hasTree(toTile(this.pos.x), toTile(this.pos.z));
   }
-  /** Unseen until it attacks or a foe comes close: a forest walker under the trees, or a Tuskborn in the dark. */
+  /** Unseen until it attacks or a foe comes close: a forest walker under the trees, a Tuskborn in the dark, a Night Elm in Shademeld. */
   get concealed() {
-    return !this.dead && !this.hidden && this.game.time > this.revealUntil && (this.inWoods || this.burrowed || nightCloaked(this));
+    return !this.dead && !this.hidden && this.game.time > this.revealUntil && (this.inWoods || this.burrowed || nightCloaked(this) || shademeld(this));
   }
   get rooted() {
     return this.rootedUntil > this.game.time;
@@ -430,8 +427,8 @@ export class Unit extends Entity {
   override damage(amount: number, from: Entity | null) {
     // the Pedlar's wagon is nobody's to hurt: no blow aims at it (Game.targetable), and no blast or lance takes it either
     if (this.key === 'pedlar') return;
-    // Old Rowan is a walking wood: fire takes him twice as fast
-    if (this.key === 'rowan' && isFire()) amount *= 2;
+    // an uprooted ancient is a walking wood: fire takes it twice as fast
+    if (this.key === 'ancient' && isFire()) amount *= 2;
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
     if (this.key === 'tusker' && !this.dead && isFire()) panic(this);
     if (from && from.faction === 'horn' && !this.dead && this.hp < this.maxHp * ROUT.below) routCheck(this, from);
@@ -517,7 +514,6 @@ export class Unit extends Entity {
     else if (this.key === 'colossus') colossusTick(this, dt);
     // (the Empire's Monks sing the Friar's hymn)
     else if (this.key === 'friar' || (this.key === 'caster' && this.faction === 'crown')) hymnTick(this);
-    else if (this.key === 'rowan') rowanTick(this, dt);
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
 
     switch (this.order.type) {
@@ -1103,8 +1099,8 @@ export class Unit extends Entity {
   private move(dt: number) {
     const g = this.game;
     let want = 0;
-    // Thornwild: quicker at dusk and dawn, slowed pushing through woods; roots hold anyone fast
-    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * (this.faction === 'wild' && this.team !== NEUTRAL && twilight(g) ? 1.2 : 1) * g.companies.slow(this) * g.rime.moveMul(this) * (this.faction === 'well' ? overcharge(g) : 1) * TILE;
+    // forest walkers are slowed pushing through woods; roots hold anyone fast
+    const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * g.companies.slow(this) * g.rime.moveMul(this) * (this.faction === 'well' ? overcharge(g) : 1) * TILE;
     if (this.moving) {
       this.stillAt = g.time;
       const wp = this.path[this.pathIdx];

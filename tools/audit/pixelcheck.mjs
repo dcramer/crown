@@ -18,7 +18,7 @@ await p.waitForFunction(() => document.querySelectorAll('#app canvas').length > 
 const report = await p.evaluate(async () => {
   const { unitFrames, buildingFrames } = await import('/src/pixel/sprites.ts');
   const units = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'critter', 'wagon', 'troll', 'warg', 'warden', 'treant'];
-  const blds = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'goldmine', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'bridge', 'grove', 'thicket'];
+  const blds = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'goldmine', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'bridge', 'thicket'];
   const out = [];
   // the top and sides; the bottom only for the lying dead (a standing figure's feet are on its frame's floor)
   // (the sealing ink, mw.ts sealed(), is the intended close of a cut; any other colour there is art cut flat)

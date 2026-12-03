@@ -11,7 +11,7 @@ import { Pix, hash2 } from './Pix';
 import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
 import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
-import { WILD_HERO, halfGrown, seedMound } from './hero/wild';
+import { WILD_HERO, halfGrown, moonwellAt, seedMound } from './hero/wild';
 import { copingWall, sluiceWorksVein } from './hero/well';
 import { RIME_HERO, halfRaised, rimeSite } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
@@ -19,9 +19,14 @@ import { framed, siteSprite } from './hero/construction';
 import { goldMineVein } from './hero/neutral';
 import { mineWorksVein } from './hero/sites';
 
-/** `thin` and `spent` are a gold vein's: running low, and worked out (a mine and its works). */
-export type Stage = 'site' | 'frame' | 'built' | 'thin' | 'spent';
-export function BUILDING_STAGES(k: BuildingKey): Stage[] {
+/**
+ * `thin` and `spent` are a gold vein's: running low, and worked out (a mine and its works). `wane`, `low`
+ * and `dry` are a Moonwell's pool dimming as its store empties (Elms.ts `wellLook`).
+ */
+export type Stage = 'site' | 'frame' | 'built' | 'thin' | 'spent' | 'wane' | 'low' | 'dry';
+const WELL_STAGES: Stage[] = ['built', 'wane', 'low', 'dry'];
+export function BUILDING_STAGES(k: BuildingKey, f?: Faction): Stage[] {
+  if (k === 'farm' && f === 'wild') return ['site', 'frame', ...WELL_STAGES];
   if (k === 'goldmine') return ['built', 'thin', 'spent'];
   if (k === 'mineworks') return ['site', 'frame', 'built', 'thin', 'spent'];
   return ['site', 'frame', 'built'];
@@ -127,6 +132,7 @@ export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, 
     const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(f === 'well' ? sluiceWorksVein(stage) : mineWorksVein(stage), team);
     return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };
   }
+  if (stage === 'wane' || stage === 'low' || stage === 'dry') return { pix: teamed(moonwellAt(WELL_STAGES.indexOf(stage)), team), top: MW_TOP(f, k) };
   const r = paintRaw(f, k, stage === 'thin' || stage === 'spent' ? 'built' : stage, team, links);
   // the Thornwild's living buildings are drawn weathered already
   if ((f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && COIN_HERO[k])) return r;

@@ -5,12 +5,11 @@ import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
-import { awaken, entangle, growThicket } from './Wild';
+import { awaken, eatTree, entangle, growThicket } from './Wild';
 import { callStorm, siphon, sluice, undertow, ward } from './Well';
 import { BREACH, breachTarget, startHymn } from './Lionguard';
 import { bloodDrum, kesksLoan } from './Tuskborn';
 import { burning } from './fire';
-import { eatTree, recall } from './Rowan';
 import { rand } from './util';
 import { srand } from './rng';
 import { datan2, dcos, dhypot, dsin } from './dmath';
@@ -253,11 +252,11 @@ export class Combat {
         this.areas.push({ kind: 'charge', target: b, x: caster.pos.x, z: caster.pos.z, r: 0, waves: 1, interval: BREACH.fuse, t: BREACH.fuse, dmg: BREACH.damage, team: caster.team, source: caster });
         break;
       }
-      case 'recall':
-        if (!recall(caster, x, z, sp.radius! * TILE)) {
-          caster.mana += g.manaCost(sp.mana);
-          g.notify(caster.team as 0 | 1, 'None of ours there to gather', 'warn');
-        }
+      case 'starfell':
+        if (!g.elms.starfell(caster)) caster.mana += g.manaCost(sp.mana);
+        break;
+      case 'detonate':
+        g.elms.detonate(caster, sp.radius! * TILE);
         break;
       case 'eattree':
         if (!eatTree(caster, x, z, sp.radius! * TILE)) {

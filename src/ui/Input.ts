@@ -295,7 +295,7 @@ export class Input {
     }
     if (this.mode && this.active) {
       // a wall goes down on release, so a drag first lays a line of them (a camp wagon unpacks on the click)
-      if (this.mode.kind === 'build' && this.mode.key === LINE && !this.ownUnits().some((u) => u.key === 'camp')) {
+      if (this.mode.kind === 'build' && this.mode.key === LINE && !this.ownUnits().some((u) => u.key === 'camp' || u.key === 'ancient')) {
         this.lineFrom = { tx: this.placeTx, tz: this.placeTz };
         return;
       }
@@ -811,8 +811,8 @@ export class Input {
     if (m?.kind !== 'build') return;
     const p = g.players[this.local];
     const def = buildingDef(p.faction, m.key);
-    // a Free Company's camp wagon sets up where it is sent (Companies.ts)
-    const wagon = this.ownUnits().find((u) => u.key === 'camp');
+    // a Free Company's camp wagon sets up, and a Night Elm ancient roots, where it is sent (Companies.ts)
+    const wagon = this.ownUnits().find((u) => u.key === 'camp' || u.key === 'ancient');
     if (wagon) {
       const err = g.issue({ k: 'unpack', u: [wagon.id], tx: this.placeTx, tz: this.placeTz });
       if (err) g.notify(this.local, err, 'warn');

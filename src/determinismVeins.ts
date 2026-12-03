@@ -1,8 +1,7 @@
 /**
  * The determinism check's staged game for veins running dry (src/core/Veins.ts): each side's home works holds
  * little, so both run dry within the first minute. The Lionguard have a second works for the crew to walk to.
- * A Thornwild grove drinks from the same vein as the Thornwild works. Then the Lionguard's second works is razed
- * mid-draw, and its vein comes back holding what was left. Played once as each side.
+ * Then the Lionguard's second works is razed mid-draw, and its vein comes back holding what was left. Played once as each side.
  */
 import type { Game } from './core/Game';
 import { orderCmd } from './core/Commands';
@@ -26,13 +25,6 @@ export const veinStage = {
       w.finish();
       w.hp = w.maxHp;
     }
-    // a grove beside the Thornwild works
-    const home = worksOf(g, 1)[0];
-    if (!home) return;
-    for (let r = 3; r < 8; r++)
-      for (let dz = -r; dz <= r; dz++)
-        for (const dx of [-r, r])
-          if (g.canPlace(1, 'grove', home.tx + dx, home.tz + dz)) return void g.spawnBuilding('grove', 1, 'wild', home.tx + dx, home.tz + dz, true);
   },
   drive(g: Game) {
     // every idle worker goes to staff its side's nearest works

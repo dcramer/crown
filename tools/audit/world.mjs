@@ -175,7 +175,7 @@ async function views(p) {
 const BUILD = {
   crown: ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'tower', 'guardtower', 'cannontower', 'wardstone', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'],
   horn: ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'tower', 'guardtower', 'cannontower', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall'],
-  wild: ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'tower', 'grove', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall', 'thicket'],
+  wild: ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'tower', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'wall', 'thicket'],
   well: ['hall', 'keep', 'castle', 'conduit', 'barracks', 'mill', 'smith', 'tower', 'stables', 'arcane', 'aviary', 'workshop', 'wall'],
   rime: ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'tower', 'stables', 'arcane', 'aviary', 'workshop', 'wall'],
   coin: ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'tower', 'stables', 'arcane', 'aviary', 'workshop'],

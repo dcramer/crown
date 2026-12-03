@@ -7,6 +7,7 @@
 import type { Game } from './core/Game';
 import { isSeat } from './core/defs';
 import type { Unit } from './entities/Unit';
+import { toTile } from './world/GameMap';
 
 export interface IdleReport {
   /** Mean idle workers per sample, while there was work for them (a crew place free, a site to claim). */
@@ -65,10 +66,12 @@ export interface Minute {
 }
 
 /** The ultimates (a champion is any other hero). */
-const ULTIMATES = new Set(['tusker', 'colossus', 'rowan', 'hand']);
+const ULTIMATES = new Set(['tusker', 'colossus', 'priestess', 'hand']);
 
 /** Units that aren't soldiers for this report: workers, wagons, critters, summons. */
-const NOT_SOLDIER = new Set(['wagon', 'critter', 'treant', 'borrowed', 'hand', 'scout']);
+const NOT_SOLDIER = new Set(['wagon', 'critter', 'treant', 'borrowed', 'hand', 'scout', 'ancient']);
+/** A worker standing idle, not counting a Night Elm Whisp resting in a tree: that is its aether (Elms.ts). */
+const idleHand = (u: Unit) => !u.hidden && u.order.type === 'idle' && !(u.faction === 'wild' && u.game.map.hasTree(toTile(u.pos.x), toTile(u.pos.z)));
 export const soldier = (u: Unit) => !u.dead && !u.isWorker && !NOT_SOLDIER.has(u.key);
 
 export class IdleSampler {
@@ -176,7 +179,7 @@ export class IdleSampler {
         if (u.dead) continue;
         if (u.isWorker) {
           // (idle with nothing left to work, the veins and stones all spent or taken, is counted apart)
-          if (!u.hidden && u.order.type === 'idle') {
+          if (idleHand(u)) {
             if (ai?.econ.workFor() ?? true) s.workers++;
             else s.workersSpent++;
           }
@@ -230,7 +233,7 @@ export class IdleSampler {
       if (u.dead) continue;
       if (u.isWorker) {
         workers++;
-        if (!u.hidden && u.order.type === 'idle') workersIdle++;
+        if (idleHand(u)) workersIdle++;
         continue;
       }
       if (!soldier(u) || u.hidden) continue;
