@@ -238,7 +238,8 @@ export class Unit extends Entity {
     if (this.key === 'councillor') return ['sluice', 'callstorm'];
     if (this.key === 'captain') return this.game.companies.nell.spells(this);
     if (this.def.spells) return this.def.spells;
-    if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
+    const rider = RIDER_SPELL[this.faction];
+    if (this.maxMana && this.key === 'cavalry' && rider) return [rider];
     return [];
   }
 
@@ -786,6 +787,8 @@ export class Unit extends Entity {
     const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1) * drummed(this);
     const pen = this.def.pierceArmor ?? 0;
     this.cooldown = this.def.cooldown / g.companies.haste(this);
+    // a pinned man is flat on the ground: he doesn't fire till the suppression lifts (Company.ts)
+    if (g.companies.company.pinned(this)) return;
     // a foe Captain Nell fought dirty misses its next blow
     if (g.companies.nell.misses(this)) return;
     this.revealUntil = g.time + 3;

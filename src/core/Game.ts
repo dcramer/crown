@@ -454,10 +454,10 @@ export class Game {
         g += drawGold(this, b, bg, step);
       }
       g += tax;
-      // the Company of Zeroes are paid by their stakes that link home (Company.ts)
+      // the Company of Zeroes are paid by their stakes that link home (Company.ts); staked ley floods in a storm too
       const st = this.companies.company.income(p.team, step);
       g += st.gold;
-      a += st.oil;
+      a += st.oil * ley;
       // the Rimebound draw a trickle of aether from the sky thinning over their rime
       a += this.rime.trickle(p.team);
       // an Empire's housed relics

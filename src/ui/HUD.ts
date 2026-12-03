@@ -1074,7 +1074,7 @@ export class HUD {
       if (e.key === 'hogvester' && own) side += `<div class="carry">Bitterium aboard <b>${Math.floor(g.gnash.load(e))} / ${GNASH.hog.load}</b> <i>${RES_ICON.gold}</i></div>`;
       if (e.key === 'pedlar') extra += pedlarSide(g);
       // a Free Company soldier's rank; the captain's level and what she carries
-      if (e.rank) side += `<div class="buff">${RANKS[e.rank].name} rank${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
+      if (e.rank) side += `<div class="buff">${RANKS[e.rank].name}${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
       const held = g.items.of(e);
       if (held.length) side += `<div class="carry">${held.map((k) => ITEMS[k].name).join(' · ')}</div>`;
       if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
@@ -1340,10 +1340,7 @@ export class HUD {
 
   /** Whose health bars to draw this frame: one set, cleared each frame. */
   private barSet = new Set<Entity>();
-  /**
-   * Free Companies ranks over every ranked sellsword in view: little coin stamps, not chevrons, since
-   * their ranks are counted in shares of the take. One coin per rank, struck in that rank's metal.
-   */
+  /** The Company's chevrons over every veteran in view (one to three), and the captain's gold coin. */
   private drawRanks(ctx: CanvasRenderingContext2D, p: THREE.Vector3) {
     const g = this.game;
     const f = g.rig.focus,
@@ -1354,12 +1351,8 @@ export class HUD {
       p.set(l.ring.position.x, l.ring.position.y + l.ring.scale.y, l.ring.position.z);
       const s = this.input.toScreen(p);
       if (s.behind || s.x < -40 || s.y < -20 || s.x > window.innerWidth + 40 || s.y > window.innerHeight + 20) continue;
-      const coin = rankCoin(e.rank);
-      const n = e.rank,
-        step = coin.width + 1;
-      const x0 = Math.round(s.x - (n * step - 1) / 2),
-        y0 = Math.round(s.y - 6 - coin.height);
-      for (let i = 0; i < n; i++) ctx.drawImage(coin, x0 + i * step, y0);
+      const mark = rankMark(e.rank);
+      ctx.drawImage(mark, Math.round(s.x - mark.width / 2), Math.round(s.y - 6 - mark.height));
     }
   }
 
@@ -1948,11 +1941,22 @@ function stat(glyphName: string, label: string, v: string | number) {
   return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
 }
 
-/** A 9×9 coin stamp per rank (Iron, Bronze, Silver, Gold): an ink rim, the metal with a lit edge, a dot struck in the middle. */
+/** Chevrons per rank, and above them the captain's 9×9 gold coin: an ink rim, the metal with a lit edge, a dot struck in the middle. */
 const COINS: HTMLCanvasElement[] = [];
-function rankCoin(rank: number) {
+/** Stacked ochre chevrons for one to three, the captain's gold coin above that. */
+function rankMark(rank: number) {
   if (COINS[rank]) return COINS[rank];
-  const metal = [0, 0x8a8a84, 0xa0703c, 0xb8b8b2, 0xc8a048][rank] ?? 0xc8a048;
+  if (rank < 4) {
+    const p = new Pix(9, rank * 3 + 1);
+    for (let i = 0; i < rank; i++)
+      for (let x = 0; x < 9; x++) {
+        const y = i * 3 + Math.min(2, Math.abs(x - 4) >> 1);
+        p.set(x, y, 0x1a1008);
+        p.set(x, y + 1, x < 4 ? 0xe8b45a : 0xc8802a);
+      }
+    return (COINS[rank] = p.toCanvas());
+  }
+  const metal = 0xc8a048;
   const p = new Pix(9, 9);
   p.ellipse(4.5, 4.5, 4.5, 4.5, 0x0c0a08);
   p.ellipse(4.5, 4.5, 3.5, 3.5, metal);
@@ -2009,7 +2013,7 @@ export function researchGlyph(k: ResearchKey, f: Faction) {
   if (k.startsWith('ranged')) return 'ranged';
   if (k === 'ranger') return 'ranger';
   if (k.startsWith('siege')) return 'siege';
-  if (k === 'paladin') return RIDER_SPELL[f];
+  if (k === 'paladin') return RIDER_SPELL[f] ?? 'skill';
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
 

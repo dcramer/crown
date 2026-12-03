@@ -54,7 +54,9 @@ export class CompaniesPlan extends Plan {
     if (b.key !== 'barracks') return out;
     for (const o of out) if (o[0] === 'cavalry') o[1] = rich ? 5 : 3;
     if (rich && p.has('smith') && !out.some((o) => o[0] === 'siege')) out.push(['siege', 2]);
-    for (const o of out) if (o[0] === 'ranged') o[1] = 3;
+    // (the Triflemen's handguns are the line, as riflemen are; the Arbalest Team is for armour)
+    for (const o of out) if (o[0] === 'melee') o[1] = 5;
+    for (const o of out) if (o[0] === 'ranged') o[1] = 2;
     if (p.has('mill')) out.push(['ribald', 2]);
     if (p.meets(unitDef(p.faction, 'lairbreaker').requires) && this.count('lairbreaker') < 3 + this.count('troll')) out.push(['lairbreaker', 2]);
     if (p.researched.has('brood')) out.push(['warg', 1], ['troll', 1]);
@@ -245,7 +247,8 @@ export class CompaniesPlan extends Plan {
       if (sq.team !== p.team || this.duty.has(sq.id) || this.refit.has(sq.id)) continue;
       const pikes = sq.key === 'worker';
       if (!(pikes ? sq.men.some((m) => m.order.type === 'idle' || m.order.type === 'standGround') : this.stakers.has(sq.id))) continue;
-      const site = want.shift();
+      // (the Outriders ride for the furthest site on the list: they're quick there and quick to stake it)
+      const site = sq.key === 'cavalry' ? want.pop() : want.shift();
       if (!site) {
         // nothing to stake: stand guard on the stake furthest out (a held stake can't be pulled down)
         this.guardStake(sq, hall);
@@ -466,11 +469,13 @@ export class CompaniesPlan extends Plan {
   private sapAt = new Map<Unit, { t: Entity; at: number; d: number }>();
   private sapBad = new Map<Building, number>();
 
-  /** A Petardier or two from the Powder Store, marching with the army; each goes for a foe building that comes within reach. */
+  /** A Petardier team or two from the Powder Store, marching with the army; each goes for a foe building that comes within reach. */
   private petardiers() {
     const g = this.g,
       p = this.p;
-    if (p.has('workshop') && this.count('sapper') < (g.time > 900 ? 2 : 1) && p.gold > 700 && p.oil >= ZERO.petard.cost) this.train('sapper');
+    // (one sapper team, two from the fifteenth minute)
+    const teams = (g.time > 900 ? 2 : 1) * (unitDef(p.faction, 'sapper').squad ?? 1);
+    if (p.has('workshop') && this.count('sapper') < teams && p.gold > 700 && p.oil >= ZERO.petard.cost) this.train('sapper');
     for (const u of p.units) {
       if (u.dead || u.hidden || u.key !== 'sapper' || this.co.retreating(u)) continue;
       const o = u.order;
