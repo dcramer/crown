@@ -169,12 +169,18 @@ proportions page and battle shots on the Vale, the Vale at night and the Drowned
   every Uprooted Ancient as its own building's tree on striding roots (`walkers.ts`, the look's variant is the packed
   building). All eight facings, walk, attack and die on one rig (`rig.ts`).
 - **The Whisp** (`whisp.ts`): moonlight lavender, two team sparks.
-- **Buildings** (`hero/wild.ts` wraps them): the Trees of Strife, Aches and Grudges, the Ancients of Woes, Lure and Wynd
-  and the Ancient Prosecutor (`elms/trees.ts`), asleep on root-knees, no faces, their crowns a few large masses with
-  sparse blossoms and never cut square by the canvas (`crown()` in `elms/kit.ts`); the Moonwell by level, the Bowyer's
-  Glade, Haunter's Hall, Nightsabre Den, Altar of Elderly, Entangled Vein (worked, thin, spent) and Wellspring
-  (`elms/groves.ts`; the Moonwell's and Wellspring's trees have a trunk, two limbs and a full crown); the Bramble Hedge
-  and the Thicket in night leaf on silvered thorn-wood with moon blossoms (`hero/hedge.ts`, `hero/wild.ts`).
+- **Buildings** (`hero/wild.ts` wraps them), each its own shape at 1× (r7, 2026-12-03: they had all been one
+  blue-black tree): the Trees of Strife, Aches and Grudges (the great tree); the Ancient of Woes crouched over a gate
+  of bowed root-legs under a flat helm of a crown and a crest of pale thorns; the Ancient of Lure weeping a curtain of
+  leaf to the ground, a moon lantern on a crooked limb; the Ancient of Wynd tall and wind-bent with its leaf in flat
+  shelves, nests and an owl; the Ancient Prosecutor (`elms/trees.ts`). The Moonwell a low stone basin with a stone
+  crescent in its rim, the Wellspring a spire of three braided roots caging a mote, the Bowyer's Glade a lodge cone of
+  poles and leaf thatch with antlers at its peak, the Haunter's Hall a broken hollow stump with the forge burning up
+  out of it, the Nightsabre Den a boulder heap under a fallen trunk, the Altar of Elderly a henge, the Entangled Vein a
+  faceted crag gripped by a stunted tree (`elms/groves.ts`); the Bramble Hedge and the Thicket (`hero/hedge.ts`,
+  `hero/wild.ts`). They move while they work (`Hero.work`): ribbons and lanterns on the ancients, the lure pulsing,
+  the owl's wings, the forge flaring, the den's eyes, the henge's runes; the Moonwell's ripples, the Wellspring's mote
+  and the Vein's glints all the time. Before and after in `docs/art/production/director/r7/wild/`.
 - **Night:** lavender moonlight glows in the light map (`lighting.ts`, `MOONGLOW`) but throws no lamplight pool (the
   Vein's amber blaze was a dozen of them summed).
 - **Shademeld:** its owner sees a melded Night Elm sunk opaque into violet inside a lavender rim (`unitBatch.ts`).

@@ -47,8 +47,10 @@ function leg(l: Pix, X: (x: number) => number, Y: (y: number) => number, x0: num
 /** The great-cat and its rider in profile, facing right. */
 function side(r: Rider, a: Ask): Pix {
   const p = new Pix(r.w, r.h);
+  // the attack moves the cat, not only her arm: it gathers back on its haunches, lunges with a forepaw raised, settles
+  const st = a.act === 'attack' ? a.i : -1;
   const s = r.s,
-    ox = r.w / 2 - 1,
+    ox = r.w / 2 - 1 + (st === 0 ? -1 : st === 1 ? 1.5 : st === 2 ? 0.8 : 0),
     k = r.cat;
   const X = (x: number) => ox + x * s,
     Y = (y: number) => r.foot - y * s;
@@ -60,9 +62,9 @@ function side(r: Rider, a: Ask): Pix {
   const foot = (base: number, phase: number) => ({ x: base + Math.sin(phase) * reach, y: walking && Math.cos(phase) > 0.3 ? 1 : 0 });
   const hindN = foot(-7.5 * k, ph),
     hindF = foot(-6 * k, ph + Math.PI),
-    foreN = foot(6.5 * k, ph + Math.PI),
+    foreN = st === 1 ? { x: 6.5 * k + 3, y: 2.4 } : foot(6.5 * k, ph + Math.PI),
     foreF = foot(8 * k, ph);
-  const by = 8.4 * k - bob;
+  const by = 8.4 * k - bob + (st === 0 ? -1 : st === 1 ? 0.8 : 0);
   // the tail: long, low, curling up at its dark tip
   part(p, (l) => {
     const n = 18;
@@ -214,8 +216,10 @@ function frontBack(r: Rider, a: Ask, back: boolean): Pix {
   const X = (x: number) => ox + x * s,
     Y = (y: number) => r.foot - y * s;
   const walking = a.act === 'walk';
-  const lift = (side: number) => (walking && ((a.i === 1 && side < 0) || (a.i === 3 && side > 0)) ? 1 : 0);
-  const by = 8.4 * k - (walking ? BOB[a.i] * 0.5 : 0);
+  // the attack: the cat crouches, rears with its forepaws off the ground as she strikes, settles
+  const st = a.act === 'attack' ? a.i : -1;
+  const lift = (side: number) => (walking && ((a.i === 1 && side < 0) || (a.i === 3 && side > 0)) ? 1 : st === 1 ? 1.4 : 0);
+  const by = 8.4 * k - (walking ? BOB[a.i] * 0.5 : 0) + (st === 0 ? -1.2 : st === 1 ? 1.2 : st === 2 ? 0.4 : 0);
   // the far pair of legs, short and in shade, inside the near ones
   part(p, (l) => {
     for (const sd of [-1, 1]) leg(l, X, Y, sd * 2.4 * k, by - 2, sd * 2.6 * k, lift(-sd) * 0.6, 2, ASH, 0);
@@ -310,15 +314,25 @@ function riderFB(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: numb
   part(p, (l) => {
     const sd = back ? 1 : -1;
     if (r.arms === 'glaive') {
-      const hand = st === 1 ? { x: sd * 1, y: sh - 1 } : st === 2 ? { x: sd * 2, y: hip } : { x: sd * 4.6, y: sh + 4 };
+      // wound up over her head, flung forward, followed through low
+      const hand = st === 0 ? { x: sd * 2.2, y: sh + 6.4 } : st === 1 ? { x: sd * 1, y: sh - 1 } : st === 2 ? { x: sd * 2, y: hip } : { x: sd * 4.6, y: sh + 4 };
       bar(l, Math.round(X(sd * 2.8)), Math.round(Y(sh)), Math.round(X(hand.x)), Math.round(Y(hand.y)), 2, LEATHER[3]);
-      if (st !== 2) glaive(l, X(st === 1 ? 0 : sd * 5.6), Y(st === 1 ? sh - 1.5 : hand.y + 2.8), 3.5 * r.s, a.i * 0.9, LEATHER[3], SILVER[2]);
+      if (st !== 2) glaive(l, X(st === 1 ? 0 : st === 0 ? sd * 3 : sd * 5.6), Y(st === 1 ? sh - 1.5 : hand.y + 2.8), 3.5 * r.s, a.i * 0.9, LEATHER[3], SILVER[2]);
     } else {
-      const bx = sd * 3.8;
-      for (let t = -1; t <= 1; t += 0.08) l.set(Math.round(X(bx + sd * (1 - t * t) * 1.1)), Math.round(Y(sh + 1 + t * 4.6)), SILVER[Math.abs(t) > 0.8 ? 4 : 2]);
-      l.line(Math.round(X(bx)), Math.round(Y(sh + 5.6)), Math.round(X(bx)), Math.round(Y(sh - 3.6)), SILVER[4]);
-      bar(l, Math.round(X(sd * 2.6)), Math.round(Y(sh)), Math.round(X(bx)), Math.round(Y(sh + 1)), 2, LEATHER[3]);
-      if (st === 0 || st === 1) l.set(Math.round(X(bx)), Math.round(Y(sh + 1)), MOON[4]);
+      // raised and drawn to the cheek, loosed with a flash of moonlight, lowered
+      const bx = sd * (st === 0 || st === 1 ? 5 : 3.8),
+        byy = sh + 1 + (st === 0 ? 2 : st === 1 ? 1.4 : st === 2 ? -1.6 : 0);
+      for (let t = -1; t <= 1; t += 0.08) l.set(Math.round(X(bx + sd * (1 - t * t) * 1.1)), Math.round(Y(byy + t * 4.6)), SILVER[Math.abs(t) > 0.8 ? 4 : 2]);
+      if (st === 0) {
+        const nx = Math.round(X(sd * 1.2)),
+          ny = Math.round(Y(byy));
+        l.line(Math.round(X(bx)), Math.round(Y(byy + 4.6)), nx, ny, SILVER[4]);
+        l.line(nx, ny, Math.round(X(bx)), Math.round(Y(byy - 4.6)), SILVER[4]);
+        l.line(nx, ny, Math.round(X(bx + sd * 2)), ny, MOON[3]);
+      } else l.line(Math.round(X(bx)), Math.round(Y(byy + 4.6)), Math.round(X(bx)), Math.round(Y(byy - 4.6)), SILVER[4]);
+      bar(l, Math.round(X(sd * 2.6)), Math.round(Y(sh)), Math.round(X(bx)), Math.round(Y(byy)), 2, LEATHER[3]);
+      if (st === 1)
+        for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 1], [-2, -1]] as const) l.set(Math.round(X(bx + sd * 1.4)) + dx, Math.round(Y(byy)) + dy, Math.abs(dx) + Math.abs(dy) > 1 ? MOON[3] : MOON[4]);
     }
   });
 }

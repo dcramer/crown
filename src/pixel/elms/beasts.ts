@@ -408,8 +408,10 @@ function gauntPaint(a: Ask): Pix {
   // A giant, not a boulder with arms: legs a third of him, a chest broad over a narrow waist, the head standing clear
   // of the shoulders under a crown of moss, arms long enough to reach his knees. The boulder is hefted overhead,
   // flung, gone; it never rises past the canvas.
+  // at rest he breathes: his chest heaves and his hanging fists drift out and back (a giant held still was a statue)
+  const breath = a.act === 'idle' ? [0, 0.6, 1.2, 0.6][a.i & 3] : 0;
   const hip = 13 - bob,
-    sh = 25 - bob;
+    sh = 25 - bob + breath;
   // an arm in two: a thick upper arm, then a forearm swelling to the fist, so the elbow shows in the silhouette
   const arm = (l: Pix, sx: number, sy: number, ex: number, ey: number, hx: number, hy: number, bias: number) => {
     limb(l, sx, sy, (sx + ex) / 2, (sy + ey) / 2, ex, ey, 2.7, HIDE, 0.25, bias);
@@ -462,7 +464,7 @@ function gauntPaint(a: Ask): Pix {
     }, K);
     part(p, (l) => {
       // the near arm: hanging to the knee on the walk, the boulder hefted overhead, flung forward, followed through
-      const hand = st === 0 ? { x: 1, y: sh + 10 } : st === 1 ? { x: 11, y: sh + 5 } : st === 2 ? { x: 12, y: sh - 7 } : { x: 6 + s * 1.5, y: 6 };
+      const hand = st === 0 ? { x: 1, y: sh + 10 } : st === 1 ? { x: 11, y: sh + 5 } : st === 2 ? { x: 12, y: sh - 7 } : { x: 6 + s * 1.5 + breath, y: 6 + breath * 0.5 };
       const elbow = st === 0 ? { x: -3, y: sh + 4 } : st === 1 ? { x: 7, y: sh + 3 } : st === 2 ? { x: 7, y: sh - 4 } : { x: 1.4, y: sh - 8 };
       arm(l, X(0.8), Y(sh - 1), X(elbow.x), Y(elbow.y), X(hand.x), Y(hand.y), 0.06);
       if (st === 0) boulder(l, X(hand.x), Y(hand.y + 4), 4.4);
@@ -512,12 +514,12 @@ function gauntPaint(a: Ask): Pix {
       const ax = X(sd * 10) - 0.5;
       const b = sd < 0 ? 0.08 : -0.2;
       if (up) arm(l, ax, Y(sh), X(sd * 11) - 0.5, Y(sh + 5), X(sd * 4) - 0.5, Y(sh + 9), b);
-      else arm(l, ax, Y(sh - 1), X(sd * 13) - 0.5, Y(sh - 8), X(sd * (11.4 + (sd > 0 ? s : -s) * 0.6)) - 0.5, Y(5.6), b);
+      else arm(l, ax, Y(sh - 1), X(sd * 13) - 0.5, Y(sh - 8), X(sd * (11.4 + (sd > 0 ? s : -s) * 0.6 + breath * 0.8)) - 0.5, Y(5.6 + breath * 0.5), b);
     }
     if (up) boulder(l, X(0) - 0.5, Y(sh + 12.4), 4.6);
   }, K);
   return p;
 }
 
-export const gaunt: Painter = { w: 48, h: 46, foot: 43, paint: gauntPaint };
+export const gaunt: Painter = { w: 48, h: 46, foot: 43, paint: gauntPaint, idle: 4 };
 void LEATHER;

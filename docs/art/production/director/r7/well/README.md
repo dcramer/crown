@@ -24,7 +24,7 @@
   - the Humming Kite rears back, pitches down as its lens fires, and rights itself.
 - **Deaths start at once.** Struck, a wrought pitches back off its feet and its ley bursts out of every slot, then it drops to its knees, then it is a heap of stone with rubble. Flyers knock askew, drop, and crash.
 - **Roles.** The Mason stands taller on longer legs and carries a sledge-headed maul. The Parishield is squatter, with its ring set higher.
-- **The Ingeneer** (`wellUnits.ts`) heaves his lens over his head when striking from behind. This is `FigureSpec.heave` in `dollUnits.ts`, an additive option that only he uses. The other peoples' doll units fail the same facing-4 check; see "Left".
+- **The Ingeneer** (`wellUnits.ts`) heaves his lens over his head when striking from behind. He uses the shared `FigureSpec.overhead` that the Empire's artist landed on main. During this round he briefly had his own `heave` option, which was dropped at the merge so the concept has one owner.
 
 **Buildings** (`src/pixel/hero/well.ts`). `hero()` now passes each works a frame `t`, and the works draw their own motion (`hero.ts` `work`):
 - **Mass Exactor:** the walking beam nods over the bore and ore runs down the sluice. It runs whenever the exactor stands on a live vein (`always`), and only on the built art, so thin and spent veins stay still. The Mark II does the same.
@@ -57,5 +57,4 @@ Judged by eye against WC2/WC3:
 - At 1× the wrought are still small. The idle settle is a single pixel, which reads as a hum rather than a breath, as intended.
 
 ## Left
-- The doll back-view strike is weak for every people that uses dolls: rolecheck flags facing 4 on crown, coin and others. A shared fix in `dollUnits.ts` (the arm following its weapon from behind) is for whoever owns the doll. The Ingeneer's `heave` is his alone.
 - The Lobber's braced arm crosses its legs in profile. It reads as a brace, but it could be cleaner.
