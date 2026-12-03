@@ -279,7 +279,7 @@ export class Company {
     for (const e of this.g.spatial.query(u.pos.x, u.pos.z, R.reach * TILE + 5)) {
       if (e.team !== p.team || e.dead) continue;
       if (e instanceof Building) {
-        if (e.built && e.key !== 'wall' && e.distTo(u.pos.x, u.pos.z) <= R.reach * TILE) return 'camp';
+        if (e.built && e.key !== 'wall' && !e.def.capturable && e.distTo(u.pos.x, u.pos.z) <= R.reach * TILE) return 'camp';
       } else if (e instanceof Unit && (e.key === 'captain' || e.key === 'caster') && !e.hidden && dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) <= R.nell * TILE) {
         if (e.key === 'captain') return 'camp';
         near = 'tally';
@@ -328,8 +328,8 @@ export class Company {
     const mine = this.stakes.filter((s) => s.team === team);
     for (const s of mine) s.linked = false;
     const front: { x: number; z: number }[] = [];
-    // (home is the camp: any of its standing buildings but a Pavise, so a tent pitched forward carries the chain on)
-    for (const b of g.players[team].buildings) if (!b.dead && b.built && b.key !== 'wall') front.push({ x: b.cx, z: b.cz });
+    // (home is the camp: any of its standing buildings but a Pavise or a claimed village or ruin, so a tent pitched forward carries the chain on)
+    for (const b of g.players[team].buildings) if (!b.dead && b.built && b.key !== 'wall' && !b.def.capturable) front.push({ x: b.cx, z: b.cz });
     while (front.length) {
       const at = front.pop()!;
       for (const s of mine)
