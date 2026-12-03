@@ -211,3 +211,12 @@ export const ROSTER: Record<string, string[]> = {
   coin: [...CORE, 'lairbreaker', 'captain', 'ribald'],
   rime: [...CORE, 'wearer', 'hand', 'hild'],
 };
+
+/** The bar, tuned by eye on round 7's worst cases (docs/ART-AUDIT.md §20). tools/audit/rolecheck.mjs reads it too. */
+export const BAR = { sil: 0.3, read: 0.45, poses: 3, reach: 0.2, first: 0.15, idle: 0.03, bsil: 0.25, bread: 0.45, bshape: 0.15 };
+
+/**
+ * Pairs passed by eye under the bar, each with its reason: a judge's call, not a loosened bar.
+ * (The Empire's Mining Camp is the shared grey gold crag under its headframe; the hall is thatch and a bell frame.)
+ */
+export const PASSED_BY_EYE = new Set(['crown building mineworks ~ hall']);

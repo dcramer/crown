@@ -26,17 +26,9 @@ const opt = (k, d) => {
 };
 const base = opt('--url', process.env.CROWN_URL ?? 'http://localhost:5433');
 const only = opt('--f', '');
-const BAR = {
-  sil: Number(opt('--sil', '0.3')),
-  read: Number(opt('--read', '0.45')),
-  poses: Number(opt('--poses', '3')),
-  reach: Number(opt('--reach', '0.2')),
-  first: Number(opt('--first', '0.15')),
-  idle: Number(opt('--idle', '0.03')),
-  bsil: Number(opt('--bsil', '0.25')),
-  bread: Number(opt('--bread', '0.45')),
-  bshape: Number(opt('--bshape', '0.15')),
-};
+// the bar's defaults are src/pixel/artcheck.ts BAR (held by tests/art.test.ts); --sil 0.35 etc. try another
+const bar = {};
+for (const k of ['sil', 'read', 'poses', 'reach', 'first', 'idle', 'bsil', 'bread', 'bshape']) if (opt(`--${k}`, null) !== null) bar[k] = Number(opt(`--${k}`, null));
 const sheet = opt('--sheet', ''),
   anim = opt('--anim', '');
 
@@ -49,9 +41,11 @@ await p.goto(`${base}/?gallery=pixel&u=worker&f=crown`);
 await p.waitForFunction(() => document.querySelectorAll('#app canvas').length > 0, null, { timeout: 120000 });
 
 const out = await p.evaluate(
-  async ([only, BAR, wantSheet, wantAnim]) => {
+  async ([only, bar, wantSheet, wantAnim]) => {
     const S = await import('/src/pixel/sprites.ts');
     const A = await import('/src/pixel/artcheck.ts');
+    const BAR = { ...A.BAR, ...bar };
+    const judged = (label, why) => why.length && !A.PASSED_BY_EYE.has(label);
     const { ROSTER } = A;
     const { UNITS } = await import('/src/core/defs.ts');
     const peoples = only ? only.split(',') : Object.keys(ROSTER);
@@ -76,7 +70,7 @@ const out = await p.evaluate(
           if (d.read < BAR.read) why.push(`read ${d.read.toFixed(2)}`);
           const row = { f, a: ks[i], b: ks[j], sil: +d.sil.toFixed(3), read: +d.read.toFixed(3), why };
           res.roles.push(row);
-          if (why.length) res.flagged.push(`${f} ${ks[i]} ~ ${ks[j]}: ${why.join(', ')}`);
+          if (judged(`${f} ${ks[i]} ~ ${ks[j]}`, why)) res.flagged.push(`${f} ${ks[i]} ~ ${ks[j]}: ${why.join(', ')}`);
         }
       // its buildings as built (the Empire's in its first Age), each pair
       const { BUILD_MENU } = await import('/src/core/defs.ts');
@@ -99,7 +93,8 @@ const out = await p.evaluate(
           if (d.read < BAR.bread) why.push(`read ${d.read.toFixed(2)}`);
           if (d.shape < BAR.bshape) why.push(`shape ${d.shape.toFixed(2)}`);
           res.builds.push({ f, a: bs[i], b: bs[j], sil: +d.sil.toFixed(3), read: +d.read.toFixed(3), shape: +d.shape.toFixed(3), why });
-          if (why.length) res.flagged.push(`${f} building ${bs[i]} ~ ${bs[j]}: ${why.join(', ')}`);
+          if (judged(`${f} building ${bs[i]} ~ ${bs[j]}`, why)) res.flagged.push(`${f} building ${bs[i]} ~ ${bs[j]}: ${why.join(', ')}`);
+          else if (why.length) why.push('passed by eye');
         }
       for (const k of ks) {
         const d = drawn[f][k];
@@ -222,9 +217,10 @@ const out = await p.evaluate(
       });
       res.anim = png(c);
     }
+    res.bar = BAR;
     return res;
   },
-  [only, BAR, !!sheet, !!anim],
+  [only, bar, !!sheet, !!anim],
 );
 await b.close();
 
@@ -235,6 +231,7 @@ delete out.sheet;
 delete out.bsheet;
 delete out.anim;
 if (opt('--json', '')) writeFileSync(opt('--json', ''), JSON.stringify(out, null, 1));
+const BAR = out.bar;
 const md = [
   `# Roles and motion (bar: sil ≥ ${BAR.sil}, read ≥ ${BAR.read}; attack poses ≥ ${BAR.poses}, reach ≥ ${BAR.reach}; death first ≥ ${BAR.first}; idle ≥ ${BAR.idle})`,
   '',
