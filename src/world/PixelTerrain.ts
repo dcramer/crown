@@ -1216,8 +1216,8 @@ export class PixelTerrain {
   }
 
   /** `shade` < 1 darkens the stamp (crowns deep inside a wood sit in their neighbours' shade). */
-  /** `crown` marks the stamp's pixels in the canopy mask. */
-  private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false, raw = false, shade = 1, crown = false) {
+  /** `crown` tones the stamp as a tree's crown and, unless `mask` is false (a sapling a man stands over), marks it in the canopy mask. */
+  private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false, raw = false, shade = 1, crown = false, mask = crown) {
     const p = st.pix;
     this.kind = crown ? 2 : 0;
     for (let y = 0; y < p.h; y++) {
@@ -1240,7 +1240,7 @@ export class PixelTerrain {
         this.put(px, py, c, false, false, raw);
         this.foot[(py - R.y0) * (R.x1 - R.x0) + (px - R.x0)] = cy;
         // (the crown's height over its own foot, +1, so the unit shader can tell a tree in front from one behind)
-        if (crown) this.canopy[(py >> 1) * CS + (px >> 1)] = Math.min(255, cy - py + 1);
+        if (mask) this.canopy[(py >> 1) * CS + (px >> 1)] = Math.min(255, cy - py + 1);
         if (shade !== 1) {
           this.data[o] = Math.min(255, this.data[o] * shade);
           this.data[o + 1] = Math.min(255, this.data[o + 1] * shade);
@@ -1249,6 +1249,102 @@ export class PixelTerrain {
       }
     }
     this.kind = 0;
+  }
+
+  /**
+   * One tile of a wood, as trees. Inside, crowns knit into one mass (pines one to three a tile, of every height,
+   * the small ones in the tall ones' shade); at the rim the wood frays: whole trees with trunk and shadow along its
+   * near (south) edge, singly or in pairs, smaller trees and gaps on its flanks where the floor shows, a crown
+   * stepping out now and then, the odd dead tree, and in winter bare broadleaves among snow-laden ones. Every tree
+   * tile still stands a tree on its own ground, so a blocked tile reads as blocked.
+   */
+  private woodTile(tx: number, tz: number, flip: boolean, R: Rect) {
+    const m = this.map;
+    const i = tz * N + tx;
+    const wood = (x: number, z: number) => x >= 0 && z >= 0 && x < N && z < N && !!m.trees[z * N + x];
+    const winter = m.theme === 'winter';
+    const T = treeStamps(winter),
+      C = woodStamps(winter);
+    const stand = this.noise(this.noiseB, tx * 4 + 160, tz * 4 + 90);
+    // (a mixed wood: one tree in ten is of the other kind; a pinewood of nothing but pines read as wallpaper)
+    const pine = (m.level[i] ? stand > 0.4 : stand > 0.62) !== hash2(tx, tz, 71) < 0.1;
+    const pick = hash2(tx, tz, 54);
+    const of = (a: Stamp[], k = pick) => a[Math.floor(k * a.length)];
+    // inside: a tree stands south of this one, whose crown hides this one's trunk
+    const inside = wood(tx, tz + 1);
+    // the wood's north edge sits low: a crown overhanging the open tile above reached a man's feet there, and the
+    // unit (drawn over the baked terrain) stood on top of the canopy
+    const northOpen = tz > 0 && !wood(tx, tz - 1);
+    const westOpen = tx > 0 && !wood(tx - 1, tz),
+      eastOpen = tx + 1 < N && !wood(tx + 1, tz);
+    // break the tile lattice: wide jitter, and rows shifted by half a tile every other row
+    const jx = Math.floor((hash2(tx, tz, 52) - 0.5) * 9) + (tz & 1 ? 4 : -2),
+      jy = northOpen ? (inside ? 7 : 3) : Math.floor((hash2(tx, tz, 53) - 0.5) * 6);
+    // depth into the wood: crowns ringed by trees on every side sit darker (the stand reads as a mass with lit
+    // edges, not an egg carton of identical crowns); crowns on its sunward edge (open west or north) catch the light
+    let ring = 0;
+    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2]]) if (m.trees[Math.max(0, Math.min(N * N - 1, (tz + dz) * N + tx + dx))]) ring++;
+    const sunward = !m.trees[Math.max(0, i - 1)] || northOpen;
+    const shade = sunward ? 1.12 : inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
+    const X = tx * TPX,
+      Z = tz * TPX;
+    const put = (st: Stamp, x: number, y: number, f = flip, s = shade) => this.stamp(st, x, y, R, f, true, s, true);
+    const rim = hash2(tx, tz, 73);
+    const whole = (k = hash2(tx, tz, 75)) => of(pine ? C.edgePine : C.edge, k);
+    // snags in the bog
+    if (m.ground[i] === Ground.Marsh) return put(T[6], X + 8 + jx, Z + 13 + jy);
+    // a third of the winter's broadleaves stand bare, the ground showing through their limbs
+    if (winter && !pine && hash2(tx, tz, 72) < 0.34) return put(of(C.bare, hash2(tx, tz, 74)), X + 8 + (jx >> 1), Z + 13 + (inside ? jy : 0));
+    // the rim's line steps by up to half a tile: a tree stands back (the wood's floor shows in front of it, still on its
+    // own tile) or a few pixels out (±4px of jitter kept a tile edge straight for tiles on end)
+    const back = hash2(tx, tz, 79) < 0.5,
+      reach = Math.floor(hash2(tx, tz, 82) * 5);
+    if (!inside) {
+      // the near edge: whole trees, trunks and shadows showing, of every size, singly or in pairs, the odd one dead
+      const fy = Z + 13 + jy - (back ? 3 + reach : 0);
+      if (rim < 0.05) return put(T[6], X + 8 + jx, fy);
+      if (rim < 0.32) {
+        const dx = 4 + Math.floor(hash2(tx, tz, 77) * 2);
+        put(whole(), X + 8 - dx + (jx >> 1), fy - 3);
+        put(whole(hash2(tx, tz, 76)), X + 8 + dx + (jx >> 1), fy + 1, !flip);
+        return;
+      }
+      const st = rim < 0.62 ? whole() : pine ? T[4 + (pick < 0.5 ? 0 : 1)] : pick < 0.1 && !winter ? T[3] : T[Math.floor(pick * 3)];
+      return put(st, X + 8 + jx, fy);
+    }
+    const flank = westOpen || eastOpen || northOpen;
+    // west or east, the step is along x, signed outward
+    const side = westOpen === eastOpen ? 0 : westOpen ? -1 : 1;
+    const step = side * (back ? -4 - reach : 2 + reach);
+    // on a flank, now and then a smaller tree: the mass steps back and the floor shows between the trunks
+    if (flank && rim < 0.45) return put(whole(), X + 8 + (jx >> 1) + step, Z + 13 + (northOpen ? 3 : jy));
+    if (pine) {
+      // conifer crowns are narrow: one great spruce, two pines or three young ones close a tile of pinewood, each its
+      // own value and a little off the lattice (two of one size to every tile read as a tiled carpet)
+      const q = hash2(tx, tz, 78);
+      const n = q < 0.2 ? 1 : q < 0.78 || flank ? 2 : 3;
+      const odd = hash2(tx, tz, 60) < 0.12;
+      // (each its own place too: sharing the tile's jitter, a pinewood stood in columns)
+      const v = (k: number) => 1 + (hash2(tx, tz, 56 + k) - 0.5) * 0.24;
+      const jit = (k: number) => Math.floor((hash2(tx, tz, 90 + k) - 0.5) * 7);
+      if (n === 1) return put(odd ? C.olivePine[0] : of(C.bigPine), X + 8 + jx, Z + 13 + jy, flip, shade * 1.06 * v(0));
+      if (n === 2) {
+        const j2 = Math.floor((hash2(tx, tz, 55) - 0.5) * 5);
+        // on a west or east flank the outer pine steps in or out, or is missing
+        const gap = side !== 0 && hash2(tx, tz, 81) < 0.3;
+        if (!(gap && side < 0)) put(odd ? C.olivePine[0] : of(C.pine), X + 4 + jx + jit(0) + (side < 0 ? step : 0), Z + 10 + jy, flip, shade * v(0));
+        if (!(gap && side > 0)) put(of(C.pine, hash2(tx, tz, 58)), X + 12 + jx + jit(1) + j2 + (side > 0 ? step : 0), Z + 15 + jy - j2, !flip, shade * 0.96 * v(1));
+        return;
+      }
+      // (the young ones a step darker: they stand in the shade of the tall)
+      for (const [k, px, py] of [[0, 3, 9], [1, 12, 11], [2, 7, 16]]) put(of(C.smallPine, hash2(tx, tz, 80 + k)), X + px + jx + jit(k), Z + py + jy, (k === 1) !== flip, shade * 0.88 * v(k));
+      return;
+    }
+    // (about one crown in eight is another green; rust only now and then: at one crown in twenty-five every wood was
+    // polka-dotted)
+    const odd = hash2(tx, tz, 60);
+    const st = odd < 0.012 ? of(C.rust) : odd < 0.12 ? of(C.olive) : of(C.broad);
+    put(st, X + 8 + jx + step, Z + 13 + jy);
   }
 
   /** Trees, stumps, boulders overlapping the rect, in painter's order. */
@@ -1283,49 +1379,8 @@ export class PixelTerrain {
           continue;
         }
         if (m.trees[i]) {
-          // one tree per tile (the art is twice a man's height): crowns inside a wood, whole trees
-          // (trunk and shadow) where the wood ends to the south and for trees standing alone
-          if ((sx & 1) || (sz & 1)) continue;
-          const stand = this.noise(this.noiseB, tx * 4 + 160, tz * 4 + 90);
-          const pine = m.level[i] ? stand > 0.4 : stand > 0.62;
-          const pick = hash2(tx, tz, 54);
-          const inside = tz + 1 < N && m.trees[(tz + 1) * N + tx];
-          const T = treeStamps(),
-            C = woodStamps();
-          const of = (a: Stamp[], k = pick) => a[Math.floor(k * a.length)];
-          let st;
-          if (m.ground[i] === Ground.Marsh || (!inside && pick < 0.04)) st = T[6]; // snags in the bog, the odd dead tree
-          // (about one crown in eight is another green: olive, rust, an olive pine)
-          else if (inside) {
-            const odd = hash2(tx, tz, 60);
-            // (rust only now and then: at one crown in twenty-five every wood was polka-dotted)
-            st = odd < 0.012 && !pine ? of(C.rust) : odd < 0.12 ? of(pine ? C.olivePine : C.olive) : of(pine ? C.pine : C.broad);
-          }
-          else st = pine ? T[4 + (pick < 0.5 ? 0 : 1)] : pick < 0.1 ? T[3] : T[Math.floor(pick * 3)];
-          // break the tile lattice: wide jitter, and rows shifted by half a tile every other row
-          // the wood's north edge sits low: a crown overhanging the open tile above reached a man's feet
-          // there, and the unit (drawn over the baked terrain) stood on top of the canopy
-          const northOpen = tz > 0 && !m.trees[(tz - 1) * N + tx];
-          const jx = Math.floor((hash2(tx, tz, 52) - 0.5) * 9) + (tz & 1 ? 4 : -2),
-            jy = northOpen ? (inside ? 7 : 3) : Math.floor((hash2(tx, tz, 53) - 0.5) * 6);
-          // depth into the wood: crowns ringed by trees on every side sit darker (the stand reads
-          // as a mass with lit edges, not an egg carton of identical crowns)
-          let ring = 0;
-          for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2]]) if (m.trees[Math.max(0, Math.min(N * N - 1, (tz + dz) * N + tx + dx))]) ring++;
-          // crowns on the wood's sunward edge (open ground west or north) catch the light
-          const sunward = !m.trees[Math.max(0, i - 1)] || (tz > 0 && !m.trees[i - N]);
-          const shade = sunward ? 1.12 : inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
-          if (inside && pine) {
-            // conifer crowns are narrow: two staggered per tile close a pinewood
-            // each pine its own value and a little off the lattice, so the stand isn't a tiled carpet
-            const v1 = 1 + (hash2(tx, tz, 56) - 0.5) * 0.16,
-              v2 = 1 + (hash2(tx, tz, 57) - 0.5) * 0.16;
-            const j2 = Math.floor((hash2(tx, tz, 55) - 0.5) * 5);
-            this.stamp(st, tx * TPX + 4 + jx, tz * TPX + 10 + jy, R, h > 0.5, true, shade * v1, true);
-            // (its own pine, not the same one twice)
-            const st2 = st === T[6] ? st : of(hash2(tx, tz, 60) < 0.12 ? C.olivePine : C.pine, hash2(tx, tz, 58));
-            this.stamp(st2, tx * TPX + 12 + jx + j2, tz * TPX + 15 + jy - j2, R, h < 0.5, true, shade * 0.96 * v2, true);
-          } else this.stamp(st, tx * TPX + 8 + jx, tz * TPX + 13 + jy, R, h > 0.5, true, shade, true);
+          // one tree tile at a time (the art is twice a man's height)
+          if (!(sx & 1) && !(sz & 1)) this.woodTile(tx, tz, h > 0.5, R);
         } else if (m.ground[i] === Ground.Rock && this.rockDist[i] > 0.6) {
           // a range: the height field draws it (mountains()), nothing is stamped on it
           continue;
@@ -1379,6 +1434,22 @@ export class PixelTerrain {
             // (open meadow carries almost none: an even sprinkle of the same rock read as procedural)
             const edge = this.near[i] & F.trees;
             const cliff = this.near[i] & F.cliff;
+            // saplings and brush at a wood's foot, so its edge frays into the open: none a man's height, and none in
+            // the canopy mask, so one walking past stands over them, not behind
+            const wn = tz > 0 && m.trees[i - N],
+              ws = tz + 1 < N && m.trees[i + N],
+              ww = tx > 0 && m.trees[i - 1],
+              we = tx + 1 < N && m.trees[i + 1];
+            if ((wn || ws || ww || we) && hash2(tx, tz, 65) < 0.45) {
+              const k = hash2(tx, tz, 66);
+              const ox = ww ? -4 : we ? 4 : Math.floor((hash2(tx, tz, 68) - 0.5) * 8),
+                oy = wn ? -5 : ws ? 1 : 0;
+              if (k < 0.66) {
+                const S = woodStamps(m.theme === 'winter').saplings;
+                this.stamp(S[Math.floor(hash2(tx, tz, 67) * S.length)], cx + ox, cy + oy, R, k < 0.33, true, 1, true, false);
+              } else this.stamp(this.bushes[Math.floor(hash2(tx, tz, 67) * this.bushes.length)], cx + ox, cy + oy, R, k < 0.83);
+              continue;
+            }
             ht /= (cl > 0.62 ? 2.2 : cl > 0.55 ? 0.35 : 0.03) * (edge ? 2.5 : 1) * (cliff ? 4 : 1);
             if (edge && ht < 0.012) {
               this.stamp(this.logs[Math.floor(hash2(tx, tz, 62) * this.logs.length)], cx + Math.floor((hash2(tx, tz, 63) - 0.5) * 6), cy, R, hash2(tx, tz, 64) < 0.5);
@@ -2911,7 +2982,9 @@ export class PixelTerrain {
                       ? HIGH.marsh[0]
                       : g === Ground.Bridge
                         ? HIGH.timber[2]
-                        : GROUND.meadow[1 + ((tx * 7 + tz * 3) & 1)];
+                        : // the painting's own broad swards, lighter and darker, sampled at the tile's middle (every
+                          // other tile a shade apart was a checkerboard wherever the view got ahead of the painter)
+                          GROUND.meadow[this.noise(this.noiseB, (tx * TPX + 8) * 0.5 + 211, (tz * TPX + 8) * 0.5 + 97) > 0.5 ? 2 : 1];
         const v = this.tone ? toned(c, m.trees[i] ? 2 : g === Ground.Water || g === Ground.Shallow ? 1 : 0) : abgr(c);
         for (let y = 0; y < TPX; y++) {
           const o = (tz * TPX + y) * SIZE + tx * TPX;
@@ -2948,28 +3021,61 @@ export class PixelTerrain {
   /** Frames drawn: the first paints its whole view (under the loader); later ones a share, so a jump doesn't stall. */
   private frames = 0;
 
+  /**
+   * Paint the whole of the next frame's view at once, as the first frame does, and the background outward from it:
+   * after a replay's seek, which ran on without drawing and may have left the view on ground not painted yet.
+   */
+  rush() {
+    this.frames = 0;
+  }
+
   /** A frame: the chunks in view painted now if they aren't yet, then the background's share. `view` in tiles. */
   update(t: number, view?: Rect) {
     this.uniforms.uTime.value = t;
-    const t0 = performance.now(),
-      first = this.frames++ === 0;
-    if (view)
-      for (let cz = Math.max(0, Math.floor(view.y0 / CH)); cz <= Math.min(CN - 1, Math.floor(view.y1 / CH)); cz++)
-        for (let cx = Math.max(0, Math.floor(view.x0 / CH)); cx <= Math.min(CN - 1, Math.floor(view.x1 / CH)); cx++) {
-          const i = cz * CN + cx;
-          if (this.paintedChunk[i] || (!first && performance.now() - t0 > 12)) continue;
-          this.paintedChunk[i] = 1;
-          const R = { x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX };
-          this.repaint(R);
-          this.upload(R);
-          this.painted++;
-        }
+    const first = this.frames++ === 0;
+    if (view) {
+      if (first) this.focusOn((view.x0 + view.x1) / 2, (view.y0 + view.y1) / 2);
+      this.paintView(view, first ? Infinity : 12);
+    }
     this.paintSome(5);
     this.paintEdits(1);
     if (this.dirty) {
       this.upload(this.dirty);
       this.dirty = null;
     }
+  }
+
+  /**
+   * The chunks in view not painted yet, for up to `budgetMs`, in rings out from the view's middle: in row order a
+   * jump's first frames painted the top of the screen and left the middle in underpaint.
+   */
+  private paintView(view: Rect, budgetMs: number) {
+    const cx0 = Math.max(0, Math.floor(view.x0 / CH)),
+      cx1 = Math.min(CN - 1, Math.floor(view.x1 / CH)),
+      cz0 = Math.max(0, Math.floor(view.y0 / CH)),
+      cz1 = Math.min(CN - 1, Math.floor(view.y1 / CH));
+    let left = false;
+    for (let cz = cz0; cz <= cz1 && !left; cz++) for (let cx = cx0; cx <= cx1; cx++) if (!this.paintedChunk[cz * CN + cx]) left = true;
+    if (!left) return;
+    const t0 = performance.now(),
+      mx = (cx0 + cx1) >> 1,
+      mz = (cz0 + cz1) >> 1,
+      reach = Math.max(mx - cx0, cx1 - mx, mz - cz0, cz1 - mz);
+    for (let r = 0; r <= reach; r++)
+      for (let cz = Math.max(cz0, mz - r); cz <= Math.min(cz1, mz + r); cz++) {
+        const rim = cz === mz - r || cz === mz + r;
+        for (let cx = Math.max(cx0, mx - r); cx <= Math.min(cx1, mx + r); cx++) {
+          if (!rim && cx !== mx - r && cx !== mx + r) continue;
+          const i = cz * CN + cx;
+          if (this.paintedChunk[i]) continue;
+          if (performance.now() - t0 > budgetMs) return;
+          this.paintedChunk[i] = 1;
+          const R = { x0: cx * CH * TPX, y0: cz * CH * TPX, x1: (cx + 1) * CH * TPX, y1: (cz + 1) * CH * TPX };
+          this.repaint(R);
+          this.upload(R);
+          this.painted++;
+        }
+      }
   }
 
   private upload(R: Rect) {

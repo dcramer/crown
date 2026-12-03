@@ -143,7 +143,7 @@ export class Playback {
 
 /**
  * Show nothing while catching up: no effects and no sound, as a headless game (the outbox records
- * nothing). The terrain stays live, so the trees felled on the way stay felled. Returns
+ * only the terrain's calls). The terrain stays live, so the trees felled on the way stay felled. Returns
  * the undo. Only presentation changes, so the sim runs exactly as it would drawn.
  */
 function quiet(g: Game) {
@@ -152,10 +152,13 @@ function quiet(g: Game) {
     sound = g.view?.sound,
     muted = sound?.muted ?? false;
   g.outbox.on = false;
+  // (Game's presenter 2: off with the rest, a seek left the trees felled on the way standing and new yards unworn)
+  g.outbox.keep = 2;
   g.opts.headless = true;
   if (sound) sound.muted = true;
   return () => {
     g.outbox.on = on;
+    g.outbox.keep = -1;
     g.opts.headless = headless;
     if (sound) sound.muted = muted;
   };
