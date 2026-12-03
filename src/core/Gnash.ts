@@ -625,6 +625,9 @@ export function boarHidden(u: Unit) {
 /** Can this side's seat pack into a Mobile Construction Yak? */
 export const yurt = (b: Building) => b.faction === 'horn' && b.team !== NEUTRAL && isSeat(b.key);
 
+/** When each AI side's sidebar item came ready (the AI's own bookkeeping). */
+const readySince = new WeakMap<Player, number>();
+
 /** An own Yak, not yet unpacking (the AI's). */
 const yakOf = (g: Game, p: Player) => p.units.find((u) => !u.dead && u.key === 'camp' && g.companies.cargo(u) === 'hall' && u.order.type === 'idle') ?? null;
 
@@ -648,7 +651,9 @@ export function gnashBuild(g: Game, p: Player, key: BuildingKey, spot: [number, 
     const at = gn.placeError(p.team, spot[0], spot[1]) ? gn.spotNear(p.team, key, tc(spot[0]) + (d.size * TILE) / 2, tc(spot[1]) + (d.size * TILE) / 2, 10) : spot;
     return !!at && !gn.place(p.team, at[0], at[1]);
   }
-  if (ready || gn.slot[p.team]) return false;
+  // already building at the Yurt: under way (the cost was paid when it was bought), so the plan doesn't ask again
+  const slot = gn.slot[p.team];
+  if (ready || slot) return !ready && slot?.key === key;
   return !gn.buy(p.team, key);
 }
 
@@ -673,12 +678,22 @@ export function gnashThink(g: Game, p: Player) {
     } else if (b.key === 'mineworks' && (b.gold > 0 || gn.holds(b)) && !p.buildings.some((r) => !r.dead && r.key === 'refinery' && r.distTo(b.cx, b.cz) < 12 * TILE)) lonely.push(b);
   }
   for (const u of p.units) if (!u.dead && u.key === 'hogvester') hogs++;
-  // the ready one goes down at once: a Refinery by the blossom that lacks one, anything else by the seat
+  // the ready one goes down at once: a Refinery by the blossom that lacks one, anything else by the seat (a well
+  // waits for the plan to name its stones); one that finds no place in half a minute is sold back, so the Yurt
+  // never stands blocked
   const ready = gn.ready(team);
   if (ready) {
-    const by = ready === 'refinery' && lonely.length ? lonely[0] : seat;
-    const at = gn.spotNear(team, ready, by.cx, by.cz, 14);
-    if (at) gn.place(team, at[0], at[1]);
+    const since = readySince.get(p) ?? g.time;
+    readySince.set(p, since);
+    if (buildingDef('horn', ready).placement === 'land') {
+      const by = ready === 'refinery' && lonely.length ? lonely[0] : seat;
+      const at = gn.spotNear(team, ready, by.cx, by.cz, 14) ?? (by !== seat ? gn.spotNear(team, ready, seat.cx, seat.cz, 14) : null);
+      if (at && !gn.place(team, at[0], at[1])) readySince.delete(p);
+    }
+    if (g.time - since > 30) {
+      gn.buy(team);
+      readySince.delete(p);
+    }
   } else if (!gn.slot[team]) {
     const pw = gn.power[team];
     const want: BuildingKey | null = lonely.length ? 'refinery' : pw.made - pw.used < 4 ? 'farm' : null;
