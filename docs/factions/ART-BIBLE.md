@@ -89,7 +89,7 @@ The older Rimebound ramps in `rimeUnits.ts` (`BONEW`, `FROST`, `ICE`, `GLOW`) ar
 - The Hand descends with violet ichor at the wrist.
 
 **Readability rules.**
-- **Team colour:** on beasts, the **back**: the upper half of the carapace in team paint, pale where it is lit and dark at its lower edge, parted by a few dark seams, with a crest deep at the root and pale at the points; a bone band under it and hide below (the art director's pass, 2026-12-03: a dorsal frill alone was 2–9% of a beast, and blue on violet vanished). On buildings, **torn membranes** slung between horns. On robed figures, the chest block, as today.
+- **Team colour:** on beasts, the **back**: the top of the carapace in team paint, in the ramp's middle steps (a step lighter where lit, deep at its lower edge), parted by a few dark seams, with a crest deep at the root and frosted at the points; a bone band under it, lit above the paint, and hide below (the art director's pass, 2026-12-03: a dorsal frill alone was 2–9% of a beast, and blue on violet vanished). The paint is never the lightest thing on a beast in the line: bone, frost and the lit hide carry the light (art round 9: pale paint over near-black hides read as one mass of its colour in a packed swarm). The Hydrolisk's hood is team webbing between bone struts; the Drain's abdomen and the Brineling's lower sac are their own stuff. Fliers and the lone great ones (the Mutelisk, the Overlorn, Hild, the Hand) keep the pale steps. On buildings, **torn membranes** slung between horns. On robed figures, the chest block, as today.
 - The beasts' hide is graphite (`HIDE` and `BONE` in `rimeUnits.ts`), not the chitin ramp, so no side's colour lands on its hue; violet is for eyes, throats and cores. Buildings, the Colony and effects keep the chitin ramp.
 - A burrowed unit keeps its team crest visible to its owner.
 
@@ -314,7 +314,7 @@ The Wellwrought's leftover slots are recast as SupCom sound-alikes (decision 4, 
 - Ashlar's death blast is a ley-white ring.
 
 **Readability rules.**
-- **Team colour:** a **squared enamel plate rimmed in bronze**, on the chest of a wrought and on a plinth's face, plus square hung cloths on big buildings. Never a flowing banner: everything they own is square.
+- **Team colour:** a **squared enamel plate rimmed in bronze**, on the chest of a wrought (on its flank in profile, its back from behind) and on a plinth's face, plus square hung cloths on big buildings; on a wrought, too, an enamelled lip under its pale stone lid and enamel faces under its pauldrons' stone caps. Enamel is the ramp's middle, never the lightest thing on a wrought. Never a flowing banner: everything they own is square.
 - Ley light stays under 165° hue.
 - The verdigris stays desaturated, or it turns to team colour on sides 2–7.
 

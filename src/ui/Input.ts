@@ -78,6 +78,8 @@ export class Input {
   readonly ground = new THREE.Vector3();
   hasGround = false;
   onSelectionChange: () => void = () => {};
+  /** A building (or a wall's line) was placed without Shift: the card leaves the build menu. */
+  onPlaced: () => void = () => {};
   private ghost: THREE.Group | null = null;
   private ghostModel: SpriteBuildingModel | null = null;
   private marks: THREE.InstancedMesh;
@@ -781,7 +783,9 @@ export class Input {
       const c = at(t);
       g.fx.ping(new THREE.Vector3(c.x, 0, c.z), 0xffcc44);
     }
-    if (!shift) this.setMode(null);
+    if (shift) return;
+    this.setMode(null);
+    this.onPlaced();
   }
 
   /** The line's count and cost by the pointer, red when the purse can't cover it. */
@@ -902,7 +906,9 @@ export class Input {
     g.fx.ping(new THREE.Vector3(cx, 0, cz), 0xffcc44);
     if (why?.warn) g.notify(this.local, why.warn, 'warn');
     g.say(b, 'ack');
-    if (!shift) this.setMode(null);
+    if (shift) return;
+    this.setMode(null);
+    this.onPlaced();
   }
 
   // ---------------------------------------------------------------------------
