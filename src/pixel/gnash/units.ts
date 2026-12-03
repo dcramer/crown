@@ -9,6 +9,7 @@ import { rigFrames, type Painter } from '../elms/rig';
 import { bladderFrames, porcaFrames } from './air';
 import { hogtillery, hogvester, mammoth, tuskRider } from './beasts';
 import { yak } from './yak';
+import { litHats } from '../companiesUnits';
 import { CONSCRIPT_F, DEAD_F, DRUDGE_F, HAND_F, ROCKET_F, RUK_F, SABO_F, SPOTTER_F, folk } from './folk';
 
 const PAINTERS: Partial<Record<UnitKey, Painter>> = {
@@ -43,6 +44,7 @@ export function gnashUnitFrames(k: UnitKey, team: number, variant = ''): { m: MW
   if (!p && !fly) return null;
   const key = k + team + variant;
   let m = cache.get(key);
-  if (!m) cache.set(key, (m = fly ? fly(team) : rigFrames(p!, team)));
+  // (those on foot get a lit top edge: helm, cap and shoulders, so a brown line keeps its shape on brown ground)
+  if (!m) cache.set(key, (m = fly ? fly(team) : GNASH_FOOT.has(k) ? litHats(rigFrames(p!, team)) : rigFrames(p!, team)));
   return { m, flyer: !!fly };
 }

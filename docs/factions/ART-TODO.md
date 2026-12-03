@@ -147,6 +147,11 @@ Still to do:
 - **Icons:** the power cell's bolt is a quick SVG in `src/ui/gnashCard.ts`; the Seed and Place buttons reuse the
   harvest and building icons.
 - The Bloodforge's furnace reads as a grey kiln ring at 1×, more than as a forge.
+- Readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)): the Drudge,
+  Conscript and Rocket Shoulder stand a step taller and broader, the Drudge's sack a size up, and every Gnash on foot
+  has a lit top edge (`litHats`). The Rocket Shoulder's tube is longer than he is wide and a row fatter, banded twice,
+  with a flared mouth and a green breech; head-on its mouth is a ring as wide as his head riding over the shoulder
+  line. The heads are pixel templates and stay their size, so the line is still the smallest of the six by design.
 
 ## The Night Elms (`wild`)
 
@@ -183,8 +188,11 @@ Still to do:
 - **Uproot and Root:** the building still swaps to the walker in one frame at the end of the two seconds; a rising or
   settling frame between them would sell it.
 - **Readability:** the Gaunt's profile is a broad grey mass with an arm in front; at 1× the head-on view reads as the
-  giant, the side less so. The folk at default zoom still lean on their team cloaks in a crowd. The hedge is dark by
-  day.
+  giant, the side less so. The folk at default zoom still lean on their team cloaks in a crowd, less since the
+  readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)): feet planted apart,
+  silver crescents wider than the body, the Sentinel's hood a tall swept peak and her bow held clear of her in profile
+  with its limbs two pixels thick, the Clause's claw four long, staves lit on one side, and a lit top edge on every
+  figure on foot (`litHats`). They are still slim dark figures by design. The hedge is dark by day.
 - **Night:** every building's dim lamplight pool round its foot is amber, the elms' too (`render/Sky.ts`); a moonlit
   pool would want a channel of its own in the light map.
 - **Icons:** `pack` and `unpack` reuse the Companies' glyphs for Uproot and Root.
