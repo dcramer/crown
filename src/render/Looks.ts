@@ -21,6 +21,7 @@ import type { Effects } from '../fx/Effects';
 import type { UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model } from './model';
 import { PPU } from './Renderer';
+import { coinLook } from './companyLook';
 
 export interface Look {
   readonly e: Entity;
@@ -276,6 +277,7 @@ export function unitLook(u: Unit): number {
 
 /** A unit's look within its key, as its model is made for it: an uprooted ancient walks as the tree it was, an Empire unit wears its look. */
 export function unitVariant(u: Unit): string {
+  if (u.faction === 'coin') return coinLook(u);
   if (u.key === 'ancient') return u.game.companies.cargo(u) ?? '';
   const look = unitLook(u);
   return look ? String(look) : '';

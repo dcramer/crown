@@ -14,8 +14,7 @@ import { buckle, cell, fallen, flipX, sheet, teamed, tint } from './mw';
 import { isTeam } from './weather';
 import { monsterFrame, rowanMound, woodFrame, BEAR_CELL, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
-import { COIN_DOLLS } from './companiesUnits';
-import { powderCartFrames } from './companiesSiege';
+import { COIN_DOLLS, coinDoll, litHats, powderGunFrames, proneFrames, ribaldFrames } from './companiesUnits';
 import { campWagonFrames } from './campWagon';
 import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } from './wildUnits';
 import { whispFrames } from './whisp';
@@ -714,6 +713,13 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   if (k === 'camp' && f === 'rime') return outlined(colonyFrames(team), team);
   if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team), team), team);
   if (k === 'pedlar') return pedlarFrames();
+  // the Company of Zeroes (companiesUnits.ts): each man of a squad his own look, pinned men prone, the crewed guns
+  if (f === 'coin') {
+    const gun = (k === 'ribald' || k === 'siege') && (!variant || variant.startsWith('gun'));
+    if (gun) return litHats(outlined(k === 'ribald' ? ribaldFrames(team) : powderGunFrames(team, variant === 'gun1'), team));
+    const man = coinDoll(k, variant);
+    if (man) return litHats(variant.endsWith('p') ? outlined(proneFrames(man, team), team) : dollFrames(man, team, k === 'captain' || k === 'lairbreaker', SEATS.coin, k === 'captain'));
+  }
   // the Supreme Council's wrought (councilUnits.ts); the Colossus is theirs whoever holds it
   const cu = f === 'well' || k === 'colossus' ? councilFrames(k) : null;
   if (cu) return k === 'air' || k === 'scout' ? outlined(skylit(cu), team, false) : outlined(cu, team);
@@ -741,8 +747,6 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   // frame it stood no bigger than the druid it came from, a brown blob beside the Hauntress's elk
   if (k === 'bear') return outlined(grow(monsterFrames('bear', team)), team);
   if (f === 'well' && k === 'siege') return outlined(lanceFrames(team), team);
-  // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
-  if (k === 'siege' && f === 'coin') return outlined(powderCartFrames(team), team);
   // the Rimeswarm's beasts (rimeUnits.ts): the Lurcher, Rimeling, Hydrolisk, Cold Maw, Glacialisk and the Hand
   const rb = f === 'rime' ? rimeBeast(k, team) : null;
   if (rb) return outlined(rb, team);

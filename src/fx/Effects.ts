@@ -654,6 +654,18 @@ export class Effects {
       this.glow.spawn({ x: pos.x + rand(-0.35, 0.35), y: pos.y + rand(0, 0.5), z: pos.z, vx: rand(-0.4, 0.4), vy: rand(0.8, 2), vz: 0, life: rand(0.7, 1.2), size: rand(0.08, 0.14), sizeEnd: 0.04, r: heart[0] * 0.5, g: heart[1] * 0.5, b: heart[2] * 0.5, r2: ember[0] * 0.5, g2: ember[1] * 0.5, b2: ember[2] * 0.5, drag: 1 });
   }
 
+  /**
+   * A Company gun fires (fx/gunsmoke.ts): an amber flash at the muzzle, then powder smoke rolling off it toward
+   * (dx, dz), the line of fire. `big` for the guns on carriages. Man by man, so a volley ripples along a squad.
+   */
+  gunsmoke(pos: XYZ, dx: number, dz: number, big = false) {
+    const k = big ? 1.7 : 1;
+    this.glow.spawn({ x: pos.x + dx * 0.15, y: pos.y, z: pos.z + dz * 0.15, life: 0.09, size: 0.32 * k, sizeEnd: 0.12, r: 6, g: 4, b: 1.4 });
+    for (let i = 0; i < (big ? 5 : 3); i++)
+      this.smoke.spawn({ x: pos.x + dx * 0.25, y: pos.y, z: pos.z + dz * 0.25, vx: dx * rand(0.5, 1.4) + rand(-0.3, 0.3), vy: rand(0.35, 0.8), vz: dz * rand(0.5, 1.4) + rand(-0.3, 0.3), life: rand(1.0, 1.8) * k, size: 0.45 * k, sizeEnd: 1.6 * k, r: 0.86, g: 0.84, b: 0.8, a: 0.95, drag: 1.8 });
+    this.light(pos.x, pos.z, 2.5 * k, 0.45 * this.dark, 0.12);
+  }
+
   sparks(pos: XYZ, n = 4) {
     for (let i = 0; i < n; i++) this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-3, 3), vy: rand(2, 5), vz: rand(-3, 3), life: rand(0.2, 0.45), size: rand(0.1, 0.2), r: 6, g: 3.5, b: 1, gravity: 14 });
   }
