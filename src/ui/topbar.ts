@@ -12,7 +12,8 @@
 import { WONDER, wonderClocks } from '../core/Wonder';
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import type { Faction } from '../core/defs';
+import { BUILDING_NAMES, tableOf, type Faction } from '../core/defs';
+import { lowSupply } from './notices';
 
 export const RES_ICON = {
   gold: `<svg viewBox="0 0 32 32"><defs><radialGradient id="rg" cx=".4" cy=".35"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#f2c24a"/><stop offset="1" stop-color="#8a5a14"/></radialGradient></defs><ellipse cx="16" cy="22" rx="12" ry="6" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="13" cy="15" rx="8" ry="4.5" fill="url(#rg)" stroke="#5a3a0a"/><ellipse cx="20" cy="11" rx="6" ry="3.5" fill="url(#rg)" stroke="#5a3a0a"/></svg>`,
@@ -34,15 +35,37 @@ export interface ResCell {
   value(p: Player, g: Game): string;
   /** The value in red (out of it, at the cap). */
   warn?(p: Player, g: Game): boolean;
+  /** Lines under the title on hover (income a minute, who works it); read only while hovered. */
+  detail?(p: Player, g: Game): string[];
 }
 
 const amount = (n: number, per: number) => `${Math.floor(n).toLocaleString()} +${Math.round(per)}`;
 
+/** A resource's hover lines: what comes in a minute, and the works and crews that draw it. */
+const works = (p: Player, k: 'mineworks' | 'leywell', per: number): string[] => {
+  let n = 0,
+    crew = 0;
+  for (const b of p.buildings)
+    if (!b.dead && b.built && b.key === k) {
+      n++;
+      crew += b.inside;
+    }
+  const name = BUILDING_NAMES[tableOf(p.faction)][k];
+  return [`+${Math.round(per * 60).toLocaleString()} a minute`, n ? `${crew} worker${crew === 1 ? '' : 's'} in ${n} ${name}${n === 1 ? '' : 's'}` : `No ${name} yet`];
+};
+
 /** What every people shows unless it says otherwise. */
 const BASE_CELLS: readonly ResCell[] = [
-  { id: 'gold', icon: RES_ICON.gold, title: 'Gold, from mine works, hall tolls and village tribute (per second)', value: (p) => amount(p.gold, p.income.gold) },
-  { id: 'oil', icon: RES_ICON.oil, title: 'Aether, raw magic drawn from ley wells (per second)', value: (p) => amount(p.oil, p.income.oil) },
-  { id: 'food', icon: RES_ICON.food, title: 'Supply: soldiers fed, out of soldiers you can feed', value: (p) => `${p.foodUsed} / ${p.foodCap}`, warn: (p) => p.foodUsed >= p.foodCap },
+  { id: 'gold', icon: RES_ICON.gold, title: 'Gold, from mine works, hall tolls and village tribute (per second)', value: (p) => amount(p.gold, p.income.gold), detail: (p) => works(p, 'mineworks', p.income.gold) },
+  { id: 'oil', icon: RES_ICON.oil, title: 'Aether, raw magic drawn from ley wells (per second)', value: (p) => amount(p.oil, p.income.oil), detail: (p) => works(p, 'leywell', p.income.oil) },
+  {
+    id: 'food',
+    icon: RES_ICON.food,
+    title: 'Supply: soldiers fed, out of soldiers you can feed',
+    value: (p) => `${p.foodUsed} / ${p.foodCap}`,
+    warn: (p) => p.foodUsed >= p.foodCap,
+    detail: (p) => [p.foodUsed >= p.foodCap ? lowSupply(p.faction) : `Room for ${p.foodCap - p.foodUsed} more`],
+  },
 ];
 
 /** A people's own cells, given the base ones (faction-homages owns these entries). */

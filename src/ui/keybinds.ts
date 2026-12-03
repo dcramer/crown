@@ -11,7 +11,7 @@
 export const ACTIONS = {
   menu: ['Game menu', 'F10'],
   manual: ['Field manual', 'F1'],
-  alert: ['Jump to the latest attack', 'Space'],
+  alert: ['Jump to the latest alert', 'Space'],
   idle: ['Next idle worker', 'Period'],
   army: ['Select the army', 'F2'],
   cycle: ['Next unit type in the selection', 'Tab'],

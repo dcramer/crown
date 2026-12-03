@@ -40,7 +40,7 @@ export function mountEndTabs(root: HTMLElement, g: Game): (e: KeyboardEvent) => 
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('.end-tabs button')];
   const me = g.localTeam;
   const name = (i: number) => FACTIONS[g.players[i].faction].short;
-  graph.querySelector('.eg-legend')!.innerHTML = g.players.map((p, i) => `<span style="--c:${TEAM_CSS[p.team]}"><i></i>${name(i)}${p.team === me ? ' (you)' : ''}</span>`).join('');
+  graph.querySelector('.eg-legend')!.innerHTML = g.players.map((p, i) => `<span style="--c:${TEAM_CSS[p.team]}"><i></i>${name(i)}${p.team === me && !g.opts.spectate ? ' (you)' : ''}</span>`).join('');
   // the local side last, so its line is on top
   const order = g.players.map((_, i) => i).sort((a, b) => Number(g.players[a].team === me) - Number(g.players[b].team === me));
   let series: Series | null = null;

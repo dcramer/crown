@@ -293,7 +293,7 @@ function researchEntry(f: Faction, r: ResearchKey): Entry {
     art: () => glyph(researchGlyph(r, f), level),
     body: () =>
       flav(researchFlavour(r)) +
-      rule(researchDesc(r), researchFlavour(r)) +
+      rule(researchDesc(r, f), researchFlavour(r)) +
       stats([
         ['Cost', costText(d.cost)],
         ['Takes', time(d.time)],

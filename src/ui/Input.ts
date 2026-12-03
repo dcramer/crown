@@ -16,6 +16,7 @@ import { PPU } from '../render/Renderer';
 import { N, TILE } from '../world/GameMap';
 import { pesterClick } from './pester';
 import { Pings } from './Pings';
+import { Alerts } from './alerts';
 import { annoyClick, orderQuip } from './quips';
 import { UnitHit } from './hitbox';
 import { ObserverControls } from './ObserverControls';
@@ -93,16 +94,15 @@ export class Input {
   shift = false;
   /** The unit type the command card follows in a mixed selection (Tab moves it on). */
   private activeType: string | null = null;
-  /** Where the local side was attacked lately, newest last (Space walks back through them). */
-  private alertLog: { x: number; z: number; t: number }[] = [];
-  private alertSeen = new WeakSet<object>();
-  private alertJump = { i: 0, t: 0 };
+  /** Where the local side was attacked or finished work lately (Space walks back through them). */
+  readonly alerts: Alerts;
   private lastIdle = -1;
   private lastArmy = 0;
   private canvas: HTMLCanvasElement;
 
   constructor(private game: Game) {
     this.pings = new Pings(game);
+    this.alerts = new Alerts(game);
     this.canvas = game.renderer.renderer.domElement;
     const g = new THREE.PlaneGeometry(TILE * 0.92, TILE * 0.92).rotateX(-Math.PI / 2);
     this.marks = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, depthWrite: false, depthTest: false }), MAX_LINE);
@@ -911,28 +911,9 @@ export class Input {
     this.lastGroup = { k: n, t: now };
   }
 
-  /** Space: the latest place we were attacked; again (within a few seconds) for the one before. */
+  /** Space: the latest alert; again (within a few seconds) for the one before. With none, the selection. */
   jumpToAlert() {
-    const log = this.alertLog;
-    if (!log.length) return this.centerOn(this.game.selection);
-    const now = performance.now();
-    this.alertJump.i = now - this.alertJump.t < 3000 ? (this.alertJump.i + 1) % log.length : 0;
-    this.alertJump.t = now;
-    const a = log[log.length - 1 - this.alertJump.i];
-    this.game.rig.lookAt(a.x, a.z + 6);
-  }
-
-  /** Fold the game's fresh attack alerts into the log, one spot per fight. */
-  private logAlerts() {
-    const g = this.game;
-    for (const a of g.alerts) {
-      if (this.alertSeen.has(a)) continue;
-      this.alertSeen.add(a);
-      const i = this.alertLog.findIndex((s) => Math.hypot(s.x - a.x, s.z - a.z) < 16);
-      if (i >= 0) this.alertLog.splice(i, 1);
-      this.alertLog.push({ x: a.x, z: a.z, t: a.t });
-    }
-    while (this.alertLog.length > 8 || (this.alertLog.length && g.time - this.alertLog[0].t > 120)) this.alertLog.shift();
+    if (!this.alerts.jumpTo()) this.centerOn(this.game.selection);
   }
 
   /** Our workers with nothing to do. */
@@ -968,7 +949,6 @@ export class Input {
 
   update() {
     this.observer?.update();
-    this.logAlerts();
     this.hasGround = !!this.screenToGround(this.mouse.x, this.mouse.y, this.ground);
     this.hovered = this.dragStart ? null : this.pick(this.mouse.x, this.mouse.y);
     if (this.mode?.kind === 'build') this.updateGhost(this.mode.key);

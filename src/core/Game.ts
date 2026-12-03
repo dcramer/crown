@@ -113,6 +113,8 @@ export interface HudLike {
   update(dt: number): void;
   /** A side pinged the map (a `ping` command): presentation only, never read back by the sim. */
   ping?(team: Team, x: number, z: number): void;
+  /** This side's work finished at (x, z): the alert log and a minimap ping (the herald calls it). */
+  alert?(x: number, z: number, text: string): void;
 }
 
 export class Game {
@@ -860,8 +862,9 @@ export class Game {
       const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
     }
-    if (b.team === this.localTeam) {
-      this.herald.workDone(this.localTeam, tableOf(b.faction), b.name);
+    // (the works a side starts with is no news)
+    if (b.team === this.localTeam && this.frameNo > 0) {
+      this.herald.workDone(this.localTeam, tableOf(b.faction), b.name, b.pos);
       this.sound.play('ready', b.pos);
       if (b.key !== 'wall') this.speak('built');
     }
@@ -877,7 +880,7 @@ export class Game {
   onUpgraded(b: Building) {
     ageReached(b.game, b.team as Team, b.key);
     if (b.team === this.localTeam) {
-      this.herald.upgraded(this.localTeam, b.name, isSeat(b.key));
+      this.herald.upgraded(this.localTeam, b.name, isSeat(b.key), b.pos);
       this.sound.play('ready');
     }
   }
@@ -1382,7 +1385,7 @@ export class Game {
         const won = standing.has(this.alliance[this.localTeam]);
         this.state = won ? 'won' : 'lost';
         if (this.toldDefeat) return;
-        this.sound.play(won ? 'victory' : 'defeat');
+        this.sound.play(won || this.opts.spectate ? 'victory' : 'defeat');
         this.hud?.showEnd(won);
       }
     } else if (me.defeated && !this.toldDefeat && !this.opts.spectate) {
