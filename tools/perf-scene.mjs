@@ -11,7 +11,7 @@
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
  *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--storm] [--uncapped] [--swiftshader]
- *     [--startup] [--json] [--min-fps n] [--max-draws n] [--fa crown,horn] [--statuses]
+ *     [--startup] [--json] [--min-fps n] [--max-draws n] [--fa crown,horn] [--statuses] [--select]
  *
  * Without --url it serves dist/ (run `npm run build` first). Give two urls (a production build of each side:
  * `npx vite preview --port …`) for an A/B: runs alternate between them, so whatever else loads the machine falls
@@ -50,6 +50,8 @@ const storm = args.includes('--storm');
 // --statuses: seven soldiers in eight carry a status for the whole fight (Frozen, chilled, rooted, dazed, bloodraged,
 // warded, striding: render/statusLook.ts), so their looks are on the frame's bill
 const statuses = args.includes('--statuses');
+// --select: the first side's whole army selected all through the fight (render/SelectMarks.ts: rings and brackets)
+const select = args.includes('--select');
 const json = args.includes('--json');
 const minFps = Number(flag('--min-fps', 0));
 const maxDraws = Number(flag('--max-draws', 0));
@@ -65,7 +67,7 @@ async function measure(base) {
   // the whole map painted now, rather than waiting on the background painter (minutes on CI's software GL)
   await page.evaluate(() => window.game.terrain.paintAll());
   const r = await page.evaluate(
-    async ([n, scale, secs, night, statuses, storm]) => {
+    async ([n, scale, secs, night, statuses, storm, select]) => {
       const g = window.game;
       // every unit drawn: the fog would hide whatever the spectator hasn't seen yet
       g.revealMap(true);
@@ -126,6 +128,10 @@ async function measure(base) {
       const spawn = (b, i) => {
         const s = b.slots[i % b.slots.length];
         const u = g.spawnUnit(keys[i % 4], b.t, g.players[b.t].faction, s.x, s.z);
+        if (select && b.t === 0) {
+          u.setSelected(true);
+          g.selection.push(u);
+        }
         if (statuses) {
           const k = made++ % 8,
             end = g.time + 1e4;
@@ -320,7 +326,7 @@ async function measure(base) {
         draws: Math.max(...draws),
       };
     },
-    [units, scale, secs, night, statuses, storm],
+    [units, scale, secs, night, statuses, storm, select],
   );
   await page.close();
   return r;

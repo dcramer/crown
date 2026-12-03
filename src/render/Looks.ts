@@ -28,7 +28,7 @@ import { rooting, rootingFx, shiftFx } from './elmsLook';
 import { colonyFx, colonyStage } from './rimeLook';
 import type { UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model, RingKind } from './model';
-import { SelectMarks, type MarkKind } from './SelectMarks';
+import { SelectMarks, drawnBox, type MarkKind } from './SelectMarks';
 import { PPU } from './Renderer';
 import { coinLook } from './companyLook';
 import { poseStatus } from './statusLook';
@@ -109,7 +109,7 @@ export class Looks {
       if (e instanceof Unit) this.unit(l, e, dt);
       else this.building(l, e as Building, dt);
       const sel = e.selected && !e.dead;
-      if (sel && l.model.root.visible) this.mark(l, e);
+      if (sel && l.model.root.visible) this.mark(l, e, l.kind, undefined, true);
       l.model.setSelected?.(sel);
       if (e.lastHitTime !== l.hitAt) {
         l.hitAt = e.lastHitTime;
@@ -127,8 +127,8 @@ export class Looks {
     this.marks.finish();
   }
 
-  /** A selected entity's ellipse: just outside a unit's team ring, or round a building's base. */
-  private mark(l: Look, e: Entity, kind: MarkKind = l.kind, w?: number) {
+  /** A selected entity's ellipse: just outside a unit's team ring, or round a building's base; `box` adds a unit's brackets. */
+  private mark(l: Look, e: Entity, kind: MarkKind = l.kind, w?: number, box = false) {
     const s = l.model.sprite;
     if (s) {
       // centred on the team ring (unitBatch.ts BASE_VERT, 6 art pixels tall), clear of it all round
@@ -137,6 +137,14 @@ export class Looks {
       // body, drawn over everything, hid it
       const y = s.air ? 0 : p.y - 0.05;
       this.marks.put(p.x + 0.1, y, p.z, (s.baseW + 8) / 2 / PPU, 6 / PPU, kind, w);
+      // and the top corners of its box over the head, which a crowd can't hide
+      if (box) {
+        // as wide as the bar over it (ui/fieldBars.ts hangs it off the ring's box), or a big body's own breadth; just
+        // over the body's drawn top, whatever its height (a titan, a flyer's lift)
+        const d = drawnBox(s.sheet, s.row);
+        const hw = Math.max(l.ring.scale.x / 2, (0.3 * (d.x1 - d.x0)) / PPU) + 1 / PPU;
+        this.marks.brackets(p.x, p.y + s.dy + (s.sheet.ay - d.y0 + 2) / PPU, p.z, hw, kind, this.g.selection.length > 24);
+      }
       return;
     }
     const b = e as Building;
