@@ -2019,7 +2019,7 @@ function panelTexture(f: Faction) {
 function doingHtml(u: Unit) {
   const type = u.order.type;
   // idle, advancing or patrolling with a foe in hand, it is fighting (as doing() says)
-  const icon = channelling(u) ? 'starfell' : u.target && !u.target.dead && (type === 'idle' || type === 'attackMove' || type === 'patrol') ? 'attack' : (ORDER_GLYPH[type] ?? '');
+  const icon = singing(u) ? 'convert' : channelling(u) ? 'starfell' : u.target && !u.target.dead && (type === 'idle' || type === 'attackMove' || type === 'patrol') ? 'attack' : (ORDER_GLYPH[type] ?? '');
   const n = u.orderQueue.length;
   return `<div class="doing">${icon ? `<img src="${glyph(icon)}" alt=""/>` : ''}<span>${doing(u)}${n ? `<small>then ${n} more order${n > 1 ? 's' : ''}</small>` : ''}</span></div>`;
 }
@@ -2033,10 +2033,13 @@ const ORDER_GLYPH: Partial<Record<Unit['order']['type'], string>> = {
   attackGround: 'ground',
   build: 'build',
   repair: 'repair',
+/** A Monk singing the Hymn of Turning (Lionguard.hymnTick) stands on whatever order he had: he is singing. */
+const singing = (u: Unit) => !!u.hymnOn && !u.hymnOn.dead;
   staff: 'harvest',
 };
 
 /** A Priestess calling Starfell stands on an idle order (Elms.starfell) for its whole length: she isn't idle. */
+  if (singing(u)) return `Singing the ${SPELL_NAMES.convert} to ${u.hymnOn!.name}`;
 const channelling = (u: Unit) => u.key === 'priestess' && u.game.elms.falling(u);
 
 function doing(u: Unit): string {
