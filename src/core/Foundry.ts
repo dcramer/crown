@@ -1,6 +1,6 @@
 /**
- * The Supreme Council's Fat Golem is a walking factory (the mobile factory homage): it builds the Council's foot and
- * Striders as it goes, paid through the flow like everything the Council raises (Flow.ts), and the new unit steps
+ * The Supreme Council's Fat Golem is a walking factory (the mobile factory homage): it builds Mech Masons, Lobbers
+ * and Mangooses as it goes, paid through the flow like everything the Council raises (Flow.ts), and the new unit steps
  * out beside it.
  */
 import { unitDef, type Team, type UnitKey } from './defs';

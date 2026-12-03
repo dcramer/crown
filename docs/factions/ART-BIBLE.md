@@ -285,17 +285,17 @@ We never copy any SupCom faction's livery or a unit's model. The UEF's grey-blue
 - Verdigris bronze is banded and riveted every 3–4 px.
 - Ley light only comes out of a slot or seam, never off a surface.
 
-The Wellwrought's leftover slots are being recast as SupCom sound-alikes by the Council's owner (decision 4). Until each lands, its row below gives only the class and the material rules above.
+The Wellwrought's leftover slots are recast as SupCom sound-alikes (decision 4, landed 2026-12-02; the roster is in [wellwrought.md](wellwrought.md#roster)). Each is a wrought bot: dressed stone on bronze joints with a slot of ley light, never a SupCom model.
 
 **Silhouette language.** Square, blocky and symmetrical. The wrought are wider than tall, with heads replaced by slots. Buildings are stepped plinths, arches and ducts, mirrored left to right. Few units, each heavy: their silhouettes are the chunkiest at every size class.
 
 | Class | Units | Size at 1× | Must read as |
 |---|---|---|---|
-| S | Ingeneer; the sapper slot | 12–14 | Ingeneer: a robed engineer with a stone tool block and a beam lens. The sapper (the Burst Cistern today) is pending recast. |
-| M | Mech Mason; the ranged slot | 16–20, wide | Mech Mason: a stone block with a slot, square legs, a maul. The ranged slot (the Spout today) is pending recast. |
-| L | the cavalry, air and scout slots | 20–26 | Pending recast (the Strider, Kite Engine and Sounding Kite today). |
-| XL | Fat Golem; the siege slot | 28–36 | Fat Golem: a blocky giant with a cistern chest. The siege slot (the Ley Lance today) is pending recast. |
-| Caster | pending recast (the Undrunk today) | 18–22 | |
+| S | Ingeneer; Fire Beadle | 12–14 | Ingeneer: a robed engineer with a stone tool block and a beam lens. Fire Beadle (the walking bomb): a low bronze beetle with a cistern on its back, seams glowing. |
+| M | Mech Mason; Lobber | 16–20, wide | Mech Mason: a stone block with a slot, square legs, a maul. Lobber (artillery): squat and wide, a short bronze mortar on its back, tilted up. |
+| L | Mangoose; Torcher; Humming Kite | 20–26 | Mangoose (the fast bot): long two-jointed legs, a narrow body, a crank-fed bolt-thrower. Torcher (bomber): a bronze-ribbed kite with a burning lamp slung under it. Humming Kite (air scout): small, square, one big lens. |
+| XL | Fat Golem; Parcival | 28–36 | Fat Golem: a blocky giant with a cistern chest and a hatch a unit steps out of. Parcival (the armoured assault bot): the tallest wrought, plated, a long ley cannon on one arm. |
+| Caster | Parishield | 18–22 | A stone bot carrying a bronze ward ring over its shoulders, an Undrunk's light at its heart. |
 | Champion | Supreme Councillor Ashlar | 30–34 | **An armoured command suit**, the SupCom ACU nod, with Ashlar as its pilot: a walking block of stone and bronze, a size step over the Mech Mason, a ley core in the chest, a build lens on one arm and the Sluice Lance on the other, Ashlar visible in an open cockpit or behind a slot. |
 | Ultimate | Galvanic Colossus | 48+ | Verdigris bronze, a ley core, tractor claws. |
 
@@ -638,7 +638,7 @@ What carries each people's identity most, in the order to make it once the roste
 
 **Third, the rest of each roster and base**, people by people, in the build order of [README.md](README.md) (Rimeswarm, Gnash, Night Elms, Council and Empire, Zeroes). Pending recast until their owners land the new units:
 - **Gnash:** the ranged, siege, caster, air, sapper and scout slots (the Spearhurler, Skullflinger, Hexer, Ember Drake, Blastkin and Skull Balloon today), as C&C sound-alikes.
-- **Council:** the ranged, cavalry, siege, caster, air, sapper and scout slots (the Spout, Strider, Ley Lance, Undrunk, Kite Engine, Burst Cistern and Sounding Kite today), as SupCom sound-alikes.
+- **Council:** the Lobber, Mangoose, Parcival, Parishield, Torcher, Fire Beadle and Humming Kite (recast 2026-12-02; the Spout, Strider, Ley Lance, Undrunk, Kite Engine, Burst Cistern and Sounding Kite's sprites today).
 
 **Production fixes** (the weak spots the style frames showed; each lands with the asset it belongs to):
 1. **Rime on Winterfold snow.** The crust nearly vanishes on snow. Give it dark frost veins and a darker, ragged rim, so a Rimeswarm base still shows its creep on the Winterfold and the Long Ice.

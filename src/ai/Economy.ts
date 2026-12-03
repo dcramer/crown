@@ -511,8 +511,9 @@ export class Economy {
       if (!home(ley)) this.ai.escort(ley);
       return true;
     };
-    // the Wellwrought take wells before veins: they are supply and aether both
-    const wellsFirst = p.faction === 'well';
+    // the Council takes wells before veins (they are supply and aether both), until aether piles up unspent: then
+    // it's Mass that's short, and the next claim is a vein
+    const wellsFirst = p.faction === 'well' && p.oil - this.reserve.oil < 800;
     // (with the veins gone, spare hands want a well: the army clears the pack off the next stone)
     this.guarded = (wellsFirst && wantWell ? this.nextGuarded(hall, this.stones) : null) ?? this.nextGuarded(hall, this.veins) ?? (wantWell && this.spareHands ? this.nextGuarded(hall, this.stones) : null);
     if (wellsFirst && well()) return true;

@@ -223,7 +223,7 @@ The lairbreakers came for the Swell's relics and essences. Each company is a joi
 ## Counters and weaknesses
 
 - **Cut the stake chain at its narrowest link.**
-- **Splash kills squads:** Skullflingers, the Spout, Starfell.
+- **Splash kills squads:** Skullflingers, the Lobber, Starfell.
 - **Hold the map to starve them.**
 - **Hunt the wagons:** a packed building is a slow, soft target.
 - **Kill Nell where you can grab the loot.**
