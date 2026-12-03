@@ -30,13 +30,15 @@ peopleCells.horn = (base) => [
 export function gnashDesc(k: BuildingKey): string | undefined {
   const P = GNASH.power;
   const d: Partial<Record<BuildingKey, string>> = {
-    hall: `The Construction Yurt. Builds every Gnash building in its sidebar, one at a time, to be placed within ${GNASH.reach} tiles of another of yours. Makes ${P.seat} power. Packs into a Mobile Construction Yak.`,
+    hall: `The Construction Yurt. Builds every Gnash building in its sidebar, one at a time, to be placed within ${GNASH.reach} tiles of another of yours (a blossom or a Spirit Well is no foothold). Makes ${P.seat} power. Packs into a Mobile Construction Yak. Lose every Yurt and Yak and the Brotherhood builds no more.`,
     farm: `Feeds four soldiers (+4 supply) and makes ${P.drum} power.`,
-    mineworks: `Seeded by a Drudge on a gold vein. The vein pours out as Bitterium on the ground around it, worth a quarter again; a dry blossom regrows slowly. Infantry standing in it are hurt.`,
+    mineworks: `Seeded by a Drudge on a gold vein. The vein pours out as Bitterium on the ground around it, worth a quarter again, and regrows what the Hogvesters strip until the vein is dry. Infantry standing in it are hurt.`,
     refinery: 'Takes the Hogvesters\' Bitterium. Comes with one Hogvester. Researches Bitter Blood.',
-    cannontower: `Lightning that leaps through packed ranks, for aether a strike. Draws ${P.draw.cannontower} power.`,
-    guardtower: `A black stone that charges and burns one foe with a violet bolt at long range. Draws ${P.draw.guardtower} power.`,
-    keep: `The Raven Tower: sees far, unlocks the Boar Pens. Draws ${P.draw.keep} power.`,
+    cannontower: `Lightning that leaps through packed ranks. Draws ${P.draw.cannontower} power.`,
+    guardtower: `A black stone that charges ${GNASH.charge} s and burns one foe with a violet bolt at long range; a new target or a lapse of power starts the charge over. Draws ${P.draw.guardtower} power.`,
+    keep: `The Raven Tower: its radar sees ${GNASH.radar} tiles farther while the power holds. Unlocks the Boar Pens. Draws ${P.draw.keep} power.`,
+    castle: `The Temple of Gnash: the Prophet Ruk walks back out of it ${GNASH.back} s after she falls. Keeps the Raven Tower's radar. Draws ${P.draw.castle} power.`,
+    chapel: 'The Altar of Blood, once the Boar Pens stand: teaches the Tusk Riders the Stealth Boar\'s oath.',
   };
   return d[k];
 }

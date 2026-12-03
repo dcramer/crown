@@ -108,6 +108,8 @@ export class Economy {
   /** Seconds of gold a works has left at its present draw (Infinity for anything else). */
   private secondsLeft(b: Building) {
     if (b.key !== 'mineworks') return Infinity;
+    // a Bitter Blossom: its field and what its vein still holds (Gnash.ts)
+    if (b.faction === 'horn') return this.g.gnash.secondsLeft(b);
     const draw = (b.def.yields?.gold ?? 0) + (b.def.crewYield?.gold ?? 0) * Math.min(b.inside, b.def.crew ?? 0);
     return draw > 0 ? b.gold / draw : Infinity;
   }

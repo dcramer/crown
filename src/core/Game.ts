@@ -852,6 +852,7 @@ export class Game {
 
   onResearched(team: Team, key: ResearchKey) {
     if (key === 'feudal') ageReached(this, team, key);
+    this.gnash.onResearched(team, key);
     if (team === this.localTeam) {
       this.herald.researched(team, key, RESEARCH_NAMES[this.players[team].faction][key]);
       this.sound.play('ready');

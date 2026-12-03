@@ -35,22 +35,19 @@ export function bloodBack(victim: Entity, killer: Entity | null) {
 }
 
 // ---------------------------------------------------------------------------
-// The Storm Totem
+// The Tusla Coil
 
-/** Up to this many leaps after the first strike, each within `hop` tiles; each strike burns `aether`. */
-export const TOTEM = { arcs: 3, hop: 2, aether: 2, falloff: 0.75 };
+/** Up to this many leaps after the first strike, each within `hop` tiles, each at `falloff` of the last. */
+export const TOTEM = { arcs: 3, hop: 2, falloff: 0.75 };
 const from = new Vec3(),
   to = new Vec3();
 
 /**
- * The Storm Totem calls lightning down on its target, and it leaps to the nearest foe within a couple of tiles,
- * then the next, weaker each time. Every strike costs the warband aether; with none in the stores it holds fire.
+ * The Tusla Coil calls lightning down on its target, and it leaps to the nearest foe within a couple of tiles,
+ * then the next, weaker each time. It runs on power alone (Gnash.ts silences it when the drums can't keep up).
  */
-export function stormStrike(b: Building, t: Entity): boolean {
+export function stormStrike(b: Building, t: Entity) {
   const g = b.game;
-  const p = g.players[b.team as Team];
-  if (p.oil < TOTEM.aether) return false;
-  p.oil -= TOTEM.aether;
   const w = b.def.weapon!;
   const struck: Entity[] = [];
   let cur: Entity | null = t,
@@ -76,7 +73,6 @@ export function stormStrike(b: Building, t: Entity): boolean {
     cur = next;
   }
   if (g.isVisible(t)) g.sound.play('zap', t.pos);
-  return true;
 }
 
 // ---------------------------------------------------------------------------

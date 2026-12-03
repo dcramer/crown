@@ -2048,7 +2048,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s.`,
     chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f]}s).`,
   };
-  if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Every strike costs ${TOTEM.aether} aether; with none it falls silent.`;
+  if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Runs on power: short of it, it falls silent.`;
   if (f === 'wild') {
     const w: Partial<Record<BuildingKey, string>> = {
       hall: `Seat of the wood: levies ${tax} gold a second (one levy a side). Trains ${unitName(f, 'worker')}s and the Green Warden.`,

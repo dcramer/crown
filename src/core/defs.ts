@@ -598,8 +598,9 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
   // The Brotherhood of the Gnash (Gnash.ts): the Construction Yurt builds everything from its sidebar, Power Drums feed the
   // defences, a Drudge seeds a Bitter Blossom on a vein (no crew, no yield: its gold pours out as crystal) and Hogvesters haul it
   horn: {
-    // the Boar Pens raise the Mammoth Tusker once the Temple stands
+    // the Boar Pens raise the Mammoth Tusker once the Temple stands, and open the Altar (the Stealth Boar's oath)
     stables: { trains: ['tusker'] },
+    chapel: { requires: ['stables'] },
     hall: { trains: ['worker', 'oldtusk'] },
     keep: { trains: ['worker', 'oldtusk'] },
     castle: { trains: ['worker', 'oldtusk'] },

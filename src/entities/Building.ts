@@ -111,7 +111,7 @@ export class Building extends Entity {
     return this.def.armor;
   }
   get sight() {
-    return this.built ? this.def.sight : 2;
+    return this.built ? this.def.sight + this.game.gnash.radar(this) : 2;
   }
   get neutral() {
     return this.team === NEUTRAL;
@@ -413,13 +413,14 @@ export class Building extends Entity {
     const desired = datan2(t.pos.x - this.cx, t.pos.z - this.cz);
     this.turretYaw = rotateTowards(this.turretYaw, desired, 3 * dt);
     if (this.cooldown > 0 || Math.abs(angleDiff(this.turretYaw, desired)) > 0.3) return;
-    // a Spillgate spends aether on every shot
+    // a Spillgate spends aether on every shot; the Obelisk of Night charges before every bolt
     if (this.faction === 'well' && !drawShot(this)) return;
+    if (this.faction === 'horn' && this.key === 'guardtower' && !g.gnash.charged(this, t, dt)) return;
     // a ley storm throws a tower's aim off (the Wellwrought's never misfire: the storm is theirs)
     this.cooldown = (w.cooldown * (this.game.storm === 'raging' && this.faction !== 'well' ? 1.6 : 1)) / sentryHaste(this);
     // the Storm Totem: lightning that leaps through packed ranks, paid for in aether
     if (this.faction === 'horn' && this.key === 'cannontower') {
-      if (!stormStrike(this, t)) this.cooldown = 0.5;
+      stormStrike(this, t);
       return;
     }
     if (w.projectile === 'none') {

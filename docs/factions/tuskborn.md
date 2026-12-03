@@ -1,24 +1,18 @@
-# The Tuskborn (`horn`)
+# The Tuskborn (`horn`): the Brotherhood of the Gnash
 
-Owner: the asymmetry session. Status: **the Brotherhood of the Gnash is built (2026-12-02)**: Bitterium, Hogvesters and the Refinery, the Yurt's sidebar and the Yak, power, capture, the Prophet's return and the Stealth Boar, with Nightsight and night cover dropped. The rules are `src/core/Gnash.ts` (its numbers in `GNASH`), the console `src/ui/gnashCard.ts`, the art `src/pixel/hero/gnash.ts`, `src/pixel/gnashUnits.ts` and `src/render/CrystalOverlay.ts`, the tests `tests/gnash.test.ts`. The sections after the redesign describe the Tuskborn as they were, kept for what the Brotherhood kept (the Rout, Kesk's Loan, blood given back).
+Owner: the asymmetry session. Status: **built (2026-12-02); the design-and-sim audit's decisions built the same day.** The rules are `src/core/Gnash.ts` (its numbers in `GNASH`) and `src/core/Tuskborn.ts` (what the Brotherhood kept), the console `src/ui/gnashCard.ts`, the art `src/pixel/hero/gnash.ts`, `src/pixel/gnashUnits.ts` and `src/render/CrystalOverlay.ts`, the tests `tests/gnash.test.ts`, the determinism case `src/determinismGnash.ts`. "As built" below is the code's truth; the sections after it keep the Tuskborn's lore and what the Brotherhood kept (the Rout, Kesk's Loan, blood given back).
 
-> **A landslide with a drum in it, out of the dark.**
+> **A landslide with a drum in it.**
 
-**Play style:** swarm and brawl. Cheap bodies thrown forward in quantity, healing on the kill, and hitting hardest after dark.
+**Play style:** a Command & Conquer base. Grow Bitterium, haul it home, keep the drums ahead of the draw, and send cheap bodies and Stealth Boars at the foe's harvest. The night is not theirs: it belongs to the Night Elms.
 
 ## The redesign: the Brotherhood of the Gnash, a Command & Conquer homage (approved 2026-12-01)
 
-The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Tuskborn become **the Brotherhood of the Gnash**. The clans found the gold in their veins gone bitter: a glowing green crystal from the Sundering's soured aether. A prophet taught them to eat it. Everything after this section describes the Tuskborn before it.
+The user approved one classic RTS per people (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Tuskborn become **the Brotherhood of the Gnash**. The clans found the gold in their veins gone bitter: a glowing green crystal from the Sundering's soured aether. A prophet taught them to eat it.
 
-**Core rules**
-1. **Bitterium.** No mine works. A Drudge seeds a **Bitter Blossom** on a gold vein, and the vein's gold pours out as crystal on the tiles around it, out to about 4 tiles. A field holds the vein's gold ×1.25. Once the vein is dry, the blossom still regrows a slow trickle for good. The field creeps outward and grows over roads. Any infantry standing in it takes 3 hp/s; their own take 1, and none after **Bitter Blood**.
-2. **Hogvesters and the Refinery.** A boar-drawn iron sledge fills at a field and hauls the load to a Refinery; each Refinery comes with one free.
-3. **The Construction Yurt and its sidebar** (the user's decision, 2026-12-01: the Gnash alone build this way). Buildings are queued at the Yurt and build there; a finished one is placed within 6 tiles of another Gnash building. Drudges don't raise buildings: they repair, seed blossoms and capture. The Yurt packs into the **Mobile Construction Yak** and deploys anywhere legal.
-4. **Power.** Power Drums give supply and power. Tusla Coils, the Obelisk of Night and the Raven Tower draw it. When demand beats supply, the defences fall silent and production runs at half speed. A power bar sits on the HUD.
-5. **Engineers and the Prophet.** A Drudge sent into a foe building below half health captures it, and is spent. The Prophet Ruk comes back at the Temple 90 s after she falls ("She has died eleven times. She disputes all of them.").
-
-**Keeps:** the Mammoth Tusker (the Great Tusker), the Tusla Coil (the Storm Totem), Kesk's Loan, the Rout, blood given back.
-**Drops:** Nightsight and night cover (the night goes to the Night Elms); Gold Pits; Drudges as builders.
+**Keeps:** the Mammoth Tusker (the Great Tusker), the Tusla Coil (the Storm Totem, now on power), Kesk's Loan, the Rout, blood given back.
+**Drops:** Nightsight, night cover and the night bias in the AI (the night goes to the Night Elms); Gold Pits; Drudges as builders; walls (the Gnash raise no Palisade).
+**No healer and no anti-air tower, by design.** Nothing of theirs mends soldiers in the field, and neither the Coil nor the Obelisk hits fliers: Spearhurlers, Trappers and the Mammoth's howdah spears are their answer to the air. It's the C&C trade: a base that hits hard on the ground and has to be fed.
 
 **Names**
 
@@ -38,10 +32,70 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 | Champion | The Old Tusk | **The Prophet Ruk** | the prophet who never stays dead |
 | Ultimate | Great Tusker | **Mammoth Tusker** | the mammoth tank |
 
-**Economy:** Bitterium instead of mine works; ley wells as before; supply and power from Power Drums.
-**Counters:** hunt Hogvesters; burn blossoms; raid fields with cavalry, not foot; snipe Power Drums to darken defences; fire panics the Mammoth.
-**AI plan:** blossoms on the two nearest veins in the first minute and two Hogvesters a Refinery; keep power ahead of demand; send the Yak to a far vein when home runs low; capture wounded foe buildings; the Mammoth by about 20:00.
-**Art:** sickly-green jagged crystal (magic is allowed saturation); the Hogvester; the Yurt, its Yak and a deploy unfold; the Refinery; the Obelisk of Night (black stone, a violet bolt); the Raven Tower; the Temple of Gnash; the Stealth Boar shimmer.
+**Counters:** hunt Hogvesters; burn blossoms; raid fields with cavalry, not foot; snipe Power Drums to darken the defences; kill the Yurt and its Yak and the base is frozen; fly over them; fire panics the Mammoth.
+
+## As built
+
+The numbers are `GNASH` in `src/core/Gnash.ts` unless a line says otherwise.
+
+**Bitterium.**
+- A Drudge seeds a **Bitter Blossom** (their `mineworks`, 300 gold) on a gold vein. The vein pours out as crystal on the tiles around it, up to 4 rings out, opening a ring every 6 s. A tile holds 300. The field is worth the vein's gold ×1.25.
+- The blossom pours 24 gold a second of the vein into whatever room the field has. A field regrows what the Hogvesters strip, but only while the vein holds gold. **Once the vein is dry the field never grows back**, and stripped bare it is gone: veins still run dry.
+- Only Hogvesters gather crystal. Other peoples can't harvest it, but they can burn a blossom; its crystal stays on the ground and grows no more.
+- Infantry standing in crystal lose 3 hp/s. The Gnash's own lose 1, and none after **Bitter Blood** (700 gold, 45 s, at a Refinery).
+- **Wild Bitterium.** A map may lay a wild field (`gnash.wild(tx, tz, gold)`, the maps session's to place). It belongs to nobody and stings infantry like any other. It regrows 2 gold a second from its own store until that is spent, and any Gnash side's Hogvesters may strip it.
+
+**Hogvesters and the Refinery.** A Hogvester fills 300 at 30 a second, then hauls it to the nearest Bitterium Refinery (1400 gold, which comes with one). The round is its own order, `haul`. The Gnash start with the home vein in bloom, a Refinery beside it and one Hogvester.
+
+**The Construction Yurt and its sidebar.**
+- Every Gnash building is bought at the Yurt, one at a time, and built there.
+- When it's done, it's placed whole within 6 tiles of another of the side's own Gnash buildings that stand on open ground. A Bitter Blossom or a Spirit Well is **no foothold**: to build by a far vein, a Yak goes there.
+- Blossoms and Spirit Wells go on their own sites anywhere.
+- Drudges raise nothing but blossoms. They repair, and they capture.
+- The Yurt packs into the **Mobile Construction Yak** and sets up anywhere a seat may stand. A Yurt bought from the sidebar rolls out as a Yak.
+
+**A lost seat stays lost.** Only a standing Yurt builds, and only a Yak makes another. Lose every Yurt and Yak and the Brotherhood builds no more, as in C&C. The one way back is a foe's seat walked into by a Drudge: a captured building becomes the Brotherhood's own, so a captured seat is a Yurt.
+
+**Power.**
+
+| | Power |
+|---|---|
+| A seat (the Yurt, the Raven Tower, the Temple) | makes 6 |
+| Power Drum (also +4 supply) | makes 10 |
+| Obelisk of Night | draws 8 |
+| Tusla Coil | draws 6 |
+| Raven Tower | draws 4 |
+| Temple of Gnash | draws 4 |
+
+Short of power (drawn above made), the Coils and Obelisks fall silent, every queue and the sidebar run at half speed, and the Raven Tower's radar goes dark. The top bar's power cell reads drawn / made, red when short.
+
+**The defences.**
+- **Tusla Coil** (`cannontower`, 1500 gold + 50 aether, after a Hand of Gnash): every 2.2 s, lightning strikes a foe within 6 tiles and leaps to the nearest unstruck foe within 2 tiles, up to three more, each leap at 75% of the last (`stormStrike` in `Tuskborn.ts`). It runs on power alone, with no aether a strike.
+- **Obelisk of Night** (`guardtower`, 1600 gold + 100 aether, after the Raven Tower): a violet bolt at 8 tiles, 60 + 20. It charges 1.2 s before every bolt, after its 3.5 s reload. A new target, or a lapse of power, starts the charge over.
+- Neither hits fliers.
+
+**The seat's tiers.** The Yurt upgrades in place to the **Raven Tower** and then the **Temple of Gnash**. A powered Raven Tower (and the Temple, which keeps it) sees 10 tiles beyond its own sight: the radar.
+
+**Capture.** A Drudge sent into a foe building below half health takes it, and is spent. The building is the Brotherhood's own people's version, at the health it had.
+
+**The Prophet Ruk** (`oldtusk`, at the seat once the Raven Tower stands). If a Temple of Gnash stands when she falls, she walks back out of it 90 s later, and she can't be trained meanwhile. If no Temple stands, she is simply dead and is trained again like anyone. If the Temple falls while she is away, she has nothing to walk back to.
+
+**The Stealth Boar.** Once the **Altar of Blood** has sworn them (the `paladin` research, 800 gold + 200 aether), Gnash Tusk Riders are unseen until they strike. The Altar needs the **Boar Pens**, not the Temple. After a blow a Boar is revealed for 3 s. A foe walking within 4 tiles finds one, and towers and detectors see it at their sight. A sworn rider lays the **Rune Trap**.
+
+**Villages.** Hogvesters and Yaks don't hold a village; soldiers do.
+
+**What the AI does** (`gnashThink` in `Gnash.ts`, called from `src/ai/HornAI.ts`):
+- seeds blossoms with Drudges on the shared expansion schedule; a blossom whose vein is running dry counts as running dry (`secondsLeft`);
+- puts a Refinery by every blossom, and keeps two Hogvesters to each Refinery;
+- sends a Yak (its spare, or a new one off the sidebar) to set up beside a blossom too far for a Refinery;
+- keeps the power at least 4 ahead of the draw;
+- puts a Spirit Well on the nearest free stone when Drudges stand idle;
+- keeps a Tusla Coil beside the Yurt, and a spare Yak once two Hands stand; when the Yurt falls, the spare sets up where it stands;
+- builds more Hands with gold it can't spend, then an Obelisk once the Raven Tower stands (two with the Temple), and the Altar once the Boar Pens stand;
+- researches Bitter Blood and the Stealth Boar;
+- sends Drudges to take broken foe buildings near home or where its soldiers stand.
+
+The AI gate checks each of these by a usage counter with a floor: `blossoms.seeded`, `bitterium.hauled`, `sidebar.placed`, `drudge.captured`, `ruk.returned`, `bitterblood.learned`, `altar.raised`, `boar.struck`, `obelisk.bolts` and `runes.laid`.
 
 ## Inspiration
 
@@ -72,35 +126,34 @@ They came down from the Gnash because their own pools ran dry and their honoured
 - **They mourn** the Rimebound: the White Stair was the Gnash's seventh clan. They leave a coin for Kesk at the foot of the Stair, in case anyone up there is waiting to be collected ([lore/RIMEBOUND.md](../lore/RIMEBOUND.md)).
 - **They respect** the Free Companies' prices, and pay them in goats, honestly, on time.
 
-## Core mechanics
+## Core mechanics (kept from the Tuskborn)
 
-1. **Nightsight.** No night sight penalty. At night a Tuskborn on the ground is seen by foes only within 4 tiles (towers and detectors see as usual), and is revealed for 3 s after it strikes. It uses the same concealment rules as the Thornwild in the woods, in the sim (`src/core/Tuskborn.ts`). In full day they are half-blind: sight −1.
-2. **Blood given back.** A Tuskborn unit that lands a killing blow heals 10% of its health.
-3. **Necromancy** (built). Kesk's ledger of the fallen (`fallen` in `Tuskborn.ts`, one line in `Game.onDeath`): a sim-side list in order of death with ids counting up, kept 40 s of game time; the summoned, the borrowed and the Wellwrought's wrought never enter it. The hexer's first spell becomes **Kesk's Loan** (replacing Hex Bolt): up to four corpses within 2.5 tiles, friend or foe, rise as **Borrowed Dead** (50 hp, 40 s).
+1. **Blood given back.** A Gnash unit that lands a killing blow heals 10% of its health.
+2. **Necromancy.** Kesk's ledger of the fallen (`fallen` in `Tuskborn.ts`, one line in `Game.onDeath`) is a sim-side list in order of death, with ids counting up, kept for 40 s of game time. The summoned, the borrowed and the Wellwrought's wrought never enter it. The Hexer's first spell is **Kesk's Loan**: up to four corpses within 2.5 tiles, friend or foe, rise as **Borrowed Dead** (50 hp, 40 s).
 
-**Economy:** the shared flow economy, cheap to spend. **Night:** theirs. **Magic:** hexers (Kesk's Loan, Bloodrage, Kesk's Flies), Bloodsworn Riders (Rune Trap). **Map twists:** they raid wagons and villages in the dark.
+**Economy:** Bitterium (above), Spirit Wells as before. **Magic:** Hexers (Kesk's Loan, Bloodrage, Kesk's Flies), Stealth Boars (the Rune Trap).
 
 ## Roster
 
 | Key | Name | Role |
 |---|---|---|
-| `worker` | Drudge | Builds, repairs, staffs works and wells. |
-| `melee` | Marauder | Armour 1, Light (frail: blades and arrows bite ×1.15), trains 10% faster. |
-| `ranged` | Spearhurler → Trapper | 45 hp, range 3. |
-| `cavalry` | Tusk Rider → Bloodsworn Rider | 100 hp, armour 3. |
+| `worker` | Drudge | Seeds blossoms, repairs, staffs Spirit Wells, captures broken foe buildings. Raises nothing else. |
+| `melee` | Conscript | Armour 1, Light (frail: blades and arrows bite ×1.15), trains 10% faster. |
+| `ranged` | Spearhurler → Trapper | 45 hp, range 3; hits fliers. |
+| `cavalry` | Tusk Rider → Stealth Boar | 100 hp, armour 3; unseen until it strikes once sworn. |
 | `siege` | Skullflinger | Range 7, splash 1.6. |
-| `caster` | Hexer | Kesk's Loan (stage 4), Bloodrage, Kesk's Flies. |
+| `caster` | Hexer | Kesk's Loan, Bloodrage, Kesk's Flies. |
+| `hogvester` | Hogvester | Hauls Bitterium; holds no village. |
+| `camp` | Mobile Construction Yak | A packed Yurt; holds no village. |
 | `air`, `scout`, `sapper` | Ember Drake, Skull Balloon, Blastkin | Shared stats. |
-| `borrowed` | **Borrowed Dead** (built) | Raised corpses: 50 hp, 40 s, Light/Blade. |
+| `borrowed` | Borrowed Dead | Raised corpses: 50 hp, 40 s, Light/Blade. |
 
-**Buildings and defences.** Drum Hall → Tusk Hold → Citadel.
-- **Storm Totem** (built; replaces the Brazier Tower as the Lookout's second upgrade, +50 aether). Every 2.2 s, lightning strikes a foe within 6 tiles and leaps to the nearest unstruck foe within 2 tiles, up to three more, each leap at 75% of the last. Each strike costs 2 aether; with none it falls silent (`stormStrike` in `src/core/Tuskborn.ts`). It borrows the Brazier Tower's sprite until its own art lands; the arc effect is with fx-hud.
-- **Palisade** (built): half the cost and build time of the shared wall, 0.6× hp.
+**Buildings.** Construction Yurt → Raven Tower → Temple of Gnash; Power Drum, Hand of Gnash, Bitterium Refinery, Bitter Blossom, Spirit Well, Spear Yard, Bloodforge, Boar Pens, Altar of Blood, Hex Altar, Drake Roost, Alchemist Den; the Tusla Coil and the Obelisk of Night. No walls.
 
 ## Champion and ultimate
 
-- **The Old Tusk** (built: `oldtusk`; champion). Grandmother Ruk Ninewinters, Gold rank, from the hall once there's a Tusk Hold. 460 hp, armour 3, hits hard. Sight 4 by day; +50% damage at night. **Blood Drum** (100 aether): every ally within 4 tiles of her rages for 6 s (`bloodDrum`). Mail, Blade.
-- **The Great Tusker** (built: `tusker`, Plate/Siege; ultimate; C&C's Mammoth Tank). Tarrag the Mammoth-Wife's war mammoth, from the Boar Pens with the Citadel (2400 gold + 400 aether, 2 supply), one at a time.
+- **The Prophet Ruk** (`oldtusk`; champion). Grandmother Ruk Ninewinters, from the seat once the Raven Tower stands. 460 hp, armour 3, hits hard; sight 7. **Blood Drum** (100 aether): every ally within 4 tiles of her rages for 6 s (`bloodDrum`). She walks back out of the Temple 90 s after she falls (As built). Mail, Blade.
+- **The Mammoth Tusker** (`tusker`, Plate/Siege; ultimate; C&C's Mammoth Tank). Tarrag the Mammoth-Wife's war mammoth, from the Boar Pens with the Temple (2400 gold + 400 aether, 2 supply), one at a time.
   - 1800 hp, armour 6, speed 1.0. A tusk sweep (about 40; every foe on the ground within a tile of its target takes the blow, `sweep`). **The howdah spears** throw every 1.5 s at whatever its side can see within 4 tiles, fliers included, as Pierce (`HOWDAH`).
   - **Tramples** foot soldiers: it ignores spacing with them and walks through; each one it passes takes 30, at most once a second (`tuskerTick`).
   - **Self-repairs** at 8 hp/s up to half health after 5 s unhit.
@@ -113,19 +166,12 @@ They came down from the Gnash because their own pools ran dry and their honoured
 
 ## Counters and weaknesses
 
-- **Daylight:** short sight, and every soldier visible at range.
-- **Wardstones** blunt their spears, and walls hold their cheap bodies.
-- **Fire** turns the Great Tusker on its own army.
-- **Detectors and towers** see through the night.
+- **The harvest:** Hogvesters are slow and the fields lie in the open; burn a blossom and its field grows no more.
+- **The drums:** snipe Power Drums and the Coils and Obelisks go quiet, and everything builds at half speed.
+- **The seat:** kill the Yurt and its Yak and they build nothing again.
+- **The air:** no tower of theirs hits a flier.
+- **Fire** turns the Mammoth Tusker on its own army.
 - **Cheap units die cheaply.** Without kills to heal on, a stalled push melts.
-
-## AI plan
-
-The shared AI, plus small marked additions:
-- time waves to nightfall: a wave nearly ready close to dusk waits for the dark, and one three-quarters ready at night goes;
-- cast Kesk's Loan on fresh battlefields;
-- raise the Old Tusk at the Tusk Hold;
-- keep the Tusker away from fire casters.
 
 ## Look and sound
 
@@ -135,5 +181,4 @@ The shared AI, plus small marked additions:
 
 ## Open questions
 
-- They already led 15–7 before asymmetry: which of their buffs comes with a cost the sims can feel?
-- Should their own concealed units draw faint at night, as the Thornwild's do under the trees? (They do today: is that too much fade at night?)
+- Balance waits until all six peoples are rebuilt (the user's call): the field's worth, the power numbers and the Obelisk's charge are untuned.

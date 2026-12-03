@@ -2,8 +2,9 @@
  * The determinism check's staged game for the Brotherhood of the Gnash (src/core/Gnash.ts): Lionguard foot march
  * through the Bitterium field round the home blossom (the burn) while the Hogvesters work it; an Obelisk stands
  * short of power (silent, the queues at half speed) until the Yurt buys a Power Drum and puts it down; a Drudge takes a
- * broken Lionguard barracks; a Stealth Boar strikes from hiding; the Prophet Ruk falls and walks back out. Every
- * player action is a command. Played once as each side.
+ * broken Lionguard barracks; a Stealth Boar strikes from hiding; a Temple goes up (its radar reaches) and the Prophet
+ * Ruk falls and walks back out of it; the Obelisk charges at the foot once lit; a wild field the map laid stings the
+ * foot that cross it and regrows. Every player action is a command. Played once as each side.
  */
 import type { Game } from './core/Game';
 import { moveCmd, orderCmd } from './core/Commands';
@@ -40,6 +41,8 @@ export const gnashStage = {
     for (let i = 0; i < 4; i++) g.spawnUnit('melee', G, 'horn', hall.cx + 6 + i * 1.5, hall.cz + 5);
     // Lionguard foot by the blossom, to walk through its field
     const blossom = own(g, 'mineworks')!;
+    // a wild field on their road
+    g.gnash.wild(blossom.tx + 8, blossom.tz + 1, 1500);
     for (let i = 0; i < 8; i++) g.spawnUnit(i % 2 ? 'ranged' : 'melee', 1, 'crown', blossom.cx + 14 + (i % 4) * 1.5, blossom.cz + Math.floor(i / 4) * 1.5);
   },
   drive(g: Game) {
@@ -69,6 +72,11 @@ export const gnashStage = {
     const boar = p.units.find((u) => !u.dead && u.key === 'cavalry');
     const foe = g.players[1].units.find((u) => !u.dead && !u.isWorker);
     if (f === 600 && boar && foe) g.apply(G, orderCmd([boar], { type: 'attack', target: foe }));
+    // the Temple stands before she falls (staged, as the setup's buildings are)
+    if (f === 1100 && !own(g, 'castle')) {
+      const t = spot(g, G, 'castle', hall.tx - 10, hall.tz - 4);
+      if (t) g.spawnBuilding('castle', G, 'horn', t[0], t[1], true);
+    }
     const ruk = p.units.find((u) => !u.dead && u.key === 'oldtusk');
     if (f === 1200 && ruk) ruk.damage(ruk.hp + 1, null);
   },
