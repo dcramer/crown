@@ -417,18 +417,20 @@ const JOURNEYS = {
     const m2 = await cam(page);
     await j.step('dragged along the minimap', { cam: m2 });
     j.expect(Math.abs(m2.tx / 512 - 0.3) < 0.08, `a drag on the minimap scrubs the view along (x ${m2.tx} of 512)`);
-    // a unit: the minimap to a side's people, then a tap on one shows it (read-only), a double tap follows it
+    // a unit: the minimap to any side's people out in the open (early on one side's may all be in mines and sites;
+    // a Company squad selects as one, so its men are passed over), then a tap on one shows it (read-only), a double tap follows it
     // (workers duck into mines and sites, so the one aimed at is chosen afresh on each try)
     const onScreen = () => page.evaluate(() => {
       const g = window.game, i = window.input;
-      const u = g.players.flatMap((p) => p.units).find((u) => { if (u.dead || u.hidden || !g.view.shown(u)) return false; const s = i.toScreen(u.pos); return s.x > 30 && s.x < innerWidth - 30 && s.y > 90 && s.y < innerHeight - 200; });
+      const u = g.players.flatMap((p) => p.units).find((u) => { if (u.dead || u.hidden || !g.view.shown(u) || g.companies.company.expand([u]).length > 1) return false; const s = i.toScreen(u.pos); return s.x > 30 && s.x < innerWidth - 30 && s.y > 90 && s.y < innerHeight - 200; });
       return u?.id;
     });
     let id, sel = [];
-    for (let i = 0; i < 5 && !(sel.length === 1 && sel[0] === id); i++) {
+    for (let i = 0; i < 8 && !(sel.length === 1 && sel[0] === id); i++) {
       id = await onScreen();
       if (!id) {
-        const at = await page.evaluate(() => { const u = window.game.players[0].units.find((u) => !u.dead && !u.hidden); return { x: u.pos.x / 512, z: u.pos.z / 512 }; });
+        const at = await page.evaluate(() => { const g = window.game, u = g.players.flatMap((p) => p.units).find((u) => !u.dead && !u.hidden && g.companies.company.expand([u]).length === 1); return u && { x: u.pos.x / 512, z: u.pos.z / 512 }; });
+        if (!at) { await frames(page, 90); continue; }
         await t.tap(mm.x + mm.w * at.x, mm.y + mm.h * at.z);
         await frames(page, 40);
         id = await onScreen();

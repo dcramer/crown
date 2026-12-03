@@ -16,6 +16,7 @@ import { HORSE } from './mounts';
 import { Pix } from './Pix';
 import { buckle, fallen, flipX, teamed, tint } from './mw';
 import { downed } from './flyers';
+import { settle } from './idle';
 import type { FrameSet, MWFrames } from './mwUnits';
 import { COIN, DRAB, LEATHER, MADDER, OCHRE, STEEL } from './companiesPalette';
 
@@ -446,11 +447,52 @@ const BEATS = new Map<[Part, Part, Part], Beat[]>([
   [cleaver, CLEAVER_BEATS],
   [sabre, SABRE_BEATS],
 ]);
-/** The figure with its weapon's own attack. */
+/** The figure with its weapon's own attack and its own idle. */
 function armed(s: FigureSpec): FigureSpec {
   const beats = s.weapon && BEATS.get(s.weapon);
   if (beats) s.strike = strikeOf(s, beats);
+  s.rest = restOf(s);
   return s;
+}
+
+// ---------------------------------------------------------------------------
+// Idles: a man at rest holds his pose, fidgets (his weapon hefted a pixel and let down, a plume stirring, the
+// Tallyman's balance tipping, a horse dropping its head to crop), and breathes (idle.ts).
+
+/** A head's plume (`ch`) blown a pixel back off the hat, the hat left whole. */
+function stir(p: Part, ch: string): Part {
+  if (!p.rows.some((r) => r.includes(ch))) return p;
+  const back = p.rows.findIndex((r) => r.includes(ch)) === 0 && p.rows[0].indexOf(ch) > p.rows[0].length / 2 ? 1 : -1;
+  return P(p.ax, p.ay, ...p.rows.map((r) => [...r].map((c, i) => (r[i - back] === ch ? ch : c === ch ? '.' : c)).join('')));
+}
+const stirred = (head: Record<View, Part>, ch: string): Record<View, Part> => ({ down: stir(head.down, ch), up: stir(head.up, ch), side: stir(head.side, ch) });
+
+/** A horse in profile with its head dropped a row (forward of the neck), and head-on its head lowered. */
+function cropping(m: NonNullable<FigureSpec['mount']>): NonNullable<FigureSpec['mount']> {
+  const dip = (p: Part) => {
+    const saddle = p.rows.findIndex((r) => r.includes('b'));
+    return P(p.ax, p.ay, ...p.rows.map((r, j) => (j >= saddle || j === 0 ? (j === 0 ? r.slice(0, 22) + '.'.repeat(Math.max(0, r.length - 22)) : r) : r.slice(0, 22) + p.rows[j - 1].slice(22))));
+  };
+  const fore = m.fore?.down;
+  return { ...m, side: m.side.map(dip), fore: fore ? { ...m.fore, down: P(fore.ax, fore.ay - 1, ...fore.rows) } : m.fore };
+}
+
+/** A man's idle (FigureSpec.rest): at rest, the fidget, the fidget on a breath, the breath. */
+function restOf(s: FigureSpec): FigureSpec['rest'] {
+  const w = s.weapon;
+  const fidget: FigureSpec = {
+    ...s,
+    head: stirred(stirred(s.head, 'y'), 'p'),
+    weapon: w === tallyStaff ? [tallyStaff[1], w[1], w[2]] : w && [P(w[0].ax, w[0].ay + 1, ...w[0].rows), w[1], w[2]],
+    mount: s.mount && cropping(s.mount),
+  };
+  return {
+    n: 4,
+    draw: (view, i, turn) => {
+      const p = figure(i === 1 || i === 2 ? fidget : s, view, 'walk', 0, undefined, turn ? { turn } : undefined);
+      return i >= 2 ? settle(p) : p;
+    },
+  };
 }
 
 /**
