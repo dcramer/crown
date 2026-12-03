@@ -113,8 +113,10 @@ async function measure(base) {
       wrap(v.fogView, 'refresh', 'fog view');
       wrap(g.hud, 'update', 'HUD & minimap');
       wrap(v.sound, 'update', 'sound');
-      // every entity's look posed for the frame (render/Looks.ts)
+      // every entity's look posed for the frame (render/Looks.ts; a build before it posed units in Unit.draw)
       wrap(v.looks, 'frame', 'looks');
+      const someUnit = g.entities.find((e) => e.kind === 'unit');
+      if (someUnit) wrap(Object.getPrototypeOf(someUnit), 'draw', 'looks');
       wrap(v.sprites, 'build', 'sprite batches');
       wrap(g.renderer, 'render', 'render call');
       // the GPU's time for the render call, where the driver offers a timer
@@ -162,7 +164,7 @@ async function measure(base) {
           iv.push(now - last);
           last = now;
           if (iv.length % 30 === 0) draws.push(g.renderer.renderer.info.render.calls);
-          if (iv.length % 30 === 0) unitsOnScreen.push(g.entities.filter((e) => e.kind === 'unit' && !e.dead && g.view.shown(e) && Math.abs(e.pos.x - g.camera.cx) < g.camera.viewW / 2 && Math.abs(e.pos.z - g.camera.cz) < g.camera.viewH / 2).length);
+          if (iv.length % 30 === 0) unitsOnScreen.push(g.entities.filter((e) => e.kind === 'unit' && !e.dead && (g.view.shown ? g.view.shown(e) : e.model.root.visible) && Math.abs(e.pos.x - g.camera.cx) < g.camera.viewW / 2 && Math.abs(e.pos.z - g.camera.cz) < g.camera.viewH / 2).length);
           if (now < end) requestAnimationFrame(tick);
           else done();
         };

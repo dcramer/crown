@@ -17,8 +17,8 @@ import { Plan, free } from './People';
 
 export class LionPlan extends Plan {
   override opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1], ['tower', 1]];
-  // the Monastery early in the Castle Age: Monks convert, and carry the Empire's faith (and soon its relics)
-  override tech: [BuildingKey, number][] = [['smith', 1], ['arcane', 1], ['stables', 1], ['barracks', 2], ['workshop', 1], ['chapel', 1], ['barracks', 3], ['tower', 2]];
+  // the Castle Age's two: the Monastery (Monks convert and fetch relics) and the Castle (its Longbowmen), then the Blacksmith
+  override tech: [BuildingKey, number][] = [['arcane', 1], ['fortress', 1], ['smith', 1], ['stables', 1], ['barracks', 2], ['workshop', 1], ['chapel', 1], ['barracks', 3], ['tower', 2]];
   override research = ['melee1', 'armor1', 'ranged1', 'ranger', 'melee2', 'armor2', 'ranged2', 'siege1', 'paladin', 'spell2'] as Plan['research'];
   override share = 0.85;
   override raiders = 2;
@@ -29,6 +29,7 @@ export class LionPlan extends Plan {
   private clearAt = -1e9;
 
   override mix(b: Building): [UnitKey, number][] {
+    if (b.key === 'fortress') return [['longbow', 1]];
     const out = super.mix(b);
     // the line holds, the bows shoot over it
     if (b.key === 'barracks') for (const o of out) if (o[0] === 'melee') o[1] = 4;
@@ -142,6 +143,11 @@ export class LionPlan extends Plan {
   }
 
   /** Monks from the Monastery; each sings at the dearest foe it has seen in reach. */
+  /** The relic-seeker's walk is an errand: no spell stops it. */
+  override errand(u: Unit) {
+    return u === this.seeker;
+  }
+
   private monks() {
     const p = this.p,
       g = this.g;
@@ -170,7 +176,7 @@ export class LionPlan extends Plan {
       }
     }
     for (const f of fs) {
-      if (carriesRelic(g, f)) continue;
+      if (carriesRelic(g, f) || f === this.seeker) continue;
       if (f.hymnOn || f.order.type === 'cast' || f.mana < g.manaCost(SPELLS.convert.mana)) continue;
       let best: Unit | null = null,
         worth = 0;

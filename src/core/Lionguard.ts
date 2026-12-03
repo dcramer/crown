@@ -19,7 +19,13 @@ const USE = {
   hymn: defineUsage({ id: 'hymn.turned', about: 'foes a Monk sang over to their side', people: 'crown', min: 0.1, after: 30 }),
   assist: defineUsage({ id: 'sites.assisted', about: 'Ingeneer-seconds spent assisting a site', people: 'well', min: 20, after: 12 }),
   colossus: defineUsage({ id: 'colossus.laid', about: 'Galvanic Colossi laid out', people: 'well', min: 0.1, after: 30 }),
+  longbow: defineUsage({ id: 'longbows.trained', about: 'Longbowmen trained at a Castle', people: 'crown', min: 1, after: 25 }),
 };
+
+/** A Longbowman stepped out of a Castle. */
+export function longbowTrained(g: Game, team: number) {
+  count(g, team, USE.longbow);
+}
 
 // ---------------------------------------------------------------------------
 // The Empire of Ages: the Ages, and the Town Sentry's bell (docs/factions/lionguard.md)

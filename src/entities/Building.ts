@@ -84,7 +84,8 @@ export class Building extends Entity {
     this.hp = built ? def.hp : Math.max(1, def.hp * 0.1);
     this.built = built;
     this.progress = built ? 1 : 0;
-    if (key === 'farm' || key === 'wall') this.facing = key === 'farm' ? Math.floor(Math.random() * 4) * (Math.PI / 2) : 0;
+    // a farm turns by where it stands: varied, yet the same on every machine (no random draw in the sim)
+    if (key === 'farm') this.facing = ((tx * 7 + tz * 13) & 3) * (Math.PI / 2);
     // a bridge's marker stands on the deck it guards and must not block it
     // (an aether pool lies on open ground and blocks nothing)
     if (key !== 'bridge') this.setOccupancy(1);

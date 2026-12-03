@@ -35,9 +35,9 @@ follows sim events. `npm run determinism:ban` passes. Two traps worth knowing:
 - **Two games in one page share the sim's random stream and entity ids** (`rng.ts`, `resetEntityIds`): module state,
   "one game at a time". The title's backdrop is disposed before a match is built, so it holds today; the rules tests
   build their games one at a time for the same reason.
-- **Aim points read the art** (`Entity.aimPoint`, `Building.aimPoint` use `model.height`), and a disguised Herald has a
-  different model on each machine. Only x/z feed rules and `pos.y` isn't hashed, so it is harmless today; don't let a
-  projectile's `y` decide anything. `Tuskborn.ts` and `Lionguard.ts` also read `u.model.height` in rule code.
+- **Aim points and muzzles** read `core/stature.ts` (`e.height`, `Unit.muzzle`): the art's numbers as plain data,
+  the same on every machine and headless, whatever look a disguised Herald wears. Only x/z feed rules and `pos.y`
+  isn't hashed; still, don't let a projectile's `y` decide anything.
 
 ## 3. Hot-path allocations
 
@@ -129,8 +129,8 @@ an allowlist that can only shrink.
   order, so the hash didn't move. The view takes any `{x, y, z}`.
 - **The view** is `render/GameView.ts`: the renderer, scene, camera, painted terrain, drawn fog, effects, shots, sky
   (`render/Sky.ts`, Weather's drawing half), camera rig and audio. `Game` builds none of it. A drawing page calls
-  `dressGames()` once (main.ts). A headless game has no view, and its `renderer`, `scene`, `sprites`, `camera` and `rig`
-  are no-op stand-ins.
+  `dressGames()` once (main.ts). A headless game has no view at all: `g.view` is null, and `g.renderer`, `g.camera`,
+  `g.scene` and `g.rig` (getters onto the view, for the UI and tools) aren't there.
 - **Presentation calls** from rules (`g.fx.*`, `g.sound.*`, `g.terrain.*`) are recorded by `core/outbox.ts` and
   replayed by the view before it draws.
   - Positions are copied when a call is made.
@@ -141,11 +141,17 @@ an allowlist that can only shrink.
   fell, and Rime's crust and clouds. `render/Props.ts` matches meshes to those records each frame, and puts rank pips
   on Free Company soldiers.
 
-- **Entities get their looks from `g.art`** (`entities/model.ts` `Art`).
-  - A drawn game's is `pixel/art.ts`: sprite models, selection marks and corpses.
-  - A headless game's is `bareArt`: bare transforms with no sprite, sheet or texture. Spawning a unit headless dropped
-    from about 85 to 34 µs.
-  - `Unit` and `Building` import no art.
+- **Entities hold no model.** `render/Looks.ts` makes each entity's look (`pixel/art.ts`: a sprite model and a
+  selection mark) the first frame it is drawn, poses it every frame from plain sim state, and lets it go when the sim
+  does:
+  - a unit: where it stands (snapped to the art grid there), inside or not, in sight or not, its pose, veil, hit flash
+    and motes; its corpse is left lying when a fallen unit is let go;
+  - a building: its stage from progress, gold or a Moonwell's store (as last seen), its soot, smoke and fire, its
+    crumbling from `dying`, and a new model when it upgrades or its walls join;
+  - selection marks follow `e.selected`. A Herald's disguise is the view's choice.
+  The UI asks `g.view.look(e)` and `g.view.shown(e)`.
+- **How tall things stand** is `core/stature.ts`: a unit sprite's anchor and a building's top, measured from the art
+  by `tests/stature.test.ts`, which fails when the art moves (`STATURE=write npm test -- stature` rewrites it).
 - **Worded notices** (the people's random lines, `ui/notices`) go through `g.herald` (`ui/Herald.ts`), another outbox
   presenter, so the words are picked in the view.
 
@@ -161,6 +167,20 @@ Measured against main before the split (bb874fe), on a 400-unit headless fight i
 Game creation is noise: map generation is most of it. The perf-scene night fight, uncapped, six runs each: 148.5 fps
 and 5.8 ms of main-thread work before, 150.1 fps and 5.8 ms after. The box was at load 35–43, so take both within noise.
 
-Left to move: `Game` imports `bareArt`, so the headless sim still loads Three.js for its bare transforms. The sim also
-still sets `model.root` positions and visibility and reads `model.height` and muzzles for where effects start. The next
-step is sim-side transform state with no Object3D at all; then the view would own every Object3D.
+Round 4 finished the split: no rule sets or reads a model, the view owns every Three.js object, headless builds no
+model, scene, camera or rig (the `nullPresenter` and `bareArt` stand-ins are gone), the attack alarm's camera check
+moved into `ui/Herald.ts`, and `sim:boundary` allows 0 imports. The Node sims no longer load the art sheets. Measured
+against main just before it (e211995), headless in Node, three interleaved runs each:
+
+| Measure | Before | After |
+|---|---|---|
+| State hash (400-unit fight; six AI-vs-AI pairings, 240 s) | same | same |
+| Spawn, per unit | 7 µs | 1–5 µs |
+| Step p50 (400 units) | 0.57–0.62 ms | 0.57–0.60 ms (0.90 in a run under load) |
+| Game creation | 239–262 ms | 246–260 ms |
+| Of which map generation | 228–252 ms | 209–373 ms |
+
+Creation is map generation, all but about 15 ms: a map cache would make a headless game nearly free to create, but the
+map is mutated in play (trees, veins, occupancy), so it would have to copy, not share. The perf-scene night fight
+(uncapped, real GPU) is within noise: 1165 vs 748 fps with main's build run first in each pair, 1263 vs 1577 fps with
+this build first, at load 12–25. Main-thread work per frame was 0.7–0.8 ms before and 0.5–1.2 ms after.
