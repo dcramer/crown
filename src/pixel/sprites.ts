@@ -26,6 +26,7 @@ import { BUILDINGS } from '../core/defs';
 import { P } from './palette';
 import { buildingGlow, castShadow } from './lighting';
 import { UnitSprite } from './unitBatch';
+import { rimeWounds } from './rimeWounds';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -85,23 +86,24 @@ function layout(spec: UnitSpriteSpec) {
 /** Sides 2–7 wear side 0's art in their own hue (mw.ts toTeamHue). */
 const extraSide = (team: number) => team >= 2 && team < NEUTRAL;
 
-export function unitFrames(f: Faction, k: UnitKey, team = 0): ReturnType<typeof unitFrames0> {
-  if (!extraSide(team)) return unitFrames0(f, k, team);
-  const key = f + k + team;
+/** `variant` picks a look within one key (an uprooted ancient walks as the tree it was). */
+export function unitFrames(f: Faction, k: UnitKey, team = 0, variant = ''): ReturnType<typeof unitFrames0> {
+  if (!extraSide(team)) return unitFrames0(f, k, team, variant);
+  const key = f + k + team + variant;
   let e = unitPix.get(key);
   if (!e) {
-    const base = unitFrames0(f, k, 0);
+    const base = unitFrames0(f, k, 0, variant);
     e = { frames: base.frames.map((row) => row.map((p) => toTeamHue(p, team))), spec: base.spec };
     unitPix.set(key, e);
   }
   return e;
 }
 
-function unitFrames0(f: Faction, k: UnitKey, team = 0) {
-  const key = f + k + team;
+function unitFrames0(f: Faction, k: UnitKey, team = 0, variant = '') {
+  const key = f + k + team + variant;
   let e = unitPix.get(key);
   if (!e) {
-    const raw = mwUnitFrames(f, k, team);
+    const raw = mwUnitFrames(f, k, team, variant);
     const mw = raw && sealed(raw);
     if (mw) {
       e = { frames: mw.frames, spec: { w: mw.w, h: mw.h, ax: mw.ax, ay: mw.ay, frames: mw.sets } };
@@ -113,10 +115,10 @@ function unitFrames0(f: Faction, k: UnitKey, team = 0) {
   return e;
 }
 
-export function unitSheet(f: Faction, k: UnitKey, team: number): Sheet & { spec: UnitSpriteSpec } {
-  const key = `${f}${k}${team}`;
+export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): Sheet & { spec: UnitSpriteSpec } {
+  const key = `${f}${k}${team}${variant}`;
   let s = unitSheets.get(key);
-  const e = unitFrames(f, k, team);
+  const e = unitFrames(f, k, team, variant);
   if (!s) {
     s = sheetFrom(e.frames, team, e.spec.ax, e.spec.ay);
     unitSheets.set(key, s);
@@ -180,8 +182,8 @@ const shadowGeo = (() => {
 
 const sootCache = new Map<string, THREE.Texture>();
 /** The whole building sheet with soot and scorch dithered over it (stage 1 light, 2 heavy). */
-function sootTexture(sheet: Sheet, stage: number): THREE.Texture {
-  const key = sheet.canvas.toDataURL().length + ':' + sheet.fw + ':' + stage + ':' + sheet.cols;
+function sootTexture(sheet: Sheet, stage: number, wounds?: typeof rimeWounds): THREE.Texture {
+  const key = sheet.canvas.toDataURL().length + ':' + sheet.fw + ':' + stage + ':' + sheet.cols + (wounds ? ':w' : '');
   let t = sootCache.get(key);
   if (!t) {
     const c = document.createElement('canvas');
@@ -189,6 +191,13 @@ function sootTexture(sheet: Sheet, stage: number): THREE.Texture {
     c.height = sheet.canvas.height;
     const ctx = c.getContext('2d')!;
     ctx.drawImage(sheet.canvas, 0, 0);
+    // (the Rimeswarm's buildings are flesh: they crack and bleed rather than char, rimeWounds.ts)
+    if (wounds) {
+      wounds(c, sheet.fw, sheet.fh, stage);
+      t = makeTexture(c);
+      sootCache.set(key, t);
+      return t.clone();
+    }
     const d = ctx.getImageData(0, 0, c.width, c.height);
     const a = d.data;
     // scorch decals: a few irregular burns per frame that char the art (darken, keep its
@@ -337,8 +346,8 @@ function dirOf(heading: number) {
   return ((d % 8) + 8) % 8;
 }
 
-export function unitModel(key: UnitKey, faction: Faction, team: number): Model & { sprite: UnitSprite } {
-  const sheet = unitSheet(faction, key, team);
+export function unitModel(key: UnitKey, faction: Faction, team: number, variant = ''): Model & { sprite: UnitSprite } {
+  const sheet = unitSheet(faction, key, team, variant);
   const spec = sheet.spec;
   const lay = layout(spec);
   const root = new THREE.Group();
@@ -427,7 +436,7 @@ export interface SpriteBuildingModel extends Model {
 
 export function buildingModel(key: BuildingKey, faction: Faction, team: number, links = 0): SpriteBuildingModel {
   const art = artOf(faction, key);
-  const sheet = buildingSheet(faction, key, team, key === 'wall' || key === 'farm' ? links : 0);
+  const sheet = buildingSheet(faction, key, team, key === 'wall' || key === 'farm' || faction === 'crown' || (key === 'mineworks' && faction === 'well') ? links : 0);
   const stages = BUILDING_STAGES(key, faction);
   const root = new THREE.Group();
   const body = spriteMesh(sheet);
@@ -473,7 +482,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     setTint(k: number) {
       // damage shows as opaque soot dithered over the art, not a muddy tint
       const stage = k >= 1 ? 0 : k > 0.85 ? 1 : 2;
-      mat.map = stage ? sootTexture(sheet, stage) : baseMap;
+      mat.map = stage ? sootTexture(sheet, stage, faction === 'rime' ? rimeWounds : undefined) : baseMap;
       mat.map.offset.copy(baseMap.offset);
       mat.map.repeat.copy(baseMap.repeat);
       mat.needsUpdate = true;

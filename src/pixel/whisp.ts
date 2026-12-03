@@ -1,5 +1,5 @@
 /**
- * The Night Elms' Whisp (docs/factions/thornwild.md): their worker is a soft mote of cold light, not a
+ * The Night Elms' Whisp (docs/factions/thornwild.md): their worker is a soft mote of moonlight, not a
  * person. A glowing orb floating at chest height with a faint trail of motes behind it along its heading,
  * flickering at its crown, and two sparks in its side's colour circling it (the only cloth it wears).
  * Drawn per frame on the infantry cell, no ink line: it is a light, and a dark outline made it a ball.
@@ -9,8 +9,8 @@ import { R } from './doll';
 import { teamed } from './mw';
 import type { MWFrames } from './mwUnits';
 
-/** The light, rim → heart: the Moonwell's pool and the wisp-lanterns' cold green (hero/wild.ts MOON). */
-const L = [0x4e6a3a, 0x6a8a4a, 0x9ec070, 0xd4ec9a, 0xeef8d0];
+/** The light, rim → heart: moonlight, lavender to near white (ART-BIBLE §3, the Moonwell's pool; hue past the team blues). */
+const L = [0x4c3e82, 0x8070c4, 0xb4a6ea, 0xd8d0f6, 0xf2eefc];
 const C = 24;
 const CX = 12,
   CY = 12;

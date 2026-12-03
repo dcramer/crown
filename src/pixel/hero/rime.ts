@@ -1,45 +1,26 @@
 /**
- * The Rimebound's buildings: barrows of pale stone slab under a crust of rime, tall thin spikes of
- * ice, and violet light (the Mouth looking out) in every doorway. Grim and cold per
- * docs/ART-DIRECTION.md: the only saturated colours are the violet glow and the team cloth.
+ * The Rimeswarm's buildings (docs/factions/ART-BIBLE.md §1): grown, not built. Every one is a mass of frost-violet
+ * chitin lobes armoured in bands of bone plate, standing on its own ragged skirt of rime, with ice for every horn and
+ * fang and the Mouth's violet light deep in its hollows. No straight edge anywhere; the base reads as one organism.
+ * Team colour is the membranes torn between horns.
  *
- * Draw functions work in canvas pixels: `F` is the y of the footprint's top row, and the canvas is
- * `size*16` wide and `size*16 + top` tall. Team colour is the placeholder ramp (TK), on pennants
- * and hanging cloths. Raised by Pale Hands, so building stages are a staked ring of stones, then
- * the lower half of the art under forming ice (`rimeSite`, `halfRaised`). They skip weather.ts.
+ * Draw functions work in canvas pixels: `F` is the y of the footprint's top row, and the canvas is `size*16` wide and
+ * `size*16 + top` tall. Stages: a patch of rime with chitin nubs and an egg mass pushing up (`rimeSite`), then the
+ * lower part grown raw, sinew not yet plated, ice forming at the cut (`halfRaised`). They skip weather.ts.
  *
- * Ice stays under 30% saturation and the violets sit past hue 250°: sides 2–7 repaint saturated
- * cyan-to-blue pixels as team colour (mw.ts toTeamHue). The bright violet (GLOW[2]) is what
- * lighting.ts reads as magic, so doorways and cores glow at night.
+ * Colours come from the kit (rimeKit.ts), which passes the bake's repaints. GLOW[2] and up are what lighting.ts reads
+ * as magic, so throats and eyes glow at night.
  */
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
-import { Pix, hash2, vnoise } from '../Pix';
+import { Pix, hash2 } from '../Pix';
+import { BLD_INK, CHITIN, GLOW, HOLLOW, ICE, PLATE, RIME, SINEW, TEAM, VEIN, blade, grown, larva, layer, skirt, speckle, tone } from '../rimeKit';
 
-// (a cool brown-black a step off pure: the other peoples' ink is lifted the same way by weathering,
-// and a harder line here read heavier, toward cartoon)
-export const INK = 0x241f2a;
-/** Barrow stone: pale, cool slabs. */
-const STONE = [0x302e36, 0x46444e, 0x62606a, 0x83818b, 0xa6a4ae];
-/** Rime crust and snow on top of things. */
-export const RIME = [0x77838c, 0x98a4ac, 0xb2bcc4, 0xc8ced4];
-/** Ice: spikes, walls, blocks. */
-export const ICE = [0x323c48, 0x4e5c6a, 0x74869a, 0x9cacba, 0xc2ccd6];
-/** Frost-violet: dark timber, cloth and shadowed ice. */
-const VIO = [0x1e1a28, 0x302842, 0x4a3e66, 0x6a5c8e];
-/** Lit frost-violet ice: the Cairn's shard (hue past 250°, so no side repaints it). */
-const LAVENDER = [0x6a5c8e, 0x8a7cb8, 0xb4a8d8];
-/** Fresh snow on a cairn's stones: a step over RIME, which went grey under the screen grade. */
-const SNOW = 0xdce2e8;
-/** Bone: posts, ribs, fences. */
-const BONE = [0x6e6c78, 0x9a98a4, 0xc6c4ce];
-/** The Mouth's light: violet, saturated (magic). */
-const GLOW = [0x4a2a8a, 0x7a4ad0, 0xb080ff, 0xe0c8ff];
-const HOLLOW = [0x0e0d12, 0x18161e, 0x24212c];
+export const INK = BLD_INK;
 /** Dull ore in the Frost Pit (never lamplight: lighting.ts skips a mine's gold). */
-const ORE = [0x5a4a28, 0x86703a];
-// team placeholder ramp (swapped for the owner's colours at bake time)
-const TK = [0xff00f0, 0xff00f1, 0xff00f2, 0xff00f3, 0xff00f4, 0xff00f5];
+const ORE = [0x4a3c20, 0x6a5630, 0x86703a];
+
+type Lobe = [number, number, number, number];
 
 function hero(size: number, top: number, fn: (p: Pix, F: number, S: number) => void, emitters?: Hero['emitters']): Hero {
   return {
@@ -54,1156 +35,571 @@ function hero(size: number, top: number, fn: (p: Pix, F: number, S: number) => v
   };
 }
 
-/** Draw on a fresh layer, ink its silhouette, then lay it over what is there. */
-function layer(p: Pix, fn: (q: Pix) => void, ink = true) {
-  const q = new Pix(p.w, p.h);
-  fn(q);
-  if (ink) q.outline(INK);
-  p.blit(q, 0, 0);
-}
+const ink = (p: Pix, f: (l: Pix) => void) => layer(p, f, INK);
 
-/** Shade a filled mask on a ramp: light from the upper left, dark to the lower right, a little grain. */
-function shade(q: Pix, ramp: number[], seed: number, rough = 0.3) {
-  const mask = q.clone();
-  for (let y = 0; y < q.h; y++)
-    for (let x = 0; x < q.w; x++) {
-      if (!mask.has(x, y)) continue;
-      const ul = !mask.has(x - 1, y) || !mask.has(x, y - 1);
-      const dr = !mask.has(x + 1, y) || !mask.has(x, y + 1);
-      let i = Math.floor(ramp.length / 2);
-      if (ul && !dr) i++;
-      if (dr && !ul) i--;
-      if (hash2(x, y, seed) < rough * 0.3) i--;
-      else if (hash2(x, y, seed + 1) < rough * 0.12) i++;
-      q.set(x, y, ramp[Math.max(0, Math.min(ramp.length - 1, i))]);
-    }
-}
-
-/** Rime on whatever faces the sky: the top one or two pixels of every column of a layer. */
-function frost(q: Pix, seed: number, depth = 2) {
-  for (let x = 0; x < q.w; x++) {
-    let n = 0;
-    for (let y = 0; y < q.h && n < depth + 1; y++) {
-      if (!q.has(x, y)) {
-        n = 0;
-        continue;
-      }
-      const above = q.has(x, y - 1);
-      if (!above || n > 0) {
-        if (n < depth - (hash2(x, y, seed) < 0.35 ? 1 : 0)) q.set(x, y, RIME[n === 0 ? 3 : 2]);
-        n++;
-      }
-    }
-  }
+/** The rime skirt under a building (no ink: it is ground). */
+function crust(p: Pix, cx: number, cy: number, rx: number, ry: number, seed: number) {
+  layer(
+    p,
+    (l) => {
+      skirt(l, cx, cy, rx, ry, seed);
+      speckle(l, 0, 0, l.w, l.h, RIME[3], 0.04, seed + 4);
+    },
+    null,
+  );
 }
 
 /**
- * A barrow mound of stone slabs: a half-ellipse on the ground line `base`, laid in irregular courses
- * with dark joints, rime along its crest.
+ * A grown mass of lobes, inked, frost creeping up its foot. Only the big lobes wear plate: the small ones are bare
+ * chitin on their own layers, behind or in front of the plated mass by where they sit (every lobe ringed in plate read
+ * as a pile of rocks, and a foot of them as a row of buns).
  */
-function mound(p: Pix, cx: number, base: number, rx: number, ry: number, seed: number) {
-  layer(p, (q) => {
-    q.ellipse(cx, base, rx, ry, STONE[2]);
-    for (let y = base + 1; y < q.h; y++) for (let x = 0; x < q.w; x++) q.clear(x, y);
-    shade(q, STONE, seed, 0.25);
-    // rough courses, not brick: they wander and the slabs vary in length (a regular bond read as a bunker)
-    for (let y = Math.floor(base - ry); y <= base; y++)
-      for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
-        if (!q.has(x, y) || !q.has(x, y - 1)) continue;
-        const k = base - y + Math.round(vnoise(x * 0.18, 0, seed) * 3);
-        const row = Math.floor(k / 5);
-        const w = 6 + Math.floor(hash2(row, 1, seed) * 5);
-        if (k % 5 === 0 || (x + row * 4) % w === 0) q.set(x, y, STONE[0]);
-        else if (k % 5 === 4 && hash2(x, y, seed + 5) < 0.6) q.set(x, y, STONE[3]);
-      }
-    frost(q, seed, 3);
+function mass(p: Pix, lobes: Lobe[], seed: number, o: { plate?: number; bias?: number; frost?: number } = {}) {
+  const big = o.plate === undefined ? lobes.filter((b) => b[2] >= 10) : lobes;
+  if (big.length && big.length < lobes.length) {
+    const small = lobes.filter((b) => !big.includes(b));
+    const mid = Math.min(...big.map((b) => b[1]));
+    const behind = small.filter((b) => b[1] < mid);
+    if (behind.length) massOf(p, behind, seed + 1, { ...o, plate: 9 });
+    massOf(p, big, seed, o);
+    const front = small.filter((b) => b[1] >= mid);
+    if (front.length) massOf(p, front, seed + 2, { ...o, plate: 9 });
+  } else massOf(p, lobes, seed, o);
+}
+function massOf(p: Pix, lobes: Lobe[], seed: number, o: { plate?: number; bias?: number; frost?: number }) {
+  ink(p, (l) => {
+    grown(l, lobes, seed, o);
+    // frost creeping up the walls from the crust: the bottom rows of every column
+    const depth = o.frost ?? 4;
+    for (let x = 0; x < l.w; x++) {
+      let foot = -1;
+      for (let y = l.h - 1; y >= 0; y--)
+        if (l.has(x, y)) {
+          foot = y;
+          break;
+        }
+      if (foot < 0) continue;
+      for (let k = 0; k < depth; k++) if (l.has(x, foot - k) && hash2(x, foot - k, seed + 9) < 0.42 - k * 0.09) l.set(x, foot - k, RIME[k < 1 ? 2 : 1]);
+    }
   });
 }
 
-/** A tall thin spike of ice from (x, base) up `h` pixels, `w` wide at the root, lit on its left. */
-function spike(p: Pix, x: number, base: number, h: number, w: number, lean = 0) {
-  layer(p, (q) => {
-    for (let j = 0; j <= h; j++) {
-      const t = j / h;
-      const half = Math.max(0, (w / 2) * (1 - t));
-      const cx = x + lean * t;
-      for (let i = Math.round(cx - half); i <= Math.round(cx + half); i++) {
-        const u = half > 0 ? (i - (cx - half)) / (2 * half + 1) : 0.5;
-        // a value step under bone white: a ring of near-white spikes outshone every unit on screen
-        q.set(i, base - j, u < 0.3 ? ICE[3] : u < 0.6 ? ICE[2] : ICE[1]);
+/** An ice horn rising from (x0, y0), bending through (x1, y1) to its tip, bone at the root. */
+function horn(p: Pix, x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, w: number) {
+  ink(p, (l) => blade(l, x0, y0, x1, y1, x2, y2, w, true));
+}
+
+/**
+ * A team membrane torn between two horn points: a sail bellying `depth` px off the line from A to B (downward, or in
+ * toward the building where the line is steep), lit along its taut edge, holed and ragged at its belly.
+ */
+function web(p: Pix, ax: number, ay: number, bx: number, by: number, depth: number, seed: number) {
+  const dx = bx - ax,
+    dy = by - ay,
+    len = Math.hypot(dx, dy) || 1;
+  let nx = -dy / len,
+    ny = dx / len;
+  if (Math.abs(ny) < 0.35 ? nx * (p.w / 2 - (ax + bx) / 2) < 0 : ny < 0) (nx = -nx), (ny = -ny);
+  ink(p, (l) => {
+    const n = Math.ceil(len * 2);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const belly = Math.sin(t * Math.PI) * depth * (0.85 + 0.3 * hash2(i >> 2, 0, seed));
+      for (let k = 0; k <= belly; k += 0.5) {
+        const x = Math.round(ax + dx * t + nx * k),
+          y = Math.round(ay + dy * t + ny * k);
+        const f = k / Math.max(1, depth);
+        // torn: a few holes through the belly, and its edge ragged
+        if (f > 0.45 && hash2(x >> 1, y >> 1, seed) < 0.16) continue;
+        if (k > belly - 1 && hash2(x, y, seed + 1) < 0.4) continue;
+        l.set(x, y, TEAM[f < 0.18 ? 4 : f < 0.55 ? 3 : f < 0.85 ? 2 : 1]);
       }
     }
   });
 }
 
-/** A standing slab: a rough rectangle of stone with a rimed top. */
-function slab(p: Pix, x: number, base: number, w: number, h: number, seed: number) {
-  layer(p, (q) => {
-    q.poly(
-      [
-        [x + (hash2(seed, 1) < 0.5 ? 1 : 0), base - h],
-        [x + w - (hash2(seed, 2) < 0.5 ? 1 : 0), base - h + (hash2(seed, 3) < 0.5 ? 1 : 0)],
-        [x + w, base],
-        [x, base],
-      ],
-      STONE[2],
-    );
-    shade(q, STONE, seed, 0.3);
-    frost(q, seed, 1);
-  });
-}
-
-/** A trilithon doorway: two uprights and a lintel round a black hollow with violet light low inside. */
-function doorway(p: Pix, cx: number, base: number, w: number, h: number, seed: number) {
-  layer(p, (q) => {
-    q.rect(cx - Math.floor(w / 2), base - h, w, h, HOLLOW[0]);
-    // the light: a violet glow pooled on the floor of the dark
-    q.rect(cx - Math.floor(w / 2) + 1, base - 2, w - 2, 1, GLOW[1]);
-    q.rect(cx - Math.floor(w / 2) + 2, base - 3, Math.max(1, w - 4), 1, GLOW[0]);
-    q.set(cx, base - 2, GLOW[2]);
-    q.set(cx - 1, base - 3, GLOW[1]);
-  }, false);
-  slab(p, cx - Math.floor(w / 2) - 3, base, 3, h + 1, seed);
-  slab(p, cx + Math.ceil(w / 2), base, 3, h + 1, seed + 1);
-  layer(p, (q) => {
-    q.rect(cx - Math.floor(w / 2) - 4, base - h - 3, w + 8, 3, STONE[2]);
-    shade(q, STONE, seed + 2, 0.2);
-    frost(q, seed + 3, 1);
-  });
-}
-
-/** A team pennant on a bone pole: `x` the pole, `y` its top, the cloth streaming right. */
-function pennant(p: Pix, x: number, y: number, h = 12, len = 6) {
-  layer(p, (q) => {
-    q.rect(x, y, 1, h, BONE[1]);
-    q.set(x, y, BONE[2]);
-    for (let j = 0; j < 4; j++) {
-      const w = len - Math.floor(j * 0.5) - (j === 3 ? 2 : 0);
-      for (let i = 1; i <= w; i++) q.set(x + i, y + 1 + j + (i > len - 2 ? 1 : 0), TK[j === 0 ? 4 : j === 3 ? 1 : 3 - (i & 1)]);
+/**
+ * A torn throat opening in a mass, centred (cx, cy), `hw` half wide and `up`/`down` deep above and below the centre:
+ * the front lip thick with sinew, the back a thin rim, the Mouth's light deep in it, ice fangs leaning in.
+ */
+function throat(p: Pix, cx: number, cy: number, hw: number, up: number, down: number, seed: number, fangs = true) {
+  ink(p, (l) => {
+    for (let x = Math.floor(cx - hw); x <= Math.ceil(cx + hw); x++) {
+      const t = (x + 0.5 - cx) / hw;
+      if (Math.abs(t) > 1) continue;
+      const half = Math.sqrt(1 - t * t);
+      const rag = (k: number) => 0.8 + 0.35 * hash2(x >> 1, k, seed);
+      const top = Math.round(cy - up * half * rag(0)),
+        bot = Math.round(cy + down * half * rag(1));
+      for (let y = top; y <= bot; y++) {
+        const k = (y - top) / Math.max(1, bot - top);
+        const depth = Math.min(k, 1 - k) * 2 * half;
+        // seen from above: the far wall going down into the dark, the light pooled low, the near lip of sinew
+        const wall = k < 0.34 && up > 3;
+        l.set(x, y, k > 0.72 ? tone(SINEW, 0.75 - (k - 0.72) * 2, x, y) : wall ? tone(CHITIN, 0.62 - k * 1.6 - Math.abs(t) * 0.2, x, y) : depth < 0.22 ? HOLLOW : tone(GLOW, Math.min(depth > 0.85 && Math.abs(t) < 0.3 ? 0.9 : 0.78, 0.2 + depth * 1.0 - Math.abs(t) * 0.3), x, y));
+      }
+    }
+    if (!fangs) return;
+    // ice fangs, uneven, leaning in from the back rim; shorter ones from the front lip
+    for (let i = 0; i < Math.round(hw / 2.2); i++) {
+      const x = Math.round(cx - hw * 0.8 + (i * hw * 1.6) / Math.max(1, Math.round(hw / 2.2) - 1));
+      const t = (x - cx) / hw;
+      const yt = Math.round(cy - up * Math.sqrt(Math.max(0, 1 - t * t)) * 0.9);
+      const n = 1 + Math.floor(hash2(i, 3, seed) * 3);
+      for (let k = 0; k < n; k++) l.set(x, yt + k, ICE[3 - Math.min(3, k)]);
+      if (i % 2 === 0) l.set(x + 1, Math.round(cy + down * Math.sqrt(Math.max(0, 1 - t * t)) * 0.6), ICE[3]);
     }
   });
 }
 
-/** A hanging team cloth on a crossbar: a tall solid block of team colour (reads from afar). */
-function hanging(p: Pix, x: number, y: number, w: number, h: number) {
-  layer(p, (q) => {
-    q.rect(x - 1, y, w + 2, 1, VIO[2]);
-    for (let j = 1; j <= h; j++) for (let i = 0; i < w; i++) q.set(x + i, y + j, TK[i === 0 ? 4 : i === w - 1 ? 1 : j === h ? 1 : 3]);
-    // a ragged hem
-    for (let i = 0; i < w; i += 2) q.set(x + i, y + h + 1, TK[2]);
-  });
-}
-
-/** Icicles hanging from an eave from x0 to x1 at row y. */
-function icicles(p: Pix, x0: number, x1: number, y: number, seed: number) {
-  for (let x = x0; x <= x1; x++) {
-    if (hash2(x, y, seed) < 0.45) continue;
-    const n = 1 + Math.floor(hash2(x, y, seed + 1) * 3);
-    for (let j = 0; j < n; j++) p.set(x, y + j, j === n - 1 ? ICE[2] : ICE[3]);
+/** The Mouth's light rising out of a throat: a few loose motes over it. */
+function motes(p: Pix, cx: number, cy: number, spread: number, seed: number) {
+  for (let i = 0; i < 4; i++) {
+    const x = Math.round(cx + (hash2(i, 1, seed) - 0.5) * spread),
+      y = Math.round(cy - 3 - hash2(i, 2, seed) * spread * 0.6);
+    p.set(x, y, GLOW[2 + (i & 1)]);
   }
 }
 
-/** A stone hut with a rimed turf roof, gable end on; `base` the ground line. */
-function hut(p: Pix, x: number, base: number, w: number, h: number, roof: number, seed: number) {
-  layer(p, (q) => {
-    q.rect(x, base - h, w, h, STONE[2]);
-    shade(q, STONE, seed, 0.3);
-    for (let y = base - h; y < base; y++) for (let xx = x; xx < x + w; xx++) if ((base - y) % 4 === 0 || (xx + Math.floor((base - y) / 4) * 3) % 6 === 0) q.set(xx, y, STONE[0]);
-  });
-  layer(p, (q) => {
-    // a heavy low roof of turf and rime, overhanging the walls
-    q.poly(
-      [
-        [x - 2, base - h + 1],
-        [x + w / 2, base - h - roof],
-        [x + w + 2, base - h + 1],
-      ],
-      VIO[2],
-    );
-    shade(q, VIO, seed + 4, 0.3);
-    frost(q, seed + 5, 3);
-  });
-  icicles(p, x - 1, x + w, base - h + 2, seed);
-}
-
-/** A ground patch of rime under a building (pale crust, not the grass). */
-function rimeMat(p: Pix, cx: number, cy: number, rx: number, ry: number, seed: number) {
-  p.ellipse(cx, cy, rx, ry, (x, y, nx, ny) => {
-    const d = nx * nx + ny * ny;
-    if (d > 1 - vnoise(x * 0.3, y * 0.3, seed) * 0.35) return null;
-    const v = hash2(x, y, seed + 1);
-    return v < 0.55 ? RIME[0] : v < 0.9 ? RIME[1] : RIME[2];
+/** A row of short ice spines standing out of a mass along points. */
+function spines(p: Pix, pts: [number, number, number, number][]) {
+  ink(p, (l) => {
+    for (const [x, y, dx, h] of pts) blade(l, x, y, x + dx * 0.4, y - h * 0.6, x + dx, y - h, 1.2);
   });
 }
 
-/** Darken everything in a layer right of `x` one step on its ramp: the face turned from the light. */
-function darkRight(q: Pix, x: number, ramp: number[]) {
-  for (let y = 0; y < q.h; y++)
-    for (let xx = x; xx < q.w; xx++) {
-      const i = ramp.indexOf(q.col(xx, y));
-      if (i > 0) q.set(xx, y, ramp[i - 1]);
-    }
+/** A vent in a pod's wall: a dark slot with a lip of sinew and a breath of violet low in it. */
+function vent(l: Pix, x: number, y: number, h: number) {
+  for (let j = 0; j < h; j++) {
+    const w = j === 0 || j === h - 1 ? 1 : 2;
+    for (let i = 0; i < w; i++) l.set(x + i, y + j, j > h - 3 ? GLOW[1] : HOLLOW);
+    l.set(x - 1, y + j, SINEW[2]);
+    l.set(x + w, y + j, SINEW[1]);
+  }
 }
 
-/** Drystone courses over a filled wall: dark joints every `h` rows, staggered slab ends. */
-function coursed(q: Pix, x0: number, y0: number, w: number, h: number, seed: number, course = 4) {
-  for (let y = y0; y < y0 + h; y++)
-    for (let x = x0; x < x0 + w; x++) {
-      if (!q.has(x, y)) continue;
-      const row = Math.floor((y - y0) / course);
-      const len = 5 + Math.floor(hash2(row, 2, seed) * 4);
-      if ((y - y0) % course === course - 1 || (x + row * 3) % len === 0) q.set(x, y, STONE[0]);
-    }
+/** An ice claw dug into the crust: from a root on the body down and out to a point on the ground. */
+function claw(p: Pix, x0: number, y0: number, x1: number, y1: number, w: number) {
+  ink(p, (l) => blade(l, x0, y0, (x0 + x1) / 2 + (x1 > x0 ? 2 : -2), y0 - 2, x1, y1, w));
 }
 
 // ---------------------------------------------------------------------------
-// The buildings
+// The Maws
 
 /**
- * Barrow → Deep Barrow → Throne of Rime. The Deep Barrow raises a second barrow on the crown of the
- * first; the Throne of Rime seats an ice throne on top.
+ * Hatchmaw → Lairmaw → Hivemaw: a throat in the ground ringed by lobes of plated chitin, ice horns swept back with torn
+ * team membranes between them. The tiers grow it rather than replace it: the Lairmaw raises a lobe at the back and a
+ * second ring of horns; the Hivemaw a spire of horns on that lobe and a second, smaller maw on its flank. The throat
+ * stays put, so the larvae (fx/Brood.ts) sit on its front lip at every tier.
  */
-function barrow(p: Pix, F: number, S: number, tier: number) {
-  const base = F + S - 6;
-  const cx = S / 2;
-  rimeMat(p, cx, F + S - 10, S / 2 - 2, S / 3, 3 + tier);
-  // standing stones round the back
-  for (const [x, h] of [
-    [4, 14],
-    [S - 9, 16],
-  ] as const)
-    slab(p, x, base - 10, 5, h + tier * 4, x);
-  // a few ice spikes behind the mound: kept few and below white, or they outshine every unit
-  const n = 3 + Math.min(tier, 1);
-  for (let i = 0; i < n; i++) {
-    const u = i / (n - 1) - 0.5;
-    spike(p, cx + u * (36 + tier * 8), base - 18, 28 + tier * 6 - Math.abs(u) * 14 + ((i * 7) % 3) * 3, 6, u * 6);
-  }
-  const top = base - 28 - tier * 4;
-  mound(p, cx, base, S / 2 - 3, 28 + tier * 4, 11 + tier);
-  let crown = top;
+function maw(p: Pix, F: number, S: number, tier: number) {
+  const g = F;
+  crust(p, 32, g + 40, 32, 24, 5 + tier);
+  // the raised lobe at the back (Lairmaw and up), and on the Hivemaw a spire of horns climbing out of it
   if (tier >= 1) {
-    // the upper barrow, sat on the crown of the first, a slot of light in its face
-    // (a low cap on the first read as the same barrow again: the second is tall, with its own door)
-    const ub = top + 6;
-    const ury = 20 + tier;
-    mound(p, cx, ub, 18 + tier, ury, 31 + tier);
-    layer(p, (q) => {
-      q.rect(cx - 6, ub - 6, 12, 2, STONE[2]);
-      shade(q, STONE, 33, 0.1);
-      frost(q, 34, 1);
-    });
-    doorway(p, cx, ub - 1, 6, 9, 35 + tier);
-    crown = ub - ury;
+    horn(p, 21, g + 8, 18, g - 8, 12, g - 20 - tier * 3, 3);
+    horn(p, 43, g + 8, 46, g - 8, 52, g - 19 - tier * 3, 3);
+    if (tier >= 2) {
+      horn(p, 27, g + 2, 25, g - 20, 21, g - 44, 3.4);
+      horn(p, 37, g + 2, 39, g - 18, 44, g - 38, 3);
+      horn(p, 32, g, 32, g - 24, 33, g - 54, 4);
+      web(p, 22, g - 36, 32, g - 46, 5, 34);
+      web(p, 33, g - 44, 43, g - 32, 5, 35);
+    }
+    web(p, 13, g - 16, 21, g - 4, 4, 33);
+    mass(p, [[32, g + 10, 16, 12], [20, g + 15, 8, 7], [44, g + 14, 8, 7]], 11 + tier, { frost: 0 });
+    if (tier < 2) horn(p, 32, g + 1, 31, g - 10, 27, g - 22, 3);
   }
-  if (tier === 1) {
-    // the Deep Barrow's crown: one tall spire of ice seated in a drum of stone, its core lit, two
-    // short shards flanking it (without it the keep read as the hall again; the throne tops it next)
-    const ty = crown + 3;
-    spike(p, cx - 6, ty - 2, 12, 4, -2);
-    spike(p, cx + 6, ty - 2, 12, 4, 2);
-    spike(p, cx, ty - 4, 34, 8);
-    layer(p, (q) => {
-      q.ellipse(cx, ty - 14, 1.5, 4, GLOW[1]);
-      q.rect(cx - 1, ty - 16, 1, 3, GLOW[2]);
-      q.set(cx - 1, ty - 17, GLOW[3]);
-    }, false);
-    layer(p, (q) => {
-      q.rect(cx - 7, ty - 4, 14, 5, STONE[2]);
-      q.rect(cx - 8, ty - 1, 16, 3, STONE[2]);
-      shade(q, STONE, 37, 0.15);
-      coursed(q, cx - 8, ty - 4, 16, 6, 38, 3);
-      frost(q, 39, 1);
-    });
-  }
+  // the horns swept back off the ring, two a side, the membranes torn between them
+  horn(p, 11, g + 28, 4, g + 10, 1, g - 8, 4.2);
+  horn(p, 19, g + 20, 15, g + 6, 15, g - 4, 3);
+  horn(p, 53, g + 28, 59, g + 10, 63, g - 6, 4.2);
+  horn(p, 45, g + 20, 49, g + 6, 50, g - 3, 3);
+  web(p, 3, g - 2, 15, g - 1, 9, 31);
+  web(p, 50, g + 1, 61, g - 1, 8, 32);
+  // the ring of lobes round the throat: wide and low, the pit taking its whole crown
+  mass(p, [[32, g + 33, 30, 18], [10, g + 43, 10, 10], [54, g + 42, 10, 11]], 5);
+  // the foot: one long sagging lip of bare chitin split by seams of sinew, 
+  mass(p, [[31, g + 51, 23, 7], [8, g + 53, 6, 4.5], [57, g + 52, 5, 4.5]], 6, { plate: 9 });
+  for (const [x, y0, n] of [[16, g + 48, 6], [27, g + 49, 7], [40, g + 48, 6], [49, g + 46, 5]] as const) for (let k = 0; k < n; k++) p.set(x + (k > 3 ? 1 : 0), y0 + k, k === 0 ? CHITIN[0] : SINEW[1 + (k & 1)]);
+  // the throat on the crown: torn wide, the Mouth's light far down in it
+  throat(p, 32, g + 28, 21, 7, 9, 6);
+  motes(p, 32, g + 22, 14, 7);
+  // a second, smaller maw on the Hivemaw's flank, and frills of spines on the tiers
   if (tier >= 2) {
-    // the Throne of Rime: a seat of ice on the crown, its back a fan of spikes
-    const ty = crown + 2;
-    // (taller than the keep's spire, so the three seats step up)
-    for (let i = -2; i <= 2; i++) spike(p, cx + i * 4, ty - 2, 38 - Math.abs(i) * 9, 5, i * 1.5);
-    layer(p, (q) => {
-      q.rect(cx - 9, ty - 6, 18, 8, ICE[2]);
-      q.rect(cx - 11, ty - 2, 22, 4, ICE[2]);
-      shade(q, ICE.slice(0, 4), 9, 0.2);
-      // the empty seat: dark, with the violet light where a king would sit
-      q.rect(cx - 4, ty - 10, 8, 6, HOLLOW[1]);
-      q.rect(cx - 2, ty - 7, 4, 2, GLOW[1]);
-      q.set(cx, ty - 7, GLOW[2]);
-    });
-  }
-  doorway(p, cx, base + 1, 10, 14 + tier * 2, 21);
-  if (tier >= 1) {
-    // a gate of bone across the deep door, and standing stones flanking the approach
-    boneGate(p, cx, base + 1, 10, 14 + tier * 2);
-    slab(p, 1, base + 2, 5, 24 + tier * 4, 41);
-    slab(p, S - 6, base + 2, 5, 26 + tier * 4, 42);
-  }
-  hanging(p, cx - 17, base - 20, 5, 12);
-  hanging(p, cx + 13, base - 20, 5, 12);
-  // two hangings and one pennant: more cloth read busy on the bigger halls
-  pennant(p, 3, base - 30 - tier * 6, 22 + tier * 4);
+    throat(p, 51, g + 43, 5, 2.5, 3, 8);
+    spines(p, [[6, g + 38, -3, 6], [10, g + 36, -1, 7], [58, g + 36, 3, 6], [54, g + 35, 1, 5]]);
+  } else if (tier === 1) spines(p, [[7, g + 38, -2, 5], [57, g + 37, 2, 5]]);
 }
 
-/**
- * Drystone heap: rows of rounded stones from `base` up, each row a little narrower (`hw(t)` the half
- * width at height fraction t), stones of uneven length with dark joints between, lit from the upper
- * left, rime sitting on every stone's top. Returns the y of the heap's top.
- */
-function drystone(q: Pix, cx: number, base: number, rows: number[], hw: (t: number) => number, seed: number) {
-  const H = rows.reduce((a, b) => a + b, 0);
-  const spans: [number, number][] = [];
-  let y1 = base;
-  for (const h of rows) {
-    spans.push([y1 - h + 1, y1]);
-    y1 -= h;
-  }
-  // the crown first and the foot last: a nearer, lower stone sits over the joint of the one above
-  for (let r = rows.length - 1; r >= 0; r--) {
-    const [y0, yb] = spans[r];
-    const half = Math.round(hw((base - (y0 + yb) / 2) / H)),
-      shift = Math.round((hash2(r, 3, seed) - 0.5) * 2);
-    // each end pushed out or pulled in a pixel: stones jut from the heap's edge
-    const x0 = cx - half + shift - Math.floor(hash2(r, 5, seed) * 2.6) + 1,
-      x1 = cx + half + shift + Math.floor(hash2(r, 6, seed) * 2.6) - 1;
-    // stone lengths: uneven, the last one taking what is left (never a sliver)
-    const cuts = [x0];
-    for (let x = x0; ; ) {
-      x += 5 + Math.floor(hash2(r, cuts.length, seed + 1) * 5);
-      if (x > x1 - 3) break;
-      cuts.push(x);
+// ---------------------------------------------------------------------------
+// The tech buildings: each a grown mass with one organ that says what it hatches
+
+/** The Spawning Floe: a sheet of frozen brine in a ring of lobes, eggs dark under the ice and the Mouth's light below. */
+function spawningFloe(p: Pix, F: number, S: number) {
+  const g = F;
+  crust(p, 24, g + 26, 24, 22, 41);
+  horn(p, 9, g + 14, 5, g + 2, 2, g - 8, 3);
+  horn(p, 39, g + 14, 43, g + 2, 46, g - 9, 3);
+  web(p, 3, g - 5, 10, g + 11, 6, 42);
+  web(p, 38, g + 11, 45, g - 6, 6, 43);
+  // the back of the ring
+  mass(p, [[24, g + 13, 17, 7], [8, g + 20, 7, 7], [40, g + 20, 7, 7]], 44, { frost: 2 });
+  // the floe: a sheet of dark brine ice, the light welling up under it in the middle, eggs frozen in it as dark ovals
+  // each with a violet heart, a few long cracks and a sheen across its far side
+  const eggs = [[15, g + 23], [24, g + 27], [32, g + 22], [19, g + 30], [30, g + 30]];
+  ink(p, (l) => {
+    l.ellipse(24, g + 25, 17, 10, (x, y, nx, ny) => {
+      const d = nx * nx + ny * ny;
+      for (const [ex, ey] of eggs) {
+        const e = (x + 0.5 - ex) ** 2 / 6 + (y + 0.5 - ey) ** 2 / 3;
+        if (e < 1) return e < 0.25 ? GLOW[3] : e < 0.5 ? GLOW[1] : CHITIN[1];
+      }
+      if (Math.abs(Math.sin(x * 0.45 + y * 0.9) + Math.cos(x * 0.21 - y * 0.4)) < 0.05 && d < 0.8) return ICE[3];
+      if (ny < -0.45 && Math.abs(nx + ny * 0.5 + 0.3) < 0.08) return ICE[3];
+      return d < 0.35 ? tone(GLOW, 0.35 - d * 0.6, x, y) : tone(ICE, 0.15 + d * 0.3 - ny * 0.2, x, y);
+    });
+  });
+  // the near rim of the ring, low, split into lobes
+  mass(p, [[9, g + 33, 8, 7], [23, g + 38, 10, 6], [38, g + 33, 8, 7], [16, g + 40, 6, 4], [31, g + 40, 6, 4]], 45);
+  spines(p, [[5, g + 28, -2, 5], [43, g + 28, 2, 5], [24, g + 33, 0, 3]]);
+}
+
+/** The Hydrolisk Den: a hooded mound, a fan of plates over its dark mouth, a coiled spine of ice on its back. */
+function hydroliskDen(p: Pix, F: number, S: number) {
+  const g = F;
+  crust(p, 24, g + 28, 24, 21, 51);
+  mass(p, [[24, g + 24, 19, 14], [9, g + 34, 8, 7], [39, g + 34, 8, 7]], 52);
+  // the coil: a thick serpent's spine wound on the crown, banded, spines of ice standing up off it
+  ink(p, (l) => {
+    l.ellipse(24, g + 12, 14, 7, (x, y, nx, ny) => {
+      const d = nx * nx + ny * ny;
+      if (d < 0.22) return null;
+      const r = (Math.sqrt(d) - 0.47) / 0.53;
+      const v = 0.75 - Math.abs(r - 0.4) * 0.9 - ny * 0.25 - nx * 0.15;
+      const seg = Math.floor((Math.atan2(ny, nx) + Math.PI) * 4.5) % 2;
+      return seg ? tone(PLATE, v, x, y) : tone(CHITIN, v + 0.1, x, y);
+    });
+  });
+  spines(p, [[13, g + 9, -2, 5], [18, g + 6, -1, 6], [24, g + 5, 0, 7], [30, g + 6, 1, 6], [35, g + 9, 2, 5]]);
+  // the hood: a shell of frost plates arched over the mouth, ribbed, an ice point at every rib's end
+  ink(p, (l) => {
+    l.ellipse(24, g + 32, 15, 13, (x, y, nx, ny) => {
+      if (ny > 0.15) return null;
+      const d = Math.sqrt(nx * nx + ny * ny);
+      const a = Math.atan2(ny, nx);
+      const rib = Math.abs(Math.sin(a * 4.5));
+      const v = 0.8 - d * 0.35 - nx * 0.25 + (ny < -0.6 ? 0.1 : 0);
+      if (rib < 0.18) return CHITIN[0];
+      return d > 0.8 ? tone(PLATE, v + 0.1, x, y) : tone(CHITIN, v, x, y);
+    });
+    for (let i = 0; i <= 8; i++) {
+      const a = Math.PI * (1.05 + (i / 8) * 0.9);
+      l.set(Math.round(24 + Math.cos(a) * 16), Math.round(g + 32 + Math.sin(a) * 14), ICE[3]);
     }
-    cuts.push(x1 + 1);
-    // the joints behind the stones, rounded off at the row's two ends so the heap's edge is lumpy
-    for (let y = y0; y <= yb; y++) for (let x = x0 + (y === y0 || y === yb ? 1 : 0); x <= x1 - (y === y0 || y === yb ? 1 : 0); x++) q.set(x, y, STONE[0]);
-    for (let k = 0; k + 1 < cuts.length; k++) {
-      const sx = cuts[k],
-        ex = cuts[k + 1] - 2,
-        hk = hash2(r, k, seed + 2);
-      // (straight courses read as a stepped box: stones sit a pixel high or low in their course)
-      const sy = y0 + (hk < 0.3 ? 1 : hk > 0.72 && r < rows.length - 1 ? -1 : 0);
-      // the stone's tone by where it faces: lit on the left of the heap, turned away on the right
-      const mid = (sx + ex) / 2;
-      const t = (mid > cx + 4 ? 2 : 3) + (hash2(r, k, seed + 3) < 0.25 ? -1 : 0);
-      // snow lies on the lit part of each stone's top, deeper toward the crown
-      const snowTo = sx + Math.round((ex - sx) * (0.6 + hash2(r, k, seed + 5) * 0.4));
-      const deep = r >= rows.length - 3 ? 2 : 1 + (hash2(r, k, seed + 6) < 0.5 ? 1 : 0);
-      for (let y = sy; y < yb; y++)
-        for (let x = sx; x <= ex; x++) {
-          const top = y === sy,
-            bot = y === yb - 1,
-            l = x === sx,
-            rr = x === ex;
-          if ((top || bot) && (l || rr) && ex - sx > 2) continue;
-          const i = t + (l || top ? 1 : 0) - (rr || bot ? 1 : 0);
-          if (y - sy < deep && x <= snowTo && !(y > sy && (x === snowTo || l))) q.set(x, y, y > sy ? RIME[2] : t >= 3 ? SNOW : RIME[3]);
-          // (never down to the joints' tone: a dark stone's lower edge merged into them as a stripe)
-          else q.set(x, y, STONE[Math.max(1, Math.min(4, i))]);
+  });
+  // the mouth under the hood, and the membranes slung from the hood's corners
+  throat(p, 24, g + 35, 8, 3, 3.5, 53);
+  web(p, 8, g + 26, 6, g + 37, 4, 54);
+  web(p, 40, g + 26, 42, g + 37, 4, 55);
+}
+
+/** The Devolution Chamber: a ribbed pod standing out of its lobes, breathing through vents in its flanks. */
+function devolutionChamber(p: Pix, F: number, S: number) {
+  const g = F;
+  crust(p, 24, g + 30, 24, 19, 61);
+  mass(p, [[12, g + 34, 10, 8], [36, g + 34, 10, 8], [24, g + 39, 12, 6]], 62);
+  // the pod: an upright egg banded with ribs of bone plate
+  ink(p, (l) => {
+    l.ellipse(24, g + 18, 13, 20, (x, y, nx, ny) => {
+      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      const v = 0.22 + 0.78 * Math.max(0, -nx * 0.55 - ny * 0.62 + nz * 0.56);
+      const rib = (y - g + Math.round(nx * nx * 4)) % 5;
+      if (rib === 0) return CHITIN[0];
+      if (rib === 1 && ny < 0.6) return tone(PLATE, v + 0.15, x, y);
+      if (rib <= 2 && ny < 0.6) return tone(PLATE, v - 0.05, x, y);
+      return tone(CHITIN, v + 0.05, x, y);
+    });
+    // a seam down its front, lit violet from inside
+    for (let y = g + 4; y < g + 34; y++) {
+      const x = 24 + Math.round(Math.sin(y * 0.4) * 0.6);
+      l.set(x, y, y % 5 === 0 ? CHITIN[0] : GLOW[y > g + 10 && y < g + 28 ? 2 : 1]);
+    }
+    vent(l, 14, g + 14, 6);
+    vent(l, 33, g + 15, 6);
+    vent(l, 18, g + 27, 4);
+    vent(l, 30, g + 27, 4);
+  });
+  horn(p, 14, g + 4, 10, g - 4, 7, g - 10, 2.4);
+  horn(p, 34, g + 4, 38, g - 4, 41, g - 10, 2.4);
+  web(p, 8, g - 7, 14, g + 3, 4, 63);
+  // the near lobes over the pod's foot
+  mass(p, [[8, g + 40, 7, 5], [40, g + 40, 7, 5]], 64);
+}
+
+/** The Lurcher Den: a long low burrow mound bristling with spines, its mouth a dark hole, a team frill on its ridge. */
+function lurcherDen(p: Pix, F: number, S: number) {
+  const g = F;
+  crust(p, 24, g + 27, 24, 21, 71);
+  // spines raked back off the ridge, far row
+  spines(p, [[10, g + 18, -4, 9], [16, g + 14, -3, 11], [23, g + 12, -1, 12], [30, g + 12, 1, 11], [37, g + 15, 3, 10]]);
+  web(p, 13, g + 6, 23, g + 2, 4, 72);
+  web(p, 27, g + 2, 35, g + 7, 4, 73);
+  mass(p, [[24, g + 26, 21, 13], [8, g + 34, 8, 7], [40, g + 33, 8, 8], [24, g + 37, 9, 5]], 74);
+  // the burrow: a dark hole torn in the mound's front, a mound of thrown dirt and rime before it
+  ink(p, (l) => {
+    l.ellipse(20, g + 32, 7, 5, (x, y, nx, ny) => (ny < -0.5 ? SINEW[2] : nx * nx + ny * ny > 0.6 ? SINEW[1] : HOLLOW));
+    l.set(19, g + 34, GLOW[1]);
+    l.set(21, g + 34, GLOW[2]);
+  });
+  ink(p, (l) => {
+    l.ellipse(20, g + 41, 9, 2.5, (x, y) => (hash2(x, y, 7) < 0.3 ? RIME[2] : tone(VEIN, 0.6, x, y)));
+  });
+  // near spines along the flank
+  spines(p, [[32, g + 27, 3, 6], [37, g + 25, 4, 6], [42, g + 27, 4, 5], [6, g + 28, -3, 5]]);
+}
+
+/** The Defroster Mound: a mound split open on a violet heart, three ice tendrils curling over it like a hood. */
+function defrosterMound(p: Pix, F: number, S: number) {
+  const g = F;
+  crust(p, 24, g + 28, 24, 20, 81);
+  horn(p, 10, g + 22, 6, g + 4, 16, g - 8, 3);
+  horn(p, 38, g + 22, 42, g + 4, 32, g - 8, 3);
+  mass(p, [[24, g + 27, 19, 14], [9, g + 36, 8, 6], [39, g + 36, 8, 6], [24, g + 39, 9, 5]], 82);
+  // the heart: a split down the crown and the light welling in it
+  ink(p, (l) => {
+    l.ellipse(24, g + 20, 7, 9, (x, y, nx, ny) => {
+      const d = nx * nx + ny * ny;
+      return d > 0.75 ? SINEW[1] : tone(GLOW, 0.95 - d * 0.9 + (ny < 0 ? 0.05 : 0), x, y);
+    });
+  });
+  // the hood of tendrils over it, and a ring of cold light hung above (the Defroster's halo)
+  horn(p, 24, g + 14, 23, g + 2, 25, g - 10, 2.6);
+  ink(p, (l) => {
+    for (let a = 0; a < Math.PI * 2; a += 0.05) {
+      const x = Math.round(24 + Math.cos(a) * 9),
+        y = Math.round(g - 4 + Math.sin(a) * 2.5);
+      if (Math.sin(a) > 0.3 && Math.abs(x - 24) < 2) continue;
+      l.set(x, y, Math.sin(a) < 0 ? GLOW[3] : GLOW[2]);
+    }
+  });
+  motes(p, 24, g + 12, 12, 83);
+}
+
+/** The Mute Spire: a tall hollow horn curling up out of its lobes, roost-holes in its wall and a dark mouth at its tip. */
+function muteSpire(p: Pix, F: number, S: number) {
+  const g = F;
+  crust(p, 24, g + 30, 23, 18, 91);
+  mass(p, [[24, g + 33, 15, 9], [10, g + 38, 8, 6], [38, g + 37, 8, 6]], 92);
+  // the spire: a hollow horn tapering up and hooking over at the top
+  ink(p, (l) => {
+    for (let i = 0; i <= 80; i++) {
+      const t = i / 80;
+      const x = 24 + Math.sin(t * 2.2) * 6 * t - t * t * 4,
+        y = g + 30 - t * 64;
+      const r = 8.5 * (1 - t * 0.72);
+      for (let yy = Math.floor(y - 1); yy <= y + 1; yy++)
+        for (let xx = Math.floor(x - r); xx <= x + r; xx++) {
+          const nx = (xx + 0.5 - x) / r;
+          if (Math.abs(nx) > 1) continue;
+          const nz = Math.sqrt(1 - nx * nx);
+          const v = 0.22 + 0.78 * Math.max(0, -nx * 0.6 + nz * 0.5);
+          // rings of bone plate up the horn, every fifth row
+          const ring = Math.floor(yy - g + 200 + nx * nx * 2) % 7;
+          l.set(xx, yy, ring === 0 ? CHITIN[0] : ring === 1 && t < 0.75 ? tone(PLATE, v, xx, yy) : tone(CHITIN, v + 0.1, xx, yy));
         }
     }
-  }
-  return base - H + 1;
-}
-
-/**
- * Cairn (farm): a heap of rimed drystone with a lintelled door lit violet, an ice shard standing
- * in its crown with the Mouth's light at its root. The dead don't eat: it holds them, cold.
- */
-function cairn(p: Pix, F: number, S: number) {
-  const base = F + S - 5;
-  const cx = S / 2;
-  rimeMat(p, cx, base - 3, S / 2 - 1, S / 4, 31);
-  let top = 0;
-  layer(p, (q) => {
-    // (a stepped corbel of straight courses read as a dark box: the heap is round and uneven)
-    top = drystone(q, cx, base, [6, 5, 4, 5, 4, 3], (t) => 13 * Math.pow(Math.max(0, 1 - Math.pow(t, 1.7)), 0.55) + 1, 32);
-  });
-  // fallen stones at the foot, so the heap doesn't sit on the ground like a bell
-  for (const [x, y, rx, ry, sd] of [
-    [4.5, base, 3.5, 2.6, 39],
-    [cx + 12, base + 1, 3, 2.2, 40],
-  ] as const)
-    layer(p, (q) => {
-      q.ellipse(x, y, rx, ry, STONE[2]);
-      shade(q, STONE.slice(1), sd, 0.1);
-      frost(q, sd + 1, 1);
-    });
-  // the Mouth's light seeping out between the stones
-  for (const [x, y] of [
-    [cx - 6, top + 13],
-    [cx + 3, top + 8],
-  ])
-    if (p.col(x, y) === STONE[0] && p.col(x + 1, y) === STONE[0]) {
-      p.set(x, y, GLOW[0]);
-      p.set(x + 1, y, GLOW[1]);
-    }
-  // the shard in the crown, frost-violet (a grey ice spike was lost against the stones), seated in a
-  // collar of stones, its root lit
-  layer(p, (q) => {
-    const h = 16,
-      lean = 1;
-    for (let j = 0; j <= h; j++) {
-      const t = j / h,
-        half = 2.6 * (1 - t),
-        c = cx + lean * t;
-      for (let i = Math.round(c - half); i <= Math.round(c + half); i++) {
-        const u = half > 0 ? (i - (c - half)) / (2 * half + 1) : 0.5;
-        q.set(i, top + 2 - j, u < 0.3 ? LAVENDER[2] : u < 0.62 ? LAVENDER[1] : LAVENDER[0]);
-      }
-    }
-    q.rect(cx, top - 6, 1, 3, GLOW[2]);
-    q.set(cx, top - 7, GLOW[3]);
-  });
-  layer(p, (q) => {
-    q.rect(cx - 3, top, 7, 3, STONE[2]);
-    shade(q, STONE, 37, 0.1);
-    frost(q, 38, 1);
-  });
-  layer(p, (q) => {
-    q.rect(cx - 1, top - 1, 3, 1, GLOW[1]);
-    q.set(cx, top - 1, GLOW[2]);
-  }, false);
-  doorway(p, cx, base + 1, 4, 7, 36);
-  pennant(p, cx + 7, top - 2, 14, 5);
-}
-
-/** A gate of bone bars over a doorway's dark, a crossbar through them (drawn over a `doorway`). */
-function boneGate(p: Pix, cx: number, base: number, w: number, h: number) {
-  layer(p, (q) => {
-    for (let x = cx - Math.floor(w / 2) + 1; x < cx + Math.ceil(w / 2); x += 2) {
-      q.rect(x, base - h, 1, h, BONE[x < cx ? 2 : 1]);
-      q.set(x, base - h - 1, BONE[2]);
-    }
-    q.rect(cx - Math.floor(w / 2), base - Math.round(h * 0.6), w, 1, BONE[0]);
-  });
-}
-
-/** Long Hall (barracks): a long stone hall under a heavy rimed roof, crossed bones at its gables, a barred bone gate under a horned skull. */
-function longHall(p: Pix, F: number, S: number) {
-  // (a small gable-end hut read as a cottage: the hall lies long across the yard now)
-  const base = F + S - 4;
-  const wallH = 14,
-    eave = base - wallH,
-    ridge = eave - 18;
-  rimeMat(p, S / 2, base - 4, S / 2 - 1, S / 4, 61);
-  // ice spikes along the ridge, behind it
-  for (const [x, h] of [
-    [13, 12],
-    [24, 18],
-    [35, 12],
-  ] as const)
-    spike(p, x, ridge + 4, h, 4);
-  // the long wall
-  layer(p, (q) => {
-    q.rect(3, eave, S - 6, wallH, STONE[2]);
-    shade(q, STONE, 62, 0.3);
-    coursed(q, 3, eave, S - 6, wallH, 64);
-  });
-  // the roof: a long hipped slope of turf and rime over it
-  layer(p, (q) => {
-    q.poly(
-      [
-        [0, eave + 1],
-        [8, ridge],
-        [S - 8, ridge],
-        [S, eave + 1],
-      ],
-      VIO[2],
-    );
-    shade(q, VIO, 65, 0.3);
-    darkRight(q, S - 12, VIO);
-    frost(q, 66, 3);
-  });
-  icicles(p, 1, S - 2, eave + 2, 67);
-  // crossed bones at each end of the ridge
-  for (const x of [8, S - 8])
-    layer(p, (q) => {
-      q.line(x - 3, ridge + 2, x + 3, ridge - 5, BONE[2]);
-      q.line(x + 3, ridge + 2, x - 3, ridge - 5, BONE[1]);
-    });
-  doorway(p, S / 2, base + 1, 10, 13, 63);
-  boneGate(p, S / 2, base + 1, 10, 13);
-  // a horned skull over the gate's lintel
-  layer(p, (q) => {
-    q.rect(S / 2 - 3, base - 21, 6, 4, BONE[2]);
-    q.rect(S / 2 - 2, base - 17, 4, 2, BONE[1]);
-    q.line(S / 2 - 4, base - 20, S / 2 - 8, base - 24, BONE[1]);
-    q.line(S / 2 + 3, base - 20, S / 2 + 7, base - 24, BONE[1]);
-    q.set(S / 2 - 8, base - 25, BONE[2]);
-    q.set(S / 2 + 7, base - 25, BONE[2]);
-  });
-  p.set(S / 2 - 2, base - 19, HOLLOW[0]);
-  p.set(S / 2 + 1, base - 19, HOLLOW[0]);
-  hanging(p, 7, eave + 1, 4, 8);
-  hanging(p, S - 11, eave + 1, 4, 8);
-  pennant(p, S - 5, ridge - 16, 20, 4);
-}
-
-/**
- * Shard Cutter (mill): a quarried block of ice on a stone bed with a two-man saw standing in the cut
- * that takes a slab off its end, and the bars sawn before it stacked end-on beside it, long shards
- * leaning on the stack.
- */
-function shardCutter(p: Pix, F: number, S: number) {
-  const base = F + S - 4;
-  rimeMat(p, S / 2, base - 6, S / 2 - 1, S / 4 + 2, 71);
-  // (a hut, a crystal and a sled crowded into one jumble: one block, one saw, one stack, apart)
-  const bx = 5,
-    bw = 22,
-    bed = base - 3,
-    ft = bed - 12,
-    tt = ft - 5;
-  const IRON = [0x302f3a, 0x4a4956, 0x6e6d7a, 0x8a8996];
-  // the stone bed the block was dragged onto
-  layer(p, (q) => {
-    q.rect(bx - 2, bed, bw + 7, 4, STONE[2]);
-    shade(q, STONE, 78, 0.2);
-    frost(q, 79, 1);
-  });
-  // the block: a rough quarried lump of ice, its corners knocked off, its faces split into facets
-  // that each catch the light differently, a lit edge along its top
-  // (one flat pale face with rounded corners read as an appliance)
-  const blk = new Pix(p.w, p.h);
-  layer(p, (q) => {
-    q.poly(
-      [
-        [bx + 1, bed],
-        [bx - 1, bed - 4],
-        [bx, tt + 2],
-        [bx + 2, tt],
-        [bx + 8, tt],
-        [bx + 11, tt - 1],
-        [bx + bw + 1, tt - 1],
-        [bx + bw + 4, tt + 3],
-        [bx + bw + 3, bed - 6],
-        [bx + bw + 4, bed - 2],
-        [bx + bw + 1, bed],
-      ],
-      ICE[2],
-    );
-    // facets: each pixel takes the nearest seed's tone, lit toward the upper left
-    const seeds: [number, number, number][] = [
-      [bx + 2, ft + 2, 3],
-      [bx + 4, bed - 3, 2],
-      [bx + 10, ft + 3, 3],
-      [bx + 12, bed - 2, 1],
-      [bx + 17, ft + 2, 2],
-      [bx + 20, bed - 4, 1],
-      [bx + bw + 2, ft + 4, 0],
-    ];
-    const near = (x: number, y: number) => {
-      let best = 0,
-        bd = 1e9;
-      for (let k = 0; k < seeds.length; k++) {
-        const d = (x - seeds[k][0]) ** 2 + ((y - seeds[k][1]) * 1.6) ** 2;
-        if (d < bd) {
-          bd = d;
-          best = k;
-        }
-      }
-      return best;
-    };
-    for (let y = tt - 1; y < bed; y++)
-      for (let x = bx - 1; x <= bx + bw + 4; x++) {
-        if (!q.has(x, y)) continue;
-        if (y < ft) {
-          q.set(x, y, hash2(x, y, 72) < 0.45 ? RIME[2] : ICE[3]);
-          continue;
-        }
-        const k = near(x, y);
-        q.set(x, y, ICE[seeds[k][2]]);
-        // a facet's edge: dark where it meets one below or right, bright where it meets one above or left
-        if (near(x + 1, y) !== k || near(x, y + 1) !== k) q.set(x, y, ICE[Math.max(0, seeds[k][2] - 1)]);
-        else if (near(x - 1, y) !== k || near(x, y - 1) !== k) q.set(x, y, ICE[Math.min(4, seeds[k][2] + 1)]);
-      }
-    // the lit edge along the top of the face, and the upper left corner catching the light
-    for (let x = bx - 1; x <= bx + bw + 4; x++)
-      for (let y = tt - 1; y < bed; y++)
-        if (q.has(x, y)) {
-          if (y >= ft - 1 || x < bx + 2) q.set(x, y, x < bx + bw ? ICE[4] : ICE[3]);
-          break;
-        }
-    for (let x = bx; x < bx + bw; x++) if (q.has(x, ft)) q.set(x, ft, ICE[4]);
-    blk.blit(q, 0, 0);
-  });
-  // the saw: a great toothed wheel of iron standing in the cut, its lower half sunk in the block,
-  // a crank off its hub
-  // (a bucksaw frame round the block read as a gate, a blade stood in it as a sword in the stone)
-  const dcx = bx + 10,
-    dcy = tt - 3,
-    cutY = tt + 1,
-    R = 11;
-  layer(p, (q) => {
-    for (let y = dcy - R - 3; y < cutY; y++)
-      for (let x = dcx - R - 3; x <= dcx + R + 3; x++) {
-        const ux = x + 0.5 - dcx,
-          uy = y + 0.5 - dcy,
-          d = Math.hypot(ux, uy);
-        // teeth: sixteen hooked points round the rim
-        const k = ((Math.atan2(uy, ux) / (Math.PI * 2)) * 16 + 16) % 1;
-        if (d > R + (k < 0.6 ? 2 * (1 - k / 0.6) : 0)) continue;
-        // lit from the upper left: the rim bright there, dark to the lower right
-        const lit = (-ux - uy) / (d || 1);
-        let c = d > R ? IRON[3] : d > R - 1.5 ? (lit > 0.3 ? BONE[2] : lit < -0.3 ? IRON[1] : IRON[3]) : lit < -0.2 ? IRON[1] : IRON[2];
-        // a ring a little in from the rim, where the plate is dished
-        if (Math.abs(d - (R - 4)) < 0.5) c = lit > 0 ? IRON[1] : IRON[0];
-        q.set(x, y, c);
-      }
-    // the hub
-    q.rect(dcx - 2, dcy - 2, 4, 4, IRON[0]);
-    q.set(dcx - 1, dcy - 1, IRON[3]);
-  });
-  // the axle's bearing on a timber post behind the block, the team's pennant at its top, and a
-  // crank on the hub
-  const px = dcx + R + 4;
-  pennant(p, px, dcy - 17, 6, 5);
-  layer(p, (q) => {
-    q.rect(px, dcy - 11, 2, tt - dcy + 11, VIO[2]);
-    q.rect(px, dcy - 11, 1, tt - dcy + 11, VIO[3]);
-    q.rect(dcx + 1, dcy - 1, px - dcx - 1, 2, VIO[2]);
-    q.rect(dcx + 1, dcy - 1, px - dcx - 1, 1, VIO[3]);
-    q.rect(dcx - 1, dcy - 1, 2, 2, BONE[2]);
-  });
-  layer(p, (q) => {
-    q.line(dcx - 1, dcy, dcx - 5, dcy + 4, BONE[1]);
-    q.rect(dcx - 7, dcy + 4, 3, 2, VIO[3]);
-  });
-  // the cut across the top under it
-  for (let x = dcx - R; x <= dcx + R; x++) if (blk.has(x, cutY)) p.set(x, cutY, HOLLOW[1]);
-  // ice dust swept from the cut
-  p.rect(bx - 3, bed - 1, 3, 1, RIME[2]);
-  p.rect(bx + bw + 4, bed - 1, 2, 1, RIME[3]);
-  // the cut bars stacked end-on, two and one, each a squared block with a lit top and a shaded
-  // side, a long shard leaning on the stack behind
-  // (six tiny squares and two thin spikes read as a pile of nothing)
-  const cx0 = bx + bw + 6;
-  spike(p, cx0 + 9, base - 5, 20, 6, 2);
-  layer(p, (q) => {
-    for (const [i, j] of [
-      [0, 0],
-      [1, 0],
-      [0.5, 1],
-    ]) {
-      const x = cx0 + Math.round(i * 6),
-        y = base - 6 - j * 6;
-      q.rect(x, y, 6, 6, ICE[2]);
-      q.rect(x, y, 6, 2, ICE[4]);
-      q.rect(x + 5, y, 1, 6, ICE[1]);
-      q.rect(x, y + 2, 1, 4, ICE[3]);
-      q.rect(x, y + 2, 6, 1, ICE[1]);
-      q.set(x + 5, y, ICE[3]);
+    // roost holes in its wall, dark with a glint inside, and the mouth at the hook
+    for (const [x, y] of [[21, g + 18], [27, g + 6], [22, g - 6], [27, g - 16]] as const) {
+      l.rect(x, y, 3, 3, HOLLOW);
+      l.set(x + 1, y + 2, GLOW[1]);
+      l.set(x - 1, y + 1, SINEW[2]);
+      l.set(x + 3, y + 1, SINEW[1]);
     }
   });
-  // the joints between the bars
-  p.rect(cx0 + 6, base - 6, 1, 6, INK);
-  p.rect(cx0 + 3, base - 7, 6, 1, INK);
+  ink(p, (l) => {
+    l.ellipse(21, g - 32, 3, 2, HOLLOW);
+    l.set(21, g - 31, GLOW[2]);
+  });
+  web(p, 14, g + 12, 18, g + 26, 3, 93);
+  spines(p, [[11, g + 33, -3, 7], [37, g + 32, 3, 7]]);
 }
 
-/** Cold Forge (smith): a stone forge whose fire burns violet and cold, an iron anvil on a stump, a quench trough skinned with ice. */
-function coldForge(p: Pix, F: number, S: number) {
-  const base = F + S - 4;
-  rimeMat(p, S / 2, base - 5, S / 2 - 2, S / 4, 81);
-  hut(p, 2, base - 4, 22, 18, 12, 82);
-  // the forge mouth: violet cold-fire, wide and bright, its light spilling on the hearth stone
-  // (a small ember in a dark hole read as a cold forge)
-  layer(p, (q) => {
-    q.rect(6, base - 15, 13, 10, STONE[1]);
-    q.rect(6, base - 15, 13, 1, STONE[3]);
-    q.rect(6, base - 15, 1, 10, STONE[2]);
-    q.rect(8, base - 13, 9, 7, HOLLOW[0]);
-    q.rect(9, base - 14, 7, 1, HOLLOW[0]);
-    // the fire: a bed of embers, tongues licking up, a white-hot heart
-    q.rect(8, base - 8, 9, 2, GLOW[0]);
-    q.rect(9, base - 9, 7, 2, GLOW[1]);
-    for (const [x, h] of [
-      [10, 3],
-      [12, 5],
-      [14, 4],
-    ] as const)
-      q.rect(x, base - 8 - h, 1, h, GLOW[1]);
-    q.rect(11, base - 10, 4, 2, GLOW[2]);
-    q.set(12, base - 12, GLOW[2]);
-    q.rect(12, base - 9, 2, 1, GLOW[3]);
-    // the hearth lip, lit from within
-    q.rect(7, base - 6, 11, 1, GLOW[0]);
-  });
-  // a cold chimney of stacked stone, its smoke white and thin
-  slab(p, 18, base - 21, 5, 16, 84);
-  pennant(p, 13, base - 46, 14, 5);
-  // (a pale block on a pedestal read as a toilet: it is a dark iron horned anvil on a stump; a big
-  // one rivalled the forge, so it stands knee-high to the folk who use it)
-  const IRON = [0x1e1d25, 0x302f3a, 0x4a4956, 0x6e6d7a];
-  const ax = 34,
-    ag = base - 1;
-  layer(p, (q) => {
-    // a stump of pale, frost-dried wood
-    q.rect(ax + 1, ag - 4, 5, 5, STONE[2]);
-    q.rect(ax + 1, ag - 4, 1, 5, STONE[3]);
-    q.rect(ax + 5, ag - 4, 1, 5, STONE[1]);
-    q.set(ax + 3, ag - 1, STONE[0]);
-  });
-  layer(p, (q) => {
-    // the foot, the waist, the face with its horn off the left end
-    q.rect(ax + 1, ag - 6, 5, 2, IRON[1]);
-    q.rect(ax + 1, ag - 6, 5, 1, IRON[2]);
-    q.rect(ax + 2, ag - 7, 3, 1, IRON[1]);
-    q.rect(ax, ag - 9, 8, 2, IRON[2]);
-    q.rect(ax, ag - 8, 8, 1, IRON[1]);
-    q.poly([[ax, ag - 9], [ax - 4, ag - 9], [ax, ag - 7]], IRON[2]);
-    q.rect(ax - 3, ag - 9, 11, 1, IRON[3]);
-  });
-  p.set(ax - 2, ag - 9, 0x8a8996);
-  p.set(ax + 2, ag - 9, 0x8a8996);
-  // a quench trough before the forge door, its water skinned with ice
-  layer(p, (q) => {
-    q.rect(21, base - 2, 11, 5, STONE[1]);
-    q.rect(21, base - 2, 1, 5, STONE[2]);
-    q.rect(21, base - 2, 11, 1, STONE[3]);
-    q.rect(22, base - 1, 9, 2, 0x7a94aa);
-    q.rect(22, base - 1, 5, 1, 0x9cb2c4);
-    q.set(28, base - 1, 0xb6c6d4);
-  });
-}
-
-/**
- * A frost steed standing in profile facing left, hooves on `gy`, its muzzle at `x`: a hide of
- * pale frost, a bare bone skull with the Mouth's light in its socket, a mane and tail of cold
- * violet fire. About two dozen pixels tall, a mount beside its stable, not a statue over it.
- */
-function steed(p: Pix, x: number, gy: number) {
-  // the far legs, a step darker
-  layer(p, (q) => {
-    for (const lx of [x + 7, x + 16]) {
-      q.rect(lx, gy - 10, 1, 10, BONE[0]);
-      q.set(lx, gy - 1, ICE[1]);
-    }
-  });
-  // the tail: strands of cold fire falling off the rump
-  layer(p, (q) => {
-    q.line(x + 18, gy - 15, x + 20, gy - 7, GLOW[1]);
-    q.line(x + 19, gy - 15, x + 21, gy - 9, GLOW[0]);
-  });
-  layer(p, (q) => {
-    // the barrel, lit along the back
-    q.ellipse(x + 11, gy - 12, 7, 3.5, (_x, _y, nx, ny) => ICE[ny < -0.4 && nx < 0.6 ? 3 : ny > 0.5 ? 1 : 2]);
-    // the neck, arched up from the chest to the poll
-    q.poly([[x + 3, gy - 10], [x + 9, gy - 14], [x + 7, gy - 18], [x + 5, gy - 21], [x + 2, gy - 21], [x + 1, gy - 16]], (xx, yy) => (xx < x + 4 || yy < gy - 18 ? ICE[3] : ICE[2]));
-    // the long skull, down and forward to the muzzle
-    q.poly([[x + 2, gy - 23], [x + 5, gy - 22], [x + 4, gy - 20], [x + 0, gy - 15], [x - 2, gy - 14], [x - 3, gy - 15], [x - 1, gy - 20]], (_xx, yy) => (yy < gy - 19 ? BONE[2] : BONE[1]));
-    q.set(x + 4, gy - 24, BONE[1]);
-    // the near legs: long bare bone, a knee, a hoof of ice
-    for (const lx of [x + 4, x + 13]) {
-      q.rect(lx, gy - 10, 2, 10, BONE[1]);
-      q.rect(lx, gy - 10, 1, 10, BONE[2]);
-      q.set(lx, gy - 5, BONE[0]);
-      q.rect(lx, gy - 1, 2, 1, ICE[2]);
-    }
-  });
-  // the socket's light, the jaw, a mane of cold fire along the crest
-  p.set(x + 1, gy - 20, GLOW[3]);
-  p.set(x - 2, gy - 15, HOLLOW[1]);
-  p.line(x - 1, gy - 14, x + 2, gy - 17, BONE[0]);
-  for (let i = 0; i < 4; i++) {
-    p.set(x + 5 + i, gy - 21 + i * 2, GLOW[2]);
-    p.set(x + 6 + i, gy - 21 + i * 2, GLOW[1]);
-  }
-}
-
-/**
- * Hound Barrow (stables): a long low barrow with a dark stall cut in its face, a bone-railed paddock
- * before it and a frost steed standing in it, half out of the stall.
- */
-function houndBarrow(p: Pix, F: number, S: number) {
-  // (a big steed on a plinth was the whole building, a statue: the barrow is the mass now, the
-  // steed a mount at its stall's mouth)
-  const base = F + S - 5;
-  rimeMat(p, S / 2, base - 4, S / 2 - 1, S / 4 + 1, 91);
-  mound(p, S / 2 - 1, base - 4, S / 2 - 3, 26, 92);
-  // a small burrow on the left flank, the stall's wide mouth on the right
-  p.ellipse(9, base - 8, 3, 2.5, HOLLOW[0]);
-  p.set(9, base - 7, GLOW[1]);
-  doorway(p, 29, base - 3, 18, 21, 93);
-  // a tether post of bone, the steed tied to it
-  layer(p, (q) => {
-    q.rect(16, base - 13, 2, 14, BONE[1]);
-    q.rect(16, base - 13, 1, 14, BONE[2]);
-    q.rect(15, base - 14, 4, 2, BONE[2]);
-  });
-  steed(p, 25, base + 1);
-  p.line(18, base - 11, 22, base - 13, VIO[3]);
-  // the paddock's rails of rib-bone across the front, over the steed's legs
-  layer(p, (q) => {
-    for (const x of [2, 13, 25, 37, S - 3]) q.rect(x, base - 4, 1, 8, BONE[x < 20 ? 2 : 1]);
-    q.rect(2, base - 3, S - 4, 1, BONE[2]);
-    q.rect(2, base + 2, S - 4, 1, BONE[1]);
-  });
-  pennant(p, S / 2 - 4, base - 44, 14, 5);
-}
-
-/** Choir Stair (arcane): a stepped stone stair rising to a platform ringed with tall ice spikes, light at the top. */
-function choirStair(p: Pix, F: number, S: number) {
-  const base = F + S - 4;
-  rimeMat(p, S / 2, base - 5, S / 2 - 2, S / 4, 101);
-  // four steps, each narrower and higher
-  for (let i = 0; i < 4; i++) {
-    layer(p, (q) => {
-      const w = S - 6 - i * 9,
-        x = (S - w) / 2,
-        y = base - i * 6;
-      q.rect(x, y - 6, w, 6, STONE[2]);
-      shade(q, STONE, 102 + i, 0.25);
-      q.rect(x, y - 6, w, 1, RIME[2]);
-      q.rect(x, y - 1, w, 1, STONE[0]);
-    });
-  }
-  // the spikes that sing: tall, thin, in a ring on the top step
-  const top = base - 24;
-  for (const [x, h, l] of [
-    [12, 22, -1],
-    [17, 32, 0],
-    [24, 40, 0],
-    [31, 32, 0],
-    [36, 22, 1],
-  ] as const)
-    spike(p, x, top, h, 4, l);
-  // the light at the heart of the ring
-  layer(p, (q) => {
-    q.ellipse(24, top - 3, 3, 2, GLOW[1]);
-    q.set(24, top - 4, GLOW[3]);
-    q.set(23, top - 3, GLOW[2]);
-    q.set(25, top - 3, GLOW[2]);
-  });
-  hanging(p, 5, base - 12, 3, 7);
-  hanging(p, S - 8, base - 12, 3, 7);
-}
-
-/**
- * Wraith Roost (aviary): a tall spire of bone ribs, swelling into a dark cage at its foot and closed
- * in panes of ice above, an ice spike on its crown; a wraith-crow perched on a bone arm to one side,
- * wisps caged in lanterns on the others.
- */
-function wraithRoost(p: Pix, F: number, S: number) {
-  // (a crow with its wings spread over a small cage was a pet bird on its cage: the roost is the
-  // tall thing now, the crow a third its width, perched)
-  const base = F + S - 4;
-  const cx = S / 2;
-  const H = 60;
-  rimeMat(p, cx, base - 5, S / 2 - 2, S / 4, 111);
-  const half = (j: number) => {
-    const t = j / H;
-    return 13 * (1 - t) ** 1.6 * (1 + 1.2 * t);
-  };
-  const rib = (k: number, j: number) => Math.round(cx + k * half(j));
-  // the body: a dark cage low, ice panes closing it above, lit on the left
-  layer(p, (q) => {
-    for (let j = 0; j < H; j++) {
-      const l = rib(-1, j),
-        r = rib(1, j);
-      for (let x = l; x <= r; x++) {
-        const u = (x - l) / Math.max(1, r - l);
-        // (a dark fill read as a black tent: the cage's far side is pale frosted ice, so its bars show)
-        const c = j < H * 0.5 ? (u < 0.3 ? RIME[2] : u < 0.7 ? RIME[1] : RIME[0]) : u < 0.35 ? ICE[2] : u < 0.7 ? ICE[1] : ICE[0];
-        q.set(x, base - j, c);
-      }
-    }
-  });
-  layer(p, (q) => {
-    q.rect(cx - 14, base - 2, 29, 3, STONE[2]);
-    shade(q, STONE, 112, 0.2);
-  });
-  // the owner's cloth hung inside the cage, a perch bar across it
-  const by = base - 16;
-  layer(p, (q) => q.rect(cx - 9, by, 19, 1, BONE[0]));
-  hanging(p, cx - 2, by + 1, 4, 7);
-  // the ribs, and bone hoops binding them
-  layer(p, (q) => {
-    for (const k of [-1, -0.5, 0, 0.5, 1])
-      for (let j = 0; j < H; j++) {
-        // the cage's bars dark against its pale far side, bone above where the panes close it
-        const cage = j < H * 0.5 && Math.abs(k) < 1;
-        q.set(rib(k, j), base - j, cage ? (k < 0 ? VIO[2] : VIO[1]) : BONE[k < 0 ? 2 : k === 0 ? 1 : k === 1 ? 0 : 1]);
-        if (cage) q.set(rib(k, j) + 1, base - j, VIO[0]);
-      }
-    for (const j of [14, 30, 44]) {
-      const l = rib(-1, j),
-        r = rib(1, j);
-      q.rect(l, base - j, r - l + 1, 1, BONE[0]);
-      q.set(l, base - j, BONE[2]);
-    }
-  }, false);
-  // panes of ice between the upper ribs, glinting on the lit side
-  for (const j of [34, 44, 52]) p.set(rib(-0.75, j), base - j, ICE[3]);
-  spike(p, cx, base - H + 2, 14, 4);
-  // perches jutting from the spire, a wisp caged in a little lantern on a hook from each
-  for (const [j, d] of [
-    [28, -1],
-    [12, 1],
-  ] as const) {
-    const x = rib(d, j),
-      y = base - j;
-    layer(p, (q) => {
-      q.rect(Math.min(x, x + d * 7), y, 8, 1, BONE[2]);
-      q.set(x + d * 6, y + 1, BONE[1]);
-      q.rect(x + d * 6 - 1, y + 2, 3, 5, BONE[0]);
-      q.rect(x + d * 6 - 1, y + 2, 3, 1, BONE[1]);
-    });
-    p.set(x + d * 6, y + 3, GLOW[3]);
-    p.set(x + d * 6, y + 4, GLOW[2]);
-    p.set(x + d * 6, y + 5, GLOW[1]);
-  }
-  // the crow's arm, high on the right, and the wraith-crow on its end facing left: wings folded,
-  // a bone edge along the wing, a skull with a hooked beak; big enough to name at a glance
-  const py = base - 38,
-    px = cx + 13;
-  layer(p, (q) => {
-    q.rect(rib(1, 38) - 1, py, px - rib(1, 38) + 6, 1, BONE[2]);
-    q.set(px + 5, py - 1, BONE[1]);
-  });
-  layer(p, (q) => {
-    // the tail, long and fanned down behind the perch
-    q.poly([[px + 3, py - 7], [px + 7, py - 6], [px + 10, py + 6], [px + 6, py + 6]], VIO[0]);
-    q.line(px + 6, py - 2, px + 8, py + 5, VIO[1]);
-    // the body, lit on its breast
-    q.ellipse(px + 2, py - 7, 5, 7, (_x, _y, nx, ny) => VIO[nx < -0.35 && ny < 0.4 ? 3 : nx > 0.45 ? 0 : 1]);
-    // the folded wing over it, a bone edge along its top, feather ends at its tip
-    q.poly([[px, py - 13], [px + 6, py - 11], [px + 8, py - 1], [px + 3, py - 2]], VIO[1]);
-    q.line(px, py - 13, px + 4, py - 3, BONE[0]);
-    q.line(px + 1, py - 13, px + 6, py - 11, BONE[1]);
-    for (const k of [0, 2, 4]) q.set(px + 4 + (k >> 1), py - 5 + k, VIO[0]);
-    // the bare skull and its hooked beak
-    q.rect(px - 4, py - 19, 6, 5, BONE[2]);
-    q.rect(px - 4, py - 15, 6, 1, BONE[1]);
-    q.rect(px + 1, py - 18, 1, 4, BONE[1]);
-    q.rect(px - 7, py - 17, 3, 2, BONE[1]);
-    q.rect(px - 7, py - 17, 3, 1, BONE[2]);
-    q.set(px - 7, py - 15, BONE[0]);
-    // the feet gripping the arm
-    q.set(px, py - 1, BONE[1]);
-    q.set(px + 3, py - 1, BONE[1]);
-  });
-  p.rect(px - 3, py - 18, 2, 2, HOLLOW[0]);
-  p.set(px - 3, py - 18, GLOW[3]);
-  p.set(px - 2, py - 18, GLOW[2]);
-}
-
-/**
- * Maw Pit (workshop): a stone-collared pit with a ramp cut down its side, a timber-and-bone gantry
- * over it, and a great bone construct (a horned beast's skull the size of a hut) being hauled up on chains
- * out of the violet light below.
- */
+/** The Maw Pit: a jaw open in the ground, ice teeth set round its rim, two mandible horns, the gullet lit far down. */
 function mawPit(p: Pix, F: number, S: number) {
-  const cx = S / 2,
-    cy = F + 28;
-  rimeMat(p, cx, cy + 3, S / 2 - 1, S / 3, 121);
-  // the gantry's far legs, behind the pit
-  layer(p, (q) => {
-    q.rect(cx - 18, cy - 38, 2, 34, VIO[2]);
-    q.rect(cx + 16, cy - 38, 2, 34, VIO[1]);
+  const g = F;
+  crust(p, 24, g + 27, 24, 21, 101);
+  horn(p, 8, g + 22, 2, g + 6, 9, g - 6, 3.4);
+  horn(p, 40, g + 22, 46, g + 6, 39, g - 6, 3.4);
+  web(p, 4, g + 6, 9, g + 20, 3, 102);
+  mass(p, [[24, g + 16, 18, 8], [6, g + 26, 6, 9], [42, g + 26, 6, 9]], 103, { frost: 1 });
+  throat(p, 24, g + 25, 17, 8, 7, 104);
+  // the near jaw: a lower lip of lobes, teeth standing up from it
+  mass(p, [[12, g + 36, 10, 6], [36, g + 36, 10, 6], [24, g + 40, 9, 4]], 105);
+  ink(p, (l) => {
+    for (const x of [10, 15, 20, 28, 33, 38]) blade(l, x, g + 33, x + (x < 24 ? 1 : -1), g + 30, x + (x < 24 ? 2 : -2), g + 27, 1.4, false);
   });
-  // the collar: dressed stones in a ring, a course of face below the lip
-  layer(p, (q) => {
-    q.ellipse(cx, cy + 3, 20, 11, STONE[1]);
-    q.ellipse(cx, cy, 20, 11, STONE[2]);
-    shade(q, STONE, 122, 0.2);
-    for (let y = 0; y < q.h; y++)
-      for (let x = 0; x < q.w; x++) {
-        if (!q.has(x, y)) continue;
-        const nx = (x + 0.5 - cx) / 20,
-          ny = (y + 0.5 - cy) / 11;
-        if (nx * nx + ny * ny > 1) continue;
-        const a = Math.atan2(ny, nx);
-        if (Math.abs(((a / (Math.PI * 2)) * 18 + 0.5) % 1) < 0.08) q.set(x, y, STONE[0]);
-      }
-    frost(q, 123, 2);
-  });
-  // the pit: its far wall of coursed stone dropping into the dark, the Mouth's light at the bottom
-  layer(p, (q) => {
-    q.ellipse(cx, cy + 1, 15, 8, HOLLOW[0]);
-    q.ellipse(cx, cy - 1, 14, 6, (x, y) => (y < cy - 3 ? ((x + (y % 3 === 0 ? 2 : 0)) % 5 === 0 || y % 3 === 0 ? HOLLOW[2] : STONE[0]) : null));
-    q.ellipse(cx + 1, cy + 5, 9, 3, GLOW[0]);
-    q.ellipse(cx + 1, cy + 5, 5, 1.6, GLOW[1]);
-    q.rect(cx - 1, cy + 5, 4, 1, GLOW[2]);
-  }, false);
-  // the ramp: a stair cut down the pit's left wall from a notch in the collar, darker as it goes down
-  layer(p, (q) => {
-    for (let i = 0; i < 6; i++) {
-      const x = cx - 19 + i * 2,
-        y = cy - 4 + i * 2;
-      q.rect(x, y, 4, 3, i < 3 ? STONE[1] : STONE[0]);
-      q.rect(x, y, 4, 1, i < 2 ? STONE[4] : i < 4 ? STONE[3] : STONE[2]);
-    }
-  });
-  // the construct: a great beast's skull in profile, facing left, coming up out of the light: a long
-  // toothed snout, the jaw hanging open, a ridged horn sweeping back off the crown
-  // (a skull face-on over two crossed horns read as a cartoon Jolly Roger)
-  const sy = cy - 14;
-  layer(p, (q) => {
-    // the far horn, behind
-    for (let i = 0; i <= 10; i++) {
-      const t = i / 10;
-      q.rect(Math.round(cx + 6 + t * 9), Math.round(sy - 3 - t * 6 + t * t * 4), 2, 2, BONE[0]);
-    }
-  });
-  layer(p, (q) => {
-    // the cranium and the long snout
-    q.ellipse(cx + 5, sy + 1, 7, 5.5, BONE[1]);
-    q.poly([[cx + 1, sy - 3], [cx - 13, sy + 1], [cx - 13, sy + 5], [cx + 4, sy + 5]], BONE[1]);
-    // the lower jaw, dropped open
-    q.poly([[cx + 9, sy + 5], [cx + 7, sy + 9], [cx - 11, sy + 10], [cx - 12, sy + 8], [cx + 1, sy + 6]], BONE[0]);
-    shade(q, BONE, 125, 0.12);
-    // the mouth's dark, its teeth, underlit by the Mouth
-    q.poly([[cx + 4, sy + 6], [cx - 11, sy + 6], [cx - 11, sy + 8], [cx + 4, sy + 7]], HOLLOW[0]);
-    for (let x = cx - 11; x <= cx + 2; x += 2) {
-      q.set(x, sy + 6, BONE[2]);
-      q.set(x + 1, sy + 8, BONE[1]);
-    }
-    q.rect(cx - 10, sy + 10, 18, 1, GLOW[0]);
-    // the socket with the light in it, the nasal pit near the tip, a brow ridge
-    q.rect(cx + 2, sy - 1, 4, 3, HOLLOW[0]);
-    q.set(cx + 3, sy, GLOW[3]);
-    q.set(cx + 4, sy, GLOW[2]);
-    q.rect(cx - 11, sy + 2, 2, 1, HOLLOW[0]);
-    q.rect(cx + 1, sy - 3, 6, 1, BONE[2]);
-    // the near horn: thick at the root, ridged, sweeping back and curling down
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12;
-      const x = Math.round(cx + 8 + t * 11),
-        y = Math.round(sy - 4 - t * 7 + t * t * 9);
-      const w = t < 0.5 ? 3 : 2;
-      q.rect(x, y, 2, w, i % 3 === 0 ? BONE[0] : BONE[2]);
-    }
-  });
-  // the gantry: beam, chains down to the skull, a winch wheel on the left leg, bone braces
-  layer(p, (q) => {
-    q.rect(cx - 20, cy - 40, 40, 2, VIO[2]);
-    q.rect(cx - 20, cy - 41, 40, 1, RIME[2]);
-    q.line(cx - 16, cy - 30, cx - 8, cy - 38, BONE[1]);
-    q.line(cx + 16, cy - 30, cx + 8, cy - 38, BONE[1]);
-    for (const x of [cx - 4, cx + 6]) for (let y = cy - 38; y < sy - 3; y++) q.set(x, y, y % 2 ? STONE[3] : STONE[1]);
-  });
-  layer(p, (q) => {
-    q.ellipse(cx - 17, cy - 20, 4, 4, VIO[2]);
-    q.ellipse(cx - 17, cy - 20, 2, 2, VIO[0]);
-    q.line(cx - 21, cy - 20, cx - 13, cy - 20, VIO[3]);
-    q.line(cx - 17, cy - 24, cx - 17, cy - 16, VIO[3]);
-    q.set(cx - 17, cy - 20, BONE[2]);
-  });
-  // the near legs, in front of the collar
-  layer(p, (q) => {
-    q.line(cx - 21, cy + 6, cx - 18, cy - 4, VIO[2]);
-    q.line(cx + 20, cy + 6, cx + 17, cy - 4, VIO[1]);
-  });
-  pennant(p, cx + 17, cy - 52, 12, 5);
+  motes(p, 24, g + 22, 14, 106);
 }
 
-/** Rime Spire (tower): a tall thin spike of ice on a stone foot, a violet core glowing in its heart. */
-function rimeSpire(p: Pix, F: number, S: number) {
-  const base = F + S - 5;
-  rimeMat(p, S / 2, base - 3, S / 2 - 1, S / 4, 131);
-  slab(p, 6, base, 6, 7, 132);
-  slab(p, 19, base, 6, 6, 133);
-  spike(p, S / 2 - 7, base - 2, 14, 4, -2);
-  spike(p, S / 2 + 6, base - 2, 18, 4, 2);
-  spike(p, S / 2, base - 1, 52, 10, 0);
-  // the core: violet light caught inside the ice
-  layer(p, (q) => {
-    q.ellipse(S / 2, base - 22, 2, 4, GLOW[1]);
-    q.rect(S / 2 - 1, base - 24, 2, 3, GLOW[2]);
-    q.set(S / 2 - 1, base - 25, GLOW[3]);
-  }, false);
-  pennant(p, 4, base - 17, 12, 4);
+/** The Shrunken Colony: a plated bulb rooted on four ice claws, a crown of spines with the Mouth's eye in it (it sees what hides). */
+function shrunkenColony(p: Pix, F: number, S: number) {
+  const g = F;
+  crust(p, 16, g + 18, 16, 14, 111);
+  // the far claws
+  claw(p, 11, g + 16, 3, g + 14, 2.2);
+  claw(p, 21, g + 16, 29, g + 14, 2.2);
+  // the bulb, banded in plate, on a short neck of sinew
+  ink(p, (l) => {
+    l.ellipse(16, g + 22, 6, 5, (x, y) => tone(SINEW, 0.5, x, y));
+  });
+  ink(p, (l) => {
+    l.ellipse(16, g + 4, 10, 15, (x, y, nx, ny) => {
+      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      const v = 0.22 + 0.78 * Math.max(0, -nx * 0.55 - ny * 0.62 + nz * 0.56);
+      const band = (y - g + 40 + Math.round(nx * nx * 3)) % 6;
+      if (ny < 0.3 && band === 0) return CHITIN[0];
+      if (ny < 0.3 && band < 3) return tone(PLATE, v + (band === 1 ? 0.15 : 0), x, y);
+      return tone(CHITIN, v + 0.04, x, y);
+    });
+  });
+  // the crown of spines and the eye in it
+  ink(p, (l) => {
+    for (const [x, dx, h] of [[9, -3, 9], [12, -1, 12], [16, 0, 14], [20, 1, 12], [23, 3, 9]] as const) blade(l, x, g - 6, x + dx * 0.5, g - 6 - h * 0.6, x + dx, g - 6 - h, 1.6, true);
+  });
+  ink(p, (l) => {
+    l.ellipse(16, g + 2, 4, 3, (x, y, nx, ny) => (nx * nx + ny * ny > 0.6 ? SINEW[1] : HOLLOW));
+    l.set(16, g + 2, GLOW[4]);
+    l.set(15, g + 2, GLOW[3]);
+    l.set(16, g + 3, GLOW[2]);
+  });
+  web(p, 5, g - 3, 10, g + 6, 3, 112);
+  // the near claws, dug into the crust
+  claw(p, 9, g + 14, 1, g + 27, 2.6);
+  claw(p, 23, g + 14, 31, g + 27, 2.6);
+  claw(p, 14, g + 17, 11, g + 30, 2.4);
+  claw(p, 19, g + 17, 22, g + 30, 2.4);
 }
 
-/** Frost Pit (mine works): a stone collar round the vein's shaft, a bone headframe, rimed ore carts. */
-function frostPit(p: Pix, F: number, S: number) {
-  const base = F + S - 6;
-  rimeMat(p, S / 2, base - 6, S / 2 - 1, S / 3, 141);
-  layer(p, (q) => {
-    q.ellipse(S / 2, base - 6, 15, 8, STONE[2]);
-    shade(q, STONE, 142, 0.3);
-    frost(q, 143, 2);
+/**
+ * The Frost Pit: the vein bored open, a ring of carapace lobes and ice claws clenched round a dark shaft, ore glinting
+ * on its walls. `left` 2 full, 1 thin (fewer glints, frost cracking in), 0 spent (the shaft frozen over, the carapace
+ * gone grey and slack).
+ */
+function frostPit(p: Pix, F: number, S: number, left = 2) {
+  const g = F;
+  crust(p, 24, g + 26, 24, 21, 121);
+  const dull = left === 0 ? -0.18 : left === 1 ? -0.06 : 0;
+  claw(p, 8, g + 14, 2, g + 4, 2.4);
+  claw(p, 40, g + 14, 46, g + 4, 2.4);
+  mass(p, [[24, g + 14, 19, 8], [6, g + 24, 6, 10], [42, g + 24, 6, 10]], 122, { bias: dull, frost: left === 0 ? 6 : 3 });
+  // the shaft
+  ink(p, (l) => {
+    l.ellipse(24, g + 24, 15, 9, (x, y, nx, ny) => {
+      const d = nx * nx + ny * ny;
+      if (left === 0) return d > 0.7 ? VEIN[1] : hash2(x, y, 3) < 0.15 ? RIME[3] : tone(ICE, 0.45 - ny * 0.1 + (Math.abs(Math.sin(x * 0.8 + y)) < 0.1 ? 0.4 : 0), x, y);
+      if (d > 0.82) return ny < 0 ? SINEW[2] : SINEW[1];
+      const wall = ny < -0.1 && d > 0.3;
+      if (wall && hash2(x, y, 5) < (left === 2 ? 0.22 : 0.08)) return ORE[hash2(x, y, 6) < 0.4 ? 2 : 1];
+      if (wall) return tone(CHITIN, 0.45 - d * 0.3, x, y);
+      return HOLLOW;
+    });
+    if (left === 1) for (let x = 12; x < 37; x += 3) l.set(x, g + 24 + ((x * 7) % 5) - 2, ICE[2]);
   });
-  layer(p, (q) => {
-    q.ellipse(S / 2, base - 5, 9, 4.5, HOLLOW[0]);
-    q.set(S / 2 - 3, base - 4, ORE[1]);
-    q.set(S / 2 + 2, base - 3, ORE[0]);
-  }, false);
-  // the headframe: two bone legs and a crossbeam with a wheel
-  layer(p, (q) => {
-    q.line(S / 2 - 11, base - 6, S / 2 - 3, base - 34, BONE[1]);
-    q.line(S / 2 + 11, base - 6, S / 2 + 3, base - 34, BONE[1]);
-    q.rect(S / 2 - 5, base - 35, 11, 2, VIO[2]);
-    q.ellipse(S / 2, base - 36, 3, 3, VIO[3]);
-    q.set(S / 2, base - 36, BONE[2]);
-    q.line(S / 2, base - 34, S / 2, base - 8, VIO[0]);
+  // the near ring: lobes and the claws clenched over the rim
+  mass(p, [[12, g + 35, 10, 6], [36, g + 35, 10, 6], [24, g + 37, 8, 4]], 123, { bias: dull });
+  claw(p, 12, g + 30, 18, g + 24, 2);
+  claw(p, 36, g + 30, 30, g + 24, 2);
+  if (left > 0) web(p, 3, g + 6, 8, g + 18, 3, 124);
+  if (left === 0) speckle(p, 0, g, p.w, p.h - g, RIME[2], 0.06, 125);
+}
+
+/** The Rime Tumour: a pale growth on the crust, small and a little alive: a bulb of raw bone veined with sinew, a violet pore. */
+function tumour(p: Pix, F: number, S: number) {
+  const g = F;
+  crust(p, 8, g + 9, 8.5, 7, 131);
+  ink(p, (l) => {
+    l.ellipse(8, g + 6, 5.5, 6, (x, y, nx, ny) => {
+      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      const v = 0.22 + 0.78 * Math.max(0, -nx * 0.55 - ny * 0.62 + nz * 0.56);
+      if (Math.abs(Math.sin(x * 1.3 + y * 0.6)) < 0.12 && ny > -0.6) return SINEW[2];
+      return tone(PLATE, v - 0.08, x, y);
+    });
+    l.ellipse(4, g + 10, 2.5, 2, (x, y) => tone(PLATE, 0.45, x, y));
+    l.ellipse(12, g + 10, 2.5, 2, (x, y) => tone(PLATE, 0.35, x, y));
   });
-  // a cart of ore under rime
-  layer(p, (q) => {
-    q.rect(2, base - 2, 10, 6, VIO[2]);
-    q.rect(3, base - 4, 8, 2, ORE[0]);
-    q.set(5, base - 4, ORE[1]);
-    q.rect(3, base - 5, 7, 1, RIME[2]);
-  });
-  hanging(p, S - 12, base - 24, 4, 8);
-  pennant(p, S - 5, base - 30, 16, 3);
+  p.set(8, g + 5, GLOW[3]);
+  p.set(7, g + 5, GLOW[2]);
+  p.set(8, g + 6, GLOW[1]);
+  // a nub of ice and a pair of feelers
+  p.set(5, g + 1, ICE[3]);
+  p.set(5, g + 2, ICE[2]);
+  p.set(11, g + 2, ICE[2]);
 }
 
 // ---------------------------------------------------------------------------
 // The Ice Wall and the building stages
 
 /**
- * 16×(16+wallTop) Ice Wall piece (N=1 E=2 S=4 W=8): a run of ice blocks under a crust of rime, shards
- * along its top and icicles hanging over its face; a jagged pillar only where runs turn or end.
+ * 16×(16+wallTop) Ice Wall piece (N=1 E=2 S=4 W=8): a ridge of grown ice, shards standing up from a crest of rime, a dark
+ * chitin root along its foot; seen from above where it runs north–south. Where runs turn or end, a clump of crystal.
  * Patterns repeat every 8 pixels, so neighbouring pieces join seamlessly.
  */
 export function rimeWall(links: number, wallTop: number): Pix {
-  // (one jagged block per piece read as a tombstone, and a run as a row of them)
   const p = new Pix(16, 16 + wallTop);
   const n = links & 1,
     e = links & 2,
     s = links & 4,
     w = links & 8;
-  const SHARD = [1, 0, 3, 0, 1, 2, 0, 1];
-  const DRIP = [4, 1, 2, 0, 5, 2, 0, 3];
+  const SHARD = [2, 0, 4, 1, 3, 0, 2, 1];
   const runH = (x0: number, x1: number) => {
     for (let x = x0; x < x1; x++) {
       const u = x & 7;
-      // thin shards of ice standing up out of the crust
       const sh = SHARD[u];
-      p.set(x, 3 - sh, INK);
-      for (let y = 4 - sh; y < 4; y++) p.set(x, y, y === 4 - sh ? ICE[4] : ICE[3]);
-      p.set(x, 4, RIME[3]);
-      p.set(x, 5, RIME[2]);
-      for (let y = 6; y < 16; y++) {
-        const joint = y === 10 || (x + (y > 10 ? 4 : 0)) % 8 === 0;
-        p.set(x, y, joint ? ICE[0] : y === 11 || u === 1 ? ICE[2] : ICE[1]);
+      // shards standing out of the crest, lit on the left
+      for (let y = 5 - sh; y < 5; y++) p.set(x, y, u === 2 || u === 4 ? ICE[3] : ICE[2]);
+      if (sh) p.set(x, 4 - sh, INK);
+      p.set(x, 5, RIME[3]);
+      p.set(x, 6, RIME[2]);
+      // the ridge's face: ice darkening down to a chitin root, a frost vein across it
+      for (let y = 7; y < 15; y++) {
+        const k = (y - 7) / 8;
+        const vein = (x + y * 2) % 9 === 0;
+        p.set(x, y, vein ? VEIN[1] : k < 0.3 ? ICE[2] : k < 0.65 ? ICE[1] : ICE[0]);
       }
-      // icicles hanging from the crust over the face, pale and tapering
-      const ic = DRIP[(x + 3) & 7];
-      for (let j = 0; j < ic; j++) p.set(x, 6 + j, j === ic - 1 ? ICE[3] : ICE[4]);
-      p.set(x, 16, ICE[0]);
+      p.set(x, 15, CHITIN[1 + (u & 1)]);
+      p.set(x, 16, CHITIN[0]);
       p.set(x, 17, INK);
     }
   };
-  // a N–S run seen from above: the rimed top between two edges of ice
+  // a N–S run from above: a crest of rime between two flanks of ice, shards along the crest
   const runV = (y0: number, y1: number) => {
     for (let y = y0; y < y1; y++) {
       p.set(3, y, INK);
-      p.set(4, y, ICE[3]);
-      for (let x = 5; x < 11; x++) p.set(x, y, (y + x) % 7 === 0 ? ICE[3] : y % 8 === 0 ? RIME[1] : RIME[2]);
-      p.set(11, y, ICE[2]);
-      p.set(12, y, ICE[1]);
-      p.set(13, y, INK);
+      p.set(4, y, CHITIN[1]);
+      p.set(5, y, ICE[2]);
+      p.set(6, y, ICE[2]);
+      p.set(7, y, RIME[3]);
+      p.set(8, y, RIME[2]);
+      p.set(9, y, ICE[1]);
+      p.set(10, y, ICE[0]);
+      p.set(11, y, CHITIN[1]);
+      p.set(12, y, INK);
+      if ((y & 3) === 1) {
+        p.set(7, y - 1, ICE[3]);
+        p.set(8, y - 1, INK);
+      }
+      if ((y + 3) % 9 === 0) p.set(5, y, VEIN[1]);
     }
   };
   const straightH = e && w && !n && !s,
     straightV = n && s && !e && !w;
-  if (n) runV(0, straightV ? 16 + wallTop : 6);
+  if (n) runV(0, straightV ? 16 + wallTop : 8);
   if (w) runH(0, 8);
   if (e) runH(8, 16);
   if (s && !straightV) runV(8, 16 + wallTop);
   if (straightH || straightV) return p;
   if (!links) {
-    // a lone piece: a short length of wall, its ends cut square
     runH(1, 15);
     for (let y = 2; y < 18; y++) {
       p.set(0, y, INK);
@@ -1211,73 +607,117 @@ export function rimeWall(links: number, wallTop: number): Pix {
     }
     return p;
   }
-  // the pillar where runs turn or end: a taller block of ice, its top split into shards
-  layer(p, (q) => {
-    for (let x = 3; x <= 12; x++) {
-      const top = 1 + ((x * 5) % 3) - (x === 5 || x === 10 ? 1 : 0);
-      for (let y = top; y <= 16; y++) q.set(x, y, ICE[3]);
-    }
-    shade(q, ICE.slice(1), 3, 0.15);
-    frost(q, 3, 1);
+  // the clump where runs turn or end: three crystals standing out of a chitin root
+  ink(p, (l) => {
+    l.ellipse(8, 14, 6, 3, (x, y) => tone(CHITIN, 0.45, x, y));
+    blade(l, 5, 14, 4, 8, 3, 3, 2.2);
+    blade(l, 10, 14, 11, 8, 12, 2, 2.2);
+    blade(l, 8, 14, 8, 6, 8, 0, 2.6);
   });
-  for (const x of [4, 7, 11]) for (let j = 0; j < 2 + (x & 1); j++) p.set(x, 5 + j, ICE[4]);
-  p.set(8, 10, VIO[3]);
   return p;
 }
 
-/** A staked site: a ring of pale stones round a patch of rime where the building will stand. */
+/** A building site: a patch of rime, a ring of chitin nubs pushing up through it, and a pale egg mass at its heart. */
 export function rimeSite(size: number, top: number): Pix {
   const S = size * 16;
   const p = new Pix(S, S + top);
-  rimeMat(p, S / 2, top + S / 2 + 2, S / 2 - 3, S / 3, 151 + size);
-  for (let a = 0; a < 10; a++) {
-    const x = Math.round(S / 2 + Math.cos((a / 10) * Math.PI * 2) * (S / 2 - 4)),
-      y = Math.round(top + S / 2 + 2 + Math.sin((a / 10) * Math.PI * 2) * (S / 3 - 1));
-    layer(p, (q) => {
-      q.rect(x, y - 2, 2, 3, STONE[3]);
-      q.set(x, y - 2, RIME[3]);
+  const cy = top + S / 2 + 2;
+  const R = S / 2 - 3;
+  crust(p, S / 2, cy, R * 0.8, R * 0.7, 151 + size);
+  // chitin nubs pushing up through the crust in a ring, each tipped with ice
+  const n = 5 + size * 2;
+  for (let a = 0; a < n; a++) {
+    const ang = (a / n) * Math.PI * 2 + 0.3;
+    const x = Math.round(S / 2 + Math.cos(ang) * R * 0.72),
+      y = Math.round(cy + Math.sin(ang) * R * 0.6);
+    const h = 2 + Math.floor(hash2(a, size, 7) * (size + 1));
+    ink(p, (l) => {
+      l.ellipse(x, y - 1, 2, 1.6, (xx, yy, nx, ny) => tone(CHITIN, 0.55 - ny * 0.3 - nx * 0.2, xx, yy));
+      blade(l, x, y - 2, x, y - 2 - h * 0.6, x + (x < S / 2 ? -1 : 1), y - 2 - h, 1, true);
     });
   }
-  pennant(p, 3, top + S / 2 - 12, 12, 3);
+  // the egg mass: a cluster of pale eggs veined in sinew, one lit violet from inside
+  const k = size >= 3 ? 1.5 : size === 2 ? 1 : 0.6;
+  ink(p, (l) => {
+    const eggs: [number, number, number][] = [[-4, 0, 3.4], [3, -2, 3.8], [0, 3, 3.2], [-7, 4, 2.6], [7, 3, 2.8]];
+    eggs.forEach(([dx, dy, r], i) =>
+      l.ellipse(S / 2 + dx * k, cy + dy * k - 2, r * k, r * k * 1.2, (x, y, nx, ny) => {
+        if (i === 1 && nx * nx + ny * ny < 0.3) return GLOW[3];
+        if (i === 1 && nx * nx + ny * ny < 0.55) return GLOW[1];
+        if ((y + Math.round(nx * nx * 2)) % 3 === 0) return SINEW[2];
+        return tone(PLATE, 0.65 - nx * 0.3 - ny * 0.3, x, y);
+      }),
+    );
+  });
+  if (size >= 2) larva(p, Math.round(S / 2 - 8 * k), Math.round(cy + 7 * k));
   return p;
 }
 
-/** Half raised: the lower part of the art, dimmed, with shards of new ice climbing past the cut. */
+/**
+ * Half grown: the lower part of the art, raw (sinew where the plates will be, the chitin a step darker), with
+ * shards of new ice forming along the cut.
+ */
 export function halfRaised(full: Pix): Pix {
   const p = full.clone();
   const cut = Math.floor(p.h * 0.55);
+  const plate = new Set(PLATE);
   for (let y = 0; y < p.h; y++)
     for (let x = 0; x < p.w; x++) {
       const i = y * p.w + x;
       if (!p.px[i]) continue;
-      if (y < cut + Math.round(Math.sin(x * 0.5) * 2)) {
+      if (y < cut + Math.round(Math.sin(x * 0.5) * 2 + Math.sin(x * 0.21) * 2)) {
         p.px[i] = 0;
         continue;
       }
       const c = p.px[i] & 0xffffff;
-      // the team-colour placeholder is swapped at bake time: darkening it breaks the swap
+      // the team-colour placeholder is swapped at bake time: recolouring it breaks the swap
       if ((c & 0xfffff0) === 0xff00f0) continue;
-      const r = (c >> 16) & 255,
-        g = (c >> 8) & 255,
-        b = c & 255;
-      p.px[i] = 0x1000000 | (Math.round(r * 0.75) << 16) | (Math.round(g * 0.78) << 8) | Math.round(b * 0.85);
+      if (plate.has(c)) {
+        p.px[i] = 0x1000000 | SINEW[Math.min(3, PLATE.indexOf(c))];
+        continue;
+      }
+      const ci = CHITIN.indexOf(c);
+      if (ci > 0) p.px[i] = 0x1000000 | CHITIN[ci - 1];
     }
-  for (let x = 3; x < p.w - 3; x += 6) spike(p, x, cut + 4, 5 + Math.floor(hash2(x, 3, 157) * 6), 3);
+  // the raw edge of the cut: wet sinew, and shards of ice forming along it
+  for (let x = 0; x < p.w; x++) {
+    let y = 0;
+    while (y < p.h && !p.px[y * p.w + x]) y++;
+    if (y >= p.h || y < 2) continue;
+    p.set(x, y, SINEW[(x & 1) + 2]);
+    if (hash2(x, 3, 157) < 0.18) {
+      const h = 2 + Math.floor(hash2(x, 4, 157) * 4);
+      for (let j = 1; j <= h; j++) p.set(x, y - j, j === h ? ICE[3] : ICE[2]);
+      p.set(x + 1, y - h + 1, INK);
+    }
+  }
   return p;
 }
 
+/** The Frost Pit's art as its vein runs thin and then out (mwBuildings `thin` and `spent` stages). */
+export function frostPitVein(stage: 'thin' | 'spent'): Pix {
+  const p = new Pix(48, 48 + FROST_TOP);
+  frostPit(p, FROST_TOP, 48, stage === 'thin' ? 1 : 0);
+  return p;
+}
+const FROST_TOP = 16;
+
+/** How high a Maw's throat lip stands over its footprint's south edge, for the larvae (fx/Brood.ts). */
+export const MAW_LIP = { y: 64 - 37 };
+
 export const RIME_HERO: Partial<Record<BuildingKey, Hero>> = {
-  hall: hero(4, 56, (p, F, S) => barrow(p, F, S, 0), [{ x: 32, y: 110, kind: 'magic' }]),
-  keep: hero(4, 66, (p, F, S) => barrow(p, F, S, 1), [{ x: 32, y: 120, kind: 'magic' }]),
-  castle: hero(4, 80, (p, F, S) => barrow(p, F, S, 2), [{ x: 32, y: 86, kind: 'magic' }]),
-  farm: hero(2, 18, cairn),
-  barracks: hero(3, 36, longHall),
-  mill: hero(3, 22, shardCutter),
-  smith: hero(3, 24, coldForge, [{ x: 22, y: 30, kind: 'steam' }]),
-  stables: hero(3, 20, houndBarrow),
-  arcane: hero(3, 34, choirStair, [{ x: 24, y: 51, kind: 'magic' }]),
-  aviary: hero(3, 34, wraithRoost),
-  workshop: hero(3, 28, mawPit, [{ x: 25, y: 60, kind: 'magic' }]),
-  tower: hero(2, 40, rimeSpire, [{ x: 16, y: 45, kind: 'magic' }]),
-  mineworks: hero(3, 30, frostPit),
+  hall: hero(4, 30, (p, F, S) => maw(p, F, S, 0), [{ x: 32, y: 20, kind: 'magic' }]),
+  keep: hero(4, 42, (p, F, S) => maw(p, F, S, 1), [{ x: 32, y: 20, kind: 'magic' }]),
+  castle: hero(4, 58, (p, F, S) => maw(p, F, S, 2), [{ x: 32, y: 20, kind: 'magic' }, { x: 50, y: 37, kind: 'magic' }]),
+  barracks: hero(3, 12, spawningFloe),
+  mill: hero(3, 18, hydroliskDen),
+  smith: hero(3, 12, devolutionChamber, [{ x: 14, y: 16, kind: 'steam' }, { x: 35, y: 17, kind: 'steam' }]),
+  stables: hero(3, 14, lurcherDen),
+  arcane: hero(3, 14, defrosterMound, [{ x: 24, y: 16, kind: 'magic' }]),
+  aviary: hero(3, 40, muteSpire),
+  workshop: hero(3, 10, mawPit, [{ x: 24, y: 24, kind: 'magic' }]),
+  tower: hero(2, 22, shrunkenColony, [{ x: 16, y: 0, kind: 'magic' }]),
+  mineworks: hero(3, FROST_TOP, (p, F, S) => frostPit(p, F, S, 2)),
+  tumour: hero(1, 4, tumour),
 };
+
