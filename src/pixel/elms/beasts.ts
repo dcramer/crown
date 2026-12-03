@@ -415,10 +415,11 @@ function gauntPaint(a: Ask): Pix {
     }, K);
     part(p, (l) => {
       // hips, a narrow waist, then a barrel chest leaning into the stride, a ridge of bark down the back
-      ball(l, X(-0.5), Y(hip + 1.5), 4.6, 3.8, HIDE, -0.1);
-      slab(l, [[X(-3.4), Y(hip + 2)], [X(2.6), Y(hip + 2)], [X(5.4), Y(sh - 2)], [X(-4.6), Y(sh)]], HIDE, 0.56, 0.3);
-      ball(l, X(1.6), Y(sh - 3), 6, 5.6, HIDE, 0.02);
-      ball(l, X(-1.6), Y(sh), 5, 3.8, HIDE, -0.1);
+      // (deep as a barrel side on: a chest the width of the shoulders read as a post at 1×)
+      ball(l, X(-0.5), Y(hip + 1.5), 5.2, 4, HIDE, -0.1);
+      slab(l, [[X(-4.4), Y(hip + 2)], [X(3.4), Y(hip + 2)], [X(7), Y(sh - 2)], [X(-5.6), Y(sh)]], HIDE, 0.56, 0.3);
+      ball(l, X(2.4), Y(sh - 3), 7.2, 6, HIDE, 0.02);
+      ball(l, X(-2.4), Y(sh), 5.6, 4.2, HIDE, -0.1);
       mossOn(l, 11);
       for (let j = 0; j < 4; j++) {
         const y = sh + 2 - j * 3;
@@ -434,9 +435,9 @@ function gauntPaint(a: Ask): Pix {
     }, K);
     part(p, (l) => {
       // the head forward of the shoulders on a short thick neck, a heavy brow, a moonlit eye, a beard of moss
-      const hx = 5.6,
+      const hx = 7,
         hy = sh + 3;
-      limb(l, X(2.6), Y(sh), X(4), Y(hy - 1), X(hx - 0.6), Y(hy - 0.4), 2.4, HIDE, 0, 0);
+      limb(l, X(3.6), Y(sh), X(5.2), Y(hy - 1), X(hx - 0.6), Y(hy - 0.4), 2.4, HIDE, 0, 0);
       ball(l, X(hx), Y(hy), 3.2, 3.4, HIDE, 0.26);
       l.line(Math.round(X(hx - 0.6)), Math.round(Y(hy + 1)), Math.round(X(hx + 3)), Math.round(Y(hy + 0.8)), HIDE[1]);
       l.set(Math.round(X(hx + 1.6)), Math.round(Y(hy + 0.2)), MOON[4]);
@@ -445,8 +446,8 @@ function gauntPaint(a: Ask): Pix {
     }, K);
     part(p, (l) => {
       // the near arm: hanging to the knee on the walk, the boulder hefted overhead, flung forward, followed through
-      const hand = st === 0 ? { x: 1, y: sh + 10 } : st === 1 ? { x: 11, y: sh + 5 } : st === 2 ? { x: 12, y: sh - 7 } : { x: 3 + s * 1.5, y: 6 };
-      const elbow = st === 0 ? { x: -3, y: sh + 4 } : st === 1 ? { x: 7, y: sh + 3 } : st === 2 ? { x: 7, y: sh - 4 } : { x: -0.6, y: sh - 8 };
+      const hand = st === 0 ? { x: 1, y: sh + 10 } : st === 1 ? { x: 11, y: sh + 5 } : st === 2 ? { x: 12, y: sh - 7 } : { x: 6 + s * 1.5, y: 6 };
+      const elbow = st === 0 ? { x: -3, y: sh + 4 } : st === 1 ? { x: 7, y: sh + 3 } : st === 2 ? { x: 7, y: sh - 4 } : { x: 1.4, y: sh - 8 };
       arm(l, X(0.8), Y(sh - 1), X(elbow.x), Y(elbow.y), X(hand.x), Y(hand.y), 0.06);
       if (st === 0) boulder(l, X(hand.x), Y(hand.y + 4), 4.4);
       else if (st === 1) boulder(l, X(hand.x + 3.4), Y(hand.y + 2), 4.4);
