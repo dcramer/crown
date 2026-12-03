@@ -1,6 +1,6 @@
 # The Supreme Council (`well`)
 
-Owner: the faction-homages session. Status: **built** (2026-12-02), the Supreme Commander homage, with the decisions of 2026-12-02 (16, 20, 21) in. Numbers live in `src/core/defs.ts` and `src/core/Well.ts`; this file holds the intent and says what is built.
+Owner: the faction-homages session. Status: **built** (2026-12-02), the Supreme Commander homage, with the decisions of 2026-12-02 (16, 20, 21) and the recast of the Wellwrought's leftover units (the user's call after the art direction, 2026-12-02) in. Numbers live in `src/core/defs.ts` and `src/core/Well.ts`; this file holds the intent and says what is built.
 
 > **Few, costly machines on a power grid, paid for as they rise: cut the grid and the army loses its teeth.**
 
@@ -10,7 +10,7 @@ Owner: the faction-homages session. Status: **built** (2026-12-02), the Supreme 
 
 The Wellwrought became **the Supreme Council** in the redesign of 2026-12-01 (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf): what's left of the Wellwright council, whose one waking member, Ashlar, does most of the work. They measure the world in Mass and Energy (the top bar's gold and aether, on hover).
 
-1. **The Commander.** Supreme Councillor Ashlar starts on the field, builds at 4×, mends wrought, fires the Sluice Lance and calls the storm. When she falls she shatters and her grid goes dark for 90 s; she is re-woken at the Wellhouse Mark III four minutes later. Losing her doesn't lose the game.
+1. **The Commander.** Supreme Councillor Ashlar, piloting an armoured command suit, starts on the field, builds at 4×, mends wrought, fires the Sluice Lance and calls the storm. When she falls she shatters and her grid goes dark for 90 s; she is re-woken at the Wellhouse Mark III four minutes later. Losing her doesn't lose the game.
 2. **Spend as you earn** (`src/core/Flow.ts`). Nothing is paid up front: each step of a site rising, an order training, a repair or a mend pays its share, Mass and Energy together. The share a side may pay this tick is what it holds against what it asked for last tick, so everything slows by the same ratio when the store runs dry (stalling). A cancel gives back what was paid (a site, three-quarters). The top bar reads `store +income −drain` and turns red while stalling.
 3. **Assist** (`src/core/Assist.ts`). Right-click a friendly site, factory or Ingeneer with Ingeneers: a site rises faster with each (up to eight), a factory's queue runs half its pace faster for each (four at most), and a helper copies another Ingeneer's task. Build beams (aether motes for now) run from each helper to its work.
 4. **The grid** (a parody of StarCraft's pylons inside the people). Everything but the Wellhouse, Mass Exactors, Cisterns and conduits must sit within 6 tiles of a live node. Off the grid a building pauses its work, its weapon falls silent and a Ward Generator's dome falls.
@@ -27,15 +27,25 @@ The Wellwrought became **the Supreme Council** in the redesign of 2026-12-01 (de
 | People | The Wellwrought | **The Supreme Council** | the supreme commander |
 | Resources | gold · aether | **Mass · Energy** (on hover) | |
 | Worker | Tender | **Ingeneer** | the engineer, medieval spelling |
-| Melee | Pier Guard | **Mech Mason** | the light assault bot |
+| Melee | Pier Guard | **Mech Mason** | the light assault bot (tier 1) |
+| Ranged | Spout | **Lobber** | the Lobo, mobile artillery |
+| Cavalry | Strider | **Mangoose** | the Mongoose, the fast gatling bot (tier 2) |
+| Siege | Ley Lance | **Parcival** | the Percival, the armoured assault bot (tier 3) |
+| Caster | Undrunk | **Parishield** | the Parashield, the mobile shield |
+| Air | Kite Engine | **Torcher** | the Scorcher, the bomber |
+| Scout | Sounding Kite | **Humming Kite** | the Hummingbird, the air scout and radar |
+| Sapper | Burst Cistern | **Fire Beadle** | the Fire Beetle, the walking bomb |
+| Cavalry hall | Strider Gantry | **Walker Gantry** | the land factory's gantry |
 | Seat and tiers | Wellhouse → Undercroft → Council Seat | **Wellhouse → Mark II → Mark III** | tech 1, 2, 3 |
 | Mine works | Sluice Works | **Mass Exactor** | the extractor |
 | Shield | (the Lionguard's Wardstone) | **Ward Generator** | the shield generator |
 | Golem | Cistern Golem | **Fat Golem** | the fat mobile factory |
-| Champion | Councillor Ashlar | **Supreme Councillor Ashlar** | the armoured commander |
+| Champion | Councillor Ashlar | **Supreme Councillor Ashlar**, in her command suit | the armoured command unit |
 | Ultimate | (the Lionguard's Colossus of Saint Oswy) | **Galvanic Colossus** | the galactic colossus |
 
-**Dropped:** the Drawer and the aether pools a storm left (decision 21; harvesters belong to the Gnash); crews at mine works; the Colossus's mending aura (decision 16: wrought never self-heal).
+**Dropped:** the Drawer and the aether pools a storm left (decision 21; harvesters belong to the Gnash); crews at mine works; the Colossus's mending aura (decision 16: wrought never self-heal); the Spout's scalding line (the Lobber lobs shells instead).
+
+**The recast (2026-12-02).** Every slot the redesign hadn't touched is now a SupCom-style bot under a sound-alike name, in the same slot, with the same price, health and timing: no balancing until all six peoples are rebuilt. Only what the role needs changed: the Lobber lobs arcing shells with splash and can't hit fliers or a foe at its feet, and the Torcher drops fire on the ground and no longer fights in the air. The three bots are tiered, all from the Wrighting Floor: the Mech Mason at once, the Mangoose once a Walker Gantry stands (it needs the Wellhouse Mark II), the Parcival once a Bronze Kiln does.
 
 ## Inspiration
 
@@ -53,7 +63,8 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 ### Systems (parodied in mechanics and text, by trope and spoof: [PARODY.md](../PARODY.md))
 
 - **Supreme Commander:** the Commander on the field, assist and build beams, Mass and Energy spent as earned, shields, the experimental, the mobile factory.
-- **Total Annihilation's Commander** (Ashlar's death blast and D-gun).
+- **Total Annihilation's Commander** and SupCom's armoured command unit (Ashlar's suit, its death blast and D-gun).
+- **SupCom's land bots and air** by sound-alike: the Lobo, Mongoose, Percival, Parashield, Scorcher, Hummingbird and Fire Beetle.
 - **StarCraft II's pylons** (the grid).
 
 ## Lore fit
@@ -67,9 +78,11 @@ When the last council drank the Crown, a few hundred apprentices refused, one sw
 - **They think** everyone else is a plumbing disaster.
 
 How the mechanics read in lore:
-- The **Undrunk Cloister** is built over a stone and wakes its sleeper: each caster trained is one fewer asleep.
+- The **Undrunk Cloister** is built over a stone and wakes its sleeper: each Parishield trained carries one woken Undrunk at its heart, driving the ward ring, so each is one fewer asleep.
+- **The bots are wrought:** stone and bronze built for the wells and turned to war. The Lobber was a pump for flushing sour channels; the Mangoose carried messages between wells; the Parcival kept the great sluices; the Fire Beadle was a cistern built to fail.
+- **Ashlar's suit** is the oldest wrought in the Vale, built to carry a councillor through a burst well. She rides in it because she is six hundred years old and the suit is not tired.
 - **Call the Storm:** Ashlar can't summon Thurl. She vents every sluice on the nearest stones at once; the plume draws the Cold, the Cold presses, and Thurl comes to fight it. It's the most dangerous thing an Undrunk does.
-- **Shattering:** when Ashlar falls she burns everything she holds at once, and her stone takes her back to rebuild her. While it does, her grid is dark.
+- **Shattering:** when the suit falls its core bursts, burning everything she holds at once, and her stone takes Ashlar back to rebuild them both. While it does, her grid is dark.
 
 ## Roster
 
@@ -77,24 +90,26 @@ How the mechanics read in lore:
 |---|---|---|
 | `worker` | Ingeneer | An apprentice in a leather apron. Builds, assists, repairs buildings and mends wrought. Takes no supply. |
 | `melee` | Mech Mason | A stone soldier: 125 hp, armour 5, speed 1.1, 375 Mass + 60 Energy. |
-| `ranged` | Spout | Scalding ley-water that hits every ground foe in a line. 70 hp, range 4, a 2 s jet, 290 + 70. |
-| `cavalry` | Strider | A wrought in the seat of a four-legged bronze walker. 110 hp, speed 2.2, range 3, hits air and ground, 340 + 90. |
-| `siege` | Ley Lance | A beam with range 8 whose damage climbs ×1 → ×3 over 4 s on one target. 160 hp, 400 + 160. |
-| `caster` | Undrunk | **Ward** (allies in 1.5 tiles soak the next 60), **Siphon** (spell2: up to 50 Energy from each foe caster in 2 tiles), **Undertow** (spell3: drags foes in 2.5 tiles toward the centre). |
-| `golem` | Fat Golem | The mobile factory: 600 hp, armour 8, slow, 700 + 300, 3 supply, from the Golem Pit. Builds Mech Masons, Spouts and Striders as it walks; powers what stands within 6 tiles; refills nearby Undrunk from its 200-Energy store. |
-| `air`, `scout`, `sapper` | Kite Engine, Sounding Kite, Burst Cistern | Shared stats. |
+| `ranged` | Lobber | Mobile artillery: a squat bot with a mortar on its back that lobs scalding ley-water shells, splash 1, range 6, not inside 2 tiles, ground only. 70 hp, a shell every 2 s, 290 + 70. **Long Barrels** (`ranger`) makes it the Long Lobber. |
+| `cavalry` | Mangoose | The fast bot: a two-legged bronze runner with a crank-fed bolt-thrower. 110 hp, speed 2.2, range 3, hits air and ground, 340 + 90. The Council's anti-air on the move. |
+| `siege` | Parcival | The armoured assault bot: a tall wrought with a ley cannon whose damage climbs ×1 → ×3 over 4 s on one target. 160 hp, armour 4, range 8, 400 + 160. |
+| `caster` | Parishield | The mobile shield: a wrought carrying a bronze ward ring, a woken Undrunk at its heart. **Ward** (allies in 1.5 tiles soak the next 60), **Siphon** (spell2: up to 50 Energy from each foe caster in 2 tiles, into its own), **Undertow** (spell3: drags foes in 2.5 tiles toward the centre). |
+| `golem` | Fat Golem | The mobile factory: 600 hp, armour 8, slow, 700 + 300, 3 supply, from the Golem Pit. Builds Mech Masons, Lobbers and Mangooses as it walks; powers what stands within 6 tiles; refills nearby Parishields from its 200-Energy store. |
+| `air` | Torcher | The bomber: a bronze-ribbed kite that drops burning aether on the ground below, splash 1. Can't fight fliers. Otherwise the shared flier's stats. |
+| `scout` | Humming Kite | The air scout: a small kite that reads the ley from above and sees what hides. Shared stats. |
+| `sapper` | Fire Beadle | The walking bomb: a bronze beetle with a cistern built to fail. It walks to the wall and does. Shared stats. |
 
-**Buildings and defences.** Wellhouse → Mark II → Mark III (`hall`, `keep`, `castle`; 6 supply each); Conduit; Cistern (`leywell`, 8 supply); Mass Exactor (`mineworks`); Wrighting Floor (`barracks`); Mason's Lodge (`mill`); Bronze Kiln (`smith`); Strider Gantry (`stables`); Undrunk Cloister (`arcane`); Kite Loft (`aviary`); Golem Pit (`workshop`); Ward Generator (`wardstone`); the Galvanic Colossus's site. No farms and no chapel.
+**Buildings and defences.** Wellhouse → Mark II → Mark III (`hall`, `keep`, `castle`; 6 supply each); Conduit; Cistern (`leywell`, 8 supply); Mass Exactor (`mineworks`); Wrighting Floor (`barracks`); Mason's Lodge (`mill`); Bronze Kiln (`smith`); Walker Gantry (`stables`); Undrunk Cloister (`arcane`); Kite Loft (`aviary`); Golem Pit (`workshop`); Ward Generator (`wardstone`); the Galvanic Colossus's site. No farms and no chapel.
 - **Spillgate** (`tower`): a beam tower with range 8, a drop of Energy a shot, dark when unpowered or dry.
 - **Coping Wall** (`wall`): carries power, so a wall run counts as a conduit chain.
 
-## Champion: Supreme Councillor Ashlar (Total Annihilation's Commander)
+## Champion: Supreme Councillor Ashlar (Total Annihilation's Commander, SupCom's command unit)
 
-The last Undrunk councillor starts the game on the field beside the Wellhouse.
+The last Undrunk councillor starts the game on the field beside the Wellhouse, **piloting an armoured command suit**: a walking block of limestone and bronze a size step over the Mech Mason, a ley core in the chest, a build lens on one arm and the Sluice Lance on the other, Ashlar in an open cockpit. The numbers below are the suit's; the game has one unit, `councillor`, and no rule cares that someone is inside.
 - She builds anything an Ingeneer can at 4×, mends wrought within 5 tiles at 3 hp a second, and fires a bolt (range 4). 900 hp, armour 5, speed 1.05.
 - **Sluice Lance** (the D-gun): a 2-tile-wide blast down a 5-tile line, 400 to every ground unit in it, friend or foe. Recharges in 20 s.
 - **Call the Storm:** the next ley storm begins in 20 s, announced to all. Once every 8 minutes.
-- **When she falls** she shatters: 600 to everything within 5 tiles, and every Council building is unpowered for 90 s. She can be re-woken at the Wellhouse Mark III after 4 minutes (1,500 + 400). Losing her doesn't lose the game (decision 16).
+- **When the suit falls** it shatters: 600 to everything within 5 tiles, and every Council building is unpowered for 90 s. She can be re-woken at the Wellhouse Mark III after 4 minutes (1,500 + 400). Losing her doesn't lose the game (decision 16).
 
 ## Ultimate: the Galvanic Colossus (Supreme Commander's experimental)
 
@@ -102,7 +117,7 @@ One Ingeneer lays it (3,000 + 600, the Wellhouse Mark III), every side is told, 
 
 ## Homage: the Fat Golem, a walking factory (Supreme Commander's Fatboy)
 
-`src/core/Foundry.ts`. A selected Fat Golem shows Build buttons for Mech Masons, Spouts and Striders (each needs what its factory needs), up to five in hand. It builds the first as it walks, paying through the flow and holding its supply; a finished unit steps out beside it and follows it if it's moving. Cancel drops the last order and gives back what was paid. One command on the wire: `foundry`.
+`src/core/Foundry.ts`. A selected Fat Golem shows Build buttons for Mech Masons, Lobbers and Mangooses (each needs what its factory needs), up to five in hand. It builds the first as it walks, paying through the flow and holding its supply; a finished unit steps out beside it and follows it if it's moving. Cancel drops the last order and gives back what was paid. One command on the wire: `foundry`.
 
 ## Counters and weaknesses
 
@@ -110,12 +125,14 @@ One Ingeneer lays it (3,000 + 600, the Wellhouse Mark III), every side is told, 
 - **Raid the Mass Exactors** and the Cisterns: their Mass, Energy and supply.
 - **Make them stall:** a side spending as it earns slows everything at once when its income is hit.
 - **Swarm them:** very few units, slow to replace, and no healing without Ingeneers or Ashlar.
+- **Close on the Lobbers:** they can't fire inside 2 tiles, and nothing but the Mangoose and the Spillgate shoots at fliers.
 - **Kill Ashlar from beyond 5 tiles,** out of her death blast; her grid goes dark for 90 s.
 - **Pop the dome with melee,** or walk under it.
 
 ## AI plan (`src/ai/WellAI.ts`)
 
-- Claims Cisterns before more veins (supply and Energy both) and refines (Fabricate) whenever it holds more than 600 Mass it isn't saving.
+- Claims Cisterns before more veins (supply and Energy both) until 800 Energy piles up unspent, then veins first; refines (Fabricate) whenever it holds more than 600 Mass it isn't saving, until 500 Energy is in hand.
+- With 800 Energy banked, its mix leans on what costs the most Energy for its Mass (Parishields and Parcivals), and it raises one Fat Golem more. Before this (2026-12-02) it banked about 2,200 Energy in the 2v2 while starved of Mass.
 - Lays conduits out from live nodes ahead of the buildings that need them (Ashlar lays them when she's free).
 - Idle Ingeneers assist the nearest site, else the factory with the longest queue; idle ones at home mend hurt wrought.
 - Upgrades any Exactor with more than 8,000 left in its vein to Mark II.
@@ -135,13 +152,13 @@ One Ingeneer lays it (3,000 + 600, the Wellhouse Mark III), every side is told, 
 
 - **Palette:** pale limestone and verdigris bronze, with cyan aether in the seams. Faction colour verdigris `0x2f9c8f`, accent pale stone `0xd8d0b8`.
 - **Silhouettes:** square, arched and symmetrical. Ducts and sluice-gates; wrought are blocky with a glowing slot for a face.
-- **Voice:** the wrought speak in tones. The Ingeneers and the Undrunk talk like engineers at a sluice: "Flow is good." "Pressure holding." "Someone has built a well wrong. Again." Undrunk take mason's words as names: Ashlar, Corbel, Plinth, Lintel, Coping, Culvert, Sett, Quoin. The player is the **Keeper**.
+- **Voice:** the wrought speak in tones. The Ingeneers and the Undrunk (Ashlar, and the one in each Parishield) talk like engineers at a sluice: "Flow is good." "Pressure holding." "Someone has built a well wrong. Again." Undrunk take mason's words as names: Ashlar, Corbel, Plinth, Lintel, Coping, Culvert, Sett, Quoin. The player is the **Keeper**.
 
 ## As built
 
 Where it lives:
-- **Mechanics:** `src/core/Well.ts` (the grid, Overcharge and the Cisterns' pay, the Spillgate's Energy, the Spout's line, the Ley Lance's ramp, mending, Ward, Siphon and Undertow, the golem's store, Mark II, and Ashlar: waking, Sluice Lance, Call the Storm, shattering). `src/core/Flow.ts` (spend as you earn), `src/core/Assist.ts` (assist), `src/core/Foundry.ts` (the Fat Golem's factory). The Colossus and the Ward Generator are still in `src/core/Lionguard.ts` (`colossusLaid`, `assistColossus`, `colossusRise`, `colossusTick`, `wardstoneTick`), where they came from.
-- **Hooks:** `Game` (spawn, building complete, deaths and Ashlar's shattering, placement, the Cisterns' pay, Ashlar at the start); `Unit` (the `mend` order, repair through the flow, Ward's soak, Overcharge, the Spout's jet, Ashlar's 4× building, her and the golem's tick); `Building` (no power, no work, no weapon and no dome; the Spillgate's Energy; Ashlar's re-waking delay); `Player` (a golem's order in hand holds supply); `Weather.hasten` (Call the Storm). Commands on the wire: `mend`, `assist`, `refine`, `foundry`.
+- **Mechanics:** `src/core/Well.ts` (the grid, Overcharge and the Cisterns' pay, the Spillgate's Energy, the Parcival's ramp, mending, Ward, Siphon and Undertow, the golem's store, Mark II, and Ashlar: waking, Sluice Lance, Call the Storm, shattering). `src/core/Flow.ts` (spend as you earn), `src/core/Assist.ts` (assist), `src/core/Foundry.ts` (the Fat Golem's factory). The Colossus and the Ward Generator are still in `src/core/Lionguard.ts` (`colossusLaid`, `assistColossus`, `colossusRise`, `colossusTick`, `wardstoneTick`), where they came from.
+- **Hooks:** `Game` (spawn, building complete, deaths and Ashlar's shattering, placement, the Cisterns' pay, Ashlar at the start); `Unit` (the `mend` order, repair through the flow, Ward's soak, Overcharge, Ashlar's 4× building, her and the golem's tick); `Building` (no power, no work, no weapon and no dome; the Spillgate's Energy; Ashlar's re-waking delay); `Player` (a golem's order in hand holds supply); `Weather.hasten` (Call the Storm). Commands on the wire: `mend`, `assist`, `refine`, `foundry`.
 - **AI:** `src/ai/WellAI.ts`.
 - **Art:** `src/pixel/wellUnits.ts` and `src/pixel/hero/well.ts`; what's still borrowed is listed in [ART-TODO.md](ART-TODO.md).
 - **Determinism:** `src/determinism.ts` check 1d. A barracks is powered only through a conduit, and a second through a conduit linked from the first. Both train while Empire knights cut the first conduit (the cut floods downstream), then an Ingeneer raises it again. Meanwhile Ashlar calls the storm, an Ingeneer mends a wrought, a Ward Generator soaks arrows, and a Fat Golem builds Mech Masons on the move and has one order cancelled. Then Ashlar falls and the grid stays dark for 90 s. It passes in Chromium and Firefox.
@@ -167,4 +184,6 @@ Where it lives:
 
 ## Open questions
 
+- Should the Parishield carry a dome of its own that moves with it (the Parashield proper), with its mana as the pool, in place of casting Ward? It would replace the Ward spell, and Siphon then fills the dome.
+- Siphon and Undertow are the Undrunk's spells, kept on the Parishield so the slot's research still means something. A SupCom bot has no spells; keep them, or trade them for a toggle?
 - Does the AI need to risk Ashlar for the re-wake to count, or should the counter go?

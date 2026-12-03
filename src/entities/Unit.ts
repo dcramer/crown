@@ -17,7 +17,7 @@ import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tusk
 import { boarHidden } from '../core/Gnash';
 import { isFire } from '../core/fire';
 import { foundryTick } from '../core/Foundry';
-import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
+import { ASHLAR, mend, overcharge, soak, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
 import { unitHeight, unitMuzzle } from '../core/stature';
@@ -826,8 +826,6 @@ export class Unit extends Entity {
       }
       return;
     }
-    // the Spout's jet scalds a whole line
-    if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
     // where the shot is drawn from (flight time and the landing point come from where it stands, Combat)
     this.muzzle(tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);

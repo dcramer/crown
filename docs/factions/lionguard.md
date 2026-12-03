@@ -13,7 +13,7 @@ The Lionguard became **the Empire of Ages** in the redesign of 2026-12-01 (desig
 1. **Four Ages** (`ageReached` in `src/core/Lionguard.ts`). The **Feudal Age** is a research at the Town Sentry (800 gold, 50 s) that needs a Barracks and a House (the "two buildings of the Dim Age"). The Archery Range, the Blacksmith, the Watch Tower and Scout Cavalry wait on it. The **Castle** and **Imperious Ages** are the Town Sentry's two tiers. Every side hears the fanfare. For each Age past the Dim, the infantry and cavalry lines gain 1 attack and 1 armour and the archers 1 piercing (`ageSteps`, `Player.upgraded`), and the lines rename: Militia → Man-at-Arms → Long Swordsman → Longer Swordsman; Scout Cavalry → Knight → Cavalierish → Paladin (with the Paladin Order).
 2. **The Town Sentry and the bell.** The Sentry shoots arrows (range 6) and holds up to 10 Villeins, shooting faster for each inside. **Ring the Bell** sends every Villein within 12 tiles inside; ringing again sends them back out.
 3. **Monks and relics** (`src/core/Relics.ts`). The Monk heals without research (decision 17), sings the **Hymn of Turning** (a converted worker joins the converter's people and builds from their menu) and, with the Monastery's research, casts **Shepherding**. Relics come from lairs, plus two mirrored ones on any map with an Empire side. On such a map **only Monks lift relics** (decision 12): a Monk walks one to a Monastery, where it pays 0.75 gold a second for good. A fallen Monk drops it; a razed Monastery spills what it held.
-4. **Trebuchets and the Castle.** The Trebuchet (Castle Age, Blacksmith) has range 11 and a minimum of 3, and takes 4 s to unpack before it throws. The **Castle** (`fortress`, Castle Age, 1,400 + 300) shoots 7 tiles and trains **Longbowmen** (range 6, sight 8), who take the archery upgrades.
+4. **Trebuchets and the Castle.** The Trebuchet (trained at the Barracks once the Castle Age and a Blacksmith stand) has range 11 and a minimum of 3, and takes 4 s to unpack before it throws. The **Castle** (`fortress`, Castle Age, 1,400 + 300) shoots 7 tiles and trains **Longbowmen** (range 6, sight 8), who take the archery upgrades.
 5. **The Wonder** (`src/core/Wonder.ts`; the Empire's ultimate, decision 5). In the Imperious Age: 4×4, 4,000 gold and 1,000 aether, 240 s of one Villein's work, one at a time, with **at most 4 builders** (decision 11). Laying it out and finishing it are announced to every side. A finished Wonder starts a countdown on every side's top bar: **5 minutes in a duel, 8 with more than two sides.** If it still stands at zero, its alliance wins. Razing it stops the clock. It can't be captured.
 6. **No air** (decision 17): no Skyhawk, Ornithopter or Eyrie. The Siege Workshop makes Powder Sappers. The **Watch, Guard and Bombard Towers detect** what hides (decision 4).
 7. **Houses feed 5** (decision 6), the Town Sentry 4 at every Age.
@@ -75,7 +75,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 | `ranged` | Archer | Shared stats, +1 piercing an Age. From the Archery Range (Feudal). |
 | `longbow` | Longbowman | From the Castle: range 6, sight 8, piercing 7. |
 | `cavalry` | Scout Cavalry line | From the Feudal Age; slower (1.95). Paladins cast Sun's Mercy. |
-| `siege` | Trebuchet | Range 11, minimum 3, unpacks in 4 s; Castle Age and the Blacksmith. |
+| `siege` | Trebuchet | Range 11, minimum 3, unpacks in 4 s. From the Barracks, with the Castle Age and a Blacksmith. |
 | `caster` | Monk | Heals (no research), the Hymn of Turning, Shepherding (the Monastery's research). Lifts and carries relics. |
 | `sapper` | Powder Sapper | From the Siege Workshop. |
 | `lionknight` | Dame Isolde | The champion (below). |
@@ -122,6 +122,7 @@ Rules 2 and 3 above.
 
 - **Palette:** cold steel-blue team colour, gold accent, white surcoats, grey stone; brown-robed Monks.
 - **Silhouettes:** upright and vertical. Polearms, kite shields, spires and crenellations; a bell on the Town Sentry.
+- **Four Age looks** (the user's call, 2026-12-02; ART-BIBLE §5): every Empire building is drawn four ways, one per Age its side has reached: thatch (the Dim Age), timber and rubble stone (Feudal), dressed stone (Castle), white stone and gold (Imperious). A building changes look the moment its side ages up, sites and ruins included. The rules never need it: the view reads the side's Age from its researched set (`ageSteps` in `defs.ts`, plain sim state), and nothing is stored on the building.
 - **Voice:** formal, loyal, clipped and weary ("By your will", "My lord?"). See [lore/STYLE.md](../lore/STYLE.md). Clicked too often, a Villein says: "My lord has a great many fingers."
 
 ## As built
