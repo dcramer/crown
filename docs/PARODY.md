@@ -125,7 +125,6 @@ Rebuilt as the Warcraft III homage ([factions/thornwild.md](factions/thornwild.m
 |---|---|---|---|
 | **The grid** (Conduits, Coping Wall) | Pylon power fields (StarCraft's) | Bronze channels running between buildings | Cut one conduit and half the base sulks. "Breach in the line." |
 | **Councillor Ashlar** | The commander who starts on the field, builds everything and carries a doom gun (Total Annihilation's) | A Wellwright in a leather apron, sleeves rolled | Her death blast takes her killers with her, and she calls it "a reset". |
-| **The Drawer** *(planned)* | The harvester you raid (Command & Conquer's) | A slow walking cistern | It fills at the ley stones and walks home past your army, every time. |
 | **Ley Lance** | The charge-up beam that grows hotter on one target (the obelisk and prism towers) | A beam engine on legs | It switches targets and starts over, sighing. |
 | **Cistern Golem** | The walking power station | A blocky giant with a cistern in its chest | Wherever it stands, the grid stands, so it is always asked to stand very still. |
 | **Wrought, not born** | Mechanical armies with no healing, only repair | Square, a glowing slot for a face | Tenders repair them like walls, with mortar. |
@@ -177,7 +176,7 @@ Rebuilt as the Warcraft III homage ([factions/thornwild.md](factions/thornwild.m
 | **Wellwright ruins** (Pumphouse, Old Watchfire, Mending House) | Capturable tech buildings (Red Alert 2's) | Old stone ruins | "Still pumping, mostly." "Somebody keeps it lit." "The beds are still made." |
 | **Something in the Sunder** | The sandworm that eats whoever stands in the open (Dune's) | Ripples in a ford | Never named. "Something in the Sunder took 3 of ours." |
 | **The sheep that had enough** | The easter egg where a pestered sheep explodes (Warcraft's) | A sheep | Ours leaves in a puff of wool. "That sheep had had enough." Nobody is harmed; one sheep is inconvenienced. |
-| **The Crown Well** *(planned)* | The wonder victory with a public countdown (Age of Empires') | A well over the river's heart | Raise it and hold it, and the Many-Fingered declares you the winner on a timer everyone can see. |
+| **The Wonder** | The wonder victory with a public countdown (Age of Empires') | The Empire's own monument | Raise it and hold it, and every side watches the clock run down. (It replaced the shared Crown Well, cut 2026-12-02.) |
 
 ## Notices and quips
 

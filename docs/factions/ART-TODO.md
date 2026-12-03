@@ -17,6 +17,11 @@ Stand-ins:
 - **Brineling** (`sapper`): the Cold Seed carrier. Wants a round rolling brine-ball.
 - **Defroster** (`caster`), **Mutelisk** (`air`), **Glacialisk** (`wearer`): the Whitesinger, the Rime Wraith, the Wearer.
 - **Oversneer**: the Overlorn, unchanged. Wants a mark that it detects.
+- **Hild, Queen of Shards** (`hild`): Hild Who Gave the Sun, the Rimebound's robed champion. Wants a queen of the swarm: carapace and shards of ice, a crown of icicles, a low prowling stance.
+- **Cold Maw** (`siege`): the Rimebound's crawling mouth. It stays a Cold Maw, but wants the swarm's carapace and a bite that reads against walls.
+- **The Overmaw's Hand** (`hand`): the Mouth's Hand. Wants the Overmaw's: a pale hand on a torn wrist with carapace at the cuff, closing into a fist to take; and the sky splitting over the Colony it comes down on (the announce reveal only, today).
+- **Frost Pit** (`mineworks`): the Rimebound mine works. Wants a pit bored into the vein with frost-rimmed carapace around it, and Drains going in and out.
+- **Ice Wall** (`wall`): the Rimebound's ice posts. Wants a ridge of grown ice rather than set stones, and its weeping in a storm (no mark today).
 - **Rime Tumour** (`tumour`): an Ice Wall post (`mwBuildings.ts`). Wants a pale growth on the frost, small and a little alive.
 - **Effects:** a burrow mound and dust; the Mutelisk's leaping blow (ice motes at each foe today); Consume; Spawn Larvae's burst; the Lurcher's spines (ice motes along the line today).
 - **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` command glyphs are quick SVGs in `src/ui/icons.ts`.
@@ -33,6 +38,9 @@ Stand-ins (stage 1):
 - **Castle** (`fortress`): the Imperious Town Sentry's sprite, as the Wonder. Wants a squat stone keep with a curtain wall and arrow slits.
 - **Longbowman** (`longbow`): the Archer's frames. Wants a longer bow and a hood.
 - **Relic** on a Monk's back, and laid in the Monastery (today only the panel says so).
+- **Dame Isolde** (`lionknight`): the Lion Knight's figure. Wants the Maid of Wendmere: a young knight on a white horse under the Empire's banner, a little too bright for the Ages around her; and her Breaching Charge's powder keg and burst (the shared explosion today).
+- **Chapel** (`chapel`): the Lionguard's Chapel of Light. It trains nothing now and holds the Paladin Order, so it wants a smaller parish church in each Age's stone.
+- **No Eyrie:** the Empire has no air (decision 17), so the Eyrie, Skyhawk and Ornithopter need no Empire art.
 - **Effects:** Villeins running into the Town Sentry; its arrows; the Age-up fanfare.
 - BASELINE has `crown:farm` failing both reviewers.
 
@@ -42,7 +50,8 @@ Stand-ins (stage 1):
 - **Ward Generator** (`wardstone`): the Lionguard's Wardstone, recoloured by the Council's building rules if at all. Wants a shield dome generator.
 - **Galvanic Colossus**: the Colossus of Saint Oswy, cathedral stone. Wants verdigris bronze with a ley core.
 - **Mass Exactor** (`mineworks`): the Sluice Works. A Mark II looks the same as a Mark I; it wants a taller, busier works.
-- **Ingeneer**, **Mech Mason**, **Fat Golem**: the Tender, Pier Guard and Cistern Golem.
+- **Ingeneer**, **Mech Mason**, **Fat Golem**: the Tender, Pier Guard and Cistern Golem. The Fat Golem is a walking factory now: it wants a hatch in its belly a unit steps out of, and a glow while it builds (today a unit just appears beside it).
+- **Supreme Councillor Ashlar** (`councillor`): Councillor Ashlar's figure. Wants the armoured Commander: a capstone-rank Undrunk in a walking shell of limestone and bronze, the Sluice Lance on one arm. Her shattering wants a blast of stone and aether, and her grid going dark wants every building's lights out at once (the off-grid mark only, today).
 - **Effects:** build beams from each assisting Ingeneer (aether motes today: `Effects.buildBeams`); the Ward Generator's dome popping and refilling (the Wardstone's flare today); the Colossus's tractor claws lifting a foe and crushing it (an aether burst where it dies today).
 - **Top bar:** Mass and Energy icons (the gold and aether icons today); the Wonder clock's icon (a quick SVG in `topbar.ts`).
 - BASELINE has the Wellwrought arcane, aviary, mill and tower failing both reviewers.
