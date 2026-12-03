@@ -22,14 +22,6 @@ const ringGeo = new THREE.BufferGeometry().setAttribute(
     3,
   ),
 );
-// compact mark for crowds and the 1× view: a short double bar over the head (an underline at the feet vanished into the grass)
-const footGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-0.24, 0.9, 0, 0.24, 0.9, 0, -0.24, 0.875, 0, 0.24, 0.875, 0], 3));
-let compactRings = false;
-/** Switch unit selection marks between corner brackets and compact bars. */
-export function setCompactRings(on: boolean) {
-  compactRings = on;
-}
-
 const ringMats = new Map<RingKind, THREE.LineBasicMaterial>();
 function ringMaterial(kind: RingKind) {
   let m = ringMats.get(kind);
@@ -62,9 +54,6 @@ export function pixelArt(scene: THREE.Scene): Art {
       r.renderOrder = 60;
       r.frustumCulled = false;
       return r;
-    },
-    shapeRing(ring) {
-      ring.geometry = compactRings ? footGeo : ringGeo;
     },
     corpse(model: Model, done) {
       if (model.sprite) leaveCorpse(scene, model.sprite, done);

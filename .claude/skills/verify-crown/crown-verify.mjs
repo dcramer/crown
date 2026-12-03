@@ -1733,6 +1733,180 @@ const JOURNEYS = {
     await j.step('click the finished farm in the log', c);
     j.expect(Math.abs(c.tx - farm.x) < 12 && Math.abs(c.tz - farm.z) < 20, `a click on an alert looks at it (${c.tx}, ${c.tz})`);
   },
+  async 'production-tab'(j) {
+    // SC2's production tab under the top bar: what's being made and the army by kind, up whatever is
+    // selected; a click selects the building, a right-click cancels its last order; the head folds it
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    // scaffolding: gold, and three workers queued at the seat
+    const seat = await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      p.gold = 5000;
+      const b = p.buildings.find((x) => x.def.seat && x.built);
+      for (let i = 0; i < 3; i++) g.issue({ k: 'queue', b: b.id, kind: 'unit', key: b.def.trains[0] });
+      return b.id;
+    });
+    await frames(page, 20);
+    const read = () =>
+      page.evaluate(() => {
+        const t = document.querySelector('.prod-tab');
+        const g = window.game;
+        const seat = g.players[g.localTeam].buildings.find((x) => x.def.seat && x.built);
+        return {
+          shown: !!t && getComputedStyle(t).display !== 'none',
+          folded: t?.classList.contains('folded') ?? false,
+          rows: [...document.querySelectorAll('.prod-tab .pt-row > i')].map((i) => i.textContent),
+          tiles: document.querySelectorAll('.prod-tab .pt-t[data-b]').length,
+          queue: seat.queue.length,
+          sel: g.selection.map((e) => e.key),
+        };
+      });
+    let s = await read();
+    await j.step('three workers queued (scaffolding)', s);
+    j.expect(s.shown && s.rows.includes('Making') && s.tiles >= 1, `the tab shows the job (${JSON.stringify(s)})`);
+    // a unit selected: the tab stays up
+    await page.evaluate(() => { const g = window.game; window.input.setSelection([g.players[g.localTeam].units.find((u) => !u.hidden)]); });
+    await frames(page, 10);
+    s = await read();
+    await j.step('a worker selected', s);
+    j.expect(s.shown && s.tiles >= 1, 'the tab stays up with a selection');
+    await page.click(`.prod-tab .pt-t[data-b="${seat}"]`);
+    await frames(page, 8);
+    s = await read();
+    await j.step('click the job', s);
+    j.expect(s.sel.length === 1 && s.sel[0] === (await page.evaluate((id) => window.game.entities.find((e) => e.id === id).key, seat)), `a click selects its building (${s.sel})`);
+    const before = s.queue;
+    await page.click(`.prod-tab .pt-t[data-b="${seat}"]`, { button: 'right' });
+    await frames(page, 10);
+    s = await read();
+    await j.step('right-click the job', s);
+    j.expect(s.queue === before - 1, `a right-click cancels the last order (${before} to ${s.queue})`);
+    await page.click('.prod-tab .pt-head');
+    await frames(page, 6);
+    s = await read();
+    await j.step('fold it', s);
+    j.expect(s.folded && s.tiles === 0, 'the head folds the tab to its head');
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('crown.settings.v1') ?? '{}').prodTab);
+    j.expect(kept === false, 'folded stays folded (a setting)');
+    await page.click('.prod-tab .pt-head');
+    await frames(page, 6);
+    s = await read();
+    j.expect(!s.folded && s.tiles >= 1, 'and opens again');
+    await page.keyboard.press('F4');
+    await frames(page, 6);
+    const f4 = (await read()).folded;
+    await page.keyboard.press('F4');
+    await frames(page, 6);
+    s = await read();
+    await j.step('F4 twice', { f4, after: s.folded });
+    j.expect(f4 && !s.folded, 'F4 folds and opens it');
+  },
+  async 'building-queues'(j) {
+    // several of our buildings selected: a row each with its whole queue, and a click on an order cancels it
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    // scaffolding: two barracks beside the seat, each with two orders
+    const ids = await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      p.gold = 5000;
+      const seat = p.buildings.find((b) => b.def.seat);
+      const bs = [0, 1].map((i) => g.spawnBuilding('barracks', p.team, p.faction, seat.tx - 8 + i * 4, seat.tz + 8, true));
+      for (const b of bs) for (let i = 0; i < 2; i++) g.issue({ k: 'queue', b: b.id, kind: 'unit', key: 'melee' });
+      for (let i = 0; i < 4; i++) g.step();
+      window.input.setSelection(bs);
+      return bs.map((b) => b.id);
+    });
+    await frames(page, 20);
+    const read = () =>
+      page.evaluate((ids) => {
+        const g = window.game;
+        return { rows: document.querySelectorAll('.info .q-row').length, items: document.querySelectorAll('.info .q-it').length, queues: ids.map((id) => g.entities.find((e) => e.id === id).queue.length) };
+      }, ids);
+    let s = await read();
+    await j.step('two barracks selected (scaffolding)', s);
+    j.expect(s.rows === 2 && s.items === 4, `a row each, every order shown (${JSON.stringify(s)})`);
+    await page.click(`.info .q-it[data-b="${ids[1]}"][data-i="1"]`);
+    await frames(page, 10);
+    s = await read();
+    await j.step('click the second barracks\' last order', s);
+    j.expect(s.queues[0] === 2 && s.queues[1] === 1, `that order is cancelled, the other building's kept (${s.queues})`);
+    await page.click(`.info .q-b[data-b="${ids[0]}"]`);
+    await frames(page, 8);
+    const sel = await page.evaluate(() => window.game.selection.map((e) => e.id));
+    j.expect(sel.length === 1 && sel[0] === ids[0], 'a click on the building selects it alone');
+  },
+  async 'field-bars'(j) {
+    // the field's bars: a crowd's selection marked by thin bars, not a box each; the setting's four choices;
+    // and the cast and "not here" cursors
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    const crowd = await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      const seat = p.buildings.find((b) => b.def.seat);
+      const us = [];
+      for (let i = 0; i < 30; i++) us.push(g.spawnUnit('melee', p.team, p.faction, seat.cx + 10 + (i % 6) * 1.4, seat.cz + 8 + Math.floor(i / 6) * 1.4));
+      us[0].hp = us[0].maxHp * 0.4;
+      window.input.setSelection(us);
+      g.rig.jumpTo(seat.cx + 14, seat.cz + 11);
+      return us.length;
+    });
+    await frames(page, 12);
+    const marks = await page.evaluate(() => {
+      const g = window.game;
+      const rings = g.selection.filter((u) => g.view.looks.of(u)?.ring.visible).length;
+      return { compact: g.view.looks.compact, rings, mode: JSON.parse(localStorage.getItem('crown.settings.v1') ?? '{}').healthBars ?? 'damaged' };
+    });
+    await j.step('thirty selected (scaffolding)', { crowd, ...marks });
+    j.expect(marks.compact && marks.rings === 0, `a crowd's units carry no bracket box each (${marks.rings} drawn)`);
+    j.expect(marks.mode === 'damaged', `the default shows the selected and the wounded (${marks.mode})`);
+    // the overlay draws something over the selection: sample its pixels over the crowd
+    const inked = await page.evaluate(() => {
+      const c = document.querySelector('canvas.overlay');
+      const ctx = c.getContext('2d');
+      const d = ctx.getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+      return n;
+    });
+    j.expect(inked > 30 * 20, `the bars are drawn on the overlay (${inked} px)`);
+    await page.keyboard.press('F10');
+    await page.click('[data-a=settings]');
+    await page.waitForSelector('.shell-modal.settings', { state: 'visible' });
+    const opts = await page.evaluate(() => [...document.querySelectorAll('.shell-modal.settings [data-seg="healthBars"] button')].map((b) => b.textContent));
+    await j.step('settings: health bars', { opts });
+    j.expect(opts.length === 4, `four choices (${opts})`);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await frames(page, 6);
+    // cursors: a spell's sigil while choosing its target; "not here" over a site that won't take a building
+    const curs = await page.evaluate(() => {
+      const i = window.input;
+      i.setMode({ kind: 'cast', spell: 'heal' });
+      i.update();
+      const cast = document.querySelector('canvas.cur-cast') !== null;
+      i.setMode(null);
+      return { cast };
+    });
+    await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      const w = p.units.find((u) => u.isWorker && !u.hidden);
+      window.input.setSelection([w]);
+      window.input.setMode({ kind: 'build', key: 'farm' });
+    });
+    // over the seat itself: no room
+    const s = await page.evaluate(() => { const g = window.game; const seat = g.players[g.localTeam].buildings.find((b) => b.def.seat); return window.input.toScreen({ x: seat.cx, y: 0, z: seat.cz }); });
+    await page.mouse.move(s.x, s.y);
+    await frames(page, 6);
+    curs.no = await page.evaluate(() => document.querySelector('canvas.cur-no') !== null);
+    await j.step('cursors', curs);
+    j.expect(curs.cast, 'choosing a spell\'s target shows the cast cursor');
+    j.expect(curs.no, 'a site that won\'t take the building shows "not here"');
+    await page.keyboard.press('Escape');
+  },
   async 'menu-dialogs'(j) {
     // the menu's Field Manual, About and Settings on a 1280×720 screen: each fits and closes; Quit asks first
     const { page } = j;

@@ -21,7 +21,7 @@ import { Shots } from '../fx/Shots';
 import { Gunsmoke } from '../fx/gunsmoke';
 import { Sound } from '../audio/Sound';
 import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
-import { pixelArt, setCompactRings } from '../pixel/art';
+import { pixelArt } from '../pixel/art';
 import type { Art } from './model';
 import { tickCorpses } from '../pixel/corpses';
 import { UnitSprites } from '../pixel/unitBatch';
@@ -48,7 +48,6 @@ export class GameView {
   /** Every shot in flight, drawn in one batch. */
   private readonly shots: Shots;
   private readonly gunsmoke = new Gunsmoke();
-  private compactSel = false;
   private terrainView = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
   constructor(
@@ -111,12 +110,8 @@ export class GameView {
     tv.y1 = (cam.cz + cam.viewH / 2) / TILE;
     this.terrain.update(performance.now() / 1000, tv);
     this.fogView.refresh();
-    // crowds and the 1× view get compact selection marks instead of bracket boxes
-    const compact = this.renderer.scale <= 1 || g.selection.length > 24;
-    if (compact !== this.compactSel) {
-      this.compactSel = compact;
-      setCompactRings(compact);
-    }
+    // crowds and the 1× view mark a selected unit by its thin bar (ui/fieldBars.ts) instead of a bracket box
+    this.looks.compact = this.renderer.scale <= 1 || g.selection.length > 24;
     this.rig.update(dt, g.state !== 'paused');
     this.renderer.updateShadow(this.rig.focus, this.rig.currentZoom);
     this.sound.listener.x = this.rig.focus.x;

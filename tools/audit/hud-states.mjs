@@ -27,6 +27,8 @@ for (const f of peoples.length ? peoples : ['crown', 'rime', 'coin', 'horn']) {
     await frames(page, 8);
     // no onboarding tip over the captures
     await page.evaluate(() => document.querySelector('.tut-off')?.click());
+    // the production tab steps back up on the HUD's next slow tick
+    await page.waitForTimeout(250);
     await frames(page, 2);
     await page.screenshot({ path: `${out}/${f}-${name}.png` }); };
   // a minute and a half of economy, then an army beside the seat
@@ -76,6 +78,38 @@ for (const f of peoples.length ? peoples : ['crown', 'rime', 'coin', 'horn']) {
     for (let i = 0; i < 120; i++) g.step();
   });
   await shot('08-under-attack');
+  // mid-game: half the map explored, scouts out, an attack and a finished building in the log
+  await page.evaluate(() => {
+    const g = window.game; const p = g.players[g.localTeam];
+    const seat = p.buildings.find((b) => b.def.seat) ?? p.buildings[0];
+    const N = 256, ex = g.fog.explored, sx = Math.floor(seat.cx / 4), sz = Math.floor(seat.cz / 4);
+    for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) if (Math.abs(x - sx) + Math.abs(z - sz) < 150) ex[z * N + x] = 1;
+    for (let i = 0; i < 6; i++) g.spawnUnit('cavalry', p.team, p.faction, seat.cx + (i - 2) * 60, seat.cz + (i % 2 ? -1 : 1) * 70);
+    for (let i = 0; i < 30; i++) g.step();
+    const farm = p.buildings.find((b) => !b.def.seat) ?? seat;
+    g.hud?.alert?.(farm.cx, farm.cz, `${farm.name} complete`);
+    g.rig.jumpTo(seat.cx, seat.cz);
+  });
+  await frames(page, 30);
+  await shot('09-explored-alerts');
+  const mm = await page.$('.mm-frame');
+  if (mm) await mm.screenshot({ path: `${out}/${f}-09-minimap.png` });
+  // several training halls selected: each one's whole queue
+  await page.evaluate(() => {
+    const g = window.game; const p = g.players[g.localTeam];
+    const seat = p.buildings.find((b) => b.def.seat) ?? p.buildings[0];
+    const trainer = p.buildings.find((b) => b.built && b.def.trains?.length);
+    const halls = [];
+    for (let i = 0; i < 3; i++) { try { halls.push(g.spawnBuilding('barracks', p.team, p.faction, seat.tx - 10 + i * 4, seat.tz + 8, true)); } catch {} }
+    const bs = halls.length ? halls : [trainer].filter(Boolean);
+    if (trainer && !bs.includes(trainer)) bs.push(trainer);
+    for (const b of bs) for (const k of (b.def.trains ?? []).slice(0, 3)) b.enqueue('unit', k);
+    window.input.setSelection(bs);
+  });
+  await shot('10-building-queues');
+  await page.evaluate(() => document.querySelector('.pt-head')?.click());
+  await shot('11-tab-folded');
+  await page.evaluate(() => document.querySelector('.pt-head')?.click());
   await c.close();
 }
 console.log(JSON.stringify({ errs }, null, 1));
