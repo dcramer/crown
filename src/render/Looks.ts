@@ -21,6 +21,7 @@ import type { Effects } from '../fx/Effects';
 import type { UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model } from './model';
 import { PPU } from './Renderer';
+import { coinLook } from './companyLook';
 
 export interface Look {
   readonly e: Entity;
@@ -136,6 +137,7 @@ export class Looks {
       return;
     }
     l.ring.position.set(u.pos.x, u.pos.y - 0.15, u.pos.z + 0.01);
+    m.setForm?.(u.burrowed ? 'burrow' : u.seer ? 'seer' : '');
     m.animate(dt, u.anim);
     // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
     // edge, grey-green on grey-green; a light fade keeps the cue and the figure)
@@ -283,6 +285,7 @@ export function unitLook(u: Unit): number {
 
 /** A unit's look within its key, as its model is made for it: an uprooted ancient walks as the tree it was, an Empire unit wears its look. */
 export function unitVariant(u: Unit): string {
+  if (u.faction === 'coin') return coinLook(u);
   if (u.key === 'ancient') return u.game.companies.cargo(u) ?? '';
   const look = unitLook(u);
   return look ? String(look) : '';

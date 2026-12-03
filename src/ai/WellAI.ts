@@ -196,6 +196,9 @@ export class WellPlan extends Plan {
   private raise() {
     const p = this.p;
     this.colossus();
+    // the first Fat Golem as soon as its Pit stands: the flow pays it as it rises, and the army's mix, which waits on
+    // banked aether, never let 300 pile up for it
+    if (!this.count('golem')) this.train('golem');
     if (!this.ashlarDue()) return;
     // behind whatever Ingeneer is in hand: the seat is seldom idle, and she is worth the wait
     const seat = p.buildings.find((b) => b.built && !b.dead && b.def.trains?.includes('councillor') && b.queue.length < 2);

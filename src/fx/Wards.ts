@@ -1,98 +1,184 @@
 /**
- * The Lionguard Wardstone's dome (Ward.ts `WARD`), presentation only. A lit dome (built, its owner
- * holding aether) is a faint pale-gold ring on the ground at its reach that breathes slowly; a dark dome
- * shows nothing. A blow it softens (`wardstoned`) flashes a patch of hex light on the dome's surface over
- * the spot and brightens the ring for a moment. Fixed pools; nothing allocated per frame.
+ * The Ward Generator's dome (Ward.ts `WARD`), presentation only: a pale sea-green hemisphere drawn as an outline, a
+ * ripple where a blow lands, refilling from the ring up as the pool comes back, popping in shards when it empties
+ * (ART-BIBLE §4). Every dome is one instance of one batch, solved per pixel in the map's oblique projection
+ * (Renderer.ts PixelCamera: ground 1:1, height straight up), so a dome costs no draw call of its own.
  */
 import * as THREE from 'three';
-import { Pix } from '../pixel/Pix';
 import { PPU } from '../render/Renderer';
+import { QuadBatch } from '../render/QuadBatch';
 import { TILE } from '../world/GameMap';
 import { WARD } from '../core/Ward';
+import { LEY } from '../pixel/councilKit';
 import type { Game } from '../core/Game';
 import type { Building } from '../entities/Building';
-
-const N = 24;
-const GROUND = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+import type { XYZ } from '../core/vec';
 
 /** The dome's reach from the stone's centre (the rule measures from its edge). */
 export function wardRadius(size: number) {
   return WARD.r * TILE + (size * TILE) / 2;
 }
 
-const rings = new Map<number, THREE.Texture>();
-/** A 1 px ring at `px` across, every other pixel lit, with a sparser second ring a pixel inside. */
-function ringTex(px: number) {
-  let t = rings.get(px);
-  if (t) return t;
-  const p = new Pix(px, px);
-  const r = px / 2 - 0.5;
-  for (let y = 0; y < px; y++)
-    for (let x = 0; x < px; x++) {
-      const d = Math.hypot(x + 0.5 - px / 2, y + 0.5 - px / 2);
-      if (Math.abs(d - r) < 0.5 && (x + y) & 1) p.set(x, y, 0xd8c078);
-      else if (Math.abs(d - (r - 2)) < 0.5 && (x + y) % 4 === 0) p.set(x, y, 0x8a7440);
+const rgb = (c: number) => new THREE.Vector3(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255);
+
+const VERT = /* glsl */ `
+attribute vec4 aDome; // x, z of the centre; radius; fill (0..1)
+attribute vec4 aHit;  // ripple age (s), its screen offset from the centre (x, y); pop age (s, < 0 when not popping)
+varying vec2 vP;
+varying vec4 vDome;
+varying vec4 vHit;
+void main() {
+  float R = aDome.z;
+  // screen space round the centre: x across, y up; the dome's silhouette spans y in [-R, R·√2]
+  vec2 p = vec2(position.x * 2.0 * R, mix(-R, 1.5 * R, position.y + 0.5));
+  vP = p;
+  vDome = aDome;
+  vHit = aHit;
+  gl_Position = projectionMatrix * viewMatrix * vec4(aDome.x + p.x, p.y, aDome.y, 1.0);
+}`;
+
+const FRAG = /* glsl */ `
+uniform float uPpu;
+uniform float uTime;
+uniform vec3 uLine;
+uniform vec3 uHot;
+uniform vec3 uDeep;
+varying vec2 vP;
+varying vec4 vDome;
+varying vec4 vHit;
+float hash(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  // pixel-snapped, so every line is one crisp pixel of the art's grid
+  vec2 px = floor(vP * uPpu);
+  vec2 p = (px + 0.5) / uPpu;
+  float R = vDome.z, fill = vDome.w, pop = vHit.w;
+  float onePx = 1.0 / uPpu;
+  float a = 0.0;
+  vec3 col = uLine;
+  // the ring on the ground: every other pixel lit, like the Lionguard's, in ley
+  float ring = abs(length(p) - R);
+  if (ring < 0.5 * onePx && mod(px.x + px.y, 2.0) < 1.0) a = 0.55;
+  // the dome: the ray through this pixel (x, y + t, t) meets the sphere where 2t² + 2yt + |p|² - R² = 0
+  float disc = 2.0 * R * R - 2.0 * p.x * p.x - p.y * p.y;
+  if (disc >= 0.0 && (fill > 0.0 || pop >= 0.0)) {
+    float s = sqrt(disc);
+    float hf = p.y + (-p.y + s) * 0.5; // height of the near surface
+    float hb = p.y + (-p.y - s) * 0.5; // and of the far one, seen through it
+    // it fills from the ring up: above the fill line nothing yet
+    float top = (pop >= 0.0 ? 1.0 : fill) * R;
+    bool near = hf >= 0.0 && hf <= top;
+    bool far = hb >= 0.0 && hb <= top;
+    if (near || far) {
+      // the outline: the silhouette, where the ray grazes the sphere (disc → 0), one pixel thick: its distance in from
+      // the edge is disc over the gradient's length (√disc itself shrinks to nothing a hair inside the edge)
+      float edge = disc / max(1e-4, length(vec2(4.0 * p.x, 2.0 * p.y)));
+      if (near && edge < onePx) a = max(a, 0.85);
+      else {
+        // two rings of latitude, dotted, on the near face; the far face a sparse stipple seen through it
+        float band = R / 3.0;
+        float lat = abs(fract(hf / band + 0.5) - 0.5) * band;
+        if (near && hf > band * 0.5 && lat < 0.5 * onePx && mod(px.x, 2.0) < 1.0) a = max(a, 0.35);
+        else if (far && mod(px.x + px.y, 6.0) < 1.0) a = max(a, 0.14);
+      }
+      // the refill's leading edge glows as it climbs
+      if (pop < 0.0 && fill < 1.0 && near && abs(hf - top) < 0.5 * onePx && mod(px.x, 2.0) < 1.0) a = max(a, 0.6);
+      // a ripple spreading over the near face from where the blow landed
+      if (vHit.x >= 0.0 && vHit.x < 0.6 && near) {
+        float r = vHit.x * R * 1.8;
+        float d = abs(length(p - vHit.yz) - r);
+        if (d < 0.5 * onePx) { a = max(a, 0.8 * (1.0 - vHit.x / 0.6)); col = uHot; }
+      }
     }
-  t = new THREE.CanvasTexture(p.toCanvas());
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  t.colorSpace = THREE.NoColorSpace;
-  rings.set(px, t);
-  return t;
-}
+    // popping: the shell breaks into shards that fly out and go dark
+    if (pop >= 0.0) {
+      vec2 cell = floor(px / 3.0);
+      float k = hash(cell);
+      a *= step(pop * 1.6, k) * (1.0 - pop);
+      col = mix(uHot, uDeep, pop);
+    }
+  }
+  if (a <= 0.0) discard;
+  gl_FragColor = vec4(col * a, 1.0);
+}`;
+
+const N = 48;
 
 export class Wards {
-  private meshes: THREE.Mesh[] = [];
+  private batch: QuadBatch;
+  /** The domes shown last frame and what each was doing: a ripple's age and where it landed, a pop's age, the fill. */
   private stones: (Building | null)[] = new Array(N).fill(null);
-  private flash = new Float32Array(N);
-  private used = 0;
+  private hit = new Float32Array(N * 3).fill(-1);
+  private pop = new Float32Array(N).fill(-1);
+  private fill = new Float32Array(N);
 
   constructor(scene: THREE.Scene) {
-    for (let i = 0; i < N; i++) {
-      const m = new THREE.Mesh(GROUND, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
-      m.renderOrder = -1;
-      m.visible = false;
-      m.frustumCulled = false;
-      scene.add(m);
-      this.meshes.push(m);
-    }
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      uniforms: { uPpu: { value: PPU }, uTime: { value: 0 }, uLine: { value: rgb(LEY[2]) }, uHot: { value: rgb(LEY[3]) }, uDeep: { value: rgb(LEY[1]) } },
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.batch = new QuadBatch(scene, mat, [
+      ['aDome', 4],
+      ['aHit', 4],
+    ]);
+    this.batch.mesh.renderOrder = 12;
   }
 
   update(g: Game, dt: number) {
+    const b = this.batch;
+    b.begin();
     let n = 0;
-    const t = performance.now() / 1000;
+    const seen = this.stones;
     for (const p of g.players) {
-      if (p.faction !== 'crown' || p.oil <= 0) continue;
-      for (const b of p.buildings) {
+      for (const s of p.buildings) {
         if (n >= N) break;
-        if (b.key !== 'wardstone' || !b.built || b.dead || !g.view?.shown(b)) continue;
-        const m = this.meshes[n];
-        const px = Math.round(wardRadius(b.size) * 2 * PPU);
-        const mat = m.material as THREE.MeshBasicMaterial;
-        if (mat.map !== ringTex(px)) {
-          mat.map = ringTex(px);
-          mat.needsUpdate = true;
+        if (s.key !== 'wardstone' || !s.built || s.dead || !g.view?.shown(s)) continue;
+        // the slot this stone held last frame keeps its ripple and pop
+        let i = seen.indexOf(s);
+        if (i < 0 || i >= N) {
+          i = seen.indexOf(null);
+          if (i < 0) continue;
+          seen[i] = s;
+          this.hit[i * 3] = -1;
+          this.pop[i] = -1;
+          this.fill[i] = s.shield / WARD.pool;
         }
-        m.scale.set(px / PPU, 1, px / PPU);
-        m.position.set(b.cx, Math.max(0, b.baseY) + 0.03, b.cz);
-        if (this.stones[n] !== b) this.flash[n] = 0;
-        this.stones[n] = b;
-        this.flash[n] = Math.max(0, this.flash[n] - dt);
-        mat.opacity = 0.32 + 0.08 * Math.sin(t * 1.3 + b.id) + this.flash[n] * 1.6;
-        m.visible = true;
+        const f = s.shield / WARD.pool;
+        if (f <= 0 && this.fill[i] > 0) this.pop[i] = 0;
+        this.fill[i] = f;
+        if (this.pop[i] >= 0) this.pop[i] = this.pop[i] + dt > 1 ? -1 : this.pop[i] + dt;
+        if (this.hit[i * 3] >= 0) this.hit[i * 3] = this.hit[i * 3] + dt > 0.6 ? -1 : this.hit[i * 3] + dt;
+        const o = b.next() * 8;
+        b.d[o] = s.cx;
+        b.d[o + 1] = s.cz;
+        b.d[o + 2] = wardRadius(s.size);
+        b.d[o + 3] = f;
+        b.d[o + 4] = this.hit[i * 3];
+        b.d[o + 5] = this.hit[i * 3 + 1];
+        b.d[o + 6] = this.hit[i * 3 + 2];
+        b.d[o + 7] = this.pop[i];
         n++;
       }
     }
-    for (let i = n; i < this.used; i++) {
-      this.meshes[i].visible = false;
-      this.stones[i] = null;
+    // free the slots of stones no longer shown
+    for (let i = 0; i < N; i++) {
+      const s = seen[i];
+      if (s && (s.dead || !s.built || !g.view?.shown(s))) seen[i] = null;
     }
-    this.used = n;
+    b.finish();
   }
 
-  /** A blow softened by `stone`'s dome: brighten its ring for a moment. */
-  struck(stone: Building) {
+  /** A blow softened by `stone`'s dome at `at`: a ripple spreads from it. */
+  struck(stone: Building, at: XYZ) {
     const i = this.stones.indexOf(stone);
-    if (i >= 0) this.flash[i] = 0.35;
+    if (i < 0) return;
+    this.hit[i * 3] = 0;
+    // where it lands on screen, round the dome's centre (PixelCamera: x across, height less depth up)
+    this.hit[i * 3 + 1] = at.x - stone.cx;
+    this.hit[i * 3 + 2] = at.y - (at.z - stone.cz);
   }
 }

@@ -18,6 +18,7 @@ import { Looks, type Look } from './Looks';
 import { Herald } from '../ui/Herald';
 import { Effects } from '../fx/Effects';
 import { Shots } from '../fx/Shots';
+import { Gunsmoke } from '../fx/gunsmoke';
 import { Sound } from '../audio/Sound';
 import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
 import { pixelArt, setCompactRings } from '../pixel/art';
@@ -46,6 +47,7 @@ export class GameView {
   private readonly fogView: FogTexture;
   /** Every shot in flight, drawn in one batch. */
   private readonly shots: Shots;
+  private readonly gunsmoke = new Gunsmoke();
   private compactSel = false;
   private terrainView = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
@@ -98,6 +100,7 @@ export class GameView {
     tickCorpses(this.scene, vdt);
     this.fx.view(g);
     this.shots.draw(g.combat.flying, g.fog);
+    if (g.companies.company.active) this.gunsmoke.frame(g.combat.flying, g.fog, this.fx);
     this.props.frame(vdt);
     // the ground in view, in tiles (the painting lies flat: its rows are the view's rows)
     const cam = this.camera,
