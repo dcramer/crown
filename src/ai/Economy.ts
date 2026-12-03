@@ -11,6 +11,7 @@ import { N, TILE, tc } from '../world/GameMap';
 import { srand } from '../core/rng';
 import { dhypot } from '../core/dmath';
 import { free, type Core, type Plan } from './People';
+import { gnashBuild } from '../core/Gnash';
 
 /** What the economy needs from the AI beyond the plan's view of the core. */
 export interface EconomyHost extends Core {
@@ -203,6 +204,8 @@ export class Economy {
   /** Send a worker to build: an idle one, else one pulled out of the crew nearest the site. */
   assignBuilder(key: BuildingKey, spot: [number, number]) {
     const p = this.p;
+    // the Gnash build at the Yurt, not with Drudges (Gnash.ts)
+    if (p.faction === 'horn' && key !== 'mineworks') return gnashBuild(this.g, p, key, spot);
     const cx = tc(spot[0]),
       cz = tc(spot[1]);
     let w: Unit | null = null,

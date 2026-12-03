@@ -33,6 +33,7 @@ export type WireOrder =
   | { type: 'board'; transport: number }
   | { type: 'unload'; x: number; z: number }
   | { type: 'staff'; target: number }
+  | { type: 'haul' }
   | { type: 'mend'; target: number }
   | { type: 'follow'; target: number };
 
@@ -59,6 +60,9 @@ export type Command =
   | { k: 'skill'; s: Skill }
   | { k: 'callin'; x: number; z: number }
   | { k: 'unpack'; u: number[]; tx: number; tz: number }
+  /** The Gnash: buy a building at the Construction Yurt `b` (no key: cancel it), and put the finished one down (Gnash.ts). */
+  | { k: 'yurt'; b: number; key?: BuildingKey }
+  | { k: 'place'; tx: number; tz: number }
   /** Rimebound: call the Mouth's Hand down over a Rime Spire; the Speaker slaps their own units (Rime.ts). */
   | { k: 'callHand'; b: number }
   | { k: 'slap'; u: number[] }
@@ -111,6 +115,8 @@ const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
   skill: (c) => key(SKILLS)(c.s),
   callin: at,
   unpack: (c) => ints(c.u) && int(c.tx) && int(c.tz),
+  yurt: (c) => int(c.b) && opt(key(BUILDINGS))(c.key),
+  place: (c) => int(c.tx) && int(c.tz),
   callHand: (c) => int(c.b),
   slap: (c) => ints(c.u),
   morph: (c) => ints(c.u),
@@ -134,6 +140,7 @@ const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
   attack: (o) => int(o.target),
   repair: (o) => int(o.target),
   staff: (o) => int(o.target),
+  haul: () => true,
   mend: (o) => int(o.target),
   follow: (o) => int(o.target),
   board: (o) => int(o.transport),
@@ -299,6 +306,10 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       const w = units(c.u).find((u) => g.companies.cargo(u));
       return w ? g.companies.unpack(w, c.tx, c.tz) : null;
     }
+    case 'yurt':
+      return own(c.b, Building) ? g.gnash.buy(team, c.key) : null;
+    case 'place':
+      return g.gnash.place(team, c.tx, c.tz);
     case 'callHand': {
       const b = own(c.b, Building);
       return b ? g.rime.callHand(team, b) : null;

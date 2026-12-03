@@ -132,6 +132,7 @@ export function crownTownHall(): Pix {
 import type { BuildingKey, Faction } from '../core/defs';
 import { CROWN_HERO } from './hero/crown';
 import { HORN_HERO } from './hero/horn';
+import { GNASH_HERO } from './hero/gnash';
 import { NEUTRAL_HERO } from './hero/neutral';
 import { SITES_HERO } from './hero/sites';
 import { WILD_HERO } from './hero/wild';
@@ -151,6 +152,8 @@ export interface Hero {
 export function heroFor(f: Faction, k: BuildingKey): Hero | null {
   // the Wellwright ruins look the same whoever holds them
   if (RUINS_HERO[k]) return RUINS_HERO[k];
+  // only the Gnash raise a Refinery: a captured one keeps its look
+  if (k === 'refinery') return GNASH_HERO.refinery ?? null;
   // the Thornwild grow their own; anything they have no art for yet borrows the Tuskborn's
   if (f === 'wild') return WILD_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? HORN_HERO[k] ?? null;
   // the Wellwrought build in limestone and verdigris (hero/well.ts)
@@ -158,5 +161,7 @@ export function heroFor(f: Faction, k: BuildingKey): Hero | null {
   if (f === 'rime') return RIME_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? HORN_HERO[k] ?? null;
   // the Free Companies pitch tents and park wagons; works and wells borrow the Tuskborn's timber
   if (f === 'coin') return COIN_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? HORN_HERO[k] ?? null;
+  // the Brotherhood of the Gnash keep the Tuskborn's hides and add their own (hero/gnash.ts)
+  if (f === 'horn') return GNASH_HERO[k] ?? HORN_HERO[k] ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? null;
   return (f === 'crown' ? CROWN_HERO[k] : HORN_HERO[k]) ?? NEUTRAL_HERO[k] ?? SITES_HERO[k] ?? null;
 }

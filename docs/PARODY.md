@@ -77,16 +77,23 @@ The shared slots. Every people fills them in its own make; the trope is the same
 | **Wardstone** | The shield generator dome | A standing stone under a glassy dome | It goes dark when the treasury is empty, like everything else the Lionguard own. |
 | **Sun's Watch, Lanterns** | Faction bonuses by time of day | Lanterns on poles at night | The lanterns let them see in the dark and let everyone see them. They have not solved this. |
 
-## The Tuskborn
+## The Brotherhood of the Gnash (the Tuskborn)
 
 | Thing | Mocks | Silhouette | Gag |
 |---|---|---|---|
-| **Storm Totem** | The tesla coil the army walks into (Red Alert's) | A tall hide-and-bone mast with a bronze crown | It costs aether per strike and falls silent when the coffers run dry, mid-arc. |
-| **The Great Tusker** | The mammoth tank: self-repairing, tramples infantry (Command & Conquer's) | A war mammoth under a fortified howdah | Fire panics it, and it tramples its own side. Its tooltip: "Mind the fire. It does." |
+| **Bitterium** and the **Bitter Blossom** | The glowing green crystal that grows out of the ground and is bad for you (Command & Conquer's) | Jagged green shards round a stone-ringed bloom | It's worth a quarter more than the gold it grew from, and it burns your own feet too, just less. "Good. Bitter." |
+| **Hogvester** | The armoured harvester everyone hunts | A war-boar dragging an iron sledge of crystal | It has no weapon and the most enemies of anyone on the field. |
+| **The Construction Yurt's sidebar** | Building from a list at the yard and dropping it whole beside the base | A hide yurt with a crane | The Drudges were told to stop building. They seed, mend and walk into enemy buildings, which they then own. |
+| **Mobile Construction Yak** | The base that packs into a truck and drives off | A shaggy yak under a folded yurt | It goes anywhere legal. The yak decides what's legal. |
+| **Power Drums** | Power plants and the base that goes dark when they fall | A drum the size of a hut | Lose the drums and the Obelisks go quiet, mid-charge, looking embarrassed. |
+| **Drudge capture** | The engineer who walks in and takes the building | A Drudge at an enemy door | Below half health only. The Drudge is not seen again. Nobody asks. |
+| **Tusla Coil** | The coil the army walks into (Red Alert's) | A tall hide-and-bone mast with a bronze crown | It costs aether per strike and falls silent when the drums do, mid-arc. |
+| **Obelisk of Night** | The long-charge beam tower (Command & Conquer's) | A black stone needle with a violet eye | It charges with a hum you learn to hate. |
+| **The Prophet Ruk** | The prophet who never stays dead | An old warrior with a crystal-lit staff | She's back at the seat ninety seconds after she falls. "She has died eleven times. She disputes all of them." |
+| **Stealth Boar** | The cloaked tank | A boar rubbed in crystal ash | Unseen until it strikes, then very seen. |
+| **Mammoth Tusker** | The mammoth tank: self-repairing, tramples infantry | A war mammoth under a fortified howdah | Fire panics it, and it tramples its own side. Its tooltip: "Mind the fire. It does." |
 | **Borrowed Dead** (Kesk's Loan) | Raise Dead from any corpse | Skeletons in whatever they died in | They come back in the enemy's armour and fight for you, briefly, looking embarrassed. |
 | **The Rout** | Morale and routing (Total War's) | A soldier running the wrong way | Units near their own champion never rout: they'd never hear the end of it. |
-| **The Old Tusk** | The hero who carries the whole army | An old warrior, half-blind by day | Sight 4 by day. At night, +50% damage. She calls it "the good hours". |
-| **Nightsight, blood given back** | Faction bonuses and lifesteal on kill | | "Good. Hungry." |
 
 ## The Night Elms
 

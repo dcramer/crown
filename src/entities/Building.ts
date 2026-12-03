@@ -293,6 +293,7 @@ export class Building extends Entity {
       const d = unitDef(p.faction, key as UnitKey);
       if (!p.meets(d.requires)) return 'Requirements not met';
       if (key === 'councillor' && !ashlarReady(this.game, p.team)) return 'Ashlar cannot be woken yet';
+      if (key === 'oldtusk' && p.faction === 'horn' && this.game.gnash.rukPending(p.team)) return 'The Prophet is already on her way back';
       if (d.hero && (p.units.some((u) => !u.dead && u.key === key) || p.buildings.some((b) => !b.dead && b.queue.some((q) => q.key === key)))) return `Only one ${UNIT_NAMES[p.faction][key as UnitKey]} may walk the land`;
       cost = d.cost;
       time = d.time;
@@ -429,8 +430,9 @@ export class Building extends Entity {
     this.anim.work = this.producing || (this.key === 'goldmine' && this.inside > 0) ? 0 : -1;
     // a Wellwrought building off the grid pauses its work and its weapon falls silent
     const live = this.faction !== 'well' || powered(this);
-    if (this.packAt < 0 && live) this.updateQueue(dt);
-    if (this.def.weapon && live) this.updateTower(dt);
+    // a Gnash side short of power works at half speed, and its defences fall silent (Gnash.ts)
+    if (this.packAt < 0 && live) this.updateQueue(dt * g.gnash.rate(this));
+    if (this.def.weapon && live && !g.gnash.silent(this)) this.updateTower(dt);
     if (this.key === 'wardstone') wardstoneTick(this, dt);
     const vis = g.isVisible(this);
     if (vis) {

@@ -1166,6 +1166,124 @@ const JOURNEYS = {
     j.expect(after.length === 0, 'the HUD no longer says "Off the grid"');
     j.expect(r1 > r0 || r0 === -1, 'training resumes on the grid');
   },
+  async gnash(j) {
+    // The Brotherhood of the Gnash (docs/factions/tuskborn.md): the Yurt's sidebar buys a Power Drum and it is
+    // placed whole within reach (and refused past it), the power cell counts it, a Drudge's card offers only the
+    // blossom, a Hogvester hauls Bitterium, and the Yurt packs into a Mobile Construction Yak.
+    const { page } = j;
+    await page.goto(`${j.url}/?play=1&f=horn&e=crown&d=normal`, { waitUntil: 'commit' });
+    await page.waitForFunction(() => window.game && window.game.time > 1, null, { timeout: 90_000 });
+    const ff = (s) => page.evaluate((s) => { const g = window.game; for (let i = 0, n = Math.round(s / g.constructor.STEP); i < n; i++) g.step(); }, s);
+    // scaffolding: the camera jumps where a player would scroll (the minimap is dark in software GL)
+    const look = async (x, z) => (await page.evaluate(([x, z]) => window.game.rig.jumpTo(x, z), [x, z]), page.waitForTimeout(350));
+    const screen = (x, z, h = 0) => page.evaluate(([x, z, h]) => { const g = window.game; return g.hud.input.toScreen(g.camera.position.clone().set(x, g.map.heightAt(x, z) + h, z)); }, [x, z, h]);
+    const cmd = (title) => page.click(`button.cmd[data-cmd="${title}"]`);
+    const power = () => page.$eval('.res-power', (e) => e.textContent.trim());
+    const clickOn = async (id) => {
+      const at = await page.evaluate((id) => { const e = window.game.byId.get(id); return [e.pos.x, e.pos.z]; }, id);
+      await look(at[0], at[1] + 3);
+      const p = await page.evaluate((id) => { const g = window.game, e = g.byId.get(id); return g.hud.input.toScreen(e.pos.clone().setY(e.pos.y + (e.model.height ?? 1) * 0.45)); }, id);
+      await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(250);
+    };
+    const ids = await page.evaluate(() => {
+      const p = window.game.players[0];
+      const of = (k) => p.buildings.find((b) => b.key === k && !b.dead)?.id ?? p.units.find((u) => u.key === k && !u.dead)?.id;
+      return { hall: of('hall'), blossom: of('mineworks'), refinery: of('refinery'), hog: of('hogvester'), drudge: of('worker') };
+    });
+    j.expect(!!(ids.hall && ids.blossom && ids.refinery && ids.hog), 'the Gnash start with a Yurt, a Bitter Blossom, a Refinery and a Hogvester');
+    await look(...(await page.evaluate((id) => { const b = window.game.byId.get(id); return [b.cx, b.cz]; }, ids.blossom)));
+    await ff(20);
+    await page.waitForTimeout(500);
+    await j.step('the Bitterium field round the home blossom, a Hogvester working it', { ids });
+    const p0 = await power();
+    j.expect(/^0 \/ 6$/.test(p0), `the power cell reads drawn over made: 0 / 6 (${p0})`);
+
+    // 1. the Yurt's sidebar: Build Basic → Power Drum, then it builds at the seat
+    await clickOn(ids.hall);
+    j.expect(await page.evaluate((id) => window.game.selection.some((e) => e.id === id), ids.hall), 'a click on the Yurt selects it');
+    await cmd('Build Basic Structure');
+    const sidebar = await page.$$eval('button.cmd[data-cmd^="Build "]', (b) => b.map((x) => x.dataset.cmd));
+    await j.step('the Yurt\'s sidebar, basic', { sidebar });
+    j.expect(!sidebar.includes('Build Bitter Blossom'), 'the blossom is not on the sidebar (a Drudge seeds it)');
+    await cmd('Build Power Drum');
+    await page.waitForTimeout(200);
+    j.expect(await page.evaluate(() => window.game.gnash.slot[0]?.key === 'farm'), 'the Power Drum is building at the Yurt');
+    const cancel = await page.$$eval('button.cmd[data-cmd^="Cancel Power Drum"]', (b) => b.map((x) => x.dataset.cmd));
+    j.expect(cancel.length === 1, `the card shows it building, with its progress (${cancel[0]})`);
+    for (let t = 0; t < 40 && !(await page.evaluate(() => window.game.gnash.ready(0))); t++) await ff(1);
+    await page.waitForTimeout(300);
+    await clickOn(ids.hall);
+    await j.step('the Power Drum ready to place', { ready: await page.evaluate(() => window.game.gnash.ready(0)) });
+
+    // 2. place it: refused past the reach, put down whole within it
+    const spots = await page.evaluate((hid) => {
+      const g = window.game, h = g.byId.get(hid);
+      let near = null, far = null;
+      for (let r = 5; r < 30 && !(near && far); r++)
+        for (let dz = -r; dz <= r; dz++)
+          for (const dx of [-r, r]) {
+            const x = h.tx + dx, z = h.tz + dz;
+            if (!g.canPlace(0, 'farm', x, z) || !g.fog.isExplored(x * 2 + 1, z * 2 + 1)) continue;
+            if (!near && g.gnash.inReach(0, 'farm', x, z)) near = { tx: x, tz: z };
+            if (!far && r > 12 && !g.gnash.inReach(0, 'farm', x, z)) far = { tx: x, tz: z };
+          }
+      return { near, far };
+    }, ids.hall);
+    j.expect(!!spots.near, 'there is open ground in reach of the Gnash buildings');
+    await cmd('Place Power Drum');
+    const ghost = async (s) => {
+      await look((s.tx + 1) * 2, (s.tz + 1) * 2 + 4);
+      const p = await screen((s.tx + 1) * 2, (s.tz + 1) * 2);
+      await page.mouse.move(p.x - 4, p.y);
+      await page.mouse.move(p.x, p.y);
+      await page.waitForTimeout(150);
+      return { p, at: await page.evaluate(() => { const i = window.game.hud.input; return { tx: i.placeTx, tz: i.placeTz, ok: i.placeOk }; }) };
+    };
+    if (spots.far) {
+      const f = await ghost(spots.far);
+      await j.step('the ghost past the reach is red', f.at);
+      j.expect(!f.at.ok, 'a Power Drum far from every Gnash building is refused');
+    }
+    const n = await ghost(spots.near);
+    await j.step('the ghost in reach', n.at);
+    j.expect(n.at.ok, 'a Power Drum in reach may be placed');
+    await page.mouse.click(n.p.x, n.p.y);
+    await page.waitForTimeout(300);
+    const drum = await page.evaluate(() => window.game.players[0].buildings.filter((b) => b.key === 'farm' && !b.dead).map((b) => ({ built: b.built, full: b.hp === b.maxHp })));
+    await ff(1);
+    await page.waitForTimeout(400);
+    const p1 = await power();
+    await j.step('the Power Drum stands whole; the power cell counts it', { drum, power: p1 });
+    j.expect(drum.length === 1 && drum[0].built && drum[0].full, 'the Power Drum is put down built and whole');
+    j.expect(/^0 \/ 16$/.test(p1), `the power cell reads 0 / 16 (${p1})`);
+
+    // 3. a Drudge's card: the blossom, no Build buttons
+    await clickOn(ids.drudge);
+    const card = await page.$$eval('button.cmd[data-cmd]', (b) => b.map((x) => x.dataset.cmd));
+    await j.step('a Drudge\'s card', { card });
+    j.expect(card.includes('Seed a Bitter Blossom'), 'a Drudge offers to seed a Bitter Blossom');
+    j.expect(!card.some((c) => c.startsWith('Build Basic')), 'a Drudge has no Build button');
+
+    // 4. a Hogvester hauls: its load in the panel, gold coming in
+    const g0 = await page.evaluate(() => window.game.players[0].stats.gold);
+    await ff(40);
+    const g1 = await page.evaluate(() => window.game.players[0].stats.gold);
+    await clickOn(ids.hog);
+    const aboard = await page.evaluate(() => [...document.querySelectorAll('.hud, body')].map((e) => e.textContent).join(' ').match(/Bitterium aboard[^\n]{0,12}/)?.[0] ?? null);
+    await j.step('a Hogvester selected: its load', { aboard, mined: [g0, g1] });
+    j.expect(!!aboard, 'the panel says how much Bitterium the Hogvester carries');
+    j.expect(g1 - g0 >= 300, `the Hogvesters brought loads in (${Math.round(g1 - g0)} in 40 s, the hall's tax included)`);
+
+    // 5. the Yurt packs into a Mobile Construction Yak
+    await clickOn(ids.hall);
+    await cmd('Pack into a Yak');
+    await ff(7);
+    await page.waitForTimeout(400);
+    const yak = await page.evaluate(() => window.game.players[0].units.filter((u) => u.key === 'camp' && !u.dead).length);
+    await j.step('the Yurt packed into a Mobile Construction Yak', { yak });
+    j.expect(yak === 1, 'a Mobile Construction Yak stands where the Yurt was');
+  },
   async 'night-elms'(j) {
     // The Night Elms (docs/factions/thornwild.md): their names on the HUD, the seat uprooting into a walking
     // ancient and rooting again where the player sends it, and a Whisp's Detonate.

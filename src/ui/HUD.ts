@@ -40,6 +40,8 @@ import { endTabsHtml, mountEndTabs } from './endGraphs';
 import { onSettings, settings } from '../core/settings';
 import { applyGrid, bound, keyLabel, keyWord, letterTaken, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
+import { gnashDesc, gnashSeatCmds } from './gnashCard';
+import { GNASH, yurt } from '../core/Gnash';
 import { hadHelp, lastWord, notEnough, shrug, watchHoard } from './notices';
 import { touchOnly } from './touch';
 import { RES_ICON, resourceCells, type ResCell } from './topbar';
@@ -459,7 +461,7 @@ export class HUD {
           title: `Research ${RESEARCH_NAMES[f][rk]}`,
           key: hotkeyFor(RESEARCH_NAMES[f][rk], out),
           cost: r.cost,
-          desc: researchDesc(rk),
+          desc: researchDesc(rk, f),
           enabled: missing.length === 0 && room === 0,
           reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : room ? 'Busy' : undefined,
           run: () => this.queue(b, 'research', rk),
@@ -479,6 +481,8 @@ export class HUD {
           run: () => this.queue(b, 'upgrade', uk),
         };
       }
+      // the Gnash's Construction Yurt: its sidebar (gnashCard.ts)
+      if (yurt(b) && gnashSeatCmds(g, this.input, b, out, this.submenu === 'larvae' ? null : this.submenu, (m) => (m ? this.openSub(m) : ((this.submenu = null), (this.cardKey = ''))))) return out;
       // a Free Company's Counting House calls in the Second Bridge Company
       if (b.key === 'castle' && b.faction === 'coin') {
         const err = g.companies.callinError(p.team);
@@ -544,8 +548,12 @@ export class HUD {
     if (workers.length && workers.length === units.length) {
       out[3] = { icon: glyph('repair'), title: 'Repair', key: 'R', enabled: true, run: () => this.input.setMode({ kind: 'repair' }) };
       out[4] = { icon: glyph('harvest'), title: 'Raise Works', key: 'H', enabled: true, desc: 'Pick a gold vein or ley stones to raise mine works or a well there.', run: () => this.input.setMode({ kind: 'harvest' }) };
-      out[6] = { icon: glyph('build'), title: 'Build Basic Structure', key: 'B', enabled: true, run: () => this.openSub('basic') };
-      out[7] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, run: () => this.openSub('advanced') };
+      // a Gnash Drudge seeds blossoms and captures; the Yurt's sidebar builds the rest (Gnash.ts)
+      if (f === 'horn') out[4] = { icon: glyph('harvest'), title: 'Seed a Bitter Blossom', key: 'H', enabled: true, desc: `Pick a gold vein: its gold pours out as Bitterium for the Hogvesters. Right-click a foe building under ${GNASH.capture * 100}% health to capture it (the Drudge is spent).`, run: () => this.input.setMode({ kind: 'harvest' }) };
+      else {
+        out[6] = { icon: glyph('build'), title: 'Build Basic Structure', key: 'B', enabled: true, run: () => this.openSub('basic') };
+        out[7] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, run: () => this.openSub('advanced') };
+      }
     }
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
     // the Colossus lets its gallery of longbowmen down where it stands
@@ -1041,6 +1049,7 @@ export class HUD {
       if (e.key === 'colossus') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
+      if (e.key === 'hogvester' && own) side += `<div class="carry">Bitterium aboard <b>${Math.floor(g.gnash.load(e))} / ${GNASH.hog.load}</b> <i>${RES_ICON.gold}</i></div>`;
       if (e.key === 'pedlar') extra += pedlarSide(g);
       // a Free Company soldier's rank; the captain's level and what she carries
       if (e.rank) side += `<div class="buff">${RANKS[e.rank].name} rank${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
@@ -1949,7 +1958,7 @@ function hpColor(f: number) {
 /** Camera keys: never handed out as command hotkeys. */
 const CAMERA_KEYS = 'WASD';
 
-function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
+export function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
   const used = new Set(taken.filter(Boolean).map((c) => c!.key));
   const letters = name.toUpperCase().replace(/[^A-Z]/g, '');
   // a letter the player bound to a field shortcut (./keybinds.ts) is theirs, not the card's
@@ -1967,6 +1976,7 @@ function nameOf(f: Faction, k: string) {
 }
 
 export function researchGlyph(k: ResearchKey, f: Faction) {
+  if (k === 'bitterblood') return 'armor';
   if (k.startsWith('melee')) return 'melee';
   if (k.startsWith('armor')) return 'armor';
   if (k.startsWith('ranged')) return 'ranged';
@@ -1976,7 +1986,9 @@ export function researchGlyph(k: ResearchKey, f: Faction) {
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
 
-export function researchDesc(k: ResearchKey) {
+export function researchDesc(k: ResearchKey, f?: Faction) {
+  if (k === 'bitterblood') return 'Gnash infantry eat enough of it to stop minding: Bitterium no longer hurts them.';
+  if (k === 'paladin' && f === 'horn') return 'Tusk Riders become Stealth Boars: unseen until they strike, or a foe comes close. They gain aether and a spell.';
   if (k.startsWith('melee')) return '+2 damage for infantry and cavalry.';
   if (k.startsWith('armor')) return '+2 armour for infantry and cavalry.';
   if (k.startsWith('ranged')) return '+1 piercing damage for ranged troops.';
@@ -1987,6 +1999,8 @@ export function researchDesc(k: ResearchKey) {
 }
 
 export function buildingDesc(k: BuildingKey, f: Faction) {
+  const own = f === 'horn' ? gnashDesc(k) : undefined;
+  if (own) return own;
   // numbers come from the data, so the text can't drift from the balance
   const mw = buildingDef(f, 'mineworks'),
     lw = buildingDef(f, 'leywell');

@@ -34,7 +34,8 @@ file.
 | *(map)* | The Sundered Vale | **Keep** | **the Sundered Vale**, or **the Vale** | Capitalise "Vale" whenever it means this place ("the whole Vale is revealed"). |
 | *(river)* | — | **Lore** | **the Sunder** | The river in the Vale's crack. Usable in campaign text and future notifications ("Enemy crossing the Sunder"). |
 | `goldmine` | Gold Vein | **Keep** | **gold vein** | Its tooltip ("Workers carry gold from here to your hall") is stale. Use: "A gold vein. Build Mine Works on it." |
-| `mineworks` | Mine Works / Gold Pit (Tuskborn) / Entangled Vein (Night Elms) | **Keep** | **mine works** (plural form, like "ironworks") / **gold pit** / **Entangled Vein** | Staffed by workers (Whisps, for the Night Elms). A worked-out vein "runs thin". |
+| `mineworks` | Mine Works / Bitter Blossom (the Gnash) / Entangled Vein (Night Elms) | **Keep** | **mine works** (plural form, like "ironworks") / **Bitter Blossom** / **Entangled Vein** | Staffed by workers (Whisps, for the Night Elms). A worked-out vein "runs thin". |
+| **Bitterium** | The Gnash's green crystal, grown from a gold vein by a Bitter Blossom | **New** | **Bitterium** (no article: "Bitterium on the road") | Hauled by Hogvesters to the Bitterium Refinery; hurts infantry who stand in it. |
 | `leystone` | Ley Stones | **Keep** | **ley stones** | Wellwright standing stones where aether pools. Build a well on them. |
 | `leywell` | Ley Well / Spirit Stones (Tuskborn) / Wellspring (Night Elms) | **Keep Ley Well and Wellspring; rename Spirit Stones** | **Ley Well** / **Spirit Well** / **Wellspring** | "Spirit Stones" sits on top of "Ley Stones" and reads as the same thing. "Spirit Well" keeps the Tuskborn flavour (their dead are warmed by it) and says what it is. The Night Elms' ley well was the Moonwell until the Moonwell became their farm. |
 | *(ley lines)* | — | **Lore** | **the ley** | The cracks aether rises through. "Ley" is always lower case except at the start of a sentence. |
@@ -150,7 +151,7 @@ mechanic's name unless a building or spell is already named for them.
 | Term | Status | Use |
 |---|---|---|
 | **the Lionguard** (`crown`) | **Keep** | The people and army of the kingdom of **Wendmere**. Adjective: Lionguard ("a Lionguard knight"). |
-| **the Tuskborn** (`horn`) | **Keep** | The tusked clans of **the Gnash**. Singular "a Tuskborn". Never "orc". |
+| **the Tuskborn** (`horn`) | **Keep** (lore) / **the Brotherhood of the Gnash** (in play) | The tusked clans of **the Gnash**, behind the Prophet Ruk as one Brotherhood. Singular "a Tuskborn"; short "the Gnash". Never "orc". |
 | **the Night Elms** (`wild`) | **Rename** (was the Thornwild) | The forest covenant of **the Hush**, the old wood that walks after dark. Singular "a Night Elm"; adjective "Night Elm" ("a Night Elm archer"). Never "elf", never "night elves". |
 | **the Wellwrought** (`well`) | **Planned** | The Wellwrights' constructs (**wrought**) and the few Wellwrights who refused to drink the Crown (**the Undrunk**). Never "golems" as a people; the Cistern Golem is one machine. |
 | **the Rimeswarm** (`rime`) | Built | The clan of **the White Stair**, above the Gnash's Cold Stair, who gave their warmth to a Mouth (**the Overmaw**) and are hatched again from its **Maws** as **larvae**. Called the Rimebound until 2026-12-01. Never "undead", "ice elves" or "zerg". |
@@ -159,7 +160,7 @@ mechanic's name unless a building or spell is already named for them.
 | The player (Lionguard) | **Lore** | **Marshal**, addressed as "my lord". |
 | The player (Tuskborn) | **Lore** | **Warlord**, addressed as "warlord" or "chief". |
 | The player (Night Elms) | **Lore** | **Warden**, as the game's voice lines have it ("Yes, Warden?"). Not the same as the Green Warden, the hero. |
-| Heroes | **Lore** | **the Green Warden** and **the Priestess of the Gloam** (Night Elms, in game), **the Lion Knight** (Lionguard, planned), **the Old Tusk** (Tuskborn; proposed). The Green Warden's UNIT_DESC opens with "Hero.": fine as a class label there, but prefer "champion" in running text. Call the class "champion" in UI text, not "hero". |
+| Heroes | **Lore** | **the Green Warden** and **the Priestess of the Gloam** (Night Elms, in game), **the Lion Knight** (Lionguard, planned), **the Prophet Ruk** (the Gnash, in game; once the Old Tusk). The Green Warden's UNIT_DESC opens with "Hero.": fine as a class label there, but prefer "champion" in running text. Call the class "champion" in UI text, not "hero". |
 | **lairbreaker** | **Lore** | Sellswords who clear lairs. Future neutral units. |
 | **villagers**, **sworn villages** | **Lore** | Vale folk who pay whoever protects them. |
 

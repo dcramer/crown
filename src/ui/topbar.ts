@@ -46,7 +46,7 @@ const BASE_CELLS: readonly ResCell[] = [
 ];
 
 /** A people's own cells, given the base ones (faction-homages owns these entries). */
-const peopleCells: Partial<Record<Faction, (base: readonly ResCell[]) => ResCell[]>> = {};
+export const peopleCells: Partial<Record<Faction, (base: readonly ResCell[]) => ResCell[]>> = {};
 
 // the Supreme Council measure the world in Mass and Energy (docs/factions/wellwrought.md)
 // they spend as they earn (Flow.ts): each cell shows what comes in and what the rising work draws, red while stalling

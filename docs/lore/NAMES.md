@@ -23,7 +23,7 @@ already fit the lore and keeps the player's muscle memory.
 | Id | Current | New | Short | Blurb (title screen) |
 |---|---|---|---|---|
 | `crown` | The Lionguard | The Lionguard | Lionguard | The sworn army of Wendmere: knights, longbows and magi who build in stone and fight by day. |
-| `horn` | The Tuskborn | The Tuskborn | Tuskborn | The tusked clans of the Gnash: marauders, boar riders and hexers who come at night. |
+| `horn` | The Tuskborn | ✱ **The Brotherhood of the Gnash** | Gnash | The tusked clans of the Gnash behind the Prophet Ruk: a crystal that grows from the veins, a Yurt that builds whole buildings, and a prophet who won't stay dead. |
 | `wild` | The Thornwild | ✱ **The Night Elms** | Night Elms | The old wood that walks after dark: Whisps, Sentinels and druids who grow their halls, uproot them, and own the night. |
 | `well` *(planned)* | — | The Wellwrought | Wellwrought | The Wellwrights' stone-and-bronze machines, still keeping the wells, led by the few who refused to drink. |
 | `rime` | — | The Rimeswarm | Rimeswarm | The White Stair clan, who gave their warmth to the Overmaw and are hatched again from its Maws: patient, many, and the ground freezes where they stand. |
@@ -55,16 +55,16 @@ already fit the lore and keeps the player's muscle memory.
 | `lionknight` | — | **The Lion Knight** | Dame Isolde Varrow, the throne's Lion. Her blows carry through to the soldier beside, and her powder brings down walls. |
 | `colossus` | — | **Colossus of Saint Oswy** | A walking stone cathedral with a saint inside. Raised by every serf you can spare; too heavy for any bridge. |
 
-### The Tuskborn
+### The Tuskborn (the Brotherhood of the Gnash)
 
 | Key | Current | New | Flavour |
 |---|---|---|---|
 | `worker` | Drudge | Drudge | The young, the tuskless and the old. Everyone works; the drudges eat first. Still here. Still a drudge. |
-| `melee` | Marauder | Marauder | An axe and a grudge. Trains fast. Dies faster. The ones who live get blooded. |
+| `melee` | Marauder | ✱ **Conscript** | An axe and a grudge, sent forward in quantity. Trains fast. Dies faster. The ones who live get blooded. |
 | `ranged` | Spearhurler | Spearhurler | Throws heavy barbed spears, at men or at fliers. |
 | `ranged` + ranger | Trapper | Trapper | Knows the Vale's game-paths, and where to wait on them. |
 | `cavalry` | Tusk Rider | Tusk Rider | A blooded warrior on a war-boar. The boar is the dangerous one. |
-| `cavalry` + paladin | Bloodsworn Rider | Bloodsworn Rider | Sworn in blood at the Altar, Silver rank. Lays Rune Traps. |
+| `cavalry` + paladin | Bloodsworn Rider | ✱ **Stealth Boar** | A boar rubbed in crystal ash: unseen until it strikes. |
 | `siege` | Skullflinger | Skullflinger | Hurls skulls over walls. Enemy skulls; the clans would never waste their own. |
 | `caster` | Hexer | Hexer | An elder of Kesk's craft: Bronze rank, wrinkled, terrifying. |
 | `air` | Ember Drake | Ember Drake | A small fire-breathing drake, ridden by someone brave or unlucky. |
@@ -72,8 +72,10 @@ already fit the lore and keeps the player's muscle memory.
 | `scout` | Skull Balloon | Skull Balloon | A hide balloon with a skull lantern and a drudge with good eyes. |
 | `wagon` | Tribute Cart | Tribute Cart | Goat-drawn, overloaded, squeaking. |
 | `borrowed` | — | **Borrowed Dead** | The dead, back for one more fight on Kesk's credit. Forty seconds, then the debt is paid. |
-| `oldtusk` | — | **The Old Tusk** | Grandmother Ruk Ninewinters: half-blind by day, terrible by night. |
-| `tusker` | — | **Great Tusker** | Tarrag the Mammoth-Wife's war mammoth. It walks through foot soldiers. Mind the fire. It does. |
+| `oldtusk` | The Old Tusk | ✱ **The Prophet Ruk** | Grandmother Ruk Ninewinters, who ate the first shard. She has died eleven times, and disputes all of them: back at the seat ninety seconds after she falls. |
+| `tusker` | Great Tusker | ✱ **Mammoth Tusker** | Tarrag the Mammoth-Wife's war mammoth. It walks through foot soldiers. Mind the fire. It does. |
+| `hogvester` | — | **Hogvester** | A war-boar and an iron sledge of green crystal. Fills at a Bitterium field, hauls it to the Refinery. Hunted. |
+| `camp` | Camp Wagon | ✱ **Mobile Construction Yak** | A Construction Yurt folded onto a very patient yak. |
 
 ### The Night Elms
 
@@ -203,23 +205,24 @@ names. When the navy returns, rename everything with "oil" in it (GLOSSARY §7).
 
 | Key | Current | New | Flavour |
 |---|---|---|---|
-| `hall` | Great Hall | ✱ **Drum Hall** | Where the war drum hangs and the warband eats. Trains drudges. |
-| `keep` | Stronghold | ✱ **Tusk Hold** | Earth, timber and the tusks of everything the clans have killed. |
-| `castle` | Citadel | Citadel | A hill of bone and iron. The drum can be heard from the Gnash. |
-| `farm` | Goat Pen | Goat Pen | Goats, and the goats' opinions. Feeds four. |
-| `barracks` | War Camp | War Camp | Fires, axes and arguments. |
+| `hall` | Drum Hall | ✱ **Construction Yurt** | Builds every Brotherhood building whole, one at a time, to be set down near another. Packs onto a yak. |
+| `keep` | Tusk Hold | ✱ **Raven Tower** | A watch-frame of tusks and timber over the Yurt, ravens on every spar. Sees far; runs on the drums. |
+| `castle` | Citadel | ✱ **Temple of Gnash** | A hill of bone and iron with a crystal spire, where the Prophet walks back out. |
+| `farm` | Goat Pen | ✱ **Power Drum** | A drum the size of a hut, beaten day and night. Feeds four and powers the defences. |
+| `barracks` | War Camp | ✱ **Hand of Gnash** | Fires, axes and arguments, under a carved fist. |
 | `mill` | Spear Yard | Spear Yard | Spears, barbed and serrated, and the targets that didn't survive practice. |
 | `smith` | Bloodforge | Bloodforge | The Mother's forge: axes quenched in blood. |
 | `stables` | Boar Pens | Boar Pens | Keep your hands outside the fence. |
 | `arcane` | Hex Altar | Hex Altar | Kesk's altar, where the hexers keep their accounts with the dead. |
 | `aviary` | Drake Roost | Drake Roost | Warm rock, cracked eggs and the smell of burning. |
 | `tower` | Lookout | Lookout | A platform, a horn and someone awake. |
-| `guardtower` | Spear Tower | Spear Tower | Hurls spears at whatever comes, fliers included. |
-| `cannontower` | Brazier Tower | Brazier Tower | Throws burning pitch. Ground only. |
+| `guardtower` | Spear Tower | ✱ **Obelisk of Night** | A black stone that charges and burns one foe with a violet bolt. Draws power. |
+| `cannontower` | Storm Totem | ✱ **Tusla Coil** | Lightning that leaps through packed ranks, for aether a strike. Draws power. |
 | `wall` | Palisade | Palisade | Sharpened stakes: quick to raise, quick to burn, quick to raise again. |
 | `workshop` | Alchemist Den | Alchemist Den | Blastkin pots and balloons. Stand well back. |
 | `chapel` | Altar of Blood | Altar of Blood | The Red Mother's altar. Riders swear the Blood Oath here. |
-| `mineworks` | Gold Pit | Gold Pit | Cruder than the Lionguard's works, and deeper. |
+| `mineworks` | Gold Pit | ✱ **Bitter Blossom** | Seeded in a gold vein: the vein pours out as Bitterium around it, a quarter richer. |
+| `refinery` | — | **Bitterium Refinery** | Takes the Hogvesters' loads. Comes with one. Brews Bitter Blood. |
 | `leywell` | Spirit Stones | ✱ **Spirit Well** | A well on the ley stones whose aether keeps the clans' dead warm. |
 
 ### The Night Elms
@@ -339,7 +342,7 @@ No stone walls: walls don't pack.
 | `siege2` | Firepots | Burning Skulls | Burning Sap | +15 more. |
 | `spell2` | Blizzard → ✱ **Frostfall** | Bloodrage | Thicket | Teaches casters a new spell. |
 | `spell3` | Polymorph → ✱ **Shepherding** | Plague Swarm → ✱ **Kesk's Flies** | Wild Growth | Teaches casters a new spell. |
-| `paladin` | Paladin Order | Blood Oath | The Wild Hunt | Cavalry swear an oath: they gain aether and a spell. |
+| `paladin` | Paladin Order | ✱ **Stealth Boars** | The Wild Hunt | Cavalry swear an oath: they gain aether and a spell (the Brotherhood's boars go unseen until they strike instead). |
 
 (The British spelling "armour" matches the rest of the game's text. The stat line "+2 armor" in
 the HUD may stay as a stat label.)
@@ -366,7 +369,7 @@ the HUD may stay as a stat label.)
 | `eattree` | Feed on the Wood | ✱ **Eat a Tree** | Mountain Gaunt, Uprooted Ancient | Eats a tree beside it and mends four-tenths of its wounds. Every tree eaten is one fewer to hide in. |
 | `starfell` | — | **Starfell** | Priestess of the Gloam | Stars fall on every foe within seven tiles of her for up to 25 seconds. She can't move while they fall, and enough harm breaks it. The sky darkens first, for everyone. |
 | `breach` | — | **Breaching Charge** | The Lion Knight | Dame Isolde sets a keg of powder against an enemy building. Three seconds later it is a smaller building. |
-| `blooddrum` | — | **Blood Drum** | The Old Tusk | The Old Tusk beats the Red Mother's drum: every ally within four tiles of her rages for six seconds. |
+| `blooddrum` | — | **Blood Drum** | The Prophet Ruk | The Prophet beats the Red Mother's drum: every ally within four tiles of her rages for six seconds. |
 
 ---
 
@@ -470,7 +473,7 @@ voice. All names and lines below are in the game.
 | Day (clock) | *(no tag)* | *(no tag)* | Six minutes. |
 | Dusk (clock) | Dusk | Dusk | |
 | Night falls | Night falls: sight is short until dawn | Night falls: sight is short until dawn | Sight drops to 60% at full night. |
-| Night (clock) | Night | Night | The Tuskborn's hour, and the Night Elms': they keep their sight, and stand hidden anywhere (Shademeld). |
+| Night (clock) | Night | Night | Once the Tuskborn's hour; now the Night Elms': they keep their sight, and stand hidden anywhere (Shademeld). |
 | Dawn breaks | Dawn breaks | ✱ **Dawn breaks: sight returns** | |
 | Dawn (clock) | Dawn | Dawn | |
 | Storm gathers | A ley storm gathers: in a minute wells pay double and spells cost half | ✱ **A ley storm gathers: in a minute, wells pay double, spells cost half and towers shoot wild** | Thurl fighting the Cold overhead. |

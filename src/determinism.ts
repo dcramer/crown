@@ -44,6 +44,7 @@ import { driveHomages, stageHomages } from './determinismHomages';
 import { fireStage, shiftStage, thinStage, ventStage, wargStage, wispStage } from './determinismMaps';
 import { largeCases } from './determinismLarge';
 import { veinStage } from './determinismVeins';
+import { gnashStage } from './determinismGnash';
 
 interface Run {
   hashes: number[];
@@ -339,9 +340,8 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   };
   const rime0 = await play(host, rimeGame, fight, thaw, false, say('rime: as side 0'), frost);
   const rime1 = await play(host, { ...rimeGame, localTeam: 1 }, fight, thaw, false, say('rime: as side 1'), frost);
-  // 1f: a night fight: Tuskborn wait unseen in the dark (Nightsight), Lionguard march in under lanterns that give
-  // them away, from under a Wardstone's dome into a Storm Totem's lightning; the Lion Knight breaches the totem and
-  // the Old Tusk beats her drum. Per-side sight decides who can strike whom, so each side watching must agree.
+  // 1f: a night fight: Gnash wait by a Tusla Coil in the dark, Lionguard march in under a Wardstone's dome into its
+  // lightning; the Lion Knight breaches the coil and the Prophet beats her drum. Per-side sight decides who can strike whom, so each side watching must agree.
   const night = (g: Game) => {
     g.time = 410; // just after nightfall (Weather.DAY)
     const m = g.map;
@@ -464,6 +464,10 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const veinOpts: GameOptions = { ...online, faction: 'crown', enemyFaction: 'wild' };
   const vein0 = await play(host, veinOpts, fight, veinStage.drive, false, say('veins: as side 0'), veinStage.setup);
   const vein1 = await play(host, { ...veinOpts, localTeam: 1 }, fight, veinStage.drive, false, say('veins: as side 1'), veinStage.setup);
+  // the Brotherhood of the Gnash: the field's burn, the sidebar, power, capture, the Stealth Boar, the Prophet's return
+  const gnashOpts: GameOptions = { ...online, faction: 'horn', enemyFaction: 'crown' };
+  const gn0 = await play(host, gnashOpts, Math.max(fight, 7200), gnashStage.drive, false, say('gnash: as side 0'), gnashStage.setup);
+  const gn1 = await play(host, { ...gnashOpts, localTeam: 1 }, Math.max(fight, 7200), gnashStage.drive, false, say('gnash: as side 1'), gnashStage.setup);
   // 2: the AI on both sides, twice
   // `f`/`e` pick the AI-vs-AI peoples (default Tuskborn vs Lionguard), e.g. `&f=wild&e=crown`
   const pickF = (k: string, d: Faction) => (ALL_FACTIONS.includes(params.get(k) as Faction) ? (params.get(k) as Faction) : d);
@@ -483,7 +487,7 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const drawn = await play(host, { ...ai, headless: false }, frames * 2, drawEvery(240), false, say('AI vs AI: drawn'));
   host.remove();
 
-  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Night Elms ambush at night, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('veins running dry, a works razed mid-draw, either side watching', vein0, vein1), compare('Rimeswarm frost, larvae, morphs and burrow, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
+  const checks = [compare('command log replay', recorded, replayed), compare('command log replay, four sides', rec4, rep4), compare('two against two on the ring', recT, repT), compare('two against two, every side pinging', recT, pingT), compare('Night Elms ambush at night, either side watching', amb0, amb1), compare('map homages, either side watching', hom0, hom1), compare("Wellwrought grid cut mid-production and Ashlar's blackout, either side watching", grid0, grid1), compare('Free Companies: bounty, shares, pack-up, Nell, call-in', co0, co1), compare('veins running dry, a works razed mid-draw, either side watching', vein0, vein1), compare('the Gnash: the field, the sidebar short of power, a capture, the Stealth Boar, the Prophet back, either side watching', gn0, gn1), compare('Rimeswarm frost, larvae, morphs and burrow, either side watching', rime0, rime1), compare('night fight, either side watching', nf0, nf1), compare('Winterfold mere freezing and thawing under a fight, either side watching', mere0, mere1), compare('Drowned March tide drowning a ford under a fight, either side watching', tide0, tide1), compare('Cinderwaste vents bursting among two bands, either side watching', vent0, vent1), compare('Hollowcrown warg packs running into two bands, either side watching', warg0, warg1), compare('the Moot woods burning through a fight, either side watching', fire0, fire1), compare('the Long Ice breaking under a fight, either side watching', thin0, thin1), compare('the Mirefields bog lights luring two bands, either side watching', wisp0, wisp1), ...large, compare('AI vs AI', ai1, ai2), compare('single-player replay, watched from the other side', soloRec, soloRep), compare('headless vs drawn', ai1, drawn), {
       name: `drawing leaves every model root where the sim put it (${drawLeaks.frames} frames drawn)`,
       ok: drawLeaks.frames > 0 && drawLeaks.first === null,
       frames: drawn.hashes.length * HASH_EVERY,

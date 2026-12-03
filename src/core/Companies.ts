@@ -4,7 +4,7 @@
  * and move, caltrops, and the tallymen's and the captain's spells.
  */
 import { Vec3 } from './vec';
-import { NEUTRAL, TRIBUTE, buildingDef, isSeat, unitDef, type BuildingKey, type SpellKey, type Team } from './defs';
+import { NEUTRAL, TRIBUTE, buildingDef, isSeat, unitDef, type BuildingKey, type Faction, type SpellKey, type Team } from './defs';
 import type { Game } from './Game';
 import { Building, type QueueItem } from '../entities/Building';
 import { Unit } from '../entities/Unit';
@@ -41,12 +41,14 @@ const ROOTED = new Set<BuildingKey>(['mineworks', 'leywell', 'wall', 'thicket'])
 const ANCIENTS = new Set<BuildingKey>(['hall', 'keep', 'castle', 'barracks', 'arcane', 'aviary', 'tower']);
 export const UPROOT = { pack: 2, unpack: 5 };
 
-/** Who packs up and moves: the Free Companies' camps into wagons, the Night Elms' ancients onto their roots. */
+/** Who packs up and moves: the Free Companies' camps into wagons, the Night Elms' ancients onto their roots, the Gnash's Yurt into a Yak. */
 const movers = {
   coin: { unit: 'camp', times: PACK, can: (k: BuildingKey) => !ROOTED.has(k), no: 'That stays dug in' },
   wild: { unit: 'ancient', times: UPROOT, can: (k: BuildingKey) => ANCIENTS.has(k), no: 'Only an ancient can uproot' },
+  // the Gnash's Construction Yurt packs into a Mobile Construction Yak (Gnash.ts)
+  horn: { unit: 'camp', times: PACK, can: (k: BuildingKey) => isSeat(k), no: 'Only the Yurt packs' },
 } as const;
-const mover = (e: Entity) => (e.team === NEUTRAL ? undefined : e.faction === 'coin' || e.faction === 'wild' ? movers[e.faction] : undefined);
+const mover = (e: Entity) => (e.team === NEUTRAL ? undefined : e.faction === 'coin' || e.faction === 'wild' || e.faction === 'horn' ? movers[e.faction] : undefined);
 
 /** The Second Bridge Company: its price, how often, how long the road, and who marches. */
 export const CALLIN = { cost: 2400, every: 360, warn: 30, melee: 8, ranged: 2 };
@@ -278,6 +280,15 @@ export class Companies {
     }
   }
 
+  /** A wagon carrying `key`, packed and on the road (the Gnash's sidebar rolls a Yak out this way). */
+  wagon(team: Team, faction: Faction, key: BuildingKey, x: number, z: number, hp?: number) {
+    const w = this.g.spawnUnit('camp', team, faction, x, z);
+    w.maxHp = buildingDef(faction, key).hp;
+    w.hp = hp ?? w.maxHp;
+    this.packed.set(w, { key, hp: w.hp, queue: [], rally: null, at: null });
+    return w;
+  }
+
   private setUp(w: Unit, c: Packed) {
     const g = this.g;
     const at = c.at!;
@@ -345,8 +356,8 @@ export class Companies {
     }
   }
 
-  /** The writ's paperwork: the building changes hands and keeps its damage. */
-  private seize(b: Building, team: Team) {
+  /** The writ's paperwork (or a Gnash Drudge's): the building changes hands and keeps its damage. */
+  seize(b: Building, team: Team, how = 'by writ') {
     const g = this.g;
     const was = g.players[b.team as Team];
     const i = was.buildings.indexOf(b);
@@ -357,7 +368,7 @@ export class Companies {
     const nb = g.spawnBuilding(b.key, team, g.players[team].faction, b.tx, b.tz, true);
     nb.hp = Math.max(1, nb.maxHp * hp);
     g.notify(team, `${nb.name} seized`, 'good');
-    g.notify(was.team, `${b.name} seized by writ`, 'bad');
+    g.notify(was.team, `${b.name} seized ${how}`, 'bad');
   }
 
   // -------------------------------------------------------------------------

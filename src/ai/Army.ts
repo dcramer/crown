@@ -51,8 +51,8 @@ interface Task extends Group {
   kind: 'village' | 'lair' | 'ruin' | 'guarded' | 'escort';
 }
 
-/** Units the army never takes: workers, wagons, summons. */
-const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'treant', 'borrowed', 'hand']);
+/** Units the army never takes: workers, wagons, summons, Hogvesters. */
+const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'hogvester', 'treant', 'borrowed', 'hand']);
 /** After this (game seconds) every push is an all-in: it goes at half the foe's strength and never falls back. */
 const ALL_IN = 40 * 60;
 /** Each unit kind's fighting worth (Army.worth), worked out once. */
@@ -516,6 +516,8 @@ export class Army {
     this.pressPush(gr);
     // siege and sappers go for the Wonder itself, not the towers round it
     for (const u of gr.units) if ((u.def.explodes || (u.def.range >= 6 && u.def.basic >= 20)) && u.order.type !== 'attack') u.command({ type: 'attack', target: w });
+    // (nor a lair met on the road: whoever stops to shoot one goes on to the Wonder)
+    for (const u of gr.units) if (u.order.type === 'attackMove' && u.target && u.target.team === NEUTRAL && !(u.target instanceof Unit)) u.command({ type: 'attack', target: w });
     void rally;
   }
   /** The army is out at a foe's Wonder. */
