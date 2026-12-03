@@ -498,7 +498,7 @@ We never copy a period uniform, a national insignia or a unit model, and never a
 - Barrage shells fall at an angle with a whistle.
 
 **Readability rules.**
-- **Team colour:** a **sash across every man's chest** (so a squad reads as one side even when spread), the **pennants on stakes and camps**, and the stripes on a tent's door flaps.
+- **Team colour:** a **sash across every man's chest**, knotted at the hip (so a squad reads as one side even when spread), and trim in a step deeper than the coats: a slashed sleeve, a plume, a crest or a comb, a cap's crown, the pale on a pavise. Never half a doublet or a whole hat: a packed company in those was one mass of its colour. The **pennants on stakes and camps**, and the stripes on a tent's door flaps.
 - Chevrons are a HUD mark, not painted on. The frames' first pass painted them on the corporal, and they read as a gold chest.
 - Ochre stays desaturated.
 
