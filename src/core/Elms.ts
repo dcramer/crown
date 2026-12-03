@@ -28,9 +28,9 @@ export const ELMS = {
 
 const WHISP_AETHER = defineUsage({ id: 'whisps.aether', about: 'aether Whisps drew resting in the trees', people: 'wild', after: 10, min: 30 });
 const BEARS = defineUsage({ id: 'bears.shifted', about: 'Druids of the Clause shifted into bear shape', people: 'wild', after: 15, min: 0.5 });
-const DETONATED = defineUsage({ id: 'whisps.detonated', about: 'Whisps detonated', people: 'wild', after: 25, min: 0.1 });
-const WITH_WARDEN = defineUsage({ id: 'starfell.warden', about: 'Starfells called with the Green Warden beside her', people: 'wild', after: 25, min: 0.1 });
-const STARFELL = defineUsage({ id: 'starfell.called', about: 'Starfells called', people: 'wild', unit: 'priestess', after: 25, min: 0.25 });
+const DETONATED = defineUsage({ id: 'whisps.detonated', about: 'Whisps detonated', people: 'wild', after: 20, min: 0.1 });
+const WITH_WARDEN = defineUsage({ id: 'starfell.warden', about: 'Starfells called with the Green Warden beside her', people: 'wild', after: 20, min: 0.1 });
+const STARFELL = defineUsage({ id: 'starfell.called', about: 'Starfells called', people: 'wild', unit: 'priestess', after: 20, min: 0.25 });
 
 const MOON: [number, number, number] = [1.4, 2.2, 4];
 const tmp = new Vec3();

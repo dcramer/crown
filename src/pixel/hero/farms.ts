@@ -12,7 +12,7 @@ import { flipX } from '../mw';
 import { feedsFour } from './gags';
 import { HEARTH_DARK } from './horn';
 import { wildWall } from './hedge';
-import { ICE, INK as ICE_INK, RIME, rimeWall } from './rime';
+import { rimeWall } from './rime';
 import type { Faction } from '../../core/defs';
 import { Pix, hash2 } from '../Pix';
 
@@ -689,80 +689,10 @@ function hornPost(p: Pix) {
   p.set(10, 10, RX);
 }
 
-/** The rime crust: rime.ts's frost, its shade and its highlight. */
-const RIME_CRUST = [RIME[1], RIME[3]];
-
-/**
- * Rimebound N–S run seen from above: the same dark ice blocks as the E–W run's face, frost along the
- * lit west lip, and a crest of ice shards standing up the middle, each shading to the east.
- * (A pale rimed top read as a concrete slab beside the dark E–W run.)
- */
-function rimeRunV(p: Pix, y0: number, y1: number) {
-  const SHARD = [2, 1, 3, 2, 1, 3, 1, 2];
-  for (let y = y0; y < y1; y++) {
-    const fy = y - WALL_TOP,
-      course = Math.floor(fy / 4);
-    p.set(3, y, ICE_INK);
-    p.set(4, y, RIME_CRUST[mod(fy, 8) === 5 ? 0 : 1]);
-    for (let x = 5; x < 13; x++) {
-      const joint = mod(fy, 4) === 3 || x === (course & 1 ? 6 : 11);
-      p.set(x, y, joint || x === 12 ? ICE[0] : ICE[1]);
-    }
-    // the rime crust along the spine the shards stand in
-    p.set(8, y, RIME_CRUST[0]);
-    p.set(13, y, ICE_INK);
-  }
-  // the crest: a shard rooted every other row, alternately left and right of the spine, its tip lit
-  for (let y = y0 + 1; y < y1; y++) {
-    const fy = y - WALL_TOP;
-    if (mod(fy, 2)) continue;
-    const h = SHARD[mod(fy >> 1, 8)] + 1,
-      x = mod(fy >> 1, 2) ? 9 : 8;
-    for (let j = 0; j < h; j++) {
-      const yy = y - j;
-      if (yy < y0 || yy >= y1) continue;
-      p.set(x, yy, j === h - 1 ? ICE[4] : ICE[3]);
-      p.set(x + 1, yy, ICE_INK);
-    }
-    if (y - h >= y0) p.set(x, y - h, ICE_INK);
-  }
-}
-
-/**
- * A Rimebound piece with a N–S run: the E–W halves are the run rime.ts draws, cut from its straight
- * piece; where runs turn or end, a short square-cut length of that run stands as the pier.
- */
-function rimePiece(links: number): Pix {
-  const n = links & 1,
-    e = links & 2,
-    s = links & 4,
-    w = links & 8;
-  const p = new Pix(16, 16 + WALL_TOP);
-  if (n && s && !e && !w) {
-    rimeRunV(p, 0, 16 + WALL_TOP);
-    return p;
-  }
-  const run = rimeWall(10, WALL_TOP);
-  const copy = (x0: number, x1: number) => {
-    for (let y = 0; y < p.h; y++) for (let x = x0; x < x1; x++) if (run.has(x, y)) p.set(x, y, run.col(x, y));
-  };
-  if (n) rimeRunV(p, 0, 8);
-  if (w) copy(0, 8);
-  if (e) copy(8, 16);
-  // the pier: the run's own blocks, crust and shards, its ends cut square and inked
-  copy(3, 13);
-  for (let y = 2; y < 18; y++) {
-    if (!w) p.set(2, y, ICE_INK);
-    if (!e) p.set(13, y, ICE_INK);
-  }
-  if (s) rimeRunV(p, 8, 16 + WALL_TOP);
-  return p;
-}
-
 /** 16×18 wall piece: a pillar with runs to each linked edge (N=1 E=2 S=4 W=8). */
 export function wallSprite(f: Faction, links: number): Pix {
   if (f === 'wild') return wildWall(links, WALL_TOP);
-  if (f === 'rime') return links === 0 || links === 10 ? rimeWall(links, WALL_TOP) : rimePiece(links);
+  if (f === 'rime') return rimeWall(links, WALL_TOP);
   const p = new Pix(16, 16 + WALL_TOP);
   const n = links & 1,
     e = links & 2,

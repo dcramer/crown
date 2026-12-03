@@ -176,7 +176,7 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     bld('crown', 'hall'),
     bld('horn', 'farm'),
     bld('crown', 'barracks'),
-    bld('rime', 'farm'),
+    bld('rime', 'barracks'),
     bld('rime', 'hall'),
     bld('rime', 'tower'),
   ];
