@@ -253,6 +253,7 @@ const summary = { f, e, units: placed.pos.length, share: avg('share'), lit: avg(
 writeFileSync(`${out}/${name}.json`, JSON.stringify(summary, null, 1));
 const pc = (v) => `${(v * 100).toFixed(0)}%`;
 console.log(`${f} crowd of ${summary.units}: team share ${pc(summary.share)} (of its lit pixels ${pc(summary.lit)}), team paint in masses shared by two or more men ${pc(summary.merged)}, the largest mass ${summary.largest} men, edges between men that show as a line ${pc(summary.lines)}`);
+console.log('  by view (share / of lit): ' + Object.entries(metric.views).map(([v, r]) => `${v} ${pc(r.share)} / ${pc(r.lit)}`).join(', '));
 console.log('  per unit (team share, 8 facings): ' + Object.entries(metric.per).map(([k, v]) => `${k} ${pc(v)}`).join(', '));
 
 if (!noShots) {
