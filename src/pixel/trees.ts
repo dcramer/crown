@@ -36,8 +36,8 @@ export const SHADOW = 0x1a2416;
  * Snow lying on boughs, lit and in shade. Greys, not greens, so the winter theme reads them as snow on a crown
  * rather than as a crown (terrainPalette.ts `winter`); blue-grey, never white (ART-DIRECTION).
  */
-const SNOW_LIT = 0xa6aeb8,
-  SNOW_SHADE = 0x7a8492;
+const SNOW_LIT = 0xb8c0ca,
+  SNOW_SHADE = 0x8e98a6;
 
 /** Pick a ramp step for a lighting value 0..1 with a 4×4 ordered dither between steps. */
 function step(r: Ramp, v: number, x: number, y: number) {
@@ -173,12 +173,27 @@ function conifer(p: Pix, cx: number, top: number, base: number, halfW: number, r
       // (each tier's top catches the light across its lit half, a bough seen from above: lit only down its
       // flank, a pinewood read as vertical bands)
       else if (tt < 0.18 && u < 0.4) k = Math.max(k, u < -0.1 ? n : n - 1);
-      // snow lies on the upper tiers' tops, each its own length, thinning into the shade and lower down (on every
-      // tier alike a pinewood went to rows of white dashes)
-      const reach = (hash2(tier, 1, seed + 6) - 0.4) * (1.3 - tier / tiers);
-      if (snow && u < reach && (tt < 0.24 || (tier === 0 && tt < 0.5)) && hash2(x, y, seed + 5) < (u < -0.2 ? 0.95 : 0.6)) {
-        p.set(x, y, u < -0.2 ? SNOW_LIT : SNOW_SHADE);
-        continue;
+      if (snow) {
+        // every tier carries a cap of snow from above, two or three rows deep, lit on its sunward side, each its own
+        // length and broken along it; the body keeps to its darker steps, so the snow carries the light (a lit
+        // flank goes to snow under the winter theme too, and a pinewood stood in white streaks; with snow on the
+        // upper tiers only, the wood read as black at 1×)
+        // (the cap follows the tier's upper flanks, two rows deep, so each tier is a white chevron over its dark
+        // underside: a cap across the tier's narrow top read as a dash, and a pinewood as rows of dashes)
+        const inTier = (yy: number) => {
+          const t2 = (yy - top) / H;
+          if (yy < top || Math.min(tiers - 1, Math.floor(t2 * tiers)) !== tier) return false;
+          const w2 = halfW * (0.3 + 0.7 * ((tier + 1) / tiers)) * (0.45 + 0.55 * (t2 * tiers - tier)) + 0.5;
+          return Math.abs(x + 0.5 - cx) <= w2;
+        };
+        const reach = 0.35 + hash2(tier, 1, seed + 6) * 0.55;
+        // (deep at the trunk and thin toward the tips: the boughs sag under it, a hat on each tier)
+        const cap = !inTier(y - 1) || !inTier(y - 2) || tt < 0.52 - 0.32 * Math.abs(u) + (hash2(x >> 1, tier, seed + 7) - 0.5) * 0.14 || (tier === 0 && tt < 0.7);
+        if (cap && u < reach && hash2(x, y, seed + 5) < (u < 0 ? 0.95 : 0.75)) {
+          p.set(x, y, u < 0.1 ? SNOW_LIT : SNOW_SHADE);
+          continue;
+        }
+        k = Math.min(k, 2);
       }
       p.set(x, y, ramp[Math.max(0, Math.min(n, k))]);
     }
@@ -215,11 +230,12 @@ function bare(seed: number, h: number, ramp: Ramp, snow: boolean, shadow: boolea
   const rx = Math.min(12, h * 0.46),
     ry = (h - tH) * 0.52,
     ey = fork - ry * 0.95;
+  // (a light, sparse haze: dense and dark, a bare tree in the wood read as one more dark crown)
   const limbs = new Pix(W, H);
   for (let y = Math.floor(ey - ry); y <= ey + ry; y++)
     for (let x = Math.floor(AX - rx); x <= AX + rx; x++) {
       const d = ((x + 0.5 - AX) / rx) ** 2 + ((y + 0.5 - ey) / ry) ** 2;
-      if (d < 1 && (x + y) % 2 === 0 && hash2(x, y, seed + 40) < 0.62 - d * 0.4) limbs.set(x, y, ramp[0]);
+      if (d < 1 && (x + y) % 2 === 0 && hash2(x, y, seed + 40) < 0.42 - d * 0.3) limbs.set(x, y, ramp[1]);
     }
   trunk(p, AX, AY, tH, h > 18 ? 3 : 2, ramp);
   const branch = (x: number, y: number, a: number, len: number, d: number, k: number) => {
@@ -240,7 +256,7 @@ function bare(seed: number, h: number, ramp: Ramp, snow: boolean, shadow: boolea
       for (let x = 0; x < W; x++) {
         const c = limbs.col(x, y);
         // (on the main limbs only: snow on every twig read at 3× as white specks across the wood)
-        if (c === ramp[2] && y < fork && !limbs.has(x, y - 1) && hash2(x, y, seed + 36) < 0.7) limbs.set(x, y - 1, x <= AX ? SNOW_LIT : SNOW_SHADE);
+        if (c === ramp[2] && y < fork - 1 && !limbs.has(x, y - 1) && hash2(x, y, seed + 36) < 0.7) limbs.set(x, y - 1, x <= AX ? SNOW_LIT : SNOW_SHADE);
       }
   p.blit(limbs, 0, 0);
   return p;
@@ -248,14 +264,16 @@ function bare(seed: number, h: number, ramp: Ramp, snow: boolean, shadow: boolea
 
 /** Snow on a broadleaf crown: along its upper rim and over the lit tufts, so it reads as boughs under snow. */
 function snowOn(c: Pix, ramp: Ramp, seed: number) {
-  const lit = new Set([ramp[ramp.length - 1], ramp[ramp.length - 2]]);
+  // (three lit steps and a rim up to three deep: with two and two, a snowy broadleaf wood read as dark lumps at 1×)
+  const n = ramp.length;
+  const lit = new Set([ramp[n - 1], ramp[n - 2], ramp[n - 3]]);
   const q = c.clone();
   for (let y = 0; y < c.h; y++)
     for (let x = 0; x < c.w; x++) {
       if (!c.has(x, y)) continue;
-      const rim = !c.has(x, y - 1) || !c.has(x, y - 2);
+      const rim = !c.has(x, y - 1) || !c.has(x, y - 2) || (!c.has(x, y - 3) && hash2(x, y, seed + 2) < 0.5);
       const top = lit.has(c.col(x, y));
-      if ((rim && hash2(x, y, seed) < 0.8) || (top && hash2(x >> 1, y, seed + 1) < 0.75)) q.set(x, y, top || x < c.w / 2 ? SNOW_LIT : SNOW_SHADE);
+      if ((rim && hash2(x, y, seed) < 0.85) || (top && hash2(x >> 1, y, seed + 1) < 0.7)) q.set(x, y, top || x < c.w / 2 ? SNOW_LIT : SNOW_SHADE);
     }
   c.px.set(q.px);
 }
@@ -313,12 +331,13 @@ function pine(top: number, halfW: number, ramp: Ramp, seed: number, standing: bo
 }
 
 /**
- * The crowns' ramps. Under snow a value darker: the winter theme turns a crown's lit greens to snow, and with the
- * snow now laid on the boughs a whole pinewood went one grey; dark spruce under its own snow reads as a wood.
+ * The crowns' ramps. Under snow a little darker: the winter theme turns a crown's lit greens to snow, and with the
+ * snow now laid on the boughs a whole pinewood went one grey; spruce under its own snow reads as a wood. (At 0.68
+ * the Winterfold's woods went to ink at 1×, darker than the men walking past them.)
  */
 function canopy(snow: boolean) {
   if (!snow) return CANOPY;
-  const dim = (r: Ramp) => r.map((c) => (Math.round(((c >> 16) & 255) * 0.68) << 16) | (Math.round(((c >> 8) & 255) * 0.68) << 8) | Math.round((c & 255) * 0.68));
+  const dim = (r: Ramp) => r.map((c) => (Math.round(((c >> 16) & 255) * 0.72) << 16) | (Math.round(((c >> 8) & 255) * 0.72) << 8) | Math.round((c & 255) * 0.72));
   return { ...CANOPY, broadleaf: dim(CANOPY.broadleaf), conifer: dim(CANOPY.conifer), olive: dim(CANOPY.olive), olivePine: dim(CANOPY.olivePine) };
 }
 
@@ -352,6 +371,9 @@ export function treeStamps(snow = false): Stamp[] {
 /** A wood's trees by kind: crowns for its inside (no trunk or shadow, stamped north→south), whole trees for its rim. */
 export interface Wood {
   broad: Stamp[];
+  /** Broadleaf crowns by size: `greatBroad` overtops its neighbours, `smallBroad` two to a tile or one with a gap. */
+  greatBroad: Stamp[];
+  smallBroad: Stamp[];
   /** Pines by size: `bigPine` one to a tile, `pine` two, `smallPine` three, so a pinewood has no one height. */
   pine: Stamp[];
   bigPine: Stamp[];
@@ -385,6 +407,8 @@ export function woodStamps(snow = false): Wood {
   const pines = (sizes: number[][], seed: number, ramp: Ramp, standing = false) => sizes.map(([t, w, k], i) => st(pine(t, w, ramp, seed + i, standing, snow, k ?? 4)));
   wood = {
     broad: radii.map((r, i) => crownOf(10 + i, r, K.broadleaf)),
+    greatBroad: [12, 13, 12].map((r, i) => crownOf(130 + i, r, i === 2 ? K.olive : K.broadleaf)),
+    smallBroad: [6, 7, 7, 8, 6].map((r, i) => crownOf(135 + i, r, i === 4 ? K.olive : K.broadleaf)),
     // (tops 0..9: a pinewood of one height read as wallpaper; a few tall pines stand above it)
     pine: pines([[4, 9], [7, 7], [9, 6], [0, 10], [5, 8], [2, 9]], 80, K.conifer),
     bigPine: pines([[0, 12, 5], [1, 11, 5], [0, 11, 5]], 90, K.conifer),
@@ -394,13 +418,13 @@ export function woodStamps(snow = false): Wood {
     olivePine: pines([[5, 8]], 73, K.olivePine),
     edge: [6, 7, 8, 8, 9].map((r, i) => st(broadleaf(60 + i, r, i === 3 ? K.olive : K.broadleaf, { trunk: true, shadow: true, snow, lift: r < 8 ? 5 : 6 }))),
     edgePine: pines([[6, 8], [9, 7], [12, 6, 3], [3, 9, 5]], 100, K.conifer, true),
-    bare: [24, 21, 18, 15].map((h, i) => st(bare(110 + i, h, CANOPY.bark, snow, true))),
+    bare: [24, 21, 18, 15].map((h, i) => st(bare(110 + i, h, CANOPY.dead, snow, true))),
     saplings: [
       st(pine(19, 4, K.conifer, 120, true, snow, 3)),
       st(pine(17, 5, K.conifer, 121, true, snow, 3)),
       st(broadleaf(122, 4, K.broadleaf, { trunk: true, shadow: true, snow, lift: 3 })),
       st(broadleaf(123, 5, K.olive, { trunk: true, shadow: true, snow, lift: 3 })),
-      st(bare(124, 11, CANOPY.bark, snow, true)),
+      st(bare(124, 11, CANOPY.dead, snow, true)),
     ],
   };
   woods.set(snow, wood);
