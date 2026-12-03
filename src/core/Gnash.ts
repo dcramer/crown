@@ -23,6 +23,7 @@ import type { Entity } from '../entities/Entity';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
 import { count, defineUsage } from './usage';
+import { seizable } from './Companies';
 
 /** What the AI gate checks the Gnash AI uses (src/core/usage.ts). */
 const USE = {
@@ -488,7 +489,7 @@ export class Gnash {
   /** Can this Drudge take that building? */
   canCapture(u: Unit, b: Entity) {
     const g = this.game;
-    return u.faction === 'horn' && u.isWorker && b instanceof Building && !b.dead && b.built && b.team !== NEUTRAL && !g.allied(b.team, u.team) && !b.def.monster && b.key !== 'wall' && b.hp < b.maxHp * GNASH.capture;
+    return u.faction === 'horn' && u.isWorker && b instanceof Building && !b.dead && seizable(b) && b.team !== NEUTRAL && !g.allied(b.team, u.team) && b.key !== 'wall' && b.hp < b.maxHp * GNASH.capture;
   }
 
   /** A Drudge beside a foe building walks in: the building is the Brotherhood's, and the Drudge is spent. */

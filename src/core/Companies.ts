@@ -16,7 +16,6 @@ import { Nell } from './Nell';
 import { Company } from './Company';
 import { ITEMS, type ItemKey } from './items';
 import { srand } from './rng';
-import { wonderTaken } from './Wonder';
 
 const tmp = new Vec3();
 
@@ -63,6 +62,9 @@ interface Packed {
 }
 
 /** Does this belong to a Free Company? By its side, not its make: a lairbreaker another people hires earns no bounty or shares. */
+/** What a writ or a Drudge may take: a finished building, never a monster's lair or a Wonder (raised, never taken). */
+export const seizable = (b: Building) => b.built && !b.def.monster && b.key !== 'wonder';
+
 export const isCompany = (e: Entity | null | undefined) => !!e && e.team !== NEUTRAL && e.game.players[e.team].faction === 'coin';
 
 export class Companies {
@@ -324,7 +326,8 @@ export class Companies {
       }
       case 'writ': {
         if (!(target instanceof Building) || target.dead || target.team === NEUTRAL || g.allied(target.team, team)) return no('Only an enemy building can be seized');
-        if (isSeat(target.key) || target.hp > target.maxHp * SPELL.writHp || !target.built || target.def.monster) return no('The writ needs a building under 30% health, and not a seat');
+        if (target.key === 'wonder') return no('A Wonder cannot be seized');
+        if (isSeat(target.key) || target.hp > target.maxHp * SPELL.writHp || !seizable(target)) return no('The writ needs a building under 30% health, and not a seat');
         this.seize(target, team);
         return true;
       }
@@ -344,6 +347,7 @@ export class Companies {
   /**
    * The writ's paperwork (or a Gnash Drudge's): the building changes hands and keeps its damage, its people's make
    * (a hall stays a hall) and its vein's gold. The loser lets it go as at a death, the taker takes it up as at a build.
+   * Callers check `seizable` first.
    */
   seize(b: Building, team: Team, how = 'by writ') {
     const g = this.g;
@@ -360,7 +364,6 @@ export class Companies {
     nb.hp = Math.max(1, nb.maxHp * hp);
     nb.gold = b.gold;
     g.joined(nb);
-    if (b.key === 'wonder') wonderTaken(b, nb);
     g.notify(team, `${nb.name} seized`, 'good');
     g.notify(was.team, `${b.name} seized ${how}`, 'bad');
   }
