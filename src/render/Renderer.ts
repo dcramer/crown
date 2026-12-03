@@ -162,7 +162,9 @@ export class GameRenderer {
           hsv.y *= mix(1.0, uGreenSat, g);
           hsv.z *= mix(1.0, uGreenVal, g);
           // teal/cyan → Warcraft blue (water, Crown team colour)
-          float b = band(hsv.x, 0.42, 0.56) * sat;
+          // (land only: side 0's paint is baked onto its steel blue now (pixel/mw.ts toTeamHue), and on a unit the
+          // shift took the Council's sea-green ley to the teal side's own colour)
+          float b = band(hsv.x, 0.42, 0.56) * sat * (1.0 - unit);
           hsv.x += uBlueShift * b;
           hsv.z *= mix(1.0, uBlueVal, b);
           // sand, wheat, wood: earthier
@@ -185,7 +187,8 @@ export class GameRenderer {
           // bright, saturated pixels that aren't foliage: fire, sparks, spells (leaves never glow)
           float leafy = band(g2.x, 0.15, 0.45) * (1.0 - glowing) * (1.0 - paint);
           float glow = smoothstep(0.72, 0.92, g2.z) * smoothstep(0.4, 0.65, g2.y) * (1.0 - leafy);
-          float keep = clamp(max(team * 0.85, glow), 0.0, 1.0);
+          // (tagged paint keeps all of it: at 0.85 a lemon seat greyed toward the Council's brass)
+          float keep = clamp(max(max(team * 0.85, paint), glow), 0.0, 1.0);
           // foliage and grass lose a little more colour (the meadow outshone the armies), not value
           c = mix(vec3(lum), c, mix(uKeep, 1.0, keep) * (1.0 - 0.24 * leafy * sat));
           // foliage and grass sit lower still, and a touch cooler (sage, not spring green): the land is
@@ -250,7 +253,8 @@ export class GameRenderer {
           // (a low, warm sun: lit sides go amber, the darks stay cool, instead of everything to ash grey)
           float dl = dot(c, vec3(0.299, 0.587, 0.114));
           vec3 duskC = mix(vec3(dl), c, 0.75) * mix(vec3(0.94, 0.84, 1.08), vec3(1.16, 0.96, 0.76), smoothstep(0.08, 0.45, dl));
-          c = mix(c, duskC, dusk * 0.55 * (1.0 - 0.4 * unit) * (1.0 - clamp(glow + team * 0.5, 0.0, 1.0)));
+          // (tagged paint holds whole through dusk, as through the night and the storm)
+          c = mix(c, duskC, dusk * 0.55 * (1.0 - 0.4 * unit) * (1.0 - clamp(glow + max(team * 0.5, paint), 0.0, 1.0)));
           // a ley storm: a bruised violet cast, and the flash of its lightning
           // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold whole, and units
           // take the cast lighter, as they do the night's: at half the team colour a melee went one violet mass)

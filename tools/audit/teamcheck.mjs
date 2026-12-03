@@ -1,0 +1,396 @@
+#!/usr/bin/env node
+/**
+ * Can a side be told by its colour? Every people's units and buildings, baked for all eight seats at their idle
+ * facings, run through the game's own screen grade (the real shader, by day and at full night), and measured at 1×:
+ *
+ *  - share: the team-coloured part of the sprite's opaque pixels (team = what changes with the seat);
+ *  - 3×3:   whether the team colour holds a solid 3×3 patch (in at least a quarter of the facings);
+ *  - ΔE:    how far the team colour sits from the sprite's own body ramp once graded (CIELAB ΔE76, the median over
+ *           team pixels of the distance to the nearest of the colours making up the body, ink left out).
+ *
+ * A sprite is flagged when any seat, by day or night, falls under the bar. The bar was tuned by eye on the worst
+ * cases (docs/ART-AUDIT.md §20, round 6): a unit's share 10%, a 3×3 patch, a ΔE of 20. A building is many times a
+ * unit's size and carries its side as WC2's did, in a banner, so its bar is size, not share: 2%, and one connected
+ * patch of 24 px or more at 1× (the Crown's hall, two 3×8 banners, read at a glance; a 1% pennant on a mill did not). Only each people's own roster and
+ * build list are judged; the world's creatures and sites are measured and listed.
+ *
+ *   node tools/audit/teamcheck.mjs --url http://localhost:5281 [--json out.json] [--md out.md] [--f crown,horn]
+ *     [--sheet out.png [--buildings]]   a contact sheet: each sprite's eight seats by day, then at night (units at 3×, buildings at 2×)
+ */
+import { chromium } from 'playwright-core';
+import { writeFileSync } from 'node:fs';
+
+const args = process.argv.slice(2);
+const opt = (k, d) => {
+  const i = args.indexOf(k);
+  return i >= 0 ? args[i + 1] : d;
+};
+const base = opt('--url', process.env.CROWN_URL ?? 'http://localhost:5281');
+const only = opt('--f', '');
+const BAR = { share: Number(opt('--share', '0.1')), bshare: Number(opt('--bshare', '0.02')), banner: Number(opt('--banner', '24')), dE: Number(opt('--de', '20')) };
+
+const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
+const b = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
+const p = await b.newPage({ viewport: { width: 800, height: 600 } });
+p.on('pageerror', (err) => console.error('pageerror:', err.message));
+await p.routeWebSocket(/./, () => {});
+await p.goto(`${base}/?play=1&f=crown&e=horn&d=easy&seed=7`);
+await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
+
+const out = await p.evaluate(
+  async ([only, BAR, wantSheet]) => {
+    const threeUrl = performance
+      .getEntriesByType('resource')
+      .map((e) => e.name)
+      .find((n) => /deps\/three\.js/.test(n));
+    const THREE = await import(threeUrl);
+    const S = await import('/src/pixel/sprites.ts');
+    const { STATURE } = await import('/src/core/stature.ts');
+    const { FRAMES } = await import('/src/pixel/mwUnits.ts');
+    const { isTeam } = await import('/src/pixel/Pix.ts');
+    const R = game.renderer;
+    const gl = R.renderer;
+
+    const { BUILD_MENU } = await import('/src/core/defs.ts');
+    const { BUILDING_STAGES } = await import('/src/pixel/mwBuildings.ts');
+    // each people's own: the nine kinds every people fields, its champions, and what its workers raise (a wall
+    // is a wall: WC2's carried no side either); the world's (mines, villages, lairs, sheep, trolls) are reported, not judged
+    const CORE = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'sapper', 'scout'];
+    const OWN_U = { crown: ['lionknight', 'longbow'], horn: ['oldtusk', 'borrowed', 'camp'], wild: ['warden', 'priestess'], well: ['councillor'], rime: ['wearer', 'hand', 'hild'], coin: ['lairbreaker', 'captain', 'ribald', 'camp'] };
+    const ownU = (f, k) => CORE.includes(k) || OWN_U[f]?.includes(k);
+    const ownB = (f, k) => k !== 'wall' && k !== 'wonder' && (['keep', 'castle'].includes(k) ? BUILD_MENU[f].basic.includes('hall') || BUILD_MENU[f].advanced.includes('hall') : BUILD_MENU[f].basic.includes(k) || BUILD_MENU[f].advanced.includes(k));
+    const peoples = (only ? only.split(',') : ['crown', 'horn', 'wild', 'well', 'rime', 'coin']).filter((f) => STATURE[f]);
+
+    // ---- the real grade, on an atlas of sprite pixels ----
+    // a unit's body is written as the unit batch leaves it in the frame (alpha 0), its tagged team paint as
+    // ≈12/255 (pixel/unitBatch.ts), a building's pixels opaque (it is drawn as land)
+    function grade(data, W, H, night) {
+      const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+      tex.magFilter = tex.minFilter = THREE.NearestFilter;
+      tex.colorSpace = THREE.NoColorSpace;
+      tex.needsUpdate = true;
+      const rt = new THREE.WebGLRenderTarget(W, H, { magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter });
+      const u = R.blitMat.uniforms;
+      const keep = { map: u.map.value, vig: u.uVig.value, night: u.uNight.value, storm: u.uStorm.value, view: u.uView.value.clone(), px: u.uPx.value };
+      const q = R.blitScene.children[0];
+      const qs = q.scale.clone(),
+        qp = q.position.clone();
+      q.scale.set(1, 1, 1);
+      q.position.set(0, 0, 0);
+      u.map.value = tex;
+      u.uVig.value = 0;
+      u.uNight.value = night;
+      u.uStorm.value = 0;
+      // off the map, where no lamp burns
+      u.uView.value.set(-9000, -9000, 1, 1);
+      u.uPx.value = 1;
+      const prev = gl.getRenderTarget();
+      gl.setRenderTarget(rt);
+      gl.render(R.blitScene, R.blitCam);
+      const out = new Uint8Array(W * H * 4);
+      gl.readRenderTargetPixels(rt, 0, 0, W, H, out);
+      gl.setRenderTarget(prev);
+      u.map.value = keep.map;
+      u.uVig.value = keep.vig;
+      u.uNight.value = keep.night;
+      u.uStorm.value = keep.storm;
+      u.uView.value.copy(keep.view);
+      u.uPx.value = keep.px;
+      q.scale.copy(qs);
+      q.position.copy(qp);
+      rt.dispose();
+      tex.dispose();
+      return out;
+    }
+
+    const lab = (r, g, b) => {
+      const f = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      const R_ = f(r),
+        G = f(g),
+        B = f(b);
+      const x = (R_ * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047,
+        y = R_ * 0.2126 + G * 0.7152 + B * 0.0722,
+        z = (R_ * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+      const h = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+      return [116 * h(y) - 16, 500 * (h(x) - h(y)), 200 * (h(y) - h(z))];
+    };
+
+    // one sprite at one seat: its facings' pixels, which are team (differ from another seat's), which are tagged
+    function rgbaOf(pix, team) {
+      const o = new Uint8ClampedArray(pix.w * pix.h * 4);
+      pix.writeRGBA(o, pix.w, 0, 0, team);
+      return o;
+    }
+    function sample(kind, f, k, seat) {
+      const other = seat === 0 ? 1 : 0;
+      const out = [];
+      if (kind === 'unit') {
+        const e = S.unitFrames(f, k, seat),
+          o = S.unitFrames(f, k, other),
+          t0 = S.unitFrames(f, k, 0),
+          t1 = S.unitFrames(f, k, 1);
+        let col = 0;
+        for (const s of e.spec.frames ?? FRAMES) {
+          if (s.action === 'idle') break;
+          col += s.n;
+        }
+        e.frames.forEach((row, r) => {
+          const px = row[col],
+            a = rgbaOf(px, seat),
+            c = rgbaOf(o.frames[r][col], other);
+          const tag = new Uint8Array(px.w * px.h);
+          const p0 = t0.frames[r]?.[col],
+            p1 = t1.frames[r]?.[col];
+          for (let j = 0; j < tag.length; j++) if (px.px[j] && (isTeam(px.px[j] & 0xffffff) || (p0 && p1 && p0.px[j] !== p1.px[j]))) tag[j] = 1;
+          out.push({ w: px.w, h: px.h, a, c, tag });
+        });
+      } else {
+        // the standing building (a Company camp's last frames are its packing: hero/strike.ts)
+        const fr = S.buildingFrames(f, k, seat),
+          bi = BUILDING_STAGES(k, f).indexOf('built'),
+          n = bi >= 0 ? bi : fr.length - 1,
+          px = fr[n];
+        const ot = S.buildingFrames(f, k, other),
+          p0 = S.buildingFrames(f, k, 0)[n],
+          p1 = S.buildingFrames(f, k, 1)[n];
+        const tag = new Uint8Array(px.w * px.h);
+        for (let j = 0; j < tag.length; j++) if (px.px[j] && (isTeam(px.px[j] & 0xffffff) || p0.px[j] !== p1.px[j])) tag[j] = 1;
+        out.push({ w: px.w, h: px.h, a: rgbaOf(px, seat), c: rgbaOf(ot[n], other), tag });
+      }
+      return out;
+    }
+
+    const results = [];
+    const sheetRows = [];
+    for (const f of peoples) {
+      const jobs = [];
+      for (const k of Object.keys(STATURE[f].units)) jobs.push(['unit', k, !ownU(f, k)]);
+      for (const k of Object.keys(STATURE[f].buildings)) jobs.push(['building', k, !ownB(f, k)]);
+      for (const [kind, k, world] of jobs) {
+        const seats = [];
+        let ok = true;
+        for (let seat = 0; seat < 8; seat++) {
+          let fr;
+          try {
+            fr = sample(kind, f, k, seat);
+          } catch {
+            ok = false;
+            break;
+          }
+          seats.push(fr);
+        }
+        if (!ok) continue;
+        // the atlas: every facing of every seat side by side
+        const W = seats.flat().reduce((s, x) => s + x.w + 1, 0),
+          H = Math.max(...seats.flat().map((x) => x.h));
+        const data = new Uint8Array(W * H * 4);
+        let x0 = 0;
+        const place = [];
+        for (const fr of seats)
+          for (const x of fr) {
+            for (let y = 0; y < x.h; y++)
+              for (let i = 0; i < x.w; i++) {
+                const s = (y * x.w + i) * 4,
+                  d = ((H - 1 - y) * W + x0 + i) * 4;
+                data[d] = x.a[s];
+                data[d + 1] = x.a[s + 1];
+                data[d + 2] = x.a[s + 2];
+                data[d + 3] = x.tag[y * x.w + i] ? 12 : kind === 'building' ? 255 : 0;
+              }
+            place.push(x0);
+            x0 += x.w + 1;
+          }
+        const graded = [grade(data, W, H, 0), grade(data, W, H, 1)];
+        // the contact sheet keeps each seat's first facing, graded
+        if (kind === (wantSheet === 'buildings' ? 'building' : 'unit') && !world) {
+          let at = 0;
+          const cells = seats.map((fr) => {
+            const x = fr[0],
+              c = { w: x.w, h: x.h, a: x.a, X: place[at], g: graded };
+            at += fr.length;
+            return c;
+          });
+          sheetRows.push({ f, k, W, H, cells });
+        }
+        const per = [];
+        let pi = 0;
+        for (let seat = 0; seat < 8; seat++) {
+          const fr = seats[seat];
+          const res = {};
+          ['day', 'night'].forEach((light, li) => {
+            const G = graded[li];
+            let N = 0,
+              T = 0,
+              sq = 0,
+              big = 0;
+            const tl = [],
+              bl = [];
+            fr.forEach((x, fi) => {
+              const X = place[pi + fi];
+              const team = new Uint8Array(x.w * x.h);
+              for (let j = 0; j < team.length; j++) {
+                if (!x.a[j * 4 + 3]) continue;
+                N++;
+                const diff = Math.abs(x.a[j * 4] - x.c[j * 4]) + Math.abs(x.a[j * 4 + 1] - x.c[j * 4 + 1]) + Math.abs(x.a[j * 4 + 2] - x.c[j * 4 + 2]);
+                const y = (j / x.w) | 0,
+                  i = j % x.w;
+                const d = ((H - 1 - y) * W + X + i) * 4;
+                const L = lab(G[d], G[d + 1], G[d + 2]);
+                if (diff > 24) {
+                  team[j] = 1;
+                  T++;
+                  tl.push(L);
+                } else if (L[0] > 14) bl.push(L);
+              }
+              // a solid 3×3 of team colour anywhere in this facing
+              let has = false;
+              for (let y = 0; y + 2 < x.h && !has; y++)
+                for (let i = 0; i + 2 < x.w && !has; i++) {
+                  let all = true;
+                  for (let v = 0; v < 3 && all; v++) for (let u = 0; u < 3 && all; u++) if (!team[(y + v) * x.w + i + u]) all = false;
+                  has = all;
+                }
+              if (has) sq++;
+              // the largest connected patch
+              const seen = new Uint8Array(team.length);
+              for (let j = 0; j < team.length; j++) {
+                if (!team[j] || seen[j]) continue;
+                let n = 0;
+                const st = [j];
+                seen[j] = 1;
+                while (st.length) {
+                  const q = st.pop();
+                  n++;
+                  const qx = q % x.w;
+                  for (const nb of [q - 1, q + 1, q - x.w, q + x.w]) {
+                    if (nb < 0 || nb >= team.length || seen[nb] || !team[nb]) continue;
+                    if ((nb === q - 1 && qx === 0) || (nb === q + 1 && qx === x.w - 1)) continue;
+                    seen[nb] = 1;
+                    st.push(nb);
+                  }
+                }
+                big = Math.max(big, n);
+              }
+            });
+            // ΔE: each team pixel to the nearest of the body's own ramp, the median. The ramp is the colours that
+            // make up the body (each at least 3% of its pixels, binned 5 apart): against any stray pixel, one
+            // yellowish rivet sank a lemon seat that read plainly by eye
+            const bins = new Map();
+            for (const L of bl) {
+              const key = L.map((v) => Math.round(v / 5)).join();
+              const e = bins.get(key);
+              if (e) e.n++;
+              else bins.set(key, { L, n: 1 });
+            }
+            const body = [...bins.values()].filter((e) => e.n >= bl.length * 0.03).map((e) => e.L);
+            const dE = tl
+              .map((t) => {
+                let m = 1e9;
+                for (const L of body) m = Math.min(m, Math.hypot(t[0] - L[0], t[1] - L[1], t[2] - L[2]));
+                return m;
+              })
+              .sort((a, b) => a - b);
+            res[light] = { share: N ? T / N : 0, sq, facings: fr.length, big, dE: dE.length ? dE[dE.length >> 1] : 0 };
+          });
+          pi += fr.length;
+          per.push(res);
+        }
+        // the worst seat by each measure, day and night
+        const worst = {};
+        for (const light of ['day', 'night'])
+          worst[light] = {
+            share: Math.min(...per.map((r) => r[light].share)),
+            sq: Math.min(...per.map((r) => r[light].sq / r[light].facings)),
+            big: Math.min(...per.map((r) => r[light].big)),
+            dE: Math.min(...per.map((r) => r[light].dE)),
+            dEseat: per.map((r) => r[light].dE).indexOf(Math.min(...per.map((r) => r[light].dE))),
+          };
+        const why = [];
+        if (!world)
+          for (const light of ['day', 'night']) {
+            const w = worst[light];
+            if (light === 'day' && w.share < (kind === 'unit' ? BAR.share : BAR.bshare)) why.push(`share ${(w.share * 100).toFixed(0)}%`);
+            if (light === 'day' && w.sq < 0.25) why.push('no 3×3');
+            if (light === 'day' && kind === 'building' && w.big < BAR.banner) why.push(`banner ${w.big} px`);
+            if (w.dE < BAR.dE) why.push(`${light} ΔE ${w.dE.toFixed(0)} (seat ${w.dEseat})`);
+          }
+        results.push({ f, kind, k, world, worst, per, flag: why });
+      }
+    }
+    // a contact sheet: a row per unit, the eight seats across, by day on sward then at night on moonlit ground, at 3×
+    let sheet = null;
+    if (wantSheet) {
+      const Z = wantSheet === 'buildings' ? 2 : 3,
+        cw = Math.max(...sheetRows.flatMap((r) => r.cells.map((c) => c.w))) * Z + 4,
+        ch = Math.max(...sheetRows.map((r) => r.H)) * Z + 4;
+      const cv = document.createElement('canvas');
+      cv.width = cw * 16 + 160;
+      cv.height = ch * sheetRows.length;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#0c0a08';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      const id = ctx.getImageData(0, 0, cv.width, cv.height);
+      const BG = [
+        [70, 92, 72],
+        [34, 40, 62],
+      ];
+      sheetRows.forEach((r, ri) =>
+        [0, 1].forEach((li) =>
+          r.cells.forEach((c, si) => {
+            const ox = 160 + (li * 8 + si) * cw,
+              oy = ri * ch;
+            for (let y = 0; y < ch - 2; y++)
+              for (let x = 0; x < cw - 2; x++) {
+                const o = ((oy + y) * cv.width + ox + x) * 4;
+                id.data[o] = BG[li][0];
+                id.data[o + 1] = BG[li][1];
+                id.data[o + 2] = BG[li][2];
+                id.data[o + 3] = 255;
+              }
+            for (let y = 0; y < c.h; y++)
+              for (let x = 0; x < c.w; x++) {
+                if (!c.a[(y * c.w + x) * 4 + 3]) continue;
+                const d = ((r.H - 1 - y) * r.W + c.X + x) * 4,
+                  G = c.g[li];
+                for (let v = 0; v < Z; v++)
+                  for (let u = 0; u < Z; u++) {
+                    const o = ((oy + 2 + y * Z + v) * cv.width + ox + 2 + x * Z + u) * 4;
+                    id.data[o] = G[d];
+                    id.data[o + 1] = G[d + 1];
+                    id.data[o + 2] = G[d + 2];
+                  }
+              }
+          }),
+        ),
+      );
+      ctx.putImageData(id, 0, 0);
+      ctx.font = '12px sans-serif';
+      ctx.fillStyle = '#d6be82';
+      sheetRows.forEach((r, ri) => ctx.fillText(`${r.f} ${r.k}`, 6, ri * ch + 16));
+      sheet = cv.toDataURL();
+    }
+    return { results, sheet };
+  },
+  [only, BAR, opt('--sheet', null) ? (args.includes('--buildings') ? 'buildings' : 'units') : null],
+);
+if (out.sheet) writeFileSync(opt('--sheet'), Buffer.from(out.sheet.split(',')[1], 'base64'));
+const rows = out.results;
+await b.close();
+
+const own = rows.filter((r) => !r.world);
+const flagged = own.filter((r) => r.flag.length);
+const line = (r) =>
+  `| ${r.f} | ${r.kind} | ${r.k} | ${(r.worst.day.share * 100).toFixed(0)}% | ${r.worst.day.big} | ${(r.worst.day.sq * 100).toFixed(0)}% | ${r.worst.day.dE.toFixed(0)} | ${r.worst.night.dE.toFixed(0)} | ${r.flag.join(', ') || 'ok'} |`;
+const md = [
+  `Bar: a unit's team colour ≥ ${BAR.share * 100}% of its opaque pixels (a building's ≥ ${BAR.bshare * 100}%, with one connected patch of ≥ ${BAR.banner} px), a solid 3×3 in at least a quarter of the facings, ΔE ≥ ${BAR.dE} by day and at night; each the worst of the eight seats.`,
+  '',
+  `${own.length} sprites checked, ${flagged.length} flagged.`,
+  '',
+  '| people | kind | key | share | largest patch | facings with 3×3 | ΔE day | ΔE night | verdict |',
+  '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+  ...own.map(line),
+].join('\n');
+if (opt('--md', null)) writeFileSync(opt('--md'), md + '\n');
+if (opt('--json', null)) writeFileSync(opt('--json'), JSON.stringify(rows, null, 1));
+console.log(`${own.length} sprites checked, ${flagged.length} flagged`);
+for (const r of flagged) console.log(`  ${r.f} ${r.kind} ${r.k}: ${r.flag.join(', ')}`);

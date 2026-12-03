@@ -94,13 +94,13 @@ function layout(spec: UnitSpriteSpec) {
   return { map: out, total: c };
 }
 
-/** Sides 2–7 wear side 0's art in their own hue (mw.ts toTeamHue). */
-const extraSide = (team: number) => team >= 2 && team < NEUTRAL;
+/** Side 0 and sides 2–7 wear side 0's art laid onto their own ramp (mw.ts toTeamHue); side 1 is drawn red. */
+const extraSide = (team: number) => team !== 1 && team < NEUTRAL;
 
 /** `variant` picks a look within one key (an uprooted ancient walks as the tree it was). */
 export function unitFrames(f: Faction, k: UnitKey, team = 0, variant = ''): ReturnType<typeof unitFrames0> {
   if (!extraSide(team)) return unitFrames0(f, k, team, variant);
-  const key = f + k + team + variant;
+  const key = 'hue' + f + k + team + variant;
   let e = unitPix.get(key);
   if (!e) {
     const base = unitFrames0(f, k, 0, variant);
@@ -186,10 +186,39 @@ export function buildingFrames(f: Faction, k: BuildingKey, team = 0, links = 0):
   const key = `${f}${k}${team}${links}`;
   let e = bPix.get(key);
   if (!e) {
-    e = extraSide(team) ? buildingFrames(f, k, 0, links).map((p) => toTeamHue(p, team)) : BUILDING_STAGES(k, f).map((st) => paintMW(f, k, st, team, links).pix);
+    e = extraSide(team) ? buildingFrames0(f, k, links).map((p) => toTeamHue(p, team)) : BUILDING_STAGES(k, f).map((st) => paintMW(f, k, st, team, links).pix);
     bPix.set(key, e);
   }
   return e;
+}
+
+/** Side 0's building as drawn, before its paint is laid onto its ramp. */
+function buildingFrames0(f: Faction, k: BuildingKey, links: number): Pix[] {
+  const key = `raw${f}${k}${links}`;
+  let e = bPix.get(key);
+  if (!e) {
+    e = BUILDING_STAGES(k, f).map((st) => paintMW(f, k, st, 0, links).pix);
+    bPix.set(key, e);
+  }
+  return e;
+}
+
+/** A building's team paint, as teamPaint finds a unit's: the placeholder, and what side 0 and side 1 paint differently. */
+function buildingPaint(f: Faction, k: BuildingKey, links: number, frames: Pix[]) {
+  const a = buildingFrames(f, k, 0, links),
+    b = buildingFrames(f, k, 1, links);
+  return (_r: number, i: number) => {
+    const p = frames[i],
+      p0 = a[i],
+      p1 = b[i];
+    const m = new Uint8Array(p.px.length);
+    const diff = p0 && p1 && p0.px.length === p.px.length && p1.px.length === p.px.length;
+    for (let j = 0; j < m.length; j++) {
+      const v = p.px[j];
+      if (v && (isTeam(v & 0xffffff) || (diff && p0.px[j] !== p1.px[j]))) m[j] = 1;
+    }
+    return m;
+  };
 }
 
 function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
@@ -197,7 +226,7 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
   let s = bSheets.get(key);
   if (!s) {
     const frames = buildingFrames(f, k, team, links);
-    s = sheetFrom([frames], team, frames[0].w / 2, artOf(f, k).anchorY(frames[0].h));
+    s = sheetFrom([frames], team, frames[0].w / 2, artOf(f, k).anchorY(frames[0].h), team < NEUTRAL ? buildingPaint(f, k, links, frames) : undefined);
     bSheets.set(key, s);
   }
   return s;
@@ -373,6 +402,31 @@ function spriteMesh(sheet: Sheet) {
   return mesh;
 }
 
+/**
+ * A building's team paint (texel alpha 254, sheetFrom) is tagged in the frame as a unit's is (pixel/unitBatch.ts:
+ * frame alpha ≈12/255), so the screen grade keeps its colour: untagged, an emerald banner went to sward through the
+ * foliage pull and every seat's went grey at night. Colour blends by the material's opacity as a constant (the
+ * placement ghost is drawn at 0.7), so the fragment's alpha is free to carry the tag; the rest writes 1, as land.
+ */
+function tagPaint(mesh: THREE.Mesh, mat: THREE.MeshBasicMaterial) {
+  mat.blending = THREE.CustomBlending;
+  mat.blendSrc = THREE.ConstantAlphaFactor;
+  mat.blendDst = THREE.OneMinusConstantAlphaFactor;
+  mat.blendSrcAlpha = THREE.OneFactor;
+  mat.blendDstAlpha = THREE.ZeroFactor;
+  mat.blendAlpha = mat.opacity;
+  mesh.onBeforeRender = () => {
+    mat.blendAlpha = mat.opacity;
+  };
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <dithering_fragment>',
+      '#include <dithering_fragment>\n  gl_FragColor.a = sampledDiffuseColor.a > 0.5 && sampledDiffuseColor.a < 0.999 ? 0.047 : 1.0;',
+    );
+  };
+  mat.customProgramCacheKey = () => 'tagPaint';
+}
+
 function setCell(mesh: THREE.Mesh, sheet: Sheet, col: number, row: number) {
   const t = (mesh.material as THREE.MeshBasicMaterial).map!;
   t.offset.set(col / sheet.cols, 1 - (row + 1) / sheet.rows);
@@ -518,6 +572,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   // (render/Looks.ts puts it out on a Gnash defence gone silent)
   root.userData.glow = glow?.mesh;
   const mat = body.material as THREE.MeshBasicMaterial;
+  tagPaint(body, mat);
   const baseMap = mat.map!;
   let workT = 0;
   return {

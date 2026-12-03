@@ -136,17 +136,22 @@ const PLUME = [0x34302e, 0x56504c, 0x7e7672, 0xa8a09a, 0xccc4bc];
 const PELT = [0x2c2622, 0x443a32, 0x605244, 0x7c6c5a, 0x968672];
 const BEAK = [0x6a5e40, 0x9c8c62, 0xc4b488];
 
-/** A wing from the shoulder: feathers fanned from the wrist, their tips dark, the arm along the leading edge lit. */
-function wing(l: Pix, sx: number, sy: number, wx: number, wy: number, tips: [number, number][], r: Ramp) {
+/**
+ * A wing from the shoulder: feathers fanned from the wrist, their tips dark, the arm along the leading edge lit, and a
+ * bar of the side's colour dyed across the feathers' roots. (A pale flyer with only a saddle cloth carried no side
+ * at 1×: the wings are most of it.)
+ */
+function wing(l: Pix, sx: number, sy: number, wx: number, wy: number, tips: [number, number][], r: Ramp, bar0 = 0.6, lift = 0) {
   for (const [k, [tx, ty]] of tips.entries()) {
     const n = Math.ceil(Math.hypot(tx - wx, ty - wy) * 1.4);
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       const x = wx + (tx - wx) * t,
         y = wy + (ty - wy) * t;
-      const c = t > 0.8 ? r[0] : k === 0 ? r[3] : r[2 - (k & 1)];
+      const dyed = t < bar0;
+      const c = t > 0.8 ? r[0] : dyed ? TEAM[(k & 1 ? 2 : 3) + lift] : k === 0 ? r[3] : r[2 - (k & 1)];
       l.set(Math.round(x), Math.round(y), c);
-      l.set(Math.round(x), Math.round(y) + 1, t > 0.8 ? r[0] : r[1]);
+      l.set(Math.round(x), Math.round(y) + 1, t > 0.8 ? r[0] : dyed ? TEAM[2 + lift] : r[1]);
     }
   }
   // the coverts: a lit band from the shoulder out along the arm
@@ -246,6 +251,11 @@ export const hippogriff: Painter = { w: 44, h: 36, foot: 33, beast: true, paint:
 /** Dusk-brown plumage barred in shade, a pale facial disc, and two lantern eyes of moonlight: the scout is its eyes. */
 const OWL = [0x262022, 0x3c3432, 0x564c46, 0x746658, 0x948674];
 const DISC = [0x6a625c, 0x988e86, 0xc2b8ae];
+/**
+ * How far out the owl's wings are dyed: to the barred tips (a small bird; half a wing was 6% of it at 1×), a step up
+ * the ramp (the dark teal steps sat on its dusk-brown at night).
+ */
+const OWL_BAR = 0.78;
 
 /** Bars across a painted shape: every other row a step darker where the shape is lit. */
 function barred(l: Pix, x0: number, y0: number, x1: number, y1: number, seed: number) {
@@ -284,7 +294,7 @@ function owlPaint(a: Ask): Pix {
     const tipY = by + 1 + beat * 8;
     // broad round wings: many short fingers fanned from the wrist
     const fan = (dx: number, lift: number): [number, number][] => [[X(-6 + dx), Y(tipY + 3)], [X(-9 + dx), Y(tipY + 1)], [X(-10 + dx), Y(tipY - 2)], [X(-9 + dx), Y(tipY - 5 + lift)], [X(-6 + dx), Y(tipY - 7 + lift)]];
-    part(p, (l) => wing(l, X(1), Y(by + 2), X(-2), Y(by + 3 + beat * 4), fan(1, Math.max(0, beat) * 3), shade), 0x171717);
+    part(p, (l) => wing(l, X(1), Y(by + 2), X(-2), Y(by + 3 + beat * 4), fan(1, Math.max(0, beat) * 3), shade, OWL_BAR, 1), 0x171717);
     part(p, (l) => {
       // the tail, a short fan
       for (let j = 0; j < 4; j++) l.line(Math.round(X(-4)), Math.round(Y(by - 1 + j * 0.4)), Math.round(X(-8)), Math.round(Y(by - 2 + j)), OWL[j & 1 ? 1 : 2]);
@@ -309,7 +319,7 @@ function owlPaint(a: Ask): Pix {
       l.set(ex, ey + 1, MOON[3]);
       l.set(Math.round(X(hx + 3.2)), Math.round(Y(hy - 1)), BEAK[1]);
     }, 0x171717);
-    part(p, (l) => wing(l, X(-1), Y(by + 2), X(-3), Y(by + 3 + beat * 5), fan(-1, Math.max(0, beat) * 4), OWL), 0x171717);
+    part(p, (l) => wing(l, X(-1), Y(by + 2), X(-3), Y(by + 3 + beat * 5), fan(-1, Math.max(0, beat) * 4), OWL, OWL_BAR, 1), 0x171717);
     return p;
   }
   const back = a.view === 'up';
@@ -318,7 +328,7 @@ function owlPaint(a: Ask): Pix {
   part(p, (l) => {
     for (const sd of [-1, 1]) {
       const T = (x: number) => X(sd * x) - (sd > 0 ? 1 : 0);
-      wing(l, T(3), Y(by + 3), T(8), Y(by + 4 + beat * 4), [[T(span - 6), Y(tipY - 4)], [T(span - 4), Y(tipY - 2)], [T(span - 2), Y(tipY)], [T(span - 1), Y(tipY + 2)], [T(span - 1), Y(tipY + 4)]], back ? OWL : sd > 0 ? shade : OWL);
+      wing(l, T(3), Y(by + 3), T(8), Y(by + 4 + beat * 4), [[T(span - 6), Y(tipY - 4)], [T(span - 4), Y(tipY - 2)], [T(span - 2), Y(tipY)], [T(span - 1), Y(tipY + 2)], [T(span - 1), Y(tipY + 4)]], back ? OWL : sd > 0 ? shade : OWL, OWL_BAR, 1);
     }
   }, 0x171717);
   part(p, (l) => {
@@ -338,8 +348,11 @@ function owlPaint(a: Ask): Pix {
         l.set(x, Math.round(Y(by - 5.4 - tf)), 0x2a2420);
       }
     }
-    // the team's collar
-    for (let x = -3; x <= 2; x++) l.set(Math.round(X(x)), Math.round(Y(by + 2.6)), TEAM[(x & 1) + 3]);
+    // the team's collar, two rows deep under the head
+    for (let x = -3; x <= 2; x++) {
+      l.set(Math.round(X(x)), Math.round(Y(by + 2.6)), TEAM[(x & 1) + 3]);
+      l.set(Math.round(X(x)), Math.round(Y(by + 1.6)), TEAM[2]);
+    }
     // the head: as broad as the body, the tufts standing up
     const hy = by + 5.2 - (st === 1 ? 1 : 0);
     ball(l, X(0) - 0.5, Y(hy), 3.8, 3, OWL, back ? 0 : 0.14);
@@ -425,7 +438,10 @@ function gauntPaint(a: Ask): Pix {
         const y = sh + 2 - j * 3;
         limb(l, X(-4.6 + j * 0.3), Y(y), X(-6 + j * 0.3), Y(y + 1), X(-6.8 + j * 0.3), Y(y + 2.4), 1.1, BARK, 0.5, 0.1);
       }
-      // the team's hide kilt
+      // the team's hide mantle over the shoulders and down the back, and its hide kilt (the kilt alone was 3% of him:
+      // a giant's side has to show from across the field)
+      slab(l, [[X(-7.4), Y(sh + 1.6)], [X(-1), Y(sh + 3.6)], [X(3), Y(sh + 2.4)], [X(1.6), Y(sh - 3)], [X(-5.6), Y(sh - 6)], [X(-7.6), Y(sh - 2)]], TEAM, 0.6, 0.35);
+      l.line(Math.round(X(-6.6)), Math.round(Y(sh + 1.8)), Math.round(X(2.4)), Math.round(Y(sh + 2.6)), TEAM[4]);
       slab(l, [[X(-4.4), Y(hip + 2.6)], [X(3.4), Y(hip + 2.6)], [X(3.8), Y(hip - 3.4)], [X(-4.8), Y(hip - 2.6)]], TEAM, 0.6, 0.35);
       l.line(Math.round(X(-4.4)), Math.round(Y(hip + 2.6)), Math.round(X(3.4)), Math.round(Y(hip + 2.6)), TEAM[4]);
     }, K);
@@ -471,6 +487,9 @@ function gauntPaint(a: Ask): Pix {
     for (const sd of [-1, 1]) ball(l, X(sd * 8.6) - 0.5, Y(sh - 0.4), 3.6, 3.2, HIDE, sd < 0 ? 0.14 : -0.04);
     mossOn(l, 23);
     if (back) for (let j = 0; j < 4; j++) limb(l, X(0) - 0.5, Y(sh - j * 3), X(-1) - 0.5, Y(sh + 1 - j * 3), X(-1.6) - 0.5, Y(sh + 2 - j * 3), 1.1, BARK, 0.5, 0.1);
+    // the hide mantle across the shoulders, falling to a point on the chest (or down the back)
+    slab(l, [[X(-10.4), Y(sh + 1.4)], [X(10.4), Y(sh + 1.4)], [X(9.4), Y(sh - 2.6)], [X(0), Y(sh - (back ? 7 : 5.4))], [X(-9.4), Y(sh - 2.6)]], TEAM, back ? 0.52 : 0.62, 0.35);
+    l.line(Math.round(X(-9.6)), Math.round(Y(sh + 1)), Math.round(X(9.6)) - 1, Math.round(Y(sh + 1)), TEAM[4]);
     slab(l, [[X(-5.6), Y(hip + 2)], [X(5.6), Y(hip + 2)], [X(6), Y(hip - 3)], [X(-6), Y(hip - 3)]], TEAM, 0.6, 0.35);
     l.line(Math.round(X(-5.6)), Math.round(Y(hip + 2)), Math.round(X(5.6)) - 1, Math.round(Y(hip + 2)), TEAM[4]);
   }, K);

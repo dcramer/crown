@@ -445,18 +445,21 @@ export const SAPPER: FigureSpec = {
   // leather vanished, and he read as a serf
   // (the keg dark staved oak, its steel hoops bright: pale with a team band it was a blue and white bundle, and
   // charcoal-grey a rock)
-  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.leather, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x5a4028, 0x7a5a38, 0x9a784c, 0xb89664], f: FIRE, u: [0x22201e, 0x2e2a26, 0x3c3630, 0x4e463e] },
+  // (hose in the dye too, as the Man-at-Arms wears it: his beard and keg cover the chest)
+  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.team, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x5a4028, 0x7a5a38, 0x9a784c, 0xb89664], f: FIRE, u: [0x22201e, 0x2e2a26, 0x3c3630, 0x4e463e] },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', 'nnssssnn', 'nnnnnnnn', '.nnnnnn.', '..nnnn..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '.ssssss.'),
     side: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '..sssss.', '..ssskss', '..snnnnn', '..nnnnnn', '...nnnn.', '....nn..'),
   },
+  // a jack in the side's dye under the leather harness, sleeves and all (a team bib under his beard was 3% of
+  // him, and a Sapper in a crowd was nobody's)
   torso: {
-    down: P(5, 0, '.bbbbbbbb.', 'bbttttttbb', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..cccccc..'),
-    up: P(5, 0, '.bbbbbbbb.', 'bbttttttbb', 'bbkttttkbb', 'bbkttttkbb', 'sskttttkss', '..cccccc..'),
-    side: P(4, 0, '.bbbbb..', 'bbbtttb.', 'bbbtttb.', '.cctttc.', '.ggtttg.', '.cccccc.'),
+    down: P(5, 0, '.tttttttt.', 'tttttttttt', 'ttkttttktt', 'ttkttttktt', 'sskttttkss', '..tttttt..'),
+    up: P(5, 0, '.tttttttt.', 'tttttttttt', 'ttkttttktt', 'ttkttttktt', 'sskttttkss', '..tttttt..'),
+    side: P(4, 0, '.ttttt..', 'tttttbt.', 'tttttbt.', '.ttttbt.', '.ggtttg.', '.tttttt.'),
   },
-  arm: P(1, 4, 'bbb', 'bbb', '.bb', '.bb', '.ss'),
+  arm: P(1, 4, 'ttt', 'ttt', '.tt', '.bb', '.ss'),
   // a powder keg held at the hip, lit fuse
   weapon: [
     // a keg wider than his hip, so it breaks his outline (at 5px it hid in the body and he read as a serf)

@@ -45,7 +45,8 @@ export interface BotSpec {
   /** Body: front width, height, top face rows, depth in profile. */
   body: { w: number; h: number; top: number; d: number };
   /** A stepped crown block on top (the bible's "brow" so the top isn't a plain box). */
-  crown?: { w: number; h: number; d: number };
+  /** `up`: rows the head stands clear of the lid (none: it sits on the lid's back row). */
+  crown?: { w: number; h: number; d: number; up?: number };
   /** The face slot: width, rows down from the body's top, rows deep. */
   slot: { w: number; y: number; h: number };
   /** The team plate on the chest: width, height, rows down from the top. */
@@ -70,6 +71,11 @@ export interface BotSpec {
 }
 
 const STEP = [0, 1, 0, -1];
+/**
+ * The side's enamel as a block ramp: the team ramp's middle and light steps only. Its dark steps sat within ΔE 18 of
+ * verdigris for a teal side (tools/audit/teamcheck.mjs), so a mass shaded down into them read as patina.
+ */
+const ENAMEL = [TEAM[2], TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[4]];
 
 /** One frame of a walking wrought. */
 export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
@@ -92,18 +98,21 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
   const pose = s.pose(f);
   const step = act === 'walk' ? STEP[i % 4] : 0;
 
-  // the legs: a verdigris thigh, a bronze knee, a dressed stone shin and a broad foot
+  // the legs: a thigh cased in the side's enamel, a bronze knee, a dressed stone shin and a broad foot (verdigris
+  // thighs left the lid and pauldrons the only team colour, under a tenth of a wrought at 1×; the ramp's darkest
+  // steps are left out, where a teal side met the verdigris)
+  const THIGH = s.mat ? VERD : [TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[4]];
   const leg = (l: Pix, x: number, lift: number, fwd: number, dark: boolean) => {
     const kneeY = hipY + Math.ceil(s.legs.len * 0.42) - lift;
     const lw = s.legs.w;
     if (side) {
       const kx = x + Math.round(fwd * 0.5) + 1;
-      rod(l, x, hipY, kx, kneeY, Math.max(2, lw - 1), dark ? VERD.slice(0, 3) : VERD);
+      rod(l, x, hipY, kx, kneeY, Math.max(2, lw - 1), dark ? THIGH.slice(0, 3) : THIGH);
       block(l, kx - Math.floor(lw / 2) + Math.round(fwd * 0.5), kneeY + 1, lw, foot - kneeY - 1 - lift, 1, dark ? LIME.slice(0, 4) : LIME);
       l.rect(kx - Math.floor(lw / 2) + fwd - 1, foot - lift, lw + 3, 1, dark ? LIME[0] : BRONZE[1]);
       joint(l, kx, kneeY, 1.6, dark ? BRONZE.slice(0, 3) : BRONZE);
     } else {
-      pipe(l, x, hipY, kneeY, Math.max(1, lw / 2 - 0.5), VERD);
+      pipe(l, x, hipY, kneeY, Math.max(1, lw / 2 - 0.5), THIGH);
       block(l, x - Math.floor(lw / 2), kneeY + 1, lw, foot - kneeY - 1 - lift, 1);
       l.rect(x - Math.floor(lw / 2) - 1, foot - lift, lw + 2, 1, BRONZE[1]);
       l.rect(x - Math.floor(lw / 2), foot - lift, lw, 1, BRONZE[2]);
@@ -143,11 +152,13 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
     block(l, bx, by, bw, bh, s.body.top, M, 2);
     // the lid enamelled in the side's colour, seen from every view: with only the pauldrons and a chest plate a
     // Council army on snow or at night showed almost no side (round 5); the Colossus keeps its bronze. The lid's
-    // mass is the ramp's middle, lit only at its edges (the ramp's top, a pale steel, read as sheen on snow)
-    if (!s.mat) block(l, bx, by, bw, s.body.top + 1, s.body.top, [TEAM[1], TEAM[2], TEAM[2], TEAM[3], TEAM[3], TEAM[4]]);
+    // mass is the ramp's middle, lit only at its edges (the ramp's top, a pale steel, read as sheen on snow). Two rows
+    // of face under the top, not one: the head sits on the lid's first row, and at 1× what was left was a stripe two
+    // pixels deep that never made a patch (round 6, tools/audit/teamcheck.mjs)
+    if (!s.mat) block(l, bx, by, bw, s.body.top + 2, s.body.top, ENAMEL, 0);
     if (s.crown) {
       const cw = side ? s.crown.d : s.crown.w;
-      block(l, bx + Math.floor((bw - cw) / 2) - (side ? 1 : 0), by - s.crown.h + 1, cw, s.crown.h, 1, M);
+      block(l, bx + Math.floor((bw - cw) / 2) - (side ? 1 : 0), by - s.crown.h + 1 - (s.crown.up ?? 0), cw, s.crown.h, 1, M);
     }
     band(l, bx, by + bh - 3, bw, 3);
     grime(l, bx, by + bh - 5, bw, 4, bw + bh, M);
@@ -167,9 +178,9 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
       l.set(bx + bw, sy - 1, LIME[4]);
       l.rect(bx + bw - 1, by + s.plate.y, 1, s.plate.h, TEAM[2]);
     } else {
-      // from behind: a vent grille, dimly lit, and a small plate high on the back
+      // from behind: a vent grille, dimly lit, and the chest's plate repeated on the back
       grille(l, bx + 2, Math.max(by + 2, sy), bw - 4);
-      plate(l, bx + Math.floor((bw - 4) / 2), by + s.plate.y + 1, 4, 3);
+      plate(l, bx + Math.floor((bw - s.plate.w) / 2), by + s.plate.y + 1, s.plate.w, s.plate.h);
     }
     s.dress?.(l, f);
   });
@@ -307,7 +318,7 @@ const MASON: BotSpec = {
   body: { w: 14, h: 11, top: 2, d: 12 },
   crown: { w: 8, h: 3, d: 7 },
   slot: { w: 10, y: 4, h: 2 },
-  plate: { w: 6, h: 4, y: 6 },
+  plate: { w: 6, h: 5, y: 6 },
   legs: { len: 8, w: 5, gap: 4 },
   arm: { pauldron: 5, fist: 3, w: 2.4 },
   pose(f) {
@@ -395,7 +406,7 @@ const PARCIVAL: BotSpec = {
   body: { w: 16, h: 13, top: 2, d: 13 },
   crown: { w: 10, h: 7, d: 9 },
   slot: { w: 8, y: -4, h: 2 },
-  plate: { w: 6, h: 4, y: 4 },
+  plate: { w: 6, h: 5, y: 4 },
   legs: { len: 16, w: 6, gap: 5 },
   arm: { pauldron: 7, fist: 4, w: 3 },
   pose(f) {
@@ -446,11 +457,12 @@ const PARCIVAL: BotSpec = {
 const PARISHIELD: BotSpec = {
   W: 32,
   body: { w: 12, h: 10, top: 2, d: 10 },
-  crown: { w: 6, h: 2, d: 5 },
+  // (its head clear of the lid, under the ring: on it, the lid's enamel was two rows either side of the head)
+  crown: { w: 6, h: 2, d: 5, up: 1 },
   slot: { w: 8, y: 3, h: 2 },
   plate: { w: 4, h: 3, y: 6 },
   legs: { len: 7, w: 4, gap: 3 },
-  arm: { pauldron: 4, fist: 3, w: 2 },
+  arm: { pauldron: 6, fist: 3, w: 2 },
   bare: true,
   pose(f) {
     const { view, act, i, sA, sB } = f;
@@ -480,30 +492,33 @@ const PARISHIELD: BotSpec = {
           y = Math.round(cy + dy);
         l.rect(x - 1, y - 1, 2, 2, LEY[Math.min(4, 2 + k)]);
       }
-      // the ring's mounts: struts to the shoulders, each with a team plate
+      // the ring's mounts: struts to the shoulders, each with a team plate (5 square: at 4 the enamel inside its
+      // rim was two pixels, and the Parishield the least sided of the wrought)
       for (const sx of [-1, 1]) {
         const x = Math.round(cx + sx * (rx - 2));
         rod(l, x, cy + 4, x - sx * 3, cy + 6, 2, VERD);
-        plate(l, x - 2, cy + 1, 4, 4);
+        plate(l, x - 2 - (sx > 0 ? 1 : 0), cy, 5, 5);
       }
     } else {
       l.rect(Math.round(cx) - 1, Math.round(cy - ry) - 1, 2, 2, LEY[k ? 4 : 2]);
-      plate(l, Math.round(cx) - 2, Math.round(cy) + 2, 4, 4);
+      plate(l, Math.round(cx) - 3, Math.round(cy) + 1, 6, 5);
     }
   },
   dress(l, f) {
     const { view, act, i, bx, by, bw } = f;
     const k = act === 'attack' ? [1, 1.4, 1.8, 1.8][i] : 0.8;
+    // (the brow and slot a row lower than the other wrought's, under the lid's three rows of enamel: at the row above
+    // they cut it to a two-pixel stripe)
     if (view === 'down') {
       const sx = bx + Math.floor((bw - 8) / 2);
-      l.rect(sx - 1, by + 2, 10, 1, LIME[5]);
-      slot(l, sx, by + 3, 8, 2);
+      l.rect(sx - 1, by + 3, 10, 1, LIME[5]);
+      slot(l, sx, by + 4, 8, 2);
       // the heart: an Undrunk's light in a bronze ring
-      l.ellipse(bx + bw / 2, by + 7.5, 3, 2.6, BRONZE[1]);
-      core(l, bx + bw / 2, by + 7.5, 2.2, 1.8, k);
+      l.ellipse(bx + bw / 2, by + 8, 3, 2.2, BRONZE[1]);
+      core(l, bx + bw / 2, by + 8, 2.2, 1.5, k);
     } else if (view === 'side') {
-      l.rect(bx + bw - 3, by + 2, 4, 1, LIME[5]);
-      slot(l, bx + bw - 3, by + 3, 3, 2);
+      l.rect(bx + bw - 3, by + 3, 4, 1, LIME[5]);
+      slot(l, bx + bw - 3, by + 4, 3, 2);
       l.rect(bx + bw - 1, by + 6, 1, 3, LEY[2]);
     } else {
       l.rect(bx + bw / 2 - 2, by + 4, 4, 3, SLOT);
@@ -608,11 +623,12 @@ const ASHLAR_SUIT: BotSpec = {
     return { hA: [sA[0] + out * 2, sA[1] + 9 - raise - Math.max(0, sw)], hB: [sB[0] - out * 2, sB[1] + 9 - Math.max(0, -sw)] };
   },
   behind(l, f) {
-    // the cockpit's back plate rising behind her, a vent across it
+    // the cockpit's back plate rising behind her, enamelled in the side's colour like a seat of office, a vent across
+    // it (in stone, the Councillor's pauldron plates were her only side, under a tenth of her at 1×)
     const { view, bx, by, bw } = f;
     const w = view === 'side' ? 8 : 12;
     const x = bx + Math.floor((bw - w) / 2) - (view === 'side' ? 2 : 0);
-    block(l, x, by - 7, w, 9, 2);
+    block(l, x, by - 7, w, 9, 2, ENAMEL);
     l.rect(x + 2, by - 4, w - 4, 1, VERD[2]);
   },
   dress(l, f) {
@@ -667,13 +683,13 @@ const ASHLAR_SUIT: BotSpec = {
   front(l, f, p) {
     const { view, act, i, sA, sB } = f;
     const k = act === 'attack' ? [0.6, 1.2, 2, 2][i] : 0.3;
-    // team plates on the pauldrons (her chest carries the core)
+    // team plates on the pauldrons (her chest carries the core), five square so the enamel inside the rim is a patch
     if (view !== 'side')
       for (const s of [sA, sB]) {
-        const x = s[0] < f.cx ? s[0] - 4 : s[0] + 1;
-        plate(l, x, s[1] - 1, 4, 3);
+        const x = s[0] < f.cx ? s[0] - 5 : s[0] + 1;
+        plate(l, x, s[1] - 2, 5, 5);
       }
-    else plate(l, sA[0] - 2, sA[1] - 1, 4, 3);
+    else plate(l, sA[0] - 2, sA[1] - 2, 5, 5);
     const h = p.hA!;
     if (view === 'side') {
       // the Sluice Lance: a long bronze projector with a sluice-gate ring, levelled on the shot
@@ -805,7 +821,7 @@ function mangoose(view: View, act: Act, i: number): Pix {
         ay = foot - 1;
       const B = far ? BRONZE.slice(0, 3) : BRONZE;
       // (thighs cased in the side's enamel: a 6×4 plate on a runner this thin was its only team colour)
-      rod(l, hx, hipY, kx, ky, 4.4, far ? TEAM.slice(0, 3) : TEAM, far ? -0.1 : 0.05);
+      rod(l, hx, hipY, kx, ky, 4.4, far ? [TEAM[2], TEAM[2], TEAM[3]] : [TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[4]], far ? -0.1 : 0.05);
       rod(l, kx, ky, ax, ay, 2.6, far ? VERD.slice(0, 3) : VERD);
       l.rect(Math.round(ax) - 2, foot, 6, 1, B[1]);
       l.rect(Math.round(ax) - 1, foot - 1, 4, 1, B[2]);
@@ -818,6 +834,8 @@ function mangoose(view: View, act: Act, i: number): Pix {
       const by = hipY - 7;
       block(l, cx - 9, by + 2, 5, 5, 1);
       block(l, cx - 5, by, 12, 9, 2);
+      // the back's enamelled lid, as every wrought wears it (the thighs alone were under a tenth of it at 1×)
+      block(l, cx - 5, by, 12, 4, 2, ENAMEL, 0);
       block(l, cx + 6, by + 1, 8, 6, 2);
       l.rect(cx + 7, by + 1, 6, 1, LIME[5]);
       slot(l, cx + 9, by + 4, 5, 2);
@@ -856,7 +874,7 @@ function mangoose(view: View, act: Act, i: number): Pix {
         kx = cx + s * 7,
         ky = hipY + 5 - up,
         ax = cx + s * 6;
-      rod(l, hx, hipY, kx, ky, 4.2, TEAM);
+      rod(l, hx, hipY, kx, ky, 4.2, [TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[4]]);
       rod(l, kx, ky, ax, foot - 2 - up, 2.6, VERD);
       l.rect(ax - 2, foot - up, 5, 1, BRONZE[2]);
       l.set(ax - 2, foot - 1 - up, BRONZE[3]);
@@ -865,6 +883,7 @@ function mangoose(view: View, act: Act, i: number): Pix {
   });
   layer(p, (l) => {
     block(l, cx - 6, by + 3, 12, 9, 2);
+    block(l, cx - 6, by + 3, 12, 4, 2, ENAMEL, 0);
     band(l, cx - 6, by + 10, 12, 3);
     // enamel panels down the hull's flanks, so the side reads head-on and from behind as it does in profile
     l.rect(cx - 6, by + 5, 2, 4, TEAM[3]);
@@ -921,9 +940,10 @@ function beadle(view: View, act: Act, i: number): Pix {
     }
   });
   layer(p, (l) => {
-    // the shell: a low bronze dome, its head at the front with a slot
+    // the shell: a low dome enamelled in the side's colour (in bronze it carried no side at all), its head at the
+    // front with a slot
     const rx = side ? 8 : 6.5;
-    l.ellipse(cx - 0.5, by + 1.5, rx, 3.5, (x, y, nx, ny) => bronzeAt(0.62 - (nx + ny) * 0.32));
+    l.ellipse(cx - 0.5, by + 1.5, rx, 3.5, (x, y, nx, ny) => TEAM[Math.max(2, Math.min(4, Math.floor((0.72 - (nx + ny) * 0.32) * 5)))]);
     l.rect(cx - Math.floor(rx), by + 3, Math.floor(rx) * 2, 1, VERD[2]);
     if (side) {
       block(l, cx + 6, by, 4, 4, 1, BRONZE);
@@ -981,13 +1001,17 @@ function torcher(view: View, act: Act, i: number): Pix {
   // the kite: a broad diamond of stone-grey canvas on verdigris spars, bronze ribs, a team panel at its heart
   layer(p, (l) => {
     const pts: [number, number][] = [[cx, cy - hh], [cx + hw, cy], [cx, cy + hh - 3], [cx - hw, cy]];
+    // the canvas enamelled in the side's colour but for its lit upper left, stone-grey: a panel at its heart alone was
+    // a twentieth of the flyer at 1×, and the one people's flyer whose side went unseen overhead
     l.poly(pts, (x, y) => {
       const u = x - cx,
         v = y - cy;
       const lit = (u < 0) === (v < 0) ? (u < 0 ? 0.8 : 0.45) : 0.62;
-      return LIME[Math.max(1, Math.min(5, Math.floor((lit - Math.abs(v / hh) * 0.15) * 6)))];
+      const t = lit - Math.abs(v / hh) * 0.15;
+      if (v > 0 || u > 0) return v >= hh - 4 ? TEAM[2] : u < 0 ? TEAM[4] : TEAM[3];
+      return LIME[Math.max(1, Math.min(5, Math.floor(t * 6)))];
     });
-    for (let y = cy - 3; y <= cy + 2; y++) for (let x = cx - (side ? 1 : 3); x <= cx + (side ? 1 : 2); x++) if (l.has(x, y)) l.set(x, y, TEAM[y === cy - 3 ? 4 : 3]);
+    for (let y = cy - 3; y <= cy; y++) for (let x = cx - (side ? 1 : 3); x <= cx + (side ? 1 : 2); x++) if (l.has(x, y)) l.set(x, y, TEAM[y === cy - 3 ? 4 : 3]);
     l.line(cx, cy - hh, cx, cy + hh - 3, VERD[3]);
     l.line(cx - hw, cy, cx + hw, cy, VERD[2]);
     const t = 0.5;
@@ -1026,7 +1050,9 @@ function hummingKite(view: View, act: Act, i: number): Pix {
   // the box: a square bronze frame on stone-grey canvas, a team plate under the lens
   layer(p, (l) => {
     const hw = side ? 3 : 7;
-    block(l, cx - hw, cy - 7, hw * 2, 14, 2, LIME);
+    // the canvas enamelled in the side's colour inside its bronze frame (stone-grey, it was the one Council unit with
+    // no side at all)
+    block(l, cx - hw, cy - 7, hw * 2, 14, 2, ENAMEL);
     l.rect(cx - hw, cy - 7, hw * 2, 1, BRONZE[3]);
     l.rect(cx - hw, cy + 6, hw * 2, 1, BRONZE[1]);
     for (const x of [cx - hw, cx + hw - 1]) l.rect(x, cy - 7, 1, 14, BRONZE[x < cx ? 3 : 1]);

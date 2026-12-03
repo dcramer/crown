@@ -36,8 +36,10 @@ const FIRE = [0x765628, 0xd09a40, 0xf0c060];
 const BONE = 0xc8bca0;
 /** Goose-grey fletching. */
 const BONE_F = 0xa8a294;
-// team placeholder ramp (swapped for the owner's colours at bake time)
-const TK = TEAM_KEY;
+// team placeholder ramp (swapped for the owner's colours at bake time), a step lighter through its middle: the
+// camp's cloth in the second-darkest sank at night into the canvas's own blue-graded shade (a teal side's hems and
+// tied-back flaps at L 33 on canvas at L 34, ΔE 18 with tools/audit/teamcheck.mjs), and its colour read only on flags
+const TK = [TEAM_KEY[1], TEAM_KEY[2], TEAM_KEY[3], TEAM_KEY[4], TEAM_KEY[5], TEAM_KEY[5]];
 
 type Emit = NonNullable<Hero['emitters']>;
 function hero(size: number, top: number, fn: (p: Pix, F: number, S: number) => void, emitters?: Emit): Hero {
@@ -731,7 +733,8 @@ function barracks(p: Pix, F: number, S: number) {
     for (let j = 0; j < 11; j++)
       for (let i = 38; i < 44; i++) {
         if (j >= 8 && Math.abs(i - 40.5) < j - 7) continue;
-        q.set(i, F - 13 + j, j === 4 || j === 5 ? TK[2] : i < 40 ? OCHRE[3] : OCHRE[2]);
+        // (the side's cloth with an ochre band, not ochre with a team band: two rows of colour held no patch at 1×)
+        q.set(i, F - 13 + j, j === 2 || j === 3 ? OCHRE[3] : i < 40 ? TK[3] : TK[2]);
       }
   });
   p.rect(40, F - 11, 2, 2, BRASS[3]);
@@ -839,6 +842,8 @@ function mill(p: Pix, F: number, S: number) {
     q.rect(x, F + 31, 4, 1, OCHRE[3]);
   });
   crate(p, 25, F + 33);
+  // the company's flag staked at the corner (a hem in the side's colour was its only mark: nobody's at 1×)
+  homeStake(p, 36, F + 30, 36);
 }
 
 /**
@@ -930,6 +935,8 @@ function smith(p: Pix, F: number, S: number) {
     q.rect(30, F + 38, 6, 1, IRON[1]);
     q.rect(31, F + 36, 4, 1, 0x3a4a52);
   });
+  // the company's flag over the awning (its hem alone was a 1% thread of colour)
+  homeStake(p, 3, F + 18, 26);
 }
 
 /** Remount Lines: horses on a picket line under a canvas lean-to, saddles on a rail, hay and a trough. */
@@ -948,8 +955,12 @@ function stables(p: Pix, F: number, S: number) {
       return t < 0.3 ? CANVAS[4] : t < 0.65 ? CANVAS[3] : CANVAS[2];
     });
     // a patch, and the scalloped valance with the owner's hem
-    q.rect(10, F - 5, 6, 4, OCHRE[2]);
-    q.rect(10, F - 5, 6, 1, OCHRE[3]);
+    // (a blanket of the side's cloth thrown over it to dry: the valance's hem alone held no patch at 1×)
+    q.rect(9, F - 6, 9, 6, TK[2]);
+    q.rect(9, F - 6, 9, 1, TK[3]);
+    q.rect(17, F - 5, 1, 5, TK[1]);
+    for (let x = 9; x < 18; x += 2) q.set(x, F, TK[1]);
+    q.rect(11, F - 4, 2, 2, COIN[2]);
     q.rect(30, F - 7, 5, 3, SLATE[1]);
     for (let x = 0; x < S; x++) {
       q.set(x, F + 3, TK[x < S / 3 ? 3 : 2]);
@@ -1606,6 +1617,8 @@ function farm(p: Pix, F: number, S: number) {
   // meal sacks stood under the fly, necks tied, and a barrel at the end
   for (const [x, y] of [[4, F + 22], [9, F + 23], [6, F + 18]] as const) layer(p, (q) => mealSack(q, x, y));
   barrel(p, 12, F + 18);
+  // the company's flag staked behind the fire, over the steam (the fly's striped valance alone was 3% in threads)
+  homeStake(p, 20, F + 12, 26);
   // the firelight on the trampled ground
   p.ellipse(23, F + 28, 9, 3, (_x, _y, nx, ny) => (nx * nx + ny * ny < 0.35 ? 0x5a4426 : 0x3e3222));
   // the fire pit: a ring of stones, crossed logs

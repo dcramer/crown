@@ -57,7 +57,8 @@ export function moonwell(p: Pix, F: number, S: number, lv = 0) {
     const cl = crown(l, cx + 2, 22, 13, 17, seed, { n: 14, size: 1.05, fill: 0.45 });
     blossoms(l, cl, lv < 2 ? 5 : 2, seed);
   });
-  layer(p, (l) => ribbon(l, cx + 6, 19, 6, 1));
+  // (a broad banner: a narrow one was the farm's only side)
+  layer(p, (l) => ribbon(l, cx + 6, 19, 7, 1, 4));
   // the basin: a ring of pale stone, the pool in it
   layer(p, (l) => {
     l.ellipse(cx, gy - 5, 12.5, 6, (x, y, nx, ny) => ASH[ny < -0.3 ? 3 : ny > 0.4 ? 1 : 2] - (hash2(x, y, seed) < 0.15 ? 0x0a0a0a : 0));
@@ -69,8 +70,9 @@ export function moonwell(p: Pix, F: number, S: number, lv = 0) {
     l.ellipse(cx, gy - 5.6 + depth * 0.3, 9.4 - depth, 3.6 - depth * 0.5, (x, y, nx, ny) => {
       const r = nx * nx + ny * ny;
       if (lv === 3) return r < 0.5 ? 0x1a1816 : 0x262220;
-      // moonlight on dark water: a pale core, lavender, then the dark rim
-      const lit = [MOON[4], MOON[3], MOON[2], MOON[1], MOON[0]];
+      // moonlight on dark water: a pale core and its lilac ring on still black water (a pool lavender to its rim sat
+      // a ΔE of 12–18 from every step of a steel-blue side's banner, teamcheck)
+      const lit = [MOON[4], MOON[3], 0x3a3644, 0x2a2732, 0x1e1c24];
       const k = Math.min(4, Math.floor(r * 4) + lv);
       return hash2(x, y, seed + 2) < 0.18 ? lit[Math.min(4, k + 1)] : lit[k];
     });
@@ -163,8 +165,10 @@ export function haunter(p: Pix, F: number, S: number) {
     l.set(cx - 2, gy - 10, MOON[2]);
   }, null);
   layer(p, (l) => {
-    glaive(l, cx + 10, ty + 14, 4, 0.4);
-    glaive(l, cx - 11, ty + 12, 3.4, 1.3);
+    // (a size under the forge's door: two big moon glaives were the forge's main colour, and a blue side's banner
+    // sat on their lavender)
+    glaive(l, cx + 10, ty + 14, 3.4, 0.4);
+    glaive(l, cx - 11, ty + 12, 3, 1.3);
   });
   layer(p, (l) => ribbon(l, cx + 4, ty + 2, 7, 1));
 }
@@ -270,7 +274,8 @@ export function vein(p: Pix, F: number, S: number, lv = 0) {
     limb(l, cx + 2, gy - 18, cx - 3, gy - 10, cx - 6, gy - 1, 2, BARK, 0.5);
   });
   // the mine's mouth under the roots, lit
-  layer(p, (l) => hollow(l, cx - 10, gy - 1, 4.6, 7, false), null);
+  // (a team cloth drawn aside over it: one ribbon in the crown was all the side the vein showed)
+  layer(p, (l) => hollow(l, cx - 10, gy - 1, 4.6, 7, true), null);
   if (lv < 2)
     layer(p, (l) => {
       l.set(cx - 10, gy - 3, GOLD[3]);

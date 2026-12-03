@@ -15,7 +15,7 @@ import { Pix, hash2 } from '../Pix';
 import { goldMine, ORE, type Vein } from './neutral';
 import { councilPose } from '../councilUnits';
 import type { View } from '../doll';
-import { LIME as KIT_LIME, VERD as KIT_VERD, BRONZE as KIT_BRONZE, LEY_WORKS as LEY, INK, SLOT, block, column, core as leyCore, joint as kitJoint, slab, speckle, tone } from '../councilKit';
+import { LIME as KIT_LIME, VERD as KIT_VERD, BRONZE as KIT_BRONZE, LEY_WORKS as LEY, INK, SLOT, block, column, core as leyCore, joint as kitJoint, speckle, tone } from '../councilKit';
 
 /** Limestone, dark → light: the bible's ramp (councilKit.ts) from its second step, so the units and the works are one stone. */
 const LIME = KIT_LIME.slice(1);
@@ -173,6 +173,19 @@ function teamBand(q: Pix, x: number, y: number, w: number) {
 }
 
 /**
+ * The owner's enamel: a squared plate of the side's colour rimmed in bronze, as the wrought wear it (councilKit.ts
+ * `plate`). Lit along its top, shaded down its right edge; the ramp's darkest step is left out, where a teal side met
+ * the verdigris. Big enough to be a patch at 1× (tools/audit/teamcheck.mjs: a building's side is one connected
+ * patch of 24 px or more), where a painted band two rows deep was not; and under 36 px of enamel inside the rim, or
+ * weathering takes it for a team roof and tars it (weather.ts).
+ */
+function enamel(q: Pix, x: number, y: number, w: number, h: number) {
+  q.rect(x, y, w, h, BRONZE[2]);
+  q.rect(x, y, w, 1, BRONZE[3]);
+  for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) q.set(x + i, y + j, TEAM[j === 1 ? 3 : i === w - 2 ? 1 : 2]);
+}
+
+/**
  * The owner's cloth: a square of the side's colour hung from a bronze arm on a staff whose foot is (x, y). Square and
  * still, never a flying pennant (ART-BIBLE §4: everything the Council owns is square).
  */
@@ -224,6 +237,8 @@ function seat(p: Pix, F: number, S: number, tier: number) {
         ashlar(q, x, pyTop, 7, F + 46 - pyTop, 3);
         q.rect(x, pyTop - 4, 7, 4, BRONZE[2]);
         q.rect(x, pyTop - 4, 7, 1, BRONZE[3]);
+        // the owner's enamel down each pylon under its lens
+        enamel(q, x, pyTop + 6, 7, 9);
       }
     });
   // the drum and its dome
@@ -261,7 +276,7 @@ function seat(p: Pix, F: number, S: number, tier: number) {
   const teamY = tier >= 1 ? dTop + 17 : dTop + 3;
   layer(p, (q) => {
     arch(q, cx, F + 46, 12, tier >= 1 ? 22 : 20, true);
-    teamBand(q, cx - 7, teamY, 14);
+    enamel(q, cx - 6, teamY - 1, 13, 5);
   });
   for (const x of [8, 14, S - 17, S - 11]) layer(p, (q) => lamp(q, x, F + 22));
   if (tier >= 1) {
@@ -347,9 +362,7 @@ function wardGenerator(p: Pix, F: number) {
       l.set(x, y + 44, AETH[0]);
       l.set(x + 1, y + 43, AETH[1]);
     }
-    l.rect(12, y + 32, 8, 5, BRONZE[2]);
-    l.rect(12, y + 32, 8, 1, BRONZE[3]);
-    slab(l, [[13, y + 33], [19, y + 33], [19, y + 36], [13, y + 36]], TEAM, 0.72, 0.4);
+    enamel(l, 11, y + 31, 10, 6);
     speckle(l, 2, y + 43, 28, 4, LIME[0], 0.3, 5);
     speckle(l, 6, y + 30, 20, 3, LIME[0], 0.15, 6, LIME[2]);
     l.rect(2, y + 39, 28, 1, VERD[2]);
@@ -465,7 +478,7 @@ function masonsLodge(p: Pix, F: number, S: number) {
     }
     // the owner's colour on the ridge cap and a band over the door
     q.rect(10, F - 1, 9, 1, TEAM[3]);
-    teamBand(q, 8, F + 12, 12);
+    enamel(q, 8, F + 11, 12, 5);
   });
   // (a door lit with ley at its foot read as a flooded lodge: BASELINE)
   layer(p, (q) => arch(q, 14, F + 36, 10, 16));
@@ -589,7 +602,8 @@ function bronzeKiln(p: Pix, F: number, S: number) {
   });
   p.rect(39, F + 31, 4, 1, FIRE[2]);
   teamBand(p, 12, F + 23, 16);
-  pennant(p, 46, F + 14, 9);
+  // (at x 46 the cloth ran off the canvas's edge, one column of it left)
+  pennant(p, 40, F + 14, 9);
 }
 
 // ---------------------------------------------------------------------------
@@ -962,14 +976,14 @@ function massExactor(p: Pix, F: number, S: number, vein: Vein = 'rich', mark2 = 
     l.rect(15, F + 22, 18, 1, LIME[4]);
     l.rect(16, F + 23, 16, 3, SLOT);
     for (let x = 16; x < 32; x++) l.set(x, F + 25, live ? AETH[Math.abs(x - 23.5) < 3 ? 3 : Math.abs(x - 23.5) < 6 ? 2 : 1] : AETH[0]);
-    l.rect(19, F + 28, 10, 6, BRONZE[2]);
-    l.rect(19, F + 28, 10, 1, BRONZE[3]);
-    for (let j = 0; j < 4; j++) l.rect(20, F + 29 + j, 8, 1, TEAM[j === 0 ? 3 : j === 3 ? 1 : 2]);
+    enamel(l, 19, F + 27, 10, 6);
     if (mark2) {
       l.rect(17, F + 9, 14, 3, SLOT);
       for (let x = 17; x < 31; x++) l.set(x, F + 11, live ? AETH[Math.abs(x - 23.5) < 3 ? 3 : 2] : AETH[0]);
     }
   });
+  // the owner's cloth on the house's corner (its plate alone was a hundredth of a works on its rock)
+  pennant(p, 33, F + 14, 10);
   if (live)
     for (const x of [13, 34]) {
       p.set(x, F + 30, AETH[1]);
@@ -1109,11 +1123,11 @@ function conduit(p: Pix, F: number) {
     q.set(6, F - 12, BRONZE[3]);
     q.set(9, F - 10, BRONZE[1]);
     band(q, 4, F + 3, 8, 2);
-    // a team ribbon below the collar
-    q.rect(5, F - 6, 6, 1, TEAM[2]);
-    q.rect(5, F - 5, 6, 1, TEAM[1]);
+    // the owner's enamel below the collar, the shaft's whole width and five rows deep (a two-row ribbon was a
+    // stripe at 1×)
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 6; i++) q.set(5 + i, F - 6 + j, TEAM[j === 0 ? 3 : i === 5 ? 1 : 2]);
   });
-  seam(p, 8, F - 3, 6, true);
+  seam(p, 8, F, 3, true);
   seam(p, 7, F + 6, 4, true);
   p.set(8, F - 11, AETH[3]);
 }
@@ -1141,9 +1155,8 @@ function cistern(p: Pix, F: number, S: number) {
     // the arched mouth
     q.rect(cx - 5, F + 14, 10, 14, INK);
     q.ellipse(cx, F + 14, 5, 4, (x, y) => (y <= F + 14 ? INK : null));
-    // a team pennant on the lantern
-    q.rect(cx + 2, F - 9, 4, 2, TEAM[2]);
-    q.rect(cx + 2, F - 8, 3, 1, TEAM[1]);
+    // the owner's enamel over the mouth (a 4×2 flag on the lantern was all its side)
+    enamel(q, cx - 5, F + 3, 10, 6);
   });
   // aether in the mouth, the lantern and a seam round the drum
   p.ellipse(cx, F + 25, 4, 2, (x, y, nx, ny) => AETH[nx * nx + ny * ny < 0.3 ? 3 : 2]);

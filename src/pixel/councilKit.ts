@@ -151,8 +151,9 @@ export function grille(l: Pix, x: number, y: number, w: number, slats = 2) {
 export function plate(l: Pix, x: number, y: number, w: number, h: number) {
   l.rect(x, y, w, h, BRONZE[2]);
   l.rect(x, y, w, 1, BRONZE[3]);
+  // lit along its top, shaded down its right edge, the mass the ramp's middle (its dark steps met verdigris for a teal side)
   for (let j = 1; j < h - 1; j++)
-    for (let i = 1; i < w - 1; i++) l.set(x + i, y + j, TEAM[j === 1 ? 4 : j === h - 2 && h > 3 ? 2 : 3]);
+    for (let i = 1; i < w - 1; i++) l.set(x + i, y + j, TEAM[j === 1 ? 4 : i === w - 2 && w > 3 ? 2 : 3]);
 }
 
 /** A verdigris band across a form, riveted in worn bronze every `every` pixels. */

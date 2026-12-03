@@ -456,13 +456,24 @@ export function banner(p: Pix, x: number, y: number, h: number, a: Age, w = 4, l
     l.poly([[x, y + 1], [x + w, y + 1], [x + w, y + h], [x + w / 2, y + h - 2], [x, y + h]], (i, j) => tone(TEAM, lit - ((i - x) / w) * 0.25 - ((j - y) / h) * 0.12, i, j));
     // two folds
     for (let j = y + 2; j < y + h - 1; j++) if (l.has(x + Math.floor(w / 2), j)) l.set(x + Math.floor(w / 2), j, TEAM[1]);
+    // the device high under the bar, so the cloth below it stays one field of colour (at 40% down it split a
+    // short banner into slivers, and the side's colour held no patch that read at 1×)
     if (a >= 2) {
-      const cy = y + Math.round(h * 0.4);
+      const cy = y + 3;
       l.set(x + Math.floor(w / 2) - 1, cy, GOLD[3]);
       l.set(x + Math.floor(w / 2), cy - 1, GOLD[4]);
       l.set(x + Math.floor(w / 2), cy + 1, GOLD[2]);
     }
   });
+}
+
+/** A standard: a staff from (x, by) up `h`, a banner `w` wide and `fh` long hung from its crossbar to the east. */
+export function standard(p: Pix, x: number, by: number, h: number, a: Age, w = 4, fh = 9, lit = 0.72) {
+  layer(p, (l) => {
+    l.line(x, by, x, by - h, TIMBER[3]);
+    l.set(x, by - h - 1, a === 3 ? GOLD[4] : TIMBER[4]);
+  });
+  banner(p, x + 2, by - h + 1, fh, a, w, lit);
 }
 
 /** A pennant on a staff from (x, by) up `h`, flying `w` px east. */

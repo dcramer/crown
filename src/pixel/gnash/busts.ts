@@ -221,13 +221,14 @@ function gear(l: Pix, cx: number, ey: number, f: Face) {
       break;
     }
     case 'dead': {
-      // Kesk's coin tied on the brow with a cord, the face sunk and stitched
-      for (let x = cx - 6; x < cx + 6; x++) l.set(x, ey - 4, STRAP[1]);
+      // a team rag drawn over the skull like a shroud (as the map sprite wears it), Kesk's coin tied on its brow, the
+      // face sunk and stitched
+      ball(l, cx, ey - 3.4, 7.2, 6.2, TEAM, 0.1, (_x, y) => y > ey - 3);
+      for (let x = cx - 7; x < cx + 7; x++) l.set(x, ey - 3, TEAM[1]);
       l.ellipse(cx, ey - 4.5, 2, 2, (_x, _y, nx, ny) => (nx * nx + ny * ny < 0.3 ? BRONZE[2] : ny < 0 && nx < 0.3 ? BRONZE[4] : BRONZE[3]));
       l.set(cx - 1, ey - 5, BRONZE[4]);
       l.set(cx - 5, ey + 2, DEAD[0]);
       l.set(cx + 4, ey + 2, DEAD[0]);
-      for (const x of [cx + 3, cx + 4, cx + 5]) l.set(x, ey - 6 + (x & 1), DEAD[0]);
       // the jaw hangs: a dark mouth
       for (let x = cx - 2; x < cx + 2; x++) l.set(x, ey + 6, HOLLOW);
       break;

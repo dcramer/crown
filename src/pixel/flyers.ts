@@ -235,6 +235,20 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   p.rect(13, cy + 3, 1, 2, k.body[0]);
   p.rect(17, cy + 3, 1, 2, k.body[0]);
   if (k.style === 'feather') p.set(18, cy + 5, k.beak[1]);
+  // the Hired Drake's caparison: a cloth of the side's colours over its back and down the flank, the company's
+  // livery on a beast that has flown for every side (a membrane panel alone left it 4% team colour, nobody's at 1×)
+  if (f === 'coin') {
+    p.rect(10, cy - 3, 10, 5, R.team[2]);
+    p.rect(10, cy - 3, 10, 1, R.team[3]);
+    for (let x = 10; x < 20; x++) p.set(x, cy + 2, x & 1 ? R.team[1] : R.team[2]);
+  }
+  // the Skyhawk's housing: the side's cloth over its back from the wing roots to the tail, hemmed in gilt (a saddle
+  // cloth and a wing bar were 6% of it, and a flight overhead was anyone's)
+  if (f === 'crown') {
+    p.rect(9, cy - 3, 10, 5, R.team[2]);
+    p.rect(9, cy - 3, 10, 1, R.team[3]);
+    for (let x = 9; x < 19; x++) p.set(x, cy + 2, x & 1 ? R.gold[2] : R.team[1]);
+  }
   // the head, lunging forward on the strike: the hawk's sits on the shoulders, the drake's rides a long
   // raised neck, the moth's is a round knob under feathered antennae
   if (k.style === 'feather') {
@@ -354,6 +368,18 @@ function front(k: Kind, f: Faction, beat: number, back: boolean): Pix {
   if (f === 'crown') {
     p.line(cx + 2, cy - (back ? 6 : 5), cx + 4, cy - (back ? 15 : 14), R.bone[2]);
     p.set(cx + 4, cy - (back ? 16 : 15), R.team[2]);
+  }
+  // the Hired Drake's caparison across its shoulders, hemmed dark (see side)
+  if (f === 'coin') {
+    p.rect(cx - 5, cy - 1, 11, 4, R.team[2]);
+    p.rect(cx - 5, cy - 1, 11, 1, R.team[3]);
+    for (let x = cx - 5; x <= cx + 5; x++) p.set(x, cy + 3, x & 1 ? R.team[1] : R.team[2]);
+  }
+  // the Skyhawk's housing across its back, hemmed in gilt (see side)
+  if (f === 'crown') {
+    p.rect(cx - 4, cy - 1, 9, 4, R.team[2]);
+    p.rect(cx - 4, cy - 1, 9, 1, R.team[3]);
+    for (let x = cx - 4; x <= cx + 4; x++) p.set(x, cy + 3, x & 1 ? R.gold[2] : R.team[1]);
   }
   // rider: a small dark helm over a team chest block
   p.rect(cx - 2, cy + (back ? -2 : 0), 4, 2, R.team[2]);

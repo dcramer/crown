@@ -15,7 +15,7 @@
  * Painted in rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
  */
 import { Pix } from '../Pix';
-import { ELDER, FEATHER, LEATHER, MOON, NIGHTLEAF, SKIN, TEAM, ball, bar, slab, tines } from './kit';
+import { ELDER, FEATHER, LEATHER, MOON, SKIN, TEAM, ball, bar, slab, tines } from './kit';
 import { BOB, STRIDE, part, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
@@ -45,6 +45,8 @@ interface Folk {
   /** A champion stands a size up: the body's heights scaled by this. */
   tall?: number;
   body: Ramp;
+  /** The tunic over the chest, when it is not the body's own (the arms stay the body's). */
+  tunic?: Ramp;
   /** Over the shoulders: leaves, feathers, or (none) the cloak's own team capelet. */
   mantle?: Ramp;
   /** A robe to the shins over the legs. */
@@ -112,8 +114,8 @@ function paint(f: Folk, a: Ask): Pix {
         l.rect(R(X(1 + stride * 1.6)), R(Y(0.6)), 2, 1, BREECH[1]);
         if (f.robe !== TEAM) slab(l, [[X(0.6), Y(sh)], [X(2.2), Y(sh)], [X(2.6 + stride * 0.5), Y(1)], [X(1 + stride * 0.5), Y(1)]], TEAM, 0.64, 0.3);
       }
-      slab(l, [[X(-2.2), Y(hip)], [X(1.8), Y(hip)], [X(2.4), Y(sh - 0.2)], [X(-2.2), Y(sh + 0.4)]], f.body, 0.7, 0.3);
-      l.line(R(X(2.2)), R(Y(sh - 0.6)), R(X(1.8)), R(Y(hip + 0.6)), f.body[3]);
+      slab(l, [[X(-2.2), Y(hip)], [X(1.8), Y(hip)], [X(2.4), Y(sh - 0.2)], [X(-2.2), Y(sh + 0.4)]], f.tunic ?? f.body, 0.7, 0.3);
+      l.line(R(X(2.2)), R(Y(sh - 0.6)), R(X(1.8)), R(Y(hip + 0.6)), (f.tunic ?? f.body)[3]);
       l.line(R(X(-2)), R(Y(hip + 0.8)), R(X(1.8)), R(Y(hip + 0.8)), LEATHER[0]);
       if (f.apron) slab(l, [[X(-0.2), Y(hip + 0.6)], [X(2.4), Y(hip + 0.6)], [X(3 + stride * 0.8), Y(hip - 5)], [X(0.4 + stride * 0.8), Y(hip - 5)]], TEAM, 0.66, 0.3);
       if (f.mantle) mantle(l, f.mantle, X(0.4), Y(sh), f.weapon === 'claw' ? 3.2 : 2.6, 2);
@@ -148,7 +150,7 @@ function paint(f: Folk, a: Ask): Pix {
       // a robe of leaves shows no cloak head-on: a broad team stole hangs down its front instead
       if (f.robe !== TEAM && !back) slab(l, [[X(-1.6) - 0.5, Y(sh)], [X(1.6) - 0.5, Y(sh)], [X(1.4) - 0.5, Y(1)], [X(-1.4) - 0.5, Y(1)]], TEAM, 0.64, 0.3);
     }
-    slab(l, [[X(-B), Y(sh)], [X(B), Y(sh)], [X(B - 0.6), Y(hip)], [X(-B + 0.6), Y(hip)]], f.body, 0.7, 0.3);
+    slab(l, [[X(-B), Y(sh)], [X(B), Y(sh)], [X(B - 0.6), Y(hip)], [X(-B + 0.6), Y(hip)]], f.tunic ?? f.body, 0.7, 0.3);
     l.line(R(X(-B + 0.8)), R(Y(hip + 0.8)), R(X(B - 0.8)), R(Y(hip + 0.8)), LEATHER[0]);
     if (f.apron && !back) slab(l, [[X(-2) - 0.5, Y(hip + 0.4)], [X(2) - 0.5, Y(hip + 0.4)], [X(1.6) - 0.5, Y(hip - 5.4)], [X(-1.6) - 0.5, Y(hip - 5.4)]], TEAM, 0.68, 0.3);
     if (back) {
@@ -460,12 +462,18 @@ function weaponFB(p: Pix, f: Folk, a: Ask, st: number, sh: number, X: Map1, Y: M
   });
 }
 
-const SENTINEL: Folk = { hood: TEAM, crest: 'peak', body: GLOAM, weapon: 'bow', broad: 2.4, tines: true };
-const CLAUSE: Folk = { hood: LEAF, crest: 'leaf', body: ELDER, mantle: LEAF, apron: true, weapon: 'claw', broad: 3 };
-const TALION: Folk = { hood: COWL, crest: 'feather', body: GLOAM, mantle: FEATHER, robe: TEAM, weapon: 'crook', broad: 2.4 };
+// Every Elm wears its side on the chest, a team tunic under the hood or mantle: with only a cloak's hem, an apron and
+// a robe in it, a night battle showed grey figures with a sliver of colour at their feet, and they read as the dead,
+// not the Elms (round 6)
+const SENTINEL: Folk = { hood: TEAM, crest: 'peak', body: GLOAM, tunic: TEAM, weapon: 'bow', broad: 2.4, tines: true };
+const CLAUSE: Folk = { hood: LEAF, crest: 'leaf', body: ELDER, tunic: TEAM, mantle: LEAF, apron: true, weapon: 'claw', broad: 3 };
+const TALION: Folk = { hood: COWL, crest: 'feather', body: GLOAM, tunic: TEAM, mantle: FEATHER, robe: TEAM, weapon: 'crook', broad: 2.4 };
 
-/** The Green Warden: a keeper of the grove a size up, antlered, robed in night leaves, bark-skinned, a moonlit staff. */
-const WARDEN: Folk = { hood: [0x2a2622, 0x3e3830, 0x564e44, 0x6e6458, 0x887c6c], crest: 'antlers', body: ELDER, mantle: NIGHTLEAF, robe: NIGHTLEAF, weapon: 'crook', broad: 2.6, tall: 1.3 };
+/**
+ * The Green Warden: a keeper of the grove a size up, antlered, robed in living leaves over a team tunic, bark-skinned,
+ * a moonlit staff. (Robed in the night leaves' blue-grey, a teal side's stole sat on it: teamcheck ΔE 18.)
+ */
+const WARDEN: Folk = { hood: [0x2a2622, 0x3e3830, 0x564e44, 0x6e6458, 0x887c6c], crest: 'antlers', body: ELDER, tunic: TEAM, mantle: LEAF, robe: LEAF, weapon: 'crook', broad: 2.6, tall: 1.3 };
 
 const folk = (f: Folk): Painter => ({ w: W, h: f.tall ? TALL_H : H, foot: f.tall ? TALL_FOOT : FOOT0, paint: (a) => paint(f, a) });
 export const sentinel = folk(SENTINEL);
