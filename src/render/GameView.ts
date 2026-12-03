@@ -83,9 +83,10 @@ export class GameView {
       if (k > 0) this.rig.shake(amt * k);
     };
     const s = g.map.starts[g.localTeam];
-    // the seat a little south-east of centre by the same screen distance at any zoom, clear of the console
+    // the seat a little east of centre and just below it, by the same screen distance at any zoom: the hall's
+    // body rises above its tile, so this sits it in the middle of the field above the console, its mine in view
     const k = 3 / this.renderer.scale;
-    this.rig.jumpTo(tc(s.tx) + 4 * k, tc(s.tz) - 6 * k);
+    this.rig.jumpTo(tc(s.tx) + 4 * k, tc(s.tz) - 1.5 * k);
   }
 
   /** Draw one frame: the frame loop's, and the determinism check's (drawing must never move the sim). */
