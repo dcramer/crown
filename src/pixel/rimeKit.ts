@@ -152,6 +152,9 @@ export function eye(l: Pix, x: number, y: number, big = false) {
  * is armoured in bands of bone plate that follow its curve, chitin bulges bare at the crown, and sinew shows at the
  * foot. The foot is broken by each lobe's own sag and a few roots, so a row of lobes isn't a row of buns.
  */
+/** A ramp's step for light `v`, undithered. */
+const flat = (r: number[], v: number) => r[Math.max(0, Math.min(r.length - 1, Math.floor(v * r.length)))];
+
 export function grown(l: Pix, lobes: [number, number, number, number][], seed: number, o: { plate?: number; bias?: number; armour?: boolean; glaze?: number } = {}) {
   const plateRing = o.plate ?? 1;
   for (let y = 0; y < l.h; y++)
@@ -182,10 +185,12 @@ export function grown(l: Pix, lobes: [number, number, number, number][], seed: n
       // `armour`: plated from the crown down to the foot (a Lairmaw's lobes), not one ring of bands
       const plated = (o.armour ? ny < 0.55 : ring === plateRing && ny < 0.3) && Math.floor(sector) % 3 !== 2;
       // `glaze`: the bare chitin sheathed in ice that far up from the foot (a Hivemaw frozen over)
-      if (!plated && o.glaze && ny < 0.7 - o.glaze && hash2(x >> 1, y >> 1, seed + 5) < 0.9) l.set(x, y, hash2(x, y, seed + 6) < 0.1 ? RIME[2] : tone(ICE, v * 0.72, x, y));
+      // (both in flat bands that follow the form: dithered, the ice's wide steps and the sunk plate went to a checker)
+      if (!plated && o.glaze && ny < 0.7 - o.glaze && hash2(x >> 1, y >> 1, seed + 5) < 0.9) l.set(x, y, hash2(x, y, seed + 6) < 0.03 ? RIME[2] : flat(ICE, v * 0.72));
       else if (!plated) l.set(x, y, ny > 0.55 && hash2(x >> 1, y, seed + li) < 0.3 ? tone(SINEW, v * 0.85, x, y) : tone(CHITIN, v + 0.05, x, y));
       else if (f > 0.86 || sf < 0.08) l.set(x, y, CHITIN[0]);
-      else l.set(x, y, tone(PLATE, v + (f < 0.25 ? 0.22 : 0) - f * 0.18 - (o.armour ? 0.14 : 0), x, y));
+      else if (o.armour) l.set(x, y, flat(PLATE, v + (f < 0.25 ? 0.22 : 0) - f * 0.18 - 0.14));
+      else l.set(x, y, tone(PLATE, v + (f < 0.25 ? 0.22 : 0) - f * 0.18, x, y));
     }
 }
 

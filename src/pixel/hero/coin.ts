@@ -42,15 +42,35 @@ const BONE_F = 0xa8a294;
 const TK = [TEAM_KEY[1], TEAM_KEY[2], TEAM_KEY[3], TEAM_KEY[4], TEAM_KEY[5], TEAM_KEY[5]];
 
 type Emit = NonNullable<Hero['emitters']>;
-function hero(size: number, top: number, fn: (p: Pix, F: number, S: number) => void, emitters?: Emit): Hero {
+/**
+ * The work frame being drawn, 0 for the building at rest: the camp in motion (hero.ts `work`) is the same drawing
+ * with its flags in another fold of the wind, its fires in another flicker and its horses shifting.
+ */
+let beat = 0;
+/** `work`: three frames of motion, played while it works or, `always`, the whole time (a fire, a picket of horses). */
+function hero(size: number, top: number, fn: (p: Pix, F: number, S: number) => void, emitters?: Emit, work?: { always?: boolean }): Hero {
+  const draw = () => {
+    const S = size * 16;
+    const p = new Pix(S, S + top);
+    fn(p, top, S);
+    return p;
+  };
   return {
     top,
     emitters,
-    draw: () => {
-      const S = size * 16;
-      const p = new Pix(S, S + top);
-      fn(p, top, S);
-      return p;
+    draw,
+    work: work && {
+      n: 3,
+      always: work.always,
+      // (i counts from 1: mwBuildings draws work1 as draw(1))
+      draw: (i: number) => {
+        beat = i;
+        try {
+          return draw();
+        } finally {
+          beat = 0;
+        }
+      },
     },
   };
 }
@@ -147,10 +167,12 @@ function pennant(p: Pix, x: number, base: number, h: number, flip = false) {
   for (let i = 0; i < 9; i++) {
     const fx = x + d * (i + 1);
     const span = i < 6 ? 5 : i === 6 ? 4 : 2;
+    // in the wind a ripple runs out along the fly, the free end most
+    const dy = beat && i > 2 ? Math.round(Math.sin(i * 0.9 - beat * 2.1) * (i / 7)) : 0;
     for (let j = 0; j < span; j++) {
       // the swallow tail: a notch in the middle of the fly end
       if (i >= 7 && j >= 1 && j <= 2) continue;
-      p.set(fx, base - h + j, j === 0 ? TK[4] : j === span - 1 ? TK[1] : i === 4 ? TK[1] : TK[2]);
+      p.set(fx, base - h + j + dy, j === 0 ? TK[4] : j === span - 1 ? TK[1] : i === 4 ? TK[1] : TK[2]);
     }
   }
   p.set(x + d * 2, base - h + 1, COIN[3]);
@@ -203,13 +225,15 @@ function stakes(p: Pix, x: number, base: number, w: number, seed: number) {
 
 /** A heavy balance scale on a post: the tallyman's sign. */
 function scale(p: Pix, cx: number, base: number) {
+  // weighing, the beam tips one way and back the other
+  const t = [0, 1, 0, -1][beat];
   layer(p, (q) => {
     q.rect(cx, base - 12, 1, 12, WOOD[1]);
-    q.rect(cx - 5, base - 11, 11, 1, GOLD[1]);
-    q.rect(cx - 6, base - 9, 3, 2, GOLD[2]);
-    q.rect(cx + 4, base - 8, 3, 2, GOLD[2]);
-    q.line(cx - 5, base - 10, cx - 5, base - 9, GOLD[0]);
-    q.line(cx + 5, base - 10, cx + 5, base - 8, GOLD[0]);
+    q.line(cx - 5, base - 11 + t, cx + 5, base - 11 - t, GOLD[1]);
+    q.rect(cx - 6, base - 9 + t, 3, 2, GOLD[2]);
+    q.rect(cx + 4, base - 8 - t, 3, 2, GOLD[2]);
+    q.line(cx - 5, base - 10 + t, cx - 5, base - 9 + t, GOLD[0]);
+    q.line(cx + 5, base - 10 - t, cx + 5, base - 8 - t, GOLD[0]);
   });
 }
 
@@ -246,9 +270,15 @@ const COATS = [
   { c: [0x4a4842, 0x68645a, 0x8c867a], m: 0x2a2824 },
   { c: [0x2e2620, 0x443830, 0x5e4e40], m: 0x1a1612 },
 ];
+/** The horse with its head dipped a row to crop (the head and neck forward of the withers lowered). */
+const HORSE_DIP = HORSE.map((r, j) => (j > 8 ? r : r.slice(0, 15) + (j ? HORSE[j - 1].slice(15) : '.'.repeat(r.length - 15))));
+/** The horse swishing its tail. */
+const HORSE_SWISH = HORSE.map((r, j) => (j >= 11 && j <= 14 ? '.' + r[0] + r.slice(2) : r));
 function horse(p: Pix, x: number, base: number, coat: number, flip = false) {
   const k = COATS[coat];
-  layer(p, (q) => q.stamp(x, base - HORSE.length + 1, HORSE, { L: k.c[2], C: k.c[1], D: k.c[0], M: k.m, H: 0x1e1812, E: INK }, flip));
+  // on the picket line each shifts in its own time: crops, swishes, stands
+  const art = beat ? [HORSE, HORSE_DIP, HORSE_SWISH][(beat + coat) % 3] : HORSE;
+  layer(p, (q) => q.stamp(x, base - HORSE.length + 1, art, { L: k.c[2], C: k.c[1], D: k.c[0], M: k.m, H: 0x1e1812, E: INK }, flip));
 }
 
 /** A riding saddle thrown over a rail at (x, y): the seat, pommel and cantle, a team-hemmed blanket, a stirrup. */
@@ -373,11 +403,13 @@ function homeStake(p: Pix, x: number, foot: number, h: number, big = true) {
     q.set(x, top - 2, BRASS[2]);
   });
   layer(p, (q) => q.ellipse(x, foot, 3, 1.4, (xx, yy, nx) => tone(STONE, 0.6 - nx * 0.3, xx, yy)));
-  const w = big ? 11 : 8,
-    fh = big ? 9 : 7;
+  // (the fly end lifts, drops and folds back in the wind as the camp works)
+  const w = (big ? 11 : 8) - (beat === 3 ? 2 : 0),
+    fh = big ? 9 : 7,
+    lift = [0, -2, 1, 0][beat];
   layer(p, (q) => {
     // swallow-tailed, the fly end dipping in the wind
-    slab(q, [[x + 1, top], [x + w, top + 1], [x + w - 3, top + Math.floor(fh / 2)], [x + w, top + fh], [x + 1, top + fh - 1]], TK, 0.72, 0.35);
+    slab(q, [[x + 1, top], [x + w, top + 1 + lift], [x + w - 3, top + Math.floor(fh / 2) + (lift >> 1)], [x + w, top + fh + lift], [x + 1, top + fh - 1]], TK, 0.72, 0.35);
     for (let y = top; y < top + fh; y++) if (q.has(x + w - 5, y)) q.set(x + w - 5, y, TK[1]);
     const cx = x + (big ? 3 : 2),
       cy = top + (big ? 3 : 2);
@@ -462,7 +494,11 @@ function brazier(p: Pix, x: number, y: number) {
   });
   p.rect(x - 1, y - 3, 3, 2, FLAME[0]);
   p.set(x, y - 3, LAMP_HI);
-  p.set(x, y - 4, FLAME[1]);
+  // the flame's tongue flickers: up, leaning, low with a spark over it
+  const [tx, ty] = [[0, -4], [0, -5], [-1, -4], [1, -4]][beat];
+  p.set(x + tx, y + ty, FLAME[1]);
+  if (beat === 1) p.set(x, y - 4, FLAME[0]);
+  if (beat === 3) p.set(x - 1, y - 6, FLAME[1]);
 }
 
 // ---------------------------------------------------------------------------
@@ -914,8 +950,9 @@ function smith(p: Pix, F: number, S: number) {
     q.rect(37, F + 33, 8, 3, IRON[2]);
     q.rect(37, F + 33, 8, 1, IRON[3]);
   });
-  for (let x = 38; x < 44; x++) p.set(x, F + 32, x % 2 ? FIRE[1] : FIRE[2]);
-  p.set(41, F + 31, FIRE[2]);
+  for (let x = 38; x < 44; x++) p.set(x, F + 32, (x + beat) % 2 ? FIRE[1] : FIRE[2]);
+  p.set(41 - (beat === 2 ? 2 : 0), F + 31, FIRE[2]);
+  if (beat === 1) p.set(40, F + 30, FIRE[2]);
   // the anvil on its stump, a hammer by it, a quench tub
   layer(p, (q) => {
     q.rect(22, F + 39, 5, 4, WOOD[2]);
@@ -935,6 +972,9 @@ function smith(p: Pix, F: number, S: number) {
     q.rect(30, F + 38, 6, 1, IRON[1]);
     q.rect(31, F + 36, 4, 1, 0x3a4a52);
   });
+  // at work, sparks off the anvil as the iron is struck
+  if (beat === 1) for (const [x, y] of [[24, F + 34], [26, F + 33], [22, F + 33], [27, F + 35]]) p.set(x, y, FIRE[2]);
+  if (beat === 2) for (const [x, y] of [[23, F + 32], [28, F + 33]]) p.set(x, y, FIRE[1]);
   // the company's flag over the awning (its hem alone was a 1% thread of colour)
   homeStake(p, 3, F + 18, 26);
 }
@@ -1135,7 +1175,8 @@ function batWing(q: Pix, sx: number, sy: number, wx: number, wy: number, tips: [
  * to a barb. The Hired Drake's slate hide and patched saddle, so the pen reads as where they come from.
  */
 function drake(p: Pix, cx: number, bar: number) {
-  layer(p, (q) => batWing(q, cx + 5, bar - 8, cx + 12, bar - 20, [[cx + 22, bar - 19], [cx + 24, bar - 12], [cx + 20, bar - 6]], false));
+  const lift = [0, -2, -1, 1][beat];
+  layer(p, (q) => batWing(q, cx + 5, bar - 8, cx + 12, bar - 20 + lift, [[cx + 22, bar - 19 + lift], [cx + 24, bar - 12 + lift], [cx + 20, bar - 6]], false));
   // the tail: back off the rump, down and curling, a spade barb of bone
   layer(p, (q) => {
     for (let i = 0; i <= 16; i++) {
@@ -1186,7 +1227,9 @@ function drake(p: Pix, cx: number, bar: number) {
   p.set(hx - 1, hy + 3, BONE);
   for (const x of [cx - 3, cx - 1, cx + 5, cx + 7]) p.set(x, bar, BONE);
   // the near wing over the body, the patched saddle at its root
-  layer(p, (q) => batWing(q, cx + 1, bar - 8, cx + 1, bar - 25, [[cx + 9, bar - 27], [cx + 13, bar - 21], [cx + 12, bar - 13]], true));
+  // (chained to its rail it rouses its wings and settles them)
+  const flap = [0, -3, -1, 1][beat];
+  layer(p, (q) => batWing(q, cx + 1, bar - 8, cx + 1, bar - 25 + flap, [[cx + 9, bar - 27 + flap], [cx + 13 + (flap < 0 ? 1 : 0), bar - 21 + flap], [cx + 12, bar - 13]], true));
   layer(p, (q) => {
     q.rect(cx - 3, bar - 10, 5, 2, OCHRE[1]);
     q.rect(cx - 3, bar - 10, 5, 1, OCHRE[3]);
@@ -1574,7 +1617,9 @@ function stakeFlag(p: Pix, x: number, foot: number, h: number) {
   });
   const top = foot - h;
   layer(p, (q) => {
-    slab(q, [[x + 1, top], [x + 8, top + 1], [x + 6, top + 3], [x + 8, top + 6], [x + 1, top + 5]], TK, 0.72, 0.35);
+    const lift = [0, -1, 1, 0][beat],
+      w = beat === 3 ? 7 : 8;
+    slab(q, [[x + 1, top], [x + w, top + 1 + lift], [x + w - 2, top + 3], [x + w, top + 6 + lift], [x + 1, top + 5]], TK, 0.72, 0.35);
     q.rect(x + 2, top + 2, 2, 2, COIN[2]);
     q.set(x + 2, top + 2, COIN[3]);
   });
@@ -1649,10 +1694,18 @@ function farm(p: Pix, F: number, S: number) {
   p.set(18, F + 14, 0xd0d4d4);
   p.set(19, F + 15, 0xd0d4d4);
   // the flames licking up round the belly (lighting.ts's FLAME with a white core, so the fire glows after dark)
-  p.stamp(17, F + 23, ['.y.......y...', 'yY.y...y.Yy..', 'YWyYy.yYyWYy.', 'yYWYWYYWYWYy.', '.yYWWCWWYYy..'], { y: FIRE[1], Y: FLAME[0], W: FLAME[1], C: 0xf4f4f4 });
+  const FLAMES = [
+    ['.y.......y...', 'yY.y...y.Yy..', 'YWyYy.yYyWYy.', 'yYWYWYYWYWYy.', '.yYWWCWWYYy..'],
+    ['...y.....y...', '.yYy..y.yY...', 'yYWYyyYyYWy..', 'YWYWYYWYWYYy.', '.yYWCWWWYYy..'],
+    ['y.....y....y.', 'Yy..yYy..yY..', 'YWy.yWYy.YWy.', 'yYWYWYYWYWYy.', '.yYWWWCWYYy..'],
+    ['..y.......y..', '.yYy.y..yYy..', 'yYWyYYy.YWYy.', 'yWYWYWYWYYWy.', '.yYWWCWWYWy..'],
+  ];
+  p.stamp(17, F + 23, FLAMES[beat], { y: FIRE[1], Y: FLAME[0], W: FLAME[1], C: 0xf4f4f4 });
   // a wisp of steam curling up off the stew
+  // (curling a different way each frame, rising)
+  const sway = [0, 1, 0, -1][beat];
   for (const [x, y, c] of [[22, F + 11, 1], [21, F + 10, 1], [21, F + 9, 1], [22, F + 8, 1], [23, F + 7, 1], [23, F + 6, 0], [22, F + 5, 0], [25, F + 11, 1], [26, F + 10, 1], [26, F + 9, 0], [25, F + 8, 0]] as const)
-    p.set(x, y, c ? 0xb0aca2 : 0x8c897f);
+    p.set(x + (y < F + 9 ? sway : 0), y - (beat & 1), c ? 0xb0aca2 : 0x8c897f);
 }
 
 /** Rows the Pavise rises over its tile (mwBuildings.ts: the Company's walls are taller than the others' 2). */
@@ -1692,18 +1745,19 @@ export function paviseWall(links: number): Pix {
 }
 
 export const COIN_HERO: Partial<Record<BuildingKey, Hero>> = {
-  hall: hero(4, 28, hall, [{ x: 52, y: 41, kind: 'smoke' }]),
-  keep: hero(4, 34, keep, [{ x: 41, y: 39, kind: 'smoke' }]),
-  castle: hero(4, 44, castle, [{ x: 60, y: 43, kind: 'smoke' }]),
-  farm: hero(2, 18, farm, [{ x: 23, y: 10, kind: 'steam' }]),
-  barracks: hero(3, 18, barracks),
-  mill: hero(3, 16, mill),
+  // (in motion the whole time where something burns, breathes or flies in the wind; the rest while they work)
+  hall: hero(4, 28, hall, [{ x: 52, y: 41, kind: 'smoke' }], { always: true }),
+  keep: hero(4, 34, keep, [{ x: 41, y: 39, kind: 'smoke' }], { always: true }),
+  castle: hero(4, 44, castle, [{ x: 60, y: 43, kind: 'smoke' }], { always: true }),
+  farm: hero(2, 18, farm, [{ x: 23, y: 10, kind: 'steam' }], { always: true }),
+  barracks: hero(3, 18, barracks, undefined, {}),
+  mill: hero(3, 16, mill, undefined, {}),
   // (no flame emitter: a live flame on the brazier out-sized the wagon)
-  smith: hero(3, 14, smith, [{ x: 41, y: 29, kind: 'smoke' }]),
-  stables: hero(3, 14, stables),
-  arcane: hero(3, 14, arcane),
-  aviary: hero(3, 28, aviary),
-  workshop: hero(3, 14, workshop),
-  tower: hero(2, 34, tower),
+  smith: hero(3, 14, smith, [{ x: 41, y: 29, kind: 'smoke' }], {}),
+  stables: hero(3, 14, stables, undefined, { always: true }),
+  arcane: hero(3, 14, arcane, undefined, {}),
+  aviary: hero(3, 28, aviary, undefined, { always: true }),
+  workshop: hero(3, 14, workshop, undefined, {}),
+  tower: hero(2, 34, tower, undefined, { always: true }),
 };
 

@@ -1426,10 +1426,11 @@ function hild(v: View, act: Act, i: number): Pix {
 }
 
 // ---------------------------------------------------------------------------
-// The Overmaw's Hand (`hand`): the ultimate; a pale hand on its torn wrist, a cuff of carapace, violet ichor
+// The Overmaw's Hand (`hand`): the ultimate; a graphite hand on its torn wrist, a cuff of carapace, violet ichor
 
-const BONEW_HAND = [0x55545c, 0x7c7b86, 0xa6a5b0, 0xcac9d2];
-const DEAD_HAND = [0x4a4c58, 0x6c7080, 0x9298a8, 0xb4bac8];
+// graphite flesh with the Mouth's violet in its shadows: the swarm's own hide, so only the ice nails and the ichor catch the eye
+const BONEW_HAND = [0x342e3e, 0x4c4458, 0x675c76, 0x837696];
+const DEAD_HAND = [0x28232f, 0x3b3446, 0x524860, 0x6a5e7c];
 const HAND_MATS: Mats = { f: BONEW_HAND, b: DEAD_HAND, n: ICE, q: [HOLLOW, 0x18161e, 0x24212c, 0x302c3a], e: GLOW.slice(1), t: R.team };
 const HAND_CELL = 44;
 
@@ -1457,7 +1458,7 @@ function hand(view: View, act: Act, frame: number): Pix {
   g.rect(Math.round(cx + lean - pw), top, pw * 2 + 1, 8, 'f');
   for (let y = top + 1; y <= top + 11; y++) g.set(Math.round(cx + lean + pw) - (y > top + 8 ? 1 : 0), y, 'b');
   for (let y = top + 2; y <= top + 10; y++) for (let x = cx - pw; x <= cx + pw; x++) if (hash2(x, y, 31) < 0.07) g.set(Math.round(x + lean), y, 'b');
-  const len = [10, 13, 12, 8];
+  const len = [8, 11, 10, 6];
   for (let k = 0; k < 4; k++) {
     const bx = cx + lean + (side ? (k - 1.5) * 2.2 : (k - 1.5) * 4.4);
     const fan = side ? 2 : (k - 1.5) * 1.8;

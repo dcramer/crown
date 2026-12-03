@@ -110,7 +110,8 @@ function rawArt(f: Faction, k: BuildingKey, links: number): Pix | null {
   if (f === 'crown') return empireArt(k, 'built', links >> 4, links & 15) ?? heroFor(f, k)?.draw() ?? null;
   const wild = f === 'wild' ? WILD_HERO[k] : f === 'rime' ? RIME_HERO[k] : f === 'coin' ? COIN_HERO[k] : undefined;
   if (wild) return wild.draw();
-  if (k === 'farm') return farmSprite(f, links);
+  // (the Gnash beat Power Drums, drawn per plot by heroFor)
+  if (k === 'farm' && f !== 'horn') return farmSprite(f, links);
   return heroFor(f, k, links)?.draw() ?? null;
 }
 

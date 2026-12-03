@@ -40,6 +40,8 @@ const TOOL_BLOCK = ['qqqqqq', 'qqqqqq', 'qeeeeq', 'qqqqqq', 'qqqqqQ'];
  */
 export const TENDER: FigureSpec = {
   squat: true,
+  // (from behind, the lens alone rose two pixels over his tool block: his blow never showed)
+  overhead: true,
   mats: { h: CAP, c: CAP, a: R.leather, t: CAP, l: R.leather, s: R.skin, w: R.steel, d: BRONZE, g: R.gold, q: STONE, b: LENS_BRONZE, e: AETH, o: GLOW },
   head: {
     // (a cap a row taller than a plain one, and in profile a flap down the back of the head: its top row takes the
