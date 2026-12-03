@@ -6,7 +6,7 @@
  *
  *   node tools/audit/director.mjs out/ --url http://localhost:5281 [--f crown --e coin] [--map vale] [--night] [--name tag] [--late]
  *
- * `--late` makes it a big late fight: three times the armies. `--select` selects the local army and a barracks. `--base` also shoots the local base after
+ * `--late` makes it a big late fight: three times the armies. `--seq n` adds n frames of the melee, 0.2 s apart. `--select` selects the local army and a barracks. `--base` also shoots the local base after
  * a spectated four-minute AI start. Writes `<name>-3x-{1,2,3}.png` and `<name>-1x.png`.
  */
 import { chromium } from 'playwright-core';
@@ -31,6 +31,8 @@ const f = opt('--f', 'crown'),
   e = opt('--e', 'horn'),
   map = opt('--map', 'vale'),
   seed = opt('--seed', '7');
+// `--seq n`: after the three shots, n more at 3× a fifth of a second apart (the melee frame by frame)
+const seq = Number(opt('--seq', '0'));
 const night = flag('--night'),
   late = flag('--late'),
   select = flag('--select'),
@@ -164,6 +166,16 @@ for (const t of [3.2, 3.3, 3.5]) {
   await p.screenshot({ path: `${out}/${name}-3x-${i}.png` });
   console.log(`${out}/${name}-3x-${i}.png`);
 }
+for (let j = 1; j <= seq; j++) {
+  await p.evaluate(() => {
+    game.simulate(0.2);
+    game.view.terrain.paintAll();
+    game.rig.jumpTo(__mid.x, __mid.z);
+  });
+  await p.waitForTimeout(150);
+  await p.screenshot({ path: `${out}/${name}-seq-${j}.png` });
+}
+if (seq) console.log(`${out}/${name}-seq-1..${seq}.png`);
 await p.evaluate(() => {
   game.rig.r.setScale(1);
   game.rig.zoom = 1;

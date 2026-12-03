@@ -252,7 +252,9 @@ export class GameRenderer {
           // firelight by day: a burning building warms the ground and walls round it, in steps
           // (sixteen: at eight, each step on bright snow or sand was a hard warm checker round every burning roof)
           float fireLit = clamp(floor(L4.a * 16.0 + bayer(gl_FragCoord.xy / uPx)) / 16.0, 0.0, 1.0);
-          c += c * vec3(0.9, 0.42, 0.08) * fireLit * (1.0 - uNight);
+          // (eased on bright ground: added in full, snow and sand blew out to an orange-white disc round a burning man)
+          float fireK = 1.0 - 0.7 * smoothstep(0.35, 0.9, dot(c, vec3(0.299, 0.587, 0.114)));
+          c += c * vec3(0.9, 0.42, 0.08) * fireLit * fireK * (1.0 - uNight);
           // dusk and dawn: halfway, green land blended with cold blue passed through teal; a drained,
           // rose-grey cast peaks there instead and is gone by full day and full night
           float dusk = 4.0 * uNight * (1.0 - uNight);
