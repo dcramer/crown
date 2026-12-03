@@ -114,8 +114,9 @@ export const SCENARIOS: Scenario[] = [
     seats: [null, null],
     stage: { key: 'late', seats: [0], at: 3 },
     peoples: (i, seat) => (seat === 0 ? 'rime' : ALL_FACTIONS.filter((f) => f !== 'rime')[i % 5]),
-    // (each foe twice: at five, hand.called, two games in three none, fell under its floor in one window in ten)
-    quick: { games: 10, max: 16 },
+    // (each foe four times: the Hand comes about minute 15, so at ten games hand.called was three calls or none by the
+    // seeds' luck, under its floor in one window in ten, and in seed0 100's once fights slowed to a front)
+    quick: { games: 20, max: 16 },
     home: { people: 'rime', after: 12 },
     outcome: null,
   },
