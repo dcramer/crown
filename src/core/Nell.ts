@@ -202,7 +202,10 @@ export class Nell {
     }
     if (spell === 'last') {
       this.contract.set(team, { until: g.time + 10, nell: u });
-      if (g.isVisible(u)) g.fx.floatText(u.pos.clone().setY(u.pos.y + 2), 'Last contract!', '#ffd36a');
+      if (g.isVisible(u)) {
+        g.fx.floatText(u.pos.clone().setY(u.pos.y + 2), 'Last contract!', '#ffd36a');
+        g.fx.captainCalls('last', u.id, u.pos, 10);
+      }
       return true;
     }
     return true;

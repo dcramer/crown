@@ -7,6 +7,7 @@ import type { Game } from './Game';
 import type { Building } from '../entities/Building';
 import { announce } from './announce';
 import { count, defineUsage } from './usage';
+import { TILE } from '../world/GameMap';
 
 /** Seconds a finished Wonder must stand to win (`wide`: with more than two sides); Villeins raising it at once. */
 export const WONDER = { hold: 300, wide: 480, crew: 4 };
@@ -36,6 +37,7 @@ export function wonderLaid(b: Building) {
 export function wonderStood(b: Building) {
   const g = b.game;
   of(g).set(b, g.time);
+  if (g.isVisible(b)) g.fx.wonderStands({ x: b.cx, y: b.baseY, z: b.cz }, (b.size * TILE) / 2);
   const m = wonderHold(g) / 60;
   announce(g, { x: b.cx, z: b.cz, text: `A Wonder stands. Raze it within ${m} minutes, or the Empire of Ages wins`, textFor: (t) => (g.allied(t, b.team) ? `Our Wonder stands. Hold it ${m} minutes and the war is ours` : `A Wonder stands. Raze it within ${m} minutes, or the Empire of Ages wins`), kind: 'warn', reveal: wonderHold(g), r: 8 });
 }
