@@ -5282,3 +5282,26 @@ canvas.cur-no {
   font-size: 14px;
   color: var(--dim);
 }
+
+/* ==== notices and the docked tip, off the action (src/ui/HUD.ts message, src/ui/Tips.ts) ==== */
+/* a spent notice folds away after it fades, so the ones below close up rather than leave a hole */
+.messages .msg {
+  max-height: 120px;
+}
+.messages .msg.fade {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  border-top-width: 0;
+  border-bottom-width: 0;
+  margin-bottom: -4px;
+  overflow: hidden;
+  transition: opacity 0.6s, max-height 0.3s 0.6s, padding 0.3s 0.6s, border-width 0.3s 0.6s, margin 0.3s 0.6s;
+}
+/* the tip docks in the field's bottom left corner, over the minimap's wing: the top middle is where a fight is */
+.shell-modal.tut-dock {
+  top: auto;
+  right: auto;
+  left: 14px;
+  bottom: calc(var(--wing-h) + 10px);
+}

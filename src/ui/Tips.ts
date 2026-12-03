@@ -37,7 +37,7 @@ function everyFrame(fn: (dt: number) => void) {
   return () => cancelAnimationFrame(id);
 }
 
-/** A card in the shell-dialog look, docked at the right under the top bar. */
+/** A card in the shell-dialog look, docked at the bottom left over the minimap's wing, off the field's middle. */
 function makeCard(cls: string) {
   const el = document.createElement('div');
   el.className = `modal shell-modal tut-dock ${cls}`;

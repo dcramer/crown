@@ -29,6 +29,7 @@ import { buildingGlow, castShadow } from './lighting';
 import { UnitSprite } from './unitBatch';
 import { rimeWounds } from './rimeWounds';
 import { breathe } from './idle';
+import { HAUL, haulFrames } from './haul';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -119,7 +120,8 @@ function unitFrames0(f: Faction, k: UnitKey, team = 0, variant = '') {
   const key = f + k + team + variant;
   let e = unitPix.get(key);
   if (!e) {
-    const raw = mwUnitFrames(f, k, team, variant);
+    // (a worker hauling home from the works carries its load: pixel/haul.ts)
+    const raw = variant === HAUL ? haulFrames(f, mwUnitFrames(f, k, team)!) : mwUnitFrames(f, k, team, variant);
     const mw = raw && sealed(raw);
     if (mw) {
       // (an engine or a cart doesn't breathe, and a flyer is always on the wing)

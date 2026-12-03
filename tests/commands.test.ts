@@ -22,6 +22,8 @@ test('validCommand takes every well-formed command', () => {
     { k: 'autocast', u: [1], s: 'heal', on: 1 },
     { k: 'unqueue', b: 4, i: 0 },
     { k: 'cancelBuild', b: 4 },
+    { k: 'release', b: 4 },
+    { k: 'release', b: 4, n: 1 },
     { k: 'refine', b: 4, on: 0 },
     { k: 'unpack', u: [1], tx: 3, tz: 4 },
     { k: 'surrender' },
@@ -58,12 +60,34 @@ test('validCommand refuses what would throw or mislead the sim', () => {
     { k: 'queue', b: 4, kind: 'unit', key: 'toString' }, // not an own key
     { k: 'rally', b: 4 },
     { k: 'refine', b: 4, on: true },
+    { k: 'release', b: 4, n: 0 },
+    { k: 'release', b: 4, n: 1.5 },
     { k: 'buy', p: 9, w: 'stride', x: 1 },
     { k: 'stop', u: new Array(1001).fill(1) },
     { k: 'order', u: [1], o: { type: 'gather', res: 'gold' } }, // retired: workers staff works
     { k: 'order', u: [1], o: { type: 'return' } },
   ];
   for (const c of bad) assert.equal(validCommand(c), false, JSON.stringify(c));
+});
+
+test('release with a count calls that many of a works crew out, idle beside it; without one, all of them', () => {
+  const s = scenario();
+  const works = s.buildings(0, 'mineworks')[0];
+  for (const w of s.units(0, 'worker')) if (w.order.type === 'idle') s.order(0, [w], { type: 'staff', target: works });
+  s.until(() => works.inside === 4, 30, 'the crew going in');
+  const outside = () => s.units(0, 'worker').filter((u) => !u.hidden);
+  assert.equal(outside().length, 0, 'every worker is inside');
+  s.issue(0, { k: 'release', b: works.id, n: 1 });
+  assert.equal(works.inside, 3);
+  assert.equal(outside().length, 1);
+  assert.equal(outside()[0].order.type, 'idle');
+  // a foe can't call our crew out
+  s.issue(1, { k: 'release', b: works.id, n: 1 });
+  assert.equal(works.inside, 3);
+  s.issue(0, { k: 'release', b: works.id });
+  assert.equal(works.inside, 0);
+  assert.equal(outside().length, 4);
+  s.dispose();
 });
 
 test('a side can only move its own: commands naming a foe’s units do nothing', () => {

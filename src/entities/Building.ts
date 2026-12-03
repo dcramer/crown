@@ -39,7 +39,6 @@ export class Building extends Entity {
   built = false;
   progress = 0;
   builder: Unit | null = null;
-  /** A Herald blinded this tower until this time (Lionguard.ts). */
   queue: QueueItem[] = [];
   /** A Rimeswarm Maw's larvae (-1 until it first works) and the growth toward the next (Swarm.ts). */
   larvae = -1;
@@ -174,10 +173,12 @@ export class Building extends Entity {
     this.dispose();
   }
 
-  /** Send the crew of a works (or well) back out. */
-  releaseCrew() {
+  /** Send the crew of a works (or well) back out: all of it, or `n` of it. */
+  releaseCrew(n = Infinity) {
     for (const u of this.game.players[this.team as Team]?.units ?? []) {
+      if (n <= 0) break;
       if (u.dead || u.inside !== this) continue;
+      n--;
       u.ejectFrom(this);
       u.command({ type: 'idle' });
     }

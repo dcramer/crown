@@ -31,6 +31,7 @@ import type { Art, BuildingModel, Model, RingKind } from './model';
 import { SelectMarks, type MarkKind } from './SelectMarks';
 import { PPU } from './Renderer';
 import { coinLook } from './companyLook';
+import { poseStatus } from './statusLook';
 
 export interface Look {
   readonly e: Entity;
@@ -229,9 +230,8 @@ export class Looks {
     m.sprite!.opacity = !veiled ? 1 : u.faction === 'wild' ? 0.78 : boar ? 0.65 + 0.04 * Math.sin(performance.now() / 70 + u.id * 1.7) : 0.8;
     if (!m.root.visible) return;
     if (boar && Math.random() < dt * 4) this.fx.magicMote(u.aimPoint(at), 'horn');
-    if (u.rootedUntil > g.time && Math.random() < dt * 6) this.fx.magicMote(u.pos, 'wild');
     shiftFx(g, this.fx, u, dt);
-    if ((u.frozenUntil > g.time ? 8 : u.chillUntil > g.time ? u.chill : 0) * dt > Math.random()) this.fx.magicMote(u.pos, 'rime');
+    poseStatus(g, u, m.sprite!, this.fx, dt);
     if (u.bloodrageUntil > g.time && Math.random() < dt * 8) this.fx.rageMote(u.aimPoint(at));
   }
 

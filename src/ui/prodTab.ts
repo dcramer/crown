@@ -12,7 +12,6 @@ import { setSetting, settings } from '../core/settings';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import type { Unit } from '../entities/Unit';
-import { uiScale } from './dialogs';
 import { bound, keyLabel } from './keybinds';
 import { cmdIcon, jobIcon } from './icons';
 import type { Input } from './Input';
@@ -20,8 +19,6 @@ import type { Input } from './Input';
 type Job = Building['queue'][number];
 // a row's tiles before the rest are counted
 const ROW = 12;
-// how far right the notices (top left) reach, unzoomed: a tip docked left of the top bar stays clear of them
-const NOTICES = 480;
 
 /** What a job is called, in its people's words. */
 function jobName(g: Game, b: Building, q: Job) {
@@ -32,7 +29,6 @@ function jobName(g: Game, b: Building, q: Job) {
 export class ProdTab {
   readonly el = document.createElement('div');
   private key = '';
-  private drop = 0;
 
   constructor(
     private g: Game,
@@ -48,7 +44,6 @@ export class ProdTab {
     const g = this.g;
     const p = g.players[g.localTeam];
     if (g.opts.spectate || !p) return this.show('');
-    this.clearTip();
     const making: string[] = [],
       research: string[] = [];
     let jobs = 0;
@@ -91,33 +86,6 @@ export class ProdTab {
     setSetting('prodTab', !settings.prodTab);
     this.g.sound.play('click');
     this.update();
-  }
-
-  /**
-   * A docked tip (Tips.ts) and this tab share the top right. Where the screen has room the tip docks left of the
-   * top bar, clear of the tab and of the notices; on a narrower screen it stays under the bar and the tab steps
-   * down below it (the tip had stacked over the tab and pushed it halfway down the screen).
-   */
-  private clearTip() {
-    const card = document.querySelector<HTMLElement>('.shell-modal.tut-dock');
-    const tip = card?.querySelector<HTMLElement>('.panel');
-    const bar = this.el.parentElement;
-    if (!card || !tip?.offsetParent || !bar) return this.setDrop(0);
-    const s = uiScale();
-    const b = bar.getBoundingClientRect();
-    const beside = !this.el.closest('.hud.compact') && b.left - tip.getBoundingClientRect().width - 24 * s >= NOTICES * s;
-    const right = beside ? `${Math.round((window.innerWidth - b.left + 12 * s) / s)}px` : '';
-    if (card.style.right !== right) {
-      card.style.right = right;
-      card.style.top = beside ? '8px' : '';
-    }
-    this.setDrop(beside ? 0 : Math.max(0, Math.round((tip.getBoundingClientRect().bottom - b.bottom) / s)));
-  }
-
-  private setDrop(drop: number) {
-    if (drop === this.drop) return;
-    this.drop = drop;
-    this.el.style.marginTop = drop ? `${drop + 4}px` : '';
   }
 
   private show(html: string, folded = false) {
