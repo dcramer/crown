@@ -1,8 +1,8 @@
 /**
- * How a good player plays the Lionguard (docs/AI.md, docs/factions/lionguard.md): the slow hammer.
- * A Watchtower and a Wardstone over the approach early, a halberd line with longbows behind it, pushes
- * by day and home at night (their lanterns give them away). The Lion Knight leads and breaches; a
- * Herald walks at the foe's seat; two Friars sing; at the Castle the Colossus is laid and raised.
+ * How a good player plays the Empire of Ages (docs/AI.md, docs/factions/lionguard.md; an Age of Empires homage):
+ * the Feudal Age as soon as it can, a halberd line with bows over it, a watchtower by every far works, the bell
+ * rung when the hall is overrun, Monks fetching relics and singing conversions, the Lion Knight breaching, and
+ * a Wonder raised near home at the Imperious Age.
  */
 import { NEUTRAL, RESEARCH, SPELLS, buildingDef, unitDef, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
@@ -108,7 +108,7 @@ export class LionPlan extends Plan {
     hall.enqueue('research', 'feudal');
   }
 
-  /** A Wonder near home once the Imperious Age stands and the treasury can pay for it, with six Villeins on it. */
+  /** A Wonder near home once the Imperious Age stands and the treasury can pay for it, with four Villeins on it (the most a Wonder takes). */
   private wonder() {
     const p = this.p,
       g = this.g;
@@ -121,7 +121,7 @@ export class LionPlan extends Plan {
     const at = site ? [site.tx, site.tz] : this.core.findSpot('wonder', hall.cx, hall.cz, 6, 20);
     if (!at) return;
     const crew = p.units.filter((u) => !u.dead && u.isWorker && u.order.type === 'build' && u.order.key === 'wonder').length;
-    for (const u of p.units.filter((u) => !u.dead && u.isWorker && !u.hidden && u.order.type !== 'build').slice(0, Math.max(0, 6 - crew))) u.command({ type: 'build', key: 'wonder', tx: at[0], tz: at[1] });
+    for (const u of p.units.filter((u) => !u.dead && u.isWorker && !u.hidden && u.order.type !== 'build').slice(0, Math.max(0, 4 - crew))) u.command({ type: 'build', key: 'wonder', tx: at[0], tz: at[1] });
   }
 
   /** Foes at the Town Sentry and nobody to meet them: ring the bell; the all-clear once they've gone. */
