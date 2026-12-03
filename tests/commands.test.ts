@@ -83,7 +83,7 @@ test('anything validCommand passes applies without throwing (fuzzed)', () => {
   const ids = s.game.entities.map((e) => e.id);
   const pick = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)];
   const val = () => pick<unknown>([pick(ids), pick(ids), 0, -1, 99999, r() * 500, 'x', undefined, null, NaN]);
-  const kinds = ['order', 'move', 'stop', 'explode', 'rally', 'queue', 'autocast', 'unqueue', 'cancelBuild', 'release', 'refine', 'pack', 'skill', 'callin', 'unpack', 'callHand', 'slap', 'surrender', 'buy', 'pester', 'ping'];
+  const kinds = ['order', 'move', 'stop', 'explode', 'rally', 'queue', 'autocast', 'unqueue', 'cancelBuild', 'release', 'refine', 'pack', 'skill', 'callin', 'unpack', 'callHand', 'slap', 'surrender', 'buy', 'pester', 'ping', 'retreat', 'contract', 'barrage', 'hold'];
   const orders = ['idle', 'move', 'attackMove', 'patrol', 'standGround', 'attack', 'attackGround', 'gather', 'return', 'build', 'repair', 'cast', 'board', 'unload', 'staff', 'mend', 'follow'];
   let applied = 0;
   for (let i = 0; i < 4000; i++) {
@@ -93,6 +93,7 @@ test('anything validCommand passes applies without throwing (fuzzed)', () => {
     c.key = pick(['melee', 'worker', 'keep', 'melee1', 'farm', 'castle']);
     c.s = pick(['heal', 'fireball', 'tactics', 3]);
     c.on = pick([0, 1]);
+    c.c = pick(['siege', 'riders', 'lairbreaker', 'x']);
     c.i = pick([0, 1, 7]);
     c.p = pick(ids);
     c.w = pick(['stride', 'farsight']);

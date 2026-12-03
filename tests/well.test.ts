@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { BUILD_MENU, REFINE, UNITS, buildingDef, unitDef } from '../src/core/defs';
-import { WARD } from '../src/core/Lionguard';
+import { BUILD_MENU, REFINE, RESEARCH, UNITS, buildingDef, unitDef } from '../src/core/defs';
+import { CLAWS, WARD } from '../src/core/Lionguard';
+import { TILE } from '../src/world/GameMap';
 import { ASSIST } from '../src/core/Assist';
+import { MARK2 } from '../src/core/Well';
 
 test('a Mass Exactor yields by itself: no crew to staff it', () => {
   const s = scenario({ sides: ['well', 'crown'] });
@@ -167,5 +169,47 @@ test('an Ingeneer assisting another raises the site it raises', () => {
   s.step(2);
   const one = site().progress - mid;
   assert.ok(both > one * 1.5, `two hands raised ${both.toFixed(3)} in 2 s, one ${one.toFixed(3)}`);
+  s.dispose();
+});
+
+test('a Mark II Exactor pays half again and drains its vein as fast: the vein holds no more', () => {
+  const s = scenario({ sides: ['well', 'crown'] });
+  const p = s.player(0);
+  p.gold = 20000;
+  p.oil = 5000;
+  const works = s.buildings(0, 'mineworks')[0];
+  const pace = buildingDef('well', 'mineworks').yields!.gold!;
+  const drain = () => {
+    const before = works.gold;
+    s.step(10);
+    return (before - works.gold) / 10;
+  };
+  assert.ok(Math.abs(drain() - pace) < 0.5, 'an Exactor drains its vein as fast as it pays');
+  assert.equal(s.issue(0, { k: 'queue', b: works.id, kind: 'research', key: 'exactor2' }), 'Requirements not met');
+  const h = s.home(0);
+  const c = s.site(0, 'keep', h.x - 10, h.z - 10);
+  s.building('keep', 0, c.tx, c.tz);
+  assert.equal(s.issue(0, { k: 'queue', b: works.id, kind: 'research', key: 'exactor2' }), null);
+  s.step(RESEARCH.exactor2.time + 2);
+  assert.ok(works.mark2, 'the Exactor is Mark II');
+  assert.ok(!p.researched.has('exactor2'), 'Mark II is the one Exactor’s, not the side’s');
+  assert.ok(Math.abs(drain() - pace * MARK2.yield) < 0.5, 'a Mark II drains at its own pace');
+  assert.notEqual(s.issue(0, { k: 'queue', b: works.id, kind: 'research', key: 'exactor2' }), null, 'it went to Mark II twice');
+  s.dispose();
+});
+
+test('the Colossus’s tractor claws crush one light foe every few seconds, and never a heavy one', () => {
+  const s = scenario({ sides: ['well', 'crown'] });
+  const h = s.home(0);
+  const x = h.x + 20 * TILE,
+    z = h.z;
+  const c = s.spawn('colossus', 0, x, z);
+  const heavy = s.spawn('golem', 1, x + 2 * TILE, z);
+  assert.ok(heavy.hp >= CLAWS.hp);
+  const light = [s.spawn('melee', 1, x, z + 2.5 * TILE), s.spawn('melee', 1, x, z - 2.5 * TILE)];
+  s.step(0.3);
+  assert.equal(light.filter((u) => u.dead).length, 1, 'the claws took one light foe at once');
+  assert.ok(!heavy.dead && heavy.hp > heavy.maxHp - 60, 'the claws lifted the golem');
+  assert.ok(!c.dead);
   s.dispose();
 });

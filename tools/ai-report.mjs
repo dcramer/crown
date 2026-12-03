@@ -79,7 +79,7 @@ await Promise.all(
         const who = r.sides.map((s, t) => `${s.faction}${sc.seats[t] ? `(${sc.seats[t]})` : ''}`).join(' v ');
         const side = (t) => {
           const x = r.sides[t].idle;
-          return `${r.sides[t].faction} W${x.workers} S${x.soldiers}/hold${x.held} >20s${Math.round(x.idleLong * 100)}% 1st${r1(x.firstSoldier)} contact${r1(x.events.contact)} champ${r1(x.events.champion)} ult${r1(x.events.ultimate)} gold${x.goldLate} cap${Math.round(x.capped * 100)}%`;
+          return `${r.sides[t].faction} W${x.workers} S${x.soldiers}/hold${x.held} >20s${Math.round(x.idleLong * 100)}% 1st${r1(x.firstSoldier)} contact${r1(x.events.contact)} champ${r1(x.events.champion)} ult${r1(x.events.ultimate)} gold${x.goldLate} aether${x.aetherLate ?? '-'} cap${Math.round(x.capped * 100)}%`;
         };
         const end = r.winner ? `${r.sides.filter((s) => s.won).map((s) => s.faction).join('+')} won ${r1(r.minutes)}m` : `time limit ${r1(r.minutes)}m`;
         process.stdout.write(`${problems.length ? 'FAIL' : 'ok  '} ${name.padEnd(6)} #${i} seed ${r.seed} · ${who} · ${end} · ${ai.map(side).join(' · ')}${problems.length ? ` · ${problems.join('; ')}` : ''}\n`);

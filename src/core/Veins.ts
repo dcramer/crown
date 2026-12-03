@@ -53,7 +53,8 @@ export function drawGold(g: Game, b: Building, rate: number, step: number): numb
   if (s.gold <= 0) return 0;
   const base = BUILDINGS.mineworks,
     n = Math.min(s.inside, base.crew ?? 0);
-  const pace = (base.yields?.gold ?? 0) + (base.crewYield?.gold ?? 0) * n;
+  // (and one that pays more, the Council's crewless Exactor, drains as fast as it pays: the same vein total)
+  const pace = Math.max(rate, (base.yields?.gold ?? 0) + (base.crewYield?.gold ?? 0) * n);
   const before = s.gold;
   const take = Math.min(pace * step, before);
   s.gold = before - take;

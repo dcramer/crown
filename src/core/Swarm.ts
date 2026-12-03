@@ -77,7 +77,8 @@ export class Swarm {
       if (it.kind === 'unit') {
         if (!it.started) {
           if (b.larvae < 1) continue;
-          if (p.foodUsed + unitDef(p.faction, it.key as UnitKey).food > p.foodCap) {
+          const d = unitDef(p.faction, it.key as UnitKey);
+          if (p.foodUsed + d.food * (d.hatch ?? 1) > p.foodCap) {
             g.warnFood(p.team);
             continue;
           }
