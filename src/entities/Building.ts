@@ -337,7 +337,9 @@ export class Building extends Entity {
     if (!it) return;
     const p = this.game.players[this.team as Team];
     if (it.kind === 'unit' && !it.started) {
-      const food = unitDef(p.faction, it.key as UnitKey).food;
+      const d = unitDef(p.faction, it.key as UnitKey);
+      // (a squad's men all eat: Company.ts)
+      const food = d.food * (d.squad ?? 1);
       if (p.foodUsed + food > p.foodCap) {
         this.game.warnFood(p.team);
         return;

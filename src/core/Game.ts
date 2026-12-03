@@ -329,7 +329,8 @@ export class Game {
       const s = m.starts[i];
       const hall = this.spawnBuilding('hall', p.team, p.faction, s.tx, s.tz, true);
       const ws: Unit[] = [];
-      for (let k = 0; k < 4; k++) {
+      // (the Company of Zeroes start with a squad of Pikeneers)
+      for (let k = 0; k < (unitDef(p.faction, 'worker').squad ?? 4); k++) {
         const spot = this.freeTileNear(hall, 'land', new Vec3(N, 0, N));
         if (spot) ws.push(this.spawnUnit('worker', p.team, p.faction, spot.x + srange(-0.3, 0.3), spot.z + srange(-0.3, 0.3)));
       }
@@ -337,8 +338,11 @@ export class Game {
       const vein = this.entities
         .filter((e): e is Building => e instanceof Building && e.key === 'goldmine' && !e.dead)
         .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
-      if (vein && vein.distTo(hall.cx, hall.cz) < 40) {
-        const works = this.startConstruction('mineworks', p.team, vein.tx, vein.tz);
+      const home = vein && vein.distTo(hall.cx, hall.cz) < 40 ? vein : null;
+      // (they stake the home vein instead: Company.ts)
+      if (p.faction === 'coin') this.companies.company.setup(p, ws, home);
+      else if (home) {
+        const works = this.startConstruction('mineworks', p.team, home.tx, home.tz);
         works.progress = 1;
         works.finish();
         works.hp = works.maxHp;
@@ -442,6 +446,10 @@ export class Game {
         g += drawGold(this, b, bg, step);
       }
       g += tax;
+      // the Company of Zeroes are paid by their stakes that link home (Company.ts)
+      const st = this.companies.company.income(p.team, step);
+      g += st.gold;
+      a += st.oil;
       // the Rimebound draw a trickle of aether from the sky thinning over their rime
       a += this.rime.trickle(p.team);
       g *= p.harvestBonus;
@@ -805,6 +813,7 @@ export class Game {
 
   onBuildingComplete(b: Building) {
     powerChanged(this, b);
+    this.companies.company.built(b);
     if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall') {
       const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
@@ -1056,6 +1065,7 @@ export class Game {
     int(simRngState());
     int(this.rime.hash());
     int(this.swarm.hash());
+    int(this.companies.company.hash());
     for (const p of this.players) {
       num(p.gold);
       num(p.oil);

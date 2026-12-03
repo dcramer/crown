@@ -38,7 +38,8 @@ export interface Scenario {
   outcome: ((r: GameResult, ai: number[]) => string | null) | null;
 }
 
-const BOT_PEOPLES: Faction[] = ['crown', 'horn', 'coin'];
+// (not the Company of Zeroes: they stake veins rather than raise works, which the bots don't know)
+const BOT_PEOPLES: Faction[] = ['crown', 'horn'];
 const notBeaten = (r: GameResult, ai: number[]) => (ai.some((t) => r.sides[t].defeated !== null) ? 'an AI was beaten' : null);
 
 export const SCENARIOS: Scenario[] = [

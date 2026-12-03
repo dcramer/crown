@@ -12,7 +12,8 @@ import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc } from '../core/defs';
-import { CALLIN, RANKS } from '../core/Companies';
+import { RANKS } from '../core/Companies';
+import { CONTRACTS, CONTRACT_KEYS } from '../core/Company';
 import { BELL } from '../core/Lionguard';
 import { SWARM } from '../core/Swarm';
 import { ITEMS } from '../core/items';
@@ -476,10 +477,19 @@ export class HUD {
           run: () => this.queue(b, 'upgrade', uk),
         };
       }
-      // a Free Company's Counting House calls in the Second Bridge Company
-      if (b.key === 'castle' && b.faction === 'coin') {
-        const err = g.companies.callinError(p.team);
-        out[6] = { icon: glyph('callin'), title: 'Call in the Second Bridge Company', key: 'C', cost: { gold: CALLIN.cost, oil: 0 }, desc: 'Eight Silver-rank sellswords and two arbalests march on from the road nearest the spot you pick, thirty seconds later. Every side hears the drums. Once every six minutes.', enabled: !err, reason: err ?? undefined, run: () => this.input.setMode({ kind: 'callin' }) };
+      // the Company of Zeroes: a Contract signed at the Fortified Camp, and its call-in from any HQ (Company.ts)
+      if (b.faction === 'coin' && b.def.seat && b.built) {
+        const co = g.companies.company,
+          signed = co.contract[p.team];
+        if (signed) {
+          const C = CONTRACTS[signed],
+            err = co.callError(p.team);
+          out[6] = { icon: glyph('callin'), title: C.callin, key: 'C', desc: `${C.desc} ${C.renown} Renown (you hold ${Math.floor(co.renown[p.team])}); once every ${C.every} s.`, enabled: !err, reason: err ?? undefined, run: () => this.input.setMode({ kind: 'callin' }) };
+        } else if (b.key !== 'hall')
+          CONTRACT_KEYS.forEach((k, j) => {
+            const C = CONTRACTS[k];
+            out[3 + j] = { icon: glyph('skill'), title: `Sign the ${C.name}`, key: ['1', '2', '3'][j], desc: `One Contract a game. Its call-in: ${C.callin.toLowerCase()}. ${C.desc} ${C.renown} Renown, earned by kills.`, enabled: true, run: () => g.issue({ k: 'contract', c: k }) };
+          });
       }
       // a Free Company's camp packs into a wagon and moves on
       if (!out[7] && b.faction === 'coin' && !g.companies.packError(b)) out[7] = { icon: glyph('pack'), title: 'Pack Up', key: 'K', enabled: true, desc: 'Packs into a camp wagon in five seconds. Its work waits until it is set up again.', run: () => g.issue({ k: 'pack', b: b.id }) };
@@ -550,8 +560,9 @@ export class HUD {
     if (!out[5] && units.every((u) => u.faction === 'rime' && u.domain === 'land')) out[5] = { icon: glyph('slap'), title: 'Slap', key: 'L', enabled: units.some((u) => g.rime.slapReady(u)), reason: 'Still smarting', desc: 'Half again as fast for five seconds, for a twentieth of its health. Each can be slapped once every twenty seconds.', run: () => g.issue({ k: 'slap', u: units.map((u) => u.id) }) };
     const camp = units.length === 1 ? g.companies.cargo(units[0]) : null;
     if (camp) out[6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
-    // a Free Company's camp hands scatter caltrops (their build buttons keep the spell slots)
-    if (!out[5] && workers.some((w) => w.spellList().includes('caltrops'))) out[5] = { icon: glyph('caltrops'), title: SPELL_NAMES.caltrops, key: hotkeyFor(SPELL_NAMES.caltrops, out), cost: { gold: 100, oil: 0 }, desc: SPELL_DESC.caltrops, enabled: true, run: () => this.input.setMode({ kind: 'cast', spell: 'caltrops' }) };
+    // the Company of Zeroes fall back home: quicker, half of every blow, and they refill there (Company.ts)
+    const runners = units.filter((u) => u.faction === 'coin' && u.domain === 'land' && u.key !== 'camp');
+    if (!out[5] && runners.length && runners.length === units.length) out[5] = { icon: glyph('return'), title: 'Retreat', key: 'Z', enabled: true, desc: 'The whole squad runs home at four tenths more pace, taking half of every blow on the way, and buys back its lost men there.', run: () => g.issue({ k: 'retreat', u: runners.map((u) => u.id) }) };
     const caster = units.find((u) => !u.isWorker && u.spellList().length > 0);
     if (caster) {
       caster.spellList().forEach((sk, i) => {

@@ -15,8 +15,8 @@
  *    the conduit and a Tender raises it again (with Ashlar calling the storm and a wrought being mended);
  *    then Ashlar falls, shatters and puts the whole grid out for 90 s; a Drawer fills at the ley stones and
  *    the pools the storm leaves and carries the aether home. Played once as each side.
- *    And a Free Companies skirmish (bounty, shares, a camp packed up and set up again, caltrops, a priced
- *    foe), played once as each side.
+ *    And a Company of Zeroes skirmish (squads, a stake planted, bounty and chevrons, Retreat, a camp packed up
+ *    and set up again, a Siege Contract's barrage, a Ribald Gun pinning, a priced foe), played once as each side.
  *    And veins running dry (src/determinismVeins.ts), played once as each side.
  *    And the Rimebound at home (rime spread, chill and Frozen, a whiteout, Long Winter), likewise as each side.
  * 2. **AI vs AI.** The single-player AI on both sides, twice on one seed and for twice as long: the AI
@@ -214,12 +214,14 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
   const hom0 = await play(host, online, fight, driveHomages, false, say('map homages: as side 0'), stageHomages);
   const hom1 = await play(host, { ...online, localTeam: 1 }, fight, driveHomages, false, say('map homages: as side 1'), stageHomages);
   // 1d: the Free Companies: a company fights Lionguard soldiers for bounty and shares, while the camp's
-  // hall packs into a wagon and sets up again further off, a camp hand scatters caltrops, a tallyman
-  // prices a foe, Captain Nell levels and picks skills, and the Second Bridge Company is called in
+  // hall packs into a wagon and sets up again further off, a squad stakes a vein and another retreats, a tallyman
+  // prices a foe, Captain Nell levels and picks skills, and a Siege Contract's barrage is called in
   const company: GameOptions = { ...online, faction: 'coin', enemyFaction: 'crown' };
   const muster = (g: Game) => {
     const h = g.players[0].buildings[0];
-    for (let i = 0; i < 10; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 0, 'coin', h.cx + 12 + (i % 5) * 1.5, h.cz + Math.floor(i / 5) * 1.5);
+    // (squads: each man brings his mates, Company.ts)
+    for (let i = 0; i < 4; i++) g.companies.company.muster(g.spawnUnit((['melee', 'ranged', 'ribald', 'melee'] as const)[i], 0, 'coin', h.cx + 12 + i * 2, h.cz), null);
+    g.companies.company.renown[0] = 1000;
     g.spawnUnit('caster', 0, 'coin', h.cx + 10, h.cz + 4).mana = 200;
     for (let i = 0; i < 8; i++) g.spawnUnit(i % 2 ? 'melee' : 'ranged', 1, 'crown', h.cx + 26 + (i % 4) * 1.5, h.cz + Math.floor(i / 4) * 1.5);
     // Captain Nell rides with them, carrying Old Colours; a Counting House stands to call in the Second Bridge Company
@@ -238,7 +240,10 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     const tally = p.units.find((u) => !u.dead && u.key === 'caster');
     if (g.frameNo === 30 && foe) g.apply(0, moveCmd(soldiers, foe.pos.x, foe.pos.z, 'attackMove'));
     if (g.frameNo === 40 && tally && foe) g.apply(0, orderCmd([tally], { type: 'cast', spell: 'appraise', target: foe }));
-    if (g.frameNo === 50 && worker && foe) g.apply(0, orderCmd([worker], { type: 'cast', spell: 'caltrops', x: foe.pos.x, z: foe.pos.z }));
+    if (g.frameNo === 20) g.apply(0, { k: 'contract', c: 'siege' });
+    if (g.frameNo === 50 && soldiers[0]) g.apply(0, { k: 'retreat', u: [soldiers[0].id] });
+    const vein = g.entities.find((e) => e instanceof Building && e.key === 'goldmine' && !e.dead && e.gold > 0 && !g.companies.company.stakeOn(e));
+    if (g.frameNo === 55 && worker && vein) g.apply(0, orderCmd([worker], { type: 'move', x: vein.pos.x + 4, z: vein.pos.z }));
     if (g.frameNo === 60 && hall) g.apply(0, { k: 'pack', b: hall.id });
     if (g.frameNo === 70 && foe) g.apply(0, { k: 'callin', x: foe.pos.x, z: foe.pos.z });
     const offer = g.companies.nell.offer(0);

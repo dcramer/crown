@@ -1,6 +1,6 @@
 /**
  * The Free Companies' small pieces of art: rank pips over a soldier who has earned shares, and the
- * caltrops a camp hand scatters. Their figures are in companiesUnits.ts.
+ * Company of Zeroes' stake flags. Their figures are in companiesUnits.ts.
  */
 import * as THREE from 'three';
 import { Pix } from './Pix';
@@ -58,28 +58,32 @@ export function rankPips(rank: number, height: number): THREE.Object3D {
   return m;
 }
 
-let calTex: THREE.Texture | null = null;
-/** A 3×3-tile patch of scattered iron spikes, flat on the ground. */
-export function caltropsMesh(): THREE.Object3D {
-  if (!calTex) {
-    const S = 48;
-    const p = new Pix(S, S);
-    let s = 7;
-    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < 70; i++) {
-      const x = 2 + Math.floor(rnd() * (S - 4)),
-        y = 2 + Math.floor(rnd() * (S - 4));
-      p.set(x, y, 0x8a8a90);
-      p.set(x - 1, y, 0x4a4a50);
-      p.set(x + 1, y, 0x2a2a30);
-      p.set(x, y + 1, 0x1a1a1e);
-    }
-    calTex = new THREE.CanvasTexture(p.toCanvas());
-    calTex.magFilter = calTex.minFilter = THREE.NearestFilter;
-    calTex.colorSpace = THREE.SRGBColorSpace;
+const flagTex = new Map<string, THREE.Texture>();
+/**
+ * A stake (Company.ts): a pole and a pennant in its side's colour, dimmed while it doesn't link home.
+ * A stand-in until the stake art is drawn (docs/factions/ART-TODO.md).
+ */
+export function stakeFlag(css: string, linked: boolean): THREE.Object3D {
+  const id = css + linked;
+  let tex = flagTex.get(id);
+  if (!tex) {
+    const p = new Pix(9, 16);
+    const c = parseInt(css.slice(1), 16);
+    const cloth = linked ? c : ((c >> 1) & 0x7f7f7f) + 0x202020;
+    p.rect(1, 0, 1, 16, 0x4a3420);
+    p.rect(2, 1, 6, 4, cloth);
+    p.rect(2, 5, 4, 1, cloth);
+    p.set(2, 1, 0xe8b45a);
+    p.outline(0x171717);
+    tex = new THREE.CanvasTexture(p.toCanvas());
+    tex.magFilter = tex.minFilter = THREE.NearestFilter;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    flagTex.set(id, tex);
   }
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: calTex, transparent: true, depthWrite: false }));
-  m.renderOrder = 1;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  m.scale.set(9 / PPU, 16 / PPU, 1);
+  m.position.y = 8 / PPU;
+  m.renderOrder = 5;
   return m;
 }
 

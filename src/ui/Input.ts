@@ -263,7 +263,8 @@ export class Input {
 
   setSelection(list: Entity[]) {
     for (const e of this.game.selection) e.setSelected(false);
-    this.game.selection = list.slice(0, MAX_SEL);
+    // (a Company of Zeroes squad is one selection: Company.ts)
+    this.game.selection = this.game.companies.company.expand(list).slice(0, MAX_SEL);
     for (const e of this.game.selection) e.setSelected(true);
     this.activeType = null;
     this.mode = null;
