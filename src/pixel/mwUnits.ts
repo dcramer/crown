@@ -14,7 +14,8 @@ import { isTeam } from './weather';
 import { monsterFrame, rowanMound, woodFrame, BEAR_CELL, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
 import { COIN_DOLLS } from './companiesUnits';
-import { campWagonFrames, powderCartFrames } from './companiesSiege';
+import { powderCartFrames } from './companiesSiege';
+import { campWagonFrames } from './campWagon';
 import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } from './wildUnits';
 import { whispFrames } from './whisp';
 import { elmsUnitFrames } from './elms/units';
@@ -699,7 +700,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   // the Gnash's haulers (gnashUnits.ts): the Hogvester's crystal sledge, and the Yurt folded on a yak cart
   if (k === 'hogvester') return outlined(hogvesterFrames(team), team);
   if (k === 'camp' && f === 'horn') return outlined(yakFrames(team), team);
-  if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team)), team);
+  if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team), team), team);
   if (k === 'pedlar') return pedlarFrames();
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
   if (k === 'troll' || k === 'warg') {
