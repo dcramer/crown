@@ -71,6 +71,11 @@ export interface GameOptions {
   /** Map features switched off, by id (`MapInfo.features`): the balance tools' A/B of a feature. */
   featuresOff?: string[];
   /**
+   * A duel's two seats take each other's halls: the balance tools' seat check. The map is a half turn of itself, so
+   * a seat's edge that follows its hall is a rule tied to a compass direction (`tools/balance.mjs --swap`).
+   */
+  swapHalls?: boolean;
+  /**
    * Alliances: an alliance id per side, in side order ([0, 0, 1, 1] is two against two). Allies never fight,
    * share sight, take villages together and win together. Absent, every side stands alone.
    */
@@ -252,6 +257,7 @@ export class Game {
     this.weather = new Weather(this);
     const sides = opts.sides ?? [opts.faction, opts.enemyFaction];
     this.map = new GameMap(TERRAIN_SEED, sides.length, opts.layout ?? this.seed, opts.map, opts.featuresOff);
+    if (opts.swapHalls && sides.length === 2) this.map.starts.reverse();
     this.fog = new FogOfWar(this.map.sightLevel);
     this.sight = opts.replay ? new FogOfWar(this.map.sightLevel) : this.fog;
     if (!opts.headless && !Game.dress) throw new Error('a drawn game needs its view: call dressGames() (render/GameView.ts) first');
@@ -321,12 +327,21 @@ export class Game {
     for (const s of m.stones) this.spawnBuilding('watchstone', NEUTRAL, 'neutral', s.tx, s.tz, true);
     for (const r of m.rocks) this.spawnBuilding('rocks', NEUTRAL, 'neutral', r.tx, r.tz, true);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
-    // rich far veins (the map is mirrored, so both sides face the same guards)
+    // rich far veins. Each stands turned with its site's bearing from the middle, so every turned copy of a site
+    // (a duel's half-turn, the Ring's and the Hearthmouth's) has its guards alike: at fixed angles, each seat met
+    // its packs from a different side
     const far = (tx: number, tz: number) => Math.min(...m.starts.map((s) => dhypot(s.tx + 2 - tx, s.tz + 2 - tz)));
+    const guard = (k: 'troll' | 'warg', cx: number, cz: number, dx: number, dz: number) => {
+      const mid = (N * TILE) / 2,
+        b = datan2(cz - mid, cx - mid) - Math.PI / 2,
+        c = dcos(b),
+        s = dsin(b);
+      this.spawnUnit(k, NEUTRAL, 'neutral', cx + dx * c - dz * s, cz + dx * s + dz * c);
+    };
     const pack = (cx: number, cz: number, kinds: ('troll' | 'warg')[]) =>
       kinds.forEach((k, i) => {
         const a = (i / kinds.length) * Math.PI * 2 + 0.4;
-        this.spawnUnit(k, NEUTRAL, 'neutral', cx + dcos(a) * 4, cz + dsin(a) * 4);
+        guard(k, cx, cz, dcos(a) * 4, dsin(a) * 4);
       });
     for (const v of m.villages) {
       const d = far(v.tx + 1.5, v.tz + 1.5);
@@ -341,7 +356,7 @@ export class Game {
       const lair = this.spawnBuilding('lair', NEUTRAL, 'neutral', l.tx, l.tz, true);
       (['troll', 'troll', 'warg', 'warg', 'warg'] as const).forEach((k, i) => {
         const a = (i / 5) * Math.PI * 2;
-        this.spawnUnit(k, NEUTRAL, 'neutral', lair.cx + dcos(a) * 5, lair.cz + dsin(a) * 5 + 2);
+        guard(k, lair.cx, lair.cz, dcos(a) * 5, dsin(a) * 5 + 2);
       });
     }
     this.players.forEach((p, i) => {

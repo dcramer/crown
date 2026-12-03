@@ -4,7 +4,7 @@ import type { Game } from '../core/Game';
 import { Entity, newAnim, type Anim } from './Entity';
 import type { PathPoint } from '../world/Pathfinder';
 import type { Domain, FlowField } from '../world/FlowField';
-import { N, TILE, tc, toTile } from '../world/GameMap';
+import { N, TILE, awayFromMiddle, tc, toTile } from '../world/GameMap';
 import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
@@ -499,7 +499,8 @@ export class Unit extends Entity {
     if (this.isWorker && this.order.type === 'idle' && this.team !== NEUTRAL) {
       const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && isSeat(b.key)).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
       if (home && home.distTo(this.pos.x, this.pos.z) > 4) {
-        this.command({ type: 'move', x: home.cx, z: home.cz + home.size });
+        const at = awayFromMiddle(home.cx, home.cz, home.size);
+        this.command({ type: 'move', x: at.x, z: at.z });
         return;
       }
     }

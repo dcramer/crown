@@ -43,6 +43,8 @@ export interface GameSpec {
   map?: MapId;
   /** Map features switched off, by id (`MapInfo.features`): a feature's A/B. */
   off?: string[];
+  /** A duel's seats on each other's halls (GameOptions.swapHalls): the seat check. */
+  swap?: boolean;
   maxMin: number;
   idle?: boolean;
   /** With `idle`: a line every 30 s per side on what it holds and what its AI is doing. */
@@ -125,8 +127,8 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
   // module still replay; anything bigger seats an AI per side in side order
   const duel = sides.length === 2 && !spec.alliances && !spec.bots;
   const opts: GameOptions = duel
-    ? { faction: sides[0], enemyFaction: sides[1], difficulty: ds[1], difficulty0: ds[0], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map, featuresOff: spec.off }
-    : { faction: sides[0], enemyFaction: sides[1], sides, ai: ds.map((d, i) => (spec.bots?.[i] ? null : d)), bots: spec.bots, alliances: spec.alliances, difficulty: ds[1], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map, featuresOff: spec.off };
+    ? { faction: sides[0], enemyFaction: sides[1], difficulty: ds[1], difficulty0: ds[0], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map, featuresOff: spec.off, swapHalls: spec.swap }
+    : { faction: sides[0], enemyFaction: sides[1], sides, ai: ds.map((d, i) => (spec.bots?.[i] ? null : d)), bots: spec.bots, alliances: spec.alliances, difficulty: ds[1], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map, featuresOff: spec.off, swapHalls: spec.swap };
   const game = new Game(host, opts);
   const trained: Record<string, number>[] = game.players.map(() => ({}));
   game.onUnitTrained = (t, k) => (trained[t][k] = (trained[t][k] ?? 0) + 1);

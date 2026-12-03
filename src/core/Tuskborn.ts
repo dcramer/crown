@@ -10,7 +10,7 @@ import type { Entity } from '../entities/Entity';
 import type { Building } from '../entities/Building';
 import type { Game } from './Game';
 import { wrought } from './Well';
-import { N, TILE } from '../world/GameMap';
+import { N, TILE, awayFromMiddle } from '../world/GameMap';
 import { srand } from './rng';
 import { dcos, dhypot, dsin } from './dmath';
 
@@ -213,6 +213,8 @@ export function routCheck(v: Unit, from: Entity) {
   const home = g.players[v.team as Team].buildings.filter((b) => !b.dead && b.built && b.def.seat).sort((a, b) => a.distTo(v.pos.x, v.pos.z) - b.distTo(v.pos.x, v.pos.z))[0];
   const d = dhypot(v.pos.x - from.pos.x, v.pos.z - from.pos.z) || 1;
   const lim = N * TILE - 4;
-  v.command({ type: 'move', x: home ? home.cx : Math.min(lim, Math.max(4, v.pos.x + ((v.pos.x - from.pos.x) / d) * 16)), z: home ? home.cz + home.size * TILE : Math.min(lim, Math.max(4, v.pos.z + ((v.pos.z - from.pos.z) / d) * 16)) });
+  // behind the hall (a fixed "+z of it" ran one seat's routed toward the fight)
+  const at = home ? awayFromMiddle(home.cx, home.cz, home.size * TILE) : { x: Math.min(lim, Math.max(4, v.pos.x + ((v.pos.x - from.pos.x) / d) * 16)), z: Math.min(lim, Math.max(4, v.pos.z + ((v.pos.z - from.pos.z) / d) * 16)) };
+  v.command({ type: 'move', x: at.x, z: at.z });
   v.routUntil = g.time + ROUT.flee;
 }

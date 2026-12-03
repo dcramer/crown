@@ -22,6 +22,7 @@ Every tool below runs the sim in Node from the current source (`tools/fastsim/`)
 - **The neutral pool:** `--neutral` plays the Vale (and the Tourney once built) with every homage feature off: the evidence a people's numbers are tuned from.
 - **Peoples on a map:** under each grid, each people's share of wins against all the others, pooled (mirrors skipped), against the 42–58% band: ✓ when its 80% interval is inside, ✗ when its 95% interval is outside.
 - **A feature's A/B:** `--maps winter:-stones` (any number of `-id`s, from `MapInfo.features` in `src/world/maps.ts`) plays the map with the feature off beside the map as made, on the same seeds and pairings, and prints each people's share on less off with a 95% interval: `moved` when the interval excludes zero, `OUT OF BAND` when either side leaves 42–58%. The Cinderwaste's vents (`waste:-vents`) are the first feature with an id.
+- **Halls:** on every one-against-one map, each people also plays itself 16 times (`--hall-games N`, `--no-hall-check`; not in the gate): every seed twice, once as drawn and once with the seats on each other's halls (`GameOptions.swapHalls`). The map is a half turn of itself, so neither hall should win more. A hall that does is a rule tied to a compass direction: a fixed "+z of the hall", a scan from the north-west. A seat that wins on both halls is a rule tied to seat order. Each is OFF when its 95% interval leaves a half. mapcheck can't see either: the land is fair and the rules aren't. `node tools/balance.mjs --fa x,x --swap` plays one people's swapped mirror by hand, with the seat line in its summary.
 - **Mixed teams:** `--maps moot:mixed` (any two-sided team map) plays each of the 15 pairs of peoples as allies against a field that is every pair in turn, mirrors included, the same order for every pair. A cell is the pair's wins against the field, judged against 60/40.
 - **Income:** per people, gold plus aether a minute over 0–5, 5–10 and 10–20 real minutes (every rise in the treasury: mining, tax, bounty, anything), with the spread across peoples (the faction target is 10%). Reported, not gated.
 - **Games:** batches of 8, both seat orders. A pairing stops once its 80% Wilson interval is inside the 62/38 line (from 24 games), or once its 95% interval is past it (from 16), and otherwise at 48. `--games N` fixes the count instead.
@@ -68,6 +69,7 @@ After an intended change, `--gate --update-baseline` rewrites the baseline: ever
   - The gate keeps its 30-game-minute games, which it judges on points.
   - The notes below written before 2026-12-01 judged lengths in game minutes against the window, so their "games run long" findings were judged in the wrong unit: 33–39 game minutes is 24–28 real, inside the window.
 - **Seats:** seat win rates are pooled over every pairing on a map; OFF means a seat's 95% interval excludes its fair share.
+  - Every pairing on a map plays the same seeds, so one window's draws (who the pedlar visits first, where the sheep graze) weigh on every cell at once. Before calling a seat lean a map's, look at it per seed and in a second window (`--seed0 1000`), and play the hall check.
 
 ## The plan after the homages: peoples, maps and map features
 
@@ -242,6 +244,39 @@ Recorded before the mirror fix (d2dee9a); the balance-tools matrix reruns the Wi
   - Routed to the AI-design session. The map flag stands: **Thornwild 30% or less on the Winterfold.**
 - **Seats are fair:** 47 of 96 to the south-west.
 - **Games run long:** means of 33–39 minutes.
+
+### Seats: rules tied to a compass direction (2026-12-03)
+
+The March's seat 1 (the north-east hall) won 57% in round 5, and the Vale's won 57% on seeds 1000–1047 in round 6. Both maps are exact half turns, and mapcheck read them level. The lean came from rules.
+
+- **How it was found.** The March's halls were swapped (seat 0 on the north-east hall), and the edge followed the corner, not the seat. A Gnash mirror over 12 seeds: 236,780 gold against 255,280 as drawn, and 257,680 against 243,680 swapped.
+- **The causes:**
+  - **The Gnash's Bitterium fields** (`Gnash.seed`) filled each ring from the north-west tile. One seat's crystal piled up behind its vein, the other's in front, and their Hogvesters hauled unequally. Each ring now pours toward the map's middle first, then clockwise. Over 24 seeds the gap fell from 7.8% to 2%.
+  - **A routed soldier** (`Tuskborn.routCheck`) and **a worker caught in the open** (`Unit.onDamaged`) ran to "+z of the hall". That is behind the south-west hall and in front of the north-east one, toward the fight. Both now go straight away from the middle (`awayFromMiddle`, src/world/GameMap.ts).
+  - **The Gnash's spots** (`Gnash.spotNear`) scanned each ring from the north-west. On the far half it now scans in the half-turned order.
+  - **Lair and guard packs** stood at fixed angles round their site. Each seat met its packs from a different side. They now turn with the site's bearing from the middle.
+- **The March's lairs.** A drawn layout's three lairs could all lie past a 130-second walk from one seat (mapcheck's `relicTime`, the Empire's relics, warned on 4 of 10 layouts). The north island's lair moved from (22, 70) to (20, 86), so any three now hold one within reach.
+- **Numbers:**
+  - March matrix, seat 0's wins:
+
+    | Build | Seeds from 100 | Seeds from 1000 |
+    |---|---|---|
+    | Before | 291/650 [0.41–0.49] **OFF** | — |
+    | Fields, packs and lairs | 298/642 [0.43–0.50] | 296/618 [0.44–0.52] |
+
+    Crown–Gnash, seat 0: 9/48 → 21/48.
+  - Vale mirrors, seeds 1000–1047, seat 0–seat 1:
+
+    | Build | Crown | Gnash |
+    |---|---|---|
+    | Before | 21–27 | 9–39 |
+    | Fields | 20–28 | 17–25 |
+    | Fields, rout and spots | — | 19–24 |
+
+    Over 96 seeds, the Gnash mirror is 38–49 with the fields alone and 43–44 with all three.
+  - The Crown mirror shows that neither the packs nor the spacing change of 3eaaa8c tilts the Vale.
+- **So nothing tied to a compass direction gets past again:** the matrix plays a hall check on every one-against-one map (How to measure, above).
+- **Left with the AI session:** the AI's own "+z of the hall" moves, each 1–3 tiles. They are in `Army` (hurt soldiers home), `Economy` (idle hands), `WellAI` (Ashlar), `LionAI` (the seeker), `Sites` (wagons and returning hands) and `Company` (the riders' muster).
 
 ### The Drowned March (`--map march`), on exact land (d035d24)
 
