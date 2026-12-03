@@ -170,33 +170,49 @@ const reach = (f: Field, tiles: number[]) => {
 };
 const fin = (d: number) => (Number.isFinite(d) ? Math.round(d * 10) / 10 : null);
 
-/** Each open tile's clearance: steps (8 ways) to the nearest blocked tile or the map's edge, 1 beside one. */
-function clearance(free: (x: number, z: number) => boolean): Uint8Array {
-  const c = new Uint8Array(N * N);
-  let q: number[] = [];
-  for (let i = 0; i < N * N; i++) {
-    const x = i % N,
-      z = (i / N) | 0;
-    if (!free(x, z)) continue;
-    let edge = false;
-    for (const [dx, dz] of DIRS) if (!free(x + dx, z + dz)) edge = true;
-    if (edge) {
-      c[i] = 1;
-      q.push(i);
-    }
-  }
-  for (let d = 2; q.length && d < 255; d++) {
-    const next: number[] = [];
-    for (const i of q)
-      for (const [dx, dz] of DIRS) {
-        const x = (i % N) + dx,
-          z = ((i / N) | 0) + dz;
-        if (!free(x, z) || c[z * N + x]) continue;
-        c[z * N + x] = d;
-        next.push(z * N + x);
+/**
+ * Each open tile's clearance: the straight-line distance, squared, from its centre to the nearest blocked tile's or
+ * past the map's edge (1 beside one). Straight-line, not steps, so a gap reads the same width at any angle: a k-fold
+ * map turns its seats by 45°, 60° or 120°, and counting steps 8 ways read a diagonal gap at 1/√2 of its width.
+ */
+export function clearance(free: (x: number, z: number) => boolean): Int32Array {
+  // Felzenszwalb's exact transform: each column, then each row, on a grid one tile wider all round (the edge blocks)
+  const W = N + 2,
+    BIG = 1 << 28;
+  const g = new Int32Array(W * W);
+  for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) g[z * W + x] = free(x - 1, z - 1) && x > 0 && z > 0 && x <= N && z <= N ? BIG : 0;
+  const f = new Float64Array(W),
+    d = new Float64Array(W),
+    v = new Int32Array(W),
+    zs = new Float64Array(W + 1);
+  const pass = (at: (k: number) => number) => {
+    for (let q = 0; q < W; q++) f[q] = g[at(q)];
+    let k = 0;
+    v[0] = 0;
+    zs[0] = -Infinity;
+    zs[1] = Infinity;
+    for (let q = 1; q < W; q++) {
+      let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+      while (s <= zs[k]) {
+        k--;
+        s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
       }
-    q = next;
-  }
+      k++;
+      v[k] = q;
+      zs[k] = s;
+      zs[k + 1] = Infinity;
+    }
+    k = 0;
+    for (let q = 0; q < W; q++) {
+      while (zs[k + 1] < q) k++;
+      d[q] = (q - v[k]) * (q - v[k]) + f[v[k]];
+    }
+    for (let q = 0; q < W; q++) g[at(q)] = Math.min(BIG, d[q]);
+  };
+  for (let x = 0; x < W; x++) pass((q) => q * W + x);
+  for (let z = 0; z < W; z++) pass((q) => z * W + q);
+  const c = new Int32Array(N * N);
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) c[z * N + x] = g[(z + 1) * W + x + 1];
   return c;
 }
 
@@ -204,33 +220,38 @@ function clearance(free: (x: number, z: number) => boolean): Uint8Array {
  * The narrowest gap every walk from `a` to any of `b` must pass, as a width in tiles (2 × clearance − 1): the widest
  * path's bottleneck. Tiles join from the most open down, and the clearance at which a and b first connect is it.
  */
-function bottleneck(c: Uint8Array, a: number[], b: number[]): number | null {
+export function bottleneck(c: Int32Array, a: number[], b: number[]): number | null {
   const parent = new Int32Array(N * N).fill(-1);
   const find = (i: number): number => {
     while (parent[i] !== i) i = parent[i] = parent[parent[i]];
     return i;
   };
-  const byLevel: number[][] = [];
-  for (let i = 0; i < N * N; i++) if (c[i]) (byLevel[c[i]] ??= []).push(i);
+  const order: number[] = [];
+  for (let i = 0; i < N * N; i++) if (c[i]) order.push(i);
+  order.sort((i, j) => c[j] - c[i] || i - j);
   const aSet = new Set(a),
     bSet = new Set(b);
   const bIn: number[] = [];
   let aRoot = -1;
-  for (let lv = byLevel.length - 1; lv >= 1; lv--) {
-    for (const i of byLevel[lv] ?? []) {
+  for (let k = 0; k < order.length; ) {
+    const lv = c[order[k]];
+    for (; k < order.length && c[order[k]] === lv; k++) {
+      const i = order[k];
       parent[i] = i;
       const x = i % N,
         z = (i / N) | 0;
       for (const [dx, dz] of DIRS) {
         const j = (z + dz) * N + x + dx;
         if (x + dx < 0 || x + dx >= N || z + dz < 0 || z + dz >= N || parent[j] < 0) continue;
-        if (dx && dz && (parent[z * N + x + dx] < 0 || parent[(z + dz) * N + x] < 0)) continue;
+        // a diagonal step needs its corners open (as a walker does), not as clear: else a diagonal gap's walk
+        // zigzags off its middle
+        if (dx && dz && (!c[z * N + x + dx] || !c[(z + dz) * N + x])) continue;
         parent[find(j)] = find(i);
       }
       if (aSet.has(i)) aRoot = i;
       if (bSet.has(i)) bIn.push(i);
     }
-    if (aRoot >= 0 && bIn.some((j) => find(j) === find(aRoot))) return 2 * lv - 1;
+    if (aRoot >= 0 && bIn.some((j) => find(j) === find(aRoot))) return Math.round((2 * Math.sqrt(lv) - 1) * 10) / 10;
   }
   return null;
 }

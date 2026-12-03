@@ -10,7 +10,7 @@ Every tool below runs the sim in Node from the current source (`tools/fastsim/`)
 
 - the walk to veins, ley stones, villages, ruins, lairs, monster packs, the centre, each foe and the nearest ally, and the walk to the nearest foe once a mere or tide has turned;
 - gold and sites within 40/80/140 tiles;
-- the narrowest gap you're forced through, out of the base (`chokeOut`) and to the nearest foe (`chokeFoe`);
+- the narrowest gap you're forced through, out of the base (`chokeOut`) and to the nearest foe (`chokeFoe`), measured in straight lines so a gap reads alike at any angle;
 - buildable ground near home, woods within 30 (Thornwild) and land within 16 (rime);
 - what each rebuilt people needs (§3 of the plan below): `woods30` (Night Elms, at least 100 trees), `rimeRoom16` (Rimeswarm, at least 400 tiles; only a warning, since a Maw spreads its own rime), `relicTime` (Empire, at most 130 to the nearest relic source), `stakeChain` (Company, at least 3 sites linked from the hall, every link within 24 tiles), `bloomRoom` (Gnash, at least 60 open tiles round the nearest vein within 40), `exactors80` (Council, at least 2 vein points within 80), `leys<140` (Council, at least 3 ley stones within 140). The bars live in `NEEDS` (`tools/fastsim/fairness.mjs`); a map feature's own metric goes beside them in `src/mapFairness.ts`.
 

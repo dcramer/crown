@@ -256,7 +256,7 @@ The Supreme Council's floor (`leys<140`: at least 3 ley stones within a 140-tile
 | Hollowcrown | home village | 2 → 4.3 | 3 |
 | The Mirefields | a home village for each corner hall, on the reflection line (the flanks already reached 5) | 2 → 5.5 at the corners | 4.9 |
 
-Every seat still matches its twin under mapcheck, and every map stays an exact mirror (`tools/maphash.mjs`, `asym=0`). The Crowned Ring at three sides was short too: its home village is drawn a share of the sector round the ring, which at three sides put it about 60 tiles from the hall. There it now stays within 20 tiles (`realm.ts`), and `stakeChain` goes from 2 to 3.3; at four, six and eight sides the Ring is unchanged, so its replays still play. The Sherds are still short (about 2), accepted in `tools/balance-baseline.json` for the large-maps session.
+Every seat still matches its twin under mapcheck, and every map stays an exact mirror (`tools/maphash.mjs`, `asym=0`). The Crowned Ring at three sides was short too: its home village is drawn a share of the sector round the ring, which at three sides put it about 60 tiles from the hall. There it now stays within 20 tiles (`realm.ts`), and `stakeChain` goes from 2 to 3.3; at four, six and eight sides the Ring is unchanged, so its replays still play. The Sherds were short too (about 2). On 2026-12-03 each shard's canyon-side ruin moved up beside the home vein, so the chain runs hall, home vein, ruin, canyon vein: `stakeChain` 2 → 4. Their `leys<140` was uneven (5.9 to 7.9 by shard): three ley stones sat right at a 140-tile walk. The basin ley stones moved in to 34 tiles from the middle, and each home ley stone went to the canyon side of its hall, so every seat has 9. The Ring at three sides had the same trouble with gold (two veins at 130–141 tiles); its halls now stand 90 tiles from the middle instead of 98, and every seat has them all. No map flag is accepted in `tools/balance-baseline.json` now.
 
 **The twists are switchable already.** Each has a feature id in `MapInfo.features`, so the A/B can turn it off:
 - `winter:-mere`
@@ -328,7 +328,7 @@ The current suite doesn't evoke Dune, Total Annihilation or a true greatest-hits
 
 From the design-and-sim audit, the user approved these for the maps:
 
-- **The stake chain matters now** (the Company of Zeroes is rebuilt): every hall reaches three sites. Built for the 1v1 and team maps and the Crowned Ring at three sides (section 2c); the Sherds are next.
+- **The stake chain matters now** (the Company of Zeroes is rebuilt): every hall reaches three sites. Built for the 1v1 and team maps, the Crowned Ring at three sides and the Sherds (section 2c).
 - **The Council's ley floor:** at least 3 ley stones within reach of every seat (`leys<140` in mapcheck). Built (section 2c).
 - **One crystal rule.** A Bitterium field regrows slowly and can be stripped. Only Hogvesters harvest it, and any other people can burn it. Wild Bitterium on the maps that lean toward Command & Conquer becomes neutral fields the Gnash may claim. The Gnash session owns the field rules; the map feature waits for the homage phase.
 - **Every feature says how each people takes part,** or that it is not for them (section 2a).
@@ -391,6 +391,7 @@ No feature here is "not for them". The rocks and the stones are open to any army
   - **Stones:** "once its army is near that gate" never fired, because the armies cross by the mere and the rocks and never come within 60 tiles of a gate. Instead, on Normal and Hard, once the army is five strong, its cheapest soldier (450 at most) holds the stone nearer home. It rejoins the army when the foe is stronger at the stone, and the next goes 90 seconds after one is beaten or killed.
   - **Rocks:** `src/ai/rockfalls.ts` measures the walk to the foe with each heap shut and open. A heap that cuts at least 5% (the Winterfold's cuts 6.6%) is a push's first target, if the army can break it within 45 seconds. A home threat always comes first.
   - **Seams:** a Bright Seam ranks 10 tiles nearer than a plain vein, so it wins a tie. Ranking it a full third nearer, by gold a second, sent works too far out and cut seam gold by a fifth.
+  - **Judged in the gate** (2026-12-03): the `winter` scenario (six AI duels of 22 minutes on the Winterfold, in `npm run ai-gate`) is the home of `stones.held`, `rocks.broken`, `seams.mined` and `mere.crossed`, since no other gate scenario plays the map. First run: 330, 0.5, 5,932 and 397 a side-game against floors of 200, 0.3, 3,000 and 50.
   - **Open:** in the Winterfold duel, the Gnash against the Wellwrought (seeds 101 and 107) now fails on the Wellwrought's supply cap (17–29%), because those games run 2–6 minutes longer. That is a people number, left alone while balancing is paused.
 
 ### Checks before it lands

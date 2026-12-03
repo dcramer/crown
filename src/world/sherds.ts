@@ -24,8 +24,10 @@ const SHERDS: ManySpec = {
   k: 3,
   angle: Math.PI / 2,
   seats: [
-    { hall: pol(96, -24), vein: pol(108, -30), ley: pol(110, -14) },
-    { hall: pol(96, 24), vein: pol(108, 30), ley: pol(110, 14) },
+    // the home ley stone on the canyon side: behind the hall, a neighbour reached it over the stair in about 140
+    // tiles' walk, inside on some shards and outside on others; here every neighbour has it well within
+    { hall: pol(96, -24), vein: pol(108, -30), ley: pol(104, -36) },
+    { hall: pol(96, 24), vein: pol(108, 30), ley: pol(104, 36) },
   ],
   lakes: [],
   rivers: [],
@@ -67,13 +69,15 @@ const SHERDS: ManySpec = {
   ],
   // the rest in twin pairs, mirror images across the shard's middle line
   villages: [pol(70, -52), pol(70, 52)],
-  leys: [pol(44, -16), pol(44, 16)],
+  // in the basin, near enough the middle that every hall has the far shards' within a 140-tile walk
+  leys: [pol(34, -16), pol(34, 16)],
   lairs: [pol(17, 0)],
   ruins: [
     [...pol(60, -20), 0],
     [...pol(60, 20), 0],
-    [...pol(112, -46), 1],
-    [...pol(112, 46), 1],
+    // up by the home vein, so a Company's stakes chain from the hall past it to the canyon's vein
+    [...pol(112, -40), 1],
+    [...pol(112, 40), 1],
     [...pol(34, -36), 2],
     [...pol(34, 36), 2],
   ],
