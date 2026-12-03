@@ -4987,3 +4987,138 @@ canvas.cur-no {
 .msg.chat-line.team {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), inset 2px 0 0 #8fd18a;
 }
+
+/* ==== hud pass 3: the war council's rules under the seats (docs/HUD-AUDIT.md) ==== */
+/* layout, speed and purse sit under the seats, two to a row, not under the map: a 1v1's board had a
+   well of empty stone under its two seats, as tall as the map column, over the live battle */
+.fe-rules {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr;
+  align-items: center;
+  gap: calc(3 * var(--u)) calc(4 * var(--u));
+}
+.fe-rules > .fe-opts {
+  display: contents;
+}
+.fe-rules > .fe-layout {
+  grid-column: 1 / -1;
+}
+
+/* ==== hud pass 3: the end screen's banners and key moments (src/ui/endGraphs.ts) ==== */
+/* WC2's and SC2's summaries: the winner's people raised over the verdict, the fallen lowered beside it,
+   the match's turning points beside the tally and graphs */
+.modal .panel.end-board {
+  width: min(1120px, 96vw);
+}
+.end-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+.end-verdict {
+  flex: 0 1 640px;
+  min-width: 0;
+}
+.end-bans {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.end-ban {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.end-ban img {
+  width: 104px;
+  height: 184px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+}
+.end-ban figcaption {
+  font: 700 15px / 1 'Alegreya Sans', sans-serif;
+  color: var(--c);
+  text-shadow: 0 1px 0 #000;
+  white-space: nowrap;
+}
+/* the fallen: half the size, drained, and leaning on its pole */
+.end-ban.fallen img {
+  width: 52px;
+  height: 92px;
+  filter: grayscale(0.75) brightness(0.55) drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+  transform: rotate(9deg);
+}
+.end-ban.fallen figcaption {
+  opacity: 0.7;
+}
+.end-body {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  text-align: left;
+}
+.end-main {
+  min-width: 0;
+}
+.end-moments {
+  padding: 12px 14px;
+  background: rgba(10, 7, 4, 0.84);
+  box-shadow:
+    inset 2px 2px 0 var(--board-lo),
+    inset -2px -2px 0 var(--board-hi),
+    0 0 0 2px var(--ink);
+}
+.modal .end-moments h3 {
+  margin: 0 0 10px;
+}
+.end-moments ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.end-moments li {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr);
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.end-moments time {
+  color: var(--dim);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+@media (max-height: 820px) {
+  .end-ban img {
+    width: 52px;
+    height: 92px;
+  }
+  .end-hero {
+    gap: 16px;
+  }
+}
+@media (max-width: 900px) {
+  .end-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==== hud pass 3: small chips fill row by row (docs/HUD-AUDIT.md) ==== */
+/* (in columns, a selection's kinds read 18, 5, 2 across the top and 10, 4 under: scrambled) */
+.multi.compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+}
+/* under the map (a board of many seats), the rules stack one to a row as before */
+.fe-mapcol > .fe-rules {
+  align-self: stretch;
+  grid-template-columns: auto 1fr;
+  row-gap: calc(2 * var(--u));
+}

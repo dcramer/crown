@@ -1,15 +1,16 @@
 /**
- * The Night Elms' seat and ancients (docs/factions/ART-BIBLE.md §3, "Buildings"): every building is a tree standing in
- * a moss ring. The ancients sleep on folded root-knees with boughs resting like arms and a heavy bark brow, an elm's
- * vase of night leaves over them; no faces (PARODY.md: two knots side by side read as eyes, so none are drawn). The
- * Tree of Strife is a great trunk that ages: the Tree of Aches broader and hung with moss, the Tree of Grudges
- * hollowed, its crown thinning, moonlight in the hollows.
+ * The Night Elms' seat and ancients (docs/factions/ART-BIBLE.md §3, "Buildings"): trees standing in moss rings on
+ * folded root-knees, no faces (PARODY.md: two knots side by side read as eyes, so none are drawn), and each its own
+ * shape at 1× (r7: one crown on one trunk each, a grove of them was one building): the Ancient of Woes a gate under a
+ * thorn-crested helm, the Ancient of Lure a weeping curtain with its lure, the Ancient of Wynd a wind-bent roost in
+ * shelves, the Prosecutor tall with its boulder. The Tree of Strife is a great trunk that ages: the Tree of Aches
+ * broader and hung with moss, the Tree of Grudges hollowed, its crown thinning, moonlight in the hollows.
  *
  * Painters work in canvas pixels on the hero layout: the canvas is `S` (= size × 16) wide and `S + top` tall, `F` the
  * footprint's top row. Each walks too (walkers.ts draws the same tree on its roots).
  */
 import { Pix, hash2 } from '../Pix';
-import { ASH, BARK, ELDER, INK, MOON, MOSS, NIGHTLEAF, STONE, TEAM, ball, blossoms, crown, hollow, lantern, layer, limb, mossRing, ribbon, rootKnee, speckle, tone, trunk } from './kit';
+import { ASH, BARK, ELDER, FEATHER, INK, MOON, MOSS, NIGHTLEAF, STONE, TEAM, ball, blossoms, crown, hollow, lantern, layer, limb, mossRing, ribbon, rootKnee, speckle, tone, trunk } from './kit';
 
 export type AncientKind = 'woes' | 'lure' | 'wynd' | 'prosecutor' | 'strife' | 'aches' | 'grudges';
 
@@ -29,108 +30,199 @@ function twigs(l: Pix, x: number, y: number, sd: number, r = BARK) {
   l.line(x, y, x + sd * 3, y + 3, r[1]);
 }
 
-/**
- * A sleeping ancient on the hero layout: crouched on its haunches, roots folded under it like knees, boughs resting on
- * them like arms, a short gnarled trunk under a heavy bark brow, and the crown sitting on it the footprint's width.
- */
-function ancient(p: Pix, F: number, S: number, kind: 'woes' | 'lure' | 'wynd') {
-  const cx = S / 2,
-    gy = F + S - 5;
-  const seed = kind === 'woes' ? 3 : kind === 'lure' ? 7 : 11;
-  const wynd = kind === 'wynd',
-    lure = kind === 'lure';
-  // the trunk's top under the crown, and the shoulders the boughs leave from
-  const ty = gy - (lure ? 30 : 27);
-  const half = S / 2;
+/** The root toes an ancient grips the ground with, behind it, and the moss ring it stands in. */
+function footing(p: Pix, cx: number, gy: number, half: number, seed: number, spread = 10) {
   layer(p, (l) => mossRing(l, cx, gy - 1, half - 1, 5.5, seed), null);
-  // short root toes behind, gripping the ground
   layer(p, (l) => {
-    rootKnee(l, cx - 3, gy - 6, cx - 8, gy - 8, cx - 10, gy - 2, 2.2, ELDER, seed);
-    rootKnee(l, cx + 3, gy - 6, cx + 8, gy - 8, cx + 10, gy - 2, 2.2, ELDER, seed + 1);
+    rootKnee(l, cx - 3, gy - 6, cx - spread + 2, gy - 8, cx - spread, gy - 2, 2.2, ELDER, seed);
+    rootKnee(l, cx + 3, gy - 6, cx + spread - 2, gy - 8, cx + spread, gy - 2, 2.2, ELDER, seed + 1);
   });
-  // the limbs the crown sits on
-  const lean = wynd ? 4 : 0;
+}
+
+/** A thorn standing off a form from (x, y), `len` long, leaning `lean` px per px of height: pale and lit on its left. */
+function thorn(l: Pix, x: number, y: number, len: number, lean: number) {
+  for (let j = 0; j <= len; j++) {
+    const w = 1.7 * (1 - j / len) + 0.35;
+    const cx = x + lean * j;
+    for (let xx = Math.floor(cx - w); xx <= cx + w; xx++) l.set(xx, y - j, ASH[xx < cx - 0.3 ? 3 : xx > cx + 0.6 ? 1 : 2]);
+  }
+}
+
+/**
+ * The Ancient of Woes (the barracks, 3×3), frame `i`: a tree of war. It crouches over a gate, two great root-legs
+ * bowed into an arch with a war banner hung in it and the way through lit; its crown is low and flat as a helm, a
+ * crest of pale thorns standing up out of it, its arms bristling.
+ */
+function woes(p: Pix, F: number, S: number, i = 0) {
+  const cx = S / 2,
+    gy = F + S - 5,
+    seed = 3,
+    half = S / 2;
+  const ty = gy - 34;
+  footing(p, cx, gy, half, seed, 12);
+  // the crown: low and broad as a helm, the footprint's width
   layer(p, (l) => {
-    limb(l, cx - 2, ty + 3, cx - 7, ty - 3, cx - 13 + lean, ty - 9, 2.2, ELDER);
-    limb(l, cx + 2, ty + 3, cx + 8 + lean, ty - 4, cx + 14 + lean, ty - 10, 2.2, ELDER);
-    limb(l, cx, ty + 1, cx + 1 + lean, ty - 7, cx - 1 + lean * 1.4, ty - 14, 1.8, ELDER);
+    const cl = crown(l, cx, ty - 2, half - 2, 11, seed + 20, { n: 22, size: 1.3, fill: 0.6 });
+    blossoms(l, cl, 4, seed);
   });
-  // the crown: an elm's vase the footprint's width; the Wynd's swept east by a wind that isn't blowing
-  // (each its own crown, so the three read apart at 1×: the Woes's low and broad, the Lure's tall, the Wynd's blown
-  // into a wedge downwind)
-  const cy = ty + (wynd ? 0 : 1),
-    rx = lure ? half - 4 : wynd ? half - 3 : half - 1,
-    ry = lure ? 26 : wynd ? 17 : 17;
+  // the crest of thorns standing up out of it, splayed
   layer(p, (l) => {
-    const cl = crown(l, cx + (wynd ? 3 : 0), cy, rx, ry, seed + 20, { lean: wynd ? 1.3 : 0, n: lure ? 26 : 22, size: 1.35, fill: 0.55 });
-    blossoms(l, cl, lure ? 8 : 5, seed);
-    if (wynd)
-      for (let k = 0; k < 8; k++) {
-        const x = Math.round(S - 5 + hash2(k, 1, seed) * 4),
-          y = Math.round(cy - ry * 0.7 + hash2(k, 2, seed) * ry * 0.8);
-        if (!l.has(x, y)) l.set(x, y, NIGHTLEAF[2 + (k & 1)]);
+    for (const [dx, len] of [[-16, 7], [-9, 10], [-2, 13], [5, 11], [12, 9], [18, 6]] as const) {
+      const y = ty - 2 - Math.round(11 * Math.sqrt(Math.max(0, 1 - (dx / (half - 2)) ** 2)) * 0.62);
+      thorn(l, cx + dx, y, len, dx * 0.035);
+    }
+  });
+  // the body over the gate: a short trunk, broad as a shoulder, under a heavy brow
+  layer(p, (l) => {
+    trunk(l, cx, ty, gy - 18, (t) => 9 + t * 3, (t) => Math.sin(t * 2.5) * 0.6, ELDER, seed);
+    limb(l, cx - 8, ty + 4, cx, ty + 1, cx + 8, ty + 4, 2, ELDER, 0.15, 0.05);
+  });
+  // the gate's legs: two great roots bowed into an arch, braced wide
+  layer(p, (l) => {
+    rootKnee(l, cx - 6, gy - 22, cx - 17, gy - 22, cx - 16, gy + 1, 5.2, ELDER, seed + 2);
+    rootKnee(l, cx + 6, gy - 22, cx + 17, gy - 22, cx + 16, gy + 1, 5.2, ELDER, seed + 3);
+  });
+  // the gate: a tall arch under the brow, the way through lit at its floor, a war banner hung in its top
+  layer(p, (l) => hollow(l, cx, gy - 9, 6.5, 13, false), null);
+  layer(p, (l) => ribbon(l, cx - 2, gy - 21, 8, [0, 1, 0, -1][i & 3], 5));
+  // the arms: boughs out to either side, bristling with thorns, a lantern hung off each
+  layer(p, (l) => {
+    limb(l, cx - 8, ty + 6, cx - 16, ty + 2, cx - half + 1, ty + 9, 2.4, ELDER, 0.5);
+    limb(l, cx + 8, ty + 6, cx + 16, ty + 2, cx + half - 1, ty + 9, 2.4, ELDER, 0.5);
+    for (const [x, y, d] of [[cx - 13, ty + 2, -1], [cx - 19, ty + 4, -1], [cx + 13, ty + 2, 1], [cx + 19, ty + 4, 1]] as const) {
+      l.set(x + d, y - 3, ASH[4]);
+      l.set(x, y - 2, ASH[3]);
+      l.set(x, y - 1, ASH[2]);
+    }
+  });
+  layer(p, (l) => {
+    lantern(l, cx - half + 2, ty + 9, 3 + (i & 1));
+    lantern(l, cx + half - 2, ty + 9, 3 + (i & 1));
+  });
+}
+
+/**
+ * The Ancient of Lure (the arcane, 3×3), frame `i`: a weeping ancient. A tall narrow crown over a curtain of hanging
+ * leaf to the ground on every side, parted at the front on its door, and one limb crooked out over it like a fishing
+ * rod, a great moon lantern on the end (the lure), swinging and pulsing while it works.
+ */
+function lure(p: Pix, F: number, S: number, i = 0) {
+  const cx = S / 2,
+    gy = F + S - 5,
+    seed = 7,
+    half = S / 2;
+  const ty = gy - 46;
+  footing(p, cx, gy, half, seed, 9);
+  // the trunk, tall and narrow
+  layer(p, (l) => trunk(l, cx - 1, ty, gy - 3, (t) => 3.5 + t * t * 5, (t) => Math.sin(t * 2.5) * 1.4, ELDER, seed));
+  // the rod: a limb up out of the crown, crooked out over the front and down
+  const lx = cx + 17 + [0, 1, 0, -1][i & 3],
+    ly = ty - 3;
+  layer(p, (l) => {
+    limb(l, cx + 1, ty - 4, cx + 10, ty - 22, cx + 18, ty - 14, 2.2, ELDER, 0.75);
+    l.line(cx + 18, ty - 14, lx, ly - 4, BARK[1]);
+  });
+  // the crown: tall and narrow
+  layer(p, (l) => {
+    const cl = crown(l, cx - 2, ty + 2, half - 9, 16, seed + 20, { n: 16, size: 1.15, fill: 0.55 });
+    blossoms(l, cl, 6, seed);
+  });
+  // the curtain: leaf hanging in strands from the crown's rim nearly to the ground, flaring as it falls, parted at the
+  // front, stirring while it works
+  layer(p, (l) => {
+    for (let x = cx - 16; x <= cx + 13; x += 2) {
+      if (Math.abs(x - cx + 1) < 4) continue;
+      const y0 = ty + 1 + Math.round(Math.abs(x - cx) * 0.25);
+      const len = gy - 7 - y0 - Math.round(hash2(x, 1, seed) * 5);
+      for (let j = 0; j < len; j++) {
+        const xx = Math.round(x + ((x - cx) * 0.18 * j) / len + (i && j > len / 2 ? (((x >> 1) + i) & 1 ? 1 : 0) : 0));
+        l.set(xx, y0 + j, NIGHTLEAF[j > len - 3 ? 4 : (x + j) % 5 === 0 ? 2 : 3]);
       }
-  });
-  // what hangs under the crown: team ribbons (the Wynd's streaming east); the Lure's moss beard
-  layer(p, (l) => {
-    if (wynd) {
-      for (const [x, y, n] of [[cx - 12, ty + 2, 8], [cx + 10, ty + 1, 10]] as const)
-        for (let j = 0; j < n; j++) for (let i = 0; i < 2; i++) l.set(x + j, y + i + Math.round(Math.sin(j * 0.9) * 0.8), TEAM[i === 0 ? 4 : j < 2 ? 3 : 2]);
-    } else {
-      ribbon(l, cx - 14, ty + 1, 7, -1);
-      ribbon(l, cx + 12, ty, 7, 1);
+      if (hash2(x, 2, seed) < 0.3) l.set(Math.round(x + (x - cx) * 0.18), y0 + len, MOON[3]);
     }
   });
-  if (lure) layer(p, (l) => strands(l, cx - 16, cx + 16, (x) => cy + 2 - Math.abs(x - cx) * 0.25, seed, 5, 3), null);
-  // the trunk: short, gnarled, leaning, swelling to the haunches
+  // the door between the parted strands, a team cloth over it, and ribbons tied in the curtain
+  layer(p, (l) => hollow(l, cx - 1, gy - 5, 3, 6));
   layer(p, (l) => {
-    trunk(l, cx, ty, gy - 3, (t) => 5 + t * t * 5 + Math.sin(t * 9) * 0.4, (t) => Math.sin(t * 2.5) * 1.2 + (wynd ? (1 - t) * 1.5 : 0), ELDER, seed);
-    speckle(l, cx - 10, gy - 12, 20, 10, MOSS[2], 0.1, seed + 6, ELDER[1]);
+    ribbon(l, cx - 12, ty + 4, 7, -1);
+    ribbon(l, cx + 9, ty + 3, 7, 1);
   });
-  // the heavy bark brow over where a face would be, and isn't: a bulge, the shadow under it
+  // the lure: a great moon lantern, pulsing
   layer(p, (l) => {
-    limb(l, cx - 6, ty + 4, cx, ty + 1, cx + 6, ty + 4, 1.8, ELDER, 0.15, 0.05);
+    const r = [3.2, 3.6, 4, 3.6][i & 3];
+    l.ellipse(lx, ly + 1, r, r + 1, (x, y, nx, ny) => (nx * nx + ny * ny < 0.3 ? MOON[4] : ny < -0.5 ? MOON[2] : MOON[3]));
+    l.rect(lx - 1, ly - 4, 3, 1, ELDER[3]);
+    l.set(lx, ly + Math.round(r) + 2, MOON[1]);
   });
-  // the near knees, folded under it and spilling past the footprint's sides
+}
+
+/**
+ * The Ancient of Wynd (the aviary, 3×3), frame `i`: a roost. Tall and slender and bent by a wind that isn't blowing,
+ * its leaf in flat shelves up it like a cedar's, nests on the shelves, an owl at its top (its wings up while it
+ * works), team ribbons streaming east.
+ */
+function wynd(p: Pix, F: number, S: number, i = 0) {
+  const cx = S / 2,
+    gy = F + S - 5,
+    seed = 11,
+    half = S / 2;
+  const top = 10;
+  footing(p, cx, gy, half, seed, 11);
+  const lean = (t: number) => (1 - t) ** 2 * 7 - 2;
+  const at = (y: number) => cx + lean((y - top) / (gy - 3 - top));
   layer(p, (l) => {
-    rootKnee(l, cx - 6, gy - 7, cx - 16, gy - 18, cx - half + 2, gy + 1, 4.6, ELDER, seed + 2);
-    rootKnee(l, cx + 6, gy - 7, cx + 16, gy - 18, cx + half - 2, gy + 1, 4.6, ELDER, seed + 3);
+    trunk(l, cx, top, gy - 3, (t) => 1.6 + t * t * 5.5, lean, ELDER, seed);
   });
-  // the boughs resting on the knees like arms, twig fingers hanging over them; the Lure's right reaches out with
-  // its lure
+  // the shelves of leaf, and the limbs carrying them
+  const shelves: [number, number, number, number][] = [
+    [-9, gy - 22, 15, 6],
+    [9, gy - 40, 13, 5.5],
+    [-4, gy - 56, 10, 5],
+  ];
   layer(p, (l) => {
-    limb(l, cx - 5, ty + 7, cx - 15, ty + 4, cx - 16, gy - 15, 2.4, ELDER, 0.5);
-    twigs(l, cx - 16, gy - 15, -1, ELDER);
-    if (lure) {
-      limb(l, cx + 5, ty + 7, cx + 15, ty - 1, cx + half - 3, ty + 4, 2.2, ELDER, 0.6);
-    } else {
-      // (the other arm let down to the ground before it: two arms on two knees made a crab)
-      limb(l, cx + 5, ty + 7, cx + 13, ty + 9, cx + 11, gy - 3, 2.4, ELDER, 0.5);
-      twigs(l, cx + 11, gy - 3, 1, ELDER);
-    }
-    // the Woes's arms bristle with thorns: the barracks is the angry one
-    if (kind === 'woes')
-      for (const [x, y, d] of [[cx - 9, ty + 4, -1], [cx - 13, ty + 5, -1], [cx + 9, ty + 4, 1], [cx + 13, ty + 5, 1], [cx - 15, gy - 21, -1], [cx + 15, gy - 21, 1]] as const) {
-        l.set(x + d, y - 3, ASH[4]);
-        l.set(x, y - 2, ASH[3]);
-        l.set(x, y - 1, ASH[2]);
-      }
+    for (const [dx, y] of shelves) limb(l, at(y + 6), y + 6, at(y + 6) + dx * 0.6, y + 3, at(y + 6) + dx * 1.3, y + 1, 2, ELDER, 0.6);
   });
-  // the hollow at its foot: a door a little too small, a team cloth over it, moonlight inside
-  // (off the middle: centred under the brow, between two arms, it read as a mouth)
-  layer(p, (l) => hollow(l, cx - 4, gy - 4, 2.6, 5));
   layer(p, (l) => {
-    lantern(l, cx - 9, ty + 3, 3);
-    if (lure) {
-      lantern(l, cx + half - 3, ty + 4, 5);
-      lantern(l, cx + 9, ty + 2, 3);
-    }
-    // the Wynd: a perch-nest in its east limbs, where an owl comes home
-    if (wynd) {
-      ball(l, cx + 13, ty - 7, 3.4, 1.8, BARK, 0.1);
-      for (let x = cx + 10; x <= cx + 16; x += 2) l.set(x, ty - 8, BARK[4]);
+    for (const [k, [dx, y, rx, ry]] of shelves.entries()) {
+      const cl = crown(l, at(y) + dx, y + 1, rx, ry, seed + 20 + k * 7, { n: 9, size: 0.95, fill: 0.55, lean: 0.6 });
+      blossoms(l, cl, 2, seed + k);
     }
   });
+  // nests on the shelves
+  layer(p, (l) => {
+    for (const [x, y] of [[at(gy - 22) - 15, gy - 26], [at(gy - 40) + 16, gy - 44]] as const) {
+      l.ellipse(x, y, 3.4, 1.8, (xx, yy, nx, ny) => (ny < -0.2 ? BARK[4] : BARK[(xx + yy) & 1 ? 2 : 1]));
+      l.set(x - 1, y - 2, ASH[4]);
+    }
+  });
+  // ribbons streaming east off the shelves' ends, flapping while it works
+  layer(p, (l) => {
+    for (const [x, y, n] of [[at(gy - 22) + 4, gy - 21, 10], [at(gy - 40) + 20, gy - 39, 6], [at(gy - 56) + 5, gy - 55, 8]] as const)
+      for (let j = 0; j < n && x + j < S - 1; j++) for (let k = 0; k < 2; k++) l.set(x + j, y + k + Math.round(Math.sin(j * 0.9 + i * 1.7) * 0.8), TEAM[k === 0 ? 4 : j < 2 ? 3 : 2]);
+  });
+  // the owl at the top, on its perch
+  layer(p, (l) => {
+    const ox = Math.round(at(top + 2)),
+      oy = top - 1;
+    l.line(ox - 4, oy + 5, ox + 4, oy + 5, BARK[3]);
+    ball(l, ox, oy + 1, 2.6, 3.4, FEATHER, 0.1);
+    l.set(ox - 2, oy - 3, FEATHER[3]);
+    l.set(ox + 2, oy - 3, FEATHER[3]);
+    if (i & 1)
+      for (const s of [-1, 1])
+        for (let j = 1; j <= 4; j++) {
+          l.set(ox + s * (2 + j), oy - j + 1, FEATHER[j < 3 ? 3 : 2]);
+          l.set(ox + s * (2 + j), oy - j + 2, FEATHER[1]);
+        }
+  });
+  layer(p, (l) => {
+    const ox = Math.round(at(top + 2)),
+      oy = top - 1;
+    l.set(ox - 1, oy, MOON[4]);
+    l.set(ox + 1, oy, MOON[4]);
+  }, null);
+  // the hollow at its foot
+  layer(p, (l) => hollow(l, cx - 1, gy - 4, 2.6, 5));
 }
 
 /**
@@ -139,7 +231,8 @@ function ancient(p: Pix, F: number, S: number, kind: 'woes' | 'lure' | 'wynd') {
  * `tier` 0 the Tree of Strife, 1 of Aches (broader, hung with moss), 2 of Grudges (hollowed, its crown thinning,
  * moonlight in the hollows, a head taller).
  */
-function seat(p: Pix, F: number, S: number, tier: 0 | 1 | 2) {
+function seat(p: Pix, F: number, S: number, tier: 0 | 1 | 2, i = 0) {
+  const sw = [0, 1, 0, -1][i & 3];
   const cx = S / 2,
     gy = F + S - 5,
     seed = 31 + tier;
@@ -178,9 +271,9 @@ function seat(p: Pix, F: number, S: number, tier: 0 | 1 | 2) {
     limb(l, cx + 6, by - 1, cx + 18, by - 7, cx + half - 4, by + 2, 2.6, BARK, 0.6);
   });
   layer(p, (l) => {
-    ribbon(l, cx - 21, by - 1, 8, -1);
-    ribbon(l, cx + 19, by - 2, 8, 1);
-    if (tier >= 1) ribbon(l, cx - 12, by - 4, 6, 0);
+    ribbon(l, cx - 21, by - 1, 8, -1 + sw);
+    ribbon(l, cx + 19, by - 2, 8, 1 + sw);
+    if (tier >= 1) ribbon(l, cx - 12, by - 4, 6, sw);
   });
   if (tier === 1)
     // the Tree of Aches hung with moss along its boughs and the crown's underside
@@ -218,8 +311,8 @@ function seat(p: Pix, F: number, S: number, tier: 0 | 1 | 2) {
   });
   // lanterns in the boughs
   layer(p, (l) => {
-    lantern(l, cx - 16, by - 3, 4);
-    lantern(l, cx + 15, by - 4, 5);
+    lantern(l, cx - 16, by - 3, 4 + (i & 1));
+    lantern(l, cx + 15, by - 4, 5 + (i & 1));
     if (tier >= 1) lantern(l, cx - 8, by + 1, 3);
     if (tier === 2) lantern(l, cx + 9, by, 6);
   });
@@ -285,13 +378,13 @@ function prosecutor(p: Pix, F: number, S: number) {
 }
 
 /** Each tree's painter on the hero layout (size in tiles, top in px above the footprint). */
-export const TREES: Record<AncientKind, { size: number; top: number; paint: (p: Pix, F: number, S: number) => void }> = {
-  strife: { size: 4, top: 44, paint: (p, F, S) => seat(p, F, S, 0) },
-  aches: { size: 4, top: 52, paint: (p, F, S) => seat(p, F, S, 1) },
-  grudges: { size: 4, top: 60, paint: (p, F, S) => seat(p, F, S, 2) },
-  woes: { size: 3, top: 26, paint: (p, F, S) => ancient(p, F, S, 'woes') },
-  lure: { size: 3, top: 30, paint: (p, F, S) => ancient(p, F, S, 'lure') },
-  wynd: { size: 3, top: 26, paint: (p, F, S) => ancient(p, F, S, 'wynd') },
+export const TREES: Record<AncientKind, { size: number; top: number; paint: (p: Pix, F: number, S: number, i?: number) => void }> = {
+  strife: { size: 4, top: 44, paint: (p, F, S, i) => seat(p, F, S, 0, i) },
+  aches: { size: 4, top: 52, paint: (p, F, S, i) => seat(p, F, S, 1, i) },
+  grudges: { size: 4, top: 60, paint: (p, F, S, i) => seat(p, F, S, 2, i) },
+  woes: { size: 3, top: 26, paint: woes },
+  lure: { size: 3, top: 30, paint: lure },
+  wynd: { size: 3, top: 26, paint: wynd },
   prosecutor: { size: 2, top: 36, paint: prosecutor },
 };
 

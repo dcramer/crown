@@ -55,8 +55,9 @@ const provoke = (expect) =>
       }
     };
     const dismiss = () => document.querySelector('.tut-tip .tut-ok')?.click();
-    // food: the start is 4 / 4; queue a worker at the hall
+    // food: workers up to the cap (the opening leaves room), then one more queued at the hall
     const hall = me.buildings.find((b) => b.key === 'hall');
+    for (let i = 0; me.foodUsed < me.foodCap && i < 24; i++, me.foodStale = true) g.spawnUnit('worker', 0, me.faction, hall.cx - 6 + (i % 4) * 1.4, hall.cz + 7 + Math.floor(i / 4) * 1.4);
     g.issue({ k: 'queue', b: hall.id, kind: 'unit', key: 'worker' });
     g.simulate(1);
     await wait();

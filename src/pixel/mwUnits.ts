@@ -434,7 +434,7 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
 }
 
 function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number[], number[]] = BARREL, full = false, scale = 4 / 3): MWFrames {
-  const sets: FrameSet[] = [...FRAMES];
+  const sets: FrameSet[] = FRAMES.map((s) => (s.action === 'idle' && spec.rest ? { ...s, n: spec.rest.n } : s));
   // (no carrying rows: workers staff works and carry nothing home, so those frames were dead art in every worker sheet)
   if (spec.carry) sets.push({ action: 'sit', n: 1 });
   const frames: Pix[][] = [];
@@ -455,13 +455,13 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
     const row: Pix[] = [];
     for (const s of sets)
       for (let i = 0; i < s.n; i++) {
-        if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, undefined, o)));
+        if (s.action === 'idle') row.push(fx(spec.rest ? spec.rest.draw(view, i, turn) : figure(spec, view, 'walk', 0, undefined, o)));
         // (seated head-on whichever way he last faced: a man on a barrel has no heading to keep)
         else if (s.action === 'sit') row.push(teamed(seated(figure(spec, 'down', 'walk', 0), seat), team));
         else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, undefined, o)));
         else if (s.action === 'attack') {
           // strike, then a recovery back through the windup (the strike held two frames: three poses and a hold)
-          const p = figure(spec, view, 'attack', [0, 1, 2, 1][i], undefined, o);
+          const p = spec.strike ? spec.strike(view, i, turn) : figure(spec, view, 'attack', [0, 1, 2, 1][i], undefined, o);
           row.push(fx(swing && i === 2 ? smear(p, view) : p));
         }
         else {
@@ -723,7 +723,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
     if (gun) return litHats(outlined(k === 'ribald' ? ribaldFrames(team) : powderGunFrames(team, variant === 'gun1'), team));
     const man = coinDoll(k, variant);
     if (man && variant.endsWith('p')) return litHats(outlined(proneFrames(man, team), team));
-    const up = man && dollFrames(man, team, k === 'captain' || k === 'lairbreaker', SEATS.coin, k === 'captain');
+    // (the Lairbreaker, an elite monster-hunter, a half step over the line: at line size he stood on the petardiers'
+    // and the Tallyman's outlines)
+    const up = man && dollFrames(man, team, k === 'captain' || k === 'lairbreaker', SEATS.coin, k === 'captain' || k === 'lairbreaker', k === 'lairbreaker' ? 7 / 6 : 4 / 3);
     if (up) return litHats(variant.endsWith('k') ? risingFrames(up) : up);
   }
   // the Supreme Council's wrought (councilUnits.ts); the Colossus and the Fat Golem are theirs whoever holds them
