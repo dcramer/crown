@@ -1691,6 +1691,8 @@ const JOURNEYS = {
       g.rig.jumpTo(w.pos.x, w.pos.z);
       return { f, ok };
     }, n);
+    const state = () => page.evaluate(() => ({ card: [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd), mode: window.input.mode?.kind ?? null, ghost: !!window.input.ghost, sites: window.game.players[window.game.localTeam].buildings.filter((b) => b.key === 'farm').length + window.game.players[window.game.localTeam].units.filter((u) => u.order.type === 'build' || u.orderQueue.some((o) => o.type === 'build')).length }));
+    // (with Shift, the state is read while it is still held, then again once it is let go)
     const place = async (t, shift) => {
       await frames(page, 6);
       const pt = await page.evaluate(({ tx, tz }) => { const s = window.input.toScreen({ x: (tx + 1) * 2, y: 0, z: (tz + 1) * 2 }); return { x: Math.round(s.x), y: Math.round(s.y) }; }, t);
@@ -1698,9 +1700,12 @@ const JOURNEYS = {
       await frames(page, 6);
       if (shift) await page.keyboard.down('Shift');
       await page.mouse.click(pt.x, pt.y);
-      if (shift) await page.keyboard.up('Shift');
       await frames(page, 10);
-      return page.evaluate(() => ({ card: [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd), mode: window.input.mode?.kind ?? null, sites: window.game.players[window.game.localTeam].buildings.filter((b) => b.key === 'farm').length + window.game.players[window.game.localTeam].units.filter((u) => u.order.type === 'build' || u.orderQueue.some((o) => o.type === 'build')).length }));
+      const held = await state();
+      if (!shift) return held;
+      await page.keyboard.up('Shift');
+      await frames(page, 6);
+      return { ...held, released: await state() };
     };
     const spots = await spot(3);
     j.expect(spots.ok.length >= 3, `three open spots near the worker (${spots.ok.length})`);
@@ -1709,6 +1714,9 @@ const JOURNEYS = {
     const queued = await place(spots.ok[0], true);
     await j.step('a House Shift-placed: the card', queued);
     j.expect(queued.card.includes('Build House') && queued.mode === 'build', `with Shift held, the build card and the placement stay (${queued.card}, ${queued.mode})`);
+    j.expect(queued.released.mode === null && !queued.released.ghost && !queued.released.card.includes('Build House'), `Shift let go, the placement ends: no ghost, the worker's own card (${queued.released.card}, ${queued.released.mode})`);
+    await page.locator('.card .cmd[data-cmd="Build Basic Structure"]').click();
+    await page.locator('.card .cmd[data-cmd="Build House"]').click();
     const placed = await place(spots.ok[1], false);
     await j.step('a second House placed without Shift: the card', placed);
     j.expect(placed.mode === null && placed.card.includes('Build Basic Structure') && placed.card.includes('Move') && !placed.card.includes('Build House'), `after placing, the card is the worker's own (${placed.card})`);
