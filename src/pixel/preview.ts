@@ -187,6 +187,8 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('wild', 'priestess'),
     unit('wild', 'siege'),
     unit('wild', 'ancient'),
+    // the Supreme Council: the wrought, Ashlar's suit and the Colossus (councilUnits.ts)
+    ...(['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'golem', 'councillor', 'colossus'] as UnitKey[]).map((k) => unit('well', k, 0)),
     // the Company of Zeroes: a squad of Triflemen man by man, Pikeneers, the Arbalest Team, the crewed guns
     4,
     ...[0, 1, 2, 3, 4].map((i) => unit('coin', 'melee', i % 2 ? 1 : 0, 'm' + i)),
@@ -219,6 +221,8 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     bld('wild', 'tower'),
     bld('coin', 'hall'),
     bld('coin', 'farm'),
+    bld('well', 'hall'),
+    bld('well', 'wardstone'),
   ];
   const ground = 120;
   let W = 8;

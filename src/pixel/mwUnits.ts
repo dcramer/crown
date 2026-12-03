@@ -21,7 +21,7 @@ import { whispFrames } from './whisp';
 import { councilFrames } from './councilUnits';
 import { elmsUnitFrames } from './elms/units';
 import { gnashUnitFrames } from './gnash/units';
-import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
+import { TENDER } from './wellUnits';
 import { DEFROSTER, rimeBeast, withBurrow } from './rimeUnits';
 import { empireDoll, empireEngine } from './empireUnits';
 import { figure, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
@@ -301,7 +301,8 @@ export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>
   crown: { sapper: SAPPER },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER, oldtusk: OLD_TUSK, borrowed: BORROWED },
   wild: { melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, cavalry: ELK_RIDER, warden: GREEN_WARDEN, priestess: PRIESTESS },
-  well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR },
+  // (the rest of the Council are drawn whole in councilUnits.ts: their portraits are the map sprite)
+  well: { worker: TENDER },
   rime: { caster: DEFROSTER },
   coin: COIN_DOLLS,
 };
@@ -723,8 +724,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
     const man = coinDoll(k, variant);
     if (man) return litHats(variant.endsWith('p') ? outlined(proneFrames(man, team), team) : dollFrames(man, team, k === 'captain' || k === 'lairbreaker', SEATS.coin, k === 'captain'));
   }
-  // the Supreme Council's wrought (councilUnits.ts); the Colossus is theirs whoever holds it
-  const cu = f === 'well' || k === 'colossus' ? councilFrames(k) : null;
+  // the Supreme Council's wrought (councilUnits.ts); the Colossus and the Fat Golem are theirs whoever holds them
+  const cu = f === 'well' || k === 'colossus' || k === 'golem' ? councilFrames(k) : null;
   if (cu) return k === 'air' || k === 'scout' ? outlined(skylit(cu), team, false) : outlined(cu, team);
   // lair monsters (monsters.ts): the troll is drawn at full size, the warg large and shrunk like a mount
   if (k === 'troll' || k === 'warg') {
@@ -736,10 +737,6 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   // (the Stoneroot grown a step: at a soldier's size it read as a heavy brute, not an engine)
   if (k === 'siege' && f === 'wild') return outlined(grow(woodFrames('mossback', team)), team);
   if (k === 'treant') return outlined(woodFrames('oak', team), team);
-  // the Wellwrought (wellUnits.ts): the golem recut from the troll, the Ley Lance drawn as its own engine
-  // (the Kite Engine is drawn in flyers.ts, the Sounding Kite with the other hand-drawn scouts)
-  // (a size step up, like the champions: at the troll's size the heavy unit read small and crouched)
-  if (k === 'golem') return outlined(grow(monsterFrames('troll', team, golemFrom)), team);
   // the Great Tusker: a war mammoth under a fortified howdah (monsters.ts)
   if (k === 'tusker') return outlined(monsterFrames('mammoth', team), team);
   // the Colossus of Saint Oswy: a walking bell-tower (monsters.ts)
@@ -749,7 +746,6 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   // the Druid of the Clause in bear shape (monsters.ts), a size step up like the Stoneroot: drawn on the warg's
   // frame it stood no bigger than the druid it came from, a brown blob beside the Hauntress's elk
   if (k === 'bear') return outlined(grow(monsterFrames('bear', team)), team);
-  if (f === 'well' && k === 'siege') return outlined(lanceFrames(team), team);
   // the Rimeswarm's beasts (rimeUnits.ts): everything but the Defroster; the flyers lit from the open sky
   const rb = f === 'rime' ? rimeBeast(k, team) : null;
   if (rb) return k === 'air' || k === 'scout' ? outlined(skylit(rb), team, false) : outlined(rb, team);
@@ -768,7 +764,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   if (doll && f === 'rime') return withBurrow(dollFrames(doll, team, false, SEATS[f], false, 4 / 3));
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || (CHAMPIONS.has(k) && k !== 'priestess'), SEATS[f], CHAMPIONS.has(k), k === 'warden' || k === 'councillor' || k === 'oldtusk' ? 1.6 : 4 / 3);
   if (k === 'scout') {
-    const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
+    const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'coin' ? SPYGLASS : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)
     // grown a step: at their drawn 16px, beside full-size units, the scouts were featureless dark blobs
     // (the owl, like the crow, faces the camera on the diagonals units stand on: its profile was any brown bird,
