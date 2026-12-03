@@ -91,6 +91,7 @@ Journeys walk real player paths by clicking real controls:
 | `end-screen` | Battle (a minute) → surrender → the winner's banner raised and the fallen's lowered, the key moments ending with who holds the field → every graph tab by click, Left steps back a tab → Play Again starts a fresh battle |
 | `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
 | `gnash` | A Gnash skirmish: the Bitterium field, the Yurt's sidebar buys a Power Drum, placed refused past reach and whole in reach, the power cell, a Drudge's card, a Hogvester's load, the Yurt packed into a Yak |
+| `starfell` | A Night Elms skirmish: a staged Priestess clicked → Starfell from the card → her status line says "Channelling Starfell" while the stars fall, not Idle |
 | `night-elms` | A Night Elms skirmish: H selects the Tree of Strife → Uproot → the ancient walks → Root it a few tiles off → it stands there; a Whisp's Detonate |
 | `swarm` | A Rimeswarm skirmish: the Maw's larvae and Hatch card, three cocoons at once, an Overlorn's supply, a Drain spent on a Spawning Floe, Rimelings two to a larva, a Brineling morph |
 | `mobile-title` | A phone or tablet (`--device iphone`, `iphone-landscape`, `pixel`, `ipad`): the watch-only title and its note |

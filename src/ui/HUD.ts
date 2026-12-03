@@ -2017,7 +2017,7 @@ function panelTexture(f: Faction) {
 function doingHtml(u: Unit) {
   const type = u.order.type;
   // idle, advancing or patrolling with a foe in hand, it is fighting (as doing() says)
-  const icon = u.target && !u.target.dead && (type === 'idle' || type === 'attackMove' || type === 'patrol') ? 'attack' : (ORDER_GLYPH[type] ?? '');
+  const icon = channelling(u) ? 'starfell' : u.target && !u.target.dead && (type === 'idle' || type === 'attackMove' || type === 'patrol') ? 'attack' : (ORDER_GLYPH[type] ?? '');
   const n = u.orderQueue.length;
   return `<div class="doing">${icon ? `<img src="${glyph(icon)}" alt=""/>` : ''}<span>${doing(u)}${n ? `<small>then ${n} more order${n > 1 ? 's' : ''}</small>` : ''}</span></div>`;
 }
@@ -2034,8 +2034,12 @@ const ORDER_GLYPH: Partial<Record<Unit['order']['type'], string>> = {
   staff: 'harvest',
 };
 
+/** A Priestess calling Starfell stands on an idle order (Elms.starfell) for its whole length: she isn't idle. */
+const channelling = (u: Unit) => u.key === 'priestess' && u.game.elms.falling(u);
+
 function doing(u: Unit): string {
   const o = u.order;
+  if (channelling(u)) return `Channelling ${SPELL_NAMES.starfell}`;
   const t = u.target && !u.target.dead ? u.target.name : '';
   switch (o.type) {
     case 'idle':

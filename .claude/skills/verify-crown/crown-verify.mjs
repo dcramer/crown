@@ -1759,6 +1759,37 @@ const JOURNEYS = {
       j.expect(t.tip.right < t.vw / 3 && t.tip.top > t.vh / 2, `the tip sits in the bottom left (${JSON.stringify(t.tip)})`);
     }
   },
+  async starfell(j) {
+    // a Priestess channelling Starfell stands on an idle order: her status line says she is channelling, not Idle
+    const { page } = j;
+    await page.goto(`${j.url}/?play=1&f=wild&e=crown&d=normal`, { waitUntil: 'commit' });
+    await page.waitForFunction(() => window.game && window.game.time > 1, null, { timeout: 90_000 });
+    await page.mouse.move(800, 400);
+    // scaffolding: a Priestess with her aether, by the seat
+    const { ids } = await stage(page, [['priestess', 0, 0]]);
+    await page.evaluate((id) => { window.game.entityById(id).mana = 200; }, ids[0]);
+    const pt = await clearPointOf(page, ids);
+    j.expect(!!pt, 'the Priestess can be clicked');
+    await page.mouse.click(pt.x, pt.y);
+    await frames(page, 10);
+    const before = await page.evaluate(() => document.querySelector('.sel-side .doing')?.textContent ?? '');
+    await j.step('the Priestess selected', { doing: before });
+    await page.locator('.card .cmd[data-cmd="Starfell"]').click();
+    await frames(page, 4);
+    await page.mouse.click(pt.x + 40, pt.y + 60);
+    await frames(page, 10);
+    const states = [];
+    for (let i = 0; i < 4; i++) {
+      states.push(await page.evaluate((id) => {
+        const g = window.game, u = g.entityById(id);
+        return { t: +g.time.toFixed(1), order: u.order.type, falling: g.elms.falling(u), doing: document.querySelector('.sel-side .doing')?.textContent ?? '' };
+      }, ids[0]));
+      await page.waitForTimeout(1200);
+    }
+    await j.step('Starfell called: her status line while the stars fall', { states });
+    j.expect(states.some((s) => s.falling && s.order === 'idle'), `she channels on an idle order (${JSON.stringify(states)})`);
+    j.expect(states.filter((s) => s.falling).every((s) => /Channelling Starfell/.test(s.doing)), `while channelling her status says so, not Idle (${states.map((s) => s.doing)})`);
+  },
   async 'selection-grid'(j) {
     // SC2's wireframes: a box-selected mix, its chips by kind, Tab moves the card on, Ctrl, Shift and
     // Ctrl+Shift clicks on a chip, and a caster's spell sweeping while its aether gathers
