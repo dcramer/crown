@@ -79,14 +79,48 @@ What this says:
 - **The budget holds, with less room than the old scene claimed.** The frame keeps vsync's 60 in most runs,
   and the work per frame is 5 to 11 ms of the 16.7, but its p95 reaches 19 ms on a slow run, which drops the
   odd frame (the 57.7 run). Thornwild and Wellwrought, or Rimeswarm and Company, fall to 53–55 on a loaded box.
-- **Draws are under 400, but most are effects, not units.** Of ~250 draws a frame mid-fight, ~180 are ground
-  decals (blood, scorch, bones: `Effects.decal`'s pool of 200 meshes, a material each, src/fx/Effects.ts), ~20–26
-  hit and death flashes (`FactionSprites`, a pool of 96 meshes, src/fx/factionFx.ts), ~6–8 smoke puffs, and ~40
-  everything else, the 600 units' instanced batches and bases among them. In a 30 s fight the most was 314, but
-  the pools together (200 decals, 96 flashes, up to 260 other effect sprites) could pass 400. Batching the
-  decals through `QuadBatch` would take ~180 draws off; it isn't done.
+- **Draws were under 400, but most were effects, not units.** Of ~250 draws a frame mid-fight, ~180 were ground
+  decals (blood, scorch, bones: a pool of 200 meshes, a material each) and ~20–26 hit and death flashes
+  (`FactionSprites`, 96 meshes); wild against well reached 424. Both are batched now (below).
 - **The sim step is the biggest part** (2.3–4.0 ms with ~750 units), then the render call (1.4–2.8 ms) and
   posing the looks (0.5–1.3 ms). The GPU stays under 1 ms.
+
+## Effects batched
+
+Every ground mark (blood, scorch, bones, a building's rubble) is one instanced draw, `src/fx/Decals.ts`: the
+stamps share one atlas (a fixed shelf for the recurring stamps, a ring of cells for each building's rubble),
+and the batch keeps the old pool's look exactly: the same quarter turns, fade, alpha test, fog and south-over-north
+layering. The hit and death flashes (`FactionSprites`, src/fx/factionFx.ts) are one more. The short-lived effect
+sprites are capped at `SFX_MAX` (200, src/fx/Effects.ts), so with every pool full the night fight draws 210
+(measured with every pool forced full): no pool can push a frame past 400 any more. `tools/audit/fx-plate.mjs`
+lays a paused, seeded plate of marks and flashes and captures it at 3× and 1×, day and night, for a
+before/after: the batched build matched the old one to the pixel there.
+
+A/B, 2026-12-03, interleaved, machine load ~30, before is main at eb1361d (12 s runs):
+
+| 600 on screen, 1080p @3x | draws before → after | fps | main-thread work, ms | render call, ms |
+|---|---:|---:|---:|---:|
+| crown v horn, day | 276–296 → **39–43** | 57.9 → 58.5 | 11.0 → 9.4 | 2.9–3.2 → 1.4–1.7 |
+| crown v horn, night | 283–295 → **40–45** | 58.5 → 58.7 | 10.7 → 9.7 | |
+| wild v well, day | 392–424 → **166–201** | 55.3 → 58.1 | 13.5 → 11.0 | GPU 2.2–2.8 → 1.9–2.3 |
+| rime v coin, day | 343 → **60** | 58.0 → 59.1 | 12.6 (p95 19.1) → 10.1 (p95 14.9) | 3.5 → 1.6 |
+
+**The p95 spikes.** `perf-scene.mjs` now also prints the parts of its slowest 5% of frames by work. Those frames
+run two or three sim steps where most run one or two (a late frame catches up), and three things fill them:
+
+- **The sim step** (11–14 ms over those steps). A profile of the wild-v-well fight (an unminified build, self
+  time) puts `Unit.move` first (12%), then `Spatial.near` (5.5%), `Unit.update` (5%), `dhypot` (2.4%) and
+  `Game.detected` (2%); posing (`Looks.unit`, `updateMatrixWorld`, `unitModel.animate`, `UnitSprites.build`)
+  is ~3% each. `Unit.move`'s separation now rejects a neighbour by its box before the `dhypot`, which changes
+  no result (the end-state hashes of 14 balance games matched bit for bit).
+- **Group orders.** A group's move builds a flow field (`flow fields` and `AI think`, 4–19 ms in a slow frame).
+  `perf-scene.mjs` used to send its reinforcements as groups, which fed on itself (a slow frame ran more catch-up
+  steps, which sent more groups); it now sends each soldier alone, and what is left is the AIs' own orders.
+- **The terrain painter.** Each building placed paints its trodden yard (`PixelTerrain.paintDirt`, from
+  `Game` through the outbox): it rebuilds the whole map's softened wear map (`softMap`) and repaints the block
+  at once, in the frame. Where the AIs build while the fight runs (wild against well) that is the "effects"
+  spike, 5 ms and more (over 100 ms at load 30). It isn't fixed here: painting the yard a chunk at a time
+  (`repaintSoon`) and softening only the touched block would end it.
 
 ## Where a frame went before the batching
 
@@ -138,6 +172,7 @@ What this says:
    subtrees (effect pools, selection marks) skip the per-frame matrix update.
 3. **Night lanterns batched** (`src/fx/Lanterns.ts` through `src/render/QuadBatch.ts`). The pools, flames
    and eye-glints were 480 meshes. They are now three draws. At night: 552 → 104 draws.
+4. **Ground marks and flashes batched** (`src/fx/Decals.ts`, `FactionSprites`). ~300 draws → ~40 (above).
 
 ## Startup
 

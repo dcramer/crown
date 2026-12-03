@@ -139,14 +139,13 @@ async function measure(base) {
         return k;
       };
       // reinforcements: whoever falls or is chased off the screen is replaced from the rear ranks, a few a frame,
-      // so n stay in view all through the window (a long fight's middle, not its last thinning seconds)
+      // so n stay in view all through the window (a long fight's middle, not its last thinning seconds). Each is sent
+      // on alone: a group of three or more lays a flow field, and a slower build, losing more men a frame, would lay
+      // more of them and look slower still
       const reinforce = () => {
         onScreen();
-        for (const b of bands) {
-          const fresh = [];
-          for (let k = 0; k < Math.min(8, per - seen[b.t]); k++) fresh.push(spawn(b, b.slots.length - 1 - (b.next++ % (2 * files))));
-          if (fresh.length) g.issueMove(fresh, C.x, C.z, 'attackMove');
-        }
+        for (const b of bands)
+          for (let k = 0; k < Math.min(8, per - seen[b.t]); k++) g.issueMove([spawn(b, b.slots.length - 1 - (b.next++ % (2 * files)))], C.x, C.z, 'attackMove');
       };
       // the blocks meet within a second or two: measure from when the lines are locked
       await new Promise((ok) => {
@@ -175,6 +174,13 @@ async function measure(base) {
         };
       };
       wrap(g, 'tick', 'sim step');
+      // sim steps a frame: a frame that ran long runs two or more the next time, so a spike can feed itself
+      let steps = 0;
+      const step = g.tick;
+      g.tick = function (...a) {
+        steps++;
+        return step.apply(this, a);
+      };
       for (const ai of g.ais) wrap(ai, 'update', 'AI think');
       wrap(g.fog, 'update', 'fog');
       wrap(g, 'flowField', 'flow fields');
@@ -218,12 +224,15 @@ async function measure(base) {
       }
       const frame = g.frame;
       const work = [];
+      const stepsN = [];
       g.frame = function (...a) {
         const s = performance.now();
         const v = frame.apply(this, a);
         const f = performance.now() - s;
         // this frame's draw plus the sim steps run since the last one
         work.push(f + acc['sim step']);
+        stepsN.push(steps);
+        steps = 0;
         for (const k in acc) {
           parts[k].push(acc[k]);
           acc[k] = 0;
@@ -255,6 +264,11 @@ async function measure(base) {
       iv.shift();
       const breakdown = {};
       for (const k in parts) breakdown[k] = mean(parts[k]);
+      // the slowest 5% of frames by work, part by part: what a dropped frame is made of
+      const cut = pct(work, 0.95);
+      const slowAt = work.map((w, i) => (w >= cut ? i : -1)).filter((i) => i >= 0);
+      const slow = { steps: mean(slowAt.map((i) => stepsN[i])) };
+      for (const k in parts) slow[k] = mean(slowAt.map((i) => parts[k][i]));
       return {
         frames: iv.length,
         fps: 1000 / mean(iv),
@@ -265,6 +279,8 @@ async function measure(base) {
         workP95: pct(work, 0.95),
         gpu: gpuMs.length ? mean(gpuMs) : null,
         breakdown,
+        slow,
+        steps: mean(stepsN),
         units: g.entities.filter((e) => e.kind === 'unit' && !e.dead).length,
         onScreen: Math.round(mean(unitsOnScreen)),
         onScreenMin: Math.min(...unitsOnScreen),
@@ -334,14 +350,16 @@ for (let i = 0; i < runs; i++)
     results.get(u).push(r);
     if (!json) {
       const f = (v) => v.toFixed(1);
-      const parts = Object.entries(r.breakdown)
-        .filter(([, v]) => v >= 0.05)
-        .sort((a, b) => b[1] - a[1])
-        .map(([k, v]) => `${k} ${v.toFixed(2)}`)
-        .join(', ');
+      const list = (b) =>
+        Object.entries(b)
+          .filter(([k, v]) => v >= 0.05 && k !== 'steps')
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => `${k} ${v.toFixed(2)}`)
+          .join(', ');
       console.log(
         `${u} ${map}${night ? ' night' : ''} ${vw}x${vh}@${r.scale}x: ${f(r.fps)} fps (frame p50 ${f(r.p50)} p95 ${f(r.p95)} p99 ${f(r.p99)} ms); main-thread work ${f(r.work)} ms (p95 ${f(r.workP95)})` +
-          `${r.gpu !== null ? `, GPU ${r.gpu.toFixed(2)} ms` : ''}; ${r.units} units, ${r.onScreen} on screen (fewest ${r.onScreenMin}), up to ${r.draws} draws; load ${load.toFixed(0)}\n    ms/frame: ${parts}`,
+          `${r.gpu !== null ? `, GPU ${r.gpu.toFixed(2)} ms` : ''}; ${r.units} units, ${r.onScreen} on screen (fewest ${r.onScreenMin}), up to ${r.draws} draws; load ${load.toFixed(0)}\n    ms/frame (${r.steps.toFixed(2)} sim steps): ${list(r.breakdown)}` +
+          `\n    slowest 5% by work (${r.slow.steps.toFixed(2)} sim steps): ${list(r.slow)}`,
       );
     }
   }
