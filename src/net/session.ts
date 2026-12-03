@@ -152,7 +152,7 @@ type Msg =
   | { t: 'ping' }
   /** Chat: a player's line to the host (`say`), and the host's relay to each who hears it (`chat`). */
   | { t: 'say'; text: string; team: boolean }
-  | { t: 'chat'; side: number; text: string; team: boolean };
+  | { t: 'chat'; side: number; text: string; team: boolean; f?: number };
 
 /**
  * A chat line. It crosses the wire beside the commands, never among them: no frame stamp, no replay log,
@@ -236,6 +236,10 @@ export class NetSession implements Lockstep {
   /** A chat line this machine hears (src/ui/chat.ts), its own included. */
   onChat: (l: ChatLine) => void = () => {};
   private said = new Map<string, number[]>();
+  /** Host: all-chat lines the watchers may not hear yet (the watch delay), by the frame they were said at. */
+  private lateChat: { f: number; side: number; text: string }[] = [];
+  /** A watcher: lines heard before its view has reached the frame they were said at. */
+  private heldChat: (ChatLine & { f: number })[] = [];
 
   constructor(
     readonly t: Transport,
@@ -680,7 +684,11 @@ export class NetSession implements Lockstep {
       case 'chat': {
         const seat = Number.isSafeInteger(m.side) ? this.seats[m.side] : undefined;
         const text = cleanChat(m.text);
-        if (!host && seat && !seat.ai && text) this.onChat({ side: m.side as Team, name: seat.name, text, team: m.team === true });
+        if (host || !seat || seat.ai || !text) return;
+        const line = { side: m.side as Team, name: seat.name, text, team: m.team === true };
+        // a watcher still catching up shows it once its view reaches the frame it was said at
+        if (this.observer && Number.isSafeInteger(m.f) && m.f! > (this.game?.frameNo ?? 0)) this.heldChat.push({ ...line, f: m.f! });
+        else this.onChat(line);
         return;
       }
       case 'wait':
@@ -719,10 +727,22 @@ export class NetSession implements Lockstep {
     if (recent.length >= CHAT_BURST) return;
     this.said.set(from, [...recent, now]);
     const ally = this.seats[side].alliance;
-    const hear = [...this.seats.filter((s) => !s.ai && (!team || s.alliance === ally)).map((s) => s.peer), ...(team ? [] : this.observers.map((o) => o.peer))];
-    for (const peer of hear) {
-      if (peer === this.t.self) this.onChat({ side: side as Team, name: this.seats[side].name, text, team });
-      else this.post({ t: 'chat', side, text, team }, peer);
+    for (const s of this.seats) {
+      if (s.ai || (team && s.alliance !== ally)) continue;
+      if (s.peer === this.t.self) this.onChat({ side: side as Team, name: this.seats[side].name, text, team });
+      else this.post({ t: 'chat', side, text, team }, s.peer);
+    }
+    // the watchers hear the rest the watch delay late, as they see the battle: a plan said aloud mustn't reach them first
+    if (!team) this.lateChat.push({ f: this.game?.frameNo ?? 0, side, text });
+    this.sendLateChat();
+  }
+
+  /** Host: the held lines the watchers' view has now reached, stamped with their frame. */
+  private sendLateChat() {
+    const upto = (this.game?.frameNo ?? 0) - this.delayFrames;
+    while (this.lateChat.length && this.lateChat[0].f <= upto) {
+      const { f, side, text } = this.lateChat.shift()!;
+      for (const o of this.observers) this.post({ t: 'chat', side, text, team: false, f }, o.peer);
     }
   }
 
@@ -826,6 +846,7 @@ export class NetSession implements Lockstep {
         this.hashes.delete(g.frameNo - HASH_EVERY * 120 - this.delayFrames);
       }
     }
+    if (this.lateChat.length) this.sendLateChat();
     if (n || now - this.lastSent > 250) {
       this.lastSent = now;
       const b: Msg = { t: 'b', f: g.frameNo, c: out };
@@ -846,6 +867,10 @@ export class NetSession implements Lockstep {
   }
 
   private guestUpdate(g: Game, dt: number) {
+    while (this.heldChat.length && this.heldChat[0].f <= g.frameNo) {
+      const { f: _, ...line } = this.heldChat.shift()!;
+      this.onChat(line);
+    }
     if (this.outbox.length) {
       this.post({ t: 'c', c: this.outbox.splice(0, 64) });
     }

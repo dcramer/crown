@@ -21,7 +21,8 @@
  * `--purse` sets the room's opening purse; every machine must start the match with it.
  *
  * Every run also checks chat: the host's line, typed with the real keys, shows on every machine as text, its
- * `/t ` line only on its allies' (never a foe's or a watcher's), and the pause key online only says no.
+ * `/t ` line only on its allies' (never a foe's or a watcher's), and the pause key online only says no. With
+ * `--delay`, the watchers hear the lines only once their view reaches the frame they were said at.
  *
  * `--engines` gives the pages browser engines in turn (the first named hosts), so a Chrome player and a
  * Firefox player share a match over real WebRTC.
@@ -205,9 +206,23 @@ else log(`ping from side ${pinger}: shown on ${reached.filter((x) => x.shown).le
 // chat: the host types a line with the real keys (Enter, the text, Enter); every machine shows it as text, with
 // the host's name, and no machine's sim sees it (the hashes are compared below as ever). Then a `/t ` line, which
 // only the host's allies (and never its foes or the watchers) show, and a guest's line, relayed by the host.
-// And the pause key, which online only says no.
+// And the pause key, which online only says no. With a watch delay, the watchers hear nothing yet: every line
+// they're given is checked at the end to have come once their view reached the frame it was said at.
+// every machine logs each line it shows, with the frame its view was at (a line fades in eight seconds)
+for (const p of pages)
+  await p.evaluate(() => {
+    const on = net.onChat;
+    window.__chat = [];
+    net.onChat = (l) => {
+      window.__chat.push({ text: l.text, team: l.team, f: game.frameNo });
+      on(l);
+    };
+  });
+const delayed = (h) => h.watcher && delay > 0;
+let saidAt = 0;
 if (!failed) {
   const said = 'Hold the <b>ford</b> & wait';
+  saidAt = await host.evaluate(() => game.frameNo);
   const lines = (p) => p.evaluate(() => [...document.querySelectorAll('.messages .chat-line')].map((l) => ({ text: l.textContent, bold: l.querySelectorAll('b').length, team: l.classList.contains('team') })));
   await host.keyboard.press('Enter');
   const opened = await host.evaluate(() => !document.querySelector('.chat-bar')?.classList.contains('hidden') && document.activeElement?.classList.contains('chat-in'));
@@ -226,18 +241,29 @@ if (!failed) {
   await guest.keyboard.press('Enter');
   await guest.keyboard.type('a guest speaks');
   await guest.keyboard.press('Enter');
-  await new Promise((r) => setTimeout(r, 3000));
+  await new Promise((r) => setTimeout(r, 1500));
   if (shots) await pages[1].screenshot({ path: `${shots}/chat-lines.png` });
-  const heard = await Promise.all(pages.map(async (p) => ({ team: await p.evaluate(() => game.localTeam), watcher: await p.evaluate(() => !!game.opts.spectate), ally: await p.evaluate((t) => game.allied(game.localTeam, t), pinger), lines: await lines(p) })));
+  // shown as text: the markup typed is in the words, and the only bold is the speaker's name
+  const asText = (await lines(guest)).some((l) => l.text.endsWith(said) && l.bold === 1);
+  // judged where each machine's view has passed the lines (a watcher catching up shows them when it gets there)
+  const lastF = (await host.evaluate(() => game.frameNo)) + 60;
+  let heard = [];
+  for (let k = 0; k < 60; k++) {
+    heard = await Promise.all(pages.map((p) => p.evaluate((t) => ({ team: game.localTeam, f: game.frameNo, watcher: !!game.opts.spectate, ally: game.allied(game.localTeam, t), lines: window.__chat }), pinger)));
+    if (heard.every((h) => delayed(h) || h.f > lastF)) break;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
   const bad = heard.filter((h) => {
+    if (delayed(h)) return h.lines.length !== 0;
     const all = h.lines.filter((l) => !l.team);
     const team = h.lines.filter((l) => l.team);
     const wantTeam = h.ally && !h.watcher ? 1 : 0;
-    return all.length !== 2 || !all.some((l) => l.text.endsWith(said) && l.bold === 1) || !all.some((l) => l.text.endsWith('a guest speaks')) || team.length !== wantTeam;
+    return all.length !== 2 || !all.some((l) => l.text === said) || !all.some((l) => l.text === 'a guest speaks') || team.length !== wantTeam;
   });
   if (!opened) failed = 'Enter did not open the chat box on the host';
+  else if (!asText) failed = `a chat line was not shown as text: ${JSON.stringify(await lines(guest))}`;
   else if (bad.length) failed = `chat shown wrong: ${JSON.stringify(heard)}`;
-  else log(`chat: the host's line and a guest's shown as text on all ${heard.length} machines; its allies' line on ${heard.filter((h) => h.lines.some((l) => l.team)).length}, never a foe's or a watcher's`);
+  else log(`chat: the host's line and a guest's shown as text on all ${heard.length} machines; its allies' line on ${heard.filter((h) => h.lines.some((l) => l.team)).length}, never a foe's or a watcher's${heard.some(delayed) ? `; the delayed watchers none yet` : ''}`);
   if (!failed) {
     await host.keyboard.press('Pause');
     await new Promise((r) => setTimeout(r, 300));
@@ -296,6 +322,15 @@ while (!failed) {
   }
 }
 
+// a delayed watcher heard the lines at last, and only once its view had reached the frame they were said at
+if (!failed && delay > 0 && observers) {
+  for (const p of (dropped ? pages.slice(0, -1) : pages).slice(players)) {
+    const w = await p.evaluate(() => ({ f: game.frameNo, chat: window.__chat }));
+    if (w.f <= saidAt) continue;
+    if (w.chat.length !== 2 || w.chat.some((l) => l.team || l.f < saidAt)) failed = `a watcher heard chat wrong (said at frame ${saidAt}): ${JSON.stringify(w)}`;
+  }
+  if (!failed) log(`chat said at frame ${saidAt} reached the watchers at frames ${(await Promise.all(pages.slice(players, dropped ? -1 : undefined).map((p) => p.evaluate(() => window.__chat.map((l) => l.f))))).flat().join(', ')}, the delay behind`);
+}
 // every hash the pages share, compared
 const live = dropped ? pages.slice(0, -1) : pages;
 const end = Math.min(...(await Promise.all(live.map(state))).map((x) => x.f));
