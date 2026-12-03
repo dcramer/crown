@@ -51,11 +51,11 @@ export class GameRenderer {
   readonly camera = new PixelCamera();
   readonly sunDir = new THREE.Vector3(-0.5, 0.85, 0.28).normalize();
   quality: Quality = 'high';
-  /** Screen pixels per art pixel: ~360 art rows on screen (3x at 1080p, 4x at 1440p), a
-   *  Warcraft II-like field of view rather than a close-up. */
-  // (3x at 1080p again, the user's call after the unit-art bake-off: at 2x a soldier was about 16 screen
-  // pixels per world unit and the types could not be told apart; the player still zooms out with the wheel)
-  scale = Math.max(2, Math.min(4, Math.round(window.innerHeight / 360)));
+  /** Screen pixels per art pixel: ~270 art rows and at least ~480 art columns on screen (4x at 1080p, 3x at
+   *  768p, 5x at 1440p), still about twice Warcraft II's field at 640x480. */
+  // (4x at 1080p, the user's call after the second review: at 3x roles blurred together in a melee; the
+  // width bound keeps phones and narrow windows from zooming in past a usable field; the wheel zooms out)
+  scale = Math.max(2, Math.min(5, Math.round(Math.min(window.innerHeight / 270, window.innerWidth / 480))));
   private rt: THREE.WebGLRenderTarget;
   private blitScene = new THREE.Scene();
   private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -113,6 +113,7 @@ export class GameRenderer {
         uVig: { value: GRIM.vignette },
         uNight: { value: 0 },
         uStorm: { value: 0 },
+        uTime: { value: 0 },
         uLight: { value: this.lightTex },
         // the ground's view rectangle (centre x, z, width, height in world units) and art-pixel size
         uView: { value: new THREE.Vector4() },
@@ -120,7 +121,7 @@ export class GameRenderer {
       },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D map; varying vec2 vUv;
-        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig, uNight, uStorm, uPx;
+        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig, uNight, uStorm, uPx, uTime;
         uniform sampler2D uLight; uniform vec4 uView;
         // 4x4 ordered dither, per art pixel: light falls off in pixel steps, not a smooth airbrush
         float bayer(vec2 p){
@@ -143,12 +144,26 @@ export class GameRenderer {
         }
         // weight of a hue inside a soft band [a,b]
         float band(float h, float a, float b){ return smoothstep(a - 0.03, a + 0.02, h) * (1.0 - smoothstep(b - 0.02, b + 0.03, h)); }
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        // one layer of the storm's rain at art pixel p: slanted streaks in a cell grid, falling at speed art px a second
+        // (sheared so a streak steps one pixel aside every three down, as a pixel artist draws it)
+        float rain(vec2 p, vec2 cell, float len, float speed, float k){
+          vec2 q = vec2(p.x + 0.34 * p.y, p.y - uTime * speed);
+          vec2 id = floor(q / cell);
+          vec2 f = q - id * cell;
+          if (hash(id + 17.0) >= k) return 0.0;
+          float ox = floor(hash(id) * cell.x), oy = floor(hash(id + 5.3) * (cell.y - len));
+          return step(ox, f.x) * step(f.x, ox + 1.0) * step(oy, f.y) * step(f.y, oy + len) * (0.6 + 0.4 * step(oy + len * 0.5, f.y));
+        }
         void main(){
           vec4 src = texture2D(map, vUv);
           vec3 c = src.rgb;
           // unit sprites write alpha 0 (pixel/sprites.ts): they take the night and dusk grades lighter
           // than the land, or every army went the ground's grey-brown and only rings told them apart
-          float unit = 1.0 - src.a;
+          // a building's body writes 0.875 (pixel/sprites.ts tagPaint): at night it keeps a step more of its own light
+          // than the land, or every hall sank to a black block on the moonlit field
+          float bld = step(0.8, src.a) * (1.0 - step(0.95, src.a));
+          float unit = (1.0 - src.a) * (1.0 - bld);
           // a unit's team paint is tagged ≈12/255 (pixel/unitBatch.ts): it keeps its colour, whatever the hue (a
           // yellow side went through the earth pull to tan, a green one through the foliage pull to sward)
           float paint = step(9.5 / 255.0, src.a) * (1.0 - step(15.5 / 255.0, src.a));
@@ -211,8 +226,12 @@ export class GameRenderer {
           // the land (not the living, nor their paint, which keep the map above): its value through a steeper curve
           // in the mids, so the ground's grain and the meadow's swards survive, and more of each material's own hue
           // under a cool moon (moonlit greens, grey roads and stone), where the map above took every field to one navy
-          float fv = lum < 0.45 ? max(0.045 + 0.3 * lum, 0.145 + 0.6 * (lum - 0.25)) : 0.265 + 0.5 * (lum - 0.45);
-          vec3 moonLand = fv * mix(vec3(1.0), c / max(lum, 0.04), 0.6) * vec3(0.84, 0.99, 1.18);
+          // (night is carried by a cool cast and drained colour, not by darkness: at 0.3 to 0.6 of the day's value
+          // the field sat at 35 to 48 of 255 and read as a black screen; now about seven tenths of it, with a floor)
+          float fv = lum < 0.45 ? 0.02 + 0.68 * lum : 0.326 + 0.55 * (lum - 0.45);
+          // (timber, thatch and stone are darker than grass: a building's darks get a floor)
+          fv += bld * 0.05 * (1.0 - smoothstep(0.2, 0.45, lum));
+          vec3 moonLand = fv * mix(vec3(1.0), c / max(lum, 0.04), 0.45) * vec3(0.8, 0.97, 1.26) * 1.06;
           moon = mix(moonLand, moon, step(0.5, unit));
           // warm mid-tones (skin, leather, timber) keep a step more of their light
           float warmMid = band(g2.x, 0.02, 0.14) * smoothstep(0.15, 0.35, g2.y) * smoothstep(0.06, 0.18, lum) * (1.0 - smoothstep(0.45, 0.7, lum));
@@ -230,6 +249,8 @@ export class GameRenderer {
           // (hotter and more orange toward a pool's core: one flat ochre read as a stain, not a fire)
           // (for amber, tint·1.2 is (1.2, 0.95, 0.66) and its core (1.5, 1.02, 0.56): the torchlight as it was)
           vec3 lampC = mix(vec3(lum), c, 0.5) * mix(tint * 1.2, pow(tint, vec3(1.7)) * 1.5, smoothstep(0.45, 0.95, lit));
+          // (and a little light of its own in a pool's core: multiplied alone, a lamp on dark timber stayed dark timber)
+          lampC += tint * 0.15 * smoothstep(0.2, 0.8, lit);
           vec3 nightC = mix(moon, lampC, lit * 0.9);
           // team colour holds through the night (at 0.35 a mixed melee by the hall went one dark mass)
           // (all of it now, a touch lifted: Lionguard steel-blue still sank into the moonlight at 0.8)
@@ -248,7 +269,9 @@ export class GameRenderer {
           vec3 teamC = c * vec3(1.06, 1.0, 0.96) * (1.0 + 0.45 * blueTeam + mix(0.8, 0.15, unit) * redTeam);
           teamC *= min(1.0, 0.94 / max(max(teamC.r, teamC.g), max(teamC.b, 0.01)));
           nightC = mix(nightC, teamC, clamp(glow * 0.9 + team, 0.0, 1.0));
-          c = mix(c, nightC, uNight * (1.0 - 0.4 * unit));
+          // a lightning flash lights the field for an instant: at night it shows the land as by day, not a brighter dark
+          float flash = max(uStorm - 1.0, 0.0);
+          c = mix(c, nightC, uNight * (1.0 - 0.6 * flash) * (1.0 - 0.5 * unit - 0.2 * bld));
           // firelight by day: a burning building warms the ground and walls round it, in steps
           // (sixteen: at eight, each step on bright snow or sand was a hard warm checker round every burning roof)
           float fireLit = clamp(floor(L4.a * 16.0 + bayer(gl_FragCoord.xy / uPx)) / 16.0, 0.0, 1.0);
@@ -269,14 +292,25 @@ export class GameRenderer {
           // bruises round fighters who stand out of it: graded at half, every man went the land's grey-violet and
           // an open-field fight read as one flat mass.
           float sl = dot(c, vec3(0.299, 0.587, 0.114));
-          vec3 stormC = mix(vec3(sl), c, 0.5) * vec3(0.7, 0.58, 0.96);
+          // (a violet shift more than a darkening, at night above all: at 0.66 of its value a night storm went black)
+          vec3 stormC = mix(vec3(sl), c, 0.5) * mix(vec3(0.76, 0.64, 1.0), vec3(0.9, 0.78, 1.24), uNight);
           stormC = mix(stormC, c, clamp(glow + team, 0.0, 1.0));
           stormC = mix(stormC, c * vec3(0.96, 0.94, 1.02), unit);
           c = mix(c, stormC, min(uStorm, 1.0) * 0.9);
           // the flash lifts what is lit and leaves the darks: a flat violet added over the screen washed every
           // outline and team colour to the same lavender (and the living are lit in their own colour)
-          float flash = max(uStorm - 1.0, 0.0);
           c += mix(c * vec3(0.8, 0.7, 1.1) + vec3(0.05, 0.04, 0.09), c * 0.7, unit) * flash;
+          // the storm's rain, anchored to the ground so it doesn't slide with the camera: two layers, near and far,
+          // a drizzle while it gathers and a downpour once it breaks; pale violet, so it reads on grass, road and snow
+          float rk = min(uStorm, 1.0);
+          if (rk > 0.0) {
+            vec2 ap = floor(world * ${PPU.toFixed(1)}) + 0.5;
+            float r = max(rain(ap, vec2(13.0, 37.0), 6.0, 230.0, 0.8 * rk), 0.7 * rain(ap + vec2(5.0, 11.0), vec2(19.0, 53.0), 9.0, 320.0, 0.6 * rk));
+            float rl = dot(c, vec3(0.299, 0.587, 0.114));
+            // (lighter than what it falls over on dark ground, darker on snow: a streak reads either way)
+            vec3 rc = rl > 0.55 ? c * vec3(0.72, 0.7, 0.86) : mix(c, vec3(0.62, 0.62, 0.8), 0.55) + vec3(0.06, 0.05, 0.1);
+            c = mix(c, rc, r * mix(1.0, 0.6, unit));
+          }
           // vignette
           vec2 dv = (vUv - 0.5) * vec2(1.0, 1.2);
           c *= 1.0 - uVig * smoothstep(0.32, 0.8, length(dv));
@@ -357,8 +391,9 @@ export class GameRenderer {
     return c;
   }
 
-  render(_dt: number) {
+  render(dt: number) {
     const r = this.renderer;
+    (this.blitMat.uniforms.uTime as { value: number }).value = (this.blitMat.uniforms.uTime.value + dt) % 1000;
     r.info.autoReset = false;
     r.info.reset();
     const cam = this.camera;

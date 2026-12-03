@@ -3,7 +3,7 @@
  * The frame-time budget (AGENTS.md: 60 fps with 600 units fighting on screen at 1080p) as one fixed scene:
  * the Sundered Vale on a fixed seed, two AIs spectated, and 600 soldiers (300 a side, footmen, archers and
  * riders) in two close-ranked blocks locked on the open ground nearest the middle, all in the camera's view at
- * the default zoom; the fallen and anyone chased off the screen are replaced from the rear ranks, so 600 stay in
+ * 3x (--scale; the game opens at 4x, which shows fewer); the fallen and anyone chased off the screen are replaced from the rear ranks, so 600 stay in
  * view all through the window. Reports the frame rate, frame-time percentiles, where a frame's main-thread work
  * goes (sim steps, AI think, fog, flow fields, looks and sprite batching, effects, HUD, terrain, the render
  * call), the GPU's time for the render where the driver exposes a timer, and the units on screen (mean and
@@ -11,7 +11,7 @@
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
  *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--uncapped] [--swiftshader]
- *     [--startup] [--json] [--min-fps n] [--max-draws n] [--fa crown,horn]
+ *     [--startup] [--json] [--min-fps n] [--max-draws n] [--fa crown,horn] [--statuses]
  *
  * Without --url it serves dist/ (run `npm run build` first). Give two urls (a production build of each side:
  * `npx vite preview --port …`) for an A/B: runs alternate between them, so whatever else loads the machine falls
@@ -41,9 +41,13 @@ const map = flag('--map', 'vale');
 // --fa a,b: the two peoples fighting (a people's art on the hot path is measured in its own fight)
 const [fa, fb] = flag('--fa', 'crown,horn').split(',');
 const [vw, vh] = flag('--size', '1920x1080').split('x').map(Number);
-const scale = Number(flag('--scale', 0));
+// (3x by default, not the game's 4x: the budget is 600 fighting on one 1080p screen, which 4x can't hold)
+const scale = Number(flag('--scale', 3));
 const uncapped = args.includes('--uncapped');
 const night = args.includes('--night');
+// --statuses: seven soldiers in eight carry a status for the whole fight (Frozen, chilled, rooted, dazed, bloodraged,
+// warded, striding: render/statusLook.ts), so their looks are on the frame's bill
+const statuses = args.includes('--statuses');
 const json = args.includes('--json');
 const minFps = Number(flag('--min-fps', 0));
 const maxDraws = Number(flag('--max-draws', 0));
@@ -59,7 +63,7 @@ async function measure(base) {
   // the whole map painted now, rather than waiting on the background painter (minutes on CI's software GL)
   await page.evaluate(() => window.game.terrain.paintAll());
   const r = await page.evaluate(
-    async ([n, scale, secs, night]) => {
+    async ([n, scale, secs, night, statuses]) => {
       const g = window.game;
       // every unit drawn: the fog would hide whatever the spectator hasn't seen yet
       g.revealMap(true);
@@ -112,9 +116,26 @@ async function measure(base) {
           }
         bands.push({ t, slots, next: 0 });
       }
+      let made = 0;
       const spawn = (b, i) => {
         const s = b.slots[i % b.slots.length];
-        return g.spawnUnit(keys[i % 4], b.t, g.players[b.t].faction, s.x, s.z);
+        const u = g.spawnUnit(keys[i % 4], b.t, g.players[b.t].faction, s.x, s.z);
+        if (statuses) {
+          const k = made++ % 8,
+            end = g.time + 1e4;
+          if (k === 0) u.frozenUntil = end;
+          else if (k === 1) {
+            u.chill = 3;
+            u.chillUntil = end;
+          } else if (k === 2) u.rootedUntil = u.rootsUntil = end;
+          else if (k === 3) u.stun(1e4, true);
+          else if (k === 4) u.bloodrageUntil = end;
+          else if (k === 5) {
+            u.ward = 1e6;
+            u.wardUntil = end;
+          } else if (k === 6) u.strideUntil = end;
+        }
+        return u;
       };
       // each side closes on the middle; a group's move forms it up there (Game.issueMove), so the blocks lock
       for (const b of bands) g.issueMove(b.slots.map((_, i) => spawn(b, i)), C.x, C.z, 'attackMove');
@@ -289,7 +310,7 @@ async function measure(base) {
         draws: Math.max(...draws),
       };
     },
-    [units, scale, secs, night],
+    [units, scale, secs, night, statuses],
   );
   await page.close();
   return r;

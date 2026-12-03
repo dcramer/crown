@@ -92,7 +92,7 @@ export class Wisps {
       if (!lured.length) continue;
       const teams = new Set<Team>();
       for (const u of lured) {
-        u.stun(WISP.lost);
+        u.stun(WISP.lost, true);
         teams.add(u.team as Team);
         count(g, u.team, LURED);
       }

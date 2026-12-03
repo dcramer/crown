@@ -4,7 +4,7 @@ In a battle the player selects what they click, as it is drawn: a unit's head, r
 
 ## Sub-features
 
-- `click-units`: a click on any opaque pixel of a unit's sprite (grown an art pixel, so a spear tip catches) selects it, at the default zoom (scale 3); a unit too small to hit gets a box of at least 10 art pixels. Code: `src/ui/hitbox.ts`, `Input.pick`.
+- `click-units`: a click on any opaque pixel of a unit's sprite (grown an art pixel, so a spear tip catches) selects it, at the default zoom (scale 3 at the journeys' 1600x900); a unit too small to hit gets a box of at least 10 art pixels. Code: `src/ui/hitbox.ts`, `Input.pick`.
 - `box-select`: a box overlapping a unit's drawn box takes it (it once needed one centre point inside). Code: `Input.boxSelect`.
 - `hover`: the hover name and cursor use the same pick.
 - `wall-line`: every people with walls (Empire Palisade Wall, a Stone Wall from the Feudal Age, Night Elms Bramble Hedge, Council Coping Wall, Rimeswarm Ice Wall, the Company of Zeroes' Pavises; the Gnash have none). The selected workers split the line into runs and queue their segments. Code: `Input.updateLine`, `Input.layLine`.

@@ -153,7 +153,12 @@ export class Sky {
         // neutral ruins and lairs stay dark unless something in them glows
         const own = NIGHT_LIGHT[b.faction] ?? TORCH;
         if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.4, b.size * 1.3 + 3, b.built ? (swarm ? 45 : 70) : 40, own);
-        if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90, l.c ?? TORCH);
+        // and a lamp at the door of every built work, so its front wall and its foot are lit (with the dim pool alone, a
+        // hall without lit windows in its art stood black on the moonlit field). The light map is read where the screen
+        // meets the ground, and a building's door and lower walls stand over the ground south of its centre.
+        if (b.built && b.team !== NEUTRAL) pool(cx, cz + b.size * 0.55, b.size * 0.7 + 2.5, swarm ? 120 : 190, own);
+        // (the Night Elms keep no fire: their hearths and windows throw their moonlight, not amber)
+        if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90, l.c ?? (b.faction === 'wild' ? own : TORCH));
       }
     // every soldier carries a little light at night (a torch, a lantern), so a night fight in the
     // open isn't a melee of silhouettes; repainted often, so the pools keep up with the march
