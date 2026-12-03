@@ -557,7 +557,8 @@ export class HUD {
         const casters = units.filter((u) => u.spellList().includes(sk));
         const auto = casters.every((u) => u.autocast.has(sk));
         // a builder who casts (Ashlar) keeps her build menus: her spells take the gathering slots
-        out[(caster.isWorker ? 4 : 6) + i] = {
+        // (a fourth spell, the Defroster's Consume, takes the special slot)
+        out[i > 2 ? 5 : (caster.isWorker ? 4 : 6) + i] = {
           icon: glyph(sk),
           title: SPELL_NAMES[sk],
           key: hotkeyFor(SPELL_NAMES[sk], out),
@@ -2017,6 +2018,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     const r: Partial<Record<BuildingKey, string>> = {
       tower: `Fires a chilling bolt. Spreads rime ${reach} tiles. The Speaker calls the Overmaw's Hand down over a colony.`,
       wall: 'Cheap, and stands only on rime. Weeps in a ley storm.',
+      tumour: `Laid by Hild on her rime. Spreads rime ${reach} tiles about it. Easy to kill, and worth killing.`,
       hall: `A Maw: every one of them hatches here, from its larvae (up to ${SWARM.larvae.max}, one every ${SWARM.larvae.every} seconds). Feeds six. Only one Maw levies tolls (${tax} gold a second).`,
       barracks: `Lets the Maws hatch ${unitName(f, 'melee')}s, and morph them into ${unitName(f, 'sapper')}s.`,
       mill: `Lets the Maws hatch ${unitName(f, 'ranged')}s. Researches their spines.`,
@@ -2028,7 +2030,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     if (k === 'keep' || k === 'castle') return r.hall + ` Researches Burrow. Spreads rime ${reach} tiles.`;
     if (k === 'hall') return r.hall + ` May go down off the rime, and spreads its own ${reach} tiles.`;
     if (k === 'mineworks') return (d[k] ?? '') + ` Spreads rime ${reach} tiles, and may stand off the rime.`;
-    return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' ? '' : ` Stands only on rime; spreads it ${reach} tiles.`);
+    return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' || k === 'tumour' ? '' : ` Stands only on rime; spreads it ${reach} tiles.`);
   }
   return d[k] ?? '';
 }

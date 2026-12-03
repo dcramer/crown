@@ -1372,7 +1372,7 @@ export class Game {
   private checkEnd(dt: number) {
     if (this.state !== 'playing') return;
     for (const p of this.players) {
-      const alive = p.buildings.some((b) => !b.dead && b.key !== 'thicket') || p.units.some((u) => !u.dead && u.isWorker) || this.companies.hasCamp(p.team);
+      const alive = p.buildings.some((b) => !b.dead && b.key !== 'thicket' && b.key !== 'tumour') || p.units.some((u) => !u.dead && u.isWorker) || this.companies.hasCamp(p.team);
       if (!alive) p.defeated = true;
     }
     const me = this.players[this.localTeam];

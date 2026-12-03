@@ -234,12 +234,15 @@ export class RimePlan extends Plan {
   private spells() {
     const g = this.g,
       p = this.p;
-    const cost = (k: 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'spawnlarvae') => g.manaCost(SPELLS[k].mana);
+    const cost = (k: 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'spawnlarvae' | 'tumour') => g.manaCost(SPELLS[k].mana);
     for (const u of p.units) {
       if (u.dead || u.hidden || u.order.type === 'cast') continue;
       if (u.key === 'hild') {
         if (u.mana >= cost('longwinter') && this.foes(u.pos, RIME.longWinter * TILE, u.team) >= 3) u.command({ type: 'cast', spell: 'longwinter', x: u.pos.x, z: u.pos.z });
-        else if (u.mana >= cost('longwinter') + cost('spawnlarvae')) {
+        else if (u.mana >= cost('longwinter') + cost('tumour') && this.tumourAt(u)) {
+          const at = this.tumourAt(u)!;
+          u.command({ type: 'cast', spell: 'tumour', x: at.x, z: at.z });
+        } else if (u.mana >= cost('longwinter') + cost('spawnlarvae')) {
           // spare aether at home: more larvae at the nearest Maw that's short
           const maw = this.maws().find((b) => b.larvae < 2 && b.distTo(u.pos.x, u.pos.z) < 8 * TILE);
           if (maw) u.command({ type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz });
@@ -248,6 +251,12 @@ export class RimePlan extends Plan {
       }
       if (u.key !== 'caster') continue;
       const foe = g.findTarget(u, 8 * TILE, true, true);
+      // out of aether and out of the fight: a Rimeling beside it goes back into the swarm
+      if (!foe && u.mana < cost('stealwarmth')) {
+        const ling = p.units.find((x) => x.key === 'melee' && !x.dead && !x.hidden && x.distTo(u.pos.x, u.pos.z) < 2 * TILE);
+        if (ling) u.command({ type: 'cast', spell: 'consume', target: ling });
+        continue;
+      }
       if (!foe) continue;
       // a tower picking at us: blind it
       if (p.researched.has('spell2') && u.mana >= cost('whiteout')) {
@@ -263,6 +272,19 @@ export class RimePlan extends Plan {
       }
       if (u.mana >= cost('stealwarmth') + 20 && foe instanceof Unit) u.command({ type: 'cast', spell: 'stealwarmth', target: foe });
     }
+  }
+
+  /** Where Hild should lay a tumour: on her rime, five tiles on toward the foe, with no tumour already near. */
+  private tumourAt(h: Unit): Pt | null {
+    const g = this.g,
+      enemy = this.core.enemyBase();
+    const dx = enemy.x - h.pos.x,
+      dz = enemy.z - h.pos.z,
+      d = dhypot(dx, dz) || 1;
+    const x = h.pos.x + (dx / d) * 5 * TILE,
+      z = h.pos.z + (dz / d) * 5 * TILE;
+    if (this.p.buildings.some((b) => b.key === 'tumour' && !b.dead && b.distTo(x, z) < 6 * TILE)) return null;
+    return g.canPlace(this.p.team, 'tumour', toTile(x), toTile(z)) ? { x, z } : null;
   }
 
   private foes(at: Pt, r: number, team: number) {

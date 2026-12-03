@@ -280,6 +280,8 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     g.spawnBuilding('stables', 0, 'rime', hall.tx + 6, hall.tz - 5, true);
     g.players[0].researched.add('burrow');
     g.players[0].gold += 5000;
+    // a Mutelisk, whose blow leaps from foe to foe
+    g.spawnUnit('air', 0, 'rime', x - 4, z - 4);
     for (let i = 0; i < 14; i++) g.spawnUnit(i % 3 ? 'melee' : 'ranged', 1, 'crown', x + ux * 26 + ((i % 5) - 2) * 2, z + uz * 26 + Math.floor(i / 5) * 2);
   };
   const thaw = (g: Game) => {
@@ -306,6 +308,11 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     if (maw && drain && g.frameNo === 100) g.apply(0, orderCmd([drain], { type: 'build', key: 'mill', tx: maw.tx - 5, tz: maw.tz - 5 }));
     if (g.frameNo === 200) g.apply(0, { k: 'burrow', u: own.filter((u) => u.key === 'melee').map((u) => u.id), on: 1 });
     if (g.frameNo === 330) g.apply(0, moveCmd(own.filter((u) => u.key === 'melee'), own[0].pos.x + 3, own[0].pos.z, 'move'));
+    // Hild lays a tumour on the Maw's rime; the Defroster eats a Rimeling; the Mutelisk goes in
+    if (maw && g.frameNo === 260 && hild) g.apply(0, orderCmd([hild], { type: 'cast', spell: 'tumour', x: maw.cx + 9, z: maw.cz + 3 }));
+    const ling = own.find((u) => u.key === 'melee');
+    if (g.frameNo === 380 && singer && ling) g.apply(0, orderCmd([singer], { type: 'cast', spell: 'consume', target: ling }));
+    if (g.frameNo === 400) g.apply(0, moveCmd(own.filter((u) => u.key === 'air'), g.players[1].units[0]?.pos.x ?? own[0].pos.x, g.players[1].units[0]?.pos.z ?? own[0].pos.z, 'attackMove'));
   };
   const rime0 = await play(host, rimeGame, fight, thaw, false, say('rime: as side 0'), frost);
   const rime1 = await play(host, { ...rimeGame, localTeam: 1 }, fight, thaw, false, say('rime: as side 1'), frost);

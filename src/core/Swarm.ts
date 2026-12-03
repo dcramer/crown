@@ -12,7 +12,7 @@ import type { Game } from './Game';
 import { Building, type QueueItem } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
-import { N, TILE } from '../world/GameMap';
+import { N, TILE, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
 import { count, defineUsage } from './usage';
 
@@ -26,6 +26,9 @@ export const SWARM = {
   /** Seconds to burrow; the Lurcher's spines reach this far past its target, in tiles. */
   burrow: 1,
   spines: 2,
+  /** Aether a Defroster gets for a Rimeling it eats; tiles a Mutelisk's blow leaps, and what's left of it each leap. */
+  consume: 50,
+  glaive: { reach: 2, keep: 1 / 3 },
 };
 
 
@@ -37,6 +40,8 @@ const USE = {
   morphs: defineUsage({ id: 'morphs.spun', about: 'cocoon morphs begun (Lurcher, Brineling, Oversneer)', people: 'rime', min: 1, after: 20 }),
   burrow: defineUsage({ id: 'burrow.dug', about: 'units dug in (a Lurcher before it strikes)', people: 'rime', min: 1, after: 20 }),
   spawn: defineUsage({ id: 'larvae.spawned', about: 'Spawn Larvae cast by Hild', people: 'rime', min: 1, after: 20 }),
+  tumours: defineUsage({ id: 'tumours.laid', about: 'Rime Tumours Hild laid', people: 'rime', min: 1, after: 20 }),
+  consumed: defineUsage({ id: 'rimelings.consumed', about: 'Rimelings a Defroster ate for aether', people: 'rime', min: 1, after: 25 }),
 };
 
 export class Swarm {
@@ -231,6 +236,63 @@ export class Swarm {
     if (!u.burrowed) return;
     u.burrowed = false;
     u.rootedUntil = this.game.time + SWARM.burrow;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Hild's tumours and the Defroster's Consume (Combat.cast calls in)
+
+  /** A Rime Tumour where Hild points, if it's her side's rime and open: a small spreader that can be killed. */
+  layTumour(caster: Unit, x: number, z: number) {
+    const g = this.game,
+      team = caster.team as Team;
+    const tx = toTile(x),
+      tz = toTile(z);
+    if (!g.canPlace(team, 'tumour', tx, tz)) return false;
+    g.spawnBuilding('tumour', team, 'rime', tx, tz, true);
+    count(g, team, USE.tumours);
+    frost(g, x, z, 10);
+    return true;
+  }
+
+  /** A Defroster eats one of its own Rimelings for aether. */
+  devour(caster: Unit, t: Entity | null) {
+    if (!(t instanceof Unit) || t.dead || t.team !== caster.team || t.faction !== 'rime' || t.key !== 'melee') return false;
+    frost(this.game, t.pos.x, t.pos.z, 8);
+    this.vanish(t);
+    caster.mana = Math.min(caster.maxMana, caster.mana + SWARM.consume);
+    count(this.game, caster.team, USE.consumed);
+    return true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // The Mutelisk's leaping blow (Unit.strike calls in)
+
+  /** The blow lands, then leaps to the nearest foe it hasn't struck within reach, weaker each time. */
+  glaive(u: Unit, t: Entity, basic: number, piercing: number) {
+    const g = this.game;
+    t.damage(g.combat.roll(u, t, basic, piercing), u);
+    frost(g, t.pos.x, t.pos.z, 3);
+    let at: Entity = t,
+      prev: Entity = t,
+      k = 1;
+    for (let n = 0; n < (u.def.bounces ?? 0); n++) {
+      k *= SWARM.glaive.keep;
+      let next: Entity | null = null,
+        nd = SWARM.glaive.reach * TILE;
+      for (const e of g.spatial.query(at.pos.x, at.pos.z, nd + 2)) {
+        if (e === at || e === prev || e === t || e.dead || e.team === u.team || g.allied(e.team, u.team) || (e.team === NEUTRAL && !g.isMonster(e)) || !g.canHit(u, e)) continue;
+        const d = e.distTo(at.pos.x, at.pos.z);
+        if (d < nd) {
+          nd = d;
+          next = e;
+        }
+      }
+      if (!next) break;
+      next.damage(g.combat.roll(u, next, basic * k, piercing * k), u);
+      frost(g, next.pos.x, next.pos.z, 2);
+      prev = at;
+      at = next;
+    }
   }
 
   // ---------------------------------------------------------------------------
