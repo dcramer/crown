@@ -143,6 +143,11 @@ export class LionPlan extends Plan {
   }
 
   /** Monks from the Monastery; each sings at the dearest foe it has seen in reach. */
+  /** The relic-seeker's walk is an errand: no spell stops it. */
+  override errand(u: Unit) {
+    return u === this.seeker;
+  }
+
   private monks() {
     const p = this.p,
       g = this.g;
@@ -171,7 +176,7 @@ export class LionPlan extends Plan {
       }
     }
     for (const f of fs) {
-      if (carriesRelic(g, f)) continue;
+      if (carriesRelic(g, f) || f === this.seeker) continue;
       if (f.hymnOn || f.order.type === 'cast' || f.mana < g.manaCost(SPELLS.convert.mana)) continue;
       let best: Unit | null = null,
         worth = 0;
