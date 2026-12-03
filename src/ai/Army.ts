@@ -11,7 +11,7 @@
  * Each group weighs its strength against the foes around it and falls back from a fight it is losing.
  */
 import { isSeat, unitDef, COUNTER, type Census, counterValue, ARMOUR_CLASSES, DAMAGE_KINDS, type UnitKey, NEUTRAL, type Team } from '../core/defs';
-import { Unit } from '../entities/Unit';
+import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { TILE, tc } from '../world/GameMap';
 import { srand } from '../core/rng';
@@ -113,6 +113,8 @@ export class Army {
     if (gr === this.army) {
       // (in a defence, those beyond reach of the threat keep their posts)
       if (gr.job === 'defend') return !gr.at || dhypot(u.pos.x - gr.at.x, u.pos.z - gr.at.z) > this.ai.level.react;
+      // (and a push at a target none can strike, a village it takes by standing in it)
+      if (gr.job === 'push') return !!gr.target && !this.g.targetable(gr.target) && gr.target.distTo(u.pos.x, u.pos.z) < 12 * TILE;
       return gr.job === 'hold' || gr.job === 'regroup';
     }
     if (gr === this.fresh || gr === this.keeper) return true;
@@ -144,6 +146,7 @@ export class Army {
     this.threatNow = !!threat;
     this.runGuard(hall, threat);
     this.runArmy(hall, rally, threat);
+    this.flushSends();
     this.runTasks(rally);
     this.runRaid(rally, threat);
     this.runScout();
@@ -163,7 +166,8 @@ export class Army {
       if (!u.def.explodes || u.dead || u.hidden || u.order.type === 'attack' || g.swarm.morphing(u)) continue;
       const foe = g.findTarget(u, 8 * TILE, false, true);
       if (foe) u.command({ type: 'attack', target: foe });
-      else if (gr === this.army && gr.job === 'push' && gr.target && !gr.target.dead) u.command({ type: 'attack', target: gr.target });
+      // (not a target none can strike, a village taken by standing in it: it walks with the line)
+      else if (gr === this.army && gr.job === 'push' && gr.target && !gr.target.dead && g.canHit(u, gr.target)) u.command({ type: 'attack', target: gr.target });
     }
   }
 
@@ -188,6 +192,25 @@ export class Army {
     yield this.fresh;
     yield this.keeper;
     yield* this.tasks;
+  }
+
+  /**
+   * Group moves from the guard's and the army's turn, sent together after it: one goal and kind, one order. Each
+   * group move lays a flow field (about 4 ms through the Thornwild's wood), and the guard, the army and its
+   * recruits sent apart to one threat or one push laid one each. A unit ordered otherwise since stays out.
+   */
+  private sends: { at: Pt; type: 'move' | 'attackMove'; units: Unit[]; orders: Order[] }[] = [];
+  private send(units: Unit[], at: Pt, type: 'move' | 'attackMove') {
+    let s = this.sends.find((q) => q.at.x === at.x && q.at.z === at.z && q.type === type);
+    if (!s) this.sends.push((s = { at, type, units: [], orders: [] }));
+    for (const u of units) {
+      s.units.push(u);
+      s.orders.push(u.order);
+    }
+  }
+  private flushSends() {
+    for (const s of this.sends) this.g.issueMove(s.units.filter((u, i) => !u.dead && u.order === s.orders[i]), s.at.x, s.at.z, s.type);
+    this.sends.length = 0;
   }
 
   private move(u: Unit, to: Group) {
@@ -362,7 +385,7 @@ export class Army {
       gr.job = 'defend';
       gr.at = at;
       gr.since = this.g.time;
-      this.g.issueMove(near, at.x, at.z, 'attackMove');
+      this.send(near, at, 'attackMove');
     } else for (const u of near) if (u.order.type === 'idle') u.command({ type: 'attackMove', x: at.x, z: at.z });
     return true;
   }
@@ -496,7 +519,7 @@ export class Army {
       const us = [...f.units];
       for (const u of us) this.move(u, army);
       const at = army.job === 'push' ? army.at ?? this.centre(army.units) : army.at ?? rally;
-      this.g.issueMove(us, at.x, at.z, army.job === 'push' ? 'attackMove' : 'move');
+      this.send(us, at, army.job === 'push' ? 'attackMove' : 'move');
       return;
     }
     for (const u of f.units) if (u.order.type === 'idle' && dhypot(u.pos.x - rally.x, u.pos.z - rally.z) > 6 * TILE) u.command({ type: 'move', x: rally.x + (srand() - 0.5) * 6, z: rally.z + (srand() - 0.5) * 6 });
@@ -563,8 +586,9 @@ export class Army {
     this.pushes++;
     const at = gr.target ? { x: gr.target.cx, z: gr.target.cz } : this.ai.enemyBase();
     gr.at = at;
-    const sappers = gr.units.filter((u) => u.def.explodes);
-    const rest = gr.units.filter((u) => !u.def.explodes);
+    const burst = (u: Unit) => !!u.def.explodes && !!gr.target && this.g.canHit(u, gr.target);
+    const sappers = gr.units.filter(burst);
+    const rest = gr.units.filter((u) => !burst(u));
     this.g.issueMove(rest, at.x, at.z, 'attackMove');
     for (const s of sappers) if (gr.target) s.command({ type: 'attack', target: gr.target });
   }
@@ -662,7 +686,7 @@ export class Army {
       this.lateT = this.g.time + 6;
       gr.at = at;
       const idle = gr.units.filter((u) => u.order.type === 'idle' || u.order.type === 'attackMove');
-      this.g.issueMove(idle, at.x, at.z, 'attackMove');
+      this.send(idle, at, 'attackMove');
       return;
     }
     // soldiers standing at the target strike it; stragglers are sent on together, every few seconds at most
@@ -671,12 +695,14 @@ export class Army {
     let late: Unit[] | null = null;
     for (const u of gr.units) {
       if (u.order.type !== 'idle') continue;
-      if (gr.target.distTo(u.pos.x, u.pos.z) < 10 * TILE) u.command({ type: 'attack', target: gr.target });
-      else (late ??= []).push(u);
+      // (one it can't strike, a village, it takes by standing there)
+      if (gr.target.distTo(u.pos.x, u.pos.z) < 10 * TILE) {
+        if (this.g.canHit(u, gr.target)) u.command({ type: 'attack', target: gr.target });
+      } else (late ??= []).push(u);
     }
     if (late && this.g.time >= this.lateT) {
       this.lateT = this.g.time + 6;
-      this.g.issueMove(late, at.x, at.z, 'attackMove');
+      this.send(late, at, 'attackMove');
     }
     this.siegeLeads(gr);
     // wounded soldiers step back (Hard): they're worth more alive

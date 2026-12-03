@@ -94,7 +94,8 @@ export const SCENARIOS: Scenario[] = [
     about: 'the Gnash press a turtle behind six towers: a Drudge must walk into one the army has broken (drudge.captured; a capture needs a push that breaks a building, about one game in two by minute 18; its games also count toward the Gnash\'s late counters)',
     seats: ['wall', null],
     peoples: (_i, seat) => (seat === 0 ? 'crown' : 'horn'),
-    quick: { games: 8, max: 22 },
+    // (twelve: at eight, runes.laid and boar.struck fell under their floors in about one window in a hundred)
+    quick: { games: 12, max: 22 },
     home: { people: 'horn', after: 20 },
     outcome: null,
   },
@@ -113,7 +114,8 @@ export const SCENARIOS: Scenario[] = [
     seats: [null, null],
     stage: { key: 'late', seats: [0], at: 3 },
     peoples: (i, seat) => (seat === 0 ? 'rime' : ALL_FACTIONS.filter((f) => f !== 'rime')[i % 5]),
-    quick: { games: 5, max: 16 },
+    // (each foe twice: at five, hand.called, two games in three none, fell under its floor in one window in ten)
+    quick: { games: 10, max: 16 },
     home: { people: 'rime', after: 12 },
     outcome: null,
   },
@@ -141,7 +143,8 @@ export const SCENARIOS: Scenario[] = [
     about: "the Empire of Ages played 30 minutes against each other people, twice: its late Ages, Longbowmen, relics, hymns, the bell and a Wonder are judged here (a long game where the Council beats it by minute 20 never reaches them)",
     seats: [null, null],
     peoples: (i, seat) => (seat === 0 ? 'crown' : ALL_FACTIONS.filter((f) => f !== 'crown')[i % 5]),
-    quick: { games: 10, max: 30 },
+    // (each foe three times: at ten, hymn.turned and bell.rung, none in half the games, fell short in one window in 30)
+    quick: { games: 15, max: 30 },
     // (seven of the ten last 25 minutes; few reach 30, which a win a minute early would take from the count)
     home: { people: 'crown', after: 25 },
     outcome: null,
@@ -152,7 +155,9 @@ export const SCENARIOS: Scenario[] = [
     seats: [null, null],
     stage: { key: 'late', seats: [0], at: 3 },
     peoples: (i, seat) => (seat === 0 ? 'coin' : ALL_FACTIONS.filter((f) => f !== 'coin')[i % 5]),
-    quick: { games: 4, max: 16 },
+    // (each foe twice, for 20 minutes: in 16, the men bought back at a Tallyman (1.7 a game) and the petards (1.6)
+    // fell under their floors in one window of four in ten; in 20 they come 4.8 and 2.2, and hold in every one)
+    quick: { games: 10, max: 20 },
     home: { people: 'coin', after: 12 },
     outcome: null,
   },
@@ -162,7 +167,8 @@ export const SCENARIOS: Scenario[] = [
     seats: [null, null],
     stage: { key: 'late', seats: [0], at: 3 },
     peoples: (i, seat) => (seat === 0 ? 'wild' : ALL_FACTIONS.filter((f) => f !== 'wild')[i % 5]),
-    quick: { games: 4, max: 16 },
+    // (each foe twice: at four, starfell.warden, none in more than half the games, fell short in one window in eight)
+    quick: { games: 10, max: 16 },
     home: { people: 'wild', after: 12 },
     outcome: null,
   },
