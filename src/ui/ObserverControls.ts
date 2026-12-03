@@ -11,6 +11,7 @@ import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import type { Input } from './Input';
 import { touchOnly } from './touch';
+import { Director } from './director';
 
 /** How far a press may wander and still be a tap, by pointer kind (a fingertip is a blunt instrument). */
 const SLOP = { touch: 10, mouse: 4 };
@@ -32,11 +33,14 @@ export class ObserverControls {
   private frameT = performance.now();
   /** The unit the camera follows (a double tap), until the view is moved by hand. */
   following: Unit | null = null;
+  /** The camera to the action while the viewer leaves it be (./director.ts). */
+  private director: Director;
 
   constructor(
     private game: Game,
     private input: Input,
   ) {
+    this.director = new Director(game);
     const c = game.renderer.renderer.domElement;
     const life = { signal: game.life.signal };
     if (touchOnly()) game.rig.edgeScroll = false;
@@ -162,12 +166,13 @@ export class ObserverControls {
     }
   }
 
-  /** Each frame (Input.update): the glide, and the followed unit. */
+  /** Each frame (Input.update): the director, the glide, and the followed unit. */
   update() {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.frameT) / 1000);
     this.frameT = now;
     this.frameNo++;
+    this.director.update(now);
     const rig = this.game.rig;
     if (rig.keys.size) this.stop();
     const u = this.following;
