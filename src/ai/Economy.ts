@@ -60,9 +60,8 @@ export class Economy {
     if (!hall) return '';
     const vs = this.veins.map((v) => Math.round(v.distTo(hall.cx, hall.cz) / TILE) + (monstersNear(this.g, v.cx, v.cz, 18) ? 'm' : '')).sort();
     const ss = this.stones.map((v) => Math.round(v.distTo(hall.cx, hall.cz) / TILE) + (monstersNear(this.g, v.cx, v.cz, 18) ? 'm' : '')).sort();
-    const drawers = this.p.units.filter((u) => !u.dead && u.key === 'drawer').length;
     const hs = this.supplyWanted();
-    return `sup:${hs} seats${this.count("hall")} veins[${vs.join(',')}] stones[${ss.join(',')}] guarded${this.guarded ? Math.round(this.guarded.distTo(hall.cx, hall.cz) / TILE) : '-'} bad${this.badSpots.size} drawers${drawers} hallq${hall.queue.map((q) => q.key).join('+')}`;
+    return `sup:${hs} seats${this.count("hall")} veins[${vs.join(',')}] stones[${ss.join(',')}] guarded${this.guarded ? Math.round(this.guarded.distTo(hall.cx, hall.cz) / TILE) : '-'} bad${this.badSpots.size} hallq${hall.queue.map((q) => q.key).join('+')}`;
   }
 
   think() {

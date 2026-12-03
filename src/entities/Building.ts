@@ -101,7 +101,7 @@ export class Building extends Entity {
       this.firePts.push(new Vec3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), spriteH * rand(0.15, 0.8), (this.size * TILE) / 2));
     // a bridge's marker stands on the deck it guards and must not block it
     // (an aether pool lies on open ground and blocks nothing)
-    if (key !== 'bridge' && key !== 'puddle') this.setOccupancy(1);
+    if (key !== 'bridge') this.setOccupancy(1);
     this.applyProgress();
     // hashed plot variant, mixed before the modulo (unmixed, the low bits of tx and tz decided it, and
     // farms laid out on a regular grid round a hall came out the same plot)

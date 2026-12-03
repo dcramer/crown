@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { BUILD_MENU, buildingDef, unitDef } from '../src/core/defs';
+import { BUILD_MENU, UNITS, buildingDef, unitDef } from '../src/core/defs';
 import { WARD } from '../src/core/Lionguard';
 
 test('a Mass Exactor yields by itself: no crew to staff it', () => {
@@ -40,8 +40,8 @@ test('the Galvanic Colossus and the Ward Generator are the Council’s now, not 
   assert.deepEqual(buildingDef('well', 'colossus').requires, ['castle']);
 });
 
-test('the Wellhouse trains no Drawers', () => {
-  for (const k of ['hall', 'keep', 'castle'] as const) assert.ok(!buildingDef('well', k).trains?.includes('drawer'), k);
+test('the Drawer is gone (harvesters are the Gnash’s)', () => {
+  assert.ok(!('drawer' in UNITS));
 });
 
 /** A Council side with a Wrighting Floor (and its grid), nothing else rising. */

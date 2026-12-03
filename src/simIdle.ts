@@ -67,8 +67,8 @@ export interface Minute {
 /** The ultimates (a champion is any other hero). */
 const ULTIMATES = new Set(['tusker', 'colossus', 'rowan', 'hand']);
 
-/** Units that aren't soldiers for this report: workers, wagons, critters, Drawers, summons. */
-const NOT_SOLDIER = new Set(['wagon', 'critter', 'drawer', 'treant', 'borrowed', 'hand', 'scout']);
+/** Units that aren't soldiers for this report: workers, wagons, critters, summons. */
+const NOT_SOLDIER = new Set(['wagon', 'critter', 'treant', 'borrowed', 'hand', 'scout']);
 export const soldier = (u: Unit) => !u.dead && !u.isWorker && !NOT_SOLDIER.has(u.key);
 
 export class IdleSampler {
