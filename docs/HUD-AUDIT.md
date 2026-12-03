@@ -141,3 +141,23 @@ Much of the SC2 checklist was in place before this pass:
   One run of this build came in under load at 68 fps; the other two match main's (100 and 94 fps). "Looks" is 1.3–1.5 ms on both builds. The order cues and target blink share the selection marks' batch, so they add no draw.
 - **Cue timing.** A move's ring lasts 460–480 ms of real time at any game speed (it was 330 ms at the default 1.5× while it ran on game time).
 - **Captures.** `docs/art/production/hud/r3-*`: the order cues by day and by night on grass, snow and ash; the 1v1 War Council; the end screen; a refused site; the minimap a few minutes in.
+
+### Round 5 (2026-12-03, after the fresh-eyes WC2 review of 3eaaa8c)
+
+- **Gates.**
+  - `npm run typecheck`: pass.
+  - `npm test`: 231 pass, 0 fail.
+  - `npm run smoke`: pass (302 s).
+  - `determinism:ban`: pass, 82 files.
+  - `sim:boundary`: pass, 91 files.
+  - `tools/tips-test.mjs`: pass.
+  - `tools/shell-test.mjs --gpu`: pass.
+  - 40 of 43 verify-crown journeys, including the new `war-table` and `classic-keys`. With the box at load 60–75, `click-units`, `order-cues` and `mobile-perf` failed on main's build (757a960) as well. On both builds, a cue measured in the page lasts 500 ms, with the same frame times.
+- **Perf.** `perf-scene --night --uncapped`, three runs a build against main's build (757a960), with the box at load 38–47:
+
+  | Build | Mean fps | Main thread | HUD & minimap | Draws |
+  |---|---|---|---|---|
+  | main | 122 | 6.6 ms | 0.55 ms | ≤45 |
+  | this | 124 | 6.6 ms | 0.55 ms | ≤51 |
+
+- **Captures.** `docs/art/production/hud/r5-*` show main before and this build after: the war table and the descent over unexplored ground, the production tab at 1080p and at 1366×768, the bottom panel (one soldier, two, four mixed, the seat), and the opening minimap.
