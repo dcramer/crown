@@ -17,7 +17,6 @@ import { AETHER, goldSlot } from './gags';
 import {
   type Age,
   DARK,
-  DAUB,
   DRESSED,
   GOLD,
   IRON,
@@ -31,6 +30,7 @@ import {
   SLATE,
   STRAW,
   THATCH,
+  TEAM,
   TIMBER,
   apron,
   ashlar,
@@ -74,7 +74,8 @@ import {
 type Emit = NonNullable<Hero['emitters']>;
 /** Hemp rope, lighter than any timber so a lashing shows. */
 const ROPE_LASH = 0x9a8a68;
-type Draw = (p: Pix, a: Age, G: number, S: number, v: number) => void;
+/** `t` is a working building's motion frame: 0 its built art, 1.. its `work` frames. */
+type Draw = (p: Pix, a: Age, G: number, S: number, v: number, t: number) => void;
 
 interface Spec {
   size: number;
@@ -91,28 +92,54 @@ interface Spec {
 // the Town Sentry: the seat, and the widest building on any map. Its bell-cote is the landmark in every Age.
 
 /** The bell in its arch, hung from a beam: bronze, the gold kept to its lip. */
-function bell(l: Pix, cx: number, y: number, a: Age) {
+function bell(l: Pix, cx: number, y: number, a: Age, t = 0) {
+  // rung, it swings its lip a pixel either way and the clapper hangs the other
+  const sw = SWING[t % 4];
   l.line(cx - 2, y - 1, cx + 2, y - 1, TIMBER[2]);
-  slab(l, [[cx - 1, y], [cx + 1, y], [cx + 2, y + 4], [cx - 2, y + 4]], GOLD, a === 3 ? 0.85 : 0.68, 0.4);
-  l.rect(cx - 2, y + 4, 5, 1, GOLD[a === 3 ? 4 : 3]);
-  l.set(cx, y + 5, GOLD[1]);
+  slab(l, [[cx - 1, y], [cx + 1, y], [cx + 2 + sw, y + 4], [cx - 2 + sw, y + 4]], GOLD, a === 3 ? 0.85 : 0.68, 0.4);
+  l.rect(cx - 2 + sw, y + 4, 5, 1, GOLD[a === 3 ? 4 : 3]);
+  l.set(cx - sw, y + 5, GOLD[1]);
+}
+/** A swing a pixel either way over a working building's four frames (its built art, then `work1`..`work3`). */
+const SWING = [0, 1, 0, -1];
+
+/**
+ * A wheel at (cx, cy) with `n` spokes, turned `t` quarters of the way from one spoke to the next (a full step over
+ * the four frames of a working building): a smithy's waterwheel with paddles, a crane's treadwheel, a winding wheel.
+ */
+function wheel(p: Pix, cx: number, cy: number, r: number, n: number, t: number, paddles = false) {
+  const turn = (t * Math.PI) / (2 * n);
+  layer(p, (l) => {
+    const inner = (r - 2) / r;
+    l.ellipse(cx, cy, r, r, (x, y, nx, ny) => (nx * nx + ny * ny > inner * inner ? tone(TIMBER, 0.78 - nx * 0.25 - ny * 0.3, x, y) : null));
+    for (let k = 0; k < n; k++) {
+      const q = turn + (k * 2 * Math.PI) / n,
+        c = Math.cos(q),
+        s = Math.sin(q);
+      l.line(cx, cy, cx + c * (r - 1), cy + s * (r - 1), TIMBER[2]);
+      // the paddles stand out past the rim, square to it
+      if (paddles) l.line(cx + c * (r - 1), cy + s * (r - 1), cx + c * (r + 2), cy + s * (r + 2), TIMBER[3]);
+    }
+    l.rect(cx - 1, cy - 1, 2, 2, IRON[2]);
+  });
 }
 
 /** The bell-cote at the ridge: a timber bell frame (Dim), a stone cote with a spire (Feudal), a crenellated belfry (Castle), a pale belfry under a gilded dome (Imperious). */
-function bellCote(p: Pix, cx: number, by: number, a: Age, tall = 0) {
+function bellCote(p: Pix, cx: number, by: number, a: Age, tall = 0, t = 0) {
   if (a === 0) {
-    // two posts and a cross-beam, a little thatched hood
+    // two tall posts and a cross-beam, a little thatched hood: the village's bell hung high to carry
     layer(p, (l) => {
-      l.rect(cx - 6, by - 16, 2, 16, TIMBER[2]);
-      l.rect(cx + 4, by - 16, 2, 16, TIMBER[1]);
+      l.rect(cx - 6, by - 22, 2, 22, TIMBER[2]);
+      l.rect(cx + 4, by - 22, 2, 22, TIMBER[1]);
       l.line(cx - 4, by - 2, cx + 3, by - 9, TIMBER[1]);
+      l.line(cx + 3, by - 10, cx - 4, by - 17, TIMBER[1]);
     });
     layer(p, (l) => {
-      l.rect(cx - 6, by - 16, 12, 2, TIMBER[3]);
-      bell(l, cx, by - 13, a);
+      l.rect(cx - 6, by - 22, 12, 2, TIMBER[3]);
+      bell(l, cx, by - 19, a, t);
     });
-    gableRoof(p, cx - 8, cx + 7, by - 17, by - 24, 3, 0, false);
-    return by - 24;
+    gableRoof(p, cx - 8, cx + 7, by - 23, by - 30, 3, 0, false);
+    return by - 30;
   }
   const r = a === 1 ? RUBBLE : stoneRamp(a);
   const w = 12 + (a >= 2 ? 2 : 0);
@@ -128,7 +155,7 @@ function bellCote(p: Pix, cx: number, by: number, a: Age, tall = 0) {
     l.rect(cx - 3, ay, 6, 8, DARK);
     l.set(cx - 3, ay, r[3]);
     l.set(cx + 2, ay, r[3]);
-    bell(l, cx, ay + 1, a);
+    bell(l, cx, ay + 1, a, t);
     l.rect(x0, ay + 9, w, 1, r[r.length - 1]);
     if (a >= 2) {
       // a second arch below, half shuttered: a lamp in the ringing chamber
@@ -136,8 +163,8 @@ function bellCote(p: Pix, cx: number, by: number, a: Age, tall = 0) {
     }
   });
   if (a === 1) {
-    spire(p, x0, x0 + w - 1, top, 9, a);
-    return top - 9;
+    spire(p, x0, x0 + w - 1, top, 14, a);
+    return top - 14;
   }
   if (a === 2) {
     crenels(p, x0, top, w, a);
@@ -187,7 +214,7 @@ function roundTower(p: Pix, cx: number, by: number, r: number, h: number, a: Age
 
 /** The Town Sentry. `tier` 0 is the hall (any Age), 1 the Castle-Age Sentry, 2 the Imperious Sentry. */
 function townSentry(tier: number): Draw {
-  return (p, a, G) => {
+  return (p, a, G, S, v, t) => {
     // the lean-tos (the hall) or the corner towers (its upgrades), behind the hall
     if (tier === 0) {
       for (const [x0, x1, v] of [[2, 18, 0.62], [46, 62, 0.46]] as const) {
@@ -228,7 +255,7 @@ function townSentry(tier: number): Draw {
     // the hearth's stack (a smoke hole in the thatch)
     if (a >= 1) chimney(p, 44, a >= 2 ? G - 44 : G - 42, 4, 10, a);
     // the bell-cote at the ridge
-    bellCote(p, 32, eave - (a >= 2 ? 10 : 6), a, tier * 5);
+    bellCote(p, 32, eave - (a >= 2 ? 10 : 6), a, tier * 5, t);
     // the gate: a great arch, the doors open on the dark (the Villeins run in at the bell)
     door(p, 32, G, 12, 17, a, true);
     // the gold slot (PARODY.md: the seat takes its tithe through a letterbox)
@@ -310,8 +337,29 @@ const house: Draw = (p, a, G, S, v) => {
   feedsFive(p, flip ? 20 : 0, G + 2);
 };
 
-/** The Barracks: a long hall with a gate tower and a drill yard (racked polearms, a pell). */
-const barracks: Draw = (p, a, G) => {
+/** A war flag on a pole from (x, by) up to `top`, streaming west `w` px, its fly rippling with the frame `t`. */
+function warFlag(p: Pix, x: number, by: number, top: number, w: number, a: Age, t: number) {
+  layer(p, (l) => {
+    l.rect(x, top, 1, by - top + 1, TIMBER[3]);
+    l.set(x, top - 1, a === 3 ? GOLD[4] : IRON[3]);
+  });
+  layer(p, (l) => {
+    for (let i = 1; i <= w; i++) {
+      // the wave runs out along the fly; the swallowtail's notch in the last three columns
+      const dy = Math.round(Math.sin((i + t * 2) * 0.9) * (i / w) * 1.6);
+      const y0 = top + 1 + dy,
+        n = i > w - 3 ? 2 : 6;
+      for (let j = 0; j < 6; j++) if (n === 6 || j < 2 || j > 3) l.set(x - i, y0 + j, tone(TEAM, 0.78 - (i / w) * 0.25 - j * 0.03 + (dy < 0 ? 0.08 : 0), x - i, y0 + j));
+    }
+    if (a >= 2) l.set(x - 3, top + 3, GOLD[3]);
+  });
+}
+
+/**
+ * The Barracks: a long hall with a gate tower and a drill yard (racked polearms, a pell), the war flag over the
+ * tower: the yard's mark from across the map. At work the flag streams.
+ */
+const barracks: Draw = (p, a, G, S, v, t) => {
   const h = 16;
   apron(p, 0, G - 6, 48, 8, a, 3);
   // the gate tower at the east end, behind the hall's roof line
@@ -331,10 +379,37 @@ const barracks: Draw = (p, a, G) => {
   pell(p, 33, G + 1);
   if (a === 0) palisade(p, 40, 47, G + 2, 7, 3);
   else crate(p, 41, G + 1, 5);
+  warFlag(p, 39, ttop - (a === 1 ? 10 : a === 0 ? 8 : a === 3 ? 14 : 0), G - 63, 11, a, t);
 };
 
 /** The Archery Range: an open-fronted shooting shed, straw butts in the yard, bows racked under the eaves. */
-const range: Draw = (p, a, G) => {
+/**
+ * The popinjay: a painted wooden bird on a mast for the archers to shoot at, the range's mark over its roof. At work
+ * it rocks on its peg as the shafts strike, and they stay in it.
+ */
+function popinjay(p: Pix, x: number, by: number, top: number, t: number) {
+  layer(p, (l) => {
+    l.rect(x, top + 3, 1, by - top - 2, TIMBER[3]);
+    l.rect(x - 2, top + 6, 5, 1, TIMBER[2]);
+  });
+  const sw = SWING[t];
+  layer(p, (l) => {
+    // the bird: a team-painted body, a gilt beak to the west, its tail up
+    l.poly([[x - 3 + sw, top + 1], [x + 2 + sw, top], [x + 4 + sw, top - 3], [x + 4 + sw, top + 1], [x + 2, top + 4], [x - 2, top + 4]], (i, j) => tone(TEAM, 0.75 - (j - top) * 0.06, i, j));
+    l.set(x - 4 + sw, top + 1, GOLD[3]);
+    l.set(x - 2 + sw, top + 1, DARK);
+  });
+  // the shafts that have struck it, one more each frame of the work
+  layer(
+    p,
+    (l) => {
+      for (let k = 0; k < t; k++) l.line(x + 1 - k * 2 + sw, top + 2 - (k & 1), x + 3 - k * 2 + sw, top + 5 + (k & 1), TIMBER[4]);
+    },
+    null,
+  );
+}
+
+const range: Draw = (p, a, G, S, v, t) => {
   // the lane is trodden earth in every Age (paved, it read as a courtyard); a flagged step before the house from the Castle
   apron(p, 1, G - 12, 29, 12, 0, 5);
   if (a >= 2) apron(p, 30, G - 3, 17, 4, a, 6);
@@ -365,6 +440,7 @@ const range: Draw = (p, a, G) => {
   // the butts down the range, the shooting line
   butt(p, 8, G - 1);
   butt(p, 21, G - 3);
+  popinjay(p, 5, G - 36, G - 55, t);
   layer(
     p,
     (l) => {
@@ -378,57 +454,91 @@ const range: Draw = (p, a, G) => {
   else barrel(p, 39, G + 1);
 };
 
-/** The Blacksmith: a house and an open forge under a lean-to, the hearth glowing, a tall stack, the anvil out front. */
-const smith: Draw = (p, a, G) => {
-  apron(p, 0, G - 10, 48, 12, a, 7);
-  chimney(p, 34, G - 18, 6, 20, a);
-  layer(p, (l) => face(l, 2, G - 19, 26, 18, a, 0.62, a === 1 ? 8 : 0));
-  hipRoof(p, 0, 29, G - 19, G - 33, 6, a);
-  door(p, 10, G - 1, 6, 10, a);
-  win(p, 20, G - 15 + (a === 1 ? 3 : 0), a, true);
-  // the forge: a hood over a hearth of coals, open to the yard
+/**
+ * The Blacksmith: a waterwheel on its race at the west end driving the trip-hammer, the house, a stout stack over
+ * the ridge, and the forge open to the yard under a lean-to, its hearth glowing. At work the wheel turns, the
+ * hearth breathes brighter and sparks fly off the anvil.
+ */
+const smith: Draw = (p, a, G, S, v, t) => {
+  apron(p, 14, G - 10, 34, 12, a, 7);
+  // the race: dark water under the wheel, its ripples running downstream
   layer(p, (l) => {
-    face(l, 28, G - 17, 18, 16, a, 0.48);
-    l.rect(31, G - 13, 12, 9, DARK);
-    // the coals and their glow
-    for (let x = 32; x < 42; x++) {
-      l.set(x, G - 5, 0x5a2a10);
-      l.set(x, G - 6, x % 3 ? 0xe0a030 : 0xf0c838);
-      if (x % 2) l.set(x, G - 7, 0xe0a030);
+    l.rect(0, G - 3, 21, 5, 0x2a2e24);
+    for (let x = 0; x < 21; x += 4) l.set((x + t) % 21, G - 1, 0x5a604a);
+    l.rect(0, G - 3, 21, 1, 0x40463a);
+  });
+  // the house
+  layer(p, (l) => face(l, 15, G - 18, 20, 18, a, 0.62, a === 1 ? 8 : 0));
+  hipRoof(p, 13, 36, G - 18, G - 30, 5, a);
+  chimney(p, 26, G - 28, 6, 15, a);
+  door(p, 26, G - 1, 6, 10, a);
+  // the hammer's shaft from the hub through the wall
+  layer(p, (l) => l.rect(9, G - 13, 8, 2, TIMBER[3]));
+  wheel(p, 9, G - 12, 9, 8, t, true);
+  // the forge: a hood over a hearth of coals, open to the yard; the coals breathe with the bellows
+  const heat = [0, 1, 2, 1][t];
+  layer(p, (l) => {
+    face(l, 35, G - 15, 12, 14, a, 0.48);
+    l.rect(37, G - 12, 8, 9, DARK);
+    for (let x = 37; x < 45; x++) {
+      l.set(x, G - 4, 0x5a2a10);
+      l.set(x, G - 5, (x + t) % 3 ? 0xe0a030 : 0xf0c838);
+      if ((x + t) % 2) l.set(x, G - 6, heat ? 0xf0c838 : 0xe0a030);
+      if (heat === 2 && x % 2) l.set(x, G - 7, 0xe0a030);
     }
-    l.set(36, G - 8, 0xf0c838);
-    l.set(37, G - 9, 0xe0a030);
+    l.set(40 + (t & 1), G - 7 - heat, 0xf0c838);
+    l.set(41, G - 8 - heat, heat ? 0xfff0b0 : 0xe0a030);
   });
-  layer(p, (l) => slab(l, [[27, G - 24], [47, G - 20], [47, G - 16], [27, G - 17]], roofRamp(a), 0.5, 0.3));
-  // the anvil, a quench tub, a grindstone
+  layer(p, (l) => slab(l, [[34, G - 21], [47, G - 17], [47, G - 14], [34, G - 15]], roofRamp(a), 0.5, 0.3));
+  // the anvil before the forge, sparks off it on the blow
   layer(p, (l) => {
-    l.rect(25, G - 3, 6, 2, IRON[3]);
-    l.rect(24, G - 3, 2, 1, IRON[2]);
-    l.rect(27, G - 1, 2, 2, IRON[1]);
-    l.rect(26, G + 1, 4, 1, IRON[1]);
+    l.rect(30, G - 3, 6, 2, IRON[3]);
+    l.rect(29, G - 3, 2, 1, IRON[2]);
+    l.rect(32, G - 1, 2, 2, IRON[1]);
+    l.rect(31, G + 1, 4, 1, IRON[1]);
   });
-  barrel(p, 41, G + 1);
-  layer(p, (l) => {
-    l.ellipse(5, G - 3, 3, 3, (x, y, nx, ny) => tone(RUBBLE, 0.7 - nx * 0.3 - ny * 0.3, x, y));
-    l.set(5, G - 3, TIMBER[1]);
-    l.rect(4, G, 3, 1, TIMBER[2]);
-  });
-  banner(p, 17, G - 17, 6, a, 3);
-  banner(p, 4, G - 18, 11, a, 4, 0.66);
-  pennant(p, 45, G - 18, 8, 4, a);
+  if (t === 2)
+    layer(
+      p,
+      (l) => {
+        for (const [dx, dy] of [[-2, -6], [1, -7], [4, -5], [-4, -4], [3, -8]] as const) l.set(33 + dx, G - 3 + dy, dy < -6 ? 0xf0c838 : 0xfff0b0);
+      },
+      null,
+    );
+  banner(p, 16, G - 17, 13, a, 5);
+  pennant(p, 46, G - 18, 8, 4, a);
 };
 
-/** The Stables: a long low range of stalls, horses looking out over the half doors, hay and a trough. */
-const stables: Draw = (p, a, G) => {
-  apron(p, 0, G - 6, 48, 8, a, 9);
-  const h = 14;
-  layer(p, (l) => face(l, 2, G - h - 1, 44, h, a, 0.62, a === 1 ? 5 : 0));
-  hipRoof(p, 0, 47, G - h - 1, G - h - 14, 8, a);
+/** A horse standing side-on in the paddock, facing west: its head down to the grass, or lifted (`up`), its tail switching. */
+function paddockHorse(p: Pix, x: number, by: number, coat: number[], up: boolean, tail: number) {
+  layer(p, (l) => {
+    // legs, the barrel, the haunch
+    for (const lx of [x + 2, x + 4, x + 9, x + 11]) l.rect(lx, by - 4, 1, 5, coat[1]);
+    l.ellipse(x + 7, by - 6, 6, 2.6, (i, j, nx, ny) => tone(coat, 0.66 - nx * 0.2 - ny * 0.3, i, j));
+    // the neck and head, grazing or lifted
+    if (up) l.poly([[x + 3, by - 8], [x, by - 12], [x - 3, by - 11], [x - 3, by - 9], [x + 2, by - 5]], (i, j) => tone(coat, 0.7 - (j - by + 12) * 0.03, i, j));
+    else l.poly([[x + 3, by - 8], [x - 1, by - 5], [x - 3, by - 1], [x - 1, by], [x + 2, by - 4]], (i, j) => tone(coat, 0.66, i, j));
+    // the mane and tail in the dark step
+    if (up) l.line(x + 2, by - 9, x, by - 12, coat[0]);
+    l.line(x + 13, by - 7, x + 14 + tail, by - 2, coat[0]);
+  });
+}
+
+/**
+ * The Stables: a long low range of stalls under one roof, horses looking out over the half doors, and a railed
+ * paddock at the east end where a horse grazes. At work the horses in the stalls toss their heads and the grazer
+ * lifts his.
+ */
+const stables: Draw = (p, a, G, S, v, t) => {
+  apron(p, 0, G - 6, 34, 8, a, 9);
+  const h = 11;
+  layer(p, (l) => face(l, 2, G - h - 1, 31, h, a, 0.62, a === 1 ? 4 : 0));
+  hipRoof(p, 0, 34, G - h - 1, G - h - 11, 6, a);
   // a hay loft door in the roof
   layer(p, (l) => {
-    slab(l, [[21, G - h - 12], [27, G - h - 12], [27, G - h - 5], [21, G - h - 5]], a >= 2 ? stoneRamp(a) : TIMBER.slice(1), 0.6, 0.2);
-    l.rect(22, G - h - 10, 4, 5, DARK);
-    l.rect(22, G - h - 7, 4, 1, STRAW[2]);
+    slab(l, [[14, G - h - 10], [20, G - h - 10], [20, G - h - 3], [14, G - h - 3]], a >= 2 ? stoneRamp(a) : TIMBER.slice(1), 0.6, 0.2);
+    l.rect(15, G - h - 8, 4, 5, DARK);
+    l.rect(15, G - h - 5, 4, 1, STRAW[2]);
   });
   // the stalls: half doors, each with a horse looking out
   const coats = [
@@ -436,25 +546,33 @@ const stables: Draw = (p, a, G) => {
     [0x1c1a18, 0x2c2a26, 0x45413a, 0x5c574e],
     [0x3e2e1c, 0x5c4428, 0x7c5c38, 0x9a764a],
   ];
-  for (let i = 0; i < 4; i++) {
-    const x = 5 + i * 10;
+  for (let i = 0; i < 3; i++) {
+    const x = 4 + i * 10;
     layer(p, (l) => {
-      l.rect(x, G - 10, 7, 9, DARK);
+      l.rect(x, G - 9, 7, 8, DARK);
       l.rect(x, G - 5, 7, 4, TIMBER[2]);
       l.rect(x, G - 5, 7, 1, TIMBER[3]);
       l.line(x, G - 2, x + 6, G - 5, TIMBER[1]);
     });
-    if (i !== 2) horseHead(p, x + 2, G - 5, coats[i % 3]);
+    // (a head tossed on the beat: each stall on its own)
+    horseHead(p, x + 2, G - 5 - ((t + i) % 4 === 1 ? 1 : 0), coats[i]);
   }
-  hay(p, 37, G + 1, 8);
+  // the paddock: post and rail, a grazing horse, a trough
+  paddockHorse(p, 37, G - 3, coats[2], t === 1 || t === 2, SWING[t]);
   layer(p, (l) => {
-    l.rect(2, G - 2, 10, 3, TIMBER[2]);
-    l.rect(3, G - 2, 8, 1, 0x3a4652);
+    for (const x of [34, 40, 46]) l.rect(x, G - 9, 1, 9, TIMBER[3]);
+    for (const y of [G - 8, G - 4]) l.rect(34, y, 13, 1, TIMBER[2]);
   });
-  // long banners in the gaps between the stalls (one over a stall's head was a sliver)
-  banner(p, 12, G - h + 1, 12, a, 3);
-  banner(p, 32, G - h + 1, 12, a, 3, 0.6);
-  pennant(p, 2, G - h - 2, 9, 4, a);
+  layer(p, (l) => {
+    l.rect(1, G - 2, 9, 3, TIMBER[2]);
+    l.rect(2, G - 2, 7, 1, 0x3a4652);
+  });
+  hay(p, 24, G + 1, 6);
+  // long banners in the gaps between the stalls
+  banner(p, 11, G - h, 9, a, 3);
+  banner(p, 21, G - h, 9, a, 3, 0.6);
+  // the standard at the west gable (a pennant alone was a sliver of the side at 1×)
+  standard(p, 1, G, 26, a, 5, 10);
 };
 
 /** The housed relics: a gilded reliquary per relic in the shrine before the church door, glowing pale gold. */
@@ -474,13 +592,13 @@ function reliquaries(p: Pix, x: number, by: number, n: number) {
  * The Monastery: a church with its gable to the south and a round window, a bell-tower behind, a cloister arcade,
  * the herb garden; before the door, a stone shrine holds the relics its Monks brought home (`v`, up to three shown).
  */
-const monastery: Draw = (p, a, G, S, v) => {
+const monastery: Draw = (p, a, G, S, v, t) => {
   apron(p, 0, G - 6, 48, 8, a, 11);
   // the bell-tower behind the nave
   const ttop = tower(p, 27, G - 14, 12, 44, a, { crown: false });
   layer(p, (l) => {
     l.rect(30, ttop + 4, 6, 7, DARK);
-    bell(l, 33, ttop + 5, a);
+    bell(l, 33, ttop + 5, a, t);
   });
   spire(p, 27, 38, ttop - 1, a === 0 ? 8 : 14, a);
   // the nave
@@ -518,67 +636,89 @@ const monastery: Draw = (p, a, G, S, v) => {
   fence(p, 29, 46, G + 1);
 };
 
-/** The Siege Workshop: a great barn, its doors open on a Trebuchet's arm, a spare arm leant on its end, timber stacked. */
-const workshop: Draw = (p, a, G) => {
+/**
+ * The Siege Workshop: a great barn, its doors open on a Trebuchet's arm; and at its east end a treadwheel crane, its
+ * mast and jib over the yard, a counterweight box hanging from the hook. At work the wheel turns and the load rises.
+ */
+const workshop: Draw = (p, a, G, S, v, t) => {
   apron(p, 0, G - 8, 48, 10, a, 13);
-  // a spare throwing arm leant up against the barn's end, its sling hanging from the tip
-  layer(p, (l) => {
-    l.line(35, G - 1, 44, G - 42, TIMBER[4]);
-    l.line(36, G - 1, 45, G - 42, TIMBER[3]);
-    l.line(37, G - 1, 46, G - 42, TIMBER[2]);
-    for (const y of [G - 12, G - 26]) l.rect(37 + Math.round((G - y) * 0.22) - 2, y, 4, 1, IRON[2]);
-    l.line(46, G - 41, 47, G - 34, ROPE_LASH);
-    l.rect(46, G - 34, 2, 2, ROPE_LASH);
-  });
   chimney(p, 6, G - 26, 4, 14, a);
-  layer(p, (l) => face(l, 3, G - 24, 32, 23, a, 0.6, a === 1 ? 10 : 0));
-  gableRoof(p, 1, 36, G - 24, G - 44, 8, a);
+  layer(p, (l) => face(l, 3, G - 24, 30, 23, a, 0.6, a === 1 ? 10 : 0));
+  gableRoof(p, 1, 34, G - 24, G - 42, 8, a);
   // the great doors open: inside, a Trebuchet's throwing arm and a wheel
   layer(p, (l) => {
-    for (let y = G - 18; y <= G - 1; y++) for (let x = 12; x < 27; x++) l.set(x, y, DARK);
-    l.line(13, G - 2, 25, G - 16, TIMBER[3]);
-    l.line(14, G - 2, 26, G - 16, TIMBER[2]);
-    l.ellipse(17, G - 4, 3, 3, (x, y, nx, ny) => (nx * nx + ny * ny > 0.4 ? TIMBER[2] : null));
+    for (let y = G - 18; y <= G - 1; y++) for (let x = 11; x < 25; x++) l.set(x, y, DARK);
+    l.line(12, G - 2, 24, G - 16, TIMBER[3]);
+    l.line(13, G - 2, 25, G - 16, TIMBER[2]);
+    l.ellipse(16, G - 4, 3, 3, (x, y, nx, ny) => (nx * nx + ny * ny > 0.4 ? TIMBER[2] : null));
     // the open leaves
-    l.rect(10, G - 18, 2, 18, TIMBER[2]);
-    l.rect(27, G - 18, 2, 18, TIMBER[1]);
-    l.rect(12, G - 19, 15, 1, a >= 2 ? stoneRamp(a)[4] : TIMBER[3]);
+    l.rect(9, G - 18, 2, 18, TIMBER[2]);
+    l.rect(25, G - 18, 2, 18, TIMBER[1]);
+    l.rect(11, G - 19, 14, 1, a >= 2 ? stoneRamp(a)[4] : TIMBER[3]);
   });
-  // timber stacked, a spare wheel
-  woodpile(p, 37, G + 1, 10);
+  // the crane: a braced mast, a jib leaning out west over the yard, the rope from its head to the hook
+  const mast = 41,
+    hx = 27,
+    hy = G - 58;
   layer(p, (l) => {
-    l.ellipse(43, G - 8, 4, 4, (x, y, nx, ny) => (nx * nx + ny * ny > 0.45 ? TIMBER[(x + y) % 2 ? 2 : 3] : x === 43 || y === G - 8 ? TIMBER[1] : null));
-    l.set(43, G - 8, IRON[2]);
+    l.rect(mast, G - 50, 2, 50, TIMBER[3]);
+    l.rect(mast + 2, G - 50, 1, 50, TIMBER[1]);
+    l.line(mast + 4, G - 1, mast + 2, G - 22, TIMBER[2]);
   });
-  stones(p, 1, G + 1, a);
-  banner(p, 6, G - 18, 12, a, 3);
-  banner(p, 30, G - 18, 12, a, 4, 0.6);
+  layer(p, (l) => {
+    l.line(mast + 1, G - 48, hx, hy, TIMBER[3]);
+    l.line(mast + 1, G - 47, hx, hy + 1, TIMBER[2]);
+    l.line(mast + 1, G - 32, hx + 5, hy + 4, TIMBER[1]);
+  });
+  // the load, hauled up a step on each turn of the wheel
+  const hook = G - 30 - [0, 2, 4, 2][t];
+  layer(
+    p,
+    (l) => {
+      l.line(hx, hy + 2, hx, hook - 4, ROPE_LASH);
+      l.line(hx + 1, hy + 2, mast, G - 10, ROPE_LASH);
+    },
+    null,
+  );
+  layer(p, (l) => {
+    l.rect(hx - 3, hook - 3, 7, 5, TIMBER[2]);
+    l.rect(hx - 3, hook - 3, 7, 1, IRON[2]);
+    l.rect(hx - 3, hook + 1, 7, 1, IRON[2]);
+  });
+  // the treadwheel at the mast's foot
+  wheel(p, 41, G - 9, 7, 6, t);
+  woodpile(p, 1, G + 1, 8);
+  stones(p, 30, G + 1, a);
+  banner(p, 5, G - 18, 12, a, 3);
+  banner(p, 28, G - 18, 12, a, 3, 0.6);
 };
 
-/** The Chapel: a parish church smaller than the Monastery, a bell-gable at its west end, a lych-gate and graves. */
-const chapel: Draw = (p, a, G) => {
+/**
+ * The Chapel: a parish church smaller than the Monastery, its steeple at the west end (a needle the Monastery's
+ * square tower never is), a porch, graves and a yew. At work its bell swings.
+ */
+const chapel: Draw = (p, a, G, S, v, t) => {
   apron(p, 0, G - 4, 48, 6, a, 15);
-  layer(p, (l) => face(l, 6, G - 17, 32, 17, a, 0.6, a === 1 ? 7 : 0));
-  hipRoof(p, 4, 39, G - 17, G - 32, 4, a);
-  // the bell-gable: a little wall rising over the west end with the bell in a pierced arch
+  layer(p, (l) => face(l, 15, G - 15, 25, 15, a, 0.6, a === 1 ? 6 : 0));
+  hipRoof(p, 13, 41, G - 15, G - 28, 4, a);
+  // the steeple: a slim tower, its belfry open on the bell, under a tall spire
   layer(p, (l) => {
-    const r = a === 0 ? DAUB : stoneRamp(a);
-    l.poly([[6, G - 17], [18, G - 17], [18, G - 38], [12, G - 46], [6, G - 38]], (x, y) => tone(r, 0.66 - (x - 6) * 0.02, x, y));
-    l.rect(10, G - 38, 5, 7, DARK);
-    bell(l, 12, G - 37, a);
+    face(l, 4, G - 40, 11, 40, a, 0.66, a === 1 ? 20 : 0);
+    l.rect(7, G - 36, 5, 7, DARK);
+    bell(l, 9, G - 35, a, t);
   });
-  if (a === 3) finial(p, 12, G - 47);
+  spire(p, 3, 15, G - 40, 16, a);
+  if (a === 3) finial(p, 9, G - 57);
   else
     layer(p, (l) => {
-      // a cross
-      l.rect(12, G - 51, 1, 5, a === 0 ? TIMBER[3] : IRON[3]);
-      l.rect(11, G - 50, 3, 1, a === 0 ? TIMBER[3] : IRON[3]);
+      l.rect(9, G - 61, 1, 5, a === 0 ? TIMBER[3] : IRON[3]);
+      l.rect(8, G - 60, 3, 1, a === 0 ? TIMBER[3] : IRON[3]);
     });
   // the porch
-  layer(p, (l) => face(l, 20, G - 9, 10, 9, a, 0.7));
-  gableRoof(p, 19, 30, G - 9, G - 16, 4, a, false);
-  door(p, 25, G, 5, 7, a);
-  for (const x of [9, 33]) win(p, x, G - 12, a, x === 9);
+  layer(p, (l) => face(l, 22, G - 9, 10, 9, a, 0.7));
+  gableRoof(p, 21, 32, G - 9, G - 16, 4, a, false);
+  door(p, 27, G, 5, 7, a);
+  for (const x of [17, 36]) win(p, x, G - 11, a, x === 17);
   // graves to the east, and a yew
   layer(p, (l) => {
     for (const [x, y] of [[40, G - 2], [44, G - 5], [41, G - 7]] as const) {
@@ -591,9 +731,9 @@ const chapel: Draw = (p, a, G) => {
     l.ellipse(45, G - 16, 3.5, 6, (x, y, nx, ny) => tone([0x141c14, 0x1e2a1c, 0x2a3826, 0x384830], 0.62 - nx * 0.3 - ny * 0.3, x, y));
     l.rect(45, G - 10, 1, 3, TIMBER[1]);
   });
-  banner(p, 31, G - 15, 6, a, 3);
-  // and down the bell-gable, under the bell
-  banner(p, 10, G - 30, 12, a, 4);
+  banner(p, 33, G - 13, 6, a, 3);
+  // and down the steeple, under the bell
+  banner(p, 7, G - 27, 12, a, 4);
 };
 
 /**
@@ -601,13 +741,13 @@ const chapel: Draw = (p, a, G) => {
  * a timber headframe, a framed shed and an ore cart on its rails in the Feudal; a stone engine house with its stack
  * and an ore bin in the Castle; a pale engine house, a gilded wheel and a stamp battery in the Imperious.
  */
-const miningCamp: Draw = (p, a, G, S, v) => {
+const miningCamp: Draw = (p, a, G, S, v, t) => {
   const F = p.h - S;
   const vein = v === 2 ? 'spent' : v === 1 ? 'thin' : 'rich';
   const base = new Pix(S, S + 18);
   goldMine(base, 18, S, true, vein, a >= 2);
   p.blit(base, 0, F - 18);
-  headgear(p, a, F - 5);
+  headgear(p, a, G, t);
   // the east side: what the ore comes out to
   if (a === 0) spoil(p, 33, G + 1, vein !== 'spent');
   else if (a === 1) oreCart(p, 30, G + 1, a, vein !== 'spent');
@@ -627,44 +767,54 @@ const miningCamp: Draw = (p, a, G, S, v) => {
     sacks(p, 12, G + 1, vein === 'spent' ? 1 : 3);
   } else engineHouse(p, a, G);
   pennant(p, a >= 2 ? 15 : 2, G - (a >= 2 ? 16 : 20), 9, 4, a);
-  // the seat's claim on the vein: a standard planted on the crag
-  standard(p, 40, G - 6, 28, a, 5, 14);
+  // the seat's claim on the vein: a standard planted on the crag's east shoulder, flown high over its peak
+  standard(p, 41, G - 6, 52, a, 5, 14);
 };
 
-/** The winding gear over the shaft: a windlass, then a headframe in the Age's stuff, its wheel gilded at the last. */
-function headgear(p: Pix, a: Age, cy: number) {
+/**
+ * The winding gear over the shaft on the crag's west shoulder, standing clear above it: a gin pole and a windlass,
+ * then a headframe in the Age's stuff, its wheel gilded at the last. The wheel turns while the vein is worked (`t`).
+ */
+function headgear(p: Pix, a: Age, G: number, t: number) {
+  const cx = 13,
+    foot = G - 40;
   if (a === 0) {
-    // two forked posts and a log drum, a rope down the crag
+    // a gin pole guyed off the crag, its pulley high over the shaft, the rope down to a windlass at its foot
     layer(p, (l) => {
-      l.rect(22, cy - 8, 1, 9, TIMBER[3]);
-      l.rect(32, cy - 8, 1, 9, TIMBER[2]);
-      l.rect(22, cy - 7, 11, 2, TIMBER[3]);
-      l.rect(22, cy - 6, 11, 1, TIMBER[1]);
-      l.line(33, cy - 6, 35, cy - 3, TIMBER[2]);
+      l.rect(cx, foot - 26, 2, 30, TIMBER[3]);
+      l.line(cx + 1, foot - 24, cx + 9, foot + 2, TIMBER[1]);
+      l.line(cx, foot - 24, cx - 7, foot + 4, TIMBER[1]);
+      l.rect(cx - 5, foot - 2, 12, 2, TIMBER[3]);
+      l.rect(cx - 5, foot - 1, 12, 1, TIMBER[1]);
     });
+    wheelGear(p, cx + 1, foot - 27, 3.2, t, TIMBER);
+    layer(p, (l) => l.line(cx + 4, foot - 27, cx + 4, foot - 3, ROPE_LASH), null);
     return;
   }
   const wr = a === 1 ? TIMBER : stoneRamp(a);
-  const r = a === 3 ? 5.6 : 4.6;
   layer(p, (l) => {
-    l.line(20, cy + 1, 25, cy - 16, wr[3]);
-    l.line(35, cy + 1, 30, cy - 16, wr[2]);
+    l.line(cx - 6, foot + 4, cx - 1, foot - 22, wr[3]);
+    l.line(cx + 8, foot + 4, cx + 3, foot - 22, wr[2]);
     if (a >= 2) {
       // stone legs are piers: two wide
-      l.line(21, cy + 1, 26, cy - 16, wr[4]);
-      l.line(34, cy + 1, 29, cy - 16, wr[1]);
+      l.line(cx - 5, foot + 4, cx, foot - 22, wr[4]);
+      l.line(cx + 7, foot + 4, cx + 2, foot - 22, wr[1]);
     }
-    l.rect(22, cy - 8, 11, 1, wr[2]);
-    l.rect(23, cy - 17, 9, 2, wr[3]);
+    l.rect(cx - 4, foot - 9, 11, 1, wr[2]);
+    l.rect(cx - 3, foot - 23, 9, 2, wr[3]);
   });
+  wheelGear(p, cx + 1, foot - 27, a === 3 ? 5.6 : 4.6, t, a === 3 ? GOLD : a === 2 ? IRON : TIMBER);
+}
+
+/** A winding wheel: a rim lit on its upper left and four spokes, turned an eighth of a turn each frame of the work. */
+function wheelGear(p: Pix, cx: number, cy: number, r: number, t: number, rim: number[]) {
   layer(p, (l) => {
-    const rim = a === 3 ? GOLD : a === 2 ? IRON : TIMBER;
-    l.ellipse(27, cy - 20, r, r, (x, y, nx, ny) => {
-      const d = Math.hypot(nx, ny);
-      if (d > 0.72) return -nx - ny > 0.4 ? rim[3] : rim[2];
-      return x === 27 || y === cy - 20 || (a === 3 && Math.abs(x - 27) === Math.abs(y - cy + 20)) ? TIMBER[2] : null;
-    });
-    l.set(27, cy - 20, a === 3 ? GOLD[4] : IRON[3]);
+    l.ellipse(cx, cy, r, r, (x, y, nx, ny) => (nx * nx + ny * ny > 0.52 ? (-nx - ny > 0.4 ? rim[3] : rim[2]) : null));
+    for (let k = 0; k < 4; k++) {
+      const q = (t * Math.PI) / 8 + (k * Math.PI) / 2;
+      l.line(cx, cy, cx + Math.cos(q) * (r - 1), cy + Math.sin(q) * (r - 1), TIMBER[2]);
+    }
+    l.set(Math.round(cx), Math.round(cy), rim === GOLD ? GOLD[4] : IRON[3]);
   });
 }
 
@@ -888,38 +1038,43 @@ const bombardTower: Draw = (p, a, G) => {
   door(p, 16, G, 5, 8, a);
 };
 
-/** The Castle: a squat keep behind a crenellated curtain wall, drum towers at the gate and the corners, arrow slits everywhere. */
+/**
+ * The Castle: a great square keep standing over the east half of a crenellated curtain wall, a tall drum tower at the
+ * west corner, the gatehouse's two drums between them, arrow slits everywhere. Lopsided on purpose: the Town
+ * Sentry's upgrades are a hall between matched towers, and the Castle must not be another.
+ */
 const fortress: Draw = (p, a, G) => {
   a = Math.max(2, a) as Age;
-  // the keep, behind
-  const kt = tower(p, 14, G - 22, 36, 44, a, { crown: true });
-  for (const x of [20, 31, 42]) slit(p, x, kt + 8, 5);
-  layer(p, (l) => {
-    l.rect(31, kt - 14, 1, 11, TIMBER[3]);
-  });
-  banner(p, 32, kt - 14, 11, a, 5, 0.75);
-  // corner towers
-  for (const cx of [7, 56]) roundTower(p, cx, G - 6, 7, 36, a, a === 3 ? 12 : 0);
+  // the keep, behind the wall on the east side, a turret on its corner and the standard over it
+  const kt = tower(p, 33, G - 14, 28, 58, a, { crown: true });
+  for (const x of [38, 47, 56]) slit(p, x, kt + 9, 5);
+  for (const x of [42, 52]) slit(p, x, kt + 24, 5);
+  bartizan(p, 58, kt + 3, a, 11);
+  layer(p, (l) => l.rect(44, kt - 16, 1, 13, TIMBER[3]));
+  banner(p, 45, kt - 16, 11, a, 5, 0.75);
+  // the west drum tower, taller than the wall by half again
+  roundTower(p, 8, G - 4, 7, 46, a, a === 3 ? 12 : 0);
   // the curtain wall
-  layer(p, (l) => face(l, 8, G - 22, 48, 22, a, 0.6));
-  crenels(p, 8, G - 22, 48, a);
-  for (const x of [13, 18, 45, 50]) slit(p, x, G - 15, 5);
+  layer(p, (l) => face(l, 8, G - 20, 54, 20, a, 0.6));
+  crenels(p, 8, G - 20, 54, a);
+  for (const x of [34, 46, 56]) slit(p, x, G - 14, 5);
   // the gatehouse: two drums and the gate between them
-  for (const cx of [24, 40]) roundTower(p, cx, G, 5, 28, a, a === 3 ? 9 : 0);
-  layer(p, (l) => face(l, 28, G - 24, 9, 24, a, 0.66));
-  crenels(p, 28, G - 24, 9, a);
-  door(p, 32, G, 8, 13, a);
+  for (const cx of [15, 29]) roundTower(p, cx, G, 5, 28, a, a === 3 ? 9 : 0);
+  layer(p, (l) => face(l, 19, G - 24, 7, 24, a, 0.66));
+  crenels(p, 19, G - 24, 7, a);
+  door(p, 22, G, 6, 12, a);
   layer(
     p,
     (l) => {
       // the portcullis, half raised
-      for (let x = 29; x < 36; x += 2) l.rect(x, G - 12, 1, 6, IRON[2]);
-      l.rect(29, G - 9, 7, 1, IRON[2]);
+      for (let x = 20; x < 25; x += 2) l.rect(x, G - 11, 1, 5, IRON[2]);
+      l.rect(20, G - 8, 5, 1, IRON[2]);
     },
     null,
   );
-  banner(p, 22, G - 22, 11, a, 4);
-  banner(p, 38, G - 22, 11, a, 4, 0.6);
+  banner(p, 3, G - 34, 11, a, 4, 0.7);
+  banner(p, 39, G - 18, 11, a, 4);
+  banner(p, 52, G - 18, 11, a, 4, 0.6);
 };
 
 // ---------------------------------------------------------------------------
@@ -1247,18 +1402,19 @@ function pier(p: Pix, a: Age, lone: boolean, run: boolean) {
 // registry
 
 const SPECS: Partial<Record<BuildingKey, Spec>> = {
-  hall: { size: 4, top: 30, draw: townSentry(0), emitters: [{ x: 46, y: 8, kind: 'smoke' }] },
-  keep: { size: 4, top: 30, draw: townSentry(1), emitters: [{ x: 46, y: 8, kind: 'smoke' }] },
-  castle: { size: 4, top: 30, draw: townSentry(2), emitters: [{ x: 46, y: 8, kind: 'smoke' }] },
+  hall: { size: 4, top: 30, draw: townSentry(0), emitters: [{ x: 46, y: 8, kind: 'smoke' }], work: { n: 3 } },
+  keep: { size: 4, top: 30, draw: townSentry(1), emitters: [{ x: 46, y: 8, kind: 'smoke' }], work: { n: 3 } },
+  castle: { size: 4, top: 30, draw: townSentry(2), emitters: [{ x: 46, y: 8, kind: 'smoke' }], work: { n: 3 } },
   farm: { size: 2, top: 14, draw: house },
-  barracks: { size: 3, top: 22, draw: barracks },
-  mill: { size: 3, top: 14, draw: range },
-  smith: { size: 3, top: 22, draw: smith, emitters: [{ x: 37, y: 6, kind: 'smoke' }] },
-  stables: { size: 3, top: 12, draw: stables },
-  arcane: { size: 3, top: 28, draw: monastery },
-  workshop: { size: 3, top: 22, draw: workshop, emitters: [{ x: 8, y: 4, kind: 'smoke' }] },
-  chapel: { size: 3, top: 24, draw: chapel },
-  mineworks: { size: 3, top: 30, draw: miningCamp },
+  barracks: { size: 3, top: 22, draw: barracks, work: { n: 3 } },
+  mill: { size: 3, top: 14, draw: range, work: { n: 3 } },
+  smith: { size: 3, top: 22, draw: smith, emitters: [{ x: 29, y: 2, kind: 'smoke' }], work: { n: 3 } },
+  stables: { size: 3, top: 12, draw: stables, work: { n: 3 } },
+  arcane: { size: 3, top: 28, draw: monastery, work: { n: 3 } },
+  workshop: { size: 3, top: 22, draw: workshop, emitters: [{ x: 8, y: 4, kind: 'smoke' }], work: { n: 3 } },
+  chapel: { size: 3, top: 24, draw: chapel, work: { n: 3 } },
+  // (the winding wheel turns whenever the vein's worked)
+  mineworks: { size: 3, top: 30, draw: miningCamp, work: { n: 3, always: true } },
   leywell: { size: 2, top: 22, draw: leyWell, emitters: [{ x: 16, y: 16, kind: 'magic' }] },
   tower: { size: 2, top: 32, draw: watchTower },
   guardtower: { size: 2, top: 32, draw: guardTower },
@@ -1285,10 +1441,10 @@ export function empireHero(k: BuildingKey, age: number, v = 0): Hero | null {
   return h;
 }
 
-function paint(s: Spec, a: Age, v: number, stage: Stage = 'built') {
+function paint(s: Spec, a: Age, v: number, stage: Stage = 'built', t = 0) {
   const S = s.size * 16;
   const p = new Pix(S, S + s.top);
-  (s.stages?.[stage] ?? s.draw)(p, a, S + s.top - 3, S, v);
+  (s.stages?.[stage] ?? s.draw)(p, a, S + s.top - 3, S, v, t);
   return p;
 }
 
@@ -1298,6 +1454,8 @@ export function empireArt(k: BuildingKey, stage: Stage, age: number, v = 0): Pix
   if (!s) return null;
   const a = ageOf(age);
   if (s.stages?.[stage]) return paint(s, a, v, stage);
+  // a working building's motion: its built art at a moment of the work (`work1`..)
+  if (stage.startsWith('work')) return paint(s, a, v, 'built', s.work ? Number(stage.slice(4)) : 0);
   // a wall piece going up is the piece, darker
   if (k === 'wall') return stage === 'built' ? paint(s, a, v) : tint(paint(s, a, v), 0.75);
   if (stage === 'site') return siteSprite('crown', s.size, s.top);

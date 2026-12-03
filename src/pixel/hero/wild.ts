@@ -19,17 +19,14 @@ const L = [0x1f2a1a, 0x2c3b23, 0x3c4f2e, 0x4f633a, 0x66794a];
 const STONE = [0x3a3b3a, 0x545552, 0x6e6f6a, 0x8a8a84];
 const EARTH = [0x4a3c2c, 0x5e4c38, 0x766048];
 
-function hero(size: number, top: number, fn: (p: Pix, F: number, S: number) => void, emitters?: Hero['emitters']): Hero {
-  return {
-    top,
-    emitters,
-    draw: () => {
-      const S = size * 16;
-      const p = new Pix(S, S + top);
-      fn(p, top, S);
-      return p;
-    },
+function hero(size: number, top: number, fn: (p: Pix, F: number, S: number, i: number) => void, emitters?: Hero['emitters'], work?: { n: number; always?: boolean }): Hero {
+  const S = size * 16;
+  const draw = (i: number) => {
+    const p = new Pix(S, S + top);
+    fn(p, top, S, i);
+    return p;
   };
+  return { top, emitters, draw: () => draw(0), work: work && { ...work, draw } };
 }
 
 function layer(p: Pix, fn: (q: Pix) => void, ink = true) {
@@ -164,29 +161,35 @@ export function halfGrown(full: Pix): Pix {
 }
 
 /** The Moonwell drawn at a fill level (1 … WELL_LEVELS - 1; level 0 is WILD_HERO.farm). */
-export const moonwellAt = (lv: number) => hero(2, 28, (p, F, S) => moonwell(p, F, S, lv)).draw();
+export const moonwellAt = (lv: number) => hero(2, MOONWELL_TOP, (p, F, S) => moonwell(p, F, S, lv)).draw();
 
 /** The Entangled Vein running thin or spent. */
 export const veinAt = (stage: 'thin' | 'spent') => hero(3, 24, (p, F, S) => vein(p, F, S, stage === 'thin' ? 1 : 2)).draw();
 
-const tree = (k: AncientKind, emitters?: Hero['emitters']) => hero(TREES[k].size, TREES[k].top, TREES[k].paint, emitters);
+const MOONWELL_TOP = 16;
+
+/** A building in motion while it works (`always`: all the time), `n` frames past its built one. */
+const moving = (n: number, always = false) => ({ n, always });
+
+const tree = (k: AncientKind, work?: { n: number; always?: boolean }, emitters?: Hero['emitters']) => hero(TREES[k].size, TREES[k].top, TREES[k].paint, emitters, work);
 
 export const WILD_HERO: Partial<Record<BuildingKey, Hero>> = {
-  // the seat and the ancients (elms/trees.ts); no smoke: a living tree doesn't smoke
-  hall: tree('strife'),
-  keep: tree('aches'),
-  castle: tree('grudges'),
-  barracks: tree('woes'),
-  arcane: tree('lure'),
-  aviary: tree('wynd'),
+  // the seat and the ancients (elms/trees.ts), each its own shape; no smoke: a living tree doesn't smoke. While they
+  // train, their ribbons stir and their lanterns swing (the Lure's lure pulses, the Wynd's owl spreads its wings)
+  hall: tree('strife', moving(3)),
+  keep: tree('aches', moving(3)),
+  castle: tree('grudges', moving(3)),
+  barracks: tree('woes', moving(3)),
+  arcane: tree('lure', moving(3)),
+  aviary: tree('wynd', moving(3)),
   tower: tree('prosecutor'),
-  // the lesser buildings (elms/groves.ts): each a tree or a well with its trade at its roots
-  farm: hero(2, 28, (p, F, S) => moonwell(p, F, S), [{ x: 16, y: 48, kind: 'magic' }]),
-  mill: hero(3, 26, glade),
-  smith: hero(3, 24, haunter, [{ x: 23, y: 58, kind: 'magic' }]),
-  stables: hero(3, 14, den),
-  chapel: hero(3, 34, altar, [{ x: 24, y: 70, kind: 'magic' }]),
-  mineworks: hero(3, 24, vein),
-  leywell: hero(2, 26, wellspring, [{ x: 16, y: 46, kind: 'magic' }]),
+  // the lesser buildings (elms/groves.ts): the Moonwell's pool and the Wellspring's mote shimmer all the time
+  farm: hero(2, MOONWELL_TOP, (p, F, S, i) => moonwell(p, F, S, 0, i), [{ x: 16, y: 36, kind: 'magic' }], moving(3, true)),
+  mill: hero(3, 26, glade, undefined, moving(2)),
+  smith: hero(3, 24, haunter, [{ x: 24, y: 31, kind: 'magic' }], moving(3)),
+  stables: hero(3, 14, den, undefined, moving(3)),
+  chapel: hero(3, 24, altar, [{ x: 24, y: 56, kind: 'magic' }], moving(3)),
+  mineworks: hero(3, 24, (p, F, S, i) => vein(p, F, S, 0, i), undefined, moving(2, true)),
+  leywell: hero(2, 30, wellspring, [{ x: 16, y: 14, kind: 'magic' }], moving(3, true)),
   thicket: hero(1, 12, (p, F) => thicket(p, F)),
 };
