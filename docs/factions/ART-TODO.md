@@ -5,13 +5,23 @@ The user's order (2026-12-02): every people's mechanics and units first, with pl
 ## The Rimeswarm (`rime`)
 
 Drawn new for the swarm (2026-12-01, before the order changed; reviewed only by eye at the default zoom):
-- the Overlorn (`scout`), the Rimeling (`melee`), the Hydrolisk (`ranged`): `src/pixel/rimeUnits.ts`;
-- larvae at a Maw's lip and the cocoon over a morphing unit: `src/fx/Brood.ts`, three instanced draws.
+- the Overlorn (`scout`), the Rimeling (`melee`), the Hydrolisk (`ranged`): `src/pixel/rimeUnits.ts`.
+
+Drawn in the art pass (2026-12-02), to ART-BIBLE §1 with `src/pixel/rimeKit.ts`; captures in [docs/art/production/rimeswarm/buildings/](../art/production/rimeswarm/buildings/):
+- every building, grown rather than built (`src/pixel/hero/rime.ts`): the Hatchmaw, Lairmaw and Hivemaw (a wide flat ring of plated lobes round a violet throat; a back lobe and second ring of horns; then a spire of horns and a second, smaller maw), the Spawning Floe, Hydrolisk Den, Devolution Chamber, Lurcher Den, Defroster Mound, Mute Spire, Maw Pit, Shrunken Colony, the Frost Pit (full, thin and spent), the Ice Wall (every link) and the Rime Tumour (its own 1-tile growth). The Rimebound Cairn is gone;
+- their stages: a swarm site (a crust patch with an egg mass and chitin nubs) and the half-grown frame (the mass cut off on raw sinew and ice shards);
+- their hurt (`src/pixel/rimeWounds.ts`, hooked from `sprites.ts`): cracked plates weeping ichor and violet, then torn sinew and bites out of the crown. A hurt swarm building bleeds and steams rather than burning, and throws no firelight or lamplight pools (`Looks.ts`, `Sky.ts`);
+- the crawling Shrunken Colony (`camp`): `src/pixel/rimeColony.ts`, a plated bulb on six crab-splayed ice claws;
+- larvae (banded grubs) on the Maw's throat lip, and the cocoon (a plated shell with a violet heart): `src/fx/Brood.ts`, three instanced draws;
+- the frost crust (`src/render/RimeOverlay.ts`) reads on the Winterfold's snow now: greyer, with dark veins and a darker ragged rim.
+
+Still wanting, from those:
+- a pull-up and dig-in animation for the Shrunken Colony (it still pops between building and crawler: `Companies.ts` keeps the packing state private, so the view can't see it);
+- Drains going in and out of the Frost Pit; the Ice Wall weeping in a storm;
+- a dead swarm building leaves the shared rubble (stones and planks), not a flesh husk;
+- the light map has no colour, so a Maw's throat lights nothing at night: the swarm reads by its own glow only.
 
 Stand-ins:
-- **The Maws** (`hall`, `keep`, `castle`): the old Rimebound barrow (a stone dome). Wants a frost pit opening in the ground, a lip the larvae sit on (Brood.ts places them for the barrow's door today), and a look that grows from Hatchmaw to Lairmaw to Hivemaw. BASELINE has the Rimebound hall failing both reviewers.
-- **Spawning Floe** (`barracks`), **Hydrolisk Den** (`mill`), **Devolution Chamber** (`smith`), **Lurcher Den** (`stables`), **Defroster Mound** (`arcane`), **Mute Spire** (`aviary`), **Maw Pit** (`workshop`): the Rimebound's Long Hall, Shard Cutter, Cold Forge, Hound Barrow, Choir Stair, Wraith Roost and Maw Pit. Grown, not built: frost and carapace rather than masonry. BASELINE has the Rimebound arcane, aviary and mill failing both reviewers.
-- **Shrunken Colony** (`tower`): the Rime Spire. Crawling, it is the shared camp wagon (`camp`). Wants a colony hauling itself along on ice claws, and a pull-up and dig-in animation (today it pops between building and crawler).
 - **Drain** (`worker`): the Pale Hand figure. Wants something hatched rather than a robed person.
 - **Lurcher** (`cavalry`): the Barrow Hound pair. Wants a long low burrower, and a look while burrowed (today a burrowed unit only fades, as hidden units do).
 - **Brineling** (`sapper`): the Cold Seed carrier. Wants a round rolling brine-ball.
@@ -20,9 +30,6 @@ Stand-ins:
 - **Hild, Queen of Shards** (`hild`): Hild Who Gave the Sun, the Rimebound's robed champion. Wants a queen of the swarm: carapace and shards of ice, a crown of icicles, a low prowling stance.
 - **Cold Maw** (`siege`): the Rimebound's crawling mouth. It stays a Cold Maw, but wants the swarm's carapace and a bite that reads against walls.
 - **The Overmaw's Hand** (`hand`): the Mouth's Hand. Wants the Overmaw's: a pale hand on a torn wrist with carapace at the cuff, closing into a fist to take; and the sky splitting over the Colony it comes down on (the announce reveal only, today).
-- **Frost Pit** (`mineworks`): the Rimebound mine works. Wants a pit bored into the vein with frost-rimmed carapace around it, and Drains going in and out.
-- **Ice Wall** (`wall`): the Rimebound's ice posts. Wants a ridge of grown ice rather than set stones, and its weeping in a storm (no mark today).
-- **Rime Tumour** (`tumour`): an Ice Wall post (`mwBuildings.ts`). Wants a pale growth on the frost, small and a little alive.
 - **Effects:** a burrow mound and dust; the Mutelisk's leaping blow (ice motes at each foe today); Consume; Spawn Larvae's burst; the Lurcher's spines (ice motes along the line today).
 - **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` command glyphs are quick SVGs in `src/ui/icons.ts`.
 
