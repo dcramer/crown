@@ -156,7 +156,8 @@ export class WellPlan extends Plan {
     if (!hall || !p.has('castle')) return;
     const cost = buildingDef('well', 'colossus').cost;
     const site = p.buildings.find((b) => !b.dead && b.key === 'colossus' && !b.built);
-    if (!site && (!colossusAllowed(g, p.team as Team) || p.gold < cost.gold + 200 || p.oil < cost.oil + 20)) return;
+    // (it pays as it rises, spend as you earn: a third in hand is enough to lay it)
+    if (!site && (!colossusAllowed(g, p.team as Team) || p.gold < cost.gold / 3 || p.oil < cost.oil / 3)) return;
     const at = site ? [site.tx, site.tz] : this.core.findSpot('colossus', hall.cx, hall.cz, 6, 18);
     if (!at) return;
     const crew = p.units.filter((u) => !u.dead && u.isWorker && u.order.type === 'build' && u.order.key === 'colossus').length;

@@ -51,6 +51,24 @@ test('Rimelings hatch two to a larva', () => {
   s.dispose();
 });
 
+test('a Rimeling pair waits for room for both: one free supply is not enough', () => {
+  const { s, p, maw } = swarm();
+  const c = s.site(0, 'barracks', maw.cx + 14, maw.cz);
+  s.building('barracks', 0, c.tx, c.tz);
+  for (let n = p.foodCap - 1 - p.foodUsed; n > 0; n--) s.spawn('worker', 0, maw.cx - 8, maw.cz);
+  p.foodStale = true;
+  assert.equal(p.foodUsed, p.foodCap - 1);
+  const larvae = maw.larvae;
+  assert.equal(s.issue(0, { k: 'queue', b: maw.id, kind: 'unit', key: 'melee' }), null);
+  s.step(2);
+  assert.ok(!maw.queue[0].started && maw.larvae >= larvae, 'the pair began with room for one');
+  s.spawn('scout', 0, maw.cx + 6, maw.cz + 6); // an Overlorn's supply
+  s.step(2);
+  assert.ok(maw.queue[0]?.started, 'the pair never began');
+  assert.ok(p.foodUsed <= p.foodCap, `over the cap: ${p.foodUsed} of ${p.foodCap}`);
+  s.dispose();
+});
+
 test('a Drain is spent on the building it lays out, which grows by itself; an Ice Wall spares it', () => {
   const { s, maw } = swarm();
   s.step(20); // the rime spreads out from the Maw
@@ -210,5 +228,20 @@ test('a Shrunken Colony uproots, crawls unarmed, and roots again only on its own
   const to = s.site(0, 'tower', maw.cx - 7 * TILE, maw.cz);
   assert.equal(s.issue(0, { k: 'unpack', u: [w.id], tx: to.tx, tz: to.tz }), null);
   s.until(() => s.buildings(0, 'tower').some((x) => x.built), 40, 'rooted');
+  s.dispose();
+});
+
+test('the Thinning feeds on spells that take, not on ones refunded (no farming a failed Spawn Larvae)', () => {
+  const { s, p, maw } = swarm();
+  const g = s.game;
+  const hild = s.spawn('hild', 0, maw.cx + 60 * TILE, maw.cz);
+  hild.mana = 200;
+  const oil = p.oil,
+    favour = g.rime.favour[0];
+  s.order(0, [hild], { type: 'cast', spell: 'spawnlarvae', x: hild.pos.x, z: hild.pos.z });
+  s.step(1);
+  assert.ok(hild.mana >= 199, 'paid for larvae it never spawned');
+  assert.equal(g.rime.favour[0], favour, 'a refunded spell filled the favour');
+  assert.ok(p.oil <= oil + 1, 'a refunded spell paid the Thinning’s share');
   s.dispose();
 });

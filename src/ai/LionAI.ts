@@ -15,11 +15,14 @@ import { wonderAllowed } from '../core/Wonder';
 import { carriesRelic } from '../core/Relics';
 import { Plan, free } from './People';
 
+/** Worth Shepherding: a soldier, not a worker, a beast of the wilds or a champion. */
+const sheepable = (e: Entity) => e instanceof Unit && !e.isWorker && !e.def.hero && !e.def.monster && e.key !== 'critter';
+
 export class LionPlan extends Plan {
   override opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1], ['tower', 1]];
   // the Castle Age's two: the Monastery (Monks convert and fetch relics) and the Castle (its Longbowmen), then the Blacksmith
   override tech: [BuildingKey, number][] = [['arcane', 1], ['fortress', 1], ['smith', 1], ['stables', 1], ['barracks', 2], ['workshop', 1], ['chapel', 1], ['barracks', 3], ['tower', 2]];
-  override research = ['melee1', 'armor1', 'ranged1', 'ranger', 'melee2', 'armor2', 'ranged2', 'siege1', 'paladin', 'spell2'] as Plan['research'];
+  override research = ['melee1', 'armor1', 'ranged1', 'ranger', 'melee2', 'armor2', 'ranged2', 'siege1', 'paladin', 'spell3'] as Plan['research'];
   override share = 0.85;
   override raiders = 2;
   private knightFell = -1e9;
@@ -185,6 +188,11 @@ export class LionPlan extends Plan {
           }
         }
       if (best) f.command({ type: 'cast', spell: 'convert', target: best });
+      // none to sing over: Shepherding turns the nearest threat into a sheep
+      else if (p.researched.has('spell3') && f.mana >= g.manaCost(SPELLS.polymorph.mana)) {
+        const t = g.findTarget(f, SPELLS.polymorph.range * TILE, false, true, undefined, sheepable);
+        if (t) f.command({ type: 'cast', spell: 'polymorph', target: t });
+      }
     }
   }
 

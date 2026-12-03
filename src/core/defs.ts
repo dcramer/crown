@@ -313,6 +313,8 @@ export interface UnitDef {
   hunter?: boolean;
   /** The Company of Zeroes: trained and fought as a squad of this many men; the cost is the squad's (Company.ts). */
   squad?: number;
+  /** The Rimeswarm: this many hatch from one larva, and the price is theirs together (Rimelings, two). */
+  hatch?: number;
   /** The Company of Zeroes: its volleys suppress infantry, and pin them if kept up (the Ribald Gun). */
   suppresses?: boolean;
   /** Rimeswarm: supply this unit gives while it lives (the Overlorn). */
@@ -565,8 +567,8 @@ const FACTION_UNITS: Partial<Record<Faction, Partial<Record<UnitKey, UnitOverrid
   // asks for its tech building rather than being trained at it
   rime: {
     worker: { speed: 1.3 },
-    // Rimelings hatch two to a larva (Game.spawnTrained): the price is the pair's
-    melee: { hp: 25, armor: 1, basic: 3, piercing: 2, speed: 2.3, cooldown: 0.8, radius: 0.42, cost: C(550), requires: ['barracks'], armourClass: 'light' },
+    // Rimelings hatch two to a larva: the price is the pair's
+    melee: { hatch: 2, hp: 25, armor: 1, basic: 3, piercing: 2, speed: 2.3, cooldown: 0.8, radius: 0.42, cost: C(550), requires: ['barracks'], armourClass: 'light' },
     // the Lurcher: morphed from a Hydrolisk; strikes only burrowed, a line of spines (Swarm.ts)
     cavalry: { hp: 120, armor: 1, basic: 7, piercing: 7, range: 5, sight: 7, speed: 2.0, cooldown: 2.0, radius: 0.55, cost: C(700, 0, 50), requires: ['stables'], burrowStrike: true, armourClass: 'mail', damageKind: 'pierce' },
     caster: { cost: C(900, 0, 60), requires: ['arcane'] },
@@ -593,8 +595,8 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
     keep: { trains: ['worker', 'lionknight'], crew: 10, weapon: W(3, 6, 6, 2.0, 'arrow', true), requires: ['barracks', 'feudal'] },
     castle: { trains: ['worker', 'lionknight'], crew: 10, weapon: W(3, 6, 6, 2.0, 'arrow', true) },
     mill: { requires: ['feudal'] },
-    // the Monastery comes with the Castle Age
-    arcane: { requires: ['keep'] },
+    // the Monastery comes with the Castle Age, and teaches its Monks Shepherding (Sun's Mercy is the Paladin Order's)
+    arcane: { requires: ['keep'], researches: ['spell3'] },
     smith: { requires: ['feudal'] },
     tower: { requires: ['feudal'] },
     wall: { hp: 90 },

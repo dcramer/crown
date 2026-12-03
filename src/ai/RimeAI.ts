@@ -197,7 +197,7 @@ export class RimePlan extends Plan {
 
   /**
    * A Maw under attack with no Shrunken Colony beside it calls the nearest quiet one over: it uproots, crawls,
-   * and roots again beside the Maw. One at a time.
+   * and roots again beside the Maw; else one left far behind the rime's front crawls up to it. One at a time.
    */
   private crawl() {
     const g = this.g,
@@ -225,7 +225,23 @@ export class RimePlan extends Plan {
       this.crawlTo = at;
       return;
     }
+    // else, now and then, a quiet Colony left far behind the rime's front crawls up to it
+    if (g.time < this.crawlLook) return;
+    this.crawlLook = g.time + 20;
+    const hall = this.core.hall();
+    const front = hall && this.towerSpot(hall);
+    if (!front) return;
+    const enemy = this.core.enemyBase();
+    const to = { x: (front[0] + 1) * TILE, z: (front[1] + 1) * TILE };
+    const ahead = dhypot(to.x - enemy.x, to.z - enemy.z) + 25 * TILE;
+    const c = colonies
+      .filter((c) => c.distTo(enemy.x, enemy.z) > ahead && !g.companies.packError(c) && this.foes({ x: c.cx, z: c.cz }, 12 * TILE, p.team) === 0)
+      .sort((a, b) => b.distTo(enemy.x, enemy.z) - a.distTo(enemy.x, enemy.z))[0];
+    if (!c) return;
+    g.apply(p.team, { k: 'pack', b: c.id });
+    this.crawlTo = to;
   }
+  private crawlLook = 0;
 
   /**
    * At full favour, call the Hand onto the spire nearest the foe's army (or their base); then keep it
@@ -287,9 +303,9 @@ export class RimePlan extends Plan {
       }
       if (u.key !== 'caster') continue;
       const foe = g.findTarget(u, 8 * TILE, true, true);
-      // out of the fight with room for a meal, and Rimelings to spare: one beside it goes back into the swarm
-      if (!foe && u.mana <= u.maxMana - SWARM.consume && this.count('melee') > 8) {
-        const ling = p.units.find((x) => x.key === 'melee' && !x.dead && !x.hidden && x.distTo(u.pos.x, u.pos.z) < 4 * TILE);
+      // out of the fight with room for a meal, and Rimelings to spare: one near it goes back into the swarm
+      if (!foe && u.mana <= u.maxMana - SWARM.consume && this.count('melee') > 6) {
+        const ling = p.units.find((x) => x.key === 'melee' && !x.dead && !x.hidden && x.distTo(u.pos.x, u.pos.z) < 12 * TILE);
         if (ling) u.command({ type: 'cast', spell: 'consume', target: ling });
         continue;
       }

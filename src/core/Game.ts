@@ -533,7 +533,7 @@ export class Game {
     }
     for (const ai of this.ais) if (ai.player === p) ai.onTrained(u);
     // Rimelings hatch two to a larva
-    if (twin && p.faction === 'rime' && key === 'melee') this.spawnTrained(b, key, false);
+    if (twin) for (let i = 1; i < (unitDef(p.faction, key).hatch ?? 1); i++) this.spawnTrained(b, key, false);
   }
 
   /** Re-link wall segments around a tile. */
