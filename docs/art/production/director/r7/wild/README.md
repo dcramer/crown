@@ -46,6 +46,8 @@ and pale.
   crook, the Clause's twin); the Clause's shoulders a step broader.
 - **Mountain Gaunt**: its own four-frame idle (the chest heaves, the hanging fists drift); a giant isn't an engine, but
   siege doesn't breathe in `sprites.ts`. The rig takes `idle: n` for any painter (act `idle`).
+- **On foot** (Sentinel, the Clause, the Talion, the Warden): their own idle, a breath (the shoulders settle) and the
+  cloak's hem stirring in turn, in place of the shared breath.
 - **Deaths**: the first frame topples toward where the body will lie (only buckled, it was the figure still standing).
 
 ## Perf (real GPU, same-run A/B, `perf-scene.mjs --night --fa wild,crown`)
@@ -58,7 +60,6 @@ frames are cells in the building's sheet; no draw is added.
 
 - The seat's three tiers are still the classic elm; they read as the seat by size, but a tier-by-tier silhouette change
   (a crown that grows, a hollowing) could go further.
-- The foot units' idle is the shared breath; a cloak or crest stirring of their own would read better.
 - The Lure's curtain is dark: at full night it is a dark bell with a lantern, which reads, but its strands vanish.
 
 Files: `grove-*-{day,night}-{1x,2x}.png` (before | after, every building placed round the seat on the Vale and the

@@ -77,7 +77,10 @@ function paint(f: Folk, a: Ask): Pix {
   const walking = a.act === 'walk';
   // standing, the feet are planted apart (feet together read as a post in a crowd)
   const stride = walking ? STRIDE[a.i] : 0.5;
-  const bob = walking ? BOB[a.i] * 0.6 : a.i === 1 ? 0.6 : 0;
+  // at rest: a breath (the shoulders settle) and the cloak's hem stirring, in turn
+  const idle = a.act === 'idle' ? a.i : -1;
+  const stir = idle === 1 || idle === 2 ? 1 : 0;
+  const bob = walking ? BOB[a.i] * 0.6 : a.act === 'attack' && a.i === 1 ? 0.6 : idle >= 2 ? 0.7 : 0;
   const st = a.act === 'attack' ? a.i : -1;
   const hip = 8 * T - bob,
     sh = 13.6 * T - bob,
@@ -86,7 +89,7 @@ function paint(f: Folk, a: Ask): Pix {
   const R = Math.round;
 
   if (a.view === 'side') {
-    const sway = walking ? [0, 1, 0, 1][a.i] * 0.7 : 0;
+    const sway = walking ? [0, 1, 0, 1][a.i] * 0.7 : stir * 0.9;
     // over a robe the cloak flares wider, or the robe hid it
     const rb = (f.robe && f.robe !== TEAM) || f.mantle === LEAF ? 1.2 : 0;
     // the cloak behind her, shoulder to calf: wide, lit along its back, a fold down it (a narrow strip read as a sliver)
@@ -133,7 +136,7 @@ function paint(f: Folk, a: Ask): Pix {
   // the cloak behind, wider than the shoulders and flaring to the calves: head-on it frames the body on both sides
   if (!back)
     part(p, (l) => {
-      slab(l, [[X(-B - 1), Y(sh + 0.4)], [X(B + 1), Y(sh + 0.4)], [X(B + 2.8), Y(1.4)], [X(-B - 2.8), Y(1.4)]], TEAM, 0.5, 0.35);
+      slab(l, [[X(-B - 1), Y(sh + 0.4)], [X(B + 1), Y(sh + 0.4)], [X(B + 2.8 + stir), Y(1.4 + stir * 0.6)], [X(-B - 2.8), Y(1.4)]], TEAM, 0.5, 0.35);
       l.line(R(X(-B - 1.4)), R(Y(sh)), R(X(-B - 3)), R(Y(2)), TEAM[3]);
     });
   if (!f.robe)
@@ -157,7 +160,7 @@ function paint(f: Folk, a: Ask): Pix {
       // from behind the cloak is the mass of her: team from the shoulders to the calves
       // (a team hood over it already: the cloak a step narrower, or from behind she was all one colour)
       const cw = f.hood === TEAM ? -0.8 : 0.6;
-      slab(l, [[X(-B - cw), Y(sh + 0.4)], [X(B + cw), Y(sh + 0.4)], [X(B + cw + 1.2), Y(2 + lift(1))], [X(-B - cw - 1.2), Y(2 + lift(-1))]], TEAM, 0.58, 0.4);
+      slab(l, [[X(-B - cw), Y(sh + 0.4)], [X(B + cw), Y(sh + 0.4)], [X(B + cw + 1.2 + stir), Y(2 + lift(1) + stir * 0.6)], [X(-B - cw - 1.2), Y(2 + lift(-1))]], TEAM, 0.58, 0.4);
       l.line(R(X(0) - 0.5), R(Y(sh - 2)), R(X(0) - 0.5), R(Y(2.6)), TEAM[1]);
       if (f.weapon === 'bow') {
         // the quiver slung across the cloak
@@ -486,7 +489,7 @@ const TALION: Folk = { hood: COWL, crest: 'feather', body: GLOAM, tunic: TEAM, m
  */
 const WARDEN: Folk = { hood: [0x2a2622, 0x3e3830, 0x564e44, 0x6e6458, 0x887c6c], crest: 'antlers', body: ELDER, tunic: TEAM, mantle: LEAF, robe: LEAF, weapon: 'crook', broad: 2.6, tall: 1.3 };
 
-const folk = (f: Folk): Painter => ({ w: W, h: f.tall ? TALL_H : H, foot: f.tall ? TALL_FOOT : FOOT0, paint: (a) => paint(f, a) });
+const folk = (f: Folk): Painter => ({ w: W, h: f.tall ? TALL_H : H, foot: f.tall ? TALL_FOOT : FOOT0, paint: (a) => paint(f, a), idle: 4 });
 export const sentinel = folk(SENTINEL);
 export const clause = folk(CLAUSE);
 export const talion = folk(TALION);
