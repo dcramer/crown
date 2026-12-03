@@ -105,7 +105,6 @@ export class HUD {
   private fogCanvas: HTMLCanvasElement;
   private fogImg: ImageData;
   private fogCtx!: CanvasRenderingContext2D;
-  private fogTinted = false;
   private info: HTMLDivElement;
   private card: HTMLDivElement;
   private prodTab: ProdTab;
@@ -1311,6 +1310,7 @@ export class HUD {
     // woods in the terrain palette's canopy olive (src/pixel/terrainPalette.ts); the whole map a step
     // brighter than the field, or at 214 px it read as dark green noise
     const wood = lift(grade(70, 104, 56));
+    const fog = this.fogImg.data;
     for (let i = 0; i < N * N; i++) {
       // sample the painted map so the minimap matches the world's colours; the painter uses few
       // colours, so each is graded once (grading all 65k tiles every pass was the minimap's cost)
@@ -1324,6 +1324,11 @@ export class HUD {
       img.data[i * 4 + 1] = col[1];
       img.data[i * 4 + 2] = col[2];
       img.data[i * 4 + 3] = 255;
+      // the fog's own colour is the same ground sunk near black: unexplored land keeps its lie (water, woods,
+      // fields) instead of a black box, still too dark to take for ground the side has seen
+      fog[i * 4] = col[0] * UNKNOWN;
+      fog[i * 4 + 1] = col[1] * UNKNOWN;
+      fog[i * 4 + 2] = col[2] * UNKNOWN;
     }
     ctx.putImageData(img, 0, 0);
   }
@@ -1403,23 +1408,13 @@ export class HUD {
     // the Company's stakes: held sectors tinted, a flag on each (stakeMap.ts)
     drawStakes(ctx, g, k, px);
     if (!g.fog.revealAll) {
-      // the fog's colour never changes: only its alpha is written each time
+      // the fog's colour is the sunken ground (renderTerrain): only its alpha is written each time
       const fd = this.fogImg.data;
-      if (!this.fogTinted) {
-        this.fogTinted = true;
-        for (let i = 0; i < N * N; i++) {
-          const nz = ((i * 2654435761) >>> 24) / 255;
-          // near-black like the fog on the field (brown read as open dirt)
-          fd[i * 4] = 10 + nz * 8;
-          fd[i * 4 + 1] = 9 + nz * 7;
-          fd[i * 4 + 2] = 8 + nz * 6;
-        }
-      }
       const vis = g.fog.visible,
         exp = g.fog.explored;
       // unexplored ground is dark, as on the field (Warcraft II): a click on ground the minimap showed bright
-      // landed the camera on black; only the faintest lie of the land shows through
-      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 236;
+      // landed the camera on black; only the lie of the land shows, sunk near black
+      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 255;
       this.fogCtx.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
     }
@@ -2033,18 +2028,18 @@ const ORDER_GLYPH: Partial<Record<Unit['order']['type'], string>> = {
   attackGround: 'ground',
   build: 'build',
   repair: 'repair',
-/** A Monk singing the Hymn of Turning (Lionguard.hymnTick) stands on whatever order he had: he is singing. */
-const singing = (u: Unit) => !!u.hymnOn && !u.hymnOn.dead;
   staff: 'harvest',
 };
 
 /** A Priestess calling Starfell stands on an idle order (Elms.starfell) for its whole length: she isn't idle. */
-  if (singing(u)) return `Singing the ${SPELL_NAMES.convert} to ${u.hymnOn!.name}`;
 const channelling = (u: Unit) => u.key === 'priestess' && u.game.elms.falling(u);
+/** A Monk singing the Hymn of Turning (Lionguard.hymnTick) stands on whatever order he had: he is singing. */
+const singing = (u: Unit) => !!u.hymnOn && !u.hymnOn.dead;
 
 function doing(u: Unit): string {
   const o = u.order;
   if (channelling(u)) return `Channelling ${SPELL_NAMES.starfell}`;
+  if (singing(u)) return `Singing the ${SPELL_NAMES.convert} to ${u.hymnOn!.name}`;
   const t = u.target && !u.target.dead ? u.target.name : '';
   switch (o.type) {
     case 'idle':
@@ -2158,6 +2153,9 @@ function liftCss(css: string) {
   const [r, g, b] = lift([n >> 16, (n >> 8) & 255, n & 255]);
   return `rgb(${r | 0},${g | 0},${b | 0})`;
 }
+
+/** How much of the minimap's ground shows through where it is unexplored. */
+const UNKNOWN = 0.26;
 
 /** The minimap's terrain, lifted toward the light (value only; hue and saturation stay). */
 function lift(c: [number, number, number]): [number, number, number] {
