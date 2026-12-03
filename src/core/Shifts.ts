@@ -164,7 +164,7 @@ class Group {
  * tools fail one it ignores (src/core/usage.ts, tools/ai-report.mjs).
  */
 const CROSSED: Partial<Record<ShiftKind, string>> = {
-  mere: defineUsage({ id: 'mere.crossed', about: "unit-seconds a side's soldiers stand on the frozen mere", maps: ['winter'], feature: 'mere', after: 12, min: 50 }),
+  mere: defineUsage({ id: 'mere.crossed', about: "unit-seconds a side's soldiers stand on the frozen mere", maps: ['winter'], feature: 'mere', after: 12, min: 50, scenario: 'winter' }),
   tide: defineUsage({ id: 'tide.forded', about: "unit-seconds a side's soldiers stand in the tide's fords at low water", maps: ['march'], feature: 'tide', after: 12, min: 200 }),
   thin: defineUsage({ id: 'thin.crossed', about: "unit-seconds a side's soldiers stand on the frozen river", maps: ['longice'], feature: 'thin', after: 12, min: 400 }),
 };

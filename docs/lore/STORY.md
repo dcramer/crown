@@ -4,6 +4,12 @@ The player-facing story text: the opening, the endings, the voice lines and the 
 names come from [NAMES.md](NAMES.md); the voice rules from [STYLE.md](STYLE.md). All of it is
 applied in the game; where the code and this file differ, the code wins.
 
+**The peoples' names changed (2026-12-01/02).** Examples below that name the Lionguard, the Tuskborn, the
+Thornwild, the Wellwrought, the Rimebound or the Free Companies were written before the redesign; in
+new text they are the Empire of Ages, the Brotherhood of the Gnash, the Night Elms, the Supreme
+Council, the Rimeswarm and the Company of Zeroes ([GLOSSARY.md](GLOSSARY.md) §6). Each people's
+current voice is in its own file.
+
 ---
 
 ## 1. Opening
