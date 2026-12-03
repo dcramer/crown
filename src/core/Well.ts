@@ -459,7 +459,7 @@ export function refine(g: Game, step: number) {
 }
 
 /** A Mass Exactor's Mark II: half again as fast, from the same vein (it drains as fast as it pays: Veins.drawGold). */
-export const MARK2 = { yield: 1.5 };
+export const MARK2 = { yield: 1.3 };
 const MARKED = defineUsage({ id: 'exactors.marked', about: 'Mass Exactors raised to Mark II', people: 'well', min: 1, after: 15 });
 
 /** A finished Mark II, on the one Exactor that ran it. */
@@ -523,7 +523,6 @@ export function colossusRise(b: Building) {
 export const CLAWS = { every: 4, hp: 300, reach: 3 };
 const clawed = new WeakMap<Unit, number>();
 const light = (e: Entity) => e.kind === 'unit' && e.hp < CLAWS.hp;
-const lift = new Vec3();
 
 /** Its claws crush, and walls it walks into fall. */
 export function colossusTick(u: Unit) {
@@ -532,9 +531,9 @@ export function colossusTick(u: Unit) {
     const t = g.findTarget(u, CLAWS.reach * TILE + u.radius, false, true, light);
     if (t) {
       clawed.set(u, g.time + CLAWS.every);
+      // (the foe dies now; the view draws it raised in the claws, crushed and flung down: fx/clawLift.ts)
       if (g.isVisible(t)) {
-        lift.set(t.pos.x, t.pos.y + 1.5, t.pos.z);
-        g.fx.magicBurst(lift, AETHER, 6);
+        g.fx.clawLift(t.id, u.id, t.pos);
         g.sound.play('hammer', t.pos);
       }
       t.damage(t.hp + 1, u);

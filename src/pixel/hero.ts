@@ -133,7 +133,7 @@ import type { BuildingKey, Faction } from '../core/defs';
 import { CROWN_HERO } from './hero/crown';
 import { HORN_HERO } from './hero/horn';
 import { GNASH_HERO } from './hero/gnash';
-import { NEUTRAL_HERO } from './hero/neutral';
+import { NEUTRAL_HERO, featureHero } from './hero/neutral';
 import { SITES_HERO } from './hero/sites';
 import { WILD_HERO } from './hero/wild';
 import { WELL_HERO, WELL_EXACTOR2 } from './hero/well';
@@ -154,6 +154,9 @@ export interface Hero {
 
 /** `links` is a variant's index: a Well mine works' Mark II (render/Looks.ts). */
 export function heroFor(f: Faction, k: BuildingKey, links = 0): Hero | null {
+  // the Winterfold's features drawn by their state (a held stone, a cracked heap, a Bright Seam)
+  const feature = featureHero(k, links);
+  if (feature) return feature;
   // the Wellwright ruins look the same whoever holds them
   if (RUINS_HERO[k]) return RUINS_HERO[k];
   // only the Gnash raise a Refinery: a captured one keeps its look

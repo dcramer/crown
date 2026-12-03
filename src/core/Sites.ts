@@ -21,6 +21,7 @@ import { Wildfire } from './Wildfire';
 import { Wisps } from './Wisps';
 import { count, defineUsage } from './usage';
 import { Spill } from './Spill';
+import { Stones } from './Stones';
 
 const RUIN_TAKEN = defineUsage({ id: 'ruins.taken', about: 'Wellwright ruins taken', after: 12, min: 0.5 });
 
@@ -46,6 +47,8 @@ export class Sites {
   wisps: Wisps | null | undefined;
   /** The Hearthmouth's pit, spilling at nightfall (Spill.ts); null on a map without one, undefined until the first tick. */
   spill: Spill | null | undefined;
+  /** The Winterfold's Watching Stones (Stones.ts); null on a map without them, undefined until the first tick. */
+  stones: Stones | null | undefined;
   /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
   sights: { team: Team; x: number; z: number; r: number; until: number }[] = [];
 
@@ -87,6 +90,8 @@ export class Sites {
     this.wisps?.tick();
     if (this.spill === undefined) this.spill = this.g.map.spill ? new Spill(this.g) : null;
     this.spill?.tick();
+    if (this.stones === undefined) this.stones = this.g.map.stones.length ? new Stones(this.g) : null;
+    this.stones?.tick();
     if (this.sights.length) this.sights = this.sights.filter((s) => s.until > this.g.time);
   }
 

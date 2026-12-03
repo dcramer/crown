@@ -5,7 +5,7 @@
 
 /** What counts as a real difference for each metric (tiles, gold, sites, area). */
 export const floorOf = (k) =>
-  k.startsWith('gold') || k === 'vein1Gold'
+  k.startsWith('gold') || k.startsWith('seamGold') || k === 'vein1Gold'
     ? 5000
     : /^(veins|leys|villages)</.test(k) || ['stakeChain', 'exactors80'].includes(k)
       ? 1

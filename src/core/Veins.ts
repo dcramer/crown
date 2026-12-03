@@ -10,6 +10,7 @@ import type { GameMap } from '../world/GameMap';
 import type { Stage } from '../pixel/mwBuildings';
 import { BUILDINGS, NEUTRAL, VEIN, type Team } from './defs';
 import { dhypot } from './dmath';
+import { seamMined, seamYield } from './Seams';
 
 /** The gold each of the map's veins starts with (in `m.mines` order): a hall's own vein `home`, the rest by richness. */
 export function veinGolds(m: GameMap): number[] {
@@ -53,10 +54,14 @@ export function drawGold(g: Game, b: Building, rate: number, step: number): numb
   if (s.gold <= 0) return 0;
   const base = BUILDINGS.mineworks,
     n = Math.min(s.inside, base.crew ?? 0);
-  // (and one that pays more, the Council's crewless Exactor, drains as fast as it pays: the same vein total)
-  const pace = Math.max(rate, (base.yields?.gold ?? 0) + (base.crewYield?.gold ?? 0) * n);
+  // (and one that pays more, the Council's crewless Exactor, drains as fast as it pays: the same vein total; so
+  // does a Bright Seam, half again a load: Seams.ts)
+  const k = seamYield(g, s);
+  rate *= k;
+  const pace = Math.max(rate, ((base.yields?.gold ?? 0) + (base.crewYield?.gold ?? 0) * n) * k);
   const before = s.gold;
   const take = Math.min(pace * step, before);
+  if (k > 1) seamMined(g, s.team, take);
   s.gold = before - take;
   if (before > VEIN.warn && s.gold <= VEIN.warn) tell(g, s, `The ${s.name} is running thin: ${Math.round(s.gold)} gold left`, 'warn');
   if (s.gold <= 0) collapse(g, s);

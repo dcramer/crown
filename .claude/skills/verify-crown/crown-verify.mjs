@@ -160,6 +160,17 @@ const stage = (page, units, dx = 16, dz = 20) =>
     return { x, z, ids, faction: p.faction, scale: g.renderer.scale };
   }, [units, dx, dz]);
 
+/** A point on one of these units that nothing else is drawn over, the camera on it (the game's pick is read, never driven). */
+const clearPointOf = async (page, ids) => {
+  for (const id of ids) {
+    await page.evaluate((id) => { const u = window.game.entityById(id); window.game.rig.jumpTo(u.pos.x, u.pos.z); }, id);
+    await page.waitForTimeout(250);
+    const d = await drawn(page, id);
+    for (const q of Object.values(d.pts)) if (await page.evaluate(([x, y, id]) => window.game.hud.input.pick(x, y)?.id === id, [q.x, q.y, id])) return { id, ...q };
+  }
+  return null;
+};
+
 /**
  * Where a unit is drawn, worked out apart from the game's picking: its root through the camera, its
  * frame's anchor, and the opaque pixels of its current cell read from the sheet. Points to click (the
@@ -1023,13 +1034,27 @@ const JOURNEYS = {
     const notices = () => page.$$eval('.msg', (m) => m.map((x) => x.textContent));
     const cmd = (title) => page.click(`button.cmd[data-cmd="${title}"]`);
     const tender = async () => {
-      const id = await page.evaluate(() => { const g = window.game; const u = g.players[0].units.find((u) => u.key === 'worker' && !u.dead && !u.hidden && g.view.shown(u)); g.rig.jumpTo(u.pos.x, u.pos.z); return u.id; });
-      await page.waitForTimeout(350);
-      // where a click picks the unit: its body, not its feet
-      const p = await page.evaluate((id) => { const g = window.game, u = g.byId.get(id); return g.hud.input.toScreen(u.pos.clone().setY(u.pos.y + u.height * 0.45)); }, id);
-      await page.mouse.click(p.x, p.y);
-      await page.waitForTimeout(200);
-      j.expect(await page.evaluate(() => window.game.selection.some((e) => e.key === 'worker')), 'a click on a Tender selects it');
+      await page.evaluate(() => window.input.setSelection([])); // (the last build's Tender may still be selected: prove this one)
+      const ids = await page.evaluate(() => { const g = window.game; return g.players[0].units.filter((u) => u.key === 'worker' && !u.dead && !u.hidden && g.view.shown(u)).map((u) => u.id); });
+      // a point on a Tender nothing else is drawn over (one in front of the Wellhouse is drawn over it); the game runs
+      // between finding the point and clicking it, and a Tender may walk off it: look again, as a player would
+      let p = null;
+      for (let tries = 0; tries < 3 && !(await page.evaluate(() => window.game.selection.some((e) => e.key === 'worker'))); tries++) {
+        p = await clearPointOf(page, ids);
+        if (!p) break;
+        await page.mouse.click(p.x, p.y);
+        await page.waitForTimeout(200);
+      }
+      if (!p) {
+        // every Tender stands in front of a building: a player boxes them, and a box over workers and a building takes the workers
+        const w = await drawn(page, ids[0]);
+        await page.mouse.move(w.box.x0 - 4, w.box.y0 - 4);
+        await page.mouse.down();
+        await page.mouse.move(w.box.x1 + 4, w.box.y1 + 4, { steps: 4 });
+        await page.mouse.up();
+        await page.waitForTimeout(200);
+      }
+      j.expect(await page.evaluate(() => window.game.selection.length > 0 && window.game.selection.every((e) => e.key === 'worker')), `a Tender is selected (${p ? 'clicked' : 'boxed off the Wellhouse'})`);
     };
     // pick the tile, then click it: a building's ghost centres on the cursor
     const place = async (name, tx, tz, size) => {
@@ -1396,16 +1421,7 @@ const JOURNEYS = {
       for (let t = 0; t < s && !(await page.evaluate(test)); t++) await ff(1);
       j.expect(await page.evaluate(test), what);
     };
-    // a point on one of these units that nothing else is drawn over (the game's pick is read, never driven)
-    const clearPoint = async (ids) => {
-      for (const id of ids) {
-        await page.evaluate((id) => { const u = window.game.byId.get(id); window.game.rig.jumpTo(u.pos.x, u.pos.z); }, id);
-        await page.waitForTimeout(250);
-        const d = await drawn(page, id);
-        for (const q of Object.values(d.pts)) if (await page.evaluate(([x, y, id]) => window.game.hud.input.pick(x, y)?.id === id, [q.x, q.y, id])) return { id, ...q };
-      }
-      return null;
-    };
+    const clearPoint = (ids) => clearPointOf(page, ids);
 
     // 1. the Maw: its panel counts its larvae, and its card has Hatch beside the Drain and the Overlorn
     await ff(40); // scaffolding: time for the Maw's larvae to grow to three

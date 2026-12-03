@@ -104,14 +104,28 @@ const music = (f: Faction, level: 'explore' | 'tension' | 'combat', night = fals
   step: (_t, a) => a.hear({ faction: f, light: night ? 0 : 1, fight: level === 'combat' ? 6 : level === 'tension' ? 1 : 0, tension: level === 'explore' ? 0 : 1 }),
 });
 
-const amb = (name: string, target: number, sc: Partial<AudioScene>): Scenario => ({ name: `amb:${name}`, cat: 'ambience', target, dur: 12, step: (_t, a) => a.hear(sc) });
+/** The end-of-war phrase (momentary max: it is a single event); a defeat is the softer of the two. */
+const stinger = (f: Faction, won: boolean): Scenario => ({
+  name: `stinger:${f}:${won ? 'won' : 'lost'}`,
+  cat: 'music',
+  target: won ? -21 : -26,
+  dur: 7,
+  step: (t, a) => {
+    if (t > 0.025) return;
+    a.hear({ faction: f });
+    a.play(won ? 'victory' : 'defeat');
+  },
+});
+
+const amb = (name: string, target: number, sc: Partial<AudioScene>): Scenario => ({ name: `amb:${name}`, cat: 'ambience', target, dur: 30, step: (_t, a) => a.hear(sc) });
 
 export const SCENARIOS: Scenario[] = [
   ...UI.map((n) => single(n, 'ui')),
   ...WORLD.map((n) => single(n, 'world')),
   ...FACTIONS.map(voices),
-  ...(['crown', 'horn', 'wild'] as Faction[]).flatMap((f) => [music(f, 'explore'), music(f, 'combat')]),
+  ...FACTIONS.flatMap((f) => [music(f, 'explore'), music(f, 'combat')]),
   music('crown', 'explore', true),
+  ...FACTIONS.flatMap((f) => [stinger(f, true), stinger(f, false)]),
   amb('day-river-woods', -36, { light: 1, water: 0.6, trees: 0.5, grass: 0.3 }),
   amb('night-marsh', -40, { light: 0, marsh: 0.6, trees: 0.3, grass: 0.5 }),
   amb('heights-storm', -33, { light: 0.6, height: 1, storm: 'raging' }),
@@ -119,7 +133,7 @@ export const SCENARIOS: Scenario[] = [
   battle('skirmish-10v10', 10, 30, -23),
   battle('battle-300v300', 300, 70, -19),
   // a fight half a screen past the edge: a distant rumble
-  battle('battle-offscreen', 300, 20, -30, 110),
+  battle('battle-offscreen', 300, 20, -32, 110),
   // everything at once, the score in combat too: the clipping check
   battle('battle-300v300+music', 300, 70, -17, 0, true),
   // the crowd-of-battle bed alone, as under a full fight
@@ -211,7 +225,7 @@ const db = (v: number) => (v > 0 ? 20 * Math.log10(v) : -Infinity);
 const lufs = (ms: number) => (ms > 0 ? -0.691 + 10 * Math.log10(ms) : -Infinity);
 
 /** Integrated loudness is the measure for beds, calls and music; momentary max for everything else. */
-const metricOf = (cat: Scenario['cat']) => (cat === 'voice' || cat === 'music' || cat === 'ambience' ? 'I' : 'M');
+const metricOf = (sc: Scenario) => (sc.name.startsWith('stinger') ? 'M' : sc.cat === 'voice' || sc.cat === 'music' || sc.cat === 'ambience' ? 'I' : 'M');
 
 export interface Meter {
   /** Sample peak, dBFS. */
@@ -296,7 +310,7 @@ async function measureAll(only?: (s: Scenario) => boolean, each?: (r: Row) => vo
   const rows: Row[] = [];
   for (const sc of SCENARIOS.filter(only ?? (() => true))) {
     const m = meter(await render(sc));
-    const off = sc.target === undefined ? undefined : Math.round((m[metricOf(sc.cat)] - sc.target) * 10) / 10;
+    const off = sc.target === undefined ? undefined : Math.round((m[metricOf(sc)] - sc.target) * 10) / 10;
     const r = { name: sc.name, cat: sc.cat, ...m, target: sc.target, off };
     rows.push(r);
     each?.(r);

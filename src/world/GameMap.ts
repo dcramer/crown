@@ -89,6 +89,15 @@ export class GameMap {
   wildfire = false;
   /** Pairs of bog lights drifting over the marsh (src/core/Wisps.ts). */
   wisps = 0;
+  /** Watching Stones (src/core/Stones.ts), 1×1, top-left tiles. Empty on most maps. */
+  readonly stones: { tx: number; tz: number }[] = [];
+  /**
+   * Rockfalls (src/core/Rockfall.ts): a slot cut through rock and shut by a heap of boulders (top-left tile). `shut`
+   * stays rock under the heap until it is broken; `cut` is every tile of the slot, to fill it in again (maps.ts).
+   */
+  readonly rocks: { tx: number; tz: number; shut: number[]; cut: number[] }[] = [];
+  /** Bright Seams (src/core/Seams.ts): the veins at these top-left tiles pay more a load. Empty on most maps. */
+  readonly seams: { tx: number; tz: number }[] = [];
   /** How the land is painted (src/pixel/terrainPalette.ts THEMES). */
   theme: Theme = 'forest';
   /** The map's name, for the war table's title. */

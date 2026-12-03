@@ -223,17 +223,19 @@ function rimeling(v: View, act: Act, i: number): Pix {
     L(p, (l) => {
       limb(l, 5 + dx, by + 1, 2 + dx, by + 3 - bob, 1.6, 0.8);
       shell(l, 8.5 + dx, by + 1, 4.6, 2.3, { bands: 3, plate: 0.6, dir: -1 });
+      // (the frill runs the whole back: at night a stub of team colour left a grey curl like a stone)
       frill(l, [
-        [6 + dx, by - 1],
-        [10 + dx, by - 1],
-      ], 1);
+        [4 + dx, by],
+        [7 + dx, by - 1],
+        [11 + dx, by - 1],
+      ], 2);
       // the head thrust low and forward, mandibles of ice, a violet pin
       ball(l, 14 + dx, by + 2, 2.4, 1.8, CHITIN, 0.06);
       l.set(16 + dx, by + 2, pose >= 2 ? HOLLOW : SINEW[2]);
       l.set(16 + dx, by + 3, HOLLOW);
       l.set(17 + dx, by + 1 + (pose >= 2 ? 0 : 1), ICE[3]);
       l.set(17 + dx, by + 4, ICE[2]);
-      eye(l, 14 + dx, by + 1);
+      eye(l, 14 + dx, by + 1, true);
     });
     L(p, (l) => {
       limb(l, 7 + dx, by + 2, 5 - st + dx, by + 4, 1.8, 1.4);
@@ -259,9 +261,9 @@ function rimeling(v: View, act: Act, i: number): Pix {
   L(p, (l) => {
     shell(l, cx, by + 0.5, 4, 2.6, { bands: 2, plate: front ? 0.5 : 0.65, dir: 0 });
     frill(l, [
-      [cx - 2, by - 2],
-      [cx + 2, by - 2],
-    ], 1);
+      [cx - 3, by - 2],
+      [cx + 3, by - 2],
+    ], 2);
     if (front) {
       ball(l, cx, by + 3, 2.4, 1.8, CHITIN, 0.08);
       l.rect(cx - 1, by + 4, 3, pose >= 2 ? 2 : 1, HOLLOW);
@@ -410,7 +412,8 @@ function cowl(l: Pix, x: number, y: number, a0: number, a1: number, n: number, l
   l.poly(pts, (px, py) => {
     const d = Math.hypot(px + 0.5 - x, py + 0.5 - y) / len;
     const lit = (x - px) * 0.05 + (y - py) * 0.07;
-    if (d > 0.72) return TEAM[d > 0.85 ? 2 : 3];
+    // (a broad team rim: at night a thin one went out and the pale hood over a banded column read as an ice spire)
+    if (d > 0.56) return TEAM[d > 0.8 ? 2 : d > 0.68 ? 3 : 4];
     return back ? tone(CHITIN, 0.45 + lit, px, py) : tone(PLATE, 0.55 + lit - d * 0.25, px, py);
   });
   for (const [tx, ty] of tips) {
@@ -443,17 +446,18 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
         let x1 = -1;
         for (let x = l.w - 1; x >= 0 && x1 < 0; x--) if (l.has(x, y)) x1 = x;
         if (x1 < 0) continue;
-        for (const k of [1, 2]) l.set(x1 - k + 1, y, y % 3 === 0 ? CHITIN[1] : PLATE[k === 1 ? 2 : 3]);
+        for (const k of [1, 2]) l.set(x1 - k + 1, y, y % 3 === 0 ? CHITIN[1] : k === 1 ? PLATE[1] : CHITIN[3]);
       }
     });
     L(p, (l) => {
-      for (const [x, y] of [[10, 14], [9, 18], [9, 22]] as const) blade(l, x + sway * 0.5, y, x - 2 + sway * 0.5, y - 1, x - 4 + sway * 0.5, y, 1);
+      // (two spines, not three: a ladder of pale spines down the back striped it like a frosted pillar at night)
+      for (const [x, y] of [[10, 14], [9, 20]] as const) blade(l, x + sway * 0.5, y, x - 2 + sway * 0.5, y - 1, x - 4 + sway * 0.5, y, 1);
       // the head out in front of the hood, a slit of a mouth that opens to spit
       ball(l, nx + 1.5, ny + 1, 2.7, 2.2, CHITIN, 0.05);
       limb(l, nx + 2, ny + 1.5, nx + 5, ny + 2, 2.2, 1.6);
       l.rect(nx + 3, ny + 2, 3, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
       if (spit) l.set(nx + 5, ny + 2, GLOW[4]);
-      eye(l, nx + 2, ny);
+      eye(l, nx + 2, ny, true);
     });
     // the scythe arms folded at the chest, thrown forward with the spit
     L(p, (l) => (spit ? blade(l, nx - 1, ny + 6, nx + 3, ny + 5, nx + 6, ny + 7, 1.1) : blade(l, nx - 1, ny + 6, nx + 3, ny + 8, nx + 4, ny + 4, 1.1)));
@@ -468,15 +472,16 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
     ball(l, 14, foot - 1.5, 7, 2.6, CHITIN, -0.05);
     limb(l, 14, foot - 2, cx, 17, 6, 6);
     limb(l, cx, 17, cx, hy + 3, 6, 3.8);
-    if (front) for (let y = hy + 5; y < foot - 3; y++) l.rect(cx - 1, y, 2, 1, y % 2 ? CHITIN[1] : PLATE[y < 17 ? 3 : 2]);
-    else for (let y = hy + 6; y < foot - 3; y += 3) blade(l, cx, y, cx - 1, y - 1, cx - 2, y - 1, 0.8);
+    // (the scutes a quiet strip, a seam every third row: bright bands every other row striped it like a frosted pillar)
+    if (front) for (let y = hy + 5; y < foot - 3; y++) l.rect(cx - 1, y, 2, 1, y % 3 === 0 ? CHITIN[1] : PLATE[y < 17 ? 2 : 1]);
+    else for (let y = hy + 6; y < foot - 3; y += 5) blade(l, cx, y, cx - 1, y - 1, cx - 2, y - 1, 0.8);
   });
   if (!front) L(p, (l) => cowl(l, cx, hy + 2, Math.PI * 0.95, Math.PI * 2.05, 7, 7 + flare, true));
   if (front) {
     L(p, (l) => {
       ball(l, cx, hy + 2, 2.5, 2.6, CHITIN, 0.08);
-      eye(l, cx - 1, hy + 1);
-      eye(l, cx + 1, hy + 1);
+      eye(l, cx - 2, hy + 1, true);
+      eye(l, cx + 1, hy + 1, true);
       l.rect(cx - 1, hy + 3, 3, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
       if (spit) l.set(cx, hy + 3, GLOW[4]);
     });
@@ -890,72 +895,92 @@ function glacialisk(v: View, act: Act, i: number): Pix {
 
 function mutelisk(v: View, act: Act, i: number): Pix {
   const p = new Pix(36, 36);
-  // the wingbeat: up, level, down, level; it opens its mouth on the glaive's throw
+  // the wingbeat: up, level, down, level; it opens its jaws on the glaive's throw
   const beat = act === 'walk' ? i : 1;
   const spit = act === 'attack' && (i === 1 || i === 2);
   const lift = [0, 1, 2, 1][beat];
-  const wy = [-11, -4, 7, -4][beat];
-  const wing = (l: Pix, sx: number, sy: number, s: number, far: boolean) => {
-    // a membrane of sinew on three struts of chitin, its trailing edge ragged
-    const tip: [number, number] = [sx + s * (far ? 10 : 13), sy + wy * (far ? 0.8 : 1)];
-    const mid: [number, number] = [sx + s * (far ? 6 : 8), sy + wy * 0.6 - 1];
-    const back: [number, number] = [sx - (v === 'side' ? 6 : 0) + (v === 'side' ? 0 : s * 3), sy + 3];
-    l.poly([[sx, sy], mid, tip, [tip[0] - s * 2, tip[1] + 3], [mid[0] - s * 1, mid[1] + 4], back], (x, y) => (hash2(x, y, 4) < 0.08 ? null : tone(SINEW, far ? 0.4 : 0.72 - (y - sy) * 0.02, x, y)));
-    limb(l, sx, sy, mid[0], mid[1], 2.2, 1.6, CHITIN, far ? -0.2 : 0.06);
-    limb(l, mid[0], mid[1], tip[0], tip[1], 1.6, 1, CHITIN, far ? -0.2 : 0.06);
-    limb(l, mid[0], mid[1], mid[0] - s * 1, mid[1] + 4, 1, 0.8, CHITIN, -0.1);
+  const wy = [-8, -3, 5, -3][beat];
+  /** A short sinew wing on chitin struts: the body is the mass now, the wings only carry it (it read as a pair of wings on a line). */
+  const wing = (l: Pix, sx: number, sy: number, s: number, far: boolean, len: number) => {
+    const tip: [number, number] = [sx + s * len, sy + wy * (far ? 0.8 : 1)];
+    const mid: [number, number] = [sx + s * len * 0.6, sy + wy * 0.6 - 1];
+    const back: [number, number] = [sx + s * 2, sy + 4];
+    l.poly([[sx, sy], mid, tip, [tip[0] - s * 2, tip[1] + 3], [mid[0] - s, mid[1] + 4], back], (x, y) => (hash2(x, y, 4) < 0.08 ? null : tone(SINEW, far ? 0.4 : 0.78 - (y - sy) * 0.02, x, y)));
+    limb(l, sx, sy, mid[0], mid[1], 2.2, 1.6, CHITIN, far ? -0.2 : 0.08);
+    limb(l, mid[0], mid[1], tip[0], tip[1], 1.6, 1, CHITIN, far ? -0.2 : 0.08);
     l.set(Math.round(tip[0]), Math.round(tip[1]), ICE[3]);
+  };
+  /** The eel: a plated body along `pts` (tail first), `w(t)` wide from tail (0) to neck (1), bone bands across its back and the team frill down its spine. */
+  const eel = (l: Pix, pts: [number, number][], w: (t: number) => number, frillFrom: number) => {
+    const n = pts.length - 1;
+    for (let k = 0; k < n; k++) limb(l, pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], w(k / n), w((k + 1) / n), CHITIN, 0.04);
+    // a bone band across every other segment: a ringed back, not a tube
+    for (let k = 2; k < n; k += 2) {
+      const [x, y] = pts[k],
+        r = Math.floor(w(k / n) / 2);
+      for (let d = -r + 1; d <= 0; d++) l.set(Math.round(x), Math.round(y + d), d === -r + 1 ? PLATE[4] : PLATE[2]);
+    }
+    const fr: [number, number][] = [];
+    for (let k = frillFrom; k < n; k++) fr.push([pts[k][0], pts[k][1] - w(k / n) / 2]);
+    if (fr.length > 1) frill(l, fr, 2);
+  };
+  /** Swelling from a whip of a tail to a deep chest a third back from the head, and a narrower neck. */
+  const girth = (big: number) => (t: number) => 1.6 + (big - 1.6) * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5) - (t > 0.85 ? (t - 0.85) * 10 : 0);
+  /** The head: a plated skull, jaws open on the throw with the Mouth's light in them. */
+  const head = (l: Pix, x: number, y: number, s: number) => {
+    ball(l, x, y, 3.8, 3.2, CHITIN, 0.1);
+    l.rect(Math.round(x - 2), Math.round(y - 3), 4, 1, PLATE[3]);
+    const jx = Math.round(x + s * 2);
+    l.rect(s > 0 ? jx : jx - 2, Math.round(y + 1), 3, spit ? 3 : 1, spit ? GLOW[3] : HOLLOW);
+    if (spit) l.set(jx, Math.round(y + 2), GLOW[4]);
+    l.set(jx + s * 2, Math.round(y + (spit ? 3 : 1)), ICE[3]);
+    eye(l, Math.round(x + s), Math.round(y - 1));
   };
   if (v === 'side') {
     const y0 = 16 + lift;
-    L(p, (l) => wing(l, 17, y0 - 1, -1, true));
+    // an S down the length of it, rippling back from the head as it swims the air
+    const pts: [number, number][] = [];
+    for (let k = 0; k <= 10; k++) pts.push([1.5 + k * 2.6, y0 + 1 + Math.sin(k * 0.62 - beat * 1.5 + 0.6) * 3.4 * (1 - k / 13)]);
+    L(p, (l) => wing(l, 23, pts[8][1] - 2, -1, true, 8));
     L(p, (l) => {
-      // the eel: a long undulating body from the barbed tail to the head
-      const pts: [number, number][] = [];
-      for (let k = 0; k <= 10; k++) {
-        const x = 3 + k * 2.3;
-        pts.push([x, y0 + 2 + Math.sin(k * 0.8 + beat * 1.5) * 1.6 * (1 - k / 12)]);
-      }
-      for (let k = 0; k < pts.length - 1; k++) limb(l, pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1], 1.6 + k * 0.5, 2.1 + k * 0.5, CHITIN, k > 6 ? 0.06 : -0.02);
-      for (let k = 3; k < 10; k += 2) l.set(Math.round(pts[k][0]), Math.round(pts[k][1] - (0.6 + k * 0.19)), PLATE[3]);
-      frill(l, [
-        [pts[4][0], pts[4][1] - 2],
-        [pts[8][0], pts[8][1] - 3],
-      ], 1);
-      blade(l, 4, pts[0][1], 1, pts[0][1] - 1, 0, pts[0][1] + 2, 1);
-      ball(l, 28.5, y0, 3.4, 2.8, CHITIN, 0.08);
-      l.rect(29, y0 + 1, 2, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
-      if (spit) l.set(30, y0 + 1, GLOW[4]);
-      eye(l, 29, y0 - 1);
+      blade(l, pts[0][0], pts[0][1], pts[0][0] - 2, pts[0][1] - 2, pts[0][0] - 3, pts[0][1] + 2, 1.3);
+      eel(l, pts, girth(5.6), 3);
+      head(l, 30.5, pts[10][1] - 0.5, 1);
       rimlit(l);
     });
-    L(p, (l) => wing(l, 19, y0, -1, false));
+    L(p, (l) => wing(l, 24, pts[8][1] - 1, -1, false, 10));
     return p;
   }
   const cx = 18,
     front = v === 'down',
-    y0 = 14 + lift;
+    y0 = 13 + lift;
+  // tail → head: head-on the body coils back up-screen behind the head; from behind it trails down toward the viewer
+  const pts: [number, number][] = [];
+  for (let k = 0; k <= 7; k++) pts.push([cx + Math.sin(k * 0.95 + beat * 0.8) * 4.2 * (1 - k / 8), front ? y0 - 11 + k * 2.1 : y0 + 17 - k * 2.1]);
+  if (front) {
+    L(p, (l) => eel(l, pts, girth(6.4), 1));
+    L(p, (l) => {
+      for (const s of [-1, 1]) wing(l, cx + s * 3, y0 + 3, s, false, 9);
+    });
+    L(p, (l) => {
+      ball(l, cx, y0 + 5, 4.4, 3.8, CHITIN, 0.12);
+      l.rect(cx - 2, y0 + 2, 5, 1, PLATE[3]);
+      l.rect(cx - 1, y0 + 6, 3, spit ? 3 : 1, spit ? GLOW[3] : HOLLOW);
+      if (spit) l.set(cx, y0 + 7, GLOW[4]);
+      l.set(cx - 2, y0 + 7, ICE[3]);
+      l.set(cx + 2, y0 + 7, ICE[3]);
+      eye(l, cx - 2, y0 + 4);
+      eye(l, cx + 2, y0 + 4);
+      rimlit(l);
+    });
+    return p;
+  }
   L(p, (l) => {
-    // the tail hanging under it, curling
-    limb(l, cx, y0 + 2, cx + 1, y0 + 9, 4.2, 2.8);
-    limb(l, cx + 1, y0 + 9, cx + 3 - (beat & 1), y0 + 13, 2, 1);
-    blade(l, cx + 3 - (beat & 1), y0 + 13, cx + 4, y0 + 15, cx + 2, y0 + 16, 0.9);
+    for (const s of [-1, 1]) wing(l, cx + s * 3, y0 + 3, s, true, 9);
   });
   L(p, (l) => {
-    for (const s of [-1, 1]) wing(l, cx + s * 2, y0, s, false);
-  });
-  L(p, (l) => {
-    shell(l, cx, y0 + 1, 4.8, 4.2, { bands: 2, plate: front ? 0.3 : 0.6, dir: 0 });
-    frill(l, [
-      [cx - 1, y0 - 2],
-      [cx + 1, y0 - 2],
-    ], 1);
-    if (front) {
-      l.rect(cx - 1, y0 + 2, 3, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
-      if (spit) l.set(cx, y0 + 2, GLOW[4]);
-      eye(l, cx - 1, y0);
-      eye(l, cx + 1, y0);
-    }
+    ball(l, cx, y0 + 4, 4, 3.4, CHITIN, 0);
+    eel(l, pts, girth(6.4), 0);
     rimlit(l);
   });
   return p;
@@ -1045,122 +1070,147 @@ function overlorn(v: View, i: number, seer = false): Pix {
 // Hild, Queen of Shards (`hild`): the champion; carapace and shards of ice, an icicle crown, a prowl
 
 function hild(v: View, act: Act, i: number): Pix {
-  const p = new Pix(34, 34);
-  const foot = 31;
+  // a champion's cell: a head taller and twice the mass of a Hydrolisk (she read as a thin stalk in a swarm at 1×)
+  const p = new Pix(40, 40);
+  const foot = 37;
   const walk = act === 'walk';
-  const st = walk ? [0, 1, 0, -1][i] : 0;
+  const st = walk ? [0, 2, 0, -2][i] : 0;
   const bob = walk && i % 2 ? 1 : 0;
   // the blade arm: low at guard; raised, slashing through, struck down
   const sw = walk ? 0 : [1, 2, 3, 0][i];
-  const hy = 9 + bob;
-  const shards = (l: Pix, cx: number, s: number, n: number) => {
-    // the shards fanned off her back like folded wings, team membranes slung between them
+  const hy = 11 + bob;
+  /** The shard-wings off her shoulders: three great ice shards fanned up and out, team membrane slung between (her one team region). */
+  const wings = (l: Pix, sx: number, sy: number, s: number, spread: number, len: number) => {
     const tips: [number, number][] = [];
-    for (let k = 0; k < n; k++) {
-      const a = -Math.PI / 2 - s * (0.35 + k * 0.32);
-      tips.push([cx + Math.cos(a) * (12.5 - k * 1.5), hy + 5 + Math.sin(a) * (12.5 - k * 1.5)]);
+    for (let k = 0; k < 3; k++) {
+      const a = -Math.PI / 2 - s * (spread + k * 0.42);
+      tips.push([sx + Math.cos(a) * (len - k * 2.2), sy + Math.sin(a) * (len - k * 2.2)]);
     }
-    for (let k = 0; k < n - 1; k++) membrane(l, tips[k][0], tips[k][1] + 2, tips[k + 1][0], tips[k + 1][1] + 2, 3, 13 + k);
-    for (const [tx, ty] of tips) blade(l, cx, hy + 5, (cx + tx) / 2 + s, (hy + 5 + ty) / 2, tx, ty, 2);
+    for (let k = 0; k < 2; k++) membrane(l, tips[k][0], tips[k][1] + 1, tips[k + 1][0], tips[k + 1][1] + 1, 6.5, 13 + k);
+    membrane(l, sx, sy - 2, tips[0][0], tips[0][1] + 1, 4, 17);
+    for (const [tx, ty] of tips) blade(l, sx, sy, (sx + tx) / 2 + s * 0.8, (sy + ty) / 2 - 0.5, tx, ty, 1.7, true);
   };
+  /** The icicle crown: her tallest point, every spike apart against the sky, on a bone circlet. */
   const crown = (l: Pix, x: number, y: number, side: boolean) => {
-    // the icicle crown: her one tall vertical
-    for (const [dx, h] of side ? ([[-2, 4], [0, 7], [2, 5]] as const) : ([[-3, 4], [0, 7], [3, 4], [-1.5, 5], [1.5, 5]] as const)) blade(l, x + dx, y, x + dx * 1.2, y - h / 2, x + dx * 1.6, y - h, 0.8);
+    const spikes = side
+      ? ([[-3, 7, -4], [-0.5, 11, -3], [2, 10, -1], [4, 5, 0.5]] as const)
+      : ([[-5, 6, -3], [-2.5, 9, -1.5], [0, 12, 0], [2.5, 9, 1.5], [5, 6, 3]] as const);
+    for (const [dx, h, lean] of spikes) blade(l, x + dx, y, x + dx + lean * 0.5, y - h / 2, x + dx + lean, y - h, 1.1);
+    l.rect(x - (side ? 3 : 5), y, side ? 8 : 11, 1, PLATE[3]);
+  };
+  /** A reversed-knee leg: a heavy thigh, the shin raked back, a splayed ice-clawed foot. */
+  const leg = (l: Pix, hx: number, kx: number, ax: number, fx: number, lift: number, bias: number) => {
+    const hip = hy + 16,
+      knee = hy + 20 - lift,
+      ankle = foot - 3 - lift;
+    limb(l, hx, hip, kx, knee, 5.2, 4, CHITIN, bias + 0.04);
+    limb(l, kx, knee, ax, ankle, 3.4, 2.4, CHITIN, bias);
+    limb(l, ax, ankle, fx, foot - lift, 2.4, 1.6, CHITIN, bias);
+    l.set(Math.round(fx + Math.sign(fx - ax)), foot - lift, ICE[2]);
+    l.set(Math.round(kx), knee - 1, PLATE[2]);
   };
   if (v === 'side') {
-    const ax = 18,
-      ay = hy + 6;
     const arm = (l: Pix, far: boolean) => {
-      const o = far ? -2 : 0;
-      const e: [number, number] = [
-        [ax + 3 + o, ay + 4],
-        [ax + 1 + o, ay - 3],
-        [ax + 5 + o, ay + 1],
-        [ax + 4 + o, ay + 6],
-      ][sw] as [number, number];
-      limb(l, ax + o, ay, e[0], e[1], 2, 1.6, CHITIN, far ? -0.2 : 0);
+      const o = far ? -3 : 0;
+      const sx = 21 + o,
+        sy = hy + 7;
+      const e = (
+        [
+          [sx + 3, sy + 5],
+          [sx + 2, sy - 3],
+          [sx + 6, sy + 1],
+          [sx + 4, sy + 7],
+        ] as const
+      )[sw];
+      limb(l, sx, sy, e[0], e[1], 3, 2.4, CHITIN, far ? -0.22 : 0.02);
+      // the scythe: a long hooked blade of ice off the forearm
       const t = [
-        [e[0] + 3, e[1] - 1, e[0] + 5, e[1] + 2],
-        [e[0] + 1, e[1] - 4, e[0] + 4, e[1] - 6],
-        [e[0] + 4, e[1] + 1, e[0] + 7, e[1] + 4],
-        [e[0] + 2, e[1] + 3, e[0] + 3, e[1] + 6],
+        [e[0] + 5, e[1] - 2, e[0] + 8, e[1] + 4],
+        [e[0] + 2, e[1] - 6, e[0] + 6, e[1] - 9],
+        [e[0] + 6, e[1] + 1, e[0] + 10, e[1] + 5],
+        [e[0] + 3, e[1] + 4, e[0] + 4, e[1] + 9],
       ][sw];
-      blade(l, e[0], e[1], t[0], t[1], t[2], t[3], 1.2);
+      blade(l, e[0], e[1], t[0], t[1], t[2], t[3], 1.6);
     };
     L(p, (l) => {
-      // the far leg and arm
-      limb(l, 15, 20, 17 - st, 25, 3.4, 2.6, CHITIN, -0.2);
-      limb(l, 17 - st, 25, 14 - st, 28, 2.6, 2, CHITIN, -0.2);
-      limb(l, 14 - st, 28, 16 - st, foot, 1.6, 1.2, CHITIN, -0.2);
+      leg(l, 16, 19 - st, 15 - st, 17 - st, 0, -0.24);
       arm(l, true);
     });
-    L(p, (l) => shards(l, 15, 1, 3));
+    L(p, (l) => wings(l, 17, hy + 7, 1, 0.5, 16));
     L(p, (l) => {
       // the tail, segmented, ending in an ice barb
-      limb(l, 13, 20, 9, 24 + bob, 3.6, 2.4);
-      limb(l, 9, 24 + bob, 7, 28, 2.4, 1.2);
-      blade(l, 7, 28, 5, 29, 4, 27, 0.9);
-      // the body leaning into the prowl: a plated chest, a narrow waist of sinew
-      limb(l, 15, 21, 17, hy + 6, 5.4, 6.6);
-      shell(l, 17.5, hy + 7, 4.2, 4, { bands: 2, plate: 0.6, dir: -1 });
-      l.set(16, 19, SINEW[3]);
-      l.set(15, 18, SINEW[2]);
-      // the head: a hollow face under a plated brow, violet pins, the crown
-      ball(l, 19.5, hy + 1.5, 2.4, 2.7, CHITIN, 0.02);
-      l.set(19, hy - 1, PLATE[3]);
-      l.set(20, hy - 1, PLATE[2]);
-      l.rect(20, hy + 2, 2, 2, HOLLOW);
-      eye(l, 21, hy + 2);
-      crown(l, 19, hy - 1, true);
+      limb(l, 15, hy + 16, 9, hy + 20 + bob, 4.4, 3);
+      limb(l, 9, hy + 20 + bob, 5, hy + 23, 3, 1.6);
+      blade(l, 5, hy + 23, 3, hy + 24, 1, hy + 21, 1.1);
+      // the body leaning into the prowl: a plated abdomen, a narrow waist, a deep plated chest
+      shell(l, 15.5, hy + 15, 4.6, 3.6, { bands: 3, plate: 0.5, dir: -1 });
+      limb(l, 16, hy + 14, 20, hy + 8, 6, 8);
+      shell(l, 20.5, hy + 8, 5.4, 4.8, { bands: 2, plate: 0.62, dir: -1 });
+      // the shoulder: a bone pauldron with a shard off it
+      shell(l, 19, hy + 5.5, 3.6, 2.6, { bands: 2, plate: 0.8, dir: -1, bias: 0.06 });
+      blade(l, 18, hy + 4, 16, hy + 1, 14, hy - 1, 1.2);
+      // the head thrust forward: a plated brow, a hollow jaw, a violet pin
+      ball(l, 23.5, hy + 2, 3.2, 3.2, CHITIN, 0.04);
+      l.rect(22, hy - 1, 4, 1, PLATE[3]);
+      l.rect(24, hy + 3, 3, 2, HOLLOW);
+      l.set(26, hy + 5, ICE[2]);
+      eye(l, 25, hy + 1);
+      crown(l, 23, hy - 1, true);
       rimlit(l);
     });
     L(p, (l) => {
-      limb(l, 16, 21, 18 + st, 25, 3.6, 2.8);
-      limb(l, 18 + st, 25, 15 + st, 28, 2.8, 2);
-      limb(l, 15 + st, 28, 17 + st, foot, 1.8, 1.3);
-      l.set(17 + st, foot, ICE[2]);
+      leg(l, 17, 21 + st, 18 + st, 22 + st, 0, 0.02);
       arm(l, false);
     });
     return p;
   }
-  const cx = 17,
+  const cx = 20,
     front = v === 'down';
-  L(p, (l) => {
-    for (const s of [-1, 1]) shards(l, cx + s * 2, s, 3);
-  });
-  if (front)
-    L(p, (l) => {
-      limb(l, cx, 21, cx + 1, 27, 3, 1.6);
-    });
-  L(p, (l) => {
+  const body = (l: Pix) => {
     for (const s of [-1, 1]) {
       const d = s * st > 0 ? 1 : 0;
-      limb(l, cx + s * 2, 20, cx + s * 4, 25 - d, 3.6, 2.8);
-      limb(l, cx + s * 4, 25 - d, cx + s * 3, foot - d, 2.8, 1.6);
+      leg(l, cx + s * 3, cx + s * 6, cx + s * 4.5, cx + s * 6, d, front ? 0 : -0.06);
     }
-    limb(l, cx, 21, cx, hy + 6, 4.8, 7.2);
-    shell(l, cx, hy + 7, 4.8, 4, { bands: 2, plate: front ? 0.55 : 0.7, dir: 0 });
-    if (!front) limb(l, cx, 21, cx + 1, 28, 3.2, 1.4);
-    ball(l, cx, hy + 1.5, 2.6, 2.8, CHITIN, 0.02);
-    l.rect(cx - 1, hy - 1, 3, 1, PLATE[3]);
+    if (!front) {
+      // the tail swung down behind her
+      limb(l, cx, hy + 15, cx + 2, hy + 21, 4.4, 3);
+      limb(l, cx + 2, hy + 21, cx + 4, foot - 2, 3, 1.6);
+    }
+    ball(l, cx, hy + 15, 4.4, 3.2, CHITIN, 0.02);
+    limb(l, cx, hy + 14, cx, hy + 8, 6, 9);
+    shell(l, cx, hy + 8, 6.4, 4.8, { bands: 2, plate: front ? 0.6 : 0.75, dir: 0 });
+    for (const s of [-1, 1]) {
+      shell(l, cx + s * 6, hy + 5.5, 3, 2.4, { bands: 2, plate: 0.85, dir: s, bias: 0.06 });
+      blade(l, cx + s * 7, hy + 4, cx + s * 9, hy + 2, cx + s * 10, hy - 1, 1.1);
+    }
+    ball(l, cx, hy + 2, 3.2, 3.4, CHITIN, 0.04);
+    l.rect(cx - 2, hy - 1, 5, 1, PLATE[3]);
     if (front) {
-      l.rect(cx - 1, hy + 2, 3, 2, HOLLOW);
-      eye(l, cx - 1, hy + 2);
-      eye(l, cx + 1, hy + 2);
-      l.rect(cx - 1, hy + 9, 3, 2, TEAM[3]);
+      l.rect(cx - 1, hy + 3, 3, 2, HOLLOW);
+      l.set(cx - 1, hy + 5, ICE[2]);
+      l.set(cx + 1, hy + 5, ICE[2]);
+      eye(l, cx - 1, hy + 1);
+      eye(l, cx + 1, hy + 1);
     }
     crown(l, cx, hy - 1, false);
     rimlit(l);
-  });
+  };
+  const wingsBoth = (l: Pix) => {
+    for (const s of [-1, 1]) wings(l, cx + s * 4, hy + 7, -s, 0.8, 14);
+  };
+  // from behind, the shard-wings are on her back, toward the viewer
+  if (front) L(p, wingsBoth);
+  L(p, body);
+  if (!front) L(p, wingsBoth);
   L(p, (l) => {
     for (const s of [-1, 1]) {
       const raised = sw === 1 || (sw === 2 && s === 1);
-      const ex = cx + s * 5,
-        ey = raised ? hy + 2 : hy + 11;
-      limb(l, cx + s * 3, hy + 5, ex, ey, 2, 1.6);
-      if (raised) blade(l, ex, ey, ex + s * 1, ey - 4, ex - s * 1, ey - 6, 1.2);
-      else if (sw === 3 && s === 1) blade(l, ex, ey, ex - 2, ey + 2, ex - 5, ey + 3, 1.2);
-      else blade(l, ex, ey, ex + s * 2, ey + 3, ex + s * 1, ey + 6, 1.2);
+      const ex = cx + s * 8,
+        ey = raised ? hy + 3 : hy + 12;
+      limb(l, cx + s * 7, hy + 7, ex, ey, 3, 2.4);
+      if (raised) blade(l, ex, ey, ex + s * 2, ey - 5, ex - s * 1, ey - 9, 1.6);
+      else if (sw === 3 && s === 1) blade(l, ex, ey, ex - 3, ey + 3, ex - 8, ey + 4, 1.6);
+      else blade(l, ex, ey, ex + s * 3, ey + 4, ex + s * 2, ey + 9, 1.6);
     }
   });
   return p;
@@ -1260,7 +1310,7 @@ const BEASTS: Partial<Record<string, Beast>> = {
   wearer: { cell: 42, foot: 38, draw: glacialisk },
   air: { cell: 36, foot: 30, draw: mutelisk, air: true },
   scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true },
-  hild: { cell: 34, foot: 31, draw: hild },
+  hild: { cell: 40, foot: 37, draw: hild },
   hand: { cell: HAND_CELL, foot: 41, draw: hand },
 };
 // everything on the ground that can dig in (not Hild, not the Hand) sinks into a mound its own width

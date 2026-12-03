@@ -134,7 +134,11 @@ export type BuildingKey =
   /** Wellwright ruins (Sites.ts): neutral, taken by presence like villages, each with a small boon. */
   | 'pumphouse'
   | 'watchfire'
-  | 'mendinghouse';
+  | 'mendinghouse'
+  /** The Winterfold's homage (docs/MAP-HOMAGES.md §6): a stone at a gate that gives its holder sight (Stones.ts). */
+  | 'watchstone'
+  /** A heap of boulders shutting a slot until someone breaks it (Rockfall.ts). */
+  | 'rocks';
 
 export type ResearchKey =
   | 'melee1'
@@ -358,6 +362,8 @@ export interface BuildingDef {
   pickup?: 'crate' | 'relic';
   /** A monster lair: hostile to every player, drops a relic when razed. */
   monster?: boolean;
+  /** Neutral and broken only when ordered (a Rockfall): no one fights it unbidden. */
+  breakable?: boolean;
   /** Sees what hides within its sight while it stands rooted and its side's power is on (Game.detected). */
   detector?: boolean;
   tier?: number;
@@ -433,7 +439,7 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
   bear: { key: 'bear', domain: 'land', hp: 115, armor: 4, basic: 9, piercing: 3, range: 1, sight: 4, speed: 1.25, cooldown: 1.1, cost: C(0), time: 1, food: 1, requires: ['keep'], projectile: 'none', hitsAir: false, hitsGround: true, radius: 0.6 },
   pedlar: { key: 'pedlar', domain: 'land', hp: 400, armor: 20, basic: 0, piercing: 0, range: 0, sight: 4, speed: 1.3, cooldown: 1, cost: C(0), time: 1, food: 0, requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.75 },
   // the Gnash's harvester: a boar-drawn iron sledge, slow and hard to kill (Gnash.ts)
-  hogvester: { key: 'hogvester', domain: 'land', hp: 420, armor: 5, basic: 0, piercing: 0, range: 0, sight: 5, speed: 0.95, cooldown: 1, cost: C(900), time: 28 * T, food: 0, requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.8 },
+  hogvester: { key: 'hogvester', domain: 'land', hp: 420, armor: 5, basic: 0, piercing: 0, range: 0, sight: 5, speed: 0.95, cooldown: 1, cost: C(700), time: 28 * T, food: 0, requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.8 },
   longbow: { key: 'longbow', domain: 'land', hp: 45, armor: 0, basic: 2, piercing: 7, range: 6, sight: 8, speed: 1.4, cooldown: 1.4, cost: C(450, 50), time: 24 * T, food: 1, requires: [], projectile: 'arrow', hitsAir: true, hitsGround: true, radius: 0.42 },
   // the Company of Zeroes' gun team: a quick volley that keeps heads down (Company.ts)
   ribald: { key: 'ribald', domain: 'land', hp: 40, armor: 0, basic: 2, piercing: 3, range: 6, sight: 7, speed: 1.2, cooldown: 0.6, cost: C(650), time: 26 * T, food: 1, requires: ['mill'], projectile: 'arrow', hitsAir: false, hitsGround: true, radius: 0.42, suppresses: true },
@@ -481,6 +487,8 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   pumphouse: { key: 'pumphouse', size: 2, hp: 800, armor: 20, cost: C(0), time: 1, sight: 4, requires: [], placement: 'land', buildable: false, capturable: true, yields: { oil: 0.4 } },
   watchfire: { key: 'watchfire', size: 2, hp: 800, armor: 20, cost: C(0), time: 1, sight: 14, requires: [], placement: 'land', buildable: false, capturable: true },
   mendinghouse: { key: 'mendinghouse', size: 2, hp: 800, armor: 20, cost: C(0), time: 1, sight: 4, requires: [], placement: 'land', buildable: false, capturable: true },
+  watchstone: { key: 'watchstone', size: 1, hp: 1000, armor: 20, cost: C(0), time: 1, sight: 0, requires: [], placement: 'land', buildable: false },
+  rocks: { key: 'rocks', size: 4, hp: 2000, armor: 10, cost: C(0), time: 1, sight: 0, requires: [], placement: 'land', buildable: false, breakable: true },
 };
 
 /** The Wellwright ruins by the kind the map gives them (GameMap.ruins), and what the Mending House does. */
@@ -488,7 +496,7 @@ export const RUINS: BuildingKey[] = ['pumphouse', 'watchfire', 'mendinghouse'];
 export const MENDING = { reach: 5, hp: 2 };
 
 // Pacing (20-35 minute games): a winning army finishes a base quickly and nobody marches forever.
-for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone', 'thicket', 'pumphouse', 'watchfire', 'mendinghouse'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
+for (const b of Object.values(BUILDINGS)) if (!['goldmine', 'lair', 'village', 'bridge', 'crate', 'relic', 'leystone', 'thicket', 'pumphouse', 'watchfire', 'mendinghouse', 'watchstone', 'rocks'].includes(b.key)) b.hp = Math.round(b.hp * 0.7);
 /** The pacing pass on a unit's stats (also applied to each people's overrides, see `unitDef`). */
 function paceUnit<U extends Partial<UnitDef>>(u: U): U {
   if (u.speed !== undefined) u.speed *= 1.15;
@@ -529,7 +537,7 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
   // The Gnash: quick to raise, heavier boars, frailer bodies (docs/factions/tuskborn.md); the Rocket Shoulder breaks
   // armour, a slow heavy shot from further out (about the shared damage a second, all of it through armour)
   horn: {
-    melee: { armor: 1, time: 18 * T, armourClass: 'light' },
+    melee: { armor: 1, time: 18 * T, armourClass: 'light', cost: C(400) },
     ranged: { hp: 45, range: 5, piercing: 10, cooldown: 2.0 },
     cavalry: { hp: 100, armor: 3 },
     siege: { range: 7, splash: 1.6 },
@@ -566,9 +574,9 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
   // or three, mounted men in pairs, and vehicles, flyers and officers alone.
   coin: {
     worker: { speed: 1.6, cost: C(450), squad: 3 },
-    melee: { hp: 45, basic: 2, piercing: 5, range: 4.5, cooldown: 1.4, projectile: 'arrow', hitsAir: true, damageKind: 'pierce', cost: C(875), squad: 5 },
-    ranged: { hp: 35, basic: 2, piercing: 12, range: 5, cooldown: 2.2, cost: C(750), pierceArmor: 3, squad: 3 },
-    ribald: { squad: 3 },
+    melee: { hp: 24, basic: 2, piercing: 3, range: 4.5, cooldown: 1.4, projectile: 'arrow', hitsAir: true, damageKind: 'pierce', cost: C(875), squad: 5 },
+    ranged: { hp: 24, basic: 2, piercing: 6, range: 5, cooldown: 2.2, cost: C(750), pierceArmor: 3, squad: 3 },
+    ribald: { squad: 3, hp: 22, piercing: 1, cooldown: 1.1 },
     cavalry: { hp: 60, armor: 1, basic: 3, piercing: 5, range: 4, speed: 2.5, cooldown: 1.2, projectile: 'arrow', hitsAir: true, cost: C(900, 0, 40), mobileFire: true, armourClass: 'light', damageKind: 'pierce', squad: 2 },
     // (a gun and its crew: two men, each half the old cart's weight and toughness, one barrage between them)
     siege: { hp: 60, basic: 40, speed: 1.3, cost: C(750, 0, 60), projectile: 'cannon', unlimber: 2, splash: 0.7, squad: 2 },
@@ -663,8 +671,9 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
     hall: { food: 6, trains: ['worker'] },
     keep: { food: 6, trains: ['worker'] },
     castle: { food: 6, trains: ['worker', 'councillor'] },
-    // the Mass Exactor runs by itself: no crew, the yield a full crew would bring
-    mineworks: { crew: 0, yields: { gold: 23 }, researches: ['exactor2'] },
+    // the Mass Exactor runs by itself: no crew, and less than a full crew would bring, since it costs no workers
+    // (at 23, a full crew's, the Council earned 40–70% more than anyone: balance round, 2026-12-02)
+    mineworks: { crew: 0, yields: { gold: 15 }, researches: ['exactor2'] },
     // raised by Ingeneers alone: no chapel to bless it
     colossus: { requires: ['castle'] },
     // a Cistern sees its whole field (GRID.cover), or the field's far half can't be built on (a conduit,
@@ -895,12 +904,12 @@ export const TRIBUTE = 400;
 export const UPHILL_MISS = 0.25;
 
 export const BUILDING_NAMES: Record<Faction, Record<BuildingKey, string>> = {
-  crown: { hall: 'Town Sentry', keep: 'Castle-Age Town Sentry', castle: 'Imperious Town Sentry', wall: 'Stone Wall', workshop: 'Siege Workshop', chapel: 'Chapel', farm: 'House', barracks: 'Barracks', mill: 'Archery Range', smith: 'Blacksmith', stables: 'Stables', arcane: 'Monastery', aviary: 'Eyrie', tower: 'Watch Tower', guardtower: 'Guard Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', mineworks: 'Mining Camp', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
-  horn: { hall: 'Construction Yurt', keep: 'Raven Tower', castle: 'Temple of Gnash', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', farm: 'Power Drum', barracks: 'Hand of Gnash', mill: 'Rocket Pit', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Shrine of the Hand', aviary: 'Hellipad', tower: 'Lookout', guardtower: 'Obelisk of Night', cannontower: 'Tusla Coil', goldmine: 'Gold Vein', mineworks: 'Bitter Blossom', leywell: 'Spirit Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
-  wild: { hall: 'Tree of Strife', keep: 'Tree of Aches', castle: 'Tree of Grudges', wall: 'Bramble Hedge', workshop: 'Workshop', chapel: 'Altar of Elderly', farm: 'Moonwell', barracks: 'Ancient of Woes', mill: "Bowyer's Glade", smith: "Haunter's Hall", stables: 'Nightsabre Den', arcane: 'Ancient of Lure', aviary: 'Ancient of Wynd', tower: 'Ancient Prosecutor', guardtower: 'Ancient Prosecutor', cannontower: 'Ancient Prosecutor', goldmine: 'Gold Vein', mineworks: 'Entangled Vein', leywell: 'Wellspring', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
-  well: { hall: 'Wellhouse', keep: 'Wellhouse Mark II', castle: 'Wellhouse Mark III', wall: 'Coping Wall', workshop: 'Golem Pit', chapel: 'Chapel', farm: 'Farm', barracks: 'Wrighting Floor', mill: "Mason's Lodge", smith: 'Bronze Kiln', stables: 'Walker Gantry', arcane: 'Undrunk Cloister', aviary: 'Kite Loft', tower: 'Spillgate', guardtower: 'Spillgate', cannontower: 'Spillgate', goldmine: 'Gold Vein', mineworks: 'Mass Exactor', leywell: 'Cistern', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Ward Generator', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
-  rime: { hall: 'Hatchmaw', keep: 'Lairmaw', castle: 'Hivemaw', wall: 'Ice Wall', workshop: 'Maw Pit', chapel: 'Chapel', farm: 'Farm', barracks: 'Spawning Floe', mill: 'Hydrolisk Den', smith: 'Devolution Chamber', stables: 'Lurcher Den', arcane: 'Defroster Mound', aviary: 'Mute Spire', tower: 'Shrunken Colony', guardtower: 'Shrunken Colony', cannontower: 'Shrunken Colony', goldmine: 'Gold Vein', mineworks: 'Frost Pit', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
-  coin: { hall: 'HQ Camp', keep: 'Fortified Camp', castle: 'Counting House', wall: 'Pavise', workshop: 'Powder Store', chapel: 'Chapel', farm: 'Cook Tent', barracks: 'Muster Post', mill: 'Bolt Yard', smith: "Armourer's Wagon", stables: 'Remount Lines', arcane: 'Tallyhouse', aviary: 'Drake Pens', tower: 'Watch Wagon', guardtower: 'Watch Wagon', cannontower: 'Watch Wagon', goldmine: 'Gold Vein', mineworks: 'Claim', leywell: 'Ley Tap', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
+  crown: { hall: 'Town Sentry', keep: 'Castle-Age Town Sentry', castle: 'Imperious Town Sentry', wall: 'Stone Wall', workshop: 'Siege Workshop', chapel: 'Chapel', farm: 'House', barracks: 'Barracks', mill: 'Archery Range', smith: 'Blacksmith', stables: 'Stables', arcane: 'Monastery', aviary: 'Eyrie', tower: 'Watch Tower', guardtower: 'Guard Tower', cannontower: 'Bombard Tower', goldmine: 'Gold Vein', mineworks: 'Mining Camp', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', watchstone: 'Watching Stone', rocks: 'Rockfall', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
+  horn: { hall: 'Construction Yurt', keep: 'Raven Tower', castle: 'Temple of Gnash', wall: 'Palisade', workshop: 'Alchemist Den', chapel: 'Altar of Blood', farm: 'Power Drum', barracks: 'Hand of Gnash', mill: 'Rocket Pit', smith: 'Bloodforge', stables: 'Boar Pens', arcane: 'Shrine of the Hand', aviary: 'Hellipad', tower: 'Lookout', guardtower: 'Obelisk of Night', cannontower: 'Tusla Coil', goldmine: 'Gold Vein', mineworks: 'Bitter Blossom', leywell: 'Spirit Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', watchstone: 'Watching Stone', rocks: 'Rockfall', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
+  wild: { hall: 'Tree of Strife', keep: 'Tree of Aches', castle: 'Tree of Grudges', wall: 'Bramble Hedge', workshop: 'Workshop', chapel: 'Altar of Elderly', farm: 'Moonwell', barracks: 'Ancient of Woes', mill: "Bowyer's Glade", smith: "Haunter's Hall", stables: 'Nightsabre Den', arcane: 'Ancient of Lure', aviary: 'Ancient of Wynd', tower: 'Ancient Prosecutor', guardtower: 'Ancient Prosecutor', cannontower: 'Ancient Prosecutor', goldmine: 'Gold Vein', mineworks: 'Entangled Vein', leywell: 'Wellspring', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', watchstone: 'Watching Stone', rocks: 'Rockfall', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
+  well: { hall: 'Wellhouse', keep: 'Wellhouse Mark II', castle: 'Wellhouse Mark III', wall: 'Coping Wall', workshop: 'Golem Pit', chapel: 'Chapel', farm: 'Farm', barracks: 'Wrighting Floor', mill: "Mason's Lodge", smith: 'Bronze Kiln', stables: 'Walker Gantry', arcane: 'Undrunk Cloister', aviary: 'Kite Loft', tower: 'Spillgate', guardtower: 'Spillgate', cannontower: 'Spillgate', goldmine: 'Gold Vein', mineworks: 'Mass Exactor', leywell: 'Cistern', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', watchstone: 'Watching Stone', rocks: 'Rockfall', conduit: 'Conduit', wardstone: 'Ward Generator', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
+  rime: { hall: 'Hatchmaw', keep: 'Lairmaw', castle: 'Hivemaw', wall: 'Ice Wall', workshop: 'Maw Pit', chapel: 'Chapel', farm: 'Farm', barracks: 'Spawning Floe', mill: 'Hydrolisk Den', smith: 'Devolution Chamber', stables: 'Lurcher Den', arcane: 'Defroster Mound', aviary: 'Mute Spire', tower: 'Shrunken Colony', guardtower: 'Shrunken Colony', cannontower: 'Shrunken Colony', goldmine: 'Gold Vein', mineworks: 'Frost Pit', leywell: 'Ley Well', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', watchstone: 'Watching Stone', rocks: 'Rockfall', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
+  coin: { hall: 'HQ Camp', keep: 'Fortified Camp', castle: 'Counting House', wall: 'Pavise', workshop: 'Powder Store', chapel: 'Chapel', farm: 'Cook Tent', barracks: 'Muster Post', mill: 'Bolt Yard', smith: "Armourer's Wagon", stables: 'Remount Lines', arcane: 'Tallyhouse', aviary: 'Drake Pens', tower: 'Watch Wagon', guardtower: 'Watch Wagon', cannontower: 'Watch Wagon', goldmine: 'Gold Vein', mineworks: 'Claim', leywell: 'Ley Tap', leystone: 'Ley Stones', village: 'Village', crate: 'Strongbox', relic: 'Relic', lair: 'Monster Lair', bridge: 'Bridge', thicket: 'Thicket', tumour: 'Rime Tumour', wonder: 'Wonder', pumphouse: 'Pumphouse', watchfire: 'Old Watchfire', mendinghouse: 'Mending House', watchstone: 'Watching Stone', rocks: 'Rockfall', conduit: 'Conduit', wardstone: 'Wardstone', colossus: 'Galvanic Colossus', refinery: 'Bitterium Refinery', fortress: 'Castle' },
 };
 
 export const RESEARCH_NAMES: Record<Faction, Record<ResearchKey, string>> = {

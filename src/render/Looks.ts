@@ -9,7 +9,8 @@ import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
-import { NEUTRAL, ageSteps, tableOf } from '../core/defs';
+import { NEUTRAL, ageSteps, tableOf, type Team } from '../core/defs';
+import { seamYield } from '../core/Seams';
 import { carriesRelic, relicsAt } from '../core/Relics';
 import { Vec3 } from '../core/vec';
 import { rand } from '../core/util';
@@ -89,7 +90,10 @@ export class Looks {
     let model: Model;
     if (e instanceof Unit) {
       model = this.art.unit(e.key, tableOf(e.faction), e.team, unitVariant(e) || undefined);
-    } else model = this.art.building((e as Building).key, tableOf(e.faction), e.team, this.linksOf(e as Building));
+    } else {
+      const links = this.linksOf(e as Building);
+      model = this.art.building((e as Building).key, tableOf(e.faction), drawnTeam(e as Building, links), links);
+    }
     const t = e.team;
     const ring = this.art.ring(t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy');
     const l: Look = { e, model, ring, key: e instanceof Unit ? unitVariant(e) : '', links: 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
@@ -126,7 +130,15 @@ export class Looks {
     place(m.root, u.pos);
     m.root.visible = !u.hidden && (u.team === g.viewTeam || g.isVisible(u));
     if (u.dead) {
+      // a body in the Galvanic Colossus's claws hangs where they hold it (fx/clawLift.ts), drawn among the living
+      // until it lands (the fallen draw under every living unit: it was lost behind the Colossus) with no base
+      const held = this.fx.lifts.active && this.fx.lifts.place(g, u, at.copy(u.pos));
+      if (held) place(m.root, at);
       m.animate(dt, u.anim);
+      if (held && m.sprite) {
+        m.sprite.dead = 0;
+        m.sprite.base = false;
+      }
       return;
     }
     if (u.hidden) return;
@@ -165,6 +177,7 @@ export class Looks {
    * high bits (hero/empire.ts), with a Monastery's housed relics in the low ones.
    */
   private linksOf(b: Building) {
+    if (b.neutral) return featureLinks(this.g, b);
     const low = b.key === 'wall' || b.key === 'farm' ? b.links : 0;
     // (a Council Mass Exactor's Mark II is drawn as its variant)
     if (b.faction !== 'crown') return low || (b.key === 'mineworks' && b.mark2 ? 1 : 0);
@@ -194,13 +207,14 @@ export class Looks {
   private building(l: Look, b: Building, dt: number) {
     const g = this.g;
     let m = l.model as BuildingModel;
-    const links = this.linksOf(b);
+    // (a map feature's state as last seen: a stone's holder, a heap's cracks)
+    const links = b.neutral && !g.isVisible(b) ? l.links : this.linksOf(b);
     if (b.key !== l.key || links !== l.links) {
       // an Empire building redrawn for a new Age goes up in a flash of gold (ART-BIBLE §5)
       if (links >> 4 !== l.links >> 4 && b.key === l.key && b.key !== 'wall' && b.built && !b.dead && g.isVisible(b)) this.fx.magicBurst(at.set(b.cx, b.baseY + b.size * 1.5, b.cz + b.size), [1, 0.82, 0.4], 10 + b.size * 6);
       const vis = m.root.visible;
       this.scene.remove(m.root);
-      l.model = m = this.art.building(b.key, tableOf(b.faction), b.team, links);
+      l.model = m = this.art.building(b.key, tableOf(b.faction), drawnTeam(b, links), links);
       m.root.visible = vis;
       this.dress(l, b, m);
     }
@@ -271,6 +285,20 @@ export class Looks {
     return 'built';
   }
 }
+
+/**
+ * A map feature's state as its look's variant (pixel/hero/neutral.ts `featureHero`): a Watching Stone's holder
+ * (team + 1, 0 for nobody), a Rockfall's cracks (0 to 2 as it is beaten), a Bright Seam (1).
+ */
+function featureLinks(g: Game, b: Building): number {
+  if (b.key === 'watchstone') return (g.sites.stones?.holder(b) ?? -1) + 1;
+  if (b.key === 'rocks') return b.hp > (b.maxHp * 2) / 3 ? 0 : b.hp > b.maxHp / 3 ? 1 : 2;
+  if (b.key === 'goldmine') return seamYield(g, b) > 1 ? 1 : 0;
+  return 0;
+}
+
+/** A held Watching Stone wears its holder's colour; everything else its own side's. */
+const drawnTeam = (b: Building, links: number) => (b.key === 'watchstone' && links ? ((links - 1) as Team) : b.team);
 
 /** An Empire unit's look (pixel/empireUnits.ts `EMPIRE_LOOKS`), from the plain state of its side and itself. */
 export function unitLook(u: Unit): number {

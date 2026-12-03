@@ -9,6 +9,7 @@ import { hauntress, priestess } from './riders';
 import { clause, sentinel, talion, warden } from './folk';
 import { bear, gaunt, hippogriff, owl } from './beasts';
 import { walker } from './walkers';
+import { litHats } from '../companiesUnits';
 
 const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   cavalry: hauntress,
@@ -23,6 +24,9 @@ const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   siege: gaunt,
 };
 
+/** Who is on foot: a lit top edge (hood, shoulders, weapon) so a crowd of them reads by shape, not only by cloak. */
+const FOOT = new Set<string>(['melee', 'ranged', 'caster', 'warden']);
+
 const cache = new Map<string, MWFrames>();
 
 /**
@@ -34,6 +38,6 @@ export function elmsUnitFrames(k: UnitKey, team: number, variant = ''): MWFrames
   if (!p) return null;
   const key = k + team + variant;
   let m = cache.get(key);
-  if (!m) cache.set(key, (m = rigFrames(p, team)));
+  if (!m) cache.set(key, (m = FOOT.has(k) ? litHats(rigFrames(p, team)) : rigFrames(p, team)));
   return m;
 }

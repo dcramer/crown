@@ -22,6 +22,7 @@ import { dcos, dhypot, dsin } from './dmath';
 import { srand } from './rng';
 import { announce } from './announce';
 import { count, defineUsage } from './usage';
+import { seamMined, seamYield } from './Seams';
 import { RANKS } from './Companies';
 
 export const ZERO = {
@@ -440,8 +441,11 @@ export class Company {
       if (s.spotted) spotted++;
       if (s.kind === 'ley') oil += ZERO.pay.ley * k;
       else if (s.kind === 'vein') {
-        const take = Math.min(ZERO.pay.vein * k * step, s.site.gold);
+        // (a Bright Seam pays half again: Seams.ts)
+        const seam = seamYield(this.g, s.site);
+        const take = Math.min(ZERO.pay.vein * k * seam * step, s.site.gold);
         s.site.gold -= take;
+        if (seam > 1) seamMined(this.g, team, take);
         gold += take / step;
       } else gold += (s.kind === 'village' ? ZERO.pay.village : ZERO.pay.ruin) * k;
     }
