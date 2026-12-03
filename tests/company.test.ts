@@ -34,6 +34,18 @@ test('the company starts with a squad of Pikeneers and a stake on the home vein,
   s.dispose();
 });
 
+test('Pikeneers trained at the HQ come as a squad of three', () => {
+  const { s, hq, co } = company();
+  s.building('farm', 0, s.site(0, 'farm', hq.cx - 12, hq.cz).tx, s.site(0, 'farm', hq.cx - 12, hq.cz).tz);
+  const before = s.units(0, 'worker').length;
+  assert.equal(s.issue(0, { k: 'queue', b: hq.id, kind: 'unit', key: 'worker' }), null);
+  s.until(() => s.units(0, 'worker').length > before, unitDef('coin', 'worker').time + 2, 'the Pikeneers');
+  const fresh = s.units(0, 'worker').slice(before);
+  assert.equal(fresh.length, 3);
+  assert.equal(co.squadOf(fresh[0])?.men.length, 3);
+  s.dispose();
+});
+
 test('squads: a Triflemen order trains the whole squad, which is one selection', () => {
   const { s, hq, co } = company();
   const c = s.site(0, 'barracks', hq.cx + 14, hq.cz);

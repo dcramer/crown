@@ -6,7 +6,7 @@
  * Renown comes in. And as before: Captain Nell paying double in a fight, tallymen pricing foes, paying the
  * wounded and seizing broken buildings, and a camp that packs up and runs when its seat is about to fall.
  */
-import { isSeat, unitDef, type BuildingKey, type SpellKey, type UnitKey, NEUTRAL } from '../core/defs';
+import { buildingDef, isSeat, unitDef, type BuildingKey, type SpellKey, type UnitKey, NEUTRAL } from '../core/defs';
 import type { Skill } from '../core/Nell';
 import { ZERO, type ContractKey, type Squad } from '../core/Company';
 import { Unit } from '../entities/Unit';
@@ -87,6 +87,7 @@ export class CompaniesPlan extends Plan {
     this.contract();
     this.callin(hall, this.core.enemyBase());
     if (hall) this.pavise(hall);
+    if (hall) this.cookTents(hall);
     this.pikeneers();
   }
 
@@ -177,7 +178,9 @@ export class CompaniesPlan extends Plan {
     const x = site.cx + (dx / d) * off,
       z = site.cz + (dz / d) * off;
     const o = lead.order;
-    if (o.type !== 'move' || dhypot(o.x - x, o.z - z) > 4 * TILE) this.g.issueMove(men, x, z, 'move');
+    // (a man the economy pulled off and let go catches up)
+    const go = o.type !== 'move' || dhypot(o.x - x, o.z - z) > 4 * TILE ? men : men.filter((m) => m.order.type === 'idle');
+    if (go.length) this.g.issueMove(go, x, z, 'move');
   }
 
   /** What a stake links to: the camp's standing buildings (not Pavises) and our stakes that link home. */
@@ -232,7 +235,7 @@ export class CompaniesPlan extends Plan {
       }
     }
     if (far) this.goStand(sq, far);
-    else if (sq.men[0].order.type === 'idle') for (const m of sq.men) m.command({ type: 'standGround' });
+    else for (const m of sq.men) if (m.order.type === 'idle') m.command({ type: 'standGround' });
   }
 
   private squad(id: number) {
@@ -286,6 +289,21 @@ export class CompaniesPlan extends Plan {
     const at = this.rally(hall, this.core.enemyBase());
     const spot = this.core.findSpot('wall', at.x, at.z, 1, 6);
     if (spot) this.core.assignBuilder('wall', spot);
+  }
+
+  /** Squads eat three or four places at a time: a Cook Tent goes up further ahead of need than the core's. */
+  private cookTents(hall: Building) {
+    const p = this.p,
+      d = buildingDef(p.faction, 'farm');
+    if (p.foodCap >= 200 || !p.canAfford(d.cost)) return;
+    let rising = 0;
+    for (const b of p.buildings) if (!b.dead && !b.built && b.key === 'farm') rising++;
+    for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'build' && u.order.key === 'farm') rising++;
+    if (rising >= 2) return;
+    const producers = p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && !!b.def.trains?.length).length;
+    if (p.foodCap - p.foodUsed + rising * (d.food ?? 0) >= 6 + producers * 6) return;
+    const spot = this.spot('farm') ?? this.core.findSpot('farm', hall.cx, hall.cz, 2, 14);
+    if (spot) this.core.assignBuilder('farm', spot);
   }
 
   private foesNear(x: number, z: number, r: number) {

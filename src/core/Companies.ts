@@ -157,7 +157,9 @@ export class Companies {
       this.setRank(u, GOLD_RANK);
       return this.nell.arrive(u);
     }
-    if (u.isWorker || u.key === 'camp') return;
+    if (u.key === 'camp') return;
+    // (a Company's Pikeneers come as a squad too)
+    if (u.isWorker) return void this.company.muster(u, from);
     const team = u.team as Team;
     const ledger = this.nell.rank(team, 'ledger');
     const nell = ledger ? this.g.players[team].units.find((c) => c.key === 'captain' && !c.dead && !c.hidden) : undefined;
