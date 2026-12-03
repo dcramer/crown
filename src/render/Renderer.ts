@@ -149,12 +149,15 @@ export class GameRenderer {
           // unit sprites write alpha 0 (pixel/sprites.ts): they take the night and dusk grades lighter
           // than the land, or every army went the ground's grey-brown and only rings told them apart
           float unit = 1.0 - src.a;
+          // a unit's team paint is tagged ≈12/255 (pixel/unitBatch.ts): it keeps its colour, whatever the hue (a
+          // yellow side went through the earth pull to tan, a green one through the foliage pull to sward)
+          float paint = step(9.5 / 255.0, src.a) * (1.0 - step(15.5 / 255.0, src.a));
           vec3 hsv = rgb2hsv(c);
           float sat = step(0.12, hsv.y);
           // a bright, saturated green is light, not leaf (Bitterium, spell glow): it skips the foliage pulls
           float glowing = smoothstep(0.82, 0.95, hsv.z) * smoothstep(0.45, 0.6, hsv.y);
           // lime/yellow-greens → deeper true greens (grass, trees, orc skin)
-          float g = band(hsv.x, 0.195, 0.36) * sat * (1.0 - glowing);
+          float g = band(hsv.x, 0.195, 0.36) * sat * (1.0 - glowing) * (1.0 - paint);
           hsv.x = mix(hsv.x, mix(hsv.x, uGreenHue, 0.6), g);
           hsv.y *= mix(1.0, uGreenSat, g);
           hsv.z *= mix(1.0, uGreenVal, g);
@@ -163,7 +166,7 @@ export class GameRenderer {
           hsv.x += uBlueShift * b;
           hsv.z *= mix(1.0, uBlueVal, b);
           // sand, wheat, wood: earthier
-          float t = band(hsv.x, 0.06, 0.16) * sat;
+          float t = band(hsv.x, 0.06, 0.16) * sat * (1.0 - paint);
           hsv.y *= mix(1.0, uTanSat, t);
           hsv.z *= mix(1.0, uTanVal, t);
           hsv.y = clamp(hsv.y * uSat, 0.0, 1.0);
@@ -178,9 +181,9 @@ export class GameRenderer {
           // what keeps its colour: team blue and red, fire, magic glows
           // (team hues count from a lower saturation: the steel-blue ramp fell under the vivid cut and
           // sank into the moonlight at night)
-          float team = (band(g2.x, 0.56, 0.7) + step(0.955, g2.x) + 1.0 - step(0.02, g2.x)) * smoothstep(0.24, 0.46, g2.y);
+          float team = max((band(g2.x, 0.56, 0.7) + step(0.955, g2.x) + 1.0 - step(0.02, g2.x)) * smoothstep(0.24, 0.46, g2.y), paint);
           // bright, saturated pixels that aren't foliage: fire, sparks, spells (leaves never glow)
-          float leafy = band(g2.x, 0.15, 0.45) * (1.0 - glowing);
+          float leafy = band(g2.x, 0.15, 0.45) * (1.0 - glowing) * (1.0 - paint);
           float glow = smoothstep(0.72, 0.92, g2.z) * smoothstep(0.4, 0.65, g2.y) * (1.0 - leafy);
           float keep = clamp(max(team * 0.85, glow), 0.0, 1.0);
           // foliage and grass lose a little more colour (the meadow outshone the armies), not value

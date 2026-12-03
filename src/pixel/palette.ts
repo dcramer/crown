@@ -67,19 +67,37 @@ const CB = settings.colourBlind;
 
 /**
  * Team colour ramps, by side (0–7), then neutral at index 8 (NEUTRAL in core/defs). Placeholder hues in
- * art are swapped for these at bake time. Blue and red are the art pack's own; the rest are hue ramps.
+ * art are swapped for these at bake time, and sides 2–7 take side 0's paint onto their own ramp by its
+ * brightness (mw.ts toTeamHue). Blue and red are the art pack's own; the rest are drawn here, each at the
+ * lightness its hue reads best at: yellow light, violet and black dark. Every one sits apart from the
+ * peoples' own colours (leather, bone, steel, olive hide, the Rime's violet glow), as a full-saturation mass
+ * the screen grade keeps (render/Renderer.ts: team pixels are tagged, so a yellow is not taken for earth).
  */
-export const TEAM_HUES = CB ? [220, 2, 52, 175, 40, 28, 300, 230] : [220, 2, 45, 120, 275, 26, 320, 230];
-/** Saturation and brightness scale per side (side 7 is a near-black). */
-export const TEAM_TONE: [number, number][] = CB
-  ? [[1, 1], [1, 1], [1, 1], [0.9, 1], [0.12, 1], [1, 0.8], [0.6, 1], [0.25, 0.5]]
-  : [[1, 1], [1, 1], [1, 1], [0.9, 0.95], [1, 1], [1, 1], [1, 1], [0.25, 0.5]];
+// the colour-blind sides' hues (the rest are drawn below)
+const CB_HUES = [52, 175, 40, 28, 300, 230];
 export const TEAM_RAMPS: Ramp[] = [
   // steel blue, not royal: the brightest, most saturated thing on screen was a Lionguard banner
   // (lifted in value so tabards and shields read as a mass at 2×, not navy blobs on green)
   ramp('#121e3c', '#24386a', '#38569a', '#5072b8', '#6e8ed0', '#9ab2e2'),
   ramp('#330707', '#5c0d0b', '#8c1712', '#b8261b', '#d9482f', '#ee7c5a'),
-  ...TEAM_HUES.slice(2).map((h, i) => (i === 5 ? ramp('#08080a', '#121216', '#1c1c22', '#28282f', '#36363e', '#4a4a54') : CB && i === 2 ? hueRamp(h, 0.12) : hueRamp(h, 0.75))),
+  ...(CB
+    ? CB_HUES.map((h, i) => (i === 5 ? ramp('#08080a', '#121216', '#1c1c22', '#28282f', '#36363e', '#4a4a54') : i === 2 ? hueRamp(h, 0.12) : hueRamp(h, 0.75)))
+    : [
+        // lemon, a step greener and lighter than the gold of trims and crowns (a hue-turned steel blue came out
+        // mustard, and the grade took it for earth: the Moot's yellow Council read as tan)
+        ramp('#3a3006', '#6a580a', '#a08a10', '#cdb41a', '#ead436', '#f8ec80'),
+        // emerald, far brighter and colder than orc olive and the sward (light enough to part from red for a
+        // deuteranope: ΔE 26 simulated, where the first four seats' closest pair is now 26 or more for every kind)
+        ramp('#0a3a1e', '#145e30', '#208644', '#30b660', '#54d27e', '#9aeab0'),
+        // royal violet, bluer and deeper than the Rime's lilac glow
+        ramp('#1c0c36', '#34165e', '#4e2288', '#6a34b0', '#8c56cc', '#b688e4'),
+        // flame orange, lit well above leather and hide
+        ramp('#3c1404', '#6c2606', '#a63e0a', '#d85e12', '#f4862a', '#ffb666'),
+        // magenta, set apart from red by its blue
+        ramp('#360a2a', '#5e1448', '#8c206e', '#b63494', '#d85cb6', '#f096d8'),
+        // black, its top step a cold slate so the shapes still read
+        ramp('#08080a', '#121216', '#1c1c22', '#28282f', '#383842', '#50505c'),
+      ]),
   ramp('#2a2a2a', '#444444', '#5e5e5e', '#7a7a7a', '#999999', '#bbbbbb'),
 ];
 /** The placeholder ramp used while painting (pure magentas, never in real art). */
@@ -105,7 +123,7 @@ export const bayer = (x: number, y: number) => BAYER4[(y & 3) * 4 + (x & 3)];
 /** Team colours as CSS (HUD, minimap, lobby), by side, then neutral at index 8: the art pack's cyan and red first. */
 export const TEAM_CSS: readonly string[] = CB
   ? ['#3a7cc4', '#bc4e4e', '#e0c440', '#3aa89a', '#d8d0bc', '#b0601c', '#b04cb0', '#40404a', '#b1b1b1']
-  : ['#3a7cc4', '#bc4e4e', '#d0a830', '#4a9a3a', '#8a5cc4', '#d07a30', '#c45c9a', '#40404a', '#b1b1b1'];
+  : ['#3a7cc4', '#bc4e4e', '#dcc424', '#30b660', '#7a44c0', '#e06a18', '#c43c9c', '#40404a', '#b1b1b1'];
 
 /** CPU copy of the screen grade (render/Renderer.ts), for HUD canvases: minimap, portraits. */
 export function grade(r: number, g: number, b: number): [number, number, number] {
