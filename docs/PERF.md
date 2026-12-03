@@ -14,11 +14,17 @@ node tools/perf-scene.mjs --url http://localhost:5377 --size 2560x1440 --night -
 ```
 
 `tools/perf-scene.mjs` plays one fixed scene: the Sundered Vale on seed 4242, two AIs spectated, and 600
-soldiers (300 a side, melee, ranged and cavalry) marched into each other in the middle of the screen,
-measured for 12 s from first contact. It prints frames per second, frame-time percentiles, the main thread's
-work per frame split by part, the GPU's time for the render (a WebGL timer query), the units on screen and
-the most draw calls in a frame. `--night` sets the clock to midnight (light map, torchlit rims, lanterns,
-the night grade); `--uncapped` lifts vsync and Chrome's frame cap, so the rate shows the headroom past 60.
+soldiers (300 a side, footmen, archers and riders) in two close-ranked blocks locked on the screen-sized stretch
+of open ground nearest the middle (the middle itself is the river), all in the camera's view at the default
+zoom. Whoever falls or is chased off the screen is replaced from the rear ranks, a few a frame, so 600 stay in
+view for the whole 12 s window (the fight runs ~720–920 units in all: the AIs' bases, and the fight's spill just
+off the screen). It prints frames per second, frame-time percentiles, the main thread's work per frame split by
+part, the GPU's time for the render (a WebGL timer query), the units on screen (mean and fewest of the samples,
+counted in the camera's view, the strip under the HUD bar included because it is drawn) and the most draw calls
+in a frame. It fails when the fewest on screen falls under 95% of `--units`, so the scene can't quietly drift
+off the screen again (until 2026-12-03 it showed only ~260 of its 600). `--night` sets the clock to midnight
+(light map, torchlit rims, lanterns, the night grade); `--uncapped` lifts vsync and Chrome's frame cap, so the
+rate shows the headroom past 60; `--fa a,b` picks the two peoples.
 
 Rules for honest numbers:
 
@@ -33,10 +39,59 @@ CI runs the same scene on software GL with `--max-draws 400`: frame rates there 
 ~120 ms of software rasterising, and the rate swings by a fifth between runs), but the draw count holds
 steady anywhere and is what regresses when something drawn per unit becomes a mesh again.
 
-## Where a frame goes
+## 600 on screen, measured
 
-Measured 2026-12-01 with `perf-scene.mjs`: before is main at 530a738, after is 2673ff4 plus the lantern
-batch. A/B interleaved, mean of two runs each, machine load 32 to 35. Milliseconds per drawn frame,
+Measured 2026-12-03 on main at 74f60e0, 1080p at the default 3×, crown against horn, the real GPU, machine
+load 9 to 29. Six runs by day and four at night, each 12 s (one of each 30 s); "fast" and "slow" are the
+same scene: from run to run this machine gives the page one of two speeds, every part doubling together.
+
+| 600 on screen, Vale, 1080p @3x | day | night |
+|---|---:|---:|
+| **fps (vsync)** | 57.7–59.8 (mean of the first three 58.7) | 59.3–59.9 (mean of the first three 59.7) |
+| frame p50 / p95 / p99 | 16.7 / 16.8 / 16.8–33.4 | 16.7 / 16.8 / 16.8 |
+| **main-thread work** (p95) | 6.8–11.4 (12.1–19.0) | 5.4–11.4 (7.9–16.5) |
+| on screen, mean (fewest sampled) | 602–603 (597) | 601–603 (597) |
+| units in all | 722–837 | 793–920 |
+| **draw calls** (most in a frame) | 276–314 | 284–289 |
+| **GPU** (render, timer query) | 0.78–0.88 | 0.67–0.85 |
+
+Where a frame's main-thread work goes, ms (a fast run at night and a slow one by day):
+
+| part | fast | slow |
+|---|---:|---:|
+| sim step (units, combat, AI, fog, flow) | 2.30 | 4.04 |
+| … of it AI think | 0.08 | 0.23 |
+| render call (scene + grade) | 1.39 | 2.75 |
+| looks (posing every entity) | 0.55 | 1.32 |
+| HUD & minimap | 0.44 | 0.73 |
+| effects | 0.31 | 0.58 |
+| sprite batches | 0.13 | 0.30 |
+| fog view | 0.14 | 0.18 |
+| weather & lights | 0.11 | < 0.05 |
+| **work in all** | **5.4** | **10.0** |
+
+The old scene against this one, the same build, interleaved, by day: ~260 on screen → ~600; work 4.1 / 6.3 →
+6.8 / 8.8 ms; draws 104–170 → 289–314; uncapped 1,446–1,515 → 635–863 fps. Other peoples (`--fa`, load 36):
+wild against well 53.0 fps, work 13.9 ms, GPU 2.3 ms, 332 draws; rime against coin 55.3 fps, work 13.1 ms.
+
+What this says:
+
+- **The budget holds, with less room than the old scene claimed.** The frame keeps vsync's 60 in most runs,
+  and the work per frame is 5 to 11 ms of the 16.7, but its p95 reaches 19 ms on a slow run, which drops the
+  odd frame (the 57.7 run). Thornwild and Wellwrought, or Rimeswarm and Company, fall to 53–55 on a loaded box.
+- **Draws are under 400, but most are effects, not units.** Of ~250 draws a frame mid-fight, ~180 are ground
+  decals (blood, scorch, bones: `Effects.decal`'s pool of 200 meshes, a material each, src/fx/Effects.ts), ~20–26
+  hit and death flashes (`FactionSprites`, a pool of 96 meshes, src/fx/factionFx.ts), ~6–8 smoke puffs, and ~40
+  everything else, the 600 units' instanced batches and bases among them. In a 30 s fight the most was 314, but
+  the pools together (200 decals, 96 flashes, up to 260 other effect sprites) could pass 400. Batching the
+  decals through `QuadBatch` would take ~180 draws off; it isn't done.
+- **The sim step is the biggest part** (2.3–4.0 ms with ~750 units), then the render call (1.4–2.8 ms) and
+  posing the looks (0.5–1.3 ms). The GPU stays under 1 ms.
+
+## Where a frame went before the batching
+
+Measured 2026-12-01 with `perf-scene.mjs`'s old scene, which had only ~260 of its 600 units on screen (the
+rest marched in from off the edges): before is main at 530a738, after is 2673ff4 plus the lantern batch. A/B interleaved, mean of two runs each, machine load 32 to 35. Milliseconds per drawn frame,
 main thread. The sim step includes AI think, fog and flow fields. "Before" ran more than one sim step in some
 frames, because it fell under 60 fps.
 

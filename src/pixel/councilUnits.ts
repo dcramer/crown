@@ -141,6 +141,9 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
     const M = s.mat ?? LIME;
     l.rect(bx + 1, by + bh - 1, bw - 2, 2, BRONZE[1]);
     block(l, bx, by, bw, bh, s.body.top, M, 2);
+    // the lid enamelled in the side's colour, seen from every view: with only the pauldrons and a chest plate a
+    // Council army on snow or at night showed almost no side (round 5); the Colossus keeps its bronze
+    if (!s.mat) block(l, bx, by, bw, s.body.top + 1, s.body.top, TEAM);
     if (s.crown) {
       const cw = side ? s.crown.d : s.crown.w;
       block(l, bx + Math.floor((bw - cw) / 2) - (side ? 1 : 0), by - s.crown.h + 1, cw, s.crown.h, 1, M);

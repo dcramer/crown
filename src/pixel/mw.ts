@@ -6,7 +6,7 @@
  */
 import { Pix } from './Pix';
 import { R } from './doll';
-import { TEAM_HUES, TEAM_TONE } from './palette';
+import { TEAM_RAMPS, rgb } from './palette';
 
 const BASE = '/mw/';
 const sheets = new Map<string, Pix>();
@@ -224,14 +224,16 @@ export function toCyan(src: Pix): Pix {
 }
 
 /**
- * Sides 2–7 (core/defs: up to eight): their art is side 0's, with its cyan-to-blue team paint turned to the
- * side's hue (palette TEAM_HUES), keeping each pixel's saturation and brightness. Side 0's art is the
- * source because cyan there is only ever team paint, where red art also has fire and blood.
+ * Sides 2–7 (core/defs: up to eight): their art is side 0's, with its cyan-to-blue team paint laid onto the
+ * side's own ramp (palette TEAM_RAMPS) by brightness, so each step of shading keeps its place. Side 0's art is
+ * the source because cyan there is only ever team paint, where red art also has fire and blood. (Turning the
+ * hue at the same brightness made a dark mustard of yellow and a near-black of violet.)
  */
 export function toTeamHue(src: Pix, team: number): Pix {
-  const hue = TEAM_HUES[team];
-  if (hue === undefined) return src;
+  const tr = team >= 2 ? TEAM_RAMPS[team] : undefined;
+  if (!tr || team >= TEAM_RAMPS.length - 1) return src;
   const p = src.clone();
+  const n = tr.length - 1;
   for (let i = 0; i < p.px.length; i++) {
     const v = p.px[i];
     if (!v || v >>> 24 !== 1) continue;
@@ -246,13 +248,13 @@ export function toTeamHue(src: Pix, team: number): Pix {
     const d = mx - mn;
     const h = (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
     if (h < 165 || h > 245) continue;
-    // HSV back to RGB at the side's hue
-    const k = (n: number) => (n + hue / 60) % 6;
-    const [ks, kv] = TEAM_TONE[team] ?? [1, 1];
-    const val = mx * kv,
-      sa = sat * ks;
-    const f = (n: number) => Math.round(255 * (val - val * sa * Math.max(0, Math.min(k(n), 4 - k(n), 1))));
-    p.px[i] = 0x1000000 | (f(5) << 16) | (f(3) << 8) | f(1);
+    // side 0's paint runs from about 0.2 (its deepest fold) to 0.9 (a lit edge) in value
+    const f = Math.max(0, Math.min(1, (mx - 0.2) / 0.7)) * n,
+      k = Math.min(n - 1, Math.floor(f)),
+      u = f - k;
+    const [r0, g0, b0] = rgb(tr[k]),
+      [r1, g1, b1] = rgb(tr[k + 1]);
+    p.px[i] = 0x1000000 | (Math.round(r0 + (r1 - r0) * u) << 16) | (Math.round(g0 + (g1 - g0) * u) << 8) | Math.round(b0 + (b1 - b0) * u);
   }
   return p;
 }

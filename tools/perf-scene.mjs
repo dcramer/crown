@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 /**
  * The frame-time budget (AGENTS.md: 60 fps with 600 units fighting on screen at 1080p) as one fixed scene:
- * the Sundered Vale on a fixed seed, two AIs spectated, and 600 soldiers (300 a side) brought together in the
- * middle, watched there. Reports the frame rate, frame-time percentiles, and where a frame's main-thread work
- * goes (sim steps, AI think, fog, flow fields, looks and sprite batching, effects, HUD, terrain, the
- * render call) plus the GPU's time for the render where the driver exposes a timer.
+ * the Sundered Vale on a fixed seed, two AIs spectated, and 600 soldiers (300 a side, footmen, archers and
+ * riders) in two close-ranked blocks locked on the open ground nearest the middle, all in the camera's view at
+ * the default zoom; the fallen and anyone chased off the screen are replaced from the rear ranks, so 600 stay in
+ * view all through the window. Reports the frame rate, frame-time percentiles, where a frame's main-thread work
+ * goes (sim steps, AI think, fog, flow fields, looks and sprite batching, effects, HUD, terrain, the render
+ * call), the GPU's time for the render where the driver exposes a timer, and the units on screen (mean and
+ * fewest sampled); it fails when the fewest falls under 95% of --units, a scene no longer showing its claim.
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
  *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--uncapped] [--swiftshader]
@@ -66,24 +69,95 @@ async function measure(base) {
         g.time = 360 + 45 + 60;
         g.weather.tick(0);
       }
-      // the fight: every side's soldiers in a ring round the middle, each band marching on the far side of it
+      // the field: the screen-sized stretch of open ground (fewest trees, rocks and water) within 60 of the map's
+      // middle, so the whole fight fits one screen at this zoom (the Vale's very middle is the river)
+      const N = 256;
+      const { w: vw, h: vh } = g.renderer.viewSize;
+      const W = Math.ceil(vw / 2),
+        H = Math.ceil(vh / 2);
+      const P = new Int32Array((N + 1) * (N + 1));
+      for (let z = 0; z < N; z++)
+        for (let x = 0; x < N; x++) P[(z + 1) * (N + 1) + x + 1] = (g.map.landFree(x, z) ? 0 : 1) + P[z * (N + 1) + x + 1] + P[(z + 1) * (N + 1) + x] - P[z * (N + 1) + x];
+      let C = { x: N, z: N, blocked: Infinity };
+      for (let z = 0; z + H <= N; z++)
+        for (let x = 0; x + W <= N; x++) {
+          const cx = (x + W / 2) * 2,
+            cz = (z + H / 2) * 2;
+          if (Math.hypot(cx - N, cz - N) > 60) continue;
+          const blocked = P[(z + H) * (N + 1) + x + W] - P[z * (N + 1) + x + W] - P[(z + H) * (N + 1) + x] + P[z * (N + 1) + x];
+          if (blocked < C.blocked) C = { x: cx, z: cz, blocked };
+        }
+      // the fight: each side's soldiers in a close-ranked block, its front line at the middle of the field facing
+      // the foe's (two sides: left and right), at the separation distance, on open ground only. Mixed arms:
+      // footmen, archers, riders.
       const sides = g.players.length;
-      const C = 256;
       const keys = ['melee', 'ranged', 'melee', 'cavalry'];
+      const per = Math.ceil(n / sides);
+      const gap = 1.9; // two footmen's separation (Unit.move: (ra + rb) * 2) plus a little
+      const files = Math.floor((vh - 6) / gap);
+      const inView = (x, z) => Math.abs(x - C.x) < vw / 2 - 1 && Math.abs(z - C.z) < vh / 2 - 1;
+      const bands = [];
       for (let t = 0; t < sides; t++) {
         const a = (t / sides) * Math.PI * 2;
-        const bx = C + Math.cos(a) * 40,
-          bz = C + Math.sin(a) * 40;
-        const band = [];
-        for (let i = 0; i < n / sides; i++) {
-          const q = g.landNear(bx + ((i % 10) - 5) * 1.5, bz + (Math.floor(i / 10) - 4) * 1.5, 30);
-          if (q) band.push(g.spawnUnit(keys[i % 4], t, g.players[t].faction, q.x, q.z));
-        }
-        g.issueMove(band, C - Math.cos(a) * 30, C - Math.sin(a) * 30, 'attackMove');
+        const ax = Math.cos(a),
+          az = Math.sin(a);
+        // rank r back from the front line (2 from the foe's), file f across it; a slot on a tree or water is skipped
+        const slots = [];
+        for (let r = 0; slots.length < per && r < 60; r++)
+          for (let f = 0; f < files && slots.length < per; f++) {
+            const o = (f - (files - 1) / 2) * gap,
+              x = C.x + ax * (1 + r * gap) - az * o,
+              z = C.z + az * (1 + r * gap) + ax * o;
+            if (inView(x, z) && g.map.landFree(Math.floor(x / 2), Math.floor(z / 2))) slots.push({ x, z });
+          }
+        bands.push({ t, slots, next: 0 });
       }
-      g.rig.jumpTo(C, C);
-      // the armies close in a few seconds: measure from first contact
-      await new Promise((ok) => setTimeout(ok, 3000));
+      const spawn = (b, i) => {
+        const s = b.slots[i % b.slots.length];
+        return g.spawnUnit(keys[i % 4], b.t, g.players[b.t].faction, s.x, s.z);
+      };
+      // each side closes on the middle; a group's move forms it up there (Game.issueMove), so the blocks lock
+      for (const b of bands) g.issueMove(b.slots.map((_, i) => spawn(b, i)), C.x, C.z, 'attackMove');
+      g.rig.jumpTo(C.x, C.z);
+      // units in the camera's view, drawn (in sight) and alive, and seen[t] of each side's. The HUD's bar covers
+      // the bottom 156 px of the view, but what stands under it is drawn all the same.
+      const seen = new Array(sides).fill(0);
+      const onScreen = () => {
+        const cam = g.camera,
+          hw = cam.viewW / 2,
+          hh = cam.viewH / 2;
+        seen.fill(0);
+        let k = 0;
+        for (const e of g.entities) {
+          if (e.kind !== 'unit' || e.dead || !(g.view?.shown ? g.view.shown(e) : e.model.root.visible)) continue;
+          // the screen's y is depth less height (render/Renderer.ts PixelCamera)
+          if (Math.abs(e.pos.x - cam.cx) < hw && Math.abs(e.pos.z - e.pos.y - cam.cz) < hh) {
+            k++;
+            if (e.team < sides) seen[e.team]++;
+          }
+        }
+        return k;
+      };
+      // reinforcements: whoever falls or is chased off the screen is replaced from the rear ranks, a few a frame,
+      // so n stay in view all through the window (a long fight's middle, not its last thinning seconds)
+      const reinforce = () => {
+        onScreen();
+        for (const b of bands) {
+          const fresh = [];
+          for (let k = 0; k < Math.min(8, per - seen[b.t]); k++) fresh.push(spawn(b, b.slots.length - 1 - (b.next++ % (2 * files))));
+          if (fresh.length) g.issueMove(fresh, C.x, C.z, 'attackMove');
+        }
+      };
+      // the blocks meet within a second or two: measure from when the lines are locked
+      await new Promise((ok) => {
+        const end = performance.now() + 3000;
+        const f = (now) => {
+          reinforce();
+          if (now < end) requestAnimationFrame(f);
+          else ok();
+        };
+        requestAnimationFrame(f);
+      });
 
       // time spent per frame in each part, summed between two drawn frames
       const parts = {};
@@ -165,8 +239,9 @@ async function measure(base) {
         const tick = (now) => {
           iv.push(now - last);
           last = now;
+          reinforce();
           if (iv.length % 30 === 0) draws.push(g.renderer.renderer.info.render.calls);
-          if (iv.length % 30 === 0) unitsOnScreen.push(g.entities.filter((e) => e.kind === 'unit' && !e.dead && (g.view.shown ? g.view.shown(e) : e.model.root.visible) && Math.abs(e.pos.x - g.camera.cx) < g.camera.viewW / 2 && Math.abs(e.pos.z - g.camera.cz) < g.camera.viewH / 2).length);
+          if (iv.length % 10 === 0) unitsOnScreen.push(onScreen());
           if (now < end) requestAnimationFrame(tick);
           else done();
         };
@@ -192,6 +267,7 @@ async function measure(base) {
         breakdown,
         units: g.entities.filter((e) => e.kind === 'unit' && !e.dead).length,
         onScreen: Math.round(mean(unitsOnScreen)),
+        onScreenMin: Math.min(...unitsOnScreen),
         scale: g.renderer.scale,
         draws: Math.max(...draws),
       };
@@ -265,7 +341,7 @@ for (let i = 0; i < runs; i++)
         .join(', ');
       console.log(
         `${u} ${map}${night ? ' night' : ''} ${vw}x${vh}@${r.scale}x: ${f(r.fps)} fps (frame p50 ${f(r.p50)} p95 ${f(r.p95)} p99 ${f(r.p99)} ms); main-thread work ${f(r.work)} ms (p95 ${f(r.workP95)})` +
-          `${r.gpu !== null ? `, GPU ${r.gpu.toFixed(2)} ms` : ''}; ${r.units} units, ~${r.onScreen} on screen, up to ${r.draws} draws; load ${load.toFixed(0)}\n    ms/frame: ${parts}`,
+          `${r.gpu !== null ? `, GPU ${r.gpu.toFixed(2)} ms` : ''}; ${r.units} units, ${r.onScreen} on screen (fewest ${r.onScreenMin}), up to ${r.draws} draws; load ${load.toFixed(0)}\n    ms/frame: ${parts}`,
       );
     }
   }
@@ -284,6 +360,12 @@ for (const [u, rs] of results) {
   const draws = Math.max(...rs.map((r) => r.draws));
   if (maxDraws && draws > maxDraws) {
     console.error(`${u}: ${draws} draw calls in a frame, over the ${maxDraws} ceiling (a mesh per unit, lantern or effect again?)`);
+    fail = true;
+  }
+  // the scene has to show what it claims: n units in view all through the window, not a fight half off the screen
+  const fewest = Math.min(...rs.map((r) => r.onScreenMin));
+  if (fewest < units * 0.95) {
+    console.error(`${u}: as few as ${fewest} units on screen, not the ${units} the scene is meant to show`);
     fail = true;
   }
 }
