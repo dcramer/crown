@@ -16,6 +16,7 @@ import { Nell } from './Nell';
 import { Company } from './Company';
 import { ITEMS, type ItemKey } from './items';
 import { srand } from './rng';
+import { count, defineUsage } from './usage';
 
 const tmp = new Vec3();
 
@@ -37,9 +38,10 @@ const IRON = 1,
 const PACK = { pack: 5, unpack: 10 };
 /** Buildings that stay where they are dug in. */
 const ROOTED = new Set<BuildingKey>(['mineworks', 'leywell', 'wall', 'thicket']);
-/** The Night Elms' ancients that can uproot (the seat, the Ancients of Woes, Lure and Wynd, the Prosecutor), and how quick. */
-const ANCIENTS = new Set<BuildingKey>(['hall', 'keep', 'castle', 'barracks', 'arcane', 'aviary', 'tower']);
+/** The Night Elms' ancients (the seat, the Ancients of Woes, Lure and Wynd, the Prosecutor): they uproot, and how quick; Moonwells mend them (Elms.ts). */
+export const ANCIENTS = new Set<BuildingKey>(['hall', 'keep', 'castle', 'barracks', 'arcane', 'aviary', 'tower']);
 export const UPROOT = { pack: 2, unpack: 5 };
+const UPROOTED = defineUsage({ id: 'ancients.uprooted', about: 'Night Elm ancients uprooted', people: 'wild', after: 12, min: 0.25 });
 
 /** Who packs up and moves: the Free Companies' camps into wagons, the Night Elms' ancients onto their roots, the Gnash's Yurt into a Yak. */
 const movers = {
@@ -224,6 +226,7 @@ export class Companies {
     if (err) return err;
     this.packing.set(b, this.g.time + mover(b)!.times.pack);
     b.packAt = this.g.time;
+    if (b.faction === 'wild') count(this.g, b.team, UPROOTED);
     return null;
   }
 

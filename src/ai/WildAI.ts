@@ -3,10 +3,12 @@
  * Whisps resting in the trees near home for aether; an army that waits hidden in a deep wood between the
  * homes and strikes at nightfall; raids from the trees; the Green Warden waking the wood, druids rooting
  * clumps and walling off an advance with thickets; ancients uprooting to meet a rush at home, and the
- * Priestess of the Gloam calling Starfell on a clump.
+ * Priestess of the Gloam calling Starfell on a clump with the Warden beside her. The hurt walk to a Moonwell,
+ * a Whisp runs in to Detonate among foe casters and summons, druids take bear shape to brawl, and Hippogriffs
+ * come once the foe flies.
  */
 import { DAY, dayPos } from '../core/Weather';
-import { SPELLS, unitDef, NEUTRAL } from '../core/defs';
+import { SPELLS, buildingDef, unitDef, NEUTRAL, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -14,13 +16,27 @@ import { N, TILE, tc, toTile } from '../world/GameMap';
 import { treesNear } from '../core/Wild';
 import { ELMS } from '../core/Elms';
 import { dhypot } from '../core/dmath';
+import { count, defineUsage } from '../core/usage';
 import { Plan, type Pt } from './People';
+
+const USE = {
+  nightWaves: defineUsage({ id: 'ai.nightWaves', about: 'pushes a Night Elm AI set out after dark', people: 'wild', after: 12, min: 0.5 }),
+  trips: defineUsage({ id: 'ai.moonwellTrips', about: 'hurt soldiers a Night Elm AI walked to a Moonwell', people: 'wild', after: 12, min: 2 }),
+  priestess: defineUsage({ id: 'ai.priestessRaised', about: 'Priestesses a Night Elm AI raised from its gold reserve', people: 'wild', after: 25, min: 0.25 }),
+};
 
 export class WildPlan extends Plan {
   override share = 0.62;
+  // (no workshop: the Night Owl comes from the Ancient of Wynd, raised only once the foe flies)
+  override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['barracks', 2], ['tower', 1], ['arcane', 1], ['barracks', 3]];
   private rallyAt: Pt | null = null;
   private rallyT = -1e9;
   private wardenFell = -1e9;
+  private pushesSeen = 0;
+  /** Hurt soldiers on their way to a Moonwell, and when they went. */
+  private trips = new Map<Unit, number>();
+  /** A Whisp running in to Detonate, and at whom. */
+  private bomber: { w: Unit; at: Unit; since: number } | null = null;
 
   /** A deep patch of wood between home and the enemy: where the army waits, unseen, and falls back to. */
   override rally(hall: Building, enemy: Pt): Pt {
@@ -56,7 +72,16 @@ export class WildPlan extends Plan {
   }
 
   override reserve() {
-    return this.wardenDue() ? 900 : 0;
+    return (this.wardenDue() ? 900 : 0) + (this.priestessDue() ? unitDef(this.p.faction, 'priestess').cost.gold : 0);
+  }
+  /** The Tree of Grudges stands and no Priestess rides: the gold is put by for her. */
+  private priestessDue() {
+    return this.p.has('castle') && !this.count('priestess');
+  }
+
+  override mix(b: Building): [UnitKey, number][] {
+    if (b.key === 'aviary') return this.foeFlyers() >= 2 ? [['air', 2]] : [];
+    return super.mix(b);
   }
   private wardenDue() {
     return this.p.has('keep') && !this.count('warden') && this.g.time - this.wardenFell > 240;
@@ -67,16 +92,31 @@ export class WildPlan extends Plan {
 
   override economy() {
     const hall = this.core.hall();
-    if (hall) this.whispsToTrees(hall);
+    if (!hall) return;
+    this.whispsToTrees(hall);
+    this.aviary(hall);
   }
 
   override think(spells: boolean) {
-    const p = this.p;
+    const p = this.p,
+      g = this.g;
     if (this.wardenDue() && p.gold >= 900 && p.oil >= 100) this.train('warden');
+    // a push that sets out after dark goes from the Shademeld line it held at the rally
+    if (this.core.pushes > this.pushesSeen) {
+      this.pushesSeen = this.core.pushes;
+      if (g.phase === 'night') count(g, p.team, USE.nightWaves);
+    }
     this.priestess();
     const hall = this.core.hall();
-    if (hall) this.uproot(hall);
-    if (spells) this.spells(hall);
+    if (hall) {
+      this.uproot(hall);
+      this.moonwells(hall);
+    }
+    this.bears();
+    if (spells) {
+      this.spells(hall);
+      this.detonate();
+    }
   }
 
   /** The deepest reachable wood tile within `r` tiles of a point (null if there is no wood). */
@@ -172,6 +212,121 @@ export class WildPlan extends Plan {
     }
   }
 
+  /**
+   * The Warden keeps by the Priestess while her stars are ready, and when they fall she wakes the wood beside
+   * them: the trees hold the clump under the stars.
+   */
+  private wardenBeside(pr: Unit) {
+    const g = this.g;
+    const w = this.p.units.find((u) => !u.dead && u.key === 'warden');
+    if (!w || w.hidden || w.order.type === 'cast') return;
+    const d = w.distTo(pr.pos.x, pr.pos.z);
+    if (g.elms.falling(pr)) {
+      const trees = treesNear(g, toTile(pr.pos.x) - 3, toTile(pr.pos.z) - 3, 7, 1);
+      if (w.mana >= g.manaCost(SPELLS.awaken.mana) && trees >= 2 && d < 8 * TILE) w.command({ type: 'cast', spell: 'awaken', x: pr.pos.x, z: pr.pos.z });
+      else if (d > 4 * TILE) w.command({ type: 'attackMove', x: pr.pos.x, z: pr.pos.z });
+    } else if (pr.mana >= g.manaCost(SPELLS.starfell.mana) && d > 8 * TILE && !w.target) w.command({ type: 'attackMove', x: pr.pos.x, z: pr.pos.z });
+  }
+
+  /** Soldiers badly hurt and out of the fight walk to a Moonwell that has light to give; back to the army when mended. */
+  private moonwells(hall: Building) {
+    const g = this.g,
+      p = this.p;
+    for (const [u, t] of this.trips) if (u.dead || u.hp >= u.maxHp * 0.9 || g.time - t > 45) this.trips.delete(u);
+    if (this.trips.size >= 6) return;
+    const wells = p.buildings.filter((b) => b.key === 'farm' && b.built && !b.dead && g.elms.wellFill(b) > 0.15 && b.distTo(hall.cx, hall.cz) < 30 * TILE);
+    if (!wells.length) return;
+    for (const u of p.units) {
+      if (this.trips.size >= 6) break;
+      if (u.dead || u.hidden || u.isWorker || u.domain !== 'land' || u.key === 'ancient' || u.hp >= u.maxHp * 0.45 || u.target || u.order.type !== 'idle' || this.trips.has(u) || this.core.committed(u)) continue;
+      let best: Building | null = null,
+        bd = 40 * TILE;
+      for (const b of wells) {
+        const d = b.distTo(u.pos.x, u.pos.z);
+        if (d < bd) {
+          bd = d;
+          best = b;
+        }
+      }
+      if (!best || bd < 3 * TILE) continue;
+      u.command({ type: 'move', x: best.cx, z: best.cz + (best.size / 2 + 1.5) * TILE });
+      this.trips.set(u, g.time);
+      count(g, p.team, USE.trips);
+    }
+  }
+
+  /**
+   * A Whisp runs in among foe casters or summoned things near it and Detonates: their aether gone, the summons
+   * sent home. Two such foes together are worth a Whisp.
+   */
+  private detonate() {
+    const g = this.g,
+      p = this.p;
+    const b = this.bomber;
+    if (b) {
+      if (b.w.dead || b.w.hidden || b.at.dead || b.at.hidden || g.time - b.since > 25) {
+        this.bomber = null;
+        return;
+      }
+      if (b.w.distTo(b.at.pos.x, b.at.pos.z) <= 1.2 * TILE) {
+        b.w.command({ type: 'cast', spell: 'detonate', x: b.w.pos.x, z: b.w.pos.z });
+        this.bomber = null;
+      } else b.w.command({ type: 'move', x: b.at.pos.x, z: b.at.pos.z });
+      return;
+    }
+    const prize = (e: Unit) => !e.dead && !e.hidden && (!!e.def.lifetime || e.mana >= 50);
+    const r = SPELLS.detonate.radius! * TILE;
+    for (const t of g.foes(p.team))
+      for (const e of this.core.intel.unitsOf(t)) {
+        if (!prize(e) || !this.core.intel.fresh(e)) continue;
+        let worth = 0;
+        for (const o of g.spatial.query(e.pos.x, e.pos.z, r + 1)) if (o instanceof Unit && o.team === e.team && prize(o) && o.distTo(e.pos.x, e.pos.z) <= r) worth++;
+        if (worth < 2) continue;
+        let w: Unit | null = null,
+          wd = 30 * TILE;
+        for (const u of p.units) {
+          if (u.dead || u.hidden || !u.isWorker || u.order.type !== 'idle') continue;
+          const d = u.distTo(e.pos.x, e.pos.z);
+          if (d < wd) {
+            wd = d;
+            w = u;
+          }
+        }
+        if (!w) continue;
+        this.bomber = { w, at: e, since: g.time };
+        w.command({ type: 'move', x: e.pos.x, z: e.pos.z });
+        return;
+      }
+  }
+
+  /** Druids of the Clause take bear shape to brawl once the Tree of Aches stands, and shift back to meld at night when it's quiet. */
+  private bears() {
+    const g = this.g,
+      p = this.p;
+    if (!p.has('keep')) return;
+    for (const u of p.units) {
+      if (u.dead || u.hidden || (u.key !== 'melee' && u.key !== 'bear') || u.order.type === 'cast') continue;
+      const foe = !!u.target && !u.target.dead && u.target.distTo(u.pos.x, u.pos.z) < 5 * TILE;
+      if (u.key === 'melee' && foe) g.elms.shift(u);
+      else if (u.key === 'bear' && !foe && g.phase === 'night' && u.order.type === 'idle' && !this.core.committed(u)) g.elms.shift(u);
+    }
+  }
+
+  /** The Ancient of Wynd, once the foe has fliers worth an answer: the Hippogriffs (and the Night Owl). */
+  private aviary(hall: Building) {
+    const p = this.p;
+    if (!p.has('castle') || this.foeFlyers() < 3 || p.buildings.some((b) => b.key === 'aviary' && !b.dead) || p.units.some((u) => !u.dead && u.order.type === 'build' && u.order.key === 'aviary')) return;
+    if (!this.core.canSpend(buildingDef(p.faction, 'aviary').cost)) return;
+    const spot = this.core.findSpot('aviary', hall.cx, hall.cz, 4, 16);
+    if (spot) this.core.assignBuilder('aviary', spot);
+  }
+  /** Foe fliers seen lately (not their scouts). */
+  private foeFlyers() {
+    let n = 0;
+    for (const t of this.g.foes(this.p.team)) for (const u of this.core.intel.unitsOf(t)) if (!u.dead && u.domain === 'air' && u.key !== 'scout') n++;
+    return n;
+  }
+
   /** Eat a tree beside it, if there is one. */
   private eat(u: Unit) {
     const g = this.g;
@@ -248,12 +403,14 @@ export class WildPlan extends Plan {
       g = this.g;
     const pr = p.units.find((u) => !u.dead && u.key === 'priestess');
     if (!pr) {
-      if (p.has('castle') && p.gold >= 2300 && p.oil >= 550 && !this.count('priestess')) this.train('priestess');
+      const c = unitDef(p.faction, 'priestess').cost;
+      if (this.priestessDue() && p.gold >= c.gold && p.oil >= c.oil && this.train('priestess')) count(g, p.team, USE.priestess);
     } else if (!pr.hidden && pr.mana >= g.manaCost(SPELLS.starfell.mana) && pr.order.type !== 'cast' && !g.elms.falling(pr)) {
       const r = SPELLS.starfell.radius! * TILE;
       const foes = g.foes(pr.team).reduce((n: number, t) => n + this.core.intel.armyOf(t).filter((e) => !e.dead && e.distTo(pr.pos.x, pr.pos.z) <= r - TILE).length, 0);
       if (foes >= 6) pr.command({ type: 'cast', spell: 'starfell', x: pr.pos.x, z: pr.pos.z });
     }
+    if (pr) this.wardenBeside(pr);
     for (const u of p.units) {
       if (u.dead || u.key !== 'siege' || u.hp >= u.maxHp * 0.5 || u.mana < g.manaCost(SPELLS.eattree.mana) || u.order.type === 'cast') continue;
       const tx = Math.floor(u.pos.x / TILE),

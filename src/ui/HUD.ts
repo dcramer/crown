@@ -618,6 +618,13 @@ export class HUD {
         out[3 + i] = { icon: glyph(SKILLS[s].spell ?? 'skill'), title: `Learn ${SKILLS[s].name}${r ? ` (rank ${r + 1})` : ''}`, key: i ? 'J' : 'L', desc: SKILLS[s].desc, enabled: true, run: () => g.issue({ k: 'skill', s }) };
       });
     }
+    // a Night Elm Druid of the Clause: bear shape and back (Elms.ts)
+    const druids = units.filter((u) => u.faction === 'wild' && (u.key === 'melee' || u.key === 'bear'));
+    if (druids.length && !out[6]) {
+      const bear = druids.every((u) => u.key === 'bear');
+      const err = bear ? null : g.elms.shiftError(druids.find((u) => u.key === 'melee')!);
+      out[6] = { icon: glyph('morph'), title: bear ? 'Druid Shape' : 'Bear Shape', key: 'O', enabled: !err, reason: err ?? undefined, desc: bear ? 'Back to the druid in two seconds: quicker, and able to hide in the woods and the shade.' : 'Takes bear shape in two seconds: a thicker hide and a heavier paw, but slower, and too big to hide.', run: () => g.issue({ k: 'morph', u: druids.filter((u) => u.key === (bear ? 'bear' : 'melee')).map((u) => u.id) }) };
+    }
     // the Rimeswarm: a cocoon into the next shape, and digging in
     if (units.length && units.every((u) => u.faction === 'rime')) {
       const k = units[0].key;
@@ -1676,6 +1683,11 @@ export class HUD {
 
   private buildHelp() {
     const el = h('div', 'modal help hidden');
+    // the night is the Night Elms' alone
+    const elms = this.game.players[this.game.localTeam]?.faction === 'wild';
+    const night = elms
+      ? 'Your foes\' sight shrinks to just over half until dawn; yours does not. After dark, a Night Elm that stands still a moment melds into the shade, hidden until it moves, strikes or casts. Buildings keep their torches lit.'
+      : 'Sight shrinks to just over half until dawn (but not the Night Elms\', and theirs melt into the shade after dark); buildings keep their torches lit.';
     el.innerHTML = `<div class="panel wide"><h2>Field Manual</h2><div class="cols">
       <div>${controlsHtml()}
       <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
@@ -1684,7 +1696,7 @@ export class HUD {
       <p><em>Aether</em> is raw magic, drawn by <em>ley wells</em> raised on the old <em>ley stones</em>. It pays for casters, fliers and the stronger upgrades, and casters spend it in battle.</p>
       <p>Every soldier eats: each takes one <em>supply</em>, and farms feed four. <em>Villages</em> feed more and pay tribute besides: stand soldiers by one, with no enemy near, and it swears fealty to you. Its tribute wagons roll to your nearest hall, and the enemy will try to rob them. Monsters guard the far villages; kill them first.</p>
       <p>Upgrade your hall to reach stronger troops, and research upgrades at your smithy, your archery yard and your casters' hall.</p>
-      <h3>The Vale</h3><p><em>Night</em> falls every ten minutes or so and lasts three. Sight shrinks to just over half until dawn; buildings keep their torches lit. A <em>ley storm</em> is announced a minute before it breaks: for a minute, wells pay double, spells cost half and towers shoot wild.</p>
+      <h3>The Vale</h3><p><em>Night</em> falls every ten minutes or so and lasts three. ${night} A <em>ley storm</em> is announced a minute before it breaks: for a minute, wells pay double, spells cost half and towers shoot wild.</p>
       <p><em>Monster lairs</em> hold trolls and wargs. Break one and it leaves a <em>relic</em>: claim it before the enemy does. <em>Strongboxes</em> turn up in the wilds; the first soldier to reach one claims it. <em>Bridges</em> burn, and workers can repair them.</p>
 </div></div>
       <button class="close">Close</button></div>`;

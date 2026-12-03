@@ -5,7 +5,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
-import { awaken, eatTree, entangle, growThicket } from './Wild';
+import { awaken, CAST_SEEN, eatTree, entangle, growThicket } from './Wild';
 import { callStorm, siphon, sluice, undertow, ward } from './Well';
 import { BREACH, breachTarget, startHymn } from './Lionguard';
 import { bloodDrum, kesksLoan } from './Tuskborn';
@@ -138,6 +138,8 @@ export class Combat {
     const sp = SPELLS[spell];
     // the Rimebound feed on every spell anyone casts
     g.rime.onCast(sp);
+    // a Night Elm who casts gives itself away, as a blow does: no Shademeld or woods cover for a moment
+    if (caster.faction === 'wild') caster.revealUntil = g.time + CAST_SEEN;
     g.sound.play(spell === 'blizzard' ? 'ice' : spell === 'plague' ? 'buzz' : spell === 'polymorph' ? 'poly' : 'spell', caster.pos);
     switch (spell) {
       case 'fireball': {

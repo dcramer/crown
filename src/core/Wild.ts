@@ -12,6 +12,7 @@ import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
+import { count, defineUsage } from './usage';
 import { datan2, dhypot } from './dmath';
 
 
@@ -169,14 +170,23 @@ export function moonGlaive(u: Unit, t: Entity, basic: number, piercing: number) 
 
 /** Seconds a Night Elm must stand still after dark before it melds into the shade. */
 export const SHADEMELD = 1.5;
+/** Seconds a Night Elm who casts stays in plain sight (no Shademeld, no woods cover), as after a blow. */
+export const CAST_SEEN = 3;
 
 /** The night is theirs: a Night Elm keeps its full sight after dark. */
 export const nightEyed = (u: Unit) => u.faction === 'wild' && u.team !== NEUTRAL;
 
 /**
  * Shademeld: after dark, a Night Elm on the ground who has stood still a moment is hidden anywhere, until it moves
- * or strikes (a blow sets `revealUntil`, which `concealed` reads). An uprooted ancient is too big to hide.
+ * or strikes (a blow sets `revealUntil`, which `concealed` reads). An uprooted ancient or a bear is too big to hide.
  */
 export function shademeld(u: Unit) {
-  return u.faction === 'wild' && u.team !== NEUTRAL && u.domain === 'land' && u.key !== 'ancient' && u.game.phase === 'night' && u.game.time - u.stillAt >= SHADEMELD;
+  return u.faction === 'wild' && u.team !== NEUTRAL && u.domain === 'land' && u.key !== 'ancient' && u.key !== 'bear' && u.game.phase === 'night' && u.game.time - u.stillAt >= SHADEMELD;
+}
+
+const FROM_SHADE = defineUsage({ id: 'shademeld.struck', about: 'blows struck from Shademeld', people: 'wild', after: 12, min: 5 });
+
+/** A Night Elm about to strike: counted if the blow comes out of the shade (before it gives itself away). */
+export function strikeFromShade(u: Unit) {
+  if (u.game.time > u.revealUntil && shademeld(u)) count(u.game, u.team, FROM_SHADE);
 }

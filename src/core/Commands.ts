@@ -71,7 +71,7 @@ export type Command =
   /** Rimebound: call the Mouth's Hand down over a Rime Spire; the Speaker slaps their own units (Rime.ts). */
   | { k: 'callHand'; b: number }
   | { k: 'slap'; u: number[] }
-  /** Rimeswarm: spin these units into their morphs; burrow them, or bring them up (Swarm.ts). */
+  /** Rimeswarm: spin these units into their morphs (a Night Elm druid: bear shape and back, Elms.ts); burrow them, or bring them up (Swarm.ts). */
   | { k: 'morph'; u: number[] }
   | { k: 'burrow'; u: number[]; on: 0 | 1 }
   /** Empire of Ages: ring the Town Sentry's bell (Villeins in), or ring it again (out) (Lionguard.ts). */
@@ -336,7 +336,8 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     case 'morph': {
       let err: string | null = null;
-      for (const u of units(c.u)) err = g.swarm.morph(u) ?? err;
+      // the Rimeswarm's cocoons; a Night Elm Druid of the Clause's bear shape (Elms.ts)
+      for (const u of units(c.u)) err = (u.faction === 'wild' ? g.elms.shift(u) : g.swarm.morph(u)) ?? err;
       return err;
     }
     case 'bell': {

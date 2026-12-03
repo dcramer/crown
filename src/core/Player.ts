@@ -142,7 +142,7 @@ export class Player {
       range = def.range,
       sight = def.sight;
     const r = this.researched;
-    if (def.key === 'melee' || def.key === 'cavalry') {
+    if (def.key === 'melee' || def.key === 'cavalry' || def.key === 'bear') {
       basic += (r.has('melee1') ? 2 : 0) + (r.has('melee2') ? 2 : 0);
       armor += (r.has('armor1') ? 2 : 0) + (r.has('armor2') ? 2 : 0);
     }

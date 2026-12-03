@@ -5,7 +5,8 @@
  */
 import { Vec3 } from './vec';
 import type { Stage } from '../pixel/mwBuildings';
-import { NEUTRAL, SPELLS, type Team } from './defs';
+import { NEUTRAL, SPELLS, UNITS, type Team } from './defs';
+import { ANCIENTS } from './Companies';
 import type { Game } from './Game';
 import type { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
@@ -21,9 +22,14 @@ export const ELMS = {
   whisp: { aether: 0.12, trees: 10 },
   /** Starfell: the dark before it, how long it falls, how often a star lands, what each does, what breaks it. */
   starfell: { warn: 2, length: 25, every: 1.5, damage: 45, breaks: 150 },
+  /** Seconds a Druid of the Clause takes to change shape, either way. */
+  shift: 2,
 };
 
 const WHISP_AETHER = defineUsage({ id: 'whisps.aether', about: 'aether Whisps drew resting in the trees', people: 'wild', after: 10, min: 30 });
+const BEARS = defineUsage({ id: 'bears.shifted', about: 'Druids of the Clause shifted into bear shape', people: 'wild', after: 15, min: 0.5 });
+const DETONATED = defineUsage({ id: 'whisps.detonated', about: 'Whisps detonated', people: 'wild', after: 12, min: 0.25 });
+const WITH_WARDEN = defineUsage({ id: 'starfell.warden', about: 'Starfells called with the Green Warden beside her', people: 'wild', after: 25, min: 0.1 });
 const STARFELL = defineUsage({ id: 'starfell.called', about: 'Starfells called', people: 'wild', after: 25, min: 0.25 });
 
 const MOON: [number, number, number] = [1.4, 2.2, 4];
@@ -78,7 +84,19 @@ export class Elms {
         const reach = (W.reach + b.size / 2) * TILE;
         for (const e of g.spatial.query(b.cx, b.cz, reach + 2)) {
           if (store < 1) break;
-          if (!(e instanceof Unit) || e.dead || e.hidden || e.team !== b.team || e.key === 'ancient' || e.distTo(b.cx, b.cz) > reach) continue;
+          if (e.dead || e.team !== b.team || e.distTo(b.cx, b.cz) > reach) continue;
+          // the ancients drink too, rooted or walking: health only, the same 10 a second
+          if (!(e instanceof Unit)) {
+            const a = e as Building;
+            if (!a.built || !ANCIENTS.has(a.key)) continue;
+            const hp = Math.min(e.maxHp - e.hp, W.hp * step, store);
+            if (hp > 0) {
+              e.hp += hp;
+              store -= hp;
+            }
+            continue;
+          }
+          if (e.hidden) continue;
           const hp = Math.min(e.maxHp - e.hp, W.hp * step, store);
           if (hp > 0) {
             e.hp += hp;
@@ -131,6 +149,7 @@ export class Elms {
         if (g.isVisible(e)) g.fx.magicBurst(e.aimPoint(tmp), MOON, 6);
       }
     }
+    count(g, w.team, DETONATED);
     w.aimPoint(tmp);
     if (g.isVisible(w)) g.fx.magicBurst(tmp, MOON, 22);
     w.hp = 0;
@@ -138,6 +157,40 @@ export class Elms {
     w.setSelected(false);
     g.onDeath(w, null);
     w.dispose();
+  }
+
+  // -------------------------------------------------------------------------
+  // The Druid of the Clause's bear shape (the `morph` command)
+
+  shiftError(u: Unit): string | null {
+    if (u.faction !== 'wild' || (u.key !== 'melee' && u.key !== 'bear')) return 'Cannot change shape';
+    const p = this.g.players[u.team as Team];
+    return u.key === 'melee' && !p.meets(UNITS.bear.requires) ? 'Requires the Tree of Aches' : null;
+  }
+
+  /** A Druid of the Clause takes bear shape, or a bear its druid's: the same wounds, and a moment's stillness while it changes. */
+  shift(u: Unit): string | null {
+    const err = this.shiftError(u);
+    if (err) return err;
+    const g = this.g;
+    const into = u.key === 'melee' ? 'bear' : 'melee';
+    const n = g.spawnUnit(into, u.team as Team, u.faction, u.pos.x, u.pos.z, u.heading);
+    n.hp = Math.max(1, Math.round(n.maxHp * (u.hp / u.maxHp)));
+    n.stun(ELMS.shift);
+    if (u.selected && u.team === g.localTeam) {
+      g.selection.push(n);
+      n.setSelected(true);
+    }
+    for (const ai of g.ais) if (ai.player.team === u.team) ai.onTrained(n);
+    if (into === 'bear') count(g, u.team as Team, BEARS);
+    if (g.isVisible(n)) g.fx.magicBurst(n.aimPoint(tmp), MOON, 10);
+    // gone without dying: no corpse, no kill
+    u.hp = 0;
+    u.dead = true;
+    u.setSelected(false);
+    g.deselect(u);
+    u.dispose();
+    return null;
   }
 
   // -------------------------------------------------------------------------
@@ -158,6 +211,7 @@ export class Elms {
     u.command({ type: 'idle' });
     const team = u.team as Team;
     count(g, team, STARFELL);
+    if (g.players[team].units.some((w) => !w.dead && w.key === 'warden' && w.distTo(u.pos.x, u.pos.z) < 10 * TILE)) count(g, team, WITH_WARDEN);
     announce(g, {
       x: u.pos.x,
       z: u.pos.z,
