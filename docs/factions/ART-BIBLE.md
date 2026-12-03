@@ -237,7 +237,7 @@ We never copy the elves' armour, the ancients' carved faces or the Moon Well's s
 - Detonate is a white-lavender burst.
 
 **Readability rules.**
-- **Team colour:** the rider's **cloak and saddle cloth**, the **ribbons hung in the boughs**, and a cloth over a hollow's door.
+- **Team colour:** the rider's **cloak and saddle cloth**, the **ribbons hung in the boughs**, and a cloth over a hollow's door. On foot it is **trim** in the dye's middle steps (a tunic and apron, a stole, a dyed hem, a strip down the cloak's back, a band on the Sentinel's hood, a binding under the Clause's claw), and the cloak is their own stuff: dusk wool, bearskin, feathers. Dyed whole, the cloaks were the lightest thing on each figure and a packed army read as one red mass (art round 9).
 - **Night Elm crowns must never be the forest's olive**: blue-grey is how their buildings read apart from the trees they hide among.
 - Moonlight is small and pale (under 10% of a sprite).
 
@@ -548,7 +548,7 @@ Rimeswarm violet and Night Elms lavender sit closest. They part by **value and s
 |---|---|
 | Rimeswarm | Dorsal frill; membranes between horns |
 | Gnash | Broad hide drapes and banners |
-| Night Elms | Cloak and saddle cloth; ribbons in the boughs |
+| Night Elms | A rider's cloak and saddle cloth; on foot, trim (tunic, stole, hem, a strip down the cloak); ribbons in the boughs |
 | Council | Squared enamel plates; square hung cloths |
 | Empire | Upright banners, pennants, surcoats, the Monk's stole |
 | Zeroes | A sash on every man; pennants on stakes and tents |
