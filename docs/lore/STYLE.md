@@ -231,7 +231,7 @@ text and why. Notifications stay in the neutral narrator voice.
 **16. Castle upgrade description** (`HUD.ts`, command card)
 - Before: `Unlocks mages and flyers.`
 - After (Lionguard): `Unlocks the Arcanum (Magi) and the Eyrie (Skyhawk Riders).`
-- After (Tuskborn): `Unlocks the Hex Altar (Hexers) and the Drake Roost (Ember Drakes).`
+- After (the Gnash): `Unlocks the Shrine of the Hand (Blackened Hands) and the Hellipad (Porcas).`
 - Why: "mages" is the wrong word for both peoples; name the buildings the player will look for.
 
 **17. Gold vein tooltip** (`HUD.ts`, info panel)
