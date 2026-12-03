@@ -126,3 +126,57 @@ function crossing(map: 'winter' | 'vale', n: number) {
 test('a big group sent across the Winterfold goes round the mere and arrives, though the map changes on the way', () => crossing('winter', 40));
 test('a lone soldier sent across the Winterfold goes the whole way round the mere', () => crossing('winter', 1));
 test('a big group sent across the Vale arrives', () => crossing('vale', 40));
+
+/** Pairs of live land soldiers standing closer than `frac` of the spacing separation keeps (twice their radii). */
+function stacked(units: Unit[], frac: number) {
+  const us = units.filter((u) => !u.dead);
+  let n = 0;
+  for (let i = 0; i < us.length; i++)
+    for (let j = i + 1; j < us.length; j++)
+      if (dhypot(us[i].pos.x - us[j].pos.x, us[i].pos.z - us[j].pos.z) < frac * 2 * (us[i].radius + us[j].radius)) n++;
+  return n;
+}
+
+test('a big fight keeps a body apart: soldiers sent one by one to one spot meet in a front, not a ball', () => {
+  // two armies of 90 across the Vale's middle, where its ground narrows: each soldier ordered on its own, as many AI
+  // orders are, so everyone wants the one spot
+  const s = scenario({ seed: 5 });
+  const h0 = s.home(0),
+    h1 = s.home(1);
+  const mx = (h0.x + h1.x) / 2,
+    mz = (h0.z + h1.z) / 2;
+  const L = dhypot(h1.x - h0.x, h1.z - h0.z);
+  const ux = (h1.x - h0.x) / L,
+    uz = (h1.z - h0.z) / L;
+  const keys = ['melee', 'melee', 'melee', 'ranged', 'ranged', 'cavalry'] as const;
+  const all: Unit[] = [];
+  for (const team of [0, 1] as const)
+    for (let i = 0; i < 90; i++) {
+      const back = (team ? 1 : -1) * (14 + Math.floor(i / 18) * 2.2),
+        side = ((i % 18) - 8.5) * 2.2;
+      const p = s.land(mx + ux * back - uz * side, mz + uz * back + ux * side);
+      all.push(s.spawn(keys[i % keys.length], team, p.x, p.z));
+    }
+  for (const u of all) s.order(u.team as 0 | 1, [u], { type: 'attackMove', x: mx, z: mz });
+  let pairs = 0,
+    samples = 0;
+  s.step(5);
+  for (let k = 0; k < 30; k++) {
+    s.step(1);
+    pairs += stacked(all, 0.6);
+    samples++;
+  }
+  assert.ok(all.some((u) => u.dead), 'the two sides fought');
+  assert.ok(pairs / samples < 3, `${(pairs / samples).toFixed(1)} pairs of soldiers stood inside one another at a time`);
+  s.dispose();
+});
+
+test('soldiers left on one spot spread out to stand a body apart', () => {
+  const s = scenario();
+  const h = s.home(0);
+  const c = s.clearing(12, 12, h.x + 40, h.z);
+  const units = Array.from({ length: 20 }, () => s.spawn('melee', 0, tc(c.tx + 6), tc(c.tz + 6)));
+  s.step(6);
+  assert.equal(stacked(units, 0.8), 0, 'soldiers still stood inside one another');
+  s.dispose();
+});

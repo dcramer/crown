@@ -52,7 +52,8 @@ export type Command =
   | { k: 'autocast'; u: number[]; s: SpellKey; on: 0 | 1 }
   | { k: 'unqueue'; b: number; i: number }
   | { k: 'cancelBuild'; b: number }
-  | { k: 'release'; b: number }
+  /** Send a works' crew back out: all of it, or the first `n` (the HUD calls one out to build). */
+  | { k: 'release'; b: number; n?: number }
   /** A Wellwrought Cistern refines gold into aether (src/core/Well.ts), or stops. */
   | { k: 'refine'; b: number; on: 0 | 1 }
   /** Free Companies: pack a building into a camp wagon, or set a wagon up at (tx,tz); a Night Elm ancient uproots and roots (Companies.ts). */
@@ -119,7 +120,7 @@ const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
   autocast: (c) => ints(c.u) && key(SPELLS)(c.s) && flag(c.on),
   unqueue: (c) => int(c.b) && int(c.i),
   cancelBuild: (c) => int(c.b),
-  release: (c) => int(c.b),
+  release: (c) => int(c.b) && opt((n) => int(n) && (n as number) > 0)(c.n),
   refine: (c) => int(c.b) && flag(c.on),
   pack: (c) => int(c.b),
   skill: (c) => key(SKILLS)(c.s),
@@ -303,7 +304,7 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       own(c.b, Building)?.cancelConstruction();
       return null;
     case 'release':
-      own(c.b, Building)?.releaseCrew();
+      own(c.b, Building)?.releaseCrew(c.n);
       return null;
     case 'refine': {
       const b = own(c.b, Building);

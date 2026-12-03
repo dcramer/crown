@@ -20,6 +20,10 @@ export class CameraRig {
   private shakeAmt = 0;
   private shakeT = 0;
   private wheel = 0;
+  /** The view held before the latest run of wheel steps (each step out clamps the spot further from the map's
+   *  edges), and when the last step came (performance.now). */
+  private rest = { x: 96, z: 96, zoom: 3 };
+  private zoomAt = -Infinity;
   /** The console's drawn height in CSS px (the HUD sets it: it grows with the interface size). */
   private hudPx = 156;
 
@@ -30,16 +34,28 @@ export class CameraRig {
     this.zoom = r.scale;
   }
 
+  /** Where and how close the player last rested (a zoom held a second or more), not a zoom passed through on
+   *  the wheel: the war table, opened by wheeling out past 1x, hands it back when it closes. */
+  restView() {
+    if (performance.now() - this.zoomAt > 1000) this.rest = { x: this.target.x, z: this.target.z, zoom: this.r.scale };
+    return this.rest;
+  }
+
   /** The HUD's bar as drawn, so the map's south edge can scroll clear of it at any interface size. */
   setHud(px: number) {
     this.hudPx = px;
   }
 
+  /** How many times the view was sent somewhere (jumpTo, lookAt): a watched game's director tells its own moves from others'. */
+  moves = 0;
+
   jumpTo(x: number, z: number) {
+    this.moves++;
     this.target.set(x, 0, z);
     this.cur.copy(this.target);
   }
   lookAt(x: number, z: number) {
+    this.moves++;
     this.target.set(x, 0, z);
   }
   shake(amount: number) {
@@ -65,6 +81,8 @@ export class CameraRig {
     const z = clamp(this.r.scale + (this.wheel > 0 ? -1 : 1), this.minZoom, this.maxZoom);
     this.wheel = 0;
     if (z !== this.r.scale) {
+      this.restView();
+      this.zoomAt = performance.now();
       this.r.setScale(z);
       this.zoom = z;
     }

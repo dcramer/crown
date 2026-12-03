@@ -53,6 +53,8 @@ export class WarTable {
   private drag: { x: number; y: number; cx: number; cy: number } | null = null;
   private pings: { x: number; z: number; t: number; c: string }[] = [];
   private view = { ox: 0, oy: 0, k: 1 };
+  /** Where the field's camera stood when the table opened: a descent into the unknown goes back there. */
+  private back = { x: 0, z: 0, zoom: 1 };
 
   constructor(
     private game: Game,
@@ -103,17 +105,30 @@ export class WarTable {
     for (const el of document.querySelectorAll<HTMLElement>('.hud .overlay, .hud .text-layer')) el.style.visibility = on ? 'hidden' : '';
     this.game.rig.mouse.inside = false;
     if (on) {
+      const rig = this.game.rig;
+      // the view before the wheel-out began (it passed through every step down to 1x on the way here)
+      this.back = { ...rig.restView() };
       this.fogT = 0;
       this.game.sound.play('parchment');
-    } else this.game.sound.play('uiBack');
+    } else {
+      // back to the field as it was: the spot and the zoom (descend then moves to the cursor over known ground)
+      this.game.rig.setZoom(this.back.zoom);
+      this.game.rig.jumpTo(this.back.x, this.back.z);
+      this.game.sound.play('uiBack');
+    }
   }
 
-  /** Back down to the field at the point under the cursor. */
+  /**
+   * Back down to the field: at the point under the cursor if that ground is known, else to where the table
+   * was opened (a wheel back in over blank vellum dropped the camera into black unexplored ground).
+   */
   private descend(sx: number, sy: number) {
+    const g = this.game;
     const w = this.toWorld(sx, sy);
+    const known = w.x >= 0 && w.z >= 0 && w.x < N * TILE && w.z < N * TILE && (g.fog.revealAll || g.fog.isExplored(w.x, w.z));
+    const to = known ? w : this.back;
     this.toggle(false);
-    this.game.rig.setZoom(1);
-    this.game.rig.jumpTo(w.x, w.z);
+    g.rig.jumpTo(to.x, to.z);
   }
 
   // ---------------------------------------------------------------------------
@@ -133,13 +148,13 @@ export class WarTable {
     this.baseVer = m.version;
   }
 
-  /** Unexplored land is blank vellum: the map is only as good as your scouts. */
+  /** Unexplored land is blank vellum, as on the field and the minimap: only the faintest lie of the land shows through. */
   private paintFog() {
     const f = this.game.fog;
     const ctx = this.fogged.getContext('2d')!;
     ctx.drawImage(this.base, 0, 0);
     if (f.revealAll) return;
-    ctx.fillStyle = '#efe5c6';
+    ctx.fillStyle = 'rgba(239,229,198,0.96)';
     for (let tz = 0; tz < N; tz++)
       for (let tx = 0; tx < N; tx++) if (!f.isExplored(tx * TILE + 1, tz * TILE + 1)) ctx.fillRect(tx * PX, tz * PX, PX, PX);
   }
@@ -194,7 +209,8 @@ export class WarTable {
     ctx.drawImage(this.fogged, v.ox, v.oy, v.k * N, v.k * N);
 
     const me = g.localTeam;
-    const seen = (e: Entity) => e.team === me || g.isVisible(e) || (e instanceof Building && (e.team === NEUTRAL || g.fog.isExplored(e.cx, e.cz)));
+    // a building is remembered once its ground is explored; a vein or village out in the blank is not yet known
+    const seen = (e: Entity) => e.team === me || g.isVisible(e) || (e instanceof Building && (g.fog.revealAll || g.fog.isExplored(e.cx, e.cz)));
     // seals: buildings and sites
     for (const e of g.entities) {
       if (!(e instanceof Building) || e.dead || e.removed || !seen(e)) continue;
@@ -556,7 +572,7 @@ export function paintVellum(m: GameMap, size: number, px: number): ImageData {
       if (m.level[i]) c = stain > 0.5 ? 0xd9c594 : 0xe0cd9e; // high ground, washed a shade darker
       if (isWater(gr)) {
         const shore = [g(tx + 1, tz), g(tx - 1, tz), g(tx, tz + 1), g(tx, tz - 1)].some((v) => !isWater(v) && v !== Ground.Ford && v !== Ground.Bridge);
-        c = gr === Ground.Water ? 0x8faab4 : 0xa9bfc0;
+        c = gr === Ground.Water ? 0x7894a4 : 0x9ab4ba;
         if (shore && (lx === 0 || ly === 0 || lx === px - 1 || ly === px - 1) && hash2(x, y, 6) < 0.7) c = 0x4c5e68;
         else if ((x + y * 3) % 11 === 0) c = 0x7c98a4; // a wash of ripples
       } else if (gr === Ground.Ford) c = (x + y) % 3 === 0 ? 0x7c98a4 : 0xb7c6c0;
@@ -574,9 +590,9 @@ export function paintVellum(m: GameMap, size: number, px: number): ImageData {
       if (m.road[i] && !isWater(gr) && gr !== Ground.Bridge) c = (x + y) % 4 < 2 ? 0x9a6a3e : 0xb8885a;
       if (m.trees[i] && (gr === Ground.Grass || gr === Ground.Dirt || gr === Ground.Marsh)) {
         // a wood: little inked crowns on a green wash
-        c = 0xc8c79a;
+        c = 0xb6b986;
         const t = hash2(tx, tz, 9);
-        if (t < 0.55 && ((lx === 1 && ly === 1) || (lx === 2 && ly === 1) || (lx === 1 && ly === 2) || (lx === 2 && ly === 2))) c = ly === 1 ? 0x6e7a46 : 0x4e5a32;
+        if (t < 0.8 && ((lx === 1 && ly === 1) || (lx === 2 && ly === 1) || (lx === 1 && ly === 2) || (lx === 2 && ly === 2))) c = ly === 1 ? 0x6e7a46 : 0x4e5a32;
         // too small a sheet for crowns (a preview): ink the wood as a stipple instead
         else if (px < 2) c = hash2(x, y, 9) < 0.45 ? 0x6e7a46 : (x + y) % 2 ? 0xa8ab78 : 0x8a9058;
       }

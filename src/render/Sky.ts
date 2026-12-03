@@ -14,6 +14,8 @@ import { GLOW, NIGHT_LIGHT, SHADE, TORCH, type BuildingLight } from '../pixel/li
 import { LEY_FLARE } from '../pixel/unitBatch';
 import { powered } from '../core/Well';
 
+/** The brightest a pool of night light gets (of 255): above it is a lamp's flame alone (render/Renderer.ts). */
+const POOL_MAX = 228;
 /** Slots for passing lights (addLight). */
 const FLASHES = 64;
 
@@ -124,11 +126,12 @@ export class Sky {
             map[i + 1] = Math.max(map[i + 1], v * kg);
             map[i + 2] = Math.max(map[i + 2], v * kb);
           } else {
-            // (scaled down to fit, not clipped: clipped per channel, overlapping ley pools went white)
+            // (scaled down to fit, not clipped: clipped per channel, overlapping ley pools went white; and under
+            // POOL_MAX, which leaves the top of the range to a lamp's flame)
             const r2 = map[i] + v * kr,
               g2 = map[i + 1] + v * kg,
               b2 = map[i + 2] + v * kb;
-            const s = 255 / Math.max(255, r2, g2, b2);
+            const s = POOL_MAX / Math.max(POOL_MAX, r2, g2, b2);
             map[i] = r2 * s;
             map[i + 1] = g2 * s;
             map[i + 2] = b2 * s;
@@ -152,9 +155,31 @@ export class Sky {
         const lights = b.built && !(b.faction === 'horn' && this.g.gnash.silent(b)) ? (this.g.view?.look(b)?.model.root.userData.lights as BuildingLight[] | undefined) : undefined;
         // neutral ruins and lairs stay dark unless something in them glows
         const own = NIGHT_LIGHT[b.faction] ?? TORCH;
-        if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.4, b.size * 1.3 + 3, b.built ? (swarm ? 45 : 70) : 40, own);
-        if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90, l.c ?? TORCH);
+        // The light map is read where the screen meets the ground, and a building is drawn standing on the ground
+        // south of its centre: its door and lower walls stand over about cz + 0.55 size, the yard in front of it beyond
+        // cz + 0.9 size. Every built work lights its yard (at 70 a hall stood black on the moonlit field), and its door,
+        // so its front wall reads lit; one still rising only glimmers.
+        if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.9, b.size + 3.5, b.built ? (swarm ? 60 : 150) : 40, own);
+        if (b.built && b.team !== NEUTRAL) pool(cx, cz + b.size * 0.55, b.size * 0.7 + 2.5, swarm ? 120 : 190, own);
+        // (the Night Elms keep no fire: their hearths and windows throw their moonlight, not amber)
+        if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90, l.c ?? (b.faction === 'wild' ? own : TORCH));
       }
+    // a lamp's flame beside every built work's door: one texel at full strength, in whose square the grade draws a small
+    // flame (the only light at the top of the range; pools stop at POOL_MAX). Painted last, so no pool dims it. The
+    // Rimeswarm's flesh keeps no lamp, a dark Gnash defence none either, and a work in the fog shows none.
+    if (light < 1)
+      for (const p of this.g.players)
+        for (const b of p.buildings) {
+          if (b.dead || !b.built || b.team === NEUTRAL || b.faction === 'rime' || !powered(b) || (b.faction === 'horn' && this.g.gnash.silent(b)) || !this.g.view?.shown(b)) continue;
+          const x = Math.floor((b.cx + b.size * 0.4) / T),
+            z = Math.floor((b.cz + b.size * 0.55) / T);
+          if (x < 0 || z < 0 || x >= LIGHT_N || z >= LIGHT_N) continue;
+          const c = NIGHT_LIGHT[b.faction] ?? TORCH,
+            i = (z * LIGHT_N + x) * 4;
+          map[i] = c >> 16;
+          map[i + 1] = (c >> 8) & 255;
+          map[i + 2] = c & 255;
+        }
     // every soldier carries a little light at night (a torch, a lantern), so a night fight in the
     // open isn't a melee of silhouettes; repainted often, so the pools keep up with the march
     // (the brightest one wins where they overlap: summed, a big fight burned orange)

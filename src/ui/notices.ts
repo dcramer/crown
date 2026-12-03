@@ -33,6 +33,20 @@ export function lowSupply(f: Faction) {
   return `Not enough supply. ${line[f]}`;
 }
 
+/** What to make for more supply, said short where a queue waits on it ("Build a House"). */
+export function supplyRemedy(f: Faction) {
+  const b = BUILDING_NAMES[f];
+  const line: Record<Faction, string> = {
+    crown: `Build a ${b.farm}`,
+    horn: `Buy a ${b.farm}`,
+    wild: `Grow a ${b.farm}`,
+    well: `Raise a ${b.leywell}`,
+    rime: `Hatch an ${UNIT_NAMES.rime.scout}`,
+    coin: `Pitch a ${b.farm}`,
+  };
+  return line[f];
+}
+
 /** #4: the herald, on the third alarm in a minute, is tired too. */
 const STILL_ATTACKED = ['Yes. Still under attack.', 'Under attack. Again.', 'The herald notes, once more, an attack.'];
 

@@ -57,6 +57,29 @@ node tools/audit/shoot.mjs '/?gallery=pixel&u=cavalry&f=both&scale=4&all8' horse
 node tools/audit/shoot.mjs '/?play=1' hud.png --eval 'game.rig.r.setScale(1)'
 ```
 
+## battle-read.mjs: smoke cover and the storm grade, measured
+
+```bash
+node tools/audit/battle-read.mjs out/ --url http://localhost:5201 [--only volley,grade,base]
+```
+
+A staged late Company line firing on a building, by day and at night: how much of the men's pixels the smoke hides
+(each frame drawn with and without the smoke and the men, so translucent smoke counts by what shows through). A
+melee held still, graded calm, in a storm and in a lightning flash, by day and at night: the units' saturation and
+value, and their colour against the ground round them (`figureDE`). A Company camp's steam. Numbers in
+`numbers.json`, every frame as a PNG.
+
+## base-plate.mjs and base-sheet.py: the six peoples' bases side by side
+
+```bash
+node tools/audit/base-plate.mjs out/ --url http://localhost:5201 [--maps vale,mire] [--scales 1,3,4] [--only coin]
+python3 tools/audit/base-sheet.py out/ sheets/ [--compare before/]
+```
+
+Each people's HQ as dealt and one mid-game plot laid out the same for all six, units moved off, by day and at
+night. Each shot at 3× is also taken with the buildings lifted off, so the sheet script can measure how far the
+buildings stand from the ground they cover (`pop`, `contrast`, in `numbers.json`). Works on a dev server or a build.
+
 ## crop.py and compare.py (Python 3 + Pillow)
 
 ```bash

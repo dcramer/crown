@@ -186,7 +186,7 @@ export class Nell {
       if (!(target instanceof Unit) || target.dead) return false;
       const spot = g.landNear(target.pos.x - (target.pos.x - u.pos.x) * 0.15, target.pos.z - (target.pos.z - u.pos.z) * 0.15, 1);
       if (spot) u.pos.set(spot.x, g.map.heightAt(spot.x, spot.z), spot.z);
-      target.stun(1 + 0.5 * this.rank(team, 'charge'));
+      target.stun(1 + 0.5 * this.rank(team, 'charge'), true);
       u.command({ type: 'attack', target });
       if (g.isVisible(u)) g.fx.dust(u.pos, 1.4);
       return true;
@@ -202,7 +202,10 @@ export class Nell {
     }
     if (spell === 'last') {
       this.contract.set(team, { until: g.time + 10, nell: u });
-      if (g.isVisible(u)) g.fx.floatText(u.pos.clone().setY(u.pos.y + 2), 'Last contract!', '#ffd36a');
+      if (g.isVisible(u)) {
+        g.fx.floatText(u.pos.clone().setY(u.pos.y + 2), 'Last contract!', '#ffd36a');
+        g.fx.captainCalls('last', u.id, u.pos, 10);
+      }
       return true;
     }
     return true;

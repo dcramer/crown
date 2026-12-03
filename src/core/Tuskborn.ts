@@ -119,6 +119,7 @@ export function tuskerTick(u: Unit, dt: number) {
     if (dhypot(v.pos.x - u.pos.x, v.pos.z - u.pos.z) > (u.radius + v.radius) * 2 + 0.2 || (trampled.get(v) ?? -1) > g.time) continue;
     trampled.set(v, g.time + 1);
     v.damage(TUSKER.trample, u);
+    if (g.isVisible(v)) g.fx.dust(v.pos, 1.4);
   }
 }
 
@@ -135,6 +136,7 @@ export function panic(u: Unit) {
 /** Its tusks sweep: every foe on the ground within a tile of its target takes the blow too. */
 export function sweep(u: Unit, t: Entity, dmg: number) {
   const g = u.game;
+  if (g.isVisible(t)) g.fx.tuskSweep(u.pos, t.pos);
   for (const e of g.spatial.query(t.pos.x, t.pos.z, TILE + 2)) {
     if (e === t || e.dead || e.kind !== 'unit' || g.allied(e.team, u.team) || (e.team === NEUTRAL && !g.isMonster(e))) continue;
     const v = e as Unit;

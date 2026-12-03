@@ -65,11 +65,17 @@ Much of the SC2 checklist was in place before this pass:
 | 34 | A refused building site showed a solid red block. | Low | A red-tinted ghost of the building, a little fainter, with small marks on its tiles (blocked red, the rest amber), so the ghost reads as the building. | Fixed (round 3) |
 | 35 | At 1366×768 a big selection's small chips filled column by column (18, 5, 2 over 10, 4). | Low | They fill row by row. | Fixed (round 3) |
 | 36 | **A Company squad on a phone** showed no name and its health as a 6-px sliver: the group's chips and well, or a soldier's stats, took the width beside the portrait. Upright, any soldier's stats were cut off the right edge too. | High | On a phone a small group is one card, as a single unit's: "3 Pikeneers" (or "3 selected" for mixed kinds), the owner, the pooled health and the group's damage and armour (`renderSmallGroup`). Where the card is too narrow for three columns (upright, or on its side beside the command card: `.hud.stack-card`), the stats drop under the health in one row and what it is doing takes the rest. A tablet keeps the chips. Captures: `docs/art/production/hud/r4-phone-*`. | Fixed (round 4) |
+| 37 | **The war-table zoom trap**: wheeling out past the widest view opened a near-blank parchment, and wheeling back in descended to the cursor, into black unexplored ground. | High | The wheel back in descends where the cursor points only over explored ground; over unknown ground it returns the camera to where it was before the wheel-out. Every way back (a descent, Esc, the ` key) restores the zoom the player rested at before wheeling out, not the 1× the wheel passes through (`CameraRig.restView`): at 4× a glance at the table had come back three notches out. Unexplored land is washed-out vellum over the inked map, so rivers, woods and hills show; the woods and rivers are inked stronger (`src/ui/WarTable.ts`). Journey `war-table`. | Fixed (round 5) |
+| 38 | **No Classic hotkeys** for WC2's hands. | Medium | Settings → Keys → Hotkeys: Crown (the default, unchanged) or Classic: A attacks, S stops, H holds, P patrols, M moves; the arrows and the screen edge scroll, WASD do nothing. The card, its tooltips, the field manual and the codex's Controls read the live keys (`orderKey`, `src/ui/keybinds.ts`). Journey `classic-keys`. | Fixed (round 5) |
+| 39 | **The production tab was tiny and clipped** at the top right (32 px tiles, the last one off the screen's edge), and a tip card stacked over it. | Medium | 48 px tiles (the card's 64 px icons drawn smaller), 16–17 px words, inset from the edge, as wide as its tiles. At 1080p the docked tip goes left of the top bar, so the tab stays put; at 1366×768 there is no room beside the notices, so the tip stays under the bar and the tab steps below it, unclipped. | Fixed (round 5) |
+| 40 | **The bottom panel was mostly empty brick** with one unit or a few. | Medium | One selected: its stats with their names (Damage, Armour, Range, Sight, Speed), and what it is doing with the order's glyph and the orders queued after it. Two to four, where the bar has room: a wide chip each, the face then the name, health and what it is doing. The portrait already spans the bar's height; a larger one needs a taller console (see "Still missing"). | Fixed (round 5) |
+| 41 | **The minimap was nearly black early**: unexplored ground under a 75% veil. | Medium | Unexplored ground at alpha 120 (was 190): the river, roads, lakes and woods show as a silhouette (SC2's), still well apart from explored ground (64). | Fixed (round 5) |
 
 ## Still missing, ranked
 
-1. **The Construction Yurt's description** still clamps at three lines at every size; the whole of it is on hover.
-2. **Key moments from the sim's own events**: the end screen reads its moments off the timeline's ten-second samples. A village taken, a seat raised or a hall razed would need the sim to log them (`src/core/Timeline.ts`).
+1. **A larger portrait** (the review's SC2 ask): it already spans the console's height at 1080p, and a bigger one means a taller console over the field, a layout call for the coordinator.
+2. **The Construction Yurt's description** still clamps at three lines at every size; the whole of it is on hover.
+3. **Key moments from the sim's own events**: the end screen reads its moments off the timeline's ten-second samples. A village taken, a seat raised or a hall razed would need the sim to log them (`src/core/Timeline.ts`).
 
 ## Measured
 
@@ -135,3 +141,23 @@ Much of the SC2 checklist was in place before this pass:
   One run of this build came in under load at 68 fps; the other two match main's (100 and 94 fps). "Looks" is 1.3–1.5 ms on both builds. The order cues and target blink share the selection marks' batch, so they add no draw.
 - **Cue timing.** A move's ring lasts 460–480 ms of real time at any game speed (it was 330 ms at the default 1.5× while it ran on game time).
 - **Captures.** `docs/art/production/hud/r3-*`: the order cues by day and by night on grass, snow and ash; the 1v1 War Council; the end screen; a refused site; the minimap a few minutes in.
+
+### Round 5 (2026-12-03, after the fresh-eyes WC2 review of 3eaaa8c)
+
+- **Gates.**
+  - `npm run typecheck`: pass.
+  - `npm test`: 231 pass, 0 fail.
+  - `npm run smoke`: pass (302 s).
+  - `determinism:ban`: pass, 82 files.
+  - `sim:boundary`: pass, 91 files.
+  - `tools/tips-test.mjs`: pass.
+  - `tools/shell-test.mjs --gpu`: pass.
+  - 40 of 43 verify-crown journeys, including the new `war-table` and `classic-keys`. With the box at load 60–75, `click-units`, `order-cues` and `mobile-perf` failed on main's build (757a960) as well. On both builds, a cue measured in the page lasts 500 ms, with the same frame times.
+- **Perf.** `perf-scene --night --uncapped`, three runs a build against main's build (757a960), with the box at load 38–47:
+
+  | Build | Mean fps | Main thread | HUD & minimap | Draws |
+  |---|---|---|---|---|
+  | main | 122 | 6.6 ms | 0.55 ms | ≤45 |
+  | this | 124 | 6.6 ms | 0.55 ms | ≤51 |
+
+- **Captures.** `docs/art/production/hud/r5-*` show main before and this build after: the war table and the descent over unexplored ground, the production tab at 1080p and at 1366×768, the bottom panel (one soldier, two, four mixed, the seat), and the opening minimap.

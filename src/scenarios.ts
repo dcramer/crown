@@ -110,12 +110,15 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     name: 'hivemaw',
-    about: 'the Rimeswarm starts late, its Hivemaw up and a purse in hand at minute 3: its Defrosters, Consume and the Hand come within a short game (rimelings.consumed, hand.called)',
+    about: 'the Rimeswarm starts late, its Hivemaw up and a purse in hand at minute 3: its Defrosters, Consume and the Hand come within a 20-minute game (rimelings.consumed, hand.called)',
     seats: [null, null],
     stage: { key: 'late', seats: [0], at: 3 },
     peoples: (i, seat) => (seat === 0 ? 'rime' : ALL_FACTIONS.filter((f) => f !== 'rime')[i % 5]),
-    // (each foe twice: at five, hand.called, two games in three none, fell under its floor in one window in ten)
-    quick: { games: 10, max: 16 },
+    // (each foe twice, 20 minutes: the Hand comes when the favour does, from casts and deaths on the frost, at minute 19
+    // in the median game since fights slowed to a front, and the AI calls it that moment (40 games, seed0 100 and 200, to
+    // 30 minutes). By 16 minutes 0.2 calls a game, 32 games in 40 none, and a window under the 0.1 floor one time in 25 at
+    // ten games, one in 50 at twenty; by 20 minutes 0.8 calls, 15 in 40 none, no window of ten under the floor)
+    quick: { games: 10, max: 20 },
     home: { people: 'rime', after: 12 },
     outcome: null,
   },

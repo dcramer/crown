@@ -4,8 +4,9 @@
  * forms in banded ramps with an ordered dither, each mass on its own inked layer.
  *
  * A horde that found an industry and lashed it to its beasts: soot-black hide and tarred timber, tarnished bronze with
- * one lit edge, bone, and Bitterium's sick yellow-green in every lamp, breech and seam. Team colour is broad hide
- * drapes and banners (the placeholder ramp, swapped at bake time), always the largest flat colour on a Gnash thing.
+ * one lit edge, bone, and Bitterium's sick yellow-green in every lamp, breech and seam. Team colour (the placeholder
+ * ramp, swapped at bake time) is a trim on a man (a tabard, a band, a wrap) and a banner on a beast or a building: a
+ * Gnash army painted in it head to foot was one red blob.
  */
 import { Pix, hash2 } from '../Pix';
 import { TEAM_KEY, type Ramp } from '../palette';
@@ -16,6 +17,12 @@ export { ball, column, slab, bar, speckle, tone } from '../frames/kit';
 /** Units ink with the doll kit's black (mwUnits' outline pass keys on it). */
 export const UNIT_INK = 0x171717;
 export const TEAM: Ramp = TEAM_KEY;
+/**
+ * The team ramp without its darkest and lightest steps: a Gnash man's dye sits darker than the bone, fur and bronze beside it, so
+ * it marks him without being the lightest thing on him (the pale steps made each man's trim the brightest thing in a
+ * packed line, and the line one red field).
+ */
+export const DYE: Ramp = TEAM_KEY.slice(1, 5);
 
 /** Soot-black hide and tarred timber: the people's black. */
 export const SOOT = [0x181412, 0x2a201c, 0x3c302a, 0x524238, 0x6a5848];
@@ -35,6 +42,11 @@ export const BOAR = [0x1a1410, 0x2c221c, 0x40322a, 0x564438, 0x6e5a4a];
 export const BITTER = [0x2a4a1c, 0x46802a, 0x78d034, 0xaaff5a, 0xf4ffe6];
 /** Tuskborn skin: an ashen umber, never green (green is the crystal's), never red enough to read as team. */
 export const SKIN = [0x4a3a2c, 0x6e5a46, 0x927a60, 0xb49a7a, 0xccb494];
+/**
+ * A wolf pelt over the shoulders: a pale, cool fur, lighter than the coat under it, so each man in a packed line keeps
+ * a light top of his own and the team dye below it reads as his trim, not as one red field across the army.
+ */
+export const FUR = [0x302c28, 0x4e4840, 0x726a5e, 0x988e7e, 0xbab09c];
 /** Grey hair and the old's braids. */
 export const GREY = [0x3a3634, 0x5a5450, 0x7e7872, 0xa49e96, 0xc4beb4];
 /** The Borrowed Dead's flesh: grave-grey with a cold cast. */

@@ -15,6 +15,7 @@ import { R } from './doll';
 import { LIGHT_CYAN, toTeamHue } from './mw';
 import { TEAM_RAMPS } from './palette';
 import { QuadBatch as Batch } from '../render/QuadBatch';
+import { StatusMarks } from './statusMarks';
 
 /** What a sheet needs to be drawn from (pixel/sprites.ts `unitSheet`). */
 export interface BatchSheet {
@@ -54,6 +55,16 @@ export class UnitSprite {
   air: boolean;
   /** Done: the batch lets it go. */
   gone = false;
+  /** A status on the body (render/statusLook.ts `Tint`) and its strength 0..1; its marks at the feet and over the head (pixel/statusMarks.ts), their frames, since when the feet's, which way a haste trails, and the head's height. */
+  tint = 0;
+  tintK = 0;
+  feet = 0;
+  feetF = 0;
+  feetAt = 0;
+  flip = 1;
+  head = 0;
+  headF = 0;
+  headY = 0;
   /** The body's offset from the root, in world units. */
   readonly ox: number;
   readonly oy: number;
@@ -184,7 +195,7 @@ const enum Mode {
 const VERT = /* glsl */ `
 attribute vec4 aPos; // root x, y, z; opacity
 attribute vec4 aCell; // column, row, lift, flash
-attribute float aDead;
+attribute vec3 aState; // the fallen's settle; a status's code and strength (render/statusLook.ts)
 uniform vec4 uSheet; // cols, rows, frame width, height (world units)
 uniform vec3 uOff; // the body's centre from the root
 varying vec2 vMapUv;
@@ -193,6 +204,8 @@ varying vec2 vFoot;
 varying float vOpacity;
 varying float vFlash;
 varying float vDead;
+varying float vTint;
+varying float vK;
 void main() {
   vec3 fw = aPos.xyz + vec3(0.0, aCell.z, 0.0);
   vec3 wp = fw + uOff + vec3(position.xy * uSheet.zw, 0.0);
@@ -205,7 +218,9 @@ void main() {
   vFoot = fw.xz;
   vOpacity = aPos.w;
   vFlash = aCell.w;
-  vDead = aDead;
+  vDead = aState.x;
+  vTint = aState.y;
+  vK = aState.z;
 }`;
 
 const FRAG = /* glsl */ `
@@ -226,8 +241,11 @@ varying vec2 vFoot;
 varying float vOpacity;
 varying float vFlash;
 varying float vDead;
+varying float vTint;
+varying float vK;
 void main() {
   vec4 texel = texture2D(map, vMapUv);
+  int kind = vDead == 0.0 ? int(vTint + 0.5) : 0;
   // team paint is baked at alpha 254 (sprites.ts teamPaint)
   bool paint = texel.a > 0.5 && texel.a < 0.999;
   // Shademeld seen by its owner (opacity 0.78, render/Looks.ts): a faint lavender rim round the hidden Night Elm, a
@@ -257,6 +275,17 @@ void main() {
     }
     texel.rgb = mix(texel.rgb, vec3(0.34, 0.36, 0.3), 0.45);
   }
+  // Warded (Well.ts ward): a dotted ley-green skin just outside the silhouette, brighter the more it holds; a boon,
+  // so quieter than a disable's look
+  if (kind == 5 && texel.a < 0.5) {
+    vec2 t = 1.0 / vec2(textureSize(map, 0));
+    float a = max(max(texture2D(map, vMapUv + vec2(t.x, 0.0)).a, texture2D(map, vMapUv - vec2(t.x, 0.0)).a), max(texture2D(map, vMapUv + vec2(0.0, t.y)).a, texture2D(map, vMapUv - vec2(0.0, t.y)).a));
+    vec2 c = floor(vMapUv / t);
+    if (a > 0.5 && mod(c.x + c.y, 2.0) < 1.0) {
+      gl_FragColor = vec4(vec3(0.46, 1.0, 0.8) * (0.55 + 0.45 * vK), 1.0);
+      return;
+    }
+  }
   // a flyer's halo: a dark band just outside its silhouette, so over a melee its outline holds against what is
   // under it (flyers over siege and riders read as one pile in every night battle review), stronger at night.
   // Drawn by the flyer's own quad, so a flyer in front rings itself off the one behind it too (in a pass under
@@ -276,6 +305,16 @@ void main() {
   }
   vec4 diffuseColor = vec4(vec3(${UNIT_LIFT.toFixed(2)}), vOpacity) * texel;
   if (vOpacity > 0.7 && vOpacity < 0.79) diffuseColor.a = texel.a;
+  // the fallen fade in place, never by alpha: blended at half, a body left half a unit's flag in the frame's alpha
+  // and the screen grade drew it as a pale pink-beige smear (render/Renderer.ts reads 1 − a as "a unit here").
+  // It sinks toward the ground's dark first, then crumbles away in 2×2 clumps.
+  if (vDead > 0.0) {
+    diffuseColor.a = texel.a;
+    float f = 1.0 - vOpacity;
+    vec2 cl = floor(vMapUv * vec2(textureSize(map, 0)) * 0.5);
+    if (fract(sin(dot(cl, vec2(12.9898, 78.233))) * 43758.5453) < f * 2.0 - 1.0) discard;
+    diffuseColor.rgb *= 1.0 - 0.5 * min(f * 2.0, 1.0);
+  }
   if (diffuseColor.a < 0.5) discard;
   vec2 uvF = vFoot / ${WORLD.toFixed(1)};
   vec2 uvG = vGround / ${WORLD.toFixed(1)};
@@ -356,6 +395,36 @@ void main() {
     // were all a night battle showed)
     if (edge) diffuseColor.rgb = mix(diffuseColor.rgb, uTeam * 0.7, 0.6 * smoothstep(0.0, 0.5, uNightW));
   }
+  // a status on the body (render/statusLook.ts), over the night's lift so it holds in the dark
+  if (kind > 0 && kind != 5) {
+    float y = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    bool top = texture2D(map, vMapUv + vec2(0.0, ts.y * st.y)).a < 0.5;
+    bool side = texture2D(map, vMapUv - vec2(ts.x * st.x, 0.0)).a < 0.5 || texture2D(map, vMapUv + vec2(ts.x * st.x, 0.0)).a < 0.5;
+    if (kind <= 2) {
+      // Frozen: the whole figure glazed in ice, its values kept as steps of blue to white, the ink gone deep blue, frost
+      // along its top and sides and a glint here and there; its side's paint keeps a share. Chilled: a thin cold glaze.
+      vec3 ice = mix(vec3(0.08, 0.16, 0.30), vec3(0.70, 0.87, 0.97), smoothstep(0.04, 0.8, y));
+      float a = kind == 1 ? (paint ? 0.55 : 0.72) * vK : 0.12 + 0.2 * vK;
+      diffuseColor.rgb = mix(diffuseColor.rgb, ice, a);
+      if (kind == 1) {
+        if (top) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.97, 1.0), 0.8 * vK);
+        else if (side) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.82, 0.96), 0.5 * vK);
+        vec2 c = floor(vMapUv * vec2(textureSize(map, 0)));
+        if (fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453) < 0.07 * vK) diffuseColor.rgb = vec3(0.96, 1.0, 1.0);
+      } else if (top) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.93, 1.0), 0.45 * vK);
+    } else if (kind == 3) {
+      // routed: the colour drains out of it, pale with fear (its side's paint keeps more)
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(y * 1.05 + 0.05), paint ? 0.3 : 0.6);
+    } else if (kind == 4 || kind == 6) {
+      // a stampede's flicker of the fire it flees, a bloodrage's red: round its edges, a flush through it
+      vec3 c = kind == 4 ? vec3(1.0, 0.52, 0.16) : vec3(0.95, 0.16, 0.1);
+      if (top || side) diffuseColor.rgb = mix(diffuseColor.rgb, c, (kind == 4 ? 0.7 : 0.55) * vK);
+      else if (kind == 6) diffuseColor.rgb = mix(diffuseColor.rgb, c * max(y * 1.6, 0.3), 0.12 * vK);
+    } else if (kind == 7 && top) {
+      // drummed: the drum's beat along its top, red
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.24, 0.12), 0.5 * vK);
+    }
+  }
   // night separation for the big ones (flyers, beasts, engines, champions): the first pixel under the outline's
   // top, moonlit, so where a large unit stands over another its silhouette holds (a drake over a
   // siege engine or a kite over a drake merged into one grey mass in every night battle review)
@@ -430,7 +499,11 @@ export class UnitSprites {
   private bodies = new Map<THREE.Texture, (Batch | null)[]>();
   private bases = new Map<number, Batch>();
   private used: Batch[] = [];
-  constructor(private scene: THREE.Scene) {}
+  private status: StatusMarks;
+  constructor(private scene: THREE.Scene) {
+    this.status = new StatusMarks(scene, nightU);
+    this.used.push(...this.status.batches);
+  }
 
   add(s: UnitSprite) {
     this.list.push(s);
@@ -479,7 +552,7 @@ export class UnitSprites {
       b = new Batch(this.scene, mat, [
         ['aPos', 4],
         ['aCell', 4],
-        ['aDead', 1],
+        ['aState', 3],
       ]);
       b.mesh.renderOrder = mode === Mode.Air ? 30 : fallen ? 0.5 : 1;
       modes[mode] = b;
@@ -509,7 +582,7 @@ export class UnitSprites {
   }
 
   private put(b: Batch, s: UnitSprite, x: number, y: number, z: number) {
-    const o = b.next() * 9,
+    const o = b.next() * 11,
       d = b.d;
     d[o] = x;
     d[o + 1] = y;
@@ -520,6 +593,9 @@ export class UnitSprites {
     d[o + 6] = s.dy;
     d[o + 7] = s.flash;
     d[o + 8] = s.dead;
+    const on = s.dead > 0 ? 0 : 1;
+    d[o + 9] = s.tint * on;
+    d[o + 10] = s.tintK;
   }
 
   private airs: UnitSprite[] = [];
@@ -587,6 +663,7 @@ export class UnitSprites {
       if (Math.abs(s.x - cam.cx) > hw || Math.abs(s.y - s.z + cam.cz) > hh) continue;
       const dead = s.dead > 0;
       this.put(this.body(s, s.air ? (dead ? Mode.AirDead : Mode.Air) : dead ? Mode.Dead : Mode.Living), s, s.x + s.dx, s.y, s.z);
+      if ((s.feet || s.head) && !dead && s.root) this.status.put(s, s.x + s.dx, s.y, s.z);
       if (s.base && !dead && s.root) {
         const b = this.base(s.team);
         const o = b.next() * 4;

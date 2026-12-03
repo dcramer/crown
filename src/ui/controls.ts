@@ -1,6 +1,6 @@
 /** The controls, written once: the field manual (F1) and the codex's Controls page both read this. */
 import { SPELLS, SPELL_NAMES, type SpellKey } from '../core/defs';
-import { bound, keyLabel, keyWord, type Action } from './keybinds';
+import { bound, classicKeys, keyLabel, keyWord, orderKey, type Action } from './keybinds';
 
 const AUTO = (Object.keys(SPELLS) as SpellKey[]).filter((s) => SPELLS[s].auto).map((s) => SPELL_NAMES[s]);
 
@@ -27,6 +27,7 @@ export const controls = (): { title: string; keys: [string, string][] }[] => [
       ['Right click', 'Move, attack, follow a friend, raise works on a vein or ley stones, staff works and wells, repair'],
       ['Shift + right click', 'Queue the order after the ones already given; held Shift shows the waypoints'],
       ['Shift + a targeted order', 'Queue it and keep the order open for the next target'],
+      [['move', 'stop', 'attack', 'patrol', 'stand'].map((o) => orderKey(o as 'move')).join(' / '), 'Move, Stop, Attack, Patrol, Stand Ground (the command card)'],
       ['Command card', 'Buttons and their hotkeys (shown on each button)'],
       ['Right click a spell', `Let it cast itself on a fitting target in range (the button glows): ${AUTO.slice(0, -1).join(', ')} and ${AUTO.at(-1)}`],
       ['Several barracks', 'Each order goes to the one with the shortest queue; right-click sets every rally point'],
@@ -35,7 +36,7 @@ export const controls = (): { title: string; keys: [string, string][] }[] => [
   {
     title: 'The field',
     keys: [
-      ['WASD, arrows, screen edge, middle drag', 'Scroll the map'],
+      [classicKeys() ? 'Arrows, screen edge, middle drag' : 'WASD, arrows, screen edge, middle drag', 'Scroll the map'],
       ['Wheel', 'Zoom'],
       [`Alt + click, or ${k('ping')} then click`, 'Ping the map or the minimap for your allies (three in five seconds)'],
       [k('alert'), 'Jump to the latest alert, an attack or finished work; again for the one before (to the selection when all is quiet)'],

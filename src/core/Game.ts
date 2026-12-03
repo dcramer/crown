@@ -1079,7 +1079,10 @@ export class Game {
     const cz = from.reduce((s, p) => s + p.z, 0) / units.length;
     const n = units.length;
     const cols = Math.ceil(Math.sqrt(n));
-    const spacing = Math.max(...units.map((u) => u.radius)) * 2 + 0.6;
+    // slots as far apart as separation holds soldiers (Unit.move: twice their radii, on land), a little looser, so a
+    // group that arrives stands in ranks rather than shoving for slots too close to keep (the mean, not the biggest:
+    // one Colossus mustn't spread a whole army)
+    const spacing = units.reduce((s, u) => s + u.radius * (u.domain === 'land' ? 4 : 2), 0) / n + 0.3;
     const ang = datan2(x - cx, z - cz);
     const s = dsin(ang),
       c = dcos(ang);

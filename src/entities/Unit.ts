@@ -105,6 +105,8 @@ export class Unit extends Entity {
   private groundTarget: { x: number; z: number } | null = null;
   private scanT = srand() * 0.4;
   private repathT = 0;
+  /** Till a chasing sword next looks for a foe right in front of it (Unit.engage). */
+  private frontT = 0;
   /** Shared flow field of the group order this unit is carrying out (see Game.issueMove). */
   flow: FlowField | null = null;
   /** A group move's marching speed (its slowest member's, Game.issueMove), kept until the unit first fights; 0 for none. */
@@ -121,8 +123,11 @@ export class Unit extends Entity {
   private wakeT = 0;
   /** Thornwild: walks through woods (slowed) and hides in them. */
   readonly woods: boolean;
-  /** Held in place by roots (Briar Ward, Entangle) until this time. */
+  /** Held in place (roots, a stun, pinned, digging in) until this time. */
   rootedUntil = -1;
+  /** What holds it, for the view alone (render/statusLook.ts; no rule reads them): roots (Wild.ts `root`), and a foe's stun. */
+  rootsUntil = -1;
+  dazedUntil = -1;
   /** A Chapel Friar's hymn: the foe sung at, and since when (Lionguard.ts). */
   hymnOn: Unit | null = null;
   hymnFrom = -1;
@@ -579,7 +584,7 @@ export class Unit extends Entity {
       case 'idle':
         if (this.key === 'critter') this.wander(dt);
         else {
-          this.acquire(dt, this.seeing * TILE);
+          this.acquire(dt, this.seeing * TILE, true);
           if (this.target) this.engage(dt, true, 6 * TILE);
         }
         break;
@@ -593,7 +598,7 @@ export class Unit extends Entity {
         break;
       case 'attackMove':
       case 'patrol':
-        this.acquire(dt, this.seeing * TILE);
+        this.acquire(dt, this.seeing * TILE, true);
         if (this.target) {
           this.pace = 0;
           if (!this.engage(dt, true)) {
@@ -682,7 +687,8 @@ export class Unit extends Entity {
     return this.def.basic + this.def.piercing > 0;
   }
 
-  private acquire(dt: number, range: number) {
+  /** `help`: with no foe in sight, take up one a friend beside it is fighting (a fight's front is wider than one soldier's sight). */
+  private acquire(dt: number, range: number, help = false) {
     if (!this.canFight() || this.def.explodes) return;
     if (this.target && (this.target.dead || !this.game.targetable(this.target))) this.target = null;
     if (this.target) return;
@@ -690,6 +696,18 @@ export class Unit extends Entity {
     if (this.scanT > 0) return;
     this.scanT = 0.3 + srand() * 0.15;
     this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround, this.def.petard ? aBuilding : undefined);
+    if (!this.target && help && !this.def.petard) this.target = this.friendsFoe(range + 4 * TILE);
+  }
+
+  private friendsFoe(range: number): Entity | null {
+    const g = this.game;
+    // near(): nothing in this loop queries again
+    for (const o of g.spatial.near(this.pos.x, this.pos.z, 3 * TILE)) {
+      if (o === this || o.kind !== 'unit' || o.dead || !g.allied(o.team, this.team)) continue;
+      const t = (o as Unit).target;
+      if (t && !t.dead && g.targetable(t) && g.canHit(this, t) && t.distTo(this.pos.x, this.pos.z) <= range) return t;
+    }
+    return null;
   }
 
   /** Effective attack reach in world units. */
@@ -748,6 +766,16 @@ export class Unit extends Entity {
       return false;
     }
     this.repathT -= dt;
+    // a sword can't reach past the foe in front of it: that one is the fight (the order's own target excepted)
+    this.frontT -= dt;
+    if (this.frontT <= 0 && this.stats.range <= 1 && t.kind === 'unit' && !(this.order.type === 'attack' && this.order.target === t)) {
+      this.frontT = 0.25;
+      const front = this.game.findTarget(this, this.radius * 2 + 1, this.def.hitsAir, this.def.hitsGround);
+      if (front && front !== t && front.kind === 'unit') {
+        this.target = front;
+        return true;
+      }
+    }
     const moved = dhypot(t.pos.x - this.chaseGoal.x, t.pos.z - this.chaseGoal.z);
     if (this.repathT <= 0 && (moved > 2 || !this.moving)) {
       this.repathT = 0.7;
@@ -764,9 +792,10 @@ export class Unit extends Entity {
     return true;
   }
 
-  /** Stunned (Captain Nell's charge): no moving and no striking for a while. */
-  stun(seconds: number) {
+  /** Stunned: no moving and no striking for a while. `dazed`: a foe's doing (Captain Nell's charge, a bog light), not its own pause. */
+  stun(seconds: number, dazed = false) {
     this.rootedUntil = Math.max(this.rootedUntil, this.game.time + seconds);
+    if (dazed) this.dazedUntil = Math.max(this.dazedUntil, this.rootedUntil);
     this.cooldown = Math.max(this.cooldown, seconds);
     this.attackT = -1;
     this.path = NO_PATH;
@@ -1139,6 +1168,8 @@ export class Unit extends Entity {
         this.stuckT = 0;
         this.lastPos.copy(this.pos);
         if (prog < 0.4 && this.path.length) {
+          // held off a foe by the bodies in front: the foe nearest now is the one to fight
+          if (this.target && this.target.kind === 'unit' && this.order.type !== 'attack') this.target = null;
           const goal = this.path[this.path.length - 1];
           const d = dhypot(goal.x - this.pos.x, goal.z - this.pos.z);
           this.stuckN++;
@@ -1154,26 +1185,70 @@ export class Unit extends Entity {
     }
     const accel = this.def.domain === 'land' ? 40 : 3;
     this.speed = this.speed < want ? Math.min(want, this.speed + accel * dt) : Math.max(want, this.speed - accel * 2 * dt);
-    let nx = this.pos.x + dsin(this.heading) * this.speed * dt;
-    let nz = this.pos.z + dcos(this.heading) * this.speed * dt;
+    let fx = dsin(this.heading) * this.speed * dt;
+    let fz = dcos(this.heading) * this.speed * dt;
+    let nx = this.pos.x + fx;
+    let nz = this.pos.z + fz;
 
     // separation
     let sx = 0,
       sz = 0;
     const domain = this.def.domain,
       radius = this.def.radius,
-      spread = domain === 'land' ? 2.0 : 1;
+      spread = domain === 'land' ? 2.0 : 1,
+      walking = this.speed > 0 && domain === 'land',
+      // bending a stride round bodies never lengthens it, so this bounds how far it carries us (with room to spare)
+      far = this.speed * dt * 3 + 1e-3,
+      end = this.moving ? this.path[this.path.length - 1] : null,
+      // still on the way, not arriving among those already standing where it is bound
+      passing = walking && end !== null && dhypot(end.x - this.pos.x, end.z - this.pos.z) > 4 * TILE;
     // near(): nothing in this loop queries again, so the shared array is safe
-    for (const o of g.spatial.near(this.pos.x, this.pos.z, radius + 2.2)) {
+    for (const o of g.spatial.near(this.pos.x, this.pos.z, radius * spread + 2.2)) {
       if (o === this || o.kind !== 'unit' || o.dead) continue;
       const u = o as Unit;
       if (u.hidden || u.def.domain !== domain) continue;
       // a Great Tusker walks through foot soldiers (they are shoved aside by their own spacing)
       if (this.key === 'tusker' && u.def.radius <= 0.5) continue;
-      const ox = nx - u.pos.x,
-        oz = nz - u.pos.z;
       // sprites are a full tile wide: keep land units nearly shoulder-to-shoulder, not stacked
       const min = (radius + u.def.radius) * spread;
+      // clear of us along one axis, past where any stride of ours could bring it in: nothing below can apply
+      const reach = min * 1.1 + far;
+      if (u.pos.x - this.pos.x > reach || this.pos.x - u.pos.x > reach || u.pos.z - this.pos.z > reach || this.pos.z - u.pos.z > reach) continue;
+      // a friend standing idle steps aside for a walker passing by (its own spacing gives way): walked through. One
+      // fighting or shooting, at work, or told to stand its ground holds its place, and is walked round; so is any friend
+      // where the walker is bound (walked through there, a crowd at a rally point churned into a pile).
+      const yields = passing && u.speed === 0 && !u.target && u.anim.work < 0 && u.order.type !== 'standGround' && g.allied(u.team, this.team);
+      if (yields) continue;
+      // any other body in the way is walked round, not through: the stride toward it is taken out (sliding past is
+      // kept), unless it is walking on ahead the same way. Separation only undoes what a stride pushes in, a little each
+      // step, and a crowd of strides outpushed it: that is how a fight packed into a ball.
+      if (walking) {
+        const bx = u.pos.x - this.pos.x,
+          bz = u.pos.z - this.pos.z;
+        const ahead = fx * bx + fz * bz;
+        if (ahead > 0 && bx < min * 1.1 && bx > -min * 1.1 && bz < min * 1.1 && bz > -min * 1.1) {
+          const bd = dhypot(bx, bz);
+          if (bd < min * 1.1 && bd > 1e-4 && !(u.anim.moving && dsin(u.heading) * bx + dcos(u.heading) * bz > 0.3 * bd)) {
+            const w = bd <= min ? 1 : (min * 1.1 - bd) / (min * 0.1);
+            const k = (ahead / bd) * w;
+            fx -= (bx / bd) * k;
+            fz -= (bz / bd) * k;
+            // squarely behind it there is no slide left: step aside, the way it already leans (else by its id), so a
+            // crowd behind a fight flows round to its flanks instead of waiting in a queue
+            const lat = (fx * bz - fz * bx) / bd;
+            const want = k * 0.6 - Math.abs(lat);
+            if (want > 0) {
+              const side = lat > 1e-9 ? want : lat < -1e-9 ? -want : this.id & 1 ? want : -want;
+              fx += (bz / bd) * side;
+              fz -= (bx / bd) * side;
+            }
+            nx = this.pos.x + fx;
+            nz = this.pos.z + fz;
+          }
+        }
+      }
+      const ox = nx - u.pos.x,
+        oz = nz - u.pos.z;
       // most candidates in a crowd are clear of us along one axis: no push, and no square root (the margin keeps
       // this exact: a distance can round an ulp under its larger axis, never 1e-6)
       if (ox > min + 1e-6 || ox < -min - 1e-6 || oz > min + 1e-6 || oz < -min - 1e-6) continue;
@@ -1181,14 +1256,25 @@ export class Unit extends Entity {
       if (d < min && d > 1e-4) {
         // fighters still give each other room (a melee stays a readable ring, not a pile)
         const push = (min - d) * (u.moving && !this.moving ? 0.8 : 0.5) * (this.anim.work >= 0 ? 0.6 : 1);
-        sx += (ox / d) * push;
-        sz += (oz / d) * push;
+        if (this.speed === 0 && u.speed > 0 && g.allied(u.team, this.team)) {
+          // a friend walking through: step aside off its line, not ahead of it (it would shove us all the way to its slot)
+          const hx = dsin(u.heading),
+            hz = dcos(u.heading);
+          let lat = ox * hz - oz * hx;
+          if (lat > -1e-4 && lat < 1e-4) lat = this.id & 1 ? 1e-4 : -1e-4;
+          const ls = lat > 0 ? push : -push;
+          sx += hz * ls;
+          sz -= hx * ls;
+        } else {
+          sx += (ox / d) * push;
+          sz += (oz / d) * push;
+        }
       } else if (d <= 1e-4) {
         sx += srange(-0.1, 0.1);
         sz += srange(-0.1, 0.1);
       }
     }
-    const maxPush = 3 * dt;
+    const maxPush = 6 * dt;
     const pl = dhypot(sx, sz);
     if (pl > maxPush) {
       sx *= maxPush / pl;

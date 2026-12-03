@@ -466,6 +466,21 @@ People numbers only, on the Vale with no homage features, each round measured by
    - Peoples: Empire 38 → 47%, Gnash 35 → 44%, Council 59 → 52%, Rimeswarm 55 → 49%, Night Elms 53 → 46%, Company 61 → 63%.
    - Total distance from 50%: 55 → 29 points. Only the Company is out of band.
    - Its edge is now by matchup: it crushes the swarms (horn–coin 8–32, rime–coin 11–36) and loses to the Night Elms (4–19).
+6. **Round 6: tried and dropped.** Judged on two seed windows (seed0 100 and 1000, pooled, σ about 2.4), against main measured the same way (cd9e267: unit spacing 3eaaa8c and the Gnash Refinery fix 9a29056 had both landed).
+   - Tried:
+     - the Mech Mason 105 hp (was 115);
+     - the Wonder 3000 gold (was 4000). The Empire's army stalls about minute 18 while it banks for the Wonder; it laid one in 45% of games and won 81% of those.
+   - Main → round 6: Empire 45.5 → 45.8%, Gnash 54.6 → 56.3%, Night Elms 48.0 → 47.0%, Council 57.3 → 57.6%, Rimeswarm 42.8 → 41.1%, Company 52.7 → 53.0%.
+   - Distance from 50%: 28 → 33 points, all inside σ. Neither lever moved its people, so both stay at main's numbers.
+   - At 105 the Mason left its worst pairing where it was: wild–well stays 15–49 (13–35 and 2–14 in the two windows), so the Council's edge on the Night Elms is elsewhere.
+   - Main's pace: 70 timeouts in 1368 games. Median 24–25 real minutes, 56–62% of games inside 20–35.
+   - Main's pairings furthest from even:
+     - rime–coin 23–72;
+     - wild–well 15–49;
+     - wild–coin 64–27;
+     - crown–horn 35–61.
+   - Window 1000 leans to seat 1 (seat 0 wins 0.43), most of all with the Gnash in it: the Gnash win 73–35 from seat 1 and 44–63 from seat 0. Window 100 shows no lean (314–328).
+   - Mapcheck finds the Vale exactly even on both windows' layouts, so the lean is in the rules. The likely causes are the compass-bound rules the maps session found on the March: the Gnash fill their Bitterium fields from the north-west, and lair packs face fixed angles.
 
 ## AI changes that shift every pairing
 

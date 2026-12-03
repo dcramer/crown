@@ -3,32 +3,23 @@ import assert from 'node:assert/strict';
 import { BUILD_MENU, UNITS, type BuildingKey, type Faction, type UnitKey } from '../src/core/defs';
 import { buildingFrames, unitFrames } from '../src/pixel/sprites';
 import { BUILDING_STAGES } from '../src/pixel/mwBuildings';
-import { BAR, PASSED_BY_EYE, ROSTER, buildingDistance, motion, roleDistance, strips, type Drawn } from '../src/pixel/artcheck';
+import { BAR, PASSED_BY_EYE, ROSTER, buildingDistance, compared, drawnRoster, motion, roleDistance, strips } from '../src/pixel/artcheck';
 import { loadMW } from '../src/pixel/mw';
 
 await loadMW();
 
-// The bar tools/audit/rolecheck.mjs reports against, held here (docs/ART-AUDIT.md §20, round 7): every people's
-// units read apart and move, and its buildings read apart. A miss names the pair or the unit; the tool's sheets show it.
+// The bar tools/audit/rolecheck.mjs reports against, held here (docs/ART-AUDIT.md §20, rounds 7 and 8): every
+// people's units read apart from every side and in every look, and move, and its buildings read apart. A miss
+// names the pair or the unit; the tool's sheets show it.
 const peoples = Object.keys(ROSTER) as Faction[];
-const drawnOf = (f: Faction) => {
-  const out: Record<string, Drawn> = {};
-  for (const k of ROSTER[f])
-    try {
-      out[k] = unitFrames(f, k as UnitKey, 0);
-    } catch {
-      // not this people's
-    }
-  return out;
-};
-
 for (const f of peoples) {
   test(`${f}: its units read apart and their actions move`, () => {
-    const d = drawnOf(f);
+    const d = drawnRoster(f, (f, k, v) => unitFrames(f as Faction, k as UnitKey, 0, v));
     const ks = Object.keys(d);
     const miss: string[] = [];
     for (let i = 0; i < ks.length; i++)
       for (let j = i + 1; j < ks.length; j++) {
+        if (!compared(f, ks[i], ks[j])) continue;
         const r = roleDistance(d[ks[i]], d[ks[j]]);
         if ((r.sil < BAR.sil || r.read < BAR.read) && !PASSED_BY_EYE.has(`${f} ${ks[i]} ~ ${ks[j]}`)) miss.push(`${ks[i]} ~ ${ks[j]} sil ${r.sil.toFixed(2)} read ${r.read.toFixed(2)}`);
       }
@@ -36,7 +27,7 @@ for (const f of peoples) {
       const u = d[k],
         st = strips(u);
       const worst = (action: string, key: 'poses' | 'reach' | 'first') => Math.min(...u.frames.map((_, r) => motion(u, r, action)?.[key] ?? Infinity));
-      if (st.idle && UNITS[k as UnitKey].domain !== 'air' && worst('idle', 'reach') < BAR.idle) miss.push(`${k} idle still`);
+      if (st.idle && UNITS[k.split(':')[0] as UnitKey].domain !== 'air' && worst('idle', 'reach') < BAR.idle) miss.push(`${k} idle still`);
       if (st.attack && worst('attack', 'poses') < Math.min(BAR.poses, st.attack.n)) miss.push(`${k} attack poses`);
       if (st.attack && worst('attack', 'reach') < BAR.reach) miss.push(`${k} attack reach`);
       if (st.die && worst('die', 'first') < BAR.first) miss.push(`${k} death starts at rest`);

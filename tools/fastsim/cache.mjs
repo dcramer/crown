@@ -10,7 +10,7 @@
  *
  * CROWN_BALANCE_CACHE moves it. The newest 40 hashes are kept.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -23,8 +23,13 @@ export const gameKey = (s) => JSON.stringify([s.map ?? null, s.sides, s.difficul
 
 function load(file) {
   const out = new Map();
-  if (!existsSync(file)) return out;
-  for (const line of readFileSync(file, 'utf8').split('\n')) {
+  let text;
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch {
+    return out; // none yet, or another run pruned it
+  }
+  for (const line of text.split('\n')) {
     if (!line) continue;
     try {
       const { key, r } = JSON.parse(line);
@@ -34,6 +39,18 @@ function load(file) {
   return out;
 }
 
+/** The game files, newest first. Another run may prune one while this one lists them, so a file gone missing is skipped. */
+function byAge() {
+  const out = [];
+  for (const f of readdirSync(GAMES)) {
+    if (!f.endsWith('.jsonl')) continue;
+    try {
+      out.push({ f, t: statSync(join(GAMES, f)).mtimeMs });
+    } catch {}
+  }
+  return out.sort((a, b) => b.t - a.t);
+}
+
 export function openCache(hash, { enabled = true } = {}) {
   mkdirSync(GAMES, { recursive: true });
   const file = join(GAMES, `${hash}.jsonl`);
@@ -41,17 +58,11 @@ export function openCache(hash, { enabled = true } = {}) {
   // older hashes, newest first, loaded when first asked for
   let older = null;
   const olderHashes = () =>
-    (older ??= readdirSync(GAMES)
-      .filter((f) => f.endsWith('.jsonl') && f !== `${hash}.jsonl`)
-      .map((f) => ({ f, t: statSync(join(GAMES, f)).mtimeMs }))
-      .sort((a, b) => b.t - a.t)
+    (older ??= byAge()
+      .filter(({ f }) => f !== `${hash}.jsonl`)
       .map(({ f }) => ({ hash: f.replace(/\.jsonl$/, ''), games: null })));
   // keep the newest KEEP hashes
-  const all = readdirSync(GAMES)
-    .filter((f) => f.endsWith('.jsonl'))
-    .map((f) => ({ f, t: statSync(join(GAMES, f)).mtimeMs }))
-    .sort((a, b) => b.t - a.t);
-  for (const { f } of all.slice(KEEP)) if (f !== `${hash}.jsonl`) unlinkSync(join(GAMES, f));
+  for (const { f } of byAge().slice(KEEP)) if (f !== `${hash}.jsonl`) rmSync(join(GAMES, f), { force: true });
   return {
     hash,
     get: (key) => (enabled ? mine.get(key) : undefined),
