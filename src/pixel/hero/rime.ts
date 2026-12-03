@@ -255,9 +255,14 @@ function spawningFloe(p: Pix, F: number, S: number) {
         const e = (x + 0.5 - ex) ** 2 / 6 + (y + 0.5 - ey) ** 2 / 3;
         if (e < 1) return e < 0.25 ? GLOW[3] : e < 0.5 ? GLOW[1] : CHITIN[1];
       }
-      if (Math.abs(Math.sin(x * 0.45 + y * 0.9) + Math.cos(x * 0.21 - y * 0.4)) < 0.05 && d < 0.8) return ICE[3];
-      if (ny < -0.45 && Math.abs(nx + ny * 0.5 + 0.3) < 0.08) return ICE[3];
-      return d < 0.35 ? tone(GLOW, 0.35 - d * 0.6, x, y) : tone(ICE, 0.15 + d * 0.3 - ny * 0.2, x, y);
+      // a dark wet rim where the ice meets the ring (without it the floe read as a pale plate, not a pool)
+      if (d > 0.78) return d > 0.9 ? HOLLOW : CHITIN[1];
+      if (Math.abs(Math.sin(x * 0.45 + y * 0.9) + Math.cos(x * 0.21 - y * 0.4)) < 0.05 && d < 0.7) return ICE[2];
+      // the sky caught on the far side: a sheen and one bright streak
+      if (ny < -0.3 && Math.abs(nx + ny * 0.6 + 0.25) < 0.07) return ICE[3];
+      if (ny < -0.5 && d < 0.78) return tone(ICE, 0.55 - d * 0.3, x, y);
+      // the Mouth's light welling up under the middle, the ice darkening toward the near rim
+      return d < 0.4 ? tone(GLOW, 0.62 - d * 0.9, x, y) : tone(ICE, 0.32 - d * 0.25 - ny * 0.15, x, y);
     });
   });
   // the near rim of the ring, low, split into lobes
@@ -404,9 +409,11 @@ function muteSpire(p: Pix, F: number, S: number) {
           if (Math.abs(nx) > 1) continue;
           const nz = Math.sqrt(1 - nx * nx);
           const v = 0.22 + 0.78 * Math.max(0, -nx * 0.6 + nz * 0.5);
-          // rings of bone plate up the horn, every fifth row
-          const ring = Math.floor(yy - g + 200 + nx * nx * 2) % 7;
-          l.set(xx, yy, ring === 0 ? CHITIN[0] : ring === 1 && t < 0.75 ? tone(PLATE, v, xx, yy) : tone(CHITIN, v + 0.1, xx, yy));
+          // five bold rings of bone plate up the horn, each lit along its top and shut by a dark seam (a ring every
+          // seventh row went to stripes at 1×)
+          const ring = Math.floor(yy - g + 200 + nx * nx * 2) % 13;
+          const plate = ring >= 1 && ring <= 4 && t < 0.8;
+          l.set(xx, yy, ring === 0 ? CHITIN[0] : plate ? tone(PLATE, v + (ring === 1 ? 0.2 : 0) - (ring - 1) * 0.06, xx, yy) : tone(CHITIN, v + 0.04, xx, yy));
         }
     }
     // roost holes in its wall, dark with a glint inside, and the mouth at the hook
@@ -559,13 +566,14 @@ export function rimeWall(links: number, wallTop: number): Pix {
       // shards standing out of the crest, lit on the left
       for (let y = 5 - sh; y < 5; y++) p.set(x, y, u === 2 || u === 4 ? ICE[3] : ICE[2]);
       if (sh) p.set(x, 4 - sh, INK);
-      p.set(x, 5, RIME[3]);
-      p.set(x, 6, RIME[2]);
-      // the ridge's face: ice darkening down to a chitin root, a frost vein across it
+      // a bright crest over a face in shadow, darkening to vein and a chitin root (pale rime on a pale face sank
+      // into the Winterfold's snow)
+      p.set(x, 5, ICE[3]);
+      p.set(x, 6, RIME[1]);
       for (let y = 7; y < 15; y++) {
         const k = (y - 7) / 8;
         const vein = (x + y * 2) % 9 === 0;
-        p.set(x, y, vein ? VEIN[1] : k < 0.3 ? ICE[2] : k < 0.65 ? ICE[1] : ICE[0]);
+        p.set(x, y, vein ? VEIN[0] : k < 0.25 ? ICE[2] : k < 0.55 ? ICE[1] : k < 0.8 ? ICE[0] : VEIN[1]);
       }
       p.set(x, 15, CHITIN[1 + (u & 1)]);
       p.set(x, 16, CHITIN[0]);
@@ -579,10 +587,10 @@ export function rimeWall(links: number, wallTop: number): Pix {
       p.set(4, y, CHITIN[1]);
       p.set(5, y, ICE[2]);
       p.set(6, y, ICE[2]);
-      p.set(7, y, RIME[3]);
-      p.set(8, y, RIME[2]);
-      p.set(9, y, ICE[1]);
-      p.set(10, y, ICE[0]);
+      p.set(7, y, ICE[3]);
+      p.set(8, y, RIME[1]);
+      p.set(9, y, ICE[0]);
+      p.set(10, y, VEIN[1]);
       p.set(11, y, CHITIN[1]);
       p.set(12, y, INK);
       if ((y & 3) === 1) {

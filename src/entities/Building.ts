@@ -467,10 +467,10 @@ export class Building extends Entity {
     if (this.boomT <= 0) {
       this.boomT = 0.25;
       tmp.set(this.cx + rand(-0.45, 0.45) * this.size * TILE, this.baseY + rand(0.3, this.height * 0.6), this.cz + rand(-0.45, 0.45) * this.size * TILE);
-      g.fx.collapse(tmp, 0.8 + this.size * 0.3);
+      g.fx.collapse(tmp, 0.8 + this.size * 0.3, this.faction);
     }
     if (this.dying <= 0) {
-      if (this.key !== 'goldmine') g.fx.rubble(new Vec3(this.cx, this.baseY, this.cz), this.size * TILE);
+      if (this.key !== 'goldmine') g.fx.rubble(new Vec3(this.cx, this.baseY, this.cz), this.size * TILE, this.faction);
       g.sound.play('collapse', this.pos);
       this.dispose();
     }

@@ -10,12 +10,12 @@ Drawn in the art pass (2026-12-02), to ART-BIBLE §1 with `src/pixel/rimeKit.ts`
 - their hurt (`src/pixel/rimeWounds.ts`, hooked from `sprites.ts`): cracked plates weeping ichor and violet, then torn sinew and bites out of the crown. A hurt swarm building bleeds and steams rather than burning, and throws no firelight or lamplight pools (`Looks.ts`, `Sky.ts`);
 - the crawling Shrunken Colony (`camp`): `src/pixel/rimeColony.ts`, a plated bulb on six crab-splayed ice claws;
 - larvae (banded grubs) on the Maw's throat lip, and the cocoon (a plated shell with a violet heart): `src/fx/Brood.ts`, three instanced draws;
-- the frost crust (`src/render/RimeOverlay.ts`) reads on the Winterfold's snow now: greyer, with dark veins and a darker ragged rim.
+- the frost crust (`src/render/RimeOverlay.ts`) reads on the Winterfold's snow now: greyer, with dark veins and a darker ragged rim;
+- polish (2026-12-02, [docs/art/production/rimeswarm/buildings/polish/](../art/production/rimeswarm/buildings/polish/)): a dying swarm building comes apart in ichor, ice and plate with a cold steam, no fireball or firelight, and leaves its own remains (`src/pixel/rimeRemains.ts`: a husk of fallen plates round a frozen violet pool, the throat a dark hole, ice shards standing out of it); the Mute Spire's rings five bold bands instead of stripes; the Spawning Floe's pool a dark wet rim, a sky sheen and the light welling under it; the Ice Wall a bright crest over a face in shadow.
 
 Still wanting, from those:
 - a pull-up and dig-in animation for the Shrunken Colony (it still pops between building and crawler: `Companies.ts` keeps the packing state private, so the view can't see it);
 - Drains going in and out of the Frost Pit; the Ice Wall weeping in a storm;
-- a dead swarm building leaves the shared rubble (stones and planks), not a flesh husk;
 - the light map has no colour, so a Maw's throat lights nothing at night: the swarm reads by its own glow only.
 
 Every unit drawn in the art pass (2026-12-02), hatched beasts all, in `src/pixel/rimeUnits.ts` with the kit: three drawn views (the side mirrored), walk, attack and die (a flash, a slump, then broken in a pool of ichor; flyers crash), captures in [docs/art/production/rimeswarm/units/](../art/production/rimeswarm/units/) (contact sheets per unit, the proportions line-up, battles on the Vale, the Winterfold and at night):
@@ -37,7 +37,7 @@ Still wanting, from those:
 - Hild and the Mutelisk are thin at 1×; Hild's portrait is her map sprite (no doll to draw a bust from).
 
 Effects and icons:
-- **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Still wanted: the ice motes along spines and glaive come from the sim (`Swarm.ts`) and stay blue-white; spines read as dark slabs at night beyond their glinting tips; the rift is a rent standing in the world rather than in the sky.
+- **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Polished (2026-12-02): the spines carry a seam of the Mouth's light in the ice, so they keep an edge at night; the rift is drawn at the art's own scale, widest in the sky and running off the top of the screen down to a point over the landing. Still wanted: the ice motes along spines and glaive come from the sim (`Swarm.ts`) and stay blue-white.
 - **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` redrawn in the swarm's violet and rime (2026-12-02, `docs/art/production/rimeswarm/fx/icons.png`): grubs on a Maw's lit lip, grubs flung up out of the throat, a split rime cocoon, a plated back going under the crust, a pale growth with a violet pore, a Rimeling unravelling into violet threads.
 
 ## The Empire of Ages (`crown`)
