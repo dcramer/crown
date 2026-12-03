@@ -530,6 +530,7 @@ export class Game {
     p.stats.unitsTrained++;
     this.companies.trained(u, b);
     this.swarm.hatched(u, b);
+    this.gnash.trained(u);
     trainedCount(this, p.team, key);
     this.onUnitTrained?.(p.team, key);
     if (b.rally) {
@@ -876,6 +877,7 @@ export class Game {
 
   onResearched(team: Team, key: ResearchKey) {
     if (key === 'feudal') ageReached(this, team, key);
+    this.gnash.onResearched(team, key);
     if (team === this.localTeam) {
       this.herald.researched(team, key, RESEARCH_NAMES[this.players[team].faction][key]);
       this.sound.play('ready');

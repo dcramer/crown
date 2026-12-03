@@ -14,7 +14,7 @@ import { flows } from '../core/Flow';
 import { assist } from '../core/Assist';
 import { cleave, hymnTick } from '../core/Lionguard';
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
-import { boarHidden } from '../core/Gnash';
+import { boarHidden, boarStrikes } from '../core/Gnash';
 import { isFire } from '../core/fire';
 import { foundryTick } from '../core/Foundry';
 import { ASHLAR, assistColossus, colossusLaid, colossusTick, mend, overcharge, soak, surge, wroughtTick } from '../core/Well';
@@ -778,6 +778,7 @@ export class Unit extends Entity {
     if (g.companies.company.pinned(this)) return;
     // a foe Captain Nell fought dirty misses its next blow
     if (g.companies.nell.misses(this)) return;
+    boarStrikes(this);
     if (this.faction === 'wild') strikeFromShade(this);
     this.revealUntil = g.time + 3;
     if (this.def.explodes) {

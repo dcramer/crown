@@ -18,7 +18,7 @@ it. Grandmother Ruk Ninewinters, the Old Tusk, walked into the first field baref
 other side as **the Prophet Ruk**. The clans have followed her since, as one **Brotherhood**.
 
 - **Bitterium** is planted, not mined. A Drudge seeds a **Bitter Blossom** in a gold vein, and the vein pours out as
-  crystal on the ground around it, a quarter richer than it went in. A dry blossom keeps growing a little, forever.
+  crystal on the ground around it, a quarter richer than it went in, and grows back what is cut until the vein is drunk dry.
   It hurts anyone standing in it; the Brotherhood less, and those who drink **Bitter Blood** not at all.
 - **Hogvesters** (a war-boar dragging an iron sledge) fill up in the fields and haul it to the **Bitterium
   Refinery**. Raiders hunt them. The boars know, and are rude about it.
@@ -88,12 +88,12 @@ belonged to everyone, and the Mother let them choke on it.
 Once the Soviets of the cold-war classics in spirit, heavy, cheap and brutal; now the crystal-war brotherhood behind a
 prophet who will not stay dead (`docs/factions/tuskborn.md`).
 
-- **Numbers and weight.** Cheap marauders in quantity, thrown forward behind spearhurlers. A
+- **Numbers and weight.** Cheap marauders in quantity, thrown forward ahead of the Rocket Shoulders. A
   Tuskborn warband looks like a landslide with a drum in it.
-- **Boars and bone.** Tusk Riders charge on war-boars from the Boar Pens. Skullflingers lob
-  skulls (spiked, then burning, as the Bloodforge learns) over walls. Blastkin carry their own
-  explosion to the enemy and are celebrated by name afterwards.
-- **Hexers** are the elders of Kesk's craft: Bronze-rank, wrinkled, and terrifying. Kesk's Loan
+- **Boars and powder.** Tusk Riders charge on war-boars from the Boar Pens. Hogtillery shells
+  a line from behind the Conscripts (heavier, then Bitterium, as the Bloodforge learns). Sabotusks
+  carry their own explosion into the enemy's buildings and are celebrated by name afterwards.
+- **The Blackened Hands** are the Hand's zealots, their hands burned black in Kesk's service. Kesk's Loan
   borrows the fresh dead back for one more fight, Bloodrage feeds a warrior the Mother's fury, and Kesk's Flies is exactly what it sounds like.
 - **Night raids.** They hit villages, wagons and wells in the dark, and are gone by dawn.
 - **Palisades, not walls.** Their bases are timber, hide, bone and earth: quick to raise, quick to
@@ -118,13 +118,13 @@ prophet who will not stay dead (`docs/factions/tuskborn.md`).
 |---|---|---|
 | `worker` | **Drudge** | The young, the tuskless and the old. Build, repair, staff the gold pits and wells. Drudges are kin, and get the first bowl at the feast. |
 | `melee` | **Conscript** | Unlit warriors with an axe and a grudge, sent forward in quantity. The ones who survive long enough get blooded (Iron rank). |
-| `ranged` | **Spearhurler** | Throws heavy barbed spears. With Trapper Training they become **Trappers**, who set snares and know the Vale's game-paths. |
+| `ranged` | **Rocket Shoulder** | A Bitterium rocket on a shoulder, slow to load, that goes through armour. With Spotter Training they become **Rocket Spotters**, who see what they'll hit first. |
 | `cavalry` | **Tusk Rider** | Blooded warriors on war-boars. After the oath, **Stealth Boars**: boars rubbed in crystal ash, unseen until they strike. |
-| `siege` | **Skullflinger** | A throwing engine that hurls skulls. The skulls are enemy skulls; the Tuskborn would never waste their own. |
-| `caster` | **Hexer** | Kesk's elders. Never call them shamans or witches. |
-| `air` | **Ember Drake** | A small fire-breathing drake raised in the Drake Roost and ridden by somebody brave or unlucky. |
-| `sapper` | **Blastkin** | A volunteer with a pot of alchemist's fire and a short fuse. Their names go on the drum. |
-| `scout` | **Skull Balloon** | A hide balloon with a skull lantern, crewed by a drudge with good eyes. Sees hidden things. |
+| `siege` | **Hogtillery** | A gun the size of a boar, drawn by one. It shells a line from behind the Conscripts. |
+| `caster` | **Blackened Hand** | Kesk's zealots. Never call them shamans or witches. |
+| `air` | **Porca** | A flying war-sow off the Hellipad, rockets slung under her, ridden by somebody brave or unlucky. |
+| `sapper` | **Sabotusk** | A volunteer who carries a charge into a foe's building. Their names go on the drum. |
+| `scout` | **Recon Bladder** | A hog's bladder blown up and sent aloft with a Drudge with good eyes. Sees hidden things. |
 | `wagon` | **Tribute Cart** | Goat-drawn, overloaded, and squeaking. |
 | `hogvester` | **Hogvester** | A war-boar and an iron sledge of green crystal. Slow, armoured, and always being hunted. |
 | `camp` | **Mobile Construction Yak** | A Construction Yurt folded onto a yak. |
@@ -132,7 +132,7 @@ prophet who will not stay dead (`docs/factions/tuskborn.md`).
 | `tusker` | **Mammoth Tusker** | A war mammoth under a fortified howdah. |
 
 Buildings: Construction Yurt, Raven Tower, Temple of Gnash, Power Drum, Hand of Gnash, Bitterium
-Refinery, Bitter Blossom, Spear Yard, Bloodforge, Boar Pens, Hex Altar, Drake Roost, Tusla Coil,
+Refinery, Bitter Blossom, Rocket Pit, Bloodforge, Boar Pens, Shrine of the Hand, Hellipad, Tusla Coil,
 Obelisk of Night, Alchemist Den, Altar of Blood, and the **Spirit Well**, a ley well whose aether
 keeps the clans' dead warm.
 
