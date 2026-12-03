@@ -6,7 +6,7 @@
  */
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { FACTION_SPELLS, RIDER_SPELL, isSeat, type BuildingKey, type Cost, type ResearchKey, type UnitKey } from '../core/defs';
+import { SPELLS, isSeat, unitDef, type BuildingKey, type Cost, type ResearchKey, type SpellKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -127,6 +127,11 @@ export class Plan {
     return 0;
   }
 
+  /** A unit out on one of this plan's errands (a Monk fetching a relic): no spell interrupts it. */
+  errand(_u: Unit) {
+    return false;
+  }
+
   /** Units this plan runs itself; the army leaves them alone. */
   owns(_u: Unit) {
     return false;
@@ -160,23 +165,28 @@ export class Plan {
     const g = this.g,
       p = this.p;
     for (const c of p.units) {
-      if (c.dead || c.hidden || c.order.type === 'cast') continue;
-      if (c.key === 'cavalry' && c.maxMana) {
-        if (RIDER_SPELL[p.faction] === 'heal' && c.mana >= 40) {
-          const hurt = p.units.find((u) => !u.dead && !u.hidden && u.domain === 'land' && u.hp < u.maxHp * 0.6 && dhypot(u.pos.x - c.pos.x, u.pos.z - c.pos.z) < 12);
-          if (hurt) c.command({ type: 'cast', spell: 'heal', target: hurt });
-        } else if (RIDER_SPELL[p.faction] === 'runes' && c.mana >= 75) {
-          const foe = g.findTarget(c, 7 * TILE, false, true);
-          if (foe instanceof Unit) c.command({ type: 'cast', spell: 'runes', x: foe.pos.x, z: foe.pos.z });
+      if (c.dead || c.hidden || !c.maxMana || c.order.type === 'cast' || this.errand(c)) continue;
+      // only what this unit knows, researched and paid for (a Monk is no hexer, whatever its people's list says)
+      const spells = c.spellList();
+      const can = (k: SpellKey) => spells.includes(k) && (!SPELLS[k].requires || p.has(SPELLS[k].requires!)) && c.mana >= g.manaCost(SPELLS[k].mana);
+      if (can('heal')) {
+        const hurt = p.units.find((u) => !u.dead && !u.hidden && u !== c && u.domain === 'land' && u.hp < u.maxHp * 0.6 && dhypot(u.pos.x - c.pos.x, u.pos.z - c.pos.z) < 12);
+        if (hurt) {
+          c.command({ type: 'cast', spell: 'heal', target: hurt });
+          continue;
         }
-        continue;
       }
-      if (c.key !== 'caster' || c.mana < 100) continue;
       const foe = g.findTarget(c, 8 * TILE, true, true);
       if (!foe) continue;
-      if (FACTION_SPELLS[p.faction][0] === 'fireball') c.command({ type: 'cast', spell: p.researched.has('spell2') && c.mana >= 125 ? 'blizzard' : 'fireball', x: foe.pos.x, z: foe.pos.z });
-      // the Tuskborn's hexers borrow the dead back where the fighting is
-      else c.command({ type: 'cast', spell: p.researched.has('spell3') && c.mana >= 150 ? 'plague' : 'kesksloan', x: foe.pos.x, z: foe.pos.z });
+      if (can('runes') && foe instanceof Unit && dhypot(foe.pos.x - c.pos.x, foe.pos.z - c.pos.z) < 7 * TILE) c.command({ type: 'cast', spell: 'runes', x: foe.pos.x, z: foe.pos.z });
+      // the Tuskborn's hexers send the flies, else borrow the dead back where the fighting is
+      else if (can('plague')) c.command({ type: 'cast', spell: 'plague', x: foe.pos.x, z: foe.pos.z });
+      else if (can('kesksloan')) c.command({ type: 'cast', spell: 'kesksloan', x: foe.pos.x, z: foe.pos.z });
+      else if (can('blizzard')) c.command({ type: 'cast', spell: 'blizzard', x: foe.pos.x, z: foe.pos.z });
+      else if (can('fireball')) c.command({ type: 'cast', spell: 'fireball', x: foe.pos.x, z: foe.pos.z });
+      // a Monk turns a dear foe into a sheep (champions and the summoned don't count)
+      else if (can('polymorph') && foe instanceof Unit && !foe.def.hero && unitDef(foe.faction, foe.key).cost.gold >= 500) c.command({ type: 'cast', spell: 'polymorph', target: foe });
     }
   }
+
 }
