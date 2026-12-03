@@ -66,6 +66,8 @@ export class Rime {
   /** Per tile: how many sources cover it, and whose rime it is (team + 1; 0 for none). */
   readonly cover = new Uint16Array(N * N);
   readonly owner = new Uint8Array(N * N);
+  /** Per tile and side: how many of that side's sources cover it (where two sides' rime overlaps, the tile passes to the other when its owner's leaves). */
+  private bySide: Uint16Array;
   /** Tiles of rime each side holds (kept at the front as tiles freeze and thaw). */
   readonly tiles: number[];
   /** Bumped whenever a tile freezes or thaws (the overlay redraws from `owner`). */
@@ -75,6 +77,7 @@ export class Rime {
   private sources: Source[] = [];
   /** Tiles a walker left behind, thawing in order (the delay is constant, so the queue stays sorted). */
   private trailTile: number[] = [];
+  private trailTeam: Team[] = [];
   private trailAt: number[] = [];
   private trailHead = 0;
   readonly clouds: Cloud[] = [];
@@ -93,6 +96,7 @@ export class Rime {
     this.active = game.players.some((p) => p.faction === 'rime');
     this.favour = game.players.map(() => 0);
     this.tiles = game.players.map(() => 0);
+    this.bySide = new Uint16Array(this.active ? N * N * game.players.length : 0);
   }
 
   // ---------------------------------------------------------------------------
@@ -107,6 +111,7 @@ export class Rime {
   }
 
   private inc(i: number, team: Team) {
+    this.bySide[i * this.tiles.length + team]++;
     if (this.cover[i]++ === 0) {
       this.owner[i] = team + 1;
       this.tiles[team]++;
@@ -114,13 +119,24 @@ export class Rime {
       this.acc = Math.imul(this.acc ^ (i * 2 + 1), 0x01000193);
     }
   }
-  private dec(i: number) {
-    if (this.cover[i] === 0) return;
+  private dec(i: number, team: Team) {
+    const T = this.tiles.length;
+    if (this.bySide[i * T + team] === 0) return;
+    this.bySide[i * T + team]--;
     if (--this.cover[i] === 0) {
       this.tiles[this.owner[i] - 1]--;
       this.owner[i] = 0;
       this.version++;
       this.acc = Math.imul(this.acc ^ (i * 2), 0x01000193);
+    } else if (this.owner[i] === team + 1 && this.bySide[i * T + team] === 0) {
+      // its owner's rime has gone from under it: the tile is the other side's that still covers it (the lowest, for determinism)
+      let t = 0;
+      while (this.bySide[i * T + t] === 0) t++;
+      this.tiles[team]--;
+      this.tiles[t]++;
+      this.owner[i] = t + 1;
+      this.version++;
+      this.acc = Math.imul(this.acc ^ (i * 2 + t), 0x01000193);
     }
   }
 
@@ -148,7 +164,7 @@ export class Rime {
     this.ring(s, s.r, (i) => this.inc(i, s.team));
   }
   private shrink(s: Source) {
-    this.ring(s, s.r, (i) => this.dec(i));
+    this.ring(s, s.r, (i) => this.dec(i, s.team));
     s.r--;
   }
   /** A walker's whole disc, laid down or left to thaw. */
@@ -158,6 +174,7 @@ export class Rime {
         if (on) this.inc(i, s.team);
         else {
           this.trailTile.push(i);
+          this.trailTeam.push(s.team);
           this.trailAt.push(this.game.time + RIME.trail);
         }
       });
@@ -212,9 +229,13 @@ export class Rime {
       else if (melt && s.r > RIME.stormFloor) this.shrink(s);
       else if (grow && !storm && s.r < this.reachOf(b)) this.grow(s);
     }
-    while (this.trailHead < this.trailAt.length && this.trailAt[this.trailHead] <= g.time) this.dec(this.trailTile[this.trailHead++]);
+    while (this.trailHead < this.trailAt.length && this.trailAt[this.trailHead] <= g.time) {
+      this.dec(this.trailTile[this.trailHead], this.trailTeam[this.trailHead]);
+      this.trailHead++;
+    }
     if (this.trailHead > 4096) {
       this.trailTile.splice(0, this.trailHead);
+      this.trailTeam.splice(0, this.trailHead);
       this.trailAt.splice(0, this.trailHead);
       this.trailHead = 0;
     }
