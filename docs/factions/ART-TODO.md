@@ -7,15 +7,16 @@ The user's order (2026-12-02): every people's mechanics and units first, with pl
 Drawn in the art pass (2026-12-02), to ART-BIBLE §1 with `src/pixel/rimeKit.ts`; captures in [docs/art/production/rimeswarm/buildings/](../art/production/rimeswarm/buildings/):
 - every building, grown rather than built (`src/pixel/hero/rime.ts`): the Hatchmaw, Lairmaw and Hivemaw (a wide flat ring of plated lobes round a violet throat; a back lobe and second ring of horns; then a spire of horns and a second, smaller maw), the Spawning Floe, Hydrolisk Den, Devolution Chamber, Lurcher Den, Defroster Mound, Mute Spire, Maw Pit, Shrunken Colony, the Frost Pit (full, thin and spent), the Ice Wall (every link) and the Rime Tumour (its own 1-tile growth). The Rimebound Cairn is gone;
 - their stages: a swarm site (a crust patch with an egg mass and chitin nubs) and the half-grown frame (the mass cut off on raw sinew and ice shards);
-- their hurt (`src/pixel/rimeWounds.ts`, hooked from `sprites.ts`): cracked plates weeping ichor and violet, then torn sinew and bites out of the crown. A hurt swarm building bleeds and steams rather than burning, and throws no firelight or lamplight pools (`Looks.ts`, `Sky.ts`);
+- their hurt (`src/pixel/rimeWounds.ts`, hooked from `sprites.ts`): cracked plates weeping ichor and violet, then torn sinew and bites out of the crown. A hurt swarm building bleeds and steams rather than burning, and throws no firelight (`Looks.ts`, `Sky.ts`);
 - the crawling Shrunken Colony (`camp`): `src/pixel/rimeColony.ts`, a plated bulb on six crab-splayed ice claws. Pulling up it heaves, tearing earth and rime, and shrinks to its half-grown frame before the crawler stands; rooting it grows on from that frame (`src/render/rimeLook.ts`, from the public `packAt` and `settingUp`; [colony-crawl.png](../art/production/rimeswarm/units/polish/colony-crawl.png));
 - larvae (banded grubs) on the Maw's throat lip, and the cocoon (a plated shell with a violet heart): `src/fx/Brood.ts`, three instanced draws;
 - the frost crust (`src/render/RimeOverlay.ts`) reads on the Winterfold's snow now: greyer, with dark veins and a darker ragged rim;
 - polish (2026-12-02, [docs/art/production/rimeswarm/buildings/polish/](../art/production/rimeswarm/buildings/polish/)): a dying swarm building comes apart in ichor, ice and plate with a cold steam, no fireball or firelight, and leaves its own remains (`src/pixel/rimeRemains.ts`: a husk of fallen plates round a frozen violet pool, the throat a dark hole, ice shards standing out of it); the Mute Spire's rings five bold bands instead of stripes; the Spawning Floe's pool a dark wet rim, a sky sheen and the light welling under it; the Ice Wall a bright crest over a face in shadow.
 
 Still wanting, from those:
-- Drains going in and out of the Frost Pit; the Ice Wall weeping in a storm;
-- the light map has no colour, so a Maw's throat lights nothing at night: the swarm reads by its own glow only.
+- Drains going in and out of the Frost Pit; the Ice Wall weeping in a storm.
+
+At night the swarm throws the Mouth's violet (rimeKit RIME_LIGHT in lighting.ts NIGHT_LIGHT): its throats' glows light the ground in their own colour, a faint pool round each building, and every beast carries violet rather than torchlight ([night-light-before-after.png](../art/production/rimeswarm/units/polish/night-light-before-after.png)).
 
 Every unit drawn in the art pass (2026-12-02), hatched beasts all, in `src/pixel/rimeUnits.ts` with the kit: three drawn views (the side mirrored), walk, attack and die (a flash, a slump, then broken in a pool of ichor; flyers crash), captures in [docs/art/production/rimeswarm/units/](../art/production/rimeswarm/units/) (contact sheets per unit, the proportions line-up, battles on the Vale, the Winterfold and at night):
 - **Drain** (`worker`): a plated dome on short legs, head under its lip, two ice sickles chipping; a sitting pose for the Frost Pit;

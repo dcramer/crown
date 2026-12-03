@@ -17,6 +17,7 @@ import { WILD_HERO } from './hero/wild';
 import { MOONGLOW } from './elms/kit';
 import { LEY_GLOW, LEY_LIGHT } from './councilKit';
 import { RIME_HERO } from './hero/rime';
+import { RIME_LIGHT } from './rimeKit';
 import { COIN_HERO } from './hero/coin';
 import { farmSprite } from './hero/farms';
 import { empireArt } from './hero/empire';
@@ -46,9 +47,9 @@ export const TORCH = 0xffcc8c;
  * A people's own night light, thrown round its buildings and carried by its soldiers (render/Sky.ts); the rest carry
  * torchlight. Any people may add one: the light map holds a colour, at no cost per light.
  */
-export const NIGHT_LIGHT: Partial<Record<Make, number>> = { well: LEY_LIGHT };
+export const NIGHT_LIGHT: Partial<Record<Make, number>> = { well: LEY_LIGHT, rime: RIME_LIGHT };
 /** Peoples whose magic throws its own colour on the ground at night, not torchlight. */
-const TINTED = new Set<Faction>(['well', 'wild']);
+const TINTED = new Set<Faction>(['well', 'wild', 'rime']);
 
 /** The colour a glow throws: its mean, scaled to full strength and pushed away from grey, so pale glass still tints. */
 function lightOf(r: number, g: number, b: number): number {
