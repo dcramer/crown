@@ -1617,6 +1617,113 @@ const JOURNEYS = {
     await j.step('group tab clicked', { back });
     j.expect(back.length === 1 && back[0] === 'hall', `the group's tab selects the group (${back})`);
   },
+  async 'opening-crew'(j) {
+    // the opening's dead end: every worker sent into the works, the hall waits on supply, and no worker is outside
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    const crew = () => page.evaluate(() => {
+      const g = window.game, p = g.players[g.localTeam], w = p.buildings.find((b) => b.key === 'mineworks');
+      return { inside: w?.inside, outside: p.units.filter((u) => u.isWorker && !u.dead && !u.hidden).length, food: `${p.foodUsed}/${p.foodCap}`, sel: g.selection.map((e) => e.key) };
+    });
+    // the player's path: the idle key, then a right-click on the works, until no one is idle
+    for (let i = 0; i < 4; i++) {
+      const idle = await page.evaluate(() => window.game.hud.input.idleWorkers().length);
+      if (!idle) break;
+      await page.keyboard.press('Period');
+      await frames(page, 6);
+      await page.evaluate(() => {
+        const g = window.game, w = g.players[g.localTeam].buildings.find((b) => b.key === 'mineworks');
+        g.rig.jumpTo(w.cx, w.cz + 4);
+      });
+      await frames(page, 6);
+      const pt = await page.evaluate(() => {
+        const g = window.game, w = g.players[g.localTeam].buildings.find((b) => b.key === 'mineworks');
+        const s = window.input.toScreen({ x: w.cx, y: w.baseY + 1, z: w.cz });
+        return { x: Math.round(s.x), y: Math.round(s.y) };
+      });
+      await page.mouse.click(pt.x, pt.y, { button: 'right' });
+      await frames(page, 6);
+    }
+    for (let i = 0; i < 60 && (await crew()).outside > 0; i++) await page.waitForTimeout(500);
+    const allIn = await crew();
+    await j.step('every worker in the works', allIn);
+    j.expect(allIn.outside === 0 && allIn.inside >= 4, `no worker is outside (${JSON.stringify(allIn)})`);
+    // the hall: Train waits on supply, and its queue names the remedy
+    await page.mouse.move(800, 400);
+    await page.keyboard.press('h');
+    await frames(page, 6);
+    await page.locator('.card .cmd[data-cmd^="Train"]').first().click();
+    await frames(page, 20);
+    const label = await page.evaluate(() => document.querySelector('.sel-side small')?.textContent ?? '');
+    await j.step('Train at the supply cap', { label });
+    j.expect(/build a House/i.test(label), `the stalled queue says what to build (${label})`);
+    // nothing selected (a click on open ground: Esc would cancel the order), the card offers Build;
+    // B calls a worker out of the works and opens its build card
+    await page.evaluate(() => {
+      const g = window.game, h = g.players[g.localTeam].buildings.find((b) => b.key === 'hall');
+      g.rig.jumpTo(h.cx - 14, h.cz + 10);
+    });
+    await frames(page, 6);
+    await page.mouse.click(960, 450);
+    await frames(page, 10);
+    j.expect((await crew()).sel.length === 0, 'a click on open ground leaves nothing selected');
+    const card = await page.evaluate(() => [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd));
+    j.expect(card.includes('Build Basic Structure'), `with nothing selected the card offers Build Basic Structure (${card})`);
+    await j.step('nothing selected: the card', { card });
+    await page.keyboard.press('b');
+    await frames(page, 12);
+    const out = await crew();
+    const build = await page.evaluate(() => [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd));
+    await j.step('B: a worker called out, its build card open', { ...out, build });
+    j.expect(out.outside === 1 && out.sel.length === 1 && out.sel[0] === 'worker', `B called one worker out and selected it (${JSON.stringify(out)})`);
+    j.expect(build.some((t) => /^Build House/.test(t)), `the build card is open with the House (${build})`);
+  },
+  async 'notice-stack'(j) {
+    // at most three notices over the field, no holes as they run out, and the docked tip off the field's middle
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    const stack = () => page.evaluate(() => {
+      const els = [...document.querySelectorAll('.messages .msg')];
+      const rects = els.map((e) => e.getBoundingClientRect());
+      const gaps = rects.slice(1).map((r, i) => Math.round(r.top - rects[i].bottom));
+      const tip = document.querySelector('.shell-modal.tut-dock .panel');
+      const t = tip?.offsetParent ? tip.getBoundingClientRect() : null;
+      return { texts: els.map((e) => e.textContent), faded: els.filter((e) => e.classList.contains('fade')).length, gaps, tip: t && { left: Math.round(t.left), top: Math.round(t.top), right: Math.round(t.right), bottom: Math.round(t.bottom) }, vw: innerWidth, vh: innerHeight };
+    });
+    // scaffolding: five notices at once, the second and fourth short-lived (an info line lasts 2.2 s, a warning 5)
+    await page.evaluate(() => {
+      const h = window.game.hud;
+      h.message('A pedlar rolls in', 'warn');
+      h.message('Night falls', 'info');
+      h.message('A ley storm gathers', 'warn');
+      h.message('The storm breaks', 'info');
+      h.message('Our stake is down', 'bad');
+    });
+    await frames(page, 6);
+    const five = await stack();
+    await j.step('five notices raised at once (scaffolding)', five);
+    j.expect(five.texts.length === 3, `three notices at most (${five.texts.length}: ${five.texts})`);
+    j.expect(five.texts.at(-1) === 'Our stake is down', 'the newest is kept, at the foot');
+    // the info line in the middle runs out first (2.2 s of frames, slow under software GL): the stack closes up behind it
+    for (let i = 0; i < 60 && (await stack()).texts.includes('The storm breaks'); i++) await page.waitForTimeout(500);
+    await page.waitForTimeout(400);
+    const later = await stack();
+    await j.step('the short notice spent', later);
+    j.expect(later.texts.length === 2 && !later.texts.includes('The storm breaks'), `the spent notice is gone (${later.texts})`);
+    j.expect(later.gaps.every((g) => g < 12), `no hole in the stack (${later.gaps})`);
+    // the supply tip (H, then Train at the opening's full supply): docked at the bottom left, clear of the field's middle
+    await page.mouse.move(800, 400);
+    await page.keyboard.press('h');
+    await frames(page, 6);
+    await page.locator('.card .cmd[data-cmd^="Train"]').first().click();
+    for (let i = 0; i < 40 && !(await stack()).tip; i++) await page.waitForTimeout(500);
+    const t = (await stack());
+    await j.step('the docked tip', t);
+    if (!t.tip) j.expect(false, 'a tip showed in the opening');
+    else {
+      j.expect(t.tip.right < t.vw / 3 && t.tip.top > t.vh / 2, `the tip sits in the bottom left (${JSON.stringify(t.tip)})`);
+    }
+  },
   async 'selection-grid'(j) {
     // SC2's wireframes: a box-selected mix, its chips by kind, Tab moves the card on, Ctrl, Shift and
     // Ctrl+Shift clicks on a chip, and a caster's spell sweeping while its aether gathers
@@ -2080,8 +2187,8 @@ const JOURNEYS = {
     j.expect(amove.includes(2), `a red ring marks an attack-move (${amove})`);
   },
   async 'war-table'(j) {
-    // the war table: the wheel rolled out past the widest view opens it; its parchment shows the lie of the land
-    // even unexplored; a wheel back in over unknown ground returns to where the camera was, over known ground it
+    // the war table: the wheel rolled out past the widest view opens it; unexplored land on it, and on the minimap,
+    // reads as unexplored (blank vellum, near black), as on the field; a wheel back in over unknown ground returns to where the camera was, over known ground it
     // descends there; either way, and on Esc, at the zoom the player held before wheeling out (the battle's
     // default, 3x at 1600x900 and 4x at 1920x1080), not at 1x
     const { page } = j;
@@ -2099,22 +2206,44 @@ const JOURNEYS = {
     };
     const at = await cam(page);
     j.expect(at.scale === zoom0, `the battle opens at its default zoom (${at.scale}, want ${zoom0} at ${w}x${h})`);
+    // the minimap: home bright, a block far from home (unexplored) near black, as the field shows it
+    for (let i = 0; i < 40 && !(await page.evaluate(() => window.game.view?.terrain.painted >= 1)); i++) await page.waitForTimeout(500);
+    await page.waitForTimeout(2500);
+    const mini = await page.evaluate(() => {
+      const c = document.querySelector('canvas.minimap');
+      const g = window.game, seat = g.players[g.localTeam].buildings.find((b) => b.def.seat);
+      const lum = (fx, fz) => {
+        const n = Math.max(4, Math.round(c.width * 0.08));
+        const d = c.getContext('2d').getImageData(Math.round(c.width * fx - n / 2), Math.round(c.height * fz - n / 2), n, n).data;
+        let s = 0;
+        for (let i = 0; i < d.length; i += 4) s += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+        return Math.round(s / (d.length / 4));
+      };
+      const hx = seat.cx / 512, hz = seat.cz / 512, fx = hx < 0.5 ? 0.82 : 0.18, fz = hz < 0.5 ? 0.82 : 0.18;
+      return { home: lum(hx, hz + 0.04), far: lum(fx, fz), farExplored: g.fog.isExplored(fx * 512, fz * 512) };
+    });
+    await j.step('the minimap: home and unexplored ground', mini);
+    j.expect(!mini.farExplored && mini.far < 30, `unexplored ground on the minimap is near black (${mini.far})`);
+    j.expect(mini.home > mini.far * 2, `home is plain beside it (${mini.home} against ${mini.far})`);
     await wheelOut();
     await frames(page, 6);
-    // a block of the sheet far from home: blank vellum was one flat colour
+    // a block of the sheet far from home is blank vellum: next to no contrast, against the inked land at home
     const sheet = await page.evaluate(() => {
       const c = document.querySelector('canvas.war-table');
       const g = window.game, seat = g.players[g.localTeam].buildings.find((b) => b.def.seat);
       const s = Math.min((c.width - 40) / 256, (c.height - 40) / 256), ox = (c.width - s * 256) / 2, oy = (c.height - s * 256) / 2;
+      const spread = (fx, fz) => {
+        const d = c.getContext('2d').getImageData(Math.round(ox + s * 256 * fx), Math.round(oy + s * 256 * fz), Math.round(s * 24), Math.round(s * 24)).data;
+        let a = 0, b = 0, n = d.length / 4;
+        for (let i = 0; i < d.length; i += 4) { const l = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; a += l; b += l * l; }
+        return Math.round(Math.sqrt(Math.max(0, b / n - (a / n) ** 2)) * 10) / 10;
+      };
       const fx = seat.cx < 256 ? 0.7 : 0.1, fz = seat.cz < 256 ? 0.7 : 0.1;
-      const d = c.getContext('2d').getImageData(Math.round(ox + s * 256 * fx), Math.round(oy + s * 256 * fz), Math.round(s * 64), Math.round(s * 64)).data;
-      const tones = new Set();
-      for (let i = 0; i < d.length; i += 4) tones.add((d[i] >> 3) * 1024 + (d[i + 1] >> 3) * 32 + (d[i + 2] >> 3));
-      return { tones: tones.size, far: { x: ox + s * 256 * (fx + 0.12), y: oy + s * 256 * (fz + 0.12) }, explored: g.fog.isExplored(256 * 2 * (fx + 0.12), 256 * 2 * (fz + 0.12)) };
+      return { blank: spread(fx, fz), home: spread(seat.cx / 512 - 0.05, seat.cz / 512 - 0.05), far: { x: ox + s * 256 * (fx + 0.12), y: oy + s * 256 * (fz + 0.12) }, explored: g.fog.isExplored(256 * 2 * (fx + 0.12), 256 * 2 * (fz + 0.12)) };
     });
-    await j.step('zoomed out past the widest view: the war table', { from: at, scale: (await cam(page)).scale, tones: sheet.tones });
+    await j.step('zoomed out past the widest view: the war table', { from: at, scale: (await cam(page)).scale, contrast: { blank: sheet.blank, home: sheet.home } });
     j.expect(await open(), 'rolling the wheel out past the widest view opens the war table');
-    j.expect(sheet.tones > 12, `unexplored land shows its rivers, woods and hills faintly (${sheet.tones} tones in a block far from home)`);
+    j.expect(sheet.blank * 3 < sheet.home, `unexplored land is blank vellum: its contrast ${sheet.blank} against ${sheet.home} at home`);
     j.expect(!sheet.explored, 'the block sampled is unexplored');
     await page.mouse.move(sheet.far.x, sheet.far.y);
     await page.mouse.wheel(0, -120);
