@@ -59,7 +59,7 @@ export function unitBust(f: Faction, key: UnitKey, team: number): Pix[] | null {
   if (spec) {
     const paint = (p: Pix) => (side ? toTeamHue(teamed(p, 0), team) : teamed(p, team));
     out = [0, 1].map((i) => paint(bust(figure(spec, 'down', 'walk', i))));
-  } else if (key === 'air' || engine) {
+  } else if ((key === 'air' && f !== 'rime') || engine) {
     // the head-on row's first two walk frames (a wingbeat, a wheel turn), already in team colours
     const row = (t: number) => (engine ? siegeFrames(engine, t) : flyerFrames(f, t)).frames[0];
     out = [1, 2].map((i) => (side ? toTeamHue(row(0)[i], team) : row(team)[i]));

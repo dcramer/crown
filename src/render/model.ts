@@ -15,6 +15,8 @@ export interface Model {
   flash?: () => void;
   /** Local selection, for posture only (unit models). */
   setSelected?: (on: boolean) => void;
+  /** A form the sprite shows beyond its Anim: 'burrow' (dug in), 'seer' (an Oversneer), or '' (unit models). */
+  setForm?: (form: string) => void;
   /** A unit's batched sprite (pixel/unitBatch.ts), drawn in place of meshes under the root. */
   sprite?: UnitSprite;
 }

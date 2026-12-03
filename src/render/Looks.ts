@@ -124,6 +124,7 @@ export class Looks {
     }
     if (u.hidden) return;
     l.ring.position.set(u.pos.x, u.pos.y - 0.15, u.pos.z + 0.01);
+    m.setForm?.(u.burrowed ? 'burrow' : u.seer ? 'seer' : '');
     m.animate(dt, u.anim);
     // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
     // edge, grey-green on grey-green; a light fade keeps the cue and the figure)
