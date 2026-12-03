@@ -13,14 +13,15 @@ import { TEAM_CSS } from '../pixel/palette';
 import { banner, toCanvas } from './heraldry';
 import { sideShort } from './sideName';
 
-const banners = new Map<Faction, string>();
-const bannerUrl = (f: Faction) => banners.get(f) ?? banners.set(f, toCanvas(banner(f)).toDataURL()).get(f)!;
+const banners = new Map<string, string>();
+/** A people's banner in its seat's colour (a red-seated Empire's banner is red, as its name under it is). */
+const bannerUrl = (f: Faction, team: number) => banners.get(f + team) ?? banners.set(f + team, toCanvas(banner(f, team)).toDataURL()).get(f + team)!;
 
 /** The verdict between banners: the winner's people raised on the left, the fallen lowered on the right. */
 export function endHeroHtml(g: Game, verdict: string) {
   const won = g.players.filter((p) => !p.defeated);
   const lost = g.players.filter((p) => p.defeated);
-  const ban = (p: Player, cls: string) => `<figure class="end-ban ${cls}" style="--c:${TEAM_CSS[p.team]}"><img src="${bannerUrl(p.faction)}" alt=""/><figcaption>${sideShort(g, p)}</figcaption></figure>`;
+  const ban = (p: Player, cls: string) => `<figure class="end-ban ${cls}" style="--c:${TEAM_CSS[p.team]}"><img src="${bannerUrl(p.faction, p.team)}" alt=""/><figcaption>${sideShort(g, p)}</figcaption></figure>`;
   return `<div class="end-hero">${won.length && won.length <= 2 ? `<div class="end-bans">${won.map((p) => ban(p, 'raised')).join('')}</div>` : ''}<div class="end-verdict">${verdict}</div>${lost.length && lost.length <= 2 ? `<div class="end-bans">${lost.map((p) => ban(p, 'fallen')).join('')}</div>` : ''}</div>`;
 }
 
