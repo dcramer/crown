@@ -6,6 +6,9 @@
  *
  * The camera keys (WASD and the arrows), the group digits and Esc are fixed. Binding a key that
  * another binding holds swaps the two, so no two bindings ever share a key.
+ *
+ * The Classic preset is WC2's hands: A attacks, S stops, H holds, P patrols, and the camera scrolls on the
+ * arrows and the screen edge alone (WASD are the orders' then).
  */
 
 export const ACTIONS = {
@@ -38,6 +41,8 @@ interface Saved {
   binds: Partial<Record<Binding, string>>;
   /** Command card keys go by slot, not by the first free letter of each command's name. */
   grid: boolean;
+  /** WC2's order keys, and no camera on WASD. */
+  classic: boolean;
 }
 const KEY = 'crown.keys.v1';
 const saved: Saved = load();
@@ -45,11 +50,11 @@ const saved: Saved = load();
 function load(): Saved {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { binds: {}, grid: false, ...(JSON.parse(raw) as Partial<Saved>) };
+    if (raw) return { binds: {}, grid: false, classic: false, ...(JSON.parse(raw) as Partial<Saved>) };
   } catch {
     // private mode or corrupt data: the defaults
   }
-  return { binds: {}, grid: false };
+  return { binds: {}, grid: false, classic: false };
 }
 function save() {
   try {
@@ -68,6 +73,24 @@ export function setGridKeys(on: boolean) {
   saved.grid = on;
   save();
 }
+
+export const classicKeys = () => saved.classic;
+export function setClassicKeys(on: boolean) {
+  saved.classic = on;
+  save();
+}
+
+/** The unit orders' card keys: Crown's own, or Classic's. */
+const ORDERS = {
+  crown: { move: 'M', stop: 'X', attack: 'F', patrol: 'P', stand: 'T' },
+  classic: { move: 'M', stop: 'S', attack: 'A', patrol: 'P', stand: 'H' },
+};
+export type Order = keyof typeof ORDERS.crown;
+export const orderKey = (o: Order) => ORDERS[saved.classic ? 'classic' : 'crown'][o];
+/** The letters the orders hold, which a command's name-letter hotkey skips where it can. */
+export const orderLetters = () => Object.values(ORDERS[saved.classic ? 'classic' : 'crown']).join('');
+/** The letters that pan the camera: WASD, or none under Classic (the arrows and the edge do). */
+export const cameraLetters = () => (saved.classic ? '' : 'WASD');
 
 /** Whether this key press is the binding for `id`. */
 export function pressed(e: KeyboardEvent, id: Action) {
@@ -95,6 +118,7 @@ export function assign(id: Binding, code: string): { ok: false; why: string } | 
 export function resetKeys() {
   saved.binds = {};
   saved.grid = false;
+  saved.classic = false;
   save();
 }
 

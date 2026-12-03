@@ -51,11 +51,11 @@ export class GameRenderer {
   readonly camera = new PixelCamera();
   readonly sunDir = new THREE.Vector3(-0.5, 0.85, 0.28).normalize();
   quality: Quality = 'high';
-  /** Screen pixels per art pixel: ~360 art rows on screen (3x at 1080p, 4x at 1440p), a
-   *  Warcraft II-like field of view rather than a close-up. */
-  // (3x at 1080p again, the user's call after the unit-art bake-off: at 2x a soldier was about 16 screen
-  // pixels per world unit and the types could not be told apart; the player still zooms out with the wheel)
-  scale = Math.max(2, Math.min(4, Math.round(window.innerHeight / 360)));
+  /** Screen pixels per art pixel: ~270 art rows and at least ~480 art columns on screen (4x at 1080p, 3x at
+   *  768p, 5x at 1440p), still about twice Warcraft II's field at 640x480. */
+  // (4x at 1080p, the user's call after the second review: at 3x roles blurred together in a melee; the
+  // width bound keeps phones and narrow windows from zooming in past a usable field; the wheel zooms out)
+  scale = Math.max(2, Math.min(5, Math.round(Math.min(window.innerHeight / 270, window.innerWidth / 480))));
   private rt: THREE.WebGLRenderTarget;
   private blitScene = new THREE.Scene();
   private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -264,16 +264,19 @@ export class GameRenderer {
           // (tagged paint holds whole through dusk, as through the night and the storm)
           c = mix(c, duskC, dusk * 0.55 * (1.0 - 0.4 * unit) * (1.0 - clamp(glow + max(team * 0.5, paint), 0.0, 1.0)));
           // a ley storm: a bruised violet cast, and the flash of its lightning
-          // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold whole, and units
-          // take the cast lighter, as they do the night's: at half the team colour a melee went one violet mass)
+          // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold whole)
+          // The living keep their own value and colour under only a breath of the cast, so the land darkens and
+          // bruises round fighters who stand out of it: graded at half, every man went the land's grey-violet and
+          // an open-field fight read as one flat mass.
           float sl = dot(c, vec3(0.299, 0.587, 0.114));
           vec3 stormC = mix(vec3(sl), c, 0.5) * vec3(0.7, 0.58, 0.96);
           stormC = mix(stormC, c, clamp(glow + team, 0.0, 1.0));
-          c = mix(c, stormC, min(uStorm, 1.0) * 0.9 * (1.0 - 0.45 * unit));
+          stormC = mix(stormC, c * vec3(0.96, 0.94, 1.02), unit);
+          c = mix(c, stormC, min(uStorm, 1.0) * 0.9);
           // the flash lifts what is lit and leaves the darks: a flat violet added over the screen washed every
-          // outline and team colour to the same lavender
+          // outline and team colour to the same lavender (and the living are lit in their own colour)
           float flash = max(uStorm - 1.0, 0.0);
-          c += (c * vec3(0.8, 0.7, 1.1) + vec3(0.05, 0.04, 0.09)) * flash;
+          c += mix(c * vec3(0.8, 0.7, 1.1) + vec3(0.05, 0.04, 0.09), c * 0.7, unit) * flash;
           // vignette
           vec2 dv = (vUv - 0.5) * vec2(1.0, 1.2);
           c *= 1.0 - uVig * smoothstep(0.32, 0.8, length(dv));

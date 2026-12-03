@@ -360,7 +360,10 @@ export class Companies {
         return this.nell.cast(caster, spell, target);
       case 'doublepay':
         this.doublePay.set(team, { until: g.time + this.nell.doublePayFor(team), captain: caster });
-        if (g.isVisible(caster)) g.fx.floatText(caster.pos.clone().setY(caster.pos.y + 2), 'Double pay!', '#ffd36a');
+        if (g.isVisible(caster)) {
+          g.fx.floatText(caster.pos.clone().setY(caster.pos.y + 2), 'Double pay!', '#ffd36a');
+          g.fx.captainCalls('doublepay', caster.id, caster.pos, this.nell.doublePayFor(team));
+        }
         return true;
       default:
         return true;

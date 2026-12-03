@@ -4,10 +4,11 @@
  *
  * Each role keeps one oversized signature, so a crowd sorts itself at 1× the way WC2's footman, archer and mage do:
  * - The Sentinel: a team hood peaked and tined, and a long bow held out before her, a wide D clear of the body.
- * - The Druid of the Clause: a broad mantle of leaves (the widest shoulders of the three) and a staff crowned with a
- *   hand of bone claws over his head; a team cloak and a team apron at the belt.
- * - The Druid of the Talion: a fan of feathers raised over the cowl, a team robe flaring to the shins, and a tall
- *   crook with a bead of moonlight in its hook.
+ * - The Druid of the Clause: a bear in a leaf hood, the broadest of the three by a head-width, a mantle of leaves and
+ *   a staff crowned with a hand of bone claws over his head; a team cloak and a team apron at the belt.
+ * - The Druid of the Talion: a sunburst of feathers round the cowl, a team robe belling wide at the ground (an A where
+ *   the Sentinel is a post and the Clause a wedge), and a tall crook with a bead of moonlight in its hook.
+ * - The Green Warden, a size up: the tallest on foot, antlered, her staff over her antlers.
  *
  * Values sit low (the night grade multiplies, it never lifts): the palest things are small accents, a face, a claw's
  * tips, a bead of moonlight.
@@ -51,6 +52,8 @@ interface Folk {
   mantle?: Ramp;
   /** A robe to the shins over the legs. */
   robe?: Ramp;
+  /** How far the robe's hem bells out past the usual, each side: the caster's A, wide at the ground. */
+  flare?: number;
   /** A team apron hanging from the belt to the knees. */
   apron?: boolean;
   weapon: Weapon;
@@ -112,7 +115,8 @@ function paint(f: Folk, a: Ask): Pix {
     part(p, (l) => {
       if (f.robe) {
         // flared to the shins and stirring with the stride: the caster's A
-        slab(l, [[X(-2), Y(hip + 1)], [X(2), Y(hip + 1)], [X(3.4 + stride * 0.6), Y(0.6)], [X(-3.4 + stride * 0.3), Y(0.6)]], f.robe, 0.62, 0.35);
+        const fl = f.flare ?? 0;
+        slab(l, [[X(-2), Y(hip + 1)], [X(2), Y(hip + 1)], [X(3.4 + fl + stride * 0.6), Y(0.6)], [X(-3.4 - fl + stride * 0.3), Y(0.6)]], f.robe, 0.62, 0.35);
         l.line(R(X(0.4)), R(Y(hip)), R(X(1 + stride * 0.6)), R(Y(1)), f.robe[1]);
         l.rect(R(X(1 + stride * 1.6)), R(Y(0.6)), 2, 1, BREECH[1]);
         if (f.robe !== TEAM) slab(l, [[X(0.6), Y(sh)], [X(2.2), Y(sh)], [X(2.6 + stride * 0.5), Y(1)], [X(1 + stride * 0.5), Y(1)]], TEAM, 0.64, 0.3);
@@ -148,7 +152,8 @@ function paint(f: Folk, a: Ask): Pix {
     });
   part(p, (l) => {
     if (f.robe) {
-      slab(l, [[X(-B), Y(hip + 1)], [X(B), Y(hip + 1)], [X(B + 2), Y(0.6)], [X(-B - 2), Y(0.6)]], f.robe, 0.6, 0.35);
+      const fl = f.flare ?? 0;
+      slab(l, [[X(-B), Y(hip + 1)], [X(B), Y(hip + 1)], [X(B + 2 + fl), Y(0.6)], [X(-B - 2 - fl), Y(0.6)]], f.robe, 0.6, 0.35);
       l.line(R(X(0) - 0.5), R(Y(hip)), R(X(0) - 0.5), R(Y(1)), f.robe[1]);
       // a robe of leaves shows no cloak head-on: a broad team stole hangs down its front instead
       if (f.robe !== TEAM && !back) slab(l, [[X(-1.6) - 0.5, Y(sh)], [X(1.6) - 0.5, Y(sh)], [X(1.4) - 0.5, Y(1)], [X(-1.4) - 0.5, Y(1)]], TEAM, 0.64, 0.3);
@@ -217,7 +222,9 @@ function head(p: Pix, f: Folk, cx: number, cy: number, view: 'side' | 'down' | '
       // a fan of long feathers raised over the cowl, raked back in profile: the caster's crown at any distance
       // (barred dark and pale, tipped pale: in the cowl's own brown they were lost against it)
       // (a war-bonnet's spread, wide over the cowl: a small fan left her a stick with a crook, the Clause's twin)
-      const fan = view === 'side' ? [[-0.25, 6], [-0.65, 6], [-1.05, 5], [-1.45, 5], [-1.85, 4]] : [[-1.4, 4], [-0.9, 5], [-0.45, 6], [0, 6], [0.45, 6], [0.9, 5], [1.4, 4]];
+      // (spread past the shoulders head-on, a sunburst round the cowl: at half that it was a tuft, and she stood on the
+      // Sentinel's outline)
+      const fan = view === 'side' ? [[0.15, 6], [-0.25, 7], [-0.65, 7], [-1.05, 6], [-1.45, 6], [-1.85, 5]] : [[-1.85, 5], [-1.4, 6], [-0.9, 7], [-0.45, 7], [0, 7], [0.45, 7], [0.9, 7], [1.4, 6], [1.85, 5]];
       for (const [ang, len] of fan) {
         const ux = Math.sin(ang),
           uy = -Math.cos(ang);
@@ -341,7 +348,7 @@ function staffSide(p: Pix, f: Folk, a: Ask, st: number, sh: number, X: Map1, Y: 
     // (the claw carried out before him and leaning, its paw clear of his face; the crook upright at her side)
     // (taller than the bearer by a head: the staff and what crowns it are the caster's and the brawler's mark)
     // (the claw's butt short: run to the ground it crossed out his team apron)
-    const up = swing ? 9.4 : 10.6,
+    const up = swing ? 9.4 : 10.6 * (f.tall ?? 1),
       len = up + (swing ? 3 : 5.8);
     const tx = pose.hx + Math.cos(pose.ang) * up,
       ty = pose.hy - Math.sin(pose.ang) * up;
@@ -457,7 +464,8 @@ function weaponFB(p: Pix, f: Folk, a: Ask, st: number, sh: number, X: Map1, Y: M
     const hx = sd * (B + (f.weapon === 'claw' ? 2.2 : 1.8)),
       hy = sh - 3 + raise;
     const bx = R(X(hx)) - nudge;
-    const up = f.weapon === 'claw' ? 7.8 - Math.max(0, raise - 1) : 10.6;
+    // (a champion's staff stands a size up with her, over her antlers)
+    const up = f.weapon === 'claw' ? 7.8 - Math.max(0, raise - 1) : 10.6 * (f.tall ?? 1);
     // the claw leans out from the body, the crook stands upright
     const lean = f.weapon === 'claw' ? sd * 0.2 : st === 1 ? -sd * 0.35 : st === 2 ? -sd * 0.55 : 0;
     const tx = R(bx + lean * up),
@@ -480,14 +488,15 @@ function weaponFB(p: Pix, f: Folk, a: Ask, st: number, sh: number, X: Map1, Y: M
 // a robe in it, a night battle showed grey figures with a sliver of colour at their feet, and they read as the dead,
 // not the Elms (round 6)
 const SENTINEL: Folk = { hood: TEAM, crest: 'peak', body: GLOAM, tunic: TEAM, weapon: 'bow', broad: 2.4, tines: true };
-const CLAUSE: Folk = { hood: LEAF, crest: 'leaf', body: ELDER, tunic: TEAM, mantle: LEAF, apron: true, weapon: 'claw', broad: 3.6 };
-const TALION: Folk = { hood: COWL, crest: 'feather', body: GLOAM, tunic: TEAM, mantle: FEATHER, robe: TEAM, weapon: 'crook', broad: 2.4 };
+const CLAUSE: Folk = { hood: LEAF, crest: 'leaf', body: ELDER, tunic: TEAM, mantle: LEAF, apron: true, weapon: 'claw', broad: 4.4 };
+const TALION: Folk = { hood: COWL, crest: 'feather', body: GLOAM, tunic: TEAM, mantle: FEATHER, robe: TEAM, flare: 2, weapon: 'crook', broad: 2.4 };
 
 /**
  * The Green Warden: a keeper of the grove a size up, antlered, robed in living leaves over a team tunic, bark-skinned,
- * a moonlit staff. (Robed in the night leaves' blue-grey, a teal side's stole sat on it: teamcheck ΔE 18.)
+ * a moonlit staff. (Robed in the night leaves' blue-grey, a teal side's stole sat on it: teamcheck ΔE 18.) Drawn to the top of
+ * her frame: a size up by only 1.3, from behind she was a Druid of the Talion a head taller.
  */
-const WARDEN: Folk = { hood: [0x2a2622, 0x3e3830, 0x564e44, 0x6e6458, 0x887c6c], crest: 'antlers', body: ELDER, tunic: TEAM, mantle: LEAF, robe: LEAF, weapon: 'crook', broad: 2.6, tall: 1.3 };
+const WARDEN: Folk = { hood: [0x2a2622, 0x3e3830, 0x564e44, 0x6e6458, 0x887c6c], crest: 'antlers', body: ELDER, tunic: TEAM, mantle: LEAF, robe: LEAF, weapon: 'crook', broad: 2.6, tall: 1.45 };
 
 const folk = (f: Folk): Painter => ({ w: W, h: f.tall ? TALL_H : H, foot: f.tall ? TALL_FOOT : FOOT0, paint: (a) => paint(f, a), idle: 4 });
 export const sentinel = folk(SENTINEL);

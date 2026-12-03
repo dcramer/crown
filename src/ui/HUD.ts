@@ -48,7 +48,7 @@ const BURROWED = 'hidden from all but detectors, and unable to move or strike. A
 const MAW_CARD: UnitKey[] = ['worker', 'scout', 'hild'];
 import { endHeroHtml, endTabsHtml, keyMomentsHtml, mountEndTabs } from './endGraphs';
 import { onSettings } from '../core/settings';
-import { applyGrid, bound, keyLabel, keyWord, letterTaken, pressed, slotPressed } from './keybinds';
+import { applyGrid, bound, cameraLetters, keyLabel, keyWord, letterTaken, orderKey, orderLetters, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
 import { gnashDesc, gnashSeatCmds } from './gnashCard';
 import { GNASH, yurt } from '../core/Gnash';
@@ -615,13 +615,13 @@ export class HUD {
       return out;
     }
     const fighters = units.filter((u) => u.def.basic + u.def.piercing > 0);
-    out[0] = { icon: glyph('move'), title: 'Move', key: 'M', enabled: true, run: () => this.input.setMode({ kind: 'move' }) };
-    out[1] = { icon: glyph('stop'), title: 'Stop', key: 'X', enabled: true, run: () => g.issue({ k: 'stop', u: all.map((u) => u.id) }) };
+    out[0] = { icon: glyph('move'), title: 'Move', key: orderKey('move'), enabled: true, run: () => this.input.setMode({ kind: 'move' }) };
+    out[1] = { icon: glyph('stop'), title: 'Stop', key: orderKey('stop'), enabled: true, run: () => g.issue({ k: 'stop', u: all.map((u) => u.id) }) };
     if (fighters.length) {
-      out[2] = { icon: glyph('attack'), title: 'Attack', key: 'F', enabled: true, run: () => this.input.setMode({ kind: 'attack' }) };
-      out[3] = { icon: glyph('patrol'), title: 'Patrol', key: 'P', enabled: true, run: () => this.input.setMode({ kind: 'patrol' }) };
+      out[2] = { icon: glyph('attack'), title: 'Attack', key: orderKey('attack'), enabled: true, run: () => this.input.setMode({ kind: 'attack' }) };
+      out[3] = { icon: glyph('patrol'), title: 'Patrol', key: orderKey('patrol'), enabled: true, run: () => this.input.setMode({ kind: 'patrol' }) };
       // like Stop, it reaches every fighter selected, not only the kind the card shows
-      out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: 'T', enabled: true, run: () => g.issue(orderCmd(all.filter((u) => u.def.basic + u.def.piercing > 0), { type: 'standGround' })) };
+      out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: orderKey('stand'), enabled: true, run: () => g.issue(orderCmd(all.filter((u) => u.def.basic + u.def.piercing > 0), { type: 'standGround' })) };
     }
     if (workers.length && workers.length === units.length) {
       out[3] = { icon: glyph('repair'), title: 'Repair', key: 'R', enabled: true, run: () => this.input.setMode({ kind: 'repair' }) };
@@ -1018,7 +1018,7 @@ export class HUD {
     // the type the card follows (Tab cycles it) is lit among the chips
     const active = this.input.activeKey();
     if (showsQueues(g, sel)) return this.renderQueues(sel, active);
-    const key = 'multi' + active + sel.map((e) => `${e.id}:${Math.ceil((e.hp / e.maxHp) * 20)}:${(e as Unit).maxMana ? Math.ceil(((e as Unit).mana / (e as Unit).maxMana) * 10) : ''}${e instanceof Building && e.queue.length ? `q${e.queue[0].key}${Math.floor(e.queue[0].progress * 20)}` : ''}`).join(',');
+    const key = 'multi' + active + sel.map((e) => `${e.id}:${sel.length <= WIDE_CHIPS && e instanceof Unit ? e.order.type + e.orderQueue.length + (e.target?.id ?? '') : ''}${Math.ceil((e.hp / e.maxHp) * 20)}:${(e as Unit).maxMana ? Math.ceil(((e as Unit).mana / (e as Unit).maxMana) * 10) : ''}${e instanceof Building && e.queue.length ? `q${e.queue[0].key}${Math.floor(e.queue[0].progress * 20)}` : ''}`).join(',');
     if (key === this.infoKey) return;
     this.infoKey = key;
     if (sel.length > 12) return this.renderGroups(sel);
@@ -1030,8 +1030,10 @@ export class HUD {
     const chips = sel.slice().sort((a, b) => rank(a) - rank(b) || a.id - b.id);
     // one row of full chips while they fit beside the group well, else two rows of small ones
     const w = this.info.clientWidth;
-    const compact = sel.length * 76 > w - Math.min(540, Math.max(440, w * 0.4)) - 16;
-    this.info.innerHTML = `<div class="multi-wrap"><div class="multi-main">${this.multiHead(sel, active)}<div class="multi${compact ? ' compact' : ''}">${chips
+    const room = w - Math.min(540, Math.max(440, w * 0.4)) - 16;
+    const compact = sel.length * 76 > room;
+    const wide = sel.length <= WIDE_CHIPS && sel.length * 204 <= room;
+    this.info.innerHTML = `<div class="multi-wrap"><div class="multi-main">${this.multiHead(sel, active)}<div class="multi${compact ? ' compact' : wide ? ' wide' : ''}">${chips
       .map((e) => {
         const u = e as Unit;
         const f = e.hp / e.maxHp;
@@ -1040,7 +1042,8 @@ export class HUD {
         const q = e instanceof Building && e.team === g.localTeam ? e.queue[0] : undefined;
         const making = q ? `<img class="chip-q" src="${jobIcon(q, e.faction, e.team as Side)}"/><div class="bar chip-prog"><i style="width:${q.progress * 100}%"></i></div>` : '';
         // a box-drag can catch a building with the units: draw it as one, not as a unit
-        return `<div class="chip${active && u.key === active ? ' active' : ''}${f < 0.34 ? ' low' : f < 0.67 ? ' hurt' : ''}" data-id="${e.id}" title="${e.name} · ${Math.ceil(e.hp)} / ${e.maxHp}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side, compact ? 'sm' : 'lg')}"/>${making}<div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${mana}</div>`;
+        const words = wide ? `<div class="chip-words"><b>${e.name}</b><small>${Math.ceil(e.hp)} / ${e.maxHp}</small>${u instanceof Unit && u.team === g.localTeam ? `<span>${doing(u)}</span>` : ''}</div>` : '';
+        return `<div class="chip${active && u.key === active ? ' active' : ''}${f < 0.34 ? ' low' : f < 0.67 ? ' hurt' : ''}" data-id="${e.id}" title="${e.name} · ${Math.ceil(e.hp)} / ${e.maxHp}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side, compact ? 'sm' : 'lg')}"/>${words}${making}<div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${mana}</div>`;
       })
       .join('')}</div></div>${this.groupSummary(sel)}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
@@ -1179,7 +1182,7 @@ export class HUD {
       if (e.rank) side += `<div class="buff"><img class="rank-badge" src="${rankBadgeUrl(e.rank)}" alt="">${RANKS[e.rank].name}${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
       const held = g.items.of(e);
       if (held.length) side += `<div class="carry">${held.map((k) => ITEMS[k].name).join(' · ')}</div>`;
-      if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
+      if (own && e.key !== 'critter') side = doingHtml(e) + side;
     } else {
       const b = e as Building;
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
@@ -1356,8 +1359,9 @@ export class HUD {
       }
       const vis = g.fog.visible,
         exp = g.fog.explored;
-      // the map is known before the battle (SC2's minimap): unexplored ground shows faintly, not as a black square
-      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 190;
+      // the map is known before the battle (SC2's minimap): unexplored ground shows as a silhouette, not a black
+      // square (at 190 the opening minimap was all but black)
+      for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 120;
       this.fogCtx.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
     }
@@ -1528,8 +1532,8 @@ export class HUD {
         return;
       }
       if (g.state === 'paused' || g.state === 'won' || g.state === 'lost') return;
-      // WASD and the arrows pan the camera; no command hotkey ever uses those four letters
-      if (k.startsWith('Arrow') || (/^[wasd]$/i.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      // the arrows pan the camera, and WASD unless the keys are Classic (./keybinds.ts); no command hotkey uses a camera letter
+      if (k.startsWith('Arrow') || (k.length === 1 && cameraLetters().includes(k.toUpperCase()) && !e.ctrlKey && !e.metaKey && !e.altKey)) {
         e.preventDefault();
         g.rig.keys.add(k.toLowerCase());
         return;
@@ -1952,6 +1956,27 @@ function panelTexture(f: Faction) {
 }
 
 /** What a unit is doing, for the selection panel. */
+/** What a unit is doing, as the card's side column heads it: the order's glyph and words, and the orders queued after it. */
+function doingHtml(u: Unit) {
+  const type = u.order.type;
+  // idle, advancing or patrolling with a foe in hand, it is fighting (as doing() says)
+  const icon = u.target && !u.target.dead && (type === 'idle' || type === 'attackMove' || type === 'patrol') ? 'attack' : (ORDER_GLYPH[type] ?? '');
+  const n = u.orderQueue.length;
+  return `<div class="doing">${icon ? `<img src="${glyph(icon)}" alt=""/>` : ''}<span>${doing(u)}${n ? `<small>then ${n} more order${n > 1 ? 's' : ''}</small>` : ''}</span></div>`;
+}
+const ORDER_GLYPH: Partial<Record<Unit['order']['type'], string>> = {
+  idle: 'stop',
+  move: 'move',
+  attackMove: 'attack',
+  attack: 'attack',
+  patrol: 'patrol',
+  standGround: 'stand',
+  attackGround: 'ground',
+  build: 'build',
+  repair: 'repair',
+  staff: 'harvest',
+};
+
 function doing(u: Unit): string {
   const o = u.order;
   const t = u.target && !u.target.dead ? u.target.name : '';
@@ -2011,8 +2036,11 @@ function brackets(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 
 /** A framed stat cell: glyph and value, the name on hover. */
 function stat(glyphName: string, label: string, v: string | number) {
-  return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
+  return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><em>${label.split(' (')[0]}</em><b>${v}</b></span>`;
 }
+
+/** At most this many selected get a wide chip each (name, health, what it is doing) when the bar has room. */
+const WIDE_CHIPS = 4;
 
 /** A phone upright or on its side: too small for a group's chips beside its well (a tablet keeps them). */
 const PHONE = '(max-width: 600px), (max-height: 520px)';
@@ -2070,16 +2098,14 @@ function lift(c: [number, number, number]): [number, number, number] {
   return [Math.min(255, c[0] * 1.45 + 14), Math.min(255, c[1] * 1.45 + 14), Math.min(255, c[2] * 1.45 + 14)];
 }
 
-/** Camera keys: never handed out as command hotkeys. */
-const CAMERA_KEYS = 'WASD';
-
 export function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
   const used = new Set(taken.filter(Boolean).map((c) => c!.key));
   const letters = name.toUpperCase().replace(/[^A-Z]/g, '');
-  // a letter the player bound to a field shortcut (./keybinds.ts) is theirs, not the card's
-  for (const ch of CAMERA_KEYS) used.add(ch);
+  // the camera's letters are never a command's; a letter the player bound to a field shortcut (./keybinds.ts) is theirs
+  for (const ch of cameraLetters()) used.add(ch);
   for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') if (letterTaken(ch)) used.add(ch);
-  for (const ch of letters) if (!used.has(ch) && !'MFXPT'.includes(ch)) return ch;
+  const orders = orderLetters();
+  for (const ch of letters) if (!used.has(ch) && !orders.includes(ch)) return ch;
   for (const ch of letters) if (!used.has(ch)) return ch;
   for (const ch of 'QERTZXCVBNMUIOPGHJKLY') if (!used.has(ch)) return ch;
   return 'Q';

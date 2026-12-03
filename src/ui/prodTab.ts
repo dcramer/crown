@@ -20,6 +20,8 @@ import type { Input } from './Input';
 type Job = Building['queue'][number];
 // a row's tiles before the rest are counted
 const ROW = 12;
+// how far right the notices (top left) reach, unzoomed: a tip docked left of the top bar stays clear of them
+const NOTICES = 480;
 
 /** What a job is called, in its people's words. */
 function jobName(g: Game, b: Building, q: Job) {
@@ -61,7 +63,7 @@ export class ProdTab {
       if (!settings.prodTab) continue;
       const name = q ? jobName(g, b, q) : `${b.name} (building)`;
       const more = b.queue.length > 1 ? `<b>+${b.queue.length - 1}</b>` : '';
-      const tile = `<div class="pt-t" data-b="${b.id}" title="${name}${b.queue.length > 1 ? `, ${b.queue.length - 1} more after` : ''} · click: select · right-click: cancel the last"><img src="${q ? jobIcon(q, b.faction, b.team as Side) : cmdIcon('building', b.key, b.faction, b.team as Side, 'sm')}"/>${more}<div class="bar prog-bar"><i style="width:${prog * 100}%"></i></div></div>`;
+      const tile = `<div class="pt-t" data-b="${b.id}" title="${name}${b.queue.length > 1 ? `, ${b.queue.length - 1} more after` : ''} · click: select · right-click: cancel the last"><img src="${q ? jobIcon(q, b.faction, b.team as Side, 'lg') : cmdIcon('building', b.key, b.faction, b.team as Side)}"/>${more}<div class="bar prog-bar"><i style="width:${prog * 100}%"></i></div></div>`;
       (q?.kind === 'research' ? research : making).push(tile);
     }
     const kinds = new Map<string, { u: Unit; n: number }>();
@@ -80,7 +82,7 @@ export class ProdTab {
     const head = `<button class="pt-head" title="${settings.prodTab ? 'Fold the production tab away' : 'Show what is being made'} (${keyLabel(bound('prodTab'))})">Production${jobs ? ` <b>${jobs}</b>` : ''}<span>${settings.prodTab ? '▴' : '▾'}</span></button>`;
     if (!settings.prodTab) return this.show(head, true);
     const row = (label: string, tiles: string[]) => (tiles.length ? `<div class="pt-row"><i>${label}</i><div class="pt-tiles">${tiles.slice(0, ROW).join('')}${tiles.length > ROW ? `<span class="pt-more">+${tiles.length - ROW}</span>` : ''}</div></div>` : '');
-    const armyTiles = army.map(([id, { u, n }]) => `<div class="pt-t" data-k="${id}" title="${n} ${u.name} · click: select them all"><img src="${cmdIcon('unit', u.key, u.faction, u.team as Side, 'sm')}"/><b>${n}</b></div>`);
+    const armyTiles = army.map(([id, { u, n }]) => `<div class="pt-t" data-k="${id}" title="${n} ${u.name} · click: select them all"><img src="${cmdIcon('unit', u.key, u.faction, u.team as Side)}"/><b>${n}</b></div>`);
     this.show(head + row('Making', making) + row('Research', research) + row('Army', armyTiles), false);
   }
 
@@ -91,11 +93,28 @@ export class ProdTab {
     this.update();
   }
 
-  /** A docked tip (Tips.ts) sits in the same corner: the tab steps down below it while it's up. */
+  /**
+   * A docked tip (Tips.ts) and this tab share the top right. Where the screen has room the tip docks left of the
+   * top bar, clear of the tab and of the notices; on a narrower screen it stays under the bar and the tab steps
+   * down below it (the tip had stacked over the tab and pushed it halfway down the screen).
+   */
   private clearTip() {
-    const tip = document.querySelector<HTMLElement>('.shell-modal.tut-dock .panel');
+    const card = document.querySelector<HTMLElement>('.shell-modal.tut-dock');
+    const tip = card?.querySelector<HTMLElement>('.panel');
     const bar = this.el.parentElement;
-    const drop = tip?.offsetParent && bar ? Math.max(0, Math.round((tip.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom) / uiScale())) : 0;
+    if (!card || !tip?.offsetParent || !bar) return this.setDrop(0);
+    const s = uiScale();
+    const b = bar.getBoundingClientRect();
+    const beside = !this.el.closest('.hud.compact') && b.left - tip.getBoundingClientRect().width - 24 * s >= NOTICES * s;
+    const right = beside ? `${Math.round((window.innerWidth - b.left + 12 * s) / s)}px` : '';
+    if (card.style.right !== right) {
+      card.style.right = right;
+      card.style.top = beside ? '8px' : '';
+    }
+    this.setDrop(beside ? 0 : Math.max(0, Math.round((tip.getBoundingClientRect().bottom - b.bottom) / s)));
+  }
+
+  private setDrop(drop: number) {
     if (drop === this.drop) return;
     this.drop = drop;
     this.el.style.marginTop = drop ? `${drop + 4}px` : '';

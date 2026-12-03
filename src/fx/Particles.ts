@@ -7,9 +7,11 @@ import { PPU } from '../render/Renderer';
  * How a system draws its quads: `glow` adds a soft light in hard steps; `sprite` stamps its texture; `puff` ignores
  * the texture and draws each particle as a clump of solid pixels in three values (lit upper left, body, shaded lower
  * right), thinning as it fades by shrinking and dropping whole 2×2 clumps, never by an ordered dither, whose
- * checkerboard read as grey static over the units (smoke, dust, powder, blood spray).
+ * checkerboard read as grey static over the units (smoke, dust, powder, blood spray). `haze` is powder smoke: a flat,
+ * see-through lens of 2×2 clumps in two strengths, depth-tested so the men in front of the bank stand clear of it,
+ * leaving the frame's unit flag (its alpha) as it was so the men behind keep their grade.
  */
-export type ParticleLook = 'glow' | 'sprite' | 'puff';
+export type ParticleLook = 'glow' | 'sprite' | 'puff' | 'haze';
 
 export interface ParticleOpts {
   x: number;
@@ -35,7 +37,7 @@ export interface ParticleOpts {
   rotV?: number;
 }
 
-const PUFF_VERT = /* glsl */ `
+const puffVert = (flat: number, lean = 0) => /* glsl */ `
   attribute vec3 iPos;
   attribute vec4 iCol;
   attribute vec2 iSR;
@@ -51,12 +53,41 @@ const PUFF_VERT = /* glsl */ `
     // its middle on the art grid and never turned, so its pixels hold still on the particle as it drifts
     vec3 c = floor(iPos * ${PPU.toFixed(1)} + 0.5) / ${PPU.toFixed(1)};
     float sz = max(iSR.x, ${(1.6 / PPU).toFixed(3)});
-    vec2 p = position.xy * sz;
+    vec2 p = position.xy * sz * vec2(1.0, ${flat.toFixed(2)});
     vOff = p * ${PPU.toFixed(1)};
     vR = sz * ${(PPU / 2).toFixed(1)};
     vSeed = fract(iSR.y * 0.1591);
     vFow = mix(1.0, texture2D(uFowTex, iPos.xz / ${WORLD.toFixed(1)}).r, uFowOn);
     gl_Position = projectionMatrix * viewMatrix * vec4(c + vec3(p, 0.0), 1.0);
+    // judged a little nearer than it stands (render/Renderer.ts's depth is -z / (WORLD + 20)): snapped to the grid, a
+    // chimney's smoke fell behind its own building's sprite and vanished in its roof
+    gl_Position.z -= ${(lean / (WORLD + 20)).toFixed(6)};
+  }
+`;
+const HAZE_FRAG = /* glsl */ `
+  varying vec2 vOff;
+  varying vec4 vCol;
+  varying float vR;
+  varying float vSeed;
+  varying float vFow;
+  float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  void main() {
+    vec2 q = floor(vOff) + 0.5;
+    vec2 clump = floor(q / 2.0) + vSeed * 97.0;
+    float R = max(vR, 0.75);
+    // a lens twice as wide as it is tall, its rim pushed in and out a clump at a time
+    float d = length(q * vec2(1.0, 2.0)) / R + (h21(clump) - 0.5) * 0.35;
+    float a = clamp(vCol.a, 0.0, 1.0) * smoothstep(0.3, 0.6, vFow);
+    // thick in the middle, wisps at the rim; as it fades whole clumps go, so a bank breaks into rags
+    float dens = a * (1.0 - d * d);
+    float n = h21(clump + 7.31);
+    if (d > 1.0 || n > dens * 1.9) discard;
+    // two strengths, never solid: the men under the bank still read through it (an alpha over 1 thickens it a
+    // little, for steam that should show against a sunlit camp)
+    float k = (n < dens * 0.7 ? 0.42 : 0.26) * clamp(vCol.a, 1.0, 1.5);
+    float shade = q.y > R * 0.12 ? 1.08 : q.y < -R * 0.15 ? 0.86 : 1.0;
+    vec3 c = vCol.rgb * shade * vFow;
+    gl_FragColor = vec4(floor(c * 8.0 + 0.5) / 8.0, k);
   }
 `;
 const PUFF_FRAG = /* glsl */ `
@@ -150,13 +181,17 @@ export class ParticleSystem {
     this.geo.setAttribute('iSR', this.aSR);
     this.geo.instanceCount = 0;
 
+    const haze = look === 'haze';
     const mat = new THREE.ShaderMaterial({
       uniforms: { uTex: { value: texture }, uFowTex: fowUniforms.uFowTex, uFowOn: fowUniforms.uFowOn },
       transparent: true,
       depthWrite: false,
-      depthTest: false,
-      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-      vertexShader: look === 'puff' ? PUFF_VERT : /* glsl */ `
+      depthTest: haze,
+      blending: additive ? THREE.AdditiveBlending : haze ? THREE.CustomBlending : THREE.NormalBlending,
+      // (the frame's alpha flags the living for the screen grade: smoke over a man leaves him flagged)
+      blendSrcAlpha: haze ? THREE.ZeroFactor : null,
+      blendDstAlpha: haze ? THREE.OneFactor : null,
+      vertexShader: look === 'puff' ? puffVert(1) : haze ? puffVert(0.5, 0.2) : /* glsl */ `
         attribute vec3 iPos;
         attribute vec4 iCol;
         attribute vec2 iSR;
@@ -179,6 +214,8 @@ export class ParticleSystem {
       `,
       fragmentShader: look === 'puff'
         ? PUFF_FRAG
+        : haze
+        ? HAZE_FRAG
         : additive
         ? /* glsl */ `
         uniform sampler2D uTex;

@@ -581,7 +581,7 @@ the armies; `--base` also shoots the local base after a four-minute AI start. Be
 | 18 | Some seat colours are weak on some peoples: the yellow seat's Council wrought read beige at 3× (the Moot), and the blue ramp sits darker than the red | shared `pixel/palette.ts` team ramps | Fixed, round 5 |
 | 19 | Open ground is flat: wide fields read as one green, one white or one tan with soft blotches, where WC2's grass had tile-scale detail | `PixelTerrain.grain` | Fixed, round 5 |
 | 20 | At 1× the dry swards read as broad dark stains across every green field (an eighth darker than the base sward, then deepened by the screen grade) | `PixelTerrain.ts` `DRY` | Fixed, round 5 |
-| 21 | Our armies look small in a wide field | the default zoom (`Renderer.scale`) | Measured, not changed: within about 15% of WC2 by height; see round 5 |
+| 21 | Our armies look small in a wide field | the default zoom (`Renderer.scale`) | Changed to 4x at 1080p (the user's call, 2026-12-03, after the second review) |
 | 22 | A side can't be told by its colour on many sprites: the Council's khaki-and-tan Moot army, the Night Elms bone-grey at night with blue at the feet, black seat 7 on everyone's ink, buildings' banners greyed at night, pennants too small to read | every people's art, `palette.ts`, the screen grade | Fixed and measured, round 6 (`tools/audit/teamcheck.mjs`: 156 of 156 sprites failed, now none) |
 
 ### Round 1: the ground
