@@ -325,13 +325,17 @@ export class RimePlan extends Plan {
     for (const u of p.units) {
       if (u.dead || u.hidden || u.order.type === 'cast') continue;
       if (u.key === 'hild') {
-        // more larvae at a Maw that's run out, and tumours: with no foe about she needn't keep Long Winter's aether back
+        // more larvae at a Maw that's run out, and tumours: with no foe about she keeps back only Spawn Larvae's mana,
+        // not Long Winter's
         const calm = !u.target && this.foes(u.pos, 10 * TILE, u.team) === 0;
-        const maw = calm && u.mana >= cost('spawnlarvae') + cost('tumour') ? this.maws().find((b) => b.larvae <= 0 && b.distTo(u.pos.x, u.pos.z) < 20 * TILE) : undefined;
-        const tumour = u.mana >= (calm ? 0 : cost('longwinter')) + cost('tumour') ? this.tumourAt(u) : null;
+        const maw = calm && u.mana >= cost('spawnlarvae') ? this.maws().find((b) => b.larvae <= 0 && b.distTo(u.pos.x, u.pos.z) < 20 * TILE) : undefined;
+        const tumour = u.mana >= (calm ? cost('spawnlarvae') : cost('longwinter')) + cost('tumour') ? this.tumourAt(u) : null;
         if (u.mana >= cost('longwinter') && this.foes(u.pos, RIME.longWinter * TILE, u.team) >= 3) u.command({ type: 'cast', spell: 'longwinter', x: u.pos.x, z: u.pos.z });
-        else if (tumour) u.command({ type: 'cast', spell: 'tumour', x: tumour.x, z: tumour.z });
-        else if (maw) u.command({ type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz });
+        // (a Maw run dry first, larvae being the whole swarm, unless she has laid no tumour for a while)
+        else if (tumour && (!maw || g.time - this.lastTumour > 45)) {
+          u.command({ type: 'cast', spell: 'tumour', x: tumour.x, z: tumour.z });
+          this.lastTumour = g.time;
+        } else if (maw) u.command({ type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz });
         continue;
       }
       if (u.key !== 'caster') continue;
@@ -358,6 +362,9 @@ export class RimePlan extends Plan {
       if (u.mana >= cost('stealwarmth') + 20 && foe instanceof Unit) u.command({ type: 'cast', spell: 'stealwarmth', target: foe });
     }
   }
+
+  /** When Hild last laid a tumour. */
+  private lastTumour = -1e9;
 
   /**
    * Where Hild should lay a tumour: the furthest open tile of her own rime toward the foe, a little to either side,
