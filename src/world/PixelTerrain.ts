@@ -31,6 +31,8 @@ const LUSH = [0x569860, 0x62ac6c, 0x6ec078, 0x7ccc84];
  * them): a step warmer and lower than the pack's greens with a wider range from the shaded clumps to the lit ones,
  * so after the screen grade's cool desaturation the meadow reads as grass and not as a pale mint sheet.
  */
+/** The bridge kerb's lit top and a post cap's highlight: weathered timber a step above the deck's brightest plank. */
+const KERB = [0x8c7860, 0xa08a68, 0xb8a27c];
 const MEADOW = {
   grass: [
     [0x4a7c3e, 0x588e48, 0x66a452, 0x72b45c],
@@ -2027,18 +2029,24 @@ export class PixelTerrain {
         return v < 0.2 ? C[1] : v > 0.85 ? HIGH.cliffLip[0] : end < 0.6 ? C[2] : C[3];
       }
       // past the deck's edge: the posts stand a pixel proud of the kerb, and the deck's shadow falls on the down-sun side
-      const post = ((Math.floor(ap) % 14) + 14) % 14 < 3;
+      const k = ((Math.floor(ap) % 14) + 14) % 14,
+        post = k < 4;
       if (lp < 0) {
-        if (post && lp >= -1.2) return T[0];
+        if (post && lp >= -1.2) return k === 3 ? HIGH.timberSeam : T[1];
         // on the side facing the camera the deck's edge beam shows its face, two pixels deep
         if (lp >= -2.2 && (l > 0 ? b.ux : -b.ux) > 0.2 && Math.abs(l) <= hw + 0.14) return lp < -1.2 ? HIGH.timberSeam : T[1];
         return water && l > 0 ? -2 : -1;
       }
-      // the kerb: a dark outer face, its lit top, its inner face, and its shadow on the planks
-      if (lp < 1) return post ? T[1] : T[0];
-      if (lp < 2) return post ? T[3] : hash2(Math.floor(ap / 6), l > 0 ? 1 : 2, 66) < 0.25 ? T[2] : T[3];
-      if (lp < 3) return post ? T[2] : T[1];
-      if (lp < 4) return HIGH.timberSeam;
+      // the kerb: a beam a step brighter than the deck, so it holds its value by night (a kerb in the deck's own tones
+      // vanished after dark): a dark outer edge, a lit top two pixels wide, its inner face, its shadow on the planks;
+      // a post's cap lit on its sunward end and dark on the other
+      if (lp < 1) return post && k < 3 ? T[1] : T[0];
+      if (lp < 3) {
+        if (post) return k === 0 ? KERB[2] : k === 3 ? T[0] : KERB[1];
+        return lp < 2 ? KERB[1] : hash2(Math.floor(ap / 6), l > 0 ? 1 : 2, 66) < 0.25 ? P[3] : KERB[0];
+      }
+      if (lp < 4) return post ? T[0] : T[1];
+      if (lp < 5) return HIGH.timberSeam;
       // the planks: 4px each across the line of travel, a dark seam between, each its own tone
       const plank = Math.floor(ap / 4),
         ip = ((Math.floor(ap) % 4) + 4) % 4;
@@ -2052,8 +2060,8 @@ export class PixelTerrain {
       if (ip === 1 && hash2(plank, Math.floor(lp / 5), 62) < 0.3) c = P[3];
       // the plank's lower edge in shade now and then, where it has warped up off the next
       if (ip === 3 && pv > 0.6) c = P[0];
-      // nail heads where the planks cross the stringers under the kerbs
-      if ((lp >= 5 && lp < 6) && ip === 2) c = HIGH.timberSeam;
+      // nail heads where the planks cross the stringers under the kerbs, bright iron (dark ones sank into the plank)
+      if (lp >= 6 && lp < 7 && ip === 2) c = plank & 1 ? KERB[1] : KERB[0];
       // a worn track down the middle: carts and boots have taken the planks pale and grey
       const mid = hw * TPX - lp;
       if (Math.abs(mid) < 5 && hash2(plank, Math.floor(mid / 2), 64) < 0.5 && ip !== 3) c = Math.abs(mid) < 2 ? P[3] : 0x6a5e4e;
