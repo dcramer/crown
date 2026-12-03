@@ -17,7 +17,7 @@ import { TILE, tc } from '../world/GameMap';
 import { srand } from '../core/rng';
 import { dhypot } from '../core/dmath';
 import { heraldHidden } from '../core/Lionguard';
-import type { Core, Plan, Pt } from './People';
+import { free, type Core, type Plan, type Pt } from './People';
 import { monstersNear, type Economy } from './Economy';
 
 /** What the army needs from the AI beyond the plan's view of the core. */
@@ -46,7 +46,7 @@ interface Task extends Group {
 }
 
 /** Units the army never takes: workers, wagons, summons, Drawers. */
-const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'drawer', 'treant', 'borrowed', 'hand', 'tanker', 'destroyer', 'battleship', 'submarine', 'transport']);
+const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'drawer', 'treant', 'borrowed', 'hand']);
 /** After this (game seconds) every push is an all-in: it goes at half the foe's strength and never falls back. */
 const ALL_IN = 40 * 60;
 /** Each unit kind's fighting worth (Army.worth), worked out once. */
@@ -174,7 +174,7 @@ export class Army {
   private enlist() {
     const plan = this.ai.plan;
     for (const u of this.p.units) {
-      if (u.dead || this.member.has(u) || u.isWorker || NOT_ARMY.has(u.key) || u.domain === 'sea' || plan.owns(u)) continue;
+      if (u.dead || this.member.has(u) || u.isWorker || NOT_ARMY.has(u.key) || plan.owns(u)) continue;
       if (u.hidden && u.inside) continue;
       if (u.key === 'scout') this.move(u, this.scout);
       else if (this.guard.units.length < this.guardWant() && u.def.basic + u.def.piercing > 0 && u.domain === 'land') this.move(u, this.guard);
@@ -501,7 +501,7 @@ export class Army {
     const foe = this.ai.foeTeam();
     if (foe === null) return null;
     // (only what the army can walk to: a building across water stood a push still for minutes)
-    const known = this.ai.intel.buildingsOf(foe).filter((b) => !b.dead && b.key !== 'oilrig' && this.walkable(b));
+    const known = this.ai.intel.buildingsOf(foe).filter((b) => !b.dead && this.walkable(b));
     if (!known.length) return null;
     const c = this.centre(gr.units);
     const seat = known.find((b) => isSeat(b.key));
@@ -793,7 +793,7 @@ export class Army {
     if (foe === null) return false;
     const intel = this.ai.intel;
     if (!intel.startScouted(foe) || intel.buildingsOf(foe).some((b) => !b.dead)) return false;
-    const prey = intel.unitsOf(foe).filter((u) => !u.dead && !u.hidden && u.domain !== 'sea');
+    const prey = intel.unitsOf(foe).filter((u) => !u.dead && !u.hidden);
     if (!prey.length) return false;
     for (const h of this.member.keys()) {
       if (h.order.type === 'attack') continue;
@@ -840,7 +840,8 @@ export class Army {
     let first = true;
     for (const b of econ.producers()) {
       const depth = p.gold - econ.reserve.gold > 1500 ? this.ai.level.depth : 1;
-      if (b.queue.length >= depth) continue;
+      // a Maw takes another as soon as its last cocoon is on a larva
+      if (b.game.swarm.isMaw(b) ? !free(b) : b.queue.length >= depth) continue;
       if (p.foodUsed >= p.foodCap) return;
       let total = 0;
       const opts: [UnitKey, number][] = [];

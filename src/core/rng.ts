@@ -27,8 +27,5 @@ export function srand(): number {
 /** Uniform in [a, b). */
 export const srange = (a: number, b: number) => a + srand() * (b - a);
 
-/** One element, uniformly. */
-export const spick = <T>(arr: readonly T[]): T => arr[(srand() * arr.length) | 0];
-
 /** The stream's position, for state hashes. */
 export const simRngState = () => s;

@@ -1,13 +1,14 @@
-import * as THREE from 'three';
+import { Vec3 } from '../core/vec';
 import { buildingDef, unitDef, RESEARCH, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import type { Stage } from '../pixel/mwBuildings';
 import { N, TILE } from '../world/GameMap';
-import { newAnim } from './model';
+import { newAnim, worldPos } from './model';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
+import { SWARM } from '../core/Swarm';
 import { HEAL, growthRate, root } from '../core/Wild';
 import { ashlarReady, drawShot, powered } from '../core/Well';
 import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
@@ -24,7 +25,7 @@ export interface QueueItem {
   started: boolean;
 }
 
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 
 export class Building extends Entity {
   readonly kind = 'building' as const;
@@ -42,7 +43,10 @@ export class Building extends Entity {
   /** A Herald blinded this tower until this time (Lionguard.ts). */
   blindUntil = -1;
   queue: QueueItem[] = [];
-  rally: THREE.Vector3 | null = null;
+  /** A Rimeswarm Maw's larvae (-1 until it first works) and the growth toward the next (Swarm.ts). */
+  larvae = -1;
+  larvaT = 0;
+  rally: Vec3 | null = null;
   gold = 0;
   /** View only: the stage drawn for what is left in a vein (updateVeinLook). */
   private shownVein: Stage = 'built';
@@ -51,7 +55,7 @@ export class Building extends Entity {
   /** Free Companies: packing up into a camp wagon since this time (Companies.ts); production pauses. */
   packAt = -1;
   private anim = newAnim();
-  private firePts: THREE.Vector3[] = [];
+  private firePts: Vec3[] = [];
   private damageStage = 0;
   private emitT = 0;
   private dying = 0;
@@ -76,21 +80,20 @@ export class Building extends Entity {
     this.size = def.size;
     this.cx = (tx + def.size / 2) * TILE;
     this.cz = (tz + def.size / 2) * TILE;
-    this.baseY = def.placement === 'land' || def.placement === 'coast' ? this.footprintHeight() : -0.12;
+    this.baseY = def.placement === 'land' ? this.footprintHeight() : -0.12;
     this.pos.set(this.cx, this.baseY, this.cz);
     this.maxHp = def.hp;
     this.hp = built ? def.hp : Math.max(1, def.hp * 0.1);
     this.built = built;
     this.progress = built ? 1 : 0;
-    if (key === 'shipyard') this.facing = this.waterFacing();
-    else if (key === 'farm' || key === 'wall') this.facing = key === 'farm' ? Math.floor(Math.random() * 4) * (Math.PI / 2) : 0;
+    if (key === 'farm' || key === 'wall') this.facing = key === 'farm' ? Math.floor(Math.random() * 4) * (Math.PI / 2) : 0;
     this.placeModel();
     // fire points on the drawn sprite: on the south face (z only shifts screen height in this
     // projection, so a point behind the centre floated above the roof), across the footprint,
     // between 15% and 80% of the sprite's height
     const spriteH = Math.abs(this.model.root.children[0]?.scale.y ?? this.size * TILE);
     for (let i = 0; i < 6; i++)
-      this.firePts.push(new THREE.Vector3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), spriteH * rand(0.15, 0.8), (this.size * TILE) / 2));
+      this.firePts.push(new Vec3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), spriteH * rand(0.15, 0.8), (this.size * TILE) / 2));
     // a bridge's marker stands on the deck it guards and must not block it
     // (an aether pool lies on open ground and blocks nothing)
     if (key !== 'bridge' && key !== 'puddle') this.setOccupancy(1);
@@ -136,21 +139,6 @@ export class Building extends Entity {
         n++;
       }
     return s / n;
-  }
-
-  private waterFacing() {
-    // rotate so the pier (+z) faces the nearest water
-    let bx = 0,
-      bz = 0;
-    for (let z = this.tz - 3; z <= this.tz + this.size + 3; z++)
-      for (let x = this.tx - 3; x <= this.tx + this.size + 3; x++) {
-        if (this.game.map.seaFree(x, z) || this.game.map.groundAt(x, z) >= 2) {
-          bx += x + 0.5 - (this.tx + this.size / 2);
-          bz += z + 0.5 - (this.tz + this.size / 2);
-        }
-      }
-    const a = datan2(bx, bz);
-    return Math.round(a / (Math.PI / 2)) * (Math.PI / 2);
   }
 
   private placeModel() {
@@ -227,13 +215,9 @@ export class Building extends Entity {
     return dhypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1));
   }
 
-  override aimPoint(out: THREE.Vector3, r: () => number = Math.random) {
+  override aimPoint(out: Vec3, r: () => number = Math.random) {
     const S = this.size * TILE;
     return out.set(this.cx + (r() - 0.5) * 0.6 * S, this.baseY + this.model.height * (0.2 + r() * 0.25), this.cz + (r() - 0.5) * 0.6 * S);
-  }
-
-  accepts(kind: 'gold' | 'lumber' | 'oil') {
-    return this.built && !this.dead && !!this.def.accepts?.includes(kind);
   }
 
   private get sprite() {
@@ -278,6 +262,7 @@ export class Building extends Entity {
   cancelConstruction() {
     if (this.built) return;
     this.game.players[this.team as Team]?.refund(this.def.cost, 0.75);
+    this.game.swarm.unmorph(this);
     this.hp = 0;
     this.dead = true;
     this.game.onDeath(this, null);
@@ -287,7 +272,7 @@ export class Building extends Entity {
   // -- production -----------------------------------------------------------
 
   canQueue(): boolean {
-    return this.built && !this.dead && this.queue.length < 5;
+    return this.built && !this.dead && this.queue.length < (this.game.swarm.isMaw(this) ? SWARM.queue : 5);
   }
 
   /** Why this can't be queued here now, or its price. Changes nothing. */
@@ -313,7 +298,8 @@ export class Building extends Entity {
       time = r.time;
     } else {
       const d = buildingDef(p.faction, key as BuildingKey);
-      if (this.queue.length) return 'Busy';
+      // a Maw's cocoons don't hold up its tier
+      if (this.game.swarm.isMaw(this) ? this.queue.some((q) => q.kind !== 'unit') : this.queue.length) return 'Busy';
       if (!p.meets(d.requires)) return 'Requirements not met';
       cost = d.cost;
       time = d.time;
@@ -342,9 +328,11 @@ export class Building extends Entity {
     if (!it) return;
     this.queue.splice(index, 1);
     this.game.players[this.team as Team]?.refund(it.cost);
+    this.game.swarm.cancelled(this, it);
   }
 
   private updateQueue(dt: number) {
+    if (this.game.swarm.isMaw(this)) return this.game.swarm.updateQueue(this, dt);
     const it = this.queue[0];
     if (!it) return;
     const p = this.game.players[this.team as Team];
@@ -360,6 +348,12 @@ export class Building extends Entity {
     it.progress += dt / it.time;
     if (it.progress < 1) return;
     this.queue.shift();
+    this.finishOrder(it);
+  }
+
+  /** A finished order: the unit steps out, the research is known, or the building becomes its upgrade. */
+  finishOrder(it: QueueItem) {
+    const p = this.game.players[this.team as Team];
     if (it.kind === 'unit') this.game.spawnTrained(this, it.key as UnitKey);
     else if (it.kind === 'research') {
       p.researched.add(it.key as ResearchKey);
@@ -409,12 +403,12 @@ export class Building extends Entity {
     }
     if (this.expireAt > 0 && g.time > this.expireAt) return this.wither();
     if (!this.built) {
-      // the Thornwild's buildings grow by themselves once planted (faster near trees)
-      if (this.faction === 'wild' && this.team !== NEUTRAL) {
+      // the Thornwild's buildings grow by themselves once planted (faster near trees), and a Drain becomes its building
+      if ((this.faction === 'wild' || this.faction === 'rime') && this.team !== NEUTRAL) {
         this.growT -= dt;
         if (this.growT <= 0) {
           this.growT = 3;
-          this.grow = growthRate(this);
+          this.grow = this.faction === 'rime' ? 1 : growthRate(this);
         }
         this.construct(dt * this.grow);
       }
@@ -424,7 +418,6 @@ export class Building extends Entity {
     // and once grown they mend themselves when left alone
     if (this.faction === 'wild' && this.team !== NEUTRAL && this.key !== 'thicket' && this.hp < this.maxHp && g.time - this.lastHitTime > HEAL.after) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * HEAL.rate * dt);
     this.anim.work = this.producing || (this.key === 'goldmine' && this.inside > 0) ? 0 : -1;
-    if (this.key === 'oilrig') this.anim.work = 0;
     // a Wellwrought building off the grid pauses its work and its weapon falls silent
     const live = this.faction !== 'well' || powered(this);
     if (this.packAt < 0 && live) this.updateQueue(dt);
@@ -436,7 +429,7 @@ export class Building extends Entity {
       if (this.emitT <= 0) {
         this.emitT = 0.15;
         for (const e of live ? this.model.emitters : []) {
-          e.obj.getWorldPosition(tmp);
+          worldPos(e.obj, tmp);
           if (e.kind === 'smoke') g.fx.chimney(tmp);
           else if (e.kind === 'fire') g.fx.flame(tmp, 0.5);
           else if (e.kind === 'magic') g.fx.magicMote(tmp, this.faction);
@@ -478,7 +471,7 @@ export class Building extends Entity {
     if (stage === this.damageStage) return;
     this.damageStage = stage;
     this.sprite.setTint(stage === 2 ? 0.78 : stage === 1 ? 0.9 : 1);
-    if (stage === 2) this.game.fx.scorch(new THREE.Vector3(this.cx + (Math.random() - 0.5) * this.size, this.baseY, this.cz + (Math.random() - 0.5) * this.size), this.size * TILE * (stage === 2 ? 1.1 : 0.8));
+    if (stage === 2) this.game.fx.scorch(new Vec3(this.cx + (Math.random() - 0.5) * this.size, this.baseY, this.cz + (Math.random() - 0.5) * this.size), this.size * TILE * (stage === 2 ? 1.1 : 0.8));
   }
 
   private updateTower(dt: number) {
@@ -544,16 +537,16 @@ export class Building extends Entity {
     const g = this.game;
     this.dying -= dt;
     this.boomT -= dt;
-    if (this.boomT <= 0 && this.key !== 'oilpatch') {
+    if (this.boomT <= 0) {
       this.boomT = 0.25;
       tmp.set(this.cx + rand(-0.45, 0.45) * this.size * TILE, this.baseY + rand(0.3, this.model.height * 0.6), this.cz + rand(-0.45, 0.45) * this.size * TILE);
       g.fx.collapse(tmp, 0.8 + this.size * 0.3);
     }
     // the sprite crumbles: flicker out during the blasts
-    if (this.dying < 0.9) this.model.body.visible = this.key === 'oilpatch' ? false : Math.floor(this.dying * 12) % 3 !== 0 && this.dying > 0.35;
+    if (this.dying < 0.9) this.model.body.visible = Math.floor(this.dying * 12) % 3 !== 0 && this.dying > 0.35;
     if (this.dying <= 0) {
-      if (this.key !== 'oilpatch' && this.key !== 'goldmine') g.fx.rubble(new THREE.Vector3(this.cx, this.baseY, this.cz), this.size * TILE);
-      if (this.key !== 'oilpatch') g.sound.play('collapse', this.pos);
+      if (this.key !== 'goldmine') g.fx.rubble(new Vec3(this.cx, this.baseY, this.cz), this.size * TILE);
+      g.sound.play('collapse', this.pos);
       this.dispose();
     }
   }

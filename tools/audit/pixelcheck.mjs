@@ -17,8 +17,8 @@ await p.goto((process.env.CROWN_URL ?? 'http://localhost:5201') + '/?gallery=pix
 await p.waitForFunction(() => document.querySelectorAll('#app canvas').length > 0, null, { timeout: 60000 });
 const report = await p.evaluate(async () => {
   const { unitFrames, buildingFrames } = await import('/src/pixel/sprites.ts');
-  const units = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'tanker', 'destroyer', 'transport', 'battleship', 'submarine', 'critter', 'wagon', 'troll', 'warg', 'warden', 'treant'];
-  const blds = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'shipyard', 'oilrig', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'refinery', 'foundry', 'goldmine', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'bridge', 'grove', 'thicket'];
+  const units = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'critter', 'wagon', 'troll', 'warg', 'warden', 'treant'];
+  const blds = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'goldmine', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'bridge', 'grove', 'thicket'];
   const out = [];
   // the top and sides; the bottom only for the lying dead (a standing figure's feet are on its frame's floor)
   // (the sealing ink, mw.ts sealed(), is the intended close of a cut; any other colour there is art cut flat)

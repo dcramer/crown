@@ -20,7 +20,7 @@ const rim: P[] = Array.from({ length: 13 }, (_, k) => {
 });
 const onRim = (deg: number): P => [C + dcos((deg * Math.PI) / 180) * 30, C + dsin((deg * Math.PI) / 180) * 30];
 
-export const CINDERWASTE: DuelSpec = {
+const CINDERWASTE: DuelSpec = {
   river: null,
   forest: -0.27,
   massifs: [

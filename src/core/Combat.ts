@@ -1,7 +1,6 @@
+import { Vec3 } from './vec';
 import * as THREE from 'three';
-import { objectSprite, objectFrame } from '../pixel/sprites';
-import { boltSprite, shotSprite } from '../fx/factionFx';
-import { rollDamage, SPELLS, UPHILL_MISS, COUNTER, type ProjectileKind, type SpellKey, type Faction, NEUTRAL } from './defs';
+import { rollDamage, SPELLS, UPHILL_MISS, COUNTER, type ProjectileKind, type SpellKey, NEUTRAL } from './defs';
 import type { Game } from './Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
@@ -19,12 +18,12 @@ import { datan2, dcos, dhypot, dsin } from './dmath';
 
 type PKind = ProjectileKind | 'fireball';
 
-interface Projectile {
+/** A shot in flight. Drawn by src/fx/Shots.ts (one instanced batch), never a mesh of its own. */
+export interface Projectile {
   kind: PKind;
-  mesh: THREE.Object3D | null;
-  start: THREE.Vector3;
-  end: THREE.Vector3;
-  pos: THREE.Vector3;
+  start: Vec3;
+  end: Vec3;
+  pos: Vec3;
   t: number;
   dur: number;
   arc: number;
@@ -35,7 +34,9 @@ interface Projectile {
   /** What it does to whoever it lands on (splash asks again for each foe caught). */
   damage: (e: Entity) => number;
   splash: number;
-  onImpact?: (p: THREE.Vector3) => void;
+  onImpact?: (p: Vec3) => void;
+  /** Its heading on screen, for the shots drawn pointing along their path (view only: nothing reads it back). */
+  rot: number;
 }
 
 interface Area {
@@ -62,27 +63,20 @@ interface Rune {
   mesh: THREE.Mesh;
 }
 
-const tmp = new THREE.Vector3();
-const prev = new THREE.Vector3();
+const tmp = new Vec3();
+const prev = new Vec3();
 const runeGeo = new THREE.RingGeometry(0.35, 0.55, 6).rotateX(-Math.PI / 2);
 
 export class Combat {
   private list: Projectile[] = [];
   private areas: Area[] = [];
   private runes: Rune[] = [];
-  private geos: Partial<Record<PKind, (f: Faction) => THREE.Object3D>>;
 
-  constructor(private game: Game) {
-    const orient = (m: THREE.Mesh) => ((m.userData.orient = true), m);
-    this.geos = {
-      arrow: () => orient(objectSprite('arrow', 16, 16)),
-      spear: () => orient(objectSprite('spear', 0, 0)),
-      bolt: (f) => boltSprite(f),
-      fireball: () => objectSprite('fireball', 0, 0),
-      boulder: () => shotSprite('boulder'),
-      skull: () => objectSprite('axe', 0, 0, 16, 16, 4),
-      cannon: () => shotSprite('cannon'),
-    };
+  constructor(private game: Game) {}
+
+  /** The shots in flight, for the view to draw (src/fx/Shots.ts). */
+  get flying(): readonly Projectile[] {
+    return this.list;
   }
 
   /**
@@ -96,7 +90,7 @@ export class Combat {
   }
 
   /** Fire a weapon at a target entity. */
-  launch(attacker: Entity, target: Entity, kind: ProjectileKind, from: THREE.Vector3, damage: (e: Entity) => number, splash: number) {
+  launch(attacker: Entity, target: Entity, kind: ProjectileKind, from: Vec3, damage: (e: Entity) => number, splash: number) {
     const g = this.game;
     const vis = g.isVisible(attacker) || g.isVisible(target);
     if (kind === 'fire') {
@@ -108,7 +102,7 @@ export class Combat {
       burning(() => target.damage(damage(target), attacker));
       return;
     }
-    const end = target.aimPoint(new THREE.Vector3(), srand);
+    const end = target.aimPoint(new Vec3(), srand);
     // shooting up onto higher ground, a share of shots fall short and wide
     const miss = g.uphill(attacker, target) && srand() < UPHILL_MISS;
     if (miss) {
@@ -126,20 +120,15 @@ export class Combat {
   }
 
   /** Siege attack-ground. */
-  launchGround(attacker: Unit, x: number, z: number, kind: ProjectileKind, from: THREE.Vector3, basic: number, splash: number) {
-    const end = new THREE.Vector3(x, Math.max(this.game.map.heightAt(x, z), -0.1), z);
+  launchGround(attacker: Unit, x: number, z: number, kind: ProjectileKind, from: Vec3, basic: number, splash: number) {
+    const end = new Vec3(x, Math.max(this.game.map.heightAt(x, z), -0.1), z);
     const dist = dhypot(x - attacker.pos.x, z - attacker.pos.z);
     this.add({ kind, start: from.clone(), end, target: null, homing: false, attacker, damage: () => 0, splash, dur: Math.max(0.3, dist / 13), arc: dist * 0.35 + 2, basic });
     this.game.sound.play('catapult', attacker.pos);
   }
 
-  private add(o: Omit<Projectile, 'pos' | 't' | 'mesh' | 'team'> & { basic?: number }) {
-    const make = this.geos[o.kind];
-    const mesh = make ? make(o.attacker.faction) : null;
-    if (mesh) {
-      this.game.scene.add(mesh);
-    }
-    const p: Projectile = { ...o, pos: o.start.clone(), t: 0, mesh, team: o.attacker.team };
+  private add(o: Omit<Projectile, 'pos' | 't' | 'team' | 'rot'> & { basic?: number }) {
+    const p: Projectile = { ...o, pos: o.start.clone(), t: 0, team: o.attacker.team, rot: 0 };
     if (o.basic !== undefined) {
       const basic = o.basic;
       p.onImpact = (pt) => this.splashDamage(pt, p.splash * TILE, p.team, (e) => this.roll(p.attacker as Unit, e, basic, 0), p.attacker, null);
@@ -147,7 +136,7 @@ export class Combat {
     this.list.push(p);
   }
 
-  cast(caster: Unit, spell: SpellKey, from: THREE.Vector3, target: Entity | null, x: number, z: number) {
+  cast(caster: Unit, spell: SpellKey, from: Vec3, target: Entity | null, x: number, z: number) {
     const g = this.game;
     const sp = SPELLS[spell];
     // the Rimebound feed on every spell anyone casts
@@ -155,8 +144,8 @@ export class Combat {
     g.sound.play(spell === 'blizzard' ? 'ice' : spell === 'plague' ? 'buzz' : spell === 'polymorph' ? 'poly' : 'spell', caster.pos);
     switch (spell) {
       case 'fireball': {
-        const end = new THREE.Vector3(x, g.map.heightAt(x, z) + 0.3, z);
-        const p: Omit<Projectile, 'pos' | 't' | 'mesh' | 'team'> = { kind: 'fireball', start: from.clone(), end, target: null, homing: false, attacker: caster, damage: () => 0, splash: sp.radius!, dur: dhypot(end.x - caster.pos.x, end.z - caster.pos.z) / 16, arc: 1.5 };
+        const end = new Vec3(x, g.map.heightAt(x, z) + 0.3, z);
+        const p: Omit<Projectile, 'pos' | 't' | 'team' | 'rot'> = { kind: 'fireball', start: from.clone(), end, target: null, homing: false, attacker: caster, damage: () => 0, splash: sp.radius!, dur: dhypot(end.x - caster.pos.x, end.z - caster.pos.z) / 16, arc: 1.5 };
         this.add(p);
         const last = this.list[this.list.length - 1];
         last.onImpact = (pt) => {
@@ -250,6 +239,9 @@ export class Combat {
       case 'longwinter':
         g.rime.longWinter(caster, sp.radius! * TILE);
         break;
+      case 'spawnlarvae':
+        if (!g.swarm.spawnLarvae(caster, x, z, sp.radius! * TILE)) caster.mana += g.manaCost(sp.mana);
+        break;
       case 'breach': {
         const b = breachTarget(g, caster, x, z, sp.radius! * TILE);
         if (!b) {
@@ -301,7 +293,7 @@ export class Combat {
     }
   }
 
-  private splashDamage(pt: THREE.Vector3, r: number, team: number, dmg: (e: Entity) => number, attacker: Entity, skip: Entity | null) {
+  private splashDamage(pt: Vec3, r: number, team: number, dmg: (e: Entity) => number, attacker: Entity, skip: Entity | null) {
     for (const e of this.game.spatial.query(pt.x, pt.z, r + 4)) {
       if (e === skip || e.dead || this.game.allied(e.team, team)) continue;
       if (e instanceof Unit && e.domain === 'air') continue;
@@ -322,18 +314,9 @@ export class Combat {
       const t = Math.min(1, p.t);
       p.pos.lerpVectors(p.start, p.end, t);
       p.pos.y += dsin(t * Math.PI) * p.arc;
-      const vis = g.fog.isVisible(p.pos.x, p.pos.z);
-      if (p.mesh) {
-        p.mesh.visible = vis;
-        p.mesh.position.copy(p.pos);
-        const m = p.mesh as THREE.Mesh;
-        // point along the on-screen path (screen up = height − depth)
-        if (m.userData.orient && p.pos.distanceToSquared(prev) > 1e-6) m.rotation.z = datan2(p.pos.y - prev.y - (p.pos.z - prev.z), p.pos.x - prev.x);
-        if (m.userData.frames > 1) objectFrame(m, p.t * 14);
-        // a shot's shadow stays on the ground under it (view only)
-        const sh = m.userData.shadow as THREE.Object3D | undefined;
-        if (sh) sh.position.y = Math.max(-0.05, g.map.heightAt(p.pos.x, p.pos.z)) + 0.02 - p.pos.y;
-      }
+      // which way it points along its on-screen path (screen up = height − depth), for Shots.ts to draw
+      if (p.pos.distanceToSquared(prev) > 1e-6) p.rot = datan2(p.pos.y - prev.y - (p.pos.z - prev.z), p.pos.x - prev.x);
+      const vis = !g.opts.headless && g.fog.isVisible(p.pos.x, p.pos.z);
       if (vis) {
         if (p.kind === 'fireball' || p.kind === 'skull') g.fx.trail(p.pos, p.kind === 'fireball' ? 'fire' : 'skull', p.attacker.faction);
         else if (p.kind === 'cannon' || p.kind === 'boulder') g.fx.shotTrail(p.pos);
@@ -344,7 +327,6 @@ export class Combat {
       // it lands exactly where the sim aimed it: the start (a model's muzzle, built with Math.sin) only draws the arc
       p.pos.copy(p.end);
       this.list.splice(i, 1);
-      if (p.mesh) g.scene.remove(p.mesh);
       this.impact(p, vis);
     }
     for (let i = this.runes.length - 1; i >= 0; i--) {

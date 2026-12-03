@@ -1,3 +1,4 @@
+import { Vec3 } from './vec';
 import * as THREE from 'three';
 import { TEMPO } from './tempo';
 import { Sites } from './Sites';
@@ -21,7 +22,7 @@ import { RUSH, attackNotice, destroyed, lowSupply, researched, upgraded, workDon
 import { Sound, type SoundName } from '../audio/Sound';
 import { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { isSeat, BUILDINGS, buildingDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, type Side, RUINS } from './defs';
+import { isSeat, BUILDINGS, buildingDef, unitDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, type Side, RUINS } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -32,6 +33,7 @@ import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { drawGold, veinGolds } from './Veins';
 import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
+import { Swarm } from './Swarm';
 import { Rime } from './Rime';
 import { LANTERN_GLOW, colossusAllowed, heraldHidden, lanternLit } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
@@ -41,6 +43,7 @@ import { datan2, dcos, dhypot, dsin } from './dmath';
 import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
 import { tickCorpses } from '../pixel/corpses';
 import { UnitSprites } from '../pixel/unitBatch';
+import { Shots } from '../fx/Shots';
 
 export interface GameOptions {
   faction: Faction;
@@ -153,11 +156,6 @@ export class Game {
   /** The fog as drawn (null when headless). */
   private readonly fogView: FogTexture | null;
   readonly landPath: Pathfinder;
-  private sea: Pathfinder | null = null;
-  /** Ships' paths, made the first time one sails (the navy is parked: in today's games, never). */
-  get seaPath() {
-    return (this.sea ??= new Pathfinder((x, z) => this.map.seaFree(x, z)));
-  }
   /** Forest walkers' paths: woods are open to them, at half again the cost of open ground. */
   readonly woodPath: Pathfinder;
   private heavy: Pathfinder | null = null;
@@ -178,6 +176,7 @@ export class Game {
   readonly sites = new Sites(this);
   /** The Rimebound's rime, chill and whiteouts (Rime.ts); idle when no side plays them. */
   readonly rime: Rime;
+  readonly swarm: Swarm;
   /** Gold each tribute wagon carries. */
   readonly spatial = new Spatial();
   readonly combat: Combat;
@@ -188,6 +187,8 @@ export class Game {
   /** Items on champions, and on the ground where one fell (items.ts). */
   readonly items: Items;
   readonly fx: Effects;
+  /** Every shot in flight, drawn in one batch (view only; null when headless). */
+  private readonly shots: Shots | null;
   readonly sound = new Sound();
   /**
    * Aborted when the game is disposed. Everything that hangs off a game (its HUD, input, war table,
@@ -254,6 +255,7 @@ export class Game {
     this.companies = new Companies(this);
     this.items = new Items(this);
     this.fx = opts.headless ? nullPresenter<Effects>() : new Effects(this.scene, this.map);
+    this.shots = opts.headless ? null : new Shots(this.scene);
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, this.map);
     this.fx.onLight = (x, z, r, k, s) => this.weather.addLight(x, z, r, k, s);
@@ -264,6 +266,7 @@ export class Game {
     };
     this.players = sides.map((f, i) => new Player(i as Team, f, this));
     this.rime = new Rime(this);
+    this.swarm = new Swarm(this);
     this.alliance = sides.map((_, i) => opts.alliances?.[i] ?? i);
     if (opts.online) this.vision = this.players.map(() => new Uint8Array(N * N));
     this.setup();
@@ -301,7 +304,6 @@ export class Game {
     const m = this.map;
     const golds = veinGolds(m);
     m.mines.forEach((mine, i) => (this.spawnBuilding('goldmine', NEUTRAL, 'crown', mine.tx, mine.tz, true).gold = golds[i]));
-    for (const o of m.oil) this.spawnBuilding('oilpatch', NEUTRAL, 'crown', o.tx, o.tz, true);
     for (const v of m.villages) this.spawnBuilding('village', NEUTRAL, 'crown', v.tx, v.tz, true);
     for (const r of m.ruins) this.spawnBuilding(RUINS[r.kind], NEUTRAL, 'crown', r.tx, r.tz, true);
     for (const l of m.leys) this.spawnBuilding('leystone', NEUTRAL, 'crown', l.tx, l.tz, true);
@@ -334,7 +336,7 @@ export class Game {
       const hall = this.spawnBuilding('hall', p.team, p.faction, s.tx, s.tz, true);
       const ws: Unit[] = [];
       for (let k = 0; k < 4; k++) {
-        const spot = this.freeTileNear(hall, 'land', new THREE.Vector3(N, 0, N));
+        const spot = this.freeTileNear(hall, 'land', new Vec3(N, 0, N));
         if (spot) ws.push(this.spawnUnit('worker', p.team, p.faction, spot.x + srange(-0.3, 0.3), spot.z + srange(-0.3, 0.3)));
       }
       // a running start (Red Alert pace): works already raised on the home vein, two workers heading in
@@ -377,7 +379,7 @@ export class Game {
   spawnBuilding(key: BuildingKey, team: Side, faction: Faction, tx: number, tz: number, built: boolean): Building {
     const b = new Building(this, key, team, faction, tx, tz, built);
     this.decor.clear(tx, tz, b.size);
-    if ((b.def.placement === 'land' || b.def.placement === 'coast') && key !== 'thicket' && key !== 'grove') this.terrain.paintDirt(tx, tz, b.size);
+    if (b.def.placement === 'land' && key !== 'thicket' && key !== 'grove') this.terrain.paintDirt(tx, tz, b.size);
     this.entities.push(b);
     this.byId.set(b.id, b);
     if (team !== NEUTRAL) this.players[team].buildings.push(b);
@@ -467,7 +469,7 @@ export class Game {
 
   /** The neutral site a mine works or ley well is raised on, if one stands at (tx,tz). */
   siteFor(key: BuildingKey, tx: number, tz: number): Building | null {
-    const want = key === 'mineworks' ? 'goldmine' : key === 'leywell' ? 'leystone' : key === 'oilrig' ? 'oilpatch' : null;
+    const want = key === 'mineworks' ? 'goldmine' : key === 'leywell' ? 'leystone' : null;
     if (!want) return null;
     // a spent vein takes no works
     return this.entities.find((e): e is Building => e instanceof Building && e.key === want && !e.dead && e.tx === tx && e.tz === tz && (want !== 'goldmine' || e.gold > 0)) ?? null;
@@ -485,16 +487,7 @@ export class Game {
         site.dispose();
       }
     }
-    if (key === 'oilrig') {
-      const patch = this.entities.find((e): e is Building => e instanceof Building && e.key === 'oilpatch' && !e.dead && e.tx === tx && e.tz === tz);
-      if (patch) {
-        patch.setOccupancy(-1);
-        patch.dead = true;
-        patch.dispose();
-      }
-    }
     const b = this.spawnBuilding(key, team, this.players[team].faction, tx, tz, false);
-    if (key === 'oilrig') b.gold = 25000; // oil held by the seep
     if (key === 'mineworks') b.gold = gold; // the vein's gold now sits on its works
     this.players[team].stats.buildingsBuilt++;
     if (team === this.localTeam) this.sound.play('place', b.pos);
@@ -503,12 +496,12 @@ export class Game {
 
   spawnTrained(b: Building, key: UnitKey, twin = true) {
     const p = this.players[b.team as Team];
-    const domain = key === 'air' || key === 'scout' ? 'air' : ['tanker', 'destroyer', 'transport', 'battleship', 'submarine'].includes(key) ? 'sea' : 'land';
-    const spot = this.freeTileNear(b, domain, b.rally ?? new THREE.Vector3(N, 0, N));
+    const spot = this.freeTileNear(b, unitDef(p.faction, key).domain, b.rally ?? new Vec3(N, 0, N));
     if (!spot) return;
     const u = this.spawnUnit(key, p.team, p.faction, spot.x, spot.z, datan2(spot.x - b.cx, spot.z - b.cz));
     p.stats.unitsTrained++;
     this.companies.trained(u, b);
+    this.swarm.hatched(u, b);
     this.onUnitTrained?.(p.team, key);
     if (b.rally) {
       const r = b.rally;
@@ -522,8 +515,8 @@ export class Game {
       this.speak('ready');
     }
     for (const ai of this.ais) if (ai.player === p) ai.onTrained(u);
-    // Barrow Hounds come two to a training
-    if (twin && p.faction === 'rime' && key === 'cavalry') this.spawnTrained(b, key, false);
+    // Rimelings hatch two to a larva
+    if (twin && p.faction === 'rime' && key === 'melee') this.spawnTrained(b, key, false);
   }
 
   /** Re-link wall segments around a tile. */
@@ -541,29 +534,29 @@ export class Game {
   }
 
   /**
-   * Can `team` see this (possibly stealthed) unit? Uncached on purpose: render, audio and UI ask about the local
+   * Can `team` see this (possibly concealed) unit? Uncached on purpose: render, audio and UI ask about the local
    * side at moments the sim doesn't, so a shared memo would hand the two machines of a lockstep match different
    * answers mid-tick (docs/MULTIPLAYER.md).
    */
   detected(u: Unit, team: number): boolean {
     if (this.allied(u.team, team)) return true;
     const hid = u.concealed;
-    if (!u.def.stealth && !hid) return true;
+    if (!hid) return true;
     // under the trees a foe must all but tread on you; in the dark, only come close
     const near = (u.inWoods ? 1.6 : NIGHT_SPOTTED) * TILE;
     for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
       if (!this.allied(e.team, team) || e.dead) continue;
-      const det = e instanceof Unit ? !!e.def.detector && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
+      const det = e instanceof Unit ? (!!e.def.detector || e.seer) && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
       const d = e.distTo(u.pos.x, u.pos.z);
       if (det && d <= e.sight * TILE) return true;
       // someone hiding is found by a foe who walks up to them
-      if (hid && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= near) return true;
+      if (hid && !u.burrowed && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= near) return true;
     }
     return false;
   }
-  /** Hidden from enemy eyes: stealth (submarines) or Thornwild in the woods. */
+  /** Hidden from enemy eyes: a forest walker under the trees, a Tuskborn in the dark (Unit.concealed). */
   private veiled(e: Entity): e is Unit {
-    return e instanceof Unit && (!!e.def.stealth || e.concealed);
+    return e instanceof Unit && e.concealed;
   }
 
   // ---------------------------------------------------------------------------
@@ -572,7 +565,7 @@ export class Game {
   canPlace(team: Team, key: BuildingKey, tx: number, tz: number, builder?: Unit): boolean {
     const def = buildingDef(this.players[team].faction, key);
     const m = this.map;
-    if (def.placement === 'oil' || def.placement === 'mine' || def.placement === 'ley') return !!this.siteFor(key, tx, tz);
+    if (def.placement === 'mine' || def.placement === 'ley') return !!this.siteFor(key, tx, tz);
     if (tx < 1 || tz < 1 || tx + def.size > N - 1 || tz + def.size > N - 1) return false;
     const lv = m.level[tz * N + tx];
     for (let z = tz; z < tz + def.size; z++)
@@ -580,7 +573,6 @@ export class Game {
         // firm ground on one level: not astride a ramp, a ford or a bridge
         if (!m.buildable(x, z) || m.level[z * N + x] !== lv) return false;
       }
-    if (def.placement === 'coast' && !m.touchesWater(tx, tz, def.size)) return false;
     if (key === 'grove' && !canPlantGrove(this, team, tx, tz)) return false;
     if (key === 'colossus' && !colossusAllowed(this, team)) return false;
     if (!canPower(this, team, key, tx, tz)) return false;
@@ -607,8 +599,7 @@ export class Game {
     const out: boolean[] = [];
     for (let z = tz; z < tz + def.size; z++)
       for (let x = tx; x < tx + def.size; x++) {
-        if (def.placement === 'oil') out.push(this.map.groundAt(x, z) === Ground.Water);
-        else if (def.placement === 'mine' || def.placement === 'ley') out.push(!!this.siteFor(key, tx, tz));
+        if (def.placement === 'mine' || def.placement === 'ley') out.push(!!this.siteFor(key, tx, tz));
         else out.push(this.map.buildable(x, z) && this.rime.tileOk(team, key, x, z));
       }
     return out;
@@ -619,7 +610,7 @@ export class Game {
     return null;
   }
 
-  freeTileNear(b: Building, domain: 'land' | 'sea' | 'air', toward: THREE.Vector3): { x: number; z: number } | null {
+  freeTileNear(b: Building, domain: 'land' | 'air', toward: Vec3): { x: number; z: number } | null {
     const m = this.map;
     for (let r = 1; r <= 6; r++) {
       let best: { x: number; z: number } | null = null,
@@ -628,7 +619,7 @@ export class Game {
         for (let x = b.tx - r; x < b.tx + b.size + r; x++) {
           if (b.occupiesTile(x, z)) continue;
           if (x > b.tx - r && x < b.tx + b.size + r - 1 && z > b.tz - r && z < b.tz + b.size + r - 1) continue;
-          const ok = domain === 'land' ? m.landFree(x, z) : domain === 'sea' ? m.seaFree(x, z) : m.inBounds(x, z);
+          const ok = domain === 'land' ? m.landFree(x, z) : m.inBounds(x, z);
           if (!ok) continue;
           const d = dhypot(tc(x) - toward.x, tc(z) - toward.z) + (this.unitOnTile(x, z) ? 30 : 0);
           if (d < bd) {
@@ -770,20 +761,6 @@ export class Game {
       if (d < bd) {
         bd = d;
         best = e;
-      }
-    }
-    return best;
-  }
-
-  nearestRig(u: Unit): Building | null {
-    let best: Building | null = null,
-      bd = 1e9;
-    for (const b of this.players[u.team as Team].buildings) {
-      if (b.key !== 'oilrig' || !b.built || b.dead) continue;
-      const d = b.distTo(u.pos.x, u.pos.z);
-      if (d < bd) {
-        bd = d;
-        best = b;
       }
     }
     return best;
@@ -939,8 +916,8 @@ export class Game {
   // Group orders
 
   /** A flow field to (x,z), reused while the map's walkability is unchanged. */
-  flowField(domain: 'land' | 'sea' | 'wood', x: number, z: number): FlowField | null {
-    const pf = domain === 'sea' ? this.seaPath : domain === 'wood' ? this.woodPath : this.landPath;
+  flowField(domain: 'land' | 'wood', x: number, z: number): FlowField | null {
+    const pf = domain === 'wood' ? this.woodPath : this.landPath;
     const open = pf.nearestOpen(toTile(x), toTile(z), 12);
     if (!open) return null;
     const key = `${domain}:${open[0]},${open[1]}`;
@@ -966,7 +943,7 @@ export class Game {
           u.flow = null;
           continue;
         }
-        const d = u.woods ? 'wood' : (u.domain as 'land' | 'sea');
+        const d = u.woods ? 'wood' : 'land';
         if (!(d in fields)) fields[d] = this.flowField(d, x, z);
         u.flow = fields[d];
       }
@@ -1082,6 +1059,7 @@ export class Game {
     int(this.frameNo);
     int(simRngState());
     int(this.rime.hash());
+    int(this.swarm.hash());
     for (const p of this.players) {
       num(p.gold);
       num(p.oil);
@@ -1234,6 +1212,7 @@ export class Game {
     this.fx.update(vdt);
     tickCorpses(this.scene, vdt);
     this.fx.view(this);
+    this.shots?.draw(this.combat.flying, this.fog);
     // the ground in view, in tiles (the painting lies flat: its rows are the view's rows)
     const cam = this.camera,
       tv = this.terrainView;
@@ -1316,6 +1295,7 @@ export class Game {
     for (let i = 0; i < this.entities.length; i++) this.entities[i].update(dt);
     this.combat.update(dt);
     this.rime.tick(dt);
+    this.swarm.tick(dt);
     this.companies.tick(dt);
     this.items.tick(dt);
     for (const ai of this.ais) ai.update(dt);
@@ -1328,10 +1308,14 @@ export class Game {
       if (this.sight !== this.fog) this.sight.update(this.visionSources(this.localTeam));
       if (this.vision) for (const t of this.teams()) this.updateVision(t);
     }
-    if (this.entities.some((e) => e.removed)) {
-      for (const e of this.entities) if (e.removed) this.byId.delete(e.id);
-      this.entities = this.entities.filter((e) => !e.removed);
+    // the removed leave the list in place (no copy a step)
+    let kept = 0;
+    for (let i = 0; i < this.entities.length; i++) {
+      const e = this.entities[i];
+      if (e.removed) this.byId.delete(e.id);
+      else this.entities[kept++] = e;
     }
+    this.entities.length = kept;
     // (alerts are pushed in time order, so the stale ones are at the front)
     let stale = 0;
     while (stale < this.alerts.length && this.time - this.alerts[stale].t >= 4) stale++;
@@ -1388,7 +1372,7 @@ export class Game {
   private checkEnd(dt: number) {
     if (this.state !== 'playing') return;
     for (const p of this.players) {
-      const alive = p.buildings.some((b) => !b.dead && b.key !== 'oilrig' && b.key !== 'thicket') || p.units.some((u) => !u.dead && u.isWorker) || this.companies.hasCamp(p.team);
+      const alive = p.buildings.some((b) => !b.dead && b.key !== 'thicket') || p.units.some((u) => !u.dead && u.isWorker) || this.companies.hasCamp(p.team);
       if (!alive) p.defeated = true;
     }
     const me = this.players[this.localTeam];

@@ -20,7 +20,7 @@ const P = part;
 
 /** Ramps, dark → light. */
 export const STONE = [0x4c4940, 0x6e6a5c, 0x948e7c, 0xb8b09a];
-export const VERDI = [0x1e3a2a, 0x2e5a3e, 0x4a7e5a, 0x6a9e78];
+const VERDI = [0x1e3a2a, 0x2e5a3e, 0x4a7e5a, 0x6a9e78];
 export const BRONZE = [0x3e3020, 0x5e4a2e, 0x7e6640, 0x9a8258];
 export const AETH = [0x166a52, 0x2aa880, 0x5adcb0, 0xa8f4d8];
 /** A wrought's face slot: lit through, so the form shading never dulls it. */

@@ -13,7 +13,7 @@
 import type { GameMap } from './GameMap';
 import { generateDuel, type DuelSpec } from './duel';
 
-export const DROWNED_MARCH: DuelSpec = {
+const DROWNED_MARCH: DuelSpec = {
   river: null,
   wet: 0.6,
   // islands keep veins and stones apart: a drawn layout places a vein and a stone more than a duel's usual

@@ -5,19 +5,23 @@
  * the front spire, and has its Whitesingers drain, blind and split the sky over the foe.
  */
 import { RIME } from '../core/Rime';
-import { isSeat, NEUTRAL, SPELLS, buildingDef, type BuildingKey, type UnitKey } from '../core/defs';
+import { isSeat, MORPHS, NEUTRAL, SPELLS, buildingDef, unitDef, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { TILE, toTile } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
-import { Plan, type Pt } from './People';
+import { Plan, free, type Pt } from './People';
 
 export class RimePlan extends Plan {
-  override opening: [BuildingKey, number][] = [['barracks', 1], ['tower', 1], ['mill', 1]];
-  override tech: [BuildingKey, number][] = [['smith', 1], ['workshop', 1], ['stables', 1], ['barracks', 2], ['tower', 2], ['arcane', 1], ['barracks', 3], ['tower', 3]];
+  // a second Maw early: one Maw's larvae can't keep Drains, Overlorns and soldiers coming at once
+  override opening: [BuildingKey, number][] = [['barracks', 1], ['hall', 2], ['tower', 1], ['mill', 1]];
+  // (more Maws come with income: Plan.factory; towers stay last, think() grows them with the gold)
+  override tech: [BuildingKey, number][] = [['smith', 1], ['workshop', 1], ['stables', 1], ['tower', 2], ['arcane', 1], ['tower', 3]];
   override share = 0.7;
   override raiders = 3;
+  // more larvae means more Maws, not more Spawning Floes
+  override factory: BuildingKey = 'hall';
   private hildFell = -1e9;
   private wasStorm = false;
 
@@ -85,6 +89,24 @@ export class RimePlan extends Plan {
     return this.g.storm !== 'calm';
   }
 
+  private maws() {
+    return this.p.buildings.filter((b) => b.built && !b.dead && isSeat(b.key));
+  }
+
+  /** Overlorns carry their supply: one hatches ahead of need, never more than two at once. */
+  override supply() {
+    const p = this.p;
+    if (p.foodCap >= 200) return true;
+    const maws = this.maws();
+    let hatching = 0;
+    for (const b of maws) for (const q of b.queue) if (q.key === 'scout') hatching++;
+    const lord = unitDef(p.faction, 'scout');
+    if (hatching >= 2 || p.foodCap - p.foodUsed + hatching * (lord.feeds ?? 8) >= 4 + maws.length * 4) return true;
+    const maw = maws.find((b) => b.larvae > 0) ?? maws[0];
+    if (maw && this.core.canSpend(lord.cost)) maw.enqueue('unit', 'scout');
+    return true;
+  }
+
   /**
    * Gold for gold the Rimebound win in the open. Their axes do little against heavy armour (the Wellwrought's
    * Pier Guards), where only arrows pierce: mostly archers then. Against a crowd of bowmen and spear-throwers,
@@ -92,23 +114,45 @@ export class RimePlan extends Plan {
    * rime reaches and a Wearer or two to carry it.
    */
   override mix(b: Building): [UnitKey, number][] {
-    if (b.key === 'workshop') {
-      const out: [UnitKey, number][] = [];
+    // everything hatches at a Maw
+    if (!isSeat(b.key)) return [];
+    const p = this.p;
+    const out: [UnitKey, number][] = [['melee', 4]];
+    if (p.has('mill')) out.push(['ranged', this.armoured() ? 8 : 3]);
+    if (p.has('workshop')) {
       if (this.count('wearer') < Math.min(3, 1 + Math.floor(this.core.pushes / 2))) out.push(['wearer', 3]);
       if (this.count('siege') < Math.min(8, 3 + this.core.pushes)) out.push(['siege', 2]);
-      if (this.count('scout') < 1) out.push(['scout', 1]);
-      return out;
     }
-    if (b.key !== 'barracks') return super.mix(b);
-    const out: [UnitKey, number][] = [['melee', 4]];
-    if (!this.p.has('mill')) return out;
-    out.push(['ranged', 3]);
-    const foes = this.seenFoes();
-    const armor = foes.length >= 6 ? foes.reduce((s, u) => s + u.armor, 0) / foes.length : 0;
-    const shooters = foes.length >= 6 ? foes.filter((u) => u.key === 'ranged').length / foes.length : 0;
-    if (armor >= 4.5) out.push(['ranged', 5]);
-    else if (this.p.has('stables')) out.push(['cavalry', shooters >= 0.45 ? 4 : 1]);
+    if (p.has('arcane') && this.count('caster') < 4) out.push(['caster', 1]);
     return out;
+  }
+
+  /** Against heavy armour only spines pierce: mostly Hydrolisks then. */
+  private armoured() {
+    const foes = this.seenFoes();
+    return foes.length >= 6 && foes.reduce((s, u) => s + u.armor, 0) / foes.length >= 4.5;
+  }
+
+  /**
+   * Hydrolisks at home morph into Lurchers against a crowd of shooters (and a few anyway); one Overlorn
+   * becomes an Oversneer to find what hides.
+   */
+  private morphs() {
+    const g = this.g,
+      p = this.p;
+    if (p.has('stables')) {
+      const foes = this.seenFoes();
+      const shooters = foes.length >= 6 ? foes.filter((u) => u.key === 'ranged').length / foes.length : 0;
+      const want = Math.min(10, (shooters >= 0.45 ? 4 : 1) + this.core.pushes);
+      if (this.count('cavalry') < want) {
+        const h = p.units.find((u) => !u.dead && !u.hidden && u.key === 'ranged' && !this.core.committed(u) && !g.swarm.morphing(u));
+        if (h && this.core.canSpend(MORPHS.ranged!.cost)) g.swarm.morph(h);
+      }
+    }
+    if (p.has('keep') && !p.units.some((u) => !u.dead && u.seer)) {
+      const lord = p.units.find((u) => !u.dead && u.key === 'scout' && !g.swarm.morphing(u));
+      if (lord && this.core.canSpend(MORPHS.scout!.cost)) g.swarm.morph(lord);
+    }
   }
 
   override onDeath(e: Entity) {
@@ -127,8 +171,19 @@ export class RimePlan extends Plan {
     // more Spires as gold piles up: they carry the rime forward
     this.tech[this.tech.length - 1][1] = 3 + Math.min(3, Math.floor(p.gold / 3000));
     if (this.hildDue() && p.gold >= 900 && p.oil >= 60) {
-      const seat = p.buildings.find((b) => b.built && !b.dead && isSeat(b.key) && b.queue.length === 0);
+      const seat = p.buildings.find((b) => b.built && !b.dead && isSeat(b.key) && free(b));
       seat?.enqueue('unit', 'hild');
+    }
+    this.morphs();
+    // the first Rimelings jump the queue of Drains: a swarm with nothing to show for itself is raided
+    if (p.has('barracks') && !this.count('melee')) {
+      const maw = this.maws()[0];
+      if (maw && this.core.canSpend(unitDef(p.faction, 'melee').cost) && maw.enqueue('unit', 'melee') === null) {
+        // ahead of any Drain still waiting for a larva
+        const it = maw.queue.pop()!;
+        const i = maw.queue.findIndex((q) => !q.started);
+        maw.queue.splice(i < 0 ? maw.queue.length : i, 0, it);
+      }
     }
     this.storm(this.core.hall());
     this.hand(this.core.enemyBase());
@@ -179,11 +234,16 @@ export class RimePlan extends Plan {
   private spells() {
     const g = this.g,
       p = this.p;
-    const cost = (k: 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter') => g.manaCost(SPELLS[k].mana);
+    const cost = (k: 'stealwarmth' | 'whiteout' | 'opensky' | 'longwinter' | 'spawnlarvae') => g.manaCost(SPELLS[k].mana);
     for (const u of p.units) {
       if (u.dead || u.hidden || u.order.type === 'cast') continue;
       if (u.key === 'hild') {
         if (u.mana >= cost('longwinter') && this.foes(u.pos, RIME.longWinter * TILE, u.team) >= 3) u.command({ type: 'cast', spell: 'longwinter', x: u.pos.x, z: u.pos.z });
+        else if (u.mana >= cost('longwinter') + cost('spawnlarvae')) {
+          // spare aether at home: more larvae at the nearest Maw that's short
+          const maw = this.maws().find((b) => b.larvae < 2 && b.distTo(u.pos.x, u.pos.z) < 8 * TILE);
+          if (maw) u.command({ type: 'cast', spell: 'spawnlarvae', x: maw.cx, z: maw.cz });
+        }
         continue;
       }
       if (u.key !== 'caster') continue;

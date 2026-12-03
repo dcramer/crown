@@ -4,7 +4,7 @@ import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { P } from './palette';
 import { crownTownHall } from './hero';
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER } from './dollUnits';
-import { cell, teamed } from './mw';
+import { teamed } from './mw';
 import { boulderStamps, bushStamps, stumpStamps } from './props';
 import { treeStamps, woodStamps } from './trees';
 import { GROUND, gradeStamp } from './terrainPalette';
@@ -66,7 +66,7 @@ export function pixelPreview(container: HTMLElement) {
         const head = row(`${f} ${k}`);
         head.style.fontWeight = 'bold';
         const lbl = document.createElement('div');
-        lbl.textContent = sets.map((s) => `${s.action}${s.carry ? '/' + s.carry : ''}×${s.n}`).join('  ');
+        lbl.textContent = sets.map((s) => `${s.action}×${s.n}`).join('  ');
         head.appendChild(lbl);
         for (let dir = 0; dir < 8; dir += q.has('all8') ? 1 : 2) {
           const r = row(DIRS[dir]);
@@ -100,10 +100,9 @@ export function pixelPreview(container: HTMLElement) {
     if (blds.length) {
       const r = row(`${f} buildings`);
       for (const k of blds) {
-        // (oil seeps never spawn: the navy's oil is parked)
-        if (k === 'oilpatch' || (f === 'horn' && k === 'goldmine')) continue;
-        // the Thornwild never raise these (the parked navy, stone tower upgrades): no borrowed art in their row
-        if (f === 'wild' && ['shipyard', 'refinery', 'foundry', 'oilrig', 'guardtower', 'cannontower'].includes(k)) continue;
+        if (f === 'horn' && k === 'goldmine') continue;
+        // the Thornwild never raise the stone tower upgrades: no borrowed art in their row
+        if (f === 'wild' && (k === 'guardtower' || k === 'cannontower')) continue;
         for (const st of q.has('stages') ? BUILDING_STAGES(k) : (['built'] as const)) {
           const c = paintMW(f, k, st, team, k === 'wall' ? 10 : 0).pix.toCanvas(team, scale);
           c.title = k;

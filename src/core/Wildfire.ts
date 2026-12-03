@@ -7,7 +7,7 @@
  *
  * A map opts in with `map.wildfire` (duel.ts); the draws come from the sim stream only on such a map.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import type { Game } from './Game';
 import { dhypot } from './dmath';
 import { srand } from './rng';
@@ -28,7 +28,7 @@ export const FIRE = {
   clear: 32,
 };
 
-const at = new THREE.Vector3();
+const at = new Vec3();
 
 /** Unit-seconds a side's soldiers stand where a wood has burnt away: the AI uses the ground the fire opens. */
 const THROUGH = defineUsage({ id: 'fire.through', about: "unit-seconds a side's soldiers stand where woods burnt away", maps: ['moot'], feature: 'fire', after: 20, min: 20 });

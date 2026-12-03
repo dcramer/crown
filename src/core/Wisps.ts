@@ -5,7 +5,7 @@
  *
  * A map opts in with `map.wisps`, the number of pairs (duel.ts); the draws come from the sim stream only on such a map.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import type { Game } from './Game';
 import { NEUTRAL, type Team } from './defs';
 import { Unit } from '../entities/Unit';
@@ -32,7 +32,7 @@ interface Light {
   out: number;
 }
 
-const at = new THREE.Vector3();
+const at = new Vec3();
 const GLOW: [number, number, number] = [0.7, 1, 0.55];
 
 /** Soldiers a side lost to a bog light: the hazard the AI walks into (or learns to skirt). */

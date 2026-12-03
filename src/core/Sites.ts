@@ -3,7 +3,7 @@
  * presence and send tribute, treasure chests and the relics razed lairs leave, bridges that burn and
  * are rebuilt, and veins and ley stones coming back where their works or well was razed.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import type { Game } from './Game';
 import { BUILDINGS, BUILDING_NAMES, MENDING, TRIBUTE, isSeat, type BuildingKey, type Team, NEUTRAL, type Side } from './defs';
 import { Building } from '../entities/Building';
@@ -334,7 +334,7 @@ export class Sites {
     const team = v.team as Team;
     const seat = this.seatOf(team, v.cx, v.cz);
     if (!seat) return;
-    const spot = this.g.freeTileNear(v, 'land', new THREE.Vector3(seat.cx, 0, seat.cz));
+    const spot = this.g.freeTileNear(v, 'land', new Vec3(seat.cx, 0, seat.cz));
     if (!spot) return;
     const w = this.g.spawnUnit('wagon', team, this.g.players[team].faction, spot.x, spot.z);
     w.command({ type: 'move', x: seat.cx, z: seat.cz + seat.size });
@@ -377,7 +377,7 @@ export class Sites {
       for (const u of p.units) if (!u.dead && !u.hidden && u.domain === 'land' && on.has(toTile(u.pos.z) * N + toTile(u.pos.x))) u.damage(u.hp + 999, null);
     this.g.terrain.repaintTiles(Math.floor(c.x) - r, Math.floor(c.z) - r, Math.ceil(c.x) + r, Math.ceil(c.z) + r);
     this.g.sound.play('collapse', b.pos);
-    for (let i = 0; i < 6; i++) this.g.fx.splash(new THREE.Vector3(tc(Math.floor(c.x)) + (Math.random() - 0.5) * 6, 0, tc(Math.floor(c.z)) + (Math.random() - 0.5) * 6), 1);
+    for (let i = 0; i < 6; i++) this.g.fx.splash(new Vec3(tc(Math.floor(c.x)) + (Math.random() - 0.5) * 6, 0, tc(Math.floor(c.z)) + (Math.random() - 0.5) * 6), 1);
     for (const t of this.g.teams()) if (this.g.fog.isExplored(b.cx, b.cz) || t !== this.g.localTeam) this.g.notify(t, 'A bridge burns: the crossing is cut', 'warn');
   }
 

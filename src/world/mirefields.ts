@@ -22,7 +22,7 @@ const bothR = (ws: [number, number, number][]) => ws.flatMap(([x, z, r]): [numbe
 
 const WEST = { start: [14, 116] as P, vein: [16, 104] as P, ley: [4, 130] as P };
 
-export const MIREFIELDS: DuelSpec = {
+const MIREFIELDS: DuelSpec = {
   river: null,
   wet: 0.8,
   wisps: 4,

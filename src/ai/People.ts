@@ -6,7 +6,7 @@
  */
 import type { Game } from '../core/Game';
 import type { Player } from '../core/Player';
-import { FACTION_SPELLS, RIDER_SPELL, type BuildingKey, type Cost, type ResearchKey, type UnitKey } from '../core/defs';
+import { FACTION_SPELLS, RIDER_SPELL, isSeat, type BuildingKey, type Cost, type ResearchKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
@@ -46,6 +46,9 @@ export interface Core {
   readonly pushes: number;
 }
 
+/** Free to take an order now: an empty queue, or for a Rimeswarm Maw, every cocoon already on a larva (Swarm.ts). */
+export const free = (b: Building) => (b.faction === 'rime' && isSeat(b.key) ? !b.queue.some((q) => !q.started) : b.queue.length === 0);
+
 export class Plan {
   /** Buildings raised first, in order, beside the supply and the veins the core sees to itself. */
   opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1]];
@@ -58,6 +61,13 @@ export class Plan {
   share = 0.75;
   /** The least strength (in gold) the army sets out with, however weak the foe looks. */
   pushFloor = 1800;
+  /** What to build more of as income grows: the barracks, or a Rimeswarm Maw. */
+  factory: BuildingKey = 'barracks';
+
+  /** True when the plan sees to its own supply (the Rimeswarm hatch Overlorns), and the core raises no farms. */
+  supply(): boolean {
+    return false;
+  }
 
   constructor(protected core: Core) {}
   protected get g() {
@@ -136,7 +146,7 @@ export class Plan {
 
   /** Raise a unit at the first free building that trains it. */
   protected train(k: UnitKey) {
-    const b = this.p.buildings.find((x) => x.built && !x.dead && x.def.trains?.includes(k) && x.queue.length === 0);
+    const b = this.p.buildings.find((x) => x.built && !x.dead && x.def.trains?.includes(k) && free(x));
     return !!b && b.enqueue('unit', k) === null;
   }
 

@@ -81,4 +81,5 @@ cases.forEach((c, ci) => {
 });
 if (json) process.stdout.write(JSON.stringify(out, null, 1) + '\n');
 log(`\n${cases.length} map/seat case(s) × ${layouts.length} layouts in ${((Date.now() - t0) / 1000).toFixed(1)} s · ${fails ? `${fails} systematic flag(s): FAIL` : 'no systematic flags'}`);
-process.exit(fails ? 1 : 0);
+// exit once stdout has drained: a pipe takes 64 KB at a time, and exiting sooner cuts the JSON short
+process.stdout.write('', () => process.exit(fails ? 1 : 0));

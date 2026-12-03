@@ -18,9 +18,9 @@ const pol = (r: number, deg: number): P => {
   return [128 + dcos(a) * r, 128 + dsin(a) * r];
 };
 /** Where each canyon's stair is (sector 0's is on its clockwise edge), and the stair's radius. */
-export const STAIR = { at: pol(78, 60), r: 6 };
+const STAIR = { at: pol(78, 60), r: 6 };
 
-export const SHERDS: ManySpec = {
+const SHERDS: ManySpec = {
   k: 3,
   angle: Math.PI / 2,
   seats: [

@@ -44,7 +44,7 @@ export function scale2x(src: HTMLCanvasElement): HTMLCanvasElement {
   return canvasOf(w * 2, h * 2, o);
 }
 
-export function scale3x(src: HTMLCanvasElement): HTMLCanvasElement {
+function scale3x(src: HTMLCanvasElement): HTMLCanvasElement {
   const w = src.width,
     h = src.height;
   const s = pixels(src);

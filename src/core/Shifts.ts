@@ -33,7 +33,7 @@ export const TRUCE = { ends: 420, warn: 60 };
 /** The wheel: both causeways flooded until `first`, then one drained for each `bell` in turn. */
 export const SLUICE = { first: 300, bell: 180, warn: 20 };
 /** Thin ice: more than `crowd` soldiers on one stretch cracks it, it breaks `warn` seconds later, and freezes again after `refreeze`. */
-export const THIN = { crowd: 12, warn: 4, refreeze: 90 };
+const THIN = { crowd: 12, warn: 4, refreeze: 90 };
 /** The stairs: all open until `first`, then each shut for a `turn` in turn (three of them). */
 export const SLIDE = { first: 300, turn: 240, warn: 20 };
 

@@ -4,7 +4,6 @@ import type { ShiftKind } from '../core/Shifts';
 export const N = 256;
 export const TILE = 2;
 export const WORLD = N * TILE;
-export const VS = WORLD + 1;
 
 export const enum Ground {
   Grass = 0,
@@ -24,7 +23,7 @@ export const enum Ground {
 }
 
 /** Walking speed on each ground (roads add their own bonus). */
-export const GROUND_SPEED: Record<number, number> = { [Ground.Ford]: 0.6, [Ground.Marsh]: 0.65 };
+const GROUND_SPEED: Record<number, number> = { [Ground.Ford]: 0.6, [Ground.Marsh]: 0.65 };
 
 export const tc = (t: number) => t * TILE + TILE / 2;
 export const toTile = (w: number) => Math.floor(w / TILE);
@@ -68,7 +67,6 @@ export class GameMap {
   readonly road = new Uint8Array(N * N);
   readonly starts: { tx: number; tz: number }[] = [];
   readonly mines: MineSpot[] = [];
-  readonly oil: { tx: number; tz: number }[] = [];
   /** Neutral villages (3×3) and ley stones (2×2), top-left tiles. */
   readonly villages: { tx: number; tz: number }[] = [];
   readonly leys: { tx: number; tz: number }[] = [];
@@ -156,13 +154,6 @@ export class GameMap {
     const g = this.ground[i];
     return (g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh || g === Ground.Ice) && this.occupied[i] === 0;
   }
-  /** Ships can sail here. */
-  seaFree(tx: number, tz: number) {
-    if (!this.inBounds(tx, tz)) return false;
-    const i = tz * N + tx;
-    const g = this.ground[i];
-    return (g === Ground.Water || g === Ground.Shallow) && this.occupied[i] === 0;
-  }
   hasTree(tx: number, tz: number) {
     return this.inBounds(tx, tz) && this.trees[tz * N + tx] === 1;
   }
@@ -225,16 +216,5 @@ export class GameMap {
   /** The ground's height under a world point: the pixel map is flat (fliers ride above it, Unit.groundY). */
   heightAt(_x: number, _z: number): number {
     return 0;
-  }
-
-  /** Is this footprint adjacent to deep water (for shipyards)? */
-  touchesWater(tx: number, tz: number, size: number) {
-    for (let z = tz - 1; z <= tz + size; z++)
-      for (let x = tx - 1; x <= tx + size; x++) {
-        if (x >= tx && x < tx + size && z >= tz && z < tz + size) continue;
-        const g = this.groundAt(x, z);
-        if (g === Ground.Water || g === Ground.Shallow) return true;
-      }
-    return false;
   }
 }

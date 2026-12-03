@@ -17,7 +17,7 @@ const ENV_PAIRS = [
   ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
 ] as const;
 
-export function upstashStore(url: string, token: string): Store {
+function upstashStore(url: string, token: string): Store {
   return {
     async run(cmds) {
       const res = await fetch(`${url.replace(/\/+$/, '')}/pipeline`, {

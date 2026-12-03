@@ -80,7 +80,6 @@ function hideShape(l: Pix, cx: number, y: number, hw: number, h: number, prof: (
   }
 }
 const dome = (t: number) => Math.sqrt(Math.max(0, 1 - (1 - t) * (1 - t)));
-const bell = (t: number) => Math.min(1, 0.25 + 1.1 * Math.sqrt(t));
 const cone = (t: number) => 0.08 + 0.92 * t;
 /**
  * A hide tent over a pole frame: a slightly bulged cone, narrow at the smoke hole and widest at
@@ -385,8 +384,6 @@ function stake(p: Pix, x: number, y: number, h: number, lean = 0, iron = false) 
  * stays pale and never turns team colour. (Team-red hides weather to tar: brown on brown.)
  */
 const HIDE = [0xdccbaa, 0xbcab8c, 0x908270, 0x655a4c] as const;
-/** A tent's hide between lit and shade (rawhide in the open, darker than a drum head). */
-const TENT_MID = 0xa49680;
 /** Dried blood: dark enough (red ≤ 90) that the team swap leaves it blood. */
 const BLOOD = [0x5a1a16, 0x3e100e] as const;
 /** Storm-light: pale violet-white and violet, clear of the team hues and the timber band; lighting.ts glows the violet. */
@@ -680,25 +677,6 @@ function barrel(p: Pix, x: number, y: number, w: number, h: number, tar = false)
     if (tar) l.set(x + 2, y + 1, K);
     edges(l, T1, null, T2);
   });
-}
-
-/** Black tar or oil pool with a glossy sheen and bubbles. */
-function tarPool(p: Pix, cx: number, cy: number, rx: number, ry: number, seed = 1) {
-  layer(p, (l) => {
-    l.ellipse(cx, cy, rx, ry, (x, y, nx, ny) => {
-      // a glossy rim-light along the far edge and lazy ripples
-      if (ny < -0.6 && nx > -0.6 && nx < 0.3) return B5;
-      if (Math.abs(Math.sin(nx * 4 + ny * 7 + seed)) < 0.1 && ny > -0.4) return B5;
-      return K;
-    });
-  });
-  for (let i = 0; i < 4; i++) {
-    const bx = Math.round(cx + (hash2(i, 1, seed) - 0.5) * rx * 1.2),
-      by = Math.round(cy + (hash2(i, 2, seed) - 0.5) * ry * 0.9);
-    p.set(bx, by, B1);
-    p.set(bx + 1, by, B5);
-    p.set(bx, by - 1, B5);
-  }
 }
 
 /** A large bull skull with flaring horns, eye sockets optionally glowing. */
@@ -1657,108 +1635,6 @@ function drakeRoost(): Pix {
   return p;
 }
 
-function dockyard(): Pix {
-  const T = 12,
-    S = 48;
-  const p = new Pix(S, S + T);
-  // pilings and pier deck
-  layer(p, (l) => {
-    for (const x of [3, 15, 27, 39]) l.rect(x, 52, 3, 8, T3);
-  });
-  layer(p, (l) => planks(l, 0, 42, 48, 12));
-  // hide-roofed work shed at the back right
-  layer(p, (l) => planks(l, 31, 12, 16, 18));
-  hideRoof(p, 39, 1, 9, 15, dome, { seams: 5, seed: 31 });
-  // crane: a leaning mast with a hook over the hull
-  layer(p, (l) => {
-    pole(l, 4, 42, 10, 3);
-    l.line(10, 3, 22, 8, T3);
-    l.line(4, 30, 10, 3, T3);
-  });
-  layer(p, (l) => {
-    l.rect(22, 8, 1, 9, B5);
-    l.rect(21, 17, 3, 2, B8);
-  });
-  // a war hull on the slip: planked at the bow, bare ribs aft
-  layer(p, (l) => {
-    l.poly([[1, 18], [44, 22], [43, 28], [37, 39], [11, 40], [5, 31]], T2);
-    for (let y = 18; y < 41; y++)
-      for (let x = 0; x < 48; x++) {
-        if (!l.has(x, y)) continue;
-        if (x > 29) l.set(x, y, (x - 30) % 4 === 0 ? T3 : (x - 30) % 4 === 1 ? T1 : y < 26 ? T5 : K);
-        else l.set(x, y, (y - 18) % 3 === 0 ? T3 : (y - 18) % 3 === 1 ? T1 : T2);
-      }
-    // gunwale
-    l.line(1, 18, 44, 22, GL);
-    l.line(1, 19, 44, 23, T3);
-    // team hide stripe along the hull
-    for (let x = 6; x < 30; x++) {
-      const y = Math.round(27 + (x - 6) * 0.08);
-      l.set(x, y, R);
-      l.set(x, y + 1, RD);
-    }
-  });
-  // tusk ram at the bow
-  hornCurve(p, 7, 36, 2, 37, -1, 32, 4);
-  smallSkull(p, 3, 14);
-  barrel(p, 38, 46, 7, 8);
-  barrel(p, 31, 48, 6, 7);
-  return p;
-}
-
-function oilDerrick(): Pix {
-  const T = 24,
-    S = 48;
-  const p = new Pix(S, S + T);
-  // pilings into the water
-  layer(p, (l) => {
-    for (const x of [3, 14, 31, 42]) l.rect(x, 62, 3, 9, T3);
-  });
-  // log raft deck
-  layer(p, (l) => {
-    planks(l, 1, 50, 46, 10);
-    for (let x = 4; x < 46; x += 7) logEnd(l, x, 62, 3.2);
-  });
-  // small pump hut
-  layer(p, (l) => planks(l, 2, 40, 13, 12));
-  hideRoof(p, 8, 31, 8, 11, dome, { seams: 5, seed: 4 });
-  // the derrick: a lashed timber lattice
-  layer(p, (l) => {
-    pole(l, 9, 56, 20, 4);
-    pole(l, 37, 56, 27, 4);
-    for (let k = 0; k < 4; k++) {
-      const ya = 52 - k * 12,
-        yb = ya - 12;
-      const xa = 9 + ((56 - ya) * 11) / 52,
-        xb = 9 + ((56 - yb) * 11) / 52;
-      const xa2 = 38 - ((56 - ya) * 10) / 52,
-        xb2 = 38 - ((56 - yb) * 10) / 52;
-      l.line(xa, ya, xb2, yb, T3);
-      l.line(xa2, ya, xb, yb, T3);
-      l.line(xb, yb, xb2, yb, T2);
-    }
-    l.rect(17, 2, 14, 3, T2);
-    l.rect(17, 4, 14, 1, T3);
-  });
-  layer(p, (l) => {
-    l.ellipse(24, 3, 3, 3, B5);
-    l.set(24, 3, B1);
-    l.rect(24, 6, 1, 40, B5);
-    l.rect(22, 44, 5, 10, B8);
-    l.rect(22, 44, 5, 1, B1);
-  });
-  // oil tank and spill
-  barrel(p, 34, 34, 12, 18, true);
-  layer(p, (l) => {
-    l.rect(36, 34, 2, 6, K);
-    l.rect(41, 34, 1, 9, K);
-  }, false);
-  tarPool(p, 24, 55, 6, 2, 3);
-  barrel(p, 5, 52, 6, 8, true);
-  banner(p, 30, 0, 4);
-  return p;
-}
-
 function lookout(): Pix {
   const T = 24,
     S = 32;
@@ -2137,102 +2013,6 @@ function altarOfBlood(): Pix {
   return p;
 }
 
-function tarPits(): Pix {
-  const T = 12,
-    S = 48;
-  const p = new Pix(S, S + T);
-  yard(p, 0, 38, 48, 22, 11);
-  // boiling shed, back left
-  layer(p, (l) => planks(l, 1, 16, 17, 22));
-  hideRoof(p, 9, 4, 10, 16, dome, { seams: 5, seed: 61 });
-  doorway(p, 5, 26, 8, 12);
-  // great tar vat
-  barrel(p, 20, 4, 25, 40, true);
-  layer(
-    p,
-    (l) => {
-      for (const y of [14, 24, 34]) l.rect(20, y, 25, 1, B5);
-      // tar slopping down the staves
-      for (const [x, len] of [[23, 7], [30, 12], [38, 5], [42, 16]]) {
-        l.rect(x, 5, 2, len, K);
-        l.set(x, 5 + len, K);
-      }
-    },
-    false,
-  );
-  layer(p, (l) => ladder(l, 16, 8, 36));
-  // the pit
-  layer(p, (l) => {
-    for (let x = 2; x < 32; x += 4) l.rect(x, 39 + ((x * 3) % 2), 2, 6, T2);
-  });
-  tarPool(p, 16, 50, 15, 7, 12);
-  // trough from vat to pit
-  layer(p, (l) => {
-    l.line(21, 40, 17, 46, T2);
-    l.line(22, 40, 18, 46, T3);
-  });
-  barrel(p, 34, 46, 8, 11, true);
-  barrel(p, 41, 49, 7, 10, true);
-  banner(p, 42, 0, 6, true);
-  return p;
-}
-
-function ironworks(): Pix {
-  const T = 22,
-    S = 48;
-  const p = new Pix(S, S + T);
-  yard(p, 0, 52, 48, 18, 13);
-  // bellows of stitched hide on the left
-  layer(p, (l) => {
-    l.poly([[0, 52], [9, 55], [9, 61], [0, 64]], T3);
-    l.rect(0, 57, 9, 1, T5);
-    l.rect(0, 52, 2, 12, T2);
-  });
-  // the beehive bloomery furnace
-  rubbleIn(p, [[2, 69], [4, 44], [9, 24], [15, 12], [27, 12], [33, 24], [38, 44], [40, 69]], 41, true);
-  layer(p, (l) => {
-    l.rect(7, 32, 28, 2, B5);
-    l.rect(5, 48, 32, 2, B5);
-    for (let x = 9; x < 34; x += 5) l.set(x, 32, B1);
-    l.rect(14, 10, 14, 3, B5);
-    l.rect(14, 10, 14, 1, B8);
-  });
-  layer(p, (l) => l.rect(16, 11, 10, 1, K), false);
-  // iron spikes from the crown
-  for (const [x, y, dx] of [[13, 13, -3], [29, 13, 3], [8, 30, -4], [35, 30, 4]] as const)
-    layer(p, (l) => {
-      l.line(x, y, x + dx, y - 3, B8);
-      l.set(x + dx, y - 4, W);
-    });
-  // glowing mouth with molten iron running out
-  layer(p, (l) => {
-    l.ellipse(21, 62, 7, 9, (x, y, nx, ny) => (y > 65 ? null : ny < -0.6 ? GL : Math.abs(nx) < 0.45 && ny > -0.4 ? W : GL));
-  });
-  layer(p, (l) => {
-    l.rect(27, 64, 9, 2, GL);
-    l.rect(27, 66, 9, 1, T2);
-  });
-  flame(p, 21, 11, 8);
-  // an anchor for the fleet, and stacked iron bars
-  layer(p, (l) => {
-    l.rect(42, 34, 2, 26, B8);
-    l.rect(39, 37, 8, 2, B8);
-    l.ellipse(43, 32, 2.5, 2.5, B8);
-    l.set(43, 32, 0);
-    l.poly([[36, 56], [43, 62], [50, 56], [47, 55], [43, 59], [39, 55]], B8);
-    l.set(36, 55, W);
-    l.set(47, 54, W);
-  });
-  layer(p, (l) => {
-    for (const [x, y] of [[2, 64], [8, 64], [5, 61]]) {
-      l.rect(x, y, 6, 3, B8);
-      l.rect(x, y, 6, 1, BN);
-    }
-  });
-  banner(p, 33, 0, 14, false);
-  return p;
-}
-
 export const HORN_HERO: Partial<Record<BuildingKey, Hero>> = {
   hall: { top: 20, draw: greatHall, emitters: [{ x: 32, y: -2, kind: 'smoke' }] },
   keep: { top: 24, draw: stronghold, emitters: [{ x: 35, y: -17, kind: 'smoke' }] },
@@ -2243,13 +2023,9 @@ export const HORN_HERO: Partial<Record<BuildingKey, Hero>> = {
   stables: { top: 8, draw: boarPens },
   arcane: { top: 16, draw: hexAltar, emitters: [{ x: 24, y: 18, kind: 'magic' }] },
   aviary: { top: 20, draw: drakeRoost },
-  shipyard: { top: 12, draw: dockyard, emitters: [{ x: 39, y: -10, kind: 'smoke' }] },
-  oilrig: { top: 24, draw: oilDerrick, emitters: [{ x: 24, y: 20, kind: 'steam' }] },
   tower: { top: 24, draw: lookout },
   guardtower: { top: 24, draw: spearTower },
   cannontower: { top: 24, draw: stormTotem, emitters: [{ x: 16, y: -15, kind: 'magic' }] },
   workshop: { top: 14, draw: alchemistDen, emitters: [{ x: 22, y: 20, kind: 'steam' }, { x: 29, y: 30, kind: 'smoke' }] },
   chapel: { top: 18, draw: altarOfBlood, emitters: [{ x: 5, y: 12, kind: 'fire' }, { x: 24, y: 2, kind: 'magic' }] },
-  refinery: { top: 12, draw: tarPits, emitters: [{ x: 32, y: -8, kind: 'smoke' }, { x: 16, y: 38, kind: 'steam' }] },
-  foundry: { top: 22, draw: ironworks, emitters: [{ x: 21, y: -12, kind: 'fire' }, { x: 21, y: 38, kind: 'fire' }] },
 };

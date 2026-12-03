@@ -15,7 +15,7 @@ import { P, TEAM_RAMPS, rgb } from '../../src/pixel/palette';
 const RAW = 96; // px per world unit rendered (3x of 32, 4x of 24, 8x of 12)
 const SUN = new THREE.Vector3(-0.5, 0.85, 0.28).normalize();
 /** Light scale over bake.ts's rig: the painted texture carries its own shading, so the light is gentler on contrast but brighter. */
-export const LIGHT = { gain: 2.3 };
+const LIGHT = { gain: 2.3 };
 const TORSO = /^(pelvis|spine_0\d|thigh_[lr]|thigh_twist_0\d_[lr])$/;
 
 export interface TripoUnit {
@@ -258,7 +258,7 @@ const lum = (r: number, g: number, b: number) => 0.3 * r + 0.59 * g + 0.11 * b;
  * the land before the screen's grade (sprites.ts UNIT_LIFT), so the bakes are lifted to the pixel sprites'
  * median value (measured against today's sprites in the bake-off scene).
  */
-export const LIFT = { gamma: 0.7, sat: 1.4 };
+const LIFT = { gamma: 0.7, sat: 1.4 };
 function lifted<T extends { px: Float32Array }>(c: T): T {
   const k = LIFT.gamma;
   for (let i = 0; i < c.px.length; i += 4) {

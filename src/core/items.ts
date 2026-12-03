@@ -25,7 +25,7 @@ export const ITEMS: Record<ItemKey, { name: string; desc: string }> = {
 };
 
 /** How many a champion carries; what a side gets for an item it sells. */
-export const CARRY = 3;
+const CARRY = 3;
 const SELL = 300;
 
 interface Ground {

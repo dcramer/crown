@@ -15,7 +15,7 @@ import './style.css';
 import { Game, type GameOptions } from './core/Game';
 import { HUD } from './ui/HUD';
 import { Input } from './ui/Input';
-import { ALL_FACTIONS, FACTIONS, type Faction } from './core/defs';
+import { ALL_FACTIONS, type Faction } from './core/defs';
 import { SPEEDS, TEMPO } from './core/tempo';
 import { buildTag } from './build';
 import { NetSession } from './net/session';

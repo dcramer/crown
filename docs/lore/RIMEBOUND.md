@@ -1,12 +1,26 @@
-# The Rimebound
+# The Rimeswarm
 
-Internal faction id: `rime`. Team colour: pale violet, ice accent. **Planned**: the design is in
-`docs/DESIGN-v2.md` ("Six peoples"); the names below are the source for `defs.ts` when the faction
-is built. See [WORLD.md](WORLD.md) for the world and [GLOSSARY.md](GLOSSARY.md) for vocabulary.
+Internal faction id: `rime`. Team colour: pale violet, ice accent. Built; the design is in
+[docs/factions/rimebound.md](../factions/rimebound.md), and the names below are the source for
+`defs.ts`. See [WORLD.md](WORLD.md) for the world and [GLOSSARY.md](GLOSSARY.md) for vocabulary.
+Called **the Rimebound** until 2026-12-01, when the people became the game's StarCraft-swarm homage.
 
 > *Patient, quiet, and cold all the way through.* A clan that let something from outside the world
-> keep them alive. They don't hate you. They are just waiting for you to spend your magic, and the
-> ground freezes while they wait.
+> keep them alive, and was hatched again by it, many times over. They don't hate you. They are just
+> waiting for you to spend your magic, and the ground freezes while they wait.
+
+## Why they hatch
+
+The clan gave the **Overmaw** (their Mouth: see below) the thing whose loss was killing them. Forty
+years on it gives them back, but not as they were. A White Stair woman who dies on the rime is taken
+into the nearest **Maw**, a pit the Overmaw has opened in the frost, and what crawls out of it later
+is a **larva**: a pale grub that waits at the Maw's lip until the Speaker names what it should be.
+Two Rimelings, a Hydrolisk, an Overlorn to carry them. None of them remembers being a woman. All of
+them answer to her name.
+
+So the clan is a swarm now. It grows by the larva, it builds by spending its own (a **Drain** that
+lays out a building climbs into the frost and becomes it), and it has stopped counting its dead,
+because the dead come back. The Tuskborn find this the worst thing about them.
 
 ---
 
@@ -22,11 +36,12 @@ second. In the third, with the children starting to go, the clan's chief, **Hild
 top of the Stair where the sky is thin and **asked something on the other side for help**.
 
 A **Mouth** answered (WORLD §6: the great ones of the Cold, who press on the sky for a century
-waiting for a crack). It offered a trade. It would take from each of them the thing whose loss was
+waiting for a crack). The clan calls it **the Overmaw**: the Mouth over all the others, as far as
+they are concerned. It offered a trade. It would take from each of them the thing whose loss was
 killing them: the **warmth**. With no warmth to lose, the cold could not kill them. Neither could
 hunger, or tiredness, or hurry. They said yes. All of them.
 
-They are the **Rimebound** now. They do not eat, sleep or age. Their skin is the white of old frost,
+They were the **Rimebound** then; the **Rimeswarm** now. They do not eat, sleep or age. Their skin is the white of old frost,
 their tusks have gone clear as ice, and where their faces were there are hollows with a little
 dark in them. Rime spreads from wherever they stand. They are not dead (Kesk has not collected),
 and they are not undead; they are alive in the way a winter is alive.
@@ -35,23 +50,23 @@ Each of them, in the trade, **gave something** besides warmth: Hild gave the sun
 it or feel it, and lives in a permanent dusk), others gave their hunger, their children's names,
 the sound of rain. They are named for what they gave.
 
-The player is **the Speaker**: the one the Mouth speaks through. The Rimebound obey the Speaker
+The player is **the Speaker**: the one the Overmaw speaks through. The Rimeswarm obey the Speaker
 calmly and without question, which is more unsettling than any amount of shouting.
 
 ## What they believe
 
-- **The Mouth keeps its word.** It promised to keep them alive, and it has. It promised more: that
+- **The Overmaw keeps its word.** It promised to keep them alive, and it has. It promised more: that
   when it comes through the sky in full, it will **give back** everything they gave. Warmth, the
-  sun, the names. The other peoples think the Mouth lies. The Rimebound know it might. They have
+  sun, the names. The other peoples think the Overmaw lies. The Rimeswarm know it might. They have
   decided to wait and see, and they are very, very good at waiting.
 - **Spent magic opens the door.** Every spell anyone casts thins the sky-skin a little (WORLD §6),
-  and the Mouth comes closer. So the Rimebound want the Vale's aether *spent*: drawn, burned, thrown
+  and the Overmaw comes closer. So the Rimeswarm want the Vale's aether *spent*: drawn, burned, thrown
   at each other in battle. They do not need to cast much themselves. They need everyone else to.
-  That is **the Thinning**, and the Rimebound feed on it.
-- **Warmth is a wound.** Fire, sunlight, a ley well's bonfire: they hurt to be near. The Rimebound
+  That is **the Thinning**, and the Rimeswarm feed on it.
+- **Warmth is a wound.** Fire, sunlight, a ley well's bonfire: they hurt to be near. The Rimeswarm
   build no ley wells. They have no use for a fire they can't stand beside.
 - **Thurl is the enemy.** A ley storm is the storm god fighting the Cold at the sky-skin; to the
-  Rimebound it is a god beating their benefactor back from the door. Storms melt their rime and
+  Rimeswarm it is a god beating their benefactor back from the door. Storms melt their rime and
   burn them. They wait them out, and do not forgive.
 - **Nothing is cruel on purpose.** They kill without anger. They take warmth from the living the way
   a frost takes a garden: because that is what happens next.
@@ -60,63 +75,64 @@ calmly and without question, which is more unsettling than any amount of shoutin
 
 Attrition and area denial (`DESIGN-v2`).
 
-- **Rime.** Every Rimebound building spreads a crust of frost around itself, and they can build only
-  on rime. On rime the enemy slows and the Rimebound mend. When a building dies its rime melts back,
-  slowly. A Rimebound base is a white stain that grows a tile at a time.
+- **Rime.** Every Rimeswarm building spreads a crust of frost around itself, and they can build only
+  on rime. On rime the enemy slows and the Rimeswarm mend. When a building dies its rime melts back,
+  slowly. A Rimeswarm base is a white stain that grows a tile at a time.
 - **Chill.** Their blows and arrows carry the cold. Hit enough times, a foe slows, then stops: on
   rime, a thrice-chilled foe **freezes** solid for a moment.
-- **They outlast you.** Rimebound soldiers are slow and hard to kill on their own ground. They don't
-  win battles so much as stay standing after them.
+- **They outnumber you.** Rimelings come two to a larva, and every Maw has larvae waiting. On
+  their own ground they mend and you slow. They don't win battles so much as keep arriving at them.
 - **They eat the magic you spend.** Their aether comes from everyone's spells and from deaths on
-  rime. A Lionguard magus throwing fireballs into a Rimebound line is paying their army's wages.
+  rime. A Lionguard magus throwing fireballs into a Rimeswarm line is paying their army's wages.
 - **They fear the storm.** When a ley storm breaks, their rime stops spreading and melts, and
-  Rimebound caught off rime start to burn. Every enemy who has fought them learns to wait for the
+  Rimeswarm caught off rime start to burn. Every enemy who has fought them learns to wait for the
   sky to go green.
 
 ### Field notes
 
 *The Speaker's instructions, said once.*
 
-- Pale Hands. Slowly.
+- Drains. Then more Drains.
 - Let the rime spread. It knows the way.
-- A Cairn when the Mouth can keep no more of us.
-- A Spire toward them. Another Spire.
+- An Overlorn when the Overmaw can carry no more of us.
+- Another Maw. The larvae are waiting.
 - Let them cast. Thank them.
 
 ### The roster, in lore
 
 | Key | Name | Who they are |
 |---|---|---|
-| `worker` | **Pale Hand** | The clan's old cutters and herders. They build without hurrying, because they can't. They will not go near a well. |
-| `melee` | **Frostbitten** | White Stair warriors with axes rimed to the haft. Slow, hard, and every blow chills. |
-| `ranged` | **Rime Archer** | Ice-cutters' bows and arrows tipped with frost that doesn't melt. |
-| `cavalry` | **Barrow Hounds** | The clan's herding dogs, who followed their masters into the cold and come in pairs. Their bites chill. |
+| `worker` | **Drain** | Hatched to work, and to be spent: a Drain lays out a building and climbs into the frost to become it. They drain warmth from whatever they touch, which is why the clan's old cutters gave them the name. |
+| `melee` | **Rimeling** | Small, clawed and quick, two out of every larva. A Rimeling is what the Overmaw makes when it is in a hurry. |
+| `ranged` | **Hydrolisk** | A long frost-hooded thing that spits spines of ice. The clan says the name is the Overmaw's; it sounds like water freezing. |
+| `cavalry` | **Lurcher** | A Hydrolisk spun into a cocoon and let out low and long, like the White Stair's old herding dogs. It digs in and strikes from under the frost. |
+| `sapper` | **Brineling** | A Rimeling grown round with brine. It rolls at the enemy and bursts. |
 | `siege` | **Cold Maw** | An Unfired that has put on a jaw (WORLD §6: they wear what they find) and crawls on it. It eats walls. It grows by what it eats. |
-| `caster` | **Whitesinger** | The clan's singers, who gave their voices' warmth and kept the voice. Steal Warmth, Whiteout, Open the Sky. |
-| `wearer` | **Wearer** | An Unfired wearing a dead hill troll like a coat. Rime forms under it wherever it walks, so the Rimebound can build forward behind it. |
-| `air` | **Rime Wraith** | A shape of drifting frost with something inside it. |
-| `scout` | **White Crow** | The Stair's crows, white since the trade. They see what hides. |
-| `sapper` | **Cold Seed** | A shard of the Cold, carried to the wall and let go. |
-| *homage* | **The Speaker's Slap** *(planned)* | The Speaker can hurry one of their own for a moment, at a cost in its strength. The only time a Rimebound hurries. |
+| `caster` | **Defroster** | The clan's singers, hatched again with the song and none of the warmth. Steal Warmth, Whiteout, Open the Sky. |
+| `wearer` | **Glacialisk** | An Unfired wearing a dead hill troll like a coat, grown huge in the Overmaw's cold. Rime forms under it wherever it walks. |
+| `air` | **Mutelisk** | It flies without a sound. Nobody has heard one, which is how you know one is near. |
+| `scout` | **Overlorn** | A pale floating sac that carries the Overmaw's hold on eight of them. It drifts, it watches, and it is very sad. Spun again, it comes out an **Oversneer**, which sees what hides. |
+| *homage* | **The Speaker's Slap** | The Speaker can hurry one of their own for a moment, at a cost in its strength. The only time the swarm hurries. |
 
-Buildings: Barrow → Deep Barrow → Throne of Rime, Cairn, Frost Pit (their mine works), Long Hall,
-Shard Cutter, Cold Forge, Hound Barrow, Choir Stair, Wraith Roost, Maw Pit, Rime Spire, Ice Wall.
-**No ley well and no chapel.**
+Buildings: Hatchmaw → Lairmaw → Hivemaw (each a **Maw**), Frost Pit (their mine works), Spawning
+Floe, Hydrolisk Den, Devolution Chamber, Lurcher Den, Defroster Mound, Mute Spire, Maw Pit,
+Shrunken Colony, Ice Wall. **No ley well, no chapel, and no supply building.**
 
-- A **Cairn** is the Rimebound's supply building, but they don't eat: a cairn is a stone the Mouth
-  keeps its hold through. Each one lets it keep four more of them going. (Tooltip wording: "keeps",
-  never "feeds".)
-- A **Barrow** is their seat because the White Stair buried its dead in barrows, and the Rimebound
-  now live where the dead used to.
-- The **Choir Stair** is where Whitesingers learn the songs that open the sky.
+- A **Maw** is a pit the Overmaw has opened in the frost. Larvae wait at its lip, and every one of
+  the swarm comes out of one. More Maws, more larvae.
+- The **Overlorns** are the swarm's supply: the Overmaw keeps its hold on them through those sacs.
+  (Tooltip wording: "carries", never "feeds".)
+- The **Spawning Floe** is a sheet of grey ice where the larvae learn to be Rimelings. The
+  **Devolution Chamber** is where they give up more, and grow stronger for it.
+- A **Shrunken Colony** is a tower that was once something bigger. It can still crawl.
 
 ## What they want from the Vale
 
 - **The magic spent.** The Vale in the Swell is the richest aether in the world. Every spell cast
-  over it brings the Mouth closer. The Rimebound came down from the Stair not to take the Vale, but
+  over it brings the Overmaw closer. The Rimeswarm came down from the Stair not to take the Vale, but
   to make sure everyone else fights over it as hard as possible.
 - **The sky opened over the Crown.** The great crossing under the river (WORLD §7) is where the
-  Wellwrights once made the sky so thin that the Cold looked through. The Rimebound would like it
+  Wellwrights once made the sky so thin that the Cold looked through. The Rimeswarm would like it
   that thin again.
 - **What they gave, back.** It's the only thing they want for themselves, and they never say it out
   loud.
@@ -129,52 +145,52 @@ Stair, in case anyone up there is waiting to be collected.
 
 ## Ranks, in their words
 
-The Rimebound don't take essences. What they have instead is the Mouth's cold, and the more they
+The Rimeswarm don't take essences. What they have instead is the Overmaw's cold, and the more they
 give, the more they hold. They count rank by **how much has been given**:
 
-| Common | Rimebound |
+| Common | Rimeswarm |
 |---|---|
 | Unlit | **warm** (said with pity) |
 | Iron | **frosted** |
 | Bronze | **rimed** |
 | Silver | **hollowed** |
 | Gold | **sunless** (Hild is the only one) |
-| Diamond | **the Mouth's own**: one the Mouth speaks through directly. None yet. |
+| Diamond | **the Overmaw's own**: one the Overmaw speaks through directly. None yet. |
 
-- There is no awakening rite. There is **the giving**: the Rimebound climbs to the top of the Stair,
-  names what they will give, and the Mouth takes it.
+- There is no awakening rite. There is **the giving**: the Rimeswarm climbs to the top of the Stair,
+  names what they will give, and the Overmaw takes it.
 - Their cost is the point. Every rank up is something else of themselves gone.
 
 ## Heroes and notable people
 
-- **Hild Who Gave the Sun** (champion, `hild`): the chief who climbed the Stair and asked. Sunless
+- **Hild, Queen of Shards** (champion, `hild`; once Hild Who Gave the Sun): the chief who climbed the Stair and asked. The Overmaw made her its queen of the swarm, and she can call more larvae out of a Maw (**Spawn Larvae**). Sunless
   (Gold) rank, the only one. She cannot see daylight; to her the world is always a moonless dusk,
   and she finds her way by the warmth of the living, which she can see very clearly. Rime spreads
   from her wherever she walks, and her **Long Winter** freezes everything around her solid. She
-  feels responsible for every one of her people, and is the only Rimebound who still seems sad.
-- **The Mouth's Hand** (ultimate): when the Thinning runs deep enough, the Speaker can call the
-  Mouth to reach through. The sky splits over a Rime Spire and a great pale hand comes down through
+  feels responsible for every one of her people, and is the only Rimeswarm who still seems sad.
+- **The Overmaw's Hand** (ultimate): when the Thinning runs deep enough, the Speaker can call the
+  Overmaw to reach through. The sky splits over a Shrunken Colony and a great pale hand comes down through
   the sky-skin and walks on its fingers. It takes what it touches. It can only stand on rime, and
-  Thurl's storms burn it, which is the only time the Rimebound have ever been seen to look worried.
-- **Ansa Who Gave Her Children's Names**: the eldest Whitesinger. Her children are alive and
-  Rimebound; she cannot remember what to call them. They answer to "child". She sings the loudest.
+  Thurl's storms burn it, which is the only time the Rimeswarm have ever been seen to look worried.
+- **Ansa Who Gave Her Children's Names**: the eldest Defroster. Her children are alive and
+  Rimeswarm; she cannot remember what to call them. They answer to "child". She sings the loudest.
 - **Brannoc Who Gave His Hunger**: the first to give, and the clan's forge-master at the Cold Forge.
   The happiest of them, because he was the hungriest.
-- **The Speaker**: the player. The Rimebound believe the Speaker is the Mouth's voice in the war,
+- **The Speaker**: the player. The Rimeswarm believe the Speaker is the Overmaw's voice in the war,
   and the Speaker has never told them otherwise.
 
 ## Names
 
-A Rimebound keeps **only the name they had when they gave their warmth**, and adds **what they
+A Rimeswarm keeps **only the name they had when they gave their warmth**, and adds **what they
 gave**. Names are the old White Stair names: short, cold, and older than the Gnash's other clans.
 
 - **Given names:** Hild, Ansa, Brannoc, Sigge, Orla, Teit, Ylva, Hrafn, Esk, Mael, Runa, Gest,
   Aud, Kell.
 - **What they gave:** Who Gave the Sun, Who Gave Her Children's Names, Who Gave His Hunger, Who
   Gave the Sound of Rain, Who Gave Her Dreams, Who Gave His Fear, Who Gave the Taste of Salt.
-- **Places:** the White Stair, the Top of the Stair (where the giving happens), the Barrows, the
+- **Places:** the White Stair, the Top of the Stair (where the giving happens), the Maws, the
   Cold Stair (the Tuskborn climb below it).
-- **Things:** Rimebound do not name wrought, hounds or tools. A hound is "the hound".
+- **Things:** the swarm doesn't name what it hatches. A Rimeling is "a Rimeling", and two are "a larva's worth".
 
 Avoid: anything that reads as an ice-elf or a frost-giant (no "-heim", no "frost lord"), and the
 word "undead". They are alive, after a fashion, and say so.
@@ -186,7 +202,7 @@ weather. No exclamation marks, ever: even under attack they observe, they don't 
 as "we".
 
 - Select: "We are here." / "Speaker." / "…" / "Yes."
-- Acknowledge: "We will wait." / "It is warmer there." / "Slowly." / "As the Mouth says."
+- Acknowledge: "We will wait." / "It is warmer there." / "Slowly." / "As the Overmaw says."
 - Under attack: "They are warm. Come and see."
 - Wry: "We are patient. You are not." / "Your fire is very bright. Thank you."
 
@@ -196,7 +212,7 @@ as "we".
 
 From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WORLD.md#10-writing-where-the-ideas-come-from)), never its names or text:
 
-- **Outer powers pressing on the world.** Vast things beyond reality and a membrane they push against: our Cold, its Mouths and the sky-skin. The Rimebound are what happens when a people opens the door from the inside.
+- **Outer powers pressing on the world.** Vast things beyond reality and a membrane they push against: our Cold, its Mouths and the sky-skin. The Rimeswarm are what happens when a people opens the door from the inside.
 - **Power through a bargain with something greater.** What you owe the power that made you strong, with the terms written down: the giving.
 - **Ranks with a cost.** Every rank is literally something given away, the most direct version of the books' "power changes the one who holds it".
 - **Outer things wearing the world.** The Unfired put on what they find: a troll, a jaw.
@@ -204,4 +220,4 @@ From the *He Who Fights with Monsters* ideas the world recasts ([WORLD §10](WOR
 
 ### Systems
 
-The RTS mechanics it parodies (creep, attrition, myth units paid in favour, the slap) are in [docs/factions/rimebound.md](../factions/rimebound.md). They stay in the mechanics and never reach the game's text.
+The RTS mechanics it parodies (larvae, creep, overlords, burrow and morphs from StarCraft's swarm; myth units paid in favour; the slap) are in [docs/factions/rimebound.md](../factions/rimebound.md). They stay in the mechanics and never reach the game's text.
