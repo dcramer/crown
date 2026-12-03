@@ -30,7 +30,7 @@ import { GnashFx } from './gnashFx';
 import { Decals } from './Decals';
 import { SpellFx, type Hit, type RampKey } from './spellFx';
 import { UltimateFx, type Titan } from './ultimateFx';
-import { DEATH_FRAMES, DEATH_ROW, IMPACT_FRAMES, IMPACT_ROW, SALUTE_FRAMES, SALUTE_ROW, SPRAY, factionSprites } from './factionFx';
+import { DEATH_FRAMES, DEATH_ROW, IMPACT_FRAMES, IMPACT_LEN, IMPACT_ROW, SALUTE_FRAMES, SALUTE_ROW, SPRAY, factionSprites } from './factionFx';
 import type { AtlasSprites } from './AtlasSprites';
 import type { Stuff } from '../core/stature';
 
@@ -81,6 +81,8 @@ const SPARK: Record<Faction, readonly [readonly [number, number, number], readon
   rime: [[3.6, 3.6, 6], [1.6, 1.5, 2.8]],
   coin: [[6, 3.6, 1], [2.6, 1.4, 0.3]],
 };
+/** What a blow throws, where it isn't the people's light: the Empire's edges strike steel, not gold. */
+const BLOW_SPARK: Record<Faction, (typeof SPARK)[Faction]> = { ...SPARK, crown: [[4.4, 4.4, 4.2], [1.4, 1.35, 1.25]] };
 
 /**
  * A blood splat on the ground (docs/ART-DIRECTION.md: blood is one of the few things allowed
@@ -480,17 +482,18 @@ export class Effects {
   }
 
   /**
-   * A unit mended: light winding up round it. No ring of its own: the spell that mended it rings its reach once, and a
-   * ring on every one it touched stacked into gold confetti over a fight. `tick` for a mend that repeats (a Moonwell's
+   * A unit mended: a thread of light winding up round it, once. No ring of its own: the spell that mended it rings its
+   * reach once, and a ring on every one it touched stacked into gold confetti over a fight. A dozen bright motes a
+   * mend read at 4× as a second ring, so it is eight, dimmer and quicker. `tick` for a mend that repeats (a Moonwell's
    * every second): a few motes, a minor effect.
    */
   healSwirl(pos: XYZ, tick = false) {
     if (tick && !this.keep(MINOR)) return;
-    const n = tick ? 5 : 12;
+    const n = tick ? 4 : 8;
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 4;
-      const r = 0.7 - i * 0.03;
-      this.glow.spawn({ x: pos.x + Math.cos(a) * r, y: pos.y - 0.8 + i * 0.15, z: pos.z + Math.sin(a) * r, vx: -Math.sin(a) * 1.2, vy: 1.4, vz: Math.cos(a) * 1.2, life: 0.9, size: 0.28, sizeEnd: 0.05, r: 6, g: 5, b: 2 });
+      const a = (i / n) * Math.PI * 2;
+      const r = 0.6 - i * 0.03;
+      this.glow.spawn({ x: pos.x + Math.cos(a) * r, y: pos.y - 0.8 + i * 0.2, z: pos.z + Math.sin(a) * r, vx: -Math.sin(a) * 1.1, vy: 1.4, vz: Math.cos(a) * 1.1, life: 0.7, size: 0.24, sizeEnd: 0.04, r: 4.5, g: 3.8, b: 1.6 });
     }
   }
 
@@ -549,9 +552,9 @@ export class Effects {
   // --- combat ------------------------------------------------------------
 
   /**
-   * A blow lands. The flare is the striker's (`faction`, factionFx.ts): a holy-gold cross, a blood-fire burst, thorns
+   * A blow lands. The flare is the striker's (`faction`, factionFx.ts): a nick of steel, a blood-fire burst, thorns
    * and spores, a square of ley, a star of ice, a powder flash; under it the spray of what it lands on (`stuff`):
-   * blood, sparks, ichor, splinters or chips. Four frames, about half a man across at its widest.
+   * blood, sparks, ichor, splinters or chips. Two to four frames, about half a man across at its widest.
    */
   hit(pos: XYZ, building: boolean, make?: Make, stuff: Stuff = building ? 'wood' : 'flesh') {
     const flesh = !building && (stuff === 'flesh' || stuff === 'mail');
@@ -560,13 +563,13 @@ export class Effects {
     if (!this.seen(pos.x, pos.z)) return;
     this.din++;
     const f = make ? fxOf(make) : 'horn';
-    const [heart, ember] = SPARK[f];
+    const [heart, ember] = BLOW_SPARK[f];
     // the blow's one mark: the striker's flare over the spray of what it lands on, drawn as one burst. Long enough
     // that a melee always has some on screen (a 0.3 s flare was gone between captures)
     if (this.keep(BLOWS)) {
       const m = Math.random() < 0.5;
       for (const row of SPRAY[stuff]) this.fsprites.spawn(row, IMPACT_FRAMES, pos.x, pos.y - 0.1, pos.z + 0.04, 0.4, 0, m);
-      this.fsprites.spawn(IMPACT_ROW[f], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.4);
+      this.fsprites.spawn(IMPACT_ROW[f], IMPACT_LEN[f], pos.x, pos.y, pos.z + 0.05, 0.1 * IMPACT_LEN[f]);
     }
     // and what flies off it, while the fight in view is small enough to see it: an additive pop under the flare, a
     // spark, the feet's dust, a few drops of dark blood falling (a step darker: through the grade it read coral)
@@ -691,7 +694,7 @@ export class Effects {
     const faction = fxOf(make);
     // the flare sprite is the hot heart; the burst only its people's colour, cooler (heart-hot motes
     // all on one point summed to a flat cream disc for a frame)
-    this.fsprites.spawn(IMPACT_ROW[faction], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.36);
+    this.fsprites.spawn(IMPACT_ROW[faction], IMPACT_LEN[faction], pos.x, pos.y, pos.z + 0.05, 0.09 * IMPACT_LEN[faction]);
     this.magicBurst(pos, SPARK[faction][1] as [number, number, number], 8);
   }
 
@@ -756,7 +759,7 @@ export class Effects {
     // the thrower's sparks: gilt shards from a Lionguard engine, red cinders from a Tuskborn one, spores from the Thornwild's
     const sp = faction ? SPARK[faction][0] : null;
     for (let i = 0; i < 10 * scale; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.3, z: pos.z, vx: rand(-9, 9) * scale, vy: rand(4, 11) * scale, vz: rand(-9, 9) * scale, life: rand(0.4, 0.9), size: rand(0.1, 0.25), r: sp ? sp[0] : 7, g: sp ? sp[1] : 3.5, b: sp ? sp[2] : 1, gravity: 20, drag: 0.8 });
-    if (faction) this.fsprites.spawn(IMPACT_ROW[faction], IMPACT_FRAMES, pos.x, pos.y + 0.5, pos.z + 0.06, 0.4);
+    if (faction) this.fsprites.spawn(IMPACT_ROW[faction], IMPACT_LEN[faction], pos.x, pos.y + 0.5, pos.z + 0.06, 0.1 * IMPACT_LEN[faction]);
     // smoke rises from above the blast so the fighters underneath stay readable
     // one billow at most: a column of them stood over the fight like a wall
     const np = scale < 0.5 ? (Math.random() < 0.5 ? 1 : 0) : 1;
