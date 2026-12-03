@@ -9,7 +9,7 @@ const pick = <T>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 
 /** #1: what a people's workers say when a building is finished. They all say it. They hate that. */
 const WORK_DONE: Record<Faction, readonly string[]> = {
-  crown: ["It's finished, my lord.", 'Work complete. As ever.', 'Done, my lord. The serfs would like a word.'],
+  crown: ["It's finished, my lord.", 'Work complete. As ever.', 'Done, my lord. The villeins would like a word.'],
   horn: ['Done. What next?', 'It stands.', 'Work done. Still a drudge.'],
   wild: ['It has grown.', 'It has taken root.', 'It grew. We watched.'],
   well: ['Laid true.', 'Within tolerance.', 'Built properly. For once.'],

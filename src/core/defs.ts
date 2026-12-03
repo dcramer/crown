@@ -1040,6 +1040,8 @@ export const UNIT_DESC: Record<UnitKey, string> = {
 
 /** A people's own word on a shared slot, where the shared one would mislead (the Rimeswarm's hatchlings). */
 export const FACTION_UNIT_DESC: Partial<Record<Faction, Partial<Record<UnitKey, string>>>> = {
+  // the Construction Yurt builds the rest from its sidebar (Gnash.ts)
+  horn: { worker: 'Raises nothing but Bitter Blossoms on gold veins. Repairs, and takes a foe building below half its health by walking in, spent on it.' },
   coin: {
     worker: 'A squad of three. Builds, plants Pavises, and stakes a vein, ley stones, a village or a ruin by standing there ten seconds.',
     melee: 'A squad of five handguns, paid a trifle each. Bought back man by man beside any camp building, Nell or a Tallyman.',

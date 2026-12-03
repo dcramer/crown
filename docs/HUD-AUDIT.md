@@ -1,0 +1,85 @@
+# HUD audit
+
+A pass over the battle HUD against StarCraft II's behaviour (not its look), on 3 Dec 2026. Crown's own look stays: the dark board, gold trim and pixel art. [`UI-AUDIT.md`](UI-AUDIT.md) is the earlier pass over every screen; this one is the console a player reads and works in a fight.
+
+**How it was looked at.** Skirmishes as the Empire, the Rimeswarm, the Company and the Gnash at 1920×1080 and 1366×768, each staged mid-game: an army of three kinds with some hurt, a big selection, a caster, the seat with a queue, an attack on the base. `tools/audit/hud-states.mjs <url> <w> <h> <out> [peoples]` takes these captures. Before and after are in [`docs/art/production/hud/`](art/production/hud/).
+
+**Proof.** The verify-crown journeys `selection-grid` and `alerts` are new; `hud-feedback` and the rest still pass (`.claude/skills/verify-crown/features/hud.md`).
+
+## What already existed
+
+Much of the SC2 checklist was in place before this pass:
+
+| SC2 behaviour | In Crown |
+|---|---|
+| Control groups on a bar, with counts; click, twice to look | The tray over the bar (`tray.ts`) |
+| Idle-worker button with a count; select-army key | The tray's first button; `.` and F2; both on the empty card too |
+| A selection grid with health on each chip; click one, Shift-click to drop one | Yes, health was a 4 px bar |
+| Subgroups: Tab cycles; the card follows the active kind | Yes (`Input.activeKey`), lit chips |
+| Queue on the selection; cancel by click; rally drawn | Yes |
+| Production overview | The empty-selection panel lists up to three jobs |
+| Attack alerts, a minimap ping, Space to jump | Attacks only; red brackets and a red minimap frame; Space walked a hidden log |
+| Hotkeys on buttons; autocast border; disabled reason, cost and supply in the tooltip; grid hotkeys | Yes (`keybinds.ts` has the grid option) |
+| Health bars: selected, damaged or always | Settings has all three |
+| Minimap: unit colours, camera box, click and drag, pings | Yes |
+| Cursors: attack, target, build, harvest | Yes |
+
+## Findings, ranked by how much they hurt a player
+
+| # | Finding | Severity | Fix | Status |
+|---|---|---|---|---|
+| 1 | **Tooltips that lie.** `researchDesc` said "Teaches casters a new spell." for every research it didn't know: the Feudal Age, Shepherding, Sun's Mercy, Burrow, and every people's spell research. A player choosing what to research was told the wrong thing. | High | Spell research reads the spell's own name and words (`SPELLS[s].requires`, or the spell named like the research). The Ages list what they open, read from the `requires` in `defs.ts`. Burrow shares the Burrow button's line. The codex passes the people, so it reads the same. | Fixed |
+| 2 | **The Gnash Drudge "Builds and repairs"** but has no build buttons: the Yurt's sidebar builds. | High | A Gnash line in `FACTION_UNIT_DESC`: blossoms, repair, capture. | Fixed |
+| 3 | **A watched game ends in "Defeat".** The end screen took side 0 as "you". | High | Watching, the head names who won ("Gnash Wins"), the line is the winner's, nobody is "(you)", and the victory sound plays. | Fixed |
+| 4 | **No sign of which kind the card is for**, beyond a gold tint on some chips. Chips sat in selection order, so a kind's chips were scattered and the lit ones hard to find. Nothing said Tab moved it on. | High | Chips sorted into runs by kind, biggest first. The head reads "10 selected · 3 Archer · Tab next kind". The other kinds dim to half. | Fixed |
+| 5 | **No way to keep or drop a whole kind from the grid** (SC2's Ctrl-click and Ctrl+Shift-click). | High | Ctrl-click keeps only that kind; Ctrl+Shift-click drops it; Shift-click drops one; a click takes one. A big selection's per-kind chips take Shift as drop-the-kind. | Fixed |
+| 6 | **Alerts were attacks only**, and the log behind Space was invisible. A finished research or building said so in a notice that faded, with no way to look at it. | High | An alert log over the minimap (`alerts.ts`): attacks and finished work (building, upgrade, research), newest first, a click to look. Finished work rings gold on the minimap. Space looks at the newest of either kind. | Fixed |
+| 7 | **A spell short of aether looked ready.** Its aether cost was buried in the description in brackets; nothing showed how close it was. Reloads (the Company's Barrage, the Rimeswarm's Slap) only said so on hover. | Medium | A dark sweep over the button for the share still to wait (SC2's cooldown sweep), for reloads and for aether still to gather. The tooltip shows the aether cost as a cost, red while short. | Fixed |
+| 8 | **Hotkey tabs were the smallest text in the chrome** (12 px on a 15 px plate). | Medium | 14 px on an 18 px plate. | Fixed |
+| 9 | **Chip health was a 4 px line**: a hurt unit in a group of ten was hard to spot. | Medium | A 6 px bar, and the chip's face tinted amber when hurt and red when low (SC2's wireframe colours). | Fixed |
+| 10 | **The observer board's Workers column skipped workers inside the works**: an Empire with 13 villeins in the mines showed 1. | Medium | Hidden workers count. | Fixed |
+| 11 | **The observer board's crests wore the people's colour**, not the side's: the Gnash crest was red while the Gnash played blue. | Medium | `crest(f, team)` paints the field in the side's colour on the board and the side buttons. | Fixed |
+| 12 | **Descriptions cut off** with "…" for the Construction Yurt and the Hatchmaw: two lines in a narrow column beside an empty one. | Medium | With no side column the description takes its room, and it runs to three lines. | Fixed |
+| 13 | **Every match opened with "Mining Camp complete"** (and the Gnash's "Bitter Blossom complete") for the works a side starts with. | Medium | Nothing is announced before the first step. | Fixed |
+| 14 | **Resource cells had only the browser's late, one-line `title`**: no income a minute, no crews. | Medium | A hover panel under the cell: gold and aether a minute, the workers in the works, supply room or the people's own remedy. | Fixed |
+| 15 | **At 1366×768 the group well took 540 px** and pushed the chips down to 32 px in two rows. | Medium | The well takes 40% of the bar, never under the 440 px its three columns need. A big selection's kind chips go to two small rows rather than wrap out of the bar. | Fixed |
+| 16 | **A disabled button lit back to full colour under the pointer**, so hovering it to read why made it look ready. | Low | It stays grey. | Fixed |
+| 17 | **Several buildings selected showed only chips**, not what each was making. | Low | A building's chip carries its current order's icon and progress. | Fixed |
+| 18 | One Empire notice still said "serfs" (`notices.ts`); the Empire's workers are Villeins (`NAMES.md`). | Low | "villeins". | Fixed |
+| 19 | "Night Elms" wrapped onto two lines on the end screen. | Low | The end table's heads and the graph legend don't wrap. | Fixed |
+| 19b | **A Maw's queue was cut off** at the panel's foot: the larvae line, "Needs supply" and its bar left no room for the 64 px order in hand. The same for the Monastery's Relics and a Wardstone. | Medium | With a line over the queue, every order is drawn small and the lines sit closer. | Fixed |
+| 20 | The Monk's Hymn of Turning (`convert`) has no glyph: its button falls back to the Move boot. | Low | Icon art: for the art sessions. | Open |
+| 21 | No production tab (SC2's): the empty-selection panel shows three jobs and "+N more". | Medium | Past three jobs the panel turns to tiles, up to fourteen: each job's icon over its progress, its queue count, a click to select the building. A tab that also lists research and the army is still to do. | Partly fixed |
+| 22 | The cast cursor is the attack cursor; an invalid placement keeps the build cursor (the ghost goes red). | Low | — | Open |
+| 23 | The minimap is WC2's black until explored (UI-AUDIT L12, kept on purpose), so a new base is a speck on a 256-tile map. | Low | — | Won't fix |
+| 24 | Several barracks selected show their chips, not each one's queue to cancel from (SC2 lists them). | Low | — | Open |
+| 25 | Health bars over the field don't show the Ward Generator's shield or a unit's aether. | Low | — | Open |
+
+## Still missing, ranked
+
+1. **A full production tab** (#21): the tiles show what each building makes now; SC2's tab also shows the army by kind and every upgrade under way, and stays up with a selection.
+2. **Each building's queue in a multi-building selection** (#24), to cancel from any one.
+3. **A distinct cast cursor and an invalid-placement cursor** (#22).
+4. **Shields and aether on the field's bars** (#25).
+5. **The Hymn of Turning's glyph** (#20).
+
+## Measured
+
+- **Gates (2026-12-03).**
+  - `npm run typecheck`: pass.
+  - `npm test`: 208 pass, 0 fail.
+  - `npm run smoke`: pass.
+  - `npm run determinism:ban`: pass, 82 files.
+  - `npm run sim:boundary`: pass, 91 files.
+  - `tools/determinism.mjs --engines chromium,firefox`: every game PASS.
+  - Every verify-crown journey, including the new `selection-grid` and `alerts`.
+  - `tools/shell-test.mjs`.
+- **Perf.** `tools/perf-scene.mjs --night --uncapped --runs 2`, main's build against this one on the Radeon 8060S, with the box under load:
+
+  | Build | Mean fps | Main thread | Draws |
+  |---|---|---|---|
+  | main | 853 | 1.0 ms | ≤114 |
+  | this | 1101 | 0.9 ms | ≤121 |
+
+  The HUD doesn't show among the parts. Its new work runs on the 0.12 s slow tick, and a key gates every DOM rewrite.
+- **Captures.** `docs/art/production/hud/`, before and after at 1920×1080 and 1366×768 (`tools/audit/hud-states.mjs`).

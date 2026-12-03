@@ -4562,3 +4562,248 @@ body:not(:has(.hud)) .stale-note {
   margin: -2px 5px 0 0;
   image-rendering: pixelated;
 }
+
+/* ==== hud pass: readability, the selection grid, alerts, the card's sweep (docs/HUD-AUDIT.md) ==== */
+/* hotkey tabs a size up: at 12 px on a 15 px plate they were the smallest text in the chrome */
+.hud .cmd kbd {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 18px;
+}
+.hud .cmd kbd.punct {
+  font-size: 22px;
+}
+/* a disabled button stays grey under the pointer (hover lit it back to full colour) */
+.cmd.disabled:hover > img {
+  filter: grayscale(0.85) brightness(0.92);
+}
+/* a wait still to run (a reload, aether still to gather): a dark sweep that turns away clockwise */
+.cmd.cooling::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: conic-gradient(rgba(6, 4, 2, 0.66) calc(var(--cd, 0) * 360deg), transparent 0);
+}
+
+/* chips: health a bar you can read, and a wounded unit marked on its face (SC2's wireframe colour) */
+.chip .bar.chip-hp {
+  height: 6px;
+}
+.chip.hurt {
+  background-color: color-mix(in srgb, var(--team-tint) 70%, #7a5a10);
+}
+.chip.hurt > img {
+  filter: sepia(0.35) saturate(1.3) hue-rotate(-12deg);
+}
+.chip.low {
+  background-color: color-mix(in srgb, var(--team-tint) 55%, #7a1a10);
+}
+.chip.low > img {
+  filter: sepia(0.5) saturate(1.6) hue-rotate(-28deg) brightness(0.95);
+}
+/* what a selected building is making, over its chip */
+.chip {
+  position: relative;
+}
+.chip .chip-q {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  z-index: 3;
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 2px var(--ink);
+  background: #0c0a08;
+}
+.chip .bar.chip-prog {
+  height: 4px;
+  margin: 0 2px 2px;
+}
+.chip .bar.chip-prog i {
+  background: var(--gold);
+}
+/* the head: the count, the kind the card follows, and the key that moves it on */
+.hud .multi-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 16px;
+}
+.multi-head .sub-on {
+  color: var(--text);
+  font-weight: 700;
+}
+.multi-head .sub-key {
+  color: var(--dim);
+  font-weight: 500;
+  font-size: 14px;
+}
+.multi-head .sub-key kbd {
+  font: 700 13px / 1 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+  padding: 1px 4px;
+  background: #0c0a08;
+  box-shadow: 0 0 0 1px var(--gold-lo);
+}
+/* the group well yields to the chips on a narrow bar (at 1366 it took 540 px and the chips went to 32 px),
+   down to the 440 px its three columns need before the stats run over the kinds */
+.multi-wrap {
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(540px, max(440px, 40%)));
+}
+/* the other kinds step back further while one has the card */
+.multi:has(.chip.active) .chip:not(.active) > img {
+  opacity: 0.5;
+}
+
+/* a description runs into the side column when there is none, and to three lines (the Yurt's and the Maw's were cut) */
+.single:not(:has(> .sel-side)) {
+  grid-template-columns: 116px minmax(0, 1fr) max-content;
+}
+.hud .single .blurb {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  line-height: 18px;
+  max-height: 56px;
+}
+
+/* the alert log: the last few alerts over the minimap, newest first; a click looks */
+.mm-frame {
+  position: relative;
+}
+.alert-log {
+  position: absolute;
+  left: 4px;
+  bottom: calc(100% + 4px);
+  display: flex;
+  gap: 4px;
+  pointer-events: auto;
+}
+.alert-log button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 5px solid transparent;
+  border-image: var(--hf-slot) 6 / 5px repeat;
+  background: #1a0e0a;
+  background-clip: padding-box;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.alert-log button img {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+}
+.alert-log .attack {
+  background-color: #5a1410;
+  box-shadow: 0 0 0 2px #c02a1a;
+}
+.alert-log .done {
+  background-color: #3a3010;
+  box-shadow: 0 0 0 2px var(--gold-lo);
+}
+.alert-log .old {
+  opacity: 0.55;
+}
+.alert-log button:hover {
+  border-image-source: var(--hf-slot-hot);
+  opacity: 1;
+}
+.alert-log button:focus-visible {
+  outline: 2px solid var(--gold-hi);
+  outline-offset: 2px;
+}
+.hud.spectate .alert-log,
+.hud.compact .alert-log {
+  display: none;
+}
+
+/* a resource's hover panel: what it is, what comes in a minute, who works it */
+.res-tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 320px;
+  padding: 10px 14px;
+  background: rgba(12, 10, 8, 0.96);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 4px var(--gold-lo);
+  font: 500 15px / 1.3 'Alegreya Sans', sans-serif;
+  color: var(--text);
+  pointer-events: none;
+  z-index: 5;
+}
+.res-tip.show {
+  display: flex;
+}
+.res-tip b {
+  font-weight: 500;
+  color: var(--dim);
+}
+.res-tip span {
+  font-weight: 700;
+  color: var(--gold-hi);
+}
+
+/* the end screen: a people's two-word name stays on one line */
+.modal.end th,
+.eg-legend span {
+  white-space: nowrap;
+}
+
+/* the production list as tiles once more than three things are being made (SC2's production tab) */
+.production.tiles {
+  flex-flow: row wrap;
+  align-content: flex-start;
+  gap: 6px;
+}
+.prod.tile {
+  position: relative;
+  display: block;
+  width: 38px;
+}
+.prod.tile > img {
+  display: block;
+  margin: 0 auto 2px;
+}
+.prod.tile > b {
+  position: absolute;
+  right: 0;
+  top: -2px;
+  font: 700 12px / 1 'Alegreya Sans', sans-serif;
+  color: var(--gold-hi);
+  text-shadow: 0 1px 0 #000, 0 0 2px #000;
+}
+.production.tiles .prod-more {
+  align-self: center;
+}
+
+/* a line over the queue (a Maw's larvae, the Relics, a Ward) left no room for the order in hand at
+   64 px: it was cut at the panel's foot. Then every order is small, and the lines sit closer */
+.sel-side:has(> .carry ~ .prog) {
+  gap: 4px;
+}
+.sel-side:has(> .carry ~ .prog) small {
+  margin-bottom: 4px;
+}
+.sel-side:has(> .carry ~ .prog) .queue > img.q-now {
+  width: 32px;
+  height: 32px;
+}
+/* a big selection's kinds in two rows of small chips, count beside each, when a row of full ones would wrap out of the bar */
+.multi.groups.compact .chip.group {
+  width: auto;
+  grid-template-columns: 32px auto;
+  column-gap: 4px;
+  padding-right: 6px;
+}

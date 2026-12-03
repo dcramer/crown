@@ -69,6 +69,8 @@ Journeys walk real player paths by clicking real controls:
 | `wall-line` | For each people with walls: battle → box two workers → wall → Shift-drag a line of 8 → it stands |
 | `input-audit` | Battle (staged) → unit over and under a building, minimap orders and rally, Shift-placed farms |
 | `hud-feedback` | Battle → H selects the hall → hover Train (tooltip with gold and supply cost) → queue at the supply cap (the supply cell pulses, the queue says why) → an empty purse (poor buttons: drained art, red tab, the lacking price on the button; one notice counting ×2) → the notices hold under the menu → Ctrl+1 and the tray's group tab |
+| `selection-grid` | Battle → a staged mixed squad, box-selected → chips grouped by kind, the head names the kind with the card → Tab twice (the caster's card) → Ctrl-click keeps a kind, Shift-click drops one, Ctrl+Shift-click drops a kind, a click takes one → a drained caster's spell sweeps, its tooltip's aether in red |
+| `alerts` | Battle → hover the gold cell (income a minute, crews) → a staged attack in the alert log → Space looks at it → a staged finished farm in the log → Space looks at the newest → a click on an alert looks at it |
 | `menu-dialogs` | At 1280×720: F10 → Field Manual (fits, Close on screen, columns scroll) → About → Settings (fits) → Quit asks a short question, focus on Cancel |
 | `menu-toggles` | Battle → F10 → Game Speed, Music and Voices each change and change back → Settings from the battle rebinds the menu key to J → the Menu button says J, and J opens and closes the menu |
 | `settings-panel` | Title → Settings: interface size starts on Auto, 125% sets `--ui-scale`, a key rebinds (Select army → J) and Reset keys restores it, the colour-blind box ticks |
@@ -92,7 +94,7 @@ Stable handles they use:
 - `.modal.codex`;
 - `.ar-row [data-a=watch]` (a replay's Watch button);
 - `.build-tag`;
-- `.card .cmd[data-cmd="Train Serf"]` (a command button by its title), `.status` (the tooltip), `.res-<id>` (a top-bar cell: `res-gold`, `res-oil`, `res-food`), `.tray .tray-idle`, `.tray .tray-group[data-g=N]`, `.messages .msg[data-n]` (a notice said N times).
+- `.card .cmd[data-cmd="Train Serf"]` (a command button by its title), `.status` (the tooltip), `.res-<id>` (a top-bar cell: `res-gold`, `res-oil`, `res-food`), `.tray .tray-idle`, `.tray .tray-group[data-g=N]`, `.info .chip` (a selection chip; `.active` has the card), `.multi-head`, `.card .cmd.cooling` (a sweep, `data-cd` the share left), `.alert-log button.attack|.done`, `.res-tip` (a resource cell's hover panel), `.messages .msg[data-n]` (a notice said N times).
 
 Game state is read from `window.game` while a battle runs (`game.time`, `game.players[i].units/buildings`). Read it only; never drive the game through it. Battles are driven with clicks and keys. To add a journey, add a function to `JOURNEYS` in the helper and a recipe in `features/`.
 

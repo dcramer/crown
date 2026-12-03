@@ -1579,6 +1579,160 @@ const JOURNEYS = {
     await j.step('group tab clicked', { back });
     j.expect(back.length === 1 && back[0] === 'hall', `the group's tab selects the group (${back})`);
   },
+  async 'selection-grid'(j) {
+    // SC2's wireframes: a box-selected mix, its chips by kind, Tab moves the card on, Ctrl, Shift and
+    // Ctrl+Shift clicks on a chip, and a caster's spell sweeping while its aether gathers
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    // scaffolding: a mixed squad in the open beside the seat, and the camera on it
+    const at = await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      const seat = p.buildings.find((b) => b.def.seat);
+      const x = seat.cx + 12,
+        z = seat.cz + 10;
+      ['melee', 'melee', 'melee', 'ranged', 'ranged', 'caster'].forEach((k, i) => g.spawnUnit(k, p.team, p.faction, x + (i % 3) * 1.6, z + Math.floor(i / 3) * 1.6));
+      g.rig.jumpTo(x + 1.6, z + 0.8);
+      return { x, z };
+    });
+    await j.step('a mixed squad staged (scaffolding)', at);
+    await frames(page, 20);
+    const box = async () => {
+      const r = await page.evaluate(({ x, z }) => {
+        const a = window.input.toScreen({ x: x - 1.5, y: 0, z: z - 2.5 }),
+          b = window.input.toScreen({ x: x + 4.7, y: 0, z: z + 3.2 });
+        return { x0: a.x, y0: a.y, x1: b.x, y1: b.y };
+      }, at);
+      await page.mouse.move(r.x0, r.y0);
+      await page.mouse.down();
+      await page.mouse.move((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, { steps: 4 });
+      await page.mouse.move(r.x1, r.y1, { steps: 4 });
+      await page.mouse.up();
+      await frames(page, 12);
+    };
+    const read = () =>
+      page.evaluate(() => {
+        const g = window.game;
+        const kind = (id) => g.entities.find((e) => e.id === id)?.key;
+        const chips = [...document.querySelectorAll('.info .chip')].map((c) => ({ k: kind(Number(c.dataset.id)), on: c.classList.contains('active') }));
+        return { sel: g.selection.map((e) => e.key), chips, head: document.querySelector('.multi-head')?.textContent?.trim() ?? '', card: [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd) };
+      });
+    await box();
+    let s = await read();
+    await j.step('box-selected', s);
+    j.expect(s.sel.length === 6, `the box takes the six (${s.sel})`);
+    const runs = s.chips.map((c) => c.k).filter((k, i, a) => i === 0 || a[i - 1] !== k);
+    j.expect(new Set(runs).size === runs.length, `each kind's chips sit together (${s.chips.map((c) => c.k)})`);
+    j.expect(s.chips[0].k === 'melee' && s.chips.filter((c) => c.on).length === 3, 'the biggest kind comes first and has the card');
+    j.expect(/6 selected/.test(s.head) && /3 /.test(s.head) && /Tab/.test(s.head), `the head names the kind with the card and the key (${s.head})`);
+    // Tab: the card moves to the next kind, its chips lit
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await frames(page, 12);
+    s = await read();
+    await j.step('Tab twice', s);
+    const lit = s.chips.filter((c) => c.on).map((c) => c.k);
+    j.expect(lit.length === 1 && lit[0] === 'caster', `two Tabs on, the caster has the card (${lit})`);
+    j.expect(s.card.some((t) => /Hymn|Mercy|Shepherd/.test(t)), `the card is the caster's: its spells (${s.card})`);
+    // Ctrl-click an archer's chip: only the archers
+    await page.click('.info .chip:nth-child(4)', { modifiers: ['Control'] });
+    await frames(page, 8);
+    s = await read();
+    await j.step('Ctrl-click an archer chip', s);
+    j.expect(s.sel.length === 2 && s.sel.every((k) => k === 'ranged'), `Ctrl keeps only that kind (${s.sel})`);
+    // Shift-click drops one; Ctrl+Shift drops the kind
+    await box();
+    await page.click('.info .chip:nth-child(1)', { modifiers: ['Shift'] });
+    await frames(page, 8);
+    s = await read();
+    await j.step('Shift-click a chip', s);
+    j.expect(s.sel.length === 5, `Shift drops that one (${s.sel.length})`);
+    await page.click('.info .chip:nth-child(1)', { modifiers: ['Control', 'Shift'] });
+    await frames(page, 8);
+    s = await read();
+    await j.step('Ctrl+Shift-click a chip', s);
+    j.expect(s.sel.length === 3 && !s.sel.includes('melee'), `Ctrl+Shift drops the kind (${s.sel})`);
+    // a plain click: that one alone; then the caster's spell sweeps while its aether gathers (scaffolding: drained)
+    await page.locator('.info .chip').last().click();
+    await frames(page, 8);
+    await page.evaluate(() => { for (const u of window.game.selection) u.mana = 10; });
+    await frames(page, 12);
+    const sweep = await page.evaluate(() => {
+      const b = [...document.querySelectorAll('.card .cmd.cooling')][0];
+      return { sel: window.game.selection.map((e) => e.key), cooling: b?.dataset.cmd ?? null, cd: b ? Number(b.dataset.cd) : 0, sweep: b ? getComputedStyle(b, '::before').backgroundImage : '' };
+    });
+    await j.step('the caster, drained (scaffolding)', sweep);
+    j.expect(sweep.sel.length === 1 && sweep.sel[0] === 'caster', 'a plain click on a chip selects that one');
+    j.expect(sweep.cooling && sweep.cd > 0.5 && /conic-gradient/.test(sweep.sweep), `a spell short of aether sweeps (${sweep.cooling} ${sweep.cd})`);
+    await page.hover(`.card .cmd[data-cmd="${sweep.cooling}"]`);
+    await frames(page, 6);
+    const tip = await page.evaluate(() => ({ text: document.querySelector('.status')?.textContent ?? '', short: document.querySelectorAll('.status .cost .c.short').length }));
+    await j.step('its tooltip', tip);
+    j.expect(tip.short === 1, 'the tooltip shows the aether it costs, in red while short');
+  },
+  async alerts(j) {
+    // SC2's alerts: an attack and finished work in the log over the minimap, a ping, Space and a click to look;
+    // and a resource's hover panel with its income a minute and its crews
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    await page.hover('.res-gold');
+    await frames(page, 4);
+    const tip = await page.evaluate(() => ({ show: document.querySelector('.res-tip')?.classList.contains('show'), text: document.querySelector('.res-tip')?.textContent ?? '' }));
+    await j.step('hover the gold cell', tip);
+    j.expect(tip.show && /a minute/.test(tip.text) && /worker/.test(tip.text), `the gold cell says what comes in a minute and who works it (${tip.text})`);
+    await page.mouse.move(900, 400);
+    // scaffolding: the camera away, foes at a worker, and a few seconds of play
+    const spot = await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      const foe = g.players.find((q) => q.team !== p.team);
+      const w = p.units.find((u) => u.isWorker && !u.hidden);
+      for (let i = 0; i < 4; i++) g.spawnUnit('melee', foe.team, foe.faction, w.pos.x + 1 + i * 0.5, w.pos.z + 1);
+      g.rig.jumpTo(w.pos.x + 60, w.pos.z + 60);
+      for (let i = 0; i < 240; i++) g.step();
+      return { x: Math.round(w.pos.x), z: Math.round(w.pos.z) };
+    });
+    await frames(page, 20);
+    const log = () => page.evaluate(() => [...document.querySelectorAll('.alert-log button')].map((b) => b.className));
+    let l = await log();
+    await j.step('an attack (scaffolding)', { spot, log: l });
+    j.expect(l.some((c) => /attack/.test(c)), `the attack is in the alert log (${l})`);
+    const space = async () => {
+      await page.keyboard.press('Space');
+      await frames(page, 30);
+      return cam(page);
+    };
+    let c = await space();
+    await j.step('Space', c);
+    j.expect(Math.abs(c.tx - spot.x) < 12 && Math.abs(c.tz - spot.z) < 20, `Space looks at the attack (${c.tx}, ${c.tz} for ${spot.x}, ${spot.z})`);
+    // scaffolding: a farm finished far from there
+    const farm = await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      const seat = p.buildings.find((b) => b.def.seat);
+      const b = g.startConstruction('farm', p.team, seat.tx + 8, seat.tz - 8);
+      b.progress = 1;
+      b.finish();
+      b.hp = b.maxHp;
+      for (let i = 0; i < 30; i++) g.step();
+      g.rig.jumpTo(seat.cx - 60, seat.cz - 60);
+      return { built: b.built, x: Math.round(b.pos.x), z: Math.round(b.pos.z) };
+    });
+    await frames(page, 20);
+    l = await log();
+    await j.step('a farm finished (scaffolding)', { farm, log: l });
+    j.expect(farm.built && l.some((c) => /done/.test(c)), `finished work is in the log (${l})`);
+    // the log is newest first (a fight still going moves back to the front), and Space looks at the newest
+    const newest = /done/.test(l[0]) ? farm : spot;
+    c = await space();
+    await j.step('Space again', { c, newest: l[0] });
+    j.expect(Math.abs(c.tx - newest.x) < 12 && Math.abs(c.tz - newest.z) < 20, `Space looks at the newest alert (${c.tx}, ${c.tz} for ${newest.x}, ${newest.z})`);
+    await page.click('.alert-log button.done');
+    await frames(page, 30);
+    c = await cam(page);
+    await j.step('click the finished farm in the log', c);
+    j.expect(Math.abs(c.tx - farm.x) < 12 && Math.abs(c.tz - farm.z) < 20, `a click on an alert looks at it (${c.tx}, ${c.tz})`);
+  },
   async 'menu-dialogs'(j) {
     // the menu's Field Manual, About and Settings on a 1280×720 screen: each fits and closes; Quit asks first
     const { page } = j;
