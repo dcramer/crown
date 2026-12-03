@@ -9,9 +9,10 @@
  */
 import { Vec3 } from './vec';
 import type { Game } from './Game';
-import { N, tc } from '../world/GameMap';
 import { dhypot } from './dmath';
 import { srand } from './rng';
+import { count, defineUsage } from './usage';
+import { N, tc, toTile } from '../world/GameMap';
 
 export const FIRE = {
   /** The first strike (game time), then the wait between strikes: at least `every`, up to `every + spread`. */
@@ -29,10 +30,16 @@ export const FIRE = {
 
 const at = new Vec3();
 
+/** Unit-seconds a side's soldiers stand where a wood has burnt away: the AI uses the ground the fire opens. */
+const THROUGH = defineUsage({ id: 'fire.through', about: "unit-seconds a side's soldiers stand where woods burnt away", maps: ['moot'], feature: 'fire', after: 20, min: 20 });
+
 export class Wildfire {
   private next: number;
   /** Burning tiles: when each falls, and the blaze it belongs to. */
   private burning = new Map<number, { falls: number; blaze: number }>();
+  /** Tiles whose wood has burnt away (for the usage counter), and whether any has yet. */
+  private burnt = new Uint8Array(N * N);
+  private anyBurnt = false;
   /** Trees each blaze may still burn. */
   private left: number[] = [];
 
@@ -48,6 +55,9 @@ export class Wildfire {
       this.next = g.time + FIRE.every + srand() * FIRE.spread;
       this.strike();
     }
+    if (this.anyBurnt)
+      for (const p of g.players)
+        for (const u of p.units) if (!u.dead && !u.hidden && !u.isWorker && u.domain === 'land' && this.burnt[toTile(u.pos.z) * N + toTile(u.pos.x)]) count(g, p.team, THROUGH);
     if (!this.burning.size) return;
     // tiles in key order (the order they caught), so every machine spreads the fire alike
     const now = [...this.burning];
@@ -58,6 +68,8 @@ export class Wildfire {
         if (m.trees[i]) {
           m.trees[i] = 0;
           fallen.push(i);
+          this.burnt[i] = 1;
+          this.anyBurnt = true;
         }
         continue;
       }

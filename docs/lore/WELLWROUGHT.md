@@ -1,5 +1,7 @@
 # The Wellwrought
 
+> **Renamed 2026-12-02: the Supreme Council**, the game's Supreme Commander homage (docs/factions/wellwrought.md). The lore below is the Wellwrought's until it is rewritten: the Undrunk's last council, whose one waking member, Ashlar, does all the work.
+
 Internal faction id: `well`. Team colour: verdigris, pale limestone accent. **Planned**: the
 design is in `docs/DESIGN-v2.md` ("Six peoples"); the names below are the source for `defs.ts` when
 the faction is built. See [WORLD.md](WORLD.md) for the world and [GLOSSARY.md](GLOSSARY.md) for
@@ -130,11 +132,11 @@ the wrought do not eat, and the Undrunk do not pray.
   remember cutting them.
 - **To finish the job.** The council's quick fix failed. The slow fix (a thousand wells over the
   Crown, drawn for fifty years) is still the right answer. The Undrunk would like to start.
-- **No more drinking.** The Rimebound want the Vale's aether spent; the Free Companies want its
+- **No more drinking.** The Rimeswarm want the Vale's aether spent; the Free Companies want its
   essences sold; the Tuskborn want its teeth bitten in. The Undrunk see three peoples queuing up to
   repeat the Sundering.
 
-**Who they hate.** The Lionguard, for the Chapel's claim on their wells. The Rimebound, whose Mouth
+**Who they hate.** The Lionguard, for the Chapel's claim on their wells. The Rimeswarm, whose Overmaw
 waited at the crack the council made, and who now want the Vale's magic burned. **Who they
 pity.** The Thornwild, who are their oldest kin (THORNWILD.md: the Wellwrights were wildfolk who
 chose stone over root). Both sides know it. Neither brings it up.

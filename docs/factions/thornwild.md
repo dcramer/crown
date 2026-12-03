@@ -12,7 +12,7 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 
 **Core rules**
 1. **Whisps.** Floating lights for workers. They crew Entangled Veins (their mine works) like anyone's crew. A Whisp parked at a tree draws a little aether from it without felling it. A Whisp can **Detonate**, spending itself to drain the aether of foe casters within 2 tiles and send summoned units home.
-2. **Ancients uproot.** The Tree of Strife, the Ancient of Wars, the Ancient of Lure, the Ancient of Wynd and the Ancient Prosecutor can **Uproot** into a slow melee walker that can **Eat a Tree** (built) to mend, then **Root** again anywhere in 5 s. Its queue pauses while it walks. This reuses the Companies' pack and unpack (`Companies.packed`).
+2. **Ancients uproot.** The Tree of Strife, the Ancient of Woes, the Ancient of Lure, the Ancient of Wynd and the Ancient Prosecutor can **Uproot** into a slow melee walker that can **Eat a Tree** (built) to mend, then **Root** again anywhere in 5 s. Its queue pauses while it walks. This reuses the Companies' pack and unpack (`Companies.packed`).
 3. **Moonwells.** They replace farms: 6 supply each, plus a store that tops up the health and aether of their own units nearby. The store fills twice as fast at night.
 4. **They own the night.** No night sight penalty. At night, a Night Elm who stands still for 1.5 s is hidden anywhere (**Shademeld**) until it moves or strikes. In the woods they hide at any hour (built).
 5. **Starfell** (the user's choice of ultimate, 2026-12-01). The **Priestess of the Gloam**, a mounted archer champion from the Tree of Grudges, channels Starfell: about 45 damage every 1.5 s to every foe within 7 tiles for up to 25 s. She can't move while it falls, and 150 damage breaks it. The sky darkens 2 s before the first star, for everyone.
@@ -31,12 +31,12 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 | Cavalry | Elk Rider | **Hauntress** (bouncing glaive) | the huntress |
 | Siege | Stoneroot | **Mountain Gaunt** (still eats trees) | the mountain giant |
 | Caster | Druid | **Druid of the Talion** (an eye for an eye: they keep grudges) | the caster druid |
-| Air · scout | Moss Drake · Night Owl | **Hippogriff · Owl Scout** | |
+| Air · scout | Moss Drake · Night Owl | **Hippogriff · Night Owl** | |
 | Seat and tiers | Heart Oak → Elder Oak → Mother Tree | **Tree of Strife → Tree of Aches → Tree of Grudges** | tree of life, ages, eternity |
 | Supply | Berry Bower | **Moonwell** | the moon well |
 | Ley well | Moonwell | **Wellspring** | |
 | Mine works | Rootdelve | **Entangled Vein** | the entangled mine |
-| Barracks · arcane · aviary | Hunting Lodge · Moonwell Circle · Drake Hollow | **Ancient of Wars · Ancient of Lure · Ancient of Wynd** | the ancients |
+| Barracks · arcane · aviary | Hunting Lodge · Moonwell Circle · Drake Hollow | **Ancient of Woes · Ancient of Lure · Ancient of Wynd** | the ancients |
 | Tower | Briar Ward | **Ancient Prosecutor** (it holds a grudge, and a foe) | the protector |
 | Hiding | (woods cover) | **Shademeld** | shadowmeld |
 | Ultimate | Old Rowan Walks | **Priestess of the Gloam: Starfell** | the priestess's ultimate |

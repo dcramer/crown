@@ -1,5 +1,7 @@
 # The Lionguard
 
+> **Renamed 2026-12-02: the Empire of Ages**, the game's Age of Empires homage (docs/factions/lionguard.md). The lore below is the Lionguard's until it is rewritten for the Empire: Wendmere's Crown, now counting its history in Ages.
+
 Internal faction id: `crown`. Team colour: cold steel-blue, gold accent. See [WORLD.md](WORLD.md)
 for the world they live in and [GLOSSARY.md](GLOSSARY.md) for the in-game names.
 

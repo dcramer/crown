@@ -1,14 +1,14 @@
-# The Rimebound (`rime`)
+# The Rimeswarm (`rime`)
 
-Owner: the Rimebound builder session. Status: **built** (first pass, balance in progress; see *As built* below). `src/core/defs.ts` holds the numbers; the design below is the intent.
+Owner: the faction-homages session (the swarm), on the Rimebound builder's base. Status: **built as the Rimeswarm** (2026-12-01): larvae, Drains, Overlorns, morphs, burrow, the Lurcher and Spawn Larvae are in; see *As built, the swarm* below for what isn't yet. `src/core/defs.ts` holds the numbers; `src/core/Swarm.ts` the swarm's rules; `src/core/Rime.ts` the rime, chill and the Thinning.
 
-> **They freeze the map, bleed you slowly, and eat the magic you spend.**
+> **They hatch, they freeze the map, and they eat the magic you spend.**
 
-**Play style:** attrition and area denial. A creeping frost that slows foes and feeds them, chilling blows, and an economy fed by everyone else's spells.
+**Play style:** a swarm on creep. Everything hatches from a Maw's larvae, the frost spreads under them, and their economy is fed by everyone else's spells.
 
-## The redesign: the Rimeswarm, a StarCraft homage (approved 2026-12-01; first to build)
+## The redesign: the Rimeswarm, a StarCraft homage (approved 2026-12-01, built)
 
-The user approved one classic RTS per people (the design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Rimebound become **the Rimeswarm**, and their core is StarCraft's swarm: a player of it should feel at home inside a minute. Until this is built, everything after this section describes the game as it plays today; once built, this section replaces it.
+The user approved one classic RTS per people (the design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf). The Rimebound became **the Rimeswarm**, and their core is StarCraft's swarm: a player of it should feel at home inside a minute. The sections after *As built, the swarm* are the Rimebound's design and history; where they disagree with this section, this section wins.
 
 **Core rules (as Crown rules)**
 1. **Larvae.** Each Maw (the seat, at any tier) holds up to 3 larvae and grows one every 11 s. Every unit is chosen at a Maw: a larva becomes an icy cocoon for the unit's training time, then the unit. Rimelings hatch two to a larva. Tech buildings unlock units but train nothing. More production means more Maws, buildable anywhere on rime.
@@ -45,6 +45,18 @@ The user approved one classic RTS per people (the design page: https://claude.ai
 **Counters:** hit before the second Maw; kill Overlorns; ley storms melt rime; detection beats burrow; fight off the rime.
 **AI plan:** a second Maw by about 3:00 and a third by 8:00, never sit on full larvae; an Overlorn ahead of every 8 supply; Hild lays tumours toward the foe; Lurchers against infantry, Brinelings against clumps; burrow when losing on rime.
 **Art:** larvae and an icy cocoon at the Maw; the Overlorn (a bone-white floating sac); a frost-hooded serpent Hydrolisk; low clawed Rimelings; the Mutelisk; the Glacialisk (the Wearer recut); a Drain-to-building cocoon; a burrow mound.
+
+### As built, the swarm
+
+- **Where it lives:** `src/core/Swarm.ts` (larvae and the Maw's parallel queue, Drains spent on buildings, cocoon morphs, burrow, the Lurcher's spines, Spawn Larvae, regeneration). Hooks: `Building` (`larvae`/`larvaT`, `finishOrder`, a Maw's queue and tier, a site that grows itself, a cancelled site's Drain), `Unit` (`burrowed`, `seer`, a Lurcher digging in before it strikes), `Game` (one Maw levies tolls; Rimelings two to a larva; Oversneers detect; burrowed units are found only by detectors), `Player` (Overlorn supply, `UnitDef.feeds`), `Rime` (a Maw may go down off the rime), two commands (`morph`, `burrow`), the HUD (a Maw's Hatch card, larvae on its panel, Morph and Burrow buttons). Data: `SWARM_HATCH`, `MORPHS`, `FACTION_UNIT_DESC` in defs.
+- **Numbers** (balance, 2026-12-01): larvae 3 a Maw, one every 19 s, and a new Maw (the first too) starts with one (Spawn Larvae +3, to 6); Rimelings 550 a pair, 25 hp each, and their blows don't chill (the cold is in the spines and bolts); Overlorn 800 gold for 8 supply; regeneration 0.2 hp/s anywhere; every other price is the shared roster's. A side levies tolls once, from its best seat (main's rule since 2026-12-01), so extra Maws are factories, not income. An Ice Wall spares the Drain that shapes it. A fresh Overlorn floats off behind its Maw, away from the middle of the map, so it doesn't hide the hatchlings from the cursor.
+- **What the balance runs taught:** the first pass (larvae every 11 s, Rimelings 450 a pair at 45 hp, Overlorns 300, every Maw taxed, regeneration 0.5) won every game against every people, mostly on the economy (three Drains at once on the first larvae, cheap supply, tolls from every Maw) and on Rimeling pairs (two bodies for one larva). Raising the swarm's prices was the wrong lever: the AI weighs armies by what they cost, so dearer hatchlings only made it set out too early with too little, and 3% swung a pairing from 10–0 to 0–10. Stats move it; prices only move the AI's judgement.
+- **AI** (`src/ai/RimeAI.ts`, minimal hooks agreed with the AI-design session): a second Maw in the opening, and the first Rimelings hatch ahead of any Drain waiting for a larva (else the first soldier came at 3.7 minutes, past the gate's 3.5); `Plan.factory` builds Maws instead of barracks as income grows; `Plan.supply` hatches Overlorns; Maws are producers and are "free" once every cocoon is on a larva (`free` in `People.ts`); Hydrolisks at home morph into Lurchers, one Overlorn into an Oversneer; Hild spends spare aether on Spawn Larvae.
+- **Tests and counters:** `tests/rime.test.ts` (larvae, cocoons side by side, Rimelings in pairs, a Drain spent and a cancelled site's Drain back, an Ice Wall sparing it, Overlorn supply, a Lurcher morph, burrow and detection, Spawn Larvae). Usage counters in `Swarm.ts` (`larvae.spent`, `drains.spent`, `overlorns.hatched`, `morphs.spun`, `burrow.dug`, `larvae.spawned`); over two 25-minute AI games against the Lionguard: 189–205 larvae, 12–17 Drains, 7–11 Overlorns, 15–17 morphs, 31–33 burrows, 0–22 Spawn Larvae.
+- **Balance:** not tuned beyond keeping CI green (the user, 2026-12-02: no balancing until all six are rebuilt). The last matrix (Vale and Winterfold, 24 games a cell, before the AI's opening changed): Lionguard 11–7 and 7–8, Wellwrought 8–11 and 6–10, Companies 8–6 and 13–2, Thornwild 18–3 and 13–2, Tuskborn 19–0 and 13–4.
+- **Also built (2026-12-02):** **Rime Tumours**: Hild's third spell (25 aether) lays a small, killable tumour (`tumour`, 80 hp) on her own rime that spreads rime 5 tiles; tumours don't keep a side alive. The **Mutelisk's** blow leaps on to two more foes within 2 tiles, a third as hard each leap. The **Defroster's Consume** eats one of its own Rimelings for 50 aether (its fourth spell, in the card's special slot). Counters `tumours.laid` and `rimelings.consumed`; the AI lays tumours toward the foe (2 and 12 in two 25-minute games) and eats Rimelings when it has a Defroster idle with room for the aether, though it seldom reaches the Hivemaw that Defrosters need.
+- **Not built yet:** the Shrunken Colony crawling; recorded voice.
+
 
 ## Inspiration
 

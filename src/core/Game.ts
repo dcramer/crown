@@ -33,9 +33,10 @@ import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { drawGold, veinGolds } from './Veins';
 import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
+import { Swarm } from './Swarm';
 import { Rime } from './Rime';
 import { Gnash } from './Gnash';
-import { LANTERN_GLOW, colossusAllowed, heraldHidden, lanternLit } from './Lionguard';
+import { ageReached, colossusAllowed, heraldHidden } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
@@ -178,6 +179,7 @@ export class Game {
   readonly rime: Rime;
   /** The Brotherhood of the Gnash's Bitterium, power, sidebar and Prophet (Gnash.ts); idle when no side plays them. */
   readonly gnash: Gnash;
+  readonly swarm: Swarm;
   /** Gold each tribute wagon carries. */
   readonly spatial = new Spatial();
   readonly combat: Combat;
@@ -268,6 +270,7 @@ export class Game {
     this.players = sides.map((f, i) => new Player(i as Team, f, this));
     this.rime = new Rime(this);
     this.gnash = new Gnash(this);
+    this.swarm = new Swarm(this);
     this.alliance = sides.map((_, i) => opts.alliances?.[i] ?? i);
     if (opts.online) this.vision = this.players.map(() => new Uint8Array(N * N));
     this.setup();
@@ -503,6 +506,7 @@ export class Game {
     const u = this.spawnUnit(key, p.team, p.faction, spot.x, spot.z, datan2(spot.x - b.cx, spot.z - b.cz));
     p.stats.unitsTrained++;
     this.companies.trained(u, b);
+    this.swarm.hatched(u, b);
     this.onUnitTrained?.(p.team, key);
     if (b.rally) {
       const r = b.rally;
@@ -516,8 +520,8 @@ export class Game {
       this.speak('ready');
     }
     for (const ai of this.ais) if (ai.player === p) ai.onTrained(u);
-    // Barrow Hounds come two to a training
-    if (twin && p.faction === 'rime' && key === 'cavalry') this.spawnTrained(b, key, false);
+    // Rimelings hatch two to a larva
+    if (twin && p.faction === 'rime' && key === 'melee') this.spawnTrained(b, key, false);
   }
 
   /** Re-link wall segments around a tile. */
@@ -547,11 +551,11 @@ export class Game {
     const near = (u.inWoods ? 1.6 : NIGHT_SPOTTED) * TILE;
     for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
       if (!this.allied(e.team, team) || e.dead) continue;
-      const det = e instanceof Unit ? !!e.def.detector && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
+      const det = e instanceof Unit ? (!!e.def.detector || e.seer) && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
       const d = e.distTo(u.pos.x, u.pos.z);
       if (det && d <= e.sight * TILE) return true;
       // someone hiding is found by a foe who walks up to them
-      if (hid && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= near) return true;
+      if (hid && !u.burrowed && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= near) return true;
     }
     return false;
   }
@@ -732,7 +736,7 @@ export class Game {
       // nobody raises a hand to a Herald, which looks like one of their own, until it is caught at its deed
       if (e instanceof Unit && heraldHidden(e)) continue;
       const d = e.distTo(x, z);
-      if (d > range && !(d <= lit && e instanceof Unit && lanternLit(e))) continue;
+      if (d > range) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
       if (this.vision ? a.team !== NEUTRAL && !this.teamSees(a.team as Team, e) : a.team === this.localTeam && !this.seenIn(this.sight, this.localTeam, false, e)) continue;
       // threats first: whoever is fighting this side, before the nearest body
@@ -826,6 +830,7 @@ export class Game {
   }
 
   onUpgraded(b: Building) {
+    ageReached(b.game, b.team as Team, b.key);
     if (b.team === this.localTeam) {
       this.notify(this.localTeam, upgraded(b.name, isSeat(b.key)), 'good');
       this.sound.play('ready');
@@ -833,6 +838,7 @@ export class Game {
   }
 
   onResearched(team: Team, key: ResearchKey) {
+    if (key === 'feudal') ageReached(this, team, key);
     if (team === this.localTeam) {
       this.notify(team, researched(key, RESEARCH_NAMES[this.players[team].faction][key]), 'good');
       this.sound.play('ready');
@@ -1063,6 +1069,7 @@ export class Game {
     int(simRngState());
     int(this.rime.hash());
     int(this.gnash.hash());
+    int(this.swarm.hash());
     for (const p of this.players) {
       num(p.gold);
       num(p.oil);
@@ -1102,13 +1109,11 @@ export class Game {
     }
     vis.fill(0);
     for (const e of this.entities) {
-      // a foe's lantern shows where it walks
-      const glow = !this.allied(e.team, team) && e instanceof Unit && lanternLit(e);
-      if (!glow && (e.team !== team || e.dead)) continue;
+      if (e.team !== team || e.dead) continue;
       if (e instanceof Unit && e.hidden) continue;
-      const r = glow ? LANTERN_GLOW : e instanceof Building ? e.sight + e.size / 2 : (e as Unit).seeing + 0.5;
+      const r = e instanceof Building ? e.sight + e.size / 2 : (e as Unit).seeing + 0.5;
       // the same reach as the drawn fog's "visible" threshold (FogOfWar.visibleTile)
-      this.seeAround(vis, e.pos.x, e.pos.z, glow ? r + 0.55 : this.rime.sightCap(e, r + 0.55), glow ? 2 : this.eyeLevel(e));
+      this.seeAround(vis, e.pos.x, e.pos.z, this.rime.sightCap(e, r + 0.55), this.eyeLevel(e));
     }
     for (const s of this.sites.sights) if (s.team === team) this.seeAround(vis, s.x, s.z, s.r + 0.55, 2);
   }
@@ -1158,11 +1163,10 @@ export class Game {
   private visionSources(team: Team) {
     const out: { x: number; z: number; r: number; lv?: number }[] = [];
     for (const e of this.entities) {
-      const glow = !this.allied(e.team, team) && e instanceof Unit && lanternLit(e);
-      if (!glow && (!this.allied(e.team, team) || e.dead)) continue;
+      if (!this.allied(e.team, team) || e.dead) continue;
       if (e instanceof Unit && e.hidden) continue;
-      // at night units see less; buildings keep their torches lit; a foe's lantern gives it away
-      out.push({ x: e.pos.x, z: e.pos.z, r: glow ? LANTERN_GLOW : e instanceof Building ? e.sight + e.size / 2 : (e as Unit).seeing + 0.5, lv: glow ? 2 : this.eyeLevel(e) });
+      // at night units see less; buildings keep their torches lit
+      out.push({ x: e.pos.x, z: e.pos.z, r: e instanceof Building ? e.sight + e.size / 2 : (e as Unit).seeing + 0.5, lv: this.eyeLevel(e) });
     }
     for (const s of this.sites.sights) if (this.allied(s.team, team)) out.push(s);
     return out;
@@ -1299,6 +1303,7 @@ export class Game {
     this.combat.update(dt);
     this.rime.tick(dt);
     this.gnash.tick(dt);
+    this.swarm.tick(dt);
     this.companies.tick(dt);
     this.items.tick(dt);
     for (const ai of this.ais) ai.update(dt);
@@ -1375,7 +1380,7 @@ export class Game {
   private checkEnd(dt: number) {
     if (this.state !== 'playing') return;
     for (const p of this.players) {
-      const alive = p.buildings.some((b) => !b.dead && b.key !== 'thicket') || p.units.some((u) => !u.dead && u.isWorker) || this.companies.hasCamp(p.team);
+      const alive = p.buildings.some((b) => !b.dead && b.key !== 'thicket' && b.key !== 'tumour') || p.units.some((u) => !u.dead && u.isWorker) || this.companies.hasCamp(p.team);
       if (!alive) p.defeated = true;
     }
     const me = this.players[this.localTeam];

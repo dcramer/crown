@@ -75,6 +75,7 @@ Journeys walk real player paths by clicking real controls:
 | `end-screen` | Battle (a minute) → surrender → every graph tab by click, Left steps back a tab → Play Again starts a fresh battle |
 | `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
 | `gnash` | A Gnash skirmish: the Bitterium field, the Yurt's sidebar buys a Power Drum, placed refused past reach and whole in reach, the power cell, a Drudge's card, a Hogvester's load, the Yurt packed into a Yak |
+| `swarm` | A Rimeswarm skirmish: the Maw's larvae and Hatch card, three cocoons at once, an Overlorn's supply, a Drain spent on a Spawning Floe, Rimelings two to a larva, a Brineling morph |
 | `mobile-title` | A phone or tablet (`--device iphone`, `iphone-landscape`, `pixel`, `ipad`): the watch-only title and its note |
 | `mobile-watch` | Phone: Watch a Battle → touch pan, pinch, minimap tap and drag, tap a unit, double-tap to follow, next side, fold the board |
 | `mobile-replay` | Phone: watch a battle a minute → Menu → quit → Replays → Watch → play, pause, speed and scrub by touch |

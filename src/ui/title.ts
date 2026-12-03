@@ -79,11 +79,11 @@ const WHO: Who[] = [...AI, 'open', 'closed'];
 const WHO_NAME: Record<Who, string> = { you: 'You', easy: 'Easy AI', normal: 'Normal AI', hard: 'Hard AI', open: 'Open seat', closed: 'Closed' };
 
 const PLAY: Record<Faction, string> = {
-  crown: 'Knights, longbowmen and magi. Builds in stone; strongest by day.',
+  crown: 'Villeins, monks and trebuchets. Advances through the Ages; rings the bell when raided.',
   horn: 'Marauders, tusk riders and hexers. Raids at dusk, fights in the dark.',
   wild: 'Briarkin, elk riders and druids. Grows its halls; strikes at dusk.',
-  well: 'Pier guards, striders and the Undrunk. Stone-hard keepers of the wells.',
-  rime: 'Frostbitten, barrow hounds and whitesingers. Patient; the ground freezes where they stand.',
+  well: 'Ingeneers, Mech Masons and a Councillor on the field. Builds together; raises a Galvanic Colossus.',
+  rime: 'Rimelings by the pair, Hydrolisks and Overlorns. Everything hatches; the ground freezes where they stand.',
   coin: 'Sellswords, outriders and tallymen. Fast, greedy, paid by the head.',
 };
 

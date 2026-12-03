@@ -1,0 +1,59 @@
+# Art to do after the homages
+
+The user's order (2026-12-02): every people's mechanics and units first, with placeholder art, then one art pass. This is that pass's checklist: each line is something drawn with a stand-in today. The building baseline (last scores, open issues, what kept failing) is [docs/art-audit/world/BASELINE.md](../art-audit/world/BASELINE.md).
+
+## The Rimeswarm (`rime`)
+
+Drawn new for the swarm (2026-12-01, before the order changed; reviewed only by eye at the default zoom):
+- the Overlorn (`scout`), the Rimeling (`melee`), the Hydrolisk (`ranged`): `src/pixel/rimeUnits.ts`;
+- larvae at a Maw's lip and the cocoon over a morphing unit: `src/fx/Brood.ts`, three instanced draws.
+
+Stand-ins:
+- **The Maws** (`hall`, `keep`, `castle`): the old Rimebound barrow (a stone dome). Wants a frost pit opening in the ground, a lip the larvae sit on (Brood.ts places them for the barrow's door today), and a look that grows from Hatchmaw to Lairmaw to Hivemaw. BASELINE has the Rimebound hall failing both reviewers.
+- **Spawning Floe** (`barracks`), **Hydrolisk Den** (`mill`), **Devolution Chamber** (`smith`), **Lurcher Den** (`stables`), **Defroster Mound** (`arcane`), **Mute Spire** (`aviary`), **Maw Pit** (`workshop`): the Rimebound's Long Hall, Shard Cutter, Cold Forge, Hound Barrow, Choir Stair, Wraith Roost and Maw Pit. Grown, not built: frost and carapace rather than masonry. BASELINE has the Rimebound arcane, aviary and mill failing both reviewers.
+- **Shrunken Colony** (`tower`): the Rime Spire.
+- **Drain** (`worker`): the Pale Hand figure. Wants something hatched rather than a robed person.
+- **Lurcher** (`cavalry`): the Barrow Hound pair. Wants a long low burrower, and a look while burrowed (today a burrowed unit only fades, as hidden units do).
+- **Brineling** (`sapper`): the Cold Seed carrier. Wants a round rolling brine-ball.
+- **Defroster** (`caster`), **Mutelisk** (`air`), **Glacialisk** (`wearer`): the Whitesinger, the Rime Wraith, the Wearer.
+- **Oversneer**: the Overlorn, unchanged. Wants a mark that it detects.
+- **Rime Tumour** (`tumour`): an Ice Wall post (`mwBuildings.ts`). Wants a pale growth on the frost, small and a little alive.
+- **Effects:** a burrow mound and dust; the Mutelisk's leaping blow (ice motes at each foe today); Consume; Spawn Larvae's burst; the Lurcher's spines (ice motes along the line today).
+- **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` command glyphs are quick SVGs in `src/ui/icons.ts`.
+
+## The Empire of Ages (`crown`)
+
+Stand-ins (stage 1):
+- **The Town Sentry** (`hall`, `keep`, `castle`): the Lionguard's Marshal's Hall, Keep and Castle. Wants a town centre with a bell, and a look per Age (thatch, timber, stone, white stone and gold) for every building, which today doesn't change with the Age at all.
+- **House** (`farm`), **Archery Range** (`mill`), **Blacksmith** (`smith`), **Monastery** (`arcane`), **Siege Workshop** (`workshop`), **Mining Camp** (`mineworks`), **Watch Tower / Guard Tower / Bombard Tower**: the Lionguard's Farm, Fletchery, Smithy, Arcanum, Tinker's Workshop, Mine Works and tower line.
+- **Villein**, **Militia → Longer Swordsman**, **Archer**, **Scout Cavalry → Cavalierish**: the Serf, Halberdier, Longbowman and Knight. Wants a step up in kit per Age.
+- **Monk** (`caster`): the Magus. Wants the brown robe and staff (the Chapel Friar's figure is close).
+- **Trebuchet** (`siege`): the Mangonel. Wants a packed and an unpacked frame.
+- **Effects:** Villeins running into the Town Sentry; its arrows; the Age-up fanfare.
+- BASELINE has `crown:farm` failing both reviewers.
+
+## The Supreme Council (`well`)
+
+Stand-ins (stage 1):
+- **Ward Generator** (`wardstone`): the Lionguard's Wardstone, recoloured by the Council's building rules if at all. Wants a shield dome generator.
+- **Galvanic Colossus**: the Colossus of Saint Oswy, cathedral stone. Wants verdigris bronze with a ley core.
+- **Mass Exactor** (`mineworks`): the Sluice Works.
+- **Ingeneer**, **Mech Mason**, **Fat Golem**: the Tender, Pier Guard and Cistern Golem.
+- **Effects:** build beams from each assisting Ingeneer (none drawn today).
+- **Top bar:** Mass and Energy icons (the gold and aether icons today; only the hover titles change).
+- BASELINE has the Wellwrought arcane, aviary, mill and tower failing both reviewers.
+
+## The Brotherhood of the Gnash (`horn`)
+
+Drawn new for the Gnash (2026-12-02; reviewed only by eye at the default zoom and in `tools/audit/sprites.mjs`):
+- the Construction Yurt, Raven Tower, Temple of Gnash, Bitterium Refinery, Obelisk of Night, Power Drum and Bitter Blossom: `src/pixel/hero/gnash.ts` (built on the Tuskborn's hide-and-timber kit in `hero/horn.ts`);
+- the Hogvester and the Mobile Construction Yak: `src/pixel/gnashUnits.ts` (the wagon sheet: side, down and up views);
+- the Bitterium field: `src/render/CrystalOverlay.ts`, one plane, shards cut in the shader.
+
+Stand-ins:
+- **Tusla Coil** (`cannontower`): the Storm Totem. Wants a coil: a bronze-banded mast that crackles green before a strike.
+- **Hand of Gnash** (`barracks`), **Spear Yard**, **Bloodforge**, **Boar Pens**, **Hex Altar**, **Drake Roost**, **Alchemist Den**, **Altar of Blood**, **Spirit Well**: the Tuskborn's. Want a touch of the Brotherhood: crystal-lit lamps, the Gnash fist.
+- **Conscript** (`melee`): the Marauder. **The Prophet Ruk** (`oldtusk`): the Old Tusk. Wants a crystal-lit staff and a prophet's mantle. **Mammoth Tusker**: the Great Tusker.
+- **Stealth Boar** (cavalry after the oath): the Tusk Rider, faded as every concealed unit is. Wants a shimmer.
+- **Effects:** the Yak's deploy unfold (it sets up as a Companies wagon does, a frame at a time); the Obelisk's bolt (the shared bolt); crystal underfoot burning infantry (no mark today); a Hogvester's fill at the field (the work pose only).
+- **Icons:** the power cell's bolt is a quick SVG in `src/ui/gnashCard.ts`; the Seed and Place buttons reuse the harvest and building icons.

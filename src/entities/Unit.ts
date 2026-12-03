@@ -12,7 +12,7 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
-import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick, lanternSightMul, sunsWatch } from '../core/Lionguard';
+import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick } from '../core/Lionguard';
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { boarHidden } from '../core/Gnash';
 import { isFire } from '../core/fire';
@@ -20,6 +20,8 @@ import { rowanTick } from '../core/Rowan';
 import { ASHLAR, draw, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
+
+const RIME_CASTER: SpellKey[] = [...FACTION_SPELLS.rime, 'consume'];
 import { leaveCorpse } from '../pixel/corpses';
 
 export type Order =
@@ -141,6 +143,9 @@ export class Unit extends Entity {
   frozenUntil = -1;
   /** A forest walker who strikes is seen for a few seconds, even under the trees. */
   revealUntil = -1;
+  /** Rimeswarm: dug in (Swarm.ts); an Overlorn morphed into an Oversneer, which sees the hidden. */
+  burrowed = false;
+  seer = false;
   /** Wellwrought Ward: damage soaked before health, until spent or this time passes. */
   ward = 0;
   wardUntil = -1;
@@ -171,6 +176,7 @@ export class Unit extends Entity {
   }
 
   get name() {
+    if (this.seer) return 'Oversneer';
     return unitName(this.faction, this.key, this.team === NEUTRAL ? undefined : this.game.players[this.team as Team].researched);
   }
   get radius() {
@@ -181,16 +187,16 @@ export class Unit extends Entity {
     return this.team === NEUTRAL ? this.def : this.game.players[this.team as Team].unitStats(this.def);
   }
   get armor() {
-    return this.stats.armor + (this.rank ? this.game.companies.rankArmor(this) : 0) + sunsWatch(this);
+    return this.stats.armor + (this.rank ? this.game.companies.rankArmor(this) : 0);
   }
   get sight() {
     const s = this.stats.sight;
     return this.faction === 'wild' && this.team !== NEUTRAL && twilight(this.game) ? s * 1.3 : s;
   }
-  /** Sight after the night takes its share: Lionguard lanterns keep more of it. */
+  /** Sight after the night takes its share. */
   get seeing() {
     const g = this.game;
-    const m = this.team === NEUTRAL ? g.sightMul : this.faction === 'crown' ? lanternSightMul(g) : g.sightMul;
+    const m = g.sightMul;
     return this.sight * m;
   }
   /** In the woods (Thornwild), unseen until it attacks or a foe comes close. */
@@ -199,7 +205,7 @@ export class Unit extends Entity {
   }
   /** Unseen until it attacks or a foe comes close: a forest walker under the trees, or a Gnash Stealth Boar. */
   get concealed() {
-    return !this.dead && !this.hidden && this.game.time > this.revealUntil && (this.inWoods || boarHidden(this));
+    return !this.dead && !this.hidden && this.game.time > this.revealUntil && (this.inWoods || this.burrowed || boarHidden(this));
   }
   get rooted() {
     return this.rootedUntil > this.game.time;
@@ -226,7 +232,8 @@ export class Unit extends Entity {
   }
   /** Spells this unit can currently cast. */
   spellList(): SpellKey[] {
-    if (this.key === 'caster') return FACTION_SPELLS[this.faction];
+    // a Defroster also eats Rimelings (its fourth spell sits in the card's spare slot: HUD)
+    if (this.key === 'caster') return this.faction === 'rime' ? RIME_CASTER : FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
     if (this.key === 'councillor') return ['sluice', 'callstorm'];
     if (this.key === 'captain') return this.game.companies.nell.spells(this);
@@ -256,6 +263,8 @@ export class Unit extends Entity {
     if (this.dead || this.hidden || this.routUntil > this.game.time) return;
     // a Gnash Drudge seeds blossoms but raises nothing else: the Yurt's sidebar does (Gnash.ts)
     if (o.type === 'build' && this.faction === 'horn' && this.isWorker && o.key !== 'mineworks') return;
+    // a burrowed unit comes up for anything but standing, or a Lurcher's strike
+    if (this.burrowed && o.type !== 'idle' && o.type !== 'standGround' && !(o.type === 'attack' && this.def.burrowStrike)) this.game.swarm.unburrow(this);
     if (!fromQueue) this.orderQueue = [];
     this.clearTask();
     // a group move hands the field over just before commanding; any other order (or a queued one) drops it
@@ -504,8 +513,8 @@ export class Unit extends Entity {
     this.cooldown -= dt * this.game.rime.attackMul(this);
     const mm = this.maxMana;
     if (mm) this.mana = Math.min(mm, this.mana + dt * 0.9);
-    // frozen solid: no step, no blow
-    if (this.frozenUntil > this.game.time) {
+    // frozen solid (or a cocoon, or dug in with no spines): no step, no blow
+    if (this.frozenUntil > this.game.time || (this.burrowed && !this.def.burrowStrike)) {
       this.attackT = -1;
       this.sync(dt);
       return;
@@ -514,7 +523,8 @@ export class Unit extends Entity {
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
     if (this.key === 'tusker') tuskerTick(this, dt);
     else if (this.key === 'colossus') colossusTick(this, dt);
-    else if (this.key === 'friar') hymnTick(this);
+    // (the Empire's Monks sing the Friar's hymn)
+    else if (this.key === 'friar' || (this.key === 'caster' && this.faction === 'crown')) hymnTick(this);
     else if (this.key === 'rowan') rowanTick(this, dt);
     // a Drawer or a Hogvester left idle goes back to its round
     if ((this.key === 'drawer' || this.key === 'hogvester') && this.order.type === 'idle') this.command({ type: 'draw' });
@@ -670,6 +680,11 @@ export class Unit extends Entity {
     if (this.inRange(t)) {
       this.path = NO_PATH;
       this.face(t.pos.x, t.pos.z, dt);
+      // a Lurcher digs in before its spines can reach
+      if (this.def.burrowStrike && !this.burrowed) {
+        this.game.swarm.burrow(this, true);
+        return true;
+      }
       // a powder cart must unlimber before it fires
       if (this.def.unlimber && this.game.time - this.stillAt < this.def.unlimber) return true;
       if (this.cooldown <= 0 && this.attackT < 0 && Math.abs(angleDiff(this.heading, datan2(t.pos.x - this.pos.x, t.pos.z - this.pos.z))) < 0.5) {
@@ -677,6 +692,14 @@ export class Unit extends Entity {
         this.attackFor = t;
       }
       return true;
+    }
+    // dug in, it can't follow: a Lurcher sent after this foe comes up for it
+    if (this.burrowed) {
+      if (this.order.type === 'attack' && this.order.target === t) this.game.swarm.unburrow(this);
+      else {
+        this.target = null;
+        return false;
+      }
     }
     if (!chase) {
       this.target = null;
@@ -773,6 +796,16 @@ export class Unit extends Entity {
       this.explode();
       return;
     }
+    // a Mutelisk's blow leaps on from its target
+    if (this.def.bounces) {
+      if (t && !t.dead) g.swarm.glaive(this, t, s.basic * rage, s.piercing * rage);
+      return;
+    }
+    // a Lurcher's spines run on through its target
+    if (this.def.burrowStrike) {
+      if (t && !t.dead && this.burrowed) g.swarm.spines(this, t, s.basic * rage, s.piercing * rage);
+      return;
+    }
     if (this.def.projectile === 'none') {
       if (!t || t.dead || !this.inRange(t)) return;
       // a Herald doesn't strike: it walks in
@@ -857,6 +890,7 @@ export class Unit extends Entity {
     this.path = NO_PATH;
     // resuming an existing site? (asked once there, not every step of the walk)
     let b: Building | null = g.siteAt(o.tx, o.tz, this.team as Team);
+    const resumed = !!b;
     if (!b) {
       const p = g.players[this.team as Team];
       // a new site: only a worker (or Ashlar, laying her grid) raises one, of what its people build, once they may
@@ -877,6 +911,9 @@ export class Unit extends Entity {
       b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
       if (o.key === 'colossus') colossusLaid(b);
     }
+    // a Rimeswarm Drain becomes the building it lays out; a site already rising grows by itself (Swarm.ts).
+    // An Ice Wall is only frost: the Drain shapes it and walks on.
+    if (this.faction === 'rime') return resumed || o.key === 'wall' ? this.idle() : g.swarm.consume(this, b);
     // the Thornwild plant a seed and walk on: the building grows by itself (Building.update)
     if (this.faction === 'wild') {
       this.anim.work = 0;
@@ -889,7 +926,8 @@ export class Unit extends Entity {
     }
     if (b.builder && b.builder !== this && !b.builder.dead) {
       // Serfs raise the Colossus together: the rest work from beside the site
-      if (b.key === 'colossus' && assistColossus(b, dt)) {
+      // (the Supreme Council's Ingeneers assist any site the same way)
+      if ((b.key === 'colossus' || this.faction === 'well') && assistColossus(b, dt)) {
         this.face(b.cx, b.cz, dt);
         this.anim.work = ((this.workT += dt) % 0.8) / 0.8;
         if (!b.built && !b.dead) return;

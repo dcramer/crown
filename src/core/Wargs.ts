@@ -6,10 +6,11 @@
  * The road is `map.run` (duel.ts), a closed loop of tiles; the dens are its first tile and the one halfway round.
  */
 import type { Game } from './Game';
-import type { Unit } from '../entities/Unit';
+import { Unit } from '../entities/Unit';
 import { NEUTRAL } from './defs';
 import { tc } from '../world/GameMap';
 import { dhypot } from './dmath';
+import { count, defineUsage } from './usage';
 
 export const RUN = {
   /** When the first packs come out (game time), and how long a wiped-out pack takes to come back. */
@@ -26,6 +27,9 @@ interface Pack {
   next: number;
   back: number;
 }
+
+/** Seconds a side's soldiers spend within 8 tiles of a running pack: the AI meets (or hunts) the warg run. */
+const MET = defineUsage({ id: 'wargs.met', about: "seconds a side's soldiers are within 8 tiles of a warg pack on the run", maps: ['crown'], feature: 'wargs', after: 12, min: 30 });
 
 export class Wargs {
   private packs: Pack[];
@@ -55,6 +59,11 @@ export class Wargs {
         const to = road[p.next];
         for (const u of p.units) u.command({ type: 'attackMove', x: tc(to.tx), z: tc(to.tz) });
       }
+      // every side with a soldier near the pack this second
+      const near = new Set<number>();
+      for (const e of g.spatial.query(lead.pos.x, lead.pos.z, 18))
+        if (e instanceof Unit && !e.dead && !e.isWorker && e.team !== NEUTRAL && dhypot(e.pos.x - lead.pos.x, e.pos.z - lead.pos.z) <= 16) near.add(e.team);
+      for (const t of near) count(g, t, MET);
     }
   }
 

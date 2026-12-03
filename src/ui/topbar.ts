@@ -47,6 +47,12 @@ const BASE_CELLS: readonly ResCell[] = [
 /** A people's own cells, given the base ones (faction-homages owns these entries). */
 export const peopleCells: Partial<Record<Faction, (base: readonly ResCell[]) => ResCell[]>> = {};
 
+// the Supreme Council measure the world in Mass and Energy (docs/factions/wellwrought.md)
+peopleCells.well = (base) =>
+  base.map((c) =>
+    c.id === 'gold' ? { ...c, title: 'Mass: gold from Mass Exactors, hall tolls and village tribute (per second)' } : c.id === 'oil' ? { ...c, title: 'Energy: aether from Cisterns and refining (per second)' } : c,
+  );
+
 /** Cells every player sees while some side plays a people (the Rimebound's Thinning). */
 const sharedCells = (g: Game): ResCell[] =>
   g.rime.active
@@ -54,7 +60,7 @@ const sharedCells = (g: Game): ResCell[] =>
         {
           id: 'thin',
           icon: THIN_ICON,
-          title: "The Thinning: the Rimebound's favour, fed by every spell cast and every death on their rime. At 100 they can call the Mouth's Hand.",
+          title: "The Thinning: the Rimeswarm's favour, fed by every spell cast and every death on their rime. At 100 they can call the Overmaw's Hand.",
           value: (_p, g) =>
             g.players
               .filter((q) => q.faction === 'rime')

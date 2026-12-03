@@ -21,6 +21,16 @@ import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
+import { count, defineUsage } from './usage';
+
+/** What the AI gate checks the Gnash AI uses (src/core/usage.ts). */
+const USE = {
+  seeded: defineUsage({ id: 'blossoms.seeded', about: 'Bitter Blossoms seeded on veins', people: 'horn', min: 1, after: 12 }),
+  hauled: defineUsage({ id: 'bitterium.hauled', about: 'Hogvester loads brought to a Refinery', people: 'horn', min: 20, after: 12 }),
+  placed: defineUsage({ id: 'sidebar.placed', about: 'buildings put down from the Yurt\'s sidebar', people: 'horn', min: 4, after: 12 }),
+  captured: defineUsage({ id: 'drudge.captured', about: 'foe buildings taken by a Drudge', people: 'horn', min: 0 }),
+  ruk: defineUsage({ id: 'ruk.returned', about: 'times the Prophet Ruk walked back', people: 'horn', min: 0 }),
+};
 
 /** The numbers, in one place for the balance passes. */
 export const GNASH = {
@@ -269,6 +279,7 @@ export class Gnash {
         u.aimPoint(tmp);
         g.fx.floatText(tmp.setY(tmp.y + 1.2), `+${Math.round(amt)}`, '#9be05a');
       }
+      if (s.load > 0) count(g, p.team, USE.hauled);
       s.load = 0;
       s.home = false;
       return;
@@ -443,6 +454,7 @@ export class Gnash {
     b.progress = 1;
     b.finish();
     b.hp = b.maxHp;
+    count(this.game, team, USE.placed);
     return null;
   }
 
@@ -483,6 +495,7 @@ export class Gnash {
     const g = this.game;
     if (!this.canCapture(u, b)) return u.idle();
     g.companies.seize(b, u.team as Team, 'by a Drudge');
+    count(g, u.team, USE.captured);
     u.hp = 0;
     u.dead = true;
     u.setSelected(false);
@@ -506,6 +519,7 @@ export class Gnash {
       this.rukFell[p.team] = -1;
       const u = g.spawnUnit('oldtusk', p.team, p.faction, spot.x, spot.z);
       g.notify(p.team, `${u.name} is back. She disputes the whole thing`, 'good');
+      count(g, p.team, USE.ruk);
     }
   }
 
@@ -517,7 +531,10 @@ export class Gnash {
   /** A building stood: a blossom starts its field, and a Refinery comes with its Hogvester. */
   onBuilt(b: Building) {
     if (b.faction !== 'horn' || b.team === NEUTRAL) return;
-    if (b.key === 'mineworks') this.seed(b);
+    if (b.key === 'mineworks') {
+      this.seed(b);
+      count(this.game, b.team, USE.seeded);
+    }
     if (b.key === 'refinery') {
       const spot = this.game.freeTileNear(b, 'land', b.pos);
       if (spot) this.game.spawnUnit('hogvester', b.team, 'horn', spot.x, spot.z).command({ type: 'draw' });

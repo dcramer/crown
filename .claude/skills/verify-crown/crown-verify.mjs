@@ -205,7 +205,7 @@ const WALLS = [
   ['Tuskborn', 'Palisade', 'Basic'],
   ['Thornwild', 'Bramble Hedge', 'Advanced'],
   ['Wellwrought', 'Coping Wall', 'Basic'],
-  ['Rimebound', 'Ice Wall', 'Basic'],
+  ['Rimeswarm', 'Ice Wall', 'Basic'],
 ];
 const WALL_RUN = 8;
 
@@ -1283,6 +1283,123 @@ const JOURNEYS = {
     const yak = await page.evaluate(() => window.game.players[0].units.filter((u) => u.key === 'camp' && !u.dead).length);
     await j.step('the Yurt packed into a Mobile Construction Yak', { yak });
     j.expect(yak === 1, 'a Mobile Construction Yak stands where the Yurt was');
+  },
+  async swarm(j) {
+    // The Rimeswarm (docs/factions/rimebound.md, src/core/Swarm.ts): select the Maw and read its larvae, hatch three
+    // cocoons side by side, an Overlorn lifting the supply cap, a Drain spent on the Spawning Floe it lays out, then
+    // Rimelings two to a larva and one spun into a Brineling.
+    const { page } = j;
+    await page.goto(`${j.url}/?play=1&f=rime&e=crown&d=normal`, { waitUntil: 'commit' });
+    await page.waitForFunction(() => window.game && window.game.time > 1, null, { timeout: 90_000 });
+    const TILE = 2;
+    const ff = (s) => page.evaluate((s) => { const g = window.game; for (let i = 0, n = Math.round(s / g.constructor.STEP); i < n; i++) g.step(); }, s);
+    const look = async (x, z) => (await page.evaluate(([x, z]) => window.game.rig.jumpTo(x, z), [x, z]), page.waitForTimeout(350));
+    const screen = (x, z, h = 0) => page.evaluate(([x, z, h]) => { const g = window.game; return g.hud.input.toScreen(g.camera.position.clone().set(x, g.map.heightAt(x, z) + h, z)); }, [x, z, h]);
+    const cmd = (title) => page.click(`button.cmd[data-cmd="${title}"]`);
+    const has = (title) => page.$(`button.cmd[data-cmd="${title}"]`).then((e) => !!e);
+    const state = () => page.evaluate(() => {
+      const g = window.game, p = g.players[0];
+      const maw = p.buildings.find((b) => b.def.seat && !b.dead);
+      const n = (k) => p.units.filter((u) => !u.dead && u.key === k).length;
+      return { t: Math.round(g.time), larvae: maw.larvae, cocoons: maw.queue.filter((q) => q.started).length, food: `${p.foodUsed}/${p.foodCap}`, cap: p.foodCap, drains: n('worker'), rimelings: n('melee'), brinelings: n('sapper'), overlorns: n('scout'), floe: p.buildings.some((b) => b.key === 'barracks' && !b.dead), floeBuilt: p.buildings.some((b) => b.key === 'barracks' && b.built && !b.dead) };
+    });
+    const clickMaw = async () => {
+      const at = await page.evaluate(() => { const b = window.game.players[0].buildings.find((b) => b.def.seat && !b.dead); return [b.cx, b.cz]; });
+      await look(at[0], at[1] + 4);
+      const p = await screen(at[0], at[1], 1.5);
+      await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(300);
+      j.expect(await page.evaluate(() => window.game.selection.some((e) => e.def?.seat)), 'a click on the Maw selects it');
+    };
+    const until = async (what, test, s = 60) => {
+      for (let t = 0; t < s && !(await page.evaluate(test)); t++) await ff(1);
+      j.expect(await page.evaluate(test), what);
+    };
+    // a point on one of these units that nothing else is drawn over (the game's pick is read, never driven)
+    const clearPoint = async (ids) => {
+      for (const id of ids) {
+        await page.evaluate((id) => { const u = window.game.byId.get(id); window.game.rig.jumpTo(u.pos.x, u.pos.z); }, id);
+        await page.waitForTimeout(250);
+        const d = await drawn(page, id);
+        for (const q of Object.values(d.pts)) if (await page.evaluate(([x, y, id]) => window.game.hud.input.pick(x, y)?.id === id, [q.x, q.y, id])) return { id, ...q };
+      }
+      return null;
+    };
+
+    // 1. the Maw: its panel counts its larvae, and its card has Hatch beside the Drain and the Overlorn
+    await ff(40); // scaffolding: time for the Maw's larvae to grow to three
+    await clickMaw();
+    const panel = await page.$eval('.info', (e) => e.textContent ?? '');
+    const s0 = await state();
+    await j.step('the Maw selected: its larvae on the panel', { panel: panel.slice(0, 200), ...s0 });
+    j.expect(/Larvae\s*3\s*\/\s*3/.test(panel), 'the panel says three larvae wait');
+    j.expect((await has('Train Drain')) && (await has('Train Overlorn')) && (await has('Hatch')), 'the Maw card hatches Drains and Overlorns and opens Hatch');
+
+    // 2. three cocoons at once, one larva each
+    await cmd('Train Drain');
+    await cmd('Train Drain');
+    await cmd('Train Overlorn');
+    await ff(1);
+    const s1 = await state();
+    await j.step('three cocoons on three larvae at once', s1);
+    j.expect(s1.cocoons === 3 && s1.larvae === 0, `three cocoons hatch side by side (${s1.cocoons} cocoons, ${s1.larvae} larvae left)`);
+    await until('the Overlorn hatches', () => window.game.players[0].units.some((u) => u.key === 'scout' && !u.dead));
+    const s2 = await state();
+    await j.step('the Overlorn out: the supply cap is up by eight', s2);
+    j.expect(s2.cap === s0.cap + 8, `an Overlorn carries eight supply (${s0.cap} → ${s2.cap})`);
+
+    // 3. a Drain spent on the Spawning Floe it lays out
+    const drains = await page.evaluate(() => { const g = window.game, maw = g.players[0].buildings.find((b) => b.def.seat && !b.dead); return g.players[0].units.filter((u) => u.key === 'worker' && !u.dead && !u.hidden && u.order.type === 'idle' && u.distTo(maw.cx, maw.cz) < 24).map((u) => u.id); });
+    let p = await clearPoint(drains);
+    j.expect(!!p, 'an idle Drain by the Maw stands clear enough to click');
+    const drainId = p.id;
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(200);
+    j.expect(await page.evaluate(() => window.game.selection.some((e) => e.key === 'worker')), 'a click on a Drain selects it');
+    const spot = await page.evaluate(() => {
+      const g = window.game, maw = g.players[0].buildings.find((b) => b.def.seat && !b.dead);
+      let best = null;
+      for (let z = maw.tz - 8; z <= maw.tz + 10; z++) for (let x = maw.tx - 8; x <= maw.tx + 10; x++) {
+        if (!g.canPlace(0, 'barracks', x, z) || !g.fog.isExplored(x * 2 + 1, z * 2 + 1)) continue;
+        const d = Math.hypot(x + 1.5 - maw.tx - 2, z + 1.5 - maw.tz - 2);
+        if (d > 3.5 && (!best || d < best.d)) best = { tx: x, tz: z, d };
+      }
+      return best;
+    });
+    j.expect(!!spot, 'there is rime beside the Maw for a Spawning Floe');
+    await look((spot.tx + 1.5) * TILE, (spot.tz + 1.5) * TILE + 4);
+    await cmd('Build Basic Structure');
+    await cmd('Build Spawning Floe');
+    p = await screen((spot.tx + 1.5) * TILE, (spot.tz + 1.5) * TILE);
+    await page.mouse.move(p.x - 4, p.y);
+    await page.mouse.move(p.x, p.y);
+    await page.waitForTimeout(150);
+    await page.mouse.click(p.x, p.y);
+    const d0 = (await state()).drains;
+    await until('the Drain reaches its site and is spent on it', new Function(`return window.game.players[0].buildings.some((b) => b.key === 'barracks' && !b.dead) && !window.game.players[0].units.some((u) => u.id === ${drainId} && !u.dead)`), 30);
+    const s3 = await state();
+    await j.step('the Drain is gone into the Spawning Floe, which grows by itself', { ...s3, drainsBefore: d0 });
+    await until('the Spawning Floe grows by itself', () => window.game.players[0].buildings.some((b) => b.key === 'barracks' && b.built && !b.dead), 60);
+
+    // 4. Rimelings two to a larva, and one spun into a Brineling
+    await page.evaluate(() => window.game.players[0].gold = Math.max(window.game.players[0].gold, 2000)); // scaffolding: gold for the hatch and the morph
+    await clickMaw();
+    await cmd('Hatch');
+    j.expect(await has('Train Rimeling'), 'the Hatch card offers Rimelings once the Spawning Floe stands');
+    const r0 = (await state()).rimelings;
+    await cmd('Train Rimeling');
+    await until('two Rimelings hatch from one larva', new Function(`return window.game.players[0].units.filter((u) => u.key === 'melee' && !u.dead).length >= ${r0 + 2}`), 40);
+    await page.waitForTimeout(350);
+    p = await clearPoint(await page.evaluate(() => window.game.players[0].units.filter((u) => u.key === 'melee' && !u.dead).map((u) => u.id)));
+    j.expect(!!p, 'a Rimeling stands clear enough to click');
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(250);
+    j.expect(await has('Morph into Brineling'), 'a Rimeling offers Morph into Brineling');
+    await cmd('Morph into Brineling');
+    await ff(0.5);
+    await j.step('a Rimeling in its cocoon', await state());
+    await until('it comes out a Brineling', () => window.game.players[0].units.some((u) => u.key === 'sapper' && !u.dead), 20);
+    await j.step('the Brineling', await state());
   },
   async 'hud-feedback'(j) {
     // tooltips, can't-afford and supply feedback, notices that count up, and the tray (idle workers, groups)

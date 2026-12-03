@@ -10,7 +10,7 @@ import { rand } from '../core/util';
 import type { Faction } from '../core/defs';
 import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
-import { Lanterns } from './Lanterns';
+import { Brood } from './Brood';
 import { Wards, wardRadius } from './Wards';
 import { CrystalOverlay } from '../render/CrystalOverlay';
 import type { Game } from '../core/Game';
@@ -197,7 +197,7 @@ export class Effects {
   private bloodTex = [1, 2, 3, 4].map(bloodTexture);
   private rubbleTex = rubbleTexture();
   private fsprites: FactionSprites;
-  private lanterns: Lanterns;
+  private brood: Brood;
   private wards: Wards;
   private crystal: CrystalOverlay | null = null;
   private bolts: { core: THREE.Line; aura: THREE.Group; t: number; rejag: number }[] = [];
@@ -237,7 +237,7 @@ export class Effects {
     this.flames.mesh.renderOrder = 9;
     scene.add(this.smoke.mesh, this.glow.mesh, this.flames.mesh);
     this.fsprites = new FactionSprites(scene);
-    this.lanterns = new Lanterns(scene);
+    this.brood = new Brood(scene);
     this.wards = new Wards(scene);
     const auraMat = new THREE.LineBasicMaterial({ color: 0x8a5ae0, transparent: true, depthTest: false, depthWrite: false });
     for (let i = 0; i < BOLTS; i++) {
@@ -505,13 +505,13 @@ export class Effects {
     }
   }
 
-  /** Once a drawn frame, with the game to read: lanterns and eyes after dark (Lanterns.ts), Wardstone domes (Wards.ts). */
+  /** Once a drawn frame, with the game to read: larvae and cocoons (Brood.ts), Wardstone domes (Wards.ts). */
   view(g: Game) {
     const now = performance.now() / 1000;
     const dt = this.viewT ? Math.min(0.1, now - this.viewT) : 0;
     this.viewT = now;
     this.dark = 1 - g.weather.light;
-    this.lanterns.update(g);
+    this.brood.update(g);
     this.wards.update(g, dt);
     // the Gnash's Bitterium fields (Gnash.ts), built the first time a side has one
     if (g.gnash.active) (this.crystal ??= new CrystalOverlay(this.scene)).refresh(g.gnash.crystal, g.gnash.version, g.time);

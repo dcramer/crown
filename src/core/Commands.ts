@@ -7,6 +7,7 @@
  * sends it to the host, which stamps it with a frame; both machines apply it at the start of that frame,
  * so both run the same simulation. Entities cross the wire by id.
  */
+import { ringBell } from './Lionguard';
 import { Vec3 } from './vec';
 import { BUILDINGS, RESEARCH, SPELLS, UNITS, WARES, type WareKey, type BuildingKey, type ResearchKey, type SpellKey, type Team, type UnitKey } from './defs';
 import type { Game } from './Game';
@@ -65,6 +66,11 @@ export type Command =
   /** Rimebound: call the Mouth's Hand down over a Rime Spire; the Speaker slaps their own units (Rime.ts). */
   | { k: 'callHand'; b: number }
   | { k: 'slap'; u: number[] }
+  /** Rimeswarm: spin these units into their morphs; burrow them, or bring them up (Swarm.ts). */
+  | { k: 'morph'; u: number[] }
+  | { k: 'burrow'; u: number[]; on: 0 | 1 }
+  /** Empire of Ages: ring the Town Sentry's bell (Villeins in), or ring it again (out) (Lionguard.ts). */
+  | { k: 'bell'; b: number }
   | { k: 'surrender' }
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
@@ -113,6 +119,9 @@ const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
   place: (c) => int(c.tx) && int(c.tz),
   callHand: (c) => int(c.b),
   slap: (c) => ints(c.u),
+  morph: (c) => ints(c.u),
+  burrow: (c) => ints(c.u) && flag(c.on),
+  bell: (c) => int(c.b),
   surrender: () => true,
   buy: (c) => int(c.p) && key(WARES)(c.w) && (c.x === undefined && c.z === undefined ? true : at(c)),
   pester: (c) => int(c.s),
@@ -307,6 +316,21 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     }
     case 'slap':
       for (const u of units(c.u)) g.rime.slap(u);
+      return null;
+    case 'morph': {
+      let err: string | null = null;
+      for (const u of units(c.u)) err = g.swarm.morph(u) ?? err;
+      return err;
+    }
+    case 'bell': {
+      const b = own(c.b, Building);
+      return b ? ringBell(b) : null;
+    }
+    case 'burrow':
+      for (const u of units(c.u)) {
+        if (c.on) g.swarm.burrow(u);
+        else g.swarm.unburrow(u);
+      }
       return null;
     case 'surrender':
       g.surrender(team);
