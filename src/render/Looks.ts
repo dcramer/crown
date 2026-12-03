@@ -22,6 +22,8 @@ import { STRIKES } from '../pixel/hero/strike';
 import { campLoad } from '../pixel/campWagon';
 import { PACK } from '../core/Companies';
 import type { Effects } from '../fx/Effects';
+import type { Titan } from '../fx/ultimateFx';
+import { TITANS } from '../pixel/sprites';
 import { rooting, rootingFx, shiftFx } from './elmsLook';
 import { colonyFx, colonyStage } from './rimeLook';
 import type { UnitSprites } from '../pixel/unitBatch';
@@ -29,6 +31,7 @@ import type { Art, BuildingModel, Model, RingKind } from './model';
 import { SelectMarks, type MarkKind } from './SelectMarks';
 import { PPU } from './Renderer';
 import { coinLook } from './companyLook';
+import { poseStatus } from './statusLook';
 
 export interface Look {
   readonly e: Entity;
@@ -56,6 +59,8 @@ const place = (o: THREE.Object3D, p: Vec3) => o.position.set(snap(p.x), snap(p.y
 
 export class Looks {
   private all = new Map<Entity, Look>();
+  /** Titans already seen to fall (their fall is played once, fx/ultimateFx.ts `titanFalls`). */
+  private felled = new WeakSet<Unit>();
 
   constructor(
     private g: Game,
@@ -185,6 +190,10 @@ export class Looks {
     place(m.root, u.pos);
     m.root.visible = !u.hidden && (u.team === g.viewTeam || g.isVisible(u));
     if (u.dead) {
+      if (TITANS.has(u.key) && m.root.visible && !this.felled.has(u)) {
+        this.felled.add(u);
+        this.fx.titanFalls(u.pos, u.key as Titan);
+      }
       // a body in the Galvanic Colossus's claws hangs where they hold it (fx/clawLift.ts), drawn among the living
       // until it lands (the fallen draw under every living unit: it was lost behind the Colossus) with no base
       const held = this.fx.lifts.active && this.fx.lifts.place(g, u, at.copy(u.pos));
@@ -221,9 +230,8 @@ export class Looks {
     m.sprite!.opacity = !veiled ? 1 : u.faction === 'wild' ? 0.78 : boar ? 0.65 + 0.04 * Math.sin(performance.now() / 70 + u.id * 1.7) : 0.8;
     if (!m.root.visible) return;
     if (boar && Math.random() < dt * 4) this.fx.magicMote(u.aimPoint(at), 'horn');
-    if (u.rootedUntil > g.time && Math.random() < dt * 6) this.fx.magicMote(u.pos, 'wild');
     shiftFx(g, this.fx, u, dt);
-    if ((u.frozenUntil > g.time ? 8 : u.chillUntil > g.time ? u.chill : 0) * dt > Math.random()) this.fx.magicMote(u.pos, 'rime');
+    poseStatus(g, u, m.sprite!, this.fx, dt);
     if (u.bloodrageUntil > g.time && Math.random() < dt * 8) this.fx.rageMote(u.aimPoint(at));
   }
 

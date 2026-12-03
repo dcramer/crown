@@ -164,7 +164,7 @@ The Tuskborn's leftover slots are being recast as C&C sound-alikes by the Gnash'
 - Crystal underfoot gives off a faint green haze on infantry that stand in it.
 
 **Readability rules.**
-- **Team colour:** broad **hide drapes and banners**: the howdah's drapes, the hide at a coil's foot, the tent banners. Team colour is the largest flat colour area on any Gnash thing.
+- **Team colour:** broad **hide drapes and banners** on beasts and buildings: the howdah's drapes, the hide at a coil's foot, the tent banners. On a man it is **trim** (a tabard or cape strip, a wrap, a shield's face, a band on a tube or keg, about an eighth of him), and his own stuff (a pale wolf pelt, bone, bronze, hide) carries the rest. Painted head to foot, a packed Gnash army read as one red mass (art round 9).
 - **Bitterium must never be team green.** It's hue 90–100°, high value, small, faceted. Team green (side 3) is 120°, mid-value, cloth.
 - The screen grade pulls greens down (the leafy band). Crystal art should sit a step brighter than looks right raw; the frames' coil crystal came out dull after the grade.
 

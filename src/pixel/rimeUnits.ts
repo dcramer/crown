@@ -1428,18 +1428,29 @@ function hild(v: View, act: Act, i: number): Pix {
 // ---------------------------------------------------------------------------
 // The Overmaw's Hand (`hand`): the ultimate; a graphite hand on its torn wrist, a cuff of carapace, violet ichor
 
-// graphite flesh with the Mouth's violet in its shadows: the swarm's own hide, so only the ice nails and the ichor catch the eye
-const BONEW_HAND = [0x342e3e, 0x4c4458, 0x675c76, 0x837696];
-const DEAD_HAND = [0x28232f, 0x3b3446, 0x524860, 0x6a5e7c];
+/**
+ * Graphite flesh: a dark graphite mass whose shadows go to the Mouth's violet and whose lit edges carry a cold wet
+ * sheen. (Its old lilac-grey mid read as a pale glove, and grey in a crowd: dark mass, violet turn and a bright rim is a
+ * value structure no other unit has.)
+ */
+// (dusky, not saturated: a royal-violet shadow was the violet side's own paint, tools/audit/teamcheck.mjs)
+const BONEW_HAND = [0x1c1424, 0x30233c, 0x3a3846, 0x9a94c0];
+const DEAD_HAND = [0x140e1a, 0x22192c, 0x2a2834, 0x6a6290];
 const HAND_MATS: Mats = { f: BONEW_HAND, b: DEAD_HAND, n: ICE, q: [HOLLOW, 0x18161e, 0x24212c, 0x302c3a], e: GLOW.slice(1), t: R.team };
-const HAND_CELL = 44;
+/** Drawn 1.8× its first size: at a lurcher and a half it was lost in a fight; the Hand stands over the swarm now. */
+const HAND_S = 1.8;
+const HAND_CELL = 80;
+const HAND_FOOT = 76;
 
 /**
  * Upright on its wrist, open, the fingers spread, dragging itself over the rime; to take something it rears and closes
  * into a fist. (On its fingers, palm down, it was a table, a spider or a camel in every blind test: five fingers up is
  * the one silhouette that says hand.) The wrist ends in a cuff of the swarm's carapace with violet ichor running from it.
+ * At rest its fingers flex, and the Mouth's light runs up its veins: it is alive.
  */
 function hand(view: View, act: Act, frame: number): Pix {
+  const S = HAND_S;
+  const s = (v: number) => v * S;
   const W = HAND_CELL;
   const d = new Doll(W, W);
   const g = new Grid(W, W);
@@ -1447,64 +1458,90 @@ function hand(view: View, act: Act, frame: number): Pix {
   const rear = swing === 0 ? 1 : swing === 1 ? 2 : 0;
   const fist = swing === 2;
   const bob = act === 'walk' && frame % 2 ? 1 : 0;
+  const flex = act === 'idle' ? [0, 1, 2, 1][frame] : 0;
   const side = view === 'side';
-  const lean = side ? 1 : act === 'walk' ? [0, 1, 0, -1][frame % 4] * 0.5 : 0;
-  const foot = 41,
-    top = 22 - rear * 2 + bob;
-  const cx = 22;
-  g.line(cx, foot - 6, cx + lean, top + 10, 'f', side ? 7 : 8, side ? 7 : 9);
-  const pw = side ? 6 : 8;
-  g.ellipse(cx + lean, top + 6, pw, 6.5, 'f');
-  g.rect(Math.round(cx + lean - pw), top, pw * 2 + 1, 8, 'f');
-  for (let y = top + 1; y <= top + 11; y++) g.set(Math.round(cx + lean + pw) - (y > top + 8 ? 1 : 0), y, 'b');
-  for (let y = top + 2; y <= top + 10; y++) for (let x = cx - pw; x <= cx + pw; x++) if (hash2(x, y, 31) < 0.07) g.set(Math.round(x + lean), y, 'b');
+  const lean = s(side ? 1 : act === 'walk' ? [0, 1, 0, -1][frame % 4] * 0.5 : 0);
+  const foot = HAND_FOOT,
+    top = Math.round(foot - s(19) - s(rear * 2)) + bob;
+  const cx = W / 2;
+  g.line(cx, foot - s(6), cx + lean, top + s(10), 'f', s(side ? 7 : 8), s(side ? 7 : 9));
+  const pw = Math.round(s(side ? 6 : 8));
+  g.ellipse(cx + lean, top + s(6), pw, s(6.5), 'f');
+  g.rect(Math.round(cx + lean - pw), top, pw * 2 + 1, Math.round(s(8)), 'f');
+  for (let y = top + 1; y <= top + s(11); y++) g.set(Math.round(cx + lean + pw) - (y > top + s(8) ? 1 : 0), y, 'b');
+  for (let y = top + 2; y <= top + s(10); y++) for (let x = cx - pw; x <= cx + pw; x++) if (hash2(x, y, 31) < 0.05) g.set(Math.round(x + lean), y, 'b');
   const len = [8, 11, 10, 6];
+  const tips: [number, number, number, number][] = [];
   for (let k = 0; k < 4; k++) {
-    const bx = cx + lean + (side ? (k - 1.5) * 2.2 : (k - 1.5) * 4.4);
-    const fan = side ? 2 : (k - 1.5) * 1.8;
+    const bx = cx + lean + s(side ? (k - 1.5) * 2.2 : (k - 1.5) * 4.4);
+    const fan = s(side ? 2 : (k - 1.5) * 1.8);
     if (fist) {
-      g.line(bx, top + 2, bx + (side ? 1 : 0), top - 3, k % 2 ? 'b' : 'f', 3.6, 3.6);
-      g.set(Math.round(bx), top - 3, 'n');
+      g.line(bx, top + s(2), bx + (side ? s(1) : 0), top - s(3), k % 2 ? 'b' : 'f', s(3.6), s(3.6));
+      g.rect(Math.round(bx), Math.round(top - s(3)), 2, 2, 'n');
       continue;
     }
-    const l = len[k] + rear * 2;
-    const tx = bx + fan,
+    // (at rest the long fingers curl in a little and open again, one beat behind the short)
+    const l = s(len[k] + rear * 2 - flex * (k % 2 ? 0.8 : 0.4));
+    const tx = bx + fan * (1 - flex * 0.08),
       ty = top - l;
-    g.line(bx, top + 1, tx, ty, side && k % 2 ? 'b' : 'f', 3.4, 2.6);
-    for (const t of [0.35, 0.68]) g.set(Math.round(bx + fan * t), Math.round(top - l * t), 'b');
+    tips.push([bx, top, tx, ty]);
+    g.line(bx, top + s(1), tx, ty, side && k % 2 ? 'b' : 'f', s(3.4), s(2.6));
+    for (const t of [0.35, 0.68]) g.line(bx + (tx - bx) * t - 1, top - l * t, bx + (tx - bx) * t + 1, top - l * t, 'b', 1, 1);
     // ice nails on every finger
-    g.set(Math.round(tx), Math.round(ty), 'n');
-    if (view === 'up') g.set(Math.round(tx), Math.round(ty) + 1, 'n');
+    g.rect(Math.round(tx) - 1, Math.round(ty), 2, view === 'up' ? 3 : 2, 'n');
   }
   const thumbSide = view === 'up' ? 1 : -1;
-  if (side) g.line(cx + lean + 4, top + 7, cx + lean + (fist ? 6 : 11), top + (fist ? 3 : 0), 'f', 3.4, 2.8);
-  else if (fist) g.line(cx + lean + thumbSide * 8, top + 6, cx + lean - thumbSide * 2, top + 2, 'b', 3.4, 3);
-  else g.line(cx + lean + thumbSide * 8, top + 8, cx + lean + thumbSide * 14, top, 'f', 3.6, 2.8);
+  if (side) g.line(cx + lean + s(4), top + s(7), cx + lean + s(fist ? 6 : 11), top + s(fist ? 3 : 0 + flex * 0.5), 'f', s(3.4), s(2.8));
+  else if (fist) g.line(cx + lean + thumbSide * s(8), top + s(6), cx + lean - thumbSide * s(2), top + s(2), 'b', s(3.4), s(3));
+  else g.line(cx + lean + thumbSide * s(8), top + s(8), cx + lean + thumbSide * s(14 - flex), top + s(flex * 0.6), 'f', s(3.6), s(2.8));
   if (view === 'down' && !fist) {
-    g.line(cx - 5, top + 3, cx + 3, top + 7, 'b', 1, 1);
-    g.line(cx - 4, top + 9, cx + 1, top + 6, 'b', 1, 1);
-    g.rect(cx, top + 5, 2, 2, 'e');
+    g.line(cx - s(5), top + s(3), cx + s(3), top + s(7), 'b', 1, 1);
+    g.line(cx - s(4), top + s(9), cx + s(1), top + s(6), 'b', 1, 1);
+    // the Mouth's eye open in the palm
+    g.ellipse(cx + 1, top + s(6), s(1.4), s(1.1), 'e');
   }
-  if (view === 'up') for (let k = 0; k < 4; k++) g.set(Math.round(cx + (k - 1.5) * 4.4), top + 1, 'n');
+  if (view === 'up') for (let k = 0; k < 4; k++) g.rect(Math.round(cx + s((k - 1.5) * 4.4)) - 1, top + 1, 2, 2, 'n');
   d.put(g.part(), 0, 0, HAND_MATS, 1);
   const p = d.render({ volume: true });
+  // the Mouth's light in its veins: up the wrist and the back of the hand into each finger, a bead of it climbing
+  // frame by frame (it glows through the night grade where the graphite sinks)
+  const flesh = new Set([...BONEW_HAND, ...DEAD_HAND]);
+  const vein = (x0: number, y0: number, x1: number, y1: number, seed: number) => {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const x = Math.round(x0 + (x1 - x0) * t + (hash2(i >> 2, seed, 7) - 0.5) * 1.6),
+        y = Math.round(y0 + (y1 - y0) * t);
+      if (!flesh.has(p.get(x, y) & 0xffffff)) continue;
+      const bead = (((i - frame * 3) % 9) + 9) % 9 < 2;
+      p.set(x, y, bead || (i + seed) % 4 === 0 ? GLOW[4] : GLOW[3]);
+    }
+  };
+  const wy = foot - s(9);
+  let seed = 1;
+  for (const [bx, , tx, ty] of tips.length ? tips : [[cx + lean, top, cx + lean, top - s(3)] as [number, number, number, number]]) {
+    const mx = cx + lean * 0.6 + (bx - cx - lean) * 0.35;
+    vein(cx + (bx - cx) * 0.15, wy, mx, top + s(5), seed);
+    vein(mx, top + s(5), bx + (tx - bx) * 0.45, top - (top - ty) * 0.45, seed + 1);
+    seed += 2;
+  }
   // the cuff: the swarm's carapace grown round the torn wrist, banded in plate, the team frill on its rim
   L(p, (l) => {
     // (a cuff 3 px deep was 8% of the Hand: its side read as a trim on a pale glove; it climbs the wrist now)
-    shell(l, cx + lean * 0.3, foot - 5, side ? 7 : 8.5, 4.6, { team: 0.72, bands: 2 });
-    for (const s of [-1, 1]) blade(l, cx + s * 6, foot - 8, cx + s * 8, foot - 11, cx + s * 10, foot - 12, 1.2, false, true);
+    shell(l, cx + lean * 0.3, foot - s(5), s(side ? 7 : 8.5), s(4.6), { team: 0.72, bands: 2 });
+    for (const sd of [-1, 1]) blade(l, cx + sd * s(6), foot - s(8), cx + sd * s(8), foot - s(11), cx + sd * s(10), foot - s(12), s(1.2), false, true);
     crest(l, [
-      [cx - 5, foot - 9],
-      [cx + 5, foot - 9],
-    ], 2);
+      [cx - s(5), foot - s(9)],
+      [cx + s(5), foot - s(9)],
+    ], 3);
   });
   // violet ichor welling at the torn edge and running down onto the ground
-  for (let x = cx - 6; x <= cx + 6; x++) {
+  for (let x = Math.round(cx - s(6)); x <= cx + s(6); x++) {
     if (hash2(x, 3, 17) < 0.45) continue;
-    const run = 1 + Math.floor(hash2(x, 4, 17 + frame) * 3);
+    const run = 1 + Math.floor(hash2(x, 4, 17 + frame) * s(3));
     for (let y = foot - 1; y < foot - 1 + run; y++) p.set(x, y, y === foot - 1 ? GLOW[2] : GLOW[1]);
   }
-  p.ellipse(cx, foot + 1, 7, 1.2, (x, y) => (hash2(x, y, 5) < 0.3 ? null : GLOW[1]));
+  p.ellipse(cx, foot + 1, s(7), 1.4, (x, y) => (hash2(x, y, 5) < 0.3 ? null : GLOW[1]));
   return p;
 }
 
@@ -1523,7 +1560,7 @@ const BEASTS: Partial<Record<string, Beast>> = {
   air: { cell: 36, foot: 30, draw: mutelisk, air: true },
   scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true, unarmed: true },
   hild: { cell: 40, foot: 37, draw: hild },
-  hand: { cell: HAND_CELL, foot: 41, draw: hand },
+  hand: { cell: HAND_CELL, foot: HAND_FOOT, draw: hand, idle: (v, i) => hand(v, 'idle', i) },
 };
 // everything on the ground that can dig in (not Hild, not the Hand) sinks into a mound its own width
 for (const [k, w, h] of [['worker', 14, 4], ['melee', 12, 3], ['ranged', 14, 4], ['sapper', 12, 4], ['siege', 26, 6], ['wearer', 28, 7]] as const) {
