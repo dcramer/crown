@@ -1,7 +1,7 @@
 /**
  * The dead linger on the field (presentation only). The sim drops a unit 5.5 s after it dies, and every
  * scan and the state hash would carry it if it stayed, so instead its sprite, already on its last death
- * frame, is cut loose from the model and left lying for about twenty seconds, fades, and then hands over
+ * frame, is cut loose from the model and left lying for about twenty seconds, darkens and crumbles, then hands over
  * to the bones decal. A fixed pool: past MAX the oldest goes early. Headless games never call in here,
  * and nothing here is read back by the sim.
  */
@@ -41,7 +41,8 @@ export function tickCorpses(scene: THREE.Scene, dt: number) {
   for (let i = list.length - 1; i >= 0; i--) {
     const c = list[i];
     c.t += dt;
-    if (c.t > HOLD) c.sprite.opacity = Math.max(0, 1 - (c.t - HOLD) / FADE);
+    // in eighths, so the darkening and the crumbling go in visible steps (pixel/unitBatch.ts draws the fade)
+    if (c.t > HOLD) c.sprite.opacity = Math.max(0, Math.ceil((1 - (c.t - HOLD) / FADE) * 8) / 8);
     if (c.t >= HOLD + FADE) {
       list.splice(i, 1);
       finish(c);
