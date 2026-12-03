@@ -11,7 +11,7 @@ import { count, defineUsage } from './usage';
 
 export const SEAM = { yield: 1.5 };
 
-const MINED = defineUsage({ id: 'seams.mined', about: 'gold a side took from Bright Seams', maps: ['winter'], feature: 'seams', after: 20, min: 5000 });
+const MINED = defineUsage({ id: 'seams.mined', about: 'gold a side took from Bright Seams', maps: ['winter'], feature: 'seams', after: 20, min: 3000 });
 
 /** What a vein (or the works on it) pays a load against a plain vein's. */
 export const seamYield = (g: Game, b: Building) => (g.map.seams.some((s) => s.tx === b.tx && s.tz === b.tz) ? SEAM.yield : 1);
