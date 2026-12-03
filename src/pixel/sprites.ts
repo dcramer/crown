@@ -9,7 +9,7 @@ import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { NEUTRAL, UNITS } from '../core/defs';
 import { Pix, isTeam } from './Pix';
 import { explosionStrip } from './props';
-import { BUILDING_STAGES, type Stage } from './mwBuildings';
+import { BUILDING_STAGES, motionOf, type Stage } from './mwBuildings';
 import { isStrike } from './hero/strike';
 import { PPU } from '../render/Renderer';
 import { mwUnitFrames, FRAMES, type FrameSet } from './mwUnits';
@@ -28,6 +28,7 @@ import { P } from './palette';
 import { buildingGlow, castShadow } from './lighting';
 import { UnitSprite } from './unitBatch';
 import { rimeWounds } from './rimeWounds';
+import { breathe } from './idle';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -110,6 +111,8 @@ export function unitFrames(f: Faction, k: UnitKey, team = 0, variant = ''): Retu
   return e;
 }
 
+const STILL: UnitKey[] = ['siege', 'wagon', 'camp'];
+
 function unitFrames0(f: Faction, k: UnitKey, team = 0, variant = '') {
   const key = f + k + team + variant;
   let e = unitPix.get(key);
@@ -117,7 +120,9 @@ function unitFrames0(f: Faction, k: UnitKey, team = 0, variant = '') {
     const raw = mwUnitFrames(f, k, team, variant);
     const mw = raw && sealed(raw);
     if (mw) {
-      e = { frames: mw.frames, spec: { w: mw.w, h: mw.h, ax: mw.ax, ay: mw.ay, frames: mw.sets } };
+      // (an engine or a cart doesn't breathe, and a flyer is always on the wing)
+      const b = UNITS[k].domain === 'air' || STILL.includes(k) ? { frames: mw.frames, sets: mw.sets } : breathe(mw.frames, mw.sets);
+      e = { frames: b.frames, spec: { w: mw.w, h: mw.h, ax: mw.ax, ay: mw.ay, frames: b.sets } };
       unitPix.set(key, e);
       return e;
     }
@@ -463,6 +468,8 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
   // frames it is drawn, never from the sim), and a selected unit at rest stands a pixel straighter
   let idleT = 0,
     straight = false;
+  // (each breathes at its own moment: in step, a rank rose and fell as one)
+  const breath = Math.random() * 4;
   // a swarm unit's form beyond its Anim (render/Looks.ts setForm): dug in (it sinks, then lies as a mound and strikes
   // from it), coming up (the sinking played back), or the Oversneer's eye over the Overlorn's hover
   let form = '',
@@ -517,7 +524,8 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
         f = Math.floor(walkT) % lay.map[action].n;
       }
       idleT = action === 'idle' ? idleT + dt : 0;
-      if (idleT > 60 && lay.map.sit) action = 'sit';
+      if (action === 'idle') f = Math.floor(breath + idleT * 2.2) % lay.map.idle.n;
+      if (idleT > 60 && lay.map.sit) (action = 'sit'), (f = 0);
       if (!(a.dead > 0) && lay.map.burrow && (form === 'burrow' || formT < 0)) {
         formT += dt;
         f = form !== 'burrow' ? (formT < -0.25 ? 1 : 0) : formT < 0.45 ? 0 : formT < 0.9 ? 1 : action === 'attack' ? 3 : 2;
@@ -574,20 +582,33 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   const mat = body.material as THREE.MeshBasicMaterial;
   tagPaint(body, mat);
   const baseMap = mat.map!;
-  let workT = 0;
+  // a working building's motion (mwBuildings.ts motionOf): its built frame and its work frames in turn, while it
+  // works; each from its own moment, so a row of mills doesn't turn as one
+  const work = motionOf(faction, key);
+  const built = stages.indexOf('built'),
+    work1 = stages.indexOf('work1');
+  let workT = Math.random() * 10,
+    shown = -1,
+    stage: Stage = 'site';
   return {
     root,
     body,
     emitters,
     animate(dt: number, a: Anim) {
+      // (a sprite faces the camera: the building's sim facing is not for its quad)
       root.rotation.set(0, 0, 0);
-      if (a.work >= 0 && false) {
-        workT += dt * 5;
-        void workT;
+      if (!work || stage !== 'built') return;
+      let i = built;
+      if (work.always || a.work >= 0) {
+        workT += dt;
+        const k = Math.floor(workT * 6) % (work.n + 1);
+        if (k) i = work1 + k - 1;
       }
+      if (i !== shown) setCell(body, sheet, (shown = i), 0);
     },
     setStage(st: Stage) {
-      const i = Math.max(0, stages.indexOf(st));
+      stage = st;
+      const i = (shown = Math.max(0, stages.indexOf(st)));
       setCell(body, sheet, i, 0);
       const up = st !== 'site' && st !== 'frame';
       // (a camp striking has put out its lamps; its roofs are down, so the shadow goes with them)

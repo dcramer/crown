@@ -150,6 +150,11 @@ export interface Hero {
   /** Its own site and half-built stages instead of the plot and the scaffold (the Gnash Yurt unfolding off its Yak). */
   site?: () => Pix;
   frame?: () => Pix;
+  /**
+   * A working building in motion (a wheel turned on, a forge flaring, a vat bubbling): `draw(i)` is frame i of `n`
+   * (up to 3) of its built art, played after the built frame itself while it works, or all the time if `always`.
+   */
+  work?: { n: number; always?: boolean; draw: (i: number) => Pix };
 }
 
 /** `links` is a variant's index: a Well mine works' Mark II (render/Looks.ts). */

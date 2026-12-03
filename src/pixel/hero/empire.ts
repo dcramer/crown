@@ -83,6 +83,8 @@ interface Spec {
   emitters?: Emit;
   /** Stages drawn for themselves (the Wonder's scaffold) rather than the shared site and frame. */
   stages?: Partial<Record<Stage, Draw>>;
+  /** A working building in motion: `n` frames drawn as `stages.work1`.. (mwBuildings.ts motionOf). */
+  work?: { n: number; always?: boolean };
 }
 
 // ---------------------------------------------------------------------------
@@ -1307,3 +1309,4 @@ export function empireArt(k: BuildingKey, stage: Stage, age: number, v = 0): Pix
 
 export const empireEmitters = (k: BuildingKey): Emit => SPECS[k]?.emitters ?? [];
 export const EMPIRE_TOP = (k: BuildingKey) => SPECS[k]?.top;
+export const empireWork = (k: BuildingKey) => SPECS[k]?.work ?? null;
