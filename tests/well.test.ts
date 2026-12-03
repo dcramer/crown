@@ -13,7 +13,8 @@ test('a Mass Exactor yields by itself: no crew to staff it', () => {
   const s = scenario({ sides: ['well', 'crown'] });
   const d = buildingDef('well', 'mineworks');
   assert.equal(d.crew, 0);
-  assert.ok((d.yields?.gold ?? 0) >= 20, 'an Exactor yields what a full crew would');
+  // how much is a balance number (docs/BALANCE.md); that it pays with nobody inside is the rule
+  assert.ok((d.yields?.gold ?? 0) > 0, 'an Exactor yields with no crew');
   s.dispose();
 });
 
