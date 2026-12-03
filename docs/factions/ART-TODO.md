@@ -34,7 +34,8 @@ Every unit drawn in the art pass (2026-12-02), hatched beasts all, in `src/pixel
 - **burrowed:** every burrower sinks in two frames to a breathing crust mound with a team frill and a glow pin, and rises back out (`setForm` on the unit model, from `Looks.ts`; view only).
 
 Still wanting, from those:
-- Hild's portrait is her map sprite (no doll to draw a bust from). (Hild and the Mutelisk were thin at 1×: fuller now, with a frost rim along their tops; `units/polish/`.)
+- Readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)): Hild is redrawn a champion's size (a 40 px cell): heavy reversed-knee legs in a wide stance, a deep plated chest and bone pauldrons, shard-wings fanned out from the shoulders with the team membrane slung between them (her one team region), and a crown of five icicles apart against the sky. The Mutelisk is a long plated eel in an S, thickest a third back from a jawed head, bone rings along its back and the team frill down its spine, on short wings.
+- Portraits: every unit's is a painted bust now (`src/pixel/rimeBusts.ts`), Hild's included: chitin plates over a real head. The legs and tendrils still dither faintly, the Drain and the Overlorn are the closest pair, and the busts predate the readability pass (Hild's crown and shard-wings match; the Mutelisk's eel body does not show in a head-on bust).
 
 Effects and icons:
 - **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Polished (2026-12-02): the spines carry a seam of the Mouth's light in the ice, so they keep an edge at night; the rift is drawn at the art's own scale, widest in the sky and running off the top of the screen down to a point over the landing. The ice motes off frost, spines and glaive: `Swarm.ts` names them (`g.fx.rimeMotes`) and `Effects` colours them rime-grey with violet glints.
@@ -100,12 +101,13 @@ Polish pass (2026-12-02, the same folder: `overcharge-night`, `ashlar-*`, `golem
 - **Slots and Overcharge** (`unitBatch.ts`, a sheet's `ley` flag): the slots light up to a ley the grade keeps after dusk. Under Overcharge they flare and the wrought's outline crackles with ley.
 - **Ashlar** (`fx/councilFx.ts`): a ley-white ring blown out to the burst's reach as she shatters. Her blackout puts out every Council work's night light (off the grid is dark).
 - **Fat Golem:** steam and ley at the hatch as an order nears done, and a gust as the unit steps out.
+- **Colossus lift** (`fx/clawLift.ts`, from `g.fx.clawLift` in `Well.ts`): the foe hauled into the claws on two ley beams (the build beams' batch), held kicking, crushed in a ley-white flash, flung down where it stood (`council/after/colossus-lift.png`).
+- **Portraits:** a painted bust per unit (`src/pixel/councilBusts.ts`): the slot for a face, Ashlar in her mitre in the cockpit.
 - **Ward dome and beams:** laid over the ground rather than added. The dome's outline is two-tone, so it holds on snow and at night. The first Ingeneer, hidden in its site, beams from the site's front edge.
 - **Walker Gantry:** the walker stands in a dark bay, and posed wrought in the works take weather-safe bronze.
 - **Top bar and war table:** Mass, Energy and the Wonder clock have icons. A Council player's war table shows strategic icons, a frame per domain and a mark per role.
 
 Still to do:
-- **Colossus:** the tractor claws don't lift a foe, which is still an aether burst where it dies. The view can't tell which foe the claws took. That needs an `fx` recorder call in `Well.ts colossusTick`: no sim state, but it is a sim-file edit.
 - **Mangoose:** reads as a runner, but is still the weakest silhouette in the roster.
 - **Ley pools on grass:** they lean lime where the meadow's green comes back under them. Teal would need the grade's teal-to-blue pull (`Renderer.ts`) to spare light.
 
@@ -138,16 +140,18 @@ page, battle shots on the Vale, the Vale at night and the Winterfold, and the de
 - **Stealth Boar:** its owner sees it ashen, in a flickering rim of crystal light (`unitBatch.ts`), shedding green motes.
 - **Grade:** bright, saturated greens keep their light through the screen grade (`Renderer.ts` and `palette.ts`
   `grade`), so Bitterium no longer goes the colour of grass.
-- **Portraits:** busts of the production art (`busts.ts`); beasts and flyers show their map sprite.
+- **Portraits:** a painted bust per unit at 32×32 (`src/pixel/gnash/busts.ts`), tusks curling past the lip, the Tusk
+  Rider over a head-on war boar; before and after in `docs/art/production/portraits/`.
 
 Still to do:
-- **Portraits:** the busts are the 1× head-on frame doubled, blocky beside the dolls'. The doll-bust path can't take
-  the Gnash: it cuts a bust from a paper doll drawn larger than the map sprite (`figure(spec)` on a `DOLLS` spec),
-  and the Gnash are rig painters drawn at map size with pixel-template heads, so there is no finer source to cut.
-  Proper busts need a bust painter per unit at 2×.
 - **Icons:** the power cell's bolt is a quick SVG in `src/ui/gnashCard.ts`; the Seed and Place buttons reuse the
   harvest and building icons.
 - The Bloodforge's furnace reads as a grey kiln ring at 1×, more than as a forge.
+- Readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)): the Drudge,
+  Conscript and Rocket Shoulder stand a step taller and broader, the Drudge's sack a size up, and every Gnash on foot
+  has a lit top edge (`litHats`). The Rocket Shoulder's tube is longer than he is wide and a row fatter, banded twice,
+  with a flared mouth and a green breech; head-on its mouth is a ring as wide as his head riding over the shoulder
+  line. The heads are pixel templates and stay their size, so the line is still the smallest of the six by design.
 
 ## The Night Elms (`wild`)
 
@@ -184,8 +188,11 @@ Still to do:
 - **Uproot and Root:** the building still swaps to the walker in one frame at the end of the two seconds; a rising or
   settling frame between them would sell it.
 - **Readability:** the Gaunt's profile is a broad grey mass with an arm in front; at 1× the head-on view reads as the
-  giant, the side less so. The folk at default zoom still lean on their team cloaks in a crowd. The hedge is dark by
-  day.
+  giant, the side less so. The folk at default zoom still lean on their team cloaks in a crowd, less since the
+  readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)): feet planted apart,
+  silver crescents wider than the body, the Sentinel's hood a tall swept peak and her bow held clear of her in profile
+  with its limbs two pixels thick, the Clause's claw four long, staves lit on one side, and a lit top edge on every
+  figure on foot (`litHats`). They are still slim dark figures by design. The hedge is dark by day.
 - **Night:** every building's dim lamplight pool round its foot is amber, the elms' too (`render/Sky.ts`); a moonlit
   pool would want a channel of its own in the light map.
 - **Icons:** `pack` and `unpack` reuse the Companies' glyphs for Uproot and Root.
@@ -205,6 +212,7 @@ Production art drawn 2026-12-02 (proof sheets in `docs/art/production/zeroes/`).
   - The Spyglass Balloon is drawn at full size (`balloonFrames`): gored canvas with two patched gores, a team band, a net, a wicker basket with sandbags, and an observer whose spyglass turns with the heading.
   - The Hired Drake's rider has a kettle hat and a handgun, and smaller saddlebags (`flyers.ts`).
 - **Dark themes:** the first lit pixel of each column's hat and shoulders is lifted toward bone (`litHats`), so the drab men keep an edge on swamp, wasteland and at night.
+- **Portraits:** a painted bust per unit, a squad by its lead (`src/pixel/companyBusts.ts`), each in his own field hat; the Outrider with his horse's head, the hired Warg and Hill Troll in team collar and rag. The troll's hide is a warmer grey than its field sprite (`monsters.ts` keeps its ramps private).
 - **Buildings:** the HQ Camp, Fortified Camp, Counting House, Cook Tent, Watch Wagon and Pavise are drawn (`hero/coin.ts`, palette in `companiesPalette.ts`).
   - The Counting House's lookout is a braced timber watch platform.
   - The Pavise has a steel rim and a team ridge that hold at night, and it skips weathering.

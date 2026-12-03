@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for coding agents (and humans) working on **Crown**, a browser real-time strategy game: Vite, TypeScript and Three.js, with every sprite and terrain pixel drawn procedurally in code. Several agents usually work on `main` at once. The rules below keep that from breaking.
+Guidance for coding agents (and humans) working on **Crown**, a browser real-time strategy game: Vite, TypeScript and Three.js, with most sprites and terrain drawn procedurally in code. Checked-in or generated sprite sheets are allowed too: the bar is art that looks cohesive and great (the user, 2026-12-03). Several agents usually work on `main` at once. The rules below keep that from breaking.
 
 ## Commands
 

@@ -7,7 +7,7 @@
  * To add a map: a generator `(map, seed, sides, layout)` (a two-sided map is a `DuelSpec` for duel.ts), and an
  * entry here. Menus and the lobby read `MAPS` and `mapFor`; `mapLayout` (GameMap.ts) draws one without a game.
  */
-import type { GameMap } from './GameMap';
+import { Ground, type GameMap } from './GameMap';
 import type { ShiftKind } from '../core/Shifts';
 import { generateVale } from './mapgen';
 import { generateRealm } from './realm';
@@ -65,6 +65,12 @@ const dropShifts = (map: GameMap, kind: ShiftKind) => {
   for (let i = map.shifts.length - 1; i >= 0; i--) if (map.shifts[i].kind === kind) map.shifts.splice(i, 1);
 };
 
+/** Take the Rockfalls off a map: each slot is solid rock again, as the land was before it was cut. */
+const fillRockfalls = (map: GameMap) => {
+  for (const r of map.rocks) for (const i of r.cut) map.ground[i] = Ground.Rock;
+  map.rocks.length = 0;
+};
+
 export const MAPS: readonly MapInfo[] = [
   {
     id: 'vale',
@@ -82,7 +88,13 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'winter',
-    features: [{ id: 'mere', name: 'the freezing mere', off: (map) => dropShifts(map, 'mere') }],
+    // the StarCraft homage (docs/MAP-HOMAGES.md §6)
+    features: [
+      { id: 'mere', name: 'the freezing mere', off: (map) => dropShifts(map, 'mere') },
+      { id: 'stones', name: 'the Watching Stones', off: (map) => void (map.stones.length = 0) },
+      { id: 'rocks', name: 'the Rockfalls', off: fillRockfalls },
+      { id: 'seams', name: 'the Bright Seams', off: (map) => void (map.seams.length = 0) },
+    ],
     generate: (map, seed, _sides, layout) => generateWinterfold(map, seed, layout),
   },
   {

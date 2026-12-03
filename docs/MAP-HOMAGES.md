@@ -1,6 +1,6 @@
 # Map homages
 
-**Status:** approved by the user (2026-12-01), with the decisions in section 4 and the audit's in section 5 (2026-12-02). No homage feature is built yet: building starts after the balancing round, one lean at a time. The first, the Winterfold as StarCraft, is planned in section 6. The page: https://claude.ai/artifact/XEN8EhYp5PHXbW8f8QE6H1 (source `docs/design/map-homages.html`).
+**Status:** approved by the user (2026-12-01), with the decisions in section 4 and the audit's in section 5 (2026-12-02). The first lean, the Winterfold as StarCraft, is built (section 6, 2026-12-02) with its planned numbers and placeholder looks. Its on/off A/B and any tuning wait until the people numbers are settled, and the AI's use of it belongs to the AI-design session. The other leans wait their turn. The page: https://claude.ai/artifact/XEN8EhYp5PHXbW8f8QE6H1 (source `docs/design/map-homages.html`).
 
 The user: "some maps maybe should lean more towards a specific game. Various things on the map should parody various features from games. Some maps could be a medley."
 
@@ -334,9 +334,9 @@ From the design-and-sim audit, the user approved these for the maps:
 - **Every feature says how each people takes part,** or that it is not for them (section 2a).
 - **The Pedlar stays as built:** it tours the villages on every map, and no map parks it.
 
-## 6. The first homage: the Winterfold as StarCraft (plan, 2026-12-02)
+## 6. The first homage: the Winterfold as StarCraft (built, 2026-12-02)
 
-A written plan only. Building waits for the balancing round. The lean is §1's: a **Watching Stone** at each gate, a **Rockfall** backdoor behind each natural, and the rich veins as **Bright Seams**. The Hoarmere stays. Its homage people is the Rimeswarm, which must finish at 58% at most on the Winterfold with the lean on.
+**Built** with the numbers below, behind `winter:-stones`, `winter:-rocks` and `winter:-seams`: `src/core/Stones.ts`, `Rockfall.ts` and `Seams.ts`, laid by `src/world/winterfold.ts`, tested in `tests/winter-lean.test.ts`, and staged in the determinism check. The looks are placeholders while the art is paused (a grey menhir, a snowed boulder heap, a vein streaked yellow). Each one shows its rule: the stone wears its holder's colour, the heap cracks at two thirds and one third of its health, and a seam's panel says "Bright Seam". Not done yet: the on/off A/B (after the people numbers settle) and the AI's use of the features (the AI-design session). The plan as written follows, with what building changed marked **Built:**. The lean is §1's: a **Watching Stone** at each gate, a **Rockfall** backdoor behind each natural, and the rich veins as **Bright Seams**. The Hoarmere stays. Its homage people is the Rimeswarm, which must finish at 58% at most on the Winterfold with the lean on.
 
 ### What gets built
 
@@ -349,6 +349,7 @@ A written plan only. Building waits for the balancing round. The lean is §1's: 
   - A second slot, about 4 tiles wide, through the lane ridge (`ridges[1]`) behind the natural, near [76, 191], joining the north lane to the natural under the east ramp, and its mirror on the far half. The exact spot gets fixed against mapcheck when it's built.
   - **Rule:** the slot is shut by a pile of boulders, a neutral building of 2,000 hp and armour 10 that blocks the slot's tiles. Any side may attack it. When it falls, the slot is open for good: its tiles become dirt and the paths relink, as the Tithe Wall's `truce` does today. Every side is told: "The rocks behind the natural are down".
   - **Reads as:** boulders heaped across the gap, snow on top, a crack line that widens with damage.
+  - **Built: moved into the Rimewall.** The spot behind the natural changed nothing. The natural ([72, 226]) is open lowland, and the lane ridge ends 15 tiles short of the base plateau, so the north lane already walks round it. A slot there saved no walk; mapcheck's `foeTimeOpen` matched `foeTime`. The Rockfall is now a third, narrow way through the Rimewall itself, beside the Hoarmere: five diagonals at x + z = 204 (its heap's top-left [101, 100], and its mirror [151, 152]). With the rocks down, the walk to the foe by day drops from 290.8 to 271.6. One mid-spine spot was tried and dropped: at x + z = 172 the walk didn't drop at all. The heap is 4×4 on the spine's middle, with open ground up to it from either side and nothing round it. Broken, every side is told: "A Rockfall is broken: there is a third way through the Rimewall".
   - **Why it's StarCraft:** shut, the natural is safe behind its ramp. Open, the north lane has a short way into it, and a defender must choose to break their own rocks for a quick road out or keep them as a wall.
 - **Bright Seams** (`seams`), the rich veins.
   - These are the classic layout's rich vein on the Hoarmere's shore ([104, 112], 60,000) and, in a drawn layout, the vein under the lair. There is one a half, mirrored.
@@ -361,11 +362,13 @@ A written plan only. Building waits for the balancing round. The lean is §1's: 
 | Id | Switch | mapcheck metric (equal per seat) | Usage counter | Floor (to set from the first runs) |
 |---|---|---|---|---|
 | `stones` | `winter:-stones` | `stoneNear`, `stoneFar`: walk to the nearer and the farther stone | `stones.held`: seconds a side holds a stone (`after: 12`) | about 60 a game |
-| `rocks` | `winter:-rocks` | `foeTimeOpen`, `chokeOutOpen`: the walk to the foe and the narrowest way out with the rocks down (shut, the slot is rock, so today's `foeTime` and `chokeOut` stand) | `rocks.broken`: rocks a side broke (`after: 20`) | about 0.3 a game (rocks are a choice, not a must) |
+| `rocks` | `winter:-rocks` | `foeTimeOpen`: the walk to the foe with the rocks down (shut, the slot is rock, so today's `foeTime` stands); `rocksNear`, `rocksFar`: the walk to each heap. **Built:** `chokeOutOpen` dropped, since the slot lies far past a base's way out and could never change it | `rocks.broken`: rocks a side broke (`after: 20`) | about 0.3 a game (rocks are a choice, not a must) |
 | `seams` | `winter:-seams` | `seamGold80`, `seamGold140`: Bright Seam gold within 80 and 140 tiles | `seams.mined`: gold a side took from Bright Seams (`after: 20`) | about 5,000 a game |
 | `mere` | `winter:-mere` (built) | `twistGround` (built) | `mere.crossed` (built) | 50 (built) |
 
-Each switch's `off(map)` removes the feature and leaves the land alone. Without its stones, the gate is the bare slot. Without its rocks, the backdoor is solid rock, which is today's map. Without its seams, the rich veins are plain veins. As for the twists, a test checks each switch, and the land's hash with every feature off matches today's Winterfold.
+**Built, first numbers** (mapcheck, layouts 100–109, every metric equal per seat with each switch on and off; maphash `asym=0`): `stoneNear` 160.6, `stoneFar` 175, `rocksNear` 148.9, `rocksFar` 151.6, `foeTime` 290.8 against `foeTimeOpen` 271.6, `seamGold80` 0, `seamGold140` 33,110. The first AI duel on the Winterfold, six games of up to 30 minutes with no AI work on the features yet (`ai-report --scenario duel --map winter`), gave `stones.held` 83.9 a game, `seams.mined` 10,276 and `rocks.broken` 0. **Floors set** (2026-12-02) from the AI-design session's runs with the AI using the features (1dc43ed; `ai-report --scenario duel --map winter`, 12 games of 30 minutes, several runs). `stones.held` 606 a game (606–901 across runs) gets a floor of 200. `rocks.broken` 0.8 (0.8–1.0) keeps 0.3. `seams.mined` 10,164 (5,772–10,164) gets 3,000, because it swings with who keeps the seam through the fights and 5,000 sat at the bottom of what was seen. The quick gate plays no Winterfold scenario, so these counters are judged only on a `--map winter` run.
+
+Each switch's `off(map)` removes the feature and leaves the land alone. Without its stones, the gate is the bare slot. Without its rocks, the backdoor is solid rock, which is today's map. Without its seams, the rich veins are plain veins. As for the twists, a test checks each switch, and the land's hash with every feature off matches today's Winterfold. **Built:** with all three off, the ground, woods, levels, roads and sites match main's for layouts 0, 1, 2, 77 and 4242.
 
 ### How each people takes part
 
@@ -384,6 +387,11 @@ No feature here is "not for them". The rocks and the stones are open to any army
 - **Rocks:** break the rocks when the walk to the foe is at least 20 s shorter through them and the army is already attacking. Never break your own while losing at home. The Company sends a Petardier.
 - **Seams:** an expansion is ranked by gold a second, not gold, so a Bright Seam wins a tie.
 - Each counter's floor is set after the first AI runs, then the gate holds it.
+- **Built** (the AI-design session, 1dc43ed):
+  - **Stones:** "once its army is near that gate" never fired, because the armies cross by the mere and the rocks and never come within 60 tiles of a gate. Instead, on Normal and Hard, once the army is five strong, its cheapest soldier (450 at most) holds the stone nearer home. It rejoins the army when the foe is stronger at the stone, and the next goes 90 seconds after one is beaten or killed.
+  - **Rocks:** `src/ai/rockfalls.ts` measures the walk to the foe with each heap shut and open. A heap that cuts at least 5% (the Winterfold's cuts 6.6%) is a push's first target, if the army can break it within 45 seconds. A home threat always comes first.
+  - **Seams:** a Bright Seam ranks 10 tiles nearer than a plain vein, so it wins a tie. Ranking it a full third nearer, by gold a second, sent works too far out and cut seam gold by a fifth.
+  - **Open:** in the Winterfold duel, the Gnash against the Wellwrought (seeds 101 and 107) now fails on the Wellwrought's supply cap (17–29%), because those games run 2–6 minutes longer. That is a people number, left alone while balancing is paused.
 
 ### Checks before it lands
 

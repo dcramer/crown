@@ -142,7 +142,7 @@ export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, 
   // the Night Elms' Entangled Vein: its own tree, the gold going from its rock (elms/groves.ts)
   if ((stage === 'thin' || stage === 'spent') && f === 'wild' && k === 'mineworks') return { pix: teamed(veinAt(stage), team), top: MW_TOP(f, k) };
   if (stage === 'thin' || stage === 'spent') {
-    const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(f === 'well' ? sluiceWorksVein(stage, links > 0) : mineWorksVein(stage), team);
+    const pix = k === 'goldmine' ? goldMineVein(stage, links > 0) : teamed(f === 'well' ? sluiceWorksVein(stage, links > 0) : mineWorksVein(stage), team);
     return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };
   }
   if (stage === 'wane' || stage === 'low' || stage === 'dry') return { pix: teamed(moonwellAt(WELL_STAGES.indexOf(stage)), team), top: MW_TOP(f, k) };

@@ -1,7 +1,7 @@
 /**
  * The Supreme Council's build beams (ART-BIBLE §4): a thin straight line of ley light from each working Ingeneer's lens
  * to its work, brighter at the head, the head sweeping over the site. View only: it reads orders, positions and the
- * work animation. Every beam is one instance of one batch.
+ * work animation. Every beam is one instance of one batch, and so are the Galvanic Colossus's tractor beams (clawLift.ts).
  */
 import * as THREE from 'three';
 import { PPU } from '../render/Renderer';
@@ -10,6 +10,7 @@ import { TILE } from '../world/GameMap';
 import { BUILDINGS } from '../core/defs';
 import { LEY } from '../pixel/councilKit';
 import type { Game } from '../core/Game';
+import type { ClawLifts } from './clawLift';
 
 const rgb = (c: number) => new THREE.Vector3(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255);
 
@@ -65,7 +66,20 @@ export class Beams {
     this.batch.mesh.renderOrder = 12;
   }
 
-  update(g: Game) {
+  /** One beam from (fx, fy, fz) to (tx, ty, tz), flickering by k (made once: the frame allocates nothing). */
+  private put = (fx: number, fy: number, fz: number, tx: number, ty: number, tz: number, k: number) => {
+    const b = this.batch,
+      i = b.next() * 7;
+    b.d[i] = fx;
+    b.d[i + 1] = fy;
+    b.d[i + 2] = fz;
+    b.d[i + 3] = tx;
+    b.d[i + 4] = ty;
+    b.d[i + 5] = tz;
+    b.d[i + 6] = k;
+  };
+
+  update(g: Game, lifts: ClawLifts) {
     const b = this.batch;
     b.begin();
     const t = performance.now() / 1000;
@@ -111,6 +125,7 @@ export class Beams {
         b.d[i + 6] = Math.sin(t * 23 + u.id) * 0.5 + 0.5;
       }
     }
+    if (lifts.active) lifts.beams(g, t, this.put);
     b.finish();
   }
 }

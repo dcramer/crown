@@ -50,6 +50,8 @@ import { hadHelp, lastWord, notEnough, shrug, watchHoard } from './notices';
 import { touchOnly } from './touch';
 import { RES_ICON, resourceCells, type ResCell } from './topbar';
 import { Tray } from './tray';
+import { STONE } from '../core/Stones';
+import { SEAM, seamYield } from '../core/Seams';
 
 export interface Cmd {
   icon: string;
@@ -1106,6 +1108,8 @@ export class HUD {
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
       // (the Company raises no works or wells: it stakes the site with a squad)
       const raise = (k: 'mineworks' | 'leywell') => (this.me.faction === 'coin' ? 'stake it with a squad' : `raise ${BUILDING_NAMES[this.me.faction][k]} here`);
+      // a Bright Seam (Seams.ts) pays half again a load
+      if (b.key === 'goldmine' && b.gold > 0 && seamYield(g, b) > 1) side += `<div class="carry">Bright Seam: <b>×${SEAM.yield}</b> a load, so it runs dry sooner</div>`;
       if (b.key === 'goldmine') side += b.gold > 0 ? `<div class="carry">Gold left <b>${Math.ceil(b.gold)}</b>: ${raise('mineworks')} <i>${RES_ICON.gold}</i></div>` : `<div class="carry">Worked out: nothing left to raise works on</div>`;
       else if (b.key === 'leystone') side += `<div class="carry">Ley stones: ${raise('leywell')} <i>${RES_ICON.oil}</i></div>`;
       else if (!b.built) side += `<div class="prog"><small>Under construction ${Math.floor(b.progress * 100)}%</small><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div></div>`;
@@ -2045,6 +2049,8 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     relic: "Steeped in a lair's aether. The first to reach it claims its power.",
     crate: "Left in the wilds by someone who isn't coming back for it. The first to reach it claims it.",
     bridge: 'Timber on old stone piers. It burns; workers can repair it.',
+    watchstone: `Stand beside it with no foe there and see ${STONE.sight} tiles around it. It wears its holder's colour for all to see, hidden or not.`,
+    rocks: 'Boulders shutting a narrow way through the ridge. Order an army to break them and the way is open for good.',
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
     aviary: `Trains ${unitName(f, 'air')}s.`,

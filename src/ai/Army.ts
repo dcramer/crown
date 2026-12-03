@@ -10,7 +10,7 @@
  *
  * Each group weighs its strength against the foes around it and falls back from a fight it is losing.
  */
-import { isSeat, unitDef, type Census, counterValue, ARMOUR_CLASSES, DAMAGE_KINDS, type UnitKey, NEUTRAL, type Team } from '../core/defs';
+import { isSeat, unitDef, COUNTER, type Census, counterValue, ARMOUR_CLASSES, DAMAGE_KINDS, type UnitKey, NEUTRAL, type Team } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { TILE, tc } from '../world/GameMap';
@@ -20,6 +20,7 @@ import { free, type Core, type Plan, type Pt } from './People';
 import { monstersNear, type Economy } from './Economy';
 import { wonderClocks } from '../core/Wonder';
 import { count, defineUsage } from '../core/usage';
+import { rocksToBreak } from './rockfalls';
 
 const USE = {
   // (one AI of the two in each `wonder` game faces the Wonder: half a turn a side-game is every game)
@@ -67,6 +68,9 @@ export class Army {
   private scout: Group = group('scout');
   /** Recruits trained while the army is away: they gather at the rally and go out together, never one by one. */
   private fresh: Group = group('regroup');
+  /** One cheap soldier standing at a Watching Stone (the Winterfold): sight over the gate. */
+  private keeper: Group = group('hold');
+  private keeperT = 0;
   private tasks: Task[] = [];
   private member = new Map<Unit, Group>();
   /** Strength of the army when it last set out: a push that has bled away comes home. */
@@ -111,12 +115,12 @@ export class Army {
       if (gr.job === 'defend') return !gr.at || dhypot(u.pos.x - gr.at.x, u.pos.z - gr.at.z) > this.ai.level.react;
       return gr.job === 'hold' || gr.job === 'regroup';
     }
-    if (gr === this.fresh) return true;
+    if (gr === this.fresh || gr === this.keeper) return true;
     const t = gr as Task;
     return gr.job === 'take' && !!t.target && t.target.distTo(u.pos.x, u.pos.z) < 12 * TILE;
   }
   describe() {
-    return `guard${this.guard.units.length}:${this.guard.job} army${this.army.units.length}:${this.army.job} raid${this.raid.units.length} scout${this.scout.units.length} tasks${this.tasks.map((t) => `${t.kind}${t.units.length}`).join(',')} pushes${this.pushes}`;
+    return `guard${this.guard.units.length}:${this.guard.job} army${this.army.units.length}:${this.army.job} raid${this.raid.units.length} scout${this.scout.units.length} keep${this.keeper.units.length} tasks${this.tasks.map((t) => `${t.kind}${t.units.length}`).join(',')} pushes${this.pushes}`;
   }
 
   /** A far vein is being claimed: send a squad to stand over it. */
@@ -143,6 +147,7 @@ export class Army {
     this.runTasks(rally);
     this.runRaid(rally, threat);
     this.runScout();
+    this.runKeeper(hall);
     this.sappers();
     if (this.ai.level.focus) this.focusFire();
   }
@@ -181,6 +186,7 @@ export class Army {
     yield this.raid;
     yield this.scout;
     yield this.fresh;
+    yield this.keeper;
     yield* this.tasks;
   }
 
@@ -552,7 +558,7 @@ export class Army {
     gr.since = this.g.time;
     // (during a push, `until` is when it last chose its target)
     gr.until = this.g.time;
-    gr.target = this.pushTarget(gr);
+    gr.target = this.rocksFirst(gr.units) ?? this.pushTarget(gr);
     this.pushStrength = mine;
     this.pushes++;
     const at = gr.target ? { x: gr.target.cx, z: gr.target.cz } : this.ai.enemyBase();
@@ -561,6 +567,23 @@ export class Army {
     const rest = gr.units.filter((u) => !u.def.explodes);
     this.g.issueMove(rest, at.x, at.z, 'attackMove');
     for (const s of sappers) if (gr.target) s.command({ type: 'attack', target: gr.target });
+  }
+
+  /**
+   * A Rockfall that shortens the walk to the foe (rockfalls.ts): a push breaks it on the way out, and every push
+   * after goes the short way. Only an army that breaks it within 45 s: three soldiers at minute 3 stood at the
+   * heap for minutes. (A push sets out only with home safe, so nobody breaks a wall while losing at home.)
+   */
+  private rocksFirst(us: Unit[]): Building | null {
+    const hall = this.ai.hall(),
+      foe = this.ai.foeTeam();
+    if (!hall || foe === null || this.ai.diff === 'easy') return null;
+    const heap = rocksToBreak(this.g, this.p.team, hall, foe);
+    if (!heap) return null;
+    // (rollDamage's mean against the heap's armour)
+    let rate = 0;
+    for (const u of us) rate += Math.max(1, (Math.max(u.def.basic - heap.def.armor, 0) + u.def.piercing) * COUNTER[u.def.damageKind].fortified * 0.75) / Math.max(0.5, u.def.cooldown);
+    return rate * 45 >= heap.hp ? heap : null;
   }
 
   /** The building a push goes for: an exposed outlying works when the foe is strong, the heart of the base when not. */
@@ -624,7 +647,7 @@ export class Army {
     // a target still standing after four minutes is stuck behind something: pick the nearest one again
     if (gr.target && !gr.target.dead && this.g.time - gr.until > 240) gr.target = null;
     // a target whose side is no longer a foe (beaten, yielded) isn't one: on to the next foe at once
-    if (gr.target && !this.g.foes(this.p.team).includes(gr.target.team as Team)) gr.target = null;
+    if (gr.target && gr.target.key !== 'rocks' && !this.g.foes(this.p.team).includes(gr.target.team as Team)) gr.target = null;
     if (!gr.target || gr.target.dead) {
       gr.until = this.g.time;
       gr.target = this.pushTarget(gr);
@@ -835,6 +858,49 @@ export class Army {
     gr.job = 'raid';
     gr.target = prey;
     gr.since = g.time;
+  }
+
+  /**
+   * A Watching Stone (the Winterfold, docs/MAP-HOMAGES.md §6): once the army is five strong, its cheapest soldier
+   * stands at the stone nearer home for the sight over the gate (armies cross by the mere and the rocks, rarely by
+   * the gates, so it's a lookout on the flank). It comes back when the foe is stronger there; beaten or killed,
+   * the next goes out 90 s later.
+   */
+  private runKeeper(hall: Building) {
+    const g = this.g,
+      gr = this.keeper,
+      stones = g.sites.stones?.stones;
+    if (!stones?.length) return;
+    const u = gr.units[0];
+    if (!u && gr.target) {
+      // (killed at its post)
+      gr.target = null;
+      this.keeperT = g.time + 90;
+    }
+    if (u) {
+      const b = gr.target!;
+      const { ours, theirs } = this.local(b.cx, b.cz);
+      if (theirs > ours) {
+        this.move(u, this.army);
+        const back = this.army.at ?? this.centre(this.army.units);
+        u.command({ type: 'move', x: back.x, z: back.z });
+        gr.target = null;
+        this.keeperT = g.time + 90;
+      } else if (u.order.type === 'idle' && b.distTo(u.pos.x, u.pos.z) > 1.5 * TILE) u.command({ type: 'move', x: b.cx, z: b.cz });
+      return;
+    }
+    if (g.time < this.keeperT || this.army.job === 'defend' || this.army.units.length < 5 || this.ai.diff === 'easy') return;
+    let b: Building | null = null;
+    for (const s of stones) if (!b || s.distTo(hall.cx, hall.cz) < b.distTo(hall.cx, hall.cz)) b = s;
+    const held = b && g.sites.stones!.holder(b);
+    if (!b || (held !== null && g.allied(held, this.p.team))) return;
+    const cost = (x: Unit) => x.def.cost.gold + x.def.cost.oil;
+    // (a cheap one: the Company's line is its squads, which its plan keeps, and a Ribauldequin is no lookout)
+    const pick = this.army.units.filter((x) => x.domain === 'land' && !x.def.hero && !x.def.explodes && !x.hidden && cost(x) <= 450).sort((x, y) => cost(x) - cost(y) || b.distTo(x.pos.x, x.pos.z) - b.distTo(y.pos.x, y.pos.z))[0];
+    if (!pick) return;
+    this.move(pick, gr);
+    gr.target = b;
+    pick.command({ type: 'move', x: b.cx, z: b.cz });
   }
 
   /** One quick soldier looks at the foe's start, then makes a round of the sites; an air scout never stops. */

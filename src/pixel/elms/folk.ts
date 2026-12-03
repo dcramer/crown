@@ -55,7 +55,8 @@ function paint(f: Folk, a: Ask): Pix {
   const X = (x: number) => ox + x,
     Y = (y: number) => FOOT - y;
   const walking = a.act === 'walk';
-  const stride = walking ? STRIDE[a.i] : 0;
+  // standing, the feet are planted apart (feet together read as a post in a crowd)
+  const stride = walking ? STRIDE[a.i] : 0.5;
   const bob = walking ? BOB[a.i] * 0.6 : a.i === 1 ? 0.6 : 0;
   const st = a.act === 'attack' ? a.i : -1;
   const hip = 8 * T - bob,
@@ -86,7 +87,7 @@ function paint(f: Folk, a: Ask): Pix {
       // the belt
       l.line(Math.round(X(-2)), Math.round(Y(hip + 0.8)), Math.round(X(1.8)), Math.round(Y(hip + 0.8)), LEATHER[0]);
       if (f.mantle) mantle(l, f.mantle, X(0), Y(sh), 2.8, 1.8);
-      else ball(l, X(0.2), Y(sh - 0.4), 1.8, 1.3, SILVER, 0.1);
+      else ball(l, X(0.2), Y(sh - 0.4), 2.3, 1.6, SILVER, 0.12);
     });
     // the Sentinel's quiver across her back, its fletching standing over the shoulder
     if (f.weapon === 'bow')
@@ -106,12 +107,12 @@ function paint(f: Folk, a: Ask): Pix {
   if (!f.robe)
     part(p, (l) => {
       for (const sd of [-1, 1]) {
-        const fx = X(sd * 1.4) - (sd > 0 ? 1 : 0);
-        leg(l, fx, Y(lift(sd)), fx, Y(hip), BREECH, sd < 0 ? 2 : 1, true);
+        const hx = X(sd * 1.4) - (sd > 0 ? 1 : 0);
+        leg(l, hx + sd, Y(lift(sd)), hx, Y(hip), BREECH, sd < 0 ? 2 : 1, true);
       }
     });
   part(p, (l) => {
-    if (f.robe) slab(l, [[X(-B), Y(hip + 1)], [X(B), Y(hip + 1)], [X(B + 1), Y(0.6)], [X(-B - 1), Y(0.6)]], f.robe, 0.6, 0.35);
+    if (f.robe) slab(l, [[X(-B), Y(hip + 1)], [X(B), Y(hip + 1)], [X(B + 1.8), Y(0.6)], [X(-B - 1.8), Y(0.6)]], f.robe, 0.6, 0.35);
     slab(l, [[X(-B), Y(sh)], [X(B), Y(sh)], [X(B - 0.6), Y(hip)], [X(-B + 0.6), Y(hip)]], f.body, 0.72, 0.3);
     // a robed druid shows no cloak head-on: a team stole hangs down her front instead
     if (f.robe && !back) {
@@ -124,7 +125,8 @@ function paint(f: Folk, a: Ask): Pix {
       slab(l, [[X(-B - 0.4), Y(sh + 0.4)], [X(B + 0.4), Y(sh + 0.4)], [X(B + 1.4), Y(2 + lift(1))], [X(-B - 1.4), Y(2 + lift(-1))]], TEAM, 0.6, 0.4);
     }
     if (f.mantle) mantle(l, f.mantle, X(0) - 0.5, Y(sh), B + 1.2, 1.8);
-    else for (const sd of [-1, 1]) ball(l, X(sd * (B + 0.2)) - 0.5, Y(sh - 0.2), 1.7, 1.3, SILVER, sd < 0 ? 0.14 : -0.04);
+    // (crescents wider than the body: a T of bright shoulders is how a slim figure keeps a shape in a crowd)
+    else for (const sd of [-1, 1]) ball(l, X(sd * (B + 0.7)) - 0.5, Y(sh - 0.2), 2.2, 1.5, SILVER, sd < 0 ? 0.16 : -0.02);
   });
   head(p, f, a, X(0) - 0.5, Y(hy), back ? 'up' : 'down');
   weaponFB(p, f, a, st, sh, X, Y, back);
@@ -147,13 +149,16 @@ function mantle(l: Pix, r: Ramp, cx: number, cy: number, rx: number, ry: number)
 /** The hood and what crowns it: a peak, leaf tufts or a feathered crest; tines; the face pale in its mouth. */
 function head(p: Pix, f: Folk, a: Ask, cx: number, cy: number, view: 'side' | 'down' | 'up') {
   part(p, (l) => {
-    ball(l, cx, cy, 2.9, 2.8, f.hood, 0.14);
+    ball(l, cx, cy, 3.1, 2.9, f.hood, 0.16);
     const top = Math.round(cy - 2.6);
     if (f.crest === 'peak') {
-      // a peak swept back
-      const bx = view === 'side' ? Math.round(cx - 1.6) : Math.round(cx - 0.5);
-      l.set(bx, top, f.hood[2]);
-      l.set(bx - (view === 'side' ? 1 : 0), top - 1, f.hood[1]);
+      // a tall peak swept back: the Sentinel's head is a point, not a ball, at any distance
+      const bx = view === 'side' ? Math.round(cx - 1.2) : Math.round(cx - 0.5);
+      const back = view === 'side' ? -1 : 0;
+      l.rect(bx - 1, top, 3, 1, f.hood[3]);
+      l.rect(bx - 1 + (back < 0 ? 0 : 0), top - 1, 2, 1, f.hood[3]);
+      l.set(bx + back, top - 2, f.hood[4]);
+      l.set(bx + back * 2, top - 3, f.hood[3]);
     } else if (f.crest === 'leaf')
       // the hood is leaves: pointed leaf-tips standing round its crown, each lit at the tip over a dark stalk, a
       // leaf's vein down the middle (a smooth ball with tufts read as a grey-blue felt cap)
@@ -222,16 +227,23 @@ function weaponSide(p: Pix, f: Folk, a: Ask, st: number, sh: number, hy: number,
   part(p, (l) => {
     if (f.weapon === 'bow') {
       // the long bow: carried upright at her side on the walk, held out at arm's length and drawn on the attack
+      // (held clear of the body at rest: tucked against her side it was one pale line lost on the tunic's edge)
       const out = st >= 0;
-      const bx = out ? 4.6 : 2.2,
-        by = out ? sh : sh - 3;
+      const bx = out ? 4.6 : 3.6,
+        by = out ? sh : sh - 2.6;
+      const len = 8.4;
       const draw = st === 0 ? 2.4 : st === 1 ? 4.2 : 0;
-      for (let t = -1; t <= 1; t += 0.05) l.set(Math.round(X(bx + (1 - t * t) * (out ? 1.6 : 1.2))), Math.round(Y(by + t * 7)), PALEWOOD[Math.abs(t) > 0.85 ? 4 : t < 0 ? 2 : 3]);
+      for (let t = -1; t <= 1; t += 0.04) {
+        const x = Math.round(X(bx + (1 - t * t) * (out ? 1.6 : 1.3))),
+          y = Math.round(Y(by + t * len));
+        l.set(x, y, PALEWOOD[Math.abs(t) > 0.85 ? 4 : t > 0 ? 4 : 3]);
+        if (Math.abs(t) < 0.6) l.set(x + 1, y, PALEWOOD[2]);
+      }
       const sx = bx - draw;
-      l.line(Math.round(X(bx)), Math.round(Y(by + 7)), Math.round(X(sx)), Math.round(Y(by)), PALEWOOD[1]);
-      l.line(Math.round(X(sx)), Math.round(Y(by)), Math.round(X(bx)), Math.round(Y(by - 7)), PALEWOOD[1]);
-      // the bow arm, out to the grip
-      if (out) bar(l, Math.round(X(0.6)), Math.round(Y(sh)), Math.round(X(bx)), Math.round(Y(by)), 2, f.body[3]);
+      l.line(Math.round(X(bx)), Math.round(Y(by + len)), Math.round(X(sx)), Math.round(Y(by)), PALEWOOD[1]);
+      l.line(Math.round(X(sx)), Math.round(Y(by)), Math.round(X(bx)), Math.round(Y(by - len)), PALEWOOD[1]);
+      // the bow arm, out to the grip (at rest the far hand holds it low)
+      bar(l, Math.round(X(0.6)), Math.round(Y(sh)), Math.round(X(bx)), Math.round(Y(by)), 2, f.body[out ? 3 : 2]);
       // the arrow, moonlit at its head, on the string
       if (st === 0 || st === 1) {
         l.line(Math.round(X(sx)), Math.round(Y(by)), Math.round(X(bx + 2.6)), Math.round(Y(by)), PALEWOOD[3]);
@@ -247,7 +259,7 @@ function weaponSide(p: Pix, f: Folk, a: Ask, st: number, sh: number, hy: number,
         ty = pose.hy - Math.sin(pose.ang) * up;
       const bxx = pose.hx - Math.cos(pose.ang) * (len - up),
         byy = pose.hy + Math.sin(pose.ang) * (len - up);
-      l.line(Math.round(X(bxx)), Math.round(Y(byy)), Math.round(X(tx)), Math.round(Y(ty)), PALEWOOD[2]);
+      l.line(Math.round(X(bxx)), Math.round(Y(byy)), Math.round(X(tx)), Math.round(Y(ty)), PALEWOOD[3]);
       l.line(Math.round(X(bxx)) + 1, Math.round(Y(byy)), Math.round(X(tx)) + 1, Math.round(Y(ty)), PALEWOOD[1]);
       staffHead(l, f.weapon, X(tx), Y(ty), pose.ang, st === 1 || st === 2);
       bar(l, Math.round(X(0.4)), Math.round(Y(sh)), Math.round(X(pose.hx)), Math.round(Y(pose.hy)), 2, f.body[3]);
@@ -272,10 +284,12 @@ function staffHead(l: Pix, kind: Weapon, x: number, y: number, ang: number, lit:
     uy = -Math.sin(ang);
   if (kind === 'claw') {
     // three hooked tines splayed off the tip, bone-pale
-    for (const sp of [-0.7, 0, 0.7]) {
+    // (four long: at three the claw was a fleck on the staff's tip at play zoom)
+    for (const sp of [-0.8, 0, 0.8]) {
       const a2 = Math.atan2(uy, ux) + sp;
-      for (let j = 1; j <= 3; j++) l.set(Math.round(x + Math.cos(a2) * j + (j === 3 ? -uy * Math.sign(sp || 1) : 0)), Math.round(y + Math.sin(a2) * j), j === 3 ? 0xc4baa0 : 0xa09886);
+      for (let j = 1; j <= 4; j++) l.set(Math.round(x + Math.cos(a2) * j + (j === 4 ? -uy * Math.sign(sp || 1) : 0)), Math.round(y + Math.sin(a2) * j), j >= 3 ? 0xc4baa0 : 0xa09886);
     }
+    l.set(Math.round(x), Math.round(y), 0xa09886);
   } else {
     // the crook curling over, a bud of moonlight in its hook
     l.set(Math.round(x + ux), Math.round(y + uy), PALEWOOD[3]);
@@ -303,8 +317,12 @@ function weaponFB(p: Pix, f: Folk, a: Ask, st: number, sh: number, X: (x: number
     if (f.weapon === 'bow') {
       // the bow upright in her near hand, the string toward her, drawn on the attack
       const bx = sd * (B + 2.4);
-      for (let t = -1; t <= 1; t += 0.05) l.set(Math.round(X(bx + sd * (1 - t * t) * 1)) - (sd > 0 ? 1 : 0), Math.round(Y(sh - 1 + t * 7)), PALEWOOD[Math.abs(t) > 0.85 ? 4 : 3]);
-      l.line(Math.round(X(bx)) - (sd > 0 ? 1 : 0), Math.round(Y(sh + 6)), Math.round(X(bx)) - (sd > 0 ? 1 : 0), Math.round(Y(sh - 8)), PALEWOOD[1]);
+      for (let t = -1; t <= 1; t += 0.04) {
+        const x = Math.round(X(bx + sd * (1 - t * t) * 1.4)) - (sd > 0 ? 1 : 0),
+          y = Math.round(Y(sh - 1 + t * 8));
+        l.set(x, y, PALEWOOD[Math.abs(t) > 0.85 || t > 0 ? 4 : 3]);
+      }
+      l.line(Math.round(X(bx)) - (sd > 0 ? 1 : 0), Math.round(Y(sh + 7)), Math.round(X(bx)) - (sd > 0 ? 1 : 0), Math.round(Y(sh - 9)), PALEWOOD[1]);
       bar(l, Math.round(X(sd * (B + 0.4))) - (sd > 0 ? 1 : 0), Math.round(Y(sh)), Math.round(X(bx)) - (sd > 0 ? 1 : 0), Math.round(Y(sh - 1)), 1, f.body[3]);
       if (st === 0 || st === 1) l.set(Math.round(X(bx)) - (sd > 0 ? 1 : 0), Math.round(Y(sh - 1)), MOON[4]);
     } else {
@@ -312,14 +330,15 @@ function weaponFB(p: Pix, f: Folk, a: Ask, st: number, sh: number, X: (x: number
       const hx = sd * (B + 1.6),
         hy = sh - 3 + raise;
       const bx = Math.round(X(hx)) - (sd > 0 ? 1 : 0);
-      l.line(bx, Math.round(Y(hy - 5)), bx, Math.round(Y(hy + 9)), PALEWOOD[2]);
+      l.line(bx, Math.round(Y(hy - 5)), bx, Math.round(Y(hy + 9)), PALEWOOD[3]);
+      l.line(bx + sd, Math.round(Y(hy - 5)), bx + sd, Math.round(Y(hy + 8)), PALEWOOD[1]);
       staffHead(l, f.weapon, bx + 0.5, Math.round(Y(hy + 9)), Math.PI / 2, st === 1 || st === 2);
       bar(l, Math.round(X(sd * (B + 0.2))) - (sd > 0 ? 1 : 0), Math.round(Y(sh)), bx, Math.round(Y(hy)), 1, f.body[3]);
     }
   });
 }
 
-const SENTINEL: Folk = { hood: [0x2a2826, 0x423c38, 0x5c544c, 0x786e62, 0x948a7c], crest: 'peak', body: GLOAM, weapon: 'bow', broad: 2.4, tines: true };
+const SENTINEL: Folk = { hood: [0x2a2826, 0x423c38, 0x5c544c, 0x786e62, 0x948a7c], crest: 'peak', body: GLOAM, weapon: 'bow', broad: 2.6, tines: true };
 const CLAUSE: Folk = { hood: LEAF, crest: 'leaf', body: ELDER, mantle: LEAF, weapon: 'claw', broad: 3.2 };
 const TALION: Folk = { hood: FEATHER, crest: 'feather', body: GLOAM, mantle: FEATHER, robe: [0x2a2624, 0x3e3834, 0x56504a, 0x706860], weapon: 'crook', broad: 2.6 };
 

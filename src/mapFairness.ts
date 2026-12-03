@@ -11,7 +11,7 @@
  * buildings block). `time` weighs each step by the ground's speed (roads quicker, fords and marsh slower).
  */
 import { Game } from './core/Game';
-import { NEUTRAL, type Faction } from './core/defs';
+import { BUILDINGS, NEUTRAL, type Faction } from './core/defs';
 import { Unit } from './entities/Unit';
 import { veinGolds } from './core/Veins';
 import { Ground, N, type GameMap } from './world/GameMap';
@@ -296,6 +296,13 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
   for (const i of shifting) for (const j of [i - 1, i + 1, i - N, i + N]) if (j >= 0 && j < N * N && !shifting.has(j) && land(j % N, (j / N) | 0)) shore.push(j);
   const road = m.run.map((p) => p.tz * N + p.tx).filter((i) => land(i % N, (i / N) | 0));
   const between = halls.map((_, a) => halls.map((_, b) => (a === b ? 0 : fin(reach(landF[a], hallRing(b)).d))));
+  // the Winterfold's homage (docs/MAP-HOMAGES.md §6): its stones, its Rockfalls' heaps, and the land with them broken
+  const stones = m.stones.map((v) => ({ ...v, size: 1 }));
+  const heaps = m.rocks.map((v) => ({ ...v, size: BUILDINGS.rocks.size }));
+  const broken = new Set(m.rocks.flatMap((r) => r.shut));
+  for (const h of heaps) for (let z = h.tz; z < h.tz + h.size; z++) for (let x = h.tx; x < h.tx + h.size; x++) broken.add(z * N + x);
+  const opened = (x: number, z: number) => land(x, z) || (m.inBounds(x, z) && broken.has(z * N + x));
+  const openedF = heaps.length ? halls.map((_, t) => field(hallRing(t, opened), opened, slow)) : null;
 
   const seat = halls.map((hall, t) => {
     const f = landF[t];
@@ -341,6 +348,8 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
       // the Thornwild walk the woods: how much of the walk they save
       out.woodFoe = fin(reach(woodF[t], hallRing(foe.u, wood)).d);
       if (turnedF) out.foeTurned = fin(reach(turnedF[t], hallRing(foe.u, turned)).d);
+      // with the Rockfalls broken (shut, the slot is rock and foeTime stands)
+      if (openedF) out.foeTimeOpen = fin(reach(openedF[t], hallRing(foe.u, opened)).d);
     }
     // buildable ground near home (open firm ground within a short walk)
     for (const r of [20, 35]) {
@@ -365,6 +374,17 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
     // each twist's reach from this hall (only on a map that has it): every seat must meet it alike
     if (shore.length) out.twistGround = fin(reach(f, shore).d);
     if (road.length) out.runRoad = fin(reach(f, road).d);
+    // the walk to the nearer and the farther Watching Stone and Rockfall, and Bright Seam gold within a walk
+    for (const [key, xs] of [['stone', stones], ['rocks', heaps]] as const) {
+      if (!xs.length) continue;
+      const ds = xs.map((x) => dTo(x)).sort((a, b) => a - b);
+      out[`${key}Near`] = fin(ds[0]);
+      out[`${key}Far`] = fin(ds[ds.length - 1]);
+    }
+    if (m.seams.length) {
+      const seams = ms.filter((x) => m.seams.some((v) => v.tx === x.s.tx && v.tz === x.s.tz));
+      for (const band of BANDS.slice(1, 3)) out[`seamGold${band}`] = seams.filter((x) => x.d < band).reduce((a, x) => a + x.s.gold, 0);
+    }
     if (m.wildfire || m.wisps) {
       let strikable = 0,
         marsh = 0;
