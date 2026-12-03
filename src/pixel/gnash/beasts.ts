@@ -539,7 +539,16 @@ function collarFront(p: Pix, X: XF, Y: XF, by: number) {
 
 const hogPaint = (h: Hog, a: Ask, o: Pose = {}) => (a.view === 'side' ? hogSide(h, a, o) : hogFront(h, a, a.view === 'up', o));
 /** A boar painter: at rest it snorts and flicks its tail; struck, it goes down onto its folded forelegs first. */
-const hogPainter = (h: Hog): Beast => ({ w: h.w, h: h.h, foot: h.foot, beast: true, paint: (a) => hogPaint(h, a), rest: { n: 4, paint: (a) => hogPaint(h, a, { idle: a.i }) }, fall: (a) => hogPaint(h, a, { fall: true }) });
+const hogPainter = (h: Hog): Beast => ({
+  w: h.w,
+  h: h.h,
+  foot: h.foot,
+  beast: true,
+  idle: 4,
+  // (at rest it stands as on the walk's first step, its own beats laid over)
+  paint: (a) => (a.act === 'idle' ? hogPaint(h, { ...a, act: 'walk' }, { idle: a.i }) : hogPaint(h, a)),
+  fall: (a) => hogPaint(h, a, { fall: true }),
+});
 export const tuskRider = hogPainter(RIDER);
 export const hogtillery = hogPainter(GUNHOG);
 export const hogvester = hogPainter(HAULHOG);
