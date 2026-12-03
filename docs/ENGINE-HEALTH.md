@@ -141,11 +141,14 @@ an allowlist that can only shrink.
   fell, and Rime's crust and clouds. `render/Props.ts` matches meshes to those records each frame, and puts rank pips
   on Free Company soldiers.
 
-Left to move (the allowlist):
+- **Entities get their looks from `g.art`** (`entities/model.ts` `Art`).
+  - A drawn game's is `pixel/art.ts`: sprite models, selection marks and corpses.
+  - A headless game's is `bareArt`: bare transforms with no sprite, sheet or texture. Spawning a unit headless dropped
+    from about 85 to 34 µs.
+  - `Unit` and `Building` import no art.
+- **Worded notices** (the people's random lines, `ui/notices`) go through `g.herald` (`ui/Herald.ts`), another outbox
+  presenter, so the words are picked in the view.
 
-- **Entities still own their models.** `Unit`/`Building` build a model through `pixel/sprites`, rings are Three.js
-  objects on `Entity`, and the sim toggles `model.root.visible` and reads `model.height` for effect positions.
-  - The next step is an EntityView the GameView makes per entity when it draws.
-  - Visibility would become sim state (`hidden`, garrisoned, loaded) that the view reads.
-  - Selection rings would live in the view.
-- **Notice text** (`ui/notices`) is picked in rules code, with `Math.random`, but only for the HUD.
+Left to move: `Game` imports `bareArt`, so the headless sim still loads Three.js for its bare transforms. The sim also
+still sets `model.root` positions and visibility and reads `model.height` and muzzles for where effects start. The next
+step is sim-side transform state with no Object3D at all; then the view would own every Object3D.

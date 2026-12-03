@@ -17,7 +17,7 @@ import { Combat } from './Combat';
 import { Companies } from './Companies';
 import { Items } from './items';
 import type { Effects } from '../fx/Effects';
-import { RUSH, attackNotice, destroyed, lowSupply, researched, upgraded, workDone } from '../ui/notices';
+import type { Herald } from '../ui/Herald';
 import type { Sound, SoundName } from '../audio/Sound';
 import type { CameraRig } from './CameraRig';
 import { Player } from './Player';
@@ -38,6 +38,7 @@ import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { nullPresenter } from './headless';
 import { Outbox, type Presenter } from './outbox';
+import { bareArt, type Art } from '../entities/model';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 import type { UnitSprites } from '../pixel/unitBatch';
 
@@ -187,8 +188,12 @@ export class Game {
   readonly items: Items;
   /** Effects, sound and terrain painting as the rules call them: recorded for the view to replay (outbox.ts). */
   readonly outbox: Outbox;
+  /** Where entities get their looks: sprites when drawn, bare transforms when headless (entities/model.ts). */
+  readonly art: Art;
   readonly fx: Presenter<Effects>;
   readonly sound: Presenter<Sound>;
+  /** Notices worded in the view (ui/Herald.ts), from the people's lines. */
+  readonly herald: Presenter<Herald>;
   /**
    * Aborted when the game is disposed. Everything that hangs off a game (its HUD, input, war table,
    * renderer, tips) passes this signal to its window listeners, so a disposed game leaves nothing
@@ -246,6 +251,8 @@ export class Game {
     this.fx = this.outbox.presenter(0);
     this.rig = v?.rig ?? nullPresenter();
     this.sound = this.outbox.presenter(1);
+    this.herald = this.outbox.presenter(3);
+    this.art = v?.art ?? bareArt;
     this.landPath = new Pathfinder((x, z) => this.map.landFree(x, z));
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
@@ -780,7 +787,7 @@ export class Game {
         if (e instanceof Building) kp.stats.razed++;
         else kp.stats.kills++;
       }
-      if (e instanceof Building && e.team === this.localTeam && e.built) this.notify(this.localTeam, destroyed(e.name, e.key === 'farm' ? (e.def.food ?? 0) : 0), 'bad');
+      if (e instanceof Building && e.team === this.localTeam && e.built) this.herald.destroyed(this.localTeam, e.name, e.key === 'farm' ? (e.def.food ?? 0) : 0);
     }
     bloodBack(e, killer);
     fallen(e);
@@ -799,7 +806,7 @@ export class Game {
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
     }
     if (b.team === this.localTeam) {
-      this.notify(this.localTeam, workDone(b.faction, b.name), 'good');
+      this.herald.workDone(this.localTeam, b.faction, b.name);
       this.sound.play('ready', b.pos);
       if (b.key !== 'wall') this.speak('built');
     }
@@ -807,14 +814,14 @@ export class Game {
 
   onUpgraded(b: Building) {
     if (b.team === this.localTeam) {
-      this.notify(this.localTeam, upgraded(b.name, isSeat(b.key)), 'good');
+      this.herald.upgraded(this.localTeam, b.name, isSeat(b.key));
       this.sound.play('ready');
     }
   }
 
   onResearched(team: Team, key: ResearchKey) {
     if (team === this.localTeam) {
-      this.notify(team, researched(key, RESEARCH_NAMES[this.players[team].faction][key]), 'good');
+      this.herald.researched(team, key, RESEARCH_NAMES[this.players[team].faction][key]);
       this.sound.play('ready');
     }
   }
@@ -847,7 +854,7 @@ export class Game {
   alertAttack(e: Entity, from?: Entity | null) {
     if (!this.rushSaid && from && from.team !== NEUTRAL && !this.allied(from.team, this.localTeam) && this.time < 240) {
       this.rushSaid = true;
-      this.notify(this.localTeam, RUSH, 'warn');
+      this.herald.rush(this.localTeam);
     }
     this.alerts.push({ x: e.pos.x, z: e.pos.z, t: this.time });
     if (this.time - this.lastAlert < 12) return;
@@ -856,14 +863,14 @@ export class Game {
     this.alertRun = this.time - this.lastAlert < 60 ? this.alertRun + 1 : 0;
     this.lastAlert = this.time;
     this.sound.play('horn');
-    this.notify(this.localTeam, attackNotice(e instanceof Building, this.alertRun), 'bad');
+    this.herald.attacked(this.localTeam, e instanceof Building, this.alertRun);
     this.speak('attacked', true);
   }
 
   warnFood(team: Team) {
     if (team !== this.localTeam || this.time - this.lastFood < 15) return;
     this.lastFood = this.time;
-    this.notify(team, lowSupply(this.players[team].faction), 'warn');
+    this.herald.lowSupply(team, this.players[team].faction);
     this.speak('lowFood', true);
   }
 

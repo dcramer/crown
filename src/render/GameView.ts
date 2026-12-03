@@ -7,7 +7,6 @@
 import { Game } from '../core/Game';
 import { CameraRig } from '../core/CameraRig';
 import { dhypot } from '../core/dmath';
-import { setCompactRings } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
 import { TILE, tc } from '../world/GameMap';
@@ -16,10 +15,13 @@ import { GameRenderer, PPU, type PixelCamera } from './Renderer';
 import { FogTexture, fowUniforms, fogOverlay } from './FogView';
 import { Sky } from './Sky';
 import { Props } from './Props';
+import { Herald } from '../ui/Herald';
 import { Effects } from '../fx/Effects';
 import { Shots } from '../fx/Shots';
 import { Sound } from '../audio/Sound';
 import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
+import { pixelArt, setCompactRings } from '../pixel/art';
+import type { Art } from '../entities/model';
 import { tickCorpses } from '../pixel/corpses';
 import { UnitSprites } from '../pixel/unitBatch';
 import type * as THREE from 'three';
@@ -35,7 +37,10 @@ export class GameView {
   readonly rig: CameraRig;
   readonly sound = new Sound();
   readonly sky: Sky;
+  readonly art: Art;
   private readonly props: Props;
+  /** What the outbox's calls land on, by its presenters' numbers (Game). */
+  private readonly outs: readonly object[];
   private readonly fogView: FogTexture;
   /** Every shot in flight, drawn in one batch. */
   private readonly shots: Shots;
@@ -51,6 +56,7 @@ export class GameView {
     this.renderer = new GameRenderer(container, g.life.signal);
     this.scene = this.renderer.scene;
     this.sprites = new UnitSprites(this.scene);
+    this.art = pixelArt(this.scene);
     this.camera = this.renderer.camera;
     this.sky = new Sky(g);
     // paint the home ground first; the rest of the realm fills in behind the fog
@@ -65,6 +71,7 @@ export class GameView {
     this.fx = new Effects(this.scene, g.map);
     this.shots = new Shots(this.scene);
     this.props = new Props(g, this.scene, this.fx);
+    this.outs = [this.fx, this.sound, this.terrain, new Herald(g)];
     this.fx.camera = this.camera;
     this.rig = new CameraRig(this.renderer, g.map);
     this.fx.onLight = (x, z, r, k, s) => this.sky.addLight(x, z, r, k, s);
@@ -81,7 +88,7 @@ export class GameView {
   frame(dt: number) {
     const g = this.g;
     // what the steps since the last frame asked to be shown and heard
-    g.outbox.drain([this.fx, this.sound, this.terrain]);
+    g.outbox.drain(this.outs);
     // what this machine's view shows of the others' (once a drawn frame, never in the sim's step)
     for (const e of g.entities) {
       if (e.team === g.viewTeam || e.removed) continue;
@@ -140,7 +147,7 @@ export class GameView {
 
   /** Effects keep pace with a game stepped without drawing (`Game.simulate`). */
   settle(dt: number) {
-    this.g.outbox.drain([this.fx, this.sound, this.terrain]);
+    this.g.outbox.drain(this.outs);
     this.fx.update(dt);
   }
 

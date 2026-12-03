@@ -1,11 +1,10 @@
 import { Vec3 } from '../core/vec';
 import { buildingDef, unitDef, RESEARCH, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
-import { Entity } from './Entity';
-import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
+import { Entity, newAnim } from './Entity';
 import type { Stage } from '../pixel/mwBuildings';
 import { N, TILE } from '../world/GameMap';
-import { newAnim, worldPos } from './model';
+import type { BuildingModel } from './model';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { HEAL, growthRate, root } from '../core/Wild';
@@ -68,7 +67,7 @@ export class Building extends Entity {
 
   constructor(game: Game, key: BuildingKey, team: Side, faction: Faction, tx: number, tz: number, built: boolean) {
     const def = buildingDef(faction, key);
-    super(game, team, faction, buildingModel(key, faction, team));
+    super(game, team, faction, game.art.building(key, faction, team));
     this.key = key;
     this.def = def;
     this.tx = tx;
@@ -217,7 +216,7 @@ export class Building extends Entity {
   }
 
   private get sprite() {
-    return this.model as SpriteBuildingModel;
+    return this.model as BuildingModel;
   }
 
   private applyProgress() {
@@ -355,7 +354,7 @@ export class Building extends Entity {
     this.links = links;
     const vis = this.model.root.visible;
     this.game.scene.remove(this.model.root);
-    this.model = buildingModel(this.key, this.faction, this.team, links);
+    this.model = this.game.art.building(this.key, this.faction, this.team, links);
     this.game.scene.add(this.model.root);
     this.model.root.visible = vis;
     this.model.root.traverse((o) => (o.userData.entity = this));
@@ -368,7 +367,7 @@ export class Building extends Entity {
     this.game.scene.remove(this.model.root);
     this.key = key;
     this.def = buildingDef(this.faction, key);
-    this.model = buildingModel(key, this.faction, this.team);
+    this.model = this.game.art.building(key, this.faction, this.team);
     this.sprite.setStage('built');
     this.game.scene.add(this.model.root);
     this.model.root.traverse((o) => (o.userData.entity = this));
@@ -415,7 +414,7 @@ export class Building extends Entity {
       if (this.emitT <= 0) {
         this.emitT = 0.15;
         for (const e of live ? this.model.emitters : []) {
-          worldPos(e.obj, tmp);
+          g.art.worldPos(e.obj, tmp);
           if (e.kind === 'smoke') g.fx.chimney(tmp);
           else if (e.kind === 'fire') g.fx.flame(tmp, 0.5);
           else if (e.kind === 'magic') g.fx.magicMote(tmp, this.faction);
