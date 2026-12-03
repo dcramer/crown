@@ -151,8 +151,12 @@ export class GameRenderer {
           vec2 q = vec2(p.x + 0.34 * p.y, p.y - uTime * speed);
           vec2 id = floor(q / cell);
           vec2 f = q - id * cell;
-          if (hash(id + 17.0) >= k) return 0.0;
-          float ox = floor(hash(id) * cell.x), oy = floor(hash(id + 5.3) * (cell.y - len));
+          // (three draws from one arithmetic hash: three sin() hashes a layer cost half a millisecond of GPU a frame)
+          vec3 h = fract(vec3(id.xyx) * vec3(0.1031, 0.103, 0.0973));
+          h += dot(h, h.yxz + 33.33);
+          h = fract((h.xxy + h.yzz) * h.zyx);
+          if (h.z >= k) return 0.0;
+          float ox = floor(h.x * cell.x), oy = floor(h.y * (cell.y - len));
           return step(ox, f.x) * step(f.x, ox + 1.0) * step(oy, f.y) * step(f.y, oy + len) * (0.6 + 0.4 * step(oy + len * 0.5, f.y));
         }
         void main(){
@@ -238,7 +242,8 @@ export class GameRenderer {
           moon += c * 0.2 * warmMid;
           // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
-          vec4 L4 = texture2D(uLight, world / ${WORLD.toFixed(1)});
+          // (read at the art pixel's centre: read per screen pixel, a pool's steps and a flame's edge fell between art pixels)
+          vec4 L4 = texture2D(uLight, (floor(world * ${PPU.toFixed(1)}) + 0.5) / ${PPU.toFixed(1)} / ${WORLD.toFixed(1)});
           float lamp = max(L4.r, max(L4.g, L4.b));
           float lit = max(lamp, L4.a);
           // the light's own colour, normalised (amber torchlight is (1, 0.8, 0.55)); where fire outshines it, fire's
@@ -250,7 +255,8 @@ export class GameRenderer {
           // (for amber, tint·1.2 is (1.2, 0.95, 0.66) and its core (1.5, 1.02, 0.56): the torchlight as it was)
           vec3 lampC = mix(vec3(lum), c, 0.5) * mix(tint * 1.2, pow(tint, vec3(1.7)) * 1.5, smoothstep(0.45, 0.95, lit));
           // (and a little light of its own in a pool's core: multiplied alone, a lamp on dark timber stayed dark timber)
-          lampC += tint * 0.15 * smoothstep(0.2, 0.8, lit);
+          // (more on a building's face, so a lit wall reads as lit, not as the yard's glow seen through it)
+          lampC += tint * (0.15 + 0.12 * bld) * smoothstep(0.2, 0.8, lit);
           vec3 nightC = mix(moon, lampC, lit * 0.9);
           // team colour holds through the night (at 0.35 a mixed melee by the hall went one dark mass)
           // (all of it now, a touch lifted: Lionguard steel-blue still sank into the moonlight at 0.8)
@@ -272,6 +278,24 @@ export class GameRenderer {
           // a lightning flash lights the field for an instant: at night it shows the land as by day, not a brighter dark
           float flash = max(uStorm - 1.0, 0.0);
           c = mix(c, nightC, uNight * (1.0 - 0.6 * flash) * (1.0 - 0.5 * unit - 0.2 * bld));
+          // a lamp's flame: a light texel at full strength is a lamp alone (pools stop below it, render/Sky.ts POOL_MAX),
+          // and its eight art pixels square hold a small flame drawn here, in the light's own colour with a white heart,
+          // ringed by a dithered halo (not over the living who pass before it)
+          vec2 cell = floor(world);
+          vec4 Lc = uNight > 0.1 ? texture2D(uLight, (cell + 0.5) / ${WORLD.toFixed(1)}) : vec4(0.0);
+          float lampOn = step(0.99, max(Lc.r, max(Lc.g, Lc.b))) * (1.0 - step(0.5, unit)) * smoothstep(0.1, 0.5, uNight);
+          if (lampOn > 0.0) {
+            vec2 lp = floor(world * ${PPU.toFixed(1)}) - cell * ${PPU.toFixed(1)};
+            float fx = abs(lp.x - 4.0);
+            // (its tip flickers, at its own pace)
+            float tip = step(0.25, fract(uTime * 6.0 + hash(cell) * 7.0)) * step(fx, 0.0) * step(abs(lp.y - 2.0), 0.0);
+            float body = max(step(fx, 1.0) * step(3.0, lp.y) * step(lp.y, 4.0), max(tip, step(fx, 0.0) * step(abs(lp.y - 5.0), 0.0)));
+            float heart = step(fx, 0.0) * step(3.0, lp.y) * step(lp.y, 4.0);
+            float halo = (1.0 - body) * step(length(lp + 0.5 - vec2(4.5, 4.0)), 3.3) * step(0.45, bayer(lp + cell * 3.0));
+            vec3 lt = Lc.rgb / max(Lc.r, max(Lc.g, Lc.b));
+            c = mix(c, mix(c, lt * 0.95, 0.4), halo * lampOn);
+            c = mix(c, mix(lt, vec3(1.0, 0.97, 0.86), heart), body * lampOn);
+          }
           // firelight by day: a burning building warms the ground and walls round it, in steps
           // (sixteen: at eight, each step on bright snow or sand was a hard warm checker round every burning roof)
           float fireLit = clamp(floor(L4.a * 16.0 + bayer(gl_FragCoord.xy / uPx)) / 16.0, 0.0, 1.0);
@@ -299,7 +323,12 @@ export class GameRenderer {
           c = mix(c, stormC, min(uStorm, 1.0) * 0.9);
           // the flash lifts what is lit and leaves the darks: a flat violet added over the screen washed every
           // outline and team colour to the same lavender (and the living are lit in their own colour)
-          c += mix(c * vec3(0.8, 0.7, 1.1) + vec3(0.05, 0.04, 0.09), c * 0.7, unit) * flash;
+          // (eased on bright ground, as firelight is, and capped: snow under a full flash went white across the screen,
+          // a glare to look at and nothing to read)
+          float fl0 = dot(c, vec3(0.299, 0.587, 0.114));
+          c += mix(c * vec3(0.8, 0.7, 1.1) + vec3(0.05, 0.04, 0.09), c * 0.7, unit) * flash * (1.0 - 0.75 * smoothstep(0.3, 0.8, fl0));
+          float fl1 = dot(c, vec3(0.299, 0.587, 0.114));
+          c *= min(1.0, max(0.8, fl0) / max(fl1, 0.001));
           // the storm's rain, anchored to the ground so it doesn't slide with the camera: two layers, near and far,
           // a drizzle while it gathers and a downpour once it breaks; pale violet, so it reads on grass, road and snow
           float rk = min(uStorm, 1.0);

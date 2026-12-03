@@ -28,10 +28,12 @@ const L = (p: Pix, f: (l: Pix) => void) => layer(p, f, UNIT_INK);
 // ---------------------------------------------------------------------------
 // The beasts' ramps and shapes. The kit's frost-violet chitin (rimeKit.ts, still the Maws') sat beside the blue team's
 // hue, so a blue swarm hid its colour and a red one's crests read as markings. A beast's hide is graphite with a
-// breath of violet, its bone a step duller, and its back is team paint: the brightest, most saturated mass on it.
+// breath of violet, its bone a step duller, and its back is team paint: the most saturated mass on it, but never the
+// lightest (art round 9: a packed swarm whose paint outshone near-black hides read as one mass of its colour). The
+// light is the bone band, the frost on its top edges and its hide's lit flank.
 
-/** Hide: bodies, legs, heads. */
-const HIDE = [0x141318, 0x1f1c26, 0x2d2936, 0x40394b, 0x585066];
+/** Hide: bodies, legs, heads (its lit steps a little lifted, so a lit flank reads as a form beside the paint). */
+const HIDE = [0x16141b, 0x2a2633, 0x3d3749, 0x544c66, 0x6e6884];
 /** Bone: one band under the team back, tusks, flaps. */
 const BONE = [0x3e3d45, 0x5a5962, 0x78767f, 0x96949d, 0xaeacb5];
 
@@ -49,18 +51,22 @@ const flat = (r: number[], v: number) => r[Math.max(0, Math.min(r.length - 1, Ma
 const lit = (nx: number, ny: number) => 0.22 + 0.78 * Math.max(0, -0.55 * nx - 0.62 * ny + 0.56 * Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)));
 
 /**
- * Team paint at light `v`, `k` up its plane (0 its foot … 1 its crest): pale where the light strikes, deep at the foot,
- * so the side shows by value as well as hue (a flat mid band of team read as the creature's own markings).
+ * Team paint at light `v`, `k` up its plane (0 its foot … 1 its crest): the ramp's middle steps, a step lighter where
+ * the light strikes and deep at the foot. Never its pale steps: on a near-black beast the paint was the lightest thing
+ * on it, and a packed swarm read as one mass of its colour (art round 9); the bone band and the frost carry the light.
+ * `pale` keeps the lit steps, for the few that stand alone and never in a packed line (the Overlorn, Hild, the Hand).
  */
-const teamAt = (v: number, k: number) => TEAM[k < 0.14 ? 1 : v > 0.8 ? 4 : v > 0.55 ? 3 : 2];
+const teamAt = (v: number, k: number, pale = false) => TEAM[k < 0.14 ? 1 : pale ? (v > 0.8 ? 4 : v > 0.55 ? 3 : 2) : v > 0.6 ? 3 : 2];
 
 /**
  * A carapace: a hide ellipsoid whose upper `team` share is the team back, parted by `bands` dark seams that follow the
- * curve, over one band of bone (`plate`). Big, quiet shapes: a back of many pale plates went to noise in a crowd.
+ * curve, over one band of bone (`plate`), lit a step above the paint. Big, quiet shapes: a back of many pale plates went to
+ * noise in a crowd. `pale`: as teamAt.
  */
-function shell(l: Pix, cx: number, cy: number, rx: number, ry: number, o: { team?: number; plate?: number; bands?: number; dir?: number; bias?: number } = {}) {
-  const team = o.team ?? 0.42,
-    plate = o.plate ?? 0.14,
+function shell(l: Pix, cx: number, cy: number, rx: number, ry: number, o: { team?: number; plate?: number; bands?: number; dir?: number; bias?: number; pale?: boolean } = {}) {
+  const pale = o.pale ?? false,
+    team = o.team ?? 0.42,
+    plate = o.plate ?? (pale ? 0.14 : 0.18),
     bands = o.bands ?? 2,
     dir = o.dir ?? 0,
     bias = o.bias ?? 0;
@@ -70,9 +76,9 @@ function shell(l: Pix, cx: number, cy: number, rx: number, ry: number, o: { team
     if (up > 1 - team) {
       const f = ((nx * (dir || 1) + 1) / 2) * bands;
       if (bands > 1 && f - Math.floor(f) > 0.88 && f < bands - 0.5) return TEAM[1];
-      return teamAt(v, (up - 1 + team) / team);
+      return teamAt(v, (up - 1 + team) / team, pale);
     }
-    if (up > 1 - team - plate) return flat(BONE, v + 0.08);
+    if (up > 1 - team - plate) return flat(BONE, v + (pale ? 0.08 : 0.2));
     return flat(HIDE, v + 0.04);
   });
 }
@@ -120,8 +126,8 @@ function blade(l: Pix, x0: number, y0: number, x1: number, y1: number, x2: numbe
   l.set(Math.round(x2), Math.round(y2), tip);
 }
 
-/** The team crest along a ridge through `pts`: ragged points rising off the back, deep at the root and pale at the tips. */
-function crest(l: Pix, pts: [number, number][], h = 2) {
+/** The team crest along a ridge through `pts`: ragged points rising off the back, deep at the root, each point frosted (`pale`: as teamAt, pale at the tips). */
+function crest(l: Pix, pts: [number, number][], h = 2, pale = false) {
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, ay] = pts[i],
       [bx, by] = pts[i + 1];
@@ -130,7 +136,8 @@ function crest(l: Pix, pts: [number, number][], h = 2) {
       const x = Math.round(ax + ((bx - ax) * s) / n),
         y = Math.round(ay + ((by - ay) * s) / n);
       const tall = h + ((x + i) % 3 === 0 ? 1 : 0);
-      for (let k = 0; k < tall; k++) l.set(x, y - k, TEAM[k === tall - 1 ? (tall > h ? 5 : 4) : k === 0 ? 2 : 3]);
+      for (let k = 0; k < tall; k++)
+        l.set(x, y - k, pale ? TEAM[k === tall - 1 ? (tall > h ? 5 : 4) : k === 0 ? 2 : 3] : k === tall - 1 && tall > h ? ICE[1] : TEAM[k === 0 ? 2 : 3]);
     }
   }
 }
@@ -395,6 +402,7 @@ function rimeling(v: View, act: Act, i: number): Pix {
       l.set(17 + dx, by + 1 + (pose >= 2 ? 0 : 1), ICE[3]);
       l.set(17 + dx, by + 4, ICE[2]);
       eye(l, 14 + dx, by + 1, true);
+      rimlit(l);
     });
     L(p, (l) => {
       limb(l, 7 + dx, by + 2, 5 - st + dx, by + 4, 1.8, 1.4);
@@ -471,8 +479,8 @@ function drainBody(v: View, pose: number, st: number, bob: number, sit = false):
       limb(l, 14, by + 2, 15 + st, legY, 1.6, 1.1, HIDE, -0.2);
       drainSickle(l, 13, by - 3, sit ? 4 : pose);
     });
-    // the abdomen dragging behind, segmented
-    L(p, (l) => shell(l, 6, by + 2, 4, 3, { team: 0.4, bands: 2, dir: -1, bias: -0.06 }));
+    // the abdomen dragging behind, segmented, banded in bone (the team keeps to the dome)
+    L(p, (l) => shell(l, 6, by + 2, 4, 3, { team: 0, plate: 0.34, bands: 2, dir: -1, bias: -0.06 }));
     L(p, (l) => {
       // the dome: a high plated carapace, the team frill along its ridge
       shell(l, 11.5, by, 5, 4.2, { team: 0.55, bands: 2, dir: -1 });
@@ -489,6 +497,7 @@ function drainBody(v: View, pose: number, st: number, bob: number, sit = false):
       l.set(18, by + 2, HOLLOW);
       l.set(19, by + 3, SINEW[3]);
       eye(l, 17, by + 1);
+      rimlit(l);
     });
     L(p, (l) => {
       limb(l, 10, by + 3, 8 + st, legY, 1.9, 1.2);
@@ -519,8 +528,8 @@ function drainBody(v: View, pose: number, st: number, bob: number, sit = false):
   };
   if (!front) L(p, sickles);
   L(p, (l) => {
-    if (!front) shell(l, cx, by + 3, 3.6, 2.6, { team: 0.45, bands: 1, bias: -0.08 });
-    shell(l, cx, by, 5.4, 4, { team: front ? 0.68 : 0.55, bands: 2 });
+    if (!front) shell(l, cx, by + 3, 3.6, 2.6, { team: 0, plate: 0.34, bands: 1, bias: -0.08 });
+    shell(l, cx, by, 5.4, 4, { team: front ? 0.55 : 0.5, bands: 2 });
     crest(l, [
       [cx - 3, by - 3],
       [cx + 3, by - 3],
@@ -570,18 +579,21 @@ function cowl(l: Pix, x: number, y: number, a0: number, a1: number, n: number, l
   }
   // the hood is the team's: its outer face whole from behind, a broad rim round a bone throat from in front, lit pale
   // up-left and deep at the rim (a thin rim went out at night and the hood read as an ice spire)
-  const inner = back ? 0.2 : 0.32;
+  const inner = back ? 0.2 : 0.27;
   l.poly(pts, (px, py) => {
     const d = Math.hypot(px + 0.5 - x, py + 0.5 - y) / len;
     const lit = (x - px) * 0.05 + (y - py) * 0.07;
-    if (d > inner) return d > 0.86 ? TEAM[1] : TEAM[lit > 0.25 ? 4 : lit > -0.05 ? 3 : 2];
-    return back ? tone(HIDE, 0.45 + lit, px, py) : tone(BONE, 0.5 + lit, px, py);
+    if (d > inner) return d > 0.86 ? TEAM[1] : TEAM[lit > 0.05 ? 3 : 2];
+    return back ? tone(HIDE, 0.45 + lit, px, py) : tone(BONE, 0.62 + lit, px, py);
   });
-  // ribs only through the throat, so the team rim stays one shape; their tips stand off it as dim points
-  for (const [tx, ty] of tips) {
+  // ribs through the throat; every other one runs on out as a bone strut, parting the team webbing into vanes (a
+  // whole disc of team paint was the largest and lightest thing on a Hydrolisk, and a packed line read as one mass of
+  // its colour); their tips stand off the rim as dim points
+  tips.forEach(([tx, ty], k) => {
     l.line(x, y, x + (tx - x) * inner, y + (ty - y) * inner, back ? HIDE[0] : HIDE[1]);
+    if (k % 2 && k < n - 1) l.line(x + (tx - x) * inner, y + (ty - y) * inner, x + (tx - x) * 0.7, y + (ty - y) * 0.7, BONE[back ? 2 : 3]);
     l.set(Math.round(tx), Math.round(ty), ICE[2]);
-  }
+  });
 }
 
 function hydrolisk(v: View, act: Act, i: number): Pix {
@@ -611,6 +623,7 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
         if (x1 < 0) continue;
         for (const k of [1, 2]) l.set(x1 - k + 1, y, y % 4 === 0 ? HIDE[2] : k === 1 ? BONE[1] : HIDE[3]);
       }
+      rimlit(l);
     });
     L(p, (l) => {
       // (two spines, not three: a ladder of pale spines down the back striped it like a frosted pillar at night)
@@ -639,6 +652,7 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
     // (the scutes a quiet strip, a seam every fourth row: bright bands every other row striped it like a frosted pillar)
     if (front) for (let y = hy + 5; y < foot - 3; y++) l.rect(cx - 1, y, 2, 1, y % 4 === 0 ? HIDE[2] : BONE[1]);
     else for (let y = hy + 6; y < foot - 3; y += 5) blade(l, cx, y, cx - 1, y - 1, cx - 2, y - 1, 0.8, false, true);
+    rimlit(l);
   });
   if (!front) L(p, (l) => cowl(l, cx, hy + 2, Math.PI * 0.95, Math.PI * 2.05, 7, 7 + flare, true));
   if (front) {
@@ -685,7 +699,7 @@ function brineling(v: View, act: Act, i: number): Pix {
     });
     l.set(Math.round(cx), Math.round(cy + 1), swell ? GLOW[4] : GLOW[3]);
     // a team cap over its crown, one seam turning across it as it rolls
-    for (let y = Math.floor(cy - ry); y < cy - 1.5; y++)
+    for (let y = Math.floor(cy - ry); y < cy - ry * 0.45; y++)
       for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
         if (!l.has(x, y)) continue;
         const nx = (x + 0.5 - cx) / rx,
@@ -1108,6 +1122,7 @@ function mutelisk(v: View, act: Act, i: number): Pix {
   /**
    * The eel: a body along `pts` (tail first), `w(t)` wide from tail (0) to neck (1), its back the team's from `frillFrom`
    * on, pale along the spine and deep at the flank, with the crest down its spine (bone rings striped it like a tube).
+   * (A flyer keeps the pale steps, as teamAt's `pale`: it never packs into a line.)
    */
   const eel = (l: Pix, pts: [number, number][], w: (t: number) => number, frillFrom: number) => {
     const n = pts.length - 1;
@@ -1122,7 +1137,7 @@ function mutelisk(v: View, act: Act, i: number): Pix {
       }
     const fr: [number, number][] = [];
     for (let k = frillFrom; k < n; k++) fr.push([pts[k][0], pts[k][1] - w(k / n) / 2]);
-    if (fr.length > 1) crest(l, fr, 2);
+    if (fr.length > 1) crest(l, fr, 2, true);
   };
   /** Swelling from a whip of a tail to a deep chest a third back from the head, and a narrower neck. */
   const girth = (big: number) => (t: number) => 1.6 + (big - 1.6) * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5) - (t > 0.85 ? (t - 0.85) * 10 : 0);
@@ -1228,13 +1243,13 @@ function overlorn(v: View, i: number, seer = false): Pix {
     });
     L(p, (l) => {
       // the plated cap over its back, two stubby flaps, the team frill along its ridge
-      shell(l, 17, by - 1, 10.5, 5, { team: 0.55, bands: 2, dir: -1 });
+      shell(l, 17, by - 1, 10.5, 5, { team: 0.55, bands: 2, dir: -1, pale: true });
       limb(l, 12, by - 1, 5, by - 4 - (i % 8 > 3 ? 1 : 0), 4, 1.6, BONE, -0.05);
       crest(l, [
         [10, by - 5],
         [17, by - 6],
         [24, by - 4],
-      ], 2);
+      ], 2, true);
       if (seer) stalk(l, 20, by - 5);
     });
     return p;
@@ -1255,12 +1270,12 @@ function overlorn(v: View, i: number, seer = false): Pix {
     }
   });
   L(p, (l) => {
-    shell(l, cx, by - 1, 11, 5, { team: 0.6, bands: 2 });
+    shell(l, cx, by - 1, 11, 5, { team: 0.6, bands: 2, pale: true });
     for (const s of [-1, 1]) limb(l, cx + s * 9, by, cx + s * 16, by - 3 - (i % 8 > 3 ? 1 : 0), 4, 1.6, BONE, -0.05);
     crest(l, [
       [cx - 5, by - 5],
       [cx + 5, by - 5],
-    ], 2);
+    ], 2, true);
     if (seer) stalk(l, cx - 1, by - 5);
   });
   return p;
@@ -1344,11 +1359,11 @@ function hild(v: View, act: Act, i: number): Pix {
       limb(l, 9, hy + 20 + bob, 5, hy + 23, 3, 1.6);
       blade(l, 5, hy + 23, 3, hy + 24, 1, hy + 21, 1.1, false, true);
       // the body leaning into the prowl: a plated abdomen, a narrow waist, a deep plated chest
-      shell(l, 15.5, hy + 15, 4.6, 3.6, { team: 0.5, bands: 2, dir: -1 });
+      shell(l, 15.5, hy + 15, 4.6, 3.6, { team: 0.5, bands: 2, dir: -1, pale: true });
       limb(l, 16, hy + 14, 20, hy + 8, 6, 8);
-      shell(l, 20.5, hy + 8, 5.4, 4.8, { team: 0.48, plate: 0.2, bands: 1, dir: -1 });
+      shell(l, 20.5, hy + 8, 5.4, 4.8, { team: 0.48, plate: 0.2, bands: 1, dir: -1, pale: true });
       // the shoulder: a bone pauldron with a shard off it
-      shell(l, 19, hy + 5.5, 3.6, 2.6, { team: 0.75, plate: 0.2, bands: 1, bias: 0.06 });
+      shell(l, 19, hy + 5.5, 3.6, 2.6, { team: 0.75, plate: 0.2, bands: 1, bias: 0.06, pale: true });
       // a mantle of team membrane slung off the shoulder down her back (her shard-wings alone read as a few red ticks)
       membrane(l, 13, hy + 5, 21, hy + 4, 9, 21);
       blade(l, 18, hy + 4, 16, hy + 1, 14, hy - 1, 1.2, false, true);
@@ -1384,11 +1399,11 @@ function hild(v: View, act: Act, i: number): Pix {
       limb(l, cx + 2, hy + 21, cx + 4, foot - 2, 3, 1.6);
     }
     // (a third of the chest in team, and none of the abdomen, was 9% of her: a champion's side must read before her crown)
-    shell(l, cx, hy + 15, 4.4, 3.2, { team: 0.5, bands: 1, bias: 0.02 });
+    shell(l, cx, hy + 15, 4.4, 3.2, { team: 0.5, bands: 1, bias: 0.02, pale: true });
     limb(l, cx, hy + 14, cx, hy + 8, 6, 9);
-    shell(l, cx, hy + 8, 6.4, 4.8, { team: front ? 0.56 : 0.6, plate: 0.2, bands: 1 });
+    shell(l, cx, hy + 8, 6.4, 4.8, { team: front ? 0.56 : 0.6, plate: 0.2, bands: 1, pale: true });
     for (const s of [-1, 1]) {
-      shell(l, cx + s * 6, hy + 5.5, 3.6, 2.8, { team: 0.78, plate: 0.2, bands: 1, bias: 0.06 });
+      shell(l, cx + s * 6, hy + 5.5, 3.6, 2.8, { team: 0.78, plate: 0.2, bands: 1, bias: 0.06, pale: true });
       blade(l, cx + s * 7, hy + 4, cx + s * 9, hy + 2, cx + s * 10, hy - 1, 1.1, false, true);
     }
     membrane(l, cx - 6, hy + 5, cx + 6, hy + 5, front ? 5 : 6, 21);
@@ -1528,12 +1543,12 @@ function hand(view: View, act: Act, frame: number): Pix {
   // the cuff: the swarm's carapace grown round the torn wrist, banded in plate, the team frill on its rim
   L(p, (l) => {
     // (a cuff 3 px deep was 8% of the Hand: its side read as a trim on a pale glove; it climbs the wrist now)
-    shell(l, cx + lean * 0.3, foot - s(5), s(side ? 7 : 8.5), s(4.6), { team: 0.72, bands: 2 });
+    shell(l, cx + lean * 0.3, foot - s(5), s(side ? 7 : 8.5), s(4.6), { team: 0.72, bands: 2, pale: true });
     for (const sd of [-1, 1]) blade(l, cx + sd * s(6), foot - s(8), cx + sd * s(8), foot - s(11), cx + sd * s(10), foot - s(12), s(1.2), false, true);
     crest(l, [
       [cx - s(5), foot - s(9)],
       [cx + s(5), foot - s(9)],
-    ], 3);
+    ], 3, true);
   });
   // violet ichor welling at the torn edge and running down onto the ground
   for (let x = Math.round(cx - s(6)); x <= cx + s(6); x++) {
@@ -1651,7 +1666,8 @@ const COLD = [0x8a8098, 0xb4aac8, 0xdcd6ee, 0xf4f0ff];
 /** A tall bone-white robe under a deep frost-violet hood, a hollow face with violet pins, a ring of cold light over it. */
 export const DEFROSTER: FigureSpec = {
   halo: COLD,
-  mats: { h: FROST, r: BONEW, t: R.team, g: FROST, s: DEAD, d: HOLLOWS, e: COLD, n: ICE, q: HOLLOWS },
+  // (the team's deep steps, a step under the bone robe: its pale top step was the lightest thing in a swarm's colour)
+  mats: { h: FROST, r: BONEW, t: [R.team[0], R.team[0], R.team[1], R.team[2]], g: FROST, s: DEAD, d: HOLLOWS, e: COLD, n: ICE, q: HOLLOWS },
   head: {
     // a deep hood drawn to a point, its mouth a black hollow with two pins of light
     down: P(4, 5, '...hh...', '..hhhh..', '.hhhhhh.', 'hhqqqqhh', 'hheqqehh', '.hhqqhh.'),

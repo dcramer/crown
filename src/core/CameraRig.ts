@@ -46,11 +46,16 @@ export class CameraRig {
     this.hudPx = px;
   }
 
+  /** How many times the view was sent somewhere (jumpTo, lookAt): a watched game's director tells its own moves from others'. */
+  moves = 0;
+
   jumpTo(x: number, z: number) {
+    this.moves++;
     this.target.set(x, 0, z);
     this.cur.copy(this.target);
   }
   lookAt(x: number, z: number) {
+    this.moves++;
     this.target.set(x, 0, z);
   }
   shake(amount: number) {

@@ -39,6 +39,12 @@ export const R = {
   dark: [0x141312, 0x2a2826, 0x46424a, 0x6a6470],
 };
 export type Ramp = number[];
+/**
+ * The side's dye on a man (the Empire's): the team ramp's darker steps, its highlight left out. The full ramp lit
+ * every dyed coat brighter than the steel, linen and skin round it, and a packed army read as one mass of its
+ * colour, not men; worn as trim, the dye sits darker than what it is set on.
+ */
+export const DYE: Ramp = [R.team[0], R.team[0], R.team[1], R.team[2]];
 
 /** A part: rows of chars; '.' = empty, letters map to ramps via `mats`, digits force a ramp step. */
 export interface Part {
