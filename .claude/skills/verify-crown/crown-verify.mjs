@@ -1677,6 +1677,41 @@ const JOURNEYS = {
     await j.step('B: a worker called out, its build card open', { ...out, build });
     j.expect(out.outside === 1 && out.sel.length === 1 && out.sel[0] === 'worker', `B called one worker out and selected it (${JSON.stringify(out)})`);
     j.expect(build.some((t) => /^Build House/.test(t)), `the build card is open with the House (${build})`);
+    // placing a House (no Shift): the card goes back to the worker's own; with Shift held it stays on the build card
+    const spot = (n) => page.evaluate((n) => {
+      const g = window.game, w = g.selection[0], f = g.players[g.localTeam].faction;
+      const ok = [];
+      for (let r = 4; r < 14 && ok.length < n; r++)
+        for (let dz = -r; dz <= r && ok.length < n; dz += 3)
+          for (let dx = -r; dx <= r && ok.length < n; dx += 3) {
+            const tx = Math.floor(w.pos.x / 2) + dx, tz = Math.floor(w.pos.z / 2) + dz;
+            if (ok.some((o) => Math.abs(o.tx - tx) < 4 && Math.abs(o.tz - tz) < 4)) continue;
+            if (g.canPlace(g.localTeam, 'farm', tx, tz, w) && g.canPlace(g.localTeam, 'farm', tx - 1, tz - 1, w) && g.canPlace(g.localTeam, 'farm', tx + 1, tz + 1, w) && g.fog.isExplored(tx * 2 + 1, tz * 2 + 1)) ok.push({ tx, tz });
+          }
+      g.rig.jumpTo(w.pos.x, w.pos.z);
+      return { f, ok };
+    }, n);
+    const place = async (t, shift) => {
+      await frames(page, 6);
+      const pt = await page.evaluate(({ tx, tz }) => { const s = window.input.toScreen({ x: (tx + 1) * 2, y: 0, z: (tz + 1) * 2 }); return { x: Math.round(s.x), y: Math.round(s.y) }; }, t);
+      await page.mouse.move(pt.x, pt.y);
+      await frames(page, 6);
+      if (shift) await page.keyboard.down('Shift');
+      await page.mouse.click(pt.x, pt.y);
+      if (shift) await page.keyboard.up('Shift');
+      await frames(page, 10);
+      return page.evaluate(() => ({ card: [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd), mode: window.input.mode?.kind ?? null, sites: window.game.players[window.game.localTeam].buildings.filter((b) => b.key === 'farm').length + window.game.players[window.game.localTeam].units.filter((u) => u.order.type === 'build' || u.orderQueue.some((o) => o.type === 'build')).length }));
+    };
+    const spots = await spot(3);
+    j.expect(spots.ok.length >= 3, `three open spots near the worker (${spots.ok.length})`);
+    // (Shift first: once at its site the worker goes inside to build, and out of the selection)
+    await page.locator('.card .cmd[data-cmd="Build House"]').click();
+    const queued = await place(spots.ok[0], true);
+    await j.step('a House Shift-placed: the card', queued);
+    j.expect(queued.card.includes('Build House') && queued.mode === 'build', `with Shift held, the build card and the placement stay (${queued.card}, ${queued.mode})`);
+    const placed = await place(spots.ok[1], false);
+    await j.step('a second House placed without Shift: the card', placed);
+    j.expect(placed.mode === null && placed.card.includes('Build Basic Structure') && placed.card.includes('Move') && !placed.card.includes('Build House'), `after placing, the card is the worker's own (${placed.card})`);
   },
   async 'notice-stack'(j) {
     // at most three notices over the field, no holes as they run out, and the docked tip off the field's middle
@@ -1723,6 +1758,79 @@ const JOURNEYS = {
     else {
       j.expect(t.tip.right < t.vw / 3 && t.tip.top > t.vh / 2, `the tip sits in the bottom left (${JSON.stringify(t.tip)})`);
     }
+  },
+  async starfell(j) {
+    // a Priestess channelling Starfell stands on an idle order: her status line says she is channelling, not Idle
+    const { page } = j;
+    await page.goto(`${j.url}/?play=1&f=wild&e=crown&d=normal`, { waitUntil: 'commit' });
+    await page.waitForFunction(() => window.game && window.game.time > 1, null, { timeout: 90_000 });
+    await page.mouse.move(800, 400);
+    // scaffolding: a Priestess with her aether, by the seat
+    const { ids } = await stage(page, [['priestess', 0, 0]]);
+    await page.evaluate((id) => { window.game.entityById(id).mana = 200; }, ids[0]);
+    const pt = await clearPointOf(page, ids);
+    j.expect(!!pt, 'the Priestess can be clicked');
+    await page.mouse.click(pt.x, pt.y);
+    await frames(page, 10);
+    const before = await page.evaluate(() => document.querySelector('.sel-side .doing')?.textContent ?? '');
+    await j.step('the Priestess selected', { doing: before });
+    await page.locator('.card .cmd[data-cmd="Starfell"]').click();
+    await frames(page, 4);
+    await page.mouse.click(pt.x + 40, pt.y + 60);
+    await frames(page, 10);
+    const states = [];
+    for (let i = 0; i < 4; i++) {
+      states.push(await page.evaluate((id) => {
+        const g = window.game, u = g.entityById(id);
+        return { t: +g.time.toFixed(1), order: u.order.type, falling: g.elms.falling(u), doing: document.querySelector('.sel-side .doing')?.textContent ?? '' };
+      }, ids[0]));
+      await page.waitForTimeout(1200);
+    }
+    await j.step('Starfell called: her status line while the stars fall', { states });
+    j.expect(states.some((s) => s.falling && s.order === 'idle'), `she channels on an idle order (${JSON.stringify(states)})`);
+    j.expect(states.filter((s) => s.falling).every((s) => /Channelling Starfell/.test(s.doing)), `while channelling her status says so, not Idle (${states.map((s) => s.doing)})`);
+  },
+  async 'watch-director'(j) {
+    // watching, the camera goes to a fight on its own; once the viewer moves the view, it stays where they put it
+    const { page } = j;
+    await JOURNEYS.title(j);
+    await page.click('.fe-more [data-m=watch]');
+    await page.waitForFunction(() => window.game && window.game.time > 1, null, { timeout: 90_000 });
+    await page.mouse.move(960, 400);
+    // scaffolding: two squads at each other far from the view (the map's quarter across from the camera)
+    const fight = (far) => page.evaluate((far) => {
+      const g = window.game, f = g.rig.focus;
+      const x = far ? (f.x < 256 ? 400 : 110) : f.x + (f.x < 256 ? 140 : -140), z = f.z < 256 ? 380 : 130;
+      for (let i = 0; i < 12; i++) {
+        g.spawnUnit('melee', 0, g.players[0].faction, x - 3 + (i % 4) * 1.2, z + Math.floor(i / 4) * 1.2);
+        g.spawnUnit('melee', 1, g.players[1].faction, x + 3 + (i % 4) * 1.2, z + Math.floor(i / 4) * 1.2);
+      }
+      return { x, z };
+    }, far);
+    const near = (c, at, r) => Math.hypot(c.tx - at.x, c.tz - at.z) < r;
+    const at = await fight(true);
+    const c0 = await cam(page);
+    await j.step('a fight staged far from the view (scaffolding)', { at, cam: c0 });
+    let c1 = c0;
+    for (let i = 0; i < 30 && !near(c1, at, 30); i++) {
+      await page.waitForTimeout(500);
+      c1 = await cam(page);
+    }
+    await j.step('the camera went to the fight', { at, cam: c1 });
+    j.expect(!near(c0, at, 60), `the fight began well off the view (${JSON.stringify(c0)})`);
+    j.expect(near(c1, at, 30), `the camera went to the fight by itself (${JSON.stringify(c1)} for ${JSON.stringify(at)})`);
+    // the viewer drags the view away; a second fight elsewhere doesn't take it back
+    await page.mouse.move(900, 400);
+    await page.mouse.down();
+    await page.mouse.move(500, 300, { steps: 8 });
+    await page.mouse.up();
+    await frames(page, 6);
+    const held = await cam(page);
+    const at2 = await fight(false);
+    await page.waitForTimeout(7000);
+    const c2 = await cam(page);
+    await j.step('the viewer moved it: a second fight does not pull it back', { held, at2, cam: c2 });
+    j.expect(Math.hypot(c2.tx - held.tx, c2.tz - held.tz) < 4, `the camera stays where the viewer put it (${JSON.stringify(held)} → ${JSON.stringify(c2)})`);
   },
   async 'selection-grid'(j) {
     // SC2's wireframes: a box-selected mix, its chips by kind, Tab moves the card on, Ctrl, Shift and
@@ -2198,12 +2306,22 @@ const JOURNEYS = {
     await page.mouse.move(w / 2, h / 3);
     await page.waitForTimeout(1200);
     const open = () => page.evaluate(() => !!window.game.hud.warTable?.open);
-    const wheelOut = async () => {
-      for (let i = 0; i < 12 && !(await open()); i++) {
-        await page.mouse.wheel(0, 120);
-        await page.waitForTimeout(150);
-      }
-    };
+    // the steps run in the page, 150 ms apart: driven one round trip at a time, a loaded box spaced them over a
+    // second apart, so the game took 1x as the zoom the player rested at (CameraRig.restView) and the checks failed
+    const wheelOut = () =>
+      page.evaluate(
+        ([x, y]) =>
+          new Promise((done) => {
+            let i = 0;
+            const step = () => {
+              if (window.game.hud.warTable?.open || i++ >= 12) return done();
+              document.elementFromPoint(x, y)?.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+              setTimeout(step, 150);
+            };
+            step();
+          }),
+        [w / 2, h / 3],
+      );
     const at = await cam(page);
     j.expect(at.scale === zoom0, `the battle opens at its default zoom (${at.scale}, want ${zoom0} at ${w}x${h})`);
     // the minimap: home bright, a block far from home (unexplored) near black, as the field shows it

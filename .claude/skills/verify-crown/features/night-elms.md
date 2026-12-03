@@ -7,7 +7,8 @@ The Night Elms (`f=wild`), a Warcraft III night-elf homage (docs/factions/thornw
 - `elms-names`: the HUD shows their names (Tree of Strife, Train Whisp).
 - `elms-uproot`: Uproot, the walker, Root at a picked spot.
 - `elms-detonate`: a Whisp's Detonate.
-- `elms-starfell`, `elms-shademeld`, `elms-moonwell`: no journey; rules tests (`tests/elms.test.ts`) and the determinism check's "Night Elms ambush at night" cover them.
+- `elms-starfell`: the Priestess channels on an idle order for Starfell's whole length; her status line says "Channelling Starfell", not Idle. `node $V drive "$RUN" starfell` stages her by the seat, clicks her, casts by the card, and reads the line while the stars fall. The rules (`tests/elms.test.ts`) and the determinism check's "Night Elms ambush at night" cover the spell itself.
+- `elms-shademeld`, `elms-moonwell`: no journey; rules tests (`tests/elms.test.ts`) and the determinism check's "Night Elms ambush at night" cover them.
 
 ## How to get to it (user POV)
 
