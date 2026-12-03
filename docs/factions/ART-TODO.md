@@ -4,9 +4,6 @@ The user's order (2026-12-02): every people's mechanics and units first, with pl
 
 ## The Rimeswarm (`rime`)
 
-Drawn new for the swarm (2026-12-01, before the order changed; reviewed only by eye at the default zoom):
-- the Overlorn (`scout`), the Rimeling (`melee`), the Hydrolisk (`ranged`): `src/pixel/rimeUnits.ts`.
-
 Drawn in the art pass (2026-12-02), to ART-BIBLE §1 with `src/pixel/rimeKit.ts`; captures in [docs/art/production/rimeswarm/buildings/](../art/production/rimeswarm/buildings/):
 - every building, grown rather than built (`src/pixel/hero/rime.ts`): the Hatchmaw, Lairmaw and Hivemaw (a wide flat ring of plated lobes round a violet throat; a back lobe and second ring of horns; then a spire of horns and a second, smaller maw), the Spawning Floe, Hydrolisk Den, Devolution Chamber, Lurcher Den, Defroster Mound, Mute Spire, Maw Pit, Shrunken Colony, the Frost Pit (full, thin and spent), the Ice Wall (every link) and the Rime Tumour (its own 1-tile growth). The Rimebound Cairn is gone;
 - their stages: a swarm site (a crust patch with an egg mass and chitin nubs) and the half-grown frame (the mass cut off on raw sinew and ice shards);
@@ -21,17 +18,26 @@ Still wanting, from those:
 - a dead swarm building leaves the shared rubble (stones and planks), not a flesh husk;
 - the light map has no colour, so a Maw's throat lights nothing at night: the swarm reads by its own glow only.
 
-Stand-ins:
-- **Drain** (`worker`): the Pale Hand figure. Wants something hatched rather than a robed person.
-- **Lurcher** (`cavalry`): the Barrow Hound pair. Wants a long low burrower, and a look while burrowed (today a burrowed unit only fades, as hidden units do).
-- **Brineling** (`sapper`): the Cold Seed carrier. Wants a round rolling brine-ball.
-- **Defroster** (`caster`), **Mutelisk** (`air`): the Whitesinger and the Rime Wraith.
-- **Glacialisk** (`wearer`): the Wearer, an Unfired in a dead troll. It is a **hatched beast** now (2026-12-02): wants a hulk with plated tusks and the swarm's carapace, nobody inside.
-- **Oversneer**: the Overlorn, unchanged. Wants a mark that it detects.
-- **Hild, Queen of Shards** (`hild`): Hild Who Gave the Sun, the Rimebound's robed champion. Wants a queen of the swarm: carapace and shards of ice, a crown of icicles, a low prowling stance.
-- **Cold Maw** (`siege`): the Rimebound's crawling mouth, which something wore. It is a **hatched beast** now (2026-12-02): wants a crawling jaw with the swarm's carapace, nobody wearing it, and a bite that reads against walls.
-- **The Overmaw's Hand** (`hand`): the Mouth's Hand. Wants the Overmaw's: a pale hand on a torn wrist with carapace at the cuff, closing into a fist to take; and the sky splitting over the Colony it comes down on (the announce reveal only, today).
-- **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Still wanted: the ice motes along spines and glaive come from the sim (`Swarm.ts`) and stay blue-white; spines read as dark slabs at night beyond their glinting tips; the rift is a rent standing in the world rather than in the sky; a burrowed unit's own look (above).
+Every unit drawn in the art pass (2026-12-02), hatched beasts all, in `src/pixel/rimeUnits.ts` with the kit: three drawn views (the side mirrored), walk, attack and die (a flash, a slump, then broken in a pool of ichor; flyers crash), captures in [docs/art/production/rimeswarm/units/](../art/production/rimeswarm/units/) (contact sheets per unit, the proportions line-up, battles on the Vale, the Winterfold and at night):
+- **Drain** (`worker`): a plated dome on short legs, head under its lip, two ice sickles chipping; a sitting pose for the Frost Pit;
+- **Rimeling** (`melee`), redrawn: lean and low, spines swept back, scythes forward. Drawn singly (a hatch of two is two units);
+- **Hydrolisk** (`ranged`), redrawn: an upright S of belly scutes under a bone cowl rimmed in team colour, scythe arms, a glowing spit;
+- **Brineling** (`sapper`): a rolling ball of lit brine banded in plate; its death is the burst, a ragged violet splash then a stain;
+- **Lurcher** (`cavalry`): a long low burrower with raked spines; dug in, a crust mound whose spines thrust up to strike;
+- **Defroster** (`caster`): robed in bone-white under a frost-violet hood, a cold halo, the hollow face;
+- **Mutelisk** (`air`): an undulating eel on sinew wings;
+- **Glacialisk** (`wearer`): a plated hulk on pillar legs with knees, a dark head slung low, great bone tusks that dip and sweep up;
+- **Cold Maw** (`siege`): a crawling jaw, a plated brow over a gullet lit violet deep in the throat and ringed in ice fangs; it gapes and snaps;
+- **Overlorn / Oversneer** (`scout`), redrawn: a chitin sac veined in sinew under a plated cap; as the Oversneer an eye-stalk rises out of it (the mark that it detects);
+- **Hild, Queen of Shards** (`hild`): digitigrade and prowling, a plated chest, shards of ice fanned back with team membranes, a crown of icicles her tallest point, a blade arm;
+- **The Overmaw's Hand** (`hand`): a pale hand on a carapace cuff with team frill and blades, weeping violet ichor; it closes into a fist to take;
+- **burrowed:** every burrower sinks in two frames to a breathing crust mound with a team frill and a glow pin, and rises back out (`setForm` on the unit model, from `Looks.ts`; view only).
+
+Still wanting, from those:
+- Hild and the Mutelisk are thin at 1×; Hild's portrait is her map sprite (no doll to draw a bust from).
+
+Effects and icons:
+- **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Still wanted: the ice motes along spines and glaive come from the sim (`Swarm.ts`) and stay blue-white; spines read as dark slabs at night beyond their glinting tips; the rift is a rent standing in the world rather than in the sky.
 - **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` redrawn in the swarm's violet and rime (2026-12-02, `docs/art/production/rimeswarm/fx/icons.png`): grubs on a Maw's lit lip, grubs flung up out of the throat, a split rime cocoon, a plated back going under the crust, a pale growth with a violet pore, a Rimeling unravelling into violet threads.
 
 ## The Empire of Ages (`crown`)
