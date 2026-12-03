@@ -95,9 +95,9 @@ Each people's own placements, set in its `FACTION_UNITS` overrides:
   on their knights; their Wardstone answers it.
 - **Tuskborn:** the shared roster (their asymmetry pass may make the Marauder Light). Cheap Mail bodies and Plate Tusk Riders: archers carve the line
   and casters burn the riders.
-- **Thornwild:** the **Elk Rider is Mail** (quick, not heavy), so their army has no plate until
-  the Warden and the **Stoneroot (Plate / Siege)**, a hardy beast that shrugs off arrows. Archers
-  are their hard counter; their Briar Ward strikes with **Blade**.
+- **Night Elms:** the **Hauntress is Mail** (quick, not heavy), so their army has no plate until
+  the Warden and the **Mountain Gaunt (Plate / Siege)**, a hardy beast that shrugs off arrows. Archers
+  are their hard counter; their Ancient Prosecutor strikes with **Blade**.
 - **Wellwrought:** a plate army. **Pier Guard Plate / Blade**,
   **Spout Light / Ley**, **Strider Mail / Pierce**, **Ley Lance Light / Siege**, **Undrunk Light / Ley**,
   **Cistern Golem Plate / Siege**, **Ashlar Mail / Ley**, Spillgate Ley. Casters are the hard counter and swarms of

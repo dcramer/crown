@@ -24,7 +24,7 @@ file.
 | `gold` | Gold | **Keep** | **gold** | Comes from mine works, hall tax and village tribute. Lore: the leftover of the world's firing-heat, cooked out of the rock; veins never die, only run thin. |
 | `oil` (the `Cost.oil` field, `Player.oil`) | Aether (HUD), but "oil" in `costString()` | **Keep "aether"; rename the leaks** | **aether** | Raw magic, the world's leftover firing-heat. `costString()` in `src/core/defs.ts` still prints `"N oil"`; it should print `"N aether"`. Never show "oil" to a player. |
 | `lumber` | Lumber (manual, worker command, `costString`) | **Rename (retire)** | *(nothing)* | Lumber is retired. Remove it from the manual ("chop trees"), the worker's "Harvest Lumber / Mine Gold" button and `costString`. |
-| `food` (`foodUsed` / `foodCap`) | Supply (HUD tooltip), food (notifications, manual, Thornwild "Plant more" notice) | **Rename to one word** | **supply** | Farms and sworn villages add supply; each soldier uses one. "Not enough food" → "Not enough supply". |
+| `food` (`foodUsed` / `foodCap`) | Supply (HUD tooltip), food (notifications, manual, the Night Elms' "Grow more" notice) | **Rename to one word** | **supply** | Farms and sworn villages add supply; each soldier uses one. "Not enough food" → "Not enough supply". |
 | `mana` (caster pool) | Mana (info panel, spell tooltips, "Not enough mana") | **Rename** | **aether** | A caster's store is the same substance as the treasury's. Info panel: "Aether 120 / 255". Spell cost: "(100 aether)". The failure reason becomes **"Too drained"** so it can't be mistaken for the treasury's "Not enough aether". Lore: a caster who runs out is *drained*. |
 
 ## 2. The map and its sites
@@ -34,15 +34,15 @@ file.
 | *(map)* | The Sundered Vale | **Keep** | **the Sundered Vale**, or **the Vale** | Capitalise "Vale" whenever it means this place ("the whole Vale is revealed"). |
 | *(river)* | — | **Lore** | **the Sunder** | The river in the Vale's crack. Usable in campaign text and future notifications ("Enemy crossing the Sunder"). |
 | `goldmine` | Gold Vein | **Keep** | **gold vein** | Its tooltip ("Workers carry gold from here to your hall") is stale. Use: "A gold vein. Build Mine Works on it." |
-| `mineworks` | Mine Works / Gold Pit (Tuskborn) / Rootdelve (Thornwild) | **Keep** | **mine works** (plural form, like "ironworks") / **gold pit** / **rootdelve** | Staffed by workers. A worked-out vein "runs thin". |
+| `mineworks` | Mine Works / Gold Pit (Tuskborn) / Entangled Vein (Night Elms) | **Keep** | **mine works** (plural form, like "ironworks") / **gold pit** / **Entangled Vein** | Staffed by workers (Whisps, for the Night Elms). A worked-out vein "runs thin". |
 | `leystone` | Ley Stones | **Keep** | **ley stones** | Wellwright standing stones where aether pools. Build a well on them. |
-| `leywell` | Ley Well / Spirit Stones (Tuskborn) / Moonwell (Thornwild) | **Keep Ley Well and Moonwell; rename Spirit Stones** | **Ley Well** / **Spirit Well** / **Moonwell** | "Spirit Stones" sits on top of "Ley Stones" and reads as the same thing. "Spirit Well" keeps the Tuskborn flavour (their dead are warmed by it) and says what it is. |
+| `leywell` | Ley Well / Spirit Stones (Tuskborn) / Wellspring (Night Elms) | **Keep Ley Well and Wellspring; rename Spirit Stones** | **Ley Well** / **Spirit Well** / **Wellspring** | "Spirit Stones" sits on top of "Ley Stones" and reads as the same thing. "Spirit Well" keeps the Tuskborn flavour (their dead are warmed by it) and says what it is. The Night Elms' ley well was the Moonwell until the Moonwell became their farm. |
 | *(ley lines)* | — | **Lore** | **the ley** | The cracks aether rises through. "Ley" is always lower case except at the start of a sentence. |
 | `village` | Village | **Keep** | **village** | A village **swears fealty** when claimed and **pays tribute**. When it changes hands, it now **pays the enemy**. |
 | `wagon` | Tribute Wagon / Tribute Cart | **Keep** | **tribute wagon** / **tribute cart** | |
 | `bridge` | Bridge | **Keep** | **bridge** | Bridges **burn** and are **rebuilt**. Lore: timber decks on Wellwright piers that never burn. |
 | `crate` | Treasure Chest (every people) | **Rename** | **Strongbox** | A cache left in the wilds by dead lairbreakers or lost tribute. "Treasure chest" is a toy word; "strongbox" sounds like someone died guarding it. |
-| `grove` | Grove (Thornwild) | **Keep** | **grove** | Planted beside a vein or ley stones, anyone's. Pays a little, needs no crew, can't be captured. |
+| `farm` (Night Elms) | Moonwell | **Keep** | **Moonwell** | The Night Elms' farm: feeds six, and its pool tops up the wounds and aether of their own nearby; it fills twice as fast at night. Never "moon well". |
 | `thicket` | Thicket | **Keep** | **thicket** | A druid's wall of thorns, gone in half a minute. |
 | `relic` | Relic | **Keep** | **relic** | An object steeped in a lair's pooled aether. Claiming one is "claiming a relic". |
 | `lair` | Monster Lair | **Keep** | **monster lair** / **lair** | A pool gone sour, with a brood around it. Razing one "breaks" it. |
@@ -53,7 +53,8 @@ file.
 | Game thing | Shown today | Status | Use | Notes |
 |---|---|---|---|---|
 | Ley storm (`Game.storm`) | "A ley storm gathers…", "The ley storm breaks", "The storm passes"; clock tag "Storm" | **Keep, complete the text** | **ley storm**: it **gathers**, **breaks**, **passes** | The notices say wells pay double and spells cost half, but not that **towers shoot wild** (tower cooldown ×1.6 in `Building.ts`). Add it. See STYLE rewrites. |
-| Night (`Game.phase`) | "Night falls: sight is short until dawn", "Dawn breaks"; clock tags Dusk / Night / Dawn | **Keep** | **day**, **dusk**, **night**, **dawn** | Sight falls to 60% at full night; buildings keep theirs. |
+| Night (`Game.phase`) | "Night falls: sight is short until dawn", "Dawn breaks"; clock tags Dusk / Night / Dawn | **Keep** | **day**, **dusk**, **night**, **dawn** | Sight falls to 60% at full night; buildings keep theirs, and so do the Night Elms. |
+| Starfell (`Elms.ts`) | "The sky darkens: stars are about to fall" (foes); "Starfell: the Priestess calls down the stars" (her side); "Starfell is broken" | **Keep** | **the sky darkens**; Starfell **falls** and is **broken** | The sky darkens two seconds before the first star, for every side, so a foe can see it coming. |
 | Hill troll (`troll`) | Hill Troll | **Keep** | **hill troll** | Stoneborn, Bronze rank. **They don't mend**: "heals nothing" is canon. |
 | Warg (`warg`) | Warg | **Keep** | **warg** | A quickened wolf, Iron rank. Runs with trolls. |
 | Monster pack guarding a site | — | **Lore** | **guards** / **the brood** | "A guarded village can't swear fealty." |
@@ -69,14 +70,14 @@ future veterancy, hero or upgrade system, and for tooltips that want flavour.
 | Term | Meaning | Where to use |
 |---|---|---|
 | **aether** | Raw magic; the world's leftover firing-heat. | Resource, caster pool, flavour. |
-| **essence** | A stone of set aether with an aspect (Lion, Frost, Tusk…). Swallowed, cut in or planted to awaken. | Hero backstories, relic text, a future essence pickup. Peoples' own words: Lionguard *grace*, Tuskborn *tooth*, Thornwild *seed*. |
+| **essence** | A stone of set aether with an aspect (Lion, Frost, Tusk…). Swallowed, cut in or planted to awaken. | Hero backstories, relic text, a future essence pickup. Peoples' own words: Lionguard *grace*, Tuskborn *tooth*, Night Elms *seed*. |
 | **awaken / awakened** | Take an essence and become able to hold and spend aether. | Lore, unit descriptions ("an awakened knight"). |
 | **unlit** | Not awakened. Most people. | Lore and descriptions of levy troops. |
 | **drained** | A caster with no aether left. | The "can't cast" reason: "Too drained". |
 | **burn** | To draw and spend aether; how bearers grow in rank. | Lore, and a future veterancy system ("burned enough to rank up"). |
 | **Iron, Bronze, Silver, Gold, Diamond** | The five ranks, lowest to highest. Used for people *and* monsters. | A future veterancy system (a unit that survives enough fights goes Iron → Bronze), monster tooltips ("Bronze-rank"), hero titles. Never "level", never "tier". |
 | **twice-woken**, **thrice-woken** | Bearers of two or three essences. | Hero lore only. |
-| **learned / given / grown magic** | Lionguard magi / god-given (paladins, hexers' rites) / Thornwild druids. | Manual and descriptions. |
+| **learned / given / grown magic** | Lionguard magi / god-given (paladins, hexers' rites) / Night Elm druids. | Manual and descriptions. |
 | **quicken** | What sour aether does to beasts and stone: makes monsters. | Monster descriptions. |
 | **wed / wedding** | Two essences in one bearer setting a third aspect by themselves (Lion and Oath wed into Throne). | Hero lore, future champion upgrades. |
 | **heartstone** | The knot of set aether a dead monster leaves where its heart was; proof of a kill, burned for rank. | Bounty notices ("A heartstone: 60 gold"), monster tooltips. |
@@ -89,11 +90,32 @@ future veterancy, hero or upgrade system, and for tooltips that want flavour.
 | **bounty**, **shares** | Free Companies: gold paid per kill; their rank by kills (Iron, Bronze, Silver). | Free Companies tooltips. |
 
 Each people's names for the ranks are in their own file (Tuskborn: pale, blooded, redhand,
-bloodsworn, old tusk, drumheart; Thornwild: unrooted, sapling, greenwood, oakheart, old growth,
+bloodsworn, old tusk, drumheart; Night Elms: unrooted, sapling, greenwood, oakheart, old growth,
 heartwood; Wellwrought: rubble, coursed, dressed, keyed, capstone, crowned; Rimebound: warm,
 frosted, rimed, hollowed, sunless, the Mouth's own; Free Companies: day-hire, half-share, full
 share, double share, captain's share, the whole ledger). Use the common names in UI and the
 people's own in their voice lines.
+
+## 4b. The Night Elms' words
+
+**Keep** terms: in the game's buttons, tooltips and notices.
+
+| Term | Means |
+|---|---|
+| **Whisp** | Their worker: a light of the Gloaming. Always "Whisp", with the h; never "wisp". |
+| **resting in a tree** | A Whisp parked at a tree draws a little aether from it without felling it. Not "harvesting", not "chopping". |
+| **Detonate** | A Whisp spends itself: foe casters within two tiles lose their aether, and summoned things nearby go home. |
+| **the Ancients** | Their buildings: the Tree of Strife (then of Aches, then of Grudges), the Ancient of Wars, of Lure and of Wynd, and the Ancient Prosecutor. Capitalised as names. |
+| **Uproot**, **Root** | An ancient pulls up its roots and walks as an **Uprooted Ancient**; it roots again anywhere in five seconds, and its work picks up where it stopped. Not "pack" and "unpack" (that's the Free Companies). |
+| **Eat a Tree** | A Mountain Gaunt or an Uprooted Ancient eats a tree beside it and mends. The tree is gone for good. |
+| **Moonwell** | Their farm and its pool (§2). |
+| **Wellspring** | Their ley well. |
+| **Entangled Vein** | Their mine works. |
+| **Shademeld** | At night, a Night Elm who has stood still for a moment and a half is hidden anywhere until it moves or strikes. One word, capital S. |
+| **the woods** | Night Elms in a wood are hidden at any hour (forest walking). |
+| **Starfell** | The Priestess of the Gloam's call: stars fall on every foe within seven tiles of her. She can't move while it falls, and enough harm breaks it. |
+| **the Priestess of the Gloam** | Their ultimate champion, on a pale great-cat. "The Priestess" on second mention. |
+| **the Gloam** | Lore: their word for the night, holy to the Gloaming Hart. Not a UI word. |
 
 ## 4a. Armour and damage (the counter web)
 
@@ -118,7 +140,7 @@ mechanic's name unless a building or spell is already named for them.
 | **Kesk, the Lender** | God of death and debts; patron of hexers. | Kesk's Loan (necromancy: the Borrowed Dead), Kesk's Flies. |
 | **Orm, the Tally** | God of coin, mines and contracts. His priests are **tallymen**. | Gold, tribute. |
 | **Thurl, the Warden of the Sky** | Storm god who fights the Cold. | Ley storms. |
-| **The Gloaming Hart** | The Thornwild's not-a-god of dusk and dawn. | Twilight bonus, Standing Stones. |
+| **The Gloaming Hart** | The Night Elms' not-a-god of the Gloam, the long dark. | The Priestess of the Gloam, Starfell, Moonwells, Standing Stones. |
 | **The Kilnwrights** | The world's makers, long gone. | Menu and campaign text only. Keep them offstage. |
 | **The Wellwrights** | The vanished people who raised the ley stones and caused the Sundering. | Ruins, ley stones, bridge piers. |
 | **The Cold**, **the Unfired**, **Mouths** | What's outside the world; what lives there; the great ones. | Ley storm flavour; a future outer-threat event or campaign. |
@@ -129,15 +151,15 @@ mechanic's name unless a building or spell is already named for them.
 |---|---|---|
 | **the Lionguard** (`crown`) | **Keep** | The people and army of the kingdom of **Wendmere**. Adjective: Lionguard ("a Lionguard knight"). |
 | **the Tuskborn** (`horn`) | **Keep** | The tusked clans of **the Gnash**. Singular "a Tuskborn". Never "orc". |
-| **the Thornwild** (`wild`) | **Keep** | The forest covenant of **the Hush**. Never "elf". |
+| **the Night Elms** (`wild`) | **Rename** (was the Thornwild) | The forest covenant of **the Hush**, the old wood that walks after dark. Singular "a Night Elm"; adjective "Night Elm" ("a Night Elm archer"). Never "elf", never "night elves". |
 | **the Wellwrought** (`well`) | **Planned** | The Wellwrights' constructs (**wrought**) and the few Wellwrights who refused to drink the Crown (**the Undrunk**). Never "golems" as a people; the Cistern Golem is one machine. |
 | **the Rimebound** (`rime`) | **Planned** | The clans of **the White Stair**, above the Gnash's Cold Stair, who gave their warmth to a Mouth. Never "undead" or "ice elves". |
 | **the Free Companies** (`coin`) | **Planned** | Lairbreaker companies under Orm's charter. Singular "a company"; a soldier is "a companyman" or "a sellsword". |
 | The player (Wellwrought / Rimebound / Free Companies) | **Planned** | **Keeper** / **the Speaker** / **Paymaster** ("boss"). |
 | The player (Lionguard) | **Lore** | **Marshal**, addressed as "my lord". |
 | The player (Tuskborn) | **Lore** | **Warlord**, addressed as "warlord" or "chief". |
-| The player (Thornwild) | **Lore** | **Warden**, as the game's voice lines have it ("Yes, Warden?"). Not the same as the Green Warden, the hero. |
-| Heroes | **Lore** | **the Green Warden** (Thornwild, in game), **the Lion Knight** (Lionguard, planned), **the Old Tusk** (Tuskborn; proposed). The Green Warden's UNIT_DESC opens with "Hero.": fine as a class label there, but prefer "champion" in running text. Call the class "champion" in UI text, not "hero". |
+| The player (Night Elms) | **Lore** | **Warden**, as the game's voice lines have it ("Yes, Warden?"). Not the same as the Green Warden, the hero. |
+| Heroes | **Lore** | **the Green Warden** and **the Priestess of the Gloam** (Night Elms, in game), **the Lion Knight** (Lionguard, planned), **the Old Tusk** (Tuskborn; proposed). The Green Warden's UNIT_DESC opens with "Hero.": fine as a class label there, but prefer "champion" in running text. Call the class "champion" in UI text, not "hero". |
 | **lairbreaker** | **Lore** | Sellswords who clear lairs. Future neutral units. |
 | **villagers**, **sworn villages** | **Lore** | Vale folk who pay whoever protects them. |
 
@@ -171,8 +193,8 @@ These hold for **labels and mechanics text** (buttons, stats, tooltips' first se
 | lumber, wood (as a resource), chop | *(nothing)* | Retired. |
 | food | supply | One word for one thing. |
 | mana | aether; "drained" when empty | One substance. |
-| mage, wizard | magus / magi (Lionguard), hexer (Tuskborn), druid (Thornwild) | Each people names its own casters. |
-| orc, goblin, elf, fairy | Tuskborn, Thornwild, fey | Ours, not stock. |
+| mage, wizard | magus / magi (Lionguard), hexer (Tuskborn), druid (Night Elms) | Each people names its own casters. |
+| orc, goblin, elf, fairy, wisp | Tuskborn, Night Elms, fey, Whisp | Ours, not stock. |
 | level, level up, XP, tier (of a unit) | rank, Iron/Bronze/…, "ranks up" | The world's ladder. ("Tier" is fine for buildings and in design docs.) |
 | hero | champion (or the hero's title) | Fits the voice. |
 | spawn, mob, aggro, DPS, HP | appear/arrive, monster/brood, attack, damage, health | Developer words. |

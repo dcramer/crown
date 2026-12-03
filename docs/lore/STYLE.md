@@ -59,7 +59,7 @@ clicks, while the troll is still coming.
   arriving. **Attacked** is an alarm and may use "!". **lowFood** and **built** are status.
 - **No two lines in a set should start with the same word.**
 - **No audio.** Recorded voices were dropped (2026-11-30): units answer with wordless calls (a
-  bugle and bell for the Lionguard, grunts and drums for the Tuskborn, pipes for the Thornwild),
+  bugle and bell for the Lionguard, grunts and drums for the Tuskborn, pipes for the Night Elms),
   and the `VOICE` table is gone from the code. These rules apply to any line a character *says in
   text*: tutorial cards, campaign dialogue, a future subtitle or bark.
 
@@ -103,11 +103,11 @@ clicks, while the troll is still coming.
 
 ## 4. The peoples' voices
 
-| | Lionguard | Tuskborn | Thornwild |
+| | Lionguard | Tuskborn | Night Elms |
 |---|---|---|---|
 | **Register** | Formal, loyal, clipped. Weary competence. | Blunt, short, whole sentences. Menace in what's left unsaid. | Soft, unhurried, too calm. Speaks as "we". |
 | **Addresses the player as** | "my lord" (the Marshal) | "warlord", "chief" | "Warden" |
-| **Swears by** | the Sun, the Crown, Saint Wenna | the Mother, blood, the drum | root and branch, the season |
+| **Swears by** | the Sun, the Crown, Saint Wenna | the Mother, blood, the drum | root and branch, the season, the dark |
 | **Humour** | Polite complaint. "Another bridge, my lord?" | Literal statements. "The goats have opinions." | Unsettling patience. "It will be remembered." |
 | **Never** | Grovelling, modern slang. | **Broken English.** No "What you want?", no "Need more pens". | Elvish lilt, "thee/thou", anything twee. |
 
@@ -129,7 +129,7 @@ done." (both already in the game) are the model: blunt, complete and a little om
   prose but "4 supply" on a stat). Thousands get a comma: "2,000 gold".
 - **Capitals:** proper names of units, buildings, spells and research are Title Case ("Mine
   Works", "Sun's Mercy"). Generic references are lower case ("your mine works", "a ley well",
-  "aether"). Always capitalise the Vale, the Lionguard, the Tuskborn, the Thornwild.
+  "aether"). Always capitalise the Vale, the Lionguard, the Tuskborn, the Night Elms.
 - **Resources** are always lower case in running text: gold, aether, supply.
 - **Time:** "for three minutes", "in a minute", "until dawn". Seconds as digits ("30 seconds").
 
@@ -250,7 +250,7 @@ text and why. Notifications stay in the neutral narrator voice.
 **19. Tagline**
 - Before: `A War of Kingdoms`
 - After: `The War for the Sundered Vale`
-- Why: the Tuskborn and Thornwild aren't kingdoms; the Vale is what they're all fighting over.
+- Why: the Tuskborn and the Night Elms aren't kingdoms; the Vale is what they're all fighting over.
 
 **20. Faction cards**
 - Lionguard before: `A sworn kingdom of knights, longbowmen and arcane magi, holding the realm behind stone walls.`
@@ -259,6 +259,7 @@ text and why. Notifications stay in the neutral narrator voice.
 - Tuskborn after: `The tusked clans of the Gnash: marauders, boar riders and hexers who come at night.`
 - Thornwild before: `Fey folk of the deep woods. They grow their halls, walk hidden through the trees and rule the twilight.`
 - Thornwild after: `The covenant of the deep woods: briarkin, elk riders and druids who grow their halls and strike at dusk.`
+- Night Elms (the redesign, 2026-12): `The old wood that walks after dark: Whisps, Sentinels and druids who grow their halls, uproot them, and own the night.`
 - Why: each card now says where they come from and their relation to the clock, the asymmetry
   the design is built on.
 

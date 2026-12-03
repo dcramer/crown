@@ -4,14 +4,13 @@
  * the ones seen are kept in localStorage. They are the game's onboarding.
  */
 import type { Game } from '../core/Game';
-import { BUILDINGS, BUILDING_NAMES, type Faction } from '../core/defs';
+import { BUILDINGS, BUILDING_NAMES, buildingDef, type Faction } from '../core/defs';
 import { Building } from '../entities/Building';
 
 const TIPS_KEY = 'crown.tips';
 /** Small numbers in words, for the cards' prose; the numbers themselves come from defs. */
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const say = (n = 0) => WORDS[n] ?? String(n);
-const FARM_SUPPLY = say(BUILDINGS.farm.food);
 const VILLAGE_SUPPLY = say(BUILDINGS.village.food);
 
 function store(k: string, v: string) {
@@ -75,7 +74,10 @@ export class Tips {
       {
         id: 'village',
         title: 'A Village',
-        text: () => `Stand soldiers beside a village to claim it. It adds ${VILLAGE_SUPPLY} supply and sends tribute wagons of gold to your hall, and your foe can take it back the same way.`,
+        text: (f) =>
+          f === 'wild'
+            ? 'The Night Elms never claim a village. Stand soldiers beside one your foe holds, with none of theirs there, and it goes free: it pays nobody.'
+            : `Stand soldiers beside a village to claim it. It adds ${VILLAGE_SUPPLY} supply and sends tribute wagons of gold to your hall, and your foe can take it back the same way.`,
         check: () => {
           for (const e of game.entities) if (e instanceof Building && e.key === 'village' && !e.dead && e.team !== game.localTeam && game.fog.isVisible(e.cx, e.cz)) return { x: e.cx, z: e.cz };
           return null;
@@ -84,7 +86,10 @@ export class Tips {
       {
         id: 'night',
         title: 'Night Falls',
-        text: () => 'Until dawn your soldiers see less and the fog closes in. Buildings keep their torches lit. Night is when raiders come for your works.',
+        text: (f) =>
+          f === 'wild'
+            ? `The night is yours. Until dawn your foes see less, and yours see as far as by day. One that stands still a moment is hidden anywhere until it moves or strikes, and your ${BUILDING_NAMES[f].farm}s fill twice as fast.`
+            : 'Until dawn your soldiers see less and the fog closes in. Buildings keep their torches lit. Night is when raiders come for your works.',
         check: () => (game.phase === 'night' ? true : null),
       },
       {
@@ -100,7 +105,7 @@ export class Tips {
       {
         id: 'food',
         title: 'Out of Supply',
-        text: (f) => `Training has stopped: every soldier takes one supply. Build a ${BUILDING_NAMES[f].farm} (${FARM_SUPPLY} supply) or claim a village (${VILLAGE_SUPPLY}).`,
+        text: (f) => `Training has stopped: every soldier takes one supply. Build a ${BUILDING_NAMES[f].farm} (${say(buildingDef(f, 'farm').food)} supply)${f === 'wild' ? '' : ` or claim a village (${VILLAGE_SUPPLY})`}.`,
         check: () => {
           const p = me();
           for (const b of p.buildings) {

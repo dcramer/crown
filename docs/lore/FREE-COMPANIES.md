@@ -120,7 +120,7 @@ Tallyhouse, Drake Pens, Powder Store, Watch Wagon. **No walls**: they scatter **
 
 **Who they dislike.** Nobody they aren't paid to, on principle. In practice: the **Lionguard's
 Chapel**, which claims relics for the Sworn Sun and won't pay for them; the **Rimebound**, whose
-dead don't carry purses and whose frozen loot can't be pried loose; and the **Thornwild**, because
+dead don't carry purses and whose frozen loot can't be pried loose; and the **Night Elms**, because
 there is nothing to sell in a forest and the forest knows it. **Who they like.** The **Tuskborn**,
 who pay in goats, honestly, on time.
 

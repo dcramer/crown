@@ -73,7 +73,7 @@ Lionguard and the Tuskborn agree on the shape of it:
   first things the heat woke. The gods are real and can act, but they work through their
   churches and chosen, not in person.
 
-The **Thornwild** reject all of this. They hold that the world was never fired; it *grew*, and the
+The **Night Elms** reject all of this. They hold that the world was never fired; it *grew*, and the
 "heat" is just the world's sap. Both stories fit what anyone can see, which is why the argument
 has lasted three thousand years.
 
@@ -140,7 +140,7 @@ store of it, filled slowly from the land around them and quickly from a ley well
   expensive, and very good at setting things on fire.
 - **Given magic** (paladins, Tuskborn hexers' blood rites): aether shaped by a god's will, through
   an oath or offering. Cheaper for the caster; the god keeps the change.
-- **Grown magic** (Thornwild druids): aether coaxed along roots and sap. Slow, patient, and very
+- **Grown magic** (the Night Elms' druids): aether coaxed along roots and sap. Slow, patient, and very
   hard to stop once started.
 
 ### Gold
@@ -153,8 +153,8 @@ slowly cooked and gold is drawn out of it into veins.
   vein beneath never dies.
 - **Mine works** (`mineworks`) are pits, sluices and stamp-mills built on a vein. The Tuskborn's
   are cruder and deeper, and they call them gold pits.
-- Gold is the coin of every people, including the Thornwild, who pretend not to care about it and
-  then plant groves next to the veins anyway.
+- Gold is the coin of every people, including the Night Elms, who pretend not to care about it and
+  then wind roots into the veins anyway.
 
 ---
 
@@ -171,7 +171,7 @@ that *is* that nature. That stone is an essence.
   Cinder, Bone, Moth, Oath, Anvil, Blood, Root, Smoke, Crow, Stag, Hound, Gloam, and many more.
 - They form where aether pools: deep in monster lairs, under old ley stones, and in battlefields
   where much blood soaked into ley ground. **That is why everyone wants the Vale.**
-- Each people calls them something different (Lionguard: *graces*; Tuskborn: *teeth*; Thornwild:
+- Each people calls them something different (Lionguard: *graces*; Tuskborn: *teeth*; Night Elms:
   *seeds*), but "essence" is the common word and the one the UI uses.
 
 ### Awakening
@@ -180,7 +180,7 @@ A person who takes an essence into themselves **awakens**. Each people has its r
 
 - the Lionguard kneel at a chapel's well and swallow it at dawn (*kindling*);
 - the Tuskborn cut it into the flesh over the heart (*biting*);
-- the Thornwild plant it in their palm and wait for it to root (*rooting*).
+- the Night Elms plant it in their palm and wait for it to root (*rooting*).
 
 The rite does not matter much. What matters is that the body can now hold and spend aether, and
 the essence's aspect shapes *how*. An awakened bearer of a Frost essence calls cold; of a Lion,
@@ -331,7 +331,7 @@ church.
 | **Kesk, the Lender** | Death, the dead, flies, debts that come due. | Tuskborn hexers; quietly, everyone at a funeral. | Kesk's Loan (necromancy: the Borrowed Dead), Kesk's Flies. |
 | **Orm, the Tally** | Measures, coin, mines, contracts, tithes. | Merchants, miners, villages, lairbreakers. Both peoples pay his priests, and grumble. | Gold, tribute, mine works. |
 | **Thurl, the Warden of the Sky** | Storms, the sky-skin, thunder. | Sailors, shepherds, anyone caught outside. | Ley storms. |
-| **The Gloaming Hart** | Dusk and dawn, thresholds, the wood's edge. The Thornwild say it is no god, just *older*. | The Thornwild. | Twilight: Thornwild move and see further at dusk and dawn. |
+| **The Gloaming Hart** | The Gloam (the long dark between dusk and dawn), thresholds, the wood's edge. The Night Elms say it is no god, just *older*. | The Night Elms. | The Priestess of the Gloam and her Starfell; the night is theirs (Shademeld, Moonwells that fill faster after dark). |
 
 Short notes for writers:
 
@@ -350,8 +350,8 @@ Short notes for writers:
   army into battle to do it. Orm is the closest thing the setting has to a running joke, and he
   is also the god every peace treaty is sworn before.
 - **Thurl** fights the Cold at the sky-skin. Ley storms are his battles (§6).
-- **The Gloaming Hart** is seen at the edge of woods at dusk and dawn: an antlered shape that is
-  there when you don't look straight at it.
+- **The Gloaming Hart** is seen at the edge of woods after dark: an antlered shape that is there
+  when you don't look straight at it. Its priestess can ask the sky for its stars.
 
 ---
 
@@ -397,7 +397,8 @@ sight.
   Lanterns keep 85% sight but show them from further off)*.
 - **The Tuskborn** came up from under the mountains with eyes made for the dark *(planned:
   Nightsight)*. Night is when they raid.
-- **The Thornwild** move at the edges of the day: faster and further-sighted at dusk and dawn.
+- **The Night Elms** own it. They see as far by night as by day, and one who stands still after
+  dark is hidden anywhere (Shademeld); their Moonwells fill twice as fast under the moon.
 - Monsters don't care either way. That is the point of them.
 
 ---
@@ -422,7 +423,7 @@ called it **the Crown**, because a dozen lines met there like the points of one.
 under the river, and it is what the game is named for: whoever holds the Vale wears the Crown. The last
 Wellwright council, the story goes, decided to stop drawing it off and **drink it all**: to burn
 the whole pool at once and make themselves into gods. (The Lionguard tell this as a lesson in
-pride. The Tuskborn tell it as a lesson in sharing. The Thornwild don't tell it; they were there.)
+pride. The Tuskborn tell it as a lesson in sharing. The Night Elms don't tell it; they were there.)
 
 It went wrong. The pool burned through the Wellwrights and through the floor of the world. The
 Vale **cracked** from corner to corner, the two halves sagged apart, and the crack filled with
@@ -458,7 +459,7 @@ to become the richest place in the world in essences and the most dangerous in m
   church, and stop a second Sundering.
 - The **Tuskborn** clans came down from the Gnash because their own pools are dry, their dead
   are hungry, and the Red Mother pointed.
-- The **Thornwild** were already here, in every wood, waiting to see which of the two would make
+- The **Night Elms** were already here, in every wood, waiting to see which of the two would make
   the bigger mess.
 - The **Wellwrought** woke up. A few hundred Wellwright apprentices, the **Undrunk**, refused to
   drink the Crown and slept in the ley stones; the Swell warmed them awake, and their wrought

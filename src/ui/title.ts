@@ -81,7 +81,7 @@ const WHO_NAME: Record<Who, string> = { you: 'You', easy: 'Easy AI', normal: 'No
 const PLAY: Record<Faction, string> = {
   crown: 'Knights, longbowmen and magi. Builds in stone; strongest by day.',
   horn: 'Marauders, tusk riders and hexers. Raids at dusk, fights in the dark.',
-  wild: 'Briarkin, elk riders and druids. Grows its halls; strikes at dusk.',
+  wild: 'Whisps, sentinels and druids. Grows its halls, walks them, and owns the night.',
   well: 'Pier guards, striders and the Undrunk. Stone-hard keepers of the wells.',
   rime: 'Frostbitten, barrow hounds and whitesingers. Patient; the ground freezes where they stand.',
   coin: 'Sellswords, outriders and tallymen. Fast, greedy, paid by the head.',
