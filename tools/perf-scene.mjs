@@ -277,6 +277,7 @@ async function measure(base) {
         p99: pct(iv, 0.99),
         work: mean(work),
         workP95: pct(work, 0.95),
+        workMax: Math.max(0, ...work),
         gpu: gpuMs.length ? mean(gpuMs) : null,
         breakdown,
         slow,
@@ -357,7 +358,7 @@ for (let i = 0; i < runs; i++)
           .map(([k, v]) => `${k} ${v.toFixed(2)}`)
           .join(', ');
       console.log(
-        `${u} ${map}${night ? ' night' : ''} ${vw}x${vh}@${r.scale}x: ${f(r.fps)} fps (frame p50 ${f(r.p50)} p95 ${f(r.p95)} p99 ${f(r.p99)} ms); main-thread work ${f(r.work)} ms (p95 ${f(r.workP95)})` +
+        `${u} ${map}${night ? ' night' : ''} ${vw}x${vh}@${r.scale}x: ${f(r.fps)} fps (frame p50 ${f(r.p50)} p95 ${f(r.p95)} p99 ${f(r.p99)} ms); main-thread work ${f(r.work)} ms (p95 ${f(r.workP95)}, worst ${f(r.workMax)})` +
           `${r.gpu !== null ? `, GPU ${r.gpu.toFixed(2)} ms` : ''}; ${r.units} units, ${r.onScreen} on screen (fewest ${r.onScreenMin}), up to ${r.draws} draws; load ${load.toFixed(0)}\n    ms/frame (${r.steps.toFixed(2)} sim steps): ${list(r.breakdown)}` +
           `\n    slowest 5% by work (${r.slow.steps.toFixed(2)} sim steps): ${list(r.slow)}`,
       );

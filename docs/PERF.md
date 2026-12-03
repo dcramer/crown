@@ -119,11 +119,22 @@ run two or three sim steps where most run one or two (a late frame catches up), 
 - **Group orders.** A group's move builds a flow field (`AI think` and `flow fields`, 2–4 ms of a slow frame).
   `perf-scene.mjs` used to send its reinforcements as groups, which fed on itself (a slow frame ran more catch-up
   steps, which sent more groups); it now sends each soldier alone, and what is left is the AIs' own orders.
-- **The terrain painter.** Each building placed paints its trodden yard (`PixelTerrain.paintDirt`, from
-  `Game` through the outbox): it rebuilds the whole map's softened wear map (`softMap`) and repaints the block
-  at once, in the frame. Where the AIs build while the fight runs (wild against well) that is the "effects"
-  spike, 5 ms and more (over 100 ms at load 30). It isn't fixed here: painting the yard a chunk at a time
-  (`repaintSoon`) and softening only the touched block would end it.
+- **The terrain painter (fixed).** Each building placed paints its trodden yard (`PixelTerrain.paintDirt`, from
+  `Game` through the outbox), and each road its path. It used to soften the whole map's wear again (`softMap`,
+  ~2 ms) and repaint the yard's block in the frame (~5 ms warm, 10–25 ms on a loaded box): where the AIs build
+  while the fight runs (wild against well) that was the "effects" spike. Now `resoften` redoes the softening
+  over the touched block and its one-tile rim (the same float32 numbers), and every edit to painted ground
+  (`touch`: yards, paths, felled trees, bridges) is painted a tile-high strip at a time, about 1 ms of each frame
+  (`paintEdits`), the canopy's seams softened over the whole block when its last strip is down. The call itself
+  costs ~0.2 ms. `tools/audit/yard-plate.mjs` paints yards of every size, overlapping, beside woods, and two
+  paths, and hashes the whole painted map: the hash matched the old painter's to the bit, and the 3× and 1×
+  captures by day and night matched at the yards (1× differs elsewhere between any two runs: the water moves).
+
+  Wild against well, A/B interleaved, three 12 s runs each, load 12 to 29: the worst frame's work 81.5 / 41.8 /
+  45.1 → 25.3 / 18.2 / 19.5 ms, p95 work 18.3 / 11.2 / 8.6 → 11.5 / 9.2 / 8.3 ms, "effects" in the slowest 5% of
+  frames 7.6 / 3.7 / 3.4 → 0.5 / 0.6 / 0.4 ms (the strips show as `terrain`, 0.3–0.7 ms there), fps 59.2 → 60.0.
+  One edge: two yards that overlap, placed within the same few frames, now paint from both yards' wear (before,
+  the first was painted before the second existed).
 
 ## Where a frame went before the batching
 
