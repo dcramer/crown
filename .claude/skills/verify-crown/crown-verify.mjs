@@ -1887,6 +1887,40 @@ const JOURNEYS = {
     await j.step('T: Stand Ground', s);
     j.expect(s.orders.every((o) => o.endsWith(':standGround')), `every fighter stands its ground, archers too, with ${s.active} on the card (${s.orders})`);
   },
+  async 'pause-key'(j) {
+    // Pause/Break stops a single-player battle under a banner; the menu over it and closed again keeps it paused; the key again plays on
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    await page.mouse.move(800, 400);
+    const read = () => page.evaluate(() => ({ state: window.game.state, time: window.game.time, banner: !!document.querySelector('.pause-banner:not(.hidden)'), text: document.querySelector('.pause-banner')?.textContent ?? '' }));
+    await page.keyboard.press('Pause');
+    await frames(page, 6);
+    const a = await read();
+    await page.waitForTimeout(1500);
+    const b = await read();
+    await j.step('Pause pressed', { a, b });
+    j.expect(a.state === 'paused' && a.banner && /Paused/.test(a.text), `the battle pauses under a Paused banner (${JSON.stringify(a)})`);
+    j.expect(b.time === a.time, `game time stands still (${a.time} then ${b.time})`);
+    await page.keyboard.press('F10');
+    await frames(page, 6);
+    await page.keyboard.press('Escape');
+    await frames(page, 6);
+    const c = await read();
+    await j.step('the menu opened and closed over it', c);
+    j.expect(c.state === 'paused' && c.banner && c.time === a.time, `closing the menu leaves the player's pause (${JSON.stringify(c)})`);
+    await page.keyboard.press('Pause');
+    await page.waitForTimeout(1500);
+    const d = await read();
+    await j.step('Pause again', d);
+    j.expect(d.state === 'playing' && !d.banner && d.time > a.time, `the battle plays on, the banner gone (${JSON.stringify(d)})`);
+    // the in-game list of keys names it
+    await page.keyboard.press('F1');
+    await frames(page, 6);
+    const listed = await page.evaluate(() => /Pause the game/.test(document.querySelector('.modal:not(.hidden)')?.textContent ?? ''));
+    await j.step('the field manual', { listed });
+    j.expect(listed, 'the field manual lists the pause key');
+    await page.keyboard.press('Escape');
+  },
   async 'esc-cancel'(j) {
     // Esc runs the card's [Esc] button: Cancel last order twice, then (nothing left to cancel) it deselects;
     // a construction site's Esc cancels it

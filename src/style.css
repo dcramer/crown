@@ -4891,3 +4891,32 @@ canvas.cur-no {
 .q-it .bar i {
   background: var(--gold);
 }
+
+/* ==== pause ==== */
+/* the pause key's banner (src/ui/pause.ts): over the middle of the field, under any dialog */
+.pause-banner {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  padding: 10px 34px 8px;
+  background: rgba(10, 7, 4, 0.82);
+  box-shadow: 0 0 0 1px var(--gold-lo), 0 0 0 3px rgba(0, 0, 0, 0.6);
+  color: var(--gold-hi);
+  font-family: 'Cinzel', serif;
+  font-size: 30px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  pointer-events: none;
+}
+.pause-banner small {
+  display: block;
+  margin-top: 2px;
+  color: var(--dim);
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+.pause-banner.hidden {
+  display: none;
+}

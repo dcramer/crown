@@ -35,6 +35,7 @@ import { LivePortrait } from './portrait';
 import { N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import { orderCmd } from '../core/Commands';
+import { pauseControl } from './pause';
 import { drawWaypoints } from './Waypoints';
 import { FieldBars, hpColor } from './fieldBars';
 import { ProdTab, queueRows, queuesKey, showsQueues } from './prodTab';
@@ -107,6 +108,7 @@ export class HUD {
   private info: HTMLDivElement;
   private card: HTMLDivElement;
   private prodTab: ProdTab;
+  private pause: ReturnType<typeof pauseControl>;
   private cardBtns: HTMLButtonElement[] = [];
   private tbClock!: HTMLElement;
   /** The top bar's resource cells (./topbar.ts), for the people whose bar it is. */
@@ -216,11 +218,9 @@ export class HUD {
     this.fogImg = this.fogCtx.createImageData(N, N);
     this.bindMinimap();
     this.bindKeys();
-    // dialogs pause a local game while they're open (./layer.ts)
-    setPauseHook((on) => {
-      game.setPaused(on);
-      game.rig.held = on;
-    });
+    // dialogs pause a local game while they're open (./layer.ts), as does the pause key (./pause.ts)
+    this.pause = pauseControl(game, this.root, (t) => this.message(t, 'warn'));
+    setPauseHook((on) => this.pause.layer(on));
     const life = { signal: game.life.signal };
     window.addEventListener('resize', () => this.resize(), life);
     // the interface size zooms the bar: the camera has to know how much of the field it covers
@@ -1514,6 +1514,11 @@ export class HUD {
         this.escape();
         return;
       }
+      if (pressed(e, 'pause')) {
+        e.preventDefault();
+        this.pause.toggle();
+        return;
+      }
       if (g.state === 'paused' || g.state === 'won' || g.state === 'lost') return;
       // WASD and the arrows pan the camera; no command hotkey ever uses those four letters
       if (k.startsWith('Arrow') || (/^[wasd]$/i.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey)) {
@@ -1589,7 +1594,7 @@ export class HUD {
   private escape() {
     if (this.input.mode) return this.input.setMode(null);
     if (this.warTable?.open) return this.warTable.toggle(false);
-    if (this.game.state !== 'won' && this.game.state !== 'lost') {
+    if (this.game.state === 'playing') {
       this.cmds = applyGrid(this.buildCmds());
       const i = this.cmds.findIndex((c) => c?.key === 'Escape');
       if (i >= 0) return this.click(i);
