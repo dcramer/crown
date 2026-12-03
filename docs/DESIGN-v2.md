@@ -5,31 +5,31 @@ Status: **decisions recorded below** (2026-12-01). It supersedes the open questi
 ## Decisions (2026-12-01)
 
 - **Workers keep building.** Building does not move to a sidebar; workers walk out to build, staff works, repair and capture.
-- **Every playable faction is asymmetric.** There are **no traditional superweapons**: the Doom Comet, Waygate and Bloodrage Drum below are out as superweapons. Each faction instead gets signature units, defences, a hero, and its own relation to night and magic (Lanterns, Nightsight, Necromancy, Heralds, Storm Totems, Wardstones).
+- **Every playable faction is asymmetric.** There are **no traditional superweapons**: the Doom Comet, Waygate and Bloodrage Drum below are out as superweapons. Each faction instead gets signature units, defences, a champion and an ultimate. Since the redesign below, each is a homage to its own classic RTS.
 - **Map twists come first:** monster lairs and relics, treasure crates, ley storms, burnable bridges.
 - **Pace: 20–35-minute games.**
 - **Monsters guard what's worth taking** (2026-12-01): besides lairs, packs guard the contested villages, the far ley stones and the richest veins. A guarded village can't be claimed while its guards live.
 - **Veins run dry** (2026-12-01, RTS-GAPS #14): gold veins hold a finite amount, as in Warcraft II. See "Veins run dry" below.
-- **A third faction, also asymmetric** (2026-12-01): the Thornwild, now built.
+- **A third faction, also asymmetric** (2026-12-01): the Thornwild, built, and since remade as the Night Elms.
 - **One classic RTS per people** (2026-12-01): each people plays as a recognisable homage to one game, with names that are sound-alikes of it: the Rimeswarm (StarCraft), the Brotherhood of the Gnash (Command & Conquer), the Night Elms (Warcraft III), the Supreme Council (Supreme Commander), the Empire of Ages (Age of Empires) and the Company of Zeroes (Company of Heroes). The Gnash alone build from a Construction Yurt sidebar; the Wonder is the Empire's own win (the shared Crown Well it replaced is cut, 2026-12-02); Starfell is the Night Elms' ultimate. See [factions/README.md](factions/README.md#the-redesign-one-classic-rts-per-people-approved-2026-12-01).
 - **At least six peoples** (2026-11-30), each with one or two ultimates that parody a classic RTS, and parody as a layer across the game. See [docs/factions/](factions/README.md).
 
 ## The six peoples
 
-**Being rebuilt (approved 2026-12-01)** as one classic RTS per people, in this order: the Rimeswarm (was the Rimebound), the Brotherhood of the Gnash (the Tuskborn), the Night Elms (the Thornwild), the Supreme Council and the Empire of Ages together (the Wellwrought and the Lionguard), then the Company of Zeroes (the Free Companies). The table below is the game as it plays until each lands; each faction file opens with its redesign.
+All six are rebuilt (2026-12-02) as one classic RTS per people, in this order: the Rimeswarm, the Brotherhood of the Gnash, the Night Elms, then the Supreme Council and the Empire of Ages together, then the Company of Zeroes. The files keep their old names.
 
-Every people has its own design doc in [docs/factions/](factions/README.md): the index, the matrix of how they differ, their ultimates and homages at a glance, the build order, and the template. Each file is the single owner of its people's design.
+Every people has its own design doc in [docs/factions/](factions/README.md). There you'll find the index, the matrix of how the peoples differ, the supply table, each people's champion and ultimate, the decisions of 2026-12-02 and the template. Each file is the single owner of its people's design.
 
-| People | One line | File |
-|---|---|---|
-| The Lionguard (`crown`) | A wall of steel that wins by day and builds better than anyone. | [lionguard.md](factions/lionguard.md) |
-| The Tuskborn (`horn`) | A landslide with a drum in it, out of the dark. | [tuskborn.md](factions/tuskborn.md) |
-| The Thornwild (`wild`, built) | The woods walk: they hide in the trees, grow their halls, and strike at dusk. | [thornwild.md](factions/thornwild.md) |
-| The Wellwrought (`well`) | Few, costly stone machines on a ley power grid. | [wellwrought.md](factions/wellwrought.md) |
-| The Rimebound (`rime`) | They freeze the map, bleed you slowly, and eat the magic you spend. | [rimebound.md](factions/rimebound.md) |
-| The Free Companies (`coin`) | Sellswords paid by the head: fast, greedy, and gone before you arrive. | [free-companies.md](factions/free-companies.md) |
+| People | Homage to | One line | File |
+|---|---|---|---|
+| The Empire of Ages (`crown`) | Age of Empires | Four Ages of a town that builds better than anyone, then a Wonder. | [lionguard.md](factions/lionguard.md) |
+| The Brotherhood of the Gnash (`horn`) | Command & Conquer | Crystal, a sidebar and a war mammoth, out of a yurt. | [tuskborn.md](factions/tuskborn.md) |
+| The Night Elms (`wild`) | Warcraft III | The old wood walks after dark: hidden in the trees and the night, with halls that grow, heal and uproot. | [thornwild.md](factions/thornwild.md) |
+| The Supreme Council (`well`) | Supreme Commander | Few, costly machines on a power grid, paid for as they rise. | [wellwrought.md](factions/wellwrought.md) |
+| The Rimeswarm (`rime`) | StarCraft | Larvae, cocoons and creep: a swarm that eats its own to grow. | [rimebound.md](factions/rimebound.md) |
+| The Company of Zeroes (`coin`) | Company of Heroes | Squads that stake the map and fight from cover. | [free-companies.md](factions/free-companies.md) |
 
-The first three split the clock (day, night, twilight); the three new peoples each own another map twist (the ley storm, spent magic, the lairs and loot). Each has one or two **ultimates** that parody a different classic RTS's signature trick, each with a visible counter. Ultimates are units, or something a unit does: no superweapons.
+Each owns one thing (the Ages and the Wonder, power and crystal, the night, ley storms and the flow, rime, stakes and cover) and has a weakness you can see coming. Each has one champion and one ultimate. The ultimates are units, or something a people raises and must hold, like the Wonder: no superweapons.
 
 ## Homages (design, 2026-11-30)
 
@@ -69,8 +69,8 @@ Each people's own homages are in its file under [docs/factions/](factions/README
 
 ## Pillars
 
-1. **Two peoples, two ways to win.** Asymmetry over mirror balance: you should know which side you're facing within ten seconds of seeing them.
-2. **Everything has a counter you can see coming.** Superweapons count down publicly, night is announced, a Waygate opening flares. Drama comes from the answer, not from surprise.
+1. **Six peoples, six ways to win.** Asymmetry over mirror balance: you should know which side you're facing within ten seconds of seeing them.
+2. **Everything has a counter you can see coming.** A Wonder is announced and its hold counts down publicly; night and ley storms are announced; the Colossus's foundation stone rings bells for every side. Drama comes from the answer, not from surprise.
 3. **Pressure from minute two.** Cheap raiders, villages and staffed works give you something worth hitting early, and the map's lanes make raids possible.
 4. **Scale without micro.** Big armies come from cheap production and group orders (flow fields, the war table), not from clicking faster.
 
@@ -78,24 +78,17 @@ Each people's own homages are in its file under [docs/factions/](factions/README
 
 The original two-people sketch (Red Alert's Allies and Soviets, with Waygate, Doom Comet and Bloodrage Drum superweapons and a shared ley power grid) is superseded. The superweapons are out by decision. The six peoples as built, each a homage to one classic RTS, are in [factions/README.md](factions/README.md): the matrix, the supply table, champions and ultimates, and the decisions of 2026-12-02. The power grid is the Supreme Council's ([wellwrought.md](factions/wellwrought.md)); the Colossus is theirs too, and the Ward Generator.
 
-## Building: Red Alert's sidebar, inside a build radius
+## Building: workers keep building
 
-Today workers walk to sites and build them one by one. Red Alert builds from a **sidebar**: pick a structure, it builds while you play, then you place it within reach of your existing base.
-
-| Option | What it means |
-|---|---|
-| **A. Sidebar (recommended)** | Structures queue at the castle and build there. When done, place them anywhere within 8 tiles of your buildings. Workers become engineers: they staff works, repair, capture enemy buildings and neutral sites, and raise forward camps that extend the build radius. |
-| B. Keep workers | Workers keep walking out to build. More WC2, less Red Alert. |
-
-The sidebar is what makes Red Alert feel fast, and it fits scale: less worker babysitting, more army.
+The v2 sketch weighed Red Alert's sidebar against workers who walk out to build. The user chose workers (decision, above): they walk to sites, staff works, repair and capture. The sidebar went to one people as its homage. The Brotherhood of the Gnash buy buildings from the Construction Yurt's sidebar and put them down within reach of their own buildings ([tuskborn.md](factions/tuskborn.md)).
 
 ## Map-wide twists (our own gimmicks)
 
 - **Day and night** (built): night shortens sight. The night belongs to the Night Elms alone (2026-12-02, decision 1): Shademeld hides them anywhere they stand still after dark. Lanterns, Nightsight and Sun's Watch are gone.
-- **Ley storms**: every so often a storm sweeps the map. Spells cost half and wells pay double, but towers misfire. It's announced a minute ahead.
-- **Monster lairs**: neutral camps (trolls, wyverns) guard the richest veins and relics. Clearing one drops a relic: a one-off power such as a free Waygate, a scroll of fireballs, or a banner that adds a morale aura.
-- **Bridges can be burned** (and rebuilt by engineers), so the river crossings become decisions.
-- **Crates** (Red Alert): rare chests in the wilds hold gold, a free veteran unit, or map reveal.
+- **Ley storms** (built): every so often a storm sweeps the map. Spells cost half and wells pay double (the Council's Cisterns triple, decision 16), but towers shoot wild. It's announced a minute ahead, and Ashlar can call one down.
+- **Monster lairs** (built): neutral camps (trolls, wyverns) guard the richest veins. Clearing one drops a relic: a drake's hoard of gold, a war banner, a mending stone, or two trolls that join you. On a map with an Empire side, only Monks lift relics, and they house them in a Monastery for gold (decision 12).
+- **Bridges can be burned** (built; workers rebuild them), so the river crossings become decisions.
+- **Crates** (built; Red Alert): rare chests in the wilds hold gold, a free veteran unit, or map reveal.
 
 ## Pace and scale targets
 
@@ -125,7 +118,7 @@ The user's call on RTS-GAPS #14 (2026-12-01): every gold vein holds a finite amo
 - **Where it sits.** The gold is on the neutral vein, moves onto the works raised there, and goes back to the vein if the works is razed (a razed works no longer leaves a bottomless vein).
 - **Running dry.** At 2,800 gold left (about two minutes) the owner hears "running thin" and the minimap marks it. At 0 the works falls in and leaves a **spent vein**: a husk nothing can be raised on. No loss is counted. Its crew walk to the nearest works with room, or stand idle with a notice to raise works on a new vein.
 - **Seen.** Selecting a vein shows the gold left. Selecting a works shows the gold left and about how many minutes it lasts at its crew, in amber once thin.
-- **The peoples:**
+- **The peoples** (as measured on 2026-12-01, under their old names; the Thornwild's groves went with the Night Elms' redesign):
   - **Thornwild groves** feed on a vein's life, not its ore: a grove pays while the vein beside it (or the works on it, anyone's) holds gold, and takes none of it. A grove beside a spent vein starves until replanted. Groves by ley stones pay aether as before. (Measured: groves that drained the vein too killed Thornwild veins twice as fast, and they lost 1–24 to several peoples. Groves that kept paying beside a spent vein evened the Thornwild out but made them an endless income, the pattern the one-levy tax removed.)
   - **Supreme Council** Energy (Cisterns, Fabricate, a storm's pay) is untouched. Only gold runs dry; a Mark II Mass Exactor pays half again and drains its vein as fast.
   - **Free Companies** bounty is untouched. A vein gives up gold at the same pace whoever works it, so a Claim, paying 22% less, wastes the rest. (Measured: with veins lasting 22% longer for them, the yield penalty that balances bounty vanished, and they won 22–3 and 24–3.)
@@ -143,20 +136,14 @@ The user's call on RTS-GAPS #14 (2026-12-01): every gold vein holds a finite amo
 
   Balance moved: gold scarcity favours the peoples whose limits lie elsewhere. The Wellwrought (short of aether, not gold) went from about 26–74 to 4–96 for their foes, and the Free Companies (bounty) gained against the Tuskborn (36–10 → 38–6) and the Thornwild (26–18 → 36–10). The Thornwild, strong before, came back to about even. The idle workers are crews released by a works that falls in with no works with room: the AI's next claim falls due when a works has under 150 s of gold left (the AI session, next).
 
-## What changes from today
+## What changed from v1
 
-| Keep | Change |
+| Kept | Changed |
 |---|---|
-| Big map, river, lanes, day/night, war table, flow economy, staffed works, villages | Workers move from building to engineering (sidebar construction) |
-| Pixel art, grim grade, HUD shell | Factions stop mirroring: separate rosters, defences and superweapons |
-| AI framework and balance sim | The AI learns superweapons, power and night timing |
-| Ley wells | They also power the base grid |
+| Big map, river, lanes, day/night, war table, flow economy, staffed works, villages | Six asymmetric peoples, one classic RTS each ([factions/README.md](factions/README.md)) |
+| Workers keep building | The Gnash alone build from a sidebar |
+| Pixel art, grim grade, HUD shell | No superweapons: a champion and an ultimate each |
+| AI framework and balance sim | A plan per people ([AI.md](AI.md)), judged by the AI gate's usage counters |
+| Ley wells | They power the Supreme Council's grid alone |
 
-## Suggested order
-
-1. **Sidebar construction and the ley power grid.** These change how the whole game feels.
-2. **Signature defences and superweapons:** Storm Totem, Wardstones, Doom Comet, Waygate, Bloodrage Drum.
-3. **Faction-specific rosters and night asymmetry:** Lanterns, Nightsight, Necromancy, Heralds, heroes.
-4. **Map twists:** monster lairs and relics, ley storms, burnable bridges, crates.
-5. **Experimentals.**
-6. **Pacing pass:** cheaper tier-I units, earlier raids, a 20–35-minute target, with the sim measuring.
+The v2 plan's order (sidebar and grid; signature defences and superweapons; rosters and the night; map twists; experimentals; a pacing pass) is done or overtaken. Workers kept building, the superweapons were cut, and the six homages replaced the split of the clock. Next is the balancing round, once all six rosters are final and the AI gate is green.
