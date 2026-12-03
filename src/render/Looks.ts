@@ -82,6 +82,9 @@ function drawnBox(sh: BatchSheet, row: number, col: number) {
   cells[row * sh.cols + col] = b;
   return b;
 }
+
+/** Whether two boxes (left, top, right, bottom) overlap. */
+const meets = (x0: number, y0: number, x1: number, y1: number, l: number, t: number, r: number, b: number) => l < x1 && x0 < r && t < y1 && y0 < b;
 /** On a whole art pixel, so nothing shimmers as it moves. */
 const snap = (v: number) => Math.round(v * PPU) / PPU;
 const place = (o: THREE.Object3D, p: Vec3) => o.position.set(snap(p.x), snap(p.y), snap(p.z));
@@ -104,6 +107,20 @@ export class Looks {
 
   /** A crowd or the 1× view: units' bars go thin (ui/fieldBars.ts; render/GameView.ts sets it each frame). */
   compact = false;
+  /**
+   * The selection's tags run into each other on screen (SC2's big army): its units drop their brackets and their bars
+   * alone carry the mark, framed in its colour (ui/fieldBars.ts). Decided each frame from the tags themselves, at
+   * whatever zoom: at 1× a packed army's corners and bars were a lattice no one could read man by man.
+   */
+  crowded = false;
+  /** The share of the selection's tags that clash, this frame (tools/audit/select-read.mjs prints it). */
+  clashing = 0;
+  /** This frame's selected and drawn, marked once the selection's crowding is known. */
+  private chosen: Look[] = [];
+  private order: number[] = [];
+  private hit: boolean[] = [];
+  private left = (i: number) => this.chosen[i].ring.position.x - this.chosen[i].ring.scale.x / 2;
+  private byLeft = (a: number, b: number) => this.left(a) - this.left(b);
   /** The entity last right-clicked, blinking its mark in the order's colour (SC2's target flash). */
   private blink: { e: Entity | null; kind: MarkKind; t: number } = { e: null, kind: 'enemy', t: 0 };
 
@@ -138,13 +155,16 @@ export class Looks {
       if (e instanceof Unit) this.unit(l, e, dt);
       else this.building(l, e as Building, dt);
       const sel = e.selected && !e.dead;
-      if (sel && l.model.root.visible) this.mark(l, e, l.kind, undefined, true);
+      if (sel && l.model.root.visible) this.chosen.push(l);
       l.model.setSelected?.(sel);
       if (e.lastHitTime !== l.hitAt) {
         l.hitAt = e.lastHitTime;
         l.model.flash?.();
       }
     }
+    this.crowded = this.crowding();
+    for (const l of this.chosen) this.mark(l, l.e, l.kind, undefined, !this.crowded);
+    this.chosen.length = 0;
     const b = this.blink;
     if (b.e) {
       b.t += real;
@@ -154,6 +174,83 @@ export class Looks {
     }
     for (const l of this.all.values()) if (l.e.removed) this.drop(l);
     this.marks.finish();
+  }
+
+  /**
+   * Whether the selection's tags run into each other on screen: a tag clashes when another's bar or bracket lines
+   * come within three screen pixels of its bar, too close for the eye to tell whose is whose. The tags scale with the
+   * zoom but the bars' height and that gap don't, so a packed army clashes at 1× and stands clear at 3×.
+   * Crowded once more than a third of the tags clash, and no longer once under a quarter do, so an army marching in
+   * and out of its ranks doesn't flicker between the two; a new zoom decides afresh.
+   */
+  private crowding() {
+    const tags = this.chosen,
+      o = this.order,
+      hit = this.hit;
+    let n = 0;
+    for (let i = 0; i < tags.length; i++) if (tags[i].model.sprite) o[n++] = i;
+    o.length = n;
+    this.clashing = 0;
+    if (n < 3) return false;
+    o.sort(this.byLeft);
+    hit.length = n;
+    hit.fill(false);
+    // art pixels on screen, y down it (depth less height); a screen pixel is 1 / scale of them
+    const scale = this.g.renderer.scale,
+      px = 1 / scale,
+      held = this.crowded && scale === this.crowdScale;
+    this.crowdScale = scale;
+    this.gap = 3 * px;
+    this.bh = ((this.compact ? 2 : 3) / 2) * px;
+    this.short = this.g.selection.length > 24;
+    let clash = 0;
+    for (let i = 0; i < n; i++) {
+      const a = tags[o[i]].ring;
+      const ax = a.position.x * PPU,
+        ay = (a.position.z - a.position.y) * PPU,
+        aH = (a.scale.x / 2) * PPU;
+      for (let j = i + 1; j < n; j++) {
+        const b = tags[o[j]].ring;
+        const bx = b.position.x * PPU,
+          bH = (b.scale.x / 2) * PPU;
+        if (bx - bH > ax + aH + this.gap) break;
+        const by = (b.position.z - b.position.y) * PPU;
+        if (!this.reaches(ax, ay, aH, bx, by, bH, px) && !this.reaches(bx, by, bH, ax, ay, aH, px)) continue;
+        if (!hit[i]) (hit[i] = true), clash++;
+        if (!hit[j]) (hit[j] = true), clash++;
+      }
+    }
+    this.clashing = clash / n;
+    return held ? clash * 4 >= n : clash * 3 > n;
+  }
+  private crowdScale = 0;
+  private gap = 0;
+  private bh = 0;
+  private short = false;
+
+  /** Whether the tag at (ox, oy), `oH` each side, has its bar or a bracket line within the gap of the bar at (x, y). */
+  private reaches(x: number, y: number, H: number, ox: number, oy: number, oH: number, px: number) {
+    const g = this.gap;
+    // the bar between the corners (ui/fieldBars.ts), its row's middle at the tag's
+    const w = Math.max(3 * px, H - 4) + g,
+      x0 = x - w,
+      x1 = x + w,
+      y0 = y - this.bh - g,
+      y1 = y + this.bh + g;
+    const ow = Math.max(3 * px, oH - 4);
+    if (meets(x0, y0, x1, y1, ox - ow, oy - this.bh, ox + ow, oy + this.bh)) return true;
+    // its top corners: an arm along the top and one down the side, half an art pixel over the row (Looks.mark)
+    const A = this.marks.arm(oH, this.short),
+      l = this.marks.wide ? 2 : 1,
+      t = oy - 0.5;
+    const L = ox - oH,
+      R = ox + oH;
+    return (
+      meets(x0, y0, x1, y1, L, t, L + A, t + l) ||
+      meets(x0, y0, x1, y1, L, t, L + l, t + A) ||
+      meets(x0, y0, x1, y1, R - A, t, R, t + l) ||
+      meets(x0, y0, x1, y1, R - l, t, R, t + A)
+    );
   }
 
   /** A selected entity's ellipse: just outside a unit's team ring, or round a building's base; `box` adds a unit's brackets. */
