@@ -20,6 +20,7 @@ The battle's chrome: the top bar (clock, a cell per resource, Menu), the minimap
 - `cursors`: a spell's sigil while choosing its target (`canvas.cur-cast`); "not here" (`canvas.cur-no`) over a site that won't take the building or a target order off the map.
 - `resource-panel`: hovering a resource cell shows its title and its lines (`.res-tip`): gold and aether a minute and the workers in their works, supply room or the remedy.
 - `esc-cancel`: Esc backs out one step: a targeting mode, the war table, then the card's `[Esc]` button when it has one (a submenu's Back, Cancel construction, Cancel last order), then the selection, then the menu.
+- `stand-ground`: in a mixed selection, the card follows one kind, but Stop and Stand Ground reach every unit (Stand Ground every fighter); Move, Attack and Patrol already did.
 - `observer-card`: watching on a desktop, the card is a button per side (number keys 1–8) and Next side (N); the watched side is lit.
 
 ## How to get to it (user POV)
@@ -38,6 +39,7 @@ Preconditions: a server launched by this run, and `doctor` OK.
 - Run `node $V drive "$RUN" production-tab`: three workers queued at the seat (scaffolding), a worker selected (the tab stays), a click and a right-click on the job, the head folds and opens it, F4 twice.
 - Run `node $V drive "$RUN" building-queues`: two barracks with two orders each (scaffolding), a click cancels one order, a click on a building selects it alone.
 - Run `node $V drive "$RUN" esc-cancel`: two orders at the seat (scaffolding), H selects it, Esc twice cancels both, a third Esc deselects; a staged construction site (scaffolding), Esc cancels it; Esc again opens the menu.
+- Run `node $V drive "$RUN" stand-ground`: three soldiers and three archers (scaffolding), box-selected, P and a click on the ground (all patrol), T (all stand their ground, the archers too).
 - Run `node $V drive "$RUN" field-bars`: thirty selected (scaffolding): no bracket boxes, the overlay inked; the setting's four choices; the cast cursor and "not here" over the seat in build mode.
 - Interface size is driven by `settings-panel` (features/settings-and-end.md).
 

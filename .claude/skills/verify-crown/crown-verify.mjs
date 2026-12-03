@@ -1837,6 +1837,56 @@ const JOURNEYS = {
     const sel = await page.evaluate(() => window.game.selection.map((e) => e.id));
     j.expect(sel.length === 1 && sel[0] === ids[0], 'a click on the building selects it alone');
   },
+  async 'stand-ground'(j) {
+    // Stand Ground reaches every fighter selected, as Stop does, not only the kind the card follows
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    // scaffolding: three soldiers and three archers in the open beside the seat
+    const at = await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      const seat = p.buildings.find((b) => b.def.seat);
+      const x = seat.cx + 12,
+        z = seat.cz + 10;
+      ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged'].forEach((k, i) => g.spawnUnit(k, p.team, p.faction, x + (i % 3) * 1.6, z + Math.floor(i / 3) * 1.6));
+      g.rig.jumpTo(x + 1.6, z + 0.8);
+      return { x, z };
+    });
+    await frames(page, 20);
+    const r = await page.evaluate(({ x, z }) => {
+      const a = window.input.toScreen({ x: x - 1.5, y: 0, z: z - 2.5 }),
+        b = window.input.toScreen({ x: x + 4.7, y: 0, z: z + 3.2 }),
+        c = window.input.toScreen({ x: x + 1.6, y: 0, z: z + 9 });
+      return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, cx: c.x, cy: c.y };
+    }, at);
+    await page.mouse.move(r.x0, r.y0);
+    await page.mouse.down();
+    await page.mouse.move((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, { steps: 4 });
+    await page.mouse.move(r.x1, r.y1, { steps: 4 });
+    await page.mouse.up();
+    await frames(page, 12);
+    const read = () =>
+      page.evaluate(() => {
+        const g = window.game;
+        return { orders: g.selection.map((u) => `${u.key}:${u.order?.type}`), active: document.querySelector('.info .chip.active') && g.entities.find((e) => e.id === Number(document.querySelector('.info .chip.active').dataset.id))?.key, card: [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd) };
+      });
+    let s = await read();
+    await j.step('a mixed selection, box-selected', s);
+    j.expect(s.orders.length === 6 && s.card.includes('Stand Ground'), `six selected, Stand Ground on the card (${JSON.stringify(s)})`);
+    // Patrol for everyone: P, then a click on the ground south of them
+    await page.keyboard.press('p');
+    await frames(page, 4);
+    await page.mouse.click(r.cx, r.cy);
+    await frames(page, 10);
+    s = await read();
+    await j.step('P and a click: all patrol', s);
+    j.expect(s.orders.every((o) => o.endsWith(':patrol')), `every unit patrols (${s.orders})`);
+    await page.keyboard.press('t');
+    await frames(page, 10);
+    s = await read();
+    await j.step('T: Stand Ground', s);
+    j.expect(s.orders.every((o) => o.endsWith(':standGround')), `every fighter stands its ground, archers too, with ${s.active} on the card (${s.orders})`);
+  },
   async 'esc-cancel'(j) {
     // Esc runs the card's [Esc] button: Cancel last order twice, then (nothing left to cancel) it deselects;
     // a construction site's Esc cancels it

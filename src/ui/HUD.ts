@@ -603,7 +603,8 @@ export class HUD {
     if (fighters.length) {
       out[2] = { icon: glyph('attack'), title: 'Attack', key: 'F', enabled: true, run: () => this.input.setMode({ kind: 'attack' }) };
       out[3] = { icon: glyph('patrol'), title: 'Patrol', key: 'P', enabled: true, run: () => this.input.setMode({ kind: 'patrol' }) };
-      out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: 'T', enabled: true, run: () => g.issue(orderCmd(fighters, { type: 'standGround' })) };
+      // like Stop, it reaches every fighter selected, not only the kind the card shows
+      out[4] = { icon: glyph('stand'), title: 'Stand Ground', key: 'T', enabled: true, run: () => g.issue(orderCmd(all.filter((u) => u.def.basic + u.def.piercing > 0), { type: 'standGround' })) };
     }
     if (workers.length && workers.length === units.length) {
       out[3] = { icon: glyph('repair'), title: 'Repair', key: 'R', enabled: true, run: () => this.input.setMode({ kind: 'repair' }) };
