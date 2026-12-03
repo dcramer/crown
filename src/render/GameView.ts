@@ -93,7 +93,7 @@ export class GameView {
     g.outbox.drain(this.outs);
     const vdt = g.state === 'paused' ? 0 : dt * g.speed;
     // every entity posed once a drawn frame, as this machine sees it
-    this.looks.frame(vdt);
+    this.looks.frame(vdt, dt);
     this.sky.frame(dt);
     this.fx.update(vdt);
     tickCorpses(this.scene, vdt);
@@ -112,6 +112,7 @@ export class GameView {
     this.fogView.refresh();
     // crowds and the 1× view mark a selected unit by its thin bar (ui/fieldBars.ts) instead of a bracket box
     this.looks.compact = this.renderer.scale <= 1 || g.selection.length > 24;
+    this.looks.wide = this.renderer.scale <= 1;
     this.rig.update(dt, g.state !== 'paused');
     this.renderer.updateShadow(this.rig.focus, this.rig.currentZoom);
     this.sound.listener.x = this.rig.focus.x;

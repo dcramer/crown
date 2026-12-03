@@ -12,6 +12,9 @@ const TIPS_KEY = 'crown.tips';
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const say = (n = 0) => WORDS[n] ?? String(n);
 const VILLAGE_SUPPLY = say(BUILDINGS.village.food);
+/** A tip stays at least this long to be read, and goes by itself after the longer (one sat up for minutes). */
+const TIP_MIN = 10;
+const TIP_MAX = 30;
 
 function store(k: string, v: string) {
   try {
@@ -56,6 +59,8 @@ export class Tips {
   private seen: Set<string>;
   private tips: Tip[];
   private card: ReturnType<typeof makeCard> | null = null;
+  /** The tip on the card and its seconds up: it retires once its moment has passed (a house built), or at the latest after TIP_MAX. */
+  private up: { tip: Tip; age: number } | null = null;
   private t = 0;
   private stopLoop: () => void = () => {};
   /** Tips that fired while another was up wait their turn. */
@@ -134,6 +139,10 @@ export class Tips {
     this.t -= dt;
     if (this.t > 0) return;
     this.t = 0.5;
+    if (this.up) {
+      this.up.age += 0.5;
+      if (this.up.age >= TIP_MAX || (this.up.age >= TIP_MIN && !this.up.tip.check())) this.close();
+    }
     for (const tip of this.tips) {
       if (this.seen.has(tip.id)) continue;
       const hit = tip.check();
@@ -145,19 +154,17 @@ export class Tips {
     }
     if (!this.card && this.queue.length) this.show(this.queue.shift()!);
     // every tip has had its moment: nothing left to watch for
-    if (!this.queue.length && this.tips.every((t) => this.seen.has(t.id))) this.stopLoop();
+    if (!this.card && !this.queue.length && this.tips.every((t) => this.seen.has(t.id))) this.stopLoop();
   }
 
   private show({ tip, at }: { tip: Tip; at: { x: number; z: number } | null }) {
     const g = this.game;
     const card = makeCard('tut-tip');
     this.card = card;
+    this.up = { tip, age: 0 };
     card.panel.innerHTML = `<div class="tut-head"><span class="tut-count">Tip</span></div><h2>${tip.title}</h2><p>${tip.text(g.players[g.localTeam].faction)}</p>
       <div class="tut-actions">${at ? '<button class="tut-show">Show me</button>' : ''}<button class="tut-ok primary">Got it</button><button class="tut-off back" title="Turn off all tips">No more tips</button></div>`;
-    const close = () => {
-      card.el.remove();
-      this.card = null;
-    };
+    const close = () => this.close();
     card.panel.querySelector<HTMLButtonElement>('.tut-ok')!.onclick = close;
     card.panel.querySelector<HTMLButtonElement>('.tut-off')!.onclick = () => {
       for (const t of this.tips) this.seen.add(t.id);
@@ -168,6 +175,12 @@ export class Tips {
     const show = card.panel.querySelector<HTMLButtonElement>('.tut-show');
     if (show && at) show.onclick = () => g.rig.jumpTo(at.x, at.z);
     g.sound.play('uiSelect');
+  }
+
+  private close() {
+    this.card?.el.remove();
+    this.card = null;
+    this.up = null;
   }
 
   /** For tests: the tips seen so far. */

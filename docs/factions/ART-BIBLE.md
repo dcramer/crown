@@ -222,7 +222,7 @@ We never copy the elves' armour, the ancients' carved faces or the Moon Well's s
 | Champion | Green Warden; the Priestess of the Gloam | 20–24 | The Priestess rides a pale great-cat larger than the Hauntress's, a bow drawn. |
 
 **Buildings.**
-- **Every building is a tree** (or a well), standing in a moss ring: the ancients asleep on their roots, the Tree of Strife's great trunk, the Moonwells' glowing pools.
+- **Every building is grown, not built**, standing in a moss ring, and **each its own shape** at 1× (one blue-black tree each read as one building): the ancients on their roots, each a different creature (a gate, a weeping curtain, a roost), the Tree of Strife's great trunk, the Moonwells' basins and crescents, a lodge, a stump, a henge, a crag.
 - Footprints are round. Crowns overhang the footprint's north edge, and roots spill past its sides.
 - Tiers age the seat: the Tree of Aches is broader and hung with moss; the Tree of Grudges is hollowed, its crown thinning, moonlight in the hollows.
 - An uprooted ancient must be the same tree on legs.

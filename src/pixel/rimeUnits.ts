@@ -10,7 +10,7 @@
  * frame set sits before `die` (mwUnits.ts treats every frame from `die` on as fallen).
  */
 import { R, part as P, type Mats } from './doll';
-import type { FigureSpec } from './dollUnits';
+import { staff, type FigureSpec } from './dollUnits';
 import { Doll } from './doll';
 import { Grid } from './monsters';
 import { downed } from './flyers';
@@ -20,7 +20,7 @@ import type { FrameSet, MWFrames } from './mwUnits';
 import { BLOOD, GLOW, HOLLOW, ICE, RIME, SINEW, TEAM, UNIT_INK, ball, eye, layer, membrane, skyEdge, tone } from './rimeKit';
 
 type View = 'down' | 'side' | 'up';
-type Act = 'walk' | 'attack';
+type Act = 'walk' | 'attack' | 'idle';
 
 /** A layer ringed in the units' ink (the bake's outline pass recolours it). */
 const L = (p: Pix, f: (l: Pix) => void) => layer(p, f, UNIT_INK);
@@ -160,6 +160,10 @@ interface Beast {
   walkN?: number;
   /** A flyer: brought down and crashed rather than slumped. */
   air?: boolean;
+  /** Its own idle, four frames (a jaw working, a hulk shifting its weight); without one it breathes (idle.ts). */
+  idle?: (v: View, i: number) => Pix;
+  /** It never strikes (the Overlorn): no attack frames to draw. */
+  unarmed?: boolean;
 }
 
 /** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
@@ -168,10 +172,10 @@ const VIEW8: View[] = ['down', 'side', 'side', 'side', 'up', 'side', 'side', 'si
 function sheetOf(b: Beast, team: number): MWFrames {
   const wn = b.walkN ?? 4;
   const sets: FrameSet[] = [
-    { action: 'idle', n: 1 },
+    { action: 'idle', n: b.idle ? 4 : 1 },
     { action: 'walk', n: wn },
-    { action: 'attack', n: 4 },
   ];
+  if (!b.unarmed) sets.push({ action: 'attack', n: 4 });
   if (b.sit) sets.push({ action: 'sit', n: 1 });
   if (b.alt) sets.push({ action: 'seer', n: wn });
   if (b.burrow) sets.push({ action: 'burrow', n: 4 });
@@ -181,11 +185,15 @@ function sheetOf(b: Beast, team: number): MWFrames {
     const v = VIEW8[dir];
     const fx = (p: Pix) => teamed(dir > 4 ? flipX(p) : p, team);
     const walk = Array.from({ length: wn }, (_, i) => fx(b.draw(v, 'walk', i)));
-    const row = [walk[0], ...walk, ...[0, 1, 2, 3].map((i) => fx(b.draw(v, 'attack', i)))];
+    const idle = b.idle ? [0, 1, 2, 3].map((i) => fx(b.idle!(v, i))) : [walk[0]];
+    const row = [...idle, ...walk];
+    if (!b.unarmed) row.push(...[0, 1, 2, 3].map((i) => fx(b.draw(v, 'attack', i))));
     if (b.sit) row.push(fx(b.sit(v)));
     if (b.alt) for (let i = 0; i < wn; i++) row.push(fx(b.alt(v, i)));
     if (b.burrow) for (let i = 0; i < 4; i++) row.push(fx(b.burrow(v, i)));
-    row.push(...(b.air ? crash(walk[0], b.foot) : death(walk[0], b.foot)));
+    // (thrown back away from its heading: drawn facing east, its back is west, and mirrored for the west)
+    const back = v !== 'side' ? 0 : dir > 4 ? 1 : -1;
+    row.push(...(b.air ? crash(walk[0], b.foot, back) : death(walk[0], b.foot, back)));
     frames.push(row);
   }
   return { frames, w: b.cell, h: b.cell, ax: b.cell / 2, ay: b.foot, sets };
@@ -231,8 +239,34 @@ function slump(src: Pix, foot: number, k: number, spread: number, pool: number):
   return out;
 }
 
-/** Hit, then the legs give, then it lies broken in its blood with chips of plate and ice about it. */
-function death(body: Pix, foot: number): Pix[] {
+/** `src` resampled: the pixel drawn at (x, y) is the source's at `at(x, y)` (nearest). */
+function warp(src: Pix, at: (x: number, y: number) => [number, number]): Pix {
+  const out = new Pix(src.w, src.h);
+  for (let y = 0; y < src.h; y++)
+    for (let x = 0; x < src.w; x++) {
+      const [sx, sy] = at(x, y);
+      const v = src.get(Math.round(sx), Math.round(sy));
+      if (v) out.px[y * out.w + x] = v;
+    }
+  return out;
+}
+
+/**
+ * Struck: thrown back off its feet and its legs gone under it in the same instant. In profile it rears back (`back` −1
+ * west, 1 east, `lean` px a row) as it drops to `k` of its height; head-on or from behind it drops and splays.
+ */
+function reel(body: Pix, foot: number, back: number, k: number, lean: number): Pix {
+  const { x0, x1 } = bounds(body);
+  const cx = (x0 + x1) / 2,
+    spread = back ? 1 : 1.16;
+  return warp(body, (x, y) => {
+    const h = (foot - y) / k;
+    return [cx + (x - cx - back * lean * h) / spread, foot - h];
+  });
+}
+
+/** Hit and thrown back, its legs already gone; then down on its side; then broken in its blood with chips of plate and ice. */
+function death(body: Pix, foot: number, back = 0): Pix[] {
   const last = tint(slump(body, foot, 0.4, 1.18, 1.1), 0.84);
   const { x0, x1 } = bounds(body);
   for (let i = 0; i < 6; i++) {
@@ -240,12 +274,24 @@ function death(body: Pix, foot: number): Pix[] {
       y = foot - Math.floor(hash2(i, 2, 9) * 3);
     if (!last.has(x, y)) last.set(x, y, i & 1 ? BONE[2] : ICE[1]);
   }
-  return [tint(body, 0.92, 14), slump(body, foot, 0.7, 1.06, 0.6), last];
+  const fell = reel(slump(body, foot, 0.55, 1.12, 0.7), foot, back, 1, 0.35);
+  return [tint(reel(body, foot, back, back ? 0.78 : 0.66, 0.45), 0.92, 18), fell, last];
 }
 
-/** A flyer struck down: hit, falling, crashed flat on the ground. */
-function crash(body: Pix, foot: number): Pix[] {
-  return [tint(body, 0.92, 14), downed(body, false, false, foot), tint(downed(body, true, false, foot), 0.84)];
+/** `src` turned `a` radians about (cx, cy). */
+function turn(src: Pix, cx: number, cy: number, a: number): Pix {
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  return warp(src, (x, y) => [cx + (x - cx) * c + (y - cy) * s, cy - (x - cx) * s + (y - cy) * c]);
+}
+
+/** A flyer struck down: hit and pitched over, nose down, dropping; then falling; then crashed flat on the ground. */
+function crash(body: Pix, foot: number, back = 0): Pix[] {
+  const { x0, x1, y0, y1 } = bounds(body);
+  const hit = turn(body, (x0 + x1) / 2, (y0 + y1) / 2, back ? back * 0.5 : 0.42);
+  const drop = new Pix(body.w, body.h);
+  drop.blit(hit, 0, 2);
+  return [tint(drop, 0.92, 18), downed(body, false, false, foot), tint(downed(body, true, false, foot), 0.84)];
 }
 
 /** A mound of turned earth crusted with rime, `w` across and `h` high at (cx, foot), with the team frill along its crest. */
@@ -312,11 +358,13 @@ function lingScythe(l: Pix, sx: number, sy: number, pose: number, s = 1) {
 
 function rimeling(v: View, act: Act, i: number): Pix {
   const p = new Pix(20, 20);
-  const walk = act === 'walk';
+  const walk = act === 'walk',
+    idle = act === 'idle';
   const st = walk ? [0, 1, 0, -1][i] : 0;
-  const bob = walk && i % 2 ? 1 : 0;
-  const pose = walk ? 0 : [1, 2, 3, 3][i];
-  const dx = walk ? 0 : [0, 1, 2, 1][i];
+  // at rest it crouches a breath and flexes its scythes, restless
+  const bob = (walk && i % 2) || (idle && i === 3) ? 1 : 0;
+  const pose = walk ? 0 : idle ? [0, 0, 1, 0][i] : [1, 2, 3, 3][i];
+  const dx = walk || idle ? 0 : [0, 1, 2, 1][i];
   const foot = 17,
     by = 11 + bob + (pose === 3 ? 1 : 0);
   if (v === 'side') {
@@ -539,10 +587,11 @@ function cowl(l: Pix, x: number, y: number, a0: number, a1: number, n: number, l
 function hydrolisk(v: View, act: Act, i: number): Pix {
   const p = new Pix(28, 28);
   const foot = 25;
-  const sway = act === 'walk' ? [0, 1, 0, -1][i] : 0;
+  const sway = act === 'walk' ? [0, 1, 0, -1][i] : act === 'idle' ? [0, 0, 1, 0][i] : 0;
   // to spit: the head drawn back with the hood flared, then thrown forward, the throat lit
-  const reach = act === 'walk' ? 0 : [-1, 2, 1, 0][i];
-  const flare = act === 'attack' && i < 2 ? 1 : 0;
+  const reach = act !== 'attack' ? 0 : [-1, 2, 1, 0][i];
+  // (at rest the hood flares once, tasting the air)
+  const flare = (act === 'attack' && i < 2) || (act === 'idle' && i === 2) ? 1 : 0;
   const spit = act === 'attack' && (i === 1 || i === 2);
   if (v === 'side') {
     const nx = 15 + reach,
@@ -579,7 +628,8 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
   }
   const cx = 14 + sway,
     front = v === 'down';
-  const hy = 9 - flare;
+  // head-on and from behind the spit is a strike of the whole neck: reared back, then thrown at the foe
+  const hy = 9 - flare + reach * (front ? 1 : -1);
   if (front) L(p, (l) => cowl(l, cx, hy + 2, Math.PI * (0.92 + flare * 0.04), Math.PI * (2.08 - flare * 0.04), 7, 7.5 + flare));
   L(p, (l) => {
     // the coil spread wide on the ground, the body rising out of it
@@ -763,7 +813,10 @@ function lurcherBody(v: View, st: number, bob: number, flare: number): Pix {
 }
 
 function lurcher(v: View, act: Act, i: number): Pix {
-  return act === 'walk' ? lurcherBody(v, [0, 1, 0, -1][i], i % 2, 0) : lurcherBody(v, 0, 0, [0, 1, 1, 0][i]);
+  if (act === 'walk') return lurcherBody(v, [0, 1, 0, -1][i], i % 2, 0);
+  // at rest it settles low and its spines rattle up a little and lie back
+  if (act === 'idle') return lurcherBody(v, 0, i === 1 || i === 2 ? 1 : 0, i === 2 ? 0.3 : 0);
+  return lurcherBody(v, 0, 0, [0, 1, 1, 0][i]);
 }
 
 /** The Lurcher dug in: a long mound with its spines raked back out of it and its frill along the crest; it strikes by thrusting them up. */
@@ -795,13 +848,17 @@ function lurcherBurrow(v: View, i: number): Pix {
 function coldMaw(v: View, act: Act, i: number): Pix {
   const p = new Pix(38, 38);
   const foot = 34;
-  const walk = act === 'walk';
+  const walk = act === 'walk',
+    hit = act === 'attack';
   const st = walk ? [0, 1, 0, -1][i] : 0;
   const bob = walk && i % 2 ? 1 : 0;
-  // the jaws hang open even at rest (a shut mouth on legs read as a slab); wide, snapped, chewing to bite
-  const gape = walk ? 3 : [5, 8, 0, 2][i];
-  const dx = walk ? 0 : [0, -1, 2, 1][i];
-  const by = 22 + bob;
+  // the jaws hang open even at rest (a shut mouth on legs read as a slab); wide, snapped, chewing to bite; at rest
+  // it works its jaw slowly, as if tasting the frost
+  const gape = hit ? [5, 8, 0, 2][i] : act === 'idle' ? [3, 4, 5, 3][i] : 3;
+  const dx = hit ? [0, -1, 2, 1][i] : 0;
+  // head-on and from behind the bite is a lunge: drawn back onto its haunches, then thrown at the wall
+  const lunge = hit ? [-1, -2, 3, 1][i] * (v === 'up' ? -1 : 1) : 0;
+  const by = 22 + bob + (v === 'side' ? 0 : lunge) + (act === 'idle' && i === 2 ? 1 : 0);
   /** A crawling leg: up and out to a knee, then down to an ice claw. */
   const leg = (l: Pix, x: number, y: number, k: number, d: number, bias = 0) => {
     limb(l, x, y, x + k, y - 2, 3.4, 3, HIDE, bias);
@@ -908,12 +965,16 @@ function coldMaw(v: View, act: Act, i: number): Pix {
 function glacialisk(v: View, act: Act, i: number): Pix {
   const p = new Pix(42, 42);
   const foot = 38;
-  const walk = act === 'walk';
+  const walk = act === 'walk',
+    hit = act === 'attack';
   const st = walk ? [0, 1, 0, -1][i] : 0;
-  const bob = walk && i % 2 ? 1 : 0;
+  // at rest the hulk heaves: its weight settles onto its legs and lifts again
+  const bob = (walk && i % 2) || (act === 'idle' && (i === 1 || i === 2)) ? 1 : 0;
   // the tusks: carried low and forward; to strike the head goes down, then sweeps up and through
-  const sw = walk ? 0 : [1, 2, 3, 0][i];
-  const by = 22 + bob;
+  const sw = hit ? [1, 2, 3, 0][i] : 0;
+  // head-on and from behind the blow is the whole hulk: it rocks back onto its haunches, then heaves forward through it
+  const lunge = !hit || v === 'side' ? 0 : [-2, 2, 3, 1][i] * (v === 'up' ? -1 : 1);
+  const by = 22 + bob + lunge;
   /** A great tusk from the jaw at (x, y): forward, then hooking up; `s` the side it sweeps to. */
   const tusk = (l: Pix, x: number, y: number, s: number, w = 2.6) => {
     const t = [
@@ -964,7 +1025,11 @@ function glacialisk(v: View, act: Act, i: number): Pix {
       leg(l, 26, by + 4, 1, 2 - st);
       tusk(l, hx + 2, hy + 1, 1);
     });
-    return p;
+    // the hulk's weight goes into it: rocked back to lower the tusks, then a lurch forward through the blow
+    if (!hit) return p;
+    const q = new Pix(p.w, p.h);
+    q.blit(p, [-1, 2, 3, 1][i], 0);
+    return q;
   }
   const cx = 21,
     front = v === 'down';
@@ -984,6 +1049,18 @@ function glacialisk(v: View, act: Act, i: number): Pix {
     ], 2);
     if (!front) limb(l, cx, by + 6, cx + 1, by + 10 - bob, 4, 2);
   });
+  // from behind, the tusks show past the shoulders only as it swings them: out wide, then hooking up and in
+  if (!front && !walk && sw)
+    L(p, (l) => {
+      for (const s of [-1, 1]) {
+        const t = [
+          [cx + s * 13, by - 1, cx + s * 15, by - 8],
+          [cx + s * 14, by + 4, cx + s * 17, by + 1],
+          [cx + s * 10, by - 8, cx + s * 6, by - 15],
+        ][sw - 1];
+        blade(l, cx + s * 9, by + 3, t[0], t[1], t[2], t[3], 2.2, true);
+      }
+    });
   if (front)
     L(p, (l) => {
       const hy = by + 6 + (sw === 1 ? 1 : 0);
@@ -1011,8 +1088,11 @@ function glacialisk(v: View, act: Act, i: number): Pix {
 function mutelisk(v: View, act: Act, i: number): Pix {
   const p = new Pix(36, 36);
   // the wingbeat: up, level, down, level; it opens its jaws on the glaive's throw
-  const beat = act === 'walk' ? i : 1;
-  const spit = act === 'attack' && (i === 1 || i === 2);
+  // to throw: wings up and the head drawn back, then a hard downstroke that flings the head and the glaive forward
+  const hit = act === 'attack';
+  const beat = hit ? [0, 2, 2, 1][i] : i;
+  const spit = hit && (i === 1 || i === 2);
+  const lunge = hit ? [-2, 3, 2, 0][i] : 0;
   const lift = [0, 1, 2, 1][beat];
   const wy = [-8, -3, 5, -3][beat];
   /** A short sinew wing on chitin struts: the body is the mass now, the wings only carry it (it read as a pair of wings on a line). */
@@ -1060,12 +1140,12 @@ function mutelisk(v: View, act: Act, i: number): Pix {
     const y0 = 16 + lift;
     // an S down the length of it, rippling back from the head as it swims the air
     const pts: [number, number][] = [];
-    for (let k = 0; k <= 10; k++) pts.push([1.5 + k * 2.6, y0 + 1 + Math.sin(k * 0.62 - beat * 1.5 + 0.6) * 3.4 * (1 - k / 13)]);
+    for (let k = 0; k <= 10; k++) pts.push([1.5 + k * 2.6 + (lunge * k) / 10, y0 + 1 + Math.sin(k * 0.62 - beat * 1.5 + 0.6) * 3.4 * (1 - k / 13)]);
     L(p, (l) => wing(l, 23, pts[8][1] - 2, -1, true, 8));
     L(p, (l) => {
       blade(l, pts[0][0], pts[0][1], pts[0][0] - 2, pts[0][1] - 2, pts[0][0] - 3, pts[0][1] + 2, 1.3, false, true);
       eel(l, pts, girth(5.6), 3);
-      head(l, 30.5, pts[10][1] - 0.5, 1);
+      head(l, 30.5 + lunge, pts[10][1] - 0.5, 1);
       rimlit(l);
     });
     L(p, (l) => wing(l, 24, pts[8][1] - 1, -1, false, 10));
@@ -1073,7 +1153,7 @@ function mutelisk(v: View, act: Act, i: number): Pix {
   }
   const cx = 18,
     front = v === 'down',
-    y0 = 13 + lift;
+    y0 = 13 + lift + lunge * (front ? 1 : -1);
   // tail → head: head-on the body coils back up-screen behind the head; from behind it trails down toward the viewer
   const pts: [number, number][] = [];
   for (let k = 0; k <= 7; k++) pts.push([cx + Math.sin(k * 0.95 + beat * 0.8) * 4.2 * (1 - k / 8), front ? y0 - 11 + k * 2.1 : y0 + 17 - k * 2.1]);
@@ -1285,7 +1365,11 @@ function hild(v: View, act: Act, i: number): Pix {
       leg(l, 17, 21 + st, 18 + st, 22 + st, 0, 0.02);
       arm(l, false);
     });
-    return p;
+    // she steps into the cut: back off her guard to raise it, two strides in as it lands
+    if (walk) return p;
+    const q = new Pix(p.w, p.h);
+    q.blit(p, [-1, 2, 2, 0][i], 0);
+    return q;
   }
   const cx = 20,
     front = v === 'down';
@@ -1428,15 +1512,16 @@ function hand(view: View, act: Act, frame: number): Pix {
 // Assembly
 
 const BEASTS: Partial<Record<string, Beast>> = {
-  worker: { cell: 24, foot: 21, draw: drain, sit: (v) => drainBody(v, 0, 0, 0, true) },
-  melee: { cell: 20, foot: 17, draw: rimeling },
-  ranged: { cell: 28, foot: 25, draw: hydrolisk },
+  // (the Drain at rest flexes its sickles and settles a breath)
+  worker: { cell: 24, foot: 21, draw: drain, sit: (v) => drainBody(v, 0, 0, 0, true), idle: (v, i) => drainBody(v, i === 2 ? 1 : 0, 0, i === 3 ? 1 : 0) },
+  melee: { cell: 20, foot: 17, draw: rimeling, idle: (v, i) => rimeling(v, 'idle', i) },
+  ranged: { cell: 28, foot: 25, draw: hydrolisk, idle: (v, i) => hydrolisk(v, 'idle', i) },
   sapper: { cell: 20, foot: 17, draw: brineling },
-  cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow },
-  siege: { cell: 38, foot: 34, draw: coldMaw },
-  wearer: { cell: 42, foot: 38, draw: glacialisk },
+  cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow, idle: (v, i) => lurcher(v, 'idle', i) },
+  siege: { cell: 38, foot: 34, draw: coldMaw, idle: (v, i) => coldMaw(v, 'idle', i) },
+  wearer: { cell: 42, foot: 38, draw: glacialisk, idle: (v, i) => glacialisk(v, 'idle', i) },
   air: { cell: 36, foot: 30, draw: mutelisk, air: true },
-  scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true },
+  scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true, unarmed: true },
   hild: { cell: 40, foot: 37, draw: hild },
   hand: { cell: HAND_CELL, foot: 41, draw: hand },
 };
@@ -1458,11 +1543,43 @@ export function rimeBeast(k: string, team: number): MWFrames | null {
   return m;
 }
 
+/**
+ * The Defroster's cast over the doll's staff-work: cold light gathering round the hood as the staff goes up, and frost
+ * cracking out in a ring from its foot as it comes down.
+ */
+function casting(p: Pix, i: number, foot: number): Pix {
+  if (i !== 1 && i !== 2) return p;
+  // drawn up onto its toes to call, bowed low over the staff as it strikes
+  const q = i === 1 ? warp(p, (x, y) => [x, y + 1]) : warp(p, (x, y) => [x, foot - (foot - y) / 0.86]);
+  const { x0, x1, y0 } = bounds(q);
+  const cx = (x0 + x1) / 2;
+  if (i === 1)
+    for (let a = 0; a < 12; a++) {
+      const t = (a / 12) * Math.PI * 2;
+      const x = Math.round(cx + Math.cos(t) * 7),
+        y = Math.round(y0 + 5 + Math.sin(t) * 4);
+      if (!q.has(x, y)) q.set(x, y, a & 1 ? COLD[2] : GLOW[3]);
+    }
+  else
+    q.ellipse(cx, foot, 9, 3, (x, y, nx, ny) => {
+      const r = nx * nx + ny * ny;
+      if (q.has(x, y) || r < 0.55 || hash2(x, y, 11) < 0.25) return null;
+      return r > 0.85 ? COLD[1] : COLD[3];
+    });
+  return q;
+}
+
 /** A doll's frames (the Defroster) given the swarm's burrow: the figure sinking, then a small mound, before `die`. */
 export function withBurrow(m: MWFrames): MWFrames {
   const at = m.sets.findIndex((s) => s.action === 'die');
   let col = 0;
   for (let k = 0; k < at; k++) col += m.sets[k].n;
+  let atk = 0;
+  for (const s of m.sets) {
+    if (s.action === 'attack') break;
+    atk += s.n;
+  }
+  if (m.sets.some((s) => s.action === 'attack')) m = { ...m, frames: m.frames.map((row) => row.map((p, j) => (j >= atk && j < atk + 4 ? casting(p, j - atk, m.ay) : p))) };
   const dig = sinking(() => new Pix(m.w, m.h), m.ay, 12, 4);
   const frames = m.frames.map((row) => {
     const sink = (i: number) => {
@@ -1513,5 +1630,6 @@ export const DEFROSTER: FigureSpec = {
   // Defroster: a fleck on a pale robe in a swarm, tools/audit/teamcheck.mjs)
   robe: P(5, 4, '.rgttttgr.', '.rgttttgr.', 'rrgttttgrr', 'rrgttttgrr', 'gggggggggg'),
   arm: P(1, 4, 'rrr', 'rrr', 'rrr', '.rr', '.ss'),
-  weapon: undefined,
+  // a forked icicle holding a cold light: raised to call, planted to cast (empty-handed, it stood still to cast)
+  weapon: staff(['n.n', 'nen', '.e.', '.n.']),
 };
