@@ -9,6 +9,7 @@
  * Petardiers sent to the building the army is already at, a Spyglass Balloon over the stake furthest out, and
  * the Munitions spent as they come (barrages, petards, Outriders, carts and drakes).
  */
+import { seamYield } from '../core/Seams';
 import { buildingDef, isSeat, unitDef, type BuildingKey, type SpellKey, type UnitKey, NEUTRAL } from '../core/defs';
 import type { Skill } from '../core/Nell';
 import { ZERO, type ContractKey, type Squad } from '../core/Company';
@@ -250,7 +251,7 @@ export class CompaniesPlan extends Plan {
     }
     // (no ley stones held: Munitions buy the Counting House, the drakes and the barrages, so the stones come first)
     const dry = !co.stakes.some((s) => s.team === p.team && s.linked && s.kind === 'ley');
-    const score = (b: Building) => b.distTo(hall.cx, hall.cz) - (cut.some((s) => dhypot(s.x - b.cx, s.z - b.cz) <= reach) ? 200 : 0) - (b.key === 'goldmine' ? 30 : 0) - (dry && b.key === 'leystone' ? 120 : 0);
+    const score = (b: Building) => b.distTo(hall.cx, hall.cz) - (cut.some((s) => dhypot(s.x - b.cx, s.z - b.cz) <= reach) ? 200 : 0) - (b.key === 'goldmine' ? 30 * seamYield(g, b) : 0) - (dry && b.key === 'leystone' ? 120 : 0);
     want.sort((a, b) => score(a) - score(b) || a.id - b.id);
     // squads at work: done when the stake stands, given up after a minute and a half
     for (const [id, d] of this.duty) {

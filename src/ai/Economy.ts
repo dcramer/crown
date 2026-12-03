@@ -3,6 +3,7 @@
  * veins taken on a schedule, the people's opening and tech, tiers, research, and gold that piles up
  * turned into production. It holds back gold only for something planned.
  */
+import { seamYield } from '../core/Seams';
 import { isSeat, BUILD_MENU, RESEARCH, VEIN, REFINE, buildingDef, unitDef, NEUTRAL, type BuildingKey, type Cost } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Unit } from '../entities/Unit';
@@ -598,8 +599,9 @@ export class Economy {
       bd = Infinity;
     for (const b of list) {
       if (b.dead || b.team !== NEUTRAL) continue;
-      // (a thin vein counts as further off: one that's nearly spent isn't worth a works)
-      const d = b.distTo(hall.cx, hall.cz) + (b.key === 'goldmine' && b.gold < VEIN.warn * 2 ? 40 * TILE : 0);
+      // (a thin vein counts as further off: one that's nearly spent isn't worth a works; a Bright Seam, paying half
+      // again a load, wins a tie. Ranked a third nearer, works went out too far and fell: seams.mined dropped a fifth)
+      const d = b.distTo(hall.cx, hall.cz) + (b.key === 'goldmine' && b.gold < VEIN.warn * 2 ? 40 * TILE : 0) - (b.key === 'goldmine' && seamYield(g, b) > 1 ? 10 * TILE : 0);
       if (d >= bd || !ok(b) || !this.ours(b, hall)) continue;
       if (this.bad(`mineworks:${b.tx},${b.tz}`) || this.bad(`leywell:${b.tx},${b.tz}`)) continue;
       let unsafe = false;
