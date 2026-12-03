@@ -34,8 +34,8 @@ interface Folk {
 }
 
 const W = 28,
-  H = 32,
-  FOOT = 29;
+  H = 28,
+  FOOT = 25;
 
 function paint(f: Folk, a: Ask): Pix {
   const p = new Pix(W, H);
