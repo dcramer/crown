@@ -113,6 +113,10 @@ const FALLERS = 160,
 const STAR_FROM = { x: 5, y: 15, z: -1 };
 const COIN_FROM = { x: 0.6, y: 6, z: 0 };
 
+export type Titan = 'tusker' | 'colossus' | 'hand';
+/** Each titan's light and its people, for its fall. */
+const FELL: Record<Titan, { ramp: RampKey; f: 'horn' | 'well' | 'rime' }> = { tusker: { ramp: 'blood', f: 'horn' }, colossus: { ramp: 'ley', f: 'well' }, hand: { ramp: 'maw', f: 'rime' } };
+
 type ChannelKind = 'starfell' | 'last' | 'doublepay';
 interface Channel {
   kind: ChannelKind;
@@ -153,6 +157,8 @@ export class UltimateFx {
   private cnext = 0;
   private cl = 0;
   private channels: Channel[] = [];
+  /** Fallen titans still going over: where, and when each hits the ground. */
+  private slams: { x: number; y: number; z: number; when: number; key: Titan }[] = [];
   /** When the last wave of stars began (a first wave jolts the view harder than the rest). */
   private lastWave = -1e9;
   private now = 0;
@@ -319,6 +325,33 @@ export class UltimateFx {
     this.host.spellRing(at.x, at.z, TILE * 2.5, 'well', 'ley', 0.9);
   }
 
+  /**
+   * A titan falls (render/Looks.ts, as it is seen to die): the Colossus's ley and the Hand's violet burst up out of it
+   * and the Tusker bleeds; then, as its slow fall (pixel/sprites.ts) brings it down, the ground takes it.
+   */
+  titanFalls(at: XYZ, key: Titan) {
+    const { ramp } = FELL[key];
+    if (key === 'tusker') this.host.spellImpact('burst', 'blood', at.x, at.y + 2, at.z + 0.1);
+    else {
+      this.column(at.x, at.y, at.z + 0.2, key === 'hand' ? 26 : 22, 7, 0.8, ramp);
+      this.host.spellImpact(key === 'hand' ? 'maw' : 'slot', ramp, at.x, at.y + 2.4, at.z + 0.2);
+    }
+    this.host.onShake(at, 0.2);
+    this.slams.push({ x: at.x, y: at.y, z: at.z, when: this.now + 1, key });
+  }
+
+  /** ... and it hits the ground: a ring of dust thrown out wide, its people's ring knocked out, a jolt. */
+  private slam(x: number, y: number, z: number, key: Titan) {
+    const at = { x, y, z };
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      this.host.dust({ x: x + Math.cos(a) * 2.2, y, z: z + Math.sin(a) * 1.5 }, 2.2);
+    }
+    this.host.spellRing(x, z, TILE * 2.6, FELL[key].f, FELL[key].ramp, 1.2);
+    this.host.chips(at);
+    this.host.onShake(at, 0.45);
+  }
+
   /** The game drawn (the channels read it as the effects step: a game stepped without drawing keeps them going too). */
   view(g: Game) {
     this.g = g;
@@ -360,6 +393,12 @@ export class UltimateFx {
 
   update(dt: number) {
     this.now += dt;
+    for (let i = this.slams.length - 1; i >= 0; i--) {
+      const m = this.slams[i];
+      if (this.now < m.when) continue;
+      this.slam(m.x, m.y, m.z, m.key);
+      this.slams.splice(i, 1);
+    }
     if (this.g && this.channels.length) this.follow(this.g);
     if (this.fl)
       for (let i = 0; i < FALLERS; i++) {
