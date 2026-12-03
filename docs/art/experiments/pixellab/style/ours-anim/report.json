@@ -1,0 +1,167 @@
+{
+ "pikeneer attack south": {
+  "frames": 5,
+  "cell": [
+   46,
+   46
+  ],
+  "grid_kept": [
+   1.0,
+   0.62,
+   0.81,
+   0.71,
+   0.72
+  ],
+  "colours": 76
+ },
+ "pikeneer attack_palette east": {
+  "frames": 5,
+  "cell": [
+   46,
+   46
+  ],
+  "grid_kept": [
+   1.0,
+   0.62,
+   0.69,
+   0.62,
+   0.78
+  ],
+  "colours": 66
+ },
+ "pikeneer attack_palette south": {
+  "frames": 5,
+  "cell": [
+   46,
+   46
+  ],
+  "grid_kept": [
+   1.0,
+   0.57,
+   0.63,
+   0.71,
+   0.7
+  ],
+  "colours": 73
+ },
+ "pikeneer die_palette south": {
+  "frames": 5,
+  "cell": [
+   46,
+   46
+  ],
+  "grid_kept": [
+   1.0,
+   0.72,
+   0.81,
+   0.61,
+   0.76
+  ],
+  "colours": 73
+ },
+ "pikeneer walk_palette east": {
+  "frames": 5,
+  "cell": [
+   46,
+   46
+  ],
+  "grid_kept": [
+   1.0,
+   0.81,
+   0.85,
+   0.8,
+   0.85
+  ],
+  "colours": 66
+ },
+ "pikeneer walk_palette south": {
+  "frames": 5,
+  "cell": [
+   46,
+   46
+  ],
+  "grid_kept": [
+   1.0,
+   0.75,
+   0.75,
+   0.68,
+   0.79
+  ],
+  "colours": 72
+ },
+ "rimeling attack_palette east": {
+  "frames": 5,
+  "cell": [
+   34,
+   34
+  ],
+  "grid_kept": [
+   1.0,
+   0.8,
+   0.76,
+   0.8,
+   0.84
+  ],
+  "colours": 43
+ },
+ "rimeling die_palette south": {
+  "frames": 5,
+  "cell": [
+   34,
+   34
+  ],
+  "grid_kept": [
+   1.0,
+   0.79,
+   0.86,
+   0.78,
+   0.82
+  ],
+  "colours": 47
+ },
+ "rimeling walk2_palette east": {
+  "frames": 5,
+  "cell": [
+   34,
+   34
+  ],
+  "grid_kept": [
+   1.0,
+   0.82,
+   0.87,
+   0.85,
+   0.88
+  ],
+  "colours": 43
+ },
+ "rimeling walk2_palette south": {
+  "frames": 5,
+  "cell": [
+   34,
+   34
+  ],
+  "grid_kept": [
+   1.0,
+   0.91,
+   0.89,
+   0.82,
+   0.91
+  ],
+  "colours": 45
+ },
+ "rimeling walk_palette east": {
+  "frames": 5,
+  "cell": [
+   34,
+   34
+  ],
+  "grid_kept": [
+   1.0,
+   0.85,
+   0.85,
+   0.81,
+   0.85
+  ],
+  "colours": 18
+ }
+}

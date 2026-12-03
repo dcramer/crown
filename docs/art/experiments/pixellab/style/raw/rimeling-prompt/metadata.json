@@ -1,0 +1,36 @@
+{
+  "group_id": "3d859dff-8b28-4d75-9ba0-2ce35db2fa3d",
+  "states": [
+    {
+      "character": {
+        "id": "eb9cdd48-03c4-46e7-bbdc-7c6b22093d87",
+        "name": "Idle",
+        "prompt": "A small low four-legged swarm creature of dark violet chitin, two pale grey ice blades raised from its shoulders, a thin magenta crest. Flat muted shading, soft low contrast, no highlights, thin dark outline, desaturated, a tiny RTS unit that matches muddy dark-fantasy terrain.",
+        "size": {
+          "width": 36,
+          "height": 36
+        },
+        "template_id": "dog",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-03T07:51:12.958799+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-03T07:51:41.520232"
+}

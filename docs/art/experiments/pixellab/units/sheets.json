@@ -55,7 +55,12 @@
    "north-west",
    "west",
    "south-west"
-  ]
+  ],
+  "cell_play": [
+   18,
+   16
+  ],
+  "play_scale": 0.283
  },
  "pikeneer": {
   "cell_2x": [
@@ -84,6 +89,11 @@
    "north-west",
    "west",
    "south-west"
-  ]
+  ],
+  "cell_play": [
+   36,
+   29
+  ],
+  "play_scale": 0.52
  }
 }

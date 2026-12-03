@@ -1,0 +1,87 @@
+{
+  "group_id": "337b261e-43b7-4737-81a2-79c227e867a2",
+  "states": [
+    {
+      "character": {
+        "id": "30ebd7d9-5075-4a10-8e59-65b101c2a37f",
+        "name": "Idle",
+        "prompt": "A drab mercenary pikeman in a grey kettle hat, ochre jerkin and a magenta team sash, holding a long pike upright.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-03T07:35:30.652187+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "attack": {
+            "south": [
+              "Idle/animations/attack/south/frame_000.png",
+              "Idle/animations/attack/south/frame_001.png",
+              "Idle/animations/attack/south/frame_002.png",
+              "Idle/animations/attack/south/frame_003.png",
+              "Idle/animations/attack/south/frame_004.png"
+            ]
+          },
+          "die_palette": {
+            "south": [
+              "Idle/animations/die_palette/south/frame_000.png",
+              "Idle/animations/die_palette/south/frame_001.png",
+              "Idle/animations/die_palette/south/frame_002.png",
+              "Idle/animations/die_palette/south/frame_003.png",
+              "Idle/animations/die_palette/south/frame_004.png"
+            ]
+          },
+          "walk_palette": {
+            "east": [
+              "Idle/animations/walk_palette/east/frame_000.png",
+              "Idle/animations/walk_palette/east/frame_001.png",
+              "Idle/animations/walk_palette/east/frame_002.png",
+              "Idle/animations/walk_palette/east/frame_003.png",
+              "Idle/animations/walk_palette/east/frame_004.png"
+            ],
+            "south": [
+              "Idle/animations/walk_palette/south/frame_000.png",
+              "Idle/animations/walk_palette/south/frame_001.png",
+              "Idle/animations/walk_palette/south/frame_002.png",
+              "Idle/animations/walk_palette/south/frame_003.png",
+              "Idle/animations/walk_palette/south/frame_004.png"
+            ]
+          },
+          "attack_palette": {
+            "east": [
+              "Idle/animations/attack_palette/east/frame_000.png",
+              "Idle/animations/attack_palette/east/frame_001.png",
+              "Idle/animations/attack_palette/east/frame_002.png",
+              "Idle/animations/attack_palette/east/frame_003.png",
+              "Idle/animations/attack_palette/east/frame_004.png"
+            ],
+            "south": [
+              "Idle/animations/attack_palette/south/frame_000.png",
+              "Idle/animations/attack_palette/south/frame_001.png",
+              "Idle/animations/attack_palette/south/frame_002.png",
+              "Idle/animations/attack_palette/south/frame_003.png",
+              "Idle/animations/attack_palette/south/frame_004.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-03T07:42:37.031610"
+}

@@ -5,7 +5,7 @@
 #  3. a 1x version: 2x2 blocks -> the commonest colour, ties to the darkest (keeps the outline), empty under 2 opaque px.
 import os, glob, colorsys, json, sys
 from PIL import Image, ImageOps
-OUT = 'units'; os.makedirs(OUT, exist_ok=True)
+OUT = 'units'
 DIRS = ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west']
 MIRROR = {'north-west': 'north-east', 'west': 'east', 'south-west': 'south-east'}
 UNITS = {
@@ -68,36 +68,38 @@ def downscale(im):
             O[x, y] = best
     return out
 
-report = {}
-for unit, cfg in UNITS.items():
-    root = f'full/{unit}-raw'; pal = palette(cfg['pal']); memo = {}
-    rows = []
-    for d in DIRS:
-        idl = idle(root, d) if os.path.exists(f'{root}/rotations/{d}.png') else ImageOps.mirror(idle(root, MIRROR[d]))
-        rows.append([idl] + frames(root, cfg['walk'], d) + frames(root, cfg['attack'], d) + frames(root, cfg['die'], d))
-    cw = max(f.width for r in rows for f in r); ch = max(f.height for r in rows for f in r)
-    cells = []
-    for r in rows:
-        row = []
-        for f in r:
-            c = Image.new('RGBA', (cw, ch)); c.alpha_composite(f, ((cw - f.width) // 2, (ch - f.height) // 2)); row.append(c)
-        cells.append(row)
-    # crop every cell to the union of what's drawn, so the sheet's cell is as tight as the art; even size for the 1x halving
-    bb = [None] * 4
-    for r in cells:
-        for c in r:
-            b = c.getbbox()
-            if b: bb = [b[0] if bb[0] is None else min(bb[0], b[0]), b[1] if bb[1] is None else min(bb[1], b[1]), max(bb[2] or 0, b[2]), max(bb[3] or 0, b[3])]
-    bb[2] += (bb[2] - bb[0]) % 2; bb[3] += (bb[3] - bb[1]) % 2
-    fw, fh = bb[2] - bb[0], bb[3] - bb[1]
-    sheet = Image.new('RGBA', (fw * 13, fh * 8))
-    for y, r in enumerate(cells):
-        for x, c in enumerate(r): sheet.alpha_composite(snap(c.crop(bb), pal, memo), (x * fw, y * fh))
-    sheet.save(f'{OUT}/{unit}-2x-keyed.png')
-    small = downscale(sheet); small.save(f'{OUT}/{unit}-1x-keyed.png')
-    # the foot: the lowest drawn row of the south idle, which the engine's `ay` would be
-    s_idle = sheet.crop((0, 0, fw, fh)); foot = s_idle.getbbox()[3] - 1
-    report[unit] = dict(cell_2x=[fw, fh], cell_1x=[fw // 2, fh // 2], foot_2x=foot, colours=len(set(p for p in sheet.getdata() if p[3])),
-                        figure_2x=list(s_idle.getbbox()), cols='idle 1 | walk 4 | attack 4 | die 4', rows=DIRS)
-    print(unit, report[unit])
-json.dump(report, open(f'{OUT}/sheets.json', 'w'), indent=1)
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    report = {}
+    for unit, cfg in UNITS.items():
+        root = f'full/{unit}-raw'; pal = palette(cfg['pal']); memo = {}
+        rows = []
+        for d in DIRS:
+            idl = idle(root, d) if os.path.exists(f'{root}/rotations/{d}.png') else ImageOps.mirror(idle(root, MIRROR[d]))
+            rows.append([idl] + frames(root, cfg['walk'], d) + frames(root, cfg['attack'], d) + frames(root, cfg['die'], d))
+        cw = max(f.width for r in rows for f in r); ch = max(f.height for r in rows for f in r)
+        cells = []
+        for r in rows:
+            row = []
+            for f in r:
+                c = Image.new('RGBA', (cw, ch)); c.alpha_composite(f, ((cw - f.width) // 2, (ch - f.height) // 2)); row.append(c)
+            cells.append(row)
+        # crop every cell to the union of what's drawn, so the sheet's cell is as tight as the art; even size for the 1x halving
+        bb = [None] * 4
+        for r in cells:
+            for c in r:
+                b = c.getbbox()
+                if b: bb = [b[0] if bb[0] is None else min(bb[0], b[0]), b[1] if bb[1] is None else min(bb[1], b[1]), max(bb[2] or 0, b[2]), max(bb[3] or 0, b[3])]
+        bb[2] += (bb[2] - bb[0]) % 2; bb[3] += (bb[3] - bb[1]) % 2
+        fw, fh = bb[2] - bb[0], bb[3] - bb[1]
+        sheet = Image.new('RGBA', (fw * 13, fh * 8))
+        for y, r in enumerate(cells):
+            for x, c in enumerate(r): sheet.alpha_composite(snap(c.crop(bb), pal, memo), (x * fw, y * fh))
+        sheet.save(f'{OUT}/{unit}-2x-keyed.png')
+        small = downscale(sheet); small.save(f'{OUT}/{unit}-1x-keyed.png')
+        # the foot: the lowest drawn row of the south idle, which the engine's `ay` would be
+        s_idle = sheet.crop((0, 0, fw, fh)); foot = s_idle.getbbox()[3] - 1
+        report[unit] = dict(cell_2x=[fw, fh], cell_1x=[fw // 2, fh // 2], foot_2x=foot, colours=len(set(p for p in sheet.getdata() if p[3])),
+                            figure_2x=list(s_idle.getbbox()), cols='idle 1 | walk 4 | attack 4 | die 4', rows=DIRS)
+        print(unit, report[unit])
+    json.dump(report, open(f'{OUT}/sheets.json', 'w'), indent=1)

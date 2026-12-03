@@ -23,6 +23,8 @@ Each final unit has 8 facings plus walk, attack and death. Each was palette-snap
 | `units/<unit>-{2x,1x}-keyed.png` | The engine-format sheets, with `TEAM_KEY` magenta still in (what a loader would read); `units/sheets.json` has cell sizes and foot lines |
 | `units/<unit>-{2x,1x}-preview.png` | Those sheets baked to the unit's side on grass |
 
+Whether PixelLab can match *our* style is answered in "Can it match our style?" below. The answer is yes, by animating our own sprites; the sheets are in `style/`.
+
 The first round (Hild four ways and a Pikeneer, all at native size) is kept for the record in `sheets/hild-rotations-*.png`, `pikeneer-rotations-*.png`, `team-colour-3x.png`, `battle-3x-*.png`, `battle-*-hires-*.png`, `hires-before-after.png`, `downscale-test.png` and `anim-*`.
 
 ## Verdict
@@ -86,6 +88,67 @@ Yes, higher-resolution art can be scaled down, but there are two ways to do it:
 
 **Terms of service:** PixelLab outputs may be used in the game but may not be used to train other models. Don't add these images to any dataset.
 
+## Can it match our style?
+
+**Yes, if PixelLab starts from our pixels instead of its own.** We tried four routes on the Pikeneer and the Rimeling, cheapest first. Look at `style/battle-3x-routes-crop.png`: the default zoom, ours on the left, then each route.
+
+- **Blend in:** route 4 (our sprite animated by PixelLab) and route 2 (new units drawn with our sprites as style references).
+- **Stand out:** route 3 (text prompts) and route 1 (post-processing): bigger, darker and heavier outlines.
+
+This round cost **$0.32** ($19.44 → $19.12), about 37 generations at roughly $0.009 each.
+
+| Route | Looks like one game? | What it costs | Sheet |
+|---|---|---|---|
+| 1. Post-process PixelLab's own sprites (`tools/stylematch.py`) | **No** | Free | `style/strip-postprocess-v2.png` |
+| 2. Our sprites as style images (`create_image_pro_from_style`) | **Yes, for the south view** | 10 generations for 64 candidates | `style/route2-style-crossbow.png`, `style/route2-style-rime.png` |
+| 2b. …then rotated and animated | **Drifts** | +1 rotation, +1 per clip and facing | `style/route2-crossbow-unit.png` |
+| 3. Style words in the prompt, flattest settings | **No** | 1–2 generations | `style/route3-prompt-*.png` |
+| 4. Our own sprite imported and animated (v3, our colours locked) | **Yes**: 8 of 9 clips | 0.25 import, +1 per clip and facing | `style/route4-animate-ours.png`, `style/route4-*.gif` |
+
+**1. Post-processing.** The numbers overturned the premise. Once snapped to our palette, PixelLab's sprites are not glossier or higher-contrast than ours. They are *darker* (median luma 0.27 vs 0.38 for the Pikeneer) and *smoother* (local contrast 0.12 vs 0.17, a third as many colours per frame). Ours are bright, crunchy and textured. `stylematch.py` does four things:
+- matches the luma histogram;
+- scales saturation;
+- recolours the outline from the pixel inside it (our outline tone is `#2c251e`, not black);
+- snaps to the colours our sheets use.
+
+That brought the Pikeneer's value and colour close. It can't change what makes them look foreign: proportions (a chunky, big-headed figure), size (the Rimeling is twice ours) and a smooth, painterly kind of shading. Scaled to our size, the Rimeling turns to mush.
+
+**2. Our sprites as style images.** Three frames of our Pikeneer as style references for "a crossbowman" gave 64 candidates. Most look drawn by the same hand: our size, hat, palette and outline. Three Rimeling frames gave 64 swarm creatures that fit the Rimeswarm. This is how to draw *new* units in our style.
+
+The catch comes when a candidate becomes a full unit. v3 rotated the crossbowman to 8 facings, and the facings drift: the figure grows, red bleeds into the legs, and the crossbow changes shape. The shooting animation added flash effects despite "no effects". The south view is good; the other facings need a person, or a style-reference run per facing.
+
+**3. Prompting.** "Flat muted shading, soft low contrast, no highlights, thin dark-brown outline, desaturated", with low detail, selective outline and flat shading, got the colours closer. The figure is still PixelLab's: larger, a near-black outline, a big dark hat. The quadruped template turned the Rimeling into a winged dog.
+
+**4. Animating our sprite.** This is the best split:
+- Import our 8 facings, upscaled 2× with nearest neighbour, as a character (0.25 generations; nothing is regenerated).
+- Animate with v3, passing the colours of our own frames as `palette`.
+- `tools/oursanim.py` halves the result back to our grid, snaps it to our colours and aligns the feet.
+
+The Pikeneer's walk, pike thrust and death look like our art moving, with better motion than our posed frames: he levels the pike, and he falls and lies flat. The Rimeling's walk and death hold. Its attack turned it into a humanoid with a trident: at about 11 px tall it's too small for the model to read. Locking the colours matters: without them the first attack bleached the hat, lost the sash, added swoosh trails and dropped the figure.
+
+**Best recipe**
+1. Keep the 8 idle facings ours, drawn in code or by hand. That's the design, and PixelLab doesn't hold it across facings.
+2. Animate them with route 4:
+   - v3 with `palette` set to the unit's own colours, 4 frames;
+   - "standing in place… no motion trails or effects" for attacks;
+   - "body stays the same shape and size" for small creatures.
+3. Bring the result back with `oursanim.py`.
+4. For a new unit, start with route 2: our sprites as style images, pick the best south candidate, have a person draw (or the doll system pose) the other facings, then go to step 2.
+
+**Cost per unit:**
+- Route 4, five facings (the west half mirrored) × walk, attack and death: about 15 generations, roughly $0.13. With re-rolls, about $0.25.
+- A new unit's style-reference sketch adds 10 generations.
+
+**What a person still has to do:**
+- Pick the frames: v3 returns the start pose plus 4.
+- Reject the morphs: 1 of 9 clips here.
+- Fix small errors: a pike pointed at both ends; an attack that turns the figure away for two frames.
+- Mark the team colour where the art doesn't carry magenta. The Company's red sash bakes through `teamed()` as it is.
+- Draw the facings of any new unit.
+- Check every sheet against the battle at 3×.
+
+The import keeps only 60–90% of the 2× grid (`style/ours-anim/report.json`). Halving back loses a little detail, which is why the frames read slightly softer than ours.
+
 ## How it was made
 
 Prompts and parameters for the three final units:
@@ -113,6 +176,15 @@ Folders:
 - `ours/`: our sheets exported from `unitSheet` (sides 0, 1, 3) and the proportions page;
 - `ref/`: palettes and the magenta-keyed reference frame;
 - `full/<unit>-raw/`: PixelLab's ZIPs unpacked;
+- `style/`: the style-match round:
+  - `in/`: our frames as uploaded, 1× and 2× nearest, team ramp to magenta, plus each unit's colour list;
+  - `raw/`: PixelLab's output:
+    - imports `30ebd7d9-…` (Pikeneer) and `0462cbb3-…` (Rimeling);
+    - style jobs `23930c0b-…` (crossbowman) and `5b8e84ff-…` (swarm);
+    - prompt characters `63f58755-…` and `eb9cdd48-…`;
+    - crossbowman `2ff46c97-…`;
+  - `ours-anim/`: route 4 back on our grid;
+  - tools: `stylematch.py`, `oursanim.py`, `oursanim_sheet.py`, `crossbow.py`, `strips.py`, `contact.py`, `battle_style.py`;
 - `battle/`: real battle screenshots (`?play=1`, Rime vs the Company) at zoom 2, 3 and 4, with ours in them;
 - `tools/`: the scripts, run from this folder with a dev server on :5291 for the `.mjs` ones:
   - `ours*.mjs`, `battle.mjs`: capture;
