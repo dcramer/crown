@@ -228,6 +228,8 @@ varying float vFlash;
 varying float vDead;
 void main() {
   vec4 texel = texture2D(map, vMapUv);
+  // team paint is baked at alpha 254 (sprites.ts teamPaint)
+  bool paint = texel.a > 0.5 && texel.a < 0.999;
   // Shademeld seen by its owner (opacity 0.78, render/Looks.ts): a faint lavender rim round the hidden Night Elm, a
   // shimmer of its own rather than a fade alone (ART-BIBLE §3)
   if (vOpacity > 0.7 && vOpacity < 0.79 && vDead == 0.0) {
@@ -240,7 +242,8 @@ void main() {
     }
     // the body inside the rim sinks into a deep violet shadow, opaque: blended at 0.78 over the ground and tinted to
     // a mid lavender it washed out to a pale grey ghost, the rim's light lost against it
-    texel.rgb = mix(texel.rgb, vec3(0.12, 0.10, 0.22), 0.45);
+    // (its team paint left alone: sunk with the rest, a veiled army at night showed no side at all)
+    if (!paint) texel.rgb = mix(texel.rgb, vec3(0.12, 0.10, 0.22), 0.45);
   }
   // a Stealth Boar seen by its owner (opacity 0.61–0.69, render/Looks.ts): ashen, in a flickering rim of crystal
   // light, the Gnash's own shimmer rather than the Elms' lavender
@@ -389,6 +392,9 @@ void main() {
     diffuseColor.rgb = blood ? min(diffuseColor.rgb * 1.6, vec3(1.0)) : mix(vec3(0.16, 0.12, 0.09) + diffuseColor.rgb * 0.8, vec3(0.3, 0.24, 0.19), vDead * 0.25);
   }
   gl_FragColor = diffuseColor;
+  // tag the team paint for the screen grade: written at 0.95, it reaches the frame as 0.95 × 0.05 ≈ 12/255
+  // (the alpha blend below), where every other living pixel leaves 0 (render/Renderer.ts keeps its colour)
+  if (paint && vOpacity > 0.99 && vDead == 0.0) gl_FragColor.a = 0.95;
 }`;
 
 const BASE_VERT = /* glsl */ `
@@ -464,8 +470,10 @@ export class UnitSprites {
         depthWrite: !fallen,
       });
       if (living) {
+        // the frame's alpha is the screen grade's flag: a(1 − a), 0 for a living unit's opaque pixel and ≈12/255
+        // for its team paint (render/Renderer.ts)
         mat.blending = THREE.CustomBlending;
-        mat.blendSrcAlpha = THREE.ZeroFactor;
+        mat.blendSrcAlpha = THREE.OneMinusSrcAlphaFactor;
         mat.blendDstAlpha = THREE.ZeroFactor;
       }
       b = new Batch(this.scene, mat, [
