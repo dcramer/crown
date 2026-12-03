@@ -16,7 +16,7 @@ const PEDLAR_BOUGHT = defineUsage({ id: 'pedlar.bought', about: "wares bought fr
 
 /** When the wagon first rolls in, and how long it trades at each stop. */
 const ARRIVES = 180;
-const TRADES = 45;
+export const TRADES = 45;
 
 export class Pedlar {
   wagon: Unit | null = null;
