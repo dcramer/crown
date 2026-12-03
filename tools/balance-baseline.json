@@ -9,30 +9,18 @@
   "crown:2": [],
   "ring:3": [
    "gold<140",
-   "chokeOut",
-   "stakeChain"
+   "chokeOut"
   ],
-  "ring:4": [
-   "stakeChain"
-  ],
-  "ring:6": [
-   "stakeChain"
-  ],
-  "ring:8": [
-   "stakeChain"
-  ],
+  "ring:4": [],
+  "ring:6": [],
+  "ring:8": [],
   "moot:4:0011": [],
   "longice:4:0011": [],
   "mire:6:000111": [],
-  "tithe:8:00001111": [
-   "stakeChain"
-  ],
-  "wheel:8:00001111": [
-   "stakeChain"
-  ],
+  "tithe:8:00001111": [],
+  "wheel:8:00001111": [],
   "hearth:8": [
-   "chokeOut",
-   "stakeChain"
+   "chokeOut"
   ],
   "sherds:6:001122": [
    "leys<140",

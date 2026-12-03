@@ -14,9 +14,6 @@ import { Ground, N, type GameMap } from './GameMap';
 import { dcos, dhypot, dsin } from '../core/dmath';
 
 export type P = [number, number];
-
-/** A home seam's gold: a small vein, worth working, that a hall's stake chain steps out on. */
-export const SEAM_GOLD = 15000;
 /** A river crossing: its centre and an approach point on each bank (the routes run to these). */
 export type Crossing = { c: P; a: P; b: P };
 
@@ -66,10 +63,10 @@ export interface DuelSpec {
   /**
    * The halls on the south-west half, each with its home vein's top-left tile and its home ley stone (in every
    * layout): one for a duel, more for a team map. Sides are numbered these first, then their mirrors in order.
-   * `seam`, where given, is a small vein's top-left tile, in every layout too: the next link of a Company stake
-   * chain (stakes link within 24 tiles, and only on veins and ley stones; docs/MAP-HOMAGES.md §2c).
+   * `village`, where given, is a home village in every layout too: the third link of a Company stake chain
+   * (docs/MAP-HOMAGES.md §2c), within 24 tiles of the home vein or ley stone.
    */
-  seats: { start: P; vein: P; ley: P; seam?: P }[];
+  seats: { start: P; vein: P; ley: P; village?: P }[];
   /** High ground: centre, radii, ramps up. */
   plateaus: { c: P; rx: number; rz: number; ramps: P[] }[];
   /** The classic layout (0): veins [x, z, gold, clearing], villages, contested ley stones, lairs. */
@@ -319,7 +316,6 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     clearings.push({ x: tx + 1.5, z: tz + 1.5, r: clear }, { x: N - tx - 1.5, z: N - tz - 1.5, r: clear });
   };
   for (const { vein } of spec.seats) addMine(vein[0], vein[1], 70000, 4.5); // each hall's main: every layout
-  for (const { seam } of spec.seats) if (seam) addMine(seam[0], seam[1], SEAM_GOLD, 4); // and its stepping stone
   if (!layout) for (const [x, z, gold, clear] of spec.classic.mines) addMine(x, z, gold, clear);
   for (const s of map.starts) clearings.push({ x: s.tx + 2, z: s.tz + 2, r: 11 });
   // a drawn layout's own stream, apart from the terrain's
@@ -541,12 +537,14 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
   if (layout) {
     // a drawn layout: the home ley stone stays; the rest come from their zones, each somewhere inside it
     for (const { ley } of spec.seats) place(ley, 2, map.leys);
+    for (const { village } of spec.seats) if (village) place(village, 3, map.villages);
     let n = 0;
     for (const z of shuffled(spec.zones.villages)) if (n < P.villages && place(jitter(z, 5), 3, map.villages)) n++;
     n = 0;
     for (const z of shuffled(spec.zones.leys)) if (n < P.leys && place(jitter(z, 5), 2, map.leys)) n++;
     for (const l of lairZones) place(jitter(l.lair, 3), 3, map.lairs);
   } else {
+    for (const { village } of spec.seats) if (village) place(village, 3, map.villages);
     for (const v of spec.classic.villages) place(v, 3, map.villages);
     for (const l of [...spec.seats.map((s) => s.ley), ...spec.classic.leys]) place(l, 2, map.leys);
     for (const l of spec.classic.lairs) place(l, 3, map.lairs);

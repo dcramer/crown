@@ -209,7 +209,10 @@ export class Looks {
     if (soot !== l.soot) {
       l.soot = soot;
       m.setTint(soot);
-      if (soot < 0.8) this.fx.scorch(new Vec3(b.cx + (Math.random() - 0.5) * b.size, b.baseY, b.cz + (Math.random() - 0.5) * b.size), b.size * TILE * 1.1);
+      const under = new Vec3(b.cx + (Math.random() - 0.5) * b.size, b.baseY, b.cz + (Math.random() - 0.5) * b.size);
+      // (the Rimeswarm's buildings are flesh: they bleed onto the crust rather than char it)
+      if (soot < 0.8 && b.faction === 'rime') this.fx.blood(under, b.size * TILE * 0.4, 60);
+      else if (soot < 0.8) this.fx.scorch(under, b.size * TILE * 1.1);
     }
     // a Wellwrought building off the grid lets off no smoke
     l.emitT -= dt;
@@ -227,7 +230,14 @@ export class Looks {
     if (hpf < 0.5 && !b.neutral) {
       const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
       // (as often as a sim step at 60 a second did, whatever the frame rate)
-      for (let i = 0; i < n; i++) if (Math.random() < 0.8 * dt * 60) this.fx.burn(at.copy(l.firePts![i]).add(b.pos), (hpf < 0.25 ? 1.4 : 1.0) * Math.min(1.4, 0.7 + b.size * 0.15));
+      for (let i = 0; i < n; i++) {
+        if (Math.random() >= 0.8 * dt * 60) continue;
+        at.copy(l.firePts![i]).add(b.pos);
+        // a hurt Rimeswarm building doesn't burn: its wounds breathe cold vapour and leak the Mouth's light
+        if (b.faction !== 'rime') this.fx.burn(at, (hpf < 0.25 ? 1.4 : 1.0) * Math.min(1.4, 0.7 + b.size * 0.15));
+        else if (Math.random() < 0.06) this.fx.steam(at);
+        else if (Math.random() < 0.06) this.fx.magicMote(at, 'rime');
+      }
     }
   }
 

@@ -50,7 +50,7 @@ Rooted in the world bible ([WORLD.md](../lore/WORLD.md)) and its recasting of *H
 
 - **Outer powers pressing on the world:** the Cold, the Unfired and the Mouths behind the sky-skin (never "astral"). The Rimebound are what happens when a people opens the door from the inside.
 - **Power through a bargain with something greater:** they take no essences. Each rank is something more **given** to the Mouth: warm, frosted, rimed, hollowed, sunless, the Mouth's own. They are named for what they gave.
-- **Things from outside wearing the world:** the Unfired put on what they find: a dead troll (the Wearer), a jaw (the Cold Maw).
+- **Things from outside, hatched in the world:** the Maws hatch beasts of their own, a jaw that crawls (the Cold Maw) and a hulk plated in ice (the Glacialisk), as the swarm hatches everything (the coordinator's call, 2026-12-02: they are no longer things the Unfired wear).
 - **Magic spent thins the world:** the Thinning is our version of power use having a cost to reality itself, and the Rimebound feed on it.
 - **Gods at war with outer things:** Thurl's ley storms are his fight with the Cold, which is why storms burn them.
 - **Dry humour in dark places:** "Your fire is very bright. Thank you."
@@ -79,9 +79,9 @@ Above the Gnash's Cold Stair the sky-skin is thinnest. Forty years ago, in the t
 | `ranged` | Hydrolisk | The longest reach on the ground (6) and frail (30 hp); spines chill. |
 | `cavalry` | Lurcher | Morphed from a Hydrolisk (700 + 50). Strikes only burrowed: a line of spines 2 tiles past its target. 120 hp, range 5. Upgraded as a shooter (decision 15). |
 | `sapper` | Brineling | Morphed from a Rimeling (150). 35 hp, quick; bursts for 120 in 1.5 tiles. |
-| `siege` | Cold Maw | A crawling mouth from the Maw Pit: 26 to buildings a second, a quarter of that to the living. |
-| `caster` | Defroster | **Steal Warmth** (drains 30 hp, heals allies near it), **Whiteout** (spell2: a 3-tile cloud for 12 s; nobody inside sees out or is seen, towers inside fall silent), **Open the Sky** (spell3: 15 a second to everything in 2 tiles for 6 s; the swarm inside heals instead), **Consume** (eats one of its own Rimelings for 50 aether). From the Hivemaw. |
-| `wearer` | Glacialisk | An Unfired wearing a dead troll: 500 hp, armour 4, slow, 900. From the Maw Pit with the Lairmaw. |
+| `siege` | Cold Maw | A crawling jaw hatched for the Maw Pit: 26 to buildings a second, a quarter of that to the living. |
+| `caster` | Defroster | **Steal Warmth** (drains 30 hp, heals allies near it), **Whiteout** (spell2: a 3-tile cloud for 12 s; nobody inside sees out or is seen, towers inside fall silent), **Open the Sky** (spell3: 15 a second to everything in 2 tiles for 6 s; the swarm inside heals instead), **Consume** (eats one of its own Rimelings for 50 mana, into the Defroster's own store, not the side's aether). From the Hivemaw. |
+| `wearer` | Glacialisk | A hatched hulk plated in ice, with tusks: 500 hp, armour 4, slow, 900. From the Maw Pit with the Lairmaw. |
 | `air` | Mutelisk | From the Mute Spire (with the Lairmaw). Its blow leaps on to two more foes within 2 tiles, a third as hard each leap. |
 | `scout` | Overlorn | 200 hp, slow, unarmed, 800: 8 supply. Morphs into an Oversneer, which detects. |
 
@@ -121,8 +121,8 @@ The Speaker slaps their own land units: +50% speed for 5 s, for 5% of the unit's
 - Hydrolisks at home morph into Lurchers (more against a crowd of shooters); Rimelings into Brinelings once more than six stand (more against massed foot); one Overlorn into an Oversneer.
 - A Mute Spire and Mutelisks once the foe takes to the air (decision 15).
 - The Speaker slaps Rimelings and Brinelings closing on a foe 2–8 tiles off, if they can spare the blood.
-- Hild spends spare aether on Spawn Larvae and lays tumours toward the foe; Defrosters out of a fight eat a Rimeling when they have room for the aether.
-- A Colony crawls to a Maw under attack with none beside it, and every 20 s a Colony far behind the front crawls forward.
+- Hild spends spare aether on Spawn Larvae and lays tumours toward the foe: on the furthest open tile of her rime up to five tiles from her, else at the rime's edge out from the nearest Maw, with no foe about keeping back only Spawn Larvae's mana, not Long Winter's, and ahead of Spawn Larvae when she has laid none for 45 s (before 2026-12-02 she tried one spot straight ahead and laid almost none); Defrosters out of a fight eat a Rimeling when they have room for the mana.
+- A Colony crawls to a Maw under attack with none beside it, and every 20 s a Colony a dozen tiles or more behind the front crawls forward.
 - At full favour, the Hand comes down on the Colony nearest the foe's army; everyone off the rime shelters at home in a storm.
 
 **Usage counters** (the AI gate, `npm run ai-gate`; floors per AI side-game):
@@ -131,7 +131,7 @@ The Speaker slaps their own land units: +50% speed for 5 s, for 5% of the unit's
 - `larvae.spawned`, `tumours.laid` (0.5, since tumours bud on their own too), `hild.hatched`;
 - `hand.called`;
 - `colonies.crawled`;
-- `rimelings.consumed`. It stays near 0: the AI seldom reaches the Hivemaw, and its Defrosters rarely spend enough aether to have room for a meal.
+- `rimelings.consumed`. It stays near 0: the AI seldom reaches the Hivemaw, and its Defrosters rarely spend enough mana to have room for a meal.
 
 ## Look and sound
 
@@ -157,7 +157,7 @@ Where it lives:
 **What the balance runs taught** (2026-12-01): the first pass won every game against every people, mostly on the economy and on Rimeling pairs. Raising the swarm's prices was the wrong lever: the AI weighs armies by what they cost, so dearer hatchlings only made it set out too early with too little. Stats move it; prices only move the AI's judgement. No balancing now until all six peoples are rebuilt (the user's call); the Rimebound-era log is in this file's git history before 2026-12-02.
 
 **Not built yet:**
-- tumours hidden until detected, which waits on the engine's detection change (decision 4);
+- tumours hidden until detected: detection has landed (Colonies and the Empire's towers detect), but the engine hides only units, not buildings;
 - the Defroster's plague;
 - recorded voice.
 

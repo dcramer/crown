@@ -1,17 +1,19 @@
 /**
  * The Rimeswarm's brood as drawn (presentation only; reads the sim, never writes it):
- * - a Maw's larvae (`Building.larvae`, Swarm.ts) as pale grubs wriggling at its door, one per larva, up to six;
+ * - a Maw's larvae (`Building.larvae`, Swarm.ts) as pale grubs wriggling on its throat's lip, one per larva, up to six;
  * - a unit spinning a cocoon (`game.swarm.morphing`) wrapped in a pale egg until it hatches.
  * Instanced quads placed each frame (three draws in all, whatever the count); nothing allocated per frame.
  */
 import * as THREE from 'three';
 import { Pix } from '../pixel/Pix';
+import { MAW_LIP } from '../pixel/hero/rime';
 import { PPU } from '../render/Renderer';
 import { QuadBatch } from '../render/QuadBatch';
 import { NEUTRAL, isSeat } from '../core/defs';
+import { BLD_INK, CHITIN, GLOW, PLATE, RIME, SINEW } from '../pixel/rimeKit';
 import type { Game } from '../core/Game';
 
-const INK = 0x171717;
+const INK = BLD_INK;
 /** The grub: 10×6, four frames (lying straight, arched; each mirrored). */
 const GW = 10,
   GH = 6;
@@ -25,30 +27,30 @@ function tex(p: Pix) {
   return t;
 }
 
-/** A fat pale grub, segmented, its head end dark with a violet glint, ink round it: lying straight, then arched. */
+/** A fat pale grub, banded in bone plate, sinew in its creases, its head end dark with a violet glint: lying straight, then arched. */
 function grubTex() {
   const p = new Pix(GW * 4, GH);
-  const pale = [0x7c7b86, 0xa6a5b0, 0xcac9d2, 0xdedde4];
   for (let f = 0; f < 4; f++) {
     const g = new Pix(GW, GH);
     const arch = f & 1;
     for (let x = 1; x <= 7; x++) {
-      // three rows (two at the tail), lit on top, a darker crease between segments; the middle lifted when arched
+      // three rows (two at the tail), lit on top, a crease of sinew between segments; the middle lifted when arched
       const up = arch && x >= 3 && x <= 6 ? 1 : 0;
       const y0 = (x === 1 ? 3 : 2) - up;
-      for (let y = y0; y <= 4 - (up && x > 3 && x < 6 ? 1 : 0); y++) g.set(x, y, y === y0 ? pale[3] : x % 2 ? pale[2] : pale[1]);
-      g.set(x, 4 - (up && x > 3 && x < 6 ? 1 : 0), pale[0]);
+      const y1 = 4 - (up && x > 3 && x < 6 ? 1 : 0);
+      for (let y = y0; y <= y1; y++) g.set(x, y, y === y0 ? PLATE[4] : x % 2 ? PLATE[3] : SINEW[3]);
+      g.set(x, y1, x % 2 ? PLATE[1] : SINEW[2]);
     }
-    g.set(8, 2, 0x6a5c8e);
-    g.set(8, 3, 0xb080ff);
-    g.set(8, 4, 0x302842);
+    g.set(8, 2, CHITIN[3]);
+    g.set(8, 3, GLOW[3]);
+    g.set(8, 4, CHITIN[1]);
     g.outline(INK);
     p.blit(g, f * GW, 0, f >= 2);
   }
   return tex(p);
 }
 
-/** The cocoon: a pale egg of rime with frost-violet veins and a dim violet heart, 14×18. */
+/** The morph cocoon: a pale egg of bone shell bound in veins of chitin, the Mouth's light at its heart, 14×18. */
 function cocoonTex() {
   const W = 14,
     H = 18;
@@ -62,15 +64,19 @@ function cocoonTex() {
       if (nx * nx + ny * ny > 1) continue;
       // lit from the upper left, shaded down the right, darker toward the foot
       const lit = -nx * 0.6 - ny * 0.5;
-      let c = lit > 0.45 ? 0xdedde4 : lit > 0 ? 0xcac9d2 : lit > -0.45 ? 0xa6a5b0 : 0x7c7b86;
-      // veins of frost-violet wrapping it, and a dim heart showing through
-      // (bands bowed round the egg: speckled, it was a die)
-      if ((y + Math.round(nx * nx * 3)) % 5 === 0 && Math.abs(nx) < 0.8 && y > 3) c = lit > 0 ? 0x8e84b8 : 0x6a5c8e;
+      let c = lit > 0.45 ? PLATE[4] : lit > 0 ? PLATE[3] : lit > -0.45 ? PLATE[2] : PLATE[1];
+      // veins of chitin bowed round the egg (speckled, it was a die), sinew where they cross
+      const band = (y + Math.round(nx * nx * 3)) % 5;
+      if (band === 0 && Math.abs(nx) < 0.85 && y > 2) c = lit > 0 ? CHITIN[3] : CHITIN[2];
+      else if (Math.abs(nx + (y - 9) * 0.08) < 0.07 && y > 3) c = SINEW[2];
+      // the heart glowing through the shell
       const hx = x + 0.5 - W / 2,
         hy = y + 0.5 - H * 0.6;
-      if (hx * hx + hy * hy * 0.5 < 1.6) c = hx * hx + hy * hy < 0.6 ? 0x7a4ad0 : 0x4a3e66;
+      if (hx * hx + hy * hy * 0.5 < 2.2) c = hx * hx + hy * hy < 0.7 ? GLOW[3] : hx * hx + hy * hy < 1.6 ? GLOW[2] : GLOW[1];
       p.set(x, y, c);
     }
+  // a skirt of rime where it stands
+  for (let x = 2; x < W - 2; x++) if ((x * 7) % 3 !== 0) p.set(x, H - 2, RIME[x & 1 ? 2 : 1]);
   p.outline(INK);
   return tex(p);
 }
@@ -118,14 +124,17 @@ const put = (b: QuadBatch, x: number, y: number, z: number, frame: number) => {
 };
 const snap = (v: number) => Math.round(v * PPU) / PPU;
 
-/** Where the larvae lie, in art pixels from the door's foot (x right of the middle, y up from the sprite's foot). */
+/**
+ * Where the larvae lie, in art pixels: x from the Maw's middle, y up from the footprint's south edge. They sit along the
+ * front lip of its throat (hero/rime.ts MAW_LIP), which every tier keeps in the same place.
+ */
 const LIE: [number, number][] = [
-  [-6, 2],
-  [6, 0],
-  [-1, -2],
-  [13, 3],
-  [-14, 3],
-  [3, 4],
+  [-7, MAW_LIP.y],
+  [7, MAW_LIP.y],
+  [0, MAW_LIP.y - 1],
+  [14, MAW_LIP.y + 2],
+  [-14, MAW_LIP.y + 2],
+  [-3, MAW_LIP.y + 1],
 ];
 
 export class Brood {

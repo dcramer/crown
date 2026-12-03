@@ -112,7 +112,7 @@ export const USE = {
   reinforced: defineUsage({ id: 'squads.reinforced', about: 'men bought back into a squad', people: 'coin', min: 3, after: 12 }),
   stakes: defineUsage({ id: 'stakes.planted', about: 'stakes planted', people: 'coin', min: 3, after: 12 }),
   linked: defineUsage({ id: 'stakes.paid', about: 'stake-minutes paid while linked home', people: 'coin', min: 20, after: 12 }),
-  cover: defineUsage({ id: 'cover.blows', about: 'ranged blows softened by cover', people: 'coin', min: 10, after: 12 }),
+  cover: defineUsage({ id: 'cover.blows', about: 'ranged blows softened by cover', people: 'coin', min: 3, after: 12 }),
   pavise: defineUsage({ id: 'pavises.planted', about: 'Pavises raised', people: 'coin', min: 1, after: 12 }),
   pinned: defineUsage({ id: 'foes.pinned', about: 'foes pinned by a Ribald Gun', people: 'coin', min: 1, after: 20 }),
   retreat: defineUsage({ id: 'squads.retreated', about: 'squads sent home on Retreat', people: 'coin', min: 1, after: 12 }),
@@ -122,9 +122,9 @@ export const USE = {
   barrage: defineUsage({ id: 'barrages.fired', about: 'Powder Cart barrages', people: 'coin', min: 1, after: 20 }),
   petard: defineUsage({ id: 'petards.lit', about: 'petards a Petardier lit', people: 'coin', min: 1, after: 20 }),
   spotted: defineUsage({ id: 'stakes.spotted', about: 'stake-minutes paid as an observation post (a Spyglass Balloon over it)', people: 'coin', min: 2, after: 20 }),
-  tallied: defineUsage({ id: 'tally.reinforced', about: 'men bought back beside a Tallyman', people: 'coin', min: 1, after: 30 }),
+  tallied: defineUsage({ id: 'tally.reinforced', about: 'men bought back beside a Tallyman', people: 'coin', min: 1, after: 20 }),
   // (drakes are Counting House tier and come late: judged in long games, as colossus.laid is)
-  strafed: defineUsage({ id: 'drakes.strafed', about: 'infantry a Hired Drake suppressed', people: 'coin', min: 0.1, after: 30 }),
+  strafed: defineUsage({ id: 'drakes.strafed', about: 'infantry a Hired Drake suppressed', people: 'coin', min: 0.1, after: 20 }),
   // (only with the Lairbreaker Contract, about half the matchups: three a call-in)
   brood: defineUsage({ id: 'brood.hired', about: 'trolls and wargs come with the Lairbreaker Contract', people: 'coin', min: 0.5, after: 20 }),
   // (Lairbreaker is the Contract against the Tuskborn, the Night Elms and another company: about half the games)

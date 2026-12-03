@@ -21,6 +21,7 @@ import { WildPlan } from './WildAI';
 import { RimePlan } from './RimeAI';
 import { WellPlan } from './WellAI';
 import { CompaniesPlan } from './CompaniesAI';
+import { AetherSpender } from './Aether';
 
 const PLANS = { crown: LionPlan, horn: HornPlan, wild: WildPlan, rime: RimePlan, well: WellPlan, coin: CompaniesPlan };
 
@@ -30,6 +31,7 @@ export class AI implements Core {
   readonly plan: Plan;
   readonly econ: Economy;
   readonly army: Army;
+  readonly aether: AetherSpender;
   private thinkT = 1;
   private intelT = 0;
   private foeT: Team | null = null;
@@ -43,6 +45,7 @@ export class AI implements Core {
     this.intel = new Intel(game, player.team);
     this.econ = new Economy(this);
     this.army = new Army(this);
+    this.aether = new AetherSpender(this);
     this.plan = new PLANS[player.faction](this);
   }
 
@@ -71,6 +74,7 @@ export class AI implements Core {
     this.econ.think();
     this.army.think();
     this.plan.think(this.diff !== 'easy' || this.game.time % 10 < 6);
+    this.aether.think(); // after the plan: its own spending comes first
     useNeutrals(this.game, this.player); // map homages: the pedlar and the eel (src/ai/neutralsAI.ts)
   }
 
@@ -106,7 +110,7 @@ export class AI implements Core {
 
   /** One line on what it's doing, for the sim's trace. */
   describe() {
-    return `${this.army.describe()} reserve${this.econ.reserve.gold} ${this.econ.describe()}`;
+    return `${this.army.describe()} reserve${this.econ.reserve.gold} aether:${this.aether.wants}/${this.aether.held} ${this.econ.describe()}`;
   }
 
   // ---------------------------------------------------------------------------

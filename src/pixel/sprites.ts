@@ -26,6 +26,7 @@ import { BUILDINGS } from '../core/defs';
 import { P } from './palette';
 import { buildingGlow, castShadow } from './lighting';
 import { UnitSprite } from './unitBatch';
+import { rimeWounds } from './rimeWounds';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -181,8 +182,8 @@ const shadowGeo = (() => {
 
 const sootCache = new Map<string, THREE.Texture>();
 /** The whole building sheet with soot and scorch dithered over it (stage 1 light, 2 heavy). */
-function sootTexture(sheet: Sheet, stage: number): THREE.Texture {
-  const key = sheet.canvas.toDataURL().length + ':' + sheet.fw + ':' + stage + ':' + sheet.cols;
+function sootTexture(sheet: Sheet, stage: number, wounds?: typeof rimeWounds): THREE.Texture {
+  const key = sheet.canvas.toDataURL().length + ':' + sheet.fw + ':' + stage + ':' + sheet.cols + (wounds ? ':w' : '');
   let t = sootCache.get(key);
   if (!t) {
     const c = document.createElement('canvas');
@@ -190,6 +191,13 @@ function sootTexture(sheet: Sheet, stage: number): THREE.Texture {
     c.height = sheet.canvas.height;
     const ctx = c.getContext('2d')!;
     ctx.drawImage(sheet.canvas, 0, 0);
+    // (the Rimeswarm's buildings are flesh: they crack and bleed rather than char, rimeWounds.ts)
+    if (wounds) {
+      wounds(c, sheet.fw, sheet.fh, stage);
+      t = makeTexture(c);
+      sootCache.set(key, t);
+      return t.clone();
+    }
     const d = ctx.getImageData(0, 0, c.width, c.height);
     const a = d.data;
     // scorch decals: a few irregular burns per frame that char the art (darken, keep its
@@ -474,7 +482,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
     setTint(k: number) {
       // damage shows as opaque soot dithered over the art, not a muddy tint
       const stage = k >= 1 ? 0 : k > 0.85 ? 1 : 2;
-      mat.map = stage ? sootTexture(sheet, stage) : baseMap;
+      mat.map = stage ? sootTexture(sheet, stage, faction === 'rime' ? rimeWounds : undefined) : baseMap;
       mat.map.offset.copy(baseMap.offset);
       mat.map.repeat.copy(baseMap.repeat);
       mat.needsUpdate = true;

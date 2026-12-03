@@ -49,20 +49,48 @@ test('a blossom pours its vein out as crystal worth a quarter more, and a Hogves
   s.dispose();
 });
 
-test('a dry blossom still regrows a trickle', () => {
+test('a field regrows what is stripped from its vein, and once the vein is dry it can be stripped bare', () => {
   const s = scenario();
   const g = s.game;
   const blossom = s.buildings(G, 'mineworks')[0];
-  blossom.gold = 0;
   for (const h of s.units(G, 'hogvester')) h.dispose();
   const sum = () => {
     let t = 0;
     for (let i = 0; i < N * N; i++) t += g.gnash.crystal[i];
     return t;
   };
-  const before = sum();
+  // stripped with gold still in the vein: it grows back
+  s.step(4);
+  g.gnash.crystal.fill(0);
+  s.step(6);
+  assert.ok(sum() > 0, 'regrew from the vein');
+  // the vein dry: what's stripped stays stripped
+  blossom.gold = 0;
+  s.step(4);
+  g.gnash.crystal.fill(0);
   s.step(20);
-  assert.ok(sum() - before >= GNASH.field.regrow * 16, `regrew ${sum() - before}`);
+  assert.equal(sum(), 0);
+  assert.ok(g.gnash.secondsLeft(blossom) === 0, 'the AI sees it run dry');
+  s.dispose();
+});
+
+test('a wild field is nobody\'s: it stings infantry, regrows slowly from its store, and a Gnash Hogvester strips it', () => {
+  const s = scenario({ sides: ['crown', 'wild'] });
+  const g = s.game;
+  assert.ok(!g.gnash.active, 'no Gnash, no Bitterium');
+  const at = s.clearing(3, 3, s.home(0).x + 20 * TILE, s.home(0).z);
+  g.gnash.wild(at.tx + 1, at.tz + 1, 1000);
+  assert.ok(g.gnash.active);
+  const heart = (at.tz + 1) * N + at.tx + 1;
+  assert.ok(g.gnash.crystal[heart] > 0, 'it blooms');
+  const foe = s.spawn('melee', 0, ((at.tx + 1) + 0.5) * TILE, ((at.tz + 1) + 0.5) * TILE);
+  const h0 = foe.hp;
+  s.step(2);
+  assert.ok(foe.hp < h0, 'it stings');
+  foe.dispose();
+  g.gnash.crystal[heart] = 0;
+  s.step(4);
+  assert.ok(g.gnash.crystal[heart] > 0 && g.gnash.crystal[heart] <= GNASH.wild.regrow * 4 + 1e-6, `regrew ${g.gnash.crystal[heart]}`);
   s.dispose();
 });
 
@@ -105,13 +133,16 @@ test('the sidebar builds at the Yurt and places within reach of another Gnash bu
   assert.ok(s.issue(G, { k: 'yurt', b: hall.id, key: 'barracks' }), 'one at a time');
   s.until(() => g.gnash.ready(G) === 'farm', buildingDef('horn', 'farm').time + 2, 'the drum built');
   // far from everything: refused
-  const far = s.site(G, 'farm', hall.cx + 50 * TILE, hall.cz);
+  const far = s.clearing(10, 3, hall.cx + 50 * TILE, hall.cz);
+  assert.match(s.issue(G, { k: 'place', tx: far.tx, tz: far.tz }) ?? '', /Too far/);
+  // a blossom or a well is no foothold: one four tiles off the far spot gives no reach
+  s.building('mineworks', G, far.tx + 6, far.tz);
   assert.match(s.issue(G, { k: 'place', tx: far.tx, tz: far.tz }) ?? '', /Too far/);
   const near = s.site(G, 'farm', hall.cx + 6 * TILE, hall.cz);
   assert.equal(s.issue(G, { k: 'place', tx: near.tx, tz: near.tz }), null);
   const drum = s.buildings(G, 'farm')[0];
   assert.ok(drum?.built && drum.hp === drum.maxHp);
-  assert.equal(g.gnash.slot[G], null);
+  assert.equal(g.gnash.slots[G].length, 0);
   s.dispose();
 });
 
@@ -174,23 +205,35 @@ test('a Drudge captures a foe building under half health, and is spent', () => {
   s.dispose();
 });
 
-test('the Prophet Ruk comes back at the seat 90 s after she falls, and cannot be trained meanwhile', () => {
+test('the Prophet Ruk walks back out of the Temple 90 s after she falls, and cannot be trained meanwhile', () => {
   const s = scenario();
   const p = s.player(G);
   const home = s.home(G);
+  p.gold = 9000;
+  p.oil = 900;
+  p.researched.add('keep' as never);
+  const hall = s.buildings(G, 'hall')[0];
+  hall.queue.length = 0;
+  // no Temple: she is simply dead, and trained again like anyone
+  const first = s.spawn('oldtusk', G, home.x + 10 * TILE, home.z);
+  first.damage(first.hp + 100, null);
+  s.step(1);
+  assert.ok(!/on her way back/.test(hall.queueError('unit', 'oldtusk') ?? ''));
+  s.step(GNASH.back + 2);
+  assert.equal(s.units(G, 'oldtusk').length, 0);
+  // with a Temple standing, she walks back out of it
+  const t = s.site(G, 'castle', home.x - 12 * TILE, home.z);
+  const temple = s.building('castle', G, t.tx, t.tz);
   const ruk = s.spawn('oldtusk', G, home.x + 10 * TILE, home.z);
   ruk.damage(ruk.hp + 100, null);
   s.step(1);
-  p.gold = 9000;
-  p.oil = 900;
-  s.buildings(G, 'hall')[0].queue.length = 0;
-  p.researched.add('keep' as never);
-  const hall = s.buildings(G, 'hall')[0];
   assert.match(hall.queueError('unit', 'oldtusk') ?? '', /on her way back|Requirements/);
   s.step(GNASH.back - 3);
   assert.equal(s.units(G, 'oldtusk').length, 0);
   s.step(4);
-  assert.equal(s.units(G, 'oldtusk').length, 1);
+  const back = s.units(G, 'oldtusk')[0];
+  assert.ok(back, 'she is back');
+  assert.ok(temple.distTo(back.pos.x, back.pos.z) < temple.distTo(hall.cx, hall.cz) * 0.5, 'at the Temple');
   s.dispose();
 });
 
@@ -233,6 +276,115 @@ test('a Stealth Boar is unseen until it strikes', () => {
   s.dispose();
 });
 
+test('the Stealth Boar is sworn at the Altar, and the Altar wants the Boar Pens, not the Temple', () => {
+  const d = buildingDef('horn', 'chapel');
+  assert.deepEqual(d.requires, ['stables']);
+  assert.ok(d.researches?.includes('paladin'));
+});
+
+test('a lost seat stays lost: no Yurt and no Yak, nothing is built (a foe seat a Drudge takes is no Yurt)', () => {
+  const s = scenario();
+  const g = s.game,
+    p = s.player(G);
+  p.gold = 9000;
+  const home = s.home(G);
+  const yurt = s.buildings(G, 'hall')[0];
+  yurt.damage(yurt.hp + 1, null);
+  s.step(2);
+  assert.ok(g.gnash.seat(G) === null, 'no Yurt');
+  assert.ok(!s.units(G, 'camp').length, 'no Yak');
+  assert.match(g.gnash.buyError(G, 'farm') ?? '', /No Construction Yurt/);
+  // a Drudge can't raise one
+  const w = s.units(G, 'worker')[0];
+  const at = s.site(G, 'hall', home.x, home.z);
+  s.order(G, [w], { type: 'build', key: 'hall', tx: at.tx, tz: at.tz });
+  assert.notEqual(w.order.type, 'build');
+  // a foe's seat walked into stays the hall it was: no Yurt, no sidebar
+  const f = s.site(0, 'hall', home.x + 16 * TILE, home.z + 4 * TILE);
+  const foeHall = s.building('hall', 0, f.tx, f.tz);
+  foeHall.hp = foeHall.maxHp * 0.3;
+  s.order(G, [w], { type: 'repair', target: foeHall });
+  s.until(() => w.dead, 60, 'the capture');
+  s.step(1);
+  assert.ok(s.buildings(G, 'hall').some((b) => !b.dead), 'the taken seat is ours');
+  assert.equal(g.gnash.seat(G), null, 'but no Yurt');
+  s.dispose();
+});
+
+test('the Tusla Coil runs on power alone: no aether a strike', () => {
+  const s = scenario();
+  const g = s.game,
+    p = s.player(G);
+  const hall = s.buildings(G, 'hall')[0];
+  const at = s.site(G, 'cannontower', hall.cx + 8 * TILE, hall.cz);
+  const coil = s.building('cannontower', G, at.tx, at.tz);
+  p.oil = 0;
+  const foe = s.spawn('melee', 0, coil.cx + 3 * TILE, coil.cz);
+  const h0 = foe.hp;
+  s.step(4);
+  assert.ok(!g.gnash.short(G));
+  assert.ok(foe.dead || foe.hp < h0, 'it struck with no aether in the stores');
+  s.dispose();
+});
+
+test('the Obelisk of Night charges before every bolt, and a lapse of power starts it over', () => {
+  const s = scenario();
+  const g = s.game;
+  const hall = s.buildings(G, 'hall')[0];
+  const d = s.site(G, 'farm', hall.cx - 8 * TILE, hall.cz);
+  s.building('farm', G, d.tx, d.tz);
+  const at = s.site(G, 'guardtower', hall.cx + 8 * TILE, hall.cz);
+  const ob = s.building('guardtower', G, at.tx, at.tz);
+  s.step(1);
+  assert.ok(!g.gnash.short(G));
+  const foe = s.spawn('melee', 0, ob.cx + 5 * TILE, ob.cz);
+  foe.hp = foe.maxHp = 100000;
+  const h0 = foe.hp;
+  // it can't fire before the charge fills
+  s.step(GNASH.charge * 0.6);
+  assert.equal(foe.hp, h0, 'still charging');
+  s.until(() => foe.hp < h0, 4, 'the first bolt');
+  s.dispose();
+});
+
+test('a powered Raven Tower sees farther; short of power, its radar goes dark', () => {
+  const s = scenario();
+  const g = s.game;
+  const hall = s.buildings(G, 'hall')[0];
+  const at = s.site(G, 'keep', hall.cx + 14 * TILE, hall.cz);
+  const raven = s.building('keep', G, at.tx, at.tz);
+  s.step(1);
+  assert.equal(raven.sight, raven.def.sight + GNASH.radar);
+  for (let i = 0; i < 2; i++) {
+    const o = s.site(G, 'guardtower', hall.cx - 8 * TILE, hall.cz + (i * 4 - 2) * TILE);
+    s.building('guardtower', G, o.tx, o.tz);
+  }
+  s.step(1);
+  assert.ok(g.gnash.short(G));
+  assert.equal(raven.sight, raven.def.sight);
+  s.dispose();
+});
+
+test('Hogvesters and Yaks hold no village', () => {
+  const s = scenario();
+  const g = s.game;
+  const v = g.entities.find((e) => e.kind === 'building' && (e as { key?: string }).key === 'village');
+  if (!v) return s.dispose();
+  for (const e of [...g.entities]) if (e.team === NEUTRAL && e.kind === 'unit') e.dispose();
+  g.gnash.crystal.fill(0);
+  for (const b of s.buildings(G, 'mineworks')) b.gold = 0;
+  for (const h of s.units(G, 'hogvester')) h.dispose();
+  g.companies.wagon(G, 'horn', 'hall', v.pos.x + 3 * TILE, v.pos.z);
+  s.spawn('hogvester', G, v.pos.x - 3 * TILE, v.pos.z);
+  s.step(25);
+  assert.equal(v.team, NEUTRAL, 'not taken');
+  s.spawn('melee', G, v.pos.x, v.pos.z + 3 * TILE);
+  s.step(25);
+  // (a village changing hands is a new building where it stood)
+  assert.ok(s.buildings(G, 'village').length === 1, 'a Conscript takes it');
+  s.dispose();
+});
+
 test('the scripted players build the Gnash way: bought at the Yurt and put down, by commands', () => {
   const s = scenario();
   const g = s.game;
@@ -264,4 +416,46 @@ test('a hurt soldier mobbed by three of the Gnash runs home; mobbed by three lai
   };
   assert.ok(mob(G, 'melee'), 'three Gnash soldiers rout a hurt foe');
   assert.ok(!mob(NEUTRAL, 'troll'), 'trolls are no Gnash: the lair rouses no rout');
+});
+
+test('the Rocket Shoulder breaks armour from five tiles: it shells a farm from beyond the old reach without closing in', () => {
+  const s = scenario();
+  // a clear strip: a Lionguard farm (armour 20) at one end, the Rocket Shoulder 4.6 tiles past its edge
+  const at = s.clearing(12, 3, s.home(0).x + 24 * TILE, s.home(0).z);
+  const farm = s.building('farm', 0, at.tx, at.tz);
+  const rocket = s.spawn('ranged', G, farm.cx + (farm.size / 2 + 4.6) * TILE, farm.cz);
+  assert.equal(rocket.name, 'Rocket Shoulder');
+  const hp0 = farm.hp;
+  s.order(G, [rocket], { type: 'attack', target: farm });
+  s.step(8);
+  assert.ok(farm.distTo(rocket.pos.x, rocket.pos.z) > 4 * TILE, 'it fires from where it stands, past the shared reach');
+  // piercing goes through armour: basic 3 against armour 20 alone would do the floor of 1 a blow
+  assert.ok(hp0 - farm.hp >= 3 * 5, `three or four blows of 5–10 land (lost ${hp0 - farm.hp})`);
+  s.dispose();
+});
+
+test('each standing Yurt is a sidebar slot: a second builds a second building at once, and the Lookout is on the sidebar', () => {
+  const s = scenario();
+  const g = s.game,
+    p = s.player(G);
+  p.gold = 9000;
+  p.oil = 2000;
+  const hall = s.buildings(G, 'hall')[0];
+  assert.equal(g.gnash.yurts(G), 1);
+  assert.equal(s.issue(G, { k: 'yurt', b: hall.id, key: 'farm' }), null);
+  assert.match(s.issue(G, { k: 'yurt', b: hall.id, key: 'tower' }) ?? '', /The Yurt is busy/);
+  // a second Yurt (as a Yak unfolds into one): a second slot
+  const at = s.clearing(4, 4, hall.cx + 12 * TILE, hall.cz);
+  s.building('hall', G, at.tx, at.tz);
+  assert.equal(g.gnash.yurts(G), 2);
+  assert.equal(s.issue(G, { k: 'yurt', b: hall.id, key: 'tower' }), null, 'the Lookout, bought at once');
+  assert.match(s.issue(G, { k: 'yurt', b: hall.id, key: 'barracks' }) ?? '', /Every Yurt is busy/);
+  s.until(() => g.gnash.isReady(G, 'farm') && g.gnash.isReady(G, 'tower'), Math.max(buildingDef('horn', 'farm').time, buildingDef('horn', 'tower').time) + 2, 'both built side by side');
+  // either goes down by name, whichever is first
+  const spot = s.site(G, 'tower', hall.cx - 6 * TILE, hall.cz);
+  assert.equal(s.issue(G, { k: 'place', tx: spot.tx, tz: spot.tz, key: 'tower' }), null);
+  const lookout = s.buildings(G, 'tower')[0];
+  assert.ok(lookout?.built && lookout.def.detector, 'a Lookout stands, and it detects');
+  assert.deepEqual(g.gnash.slots[G].map((x) => x.key), ['farm']);
+  s.dispose();
 });

@@ -14,10 +14,10 @@ import { flows } from '../core/Flow';
 import { assist } from '../core/Assist';
 import { cleave, hymnTick } from '../core/Lionguard';
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
-import { boarHidden } from '../core/Gnash';
+import { boarHidden, boarStrikes } from '../core/Gnash';
 import { isFire } from '../core/fire';
 import { foundryTick } from '../core/Foundry';
-import { ASHLAR, assistColossus, colossusLaid, colossusTick, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
+import { ASHLAR, assistColossus, colossusLaid, colossusTick, mend, overcharge, soak, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
 import { unitHeight, unitMuzzle } from '../core/stature';
@@ -778,6 +778,7 @@ export class Unit extends Entity {
     if (g.companies.company.pinned(this)) return;
     // a foe Captain Nell fought dirty misses its next blow
     if (g.companies.nell.misses(this)) return;
+    boarStrikes(this);
     if (this.faction === 'wild') strikeFromShade(this);
     this.revealUntil = g.time + 3;
     if (this.def.explodes) {
@@ -809,8 +810,6 @@ export class Unit extends Entity {
       }
       return;
     }
-    // the Spout's jet scalds a whole line
-    if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
     // where the shot is drawn from (flight time and the landing point come from where it stands, Combat)
     this.muzzle(tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);

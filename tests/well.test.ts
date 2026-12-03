@@ -6,7 +6,7 @@ import { CLAWS } from '../src/core/Well';
 import { WARD } from '../src/core/Ward';
 import { TILE } from '../src/world/GameMap';
 import { ASSIST } from '../src/core/Assist';
-import { MARK2, powered } from '../src/core/Well';
+import { MARK2, leyPay, powered } from '../src/core/Well';
 import { FOUNDRY, foundryOf } from '../src/core/Foundry';
 
 test('a Mass Exactor yields by itself: no crew to staff it', () => {
@@ -291,5 +291,36 @@ test('the Fat Golem builds a unit as it walks, paying as it goes, and a cancel g
   s.issue(0, { k: 'foundry', u: golem.id });
   assert.equal(foundryOf(golem).length, 0);
   assert.ok(p.gold - left > d.cost.gold * 0.3, `the cancel gave back ${p.gold - left}`);
+  s.dispose();
+});
+
+test('the recast bots keep their slots, and the Lobber and Torcher fight as artillery and a bomber', () => {
+  const lob = unitDef('well', 'ranged'),
+    torch = unitDef('well', 'air');
+  assert.ok(lob.range >= 6 && (lob.minRange ?? 0) >= 2 && (lob.splash ?? 0) > 0 && !lob.hitsAir, 'the Lobber lobs splashing shells at the ground, not at its feet');
+  assert.ok(!torch.hitsAir && (torch.splash ?? 0) > 0 && torch.hitsGround, 'the Torcher bombs the ground and leaves fliers alone');
+  assert.ok(unitDef('well', 'cavalry').hitsAir, 'the Mangoose is the Council’s anti-air');
+  assert.ok(unitDef('well', 'scout').detector, 'the Humming Kite sees what hides');
+  assert.ok(unitDef('well', 'sapper').explodes);
+  // the shell splashes: two foes side by side both take it
+  const s = scenario({ sides: ['well', 'crown'] });
+  s.clearNeutrals();
+  const h = s.home(0);
+  const at = s.land(h.x + 14 * TILE, h.z);
+  const lobber = s.spawn('ranged', 0, at.x, at.z);
+  const a = s.spawn('melee', 1, at.x + 5 * TILE, at.z),
+    b = s.spawn('melee', 1, at.x + 5 * TILE, at.z + 0.5 * TILE);
+  a.speed = b.speed = 0;
+  s.order(0, [lobber], { type: 'attack', target: a });
+  s.until(() => b.hp < b.maxHp, 20, 'a shell to splash the foe beside its target');
+  s.dispose();
+});
+
+test('a raging ley storm pays the Council’s Cisterns ×3 (decision 16), half again in calm', () => {
+  const s = scenario({ sides: ['well', 'crown'] });
+  assert.equal(leyPay(s.game, 'well'), 1.5);
+  s.game.weather.storm = 'raging';
+  assert.equal(leyPay(s.game, 'well'), 3);
+  assert.equal(leyPay(s.game, 'crown'), 2);
   s.dispose();
 });
