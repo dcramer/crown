@@ -576,6 +576,9 @@ the armies; `--base` also shoots the local base after a four-minute AI start. Be
 | 13 | At night the ink outline is lifted to a grey-brown no darker than the ground: sprites look flat, pasted on | `unitBatch.ts` night lift | Fixed, round 3 |
 | 14 | A rectangle of fresh ice at 1× on the Long Ice | the mere's freeze repaint (`Shifts`), chunk by chunk | Not a fault in play: it wipes in within a second; the capture's time jumps outran the painter (`director.mjs` now lets it catch up) |
 | 15 | The Council's struck-through bolt over a building off the grid | `ui/PowerOverlay.ts` | Kept: a status mark like C&C's power-off icon, shown only because the capture spawns Council buildings off the grid |
+| 16 | With 34 units selected nothing in the world says which; one or two selected wear neon `#38f048` bracket boxes, a mesh each | `pixel/art.ts` brackets | Fixed, round 4 |
+| 17 | The Night Elms' Grove is a dead tree without its side's colour | `elms/kit.ts` | Fixed, round 4 (banners) |
+| 18 | Some seat colours are weak on some peoples: the yellow seat's Council wrought read beige at 3× (the Moot), and the blue ramp sits darker than the red | shared `pixel/palette.ts` team ramps | Open: a change to every people's colours at once; it needs its own pass with all eight seats side by side |
 
 ### Round 1: the ground
 
@@ -645,3 +648,33 @@ The world:
 ![Gnash light at night](art/production/director/r3-world/gnash-light-night-3x.png)
 ![Cinderwaste earth](art/production/director/r3-world/waste-earth-1x.png)
 ![Hearth cinder and crust](art/production/director/r3-world/hearth-cinder-creep-1x.png)
+
+### Round 4: the selection mark, the Grove's banners, the final sheet
+
+- **One selection mark** (`render/SelectMarks.ts`) for a unit, a crowd of forty and a building: a thin ellipse at the
+  feet, as SC2 draws it, one art pixel wide round the team ring (or a building's footprint), its near arc lit and its
+  far arc a step darker, with an ink rim outside it. It reads on grass, snow, ash and mud. The colours are:
+  - your own units: a pale sage. A saturated green was taken for foliage by the screen grade and sank to the sward's
+    value.
+  - allies: teal;
+  - foes: rust;
+  - the neutral world: old gold.
+
+  A flyer's mark rings its shadow on the ground. The mark's pixels carry the unit flag, so the night grade keeps its
+  colour. Every mark is one instance in one batch, so forty selected cost the same single draw as one. The night fight
+  draws 93 against main's 101, at 59.9 fps on both.
+  The neon bracket boxes, a mesh each, are gone; the HUD's thin bars (`ui/fieldBars.ts`) still ride over the mark.
+- **The Night Elms' Grove** hangs its side's colour as banners from the boughs and in the hollow's door.
+- **The art bible** (`docs/factions/ART-BIBLE.md`) follows round 3: the Rimeswarm's team back and graphite hide, the
+  Empire's broad heraldic cuts.
+
+![Selection marks](art/production/director/r4-select/marks-3x.png)
+
+### The final sheet
+
+Six real fights at 3× with the HUD hidden: the Vale by day and by night, the Winterfold, the Cinderwaste, a team map,
+and a late fight at three times the armies. The 1× sheet is beside it. `audit/final-sheet.py` builds both from
+`director.mjs` shots.
+
+![Final, 3x](art/production/director/final/final-3x.png)
+![Final, 1x](art/production/director/final/final-1x.png)

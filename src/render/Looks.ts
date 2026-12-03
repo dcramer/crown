@@ -102,8 +102,9 @@ export class Looks {
     if (s) {
       // centred on the team ring (unitBatch.ts BASE_VERT, 6 art pixels tall), clear of it all round
       const p = l.model.root.position;
-      // a flyer's on the ground under it, as SC2 draws it: at its own height the body (drawn over everything) hid it
-      const y = s.air ? this.g.map.heightAt(p.x, p.z) : p.y - 0.05;
+      // a flyer's round its shadow on the ground (pixel/sprites.ts), as SC2 draws it: at the flyer's own height the
+      // body, drawn over everything, hid it
+      const y = s.air ? 0 : p.y - 0.05;
       this.marks.put(p.x + 0.1, y, p.z, (s.baseW + 8) / 2 / PPU, 6 / PPU, l.kind);
       return;
     }
