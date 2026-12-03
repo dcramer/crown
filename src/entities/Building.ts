@@ -396,7 +396,11 @@ export class Building extends Entity {
     // a Gnash side short of power works at half speed, and its defences fall silent (Gnash.ts)
     if (this.packAt < 0 && live) this.updateQueue(dt * g.gnash.rate(this));
     if (this.def.weapon && live && !g.gnash.silent(this)) this.updateTower(dt);
-    if (this.key === 'wardstone') wardstoneTick(this, dt);
+    if (this.key === 'wardstone') {
+      // off the grid a Ward Generator's dome falls and it drinks nothing
+      if (live) wardstoneTick(this, dt);
+      else this.shield = 0;
+    }
   }
 
   private updateTower(dt: number) {

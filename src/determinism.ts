@@ -599,6 +599,8 @@ function gridStage() {
         break;
       }
     for (let i = 0; i < 2; i++) g.spawnUnit('ranged', 1, 'crown', hall.cx + 18 + i, hall.cz + 12);
+    // a Fat Golem to build Mech Masons on the move (Foundry.ts)
+    g.spawnUnit('golem', 0, 'well', hall.cx - 6, hall.cz + 10);
     // a Cistern of its own (on open ground: the check needs one to refine, not its ley stone)
     for (let r = 6; r < 14; r++)
       if (g.canPlace(0, 'barracks', hall.tx - r, hall.tz)) {
@@ -616,6 +618,12 @@ function gridStage() {
     const tender = p.units.find((u) => u.key === 'worker' && !u.dead && !u.hidden);
     const hurt = p.units.find((u) => u.key === 'melee' && u.hp < u.maxHp);
     if (f === 40 && tender && hurt) g.apply(0, orderCmd([tender], { type: 'mend', target: hurt }));
+    const golem = p.units.find((u) => u.key === 'golem' && !u.dead);
+    if (f === 30 && golem) {
+      for (let i = 0; i < 3; i++) g.apply(0, { k: 'foundry', u: golem.id, key: 'melee' });
+      g.apply(0, orderCmd([golem], { type: 'move', x: golem.pos.x, z: golem.pos.z + 30 }));
+    }
+    if (f === 90 && golem) g.apply(0, { k: 'foundry', u: golem.id });
     // an Ingeneer stands by the busy barracks and speeds its queue; another copies him (Assist.ts)
     const hands = p.units.filter((u) => u.key === 'worker' && !u.dead && !u.hidden && u !== tender);
     if (f === 30 && hands[0]) g.apply(0, orderCmd([hands[0]], { type: 'assist', target: barracks }));

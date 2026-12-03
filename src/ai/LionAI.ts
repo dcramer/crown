@@ -11,7 +11,7 @@ import type { Entity } from '../entities/Entity';
 import { TILE } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
 import { hearsHymn, ringBell } from '../core/Lionguard';
-import { wonderAllowed } from '../core/Wonder';
+import { WONDER, wonderAllowed } from '../core/Wonder';
 import { carriesRelic } from '../core/Relics';
 import { Plan, free } from './People';
 
@@ -43,8 +43,15 @@ export class LionPlan extends Plan {
     return u === this.seeker;
   }
 
+  /** Gold kept back for Isolde, and for a Wonder once the Imperious Age stands. */
   override reserve() {
-    return this.knightDue() ? 900 : 0;
+    return (this.knightDue() ? 900 : 0) + (this.wonderDue() ? buildingDef(this.p.faction, 'wonder').cost.gold : 0);
+  }
+  override reserveAether() {
+    return this.wonderDue() ? buildingDef(this.p.faction, 'wonder').cost.oil : 0;
+  }
+  private wonderDue() {
+    return this.p.has('castle') && wonderAllowed(this.g, this.p.team);
   }
   private knightDue() {
     const p = this.p;
@@ -108,7 +115,7 @@ export class LionPlan extends Plan {
     hall.enqueue('research', 'feudal');
   }
 
-  /** A Wonder near home once the Imperious Age stands and the treasury can pay for it, with six Villeins on it. */
+  /** A Wonder near home once the Imperious Age stands and the treasury can pay for it, with its full crew of Villeins on it. */
   private wonder() {
     const p = this.p,
       g = this.g;
@@ -116,12 +123,12 @@ export class LionPlan extends Plan {
     if (!hall || !p.has('castle')) return;
     const cost = buildingDef(p.faction, 'wonder').cost;
     const site = p.buildings.find((b) => !b.dead && b.key === 'wonder' && !b.built);
-    if (!site && (!wonderAllowed(g, p.team) || p.gold < cost.gold + 500 || p.oil < cost.oil)) return;
+    if (!site && (!wonderAllowed(g, p.team) || !p.canAfford(cost))) return;
     if (site?.built) return;
     const at = site ? [site.tx, site.tz] : this.core.findSpot('wonder', hall.cx, hall.cz, 6, 20);
     if (!at) return;
     const crew = p.units.filter((u) => !u.dead && u.isWorker && u.order.type === 'build' && u.order.key === 'wonder').length;
-    for (const u of p.units.filter((u) => !u.dead && u.isWorker && !u.hidden && u.order.type !== 'build').slice(0, Math.max(0, 6 - crew))) u.command({ type: 'build', key: 'wonder', tx: at[0], tz: at[1] });
+    for (const u of p.units.filter((u) => !u.dead && u.isWorker && !u.hidden && u.order.type !== 'build').slice(0, Math.max(0, WONDER.crew - crew))) u.command({ type: 'build', key: 'wonder', tx: at[0], tz: at[1] });
   }
 
   /** Foes at the Town Sentry and nobody to meet them: ring the bell; the all-clear once they've gone. */

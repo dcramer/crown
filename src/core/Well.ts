@@ -260,17 +260,12 @@ export function mend(u: Unit, dt: number) {
   u.heading = datan2(t.pos.x - u.pos.x, t.pos.z - u.pos.z);
   s.work += dt;
   u.anim.work = (s.work % 0.8) / 0.8;
+  // paid every step through the flow like everything the Council raises: short of gold, it mends slower
+  const p = g.players[u.team as Team];
+  const hp = Math.min(t.maxHp - t.hp, Math.max(3, t.maxHp * 0.024) * (dt / 0.5));
+  t.hp += hp * g.flow.pay(p.team, { gold: t.def.cost.gold, oil: 0 }, (hp / t.maxHp) * 0.3);
   if (s.work < 0.5) return;
   s.work = 0;
-  const p = g.players[u.team as Team];
-  const hp = Math.min(t.maxHp - t.hp, Math.max(3, t.maxHp * 0.024));
-  const cost = { gold: Math.ceil(t.def.cost.gold * (hp / t.maxHp) * 0.3), oil: 0 };
-  if (!p.canAfford(cost)) {
-    g.notify(p.team, 'Not enough gold to mend', 'warn');
-    return u.idle();
-  }
-  p.spend(cost);
-  t.hp += hp;
   if (g.isVisible(t)) {
     t.aimPoint(tmp);
     g.fx.sparks(tmp, 3);

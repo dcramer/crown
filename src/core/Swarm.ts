@@ -46,8 +46,10 @@ const USE = {
   morphs: defineUsage({ id: 'morphs.spun', about: 'cocoon morphs begun (Lurcher, Brineling, Oversneer)', people: 'rime', min: 1, after: 20 }),
   burrow: defineUsage({ id: 'burrow.dug', about: 'units dug in (a Lurcher before it strikes)', people: 'rime', min: 1, after: 20 }),
   spawn: defineUsage({ id: 'larvae.spawned', about: 'Spawn Larvae cast by Hild', people: 'rime', min: 1, after: 20 }),
-  tumours: defineUsage({ id: 'tumours.laid', about: 'Rime Tumours Hild laid', people: 'rime', min: 1, after: 20 }),
+  tumours: defineUsage({ id: 'tumours.laid', about: 'Rime Tumours Hild laid (they bud on their own too)', people: 'rime', min: 0.5, after: 20 }),
   // (Defrosters come at the Hivemaw, which the AI often doesn't reach: a low floor until the strategy layer plans for them)
+  hild: defineUsage({ id: 'hild.hatched', about: 'times Hild, Queen of Shards was hatched', people: 'rime', min: 0.5, after: 20 }),
+  brine: defineUsage({ id: 'brinelings.burst', about: 'Brinelings that burst among foes', people: 'rime', min: 0.5, after: 25 }),
   consumed: defineUsage({ id: 'rimelings.consumed', about: 'Rimelings a Defroster ate for aether', people: 'rime', min: 0.25, after: 30 }),
 };
 
@@ -114,7 +116,13 @@ export class Swarm {
   }
 
   /** An Overlorn with nowhere to be floats off behind its Maw, clear of the hatchlings it would hide on screen. */
+  /** A Brineling burst (Unit.explode). */
+  burst(u: Unit) {
+    if (u.faction === 'rime' && u.team !== NEUTRAL) count(this.game, u.team, USE.brine);
+  }
+
   hatched(u: Unit, b: Building) {
+    if (u.key === 'hild' && u.faction === 'rime') count(this.game, u.team, USE.hild);
     if (!this.isMaw(b) || u.key !== 'scout' || b.rally) return;
     // behind is away from the middle of the map, where the war is
     const mid = (N * TILE) / 2;

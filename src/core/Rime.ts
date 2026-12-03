@@ -15,6 +15,10 @@ import type { Entity } from '../entities/Entity';
 import { N, TILE, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
 import { announce } from './announce';
+import { count, defineUsage } from './usage';
+
+const HAND_CALLED = defineUsage({ id: 'hand.called', about: "times the Overmaw's Hand was called down", people: 'rime', min: 0.1, after: 30 });
+const SLAPPED = defineUsage({ id: 'slaps.given', about: 'units the Speaker slapped to hurry them', people: 'rime', min: 1, after: 20 });
 
 /** The numbers, in one place for the balance passes. */
 export const RIME = {
@@ -337,6 +341,7 @@ export class Rime {
     if (g.players[team].faction !== 'rime' || spire.key !== 'tower' || !spire.built || spire.dead) return null;
     if (this.favour[team] < RIME.hand.favour) return 'The sky is not thin enough yet';
     this.favour[team] = 0;
+    count(g, team, HAND_CALLED);
     this.hands.push({ team, x: spire.cx, z: spire.cz + spire.size * TILE * 0.5 + 3 * TILE, at: g.time + RIME.hand.delay });
     // every side sees the split sky, and the ground under it, until the Hand is through
     announce(g, { x: spire.cx, z: spire.cz, text: 'The sky splits. Something is reaching through.', textFor: (t) => (t === team ? "The sky splits. The Overmaw's Hand is coming down." : 'The sky splits. Something is reaching through.'), reveal: RIME.hand.delay + 2, r: 6 });
@@ -351,6 +356,7 @@ export class Rime {
     if (s && s.ready > t) return;
     u.hp = Math.max(1, u.hp - u.maxHp * RIME.slap.cost);
     this.slaps.set(u, { until: t + RIME.slap.dur, ready: t + RIME.slap.cooldown });
+    count(this.game, u.team, SLAPPED);
   }
   slapReady(u: Unit) {
     return (this.slaps.get(u)?.ready ?? -1) <= this.game.time;

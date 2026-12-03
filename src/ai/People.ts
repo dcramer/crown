@@ -127,6 +127,10 @@ export class Plan {
   reserve() {
     return 0;
   }
+  /** Aether to keep back likewise (an Empire saving for its Wonder). */
+  reserveAether() {
+    return 0;
+  }
 
   /** A unit out on one of this plan's errands (a Monk fetching a relic): no spell interrupts it. */
   errand(_u: Unit) {

@@ -1,5 +1,6 @@
 import { BUILDINGS, RESEARCH, ageSteps, unitDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
 import type { Game } from './Game';
+import { foundryFood } from './Foundry';
 import type { Building } from '../entities/Building';
 import type { Unit } from '../entities/Unit';
 
@@ -69,6 +70,8 @@ export class Player {
       for (const u of this.units) {
         if (u.dead || u.removed) continue;
         used += u.def.food;
+        // a Fat Golem's order in hand (Foundry.ts)
+        if (u.key === 'golem') used += foundryFood(u);
         // an Overlorn carries the Rimeswarm's supply
         if (u.def.feeds) cap += u.def.feeds;
       }

@@ -145,8 +145,8 @@ export class RimePlan extends Plan {
   }
 
   /**
-   * Hydrolisks at home morph into Lurchers against a crowd of shooters (and a few anyway); one Overlorn
-   * becomes an Oversneer to find what hides.
+   * Hydrolisks at home morph into Lurchers against a crowd of shooters (and a few anyway); Rimelings into
+   * Brinelings, more against massed foot; one Overlorn becomes an Oversneer to find what hides.
    */
   private morphs() {
     const g = this.g,
@@ -160,9 +160,26 @@ export class RimePlan extends Plan {
         if (h && this.core.canSpend(MORPHS.ranged!.cost)) g.swarm.morph(h);
       }
     }
+    if (p.has('barracks') && this.count('melee') > 6) {
+      const foot = this.seenFoes().filter((u) => u.domain === 'land' && !u.def.hero && u.def.radius <= 0.5).length;
+      if (this.count('sapper') < Math.min(8, 1 + Math.floor(foot / 6) + this.core.pushes)) {
+        const r = p.units.find((u) => !u.dead && !u.hidden && u.key === 'melee' && !this.core.committed(u) && !g.swarm.morphing(u));
+        if (r && this.core.canSpend(MORPHS.melee!.cost)) g.swarm.morph(r);
+      }
+    }
     if (p.has('keep') && !p.units.some((u) => !u.dead && u.seer)) {
       const lord = p.units.find((u) => !u.dead && u.key === 'scout' && !g.swarm.morphing(u));
       if (lord && this.core.canSpend(MORPHS.scout!.cost)) g.swarm.morph(lord);
+    }
+  }
+
+  /** The Speaker hurries the swarm into a fight: a Rimeling or Brineling closing on its foe is slapped, if it can spare the blood. */
+  private slaps() {
+    const g = this.g;
+    for (const u of this.p.units) {
+      if (u.dead || (u.key !== 'melee' && u.key !== 'sapper') || u.order.type !== 'attack' || u.hp < u.maxHp * 0.6 || !g.rime.slapReady(u)) continue;
+      const d = u.order.target.distTo(u.pos.x, u.pos.z);
+      if (d > 2 * TILE && d < 8 * TILE) g.rime.slap(u);
     }
   }
 
@@ -188,6 +205,7 @@ export class RimePlan extends Plan {
       seat?.enqueue('unit', 'hild');
     }
     this.morphs();
+    this.slaps();
     // the first Rimelings jump the queue of Drains: a swarm with nothing to show for itself is raided
     if (p.has('barracks') && !this.count('melee')) {
       const maw = this.maws()[0];

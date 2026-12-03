@@ -5,7 +5,8 @@ import { BUILD_MENU, REFINE, RESEARCH, UNITS, buildingDef, unitDef } from '../sr
 import { CLAWS, WARD } from '../src/core/Lionguard';
 import { TILE } from '../src/world/GameMap';
 import { ASSIST } from '../src/core/Assist';
-import { MARK2 } from '../src/core/Well';
+import { MARK2, powered } from '../src/core/Well';
+import { FOUNDRY, foundryOf } from '../src/core/Foundry';
 
 test('a Mass Exactor yields by itself: no crew to staff it', () => {
   const s = scenario({ sides: ['well', 'crown'] });
@@ -211,5 +212,83 @@ test('the Colossus’s tractor claws crush one light foe every few seconds, and 
   assert.equal(light.filter((u) => u.dead).length, 1, 'the claws took one light foe at once');
   assert.ok(!heavy.dead && heavy.hp > heavy.maxHp - 60, 'the claws lifted the golem');
   assert.ok(!c.dead);
+  s.dispose();
+});
+
+test('a Ward Generator off the grid raises no dome and drinks no Energy', () => {
+  const s = scenario({ sides: ['well', 'crown'] });
+  const p = s.player(0);
+  p.oil = 5000;
+  p.harvestBonus = 0;
+  const h = s.home(0);
+  const c = s.clearing(2, 2, h.x + 60 * TILE, h.z);
+  const w = s.building('wardstone', 0, c.tx, c.tz);
+  assert.ok(!powered(w), 'the far spot is on the grid');
+  const oil = p.oil;
+  s.step(WARD.after + 4);
+  assert.equal(w.shield, 0, 'an unpowered dome rose');
+  assert.ok(p.oil >= oil, 'an unpowered generator drew Energy');
+  s.dispose();
+});
+
+test('the Council’s Colossus mends no one beside it', () => {
+  const s = scenario({ sides: ['well', 'crown'] });
+  const h = s.home(0);
+  s.spawn('colossus', 0, h.x + 20 * TILE, h.z);
+  const hurt = s.spawn('melee', 0, h.x + 22 * TILE, h.z);
+  hurt.hp = hurt.maxHp - 30;
+  s.step(4);
+  assert.equal(hurt.hp, hurt.maxHp - 30, 'the Colossus mended a wrought');
+  s.dispose();
+});
+
+test('a Council repair pays through the flow: with nothing in the store it waits, it never stops', () => {
+  const { s, p, floor } = council();
+  p.gold = 0;
+  p.oil = 0;
+  p.harvestBonus = 0;
+  floor.hp = floor.maxHp * 0.5;
+  const ing = s.spawn('worker', 0, floor.cx + 3 * TILE, floor.cz);
+  s.order(0, [ing], { type: 'repair', target: floor });
+  s.step(6);
+  assert.equal(ing.order.type, 'repair', 'the Ingeneer gave up for want of gold in hand');
+  assert.ok(floor.hp < floor.maxHp * 0.51, `it mended on nothing: ${floor.hp}`);
+  p.gold = 500;
+  const hp = floor.hp;
+  s.step(4);
+  assert.ok(floor.hp > hp, 'nothing mended once the gold came');
+  assert.ok(p.gold < 500, 'the mending cost nothing');
+  s.dispose();
+});
+
+test('the Fat Golem builds a unit as it walks, paying as it goes, and a cancel gives back what was paid', () => {
+  const { s, p } = council();
+  p.gold = 5000;
+  p.oil = 1000;
+  p.harvestBonus = 0;
+  const h = s.home(0);
+  const golem = s.spawn('golem', 0, h.x + 14 * TILE, h.z);
+  assert.notEqual(s.issue(0, { k: 'foundry', u: golem.id, key: 'worker' }), null, 'it took an order it cannot build');
+  s.issue(1, { k: 'foundry', u: golem.id, key: 'melee' });
+  assert.equal(foundryOf(golem).length, 0, 'a foe ordered it');
+  assert.equal(s.issue(0, { k: 'foundry', u: golem.id, key: 'melee' }), null);
+  assert.ok(FOUNDRY.trains.includes('melee'));
+  s.order(0, [golem], { type: 'move', x: h.x + 30 * TILE, z: h.z });
+  const d = unitDef('well', 'melee');
+  const gold = p.gold;
+  s.step(d.time / 2);
+  const paid = gold - p.gold;
+  assert.ok(paid > d.cost.gold * 0.3 && paid < d.cost.gold * 0.7, `half-built, it had paid ${paid} of ${d.cost.gold}`);
+  const before = s.units(0, 'melee').length;
+  s.step(d.time / 2 + 1);
+  assert.equal(s.units(0, 'melee').length, before + 1, 'nothing stepped out of the golem');
+  assert.equal(foundryOf(golem).length, 0);
+  // and a cancel half-way
+  s.issue(0, { k: 'foundry', u: golem.id, key: 'melee' });
+  s.step(d.time / 2);
+  const left = p.gold;
+  s.issue(0, { k: 'foundry', u: golem.id });
+  assert.equal(foundryOf(golem).length, 0);
+  assert.ok(p.gold - left > d.cost.gold * 0.3, `the cancel gave back ${p.gold - left}`);
   s.dispose();
 });

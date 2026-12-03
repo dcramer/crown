@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
 import { MARK2, isRefining, powered } from '../core/Well';
+import { FOUNDRY, foundryError, foundryOf } from '../core/Foundry';
 import { knowsSpell } from '../core/Autocast';
 import { offGridLine } from './PowerOverlay';
 import { WARD } from '../core/Lionguard';
@@ -650,6 +651,16 @@ export class HUD {
         out[7] = { icon: glyph('burrow'), title: up ? 'Unburrow' : 'Burrow', key: 'D', enabled: true, desc: up ? 'Come up. A move order brings them up too.' : 'Dig in: hidden from all but detectors, and unable to move or strike. A Lurcher strikes only from below.', run: () => g.issue({ k: 'burrow', u: diggers.map((u) => u.id), on: up ? 0 : 1 }) };
       }
     }
+    // the Supreme Council's Fat Golem builds as it walks (Foundry.ts)
+    const golem = units.length === 1 && units[0].key === 'golem' && units[0].faction === 'well' ? units[0] : null;
+    if (golem) {
+      FOUNDRY.trains.forEach((uk, i) => {
+        const d = unitDef(f, uk);
+        const why = foundryError(golem, uk);
+        out[5 + i] = { icon: cmdIcon('unit', uk, f, g.localTeam), title: `Build ${unitName(f, uk, p.researched)}`, key: hotkeyFor(unitName(f, uk, p.researched), out), cost: d.cost, supply: d.food, desc: `${unitDesc(f, uk)} The golem builds it on the move, paying as it goes.`, enabled: !why, reason: why ?? undefined, run: () => g.issue({ k: 'foundry', u: golem.id, key: uk }) };
+      });
+      if (foundryOf(golem).length) out[8] = cancel(() => g.issue({ k: 'foundry', u: golem.id }), 'Cancel last order');
+    }
     return out;
   }
 
@@ -1078,6 +1089,8 @@ export class HUD {
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
       if (e.key === 'hogvester' && own) side += `<div class="carry">Bitterium aboard <b>${Math.floor(g.gnash.load(e))} / ${GNASH.hog.load}</b> <i>${RES_ICON.gold}</i></div>`;
       if (e.key === 'pedlar') extra += pedlarSide(g);
+      const forging = own && e.key === 'golem' ? foundryOf(e) : [];
+      if (forging.length) side += `<div class="prog"><small>Building ${unitName(e.faction, forging[0].key, this.me.researched)}</small><div class="bar prog-bar"><i style="width:${forging[0].progress * 100}%"></i></div></div><div class="queue">${forging.map((it, i) => `<img class="${i ? 'q-next' : 'q-now'}" src="${cmdIcon('unit', it.key, e.faction, g.localTeam, i ? 'sm' : 'lg')}"/>`).join('')}</div>`;
       // a Free Company soldier's rank; the captain's level and what she carries
       if (e.rank) side += `<div class="buff">${RANKS[e.rank].name} rank${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
       const held = g.items.of(e);
