@@ -18,9 +18,7 @@ import { ELMS } from '../core/Elms';
 import { dhypot } from '../core/dmath';
 import { count, defineUsage } from '../core/usage';
 import { Plan, type Pt } from './People';
-
-/** Aether past this is banked: no Whisps rest in the trees and none crew the Wellsprings (the economy moves them to the veins). */
-const AETHER_BANKED = 800;
+import { AETHER } from './Aether';
 
 const USE = {
   nightWaves: defineUsage({ id: 'ai.nightWaves', about: 'pushes a Night Elm AI set out after dark', people: 'wild', after: 12, min: 0.5 }),
@@ -95,9 +93,12 @@ export class WildPlan extends Plan {
     return !this.banked();
   }
 
-  /** Aether piling up unspent: the Whisps draw it faster than gold can follow it out. */
+  /**
+   * Aether piling up unspent (the core's line, `AETHER.over`): the Whisps draw it faster than gold can follow it out,
+   * so none rest in the trees and none crew the Wellsprings (the economy moves them to the veins).
+   */
   private banked() {
-    return this.p.oil > AETHER_BANKED;
+    return this.p.oil > AETHER.over;
   }
 
   private wardenDue() {
