@@ -95,7 +95,7 @@ export class Spill {
     const cx = this.at.x + dcos(side * Math.PI * 2) * (this.at.r + 3 * TILE),
       cz = this.at.z + dsin(side * Math.PI * 2) * (this.at.r + 3 * TILE);
     keys.forEach((k, i) => {
-      const u = g.spawnUnit(k, NEUTRAL, 'horn', cx + ((i % 3) - 1) * 1.6, cz + (Math.floor(i / 3) - 1) * 1.6);
+      const u = g.spawnUnit(k, NEUTRAL, 'neutral', cx + ((i % 3) - 1) * 1.6, cz + (Math.floor(i / 3) - 1) * 1.6);
       u.command({ type: 'attackMove', x: seat.cx, z: seat.cz });
       this.brood.push({ u, mark: cull ? target : -1 });
     });

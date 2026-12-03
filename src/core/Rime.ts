@@ -1,6 +1,6 @@
 /**
  * The Rimebound's mechanics (docs/factions/rimebound.md), kept apart from the shared systems that call in:
- * the rime grid their buildings and walkers spread, chill and Frozen, the Thinning (aether from spent
+ * the rime grid their Maws, Colonies and Tumours spread, chill and Frozen, the Thinning (aether from spent
  * magic and from deaths on rime), ley storms melting it all, the Whitesingers' spells and Hild's Long Winter.
  *
  * The grid is sim state: a per-tile cover count and owner, changed only at the spreading or melting front
@@ -15,6 +15,10 @@ import type { Entity } from '../entities/Entity';
 import { N, TILE, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
 import { announce } from './announce';
+import { count, defineUsage } from './usage';
+
+const HAND_CALLED = defineUsage({ id: 'hand.called', about: "times the Overmaw's Hand was called down", people: 'rime', min: 0.1, after: 30 });
+const SLAPPED = defineUsage({ id: 'slaps.given', about: 'units the Speaker slapped to hurry them', people: 'rime', min: 1, after: 20 });
 
 /** The numbers, in one place for the balance passes. */
 export const RIME = {
@@ -23,15 +27,9 @@ export const RIME = {
   stormStep: 4,
   /** A storm melts a standing source's rime back to this many rings, not to nothing: the heart of a base holds. */
   stormFloor: 2,
-  /** How far each building spreads rime beyond its footprint, in tiles. */
-  reach: { hall: 7, keep: 7, castle: 7, tower: 6, wall: 1, tumour: 5 } as Partial<Record<string, number>>,
-  reachOther: 3,
-  /** Walking sources: the Wearer and Hild. */
-  walker: { wearer: 2, hild: 3 } as Partial<Record<string, number>>,
-  /** Rime a walker leaves behind thaws this long after it passes. */
-  trail: 20,
+  /** How far each spreader (only the Maws, the Shrunken Colony and the Tumour) spreads rime beyond its footprint, in tiles. */
+  reach: { hall: 7, keep: 7, castle: 7, tower: 6, tumour: 5 } as Partial<Record<string, number>>,
   slow: 0.75,
-  regen: 1,
   /** Off rime in a raging storm, a Rimebound unit loses this a second, down to `stormLeaves` hp (the storm weakens, it doesn't finish); an Ice Wall loses `wallBurn` of its hp. */
   stormBurn: 0.5,
   stormLeaves: 10,
@@ -55,7 +53,7 @@ export const RIME = {
   slap: { speed: 1.5, dur: 5, cost: 0.05, cooldown: 20 },
 };
 
-type Source = { b: Building | null; u: Unit | null; team: Team; r: number; cx: number; cz: number };
+type Source = { b: Building; team: Team; r: number; cx: number; cz: number };
 type Cloud = { x: number; z: number; r: number; until: number };
 type Sky = { x: number; z: number; r: number; waves: number; t: number; team: Side; source: Unit };
 
@@ -75,11 +73,6 @@ export class Rime {
   /** Any Rimebound side in the match: everything here is skipped when not. */
   readonly active: boolean;
   private sources: Source[] = [];
-  /** Tiles a walker left behind, thawing in order (the delay is constant, so the queue stays sorted). */
-  private trailTile: number[] = [];
-  private trailTeam: Team[] = [];
-  private trailAt: number[] = [];
-  private trailHead = 0;
   readonly clouds: Cloud[] = [];
   private skies: Sky[] = [];
   private growT = RIME.step;
@@ -145,7 +138,7 @@ export class Rime {
    * a tile is inside radius r when its squared gap to the footprint is at most r² + r.
    */
   private ring(s: Source, r: number, f: (i: number) => void) {
-    const size = s.b ? s.b.size : 1;
+    const size = s.b.size;
     const x0 = s.cx,
       z0 = s.cz;
     const inR = (d2: number, k: number) => k >= 0 && d2 <= k * k + k;
@@ -167,38 +160,17 @@ export class Rime {
     this.ring(s, s.r, (i) => this.dec(i, s.team));
     s.r--;
   }
-  /** A walker's whole disc, laid down or left to thaw. */
-  private disc(s: Source, on: boolean) {
-    for (let r = 0; r <= s.r; r++)
-      this.ring(s, r, (i) => {
-        if (on) this.inc(i, s.team);
-        else {
-          this.trailTile.push(i);
-          this.trailTeam.push(s.team);
-          this.trailAt.push(this.game.time + RIME.trail);
-        }
-      });
-  }
-
-  /** A Rimebound building or walker joins the grid (from Game.spawnBuilding / spawnUnit). */
-  add(e: Building | Unit) {
-    if (!this.active) return;
-    if (e instanceof Building) {
-      const s: Source = { b: e, u: null, team: e.team as Team, r: -1, cx: e.tx, cz: e.tz };
-      this.sources.push(s);
-      // the starting hall stands in its rime from the first moment
-      if (e.built) while (s.r < this.reachOf(e)) this.grow(s);
-      return;
-    }
-    const r = RIME.walker[e.key];
-    if (r === undefined) return;
-    const s: Source = { b: null, u: e, team: e.team as Team, r, cx: toTile(e.pos.x), cz: toTile(e.pos.z) };
+  /** A Rimebound spreader joins the grid (from Game.spawnBuilding); nothing else of theirs spreads rime. */
+  add(b: Building) {
+    if (!this.active || RIME.reach[b.key] === undefined) return;
+    const s: Source = { b, team: b.team as Team, r: -1, cx: b.tx, cz: b.tz };
     this.sources.push(s);
-    this.disc(s, true);
+    // the starting hall stands in its rime from the first moment
+    if (b.built) while (s.r < this.reachOf(b)) this.grow(s);
   }
 
   private reachOf(b: Building) {
-    return RIME.reach[b.key] ?? RIME.reachOther;
+    return RIME.reach[b.key] ?? 0;
   }
 
   // ---------------------------------------------------------------------------
@@ -216,11 +188,7 @@ export class Rime {
     if (this.meltT <= 0) this.meltT += RIME.stormStep;
     for (let i = this.sources.length - 1; i >= 0; i--) {
       const s = this.sources[i];
-      if (s.u) {
-        this.walk(s, i);
-        continue;
-      }
-      const b = s.b!;
+      const b = s.b;
       if (b.dead || b.removed) {
         // the rime melts back from a fallen source
         if (grow) this.shrink(s);
@@ -228,16 +196,6 @@ export class Rime {
       } else if (!b.built) continue;
       else if (melt && s.r > RIME.stormFloor) this.shrink(s);
       else if (grow && !storm && s.r < this.reachOf(b)) this.grow(s);
-    }
-    while (this.trailHead < this.trailAt.length && this.trailAt[this.trailHead] <= g.time) {
-      this.dec(this.trailTile[this.trailHead], this.trailTeam[this.trailHead]);
-      this.trailHead++;
-    }
-    if (this.trailHead > 4096) {
-      this.trailTile.splice(0, this.trailHead);
-      this.trailTeam.splice(0, this.trailHead);
-      this.trailAt.splice(0, this.trailHead);
-      this.trailHead = 0;
     }
     for (let i = this.clouds.length - 1; i >= 0; i--) if (this.clouds[i].until <= g.time) this.clouds.splice(i, 1);
     for (let i = this.hands.length - 1; i >= 0; i--) {
@@ -255,27 +213,7 @@ export class Rime {
     }
   }
 
-  private walk(s: Source, i: number) {
-    const u = s.u!;
-    if (u.dead || u.removed || u.hidden) {
-      // aboard a transport (or fallen), the walker's rime is left to thaw
-      if (s.cx !== -99) this.disc(s, false);
-      s.cx = -99;
-      if (u.dead || u.removed) this.sources.splice(i, 1);
-      return;
-    }
-    const cx = toTile(u.pos.x),
-      cz = toTile(u.pos.z);
-    if (cx === s.cx && cz === s.cz) return;
-    // lay the new ground before the old thaws, so a step never leaves a gap
-    const was = { ...s };
-    s.cx = cx;
-    s.cz = cz;
-    this.disc(s, true);
-    if (was.cx !== -99) this.disc(was, false);
-  }
-
-  /** Rime mends its own, a storm burns them off it, and Ice Walls weep. */
+  /** A storm burns them off their rime, the Hand off it anywhere, and Ice Walls weep (their mending is Swarm.ts's). */
   private mend(dt: number, storm: boolean) {
     const g = this.game;
     for (const p of g.players) {
@@ -287,9 +225,7 @@ export class Rime {
         // the Hand stands only on rime, and a storm burns it anywhere
         if (u.key === 'hand') u.damage(((o === mine ? 0 : RIME.hand.offRime) + (storm ? RIME.hand.storm : 0)) * dt, null);
         if (u.dead) continue;
-        if (o === mine) {
-          if (u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + RIME.regen * dt);
-        } else if (storm && !o && u.domain === 'land' && u.hp > RIME.stormLeaves) u.damage(Math.min(RIME.stormBurn * dt, u.hp - RIME.stormLeaves), null);
+        if (storm && !o && u.domain === 'land' && u.hp > RIME.stormLeaves) u.damage(Math.min(RIME.stormBurn * dt, u.hp - RIME.stormLeaves), null);
       }
       if (storm) for (const b of p.buildings) if (b.key === 'wall' && !b.dead && b.built) b.damage(b.maxHp * RIME.wallBurn * dt, null);
     }
@@ -405,6 +341,7 @@ export class Rime {
     if (g.players[team].faction !== 'rime' || spire.key !== 'tower' || !spire.built || spire.dead) return null;
     if (this.favour[team] < RIME.hand.favour) return 'The sky is not thin enough yet';
     this.favour[team] = 0;
+    count(g, team, HAND_CALLED);
     this.hands.push({ team, x: spire.cx, z: spire.cz + spire.size * TILE * 0.5 + 3 * TILE, at: g.time + RIME.hand.delay });
     // every side sees the split sky, and the ground under it, until the Hand is through
     announce(g, { x: spire.cx, z: spire.cz, text: 'The sky splits. Something is reaching through.', textFor: (t) => (t === team ? "The sky splits. The Overmaw's Hand is coming down." : 'The sky splits. Something is reaching through.'), reveal: RIME.hand.delay + 2, r: 6 });
@@ -419,6 +356,7 @@ export class Rime {
     if (s && s.ready > t) return;
     u.hp = Math.max(1, u.hp - u.maxHp * RIME.slap.cost);
     this.slaps.set(u, { until: t + RIME.slap.dur, ready: t + RIME.slap.cooldown });
+    count(this.game, u.team, SLAPPED);
   }
   slapReady(u: Unit) {
     return (this.slaps.get(u)?.ready ?? -1) <= this.game.time;

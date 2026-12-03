@@ -91,8 +91,8 @@ Renamed in their redesign ([factions/thornwild.md](../factions/thornwild.md)): p
 | `cavalry` + paladin | Wild Hunter | Wild Hunter | Sworn at the Altar of Elderly to ride the Hunt. Calls Entangle. |
 | `siege` | Stoneroot | ✱ **Mountain Gaunt** | A walking crag, all elbows, that throws what it pulls out of the ground. Eats a tree when it's hurt. The tree does not grow back. |
 | `caster` | Druid | ✱ **Druid of the Talion** | An eye for an eye, a root for a root. Keeper of the grown magic, and of grudges. |
-| `air` | Moss Drake | ✱ **Hippogriff** | Part bird, part horse, all opinion. |
-| `sapper` | Rotbloom | Rotbloom | A walking fungus that bursts. It volunteers itself. |
+| `air` | Moss Drake | ✱ **Hippogriff** | Part bird, part horse, all opinion. Fights only what flies; looks down on the rest. |
+| `bear` | (none) | ✱ **Bear of the Clause** | A Druid of the Clause who has read the bear clause aloud. Two seconds to put on, two to take off. |
 | `scout` | Night Owl | ✱ **Night Owl** | Lantern-eyed, silent, and sees what hides. |
 | `warden` | Green Warden | Green Warden | The covenant's champion, who wakes the trees. Only one walks the land. Trees woken: all of the ones nearby. |
 | `treant` | Woken Oak | Woken Oak | A tree woken to fight. Goes back to sleep after thirty seconds, a little annoyed. |
@@ -102,23 +102,23 @@ Renamed in their redesign ([factions/thornwild.md](../factions/thornwild.md)): p
 
 ### The Wellwrought
 
-**Renamed 2026-12-02: the Supreme Council** (the Supreme Commander homage; the table below is the Wellwrought's, kept until the lore is rewritten). In the game now: Ingeneer, Mech Mason, Fat Golem, Supreme Councillor Ashlar, Galvanic Colossus; Wellhouse → Wellhouse Mark II → Mark III, Mass Exactor, Ward Generator. The player's gold and aether are Mass and Energy.
+**Renamed 2026-12-02: the Supreme Council** (the Supreme Commander homage, docs/factions/wellwrought.md). Its fighting units are now all SupCom sound-alikes: the units below are the game's, the rest of the lore is still the Wellwrought's until it is rewritten. Buildings: Wellhouse → Wellhouse Mark II → Mark III, Mass Exactor, Ward Generator, Walker Gantry. The player's gold and aether are Mass and Energy.
 
 The player is the **Keeper**. The wrought speak in tones; the Tenders and the Undrunk talk like engineers at a sluice ("Flow is good." "Pressure holding." "Someone has built a well wrong. Again."). Undrunk names are mason's words: Ashlar, Corbel, Plinth, Lintel, Coping, Culvert, Sett, Quoin. Spells: **Ward**, **Siphon**, **Undertow**; champion **Call the Storm**.
 
 | Key | Name | Flavour |
 |---|---|---|
-| `worker` | Tender | Vale folk apprenticed to the Undrunk. Mends wrought with mortar, twice as fast as anyone mends a wall. |
-| `melee` | Pier Guard | Built to keep the bridge piers. Still faintly offended that the bridges on top keep burning. |
-| `ranged` | Spout | A pump that spits scalding ley-water down a line. Made for flushing sour channels. Works on people. |
-| `cavalry` | Strider | A long-legged bronze messenger. Their only fast thing, and it swats fliers. |
-| `siege` | Ley Lance | Holds a beam on one target until it gets hot. Switches target and starts over, with a sigh. |
-| `caster` | Undrunk | A Wellwright woken from the stones. Each one woken is one fewer asleep. |
-| `air` | Kite Engine | A bronze-ribbed kite on a tether, with a lamp that burns aether. |
-| `scout` | Sounding Kite | Reads the ley from above. Sees what hides. Does not fight. |
-| `sapper` | Burst Cistern | A cistern built to fail. It walks to the wall and does. |
-| `golem` | Cistern Golem | A walking well-head. Wherever it stands, the grid stands, so it is always asked to stand very still. |
-| `councillor` | Councillor Ashlar | Starts the war already on the field with her sleeves rolled. Calls her own death "a reset". Resets: several. Kill her from further off than she can burst. |
+| `worker` | Ingeneer | Vale folk apprenticed to the Undrunk. Mends wrought with mortar, twice as fast as anyone mends a wall. |
+| `melee` | Mech Mason | Built to keep the bridge piers. Still faintly offended that the bridges on top keep burning. |
+| `ranged` | Lobber | A pump that lobs scalding ley-water over the wall in clay shells. Made for flushing sour channels. Works on people. |
+| `cavalry` | Mangoose | A long-legged bronze messenger with a crank-fed bolt-thrower. Their only fast thing, and it swats fliers. |
+| `siege` | Parcival | Kept the great sluices. Holds its cannon on one target until it gets hot; switches target and starts over, with a sigh. |
+| `caster` | Parishield | A wrought carrying a bronze ward ring, with a Wellwright woken from the stones at its heart. Each one woken is one fewer asleep. |
+| `air` | Torcher | A bronze-ribbed kite with a lamp that burns aether, and drops it. |
+| `scout` | Humming Kite | Reads the ley from above, humming. Sees what hides. Does not fight. |
+| `sapper` | Fire Beadle | A bronze beetle with a cistern built to fail. It walks to the wall and does. |
+| `golem` | Fat Golem | A walking well-head that builds as it goes. Wherever it stands, the grid stands, so it is always asked to stand very still. |
+| `councillor` | Supreme Councillor Ashlar | Starts the war already on the field, in the oldest wrought in the Vale, with her sleeves rolled. Calls her own death "a reset". Resets: several. Kill her from further off than she can burst. |
 
 ### The Rimeswarm
 
@@ -131,13 +131,13 @@ The player is **the Speaker**, who speaks for the Overmaw. Quiet, slow, never cr
 | `ranged` | Hydrolisk | Spits spines of ice. Sounds like water freezing. |
 | `ranged` + ranger | Spined Hydrolisk | More spines, further. |
 | `cavalry` | Lurcher | A Hydrolisk let out low and long. Digs in and strikes from under the frost. |
-| `siege` | Cold Maw | A jaw with something wearing it. Eats walls, and grows by what it eats. |
+| `siege` | Cold Maw | A jaw the Maws hatch with nothing behind it but appetite. Eats walls, and grows by what it eats. |
 | `caster` | Defroster | Hatched with the song and none of the warmth. She doesn't need to cast much: you'll do it for her. |
 | `air` | Mutelisk | Flies without a sound. You'll know it's near because you heard nothing. |
 | `scout` | Overlorn | A pale floating sac that carries eight of them. Drifts. Watches. Very sad. |
 | `scout`, morphed | Oversneer | An Overlorn that has seen too much, and now sees what hides. |
 | `sapper` | Brineling | A Rimeling grown round with brine. Rolls at you and bursts. |
-| `wearer` | Glacialisk | An Unfired wearing a dead troll like a coat, grown huge in the cold. The head lolls. Nobody mentions it. |
+| `wearer` | Glacialisk | A hulk the Maws hatch, plated in ice and grown huge in the cold. Its tusks drag. Nobody mentions it. |
 | `hild` | Hild, Queen of Shards | Sees only the warmth of the living, very clearly. The only one of them who still seems sad. Foes frozen: all of them, eventually. |
 | `hand` | The Overmaw's Hand | Something that has watched the board for a long time, reaching in to take a turn. It can't stand off the rime, and it hates the storm. |
 
@@ -244,7 +244,6 @@ Every Night Elm building is grown from a seed, grows faster near trees and slowl
 | `aviary` | Drake Hollow | ✱ **Ancient of Wynd** | Hippogriffs roost in its crown. It creaks in any weather. |
 | `tower` | Briar Ward | ✱ **Ancient Prosecutor** | It holds a grudge, and a foe: roots that hold whatever comes too close. |
 | `wall` | Bramble Hedge | Bramble Hedge | Grown, not laid. It heals. |
-| `workshop` | Rot Garden | Rot Garden | Rotblooms and owl scouts. Mind the spores. |
 | `chapel` | Standing Stones | ✱ **Altar of Elderly** | The oldest rite in the covenant, kept by the oldest elms in it. The Wild Hunt is sworn here. |
 | `mineworks` | Rootdelve | ✱ **Entangled Vein** | Roots wound down into a gold vein, so tight the gold comes up with them. |
 | `leywell` | Moonwell | ✱ **Wellspring** | A spring on the ley stones, where the ley wells up and the wood drinks it. |
@@ -262,9 +261,9 @@ No farm and no chapel: the wrought don't eat, and the Undrunk don't pray.
 | `leywell` | Cistern | Draws the ley properly. It is also the grid, so it is also the target. |
 | `mineworks` | Sluice Works | Washes the gold out of the vein with ley-water. Tidy. |
 | `barracks` | Wrighting Floor | Where the wrought are put together. They walk out through a gap left in the wall for them. |
-| `mill` | Mason's Lodge | Guild masons, guild rules, and the Spouts' arcs drawn in chalk. |
+| `mill` | Mason's Lodge | Guild masons, guild rules, and the Lobbers' arcs drawn in chalk. |
 | `smith` | Bronze Kiln | Casts bronze for the wrought. Runs hot; the Undrunk find that reassuring. |
-| `stables` | Strider Gantry | A frame the Striders hang on between wars. |
+| `stables` | Walker Gantry | A frame the Mangooses hang on between wars. |
 | `arcane` | Undrunk Cloister | Built over a stone to wake its sleeper. The Undrunk call it a waking-room. |
 | `aviary` | Kite Loft | Kites, tethers and a strong opinion about wind. |
 | `workshop` | Golem Pit | Where the big wrought are poured. Mind the edge. |

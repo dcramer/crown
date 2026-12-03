@@ -1,8 +1,8 @@
 /**
- * The Wellwrought's mechanics, kept apart from the shared systems that call into them: the power
+ * The Supreme Council's mechanics, kept apart from the shared systems that call into them: the power
  * grid (halls and wells feed conduits and coping walls; a building off the grid falls silent),
- * wrought that mend only under a Tender's hands or near Councillor Ashlar, Overcharge in a ley
- * storm, the Spout's scalding line, the Ley Lance's ramp, the Cistern Golem, and the spells.
+ * wrought that mend only under an Ingeneer's hands or near Ashlar, Overcharge in a ley storm, the
+ * Parcival's ramp, the Fat Golem's store, Ashlar, the Galvanic Colossus, and the Parishield's spells.
  */
 import { Vec3 } from './vec';
 import { BUILDINGS, NEUTRAL, REFINE, isSeat, type BuildingKey, type Faction, type Team } from './defs';
@@ -14,6 +14,8 @@ import type { Entity } from '../entities/Entity';
 import { TILE, toTile } from '../world/GameMap';
 import { datan2, dhypot } from './dmath';
 import { count, defineUsage } from './usage';
+import { announce } from './announce';
+import { WONDER } from './Wonder';
 
 const tmp = new Vec3();
 /** Aether cyan, for bursts and sparks. */
@@ -147,12 +149,12 @@ export function liveNodes(g: Game, team: Team): readonly Building[] {
 // Economy and the storm
 
 /**
- * What a ley well pays its owner against its base yield: ×2 in a raging storm, ×3 for the Supreme Council,
- * whose storm it is, and half again for them always (the design's figure, back now the Drawers are gone).
+ * What a ley well pays its owner against its base yield: ×2 in a raging storm. The Supreme Council's Cisterns pay
+ * half again always, and ×3 in a storm, whose storm it is (decision 16).
  */
 export function leyPay(g: Game, f: Faction) {
   const raging = g.storm === 'raging';
-  return f === 'well' ? (raging ? 3 : 1) * 1.5 : raging ? 2 : 1;
+  return f === 'well' ? (raging ? 3 : 1.5) : raging ? 2 : 1;
 }
 
 /** Overcharge: in a raging ley storm the wrought move and strike a quarter harder. */
@@ -171,10 +173,10 @@ export function drawShot(b: Building) {
 // ---------------------------------------------------------------------------
 // The wrought in a fight
 
-/** The Ley Lance's lock on its target: the beam builds while it stays on one foe. */
+/** The Parcival's lock on its target: the beam builds while it stays on one foe. */
 const lances = new WeakMap<Unit, { t: Entity | null; since: number; last: number }>();
 
-/** How much harder a Wellwrought blow lands: Overcharge, and the Ley Lance's ramp (×1 to ×3 over 4 s on one target). */
+/** How much harder a Council blow lands: Overcharge, and the Parcival's ramp (×1 to ×3 over 4 s on one target). */
 export function surge(u: Unit, t: Entity | null) {
   let k = overcharge(u.game);
   if (u.key === 'siege') {
@@ -192,41 +194,7 @@ export function surge(u: Unit, t: Entity | null) {
   return k;
 }
 
-/** The Spout's scalding jet hits every foe on the ground along three tiles of line through its target. */
-export function spout(u: Unit, t: Entity, basic: number, piercing: number) {
-  const g = u.game;
-  t.damage(g.combat.roll(u, t, basic, piercing), u);
-  const dx = t.pos.x - u.pos.x,
-    dz = t.pos.z - u.pos.z;
-  const d = dhypot(dx, dz) || 1;
-  const ux = dx / d,
-    uz = dz / d;
-  // from a tile short of the target to two beyond it
-  const a = Math.max(0, d - TILE),
-    b = d + 2 * TILE;
-  const mx = u.pos.x + (ux * (a + b)) / 2,
-    mz = u.pos.z + (uz * (a + b)) / 2;
-  for (const e of g.spatial.query(mx, mz, (b - a) / 2 + 3)) {
-    if (e === t || e.dead || e.team === u.team || (e.team === NEUTRAL && !g.isMonster(e)) || !g.canHit(u, e)) continue;
-    if (e instanceof Unit && e.domain === 'air') continue;
-    const rx = e.pos.x - u.pos.x,
-      rz = e.pos.z - u.pos.z;
-    const along = rx * ux + rz * uz;
-    if (along < a || along > b || Math.abs(rx * uz - rz * ux) > TILE * 0.6 + e.radius * 0.5) continue;
-    e.damage(g.combat.roll(u, e, basic, piercing), u);
-  }
-  if (g.isVisible(u) || g.isVisible(t)) {
-    for (let s = 0.3; s <= 1; s += 0.35) {
-      tmp.set(u.pos.x + ux * (d + 2 * TILE) * s, t.pos.y + 0.5, u.pos.z + uz * (d + 2 * TILE) * s);
-      g.fx.magicBurst(tmp, AETHER, 4);
-    }
-    t.aimPoint(tmp);
-    g.fx.steam(tmp);
-    g.sound.play('zap', u.pos);
-  }
-}
-
-/** Mended by Tenders and near Ashlar: every Wellwrought fighter (wrought never heal on their own). */
+/** Mended by Ingeneers and near Ashlar: every Wellwrought fighter (wrought never heal on their own). */
 export function wrought(u: Unit) {
   return u.faction === 'well' && u.team !== NEUTRAL && !u.isWorker;
 }
@@ -234,7 +202,7 @@ export function wrought(u: Unit) {
 const mendState = new WeakMap<Unit, { work: number; repath: number }>();
 
 /**
- * A Tender mends a wrought as a worker repairs a building, at twice the pace: a share of its
+ * An Ingeneer mends a wrought as a worker repairs a building, at twice the pace: a share of its
  * gold price for each piece of health put back.
  */
 export function mend(u: Unit, dt: number) {
@@ -260,17 +228,12 @@ export function mend(u: Unit, dt: number) {
   u.heading = datan2(t.pos.x - u.pos.x, t.pos.z - u.pos.z);
   s.work += dt;
   u.anim.work = (s.work % 0.8) / 0.8;
+  // paid every step through the flow like everything the Council raises: short of gold, it mends slower
+  const p = g.players[u.team as Team];
+  const hp = Math.min(t.maxHp - t.hp, Math.max(3, t.maxHp * 0.024) * (dt / 0.5));
+  t.hp += hp * g.flow.pay(p.team, { gold: t.def.cost.gold, oil: 0 }, (hp / t.maxHp) * 0.3);
   if (s.work < 0.5) return;
   s.work = 0;
-  const p = g.players[u.team as Team];
-  const hp = Math.min(t.maxHp - t.hp, Math.max(3, t.maxHp * 0.024));
-  const cost = { gold: Math.ceil(t.def.cost.gold * (hp / t.maxHp) * 0.3), oil: 0 };
-  if (!p.canAfford(cost)) {
-    g.notify(p.team, 'Not enough gold to mend', 'warn');
-    return u.idle();
-  }
-  p.spend(cost);
-  t.hp += hp;
   if (g.isVisible(t)) {
     t.aimPoint(tmp);
     g.fx.sparks(tmp, 3);
@@ -369,11 +332,11 @@ export function sluiceLine(g: Game, caster: Unit, ux: number, uz: number, len = 
 }
 
 const tickT = new WeakMap<Unit, number>();
-/** The golem's aether store, which tops up the Undrunk around it. */
+/** The golem's aether store, which tops up the Parishields around it. */
 const stores = new WeakMap<Unit, number>();
 const GOLEM = { store: 200, give: 4, refill: 2, reach: 3 };
 
-/** Twice a second: Ashlar mends the wrought around her; a golem pours aether into the Undrunk and refills on the grid. */
+/** Twice a second: Ashlar mends the wrought around her; a golem pours aether into the Parishields and refills on the grid. */
 export function wroughtTick(u: Unit, dt: number) {
   const left = (tickT.get(u) ?? 0) - dt;
   if (left > 0) return void tickT.set(u, left);
@@ -418,7 +381,7 @@ export function ward(g: Game, caster: Unit, x: number, z: number, r: number) {
   }
 }
 
-/** Siphon: up to 50 aether from every foe caster in the area, into the Undrunk's own store. */
+/** Siphon: up to 50 aether from every foe caster in the area, into the Parishield's own store. */
 export function siphon(g: Game, caster: Unit, x: number, z: number, r: number) {
   let took = 0;
   for (const e of g.spatial.query(x, z, r + 1)) {
@@ -503,4 +466,84 @@ const MARKED = defineUsage({ id: 'exactors.marked', about: 'Mass Exactors raised
 export function markExactor(b: Building) {
   b.mark2 = true;
   count(b.game, b.team, MARKED);
+}
+
+// ---------------------------------------------------------------------------
+// The Galvanic Colossus
+
+/** Hands on the site at once (the first inside, the rest beside it; a Wonder takes fewer: WONDER.crew), and its scaffold's share of the walker's health. */
+export const COLOSSUS = { crew: 8, scaffold: 0.25 };
+const crews = new WeakMap<Building, { t: number; n: number }>();
+const ASSISTED = defineUsage({ id: 'sites.assisted', about: 'Ingeneer-seconds spent assisting a site', people: 'well', min: 20, after: 12 });
+const LAID = defineUsage({ id: 'colossus.laid', about: 'Galvanic Colossi laid out', people: 'well', min: 0.1, after: 30 });
+const CLAWED = defineUsage({ id: 'claws.crushed', about: 'foes the Colossus’s tractor claws lifted and crushed', people: 'well', min: 0.1, after: 30 });
+
+/** Only one Colossus (walking or rising) per side. */
+export function colossusAllowed(g: Game, team: Team) {
+  const p = g.players[team];
+  return !p.units.some((u) => !u.dead && u.key === 'colossus') && !p.buildings.some((b) => !b.dead && b.key === 'colossus');
+}
+
+/** The foundation stone is laid: every side hears the bells and sees where. */
+export function colossusLaid(b: Building) {
+  count(b.game, b.team, LAID);
+  announce(b.game, {
+    x: b.cx,
+    z: b.cz,
+    text: 'The ground hums: the Supreme Council is raising a Galvanic Colossus',
+    textFor: (t) => (b.game.allied(t, b.team) ? 'The Colossus is laid out: put every Ingeneer you can spare on it' : 'The ground hums: the Supreme Council is raising a Galvanic Colossus'),
+    kind: 'warn',
+    reveal: 20,
+    r: 6,
+  });
+}
+
+/** A worker beside the site lends a hand (they raise it together, up to the crew). False when the crew is full. */
+export function assistColossus(b: Building, dt: number) {
+  const g = b.game;
+  let c = crews.get(b);
+  if (!c || c.t !== g.time) crews.set(b, (c = { t: g.time, n: 0 }));
+  if (c.n >= (b.key === 'wonder' ? WONDER.crew : COLOSSUS.crew) - 1) return false;
+  c.n++;
+  b.construct(dt);
+  if (b.faction === 'well') count(g, b.team, ASSISTED, dt);
+  return true;
+}
+
+/** Raised: the scaffold falls away and the Colossus walks; the crew goes back to work. */
+export function colossusRise(b: Building) {
+  const g = b.game;
+  const team = b.team as Team;
+  for (const u of g.players[team].units) if (!u.dead && u.order.type === 'build' && u.order.key === 'colossus') u.command({ type: 'idle' });
+  b.wither();
+  g.spawnUnit('colossus', team, b.faction, b.cx, b.cz);
+}
+
+/** The tractor claws: every few seconds the Colossus lifts one foe lighter than `hp` within `reach` tiles and crushes it. */
+export const CLAWS = { every: 4, hp: 300, reach: 3 };
+const clawed = new WeakMap<Unit, number>();
+const light = (e: Entity) => e.kind === 'unit' && e.hp < CLAWS.hp;
+const lift = new Vec3();
+
+/** Its claws crush, and walls it walks into fall. */
+export function colossusTick(u: Unit) {
+  const g = u.game;
+  if (g.time >= (clawed.get(u) ?? 0)) {
+    const t = g.findTarget(u, CLAWS.reach * TILE + u.radius, false, true, light);
+    if (t) {
+      clawed.set(u, g.time + CLAWS.every);
+      if (g.isVisible(t)) {
+        lift.set(t.pos.x, t.pos.y + 1.5, t.pos.z);
+        g.fx.magicBurst(lift, AETHER, 6);
+        g.sound.play('hammer', t.pos);
+      }
+      t.damage(t.hp + 1, u);
+      count(g, u.team, CLAWED);
+    }
+  }
+  // walls are pebbles to it, its own included
+  for (const e of g.spatial.near(u.pos.x, u.pos.z, u.radius + 2 * TILE)) {
+    if (e.kind !== 'building' || e.dead || (e as Building).key !== 'wall' || e.distTo(u.pos.x, u.pos.z) > u.radius + 0.6) continue;
+    e.damage(e.hp + 1, u);
+  }
 }

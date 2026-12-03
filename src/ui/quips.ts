@@ -4,7 +4,7 @@
  * Presentation only: never a command, never game state; performance.now and the UI's own picks.
  */
 import type { XYZ } from '../core/vec';
-import type { Faction } from '../core/defs';
+import { tableOf, type Faction } from '../core/defs';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
@@ -34,7 +34,7 @@ export function annoyClick(g: Game, e: Entity) {
   if (poke.times.length < BURST) return;
   poke.times = [];
   poke.at = now;
-  const lines = ANNOYED[e.faction];
+  const lines = ANNOYED[tableOf(e.faction)];
   g.fx.floatText(e.pos.clone().setY(e.pos.y + 2), lines[Math.min(poke.level++, lines.length - 1)], INK);
 }
 

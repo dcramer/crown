@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
-import { BUILDING_NAMES, type BuildingKey, type Team } from '../core/defs';
+import { BUILDING_NAMES, tableOf, type BuildingKey, type Team } from '../core/defs';
 import type { Building } from '../entities/Building';
 import { N, TILE } from '../world/GameMap';
 import { Pix } from '../pixel/Pix';
@@ -58,7 +58,7 @@ const wash = (color: number, opacity: number) => new THREE.MeshBasicMaterial({ c
 /** The HUD's line for a building off the grid, and why. */
 export function offGridLine(b: Building) {
   const dark = gridDark(b.game, b.team as Team);
-  const conduit = BUILDING_NAMES[b.faction].conduit;
+  const conduit = BUILDING_NAMES[tableOf(b.faction)].conduit;
   if (dark > 0) return `Off the grid: dark ${Math.ceil(dark)} s more, since Ashlar fell`;
   if (!needsPower(b.key)) return `Off the grid: links to no live node within ${GRID.chain} tiles`;
   return `Off the grid: raise a ${conduit} within ${GRID.cover} tiles`;

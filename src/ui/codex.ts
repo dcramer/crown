@@ -141,7 +141,7 @@ function peopleUnits(f: Faction): UnitKey[] {
   const out: UnitKey[] = [];
   for (const b of peopleBuildings(f)) for (const u of buildingDef(f, b).trains ?? []) if (!out.includes(u)) out.push(u);
   out.push('wagon');
-  if (f === 'wild') out.push('treant', 'ancient');
+  if (f === 'wild') out.push('treant', 'ancient', 'bear');
   return out;
 }
 
@@ -155,7 +155,8 @@ const rides = (f: Faction) => peopleBuildings(f).includes('chapel');
 function peopleSpells(f: Faction): SpellKey[] {
   const out = [...FACTION_SPELLS[f]];
   // riders learn their spell at the chapel: a people without one has no rider spell
-  if (rides(f) && !out.includes(RIDER_SPELL[f])) out.push(RIDER_SPELL[f]);
+  const ride = rides(f) ? RIDER_SPELL[f] : undefined;
+  if (ride && !out.includes(ride)) out.push(ride);
   if (f === 'wild') out.push('awaken', 'detonate', 'eattree', 'starfell');
   if (f === 'well') out.push('sluice', 'callstorm');
   return out;
@@ -165,7 +166,7 @@ function peopleSpells(f: Faction): SpellKey[] {
 function casters(f: Faction, s: SpellKey) {
   const who: string[] = [];
   if (FACTION_SPELLS[f].includes(s)) who.push(link('units', f, 'caster', UNIT_NAMES[f].caster));
-  if (rides(f) && RIDER_SPELL[f] === s) who.push(link('research', f, 'paladin', PALADIN_NAMES[f]));
+  if (rides(f) && RIDER_SPELL[f] === s) who.push(link('research', f, 'paladin', PALADIN_NAMES[f] ?? RESEARCH_NAMES[f].paladin));
   if (s === 'awaken') who.push(link('units', f, 'warden', UNIT_NAMES[f].warden));
   if (s === 'detonate') who.push(link('units', f, 'worker', UNIT_NAMES[f].worker));
   if (s === 'eattree') who.push(link('units', f, 'siege', UNIT_NAMES[f].siege), link('units', f, 'ancient', UNIT_NAMES[f].ancient));
@@ -186,7 +187,8 @@ function unitEntry(f: Faction | null, k: UnitKey): Entry {
   const hits = d.basic || d.piercing ? [d.hitsGround && 'ground', d.hitsAir && 'air'].filter(Boolean).join(' and ') : undefined;
   const variants: string[] = [];
   if (f && k === 'ranged') variants.push(`<p class="cx-variant">With ${link('research', f, 'ranger', RESEARCH_NAMES[f].ranger)} they become <em>${esc(RANGER_NAMES[f])}</em>. ${esc(flavour('unit', f, 'ranged+ranger') ?? '')}</p>`);
-  if (f && k === 'cavalry') variants.push(`<p class="cx-variant">With ${link('research', f, 'paladin', RESEARCH_NAMES[f].paladin)} they become <em>${esc(PALADIN_NAMES[f])}</em>. ${esc(flavour('unit', f, 'cavalry+paladin') ?? '')}</p>`);
+  if (f && k === 'cavalry' && PALADIN_NAMES[f]) variants.push(`<p class="cx-variant">With ${link('research', f, 'paladin', RESEARCH_NAMES[f].paladin)} they become <em>${esc(PALADIN_NAMES[f]!)}</em>. ${esc(flavour('unit', f, 'cavalry+paladin') ?? '')}</p>`);
+  if (f === 'wild' && k === 'melee') variants.push(`<p class="cx-variant">Once the seat is a ${link('buildings', f, 'keep', BUILDING_NAMES[f].keep)}, they take bear shape in two seconds and back: the ${link('units', f, 'bear', UNIT_NAMES[f].bear)}.</p>`);
   const fl = flavour('unit', f ?? 'any', k);
   const team: Side = f ? TEAM[f] : NEUTRAL;
   return {

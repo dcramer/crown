@@ -21,7 +21,7 @@ import type { Herald } from '../ui/Herald';
 import type { Sound, SoundName } from '../audio/Sound';
 import type { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { isSeat, BUILDINGS, buildingDef, unitDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, type Side, RUINS } from './defs';
+import { isSeat, BUILDINGS, buildingDef, unitDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type Make, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, tableOf, type Side, RUINS } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -32,14 +32,14 @@ import { applyCommand, type Command } from './Commands';
 import { shademeld } from './Wild';
 import { Elms } from './Elms';
 import { drawGold, veinGolds } from './Veins';
-import { MARK2, canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
+import { MARK2, canPower, colossusAllowed, leyPay, powerChanged, powered, refine, shatter, wakeAshlar } from './Well';
 import { relicHash, relicIncome, relicsTick, seedRelics } from './Relics';
 import { wonderAllowed, wonderHash, wonderStood, wonderWinner } from './Wonder';
 import { Flow } from './Flow';
 import { Swarm } from './Swarm';
 import { Rime } from './Rime';
 import { Gnash } from './Gnash';
-import { ageReached, colossusAllowed, heraldHidden, longbowTrained } from './Lionguard';
+import { ageReached, trainedCount } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { Outbox, type Presenter } from './outbox';
@@ -303,17 +303,17 @@ export class Game {
   private setup() {
     const m = this.map;
     const golds = veinGolds(m);
-    m.mines.forEach((mine, i) => (this.spawnBuilding('goldmine', NEUTRAL, 'crown', mine.tx, mine.tz, true).gold = golds[i]));
-    for (const v of m.villages) this.spawnBuilding('village', NEUTRAL, 'crown', v.tx, v.tz, true);
-    for (const r of m.ruins) this.spawnBuilding(RUINS[r.kind], NEUTRAL, 'crown', r.tx, r.tz, true);
-    for (const l of m.leys) this.spawnBuilding('leystone', NEUTRAL, 'crown', l.tx, l.tz, true);
+    m.mines.forEach((mine, i) => (this.spawnBuilding('goldmine', NEUTRAL, 'neutral', mine.tx, mine.tz, true).gold = golds[i]));
+    for (const v of m.villages) this.spawnBuilding('village', NEUTRAL, 'neutral', v.tx, v.tz, true);
+    for (const r of m.ruins) this.spawnBuilding(RUINS[r.kind], NEUTRAL, 'neutral', r.tx, r.tz, true);
+    for (const l of m.leys) this.spawnBuilding('leystone', NEUTRAL, 'neutral', l.tx, l.tz, true);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins (the map is mirrored, so both sides face the same guards)
     const far = (tx: number, tz: number) => Math.min(...m.starts.map((s) => dhypot(s.tx + 2 - tx, s.tz + 2 - tz)));
     const pack = (cx: number, cz: number, kinds: ('troll' | 'warg')[]) =>
       kinds.forEach((k, i) => {
         const a = (i / kinds.length) * Math.PI * 2 + 0.4;
-        this.spawnUnit(k, NEUTRAL, 'horn', cx + dcos(a) * 4, cz + dsin(a) * 4);
+        this.spawnUnit(k, NEUTRAL, 'neutral', cx + dcos(a) * 4, cz + dsin(a) * 4);
       });
     for (const v of m.villages) {
       const d = far(v.tx + 1.5, v.tz + 1.5);
@@ -322,13 +322,13 @@ export class Game {
     for (const l of m.leys) if (far(l.tx + 1, l.tz + 1) > 60) pack(tc(l.tx) + 1, tc(l.tz) + 1, ['warg', 'warg']);
     for (const mine of m.mines) if (mine.gold >= 50000 && far(mine.tx + 1.5, mine.tz + 1.5) > 50) pack(tc(mine.tx) + 2, tc(mine.tz) + 2, ['troll', 'warg', 'warg']);
     // each bridge carries a marker that can be burnt (and a burnt one rebuilt)
-    for (const c of m.crossings) if (c.kind === 'bridge') this.spawnBuilding('bridge', NEUTRAL, 'crown', Math.floor(c.x), Math.floor(c.z), true);
+    for (const c of m.crossings) if (c.kind === 'bridge') this.spawnBuilding('bridge', NEUTRAL, 'neutral', Math.floor(c.x), Math.floor(c.z), true);
     // monster lairs, each with its pack
     for (const l of m.lairs) {
-      const lair = this.spawnBuilding('lair', NEUTRAL, 'horn', l.tx, l.tz, true);
+      const lair = this.spawnBuilding('lair', NEUTRAL, 'neutral', l.tx, l.tz, true);
       (['troll', 'troll', 'warg', 'warg', 'warg'] as const).forEach((k, i) => {
         const a = (i / 5) * Math.PI * 2;
-        this.spawnUnit(k, NEUTRAL, 'horn', lair.cx + dcos(a) * 5, lair.cz + dsin(a) * 5 + 2);
+        this.spawnUnit(k, NEUTRAL, 'neutral', lair.cx + dcos(a) * 5, lair.cz + dsin(a) * 5 + 2);
       });
     }
     this.players.forEach((p, i) => {
@@ -364,7 +364,7 @@ export class Game {
         tz = 5 + Math.floor(srand() * (N - 10));
       if (!m.landFree(tx, tz)) continue;
       if (m.starts.some((s) => dhypot(s.tx - tx, s.tz - tz) < 12)) continue;
-      this.spawnUnit('critter', NEUTRAL, 'crown', tc(tx), tc(tz), srand() * 6);
+      this.spawnUnit('critter', NEUTRAL, 'neutral', tc(tx), tc(tz), srand() * 6);
       placed++;
     }
     // relics for an Empire's Monks to fetch (Relics.ts)
@@ -374,16 +374,28 @@ export class Game {
   // ---------------------------------------------------------------------------
   // Spawning
 
-  spawnUnit(key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0): Unit {
+  spawnUnit(key: UnitKey, team: Side, faction: Make, x: number, z: number, heading = 0): Unit {
     const u = new Unit(this, key, team, faction, x, z, heading);
     this.entities.push(u);
     this.byId.set(u.id, u);
     if (team !== NEUTRAL) this.players[team].units.push(u);
-    if (faction === 'rime' && team !== NEUTRAL) this.rime.add(u);
     return u;
   }
 
-  spawnBuilding(key: BuildingKey, team: Side, faction: Faction, tx: number, tz: number, built: boolean): Building {
+  /** A unit given rather than trained (a find, a hire): one pick of the side's own, so the Company's comes as its full squad and the Rimeswarm's Rimelings as their pair. */
+  gift(key: UnitKey, team: Team, x: number, z: number): Unit[] {
+    const u = this.spawnUnit(key, team, this.players[team].faction, x, z);
+    const sq = this.companies.company.muster(u, null);
+    if (sq) return sq.men;
+    const out = [u];
+    for (let i = 1; i < (u.def.hatch ?? 1); i++) {
+      const s = this.landNear(x, z, 2) ?? { x, z };
+      out.push(this.spawnUnit(key, team, u.faction, s.x, s.z));
+    }
+    return out;
+  }
+
+  spawnBuilding(key: BuildingKey, team: Side, faction: Make, tx: number, tz: number, built: boolean): Building {
     const b = new Building(this, key, team, faction, tx, tz, built);
     this.decor.clear(tx, tz, b.size);
     if (b.def.placement === 'land' && key !== 'thicket') this.terrain.paintDirt(tx, tz, b.size);
@@ -455,10 +467,10 @@ export class Game {
         g += drawGold(this, b, bg, step);
       }
       g += tax;
-      // the Company of Zeroes are paid by their stakes that link home (Company.ts)
+      // the Company of Zeroes are paid by their stakes that link home (Company.ts); staked ley floods in a storm too
       const st = this.companies.company.income(p.team, step);
       g += st.gold;
-      a += st.oil;
+      a += st.oil * ley;
       // the Rimebound draw a trickle of aether from the sky thinning over their rime
       a += this.rime.trickle(p.team);
       // an Empire's housed relics
@@ -519,7 +531,7 @@ export class Game {
     this.companies.trained(u, b);
     this.swarm.hatched(u, b);
     this.gnash.trained(u);
-    if (key === 'longbow') longbowTrained(this, p.team);
+    trainedCount(this, p.team, key);
     this.onUnitTrained?.(p.team, key);
     if (b.rally) {
       const r = b.rally;
@@ -564,13 +576,17 @@ export class Game {
     const near = (u.inWoods || shademeld(u) ? 1.6 : NIGHT_SPOTTED) * TILE;
     for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
       if (!this.allied(e.team, team) || e.dead) continue;
-      const det = e instanceof Unit ? (!!e.def.detector || e.seer) && !e.hidden : e instanceof Building && e.built && (e.key === 'tower' || e.key === 'guardtower' || e.key === 'cannontower');
+      const det = e instanceof Unit ? (!!e.def.detector || e.seer) && !e.hidden : e instanceof Building && this.watching(e);
       const d = e.distTo(u.pos.x, u.pos.z);
       if (det && d <= e.sight * TILE) return true;
       // someone hiding is found by a foe who walks up to them
       if (hid && !u.burrowed && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= near) return true;
     }
     return false;
+  }
+  /** A detector building on watch: finished, rooted (not packing up or crawling) and with its side's power on. */
+  private watching(b: Building) {
+    return !!b.def.detector && b.built && b.packAt < 0 && powered(b) && !(b.faction === 'horn' && this.gnash.short(b.team as Team));
   }
   /** Hidden from enemy eyes: a forest walker under the trees, a Tuskborn in the dark (Unit.concealed). */
   private veiled(e: Entity): e is Unit {
@@ -731,23 +747,20 @@ export class Game {
     return (e instanceof Unit && !!e.def.monster) || (e instanceof Building && !!e.def.monster);
   }
 
-  /** `lit`: how far a foe's lantern is noticed after dark (a soldier's full daytime sight); defaults to `range`. */
-  findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean, lit = range, only?: (e: Entity) => boolean): Entity | null {
+  findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean, only?: (e: Entity) => boolean): Entity | null {
     let best: Entity | null = null,
       bs = 1e9;
     // a shooter picks off archers and casters; melee holds the line and fights whoever is fighting it
     const shooter = !(a instanceof Unit) || a.def.range > 1;
     const x = a.pos.x,
       z = a.pos.z;
-    for (const e of this.spatial.query(x, z, Math.max(range, lit) + 6)) {
+    for (const e of this.spatial.query(x, z, range + 6)) {
       // neutral things (sheep, sites) are left alone; monsters and their lairs are everyone's foe
       if (this.allied(e.team, a.team) || (e.team === NEUTRAL && !this.isMonster(e)) || !this.targetable(e)) continue;
       const air = e instanceof Unit && e.domain === 'air';
       if ((air ? !hitsAir : !hitsGround) || (only && !only(e))) continue;
       if (this.veiled(e) && !this.detected(e, a.team)) continue;
       if (this.rime.veiled(a, e)) continue;
-      // nobody raises a hand to a Herald, which looks like one of their own, until it is caught at its deed
-      if (e instanceof Unit && heraldHidden(e)) continue;
       const d = e.distTo(x, z);
       if (d > range) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
@@ -841,7 +854,7 @@ export class Game {
       if (hall && hall.distTo(b.cx, b.cz) < 40) this.terrain.paintPath(b.cx, b.cz + b.size, hall.cx, hall.cz + hall.size);
     }
     if (b.team === this.localTeam) {
-      this.herald.workDone(this.localTeam, b.faction, b.name);
+      this.herald.workDone(this.localTeam, tableOf(b.faction), b.name);
       this.sound.play('ready', b.pos);
       if (b.key !== 'wall') this.speak('built');
     }
@@ -888,7 +901,7 @@ export class Game {
   polymorph(u: Unit) {
     if (u.dead || u.domain !== 'land' || u.key === 'critter' || u.key === 'pedlar') return;
     this.fx.poof(u.pos);
-    const sheep = this.spawnUnit('critter', NEUTRAL, 'crown', u.pos.x, u.pos.z, u.heading);
+    const sheep = this.spawnUnit('critter', NEUTRAL, 'neutral', u.pos.x, u.pos.z, u.heading);
     sheep.command({ type: 'idle' });
     u.hp = 0;
     u.dead = true;
@@ -931,7 +944,7 @@ export class Game {
       if (u.key === 'critter' && kind === 'select') this.sound.play('baa', u.pos);
       return;
     }
-    this.speak(kind, kind === 'workDone', u.faction);
+    this.speak(kind, kind === 'workDone', tableOf(u.faction));
   }
 
   deselect(e: Entity) {
@@ -1048,7 +1061,7 @@ export class Game {
    * to show the player, when one is known at once.
    */
   issue(c: Command): string | null {
-    if ('u' in c && !c.u.length) return null;
+    if ('u' in c && Array.isArray(c.u) && !c.u.length) return null;
     if (this.lockstep) {
       this.lockstep.send(c);
       return null;

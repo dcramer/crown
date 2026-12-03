@@ -9,7 +9,7 @@ import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
-import { NEUTRAL } from '../core/defs';
+import { NEUTRAL, tableOf } from '../core/defs';
 import { Vec3 } from '../core/vec';
 import { rand } from '../core/util';
 import { powered } from '../core/Well';
@@ -81,10 +81,8 @@ export class Looks {
     const g = this.g;
     let model: Model;
     if (e instanceof Unit) {
-      // a Herald looks like one of their own workers to the side it walks among
-      const disguised = e.key === 'herald' && e.team !== NEUTRAL && !g.opts.spectate && !g.allied(e.team, g.localTeam);
-      model = disguised ? this.art.unit('worker', g.players[g.localTeam].faction, g.localTeam) : this.art.unit(e.key, e.faction, e.team);
-    } else model = this.art.building((e as Building).key, e.faction, e.team, this.linksOf(e as Building));
+      model = this.art.unit(e.key, tableOf(e.faction), e.team);
+    } else model = this.art.building((e as Building).key, tableOf(e.faction), e.team, this.linksOf(e as Building));
     const t = e.team;
     const ring = this.art.ring(t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy');
     const l: Look = { e, model, ring, key: '', links: 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
@@ -166,7 +164,7 @@ export class Looks {
     if (b.key !== l.key || this.linksOf(b) !== l.links) {
       const vis = m.root.visible;
       this.scene.remove(m.root);
-      l.model = m = this.art.building(b.key, b.faction, b.team, this.linksOf(b));
+      l.model = m = this.art.building(b.key, tableOf(b.faction), b.team, this.linksOf(b));
       m.root.visible = vis;
       this.dress(l, b, m);
     }

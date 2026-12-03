@@ -1,32 +1,46 @@
 /**
- * How a good player plays the Wellwrought (docs/AI.md, docs/factions/wellwrought.md): the storm hammer.
- * A well on every ley stone it can hold (they are supply, aether and the grid's roots; the economy claims
- * them), conduits laid out ahead of the buildings that need them, Tenders mending the wrought between
- * fights, a few heavy wrought that wait at home for a ley storm and strike in it, Ashlar kept home building
- * (and re-woken when she falls), and the Undrunk warding, siphoning and pulling foes into a knot.
+ * How a good player plays the Supreme Council (docs/AI.md, docs/factions/wellwrought.md): the storm hammer.
+ * A Cistern on every ley stone it can hold (they are supply, Energy and the grid's roots; the economy claims
+ * them), conduits laid out ahead of the buildings that need them, Ingeneers mending the wrought between
+ * fights, a few heavy bots that wait at home for a ley storm and strike in it, Ashlar kept home building
+ * (and re-woken when she falls), and the Parishields warding, siphoning and pulling foes into a knot.
  */
-import { buildingDef, isSeat, NEUTRAL, RESEARCH, type BuildingKey, type UnitKey } from '../core/defs';
+import { FOUNDRY, foundryError, foundryOf } from '../core/Foundry';
+import { buildingDef, isSeat, NEUTRAL, RESEARCH, unitDef, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Team } from '../core/defs';
 import type { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
-import { colossusAllowed } from '../core/Lionguard';
-import { ashlarReady, canMend, chained, isRefining, liveNodes, needsPower, sluiceLine, stormCallReady, wrought } from '../core/Well';
+import { ashlarReady, canMend, colossusAllowed, chained, isRefining, liveNodes, needsPower, sluiceLine, stormCallReady, wrought } from '../core/Well';
 import { srand } from '../core/rng';
 import { dcos, dhypot, dsin } from '../core/dmath';
 import { Plan, type Pt } from './People';
 import { canAssist } from '../core/Assist';
+
+/** Aether in hand, over what's saved, past which refining stops. */
+const REFINE_UNTIL = 500;
+/** Aether in hand, over what's saved, that counts as banked: the mix leans on what costs the most of it. */
+const BANKED = 800;
 
 export class WellPlan extends Plan {
   override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['wardstone', 1], ['workshop', 1], ['barracks', 2], ['tower', 1], ['arcane', 1], ['tower', 2], ['barracks', 3], ['wardstone', 2]];
   override share = 0.7;
   override raiders = 3;
 
-  /** Few and heavy: the line, the Spouts behind it, Striders, Ley Lances; Golems from the pit. */
+  /** Few and heavy: the Mech Masons' line, the Lobbers behind it, Mangooses and Parcivals; Golems from the pit. */
   override mix(b: Building): [UnitKey, number][] {
-    if (b.key === 'workshop') return this.count('golem') < 1 + Math.floor(this.core.pushes / 3) ? [['golem', 1]] : [];
+    // aether in hand beyond what's saved: every Council unit costs some, so lean on the ones that cost the most of it
+    const banked = this.core.canSpend({ gold: 0, oil: BANKED });
+    if (b.key === 'workshop') return this.count('golem') < 1 + Math.floor(this.core.pushes / 3) + (banked ? 1 : 0) ? [['golem', 1]] : [];
     const out = super.mix(b);
-    for (const o of out) if (o[0] === 'ranged') o[1] = 5;
+    for (const o of out) {
+      if (o[0] === 'ranged' && !banked) o[1] = 5;
+      if (banked) {
+        const c = unitDef(this.p.faction, o[0]).cost,
+          k = c.oil / Math.max(1, c.gold);
+        o[1] *= 1 + 40 * k * k;
+      }
+    }
     return out;
   }
 
@@ -52,12 +66,13 @@ export class WellPlan extends Plan {
     if (spells) this.spells();
   }
 
-  /** Conduits out ahead of the buildings that need the grid, and Tenders mending the wrought. */
+  /** Conduits out ahead of the buildings that need the grid, and Ingeneers mending the wrought. */
   override economy() {
     const hall = this.core.hall();
     if (!hall) return;
     this.refine();
     this.mark();
+    this.forge();
     this.extendGrid(hall);
     this.assist();
     this.mend(hall);
@@ -73,10 +88,14 @@ export class WellPlan extends Plan {
     else if (ashlar.order.type === 'idle' && far) ashlar.command({ type: 'move', x: hall.cx + (srand() - 0.5) * 6, z: hall.cz + hall.size * TILE * 0.5 + 4 });
   }
 
-  /** Gold over what's held back is refined into aether at every Cistern and Wellhouse (their wrought wait on aether); below it, they stop. */
+  /**
+   * Gold over what's held back is refined into aether at every Cistern and Wellhouse (their wrought wait on aether);
+   * below it, or with aether enough in hand for what's planned and a Parcival over, they stop: refining past
+   * that only banks it.
+   */
   private refine() {
     const p = this.p;
-    const surplus = this.core.canSpend({ gold: 600, oil: 0 });
+    const surplus = this.core.canSpend({ gold: 600, oil: 0 }) && !this.core.canSpend({ gold: 0, oil: REFINE_UNTIL });
     for (const b of p.buildings)
       if (!b.dead && b.built && (b.key === 'leywell' || isSeat(b.key)) && isRefining(b) !== surplus) this.g.apply(p.team, { k: 'refine', b: b.id, on: surplus ? 1 : 0 });
   }
@@ -87,6 +106,16 @@ export class WellPlan extends Plan {
       r = RESEARCH.exactor2;
     if (!p.meets(r.requires) || !this.core.canSpend(r.cost)) return;
     p.buildings.find((b) => !b.dead && b.built && b.key === 'mineworks' && !b.mark2 && !b.queue.length && b.gold > 8000)?.enqueue('research', 'exactor2');
+  }
+
+  /** Each Fat Golem keeps one unit building as it walks with the army: a Mech Mason, Lobber or Mangoose. */
+  private forge() {
+    const p = this.p;
+    for (const u of p.units) {
+      if (u.dead || u.key !== 'golem' || foundryOf(u).length) continue;
+      const can = FOUNDRY.trains.filter((k) => !foundryError(u, k) && this.core.canSpend(unitDef(p.faction, k).cost));
+      if (can.length) this.g.apply(p.team, { k: 'foundry', u: u.id, key: can[Math.floor(srand() * can.length)] });
+    }
   }
 
   private ashlar() {
@@ -116,7 +145,7 @@ export class WellPlan extends Plan {
     }
   }
 
-  /** Idle Tenders at home mend the hurt wrought around the hall. */
+  /** Idle Ingeneers at home mend the hurt wrought around the hall. */
   private mend(hall: Building) {
     const p = this.p;
     const hurt = p.units.filter((u) => !u.dead && !u.hidden && wrought(u) && u.hp < u.maxHp * 0.8 && hall.distTo(u.pos.x, u.pos.z) < 40);
@@ -174,7 +203,7 @@ export class WellPlan extends Plan {
     }
   }
 
-  /** The Undrunk and Ashlar use what they know. */
+  /** The Parishields and Ashlar use what they know. */
   private spells() {
     const g = this.g,
       p = this.p;

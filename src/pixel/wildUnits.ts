@@ -6,7 +6,7 @@
  * Grim and muted per docs/ART-DIRECTION.md: no bright greens, no pure white.
  */
 import { R, part, type Part } from './doll';
-import { ASH, FIRE, bow, shortbow, staff, type FigureSpec } from './dollUnits';
+import { ASH, bow, shortbow, staff, type FigureSpec } from './dollUnits';
 import { frontGait, frontLegs, legRows, onCanvas, type Gait } from './mounts';
 
 const P = part;
@@ -156,41 +156,6 @@ export const GREEN_WARDEN: FigureSpec = {
   robe: P(5, 4, '.chhhhhhc.', 'cchhtthhcc', 'cchhtthhcc', 'ccccc.cccc', '.llll.lll.'),
   arm: P(1, 4, 'ccc', 'ccc', 'cc.', '.cc', '.ss'),
   weapon: branch,
-};
-
-// (a dull seed-brown husk spotted with the fungus, a spark at its vent like every sapper's charge: in
-// saturated mauve it was off the palette, and a green sprout said flower, not bomb)
-// (as big as he is, so the pod is the silhouette: smaller, it read as a worker's sack)
-const POD = ['.....ff..', '.....q...', '..ppqpp..', '.pppppgp.', 'ppgpppppp', 'pppppppgp', 'pgppgpppp', 'pppppppgp', 'ppgpppppp', '.pppppgp.', '..ppppp..'];
-/** Rotbloom: a squat, hooded thing carrying a swollen spore-pod that bursts on the foe. */
-export const ROTBLOOM: FigureSpec = {
-  build: 'stout',
-  squat: true,
-  // a fungal mauve hood to match its spore-pod
-  mats: { h: [0x3e2e3a, 0x584452, 0x74606e, 0x907c8a], n: R.bone, s: FEY, t: R.team, b: BARK, l: BARK, d: R.wood, w: [0x3a3424, 0x5a4e34, 0x7a6c46, 0x9a8a5e], g: [0x5a3a4a, 0x7a5266, 0x9a6c82, 0xb68aa0], c: LEAF, f: FIRE, p: [0x5a6426, 0x7a8a34, 0x9cae48, 0xbccc62], q: [0x6a7a2a, 0x8aa03a, 0xaccc50, 0xd0ec70] },
-  head: {
-    down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', '..ssss..'),
-    up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.hhhhhh.', '..hhhh..'),
-    side: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '..hssss.', '..hssks.', '...sss..'),
-  },
-  torso: {
-    // a team band under the hood over a leaf-and-bark body (a team tabard was the Lionguard's cut)
-    down: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', 'bbkcccckbb', 'bbkcccckbb', 'sskbbbbkss', '..cccccc..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhtttttthh', 'bbkcccckbb', 'bbkcccckbb', 'sskbbbbkss', '..cccccc..'),
-    side: P(4, 0, '.hhhhh..', 'hhbtttb.', 'bbbcccb.', '.cccccc.', '.bbcccb.', '.cccccc.'),
-  },
-  arm: P(1, 4, 'hhh', 'hhh', '.bb', '.bb', '.ss'),
-  weapon: [
-    // at rest a small spore in the hand, so the pod on his back is the one big shape
-    P(1, 3, '.p.', 'pwp', '.p.', '.s.'),
-    P(2, 6, '..p..', '.pwp.', 'ppppp', 'pwpwp', 'ppppp', '.ppp.', '..s..'),
-    P(1, 2, '.ppp...', 'ppwpp..', 'pwpppww', 'ppppp..', '.ppp...'),
-  ],
-  // the swollen spore-pod carried on his back, spotted, its vent glowing: held low it read as a small shield
-  // or an orb, and he was found by elimination
-  // (down on the back, below the hood: at head height the big pod ringed his head like a wreath)
-  // (risen high over the hood: down at one side, beside the spore in his hand, he carried two green pads)
-  pack: { down: P(4, 13, ...POD), side: P(8, 13, ...POD), up: P(4, 13, ...POD) },
 };
 
 // ---------------------------------------------------------------------------

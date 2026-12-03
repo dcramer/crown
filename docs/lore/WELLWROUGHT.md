@@ -1,6 +1,6 @@
 # The Wellwrought
 
-> **Renamed 2026-12-02: the Supreme Council**, the game's Supreme Commander homage (docs/factions/wellwrought.md). The lore below is the Wellwrought's until it is rewritten: the Undrunk's last council, whose one waking member, Ashlar, does all the work.
+> **Renamed 2026-12-02: the Supreme Council**, the game's Supreme Commander homage (docs/factions/wellwrought.md). The lore below is the Wellwrought's until it is rewritten: the Undrunk's last council, whose one waking member, Ashlar, does all the work from inside an armoured command suit. Its fighting units are SupCom sound-alikes now (the roster table in the faction doc and NAMES.md); the roster below is the Wellwrought's, kept for its lore.
 
 Internal faction id: `well`. Team colour: verdigris, pale limestone accent. **Planned**: the
 design is in `docs/DESIGN-v2.md` ("Six peoples"); the names below are the source for `defs.ts` when
@@ -112,7 +112,6 @@ Tech and magic: few elite machines on a ley power grid (`DESIGN-v2`).
 | `air` | **Kite Engine** | A bronze-ribbed kite with a ley-fed lamp, flown off a tether. |
 | `scout` | **Sounding Kite** | A small kite for reading the ley from above. Sees what hides. |
 | `sapper` | **Burst Cistern** | A cistern built to fail. It walks to the wall and does. |
-| *homage* | **The Drawer** *(planned)* | A slow tank-construct that fills at ley stones and storm puddles and walks the aether home. Raid it. |
 
 Buildings: Wellhouse → Undercroft → Council Seat (the seat of the grid), Conduit, Cistern (their
 ley well), Sluice Works (their mine works), Wrighting Floor, Mason's Lodge, Bronze Kiln, Strider
@@ -164,11 +163,14 @@ The Undrunk name the ranks as courses of stone, from rubble to the top of the wo
 - **Councillor Ashlar** (champion and ultimate, `councillor`): the one council member who voted
   no, and the last of the council. Gold rank, six hundred years old, and awake for barely two of them. She does
   not wait to be trained: she walks out of the stone at the start of the war, beside the Wellhouse,
-  with her sleeves already rolled up. She builds faster than any four Tenders and carries the
+  with her sleeves already rolled up, **in her command suit**: the oldest wrought in the Vale, a
+  walking block of limestone and bronze built to carry a councillor through a burst well. She rides
+  it from an open cockpit because she is six hundred years old and the suit is not tired. She builds faster than any four Tenders and carries the
   **Sluice Lance**, a channel-flushing tool that opens a line of scalding ley-water through
   anything in front of it. She chose to forget the names of the councillors who drank, so that she
-  could stop hating them; she still knows exactly how many there were. **When she falls she
-  shatters**: everything she holds burns out at once, and the stone takes her back to rebuild. While it
+  could stop hating them; she still knows exactly how many there were. **When the suit falls it
+  shatters**: its core burns out everything she holds at once, and the stone takes her back to
+  rebuild them both. While it
   does, every conduit in her grid goes dark. She has done this before, and calls it "a reset".
   - **Call the Storm.** Ashlar cannot call Thurl. What she can do is open every sluice on the
     nearest stones at once, so a great plume of aether rises into the sky. The Cold notices, and

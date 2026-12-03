@@ -2,13 +2,13 @@
  * The Supreme Council's assist (docs/factions/wellwrought.md, stage 2): an Ingeneer sent to a friendly factory
  * stands beside it and its queue runs faster, half its own pace again for each helper (four at most). One sent to
  * another Ingeneer copies its task, the site it raises or the factory it helps, and otherwise keeps close.
- * (Assisting a site is the build order itself: Unit.updateBuild, Lionguard.assistColossus.)
+ * (Assisting a site is the build order itself: Unit.updateBuild, Well.assistColossus.)
  */
 import type { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import type { Team } from './defs';
-import { assistColossus } from './Lionguard';
+import { assistColossus } from './Well';
 import { datan2, dhypot } from './dmath';
 import { TILE } from '../world/GameMap';
 import { count, defineUsage } from './usage';

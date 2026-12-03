@@ -12,7 +12,7 @@ Every tool below runs the sim in Node from the current source (`tools/fastsim/`)
 - gold and sites within 40/80/140 tiles;
 - the narrowest gap you're forced through, out of the base (`chokeOut`) and to the nearest foe (`chokeFoe`);
 - buildable ground near home, woods within 30 (Thornwild) and land within 16 (rime);
-- what each rebuilt people needs (§3 of the plan below): `woods30` (Night Elms, at least 100 trees), `rimeRoom16` (Rimeswarm, at least 400 tiles; only a warning, since a Maw spreads its own rime), `relicTime` (Empire, at most 130 to the nearest relic source), `stakeChain` (Company, at least 3 sites linked from the hall, every link within 24 tiles), `bloomRoom` (Gnash, at least 60 open tiles round the nearest vein within 40), `exactors80` (Council, at least 2 vein points within 80). The bars live in `NEEDS` (`tools/fastsim/fairness.mjs`); a map feature's own metric goes beside them in `src/mapFairness.ts`.
+- what each rebuilt people needs (§3 of the plan below): `woods30` (Night Elms, at least 100 trees), `rimeRoom16` (Rimeswarm, at least 400 tiles; only a warning, since a Maw spreads its own rime), `relicTime` (Empire, at most 130 to the nearest relic source), `stakeChain` (Company, at least 3 sites linked from the hall, every link within 24 tiles), `bloomRoom` (Gnash, at least 60 open tiles round the nearest vein within 40), `exactors80` (Council, at least 2 vein points within 80), `leys<140` (Council, at least 3 ley stones within 140). The bars live in `NEEDS` (`tools/fastsim/fairness.mjs`); a map feature's own metric goes beside them in `src/mapFairness.ts`.
 
 **FAIL** means the seats' averages differ by more than 10% and more than a floor (6 tiles, 5000 gold, one site, one gap step), or a seat falls short of a people's need on average. **warn** means only some layouts differ or fall short. The tool exits 1 on a FAIL. `--map waste:-vents` checks a map with a feature switched off.
 
@@ -99,7 +99,7 @@ The user's order (2026-12-02): no balancing until the six peoples are rebuilt as
 - **Empire:** walking time to the nearest relics (lairs and shrines).
 - **Company:** a stake chain from the hall to at least three sites with every link within 24 tiles.
 - **Gnash:** veins near the hall with room round them for Bitterium to spread.
-- **Council:** the count of vein and seam points for crewless Exactors.
+- **Council:** the count of vein and seam points for crewless Exactors, and three ley stones in reach for its wells.
 
 Each map feature gets its own per-seat metric, as MAP-HOMAGES says. A map that misses a floor fails before a single game is played.
 

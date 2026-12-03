@@ -16,7 +16,6 @@ import { Building } from '../entities/Building';
 import { TILE, tc } from '../world/GameMap';
 import { srand } from '../core/rng';
 import { dhypot } from '../core/dmath';
-import { heraldHidden } from '../core/Lionguard';
 import { free, type Core, type Plan, type Pt } from './People';
 import { monstersNear, type Economy } from './Economy';
 import { wonderClocks } from '../core/Wonder';
@@ -750,7 +749,7 @@ export class Army {
       const b = t.target!;
       const done =
         b.dead ||
-        (t.kind === 'village' || t.kind === 'ruin' ? g.allied(b.team, p.team) || (p.faction === 'wild' && b.team === NEUTRAL) : t.kind === 'guarded' ? monstersNear(g, b.cx, b.cz, 18) === 0 : t.kind === 'escort' ? g.time - t.since > 90 : false);
+        (t.kind === 'village' || t.kind === 'ruin' ? g.allied(b.team, p.team) || (t.kind === 'village' && p.faction === 'wild' && b.team === NEUTRAL) : t.kind === 'guarded' ? monstersNear(g, b.cx, b.cz, 18) === 0 : t.kind === 'escort' ? g.time - t.since > 90 : false);
       if (done || g.time - t.since > t.limit || this.losing(t)) {
         // back to the army, wherever it is
         const back = this.army.at ?? rally;
@@ -883,7 +882,7 @@ export class Army {
         bestF = 1.01;
       for (const e of g.spatial.near(u.pos.x, u.pos.z, reach)) {
         // (a Herald is never anyone's chosen target: it looks like one of their own)
-        if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, u.team) || e.team === NEUTRAL || heraldHidden(e)) continue;
+        if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, u.team) || e.team === NEUTRAL) continue;
         if (!g.canHit(u, e)) continue;
         const f = e.hp / e.maxHp;
         if (f < bestF) {

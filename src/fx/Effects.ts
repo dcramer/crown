@@ -9,7 +9,10 @@ import { makeFlameSprite, makeGlowSprite, makeRingTexture, makeSmokeSprite } fro
 import { patchFog } from '../render/FogView';
 import { TILE, type GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
-import { BUILDINGS, type Faction } from '../core/defs';
+import { BUILDINGS, type Faction, type Make } from '../core/defs';
+
+/** A people's light; no one's beasts strike and bleed in the Gnash's colours, as they always have. */
+const fxOf = (f: Make): Faction => (f === 'neutral' ? 'horn' : f);
 import type { Building } from '../entities/Building';
 import { Ambience, wind } from './Ambience';
 import { Brood } from './Brood';
@@ -450,8 +453,8 @@ export class Effects {
    * A blow lands. The flare is the striker's (`faction`): a holy-gold cross, a ragged blood-fire
    * burst or a spore puff with thorns, sized to a man (about half a unit's height at 2×).
    */
-  hit(pos: XYZ, building: boolean, faction?: Faction) {
-    const f = faction ?? 'horn';
+  hit(pos: XYZ, building: boolean, make?: Make) {
+    const f = make ? fxOf(make) : 'horn';
     const [heart, ember] = SPARK[f];
     // long enough that a melee always has some on screen: a 0.3 s flare was gone between captures
     this.fsprites.spawn(FACTION_ROW[f], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.42);
@@ -542,7 +545,7 @@ export class Effects {
   }
 
   /**
-   * A blow softened by a Wardstone's dome (Lionguard.ts `wardstoned`): a patch of hex light flares on the
+   * A blow softened by a Wardstone's dome (Ward.ts `wardstoned`): a patch of hex light flares on the
    * dome's surface over the spot, and the ring on the ground brightens.
    */
   wardFlare(stone: Building, at: XYZ) {
@@ -616,7 +619,8 @@ export class Effects {
   }
 
   /** A caster's missile strikes: the faction flare, larger, with a burst of its light. */
-  boltHit(pos: XYZ, faction: Faction) {
+  boltHit(pos: XYZ, make: Make) {
+    const faction = fxOf(make);
     // the flare sprite is the hot heart; the burst only its people's colour, cooler (heart-hot motes
     // all on one point summed to a flat cream disc for a frame)
     this.fsprites.spawn(FACTION_ROW[faction], IMPACT_FRAMES, pos.x, pos.y, pos.z + 0.05, 0.36);
@@ -627,7 +631,8 @@ export class Effects {
    * A soldier falls: the Lionguard's soul goes up in a shaft of light, the Tuskborn's in embers and
    * ash, the Thornwild's back to seed. Brief and narrow, so a pile of dead never hides the fight.
    */
-  death(pos: XYZ, faction: Faction) {
+  death(pos: XYZ, make: Make) {
+    const faction = fxOf(make);
     const [heart, ember] = SPARK[faction];
     const holy = faction === 'crown';
     this.fsprites.spawn(DEATH_ROW + FACTION_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, holy ? 0.9 : 1.5);
@@ -650,7 +655,8 @@ export class Effects {
     for (let i = 0; i < 4; i++) this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2, 2), vy: rand(1.5, 3.5), vz: rand(-2, 2), life: rand(0.4, 0.7), size: 0.18, r: 0.7, g: 0.5, b: 0.28, a: 0.95, gravity: 9 });
   }
 
-  explosion(pos: XYZ, scale: number, faction?: Faction) {
+  explosion(pos: XYZ, scale: number, make?: Make) {
+    const faction = make && fxOf(make);
     // fewer, shorter fireballs: a stack of big opaque ones hid the melee they landed in
     const nb = Math.max(1, Math.round(scale * 1.3));
     for (let i = 0; i < nb; i++) this.spriteFx('boom', pos.x + (i ? rand(-0.6, 0.6) * scale : 0), pos.y + 0.5 + (i ? rand(-0.2, 0.4) * scale : 0), pos.z + 0.05, 0.4 + i * 0.05);
@@ -760,7 +766,8 @@ export class Effects {
     if (Math.random() < 0.35) this.glow.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.6, z: pos.z, vx: rand(-0.5, 0.5), vy: rand(2, 3.5), vz: 0, life: rand(0.6, 1.1), size: 0.12, r: 3, g: 1.4, b: 0.3, gravity: -0.3 });
   }
 
-  magicMote(pos: XYZ, faction: Faction) {
+  magicMote(pos: XYZ, make: Make) {
+    const faction = fxOf(make);
     const c = faction === 'crown' ? [1, 2.5, 6] : faction === 'wild' ? [1.6, 3.6, 0.7] : faction === 'well' ? [0.9, 4, 4.4] : [1.5, 5, 1];
     this.glow.spawn({ x: pos.x + rand(-0.5, 0.5), y: pos.y + rand(-0.4, 0.4), z: pos.z + rand(-0.5, 0.5), vx: rand(-0.3, 0.3), vy: rand(0.4, 1.2), vz: rand(-0.3, 0.3), life: rand(0.6, 1.1), size: rand(0.15, 0.3), r: c[0], g: c[1], b: c[2] });
   }
@@ -773,7 +780,8 @@ export class Effects {
 
   /** A short smoke streak behind cannonballs and boulders. */
   /** A 1px streak behind an arrow or spear, with now and then a fleck of the archer's colour. */
-  streak(pos: XYZ, faction?: Faction) {
+  streak(pos: XYZ, make?: Make) {
+    const faction = make && fxOf(make);
     // a pale scratch two pixels wide that hangs most of a flight, so a volley shows as arcs in the air:
     // an arrow is up for a fifth of a second, and a still of a battle caught almost none
     this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, life: 0.4, size: 0.25, sizeEnd: 0.12, r: 0.9, g: 0.86, b: 0.76, a: 1.8 });
@@ -788,7 +796,8 @@ export class Effects {
     if (Math.random() < 0.3) this.puff(pos.x, pos.y, pos.z, true, 0.35, 0.4, 0.5);
   }
 
-  trail(pos: XYZ, kind: 'fire' | 'bolt' | 'skull', faction?: Faction) {
+  trail(pos: XYZ, kind: 'fire' | 'bolt' | 'skull', make?: Make) {
+    const faction = make && fxOf(make);
     if (kind === 'fire' || kind === 'skull') {
       // the Lionguard's fireball burns holy gold; everyone else's (and the Tuskborn's flaming axe) burns red
       const c = faction === 'crown' ? SPARK.crown[0] : [5, 2, 0.4];

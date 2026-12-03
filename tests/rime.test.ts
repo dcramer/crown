@@ -141,11 +141,12 @@ test('a burrowed unit is hidden from a foe walking past, but not from a detector
   const foe = s.spawn('melee', 1, ling.pos.x + 1.2, ling.pos.z);
   s.step(0.2);
   assert.equal(s.game.detected(ling, 1), false, 'a footman found it');
-  const eye = s.spawn('scout', 1, ling.pos.x, ling.pos.z + 2);
+  // (the Lionguard's detector is its Watch Tower: the Empire has no air)
+  const c = s.clearing(2, 2, ling.pos.x, ling.pos.z + 8);
+  s.building('tower', 1, c.tx, c.tz);
   s.step(0.2);
   assert.equal(s.game.detected(ling, 1), true, 'a detector missed it');
   void foe;
-  void eye;
   s.dispose();
 });
 
@@ -243,5 +244,84 @@ test('the Thinning feeds on spells that take, not on ones refunded (no farming a
   assert.ok(hild.mana >= 199, 'paid for larvae it never spawned');
   assert.equal(g.rime.favour[0], favour, 'a refunded spell filled the favour');
   assert.ok(p.oil <= oil + 1, 'a refunded spell paid the Thinning’s share');
+  s.dispose();
+});
+
+test('only Maws, Colonies and Tumours spread rime; a den or a walking champion spreads none', () => {
+  const { s, maw } = swarm();
+  const g = s.game;
+  const c = s.clearing(8, 8, maw.cx + 60 * TILE, maw.cz);
+  s.building('barracks', 0, c.tx, c.tz);
+  s.spawn('hild', 0, (c.tx + 6) * TILE, (c.tz + 6) * TILE);
+  s.spawn('wearer', 0, (c.tx + 6) * TILE, (c.tz + 2) * TILE);
+  s.step(10);
+  for (let z = c.tz - 2; z < c.tz + 9; z++) for (let x = c.tx - 2; x < c.tx + 9; x++) assert.equal(g.rime.at(x, z), 0, `rime at ${x},${z} far from any spreader`);
+  s.building('tower', 0, c.tx + 5, c.tz + 5);
+  s.step(3);
+  assert.equal(g.rime.at(c.tx + 5, c.tz + 5), 1, 'a Colony spread none');
+  s.dispose();
+});
+
+test('they mend half a point a second anywhere and two on their rime', () => {
+  const { s, maw } = swarm();
+  s.step(20);
+  const on = s.spawn('melee', 0, maw.cx + 2 * TILE, maw.cz + 6 * TILE);
+  const off = s.spawn('melee', 0, maw.cx + 60 * TILE, maw.cz);
+  assert.equal(s.game.rime.at(Math.floor(on.pos.x / TILE), Math.floor(on.pos.z / TILE)), 1);
+  on.hp = off.hp = 5;
+  s.step(4);
+  assert.ok(Math.abs(on.hp - 5 - SWARM.regen.rime * 4) < 1.1, `on rime: ${on.hp}`);
+  assert.ok(Math.abs(off.hp - 5 - SWARM.regen.anywhere * 4) < 0.6, `off rime: ${off.hp}`);
+  s.dispose();
+});
+
+test('a Lurcher shows itself for a moment when it strikes, and takes the shooters’ upgrades', () => {
+  const { s, p, maw } = swarm();
+  const lurk = s.spawn('cavalry', 0, maw.cx + 50 * TILE, maw.cz);
+  const before = lurk.stats.piercing;
+  p.researched.add('ranged1');
+  p.researched.add('melee1');
+  assert.equal(lurk.stats.piercing, before + 1, 'Barbed spines missed the Lurcher');
+  assert.equal(lurk.stats.basic, unitDef('rime', 'cavalry').basic, 'claw upgrades reached the Lurcher');
+  s.issue(0, { k: 'burrow', u: [lurk.id], on: 1 });
+  s.step(SWARM.burrow + 0.5);
+  assert.ok(lurk.burrowed && lurk.concealed);
+  const foe = s.spawn('melee', 1, lurk.pos.x + 3 * TILE, lurk.pos.z);
+  s.order(1, [foe], { type: 'standGround' });
+  s.until(() => foe.hp < foe.maxHp, 10, 'the spines');
+  assert.ok(!lurk.concealed, 'struck unseen');
+  foe.damage(foe.hp + 1, null); // nothing left to strike
+  s.step(SWARM.revealed + 0.5);
+  assert.ok(lurk.concealed, 'shown for good');
+  s.dispose();
+});
+
+test('the Hydrolisk reaches further than any archer, and is frail', () => {
+  assert.ok(unitDef('rime', 'ranged').range > unitDef('crown', 'ranged').range);
+  assert.ok(unitDef('rime', 'ranged').hp < unitDef('crown', 'ranged').hp);
+});
+
+test('a Rime Tumour buds one more out on its rime once, and that one buds in turn', () => {
+  const { s, maw } = swarm();
+  const g = s.game;
+  s.step(20);
+  const hild = s.spawn('hild', 0, maw.cx + 6, maw.cz + 6);
+  hild.mana = 200;
+  let at: { tx: number; tz: number } | null = null;
+  for (let r = 7; r < 12 && !at; r++) for (const [dx, dz] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
+    const tx = maw.tx + 2 + dx, tz = maw.tz + 2 + dz;
+    if (!at && g.canPlace(0, 'tumour', tx, tz) && g.rime.at(tx, tz) === 1) at = { tx, tz };
+  }
+  assert.ok(at, 'no rime to lay on');
+  s.order(0, [hild], { type: 'cast', spell: 'tumour', x: at!.tx * 2 + 1, z: at!.tz * 2 + 1 });
+  s.until(() => s.buildings(0, 'tumour').length > 0, 10, 'the tumour');
+  s.step(SWARM.bud.after - 2);
+  assert.equal(s.buildings(0, 'tumour').length, 1, 'it budded early');
+  s.step(6);
+  assert.equal(s.buildings(0, 'tumour').length, 2, 'it never budded');
+  s.step(SWARM.bud.after - 6);
+  assert.equal(s.buildings(0, 'tumour').length, 2, 'it budded twice');
+  s.step(SWARM.bud.after);
+  assert.ok(s.buildings(0, 'tumour').length >= 2);
   s.dispose();
 });

@@ -1,4 +1,4 @@
-import type { Faction, UnitKey, Side } from '../core/defs';
+import { tableOf, type Faction, type Make, type UnitKey, type Side } from '../core/defs';
 import { portraitCanvas } from '../pixel/sprites';
 import { grade } from '../pixel/palette';
 import { crop, upscale } from './fine';
@@ -81,7 +81,8 @@ const ICON: Record<'lg' | 'xl' | 'sm', { w: number; h: number; unit: number }> =
   xl: { w: 112, h: 104, unit: 4 },
   sm: { w: 32, h: 32, unit: 2 },
 };
-export function cmdIcon(kind: 'unit' | 'building', key: string, faction: Faction, team: Side, size: 'lg' | 'xl' | 'sm' = 'lg'): string {
+export function cmdIcon(kind: 'unit' | 'building', key: string, make: Make, team: Side, size: 'lg' | 'xl' | 'sm' = 'lg'): string {
+  const faction = tableOf(make);
   const id = `${kind}:${key}:${faction}:${team}:${size}`;
   const hit = iconCache.get(id);
   if (hit) return hit;
@@ -188,7 +189,6 @@ const G: Record<string, string> = {
   build2: `<defs>${metal('m')}${goldG('g')}</defs><path d="M12 56V24h8v-8h6v8h12v-8h6v8h8v32z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M28 56V42a4 4 0 0 1 8 0v14z" fill="#222"/><path d="M32 4v12" stroke="#444" stroke-width="2"/><path d="M33 4h12l-4 4 4 4H33z" fill="#b8282a"/>`,
   // muted and square-cut like the pixel HUD: a bright rounded red X on a wooden disc was the loudest thing on screen
   cancel: `<g shape-rendering="crispEdges"><rect x="10" y="10" width="44" height="44" fill="#2a2018" stroke="#0e0c0a" stroke-width="3"/><path d="M18 18L46 46M46 18L18 46" stroke="#0e0c0a" stroke-width="10"/><path d="M18 18L46 46M46 18L18 46" stroke="#8a2a1e" stroke-width="6"/><path d="M19 17L47 45" stroke="#b04a34" stroke-width="2"/></g>`,
-  unload: `<defs>${metal('m')}</defs><path d="M32 8v40M22 16h20" stroke="url(#m)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="10" r="4" fill="none" stroke="url(#m)" stroke-width="3"/><path d="M12 38c2 12 12 16 20 16s18-4 20-16" fill="none" stroke="url(#m)" stroke-width="5" stroke-linecap="round"/><path d="M8 40l6-6 4 8zM56 40l-6-6-4 8z" fill="#ccc"/>`,
   ground: `<circle cx="32" cy="32" r="22" fill="none" stroke="#e03a2a" stroke-width="5"/><circle cx="32" cy="32" r="10" fill="none" stroke="#e03a2a" stroke-width="4"/><path d="M32 2v14M32 48v14M2 32h14M48 32h14" stroke="#ffb0a0" stroke-width="3"/>`,
   rally: `<ellipse cx="26" cy="55" rx="16" ry="5" fill="none" stroke="#ffe9a8" stroke-width="3"/><path d="M20 55V7" stroke="#2a1606" stroke-width="8" stroke-linecap="round"/><path d="M20 55V7" stroke="#d3a061" stroke-width="4" stroke-linecap="round"/><path d="M23 8h34l-9 11 9 11H23z" fill="#e8c560" stroke="#2a1606" stroke-width="3" stroke-linejoin="round"/><path d="M26 12h22l-6 7 6 7H26z" fill="#c04a2a"/>`,
   fireball: `<defs><radialGradient id="f" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="#fff6c0"/><stop offset=".4" stop-color="#ffb030"/><stop offset="1" stop-color="#c02a08"/></radialGradient></defs><path d="M34 58c-12 0-20-8-20-18 0-12 10-14 10-26 6 4 8 10 8 14 4-6 4-14 2-22 12 8 20 20 20 32 0 12-8 20-20 20z" fill="url(#f)"/>`,

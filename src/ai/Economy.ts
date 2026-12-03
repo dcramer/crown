@@ -20,6 +20,8 @@ export interface EconomyHost extends Core {
   armySize(): number;
   /** Ask the army to see a far vein claimed safely. */
   escort(at: Building): void;
+  /** The aether fallback (Aether.ts): the gold it is saving toward a sink. */
+  readonly aether: { held: number };
 }
 
 const ZERO: Cost = { gold: 0, oil: 0 };
@@ -101,7 +103,8 @@ export class Economy {
   private crewSlots() {
     let n = 0;
     // (a works about to run dry needs no new hands)
-    for (const b of this.p.buildings) if (!b.dead && b.def.crew && b.def.crewYield && !(b.key === 'mineworks' && b.built && this.secondsLeft(b) < 150)) n += b.def.crew;
+    const ley = this.ai.plan.aetherWanted();
+    for (const b of this.p.buildings) if (!b.dead && b.def.crew && b.def.crewYield && !(b.key === 'mineworks' && b.built && this.secondsLeft(b) < 150) && (ley || b.key !== 'leywell')) n += b.def.crew;
     return n;
   }
 
@@ -117,7 +120,8 @@ export class Economy {
   /** Is there work for a spare worker: a crew place free, or a site worth claiming (or clearing)? */
   workFor() {
     if (this.claimable) return true;
-    for (const b of this.p.buildings) if (!b.dead && b.built && b.def.crew && b.def.crewYield && b.inside < b.def.crew && this.secondsLeft(b) > 30) return true;
+    const ley = this.ai.plan.aetherWanted();
+    for (const b of this.p.buildings) if (!b.dead && b.built && b.def.crew && b.def.crewYield && b.inside < b.def.crew && this.secondsLeft(b) > 30 && (ley || b.key !== 'leywell')) return true;
     return false;
   }
 
@@ -163,7 +167,8 @@ export class Economy {
   /** Spare hands crew the nearest works with room (mine works first), else mend a hurt building, else walk home. */
   private placeWorkers(hall: Building) {
     const p = this.p;
-    const crews = p.buildings.filter((b) => !b.dead && b.built && b.def.crew && b.def.crewYield);
+    const ley = this.ai.plan.aetherWanted();
+    const crews = p.buildings.filter((b) => !b.dead && b.built && b.def.crew && b.def.crewYield && (ley || b.key !== 'leywell'));
     const coming = new Map<Building, number>();
     for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'staff') coming.set(u.order.target, (coming.get(u.order.target) ?? 0) + 1);
     let repairing = p.units.some((u) => !u.dead && u.order.type === 'repair');
@@ -193,6 +198,15 @@ export class Economy {
         }
       }
       if (hall.distTo(w.pos.x, w.pos.z) > 30) w.command({ type: 'move', x: hall.cx + (srand() - 0.5) * 8, z: hall.cz + hall.size + 2 });
+    }
+    // aether not wanted: a well's hand moves to a vein with room, one a tick
+    if (ley) return;
+    const vein = crews.find((b) => b.key === 'mineworks' && b.inside + (coming.get(b) ?? 0) < (b.def.crew ?? 0) && this.secondsLeft(b) > 30);
+    const well = vein && p.buildings.find((b) => !b.dead && b.key === 'leywell' && b.inside > 0);
+    const hand = well && p.units.find((u) => !u.dead && u.inside === well);
+    if (hand) {
+      hand.ejectFrom(well);
+      hand.command({ type: 'staff', target: vein });
     }
   }
 
@@ -299,6 +313,8 @@ export class Economy {
       this.reserve = { gold: c.gold, oil: c.oil };
     }
     this.reserve.gold += this.ai.plan.reserve();
+    this.reserve.oil += this.ai.plan.reserveAether();
+    this.reserve.gold += this.ai.aether.held;
     // a building is paid for when its site is laid: whatever a builder is walking to lay, the gold stays for it
     // (once a site, however many builders; nothing once it's laid)
     const p = this.p;
@@ -469,6 +485,7 @@ export class Economy {
     if (!this.menu('leywell')) return 0;
     if (this.p.faction === 'well') return 8;
     if (this.ai.diff === 'easy') return 1;
+    if (!this.ai.plan.aetherWanted()) return 0;
     // (a well's crew is two more hands at work when the veins have run dry)
     return (this.p.tier() >= 2 ? 2 : 1) + (this.spareHands ? 2 : 0);
   }
@@ -496,8 +513,9 @@ export class Economy {
       if (!home(ley)) this.ai.escort(ley);
       return true;
     };
-    // the Wellwrought take wells before veins: they are supply and aether both
-    const wellsFirst = p.faction === 'well';
+    // the Council takes wells before veins (they are supply and aether both), until aether piles up unspent: then
+    // it's Mass that's short, and the next claim is a vein
+    const wellsFirst = p.faction === 'well' && p.oil - this.reserve.oil < 800;
     // (with the veins gone, spare hands want a well: the army clears the pack off the next stone)
     this.guarded = (wellsFirst && wantWell ? this.nextGuarded(hall, this.stones) : null) ?? this.nextGuarded(hall, this.veins) ?? (wantWell && this.spareHands ? this.nextGuarded(hall, this.stones) : null);
     if (wellsFirst && well()) return true;

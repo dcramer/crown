@@ -1,5 +1,5 @@
 import { Vec3 } from '../core/vec';
-import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
+import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, tableOf, type BuildingKey, type Make, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity, newAnim, type Anim } from './Entity';
 import type { PathPoint } from '../world/Pathfinder';
@@ -8,15 +8,16 @@ import { N, TILE, tc, toTile } from '../world/GameMap';
 import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
-import { moonGlaive, nightEyed, shademeld } from '../core/Wild';
+import { moonGlaive, nightEyed, shademeld, strikeFromShade } from '../core/Wild';
 import { wonderLaid } from '../core/Wonder';
 import { flows } from '../core/Flow';
 import { assist } from '../core/Assist';
-import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick } from '../core/Lionguard';
+import { cleave, hymnTick } from '../core/Lionguard';
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { boarHidden, boarStrikes } from '../core/Gnash';
 import { isFire } from '../core/fire';
-import { ASHLAR, mend, overcharge, soak, spout, surge, wroughtTick } from '../core/Well';
+import { foundryTick } from '../core/Foundry';
+import { ASHLAR, assistColossus, colossusLaid, colossusTick, mend, overcharge, soak, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
 import { unitHeight, unitMuzzle } from '../core/stature';
@@ -34,8 +35,6 @@ export type Order =
   | { type: 'build'; key: BuildingKey; tx: number; tz: number }
   | { type: 'repair'; target: Building }
   | { type: 'cast'; spell: SpellKey; target?: Entity; x?: number; z?: number }
-  | { type: 'board'; transport: Unit }
-  | { type: 'unload'; x: number; z: number }
   /** A worker joins the crew of a mine works or ley well. */
   | { type: 'staff'; target: Building }
   /** A Wellwrought Tender mends a wrought (src/core/Well.ts). */
@@ -53,7 +52,6 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
     case 'move':
     case 'attackMove':
     case 'attackGround':
-    case 'unload':
       return o;
     case 'patrol':
       return { x: o.bx, z: o.bz };
@@ -64,8 +62,6 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
     case 'mend':
     case 'assist':
       return o.target.pos;
-    case 'board':
-      return o.transport.pos;
     case 'build':
       return { x: (o.tx + 1) * TILE, z: (o.tz + 1) * TILE };
     case 'cast':
@@ -92,7 +88,6 @@ export class Unit extends Entity {
   target: Entity | null = null;
   mana = 0;
   inside: Building | Unit | null = null;
-  passengers: Unit[] = [];
   bloodrageUntil = -1;
   /** A Scroll of the Long Road (the Pedlar's Wagon): quicker march until then. */
   strideUntil = -1;
@@ -129,9 +124,6 @@ export class Unit extends Entity {
   hymnFrom = -1;
   /** Broken and running home until this time, deaf to orders (the Rout, Tuskborn.ts). */
   routUntil = -1;
-  /** A Herald's deed: the building he is at work in, and when it is done (Lionguard.ts). */
-  deedOn: Building | null = null;
-  deedAt = -1;
   /** Within a Great Tusker's drum until this time (Tuskborn.ts). */
   drummedUntil = -1;
   /** A Great Tusker bolting from fire until this time. */
@@ -155,7 +147,7 @@ export class Unit extends Entity {
   stillAt = 0;
   readonly bornAt: number;
 
-  constructor(game: Game, key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0) {
+  constructor(game: Game, key: UnitKey, team: Side, faction: Make, x: number, z: number, heading = 0) {
     super(game, team, faction);
     this.key = key;
     this.def = unitDef(faction, key);
@@ -232,13 +224,16 @@ export class Unit extends Entity {
   }
   /** Spells this unit can currently cast. */
   spellList(): SpellKey[] {
+    // no one's beasts cast only what they are
+    if (this.faction === 'neutral') return this.def.spells ?? [];
     // a Defroster also eats Rimelings (its fourth spell sits in the card's spare slot: HUD)
     if (this.key === 'caster') return this.faction === 'rime' ? RIME_CASTER : FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
     if (this.key === 'councillor') return ['sluice', 'callstorm'];
     if (this.key === 'captain') return this.game.companies.nell.spells(this);
     if (this.def.spells) return this.def.spells;
-    if (this.maxMana && this.key === 'cavalry') return [RIDER_SPELL[this.faction]];
+    const ride = this.key === 'cavalry' && this.maxMana ? RIDER_SPELL[this.faction] : undefined;
+    if (ride) return [ride];
     return [];
   }
 
@@ -302,8 +297,6 @@ export class Unit extends Entity {
       case 'repair':
       case 'mend':
       case 'cast':
-      case 'board':
-      case 'unload':
       case 'follow':
       case 'assist':
         this.path = NO_PATH;
@@ -358,6 +351,7 @@ export class Unit extends Entity {
     this.aimPoint(tmp);
     g.fx.explosion(tmp, 2.2);
     g.sound.play('boom', this.pos);
+    g.swarm.burst(this);
     for (const e of g.spatial.query(this.pos.x, this.pos.z, r + 6)) {
       if (e === this || e.dead || g.allied(e.team, this.team)) continue;
       if (e instanceof Unit && (e.domain === 'air' || e.hidden)) continue;
@@ -444,8 +438,7 @@ export class Unit extends Entity {
     if (this.key === 'ancient' && isFire()) amount *= 2;
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
     if (this.key === 'tusker' && !this.dead && isFire()) panic(this);
-    // (a player side's Gnash: lair beasts and wargs wear the Gnash's faction too, but rout no one)
-    if (from && from.faction === 'horn' && from.team !== NEUTRAL && !this.dead && this.hp < this.maxHp * ROUT.below) routCheck(this, from);
+    if (from && from.faction === 'horn' && !this.dead && this.hp < this.maxHp * ROUT.below) routCheck(this, from);
   }
 
   protected override onDamaged(from: Entity | null) {
@@ -471,8 +464,6 @@ export class Unit extends Entity {
     this.anim.attack = -1;
     this.anim.work = -1;
     if (this.inside instanceof Building) this.inside.inside = Math.max(0, this.inside.inside - 1);
-    // a fallen Colossus's gallery climbs down out of the rubble
-    this.dropPassengers();
     const g = this.game;
     if (this.def.domain === 'air') {
       this.anim.dead = 0.01;
@@ -503,7 +494,6 @@ export class Unit extends Entity {
     const a = this.anim;
     a.time += dt;
     a.heading = this.heading;
-    a.cargo = this.passengers.length;
     if (this.dead) {
       this.updateCorpse(dt);
       return;
@@ -524,10 +514,11 @@ export class Unit extends Entity {
     }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
     if (this.key === 'councillor' || this.key === 'golem') wroughtTick(this, dt);
+    if (this.key === 'golem') foundryTick(this, dt);
     if (this.key === 'tusker') tuskerTick(this, dt);
-    else if (this.key === 'colossus') colossusTick(this, dt);
+    else if (this.key === 'colossus') colossusTick(this);
     // (the Empire's Monks sing the Friar's hymn)
-    else if (this.key === 'friar' || (this.key === 'caster' && this.faction === 'crown')) hymnTick(this);
+    else if (this.key === 'caster' && this.faction === 'crown') hymnTick(this);
     // a Hogvester left idle goes back to its round
     if (this.key === 'hogvester' && this.order.type === 'idle') this.command({ type: 'haul' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
@@ -536,7 +527,7 @@ export class Unit extends Entity {
       case 'idle':
         if (this.key === 'critter') this.wander(dt);
         else {
-          this.acquire(dt, this.seeing * TILE, this.sight * TILE);
+          this.acquire(dt, this.seeing * TILE);
           if (this.target) this.engage(dt, true, 6 * TILE);
         }
         break;
@@ -550,7 +541,7 @@ export class Unit extends Entity {
         break;
       case 'attackMove':
       case 'patrol':
-        this.acquire(dt, this.seeing * TILE, this.sight * TILE);
+        this.acquire(dt, this.seeing * TILE);
         if (this.target) {
           this.pace = 0;
           if (!this.engage(dt, true)) {
@@ -592,12 +583,6 @@ export class Unit extends Entity {
         break;
       case 'staff':
         this.updateStaff(dt);
-        break;
-      case 'board':
-        this.updateBoard(dt);
-        break;
-      case 'unload':
-        this.updateUnload();
         break;
       case 'follow':
         this.updateFollow(dt);
@@ -645,17 +630,14 @@ export class Unit extends Entity {
     return this.def.basic + this.def.piercing > 0;
   }
 
-  /** `lit`: how far off a foe's lantern catches the eye after dark. */
-  private acquire(dt: number, range: number, lit = range) {
+  private acquire(dt: number, range: number) {
     if (!this.canFight() || this.def.explodes) return;
     if (this.target && (this.target.dead || !this.game.targetable(this.target))) this.target = null;
     if (this.target) return;
-    // a Herald picks no fights
-    if (this.key === 'herald') return;
     this.scanT -= dt;
     if (this.scanT > 0) return;
     this.scanT = 0.3 + srand() * 0.15;
-    this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround, lit);
+    this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround);
   }
 
   /** Effective attack reach in world units. */
@@ -663,7 +645,7 @@ export class Unit extends Entity {
     const r = this.stats.range;
     // separation holds land units (ra + rb) apart edge to edge, so a rider beside a footman must reach at least that far
     // (a Herald slips in at a corner too, where a building's round reach leaves a gap)
-    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : this.key === 'herald' ? 1.8 : 0.95;
+    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : 0.95;
     return r * TILE;
   }
 
@@ -792,9 +774,12 @@ export class Unit extends Entity {
     const rage = (this.bloodrageUntil > g.time ? 2 : 1) * (this.team !== NEUTRAL && g.players[this.team as Team].bannerUntil > g.time ? 1.2 : 1) * g.companies.blow(this, t) * (this.faction === 'well' ? surge(this, t) : 1) * drummed(this);
     const pen = this.def.pierceArmor ?? 0;
     this.cooldown = this.def.cooldown / g.companies.haste(this);
+    // a pinned man is flat on the ground: he doesn't fire till the suppression lifts (Company.ts)
+    if (g.companies.company.pinned(this)) return;
     // a foe Captain Nell fought dirty misses its next blow
     if (g.companies.nell.misses(this)) return;
     boarStrikes(this);
+    if (this.faction === 'wild') strikeFromShade(this);
     this.revealUntil = g.time + 3;
     if (this.def.explodes) {
       this.explode();
@@ -813,11 +798,6 @@ export class Unit extends Entity {
     }
     if (this.def.projectile === 'none') {
       if (!t || t.dead || !this.inRange(t)) return;
-      // a Herald doesn't strike: it walks in
-      if (this.key === 'herald') {
-        if (t instanceof Building) heraldDeed(this, t);
-        return;
-      }
       const dmg = g.combat.roll(this, t, s.basic * rage, s.piercing * rage, pen);
       t.damage(dmg, this);
       if (this.key === 'lionknight') cleave(this, t, dmg);
@@ -830,8 +810,6 @@ export class Unit extends Entity {
       }
       return;
     }
-    // the Spout's jet scalds a whole line
-    if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
     // where the shot is drawn from (flight time and the landing point come from where it stands, Combat)
     this.muzzle(tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);
@@ -897,9 +875,9 @@ export class Unit extends Entity {
     const resumed = !!b;
     if (!b) {
       const p = g.players[this.team as Team];
-      // a new site: only a worker (or Ashlar, laying her grid) raises one, of what its people build, once they may
-      const menu = BUILD_MENU[this.faction];
-      const may = (this.isWorker || (this.key === 'councillor' && o.key === 'conduit')) && (menu.basic.includes(o.key) || menu.advanced.includes(o.key)) && p.meets(def.requires);
+      // a new site: only a worker (Ashlar is one) raises one, of what its people build, once they may
+      const menu = BUILD_MENU[tableOf(this.faction)];
+      const may = this.isWorker && (menu.basic.includes(o.key) || menu.advanced.includes(o.key)) && p.meets(def.requires);
       if (!may) return this.idle();
       const ok = g.canPlace(this.team as Team, o.key, o.tx, o.tz, this);
       if (!ok) {
@@ -975,19 +953,26 @@ export class Unit extends Entity {
     this.face(b.cx, b.cz, dt);
     this.workT += dt;
     this.anim.work = (this.workT % 0.8) / 0.8;
+    const p = g.players[this.team as Team];
+    // Lionguard serfs are the Vale's best masons
+    const pulse = Math.max(4, b.maxHp * 0.012) * (this.faction === 'crown' ? 1.5 : 1);
+    // the Council pays every step as it mends, and mends only as fast as the flow pays (Flow.ts)
+    if (flows(p.faction, this.team)) {
+      const hp = Math.min(b.maxHp - b.hp, pulse * (dt / 0.5));
+      b.hp += hp * g.flow.pay(p.team, { gold: b.def.cost.gold, oil: 0 }, (hp / b.maxHp) * 0.3);
+    }
     if (this.workT >= 0.5) {
       this.workT = 0;
-      const p = g.players[this.team as Team];
-      // Lionguard serfs are the Vale's best masons
-      const hp = Math.min(b.maxHp - b.hp, Math.max(4, b.maxHp * 0.012) * (this.faction === 'crown' ? 1.5 : 1));
-      const k = (hp / b.maxHp) * 0.3;
-      const cost = { gold: Math.ceil(b.def.cost.gold * k), oil: 0 };
-      if (!p.canAfford(cost)) {
-        g.notify(p.team, 'Not enough gold to repair', 'warn');
-        return this.idle();
+      if (!flows(p.faction, this.team)) {
+        const hp = Math.min(b.maxHp - b.hp, pulse);
+        const cost = { gold: Math.ceil(b.def.cost.gold * (hp / b.maxHp) * 0.3), oil: 0 };
+        if (!p.canAfford(cost)) {
+          g.notify(p.team, 'Not enough gold to repair', 'warn');
+          return this.idle();
+        }
+        p.spend(cost);
+        b.hp += hp;
       }
-      p.spend(cost);
-      b.hp += hp;
       if (g.isVisible(b)) {
         b.aimPoint(tmp);
         g.fx.sparks(tmp, 3);
@@ -1064,52 +1049,6 @@ export class Unit extends Entity {
       this.chaseGoal.copy(t.pos);
       this.goTo(t.pos.x, t.pos.z);
     }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Transports
-
-  private updateBoard(dt: number) {
-    const o = this.order as Extract<Order, { type: 'board' }>;
-    const t = o.transport;
-    // the Colossus's gallery takes Lionguard longbowmen only
-    if (t.dead || t.team !== this.team || t.passengers.length >= (t.def.capacity ?? 0) || (t.key === 'colossus' && (this.key !== 'ranged' || this.faction !== 'crown'))) return this.idle();
-    const d = dhypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
-    if (d < 6.5 || (d < 9 && !this.moving && !t.moving)) {
-      t.passengers.push(this);
-      this.inside = t;
-      this.path = NO_PATH;
-      this.order = { type: 'idle' };
-      this.game.deselect(this);
-      return;
-    }
-    this.repathT -= dt;
-    if (this.repathT <= 0 || !this.moving) {
-      this.repathT = 1;
-      const m = this.game.map;
-      const ttx = toTile(t.pos.x),
-        ttz = toTile(t.pos.z);
-      this.goTo(t.pos.x, t.pos.z, (x, z) => m.landFree(x, z) && Math.abs(x - ttx) <= 2 && Math.abs(z - ttz) <= 2);
-    }
-  }
-
-  /** Everyone carried climbs out onto the land around it (the Colossus's gallery). */
-  private dropPassengers() {
-    const g = this.game;
-    const out = this.passengers;
-    this.passengers = [];
-    for (const p of out) {
-      const spot = g.landNear(this.pos.x, this.pos.z, 4);
-      p.inside = null;
-      if (spot) p.pos.set(spot.x, g.map.heightAt(spot.x, spot.z), spot.z);
-      p.command({ type: 'idle' });
-    }
-  }
-
-  /** The Colossus lets its gallery down where it stands. */
-  private updateUnload() {
-    this.dropPassengers();
-    this.order = { type: 'idle' };
   }
 
   // ---------------------------------------------------------------------------

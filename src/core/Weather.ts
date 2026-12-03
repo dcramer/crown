@@ -57,7 +57,10 @@ export class Weather {
     const night = this.light < 0.5;
     if (night !== this.nightSaid) {
       this.nightSaid = night;
-      if (!g.opts.spectate) g.notify(g.localTeam, night ? 'Night falls: sight is short until dawn' : 'Dawn breaks: sight returns', 'info');
+      // the night is the Night Elms' alone: they keep their sight, and meld into the shade
+      const elms = g.players[g.localTeam]?.faction === 'wild';
+      const said = night ? (elms ? 'Night falls: the dark is ours. Stand still to meld into the shade' : 'Night falls: sight is short until dawn') : elms ? 'Dawn breaks: the shade lifts' : 'Dawn breaks: sight returns';
+      if (!g.opts.spectate) g.notify(g.localTeam, said, 'info');
     }
     this.stormT -= dt;
     if (this.stormT > 0) return;
@@ -82,7 +85,7 @@ export class Weather {
     if (this.storm !== 'calm') return false;
     this.storm = 'gathering';
     this.stormT = s;
-    for (const t of this.g.teams()) this.g.notify(t, `The Undrunk call the storm: a ley storm breaks in ${s} seconds`, 'warn');
+    for (const t of this.g.teams()) this.g.notify(t, `The Council calls the storm: a ley storm breaks in ${s} seconds`, 'warn');
     return true;
   }
 }

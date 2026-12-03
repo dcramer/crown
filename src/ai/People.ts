@@ -13,6 +13,8 @@ import type { Entity } from '../entities/Entity';
 import type { Intel } from './Intel';
 import { TILE } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
+import { knowsSpell } from '../core/Autocast';
+import { AETHER, plainSinks, type AetherSink } from './Aether';
 
 export type Diff = 'easy' | 'normal' | 'hard';
 export type Pt = { x: number; z: number };
@@ -91,6 +93,14 @@ export class Plan {
     return out;
   }
 
+  /**
+   * What the core may spend a standing aether bank on (src/ai/Aether.ts): every side-wide aether research and
+   * non-champion aether unit our buildings offer. A plan adds its champion, ultimate or own sinks here, or takes some away.
+   */
+  aetherSinks(): AetherSink[] {
+    return plainSinks(this.p);
+  }
+
   /** The share of the foe's strength to push with now (Infinity: not now). */
   pushShare() {
     return this.share;
@@ -124,8 +134,20 @@ export class Plan {
     return 0;
   }
 
+  /**
+   * Is more aether wanted? False: no wells claimed or crewed, the hands go to gold. By default, not while more aether
+   * than the core's bank line (Aether.ts) stands beyond what's saved: gold is then what's short.
+   */
+  aetherWanted() {
+    return this.p.oil - this.reserveAether() <= AETHER.over;
+  }
+
   /** Gold to keep back for something planned (a champion). */
   reserve() {
+    return 0;
+  }
+  /** Aether to keep back likewise (an Empire saving for its Wonder). */
+  reserveAether() {
     return 0;
   }
 
@@ -170,7 +192,7 @@ export class Plan {
       if (c.dead || c.hidden || !c.maxMana || c.order.type === 'cast' || this.errand(c)) continue;
       // only what this unit knows, researched and paid for (a Monk is no hexer, whatever its people's list says)
       const spells = c.spellList();
-      const can = (k: SpellKey) => spells.includes(k) && (!SPELLS[k].requires || p.has(SPELLS[k].requires!)) && c.mana >= g.manaCost(SPELLS[k].mana);
+      const can = (k: SpellKey) => spells.includes(k) && knowsSpell(c, k) && c.mana >= g.manaCost(SPELLS[k].mana);
       if (can('heal')) {
         const hurt = p.units.find((u) => !u.dead && !u.hidden && u !== c && u.domain === 'land' && u.hp < u.maxHp * 0.6 && dhypot(u.pos.x - c.pos.x, u.pos.z - c.pos.z) < 12);
         if (hurt) {

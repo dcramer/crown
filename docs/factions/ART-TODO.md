@@ -15,8 +15,14 @@ Stand-ins:
 - **Drain** (`worker`): the Pale Hand figure. Wants something hatched rather than a robed person.
 - **Lurcher** (`cavalry`): the Barrow Hound pair. Wants a long low burrower, and a look while burrowed (today a burrowed unit only fades, as hidden units do).
 - **Brineling** (`sapper`): the Cold Seed carrier. Wants a round rolling brine-ball.
-- **Defroster** (`caster`), **Mutelisk** (`air`), **Glacialisk** (`wearer`): the Whitesinger, the Rime Wraith, the Wearer.
+- **Defroster** (`caster`), **Mutelisk** (`air`): the Whitesinger and the Rime Wraith.
+- **Glacialisk** (`wearer`): the Wearer, an Unfired in a dead troll. It is a **hatched beast** now (2026-12-02): wants a hulk with plated tusks and the swarm's carapace, nobody inside.
 - **Oversneer**: the Overlorn, unchanged. Wants a mark that it detects.
+- **Hild, Queen of Shards** (`hild`): Hild Who Gave the Sun, the Rimebound's robed champion. Wants a queen of the swarm: carapace and shards of ice, a crown of icicles, a low prowling stance.
+- **Cold Maw** (`siege`): the Rimebound's crawling mouth, which something wore. It is a **hatched beast** now (2026-12-02): wants a crawling jaw with the swarm's carapace, nobody wearing it, and a bite that reads against walls.
+- **The Overmaw's Hand** (`hand`): the Mouth's Hand. Wants the Overmaw's: a pale hand on a torn wrist with carapace at the cuff, closing into a fist to take; and the sky splitting over the Colony it comes down on (the announce reveal only, today).
+- **Frost Pit** (`mineworks`): the Rimebound mine works. Wants a pit bored into the vein with frost-rimmed carapace around it, and Drains going in and out.
+- **Ice Wall** (`wall`): the Rimebound's ice posts. Wants a ridge of grown ice rather than set stones, and its weeping in a storm (no mark today).
 - **Rime Tumour** (`tumour`): an Ice Wall post (`mwBuildings.ts`). Wants a pale growth on the frost, small and a little alive.
 - **Effects:** a burrow mound and dust; the Mutelisk's leaping blow (ice motes at each foe today); Consume; Spawn Larvae's burst; the Lurcher's spines (ice motes along the line today).
 - **Icons:** `larvae`, `spawnlarvae`, `morph`, `burrow`, `tumour` and `consume` command glyphs are quick SVGs in `src/ui/icons.ts`.
@@ -33,6 +39,10 @@ Stand-ins (stage 1):
 - **Castle** (`fortress`): the Imperious Town Sentry's sprite, as the Wonder. Wants a squat stone keep with a curtain wall and arrow slits.
 - **Longbowman** (`longbow`): the Archer's frames. Wants a longer bow and a hood.
 - **Relic** on a Monk's back, and laid in the Monastery (today only the panel says so).
+- **Dame Isolde** (`lionknight`): the Lion Knight's figure. Wants the Maid of Wendmere: a young knight on a white horse under the Empire's banner, a little too bright for the Ages around her; and her Breaching Charge's powder keg and burst (the shared explosion today).
+- **Every Empire building, four times** (the user's call, 2026-12-02): one look per Age, thatch → timber and rubble → dressed stone → white stone and gold, chosen in the view from the side's `ageSteps` (0–3). Today each building has one look whatever the Age.
+- **Chapel** (`chapel`): the Lionguard's Chapel of Light. It trains nothing now and holds the Paladin Order, so it wants a smaller parish church in each Age's stone.
+- **No Eyrie:** the Empire has no air (decision 17), so the Eyrie, Skyhawk and Ornithopter need no Empire art.
 - **Effects:** Villeins running into the Town Sentry; its arrows; the Age-up fanfare.
 - BASELINE has `crown:farm` failing both reviewers.
 
@@ -42,7 +52,16 @@ Stand-ins (stage 1):
 - **Ward Generator** (`wardstone`): the Lionguard's Wardstone, recoloured by the Council's building rules if at all. Wants a shield dome generator.
 - **Galvanic Colossus**: the Colossus of Saint Oswy, cathedral stone. Wants verdigris bronze with a ley core.
 - **Mass Exactor** (`mineworks`): the Sluice Works. A Mark II looks the same as a Mark I; it wants a taller, busier works.
-- **Ingeneer**, **Mech Mason**, **Fat Golem**: the Tender, Pier Guard and Cistern Golem.
+- **The recast bots** (2026-12-02), each still the Wellwrought sprite it replaced:
+  - **Lobber** (`ranged`, the Spout's): wants a squat bot with a mortar on its back; its shells fly as boulders today.
+  - **Mangoose** (`cavalry`, the Strider's): wants a fast two-legged runner with a crank-fed bolt-thrower.
+  - **Parcival** (`siege`, the Ley Lance's): wants a tall armoured bot with a ley cannon, the biggest of the three tiers.
+  - **Parishield** (`caster`, the Undrunk's): wants a wrought carrying a bronze ward ring, an Undrunk's light at its heart.
+  - **Torcher** (`air`, the Kite Engine's): wants a bomber kite dropping burning aether.
+  - **Humming Kite** (`scout`, the Sounding Kite's) and **Fire Beadle** (`sapper`, the Burst Cistern's: wants a bronze beetle).
+  - **Walker Gantry** (`stables`, the Strider Gantry's).
+- **Ingeneer**, **Mech Mason**, **Fat Golem**: the Tender, Pier Guard and Cistern Golem. The Fat Golem is a walking factory now: it wants a hatch in its belly a unit steps out of, and a glow while it builds (today a unit just appears beside it).
+- **Supreme Councillor Ashlar** (`councillor`): Councillor Ashlar's figure. Wants **an armoured command suit** with Ashlar as its pilot (the user's call, 2026-12-02; ART-BIBLE §4): a walking block of limestone and bronze a size step over the Mech Mason, a ley core in the chest, a build lens on one arm and the Sluice Lance on the other, Ashlar in an open cockpit or behind a slot. Her shattering wants a blast of stone and aether, and her grid going dark wants every building's lights out at once (the off-grid mark only, today).
 - **Effects:** build beams from each assisting Ingeneer (aether motes today: `Effects.buildBeams`); the Ward Generator's dome popping and refilling (the Wardstone's flare today); the Colossus's tractor claws lifting a foe and crushing it (an aether burst where it dies today).
 - **Top bar:** Mass and Energy icons (the gold and aether icons today); the Wonder clock's icon (a quick SVG in `topbar.ts`).
 - BASELINE has the Wellwrought arcane, aviary, mill and tower failing both reviewers.
@@ -68,33 +87,58 @@ Drawn new for the Night Elms (2026-12-02; reviewed by eye at default zoom, captu
 - the Whisp (`worker`): `src/pixel/whisp.ts`, a light mote with a trail and two team sparks. No glow of its own at night (it could join the Lanterns batch), and the HUD portrait falls back to the map sprite;
 - the Priestess of the Gloam (`priestess`) on her great-cat: `wildUnits.ts`. Her front view is busy (the cat's face sits under her hands);
 - the Moonwell (`farm`): the old grove art, plus four baked fill steps (`Elms.wellLook`). Full and waning read close under the grade; its night glow is baked from the full art;
-- Starfell: `Effects.starfall`, streaks on the glow batch.
+- Starfell: `Effects.starfall`, streaks on the glow batch;
+- the Hippogriff (`air`): `flyers.ts`, riderless; a white eagle head and amber beak, a dappled grey horse body, tawny wings, the team colour on a saddle cloth and the near wing's bars (the Moss Drake is gone);
+- the Bear of the Clause (`bear`): `bearFrame` in `monsters.ts`, a brown bear in a leaf mantle with a team sash, a size up. It rears to strike. Head-on, the raised paws' pale claws read a little like horns.
 
 Stand-ins:
 - **Uprooted Ancient** (`ancient`): Old Rowan's walking tree for every ancient, whichever building it carries. Wants each walker to look like its building (the seat, the Ancients of Woes, Lure and Wynd, the Prosecutor), and an uproot and root animation (today it pops between building and walker).
-- **Tree of Strife, Aches, Grudges; Ancient of Woes, of Lure, of Wynd; Ancient Prosecutor**: the Thornwild's Heart Oak, Elder Oak, Mother Tree, Hunting Lodge, Moonwell Circle, Drake Hollow and Briar Ward. Want faces and legs folded under: an ancient asleep, not a lodge.
-- **Druid of the Clause** (`melee`), **Sentinel** (`ranged`), **Hauntress** (`cavalry`, an elk rider today; wants a great-cat and a glaive), **Mountain Gaunt** (`siege`), **Druid of the Talion** (`caster`), **Hippogriff** (`air`): the Thornwild's Briarkin, Thorn Archer, Elk Rider, Stoneroot, Druid and Moss Drake.
+- **Tree of Strife, Aches, Grudges; Ancient of Woes, of Lure, of Wynd; Ancient Prosecutor**: the Thornwild's Heart Oak, Elder Oak, Mother Tree, Hunting Lodge, Moonwell Circle, Drake Hollow and Briar Ward. Want legs folded under and no faces (PARODY.md): an ancient asleep, not a lodge.
+- **Druid of the Clause** (`melee`), **Sentinel** (`ranged`), **Hauntress** (`cavalry`, an elk rider today; wants a great-cat and a glaive), **Mountain Gaunt** (`siege`), **Druid of the Talion** (`caster`): the Thornwild's Briarkin, Thorn Archer, Elk Rider, Stoneroot and Druid. The Druid of the Clause wants a druid in a leaf hood, so the bear shape reads as a change.
+- **Green Warden** (`warden`, the champion): the Thornwild's Warden doll (`GREEN_WARDEN`, `wildUnits.ts`), an antlered druid in a leaf cloak with a living staff, drawn a size up. Fits; wants a keeper's look (a stag's lower body, or at least a taller, wilder silhouette than the Druid of the Talion beside her) and a Wake the Wood cast pose.
+- **Night Owl** (`scout`): the Thornwild's owl (`OWL`, `OWL_SIDE`, `OWL_BACK` in `mwUnits.ts`), drawn at twice its size; faces the camera on the diagonals. Fits; wants lantern-bright eyes at night (it could join the Lanterns batch) and a perch on the Ancient of Wynd.
 - **Entangled Vein** (`mineworks`) and **Wellspring** (`leywell`): the Rootdelve and the old Moonwell. The vein wants roots wrapped round the gold.
 - **Shademeld:** a melded unit only fades, as hidden units do. Wants a shimmer of its own so its owner can tell it is melded.
-- **Effects:** Detonate (a magic burst today), the Hauntress's glaive flying from foe to foe (a moonlit burst at each today), Uproot and Root, the sky darkening before Starfell (the night grade is reused).
+- **Effects:** Detonate (a magic burst today), the Hauntress's glaive flying from foe to foe (a moonlit burst at each today), Uproot and Root, the sky darkening before Starfell (the night grade is reused), the bear shift (a moonlit burst and a pop today; wants a two-second change).
+- **Icons:** Bear Shape and Druid Shape reuse the Rimeswarm's `morph` glyph.
 - **Icons:** `pack` and `unpack` reuse the Companies' glyphs for Uproot and Root; `starfell` and `detonate` need their own in `src/ui/icons.ts`.
 
 ## The Company of Zeroes (`coin`)
 
-Nothing drawn new yet (stage 1, 2026-12-02). Stand-ins:
-- **Pikeneers** (`worker`), **Triflemen** (`melee`), **Arbalest Team** (`ranged`): the old Camp Hand, Sellsword and Arbalest dolls, one per man. Want a squad look: each man a little different (a beard, a hat, a patched coat), and a loose formation when they stand.
+Nothing drawn new yet for the redesign (stages 1 and 2, 2026-12-02). Stand-ins:
+- **Pikeneers** (`worker`, a squad of 3), **Triflemen** (`melee`, 5), **Arbalest Team** (`ranged`, 3): the old Camp Hand, Sellsword and Arbalest dolls, one per man (`src/pixel/companiesUnits.ts`). They want a squad look: each man a little different (a beard, a hat, a patched coat), and a loose formation when they stand.
+  - The Pikeneers want pikes; they are the melee squad.
+  - The Triflemen are a handgun squad but still carry the Sellsword's blade. They want a long handgun, a powder flask and a smoky shot. Their shot is drawn as an arrow (`projectile: 'arrow'`) until a handgun ball and puff exist.
 - **Ribald Gun Team** (`ribald`): the Arbalest doll (`src/pixel/companiesUnits.ts`). Wants a little multi-barrel cart with two crew, a volley's smoke and flash, and a reload.
 - **Stake** (a sim record, no entity): a stand-in pole and pennant in team colour, drawn in `src/render/Props.ts` from `stakeFlag` (`src/pixel/companies.ts`). A cut stake's pennant is greyed. Wants a proper flag that a foe pulls down, and a planting animation.
 - **Pavise** (`wall`): the old Stockade art. Wants a big shield on a stake.
 - **HQ Camp** (`hall`): the old Company Camp.
 - **Marks not drawn:** the green cover shield over a man in cover, the suppressed and pinned marks (and a pinned pose: flat on the ground), the retreat flag over a squad running home, a refill sparkle as a man is bought back.
-- **Chevrons:** squads still wear the old rank pips (`pipCanvas`), not chevrons.
+- **Chevrons:** a stand-in in both places. Over the head (`rankPips`, `src/pixel/companies.ts`) and on the HUD overlay (`rankMark`, `src/ui/HUD.ts`) they are one to three plain ochre chevrons, and the captain's gold coin. They want a proper stripe badge, the same one in both places.
+- **The pin:** a pinned man (`Company.pinned`) stands as usual. He wants a prone pose, flat behind whatever covers him, and getting up again when the suppression lifts or he retreats.
 - **Minimap:** sectors are flat circles in team colour and a stake is a two-pixel flag (`src/ui/stakeMap.ts`). They want a sector edge that follows the link, and a proper flag glyph.
 - **Stage 2 roster** (nothing drawn): the Outriders, Powder Cart, Tallyman, Hired Drake, Petardier and Spyglass Balloon keep their old dolls.
+  - **Outriders** (`cavalry`, a pair): the Outrider doll on a dun horse (`companiesUnits.ts`). The pair wants to ride as one, and a pose for pulling a flag: leaning from the saddle for the pennant. Their rider spell is gone, so there's no spell glow to draw.
+  - **Powder Cart** (`siege`, a team of 2): a bronze gun on a two-wheeled carriage (`src/pixel/companiesSiege.ts`), drawn once for each man, so a team shows two guns.
+    - It wants one gun with its crew of two: a loader and a layer, each able to fall.
+    - It wants a set-up pose (trail spade down, crew at the wheels), and a barrage's high lob with shells falling at an angle.
+  - **Tallyman** (`caster`): the Tallyman doll with his ledger. As a forward reinforcement point he wants a mark when a squad buys a man back beside him: a page torn from the ledger, or a pennant on his staff.
+  - **Petardier** (`sapper`, a team of 2): the old doll, one per man. It wants the petard itself (a bell-shaped charge on a plank), a placing pose, and a sprint home.
   - The cart's barrage reuses the shared explosion, with no set-up pose and no shells in the air.
   - The petard has no mark on the ground and no fuse spark; its burst is the shared explosion.
   - The balloon's observation post has no mark over the stake.
   - A drake's strafe shows only the suppressed state, which itself has no mark.
 - **Icons:** Barrage reuses `bomb`, and Hold reinforcements reuses `rally`.
+- **Lairbreaker** (`lairbreaker`): the Lairbreaker doll with its cleaver. It is trained with a chevron, so it wants the badge from the start. It also wants the Second Bridge Company's look, shared by the call-in's Triflemen and Arbalests: a bridge badge and road dust.
+- **Captain Nell** (`captain`): the Captain doll, mounted. She wants:
+  - her level shown on the field (a small number beside her coin);
+  - the items she carries, drawn on her (the Old Colours on a pole, the Troll's Collar);
+  - a fall that drops her items as loot on the ground.
+- **Cook Tent** (`farm`): the camp's cook tent (`src/pixel/hero/coin.ts`), with steam. It wants to read as supply at a glance (a cookpot and sacks), and a razed state of collapsed canvas, since the AI now keeps its tents behind the HQ and rebuilds them first.
+- **Watch Wagon** (`tower`): the wagon tower (`hero/coin.ts`). It carries the stake chain, so it wants a pennant pole matching the stake flags.
+- **Camp wagon** (`camp`): the shared wagon (`campWagonFrames` in `src/pixel/mwUnits.ts`). It wants:
+  - the packed building's shape on its bed (the HQ's tent poles, a folded Cook Tent);
+  - a team-coloured tilt;
+  - a pack-up and set-up animation, a frame at a time.
 - **Call-ins:** the barrage reuses the shared explosion and `boom`. It wants a whistle in the warning, and shells falling at an angle. The Outrider sweep's sight circle shows nothing on the map.
 - **Icons:** Retreat reuses `return`, the Contract buttons reuse `skill`, and the Renown icon in the top bar is a quick SVG star in `src/ui/topbar.ts`.

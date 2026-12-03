@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
 import { MARK2, isRefining, powered } from '../core/Well';
+import { FOUNDRY, foundryError, foundryOf } from '../core/Foundry';
+import { knowsSpell } from '../core/Autocast';
 import { offGridLine } from './PowerOverlay';
-import { WARD } from '../core/Lionguard';
+import { WARD } from '../core/Ward';
 import { TOTEM } from '../core/Tuskborn';
 import { layersOpen, pushLayer, setPauseHook } from './layer';
 import { shell } from '../shell';
@@ -11,7 +13,7 @@ import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc, tableOf } from '../core/defs';
 import { CRAWL, RANKS } from '../core/Companies';
 import { CONTRACTS, CONTRACT_KEYS, ZERO } from '../core/Company';
 import { drawStakes } from './stakeMap';
@@ -510,10 +512,10 @@ export class HUD {
         const fav = Math.floor(g.rime.favour[p.team]);
         out[7] = { icon: glyph('hand'), title: "Call the Overmaw's Hand", key: 'H', enabled: fav >= 100, reason: fav < 100 ? `The Thinning stands at ${fav} of 100` : undefined, desc: "The sky splits over this spire for all to see, and five seconds later the Hand comes down. It takes a foe every five seconds, stands only on rime, and burns in a ley storm.", run: () => g.issue({ k: 'callHand', b: b.id }) };
       }
-      // a Council Cistern or Wellhouse refines gold into aether, at a poor rate
+      // a Council Cistern or Wellhouse fabricates aether out of gold, at a poor rate
       if (!out[7] && b.faction === 'well' && (b.key === 'leywell' || isSeat(b.key)) && b.built) {
         const on = isRefining(b);
-        out[7] = { icon: glyph('harvest'), title: on ? 'Stop refining' : 'Refine', key: 'F', enabled: true, desc: `Turns ${REFINE.gold} gold into ${REFINE.aether} aether every second while the gold lasts. ${on ? 'Refining now.' : 'Gold is never dead to the Wellwrought; aether stays dear.'}`, run: () => g.issue({ k: 'refine', b: b.id, on: on ? 0 : 1 }) };
+        out[7] = { icon: glyph('harvest'), title: on ? 'Stop fabricating' : 'Fabricate', key: 'F', enabled: true, desc: `Turns ${REFINE.gold} gold into ${REFINE.aether} aether every second while the gold lasts. ${on ? 'Fabricating now.' : 'Gold is never dead to the Council; aether stays dear.'}`, run: () => g.issue({ k: 'refine', b: b.id, on: on ? 0 : 1 }) };
       }
       const last = bs.reduce((a, x) => (x.queue.length > a.queue.length ? x : a), b);
       if (last.queue.length) out[8] = cancel(() => g.issue({ k: 'unqueue', b: last.id, i: last.queue.length - 1 }), 'Cancel last order');
@@ -575,8 +577,6 @@ export class HUD {
       const wait = Math.min(...carts.map((u) => g.companies.company.reload(u)));
       out[6] = { icon: glyph('bomb'), title: 'Barrage', key: 'B', cost: { gold: 0, oil: ZERO.barrage.cost }, enabled: wait <= 0, reason: wait > 0 ? `Reloading (${Math.ceil(wait)} s)` : undefined, desc: `Halts, unlimbers and lobs ${ZERO.barrage.shells} shells round a spot up to ${ZERO.barrage.reach} tiles off, seen or not. Moving it off stops the rest. Once every ${ZERO.barrage.every} s, for ${ZERO.barrage.cost} Munitions.`, run: () => this.input.setMode({ kind: 'barrage' }) };
     }
-    // the Colossus lets its gallery of longbowmen down where it stands
-    if (units.some((u) => u.key === 'colossus')) out[5] = { icon: glyph('unload'), title: 'Let the gallery down', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'The longbowmen in its gallery climb down.' };
     if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
     // the Speaker's Slap: the Rimebound hurry, for a little blood
     if (!out[5] && units.every((u) => u.faction === 'rime' && u.domain === 'land')) out[5] = { icon: glyph('slap'), title: 'Slap', key: 'L', enabled: units.some((u) => g.rime.slapReady(u)), reason: 'Still smarting', desc: 'Half again as fast for five seconds, for a twentieth of its health. Each can be slapped once every twenty seconds.', run: () => g.issue({ k: 'slap', u: units.map((u) => u.id) }) };
@@ -602,7 +602,7 @@ export class HUD {
     if (caster) {
       caster.spellList().forEach((sk, i) => {
         const sp = SPELLS[sk];
-        const learned = !sp.requires || p.researched.has(sp.requires);
+        const learned = knowsSpell(caster, sk);
         const casters = units.filter((u) => u.spellList().includes(sk));
         const auto = casters.every((u) => u.autocast.has(sk));
         // a builder who casts (Ashlar) keeps her build menus: her spells take the gathering slots
@@ -633,6 +633,13 @@ export class HUD {
         out[3 + i] = { icon: glyph(SKILLS[s].spell ?? 'skill'), title: `Learn ${SKILLS[s].name}${r ? ` (rank ${r + 1})` : ''}`, key: i ? 'J' : 'L', desc: SKILLS[s].desc, enabled: true, run: () => g.issue({ k: 'skill', s }) };
       });
     }
+    // a Night Elm Druid of the Clause: bear shape and back (Elms.ts)
+    const druids = units.filter((u) => u.faction === 'wild' && (u.key === 'melee' || u.key === 'bear'));
+    if (druids.length && !out[6]) {
+      const bear = druids.every((u) => u.key === 'bear');
+      const err = bear ? null : g.elms.shiftError(druids.find((u) => u.key === 'melee')!);
+      out[6] = { icon: glyph('morph'), title: bear ? 'Druid Shape' : 'Bear Shape', key: 'O', enabled: !err, reason: err ?? undefined, desc: bear ? 'Back to the druid in two seconds: quicker, and able to hide in the woods and the shade.' : 'Takes bear shape in two seconds: a thicker hide and a heavier paw, but slower, and too big to hide.', run: () => g.issue({ k: 'morph', u: druids.filter((u) => u.key === (bear ? 'bear' : 'melee')).map((u) => u.id) }) };
+    }
     // the Rimeswarm: a cocoon into the next shape, and digging in
     if (units.length && units.every((u) => u.faction === 'rime')) {
       const k = units[0].key;
@@ -648,6 +655,16 @@ export class HUD {
         const up = diggers.every((u) => u.burrowed);
         out[7] = { icon: glyph('burrow'), title: up ? 'Unburrow' : 'Burrow', key: 'D', enabled: true, desc: up ? 'Come up. A move order brings them up too.' : 'Dig in: hidden from all but detectors, and unable to move or strike. A Lurcher strikes only from below.', run: () => g.issue({ k: 'burrow', u: diggers.map((u) => u.id), on: up ? 0 : 1 }) };
       }
+    }
+    // the Supreme Council's Fat Golem builds as it walks (Foundry.ts)
+    const golem = units.length === 1 && units[0].key === 'golem' && units[0].faction === 'well' ? units[0] : null;
+    if (golem) {
+      FOUNDRY.trains.forEach((uk, i) => {
+        const d = unitDef(f, uk);
+        const why = foundryError(golem, uk);
+        out[5 + i] = { icon: cmdIcon('unit', uk, f, g.localTeam), title: `Build ${unitName(f, uk, p.researched)}`, key: hotkeyFor(unitName(f, uk, p.researched), out), cost: d.cost, supply: d.food, desc: `${unitDesc(f, uk)} The golem builds it on the move, paying as it goes.`, enabled: !why, reason: why ?? undefined, run: () => g.issue({ k: 'foundry', u: golem.id, key: uk }) };
+      });
+      if (foundryOf(golem).length) out[8] = cancel(() => g.issue({ k: 'foundry', u: golem.id }), 'Cancel last order');
     }
     return out;
   }
@@ -790,7 +807,7 @@ export class HUD {
     this.prodEl.innerHTML = `${jobs
       .map((b) => {
         const q = b.queue[0];
-        const f = b.faction;
+        const f = tableOf(b.faction);
         const t = b.team as Side;
         const icon = !b.built ? cmdIcon('building', b.key, f, t, 'sm') : q.kind === 'unit' ? cmdIcon('unit', q.key, f, t, 'sm') : q.kind === 'upgrade' ? cmdIcon('building', q.key, f, t, 'sm') : glyph(researchGlyph(q.key as ResearchKey, f));
         const p = !b.built ? b.progress : q.progress;
@@ -897,7 +914,7 @@ export class HUD {
     const head = ['', 'Gold', 'Workers|Wkrs', 'Army', 'Supply|Sup', 'Slain', 'Making', 'Forces'];
     const icon = (b: Building) => {
       const q = b.queue[0];
-      return q.kind === 'research' ? glyph(researchGlyph(q.key as ResearchKey, b.faction)) : cmdIcon(q.kind === 'unit' ? 'unit' : 'building', q.key, b.faction, b.team as Side, 'sm');
+      return q.kind === 'research' ? glyph(researchGlyph(q.key as ResearchKey, tableOf(b.faction))) : cmdIcon(q.kind === 'unit' ? 'unit' : 'building', q.key, b.faction, b.team as Side, 'sm');
     };
     this.info.innerHTML = `<div class="obs n${Math.min(rows.length, 5)}"><span class="obs-h">${head.map((h) => { const [l, sh] = h.split('|'); return sh ? `<i><span class="hl">${l}</span><span class="hs">${sh}</span></i>` : `<i>${l}</i>`; }).join('')}</span>${rows
       .map(
@@ -944,7 +961,7 @@ export class HUD {
           .join('')}</div>
         ${(() => {
           // one row always: big icons for a small army, compact ones once it has many kinds
-          // keyed by the unit's own people: a friar's convert keeps its faction and has no art in ours
+          // keyed by the unit's own people: a Monk's convert keeps its faction and has no art in ours
           const kinds = Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[`${u.faction}:${u.key}`] = (a[`${u.faction}:${u.key}`] ?? 0) + 1), a), {} as Record<string, number>));
           const compact = kinds.length > 5;
           return `<div class="army${compact ? ' compact' : ''}">${kinds.map(([fk, n]) => { const [f, k] = fk.split(':') as [Faction, string]; return `<span><img src="${cmdIcon('unit', k, f, g.localTeam, compact ? 'sm' : 'lg')}"/><b>${n}</b></span>`; }).join('')}</div>`;
@@ -1072,21 +1089,24 @@ export class HUD {
         stats = `<div class="stats">${hi ? stat('damage', 'Damage', `${lo}-${hi}`) : ''}${stat('armour', `Armour (${ARMOUR_NAMES[e.def.armourClass]})`, s.armor)}${hi ? stat('range', 'Range', s.range) : ''}${stat('sight', 'Sight', s.sight)}${stat('speed', 'Speed', Math.round(e.def.speed * 7))}</div>`;
       }
       if (e.maxMana) side += `<div class="mana"><small>Aether ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
-      if (e.key === 'colossus') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
       if (e.key === 'hogvester' && own) side += `<div class="carry">Bitterium aboard <b>${Math.floor(g.gnash.load(e))} / ${GNASH.hog.load}</b> <i>${RES_ICON.gold}</i></div>`;
       if (e.key === 'pedlar') extra += pedlarSide(g);
+      const forging = own && e.key === 'golem' ? foundryOf(e) : [];
+      if (forging.length) side += `<div class="prog"><small>Building ${unitName(e.faction, forging[0].key, this.me.researched)}</small><div class="bar prog-bar"><i style="width:${forging[0].progress * 100}%"></i></div></div><div class="queue">${forging.map((it, i) => `<img class="${i ? 'q-next' : 'q-now'}" src="${cmdIcon('unit', it.key, e.faction, g.localTeam, i ? 'sm' : 'lg')}"/>`).join('')}</div>`;
       // a Free Company soldier's rank; the captain's level and what she carries
-      if (e.rank) side += `<div class="buff">${RANKS[e.rank].name} rank${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
+      if (e.rank) side += `<div class="buff">${RANKS[e.rank].name}${e.key === 'captain' ? ` · level ${g.companies.nell.of(e.team as Team)?.level ?? 1}` : ''}</div>`;
       const held = g.items.of(e);
       if (held.length) side += `<div class="carry">${held.map((k) => ITEMS[k].name).join(' · ')}</div>`;
       if (own && e.key !== 'critter') side = `<div class="doing">${doing(e)}</div>` + side;
     } else {
       const b = e as Building;
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
-      if (b.key === 'goldmine') side += b.gold > 0 ? `<div class="carry">Gold left <b>${Math.ceil(b.gold)}</b>: raise ${BUILDING_NAMES[this.me.faction].mineworks} here <i>${RES_ICON.gold}</i></div>` : `<div class="carry">Worked out: nothing left to raise works on</div>`;
-      else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
+      // (the Company raises no works or wells: it stakes the site with a squad)
+      const raise = (k: 'mineworks' | 'leywell') => (this.me.faction === 'coin' ? 'stake it with a squad' : `raise ${BUILDING_NAMES[this.me.faction][k]} here`);
+      if (b.key === 'goldmine') side += b.gold > 0 ? `<div class="carry">Gold left <b>${Math.ceil(b.gold)}</b>: ${raise('mineworks')} <i>${RES_ICON.gold}</i></div>` : `<div class="carry">Worked out: nothing left to raise works on</div>`;
+      else if (b.key === 'leystone') side += `<div class="carry">Ley stones: ${raise('leywell')} <i>${RES_ICON.oil}</i></div>`;
       else if (!b.built) side += `<div class="prog"><small>Under construction ${Math.floor(b.progress * 100)}%</small><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div></div>`;
       else if (b.def.crew) {
         // crew and what the works yields right now
@@ -1102,10 +1122,10 @@ export class HUD {
         const q = b.queue[0];
         // the sim holds a unit that hasn't started while there's no supply for it (Building.updateQueue): say so
         const stalled = q.kind === 'unit' && !q.started && this.me.foodUsed + UNITS[q.key as UnitKey].food > this.me.foodCap;
-        const label = stalled ? `Needs supply` : q.kind === 'unit' ? `${g.swarm.isMaw(b) ? 'Hatching' : 'Training'} ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[b.faction][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[b.faction][q.key as BuildingKey]}`;
+        const label = stalled ? `Needs supply` : q.kind === 'unit' ? `${g.swarm.isMaw(b) ? 'Hatching' : 'Training'} ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[tableOf(b.faction)][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[tableOf(b.faction)][q.key as BuildingKey]}`;
         side += `<div class="prog${stalled ? ' stalled' : ''}"><small>${label}</small><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div></div><div class="queue">${b.queue
           // the order in hand large, the ones waiting behind it small (five 64 px icons overran the column)
-          .map((it, i) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
+          .map((it, i) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : glyph(researchGlyph(it.key as ResearchKey, tableOf(b.faction)))}"/>`)
           .join('')}</div>`;
       }
       if (own && b.built && b.key === 'arcane' && b.faction === 'crown') side = `<div class="carry">Relics <b>${relicsAt(g, b)}</b> · ${(relicsAt(g, b) * RELIC.gold).toFixed(2)} gold/s</div>` + side;
@@ -1117,7 +1137,7 @@ export class HUD {
       }
     }
     const w = e instanceof Building ? e.def.weapon : undefined;
-    const blurb = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : `${unitDesc(e.faction, e.key)} ${unitCounterLine(e.def)}`) : (buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold, until the vein runs dry.' : '')) + (w ? ` ${counterLine('fortified', w.kind)}` : '');
+    const blurb = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : `${unitDesc(tableOf(e.faction), e.key)} ${unitCounterLine(e.def)}`) : (buildingDesc((e as Building).key, tableOf(e.faction)) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold, until the vein runs dry.' : '')) + (w ? ` ${counterLine('fortified', w.kind)}` : '');
     // two lines show; the whole of it on hover, for the narrow bar where the rest is cut
     if (blurb) extra += `<div class="blurb" title="${blurb.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;')}">${blurb}</div>`;
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
@@ -1344,10 +1364,7 @@ export class HUD {
 
   /** Whose health bars to draw this frame: one set, cleared each frame. */
   private barSet = new Set<Entity>();
-  /**
-   * Free Companies ranks over every ranked sellsword in view: little coin stamps, not chevrons, since
-   * their ranks are counted in shares of the take. One coin per rank, struck in that rank's metal.
-   */
+  /** The Company's chevrons over every veteran in view (one to three), and the captain's gold coin. */
   private drawRanks(ctx: CanvasRenderingContext2D, p: THREE.Vector3) {
     const g = this.game;
     const f = g.rig.focus,
@@ -1358,12 +1375,8 @@ export class HUD {
       p.set(l.ring.position.x, l.ring.position.y + l.ring.scale.y, l.ring.position.z);
       const s = this.input.toScreen(p);
       if (s.behind || s.x < -40 || s.y < -20 || s.x > window.innerWidth + 40 || s.y > window.innerHeight + 20) continue;
-      const coin = rankCoin(e.rank);
-      const n = e.rank,
-        step = coin.width + 1;
-      const x0 = Math.round(s.x - (n * step - 1) / 2),
-        y0 = Math.round(s.y - 6 - coin.height);
-      for (let i = 0; i < n; i++) ctx.drawImage(coin, x0 + i * step, y0);
+      const mark = rankMark(e.rank);
+      ctx.drawImage(mark, Math.round(s.x - mark.width / 2), Math.round(s.y - 6 - mark.height));
     }
   }
 
@@ -1693,6 +1706,11 @@ export class HUD {
 
   private buildHelp() {
     const el = h('div', 'modal help hidden');
+    // the night is the Night Elms' alone
+    const elms = this.game.players[this.game.localTeam]?.faction === 'wild';
+    const night = elms
+      ? 'Your foes\' sight shrinks to just over half until dawn; yours does not. After dark, a Night Elm that stands still a moment melds into the shade, hidden until it moves, strikes or casts. Buildings keep their torches lit.'
+      : 'Sight shrinks to just over half until dawn (but not the Night Elms\', and theirs melt into the shade after dark); buildings keep their torches lit.';
     el.innerHTML = `<div class="panel wide"><h2>Field Manual</h2><div class="cols">
       <div>${controlsHtml()}
       <h3>Armies</h3><p>Select as many units as you like. Past twelve, the panel groups them by type: click a group to keep only that type, shift-click to drop it.</p>
@@ -1701,7 +1719,7 @@ export class HUD {
       <p><em>Aether</em> is raw magic, drawn by <em>ley wells</em> raised on the old <em>ley stones</em>. It pays for casters, fliers and the stronger upgrades, and casters spend it in battle.</p>
       <p>Every soldier eats: each takes one <em>supply</em>, and farms feed four. <em>Villages</em> feed more and pay tribute besides: stand soldiers by one, with no enemy near, and it swears fealty to you. Its tribute wagons roll to your nearest hall, and the enemy will try to rob them. Monsters guard the far villages; kill them first.</p>
       <p>Upgrade your hall to reach stronger troops, and research upgrades at your smithy, your archery yard and your casters' hall.</p>
-      <h3>The Vale</h3><p><em>Night</em> falls every ten minutes or so and lasts three. Sight shrinks to just over half until dawn; buildings keep their torches lit. A <em>ley storm</em> is announced a minute before it breaks: for a minute, wells pay double, spells cost half and towers shoot wild.</p>
+      <h3>The Vale</h3><p><em>Night</em> falls every ten minutes or so and lasts three. ${night} A <em>ley storm</em> is announced a minute before it breaks: for a minute, wells pay double, spells cost half and towers shoot wild.</p>
       <p><em>Monster lairs</em> hold trolls and wargs. Break one and it leaves a <em>relic</em>: claim it before the enemy does. <em>Strongboxes</em> turn up in the wilds; the first soldier to reach one claims it. <em>Bridges</em> burn, and workers can repair them.</p>
 </div></div>
       <button class="close">Close</button></div>`;
@@ -1911,7 +1929,7 @@ function doing(u: Unit): string {
     case 'attackGround':
       return 'Bombarding';
     case 'build':
-      return `Building ${BUILDING_NAMES[u.faction][o.key]}`;
+      return `Building ${BUILDING_NAMES[tableOf(u.faction)][o.key]}`;
     case 'repair':
       return `Repairing ${o.target.name}`;
     case 'cast':
@@ -1952,11 +1970,22 @@ function stat(glyphName: string, label: string, v: string | number) {
   return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
 }
 
-/** A 9×9 coin stamp per rank (Iron, Bronze, Silver, Gold): an ink rim, the metal with a lit edge, a dot struck in the middle. */
+/** Chevrons per rank, and above them the captain's 9×9 gold coin: an ink rim, the metal with a lit edge, a dot struck in the middle. */
 const COINS: HTMLCanvasElement[] = [];
-function rankCoin(rank: number) {
+/** Stacked ochre chevrons for one to three, the captain's gold coin above that. */
+function rankMark(rank: number) {
   if (COINS[rank]) return COINS[rank];
-  const metal = [0, 0x8a8a84, 0xa0703c, 0xb8b8b2, 0xc8a048][rank] ?? 0xc8a048;
+  if (rank < 4) {
+    const p = new Pix(9, rank * 3 + 1);
+    for (let i = 0; i < rank; i++)
+      for (let x = 0; x < 9; x++) {
+        const y = i * 3 + Math.min(2, Math.abs(x - 4) >> 1);
+        p.set(x, y, 0x1a1008);
+        p.set(x, y + 1, x < 4 ? 0xe8b45a : 0xc8802a);
+      }
+    return (COINS[rank] = p.toCanvas());
+  }
+  const metal = 0xc8a048;
   const p = new Pix(9, 9);
   p.ellipse(4.5, 4.5, 4.5, 4.5, 0x0c0a08);
   p.ellipse(4.5, 4.5, 3.5, 3.5, metal);
@@ -2014,7 +2043,7 @@ export function researchGlyph(k: ResearchKey, f: Faction) {
   if (k.startsWith('ranged')) return 'ranged';
   if (k === 'ranger') return 'ranger';
   if (k.startsWith('siege')) return 'siege';
-  if (k === 'paladin') return RIDER_SPELL[f];
+  if (k === 'paladin') return RIDER_SPELL[f] ?? 'skill';
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
 
@@ -2061,11 +2090,11 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     aviary: `Trains ${unitName(f, 'air')}s.`,
     wall: 'Cheap barrier. Drag to lay a line of walls; hold Shift to keep building.',
     fortress: `A fortress of the Castle Age: it shoots arrows ${BUILDINGS.fortress.weapon!.range} tiles and trains ${unitName(f, 'longbow')}s, who outrange every archer.`,
-    wonder: `Every side hears it laid out. Standing, it starts a ${WONDER.hold / 60}-minute countdown every side can see; if it still stands at the end, the war is won. Villeins raise it together.`,
+    wonder: `Every side hears it laid out. Standing, it starts a ${WONDER.hold / 60}-minute countdown every side can see (${WONDER.wide / 60} with more than two sides); if it still stands at the end, the war is won. Up to ${WONDER.crew} Villeins raise it together.`,
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
     wardstone: `Raises a dome ${WARD.r} tiles out: it soaks every blow struck from range at allies under it, up to ${WARD.pool}, then pops; ${WARD.after} seconds unhit and it fills again. Drinks ${WARD.drain} Energy a second; down with none.`,
     workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s.`,
-    chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f]}s).`,
+    chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f] ?? unitName(f, 'cavalry')}s).`,
   };
   if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Runs on power: short of it, it falls silent.`;
   if (f === 'wild') {
@@ -2078,7 +2107,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     return (w[k] ?? d[k] ?? '') + ' Grows by itself once planted, faster near trees.' + walks;
   }
   if (f === 'rime') {
-    const reach = RIME.reach[k] ?? RIME.reachOther;
+    const reach = RIME.reach[k] ?? 0;
     const r: Partial<Record<BuildingKey, string>> = {
       tower: `Fires a chilling bolt. Spreads rime ${reach} tiles. The Speaker calls the Overmaw's Hand down over a colony.`,
       wall: 'Cheap, and stands only on rime. Weeps in a ley storm.',
@@ -2093,8 +2122,8 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     };
     if (k === 'keep' || k === 'castle') return r.hall + ` Researches Burrow. Spreads rime ${reach} tiles.`;
     if (k === 'hall') return r.hall + ` May go down off the rime, and spreads its own ${reach} tiles.`;
-    if (k === 'mineworks') return (d[k] ?? '') + ` Spreads rime ${reach} tiles, and may stand off the rime.`;
-    return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' || k === 'tumour' ? '' : ` Stands only on rime; spreads it ${reach} tiles.`);
+    if (k === 'mineworks') return (d[k] ?? '') + ' May stand off the rime.';
+    return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' || k === 'tumour' ? '' : ' Stands only on rime.');
   }
   return d[k] ?? '';
 }

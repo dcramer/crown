@@ -54,7 +54,9 @@ export class CompaniesPlan extends Plan {
     if (b.key !== 'barracks') return out;
     for (const o of out) if (o[0] === 'cavalry') o[1] = rich ? 5 : 3;
     if (rich && p.has('smith') && !out.some((o) => o[0] === 'siege')) out.push(['siege', 2]);
-    for (const o of out) if (o[0] === 'ranged') o[1] = 3;
+    // (the Triflemen's handguns are the line, as riflemen are; the Arbalest Team is for armour)
+    for (const o of out) if (o[0] === 'melee') o[1] = 5;
+    for (const o of out) if (o[0] === 'ranged') o[1] = 2;
     if (p.has('mill')) out.push(['ribald', 2]);
     if (p.meets(unitDef(p.faction, 'lairbreaker').requires) && this.count('lairbreaker') < 3 + this.count('troll')) out.push(['lairbreaker', 2]);
     if (p.researched.has('brood')) out.push(['warg', 1], ['troll', 1]);
@@ -68,7 +70,23 @@ export class CompaniesPlan extends Plan {
   override reserve() {
     // a Cook Tent comes before anything else when the cap is near or one was razed
     if (this.tentDue(true)) return buildingDef(this.p.faction, 'farm').cost.gold;
-    return this.nextTech()?.cost.gold ?? 0;
+    const hall = this.core.hall();
+    if (hall && this.forwardDue(hall)) return buildingDef(this.p.faction, 'farm').cost.gold;
+    // the Drake Pens standing and no drake yet: a drake is 1800, which squads would always spend first
+    // (gold is kept back only for what the aether is nearly there for: short of ley, banked gold buys nothing)
+    const p = this.p,
+      want = this.drakeDue() ? unitDef(p.faction, 'air').cost : this.nextTech()?.cost;
+    return want && p.oil >= want.oil - 100 ? want.gold : 0;
+  }
+
+  /** The Drake Pens stand and no drake is out: the first one is saved for, gold and aether both. */
+  private drakeDue() {
+    return this.p.has('aviary') && !this.count('air');
+  }
+
+  /** Aether the barrages and petards leave alone while the first drake is saved for. */
+  private drakeOil() {
+    return this.drakeDue() ? unitDef(this.p.faction, 'air').cost.oil : 0;
   }
 
   /** Our Cook Tents razed and not yet rebuilt. */
@@ -134,6 +152,8 @@ export class CompaniesPlan extends Plan {
   /** Camp wagons, and squads on stake duty or gone home to refill (asked as each soldier is enlisted). */
   override owns(u: Unit) {
     if (u.key === 'camp' || u.key === 'scout') return true;
+    // a Hired Drake is the plan's own while it strafes foot
+    if (u.key === 'air') return u.order.type === 'attack' && u.order.target instanceof Unit && !u.order.target.dead;
     // a Petardier marches with the army, and is the plan's own once it goes for a building
     if (u.key === 'sapper') return (u.order.type === 'attack' && u.order.target instanceof Building) || this.co.retreating(u);
     const sq = this.co.squadOf(u);
@@ -174,6 +194,7 @@ export class CompaniesPlan extends Plan {
     this.callin(hall, this.core.enemyBase());
     if (hall) this.pavise(hall);
     if (hall) this.cookTents(hall);
+    if (hall) this.forwardCamp(hall);
     if (hall) this.techUp(hall);
     this.wagons();
     this.pikeneers();
@@ -181,6 +202,7 @@ export class CompaniesPlan extends Plan {
     this.barrage();
     this.reinforcing();
     this.petardiers();
+    this.drakes();
     this.balloon(hall);
   }
 
@@ -245,7 +267,8 @@ export class CompaniesPlan extends Plan {
       if (sq.team !== p.team || this.duty.has(sq.id) || this.refit.has(sq.id)) continue;
       const pikes = sq.key === 'worker';
       if (!(pikes ? sq.men.some((m) => m.order.type === 'idle' || m.order.type === 'standGround') : this.stakers.has(sq.id))) continue;
-      const site = want.shift();
+      // (the Outriders ride for the furthest site on the list: they're quick there and quick to stake it)
+      const site = sq.key === 'cavalry' ? want.pop() : want.shift();
       if (!site) {
         // nothing to stake: stand guard on the stake furthest out (a held stake can't be pulled down)
         this.guardStake(sq, hall);
@@ -415,6 +438,8 @@ export class CompaniesPlan extends Plan {
     ];
     for (const [k, n] of want) {
       const d = unitDef(p.faction, k);
+      // (the first drake saved for: nothing else is bought with the aether till it's out)
+      if (k === 'air' && this.drakeDue() && p.meets(d.requires) && !p.canAfford(d.cost)) return;
       if (this.count(k) >= n * (d.squad ?? 1) || !p.meets(d.requires) || !p.canAfford(d.cost) || p.oil - d.cost.oil < keep || p.foodUsed + (d.squad ?? 1) > p.foodCap) continue;
       const b = p.buildings.find((x) => x.built && !x.dead && x.def.trains?.includes(k) && x.queue.length < 2 && !x.queue.some((q) => q.key === k));
       if (b && b.enqueue('unit', k) === null) return;
@@ -439,7 +464,7 @@ export class CompaniesPlan extends Plan {
     const g = this.g,
       p = this.p,
       reach = ZERO.barrage.reach * TILE;
-    if (p.oil < ZERO.barrage.cost) return;
+    if (p.oil < ZERO.barrage.cost + this.drakeOil()) return;
     for (const cart of p.units) {
       if (cart.dead || cart.hidden || cart.key !== 'siege' || this.co.reload(cart) > 0) continue;
       let at: Pt | null = null,
@@ -466,11 +491,13 @@ export class CompaniesPlan extends Plan {
   private sapAt = new Map<Unit, { t: Entity; at: number; d: number }>();
   private sapBad = new Map<Building, number>();
 
-  /** A Petardier or two from the Powder Store, marching with the army; each goes for a foe building that comes within reach. */
+  /** A Petardier team or two from the Powder Store, marching with the army; each goes for a foe building that comes within reach. */
   private petardiers() {
     const g = this.g,
       p = this.p;
-    if (p.has('workshop') && this.count('sapper') < (g.time > 900 ? 2 : 1) && p.gold > 700 && p.oil >= ZERO.petard.cost) this.train('sapper');
+    // (one sapper team, two from the fifteenth minute)
+    const teams = (g.time > 900 ? 2 : 1) * (unitDef(p.faction, 'sapper').squad ?? 1);
+    if (p.has('workshop') && this.count('sapper') < teams && p.gold > 700 && p.oil >= ZERO.petard.cost) this.train('sapper');
     for (const u of p.units) {
       if (u.dead || u.hidden || u.key !== 'sapper' || this.co.retreating(u)) continue;
       const o = u.order;
@@ -488,7 +515,7 @@ export class CompaniesPlan extends Plan {
         }
         continue;
       }
-      if (p.oil < ZERO.petard.cost) continue;
+      if (p.oil < ZERO.petard.cost + this.drakeOil()) continue;
       let mark: Building | null = null,
         bd = 14 * TILE;
       for (const t of g.foes(p.team))
@@ -500,6 +527,27 @@ export class CompaniesPlan extends Plan {
             mark = b;
           }
         }
+      if (mark) u.command({ type: 'attack', target: mark });
+    }
+  }
+
+  /** Each Hired Drake strafes the nearest foe foot within 40 tiles: its blows keep their heads down. */
+  private drakes() {
+    const p = this.p;
+    for (const u of p.units) {
+      if (u.dead || u.key !== 'air') continue;
+      const o = u.order;
+      if (o.type === 'attack' && o.target instanceof Unit && !o.target.dead) continue;
+      let mark: Unit | null = null,
+        bd = 40 * TILE;
+      for (const e of this.foeUnits()) {
+        if (e.hidden || e.domain !== 'land' || e.def.hero || e.def.monster || e.def.radius > 0.5) continue;
+        const d = dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z);
+        if (d < bd) {
+          bd = d;
+          mark = e;
+        }
+      }
       if (mark) u.command({ type: 'attack', target: mark });
     }
   }
@@ -542,6 +590,41 @@ export class CompaniesPlan extends Plan {
     const rebuild = this.razed > this.tentsRising();
     const spot = this.spot('farm') ?? this.core.findSpot('farm', hall.cx, hall.cz, 2, 14);
     if (spot && this.core.assignBuilder('farm', spot) && rebuild) this.razed--;
+  }
+
+  /**
+   * A forward camp: a Cook Tent beside the linked stake nearest the foe, so a squad at the front refills there
+   * rather than walking home (a claimed village or ruin is no camp). Put back when razed, from the fifth minute.
+   */
+  private forwardCamp(hall: Building) {
+    const p = this.p;
+    const at = this.forwardDue(hall);
+    if (!at || !p.canAfford(buildingDef(p.faction, 'farm').cost)) return;
+    const spot = this.core.findSpot('farm', at.x, at.z, 2, 8);
+    if (spot) this.core.assignBuilder('farm', spot);
+  }
+
+  /** Where a forward camp is wanted: the linked stake nearest the foe, 20 tiles or more out, with no camp building of ours by it. */
+  private forwardDue(hall: Building): Pt | null {
+    const g = this.g,
+      p = this.p;
+    if (g.time < 300) return null;
+    const foe = this.core.enemyBase();
+    let at: Pt | null = null,
+      bd = Infinity;
+    for (const s of this.co.stakes) {
+      if (s.team !== p.team || !s.linked || dhypot(s.x - hall.cx, s.z - hall.cz) < 20 * TILE) continue;
+      const d = dhypot(s.x - foe.x, s.z - foe.z);
+      if (d < bd) {
+        bd = d;
+        at = { x: s.x, z: s.z };
+      }
+    }
+    if (!at) return null;
+    const reach = ZERO.reinforce.reach * TILE;
+    for (const b of p.buildings) if (!b.dead && b.key !== 'wall' && !b.def.capturable && b.distTo(at.x, at.z) < reach) return null;
+    for (const u of p.units) if (!u.dead && u.order.type === 'build' && u.order.key === 'farm' && dhypot(u.order.tx * TILE - at.x, u.order.tz * TILE - at.z) < reach) return null;
+    return at;
   }
 
   /** A Watch Wagon carried out to the next site past a link's reach, while the chain has somewhere to go. */

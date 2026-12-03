@@ -514,7 +514,8 @@ export class Gnash {
     const d = buildingDef('horn', key);
     if (d.placement === 'ley' || d.placement === 'mine') return true;
     for (const b of this.game.players[team].buildings) {
-      if (b.dead || !b.built || b.key === 'wall' || b.faction !== 'horn' || b.def.placement !== 'land') continue;
+      // (a claimed village or ruin is held, not raised: it carries no one's reach)
+      if (b.dead || !b.built || b.key === 'wall' || b.def.capturable || b.faction !== 'horn' || b.def.placement !== 'land') continue;
       const gx = Math.max(b.tx - (tx + d.size), tx - (b.tx + b.size), 0);
       const gz = Math.max(b.tz - (tz + d.size), tz - (b.tz + b.size), 0);
       if (Math.max(gx, gz) <= GNASH.reach) return true;

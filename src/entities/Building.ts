@@ -1,5 +1,5 @@
 import { Vec3 } from '../core/vec';
-import { buildingDef, unitDef, RESEARCH, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
+import { buildingDef, unitDef, RESEARCH, type BuildingDef, type BuildingKey, type Cost, type Make, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, tableOf, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity, newAnim } from './Entity';
 import { N, TILE } from '../world/GameMap';
@@ -9,8 +9,8 @@ import { sentryHaste } from '../core/Lionguard';
 import { SWARM } from '../core/Swarm';
 import { flows } from '../core/Flow';
 import { HEAL, growthRate, root } from '../core/Wild';
-import { ashlarReady, drawShot, markExactor, powered } from '../core/Well';
-import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
+import { COLOSSUS, ashlarReady, colossusRise, drawShot, markExactor, powered } from '../core/Well';
+import { wardstoneTick } from '../core/Ward';
 import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
 import { buildingHeight } from '../core/stature';
@@ -40,12 +40,11 @@ export class Building extends Entity {
   progress = 0;
   builder: Unit | null = null;
   /** A Herald blinded this tower until this time (Lionguard.ts). */
-  blindUntil = -1;
   queue: QueueItem[] = [];
   /** A Rimeswarm Maw's larvae (-1 until it first works) and the growth toward the next (Swarm.ts). */
   larvae = -1;
   larvaT = 0;
-  /** A Supreme Council Ward Generator's pool, and when it was last struck (Lionguard.ts `wardstoned`). */
+  /** A Supreme Council Ward Generator's pool, and when it was last struck (Ward.ts `wardstoned`). */
   shield = 0;
   shieldHit = -1e9;
   rally: Vec3 | null = null;
@@ -70,7 +69,7 @@ export class Building extends Entity {
   private growT = 0;
   private grow = 1;
 
-  constructor(game: Game, key: BuildingKey, team: Side, faction: Faction, tx: number, tz: number, built: boolean) {
+  constructor(game: Game, key: BuildingKey, team: Side, faction: Make, tx: number, tz: number, built: boolean) {
     const def = buildingDef(faction, key);
     super(game, team, faction);
     this.key = key;
@@ -101,7 +100,7 @@ export class Building extends Entity {
   }
 
   get name() {
-    return BUILDING_NAMES[this.faction][this.key];
+    return BUILDING_NAMES[tableOf(this.faction)][this.key];
   }
   get radius() {
     return (this.size * TILE) / 2;
@@ -396,7 +395,11 @@ export class Building extends Entity {
     // a Gnash side short of power works at half speed, and its defences fall silent (Gnash.ts)
     if (this.packAt < 0 && live) this.updateQueue(dt * g.gnash.rate(this));
     if (this.def.weapon && live && !g.gnash.silent(this)) this.updateTower(dt);
-    if (this.key === 'wardstone') wardstoneTick(this, dt);
+    if (this.key === 'wardstone') {
+      // off the grid a Ward Generator's dome falls and it drinks nothing
+      if (live) wardstoneTick(this, dt);
+      else this.shield = 0;
+    }
   }
 
   private updateTower(dt: number) {
@@ -404,7 +407,7 @@ export class Building extends Entity {
     const g = this.game;
     this.cooldown -= dt;
     // inside a whiteout a tower falls silent, and one a Herald visited is blind for a while
-    if (g.rime.silenced(this) || this.blindUntil > g.time) return;
+    if (g.rime.silenced(this)) return;
     if (this.target && (this.target.dead || this.target.distTo(this.cx, this.cz) > w.range * TILE + 1 || !g.targetable(this.target))) this.target = null;
     this.scanT -= dt;
     if (!this.target && this.scanT <= 0) {

@@ -830,49 +830,6 @@ export const OLD_TUSK: FigureSpec = {
 };
 
 // ---------------------------------------------------------------------------
-// Lionguard Herald: the spy nobody stops. A serf's build in a borrowed undyed smock and a flat cap
-// (no team hood: the serf's is his mark), a satchel on the hip and a clipboard held to the chest. Team
-// colour only in a small cloth patch, so he passes in a crowd of the other side's workers.
-
-/** The clipboard: a board, a sheet of paper and an iron clip; at the chest, raised to note something, held out. */
-const clipboard: [Part, Part, Part] = [
-  // (four wide and pale, a dark clip and two lines of writing: at three wide it was lost at 1:1)
-  // (plain paper under a dark clip: ruled with ink it read as letters, a B and an 8)
-  // (paper in a dark wooden frame: all pale paper it was a pale square at the default zoom)
-  P(2, 3, 'DiiD', 'DnnD', 'DnnD', 'DnnD', 'DnnD', 'DDDD'),
-  P(2, 5, 'DiiD', 'DnnD', 'DnnD', 'DnnD', 'DnnD', 'DDDD'),
-  P(0, 1, '..iD', 'DnnnD', 'DnnnD', 'DDDDD'),
-];
-
-export const HERALD: FigureSpec = {
-  squat: true,
-  mats: { p: R.leather, c: R.cloth, t: R.team, b: R.leather, l: R.cloth, s: R.skin, n: R.bone, i: R.iron, d: R.wood },
-  head: {
-    // a team band round the cap, seen from every side (the breast patch hid behind his arm in profile)
-    // (the band on the crown of the cap, a brim row of leather under it: at the brim, right over the eyes,
-    // it read as a blindfold)
-    // a tall-crowned, wide-brimmed hat, the band round its crown (a band on a low cap read as the Serf's
-    // and the Sapper's headband: the three were one figure in a blind test)
-    down: P(5, 6, '...pppp...', '...pppp...', '...tttt...', 'pppppppppp', '..skssks..', '..ssssss..', '...ssss...'),
-    up: P(5, 6, '...pppp...', '...pppp...', '...tttt...', 'pppppppppp', '..ssssss..', '..ssssss..', '...ssss...'),
-    side: P(5, 6, '...pppp...', '...pppp...', '...tttt...', 'pppppppppp', '....ssssss', '....ssssks', '.....ssss.'),
-  },
-  // the satchel strap across the smock, a team patch sewn on the breast
-  torso: {
-    down: P(5, 0, '..bccccc..', '.ccbcttcc.', 'cccbcttccc', 'ccccbccccc', 'cccccbcccc', 'sscccccbss'),
-    up: P(5, 0, '..ccccbc..', '.ccccbccc.', 'ccccbccccc', 'cccbcccccc', 'ccbccccccc', 'sscccccccs'),
-    side: P(3, 0, '.bccc..', 'cbcttc.', 'ccbttc.', '.ccbcc.', '.cccbc.', '.ccccc.'),
-  },
-  arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
-  weapon: clipboard,
-  pack: {
-    down: P(-4, -3, 'bbb.', 'bbbb', 'bbbb'),
-    side: P(6, -3, '.bbb', 'bbbb', 'bbbb'),
-    up: P(5, -3, '.bbb', 'bbbb', 'bbbb'),
-  },
-};
-
-// ---------------------------------------------------------------------------
 // Tuskborn Borrowed Dead (Kesk's Loan): a skeleton in whatever it died in, anyone's gear, rusted and
 // ill-fitting: a kettle helm slipped over one eye, one rusted pauldron and half a breastplate, a notched
 // sword. Hunched, with the waist a bare spine. Team colour is a scrap of grave-cloth at the hips and a
@@ -906,54 +863,4 @@ export const BORROWED: FigureSpec = {
     P(6, 5, '....rrr.....', '...rnnnr....', '...nknkn.n..', '.n..nnnnnn..', 'nnnttttnn.nn', '.nn.tt.nnnn.'),
     P(6, 4, '.....rrr....', '....rnnnn...', '.nn.nknkn.n.', 'nnnnnttnnnnn', '.n.nnttttn.n'),
   ],
-};
-
-// ---------------------------------------------------------------------------
-// Lionguard Chapel Friar: round and earnest, tonsured, in a coarse undyed habit belted with rope and a
-// small team scapular down the front. The handbell in one hand, an open hymnal in the other; his "attack"
-// is the hymn: the bell rung overhead, mouth open in song.
-
-const HABIT = [0x3e342a, 0x5a4c3c, 0x76664e, 0x928062];
-const ROPE = [0x5a4e34, 0x7a6c4a, 0x9a8a62, 0xb4a47a];
-
-/** The handbell, gripped by its handle: hanging at the side, lifted overhead, rung (tilted). */
-const handbell: [Part, Part, Part] = [
-  // (held up at the shoulder at rest: hanging at his side it was lost in the habit)
-  // (a bell five wide with a flared lip and a dark mouth: three wide it was a pale lump on his shoulder)
-  // (rung up clear of him on a short handle, the hand below: held at his shoulder it read as a sack)
-  // (rung high on a long handle, above his head: level with his face it read as a torch or a ladle)
-  // (a bell seven wide, flaring to a dark mouth: five wide on its handle it read as a torch or a mace)
-  P(3, 13, '...g...', '..ggg..', '..ggg..', '.ggggg.', 'ggggggg', '.kkkkk.', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...'),
-  P(3, 15, '...g...', '..ggg..', '..ggg..', '.ggggg.', 'ggggggg', '.kkkkk.', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...'),
-  P(1, 6, '...ggg', '..gggg', '.gggk.', 'gggg..', '.d....', '.d....', 'd.....'),
-];
-
-export const FRIAR: FigureSpec = {
-  build: 'stout',
-  handX: -5,
-  mats: { c: HABIT, y: ROPE, t: R.team, s: R.skin, h: R.leather, g: R.gold, d: R.wood, n: R.bone, b: R.leather, l: HABIT },
-  head: {
-    // the tonsure: a bald crown over a fringe of hair; the mouth open in song
-    down: P(3, 5, '.ssss.', 'hhhhhh', 'hksskh', 'hssssh', '.skks.', '..ss..'),
-    up: P(3, 5, '.ssss.', 'hhhhhh', 'hhhhhh', 'hhhhhh', '.hhhh.', '..ss..'),
-    side: P(3, 5, '.sss...', 'hhhhh..', 'hhhsks.', 'hhsssss', '.hsskk.', '..sss..'),
-  },
-  torso: {
-    down: P(5, 0, '.ccc' + 'tt' + 'ccc.', 'cccc' + 'tt' + 'cccc', 'cccc' + 'tt' + 'cccc', 'yyyyyyyyyy', 'cccc' + 'tt' + 'cccc', 'sccccccccs'),
-    up: P(5, 0, '.ccc' + 'tt' + 'ccc.', 'cccc' + 'tt' + 'cccc', 'cccc' + 'tt' + 'cccc', 'yyyyyyyyyy', 'cccccccccc', 'sccccccccs'),
-    // (the scapular over the shoulder too: in profile the bell arm hid its front)
-    side: P(3, 0, '.cttc..', 'ccttct.', 'cccctt.', 'yyyyyy.', 'cccctt.', '.ccccc.'),
-  },
-  // the habit to the ankles, the rope's end hanging at the front
-  // (sandals under the hem, not a dark band across it: with one he knelt on a plinth)
-  robe: P(5, 4, '.ccccycc..', '.ccccycc..', '.cccccccc.', 'cccccccccc', 'ccbbccbbcc'),
-  // a team cuff on the sleeve: in profile the bell arm hid the scapular
-  arm: P(1, 4, 'cc', 'cc', 'cc', 'tt', 'ss'),
-  weapon: handbell,
-  // the open hymnal in the off hand
-  shield: {
-    // (a dark cover with pale page edges: an open white page with two inked lines read as a cassette)
-    front: P(3, 0, 'bbbbbb', 'bnnnnb', 'bbbbbb'),
-    side: P(1, 0, 'bb', 'bn', 'bb'),
-  },
 };
