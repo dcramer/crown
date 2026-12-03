@@ -537,7 +537,7 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
   // The Gnash: quick to raise, heavier boars, frailer bodies (docs/factions/tuskborn.md); the Rocket Shoulder breaks
   // armour, a slow heavy shot from further out (about the shared damage a second, all of it through armour)
   horn: {
-    melee: { armor: 1, time: 18 * T, armourClass: 'light', cost: C(360) },
+    melee: { hp: 66, armor: 1, time: 18 * T, armourClass: 'light', cost: C(360) },
     ranged: { hp: 45, range: 5, piercing: 10, cooldown: 2.0 },
     cavalry: { hp: 100, armor: 3 },
     siege: { range: 7, splash: 1.6 },
@@ -576,7 +576,7 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
     worker: { speed: 1.6, cost: C(450), squad: 3 },
     melee: { hp: 24, basic: 2, piercing: 3, range: 4.5, cooldown: 1.4, projectile: 'arrow', hitsAir: true, damageKind: 'pierce', cost: C(1000), squad: 5 },
     ranged: { hp: 24, basic: 2, piercing: 6, range: 5, cooldown: 2.2, cost: C(860), pierceArmor: 3, squad: 3 },
-    ribald: { squad: 3, hp: 22, piercing: 1, cooldown: 1.1 },
+    ribald: { squad: 3, hp: 22, piercing: 1, cooldown: 1.1, cost: C(750) },
     cavalry: { hp: 60, armor: 1, basic: 3, piercing: 5, range: 4, speed: 2.5, cooldown: 1.2, projectile: 'arrow', hitsAir: true, cost: C(900, 0, 40), mobileFire: true, armourClass: 'light', damageKind: 'pierce', squad: 2 },
     // (a gun and its crew: two men, each half the old cart's weight and toughness, one barrage between them)
     siege: { hp: 60, basic: 40, speed: 1.3, cost: C(1000, 0, 60), projectile: 'cannon', unlimber: 2, splash: 0.7, squad: 2 },
