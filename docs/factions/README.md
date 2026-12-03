@@ -56,7 +56,7 @@ One table for every people (decision 6). The cap is 200.
 |---|---|---|
 | Empire of Ages | Town Sentry (every Age); House | 4; 5 |
 | Gnash | Construction Yurt; Power Drum | 4; 4 |
-| Night Elms | Tree of Life; Moonwell | 4; 6 |
+| Night Elms | Tree of Strife (every tier); Moonwell | 4; 6 |
 | Supreme Council | Wellhouse (every Mark); Cistern | 6; 8 |
 | Rimeswarm | Maw (every tier); Overlorn (a unit) | 6; 8 |
 | Company of Zeroes | HQ Camp; Cook Tent | 4; 6 |

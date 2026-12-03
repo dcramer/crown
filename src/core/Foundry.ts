@@ -13,7 +13,7 @@ type Line = { key: UnitKey; progress: number; started: boolean };
 const lines = new WeakMap<Unit, Line[]>();
 const NONE: readonly Line[] = [];
 
-const FORGED = defineUsage({ id: 'golem.forged', about: 'units the Fat Golem built on the move', people: 'well', min: 0.5, after: 25 });
+const FORGED = defineUsage({ id: 'golem.forged', about: 'units the Fat Golem built on the move', people: 'well', min: 0.5, after: 12 });
 
 /** What this golem has in hand, the first one building. */
 export const foundryOf = (u: Unit): readonly Line[] => lines.get(u) ?? NONE;

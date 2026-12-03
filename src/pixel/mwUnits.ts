@@ -20,12 +20,13 @@ import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } fro
 import { whispFrames } from './whisp';
 import { councilFrames } from './councilUnits';
 import { elmsUnitFrames } from './elms/units';
+import { gnashUnitFrames } from './gnash/units';
 import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
-import { PALE_HAND, WHITESINGER, HILD, COLD_SEED, overlornFrames, rimeBeast } from './rimeUnits';
+import { DEFROSTER, rimeBeast, withBurrow } from './rimeUnits';
 import { empireDoll, empireEngine } from './empireUnits';
 import { figure, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
-export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit';
+export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit' | 'burrow' | 'seer';
 export interface FrameSet {
   action: Action;
   n: number;
@@ -301,7 +302,7 @@ export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER, oldtusk: OLD_TUSK, borrowed: BORROWED },
   wild: { melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, cavalry: ELK_RIDER, warden: GREEN_WARDEN, priestess: PRIESTESS },
   well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR },
-  rime: { worker: PALE_HAND, caster: WHITESINGER, sapper: COLD_SEED, hild: HILD },
+  rime: { caster: DEFROSTER },
   coin: COIN_DOLLS,
 };
 
@@ -342,7 +343,6 @@ function smear(p: Pix, view: 'down' | 'up' | 'side'): Pix {
 /** What an idle worker sits on, in its people's make: [body ramp, band or top ramp]. */
 const SEATS: Partial<Record<Faction, [number[], number[]]>> = {
   horn: [R.hide, R.bone], // a hide drum, bone-rimmed
-  rime: [[0x2a2219, 0x44372a, 0x5e4e3c, 0x786650], R.bone], // a frosted stump
 };
 const BARREL: [number[], number[]] = [R.wood, R.iron];
 
@@ -707,6 +707,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   // the Night Elms' production art (elms/units.ts)
   const elms = f === 'wild' ? elmsUnitFrames(k, team, variant) : null;
   if (elms) return outlined(elms, team);
+  // the Gnash's production art (gnash/units.ts)
+  const gn = f === 'horn' ? gnashUnitFrames(k, team) : null;
+  if (gn) return gn.flyer ? outlined(gn.m, team, false) : outlined(gn.m, team);
   // the Gnash's haulers (gnashUnits.ts): the Hogvester's crystal sledge, and the Yurt folded on a yak cart
   if (k === 'hogvester') return outlined(hogvesterFrames(team), team);
   if (k === 'camp' && f === 'horn') return outlined(yakFrames(team), team);
@@ -747,9 +750,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   // frame it stood no bigger than the druid it came from, a brown blob beside the Hauntress's elk
   if (k === 'bear') return outlined(grow(monsterFrames('bear', team)), team);
   if (f === 'well' && k === 'siege') return outlined(lanceFrames(team), team);
-  // the Rimeswarm's beasts (rimeUnits.ts): the Lurcher, Rimeling, Hydrolisk, Cold Maw, Glacialisk and the Hand
+  // the Rimeswarm's beasts (rimeUnits.ts): everything but the Defroster; the flyers lit from the open sky
   const rb = f === 'rime' ? rimeBeast(k, team) : null;
-  if (rb) return outlined(rb, team);
+  if (rb) return k === 'air' || k === 'scout' ? outlined(skylit(rb), team, false) : outlined(rb, team);
   const engine = k === 'siege' ? SIEGE[f] : undefined;
   if (engine) return outlined(siegeFrames(engine, team), team);
   // flyers are drawn procedurally, wings spread and beating (flyers.ts)
@@ -761,9 +764,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   const doll = DOLLS[f]?.[k];
   // (the robed champions a further step: on foot in a robe at the champions' 4/3, the Green Warden was the
   // Druid and Ashlar the Undrunk a few pixels taller; the Priestess shoots, so no swing arc)
+  // (the Defroster digs in like the rest of the swarm: rimeUnits.ts withBurrow)
+  if (doll && f === 'rime') return withBurrow(dollFrames(doll, team, false, SEATS[f], false, 4 / 3));
   if (doll) return dollFrames(doll, team, k === 'melee' || k === 'cavalry' || (CHAMPIONS.has(k) && k !== 'priestess'), SEATS[f], CHAMPIONS.has(k), k === 'warden' || k === 'councillor' || k === 'oldtusk' ? 1.6 : 4 / 3);
-  // the Rimeswarm's Overlorn: a floating sac, its own drawing (rimeUnits.ts)
-  if (k === 'scout' && f === 'rime') return outlined(skylit(overlornFrames(team)), team, false);
   if (k === 'scout') {
     const grid = f === 'crown' ? ORNITHOPTER : f === 'wild' ? OWL : f === 'coin' ? SPYGLASS : f === 'well' ? SOUNDING_KITE : BALLOON;
     // (the balloon fills its cell top to bottom: a bob cut off its basket)

@@ -37,6 +37,8 @@ export class Economy {
   /** Sites whose builder never got going (blocked, unreachable), and when: tried again after five minutes. */
   private badSpots = new Map<string, number>();
   private nextExpand = 0;
+  /** Since when the building list has waited on gold (null: it isn't waiting). */
+  private waiting: number | null = null;
   /** Two or more workers stand idle with nothing to crew: claims may reach further, and the army clears for them at once. */
   spareHands = false;
   /** A vein or stone worth claiming (or clearing) was found this think. */
@@ -378,9 +380,15 @@ export class Economy {
     const want = this.nextBuilding();
     if (want) {
       const c = this.bdef(want).cost;
-      if (p.canAfford(c) && p.gold - this.reserve.gold >= c.gold) go(want, this.spotFor(want, hall));
-      // the first production building is worth waiting for; anything later doesn't stop the soldiers
-      else if (!this.producers().length) this.reserve.gold += c.gold;
+      if (p.canAfford(c) && p.gold - this.reserve.gold >= c.gold) {
+        if (go(want, this.spotFor(want, hall))) this.waiting = null;
+      }
+      // the first production building is worth waiting for; a later one once the list has waited two minutes (the
+      // soldiers spend every coin first, and a dear one, the Empire's Monastery, stalled the whole list)
+      else if (!this.producers().length || this.g.time - (this.waiting ??= this.g.time) > 120) {
+        this.reserve.gold += c.gold;
+        this.reserve.oil += c.oil;
+      }
       return;
     }
     // nothing on the list: gold piling up anyway becomes another barracks, then towers' upgrades

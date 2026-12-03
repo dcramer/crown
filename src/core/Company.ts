@@ -123,7 +123,7 @@ export const USE = {
   petard: defineUsage({ id: 'petards.lit', about: 'petards a Petardier lit', people: 'coin', min: 1, after: 20 }),
   spotted: defineUsage({ id: 'stakes.spotted', about: 'stake-minutes paid as an observation post (a Spyglass Balloon over it)', people: 'coin', min: 2, after: 20 }),
   tallied: defineUsage({ id: 'tally.reinforced', about: 'men bought back beside a Tallyman', people: 'coin', min: 1, after: 20 }),
-  // (drakes are Counting House tier and come late: judged in long games, as colossus.laid is)
+  // (drakes are Counting House tier and come late: judged in long games)
   strafed: defineUsage({ id: 'drakes.strafed', about: 'infantry a Hired Drake suppressed', people: 'coin', min: 0.1, after: 20 }),
   // (only with the Lairbreaker Contract, about half the matchups: three a call-in)
   brood: defineUsage({ id: 'brood.hired', about: 'trolls and wargs come with the Lairbreaker Contract', people: 'coin', min: 0.5, after: 20 }),
