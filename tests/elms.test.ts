@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { scenario, tc, toTile, TILE } from './scenario';
 import { Game } from '../src/core/Game';
 import { ELMS } from '../src/core/Elms';
-import { SHADEMELD } from '../src/core/Wild';
+import { GLAIVE, SHADEMELD } from '../src/core/Wild';
 import { N } from '../src/world/GameMap';
 
 const NIGHT = Game.DAY.day + Game.DAY.dusk + 5;
@@ -141,4 +141,27 @@ test('Starfell: after the sky darkens, stars fall on every foe near the Priestes
   pr.damage(ELMS.starfell.breaks + 10, near);
   s.step(0.2);
   assert.equal(s.game.elms.falling(pr), false, 'broken');
+});
+
+test("a Hauntress's glaive leaps from its target to the foes beside it, weaker each leap", () => {
+  const s = elms();
+  const h = s.home(0);
+  const x = h.x + 40,
+    z = h.z;
+  const hau = s.spawn('cavalry', 0, x, z);
+  const a = s.spawn('melee', 1, x + 1.5, z);
+  const b = s.spawn('melee', 1, x + 1.5 + 1.5 * TILE, z);
+  const c = s.spawn('melee', 1, x + 1.5 + 3 * TILE, z);
+  const far = s.spawn('melee', 1, x + 1.5 + 9 * TILE, z);
+  for (const v of [a, b, c, far]) v.hp = v.maxHp = 1000;
+  s.order(0, [hau], { type: 'attack', target: a });
+  s.until(() => a.hp < 1000, 5, 'the first blow');
+  s.step(0.05);
+  const dA = 1000 - a.hp,
+    dB = 1000 - b.hp,
+    dC = 1000 - c.hp;
+  assert.ok(dB > 0, 'it leaps to the next foe');
+  assert.ok(dC > 0, `and on again (${GLAIVE.leaps} leaps)`);
+  assert.ok(dB < dA && dC < dB, `weaker each leap: ${dA}, ${dB}, ${dC}`);
+  assert.equal(far.hp, 1000, 'out of reach');
 });
