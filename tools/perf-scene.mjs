@@ -7,8 +7,8 @@
  * render call) plus the GPU's time for the render where the driver exposes a timer.
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
- *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--factions crown,horn] [--night] [--uncapped] [--swiftshader]
- *     [--startup] [--json] [--min-fps n] [--max-draws n]
+ *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--uncapped] [--swiftshader]
+ *     [--startup] [--json] [--min-fps n] [--max-draws n] [--fa crown,horn]
  *
  * Without --url it serves dist/ (run `npm run build` first). Give two urls (a production build of each side:
  * `npx vite preview --port …`) for an A/B: runs alternate between them, so whatever else loads the machine falls
@@ -35,7 +35,8 @@ const runs = Number(flag('--runs', 1));
 const secs = Number(flag('--secs', 12));
 const units = Number(flag('--units', 600));
 const map = flag('--map', 'vale');
-const [fa, fb] = flag('--factions', 'crown,horn').split(',');
+// --fa a,b: the two peoples fighting (a people's art on the hot path is measured in its own fight)
+const [fa, fb] = flag('--fa', 'crown,horn').split(',');
 const [vw, vh] = flag('--size', '1920x1080').split('x').map(Number);
 const scale = Number(flag('--scale', 0));
 const uncapped = args.includes('--uncapped');

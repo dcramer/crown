@@ -14,6 +14,7 @@ import { flyerFrames } from './flyers';
 import { siegeFrames } from './siege';
 import { teamed, toTeamHue } from './mw';
 import { DOLLS, SIEGE } from './mwUnits';
+import { empireDoll } from './empireUnits';
 
 const S = 32;
 const cache = new Map<string, Pix[] | null>();
@@ -49,13 +50,14 @@ function bust(src: Pix): Pix {
 }
 
 /** 32×32 bust frames for a unit in its owner's colours, or null where it has neither a doll nor full-size art. */
-export function unitBust(f: Faction, key: UnitKey, team: number): Pix[] | null {
-  const id = `${f}:${key}:${team}`;
+export function unitBust(f: Faction, key: UnitKey, team: number, look = 0): Pix[] | null {
+  const id = `${f}:${key}:${team}:${look}`;
   if (cache.has(id)) return cache.get(id)!;
-  const spec = DOLLS[f]?.[key];
+  // the Empire's in the kit of its look (render/Looks.ts unitLook); its Trebuchet has no head-on bust, so the portrait cuts its sprite
+  const spec = (f === 'crown' ? empireDoll(key, look) : null) ?? DOLLS[f]?.[key];
   let out: Pix[] | null = null;
   const side = team >= 2 && team < NEUTRAL;
-  const engine = key === 'siege' ? SIEGE[f] : undefined;
+  const engine = key === 'siege' && f !== 'crown' ? SIEGE[f] : undefined;
   if (spec) {
     const paint = (p: Pix) => (side ? toTeamHue(teamed(p, 0), team) : teamed(p, team));
     out = [0, 1].map((i) => paint(bust(figure(spec, 'down', 'walk', i))));

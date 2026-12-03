@@ -782,99 +782,98 @@ function mangoose(view: View, act: Act, i: number): Pix {
   const p = new Pix(W, W);
   const foot = W - 3;
   const bob = act === 'walk' && i % 2 === 1 ? -1 : 0;
-  const hipY = foot - 12 + bob;
+  // (a short-legged body under a long bolt rail read as a table on legs: it stands tall now, a runner)
+  const hipY = foot - 15 + bob;
   const fired = act === 'attack' && i === 1;
   if (view === 'side') {
-    const cx = 15;
-    const stride = act === 'walk' ? [3, 0, -3, 0][i % 4] : 0;
-    // a leg: thigh forward-down to the knee, shin back-down to the hock, the long foot forward to the toe
+    const cx = 14;
+    const stride = act === 'walk' ? [4, 0, -4, 0][i % 4] : 0;
+    // a bird's leg: thigh forward-down to the knee, the long shin back-down to the hock, the foot forward to the toe
     const leg = (l: Pix, s: number, dark: boolean) => {
-      const hx = cx - 1,
-        kx = hx + 3 + s * 0.4,
-        ky = hipY + 5,
+      const hx = cx,
+        kx = hx + 4 + s * 0.4,
+        ky = hipY + 6,
         ax = hx - 2 + s * 0.7,
         ay = foot - 3 + (s < 0 && !dark ? -1 : 0),
-        tx = ax + 4 + s * 0.3;
+        tx = ax + 5 + s * 0.3;
       const B = dark ? BRONZE.slice(0, 3) : BRONZE;
-      rod(l, hx, hipY, kx, ky, 2.6, dark ? VERD.slice(0, 3) : VERD);
+      rod(l, hx, hipY, kx, ky, 3, dark ? VERD.slice(0, 3) : VERD);
       rod(l, kx, ky, ax, ay, 2.2, dark ? LIME.slice(0, 4) : LIME);
-      rod(l, ax, ay, tx, foot, 1.8, B);
-      joint(l, kx, ky, 1.4, B);
+      rod(l, ax, ay, tx, foot, 1.6, B);
+      l.set(Math.round(ax) - 1, foot, B[1]);
+      joint(l, kx, ky, 1.6, B);
       joint(l, ax, ay, 1, B);
     };
     layer(p, (l) => leg(l, -stride, true));
-    // the body: a wedge of stone, the slot at its nose, a team plate on its flank
+    // the body: a narrow stone hull rising to a slotted head-block at the front, a short tail-block behind
     layer(p, (l) => {
-      const by = hipY - 5;
-      rod(l, cx - 7, by + 2, cx - 10, by + 4, 2, BRONZE);
-      block(l, cx - 7, by, 14, 6, 2);
-      block(l, cx + 5, by + 1, 5, 4, 1);
-      l.rect(cx + 6, by + 1, 4, 1, LIME[5]);
-      slot(l, cx + 7, by + 2, 3, 1);
-      plate(l, cx - 4, by + 2, 6, 3);
-      band(l, cx - 7, by + 5, 14, 3);
+      const by = hipY - 6;
+      block(l, cx - 7, by + 1, 4, 4, 1);
+      block(l, cx - 4, by, 10, 8, 2);
+      block(l, cx + 5, by - 3, 6, 6, 2);
+      l.rect(cx + 6, by - 3, 4, 1, LIME[5]);
+      l.rect(cx + 6, by - 2, 5, 1, LIME[4]);
+      slot(l, cx + 7, by - 1, 4, 2);
+      plate(l, cx - 3, by + 3, 6, 4);
+      band(l, cx - 4, by + 7, 10, 3);
     });
-    // the bolt-thrower on its back: a bronze rail, the bow's limbs across it, the crank wheel at the breech
+    // the bolt-thrower on its back: a verdigris stock, the bow's limbs upright at its muzzle, the crank at the breech
     layer(p, (l) => {
-      const by = hipY - 8 + (fired ? 1 : 0);
-      rod(l, cx - 6, by + 2, cx + 9, by + 1, 2, BRONZE);
-      l.rect(cx + 4, by - 2, 1, 6, VERD[3]);
-      l.set(cx + 5, by - 2, VERD[2]);
-      l.set(cx + 5, by + 4, VERD[2]);
-      l.line(cx + 5, by + 1, cx + 5 + (fired ? 0 : -3), by + 1, BRONZE[4]);
-      l.ellipse(cx - 5, by + 1, 2.2, 2.2, BRONZE[2]);
-      l.set(cx - 5 + [1, 0, -1, 0][i % 4], by + 1 + [0, 1, 0, -1][i % 4], BRONZE[4]);
-      if (fired) l.set(cx + 10, by + 1, LEY[4]);
+      const by = hipY - 10 + (fired ? 1 : 0);
+      rod(l, cx - 5, by + 1, cx + 8, by, 2, VERD);
+      l.rect(cx + 6, by - 3, 1, 7, BRONZE[3]);
+      l.set(cx + 7, by - 3, BRONZE[2]);
+      l.set(cx + 7, by + 3, BRONZE[2]);
+      l.line(cx + 6, by - 2, cx + 6 + (fired ? 2 : -2), by, BRONZE[4]);
+      l.line(cx + 6, by + 2, cx + 6 + (fired ? 2 : -2), by, BRONZE[4]);
+      l.ellipse(cx - 4, by + 1, 2.2, 2.2, BRONZE[2]);
+      l.set(cx - 4 + [1, 0, -1, 0][i % 4], by + 1 + [0, 1, 0, -1][i % 4], BRONZE[4]);
+      if (fired) l.set(cx + 10, by, LEY[4]);
     });
     layer(p, (l) => leg(l, stride, false));
     return p;
   }
-  // head-on and from behind: a narrow body high between two splayed legs, the bow's limbs wide across its back
+  // head-on and from behind: a narrow upright hull high between two long legs, the slotted head-block on top, the
+  // bow's limbs across it
   const cx = 16;
-  const by = hipY - 5;
-  layer(p, (l) => {
-    const yb = by - 2 + (fired ? 1 : 0);
-    for (const s of [-1, 1]) {
-      l.line(cx + s * 9, yb + 2, cx + s, yb, VERD[3]);
-      l.line(cx + s * 9, yb + 3, cx + s, yb + 1, VERD[2]);
-    }
-    l.line(cx - 9, yb + 3, cx + 9, yb + 3, BRONZE[1]);
-    rod(l, cx, yb - 1, cx, yb + 3, 2, BRONZE);
-  });
+  const by = hipY - 8;
   const lift = act === 'walk' ? STEP[i % 4] : 0;
   layer(p, (l) => {
     for (const s of [-1, 1]) {
       const up = (s < 0 ? lift > 0 : lift < 0) ? 1 : 0;
       const hx = cx + s * 3,
-        kx = cx + s * 6,
-        ky = hipY + 4 - up,
-        ax = cx + s * 5;
-      rod(l, hx, hipY, kx, ky, 2.6, VERD);
+        kx = cx + s * 5,
+        ky = hipY + 6 - up,
+        ax = cx + s * 4;
+      rod(l, hx, hipY, kx, ky, 3, VERD);
       rod(l, kx, ky, ax, foot - 2 - up, 2.4, LIME);
       l.rect(ax - 2, foot - up, 4, 1, BRONZE[2]);
-      joint(l, kx, ky, 1.4);
+      joint(l, kx, ky, 1.6);
     }
   });
   layer(p, (l) => {
-    block(l, cx - 5, by, 10, 7, 2);
-    if (view === 'down') {
-      block(l, cx - 3, by + 2, 6, 4, 1);
-      l.rect(cx - 3, by + 2, 6, 1, LIME[5]);
-      slot(l, cx - 2, by + 3, 4, 2);
-      plate(l, cx - 2, by + 6, 4, 2);
-    } else {
-      l.ellipse(cx - 0.5, by + 3, 2.2, 2.2, BRONZE[2]);
-      l.set(cx - 1 + (i % 2), by + 2 + ((i >> 1) % 2), BRONZE[4]);
-      plate(l, cx - 2, by + 5, 4, 2);
+    block(l, cx - 4, by + 3, 8, 9, 2);
+    band(l, cx - 4, by + 10, 8, 3);
+    if (view === 'down') plate(l, cx - 2, by + 6, 4, 3);
+    else {
+      l.ellipse(cx - 0.5, by + 6, 2.2, 2.2, BRONZE[2]);
+      l.set(cx - 1 + (i % 2), by + 5 + ((i >> 1) % 2), BRONZE[4]);
     }
-    band(l, cx - 5, by + 6, 10, 3);
+  });
+  layer(p, (l) => {
+    const yb = by + 2 + (fired ? 1 : 0);
+    for (const s of [-1, 1]) {
+      l.line(cx + s * 7, yb + 2, cx + s * 2, yb, BRONZE[3]);
+      l.line(cx + s * 7, yb + 3, cx + s * 2, yb + 1, BRONZE[2]);
+    }
+    if (view === 'down') l.line(cx - 7, yb + 3, cx + 7, yb + 3, BRONZE[1]);
+    block(l, cx - 3, by - 2, 6, 5, 1);
+    l.rect(cx - 2, by - 2, 4, 1, LIME[5]);
+    if (view === 'down') slot(l, cx - 2, by, 4, 2);
+    else l.rect(cx - 2, by, 4, 1, BRONZE[3]);
   });
   return p;
 }
-
-// ---------------------------------------------------------------------------
-// The Fire Beadle: the walking bomb. A low bronze beetle on six thin legs with a stone cistern on its back built to
-// fail, its seams already glowing; on the strike the glow rises.
 
 function beadle(view: View, act: Act, i: number): Pix {
   const W = 24;
@@ -1060,4 +1059,12 @@ const DRAW: Partial<Record<string, { W: number; draw: (v: View, a: Act, i: numbe
 export function councilFrames(k: string): MWFrames | null {
   const d = DRAW[k];
   return d ? sheetOf(d.W, d.draw, { air: d.air }) : null;
+}
+
+/**
+ * One pose of a Council unit, uninked by the bake (its cell is W×W, feet at W-2): the works show the wrought they
+ * raise (hero/well.ts), so a gantry's walker is the Mangoose that walks out of it.
+ */
+export function councilPose(k: string, view: View, act: 'walk' | 'attack' = 'walk', i = 0): Pix | null {
+  return DRAW[k]?.draw(view, act, i) ?? null;
 }

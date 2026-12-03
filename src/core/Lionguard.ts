@@ -18,10 +18,10 @@ const USE = {
   bell: defineUsage({ id: 'bell.rung', about: 'times the Town Sentry rang its Villeins inside', people: 'crown', min: 0.25, after: 20 }),
   hymn: defineUsage({ id: 'hymn.turned', about: 'foes a Monk sang over to their side', people: 'crown', min: 0.1, after: 30 }),
   longbow: defineUsage({ id: 'longbows.trained', about: 'Longbowmen trained at a Castle', people: 'crown', min: 1, after: 25 }),
-  isolde: defineUsage({ id: 'isolde.raised', about: 'times Dame Isolde was trained at the Town Sentry', people: 'crown', min: 0.5, after: 20 }),
+  isolde: defineUsage({ id: 'isolde.raised', about: 'times Dame Isolde was trained at the Town Sentry', people: 'crown', min: 0.5, after: 20, unit: 'lionknight' }),
   castle: defineUsage({ id: 'ages.castle', about: 'Empires that reached the Castle Age', people: 'crown', min: 0.5, after: 20 }),
   imperious: defineUsage({ id: 'ages.imperious', about: 'Empires that reached the Imperious Age', people: 'crown', min: 0.1, after: 30 }),
-  ashlar: defineUsage({ id: 'ashlar.rewoken', about: 'times Ashlar was re-woken at the Wellhouse after she fell', people: 'well', min: 0.05, after: 30 }),
+  ashlar: defineUsage({ id: 'ashlar.rewoken', about: 'times Ashlar was re-woken at the Wellhouse after she fell', people: 'well', min: 0.5, after: 11, scenario: 'commander', unit: 'councillor' }),
 };
 
 /** A Longbowman stepped out of a Castle. */

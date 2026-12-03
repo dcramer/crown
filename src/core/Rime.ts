@@ -17,7 +17,7 @@ import { dhypot } from './dmath';
 import { announce } from './announce';
 import { count, defineUsage } from './usage';
 
-const HAND_CALLED = defineUsage({ id: 'hand.called', about: "times the Overmaw's Hand was called down", people: 'rime', min: 0.1, after: 30 });
+const HAND_CALLED = defineUsage({ id: 'hand.called', about: "times the Overmaw's Hand was called down", people: 'rime', min: 0.1, after: 12, scenario: 'hivemaw', unit: 'hand' });
 const SLAPPED = defineUsage({ id: 'slaps.given', about: 'units the Speaker slapped to hurry them', people: 'rime', min: 1, after: 20 });
 
 /** The numbers, in one place for the balance passes. */

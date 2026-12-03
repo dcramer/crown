@@ -61,7 +61,7 @@ peopleCells.well = (base) =>
   );
 
 // the Company of Zeroes count Manpower and Munitions, and the Renown their call-ins cost (docs/factions/free-companies.md)
-const RENOWN_ICON = `<svg viewBox="0 0 32 32"><path d="M16 3l4 9 9 1-7 6 2 10-8-5-8 5 2-10-7-6 9-1z" fill="#e8b45a" stroke="#5a3a0a" stroke-width="1.5"/></svg>`;
+const RENOWN_ICON = `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#c49a38" stroke="#3a2808" stroke-width="2"/><circle cx="16" cy="16" r="10" fill="none" stroke="#9a7020" stroke-width="1.5"/><path d="M9 21l7-7 7 7" fill="none" stroke="#3a2808" stroke-width="5" stroke-linejoin="miter"/><path d="M9 21l7-7 7 7" fill="none" stroke="#e0c060" stroke-width="2.5" stroke-linejoin="miter"/><path d="M8 11a9 9 0 0 1 7-4" fill="none" stroke="#f0dc90" stroke-width="1.5"/></svg>`;
 peopleCells.coin = (base) => [
   ...base.map((c) =>
     c.id === 'gold' ? { ...c, title: 'Manpower: gold from stakes that link home, the HQ toll, tribute and bounty (per second)' } : c.id === 'oil' ? { ...c, title: 'Munitions: aether from staked ley stones (per second)' } : c,

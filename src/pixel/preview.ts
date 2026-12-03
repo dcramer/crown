@@ -11,6 +11,7 @@ import { GROUND, gradeStamp } from './terrainPalette';
 import { Pix as PixC } from './Pix';
 import type { Pix } from './Pix';
 import { styleFrames } from './frames/sheet';
+import { empireSheet } from './empireSheet';
 
 const ALL_UNITS: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'critter', 'wagon', 'pedlar', 'troll', 'warg'];
 const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'goldmine', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'thicket', 'pumphouse', 'watchfire', 'mendinghouse'];
@@ -32,6 +33,8 @@ export function pixelPreview(container: HTMLElement) {
   const bare = !q.has('u') && !q.has('b');
   const units = list(bare ? 'all' : q.get('u'), ALL_UNITS);
   const blds = list(bare ? 'all' : q.get('b'), ALL_BUILDINGS);
+  // &v= a look within a key (an uprooted ancient's building)
+  const variant = q.get('v') ?? '';
   const row = (label: string) => {
     const r = document.createElement('div');
     r.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;align-items:flex-end';
@@ -57,6 +60,11 @@ export function pixelPreview(container: HTMLElement) {
     styleFrames(row);
     return;
   }
+  if (q.has('ages')) {
+    // the Empire of Ages in every Age's look (empireSheet.ts)
+    empireSheet(row, q);
+    return;
+  }
   if (q.has('proportions')) {
     proportions(container, row);
     return;
@@ -67,7 +75,7 @@ export function pixelPreview(container: HTMLElement) {
     for (const f of factions) {
       const team = f === 'crown' ? 0 : 1;
       for (const k of units.length ? units : ALL_UNITS) {
-        const e = unitFrames(f, k, team);
+        const e = unitFrames(f, k, team, variant);
         const sets = e.spec.frames ?? [];
         const head = row(`${f} ${k}`);
         head.style.fontWeight = 'bold';
@@ -98,7 +106,7 @@ export function pixelPreview(container: HTMLElement) {
   for (const f of factions) {
     const team = f === 'crown' ? 0 : 1;
     for (const k of units) {
-      const e = unitFrames(f, k, team);
+      const e = unitFrames(f, k, team, variant);
       const r = row(`${f} ${k}`);
       if (q.has('anim')) for (const p of e.frames[q.has('dir') ? Number(q.get('dir')) : 2]) r.appendChild(p.toCanvas(team, scale));
       else for (let dir = 0; dir < 8; dir += q.has('all8') ? 1 : 2) r.appendChild(e.frames[dir][0].toCanvas(team, scale));
@@ -169,6 +177,16 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('rime', 'hand', 0),
     unit('rime', 'air'),
     unit('rime', 'scout'),
+    // the Night Elms
+    unit('wild', 'worker', 0),
+    unit('wild', 'ranged', 0),
+    unit('wild', 'melee', 0),
+    unit('wild', 'bear'),
+    unit('wild', 'cavalry'),
+    unit('wild', 'warden', 0),
+    unit('wild', 'priestess'),
+    unit('wild', 'siege'),
+    unit('wild', 'ancient'),
     6,
     ...treeStamps().map((t) => stamp(t.pix, t.ay, t.ax)),
     wood(),
@@ -185,6 +203,10 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     bld('rime', 'barracks'),
     bld('rime', 'hall'),
     bld('rime', 'tower'),
+    bld('wild', 'farm'),
+    bld('wild', 'barracks'),
+    bld('wild', 'hall'),
+    bld('wild', 'tower'),
   ];
   const ground = 120;
   let W = 8;
