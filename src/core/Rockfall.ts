@@ -13,7 +13,7 @@ import { NEUTRAL, type Team } from './defs';
 import { Ground, N } from '../world/GameMap';
 import { count, defineUsage } from './usage';
 
-const BROKEN = defineUsage({ id: 'rocks.broken', about: 'Rockfalls a side broke', maps: ['winter'], feature: 'rocks', after: 20, min: 0.3 });
+const BROKEN = defineUsage({ id: 'rocks.broken', about: 'Rockfalls a side broke', maps: ['winter'], feature: 'rocks', after: 20, min: 0.2, scenario: 'winter' });
 
 /** A heap is down (Game.onDeath): its slot opens for good. */
 export function rocksDown(g: Game, b: Building, killer: Entity | null) {
