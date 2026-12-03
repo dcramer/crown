@@ -564,6 +564,9 @@ the armies; `--base` also shoots the local base after a four-minute AI start. Be
 | 1 | Every open field on every map is typed over with the same four dark "tuft" glyphs (and "=" pebbles, dark heather specks on snow and ash) | `props.ts` `groundDetailStamps`, `PixelTerrain.props` | Fixed, round 1 |
 | 2 | Sward fields (bare earth, dry and lush swards, a bog's rim, a yard's edge) end in 2px hashed or dithered speckle: a grey smear round every base and bog | `PixelTerrain.repaint` | Fixed, round 1 |
 | 3 | Building shadows' penumbra a two-pixel checker that reads as mesh on flat ground | `lighting.ts` `castShadow` | Fixed, round 1 |
+| 4 | The Council's wrought show their side only in a few chest-plate pixels; the Mangoose's plate is 6×4 on a thin runner | `councilUnits.ts` | Fixed, round 2 |
+| 5 | The title's live battle fights with only three of the six peoples (a stale "the newer three borrow art" note) | `ui/titleBattle.ts` | Fixed, round 2 |
+| 6 | Firelight by day steps in eighths with an ordered dither: a hard warm checker round every burning roof on snow and sand | `Renderer.ts` | Fixed, round 2 |
 
 ### Round 1: the ground
 
@@ -582,3 +585,13 @@ the armies; `--base` also shoots the local base after a four-minute AI start. Be
 ![Vale before/after](art/production/director/r1-terrain/vale-crown-coin-3x-2.png)
 ![Cinderwaste before/after](art/production/director/r1-terrain/full/waste-coin-rime-3x-2.png)
 ![Drowned March base before/after](art/production/director/r1-terrain/full/march-horn-wild-base.png)
+
+### Round 2: the Council's side, the title, firelight
+
+- **The Council's wrought** wear pauldrons enamelled in the side's colour (every walking wrought, from the bot builder),
+  and the Mangoose's thighs are cased in it, with enamel panels down its hull's flanks head-on and from behind.
+- **The title** fights with any two of the six peoples.
+- **Firelight by day** steps in sixteenths.
+
+![Council before/after](art/production/director/r2-council/winter-well-horn-3x-2.png)
+![Mangoose after](art/production/director/r2-council/mangoose-after-5x.png)

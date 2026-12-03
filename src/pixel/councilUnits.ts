@@ -119,7 +119,9 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
   const pauldron = (l: Pix, sh: XY, dark: boolean) => {
     const w = side ? pa - 1 : pa;
     const x = side ? sh[0] - Math.floor(w / 2) : sh[0] < cx ? sh[0] - pa + 2 : sh[0] - 1;
-    block(l, x, sh[1] - 2, w, w, 2, dark ? LIME.slice(0, 4) : (s.mat ?? LIME));
+    // enamelled in the side's colour: the chest plate alone was a few pixels, and in a crowd or side on the
+    // Council's wrought were the one people whose side could not be told at a glance
+    block(l, x, sh[1] - 2, w, w, 2, dark ? TEAM.slice(0, 4) : TEAM);
     band(l, x, sh[1] + 1, w, 3);
   };
 
@@ -798,7 +800,8 @@ function mangoose(view: View, act: Act, i: number): Pix {
         ax = hx + 1 + s,
         ay = foot - 1;
       const B = far ? BRONZE.slice(0, 3) : BRONZE;
-      rod(l, hx, hipY, kx, ky, 4.4, far ? LIME.slice(0, 3) : LIME, far ? -0.1 : 0.05);
+      // (thighs cased in the side's enamel: a 6×4 plate on a runner this thin was its only team colour)
+      rod(l, hx, hipY, kx, ky, 4.4, far ? TEAM.slice(0, 3) : TEAM, far ? -0.1 : 0.05);
       rod(l, kx, ky, ax, ay, 2.6, far ? VERD.slice(0, 3) : VERD);
       l.rect(Math.round(ax) - 2, foot, 6, 1, B[1]);
       l.rect(Math.round(ax) - 1, foot - 1, 4, 1, B[2]);
@@ -849,7 +852,7 @@ function mangoose(view: View, act: Act, i: number): Pix {
         kx = cx + s * 7,
         ky = hipY + 5 - up,
         ax = cx + s * 6;
-      rod(l, hx, hipY, kx, ky, 4.2, LIME);
+      rod(l, hx, hipY, kx, ky, 4.2, TEAM);
       rod(l, kx, ky, ax, foot - 2 - up, 2.6, VERD);
       l.rect(ax - 2, foot - up, 5, 1, BRONZE[2]);
       l.set(ax - 2, foot - 1 - up, BRONZE[3]);
@@ -859,6 +862,10 @@ function mangoose(view: View, act: Act, i: number): Pix {
   layer(p, (l) => {
     block(l, cx - 6, by + 3, 12, 9, 2);
     band(l, cx - 6, by + 10, 12, 3);
+    // enamel panels down the hull's flanks, so the side reads head-on and from behind as it does in profile
+    l.rect(cx - 6, by + 5, 2, 4, TEAM[3]);
+    l.set(cx - 6, by + 5, TEAM[4]);
+    l.rect(cx + 4, by + 5, 2, 4, TEAM[2]);
     if (view === 'down') plate(l, cx - 2, by + 6, 4, 3);
     else {
       joint(l, cx - 0.5, by + 6, 2.4);
