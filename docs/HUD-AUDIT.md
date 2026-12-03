@@ -2,9 +2,9 @@
 
 A pass over the battle HUD against StarCraft II's behaviour (not its look), on 3 Dec 2026. Crown's own look stays: the dark board, gold trim and pixel art. [`UI-AUDIT.md`](UI-AUDIT.md) is the earlier pass over every screen; this one is the console a player reads and works in a fight.
 
-**How it was looked at.** Skirmishes as the Empire, the Rimeswarm, the Company and the Gnash at 1920×1080 and 1366×768, each staged mid-game: an army of three kinds with some hurt, a big selection, a caster, the seat with a queue, an attack on the base. `tools/audit/hud-states.mjs <url> <w> <h> <out> [peoples]` takes these captures. Before and after are in [`docs/art/production/hud/`](art/production/hud/).
+**How it was looked at.** Skirmishes as the Empire, the Rimeswarm, the Company and the Gnash at 1920×1080 and 1366×768 (and 2560×1440 in round 2), each staged mid-game: an army of three kinds with some hurt, a big selection, a caster, the seat with a queue, an attack on the base. `tools/audit/hud-states.mjs <url> <w> <h> <out> [peoples]` takes these captures. Before and after are in [`docs/art/production/hud/`](art/production/hud/).
 
-**Proof.** The verify-crown journeys `selection-grid` and `alerts` are new; `hud-feedback` and the rest still pass (`.claude/skills/verify-crown/features/hud.md`).
+**Proof.** The verify-crown journeys `selection-grid`, `alerts`, and in round 2 `production-tab`, `building-queues` and `field-bars`, are new; `hud-feedback` and the rest still pass (`.claude/skills/verify-crown/features/hud.md`).
 
 ## What already existed
 
@@ -48,20 +48,20 @@ Much of the SC2 checklist was in place before this pass:
 | 18 | One Empire notice still said "serfs" (`notices.ts`); the Empire's workers are Villeins (`NAMES.md`). | Low | "villeins". | Fixed |
 | 19 | "Night Elms" wrapped onto two lines on the end screen. | Low | The end table's heads and the graph legend don't wrap. | Fixed |
 | 19b | **A Maw's queue was cut off** at the panel's foot: the larvae line, "Needs supply" and its bar left no room for the 64 px order in hand. The same for the Monastery's Relics and a Wardstone. | Medium | With a line over the queue, every order is drawn small and the lines sit closer. | Fixed |
-| 20 | The Monk's Hymn of Turning (`convert`) has no glyph: its button falls back to the Move boot. | Low | Icon art: for the art sessions. | Open |
-| 21 | No production tab (SC2's): the empty-selection panel shows three jobs and "+N more". | Medium | Past three jobs the panel turns to tiles, up to fourteen: each job's icon over its progress, its queue count, a click to select the building. A tab that also lists research and the army is still to do. | Partly fixed |
-| 22 | The cast cursor is the attack cursor; an invalid placement keeps the build cursor (the ghost goes red). | Low | — | Open |
-| 23 | The minimap is WC2's black until explored (UI-AUDIT L12, kept on purpose), so a new base is a speck on a 256-tile map. | Low | — | Won't fix |
-| 24 | Several barracks selected show their chips, not each one's queue to cancel from (SC2 lists them). | Low | — | Open |
-| 25 | Health bars over the field don't show the Ward Generator's shield or a unit's aether. | Low | — | Open |
+| 20 | The Monk's Hymn of Turning (`convert`) had no glyph: its button fell back to the Move boot. So did the Lion Knight's Breaching Charge and the Prophet's Blood Drum. | Low | A halo over an open hymnal; a banded powder keg with its fuse lit; a war drum with a blood-red head (`src/ui/icons.ts`). | Fixed (round 2) |
+| 21 | No production tab (SC2's): the empty-selection panel showed three jobs and "+N more", and nothing once anything was selected. | Medium | A tab under the top bar (`src/ui/prodTab.ts`), up whatever is selected: Making, Research and the Army by kind. A click on a job selects its building, a right-click cancels that building's last order, and a click on a kind selects them all. The head folds it, and it stays folded (a setting). It steps below a docked tip. The idle panel's own list is gone (one owner). | Fixed (round 2) |
+| 22 | The cast cursor was the attack cursor; an invalid placement kept the build cursor (only the ghost went red). | Low | A spell's sigil while choosing a target. SC2's "not here" over a site that won't take the building, or a target order off the map. | Fixed (round 2) |
+| 23 | The minimap was black until explored (UI-AUDIT L12, kept then), so a new base was a speck on a black 256-tile square and the captures read as broken. | Medium | SC2's: the map is known before the battle, so unexplored ground shows faintly under the fog (alpha 215 of 255); explored but unseen is a step lighter. Checked on the real GPU with half the map explored: terrain, units, fog, the attack ring and the log all draw (`*-09-minimap.png`). Reverses L12: one number in `drawMinimap` to undo. | Fixed (round 2) |
+| 24 | Several barracks selected showed their chips, not each one's queue to cancel from (SC2 lists them). | Low | Two to eight of our buildings with work: a row each, the building then its whole queue. A click on an order cancels it, and a click on the building selects it alone. | Fixed (round 2) |
+| 25 | Health bars over the field didn't show a Ward's shield or every caster's aether consistently. | Low | A pale line over the bar as long as the Ward is worth against the unit's health; the aether in a strip under it for our casters (`src/ui/fieldBars.ts`). | Fixed (round 2) |
+| 26 | **A crowd's selection was a wall of neon green**: past 24 selected (or at 1×) each unit got a bright double bar (`#38f048`) over its head, a LineSegments each, which read as health bars and broke the muted palette. | High | SC2's: a selected unit in a crowd is marked by its thin health bar alone, in a muted green-amber-red ramp, and the boxes are gone (fewer draws too). Bars show for the selected, the wounded and the pointer by default; the setting offers Selected & hurt, Hurt, Always, Never (the old 'selected' moves to the default). Bars are 3 px, 2 in a crowd. | Fixed (round 2) |
+| 27 | The onboarding tip docks under the top bar's right end, where the production tab sits. | Medium | The tab steps down below a docked tip while it's up. | Fixed (round 2) |
 
 ## Still missing, ranked
 
-1. **A full production tab** (#21): the tiles show what each building makes now; SC2's tab also shows the army by kind and every upgrade under way, and stays up with a selection.
-2. **Each building's queue in a multi-building selection** (#24), to cancel from any one.
-3. **A distinct cast cursor and an invalid-placement cursor** (#22).
-4. **Shields and aether on the field's bars** (#25).
-5. **The Hymn of Turning's glyph** (#20).
+1. **A keybind for the production tab**: its head folds it, but there's no key.
+2. **Selection brackets in team green** (`src/pixel/art.ts`, the art sessions' file) are still the saturated `#38f048` on buildings and small selections. They need to read on grass, so this is the art director's call.
+3. **The Construction Yurt's description** still clamps at three lines at every size; the whole of it is on hover.
 
 ## Measured
 

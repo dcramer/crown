@@ -37,8 +37,6 @@ export interface Art {
   building(key: BuildingKey, faction: Faction, team: Side, links?: number): BuildingModel;
   /** A selection mark, hidden until its entity is selected. */
   ring(kind: RingKind): THREE.LineSegments;
-  /** Give a unit's mark the current shape (corner brackets, or compact bars in a crowd). */
-  shapeRing(ring: THREE.LineSegments): void;
   /** Leave a dead unit's sprite lying on the field; `done` runs when it fades. */
   corpse(model: Model, done: (() => void) | null): void;
   /** Where a part of a model stands in the world (a chimney). */

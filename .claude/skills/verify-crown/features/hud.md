@@ -14,6 +14,10 @@ The battle's chrome: the top bar (clock, a cell per resource, Menu), the minimap
 - `selection-grid`: several selected, one chip per unit (SC2's wireframes), each kind's chips together, biggest kind first. The kind the card follows (Tab moves it on) is lit and named in the head line with the key. A click takes that one; Shift drops it; Ctrl keeps only its kind; Ctrl+Shift drops its kind. A chip is tinted amber when hurt and red when low. A selected building's chip shows what it is making. Over twelve, a chip per kind.
 - `card-sweep`: a command still waiting (a reload, a spell's aether still gathering) wears a dark sweep (`.cmd.cooling`, `--cd` the share left). A spell's tooltip shows its aether cost, red while the caster is short.
 - `alerts`: an attack and finished work (a building, an upgrade, a research) go in the alert log over the minimap (`.alert-log`, newest first, six kept for two minutes). Finished work rings gold on the minimap; attacks keep their red brackets. Space looks at the newest, again for the one before; a click on one looks at it. The idle card's Last alert button does the same.
+- `production-tab`: SC2's tab under the top bar (`.prod-tab`, `src/ui/prodTab.ts`), up whatever is selected: Making, Research and Army rows of tiles. A click on a job selects its building, a right-click cancels that building's last order, and a click on an army kind selects them all. The head (`.pt-head`) or F4 folds it to its head; it stays folded (`settings.prodTab`). It steps below a docked tip. Hidden while spectating and on the compact console. Nothing selected, the info panel no longer lists jobs: the tab owns them.
+- `building-queues`: two to eight of our buildings with work selected: a row each (`.q-row`), the building (`.q-b`, a click selects it alone) then its whole queue (`.q-it`, a click cancels that order).
+- `field-bars`: the bars over the field (`src/ui/fieldBars.ts`, on the HUD's 2D overlay, no draw per unit). Health in a muted ramp, a Ward's shield as a pale line over it, our casters' aether under it. The setting: Selected & hurt (default), Hurt, Always, Never. In a crowd (over 24 selected) or at 1×, a selected unit's thin bar is its mark: `g.view.looks.compact`, and units draw no bracket box.
+- `cursors`: a spell's sigil while choosing its target (`canvas.cur-cast`); "not here" (`canvas.cur-no`) over a site that won't take the building or a target order off the map.
 - `resource-panel`: hovering a resource cell shows its title and its lines (`.res-tip`): gold and aether a minute and the workers in their works, supply room or the remedy.
 - `observer-card`: watching on a desktop, the card is a button per side (number keys 1–8) and Next side (N); the watched side is lit.
 
@@ -30,6 +34,9 @@ Preconditions: a server launched by this run, and `doctor` OK.
 - Run `node $V drive "$RUN" hud-feedback`. Steps: `tooltip over Train` (the tooltip's text and how many cost parts it shows, one red), `queued at the supply cap` (the cell pulses, the queue's label), `purse emptied (scaffolding)` (`poor` is true), `can't afford, twice` (one gold notice with `n: "×2"`), `notices held under the menu` (8 s with F10 open, the notice still there), and `group tab clicked` (the hall selected again).
 - Run `node $V drive "$RUN" selection-grid`: a mixed squad is staged by the seat (scaffolding), box-selected by a real drag, then Tab, Ctrl-, Shift- and Ctrl+Shift-clicks on chips, a plain click, and a drained caster (scaffolding) whose spell sweeps.
 - Run `node $V drive "$RUN" alerts`: the gold cell's hover panel, a staged attack (scaffolding: foes spawned and steps run), Space, a staged finished farm (scaffolding), Space again, and a click on the farm's alert.
+- Run `node $V drive "$RUN" production-tab`: three workers queued at the seat (scaffolding), a worker selected (the tab stays), a click and a right-click on the job, the head folds and opens it, F4 twice.
+- Run `node $V drive "$RUN" building-queues`: two barracks with two orders each (scaffolding), a click cancels one order, a click on a building selects it alone.
+- Run `node $V drive "$RUN" field-bars`: thirty selected (scaffolding): no bracket boxes, the overlay inked; the setting's four choices; the cast cursor and "not here" over the seat in build mode.
 - Interface size is driven by `settings-panel` (features/settings-and-end.md).
 
 ## Gotchas
@@ -37,6 +44,7 @@ Preconditions: a server launched by this run, and `doctor` OK.
 - A new battle starts at 4/4 supply with four workers, so one more worker is supply-blocked at once: the journey relies on it. If the starting supply changes, stage a full supply first.
 - Emptying the purse is scaffolding through `window.game`, logged as a step.
 - The tray is rebuilt on the HUD's slow tick (every 0.12 s): wait a few frames after a key before reading it.
+- The docked tip (Tips.ts) sits where the production tab docks; the tab moves below it on the next slow tick, so wait a beat after a tip shows or goes before reading the tab's place.
 - A fight still going keeps moving its attack alert to the front of the log: read the log's order before asserting which alert Space looks at.
 - The camera looks a little south of a spot (`lookAt(x, z + 6)`, and the rig settles further): compare a jump loosely.
 - The dev server's file watcher can run out of inotify watches on this box (`ENOSPC` in `vite.log`); then it serves stale modules. Stop and relaunch after editing.

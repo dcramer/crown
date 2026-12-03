@@ -956,7 +956,12 @@ export class Input {
     this.reach.frame();
     const units = this.ownUnits();
     let cur = 'cur-default';
-    if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'barrage' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';
+    const k = this.mode?.kind;
+    // a site that won't take the building, or a target order off the map, says no before the click (SC2's)
+    if (k === 'build') cur = this.placeOk ? 'cur-build' : 'cur-no';
+    else if (k && !this.hasGround && !this.hovered) cur = 'cur-no';
+    else if (k === 'cast') cur = 'cur-cast';
+    else if (k) cur = k === 'attack' || k === 'ground' || k === 'barrage' ? 'cur-attack' : 'cur-target';
     else if (this.hovered && !this.game.allied(this.hovered.team, this.local) && this.hovered.team !== NEUTRAL && units.length) cur = 'cur-attack';
     else if (units.some((u) => u.isWorker) && this.hovered instanceof Building && (this.hovered.key === 'goldmine' || this.hovered.key === 'leystone')) cur = 'cur-harvest';
     else if (this.hovered) cur = 'cur-select';
