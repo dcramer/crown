@@ -415,7 +415,8 @@ function spriteMesh(sheet: Sheet) {
  * A building's team paint (texel alpha 254, sheetFrom) is tagged in the frame as a unit's is (pixel/unitBatch.ts:
  * frame alpha ≈12/255), so the screen grade keeps its colour: untagged, an emerald banner went to sward through the
  * foliage pull and every seat's went grey at night. Colour blends by the material's opacity as a constant (the
- * placement ghost is drawn at 0.7), so the fragment's alpha is free to carry the tag; the rest writes 1, as land.
+ * placement ghost is drawn at 0.7), so the fragment's alpha is free to carry the tag; the rest writes 0.875, which the
+ * grade reads as a building (lifted out of the night a step, as the living are), not as land.
  */
 function tagPaint(mesh: THREE.Mesh, mat: THREE.MeshBasicMaterial) {
   mat.blending = THREE.CustomBlending;
@@ -430,7 +431,7 @@ function tagPaint(mesh: THREE.Mesh, mat: THREE.MeshBasicMaterial) {
   mat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <dithering_fragment>',
-      '#include <dithering_fragment>\n  gl_FragColor.a = sampledDiffuseColor.a > 0.5 && sampledDiffuseColor.a < 0.999 ? 0.047 : 1.0;',
+      '#include <dithering_fragment>\n  gl_FragColor.a = sampledDiffuseColor.a > 0.5 && sampledDiffuseColor.a < 0.999 ? 0.047 : 0.875;',
     );
   };
   mat.customProgramCacheKey = () => 'tagPaint';
