@@ -791,6 +791,126 @@ Every sprite failed before, because black seat 7 sat within ΔE 10 of every peop
 - The stature table is unchanged.
 - Perf for the 600-unit night fight, main's build against this one, interleaved, two pairs of runs: 60.0 fps on both; main-thread work 4.4 and 4.7 ms against 5.7 and 4.6 ms, which is load noise (render call 0.61–0.88 ms on both); 43 draws against 44–47.
 
+### Round 7: roles, motion, effects and six terrain spots, measured
+
+A fresh-eyes review scored the game against WC2 (3 = as good as WC2):
+- terrain 4 and lighting 4;
+- unit readability 3, buildings 3, cohesion 3;
+- animation 2, effects 2.
+
+It named the cases: the Empire's Militia, Archer and Monk as "the same small blue figure", a Trebuchet with no arm at rest, the Night Elms' grove of identical trees, six identical Gnash Power Drums, a boar rider broken from some facings, attacks that barely moved, invisible casts, the Company's gunsmoke as dither static, and a white-glove Hand.
+
+**Groundwork** (1d4c5ac, 91f4824, 311912b, 7b331b0):
+- **Units breathe.** A one-frame idle becomes four (`pixel/idle.ts`): the pose held, then the head and shoulders settled a pixel onto the waist. Each model starts at its own breath. Engines, wagons and camps stay still, and a people's own longer idle keeps its own frames.
+- **Working buildings move.** A building can draw work frames (`Hero.work` or the Empire spec's `work`, `mwBuildings.ts motionOf`), cycled at 6 fps while it trains or researches, or always.
+- **The role check.** `src/pixel/artcheck.ts` measures the frames as drawn, and `tools/audit/rolecheck.mjs` reports and draws its sheets:
+  - **Unit pairs:** idle frames laid at their feet, facing by facing.
+    - `sil`: 1 − the IoU of the two silhouettes.
+    - `read`: also counts overlapping pixels more than CIELAB ΔE 25 apart.
+  - **Building pairs:** stood on their footprints, compared by `sil` and `read`, plus `shape` with size taken out. A big Ancient and a small one are the same tree; silhouette alone missed that.
+  - **Motion of each action:**
+    - distinct poses;
+    - reach from rest;
+    - how far a death's first frame is from rest, shifts of up to 2 px forgiven.
+  - **Flyers:** never drawn idle, so their idle isn't judged.
+- **The bar** (`artcheck.ts BAR`, tuned by eye on the worst cases):
+  - **Unit pairs:** sil ≥ 0.30 and read ≥ 0.45.
+  - **Attacks:** ≥ 3 poses and reach ≥ 0.20.
+  - **Deaths:** the first frame ≥ 0.15 from rest, with ≥ 2 poses.
+  - **Idles:** reach ≥ 0.03.
+  - **Building pairs:** sil ≥ 0.25, read ≥ 0.45, shape ≥ 0.15.
+- **It's a test.** `tests/art.test.ts` runs every people's units and buildings in about 7 s. A pair passed by eye under the bar is named with its reason in `PASSED_BY_EYE`; only one is, the Empire's Mining Camp ~ Town Hall.
+
+```bash
+node tools/audit/rolecheck.mjs --url http://localhost:5281 [--f crown] [--md out.md] [--sheet roles.png] [--anim anim.png]
+```
+
+**Before and after**, 342 unit pairs, 466 building pairs, 67 units:
+
+| People | Flags before | After | Record |
+| --- | --- | --- | --- |
+| Crown | 26 | 0 (1 passed by eye) | [r7/crown](art/production/director/r7/crown/README.md) |
+| Gnash | 14 | 0 | [r7/horn](art/production/director/r7/horn/README.md) |
+| Night Elms | 10 | 0 | [r7/wild](art/production/director/r7/wild/README.md) |
+| Council | 12 | 0 | [r7/well](art/production/director/r7/well/README.md) |
+| Rimeswarm | 23 | 0 | [r7/rime](art/production/director/r7/rime/README.md) |
+| Company | 14 | 0 | [r7/coin](art/production/director/r7/coin/README.md) |
+| **All** | **99** | **0** | |
+
+Teamcheck held at 156 sprites and 0 flagged throughout. Nothing was tuned to the measure: each fix was judged on the sheets at 1× and 3×, and in a battle.
+
+**What changed, by people:**
+- **Empire** (05e18e9, c2a72fb):
+  - Militia, Archer and Monk read by outline:
+    - the Militia has a chest-wide round shield and a knobbed club;
+    - the Archer has a feathered cap and a short bow;
+    - the Monk's habit falls in a bell.
+  - Blows read from behind: the weapon is heaved over the shoulder.
+  - The Trebuchet's arm rides slanted over the cart, with the sling hanging, and its idle swings the sling.
+  - Every 3×3 building has its own outline, and the Town Sentry's bell rings while it works.
+- **Gnash** (75bd6ec, e0d20e1):
+  - Attacks wind up, strike and recover.
+  - The boar shows from every facing.
+  - The mill, aviary, workshop, stables and chapel are each their own shape.
+  - Power Drums come in four rigs, each also mirrored, chosen per plot and view only. Every rig is always beaten.
+- **Night Elms** (750b868, 3fd192f):
+  - Every grove building is its own tree: a Moonwell is not an Ancient.
+  - Riders and casters attack with their bodies, and deaths topple.
+  - The foot folk breathe and their cloaks' hems stir.
+- **Council** (ea507a5, 0984859, 21f4e8b):
+  - The wrought hum at rest in four states and strike in four poses.
+  - They fall at once.
+  - The works move while they work.
+- **Rimeswarm** (6c4c98b, d7e967b):
+  - Every building has its own shape and living work frames.
+  - Deaths break at once, and attacks reach in every facing.
+  - Armour and ice glaze lie in flat bands that follow the form. The kit's `tone()` had Bayer-dithered the wide ramps into a checker.
+- **Company** (e7a8327, deaca9a):
+  - Each weapon has its own attack: aim, kick and ram; thrust; weigh; chop.
+  - The guns idle and blow up.
+  - Every man has his own idle, and every camp building has its work frames.
+
+**Effects** (4c19a87, [r7/effects](art/production/director/r7/effects/README.md)):
+- **All 37 spells read.** Each has a cast, an impact and a ground ring in its people's own shape and colour: the Empire's sun ring, the Gnash's toothed Bitterium ring, the Elms' moon points, the Council's ley octagon, the Rimeswarm's lobed crust, the Company's ledger ring. Before, most had a sound and nothing on screen.
+- **Blows** are each people's own 4-frame impact, 13–15 px at the peak, spraying what they land on (`stuffOf`): blood from flesh, sparks off plate, ichor from chitin, splinters, chips.
+- **Gunsmoke** is soft pixel puffs in three values that thin by whole clumps. There is no dither anywhere.
+- **The Overmaw's Hand** is graphite hide with violet shadows.
+- **Cost:** one instanced batch per kind, two draw calls at most.
+
+**Terrain** (07777fd, 7fa460d, c221a8b, [r7/terrain](art/production/director/r7/terrain/README.md)):
+- **The Waste and March middles** have zoned ground and landmarks every screen or two at 1×. This is view only, and mapcheck is unchanged.
+- **The Winterfold mere** reads as ice at night. The cause was `repaintSoon`, which still shifted by the old 8-tile chunks.
+- **The Vale bridge** is a built span with kerbs, posts and landings, and it reads by night too.
+- **The opening meadow** has deeper greens, less mint and finer clumps.
+- **Night ground** keeps its texture under a moonlit map of its own; units' grade is unchanged.
+- **Rime creep** is a calm living membrane that sits behind the swarm, not on top of it.
+
+**Firelight on bright ground** (b7e22f2). Daytime firelight was added in full whatever lay under it, so on snow and pale sand a burning man blew out to an orange-white disc. It now eases with the ground's luma, down to 30% on the brightest. Grass and night are unchanged.
+
+**Fight sequences.** `director.mjs --seq 8` adds frames 0.2 s apart after its shots:
+- the Vale by day, Empire against Gnash: a shot's arc, a blow's spray, a rider's charge;
+- the Vale at night, Company against Rimeswarm: a musket's puff and flash, the swarm's ichor.
+
+![The melee every 0.2 s, by day](art/production/director/r7/g-melee-seq.png)
+![The melee every 0.2 s, at night](art/production/director/r7/h-melee-night-seq.png)
+
+**Gates:**
+- `npm test` (229 with the art test), determinism (the ban and `tools/determinism.mjs`), the sim boundary, smoke and teamcheck (0) all pass on every push.
+- **Perf, the 600-unit fight**, main's build against this one:
+  - the groundwork: 59.1–59.9 fps against 58.6–58.8, with 38–47 draws on both;
+  - the firelight change, at night: 59.1 against 58.6 fps, GPU 0.86 against 0.88 ms, 43 against 50 draws;
+  - the firelight change, by day: 58.3 against 58.6 fps, GPU 0.89 against 0.84 ms.
+  - The differences are load noise; the box carried 34–45 load from other sessions.
+
+**Still open:**
+- The Elms' seat tiers still use the classic elm.
+- Orange light pools under burning buildings on night snow.
+- Several Gnash buildings have no work motion: the Yurt, the Pens.
+- The Council's, Rimeswarm's and Company's deaths borrow other peoples' death effects.
+- The Hand's fingers separate less at 1×.
+- The creep doesn't pulse; that needs a time uniform.
+- The March centre at 3× is still mostly sward.
+
 ### The final sheet
 
 Six real fights at 3× with the HUD hidden: the Vale by day and by night, the Winterfold, the Cinderwaste, a team map,
@@ -813,3 +933,9 @@ sheet is each shot's middle quarter, where the fight is).
 
 ![Round 6, 3x](art/production/director/final/round6-3x.png)
 ![Round 6, 1x](art/production/director/final/round6-1x.png)
+
+The round-7 sheet: the same six scenes with the roles, motion, effects and terrain of round 7. The Winterfold was
+recaptured after the firelight fix.
+
+![Round 7, 3x](art/production/director/final/round7-3x.png)
+![Round 7, 1x](art/production/director/final/round7-1x.png)
