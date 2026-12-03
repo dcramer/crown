@@ -1,0 +1,219 @@
+/**
+ * Every entity's look: its model and selection mark, made the first frame it is drawn and dropped once the sim
+ * lets it go. Each frame poses them from the sim's plain state (where it stands, whether it is inside, its
+ * stage, its hurt, its dying) and lets off the smoke, fire and motes that go with it. The sim never sees any
+ * of it; a headless game has none.
+ */
+import * as THREE from 'three';
+import type { Game } from '../core/Game';
+import type { Entity } from '../entities/Entity';
+import { Unit } from '../entities/Unit';
+import { Building } from '../entities/Building';
+import { NEUTRAL } from '../core/defs';
+import { Vec3 } from '../core/vec';
+import { rand } from '../core/util';
+import { powered } from '../core/Well';
+import { veinLook } from '../core/Veins';
+import { TILE } from '../world/GameMap';
+import type { Stage } from '../pixel/mwBuildings';
+import type { Effects } from '../fx/Effects';
+import type { UnitSprites } from '../pixel/unitBatch';
+import type { Art, BuildingModel, Model } from '../entities/model';
+import { PPU } from './Renderer';
+
+export interface Look {
+  readonly e: Entity;
+  model: Model;
+  readonly ring: THREE.LineSegments;
+  /** What the model was made for: a building rebuilds its look when it upgrades or its walls join. */
+  key: string;
+  links: number;
+  /** The last hit it flashed for. */
+  hitAt: number;
+  /** A building's drawn stage and soot (as last seen), its smoke's clock, and where it burns. */
+  stage: Stage;
+  soot: number;
+  emitT: number;
+  firePts: Vec3[] | null;
+}
+
+const at = new Vec3();
+/** On a whole art pixel, so nothing shimmers as it moves. */
+const snap = (v: number) => Math.round(v * PPU) / PPU;
+const place = (o: THREE.Object3D, p: Vec3) => o.position.set(snap(p.x), snap(p.y), snap(p.z));
+
+export class Looks {
+  private all = new Map<Entity, Look>();
+
+  constructor(
+    private g: Game,
+    private scene: THREE.Scene,
+    private sprites: UnitSprites,
+    private art: Art,
+    private fx: Effects,
+  ) {}
+
+  of(e: Entity): Look | undefined {
+    return this.all.get(e);
+  }
+
+  /** Pose every look for this drawn frame (`dt` the view's: zero while paused). */
+  frame(dt: number) {
+    const g = this.g;
+    for (const e of g.entities) {
+      if (e.removed) continue;
+      const l = this.all.get(e) ?? this.make(e);
+      if (e instanceof Unit) this.unit(l, e, dt);
+      else this.building(l, e as Building, dt);
+      const sel = e.selected && !e.dead;
+      l.ring.visible = sel;
+      l.model.setSelected?.(sel);
+      if (sel && e instanceof Unit) this.art.shapeRing(l.ring);
+      if (e.lastHitTime !== l.hitAt) {
+        l.hitAt = e.lastHitTime;
+        l.model.flash?.();
+      }
+    }
+    for (const [e, l] of this.all) if (e.removed) this.drop(l);
+  }
+
+  private make(e: Entity): Look {
+    const g = this.g;
+    let model: Model;
+    if (e instanceof Unit) {
+      // a Herald looks like one of their own workers to the side it walks among
+      const disguised = e.key === 'herald' && e.team !== NEUTRAL && !g.opts.spectate && !g.allied(e.team, g.localTeam);
+      model = disguised ? this.art.unit('worker', g.players[g.localTeam].faction, g.localTeam) : this.art.unit(e.key, e.faction, e.team);
+    } else model = this.art.building((e as Building).key, e.faction, e.team, this.linksOf(e as Building));
+    const t = e.team;
+    const ring = this.art.ring(t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy');
+    const l: Look = { e, model, ring, key: '', links: 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
+    this.scene.add(ring);
+    if (e instanceof Unit) {
+      // selection box hugging the sprite
+      ring.scale.set(Math.max(1.4, e.def.radius * 2.2 + 0.2), Math.max(1.6, e.height + 0.3), 1);
+      this.show(l);
+    } else this.dress(l, e as Building, model as BuildingModel);
+    this.all.set(e, l);
+    return l;
+  }
+
+  private show(l: Look) {
+    this.scene.add(l.model.root);
+    if (l.model.sprite) this.sprites.add(l.model.sprite);
+  }
+
+  private drop(l: Look) {
+    const e = l.e;
+    // the sim let the fallen go; the drawn body lingers on the field, then leaves its bones
+    if (e instanceof Unit && e.dead && e.anim.dead > 0) {
+      const bones = e.def.domain === 'land' && e.key !== 'siege';
+      const where = e.pos.clone();
+      this.art.corpse(l.model, bones ? () => this.fx.bones(where) : null);
+    }
+    this.scene.remove(l.model.root, l.ring);
+    this.all.delete(e);
+  }
+
+  private unit(l: Look, u: Unit, dt: number) {
+    const g = this.g,
+      m = l.model;
+    place(m.root, u.pos);
+    m.root.visible = !u.hidden && (u.team === g.viewTeam || g.isVisible(u));
+    if (u.dead) {
+      m.animate(dt, u.anim);
+      return;
+    }
+    if (u.hidden) return;
+    l.ring.position.set(u.pos.x, u.pos.y - 0.15, u.pos.z + 0.01);
+    m.animate(dt, u.anim);
+    // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
+    // edge, grey-green on grey-green; a light fade keeps the cue and the figure)
+    // (not a flyer: drawn high over open ground, its veil read as a see-through glitch in battle reviews)
+    m.sprite!.opacity = u.concealed && u.def.domain !== 'air' && u.team === g.localTeam && !g.opts.spectate ? 0.8 : 1;
+    if (!m.root.visible) return;
+    if (u.rootedUntil > g.time && Math.random() < dt * 6) this.fx.magicMote(u.pos, 'wild');
+    if ((u.frozenUntil > g.time ? 8 : u.chillUntil > g.time ? u.chill : 0) * dt > Math.random()) this.fx.magicMote(u.pos, 'rime');
+    if (u.bloodrageUntil > g.time && Math.random() < dt * 8) this.fx.rageMote(u.aimPoint(at));
+  }
+
+  private linksOf(b: Building) {
+    return b.key === 'wall' || b.key === 'farm' ? b.links : 0;
+  }
+
+  /** A building's fresh model: placed, its mark fitted round it, its fire points found on the sprite. */
+  private dress(l: Look, b: Building, m: BuildingModel) {
+    l.key = b.key;
+    l.links = this.linksOf(b);
+    place(m.root, b.pos);
+    m.root.rotation.y = b.facing;
+    m.setStage(l.stage);
+    if (l.soot < 1) m.setTint(l.soot);
+    // selection box round the whole drawn building: an upright frame on the south edge, as tall as the
+    // sprite quad (which stands on that edge and already spans footprint + roof)
+    const spriteH = Math.abs(m.body.scale.y);
+    l.ring.scale.set(b.size * TILE, spriteH + 0.2, 1);
+    l.ring.position.set(b.cx, 0, b.cz + (b.size * TILE) / 2);
+    // fire points on the drawn sprite: on the south face (z only shifts screen height in this projection, so
+    // a point behind the centre floated above the roof), across the footprint, between 15% and 80% of its height
+    l.firePts ??= Array.from({ length: 6 }, (_, i) => new Vec3((i / 5 - 0.5) * 0.7 * b.size * TILE + rand(-0.2, 0.2), spriteH * rand(0.15, 0.8), (b.size * TILE) / 2));
+    this.show(l);
+  }
+
+  private building(l: Look, b: Building, dt: number) {
+    const g = this.g;
+    let m = l.model as BuildingModel;
+    if (b.key !== l.key || this.linksOf(b) !== l.links) {
+      const vis = m.root.visible;
+      this.scene.remove(m.root);
+      l.model = m = this.art.building(b.key, b.faction, b.team, this.linksOf(b));
+      m.root.visible = vis;
+      this.dress(l, b, m);
+    }
+    m.root.visible = b.team === g.viewTeam || g.fog.isExplored(b.cx, b.cz);
+    if (b.dead) {
+      // the sprite crumbles: flicker out during the blasts
+      if (b.dying < 0.9) m.body.visible = Math.floor(b.dying * 12) % 3 !== 0 && b.dying > 0.35;
+      return;
+    }
+    const vis = g.isVisible(b);
+    // a vein's look follows what is left in it and a Moonwell's pool dims as its store empties, as last seen
+    const p = b.progress;
+    const st: Stage = !b.built ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage;
+    if (st !== l.stage) m.setStage((l.stage = st));
+    m.animate(dt, b.anim);
+    if (!b.built || !vis) return;
+    // broken timbers and stones pile up as the building takes damage
+    const hpf = b.hp / b.maxHp;
+    const soot = b.neutral || b.key === 'wall' ? 1 : hpf < 0.25 ? 0.78 : hpf < 0.55 ? 0.9 : 1;
+    if (soot !== l.soot) {
+      l.soot = soot;
+      m.setTint(soot);
+      if (soot < 0.8) this.fx.scorch(new Vec3(b.cx + (Math.random() - 0.5) * b.size, b.baseY, b.cz + (Math.random() - 0.5) * b.size), b.size * TILE * 1.1);
+    }
+    // a Wellwrought building off the grid lets off no smoke
+    l.emitT -= dt;
+    if (l.emitT <= 0) {
+      l.emitT = 0.15;
+      if (b.faction !== 'well' || powered(b))
+        for (const e of m.emitters) {
+          this.art.worldPos(e.obj, at);
+          if (e.kind === 'smoke') this.fx.chimney(at);
+          else if (e.kind === 'fire') this.fx.flame(at, 0.5);
+          else if (e.kind === 'magic') this.fx.magicMote(at, b.faction);
+          else this.fx.steam(at);
+        }
+    }
+    if (hpf < 0.5 && !b.neutral) {
+      const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
+      // (as often as a sim step at 60 a second did, whatever the frame rate)
+      for (let i = 0; i < n; i++) if (Math.random() < 0.8 * dt * 60) this.fx.burn(at.copy(l.firePts![i]).add(b.pos), (hpf < 0.25 ? 1.4 : 1.0) * Math.min(1.4, 0.7 + b.size * 0.15));
+    }
+  }
+
+  private builtStage(b: Building): Stage {
+    if (b.key === 'goldmine' || b.key === 'mineworks') return veinLook(b.gold);
+    if (b.key === 'farm' && b.faction === 'wild') return this.g.elms.wellLook(b);
+    return 'built';
+  }
+}

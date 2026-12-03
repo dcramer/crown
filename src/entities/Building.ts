@@ -2,9 +2,7 @@ import { Vec3 } from '../core/vec';
 import { buildingDef, unitDef, RESEARCH, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity, newAnim } from './Entity';
-import type { Stage } from '../pixel/mwBuildings';
 import { N, TILE } from '../world/GameMap';
-import type { BuildingModel } from './model';
 import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { sentryHaste } from '../core/Lionguard';
@@ -15,7 +13,6 @@ import { ashlarReady, drawShot, powered } from '../core/Well';
 import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
 import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
-import { veinLook } from '../core/Veins';
 import { buildingHeight } from '../core/stature';
 
 export interface QueueItem {
@@ -53,17 +50,13 @@ export class Building extends Entity {
   shieldHit = -1e9;
   rally: Vec3 | null = null;
   gold = 0;
-  /** View only: the stage drawn for what is left in a vein (updateVeinLook). */
-  private shownVein: Stage = 'built';
   inside = 0;
   facing = 0;
   /** Free Companies: packing up into a camp wagon since this time (Companies.ts); production pauses. */
   packAt = -1;
-  private anim = newAnim();
-  private firePts: Vec3[] = [];
-  private damageStage = 0;
-  private emitT = 0;
-  private dying = 0;
+  readonly anim = newAnim();
+  /** Seconds left of its fall once destroyed (render/Looks.ts flickers it out). */
+  dying = 0;
   private boomT = 0;
   private cooldown = 0;
   private target: Entity | null = null;
@@ -77,7 +70,7 @@ export class Building extends Entity {
 
   constructor(game: Game, key: BuildingKey, team: Side, faction: Faction, tx: number, tz: number, built: boolean) {
     const def = buildingDef(faction, key);
-    super(game, team, faction, game.art.building(key, faction, team));
+    super(game, team, faction);
     this.key = key;
     this.def = def;
     this.tx = tx;
@@ -92,17 +85,9 @@ export class Building extends Entity {
     this.built = built;
     this.progress = built ? 1 : 0;
     if (key === 'farm' || key === 'wall') this.facing = key === 'farm' ? Math.floor(Math.random() * 4) * (Math.PI / 2) : 0;
-    this.placeModel();
-    // fire points on the drawn sprite: on the south face (z only shifts screen height in this
-    // projection, so a point behind the centre floated above the roof), across the footprint,
-    // between 15% and 80% of the sprite's height
-    const spriteH = Math.abs(this.model.root.children[0]?.scale.y ?? this.size * TILE);
-    for (let i = 0; i < 6; i++)
-      this.firePts.push(new Vec3((i / 5 - 0.5) * 0.7 * this.size * TILE + rand(-0.2, 0.2), spriteH * rand(0.15, 0.8), (this.size * TILE) / 2));
     // a bridge's marker stands on the deck it guards and must not block it
     // (an aether pool lies on open ground and blocks nothing)
     if (key !== 'bridge') this.setOccupancy(1);
-    this.applyProgress();
     // hashed plot variant, mixed before the modulo (unmixed, the low bits of tx and tz decided it, and
     // farms laid out on a regular grid round a hall came out the same plot)
     if (key === 'farm') {
@@ -110,10 +95,6 @@ export class Building extends Entity {
       h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
       this.setLinks(1 + ((h ^ (h >>> 13)) >>> 0) % 12);
     }
-    // selection box around the whole drawn building: an upright frame on the south edge, as
-    // tall as the sprite quad (which stands on that edge and already spans footprint + roof)
-    const body = this.model.root.children[0];
-    this.ring.scale.set(this.size * TILE, (body ? Math.abs(body.scale.y) : this.size * TILE) + 0.2, 1);
   }
 
   get name() {
@@ -147,12 +128,6 @@ export class Building extends Entity {
         n++;
       }
     return s / n;
-  }
-
-  private placeModel() {
-    this.model.root.position.copy(this.pos);
-    this.model.root.rotation.y = this.facing;
-    this.ring.position.set(this.cx, 0, this.cz + (this.size * TILE) / 2);
   }
 
   setOccupancy(delta: 1 | -1) {
@@ -228,15 +203,6 @@ export class Building extends Entity {
     return out.set(this.cx + (r() - 0.5) * 0.6 * S, this.baseY + this.height * (0.2 + r() * 0.25), this.cz + (r() - 0.5) * 0.6 * S);
   }
 
-  private get sprite() {
-    return this.model as BuildingModel;
-  }
-
-  private applyProgress() {
-    const p = this.progress;
-    this.sprite.setStage(this.built ? 'built' : p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built');
-  }
-
   /** Called by the builder each frame. */
   construct(dt: number) {
     if (this.built || this.dead) return;
@@ -246,7 +212,6 @@ export class Building extends Entity {
     this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.9 * d);
     // a rising Colossus is only scaffold: a quarter of what walks out of it
     if (this.key === 'colossus') this.hp = Math.min(this.hp, this.maxHp * COLOSSUS.scaffold);
-    this.applyProgress();
     if (Math.random() < dt * 6 && this.game.isVisible(this)) {
       tmp.set(this.cx + rand(-0.5, 0.5) * this.size * TILE, this.baseY + rand(0.2, 1.5), this.cz + rand(-0.5, 0.5) * this.size * TILE);
       if (this.faction === 'wild') {
@@ -262,7 +227,6 @@ export class Building extends Entity {
   finish() {
     this.built = true;
     this.progress = 1;
-    this.applyProgress();
     this.game.onBuildingComplete(this);
     // the Colossus's scaffold falls away and it walks
     if (this.key === 'colossus') colossusRise(this);
@@ -378,28 +342,13 @@ export class Building extends Entity {
   links = 0;
 
   setLinks(links: number) {
-    if (links === this.links || this.dead) return;
-    this.links = links;
-    const vis = this.model.root.visible;
-    this.game.scene.remove(this.model.root);
-    this.model = this.game.art.building(this.key, this.faction, this.team, links);
-    this.game.scene.add(this.model.root);
-    this.model.root.visible = vis;
-    this.model.root.traverse((o) => (o.userData.entity = this));
-    this.placeModel();
-    this.applyProgress();
+    if (!this.dead) this.links = links;
   }
 
   private upgradeTo(key: BuildingKey) {
     const frac = this.hp / this.maxHp;
-    this.game.scene.remove(this.model.root);
     this.key = key;
     this.def = buildingDef(this.faction, key);
-    this.model = this.game.art.building(key, this.faction, this.team);
-    this.sprite.setStage('built');
-    this.game.scene.add(this.model.root);
-    this.model.root.traverse((o) => (o.userData.entity = this));
-    this.placeModel();
     this.maxHp = this.def.hp;
     this.hp = Math.max(this.hp, this.maxHp * frac);
     this.game.onUpgraded(this);
@@ -426,7 +375,6 @@ export class Building extends Entity {
         }
         this.construct(dt * this.grow);
       }
-      if (!this.game.opts.headless) this.model.animate(dt, this.anim);
       return;
     }
     // and once grown they mend themselves when left alone
@@ -438,60 +386,6 @@ export class Building extends Entity {
     if (this.packAt < 0 && live) this.updateQueue(dt * g.gnash.rate(this));
     if (this.def.weapon && live && !g.gnash.silent(this)) this.updateTower(dt);
     if (this.key === 'wardstone') wardstoneTick(this, dt);
-    const vis = g.isVisible(this);
-    if (vis) {
-      this.emitT -= dt;
-      if (this.emitT <= 0) {
-        this.emitT = 0.15;
-        for (const e of live ? this.model.emitters : []) {
-          g.art.worldPos(e.obj, tmp);
-          if (e.kind === 'smoke') g.fx.chimney(tmp);
-          else if (e.kind === 'fire') g.fx.flame(tmp, 0.5);
-          else if (e.kind === 'magic') g.fx.magicMote(tmp, this.faction);
-          else g.fx.steam(tmp);
-        }
-      }
-      const hpf = this.hp / this.maxHp;
-      this.updateDamageLook(hpf);
-      if (this.key === 'goldmine' || this.key === 'mineworks') this.updateVeinLook();
-      // a Moonwell's pool dims as its store empties (view only: reads the store, changes nothing)
-      else if (this.key === 'farm' && this.faction === 'wild') this.showStage(g.elms.wellLook(this));
-      if (hpf < 0.5 && !this.neutral) {
-        const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
-        for (let i = 0; i < n; i++) {
-          if (Math.random() < 0.8) {
-            tmp.copy(this.firePts[i]).add(this.pos);
-            g.fx.burn(tmp, (hpf < 0.25 ? 1.4 : 1.0) * Math.min(1.4, 0.7 + this.size * 0.15));
-          }
-        }
-      }
-    }
-    if (!this.game.opts.headless) this.model.animate(dt, this.anim);
-  }
-
-  /**
-   * A vein's look follows what is left in it, as last seen (view only: reads gold, changes nothing the sim sees):
-   * thin from the moment its owner is told it runs thin, spent when empty (Veins.ts `veinLook`). A works keeps
-   * its site and frame stages until it is built.
-   */
-  private updateVeinLook() {
-    if (this.key === 'mineworks' && !this.built) return;
-    this.showStage(veinLook(this.gold));
-  }
-
-  private showStage(st: Stage) {
-    if (st === this.shownVein) return;
-    this.shownVein = st;
-    this.sprite.setStage(st);
-  }
-
-  /** Broken timbers and stones pile up as the building takes damage. */
-  private updateDamageLook(hpf: number) {
-    const stage = this.neutral || this.key === 'wall' ? 0 : hpf < 0.25 ? 2 : hpf < 0.55 ? 1 : 0;
-    if (stage === this.damageStage) return;
-    this.damageStage = stage;
-    this.sprite.setTint(stage === 2 ? 0.78 : stage === 1 ? 0.9 : 1);
-    if (stage === 2) this.game.fx.scorch(new Vec3(this.cx + (Math.random() - 0.5) * this.size, this.baseY, this.cz + (Math.random() - 0.5) * this.size), this.size * TILE * (stage === 2 ? 1.1 : 0.8));
   }
 
   private updateTower(dt: number) {
@@ -560,8 +454,6 @@ export class Building extends Entity {
       tmp.set(this.cx + rand(-0.45, 0.45) * this.size * TILE, this.baseY + rand(0.3, this.height * 0.6), this.cz + rand(-0.45, 0.45) * this.size * TILE);
       g.fx.collapse(tmp, 0.8 + this.size * 0.3);
     }
-    // the sprite crumbles: flicker out during the blasts
-    if (this.dying < 0.9) this.model.body.visible = Math.floor(this.dying * 12) % 3 !== 0 && this.dying > 0.35;
     if (this.dying <= 0) {
       if (this.key !== 'goldmine') g.fx.rubble(new Vec3(this.cx, this.baseY, this.cz), this.size * TILE);
       g.sound.play('collapse', this.pos);

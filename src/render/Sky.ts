@@ -121,7 +121,7 @@ export class Sky {
         // firelight, flickering from one paint to the next (presentation only)
         if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 200 + Math.random() * 55, 1);
         if (light >= 1) continue;
-        const lights = b.built ? (b.model.root.userData.lights as BuildingLight[] | undefined) : undefined;
+        const lights = b.built ? (this.g.view?.look(b)?.model.root.userData.lights as BuildingLight[] | undefined) : undefined;
         // neutral ruins and lairs stay dark unless something in them glows
         if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.4, b.size * 1.3 + 3, b.built ? 70 : 40);
         if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90);
@@ -132,7 +132,7 @@ export class Sky {
     if (light < 1)
       for (const p of this.g.players)
         // (only units this player can see: a torch in the fog would give its bearer away)
-        for (const u of p.units) if (!u.dead && u.model.root.visible) pool(u.pos.x / T, u.pos.z / T, 3.4, 120, 0, true);
+        for (const u of p.units) if (!u.dead && this.g.view?.shown(u)) pool(u.pos.x / T, u.pos.z / T, 3.4, 120, 0, true);
     // passing lights from effects: the fire channel, so they show by day too, fading as they go
     const f = this.flashes;
     for (let i = 0; i < FLASHES; i++) {

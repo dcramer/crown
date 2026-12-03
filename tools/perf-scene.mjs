@@ -163,7 +163,7 @@ async function measure(base) {
           iv.push(now - last);
           last = now;
           if (iv.length % 30 === 0) draws.push(g.renderer.renderer.info.render.calls);
-          if (iv.length % 30 === 0) unitsOnScreen.push(g.entities.filter((e) => e.kind === 'unit' && !e.dead && e.model.root.visible && Math.abs(e.pos.x - g.camera.cx) < g.camera.viewW / 2 && Math.abs(e.pos.z - g.camera.cz) < g.camera.viewH / 2).length);
+          if (iv.length % 30 === 0) unitsOnScreen.push(g.entities.filter((e) => e.kind === 'unit' && !e.dead && g.view.shown(e) && Math.abs(e.pos.x - g.camera.cx) < g.camera.viewW / 2 && Math.abs(e.pos.z - g.camera.cz) < g.camera.viewH / 2).length);
           if (now < end) requestAnimationFrame(tick);
           else done();
         };

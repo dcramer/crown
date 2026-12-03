@@ -19,7 +19,7 @@ import { UnitHit } from './hitbox';
 import { ObserverControls } from './ObserverControls';
 
 /** `a` is drawn over `b`: flyers over the ground, then painter's order (the southmost last). */
-const drawnOver = (a: Unit, b: Unit) => (a.domain === 'air') !== (b.domain === 'air') ? a.domain === 'air' : a.model.root.position.z > b.model.root.position.z;
+const drawnOver = (a: Unit, b: Unit) => (a.domain === 'air') !== (b.domain === 'air') ? a.domain === 'air' : a.pos.z > b.pos.z;
 
 export type Mode =
   | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' | 'ping' }
@@ -196,7 +196,7 @@ export class Input {
         continue;
       }
       // buildings: the footprint, plus the roof/tower art rising above it
-      if (!(e instanceof Building) || e.dead || !e.model.root.visible) continue;
+      if (!(e instanceof Building) || e.dead || !this.game.view?.shown(e)) continue;
       const x0 = e.tx * TILE,
         x1 = (e.tx + e.size) * TILE,
         z1 = (e.tz + e.size) * TILE,
@@ -204,7 +204,7 @@ export class Input {
       if (p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1 && (!bb || e.tz > bb.tz)) bb = e;
     }
     // a unit behind a building (north of its front edge, a worker inside its works) is drawn under its art
-    if (exact && !(bb && exact.domain !== 'air' && exact.model.root.position.z < (bb.tz + bb.size) * TILE)) return exact;
+    if (exact && !(bb && exact.domain !== 'air' && exact.pos.z < (bb.tz + bb.size) * TILE)) return exact;
     return bb ?? loose;
   }
   private pickAt = new THREE.Vector3();

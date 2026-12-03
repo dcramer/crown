@@ -74,7 +74,6 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
 const tmp = new Vec3();
 /** The one empty path every unit at rest shares (a fresh [] each step while engaged was garbage). Never written to. */
 const NO_PATH: readonly PathPoint[] = Object.freeze([]);
-const tmp2 = new Vec3();
 const AIR_Y = 2.4;
 
 export class Unit extends Entity {
@@ -153,9 +152,7 @@ export class Unit extends Entity {
   readonly bornAt: number;
 
   constructor(game: Game, key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0) {
-    // a Herald looks like one of their own workers to the side it walks among (view only: rules never read a model)
-    const disguised = key === 'herald' && team !== NEUTRAL && !game.opts.spectate && !game.allied(team, game.localTeam);
-    super(game, team, faction, disguised ? game.art.unit('worker', game.players[game.localTeam].faction, game.localTeam) : game.art.unit(key, faction, team));
+    super(game, team, faction);
     this.key = key;
     this.def = unitDef(faction, key);
     this.woods = walksWoods(faction, key);
@@ -166,10 +163,6 @@ export class Unit extends Entity {
     this.pos.set(x, this.groundY(x, z), z);
     this.guard.copy(this.pos);
     this.lastPos.copy(this.pos);
-    // selection box hugging the sprite
-    const bw = Math.max(1.4, this.def.radius * 2.2 + 0.2);
-    this.ring.scale.set(bw, Math.max(1.6, this.height + 0.3), 1);
-    this.sync(0);
   }
 
   get name() {
@@ -411,8 +404,6 @@ export class Unit extends Entity {
       this.path = NO_PATH;
       this.inside = b;
       b.inside++;
-      this.model.root.visible = false;
-      this.ring.visible = false;
       g.deselect(this);
       return;
     }
@@ -494,7 +485,6 @@ export class Unit extends Entity {
     if (spot) {
       this.pos.set(spot.x, this.groundY(spot.x, spot.z), spot.z);
     }
-    this.model.root.visible = true;
   }
 
   // ---------------------------------------------------------------------------
@@ -502,6 +492,8 @@ export class Unit extends Entity {
   update(dt: number) {
     const a = this.anim;
     a.time += dt;
+    a.heading = this.heading;
+    a.cargo = this.passengers.length;
     if (this.dead) {
       this.updateCorpse(dt);
       return;
@@ -518,7 +510,6 @@ export class Unit extends Entity {
     // frozen solid (or a cocoon, or dug in with no spines): no step, no blow
     if (this.frozenUntil > this.game.time || (this.burrowed && !this.def.burrowStrike)) {
       this.attackT = -1;
-      this.sync(dt);
       return;
     }
     if (this.order.type === 'idle' && this.orderQueue.length) this.command(this.orderQueue.shift()!, true);
@@ -601,7 +592,6 @@ export class Unit extends Entity {
     }
     this.updateAttack(dt);
     this.move(dt);
-    this.sync(dt);
   }
 
   private finishMove() {
@@ -842,7 +832,6 @@ export class Unit extends Entity {
     const b = this.inside as Building;
     if (b.dead) {
       this.inside = null;
-      this.model.root.visible = true;
       this.idle();
       return;
     }
@@ -939,8 +928,6 @@ export class Unit extends Entity {
     }
     b.builder = this;
     this.inside = b;
-    this.model.root.visible = false;
-    this.ring.visible = false;
     g.deselect(this);
   }
 
@@ -1076,8 +1063,6 @@ export class Unit extends Entity {
     if (d < 6.5 || (d < 9 && !this.moving && !t.moving)) {
       t.passengers.push(this);
       this.inside = t;
-      this.model.root.visible = false;
-      this.ring.visible = false;
       this.path = NO_PATH;
       this.order = { type: 'idle' };
       this.game.deselect(this);
@@ -1102,7 +1087,6 @@ export class Unit extends Entity {
       const spot = g.landNear(this.pos.x, this.pos.z, 4);
       p.inside = null;
       if (spot) p.pos.set(spot.x, g.map.heightAt(spot.x, spot.z), spot.z);
-      p.model.root.visible = true;
       p.command({ type: 'idle' });
     }
   }
@@ -1240,36 +1224,6 @@ export class Unit extends Entity {
     return this.woods ? m.woodFree(toTile(x), toTile(z)) : m.landFree(toTile(x), toTile(z));
   }
 
-  /** The root follows the sim (shots are drawn from its muzzle); the rest of the unit's look is `draw`. */
-  sync(_dt: number) {
-    this.model.root.position.copy(this.pos);
-  }
-
-  /** Pose the sprite for this drawn frame (the frame loop's; never the sim's: headless games skip it). */
-  draw(dt: number) {
-    if (this.removed) return;
-    if (this.dead) {
-      if (this.corpseT > 0) this.model.animate(dt, this.anim);
-      return;
-    }
-    if (this.hidden) return;
-    this.ring.position.set(this.pos.x, this.pos.y - 0.15, this.pos.z + 0.01);
-    this.anim.cargo = this.passengers.length;
-    this.anim.heading = this.heading;
-    this.model.animate(dt, this.anim);
-    // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
-    // edge, grey-green on grey-green; a light fade keeps the cue and the figure)
-    // (not a flyer: drawn high over open ground, its veil read as a see-through glitch in battle reviews)
-    const veil = this.concealed && this.def.domain !== 'air' && this.team === this.game.localTeam && !this.game.opts.spectate ? 0.8 : 1;
-    this.model.sprite!.opacity = veil;
-    if (this.rootedUntil > this.game.time && Math.random() < dt * 6 && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'wild');
-    if ((this.frozenUntil > this.game.time ? 8 : this.chillUntil > this.game.time ? this.chill : 0) * dt > Math.random() && this.game.isVisible(this)) this.game.fx.magicMote(this.pos, 'rime');
-    if (this.bloodrageUntil > this.game.time && Math.random() < dt * 8 && this.game.isVisible(this)) {
-      this.aimPoint(tmp2);
-      this.game.fx.rageMote(tmp2);
-    }
-  }
-
   private updateCorpse(dt: number) {
     const a = this.anim;
     if (this.corpseT <= 0) return;
@@ -1285,14 +1239,8 @@ export class Unit extends Entity {
           this.game.fx.explosion(this.pos, 1.1);
         }
       }
-      this.model.root.position.y = this.pos.y;
     }
-    if (this.corpseT <= 0) {
-      // the sim lets the dead go here; the drawn body lingers on the field, then leaves its bones (view only)
-      const bones = this.def.domain === 'land' && this.key !== 'siege';
-      const at = this.pos.clone();
-      this.game.art.corpse(this.model, bones ? () => this.game.fx.bones(at) : null);
-      this.dispose();
-    }
+    // the sim lets the dead go here; the drawn body lingers on the field a while (render/Looks.ts)
+    if (this.corpseT <= 0) this.dispose();
   }
 }

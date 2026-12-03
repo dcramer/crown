@@ -87,7 +87,8 @@ export class Props {
   private rankPips() {
     for (const e of this.g.entities) {
       if (!(e instanceof Unit) || !e.rank || this.pips.get(e) === e.rank) continue;
-      const root = e.model.root;
+      const root = this.g.view?.look(e)?.model.root;
+      if (!root) continue;
       const old = root.getObjectByName('pips');
       if (old) root.remove(old);
       const pips = rankPips(e.rank, e.height);

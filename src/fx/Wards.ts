@@ -65,7 +65,7 @@ export class Wards {
       if (p.faction !== 'crown' || p.oil <= 0) continue;
       for (const b of p.buildings) {
         if (n >= N) break;
-        if (b.key !== 'wardstone' || !b.built || b.dead || !b.model.root.visible) continue;
+        if (b.key !== 'wardstone' || !b.built || b.dead || !g.view?.shown(b)) continue;
         const m = this.meshes[n];
         const px = Math.round(wardRadius(b.size) * 2 * PPU);
         const mat = m.material as THREE.MeshBasicMaterial;
