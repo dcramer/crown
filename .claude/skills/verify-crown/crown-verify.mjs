@@ -1677,6 +1677,41 @@ const JOURNEYS = {
     await j.step('B: a worker called out, its build card open', { ...out, build });
     j.expect(out.outside === 1 && out.sel.length === 1 && out.sel[0] === 'worker', `B called one worker out and selected it (${JSON.stringify(out)})`);
     j.expect(build.some((t) => /^Build House/.test(t)), `the build card is open with the House (${build})`);
+    // placing a House (no Shift): the card goes back to the worker's own; with Shift held it stays on the build card
+    const spot = (n) => page.evaluate((n) => {
+      const g = window.game, w = g.selection[0], f = g.players[g.localTeam].faction;
+      const ok = [];
+      for (let r = 4; r < 14 && ok.length < n; r++)
+        for (let dz = -r; dz <= r && ok.length < n; dz += 3)
+          for (let dx = -r; dx <= r && ok.length < n; dx += 3) {
+            const tx = Math.floor(w.pos.x / 2) + dx, tz = Math.floor(w.pos.z / 2) + dz;
+            if (ok.some((o) => Math.abs(o.tx - tx) < 4 && Math.abs(o.tz - tz) < 4)) continue;
+            if (g.canPlace(g.localTeam, 'farm', tx, tz, w) && g.canPlace(g.localTeam, 'farm', tx - 1, tz - 1, w) && g.canPlace(g.localTeam, 'farm', tx + 1, tz + 1, w) && g.fog.isExplored(tx * 2 + 1, tz * 2 + 1)) ok.push({ tx, tz });
+          }
+      g.rig.jumpTo(w.pos.x, w.pos.z);
+      return { f, ok };
+    }, n);
+    const place = async (t, shift) => {
+      await frames(page, 6);
+      const pt = await page.evaluate(({ tx, tz }) => { const s = window.input.toScreen({ x: (tx + 1) * 2, y: 0, z: (tz + 1) * 2 }); return { x: Math.round(s.x), y: Math.round(s.y) }; }, t);
+      await page.mouse.move(pt.x, pt.y);
+      await frames(page, 6);
+      if (shift) await page.keyboard.down('Shift');
+      await page.mouse.click(pt.x, pt.y);
+      if (shift) await page.keyboard.up('Shift');
+      await frames(page, 10);
+      return page.evaluate(() => ({ card: [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd), mode: window.input.mode?.kind ?? null, sites: window.game.players[window.game.localTeam].buildings.filter((b) => b.key === 'farm').length + window.game.players[window.game.localTeam].units.filter((u) => u.order.type === 'build' || u.orderQueue.some((o) => o.type === 'build')).length }));
+    };
+    const spots = await spot(3);
+    j.expect(spots.ok.length >= 3, `three open spots near the worker (${spots.ok.length})`);
+    // (Shift first: once at its site the worker goes inside to build, and out of the selection)
+    await page.locator('.card .cmd[data-cmd="Build House"]').click();
+    const queued = await place(spots.ok[0], true);
+    await j.step('a House Shift-placed: the card', queued);
+    j.expect(queued.card.includes('Build House') && queued.mode === 'build', `with Shift held, the build card and the placement stay (${queued.card}, ${queued.mode})`);
+    const placed = await place(spots.ok[1], false);
+    await j.step('a second House placed without Shift: the card', placed);
+    j.expect(placed.mode === null && placed.card.includes('Build Basic Structure') && placed.card.includes('Move') && !placed.card.includes('Build House'), `after placing, the card is the worker's own (${placed.card})`);
   },
   async 'notice-stack'(j) {
     // at most three notices over the field, no holes as they run out, and the docked tip off the field's middle

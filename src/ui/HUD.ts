@@ -241,6 +241,12 @@ export class HUD {
       this.cardKey = '';
       this.infoKey = '';
     };
+    // a building placed (Shift keeps the menu, to queue more): back to the worker's own card
+    input.onPlaced = () => {
+      if (this.submenu !== 'basic' && this.submenu !== 'advanced') return;
+      this.submenu = null;
+      this.cardKey = '';
+    };
     if (game.view) game.view.fx.textLayer = this.textLayer;
     if (game.opts.spectate) this.observerChrome(top, con);
   }
