@@ -77,6 +77,8 @@ Journeys walk real player paths by clicking real controls:
 | `stand-ground` | Battle → three soldiers and three archers staged, box-selected → P and a click (all patrol) → T (all stand their ground) |
 | `esc-cancel` | Battle → two staged orders at the seat, H → Esc, Esc (both cancelled) → Esc deselects → a staged construction site, Esc cancels it → Esc opens the menu |
 | `order-cues` | Battle → a staged squad and a foe → a right-click on the ground (a green ring shrinks onto it, about half a second) → a right-click on the foe (it blinks red, attacked) → F and a click (a red ring) |
+| `war-table` | Battle → the wheel rolled out past the widest view (the war table; unexplored land shows its lie faintly) → the wheel back in over unexplored ground (the camera returns where it was) → the wheel out and back in over our own ground (it descends there) |
+| `classic-keys` | Battle → F10 → Settings → Hotkeys: Classic → a staged squad's card shows A, S, H, P → A takes an attack order, H holds, a right-click and S stops → W held does not pan, the up arrow does → F1 lists the Classic keys → Crown again: F, X, T |
 | `field-bars` | Battle → thirty staged and selected: one batch of ellipses, the bars inked on the overlay → the health-bar setting's four choices → the cast cursor, and "not here" over the seat |
 | `alerts` | Battle → hover the gold cell (income a minute, crews) → a staged attack in the alert log → Space looks at it → a staged finished farm in the log → Space looks at the newest → a click on an alert looks at it |
 | `menu-dialogs` | At 1280×720: F10 → Field Manual (fits, Close on screen, columns scroll) → About → Settings (fits) → Quit asks a short question, focus on Cancel |
