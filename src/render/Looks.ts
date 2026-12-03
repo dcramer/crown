@@ -129,7 +129,8 @@ export class Looks {
     // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
     // edge, grey-green on grey-green; a light fade keeps the cue and the figure)
     // (not a flyer: drawn high over open ground, its veil read as a see-through glitch in battle reviews)
-    m.sprite!.opacity = u.concealed && u.def.domain !== 'air' && u.team === g.localTeam && !g.opts.spectate ? 0.8 : 1;
+    // (a Night Elm in Shademeld at 0.78: the unit shader rims it in lavender, unitBatch.ts)
+    m.sprite!.opacity = u.concealed && u.def.domain !== 'air' && u.team === g.localTeam && !g.opts.spectate ? (u.faction === 'wild' ? 0.78 : 0.8) : 1;
     if (!m.root.visible) return;
     if (u.rootedUntil > g.time && Math.random() < dt * 6) this.fx.magicMote(u.pos, 'wild');
     if ((u.frozenUntil > g.time ? 8 : u.chillUntil > g.time ? u.chill : 0) * dt > Math.random()) this.fx.magicMote(u.pos, 'rime');
