@@ -188,12 +188,18 @@ Production art drawn 2026-12-02 (proof sheets in `docs/art/production/zeroes/`).
   - The Powder Cart is one bronze gun on its carriage, carried by the layer: limbered on the move, its spade dug in once it stands (`gun1`). The loader carries the rammer and a keg.
   - The Petardiers carry a bell-shaped petard on a plank, with a linstock and a keg. The Outriders are a pair on a dun and a bay.
   - The Tallyman, Captain Nell and the Lairbreaker are redrawn on the same kit.
-- **Prone:** a pinned man (`Company.pinned`) lies flat, with a crawl.
+- **Prone:** a pinned man (`Company.pinned`) lies flat, with a crawl. Head-on, his back and legs run up the screen above his hat and his elbows are planted wide. When the pin lifts he rises through a crouch for half a second (`k`, `risingFrames`).
+- **Flyers:**
+  - The Spyglass Balloon is drawn at full size (`balloonFrames`): gored canvas with two patched gores, a team band, a net, a wicker basket with sandbags, and an observer whose spyglass turns with the heading.
+  - The Hired Drake's rider has a kettle hat and a handgun, and smaller saddlebags (`flyers.ts`).
 - **Dark themes:** the first lit pixel of each column's hat and shoulders is lifted toward bone (`litHats`), so the drab men keep an edge on swamp, wasteland and at night.
 - **Buildings:** the HQ Camp, Fortified Camp, Counting House, Cook Tent, Watch Wagon and Pavise are drawn (`hero/coin.ts`, palette in `companiesPalette.ts`).
+  - The Counting House's lookout is a braced timber watch platform.
+  - The Pavise has a steel rim and a team ridge that hold at night, and it skips weathering.
+  - The camp wagon's load follows its cargo (`campLoad`). A packing building strikes its canvas in three stages (`strike1`–`strike3`, from `packAt`).
 - **Marks and effects:**
-  - chevron badges (`companyMarks.ts`);
-  - the cover, suppressed, pinned and retreat marks, and the refill sparkle (`render/CompanyView.ts`);
+  - chevron badges (`companyMarks.ts`): bare gold chevrons, so a badge's height tells its rank at 1×;
+  - the cover, suppressed, pinned and retreat marks, and the refill sparkle (`render/CompanyView.ts`). Suppressed is a ducked helmet under tracers, and pinned is a man flat under tracers. The marks get the units' lighter night grade, and they clear every head in the squad;
   - stakes, batched: they run up, droop as they're pulled (`pullT`), go grey when cut, and show a spyglass when spotted;
   - held ground on the minimap (`ui/stakeMap.ts`);
   - barrage shells falling on a slant, the petard's charge and the drum (`fx/companyFx.ts`);
@@ -201,19 +207,18 @@ Production art drawn 2026-12-02 (proof sheets in `docs/art/production/zeroes/`).
 
 What doesn't read well yet:
 - **Units:**
-  - The prone man's front view (facing the camera) is cramped: at 1× it reads as a lump, not a man.
-  - When the Powder Cart's layer dies, the gun jumps to the loader (the squad's first living man). It wants a gun left standing, served by one man.
-  - Nothing draws a pinned man getting up; he pops back to standing.
-  - The Spyglass Balloon (`SPYGLASS` in `mwUnits.ts`) and the Hired Drake (the `coin` entry in `flyers.ts`) are still the old art.
+  - When the Powder Cart's layer dies, the gun jumps to the loader (the squad's first living man). It wants a gun left standing, served by one man, which needs the gun drawn apart from the man's sheet.
+  - The Hired Drake's rider is still small beside the drake.
   - Captain Nell wants her level shown on the field and her items drawn on her. The Lairbreaker and the Second Bridge Company want a bridge badge.
 - **Marks:**
-  - The chevron badge is unreadable at 1×.
-  - The suppressed mark is unclear at 1×, and its gold is lost at night.
+  - The rank-1 badge is easy to miss in a crowded fight.
+  - On snow, the gold chevrons, the cover shield and the white flag read only by their outline.
+  - At night, pinned reads mostly by its tracers.
   - Stakes are small beside Ley Stones and villages.
   - On the minimap, cut sectors are faint and the Outrider sweep isn't shown.
 - **Effects:** the petard and the drum are detected heuristically, and the barrage has no whistle.
 - **Buildings:**
-  - The camp wagon's load doesn't follow its cargo yet. A pack-up animation wants `Building.packAt` in Looks.
+  - The last strike stage reads as debris rather than a neat pile. Its poles can land at a tent's edge, and the Cook Tent's cauldron is squashed with the rest.
   - The Cook Tent's razed state wants a Looks stage hook.
-  - The Counting House's lookout reads as a ladder.
-  - The Pavise greys out under the night grade.
+  - The Pavise's face still goes slate at night; the cap and team ridge carry it.
+  - The parapet's steel cap and the sentry's hat look flat by day.

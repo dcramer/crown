@@ -15,6 +15,7 @@ import { FIRE, figure, type FigureSpec } from './dollUnits';
 import { HORSE } from './mounts';
 import { Pix } from './Pix';
 import { flipX, teamed, tint } from './mw';
+import { downed } from './flyers';
 import type { FrameSet, MWFrames } from './mwUnits';
 import { COIN, DRAB, LEATHER, MADDER, OCHRE, STEEL } from './companiesPalette';
 
@@ -392,10 +393,13 @@ function prone(s: FigureSpec, view: View, crawl: number): Pix {
     // the weapon laid out in front of him
     d.put(P(0, 0, 'dddwwwwww'), cx + 4, foot - 1, m, 6);
   } else if (view === 'down') {
-    // seen from the front: the body foreshortened behind the head, elbows out, the muzzle toward us
-    d.put(P(6, 7, crawl ? '...bb...bb..' : '...bb..bb...', '...ll..ll...', '...llllll...', '...cttccc...', '..cccttccc..', '..cccccttc..', '.scccccccts.', 'ss........ss'), cx, foot, m, 1);
+    // seen from the front: his back and legs run away up the screen above the hat, his elbows planted wide either
+    // side of it and the muzzle beside his cheek toward us (drawn tall, he read as a head on its own)
+    d.put(P(5, 7, crawl ? '..bb....bb' : '...bb..bb.', '...ll..ll.', '...bbbbbb.', '..cttcccc.', '..ccttccc.', '..ccccttc.', '.cccccccct', '.ccccccccc'), cx, foot - 5, m, 1);
+    d.put(P(0, 2, 'cc.', 'cq.', '.ss'), cx - 7, foot, m, 4);
+    d.put(P(2, 2, '.cc', '.qc', 'ss.'), cx + 7, foot, m, 4);
     d.put(s.head.down, cx, foot, m, 5);
-    d.put(P(0, 1, 'd', 'w', 'w'), cx - 6, foot - 1, m, 6);
+    d.put(P(0, 3, 'd', 'd', 'w', 'w'), cx + 4, foot + 1, m, 6);
   } else {
     // from behind: the hat beyond, the back with the sash, the belt, legs and boot soles nearest
     d.put(s.head.up, cx, foot - 5, m, 1);
@@ -748,3 +752,123 @@ export function litHats(m: MWFrames, k = 0.36): MWFrames {
   return { ...m, frames: m.frames.map((r) => r.map((p, i) => (i >= die ? p : lit(p)))) };
 }
 
+
+/**
+ * A man getting up off his belly (a pinned man's suppression lifted): his standing idle sunk on bent knees, the
+ * thighs folded out of sight, for the half second between prone and standing. Every frame but the falls is it.
+ */
+export function risingFrames(m: MWFrames): MWFrames {
+  const fold = 3;
+  const crouch = (p: Pix) => {
+    const q = new Pix(p.w, p.h),
+      knee = m.ay - 2;
+    for (let y = 0; y < p.h; y++)
+      for (let x = 0; x < p.w; x++) {
+        const from = y >= knee ? y : y - fold;
+        if (from >= 0) q.px[y * p.w + x] = p.px[from * p.w + x];
+      }
+    return q;
+  };
+  let at = 0,
+    die = 1e9;
+  for (const st of m.sets) {
+    if (st.action === 'die') die = at;
+    at += st.n;
+  }
+  return { ...m, frames: m.frames.map((r) => r.map((p, i) => (i >= die ? p : crouch(r[0])))) };
+}
+
+// --- the Spyglass Balloon
+
+const CLOTH = [0x4e4636, 0x6c624c, 0x8e8468, 0xb0a686, 0xcec4a4];
+const WICKER = [0x3a2a1a, 0x5a4228, 0x7a5c36, 0x9a7a48];
+
+/**
+ * The Spyglass Balloon, drawn at full size (it was a 16px grid doubled): an envelope sewn from eight gores of
+ * canvas, two of them patched in the Company's ochre and drab, lit from the upper left, a team band round its
+ * belly and a rope net down to the load ring; under it a wicker basket with sandbags hung off its sides and an
+ * observer in a kettle hat, his brass spyglass turned the way the balloon is going. `sway` swings the envelope a
+ * pixel over the basket and the glass a pixel up.
+ */
+function balloon(view: View, sway: number): Pix {
+  const p = new Pix(36, 36);
+  const cx = 18 + sway,
+    cy = 11,
+    rx = 11,
+    ry = 10;
+  const belly = rx * Math.sqrt(1 - (4 / ry) * (4 / ry));
+  const half = (y: number) => (y <= cy + 4 ? rx * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) * ((y - cy) / ry))) : Math.max(2.5, belly * (1 - (y - cy - 4) / 9)));
+  const at = (u: number) => ((Math.asin(Math.max(-1, Math.min(1, u))) / (Math.PI / 2) + 1) / 2) * 8;
+  for (let y = 2; y <= 22; y++) {
+    const w = half(y);
+    for (let x = Math.ceil(cx - w); x <= Math.floor(cx + w); x++) {
+      const u = (x - cx) / Math.max(w, 0.5);
+      const g = at(u),
+        gore = Math.floor(g);
+      const seam = g % 1 < 0.14 && Math.abs(u) < 0.92;
+      const ramp = gore === 2 ? OCH : gore === 5 ? DRB : CLOTH;
+      // the light from the upper left, the shade under the belly
+      const lit = -u * 0.55 - ((y - cy) / ry) * 0.6 + 0.35;
+      let i = Math.max(0, Math.min(ramp.length - 1, Math.round(lit * (ramp.length - 1) + (ramp === CLOTH ? 1 : 0.6))));
+      if (seam) i = Math.max(0, i - 2);
+      p.set(x, y, ramp[i]);
+    }
+  }
+  // the team band round its belly, lit on the left
+  for (const [y, k] of [[13, 0], [14, 1]] as const) {
+    const w = half(y);
+    for (let x = Math.ceil(cx - w); x <= Math.floor(cx + w); x++) {
+      const u = (x - cx) / w;
+      p.set(x, y, R.team[u < -0.3 ? 3 - k : u > 0.45 ? 1 : 2 - k]);
+    }
+  }
+  // the net: rope lines from the band down to the ring
+  for (const dx of [-7, -3, 3, 7]) p.line(cx + dx, 15, cx + Math.sign(dx) * 2, 21, LTH[1]);
+  p.rect(cx - 3, 22, 7, 1, LTH[2]);
+  // the shrouds to the basket's corners, the basket swinging under the envelope
+  const bx = 18;
+  p.line(cx - 3, 22, bx - 5, 26, LTH[0]);
+  p.line(cx + 3, 22, bx + 5, 26, LTH[0]);
+  // the observer over the rim, his kettle hat, his spyglass
+  p.rect(bx - 2, 24, 3, 2, view === 'up' ? DRB[1] : 0xb08868);
+  if (view !== 'up') p.set(bx - 2, 24, 0xc8a080);
+  p.rect(bx - 3, 23, 5, 1, STL[2]);
+  p.rect(bx - 2, 22, 3, 1, STL[3]);
+  if (view === 'side') {
+    p.line(bx + 1, 24 - sway, bx + 6, 23 - sway, BRASS[2]);
+    p.set(bx + 6, 23 - sway, BRASS[3]);
+  } else if (view === 'down') {
+    p.rect(bx + 1, 25, 2, 2, BRASS[2]);
+    p.set(bx + 1, 25, BRASS[3]);
+  }
+  // the basket: woven wicker, a lit rim, sandbags off its sides
+  for (let y = 26; y <= 30; y++) for (let x = bx - 5; x <= bx + 5; x++) p.set(x, y, WICKER[((x + y) & 1) + (x < bx ? 1 : 0)]);
+  p.rect(bx - 5, 26, 11, 1, WICKER[3]);
+  p.rect(bx - 5, 30, 11, 1, WICKER[0]);
+  for (const sx of [-7, 6]) {
+    p.rect(bx + sx, 27, 2, 3, DRB[1]);
+    p.set(bx + sx, 27, DRB[3]);
+  }
+  // a team streamer off the basket's corner, back from the heading
+  if (view === 'side') {
+    p.line(bx - 6, 26, bx - 9, 25 + sway, R.team[2]);
+    p.set(bx - 9, 25 + sway, R.team[1]);
+  }
+  p.outline(INK);
+  return p;
+}
+
+/** Every frame of the Spyglass Balloon: it hangs and sways, and comes down deflated. */
+export function balloonFrames(team: number): MWFrames {
+  const frames: Pix[][] = [];
+  for (let dir = 0; dir < 8; dir++) {
+    const D = DIR8[dir];
+    const view: View = D === 'left' || D === 'right' ? 'side' : D;
+    const fx = (p: Pix) => teamed(D === 'left' ? flipX(p) : p, team);
+    const a = fx(balloon(view, 0)),
+      b = fx(balloon(view, 1)),
+      c = fx(balloon(view, -1));
+    frames.push([a, a, b, a, c, a, b, a, c, tint(a, 0.92, 14), downed(a, false), tint(downed(a, false), 0.85)]);
+  }
+  return { frames, w: 36, h: 36, ax: 18, ay: 28, sets: SETS.map((x) => ({ ...x })) };
+}

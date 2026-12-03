@@ -5,6 +5,7 @@ import { buildingDef, NEUTRAL } from '../src/core/defs';
 import { GNASH } from '../src/core/Gnash';
 import { N, TILE, toTile } from '../src/world/GameMap';
 import { StyleBot } from '../src/core/StyleBot';
+import { usageOf } from '../src/core/usage';
 import type { Command } from '../src/core/Commands';
 
 // the default scenario: the Lionguard (0) against the Gnash (1)
@@ -457,5 +458,29 @@ test('each standing Yurt is a sidebar slot: a second builds a second building at
   const lookout = s.buildings(G, 'tower')[0];
   assert.ok(lookout?.built && lookout.def.detector, 'a Lookout stands, and it detects');
   assert.deepEqual(g.gnash.slots[G].map((x) => x.key), ['farm']);
+  s.dispose();
+});
+
+test('the Gnash AI hunts with its Stealth Boars: hidden, at a hand no detector watches, never at one beside a tower', () => {
+  const s = scenario({ ai: [null, 'normal'] });
+  s.player(G).researched.add('paladin');
+  const h = s.home(G);
+  // the Boars well out of their own sight of either hand (an idle one strikes what walks up to it); a Lookout of
+  // theirs sees both, so the side knows where each stands
+  const boars = [0, 1].map((i) => s.spawn('cavalry', G, h.x + 30 + i * 2, h.z + 6));
+  const look = s.site(G, 'tower', h.x + 20, h.z + 6);
+  s.building('tower', G, look.tx, look.tz);
+  // a Lionguard hand in the open, and a nearer one beside a watchtower (a detector)
+  const open = s.spawn('worker', 0, h.x + 20, h.z + 22);
+  const watched = s.spawn('worker', 0, h.x + 22, h.z - 6);
+  const t = s.site(0, 'tower', h.x + 22, h.z - 20);
+  s.building('tower', 0, t.tx, t.tz);
+  let atWatched = false;
+  s.until(() => {
+    for (const b of boars) if (b.order.type === 'attack' && b.order.target === watched) atWatched = true;
+    return open.dead;
+  }, 40, 'the open hand falls');
+  assert.equal(atWatched, false, 'no Boar went for the hand the tower watches');
+  assert.ok(usageOf(s.game, G, 'horn', undefined)['boar.struck'] >= 1, 'a blow struck from hiding');
   s.dispose();
 });
