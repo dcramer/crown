@@ -19,7 +19,7 @@ import { srand } from './rng';
 import { count, defineUsage } from './usage';
 
 /** Captain Nell on the field, hired or back from a fall (docs/BALANCE.md, "The AI has to play the feature"). */
-const NELL_USE = defineUsage({ id: 'nell.fielded', about: 'times Captain Nell took the field (hired, or back from a fall)', people: 'coin', min: 1, after: 20 });
+const NELL_USE = defineUsage({ id: 'nell.fielded', unit: 'captain', about: 'times Captain Nell took the field (hired, or back from a fall)', people: 'coin', min: 1, after: 20 });
 
 const tmp = new Vec3();
 
