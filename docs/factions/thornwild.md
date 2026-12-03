@@ -115,6 +115,18 @@ What each mechanic does in the code:
 
 **Measured.** Rules tests in `tests/elms.test.ts`; the determinism check's "Night Elms ambush at night" plays Shademeld, a Moonwell, Whisps, Detonate, an uproot and root, Starfell and Eat a Tree, watched from either side. Usage counters for the AI gate: `whisps.aether` and `starfell.called` (`src/core/usage.ts`).
 
+**Baseline, not yet balanced** (the user's call: no balancing until every people is rebuilt). `tools/matrix.mjs`, 24 games a cell at build 3c052cab86b4 (after the Rimeswarm merge, before the Council and Empire), wild's wins first:
+
+| | Vale | Winterfold | Marches | Waste | Crowned Ring |
+|---|---|---|---|---|---|
+| crown | 13–10 | 9–11 | 19–5 | 11–12 | |
+| horn | 9–9 | 6–16 | 15–3 | | |
+| well | | | | | 1–21 |
+| rime | 7–16 | 13–9 | | | 3–17 |
+| coin | 6–15 | 8–12 | | | 4–15 |
+
+(The run stopped part-way; before the merge the Vale, the Marches and the Waste had well at 23–1, 22–2 and 23–1.) The Wellwrought outlast them: in long games (50 to 70 minutes) the Night Elms field the larger army and still lose. The first thing to try when balancing opens is income. With the Entangled Vein at five Whisps drawing 5 gold each, against four drawing 4, the Vale went from 1–23 to 17–7 against well, 21–3 against coin and 24–0 against horn: too much, so the answer is a smaller step.
+
 **Balance log (the Thornwild).** Kept for history: early runs used `?sim=6`, then `tools/balance.mjs`, 24 fixed-seed games, normal, max 60 minutes.
 
 | Step (6-game sims) | Lionguard–Thornwild | Tuskborn–Thornwild |
