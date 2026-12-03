@@ -7,10 +7,12 @@
 import { Pix, hash2 } from '../Pix';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
-import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, G1, G2, G3, R, RD, RL, RX, layer, edges, hideRoof, logs, planks, doorway, boulders, tusk, smallSkull, banner, warDrum, pole, shadeFrom, yard, flaps, tent, greatHall, citadel } from './horn';
+import { TEAM as FTEAM, ball as fball, bar as fbar, column as fcolumn, layer as fl, slab as fslab, tone as ftone } from '../frames/kit';
+import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, R, RD, RL, RX, layer, edges, hideRoof, logs, planks, doorway, boulders, tusk, smallSkull, banner, warDrum, pole, shadeFrom, yard, flaps, tent, greatHall, citadel } from './horn';
 
-// Bitterium: deep → lit, and the glint
-const X = [0x2e5a22, G3, G2, G1, 0xd8ffa8] as const;
+// Bitterium: deep → lit, and the glint, a step brighter and yellower than looks right raw (ART-BIBLE production fix 3:
+// the screen grade takes a third off greens); the two lit steps sit in lighting.ts's MAGIC band and glow at night
+const X = [0x3a6a24, 0x5ea42c, 0x82d83e, 0xaaff5a, 0xc8ffa0] as const;
 // the Obelisk's night stone and its violet charge
 const NS = [0x14121a, 0x26222e, 0x3a3446, 0x544c62] as const;
 const VI = [0x4a2a6a, 0x7c529b, 0xa87ad0, 0xe0c8ff] as const;
@@ -280,12 +282,104 @@ function blossom(): Pix {
   return p;
 }
 
+/**
+ * The Tusla Coil (ART-BIBLE §2, the approved style frame): a tarred mast on a cairn of field stone and logs, wound with
+ * bronze rings that narrow upward to a bronze claw holding a Bitterium shard, green arcs crawling over it; team hides
+ * lashed round the foot and bone stakes against the infantry. Its shard drawn a step brighter than the frame's, which
+ * came out dull after the grade. The live arcs and the strike are the view's (fx/Arcs.ts).
+ */
+function tuslaCoil(): Pix {
+  const p = new Pix(32, 66);
+  const o = -4;
+  const STONE = [0x2a2622, 0x3c3630, 0x504840, 0x665c50, 0x7c7262];
+  const SOOT = [0x181412, 0x2a201c, 0x3c302a, 0x524238, 0x6a5848];
+  const BRONZE = [0x2e2212, 0x4a3618, 0x6a4f22, 0x8c6c32, 0xb08e4a];
+  const BONE = [0x4a4030, 0x6e6248, 0x948666, 0xb8aa86, 0xd4c8a4];
+  fl(p, (l) => {
+    fball(l, 16, 61 + o, 13, 7, STONE, 0.05);
+    for (let k = 0; k < 9; k++) fball(l, 5 + k * 2.6 + hash2(k, 1, 4) * 2, 58 + o + hash2(k, 2, 4) * 6, 2.4 + hash2(k, 3, 4), 1.8, STONE, 0.1 + hash2(k, 4, 4) * 0.15);
+  });
+  fl(p, (l) => {
+    fslab(l, [[4, 63 + o], [27, 62 + o], [27, 65 + o], [4, 66 + o]], SOOT, 0.6, 0.3);
+    l.rect(4, 63 + o, 2, 3, BONE[1]);
+    l.rect(26, 62 + o, 2, 3, BONE[1]);
+  });
+  // the mast, tarred, lashed with hide
+  fl(p, (l) => {
+    fcolumn(l, 16, 14 + o, 60 + o, (t) => 2 + t * 1.2, SOOT, 0.1);
+    for (const y of [46, 52, 56]) for (let x = 13; x <= 19; x++) if (l.has(x, y + o)) l.set(x, y + o, x & 1 ? 0x523621 : 0x684a30);
+  });
+  // team hides round the foot, three of them lashed on (a team mass this big weathers to tar), a bone stake either side
+  fl(p, (l) => {
+    fslab(l, [[10, 48 + o], [14, 48 + o], [14, 57 + o], [12, 56 + o], [10, 58 + o]], FTEAM, 0.72, 0.6);
+    fslab(l, [[15, 48 + o], [18, 48 + o], [18.6, 58 + o], [16, 59 + o], [15, 57 + o]], FTEAM, 0.62, 0.6);
+    fslab(l, [[19, 48 + o], [22, 48 + o], [23, 58 + o], [21, 56 + o], [19, 57 + o]], FTEAM, 0.5, 0.6);
+    for (const x of [14, 18]) l.line(x, 48 + o, x, 57 + o, BONE[1]);
+    fbar(l, 4, 51 + o, 7, 60 + o, 1, BONE[3]);
+    fbar(l, 27, 51 + o, 24, 60 + o, 1, BONE[2]);
+    l.set(4, 50 + o, BONE[4]);
+    l.set(27, 50 + o, BONE[4]);
+  });
+  // the coil: rings narrowing upward, the wire wound round each
+  const ring = (l: Pix, cx: number, cy: number, rr: number) =>
+    l.ellipse(cx, cy, rr, Math.max(1.6, rr * 0.3), (x, y, nx, ny) => {
+      const d = Math.sqrt(nx * nx + ny * ny);
+      if (d < 0.62 && ny < 0.2) return null;
+      if (ny > 0.35) return BRONZE[d > 0.85 ? 0 : 1];
+      return ftone(BRONZE, 0.62 - ny * 0.3 - nx * 0.3 - (x & 1 ? 0.14 : 0), x, y);
+    });
+  fl(p, (l) => {
+    ring(l, 16, 44 + o, 9.5);
+    ring(l, 16, 37 + o, 8);
+    ring(l, 16, 31 + o, 6.5);
+    ring(l, 16, 26 + o, 5);
+  });
+  // the crown: a bronze claw and its shard
+  fl(p, (l) => {
+    for (const [x0, x1] of [[11, 13], [21, 19]] as const) {
+      l.line(16, 20 + o, x0, 15 + o, BRONZE[3]);
+      l.line(x0, 15 + o, x1, 10 + o, BRONZE[2]);
+    }
+    l.rect(15, 17 + o, 3, 4, BRONZE[2]);
+    for (let j = 0; j < 13; j++) {
+      const half = Math.max(0.5, 2.8 * (1 - j / 13));
+      for (let x = Math.round(16 - half); x <= Math.round(16 + half); x++) l.set(x, 17 + o - j, x < 16 ? X[3] : x === 16 ? X[2] : X[1]);
+    }
+    l.set(16, 5 + o, X[4]);
+    l.set(15, 9 + o, X[4]);
+    l.set(15, 12 + o, X[4]);
+  });
+  // the arcs crawling down to the rings
+  fl(
+    p,
+    (l) => {
+      let x = 14,
+        y = 10 + o;
+      for (const [dx, dy] of [[-2, 2], [-1, 2], [-2, 1], [-1, 3], [-2, 2], [1, 2]]) {
+        l.line(x, y, x + dx, y + dy, X[3]);
+        x += dx;
+        y += dy;
+      }
+      x = 18;
+      y = 12 + o;
+      for (const [dx, dy] of [[2, 2], [1, 3], [3, 1], [0, 3], [2, 2]]) {
+        l.line(x, y, x + dx, y + dy, X[2]);
+        x += dx;
+        y += dy;
+      }
+    },
+    null,
+  );
+  return p;
+}
+
 export const GNASH_HERO: Partial<Record<BuildingKey, Hero>> = {
   hall: { top: 20, draw: constructionYurt, emitters: [{ x: 32, y: -2, kind: 'smoke' }] },
   keep: { top: 28, draw: ravenTower, emitters: [{ x: 32, y: 40, kind: 'smoke' }] },
   castle: { top: 24, draw: temple, emitters: [{ x: 31, y: -2, kind: 'magic' }] },
   refinery: { top: 12, draw: refinery, emitters: [{ x: 37, y: -10, kind: 'smoke' }, { x: 18, y: 8, kind: 'magic' }] },
   guardtower: { top: 28, draw: obelisk, emitters: [{ x: 16, y: -24, kind: 'magic' }] },
+  cannontower: { top: 34, draw: tuslaCoil, emitters: [{ x: 16, y: -26, kind: 'magic' }] },
   farm: { top: 20, draw: powerDrum, emitters: [{ x: 16, y: -18, kind: 'magic' }] },
   mineworks: { top: 12, draw: blossom, emitters: [{ x: 24, y: 2, kind: 'magic' }] },
 };
