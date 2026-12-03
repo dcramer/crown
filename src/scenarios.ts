@@ -11,6 +11,7 @@ import { WONDER } from './core/Wonder';
 import type { BotKind } from './core/StyleBot';
 import type { GameSpec, GameResult } from './simCore';
 import type { MapId } from './world/maps';
+import type { StageKey } from './stages';
 
 export interface Thresholds {
   /** Most idle workers, mean per sample. */
@@ -48,6 +49,8 @@ export interface Scenario {
   peoples?: (i: number, seat: number) => Faction;
   /** Seats given a finished Wonder at a game minute (GameSpec.wonders). */
   wonders?: { seats: number[]; at: number };
+  /** A situation staged for these seats at a game minute (GameSpec.stage, src/stages.ts): only the setup; the AI's answer is its own. */
+  stage?: { key: StageKey; seats: number[]; at: number };
   /** The CI gate's games and length for this scenario (default two of 12 minutes). */
   quick?: { games: number; max: number };
   /** What the AI must do beyond not idling, judged on the result (null: idling only). */
@@ -87,6 +90,24 @@ export const SCENARIOS: Scenario[] = [
     quick: { games: 8, max: 22 },
     outcome: null,
   },
+  {
+    name: 'commander',
+    about: "the Council's Ashlar falls at minute 6 with the Wellhouse Mark III standing: the AI must wake her again once it may, four minutes on (ashlar.rewoken)",
+    seats: [null, null],
+    stage: { key: 'ashlarFalls', seats: [0], at: 6 },
+    peoples: (i, seat) => (seat === 0 ? 'well' : ALL_FACTIONS.filter((f) => f !== 'well')[i % 5]),
+    quick: { games: 3, max: 12 },
+    outcome: null,
+  },
+  {
+    name: 'hivemaw',
+    about: 'the Rimeswarm starts late, its Hivemaw up and a purse in hand at minute 3: its Defrosters, Consume and the Hand come within a short game (rimelings.consumed, hand.called)',
+    seats: [null, null],
+    stage: { key: 'late', seats: [0], at: 3 },
+    peoples: (i, seat) => (seat === 0 ? 'rime' : ALL_FACTIONS.filter((f) => f !== 'rime')[i % 5]),
+    quick: { games: 5, max: 16 },
+    outcome: null,
+  },
   { name: 'turtle', about: 'a turtle behind six towers that never attacks: the AI must keep pressing it', seats: ['turtle', null], outcome: notBeaten },
   { name: 'wall', about: 'a turtle that walls in its base, home vein included', seats: ['wall', null], outcome: notBeaten },
   { name: 'rush', about: 'two barracks and every soldier at the AI from minute 2.5, again and again: the AI must hold', seats: ['rush', null], outcome: notBeaten },
@@ -114,6 +135,7 @@ export function scenarioSpec(s: Scenario, i: number, seed0: number, maxMin: numb
     ...(s.seats.some(Boolean) ? { bots: s.seats } : {}),
     ...(s.map ? { map: s.map } : {}),
     ...(s.wonders ? { wonders: s.wonders } : {}),
+    ...(s.stage ? { stage: s.stage } : {}),
     maxMin,
     idle: true,
     ...extra,
