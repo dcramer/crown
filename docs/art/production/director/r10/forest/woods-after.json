@@ -1,0 +1,254 @@
+{
+  "winter": {
+    "spots": {
+      "south": {
+        "x": 189,
+        "z": 22,
+        "dx": 0,
+        "dz": 1
+      },
+      "side": {
+        "x": 51,
+        "z": 16,
+        "dx": -1,
+        "dz": 0
+      }
+    },
+    "straight4": 0.058,
+    "straight8": 0.193,
+    "edgeCells": 69828,
+    "per4": {
+      "S": {
+        "edge": 16900,
+        "straight": 551,
+        "share": 0.033
+      },
+      "N": {
+        "edge": 16887,
+        "straight": 1263,
+        "share": 0.075
+      },
+      "E": {
+        "edge": 18024,
+        "straight": 1092,
+        "share": 0.061
+      },
+      "W": {
+        "edge": 18017,
+        "straight": 1143,
+        "share": 0.063
+      }
+    },
+    "per8": {
+      "S": {
+        "edge": 16900,
+        "straight": 3037,
+        "share": 0.18
+      },
+      "N": {
+        "edge": 16887,
+        "straight": 3692,
+        "share": 0.219
+      },
+      "E": {
+        "edge": 18024,
+        "straight": 3362,
+        "share": 0.187
+      },
+      "W": {
+        "edge": 18017,
+        "straight": 3383,
+        "share": 0.188
+      }
+    }
+  },
+  "vale": {
+    "spots": {
+      "south": {
+        "x": 189,
+        "z": 22,
+        "dx": 0,
+        "dz": 1
+      },
+      "side": {
+        "x": 99,
+        "z": 44,
+        "dx": -1,
+        "dz": 0
+      }
+    },
+    "straight4": 0.07,
+    "straight8": 0.203,
+    "edgeCells": 68014,
+    "per4": {
+      "S": {
+        "edge": 16319,
+        "straight": 621,
+        "share": 0.038
+      },
+      "N": {
+        "edge": 16235,
+        "straight": 1840,
+        "share": 0.113
+      },
+      "E": {
+        "edge": 17727,
+        "straight": 1086,
+        "share": 0.061
+      },
+      "W": {
+        "edge": 17733,
+        "straight": 1207,
+        "share": 0.068
+      }
+    },
+    "per8": {
+      "S": {
+        "edge": 16319,
+        "straight": 3152,
+        "share": 0.193
+      },
+      "N": {
+        "edge": 16235,
+        "straight": 3899,
+        "share": 0.24
+      },
+      "E": {
+        "edge": 17727,
+        "straight": 3096,
+        "share": 0.175
+      },
+      "W": {
+        "edge": 17733,
+        "straight": 3659,
+        "share": 0.206
+      }
+    }
+  },
+  "march": {
+    "spots": {
+      "south": {
+        "x": 193,
+        "z": 18,
+        "dx": 0,
+        "dz": 1
+      },
+      "side": {
+        "x": 233,
+        "z": 154,
+        "dx": -1,
+        "dz": 0
+      }
+    },
+    "straight4": 0.069,
+    "straight8": 0.191,
+    "edgeCells": 57254,
+    "per4": {
+      "S": {
+        "edge": 13795,
+        "straight": 576,
+        "share": 0.042
+      },
+      "N": {
+        "edge": 13687,
+        "straight": 1635,
+        "share": 0.119
+      },
+      "E": {
+        "edge": 14886,
+        "straight": 880,
+        "share": 0.059
+      },
+      "W": {
+        "edge": 14886,
+        "straight": 849,
+        "share": 0.057
+      }
+    },
+    "per8": {
+      "S": {
+        "edge": 13795,
+        "straight": 2486,
+        "share": 0.18
+      },
+      "N": {
+        "edge": 13687,
+        "straight": 3310,
+        "share": 0.242
+      },
+      "E": {
+        "edge": 14886,
+        "straight": 2497,
+        "share": 0.168
+      },
+      "W": {
+        "edge": 14886,
+        "straight": 2637,
+        "share": 0.177
+      }
+    }
+  },
+  "waste": {
+    "spots": {
+      "south": {
+        "x": 17,
+        "z": 234,
+        "dx": 0,
+        "dz": 1
+      },
+      "side": {
+        "x": 247,
+        "z": 200,
+        "dx": -1,
+        "dz": 0
+      }
+    },
+    "straight4": 0.071,
+    "straight8": 0.196,
+    "edgeCells": 21392,
+    "per4": {
+      "S": {
+        "edge": 5104,
+        "straight": 228,
+        "share": 0.045
+      },
+      "N": {
+        "edge": 5055,
+        "straight": 558,
+        "share": 0.11
+      },
+      "E": {
+        "edge": 5611,
+        "straight": 329,
+        "share": 0.059
+      },
+      "W": {
+        "edge": 5622,
+        "straight": 399,
+        "share": 0.071
+      }
+    },
+    "per8": {
+      "S": {
+        "edge": 5104,
+        "straight": 996,
+        "share": 0.195
+      },
+      "N": {
+        "edge": 5055,
+        "straight": 1205,
+        "share": 0.238
+      },
+      "E": {
+        "edge": 5611,
+        "straight": 1039,
+        "share": 0.185
+      },
+      "W": {
+        "edge": 5622,
+        "straight": 963,
+        "share": 0.171
+      }
+    }
+  }
+}
