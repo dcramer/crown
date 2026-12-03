@@ -15,7 +15,7 @@ Every behaviour below is measured in the sim, headless and in Node, so a change 
 | The idle report on any pairing or map | `node tools/balance.mjs --fa crown,horn --games 24 --idle [--map winter] [--trace]` |
 | The scenario sims, judged against the targets | `node tools/ai-report.mjs [--scenario turtle,rush] [--games 6] [--max 30] [--timeline --json out.json]` |
 | A map feature's usage counter on its own map | `node tools/ai-report.mjs --scenario duel --map winter --games 4 --max 20` (`2v2` for a four-seat map, `3v3` for the Mirefields) |
-| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle, rush, the 2v2 and the free-for-all, two 12-minute games each, plus `long`: every people for 22 minutes, so a bank or a cap that only shows late fails, and `wonder`: five games against a standing Wonder). After the verdicts it judges every usage counter (docs/BALANCE.md): one under its floor fails, and so does one whose floor is 0, which judges nothing. It also lists every champion and ultimate a people can raise that no counter names (`defineUsage({ …, unit })`), so a new one doesn't go unmeasured. |
+| The CI gate (in `npm run ci` and the CI workflow) | `npm run ai-gate` (`tools/ai-report.mjs --quick`: duel, turtle, rush, the 2v2 and the free-for-all, two 12-minute games each, plus `long`: every people for 30 minutes, so a gold or aether bank or a cap that only shows late fails, and `wonder`: five games against a standing Wonder). After the verdicts it judges every usage counter (docs/BALANCE.md): one under its floor fails, and so does one whose floor is 0, which judges nothing. It also lists every champion and ultimate a people can raise that no counter names (`defineUsage({ …, unit })`), so a new one doesn't go unmeasured. |
 | Watch any scenario game in the browser, at speed | `/?watch=<scenario>&i=<game>&seed0=100&speed=4` on any server, e.g. `npx vite --port 5201`, then `http://localhost:5201/?watch=rush&i=1` |
 | Every pairing on every map, with confidence and the idle report | `node tools/matrix.mjs` (docs/BALANCE.md) |
 
@@ -45,7 +45,7 @@ Every behaviour below is measured in the sim, headless and in Node, so a change 
 | Scenario | The opponent | The AI must |
 |---|---|---|
 | `duel` | another AI, on the Vale | not idle |
-| `long` | another AI, 22 minutes; three duels seat all six peoples | not idle, and no bank: the Council (Wellwrought) included, now that it can refine |
+| `long` | another AI, 30 minutes; three duels seat all six peoples | not idle, and no bank of gold or aether (every people that spends aether) |
 | `wonder` | another AI, on the Vale; the Empire is given a standing Wonder at minute 9, its clock running | not idle, and turn on it: `ai.wonderRaze` (judged only here) |
 | `turtle` | a scripted turtle behind six towers that never attacks | not idle, and not lose |
 | `wall` | a turtle that walls in its base, home vein included | not idle, and not lose |
@@ -61,6 +61,7 @@ Each AI side passes when, over the whole game:
 - at most 5% of soldier-samples have stood idle over 20 s outside a hold;
 - the first soldier comes by minute 3.5;
 - at most 1,200 gold is banked after minute 8, beyond what's saved for something planned (every people);
+- at most 1,500 aether is banked after minute 8, beyond what's saved, for every people with something to spend it on;
 - at most 10% of the time is spent at the supply cap.
 
 These are the targets below with a little room for a single game's noise. `ai-report.mjs` prints one line per game and a verdict per scenario, and exits 1 on a failure.
@@ -104,6 +105,7 @@ These live in the shared core.
 | **Soldiers are in groups with missions.** | Every soldier belongs to one group. The **guard** (15% of the army, two to six) holds a post in front of the hall and answers raids first. The **army** is the field force. The **raid** group is quick units. The **scout** is one unit. **Tasks** are squads split off for a village, a lair, a ruin, a guarded vein or an escort, each given the time it takes to walk there plus a minute and a half. The army always has a mission: defend, clear the next vein, push, take an objective, or regroup. A new soldier joins the guard while it is short, else the army. While the army is out, new soldiers gather at the rally and go out five at a time, so none walks to the front alone. |
 | **It retreats from a losing fight.** | Each group weighs its own strength against the foes near it (spatial query). Losing badly, it falls back to its people's safe ground and rejoins. |
 | **It spends gold rather than banking it.** | The only gold held back is for something planned: a tier, a champion, an ultimate. Anything else is spent on units, production buildings, research and towers. |
+| **Aether never banks either.** | A people's plan spends its aether its own way. As a fallback, once more than 900 aether beyond what's saved has stood for 45 s, the core (`src/ai/Aether.ts`) spends it on the plan's aether sinks, one per think: the one that buys the most aether for the gold (research ahead, since it lasts). Gold is saved for that sink until it's bought, because aether piles up when gold runs short. `Plan.aetherSinks()` lists every side-wide aether research and non-champion aether unit our buildings offer; a plan adds its champion, ultimate or its own sinks there. The trace shows what it wants (`aether:<sink>/<gold held>`). |
 | **It answers what it sees.** | Unit choice is the people's own mix, weighted by `counterValue` against the census of foes seen (`docs/COUNTERS.md`). With more than 800 aether banked, the units that spend aether weigh triple: a mix that weighs gold alone left the Night Elms sitting on about 1,900. |
 | **It plays with its allies.** | It answers foes at an ally's buildings within 60 tiles of its own hall, as it would at its own. It goes with an ally already pushing the same foe, counting both armies and half its own floor. |
 | **In a free-for-all it finishes what it starts.** | It fights the nearest foe, unless another foe's army has been seen broken (under half of its own) with its seat known; that one is finished off first. |
@@ -164,7 +166,7 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 
 ### Night Elms: the ambush in the woods
 
-- **Economy:** Whisps rest in the trees near home for aether: two at first, then one more every five minutes, up to the people's cap, and none while 1,200 aether is banked. A spare one or two are trained for it once the army is going. Moonwells are their supply. There is no workshop: the Ancient of Wynd goes up once three foe fliers have been seen, and trains Hippogriffs while the foe flies.
+- **Economy:** Whisps rest in the trees near home for aether: two at first, then one more every five minutes, up to the people's cap. With more than 800 aether banked, none rest in the trees and the Wellsprings take no new crew: the economy moves their Whisps to veins with room (`Plan.aetherWanted`). Every Night Elm sat at 570–1,150 aether late in 30- and 45-minute games against the Company (was up to 1,900). A spare one or two are trained for it once the army is going. Moonwells are their supply. There is no workshop: the Ancient of Wynd goes up once three foe fliers have been seen, and trains Hippogriffs while the foe flies.
 - **Timing:** the army waits **hidden in a deep wood** about 22 tiles toward the foe, and that's its hold. It falls back there, not to the hall. The night is theirs: they go after dark at 0.75 of their share, hold off in the 80 s before dusk, and otherwise strike at 0.62. After dark a Sentinel or Hauntress closing on a foe stops just out of reach for 3 s to meld, so the first shots come from the shade.
 - **Mechanic:**
   - **uprooting:** when four or more foes are near the hall, the Ancients of Woes and Prosecutors near the seat pack up and walk out to meet them (two at most), then root again once the danger has gone;
