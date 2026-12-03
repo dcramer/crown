@@ -149,6 +149,18 @@ an allowlist that can only shrink.
 - **Worded notices** (the people's random lines, `ui/notices`) go through `g.herald` (`ui/Herald.ts`), another outbox
   presenter, so the words are picked in the view.
 
+Measured against main before the split (bb874fe), on a 400-unit headless fight in Node, three interleaved runs each:
+
+| Measure | Before | After |
+|---|---|---|
+| State hash | 3927803666 | 3927803666 |
+| Spawn, per unit | 181–249 µs | 16–23 µs |
+| Step p50 | 1.15–1.21 ms | 1.09–1.15 ms |
+| Game creation | 409–449 ms | 383–510 ms |
+
+Game creation is noise: map generation is most of it. The perf-scene night fight, uncapped, six runs each: 148.5 fps
+and 5.8 ms of main-thread work before, 150.1 fps and 5.8 ms after. The box was at load 35–43, so take both within noise.
+
 Left to move: `Game` imports `bareArt`, so the headless sim still loads Three.js for its bare transforms. The sim also
 still sets `model.root` positions and visibility and reads `model.height` and muzzles for where effects start. The next
 step is sim-side transform state with no Object3D at all; then the view would own every Object3D.
