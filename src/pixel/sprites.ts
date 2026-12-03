@@ -453,9 +453,12 @@ export interface SpriteBuildingModel extends Model {
   setTint(k: number): void;
 }
 
+/** Map features drawn by their state (pixel/hero/neutral.ts `featureHero`). */
+const FEATURE_LOOKS: BuildingKey[] = ['watchstone', 'rocks', 'goldmine'];
+
 export function buildingModel(key: BuildingKey, faction: Faction, team: number, links = 0): SpriteBuildingModel {
   const art = artOf(faction, key);
-  const sheet = buildingSheet(faction, key, team, key === 'wall' || key === 'farm' || faction === 'crown' || (key === 'mineworks' && faction === 'well') ? links : 0);
+  const sheet = buildingSheet(faction, key, team, key === 'wall' || key === 'farm' || faction === 'crown' || (key === 'mineworks' && faction === 'well') || FEATURE_LOOKS.includes(key) ? links : 0);
   const stages = BUILDING_STAGES(key, faction);
   const root = new THREE.Group();
   const body = spriteMesh(sheet);
