@@ -116,12 +116,12 @@ export const USE = {
   retreat: defineUsage({ id: 'squads.retreated', about: 'squads sent home on Retreat', people: 'coin', min: 1, after: 12 }),
   signed: defineUsage({ id: 'contract.signed', about: 'Contracts signed', people: 'coin', min: 0.5, after: 20 }),
   called: defineUsage({ id: 'callins.made', about: 'call-ins paid in Renown', people: 'coin', min: 0.5, after: 20 }),
-  ridden: defineUsage({ id: 'stakes.ridden', about: 'stakes Outriders planted or pulled down', people: 'coin', min: 1, after: 12 }),
+  ridden: defineUsage({ id: 'stakes.ridden', about: 'stakes Outriders planted or pulled down', people: 'coin', min: 1, after: 20 }),
   barrage: defineUsage({ id: 'barrages.fired', about: 'Powder Cart barrages', people: 'coin', min: 1, after: 20 }),
   petard: defineUsage({ id: 'petards.lit', about: 'petards a Petardier lit', people: 'coin', min: 1, after: 20 }),
   spotted: defineUsage({ id: 'stakes.spotted', about: 'stake-minutes paid as an observation post (a Spyglass Balloon over it)', people: 'coin', min: 2, after: 20 }),
-  tallied: defineUsage({ id: 'tally.reinforced', about: 'men bought back beside a Tallyman', people: 'coin', min: 1, after: 20 }),
-  strafed: defineUsage({ id: 'drakes.strafed', about: 'infantry a Hired Drake suppressed', people: 'coin', min: 1, after: 25 }),
+  tallied: defineUsage({ id: 'tally.reinforced', about: 'men bought back beside a Tallyman', people: 'coin', min: 1, after: 30 }),
+  strafed: defineUsage({ id: 'drakes.strafed', about: 'infantry a Hired Drake suppressed', people: 'coin', min: 0, after: 30 }),
   brood: defineUsage({ id: 'brood.hired', about: 'trolls and wargs come with the Lairbreaker Contract', people: 'coin', min: 0, after: 20 }),
 };
 

@@ -26,8 +26,12 @@ export interface Thresholds {
   capped: number;
 }
 
-/** Aether a side may bank late: it comes slower than gold and buys less, so the bar sits lower (measured: docs/factions/free-companies.md, stage 2). */
-const AETHER_LATE = 1e9;
+/**
+ * Aether a side may bank late (mean after minute 8, judged only for peoples with something to spend it on). It sits
+ * above goldLate's bar because a castle alone asks 500 and the late roster buys in hundreds; the quick gate's worst
+ * side measured about 1200 (docs/factions/free-companies.md, "As built, stage 2").
+ */
+const AETHER_LATE = 1500;
 
 /** The targets from the brief, with a little room for a single game's noise. */
 export const TARGETS: Thresholds = { workers: 1.5, idleLong: 0.05, firstSoldier: 3.5, goldLate: 1200, aetherLate: AETHER_LATE, capped: 0.1 };

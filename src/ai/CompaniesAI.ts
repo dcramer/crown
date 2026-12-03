@@ -12,6 +12,7 @@
 import { buildingDef, isSeat, unitDef, type BuildingKey, type SpellKey, type UnitKey, NEUTRAL } from '../core/defs';
 import type { Skill } from '../core/Nell';
 import { ZERO, type ContractKey, type Squad } from '../core/Company';
+import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import { TILE } from '../world/GameMap';
@@ -64,7 +65,39 @@ export class CompaniesPlan extends Plan {
    * it a company fought the whole war from one Muster Post.
    */
   override reserve() {
+    // a Cook Tent comes before anything else when the cap is near or one was razed
+    if (this.tentDue()) return buildingDef(this.p.faction, 'farm').cost.gold;
     return this.nextTech()?.cost.gold ?? 0;
+  }
+
+  /** Our Cook Tents razed and not yet rebuilt. */
+  private razed = 0;
+
+  override onDeath(e: Entity) {
+    if (e instanceof Building && e.team === this.p.team && e.key === 'farm' && e.built) this.razed++;
+  }
+
+  /** Tents rising or on their way. */
+  private tentsRising() {
+    const p = this.p;
+    let n = 0;
+    for (const b of p.buildings) if (!b.dead && !b.built && b.key === 'farm') n++;
+    for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'build' && u.order.key === 'farm') n++;
+    return n;
+  }
+
+  /** Is a Cook Tent wanted now: one razed, or the cap within a squad or two (squads eat three or four places at a time)? */
+  private tentDue() {
+    const p = this.p,
+      d = buildingDef(p.faction, 'farm');
+    if (p.foodCap >= 200) return false;
+    const rising = this.tentsRising(),
+      free = p.foodCap - p.foodUsed;
+    // (a third at once only when the cap is all but reached: a push trains every producer's squad together)
+    if (rising >= (free < 8 ? 3 : 2)) return false;
+    if (this.razed > rising) return true;
+    const producers = p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && !!b.def.trains?.length).length;
+    return free + rising * (d.food ?? 0) < 8 + producers * 8;
   }
 
   /** The first building on the tech list still wanted, if its needs are met (from the fifth minute: the opening is the core's). */
@@ -132,7 +165,9 @@ export class CompaniesPlan extends Plan {
     if (hall) this.pavise(hall);
     if (hall) this.cookTents(hall);
     if (hall) this.techUp(hall);
+    this.wagons();
     this.pikeneers();
+    this.munitions();
     this.barrage();
     this.reinforcing();
     this.petardiers(hall);
@@ -181,7 +216,9 @@ export class CompaniesPlan extends Plan {
       if (monstersNear(g, b.cx, b.cz, 14) || this.foesNear(b.cx, b.cz, 14) >= 3) continue;
       want.push(b);
     }
-    const score = (b: Building) => b.distTo(hall.cx, hall.cz) - (cut.some((s) => dhypot(s.x - b.cx, s.z - b.cz) <= reach) ? 200 : 0) - (b.key === 'goldmine' ? 30 : 0);
+    // (no ley stones held: Munitions buy the Counting House, the drakes and the barrages, so the stones come first)
+    const dry = !co.stakes.some((s) => s.team === p.team && s.linked && s.kind === 'ley');
+    const score = (b: Building) => b.distTo(hall.cx, hall.cz) - (cut.some((s) => dhypot(s.x - b.cx, s.z - b.cz) <= reach) ? 200 : 0) - (b.key === 'goldmine' ? 30 : 0) - (dry && b.key === 'leystone' ? 120 : 0);
     want.sort((a, b) => score(a) - score(b) || a.id - b.id);
     // squads at work: done when the stake stands, given up after a minute and a half
     for (const [id, d] of this.duty) {
@@ -239,13 +276,21 @@ export class CompaniesPlan extends Plan {
   }
 
   /**
-   * A Cook Tent or Watch Wagon goes up toward the nearest vein or ley stones just out of a link's reach, so the
-   * chain can be carried on to it (any camp building links).
+   * A Cook Tent goes up behind the HQ, away from the foe (a razed tent is supply lost). A Watch Wagon goes up
+   * toward the nearest vein or ley stones just out of a link's reach, so the chain can be carried on to it (any
+   * camp building links).
    */
   override spot(k: BuildingKey): [number, number] | null {
     if (k !== 'farm' && k !== 'tower') return null;
     const hall = this.core.hall();
     if (!hall) return null;
+    if (k === 'farm') {
+      const foe = this.core.enemyBase(),
+        dx = hall.cx - foe.x,
+        dz = hall.cz - foe.z,
+        d = dhypot(dx, dz) || 1;
+      return this.core.findSpot('farm', hall.cx + (dx / d) * 10 * TILE, hall.cz + (dz / d) * 10 * TILE, 1, 14);
+    }
     const reach = ZERO.link * TILE,
       nodes = this.nodes();
     let best: Building | null = null,
@@ -339,10 +384,40 @@ export class CompaniesPlan extends Plan {
     if (spot) this.core.assignBuilder('wall', spot);
   }
 
-  /** Buy men back only out of what isn't held back for the next building, tier or champion. */
+  /**
+   * Munitions spent as they come: the core's production weighs gold alone, so the units aether buys (Outriders,
+   * Powder Carts, Tallymen, drakes) are queued here, each to a modest count, while the gold is there for them.
+   */
+  private munitions() {
+    const p = this.p,
+      t = this.g.time,
+      hall = this.core.hall();
+    // (what the next tier costs in aether stays in the chest: the Counting House is 500 of it)
+    const next = hall?.def.upgradesTo?.[0];
+    const keep = next ? buildingDef(p.faction, next).cost.oil : 0;
+    if (p.oil - keep < 150 || this.tentDue()) return;
+    // (the dearest first: a drake is a long save, and the rest would always spend it first)
+    const want: [UnitKey, number][] = [
+      ['air', 1 + Math.floor(t / 900)],
+      ['caster', 1 + Math.floor(t / 900)],
+      ['cavalry', 2 + Math.floor(t / 300)],
+      ['siege', 1 + Math.floor(t / 600)],
+    ];
+    for (const [k, n] of want) {
+      const d = unitDef(p.faction, k);
+      if (this.count(k) >= n * (d.squad ?? 1) || !p.meets(d.requires) || !p.canAfford(d.cost) || p.oil - d.cost.oil < keep || p.foodUsed + (d.squad ?? 1) > p.foodCap) continue;
+      const b = p.buildings.find((x) => x.built && !x.dead && x.def.trains?.includes(k) && x.queue.length < 2 && !x.queue.some((q) => q.key === k));
+      if (b && b.enqueue('unit', k) === null) return;
+      // a drake wanted and its pens standing: save for it rather than spend the aether elsewhere
+      if (k === 'air' && b) return;
+    }
+  }
+
+  /** Buy men back only out of what isn't saved for the next Cook Tent or building on the list. */
   private reinforcing() {
     const p = this.p,
-      hold = !this.core.canSpend({ gold: 300, oil: 0 });
+      saving = this.reserve(),
+      hold = saving > 0 && p.gold < saving + 200;
     if (hold !== this.co.hold[p.team]) this.g.apply(p.team, { k: 'hold', on: hold ? 1 : 0 });
   }
 
@@ -431,19 +506,31 @@ export class CompaniesPlan extends Plan {
     }
   }
 
-  /** Squads eat three or four places at a time: a Cook Tent goes up further ahead of need than the core's. */
+  /**
+   * Squads eat three or four places at a time: a Cook Tent goes up further ahead of need than the core's, a razed
+   * one is put back first, and the gold for it is saved ahead of squads (reserve()).
+   */
   private cookTents(hall: Building) {
     const p = this.p,
       d = buildingDef(p.faction, 'farm');
-    if (p.foodCap >= 200 || !p.canAfford(d.cost)) return;
-    let rising = 0;
-    for (const b of p.buildings) if (!b.dead && !b.built && b.key === 'farm') rising++;
-    for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'build' && u.order.key === 'farm') rising++;
-    if (rising >= 2) return;
-    const producers = p.buildings.filter((b) => !b.dead && b.built && !isSeat(b.key) && !!b.def.trains?.length).length;
-    if (p.foodCap - p.foodUsed + rising * (d.food ?? 0) >= 6 + producers * 6) return;
+    if (!this.tentDue() || !p.canAfford(d.cost)) return;
+    const rebuild = this.razed > this.tentsRising();
     const spot = this.spot('farm') ?? this.core.findSpot('farm', hall.cx, hall.cz, 2, 14);
-    if (spot) this.core.assignBuilder('farm', spot);
+    if (spot && this.core.assignBuilder('farm', spot) && rebuild) this.razed--;
+  }
+
+  /** A Watch Wagon carried out to the next site past a link's reach, while the chain has somewhere to go. */
+  private wagons() {
+    const p = this.p,
+      d = buildingDef(p.faction, 'tower');
+    if (this.g.time < 360 || !p.canAfford(d.cost) || p.gold < d.cost.gold + 400) return;
+    let n = 0,
+      rising = 0;
+    for (const b of p.buildings) if (!b.dead && b.key === 'tower') (b.built ? n++ : rising++);
+    for (const u of p.units) if (!u.dead && u.order.type === 'build' && u.order.key === 'tower') rising++;
+    if (rising || n >= 2 + Math.floor(this.g.time / 360)) return;
+    const spot = this.spot('tower');
+    if (spot) this.core.assignBuilder('tower', spot);
   }
 
   private foesNear(x: number, z: number, r: number) {
