@@ -787,90 +787,99 @@ function mangoose(view: View, act: Act, i: number): Pix {
   const fired = act === 'attack' && i === 1;
   if (view === 'side') {
     const cx = 14;
-    const stride = act === 'walk' ? [4, 0, -4, 0][i % 4] : 0;
-    // a bird's leg: thigh forward-down to the knee, the long shin back-down to the hock, the foot forward to the toe
-    const leg = (l: Pix, s: number, dark: boolean) => {
-      const hx = cx,
-        kx = hx + 4 + s * 0.4,
-        ky = hipY + 6,
-        ax = hx - 2 + s * 0.7,
-        ay = foot - 3 + (s < 0 && !dark ? -1 : 0),
-        tx = ax + 5 + s * 0.3;
-      const B = dark ? BRONZE.slice(0, 3) : BRONZE;
-      rod(l, hx, hipY, kx, ky, 3, dark ? VERD.slice(0, 3) : VERD);
-      rod(l, kx, ky, ax, ay, 2.2, dark ? LIME.slice(0, 4) : LIME);
-      rod(l, ax, ay, tx, foot, 1.6, B);
-      l.set(Math.round(ax) - 1, foot, B[1]);
-      joint(l, kx, ky, 1.6, B);
-      joint(l, ax, ay, 1, B);
+    const stride = act === 'walk' ? [3, 0, -3, 0][i % 4] : 1;
+    // a reversed knee in two clean strokes, a stone-cased thigh raked back to the knee and a bronze shin forward to a
+    // flat foot: a "<" per leg. (A bird's three-stroke zigzag, doubled, read as a tangle.) The far leg stands back
+    // and in shade.
+    const leg = (l: Pix, s: number, far: boolean) => {
+      const hx = cx + (far ? -2 : 1),
+        kx = hx - 4 + s * 0.4,
+        ky = hipY + 7,
+        ax = hx + 1 + s,
+        ay = foot - 1;
+      const B = far ? BRONZE.slice(0, 3) : BRONZE;
+      rod(l, hx, hipY, kx, ky, 4.4, far ? LIME.slice(0, 3) : LIME, far ? -0.1 : 0.05);
+      rod(l, kx, ky, ax, ay, 2.6, far ? VERD.slice(0, 3) : VERD);
+      l.rect(Math.round(ax) - 2, foot, 6, 1, B[1]);
+      l.rect(Math.round(ax) - 1, foot - 1, 4, 1, B[2]);
+      joint(l, kx, ky, 2, B);
     };
     layer(p, (l) => leg(l, -stride, true));
-    // the body: a narrow stone hull rising to a slotted head-block at the front, a short tail-block behind
+    // the body: a wedge of dressed stone leaning into the run, the head thrust forward low like a hound's muzzle with
+    // the slot across its snout, a tail-block behind for the counterweight
     layer(p, (l) => {
-      const by = hipY - 6;
-      block(l, cx - 7, by + 1, 4, 4, 1);
-      block(l, cx - 4, by, 10, 8, 2);
-      block(l, cx + 5, by - 3, 6, 6, 2);
-      l.rect(cx + 6, by - 3, 4, 1, LIME[5]);
-      l.rect(cx + 6, by - 2, 5, 1, LIME[4]);
-      slot(l, cx + 7, by - 1, 4, 2);
+      const by = hipY - 7;
+      block(l, cx - 9, by + 2, 5, 5, 1);
+      block(l, cx - 5, by, 12, 9, 2);
+      block(l, cx + 6, by + 1, 8, 6, 2);
+      l.rect(cx + 7, by + 1, 6, 1, LIME[5]);
+      slot(l, cx + 9, by + 4, 5, 2);
       plate(l, cx - 3, by + 3, 6, 4);
-      band(l, cx - 4, by + 7, 10, 3);
+      band(l, cx - 5, by + 8, 12, 3);
+      seam(l, cx - 8, by + 4, 3);
     });
-    // the bolt-thrower on its back: a verdigris stock, the bow's limbs upright at its muzzle, the crank at the breech
+    // the bolt-thrower on its back: a verdigris stock longer than the hull, the bow's limbs swept wide at its muzzle,
+    // the crank wheel at the breech
     layer(p, (l) => {
       const by = hipY - 10 + (fired ? 1 : 0);
-      rod(l, cx - 5, by + 1, cx + 8, by, 2, VERD);
-      l.rect(cx + 6, by - 3, 1, 7, BRONZE[3]);
-      l.set(cx + 7, by - 3, BRONZE[2]);
-      l.set(cx + 7, by + 3, BRONZE[2]);
-      l.line(cx + 6, by - 2, cx + 6 + (fired ? 2 : -2), by, BRONZE[4]);
-      l.line(cx + 6, by + 2, cx + 6 + (fired ? 2 : -2), by, BRONZE[4]);
-      l.ellipse(cx - 4, by + 1, 2.2, 2.2, BRONZE[2]);
-      l.set(cx - 4 + [1, 0, -1, 0][i % 4], by + 1 + [0, 1, 0, -1][i % 4], BRONZE[4]);
-      if (fired) l.set(cx + 10, by, LEY[4]);
+      rod(l, cx - 8, by + 1, cx + 11, by - 1, 2.4, VERD);
+      for (const s of [-1, 1]) {
+        l.line(cx + 8, by, cx + 6 - (fired ? -1 : 1), by + s * 5, BRONZE[3]);
+        l.line(cx + 9, by, cx + 7 - (fired ? -1 : 1), by + s * 5, BRONZE[4]);
+      }
+      l.line(cx + 6 - (fired ? -1 : 1), by - 5, cx + (fired ? 9 : 3), by, BRONZE[1]);
+      l.line(cx + 6 - (fired ? -1 : 1), by + 5, cx + (fired ? 9 : 3), by, BRONZE[1]);
+      joint(l, cx - 6, by + 1, 2.4);
+      l.set(cx - 6 + [1, 0, -1, 0][i % 4], by + 1 + [0, 1, 0, -1][i % 4], BRONZE[4]);
+      l.set(cx + 12, by - 1, fired ? LEY[4] : BRONZE[4]);
+      if (fired) l.set(cx + 13, by - 1, LEY[3]);
     });
     layer(p, (l) => leg(l, stride, false));
     return p;
   }
-  // head-on and from behind: a narrow upright hull high between two long legs, the slotted head-block on top, the
-  // bow's limbs across it
+  // head-on and from behind: a broad hull high between two long legs planted wide, the slotted head-block forward on
+  // top, the bow's limbs swept out across it wider than the body
   const cx = 16;
   const by = hipY - 8;
   const lift = act === 'walk' ? STEP[i % 4] : 0;
   layer(p, (l) => {
     for (const s of [-1, 1]) {
       const up = (s < 0 ? lift > 0 : lift < 0) ? 1 : 0;
-      const hx = cx + s * 3,
-        kx = cx + s * 5,
-        ky = hipY + 6 - up,
-        ax = cx + s * 4;
-      rod(l, hx, hipY, kx, ky, 3, VERD);
-      rod(l, kx, ky, ax, foot - 2 - up, 2.4, LIME);
-      l.rect(ax - 2, foot - up, 4, 1, BRONZE[2]);
-      joint(l, kx, ky, 1.6);
+      const hx = cx + s * 4,
+        kx = cx + s * 7,
+        ky = hipY + 5 - up,
+        ax = cx + s * 6;
+      rod(l, hx, hipY, kx, ky, 4.2, LIME);
+      rod(l, kx, ky, ax, foot - 2 - up, 2.6, VERD);
+      l.rect(ax - 2, foot - up, 5, 1, BRONZE[2]);
+      l.set(ax - 2, foot - 1 - up, BRONZE[3]);
+      joint(l, kx, ky, 1.8);
     }
   });
   layer(p, (l) => {
-    block(l, cx - 4, by + 3, 8, 9, 2);
-    band(l, cx - 4, by + 10, 8, 3);
+    block(l, cx - 6, by + 3, 12, 9, 2);
+    band(l, cx - 6, by + 10, 12, 3);
     if (view === 'down') plate(l, cx - 2, by + 6, 4, 3);
     else {
-      l.ellipse(cx - 0.5, by + 6, 2.2, 2.2, BRONZE[2]);
+      joint(l, cx - 0.5, by + 6, 2.4);
       l.set(cx - 1 + (i % 2), by + 5 + ((i >> 1) % 2), BRONZE[4]);
     }
   });
   layer(p, (l) => {
-    const yb = by + 2 + (fired ? 1 : 0);
+    // the bow's limbs swept up and out in a V over the shoulders, not level (a level bow over a broad hull was a table)
+    const yb = by + (fired ? 1 : 0);
     for (const s of [-1, 1]) {
-      l.line(cx + s * 7, yb + 2, cx + s * 2, yb, BRONZE[3]);
-      l.line(cx + s * 7, yb + 3, cx + s * 2, yb + 1, BRONZE[2]);
+      l.line(cx + s * 2, yb + 1, cx + s * 9, yb - 4 + (fired ? 2 : 0), BRONZE[4]);
+      l.line(cx + s * 2, yb + 2, cx + s * 9, yb - 3 + (fired ? 2 : 0), BRONZE[2]);
     }
-    if (view === 'down') l.line(cx - 7, yb + 3, cx + 7, yb + 3, BRONZE[1]);
-    block(l, cx - 3, by - 2, 6, 5, 1);
-    l.rect(cx - 2, by - 2, 4, 1, LIME[5]);
-    if (view === 'down') slot(l, cx - 2, by, 4, 2);
-    else l.rect(cx - 2, by, 4, 1, BRONZE[3]);
+    if (view === 'down') {
+      l.line(cx - 9, yb - 3 + (fired ? 2 : 0), cx, yb + 3, BRONZE[1]);
+      l.line(cx + 9, yb - 3 + (fired ? 2 : 0), cx, yb + 3, BRONZE[1]);
+    }
+    block(l, cx - 4, by - 3, 8, 6, 2);
+    l.rect(cx - 3, by - 3, 6, 1, LIME[5]);
+    if (view === 'down') slot(l, cx - 3, by, 6, 2);
+    else grille(l, cx - 3, by, 6, 1);
   });
   return p;
 }

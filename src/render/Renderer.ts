@@ -248,11 +248,16 @@ export class GameRenderer {
           vec3 duskC = mix(vec3(dl), c, 0.75) * mix(vec3(0.94, 0.84, 1.08), vec3(1.16, 0.96, 0.76), smoothstep(0.08, 0.45, dl));
           c = mix(c, duskC, dusk * 0.55 * (1.0 - 0.4 * unit) * (1.0 - clamp(glow + team * 0.5, 0.0, 1.0)));
           // a ley storm: a bruised violet cast, and the flash of its lightning
-          // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold)
-          vec3 stormC = mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, 0.5) * vec3(0.7, 0.58, 0.96);
-          stormC = mix(stormC, c, clamp(glow + team * 0.5, 0.0, 1.0));
-          c = mix(c, stormC, min(uStorm, 1.0) * 0.9);
-          c += vec3(0.55, 0.45, 0.85) * max(uStorm - 1.0, 0.0);
+          // (half the colour drains, the rest goes to a dark bruise; team colours and glows hold whole, and units
+          // take the cast lighter, as they do the night's: at half the team colour a melee went one violet mass)
+          float sl = dot(c, vec3(0.299, 0.587, 0.114));
+          vec3 stormC = mix(vec3(sl), c, 0.5) * vec3(0.7, 0.58, 0.96);
+          stormC = mix(stormC, c, clamp(glow + team, 0.0, 1.0));
+          c = mix(c, stormC, min(uStorm, 1.0) * 0.9 * (1.0 - 0.45 * unit));
+          // the flash lifts what is lit and leaves the darks: a flat violet added over the screen washed every
+          // outline and team colour to the same lavender
+          float flash = max(uStorm - 1.0, 0.0);
+          c += (c * vec3(0.8, 0.7, 1.1) + vec3(0.05, 0.04, 0.09)) * flash;
           // vignette
           vec2 dv = (vUv - 0.5) * vec2(1.0, 1.2);
           c *= 1.0 - uVig * smoothstep(0.32, 0.8, length(dv));

@@ -459,7 +459,7 @@ export function refine(g: Game, step: number) {
 }
 
 /** A Mass Exactor's Mark II: half again as fast, from the same vein (it drains as fast as it pays: Veins.drawGold). */
-export const MARK2 = { yield: 1.5 };
+export const MARK2 = { yield: 1.3 };
 const MARKED = defineUsage({ id: 'exactors.marked', about: 'Mass Exactors raised to Mark II', people: 'well', min: 1, after: 15 });
 
 /** A finished Mark II, on the one Exactor that ran it. */
