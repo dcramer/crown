@@ -23,20 +23,6 @@ export const FLAME = [0xe0a030, 0xf0c838] as const;
 /** Pale aether, the Lionguard's warding light (the Wardstone's runes): lighting.ts lets it glow at night. */
 export const AETHER = 0xa8d8f0;
 
-/** The Thornwild make: a puff of spores always rising off the rot. About 6×6, its foot at (cx, by). */
-export function sporePuff(p: Pix, cx: number, by: number) {
-  const L = 0xa6b07e,
-    M = 0x8a9668,
-    D = 0x6a7650;
-  p.rect(cx - 2, by - 2, 5, 2, M);
-  p.rect(cx - 1, by - 3, 3, 1, L);
-  p.set(cx + 2, by - 1, D);
-  p.set(cx - 2, by - 1, D);
-  p.set(cx - 1, by - 5, M);
-  p.set(cx + 1, by - 6, L);
-  p.set(cx + 2, by - 4, M);
-}
-
 /** A farm's sign post with four notches cut in its board: it feeds four. 9×9, its foot at (x + 4, by). */
 export function feedsFour(p: Pix, x: number, by: number) {
   p.rect(x + 4, by - 4, 1, 5, 0x3e3024);

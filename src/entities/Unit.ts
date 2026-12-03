@@ -8,7 +8,7 @@ import { N, TILE, tc, toTile } from '../world/GameMap';
 import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
-import { moonGlaive, nightEyed, shademeld } from '../core/Wild';
+import { moonGlaive, nightEyed, shademeld, strikeFromShade } from '../core/Wild';
 import { wonderLaid } from '../core/Wonder';
 import { flows } from '../core/Flow';
 import { assist } from '../core/Assist';
@@ -795,6 +795,7 @@ export class Unit extends Entity {
     if (g.companies.company.pinned(this)) return;
     // a foe Captain Nell fought dirty misses its next blow
     if (g.companies.nell.misses(this)) return;
+    if (this.faction === 'wild') strikeFromShade(this);
     this.revealUntil = g.time + 3;
     if (this.def.explodes) {
       this.explode();

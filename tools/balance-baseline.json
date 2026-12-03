@@ -12,16 +12,27 @@
    "chokeOut",
    "stakeChain"
   ],
-  "ring:4": [],
-  "ring:6": [],
-  "ring:8": [],
+  "ring:4": [
+   "stakeChain"
+  ],
+  "ring:6": [
+   "stakeChain"
+  ],
+  "ring:8": [
+   "stakeChain"
+  ],
   "moot:4:0011": [],
   "longice:4:0011": [],
   "mire:6:000111": [],
-  "tithe:8:00001111": [],
-  "wheel:8:00001111": [],
+  "tithe:8:00001111": [
+   "stakeChain"
+  ],
+  "wheel:8:00001111": [
+   "stakeChain"
+  ],
   "hearth:8": [
-   "chokeOut"
+   "chokeOut",
+   "stakeChain"
   ],
   "sherds:6:001122": [
    "leys<140",

@@ -63,7 +63,8 @@ const STAKE_ENOUGH = 8;
 export const BLOOM_R = 4;
 
 /**
- * How many sites a chain of stakes from the hall can hold: sites (veins, ley stones, villages, ruins) joined when
+ * How many sites a chain of stakes from the hall can hold: veins and ley stones (a claimed village or ruin is no link
+ * in the chain, audit decision 2), joined when
  * within `STAKE_LINK` tiles of each other, the hall being the chain's first link; sites the hall can't walk to don't count.
  */
 export function stakeChain(hall: { x: number; z: number }, sites: { x: number; z: number; reachable: boolean }[]): number {
@@ -384,12 +385,12 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
     // the Empire's Monks walk relics home: the time to the nearest relic sources (lairs; shrines once built)
     const relics = lairs.map((s) => reach(timeF[t], ring(m, s.tx, s.tz, s.size, land)).d).sort((a, b) => a - b);
     out.relicTime = fin(relics[0] ?? Infinity);
-    // the Company's stakes: sites a chain of links within STAKE_LINK tiles can hold from the hall, counted to
+    // the Company's stakes: veins and ley stones a chain of links within STAKE_LINK tiles can hold from the hall, counted to
     // STAKE_ENOUGH (past that a chain is the whole map, and seats differing there is noise)
     const mid = (s: { tx: number; tz: number; size: number }) => ({ x: s.tx + s.size / 2, z: s.tz + s.size / 2 });
     out.stakeChain = Math.min(STAKE_ENOUGH, stakeChain(
       { x: hx, z: hz },
-      [...mines, ...leys, ...villages, ...ruins].map((s) => ({ ...mid(s), reachable: Number.isFinite(dTo(s)) })),
+      [...mines, ...leys].map((s) => ({ ...mid(s), reachable: Number.isFinite(dTo(s)) })),
     ));
     // the Gnash's Bitterium: open land within BLOOM_R of the nearest vein a short walk away (the crystal's room to spread)
     const home = ms.find((x) => x.d < BANDS[0]);

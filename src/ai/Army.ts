@@ -749,7 +749,7 @@ export class Army {
       const b = t.target!;
       const done =
         b.dead ||
-        (t.kind === 'village' || t.kind === 'ruin' ? g.allied(b.team, p.team) || (p.faction === 'wild' && b.team === NEUTRAL) : t.kind === 'guarded' ? monstersNear(g, b.cx, b.cz, 18) === 0 : t.kind === 'escort' ? g.time - t.since > 90 : false);
+        (t.kind === 'village' || t.kind === 'ruin' ? g.allied(b.team, p.team) || (t.kind === 'village' && p.faction === 'wild' && b.team === NEUTRAL) : t.kind === 'guarded' ? monstersNear(g, b.cx, b.cz, 18) === 0 : t.kind === 'escort' ? g.time - t.since > 90 : false);
       if (done || g.time - t.since > t.limit || this.losing(t)) {
         // back to the army, wherever it is
         const back = this.army.at ?? rally;

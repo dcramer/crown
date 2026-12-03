@@ -11,11 +11,11 @@ import { R } from './doll';
 import { downed, flyerFrames, turned } from './flyers';
 import { buckle, cell, fallen, flipX, sheet, teamed, tint } from './mw';
 import { isTeam } from './weather';
-import { monsterFrame, rowanMound, woodFrame, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
+import { monsterFrame, rowanMound, woodFrame, BEAR_CELL, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
 import { COIN_DOLLS } from './companiesUnits';
 import { campWagonFrames, powderCartFrames } from './companiesSiege';
-import { BRIARKIN, THORN_ARCHER, DRUID, ROTBLOOM, ELK_RIDER, GREEN_WARDEN, PRIESTESS } from './wildUnits';
+import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } from './wildUnits';
 import { whispFrames } from './whisp';
 import { TENDER, PIER_GUARD, SPOUT, UNDRUNK, ASHLAR, BURST_CISTERN, STRIDER, SOUNDING_KITE, golemFrom, lanceFrames } from './wellUnits';
 import { PALE_HAND, WHITESINGER, HILD, COLD_SEED, overlornFrames, rimeBeast } from './rimeUnits';
@@ -294,7 +294,7 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
 export const DOLLS: Partial<Record<Faction, Partial<Record<UnitKey, FigureSpec>>>> = {
   crown: { worker: SERF, melee: FOOTMAN, ranged: LONGBOWMAN, caster: MAGUS, sapper: SAPPER, cavalry: KNIGHT_DOLL, lionknight: LION_KNIGHT },
   horn: { worker: DRUDGE, melee: MARAUDER, ranged: SPEARHURLER, caster: HEXER, sapper: BLASTKIN, cavalry: TUSK_RIDER, oldtusk: OLD_TUSK, borrowed: BORROWED },
-  wild: { melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, sapper: ROTBLOOM, cavalry: ELK_RIDER, warden: GREEN_WARDEN, priestess: PRIESTESS },
+  wild: { melee: BRIARKIN, ranged: THORN_ARCHER, caster: DRUID, cavalry: ELK_RIDER, warden: GREEN_WARDEN, priestess: PRIESTESS },
   well: { worker: TENDER, melee: PIER_GUARD, ranged: SPOUT, caster: UNDRUNK, sapper: BURST_CISTERN, cavalry: STRIDER, councillor: ASHLAR },
   rime: { worker: PALE_HAND, caster: WHITESINGER, sapper: COLD_SEED, hild: HILD },
   coin: COIN_DOLLS,
@@ -486,8 +486,8 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
-function monsterFrames(kind: 'troll' | 'warg' | 'mammoth' | 'colossus' | 'rowan', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
-  const sz = kind === 'troll' ? TROLL_CELL : kind === 'mammoth' ? MAMMOTH_CELL : kind === 'colossus' ? COLOSSUS_CELL : kind === 'rowan' ? ROWAN_CELL : WARG_CELL;
+function monsterFrames(kind: 'troll' | 'warg' | 'mammoth' | 'colossus' | 'rowan' | 'bear', team: number, recast: (p: Pix) => Pix = (p) => p): MWFrames {
+  const sz = kind === 'troll' ? TROLL_CELL : kind === 'bear' ? BEAR_CELL : kind === 'mammoth' ? MAMMOTH_CELL : kind === 'colossus' ? COLOSSUS_CELL : kind === 'rowan' ? ROWAN_CELL : WARG_CELL;
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
@@ -717,6 +717,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
   if (k === 'colossus') return outlined(monsterFrames('colossus', team), team);
   // a Night Elm ancient uprooted to walk: a rowan stump with its glade on its shoulders (monsters.ts)
   if (k === 'ancient') return outlined(monsterFrames('rowan', team), team);
+  // the Druid of the Clause in bear shape (monsters.ts), a size step up like the Stoneroot: drawn on the warg's
+  // frame it stood no bigger than the druid it came from, a brown blob beside the Hauntress's elk
+  if (k === 'bear') return outlined(grow(monsterFrames('bear', team)), team);
   if (f === 'well' && k === 'siege') return outlined(lanceFrames(team), team);
   // the Free Companies' Powder Cart: a light cannon on a field carriage (companiesSiege.ts)
   if (k === 'siege' && f === 'coin') return outlined(powderCartFrames(team), team);

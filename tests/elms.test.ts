@@ -1,13 +1,13 @@
 /**
  * The Night Elms' rules (docs/factions/thornwild.md, src/core/Wild.ts and Elms.ts): Shademeld and night sight,
- * Moonwells, Whisps at the trees, Detonate, ancients that uproot and root again, and Starfell.
+ * Moonwells, Whisps at the trees, Detonate, ancients that uproot and root again, Starfell, the bear shape and the Hippogriff.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario, tc, toTile, TILE } from './scenario';
 import { Game } from '../src/core/Game';
 import { ELMS } from '../src/core/Elms';
-import { GLAIVE, SHADEMELD } from '../src/core/Wild';
+import { CAST_SEEN, GLAIVE, SHADEMELD } from '../src/core/Wild';
 import { N } from '../src/world/GameMap';
 
 const NIGHT = Game.DAY.day + Game.DAY.dusk + 5;
@@ -164,4 +164,81 @@ test("a Hauntress's glaive leaps from its target to the foes beside it, weaker e
   assert.ok(dC > 0, `and on again (${GLAIVE.leaps} leaps)`);
   assert.ok(dB < dA && dC < dB, `weaker each leap: ${dA}, ${dB}, ${dC}`);
   assert.equal(far.hp, 1000, 'out of reach');
+});
+
+test('a Night Elm who casts gives itself away: three seconds out of the shade', () => {
+  const s = elms();
+  const h = s.home(0);
+  const d = s.spawn('caster', 0, h.x + 40, h.z);
+  d.mana = 200;
+  s.game.time = NIGHT;
+  s.step(SHADEMELD + 0.5);
+  assert.equal(d.concealed, true, 'melded');
+  s.order(0, [d], { type: 'cast', spell: 'entangle', x: d.pos.x + 3 * TILE, z: d.pos.z });
+  s.until(() => d.mana < 200, 3, 'the cast');
+  assert.equal(d.concealed, false, 'seen as it casts');
+  s.step(CAST_SEEN + 0.5);
+  assert.equal(d.concealed, true, 'back in the shade');
+});
+
+test('Starfell strikes units only, through their armour', () => {
+  const s = elms();
+  const h = s.home(0);
+  const pr = s.spawn('priestess', 0, h.x + 40, h.z);
+  pr.mana = 200;
+  const site = s.site(1, 'farm', pr.pos.x + 4 * TILE, pr.pos.z);
+  const farm = s.building('farm', 1, site.tx, site.tz);
+  const armoured = s.spawn('melee', 1, pr.pos.x, pr.pos.z + 4 * TILE);
+  armoured.hp = armoured.maxHp = 1000;
+  s.order(0, [pr], { type: 'cast', spell: 'starfell', x: pr.pos.x, z: pr.pos.z });
+  s.until(() => armoured.hp < 1000, ELMS.starfell.warn + 1, 'the first star');
+  assert.equal(1000 - armoured.hp, ELMS.starfell.damage, 'the whole of it, armour or none');
+  assert.equal(farm.hp, farm.maxHp, 'buildings are untouched');
+});
+
+test('a Moonwell mends the ancients too, rooted or walking', () => {
+  const s = elms();
+  const h = s.home(0);
+  const ws = s.site(0, 'farm', h.x + 30, h.z);
+  s.building('farm', 0, ws.tx, ws.tz);
+  const bs = s.site(0, 'tower', h.x + 30, h.z + 4 * TILE);
+  const tower = s.building('tower', 0, bs.tx, bs.tz);
+  const walker = s.spawn('ancient', 0, h.x + 30 + 4 * TILE, h.z);
+  tower.hp = tower.maxHp - 100;
+  walker.hp = walker.maxHp - 100;
+  // (living buildings mend themselves only once left alone six seconds)
+  s.step(3.1);
+  assert.ok(tower.hp > tower.maxHp - 100, 'the rooted Prosecutor drinks');
+  assert.ok(walker.hp > walker.maxHp - 100, 'the walking ancient drinks');
+});
+
+test('a Druid of the Clause takes bear shape once the seat is a Tree of Aches, and back', () => {
+  const s = elms();
+  const h = s.home(0);
+  const d = s.spawn('melee', 0, h.x + 40, h.z);
+  d.hp = d.maxHp / 2;
+  assert.equal(s.issue(0, { k: 'morph', u: [d.id] }), 'Requires the Tree of Aches');
+  const ks = s.site(0, 'keep', h.x - 30, h.z);
+  s.building('keep', 0, ks.tx, ks.tz);
+  assert.equal(s.issue(0, { k: 'morph', u: [d.id] }), null);
+  assert.ok(d.dead, 'the druid is gone');
+  const [bear] = s.units(0, 'bear');
+  assert.ok(bear, 'a bear stands');
+  assert.equal(bear.hp, Math.round(bear.maxHp / 2), 'with the same share of wounds');
+  assert.ok(bear.maxHp > d.maxHp && bear.def.speed < d.def.speed, 'tougher and slower');
+  s.game.time = NIGHT;
+  s.step(SHADEMELD + 2.5);
+  assert.equal(bear.concealed, false, 'too big for the shade');
+  assert.equal(s.issue(0, { k: 'morph', u: [bear.id] }), null);
+  assert.equal(s.units(0, 'melee').length, 1, 'a druid again');
+});
+
+test('the Hippogriff strikes fliers only', () => {
+  const s = elms();
+  const h = s.home(0);
+  const hip = s.spawn('air', 0, h.x + 40, h.z);
+  const foot = s.spawn('melee', 1, h.x + 41, h.z);
+  const drake = s.spawn('air', 1, h.x + 42, h.z);
+  assert.equal(s.game.canHit(hip, foot), false, 'not the ground');
+  assert.equal(s.game.canHit(hip, drake), true, 'fliers');
 });

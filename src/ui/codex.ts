@@ -141,7 +141,7 @@ function peopleUnits(f: Faction): UnitKey[] {
   const out: UnitKey[] = [];
   for (const b of peopleBuildings(f)) for (const u of buildingDef(f, b).trains ?? []) if (!out.includes(u)) out.push(u);
   out.push('wagon');
-  if (f === 'wild') out.push('treant', 'ancient');
+  if (f === 'wild') out.push('treant', 'ancient', 'bear');
   return out;
 }
 
@@ -188,6 +188,7 @@ function unitEntry(f: Faction | null, k: UnitKey): Entry {
   const variants: string[] = [];
   if (f && k === 'ranged') variants.push(`<p class="cx-variant">With ${link('research', f, 'ranger', RESEARCH_NAMES[f].ranger)} they become <em>${esc(RANGER_NAMES[f])}</em>. ${esc(flavour('unit', f, 'ranged+ranger') ?? '')}</p>`);
   if (f && k === 'cavalry' && PALADIN_NAMES[f]) variants.push(`<p class="cx-variant">With ${link('research', f, 'paladin', RESEARCH_NAMES[f].paladin)} they become <em>${esc(PALADIN_NAMES[f]!)}</em>. ${esc(flavour('unit', f, 'cavalry+paladin') ?? '')}</p>`);
+  if (f === 'wild' && k === 'melee') variants.push(`<p class="cx-variant">Once the seat is a ${link('buildings', f, 'keep', BUILDING_NAMES[f].keep)}, they take bear shape in two seconds and back: the ${link('units', f, 'bear', UNIT_NAMES[f].bear)}.</p>`);
   const fl = flavour('unit', f ?? 'any', k);
   const team: Side = f ? TEAM[f] : NEUTRAL;
   return {
