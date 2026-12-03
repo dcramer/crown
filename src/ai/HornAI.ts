@@ -58,7 +58,7 @@ export class HornPlan extends Plan {
 
   override think(spells: boolean) {
     const p = this.p;
-    gnashThink(this.g, p);
+    gnashThink(this.g, p, (c) => this.core.canSpend(c));
     if (this.tuskDue() && p.gold >= 900 && p.oil >= 100) this.train('oldtusk');
     // the Great Tusker once the Citadel stands and the stores can carry it
     if (p.has('castle') && p.gold >= 2600 && p.oil >= 420 && !this.count('tusker')) this.train('tusker');

@@ -16,6 +16,7 @@ import { Building } from '../entities/Building';
 import { tc } from '../world/GameMap';
 import { mulberry32 } from './util';
 import { dcos, dhypot, dsin } from './dmath';
+import { gnashBotBuild } from './Gnash';
 
 export class ScriptBot {
   private next = 0;
@@ -60,7 +61,9 @@ export class ScriptBot {
     const building = workers.some((w) => w.order.type === 'build');
     const want: BuildingKey | null =
       p.foodCap - p.foodUsed < (has('barracks') ? 3 : 1) && p.foodCap < 200 ? 'farm' : !has('barracks') ? 'barracks' : !has('mill') && soldiers.length > 4 ? 'mill' : p.gold > 2500 ? 'farm' : null;
-    if (want && builder && !building && !p.lacking(BUILDINGS[want].cost)) {
+    // (the Gnash build at the Yurt's sidebar)
+    if (p.faction === 'horn') gnashBotBuild(g, this.team, want, send);
+    else if (want && builder && !building && !p.lacking(BUILDINGS[want].cost)) {
       const spot = this.spotNear(g, want, hall, builder);
       if (spot) send(orderCmd([builder], { type: 'build', key: want, tx: spot[0], tz: spot[1] }));
     }

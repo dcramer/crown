@@ -15,6 +15,7 @@
 import { Vec3 } from './vec';
 import { BUILD_MENU, BUILDING_NAMES, buildingDef, isSeat, NEUTRAL, type BuildingKey, type Cost, type Team } from './defs';
 import type { Game } from './Game';
+import type { Command } from './Commands';
 import type { Player } from './Player';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
@@ -679,7 +680,7 @@ export function gnashBuild(g: Game, p: Player, key: BuildingKey, spot: [number, 
  * to each, Power Drums ahead of the draw, whatever the Yurt has ready put down, and Drudges sent to take broken
  * foe buildings near home.
  */
-export function gnashThink(g: Game, p: Player) {
+export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean) {
   const gn = g.gnash,
     team = p.team;
   const seat = gn.seat(team);
@@ -695,17 +696,20 @@ export function gnashThink(g: Game, p: Player) {
     } else if (b.key === 'mineworks' && (b.gold > 0 || gn.holds(b)) && !p.buildings.some((r) => !r.dead && r.key === 'refinery' && r.distTo(b.cx, b.cz) < 12 * TILE)) lonely.push(b);
   }
   for (const u of p.units) if (!u.dead && u.key === 'hogvester') hogs++;
-  // the ready one goes down at once: a Refinery by the blossom that lacks one, anything else by the seat (a well
-  // waits for the plan to name its stones); one that finds no place in half a minute is sold back, so the Yurt
-  // never stands blocked
+  // the ready one goes down at once: a Refinery by the blossom that lacks one, a well on the nearest free stone,
+  // anything else by the seat; one that finds no place in half a minute is sold back, so the Yurt never stands blocked
   const ready = gn.ready(team);
   if (ready) {
     const since = readySince.get(p) ?? g.time;
     readySince.set(p, since);
-    if (buildingDef('horn', ready).placement === 'land') {
+    const place = buildingDef('horn', ready).placement;
+    if (place === 'land') {
       const by = ready === 'refinery' && lonely.length ? lonely[0] : seat;
       const at = gn.spotNear(team, ready, by.cx, by.cz, 14) ?? (by !== seat ? gn.spotNear(team, ready, seat.cx, seat.cz, 14) : null);
       if (at && !gn.place(team, at[0], at[1])) readySince.delete(p);
+    } else if (place === 'ley') {
+      const stone = nearestStone(g, team, seat);
+      if (stone && !gn.place(team, stone.tx, stone.tz)) readySince.delete(p);
     }
     if (g.time - since > 30) {
       gn.buy(team);
@@ -713,8 +717,19 @@ export function gnashThink(g: Game, p: Player) {
     }
   } else if (!gn.slot[team]) {
     const pw = gn.power[team];
-    const want: BuildingKey | null = lonely.length ? 'refinery' : pw.made - pw.used < 4 ? 'farm' : null;
-    if (want && !gn.buyError(team, want)) gn.buy(team, want);
+    // power first (short, everything runs at half speed); a well for Drudges with nothing to do (no mine to crew,
+    // the Gnash have little else for them); gold the Hands can't spend fast enough buys another Hand, ahead of a
+    // Refinery that would only bank more (gold the plan holds back, for a tier or the Prophet, is left alone)
+    const hands = p.buildings.filter((b) => !b.dead && b.key === 'barracks').length;
+    let idle = 0;
+    for (const u of p.units) if (!u.dead && u.isWorker && !u.hidden && u.order.type === 'idle') idle++;
+    const want: BuildingKey | null =
+      pw.made - pw.used < 4 ? 'farm'
+      : idle >= 2 && nearestStone(g, team, seat) ? 'leywell'
+      : hands && hands < 5 && canSpend({ gold: 1200, oil: 0 }) ? 'barracks'
+      : lonely.length ? 'refinery'
+      : null;
+    if (want && !gn.buyError(team, want) && (want === 'farm' || canSpend(buildingDef('horn', want).cost))) gn.buy(team, want);
   }
   // two Hogvesters a Refinery
   if (hogs < refineries * 2) {
@@ -727,4 +742,37 @@ export function gnashThink(g: Game, p: Player) {
     for (const t of g.foes(team))
       for (const b of g.players[t].buildings)
         if (gn.canCapture(drudge, b) && b.distTo(seat.cx, seat.cz) < 24 * TILE) return void drudge.command({ type: 'repair', target: b });
+}
+
+/** The nearest free ley stone within 45 tiles of the seat, with no monsters on it, where this side may put a Spirit Well. */
+function nearestStone(g: Game, team: Team, seat: Building) {
+  let best: Building | null = null,
+    bd = 45 * TILE;
+  for (const e of g.entities) {
+    if (!(e instanceof Building) || e.dead || e.team !== NEUTRAL || e.key !== 'leystone') continue;
+    const d = e.distTo(seat.cx, seat.cz);
+    if (d < bd && g.canPlace(team, 'leywell', e.tx, e.tz) && !g.spatial.near(e.cx, e.cz, 18).some((m) => m instanceof Unit && !m.dead && m.def.monster)) {
+      bd = d;
+      best = e;
+    }
+  }
+  return best;
+}
+
+/**
+ * A scripted player's road to the sidebar (src/core/ScriptBot.ts, StyleBot.ts), by commands as a person would: put
+ * whatever is ready down by the seat, else buy `key` when the Yurt is free.
+ */
+export function gnashBotBuild(g: Game, team: Team, key: BuildingKey | null, send: (c: Command) => void) {
+  const gn = g.gnash;
+  const seat = gn.seat(team);
+  if (!seat) return;
+  const ready = gn.ready(team);
+  if (ready) {
+    const at = gn.spotNear(team, ready, seat.cx, seat.cz, 16);
+    send(at ? { k: 'place', tx: at[0], tz: at[1] } : { k: 'yurt', b: seat.id });
+    return;
+  }
+  if (key === 'tower') key = 'cannontower';
+  if (key && !gn.buyError(team, key)) send({ k: 'yurt', b: seat.id, key });
 }

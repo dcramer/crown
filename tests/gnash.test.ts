@@ -4,6 +4,8 @@ import { scenario } from './scenario';
 import { buildingDef, NEUTRAL } from '../src/core/defs';
 import { GNASH } from '../src/core/Gnash';
 import { N, TILE, toTile } from '../src/world/GameMap';
+import { StyleBot } from '../src/core/StyleBot';
+import type { Command } from '../src/core/Commands';
 
 // the default scenario: the Lionguard (0) against the Gnash (1)
 const G = 1;
@@ -228,5 +230,19 @@ test('a Stealth Boar is unseen until it strikes', () => {
   assert.ok(!s.game.detected(boar, 0) || s.game.entities.some((e) => e.team === 0 && e.distTo(boar.pos.x, boar.pos.z) < 30));
   void NEUTRAL;
   void toTile;
+  s.dispose();
+});
+
+test('the scripted players build the Gnash way: bought at the Yurt and put down, by commands', () => {
+  const s = scenario();
+  const g = s.game;
+  s.player(G).gold += 3000;
+  const bot = new StyleBot(G, 'rush');
+  const send = (c: Command) => assert.equal(s.issue(G, c), null, `the bot's ${c.k} is refused`);
+  for (let i = 0; i < 240 && s.buildings(G, 'barracks').length < 2; i++) {
+    bot.update(g, send);
+    s.step(1);
+  }
+  assert.equal(s.buildings(G, 'barracks').length, 2, 'the rusher put two Hands of Gnash down from the sidebar');
   s.dispose();
 });
