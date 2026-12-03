@@ -531,7 +531,7 @@ export function colossusTick(u: Unit) {
     const t = g.findTarget(u, CLAWS.reach * TILE + u.radius, false, true, light);
     if (t) {
       clawed.set(u, g.time + CLAWS.every);
-      // (the foe dies now: the view is told which foe and which Colossus, to draw the lift as it likes)
+      // (the foe dies now; the view draws it raised in the claws, crushed and flung down: fx/clawLift.ts)
       if (g.isVisible(t)) {
         g.fx.clawLift(t.id, u.id, t.pos);
         g.sound.play('hammer', t.pos);
