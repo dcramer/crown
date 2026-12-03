@@ -38,6 +38,7 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 | Mine works | Rootdelve | **Entangled Vein** | the entangled mine |
 | Barracks · arcane · aviary | Hunting Lodge · Moonwell Circle · Drake Hollow | **Ancient of Woes · Ancient of Lure · Ancient of Wynd** | the ancients |
 | Tower | Briar Ward | **Ancient Prosecutor** (it holds a grudge, and a foe) | the protector |
+| Forge · stables · chapel | Thornwright · Elk Paddock · Standing Stones | **Haunter's Hall · Nightsabre Den · Altar of Elderly** (named after the build) | the hunter's hall, the altar of elders |
 | Hiding | (woods cover) | **Shademeld** | shadowmeld |
 | Ultimate | Old Rowan Walks | **Priestess of the Gloam: Starfell** | the priestess's ultimate |
 

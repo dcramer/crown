@@ -380,8 +380,6 @@ export function analyseMap(spec: FairnessSpec, host: HTMLElement): FairnessRepor
       if (m.wildfire) out.fireWoods60 = strikable;
       if (m.wisps) out.marsh60 = marsh;
     }
-    // grove sites: veins and ley stones within a modest walk (src/core/Wild.ts plants beside them)
-    out.groveSites = [...ms, ...ls].filter((x) => x.d < 60).length;
     // what the rebuilt peoples lean on (docs/BALANCE.md, "Static checks"): floors, judged in tools/fastsim/fairness.mjs
     // the Empire's Monks walk relics home: the time to the nearest relic sources (lairs; shrines once built)
     const relics = lairs.map((s) => reach(timeF[t], ring(m, s.tx, s.tz, s.size, land)).d).sort((a, b) => a - b);

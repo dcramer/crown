@@ -140,14 +140,14 @@ the Prosecutor can uproot and walk.
 | `farm` | **Moonwell** | A pool that gathers moonlight. Feeds six, and mends their own nearby. |
 | `barracks` | **Ancient of Woes** | It remembers every war it has stood in, and trains for the next. |
 | `mill` | **Bowyer's Glade** | Archery research. (The code spells it with a straight apostrophe: the pixel font has no curly one; see STYLE §5.) |
-| `smith` | **Thornwright** | Weapons and bark armour. |
-| `stables` | **Elk Paddock** | |
+| `smith` | **Haunter's Hall** | Weapons and bark armour, and the Hauntresses' glaives. |
+| `stables` | **Nightsabre Den** | Great-cats for the Hauntresses. |
 | `arcane` | **Ancient of Lure** | Trains Druids of the Talion. The druids learn the grown magic here; the fey teach the small print. |
 | `aviary` | **Ancient of Wynd** | Hippogriffs roost in its crown. It creaks in any weather. |
 | `tower` | **Ancient Prosecutor** | Their signature defence. It holds a grudge, and a foe: roots that hold attackers in place. |
 | `wall` | **Bramble Hedge** | Grown, not laid. Heals. |
 | `workshop` | **Rot Garden** | Rotblooms and Night Owls. |
-| `chapel` | **Standing Stones** | The oldest rite in the covenant, kept from before the Wellwrights chose stone over root. The Wild Hunt is sworn here. |
+| `chapel` | **Altar of Elderly** | The oldest rite in the covenant, kept from before the Wellwrights chose stone over root. The Wild Hunt is sworn here. |
 | `mineworks` | **Entangled Vein** | Roots wound down into a gold vein, so tight the gold comes up with them. |
 | `leywell` | **Wellspring** | A spring on the ley stones, where the ley wells up and the wood drinks it. |
 | `thicket` | **Thicket** | A druid's short-lived wall of thorns. |
