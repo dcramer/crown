@@ -167,10 +167,16 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('crown', 'siege'),
     unit('rime', 'melee', 0),
     unit('rime', 'worker', 0),
+    unit('rime', 'sapper', 0),
+    unit('rime', 'ranged', 0),
+    unit('rime', 'caster', 0),
     unit('rime', 'cavalry'),
     unit('rime', 'siege'),
     unit('rime', 'wearer'),
     unit('rime', 'hild', 0),
+    unit('rime', 'hand', 0),
+    unit('rime', 'air'),
+    unit('rime', 'scout'),
     // the Night Elms
     unit('wild', 'worker', 0),
     unit('wild', 'ranged', 0),
@@ -181,6 +187,8 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('wild', 'priestess'),
     unit('wild', 'siege'),
     unit('wild', 'ancient'),
+    // the Supreme Council: the wrought, Ashlar's suit and the Colossus (councilUnits.ts)
+    ...(['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'golem', 'councillor', 'colossus'] as UnitKey[]).map((k) => unit('well', k, 0)),
     6,
     ...treeStamps().map((t) => stamp(t.pix, t.ay, t.ax)),
     wood(),
@@ -201,6 +209,8 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     bld('wild', 'barracks'),
     bld('wild', 'hall'),
     bld('wild', 'tower'),
+    bld('well', 'hall'),
+    bld('well', 'wardstone'),
   ];
   const ground = 120;
   let W = 8;
