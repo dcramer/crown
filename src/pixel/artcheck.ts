@@ -268,9 +268,7 @@ export const OPEN = new Set([
   'crown ranged:2 ~ longbow', 'crown ranged:3 ~ sapper', 'crown ranged:3 ~ longbow', 'crown ranged:4 ~ caster',
   'crown ranged:4 ~ sapper', 'crown ranged:4 ~ longbow', 'crown caster ~ longbow', 'crown ranged:4 attack reach',
   'crown cavalry:2 attack reach', 'crown cavalry:3 attack reach', 'crown cavalry:4 attack reach',
-  'horn worker ~ caster', 'horn worker ~ sapper', 'horn worker ~ borrowed', 'horn cavalry ~ siege',
-  'horn sapper ~ borrowed', 'wild melee ~ ranged', 'wild melee ~ caster', 'wild ranged ~ caster',
-  'wild cavalry ~ warden', 'wild cavalry ~ priestess', 'wild caster ~ warden', 'well melee ~ caster',
-  'well siege ~ councillor', 'coin worker ~ ranged', 'coin worker ~ sapper', 'coin melee ~ sapper',
+  'wild melee ~ ranged', 'wild melee ~ caster', 'wild ranged ~ caster',
+  'wild cavalry ~ warden', 'wild cavalry ~ priestess', 'wild caster ~ warden', 'coin worker ~ ranged', 'coin worker ~ sapper', 'coin melee ~ sapper',
   'coin ranged ~ lairbreaker'
 ]);

@@ -632,9 +632,9 @@ const PARISHIELD: BotSpec = {
     const k = act === 'attack' ? [1, 2, 3, 1][i] : f.dim ? 0 : 1;
     const cx = bx + bw / 2 - 0.5,
       cy = by + -1;
-    const rx = view === 'side' ? 4.5 : 11,
+    const rx = view === 'side' ? 7.5 : 11,
       ry = 10;
-    const inner = view === 'side' ? 0.6 : 0.8;
+    const inner = view === 'side' ? 0.72 : 0.8;
     // the ward thrown out on the cast: a shell of light round the ring, flaring wide then held close
     if (act === 'attack' && (i === 1 || i === 2)) {
       const g = i === 1 ? 3 : 1.6;
@@ -663,6 +663,8 @@ const PARISHIELD: BotSpec = {
     } else {
       l.rect(Math.round(cx) - 1, Math.round(cy - ry) - 1, 2, 2, LEY[k ? 4 : 2]);
       plate(l, Math.round(cx) - 3, Math.round(cy) + 1, 6, 5);
+      // turned three-quarters, its two mount plates on the hoop either side of the body, as head-on
+      for (const sx of [-1, 1]) plate(l, Math.round(cx + sx * (rx - 0.6)) - 2, Math.round(cy) - 1, 5, 5);
     }
   },
   dress(l, f) {
@@ -788,12 +790,21 @@ const ASHLAR_SUIT: BotSpec = {
   },
   behind(l, f) {
     // the cockpit's back plate rising behind her, enamelled in the side's colour like a seat of office, a vent across
-    // it (in stone, the Councillor's pauldron plates were her only side, under a tenth of her at 1×)
+    // it (in stone, the Councillor's pauldron plates were her only side, under a tenth of her at 1×); head-on and
+    // from behind a throne's back as wide as the suit's shoulders, a bronze finial up from either corner, so she is
+    // a broad seat with two horns over it where the Parcival is one tall block (at 12 wide the two were one shape)
     const { view, bx, by, bw } = f;
-    const w = view === 'side' ? 8 : 12;
+    const w = view === 'side' ? 8 : 18;
     const x = bx + Math.floor((bw - w) / 2) - (view === 'side' ? 2 : 0);
     block(l, x, by - 7, w, 9, 2, ENAMEL);
     l.rect(x + 2, by - 4, w - 4, 1, VERD[2]);
+    if (view === 'side') return;
+    for (const fx of [x, x + w - 2]) {
+      l.rect(fx, by - 11, 2, 4, BRONZE[2]);
+      l.set(fx, by - 11, BRONZE[4]);
+      l.set(fx, by - 10, BRONZE[3]);
+      l.rect(fx, by - 12, 2, 1, LEY[3]);
+    }
   },
   dress(l, f) {
     const { view, act, i, bx, by, bw } = f;
@@ -881,8 +892,10 @@ const ASHLAR_SUIT: BotSpec = {
       if (fire) flash(l, h[0] - 0.5, h[1] + 4, 3.6);
       else lens(l, h[0] - 0.5, h[1] + 4, i ? 3.2 : 2.4, k);
     } else {
-      barrel(l, h[0], h[1] - 4, h[0] + out, h[1] + 12, 4, 3);
-      lens(l, h[0] + out, h[1] + 13, 1.5, k);
+      // (held low and out from the suit, its lens off past the hip: hanging straight down the arm, as the Parcival's
+      // cannon does, the two read as one big bot with a gun arm head-on)
+      barrel(l, h[0], h[1] - 4, h[0] + out * 5, h[1] + 11, 4, 3);
+      lens(l, h[0] + out * 5.5, h[1] + 12, 1.5, k);
       if (fire && view === 'up') flash(l, h[0] + out * 2, f.by - 8, 2.8);
       if (act === 'attack' && i === 3) puff(l, h[0] + out * 2, h[1] - 6, 1.8);
     }
