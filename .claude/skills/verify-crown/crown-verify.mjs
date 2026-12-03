@@ -1544,6 +1544,11 @@ const JOURNEYS = {
     // tooltips, can't-afford and supply feedback, notices that count up, and the tray (idle workers, groups)
     const { page } = j;
     await JOURNEYS['start-battle'](j);
+    // scaffolding: workers up to the supply cap, so the next one waits on it (the opening leaves room for more)
+    await page.evaluate(() => {
+      const g = window.game, p = g.players[g.localTeam], hall = p.buildings.find((b) => b.key === 'hall');
+      for (let i = 0; p.foodUsed < p.foodCap && i < 24; i++, p.foodStale = true) g.spawnUnit('worker', g.localTeam, p.faction, hall.cx - 6 + (i % 4) * 1.4, hall.cz + 7 + Math.floor(i / 4) * 1.4);
+    });
     await page.mouse.move(800, 400);
     await frames(page, 10);
     await page.keyboard.press('h');
@@ -2021,6 +2026,45 @@ const JOURNEYS = {
     await j.step('Esc with nothing selected', { menu });
     j.expect(menu, 'Esc with nothing selected opens the menu');
   },
+  async 'order-cues'(j) {
+    // SC2's order feedback: a ring shrinks onto a spot sent to (green a move, red an attack-move), a right-clicked foe
+    // blinks red, and the selection's ellipses are drawn in one batch
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    const at = await page.evaluate(() => {
+      const g = window.game, p = g.players[g.localTeam], seat = p.buildings.find((b) => b.def.seat);
+      const x = seat.cx + 10, z = seat.cz + 6;
+      window.__army = ['melee', 'melee', 'ranged'].map((k, i) => g.spawnUnit(k, p.team, p.faction, x + i * 1.6, z));
+      window.__foe = g.spawnUnit('melee', 1, 'horn', x + 9, z - 2);
+      window.__foe.order = { type: 'hold' };
+      window.input.setSelection(window.__army);
+      g.rig.jumpTo(x + 4, z);
+      return { x, z };
+    });
+    await frames(page, 12);
+    const screen = (x, z) => page.evaluate(([x, z]) => window.input.toScreen({ x, y: window.game.map.heightAt(x, z), z }), [x, z]);
+    const cues = () => page.evaluate(() => window.game.view.looks.marks.cues.filter((c) => c.t >= 0).map((c) => c.kind));
+    const m = await screen(at.x + 4, at.z + 7);
+    await page.mouse.click(m.x, m.y, { button: 'right' });
+    const moved = await cues();
+    await j.step('right-click on the ground', { moved });
+    j.expect(moved.includes(0), `a green ring shrinks onto the spot (${moved})`);
+    const life = await page.evaluate(() => new Promise((r) => { const mk = window.game.view.looks.marks, t0 = performance.now(); const f = () => (mk.cues.some((c) => c.t >= 0) ? requestAnimationFrame(f) : r(performance.now() - t0)); requestAnimationFrame(f); }));
+    j.expect(life > 250 && life < 900, `it lasts about half a second (${Math.round(life)} ms)`);
+    const foe = await page.evaluate(() => window.__foe.pos);
+    const f = await screen(foe.x, foe.z);
+    await page.mouse.click(f.x, f.y - 8, { button: 'right' });
+    await frames(page, 2);
+    const blink = await page.evaluate(() => ({ at: window.game.view.looks.blink.e === window.__foe, kind: window.game.view.looks.blink.kind, attacking: window.__army.some((u) => u.order.type === 'attack') }));
+    await j.step('right-click on a foe', blink);
+    j.expect(blink.at && blink.kind === 'enemy' && blink.attacking, `the foe blinks red and is attacked (${JSON.stringify(blink)})`);
+    await page.keyboard.press('f');
+    const a = await screen(at.x - 4, at.z + 6);
+    await page.mouse.click(a.x, a.y);
+    const amove = await cues();
+    await j.step('attack-move', { amove });
+    j.expect(amove.includes(2), `a red ring marks an attack-move (${amove})`);
+  },
   async 'field-bars'(j) {
     // the field's bars: a crowd's selection marked by thin bars, not a box each; the setting's four choices;
     // and the cast and "not here" cursors
@@ -2040,11 +2084,11 @@ const JOURNEYS = {
     await frames(page, 12);
     const marks = await page.evaluate(() => {
       const g = window.game;
-      const rings = g.selection.filter((u) => g.view.looks.of(u)?.ring.visible).length;
-      return { compact: g.view.looks.compact, rings, mode: JSON.parse(localStorage.getItem('crown.settings.v1') ?? '{}').healthBars ?? 'damaged' };
+      // (the marks' batch: render/SelectMarks.ts)
+      return { compact: g.view.looks.compact, marks: g.view.looks.marks.batch.n, mode: JSON.parse(localStorage.getItem('crown.settings.v1') ?? '{}').healthBars ?? 'damaged' };
     });
     await j.step('thirty selected (scaffolding)', { crowd, ...marks });
-    j.expect(marks.compact && marks.rings === 0, `a crowd's units carry no bracket box each (${marks.rings} drawn)`);
+    j.expect(marks.compact && marks.marks >= 30, `a crowd is marked by thin bars and one batch of ellipses (${marks.marks} marks)`);
     j.expect(marks.mode === 'damaged', `the default shows the selected and the wounded (${marks.mode})`);
     // the overlay draws something over the selection: sample its pixels over the crowd
     const inked = await page.evaluate(() => {
@@ -2217,6 +2261,15 @@ const JOURNEYS = {
     const tabs = await page.$$eval('.end-tabs [role=tab]', (t) => t.map((x) => x.dataset.tab));
     await j.step('end screen', { tabs, title: await page.textContent('.modal.end h1') });
     j.expect(tabs.length >= 2 && tabs[0] === 'tally', 'the end screen opens on the tally with graph tabs beside it');
+    const hero = await page.evaluate(() => ({
+      raised: document.querySelector('.modal.end .end-ban.raised figcaption')?.textContent,
+      fallen: document.querySelector('.modal.end .end-ban.fallen figcaption')?.textContent,
+      drawn: [...document.querySelectorAll('.modal.end .end-ban img')].every((i) => i.complete && i.naturalWidth > 0),
+      moments: [...document.querySelectorAll('.modal.end .end-moments li')].map((l) => l.textContent),
+    }));
+    await j.step('banners and key moments', hero);
+    j.expect(hero.raised && hero.fallen && hero.drawn, `the winner's banner is raised and the fallen's lowered (${hero.raised}, ${hero.fallen})`);
+    j.expect(hero.moments.length >= 1 && /held by/.test(hero.moments.at(-1) ?? ''), `the key moments end with who holds the field (${hero.moments.at(-1)})`);
     const heights = new Set([Math.round(await page.$eval('.modal.end .panel', (e) => e.getBoundingClientRect().height))]);
     for (const t of tabs.slice(1)) {
       await page.click(`.end-tabs [data-tab=${t}]`);

@@ -13,6 +13,7 @@ import { notEnough } from './notices';
 import { BUILDING_NAMES, buildingName, ageSteps, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
+import type { MarkKind } from '../render/SelectMarks';
 import { N, TILE } from '../world/GameMap';
 import { pesterClick } from './pester';
 import { Pings } from './Pings';
@@ -36,6 +37,8 @@ const MAX_SEL = 500;
 /** What a drag in placement lays as a line, and the longest line one drag lays. */
 const LINE: BuildingKey = 'wall';
 const MAX_LINE = 48;
+/** A refused site's tile marks, a third of a tile across. */
+const SMALL_MARK = new THREE.Vector3(0.35, 1, 0.35);
 
 /**
  * The tiles from one to another, edge to edge (each a step east-west or north-south from the last), so
@@ -404,10 +407,17 @@ export class Input {
     if (m?.kind === 'build') this.beginGhost(m.key);
   }
 
-  private ack(units: Unit[], p: XYZ | null, color: number) {
-    if (p) this.game.fx.ping(p, color);
+  /** An order given: a ring shrinks onto the spot, or the unit or building it was given at blinks (SC2's). */
+  private ack(units: Unit[], p: XYZ | null, kind: MarkKind, target?: Entity | null) {
+    this.cue(p, kind, target);
     if (units.length) this.game.say(units[0], 'ack');
     this.game.sound.play('ack');
+  }
+
+  private cue(p: XYZ | null, kind: MarkKind, target?: Entity | null) {
+    const looks = this.game.view?.looks;
+    if (target) looks?.flash(target, kind);
+    else if (p) looks?.cue(p.x, p.z, kind);
   }
 
   /** Classic smart right-click; `queue` (Shift) adds it after the orders already given. */
@@ -420,7 +430,7 @@ export class Input {
       const bs = this.ownBuildings().filter((b) => b.def.trains);
       if (bs.length && p) {
         for (const b of bs) g.issue({ k: 'rally', b: b.id, x: p.x, z: p.z });
-        g.fx.ping(p, 0x66ff99);
+        this.cue(p, 'own', target);
         g.sound.play('ack');
       }
       return;
@@ -508,7 +518,10 @@ export class Input {
     }
     const attacked = target && !g.allied(target.team, this.local) && target.team !== NEUTRAL;
     const followed = !attacked && target instanceof Unit && target.team === this.local && units.some((u) => given.get(u)?.type === 'follow');
-    this.ack(units, attacked || followed ? target.pos : p, attacked ? 0xff4433 : followed ? 0x55aaff : 0x55ff88);
+    // a unit or building given an order blinks (foe red, a followed friend teal, the rest green); a spot gets a ring
+    const aimed = target && !units.includes(target as Unit) && movers.length < units.length ? target : null;
+    const hostile = aimed && units.some((u) => given.get(u)?.type === 'attack');
+    this.ack(units, p, hostile ? 'enemy' : followed ? 'ally' : 'own', aimed);
     orderQuip(g, units.length, p);
   }
 
@@ -552,7 +565,7 @@ export class Input {
       const bs = this.ownBuildings();
       if (bs.length && p) {
         for (const b of bs) g.issue({ k: 'rally', b: b.id, x: p.x, z: p.z });
-        g.fx.ping(p, 0x66ff99);
+        this.cue(p, 'own', target);
       }
       this.setMode(null);
       return;
@@ -561,46 +574,46 @@ export class Input {
     switch (m.kind) {
       case 'move':
         g.issue(moveCmd(units, p.x, p.z, 'move', shift));
-        this.ack(units, p, 0x55ff88);
+        this.ack(units, p, 'own');
         break;
       case 'attack':
         if (target && !g.allied(target.team, this.local)) {
           g.issue(orderCmd(units.filter((u) => g.canHit(u, target)), { type: 'attack', target }, shift));
-          this.ack(units, target.pos, 0xff4433);
+          this.ack(units, target.pos, 'enemy', target);
         } else {
           g.issue(moveCmd(units, p.x, p.z, 'attackMove', shift));
-          this.ack(units, p, 0xff5544);
+          this.ack(units, p, 'enemy');
         }
         break;
       case 'patrol':
         g.issue(moveCmd(units, p.x, p.z, 'patrol', shift));
-        this.ack(units, p, 0x55aaff);
+        this.ack(units, p, 'ally');
         break;
       case 'ground':
         g.issue(orderCmd(units.filter((u) => u.key === 'siege'), { type: 'attackGround', x: p.x, z: p.z }, shift));
-        this.ack(units, p, 0xff4433);
+        this.ack(units, p, 'enemy');
         break;
       case 'barrage': {
         const err = g.issue({ k: 'barrage', u: units.map((u) => u.id), x: p.x, z: p.z });
         if (err) g.notify(this.local, err, 'warn');
-        else this.ack(units, p, 0xff4433);
+        else this.ack(units, p, 'enemy');
         break;
       }
       case 'callin': {
         const err = g.issue({ k: 'callin', x: p.x, z: p.z });
         if (err) g.notify(this.local, err, 'warn');
-        else g.fx.ping(p, 0xffcc44);
+        else this.cue(p, 'neutral');
         break;
       }
       case 'repair':
         if (target instanceof Building && target.team === this.local) g.issue(orderCmd(units.filter((u) => u.isWorker), { type: 'repair', target }, shift));
         else if (target instanceof Unit) g.issue(orderCmd(units.filter((u) => canMend(u, target)), { type: 'mend', target }, shift));
-        this.ack(units, p, 0xffcc44);
+        this.ack(units, p, 'own', target);
         break;
       case 'harvest': {
         for (const u of units)
           if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) g.issue(orderCmd([u], { type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz }, shift));
-        this.ack(units, p, 0xffcc44);
+        this.ack(units, p, 'neutral', target);
         break;
       }
       case 'scroll': {
@@ -608,7 +621,7 @@ export class Input {
         if (err) {
           g.hud?.message(err, 'warn');
           g.sound.play('error');
-        } else g.fx.ping(p, 0x88aaff);
+        } else this.cue(p, 'ally');
         break;
       }
       case 'cast': {
@@ -622,7 +635,7 @@ export class Input {
           g.sound.play('error');
           return;
         }
-        this.ack([c], p, 0xaa66ff);
+        this.ack([c], p, 'spell', sp.target === 'ground' ? null : target);
         break;
       }
     }
@@ -646,8 +659,11 @@ export class Input {
     return m;
   }
 
+  /** Green where it can stand; refused, a red-tinted ghost of the building, fainter (SC2's), not a red block. */
   private tintGhost(m: SpriteBuildingModel, ok: boolean) {
-    ((m.body as THREE.Mesh).material as THREE.MeshBasicMaterial).color.setRGB(ok ? 0.8 : 1.3, ok ? 1.25 : 0.55, ok ? 0.8 : 0.5);
+    const mm = (m.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
+    mm.color.setRGB(ok ? 0.8 : 1.25, ok ? 1.25 : 0.42, ok ? 0.8 : 0.36);
+    mm.opacity = ok ? 0.7 : 0.62;
   }
 
   private beginGhost(key: BuildingKey) {
@@ -816,8 +832,10 @@ export class Input {
         const wx = (tx + x + 0.5) * TILE,
           wz = (tz + z + 0.5) * TILE;
         m4.makeTranslation(wx, Math.max(-0.05, g.map.heightAt(wx, wz)) + 0.1, wz);
+        // a refused site marks its tiles small (blocked red, the rest amber), so the ghost over them reads as the building
+        if (!this.placeOk) m4.scale(SMALL_MARK);
         this.marks.setMatrixAt(i, m4);
-        col.set(tiles[i] ? (this.placeOk ? 0x33ff77 : 0xffaa33) : 0xff2a2a).multiplyScalar(1.4);
+        col.set(tiles[i] ? (this.placeOk ? 0x33ff77 : 0xffaa33) : 0xff2a2a).multiplyScalar(this.placeOk ? 1.4 : 1.1);
         this.marks.setColorAt(i, col);
         i++;
       }

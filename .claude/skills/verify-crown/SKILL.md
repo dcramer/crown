@@ -70,18 +70,19 @@ Journeys walk real player paths by clicking real controls:
 | `box-select` | Battle (staged) → drag a box over a champion's head and a flyer's wings |
 | `wall-line` | For each people with walls: battle → box two workers → wall → Shift-drag a line of 8 → it stands |
 | `input-audit` | Battle (staged) → unit over and under a building, minimap orders and rally, Shift-placed farms |
-| `hud-feedback` | Battle → H selects the hall → hover Train (tooltip with gold and supply cost) → queue at the supply cap (the supply cell pulses, the queue says why) → an empty purse (poor buttons: drained art, red tab, the lacking price on the button; one notice counting ×2) → the notices hold under the menu → Ctrl+1 and the tray's group tab |
+| `hud-feedback` | Battle → workers staged up to the supply cap → H selects the hall → hover Train (tooltip with gold and supply cost) → queue at the supply cap (the supply cell pulses, the queue says why) → an empty purse (poor buttons: drained art, red tab, the lacking price on the button; one notice counting ×2) → the notices hold under the menu → Ctrl+1 and the tray's group tab |
 | `selection-grid` | Battle → a staged mixed squad, box-selected → chips grouped by kind, the head names the kind with the card → Tab twice (the caster's card) → Ctrl-click keeps a kind, Shift-click drops one, Ctrl+Shift-click drops a kind, a click takes one → a drained caster's spell sweeps, its tooltip's aether in red |
 | `production-tab` | Battle → a staged queue at the seat in the tab → a worker selected, the tab stays → a click selects the seat, a right-click cancels its last order → the head folds and opens it → F4 twice |
 | `building-queues` | Battle → two staged barracks with orders, selected → a row each with every order → a click cancels one → a click on a building selects it alone |
 | `stand-ground` | Battle → three soldiers and three archers staged, box-selected → P and a click (all patrol) → T (all stand their ground) |
 | `esc-cancel` | Battle → two staged orders at the seat, H → Esc, Esc (both cancelled) → Esc deselects → a staged construction site, Esc cancels it → Esc opens the menu |
-| `field-bars` | Battle → thirty staged and selected: no bracket boxes, the bars inked on the overlay → the health-bar setting's four choices → the cast cursor, and "not here" over the seat |
+| `order-cues` | Battle → a staged squad and a foe → a right-click on the ground (a green ring shrinks onto it, about half a second) → a right-click on the foe (it blinks red, attacked) → F and a click (a red ring) |
+| `field-bars` | Battle → thirty staged and selected: one batch of ellipses, the bars inked on the overlay → the health-bar setting's four choices → the cast cursor, and "not here" over the seat |
 | `alerts` | Battle → hover the gold cell (income a minute, crews) → a staged attack in the alert log → Space looks at it → a staged finished farm in the log → Space looks at the newest → a click on an alert looks at it |
 | `menu-dialogs` | At 1280×720: F10 → Field Manual (fits, Close on screen, columns scroll) → About → Settings (fits) → Quit asks a short question, focus on Cancel |
 | `menu-toggles` | Battle → F10 → Game Speed, Music and Voices each change and change back → Settings from the battle rebinds the menu key to J → the Menu button says J, and J opens and closes the menu |
 | `settings-panel` | Title → Settings: interface size starts on Auto, 125% sets `--ui-scale`, a key rebinds (Select army → J) and Reset keys restores it, the colour-blind box ticks |
-| `end-screen` | Battle (a minute) → surrender → every graph tab by click, Left steps back a tab → Play Again starts a fresh battle |
+| `end-screen` | Battle (a minute) → surrender → the winner's banner raised and the fallen's lowered, the key moments ending with who holds the field → every graph tab by click, Left steps back a tab → Play Again starts a fresh battle |
 | `grid` | A Wellwrought skirmish: lay a conduit chain, build at the edge of its reach, cut the chain (the building goes dark and pauses), raise it again (it comes back) |
 | `gnash` | A Gnash skirmish: the Bitterium field, the Yurt's sidebar buys a Power Drum, placed refused past reach and whole in reach, the power cell, a Drudge's card, a Hogvester's load, the Yurt packed into a Yak |
 | `night-elms` | A Night Elms skirmish: H selects the Tree of Strife → Uproot → the ancient walks → Root it a few tiles off → it stands there; a Whisp's Detonate |

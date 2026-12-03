@@ -27,7 +27,7 @@ import { SPEEDS, TEMPO } from '../core/tempo';
 import { mapLayout } from '../world/GameMap';
 import { MAPS, mapById, mapFor, type MapInfo } from '../world/maps';
 import { MAX_TEAMS, MODES, allianceOf, fits, mapsFor, modeById, numbered, seatRange, sideOrder, teamOf, type ModeId } from '../world/modes';
-import { MAP, boxesOf, councilBody, mapFacts, renderBoxes, setCycler, setOpt, type CycleKey, type SeatView } from './council';
+import { MAP, boxesOf, councilBody, mapFacts, placeRules, renderBoxes, setCycler, setOpt, type CycleKey, type SeatView } from './council';
 import { newRoomCode } from './Lobby';
 import { openSettings } from './dialogs';
 import { layersOpen } from './layer';
@@ -281,12 +281,13 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
     const boxes = boxesOf(md.per, md.id === 'ffa', setup.n, team).map((b) => ({ ...b, seats: b.seats.map(seat) }));
     renderBoxes($('.fe-well'), boxes, { team: custom, state: false });
     // the speed always; teams together where the teams could sit either way
-    const col = $('.fe-mapcol');
+    const col = $('.fe-rules');
     setOpt(col, 'speed', SPEEDS[setup.speed].name, true);
     setOpt(col, 'purse', PURSES[setup.purse].name, true);
     setOpt(col, 'together', setup.together ? 'Yes' : 'Apart', true, (md.per ?? 2) > 1 && md.id !== 'ffa' && !m.sides);
     setOpt(col, 'lock', '', false, false);
     setOpt(col, 'delay', '', false, false);
+    placeRules($('.fe-body'));
     // (the map's description is its preview's tooltip; the facts under it say what's in it)
     $('.fe-map').title = m.blurb;
     $('.fe-layout b').textContent = `#${layout}`;

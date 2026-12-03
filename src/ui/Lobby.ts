@@ -14,7 +14,7 @@ import { mapById } from '../world/maps';
 import { mapLayout } from '../world/GameMap';
 import { MAX_TEAMS, MODES, mapsFor, modeById, numbered, seatRange } from '../world/modes';
 import { drawSeats, getArt, scales, valeBase } from './title';
-import { boxesOf, councilBody, mapFacts, renderBoxes, setCycler, setOpt, type CycleKey, type SeatView } from './council';
+import { boxesOf, councilBody, mapFacts, placeRules, renderBoxes, setCycler, setOpt, type CycleKey, type SeatView } from './council';
 import { pushLayer } from './layer';
 import { shell } from '../shell';
 import { touchOnly, WATCH_ONLY } from './touch';
@@ -190,9 +190,9 @@ export class Lobby {
     // the settings: the host's to change, everyone's to see
     setCycler(this.$('.fe-mapsel'), 'mode', numbered(md.name), host);
     setCycler(this.$('.fe-mapsel'), 'n', `<span class="num">${set.n}</span>`, host && lo < hi);
-    const col = this.$('.fe-mapcol');
-    setCycler(col, 'map', map.name, host && mapsFor(md).length > 1);
+    setCycler(this.$('.fe-mapcol'), 'map', map.name, host && mapsFor(md).length > 1);
     const teams = (md.per ?? 2) > 1 && md.id !== 'ffa';
+    const col = this.$('.fe-rules');
     setOpt(col, 'speed', SPEEDS[set.speed]?.name ?? 'Normal', host);
     setOpt(col, 'purse', PURSES[set.purse]?.name ?? 'Default', host);
     setOpt(col, 'together', set.together ? 'Yes' : 'Apart', host, teams && !map.sides);
@@ -236,6 +236,7 @@ export class Lobby {
     this.$('.fe-map').title = map.blurb;
     this.$('.fe-layout b').textContent = `#${s.layout}`;
     this.$('.reroll').hidden = !host;
+    placeRules(this.$('.fe-body'));
     const n = Math.max(map.min, Math.min(map.max, s.seats.length));
     const key = `${map.id}:${n}:${s.layout}`;
     if (key !== this.mapKey) {
