@@ -111,3 +111,26 @@ Much of the SC2 checklist was in place before this pass:
 
   "HUD & minimap" measured 0.06–0.29 ms here against 0.15–0.19 ms on main. No measurable change, and a crowd's selection no longer adds a LineSegments per unit.
 - **Captures.** Every `hud-states.mjs` state, now eleven with the explored minimap, building queues and the folded tab, for four peoples at 1366×768, 1920×1080 and 2560×1440. Nothing clips. A selection of them is in `docs/art/production/hud/r2-*`.
+
+### Round 3 (2026-12-03, after the fresh-eyes review on the real GPU)
+
+- **Gates.**
+  - `npm run typecheck`: pass.
+  - `npm test`: 217 pass, 0 fail.
+  - `npm run smoke`: pass (231 s).
+  - `determinism:ban`: pass, 82 files.
+  - `sim:boundary`: pass, 91 files.
+  - `tools/determinism.mjs --engines chromium,firefox`: every game PASS.
+  - `tools/tips-test.mjs`: pass.
+  - `tools/shell-test.mjs --gpu`: pass.
+  - 40 of 41 verify-crown journeys, including the new `order-cues`. `mobile-watch` fails the same way on main's build: no unit of side 0 is out in the open to tap.
+- **Perf.** `perf-scene --night --uncapped`, three runs a build against main's build, with the box at load 74–92:
+
+  | Build | Mean fps | Main thread | Draws |
+  |---|---|---|---|
+  | main | 95 | 8.4 ms | ≤47 |
+  | this | 87 | 9.5 ms | ≤48 |
+
+  One run of this build came in under load at 68 fps; the other two match main's (100 and 94 fps). "Looks" is 1.3–1.5 ms on both builds. The order cues and target blink share the selection marks' batch, so they add no draw.
+- **Cue timing.** A move's ring lasts 460–480 ms of real time at any game speed (it was 330 ms at the default 1.5× while it ran on game time).
+- **Captures.** `docs/art/production/hud/r3-*`: the order cues by day and by night on grass, snow and ash; the 1v1 War Council; the end screen; a refused site; the minimap a few minutes in.
