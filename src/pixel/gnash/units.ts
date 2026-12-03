@@ -25,6 +25,10 @@ const PAINTERS: Partial<Record<UnitKey, Painter>> = {
 /** Flyers, drawn in the flyers' layout rather than on the rig. */
 const FLYERS: Partial<Record<UnitKey, (team: number) => MWFrames>> = { air: porcaFrames, scout: bladderFrames };
 
+/** Who is on foot (a bust cuts their head-on frame); the rest show their map sprite in the portrait. */
+export const GNASH_FOOT: ReadonlySet<UnitKey> = new Set<UnitKey>(['worker', 'melee', 'ranged', 'caster', 'sapper', 'oldtusk', 'borrowed']);
+export const hasGnashArt = (k: UnitKey) => !!(PAINTERS[k] || FLYERS[k]);
+
 const cache = new Map<string, MWFrames>();
 
 /** A Gnash unit's frames before the shared outline pass, or null when it has no production art yet. */
