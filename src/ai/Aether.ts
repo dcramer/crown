@@ -75,9 +75,10 @@ export class AetherSpender {
       this.held = 0;
       return;
     }
-    // bought as soon as the gold beyond everything else held back is there, till then saved for; at twice the
-    // threshold the bank is the bigger waste, and what's held back for a tier or a champion pays for it
-    const gold = aether > 2 * AETHER.over ? p.gold : p.gold - (econ.reserve.gold - this.held);
+    // bought as soon as the gold beyond everything else held back is there, till then saved for; at half again the
+    // threshold the bank is the bigger waste, and what's held back for a tier or a champion pays for it (at twice,
+    // a Council saving 2,900 gold for its tier sat on 1,700 aether)
+    const gold = aether > 1.5 * AETHER.over ? p.gold : p.gold - (econ.reserve.gold - this.held);
     if (gold >= best.gold && !best.at.queueError(best.s.kind, best.s.key)) {
       best.at.enqueue(best.s.kind, best.s.key);
       this.held = 0;
