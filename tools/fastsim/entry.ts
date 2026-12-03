@@ -6,3 +6,4 @@ export { MAPS } from '../../src/world/maps';
 export { ALL_FACTIONS } from '../../src/core/defs';
 export { TEMPO } from '../../src/core/tempo';
 export { SCENARIOS, TARGETS, scenarioSpec, aiSeats, judge, championsByPeople } from '../../src/scenarios';
+export { stage } from '../../src/stages';

@@ -980,7 +980,7 @@ export const SPELL_DESC: Record<SpellKey, string> = {
   eattree: 'Eats a tree beside it and mends four-tenths of its wounds. The tree does not grow back.',
   spawnlarvae: 'Three more larvae wriggle out of the Maw beside Hild, over and above its own three.',
   tumour: 'Lays a Rime Tumour on her own rime: it spreads rime five tiles about it, so the swarm can build and fight further out.',
-  consume: 'Eats one of their own Rimelings for fifty aether.',
+  consume: 'Eats one of their own Rimelings for fifty mana.',
   convert: 'The Monk sings at one foe for six seconds. If nothing breaks the hymn, the foe knows the words by the end and comes over. Champions, beasts, machines and the summoned do not listen.',
   kesksloan: 'Up to four of the fresh dead near the mark, friend or foe, get up and fight for the hexer for forty seconds. Kesk lends; Kesk collects.',
   breach: 'Dame Isolde sets a keg of powder against an enemy building. Three seconds later it is a smaller building.',
