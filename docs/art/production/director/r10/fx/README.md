@@ -118,11 +118,8 @@ In the Last Contract scene, `spellImpact` (the glints) fell from 29.1/s to 0, pa
 
 ## Still open
 
-- **The Empire's blow flare is a gold cross.** In a packed melee of Empire footmen a few still show at once (one per
-  blow, thinned past 24 a second). If the director wants fewer crosses at small scale too, the flare art
-  (`factionFx.ts`) is the place.
-- **Heal rings.** A heal's 2-tile sun ring is big and bright at 4×. It is one ring per cast now, but eight Monks
-  healing still put a ring down every second or so.
+- ~~**The Empire's blow flare is a gold cross.**~~ Fixed in round 2, below.
+- ~~**Heal rings.**~~ Fixed in round 2, below.
 - **The death shafts.** The Empire's death is a shaft of light, the yellow verticals in `83-big-fight-4x.png`. It was
   left at full strength as the brief asks.
 
@@ -134,3 +131,69 @@ In the Last Contract scene, `spellImpact` (the glints) fell from 29.1/s to 0, pa
 - `mirror-crown-crown-day-4x.png`: the ordinary fight, Empire against Empire, Monks healing.
 - `coin-coin-crown-day-4x.png`: Last Contract called as the lines meet.
 - `detail-1to1.png`: 1:1 crops at 4×, before on the left. Rows: arrows in flight, heal rings, Last Contract.
+
+## Round 2: the Empire's blow, and the heal ring
+
+The director's notes on b000877b: the Empire's blow flare still read as a gold cross, a targeting mark and not a hit;
+and the heal ring was too much at 4×.
+
+**What changed.**
+
+- **The Empire's blow** (`factionFx.ts`) is now an impact in steel and bone, two frames and gone (0.2 s against 0.4):
+  - a short bright nick along the line of the blow, with a fleck of bone kicked off it;
+  - then a few flecks of steel and bone falling away.
+
+  Its pop and ember (`Effects.hit`) are steel too. Gold stays for crowns and holy light: the Monks' bolts and the
+  death shafts are unchanged.
+- **Every people's blow was checked for the cross shape** (`blows-atlas-r2.png`, before on the left, 4× nearest):
+  - **the Company:** the white star through the powder flash is gone, and the glints are single sparks, not little
+    crosses;
+  - **the Rimeswarm:** the opening cross is now a violet knot;
+  - **the Council:** the vertical line through the ley square and the four ticks at its quarters (a reticle) are gone;
+  - **sparks off steel** (the spray under any blow on mail or plate) opened with a small white cross; it is now a fleck
+    kicked one way;
+  - the Gnash's bursts and the Elms' thorns were never crosses.
+
+  `cross()` and `slash()` are deleted, since nothing draws them now.
+- **The heal** (`spellFx.ts`, `Effects.healSwirl`):
+  - its ring is a new faint style: one dim pixel line, dashed, one step off the dark end of the holy ramp. It has no
+    rays, no first-instant flash and no rim, makes one pass in 0.7 s (against 1.1) and leaves nothing behind;
+  - the sun-cross on the target is gone;
+  - the mend on each healed man is 8 motes, not 12, at about three quarters the brightness and a shorter life.
+
+  The Monk's own halo (the cast) is unchanged.
+
+**Numbers.** Main is e2ea6714 (with b000877b), and after is the same plus this change. The scenes and seeds are the
+same; `fx-noise.mjs` then `fx-cover.py`.
+
+| scene | effect sprites alive, mean (most): main → after | rings | effects cover, mean (worst): main → after |
+|---|---|---|---|
+| big 64 v 64, day 4× | 260 (388) → 242 (322) | 2 (4) → 1 (3) | 1.38% (1.80%) → 1.39% (1.76%) |
+| mirror, Empire v Empire, day 4× | 125 (210) → 106 (160) | 1 (2) → 1 (3) | 1.93% (2.85%) → 1.33% (1.54%) |
+| small 10 v 10, day 4× | 53 (106) → 42 (61) | 0 (1) → 0 (1) | 0.70% (0.99%) → 0.68% (0.91%) |
+| small 10 v 10, night 4× | 42 (68) → 40 (60) | 0 (1) → 0 (1) | 0.41% (0.70%) → 0.37% (0.54%) |
+
+The bar was the big fight at or below round 1's 282 sprites and 1.62% cover, and it holds: 242 and 1.39%. The
+mirror fight, where the Monks heal most, loses a third of its cover. That cover was the heal rings.
+
+**Perf** (`perf-scene.mjs --night`, real GPU, four runs each, two A/Bs with the order swapped, load 59–152):
+
+| | main | after |
+|---|---|---|
+| effects, ms a frame (each run) | 0.23, 0.33, 0.28, 0.29 (mean 0.28) | 0.25, 0.22, 0.27, 0.30 (mean 0.26) |
+| draws, most | 42–49 | 44–52 |
+| effect sprites alive | about 500 | about 500 |
+| fps | 52.2 | 55.2 |
+
+The fps difference is noise from the machine's load.
+
+**Teamcheck** (`tools/audit/teamcheck.mjs`, dev server on e2ea6714 plus this change): 156 sprites checked, 0 flagged.
+
+### Files (round 2)
+
+- `detail-1to1-r2.png`: 1:1 crops at 4×.
+  - Top: one Empire blow on mail at 0.03, 0.13, 0.23 and 0.33 s, before over after.
+  - Below: one heal (the cast, the ring, the mend) at 0.05, 0.25, 0.45 and 0.65 s, before over after.
+- `blows-atlas-r2.png`: every people's blow atlas, then the sparks spray; before on the left, after on the right.
+- `big-crown-horn-day-4x-r2.png`, `mirror-crown-crown-day-4x-r2.png`, `small-crown-horn-{day,night}-4x-r2.png`: main
+  above, after below; 8 frames each, 0.2 s apart.

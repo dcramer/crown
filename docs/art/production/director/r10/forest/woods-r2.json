@@ -1,0 +1,402 @@
+{
+  "winter": {
+    "spots": {
+      "south": {
+        "x": 189,
+        "z": 22,
+        "dx": 0,
+        "dz": 1
+      },
+      "side": {
+        "x": 51,
+        "z": 16,
+        "dx": -1,
+        "dz": 0
+      }
+    },
+    "straight4": 0.059,
+    "straight8": 0.192,
+    "edgeCells": 69930,
+    "per4": {
+      "S": {
+        "edge": 16904,
+        "straight": 576,
+        "share": 0.034
+      },
+      "N": {
+        "edge": 16891,
+        "straight": 1289,
+        "share": 0.076
+      },
+      "E": {
+        "edge": 18071,
+        "straight": 1091,
+        "share": 0.06
+      },
+      "W": {
+        "edge": 18064,
+        "straight": 1147,
+        "share": 0.063
+      }
+    },
+    "per8": {
+      "S": {
+        "edge": 16904,
+        "straight": 3025,
+        "share": 0.179
+      },
+      "N": {
+        "edge": 16891,
+        "straight": 3626,
+        "share": 0.215
+      },
+      "E": {
+        "edge": 18071,
+        "straight": 3357,
+        "share": 0.186
+      },
+      "W": {
+        "edge": 18064,
+        "straight": 3415,
+        "share": 0.189
+      }
+    },
+    "lattice": {
+      "deepPx": 2375168,
+      "r16x": 0.021,
+      "r16y": 0.041,
+      "h16x": 2.031,
+      "h16y": 3.175
+    },
+    "tone": {
+      "south-day": {
+        "woodPx": 628918,
+        "meanL": 27,
+        "p5L": 0,
+        "openMedianL": 70.6,
+        "snowShare": 0.175
+      },
+      "side-day": {
+        "woodPx": 619982,
+        "meanL": 27.5,
+        "p5L": 0,
+        "openMedianL": 66.9,
+        "snowShare": 0.221
+      },
+      "south-night": {
+        "woodPx": 628920,
+        "meanL": 20.2,
+        "p5L": 0.2,
+        "openMedianL": 49.9,
+        "snowShare": 0.247
+      },
+      "side-night": {
+        "woodPx": 619207,
+        "meanL": 20.6,
+        "p5L": 0.2,
+        "openMedianL": 47.2,
+        "snowShare": 0.302
+      }
+    }
+  },
+  "vale": {
+    "spots": {
+      "south": {
+        "x": 189,
+        "z": 22,
+        "dx": 0,
+        "dz": 1
+      },
+      "side": {
+        "x": 99,
+        "z": 44,
+        "dx": -1,
+        "dz": 0
+      }
+    },
+    "straight4": 0.069,
+    "straight8": 0.201,
+    "edgeCells": 68088,
+    "per4": {
+      "S": {
+        "edge": 16330,
+        "straight": 621,
+        "share": 0.038
+      },
+      "N": {
+        "edge": 16246,
+        "straight": 1839,
+        "share": 0.113
+      },
+      "E": {
+        "edge": 17753,
+        "straight": 1051,
+        "share": 0.059
+      },
+      "W": {
+        "edge": 17759,
+        "straight": 1221,
+        "share": 0.069
+      }
+    },
+    "per8": {
+      "S": {
+        "edge": 16330,
+        "straight": 3116,
+        "share": 0.191
+      },
+      "N": {
+        "edge": 16246,
+        "straight": 3860,
+        "share": 0.238
+      },
+      "E": {
+        "edge": 17753,
+        "straight": 3090,
+        "share": 0.174
+      },
+      "W": {
+        "edge": 17759,
+        "straight": 3644,
+        "share": 0.205
+      }
+    },
+    "lattice": {
+      "deepPx": 2080768,
+      "r16x": 0.022,
+      "r16y": 0.047,
+      "h16x": 2.754,
+      "h16y": 2.901
+    },
+    "tone": {
+      "south-day": {
+        "woodPx": 579723,
+        "meanL": 13,
+        "p5L": 2.2,
+        "openMedianL": 32.3,
+        "snowShare": 0.205
+      },
+      "side-day": {
+        "woodPx": 484890,
+        "meanL": 14.1,
+        "p5L": 2.4,
+        "openMedianL": 30.7,
+        "snowShare": 0.293
+      },
+      "south-night": {
+        "woodPx": 579724,
+        "meanL": 11.3,
+        "p5L": 2.8,
+        "openMedianL": 25.8,
+        "snowShare": 0.335
+      },
+      "side-night": {
+        "woodPx": 480072,
+        "meanL": 12,
+        "p5L": 3.1,
+        "openMedianL": 24.5,
+        "snowShare": 0.427
+      }
+    }
+  },
+  "march": {
+    "spots": {
+      "south": {
+        "x": 193,
+        "z": 18,
+        "dx": 0,
+        "dz": 1
+      },
+      "side": {
+        "x": 233,
+        "z": 154,
+        "dx": -1,
+        "dz": 0
+      }
+    },
+    "straight4": 0.069,
+    "straight8": 0.191,
+    "edgeCells": 57448,
+    "per4": {
+      "S": {
+        "edge": 13828,
+        "straight": 605,
+        "share": 0.044
+      },
+      "N": {
+        "edge": 13720,
+        "straight": 1633,
+        "share": 0.119
+      },
+      "E": {
+        "edge": 14950,
+        "straight": 856,
+        "share": 0.057
+      },
+      "W": {
+        "edge": 14950,
+        "straight": 850,
+        "share": 0.057
+      }
+    },
+    "per8": {
+      "S": {
+        "edge": 13828,
+        "straight": 2481,
+        "share": 0.179
+      },
+      "N": {
+        "edge": 13720,
+        "straight": 3352,
+        "share": 0.244
+      },
+      "E": {
+        "edge": 14950,
+        "straight": 2498,
+        "share": 0.167
+      },
+      "W": {
+        "edge": 14950,
+        "straight": 2666,
+        "share": 0.178
+      }
+    },
+    "lattice": {
+      "deepPx": 1915904,
+      "r16x": 0.027,
+      "r16y": 0.048,
+      "h16x": 2.816,
+      "h16y": 2.778
+    },
+    "tone": {
+      "south-day": {
+        "woodPx": 545039,
+        "meanL": 8.5,
+        "p5L": 0.7,
+        "openMedianL": 30.8,
+        "snowShare": 0.093
+      },
+      "side-day": {
+        "woodPx": 398880,
+        "meanL": 9,
+        "p5L": 0.7,
+        "openMedianL": 29.1,
+        "snowShare": 0.147
+      },
+      "south-night": {
+        "woodPx": 543024,
+        "meanL": 7.7,
+        "p5L": 1.3,
+        "openMedianL": 25.2,
+        "snowShare": 0.153
+      },
+      "side-night": {
+        "woodPx": 395668,
+        "meanL": 8,
+        "p5L": 1.3,
+        "openMedianL": 24.6,
+        "snowShare": 0.203
+      }
+    }
+  },
+  "waste": {
+    "spots": {
+      "south": {
+        "x": 17,
+        "z": 234,
+        "dx": 0,
+        "dz": 1
+      },
+      "side": {
+        "x": 247,
+        "z": 200,
+        "dx": -1,
+        "dz": 0
+      }
+    },
+    "straight4": 0.071,
+    "straight8": 0.196,
+    "edgeCells": 21474,
+    "per4": {
+      "S": {
+        "edge": 5129,
+        "straight": 228,
+        "share": 0.044
+      },
+      "N": {
+        "edge": 5080,
+        "straight": 573,
+        "share": 0.113
+      },
+      "E": {
+        "edge": 5627,
+        "straight": 329,
+        "share": 0.058
+      },
+      "W": {
+        "edge": 5638,
+        "straight": 399,
+        "share": 0.071
+      }
+    },
+    "per8": {
+      "S": {
+        "edge": 5129,
+        "straight": 980,
+        "share": 0.191
+      },
+      "N": {
+        "edge": 5080,
+        "straight": 1211,
+        "share": 0.238
+      },
+      "E": {
+        "edge": 5627,
+        "straight": 1049,
+        "share": 0.186
+      },
+      "W": {
+        "edge": 5638,
+        "straight": 964,
+        "share": 0.171
+      }
+    },
+    "lattice": {
+      "deepPx": 456192,
+      "r16x": 0.031,
+      "r16y": 0.051,
+      "h16x": 2.878,
+      "h16y": 2.535
+    },
+    "tone": {
+      "south-day": {
+        "woodPx": 188544,
+        "meanL": 15.9,
+        "p5L": 2,
+        "openMedianL": 37.1,
+        "snowShare": 0.246
+      },
+      "side-day": {
+        "woodPx": 127226,
+        "meanL": 15.6,
+        "p5L": 1.7,
+        "openMedianL": 38.7,
+        "snowShare": 0.196
+      },
+      "south-night": {
+        "woodPx": 188545,
+        "meanL": 16,
+        "p5L": 2.7,
+        "openMedianL": 34.8,
+        "snowShare": 0.297
+      },
+      "side-night": {
+        "woodPx": 127140,
+        "meanL": 15.6,
+        "p5L": 2.4,
+        "openMedianL": 36.9,
+        "snowShare": 0.222
+      }
+    }
+  }
+}

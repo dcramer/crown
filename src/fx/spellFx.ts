@@ -390,7 +390,12 @@ function atlas() {
 
 /** Ring shapes, one per people: Empire sun-ticks, Gnash zigzag, Elms dots, Council octagon, Rime crust, Zeroes ledger. */
 export const RING = { crown: 0, horn: 1, wild: 2, well: 3, rime: 4, coin: 5 } as const;
-type RingStyle = (typeof RING)[keyof typeof RING];
+/**
+ * A mend's ring: one dim pixel line, no rays, no flash, no rim. A heal is cast over and over in a fight, and the sun
+ * ring on each read at 4× as a gold reticle over the wounded.
+ */
+const FAINT = 6;
+type RingStyle = (typeof RING)[keyof typeof RING] | typeof FAINT;
 
 interface Look {
   cast: Cast;
@@ -405,6 +410,8 @@ interface Look {
   pull?: boolean;
   /** The impact is the projectile's, later (a fireball): only the cast now. */
   later?: boolean;
+  /** Seconds the ring lasts, when not the default. */
+  life?: number;
 }
 const CROWN = { cast: 'halo', ramp: 'holy', ring: RING.crown } as const;
 const HORN = { cast: 'arc', ramp: 'bitter', ring: RING.horn } as const;
@@ -415,7 +422,8 @@ const RIME = { cast: 'welling', ramp: 'maw', ring: RING.rime } as const;
 const COIN = { cast: 'coin', ramp: 'gold', ring: RING.coin } as const;
 export const SPELL_LOOK: Record<SpellKey, Look> = {
   convert: { ...CROWN, hit: 'sun', r: 0.8 },
-  heal: { ...CROWN, hit: 'sun', r: 2 },
+  // the mended carry their own mark (Effects.healSwirl); the reach is one faint pass
+  heal: { ...CROWN, hit: null, ring: FAINT, r: 2, life: 0.7 },
   polymorph: { ...CROWN, hit: 'sun', r: 0.8 },
   breach: { ...CROWN, hit: 'sun' },
   kesksloan: { ...HORN, hit: 'shards' },
@@ -513,11 +521,13 @@ void main() {
   }
   // the Council: a second octagon inside, dashed
   if (style == 3 && ring == 0.0 && abs(d - R * 0.7) < 0.5 && fract(a / 6.2832 * n * 0.5) < 0.5) ring = 1.0;
+  // a mend's: the band's middle pixel, one step off the dark end, broken every other stretch
+  if (style == 6) ring = dr >= -0.5 && dr < 0.5 && seg < 0.7 ? 1.0 : 0.0;
   // a dark rim outside the band, so the ring reads on bright grass as well as dark
-  bool rim = ring == 0.0 && dr >= 1.5 && dr < 2.5 && style != 0 && style != 2 && style != 5;
+  bool rim = ring == 0.0 && dr >= 1.5 && dr < 2.5 && style != 0 && style != 2 && style != 5 && style != 6;
   if (ring == 0.0 && !rim) discard;
   // the first instant it is bright through; it dims a step later on, then breaks up in pixel clumps
-  if (t < 0.12) ring = min(4.0, ring + 1.0);
+  if (t < 0.12 && style != 6) ring = min(4.0, ring + 1.0);
   if (t > 0.55) ring = max(1.0, ring - 1.0);
   if (t > 0.5 && h21(floor(p / 2.0) + seed) < (t - 0.5) / 0.5) discard;
   if (rim) ring = 0.0;
@@ -632,7 +642,7 @@ export class SpellFx {
     const at = L.self ? from : to;
     if (L.hit) this.sprites.spawn(CASTS.length + HITS.indexOf(L.hit), FRAMES, at.x, at.y, at.z + 0.07, 0.55, 0, true, p);
     const R = (SPELLS[spell].radius ?? L.r ?? 1) * TILE;
-    this.rings.add(at.x, ground(at.x, at.z) + 0.05, at.z, L.pull ? -R : R, L.ring, p, R > 6 ? 1.6 : 1.1);
+    this.rings.add(at.x, ground(at.x, at.z) + 0.05, at.z, L.pull ? -R : R, L.ring, p, L.life ?? (R > 6 ? 1.6 : 1.1));
   }
 
   /** One impact of the atlas (`hit`) in a ramp, its middle at `at`. */
