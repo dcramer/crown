@@ -1,0 +1,386 @@
+{
+ "mire-coin-mid-3x-day": {
+  "mean": 22.4,
+  "buildings": 19.1,
+  "ground": 23.5,
+  "contrast": -4.4,
+  "pop": 17.4,
+  "area": 16801
+ },
+ "mire-coin-mid-3x-night": {
+  "mean": 23.5,
+  "buildings": 27.0,
+  "ground": 22.5,
+  "contrast": 4.6,
+  "pop": 15.2,
+  "area": 15737
+ },
+ "mire-coin-start-3x-day": {
+  "mean": 27.1,
+  "buildings": 17.8,
+  "ground": 28.6,
+  "contrast": -10.7,
+  "pop": 17.3,
+  "area": 2587
+ },
+ "mire-coin-start-3x-night": {
+  "mean": 27.1,
+  "buildings": 27.6,
+  "ground": 27.0,
+  "contrast": 0.6,
+  "pop": 14.4,
+  "area": 2677
+ },
+ "mire-crown-mid-3x-day": {
+  "mean": 21.1,
+  "buildings": 13.0,
+  "ground": 23.6,
+  "contrast": -10.7,
+  "pop": 17.4,
+  "area": 15894
+ },
+ "mire-crown-mid-3x-night": {
+  "mean": 21.3,
+  "buildings": 18.7,
+  "ground": 21.9,
+  "contrast": -3.2,
+  "pop": 17.6,
+  "area": 13810
+ },
+ "mire-crown-start-3x-day": {
+  "mean": 25.9,
+  "buildings": 13.5,
+  "ground": 28.8,
+  "contrast": -15.2,
+  "pop": 16.2,
+  "area": 3434
+ },
+ "mire-crown-start-3x-night": {
+  "mean": 25.1,
+  "buildings": 19.1,
+  "ground": 26.2,
+  "contrast": -7.1,
+  "pop": 16.3,
+  "area": 2940
+ },
+ "mire-horn-mid-3x-day": {
+  "mean": 22.4,
+  "buildings": 19.4,
+  "ground": 23.4,
+  "contrast": -4.0,
+  "pop": 17.9,
+  "area": 17383
+ },
+ "mire-horn-mid-3x-night": {
+  "mean": 25.5,
+  "buildings": 29.2,
+  "ground": 24.2,
+  "contrast": 4.9,
+  "pop": 16.4,
+  "area": 17264
+ },
+ "mire-horn-start-3x-day": {
+  "mean": 26.3,
+  "buildings": 18.3,
+  "ground": 28.4,
+  "contrast": -10.1,
+  "pop": 18.4,
+  "area": 3707
+ },
+ "mire-horn-start-3x-night": {
+  "mean": 27.8,
+  "buildings": 28.3,
+  "ground": 27.6,
+  "contrast": 0.7,
+  "pop": 14.9,
+  "area": 3957
+ },
+ "mire-rime-mid-3x-day": {
+  "mean": 31.5,
+  "buildings": 28.8,
+  "ground": 32.2,
+  "contrast": -3.5,
+  "pop": 24.2,
+  "area": 14921
+ },
+ "mire-rime-mid-3x-night": {
+  "mean": 28.7,
+  "buildings": 31.8,
+  "ground": 27.9,
+  "contrast": 4.0,
+  "pop": 18.8,
+  "area": 14147
+ },
+ "mire-rime-start-3x-day": {
+  "mean": 38.7,
+  "buildings": 27.7,
+  "ground": 41.4,
+  "contrast": -13.7,
+  "pop": 22.6,
+  "area": 3615
+ },
+ "mire-rime-start-3x-night": {
+  "mean": 32.7,
+  "buildings": 30.1,
+  "ground": 33.3,
+  "contrast": -3.2,
+  "pop": 17.1,
+  "area": 3290
+ },
+ "mire-well-mid-3x-day": {
+  "mean": 23.4,
+  "buildings": 22.5,
+  "ground": 23.7,
+  "contrast": -1.1,
+  "pop": 18.2,
+  "area": 17189
+ },
+ "mire-well-mid-3x-night": {
+  "mean": 27.2,
+  "buildings": 30.7,
+  "ground": 26.2,
+  "contrast": 4.5,
+  "pop": 16.3,
+  "area": 15922
+ },
+ "mire-well-start-3x-day": {
+  "mean": 28.5,
+  "buildings": 27.6,
+  "ground": 28.7,
+  "contrast": -1.1,
+  "pop": 18.6,
+  "area": 3006
+ },
+ "mire-well-start-3x-night": {
+  "mean": 30.3,
+  "buildings": 33.9,
+  "ground": 29.7,
+  "contrast": 4.2,
+  "pop": 16.7,
+  "area": 2765
+ },
+ "mire-wild-mid-3x-day": {
+  "mean": 22.1,
+  "buildings": 17.1,
+  "ground": 23.6,
+  "contrast": -6.5,
+  "pop": 18.8,
+  "area": 15253
+ },
+ "mire-wild-mid-3x-night": {
+  "mean": 25.2,
+  "buildings": 26.6,
+  "ground": 24.7,
+  "contrast": 1.9,
+  "pop": 17.6,
+  "area": 14828
+ },
+ "mire-wild-start-3x-day": {
+  "mean": 25.8,
+  "buildings": 13.7,
+  "ground": 28.7,
+  "contrast": -15.0,
+  "pop": 15.8,
+  "area": 3626
+ },
+ "mire-wild-start-3x-night": {
+  "mean": 26.1,
+  "buildings": 22.1,
+  "ground": 27.1,
+  "contrast": -5.0,
+  "pop": 14.3,
+  "area": 3514
+ },
+ "vale-coin-mid-3x-day": {
+  "mean": 40.0,
+  "buildings": 21.6,
+  "ground": 46.8,
+  "contrast": -25.3,
+  "pop": 26.7,
+  "area": 18426
+ },
+ "vale-coin-mid-3x-night": {
+  "mean": 37.0,
+  "buildings": 28.8,
+  "ground": 39.9,
+  "contrast": -11.2,
+  "pop": 21.5,
+  "area": 17765
+ },
+ "vale-coin-start-3x-day": {
+  "mean": 45.3,
+  "buildings": 21.3,
+  "ground": 50.2,
+  "contrast": -28.8,
+  "pop": 25.9,
+  "area": 3125
+ },
+ "vale-coin-start-3x-night": {
+  "mean": 40.2,
+  "buildings": 29.6,
+  "ground": 42.4,
+  "contrast": -12.8,
+  "pop": 20.1,
+  "area": 3074
+ },
+ "vale-crown-mid-3x-day": {
+  "mean": 38.9,
+  "buildings": 15.4,
+  "ground": 46.8,
+  "contrast": -31.4,
+  "pop": 31.1,
+  "area": 17074
+ },
+ "vale-crown-mid-3x-night": {
+  "mean": 34.7,
+  "buildings": 21.8,
+  "ground": 38.8,
+  "contrast": -17.0,
+  "pop": 27.1,
+  "area": 16673
+ },
+ "vale-crown-start-3x-day": {
+  "mean": 43.4,
+  "buildings": 16.7,
+  "ground": 50.5,
+  "contrast": -33.9,
+  "pop": 29.3,
+  "area": 3874
+ },
+ "vale-crown-start-3x-night": {
+  "mean": 37.2,
+  "buildings": 22.1,
+  "ground": 41.0,
+  "contrast": -18.9,
+  "pop": 24.6,
+  "area": 3762
+ },
+ "vale-horn-mid-3x-day": {
+  "mean": 40.0,
+  "buildings": 21.4,
+  "ground": 46.8,
+  "contrast": -25.3,
+  "pop": 27.7,
+  "area": 18059
+ },
+ "vale-horn-mid-3x-night": {
+  "mean": 39.2,
+  "buildings": 31.3,
+  "ground": 42.0,
+  "contrast": -10.7,
+  "pop": 23.3,
+  "area": 17637
+ },
+ "vale-horn-start-3x-day": {
+  "mean": 42.3,
+  "buildings": 20.8,
+  "ground": 48.9,
+  "contrast": -28.1,
+  "pop": 27.5,
+  "area": 4382
+ },
+ "vale-horn-start-3x-night": {
+  "mean": 42.1,
+  "buildings": 30.0,
+  "ground": 45.8,
+  "contrast": -15.8,
+  "pop": 22.2,
+  "area": 4306
+ },
+ "vale-rime-mid-3x-day": {
+  "mean": 40.4,
+  "buildings": 29.2,
+  "ground": 43.5,
+  "contrast": -14.3,
+  "pop": 26.0,
+  "area": 15041
+ },
+ "vale-rime-mid-3x-night": {
+  "mean": 35.2,
+  "buildings": 32.2,
+  "ground": 36.0,
+  "contrast": -3.8,
+  "pop": 19.6,
+  "area": 14554
+ },
+ "vale-rime-start-3x-day": {
+  "mean": 40.4,
+  "buildings": 27.8,
+  "ground": 43.5,
+  "contrast": -15.8,
+  "pop": 24.1,
+  "area": 3635
+ },
+ "vale-rime-start-3x-night": {
+  "mean": 33.9,
+  "buildings": 30.2,
+  "ground": 34.7,
+  "contrast": -4.5,
+  "pop": 18.3,
+  "area": 3246
+ },
+ "vale-well-mid-3x-day": {
+  "mean": 40.6,
+  "buildings": 24.4,
+  "ground": 46.6,
+  "contrast": -22.3,
+  "pop": 25.3,
+  "area": 18328
+ },
+ "vale-well-mid-3x-night": {
+  "mean": 41.0,
+  "buildings": 32.6,
+  "ground": 43.9,
+  "contrast": -11.3,
+  "pop": 21.7,
+  "area": 17325
+ },
+ "vale-well-start-3x-day": {
+  "mean": 46.3,
+  "buildings": 28.9,
+  "ground": 50.1,
+  "contrast": -21.3,
+  "pop": 21.3,
+  "area": 3292
+ },
+ "vale-well-start-3x-night": {
+  "mean": 43.9,
+  "buildings": 34.6,
+  "ground": 45.7,
+  "contrast": -11.1,
+  "pop": 18.9,
+  "area": 3020
+ },
+ "vale-wild-mid-3x-day": {
+  "mean": 40.1,
+  "buildings": 19.1,
+  "ground": 46.8,
+  "contrast": -27.6,
+  "pop": 30.3,
+  "area": 16408
+ },
+ "vale-wild-mid-3x-night": {
+  "mean": 39.0,
+  "buildings": 28.9,
+  "ground": 42.1,
+  "contrast": -13.2,
+  "pop": 25.9,
+  "area": 16363
+ },
+ "vale-wild-start-3x-day": {
+  "mean": 43.2,
+  "buildings": 16.1,
+  "ground": 50.6,
+  "contrast": -34.5,
+  "pop": 29.7,
+  "area": 3913
+ },
+ "vale-wild-start-3x-night": {
+  "mean": 38.6,
+  "buildings": 23.9,
+  "ground": 42.5,
+  "contrast": -18.5,
+  "pop": 25.5,
+  "area": 3896
+ }
+}
