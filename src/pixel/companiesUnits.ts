@@ -11,10 +11,10 @@
  */
 import type { UnitKey } from '../core/defs';
 import { Doll, R, part, type Mats, type Part, type View } from './doll';
-import { FIRE, figure, type FigureSpec } from './dollUnits';
+import { CELL, FIRE, figure, type FigureSpec } from './dollUnits';
 import { HORSE } from './mounts';
 import { Pix } from './Pix';
-import { flipX, teamed, tint } from './mw';
+import { buckle, fallen, flipX, teamed, tint } from './mw';
 import { downed } from './flyers';
 import type { FrameSet, MWFrames } from './mwUnits';
 import { COIN, DRAB, LEATHER, MADDER, OCHRE, STEEL } from './companiesPalette';
@@ -155,8 +155,11 @@ const linstock: [Part, Part, Part] = [
   P(0, 2, '.......vv', '......ee.', 'ddddddii.', '.......e.'),
 ];
 /** A petard: a bell-shaped bronze charge bolted to a plank, its fuse lit; carried high, set forward, planted. */
+const PETARD_HIGH = P(3, 10, '...e...', '...e...', '..mmm..', '.mmmmm.', '.mmmmm.', 'mmimmmm', 'mmmmmmm', 'ddddddd', '...d...', '...d...', '...d...');
 const petard: [Part, Part, Part] = [
-  P(3, 10, '...e...', '...e...', '..mmm..', '.mmmmm.', '.mmmmm.', 'mmimmmm', 'mmmmmmm', 'ddddddd', '...d...', '...d...', '...d...'),
+  // (hugged at the hip, not carried high on its pole: high, the squat petardier stood on every outline with something
+  // over its shoulder, the Triflemen's, the Lairbreaker's and the Arbalesters')
+  P(3, 6, '...e...', '..mmm..', '.mmmmm.', '.mmmmm.', 'mmimmmm', 'mmmmmmm', 'ddddddd'),
   P(1, 3, '.....mm.d', '....mmmmd', 'ddddmimmd', '....mmmmd', '.....mm.d'),
   P(1, 2, '......mmd', 'e...mmmmd', 'ddddmimmd', '....mmmmd', '......mmd'),
 ];
@@ -172,17 +175,184 @@ const sabre: [Part, Part, Part] = [
   P(1, 5, '......w', '.....w.', '...ww..', '.gw....', '..g....', '.d.g...', 'g......'),
   P(0, 1, '.g.....', 'dgwwww.', '.g....w'),
 ];
-/** The Tallyman's staff: a coin on top, a team pennant under it (where the company buys its men back). */
+/**
+ * The Tallyman's staff: a balance on top, its pans hung from a brass beam, a team pennant under it (where the
+ * company weighs out what its men are worth and buys them back). Level, and tipped either way as he weighs. (A coin
+ * on a staff over a pennant was the Pikeneers' pike at 1×.)
+ */
+const scales = (head: string[]): Part => {
+  const rows = [...head, '...dtt.', '...dtt.', '...dt..', ...Array<string>(15 - head.length - 3).fill('...d...')];
+  return P(3, rows.length - 4, ...rows);
+};
 const tallyStaff: [Part, Part, Part] = [
-  P(1, 14, '.g.', 'ggg', '.dttt', '.dttt', '.dtt', '.dt', ...Array<string>(12).fill('.d.')),
-  P(1, 16, '.g.', 'ggg', '.dttt', '.dttt', '.dtt', '.dt', ...Array<string>(14).fill('.d.')),
-  P(1, 12, '.g.', 'ggg', '.dttt', '.dttt', '.dtt', '.dt', ...Array<string>(10).fill('.d.')),
+  scales(['...g...', 'ggggggg', 'n..d..n', 'gg.d.gg']),
+  scales(['...g...', '...gggg', 'gggd..n', 'n..d.gg', 'gg.d...']),
+  scales(['...g...', 'gggg...', 'n..dggg', 'gg.d..n', '...d.gg']),
 ];
 /** A lairbreaker's cleaver: a broad slab of a blade on a long haft, for hide no sword will cut. */
 const cleaver: [Part, Part, Part] = [
   P(3, 11, '.wwww', 'wwwww', 'wwwww', 'wwww.', 'www..', '.d...', '.d...', '.d...', '.d...', '.d...', '.d...', '.d...', '.d...'),
   P(1, 6, '....wwww', '...wwwww', '..dwwww.', '..d.ww..', '.d......', '.d......', 'd.......'),
   P(1, 2, '.......www', '......wwww', 'ddddddwwww', '.......www'),
+];
+
+// ---------------------------------------------------------------------------
+// Attacks, beat by beat: each weapon's own four frames (wind-up, aim, the blow as it lands, recovery). The shared
+// swing changed only the weapon part, so a gun or a crossbow aimed and fired in one pose and from behind nothing
+// moved at all; here the arm comes up to the shoulder, the body leans into the shot and is thrown back by it.
+
+/** A weapon part per view, at the grip; a view left out takes the side's. */
+type Grip = Part | Partial<Record<View, Part>>;
+interface Beat {
+  w: Grip;
+  /** The weapon arm: 'raised' brings the hand to the chest, 'high' to the shoulder (the man's own arm, folded). */
+  arm?: 'raised' | 'high';
+  /** The upper body moved toward the foe (negative: thrown back), a pixel at a time. */
+  lean?: number;
+  /** The horse's pose from its gait: it shifts its feet under a rider who fights. */
+  gait?: number;
+}
+
+/** A part drawn as seen from behind: the back view mirrors the weapon about its grip, so it's written mirrored. */
+const seen = (ax: number, ay: number, ...rows: string[]): Part => {
+  const w = Math.max(...rows.map((r) => r.length));
+  return P(w - 1 - ax, ay, ...rows.map((r) => [...r.padEnd(w, '.')].reverse().join('')));
+};
+
+const armCache = new WeakMap<Part, { raised: Part; high: Part }>();
+function armsOf(arm: Part) {
+  let a = armCache.get(arm);
+  if (!a) {
+    const r = arm.rows;
+    armCache.set(arm, (a = { raised: P(arm.ax, Math.max(0, arm.ay - 2), r[0], ...r.slice(3)), high: P(arm.ax, 0, ...[...r].reverse().slice(0, 3)) }));
+  }
+  return a;
+}
+
+/** Everything above the waist row moved by (dx, dy); rising, the waist row stretches into the gap. */
+function moveUpper(p: Pix, cut: number, dx: number, dy: number): Pix {
+  const q = p.clone(),
+    w = p.w;
+  for (let y = 0; y <= cut; y++) for (let x = 0; x < w; x++) q.px[y * w + x] = 0;
+  const lay = (x: number, y: number, v: number) => {
+    if (v && x >= 0 && y >= 0 && x < w && y < p.h) q.px[y * w + x] = v;
+  };
+  for (let y = 0; y <= cut; y++) for (let x = 0; x < w; x++) lay(x + dx, y + dy, p.px[y * w + x]);
+  for (let y = cut + dy + 1; y <= cut; y++) for (let x = 0; x < w; x++) if (!q.px[y * w + x + dx]) lay(x + dx, y, p.px[cut * w + x]);
+  return q;
+}
+
+/** A man's attack from its beats (FigureSpec.strike). */
+function strikeOf(s: FigureSpec, beats: Beat[]): FigureSpec['strike'] {
+  return (view, i, turn) => {
+    const b = beats[i];
+    const w = 'rows' in b.w ? b.w : b.w[view] ?? b.w.side!;
+    const lean = b.lean ?? 0;
+    const m = s.mount;
+    const mount = m && {
+      ...m,
+      [view]: [m[view][(b.gait ?? 0) % m[view].length]],
+      riderDx: (m.riderDx ?? 0) + (view === 'side' ? lean : 0),
+      seat: m.seat + (view === 'down' ? -lean : view === 'up' ? lean : 0),
+    };
+    const arm = b.arm ? armsOf(s.arm)[b.arm] : s.arm;
+    const p = figure({ ...s, weapon: [w, w, w], arm, mount }, view, 'attack', 0, undefined, turn ? { turn } : undefined);
+    if (m || !lean) return p;
+    return moveUpper(p, CELL - 2 - (s.squat ? 4 : 5), view === 'side' ? lean : 0, view === 'down' ? lean : view === 'up' ? -lean : 0);
+  };
+}
+
+/** A gun's beats, its barrel `n` long: brought to the shoulder, aimed, fired (the kick throws him back), rammed. */
+function gunBeats(n: number): Beat[] {
+  const x = 'x'.repeat(n);
+  const col = (s: string, k = n) => Array<string>(k).fill(s);
+  const back = (...rows: string[]) => seen(0, rows.length - 1, ...rows);
+  const aim = {
+    side: P(3, 1, 'ddd' + x, '...dd'),
+    down: P(1, 2, 'dd..', 'ddd.', '.dxx', '..xx', '...x'),
+    up: back(...col('...x'), '..dx', '..dd', '.dd.', 'dd..'),
+  };
+  const fire = {
+    side: P(3, 2, '.'.repeat(n + 3) + 'ev', 'ddd' + x + 'ee', '...dd' + '.'.repeat(n - 2) + 've'),
+    down: P(1, 2, 'dd...', 'ddd..', '.dxx.', '..xx.', '..exe', '.eeev', '..vv.'),
+    up: back('..vv', '..ev', '..ee', '...e', ...col('...x'), '..dx', '..dd', '.dd.', 'dd..'),
+  };
+  const ram = {
+    side: P(1, n + 3, 'w.', 'w.', ...col('x.'), 'xd', '.d', 'dd', '.d'),
+    down: P(0, n + 2, 'w', 'w', ...col('x'), 'd', 'd', 'd'),
+    up: back('..w', '..w', ...col('..x'), '.dd', 'dd.'),
+  };
+  return [{ w: aim, arm: 'raised' }, { w: aim, arm: 'raised', lean: 1 }, { w: fire, arm: 'raised', lean: -1 }, { w: ram }];
+}
+
+const GUN_BEATS = gunBeats(6);
+const PETRONEL_BEATS = gunBeats(4).map((b, i) => ({ ...b, gait: [0, 1, 3, 0][i] }));
+
+/** The pike: drawn back, levelled, thrust home (in profile the head reached past the frame and never showed), recovered. */
+const PIKE_LEVEL = ['...........w.', 'ddddddddddwww', '........tttw.', '.........tt..'];
+const PIKE_BEATS: Beat[] = [
+  { w: { side: pike[1], down: pike[1], up: P(1, 14, ...pike[0].rows) }, lean: -1 },
+  { w: { side: P(8, 1, ...PIKE_LEVEL), down: pike[1], up: P(1, 14, ...pike[0].rows) }, lean: -1 },
+  // head-on, levelled at the viewer: down the screen from the shoulder to a head at his feet
+  { w: { side: P(5, 1, ...PIKE_LEVEL), down: P(1, 4, 'd..', 'd..', 'dd.', '.d.', '.d.', '.d.', '.dd', '.tw', '.ww', '..w'), up: pike[0] }, arm: 'raised', lean: 1 },
+  { w: pike[1] },
+];
+
+/** The crossbow: shouldered, aimed, loosed (the prod's arms fly forward, the kick sets him back), spanned stooping. */
+const CROSSBOW_BEATS: Beat[] = (() => {
+  const aim = {
+    side: crossbow[1],
+    down: P(4, 1, '....n....', 'wwwwdwwww', 'w...d...w', '....d....'),
+    up: seen(0, 5, '.wwwww', 'w..n..w', '...d..', '..dd..', '.dd...', 'dd....'),
+  };
+  const loose = {
+    side: crossbow[2],
+    down: P(4, 1, '.........', '.wwwdwww.', 'w...d...w', '....d....'),
+    up: seen(0, 5, 'w.....w', '.wwwww.', '...d..', '..dd..', '.dd...', 'dd....'),
+  };
+  const span = { side: P(0, 0, 'dd..', '.dd.', '.dd.', 'wwww'), down: crossbow[0], up: crossbow[0] };
+  return [{ w: aim, arm: 'raised' }, { w: aim, arm: 'raised', lean: 1 }, { w: loose, arm: 'raised', lean: -1 }, { w: span, lean: 1 }];
+})();
+
+/** The linstock: raised, lowered to the touch-hole, the match flares, and back. */
+const LINSTOCK_BEATS: Beat[] = [
+  { w: { side: linstock[0], down: linstock[0], up: linstock[0] }, arm: 'raised', lean: -1 },
+  { w: { side: linstock[1], down: linstock[1], up: P(1, 12, ...linstock[0].rows) } },
+  { w: { side: linstock[2], down: linstock[2], up: seen(1, 11, 'v.v', '.e.', 'eee', 'iei', '.i.', ...Array<string>(7).fill('.d.')) }, lean: 1 },
+  { w: { side: linstock[1], down: linstock[1], up: P(1, 12, ...linstock[0].rows) } },
+];
+
+/** The petard: heaved up, run in, slammed against the gate with its fuse spitting, and he backs off. */
+const PETARD_SET = P(1, 2, '...e..mmd', 'e.e.mmmmd', 'ddddmimmd', '....mmmmd', '......mmd');
+const PETARD_BEATS: Beat[] = [
+  { w: PETARD_HIGH, arm: 'high', lean: -1 },
+  { w: petard[1], lean: 1 },
+  { w: PETARD_SET, lean: 1 },
+  { w: petard[1], lean: -1 },
+];
+
+/** The Tallyman weighs: the balance raised, tipping one way, the other with the coin flashing, and level again. */
+const TALLY_BEATS: Beat[] = [
+  { w: tallyStaff[0], arm: 'raised', lean: -1 },
+  { w: tallyStaff[1], arm: 'raised' },
+  { w: scales(['...g...', 'gggg...', 'n..dggg', 'gg.d..n', '...d.ee']), arm: 'raised', lean: 1 },
+  { w: tallyStaff[0] },
+];
+
+/** The cleaver: hauled up, cocked behind the skull, brought down, and the follow-through. */
+const CLEAVER_BEATS: Beat[] = [
+  { w: cleaver[0], arm: 'high', lean: -1 },
+  { w: P(6, 8, 'wwww....', 'wwwww...', 'wwwww...', '.wwwd...', '..ww.d..', '.....d..', '......d.', '.......d', '......dd'), arm: 'high', lean: -1 },
+  { w: cleaver[2], lean: 1 },
+  { w: cleaver[1] },
+];
+
+/** Nell's sabre: raised, cocked, the cut, the recovery, her charger shifting under her. */
+const SABRE_BEATS: Beat[] = [
+  { w: sabre[0], arm: 'high', lean: -1 },
+  { w: sabre[1], gait: 1 },
+  { w: sabre[2], lean: 1, gait: 3 },
+  { w: sabre[1] },
 ];
 
 // ---------------------------------------------------------------------------
@@ -210,6 +380,8 @@ const PAVISE_HELD = {
 const BOLTS = pk(P(-2, 1, 'n.n.', 'bbbb', 'bbbb', '.bb.'), P(7, 1, 'n.n.', 'bbbb', 'bbbb', '.bb.'), P(2, 1, 'n.n.', 'bbbb', 'bbbb', '.bb.'));
 /** A powder keg on the back (the ribald's and the petard's crew). */
 const KEG = pk(P(-2, 6, '.mmmm.', 'iiiiii', 'mmmmmm', 'mmmmmm', 'iiiiii', '.mmmm.'), P(8, 6, '.mmmm.', 'iiiiii', 'mmmmmm', 'mmmmmm', 'iiiiii', '.mmmm.'), P(3, 6, '.mmmm.', 'iiiiii', 'mmmmmm', 'mmmmmm', 'iiiiii', '.mmmm.'));
+/** The same keg slung low at the small of the back (the petardier's: carried high, he stood on the pavisiers' outline). */
+const LOW_KEG = pk(P(-3, -1, ...KEG.down.rows), P(9, -1, ...KEG.side.rows), P(3, -1, ...KEG.up.rows));
 /** A rammer with a sponge head over the shoulder: the Powder Cart's loader. */
 const RAMMER = pk(P(-2, 11, 'vv', 'vv', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d'), P(9, 11, 'vv', 'vv', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.'), P(4, 11, 'vv', 'vv', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d'));
 
@@ -259,7 +431,26 @@ const mats = (m: Man, extra: Mats = {}): Mats => ({
 });
 
 function spec(m: Man, weapon: [Part, Part, Part], o: Partial<FigureSpec> = {}): FigureSpec {
-  return { mats: mats(m), head: HEADS[m.hat], torso: m.left ? TORSO_L : TORSO, arm: ARM, weapon, ...o };
+  return armed({ mats: mats(m), head: HEADS[m.hat], torso: m.left ? TORSO_L : TORSO, arm: ARM, weapon, ...o });
+}
+
+/** Each weapon's own attack. */
+const BEATS = new Map<[Part, Part, Part], Beat[]>([
+  [handgun, GUN_BEATS],
+  [petronel, PETRONEL_BEATS],
+  [pike, PIKE_BEATS],
+  [crossbow, CROSSBOW_BEATS],
+  [linstock, LINSTOCK_BEATS],
+  [petard, PETARD_BEATS],
+  [tallyStaff, TALLY_BEATS],
+  [cleaver, CLEAVER_BEATS],
+  [sabre, SABRE_BEATS],
+]);
+/** The figure with its weapon's own attack. */
+function armed(s: FigureSpec): FigureSpec {
+  const beats = s.weapon && BEATS.get(s.weapon);
+  if (beats) s.strike = strikeOf(s, beats);
+  return s;
 }
 
 /**
@@ -303,7 +494,7 @@ const PIKENEERS = PIKE.map((m, i) => spec(m, pike, { squat: true, pack: [STAKES,
 const ARBALESTS = ARB.map((m, i) => spec(m, crossbow, { build: 'stout', pack: [PAVISE, undefined, BOLTS][i], ...(i === 1 ? { shield: PAVISE_HELD, shieldFore: true } : {}) }));
 const RIBALD_CREW = CREW.map((m, i) => spec(m, handgun, { pack: i ? KEG : FLASK }));
 const CART_CREW = [spec(CREW[0], linstock), spec(CREW[1], linstock, { pack: RAMMER })];
-const PETARDIERS = [spec(SAPPERS[0], petard, { build: 'stout', squat: true }), spec(SAPPERS[1], linstock, { build: 'stout', squat: true, pack: KEG })];
+const PETARDIERS = [spec(SAPPERS[0], petard, { build: 'stout', squat: true, pack: LOW_KEG }), spec(SAPPERS[1], linstock, { build: 'stout', squat: true, pack: KEG })];
 
 /**
  * The company's horses under a deep caparison of the side's cloth: in profile the saddle cloth let down a row with
@@ -343,9 +534,9 @@ const RIDER_TORSO: Record<View, Part> = { down: recoat(TORSO.down), up: recoat(T
 const RIDERS = ([
   [{ hat: 'cap', hatR: TEAM, coat: OCH, patch: MAD, legs: LTH } as Man, DUN],
   [{ hat: 'kettle', hatR: STL, coat: DRB, patch: OCH, legs: LTH, left: true, sleeve: TEAM } as Man, BAY],
-] as const).map(([m, coat]): FigureSpec => ({ ...spec(m, petronel), mats: mats(m, { c: coat, o: m.coat, m: R.dark, f: R.dark, y: R.bone }), torso: RIDER_TORSO, arm: P(1, 4, 'jj', 'jj', 'jj', 'qq', 'ss'), mount: COMPANY_HORSE }));
+] as const).map(([m, coat]): FigureSpec => armed({ ...spec(m, petronel), mats: mats(m, { c: coat, o: m.coat, m: R.dark, f: R.dark, y: R.bone }), torso: RIDER_TORSO, arm: P(1, 4, 'jj', 'jj', 'jj', 'qq', 'ss'), mount: COMPANY_HORSE }));
 
-const TALLYMAN: FigureSpec = {
+const TALLYMAN: FigureSpec = armed({
   // the company's paymaster: a tall black hat, a dark coat trimmed in ochre, his ledger, a staff flying the side's
   // pennant under a coin (a forward reinforcement point: the men come to the pennant)
   mats: { h: R.dark, t: R.team, g: BRASS, o: OCH, s: R.skin, d: R.wood, n: R.bone, a: GREYBEARD, l: [0x4a3c2c, 0x6a5a44, 0x8a7a5e, 0xa49676], b: LTH },
@@ -360,14 +551,15 @@ const TALLYMAN: FigureSpec = {
     side: P(3, 0, '.hhhh..', 'hhtttt.', '.otttt.', '.gtttgg', '.htttt.', '.hhhht.'),
   },
   // (the robe's facings and hem in the side's cloth: in ochre trim on black, the paymaster was nobody's)
-  robe: P(5, 4, '.htthhtth.', '.htthhtth.', 'hhtthhtthh', 'hhtthhtthh', 'tttttttttt'),
+  // (flared to a bell at the hem, a paymaster's long coat: straight, he stood on the Pikeneers' outline)
+  robe: P(6, 4, '..htthhtth..', '..htthhtth..', '.hhtthhtthh.', 'hhhtthhtthhh', 'tttttttttttt'),
   arm: P(1, 4, 'hhh', 'hhh', 'hhh', '.hh', '.ss'),
   weapon: tallyStaff,
   // the ledger under his arm, bound in leather with a brass clasp
   shield: { front: P(2, 0, 'kkkkk', 'kllgk', 'klllk', 'kllgk', 'kkkkk'), side: P(1, 0, 'kk', 'lg', 'll', 'kk') },
-};
+});
 
-const CAPTAIN: FigureSpec = {
+const CAPTAIN: FigureSpec = armed({
   // Captain Nell Fourteen-Shares: a broad hat with a plume of the side's colour and the coin on its band, a long
   // ochre coat over a steel breastplate, a sabre, on a black horse under the side's caparison
   mats: { h: FELT, p: R.team, t: R.team, o: OCH, i: STL, b: LTH, l: LTH, s: R.skin, w: STL, d: R.wood, g: BRASS, c: BLACKHORSE, m: R.dark, f: R.dark, n: R.bone, a: HAIR },
@@ -385,18 +577,20 @@ const CAPTAIN: FigureSpec = {
   arm: P(1, 4, 'ttt', 'ooo', '.tt', '.oo', '.ss'),
   weapon: sabre,
   mount: CHARGER,
-};
+});
 
-const LAIRBREAKER: FigureSpec = {
+const LAIRBREAKER: FigureSpec = armed({
   build: 'stout',
   handX: -5,
   // a troll's skull for a helm, a mantle of warg fur, a cleaver for hide, and a jack of the side's cloth under it all
   // (in ochre under the fur, only his sash was the side's: the company's champion was nobody's at 1×)
   mats: { h: R.bone, n: R.bone, f: R.fur, t: TEAM, b: LTH, l: LTH, s: R.skin, w: STL, d: R.wood, o: TEAM, k: R.dark },
   head: {
-    down: P(4, 6, 'n......n', 'nn....nn', '.hhhhhh.', 'hkhhhhkh', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
-    up: P(4, 6, 'n......n', 'nn....nn', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.ffffff.', '.ffffff.', '..ffff..'),
-    side: P(4, 6, '.n......', 'nn......', '.hhhhhh.', 'hhhhhkhh', 'hhhhhhhh', '...hsssk', '...sssss', '....sss.'),
+    // (a stripe of the side's paint down the skull, the topmost thing seen: grown a half step, the jack alone fell
+    // under a tenth of him)
+    down: P(4, 6, 'n......n', 'nn....nn', '.hhtthh.', 'hkhtthkh', 'hhhtthhh', '.skssks.', '.ssssss.', '..ssss..'),
+    up: P(4, 6, 'n......n', 'nn....nn', '.hhtthh.', 'hhhtthhh', 'hhhtthhh', '.ffffff.', '.ffffff.', '..ffff..'),
+    side: P(4, 6, '.n......', 'nn......', '.tttthh.', 'hhhhhkhh', 'hhhhhhhh', '...hsssk', '...sssss', '....sss.'),
   },
   torso: {
     down: P(6, 0, 'ffffffffffff', 'ffttttttffff', '.ootttttooo.', '.ootttttooo.', '.oooooottoo.', '..ssbbbbss..'),
@@ -406,7 +600,7 @@ const LAIRBREAKER: FigureSpec = {
   // (sleeves of the jack from the elbow: fur to it, his side was a waistcoat under a skull)
   arm: P(2, 4, 'fff', 'ttt', 'ttt', 'ttt', '.ss'),
   weapon: cleaver,
-};
+});
 
 // ---------------------------------------------------------------------------
 // Looks
@@ -521,15 +715,18 @@ function wheel(p: Pix, cx: number, cy: number, r: number, turn: number, sx = 1) 
 /** Lay `src` over `dst` at (dx, dy). */
 const over = (dst: Pix, src: Pix, dx: number, dy: number) => dst.blit(src, dx, dy);
 
+/** What a gun's crewman is doing: walking, his attack's beat, raising his match at rest, or gone (the wreck). */
+type Crew = 'walk' | 'attack' | 'raise' | 'none';
 /** A crewman (raw, untinted) to stand by his gun. */
-const crewman = (s: FigureSpec, view: View, act: 'walk' | 'attack', i: number, turn?: 'down' | 'up') => figure(s, view, act, i, undefined, turn ? { turn } : undefined);
+const crewman = (s: FigureSpec, view: View, act: Crew, i: number, turn?: 'down' | 'up') =>
+  act === 'none' ? new Pix(CELL, CELL) : act === 'walk' ? figure(s, view, act, i, undefined, turn ? { turn } : undefined) : s.strike!(view, act === 'raise' ? 0 : i, turn);
 
 /**
  * The Ribald Gun: a little two-wheeled cart, a mantlet of planks in the side's paint across its front with iron
  * spikes, and a rack of small barrels (five, in two tiers) poking through it; the gunner stands at the trail with
  * his linstock. Its volley runs barrel by barrel: two flashes, three more, then the smoke. Facing right.
  */
-function ribaldSide(turn: number, fire: number, tq: boolean, act: 'walk' | 'attack', i: number): Pix {
+function ribaldSide(turn: number, fire: number, tq: boolean, act: Crew, i: number): Pix {
   const p = new Pix(32, 32);
   const ax = 15,
     ay = 24;
@@ -560,6 +757,7 @@ function ribaldSide(turn: number, fire: number, tq: boolean, act: 'walk' | 'atta
   for (const sy of [ay - 9, ay - 5]) q.rect(ax + 8, sy, 3, 1, R.team[0]);
   q.set(ax + 9, ay - 12, BRASS[2]);
   for (const sy of [ay - 13, ay - 6]) q.line(ax + 11, sy, ax + 13, sy - 1, IRON[4]);
+  for (const sx of [ax + 8, ax + 10]) q.line(sx, ay - 15, sx + 2, ay - 18, IRON[3]);
   wheel(q, ax, ay + 1, 6, turn, tq ? 0.55 : 1);
   q.outline(INK);
   over(p, q, 0, 0);
@@ -584,7 +782,7 @@ function ribaldSide(turn: number, fire: number, tq: boolean, act: 'walk' | 'atta
 }
 
 /** Head-on: the painted mantlet with the muzzles through it, both wheels, the gunner's head over the top. */
-function ribaldFront(turn: number, fire: number, act: 'walk' | 'attack', i: number): Pix {
+function ribaldFront(turn: number, fire: number, act: Crew, i: number): Pix {
   const p = new Pix(32, 32);
   const cx = 16,
     ay = 25;
@@ -616,8 +814,11 @@ function ribaldFront(turn: number, fire: number, act: 'walk' | 'attack', i: numb
     q.set(x, y, IRON[3]);
     q.set(x, y + 1, INK);
   }
-  // spikes over the top
-  for (const x of [10, 16, 22]) q.set(x, ay - 14, IRON[4]);
+  // spikes over the top: a row of iron points, the cart's crown (a pixel each, the mantlet was a box like any cart's)
+  for (const x of [10, 13, 16, 19, 22]) {
+    q.rect(x, ay - 16, 1, 3, IRON[3]);
+    q.set(x, ay - 17, IRON[4]);
+  }
   q.outline(INK);
   over(p, q, 0, 0);
   if (fire === 1) for (const x of [11, 17, 21]) p.ellipse(x, ay - 7, 1.2, 1.2, FLASH[2]);
@@ -629,7 +830,7 @@ function ribaldFront(turn: number, fire: number, act: 'walk' | 'attack', i: numb
 }
 
 /** From behind: the gunner nearest, the barrels' breeches over the bed, the mantlet's plain back. */
-function ribaldBack(turn: number, fire: number, act: 'walk' | 'attack', i: number): Pix {
+function ribaldBack(turn: number, fire: number, act: Crew, i: number): Pix {
   const p = new Pix(32, 32);
   const ay = 22;
   const q = new Pix(32, 32);
@@ -640,7 +841,8 @@ function ribaldBack(turn: number, fire: number, act: 'walk' | 'attack', i: numbe
   }
   q.rect(9, ay - 14, 15, 7, WOOD[2]);
   q.rect(9, ay - 14, 15, 1, WOOD[3]);
-  // the paint lapped over the mantlet's top board and down its edges
+  // the paint lapped over the mantlet's top board and down its edges, its spikes beyond
+  for (const x of [10, 13, 16, 19, 22]) q.rect(x, ay - 18, 1, 3, IRON[2]);
   q.rect(9, ay - 15, 15, 1, R.team[3]);
   for (const x of [9, 22]) q.rect(x, ay - 14, 2, 7, R.team[1]);
   for (let x = 10; x < 23; x += 2) {
@@ -656,23 +858,19 @@ function ribaldBack(turn: number, fire: number, act: 'walk' | 'attack', i: numbe
   return p;
 }
 
-/** Every frame of the Ribald Gun and its gunner. */
+/** Every frame of the Ribald Gun and its gunner: the volley runs barrel by barrel and kicks the cart back. */
 export function ribaldFrames(team: number): MWFrames {
-  const frames: Pix[][] = [];
-  for (let dir = 0; dir < 8; dir++) {
-    const D = DIR8[dir];
-    const view = D === 'left' || D === 'right' ? 'side' : D;
-    const fx = (p: Pix) => teamed(D === 'left' ? flipX(p) : p, team);
-    const tq = dir % 2 === 1;
-    const draw = (turn: number, fire: number, act: 'walk' | 'attack', i: number) => fx(view === 'side' ? ribaldSide(turn, fire, tq, act, i) : view === 'down' ? ribaldFront(turn, fire, act, i) : ribaldBack(turn, fire, act, i));
-    const rest = draw(0, 0, 'walk', 0);
-    const row: Pix[] = [rest];
-    for (let i = 0; i < 4; i++) row.push(draw(i % 2, 0, 'walk', i));
-    for (let i = 0; i < 4; i++) row.push(draw(0, i, 'attack', [0, 2, 2, 1][i]));
-    row.push(tint(rest, 0.92, 14), tint(rest, 0.82), tint(rest, 0.66));
-    frames.push(row);
-  }
-  return { frames, w: 32, h: 32, ax: 16, ay: 29, sets: SETS.map((x) => ({ ...x })) };
+  return gunTeam(
+    team,
+    (view, dir, turn, fire, kick, act, i) => {
+      const tq = dir % 2 === 1;
+      const p = view === 'side' ? ribaldSide(turn, fire, tq, act, i) : view === 'down' ? ribaldFront(turn, fire, act, i) : ribaldBack(turn, fire, act, i);
+      return kick ? nudge(p, view === 'side' ? -kick : 0, view === 'down' ? -kick : view === 'up' ? kick : 0) : p;
+    },
+    [0, 1, 2, 3],
+    [0, 1, 1, 0],
+    [1, 2, 2, 3],
+  );
 }
 
 /**
@@ -680,7 +878,7 @@ export function ribaldFrames(team: number): MWFrames {
  * trail; its layer stands at the breech with his linstock. `set`: unlimbered, the trail's spade dug in and the
  * layer kneeling to the sights; on the move, he walks at the trail. Facing right.
  */
-function gunSide(turn: number, recoil: number, fire: number, tq: boolean, set: boolean, act: 'walk' | 'attack', i: number): Pix {
+function gunSide(turn: number, recoil: number, fire: number, tq: boolean, set: boolean, act: Crew, i: number): Pix {
   const p = new Pix(32, 32);
   const ax = 15 - recoil,
     ay = 22;
@@ -734,7 +932,7 @@ function gunSide(turn: number, recoil: number, fire: number, tq: boolean, set: b
   return p;
 }
 
-function gunFront(turn: number, recoil: number, fire: number, set: boolean, act: 'walk' | 'attack', i: number): Pix {
+function gunFront(turn: number, recoil: number, fire: number, set: boolean, act: Crew, i: number): Pix {
   const p = new Pix(32, 32);
   const cx = 16,
     ay = 22 + recoil;
@@ -759,7 +957,7 @@ function gunFront(turn: number, recoil: number, fire: number, set: boolean, act:
   return p;
 }
 
-function gunBack(turn: number, recoil: number, fire: number, set: boolean, act: 'walk' | 'attack', i: number): Pix {
+function gunBack(turn: number, recoil: number, fire: number, set: boolean, act: Crew, i: number): Pix {
   const p = new Pix(32, 32);
   const ay = 19 - recoil;
   const q = new Pix(32, 32);
@@ -786,21 +984,72 @@ function gunBack(turn: number, recoil: number, fire: number, set: boolean, act: 
 
 /** Every frame of the Powder Cart's gun and its layer, limbered or set up. */
 export function powderGunFrames(team: number, set: boolean): MWFrames {
+  return gunTeam(
+    team,
+    (view, dir, turn, fire, recoil, act, i) => {
+      const tq = dir % 2 === 1;
+      return view === 'side' ? gunSide(turn, recoil, fire, tq, set, act, i) : view === 'down' ? gunFront(turn, recoil, fire, set, act, i) : gunBack(turn, recoil, fire, set, act, i);
+    },
+    [0, 1, 2, 0],
+    [0, 1, 1, 0],
+    [1, 2, 3, 0],
+  );
+}
+
+/** A whole frame moved (a gun's kick). */
+function nudge(p: Pix, dx: number, dy: number): Pix {
+  const q = new Pix(p.w, p.h);
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.px[y * p.w + x]) q.set(x + dx, y + dy, p.px[y * p.w + x]);
+  return q;
+}
+
+/** The powder going up: a ragged fire in a roll of smoke puffs, splinters flung off it (one round puff was a coin). */
+function burst(p: Pix, cx: number, cy: number): Pix {
+  const q = p.clone();
+  for (const [x, y, r, c] of [[-4, 0, 3, 0], [3, -1, 3.5, 0], [0, -5, 3, 1], [-2, 2, 2.6, 1], [5, 3, 2, 1], [-6, -3, 1.8, 2]] as const) q.ellipse(cx + x, cy + y, r, r * 0.8, SMOKE[c]);
+  q.ellipse(cx, cy, 3, 2.2, FIRE[1]);
+  for (const [x, y] of [[-1, -3], [1, -4], [2, -2], [-3, -1], [3, 1]]) q.set(cx + x, cy + y, FIRE[2]);
+  q.ellipse(cx, cy, 1.5, 1, FIRE[3]);
+  for (const [x, y] of [[-9, -7], [8, -8], [10, -2], [-10, 1], [6, -11]]) q.set(cx + x, cy + y, WOOD[3]);
+  return q;
+}
+
+const GUN_SETS: FrameSet[] = [
+  { action: 'idle', n: 4 },
+  { action: 'walk', n: 4 },
+  { action: 'attack', n: 4 },
+  { action: 'die', n: 3 },
+];
+
+/**
+ * A crewed gun's frames from its drawing, facing right (`draw`: the view, the facing, a wheel's turn, the shot's
+ * stage, the kick, what the gunner does): its idle, the gunner lifting his match to blow on it; the walk; the
+ * shot; and its death: the powder goes up under it, then the wreck, the carriage flattened and the gunner thrown
+ * down beside it, smoking, then cold (tinted where it stood, a dead gun read as a live one in shadow).
+ */
+function gunTeam(team: number, draw: (view: View, dir: number, turn: number, fire: number, kick: number, act: Crew, i: number) => Pix, fires: number[], kicks: number[], beats: number[]): MWFrames {
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
-    const view = D === 'left' || D === 'right' ? 'side' : D;
+    const view: View = D === 'left' || D === 'right' ? 'side' : D;
     const fx = (p: Pix) => teamed(D === 'left' ? flipX(p) : p, team);
-    const tq = dir % 2 === 1;
-    const draw = (turn: number, recoil: number, fire: number, act: 'walk' | 'attack', i: number) => fx(view === 'side' ? gunSide(turn, recoil, fire, tq, set, act, i) : view === 'down' ? gunFront(turn, recoil, fire, set, act, i) : gunBack(turn, recoil, fire, set, act, i));
-    const rest = draw(0, 0, 0, 'walk', 0);
-    const row: Pix[] = [rest];
-    for (let i = 0; i < 4; i++) row.push(draw(i % 2, 0, 0, 'walk', i));
-    for (let i = 0; i < 4; i++) row.push(draw(0, [0, 1, 1, 0][i], [0, 1, 2, 0][i], 'attack', [0, 2, 1, 0][i]));
-    row.push(tint(rest, 0.92, 14), tint(rest, 0.82), tint(rest, 0.66));
-    frames.push(row);
+    const at = (turn: number, fire: number, kick: number, act: Crew, i: number) => draw(view, dir, turn, fire, kick, act, i);
+    const rest = at(0, 0, 0, 'walk', 0),
+      raise = at(0, 0, 0, 'raise', 0);
+    const row: Pix[] = [rest, rest, raise, raise];
+    for (let i = 0; i < 4; i++) row.push(at(i % 2, 0, 0, 'walk', i));
+    for (let i = 0; i < 4; i++) row.push(at(0, fires[i], kicks[i], 'attack', beats[i]));
+    const wreck = downed(at(0, 0, 0, 'none', 0), false);
+    over(wreck, fallen(crewman(CART_CREW[0], view === 'up' ? 'up' : 'side', 'walk', 0)), view === 'side' ? -9 : -6, 7);
+    const smoking = wreck.clone();
+    smoking.ellipse(17, 22, 2.5, 1.6, SMOKE[1]);
+    smoking.ellipse(19, 19, 1.6, 1.2, SMOKE[2]);
+    smoking.set(16, 25, FIRE[2]);
+    const out = row.map(fx);
+    out.push(tint(fx(burst(buckle(rest, 0.8), 16, 20)), 0.95, 8), fx(smoking), tint(fx(wreck), 0.8));
+    frames.push(out);
   }
-  return { frames, w: 32, h: 32, ax: 16, ay: 29, sets: SETS.map((x) => ({ ...x })) };
+  return { frames, w: 32, h: 32, ax: 16, ay: 29, sets: GUN_SETS.map((x) => ({ ...x })) };
 }
 
 /**

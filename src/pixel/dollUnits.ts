@@ -46,6 +46,13 @@ export interface FigureSpec {
   pack?: Record<View, Part>;
   /** The summoned dead fall to bones: a collapsing heap, then the settled one, drawn on the foot line (no body, no blood). */
   heap?: [Part, Part];
+  /**
+   * A people's own attack (mwUnits dollFrames): frame i of four (wind-up, aim, strike at the blow, recovery) drawn
+   * raw like `figure`, in place of the shared swing through the weapon's three poses.
+   */
+  strike?: (view: View, i: number, turn?: 'down' | 'up') => Pix;
+  /** A people's own idle, `n` frames drawn raw like `figure` (the shared breath, idle.ts, widens only a one-frame idle). */
+  rest?: { n: number; draw: (view: View, i: number, turn?: 'down' | 'up') => Pix };
 }
 
 /** Infantry cell. */
