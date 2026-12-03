@@ -216,6 +216,25 @@ function blade(l: Pix, tx: number, ty: number, fx: number, fy: number) {
 }
 
 /**
+ * A wicker rack of shells slung on a flank, from x0 to x1 (pixels) and from its rim at `top` down to `bot`: woven
+ * strap, a dark band, and the shells' bronze noses standing out of it, one lit Bitterium green.
+ */
+function shellRack(l: Pix, x0: number, x1: number, top: number, bot: number) {
+  x0 = r(x0);
+  x1 = r(x1);
+  // (its lower half under a flap of the team's hide, laced to the wicker: the racks were a fifth of the load, and
+  // undyed they drew the side's share under a tenth)
+  const mid = r((top + bot) / 2);
+  l.rect(x0, top, x1 - x0, bot - top, (x, y) => (y === top ? STRAP[3] : y > mid ? tone(TEAM, 0.62 - ((y - mid) / (bot - mid)) * 0.3, x, y) : (x + y) % 2 ? STRAP[2] : STRAP[1]));
+  l.rect(x0, mid, x1 - x0, 1, STRAP[0]);
+  for (let x = x0 + 1, n = 0; x < x1 - 1; x += 2, n++) {
+    l.rect(x, top - 2, 2, 2, n === 1 ? BITTER[3] : BRONZE[3]);
+    l.set(x, top - 2, n === 1 ? BITTER[4] : BRONZE[4]);
+    l.set(x + 1, top - 3, n === 1 ? BITTER[2] : BRONZE[2]);
+  }
+}
+
+/**
  * The Hogtillery's load in profile: a timber cradle strapped over the hide, a long bronze gun on it reaching past the
  * boar's head (aim, the flash and its smoke, the recoil), the breech lit green, a gunner in goggles behind it.
  */
@@ -229,6 +248,10 @@ function gunSide(p: Pix, a: Ask, X: XF, Y: XF, seat: number, k: number, o: Pose)
     for (let x = r(X(-5)); x <= X(4); x += 3) l.set(x, r(Y(seat)), SOOT[0]);
     l.line(r(X(-1)), r(Y(seat + 1)), r(X(-1)), r(Y(seat - 1.4)), BRONZE[3]);
   });
+  // the shell rack slung over the haunch
+  // (it settles a row as the boar breathes at rest, the shells knocking in it)
+  const sag = o.idle !== undefined && o.idle & 2 ? 1 : 0;
+  part(p, (l) => shellRack(l, X(-9.4), X(-5.4), r(Y(seat - 1)) + sag, r(Y(seat - 5)) + sag));
   // the gunner, behind the breech
   part(p, (l) => slab(l, [[X(-8), Y(seat)], [X(-5), Y(seat)], [X(-4.8), Y(seat + 3.2)], [X(-7.8), Y(seat + 3.4)]], SOOT, 0.62, 0.3));
   headAt(p, 'cap', SKIN, 'side', X(-6.4) + 0.5, Y(seat + 3.4) + 1);
@@ -443,6 +466,16 @@ function gunFront(p: Pix, a: Ask, X: XF, Y: XF, seat: number, back: boolean, o: 
     slab(l, [[X(-4.4), Y(seat + 1)], [X(4.4), Y(seat + 1)], [X(4), Y(seat - 1.2)], [X(-4), Y(seat - 1.2)]], SOOT, 0.62, 0.3);
     slab(l, [[X(-5), Y(seat + 0.8)], [X(5), Y(seat + 0.8)], [X(5.8), Y(seat - 3.4)], [X(3), Y(seat - 2.6)], [X(0), Y(seat - 3.2)], [X(-3), Y(seat - 2.6)], [X(-5.8), Y(seat - 3.4)]], TEAM, 0.66, 0.3);
     for (const x of [-3.6, 0, 3.6]) l.set(r(X(x)), r(Y(seat + 0.2)), BRONZE[4]);
+  });
+  // a rack of shells slung on either flank, out past the boar: head-on and from behind the gun is one ring, and the
+  // racks are what make the Hogtillery a broad low load where the Tusk Rider is a tall man on a boar
+  part(p, (l) => {
+    for (const sd of [-1, 1]) {
+      const xi = X(sd * 6.2),
+        xo = X(sd * 9.6);
+      const sag = o.idle !== undefined && (o.idle + (sd > 0 ? 1 : 0)) & 2 ? 1 : 0;
+      shellRack(l, Math.min(xi, xo), Math.max(xi, xo), r(Y(seat + 0.6)) + sag, r(Y(seat - 5.6)) + sag);
+    }
   });
   const gunner = () => {
     const gx = back ? -1.6 : 2.6,

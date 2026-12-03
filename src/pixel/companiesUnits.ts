@@ -131,11 +131,18 @@ const handgun: [Part, Part, Part] = [
   P(1, 2, '.........v', '.....xxxxe', 'ddddxxxxxe', 'ddd.....e.'),
 ];
 /**
+ * The Ribald crew's handgun at rest, held upright at the port, muzzle up beside the head (thrust out like the
+ * Triflemen's, a crewman away from his gun was one of them); aimed and fired as theirs.
+ */
+const portGun: [Part, Part, Part] = [P(1, 9, '.x', '.x', '.x', '.x', '.x', 'xx', 'xd', '.d', '.d', 'dd', 'd.'), handgun[1], handgun[2]];
+/**
  * A pike far over the head, a team pennon under its head (the Pikeneers stake what they hold): the squad's hedge.
- * Lowered to the charge, then thrust; the pennon hangs from the shaft behind the head.
+ * Lowered to the charge, then thrust; the pennon hangs from the shaft behind the head. At rest the pennon is a
+ * swallow-tailed banner flown out from the shaft, away from his hat: a three-pixel tag on a pole read as the Arbalesters' crest or the
+ * Petardiers' comb, and from behind the Pikeneer was a hat like theirs.
  */
 const pike: [Part, Part, Part] = [
-  P(1, 17, '.w.', 'www', '.w.', '.wtt', '.dttt', '.dtt', '.dt', ...Array<string>(15).fill('.d.')),
+  P(5, 17, '.....w.', '....www', '.....w.', 'tttttw.', '.ttttd.', '..tttd.', '.ttttd.', 'tttttd.', ...Array<string>(13).fill('.....d.')),
   P(1, 9, '..........ww', '.........www', '........dw..', '.......dtt..', '......dttt..', '.....d.tt...', '....d.......', '...d........', '..d.........', '.d..........', 'd...........'),
   P(2, 1, '.............w.', 'ddddddddddddwww', '.........tttdw.', '..........tt...'),
 ];
@@ -190,9 +197,12 @@ const tallyStaff: [Part, Part, Part] = [
   scales(['...g...', '...gggg', 'gggd..n', 'n..d.gg', 'gg.d...']),
   scales(['...g...', 'gggg...', 'n..dggg', 'gg.d..n', '...d.gg']),
 ];
-/** A lairbreaker's cleaver: a broad slab of a blade on a long haft, for hide no sword will cut. */
+/**
+ * A lairbreaker's cleaver: a broad slab of a blade on a long haft, for hide no sword will cut. At rest it leans out
+ * from his shoulder (held upright, its blade sat over his skull inside the Arbalesters' pavise).
+ */
 const cleaver: [Part, Part, Part] = [
-  P(3, 11, '.wwww', 'wwwww', 'wwwww', 'wwww.', 'www..', '.d...', '.d...', '.d...', '.d...', '.d...', '.d...', '.d...', '.d...'),
+  P(9, 8, 'wwww......', 'wwwww.....', 'wwwwww....', '.wwwwd....', '..www.d...', '.......d..', '........d.', '.........d', '.........d'),
   P(1, 6, '....wwww', '...wwwww', '..dwwww.', '..d.ww..', '.d......', '.d......', 'd.......'),
   P(1, 2, '.......www', '......wwww', 'ddddddwwww', '.......www'),
 ];
@@ -372,19 +382,23 @@ const FLASK = pk(P(-4, -2, 'g', 'm', 'm'), P(4, -2, 'g', 'm', 'm'), P(4, -3, 'g'
  */
 const PAVISE_ROWS = ['.wwwwwwwwww.', 'wttttddttttw', 'wttttggttttw', 'wtttggggtttw', 'wttttggttttw', 'wttttddttttw', 'wttttddttttw', 'wttttddttttw', 'wttttddttttw', 'wTTTTddTTTTw', '.wwwwwwwwww.'];
 const PAVISE = pk(P(6, 10, ...PAVISE_ROWS), P(7, 10, ...PAVISE_ROWS.map((r) => r.slice(0, 3))), P(6, 10, ...PAVISE_ROWS));
-/** The same pavise carried before the body on the off arm: the pavisier walks behind a painted wall. */
+/**
+ * The same pavise carried before the body on the off arm: the pavisier walks behind a painted wall. (Full size, wider
+ * than he is: a narrow board at his side left him a Trifleman's outline from behind.)
+ */
 const PAVISE_HELD = {
-  front: P(4, 0, '.wwwwww.', 'wttddttw', 'wttggttw', 'wttggttw', 'wttddttw', 'wttddttw', 'wttddttw', 'wttddttw', 'wTTddTTw', '.wwwwww.'),
+  front: P(6, 0, ...PAVISE_ROWS.slice(0, 10), PAVISE_ROWS[10]),
   side: P(1, 0, '.w.', 'wtw', 'wtw', 'wtw', 'wtw', 'wtw', 'wtw', 'wtw', 'wTw', '.w.'),
 };
-/** A bolt bag at the hip. */
-const BOLTS = pk(P(-2, 1, 'n.n.', 'bbbb', 'bbbb', '.bb.'), P(7, 1, 'n.n.', 'bbbb', 'bbbb', '.bb.'), P(2, 1, 'n.n.', 'bbbb', 'bbbb', '.bb.'));
 /** A powder keg on the back (the ribald's and the petard's crew). */
 const KEG = pk(P(-2, 6, '.mmmm.', 'iiiiii', 'mmmmmm', 'mmmmmm', 'iiiiii', '.mmmm.'), P(8, 6, '.mmmm.', 'iiiiii', 'mmmmmm', 'mmmmmm', 'iiiiii', '.mmmm.'), P(3, 6, '.mmmm.', 'iiiiii', 'mmmmmm', 'mmmmmm', 'iiiiii', '.mmmm.'));
-/** The same keg slung low at the small of the back (the petardier's: carried high, he stood on the pavisiers' outline). */
-const LOW_KEG = pk(P(-3, -1, ...KEG.down.rows), P(9, -1, ...KEG.side.rows), P(3, -1, ...KEG.up.rows));
+/**
+ * The same keg slung low at the hip, out past his side from every view (the petardier's: carried high, he stood on the
+ * pavisiers' outline; slung square across his back, from behind he was a Trifleman without his gun).
+ */
+const LOW_KEG = pk(P(-3, -1, ...KEG.down.rows), P(9, -1, ...KEG.side.rows), P(-3, -1, ...KEG.up.rows));
 /** A rammer with a sponge head over the shoulder: the Powder Cart's loader. */
-const RAMMER = pk(P(-2, 11, 'vv', 'vv', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d'), P(9, 11, 'vv', 'vv', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.'), P(4, 11, 'vv', 'vv', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d'));
+const RAMMER = pk(P(-2, 11, 'vv', 'vv', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d'), P(5, 11, 'vv', 'vv', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.', 'd.'), P(4, 11, 'vv', 'vv', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d', '.d'));
 
 // ---------------------------------------------------------------------------
 // The men
@@ -438,6 +452,7 @@ function spec(m: Man, weapon: [Part, Part, Part], o: Partial<FigureSpec> = {}): 
 /** Each weapon's own attack. */
 const BEATS = new Map<[Part, Part, Part], Beat[]>([
   [handgun, GUN_BEATS],
+  [portGun, GUN_BEATS],
   [petronel, PETRONEL_BEATS],
   [pike, PIKE_BEATS],
   [crossbow, CROSSBOW_BEATS],
@@ -501,10 +516,13 @@ function restOf(s: FigureSpec): FigureSpec['rest'] {
  * so on a yellow or green side each hat kept a pale blue crown that broke its one solid patch of colour.
  */
 const TEAM = [R.team[0], R.team[1], R.team[2], R.team[2]];
-/** The Triflemen: five handgunners, each his own man under a plumed slouch hat (one in a cap of the side's cloth). */
+/**
+ * The Triflemen: five handgunners, each his own man under a plumed slouch hat of the side's cloth. (One wore a cap, and
+ * stood on a Ribald Gun crewman's outline to the pixel.)
+ */
 const TRIFLE: Man[] = [
   { hat: 'slouch', hatR: TEAM, coat: DRB, patch: OCH, legs: LTH, sleeve: TEAM },
-  { hat: 'cap', hatR: TEAM, coat: OCH, patch: MAD, legs: DRB, left: true, sleeve: DRB },
+  { hat: 'slouch', hatR: TEAM, coat: OCH, patch: MAD, legs: DRB, left: true, plume: MAD, sleeve: DRB },
   { hat: 'slouch', hatR: TEAM, coat: OCH, patch: DRB, legs: MAD, plume: FELT, sleeve: TEAM },
   { hat: 'slouch', hatR: TEAM, coat: MAD, patch: OCH, legs: LTH, left: true, plume: DRB, sleeve: TEAM },
   { hat: 'slouch', hatR: TEAM, coat: DRB, patch: MAD, legs: OCH, beard: HAIR, plume: MAD, sleeve: TEAM },
@@ -528,15 +546,19 @@ const CREW: Man[] = [
 ];
 const SAPPERS: Man[] = [
   { hat: 'morion', hatR: STL, coat: OCH, patch: MAD, legs: LTH, beard: HAIR, sleeve: TEAM },
-  { hat: 'cap', hatR: TEAM, coat: DRB, patch: OCH, legs: LTH, left: true, sleeve: TEAM },
+  // (the linstock man in the sappers' morion too, the keg at his hip: in a cap with a keg on his back he was the Powder
+  // Cart's crewman)
+  { hat: 'morion', hatR: STL, coat: DRB, patch: OCH, legs: LTH, left: true, sleeve: TEAM },
 ];
 
 const TRIFLEMEN = TRIFLE.map((m, i) => spec(m, handgun, { pack: i % 2 ? undefined : FLASK }));
 const PIKENEERS = PIKE.map((m, i) => spec(m, pike, { squat: true, pack: [STAKES, ROPE, undefined][i] }));
-const ARBALESTS = ARB.map((m, i) => spec(m, crossbow, { build: 'stout', pack: [PAVISE, undefined, BOLTS][i], ...(i === 1 ? { shield: PAVISE_HELD, shieldFore: true } : {}) }));
-const RIBALD_CREW = CREW.map((m, i) => spec(m, handgun, { pack: i ? KEG : FLASK }));
+// (the spanner's pavise on his back as well: with only a bolt bag he was any man of the company)
+const ARBALESTS = ARB.map((m, i) => spec(m, crossbow, { build: 'stout', pack: [PAVISE, undefined, PAVISE][i], ...(i === 1 ? { shield: PAVISE_HELD, shieldFore: true } : {}) }));
+// (each with a sponge-rammer over his shoulder, the gun's: with a flask or a keg on his back, a crewman was a Trifleman)
+const RIBALD_CREW = CREW.map((m) => spec(m, portGun, { pack: RAMMER }));
 const CART_CREW = [spec(CREW[0], linstock), spec(CREW[1], linstock, { pack: RAMMER })];
-const PETARDIERS = [spec(SAPPERS[0], petard, { build: 'stout', squat: true, pack: LOW_KEG }), spec(SAPPERS[1], linstock, { build: 'stout', squat: true, pack: KEG })];
+const PETARDIERS = [spec(SAPPERS[0], petard, { build: 'stout', squat: true, pack: LOW_KEG }), spec(SAPPERS[1], linstock, { build: 'stout', squat: true, pack: LOW_KEG })];
 
 /**
  * The company's horses under a deep caparison of the side's cloth: in profile the saddle cloth let down a row with
@@ -630,9 +652,11 @@ const LAIRBREAKER: FigureSpec = armed({
   head: {
     // (a stripe of the side's paint down the skull, the topmost thing seen: grown a half step, the jack alone fell
     // under a tenth of him)
-    down: P(4, 6, 'n......n', 'nn....nn', '.hhtthh.', 'hkhtthkh', 'hhhtthhh', '.skssks.', '.ssssss.', '..ssss..'),
-    up: P(4, 6, 'n......n', 'nn....nn', '.hhtthh.', 'hhhtthhh', 'hhhtthhh', '.ffffff.', '.ffffff.', '..ffff..'),
-    side: P(4, 6, '.n......', 'nn......', '.tttthh.', 'hhhhhkhh', 'hhhhhhhh', '...hsssk', '...sssss', '....sss.'),
+    // (the troll's horns spread wide of the skull, a bull's span: close in, under the Arbalesters' pavise he was one
+    // more stout man with a board over his head)
+    down: P(6, 6, 'n..........n', 'nn........nn', '.nnhhtthhnn.', '..hkhtthkh..', '..hhhtthhh..', '...skssks...', '...ssssss...', '....ssss....'),
+    up: P(6, 6, 'n..........n', 'nn........nn', '.nnhhtthhnn.', '..hhhtthhh..', '..hhhtthhh..', '...ffffff...', '...ffffff...', '....ffff....'),
+    side: P(6, 6, 'n.........', 'nnn.......', '..ntttthh.', '..hhhhhkhh', '..hhhhhhhh', '.....hsssk', '.....sssss', '......sss.'),
   },
   torso: {
     down: P(6, 0, 'ffffffffffff', 'ffttttttffff', '.ootttttooo.', '.ootttttooo.', '.oooooottoo.', '..ssbbbbss..'),
