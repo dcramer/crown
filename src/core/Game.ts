@@ -383,6 +383,19 @@ export class Game {
     return u;
   }
 
+  /** A unit given rather than trained (a find, a hire): one pick of the side's own, so the Company's comes as its full squad and the Rimeswarm's Rimelings as their pair. */
+  gift(key: UnitKey, team: Team, x: number, z: number): Unit[] {
+    const u = this.spawnUnit(key, team, this.players[team].faction, x, z);
+    const sq = this.companies.company.muster(u, null);
+    if (sq) return sq.men;
+    const out = [u];
+    for (let i = 1; i < (u.def.hatch ?? 1); i++) {
+      const s = this.landNear(x, z, 2) ?? { x, z };
+      out.push(this.spawnUnit(key, team, u.faction, s.x, s.z));
+    }
+    return out;
+  }
+
   spawnBuilding(key: BuildingKey, team: Side, faction: Make, tx: number, tz: number, built: boolean): Building {
     const b = new Building(this, key, team, faction, tx, tz, built);
     this.decor.clear(tx, tz, b.size);

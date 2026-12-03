@@ -149,7 +149,7 @@ export class Sites {
     const near = (k: 'melee' | 'ranged' | 'cavalry' | 'troll', n: number, t: Team) => {
       for (let i = 0; i < n; i++) {
         const s = this.g.freeTileNear(b, 'land', u.pos);
-        if (s) this.g.spawnUnit(k, t, p.faction, s.x, s.z);
+        if (s) this.g.gift(k, t, s.x, s.z);
       }
     };
     // a Free Company's finds go to Captain Nell as items (Companies.ts)
