@@ -24,7 +24,7 @@ The peoples already play as homages, one classic RTS each (`docs/factions/README
 - **No people may depend on what only some maps have.** Where a people's mechanic needs something from the map, every map offers it, and `mapcheck` floors it:
   - **Night Elms** (Whisps draw aether from trees): woods within 30 tiles of every hall (`woods30`). The Cinderwaste's sparse snags need a home grove each.
   - **Empire of Ages** (relics): lairs drop relics on every map, and any map with an Empire side places two mirrored relics.
-  - **Company of Zeroes** (stakes linked home within 24 tiles): every hall needs a stake chain out to at least three veins or ley stones (`stakeChain`; claimed villages and ruins are no links). Met on every 1v1 and team map since 2026-12-02 by a home seam per hall (section 2c).
+  - **Company of Zeroes** (stakes linked home within 24 tiles): every hall needs a stake chain out to at least three sites (`stakeChain`; met on every 1v1 and team map since 2026-12-02, section 2c).
   - **Brotherhood of the Gnash** (Bitterium grows from gold veins): every map has veins. **One crystal rule** (section 5): a Bitterium field regrows slowly and can be stripped; only Hogvesters harvest it; any other people can burn it. Wild Bitterium (below) is a neutral field the Gnash may claim, a bonus, never a need. The field rules belong to the Gnash session (`src/core/Gnash.ts`).
   - **Rimeswarm** (rime room): floored by `rimeRoom16`.
   - **Supreme Council:** vein points for Mass Exactors (`exactors80`, at least 2 within 80 tiles), and at least 3 ley stones within a 140-tile walk for its wells (`leys<140`).
@@ -191,9 +191,9 @@ Every feature names what each people does with it, or says it is not for them. A
 | Relic Shrines | Monks carry them home for a trickle | holds one for +10% sight | holds one for +10% sight | holds one for +10% sight | holds one for +10% sight | a held relic becomes Nell's item |
 | Stray Flocks | any unit claims; led to a Town Sentry | led to the Yurt | led to a hall | led to the Council Seat | led to a Maw | led to the HQ Camp |
 | Boar Wallows | army hunts | army hunts | army hunts | army hunts | army hunts | army hunts, with bounty |
-| Market Road | carts between held markets | carts between held markets | not for them (they take no villages) | carts between held markets | carts between held markets | stakes both markets (they pay, but link no chain); carts run while both are staked |
+| Market Road | carts between held markets | carts between held markets | not for them (they take no villages) | carts between held markets | carts between held markets | stakes both markets; carts run while both are staked |
 | Wild Bitterium | burns it | claims and harvests it (Hogvesters) | burns it | burns it | burns it | burns it; squads keep out (infantry) |
-| Tar Derrick · Field Infirmary | holds it | holds it (a Drudge may capture) | holds it | holds it | holds it | stakes it (it pays, but links no chain) |
+| Tar Derrick · Field Infirmary | holds it | holds it (a Drudge may capture) | holds it | holds it | holds it | stakes it |
 | Strongboxes | opens them | opens them | opens them | opens them | opens them | opens them at +50%; they become Nell's items |
 | Shallow Seams | Villeins with a Mining Camp | blossoms make only small fields (a little short) | Whisps crew them | Exactors: their homage | Frost Pits | a stake on each, links in the chain |
 | Old Battlefield | Villeins reclaim | Drudges reclaim | Whisps reclaim | Ingeneers reclaim twice as fast | Drains reclaim | Pikeneers reclaim |
@@ -243,22 +243,20 @@ Each feature carries its id, its fairness metric and its usage counter from the 
 
 ## 2c. Stake-chain and ley floors (built 2026-12-02)
 
-`mapcheck`'s `stakeChain` floor asks for a Company stake chain from every hall out to at least three veins or ley stones, each link within 24 tiles. Claimed villages and ruins are no links in the chain (audit decision 2), so only veins and ley stones count. Every map came up at about two: the home vein and the home ley stone, then a gap. The fix gives each hall a **home seam** in every layout: a small vein (15,000 gold, `SEAM_GOLD` in duel.ts) on the home ground, within about 18 tiles of the home vein, mirrored like it (`DuelSpec.seats[].seam`). Every people can work a seam: Villeins, Exactors, Whisps and Frost Pits mine it, the Gnash seed a blossom on it, and the Company stakes it.
+`mapcheck`'s `stakeChain` floor asks for a Company stake chain from every hall out to at least three sites, each link within 24 tiles. A stake on a village or ruin is a link like any other (only a claimed village or ruin no longer counts as a camp building, audit decision 2). Before the rebuilt Company, five of these maps came up at about two: the home vein and the home ley stone, then a gap. The fix gives each hall a **home village** in every layout, mirrored like the home ley stone and within about 20 tiles of the home vein (`DuelSpec.seats[].village`).
 
 The Supreme Council's floor (`leys<140`: at least 3 ley stones within a 140-tile walk) came at the same time. The Vale and the Cinderwaste were short (2.7 and 2.4), and each now draws three contested ley stones a half instead of two.
 
-| Map | `stakeChain` (veins and ley stones) before → after | `leys<140` |
-|---|---|---|
-| The Sundered Vale | 2 → 3.7 | 2.7 → 3.7 |
-| The Winterfold | 2 → 3.5 | 3 |
-| The Drowned March | 2.4 → 3.7 | 4 |
-| The Cinderwaste | 2.3 → 3.7 | 2.4 → 3.4 |
-| Hollowcrown | 2 → 3.5 | 3 |
-| The Moot | 2.6 → 3.7–4 | 3.2–3.8 |
-| The Long Ice | 2.6–2.9 → 4–4.2 | 4 |
-| The Mirefields | 2 → 3.2–4 (the corner hall's seam stands on the reflection line) | 4.9–5 |
+| Map | Fix | `stakeChain` before → after | `leys<140` before → after |
+|---|---|---|---|
+| The Sundered Vale | home village; three drawn ley stones a half | 2 → 5.3 | 2.7 → 3.7 |
+| The Winterfold | home village | 2 → 4.6 | 3 |
+| The Drowned March | home village, on the home island | 2.8 → 4.3 | 4 |
+| The Cinderwaste | home village; three drawn ley stones a half | 3.1 (short on 3 of 10 layouts) → 4.8 | 2.4 → 3.4 |
+| Hollowcrown | home village | 2 → 4.3 | 3 |
+| The Mirefields | a home village for each corner hall, on the reflection line (the flanks already reached 5) | 2 → 5.5 at the corners | 4.9 |
 
-Every seat still matches its twin under mapcheck, and every map stays an exact mirror (`tools/maphash.mjs`, `asym=0`). The large maps (the Crowned Ring at every count, the Tithefields, the Wheelfen, the Hearthmouth and the Sherds) are all at about two. Their stakeChain flags are accepted in `tools/balance-baseline.json` until the large-maps session gives their halls seams too.
+Every seat still matches its twin under mapcheck, and every map stays an exact mirror (`tools/maphash.mjs`, `asym=0`). The Crowned Ring at three sides was short too: its home village is drawn a share of the sector round the ring, which at three sides put it about 60 tiles from the hall. There it now stays within 20 tiles (`realm.ts`), and `stakeChain` goes from 2 to 3.3; at four, six and eight sides the Ring is unchanged, so its replays still play. The Sherds are still short (about 2), accepted in `tools/balance-baseline.json` for the large-maps session.
 
 **The twists are switchable already.** Each has a feature id in `MapInfo.features`, so the A/B can turn it off:
 - `winter:-mere`
@@ -330,7 +328,7 @@ The current suite doesn't evoke Dune, Total Annihilation or a true greatest-hits
 
 From the design-and-sim audit, the user approved these for the maps:
 
-- **The stake chain matters now** (the Company of Zeroes is rebuilt): every hall reaches three veins or ley stones, since a claimed village or ruin is no link (decision 2). Built for the 1v1 and team maps with a home seam per hall (section 2c); the large maps are next.
+- **The stake chain matters now** (the Company of Zeroes is rebuilt): every hall reaches three sites. Built for the 1v1 and team maps and the Crowned Ring at three sides (section 2c); the Sherds are next.
 - **The Council's ley floor:** at least 3 ley stones within reach of every seat (`leys<140` in mapcheck). Built (section 2c).
 - **One crystal rule.** A Bitterium field regrows slowly and can be stripped. Only Hogvesters harvest it, and any other people can burn it. Wild Bitterium on the maps that lean toward Command & Conquer becomes neutral fields the Gnash may claim. The Gnash session owns the field rules; the map feature waits for the homage phase.
 - **Every feature says how each people takes part,** or that it is not for them (section 2a).

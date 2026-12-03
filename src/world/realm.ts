@@ -239,7 +239,10 @@ export function generateRealm(map: GameMap, seed: number, n: number, layout = 0)
   };
   const a = angleOf(0);
   place(polar(startR - L.gapR, a + sector * L.gapA), 3, map.villages); // toward the gap, short of the pass
-  place(polar(startR - L.homeVillageR, a + sector * L.homeVillageA), 3, map.villages); // a home village along the ring
+  // a home village along the ring; at three sides a sector's share put it 60 tiles round, past a Company stake
+  // chain's reach, so there it stays within 20 (more sides keep their old spot, and their replays)
+  const homeA = sector * L.homeVillageA;
+  place(polar(startR - L.homeVillageR, a + (n === 3 ? Math.max(homeA, -20 / (startR - L.homeVillageR)) : homeA)), 3, map.villages);
   place(polar(startR - 14, a + 0.22), 2, map.leys); // home ley stone: every layout
   place(polar(lakeR + L.leyR, a + sector * L.leyA), 2, map.leys); // contested, down by the shore
   place(polar(lakeR + L.lairR, a + sector * L.lairA), 3, map.lairs); // beside the rich vein
