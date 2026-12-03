@@ -34,7 +34,8 @@ Every unit drawn in the art pass (2026-12-02), hatched beasts all, in `src/pixel
 - **burrowed:** every burrower sinks in two frames to a breathing crust mound with a team frill and a glow pin, and rises back out (`setForm` on the unit model, from `Looks.ts`; view only).
 
 Still wanting, from those:
-- Hild's portrait is her map sprite (no doll to draw a bust from). (Hild and the Mutelisk were thin at 1×: fuller now, with a frost rim along their tops; `units/polish/`.)
+- Hild's portrait is her map sprite (no doll to draw a bust from).
+- Readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)): Hild is redrawn a champion's size (a 40 px cell): heavy reversed-knee legs in a wide stance, a deep plated chest and bone pauldrons, shard-wings fanned out from the shoulders with the team membrane slung between them (her one team region), and a crown of five icicles apart against the sky. The Mutelisk is a long plated eel in an S, thickest a third back from a jawed head, bone rings along its back and the team frill down its spine, on short wings.
 
 Effects and icons:
 - **Effects:** drawn in `src/fx/SwarmFx.ts` (2026-12-02): a dirt-and-rime spray on burrow and unburrow; the Lurcher's ice spines erupting along the line through the target; the Mutelisk's violet-ice glaive arcing foe to foe; Consume's violet threads from the eaten Rimeling into the Defroster; Spawn Larvae's burst at a Maw; the sky splitting over the Overmaw's Hand and violet ichor at its wrist (`docs/art/production/rimeswarm/fx/`). Polished (2026-12-02): the spines carry a seam of the Mouth's light in the ice, so they keep an edge at night; the rift is drawn at the art's own scale, widest in the sky and running off the top of the screen down to a point over the landing. The ice motes off frost, spines and glaive: `Swarm.ts` names them (`g.fx.rimeMotes`) and `Effects` colours them rime-grey with violet glints.
