@@ -465,9 +465,9 @@ We never copy a period uniform, a national insignia or a unit model, and never a
 **Silhouette language.** **Clusters and diagonals.**
 - Most Zeroes units are groups, standing in a loose stagger with a gap between men (decision 8):
   - **infantry squads** of three to five (Pikeneers, Triflemen);
-  - **weapon teams** of two or three round one weapon (the Arbalest Team, the Ribald Gun Team);
+  - **weapon teams** of two or three round one weapon (the Arbalest Team, the Ribald Gun Team, the Powder Cart's crew), and the Petardier as a two-man sapper team;
   - **mounted pairs** (Outriders);
-  - and **single** vehicles, flyers and officers (the Powder Cart, the Camp Wagon, the Hired Drake, the Spyglass Balloon, the Tallyman, Captain Nell).
+  - and **single** vehicles, flyers and officers (the Camp Wagon, the Hired Drake, the Spyglass Balloon, the Tallyman, Captain Nell).
 - Weapons are held at the port, on the diagonal across the chest.
 - Buildings are tents, lean-tos and wagons: slanted canvas, wheels, poles with pennants.
 - Nothing is permanent masonry.
