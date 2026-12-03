@@ -27,7 +27,6 @@ const AETH = [0x166a52, 0x2aa880, 0x5adcb0, 0xa8f4d8];
 /** The pack's red team ramp (swapped for the owner's colour at bake time). */
 const TEAM = [0x7a2424, 0xa43434, 0xbc4e4e, 0xd8746a];
 
-
 function hero(size: number, top: number, fn: (p: Pix, F: number, S: number) => void, emitters?: Hero['emitters']): Hero {
   return {
     top,
@@ -149,25 +148,6 @@ function duct(p: Pix, x0: number, y0: number, x1: number, y1: number) {
       p.set(x, y, collar ? BRONZE[3] : BRONZE[2]);
       p.set(x + 1, y, BRONZE[1]);
       p.set(x + 2, y, INK);
-    }
-  }
-}
-
-/** A channel of aether cut in the ground, rimmed in stone, `len` long running down (or across). */
-function channel(p: Pix, x: number, y: number, len: number, down = true) {
-  for (let k = 0; k < len; k++) {
-    const [cx, cy] = down ? [x, y + k] : [x + k, y];
-    const lit = (k + (down ? cy : cx)) % 4 === 0;
-    if (down) {
-      p.set(cx - 2, cy, LIME[3]);
-      p.set(cx - 1, cy, lit ? AETH[3] : AETH[2]);
-      p.set(cx, cy, AETH[1]);
-      p.set(cx + 1, cy, LIME[1]);
-    } else {
-      p.set(cx, cy - 1, LIME[3]);
-      p.set(cx, cy, lit ? AETH[3] : AETH[2]);
-      p.set(cx, cy + 1, AETH[1]);
-      p.set(cx, cy + 2, LIME[1]);
     }
   }
 }
@@ -1183,7 +1163,6 @@ function pool(p: Pix, F: number) {
 }
 
 // ---------------------------------------------------------------------------
-
 
 export const WELL_HERO: Partial<Record<BuildingKey, Hero>> = {
   hall: hero(4, 26, (p, F, S) => seat(p, F, S, 0), [{ x: 32, y: 8, kind: 'magic' }]),

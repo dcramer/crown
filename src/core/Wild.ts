@@ -3,7 +3,7 @@
  * living buildings that grow and heal, groves, the druids' thicket and entangle, the Briar Ward's
  * roots, the Green Warden waking the trees, and twilight.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import { GROVE, type Team } from './defs';
 import type { Game } from './Game';
 import { Building } from '../entities/Building';
@@ -12,7 +12,7 @@ import { N, TILE, tc, toTile } from '../world/GameMap';
 import { srand } from './rng';
 import { datan2, dhypot } from './dmath';
 
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 const GREEN: [number, number, number] = [1.2, 4, 0.9];
 
 /** Dusk and dawn belong to the Thornwild: they move faster and see further. */

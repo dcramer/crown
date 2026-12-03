@@ -17,7 +17,7 @@ const round = (r: number, deg: number): P => [C + dcos((deg * Math.PI) / 180) * 
 /** The low road round the hill's foot: the south-west half, from one end of the crease to the other. */
 const ROAD = Array.from({ length: 7 }, (_, k) => round(52, 45 + k * 30));
 
-export const HOLLOWCROWN: DuelSpec = {
+const HOLLOWCROWN: DuelSpec = {
   river: null,
   massifs: [
     [6, 249, 20, 14, 0.7], // corner behind the base

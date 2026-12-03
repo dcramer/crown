@@ -1,3 +1,4 @@
+import type { XYZ } from '../core/vec';
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
@@ -7,10 +8,10 @@ import { canMend } from '../core/Well';
 import { PowerOverlay, gridWhy } from './PowerOverlay';
 import { Building } from '../entities/Building';
 import { notEnough } from './notices';
-import { BUILDINGS, BUILDING_NAMES, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
+import { BUILDING_NAMES, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
-import { N, TILE, toTile } from '../world/GameMap';
+import { N, TILE } from '../world/GameMap';
 import { pesterClick } from './pester';
 import { Pings } from './Pings';
 import { annoyClick, orderQuip } from './quips';
@@ -64,7 +65,6 @@ function tileLine(x0: number, z0: number, x1: number, z1: number, out: number[])
 
 export class Input {
   hovered: Entity | null = null;
-  hoverTree = -1;
   dragStart: { x: number; y: number } | null = null;
   dragCur: { x: number; y: number } | null = null;
   mode: Mode | null = null;
@@ -77,15 +77,12 @@ export class Input {
   private marks: THREE.InstancedMesh;
   /** The Wellwrought's grid: its field while placing or with a node selected, and what is off it. */
   private power: PowerOverlay;
-  private okMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.4, 0.5), transparent: true, opacity: 0.38, depthWrite: false, blending: THREE.AdditiveBlending });
-  private badMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.25, 0.2), transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending });
   placeTx = 0;
   placeTz = 0;
   placeOk = false;
   private shiftBuilder: Unit | null = null;
   /** Tiles already ordered for shift-queued construction (so previews don't overlap). */
   private reserved = new Set<number>();
-  private ray = new THREE.Raycaster();
   private lastClick = { t: 0, e: null as Entity | null };
   private lastGroup = { k: -1, t: 0 };
   private panDrag: { x: number; y: number; tx: number; tz: number } | null = null;
@@ -100,7 +97,6 @@ export class Input {
   private lastIdle = -1;
   private lastArmy = 0;
   private canvas: HTMLCanvasElement;
-  private plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.3);
 
   constructor(private game: Game) {
     this.pings = new Pings(game);
@@ -167,9 +163,9 @@ export class Input {
     return out;
   }
 
-  toScreen(p: THREE.Vector3) {
+  toScreen(p: XYZ) {
     const r = this.game.renderer;
-    const v = p.clone().project(this.game.camera);
+    const v = new THREE.Vector3().copy(p).project(this.game.camera);
     return { x: (v.x * 0.5 + 0.5) * r.rtW * r.scale, y: (-v.y * 0.5 + 0.5) * r.rtH * r.scale, behind: false };
   }
 
@@ -370,7 +366,7 @@ export class Input {
     g.sound.play('click');
   }
 
-  private onScreen(p: THREE.Vector3) {
+  private onScreen(p: XYZ) {
     const s = this.toScreen(p);
     return !s.behind && s.x >= 0 && s.y >= 0 && s.x <= window.innerWidth && s.y <= window.innerHeight;
   }
@@ -403,7 +399,7 @@ export class Input {
     if (m?.kind === 'build') this.beginGhost(m.key);
   }
 
-  private ack(units: Unit[], p: THREE.Vector3 | null, color: number) {
+  private ack(units: Unit[], p: XYZ | null, color: number) {
     if (p) this.game.fx.ping(p, color);
     if (units.length) this.game.say(units[0], 'ack');
     this.game.sound.play('ack');
@@ -424,7 +420,6 @@ export class Input {
       }
       return;
     }
-    const tile = p ? toTile(p.z) * N + toTile(p.x) : -1;
     // the orders given here, so the movers below are known before the commands land (a lockstep match applies them later)
     const given = new Map<Unit, Order>();
     // units given the same order go out as one command, not one each (a hundred archers, one message)
@@ -463,17 +458,9 @@ export class Input {
               order(u, { type: 'build', key: target.key, tx: target.tx, tz: target.tz });
               continue;
             }
-            if (u.carry && target.accepts(u.carry)) {
-              order(u, { type: 'return' });
-              continue;
-            }
             // workers join a works' (or well's) crew while there's room; the rest repair it
             if (u.isWorker && target.built && target.def.crew && target.inside < target.def.crew && !(target.hp < target.maxHp && units.filter((w) => w.isWorker).length > target.def.crew - target.inside)) {
               order(u, { type: 'staff', target });
-              continue;
-            }
-            if (u.def.tanker && target.key === 'oilrig' && target.built) {
-              order(u, { type: 'gather', res: 'oil', source: target });
               continue;
             }
             if (u.isWorker && target.hp < target.maxHp && target.built) {
@@ -487,8 +474,8 @@ export class Input {
           order(u, { type: 'mend', target });
           continue;
         }
-        // (Lionguard longbowmen climb into the Colossus's gallery the same way)
-        if (target instanceof Unit && target.team === this.local && ((target.key === 'transport' && u.domain === 'land') || (target.key === 'colossus' && u.key === 'ranged' && u.faction === 'crown'))) {
+        // Lionguard longbowmen climb into the Colossus's gallery
+        if (target instanceof Unit && target.team === this.local && target.key === 'colossus' && u.key === 'ranged' && u.faction === 'crown') {
           order(u, { type: 'board', transport: target });
           continue;
         }
@@ -501,12 +488,10 @@ export class Input {
     for (const b of batches.values()) g.issue(orderCmd(b.units, b.o, queue));
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
-      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'gather' || o.type === 'build' || o.type === 'return' || o.type === 'repair' || o.type === 'mend' || o.type === 'board' || o.type === 'staff' || o.type === 'follow')) && !(u.isWorker && o.type === 'gather' && o.tile === tile);
+      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'build' || o.type === 'repair' || o.type === 'mend' || o.type === 'board' || o.type === 'staff' || o.type === 'follow'));
     });
     if (p && movers.length) {
-      const transports = movers.filter((u) => u.key === 'transport' && u.passengers.length && g.map.landFree(toTile(p.x), toTile(p.z)));
-      if (transports.length) g.issue(orderCmd(transports, { type: 'unload', x: p.x, z: p.z }, queue));
-      g.issue(moveCmd(movers.filter((u) => !transports.includes(u)), p.x, p.z, 'move', queue));
+      g.issue(moveCmd(movers, p.x, p.z, 'move', queue));
     }
     const attacked = target && !g.allied(target.team, this.local) && target.team !== NEUTRAL;
     const followed = !attacked && target instanceof Unit && target.team === this.local && units.some((u) => given.get(u)?.type === 'follow');
@@ -594,17 +579,13 @@ export class Input {
         this.ack(units, p, 0xffcc44);
         break;
       case 'harvest': {
-        const tile = toTile(p.z) * N + toTile(p.x);
-        for (const u of units) {
-          void tile;
+        for (const u of units)
           if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) g.issue(orderCmd([u], { type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz }, shift));
-          else if (u.def.tanker) g.issue(orderCmd([u], { type: 'gather', res: 'oil', source: target instanceof Building && target.key === 'oilrig' ? target : undefined }, shift));
-        }
         this.ack(units, p, 0xffcc44);
         break;
       }
       case 'unload':
-        g.issue(orderCmd(units.filter((u) => u.key === 'transport' || u.key === 'colossus'), { type: 'unload', x: p.x, z: p.z }, shift));
+        g.issue(orderCmd(units.filter((u) => u.key === 'colossus'), { type: 'unload', x: p.x, z: p.z }, shift));
         this.ack(units, p, 0x55aaff);
         break;
       case 'scroll': {
@@ -794,15 +775,11 @@ export class Input {
     if (!this.ghost || !this.hasGround) return;
     const g = this.game;
     const def = buildingDef(g.players[this.local].faction, key);
-    let tx = Math.round(this.ground.x / TILE - def.size / 2),
+    const tx = Math.round(this.ground.x / TILE - def.size / 2),
       tz = Math.round(this.ground.z / TILE - def.size / 2);
-    if (def.placement === 'oil') {
-      const patch = g.entities.find((e): e is Building => e instanceof Building && e.key === 'oilpatch' && !e.dead && Math.hypot(e.cx - this.ground.x, e.cz - this.ground.z) < 5);
-      if (patch) [tx, tz] = [patch.tx, patch.tz];
-    }
     this.placeTx = tx;
     this.placeTz = tz;
-    const builder = this.ownUnits().find((u) => u.isWorker || u.def.tanker);
+    const builder = this.ownUnits().find((u) => u.isWorker);
     if (key === LINE) return this.updateLine(key, tx, tz, builder);
     this.ghost.visible = true;
     this.placeOk = g.canPlace(this.local, key, tx, tz, builder) && g.fog.isExplored(tx * TILE + 1, tz * TILE + 1) && !this.overlapsReserved(tx, tz, def.size);
@@ -873,7 +850,7 @@ export class Input {
       g.notify(this.local, notEnough(p.faction, lack), 'warn');
       return;
     }
-    const builders = this.ownUnits().filter((u) => (def.placement === 'oil' ? u.def.tanker : u.isWorker));
+    const builders = this.ownUnits().filter((u) => u.isWorker);
     const cx = (this.placeTx + def.size / 2) * TILE,
       cz = (this.placeTz + def.size / 2) * TILE;
     const b = shift && this.shiftBuilder && builders.includes(this.shiftBuilder) ? this.shiftBuilder : builders.sort((a, c) => Math.hypot(a.pos.x - cx, a.pos.z - cz) - Math.hypot(c.pos.x - cx, c.pos.z - cz))[0];
@@ -962,7 +939,7 @@ export class Input {
 
   /** The select-army key: every soldier we have (tap twice to jump to them). */
   selectArmy() {
-    const army = (this.game.players[this.local]?.units ?? []).filter((u) => !u.dead && !u.hidden && !u.isWorker && !u.def.tanker && u.key !== 'wagon' && u.def.basic + u.def.piercing + (u.def.mana ?? 0) > 0);
+    const army = (this.game.players[this.local]?.units ?? []).filter((u) => !u.dead && !u.hidden && !u.isWorker && u.key !== 'wagon' && u.def.basic + u.def.piercing + (u.def.mana ?? 0) > 0);
     if (!army.length) return;
     this.setSelection(army);
     const now = performance.now();
@@ -975,14 +952,13 @@ export class Input {
     this.logAlerts();
     this.hasGround = !!this.screenToGround(this.mouse.x, this.mouse.y, this.ground);
     this.hovered = this.dragStart ? null : this.pick(this.mouse.x, this.mouse.y);
-    this.hoverTree = this.hasGround && this.game.map.trees[toTile(this.ground.z) * N + toTile(this.ground.x)] ? toTile(this.ground.z) * N + toTile(this.ground.x) : -1;
     if (this.mode?.kind === 'build') this.updateGhost(this.mode.key);
     this.power.frame();
     const units = this.ownUnits();
     let cur = 'cur-default';
     if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';
     else if (this.hovered && !this.game.allied(this.hovered.team, this.local) && this.hovered.team !== NEUTRAL && units.length) cur = 'cur-attack';
-    else if (units.some((u) => u.isWorker) && ((this.hovered instanceof Building && this.hovered.key === 'goldmine') || this.hoverTree >= 0)) cur = 'cur-harvest';
+    else if (units.some((u) => u.isWorker) && this.hovered instanceof Building && (this.hovered.key === 'goldmine' || this.hovered.key === 'leystone')) cur = 'cur-harvest';
     else if (this.hovered) cur = 'cur-select';
     const c = this.canvas;
     if (c.dataset.cur !== cur) {

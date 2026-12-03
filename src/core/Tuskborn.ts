@@ -3,7 +3,7 @@
  * Tusla Coil calls lightning into packed ranks, the Mammoth Tusker, Kesk's Loan and the Rout. Bitterium, power,
  * the sidebar and the Prophet's return are in Gnash.ts.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import { COUNTER, NEUTRAL, rollDamage, type Team } from './defs';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
@@ -39,8 +39,8 @@ export function bloodBack(victim: Entity, killer: Entity | null) {
 
 /** Up to this many leaps after the first strike, each within `hop` tiles; each strike burns `aether`. */
 export const TOTEM = { arcs: 3, hop: 2, aether: 2, falloff: 0.75 };
-const from = new THREE.Vector3(),
-  to = new THREE.Vector3();
+const from = new Vec3(),
+  to = new Vec3();
 
 /**
  * The Storm Totem calls lightning down on its target, and it leaps to the nearest foe within a couple of tiles,
@@ -83,12 +83,12 @@ export function stormStrike(b: Building, t: Entity): boolean {
 // The Great Tusker
 
 /** Self-repair below half health once left alone; the drum's reach and lift; the trample. */
-export const TUSKER = { mendBelow: 0.5, mendAfter: 5, mend: 8, drum: 5, drumLift: 1.15, trample: 30, stampede: 3 };
+const TUSKER = { mendBelow: 0.5, mendAfter: 5, mend: 8, drum: 5, drumLift: 1.15, trample: 30, stampede: 3 };
 /** The howdah's spears: reach (tiles), rhythm (s), and the blow (thrown, so Pierce). */
-export const HOWDAH = { reach: 4, every: 1.5, basic: 4, piercing: 9 };
+const HOWDAH = { reach: 4, every: 1.5, basic: 4, piercing: 9 };
 const trampled = new WeakMap<Unit, number>();
 const throws = new WeakMap<Unit, number>();
-const howdah = new THREE.Vector3();
+const howdah = new Vec3();
 
 /** Every tick a Great Tusker mends, drums and tramples. */
 export function tuskerTick(u: Unit, dt: number) {
@@ -154,7 +154,7 @@ export const drummed = (u: Unit) => (u.drummedUntil > u.game.time ? TUSKER.drumL
 // Necromancy: Kesk's Loan
 
 /** How long the fallen lie ready to be borrowed (s), and how many one loan raises. */
-export const LOAN = { lasts: 40, max: 4 };
+const LOAN = { lasts: 40, max: 4 };
 interface Corpse {
   id: number;
   x: number;

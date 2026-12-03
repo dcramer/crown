@@ -12,7 +12,7 @@
  *   silent and every queue (the sidebar's too) runs at half speed.
  * - **Capture**, the **Prophet Ruk** coming back, and the **Stealth Boar**.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import { BUILD_MENU, BUILDING_NAMES, buildingDef, isSeat, NEUTRAL, type BuildingKey, type Cost, type Team } from './defs';
 import type { Game } from './Game';
 import type { Player } from './Player';
@@ -21,7 +21,6 @@ import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { dhypot } from './dmath';
-import { CrystalOverlay } from '../render/CrystalOverlay';
 
 /** The numbers, in one place for the balance passes. */
 export const GNASH = {
@@ -69,7 +68,7 @@ interface Haul {
   repath: number;
 }
 
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 const isInfantry = (u: Unit) => u.domain === 'land' && u.def.radius <= 0.5 && u.key !== 'critter' && !u.def.hero;
 
 export class Gnash {
@@ -94,7 +93,6 @@ export class Gnash {
   private pourT = 0;
   private burnT = 0;
   private powerT = 0;
-  private overlay: CrystalOverlay | null = null;
 
   constructor(private game: Game) {
     this.active = game.players.some((p) => p.faction === 'horn');
@@ -574,10 +572,6 @@ export class Gnash {
       this.haulT = 0;
     }
     this.tickRuk();
-    if (!g.opts.headless) {
-      this.overlay ??= new CrystalOverlay(g.scene);
-      this.overlay.refresh(this.crystal, this.version, g.time);
-    }
   }
 
   /** Everything here the lockstep must agree on. */

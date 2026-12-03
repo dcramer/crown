@@ -23,7 +23,7 @@ import { crest, plateFrame, slotFrame, statGlyph } from './hudArt';
 import { scale2x } from './fine';
 import { Pix } from '../pixel/Pix';
 import { LivePortrait } from './portrait';
-import { Ground, N, TILE, WORLD } from '../world/GameMap';
+import { N, TILE, WORLD } from '../world/GameMap';
 import { TEAM_CSS, grade } from '../pixel/palette';
 import { orderCmd } from '../core/Commands';
 import { drawWaypoints } from './Waypoints';
@@ -464,7 +464,7 @@ export class HUD {
       // a Free Company's Counting House calls in the Second Bridge Company
       if (b.key === 'castle' && b.faction === 'coin') {
         const err = g.companies.callinError(p.team);
-        out[6] = { icon: glyph('callin'), title: 'Call in the Second Bridge Company', key: 'C', cost: { gold: CALLIN.cost, lumber: 0, oil: 0 }, desc: 'Eight Silver-rank sellswords and two arbalests march on from the road nearest the spot you pick, thirty seconds later. Every side hears the drums. Once every six minutes.', enabled: !err, reason: err ?? undefined, run: () => this.input.setMode({ kind: 'callin' }) };
+        out[6] = { icon: glyph('callin'), title: 'Call in the Second Bridge Company', key: 'C', cost: { gold: CALLIN.cost, oil: 0 }, desc: 'Eight Silver-rank sellswords and two arbalests march on from the road nearest the spot you pick, thirty seconds later. Every side hears the drums. Once every six minutes.', enabled: !err, reason: err ?? undefined, run: () => this.input.setMode({ kind: 'callin' }) };
       }
       // a Free Company's camp packs into a wagon and moves on
       if (!out[7] && b.faction === 'coin' && !g.companies.packError(b)) out[7] = { icon: glyph('pack'), title: 'Pack Up', key: 'K', enabled: true, desc: 'Packs into a camp wagon in five seconds. Its work waits until it is set up again.', run: () => g.issue({ k: 'pack', b: b.id }) };
@@ -512,7 +512,6 @@ export class HUD {
       return out;
     }
     const fighters = units.filter((u) => u.def.basic + u.def.piercing > 0);
-    const allSea = units.every((u) => u.domain === 'sea');
     out[0] = { icon: glyph('move'), title: 'Move', key: 'M', enabled: true, run: () => this.input.setMode({ kind: 'move' }) };
     out[1] = { icon: glyph('stop'), title: 'Stop', key: 'X', enabled: true, run: () => g.issue({ k: 'stop', u: all.map((u) => u.id) }) };
     if (fighters.length) {
@@ -523,7 +522,6 @@ export class HUD {
     if (workers.length && workers.length === units.length) {
       out[3] = { icon: glyph('repair'), title: 'Repair', key: 'R', enabled: true, run: () => this.input.setMode({ kind: 'repair' }) };
       out[4] = { icon: glyph('harvest'), title: 'Raise Works', key: 'H', enabled: true, desc: 'Pick a gold vein or ley stones to raise mine works or a well there.', run: () => this.input.setMode({ kind: 'harvest' }) };
-      if (workers.some((w) => w.carry)) out[5] = { icon: glyph('return'), title: 'Return Goods', key: 'G', enabled: true, run: () => g.issue(orderCmd(workers.filter((w) => w.carry), { type: 'return' })) };
       // a Gnash Drudge seeds blossoms and captures; the Yurt's sidebar builds the rest (Gnash.ts)
       if (f === 'horn') out[4] = { icon: glyph('harvest'), title: 'Seed a Bitter Blossom', key: 'H', enabled: true, desc: `Pick a gold vein: its gold pours out as Bitterium for the Hogvesters. Right-click a foe building under ${GNASH.capture * 100}% health to capture it (the Drudge is spent).`, run: () => this.input.setMode({ kind: 'harvest' }) };
       else {
@@ -531,24 +529,16 @@ export class HUD {
         out[7] = { icon: glyph('build2'), title: 'Build Advanced Structure', key: 'V', enabled: true, run: () => this.openSub('advanced') };
       }
     }
-    if (units.some((u) => u.def.tanker) && units.every((u) => u.def.tanker)) {
-      out[4] = { icon: glyph('harvest'), title: 'Haul Oil', key: 'H', enabled: true, run: () => this.input.setMode({ kind: 'harvest' }) };
-      if (units.some((u) => u.carry)) out[5] = { icon: glyph('return'), title: 'Return Oil', key: 'G', enabled: true, run: () => g.issue(orderCmd(units.filter((w) => w.carry), { type: 'return' })) };
-      const d = BUILDINGS.oilrig;
-      const missing = p.missing(d.requires);
-      out[6] = { icon: cmdIcon('building', 'oilrig', f, g.localTeam), title: `Build ${BUILDING_NAMES[f].oilrig}`, key: 'B', cost: d.cost, desc: 'Must be built on an oil seep.', enabled: !missing.length, reason: missing.length ? `Requires ${BUILDING_NAMES[f].shipyard}` : undefined, run: () => this.input.setMode({ kind: 'build', key: 'oilrig' }) };
-    }
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
-    if (units.some((u) => u.key === 'transport')) out[5] = { icon: glyph('unload'), title: 'Unload', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'Pick a shore to land on.' };
     // the Colossus lets its gallery of longbowmen down where it stands
-    else if (units.some((u) => u.key === 'colossus')) out[5] = { icon: glyph('unload'), title: 'Let the gallery down', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'The longbowmen in its gallery climb down.' };
+    if (units.some((u) => u.key === 'colossus')) out[5] = { icon: glyph('unload'), title: 'Let the gallery down', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'The longbowmen in its gallery climb down.' };
     if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
     // the Speaker's Slap: the Rimebound hurry, for a little blood
     if (!out[5] && units.every((u) => u.faction === 'rime' && u.domain === 'land')) out[5] = { icon: glyph('slap'), title: 'Slap', key: 'L', enabled: units.some((u) => g.rime.slapReady(u)), reason: 'Still smarting', desc: 'Half again as fast for five seconds, for a twentieth of its health. Each can be slapped once every twenty seconds.', run: () => g.issue({ k: 'slap', u: units.map((u) => u.id) }) };
     const camp = units.length === 1 ? g.companies.cargo(units[0]) : null;
     if (camp) out[6] = { icon: cmdIcon('building', camp, f, g.localTeam), title: `Set up the ${BUILDING_NAMES[f][camp]}`, key: 'U', enabled: true, desc: 'Pick a spot: the wagon drives there and the camp stands again in ten seconds.', run: () => this.input.setMode({ kind: 'build', key: camp }) };
     // a Free Company's camp hands scatter caltrops (their build buttons keep the spell slots)
-    if (!out[5] && workers.some((w) => w.spellList().includes('caltrops'))) out[5] = { icon: glyph('caltrops'), title: SPELL_NAMES.caltrops, key: hotkeyFor(SPELL_NAMES.caltrops, out), cost: { gold: 100, lumber: 0, oil: 0 }, desc: SPELL_DESC.caltrops, enabled: true, run: () => this.input.setMode({ kind: 'cast', spell: 'caltrops' }) };
+    if (!out[5] && workers.some((w) => w.spellList().includes('caltrops'))) out[5] = { icon: glyph('caltrops'), title: SPELL_NAMES.caltrops, key: hotkeyFor(SPELL_NAMES.caltrops, out), cost: { gold: 100, oil: 0 }, desc: SPELL_DESC.caltrops, enabled: true, run: () => this.input.setMode({ kind: 'cast', spell: 'caltrops' }) };
     const caster = units.find((u) => !u.isWorker && u.spellList().length > 0);
     if (caster) {
       caster.spellList().forEach((sk, i) => {
@@ -582,9 +572,6 @@ export class HUD {
         const r = g.companies.nell.rank(p.team, s);
         out[3 + i] = { icon: glyph(SKILLS[s].spell ?? 'skill'), title: `Learn ${SKILLS[s].name}${r ? ` (rank ${r + 1})` : ''}`, key: i ? 'J' : 'L', desc: SKILLS[s].desc, enabled: true, run: () => g.issue({ k: 'skill', s }) };
       });
-    }
-    if (allSea && !units.some((u) => u.def.basic)) {
-      out[2] = out[3] = null;
     }
     return out;
   }
@@ -639,7 +626,7 @@ export class HUD {
       f = p.faction;
     // the idle-worker and army keys live in Input ('.' and F2); these buttons are the same actions
     const idle = this.input.idleWorkers();
-    const army = p.units.filter((u) => !u.dead && !u.hidden && !u.isWorker && !u.def.tanker && u.key !== 'wagon' && u.def.basic + u.def.piercing + (u.def.mana ?? 0) > 0);
+    const army = p.units.filter((u) => !u.dead && !u.hidden && !u.isWorker && u.key !== 'wagon' && u.def.basic + u.def.piercing + (u.def.mana ?? 0) > 0);
     const seat = p.buildings.find((b) => !b.dead && (b.key === 'castle' || b.key === 'keep' || b.key === 'hall'));
     const look = (list: Entity[]) => {
       this.input.setSelection(list);
@@ -746,7 +733,7 @@ export class HUD {
   private renderCard() {
     this.renderProduction();
     this.cmds = applyGrid(this.buildCmds());
-    const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') + (c.auto ?? '') + (c.on ?? '') + (c.count ?? '') : '-')).join('|') + this.me.gold + this.me.lumber + this.me.oil;
+    const key = this.cmds.map((c) => (c ? c.title + c.enabled + (c.level ?? '') + (c.auto ?? '') + (c.on ?? '') + (c.count ?? '') : '-')).join('|') + this.me.gold + this.me.oil;
     if (key === this.cardKey) return;
     this.cardKey = key;
     this.card.classList.toggle('idle', this.cmds.every((c) => !c));
@@ -817,7 +804,6 @@ export class HUD {
           workers++;
           continue;
         }
-        if (u.key === 'tanker') continue;
         army++;
         const k = u.faction + u.key;
         const e = kinds.get(k);
@@ -852,7 +838,7 @@ export class HUD {
     if (!sel.length) {
       const p = this.me;
       const workers = p.units.filter((u) => !u.dead && u.isWorker).length;
-      const army = p.units.filter((u) => !u.dead && !u.isWorker && u.key !== 'tanker').length;
+      const army = p.units.filter((u) => !u.dead && !u.isWorker).length;
       const blds = p.buildings.filter((b) => !b.dead).length;
       const tierName = ['', BUILDING_NAMES[p.faction].hall, BUILDING_NAMES[p.faction].keep, BUILDING_NAMES[p.faction].castle][p.tier()];
       const seat = p.buildings.find((b) => !b.dead && b.built && (b.key === 'castle' || b.key === 'keep' || b.key === 'hall'));
@@ -1010,8 +996,7 @@ export class HUD {
         stats = `<div class="stats">${hi ? stat('damage', 'Damage', `${lo}-${hi}`) : ''}${stat('armour', `Armour (${ARMOUR_NAMES[e.def.armourClass]})`, s.armor)}${hi ? stat('range', 'Range', s.range) : ''}${stat('sight', 'Sight', s.sight)}${stat('speed', 'Speed', Math.round(e.def.speed * 7))}</div>`;
       }
       if (e.maxMana) side += `<div class="mana"><small>Aether ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
-      if (e.carry && own) side += `<div class="carry">Carrying ${e.carry} <i>${RES_ICON[e.carry]}</i></div>`;
-      if (e.key === 'transport' || e.key === 'colossus') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
+      if (e.key === 'colossus') side += `<div class="cargo">${e.passengers.map((p) => `<img src="${cmdIcon('unit', p.key, p.faction, p.team as 0 | 1, 'sm')}"/>`).join('') || '<small>Empty</small>'}</div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
       if (e.key === 'hogvester' && own) side += `<div class="carry">Bitterium aboard <b>${Math.floor(g.gnash.load(e))} / ${GNASH.hog.load}</b> <i>${RES_ICON.gold}</i></div>`;
@@ -1027,7 +1012,6 @@ export class HUD {
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
       if (b.key === 'goldmine') side += b.gold > 0 ? `<div class="carry">Gold left <b>${Math.ceil(b.gold)}</b>: raise ${BUILDING_NAMES[this.me.faction].mineworks} here <i>${RES_ICON.gold}</i></div>` : `<div class="carry">Worked out: nothing left to raise works on</div>`;
       else if (b.key === 'leystone') side += `<div class="carry">Ley stones: raise a Ley Well here <i>${RES_ICON.oil}</i></div>`;
-      else if (b.key === 'oilpatch') side += `<div class="carry">An oil seep. Build an oil platform here.</div>`;
       else if (!b.built) side += `<div class="prog"><small>Under construction ${Math.floor(b.progress * 100)}%</small><div class="bar prog-bar"><i style="width:${b.progress * 100}%"></i></div></div>`;
       else if (b.def.crew) {
         // crew and what the works yields right now
@@ -1164,7 +1148,7 @@ export class HUD {
         bs = Math.max(3, Math.round(e.size * TILE * k));
       ctx.fillStyle = '#0c0a08';
       ctx.fillRect(bx - 1, bz - 1, bs + 2, bs + 2);
-      ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : e.key === 'oilpatch' ? '#111' : TEAM_CSS[e.team];
+      ctx.fillStyle = e.key === 'goldmine' ? '#ffd84a' : TEAM_CSS[e.team];
       ctx.fillRect(bx, bz, bs, bs);
       // allies' buildings carry a teal rim, so friend and foe part at a glance whatever their colours
       if (e.team !== NEUTRAL && e.team !== g.localTeam && g.allied(e.team, g.localTeam)) {
@@ -1843,10 +1827,6 @@ function doing(u: Unit): string {
       return `Attacking ${o.target.name}`;
     case 'attackGround':
       return 'Bombarding';
-    case 'gather':
-      return o.res === 'gold' ? 'Mining gold' : o.res === 'oil' ? 'Drawing aether' : 'Gathering';
-    case 'return':
-      return 'Carrying back';
     case 'build':
       return `Building ${BUILDING_NAMES[u.faction][o.key]}`;
     case 'repair':
@@ -1950,8 +1930,6 @@ export function researchGlyph(k: ResearchKey, f: Faction) {
   if (k.startsWith('ranged')) return 'ranged';
   if (k === 'ranger') return 'ranger';
   if (k.startsWith('siege')) return 'siege';
-  if (k.startsWith('ship')) return 'ship';
-  if (k.startsWith('hull')) return 'hull';
   if (k === 'paladin') return RIDER_SPELL[f];
   return FACTION_SPELLS[f][k === 'spell2' ? 1 : 2];
 }
@@ -1964,8 +1942,6 @@ export function researchDesc(k: ResearchKey, f?: Faction) {
   if (k.startsWith('ranged')) return '+1 piercing damage for ranged troops.';
   if (k === 'ranger') return 'Ranged troops gain +1 range and +3 sight.';
   if (k.startsWith('siege')) return '+15 damage for siege engines.';
-  if (k.startsWith('ship')) return '+5 damage for warships.';
-  if (k.startsWith('hull')) return '+5 armour for all ships.';
   if (k === 'paladin') return 'Cavalry swear an oath: they gain aether and a spell.';
   return 'Teaches casters a new spell.';
 }
@@ -1995,18 +1971,15 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     relic: "Steeped in a lair's aether. The first to reach it claims its power.",
     crate: "Left in the wilds by someone who isn't coming back for it. The first to reach it claims it.",
     bridge: 'Timber on old stone piers. It burns; workers can repair it.',
-    shipyard: 'Must be built on the coast. Builds ships, accepts oil.',
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,
     arcane: `Trains ${unitName(f, 'caster')}s and researches spells.`,
     aviary: `Trains ${unitName(f, 'air')}s.`,
     wall: 'Cheap barrier. Drag to lay a line of walls; hold Shift to keep building.',
     // asymmetry (docs/factions): the Lionguard's dome and the Tuskborn's totem
     wardstone: `Raises a dome ${WARD.r} tiles out from the stone: allies under it take ${Math.round(WARD.cut * 100)}% less from arrows, shot and spells. Drinks ${WARD.drain} aether a second; dark when the stores are empty.`,
-    workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s. Needed for ${unitName(f, 'submarine')}s.`,
+    workshop: `Builds ${unitName(f, 'scout')}s and ${unitName(f, 'sapper')}s.`,
     chapel: `Researches the cavalry upgrade (${PALADIN_NAMES[f]}s).`,
     grove: `Planted within ${GROVE.reach} tiles of a gold vein or ley stones (anyone's). Pays ${GROVE.gold} gold (or ${GROVE.oil} aether) a second with no crew; up to ${GROVE.perSite} per site. Cannot be captured.`,
-    refinery: 'Coastal. Oil delivered here yields 25% more.',
-    foundry: 'Coastal. Ship upgrades. Needed for heavy warships.',
   };
   if (f === 'horn' && k === 'cannontower') return `Calls lightning on a foe that leaps to up to ${TOTEM.arcs} more within ${TOTEM.hop} tiles, weaker each time. Every strike costs ${TOTEM.aether} aether; with none it falls silent.`;
   if (f === 'wild') {
@@ -2034,9 +2007,9 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
 /** A command's key as its card tab shows it. */
 const keyText = (k: string) => (k === 'Escape' ? 'Esc' : k);
 
-function costHtml(c: Cost, p: { gold: number; lumber: number; oil: number }, extra = '') {
-  const part = (k: 'gold' | 'lumber' | 'oil') => (c[k] ? `<span class="c ${p[k] < c[k] ? 'short' : ''}"><i>${RES_ICON[k]}</i>${c[k]}</span>` : '');
-  return `<span class="cost">${part('gold')}${part('lumber')}${part('oil')}${extra}</span>`;
+function costHtml(c: Cost, p: { gold: number; oil: number }, extra = '') {
+  const part = (k: 'gold' | 'oil') => (c[k] ? `<span class="c ${p[k] < c[k] ? 'short' : ''}"><i>${RES_ICON[k]}</i>${c[k]}</span>` : '');
+  return `<span class="cost">${part('gold')}${part('oil')}${extra}</span>`;
 }
 
 function modeText(m: NonNullable<Input['mode']>) {

@@ -1,4 +1,4 @@
-import type { BuildingKey, Faction, UnitKey, Side } from '../core/defs';
+import type { Faction, UnitKey, Side } from '../core/defs';
 import { portraitCanvas } from '../pixel/sprites';
 import { grade } from '../pixel/palette';
 import { crop, upscale } from './fine';

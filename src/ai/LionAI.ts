@@ -62,7 +62,7 @@ export class LionPlan extends Plan {
       hall = this.core.hall();
     if (!hall || !p.has('barracks') || p.units.some((u) => !u.dead && u.order.type === 'build' && u.order.key === 'tower')) return;
     const cost = buildingDef(p.faction, 'tower').cost;
-    if (!this.core.canSpend({ gold: cost.gold + 400, lumber: 0, oil: cost.oil })) return;
+    if (!this.core.canSpend({ gold: cost.gold + 400, oil: cost.oil })) return;
     for (const w of p.buildings) {
       if (w.dead || !w.built || w.key !== 'mineworks' || w.distTo(hall.cx, hall.cz) < 30 * TILE) continue;
       if (p.buildings.some((t) => !t.dead && (t.key === 'tower' || t.key === 'guardtower' || t.key === 'cannontower') && t.distTo(w.cx, w.cz) < 10 * TILE)) continue;

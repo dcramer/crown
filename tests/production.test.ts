@@ -54,7 +54,6 @@ test('a building trains only what it offers (a forged command can’t make a bar
   assert.equal(s.issue(0, { k: 'queue', b: hall.id, kind: 'unit', key: 'melee' }), 'Not here');
   assert.equal(s.issue(0, { k: 'queue', b: farm.id, kind: 'upgrade', key: 'goldmine' }), 'Not here');
   assert.equal(s.issue(0, { k: 'queue', b: barracks.id, kind: 'research', key: 'melee1' }), 'Not here');
-  assert.equal(s.issue(0, { k: 'queue', b: hall.id, kind: 'unit', key: 'destroyer' }), 'Not here');
   assert.equal(p.gold, gold);
   s.dispose();
 });

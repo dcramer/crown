@@ -190,29 +190,6 @@ function mat(p: Pix, F: number, S: number, seed: number, draw = false) {
     }
 }
 
-/** Thorny bramble: a tangle of dark stems studded with pale thorns. */
-function bramble(p: Pix, x0: number, y0: number, w: number, h: number, seed: number) {
-  layer(p, (q) => {
-    for (let i = 0; i < Math.max(4, (w * h) / 10); i++) {
-      const ax = x0 + hash2(i, seed, 1) * w,
-        ay = y0 + h - hash2(i, seed, 2) * 2,
-        bx = x0 + hash2(i, seed, 3) * w,
-        by = y0 + hash2(i, seed, 4) * h * 0.5;
-      q.line(Math.round(ax), Math.round(ay), Math.round((ax + bx) / 2 + 2), Math.round((ay + by) / 2), B[1]);
-      q.line(Math.round((ax + bx) / 2 + 2), Math.round((ay + by) / 2), Math.round(bx), Math.round(by), B[2]);
-    }
-    // thicken and thorn
-    const m = q.clone();
-    for (let y = 0; y < q.h; y++)
-      for (let x = 0; x < q.w; x++) {
-        if (!m.has(x, y)) continue;
-        if (!m.has(x + 1, y) && hash2(x, y, seed + 5) < 0.5) q.set(x + 1, y, B[0]);
-        if (hash2(x, y, seed + 6) < 0.14) q.set(x, y - 1, THORN);
-        if (hash2(x, y, seed + 7) < 0.06) q.set(x - 1, y, L[2]);
-      }
-  });
-}
-
 /** A band of arch `t` thick springing from `base`: the woven hoop of an arbour or a growing-frame. */
 function hoop(q: Pix, cx: number, base: number, rx: number, ry: number, t: number, c: number) {
   q.ellipse(cx, base, rx, ry, (x, y) => {
@@ -476,13 +453,6 @@ function heartOak(p: Pix, F: number, S: number, grand: 0 | 1 | 2) {
 /** Bilberries (red ones would trip the team swap), a step lighter than the leaf so a cluster reads at play scale. */
 const BERRY = [0x4a2e58, 0x7a4e8e, 0xa47cb8, 0xc8a8d8];
 
-/** A 2×2 cluster of berries, lit on its upper left. */
-function berries(p: Pix, x: number, y: number) {
-  p.set(x, y, BERRY[3]);
-  p.set(x + 1, y, BERRY[2]);
-  p.set(x, y + 1, BERRY[2]);
-  p.set(x + 1, y + 1, BERRY[0]);
-}
 /** Low growth (bushes, turf) a step lighter than tree crowns: at the leaf ramp they read as black blobs on the meadow. */
 const LOW = [0x2c3b23, 0x3c4f2e, 0x4f633a, 0x66794a, 0x7e9058];
 

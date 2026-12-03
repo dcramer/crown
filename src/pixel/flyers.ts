@@ -229,7 +229,6 @@ function side(k: Kind, f: Faction, beat: number, lunge: number): Pix {
   const p = canvas();
   const cy = 18;
   // far wing first, a shade darker
-  const t = BEAT[beat];
   // the moth side on holds its two pairs up in a V over the back (spread level, it read as a brown lump)
   const moth = k.style === 'moth';
   const mb = [-2, 0, 2, 0][beat];

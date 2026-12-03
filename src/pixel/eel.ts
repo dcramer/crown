@@ -194,8 +194,3 @@ export function eelRipple(): THREE.Mesh {
   if (!rippleTex) rippleTex = texture(strip([0, 1, 2, 3].map(rippleFrame)), 4);
   return mesh(rippleTex, 40, 18, 4, -1);
 }
-
-/** For the sprite gallery: the strike strip and the ripple strip as plain pixels. */
-export function eelStrips(): Pix[] {
-  return [strip([0, 1, 2, 3, 4, 5, 6, 7].map(strikeFrame)), strip([0, 1, 2, 3].map(rippleFrame))];
-}

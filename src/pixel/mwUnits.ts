@@ -21,11 +21,9 @@ import { PALE_HAND, FROSTBITTEN, RIME_ARCHER, WHITESINGER, HILD, COLD_SEED, CROW
 import { figure, FOOTMAN, MARAUDER, SERF, LONGBOWMAN, MAGUS, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, KNIGHT as KNIGHT_DOLL, LION_KNIGHT, OLD_TUSK, HERALD, BORROWED, FRIAR, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit';
-export type Carry = 'gold' | 'lumber' | 'oil';
 export interface FrameSet {
   action: Action;
   n: number;
-  carry?: Carry;
 }
 /** Frame layout shared by every unit sheet row (one row per facing). */
 export const FRAMES: FrameSet[] = [
@@ -78,10 +76,9 @@ const BALLISTA: Pick<Desc, 'walk' | 'attack'> = {
   walk: { up: { row: 0, n: 4, col: 3 }, down: { row: 1, n: 4, col: 3 }, right: { row: 2, n: 4, col: 3 }, left: { row: 3, n: 4, col: 3 } },
   attack: { up: { row: 0, n: 3 }, down: { row: 1, n: 3 }, right: { row: 2, n: 3 }, left: { row: 3, n: 3 } },
 };
-const one = (row: number, col: number, n = 1, flip = false): Strip => ({ row, col, n, flip });
 
 const CROWN: Partial<Record<UnitKey, Desc>> = {
-  worker: { sheet: '$-worker', cell: 16, ...std(5, 3, 0, 8), carry: std(5, 3, 4).walk },
+  worker: { sheet: '$-worker', cell: 16, ...std(5, 3, 0, 8) },
   melee: { sheet: '$-sword', cell: 16, ...std(5, 4) },
   ranged: { sheet: '$-bow', cell: 16, ...std(5, 3) },
   cavalry: { sheet: '$-knight', cell: 32, ...KNIGHT, foot: 27 },
@@ -90,11 +87,6 @@ const CROWN: Partial<Record<UnitKey, Desc>> = {
   sapper: { sheet: '$-musket', cell: 16, ...std(5, 4) },
   air: { sheet: 'dragon-yellow', cell: 32, ...DRAGON },
   scout: { sheet: 'dragon-white', cell: 32, ...DRAGON },
-  tanker: { sheet: 'boat', cell: 16, walk: { down: one(0, 0), up: one(0, 0), right: one(0, 1), left: one(0, 1, 1, true) } },
-  destroyer: { sheet: 'warship', cell: 32, walk: { left: one(0, 0), down: one(0, 2), up: one(0, 1), right: one(0, 3) } },
-  transport: { sheet: '$-ship', cell: 32, walk: { left: one(0, 0, 3), right: one(0, 0, 3, true), down: one(0, 0, 3), up: one(0, 0, 3, true) } },
-  battleship: { sheet: 'warship', cell: 32, walk: { left: one(1, 0), down: one(1, 2), up: one(1, 1), right: one(1, 3) } },
-  submarine: { sheet: 'marine', cell: 16, walk: { down: one(0, 3), up: one(1, 3), right: one(2, 3), left: one(3, 3) } },
 };
 
 const HORN: Partial<Record<UnitKey, Desc>> = {
@@ -118,14 +110,9 @@ const HORN: Partial<Record<UnitKey, Desc>> = {
   sapper: { sheet: 'goblin-bomber', redOnly: true, cell: 16, ...std(5, 5) },
   air: { sheet: 'dragon-red', cell: 32, ...DRAGON },
   scout: { sheet: 'dragon-black', cell: 32, ...DRAGON },
-  tanker: { sheet: 'boat', cell: 16, walk: { down: one(0, 0), up: one(0, 0), right: one(0, 1), left: one(0, 1, 1, true) } },
-  destroyer: { sheet: 'pirateship', cell: 32, walk: { left: one(0, 0), down: one(0, 2), up: one(0, 1), right: one(0, 3) } },
-  transport: { sheet: '$-ship', cell: 32, walk: { left: one(0, 0, 3), right: one(0, 0, 3, true), down: one(0, 0, 3), up: one(0, 0, 3, true) } },
-  battleship: { sheet: 'pirateship', cell: 32, walk: { left: one(0, 0), down: one(0, 2), up: one(0, 1), right: one(0, 3) } },
-  submarine: { sheet: 'marine', cell: 16, walk: { down: one(0, 0, 2), up: one(1, 0, 2), right: one(2, 0, 2), left: one(3, 0, 2) } },
 };
 
-export function mwDesc(f: Faction, k: UnitKey): Desc | null {
+function mwDesc(f: Faction, k: UnitKey): Desc | null {
   return (f === 'crown' ? CROWN[k] : HORN[k]) ?? null;
 }
 
@@ -443,8 +430,8 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
 
 function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number[], number[]] = BARREL, full = false, scale = 4 / 3): MWFrames {
   const sets: FrameSet[] = [...FRAMES];
-  // (no lumber rows: lumber is retired, and its frames were dead art in every worker sheet)
-  if (spec.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'sit', n: 1 });
+  // (no carrying rows: workers staff works and carry nothing home, so those frames were dead art in every worker sheet)
+  if (spec.carry) sets.push({ action: 'sit', n: 1 });
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
@@ -463,10 +450,10 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
     const row: Pix[] = [];
     for (const s of sets)
       for (let i = 0; i < s.n; i++) {
-        if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, s.carry, o)));
+        if (s.action === 'idle') row.push(fx(figure(spec, view, 'walk', 0, undefined, o)));
         // (seated head-on whichever way he last faced: a man on a barrel has no heading to keep)
         else if (s.action === 'sit') row.push(teamed(seated(figure(spec, 'down', 'walk', 0), seat), team));
-        else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, s.carry, o)));
+        else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, undefined, o)));
         else if (s.action === 'attack') {
           // strike, then a recovery back through the windup (the strike held two frames: three poses and a hold)
           const p = figure(spec, view, 'attack', [0, 1, 2, 1][i], undefined, o);
@@ -567,7 +554,6 @@ function neutralRags(p: Pix, team: number): Pix {
   }
   return q;
 }
-
 
 /** Big units at three-quarter size, so they stay in proportion with 12px infantry. */
 /**
@@ -770,16 +756,15 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | n
     return st.flip ? flipX(p) : p;
   };
   const sets: FrameSet[] = [...FRAMES];
-  if (d.carry) sets.push({ action: 'walk', n: 4, carry: 'gold' }, { action: 'walk', n: 4, carry: 'lumber' }, { action: 'idle', n: 1, carry: 'gold' }, { action: 'idle', n: 1, carry: 'lumber' });
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
     const row: Pix[] = [];
     for (const s of sets) {
       for (let i = 0; i < s.n; i++) {
-        if (s.action === 'idle') row.push(strip(s.carry && d.carry ? d.carry[D] : d.walk[D], 0));
+        if (s.action === 'idle') row.push(strip(d.walk[D], 0));
         else if (s.action === 'walk') {
-          const st = s.carry && d.carry ? d.carry[D] : d.walk[D];
+          const st = d.walk[D];
           row.push(strip(st, Math.floor((i * st.n) / s.n)));
         } else if (s.action === 'attack') {
           const st = d.attack?.[D] ?? d.walk[D];

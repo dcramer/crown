@@ -130,18 +130,31 @@ export function mountViewer(g: Game, pb: Playback, rec: Stored, reopen: (frame: 
     time.textContent = `${clock(Number(seek.value))} / ${clock(end)}`;
     drawTimeline(graph, rec, Number(seek.value));
   };
+  // one catch-up at a time: a seek made while one runs retargets it (two at once stepped the game twice over,
+  // and the later one put back the silenced effects and sound the earlier had saved, for good)
+  let target = -1,
+    seeking = false;
   seek.onchange = async () => {
     dragging = false;
-    const to = Math.min(end, Number(seek.value));
-    if (to < g.frameNo) return reopen(to);
-    // forward: run on from here, without drawing
-    driver.busy = true;
-    el.classList.add('seeking');
-    const ok = await pb.catchUp(to, (f) => (time.textContent = `${clock(f)} / ${clock(end)}`));
-    if (!ok) return;
-    driver.busy = false;
-    el.classList.remove('seeking');
-    if (g.frameNo >= end) finish();
+    target = Math.min(end, Number(seek.value));
+    if (seeking) return;
+    seeking = true;
+    try {
+      while (g.frameNo !== target) {
+        if (target < g.frameNo) return reopen(target);
+        // forward: run on from here, without drawing (and give up on this target if a newer one comes)
+        driver.busy = true;
+        el.classList.add('seeking');
+        const to = target;
+        const ok = await pb.catchUp(to, (f) => (time.textContent = `${clock(f)} / ${clock(end)}`), () => target !== to);
+        if (!ok && g.life.signal.aborted) return;
+      }
+      driver.busy = false;
+      el.classList.remove('seeking');
+      if (g.frameNo >= end) finish();
+    } finally {
+      seeking = false;
+    }
   };
 
   // a finger scrubs the timeline itself: the hidden range's thumb is too small to find (style.css lets touches through it)

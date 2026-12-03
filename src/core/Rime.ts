@@ -6,7 +6,7 @@
  * The grid is sim state: a per-tile cover count and owner, changed only at the spreading or melting front
  * (one ring of tiles per source per step), never by a full scan.
  */
-import * as THREE from 'three';
+import { Vec3 } from './vec';
 import { NEUTRAL, type Side, type SpellDef, type Team } from './defs';
 import type { Game } from './Game';
 import { Building } from '../entities/Building';
@@ -60,7 +60,7 @@ type Source = { b: Building | null; u: Unit | null; team: Team; r: number; cx: n
 type Cloud = { x: number; z: number; r: number; until: number };
 type Sky = { x: number; z: number; r: number; waves: number; t: number; team: Side; source: Unit };
 
-const tmp = new THREE.Vector3();
+const tmp = new Vec3();
 const ICE: [number, number, number] = [2.4, 3.2, 6];
 
 export class Rime {
@@ -169,7 +169,6 @@ export class Rime {
   add(e: Building | Unit) {
     if (!this.active) return;
     if (e instanceof Building) {
-      if (e.def.placement === 'oil') return;
       const s: Source = { b: e, u: null, team: e.team as Team, r: -1, cx: e.tx, cz: e.tz };
       this.sources.push(s);
       // the starting hall stands in its rime from the first moment
@@ -265,7 +264,7 @@ export class Rime {
       if (p.faction !== 'rime') continue;
       const mine = p.team + 1;
       for (const u of p.units) {
-        if (u.dead || u.hidden || u.domain === 'sea') continue;
+        if (u.dead || u.hidden) continue;
         const o = this.under(u);
         // the Hand stands only on rime, and a storm burns it anywhere
         if (u.key === 'hand') u.damage(((o === mine ? 0 : RIME.hand.offRime) + (storm ? RIME.hand.storm : 0)) * dt, null);

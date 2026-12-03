@@ -7,7 +7,7 @@
  * heartbeat every 20 s. Modelled on slag's (docs/MULTIPLAYER.md).
  */
 
-export const SIGNAL_OPS = ['join', 'beat', 'leave', 'signal', 'poll'] as const;
+const SIGNAL_OPS = ['join', 'beat', 'leave', 'signal', 'poll'] as const;
 export type SignalOp = (typeof SIGNAL_OPS)[number];
 
 /** Players in one match. The host uploads every bundle to each, so this stays small. */
@@ -19,7 +19,7 @@ export const MAX_PLAYERS = 8;
 export const MAX_OBSERVERS = 16;
 /** Peers in a room: the players and the watchers, plus room for stale entries while someone reconnects. */
 export const MAX_PEERS = MAX_PLAYERS + MAX_OBSERVERS + 2;
-export const MAX_SDP_CHARS = 16_000;
+const MAX_SDP_CHARS = 16_000;
 export const MAX_BODY_BYTES = 20_000;
 /** Messages queued for one peer; older ones are dropped. */
 export const MAX_MAILBOX = 16;

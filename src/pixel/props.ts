@@ -59,28 +59,12 @@ function edges(q: Pix, fill: number, lit: number | null, dk: number | null) {
 // ---------------------------------------------------------------------------
 // boulders
 
-/** One stone: a squat ellipse, lit upper-left, its lower-right third in shade. */
-function stone(q: Pix, cx: number, cy: number, rx: number, ry: number, dark = false) {
-  const [f, lit, sh] = dark ? [G3, G2, G4] : [G2, G1, G3];
-  q.ellipse(cx, cy, rx, ry, (_x, _y, nx, ny) => (nx * 0.8 + ny > 0.45 ? sh : f));
-  edges(q, f, lit, sh);
-  edges(q, sh, null, G4);
-}
-
 /** Moss cap: a few pixels of green over the stone's top, lit on top. */
 function moss(p: Pix, x: number, y: number, w: number) {
   for (let i = 0; i < w; i++) {
     if (!p.has(x + i, y) || p.col(x + i, y) === INK || p.col(x + i, y) === PROP_EDGE) continue;
     p.set(x + i, y, i % 3 === 1 ? L2 : L3);
     if (i > 0 && i < w - 1 && p.col(x + i, y + 1) !== INK && p.col(x + i, y + 1) !== PROP_EDGE && p.has(x + i, y + 1)) p.set(x + i, y + 1, i % 2 ? L4 : L3);
-  }
-}
-
-function crack(p: Pix, pts: [number, number][]) {
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const q = new Pix(p.w, p.h);
-    q.line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], 1);
-    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (q.has(x, y) && p.has(x, y) && p.col(x, y) !== INK && p.col(x, y) !== PROP_EDGE) p.set(x, y, G4);
   }
 }
 

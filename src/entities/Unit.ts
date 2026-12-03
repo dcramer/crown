@@ -1,9 +1,9 @@
-import * as THREE from 'three';
+import { Vec3 } from '../core/vec';
 import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { notEnough } from '../ui/notices';
 import { Entity } from './Entity';
-import { newAnim, type Anim } from './model';
+import { newAnim, worldPos, type Anim } from './model';
 import { unitModel } from '../pixel/sprites';
 import type { PathPoint } from '../world/Pathfinder';
 import type { FlowField } from '../world/FlowField';
@@ -30,8 +30,6 @@ export type Order =
   | { type: 'standGround' }
   | { type: 'attack'; target: Entity }
   | { type: 'attackGround'; x: number; z: number }
-  | { type: 'gather'; res: 'gold' | 'lumber' | 'oil'; source?: Building; tile?: number }
-  | { type: 'return' }
   | { type: 'build'; key: BuildingKey; tx: number; tz: number }
   | { type: 'repair'; target: Building }
   | { type: 'cast'; spell: SpellKey; target?: Entity; x?: number; z?: number }
@@ -68,19 +66,16 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
       return { x: (o.tx + 1) * TILE, z: (o.tz + 1) * TILE };
     case 'cast':
       return o.target ? o.target.pos : o.x !== undefined && o.z !== undefined ? { x: o.x, z: o.z } : null;
-    case 'gather':
-      return o.source?.pos ?? null;
     default:
       return null;
   }
 }
 
-type GatherState = 'seek' | 'toSource' | 'working' | 'toDepot';
-
-const tmp = new THREE.Vector3();
-const tmp2 = new THREE.Vector3();
+const tmp = new Vec3();
+/** The one empty path every unit at rest shares (a fresh [] each step while engaged was garbage). Never written to. */
+const NO_PATH: readonly PathPoint[] = Object.freeze([]);
+const tmp2 = new Vec3();
 const AIR_Y = 2.4;
-const SEA_Y = 0;
 
 export class Unit extends Entity {
   readonly kind = 'unit' as const;
@@ -88,19 +83,16 @@ export class Unit extends Entity {
   readonly def: UnitDef;
   heading = 0;
   speed = 0;
-  path: PathPoint[] = [];
+  path: readonly PathPoint[] = NO_PATH;
   pathIdx = 0;
   order: Order = { type: 'idle' };
   target: Entity | null = null;
   mana = 0;
-  carry: 'gold' | 'lumber' | 'oil' | null = null;
   inside: Building | Unit | null = null;
   passengers: Unit[] = [];
   bloodrageUntil = -1;
   /** A Scroll of the Long Road (the Pedlar's Wagon): quicker march until then. */
   strideUntil = -1;
-  gatherState: GatherState = 'seek';
-  lastGather: Extract<Order, { type: 'gather' }> | null = null;
   readonly anim: Anim = newAnim();
   /** Orders queued with shift (e.g. a line of walls). */
   orderQueue: Order[] = [];
@@ -118,14 +110,13 @@ export class Unit extends Entity {
   /** A group move's marching speed (its slowest member's, Game.issueMove), kept until the unit first fights; 0 for none. */
   pace = 0;
   private stuckT = 0;
-  private lastPos = new THREE.Vector3();
-  private chaseGoal = new THREE.Vector3(1e9, 0, 1e9);
+  private lastPos = new Vec3();
+  private chaseGoal = new Vec3(1e9, 0, 1e9);
   private workT = 0;
   private corpseT = 0;
   private wanderT = srange(2, 6);
-  private guard = new THREE.Vector3();
+  private guard = new Vec3();
   private wakeT = 0;
-  private dockTile = -1;
   /** Thornwild: walks through woods (slowed) and hides in them. */
   readonly woods: boolean;
   /** Held in place by roots (Briar Ward, Entangle) until this time. */
@@ -247,7 +238,6 @@ export class Unit extends Entity {
 
   private groundY(x: number, z: number) {
     if (this.def.domain === 'air') return this.game.map.heightAt(x, z) * 0.3 + AIR_Y;
-    if (this.def.domain === 'sea') return SEA_Y;
     return this.game.map.heightAt(x, z);
   }
 
@@ -284,25 +274,16 @@ export class Unit extends Entity {
         break;
       case 'standGround':
       case 'idle':
-        this.path = [];
+        this.path = NO_PATH;
         this.guard.copy(this.pos);
         break;
       case 'attack':
         this.target = o.target;
-        this.path = [];
+        this.path = NO_PATH;
         break;
       case 'attackGround':
         this.groundTarget = { x: o.x, z: o.z };
-        this.path = [];
-        break;
-      case 'gather':
-        this.lastGather = o;
-        this.gatherState = this.carry && this.carry !== o.res ? 'toDepot' : this.carry ? 'toDepot' : 'seek';
-        if (this.carry && this.carry !== o.res) this.carry = null;
-        this.path = [];
-        break;
-      case 'return':
-        this.path = [];
+        this.path = NO_PATH;
         break;
       case 'build':
       case 'repair':
@@ -312,7 +293,7 @@ export class Unit extends Entity {
       case 'board':
       case 'unload':
       case 'follow':
-        this.path = [];
+        this.path = NO_PATH;
         break;
     }
   }
@@ -381,8 +362,7 @@ export class Unit extends Entity {
     if (d === 'air') {
       this.path = [{ x: clamp(x, 2, N * TILE - 2), z: clamp(z, 2, N * TILE - 2) }];
     } else {
-      // the Colossus is too heavy for any bridge: it keeps to the fords
-      const pf = d === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.key === 'colossus' ? this.game.heavyPath : this.game.landPath;
+      const pf = this.walker();
       const f = this.flow;
       const shared = !goalTest && f && f.version === this.game.map.version && dhypot(tc(f.goal % N) - x, tc((f.goal / N) | 0) - z) < 60 ? f.pathFrom(this.pos.x, this.pos.z, x, z) : null;
       this.path = shared ?? pf.find(this.pos.x, this.pos.z, x, z, { goalTest });
@@ -392,10 +372,15 @@ export class Unit extends Entity {
     this.lastPos.copy(this.pos);
   }
 
+  /** The ground this unit walks: forest walkers through the woods, the Colossus round the bridges (too heavy for any). */
+  private walker() {
+    return this.woods ? this.game.woodPath : this.key === 'colossus' ? this.game.heavyPath : this.game.landPath;
+  }
+
   /** Open ground (no trees, buildings or water in the way) between here and a nearby point. */
   private clearLine(x: number, z: number, maxDist: number) {
     if (dhypot(x - this.pos.x, z - this.pos.z) > maxDist) return false;
-    const pf = this.def.domain === 'sea' ? this.game.seaPath : this.woods ? this.game.woodPath : this.key === 'colossus' ? this.game.heavyPath : this.game.landPath;
+    const pf = this.walker();
     const a = toTile(this.pos.z) * N + toTile(this.pos.x),
       b = toTile(z) * N + toTile(x);
     return !pf.blocked(toTile(x), toTile(z)) && pf.los(a, b);
@@ -412,7 +397,7 @@ export class Unit extends Entity {
       return this.idle();
     }
     if (this.nearBuilding(b)) {
-      this.path = [];
+      this.path = NO_PATH;
       this.inside = b;
       b.inside++;
       this.model.root.visible = false;
@@ -431,9 +416,8 @@ export class Unit extends Entity {
 
   /** Path to a tile adjacent to a building (or any tile satisfying test). */
   private goAdjacent(b: Building, reach = 1) {
-    const land = this.def.domain === 'land';
     const m = this.game.map;
-    this.goTo(b.cx, b.cz, (tx, tz) => b.adjacentTile(tx, tz, reach) && (land ? m.landFree(tx, tz) : m.seaFree(tx, tz)));
+    this.goTo(b.cx, b.cz, (tx, tz) => b.adjacentTile(tx, tz, reach) && m.landFree(tx, tz));
   }
 
   private nearBuilding(b: Building, reach = 1.6) {
@@ -469,26 +453,18 @@ export class Unit extends Entity {
   }
 
   protected onDeath() {
-    this.corpseT = this.def.domain === 'sea' ? 4 : 5.5;
-    this.path = [];
+    this.corpseT = 5.5;
+    this.path = NO_PATH;
     this.anim.moving = false;
     this.anim.attack = -1;
     this.anim.work = -1;
     if (this.inside instanceof Building) this.inside.inside = Math.max(0, this.inside.inside - 1);
-    // a fallen Colossus's gallery climbs down out of the rubble; a sunk ship's passengers drown
-    if (this.domain === 'land') this.dropPassengers();
-    for (const p of this.passengers) {
-      p.inside = null;
-      p.hp = 0;
-      p.dead = true;
-      this.game.onDeath(p, null);
-      p.dispose();
-    }
-    this.passengers = [];
+    // a fallen Colossus's gallery climbs down out of the rubble
+    this.dropPassengers();
     const g = this.game;
     if (this.def.domain === 'air') {
       this.anim.dead = 0.01;
-    } else if (this.def.domain === 'sea' || this.key === 'siege') {
+    } else if (this.key === 'siege') {
       this.aimPoint(tmp);
       g.fx.explosion(tmp, 1.2);
       if (this.key === 'siege' && g.isVisible(this)) g.fx.wreck(tmp);
@@ -584,12 +560,6 @@ export class Unit extends Entity {
       case 'attackGround':
         this.engageGround(dt);
         break;
-      case 'gather':
-        this.updateGather(dt);
-        break;
-      case 'return':
-        this.updateReturn(dt);
-        break;
       case 'build':
         this.updateBuild(dt);
         break;
@@ -613,7 +583,7 @@ export class Unit extends Entity {
         this.updateBoard(dt);
         break;
       case 'unload':
-        this.updateUnload(dt);
+        this.updateUnload();
         break;
       case 'follow':
         this.updateFollow(dt);
@@ -698,7 +668,7 @@ export class Unit extends Entity {
       return false;
     }
     if (this.inRange(t)) {
-      this.path = [];
+      this.path = NO_PATH;
       this.face(t.pos.x, t.pos.z, dt);
       // a powder cart must unlimber before it fires
       if (this.def.unlimber && this.game.time - this.stillAt < this.def.unlimber) return true;
@@ -739,7 +709,7 @@ export class Unit extends Entity {
     this.rootedUntil = Math.max(this.rootedUntil, this.game.time + seconds);
     this.cooldown = Math.max(this.cooldown, seconds);
     this.attackT = -1;
-    this.path = [];
+    this.path = NO_PATH;
   }
 
   /** An Outrider shoots whatever is in reach without breaking stride. */
@@ -761,7 +731,7 @@ export class Unit extends Entity {
       if (!this.moving) this.goTo(gt.x, gt.z);
       return;
     }
-    this.path = [];
+    this.path = NO_PATH;
     this.face(gt.x, gt.z, dt);
     if (this.cooldown <= 0 && this.attackT < 0) {
       this.attackT = 0;
@@ -825,7 +795,7 @@ export class Unit extends Entity {
     if (this.faction === 'well' && this.key === 'ranged' && t && !t.dead) return spout(this, t, s.basic * rage, s.piercing * rage);
     // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
-    this.model.muzzle.getWorldPosition(tmp);
+    worldPos(this.model.muzzle, tmp);
     if (t && !t.dead) g.combat.launch(this, t, this.def.projectile, tmp, (e) => g.combat.roll(this, e, s.basic * rage, s.piercing * rage, pen), this.def.splash ?? 0);
     else if (this.groundTarget) g.combat.launchGround(this, this.groundTarget.x, this.groundTarget.z, this.def.projectile, tmp, s.basic * rage, this.def.splash ?? 1);
   }
@@ -833,208 +803,6 @@ export class Unit extends Entity {
   private face(x: number, z: number, dt: number) {
     const want = datan2(x - this.pos.x, z - this.pos.z);
     this.heading = rotateTowards(this.heading, want, (this.def.domain === 'land' ? 8 : 3) * dt);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Harvesting
-
-  private depotFor(kind: 'gold' | 'lumber' | 'oil'): Building | null {
-    const p = this.game.players[this.team as Team];
-    let best: Building | null = null,
-      bd = 1e9;
-    for (const b of p.buildings) {
-      if (!b.accepts(kind)) continue;
-      if (this.domain === 'sea' && b.key !== 'shipyard' && b.key !== 'refinery') continue;
-      if (this.domain === 'land' && b.key === 'shipyard' && kind !== 'lumber') continue;
-      const d = b.distTo(this.pos.x, this.pos.z);
-      if (d < bd) {
-        bd = d;
-        best = b;
-      }
-    }
-    return best;
-  }
-
-  private updateGather(dt: number) {
-    const o = this.order as Extract<Order, { type: 'gather' }>;
-    const g = this.game;
-    const m = g.map;
-    if (this.carry && this.gatherState !== 'toDepot') this.gatherState = 'toDepot';
-    switch (this.gatherState) {
-      case 'seek': {
-        if (o.res === 'gold') {
-          if (!o.source || o.source.dead || o.source.gold <= 0) {
-            // a spent mine sends its miners to the next one nearby, never on a trek across the map
-            const next = g.nearestMine(this.pos.x, this.pos.z);
-            o.source = next && next.distTo(this.pos.x, this.pos.z) < 40 ? next : undefined;
-          }
-          if (!o.source) return this.idle();
-          this.goAdjacent(o.source);
-          this.gatherState = 'toSource';
-        } else if (o.res === 'lumber') {
-          const hint = o.tile !== undefined && o.tile >= 0 ? o.tile : -1;
-          const hx = hint >= 0 ? hint % N : -1,
-            hz = hint >= 0 ? (hint / N) | 0 : -1;
-          const nearTree = (tx: number, tz: number) => {
-            if (!m.landFree(tx, tz)) return false;
-            for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.hasTree(tx + dx, tz + dz) && !m.occupied[(tz + dz) * N + tx + dx]) return true;
-            return false;
-          };
-          if (hint >= 0 && m.hasTree(hx, hz)) this.goTo(tc(hx), tc(hz), (tx, tz) => Math.abs(tx - hx) <= 1 && Math.abs(tz - hz) <= 1 && m.landFree(tx, tz));
-          else this.goTo(this.pos.x, this.pos.z, nearTree);
-          if (!this.path.length && !this.adjacentTree()) return this.idle();
-          this.gatherState = 'toSource';
-        } else {
-          if (!o.source || o.source.dead || !o.source.built) o.source = g.nearestRig(this) ?? undefined;
-          if (!o.source) return this.idle();
-          this.goAdjacent(o.source);
-          this.gatherState = 'toSource';
-        }
-        break;
-      }
-      case 'toSource': {
-        if (o.res === 'lumber') {
-          const t = this.adjacentTree(o.tile);
-          if (t >= 0 && (!this.moving || this.pathIdx >= this.path.length - 1)) {
-            o.tile = t;
-            this.path = [];
-            this.gatherState = 'working';
-            this.workT = 0;
-          } else if (!this.moving) this.gatherState = 'seek';
-          return;
-        }
-        const src = o.source;
-        if (!src || src.dead || (o.res === 'gold' && src.gold <= 0)) {
-          this.gatherState = 'seek';
-          o.source = undefined;
-          return;
-        }
-        if (this.nearBuilding(src)) {
-          this.path = [];
-          this.gatherState = 'working';
-          this.workT = 0;
-          if (o.res === 'gold') {
-            this.inside = src;
-            src.inside++;
-            this.model.root.visible = false;
-            this.ring.visible = false;
-            g.deselect(this);
-          }
-        } else if (!this.moving) {
-          this.repathT -= dt;
-          if (this.repathT <= 0) {
-            this.repathT = 1;
-            this.goAdjacent(src);
-          }
-        }
-        break;
-      }
-      case 'working': {
-        if (o.res === 'lumber') {
-          const tile = o.tile ?? -1;
-          if (tile < 0 || !m.trees[tile]) {
-            this.anim.work = -1;
-            this.gatherState = 'seek';
-            return;
-          }
-          this.face(tc(tile % N), tc((tile / N) | 0), dt);
-          const prev = this.workT;
-          this.workT += dt;
-          this.anim.work = (this.workT % 0.9) / 0.9;
-          if (Math.floor(prev / 0.9) !== Math.floor(this.workT / 0.9)) {
-            g.forest.hit(tile);
-            if (g.isVisible(this)) {
-              tmp.set(tc(tile % N), m.heightAt(this.pos.x, this.pos.z) + 0.8, tc((tile / N) | 0));
-              g.fx.chips(tmp);
-              g.sound.play('chop', this.pos);
-            }
-          }
-          if (this.workT >= 6) {
-            this.anim.work = -1;
-            g.fellTree(tile);
-            this.carry = 'lumber';
-            this.gatherState = 'toDepot';
-          }
-        } else if (o.res === 'oil') {
-          this.workT += dt;
-          if (this.workT >= 4) {
-            const rig = o.source;
-            if (rig) {
-              rig.gold -= 100;
-              if (rig.gold <= 0) {
-                this.game.notify(this.team as Team, 'Oil platform has run dry', 'warn');
-                rig.damage(rig.hp + 1, null);
-              }
-            }
-            this.carry = 'oil';
-            this.gatherState = 'toDepot';
-          }
-        }
-        break;
-      }
-      case 'toDepot':
-        this.deliver(dt, () => {
-          this.gatherState = 'seek';
-        });
-        break;
-    }
-  }
-
-  private adjacentTree(prefer?: number): number {
-    const m = this.game.map;
-    const tx = toTile(this.pos.x),
-      tz = toTile(this.pos.z);
-    if (prefer !== undefined && prefer >= 0 && m.trees[prefer] && Math.abs((prefer % N) - tx) <= 1 && Math.abs(((prefer / N) | 0) - tz) <= 1) return prefer;
-    let best = -1,
-      bd = 1e9;
-    for (let dz = -1; dz <= 1; dz++)
-      for (let dx = -1; dx <= 1; dx++) {
-        if (!m.hasTree(tx + dx, tz + dz)) continue;
-        const t = (tz + dz) * N + tx + dx;
-        const d = dhypot(tc(tx + dx) - this.pos.x, tc(tz + dz) - this.pos.z);
-        if (d < bd) {
-          bd = d;
-          best = t;
-        }
-      }
-    return best;
-  }
-
-  /** Walk cargo to a depot; call done() after depositing. */
-  private deliver(dt: number, done: () => void) {
-    if (!this.carry) return done();
-    const depot = this.depotFor(this.carry);
-    if (!depot) {
-      this.path = [];
-      return;
-    }
-    if (this.nearBuilding(depot, this.domain === 'sea' ? 2.2 : 1.6)) {
-      this.path = [];
-      this.game.players[this.team as Team].deposit(this.carry, this.carry === 'oil' && depot.key === 'refinery' ? 125 : 100);
-      if (this.team === this.game.localTeam) this.game.fx.coin(depot, this.carry);
-      this.carry = null;
-      done();
-      return;
-    }
-    if (!this.moving) {
-      this.repathT -= dt;
-      if (this.repathT <= 0) {
-        this.repathT = 1;
-        this.goAdjacent(depot, this.domain === 'sea' ? 2 : 1);
-      }
-    }
-  }
-
-  private updateReturn(dt: number) {
-    if (!this.carry) {
-      if (this.lastGather) this.command(this.lastGather);
-      else this.idle();
-      return;
-    }
-    this.deliver(dt, () => {
-      if (this.lastGather) this.command(this.lastGather);
-      else this.idle();
-    });
   }
 
   private updateInside(dt: number) {
@@ -1045,23 +813,7 @@ export class Unit extends Entity {
       this.idle();
       return;
     }
-    if (this.order.type === 'gather' && this.order.res === 'gold') {
-      this.workT += dt;
-      if (this.workT >= 2.2) {
-        const take = Math.min(100, b.gold);
-        b.gold -= take;
-        b.inside = Math.max(0, b.inside - 1);
-        this.carry = 'gold';
-        this.gatherState = 'toDepot';
-        const depot = this.depotFor('gold');
-        this.inside = null;
-        const spot = this.game.freeTileNear(b, 'land', depot ? depot.pos : this.pos);
-        if (spot) this.pos.set(spot.x, this.game.map.heightAt(spot.x, spot.z), spot.z);
-        this.model.root.visible = true;
-        if (b.gold <= 0) this.game.depleteMine(b);
-        this.sync(0);
-      }
-    } else if (this.order.type === 'build') {
+    if (this.order.type === 'build') {
       // constructing: handled by building progress (Ashlar raises it four times as fast)
       b.construct(this.key === 'councillor' ? dt * ASHLAR.build : dt);
       if (b.built) {
@@ -1093,8 +845,7 @@ export class Unit extends Entity {
         if (this.repathT <= 0) {
           this.repathT = 1.5;
           const m = g.map;
-          const free = this.domain === 'sea' ? (x: number, z: number) => m.seaFree(x, z) : (x: number, z: number) => m.landFree(x, z);
-          this.goTo(cx, cz, (tx, tz) => tx >= o.tx - 1 && tx <= o.tx + def.size && tz >= o.tz - 1 && tz <= o.tz + def.size && free(tx, tz));
+          this.goTo(cx, cz, (tx, tz) => tx >= o.tx - 1 && tx <= o.tx + def.size && tz >= o.tz - 1 && tz <= o.tz + def.size && m.landFree(tx, tz));
           if (!this.path.length && dist > TILE * 3) {
             g.notify(this.team as Team, 'Cannot reach building site', 'warn');
             this.idle();
@@ -1103,7 +854,7 @@ export class Unit extends Entity {
       }
       return;
     }
-    this.path = [];
+    this.path = NO_PATH;
     // resuming an existing site? (asked once there, not every step of the walk)
     let b: Building | null = g.siteAt(o.tx, o.tz, this.team as Team);
     if (!b) {
@@ -1176,7 +927,7 @@ export class Unit extends Entity {
       }
       return;
     }
-    this.path = [];
+    this.path = NO_PATH;
     if (take) return g.gnash.capture(this, b);
     this.face(b.cx, b.cz, dt);
     this.workT += dt;
@@ -1187,7 +938,7 @@ export class Unit extends Entity {
       // Lionguard serfs are the Vale's best masons
       const hp = Math.min(b.maxHp - b.hp, Math.max(4, b.maxHp * 0.012) * (this.faction === 'crown' ? 1.5 : 1));
       const k = (hp / b.maxHp) * 0.3;
-      const cost = { gold: Math.ceil(b.def.cost.gold * k), lumber: Math.ceil(b.def.cost.lumber * k), oil: 0 };
+      const cost = { gold: Math.ceil(b.def.cost.gold * k), oil: 0 };
       if (!p.canAfford(cost)) {
         g.notify(p.team, 'Not enough gold to repair', 'warn');
         return this.idle();
@@ -1221,7 +972,7 @@ export class Unit extends Entity {
       }
       return;
     }
-    this.path = [];
+    this.path = NO_PATH;
     this.face(tx, tz, dt);
     const cost = this.game.manaCost(sp.mana);
     if (this.mana < cost) {
@@ -1235,7 +986,7 @@ export class Unit extends Entity {
     this.cooldown = 1;
     // where the shot is drawn from (view only: flight time and the landing point come from sim positions, Combat)
     this.model.root.updateMatrixWorld(true);
-    this.model.muzzle.getWorldPosition(tmp);
+    worldPos(this.model.muzzle, tmp);
     g.combat.cast(this, o.spell, tmp, o.target ?? null, tx, tz);
     this.order = { type: 'idle' };
     this.guard.copy(this.pos);
@@ -1262,7 +1013,7 @@ export class Unit extends Entity {
     if (t.dead || t.hidden) return this.idle();
     const d = dhypot(t.pos.x - this.pos.x, t.pos.z - this.pos.z);
     if (d < this.radius + t.radius + TILE) {
-      this.path = [];
+      this.path = NO_PATH;
       return;
     }
     this.repathT -= dt;
@@ -1287,7 +1038,7 @@ export class Unit extends Entity {
       this.inside = t;
       this.model.root.visible = false;
       this.ring.visible = false;
-      this.path = [];
+      this.path = NO_PATH;
       this.order = { type: 'idle' };
       this.game.deselect(this);
       return;
@@ -1299,16 +1050,6 @@ export class Unit extends Entity {
       const ttx = toTile(t.pos.x),
         ttz = toTile(t.pos.z);
       this.goTo(t.pos.x, t.pos.z, (x, z) => m.landFree(x, z) && Math.abs(x - ttx) <= 2 && Math.abs(z - ttz) <= 2);
-      // bring an idle transport to the nearest shore by us
-      if (t.domain === 'sea' && t.order.type === 'idle' && !t.moving) {
-      const ux = toTile(this.pos.x),
-          uz = toTile(this.pos.z);
-        t.goTo(this.pos.x, this.pos.z, (x, z) => {
-          if (!m.seaFree(x, z) || dhypot(x - ux, z - uz) > 6) return false;
-          for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.isLandTile(x + dx, z + dz)) return true;
-          return false;
-        });
-      }
     }
   }
 
@@ -1326,56 +1067,10 @@ export class Unit extends Entity {
     }
   }
 
-  /** Transport: move next to the shore near (x,z) and drop everyone. */
-  private updateUnload(dt: number) {
-    const o = this.order as Extract<Order, { type: 'unload' }>;
-    const g = this.game;
-    const m = g.map;
-    if (!this.passengers.length) return this.idle();
-    // the Colossus lets its gallery down where it stands
-    if (this.domain === 'land') {
-      this.dropPassengers();
-      this.order = { type: 'idle' };
-      return;
-    }
-    const coastal = (tx: number, tz: number) => {
-      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (m.landFree(tx + dx, tz + dz)) return true;
-      return false;
-    };
-    const tx = toTile(this.pos.x),
-      tz = toTile(this.pos.z);
-    const near = dhypot(o.x - this.pos.x, o.z - this.pos.z) < 14;
-    if (coastal(tx, tz) && (near || (this.dockTile === 1 && !this.moving))) {
-      this.dockTile = 0;
-      this.path = [];
-      const out = this.passengers;
-      this.passengers = [];
-      for (const p of out) {
-        const spot = g.landNear(this.pos.x, this.pos.z, 4);
-        p.inside = null;
-        if (spot) p.pos.set(spot.x, m.heightAt(spot.x, spot.z), spot.z);
-        p.model.root.visible = true;
-        p.command({ type: 'idle' });
-        if (spot) p.goTo(spot.x + srange(-1, 1), spot.z + srange(-1, 1));
-      }
-      this.order = { type: 'idle' };
-      return;
-    }
-    if (!this.moving) {
-      this.repathT -= dt;
-      if (this.repathT <= 0) {
-        this.repathT = 1.5;
-        const gx = toTile(o.x),
-          gz = toTile(o.z);
-        this.goTo(o.x, o.z, (x, z) => m.seaFree(x, z) && coastal(x, z) && dhypot(x - gx, z - gz) < 7);
-        if (!this.path.length) this.goTo(o.x, o.z, (x, z) => m.seaFree(x, z) && coastal(x, z));
-        this.dockTile = 1;
-        if (!this.path.length) {
-          g.notify(this.team as Team, 'Cannot find a landing site', 'warn');
-          this.idle();
-        }
-      }
-    }
+  /** The Colossus lets its gallery down where it stands. */
+  private updateUnload() {
+    this.dropPassengers();
+    this.order = { type: 'idle' };
   }
 
   // ---------------------------------------------------------------------------
@@ -1416,7 +1111,7 @@ export class Unit extends Entity {
         if (prog < 0.4 && this.path.length) {
           const goal = this.path[this.path.length - 1];
           if (dhypot(goal.x - this.pos.x, goal.z - this.pos.z) < 2.5 + this.radius * 2) {
-            this.path = [];
+            this.path = NO_PATH;
             this.pathIdx = 0;
           } else this.goTo(goal.x, goal.z);
         }
@@ -1462,11 +1157,9 @@ export class Unit extends Entity {
     nz += sz;
 
     if (this.def.domain !== 'air') {
-      const m = g.map;
-      const free = this.def.domain === 'sea' ? (x: number, z: number) => m.seaFree(toTile(x), toTile(z)) : this.woods ? (x: number, z: number) => m.woodFree(toTile(x), toTile(z)) : (x: number, z: number) => m.landFree(toTile(x), toTile(z));
-      if (free(this.pos.x, this.pos.z) && !free(nx, nz)) {
-        if (free(nx, this.pos.z)) nz = this.pos.z;
-        else if (free(this.pos.x, nz)) nx = this.pos.x;
+      if (this.canStand(this.pos.x, this.pos.z) && !this.canStand(nx, nz)) {
+        if (this.canStand(nx, this.pos.z)) nz = this.pos.z;
+        else if (this.canStand(this.pos.x, nz)) nx = this.pos.x;
         else {
           nx = this.pos.x;
           nz = this.pos.z;
@@ -1482,15 +1175,9 @@ export class Unit extends Entity {
     this.pos.y = this.def.domain === 'air' ? this.pos.y + (gy - this.pos.y) * Math.min(1, dt * 2) : gy;
     this.anim.moving = moved > 0.25 * dt;
     this.anim.speed = moved / Math.max(dt, 1e-4);
-    if (this.anim.moving && g.isVisible(this)) {
-      if (this.def.domain === 'sea') {
-        this.wakeT -= dt;
-        if (this.wakeT <= 0) {
-          this.wakeT = 0.1;
-          tmp.set(-dsin(this.heading), 0, -dcos(this.heading)).multiplyScalar(this.radius * 1.2).add(this.pos);
-          g.fx.wake(tmp);
-        }
-      } else if (this.key === 'cavalry' || this.key === 'siege') {
+    // (dust kicked up: presentation, so a headless game never asks the fog)
+    if (this.anim.moving && !g.opts.headless && g.isVisible(this)) {
+      if (this.key === 'cavalry' || this.key === 'siege') {
         this.wakeT -= dt;
         if (this.wakeT <= 0) {
           this.wakeT = 0.18;
@@ -1507,6 +1194,12 @@ export class Unit extends Entity {
     }
   }
 
+  /** Can this unit stand at a world point? (A method, not a closure made every step.) */
+  private canStand(x: number, z: number) {
+    const m = this.game.map;
+    return this.woods ? m.woodFree(toTile(x), toTile(z)) : m.landFree(toTile(x), toTile(z));
+  }
+
   /** The root follows the sim (shots are drawn from its muzzle); the rest of the unit's look is `draw`. */
   sync(_dt: number) {
     this.model.root.position.copy(this.pos);
@@ -1520,9 +1213,7 @@ export class Unit extends Entity {
       return;
     }
     if (this.hidden) return;
-    const sea = this.def.domain === 'sea';
-    this.ring.position.set(this.pos.x, this.pos.y - (sea ? this.ring.scale.y * 0.35 : 0.15), this.pos.z + 0.01);
-    this.anim.carry = this.carry;
+    this.ring.position.set(this.pos.x, this.pos.y - 0.15, this.pos.z + 0.01);
     this.anim.cargo = this.passengers.length;
     this.anim.heading = this.heading;
     this.model.animate(dt, this.anim);
@@ -1543,7 +1234,7 @@ export class Unit extends Entity {
     const a = this.anim;
     if (this.corpseT <= 0) return;
     this.corpseT -= dt;
-    a.dead = Math.min(1, a.dead + dt * (this.def.domain === 'sea' ? 0.25 : 1.2));
+    a.dead = Math.min(1, a.dead + dt * 1.2);
     if (this.def.domain === 'air') {
       // fall to the ground
       const gy = this.game.map.heightAt(this.pos.x, this.pos.z);
@@ -1556,11 +1247,10 @@ export class Unit extends Entity {
       }
       this.model.root.position.y = this.pos.y;
     }
-    if (this.def.domain === 'sea' && this.corpseT < 3.5) this.model.root.visible = Math.floor(this.corpseT * 8) % 2 === 0 || this.corpseT > 1.5;
     if (this.corpseT <= 0) {
       // the sim lets the dead go here; the drawn body lingers on the field, then leaves its bones (view only)
       const bones = this.def.domain === 'land' && this.key !== 'siege';
-      if (!this.game.opts.headless && this.def.domain !== 'sea') {
+      if (!this.game.opts.headless) {
         const at = this.pos.clone();
         leaveCorpse(this.game.scene, this.model.sprite!, bones ? () => this.game.fx.bones(at) : null);
       } else if (bones) this.game.fx.bones(this.pos);
