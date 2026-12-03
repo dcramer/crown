@@ -18,7 +18,7 @@ export const buildingHeight = (f: Make, k: BuildingKey) => STATURE[tableOf(f)].b
 // measured: STATURE=write npm test -- stature
 export const STATURE: Stature = {
   crown: {
-    units: { worker: 2.875, melee: 2.875, ranged: 2.875, cavalry: 3.875, siege: 3.75, caster: 2.875, air: 5.375, sapper: 2.875, scout: 3.625, troll: 3.625, warg: 3.875, wagon: 3.625, treant: 3.875, golem: 4.75, camp: 3.625, lionknight: 5.125, tusker: 4.375, colossus: 5.375, herald: 2.875, friar: 2.875, ancient: 4.875, pedlar: 3.625, hogvester: 3.625, longbow: 2.875, critter: 2 },
+    units: { worker: 2.875, melee: 2.875, ranged: 2.875, cavalry: 3.875, siege: 3.75, caster: 2.875, air: 5.375, sapper: 2.875, scout: 3.625, troll: 3.625, warg: 3.875, wagon: 3.625, treant: 3.875, golem: 4.75, camp: 3.625, lionknight: 5.125, tusker: 4.375, colossus: 5.375, ancient: 4.875, pedlar: 3.625, hogvester: 3.625, longbow: 2.875, critter: 2 },
     buildings: { hall: 10.25, keep: 10.75, castle: 11, farm: 5.25, barracks: 7.75, mill: 7.75, smith: 8.5, stables: 7.5, arcane: 10.5, aviary: 11.5, tower: 7.75, guardtower: 7, cannontower: 7, wall: 2.25, workshop: 8, chapel: 9, goldmine: 8.25, refinery: 7.5, mineworks: 9.75, leywell: 7.5, leystone: 5.75, crate: 2.5, relic: 5.75, bridge: 3.75, lair: 7.5, thicket: 2, tumour: 2.25, conduit: 2, wardstone: 6.75, fortress: 11, wonder: 11, colossus: 9, village: 9, pumphouse: 6, watchfire: 7.5, mendinghouse: 5.25 },
   },
   horn: {

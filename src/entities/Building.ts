@@ -40,7 +40,6 @@ export class Building extends Entity {
   progress = 0;
   builder: Unit | null = null;
   /** A Herald blinded this tower until this time (Lionguard.ts). */
-  blindUntil = -1;
   queue: QueueItem[] = [];
   /** A Rimeswarm Maw's larvae (-1 until it first works) and the growth toward the next (Swarm.ts). */
   larvae = -1;
@@ -404,7 +403,7 @@ export class Building extends Entity {
     const g = this.game;
     this.cooldown -= dt;
     // inside a whiteout a tower falls silent, and one a Herald visited is blind for a while
-    if (g.rime.silenced(this) || this.blindUntil > g.time) return;
+    if (g.rime.silenced(this)) return;
     if (this.target && (this.target.dead || this.target.distTo(this.cx, this.cz) > w.range * TILE + 1 || !g.targetable(this.target))) this.target = null;
     this.scanT -= dt;
     if (!this.target && this.scanT <= 0) {

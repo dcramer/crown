@@ -397,11 +397,10 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
     // and the Colossus's site behind the Lionguard line, with four Serfs to raise it together
     g.spawnBuilding('colossus', 0, 'crown', tx - 20, tz - 2, false);
     for (let i = 0; i < 4; i++) g.spawnUnit('worker', 0, 'crown', tc(tx - 16), tc(tz - 3 + i));
-    // stage 4: a Herald for the Storm Totem, and a hexer to borrow the fallen
-    g.spawnUnit('herald', 0, 'crown', tc(tx - 9), tc(tz + 4));
+    // stage 4: a hexer to borrow the fallen
     g.spawnUnit('caster', 1, 'horn', tc(tx + 4), tc(tz + 1)).mana = 255;
-    // homages: a Chapel Friar to sing a marauder over (the Rout happens in the melee by itself)
-    g.spawnUnit('friar', 0, 'crown', tc(tx - 8), tc(tz - 2)).mana = 200;
+    // homages: a Monk to sing a marauder over (the Rout happens in the melee by itself)
+    g.spawnUnit('caster', 0, 'crown', tc(tx - 8), tc(tz - 2)).mana = 200;
   };
   const nightCharge = (g: Game) => {
     if (g.frameNo !== 30) return;
@@ -419,16 +418,14 @@ export async function runDeterminism(app: HTMLElement, params: URLSearchParams) 
       const serfs = g.players[0].units.filter((u) => !u.dead && u.isWorker);
       if (site) g.apply(0, orderCmd(serfs, { type: 'build', key: 'colossus', tx: site.tx, tz: site.tz }));
     }
-    const herald = g.players[0].units.find((u) => !u.dead && u.key === 'herald'),
-      hexer = g.players[1].units.find((u) => !u.dead && u.key === 'caster');
+    const hexer = g.players[1].units.find((u) => !u.dead && u.key === 'caster');
     // once the Colossus has risen, two longbowmen climb into its gallery; later it lets them down
     const colossus = g.players[0].units.find((u) => !u.dead && u.key === 'colossus');
     if (g.frameNo === 3300 && colossus) g.apply(0, orderCmd(g.players[0].units.filter((u) => !u.dead && u.key === 'ranged').slice(0, 2), { type: 'board', transport: colossus }));
     if (g.frameNo === 6000 && colossus) g.apply(0, orderCmd([colossus], { type: 'unload', x: colossus.pos.x, z: colossus.pos.z }));
-    const friar = g.players[0].units.find((u) => !u.dead && u.key === 'friar'),
+    const monk = g.players[0].units.filter((u) => !u.dead && u.key === 'caster').at(-1),
       marauder = g.players[1].units.find((u) => !u.dead && u.key === 'melee');
-    if (g.frameNo === 150 && friar && marauder) g.apply(0, orderCmd([friar], { type: 'cast', spell: 'convert', target: marauder }));
-    if (g.frameNo === 40 && herald && totem) g.apply(0, orderCmd([herald], { type: 'attack', target: totem }));
+    if (g.frameNo === 150 && monk && marauder) g.apply(0, orderCmd([monk], { type: 'cast', spell: 'convert', target: marauder }));
     if (g.frameNo === 2400 && hexer) {
       const fallen = g.players[0].units.find((u) => !u.dead && !u.isWorker) ?? hexer;
       g.apply(1, orderCmd([hexer], { type: 'cast', spell: 'kesksloan', x: fallen.pos.x, z: fallen.pos.z }));

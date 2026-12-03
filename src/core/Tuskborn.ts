@@ -172,7 +172,7 @@ function ledger(g: Game) {
 
 /** Whoever falls on the ground (friend or foe; not the summoned, the borrowed or the Wellwrought's machines) goes in the ledger. */
 export function fallen(e: Entity) {
-  if (!(e instanceof Unit) || e.domain !== 'land' || e.def.lifetime || e.key === 'critter' || e.key === 'herald' || e.inside || wrought(e)) return;
+  if (!(e instanceof Unit) || e.domain !== 'land' || e.def.lifetime || e.key === 'critter' || e.inside || wrought(e)) return;
   const g = e.game,
     l = ledger(g);
   while (l.list.length && g.time - l.list[0].t > LOAN.lasts) l.list.shift();

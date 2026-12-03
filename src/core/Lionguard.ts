@@ -255,50 +255,7 @@ export function colossusTick(u: Unit, dt: number) {
 }
 
 // ---------------------------------------------------------------------------
-// The Herald
-
-/** What a Herald takes from a seat, how long a tower stays blind, how long a building's ground stays seen. */
-export const HERALD = { steal: 0.15, stealMax: 500, blind: 30, reveal: 30, revealR: 8, deed: 3 };
-
-/** Nobody bothers the man with the clipboard, until he is caught at it: mid-deed, anyone may strike him. */
-export const heraldHidden = (u: Unit) => u.key === 'herald' && !(u.deedOn && !u.deedOn.dead);
-
-/** The Herald's deed takes a few seconds at the building; done, he infiltrates it. */
-export function heraldDeed(h: Unit, b: Building) {
-  if (h.deedOn !== b) {
-    h.deedOn = b;
-    h.deedAt = h.game.time + HERALD.deed;
-    return;
-  }
-  if (h.game.time >= h.deedAt) infiltrate(h, b);
-}
-
-/**
- * A Herald walks into a foe's building and is spent: from a seat it robs the treasury, a tower it blinds, and
- * anything else it reports on (the ground around it stays seen for a while).
- */
-function infiltrate(h: Unit, b: Building) {
-  const g = h.game;
-  if (b.dead || b.team === NEUTRAL || g.allied(b.team, h.team)) return;
-  const me = g.players[h.team as Team],
-    them = g.players[b.team as Team];
-  if (b.def.seat) {
-    const take = Math.min(HERALD.stealMax, Math.floor(them.gold * HERALD.steal));
-    them.gold -= take;
-    me.gold += take;
-    g.notify(h.team as Team, `The Herald came back with ${take} gold`, 'good');
-    g.notify(b.team as Team, `A stranger with a clipboard left the ${b.name}, and so did ${take} gold`, 'bad');
-  } else if (b.def.weapon) {
-    b.blindUntil = g.time + HERALD.blind;
-    g.notify(h.team as Team, `The ${b.name} is blind for ${HERALD.blind} seconds`, 'good');
-    g.notify(b.team as Team, `The ${b.name} has gone blind`, 'bad');
-  } else g.notify(h.team as Team, `The Herald reports on the ${b.name}`, 'good');
-  g.sites.sights.push({ team: h.team as Team, x: b.cx, z: b.cz, r: HERALD.revealR, until: g.time + HERALD.reveal });
-  h.wither();
-}
-
-// ---------------------------------------------------------------------------
-// The Chapel Friar
+// The Monk's hymn
 
 /** The hymn's length, and how far the singer and the foe may drift apart before it breaks (tiles). */
 const HYMN = { time: 6, reach: 7 };
@@ -308,7 +265,7 @@ export function hearsHymn(t: Unit) {
   return !t.dead && t.domain === 'land' && t.team !== NEUTRAL && !t.def.hero && !t.def.monster && !t.def.lifetime && t.key !== 'critter' && !(t.faction === 'well' && t.key !== 'worker');
 }
 
-/** The friar starts to sing at a foe (Combat's convert cast). */
+/** A Monk starts to sing at a foe (Combat's convert cast). */
 export function startHymn(f: Unit, t: Unit) {
   if (!hearsHymn(t)) {
     f.mana += f.game.manaCost(SPELLS.convert.mana);
@@ -319,7 +276,7 @@ export function startHymn(f: Unit, t: Unit) {
   f.hymnFrom = f.game.time;
 }
 
-/** Each tick a singing friar keeps on; a blow on him, a dead or distant foe ends it; the last verse turns the foe. */
+/** Each tick a singing Monk keeps on; a blow on him, a dead or distant foe ends it; the last verse turns the foe. */
 export function hymnTick(f: Unit) {
   const t = f.hymnOn;
   if (!t) return;

@@ -39,7 +39,7 @@ import { Flow } from './Flow';
 import { Swarm } from './Swarm';
 import { Rime } from './Rime';
 import { Gnash } from './Gnash';
-import { ageReached, colossusAllowed, heraldHidden, longbowTrained } from './Lionguard';
+import { ageReached, colossusAllowed, longbowTrained } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { Outbox, type Presenter } from './outbox';
@@ -761,8 +761,6 @@ export class Game {
       if ((air ? !hitsAir : !hitsGround) || (only && !only(e))) continue;
       if (this.veiled(e) && !this.detected(e, a.team)) continue;
       if (this.rime.veiled(a, e)) continue;
-      // nobody raises a hand to a Herald, which looks like one of their own, until it is caught at its deed
-      if (e instanceof Unit && heraldHidden(e)) continue;
       const d = e.distTo(x, z);
       if (d > range) continue;
       // people's soldiers only pick fights they can see; in a lockstep match, by their own side's sight
