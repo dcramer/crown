@@ -13,7 +13,7 @@ import { heroFor } from './hero';
 import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
 import { WILD_HERO, halfGrown, moonwellAt, seedMound } from './hero/wild';
 import { copingWall, sluiceWorksVein } from './hero/well';
-import { RIME_HERO, halfRaised, rimeSite } from './hero/rime';
+import { RIME_HERO, frostPitVein, halfRaised, rimeSite } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
 import { framed, siteSprite } from './hero/construction';
 import { goldMineVein } from './hero/neutral';
@@ -127,13 +127,14 @@ function piece(p: Piece, team: number): Pix {
 /** Paint a building stage. Canvas: footprint (size×16 square) plus `top` px above. */
 /** A building's art, weathered (weather.ts): slate or tar roofs, soot, mud and moss. */
 export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, links = 0): { pix: Pix; top: number } {
-  // a vein running thin or worked out (the Rimebound's frost pit has no such art yet: it stays as built)
-  if ((stage === 'thin' || stage === 'spent') && !(f === 'rime' && k === 'mineworks')) {
+  // a vein running thin or worked out (the Rimeswarm's Frost Pit freezes over: its own art, unweathered)
+  if ((stage === 'thin' || stage === 'spent') && f === 'rime' && k === 'mineworks') return { pix: teamed(frostPitVein(stage), team), top: MW_TOP(f, k) };
+  if (stage === 'thin' || stage === 'spent') {
     const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(f === 'well' ? sluiceWorksVein(stage) : mineWorksVein(stage), team);
     return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };
   }
   if (stage === 'wane' || stage === 'low' || stage === 'dry') return { pix: teamed(moonwellAt(WELL_STAGES.indexOf(stage)), team), top: MW_TOP(f, k) };
-  const r = paintRaw(f, k, stage === 'thin' || stage === 'spent' ? 'built' : stage, team, links);
+  const r = paintRaw(f, k, stage, team, links);
   // the Thornwild's living buildings are drawn weathered already
   if ((f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && COIN_HERO[k])) return r;
   return { ...r, pix: weather(r.pix, f, team, k.length * 7 + links) };
@@ -142,10 +143,9 @@ export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, 
 function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built', team: number, links = 0): { pix: Pix; top: number } {
   const size = BUILDINGS[k].size;
   const S = size * 16;
-  // a Rime Tumour stands in as an Ice Wall post until it has art of its own (docs/factions/ART-TODO.md)
   // the Wonder and the Empire's Castle stand in as the Imperious Town Sentry until they have art of their own (docs/factions/ART-TODO.md)
   if (k === 'wonder' || k === 'fortress') return paintRaw(f, 'castle', stage, team, links);
-  if (k === 'wall' || k === 'tumour') return { pix: wallPiece(f, k === 'wall' ? links : 0, team, stage), top: WALL_TOP };
+  if (k === 'wall') return { pix: wallPiece(f, links, team, stage), top: WALL_TOP };
   // Thornwild: a planted seed, then a half-grown shape, then the grown thing (no scaffolds)
   const grown = f === 'wild' ? WILD_HERO[k] : undefined;
   if (grown) {
@@ -239,7 +239,7 @@ function wallPiece(f: Faction, links: number, team: number, stage: string): Pix 
 }
 
 
-export const MW_TOP = (f: Faction, k: BuildingKey): number => (k === 'wonder' || k === 'fortress' ? MW_TOP(f, 'castle') : k === 'wall' || k === 'tumour' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'rime' && f !== 'coin' && f !== 'horn' ? FARM_TOP : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
+export const MW_TOP = (f: Faction, k: BuildingKey): number => (k === 'wonder' || k === 'fortress' ? MW_TOP(f, 'castle') : k === 'wall' ? WALL_TOP : k === 'farm' && f !== 'wild' && f !== 'coin' && f !== 'horn' ? FARM_TOP : heroFor(f, k)?.top ?? recipe(f, k)?.top ?? 0);
 // a hero's art owns its emitters, none included (falling through to the pack recipe's chimney put smoke on a living tree)
 export const mwEmitters = (f: Faction, k: BuildingKey) => {
   const h = heroFor(f, k);
