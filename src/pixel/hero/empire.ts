@@ -125,20 +125,21 @@ function wheel(p: Pix, cx: number, cy: number, r: number, n: number, t: number, 
 }
 
 /** The bell-cote at the ridge: a timber bell frame (Dim), a stone cote with a spire (Feudal), a crenellated belfry (Castle), a pale belfry under a gilded dome (Imperious). */
-function bellCote(p: Pix, cx: number, by: number, a: Age, tall = 0) {
+function bellCote(p: Pix, cx: number, by: number, a: Age, tall = 0, t = 0) {
   if (a === 0) {
-    // two posts and a cross-beam, a little thatched hood
+    // two tall posts and a cross-beam, a little thatched hood: the village's bell hung high to carry
     layer(p, (l) => {
-      l.rect(cx - 6, by - 16, 2, 16, TIMBER[2]);
-      l.rect(cx + 4, by - 16, 2, 16, TIMBER[1]);
+      l.rect(cx - 6, by - 22, 2, 22, TIMBER[2]);
+      l.rect(cx + 4, by - 22, 2, 22, TIMBER[1]);
       l.line(cx - 4, by - 2, cx + 3, by - 9, TIMBER[1]);
+      l.line(cx + 3, by - 10, cx - 4, by - 17, TIMBER[1]);
     });
     layer(p, (l) => {
-      l.rect(cx - 6, by - 16, 12, 2, TIMBER[3]);
-      bell(l, cx, by - 13, a);
+      l.rect(cx - 6, by - 22, 12, 2, TIMBER[3]);
+      bell(l, cx, by - 19, a, t);
     });
-    gableRoof(p, cx - 8, cx + 7, by - 17, by - 24, 3, 0, false);
-    return by - 24;
+    gableRoof(p, cx - 8, cx + 7, by - 23, by - 30, 3, 0, false);
+    return by - 30;
   }
   const r = a === 1 ? RUBBLE : stoneRamp(a);
   const w = 12 + (a >= 2 ? 2 : 0);
@@ -154,7 +155,7 @@ function bellCote(p: Pix, cx: number, by: number, a: Age, tall = 0) {
     l.rect(cx - 3, ay, 6, 8, DARK);
     l.set(cx - 3, ay, r[3]);
     l.set(cx + 2, ay, r[3]);
-    bell(l, cx, ay + 1, a);
+    bell(l, cx, ay + 1, a, t);
     l.rect(x0, ay + 9, w, 1, r[r.length - 1]);
     if (a >= 2) {
       // a second arch below, half shuttered: a lamp in the ringing chamber
@@ -162,8 +163,8 @@ function bellCote(p: Pix, cx: number, by: number, a: Age, tall = 0) {
     }
   });
   if (a === 1) {
-    spire(p, x0, x0 + w - 1, top, 9, a);
-    return top - 9;
+    spire(p, x0, x0 + w - 1, top, 14, a);
+    return top - 14;
   }
   if (a === 2) {
     crenels(p, x0, top, w, a);
@@ -213,7 +214,7 @@ function roundTower(p: Pix, cx: number, by: number, r: number, h: number, a: Age
 
 /** The Town Sentry. `tier` 0 is the hall (any Age), 1 the Castle-Age Sentry, 2 the Imperious Sentry. */
 function townSentry(tier: number): Draw {
-  return (p, a, G) => {
+  return (p, a, G, S, v, t) => {
     // the lean-tos (the hall) or the corner towers (its upgrades), behind the hall
     if (tier === 0) {
       for (const [x0, x1, v] of [[2, 18, 0.62], [46, 62, 0.46]] as const) {
@@ -254,7 +255,7 @@ function townSentry(tier: number): Draw {
     // the hearth's stack (a smoke hole in the thatch)
     if (a >= 1) chimney(p, 44, a >= 2 ? G - 44 : G - 42, 4, 10, a);
     // the bell-cote at the ridge
-    bellCote(p, 32, eave - (a >= 2 ? 10 : 6), a, tier * 5);
+    bellCote(p, 32, eave - (a >= 2 ? 10 : 6), a, tier * 5, t);
     // the gate: a great arch, the doors open on the dark (the Villeins run in at the bell)
     door(p, 32, G, 12, 17, a, true);
     // the gold slot (PARODY.md: the seat takes its tithe through a letterbox)
@@ -1401,9 +1402,9 @@ function pier(p: Pix, a: Age, lone: boolean, run: boolean) {
 // registry
 
 const SPECS: Partial<Record<BuildingKey, Spec>> = {
-  hall: { size: 4, top: 30, draw: townSentry(0), emitters: [{ x: 46, y: 8, kind: 'smoke' }] },
-  keep: { size: 4, top: 30, draw: townSentry(1), emitters: [{ x: 46, y: 8, kind: 'smoke' }] },
-  castle: { size: 4, top: 30, draw: townSentry(2), emitters: [{ x: 46, y: 8, kind: 'smoke' }] },
+  hall: { size: 4, top: 30, draw: townSentry(0), emitters: [{ x: 46, y: 8, kind: 'smoke' }], work: { n: 3 } },
+  keep: { size: 4, top: 30, draw: townSentry(1), emitters: [{ x: 46, y: 8, kind: 'smoke' }], work: { n: 3 } },
+  castle: { size: 4, top: 30, draw: townSentry(2), emitters: [{ x: 46, y: 8, kind: 'smoke' }], work: { n: 3 } },
   farm: { size: 2, top: 14, draw: house },
   barracks: { size: 3, top: 22, draw: barracks, work: { n: 3 } },
   mill: { size: 3, top: 14, draw: range, work: { n: 3 } },

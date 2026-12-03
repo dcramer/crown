@@ -345,7 +345,7 @@ const ARCHER_IMPERIOUS: FigureSpec = {
 
 /** The Crossbowman: a kettle hat, a padded jack under a team tabard, a crossbow carried butt-down, a pavise on his back. */
 const CROSSBOWMAN: FigureSpec = {
-  overhead: true,
+  // (no heave from behind: a crossbow is levelled and loosed, never swung)
   mats: { ...ARCHER_MATS, h: R.steel },
   head: {
     down: P(4, 5, '...hh...', '..hhhh..', 'hhhhhhhh', '.skssks.', '.ssssss.', '..ssss..'),
