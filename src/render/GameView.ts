@@ -1,27 +1,27 @@
 /**
- * A game as drawn: the renderer, the scene and camera, the painted terrain, the fog as drawn, effects,
- * shots, the sky, the camera rig and the audio. The sim (core/Game.ts) builds none of it: a page that
+ * A game as drawn: the renderer, the scene and camera, every entity's look, the painted terrain, the fog as
+ * drawn, effects, shots, the sky, the camera rig and the audio. The sim (core/Game.ts) builds none of it: a page that
  * draws registers `dressGame` (main.ts does), and a headless game never meets this module. Everything
  * here reads the sim and nothing writes to it.
  */
 import { Game } from '../core/Game';
 import { CameraRig } from '../core/CameraRig';
 import { dhypot } from '../core/dmath';
-import { Unit } from '../entities/Unit';
-import type { Building } from '../entities/Building';
+import type { Entity } from '../entities/Entity';
 import { TILE, tc } from '../world/GameMap';
 import { PixelTerrain } from '../world/PixelTerrain';
-import { GameRenderer, PPU, type PixelCamera } from './Renderer';
+import { GameRenderer, type PixelCamera } from './Renderer';
 import { FogTexture, fowUniforms, fogOverlay } from './FogView';
 import { Sky } from './Sky';
 import { Props } from './Props';
+import { Looks, type Look } from './Looks';
 import { Herald } from '../ui/Herald';
 import { Effects } from '../fx/Effects';
 import { Shots } from '../fx/Shots';
 import { Sound } from '../audio/Sound';
 import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
 import { pixelArt, setCompactRings } from '../pixel/art';
-import type { Art } from '../entities/model';
+import type { Art } from './model';
 import { tickCorpses } from '../pixel/corpses';
 import { UnitSprites } from '../pixel/unitBatch';
 import type * as THREE from 'three';
@@ -38,6 +38,8 @@ export class GameView {
   readonly sound = new Sound();
   readonly sky: Sky;
   readonly art: Art;
+  /** Every entity's model and selection mark. */
+  readonly looks: Looks;
   private readonly props: Props;
   /** What the outbox's calls land on, by its presenters' numbers (Game). */
   private readonly outs: readonly object[];
@@ -46,8 +48,6 @@ export class GameView {
   private readonly shots: Shots;
   private compactSel = false;
   private terrainView = { x0: 0, y0: 0, x1: 0, y1: 0 };
-  /** Root positions as the sim left them, while `frame` draws them snapped to the pixel grid. */
-  private unsnapped = new Float64Array(0);
 
   constructor(
     private g: Game,
@@ -70,6 +70,7 @@ export class GameView {
     this.scene.add(fogOverlay(this.fogView));
     this.fx = new Effects(this.scene, g.map);
     this.shots = new Shots(this.scene);
+    this.looks = new Looks(g, this.scene, this.sprites, this.art, this.fx);
     this.props = new Props(g, this.scene, this.fx);
     this.outs = [this.fx, this.sound, this.terrain, new Herald(g)];
     this.fx.camera = this.camera;
@@ -89,15 +90,10 @@ export class GameView {
     const g = this.g;
     // what the steps since the last frame asked to be shown and heard
     g.outbox.drain(this.outs);
-    // what this machine's view shows of the others' (once a drawn frame, never in the sim's step)
-    for (const e of g.entities) {
-      if (e.team === g.viewTeam || e.removed) continue;
-      if (e instanceof Unit) {
-        if (!e.hidden) e.model.root.visible = g.isVisible(e);
-      } else e.model.root.visible = g.fog.isExplored((e as Building).cx, (e as Building).cz);
-    }
-    this.sky.frame(dt);
     const vdt = g.state === 'paused' ? 0 : dt * g.speed;
+    // every entity posed once a drawn frame, as this machine sees it
+    this.looks.frame(vdt);
+    this.sky.frame(dt);
     this.fx.update(vdt);
     tickCorpses(this.scene, vdt);
     this.fx.view(g);
@@ -117,23 +113,8 @@ export class GameView {
     if (compact !== this.compactSel) {
       this.compactSel = compact;
       setCompactRings(compact);
-      for (const e of g.selection) e.setSelected(true);
     }
     this.rig.update(dt, g.state !== 'paused');
-    // land every sprite on a whole art pixel so nothing shimmers, for this render only: a shot leaves
-    // from its unit's muzzle, under the root, so the sim must find the root where it left it
-    const drawn = g.entities;
-    // units pose once per drawn frame, not once per sim step
-    for (let i = 0; i < drawn.length; i++) if (drawn[i].kind === 'unit') (drawn[i] as Unit).draw(vdt);
-    if (this.unsnapped.length < drawn.length * 3) this.unsnapped = new Float64Array(drawn.length * 6);
-    const u = this.unsnapped;
-    for (let i = 0; i < drawn.length; i++) {
-      const p = drawn[i].model.root.position;
-      u[i * 3] = p.x;
-      u[i * 3 + 1] = p.y;
-      u[i * 3 + 2] = p.z;
-      p.set(Math.round(p.x * PPU) / PPU, Math.round(p.y * PPU) / PPU, Math.round(p.z * PPU) / PPU);
-    }
     this.renderer.updateShadow(this.rig.focus, this.rig.currentZoom);
     this.sound.listener.x = this.rig.focus.x;
     this.sound.listener.z = this.rig.focus.z;
@@ -142,7 +123,16 @@ export class GameView {
     g.hud?.update(dt);
     this.sprites.build(this.camera);
     this.renderer.render(dt);
-    for (let i = 0; i < drawn.length; i++) drawn[i].model.root.position.set(u[i * 3], u[i * 3 + 1], u[i * 3 + 2]);
+  }
+
+  /** An entity's look, once it has been drawn. */
+  look(e: Entity): Look | undefined {
+    return this.looks.of(e);
+  }
+
+  /** Is it drawn this frame (in sight, or a building on explored ground)? */
+  shown(e: Entity): boolean {
+    return this.looks.of(e)?.model.root.visible ?? false;
   }
 
   /** Effects keep pace with a game stepped without drawing (`Game.simulate`). */

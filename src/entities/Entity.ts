@@ -1,8 +1,6 @@
 import { Vec3 } from '../core/vec';
-import type * as THREE from 'three';
-import { type Faction, NEUTRAL, type Side } from '../core/defs';
+import type { Faction, Side } from '../core/defs';
 import type { Game } from '../core/Game';
-import type { Model } from './model';
 import { dhypot } from '../core/dmath';
 import { wardstoned } from '../core/Lionguard';
 
@@ -39,7 +37,6 @@ export abstract class Entity {
   selected = false;
   lastHitTime = -100;
   lastAttacker: Entity | null = null;
-  ring: THREE.LineSegments;
   abstract readonly kind: 'unit' | 'building';
   abstract get radius(): number;
   abstract get armor(): number;
@@ -52,20 +49,11 @@ export abstract class Entity {
     public game: Game,
     public team: Side,
     public faction: Faction,
-    public model: Model,
-  ) {
-    game.scene.add(model.root);
-    if (model.sprite && !game.opts.headless) game.sprites.add(model.sprite);
-    model.root.traverse((o) => (o.userData.entity = this));
-    this.ring = game.art.ring(team === NEUTRAL ? 'neutral' : team === game.localTeam ? 'own' : game.allied(team, game.localTeam) ? 'ally' : 'enemy');
-    game.scene.add(this.ring);
-  }
+  ) {}
 
+  /** This machine's selection (render/Looks.ts draws its mark). */
   setSelected(s: boolean) {
     this.selected = s;
-    this.ring.visible = s && !this.dead;
-    this.model.setSelected?.(s);
-    if (s && this.kind === 'unit') this.game.art.shapeRing(this.ring);
   }
 
   distTo(x: number, z: number): number {
@@ -87,7 +75,6 @@ export abstract class Entity {
     if (this.hp - amount < 1 && this.game.companies.nell.unbreakable(this)) amount = Math.max(0, this.hp - 1);
     this.hp -= amount;
     this.lastHitTime = this.game.time;
-    this.model.flash?.();
     if (from && !this.game.allied(from.team, this.team)) this.lastAttacker = from;
     this.onDamaged(from);
     if (this.hp <= 0) {
@@ -106,7 +93,5 @@ export abstract class Entity {
   dispose() {
     if (this.removed) return;
     this.removed = true;
-    this.game.scene.remove(this.model.root);
-    this.game.scene.remove(this.ring);
   }
 }

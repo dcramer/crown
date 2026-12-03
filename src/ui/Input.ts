@@ -5,6 +5,7 @@ import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { moveCmd, orderCmd, toWire } from '../core/Commands';
 import { canMend } from '../core/Well';
+import { canAssist } from '../core/Assist';
 import { PowerOverlay, gridWhy } from './PowerOverlay';
 import { Building } from '../entities/Building';
 import { notEnough } from './notices';
@@ -19,7 +20,7 @@ import { UnitHit } from './hitbox';
 import { ObserverControls } from './ObserverControls';
 
 /** `a` is drawn over `b`: flyers over the ground, then painter's order (the southmost last). */
-const drawnOver = (a: Unit, b: Unit) => (a.domain === 'air') !== (b.domain === 'air') ? a.domain === 'air' : a.model.root.position.z > b.model.root.position.z;
+const drawnOver = (a: Unit, b: Unit) => (a.domain === 'air') !== (b.domain === 'air') ? a.domain === 'air' : a.pos.z > b.pos.z;
 
 export type Mode =
   | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' | 'barrage' | 'ping' }
@@ -196,7 +197,7 @@ export class Input {
         continue;
       }
       // buildings: the footprint, plus the roof/tower art rising above it
-      if (!(e instanceof Building) || e.dead || !e.model.root.visible) continue;
+      if (!(e instanceof Building) || e.dead || !this.game.view?.shown(e)) continue;
       const x0 = e.tx * TILE,
         x1 = (e.tx + e.size) * TILE,
         z1 = (e.tz + e.size) * TILE,
@@ -204,7 +205,7 @@ export class Input {
       if (p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1 && (!bb || e.tz > bb.tz)) bb = e;
     }
     // a unit behind a building (north of its front edge, a worker inside its works) is drawn under its art
-    if (exact && !(bb && exact.domain !== 'air' && exact.model.root.position.z < (bb.tz + bb.size) * TILE)) return exact;
+    if (exact && !(bb && exact.domain !== 'air' && exact.pos.z < (bb.tz + bb.size) * TILE)) return exact;
     return bb ?? loose;
   }
   private pickAt = new THREE.Vector3();
@@ -468,6 +469,11 @@ export class Input {
               order(u, { type: 'repair', target });
               continue;
             }
+            // a Council Ingeneer stands by a factory and its queue runs faster (Assist.ts)
+            if (canAssist(u, target)) {
+              order(u, { type: 'assist', target });
+              continue;
+            }
           }
         }
         // a Tender mends a hurt wrought
@@ -480,6 +486,11 @@ export class Input {
           order(u, { type: 'board', transport: target });
           continue;
         }
+        // one Ingeneer on another copies its task
+        if (target instanceof Unit && canAssist(u, target)) {
+          order(u, { type: 'assist', target });
+          continue;
+        }
         if (target instanceof Unit && target.team === this.local) {
           order(u, { type: 'follow', target });
           continue;
@@ -489,7 +500,7 @@ export class Input {
     for (const b of batches.values()) g.issue(orderCmd(b.units, b.o, queue));
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
-      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'build' || o.type === 'repair' || o.type === 'mend' || o.type === 'board' || o.type === 'staff' || o.type === 'follow'));
+      return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'build' || o.type === 'repair' || o.type === 'mend' || o.type === 'board' || o.type === 'staff' || o.type === 'follow' || o.type === 'assist'));
     });
     if (p && movers.length) {
       g.issue(moveCmd(movers, p.x, p.z, 'move', queue));

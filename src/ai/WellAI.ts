@@ -15,6 +15,7 @@ import { ashlarReady, canMend, chained, isRefining, liveNodes, needsPower, sluic
 import { srand } from '../core/rng';
 import { dcos, dhypot, dsin } from '../core/dmath';
 import { Plan, type Pt } from './People';
+import { canAssist } from '../core/Assist';
 
 export class WellPlan extends Plan {
   override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['wardstone', 1], ['workshop', 1], ['barracks', 2], ['tower', 1], ['arcane', 1], ['tower', 2], ['barracks', 3], ['wardstone', 2]];
@@ -122,15 +123,18 @@ export class WellPlan extends Plan {
     }
   }
 
-  /** Idle Ingeneers assist the nearest site going up (the Council builds in streams). */
+  /** Idle Ingeneers assist the nearest site going up, else the factory with the longest queue (the Council builds in streams). */
   private assist() {
     const p = this.p;
     const sites = p.buildings.filter((b) => !b.dead && !b.built && b.key !== 'colossus');
-    if (!sites.length) return;
+    let busiest: Building | null = null;
+    for (const b of p.buildings) if (b.built && !b.dead && b.queue.length > 0 && (!busiest || b.queue.length > busiest.queue.length)) busiest = b;
+    if (!sites.length && !busiest) return;
     for (const u of p.units) {
       if (u.dead || !u.isWorker || u.hidden || u.key === 'councillor' || u.order.type !== 'idle') continue;
-      const b = sites.reduce((a, x) => (x.distTo(u.pos.x, u.pos.z) < a.distTo(u.pos.x, u.pos.z) ? x : a));
-      if (b.distTo(u.pos.x, u.pos.z) < 30 * TILE) u.command({ type: 'build', key: b.key, tx: b.tx, tz: b.tz });
+      const b = sites.length ? sites.reduce((a, x) => (x.distTo(u.pos.x, u.pos.z) < a.distTo(u.pos.x, u.pos.z) ? x : a)) : null;
+      if (b && b.distTo(u.pos.x, u.pos.z) < 30 * TILE) u.command({ type: 'build', key: b.key, tx: b.tx, tz: b.tz });
+      else if (busiest && canAssist(u, busiest)) u.command({ type: 'assist', target: busiest });
     }
   }
 

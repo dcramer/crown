@@ -64,7 +64,7 @@ export class Pings {
     let best: Unit | null = null,
       bd = 12 * 12;
     for (const e of g.spatial.near(x, z, 12)) {
-      if (!(e instanceof Unit) || e.team !== team || e.dead || e.hidden || e.isWorker || !e.model.root.visible) continue;
+      if (!(e instanceof Unit) || e.team !== team || e.dead || e.hidden || e.isWorker || !g.view?.shown(e)) continue;
       const d = (e.pos.x - x) ** 2 + (e.pos.z - z) ** 2;
       if (d < bd) {
         bd = d;

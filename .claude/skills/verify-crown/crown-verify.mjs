@@ -170,10 +170,11 @@ const drawn = (page, id) =>
   page.evaluate((id) => {
     const g = window.game,
       u = g.entityById(id),
-      s = u.model.sprite,
+      m = g.view.look(u).model,
+      s = m.sprite,
       sh = s.sheet,
       k = g.renderer.scale;
-    const P = u.model.root.position;
+    const P = m.root.position;
     const V = P.constructor;
     const rs = window.input.toScreen(new V(P.x, P.y + s.dy, P.z));
     const fx = rs.x - sh.ax * k,
@@ -189,11 +190,11 @@ const drawn = (page, id) =>
         x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1);
       }
     const at = (q) => ({ x: Math.round(fx + (q.x + 0.5) * k), y: Math.round(fy + (q.y + 0.5) * k) });
-    const c = window.input.toScreen(new V(u.pos.x, u.pos.y + u.model.height * 0.45, u.pos.z));
+    const c = window.input.toScreen(new V(u.pos.x, u.pos.y + u.height * 0.45, u.pos.z));
     const r = Math.max(12, u.radius * 1.2 * 8 * k);
     const pts = { head: at(top), left: at(left), right: at(right), middle: at({ x: (x0 + x1) / 2 - 0.5, y: (y0 + y1) / 2 - 0.5 }) };
     const old = Object.fromEntries(Object.entries(pts).map(([n, q]) => [n, Math.hypot(q.x - c.x, q.y - c.y) < r]));
-    const oldBox = window.input.toScreen(new V(u.pos.x, u.pos.y + u.model.height * 0.3, u.pos.z));
+    const oldBox = window.input.toScreen(new V(u.pos.x, u.pos.y + u.height * 0.3, u.pos.z));
     return { key: u.key, air: u.domain === 'air', pts, old, box: { x0: fx + x0 * k, y0: fy + y0 * k, x1: fx + x1 * k, y1: fy + y1 * k }, oldPoint: { x: oldBox.x, y: oldBox.y } };
   }, id);
 
@@ -408,7 +409,7 @@ const JOURNEYS = {
     // (workers duck into mines and sites, so the one aimed at is chosen afresh on each try)
     const onScreen = () => page.evaluate(() => {
       const g = window.game, i = window.input;
-      const u = g.players.flatMap((p) => p.units).find((u) => { if (u.dead || u.hidden || !u.model.root.visible) return false; const s = i.toScreen(u.pos); return s.x > 30 && s.x < innerWidth - 30 && s.y > 90 && s.y < innerHeight - 200; });
+      const u = g.players.flatMap((p) => p.units).find((u) => { if (u.dead || u.hidden || !g.view.shown(u)) return false; const s = i.toScreen(u.pos); return s.x > 30 && s.x < innerWidth - 30 && s.y > 90 && s.y < innerHeight - 200; });
       return u?.id;
     });
     let id, sel = [];
@@ -617,10 +618,10 @@ const JOURNEYS = {
           wrap(g, 'tick', 'sim');
           for (const ai of g.ais) wrap(ai, 'update', 'ai');
           wrap(g.fog, 'update', 'fog');
-          wrap(g.fx, 'update', 'effects');
-          wrap(g.terrain, 'update', 'terrain');
+          wrap(g.view.fx, 'update', 'effects');
+          wrap(g.view.terrain, 'update', 'terrain');
           wrap(g.hud, 'update', 'hud');
-          wrap(g.sprites, 'build', 'sprites');
+          wrap(g.view.sprites, 'build', 'sprites');
           wrap(g.renderer, 'render', 'render');
           const ts = [];
           const t0 = performance.now();
@@ -1021,10 +1022,10 @@ const JOURNEYS = {
     const notices = () => page.$$eval('.msg', (m) => m.map((x) => x.textContent));
     const cmd = (title) => page.click(`button.cmd[data-cmd="${title}"]`);
     const tender = async () => {
-      const id = await page.evaluate(() => { const g = window.game; const u = g.players[0].units.find((u) => u.key === 'worker' && !u.dead && !u.hidden && u.model.root.visible); g.rig.jumpTo(u.pos.x, u.pos.z); return u.id; });
+      const id = await page.evaluate(() => { const g = window.game; const u = g.players[0].units.find((u) => u.key === 'worker' && !u.dead && !u.hidden && g.view.shown(u)); g.rig.jumpTo(u.pos.x, u.pos.z); return u.id; });
       await page.waitForTimeout(350);
       // where a click picks the unit: its body, not its feet
-      const p = await page.evaluate((id) => { const g = window.game, u = g.byId.get(id); return g.hud.input.toScreen(u.pos.clone().setY(u.pos.y + u.model.height * 0.45)); }, id);
+      const p = await page.evaluate((id) => { const g = window.game, u = g.byId.get(id); return g.hud.input.toScreen(u.pos.clone().setY(u.pos.y + u.height * 0.45)); }, id);
       await page.mouse.click(p.x, p.y);
       await page.waitForTimeout(200);
       j.expect(await page.evaluate(() => window.game.selection.some((e) => e.key === 'worker')), 'a click on a Tender selects it');
@@ -1181,7 +1182,7 @@ const JOURNEYS = {
     const clickOn = async (id) => {
       const at = await page.evaluate((id) => { const e = window.game.byId.get(id); return [e.pos.x, e.pos.z]; }, id);
       await look(at[0], at[1] + 3);
-      const p = await page.evaluate((id) => { const g = window.game, e = g.byId.get(id); return g.hud.input.toScreen(e.pos.clone().setY(e.pos.y + (e.model.height ?? 1) * 0.45)); }, id);
+      const p = await page.evaluate((id) => { const g = window.game, e = g.byId.get(id); return g.hud.input.toScreen(e.pos.clone().setY(e.pos.y + e.height * 0.45)); }, id);
       await page.mouse.click(p.x, p.y);
       await page.waitForTimeout(250);
     };
@@ -1344,9 +1345,9 @@ const JOURNEYS = {
     j.expect(rooted.tx === at.tx && rooted.tz === at.tz, `it rooted where it was sent (${JSON.stringify(rooted)} vs ${JSON.stringify(at)})`);
 
     // 4. A Whisp, clicked, offers Detonate; it spends itself
-    const wid = await page.evaluate(() => { const g = window.game; const u = g.players[0].units.find((u) => u.key === 'worker' && !u.dead && !u.hidden && u.model.root.visible); g.rig.jumpTo(u.pos.x, u.pos.z); return u.id; });
+    const wid = await page.evaluate(() => { const g = window.game; const u = g.players[0].units.find((u) => u.key === 'worker' && !u.dead && !u.hidden && g.view.shown(u)); g.rig.jumpTo(u.pos.x, u.pos.z); return u.id; });
     await page.waitForTimeout(400);
-    const wp = await page.evaluate((id) => { const g = window.game, u = g.byId.get(id); return g.hud.input.toScreen(u.pos.clone().setY(u.pos.y + u.model.height * 0.45)); }, wid);
+    const wp = await page.evaluate((id) => { const g = window.game, u = g.byId.get(id); return g.hud.input.toScreen(u.pos.clone().setY(u.pos.y + u.height * 0.45)); }, wid);
     await page.mouse.click(wp.x, wp.y);
     await page.waitForTimeout(300);
     const wcmds = await cmds();

@@ -3,7 +3,7 @@
  * The frame-time budget (AGENTS.md: 60 fps with 600 units fighting on screen at 1080p) as one fixed scene:
  * the Sundered Vale on a fixed seed, two AIs spectated, and 600 soldiers (300 a side) brought together in the
  * middle, watched there. Reports the frame rate, frame-time percentiles, and where a frame's main-thread work
- * goes (sim steps, AI think, fog, flow fields, unit posing and sprite batching, effects, HUD, terrain, the
+ * goes (sim steps, AI think, fog, flow fields, looks and sprite batching, effects, HUD, terrain, the
  * render call) plus the GPU's time for the render where the driver exposes a timer.
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
@@ -113,10 +113,9 @@ async function measure(base) {
       wrap(v.fogView, 'refresh', 'fog view');
       wrap(g.hud, 'update', 'HUD & minimap');
       wrap(v.sound, 'update', 'sound');
-      // a unit's pose for the frame (once a frame since the sprites were batched; inside the sim step before)
-      const someUnit = g.entities.find((e) => e.kind === 'unit');
-      if (someUnit) wrap(Object.getPrototypeOf(someUnit), 'draw', 'unit posing');
-      wrap(g.sprites, 'build', 'sprite batches');
+      // every entity's look posed for the frame (render/Looks.ts)
+      wrap(v.looks, 'frame', 'looks');
+      wrap(v.sprites, 'build', 'sprite batches');
       wrap(g.renderer, 'render', 'render call');
       // the GPU's time for the render call, where the driver offers a timer
       const gl = g.renderer.renderer.getContext();
@@ -163,7 +162,7 @@ async function measure(base) {
           iv.push(now - last);
           last = now;
           if (iv.length % 30 === 0) draws.push(g.renderer.renderer.info.render.calls);
-          if (iv.length % 30 === 0) unitsOnScreen.push(g.entities.filter((e) => e.kind === 'unit' && !e.dead && e.model.root.visible && Math.abs(e.pos.x - g.camera.cx) < g.camera.viewW / 2 && Math.abs(e.pos.z - g.camera.cz) < g.camera.viewH / 2).length);
+          if (iv.length % 30 === 0) unitsOnScreen.push(g.entities.filter((e) => e.kind === 'unit' && !e.dead && g.view.shown(e) && Math.abs(e.pos.x - g.camera.cx) < g.camera.viewW / 2 && Math.abs(e.pos.z - g.camera.cz) < g.camera.viewH / 2).length);
           if (now < end) requestAnimationFrame(tick);
           else done();
         };

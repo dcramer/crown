@@ -101,7 +101,7 @@ await p.waitForTimeout(800);
 const crop = await p.evaluate(() => {
   const cam = game.renderer.camera;
   const at = (x, y, z) => {
-    const v = game.__v ?? (game.__v = window.__units[0].model.root.position.clone());
+    const v = game.__v ?? (game.__v = game.view.look(window.__units[0]).model.root.position.clone());
     v.set(x, y, z).project(cam);
     return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
   };
@@ -112,7 +112,7 @@ const crop = await p.evaluate(() => {
 });
 await p.screenshot({ path: `${out}/today.png`, clip: crop });
 await p.evaluate(() => {
-  for (const u of window.__units) u.model.body.visible = false;
+  for (const u of window.__units) game.view.look(u).model.body.visible = false;
 });
 await p.waitForTimeout(500);
 const bare = await p.screenshot({ clip: crop });
@@ -122,7 +122,7 @@ writeFileSync(`${out}/bare.png`, bare);
 const units = await p.evaluate((crop) => {
   const cam = game.renderer.camera;
   return window.__units.map((u) => {
-    const v = u.model.root.position.clone().project(cam);
+    const v = game.view.look(u).model.root.position.clone().project(cam);
     const d = Math.round((u.__face ?? u.heading) / (Math.PI / 4));
     return { key: u.faction === 'crown' ? 'halb' : 'mar', team: u.team, dir: ((d % 8) + 8) % 8, role: u.__role, x: ((v.x + 1) / 2) * innerWidth - crop.x, y: ((1 - v.y) / 2) * innerHeight - crop.y, z: u.pos.z };
   });

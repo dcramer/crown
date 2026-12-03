@@ -599,6 +599,8 @@ export class Army {
   private pressPush(gr: Group) {
     // a target still standing after four minutes is stuck behind something: pick the nearest one again
     if (gr.target && !gr.target.dead && this.g.time - gr.until > 240) gr.target = null;
+    // a target whose side is no longer a foe (beaten, yielded) isn't one: on to the next foe at once
+    if (gr.target && !this.g.foes(this.p.team).includes(gr.target.team as Team)) gr.target = null;
     if (!gr.target || gr.target.dead) {
       gr.until = this.g.time;
       gr.target = this.pushTarget(gr);
