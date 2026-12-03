@@ -558,6 +558,14 @@ class Rings {
 
   /** A ring `radius` world units across at (x, z) (negative: it closes in), in a people's style and palette. */
   add(x: number, y: number, z: number, radius: number, style: number, palette: number, life: number) {
+    // one ring on a stretch of ground at a time: a young ring of the same look and about the same size on the spot
+    // already says it (heals and shocks in a crowd stacked into gold confetti)
+    if (this.live)
+      for (let k = 0; k < RINGS; k++) {
+        if (this.t[k] >= this.life[k] * 0.6 || this.style[k] !== style || this.pal[k] !== palette) continue;
+        const near = Math.max(1, Math.abs(radius) * 0.6);
+        if (Math.abs(this.x[k] - x) < near && Math.abs(this.z[k] - z) < near && Math.abs(Math.abs(this.r[k]) - Math.abs(radius)) < Math.abs(radius) * 0.4) return;
+      }
     const i = this.next;
     this.next = (i + 1) % RINGS;
     if (this.life[i] <= this.t[i]) this.live++;
