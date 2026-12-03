@@ -481,7 +481,7 @@ export const BUILDINGS: Record<BuildingKey, BuildingDef> = {
   wardstone: { key: 'wardstone', size: 2, hp: 300, armor: 20, cost: C(600, 0, 50), time: 30 * T, sight: 5, requires: ['barracks'], placement: 'land', buildable: true },
   // (hp 4286 is 3000 after the pacing pass; the site stays at a quarter of it until it rises)
   fortress: { key: 'fortress', size: 4, hp: 2400, armor: 20, cost: C(1400, 300), time: 75 * T, sight: 10, requires: ['keep'], trains: ['longbow'], placement: 'land', buildable: true, weapon: W(4, 10, 7, 1.2, 'arrow', true) },
-  wonder: { key: 'wonder', size: 4, hp: 3000, armor: 20, cost: C(4000, 0, 1000), time: 240, sight: 8, requires: ['castle'], placement: 'land', buildable: true },
+  wonder: { key: 'wonder', size: 4, hp: 3000, armor: 20, cost: C(3000, 0, 1000), time: 240, sight: 8, requires: ['castle'], placement: 'land', buildable: true },
   colossus: { key: 'colossus', size: 3, hp: 4286, armor: 20, cost: C(3000, 0, 600), time: 180, sight: 6, requires: ['castle', 'chapel'], placement: 'land', buildable: true },
   village: { key: 'village', size: 3, hp: 1000, armor: 20, cost: C(0), time: 1, sight: 5, food: 6, requires: [], placement: 'land', buildable: false, capturable: true },
   pumphouse: { key: 'pumphouse', size: 2, hp: 800, armor: 20, cost: C(0), time: 1, sight: 4, requires: [], placement: 'land', buildable: false, capturable: true, yields: { oil: 0.4 } },
@@ -559,7 +559,7 @@ const FACTION_UNITS: Partial<Record<Make, Partial<Record<UnitKey, UnitOverride>>
   // (src/core/Well.ts). Ingeneers are apprentices, not wrought: they take no supply.
   well: {
     worker: { food: 0 },
-    melee: { hp: 115, armor: 5, basic: 7, speed: 1.1, cost: C(375, 0, 80), armourClass: 'plate' },
+    melee: { hp: 105, armor: 5, basic: 7, speed: 1.1, cost: C(375, 0, 80), armourClass: 'plate' },
     // the Lobber: mobile artillery, lobbing scalding shells over the line (the recast kept its price and health)
     ranged: { hp: 70, armor: 2, basic: 3, piercing: 6, range: 6, minRange: 2, cooldown: 2.0, projectile: 'boulder', splash: 1, hitsAir: false, cost: C(320, 0, 70), damageKind: 'ley' },
     cavalry: { hp: 110, armor: 1, basic: 4, piercing: 6, range: 3, speed: 2.2, projectile: 'bolt', hitsAir: true, cost: C(340, 0, 90), requires: ['stables'], armourClass: 'mail', damageKind: 'pierce' },
