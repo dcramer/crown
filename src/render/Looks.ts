@@ -9,7 +9,8 @@ import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
-import { NEUTRAL, tableOf } from '../core/defs';
+import { NEUTRAL, ageSteps, tableOf } from '../core/defs';
+import { carriesRelic, relicsAt } from '../core/Relics';
 import { Vec3 } from '../core/vec';
 import { rand } from '../core/util';
 import { powered } from '../core/Well';
@@ -81,11 +82,11 @@ export class Looks {
     const g = this.g;
     let model: Model;
     if (e instanceof Unit) {
-      model = this.art.unit(e.key, tableOf(e.faction), e.team);
+      model = this.art.unit(e.key, tableOf(e.faction), e.team, unitLook(e));
     } else model = this.art.building((e as Building).key, tableOf(e.faction), e.team, this.linksOf(e as Building));
     const t = e.team;
     const ring = this.art.ring(t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy');
-    const l: Look = { e, model, ring, key: '', links: 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
+    const l: Look = { e, model, ring, key: '', links: e instanceof Unit ? unitLook(e) : 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
     this.scene.add(ring);
     if (e instanceof Unit) {
       // selection box hugging the sprite
@@ -123,6 +124,17 @@ export class Looks {
       return;
     }
     if (u.hidden) return;
+    // an Empire unit redrawn in its new kit: an Age reached, a relic lifted or laid down, a Trebuchet packing
+    const look = unitLook(u);
+    if (look !== l.links) {
+      const vis = m.root.visible;
+      this.scene.remove(m.root);
+      l.model = this.art.unit(u.key, tableOf(u.faction), u.team, (l.links = look));
+      place(l.model.root, u.pos);
+      l.model.root.visible = vis;
+      this.show(l);
+      return;
+    }
     l.ring.position.set(u.pos.x, u.pos.y - 0.15, u.pos.z + 0.01);
     m.animate(dt, u.anim);
     // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
@@ -135,8 +147,15 @@ export class Looks {
     if (u.bloodrageUntil > g.time && Math.random() < dt * 8) this.fx.rageMote(u.aimPoint(at));
   }
 
+  /**
+   * A building's look beyond its key: a wall's or a House's links, and for the Empire its side's Age in the
+   * high bits (hero/empire.ts), with a Monastery's housed relics in the low ones.
+   */
   private linksOf(b: Building) {
-    return b.key === 'wall' || b.key === 'farm' ? b.links : 0;
+    const low = b.key === 'wall' || b.key === 'farm' ? b.links : 0;
+    if (b.faction !== 'crown') return low;
+    const r = this.g.players[b.team]?.researched;
+    return ((r ? ageSteps(r) : 0) << 4) | (b.key === 'arcane' ? Math.min(3, relicsAt(this.g, b)) : low);
   }
 
   /** A building's fresh model: placed, its mark fitted round it, its fire points found on the sprite. */
@@ -161,10 +180,13 @@ export class Looks {
   private building(l: Look, b: Building, dt: number) {
     const g = this.g;
     let m = l.model as BuildingModel;
-    if (b.key !== l.key || this.linksOf(b) !== l.links) {
+    const links = this.linksOf(b);
+    if (b.key !== l.key || links !== l.links) {
+      // an Empire building redrawn for a new Age goes up in a flash of gold (ART-BIBLE §5)
+      if (links >> 4 !== l.links >> 4 && b.key === l.key && b.key !== 'wall' && b.built && !b.dead && g.isVisible(b)) this.fx.magicBurst(at.set(b.cx, b.baseY + b.size * 1.5, b.cz + b.size), [1, 0.82, 0.4], 10 + b.size * 6);
       const vis = m.root.visible;
       this.scene.remove(m.root);
-      l.model = m = this.art.building(b.key, tableOf(b.faction), b.team, this.linksOf(b));
+      l.model = m = this.art.building(b.key, tableOf(b.faction), b.team, links);
       m.root.visible = vis;
       this.dress(l, b, m);
     }
@@ -214,4 +236,28 @@ export class Looks {
     if (b.key === 'farm' && b.faction === 'wild') return this.g.elms.wellLook(b);
     return 'built';
   }
+}
+
+/** An Empire unit's look (pixel/empireUnits.ts `EMPIRE_LOOKS`), from the plain state of its side and itself. */
+export function unitLook(u: Unit): number {
+  if (u.faction !== 'crown') return 0;
+  const g = u.game;
+  const r = g.players[u.team]?.researched;
+  if (!r) return 0;
+  switch (u.key) {
+    case 'melee':
+      return ageSteps(r);
+    case 'ranged':
+      return r.has('ranger') ? 4 : Math.max(1, ageSteps(r));
+    case 'cavalry':
+      return r.has('paladin') ? 4 : Math.max(1, ageSteps(r));
+    case 'caster':
+      return carriesRelic(g, u) ? 1 : 0;
+    case 'siege': {
+      // packed while it rolls, the frame raised as it stands, the weight hung once it may throw (Unit `unlimber`)
+      const still = g.time - u.stillAt;
+      return still >= (u.def.unlimber ?? 0) ? 2 : still >= 0.5 ? 1 : 0;
+    }
+  }
+  return 0;
 }

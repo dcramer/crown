@@ -76,7 +76,9 @@ export function empireSheet(row: (label: string) => HTMLDivElement, q: URLSearch
   const theme = (q.get('theme') as Theme | null) ?? null;
   const team = Number(q.get('team') ?? 0);
   if (q.get('ages') === 'units') {
+    const only = q.get('u')?.split(',');
     for (const [k, looks] of Object.entries(EMPIRE_LOOKS) as [UnitKey, { look: number; name: string }[]][]) {
+      if (only && !only.includes(k)) continue;
       for (const { look, name } of looks) {
         const e = unitFrames('crown', k, team, look);
         const dirs = [0, 1, 2, 3, 4];

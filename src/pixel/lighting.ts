@@ -17,6 +17,7 @@ import { WILD_HERO } from './hero/wild';
 import { RIME_HERO } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
 import { farmSprite } from './hero/farms';
+import { empireArt } from './hero/empire';
 import { HEARTH_DARK } from './hero/horn';
 import { AETHER, FLAME } from './hero/gags';
 import { bayer } from './palette';
@@ -76,6 +77,8 @@ function classify(v: number, f: Faction, k: BuildingKey): number {
 /** The building's art before weathering, where its lamplight is still lamplight. */
 function rawArt(f: Faction, k: BuildingKey, links: number): Pix | null {
   if (k === 'wall') return null;
+  // the Empire's art in the side's Age (the Age in the high bits of links, as paintMW reads it)
+  if (f === 'crown') return empireArt(k, 'built', links >> 4, links & 15) ?? heroFor(f, k)?.draw() ?? null;
   const wild = f === 'wild' ? WILD_HERO[k] : f === 'rime' ? RIME_HERO[k] : f === 'coin' ? COIN_HERO[k] : undefined;
   if (wild) return wild.draw();
   if (k === 'farm') return farmSprite(f, links);
