@@ -57,9 +57,9 @@ export type UnitKey =
   | 'camp'
   /** Rimebound: an Unfired wearing a dead troll; rime forms where it walks. */
   | 'wearer'
-  /** The Rimebound hero, Hild Who Gave the Sun. */
+  /** The Rimeswarm's queen, Hild, Queen of Shards. */
   | 'hild'
-  /** The Rimebound's ultimate: the Mouth's Hand, called down over a Rime Spire (Rime.ts). */
+  /** The Rimeswarm's ultimate: the Overmaw's Hand, called down over a Shrunken Colony (Rime.ts). */
   | 'hand'
   /** The Lionguard champion, Dame Isolde Varrow, the Lion Knight (Lionguard.ts). */
   | 'lionknight'
