@@ -126,7 +126,15 @@ export class Looks {
     place(m.root, u.pos);
     m.root.visible = !u.hidden && (u.team === g.viewTeam || g.isVisible(u));
     if (u.dead) {
+      // a body in the Galvanic Colossus's claws hangs where they hold it (fx/clawLift.ts), drawn among the living
+      // until it lands (the fallen draw under every living unit: it was lost behind the Colossus) with no base
+      const held = this.fx.lifts.active && this.fx.lifts.place(g, u, at.copy(u.pos));
+      if (held) place(m.root, at);
       m.animate(dt, u.anim);
+      if (held && m.sprite) {
+        m.sprite.dead = 0;
+        m.sprite.base = false;
+      }
       return;
     }
     if (u.hidden) return;

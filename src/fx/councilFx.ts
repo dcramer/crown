@@ -14,8 +14,8 @@ import { TILE } from '../world/GameMap';
 import type { Effects } from './Effects';
 
 /** Ley-white, as Effects' glow motes take a colour (above 1 is hotter). */
-const LEY_WHITE: [number, number, number] = [4.2, 6, 5.4];
-const LEY: [number, number, number] = [1.4, 4.4, 3.2];
+export const LEY_WHITE: [number, number, number] = [4.2, 6, 5.4];
+export const LEY: [number, number, number] = [1.4, 4.4, 3.2];
 
 export class CouncilFx {
   /** Each side's Ashlar (the one who fell keeps her last place), and its grid's blackout last frame. */

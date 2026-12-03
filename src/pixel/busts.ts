@@ -16,6 +16,17 @@ import { teamed, toTeamHue } from './mw';
 import { DOLLS, SIEGE, mwUnitFrames } from './mwUnits';
 import { GNASH_FOOT, hasGnashArt } from './gnash/units';
 import { empireDoll, empireEngineBust } from './empireUnits';
+import { gnashBust } from './gnash/busts';
+import { rimeBust } from './rimeBusts';
+import { councilBust } from './councilBusts';
+import { companyBust } from './companyBusts';
+
+/**
+ * The peoples drawn whole rather than as paper dolls paint their own busts, natively at 32×32 (two to three
+ * times their map sprite) in their kit's colours, with the team placeholder ramp (TEAM_KEY) on the drape:
+ * rest and a breath. A key a painter doesn't take (null) falls through to the cuts below.
+ */
+const PAINTED: Partial<Record<Faction, (key: UnitKey) => Pix[] | null>> = { horn: gnashBust, rime: rimeBust, well: councilBust, coin: companyBust };
 
 const S = 32;
 const cache = new Map<string, Pix[] | null>();
@@ -59,7 +70,9 @@ export function unitBust(f: Faction, key: UnitKey, team: number, look = 0): Pix[
   let out: Pix[] | null = null;
   const side = team >= 2 && team < NEUTRAL;
   const engine = key === 'siege' && f !== 'crown' ? SIEGE[f] : undefined;
-  if (f === 'horn' && hasGnashArt(key)) {
+  const painted = PAINTED[f]?.(key);
+  if (painted) out = painted;
+  else if (f === 'horn' && hasGnashArt(key)) {
     // the Gnash's production art is drawn full size: a bust of the head-on frames (at rest, a step) for those on
     // foot; beasts and flyers show their map sprite
     const row = GNASH_FOOT.has(key) ? mwUnitFrames(f, key, team)?.frames[0] : null;

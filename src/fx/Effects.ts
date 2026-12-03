@@ -1,5 +1,4 @@
 import type { XYZ } from '../core/vec';
-import { AETHER } from '../core/Well';
 import * as THREE from 'three';
 import { explosionSprite, fireGlowSprite, flameSprite, objectFrame, puffSprite } from '../pixel/sprites';
 import { Pix } from '../pixel/Pix';
@@ -21,7 +20,8 @@ import { SwarmFx } from './SwarmFx';
 import { rimeRemains } from '../pixel/rimeRemains';
 import { Wards } from './Wards';
 import { Beams } from './Beams';
-import { CouncilFx } from './councilFx';
+import { CouncilFx, LEY, LEY_WHITE } from './councilFx';
+import { ClawLifts } from './clawLift';
 import { CrystalOverlay } from '../render/CrystalOverlay';
 import type { Game } from '../core/Game';
 import { CompanyFx } from './companyFx';
@@ -219,6 +219,14 @@ export class Effects {
   private wards: Wards;
   private beams: Beams;
   private council = new CouncilFx(this);
+  /** The Galvanic Colossus's claws at work (clawLift.ts); Looks hangs the lifted bodies from it. */
+  readonly lifts = new ClawLifts({
+    crush: (at) => this.clawCrush(at),
+    land: (at) => {
+      this.dust(at, 1.3);
+      this.dust(at, 1);
+    },
+  });
   private crystal: CrystalOverlay | null = null;
   /** The Gnash's lightning, beams and power sputter (gnashFx.ts). */
   readonly gnash: GnashFx;
@@ -521,7 +529,7 @@ export class Effects {
     this.wards.update(g, dt);
     // the Gnash's Bitterium fields (Gnash.ts), built the first time a side has one
     if (g.gnash.active) (this.crystal ??= new CrystalOverlay(this.scene)).refresh(g.gnash.crystal, g.gnash.version, g.time);
-    this.beams.update(g);
+    this.beams.update(g, this.lifts);
     this.council.view(g, dt);
     this.gnash.view(g);
   }
@@ -839,12 +847,28 @@ export class Effects {
     this.magicBurst(pos, MOONLIT, n);
   }
 
+  /** The Galvanic Colossus's claws take a foe (Well.ts `colossusTick`): its body is hauled up, crushed and dropped (clawLift.ts). */
+  clawLift(foe: number, claw: number, at: XYZ) {
+    this.lifts.add(foe, claw, at);
+  }
+
   /**
-   * The Galvanic Colossus's claws take a foe (Well.ts `colossusTick`): the foe's id, the Colossus's, and where the foe
-   * stood. For now a burst of aether where it is lifted; the lift itself is the view's to draw.
+   * The claws close: a ley-white core blown out of the body, a ring of crackle round it in the picture's plane (a
+   * ring on the ground was lost under the Colossus), sparks and chips thrown off, a green flash on the ground, a jolt.
    */
-  clawLift(_foe: number, _claw: number, at: XYZ) {
-    this.magicBurst({ x: at.x, y: at.y + 1.5, z: at.z }, AETHER, 6);
+  private clawCrush(at: XYZ) {
+    for (let i = 0; i < 6; i++) this.glow.spawn({ x: at.x + rand(-0.15, 0.15), y: at.y + rand(-0.12, 0.12), z: at.z, life: rand(0.22, 0.32), size: rand(1.1, 1.5), sizeEnd: 0.3, r: 7, g: 9, b: 8 });
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2,
+        v = rand(7, 9.5);
+      this.glow.spawn({ x: at.x, y: at.y, z: at.z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rand(0.3, 0.42), size: rand(0.32, 0.45), sizeEnd: 0.08, r: LEY[0] * 1.4, g: LEY[1] * 1.4, b: LEY[2] * 1.4, drag: 2.5 });
+    }
+    this.magicBurst(at, LEY_WHITE, 20);
+    this.sparks(at, 8);
+    this.chips(at);
+    this.flash(at, 0x7cf0c0, 16, 0.35);
+    this.light(at.x, at.z, 4, 1, 0.4);
+    this.onShake(at, 0.12);
   }
 
   /** A Whisp bursting: a white core blown out through a ring of lavender, a pale shock on the ground. */
@@ -1004,6 +1028,7 @@ export class Effects {
 
   update(dt: number) {
     this.gnash.update(dt);
+    this.lifts.update(dt);
     this.company.update(dt);
     this.lightBudget = Math.min(8, this.lightBudget + dt * 8);
     if (dt > 0) this.updateWrecks(dt);
