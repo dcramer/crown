@@ -19,7 +19,7 @@ import { count, defineUsage } from './usage';
 export const RELIC = { gold: 0.75, reach: 2 };
 
 const USE = {
-  housed: defineUsage({ id: 'relics.housed', about: 'relics a Monk laid in a Monastery', people: 'crown', min: 0.5, after: 20 }),
+  housed: defineUsage({ id: 'relics.housed', about: 'relics a Monk laid in a Monastery', people: 'crown', min: 0.5, after: 25 }),
 };
 
 interface State {

@@ -30,6 +30,8 @@ Stand-ins (stage 1):
 - **Monk** (`caster`): the Magus. Wants the brown robe and staff (the Chapel Friar's figure is close).
 - **Trebuchet** (`siege`): the Mangonel. Wants a packed and an unpacked frame.
 - **Wonder** (`wonder`): the Imperious Town Sentry's sprite (`mwBuildings.ts`). Wants a cathedral climbing out of its scaffold, and a look while the countdown runs.
+- **Castle** (`fortress`): the Imperious Town Sentry's sprite, as the Wonder. Wants a squat stone keep with a curtain wall and arrow slits.
+- **Longbowman** (`longbow`): the Archer's frames. Wants a longer bow and a hood.
 - **Relic** on a Monk's back, and laid in the Monastery (today only the panel says so).
 - **Effects:** Villeins running into the Town Sentry; its arrows; the Age-up fanfare.
 - BASELINE has `crown:farm` failing both reviewers.

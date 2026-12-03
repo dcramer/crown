@@ -689,6 +689,8 @@ const outlined = (m0: MWFrames, team: number, lit = true): MWFrames => {
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number): MWFrames | null {
   // the sheep loses a back row, not a leg row
   if (k === 'critter') return sheepFrames();
+  // (placeholder until the art pass, docs/factions/ART-TODO.md: the Empire's Longbowman wears the Archer's frames)
+  if (k === 'longbow') return mwUnitFrames(f, 'ranged', team);
   if (k === 'wagon') return outlined(wagonFrames(team), team);
   // the Gnash's haulers (gnashUnits.ts): the Hogvester's crystal sledge, and the Yurt folded on a yak cart
   if (k === 'hogvester') return outlined(hogvesterFrames(team), team);
