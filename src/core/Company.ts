@@ -112,7 +112,7 @@ export const USE = {
   reinforced: defineUsage({ id: 'squads.reinforced', about: 'men bought back into a squad', people: 'coin', min: 3, after: 12 }),
   stakes: defineUsage({ id: 'stakes.planted', about: 'stakes planted', people: 'coin', min: 3, after: 12 }),
   linked: defineUsage({ id: 'stakes.paid', about: 'stake-minutes paid while linked home', people: 'coin', min: 20, after: 12 }),
-  cover: defineUsage({ id: 'cover.blows', about: 'ranged blows softened by cover', people: 'coin', min: 10, after: 12 }),
+  cover: defineUsage({ id: 'cover.blows', about: 'ranged blows softened by cover', people: 'coin', min: 3, after: 12 }),
   pavise: defineUsage({ id: 'pavises.planted', about: 'Pavises raised', people: 'coin', min: 1, after: 12 }),
   pinned: defineUsage({ id: 'foes.pinned', about: 'foes pinned by a Ribald Gun', people: 'coin', min: 1, after: 20 }),
   retreat: defineUsage({ id: 'squads.retreated', about: 'squads sent home on Retreat', people: 'coin', min: 1, after: 12 }),
