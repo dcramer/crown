@@ -1,0 +1,3719 @@
+{
+ "worker-m0": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.65,
+     0.77,
+     0.78,
+     0.77
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.74,
+     0.7,
+     0.74
+    ],
+    "effects_px": 34
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.69,
+     0.65,
+     0.54,
+     0.68
+    ],
+    "effects_px": 0
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.84,
+     0.72,
+     0.77
+    ],
+    "effects_px": 0
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.69,
+     0.75,
+     0.64,
+     0.73
+    ],
+    "effects_px": 40
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.59,
+     0.7,
+     0.62,
+     0.64
+    ],
+    "effects_px": 1
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.75,
+     0.76,
+     0.81
+    ],
+    "effects_px": 0
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.76,
+     0.65,
+     0.67
+    ],
+    "effects_px": 188
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.56,
+     0.65,
+     0.52,
+     0.63
+    ],
+    "effects_px": 0
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.85,
+     0.87,
+     0.79,
+     0.85
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.87,
+     0.8,
+     0.74,
+     0.79
+    ],
+    "effects_px": 186
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.84,
+     0.76,
+     0.76
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.8,
+     0.8,
+     0.84
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.85,
+     0.66,
+     0.8
+    ],
+    "effects_px": 141
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.76,
+     0.59,
+     0.62
+    ],
+    "effects_px": 0
+   }
+  }
+ },
+ "worker-m1": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.88,
+     0.74,
+     0.8
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.86,
+     0.85,
+     0.85,
+     0.86
+    ],
+    "effects_px": 169
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.77,
+     0.58,
+     0.65
+    ],
+    "effects_px": 0
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.74,
+     0.88,
+     0.79,
+     0.84
+    ],
+    "effects_px": 0
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.81,
+     0.82,
+     0.72,
+     0.72
+    ],
+    "effects_px": 223
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.82,
+     0.64,
+     0.71
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.57,
+     0.73,
+     0.66,
+     0.75
+    ],
+    "effects_px": 8
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.74,
+     0.76,
+     0.66,
+     0.65
+    ],
+    "effects_px": 223
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.57,
+     0.69,
+     0.59,
+     0.69
+    ],
+    "effects_px": 0
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.91,
+     0.91,
+     0.88
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.9,
+     0.9,
+     0.9,
+     0.91
+    ],
+    "effects_px": 186
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.78,
+     0.69,
+     0.69
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.79,
+     0.79,
+     0.83
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.93,
+     0.93,
+     0.9,
+     0.89
+    ],
+    "effects_px": 361
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.6,
+     0.63,
+     0.58,
+     0.72
+    ],
+    "effects_px": 0
+   }
+  }
+ },
+ "worker-m2": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.65,
+     0.71,
+     0.67,
+     0.73
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.74,
+     0.81,
+     0.77,
+     0.63
+    ],
+    "effects_px": 183
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.53,
+     0.72,
+     0.52,
+     0.68
+    ],
+    "effects_px": 0
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.83,
+     0.75,
+     0.8
+    ],
+    "effects_px": 0
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.78,
+     0.71,
+     0.79
+    ],
+    "effects_px": 223
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.6,
+     0.72,
+     0.55,
+     0.7
+    ],
+    "effects_px": 1
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.69,
+     0.8,
+     0.64,
+     0.66
+    ],
+    "effects_px": 0
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.71,
+     0.64,
+     0.63
+    ],
+    "effects_px": 40
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.59,
+     0.68,
+     0.59,
+     0.61
+    ],
+    "effects_px": 0
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.74,
+     0.62,
+     0.72
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.69,
+     0.78,
+     0.68,
+     0.74
+    ],
+    "effects_px": 109
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.64,
+     0.67,
+     0.58,
+     0.71
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.66,
+     0.74,
+     0.67,
+     0.73
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.68,
+     0.73,
+     0.66,
+     0.66
+    ],
+    "effects_px": 51
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.55,
+     0.62,
+     0.47,
+     0.6
+    ],
+    "effects_px": 0
+   }
+  }
+ },
+ "melee-m0": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.85,
+     0.79,
+     0.75
+    ],
+    "effects_px": 156
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.81,
+     0.82,
+     0.78,
+     0.76
+    ],
+    "effects_px": 126
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.64,
+     0.81,
+     0.66,
+     0.7
+    ],
+    "effects_px": 11
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.97,
+     0.95,
+     0.95,
+     0.94
+    ],
+    "effects_px": 195
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.8,
+     0.82,
+     0.9
+    ],
+    "effects_px": 19
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.65,
+     0.76,
+     0.57,
+     0.7
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.62,
+     0.75,
+     0.75,
+     0.83
+    ],
+    "effects_px": 64
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.78,
+     0.72,
+     0.71
+    ],
+    "effects_px": 4
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.65,
+     0.72,
+     0.63,
+     0.7
+    ],
+    "effects_px": 24
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.87,
+     0.82,
+     0.88
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.97,
+     0.97,
+     0.96,
+     0.96
+    ],
+    "effects_px": 116
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.75,
+     0.66,
+     0.77
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.79,
+     0.86,
+     0.86,
+     0.8
+    ],
+    "effects_px": 159
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.89,
+     0.92,
+     0.87,
+     0.93
+    ],
+    "effects_px": 28
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.79,
+     0.79,
+     0.67,
+     0.87
+    ],
+    "effects_px": 0
+   }
+  }
+ },
+ "melee-m1": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.8,
+     0.77,
+     0.7
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.77,
+     0.84,
+     0.85,
+     0.84
+    ],
+    "effects_px": 73
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.62,
+     0.68,
+     0.61,
+     0.66
+    ],
+    "effects_px": 0
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.81,
+     0.83,
+     0.69,
+     0.77
+    ],
+    "effects_px": 334
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.87,
+     0.7,
+     0.89
+    ],
+    "effects_px": 52
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.76,
+     0.7,
+     0.66
+    ],
+    "effects_px": 30
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.8,
+     0.76,
+     0.83
+    ],
+    "effects_px": 120
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.77,
+     0.73,
+     0.76
+    ],
+    "effects_px": 119
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.77,
+     0.56,
+     0.66
+    ],
+    "effects_px": 20
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.86,
+     0.85,
+     0.68,
+     0.76
+    ],
+    "effects_px": 126
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.6,
+     0.79,
+     0.7,
+     0.76
+    ],
+    "effects_px": 112
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.56,
+     0.61,
+     0.5,
+     0.61
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.84,
+     0.79,
+     0.8
+    ],
+    "effects_px": 40
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.73,
+     0.77,
+     0.77
+    ],
+    "effects_px": 78
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.82,
+     0.75,
+     0.57,
+     0.68
+    ],
+    "effects_px": 56
+   }
+  }
+ },
+ "melee-m2": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.75,
+     0.75,
+     0.65,
+     0.77
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.82,
+     0.83,
+     0.78,
+     0.85
+    ],
+    "effects_px": 195
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.51,
+     0.62,
+     0.59,
+     0.62
+    ],
+    "effects_px": 4
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.66,
+     0.88,
+     0.89,
+     0.89
+    ],
+    "effects_px": 201
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.84,
+     0.87,
+     0.83,
+     0.83
+    ],
+    "effects_px": 159
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.64,
+     0.77,
+     0.72,
+     0.73
+    ],
+    "effects_px": 63
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.84,
+     0.65,
+     0.6
+    ],
+    "effects_px": 105
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.57,
+     0.7,
+     0.64,
+     0.71
+    ],
+    "effects_px": 0
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.6,
+     0.72,
+     0.67,
+     0.7
+    ],
+    "effects_px": 0
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.95,
+     0.95,
+     0.91,
+     0.91
+    ],
+    "effects_px": 149
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.86,
+     0.85,
+     0.85
+    ],
+    "effects_px": 58
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.74,
+     0.58,
+     0.58
+    ],
+    "effects_px": 69
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.85,
+     0.91,
+     0.94,
+     0.93
+    ],
+    "effects_px": 115
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.75,
+     0.79,
+     0.83,
+     0.81
+    ],
+    "effects_px": 98
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.77,
+     0.64,
+     0.64
+    ],
+    "effects_px": 82
+   }
+  }
+ },
+ "melee-m3": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.83,
+     0.81,
+     0.85
+    ],
+    "effects_px": 63
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.83,
+     0.8,
+     0.82
+    ],
+    "effects_px": 55
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.62,
+     0.71,
+     0.56,
+     0.61
+    ],
+    "effects_px": 0
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.66,
+     0.75,
+     0.69,
+     0.7
+    ],
+    "effects_px": 16
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.81,
+     0.77,
+     0.78
+    ],
+    "effects_px": 0
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.6,
+     0.61,
+     0.61,
+     0.62
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.79,
+     0.73,
+     0.72
+    ],
+    "effects_px": 165
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.7,
+     0.7,
+     0.76
+    ],
+    "effects_px": 90
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.77,
+     0.51,
+     0.65
+    ],
+    "effects_px": 42
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.78,
+     0.76,
+     0.77
+    ],
+    "effects_px": 171
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.91,
+     0.9,
+     0.77,
+     0.82
+    ],
+    "effects_px": 97
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.79,
+     0.66,
+     0.73
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.68,
+     0.79,
+     0.68,
+     0.72
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.79,
+     0.9,
+     0.92
+    ],
+    "effects_px": 63
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.75,
+     0.65,
+     0.79
+    ],
+    "effects_px": 62
+   }
+  }
+ },
+ "melee-m4": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.63,
+     0.78,
+     0.72,
+     0.72
+    ],
+    "effects_px": 31
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.75,
+     0.76,
+     0.68
+    ],
+    "effects_px": 22
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.62,
+     0.7,
+     0.6,
+     0.63
+    ],
+    "effects_px": 0
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.85,
+     0.76,
+     0.77
+    ],
+    "effects_px": 175
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.88,
+     0.94,
+     0.94,
+     0.93
+    ],
+    "effects_px": 102
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.73,
+     0.64,
+     0.68
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.84,
+     0.76,
+     0.58,
+     0.7
+    ],
+    "effects_px": 173
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.88,
+     0.88,
+     0.83,
+     0.89
+    ],
+    "effects_px": 256
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.54,
+     0.62,
+     0.56,
+     0.59
+    ],
+    "effects_px": 1
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.8,
+     0.77,
+     0.74
+    ],
+    "effects_px": 251
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.87,
+     0.87,
+     0.86,
+     0.78
+    ],
+    "effects_px": 69
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.6,
+     0.74,
+     0.68,
+     0.7
+    ],
+    "effects_px": 60
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.75,
+     0.78,
+     0.84
+    ],
+    "effects_px": 44
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.76,
+     0.72,
+     0.79
+    ],
+    "effects_px": 141
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.66,
+     0.77,
+     0.55,
+     0.63
+    ],
+    "effects_px": 2
+   }
+  }
+ },
+ "ranged-m0": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.83,
+     0.81,
+     0.81
+    ],
+    "effects_px": 31
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.77,
+     0.67,
+     0.77
+    ],
+    "effects_px": 14
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.84,
+     0.68,
+     0.76
+    ],
+    "effects_px": 1
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.71,
+     0.69,
+     0.74
+    ],
+    "effects_px": 0
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.85,
+     0.88,
+     0.82,
+     0.85
+    ],
+    "effects_px": 36
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.74,
+     0.57,
+     0.68
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.74,
+     0.68,
+     0.72
+    ],
+    "effects_px": 0
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.92,
+     0.88,
+     0.83,
+     0.85
+    ],
+    "effects_px": 203
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.58,
+     0.72,
+     0.63,
+     0.65
+    ],
+    "effects_px": 0
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.87,
+     0.87,
+     0.81,
+     0.89
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.83,
+     0.81,
+     0.76
+    ],
+    "effects_px": 20
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.88,
+     0.65,
+     0.77
+    ],
+    "effects_px": 24
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.72,
+     0.71,
+     0.74
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.86,
+     0.88,
+     0.88,
+     0.86
+    ],
+    "effects_px": 195
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.84,
+     0.87,
+     0.71,
+     0.75
+    ],
+    "effects_px": 73
+   }
+  }
+ },
+ "ranged-m1": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.83,
+     0.77,
+     0.8
+    ],
+    "effects_px": 2
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.71,
+     0.72,
+     0.8
+    ],
+    "effects_px": 81
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.67,
+     0.51,
+     0.68
+    ],
+    "effects_px": 9
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.91,
+     0.87,
+     0.89
+    ],
+    "effects_px": 248
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.86,
+     0.89,
+     0.85,
+     0.84
+    ],
+    "effects_px": 180
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.64,
+     0.69,
+     0.59,
+     0.7
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.68,
+     0.73,
+     0.7,
+     0.73
+    ],
+    "effects_px": 80
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.82,
+     0.73,
+     0.64,
+     0.7
+    ],
+    "effects_px": 171
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.69,
+     0.69,
+     0.51,
+     0.55
+    ],
+    "effects_px": 50
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.77,
+     0.74,
+     0.66,
+     0.68
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.63,
+     0.79,
+     0.65,
+     0.65
+    ],
+    "effects_px": 83
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.68,
+     0.69,
+     0.62,
+     0.69
+    ],
+    "effects_px": 1
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.75,
+     0.83,
+     0.84,
+     0.81
+    ],
+    "effects_px": 72
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.88,
+     0.89,
+     0.89,
+     0.9
+    ],
+    "effects_px": 152
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.71,
+     0.63,
+     0.71
+    ],
+    "effects_px": 0
+   }
+  }
+ },
+ "ranged-m2": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.88,
+     0.87,
+     0.85
+    ],
+    "effects_px": 212
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.84,
+     0.85,
+     0.78,
+     0.73
+    ],
+    "effects_px": 156
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.78,
+     0.58,
+     0.78
+    ],
+    "effects_px": 45
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.77,
+     0.7,
+     0.68,
+     0.71
+    ],
+    "effects_px": 76
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.68,
+     0.73,
+     0.72,
+     0.72
+    ],
+    "effects_px": 1
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.62,
+     0.72,
+     0.55,
+     0.58
+    ],
+    "effects_px": 46
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.81,
+     0.73,
+     0.78
+    ],
+    "effects_px": 45
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.87,
+     0.87,
+     0.8,
+     0.82
+    ],
+    "effects_px": 357
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.68,
+     0.6,
+     0.53
+    ],
+    "effects_px": 97
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.9,
+     0.9,
+     0.88,
+     0.87
+    ],
+    "effects_px": 266
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.84,
+     0.8,
+     0.79,
+     0.78
+    ],
+    "effects_px": 63
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.61,
+     0.62,
+     0.52,
+     0.58
+    ],
+    "effects_px": 1
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.9,
+     0.88,
+     0.86
+    ],
+    "effects_px": 132
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.83,
+     0.76,
+     0.83
+    ],
+    "effects_px": 96
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.74,
+     0.62,
+     0.63
+    ],
+    "effects_px": 0
+   }
+  }
+ },
+ "ribald-m0": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.77,
+     0.76,
+     0.79
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.79,
+     0.77,
+     0.81
+    ],
+    "effects_px": 83
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.6,
+     0.67,
+     0.56,
+     0.67
+    ],
+    "effects_px": 0
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.87,
+     0.94,
+     0.91,
+     0.87
+    ],
+    "effects_px": 322
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.79,
+     0.71,
+     0.72
+    ],
+    "effects_px": 137
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.65,
+     0.69,
+     0.63,
+     0.74
+    ],
+    "effects_px": 25
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.81,
+     0.86,
+     0.67,
+     0.69
+    ],
+    "effects_px": 303
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.77,
+     0.73,
+     0.7
+    ],
+    "effects_px": 13
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.68,
+     0.75,
+     0.55,
+     0.6
+    ],
+    "effects_px": 9
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.93,
+     0.76,
+     0.86
+    ],
+    "effects_px": 132
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.83,
+     0.79,
+     0.83
+    ],
+    "effects_px": 7
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.69,
+     0.77,
+     0.67,
+     0.66
+    ],
+    "effects_px": 8
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.66,
+     0.76,
+     0.8,
+     0.81
+    ],
+    "effects_px": 137
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.77,
+     0.85,
+     0.81,
+     0.85
+    ],
+    "effects_px": 106
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.59,
+     0.68,
+     0.63,
+     0.76
+    ],
+    "effects_px": 0
+   }
+  }
+ },
+ "ribald-m1": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.81,
+     0.82,
+     0.81,
+     0.77
+    ],
+    "effects_px": 41
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.79,
+     0.76,
+     0.78
+    ],
+    "effects_px": 48
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.58,
+     0.69,
+     0.54,
+     0.67
+    ],
+    "effects_px": 0
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.82,
+     0.83,
+     0.82,
+     0.81
+    ],
+    "effects_px": 141
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.75,
+     0.71,
+     0.68
+    ],
+    "effects_px": 114
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.57,
+     0.64,
+     0.52,
+     0.65
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.73,
+     0.72,
+     0.72
+    ],
+    "effects_px": 0
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.74,
+     0.86,
+     0.81,
+     0.81
+    ],
+    "effects_px": 164
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.58,
+     0.66,
+     0.55,
+     0.78
+    ],
+    "effects_px": 0
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.79,
+     0.84,
+     0.83,
+     0.81
+    ],
+    "effects_px": 145
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.89,
+     0.87,
+     0.87,
+     0.88
+    ],
+    "effects_px": 163
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.85,
+     0.71,
+     0.8
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.9,
+     0.81,
+     0.78,
+     0.83
+    ],
+    "effects_px": 151
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.84,
+     0.68,
+     0.77
+    ],
+    "effects_px": 101
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.87,
+     0.81,
+     0.66,
+     0.75
+    ],
+    "effects_px": 60
+   }
+  }
+ },
+ "siege-m0": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.63,
+     0.68,
+     0.68,
+     0.75
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.77,
+     0.86,
+     0.87
+    ],
+    "effects_px": 0
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.59,
+     0.69,
+     0.63,
+     0.67
+    ],
+    "effects_px": 0
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.77,
+     0.8,
+     0.8,
+     0.85
+    ],
+    "effects_px": 0
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.8,
+     0.78,
+     0.82
+    ],
+    "effects_px": 137
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.51,
+     0.66,
+     0.61,
+     0.63
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.54,
+     0.74,
+     0.68,
+     0.74
+    ],
+    "effects_px": 0
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.73,
+     0.72,
+     0.7
+    ],
+    "effects_px": 55
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.66,
+     0.63,
+     0.56,
+     0.73
+    ],
+    "effects_px": 0
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.85,
+     0.72,
+     0.79
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.77,
+     0.76,
+     0.84,
+     0.86
+    ],
+    "effects_px": 32
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.73,
+     0.69,
+     0.7
+    ],
+    "effects_px": 11
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.8,
+     0.69,
+     0.71
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.86,
+     0.84,
+     0.85,
+     0.87
+    ],
+    "effects_px": 47
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.59,
+     0.64,
+     0.55,
+     0.58
+    ],
+    "effects_px": 0
+   }
+  }
+ },
+ "siege-m1": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.64,
+     0.7,
+     0.64,
+     0.72
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.79,
+     0.81,
+     0.82,
+     0.83
+    ],
+    "effects_px": 39
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.58,
+     0.64,
+     0.49,
+     0.68
+    ],
+    "effects_px": 0
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.75,
+     0.65,
+     0.67
+    ],
+    "effects_px": 8
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.8,
+     0.73,
+     0.74
+    ],
+    "effects_px": 8
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.62,
+     0.65,
+     0.61,
+     0.65
+    ],
+    "effects_px": 3
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.71,
+     0.75,
+     0.77
+    ],
+    "effects_px": 0
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.63,
+     0.69,
+     0.66,
+     0.7
+    ],
+    "effects_px": 0
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.6,
+     0.67,
+     0.59,
+     0.67
+    ],
+    "effects_px": 0
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.79,
+     0.81,
+     0.75,
+     0.83
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.85,
+     0.89,
+     0.84,
+     0.85
+    ],
+    "effects_px": 16
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.84,
+     0.63,
+     0.86
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.82,
+     0.9,
+     0.89,
+     0.88
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.78,
+     0.76,
+     0.75
+    ],
+    "effects_px": 64
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.8,
+     0.68,
+     0.79
+    ],
+    "effects_px": 0
+   }
+  }
+ },
+ "sapper-m0": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.88,
+     0.87,
+     0.83,
+     0.81
+    ],
+    "effects_px": 270
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.79,
+     0.77,
+     0.81,
+     0.8
+    ],
+    "effects_px": 69
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.77,
+     0.79,
+     0.7,
+     0.72
+    ],
+    "effects_px": 59
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.69,
+     0.78,
+     0.69,
+     0.74
+    ],
+    "effects_px": 90
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.85,
+     0.82,
+     0.83,
+     0.82
+    ],
+    "effects_px": 125
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.62,
+     0.73,
+     0.65,
+     0.69
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.85,
+     0.8,
+     0.67
+    ],
+    "effects_px": 149
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.82,
+     0.8,
+     0.82
+    ],
+    "effects_px": 126
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.81,
+     0.64,
+     0.66
+    ],
+    "effects_px": 102
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.87,
+     0.88,
+     0.81,
+     0.72
+    ],
+    "effects_px": 376
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.77,
+     0.88,
+     0.89,
+     0.89
+    ],
+    "effects_px": 83
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.73,
+     0.64,
+     0.69
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.84,
+     0.89,
+     0.67,
+     0.75
+    ],
+    "effects_px": 350
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.86,
+     0.87,
+     0.86
+    ],
+    "effects_px": 88
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.79,
+     0.69,
+     0.69
+    ],
+    "effects_px": 4
+   }
+  }
+ },
+ "sapper-m1": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.82,
+     0.77,
+     0.82
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.85,
+     0.87,
+     0.89
+    ],
+    "effects_px": 168
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.76,
+     0.76,
+     0.64,
+     0.62
+    ],
+    "effects_px": 2
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.87,
+     0.89,
+     0.89,
+     0.88
+    ],
+    "effects_px": 0
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.85,
+     0.86,
+     0.84,
+     0.81
+    ],
+    "effects_px": 142
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.77,
+     0.69,
+     0.66
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.74,
+     0.71,
+     0.74
+    ],
+    "effects_px": 0
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.77,
+     0.83,
+     0.84,
+     0.84
+    ],
+    "effects_px": 187
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.74,
+     0.55,
+     0.65
+    ],
+    "effects_px": 12
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.75,
+     0.81,
+     0.8,
+     0.81
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.82,
+     0.89,
+     0.83,
+     0.86
+    ],
+    "effects_px": 67
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.81,
+     0.75,
+     0.71,
+     0.8
+    ],
+    "effects_px": 1
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.77,
+     0.81,
+     0.81,
+     0.82
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.82,
+     0.75,
+     0.78
+    ],
+    "effects_px": 62
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.81,
+     0.64,
+     0.63
+    ],
+    "effects_px": 58
+   }
+  }
+ },
+ "caster-m0": {
+  "meta": {
+   "fw": 32,
+   "fh": 32,
+   "ax": 16,
+   "ay": 29,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.83,
+     0.79,
+     0.84
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.78,
+     0.85,
+     0.85,
+     0.85
+    ],
+    "effects_px": 34
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.78,
+     0.7,
+     0.69
+    ],
+    "effects_px": 0
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.66,
+     0.81,
+     0.79,
+     0.85
+    ],
+    "effects_px": 0
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.75,
+     0.9,
+     0.9,
+     0.86
+    ],
+    "effects_px": 185
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.65,
+     0.72,
+     0.65,
+     0.69
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.68,
+     0.69,
+     0.69,
+     0.76
+    ],
+    "effects_px": 0
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.91,
+     0.92,
+     0.9,
+     0.84
+    ],
+    "effects_px": 471
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.75,
+     0.6,
+     0.68
+    ],
+    "effects_px": 0
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.84,
+     0.89,
+     0.86,
+     0.86
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.81,
+     0.84,
+     0.82,
+     0.85
+    ],
+    "effects_px": 0
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.8,
+     0.71,
+     0.87
+    ],
+    "effects_px": 10
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.89,
+     0.94,
+     0.94,
+     0.94
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.86,
+     0.95,
+     0.88,
+     0.88
+    ],
+    "effects_px": 125
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.77,
+     0.85,
+     0.73,
+     0.82
+    ],
+    "effects_px": 0
+   }
+  }
+ },
+ "captain-m0": {
+  "meta": {
+   "fw": 51,
+   "fh": 51,
+   "ax": 25,
+   "ay": 47,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.84,
+     0.82,
+     0.81,
+     0.81
+    ],
+    "effects_px": 19
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.77,
+     0.87,
+     0.82
+    ],
+    "effects_px": 298
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.75,
+     0.66,
+     0.78
+    ],
+    "effects_px": 14
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.74,
+     0.76,
+     0.71,
+     0.77
+    ],
+    "effects_px": 4
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.74,
+     0.79,
+     0.78,
+     0.81
+    ],
+    "effects_px": 68
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.78,
+     0.71,
+     0.8
+    ],
+    "effects_px": 31
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.85,
+     0.87,
+     0.8,
+     0.81
+    ],
+    "effects_px": 75
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.89,
+     0.83,
+     0.83
+    ],
+    "effects_px": 89
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.72,
+     0.65,
+     0.73
+    ],
+    "effects_px": 1
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.68,
+     0.78,
+     0.75,
+     0.78
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.8,
+     0.77,
+     0.82
+    ],
+    "effects_px": 20
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.65,
+     0.68,
+     0.66,
+     0.71
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.79,
+     0.81,
+     0.74,
+     0.79
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.85,
+     0.86,
+     0.87
+    ],
+    "effects_px": 31
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.87,
+     0.88,
+     0.78,
+     0.75
+    ],
+    "effects_px": 91
+   }
+  }
+ },
+ "cavalry-m0": {
+  "meta": {
+   "fw": 40,
+   "fh": 40,
+   "ax": 20,
+   "ay": 37,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.71,
+     0.73,
+     0.75
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.85,
+     0.84,
+     0.83,
+     0.85
+    ],
+    "effects_px": 39
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.83,
+     0.79,
+     0.66,
+     0.67
+    ],
+    "effects_px": 131
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.69,
+     0.74,
+     0.7,
+     0.77
+    ],
+    "effects_px": 0
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.69,
+     0.73,
+     0.69,
+     0.77
+    ],
+    "effects_px": 104
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.65,
+     0.71,
+     0.61,
+     0.69
+    ],
+    "effects_px": 0
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.79,
+     0.85,
+     0.74,
+     0.75
+    ],
+    "effects_px": 0
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.86,
+     0.9,
+     0.9,
+     0.91
+    ],
+    "effects_px": 270
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.66,
+     0.68,
+     0.59,
+     0.58
+    ],
+    "effects_px": 0
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.65,
+     0.75,
+     0.65,
+     0.7
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.81,
+     0.84,
+     0.83,
+     0.8
+    ],
+    "effects_px": 126
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.56,
+     0.69,
+     0.6,
+     0.71
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.7,
+     0.72,
+     0.72
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.9,
+     0.77,
+     0.84,
+     0.88
+    ],
+    "effects_px": 26
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.82,
+     0.7,
+     0.68,
+     0.7
+    ],
+    "effects_px": 16
+   }
+  }
+ },
+ "cavalry-m1": {
+  "meta": {
+   "fw": 40,
+   "fh": 40,
+   "ax": 20,
+   "ay": 37,
+   "cols": 12,
+   "rows": 8
+  },
+  "clips": {
+   "walk south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.74,
+     0.76,
+     0.69,
+     0.81
+    ],
+    "effects_px": 0
+   },
+   "attack south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.84,
+     0.84,
+     0.9,
+     0.89
+    ],
+    "effects_px": 175
+   },
+   "die south": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.79,
+     0.63,
+     0.69
+    ],
+    "effects_px": 23
+   },
+   "walk south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.7,
+     0.78,
+     0.67,
+     0.75
+    ],
+    "effects_px": 0
+   },
+   "attack south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.71,
+     0.81,
+     0.76,
+     0.85
+    ],
+    "effects_px": 118
+   },
+   "die south-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.75,
+     0.58,
+     0.73
+    ],
+    "effects_px": 2
+   },
+   "walk east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.73,
+     0.8,
+     0.75,
+     0.77
+    ],
+    "effects_px": 0
+   },
+   "attack east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.85,
+     0.87,
+     0.85,
+     0.89
+    ],
+    "effects_px": 109
+   },
+   "die east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.64,
+     0.71,
+     0.55,
+     0.65
+    ],
+    "effects_px": 0
+   },
+   "walk north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.69,
+     0.79,
+     0.7,
+     0.73
+    ],
+    "effects_px": 0
+   },
+   "attack north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.8,
+     0.86,
+     0.78,
+     0.83
+    ],
+    "effects_px": 103
+   },
+   "die north-east": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.58,
+     0.62,
+     0.58,
+     0.61
+    ],
+    "effects_px": 0
+   },
+   "walk north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.72,
+     0.8,
+     0.73,
+     0.78
+    ],
+    "effects_px": 0
+   },
+   "attack north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.95,
+     0.95,
+     0.95,
+     0.96
+    ],
+    "effects_px": 151
+   },
+   "die north": {
+    "fit": 1.0,
+    "grid": [
+     1.0,
+     0.67,
+     0.73,
+     0.69,
+     0.7
+    ],
+    "effects_px": 0
+   }
+  }
+ }
+}

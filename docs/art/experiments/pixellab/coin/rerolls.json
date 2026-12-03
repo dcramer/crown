@@ -1,0 +1,363 @@
+{
+ "_why": "clips rejected on sight (coin/sheets/flags.png, roster sheets): morphs, washed-out frames, smoke, rings, swooshes",
+ "round1": [
+  [
+   "melee-m0",
+   "walk",
+   "south-east",
+   "white ghost outlines"
+  ],
+  [
+   "melee-m0",
+   "attack",
+   "north-east",
+   "washes out pale"
+  ],
+  [
+   "melee-m0",
+   "die",
+   "south",
+   "smoke puff"
+  ],
+  [
+   "melee-m1",
+   "attack",
+   "south",
+   "turns into a pale man"
+  ],
+  [
+   "melee-m1",
+   "walk",
+   "north-east",
+   "morph: a bigger, different man"
+  ],
+  [
+   "melee-m2",
+   "attack",
+   "south",
+   "smoke cloud"
+  ],
+  [
+   "melee-m2",
+   "walk",
+   "south-east",
+   "rings over his head"
+  ],
+  [
+   "melee-m2",
+   "attack",
+   "north-east",
+   "washes out pale"
+  ],
+  [
+   "melee-m3",
+   "attack",
+   "south",
+   "pale frame"
+  ],
+  [
+   "melee-m3",
+   "attack",
+   "south-east",
+   "pale swoosh"
+  ],
+  [
+   "melee-m3",
+   "walk",
+   "north-east",
+   "smoke over his head"
+  ],
+  [
+   "melee-m4",
+   "walk",
+   "east",
+   "dust ball"
+  ],
+  [
+   "melee-m4",
+   "walk",
+   "north-east",
+   "hat changes"
+  ],
+  [
+   "ranged-m0",
+   "attack",
+   "east",
+   "gold flash"
+  ],
+  [
+   "ranged-m1",
+   "attack",
+   "south",
+   "lifts a ring over his head"
+  ],
+  [
+   "ranged-m1",
+   "attack",
+   "south-east",
+   "rings, washes out"
+  ],
+  [
+   "ranged-m1",
+   "attack",
+   "north",
+   "white swoosh"
+  ],
+  [
+   "ranged-m1",
+   "walk",
+   "north",
+   "walks with the crossbow over his head"
+  ],
+  [
+   "worker-m2",
+   "attack",
+   "south",
+   "swoosh"
+  ],
+  [
+   "worker-m2",
+   "attack",
+   "south-east",
+   "boxes and frames"
+  ]
+ ],
+ "round2": [
+  [
+   "ranged-m2",
+   "walk",
+   "south",
+   "carries the crossbow straight up overhead"
+  ],
+  [
+   "ranged-m2",
+   "walk",
+   "south-east",
+   "morph: horns and a taller man"
+  ],
+  [
+   "ranged-m2",
+   "attack",
+   "east",
+   "hoists the crossbow overhead"
+  ],
+  [
+   "ranged-m2",
+   "walk",
+   "north-east",
+   "a ring over his head"
+  ],
+  [
+   "ranged-m2",
+   "attack",
+   "north",
+   "a shape over his head"
+  ],
+  [
+   "ribald-m0",
+   "walk",
+   "south",
+   "a second head floats above him"
+  ],
+  [
+   "ribald-m0",
+   "attack",
+   "south",
+   "washes out pale"
+  ],
+  [
+   "ribald-m0",
+   "attack",
+   "east",
+   "washes out pale"
+  ],
+  [
+   "ribald-m0",
+   "die",
+   "south",
+   "blue swooshes"
+  ],
+  [
+   "ribald-m1",
+   "attack",
+   "south-east",
+   "dust cloud"
+  ],
+  [
+   "ribald-m1",
+   "walk",
+   "north-east",
+   "hat changes"
+  ],
+  [
+   "ribald-m1",
+   "walk",
+   "north",
+   "shows his face: walks the wrong way"
+  ],
+  [
+   "sapper-m0",
+   "attack",
+   "north",
+   "big white swoosh"
+  ],
+  [
+   "sapper-m1",
+   "attack",
+   "south",
+   "morph: a horned helmet"
+  ]
+ ],
+ "round3": [
+  [
+   "melee-m1",
+   "walk",
+   "north-east",
+   "still: smoke arch, hat changes"
+  ],
+  [
+   "melee-m3",
+   "attack",
+   "south-east",
+   "still: rings"
+  ],
+  [
+   "ranged-m1",
+   "walk",
+   "north",
+   "still: shows his face, pale"
+  ],
+  [
+   "worker-m2",
+   "attack",
+   "south",
+   "still: smoke ring"
+  ],
+  [
+   "worker-m2",
+   "attack",
+   "south-east",
+   "still: white swoosh trails"
+  ],
+  [
+   "ranged-m2",
+   "walk",
+   "south",
+   "still: pale halo"
+  ],
+  [
+   "ranged-m2",
+   "walk",
+   "south-east",
+   "still: pale halo"
+  ],
+  [
+   "ranged-m2",
+   "attack",
+   "east",
+   "still: pale halo"
+  ],
+  [
+   "ranged-m2",
+   "walk",
+   "north-east",
+   "still: pale halo"
+  ],
+  [
+   "ranged-m2",
+   "attack",
+   "north",
+   "still: pale halo"
+  ],
+  [
+   "ribald-m1",
+   "attack",
+   "south-east",
+   "still: dust cloud"
+  ],
+  [
+   "sapper-m1",
+   "attack",
+   "south",
+   "still: white swoosh"
+  ],
+  [
+   "cavalry-m0",
+   "walk",
+   "south",
+   "horse's head turns into a pale shape over the rider"
+  ],
+  [
+   "cavalry-m0",
+   "attack",
+   "south",
+   "washes out gold and pale"
+  ],
+  [
+   "cavalry-m0",
+   "walk",
+   "north",
+   "rider stretches tall"
+  ],
+  [
+   "cavalry-m0",
+   "attack",
+   "north-east",
+   "white swoosh"
+  ],
+  [
+   "cavalry-m1",
+   "attack",
+   "south",
+   "pale yellow streaks"
+  ],
+  [
+   "cavalry-m1",
+   "die",
+   "north",
+   "horse rears straight up"
+  ],
+  [
+   "cavalry-m1",
+   "die",
+   "north-east",
+   "ring over him"
+  ],
+  [
+   "captain-m0",
+   "walk",
+   "south",
+   "horse's head turns into a pale horned shape over the rider"
+  ],
+  [
+   "captain-m0",
+   "attack",
+   "south",
+   "white outline"
+  ],
+  [
+   "captain-m0",
+   "walk",
+   "east",
+   "a banner floats over him"
+  ],
+  [
+   "captain-m0",
+   "walk",
+   "north",
+   "pale horned shape over the rider"
+  ],
+  [
+   "captain-m0",
+   "attack",
+   "north",
+   "white glow"
+  ],
+  [
+   "captain-m0",
+   "die",
+   "south-east",
+   "pale grey shape"
+  ]
+ ]
+}

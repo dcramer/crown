@@ -1,0 +1,170 @@
+{
+ "captain-m0": {
+  "fw": 51,
+  "fh": 51,
+  "ax": 25,
+  "ay": 47,
+  "cols": 12,
+  "rows": 8
+ },
+ "caster-m0": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "cavalry-m0": {
+  "fw": 40,
+  "fh": 40,
+  "ax": 20,
+  "ay": 37,
+  "cols": 12,
+  "rows": 8
+ },
+ "cavalry-m1": {
+  "fw": 40,
+  "fh": 40,
+  "ax": 20,
+  "ay": 37,
+  "cols": 12,
+  "rows": 8
+ },
+ "melee-m0": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "melee-m1": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "melee-m2": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "melee-m3": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "melee-m4": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "ranged-m0": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "ranged-m1": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "ranged-m2": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "ribald-m0": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "ribald-m1": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "sapper-m0": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "sapper-m1": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "siege-m0": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "siege-m1": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "worker-m0": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "worker-m1": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ },
+ "worker-m2": {
+  "fw": 32,
+  "fh": 32,
+  "ax": 16,
+  "ay": 29,
+  "cols": 12,
+  "rows": 8
+ }
+}

@@ -1,0 +1,1766 @@
+{
+ "worker-m0-t0": {
+  "key": "worker",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "worker-m0-t1": {
+  "key": "worker",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "worker-m0-t3": {
+  "key": "worker",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "worker-m1-t0": {
+  "key": "worker",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "worker-m1-t1": {
+  "key": "worker",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "worker-m1-t3": {
+  "key": "worker",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "worker-m2-t0": {
+  "key": "worker",
+  "variant": "m2",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "worker-m2-t1": {
+  "key": "worker",
+  "variant": "m2",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "worker-m2-t3": {
+  "key": "worker",
+  "variant": "m2",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m0-t0": {
+  "key": "melee",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m0-t1": {
+  "key": "melee",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m0-t3": {
+  "key": "melee",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m1-t0": {
+  "key": "melee",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m1-t1": {
+  "key": "melee",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m1-t3": {
+  "key": "melee",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m2-t0": {
+  "key": "melee",
+  "variant": "m2",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m2-t1": {
+  "key": "melee",
+  "variant": "m2",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m2-t3": {
+  "key": "melee",
+  "variant": "m2",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m3-t0": {
+  "key": "melee",
+  "variant": "m3",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m3-t1": {
+  "key": "melee",
+  "variant": "m3",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m3-t3": {
+  "key": "melee",
+  "variant": "m3",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m4-t0": {
+  "key": "melee",
+  "variant": "m4",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m4-t1": {
+  "key": "melee",
+  "variant": "m4",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "melee-m4-t3": {
+  "key": "melee",
+  "variant": "m4",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ranged-m0-t0": {
+  "key": "ranged",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ranged-m0-t1": {
+  "key": "ranged",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ranged-m0-t3": {
+  "key": "ranged",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ranged-m1-t0": {
+  "key": "ranged",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ranged-m1-t1": {
+  "key": "ranged",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ranged-m1-t3": {
+  "key": "ranged",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ranged-m2-t0": {
+  "key": "ranged",
+  "variant": "m2",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ranged-m2-t1": {
+  "key": "ranged",
+  "variant": "m2",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ranged-m2-t3": {
+  "key": "ranged",
+  "variant": "m2",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ribald-m0-t0": {
+  "key": "ribald",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ribald-m0-t1": {
+  "key": "ribald",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ribald-m0-t3": {
+  "key": "ribald",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ribald-m1-t0": {
+  "key": "ribald",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ribald-m1-t1": {
+  "key": "ribald",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "ribald-m1-t3": {
+  "key": "ribald",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "siege-m0-t0": {
+  "key": "siege",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "siege-m0-t1": {
+  "key": "siege",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "siege-m0-t3": {
+  "key": "siege",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "siege-m1-t0": {
+  "key": "siege",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "siege-m1-t1": {
+  "key": "siege",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "siege-m1-t3": {
+  "key": "siege",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "sapper-m0-t0": {
+  "key": "sapper",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "sapper-m0-t1": {
+  "key": "sapper",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "sapper-m0-t3": {
+  "key": "sapper",
+  "variant": "m0",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "sapper-m1-t0": {
+  "key": "sapper",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "sapper-m1-t1": {
+  "key": "sapper",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "sapper-m1-t3": {
+  "key": "sapper",
+  "variant": "m1",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "cavalry-m0-t0": {
+  "key": "cavalry",
+  "variant": "m0",
+  "fw": 34,
+  "fh": 34,
+  "cols": 12,
+  "rows": 8,
+  "ax": 17,
+  "ay": 31,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "cavalry-m0-t1": {
+  "key": "cavalry",
+  "variant": "m0",
+  "fw": 34,
+  "fh": 34,
+  "cols": 12,
+  "rows": 8,
+  "ax": 17,
+  "ay": 31,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "cavalry-m0-t3": {
+  "key": "cavalry",
+  "variant": "m0",
+  "fw": 34,
+  "fh": 34,
+  "cols": 12,
+  "rows": 8,
+  "ax": 17,
+  "ay": 31,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "cavalry-m1-t0": {
+  "key": "cavalry",
+  "variant": "m1",
+  "fw": 34,
+  "fh": 34,
+  "cols": 12,
+  "rows": 8,
+  "ax": 17,
+  "ay": 31,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "cavalry-m1-t1": {
+  "key": "cavalry",
+  "variant": "m1",
+  "fw": 34,
+  "fh": 34,
+  "cols": 12,
+  "rows": 8,
+  "ax": 17,
+  "ay": 31,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "cavalry-m1-t3": {
+  "key": "cavalry",
+  "variant": "m1",
+  "fw": 34,
+  "fh": 34,
+  "cols": 12,
+  "rows": 8,
+  "ax": 17,
+  "ay": 31,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "caster-m0-t0": {
+  "key": "caster",
+  "variant": "",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "caster-m0-t1": {
+  "key": "caster",
+  "variant": "",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "caster-m0-t3": {
+  "key": "caster",
+  "variant": "",
+  "fw": 26,
+  "fh": 26,
+  "cols": 12,
+  "rows": 8,
+  "ax": 13,
+  "ay": 23,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "captain-m0-t0": {
+  "key": "captain",
+  "variant": "",
+  "fw": 45,
+  "fh": 45,
+  "cols": 12,
+  "rows": 8,
+  "ax": 22,
+  "ay": 41,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "captain-m0-t1": {
+  "key": "captain",
+  "variant": "",
+  "fw": 45,
+  "fh": 45,
+  "cols": 12,
+  "rows": 8,
+  "ax": 22,
+  "ay": 41,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ },
+ "captain-m0-t3": {
+  "key": "captain",
+  "variant": "",
+  "fw": 45,
+  "fh": 45,
+  "cols": 12,
+  "rows": 8,
+  "ax": 22,
+  "ay": 41,
+  "sets": [
+   {
+    "action": "idle",
+    "n": 1
+   },
+   {
+    "action": "walk",
+    "n": 4
+   },
+   {
+    "action": "attack",
+    "n": 4
+   },
+   {
+    "action": "die",
+    "n": 3
+   }
+  ]
+ }
+}

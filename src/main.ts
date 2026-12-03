@@ -30,6 +30,7 @@ import { get as getReplay, type Stored } from './replay/store';
 import { mapById } from './world/maps';
 import { installTouch } from './ui/touch';
 import { dressGames } from './render/GameView';
+import { preloadPL } from './pixel/plSheets';
 
 const app = document.getElementById('app')!;
 installTouch();
@@ -276,6 +277,7 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
   veil.progress(0.05);
   await frames(2);
   if (my !== token) return () => session?.close();
+  await preloadPL();
   const game = new Game(app, replay ? { ...opts, replay: true } : opts);
   world = game;
   veil.progress(0.7);

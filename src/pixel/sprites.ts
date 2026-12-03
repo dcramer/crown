@@ -28,6 +28,7 @@ import { P } from './palette';
 import { buildingGlow, castShadow } from './lighting';
 import { UnitSprite } from './unitBatch';
 import { rimeWounds } from './rimeWounds';
+import { plOn, plSheet } from './plSheets';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -122,6 +123,9 @@ export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): S
   const e = unitFrames(f, k, team, variant);
   if (!s) {
     s = sheetFrom(e.frames, team, e.spec.ax, e.spec.ay);
+    // (?anim=pl: the Company animated by PixelLab from these same frames, plSheets.ts)
+    const pl = f === 'coin' && plOn ? plSheet(k, variant, team, team === 1 ? s.canvas : sheetFrom(unitFrames(f, k, 1, variant).frames, 1, 0, 0).canvas, s.canvas) : null;
+    if (pl) s = { ...pl, tex: makeTexture(pl.canvas) };
     unitSheets.set(key, s);
   }
   // (the Council's wrought, and its Golem and Colossus whoever holds them, are drawn with ley slots: unitBatch.ts)

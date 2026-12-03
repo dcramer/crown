@@ -1,0 +1,1124 @@
+{
+ "crown-worker": [
+  {
+   "file": "crown-worker-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-worker-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-worker-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-worker-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "crown-melee": [
+  {
+   "file": "crown-melee-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-melee-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-melee-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-melee-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "crown-ranged": [
+  {
+   "file": "crown-ranged-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-ranged-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-ranged-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-ranged-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "crown-cavalry": [
+  {
+   "file": "crown-cavalry-0.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "crown-cavalry-1.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "crown-cavalry-2.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "crown-cavalry-3.png",
+   "ax": 17,
+   "ay": 31
+  }
+ ],
+ "crown-siege": [
+  {
+   "file": "crown-siege-0.png",
+   "ax": 21,
+   "ay": 37
+  },
+  {
+   "file": "crown-siege-1.png",
+   "ax": 21,
+   "ay": 37
+  },
+  {
+   "file": "crown-siege-2.png",
+   "ax": 21,
+   "ay": 37
+  },
+  {
+   "file": "crown-siege-3.png",
+   "ax": 21,
+   "ay": 37
+  }
+ ],
+ "crown-sapper": [
+  {
+   "file": "crown-sapper-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-sapper-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-sapper-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-sapper-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "crown-caster": [
+  {
+   "file": "crown-caster-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-caster-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-caster-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "crown-caster-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "horn-worker": [
+  {
+   "file": "horn-worker-0.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-worker-1.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-worker-2.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-worker-3.png",
+   "ax": 16,
+   "ay": 23
+  }
+ ],
+ "horn-melee": [
+  {
+   "file": "horn-melee-0.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-melee-1.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-melee-2.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-melee-3.png",
+   "ax": 16,
+   "ay": 23
+  }
+ ],
+ "horn-ranged": [
+  {
+   "file": "horn-ranged-0.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-ranged-1.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-ranged-2.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-ranged-3.png",
+   "ax": 16,
+   "ay": 23
+  }
+ ],
+ "horn-cavalry": [
+  {
+   "file": "horn-cavalry-0.png",
+   "ax": 23,
+   "ay": 31
+  },
+  {
+   "file": "horn-cavalry-1.png",
+   "ax": 23,
+   "ay": 31
+  },
+  {
+   "file": "horn-cavalry-2.png",
+   "ax": 23,
+   "ay": 31
+  },
+  {
+   "file": "horn-cavalry-3.png",
+   "ax": 23,
+   "ay": 31
+  }
+ ],
+ "horn-siege": [
+  {
+   "file": "horn-siege-0.png",
+   "ax": 25,
+   "ay": 34
+  },
+  {
+   "file": "horn-siege-1.png",
+   "ax": 25,
+   "ay": 34
+  },
+  {
+   "file": "horn-siege-2.png",
+   "ax": 25,
+   "ay": 34
+  },
+  {
+   "file": "horn-siege-3.png",
+   "ax": 25,
+   "ay": 34
+  }
+ ],
+ "horn-sapper": [
+  {
+   "file": "horn-sapper-0.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-sapper-1.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-sapper-2.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-sapper-3.png",
+   "ax": 16,
+   "ay": 23
+  }
+ ],
+ "horn-caster": [
+  {
+   "file": "horn-caster-0.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-caster-1.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-caster-2.png",
+   "ax": 16,
+   "ay": 23
+  },
+  {
+   "file": "horn-caster-3.png",
+   "ax": 16,
+   "ay": 23
+  }
+ ],
+ "wild-worker": [
+  {
+   "file": "wild-worker-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "wild-worker-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "wild-worker-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "wild-worker-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "wild-melee": [
+  {
+   "file": "wild-melee-0.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "wild-melee-1.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "wild-melee-2.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "wild-melee-3.png",
+   "ax": 15,
+   "ay": 26
+  }
+ ],
+ "wild-ranged": [
+  {
+   "file": "wild-ranged-0.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "wild-ranged-1.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "wild-ranged-2.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "wild-ranged-3.png",
+   "ax": 15,
+   "ay": 26
+  }
+ ],
+ "wild-cavalry": [
+  {
+   "file": "wild-cavalry-0.png",
+   "ax": 20,
+   "ay": 34
+  },
+  {
+   "file": "wild-cavalry-1.png",
+   "ax": 20,
+   "ay": 34
+  },
+  {
+   "file": "wild-cavalry-2.png",
+   "ax": 20,
+   "ay": 34
+  },
+  {
+   "file": "wild-cavalry-3.png",
+   "ax": 20,
+   "ay": 34
+  }
+ ],
+ "wild-siege": [
+  {
+   "file": "wild-siege-0.png",
+   "ax": 25,
+   "ay": 44
+  },
+  {
+   "file": "wild-siege-1.png",
+   "ax": 25,
+   "ay": 44
+  },
+  {
+   "file": "wild-siege-2.png",
+   "ax": 25,
+   "ay": 44
+  },
+  {
+   "file": "wild-siege-3.png",
+   "ax": 25,
+   "ay": 44
+  }
+ ],
+ "wild-sapper": [
+  {
+   "file": "wild-sapper-0.png",
+   "ax": 9,
+   "ay": 16
+  },
+  {
+   "file": "wild-sapper-1.png",
+   "ax": 9,
+   "ay": 16
+  },
+  {
+   "file": "wild-sapper-2.png",
+   "ax": 9,
+   "ay": 16
+  },
+  {
+   "file": "wild-sapper-3.png",
+   "ax": 9,
+   "ay": 16
+  }
+ ],
+ "wild-caster": [
+  {
+   "file": "wild-caster-0.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "wild-caster-1.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "wild-caster-2.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "wild-caster-3.png",
+   "ax": 15,
+   "ay": 26
+  }
+ ],
+ "well-worker": [
+  {
+   "file": "well-worker-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "well-worker-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "well-worker-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "well-worker-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "well-melee": [
+  {
+   "file": "well-melee-0.png",
+   "ax": 15,
+   "ay": 27
+  },
+  {
+   "file": "well-melee-1.png",
+   "ax": 15,
+   "ay": 27
+  },
+  {
+   "file": "well-melee-2.png",
+   "ax": 15,
+   "ay": 27
+  },
+  {
+   "file": "well-melee-3.png",
+   "ax": 15,
+   "ay": 27
+  }
+ ],
+ "well-ranged": [
+  {
+   "file": "well-ranged-0.png",
+   "ax": 16,
+   "ay": 29
+  },
+  {
+   "file": "well-ranged-1.png",
+   "ax": 16,
+   "ay": 29
+  },
+  {
+   "file": "well-ranged-2.png",
+   "ax": 16,
+   "ay": 29
+  },
+  {
+   "file": "well-ranged-3.png",
+   "ax": 16,
+   "ay": 29
+  }
+ ],
+ "well-cavalry": [
+  {
+   "file": "well-cavalry-0.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "well-cavalry-1.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "well-cavalry-2.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "well-cavalry-3.png",
+   "ax": 17,
+   "ay": 31
+  }
+ ],
+ "well-siege": [
+  {
+   "file": "well-siege-0.png",
+   "ax": 21,
+   "ay": 39
+  },
+  {
+   "file": "well-siege-1.png",
+   "ax": 21,
+   "ay": 39
+  },
+  {
+   "file": "well-siege-2.png",
+   "ax": 21,
+   "ay": 39
+  },
+  {
+   "file": "well-siege-3.png",
+   "ax": 21,
+   "ay": 39
+  }
+ ],
+ "well-sapper": [
+  {
+   "file": "well-sapper-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "well-sapper-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "well-sapper-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "well-sapper-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "well-caster": [
+  {
+   "file": "well-caster-0.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "well-caster-1.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "well-caster-2.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "well-caster-3.png",
+   "ax": 17,
+   "ay": 31
+  }
+ ],
+ "rime-worker": [
+  {
+   "file": "rime-worker-0.png",
+   "ax": 13,
+   "ay": 22
+  },
+  {
+   "file": "rime-worker-1.png",
+   "ax": 13,
+   "ay": 22
+  },
+  {
+   "file": "rime-worker-2.png",
+   "ax": 13,
+   "ay": 22
+  },
+  {
+   "file": "rime-worker-3.png",
+   "ax": 13,
+   "ay": 22
+  }
+ ],
+ "rime-melee": [
+  {
+   "file": "rime-melee-0.png",
+   "ax": 11,
+   "ay": 18
+  },
+  {
+   "file": "rime-melee-1.png",
+   "ax": 11,
+   "ay": 18
+  },
+  {
+   "file": "rime-melee-2.png",
+   "ax": 11,
+   "ay": 18
+  },
+  {
+   "file": "rime-melee-3.png",
+   "ax": 11,
+   "ay": 18
+  }
+ ],
+ "rime-ranged": [
+  {
+   "file": "rime-ranged-0.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "rime-ranged-1.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "rime-ranged-2.png",
+   "ax": 15,
+   "ay": 26
+  },
+  {
+   "file": "rime-ranged-3.png",
+   "ax": 15,
+   "ay": 26
+  }
+ ],
+ "rime-cavalry": [
+  {
+   "file": "rime-cavalry-0.png",
+   "ax": 18,
+   "ay": 31
+  },
+  {
+   "file": "rime-cavalry-1.png",
+   "ax": 18,
+   "ay": 31
+  },
+  {
+   "file": "rime-cavalry-2.png",
+   "ax": 18,
+   "ay": 31
+  },
+  {
+   "file": "rime-cavalry-3.png",
+   "ax": 18,
+   "ay": 31
+  }
+ ],
+ "rime-siege": [
+  {
+   "file": "rime-siege-0.png",
+   "ax": 20,
+   "ay": 35
+  },
+  {
+   "file": "rime-siege-1.png",
+   "ax": 20,
+   "ay": 35
+  },
+  {
+   "file": "rime-siege-2.png",
+   "ax": 20,
+   "ay": 35
+  },
+  {
+   "file": "rime-siege-3.png",
+   "ax": 20,
+   "ay": 35
+  }
+ ],
+ "rime-sapper": [
+  {
+   "file": "rime-sapper-0.png",
+   "ax": 11,
+   "ay": 18
+  },
+  {
+   "file": "rime-sapper-1.png",
+   "ax": 11,
+   "ay": 18
+  },
+  {
+   "file": "rime-sapper-2.png",
+   "ax": 11,
+   "ay": 18
+  },
+  {
+   "file": "rime-sapper-3.png",
+   "ax": 11,
+   "ay": 18
+  }
+ ],
+ "rime-caster": [
+  {
+   "file": "rime-caster-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "rime-caster-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "rime-caster-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "rime-caster-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "coin-worker": [
+  {
+   "file": "coin-worker-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-worker-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-worker-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-worker-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "coin-melee": [
+  {
+   "file": "coin-melee-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-melee-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-melee-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-melee-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "coin-ranged": [
+  {
+   "file": "coin-ranged-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-ranged-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-ranged-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-ranged-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "coin-cavalry": [
+  {
+   "file": "coin-cavalry-0.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "coin-cavalry-1.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "coin-cavalry-2.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "coin-cavalry-3.png",
+   "ax": 17,
+   "ay": 31
+  }
+ ],
+ "coin-siege": [
+  {
+   "file": "coin-siege-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-siege-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-siege-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-siege-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "coin-sapper": [
+  {
+   "file": "coin-sapper-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-sapper-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-sapper-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-sapper-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "coin-caster": [
+  {
+   "file": "coin-caster-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-caster-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-caster-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "coin-caster-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "coin-captain": [
+  {
+   "file": "coin-captain-0.png",
+   "ax": 22,
+   "ay": 41
+  },
+  {
+   "file": "coin-captain-1.png",
+   "ax": 22,
+   "ay": 41
+  },
+  {
+   "file": "coin-captain-2.png",
+   "ax": 22,
+   "ay": 41
+  },
+  {
+   "file": "coin-captain-3.png",
+   "ax": 22,
+   "ay": 41
+  }
+ ],
+ "pl-coin-worker": [
+  {
+   "file": "pl-coin-worker-0.png",
+   "ax": 16,
+   "ay": 29
+  },
+  {
+   "file": "pl-coin-worker-1.png",
+   "ax": 16,
+   "ay": 29
+  },
+  {
+   "file": "pl-coin-worker-2.png",
+   "ax": 16,
+   "ay": 29
+  },
+  {
+   "file": "pl-coin-worker-3.png",
+   "ax": 16,
+   "ay": 29
+  }
+ ],
+ "pl-coin-melee": [
+  {
+   "file": "pl-coin-melee-0.png",
+   "ax": 16,
+   "ay": 29
+  },
+  {
+   "file": "pl-coin-melee-1.png",
+   "ax": 16,
+   "ay": 29
+  },
+  {
+   "file": "pl-coin-melee-2.png",
+   "ax": 16,
+   "ay": 29
+  },
+  {
+   "file": "pl-coin-melee-3.png",
+   "ax": 16,
+   "ay": 29
+  }
+ ],
+ "pl-coin-ranged": [
+  {
+   "file": "pl-coin-ranged-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-ranged-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-ranged-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-ranged-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "pl-coin-cavalry": [
+  {
+   "file": "pl-coin-cavalry-0.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "pl-coin-cavalry-1.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "pl-coin-cavalry-2.png",
+   "ax": 17,
+   "ay": 31
+  },
+  {
+   "file": "pl-coin-cavalry-3.png",
+   "ax": 17,
+   "ay": 31
+  }
+ ],
+ "pl-coin-siege": [
+  {
+   "file": "pl-coin-siege-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-siege-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-siege-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-siege-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "pl-coin-sapper": [
+  {
+   "file": "pl-coin-sapper-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-sapper-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-sapper-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-sapper-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "pl-coin-caster": [
+  {
+   "file": "pl-coin-caster-0.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-caster-1.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-caster-2.png",
+   "ax": 13,
+   "ay": 23
+  },
+  {
+   "file": "pl-coin-caster-3.png",
+   "ax": 13,
+   "ay": 23
+  }
+ ],
+ "pl-coin-captain": [
+  {
+   "file": "pl-coin-captain-0.png",
+   "ax": 22,
+   "ay": 41
+  },
+  {
+   "file": "pl-coin-captain-1.png",
+   "ax": 22,
+   "ay": 41
+  },
+  {
+   "file": "pl-coin-captain-2.png",
+   "ax": 22,
+   "ay": 41
+  },
+  {
+   "file": "pl-coin-captain-3.png",
+   "ax": 22,
+   "ay": 41
+  }
+ ]
+}
