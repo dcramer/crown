@@ -1,0 +1,39 @@
+/**
+ * The Brotherhood of the Gnash's units in production art (ART-BIBLE §2), by key. mwUnits.ts asks here first for the
+ * `horn` table and falls back to its own drawing for anything not listed. Flyers come back marked, for the sky's
+ * lighting rather than the ground's.
+ */
+import type { UnitKey } from '../../core/defs';
+import type { MWFrames } from '../mwUnits';
+import { rigFrames, type Painter } from '../elms/rig';
+import { bladderFrames, porcaFrames } from './air';
+import { hogtillery, mammoth, tuskRider } from './beasts';
+import { CONSCRIPT_F, DEAD_F, DRUDGE_F, HAND_F, ROCKET_F, RUK_F, SABO_F, folk } from './folk';
+
+const PAINTERS: Partial<Record<UnitKey, Painter>> = {
+  worker: folk(DRUDGE_F),
+  melee: folk(CONSCRIPT_F),
+  ranged: folk(ROCKET_F),
+  caster: folk(HAND_F),
+  sapper: folk(SABO_F),
+  oldtusk: folk(RUK_F),
+  borrowed: folk(DEAD_F),
+  cavalry: tuskRider,
+  siege: hogtillery,
+  tusker: mammoth,
+};
+/** Flyers, drawn in the flyers' layout rather than on the rig. */
+const FLYERS: Partial<Record<UnitKey, (team: number) => MWFrames>> = { air: porcaFrames, scout: bladderFrames };
+
+const cache = new Map<string, MWFrames>();
+
+/** A Gnash unit's frames before the shared outline pass, or null when it has no production art yet. */
+export function gnashUnitFrames(k: UnitKey, team: number): { m: MWFrames; flyer: boolean } | null {
+  const p = PAINTERS[k],
+    fly = FLYERS[k];
+  if (!p && !fly) return null;
+  const key = k + team;
+  let m = cache.get(key);
+  if (!m) cache.set(key, (m = fly ? fly(team) : rigFrames(p!, team)));
+  return { m, flyer: !!fly };
+}
