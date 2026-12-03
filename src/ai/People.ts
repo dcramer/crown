@@ -125,6 +125,11 @@ export class Plan {
     return 0;
   }
 
+  /** Is more aether wanted? False (the Night Elms with aether banked): no wells claimed or crewed, the hands go to gold. */
+  aetherWanted() {
+    return true;
+  }
+
   /** Gold to keep back for something planned (a champion). */
   reserve() {
     return 0;

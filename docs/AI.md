@@ -164,7 +164,7 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 
 ### Night Elms: the ambush in the woods
 
-- **Economy:** Whisps rest in the trees near home for aether: two at first, then one more every five minutes, up to the people's cap, and none while 1,200 aether is banked. A spare one or two are trained for it once the army is going. Moonwells are their supply. There is no workshop: the Ancient of Wynd goes up once three foe fliers have been seen, and trains Hippogriffs while the foe flies.
+- **Economy:** Whisps rest in the trees near home for aether: two at first, then one more every five minutes, up to the people's cap. With more than 800 aether banked, none rest in the trees and the Wellsprings take no new crew: the economy moves their Whisps to veins with room (`Plan.aetherWanted`). Every Night Elm sat at 570–1,150 aether late in 30- and 45-minute games against the Company (was up to 1,900). A spare one or two are trained for it once the army is going. Moonwells are their supply. There is no workshop: the Ancient of Wynd goes up once three foe fliers have been seen, and trains Hippogriffs while the foe flies.
 - **Timing:** the army waits **hidden in a deep wood** about 22 tiles toward the foe, and that's its hold. It falls back there, not to the hall. The night is theirs: they go after dark at 0.75 of their share, hold off in the 80 s before dusk, and otherwise strike at 0.62. After dark a Sentinel or Hauntress closing on a foe stops just out of reach for 3 s to meld, so the first shots come from the shade.
 - **Mechanic:**
   - **uprooting:** when four or more foes are near the hall, the Ancients of Woes and Prosecutors near the seat pack up and walk out to meet them (two at most), then root again once the danger has gone;
