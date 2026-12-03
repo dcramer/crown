@@ -6,7 +6,8 @@ import { AtlasSprites, atlasTexture } from './AtlasSprites';
 
 /**
  * Each people's shape language for blows and deaths, drawn as pixel strips in one atlas, and what a blow lands on:
- * - the Empire strike with four-pointed holy-gold flares and die in a rising shaft of light;
+ * - the Empire's blows are a nick of steel and a fleck of bone, two frames and gone (gold is for crowns and holy
+ *   light: a gold cross on every blow read as a targeting mark), and they die in a rising shaft of light;
  * - the Gnash's blows are ragged blood-fire bursts and they die in embers and ash;
  * - the Night Elms' are spore puffs shot through with thorn barbs, and they die in drifting seed;
  * - the Council's are a square of sea-green ley, straight-sided; the Rimeswarm's a star of pale ice round the Mouth's
@@ -15,13 +16,15 @@ import { AtlasSprites, atlasTexture } from './AtlasSprites';
  *   from the swarm's chitin, splinters from timber, chips from stone.
  *
  * Cells are 24×24, six frames a row: the six peoples' blows, the three drawn deaths, the salute, then the sprays.
- * A blow is four frames, a few pixels past a third of a soldier's height at its widest, so one reads at 1× in a crowd.
+ * A blow is up to four frames, a few pixels past a third of a soldier's height at its widest, so one reads at 1× in a
+ * crowd. None is a cross or a reticle: those read as the interface's marks, not as something struck.
  */
 const C = 24,
   COLS = 6;
 const PEOPLES: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
 /** Each people's blow, row by row. */
 export const IMPACT_ROW: Record<Faction, number> = { crown: 0, horn: 1, wild: 2, well: 3, rime: 4, coin: 5 };
+/** Frames in a spray, and the most in a blow (`IMPACT_LEN` has each people's). */
 export const IMPACT_FRAMES = 4;
 type Drawn = 'crown' | 'horn' | 'wild';
 /** The drawn deaths; the newer peoples share one until they get their own. */
@@ -56,28 +59,12 @@ const BLOOD = [0x3e0806, 0x6a0e0a, 0x961a12];
 const ICHOR = [0x2a1648, 0x4a2a8a, 0x8a5ae0];
 const TIMBER = [0x3a2c1c, 0x6a5234, 0x9a7c52];
 const STONE = [0x3e3a36, 0x6e675e, 0xa29a8c];
+const STEEL = { white: 0xf2f0e8, hi: 0xc4c8c6, mid: 0x969c9e, lo: 0x5a5e62 };
+const BONE = { hi: 0xd4c8a6, lo: 0x8a7e66 };
 
 function hash(n: number) {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
-}
-
-/** A four-pointed flare: rays fading from `cols[0]` at the heart to the last colour at the tip. */
-function cross(p: Pix, cx: number, cy: number, len: number, cols: number[], diag = 0) {
-  for (let i = 0; i <= len; i++) {
-    const c = cols[Math.min(cols.length - 1, Math.floor((i / (len + 1)) * cols.length))];
-    p.set(cx + i, cy, c);
-    p.set(cx - i, cy, c);
-    p.set(cx, cy + i, c);
-    p.set(cx, cy - i, c);
-  }
-  for (let i = 1; i <= diag; i++) {
-    const c = cols[Math.min(cols.length - 1, i + 1)];
-    p.set(cx + i, cy + i, c);
-    p.set(cx - i, cy + i, c);
-    p.set(cx + i, cy - i, c);
-    p.set(cx - i, cy - i, c);
-  }
 }
 
 /** A ragged burst: spikes of random length around a hot heart. */
@@ -111,22 +98,18 @@ function fling(p: Pix, n: number, d: number, drop: number, len: number, cols: re
 // Drawn to be shown at 1:1 (never scaled, so every art pixel is a screen pixel): a blow peaks 13–15 px across,
 // about half a soldier's height; a death rises at most 18 px.
 const impacts: Record<Faction, ((p: Pix, ox: number, oy: number) => void)[]> = {
+  // the edge bites: a short bright nick along the line of the blow, a fleck of bone kicked off it; then what it
+  // knocked loose falls away, dimming
   crown: [
     (p, ox, oy) => {
-      cross(p, ox + 12, oy + 12, 3, [HOLY.white, HOLY.hi]);
-      p.rect(ox + 11, oy + 11, 3, 3, HOLY.white);
+      const nick = [[-4, -2, STEEL.lo], [-3, -1, STEEL.mid], [-2, -1, STEEL.hi], [-1, 0, STEEL.white], [0, 0, STEEL.white], [1, 0, STEEL.hi], [0, 1, STEEL.hi], [1, 1, STEEL.white], [2, 1, STEEL.hi], [3, 2, STEEL.mid], [4, 2, STEEL.lo]];
+      for (const [dx, dy, c] of nick) p.set(ox + 12 + dx, oy + 12 + dy, c);
+      p.set(ox + 14, oy + 9, BONE.hi);
+      p.set(ox + 9, oy + 15, STEEL.mid);
     },
     (p, ox, oy) => {
-      slash(p, ox, oy, HOLY.hi, HOLY.lo);
-      cross(p, ox + 12, oy + 12, 7, [HOLY.white, HOLY.hi, HOLY.mid, HOLY.lo], 2);
-      p.rect(ox + 11, oy + 11, 3, 3, HOLY.white);
-    },
-    (p, ox, oy) => {
-      cross(p, ox + 12, oy + 12, 6, [HOLY.hi, HOLY.mid, HOLY.lo, HOLY.rim]);
-      for (const [dx, dy] of [[4, 4], [-4, 4], [4, -4], [-4, -4]]) p.set(ox + 12 + dx, oy + 12 + dy, HOLY.mid);
-    },
-    (p, ox, oy) => {
-      for (const [dx, dy, c] of [[-5, 3, HOLY.mid], [4, 5, HOLY.hi], [6, -1, HOLY.lo], [-1, 6, HOLY.lo], [-6, -4, HOLY.lo]]) p.set(ox + 12 + dx, oy + 12 + dy, c);
+      const flecks = [[3, -3, STEEL.hi], [4, -4, STEEL.lo], [-3, 3, BONE.hi], [-4, 4, BONE.lo], [5, 1, STEEL.mid], [-1, 4, STEEL.lo], [1, -3, BONE.lo]];
+      for (const [dx, dy, c] of flecks) p.set(ox + 12 + dx, oy + 12 + dy, c);
     },
   ],
   horn: [
@@ -181,21 +164,22 @@ const impacts: Record<Faction, ((p: Pix, ox: number, oy: number) => void)[]> = {
     (p, ox, oy) => {
       diamond(p, ox, oy, 6, (i) => (i % 2 ? LEY.hi : LEY.white));
       diamond(p, ox, oy, 3, () => LEY.mid);
-      for (let y = -7; y <= 7; y++) p.set(ox + 12, oy + 12 + y, Math.abs(y) < 3 ? LEY.white : LEY.hi);
+      p.rect(ox + 11, oy + 11, 3, 3, LEY.white);
     },
     (p, ox, oy) => {
       diamond(p, ox, oy, 7, (i) => (i % 3 === 0 ? null : LEY.mid));
       p.set(ox + 12, oy + 12, LEY.hi);
     },
     (p, ox, oy) => {
-      for (const [dx, dy] of [[7, 0], [-7, 0], [0, 7], [0, -7]]) p.set(ox + 12 + dx, oy + 12 + dy, LEY.lo);
+      for (const [dx, dy] of [[6, 2], [-5, -3], [2, -6], [-3, 5]]) p.set(ox + 12 + dx, oy + 12 + dy, LEY.lo);
     },
   ],
   // the Mouth's violet at the heart, a star of pale ice shards thrown off it
   rime: [
     (p, ox, oy) => {
-      cross(p, ox + 12, oy + 12, 2, [MAW.white, MAW.hi]);
       p.rect(ox + 11, oy + 11, 3, 3, MAW.hi);
+      p.set(ox + 10, oy + 12, MAW.mid);
+      p.set(ox + 13, oy + 10, MAW.mid);
       p.set(ox + 12, oy + 12, MAW.white);
     },
     (p, ox, oy) => {
@@ -211,16 +195,18 @@ const impacts: Record<Faction, ((p: Pix, ox: number, oy: number) => void)[]> = {
       for (const [dx, dy] of [[-6, 3], [5, 5], [7, -2], [-3, -6]]) p.set(ox + 12 + dx, oy + 12 + dy, MAW.ice3);
     },
   ],
-  // powder and coin: an amber flash, a white star in it, gold glints and a curl of grey
+  // powder and coin: an amber flash, gold glints and a curl of grey
   coin: [
     (p, ox, oy) => burst(p, ox + 12, oy + 12, 2.5, 5, (u) => (u < 0.5 ? POWDER.white : POWDER.hi)),
     (p, ox, oy) => {
       burst(p, ox + 12, oy + 12, 4.5, 13, (u) => (u < 0.35 ? POWDER.white : u < 0.7 ? POWDER.hi : POWDER.mid));
-      cross(p, ox + 12, oy + 12, 7, [POWDER.white, POWDER.hi, POWDER.mid]);
     },
     (p, ox, oy) => {
       p.ellipse(ox + 12.5, oy + 10.5, 3.5, 2.5, (x, y, nx, ny) => (nx + ny < -0.3 ? POWDER.smoke : POWDER.smoke2));
-      for (const [dx, dy] of [[-6, 3], [6, 1], [3, 6]]) cross(p, ox + 12 + dx, oy + 12 + dy, 1, [POWDER.white, POWDER.hi]);
+      for (const [dx, dy] of [[-6, 3], [6, 1], [3, 6]]) {
+        p.set(ox + 12 + dx, oy + 12 + dy, POWDER.white);
+        p.set(ox + 13 + dx, oy + 12 + dy, POWDER.hi);
+      }
     },
     (p, ox, oy) => {
       p.ellipse(ox + 12.5, oy + 8.5, 2.5, 1.5, POWDER.smoke2);
@@ -228,6 +214,9 @@ const impacts: Record<Faction, ((p: Pix, ox: number, oy: number) => void)[]> = {
     },
   ],
 };
+
+/** Each people's blow, in frames. */
+export const IMPACT_LEN = Object.fromEntries(PEOPLES.map((f) => [f, impacts[f].length])) as Record<Faction, number>;
 
 /** A diamond outline `r` px from the cell's heart, each of its pixels coloured by `c` (null: left out). */
 function diamond(p: Pix, ox: number, oy: number, r: number, c: (i: number) => number | null) {
@@ -261,7 +250,14 @@ const sprays: Record<Spray, ((p: Pix) => void)[]> = {
     (p) => fling(p, 6, 6.5, 2, 2, ICHOR, 5),
     (p) => fling(p, 4, 7.5, 5, 1, ICHOR, 5),
   ],
-  sparks: [(p) => cross(p, 12, 12, 2, [0xfffcf0, 0xfff0b0]), (p) => fling(p, 5, 5, 0, 3, [0xc06018, 0xffd070, 0xfffcf0], 9), (p) => fling(p, 5, 8, 1, 2, [0xc06018, 0xffd070], 9), (p) => fling(p, 3, 9, 4, 1, [0xc06018], 9)],
+  sparks: [
+    (p) => {
+      p.rect(12, 12, 2, 1, 0xfffcf0);
+      p.set(14, 11, 0xfff0b0);
+      p.set(15, 10, 0xffd070);
+      p.set(11, 13, 0xfff0b0);
+    }, (p) => fling(p, 5, 5, 0, 3, [0xc06018, 0xffd070, 0xfffcf0], 9), (p) => fling(p, 5, 8, 1, 2, [0xc06018, 0xffd070], 9), (p) => fling(p, 3, 9, 4, 1, [0xc06018], 9),
+  ],
   splinters: [(p) => p.ellipse(12.5, 12.5, 2, 1.5, TIMBER[1]), (p) => fling(p, 4, 5, 0, 3, TIMBER, 13), (p) => fling(p, 4, 7, 3, 3, TIMBER, 13), (p) => fling(p, 3, 8, 6, 2, TIMBER, 13)],
   chips: [
     (p) => p.ellipse(12.5, 12.5, 2.5, 1.8, STONE[1]),
@@ -273,12 +269,6 @@ const sprays: Record<Spray, ((p: Pix) => void)[]> = {
     (p) => fling(p, 4, 8, 6, 1, STONE, 17),
   ],
 };
-
-/** A short curved sword-trail through the heart of a Lionguard hit. */
-function slash(p: Pix, ox: number, oy: number, c: number, tail: number) {
-  const pts = [[-5, -2], [-4, -1], [-3, 0], [-2, 1], [-1, 1], [0, 2], [1, 2], [2, 2], [3, 1]];
-  pts.forEach(([dx, dy], i) => p.set(ox + 12 + dx, oy + 13 + dy, i < 3 ? tail : c));
-}
 
 /** Curved thorn barbs bursting from the heart: dark green shafts with a lit edge, `from` px out. */
 function barbs(p: Pix, ox: number, oy: number, len: number, from: number) {
