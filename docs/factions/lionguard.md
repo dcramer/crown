@@ -118,7 +118,7 @@ Rules 2 and 3 above.
 - `isolde.raised`;
 - `wonder.laid` (floor 0.05).
 
-The Empire's late counters are judged in the `empire` scenario: six 30-minute games against each other people. In `long`, both of the Empire's games end before minute 20, when the Council wins, so they judged nothing. The `empire` scenario showed the Empire stuck in the Castle Age. Its tech list opens with its two dearest buildings, the Monastery (1,000 gold) and the Castle (1,400 gold), and the soldiers spent every coin first, so the Blacksmith and Stables the Imperious Age needs came near minute 22, or never. The core now saves for a building the list has waited two minutes on (2026-12-02). In 12 probe games, Imperious went from 4 to 5 and the Wonder stayed at 2, and in the gate's six it is laid over 0.7 a game.
+The Empire's late counters are judged in the `empire` scenario: ten 30-minute games, two against each other people. In `long`, both of the Empire's games end before minute 20, when the Council wins, so they judged nothing. The `empire` scenario showed the Empire stuck in the Castle Age. Its tech list opens with its two dearest buildings, the Monastery (1,000 gold) and the Castle (1,400 gold), and the soldiers spent every coin first, so the Blacksmith and Stables the Imperious Age needs came near minute 22, or never. The core now saves for a building the list has waited two minutes on (2026-12-02). In 12 probe games, Imperious went from 4 to 5 and the Wonder stayed at 2. The Empire reaches 30 minutes in two or more of the gate's ten.
 
 ## Look and sound
 

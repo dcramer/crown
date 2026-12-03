@@ -119,10 +119,10 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     name: 'empire',
-    about: "the Empire of Ages played 30 minutes against each other people: its late Ages, Longbowmen, relics, hymns, the bell and a Wonder are judged here (a long game where the Council beats it by minute 20 never reaches them)",
+    about: "the Empire of Ages played 30 minutes against each other people, twice: its late Ages, Longbowmen, relics, hymns, the bell and a Wonder are judged here (a long game where the Council beats it by minute 20 never reaches them)",
     seats: [null, null],
     peoples: (i, seat) => (seat === 0 ? 'crown' : ALL_FACTIONS.filter((f) => f !== 'crown')[i % 5]),
-    quick: { games: 6, max: 30 },
+    quick: { games: 10, max: 30 },
     outcome: null,
   },
   { name: 'turtle', about: 'a turtle behind six towers that never attacks: the AI must keep pressing it', seats: ['turtle', null], outcome: notBeaten },
