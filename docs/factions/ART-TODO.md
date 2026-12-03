@@ -36,22 +36,25 @@ Stand-ins:
 
 ## The Empire of Ages (`crown`)
 
-Stand-ins (stage 1):
-- **The Town Sentry** (`hall`, `keep`, `castle`): the Lionguard's Marshal's Hall, Keep and Castle. Wants a town centre with a bell, and a look per Age (thatch, timber, stone, white stone and gold) for every building, which today doesn't change with the Age at all.
-- **House** (`farm`), **Archery Range** (`mill`), **Blacksmith** (`smith`), **Monastery** (`arcane`), **Siege Workshop** (`workshop`), **Mining Camp** (`mineworks`), **Watch Tower / Guard Tower / Bombard Tower**: the Lionguard's Farm, Fletchery, Smithy, Arcanum, Tinker's Workshop, Mine Works and tower line.
-- **Villein**, **Militia → Longer Swordsman**, **Archer**, **Scout Cavalry → Cavalierish**: the Serf, Halberdier, Longbowman and Knight. Wants a step up in kit per Age.
-- **Monk** (`caster`): the Magus. Wants the brown robe and staff (the Chapel Friar's figure is close).
-- **Trebuchet** (`siege`): the Mangonel. Wants a packed and an unpacked frame.
-- **Wonder** (`wonder`): the Imperious Town Sentry's sprite (`mwBuildings.ts`). Wants a cathedral climbing out of its scaffold, and a look while the countdown runs.
-- **Castle** (`fortress`): the Imperious Town Sentry's sprite, as the Wonder. Wants a squat stone keep with a curtain wall and arrow slits.
-- **Longbowman** (`longbow`): the Archer's frames. Wants a longer bow and a hood.
-- **Relic** on a Monk's back, and laid in the Monastery (today only the panel says so).
-- **Dame Isolde** (`lionknight`): the Lion Knight's figure. Wants the Maid of Wendmere: a young knight on a white horse under the Empire's banner, a little too bright for the Ages around her; and her Breaching Charge's powder keg and burst (the shared explosion today).
-- **Every Empire building, four times** (the user's call, 2026-12-02): one look per Age, thatch → timber and rubble → dressed stone → white stone and gold, chosen in the view from the side's `ageSteps` (0–3). Today each building has one look whatever the Age.
-- **Chapel** (`chapel`): the Lionguard's Chapel of Light. It trains nothing now and holds the Paladin Order, so it wants a smaller parish church in each Age's stone.
+Drawn in the art pass (2026-12-02), to ART-BIBLE §5. Sheets and captures are in [docs/art/production/empire/](../art/production/empire/): `buildings-all-ages*.png`, `units-all-looks.png`, `battle/`, `journeys/`, and `before/` beside `after/`. The gallery is `/?gallery=pixel&ages` (`&ages=units` for the units; `&graded&theme=winter`, `&stages`, `&b=`, `&u=`).
+- **Every building in four looks, one per Age** (`src/pixel/hero/empire.ts`, kit `empireKit.ts`): thatch and daub; timber over rubble with shingle; dressed stone, slate and crenels; pale stone with gilt ridges. That covers the Town Sentry (hall, keep and castle tiers, its bell-cote the landmark in every Age), House, Barracks, Archery Range, Blacksmith, Stables, Monastery (its housed relics shown in reliquaries), Siege Workshop, Chapel, Mining Camp (full, thin and spent), Ley Well, the Watch Tower (a lookout's lantern: the detector), Guard Tower, Bombard Tower, Castle and the walls (a palisade in the Dim Age). The Wonder is a cathedral climbing out of its scaffold: a site with a treadwheel crane, then the frame.
+- **The view picks the Age from plain sim state** (`render/Looks.ts`): `ageSteps` of the side's research rides in a building's links. An Age-up redraws the base with a flash of gold. The placement ghost and the HUD portrait follow the Age. No getter was added.
+- **Units** (`src/pixel/empireUnits.ts`), every facing and frame:
+  - the Villein (straw hat, mattock, wicker basket);
+  - the Militia line per Age: Militia (leather cap, club), Man-at-Arms (kettle helm, mail, sword and heater), Long Swordsman (great helm, surcoat), Longer Swordsman (plate, a blade as tall as two men);
+  - the Archer per Age, and the Crossbowman; the Longbowman (hood and liripipe, a bow past both ends);
+  - the Monk (tonsure, habit, team stole, crook), and with a relic casket on his back while he carries one;
+  - Scout Cavalry, Knight, Cavalierish (dark caparison) and Paladin (grey horse, pale linen);
+  - Dame Isolde (bare-faced under a team plume, a white horse, the ribboned keg);
+  - the Trebuchet, packed on its cart while it rolls, unpacking as it stands, unpacked once it may throw (`unlimber`).
 - **No Eyrie:** the Empire has no air (decision 17), so the Eyrie, Skyhawk and Ornithopter need no Empire art.
-- **Effects:** Villeins running into the Town Sentry; its arrows; the Age-up fanfare.
-- BASELINE has `crown:farm` failing both reviewers.
+
+Still wanting, from those:
+- the Monk's Hymn pose (a raised hand), and a glow on a carried relic (it reads by its gold);
+- the Mining Camp's crag is the shared neutral rock, so its Ages differ only in the works;
+- the Trebuchet's diagonals are the profile foreshortened, like the other engines;
+- the Archer's Castle and Imperious kits are close to each other at 1×;
+- the Breaching Charge's burst is still the shared explosion; Villeins running into the Sentry, and the Sentry's arrows, are the shared effects.
 
 ## The Supreme Council (`well`)
 

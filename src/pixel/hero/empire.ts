@@ -18,7 +18,6 @@ import {
   type Age,
   DARK,
   DAUB,
-
   GOLD,
   IRON,
   LAMP,
@@ -28,9 +27,7 @@ import {
   PALE,
   RUBBLE,
   SHINGLE,
-
   STRAW,
-
   THATCH,
   TIMBER,
   apron,
@@ -44,13 +41,10 @@ import {
   chimney,
   crate,
   crenels,
-
   door,
-
   face,
   fence,
   finial,
-
   gableRoof,
   hay,
   hipRoof,
@@ -69,7 +63,6 @@ import {
   stones,
   tone,
   tower,
-
   weaponRack,
   win,
   woodpile,
@@ -279,7 +272,6 @@ function feedsFive(p: Pix, x: number, by: number) {
 
 /** A House: a cottage in the Age's stuff, its yard and roof changing with the plot (`v`). Houses stand in rows. */
 const house: Draw = (p, a, G, S, v) => {
-  void S;
   const flip = v % 2 === 1,
     gable = v % 3 !== 0;
   const q = new Pix(p.w, p.h);
@@ -467,7 +459,6 @@ function reliquaries(p: Pix, x: number, by: number, n: number) {
  * the herb garden; before the door, a stone shrine holds the relics its Monks brought home (`v`, up to three shown).
  */
 const monastery: Draw = (p, a, G, S, v) => {
-  void S;
   apron(p, 0, G - 6, 48, 8, a, 11);
   // the bell-tower behind the nave
   const ttop = tower(p, 27, G - 14, 12, 44, a, { crown: false });
@@ -887,7 +878,6 @@ function crane(p: Pix, x: number, by: number, h: number) {
 }
 
 const wonderSite: Draw = (p, a, G) => {
-  void a;
   // foundations: the plan cut into the ground, the first course laid along the front, blocks waiting
   apron(p, 6, G - 44, 52, 4, 1, 25);
   apron(p, 6, G - 44, 3, 44, 1, 26);
@@ -912,7 +902,6 @@ const wonderSite: Draw = (p, a, G) => {
 };
 
 const wonderFrame: Draw = (p, a, G) => {
-  void a;
   // the cathedral's lower half risen, the rest still sky; scaffold over all of it
   const full = new Pix(p.w, p.h);
   cathedral(full, G);
@@ -931,8 +920,6 @@ const WALL_TOP = 2;
 
 /** One wall tile for its links (N=1 E=2 S=4 W=8): the runs to its neighbours and a post or pier where they meet. */
 const wall: Draw = (p, a, G, S, links) => {
-  void G;
-  void S;
   const n = links & 1,
     e = links & 2,
     s = links & 4,
