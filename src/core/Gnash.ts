@@ -164,18 +164,34 @@ export class Gnash {
       tiles.push(tz * N + tx);
       ring.push(1);
     }
-    for (let r = 1; r <= R; r++)
+    // each ring pours the side facing the map's middle first, then clockwise: a field filled from the north-west
+    // corner piled one seat's crystal behind its vein and the other's in front (mirrored seats hauled unequally)
+    const mid = N / 2,
+      fx = tx + s / 2 - mid,
+      fz = tz + s / 2 - mid;
+    const key = (t: number) => {
+      const px = (t % N) + 0.5 - mid,
+        pz = ((t / N) | 0) + 0.5 - mid;
+      return [px * px + pz * pz, fx * (pz - fz) - fz * (px - fx)];
+    };
+    const byKey = (a: number[], b: number[]) => a[0] - b[0] || a[1] - b[1];
+    for (let r = 1; r <= R; r++) {
+      const at: number[] = [];
       for (let z = tz - r; z < tz + s + r; z++)
         for (let x = tx - r; x < tx + s + r; x++) {
           if (!m.isLandTile(x, z)) continue;
           const dx = x < tx ? tx - x : x >= tx + s ? x - (tx + s - 1) : 0;
           const dz = z < tz ? tz - z : z >= tz + s ? z - (tz + s - 1) : 0;
           const d2 = dx * dx + dz * dz;
-          if (d2 <= r * r + r && d2 > (r - 1) * (r - 1) + (r - 1)) {
-            tiles.push(z * N + x);
-            ring.push(r);
-          }
+          if (d2 <= r * r + r && d2 > (r - 1) * (r - 1) + (r - 1)) at.push(z * N + x);
         }
+      const keys = new Map(at.map((t) => [t, key(t)]));
+      at.sort((a, b) => byKey(keys.get(a)!, keys.get(b)!));
+      for (const t of at) {
+        tiles.push(t);
+        ring.push(r);
+      }
+    }
     const f: Field = { b, vein, id, tiles, ring, open: 1, creepT: GNASH.field.creep, dry: vein.gold <= 0 };
     this.fields.push(f);
     return f;
@@ -721,13 +737,16 @@ export class Gnash {
   spotNear(team: Team, key: BuildingKey, x: number, z: number, r: number, anywhere = false): [number, number] | null {
     const s = buildingDef('horn', key).size;
     const cx = toTile(x) - (s >> 1),
-      cz = toTile(z) - (s >> 1);
+      cz = toTile(z) - (s >> 1),
+      // on the far half each ring is tried in the half-turned order: scanned from the north-west always, one seat's
+      // works went toward the middle and the other's toward its edge
+      f = x + z > N * TILE ? -1 : 1;
     for (let d = 0; d <= r; d++)
       for (let dz = -d; dz <= d; dz++)
         for (let dx = -d; dx <= d; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dz)) !== d) continue;
-          const tx = cx + dx,
-            tz = cz + dz;
+          const tx = cx + dx * f,
+            tz = cz + dz * f;
           if (this.game.canPlace(team, key, tx, tz) && (anywhere || this.inReach(team, key, tx, tz)) && !this.onField(tx, tz, s)) return [tx, tz];
         }
     return null;
