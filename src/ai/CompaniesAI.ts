@@ -70,6 +70,8 @@ export class CompaniesPlan extends Plan {
   override reserve() {
     // a Cook Tent comes before anything else when the cap is near or one was razed
     if (this.tentDue(true)) return buildingDef(this.p.faction, 'farm').cost.gold;
+    const hall = this.core.hall();
+    if (hall && this.forwardDue(hall)) return buildingDef(this.p.faction, 'farm').cost.gold;
     // the Drake Pens standing and no drake yet: a drake is 1800, which squads would always spend first
     // (gold is kept back only for what the aether is nearly there for: short of ley, banked gold buys nothing)
     const p = this.p,
@@ -192,6 +194,7 @@ export class CompaniesPlan extends Plan {
     this.callin(hall, this.core.enemyBase());
     if (hall) this.pavise(hall);
     if (hall) this.cookTents(hall);
+    if (hall) this.forwardCamp(hall);
     if (hall) this.techUp(hall);
     this.wagons();
     this.pikeneers();
@@ -587,6 +590,41 @@ export class CompaniesPlan extends Plan {
     const rebuild = this.razed > this.tentsRising();
     const spot = this.spot('farm') ?? this.core.findSpot('farm', hall.cx, hall.cz, 2, 14);
     if (spot && this.core.assignBuilder('farm', spot) && rebuild) this.razed--;
+  }
+
+  /**
+   * A forward camp: a Cook Tent beside the linked stake nearest the foe, so a squad at the front refills there
+   * rather than walking home (a claimed village or ruin is no camp). Put back when razed, from the fifth minute.
+   */
+  private forwardCamp(hall: Building) {
+    const p = this.p;
+    const at = this.forwardDue(hall);
+    if (!at || !p.canAfford(buildingDef(p.faction, 'farm').cost)) return;
+    const spot = this.core.findSpot('farm', at.x, at.z, 2, 8);
+    if (spot) this.core.assignBuilder('farm', spot);
+  }
+
+  /** Where a forward camp is wanted: the linked stake nearest the foe, 20 tiles or more out, with no camp building of ours by it. */
+  private forwardDue(hall: Building): Pt | null {
+    const g = this.g,
+      p = this.p;
+    if (g.time < 300) return null;
+    const foe = this.core.enemyBase();
+    let at: Pt | null = null,
+      bd = Infinity;
+    for (const s of this.co.stakes) {
+      if (s.team !== p.team || !s.linked || dhypot(s.x - hall.cx, s.z - hall.cz) < 20 * TILE) continue;
+      const d = dhypot(s.x - foe.x, s.z - foe.z);
+      if (d < bd) {
+        bd = d;
+        at = { x: s.x, z: s.z };
+      }
+    }
+    if (!at) return null;
+    const reach = ZERO.reinforce.reach * TILE;
+    for (const b of p.buildings) if (!b.dead && b.key !== 'wall' && !b.def.capturable && b.distTo(at.x, at.z) < reach) return null;
+    for (const u of p.units) if (!u.dead && u.order.type === 'build' && u.order.key === 'farm' && dhypot(u.order.tx * TILE - at.x, u.order.tz * TILE - at.z) < reach) return null;
+    return at;
   }
 
   /** A Watch Wagon carried out to the next site past a link's reach, while the chain has somewhere to go. */

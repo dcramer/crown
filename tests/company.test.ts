@@ -460,3 +460,22 @@ test('staked ley pays double in a raging ley storm, like any other ley', () => {
   assert.ok(Math.abs(raging - 2 * calm) < 0.05 * calm, `${calm} → ${raging}`);
   s.dispose();
 });
+
+// (decision 2: a claimed village or ruin is held, not raised: no link in a stake chain, no camp to refill at)
+test('a claimed village links no stake and refills no squad', () => {
+  const { s, co } = company();
+  const vein = farVein(s);
+  const stake = co.plant(0, vein)!;
+  const c = s.site(0, 'village', vein.cx - 10 * TILE, vein.cz);
+  const village = s.building('village', 0, c.tx, c.tz);
+  assert.ok(village.def.capturable);
+  co.link(0);
+  assert.ok(!stake.linked, 'a village carries no chain');
+  const n = unitDef('coin', 'melee').squad!;
+  const sq = squad(s, 'melee', 0, village.cx + 4 * TILE, village.cz);
+  s.step(0.5);
+  sq.men[n - 1].damage(1000, null);
+  s.step(ZERO.reinforce.every * 2);
+  assert.equal(sq.men.length, n - 1, 'no man bought back beside a village');
+  s.dispose();
+});
