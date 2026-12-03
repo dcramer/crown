@@ -13,7 +13,7 @@ The user's decisions behind all six: every people is asymmetric, with no traditi
 | The Rimebound | `rime` | They freeze the map, bleed you slowly, and eat the magic you spend. | Attrition and area denial | [rimebound.md](rimebound.md) | Rimebound builder |
 | The Free Companies | `coin` | Sellswords paid by the head: fast, greedy, and gone before you arrive. | Mobile raiders | [free-companies.md](free-companies.md) | Free Companies builder |
 
-The lore session reviews all six for lore fit.
+The lore session reviews all six for lore fit. Their art direction (palettes, silhouettes, buildings, team colour, and the order to draw them in) is [ART-BIBLE.md](ART-BIBLE.md), with style frames at `/?gallery=pixel&frames`.
 
 ## The redesign: one classic RTS per people (approved 2026-12-01)
 

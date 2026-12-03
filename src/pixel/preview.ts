@@ -10,6 +10,7 @@ import { treeStamps, woodStamps } from './trees';
 import { GROUND, gradeStamp } from './terrainPalette';
 import { Pix as PixC } from './Pix';
 import type { Pix } from './Pix';
+import { styleFrames } from './frames/sheet';
 
 const ALL_UNITS: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'critter', 'wagon', 'pedlar', 'troll', 'warg'];
 const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'goldmine', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'thicket', 'pumphouse', 'watchfire', 'mendinghouse'];
@@ -49,6 +50,11 @@ export function pixelPreview(container: HTMLElement) {
     }
     const r = row('pack (16px)');
     for (const n of ['cyan-sword', 'orc']) r.appendChild(unitFrames(n === 'orc' ? 'horn' : 'crown', 'melee', n === 'orc' ? 1 : 0).frames[0][0].toCanvas(0, scale));
+    return;
+  }
+  if (q.has('frames')) {
+    // the six peoples' style frames (docs/factions/ART-BIBLE.md)
+    styleFrames(row);
     return;
   }
   if (q.has('proportions')) {
