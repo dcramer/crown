@@ -11,7 +11,7 @@ import { Pix, hash2 } from './Pix';
 import { crop, flipX, sheet, teamed, tint } from './mw';
 import { heroFor } from './hero';
 import { FARM_TOP, WALL_TOP, farmSprite, wallSprite } from './hero/farms';
-import { WILD_HERO, halfGrown, seedMound } from './hero/wild';
+import { WILD_HERO, halfGrown, moonwellAt, seedMound } from './hero/wild';
 import { copingWall, sluiceWorksVein } from './hero/well';
 import { RIME_HERO, halfRaised, rimeSite } from './hero/rime';
 import { COIN_HERO } from './hero/coin';
@@ -19,9 +19,14 @@ import { framed, siteSprite } from './hero/construction';
 import { goldMineVein } from './hero/neutral';
 import { mineWorksVein } from './hero/sites';
 
-/** `thin` and `spent` are a gold vein's: running low, and worked out (a mine and its works). */
-export type Stage = 'site' | 'frame' | 'built' | 'thin' | 'spent';
-export function BUILDING_STAGES(k: BuildingKey): Stage[] {
+/**
+ * `thin` and `spent` are a gold vein's: running low, and worked out (a mine and its works). `wane`, `low`
+ * and `dry` are a Moonwell's pool dimming as its store empties (`wellStage`).
+ */
+export type Stage = 'site' | 'frame' | 'built' | 'thin' | 'spent' | 'wane' | 'low' | 'dry';
+const WELL_STAGES: Stage[] = ['built', 'wane', 'low', 'dry'];
+export function BUILDING_STAGES(k: BuildingKey, f?: Faction): Stage[] {
+  if (k === 'farm' && f === 'wild') return ['site', 'frame', ...WELL_STAGES];
   if (k === 'goldmine') return ['built', 'thin', 'spent'];
   if (k === 'mineworks') return ['site', 'frame', 'built', 'thin', 'spent'];
   return k === 'oilpatch' ? ['built'] : ['site', 'frame', 'built'];
@@ -127,6 +132,9 @@ function piece(p: Piece, team: number): Pix {
   return src;
 }
 
+/** The stage a Moonwell shows for its store (Elms.wellFill, 0..1): view only, a few steps so it rebakes nothing. */
+export const wellStage = (fill: number): Stage => WELL_STAGES[fill >= 0.5 ? 0 : fill >= 0.25 ? 1 : fill >= 0.06 ? 2 : 3];
+
 /** Paint a building stage. Canvas: footprint (size×16 square) plus `top` px above. */
 /** A building's art, weathered (weather.ts): slate or tar roofs, soot, mud and moss. */
 export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, links = 0): { pix: Pix; top: number } {
@@ -135,6 +143,7 @@ export function paintMW(f: Faction, k: BuildingKey, stage: Stage, team: number, 
     const pix = k === 'goldmine' ? goldMineVein(stage) : teamed(f === 'well' ? sluiceWorksVein(stage) : mineWorksVein(stage), team);
     return { pix: weather(pix, f, team, k.length * 7), top: MW_TOP(f, k) };
   }
+  if (stage === 'wane' || stage === 'low' || stage === 'dry') return { pix: teamed(moonwellAt(WELL_STAGES.indexOf(stage)), team), top: MW_TOP(f, k) };
   const r = paintRaw(f, k, stage === 'thin' || stage === 'spent' ? 'built' : stage, team, links);
   // the Thornwild's living buildings are drawn weathered already
   if (k === 'oilpatch' || (f === 'wild' && WILD_HERO[k]) || (f === 'rime' && RIME_HERO[k]) || (f === 'coin' && COIN_HERO[k])) return r;

@@ -1669,7 +1669,22 @@ const SACRED = [0x64764e, 0x849a68, 0xa6ba84, 0xc4d4a2, 0xdee8c0];
 /** Its bark a warm pale ash, furrowed (a cool grey trunk read as a stone pillar). */
 const ASH = [0x3c3226, 0x5a4b3a, 0x7a6850, 0x988468, 0xb4a084];
 
-function moonwellPool(p: Pix, F: number, S: number) {
+/**
+ * The Moonwell's light by how full its store is (0 brimming … 3 dry): the pool, the shrine in the roots and
+ * the sparks on the stones dim together toward dark water (Elms.wellFill; the lanterns in the tree stay lit).
+ */
+const WELL_LIGHT = {
+  // (brimming a step brighter than it was drawn before it could empty, so full and waning read apart)
+  core: [MOON[3], MOON[2], MOON[0], POOL[1]],
+  mid: [MOON[2], MOON[1], POOL[2], POOL[0]],
+  rim: [MOON[1], MOON[0], POOL[1], POOL[0]],
+  shrine: [WISP[2], WISP[1], MOON[0], 0x2a3424],
+  heart: [MOON[4], WISP[2], WISP[0], 0x34402c],
+  tip: [MOON[4], MOON[3], WISP[1], 0x3e4a32],
+};
+
+function moonwellPool(p: Pix, F: number, S: number, lv = 0) {
+  const W = WELL_LIGHT;
   // a pale silver-barked sacred tree, its broad crown in blossom and hung with wisp-lanterns, and at its
   // roots a shrine: a ring of small standing stones round a hollow brimming with cold light (a pale
   // crown on a trunk over a few pebbles was taken for a tree of the wood)
@@ -1689,12 +1704,12 @@ function moonwellPool(p: Pix, F: number, S: number) {
         q.rect(x - 1, y - 2, 1, 3, HOLY[2]);
         q.set(x + 2, y, HOLY[0]);
       });
-      if (!front && deg > 200 && deg < 340) p.set(x, y - 5, WISP[2]);
+      if (!front && deg > 200 && deg < 340 && lv < 2) p.set(x, y - 5, lv ? WISP[1] : WISP[2]);
     }
   };
   ring(false);
   // the light pooled inside the ring
-  layer(p, (q) => q.ellipse(cx, gy + 1, 12, 4.5, (x, y, nx, ny) => (nx * nx + ny * ny < 0.4 ? MOON[2] : hash2(x, y, 170) < 0.5 ? MOON[1] : MOON[0])), false);
+  layer(p, (q) => q.ellipse(cx, gy + 1, 12, 4.5, (x, y, nx, ny) => (nx * nx + ny * ny < 0.4 ? W.core[lv] : hash2(x, y, 170) < 0.5 ? W.mid[lv] : W.rim[lv])), false);
   layer(p, (q) => {
     for (const sd of [-1, 1])
       for (const [dx, dy] of [[9, 2], [6, 3]] as const) {
@@ -1737,9 +1752,9 @@ function moonwellPool(p: Pix, F: number, S: number) {
   layer(p, (q) => {
     q.ellipse(cx, gy - 3, 3.5, 7, INK);
     for (let y = gy; y < q.h; y++) for (let x = 0; x < q.w; x++) q.clear(x, y);
-    q.ellipse(cx, gy - 3, 2, 5, (x, y) => (y > gy - 1 ? null : WISP[1]));
-    q.rect(cx - 1, gy - 6, 2, 5, WISP[2]);
-    q.set(cx - 1, gy - 7, MOON[4]);
+    q.ellipse(cx, gy - 3, 2, 5, (x, y) => (y > gy - 1 ? null : W.shrine[lv]));
+    q.rect(cx - 1, gy - 6, 2, 5, W.heart[lv]);
+    q.set(cx - 1, gy - 7, W.tip[lv]);
   }, false);
   ring(true);
   ribbon(p, cx + 4, F - 6, 5);
@@ -1852,13 +1867,16 @@ export function halfGrown(full: Pix): Pix {
   return p;
 }
 
+/** The Moonwell drawn at a fill level (1 … WELL_LEVELS - 1; level 0 is WILD_HERO.farm). */
+export const moonwellAt = (lv: number) => hero(2, 28, (p, F, S) => moonwellPool(p, F, S, lv)).draw();
+
 export const WILD_HERO: Partial<Record<BuildingKey, Hero>> = {
   // (no smoke: a living tree doesn't smoke, and the puffs read as stray white blobs on the trunk)
   hall: hero(4, 40, (p, F, S) => heartOak(p, F, S, 0)),
   keep: hero(4, 48, (p, F, S) => heartOak(p, F, S, 1)),
   castle: hero(4, 64, (p, F, S) => heartOak(p, F, S, 2), [{ x: 18, y: 38, kind: 'magic' }]),
   // the Moonwell: a silver sacred tree over a ring of stones round a pool of moonlight
-  farm: hero(2, 28, moonwellPool, [{ x: 16, y: 48, kind: 'magic' }]),
+  farm: hero(2, 28, (p, F, S) => moonwellPool(p, F, S), [{ x: 16, y: 48, kind: 'magic' }]),
   barracks: hero(3, 26, lodge, [{ x: 24, y: 23, kind: 'smoke' }]),
   mill: hero(3, 18, bowyer),
   smith: hero(3, 16, thornwright, [{ x: 33, y: 47, kind: 'smoke' }]),

@@ -3,7 +3,7 @@ import { buildingDef, unitDef, RESEARCH, type BuildingDef, type BuildingKey, typ
 import type { Game } from '../core/Game';
 import { Entity } from './Entity';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
-import type { Stage } from '../pixel/mwBuildings';
+import { wellStage, type Stage } from '../pixel/mwBuildings';
 import { N, TILE } from '../world/GameMap';
 import { newAnim } from './model';
 import { rand, rotateTowards, angleDiff } from '../core/util';
@@ -447,6 +447,8 @@ export class Building extends Entity {
       const hpf = this.hp / this.maxHp;
       this.updateDamageLook(hpf);
       if (this.key === 'goldmine' || this.key === 'mineworks') this.updateVeinLook();
+      // a Moonwell's pool dims as its store empties (view only: reads the store, changes nothing)
+      else if (this.key === 'farm' && this.faction === 'wild') this.showStage(wellStage(g.elms.wellFill(this)));
       if (hpf < 0.5 && !this.neutral) {
         const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
         for (let i = 0; i < n; i++) {
@@ -467,7 +469,10 @@ export class Building extends Entity {
    */
   private updateVeinLook() {
     if (this.key === 'mineworks' && !this.built) return;
-    const st = veinLook(this.gold);
+    this.showStage(veinLook(this.gold));
+  }
+
+  private showStage(st: Stage) {
     if (st === this.shownVein) return;
     this.shownVein = st;
     this.sprite.setStage(st);

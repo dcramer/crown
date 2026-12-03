@@ -104,7 +104,7 @@ export function pixelPreview(container: HTMLElement) {
         if (k === 'oilpatch' || (f === 'horn' && k === 'goldmine')) continue;
         // the Thornwild never raise these (the parked navy, stone tower upgrades): no borrowed art in their row
         if (f === 'wild' && ['shipyard', 'refinery', 'foundry', 'oilrig', 'guardtower', 'cannontower'].includes(k)) continue;
-        for (const st of q.has('stages') ? BUILDING_STAGES(k) : (['built'] as const)) {
+        for (const st of q.has('stages') ? BUILDING_STAGES(k, f) : (['built'] as const)) {
           const c = paintMW(f, k, st, team, k === 'wall' ? 10 : 0).pix.toCanvas(team, scale);
           c.title = k;
           r.appendChild(c);
