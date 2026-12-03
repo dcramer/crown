@@ -1,3 +1,4 @@
+import { unitDef, type Make, type UnitKey } from '../core/defs';
 import { pick, rand, type Synth, VOWELS } from './synth';
 
 /**
@@ -8,18 +9,135 @@ import { pick, rand, type Synth, VOWELS } from './synth';
  *  - Wellwrought: the wrought speak in tones: humming stone, knocks and running water;
  *  - Rimebound: quiet and slow: breath through a hood, glass-thin ice, a cold hum;
  *  - Free Companies: a purse of coin, a whistle, a tabor and a barked "hah!".
- * Each kind has a few phrasings; `variant` picks one. Returns the call's length in seconds (for
+ * Each kind has a few phrasings; `variant` picks one (for `annoyed`, how fed up: 0 to 3). A unit's own
+ * calls (select, ack, attacked, annoyed) also carry its role: a lead-in of its own (tools, a bowstring,
+ * hooves, wings…) and its people's phrase in its own register. Returns the call's length in seconds (for
  * ducking and voice priority).
  */
-export const CALL_VARIANTS: Record<string, number> = { select: 4, ack: 5, ready: 2, workDone: 2, built: 2, attacked: 2, lowFood: 2 };
+export const CALL_VARIANTS: Record<string, number> = { select: 4, ack: 5, ready: 2, workDone: 2, built: 2, attacked: 2, lowFood: 2, annoyed: 4 };
 
-export function wordlessCall(s: Synth, out: AudioNode, t: number, faction: string, kind: string, variant: number): number {
-  if (faction === 'horn') return tuskCall(s, out, t, kind, variant);
-  if (faction === 'wild') return wildCall(s, out, t, kind, variant);
-  if (faction === 'well') return wellCall(s, out, t, kind, variant);
-  if (faction === 'rime') return rimeCall(s, out, t, kind, variant);
-  if (faction === 'coin') return coinCall(s, out, t, kind, variant);
-  return lionCall(s, out, t, kind, variant);
+/** What a unit is, as its calls tell it. */
+export type Role = 'worker' | 'foot' | 'ranged' | 'mounted' | 'beast' | 'caster' | 'machine' | 'flyer' | 'champion';
+export const ROLES: Role[] = ['worker', 'foot', 'ranged', 'mounted', 'beast', 'caster', 'machine', 'flyer', 'champion'];
+const MACHINES = new Set<string>(['siege', 'golem', 'ribald', 'camp', 'wagon', 'hogvester']);
+const BEASTS = new Set<string>(['warg', 'troll', 'bear', 'wearer', 'treant', 'ancient', 'borrowed']);
+
+export function callRole(f: Make, key: string): Role {
+  const d = unitDef(f, key as UnitKey);
+  if (!d) return 'foot';
+  if (d.hero) return 'champion';
+  if (d.worker) return 'worker';
+  if (d.domain === 'air') return 'flyer';
+  if (MACHINES.has(key)) return 'machine';
+  if (BEASTS.has(key)) return 'beast';
+  if (key === 'cavalry') return 'mounted';
+  if (key === 'caster' || d.spells?.length) return 'caster';
+  return d.range >= 3 ? 'ranged' : 'foot';
+}
+
+/**
+ * Each role's register (`p`, a pitch ratio on the people's phrase) and, for some, a second voice:
+ * a caster's ghost a fifth above in the reverb, a champion's own weight an octave below.
+ */
+const VOICING: Record<Role, { p: number; double?: [ratio: number, vol: number] }> = {
+  worker: { p: 1.12 },
+  foot: { p: 1 },
+  ranged: { p: 1.19 },
+  mounted: { p: 0.89 },
+  beast: { p: 0.67 },
+  caster: { p: 1, double: [1.5, 0.3] },
+  machine: { p: 0.75 },
+  flyer: { p: 1.33 },
+  champion: { p: 0.94, double: [0.5, 0.55] },
+};
+const UNIT_KINDS = new Set(['select', 'ack', 'attacked', 'annoyed']);
+
+type PeopleCall = (s: Synth, out: AudioNode, t: number, kind: string, variant: number, p: number) => number;
+const PEOPLE: Record<string, PeopleCall> = { horn: tuskCall, wild: wildCall, well: wellCall, rime: rimeCall, coin: coinCall };
+
+export function wordlessCall(s: Synth, out: AudioNode, t: number, faction: string, kind: string, variant: number, role?: Role): number {
+  const call = PEOPLE[faction] ?? lionCall;
+  if (!role || !UNIT_KINDS.has(kind)) return call(s, out, t, kind, variant, 1);
+  const v = VOICING[role];
+  const at = roleLead(s, out, t, role, faction);
+  const dur = call(s, out, t + at, kind, variant, v.p);
+  if (v.double) {
+    const g = s.ctx.createGain();
+    g.gain.value = v.double[1];
+    g.connect(role === 'caster' ? s.revSend : out);
+    call(s, g, t + at + 0.02, kind, variant, v.p * v.double[0]);
+  }
+  return at + dur;
+}
+
+/**
+ * The sound a role makes before it speaks, in its people's stuff where that matters: a tool set down,
+ * a step, a bowstring (a fuse, a crank, a wet spit), hooves, a growl, a shimmer, a ratchet (a gut's
+ * gurgle), wingbeats, a war drum. Returns when the phrase starts.
+ */
+function roleLead(s: Synth, out: AudioNode, t: number, role: Role, f: string): number {
+  const thump = (at: number, vol: number, f0 = 110) => {
+    s.noise(out, t, { vol, freq: 260, dur: 0.08, type: 'lowpass', color: 'brown', at });
+    s.tone(out, t, { vol: vol * 0.6, f0, f1: f0 * 0.6, dur: 0.08, at });
+  };
+  switch (role) {
+    case 'worker':
+      for (const at of [0, 0.11]) {
+        if (f === 'wild' || f === 'well' || f === 'rime') s.tone(out, t, { vol: 0.08, f0: rand(620, 700), f1: 480, dur: 0.06, type: 'sine', attack: 0.001, at });
+        else s.ring(out, t + at, 0.035, rand(1500, 1750), [[1, 1, 0.09], [2.7, 0.3, 0.04]]);
+      }
+      return 0.18;
+    case 'foot':
+      thump(0, 0.09);
+      s.noise(out, t, { vol: 0.03, freq: 1800, dur: 0.12, type: 'bandpass', q: 0.8, color: 'pink', at: 0.02 });
+      return 0.08;
+    case 'ranged':
+      if (f === 'horn') s.noise(out, t, { vol: 0.05, freq: 2600, sweep: 3400, dur: 0.22, type: 'bandpass', q: 2, attack: 0.03, color: 'pink' });
+      else if (f === 'coin') for (let i = 0; i < 4; i++) s.noise(out, t, { vol: 0.07, freq: 1700, dur: 0.015, type: 'bandpass', q: 4, color: 'pink', at: i * 0.045 });
+      else if (f === 'well' || f === 'rime') s.tone(out, t, { vol: 0.07, f0: 260, f1: 620, dur: 0.12, type: 'sine', attack: 0.01 });
+      else {
+        // a bowstring drawn and let go: a creak, then a low pluck
+        s.noise(out, t, { vol: 0.03, freq: 700, sweep: 1100, dur: 0.12, type: 'bandpass', q: 8, attack: 0.08 });
+        s.tone(out, t, { vol: 0.09, f0: 190, f1: 176, dur: 0.16, type: 'triangle', attack: 0.002, at: 0.12 });
+      }
+      return 0.2;
+    case 'mounted':
+      // a canter: three hoofbeats, and the beast blows
+      for (const at of [0, 0.08, 0.2]) {
+        s.noise(out, t, { vol: 0.07, freq: 950, dur: 0.035, type: 'bandpass', q: 3, color: 'pink', at });
+        thump(at, 0.06, 140);
+      }
+      if (f === 'horn') s.grunt(out, t + 0.3, 0.06, 330, 420, 0.14, 'eh');
+      else s.noise(out, t, { vol: 0.05, freq: 1100, sweep: 400, dur: 0.22, type: 'bandpass', q: 1.2, attack: 0.02, color: 'pink', at: 0.3 });
+      return 0.34;
+    case 'beast':
+      thump(0, 0.12, 70);
+      s.grunt(out, t + 0.05, 0.1, f === 'rime' ? 70 : 55, 48, 0.35, 'oh', true);
+      return 0.3;
+    case 'caster':
+      // a shimmer gathering: three soft partials swelling into the reverb
+      for (const [r, v] of [[1, 0.014], [1.5, 0.01], [2.01, 0.007]]) s.tone(out, t, { vol: v, f0: 880 * r, f1: 880 * r * 1.004, dur: 0.6, type: 'sine', attack: 0.12, rev: true });
+      return 0.1;
+    case 'machine':
+      if (f === 'wild') {
+        // a walking hill of root and stone: a long groan of timber under a footfall
+        thump(0, 0.12, 60);
+        s.noise(out, t, { vol: 0.06, freq: 240, sweep: 520, dur: 0.35, type: 'bandpass', q: 10, attack: 0.1, color: 'pink' });
+      } else if (f === 'rime') for (let i = 0; i < 3; i++) s.tone(out, t, { vol: 0.07, f0: rand(90, 120), f1: rand(150, 200), dur: 0.08, type: 'sine', attack: 0.01, at: i * 0.09 });
+      else {
+        // timber or iron taking the strain, then a pawl clicking round
+        s.noise(out, t, { vol: 0.05, freq: f === 'well' ? 420 : 330, sweep: 640, dur: 0.22, type: 'bandpass', q: 9, attack: 0.06, color: 'pink' });
+        for (let i = 0; i < 4; i++) s.noise(out, t, { vol: 0.06, freq: 1400, dur: 0.012, type: 'bandpass', q: 5, color: 'pink', at: 0.1 + i * 0.05 });
+      }
+      return 0.3;
+    case 'flyer':
+      for (const at of [0, 0.17]) s.noise(out, t, { vol: 0.07, freq: 380, sweep: 900, dur: 0.16, type: 'bandpass', q: 1.2, attack: 0.07, color: 'pink', at });
+      return 0.24;
+    case 'champion':
+      s.tone(out, t, { vol: 0.16, f0: 80, f1: 46, dur: 0.6, attack: 0.004, rev: true });
+      s.noise(out, t, { vol: 0.08, freq: 200, dur: 0.18, type: 'lowpass', color: 'brown' });
+      return 0.14;
+  }
 }
 
 const semis = (base: number) => (n: number) => base * Math.pow(2, n / 12);
@@ -50,8 +168,8 @@ function bugle(s: Synth, out: AudioNode, t: number, f: number, dur: number, vol:
   s.tone(out, t, { vol: vol * 0.5, f0: f, dur, type: 'sine', attack: 0.04 });
 }
 
-function lionCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number): number {
-  const st = semis(294 * rand(0.98, 1.02)); // D4: a field bugle, not a herald's trumpet
+function lionCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number, p: number): number {
+  const st = semis(294 * p * rand(0.98, 1.02)); // D4: a field bugle, not a herald's trumpet
   const note = (at: number, n: number, dur: number, vol = 0.07) => bugle(s, out, t + at, st(n), dur, vol);
   /** Mail and buckles shifting as a soldier turns. */
   const jingle = (at: number, vol = 0.03) => {
@@ -86,6 +204,14 @@ function lionCall(s: Synth, out: AudioNode, t: number, kind: string, variant: nu
       ph.forEach((n, i) => note(0.04 + i * 0.09, n, i === ph.length - 1 ? 0.2 : 0.08, 0.06));
       return 0.45;
     }
+    case 'annoyed': {
+      // a bugle running out of patience: the note sags, and a boot taps
+      jingle(0);
+      const ph = [[7], [7, 7], [7, 6, 5], [12, 11, 6]][variant % 4];
+      ph.forEach((n, i) => note(0.06 + i * 0.16, n, i === ph.length - 1 ? 0.32 : 0.12, 0.055));
+      if (variant >= 2) for (const at of [0.62, 0.76, 0.9]) stomp(at, 0.08);
+      return 1;
+    }
     case 'ready':
       stomp(0);
       stomp(0.18);
@@ -114,8 +240,8 @@ function lionCall(s: Synth, out: AudioNode, t: number, kind: string, variant: nu
   return 0;
 }
 
-function tuskCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number): number {
-  const f0 = rand(78, 98);
+function tuskCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number, p: number): number {
+  const f0 = rand(78, 98) * p;
   const grunt = (at: number, vol: number, rise: number, dur: number, vowel: 'ah' | 'oh' | 'uh' | 'oo') => s.grunt(out, t + at, vol, f0, f0 * rise, dur, vowel, true);
   const drum = (at: number, vol = 0.2, f = 60) => {
     s.tone(out, t, { vol, f0: f * 1.8, f1: f, dur: 0.4, attack: 0.003, rev: true, at });
@@ -146,6 +272,17 @@ function tuskCall(s: Synth, out: AudioNode, t: number, kind: string, variant: nu
         () => (grunt(0.02, 0.12, 0.9, 0.3, 'uh'), drum(0.25, 0.1, 90)),
       ][variant % 5]();
       return 0.45;
+    case 'annoyed': {
+      // the rumble turns to a snort, then a bellow
+      const snort = (at: number) => s.noise(out, t, { vol: 0.1, freq: 900, sweep: 300, dur: 0.2, type: 'lowpass', color: 'pink', at });
+      [
+        () => grunt(0, 0.15, 1.2, 0.3, 'uh'),
+        () => (grunt(0, 0.14, 0.9, 0.2, 'uh'), grunt(0.28, 0.14, 0.85, 0.25, 'uh')),
+        () => (snort(0), grunt(0.2, 0.15, 0.7, 0.4, 'oh')),
+        () => (snort(0), grunt(0.18, 0.15, 1.4, 0.5, 'ah'), drum(0.72, 0.14, 70)),
+      ][variant % 4]();
+      return 1;
+    }
     case 'ready':
       drum(0, 0.13);
       drum(0.2, 0.13);
@@ -177,8 +314,8 @@ function tuskCall(s: Synth, out: AudioNode, t: number, kind: string, variant: nu
   return 0;
 }
 
-function wildCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number): number {
-  const st = semis(587 * rand(0.97, 1.03)); // D5, a wooden pipe
+function wildCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number, p: number): number {
+  const st = semis(587 * p * rand(0.97, 1.03)); // D5, a wooden pipe
   /** One pipe note: a breathy sine with a puff of air at its head. */
   const pipe = (at: number, n: number, dur: number, vol = 0.09) => {
     const f = st(n);
@@ -220,6 +357,14 @@ function wildCall(s: Synth, out: AudioNode, t: number, kind: string, variant: nu
       phrase.forEach((n, i) => pipe(0.05 + i * 0.08, n, i === phrase.length - 1 ? 0.18 : 0.07, 0.08));
       return 0.4;
     }
+    case 'annoyed': {
+      // the pipe falls, and something knocks on bark, waiting
+      const ph = [[0, 7], [7, 7], [7, 4, 0], [12, 7, 1]][variant % 4];
+      rustle(0, 0.2, 0.03);
+      ph.forEach((n, i) => pipe(0.04 + i * 0.17, n, 0.15, 0.08));
+      if (variant >= 2) for (let i = 0; i < variant; i++) knock(0.6 + i * 0.13, 500, 0.1);
+      return 1;
+    }
     case 'ready':
       // "the wood stirs": a swell of leaves, then the horn
       rustle(0, 0.6, 0.07);
@@ -250,8 +395,8 @@ function wildCall(s: Synth, out: AudioNode, t: number, kind: string, variant: nu
   return 0;
 }
 
-function wellCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number): number {
-  const st = semis(147 * rand(0.99, 1.01)); // D3: low enough to feel like stone
+function wellCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number, p: number): number {
+  const st = semis(147 * p * rand(0.99, 1.01)); // D3: low enough to feel like stone
   /** A wrought's word: a hummed tone with a slow beat, like a rubbed stone bowl. */
   const hum = (at: number, n: number, dur: number, vol = 0.12, glide = 0) => {
     const f = st(n);
@@ -273,6 +418,12 @@ function wellCall(s: Synth, out: AudioNode, t: number, kind: string, variant: nu
       knock(0);
       [() => hum(0.05, 7, 0.24), () => hum(0.05, 0, 0.26, 0.12, 7), () => (hum(0.05, 3, 0.12), hum(0.18, 7, 0.2)), () => hum(0.05, 12, 0.22, 0.1, -2), () => (hum(0.05, 7, 0.1), hum(0.16, 7, 0.2))][variant % 5]();
       return 0.45;
+    case 'annoyed':
+      // pressure rising: the hum bends upward and the stone starts to hiss
+      knock(0);
+      [() => hum(0.05, 7, 0.3, 0.09), () => (hum(0.05, 7, 0.18, 0.09), hum(0.27, 7, 0.22, 0.09)), () => hum(0.05, 5, 0.55, 0.09, 4), () => (hum(0.05, 7, 0.75, 0.1, 5), knock(0.5), knock(0.65))][variant % 4]();
+      if (variant >= 2) s.noise(out, t, { vol: 0.03 * variant, freq: 2400, sweep: 3600, dur: 0.5, type: 'bandpass', q: 1.5, attack: 0.3, color: 'pink', at: 0.35 });
+      return 1;
     case 'ready':
       // stone grinding into place, then three rising tones
       s.noise(out, t, { vol: 0.08, freq: 260, dur: 0.35, type: 'lowpass', q: 1, attack: 0.1, color: 'brown' });
@@ -325,17 +476,20 @@ function breath(s: Synth, out: AudioNode, t: number, vowel: 'ah' | 'oh' | 'oo' |
   src.start(t, rand(0, 2), dur + 0.05);
 }
 
-function rimeCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number): number {
-  const st = semis(440 * rand(0.99, 1.01));
+function rimeCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number, p: number): number {
+  const st = semis(440 * p * rand(0.99, 1.01));
+  // a unit's own calls are breath and glass alone, with no alarm to carry them: lift them to the others
+  const u = UNIT_KINDS.has(kind) && kind !== 'attacked' ? 1.7 : 1;
   /** Glass-thin ice, struck softly: a slow bell with almost no attack. */
   const glass = (at: number, n: number, vol = 0.05, dur = 1.2) => {
     const f = st(n);
+    vol *= u;
     s.tone(out, t, { vol, f0: f, dur, type: 'sine', attack: 0.02, rev: true, at });
     s.tone(out, t, { vol: vol * 0.3, f0: f * 2.76, dur: dur * 0.5, type: 'sine', attack: 0.02, at });
   };
-  const hush = (at: number, v: 'ah' | 'oh' | 'oo' | 'uh', dur: number, vol = 0.12) => breath(s, out, t + at, v, dur, vol);
+  const hush = (at: number, v: 'ah' | 'oh' | 'oo' | 'uh', dur: number, vol = 0.12) => breath(s, out, t + at, v, dur, vol * u);
   /** Ice settling: a narrow band that creaks downward. */
-  const creak = (at: number, vol = 0.05) => s.noise(out, t, { vol, freq: 900, sweep: 500, dur: 0.3, type: 'bandpass', q: 9, attack: 0.05, color: 'pink', at });
+  const creak = (at: number, vol = 0.05) => s.noise(out, t, { vol: vol * u, freq: 900, sweep: 500, dur: 0.3, type: 'bandpass', q: 9, attack: 0.05, color: 'pink', at });
   switch (kind) {
     case 'select':
       [() => hush(0, 'oo', 0.45), () => (hush(0, 'ah', 0.4), glass(0.1, 7, 0.03, 0.8)), () => glass(0, 3, 0.05, 1), () => hush(0, 'oh', 0.5)][variant % 4]();
@@ -343,6 +497,10 @@ function rimeCall(s: Synth, out: AudioNode, t: number, kind: string, variant: nu
     case 'ack':
       [() => glass(0, 7, 0.05), () => (glass(0, 7, 0.04), glass(0.2, 3, 0.04)), () => hush(0, 'uh', 0.4), () => (creak(0), glass(0.1, 0, 0.04)), () => hush(0, 'oo', 0.35, 0.1)][variant % 5]();
       return 0.5;
+    case 'annoyed':
+      // patience: a longer breath each time, and at last the ice cracks
+      [() => hush(0, 'oo', 0.5, 0.2), () => (hush(0, 'oo', 0.55, 0.2), glass(0.35, 0, 0.04, 0.8)), () => (hush(0, 'ah', 0.8, 0.19), creak(0.5)), () => (creak(0, 0.06), s.noise(out, t, { vol: 0.12, freq: 1300, dur: 0.05, type: 'bandpass', q: 1.2, color: 'pink', at: 0.3 }), hush(0.4, 'uh', 0.7, 0.2))][variant % 4]();
+      return 1.1;
     case 'ready':
       // a slow breath in, then the ice answers
       hush(0, 'ah', 0.8, 0.1);
@@ -371,8 +529,8 @@ function rimeCall(s: Synth, out: AudioNode, t: number, kind: string, variant: nu
   return 0;
 }
 
-function coinCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number): number {
-  const st = semis(698 * rand(0.98, 1.02)); // F5, a soldier's whistle
+function coinCall(s: Synth, out: AudioNode, t: number, kind: string, variant: number, p: number): number {
+  const st = semis(698 * p * rand(0.98, 1.02)); // F5, a soldier's whistle
   /** A whistled note: a sine with a little scoop and breath. */
   const whistle = (at: number, n: number, dur: number, vol = 0.06, scoop = -1) => {
     s.tone(out, t, { vol, f0: st(n + scoop), f1: st(n), dur, type: 'sine', attack: 0.02, at });
@@ -386,7 +544,7 @@ function coinCall(s: Synth, out: AudioNode, t: number, kind: string, variant: nu
     s.tone(out, t, { vol, f0: 210, f1: 150, dur: 0.12, attack: 0.002, at });
     s.noise(out, t, { vol: vol * 0.5, freq: 1200, dur: 0.06, type: 'bandpass', q: 1, color: 'pink', at });
   };
-  const f0 = rand(110, 140);
+  const f0 = rand(110, 140) * p;
   const bark = (at: number, vol: number, rise: number, dur: number, v: 'ah' | 'oh' | 'uh' | 'eh') => s.grunt(out, t + at, vol, f0, f0 * rise, dur, v);
   switch (kind) {
     case 'select':
@@ -396,6 +554,15 @@ function coinCall(s: Synth, out: AudioNode, t: number, kind: string, variant: nu
       // "hah!" or a two-note whistle: half now, half after
       [() => bark(0, 0.11, 0.75, 0.18, 'ah'), () => (whistle(0, 0, 0.1), whistle(0.12, 5, 0.16)), () => (tabor(0), bark(0.04, 0.1, 0.8, 0.16, 'ah')), () => (whistle(0, 7, 0.1), whistle(0.12, 0, 0.18)), () => (purse(0, 3), bark(0.06, 0.1, 0.7, 0.18, 'oh'))][variant % 5]();
       return 0.45;
+    case 'annoyed':
+      // "Boss?", then the purse comes out and the clicks are counted
+      [
+        () => bark(0, 0.1, 1.3, 0.24, 'eh'),
+        () => (purse(0, 3), bark(0.1, 0.1, 0.8, 0.2, 'ah')),
+        () => ([0, 0.12, 0.24].forEach((at, i) => s.ring(out, t + at, 0.04, 1500 + i * 120, [[1, 1, 0.07], [2.7, 0.3, 0.03]])), bark(0.42, 0.1, 0.75, 0.2, 'uh')),
+        () => (whistle(0, 7, 0.14), whistle(0.16, 0, 0.26, 0.06, 2), purse(0.4, 6, 0.035), bark(0.55, 0.11, 0.7, 0.3, 'oh')),
+      ][variant % 4]();
+      return 1;
     case 'ready':
       for (let i = 0; i < 3; i++) tabor(i * 0.12, 0.1);
       [0, 4, 7, variant ? 5 : 12].forEach((n, i) => whistle(0.4 + i * 0.12, n, i === 3 ? 0.35 : 0.1));

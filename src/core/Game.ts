@@ -925,7 +925,7 @@ export class Game {
       this.herald.rush(this.localTeam);
     }
     this.alerts.push({ x: e.pos.x, z: e.pos.z, t: this.time });
-    this.herald.attacked(this.localTeam, e.pos, e instanceof Building, this.time);
+    this.herald.attacked(this.localTeam, e.pos, e instanceof Building, this.time, e instanceof Unit ? e.key : undefined);
   }
 
   warnFood(team: Team) {
@@ -940,13 +940,13 @@ export class Game {
   }
 
   /** A faction call (wordless and procedural; there are no recorded lines). */
-  speak(kind: 'select' | 'ack' | 'ready' | 'workDone' | 'attacked' | 'lowFood' | 'built', force = false, faction?: Faction) {
+  speak(kind: 'select' | 'ack' | 'ready' | 'workDone' | 'attacked' | 'lowFood' | 'built', force = false, faction?: Faction, unit?: UnitKey) {
     if (!this.voice) return;
     const now = performance.now(); // determinism: view (voice throttle)
     if (!force && now - this.lastVoice < 900) return;
     this.lastVoice = now;
     const f = faction ?? this.players[this.localTeam].faction;
-    this.sound.voice(f, kind);
+    this.sound.voice(f, kind, unit);
   }
 
   say(u: Unit, kind: 'select' | 'ack' | 'workDone') {
@@ -954,7 +954,7 @@ export class Game {
       if (u.key === 'critter' && kind === 'select') this.sound.play('baa', u.pos);
       return;
     }
-    this.speak(kind, kind === 'workDone', tableOf(u.faction));
+    this.speak(kind, kind === 'workDone', tableOf(u.faction), u.key);
   }
 
   deselect(e: Entity) {

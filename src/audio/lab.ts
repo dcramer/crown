@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { Faction } from '../core/defs';
+import { ALL_FACTIONS, BUILDINGS, buildingDef, type BuildingKey, type Faction, type UnitKey } from '../core/defs';
+import { callRole, ROLES, type Role } from './calls';
 import { Sound, type SoundName } from './Sound';
 import type { AudioScene } from './scene';
 
@@ -17,7 +18,7 @@ const ZOOM = 84;
 const FACTIONS: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
 const CALLS = ['select', 'ack', 'workDone', 'built', 'ready', 'attacked', 'lowFood'];
 
-type Api = { play: (n: SoundName, x?: number, z?: number) => void; voice: (f: string, k: string) => void; hear: (sc: Partial<AudioScene>) => void };
+type Api = { play: (n: SoundName, x?: number, z?: number) => void; voice: (f: string, k: string, unit?: string, variant?: number) => void; hear: (sc: Partial<AudioScene>) => void };
 interface Scenario {
   name: string;
   /** Category for the report. */
@@ -95,6 +96,45 @@ const voices = (f: Faction): Scenario => ({
   },
 });
 
+/** Each people's champion (the hero their seat trains). */
+const CHAMPION: Record<Faction, UnitKey> = { crown: 'lionknight', horn: 'oldtusk', wild: 'warden', well: 'councillor', rime: 'hild', coin: 'captain' };
+/** A unit of each role this people trains, the first its buildings list. */
+function roster(f: Faction): [Role, string][] {
+  const byRole = new Map<Role, string>([['champion', CHAMPION[f]]]);
+  for (const b of Object.keys(BUILDINGS) as BuildingKey[])
+    for (const k of buildingDef(f, b).trains ?? []) {
+      const r = callRole(f, k);
+      if (!byRole.has(r)) byRole.set(r, k);
+    }
+  return ROLES.filter((r) => byRole.has(r)).map((r) => [r, byRole.get(r)!]);
+}
+
+/** One unit's own calls, in fixed phrasings so the meter repeats: selected, ordered, twice, then fed up. */
+const ROLE_SEQ: [kind: string, variant: number][] = [['select', 0], ['ack', 0], ['select', 2], ['ack', 2], ['annoyed', 3]];
+const roleCalls = (f: Faction, role: Role, unit: string): Scenario => ({
+  name: `calls:${f}:${role}`,
+  cat: 'voice',
+  // under the people's row, which carries the alarms: select and ack sit back
+  target: -35,
+  dur: ROLE_SEQ.length * 1.1,
+  step: (t, a) => {
+    const i = Math.round(t / 1.1);
+    if (Math.abs(t - i * 1.1) < 0.025 && i < ROLE_SEQ.length) a.voice(f, ROLE_SEQ[i][0], unit, ROLE_SEQ[i][1]);
+  },
+});
+
+/** The same soldier clicked until it says so, four times over. */
+const annoyed = (f: Faction): Scenario => ({
+  name: `annoyed:${f}`,
+  cat: 'voice',
+  target: -35,
+  dur: 4 * 1.5,
+  step: (t, a) => {
+    const i = Math.round(t / 1.5);
+    if (Math.abs(t - i * 1.5) < 0.025 && i < 4) a.voice(f, 'annoyed', 'melee', i);
+  },
+});
+
 const music = (f: Faction, level: 'explore' | 'tension' | 'combat', night = false): Scenario => ({
   name: `music:${f}:${level}${night ? ':night' : ''}`,
   cat: 'music',
@@ -123,6 +163,8 @@ export const SCENARIOS: Scenario[] = [
   ...UI.map((n) => single(n, 'ui')),
   ...WORLD.map((n) => single(n, 'world')),
   ...FACTIONS.map(voices),
+  ...ALL_FACTIONS.flatMap((f) => roster(f).map(([r, k]) => roleCalls(f, r, k))),
+  ...FACTIONS.map(annoyed),
   ...FACTIONS.flatMap((f) => [music(f, 'explore'), music(f, 'combat')]),
   music('crown', 'explore', true),
   ...FACTIONS.flatMap((f) => [stinger(f, true), stinger(f, false)]),
@@ -145,7 +187,7 @@ export const SCENARIOS: Scenario[] = [
 function apiFor(s: Sound): Api {
   return {
     play: (n, x, z) => s.play(n, x === undefined ? undefined : vec.set(x, 0, z ?? 0)),
-    voice: (f, k) => s.voice(f, k),
+    voice: (f, k, unit, variant) => s.voice(f, k, unit, variant),
     hear: (sc) => s.hear(sc, 0.05),
   };
 }
