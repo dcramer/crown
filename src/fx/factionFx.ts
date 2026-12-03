@@ -1,35 +1,61 @@
 import * as THREE from 'three';
 import { Pix } from '../pixel/Pix';
-import { PPU } from '../render/Renderer';
-import { QuadBatch } from '../render/QuadBatch';
 import type { Faction } from '../core/defs';
+import type { Stuff } from '../core/stature';
+import { AtlasSprites, atlasTexture } from './AtlasSprites';
 
 /**
- * Each faction's shape language for hits and deaths, drawn as pixel strips in one atlas:
- * the Lionguard strike with four-pointed holy-gold flares and die in a rising shaft of light;
- * the Tuskborn's blows are ragged blood-fire bursts and they die in embers and ash;
- * the Thornwild's are spore puffs shot through with thorn splinters, and they die in drifting seed.
+ * Each people's shape language for blows and deaths, drawn as pixel strips in one atlas, and what a blow lands on:
+ * - the Empire strike with four-pointed holy-gold flares and die in a rising shaft of light;
+ * - the Gnash's blows are ragged blood-fire bursts and they die in embers and ash;
+ * - the Night Elms' are spore puffs shot through with thorn barbs, and they die in drifting seed;
+ * - the Council's are a square of sea-green ley, straight-sided; the Rimeswarm's a star of pale ice round the Mouth's
+ *   violet; the Company's an amber powder flash with gold glints;
+ * - and under each, the spray of what was struck: blood from flesh, sparks off steel, both off mail, violet ichor
+ *   from the swarm's chitin, splinters from timber, chips from stone.
  *
- * Cells are 24×24, six frames a row. Rows 0–2 are impacts and rows 3–5 deaths, in FACTION_ROW order.
+ * Cells are 24×24, six frames a row: the six peoples' blows, the three drawn deaths, the salute, then the sprays.
+ * A blow is four frames, a few pixels past a third of a soldier's height at its widest, so one reads at 1× in a crowd.
  */
 const C = 24,
-  COLS = 6,
-  ROWS = 8;
-/** Atlas row per people; the newer peoples share a drawn row until they get their own. */
-export const FACTION_ROW: Record<Faction, number> = { crown: 0, horn: 1, wild: 2, well: 0, rime: 2, coin: 1 };
+  COLS = 6;
+const PEOPLES: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
+/** Each people's blow, row by row. */
+export const IMPACT_ROW: Record<Faction, number> = { crown: 0, horn: 1, wild: 2, well: 3, rime: 4, coin: 5 };
+export const IMPACT_FRAMES = 4;
 type Drawn = 'crown' | 'horn' | 'wild';
-export const DEATH_ROW = 3;
-export const IMPACT_FRAMES = 5;
+/** The drawn deaths; the newer peoples share one until they get their own. */
+export const DEATH_ROW: Record<Faction, number> = { crown: 6, horn: 7, wild: 8, well: 6, rime: 8, coin: 7 };
 export const DEATH_FRAMES = 6;
-/** Row 6: the ping salute, a hand that comes up to the brow without much conviction and sags. */
-export const SALUTE_ROW = 6;
+/** The ping salute, a hand that comes up to the brow without much conviction and sags. */
+export const SALUTE_ROW = 9;
 export const SALUTE_FRAMES = 6;
+const SPRAYS = ['blood', 'ichor', 'sparks', 'splinters', 'chips'] as const;
+type Spray = (typeof SPRAYS)[number];
+const SPRAY_ROW = (k: Spray) => 10 + SPRAYS.indexOf(k);
+const ROWS = 10 + SPRAYS.length;
+/** The sprays a blow on each stuff throws: mail both sparks and blood. */
+export const SPRAY: Record<Stuff, readonly number[]> = {
+  flesh: [SPRAY_ROW('blood')],
+  mail: [SPRAY_ROW('sparks'), SPRAY_ROW('blood')],
+  plate: [SPRAY_ROW('sparks')],
+  chitin: [SPRAY_ROW('ichor')],
+  wood: [SPRAY_ROW('splinters')],
+  stone: [SPRAY_ROW('chips')],
+};
 
 // palettes: muted at the rim, saturated only at the heart (docs/ART-DIRECTION.md: magic, fire, blood)
 const HOLY = { white: 0xfffbe6, hi: 0xfff0b8, mid: 0xecc860, lo: 0xb8902e, rim: 0x7a5c1e };
 const FIRE = { white: 0xffeab0, hi: 0xffb84a, mid: 0xe0641e, lo: 0xa82a14, rim: 0x5e1410, blood: 0x6e0e0c, ash: 0x3a302c, ash2: 0x56463e };
 // pushed past the colours wanted on screen: the world grade keeps only about two thirds of the saturation
 const WILD = { glint: 0xeeff96, hi: 0xa4ec2c, mid: 0x5ec01c, lo: 0x2e7a14, rim: 0x14280a, thorn: 0x2c4a16, thornHi: 0x8ac03a };
+const LEY = { white: 0xe4fff0, hi: 0x96e0bc, mid: 0x52b088, lo: 0x2e7a5c, rim: 0x1c4a3a };
+const MAW = { white: 0xe8d8ff, hi: 0xb080ff, mid: 0x7a4ad0, lo: 0x4a2a8a, ice: 0xdce4ec, ice2: 0xb8c4d2, ice3: 0x8a96a8 };
+const POWDER = { white: 0xfff4d0, hi: 0xffd070, mid: 0xe09030, lo: 0x9a5a1c, smoke: 0x8a847a, smoke2: 0x5e5a52 };
+const BLOOD = [0x3e0806, 0x6a0e0a, 0x961a12];
+const ICHOR = [0x2a1648, 0x4a2a8a, 0x8a5ae0];
+const TIMBER = [0x3a2c1c, 0x6a5234, 0x9a7c52];
+const STONE = [0x3e3a36, 0x6e675e, 0xa29a8c];
 
 function hash(n: number) {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -69,87 +95,182 @@ function burst(p: Pix, cx: number, cy: number, r: number, seed: number, tone: (u
     }
 }
 
-// Drawn to be shown at 1:1 (never scaled, so every art pixel is a screen pixel): a melee hit is
-// about 9–11 art px across, a third of a soldier's height; a death rises at most 18 px.
-const impacts: Record<Drawn, ((p: Pix, ox: number, oy: number) => void)[]> = {
+/** Bits flung out from the heart along `n` rays, `d` px out and `drop` px fallen, each a streak `len` px long. */
+function fling(p: Pix, n: number, d: number, drop: number, len: number, cols: readonly number[], seed: number) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + hash(seed + i) * 0.9;
+    const r = d * (0.75 + hash(seed + i * 3) * 0.5);
+    for (let k = 0; k < len; k++) {
+      const x = 12 + Math.round(Math.cos(a) * (r - k)),
+        y = 12 + Math.round(Math.sin(a) * (r - k) * 0.85) + drop;
+      p.set(x, y, cols[Math.max(0, cols.length - 1 - k)]);
+    }
+  }
+}
+
+// Drawn to be shown at 1:1 (never scaled, so every art pixel is a screen pixel): a blow peaks 13–15 px across,
+// about half a soldier's height; a death rises at most 18 px.
+const impacts: Record<Faction, ((p: Pix, ox: number, oy: number) => void)[]> = {
   crown: [
     (p, ox, oy) => {
-      cross(p, ox + 12, oy + 12, 2, [HOLY.white, HOLY.hi]);
+      cross(p, ox + 12, oy + 12, 3, [HOLY.white, HOLY.hi]);
       p.rect(ox + 11, oy + 11, 3, 3, HOLY.white);
     },
     (p, ox, oy) => {
       slash(p, ox, oy, HOLY.hi, HOLY.lo);
-      cross(p, ox + 12, oy + 12, 4, [HOLY.white, HOLY.hi, HOLY.mid, HOLY.lo], 1);
+      cross(p, ox + 12, oy + 12, 7, [HOLY.white, HOLY.hi, HOLY.mid, HOLY.lo], 2);
+      p.rect(ox + 11, oy + 11, 3, 3, HOLY.white);
     },
     (p, ox, oy) => {
-      slash(p, ox, oy, HOLY.mid, HOLY.rim);
-      cross(p, ox + 12, oy + 12, 4, [HOLY.hi, HOLY.mid, HOLY.lo, HOLY.rim]);
-      p.set(ox + 12, oy + 12, HOLY.white);
-      for (const [dx, dy] of [[3, 3], [-3, 3], [3, -3], [-3, -3]]) p.set(ox + 12 + dx, oy + 12 + dy, HOLY.lo);
+      cross(p, ox + 12, oy + 12, 6, [HOLY.hi, HOLY.mid, HOLY.lo, HOLY.rim]);
+      for (const [dx, dy] of [[4, 4], [-4, 4], [4, -4], [-4, -4]]) p.set(ox + 12 + dx, oy + 12 + dy, HOLY.mid);
     },
     (p, ox, oy) => {
-      for (const [dx, dy, c] of [[-3, 2, HOLY.mid], [2, 3, HOLY.hi], [4, 0, HOLY.lo], [-1, 4, HOLY.lo]]) p.set(ox + 12 + dx, oy + 12 + dy, c);
-    },
-    (p, ox, oy) => {
-      for (const [dx, dy] of [[-3, 4], [2, 5]]) p.set(ox + 12 + dx, oy + 12 + dy, HOLY.lo);
+      for (const [dx, dy, c] of [[-5, 3, HOLY.mid], [4, 5, HOLY.hi], [6, -1, HOLY.lo], [-1, 6, HOLY.lo], [-6, -4, HOLY.lo]]) p.set(ox + 12 + dx, oy + 12 + dy, c);
     },
   ],
   horn: [
-    (p, ox, oy) => burst(p, ox + 12, oy + 12, 2.2, 3, (u) => (u < 0.5 ? FIRE.white : FIRE.hi)),
+    (p, ox, oy) => burst(p, ox + 12, oy + 12, 3, 3, (u) => (u < 0.5 ? FIRE.white : FIRE.hi)),
+    (p, ox, oy) => burst(p, ox + 12, oy + 12, 5.5, 11, (u) => (u < 0.3 ? FIRE.white : u < 0.55 ? FIRE.hi : u < 0.8 ? FIRE.mid : FIRE.lo)),
     (p, ox, oy) => {
-      burst(p, ox + 12, oy + 12, 3.8, 11, (u) => (u < 0.3 ? FIRE.white : u < 0.55 ? FIRE.hi : u < 0.8 ? FIRE.mid : FIRE.lo));
-      for (const [dx, dy] of [[-5, 2], [4, 3], [5, -2]]) p.set(ox + 12 + dx, oy + 12 + dy, FIRE.blood);
-    },
-    (p, ox, oy) => {
-      burst(p, ox + 12, oy + 12, 2.8, 19, (u) => (u < 0.4 ? FIRE.hi : u < 0.75 ? FIRE.mid : FIRE.lo));
-      for (let i = 0; i < 5; i++) {
-        const a = (i / 5) * Math.PI * 2 + 0.4;
-        p.set(ox + 12 + Math.round(Math.cos(a) * 4.5), oy + 12 + Math.round(Math.sin(a) * 4), i & 1 ? FIRE.hi : FIRE.mid);
+      burst(p, ox + 12, oy + 12, 3.5, 19, (u) => (u < 0.4 ? FIRE.hi : u < 0.75 ? FIRE.mid : FIRE.lo));
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.4;
+        p.set(ox + 12 + Math.round(Math.cos(a) * 6.5), oy + 12 + Math.round(Math.sin(a) * 5.5), i & 1 ? FIRE.hi : FIRE.mid);
       }
-      for (const [dx, dy] of [[-5, 4], [4, 5]]) p.set(ox + 12 + dx, oy + 12 + dy, FIRE.blood);
     },
     (p, ox, oy) => {
-      // embers falling away, one last fleck of blood: no dark core left behind
-      for (const [dx, dy, c] of [[-4, 1, FIRE.mid], [3, 2, FIRE.hi], [-1, 4, FIRE.lo], [5, -1, FIRE.mid]]) p.set(ox + 12 + dx, oy + 12 + dy, c);
-      p.set(ox + 13, oy + 18, FIRE.blood);
-    },
-    (p, ox, oy) => {
-      p.set(ox + 8, oy + 15, FIRE.lo);
-      p.set(ox + 15, oy + 16, FIRE.rim);
+      for (const [dx, dy, c] of [[-6, 2, FIRE.mid], [5, 3, FIRE.hi], [-2, 6, FIRE.lo], [7, -1, FIRE.mid], [1, -6, FIRE.rim]]) p.set(ox + 12 + dx, oy + 12 + dy, c);
     },
   ],
   wild: [
     (p, ox, oy) => {
-      barbs(p, ox, oy, 3, 0);
+      barbs(p, ox, oy, 4, 0);
       sporeDot(p, ox + 11, oy + 11);
     },
     (p, ox, oy) => {
-      barbs(p, ox, oy, 5, 0);
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2 + 0.8;
-        sporeDot(p, ox + 11 + Math.round(Math.cos(a) * 3.2), oy + 11 + Math.round(Math.sin(a) * 2.6));
+      barbs(p, ox, oy, 7, 0);
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2 + 0.8;
+        sporeDot(p, ox + 11 + Math.round(Math.cos(a) * 4.5), oy + 11 + Math.round(Math.sin(a) * 3.8));
       }
     },
     (p, ox, oy) => {
-      barbs(p, ox, oy, 6, 4);
+      barbs(p, ox, oy, 8, 5);
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2 + 0.3;
-        sporeDot(p, ox + 11 + Math.round(Math.cos(a) * 4.6), oy + 10 + Math.round(Math.sin(a) * 3.8));
+        sporeDot(p, ox + 11 + Math.round(Math.cos(a) * 6.2), oy + 10 + Math.round(Math.sin(a) * 5));
       }
     },
     (p, ox, oy) => {
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2 + 0.7;
-        const x = ox + 12 + Math.round(Math.cos(a) * 5.5),
-          y = oy + 8 + Math.round(Math.sin(a) * 4);
+        const x = ox + 12 + Math.round(Math.cos(a) * 7),
+          y = oy + 8 + Math.round(Math.sin(a) * 5);
         if (i & 1) sporeDot(p, x, y);
         else p.set(x, y, WILD.hi);
       }
     },
+  ],
+  // a slot of ley, then a square of it (a diamond, straight-sided) spreading from the blow
+  well: [
     (p, ox, oy) => {
-      for (const [dx, dy] of [[-5, -5], [4, -6], [6, -2]]) p.set(ox + 12 + dx, oy + 12 + dy, WILD.mid);
-      p.set(ox + 11, oy + 5, WILD.glint);
+      for (let x = -4; x <= 4; x++) p.set(ox + 12 + x, oy + 12, Math.abs(x) < 2 ? LEY.white : LEY.hi);
+      p.rect(ox + 11, oy + 11, 3, 3, LEY.white);
     },
+    (p, ox, oy) => {
+      diamond(p, ox, oy, 6, (i) => (i % 2 ? LEY.hi : LEY.white));
+      diamond(p, ox, oy, 3, () => LEY.mid);
+      for (let y = -7; y <= 7; y++) p.set(ox + 12, oy + 12 + y, Math.abs(y) < 3 ? LEY.white : LEY.hi);
+    },
+    (p, ox, oy) => {
+      diamond(p, ox, oy, 7, (i) => (i % 3 === 0 ? null : LEY.mid));
+      p.set(ox + 12, oy + 12, LEY.hi);
+    },
+    (p, ox, oy) => {
+      for (const [dx, dy] of [[7, 0], [-7, 0], [0, 7], [0, -7]]) p.set(ox + 12 + dx, oy + 12 + dy, LEY.lo);
+    },
+  ],
+  // the Mouth's violet at the heart, a star of pale ice shards thrown off it
+  rime: [
+    (p, ox, oy) => {
+      cross(p, ox + 12, oy + 12, 2, [MAW.white, MAW.hi]);
+      p.rect(ox + 11, oy + 11, 3, 3, MAW.hi);
+      p.set(ox + 12, oy + 12, MAW.white);
+    },
+    (p, ox, oy) => {
+      p.ellipse(ox + 12.5, oy + 12.5, 2.5, 2.5, MAW.mid);
+      p.set(ox + 12, oy + 12, MAW.hi);
+      iceStar(p, ox, oy, 2, 7, [MAW.ice, MAW.ice2, MAW.ice3]);
+    },
+    (p, ox, oy) => {
+      p.set(ox + 12, oy + 12, MAW.lo);
+      iceStar(p, ox, oy, 4, 8, [MAW.ice2, MAW.ice3]);
+    },
+    (p, ox, oy) => {
+      for (const [dx, dy] of [[-6, 3], [5, 5], [7, -2], [-3, -6]]) p.set(ox + 12 + dx, oy + 12 + dy, MAW.ice3);
+    },
+  ],
+  // powder and coin: an amber flash, a white star in it, gold glints and a curl of grey
+  coin: [
+    (p, ox, oy) => burst(p, ox + 12, oy + 12, 2.5, 5, (u) => (u < 0.5 ? POWDER.white : POWDER.hi)),
+    (p, ox, oy) => {
+      burst(p, ox + 12, oy + 12, 4.5, 13, (u) => (u < 0.35 ? POWDER.white : u < 0.7 ? POWDER.hi : POWDER.mid));
+      cross(p, ox + 12, oy + 12, 7, [POWDER.white, POWDER.hi, POWDER.mid]);
+    },
+    (p, ox, oy) => {
+      p.ellipse(ox + 12.5, oy + 10.5, 3.5, 2.5, (x, y, nx, ny) => (nx + ny < -0.3 ? POWDER.smoke : POWDER.smoke2));
+      for (const [dx, dy] of [[-6, 3], [6, 1], [3, 6]]) cross(p, ox + 12 + dx, oy + 12 + dy, 1, [POWDER.white, POWDER.hi]);
+    },
+    (p, ox, oy) => {
+      p.ellipse(ox + 12.5, oy + 8.5, 2.5, 1.5, POWDER.smoke2);
+      for (const [dx, dy] of [[-7, 4], [5, 6]]) p.set(ox + 12 + dx, oy + 12 + dy, POWDER.lo);
+    },
+  ],
+};
+
+/** A diamond outline `r` px from the cell's heart, each of its pixels coloured by `c` (null: left out). */
+function diamond(p: Pix, ox: number, oy: number, r: number, c: (i: number) => number | null) {
+  for (let i = -r; i <= r; i++) {
+    const k = r - Math.abs(i);
+    const v = c(i + r);
+    if (v === null) continue;
+    p.set(ox + 12 + i, oy + 12 + k, v);
+    p.set(ox + 12 + i, oy + 12 - k, v);
+  }
+}
+
+/** Six shards of ice from `from` to `to` px out of the heart, palest at the tip. */
+function iceStar(p: Pix, ox: number, oy: number, from: number, to: number, cols: number[]) {
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.5 + hash(i + 40) * 0.3;
+    const end = to - (i % 2) * 2;
+    for (let k = from; k <= end; k++) p.set(ox + 12 + Math.round(Math.cos(a) * k), oy + 12 + Math.round(Math.sin(a) * k * 0.85), cols[Math.min(cols.length - 1, end - k)]);
+  }
+}
+
+/** What a blow throws off what it lands on: four frames each, the heart at (12, 12). */
+const sprays: Record<Spray, ((p: Pix) => void)[]> = {
+  blood: [(p) => p.ellipse(12.5, 12.5, 2, 1.6, BLOOD[2]), (p) => fling(p, 6, 4.5, 0, 2, BLOOD, 3), (p) => fling(p, 6, 6.5, 2, 2, BLOOD, 3), (p) => fling(p, 4, 7.5, 5, 1, BLOOD, 3)],
+  ichor: [
+    (p) => p.ellipse(12.5, 12.5, 2, 1.6, ICHOR[2]),
+    (p) => {
+      fling(p, 6, 4.5, 0, 2, ICHOR, 5);
+      for (const [x, y] of [[8, 9], [16, 10]]) p.set(x, y, STONE[2]);
+    },
+    (p) => fling(p, 6, 6.5, 2, 2, ICHOR, 5),
+    (p) => fling(p, 4, 7.5, 5, 1, ICHOR, 5),
+  ],
+  sparks: [(p) => cross(p, 12, 12, 2, [0xfffcf0, 0xfff0b0]), (p) => fling(p, 5, 5, 0, 3, [0xc06018, 0xffd070, 0xfffcf0], 9), (p) => fling(p, 5, 8, 1, 2, [0xc06018, 0xffd070], 9), (p) => fling(p, 3, 9, 4, 1, [0xc06018], 9)],
+  splinters: [(p) => p.ellipse(12.5, 12.5, 2, 1.5, TIMBER[1]), (p) => fling(p, 4, 5, 0, 3, TIMBER, 13), (p) => fling(p, 4, 7, 3, 3, TIMBER, 13), (p) => fling(p, 3, 8, 6, 2, TIMBER, 13)],
+  chips: [
+    (p) => p.ellipse(12.5, 12.5, 2.5, 1.8, STONE[1]),
+    (p) => {
+      p.ellipse(12.5, 12.5, 2.5, 1.5, STONE[0]);
+      fling(p, 5, 5, 0, 2, STONE, 17);
+    },
+    (p) => fling(p, 5, 7, 3, 2, STONE, 17),
+    (p) => fling(p, 4, 8, 6, 1, STONE, 17),
   ],
 };
 
@@ -331,142 +452,22 @@ let atlasTex: THREE.Texture | null = null;
 function atlas() {
   if (atlasTex) return atlasTex;
   const out = new Pix(C * COLS, C * ROWS);
-  for (const f of ['crown', 'horn', 'wild'] as Drawn[]) {
-    const r = FACTION_ROW[f];
-    impacts[f].forEach((draw, i) => draw(out, i * C, r * C));
-    deaths[f].forEach((draw, i) => draw(out, i * C, (DEATH_ROW + r) * C));
-  }
+  for (const f of PEOPLES) impacts[f].forEach((draw, i) => draw(out, i * C, IMPACT_ROW[f] * C));
+  for (const f of ['crown', 'horn', 'wild'] as Drawn[]) deaths[f].forEach((draw, i) => draw(out, i * C, DEATH_ROW[f] * C));
   // the salute: forearm and flat hand over the soldier's head, rising to the brow, then sagging
   [-80, -55, -28, -38, -58, -82].forEach((deg, i) => salute(out, i * C, SALUTE_ROW * C, deg, i === 2 ? 2 : i === 3 ? 1 : 0));
-  const t = new THREE.CanvasTexture(out.toCanvas());
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  t.generateMipmaps = false;
-  t.colorSpace = THREE.NoColorSpace;
-  atlasTex = t;
-  return t;
+  for (const k of SPRAYS)
+    sprays[k].forEach((draw, i) => {
+      const cell = new Pix(C, C);
+      draw(cell);
+      out.blit(cell, i * C, SPRAY_ROW(k) * C);
+    });
+  atlasTex = atlasTexture(out.toCanvas());
+  return atlasTex;
 }
 
-const VERT = /* glsl */ `
-attribute vec4 aPos; // x, y, z (the quad's middle); 1, or -1 mirrored
-attribute vec2 aCell; // frame (column), row
-varying vec2 vUv;
-void main() {
-  gl_Position = projectionMatrix * viewMatrix * vec4(aPos.xyz + vec3(position.xy * ${(C / PPU).toFixed(1)}, 0.0), 1.0);
-  vUv = vec2((aPos.w < 0.0 ? 1.0 - uv.x : uv.x) + aCell.x, uv.y + ${ROWS - 1}.0 - aCell.y) / vec2(${COLS}.0, ${ROWS}.0);
-}`;
-const FRAG = /* glsl */ `
-uniform sampler2D map;
-varying vec2 vUv;
-void main() {
-  vec4 c = texture2D(map, vUv);
-  if (c.a < 0.5) discard;
-  gl_FragColor = c;
-}`;
-
-/**
- * A fixed pool of animated atlas quads: a busy melee spawns hundreds of hits a second, so nothing
- * is created per hit. The oldest effect gives up its slot when the pool is full. All of them are one
- * instanced draw, written in `draw` once a frame, south over north as three.js sorted the quads they were.
- */
-export class FactionSprites {
-  private batch: QuadBatch;
-  private on: Uint8Array;
-  private x: Float32Array;
-  private y: Float32Array;
-  private z: Float32Array;
-  private mirror: Float32Array;
-  private frame: Uint8Array;
-  private t: Float32Array;
-  private life: Float32Array;
-  private row: Uint8Array;
-  private frames: Uint8Array;
-  private vy: Float32Array;
-  /** The live slots, north to south (then by slot, three.js's tie-break): kept sorted as they come and go. */
-  private order: number[] = [];
-  private next = 0;
-  private live = 0;
-
-  constructor(scene: THREE.Scene, private n = 96) {
-    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { map: { value: atlas() } }, transparent: true, depthTest: false, depthWrite: false });
-    this.batch = new QuadBatch(scene, mat, [
-      ['aPos', 4],
-      ['aCell', 2],
-    ]);
-    this.batch.mesh.renderOrder = 12;
-    this.on = new Uint8Array(n);
-    this.x = new Float32Array(n);
-    this.y = new Float32Array(n);
-    this.z = new Float32Array(n);
-    this.mirror = new Float32Array(n);
-    this.frame = new Uint8Array(n);
-    this.t = new Float32Array(n);
-    this.life = new Float32Array(n);
-    this.row = new Uint8Array(n);
-    this.frames = new Uint8Array(n);
-    this.vy = new Float32Array(n);
-  }
-
-  spawn(row: number, frames: number, x: number, y: number, z: number, life: number, vy = 0, mirror = true) {
-    const i = this.next;
-    this.next = (i + 1) % this.n;
-    if (!this.on[i]) this.live++;
-    else this.order.splice(this.order.indexOf(i), 1);
-    this.on[i] = 1;
-    // snap to the art grid so the flare's pixels land on screen pixels
-    this.x[i] = Math.round(x * PPU) / PPU;
-    this.y[i] = Math.round(y * PPU) / PPU;
-    this.z[i] = z;
-    // always 1:1, so each art pixel lands on one screen pixel (times the view scale)
-    this.mirror[i] = mirror && Math.random() < 0.5 ? -1 : 1;
-    this.t[i] = 0;
-    this.life[i] = life;
-    this.row[i] = row;
-    this.frames[i] = frames;
-    this.vy[i] = vy;
-    this.frame[i] = 0;
-    let k = this.order.length;
-    while (k > 0 && this.after(this.order[k - 1], i)) k--;
-    this.order.splice(k, 0, i);
-  }
-
-  /** Is slot a drawn after slot b: further south, or level and a later slot. */
-  private after(a: number, b: number) {
-    return this.z[a] > this.z[b] || (this.z[a] === this.z[b] && a > b);
-  }
-
-  update(dt: number) {
-    if (!this.live) return;
-    for (let i = 0; i < this.n; i++) {
-      if (!this.on[i]) continue;
-      const t = (this.t[i] += dt);
-      if (t >= this.life[i]) {
-        this.on[i] = 0;
-        this.live--;
-        this.order.splice(this.order.indexOf(i), 1);
-        continue;
-      }
-      if (this.vy[i]) this.y[i] += this.vy[i] * dt;
-      this.frame[i] = Math.min(this.frames[i] - 1, Math.floor((t / this.life[i]) * this.frames[i]));
-    }
-  }
-
-  /** This frame's quads into the batch. */
-  draw() {
-    const b = this.batch;
-    b.begin();
-    for (const i of this.order) {
-      const o = b.next() * 6;
-      b.d[o] = this.x[i];
-      b.d[o + 1] = this.y[i];
-      b.d[o + 2] = this.z[i];
-      b.d[o + 3] = this.mirror[i];
-      b.d[o + 4] = this.frame[i];
-      b.d[o + 5] = this.row[i];
-    }
-    b.finish();
-  }
-}
+/** The blows, sprays, deaths and salutes: one instanced draw. */
+export const factionSprites = (scene: THREE.Scene) => new AtlasSprites(scene, atlas(), { cw: C, ch: C, cols: COLS, rows: ROWS, n: 192 });
 
 /**
  * A thrown stone (column 0, 8×8) and an iron shot (column 1, 6×6): solid, lit from the upper left,

@@ -14,7 +14,7 @@ import type { FrameSet, MWFrames } from '../mwUnits';
 import { UNIT_INK } from './kit';
 
 export type View = 'down' | 'up' | 'side';
-export type Act = 'walk' | 'attack';
+export type Act = 'walk' | 'attack' | 'idle';
 /** How a frame is asked for: the view, the action and its frame, and for the diagonals the turn (1 toward, −1 away). */
 export interface Ask {
   view: View;
@@ -33,6 +33,8 @@ export interface Painter {
   paint: (a: Ask) => Pix;
   /** Attack frames by step: defaults to windup, strike, follow-through, recover. */
   strike?: number[];
+  /** Frames of its own idle (a giant breathing), painted as act `idle`; one held pose if unset. */
+  idle?: number;
   /** Extra frame sets after the standard ones. */
   extra?: { set: FrameSet; paint: (a: Ask) => Pix }[];
 }
@@ -48,7 +50,7 @@ export const FRAME_SETS: FrameSet[] = [
 /** Every frame of a painted unit in the shared layout. */
 export function rigFrames(p: Painter, team: number): MWFrames {
   const frames: Pix[][] = [];
-  const sets = [...FRAME_SETS, ...(p.extra ?? []).map((e) => e.set)];
+  const sets = [...FRAME_SETS.map((s) => (s.action === 'idle' && p.idle ? { ...s, n: p.idle } : s)), ...(p.extra ?? []).map((e) => e.set)];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
     const view: View = D === 'left' || D === 'right' ? 'side' : D;
@@ -67,12 +69,29 @@ export function rigFrames(p: Painter, team: number): MWFrames {
     const side = p.beast && view !== 'side' ? fx(p.paint({ view: 'side', act: 'walk', i: 0, turn: 0 })) : body;
     const die = p.beast
       ? [tint(buckle(body, 0.78), 0.92, 14), downed(side, false, false, p.foot), tint(downed(side, true, false, p.foot), 0.92)]
-      : [tint(buckle(body, 0.86), 0.92, 14), lie(tint(fallen(body, p.foot), 0.95), flip), lie(tint(fallen(body, p.foot, true), 0.88), flip)];
-    const row = [body, ...walk, ...atk, ...die];
+      : [tint(reel(buckle(body, 0.86), p.foot, flip ? -1 : 1), 0.92, 14), lie(tint(fallen(body, p.foot), 0.95), flip), lie(tint(fallen(body, p.foot, true), 0.88), flip)];
+    const idle = p.idle ? Array.from({ length: p.idle }, (_, i) => ask('idle', i)) : [body];
+    const row = [...idle, ...walk, ...atk, ...die];
     for (const e of p.extra ?? []) for (let i = 0; i < e.set.n; i++) row.push(ask(e.set.action === 'sit' ? 'walk' : 'attack', i, e.paint));
     frames.push(row);
   }
   return { frames, w: p.w, h: p.h, ax: p.w / 2, ay: p.foot, sets };
+}
+
+/**
+ * Struck and going over: the buckled figure toppling the way it will lie, each row slid by its height over the feet
+ * (only buckled, the first frame of a death was the man still standing).
+ */
+function reel(q: Pix, foot: number, dir: number): Pix {
+  const r = new Pix(q.w, q.h);
+  for (let y = 0; y < q.h; y++) {
+    const dx = Math.round(Math.max(0, foot - y) * 0.45 * dir);
+    for (let x = 0; x < q.w; x++) {
+      const v = q.px[y * q.w + x];
+      if (v && x + dx >= 0 && x + dx < q.w) r.px[y * q.w + x + dx] = v;
+    }
+  }
+  return r;
 }
 
 /** A figure facing left falls to the left (every corpse lay head-east with its pool on the right). */

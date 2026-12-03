@@ -23,7 +23,7 @@ Preconditions: a server launched by this run, and `doctor` OK.
 
 - **Settings from the title.** Run `node $V drive "$RUN" settings-panel`. Steps: `interface size 125%` (`scale` is `1.25`), `select army rebound` (`before` F2, `after` J), `colour-blind ticked`.
 - **The menu's dialogs at 1280×720.** Run `node $V drive "$RUN" menu-dialogs`. Steps: `field manual at 1280×720`, `about from the menu`, `settings from the menu`, `quit asks first` (its title, body and the focused button).
-- **The end screen.** Run `node $V drive "$RUN" end-screen`. Steps: `end screen` (the tab ids), `last tab`, `an arrow key steps the tabs`, `play again: a fresh battle`.
+- **The end screen.** Run `node $V drive "$RUN" end-screen`. Steps: `end screen` (the tab ids), `banners and key moments` (the raised and fallen banners' names, every moment's line), `last tab`, `an arrow key steps the tabs`, `play again: a fresh battle`.
 
 ## Gotchas
 

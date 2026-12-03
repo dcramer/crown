@@ -14,7 +14,7 @@ import { buckle, flipX, tint } from './mw';
 import type { FrameSet, MWFrames } from './mwUnits';
 import { BRONZE, LEY, LIME, SLOT, TEAM, VERD, band, block, core, grille, grime, joint, layer, pipe, plate, rod, seam, slot } from './councilKit';
 
-type Act = 'walk' | 'attack';
+type Act = 'idle' | 'walk' | 'attack';
 type XY = [number, number];
 
 /** Where a bot stands in its frame, for the units' own poses and gear. */
@@ -32,6 +32,8 @@ export interface Frame {
   /** Shoulders: A is the weapon arm (the viewer's left head-on, the near arm in profile), B the other. */
   sA: XY;
   sB: XY;
+  /** How far the ley is turned down this frame (0 lit … 1 out): at rest it ebbs and returns, a machine humming. */
+  dim: number;
 }
 
 export interface Pose {
@@ -61,6 +63,11 @@ export interface BotSpec {
   mat?: number[];
   /** Leave the slot and plate to `dress` (a cockpit, a core). */
   bare?: boolean;
+  /**
+   * The strike's weight, frame by frame (wind-up, strike, impact, recovery): rows the body drops, and in profile
+   * pixels it leans toward the foe (negative: a gun's recoil).
+   */
+  atk?: { bob: number[]; lean: number[] };
   pose: (f: Frame) => Pose;
   /** Gear behind the body (a mortar on the back, a ring behind the shoulders). */
   behind?: (l: Pix, f: Frame, p: Pose) => void;
@@ -71,6 +78,14 @@ export interface BotSpec {
 }
 
 const STEP = [0, 1, 0, -1];
+/**
+ * At rest a wrought hums: its ley ebbs and returns while its frame eases a row onto its knees and back, so the four
+ * frames are four states (lit, ebbing, ebbing and settled, settled) and a standing line never freezes.
+ */
+const IDLE_BOB = [0, 0, 1, 1];
+export const IDLE_DIM = [0, 0.5, 0.5, 0];
+/** A blow by default: rear back over the hips, come down through the strike, land low, rise. */
+const ATK = { bob: [-1, 0, 1, 0], lean: [-1, 1, 2, 0] };
 /**
  * The side's enamel as a block ramp: the team ramp's middle and light steps only. Its dark steps sat within ΔE 18 of
  * verdigris for a teal side (tools/audit/teamcheck.mjs), so a mass shaded down into them read as patina.
@@ -84,17 +99,19 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
   const cx = Math.floor(W / 2);
   const foot = W - 3;
   const hipY = foot - s.legs.len;
-  const bob = act === 'walk' && i % 2 === 1 ? (s.bob ?? 1) : act === 'attack' && i >= 2 ? 1 : 0;
+  const atk = s.atk ?? ATK;
+  const bob = act === 'walk' ? (i % 2 === 1 ? (s.bob ?? 1) : 0) : act === 'attack' ? atk.bob[i] : IDLE_BOB[i];
   const side = view === 'side';
   const bw = side ? s.body.d : s.body.w;
   const bh = s.body.h;
-  const bx = cx - Math.floor(bw / 2) + (side ? -1 : 0);
+  const bx = cx - Math.floor(bw / 2) + (side ? -1 + (act === 'attack' ? atk.lean[i] : 0) : 0);
   const by = hipY + 2 - bh + bob;
   const pa = s.arm.pauldron;
   const shY = by + 2;
   const sA: XY = side ? [bx + Math.floor(bw / 2), shY] : view === 'down' ? [bx - 1, shY] : [bx + bw, shY];
   const sB: XY = side ? [bx + Math.floor(bw / 2) - 1, shY] : view === 'down' ? [bx + bw, shY] : [bx - 1, shY];
-  const f: Frame = { view, act, i, cx, foot, bx, by, bw, bh, sA, sB };
+  const dim = act === 'idle' ? IDLE_DIM[i] : 0;
+  const f: Frame = { view, act, i, cx, foot, bx, by, bw, bh, sA, sB, dim };
   const pose = s.pose(f);
   const step = act === 'walk' ? STEP[i % 4] : 0;
 
@@ -169,12 +186,12 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
       // the brow: a lit ledge over the slot, a row of shadow under it
       const sx = bx + Math.floor((bw - s.slot.w) / 2);
       l.rect(sx - 1, sy - 1, s.slot.w + 2, 1, LIME[5]);
-      slot(l, sx, sy, s.slot.w, s.slot.h);
+      slot(l, sx, sy, s.slot.w, s.slot.h, dim);
       plate(l, bx + Math.floor((bw - s.plate.w) / 2), by + s.plate.y, s.plate.w, s.plate.h);
     } else if (side) {
       // the slot turns the front corner; the brow juts a pixel past it
       l.rect(bx + bw - 3, sy - 1, 4, 1, LIME[5]);
-      slot(l, bx + bw - 3, sy, 3, s.slot.h);
+      slot(l, bx + bw - 3, sy, 3, s.slot.h, dim);
       l.set(bx + bw, sy - 1, LIME[4]);
       l.rect(bx + bw - 1, by + s.plate.y, 1, s.plate.h, TEAM[2]);
     } else {
@@ -208,27 +225,52 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
 /** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
 const VIEW8: View[] = ['down', 'side', 'side', 'side', 'up', 'side', 'side', 'side'];
 const SETS: FrameSet[] = [
-  { action: 'idle', n: 1 },
+  { action: 'idle', n: 4 },
   { action: 'walk', n: 4 },
   { action: 'attack', n: 4 },
   { action: 'die', n: 3 },
 ];
 const LEYS = new Set(LEY);
 
+/** The drawn box: first and last rows and columns with anything in them. */
+function bounds(p: Pix) {
+  let x0 = p.w,
+    x1 = -1,
+    y0 = p.h,
+    y1 = -1;
+  for (let i = 0; i < p.px.length; i++)
+    if (p.px[i]) {
+      const x = i % p.w,
+        y = (i / p.w) | 0;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  return { x0, x1, y0, y1 };
+}
+
+/** A drawing tipped over from its feet: its top moved `dx` pixels, each row by its share of the height. */
+function lean(src: Pix, dx: number): Pix {
+  const { y0, y1 } = bounds(src);
+  const out = new Pix(src.w, src.h);
+  if (y1 < 0) return out;
+  for (let y = y0; y <= y1; y++) {
+    const s = Math.round((dx * (y1 - y)) / Math.max(1, y1 - y0));
+    for (let x = 0; x < src.w; x++) {
+      const v = src.px[y * src.w + x];
+      if (v && x + s >= 0 && x + s < src.w) out.px[y * src.w + x + s] = v;
+    }
+  }
+  return out;
+}
+
 /** A wreck: its ley gone out (the slot and core dark), slumped toward its feet, stones fallen beside it. */
 function wreck(src: Pix, k: number, rubble: boolean): Pix {
   const out = buckle(src, k);
   for (let i = 0; i < out.px.length; i++) if (out.px[i] && LEYS.has(out.px[i] & 0xffffff)) out.px[i] = 0x1000000 | SLOT;
   if (rubble) {
-    let y1 = 0,
-      x0 = out.w,
-      x1 = 0;
-    for (let i = 0; i < out.px.length; i++)
-      if (out.px[i]) {
-        y1 = Math.max(y1, (i / out.w) | 0);
-        x0 = Math.min(x0, i % out.w);
-        x1 = Math.max(x1, i % out.w);
-      }
+    const { x0, x1, y1 } = bounds(out);
     for (let n = 0; n < Math.round((x1 - x0) / 3); n++) {
       const x = x0 - 2 + Math.floor(hash2(n, out.w, 7) * (x1 - x0 + 4));
       const y = y1 - Math.floor(hash2(n, out.h, 9) * 2);
@@ -242,7 +284,52 @@ function wreck(src: Pix, k: number, rubble: boolean): Pix {
   return out;
 }
 
-/** A drawn unit in the shared sheet layout: every facing, its walk, its strike (held on the last pose), its fall. */
+/**
+ * Its ley bursting out of it as it's struck: the light leaves every slot and core in a spray of sparks up and away
+ * from the blow, and what's left goes dark.
+ */
+function burst(src: Pix, away: number): Pix {
+  const out = src.clone();
+  const lit: number[] = [];
+  for (let i = 0; i < out.px.length; i++)
+    if (out.px[i] && LEYS.has(out.px[i] & 0xffffff)) {
+      lit.push(i);
+      out.px[i] = 0x1000000 | SLOT;
+    }
+  for (let n = 0; n < lit.length; n += 3) {
+    const x = (lit[n] % out.w) + Math.round((hash2(n, 1, 5) * 3 + 1) * away),
+      y = ((lit[n] / out.w) | 0) - 1 - Math.floor(hash2(n, 2, 5) * 4);
+    if (out.inside(x, y) && !out.px[y * out.w + x]) out.set(x, y, LEY[n % 2 ? 4 : 3]);
+  }
+  return out;
+}
+
+/**
+ * A wrought's fall, at once: struck, it pitches back off its feet with its light bursting out of it; then it drops
+ * to its knees, still tipping; then it lies a heap of dressed stone. `away` is the way it falls (back from the foe).
+ */
+function fall(body: Pix, away: number): Pix[] {
+  return [
+    tint(burst(buckle(lean(body, away * 4), 0.9), away), 0.94, 10),
+    tint(wreck(lean(body, away * 7), 0.62, true), 0.9),
+    tint(wreck(lean(body, away * 8), 0.4, true), 0.8),
+  ];
+}
+
+/** A flyer's fall: knocked askew with its light gone, dropping, then down in a broken heap. */
+function plunge(body: Pix, away: number): Pix[] {
+  const drop = (p: Pix, dy: number) => {
+    const q = new Pix(p.w, p.h);
+    q.blit(p, 0, dy);
+    return q;
+  };
+  return [tint(burst(lean(body, away * 5), away), 0.94, 10), tint(drop(wreck(lean(body, away * 6), 0.75, false), 4), 0.9), tint(drop(wreck(lean(body, away * 6), 0.45, false), 7), 0.78)];
+}
+
+/**
+ * A drawn unit in the shared sheet layout: every facing, its hum at rest, its walk, its blow (wind-up, strike, impact,
+ * recovery) and its fall.
+ */
 export function sheetOf(W: number, draw: (v: View, a: Act, i: number) => Pix, o: { ay?: number; air?: boolean } = {}): MWFrames {
   const frames: Pix[][] = [];
   const cache = new Map<string, Pix>();
@@ -252,14 +339,18 @@ export function sheetOf(W: number, draw: (v: View, a: Act, i: number) => Pix, o:
     if (!q) cache.set(key, (q = draw(v, a, i)));
     return q;
   };
+  const falls = new Map<View, Pix[]>();
   for (let dir = 0; dir < 8; dir++) {
     const view = VIEW8[dir];
     const fx = (q: Pix) => (dir > 4 ? flipX(q) : q);
+    // (a flyer never stands: at rest it hangs on its hover)
+    const idle = [0, 1, 2, 3].map((i) => fx(get(view, o.air ? 'walk' : 'idle', i)));
     const walk = [0, 1, 2, 3].map((i) => fx(get(view, 'walk', i)));
     const atk = [0, 1, 2, 3].map((i) => fx(get(view, 'attack', i)));
-    const body = walk[0];
-    const die = o.air ? [tint(body, 0.92, 14), tint(wreck(body, 0.7, false), 0.9), tint(wreck(body, 0.45, false), 0.78)] : [tint(body, 0.92, 14), tint(wreck(body, 0.72, true), 0.92), tint(wreck(body, 0.5, true), 0.8)];
-    frames.push([body, ...walk, ...atk, ...die]);
+    // falling back from the foe in profile; head-on and from behind, over to one side
+    let die = falls.get(view);
+    if (!die) falls.set(view, (die = (o.air ? plunge : fall)(get(view, 'walk', 0), view === 'up' ? 1 : -1)));
+    frames.push([...idle, ...walk, ...atk, ...die.map(fx)]);
   }
   return { frames, w: W, h: W, ax: W / 2, ay: o.ay ?? W - 2, sets: SETS.map((s) => ({ ...s })) };
 }
@@ -277,15 +368,36 @@ const bronzeAt = (v: number) => BRONZE[Math.max(0, Math.min(4, Math.floor(v * 5)
 function maul(l: Pix, h: XY, to: XY, head: 'up' | 'side' | 'down') {
   rod(l, h[0], h[1], to[0], to[1], 1.6, BRONZE);
   const [x, y] = to;
+  // (a sledge's head, broad as the wrought's shoulder: at a hammer's size the Mason read as a bot with a stick)
   if (head === 'side') {
-    block(l, x - 2, y - 2, 5, 4, 1);
+    block(l, x - 2, y - 3, 5, 6, 1);
     l.rect(x - 2, y, 5, 1, VERD[2]);
   } else {
-    block(l, x - 3, y - 2, 6, 4, 1);
-    l.rect(x - 3, y, 6, 1, VERD[2]);
-    l.set(x - 3, y, BRONZE[3]);
-    l.set(x + 2, y, BRONZE[3]);
+    block(l, x - 4, y - 2, 8, 5, 1);
+    l.rect(x - 4, y, 8, 1, VERD[2]);
+    l.set(x - 4, y, BRONZE[3]);
+    l.set(x + 3, y, BRONZE[3]);
   }
+}
+
+/** Stone chips and dust thrown up where a blow lands, at (x, y), flying `dir` (1 right, -1 left). */
+function chips(l: Pix, x: number, y: number, dir: number) {
+  for (const [dx, dy, c] of [[-2, -1, LIME[4]], [2, -2, LIME[5]], [3 * dir, -4, LIME[3]], [-3 * dir, -3, LIME[4]], [dir, -5, LIME[5]], [4 * dir, -1, LIME[2]]] as const)
+    if (!l.has(x + dx, y + dy)) l.set(x + dx, y + dy, c);
+}
+
+/** A puff of steam or smoke, `r` across, its lit side up and to the left. */
+function puff(l: Pix, x: number, y: number, r: number) {
+  l.ellipse(x, y, r, r * 0.8, (X, Y, nx, ny) => LIME[Math.max(2, Math.min(5, Math.floor((0.75 - (nx + ny) * 0.3) * 6)))]);
+}
+
+/** A muzzle flash of ley, `r` across, a white-green heart and short rays. */
+function flash(l: Pix, x: number, y: number, r: number) {
+  for (let k = 0; k < 4; k++) {
+    const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][k];
+    for (let t = r; t <= r + 2; t++) l.set(Math.round(x + dx * t), Math.round(y + dy * t), LEY[t === r ? 3 : 2]);
+  }
+  core(l, x, y, r, r, 2);
 }
 
 /** A banded bronze barrel from (x0, y0) to its muzzle at (x1, y1), `w` thick, verdigris bands along it. */
@@ -314,24 +426,25 @@ function lens(l: Pix, x: number, y: number, r: number, k = 0) {
 // squared team plate, square legs on bronze knees, a mason's maul.
 
 const MASON: BotSpec = {
-  W: 28,
+  W: 30,
   body: { w: 14, h: 11, top: 2, d: 12 },
-  crown: { w: 8, h: 3, d: 7 },
+  crown: { w: 8, h: 4, d: 7 },
   slot: { w: 10, y: 4, h: 2 },
   plate: { w: 6, h: 5, y: 6 },
-  legs: { len: 8, w: 5, gap: 4 },
+  legs: { len: 11, w: 5, gap: 4 },
   arm: { pauldron: 5, fist: 3, w: 2.4 },
   pose(f) {
     const { view, act, i, sA, sB } = f;
     const sw = act === 'walk' ? STEP[i % 4] : 0;
+    // raised back over the shoulder, brought through, driven down, drawn back up
     if (view === 'side') {
-      if (act === 'attack') return { hA: i === 0 ? [sA[0] - 2, sA[1] - 3] : i === 1 ? [sA[0] + 3, sA[1] - 1] : [sA[0] + 5, sA[1] + 5], hB: null };
+      if (act === 'attack') return { hA: ([[-2, -3], [3, -1], [5, 5], [3, 2]] as XY[]).map(([x, y]) => [sA[0] + x, sA[1] + y] as XY)[i], hB: null };
       return { hA: [sA[0] + 3 + sw, sA[1] + 6], hB: null };
     }
     const out = view === 'down' ? -1 : 1;
     if (act === 'attack') {
-      const hA: XY = i === 0 ? [sA[0] + out * 1, sA[1] - 4] : i === 1 ? [sA[0] + out * 3, sA[1] + 1] : [sA[0] + out * 2, sA[1] + 7];
-      return { hA, hB: [sB[0] - out * 1, sB[1] + 7] };
+      const hA: XY = ([[1, -4], [3, 1], [2, 7], [2, 3]] as XY[]).map(([x, y]) => [sA[0] + out * x, sA[1] + y] as XY)[i];
+      return { hA, hB: [sB[0] - out * 1, sB[1] + (i === 2 ? 5 : 7)] };
     }
     return { hA: [sA[0] + out * 1, sA[1] + 7 - Math.max(0, sw)], hB: [sB[0] - out * 1, sB[1] + 7 - Math.max(0, -sw)] };
   },
@@ -341,16 +454,22 @@ const MASON: BotSpec = {
     if (view === 'side') {
       // carried upright before it; raised back over the head; swung down in front on the blow
       if (act !== 'attack') maul(l, h, [h[0] + 1, h[1] - 11], 'up');
-      else if (i === 0) maul(l, h, [h[0] - 3, h[1] - 8], 'up');
-      else if (i === 1) maul(l, h, [h[0] + 6, h[1] - 6], 'side');
-      else maul(l, h, [h[0] + 6, h[1] + 3], 'down');
+      else if (i === 0) maul(l, h, [h[0] - 4, h[1] - 8], 'up');
+      else if (i === 1) maul(l, h, [h[0] + 7, h[1] - 6], 'side');
+      else if (i === 2) {
+        maul(l, h, [h[0] + 6, h[1] + 3], 'down');
+        chips(l, h[0] + 6, f.foot, 1);
+      } else maul(l, h, [h[0] + 6, h[1] - 7], 'side');
       return;
     }
     const out = view === 'down' ? -1 : 1;
     if (act !== 'attack') maul(l, h, [h[0] + out, h[1] - 12], 'up');
     else if (i === 0) maul(l, h, [h[0] - out * 3, h[1] - 9], 'up');
     else if (i === 1) maul(l, h, [h[0] + out * 6, h[1] - 6], 'side');
-    else maul(l, h, [h[0] + out * 5, h[1] + 2], 'down');
+    else if (i === 2) {
+      maul(l, h, [h[0] + out * 5, h[1] + 2], 'down');
+      chips(l, h[0] + out * 5, Math.min(f.foot, h[1] + 5), out);
+    } else maul(l, h, [h[0] + out * 4, h[1] - 9], 'up');
   },
 };
 
@@ -364,17 +483,23 @@ const LOBBER: BotSpec = {
   plate: { w: 6, h: 3, y: 5 },
   legs: { len: 6, w: 5, gap: 6 },
   arm: { pauldron: 4, fist: 3, w: 2 },
+  // it braces, squatting onto its knees, fires, rocking back on the kick, and rises out of its smoke
+  atk: { bob: [1, 2, 1, 0], lean: [0, -1, -1, 0] },
   pose(f) {
-    const { view, sA, sB } = f;
-    if (view === 'side') return { hA: [sA[0] + 3, sA[1] + 5], hB: null };
+    const { view, act, i, sA, sB } = f;
+    // braced, its fists planted on its knees
+    const brace = act === 'attack' && i < 3 ? 2 : 0;
+    if (view === 'side') return { hA: [sA[0] + 3 + brace, sA[1] + 5 + brace], hB: null };
     const out = view === 'down' ? -1 : 1;
-    return { hA: [sA[0] + out, sA[1] + 5], hB: [sB[0] - out, sB[1] + 5] };
+    return { hA: [sA[0] + out * (1 + brace), sA[1] + 5 + brace], hB: [sB[0] - out * (1 + brace), sB[1] + 5 + brace] };
   },
   behind(l, f) {
-    const { view, act, i, bx, by, bw } = f;
-    // on the shot the tube kicks back a pixel and the shell's light leaves the muzzle
-    const kick = act === 'attack' && i === 1 ? 1 : 0;
+    const { view, act, i, bx, by, bw, dim } = f;
+    // on the shot the tube kicks back into its cradle and the shell's light leaves the muzzle in a flash; then its
+    // smoke climbs off the mouth; at rest a thread of steam leaks from it
+    const kick = act === 'attack' ? [0, 2, 1, 0][i] : 0;
     const fired = act === 'attack' && i === 1;
+    const smoke = act === 'attack' && i >= 2;
     if (view === 'side') {
       const x0 = bx + 3,
         y0 = by + 3 + kick;
@@ -383,6 +508,12 @@ const LOBBER: BotSpec = {
       barrel(l, x0, y0, x1, y1, 5, 2);
       l.ellipse(x1 + 0.5, y1 - 0.5, 2.6, 1.8, BRONZE[3]);
       l.ellipse(x1 + 0.7, y1 - 0.7, 1.6, 1, fired ? LEY[4] : SLOT);
+      if (fired) flash(l, x1 + 2, y1 - 4, 2);
+      if (smoke) {
+        puff(l, x1 + (i === 2 ? 1 : 3), y1 - (i === 2 ? 4 : 7), i === 2 ? 2.6 : 2);
+        if (i === 3) puff(l, x1 + 1, y1 - 3, 1.2);
+      }
+      if (act === 'idle' && dim) l.set(x1 + 1, y1 - 3 - (f.i === 2 ? 1 : 0), LIME[4]);
       return;
     }
     // head-on and from behind the mortar stands up over the back, its mouth (or breech) toward the sky
@@ -392,6 +523,9 @@ const LOBBER: BotSpec = {
     l.ellipse(mx, by - 7 + kick, 4, 1.8, BRONZE[3]);
     if (view === 'down') l.ellipse(mx, by - 7 + kick, 2.6, 0.9, fired ? LEY[4] : SLOT);
     else l.ellipse(mx, by - 7 + kick, 2.6, 0.9, BRONZE[1]);
+    if (fired) flash(l, mx, by - 11 + kick, 2.4);
+    if (smoke) puff(l, mx + (i === 2 ? 0 : 1), by - (i === 2 ? 11 : 14), i === 2 ? 3 : 2.2);
+    if (act === 'idle' && dim) l.set(mx, by - 10 - (f.i === 2 ? 1 : 0), LIME[4]);
     // the mortar's cradle: two bronze cheeks
     for (const sx of [-6, 4]) l.rect(mx + sx, by - 2, 2, 4, BRONZE[2]);
   },
@@ -409,11 +543,14 @@ const PARCIVAL: BotSpec = {
   plate: { w: 6, h: 5, y: 4 },
   legs: { len: 16, w: 6, gap: 5 },
   arm: { pauldron: 7, fist: 4, w: 3 },
+  // it plants itself, leans into the charge, is thrown back a step by the shot, and lowers the cannon steaming
+  atk: { bob: [1, 1, -1, 0], lean: [0, 1, -2, -1] },
   pose(f) {
-    const { view, act, sA, sB } = f;
-    if (view === 'side') return { hA: act === 'attack' ? [sA[0] + 5, sA[1] + 4] : [sA[0] + 3, sA[1] + 8], hB: null };
+    const { view, act, i, sA, sB } = f;
+    if (view === 'side') return { hA: act === 'attack' ? ([[4, 2], [5, 4], [3, 3], [4, 7]] as XY[]).map(([x, y]) => [sA[0] + x, sA[1] + y] as XY)[i] : [sA[0] + 3, sA[1] + 8], hB: null };
     const out = view === 'down' ? -1 : 1;
-    return { hA: act === 'attack' ? [sA[0] + out * 2, sA[1] + 5] : [sA[0] + out * 2, sA[1] + 9], hB: [sB[0] - out, sB[1] + 9] };
+    // the off arm braces the cannon arm's elbow on the shot
+    return { hA: act === 'attack' ? [sA[0] + out * 2, sA[1] + [3, 5, 3, 8][i]] : [sA[0] + out * 2, sA[1] + 9], hB: act === 'attack' && i < 3 ? [sB[0] - out * 3, sB[1] + 6] : [sB[0] - out, sB[1] + 9] };
   },
   dress(l, f) {
     // plating: grooves across the body, and a seam down one side of the chest
@@ -424,29 +561,46 @@ const PARCIVAL: BotSpec = {
   front(l, f, p) {
     const h = p.hA!;
     const { view, act, i } = f;
-    const k = act === 'attack' ? [0.6, 1.2, 2, 2][i] : 0;
+    // the lens charges, fires and goes dull; at rest it glints and ebbs
+    const k = act === 'attack' ? [0.8, 1.6, 2, 0.2][i] : 0.4 - f.dim * 0.4;
+    const fire = act === 'attack' && i === 2;
     if (view === 'side') {
-      // the cannon along the forearm, out past the fist; levelled on the strike
-      const mx = h[0] + (act === 'attack' ? 13 : 10),
-        my = h[1] + (act === 'attack' ? -1 : 4);
-      barrel(l, h[0] - 4, h[1] - (act === 'attack' ? 1 : 2), mx, my, 4, 3);
+      // the cannon along the forearm, out past the fist: raised to aim, levelled on the charge, kicked up by the
+      // shot, then lowered with steam off the breech
+      const atk = act === 'attack';
+      const mx = h[0] + (atk ? [12, 13, 12, 11][i] : 10),
+        my = h[1] + (atk ? [-4, -1, -2, 3][i] : 4);
+      barrel(l, h[0] - 4, h[1] - (atk ? 1 : 2), mx, my, 4, 3);
       lens(l, mx + 1, my, 1.6, k);
-      if (act === 'attack' && i >= 2) for (let x = mx + 3; x < l.w; x++) l.set(x, my, x % 2 ? LEY[4] : LEY[3]);
+      if (atk && i === 1) for (const [dx, dy] of [[3, -2], [4, 1], [2, 2]] as const) l.set(mx + dx, my + dy, LEY[3]);
+      if (fire) {
+        flash(l, mx + 3, my, 2);
+        for (let x = mx + 6; x < l.w; x++) for (const dy of [-1, 0, 1]) if (!dy || x % 3) l.set(x, my + dy, dy ? LEY[3] : LEY[4]);
+      }
+      if (atk && i === 3) {
+        puff(l, h[0] - 5, h[1] - 4, 1.8);
+        puff(l, h[0] - 7, h[1] - 7, 1.3);
+      }
       return;
     }
     const out = view === 'down' ? -1 : 1;
-    if (act === 'attack' && view === 'down') {
-      // levelled at the camera: the barrel foreshortened to its banded drum, the muzzle a disc of light
+    if (act === 'attack' && view === 'down' && i < 3) {
+      // levelled at the camera: the barrel foreshortened to its banded drum, the muzzle a disc of light that swells
+      // with the charge and bursts on the shot
       pipe(l, h[0], h[1] - 2, h[1] + 3, 3, BRONZE);
       l.rect(h[0] - 3, h[1], 6, 1, VERD[3]);
-      lens(l, h[0], h[1] + 3, 2.4, k);
+      if (fire) flash(l, h[0], h[1] + 3, 3.4);
+      else lens(l, h[0], h[1] + 3, i ? 3 : 2.2, k);
       return;
     }
-    // at rest the cannon hangs along the arm to below the knee, its lens glinting at the foot
+    // at rest the cannon hangs along the arm to below the knee, its lens glinting at the foot; from behind on the
+    // shot its light flares past the shoulder
     const mx = h[0] + out,
       my = h[1] + 12;
     barrel(l, h[0], h[1] - 4, mx, my, 4, 3);
     lens(l, mx, my + 1, 1.4, k);
+    if (fire && view === 'up') flash(l, h[0] + out * 2, f.by - 6, 2.6);
+    if (act === 'attack' && i === 3) puff(l, h[0] - out * 2, h[1] - 6, 1.8);
   },
 };
 
@@ -461,24 +615,31 @@ const PARISHIELD: BotSpec = {
   crown: { w: 6, h: 2, d: 5, up: 1 },
   slot: { w: 8, y: 3, h: 2 },
   plate: { w: 4, h: 3, y: 6 },
-  legs: { len: 7, w: 4, gap: 3 },
+  legs: { len: 6, w: 4, gap: 3 },
   arm: { pauldron: 6, fist: 3, w: 2 },
   bare: true,
+  // it raises its arms to the ring, rises on the cast as the ward flares out, holds, and lowers them
+  atk: { bob: [0, -1, 0, 1], lean: [0, 1, 0, 0] },
   pose(f) {
     const { view, act, i, sA, sB } = f;
-    const lift = act === 'attack' ? [2, 5, 6, 6][i] : 0;
+    const lift = act === 'attack' ? [3, 7, 5, 1][i] : 0;
     if (view === 'side') return { hA: [sA[0] + 2 + (lift ? 2 : 0), sA[1] + 6 - lift], hB: null };
     const out = view === 'down' ? -1 : 1;
     return { hA: [sA[0] + out * (1 + (lift ? 1 : 0)), sA[1] + 6 - lift], hB: [sB[0] - out * (1 + (lift ? 1 : 0)), sB[1] + 6 - lift] };
   },
   behind(l, f) {
     const { view, act, i, bx, by, bw } = f;
-    const k = act === 'attack' ? [1, 2, 3, 3][i] : 0;
+    const k = act === 'attack' ? [1, 2, 3, 1][i] : f.dim ? 0 : 1;
     const cx = bx + bw / 2 - 0.5,
-      cy = by + 1;
+      cy = by + -1;
     const rx = view === 'side' ? 4.5 : 11,
       ry = 10;
     const inner = view === 'side' ? 0.6 : 0.8;
+    // the ward thrown out on the cast: a shell of light round the ring, flaring wide then held close
+    if (act === 'attack' && (i === 1 || i === 2)) {
+      const g = i === 1 ? 3 : 1.6;
+      l.ellipse(cx, cy, rx + 1.2 + g, ry + 1.2 + g, (x, y, nx, ny) => (nx * nx + ny * ny > 0.8 ? LEY[i === 1 ? 3 : 2] : null));
+    }
     // the ring: a thick bronze hoop, lit on its upper left, ley nodes at its quarters, brighter as it casts
     l.ellipse(cx, cy, rx + 1.2, ry + 1.2, (x, y, nx, ny) => {
       const d = Math.sqrt(nx * nx + ny * ny);
@@ -506,7 +667,7 @@ const PARISHIELD: BotSpec = {
   },
   dress(l, f) {
     const { view, act, i, bx, by, bw } = f;
-    const k = act === 'attack' ? [1, 1.4, 1.8, 1.8][i] : 0.8;
+    const k = act === 'attack' ? [1, 1.6, 1.8, 1.1][i] : 0.8 - f.dim * 0.5;
     // (the brow and slot a row lower than the other wrought's, under the lid's three rows of enamel: at the row above
     // they cut it to a two-pixel stripe)
     if (view === 'down') {
@@ -541,10 +702,11 @@ const GOLEM: BotSpec = {
   legs: { len: 9, w: 8, gap: 7 },
   arm: { pauldron: 8, fist: 6, w: 4 },
   bare: true,
+  atk: { bob: [-1, 1, 2, 0], lean: [-1, 1, 2, 0] },
   pose(f) {
     const { view, act, i, sA, sB } = f;
     const sw = act === 'walk' ? STEP[i % 4] : 0;
-    const jab = act === 'attack' ? [0, 2, 4, 4][i] : 0;
+    const jab = act === 'attack' ? [-1, 3, 5, 1][i] : 0;
     if (view === 'side') return { hA: [sA[0] + 2 + jab + sw, sA[1] + 12 - jab], hB: null };
     const out = view === 'down' ? -1 : 1;
     return { hA: [sA[0] + out * 2, sA[1] + 12 - jab - Math.max(0, sw)], hB: [sB[0] - out * 2, sB[1] + 12 - Math.max(0, -sw)] };
@@ -614,12 +776,14 @@ const ASHLAR_SUIT: BotSpec = {
   legs: { len: 11, w: 7, gap: 6 },
   arm: { pauldron: 7, fist: 4, w: 3.4 },
   bare: true,
+  // she raises the Lance, levels it, is rocked back by the sluice's discharge, and lowers it
+  atk: { bob: [-1, 0, 1, 0], lean: [0, 1, -1, 0] },
   pose(f) {
     const { view, act, i, sA, sB } = f;
     const sw = act === 'walk' ? STEP[i % 4] : 0;
-    if (view === 'side') return { hA: act === 'attack' ? [sA[0] + 5, sA[1] + 5] : [sA[0] + 1 + sw, sA[1] + 9], hB: null };
+    if (view === 'side') return { hA: act === 'attack' ? ([[3, 2], [5, 5], [4, 4], [3, 8]] as XY[]).map(([x, y]) => [sA[0] + x, sA[1] + y] as XY)[i] : [sA[0] + 1 + sw, sA[1] + 9], hB: null };
     const out = view === 'down' ? -1 : 1;
-    const raise = act === 'attack' ? [2, 4, 5, 5][i] : 0;
+    const raise = act === 'attack' ? [3, 5, 4, 1][i] : 0;
     return { hA: [sA[0] + out * 2, sA[1] + 9 - raise - Math.max(0, sw)], hB: [sB[0] - out * 2, sB[1] + 9 - Math.max(0, -sw)] };
   },
   behind(l, f) {
@@ -666,7 +830,7 @@ const ASHLAR_SUIT: BotSpec = {
       l.rect(mx - 1, by - 7, 3, 2, VERD[2]);
       l.set(mx, by - 6, LEY[3]);
       // the core in the chest, in a bronze collar
-      const k = act === 'attack' ? [1.1, 1.4, 1.7, 1.7][i] : 1;
+      const k = act === 'attack' ? [1.1, 1.5, 1.8, 1.1][i] : 1 - f.dim * 0.4;
       l.ellipse(mx, by + 8, 4.6, 4, BRONZE[1]);
       l.ellipse(mx, by + 8, 4, 3.4, BRONZE[3]);
       core(l, mx, by + 8, 3.2, 2.7, k);
@@ -682,7 +846,8 @@ const ASHLAR_SUIT: BotSpec = {
   },
   front(l, f, p) {
     const { view, act, i, sA, sB } = f;
-    const k = act === 'attack' ? [0.6, 1.2, 2, 2][i] : 0.3;
+    const k = act === 'attack' ? [0.8, 1.6, 2, 0.2][i] : 0.3;
+    const fire = act === 'attack' && i === 2;
     // team plates on the pauldrons (her chest carries the core), five square so the enamel inside the rim is a patch
     if (view !== 'side')
       for (const s of [sA, sB]) {
@@ -694,22 +859,32 @@ const ASHLAR_SUIT: BotSpec = {
     if (view === 'side') {
       // the Sluice Lance: a long bronze projector with a sluice-gate ring, levelled on the shot
       const mx = h[0] + 14,
-        my = h[1] + (act === 'attack' ? 0 : 5);
+        my = h[1] + (act === 'attack' ? [-5, 0, -1, 3][i] : 5);
       barrel(l, h[0] - 5, h[1] - 1, mx, my, 4, 3);
       l.rect(mx - 3, my - 3, 2, 6, BRONZE[3]);
       lens(l, mx + 1, my, 1.6, k);
-      if (act === 'attack' && i >= 2) for (let x = mx + 3; x < l.w; x++) for (const dy of [-1, 0, 1]) l.set(x, my + dy, dy ? LEY[3] : LEY[4]);
+      if (fire) {
+        flash(l, mx + 3, my, 2.4);
+        for (let x = mx + 6; x < l.w; x++) for (const dy of [-1, 0, 1]) l.set(x, my + dy, dy ? LEY[3] : LEY[4]);
+      }
+      if (act === 'attack' && i === 3) {
+        puff(l, mx - 3, my - 4, 1.8);
+        puff(l, mx - 1, my - 7, 1.2);
+      }
       return;
     }
     const out = view === 'down' ? -1 : 1;
     // the Lance hangs along arm A; the build lens is a bronze ring on fist B
-    if (act === 'attack' && view === 'down') {
+    if (act === 'attack' && view === 'down' && i < 3) {
       pipe(l, h[0], h[1] - 3, h[1] + 4, 3.5, BRONZE);
       l.rect(h[0] - 4, h[1] - 1, 7, 1, VERD[3]);
-      lens(l, h[0] - 0.5, h[1] + 4, 2.8, k);
+      if (fire) flash(l, h[0] - 0.5, h[1] + 4, 3.6);
+      else lens(l, h[0] - 0.5, h[1] + 4, i ? 3.2 : 2.4, k);
     } else {
       barrel(l, h[0], h[1] - 4, h[0] + out, h[1] + 12, 4, 3);
       lens(l, h[0] + out, h[1] + 13, 1.5, k);
+      if (fire && view === 'up') flash(l, h[0] + out * 2, f.by - 8, 2.8);
+      if (act === 'attack' && i === 3) puff(l, h[0] + out * 2, h[1] - 6, 1.8);
     }
     const b = p.hB!;
     l.ellipse(b[0] - out * 1.5, b[1] + 3, 3.2, 3.2, BRONZE[2]);
@@ -746,7 +921,7 @@ const COLOSSUS: BotSpec = {
   pose(f) {
     const { view, act, i, sA, sB } = f;
     const sw = act === 'walk' ? STEP[i % 4] : 0;
-    const reach = act === 'attack' ? [3, 6, 4, 4][i] : 0;
+    const reach = act === 'attack' ? [1, 6, 4, -1][i] : 0;
     if (view === 'side') return { hA: [sA[0] + 5 + reach + sw, sA[1] + 15 - reach], hB: null };
     const out = view === 'down' ? -1 : 1;
     return { hA: [sA[0] + out * 3, sA[1] + 16 - reach - Math.max(0, sw)], hB: [sB[0] - out * 3, sB[1] + 16 - Math.max(0, -sw)] };
@@ -760,7 +935,7 @@ const COLOSSUS: BotSpec = {
       const sy = by - 4;
       l.rect(mx - 6, sy - 1, 12, 1, VERD[4]);
       slot(l, mx - 5, sy, 10, 2);
-      const k = act === 'attack' ? [1.2, 1.6, 1.4, 1.4][i] : 1;
+      const k = act === 'attack' ? [1.2, 1.6, 1.4, 1.1][i] : 1 - f.dim * 0.4;
       l.ellipse(mx - 0.5, by + 10, 7, 6, BRONZE[1]);
       l.ellipse(mx - 0.5, by + 10, 6, 5, BRONZE[3]);
       core(l, mx - 0.5, by + 10, 5, 4.2, k);
@@ -789,7 +964,7 @@ const COLOSSUS: BotSpec = {
   },
   front(l, f, p) {
     const { view, act, i } = f;
-    const shut = act === 'attack' && i >= 2;
+    const shut = act === 'attack' && (i === 1 || i === 2);
     if (p.hA) claw(l, p.hA[0], p.hA[1] + 3, shut, view === 'side' ? 0.7 : 1);
     if (p.hB) claw(l, p.hB[0], p.hB[1] + 3, false, 1);
   },
@@ -804,11 +979,18 @@ function mangoose(view: View, act: Act, i: number): Pix {
   const p = new Pix(W, W);
   const foot = W - 3;
   const bob = act === 'walk' && i % 2 === 1 ? -1 : 0;
+  // it crouches to crank the string back, looses (the bolt away, the hull kicked back a pixel, the limbs snapped
+  // forward), rocks on its knees, and cranks again; at rest it sinks a row onto its knees and back, its crank ticking
+  const crouch = act === 'attack' ? [2, 0, 1, 1][i] : act === 'idle' ? IDLE_BOB[i] : 0;
   // (a short-legged body under a long bolt rail read as a table on legs: it stands tall now, a runner)
-  const hipY = foot - 15 + bob;
+  const hipY = foot - 15 + bob + crouch;
   const fired = act === 'attack' && i === 1;
+  const snap = act === 'attack' && (i === 1 || i === 2);
+  const nock = act === 'attack' ? [0, 9, 7, 4][i] : 3;
+  const dim = act === 'idle' ? IDLE_DIM[i] : 0;
   if (view === 'side') {
     const cx = 14;
+    const bc = cx + (act === 'attack' ? [0, -1, -1, 0][i] : 0);
     const stride = act === 'walk' ? [3, 0, -3, 0][i % 4] : 1;
     // a reversed knee in two clean strokes, a stone-cased thigh raked back to the knee and a bronze shin forward to a
     // flat foot: a "<" per leg. (A bird's three-stroke zigzag, doubled, read as a tangle.) The far leg stands back
@@ -831,6 +1013,7 @@ function mangoose(view: View, act: Act, i: number): Pix {
     // the body: a wedge of dressed stone leaning into the run, the head thrust forward low like a hound's muzzle with
     // the slot across its snout, a tail-block behind for the counterweight
     layer(p, (l) => {
+      const cx = bc;
       const by = hipY - 7;
       block(l, cx - 9, by + 2, 5, 5, 1);
       block(l, cx - 5, by, 12, 9, 2);
@@ -838,7 +1021,7 @@ function mangoose(view: View, act: Act, i: number): Pix {
       block(l, cx - 5, by, 12, 4, 2, ENAMEL, 0);
       block(l, cx + 6, by + 1, 8, 6, 2);
       l.rect(cx + 7, by + 1, 6, 1, LIME[5]);
-      slot(l, cx + 9, by + 4, 5, 2);
+      slot(l, cx + 9, by + 4, 5, 2, dim);
       plate(l, cx - 3, by + 3, 6, 4);
       band(l, cx - 5, by + 8, 12, 3);
       seam(l, cx - 8, by + 4, 3);
@@ -846,18 +1029,26 @@ function mangoose(view: View, act: Act, i: number): Pix {
     // the bolt-thrower on its back: a verdigris stock longer than the hull, the bow's limbs swept wide at its muzzle,
     // the crank wheel at the breech
     layer(p, (l) => {
+      const cx = bc;
       const by = hipY - 10 + (fired ? 1 : 0);
+      // the limbs bent back hard on the draw, snapped forward on the loose
+      const tip = cx + 6 - (snap ? -1 : act === 'attack' && i === 0 ? 2 : 1);
       rod(l, cx - 8, by + 1, cx + 11, by - 1, 2.4, VERD);
       for (const s of [-1, 1]) {
-        l.line(cx + 8, by, cx + 6 - (fired ? -1 : 1), by + s * 5, BRONZE[3]);
-        l.line(cx + 9, by, cx + 7 - (fired ? -1 : 1), by + s * 5, BRONZE[4]);
+        l.line(cx + 8, by, tip, by + s * 5, BRONZE[3]);
+        l.line(cx + 9, by, tip + 1, by + s * 5, BRONZE[4]);
       }
-      l.line(cx + 6 - (fired ? -1 : 1), by - 5, cx + (fired ? 9 : 3), by, BRONZE[1]);
-      l.line(cx + 6 - (fired ? -1 : 1), by + 5, cx + (fired ? 9 : 3), by, BRONZE[1]);
+      l.line(tip, by - 5, cx + nock, by, BRONZE[1]);
+      l.line(tip, by + 5, cx + nock, by, BRONZE[1]);
       joint(l, cx - 6, by + 1, 2.4);
       l.set(cx - 6 + [1, 0, -1, 0][i % 4], by + 1 + [0, 1, 0, -1][i % 4], BRONZE[4]);
       l.set(cx + 12, by - 1, fired ? LEY[4] : BRONZE[4]);
-      if (fired) l.set(cx + 13, by - 1, LEY[3]);
+      if (fired) {
+        l.set(cx + 13, by - 1, LEY[3]);
+        // the bolt, away
+        l.line(cx + 15, by - 2, cx + 19, by - 2, BRONZE[4]);
+        l.set(cx + 20, by - 2, LEY[4]);
+      }
     });
     layer(p, (l) => leg(l, stride, false));
     return p;
@@ -867,6 +1058,7 @@ function mangoose(view: View, act: Act, i: number): Pix {
   const cx = 16;
   const by = hipY - 8;
   const lift = act === 'walk' ? STEP[i % 4] : 0;
+  const draw = act === 'attack' && i === 0 ? -1 : 0;
   layer(p, (l) => {
     for (const s of [-1, 1]) {
       const up = (s < 0 ? lift > 0 : lift < 0) ? 1 : 0;
@@ -898,18 +1090,21 @@ function mangoose(view: View, act: Act, i: number): Pix {
   layer(p, (l) => {
     // the bow's limbs swept up and out in a V over the shoulders, not level (a level bow over a broad hull was a table)
     const yb = by + (fired ? 1 : 0);
+    // (drawn, the limbs sweep back a pixel narrower and higher; loosed, they spring out and down)
+    const sp = snap ? 2 : draw;
     for (const s of [-1, 1]) {
-      l.line(cx + s * 2, yb + 1, cx + s * 9, yb - 4 + (fired ? 2 : 0), BRONZE[4]);
-      l.line(cx + s * 2, yb + 2, cx + s * 9, yb - 3 + (fired ? 2 : 0), BRONZE[2]);
+      l.line(cx + s * 2, yb + 1, cx + s * (9 + draw), yb - 4 + sp, BRONZE[4]);
+      l.line(cx + s * 2, yb + 2, cx + s * (9 + draw), yb - 3 + sp, BRONZE[2]);
     }
     if (view === 'down') {
-      l.line(cx - 9, yb - 3 + (fired ? 2 : 0), cx, yb + 3, BRONZE[1]);
-      l.line(cx + 9, yb - 3 + (fired ? 2 : 0), cx, yb + 3, BRONZE[1]);
+      l.line(cx - 9 - draw, yb - 3 + sp, cx, yb + 3 - draw, BRONZE[1]);
+      l.line(cx + 9 + draw, yb - 3 + sp, cx, yb + 3 - draw, BRONZE[1]);
     }
     block(l, cx - 4, by - 3, 8, 6, 2);
     l.rect(cx - 3, by - 3, 6, 1, LIME[5]);
-    if (view === 'down') slot(l, cx - 3, by, 6, 2);
+    if (view === 'down') slot(l, cx - 3, by, 6, 2, dim);
     else grille(l, cx - 3, by, 6, 1);
+    if (fired && view === 'down') flash(l, cx - 0.5, by + 4, 1.4);
   });
   return p;
 }
@@ -918,24 +1113,30 @@ function beadle(view: View, act: Act, i: number): Pix {
   const W = 24;
   const p = new Pix(W, W);
   const foot = W - 3;
-  const heat = act === 'attack' ? [1, 2, 3, 3][i] : 0;
+  const atk = act === 'attack';
+  // it squats, rears up on its legs with the fuse alight, slams down as its cistern blazes through every crack,
+  // and settles smoking; at rest it sinks onto its legs and its cracks ebb
+  const heat = atk ? [1, 2, 3, 2][i] : 0;
+  const rise = atk ? [-1, 3, -1, 0][i] : act === 'idle' ? -IDLE_BOB[i] : 0;
+  const dim = act === 'idle' ? IDLE_DIM[i] : 0;
   const scut = act === 'walk' ? STEP[i % 4] : 0;
   const side = view === 'side';
   const cx = 12;
-  const by = foot - 5;
+  const by = foot - 5 - rise;
   layer(p, (l) => {
-    // six legs, thin, scuttling in two tripods
+    // six legs, thin, scuttling in two tripods; splayed wide under the squat
+    const splay = rise < 0 ? 1 : 0;
     for (let n = 0; n < 3; n++) {
       const off = n % 2 ? scut : -scut;
       if (side) {
         const x = cx - 5 + n * 5;
-        l.line(x, by + 2, x - 1 + off, by + 4, BRONZE[1]);
-        l.line(x - 1 + off, by + 4, x - 2 + off, foot, BRONZE[1]);
+        l.line(x, by + 2, x - 1 + off - splay, by + 4, BRONZE[1]);
+        l.line(x - 1 + off - splay, by + 4, x - 2 + off - splay * 2, foot, BRONZE[1]);
       } else
         for (const s of [-1, 1]) {
           const y = by + 1 + n;
-          l.line(cx + s * 5, y, cx + s * (8 + (n % 2)), y + 2, BRONZE[n === 1 ? 2 : 1]);
-          l.line(cx + s * (8 + (n % 2)), y + 2, cx + s * (9 + n) - off, foot, BRONZE[1]);
+          l.line(cx + s * 5, y, cx + s * (8 + (n % 2) + splay), Math.min(foot - 1, y + 2), BRONZE[n === 1 ? 2 : 1]);
+          l.line(cx + s * (8 + (n % 2) + splay), Math.min(foot - 1, y + 2), cx + s * (9 + n + splay) - off, foot, BRONZE[1]);
         }
     }
   });
@@ -947,10 +1148,10 @@ function beadle(view: View, act: Act, i: number): Pix {
     l.rect(cx - Math.floor(rx), by + 3, Math.floor(rx) * 2, 1, VERD[2]);
     if (side) {
       block(l, cx + 6, by, 4, 4, 1, BRONZE);
-      l.rect(cx + 8, by + 1, 2, 1, LEY[heat > 1 ? 4 : 3]);
+      l.rect(cx + 8, by + 1, 2, 1, LEY[heat > 1 ? 4 : dim ? 2 : 3]);
     } else if (view === 'down') {
       block(l, cx - 3, by + 1, 6, 4, 1, BRONZE);
-      slot(l, cx - 2, by + 2, 4, 1);
+      slot(l, cx - 2, by + 2, 4, 1, dim);
       plate(l, cx - 6, by + 2, 3, 3);
       plate(l, cx + 3, by + 2, 3, 3);
     } else plate(l, cx - 2, by + 2, 4, 3);
@@ -962,11 +1163,23 @@ function beadle(view: View, act: Act, i: number): Pix {
     l.ellipse(cx - 0.5 + ox, cy, side ? 5 : 4.5, 4.5, (x, y, nx, ny) => LIME[Math.max(0, Math.min(5, Math.floor((0.66 - (nx + ny) * 0.3) * 6)))]);
     l.rect(cx - 5 + ox, cy + 1, 10, 1, VERD[2]);
     const cr: XY[] = [[0, -3], [1, -2], [0, -1], [-1, 0], [0, 2], [2, 0], [3, -1], [-2, -2], [-3, 1], [1, 3]];
-    for (const [dx, dy] of cr.slice(0, 4 + heat * 2)) l.set(cx + dx + ox, cy + dy, LEY[Math.min(4, 2 + (heat > 0 ? 1 : 0) + (dx === 0 ? 1 : 0))]);
+    for (const [dx, dy] of cr.slice(0, 4 + heat * 2)) l.set(cx + dx + ox, cy + dy, LEY[Math.max(1, Math.min(4, 2 + (heat > 0 ? 1 : 0) + (dx === 0 ? 1 : 0) - (dim ? 1 : 0)))]);
     // the stopper, and its fuse alight on the strike
     l.rect(cx - 1 + ox, cy - 5, 2, 1, BRONZE[3]);
-    if (heat) l.set(cx + ox, cy - 6 - (heat > 2 ? 1 : 0), FIRE[3]);
+    if (heat) l.set(cx + ox, cy - 6 - (heat > 1 ? 1 : 0), FIRE[3]);
+    if (heat > 1) l.set(cx + ox + (side ? -1 : 1), cy - 6 - heat, FIRE[2]);
   });
+  // the blaze as it slams down: light out of every crack and the fuse's sparks thrown round it (unlined: light)
+  if (atk && i === 2)
+    layer(p, (l) => {
+      const cy = by - 3;
+      for (let n = 0; n < 10; n++) {
+        const a = (n / 10) * Math.PI * 2 + 0.3;
+        const r = 7 + (n % 2);
+        l.set(Math.round(cx - 0.5 + Math.cos(a) * r), Math.round(cy + Math.sin(a) * r * 0.75), n % 3 ? LEY[4] : FIRE[3]);
+      }
+    }, null);
+  if (atk && i === 3) layer(p, (l) => puff(l, cx + (side ? -1 : 0), by - 10, 1.6));
   return p;
 }
 
@@ -985,8 +1198,9 @@ function torcher(view: View, act: Act, i: number): Pix {
     cy = 12 + bob;
   const hw = side ? 7 : 15,
     hh = 9;
-  const sway = act === 'walk' ? [0, 1, 0, -1][i % 4] : 0;
-  const flare = act === 'attack' ? [1, 2, 3, 2][i] : 0;
+  // on the drop the lamp is swung back on its chains, thrown forward as its fire flares and falls, and swings back
+  const sway = act === 'walk' ? [0, 1, 0, -1][i % 4] : act === 'attack' ? [-2, 2, 1, -1][i] : 0;
+  const flare = act === 'attack' ? [1, 3, 2, 1][i] : 0;
   // the lamp: on two chains under the kite, a bronze cage with a fire in it, dripping fire on the drop
   layer(p, (l) => {
     const lx = cx + sway,
@@ -1033,14 +1247,16 @@ function hummingKite(view: View, act: Act, i: number): Pix {
   const p = new Pix(W, W);
   const bob = BOB[i % 4];
   const side = view === 'side';
+  // it rears back, pitches down at its mark as the lens flares and fires, and rights itself
   const cx = 14,
-    cy = 11 + bob;
-  const k = act === 'attack' ? [1, 1.5, 2, 1.5][i] : 0.8;
+    cy = 11 + bob + (act === 'attack' ? [-1, 1, 1, 0][i] : 0);
+  const k = act === 'attack' ? [1, 2, 2.4, 1.2][i] : 0.8;
+  const fire = act === 'attack' && i === 2;
   // the vanes that hum: blurred bronze blades either side, a different stroke each frame
   layer(p, (l) => {
     for (const s of side ? [0] : [-1, 1]) {
-      const x = cx + s * 10;
-      const y = cy - (side ? 9 : 2);
+      const x = cx + s * (act === 'attack' && i === 1 ? 11 : 10);
+      const y = cy - (side ? 9 : 2) + (act === 'attack' && i === 1 ? 1 : 0);
       const a = i % 2;
       l.line(x - 3 + a, y - 1, x + 3 - a, y + 1, BRONZE[3]);
       l.line(x - 3, y, x + 3, y, BRONZE[1]);
@@ -1074,6 +1290,12 @@ function hummingKite(view: View, act: Act, i: number): Pix {
       l.ellipse(cx - 0.5, cy - 1.5, 4, 4, BRONZE[1]);
       core(l, cx - 0.5, cy - 1.5, 3.2, 3.2, k);
       l.set(cx - 2, cy - 3, LEY[4]);
+    }
+    if (fire) {
+      // the lens's light thrown at the mark: from behind, a flare over the frame's top edge
+      if (view === 'up') flash(l, cx - 0.5, cy - 10, 1.6);
+      else if (side) flash(l, cx + 7, cy - 1.5, 1.6);
+      else flash(l, cx - 0.5, cy - 1.5, 3.8);
     }
   });
   // its tether: a short line with a bronze plumb, swaying

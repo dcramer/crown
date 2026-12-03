@@ -33,19 +33,20 @@ The battle's chrome: the top bar (clock, a cell per resource, Menu), the minimap
 
 Preconditions: a server launched by this run, and `doctor` OK.
 
-- Run `node $V drive "$RUN" hud-feedback`. Steps: `tooltip over Train` (the tooltip's text and how many cost parts it shows, one red), `queued at the supply cap` (the cell pulses, the queue's label), `purse emptied (scaffolding)` (`poor` is true), `can't afford, twice` (one gold notice with `n: "×2"`), `notices held under the menu` (8 s with F10 open, the notice still there), and `group tab clicked` (the hall selected again).
+- Run `node $V drive "$RUN" hud-feedback`. Workers are staged up to the supply cap first (scaffolding). Steps: `tooltip over Train` (the tooltip's text and how many cost parts it shows, one red), `queued at the supply cap` (the cell pulses, the queue's label), `purse emptied (scaffolding)` (`poor` is true), `can't afford, twice` (one gold notice with `n: "×2"`), `notices held under the menu` (8 s with F10 open, the notice still there), and `group tab clicked` (the hall selected again).
 - Run `node $V drive "$RUN" selection-grid`: a mixed squad is staged by the seat (scaffolding), box-selected by a real drag, then Tab, Ctrl-, Shift- and Ctrl+Shift-clicks on chips, a plain click, and a drained caster (scaffolding) whose spell sweeps.
 - Run `node $V drive "$RUN" alerts`: the gold cell's hover panel, a staged attack (scaffolding: foes spawned and steps run), Space, a staged finished farm (scaffolding), Space again, and a click on the farm's alert.
 - Run `node $V drive "$RUN" production-tab`: three workers queued at the seat (scaffolding), a worker selected (the tab stays), a click and a right-click on the job, the head folds and opens it, F4 twice.
 - Run `node $V drive "$RUN" building-queues`: two barracks with two orders each (scaffolding), a click cancels one order, a click on a building selects it alone.
 - Run `node $V drive "$RUN" esc-cancel`: two orders at the seat (scaffolding), H selects it, Esc twice cancels both, a third Esc deselects; a staged construction site (scaffolding), Esc cancels it; Esc again opens the menu.
 - Run `node $V drive "$RUN" stand-ground`: three soldiers and three archers (scaffolding), box-selected, P and a click on the ground (all patrol), T (all stand their ground, the archers too).
-- Run `node $V drive "$RUN" field-bars`: thirty selected (scaffolding): no bracket boxes, the overlay inked; the setting's four choices; the cast cursor and "not here" over the seat in build mode.
+- Run `node $V drive "$RUN" order-cues`: a squad and a held foe (scaffolding); a right-click on the ground leaves a green ring (`looks.marks.cues`, kind 0) for about half a second of real time; a right-click on the foe blinks it red (`looks.blink`) and the squad attacks; F and a click leave a red ring (kind 2).
+- Run `node $V drive "$RUN" field-bars`: thirty selected (scaffolding): one batch of selection ellipses (`looks.marks.batch.n`), the overlay inked; the setting's four choices; the cast cursor and "not here" over the seat in build mode.
 - Interface size is driven by `settings-panel` (features/settings-and-end.md).
 
 ## Gotchas
 
-- A new battle starts at 4/4 supply with four workers, so one more worker is supply-blocked at once: the journey relies on it. If the starting supply changes, stage a full supply first.
+- The opening leaves room for more workers (balance round 6 raised every seat's supply by four), so `hud-feedback` and `tools/tips-test.mjs` spawn workers up to the cap before queuing one more. Set `p.foodStale = true` after each spawn: supply is cached for the tick.
 - Emptying the purse is scaffolding through `window.game`, logged as a step.
 - The tray is rebuilt on the HUD's slow tick (every 0.12 s): wait a few frames after a key before reading it.
 - The docked tip (Tips.ts) sits where the production tab docks; the tab moves below it on the next slow tick, so wait a beat after a tip shows or goes before reading the tab's place.

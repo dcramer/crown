@@ -20,7 +20,7 @@ import { foundryTick } from '../core/Foundry';
 import { ASHLAR, assistColossus, colossusLaid, colossusTick, mend, overcharge, soak, surge, wroughtTick } from '../core/Well';
 import { datan2, dcos, dhypot, dsin } from '../core/dmath';
 import { autocastTarget, knowsSpell } from '../core/Autocast';
-import { unitHeight, unitMuzzle } from '../core/stature';
+import { stuffOf, unitHeight, unitMuzzle } from '../core/stature';
 
 const RIME_CASTER: SpellKey[] = [...FACTION_SPELLS.rime, 'consume'];
 
@@ -856,7 +856,7 @@ export class Unit extends Entity {
       else if (this.key === 'cavalry' && this.faction === 'wild') moonGlaive(this, t, s.basic * rage, s.piercing * rage);
       t.aimPoint(tmp);
       if (g.isVisible(t)) {
-        g.fx.hit(tmp, t.kind === 'building', this.faction);
+        g.fx.hit(tmp, t.kind === 'building', this.faction, stuffOf(t));
         g.sound.play(this.key === 'worker' ? 'chop' : t.kind === 'building' ? 'thud' : 'clang', this.pos);
       }
       return;
