@@ -140,6 +140,10 @@ async function measure(base) {
       // each side closes on the middle; a group's move forms it up there (Game.issueMove), so the blocks lock
       for (const b of bands) g.issueMove(b.slots.map((_, i) => spawn(b, i)), C.x, C.z, 'attackMove');
       g.rig.jumpTo(C.x, C.z);
+      // the camera stays on the field: a watched game's director (ui/director.ts) would take it to the thickest
+      // fight, wherever that drifts, unless it caught this jump as the viewer's; off it, the rear ranks pour in
+      const director = g.hud?.input?.observer?.director;
+      if (director) director.update = () => {};
       // units in the camera's view, drawn (in sight) and alive, and seen[t] of each side's. The HUD's bar covers
       // the bottom 156 px of the view, but what stands under it is drawn all the same.
       const seen = new Array(sides).fill(0);
