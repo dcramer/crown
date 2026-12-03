@@ -107,7 +107,7 @@ Rules 2 and 3 above.
 
 - Researches the Feudal Age as soon as it can, ahead of any reserve; then the Castle and Imperious Ages with the shared tier-up.
 - Rings the bell when three or more foes stand at the Sentry with fewer of its own soldiers there, and gives the all-clear when they've gone.
-- Sends idle Monks for the nearest relic and walks carriers home; Monks heal, sing at the dearest foe in reach, and shepherd.
+- Sends idle Monks for the nearest relic and walks carriers home; Monks heal, sing at the dearest foe within 9 tiles (walking into the hymn's 5), and shepherd. A Monk that waited for a foe to come within 5 had healed his mana away by the time one did: `hymn.turned` read 0.3 a game in `empire`, 0.6 since (2026-12-02).
 - Raises the Castle right after the Monastery and trains Longbowmen there.
 - Once the Imperious Age stands, saves the Wonder's gold and aether, lays it near home and puts its four Villeins on it.
 - A watchtower beside every works away from the hall.
