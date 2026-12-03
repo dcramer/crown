@@ -210,6 +210,7 @@ export class Elms {
     u.command({ type: 'idle' });
     const team = u.team as Team;
     count(g, team, STARFELL);
+    if (g.isVisible(u)) g.fx.starfellCalled(u.id, u.pos, SPELLS.starfell.radius! * TILE, S.warn + S.length);
     if (g.players[team].units.some((w) => !w.dead && w.key === 'warden' && w.distTo(u.pos.x, u.pos.z) < 10 * TILE)) count(g, team, WITH_WARDEN);
     announce(g, {
       x: u.pos.x,
@@ -244,7 +245,7 @@ export class Elms {
     for (const e of g.spatial.query(u.pos.x, u.pos.z, r + 2)) {
       if (!(e instanceof Unit) || e.dead || e.hidden || e.key === 'critter' || g.allied(e.team, u.team) || e.distTo(u.pos.x, u.pos.z) > r) continue;
       e.damage(S.damage, u);
-      if (seen || g.isVisible(e)) g.fx.moonBurst(e.aimPoint(tmp), 8);
+      if (seen || g.isVisible(e)) g.fx.starOn(e.pos);
     }
     if (seen) g.fx.starfall(u.pos.x, u.pos.z, r);
     return g.time < f.until;
