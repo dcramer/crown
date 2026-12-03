@@ -21,6 +21,7 @@ import { Wards } from './Wards';
 import { Beams } from './Beams';
 import { CrystalOverlay } from '../render/CrystalOverlay';
 import type { Game } from '../core/Game';
+import { CompanyFx } from './companyFx';
 import { DEATH_FRAMES, DEATH_ROW, FACTION_ROW, FactionSprites, IMPACT_FRAMES, SALUTE_FRAMES, SALUTE_ROW } from './factionFx';
 
 interface Flash {
@@ -190,6 +191,8 @@ export class Effects {
   readonly glow: ParticleSystem;
   readonly smoke: ParticleSystem;
   readonly flames: ParticleSystem;
+  /** The Company of Zeroes' barrage shells on their way down (companyFx.ts). */
+  readonly company = new CompanyFx(this);
   private flashes: Flash[] = [];
   private debris: Debris[] = [];
   private decals: Decal[] = [];
@@ -637,6 +640,8 @@ export class Effects {
   }
 
   explosion(pos: XYZ, scale: number, make?: Make) {
+    // a Company barrage shell (Company.shell) falls on the slant first (companyFx.ts)
+    if (make === 'coin' && scale === 1.2 && this.company.incoming(pos)) return;
     const faction = make && fxOf(make);
     // fewer, shorter fireballs: a stack of big opaque ones hid the melee they landed in
     const nb = Math.max(1, Math.round(scale * 1.3));
@@ -839,9 +844,9 @@ export class Effects {
       for (let i = 0; i < n; i++) {
         // t: 0 where it lands … 1 at its tail in the sky
         const t = i / n;
-        this.glow.spawn({ x: gx + sx * t, y: gy + H * t, z: gz + sz * t, vx: 1.6, vy: -4, vz: 1, life: 0.15 + 0.45 * (1 - t) * (0.8 + Math.random() * 0.4), size: 0.7 - 0.5 * t, sizeEnd: 0.1, r: 4 - 3 * t, g: 4.6 - 3.4 * t, b: 6.5 - 4 * t });
+        this.glow.spawn({ x: gx + sx * t, y: gy + H * t, z: gz + sz * t, vx: 1.6, vy: -4, vz: 1, life: 0.15 + 0.45 * (1 - t) * (0.8 + Math.random() * 0.4), size: 0.7 - 0.5 * t, sizeEnd: 0.1, r: 4.6 - 3.2 * t, g: 4.2 - 3.3 * t, b: 6.5 - 4 * t });
       }
-      for (let i = 0; i < 6; i++) this.glow.spawn({ x: gx, y: gy, z: gz, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-3, 3), life: rand(0.25, 0.45), size: rand(0.12, 0.24), r: 1.6, g: 2.2, b: 3.6, gravity: 6, drag: 1.5 });
+      for (let i = 0; i < 6; i++) this.glow.spawn({ x: gx, y: gy, z: gz, vx: rand(-3, 3), vy: rand(1, 4), vz: rand(-3, 3), life: rand(0.25, 0.45), size: rand(0.12, 0.24), r: 2.4, g: 2.1, b: 3.8, gravity: 6, drag: 1.5 });
     }
   }
 
@@ -959,6 +964,7 @@ export class Effects {
 
   update(dt: number) {
     this.updateBolts(dt);
+    this.company.update(dt);
     this.lightBudget = Math.min(8, this.lightBudget + dt * 8);
     if (dt > 0) this.updateWrecks(dt);
     if (!this.ambience && this.camera) this.ambience = new Ambience(this.scene, this.map, this.camera);

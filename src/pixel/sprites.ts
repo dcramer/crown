@@ -371,6 +371,10 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
   // frames it is drawn, never from the sim), and a selected unit at rest stands a pixel straighter
   let idleT = 0,
     straight = false;
+  // a swarm unit's form beyond its Anim (render/Looks.ts setForm): dug in (it sinks, then lies as a mound and strikes
+  // from it), coming up (the sinking played back), or the Oversneer's eye over the Overlorn's hover
+  let form = '',
+    formT = 0;
   return {
     root,
     body: root,
@@ -378,6 +382,11 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
     emitters: [],
     setSelected(on: boolean) {
       straight = on;
+    },
+    setForm(next: string) {
+      if (next === form) return;
+      formT = form === 'burrow' ? -0.5 : 0;
+      form = next;
     },
     // presentation only: one frame of bone-white on a hit, at most every 150 ms so massed fire can't strobe
     flash() {
@@ -417,6 +426,14 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
       }
       idleT = action === 'idle' ? idleT + dt : 0;
       if (idleT > 60 && lay.map.sit) action = 'sit';
+      if (!(a.dead > 0) && lay.map.burrow && (form === 'burrow' || formT < 0)) {
+        formT += dt;
+        f = form !== 'burrow' ? (formT < -0.25 ? 1 : 0) : formT < 0.45 ? 0 : formT < 0.9 ? 1 : action === 'attack' ? 3 : 2;
+        action = 'burrow';
+      } else if (form === 'seer' && lay.map.seer && (action === 'idle' || action === 'walk')) {
+        action = 'seer';
+        f %= lay.map.seer.n;
+      }
       // a living flyer drawn higher than the sim's flying height, its shadow and ring left on the ground: at
       // the sim's height it sat on the melee under it and the two read as one pile (a view-only lift; the
       // hit box follows `dy`, and the fallen lie where they fell)
@@ -436,7 +453,7 @@ export interface SpriteBuildingModel extends Model {
 
 export function buildingModel(key: BuildingKey, faction: Faction, team: number, links = 0): SpriteBuildingModel {
   const art = artOf(faction, key);
-  const sheet = buildingSheet(faction, key, team, key === 'wall' || key === 'farm' || (key === 'mineworks' && faction === 'well') ? links : 0);
+  const sheet = buildingSheet(faction, key, team, key === 'wall' || key === 'farm' || faction === 'crown' || (key === 'mineworks' && faction === 'well') ? links : 0);
   const stages = BUILDING_STAGES(key, faction);
   const root = new THREE.Group();
   const body = spriteMesh(sheet);

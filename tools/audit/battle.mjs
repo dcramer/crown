@@ -4,7 +4,9 @@
  * meet on open ground beside a tower, shot at several moments of the fight. Captures for
  * docs/art-audit/world/.
  *
- *   node tools/audit/battle.mjs out/ [--url http://localhost:5271] [--f crown --e horn]
+ *   node tools/audit/battle.mjs out/ [--url http://localhost:5271] [--f crown --e horn] [--map vale] [--night]
+ *
+ * Also shoots the player's base (base.png) before the fight. `--night` sets the clock to the middle of the night.
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -19,21 +21,28 @@ const opt = (n, d) => {
 };
 const base = opt('--url', process.env.CROWN_URL ?? 'http://localhost:5271');
 const f = opt('--f', 'crown'),
-  e = opt('--e', 'horn');
+  e = opt('--e', 'horn'),
+  map = opt('--map', 'vale');
+const night = args.includes('--night');
+if (night) args.splice(args.indexOf('--night'), 1);
 const out = args[0] ?? 'audit/battle';
 mkdirSync(out, { recursive: true });
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const b = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
 const p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
 p.on('pageerror', (err) => console.error('pageerror:', err.message));
-await p.goto(`${base}/?play=1&f=${f}&e=${e}&d=easy&seed=7`);
+await p.goto(`${base}/?play=1&f=${f}&e=${e}&d=easy&seed=7&map=${map}`);
 await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 90000 });
 await p.evaluate(
-  ([f, e]) => {
+  ([f, e, night]) => {
     const g = game;
     g.revealMap(true);
     g.rig.r.setScale(3);
     g.rig.zoom = 3;
+    if (night) {
+      g.time = 360 + 45 + 60;
+      g.weather.tick(0);
+    }
     const hall = g.players[g.localTeam].buildings.find((x) => x.key === 'hall');
     // the most open 24×12 tiles near the hall
     let best = null;
@@ -61,8 +70,15 @@ await p.evaluate(
     window.__mid = { x: W(best.tx + 11), z: W(best.tz + 5) };
     g.rig.jumpTo(__mid.x, __mid.z);
   },
-  [f, e],
+  [f, e, night],
 );
+await p.evaluate(() => {
+  const hall = game.players[game.localTeam].buildings.find((x) => x.key === 'hall');
+  game.rig.jumpTo(hall.pos.x, hall.pos.z + 4);
+});
+await p.waitForTimeout(400);
+await p.screenshot({ path: `${out}/base.png` });
+console.log(`${out}/base.png`);
 for (const [i, t] of [[1, 3.5], [2, 1.5], [3, 1.5], [4, 2]]) {
   await p.evaluate((t) => {
     game.simulate(t);

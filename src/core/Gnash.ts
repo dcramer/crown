@@ -36,7 +36,8 @@ const USE = {
   placed: defineUsage({ id: 'sidebar.placed', about: 'buildings put down from the Yurt\'s sidebar', people: 'horn', min: 4, after: 12 }),
   // (judged where the army breaks buildings: against the Rimeswarm in the long duels it almost never does)
   captured: defineUsage({ id: 'drudge.captured', about: 'foe buildings taken by a Drudge', people: 'horn', min: 0.1, after: 12, scenario: 'capture' }),
-  ruk: defineUsage({ id: 'ruk.returned', about: 'times the Prophet Ruk walked back out of the Temple', people: 'horn', min: 0.25, after: 20, unit: 'oldtusk' }),
+  // (fielded, not returned: her walk back is the Temple's, not a choice, and a fall at the right hour is luck)
+  ruk: defineUsage({ id: 'ruk.fielded', about: 'times the Prophet Ruk took the field (trained, or back out of the Temple)', people: 'horn', min: 0.5, after: 12, unit: 'oldtusk' }),
   tusker: defineUsage({ id: 'tusker.raised', about: 'Mammoth Tuskers raised at the Temple', people: 'horn', min: 0.25, after: 20, unit: 'tusker' }),
   blood: defineUsage({ id: 'bitterblood.learned', about: 'Bitter Blood learned at a Refinery', people: 'horn', min: 0.5, after: 12 }),
   altar: defineUsage({ id: 'altar.raised', about: 'Altars of Blood put down', people: 'horn', min: 0.5, after: 20 }),
@@ -669,9 +670,11 @@ export class Gnash {
     if (key === 'bitterblood') count(this.game, team, USE.blood);
   }
 
-  /** A unit came out of a building: a Mammoth Tusker is counted for the AI gate. */
+  /** A unit came out of a building: a Mammoth Tusker or the Prophet is counted for the AI gate. */
   trained(u: Unit) {
-    if (u.key === 'tusker' && u.faction === 'horn' && u.team !== NEUTRAL) count(this.game, u.team, USE.tusker);
+    if (u.faction !== 'horn' || u.team === NEUTRAL) return;
+    if (u.key === 'tusker') count(this.game, u.team, USE.tusker);
+    if (u.key === 'oldtusk') count(this.game, u.team, USE.ruk);
   }
 
   /** A building stood: a blossom starts its field, and a Refinery comes with its Hogvester. */

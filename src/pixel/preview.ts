@@ -11,6 +11,7 @@ import { GROUND, gradeStamp } from './terrainPalette';
 import { Pix as PixC } from './Pix';
 import type { Pix } from './Pix';
 import { styleFrames } from './frames/sheet';
+import { empireSheet } from './empireSheet';
 
 const ALL_UNITS: UnitKey[] = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'sapper', 'air', 'scout', 'critter', 'wagon', 'pedlar', 'troll', 'warg'];
 const ALL_BUILDINGS: BuildingKey[] = ['hall', 'keep', 'castle', 'farm', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'tower', 'guardtower', 'cannontower', 'wall', 'workshop', 'chapel', 'goldmine', 'mineworks', 'leywell', 'leystone', 'village', 'crate', 'relic', 'lair', 'thicket', 'pumphouse', 'watchfire', 'mendinghouse'];
@@ -57,6 +58,11 @@ export function pixelPreview(container: HTMLElement) {
   if (q.has('frames')) {
     // the six peoples' style frames (docs/factions/ART-BIBLE.md)
     styleFrames(row);
+    return;
+  }
+  if (q.has('ages')) {
+    // the Empire of Ages in every Age's look (empireSheet.ts)
+    empireSheet(row, q);
     return;
   }
   if (q.has('proportions')) {
@@ -161,10 +167,26 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     unit('crown', 'siege'),
     unit('rime', 'melee', 0),
     unit('rime', 'worker', 0),
+    unit('rime', 'sapper', 0),
+    unit('rime', 'ranged', 0),
+    unit('rime', 'caster', 0),
     unit('rime', 'cavalry'),
     unit('rime', 'siege'),
     unit('rime', 'wearer'),
     unit('rime', 'hild', 0),
+    unit('rime', 'hand', 0),
+    unit('rime', 'air'),
+    unit('rime', 'scout'),
+    // the Night Elms
+    unit('wild', 'worker', 0),
+    unit('wild', 'ranged', 0),
+    unit('wild', 'melee', 0),
+    unit('wild', 'bear'),
+    unit('wild', 'cavalry'),
+    unit('wild', 'warden', 0),
+    unit('wild', 'priestess'),
+    unit('wild', 'siege'),
+    unit('wild', 'ancient'),
     // the Supreme Council: the wrought, Ashlar's suit and the Colossus (councilUnits.ts)
     ...(['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'golem', 'councillor', 'colossus'] as UnitKey[]).map((k) => unit('well', k, 0)),
     6,
@@ -183,6 +205,10 @@ function proportions(container: HTMLElement, row: (label: string) => HTMLDivElem
     bld('rime', 'barracks'),
     bld('rime', 'hall'),
     bld('rime', 'tower'),
+    bld('wild', 'farm'),
+    bld('wild', 'barracks'),
+    bld('wild', 'hall'),
+    bld('wild', 'tower'),
     bld('well', 'hall'),
     bld('well', 'wardstone'),
   ];

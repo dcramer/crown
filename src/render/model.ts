@@ -15,6 +15,8 @@ export interface Model {
   flash?: () => void;
   /** Local selection, for posture only (unit models). */
   setSelected?: (on: boolean) => void;
+  /** A form the sprite shows beyond its Anim: 'burrow' (dug in), 'seer' (an Oversneer), or '' (unit models). */
+  setForm?: (form: string) => void;
   /** A unit's batched sprite (pixel/unitBatch.ts), drawn in place of meshes under the root. */
   sprite?: UnitSprite;
 }
@@ -30,7 +32,7 @@ export type RingKind = 'own' | 'ally' | 'enemy' | 'neutral';
 
 /** Where looks come from: pixel/art.ts, which render/GameView.ts hands to its Looks. */
 export interface Art {
-  /** `variant`: a look within the key (an uprooted ancient's building). */
+  /** `variant`: a look within the key (an uprooted ancient's building, an Empire unit's Age kit: render/Looks.ts `unitVariant`). */
   unit(key: UnitKey, faction: Faction, team: Side, variant?: string): Model;
   building(key: BuildingKey, faction: Faction, team: Side, links?: number): BuildingModel;
   /** A selection mark, hidden until its entity is selected. */

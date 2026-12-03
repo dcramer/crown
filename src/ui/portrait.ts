@@ -14,6 +14,7 @@ import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { cmdIcon, gradeCanvas } from './icons';
+import { unitLook } from '../render/Looks';
 
 const W = 112,
   H = 104;
@@ -32,12 +33,12 @@ const cuts = new Map<string, Cut | null>();
 const LOOK = [0, 1, 7];
 
 /** Cut a unit's south-ish facings (idle, walk, attack) to one shared box at the portrait's scale. */
-function cutUnit(f: Faction, k: UnitKey, team: number): Cut | null {
-  const id = `${f}:${k}:${team}`;
+function cutUnit(f: Faction, k: UnitKey, team: number, look = 0): Cut | null {
+  const id = `${f}:${k}:${team}:${look}`;
   if (cuts.has(id)) return cuts.get(id)!;
   let out: Cut | null = null;
   try {
-    const { frames, spec } = unitFrames(f, k, team);
+    const { frames, spec } = unitFrames(f, k, team, look ? String(look) : '');
     const sets = spec.frames ?? [];
     let col = 0;
     const at: Record<string, [number, number]> = {};
@@ -205,11 +206,11 @@ function buildingArt(key: string, f: Faction, team: number) {
 
 /** A unit's bust (src/pixel/busts.ts) through Scale3x, graded, once per type; null where it has none. */
 const busts = new Map<string, HTMLCanvasElement[] | null>();
-function bustCells(f: Faction, key: UnitKey, team: number) {
-  const id = `${f}:${key}:${team}`;
+function bustCells(f: Faction, key: UnitKey, team: number, look = 0) {
+  const id = `${f}:${key}:${team}:${look}`;
   let b = busts.get(id);
   if (b === undefined) {
-    const frames = unitBust(f, key, team);
+    const frames = unitBust(f, key, team, look);
     b = frames
       ? frames.map((p) => {
           const c = upscale(p.toCanvas(team), 3);
@@ -273,9 +274,10 @@ export class LivePortrait {
   }
 
   private drawUnit(u: Unit, dt: number, fl: number) {
-    const bust = bustCells(tableOf(u.faction), u.key as UnitKey, u.team);
+    const look = unitLook(u);
+    const bust = bustCells(tableOf(u.faction), u.key as UnitKey, u.team, look);
     if (bust) return this.drawBust(u, bust, fl);
-    const cut = cutUnit(tableOf(u.faction), u.key as UnitKey, u.team);
+    const cut = cutUnit(tableOf(u.faction), u.key as UnitKey, u.team, look);
     if (!cut) return this.drawStatic(u, fl);
     const a = u.anim;
     let row = 0,
