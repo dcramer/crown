@@ -14,6 +14,7 @@ import type { Intel } from './Intel';
 import { TILE } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
 import { knowsSpell } from '../core/Autocast';
+import { AETHER, plainSinks, type AetherSink } from './Aether';
 
 export type Diff = 'easy' | 'normal' | 'hard';
 export type Pt = { x: number; z: number };
@@ -92,6 +93,14 @@ export class Plan {
     return out;
   }
 
+  /**
+   * What the core may spend a standing aether bank on (src/ai/Aether.ts): every side-wide aether research and
+   * non-champion aether unit our buildings offer. A plan adds its champion, ultimate or own sinks here, or takes some away.
+   */
+  aetherSinks(): AetherSink[] {
+    return plainSinks(this.p);
+  }
+
   /** The share of the foe's strength to push with now (Infinity: not now). */
   pushShare() {
     return this.share;
@@ -123,6 +132,14 @@ export class Plan {
   /** Workers kept beyond the crews, as builders (the Council's Ingeneers build and assist; nothing crews an Exactor). */
   builders() {
     return 0;
+  }
+
+  /**
+   * Is more aether wanted? False: no wells claimed or crewed, the hands go to gold. By default, not while more aether
+   * than the core's bank line (Aether.ts) stands beyond what's saved: gold is then what's short.
+   */
+  aetherWanted() {
+    return this.p.oil - this.reserveAether() <= AETHER.over;
   }
 
   /** Gold to keep back for something planned (a champion). */

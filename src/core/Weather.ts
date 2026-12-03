@@ -85,7 +85,7 @@ export class Weather {
     if (this.storm !== 'calm') return false;
     this.storm = 'gathering';
     this.stormT = s;
-    for (const t of this.g.teams()) this.g.notify(t, `The Undrunk call the storm: a ley storm breaks in ${s} seconds`, 'warn');
+    for (const t of this.g.teams()) this.g.notify(t, `The Council calls the storm: a ley storm breaks in ${s} seconds`, 'warn');
     return true;
   }
 }

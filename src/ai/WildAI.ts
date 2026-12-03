@@ -19,6 +19,9 @@ import { dhypot } from '../core/dmath';
 import { count, defineUsage } from '../core/usage';
 import { Plan, type Pt } from './People';
 
+/** Aether past this is banked: no Whisps rest in the trees and none crew the Wellsprings (the economy moves them to the veins). */
+const AETHER_BANKED = 800;
+
 const USE = {
   nightWaves: defineUsage({ id: 'ai.nightWaves', about: 'pushes a Night Elm AI set out after dark', people: 'wild', after: 12, min: 0.5 }),
   trips: defineUsage({ id: 'ai.moonwellTrips', about: 'hurt soldiers a Night Elm AI walked to a Moonwell', people: 'wild', after: 12, min: 0.25 }),
@@ -87,6 +90,16 @@ export class WildPlan extends Plan {
     if (b.key === 'aviary') return this.foeFlyers() >= 2 ? [['air', 2]] : [];
     return super.mix(b);
   }
+
+  override aetherWanted() {
+    return !this.banked();
+  }
+
+  /** Aether piling up unspent: the Whisps draw it faster than gold can follow it out. */
+  private banked() {
+    return this.p.oil > AETHER_BANKED;
+  }
+
   private wardenDue() {
     return this.p.has('keep') && !this.count('warden') && this.g.time - this.wardenFell > 240;
   }
@@ -156,7 +169,7 @@ export class WildPlan extends Plan {
       g = this.g,
       m = g.map;
     // (none while the aether is piling up unspent: those Whisps are better crewing a vein)
-    const want = p.oil > 1200 ? 0 : Math.min(ELMS.whisp.trees, 2 + Math.floor(g.time / 300));
+    const want = this.banked() ? 0 : Math.min(ELMS.whisp.trees, 2 + Math.floor(g.time / 300));
     const taken = new Set<number>();
     const free: Unit[] = [];
     for (const u of p.units) {

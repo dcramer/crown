@@ -28,7 +28,7 @@ through. The HUD's tooltips and the codex read the same fields.
 - **Ley**: aether loosed as a weapon. Casters' bolts, drake fire and the Rime Spire.
 
 Spells (Ashby's Fire, Frostfall, Steal Warmth and the rest) deal their stated damage and sit
-outside the web; so does a sapper's blast. The Spout's scalding line goes through `Combat.roll` too.
+outside the web; so does a sapper's blast.
 
 ## The table
 
@@ -91,16 +91,16 @@ The shared roster (Lionguard and Tuskborn today, and any key a people doesn't ov
 
 Each people's own placements, set in its `FACTION_UNITS` overrides:
 
-- **Lionguard:** the shared roster: a Mail line, Plate knights, Light bows. Their weakness is magic
-  on their knights; their Wardstone answers it.
+- **Empire of Ages:** the shared roster: a Mail line, Plate knights, Light bows. Their weakness is magic
+  on their knights; the Monks' healing is their answer (the Wardstone went to the Council as its Ward Generator).
 - **Tuskborn:** the shared roster (their asymmetry pass may make the Marauder Light). Cheap Mail bodies and Plate Tusk Riders: archers carve the line
   and casters burn the riders.
 - **Night Elms:** the **Hauntress is Mail** (quick, not heavy), so their army has no plate until
   the Warden and the **Mountain Gaunt (Plate / Siege)**, a hardy beast that shrugs off arrows. Archers
   are their hard counter; their Ancient Prosecutor strikes with **Blade**.
-- **Wellwrought:** a plate army. **Pier Guard Plate / Blade**,
-  **Spout Light / Ley**, **Strider Mail / Pierce**, **Ley Lance Light / Siege**, **Undrunk Light / Ley**,
-  **Cistern Golem Plate / Siege**, **Ashlar Mail / Ley**, Spillgate Ley. Casters are the hard counter and swarms of
+- **Supreme Council:** a plate army. **Mech Mason Plate / Blade**,
+  **Lobber Light / Ley**, **Mangoose Mail / Pierce**, **Parcival Light / Siege**, **Parishield Light / Ley**,
+  **Fat Golem Plate / Siege**, **Ashlar Mail / Ley**, Spillgate Ley. Casters are the hard counter and swarms of
   archers the soft one ("swarm them").
 - **Rimebound:** an army of plain **Mail**, so casters get no edge on them ("Don't cast: armies of
   plain steel do best"). **Frostbitten**, **Wearer**, **Cold Maw** (its bite is **Blade**: it already
