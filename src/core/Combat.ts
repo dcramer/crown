@@ -138,8 +138,8 @@ export class Combat {
   cast(caster: Unit, spell: SpellKey, from: Vec3, target: Entity | null, x: number, z: number) {
     const g = this.game;
     const sp = SPELLS[spell];
-    // the Rimebound feed on every spell anyone casts
-    g.rime.onCast(sp);
+    // a spell with nothing to work on gives its aether back (and feeds no one)
+    let failed = false;
     g.sound.play(spell === 'blizzard' ? 'ice' : spell === 'plague' ? 'buzz' : spell === 'polymorph' ? 'poly' : 'spell', caster.pos);
     switch (spell) {
       case 'fireball': {
@@ -196,7 +196,7 @@ export class Combat {
         break;
       case 'thicket':
         if (!growThicket(g, caster, x, z, sp.radius! + 0.4)) {
-          caster.mana += g.manaCost(sp.mana);
+          failed = true;
           g.notify(caster.team as 0 | 1, 'No open ground there for a thicket', 'warn');
         }
         break;
@@ -205,7 +205,7 @@ export class Combat {
         break;
       case 'awaken':
         if (!awaken(g, caster, x, z, sp.radius!)) {
-          caster.mana += g.manaCost(sp.mana);
+          failed = true;
           g.notify(caster.team as 0 | 1, 'No trees near enough to wake', 'warn');
         }
         break;
@@ -222,7 +222,7 @@ export class Combat {
         callStorm(g, caster);
         break;
       case 'sluice':
-        if (!sluice(g, caster, x, z)) caster.mana += g.manaCost(sp.mana);
+        if (!sluice(g, caster, x, z)) failed = true;
         break;
       case 'stealwarmth':
         if (target instanceof Unit) g.rime.stealWarmth(caster, target);
@@ -237,10 +237,10 @@ export class Combat {
         g.rime.longWinter(caster, sp.radius! * TILE);
         break;
       case 'spawnlarvae':
-        if (!g.swarm.spawnLarvae(caster, x, z, sp.radius! * TILE)) caster.mana += g.manaCost(sp.mana);
+        if (!g.swarm.spawnLarvae(caster, x, z, sp.radius! * TILE)) failed = true;
         break;
       case 'tumour':
-        if (!g.swarm.layTumour(caster, x, z)) caster.mana += g.manaCost(sp.mana);
+        if (!g.swarm.layTumour(caster, x, z)) failed = true;
         break;
       case 'consume':
         g.swarm.devour(caster, target);
@@ -248,7 +248,7 @@ export class Combat {
       case 'breach': {
         const b = breachTarget(g, caster, x, z, sp.radius! * TILE);
         if (!b) {
-          caster.mana += g.manaCost(sp.mana);
+          failed = true;
           g.notify(caster.team as 0 | 1, 'No enemy building there to breach', 'warn');
           break;
         }
@@ -256,14 +256,14 @@ export class Combat {
         break;
       }
       case 'starfell':
-        if (!g.elms.starfell(caster)) caster.mana += g.manaCost(sp.mana);
+        if (!g.elms.starfell(caster)) failed = true;
         break;
       case 'detonate':
         g.elms.detonate(caster, sp.radius! * TILE);
         break;
       case 'eattree':
         if (!eatTree(caster, x, z, sp.radius! * TILE)) {
-          caster.mana += g.manaCost(sp.mana);
+          failed = true;
           g.notify(caster.team as 0 | 1, 'No tree there to eat', 'warn');
         }
         break;
@@ -275,7 +275,7 @@ export class Combat {
         break;
       case 'kesksloan':
         if (!kesksLoan(caster, x, z, sp.radius! * TILE)) {
-          caster.mana += g.manaCost(sp.mana);
+          failed = true;
           g.notify(caster.team as 0 | 1, 'No fresh dead there to borrow', 'warn');
         }
         break;
@@ -283,7 +283,7 @@ export class Combat {
       case 'paywounded':
       case 'writ':
       case 'doublepay':
-        if (!g.companies.cast(caster, spell, target, x, z)) caster.mana += g.manaCost(sp.mana);
+        if (!g.companies.cast(caster, spell, target, x, z)) failed = true;
         break;
       case 'bloodrage':
         if (target instanceof Unit) {
@@ -293,6 +293,9 @@ export class Combat {
         }
         break;
     }
+    if (failed) caster.mana += g.manaCost(sp.mana);
+    // the Rimebound feed on every spell anyone casts
+    else g.rime.onCast(sp);
   }
 
   private splashDamage(pt: Vec3, r: number, team: number, dmg: (e: Entity) => number, attacker: Entity, skip: Entity | null) {

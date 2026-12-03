@@ -11,7 +11,7 @@ Drawn new for the swarm (2026-12-01, before the order changed; reviewed only by 
 Stand-ins:
 - **The Maws** (`hall`, `keep`, `castle`): the old Rimebound barrow (a stone dome). Wants a frost pit opening in the ground, a lip the larvae sit on (Brood.ts places them for the barrow's door today), and a look that grows from Hatchmaw to Lairmaw to Hivemaw. BASELINE has the Rimebound hall failing both reviewers.
 - **Spawning Floe** (`barracks`), **Hydrolisk Den** (`mill`), **Devolution Chamber** (`smith`), **Lurcher Den** (`stables`), **Defroster Mound** (`arcane`), **Mute Spire** (`aviary`), **Maw Pit** (`workshop`): the Rimebound's Long Hall, Shard Cutter, Cold Forge, Hound Barrow, Choir Stair, Wraith Roost and Maw Pit. Grown, not built: frost and carapace rather than masonry. BASELINE has the Rimebound arcane, aviary and mill failing both reviewers.
-- **Shrunken Colony** (`tower`): the Rime Spire.
+- **Shrunken Colony** (`tower`): the Rime Spire. Crawling, it is the shared camp wagon (`camp`). Wants a colony hauling itself along on ice claws, and a pull-up and dig-in animation (today it pops between building and crawler).
 - **Drain** (`worker`): the Pale Hand figure. Wants something hatched rather than a robed person.
 - **Lurcher** (`cavalry`): the Barrow Hound pair. Wants a long low burrower, and a look while burrowed (today a burrowed unit only fades, as hidden units do).
 - **Brineling** (`sapper`): the Cold Seed carrier. Wants a round rolling brine-ball.
@@ -41,9 +41,9 @@ Stand-ins (stage 1):
 Stand-ins (stage 1):
 - **Ward Generator** (`wardstone`): the Lionguard's Wardstone, recoloured by the Council's building rules if at all. Wants a shield dome generator.
 - **Galvanic Colossus**: the Colossus of Saint Oswy, cathedral stone. Wants verdigris bronze with a ley core.
-- **Mass Exactor** (`mineworks`): the Sluice Works.
+- **Mass Exactor** (`mineworks`): the Sluice Works. A Mark II looks the same as a Mark I; it wants a taller, busier works.
 - **Ingeneer**, **Mech Mason**, **Fat Golem**: the Tender, Pier Guard and Cistern Golem.
-- **Effects:** build beams from each assisting Ingeneer (aether motes today: `Effects.buildBeams`); the Ward Generator's dome popping and refilling (the Wardstone's flare today).
+- **Effects:** build beams from each assisting Ingeneer (aether motes today: `Effects.buildBeams`); the Ward Generator's dome popping and refilling (the Wardstone's flare today); the Colossus's tractor claws lifting a foe and crushing it (an aether burst where it dies today).
 - **Top bar:** Mass and Energy icons (the gold and aether icons today); the Wonder clock's icon (a quick SVG in `topbar.ts`).
 - BASELINE has the Wellwrought arcane, aviary, mill and tower failing both reviewers.
 
@@ -89,6 +89,12 @@ Nothing drawn new yet (stage 1, 2026-12-02). Stand-ins:
 - **HQ Camp** (`hall`): the old Company Camp.
 - **Marks not drawn:** the green cover shield over a man in cover, the suppressed and pinned marks (and a pinned pose: flat on the ground), the retreat flag over a squad running home, a refill sparkle as a man is bought back.
 - **Chevrons:** squads still wear the old rank pips (`pipCanvas`), not chevrons.
-- **Minimap:** no tint for held sectors; stakes don't show at all.
+- **Minimap:** sectors are flat circles in team colour and a stake is a two-pixel flag (`src/ui/stakeMap.ts`). They want a sector edge that follows the link, and a proper flag glyph.
+- **Stage 2 roster** (nothing drawn): the Outriders, Powder Cart, Tallyman, Hired Drake, Petardier and Spyglass Balloon keep their old dolls.
+  - The cart's barrage reuses the shared explosion, with no set-up pose and no shells in the air.
+  - The petard has no mark on the ground and no fuse spark; its burst is the shared explosion.
+  - The balloon's observation post has no mark over the stake.
+  - A drake's strafe shows only the suppressed state, which itself has no mark.
+- **Icons:** Barrage reuses `bomb`, and Hold reinforcements reuses `rally`.
 - **Call-ins:** the barrage reuses the shared explosion and `boom`. It wants a whistle in the warning, and shells falling at an angle. The Outrider sweep's sight circle shows nothing on the map.
 - **Icons:** Retreat reuses `return`, the Contract buttons reuse `skill`, and the Renown icon in the top bar is a quick SVG star in `src/ui/topbar.ts`.

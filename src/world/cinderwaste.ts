@@ -38,7 +38,8 @@ const CINDERWASTE: DuelSpec = {
     [60, 96, 4],
     [176, 176, 4],
   ],
-  seats: [{ start: [34, 212], vein: [37, 202], ley: [22, 198] }],
+  seats: [{ start: [34, 212], vein: [37, 202], ley: [22, 198], village: [50, 196] }],
+  picks: { leys: 3 },
   plateaus: [
     { c: [38, 214], rx: 24, rz: 20, ramps: [[61, 211], [41, 193]] },
     // mesas over the plain

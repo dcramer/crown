@@ -23,7 +23,7 @@ import { ObserverControls } from './ObserverControls';
 const drawnOver = (a: Unit, b: Unit) => (a.domain === 'air') !== (b.domain === 'air') ? a.domain === 'air' : a.pos.z > b.pos.z;
 
 export type Mode =
-  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' | 'ping' }
+  | { kind: 'move' | 'attack' | 'patrol' | 'ground' | 'repair' | 'harvest' | 'unload' | 'rally' | 'callin' | 'barrage' | 'ping' }
   | { kind: 'cast'; spell: SpellKey }
   | { kind: 'build'; key: BuildingKey }
   /** Reading a ware bought from the Pedlar's Wagon over a spot. */
@@ -433,6 +433,7 @@ export class Input {
       if (b) b.units.push(u);
       else batches.set(key, { o, units: [u] });
     };
+    let noWell = false;
     for (const u of units) {
       if (target && target !== u) {
         // a Gnash Drudge sent into a foe building under half health captures it (Gnash.ts)
@@ -445,8 +446,9 @@ export class Input {
           continue;
         }
         if (target instanceof Building) {
-          // a worker sent to a vein or ley stones raises the works (or well) on it
-          if (u.isWorker && (target.key === 'goldmine' || target.key === 'leystone')) {
+          // a worker sent to a vein or ley stones raises the works (or well) on it; a Drudge raises no well (the Yurt places it)
+          if (u.isWorker && target.key === 'leystone' && u.faction === 'horn') noWell = true;
+          else if (u.isWorker && (target.key === 'goldmine' || target.key === 'leystone')) {
             order(u, { type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
             continue;
           }
@@ -498,6 +500,7 @@ export class Input {
       }
     }
     for (const b of batches.values()) g.issue(orderCmd(b.units, b.o, queue));
+    if (noWell) g.notify(this.local, `Drudges raise no ${BUILDING_NAMES.horn.leywell}: place one from the ${BUILDING_NAMES.horn.hall}'s sidebar`, 'warn');
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
       return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'build' || o.type === 'repair' || o.type === 'mend' || o.type === 'board' || o.type === 'staff' || o.type === 'follow' || o.type === 'assist'));
@@ -579,6 +582,12 @@ export class Input {
         g.issue(orderCmd(units.filter((u) => u.key === 'siege'), { type: 'attackGround', x: p.x, z: p.z }, shift));
         this.ack(units, p, 0xff4433);
         break;
+      case 'barrage': {
+        const err = g.issue({ k: 'barrage', u: units.map((u) => u.id), x: p.x, z: p.z });
+        if (err) g.notify(this.local, err, 'warn');
+        else this.ack(units, p, 0xff4433);
+        break;
+      }
       case 'callin': {
         const err = g.issue({ k: 'callin', x: p.x, z: p.z });
         if (err) g.notify(this.local, err, 'warn');
@@ -968,7 +977,7 @@ export class Input {
     this.power.frame();
     const units = this.ownUnits();
     let cur = 'cur-default';
-    if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';
+    if (this.mode) cur = this.mode.kind === 'build' ? 'cur-build' : this.mode.kind === 'attack' || this.mode.kind === 'ground' || this.mode.kind === 'barrage' || this.mode.kind === 'cast' ? 'cur-attack' : 'cur-target';
     else if (this.hovered && !this.game.allied(this.hovered.team, this.local) && this.hovered.team !== NEUTRAL && units.length) cur = 'cur-attack';
     else if (units.some((u) => u.isWorker) && this.hovered instanceof Building && (this.hovered.key === 'goldmine' || this.hovered.key === 'leystone')) cur = 'cur-harvest';
     else if (this.hovered) cur = 'cur-select';

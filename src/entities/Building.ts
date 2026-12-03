@@ -9,7 +9,7 @@ import { sentryHaste } from '../core/Lionguard';
 import { SWARM } from '../core/Swarm';
 import { flows } from '../core/Flow';
 import { HEAL, growthRate, root } from '../core/Wild';
-import { ashlarReady, drawShot, powered } from '../core/Well';
+import { ashlarReady, drawShot, markExactor, powered } from '../core/Well';
 import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
 import { stormStrike } from '../core/Tuskborn';
 import { datan2, dhypot } from '../core/dmath';
@@ -50,6 +50,8 @@ export class Building extends Entity {
   shieldHit = -1e9;
   rally: Vec3 | null = null;
   gold = 0;
+  /** A Council Mass Exactor raised to Mark II (Well.ts markExactor). */
+  mark2 = false;
   inside = 0;
   facing = 0;
   /** Free Companies: packing up into a camp wagon since this time (Companies.ts); production pauses. */
@@ -268,7 +270,7 @@ export class Building extends Entity {
       time = d.time;
     } else if (kind === 'research') {
       const r = RESEARCH[key as ResearchKey];
-      if (p.researched.has(r.key) || this.game.researching(p.team, r.key)) return 'Already researched';
+      if (r.local ? this.mark2 || this.queue.some((q) => q.key === key) : p.researched.has(r.key) || this.game.researching(p.team, r.key)) return 'Already researched';
       if (!p.meets(r.requires)) return 'Requirements not met';
       cost = r.cost;
       time = r.time;
@@ -340,6 +342,7 @@ export class Building extends Entity {
   finishOrder(it: QueueItem) {
     const p = this.game.players[this.team as Team];
     if (it.kind === 'unit') this.game.spawnTrained(this, it.key as UnitKey);
+    else if (it.kind === 'research' && RESEARCH[it.key as ResearchKey].local) markExactor(this);
     else if (it.kind === 'research') {
       p.researched.add(it.key as ResearchKey);
       this.game.onResearched(p.team, it.key as ResearchKey);

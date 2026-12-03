@@ -397,3 +397,22 @@ test('the scripted players build the Gnash way: bought at the Yurt and put down,
   assert.equal(s.buildings(G, 'barracks').length, 2, 'the rusher put two Hands of Gnash down from the sidebar');
   s.dispose();
 });
+
+test('a hurt soldier mobbed by three of the Gnash runs home; mobbed by three lair trolls it stands', () => {
+  const mob = (team: typeof G | typeof NEUTRAL, key: 'melee' | 'troll') => {
+    const s = scenario();
+    const h = s.home(0);
+    s.step(5); // (nobody routs in a game's first moments: ROUT.flee after a last rout at -1)
+    const v = s.spawn('melee', 0, h.x + 30, h.z + 10);
+    const them = [[2, 0], [-2, 0], [0, 2]].map(([dx, dz]) => s.spawn(key, team, v.pos.x + dx, v.pos.z + dz));
+    s.step(0.05); // (the spatial grid is rebuilt as the sim steps)
+    v.hp = v.maxHp * 0.2;
+    v.damage(1, them[0]);
+    assert.ok(!v.dead);
+    const ran = v.routUntil > 0;
+    s.dispose();
+    return ran;
+  };
+  assert.ok(mob(G, 'melee'), 'three Gnash soldiers rout a hurt foe');
+  assert.ok(!mob(NEUTRAL, 'troll'), 'trolls are no Gnash: the lair rouses no rout');
+});

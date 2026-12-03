@@ -2,7 +2,7 @@
 
 Written 2026-12-02. This is the high-level art direction for the six redesigned peoples, one homage each (see [README.md](README.md#the-redesign-one-classic-rts-per-people-approved-2026-12-01)). It sits under [ART-DIRECTION.md](../ART-DIRECTION.md) and overrides none of it: the world stays grim and muted, and saturation is still only for team colour, blood, fire and magic. Each people's file still owns its own "Look and sound" line. This page says how each look is built and how the six read against each other.
 
-**Status: concept, for approval.** The production sprites wait until every roster is final (the user, 2026-12-02: "if we know the units, we could probably work on some of the art, or at least the high-level art"). [ART-TODO.md](ART-TODO.md) is the checklist of stand-ins the production pass replaces.
+**Status: concept, for approval.** The production sprites wait until every roster is final (the user, 2026-12-02: "if we know the units, we could probably work on some of the art, or at least the high-level art"). [ART-TODO.md](ART-TODO.md) is the checklist of stand-ins the production pass replaces. The user answered the design questions this page first raised on 2026-12-02; the answers are under "Decisions" at the end and are written into the sections below.
 
 **Style frames.** For each people there is one key unit and one key building, drawn in code to this bible as proof of the direction. They aren't wired into the game.
 - Code: `src/pixel/frames/`, one file per people, plus `kit.ts` (lighting, layers, the team ramp) and `sheet.ts` (the contact sheet).
@@ -69,13 +69,14 @@ The older Rimebound ramps in `rimeUnits.ts` (`BONEW`, `FROST`, `ICE`, `GLOW`) ar
 | S, paired | Rimeling (two to a larva) | 10–12 long, 9 tall each | Low, clawed, always drawn in twos. |
 | M | Hydrolisk, Defroster | 14 wide, 18–20 tall | Hydrolisk: an upright serpent with a frost hood. Defroster: a robed, hooded caster with a halo. |
 | L | Lurcher, Mutelisk, Overlorn | 20–24 long | Lurcher: long, low, spined; burrowed, a mound with spines and a team-tinted frill. Mutelisk: a silent winged eel. Overlorn: a floating sac with hanging tendrils. |
-| XL | Cold Maw, Glacialisk | 28–34 | Cold Maw: a crawling jaw. Glacialisk: a hulk with plated tusks. |
+| XL | Cold Maw, Glacialisk | 28–34 | Both are **hatched beasts**, not things the Unfired wear. Cold Maw: a crawling jaw. Glacialisk: a hulk with plated tusks. |
 | Champion | Hild, Queen of Shards | 20 tall | An icicle crown, the one tall vertical. |
 | Ultimate | The Overmaw's Hand | 40+ | A pale hand on its fingertips. |
 
 **Buildings.**
 - **Footprints are ovals and blobs, never rectangles.** Every building stands on its own rime skirt, a ragged crust wider than the footprint.
 - **The seat is a pit, not a dome.** The Hatchmaw is a throat in the ground ringed by lobes. Tiers grow it rather than replace it: the Lairmaw adds a second ring of horns and a raised lobe at the back; the Hivemaw adds a spire of horns and a second, smaller maw.
+- There is **no supply building**: Overlorns carry supply, and the Cairn's name is dropped, so the `farm` slot needs no art.
 - Tech buildings each have **one organ** that says what they hatch. The Hydrolisk Den is a hooded mound with a coiled spine. The Mute Spire is a tall hollow horn that fliers roost in. The Devolution Chamber is a ribbed pod with vents.
 - **On the screen**, a base reads as one organism: lobes, horns and crust, with no straight edge anywhere.
 - **On the minimap**, buildings are team squares, so the base reads by the rime under it, a pale crust spreading from the Maws. The crust must stay a step darker and bluer than snow (see the Winterfold below).
@@ -134,15 +135,17 @@ We never copy the faction emblem, the tank's turret, the Obelisk's exact shape o
 - Bronze is riveted plate with one bright edge and a green bloom of corrosion near the crystal.
 - Bitterium is hard faceted shards (lit left, dark right, a glint) growing from the ground and strapped in sacks.
 
+The Tuskborn's leftover slots are being recast as C&C sound-alikes by the Gnash's owner (decision 4). Until each lands, its row below gives only the class and the material rules above.
+
 **Silhouette language.** Broad and low, with curving tusks, horns and stacked rings. Infantry are squat. Beasts are wider than tall and carry something industrial on their backs. Defences are the only tall shapes (the coil, the obelisk, the Raven Tower's ear), so a Gnash base's skyline is its defences.
 
 | Class | Units | Size at 1× | Must read as |
 |---|---|---|---|
-| S | Drudge, Blastkin | 12–14 | Drudge: a hunched labourer with a seed sack and a mending mallet; he doesn't build. Blastkin: a drum on legs. |
-| M | Conscript, Spearhurler, Hexer | 13–18 | Conscript: broad, a shield of hide and bronze. Spearhurler: arm cocked. Hexer: crystal-lit fetish staff. |
+| S | Drudge; the sapper slot | 12–14 | Drudge: a hunched labourer with a seed sack and a mending mallet; he doesn't build. The sapper (the Blastkin today) is pending recast. |
+| M | Conscript; the ranged and caster slots | 13–18 | Conscript: broad, a shield of hide and bronze. The ranged and caster slots (the Spearhurler and Hexer today) are pending recast. |
 | L | Tusk Rider, Stealth Boar, Hogvester | 20–24 long | Boars with tusks forward. The Stealth Boar has crystal-ash shimmer, not a fade. The Hogvester is a boar dragging an iron sledge of crystal. |
-| XL | Skullflinger, Mobile Construction Yak | 26–32 | Yak: a shaggy yak under a folded yurt and crane. |
-| Air and scout | Ember Drake, Skull Balloon | as today | |
+| XL | Mobile Construction Yak; the siege slot | 26–32 | Yak: a shaggy yak under a folded yurt and crane. The siege slot (the Skullflinger today) is pending recast. |
+| Air and scout | pending recast (the Ember Drake and Skull Balloon today) | as today | |
 | Champion | The Prophet Ruk | 20 tall | An old warrior in a prophet's mantle, a crystal-lit staff. |
 | Ultimate | Mammoth Tusker | 46×40 | Four tusks, a howdah with twin crystal tubes, wool to its feet. |
 
@@ -223,6 +226,7 @@ We never copy the elves' armour, the ancients' carved faces or the Moon Well's s
 - Footprints are round. Crowns overhang the footprint's north edge, and roots spill past its sides.
 - Tiers age the seat: the Tree of Aches is broader and hung with moss; the Tree of Grudges is hollowed, its crown thinning, moonlight in the hollows.
 - An uprooted ancient must be the same tree on legs.
+- **No faces** on any ancient, asleep or walking ([PARODY.md](../PARODY.md): buildings have no faces). What reads as "ancient" is the posture: root-knees folded under, boughs resting like arms, a heavy bark brow. Avoid two knots or hollows side by side, which read as eyes.
 - **On the screen**, a base reads as a grove that doesn't match the wood around it: blue-grey crowns among the olive forest, lavender lanterns, team ribbons in the boughs.
 - **On the minimap**, the base sits in and at the edge of woods, spread out. It needs nothing more.
 
@@ -281,15 +285,18 @@ We never copy any SupCom faction's livery or a unit's model. The UEF's grey-blue
 - Verdigris bronze is banded and riveted every 3–4 px.
 - Ley light only comes out of a slot or seam, never off a surface.
 
+The Wellwrought's leftover slots are being recast as SupCom sound-alikes by the Council's owner (decision 4). Until each lands, its row below gives only the class and the material rules above.
+
 **Silhouette language.** Square, blocky and symmetrical. The wrought are wider than tall, with heads replaced by slots. Buildings are stepped plinths, arches and ducts, mirrored left to right. Few units, each heavy: their silhouettes are the chunkiest at every size class.
 
 | Class | Units | Size at 1× | Must read as |
 |---|---|---|---|
-| S | Ingeneer, Burst Cistern | 12–14 | Ingeneer: a robed engineer with a stone tool block and a beam lens. Cistern: a cracked clay jar. |
-| M | Mech Mason, Spout | 16–20, wide | Mech Mason: a stone block with a slot, square legs, a maul. Spout: a block with a nozzle. |
-| L | Strider, Kite Engine, Sounding Kite | 20–26 | A Strider is long-legged; kites are box kites. |
-| XL | Ley Lance, Fat Golem | 28–36 | A beam engine on legs; a blocky giant with a cistern chest. |
-| Champion | Supreme Councillor Ashlar | 22 tall | See question 5 under "Open design questions". |
+| S | Ingeneer; the sapper slot | 12–14 | Ingeneer: a robed engineer with a stone tool block and a beam lens. The sapper (the Burst Cistern today) is pending recast. |
+| M | Mech Mason; the ranged slot | 16–20, wide | Mech Mason: a stone block with a slot, square legs, a maul. The ranged slot (the Spout today) is pending recast. |
+| L | the cavalry, air and scout slots | 20–26 | Pending recast (the Strider, Kite Engine and Sounding Kite today). |
+| XL | Fat Golem; the siege slot | 28–36 | Fat Golem: a blocky giant with a cistern chest. The siege slot (the Ley Lance today) is pending recast. |
+| Caster | pending recast (the Undrunk today) | 18–22 | |
+| Champion | Supreme Councillor Ashlar | 30–34 | **An armoured command suit**, the SupCom ACU nod, with Ashlar as its pilot: a walking block of stone and bronze, a size step over the Mech Mason, a ley core in the chest, a build lens on one arm and the Sluice Lance on the other, Ashlar visible in an open cockpit or behind a slot. |
 | Ultimate | Galvanic Colossus | 48+ | Verdigris bronze, a ley core, tractor claws. |
 
 **Buildings.**
@@ -351,7 +358,7 @@ We never copy any AoE civilisation's architecture set, the town centre's model o
 | Shingle | `#1e1614 #2e211c #413026 #574132 #6c5240` | Feudal roofs. `P.thatch` (dulled) for the Dim Age; `P.slate` for the Castle Age. |
 | Gold | `#4a3008 #6e4c10 #9a7020 #c49a38 #e0c060` | The accent: bells, reliquaries, banner charges, the Wonder. Small. |
 
-**The four Ages**, which every building shows:
+**The four Ages**, which every building shows (decision 9: every building, not only the seat):
 
 | Age | Walls | Roofs | Signature |
 |---|---|---|---|
@@ -382,6 +389,8 @@ We never copy any AoE civilisation's architecture set, the town centre's model o
 | XL | Mangonel, Trebuchet | 24–34 | A Trebuchet packed (a long cart with its arm down) and unpacked (the arm up, the counterweight hung). |
 | Champion | Dame Isolde | 22–24 | Mounted, plumed, a keg with a ribbon. |
 | Ultimate (building) | The Wonder | 4×4, 90+ tall | A cathedral climbing out of its scaffold. |
+
+**No air.** The Skyhawk Rider, the Ornithopter and the Eyrie are cut, along with the Powder Sapper's air role (decision 3). The Empire needs no flying art, and the **Watch Tower is its detector**: give it a lantern or a lookout's platform that says so.
 
 **Buildings.**
 - Footprints are **rectangles and squares arranged as a town**: Houses in rows, walls with gates, towers at the corners.
@@ -454,7 +463,11 @@ We never copy a period uniform, a national insignia or a unit model, and never a
 **Materials and textures.** Everything is **patched**: a square of another cloth on a coat, a tent or a bonnet. Canvas sags between hoops and poles. Steel is dull. Sacks are lumpy, with a tie at one end. Wood is wagon-worn.
 
 **Silhouette language.** **Clusters and diagonals.**
-- A Zeroes unit is a group (three to five men), never one figure, standing in a loose stagger with a gap between men.
+- Most Zeroes units are groups, standing in a loose stagger with a gap between men (decision 8):
+  - **infantry squads** of three to five (Pikeneers, Triflemen);
+  - **weapon teams** of two or three round one weapon (the Arbalest Team, the Ribald Gun Team, the Powder Cart's crew), and the Petardier as a two-man sapper team;
+  - **mounted pairs** (Outriders);
+  - and **single** vehicles, flyers and officers (the Camp Wagon, the Hired Drake, the Spyglass Balloon, the Tallyman, Captain Nell).
 - Weapons are held at the port, on the diagonal across the chest.
 - Buildings are tents, lean-tos and wagons: slanted canvas, wheels, poles with pennants.
 - Nothing is permanent masonry.
@@ -462,7 +475,9 @@ We never copy a period uniform, a national insignia or a unit model, and never a
 | Class | Units | Size at 1× | Must read as |
 |---|---|---|---|
 | Man | every squad member | 11–13 tall | A hat of his own, a team sash. Men in a squad differ in hat, coat and pose. |
-| Squad | Pikeneers 3, Triflemen 4, Arbalest Team 3, Ribald Gun Team 3, Outriders 2 | spread over 1.5–2 tiles | A loose group, not a block. A pinned squad lies flat. |
+| Squad | Pikeneers 3, Triflemen 4 | spread over 1.5–2 tiles | A loose group, not a block. A pinned squad lies flat. Triflemen are a **ranged handgun squad** (decision 1). |
+| Weapon team | Arbalest Team, Ribald Gun Team (2–3 each) | 1–1.5 tiles | The crew round one weapon: the pavise and the crossbow; the multi-barrel cart. |
+| Mounted pair | Outriders | 2 tiles | Two riders, always together. |
 | L | Outrider (each), Powder Cart, Ribald Gun cart | 20–26 | The Ribald Gun: a little multi-barrel cart with two crew. |
 | XL | Camp Wagon, Hired Drake | 26–34 | A wagon is a building folded onto wheels. |
 | Champion | Captain Nell Fourteen-Shares | 22 | Mounted, saddlebags, an officer's hat. |
@@ -495,7 +510,7 @@ We never copy a period uniform, a national insignia or a unit model, and never a
 
 What production should change:
 - Give the hats a lit top edge: on the dark themes (swamp, wasteland, volcanic) the squad's coats sink into the ground.
-- See question 1 under "Open design questions" for whether they carry guns.
+- They keep the handguns: Triflemen are a ranged handgun squad (decision 1). Their volley wants smoke and a flash from each man in turn.
 
 ---
 
@@ -551,9 +566,9 @@ One art pixel is one texel at **8 px per world unit** (`PPU`), so a tile is 16 p
 | Critter | 9–10 | Sheep, larva |
 | Worker | 12–14 | Villein, Drudge, Drain, Ingeneer, Pikeneer |
 | Line infantry | 14–18 (body about 12) | Militia, Conscript, Mech Mason (wider), a Trifleman |
-| Caster, foot champion | 18–22 with staff | Monk, Hexer, Hild, Ashlar |
+| Caster, foot champion | 18–22 with staff | Monk, Hild, the Defroster |
 | Cavalry, beasts | 20–24 long | Knight, Tusk Rider, Hauntress, Lurcher |
-| Big | 26–36 | Trebuchet, Glacialisk, Fat Golem, Mountain Gaunt |
+| Big | 26–36 | Trebuchet, Glacialisk, Fat Golem, Mountain Gaunt, Ashlar's command suit |
 | Ultimate | 40–56 | Mammoth Tusker, Galvanic Colossus, the Overmaw's Hand |
 | Flier | drawn at its size (flyers about 1.4×, scouts about 1.8×) | §19 |
 
@@ -602,43 +617,52 @@ The frames on every theme the maps paint (`frames-themes.png`, graded) show wher
 
 ## Production order
 
-What carries each people's identity most, in the order to make it once the rosters are final. Each line is one asset or one family. Do the first block for all six before going deeper on any one.
+What carries each people's identity most, in the order to make it once the rosters are final. Each line is one asset or one family. Do the first block for all six before going deeper on any one. **Pending recast** marks a slot whose unit is being redesigned by its people's owner (decision 4): don't draw it until the new unit lands in that people's file.
 
 **First, the six landmarks** (one per people, the seat or its signature):
-1. **Rimeswarm:** the Hatchmaw and its two tiers; the rime crust's edge on snow.
-2. **Empire:** the Town Sentry in all four Ages; then the four-Age kit (thatch, timber, stone, white stone) as shared parts for every Empire building.
-3. **Night Elms:** the Tree of Strife and its two tiers, and the three ancients asleep, each with its walking form.
+1. **Rimeswarm:** the Hatchmaw and its two tiers; the rime crust's edge on snow (fix 1 below).
+2. **Empire:** the Town Sentry in all four Ages; then the four-Age kit (thatch, timber, stone, white stone) as shared parts, and every Empire building in all four Ages.
+3. **Night Elms:** the Tree of Strife and its two tiers, and the three ancients asleep (no faces), each with its walking form.
 4. **Council:** the Wellhouse Mark I to III; the Ward dome effect; build beams.
 5. **Gnash:** the Tusla Coil (the Yurt, the Refinery, the Obelisk and the Blossom are drawn already).
 6. **Zeroes:** the HQ Camp; the stake and its pennant (the planting and the pull-down); held-sector tints on the minimap.
 
 **Second, the signature units** (the unit a fan names first):
 
-7. **Zeroes:** squads (four men drawn differently, a loose formation, the pinned pose, the retreat flag) for Triflemen, Pikeneers and the Arbalest Team; the Ribald Gun cart.
-8. **Rimeswarm:** the Drain, the Lurcher with its burrowed mound, the Brineling.
+7. **Zeroes:** Triflemen and Pikeneers as squads (each man drawn differently, a loose formation, the pinned pose, the retreat flag, the Triflemen's volley); the Arbalest and Ribald Gun weapon teams; the Outriders as a mounted pair.
+8. **Rimeswarm:** the Drain, the Lurcher with its burrowed mound, the Brineling; the Glacialisk and the Cold Maw as hatched beasts.
 9. **Night Elms:** the Hauntress and her glaive bounce; the Druid of the Clause (bear); the Shademeld shimmer.
-10. **Council:** the Mech Mason, the Ingeneer, the Fat Golem; the Galvanic Colossus recut in verdigris.
-11. **Empire:** the Monk and the relic on his back; the Villein; the infantry and cavalry lines stepping up per Age; the Trebuchet packed and unpacked.
+10. **Council:** Ashlar's armoured command suit; the Mech Mason, the Ingeneer, the Fat Golem; the Galvanic Colossus recut in verdigris.
+11. **Empire:** the Monk and the relic on his back; the Villein; the infantry and cavalry lines stepping up per Age; the Trebuchet packed and unpacked; the Watch Tower as the detector.
 12. **Gnash:** the Mammoth Tusker, the Stealth Boar's shimmer, the Conscript, the Prophet Ruk.
 
-**Third, the rest of each roster and base**, people by people, in the build order of [README.md](README.md) (Rimeswarm, Gnash, Night Elms, Council and Empire, Zeroes).
+**Third, the rest of each roster and base**, people by people, in the build order of [README.md](README.md) (Rimeswarm, Gnash, Night Elms, Council and Empire, Zeroes). Pending recast until their owners land the new units:
+- **Gnash:** the ranged, siege, caster, air, sapper and scout slots (the Spearhurler, Skullflinger, Hexer, Ember Drake, Blastkin and Skull Balloon today), as C&C sound-alikes.
+- **Council:** the ranged, cavalry, siege, caster, air, sapper and scout slots (the Spout, Strider, Ley Lance, Undrunk, Kite Engine, Burst Cistern and Sounding Kite today), as SupCom sound-alikes.
+
+**Production fixes** (the weak spots the style frames showed; each lands with the asset it belongs to):
+1. **Rime on Winterfold snow.** The crust nearly vanishes on snow. Give it dark frost veins and a darker, ragged rim, so a Rimeswarm base still shows its creep on the Winterfold and the Long Ice.
+2. **Triflemen on the dark themes.** Their coats sink into swamp, wasteland and volcanic ground. Give every hat a lit top edge, and keep the team sash at full value.
+3. **Bitterium green under the grade.** The screen grade's pull on greens leaves the crystal dull. Draw it a step brighter and yellower than looks right raw, and judge it graded.
+4. **The Hauntress's rider at 1×.** The rider is lost against her cloak. Make her a step bigger and paler, and give the cat's head ears and a muzzle that read.
+5. **Lavender and ley light at night.** The Night Elms' moonlight is too pale, and the Council's ley light too pale or too dark, for `lighting.ts`'s MAGIC band, so neither glows after dusk. Give each a lighting entry, as the Lionguard's `AETHER` has.
 
 **Last, the shared polish:** each people's death and morph effects, the champions' busts for the HUD, and the war-table icons for the strategic zoom. The Council's war table is the place to nod at SupCom's strategic icons: a shape per class, for every people.
 
-## Open design questions (for the user)
+## Decisions (the user, 2026-12-02)
 
-These are places where a design doc's unit list left the art direction ambiguous.
+The questions this page first raised, where a design doc's unit list left the art ambiguous, and the user's answers. Each is written into its people's section above.
 
-1. **Triflemen: guns or melee?** The name and the homage say rifle squad, but the roster has them as the melee slot (5 melee damage, no range), and the Arbalest Team is the ranged one. The frames give them handguns at the port, for the CoH read. If they stay melee, they should carry bills or falchions instead.
-2. **The Night Elms' ancients: faces or not?** ART-TODO.md asks for "faces and legs folded under: an ancient asleep", and Warcraft's ancients have carved faces. But [PARODY.md](../PARODY.md) says "buildings … have no faces", and BASELINE lists accidental faces as a failure. The frame has a heavy bark brow and no face. Should the ancients be the exception, given that they walk and fight?
-3. **Leftover slots in the Empire.** The roster still has the Skyhawk Rider (air), the Ornithopter (scout), the Powder Sapper and an Eyrie. Age of Empires has no fliers. Do these stay, as the Empire's parody of other games, or go? It decides whether the Empire needs any flying art.
-4. **Leftover slots in the Gnash and the Council.**
-   - The Gnash keep the Tuskborn's Spearhurler, Skullflinger, Hexer, Ember Drake, Blastkin and Skull Balloon.
-   - The Council keep the Spout, Strider, Ley Lance, Undrunk, Kite Engine, Burst Cistern and Sounding Kite.
-
-   Are these final (to be redrawn in the new look: crystal-lit, verdigris), or will they be renamed or replaced in the homage? Drawing them now risks redrawing them later.
-5. **Supreme Councillor Ashlar: a woman in an apron, or an armoured commander?** The PARODY sheet draws her as "a Wellwright in a leather apron, sleeves rolled". The redesign calls her "the armoured commander", SupCom's ACU, the most recognisable unit in that game. A walking suit of stone and bronze with her inside would carry the homage far better.
-6. **The Glacialisk and the Cold Maw: hatched or worn?** The Rimebound lore has the Unfired *wearing* a dead troll and a jaw. The swarm's homage wants hatched beasts (the ultralisk). Which does the art follow? The frames' Drain is hatched.
-7. **Rimeswarm supply: Cairn or not?** `BUILDING_NAMES.rime.farm` is still "Cairn", though the redesign dropped Cairns for Overlorns. If the slot is gone, it needs no art.
-8. **The Zeroes' other units.** The Outrider, Powder Cart, Tallyman, Hired Drake, Petardier and Spyglass Balloon "play as before". Are any of them squads, which changes how they're drawn?
-9. **The Empire's Ages per building.** Four looks for every building is the homage, and also the single largest art cost in this bible (about 4× the Empire's building set). Is a lighter version acceptable: the Sentry and the House in four Ages, and the rest in two (wood, then stone)?
+1. **Triflemen** are a ranged handgun squad. The frames' handguns stand.
+2. **The Night Elms' ancients have no faces**, per [PARODY.md](../PARODY.md). ART-TODO.md's "faces and legs folded under" is superseded: legs folded under, no faces.
+3. **The Empire has no air.** The Skyhawk Rider, the Ornithopter and the Eyrie are cut, along with the Powder Sapper's air role. The Watch Tower detects.
+4. **The Gnash's and the Council's leftover slots are recast** to their homages: C&C and SupCom sound-alikes in the same slots. Their owners are redesigning them now; the production list marks them pending recast.
+5. **Supreme Councillor Ashlar is an armoured command suit**, the SupCom ACU nod, with Ashlar as its pilot.
+6. **The Glacialisk and the Cold Maw are hatched beasts.**
+7. **The Cairn's name is dropped.** Overlorns carry the Rimeswarm's supply, so the slot needs no art.
+8. **The Company's units:**
+   - infantry squads;
+   - weapon teams of two or three;
+   - mounted pairs;
+   - single vehicles, flyers and officers.
+9. **The Empire shows every building in four Age looks.**
