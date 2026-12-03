@@ -4,7 +4,7 @@
  *
  *   node .claude/skills/verify-crown/crown-verify.mjs launch [run-id]   # start a dev server for this run
  *   node .claude/skills/verify-crown/crown-verify.mjs doctor  <run-dir>  # is it worth driving?
- *   node .claude/skills/verify-crown/crown-verify.mjs drive   <run-dir> <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad] [--engine firefox|webkit]
+ *   node .claude/skills/verify-crown/crown-verify.mjs drive   <run-dir> <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad] [--engine firefox|webkit] [--size 1920x1080]
  *   node .claude/skills/verify-crown/crown-verify.mjs stop    <run-dir>  # kill only what launch started
  *
  * A run dir holds url, vite.pid, vite.log and artifacts/<journey>/ (screenshots + journey.json).
@@ -77,7 +77,7 @@ async function launch(id = `${new Date().toISOString().replace(/[:.]/g, '-')}-${
 /** The browser engine (--engine chromium|firefox|webkit): Firefox and WebKit are Playwright's own builds. */
 let engine = 'chromium';
 
-async function browserPage(gpu, device) {
+async function browserPage(gpu, device, size = [1600, 900]) {
   const pw = await import('playwright-core');
   const { devices } = pw;
   let browser;
@@ -89,7 +89,8 @@ async function browserPage(gpu, device) {
     browser = await pw.chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', ...flags, '--autoplay-policy=no-user-gesture-required'] });
   }
   // a phone or tablet (--device): its viewport, touch and pixel ratio, from Playwright's descriptors
-  const page = await (await browser.newContext(device ? { ...devices[DEVICES[device]] } : { viewport: { width: 1600, height: 900 } })).newPage();
+  // a desktop is 1600x900 (the battle at 3x) unless --size asks for another (1920x1080 opens at 4x)
+  const page = await (await browser.newContext(device ? { ...devices[DEVICES[device]] } : { viewport: { width: size[0], height: size[1] } })).newPage();
   const errors = [];
   let loads = 0;
   page.on('pageerror', (e) => errors.push(e.message));
@@ -873,7 +874,10 @@ const JOURNEYS = {
     const st = await stage(j.page, kinds);
     await frames(j.page, 8);
     await j.step('staged: one of each kind at the default zoom (scaffolding)', { scale: st.scale });
-    j.expect(st.scale === 3, `the default zoom at 900 px is scale 3 (${st.scale})`);
+    // Renderer.scale's rule: 3x at 1600x900, 4x at 1920x1080 (--size)
+    const { width: w, height: h } = j.page.viewportSize();
+    const want = Math.max(2, Math.min(5, Math.round(Math.min(h / 270, w / 480))));
+    j.expect(st.scale === want, `the default zoom at ${w}x${h} is scale ${want} (${st.scale})`);
     const results = [];
     for (const id of st.ids) {
       for (const part of ['head', 'left', 'right', 'middle']) {
@@ -1739,10 +1743,11 @@ const JOURNEYS = {
     let c = await space();
     await j.step('Space', c);
     j.expect(Math.abs(c.tx - spot.x) < 12 && Math.abs(c.tz - spot.z) < 20, `Space looks at the attack (${c.tx}, ${c.tz} for ${spot.x}, ${spot.z})`);
-    // scaffolding: a farm finished far from there
+    // scaffolding: the raid ended (the foes chase on and would keep raising fresh alerts), and a farm finished
     const farm = await page.evaluate(() => {
       const g = window.game;
       const p = g.players[g.localTeam];
+      for (const q of g.players) if (q.team !== p.team) for (const u of q.units) if (u.key === 'melee' && !u.dead) u.damage(1e6, null);
       const seat = p.buildings.find((b) => b.def.seat);
       const b = g.startConstruction('farm', p.team, seat.tx + 8, seat.tz - 8);
       b.progress = 1;
@@ -1756,11 +1761,18 @@ const JOURNEYS = {
     l = await log();
     await j.step('a farm finished (scaffolding)', { farm, log: l });
     j.expect(farm.built && l.some((c) => /done/.test(c)), `finished work is in the log (${l})`);
-    // the log is newest first (a fight still going moves back to the front), and Space looks at the newest
-    const newest = /done/.test(l[0]) ? farm : spot;
+    // the log is newest first (a fight still going moves back to the front), and Space looks at the newest.
+    // The raid moved on before it ended (it hits what's next, a fresh fight with an alert of its own), so the
+    // newest is read from the log, not assumed. A second press within 3 s steps back one: wait that out.
+    await page.waitForTimeout(3100);
+    const { newest, strip } = await page.evaluate(() => {
+      const a = window.game.hud.input.alerts.list.at(-1);
+      return { newest: { kind: a.kind, x: Math.round(a.x), z: Math.round(a.z) }, strip: document.querySelector('.alert-log button')?.className ?? '' };
+    });
+    j.expect(strip.includes(newest.kind), `the strip shows the newest first (${strip}, newest ${newest.kind})`);
     c = await space();
-    await j.step('Space again', { c, newest: l[0] });
-    j.expect(Math.abs(c.tx - newest.x) < 12 && Math.abs(c.tz - newest.z) < 20, `Space looks at the newest alert (${c.tx}, ${c.tz} for ${newest.x}, ${newest.z})`);
+    await j.step('Space again', { c, newest });
+    j.expect(Math.abs(c.tx - newest.x) < 12 && Math.abs(c.tz - newest.z) < 20, `Space looks at the newest alert (${c.tx}, ${c.tz} for ${newest.kind} at ${newest.x}, ${newest.z})`);
     await page.click('.alert-log button.done');
     await frames(page, 30);
     c = await cam(page);
@@ -2463,11 +2475,13 @@ async function drive(d, name, flags) {
   if (device && !DEVICES[device]) die(`unknown device "${device}"; one of: ${Object.keys(DEVICES).join(', ')}`);
   if (flags.includes('--engine')) engine = flags[flags.indexOf('--engine') + 1];
   if (!['chromium', 'firefox', 'webkit'].includes(engine)) die(`unknown engine "${engine}"; one of: chromium, firefox, webkit`);
-  const tag = [device, engine !== 'chromium' && engine].filter(Boolean).join('@');
+  const size = flags.includes('--size') ? flags[flags.indexOf('--size') + 1].split('x').map(Number) : undefined;
+  if (size && !(size[0] > 0 && size[1] > 0)) die('--size is WxH, e.g. 1920x1080');
+  const tag = [device, engine !== 'chromium' && engine, size && size.join('x')].filter(Boolean).join('@');
   const out = join(dir, 'artifacts', tag ? `${name}@${tag}` : name);
   mkdirSync(out, { recursive: true });
   const gpu = flags.includes('--gpu');
-  const { browser, page, errors, loads } = await browserPage(gpu, device);
+  const { browser, page, errors, loads } = await browserPage(gpu, device, size);
   const log = { journey: name, url, started: new Date().toISOString(), steps: [], failures: [] };
   let n = 0;
   const shot = async (label) => {

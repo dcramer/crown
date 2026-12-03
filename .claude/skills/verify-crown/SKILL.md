@@ -44,8 +44,10 @@ Run it first, and again whenever a journey fails strangely.
 ## Drive
 
 ```bash
-node $V drive "$RUN" <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad] [--engine firefox|webkit]   # exit 0 = proved, 1 = failed
+node $V drive "$RUN" <journey> [--gpu] [--device iphone|iphone-landscape|pixel|ipad] [--engine firefox|webkit] [--size 1920x1080]   # exit 0 = proved, 1 = failed
 ```
+
+A desktop journey runs at 1600×900, where the battle opens at 3×. `--size 1920x1080` runs it where most players are: the battle opens at 4× there (`Renderer.scale`). Its proof goes to `<journey>@1920x1080`.
 
 Journeys walk real player paths by clicking real controls:
 
