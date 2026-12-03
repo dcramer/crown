@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
 import { BUILD_MENU, buildingDef, unitDef } from '../src/core/defs';
+import { WARD } from '../src/core/Lionguard';
 
 test('a Mass Exactor yields by itself: no crew to staff it', () => {
   const s = scenario({ sides: ['well', 'crown'] });
@@ -83,5 +84,29 @@ test('with an empty store the work stalls, and a cancel gives back what was paid
   assert.ok(paid > 0, 'nothing paid once the gold came');
   s.issue(0, { k: 'unqueue', b: floor.id, i: 0 });
   assert.ok(Math.abs(p.gold - 200) < 2, `the cancel gave back ${p.gold - (200 - paid)} of ${paid}`);
+  s.dispose();
+});
+
+test('a Ward Generator soaks blows from range at those under it until it pops; melee walks in under it', () => {
+  const s = scenario({ sides: ['well', 'crown'] });
+  const p = s.player(0);
+  p.oil = 5000;
+  const h = s.home(0);
+  const c = s.site(0, 'wardstone', h.x + 10, h.z + 10);
+  const w = s.building('wardstone', 0, c.tx, c.tz);
+  s.step(WARD.after + 2 + WARD.pool / WARD.regen);
+  assert.equal(w.shield, WARD.pool, 'the dome never filled');
+  const ward = s.spawn('melee', 0, w.cx + 2, w.cz);
+  const archer = s.spawn('ranged', 1, w.cx + 30, w.cz);
+  const hp = ward.hp;
+  ward.damage(50, archer);
+  assert.equal(ward.hp, hp, 'an arrow got through the dome');
+  assert.equal(w.shield, WARD.pool - 50);
+  const brute = s.spawn('melee', 1, w.cx + 3, w.cz);
+  ward.damage(10, brute);
+  assert.equal(ward.hp, hp - 10, 'the dome soaked a blow struck from beside it');
+  w.shield = 20;
+  ward.damage(50, archer);
+  assert.equal(ward.hp, hp - 10 - 30, 'a popped dome let the rest through');
   s.dispose();
 });

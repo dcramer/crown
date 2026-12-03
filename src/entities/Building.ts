@@ -48,6 +48,9 @@ export class Building extends Entity {
   /** A Rimeswarm Maw's larvae (-1 until it first works) and the growth toward the next (Swarm.ts). */
   larvae = -1;
   larvaT = 0;
+  /** A Supreme Council Ward Generator's pool, and when it was last struck (Lionguard.ts `wardstoned`). */
+  shield = 0;
+  shieldHit = -1e9;
   rally: Vec3 | null = null;
   gold = 0;
   /** View only: the stage drawn for what is left in a vein (updateVeinLook). */
