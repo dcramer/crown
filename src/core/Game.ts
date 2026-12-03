@@ -42,11 +42,8 @@ import { Gnash } from './Gnash';
 import { ageReached, colossusAllowed, heraldHidden } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
-import { nullPresenter } from './headless';
 import { Outbox, type Presenter } from './outbox';
-import { bareArt, type Art } from '../entities/model';
 import { datan2, dcos, dhypot, dsin } from './dmath';
-import type { UnitSprites } from '../pixel/unitBatch';
 
 export interface GameOptions {
   faction: Faction;
@@ -88,9 +85,9 @@ export interface GameOptions {
   /** Scripted players (src/core/StyleBot.ts), a kind per side or null, for the AI's scenario sims: they play through commands. */
   bots?: (BotKind | null)[];
   /**
-   * Nobody watches (the balance sim, the determinism check): effects and terrain painting become
-   * no-ops (src/core/headless.ts) and models skip their per-step animation. It must never change the
-   * sim: the `stateHash()` sequence matches a drawn game's step for step.
+   * Nobody watches (the balance sim, the determinism check): no view is built (no model, scene, camera or
+   * rig), and the outbox records no effect, sound or terrain paint. It must never change the sim: the
+   * `stateHash()` sequence matches a drawn game's step for step.
    */
   headless?: boolean;
   /**
@@ -139,13 +136,21 @@ export class Game {
    * so the sim never imports what draws it.
    */
   static dress: ((g: Game, host: HTMLElement) => GameView) | null = null;
-  /** The game as drawn; null when headless, and then the view's parts below are no-op stand-ins. */
+  /** The game as drawn; null when headless. */
   readonly view: GameView | null;
-  readonly renderer: GameRenderer;
-  readonly scene: THREE.Scene;
-  /** Every unit's sprite, drawn in a few instanced batches (view only). */
-  readonly sprites: UnitSprites;
-  readonly camera: PixelCamera;
+  // the view's parts, for the UI and tools: a headless game has none, and no rule asks for them
+  get renderer(): GameRenderer {
+    return this.view!.renderer;
+  }
+  get camera(): PixelCamera {
+    return this.view!.camera;
+  }
+  get scene(): THREE.Scene {
+    return this.view!.scene;
+  }
+  get rig(): CameraRig {
+    return this.view!.rig;
+  }
   readonly map: GameMap;
   readonly terrain: Presenter<PixelTerrain>;
   readonly forest: Presenter<PixelTerrain>;
@@ -200,8 +205,6 @@ export class Game {
   readonly items: Items;
   /** Effects, sound and terrain painting as the rules call them: recorded for the view to replay (outbox.ts). */
   readonly outbox: Outbox;
-  /** Where entities get their looks: sprites when drawn, bare transforms when headless (entities/model.ts). */
-  readonly art: Art;
   readonly fx: Presenter<Effects>;
   readonly sound: Presenter<Sound>;
   /** Notices worded in the view (ui/Herald.ts), from the people's lines. */
@@ -213,7 +216,6 @@ export class Game {
    */
   readonly life = new AbortController();
   private raf = 0;
-  readonly rig: CameraRig;
   readonly players: Player[];
   readonly ais: AI[] = [];
   /** Scripted players (GameOptions.bots), stepped beside the AIs. */
@@ -226,9 +228,6 @@ export class Game {
   hud: HudLike | null = null;
   voice = true;
   private fogT = 0;
-  private lastAlert = -100;
-  /** Alarms in a row less than a minute apart (presentation only: the herald gets tired). */
-  private alertRun = 0;
   /** The early-rush notice has been given (presentation only). */
   private rushSaid = false;
   private lastFood = -100;
@@ -252,19 +251,13 @@ export class Game {
     this.sight = opts.replay ? new FogOfWar(this.map.sightLevel) : this.fog;
     if (!opts.headless && !Game.dress) throw new Error('a drawn game needs its view: call dressGames() (render/GameView.ts) first');
     this.outbox = new Outbox(!opts.headless);
-    const v = (this.view = opts.headless ? null : Game.dress!(this, container));
-    this.renderer = v?.renderer ?? nullPresenter();
-    this.scene = v?.scene ?? nullPresenter();
-    this.sprites = v?.sprites ?? nullPresenter();
-    this.camera = v?.camera ?? nullPresenter();
+    this.view = opts.headless ? null : Game.dress!(this, container);
     this.terrain = this.outbox.presenter(2);
     this.forest = this.terrain;
     this.decor = this.terrain;
     this.fx = this.outbox.presenter(0);
-    this.rig = v?.rig ?? nullPresenter();
     this.sound = this.outbox.presenter(1);
     this.herald = this.outbox.presenter(3);
-    this.art = v?.art ?? bareArt;
     this.landPath = new Pathfinder((x, z) => this.map.landFree(x, z));
     this.woodPath = new Pathfinder((x, z) => this.map.woodFree(x, z), (i) => (this.map.trees[i] ? 1.5 : 1));
     this.combat = new Combat(this);
@@ -886,14 +879,7 @@ export class Game {
       this.herald.rush(this.localTeam);
     }
     this.alerts.push({ x: e.pos.x, z: e.pos.z, t: this.time });
-    if (this.time - this.lastAlert < 12) return;
-    const d = dhypot(e.pos.x - this.rig.focus.x, e.pos.z - this.rig.focus.z);
-    if (d < this.rig.currentZoom * 0.45) return;
-    this.alertRun = this.time - this.lastAlert < 60 ? this.alertRun + 1 : 0;
-    this.lastAlert = this.time;
-    this.sound.play('horn');
-    this.herald.attacked(this.localTeam, e instanceof Building, this.alertRun);
-    this.speak('attacked', true);
+    this.herald.attacked(this.localTeam, e.pos, e instanceof Building, this.time);
   }
 
   warnFood(team: Team) {

@@ -619,10 +619,10 @@ const JOURNEYS = {
           wrap(g, 'tick', 'sim');
           for (const ai of g.ais) wrap(ai, 'update', 'ai');
           wrap(g.fog, 'update', 'fog');
-          wrap(g.fx, 'update', 'effects');
-          wrap(g.terrain, 'update', 'terrain');
+          wrap(g.view.fx, 'update', 'effects');
+          wrap(g.view.terrain, 'update', 'terrain');
           wrap(g.hud, 'update', 'hud');
-          wrap(g.sprites, 'build', 'sprites');
+          wrap(g.view.sprites, 'build', 'sprites');
           wrap(g.renderer, 'render', 'render');
           const ts = [];
           const t0 = performance.now();

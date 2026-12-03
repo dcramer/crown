@@ -1,6 +1,6 @@
 /**
- * A game as drawn: the renderer, the scene and camera, the painted terrain, the fog as drawn, effects,
- * shots, the sky, the camera rig and the audio. The sim (core/Game.ts) builds none of it: a page that
+ * A game as drawn: the renderer, the scene and camera, every entity's look, the painted terrain, the fog as
+ * drawn, effects, shots, the sky, the camera rig and the audio. The sim (core/Game.ts) builds none of it: a page that
  * draws registers `dressGame` (main.ts does), and a headless game never meets this module. Everything
  * here reads the sim and nothing writes to it.
  */
@@ -21,7 +21,7 @@ import { Shots } from '../fx/Shots';
 import { Sound } from '../audio/Sound';
 import { setCanopyTexture, setUnitLight } from '../pixel/sprites';
 import { pixelArt, setCompactRings } from '../pixel/art';
-import type { Art } from '../entities/model';
+import type { Art } from './model';
 import { tickCorpses } from '../pixel/corpses';
 import { UnitSprites } from '../pixel/unitBatch';
 import type * as THREE from 'three';

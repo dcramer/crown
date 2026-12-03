@@ -141,8 +141,8 @@ export class Playback {
 }
 
 /**
- * Show nothing while catching up: no effects, no model animation and no sound, as a headless game
- * (src/core/headless.ts). The terrain stays live, so the trees felled on the way stay felled. Returns
+ * Show nothing while catching up: no effects and no sound, as a headless game (the outbox records
+ * nothing). The terrain stays live, so the trees felled on the way stay felled. Returns
  * the undo. Only presentation changes, so the sim runs exactly as it would drawn.
  */
 function quiet(g: Game) {

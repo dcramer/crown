@@ -18,7 +18,7 @@ import { TILE } from '../world/GameMap';
 import type { Stage } from '../pixel/mwBuildings';
 import type { Effects } from '../fx/Effects';
 import type { UnitSprites } from '../pixel/unitBatch';
-import type { Art, BuildingModel, Model } from '../entities/model';
+import type { Art, BuildingModel, Model } from './model';
 import { PPU } from './Renderer';
 
 export interface Look {

@@ -1,9 +1,10 @@
 /**
- * The art a drawn game gives its entities (entities/model.ts `Art`): sprite models for units and
+ * The art a drawn game gives its entities' looks (render/model.ts `Art`): sprite models for units and
  * buildings, selection marks, and corpses left lying. render/GameView.ts makes one per game.
  */
 import * as THREE from 'three';
-import { artBase, type Art, type Model, type RingKind } from '../entities/model';
+import type { XYZ } from '../core/vec';
+import type { Art, Model, RingKind } from '../render/model';
 import { buildingModel, unitModel } from './sprites';
 import { leaveCorpse } from './corpses';
 
@@ -42,9 +43,17 @@ function ringMaterial(kind: RingKind) {
   return m;
 }
 
+const at = new THREE.Vector3();
+
 export function pixelArt(scene: THREE.Scene): Art {
   return {
-    ...artBase,
+    worldPos(o: THREE.Object3D, out: XYZ) {
+      o.getWorldPosition(at);
+      out.x = at.x;
+      out.y = at.y;
+      out.z = at.z;
+      return out;
+    },
     unit: unitModel,
     building: buildingModel,
     ring(kind) {
