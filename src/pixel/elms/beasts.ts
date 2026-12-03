@@ -4,6 +4,7 @@
  * - The Bear of the Clause: the druid in bear shape, a heavy dark bear still wearing his leaf hood, a team ribbon at
  *   its collar, so the bear reads as the druid changed rather than a lair monster.
  * - The Hippogriff: an eagle's fore and a pale beast's hind, great wings beating, a team saddle cloth.
+ * - The Night Owl: a dusk-brown owl on broad barred wings, ear tufts up, two lantern eyes of moonlight, team jesses.
  * - The Mountain Gaunt: a giant of mossed stone and bark, long-armed and crowned with moss, that hurls a boulder.
  *
  * Rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
@@ -238,6 +239,126 @@ function hippogriffPaint(a: Ask): Pix {
 }
 
 export const hippogriff: Painter = { w: 44, h: 36, foot: 33, beast: true, paint: hippogriffPaint };
+
+// ---------------------------------------------------------------------------------------------------------------
+// The Night Owl
+
+/** Dusk-brown plumage barred in shade, a pale facial disc, and two lantern eyes of moonlight: the scout is its eyes. */
+const OWL = [0x262022, 0x3c3432, 0x564c46, 0x746658, 0x948674];
+const DISC = [0x6a625c, 0x988e86, 0xc2b8ae];
+
+/** Bars across a painted shape: every other row a step darker where the shape is lit. */
+function barred(l: Pix, x0: number, y0: number, x1: number, y1: number, seed: number) {
+  for (let y = Math.round(y0); y <= y1; y += 2)
+    for (let x = Math.round(x0); x <= x1; x++) {
+      if (!l.has(x, y) || ((x * 7 + y * 3 + seed) & 3) === 0) continue;
+      const i = OWL.indexOf(l.col(x, y));
+      if (i > 1) l.set(x, y, OWL[i - 1]);
+    }
+}
+
+/** The two lantern eyes, a pixel of dark between them: each a moonlit 2×2, its lower outer corner a step dimmer. */
+function eyes(l: Pix, cx: number, y: number) {
+  const x = Math.round(cx);
+  // a dark brow in a shallow V over them and a pixel of dark between (a dark box round both read as goggles)
+  l.line(x - 2, y - 1, x + 2, y - 1, 0x18161a);
+  l.set(x, y, 0x18161a);
+  l.set(x, y + 1, OWL[1]);
+  for (const ex of [x - 2, x + 1]) {
+    l.rect(ex, y, 2, 2, MOON[4]);
+    l.set(ex + (ex < x ? 0 : 1), y + 1, MOON[3]);
+  }
+}
+
+function owlPaint(a: Ask): Pix {
+  const W = 36,
+    H = 30,
+    FOOT = 27;
+  const { p, X, Y } = frame(W, H, FOOT);
+  // the walk is a slow wingbeat (owls glide), the attack a stoop with the talons thrown forward
+  const beat = a.act === 'walk' ? [1, 0, -1, 0][a.i] : a.i === 0 ? 1 : a.i === 1 ? -1 : 0;
+  const by = 13 + (a.act === 'walk' ? [0, 0.5, 1, 0.5][a.i] : 0);
+  const st = a.act === 'attack' ? a.i : -1;
+  const shade = OWL.map((c, i) => OWL[Math.max(0, i - 1)]);
+  if (a.view === 'side') {
+    const tipY = by + 1 + beat * 8;
+    // broad round wings: many short fingers fanned from the wrist
+    const fan = (dx: number, lift: number): [number, number][] => [[X(-6 + dx), Y(tipY + 3)], [X(-9 + dx), Y(tipY + 1)], [X(-10 + dx), Y(tipY - 2)], [X(-9 + dx), Y(tipY - 5 + lift)], [X(-6 + dx), Y(tipY - 7 + lift)]];
+    part(p, (l) => wing(l, X(1), Y(by + 2), X(-2), Y(by + 3 + beat * 4), fan(1, Math.max(0, beat) * 3), shade), 0x171717);
+    part(p, (l) => {
+      // the tail, a short fan
+      for (let j = 0; j < 4; j++) l.line(Math.round(X(-4)), Math.round(Y(by - 1 + j * 0.4)), Math.round(X(-8)), Math.round(Y(by - 2 + j)), OWL[j & 1 ? 1 : 2]);
+      ball(l, X(0), Y(by), 5, 4, OWL, 0.06);
+      barred(l, X(-4), Y(by + 3), X(4), Y(by - 3), 3);
+      // the talons, tucked in flight and thrown forward on the stoop, the team's jesses trailing from them
+      const tf = st === 1 || st === 2 ? 4 : 0;
+      limb(l, X(1), Y(by - 3), X(2 + tf * 0.4), Y(by - 5), X(2 + tf), Y(by - 6 + (tf ? 0 : 1)), 1.1, DISC, 0.2);
+      l.set(Math.round(X(3 + tf)), Math.round(Y(by - 7 + (tf ? 0 : 1))), 0x2a2420);
+      for (let j = 0; j < 4; j++) l.set(Math.round(X(1 - j)), Math.round(Y(by - 5 - j * 0.4 + (j > 2 ? beat * 0.5 : 0))), TEAM[j < 2 ? 4 : 3]);
+      // the head, big and round, the disc and one lantern eye toward us, ear tufts up
+      const hx = 3.6 + (st === 1 ? 1 : 0),
+        hy = by + 4 - (st === 1 ? 1 : 0);
+      ball(l, X(hx), Y(hy), 3.4, 3.2, OWL, 0.16);
+      ball(l, X(hx + 1.2), Y(hy - 0.2), 2.2, 2.6, DISC, 0.2);
+      l.set(Math.round(X(hx - 1.4)), Math.round(Y(hy + 3.4)), OWL[3]);
+      l.set(Math.round(X(hx - 2)), Math.round(Y(hy + 4.2)), OWL[2]);
+      const ex = Math.round(X(hx + 1.4)),
+        ey = Math.round(Y(hy + 0.8));
+      l.rect(ex - 1, ey - 1, 3, 3, 0x18161a);
+      l.rect(ex, ey, 2, 2, MOON[4]);
+      l.set(ex, ey + 1, MOON[3]);
+      l.set(Math.round(X(hx + 3.2)), Math.round(Y(hy - 1)), BEAK[1]);
+    }, 0x171717);
+    part(p, (l) => wing(l, X(-1), Y(by + 2), X(-3), Y(by + 3 + beat * 5), fan(-1, Math.max(0, beat) * 4), OWL), 0x171717);
+    return p;
+  }
+  const back = a.view === 'up';
+  const span = 15 - Math.abs(beat) * 2;
+  const tipY = by + 2 + beat * 7;
+  part(p, (l) => {
+    for (const sd of [-1, 1]) {
+      const T = (x: number) => X(sd * x) - (sd > 0 ? 1 : 0);
+      wing(l, T(3), Y(by + 3), T(8), Y(by + 4 + beat * 4), [[T(span - 6), Y(tipY - 4)], [T(span - 4), Y(tipY - 2)], [T(span - 2), Y(tipY)], [T(span - 1), Y(tipY + 2)], [T(span - 1), Y(tipY + 4)]], back ? OWL : sd > 0 ? shade : OWL);
+    }
+  }, 0x171717);
+  part(p, (l) => {
+    ball(l, X(0) - 0.5, Y(by), 4.4, 4.8, OWL, 0.06);
+    if (back) {
+      barred(l, X(-4), Y(by + 4), X(4), Y(by - 4), 5);
+      for (let j = 0; j < 3; j++) l.rect(Math.round(X(0)) - 2 + j, Math.round(Y(by - 4.6)), 1, 2, OWL[1 + (j & 1)]);
+    } else {
+      // the pale breast streaked down with dark (a grid of spots read as buttons)
+      ball(l, X(0) - 0.5, Y(by - 0.6), 2.4, 3, DISC, 0.1);
+      for (const [dx, y0, n] of [[-1.6, 1, 3], [0.4, 0, 3], [-0.6, -2, 2], [1.4, -1.6, 2]] as const)
+        for (let j = 0; j < n; j++) l.set(Math.round(X(dx)), Math.round(Y(by + y0 - j)), OWL[2 + (j & 1)]);
+      const tf = st === 1 || st === 2 ? 2 : 0;
+      for (const sd of [-1, 1]) {
+        const x = Math.round(X(sd * 1.6)) - (sd > 0 ? 1 : 0);
+        l.set(x, Math.round(Y(by - 4.4 - tf)), DISC[1]);
+        l.set(x, Math.round(Y(by - 5.4 - tf)), 0x2a2420);
+      }
+    }
+    // the team's collar
+    for (let x = -3; x <= 2; x++) l.set(Math.round(X(x)), Math.round(Y(by + 2.6)), TEAM[(x & 1) + 3]);
+    // the head: as broad as the body, the tufts standing up
+    const hy = by + 5.2 - (st === 1 ? 1 : 0);
+    ball(l, X(0) - 0.5, Y(hy), 3.8, 3, OWL, back ? 0 : 0.14);
+    for (const sd of [-1, 1]) {
+      const x = Math.round(X(sd * 2.6)) - (sd > 0 ? 1 : 0);
+      l.set(x, Math.round(Y(hy + 3)), OWL[3]);
+      l.set(x + sd, Math.round(Y(hy + 4)), OWL[2]);
+    }
+    if (!back) {
+      // the facial disc, its rim dark, and the lantern eyes
+      for (const sd of [-1, 1]) ball(l, X(sd * 1.8) - 0.5, Y(hy - 0.2), 2, 2.2, DISC, sd < 0 ? 0.2 : 0.06);
+      eyes(l, X(0) - 0.5, Math.round(Y(hy + 0.6)));
+      l.set(Math.round(X(0)) - 1, Math.round(Y(hy - 1.8)), BEAK[1]);
+    }
+  }, 0x171717);
+  return p;
+}
+
+export const owl: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: owlPaint };
 
 // ---------------------------------------------------------------------------------------------------------------
 // The Mountain Gaunt
