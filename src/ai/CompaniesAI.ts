@@ -70,7 +70,21 @@ export class CompaniesPlan extends Plan {
   override reserve() {
     // a Cook Tent comes before anything else when the cap is near or one was razed
     if (this.tentDue(true)) return buildingDef(this.p.faction, 'farm').cost.gold;
-    return this.nextTech()?.cost.gold ?? 0;
+    // the Drake Pens standing and no drake yet: a drake is 1800, which squads would always spend first
+    // (gold is kept back only for what the aether is nearly there for: short of ley, banked gold buys nothing)
+    const p = this.p,
+      want = this.drakeDue() ? unitDef(p.faction, 'air').cost : this.nextTech()?.cost;
+    return want && p.oil >= want.oil - 100 ? want.gold : 0;
+  }
+
+  /** The Drake Pens stand and no drake is out: the first one is saved for, gold and aether both. */
+  private drakeDue() {
+    return this.p.has('aviary') && !this.count('air');
+  }
+
+  /** Aether the barrages and petards leave alone while the first drake is saved for. */
+  private drakeOil() {
+    return this.drakeDue() ? unitDef(this.p.faction, 'air').cost.oil : 0;
   }
 
   /** Our Cook Tents razed and not yet rebuilt. */
@@ -421,6 +435,8 @@ export class CompaniesPlan extends Plan {
     ];
     for (const [k, n] of want) {
       const d = unitDef(p.faction, k);
+      // (the first drake saved for: nothing else is bought with the aether till it's out)
+      if (k === 'air' && this.drakeDue() && p.meets(d.requires) && !p.canAfford(d.cost)) return;
       if (this.count(k) >= n * (d.squad ?? 1) || !p.meets(d.requires) || !p.canAfford(d.cost) || p.oil - d.cost.oil < keep || p.foodUsed + (d.squad ?? 1) > p.foodCap) continue;
       const b = p.buildings.find((x) => x.built && !x.dead && x.def.trains?.includes(k) && x.queue.length < 2 && !x.queue.some((q) => q.key === k));
       if (b && b.enqueue('unit', k) === null) return;
@@ -445,7 +461,7 @@ export class CompaniesPlan extends Plan {
     const g = this.g,
       p = this.p,
       reach = ZERO.barrage.reach * TILE;
-    if (p.oil < ZERO.barrage.cost) return;
+    if (p.oil < ZERO.barrage.cost + this.drakeOil()) return;
     for (const cart of p.units) {
       if (cart.dead || cart.hidden || cart.key !== 'siege' || this.co.reload(cart) > 0) continue;
       let at: Pt | null = null,
@@ -496,7 +512,7 @@ export class CompaniesPlan extends Plan {
         }
         continue;
       }
-      if (p.oil < ZERO.petard.cost) continue;
+      if (p.oil < ZERO.petard.cost + this.drakeOil()) continue;
       let mark: Building | null = null,
         bd = 14 * TILE;
       for (const t of g.foes(p.team))
