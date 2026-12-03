@@ -4,7 +4,7 @@
  * tall (17–18px, a little over a tile). Workers and goblins stand a row or two shorter.
  * Views: down (front), up (back), side (facing right; left is mirrored).
  */
-import { Doll, R, legs, part, type Build, type Mats, type Part, type View } from './doll';
+import { DYE, Doll, R, legs, part, type Build, type Mats, type Part, type View } from './doll';
 import type { Pix } from './Pix';
 import { BOAR, MOUNT_CELL } from './mounts';
 
@@ -520,8 +520,8 @@ export const SAPPER: FigureSpec = {
   // leather vanished, and he read as a serf
   // (the keg dark staved oak, its steel hoops bright: pale with a team band it was a blue and white bundle, and
   // charcoal-grey a rock)
-  // (hose in the dye too, as the Man-at-Arms wears it: his beard and keg cover the chest)
-  mats: { h: R.steel, n: R.bone, s: R.skin, t: R.team, b: R.leather, l: R.team, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x5a4028, 0x7a5a38, 0x9a784c, 0xb89664], f: FIRE, u: [0x22201e, 0x2e2a26, 0x3c3630, 0x4e463e] },
+  // (hose in the dye too: his beard and keg cover the chest; the dye's darker steps, as the Empire's line wears it)
+  mats: { h: R.steel, n: R.bone, s: R.skin, t: DYE, b: R.leather, l: DYE, d: R.wood, w: R.steel, c: R.cloth, g: R.gold, v: [0x5a4028, 0x7a5a38, 0x9a784c, 0xb89664], f: FIRE, u: [0x22201e, 0x2e2a26, 0x3c3630, 0x4e463e] },
   head: {
     down: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.ssssss.', '.skssks.', 'nnssssnn', 'nnnnnnnn', '.nnnnnn.', '..nnnn..'),
     up: P(4, 4, '.hhhhhh.', 'hhhhhhhh', '.hhhhhh.', '.ssssss.', '.ssssss.'),
