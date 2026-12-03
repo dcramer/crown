@@ -176,6 +176,8 @@ export class PixelTerrain {
   private stumps: Stamp[] = [];
   private bushes: Stamp[] = [];
   private boulders: Stamp[] = [];
+  /** The boulders lifted toward the sward's middle values, for stones lying in grass: dark, they read as bodies. */
+  private fieldStones: Stamp[] = [];
   private logs: Stamp[] = [];
   private detail: { tufts: Stamp[]; heather: Stamp[]; pebbles: Stamp[] } = { tufts: [], heather: [], pebbles: [] };
   private felled = new Uint8Array(N * N);
@@ -316,6 +318,11 @@ export class PixelTerrain {
     this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
     this.bushes = bushStamps().map(stampOf);
     this.boulders = boulderStamps().map(stampOf);
+    this.fieldStones = boulderStamps().map((p) => {
+      const q = tint(p, 0.8, 40);
+      for (let k = 0; k < p.px.length; k++) if ((p.px[k] & 0xffffff) === SHADOW) q.px[k] = p.px[k];
+      return stampOf(q);
+    });
     this.logs = logStamps().map(stampOf);
     {
       const d = groundDetailStamps();
@@ -1321,16 +1328,15 @@ export class PixelTerrain {
             // (open meadow carries almost none: an even sprinkle of the same rock read as procedural)
             const edge = this.near[i] & F.trees;
             const cliff = this.near[i] & F.cliff;
-            // (round 9: a third as much again in open meadow, the opening's fields read as one flat sheet)
-            ht /= (cl > 0.62 ? 2.2 : cl > 0.55 ? 0.8 : 0.3) * (edge ? 2.5 : 1) * (cliff ? 4 : 1);
+            ht /= (cl > 0.62 ? 2.2 : cl > 0.55 ? 0.35 : 0.03) * (edge ? 2.5 : 1) * (cliff ? 4 : 1);
             if (edge && ht < 0.012) {
               this.stamp(this.logs[Math.floor(hash2(tx, tz, 62) * this.logs.length)], cx + Math.floor((hash2(tx, tz, 63) - 0.5) * 6), cy, R, hash2(tx, tz, 64) < 0.5);
               continue;
             }
-            if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 56) * this.boulders.length)], cx, cy, R, ht < 0.012);
+            if (ht < 0.004 || (ht < 0.05 && this.nearRock(tx, tz))) this.stamp(this.fieldStones[Math.floor(hash2(tx, tz, 56) * this.fieldStones.length)], cx, cy, R, ht < 0.012);
             // (sparser than before: evenly scattered dark lumps read as noise across a field)
             else if (ht < 0.02) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 57) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 58) - 0.5) * 8), cy, R, ht < 0.012);
-            else if (ht < 0.026) this.stamp(this.boulders[Math.floor(hash2(tx, tz, 59) * this.boulders.length)], cx, cy, R, ht < 0.023);
+            else if (ht < 0.026) this.stamp(this.fieldStones[Math.floor(hash2(tx, tz, 59) * this.fieldStones.length)], cx, cy, R, ht < 0.023);
             // (no decorative trees here: this ground is walkable, and a man crossing it stood on the crown;
             // trees in the open are real tree tiles, which block movement)
             else if (ht < 0.032) this.stamp(this.bushes[Math.floor(hash2(tx, tz, 60) * this.bushes.length)], cx + Math.floor((hash2(tx, tz, 61) - 0.5) * 8), cy, R, ht < 0.028);
@@ -1410,7 +1416,7 @@ export class PixelTerrain {
           cy = Math.floor(y / 6);
         if (
           hash2(cx, cy, 458) <
-          (0.05 + (gp - 0.66) * 4) * (this.noise(this.noiseA, cx * 3.2 + 700, cy * 2.4 + 900) * 3 - 1.05)
+          (0.035 + (gp - 0.66) * 2.8) * (this.noise(this.noiseA, cx * 3.2 + 700, cy * 2.4 + 900) * 3 - 1.05)
         ) {
           for (let k = 0; k < 3; k++) {
             if (k && hash2(cx, cy, 470 + k) < 0.4) continue;
@@ -1419,11 +1425,11 @@ export class PixelTerrain {
               w = hash2(cx, cy, 461 + k * 3) < 0.45 ? 3 : 2;
             const dx = x - sx,
               dy = y - sy;
-            // (dark stone, as a desert pavement's is, set in its own colours like the bedrock: scaled off the crust, the
-            // tone flattened it to a pale speck)
-            if (dy === 0 && dx >= 0 && dx < w) return dx === 0 ? 0xa89474 : 0x88765c;
-            if (dy === 1 && dx >= 0 && dx < w) return dx === 0 ? 0x7a6850 : 0x6a5a44;
-            if (dy === 2 && dx >= 1 && dx <= w) return scale(c, 0.72);
+            // (a step under the crust, in its own colours like the bedrock: scaled off the crust, the tone flattened it to a
+            // pale speck; darker, the stones competed with units)
+            if (dy === 0 && dx >= 0 && dx < w) return dx === 0 ? 0xb4a080 : 0x96846a;
+            if (dy === 1 && dx >= 0 && dx < w) return dx === 0 ? 0x88765c : 0x7c6a52;
+            if (dy === 2 && dx >= 1 && dx <= w) return scale(c, 0.8);
           }
         }
         c = scale(c, gp > 0.69 ? 0.9 : 0.94);
@@ -1941,9 +1947,10 @@ export class PixelTerrain {
   }
 
   /**
-   * The green maps' open fields given a little of a country's history, in a loose scatter: a stone or two, a stump
-   * where a tree was felled, a log by a wood, a bush, and now and then a cairn away from the halls. All low, nothing
-   * a man could not step over, and never on a path or a yard (round 9: the opening's fields read as one flat sheet).
+   * The green maps' fields given a little of a country's history, in small drifts where something put them: stones
+   * at the foot of a cliff or an outcrop, stumps and a log at a wood's edge or round a lone tree, a stone, a bush or a
+   * rare cairn on a track's verge. Large calm ground lies between, and the open middle, where the armies meet, is
+   * mostly left bare. All low, nothing a man could not step over, never on a path or a yard (round 9).
    */
   private meadow(
     open: (tx: number, tz: number) => boolean,
@@ -1951,29 +1958,47 @@ export class PixelTerrain {
   ) {
     const m = this.map;
     if (!this.heath) return;
-    const C = 4;
+    const hall = (tx: number, tz: number) => Math.min(...m.starts.map((p) => Math.hypot(p.tx + 1.5 - tx, p.tz + 1.5 - tz)));
+    const free = (tx: number, tz: number) => {
+      const i = tz * N + tx;
+      return open(tx, tz) && m.ground[i] === Ground.Grass && this.wear[i] < 0.3 && !this.decor.has(i) && hall(tx, tz) >= 5;
+    };
+    const C = 12;
     for (let cz = 0; cz < N / C; cz++)
-      for (let cx = 0; cx < N / C; cx++)
-        // one to three things to a cell, side by side: a stump with a stone by it reads as a place, one alone as a speck
-        for (let j = 0; j < 3; j++) {
-          if (hash2(cx, cz, 371 + j * 17) > (j ? 0.3 : 0.75)) break;
-          const tx = cx * C + Math.floor(hash2(cx, cz, 372 + j * 17) * C),
-            tz = cz * C + Math.floor(hash2(cx, cz, 373 + j * 17) * C);
-          const i = tz * N + tx;
-          if (!open(tx, tz) || m.ground[i] !== Ground.Grass || this.wear[i] >= 0.3 || this.decor.has(i)) continue;
-          const hall = Math.min(...m.starts.map((p) => Math.hypot(p.tx + 1.5 - tx, p.tz + 1.5 - tz)));
-          if (hall < 5) continue;
+      for (let cx = 0; cx < N / C; cx++) {
+        if (hash2(cx, cz, 371) > 0.6) continue;
+        // (a drift needs a reason to lie where it does: things scattered evenly over open sward read as confetti)
+        let ax = -1,
+          az = -1,
+          kind = 0;
+        for (let t = 0; t < 12 && !kind; t++) {
+          ax = cx * C + Math.floor(hash2(cx, cz, 380 + t) * C);
+          az = cz * C + Math.floor(hash2(cx, cz, 400 + t) * C);
+          if (ax >= N || az >= N || !free(ax, az)) continue;
+          const f = this.near[az * N + ax];
+          kind = f & (F.cliff | F.rock | F.level) ? 1 : f & F.trees ? 2 : f & F.dirt ? 3 : 0;
+        }
+        if (!kind || (Math.hypot(ax - N / 2, az - N / 2) < N * 0.18 && hash2(cx, cz, 372) < 0.75)) continue;
+        const n = 2 + Math.floor(hash2(cx, cz, 373) * 3);
+        for (let j = 0, placed = 0; j < n * 3 && placed < n; j++) {
+          const tx = ax + Math.floor(hash2(cx, cz, 420 + j) * 5) - 2,
+            tz = az + Math.floor(hash2(cx, cz, 440 + j) * 5) - 2;
+          if (!m.inBounds(tx, tz) || !free(tx, tz)) continue;
+          placed++;
           const pick = hash2(cx, cz, 374 + j * 17),
             flip = hash2(cx, cz, 375 + j * 17) < 0.5,
             ox = 4 + Math.floor(hash2(cx, cz, 376 + j * 17) * 9),
             oy = 11 + Math.floor(hash2(cx, cz, 377 + j * 17) * 4);
           const any = <T>(a: T[]) => a[Math.floor(hash2(tx, tz, 378) * a.length)];
-          if (pick < 0.36) add(tx, tz, any(this.boulders), ox, oy, flip);
-          else if (pick < 0.62) add(tx, tz, any(this.stumps), ox, oy, flip);
-          else if (pick < 0.74 && this.near[i] & F.trees) add(tx, tz, any(this.logs), ox, oy, flip);
-          else if (pick < 0.9) add(tx, tz, any(this.bushes), ox, oy, flip);
-          else if (hall > 12) add(tx, tz, cairnStamp(cx + cz), 8, 14, flip);
+          const wood = this.near[tz * N + tx] & F.trees;
+          let d: Doodad;
+          if (kind === 3 && placed === 1 && pick < 0.2 && hall(tx, tz) > 14) d = cairnStamp(cx + cz);
+          else if (kind === 1) d = pick < 0.8 ? any(this.fieldStones) : any(this.bushes);
+          else if (kind === 2) d = pick < 0.4 ? any(this.stumps) : pick < 0.6 && wood ? any(this.logs) : pick < 0.85 ? any(this.bushes) : any(this.fieldStones);
+          else d = pick < 0.5 ? any(this.fieldStones) : pick < 0.8 ? any(this.bushes) : any(this.stumps);
+          add(tx, tz, d, ox, oy, flip);
         }
+      }
   }
 
   /**
