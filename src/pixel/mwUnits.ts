@@ -712,7 +712,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   const elms = f === 'wild' ? elmsUnitFrames(k, team, variant) : null;
   if (elms) return outlined(elms, team);
   // the Gnash's production art (gnash/units.ts)
-  const gn = f === 'horn' ? gnashUnitFrames(k, team) : null;
+  const gn = f === 'horn' ? gnashUnitFrames(k, team, variant) : null;
   if (gn) return gn.flyer ? outlined(gn.m, team, false) : outlined(gn.m, team);
   // the Gnash's haulers (gnashUnits.ts): the Hogvester's crystal sledge, and the Yurt folded on a yak cart
   if (k === 'hogvester') return outlined(hogvesterFrames(team), team);

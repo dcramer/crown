@@ -170,7 +170,8 @@ function paintRaw(f: Faction, k: BuildingKey, stage: 'site' | 'frame' | 'built',
   // farms are drawn per plot: `links` picks one of three variants
   const hero = k === 'farm' && f !== 'coin' && f !== 'horn' ? { top: FARM_TOP, draw: () => farmSprite(f, links) } : heroFor(f, k, links);
   if (hero) {
-    if (stage === 'site') return { pix: siteSprite(f, size, hero.top), top: hero.top };
+    if (stage === 'site') return { pix: hero.site ? teamed(hero.site(), team) : siteSprite(f, size, hero.top), top: hero.top };
+    if (stage === 'frame' && hero.frame) return { pix: teamed(hero.frame(), team), top: hero.top };
     const pix = teamed(hero.draw(), team);
     return { pix: stage === 'frame' ? framed(pix, size, hero.top, f) : pix, top: hero.top };
   }

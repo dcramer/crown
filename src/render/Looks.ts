@@ -292,6 +292,7 @@ export function unitLook(u: Unit): number {
 export function unitVariant(u: Unit): string {
   if (u.faction === 'coin') return coinLook(u);
   if (u.key === 'ancient') return u.game.companies.cargo(u) ?? '';
+  if (u.faction === 'horn' && u.key === 'ranged' && u.game.players[u.team]?.researched.has('ranger')) return 'spotter';
   const look = unitLook(u);
   return look ? String(look) : '';
 }

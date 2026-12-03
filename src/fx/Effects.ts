@@ -532,6 +532,16 @@ export class Effects {
     this.gnash.charge(b);
   }
 
+  /** A Drudge has walked into a foe building and it is the Brotherhood's (Gnash.ts `capture`; a tile is 2 units, so `size` is half its width). */
+  seized(b: Building, team: number) {
+    const y = this.map.heightAt(b.cx, b.cz);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      this.dust({ x: b.cx + Math.cos(a) * b.size * 1.1, y, z: b.cz + Math.sin(a) * b.size * 1.1 }, 1.3);
+    }
+    this.gnash.seized(b, team);
+  }
+
   /** A soldier near a ping salutes it, with a hand over its head (Pings.add; presentation only). */
   salute(pos: XYZ, height: number) {
     this.fsprites.spawn(SALUTE_ROW, SALUTE_FRAMES, pos.x, pos.y + height, pos.z + 0.05, 1.3, 0, false);
