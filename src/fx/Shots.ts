@@ -41,7 +41,11 @@ const ARROW: Cell = [0, 0, 16, 16, 1],
   SHADOW: Cell = [64, 16, 8, 4, 1],
   BALL: Cell = [112, 0, 16, 16, 1],
   // (in row 1 past the shadow, a whole 16 square)
-  FIRE_ARROW: Cell = [80, 16, 16, 16, 1];
+  FIRE_ARROW: Cell = [80, 16, 16, 16, 1],
+  // the stroke behind an arrow or a spear, its head end at the cell's right edge
+  TRAIL: Cell = [96, 16, 16, 16, 1];
+/** Where each shaft's tail is, in art pixels behind its middle: the stroke starts there. */
+const TAIL = { arrow: 3, spear: 7 } as const;
 
 const GUNS = new Set(['melee', 'ribald', 'cavalry']);
 /** A Company handgun's shot (an arrow to the rules): drawn as a lead ball, and it smokes (fx/gunsmoke.ts). */
@@ -62,6 +66,9 @@ function atlas(): THREE.Texture {
     p.set(FIRE_ARROW[0] + x, FIRE_ARROW[1] + y, c);
   p.blit(shotPix(), BOULDER[0], BOULDER[1]);
   p.blit(motePix(), MOTES, 16);
+  // an arrow's flight as one stroke: a pale line a pixel wide off its tail, dimming and then broken toward the bow.
+  // (A pale dot dropped every step and left to hang made a volley a cloud of dots.)
+  for (let x = 3; x < 16; x++) if (x >= 6 || x & 1) p.set(TRAIL[0] + x, TRAIL[1] + 8, x >= 11 ? 0xc8c2b0 : x >= 6 ? 0x9a9384 : 0x726c60);
   // a lead ball with a short wake of powder smoke behind it, pointing right like the arrow
   for (let x = 0; x < 8; x++) if (x > 3 || (x + 1) % 2) p.set(BALL[0] + 3 + x, BALL[1] + 8, x < 4 ? 0x8a867e : 0xb0aca2);
   p.rect(BALL[0] + 11, BALL[1] + 7, 2, 2, 0x3a3c40);
@@ -154,7 +161,13 @@ export class Shots {
       if (k === 'bolt' && p.attacker.key === 'guardtower' && p.attacker.faction === 'horn' && p.attacker.kind === 'building') continue;
       const cell = isGunshot(p) ? BALL : k === 'arrow' ? (sentry(p) ? FIRE_ARROW : ARROW) : k === 'spear' ? SPEAR : k === 'fireball' ? FIREBALL : k === 'skull' ? SKULL : k === 'boulder' ? BOULDER : k === 'cannon' ? CANNON : k === 'bolt' ? (motes.get(tableOf(p.attacker.faction)) ?? motes.get('crown')!) : null;
       if (!cell) continue;
-      put(this.shots, p.pos.x, p.pos.y, p.pos.z, k === 'arrow' || k === 'spear' ? p.rot : 0, cell, cell[4] > 1 ? Math.floor(p.t * 14) % cell[4] : 0);
+      const pointed = k === 'arrow' || k === 'spear';
+      put(this.shots, p.pos.x, p.pos.y, p.pos.z, pointed ? p.rot : 0, cell, cell[4] > 1 ? Math.floor(p.t * 14) % cell[4] : 0);
+      // the stroke trails a shaft along its heading, once it is clear of the bow (a lead ball draws its own wake)
+      if (pointed && cell !== BALL && p.t > 0.08) {
+        const back = (TAIL[k as 'arrow' | 'spear'] + 8) / PPU;
+        put(this.shots, p.pos.x - Math.cos(p.rot) * back, p.pos.y - Math.sin(p.rot) * back, p.pos.z, p.rot, TRAIL, 0);
+      }
       if (k === 'boulder' || k === 'cannon' || k === 'bolt') put(this.shadows, p.pos.x, 0.02, p.pos.z, 0, SHADOW, 0);
     }
     this.shots.finish();

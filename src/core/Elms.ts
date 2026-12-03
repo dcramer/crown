@@ -106,7 +106,7 @@ export class Elms {
             e.mana += mana;
             store -= mana;
           }
-          if ((hp > 0 || mana > 0) && g.isVisible(e)) g.fx.healSwirl(e.aimPoint(tmp));
+          if ((hp > 0 || mana > 0) && g.isVisible(e)) g.fx.healSwirl(e.aimPoint(tmp), true);
         }
         this.wells.set(b, store);
       }

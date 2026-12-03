@@ -12,6 +12,7 @@ import type { Entity } from '../entities/Entity';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import type { Input } from './Input';
+import { PPU } from '../render/Renderer';
 
 // healthy field green through amber to blood, never loud while whole (the art direction keeps saturation for blood)
 const STOPS: [number, number, number][] = [
@@ -68,7 +69,7 @@ export class FieldBars {
       const l = view.look(e);
       if (e.dead || (e instanceof Unit && e.hidden) || !l?.model.root.visible) continue;
       if (e.team === NEUTRAL && e instanceof Building) continue;
-      // on the top edge of the selection marker, so bar and brackets read as one unit
+      // a unit's tag over its head, the selection's brackets round it; a building's top edge (render/Looks.ts `ring`)
       this.p.set(l.ring.position.x, l.ring.position.y + l.ring.scale.y, l.ring.position.z);
       const s = this.input.toScreen(this.p);
       if (s.behind || s.x < -40 || s.y < -20 || s.x > W + 40 || s.y > H + 20) continue;
@@ -79,7 +80,9 @@ export class FieldBars {
       const crowd = e instanceof Unit && view.looks.compact;
       if (hov && !sel) this.name(ctx, e, s.x, s.y);
       if (!bar && !(crowd && sel)) continue;
-      const w = crowd ? Math.max(10, Math.min(24, 12 * e.radius * g.renderer.scale)) : Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
+      let w = crowd ? Math.max(10, Math.min(24, 12 * e.radius * g.renderer.scale)) : Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
+      // between the brackets' corners (render/SelectMarks.ts: arms of three art pixels, and one clear each side)
+      if (e instanceof Unit) w = Math.min(w, Math.max(6, (l.ring.scale.x * PPU - 8) * g.renderer.scale));
       const bh = crowd ? 2 : 3;
       const bx = Math.round(s.x - w / 2),
         by = Math.round(s.y - bh / 2),

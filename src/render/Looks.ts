@@ -26,9 +26,9 @@ import type { Titan } from '../fx/ultimateFx';
 import { TITANS } from '../pixel/sprites';
 import { rooting, rootingFx, shiftFx } from './elmsLook';
 import { colonyFx, colonyStage } from './rimeLook';
-import type { UnitSprites } from '../pixel/unitBatch';
+import type { BatchSheet, UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model, RingKind } from './model';
-import { SelectMarks, drawnBox, type MarkKind } from './SelectMarks';
+import { SelectMarks, type MarkKind } from './SelectMarks';
 import { PPU } from './Renderer';
 import { coinLook } from './companyLook';
 import { poseStatus } from './statusLook';
@@ -36,7 +36,11 @@ import { poseStatus } from './statusLook';
 export interface Look {
   readonly e: Entity;
   model: Model;
-  /** Where the selection mark sits and how big the entity stands (ui/fieldBars.ts hangs its bar off the top): never drawn. */
+  /**
+   * Where the bar hangs (ui/fieldBars.ts, at position.y + scale.y): never drawn. A unit's is its tag over its head,
+   * the bar and the selection's brackets together: position the tag's middle just over the body's drawn top, scale.x
+   * its breadth, scale.y 0. A building's stands on its south edge, as tall and wide as the drawn building.
+   */
   readonly ring: THREE.Object3D;
   /** The mark's colour, as this machine sees the side. */
   readonly kind: RingKind;
@@ -53,6 +57,31 @@ export interface Look {
 }
 
 const at = new Vec3();
+
+/** A sheet cell's drawn box (its opaque pixels, in the cell's art pixels), read once. */
+const boxes = new WeakMap<BatchSheet, { x0: number; x1: number; y0: number }[]>();
+function drawnBox(sh: BatchSheet, row: number, col: number) {
+  let cells = boxes.get(sh);
+  if (!cells) boxes.set(sh, (cells = []));
+  let b = cells[row * sh.cols + col];
+  if (b) return b;
+  const { fw, fh } = sh;
+  const a = sh.canvas.getContext('2d')!.getImageData(col * fw, row * fh, fw, fh).data;
+  let x0 = fw,
+    x1 = 0,
+    y0 = fh;
+  for (let y = 0; y < fh; y++)
+    for (let x = 0; x < fw; x++)
+      if (a[(y * fw + x) * 4 + 3] >= 128) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x + 1);
+        y0 = Math.min(y0, y);
+      }
+  // (an empty cell: a man's box on the anchor)
+  b = x1 > x0 ? { x0, x1, y0 } : { x0: sh.ax - 6, x1: sh.ax + 6, y0: sh.ay - 20 };
+  cells[row * sh.cols + col] = b;
+  return b;
+}
 /** On a whole art pixel, so nothing shimmers as it moves. */
 const snap = (v: number) => Math.round(v * PPU) / PPU;
 const place = (o: THREE.Object3D, p: Vec3) => o.position.set(snap(p.x), snap(p.y), snap(p.z));
@@ -137,14 +166,9 @@ export class Looks {
       // body, drawn over everything, hid it
       const y = s.air ? 0 : p.y - 0.05;
       this.marks.put(p.x + 0.1, y, p.z, (s.baseW + 8) / 2 / PPU, 6 / PPU, kind, w);
-      // and the top corners of its box over the head, which a crowd can't hide
-      if (box) {
-        // as wide as the bar over it (ui/fieldBars.ts hangs it off the ring's box), or a big body's own breadth; just
-        // over the body's drawn top, whatever its height (a titan, a flyer's lift)
-        const d = drawnBox(s.sheet, s.row);
-        const hw = Math.max(l.ring.scale.x / 2, (0.3 * (d.x1 - d.x0)) / PPU) + 1 / PPU;
-        this.marks.brackets(p.x, p.y + s.dy + (s.sheet.ay - d.y0 + 2) / PPU, p.z, hw, kind, this.g.selection.length > 24);
-      }
+      // and the top corners of its box over the head, which a crowd can't hide: the tag's, round its bar
+      const r = l.ring;
+      if (box) this.marks.brackets(r.position.x, r.position.y + 0.5 / PPU, r.position.z, r.scale.x / 2, kind, this.g.selection.length > 24);
       return;
     }
     const b = e as Building;
@@ -166,11 +190,7 @@ export class Looks {
     const ring = new THREE.Object3D();
     const kind: RingKind = t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy';
     const l: Look = { e, model, ring, kind, key: e instanceof Unit ? unitVariant(e) : '', links: 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
-    if (e instanceof Unit) {
-      // the sprite's box, for the bar over its head
-      ring.scale.set(Math.max(1.4, e.def.radius * 2.2 + 0.2), Math.max(1.6, e.height + 0.3), 1);
-      this.show(l);
-    } else this.dress(l, e as Building, model as BuildingModel);
+    if (e instanceof Unit) this.show(l); else this.dress(l, e as Building, model as BuildingModel);
     this.all.set(e, l);
     return l;
   }
@@ -225,7 +245,6 @@ export class Looks {
       this.show(l);
       return;
     }
-    l.ring.position.set(u.pos.x, u.pos.y - 0.15, u.pos.z + 0.01);
     m.setForm?.(u.burrowed ? 'burrow' : u.seer ? 'seer' : '');
     m.animate(dt, u.anim);
     // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
@@ -237,10 +256,30 @@ export class Looks {
     const boar = veiled && u.faction === 'horn' && u.key === 'cavalry';
     m.sprite!.opacity = !veiled ? 1 : u.faction === 'wild' ? 0.78 : boar ? 0.65 + 0.04 * Math.sin(performance.now() / 70 + u.id * 1.7) : 0.8;
     if (!m.root.visible) return;
+    this.tag(l, u);
     if (boar && Math.random() < dt * 4) this.fx.magicMote(u.aimPoint(at), 'horn');
     shiftFx(g, this.fx, u, dt);
     poseStatus(g, u, m.sprite!, this.fx, dt);
     if (u.bloodrageUntil > g.time && Math.random() < dt * 8) this.fx.rageMote(u.aimPoint(at));
+  }
+
+  /**
+   * A unit's tag over its head (`Look.ring`): its middle on the row just over the body's drawn top, so a titan's or a
+   * lifted flyer's is at its own top and a burrowed one's at its mound (the idle frame's box, or the current one's
+   * while dug in); as wide as its ring's box, a big body's breadth, or room for the bar between the brackets' corners.
+   * The bar hung off the ring's box by stature sat mid-body on titans and flyers, and under their brackets.
+   */
+  private tag(l: Look, u: Unit) {
+    const s = l.model.sprite!,
+      p = l.model.root.position;
+    const d = drawnBox(s.sheet, s.row, u.burrowed ? s.col : 0);
+    const w = d.x1 - d.x0;
+    const hw = Math.max(Math.max(1.4, u.def.radius * 2.2 + 0.2) / 2, (0.3 * w) / PPU, 7 / PPU) + 1 / PPU;
+    // over the drawn body's middle on a beast or a titan, which can stand well off its anchor; over a man's anchor,
+    // which a spear or a bow held out would pull aside
+    const cx = w > 32 ? ((d.x0 + d.x1) / 2 - s.sheet.ax) / PPU : 0;
+    l.ring.position.set(p.x + s.dx + cx, p.y + s.dy + (s.sheet.ay - d.y0 + 1.5) / PPU, p.z + 0.01);
+    l.ring.scale.set(2 * hw, 0, 1);
   }
 
   /**

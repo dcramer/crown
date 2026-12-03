@@ -337,7 +337,7 @@ export class Combat {
       if (vis) {
         if (p.kind === 'fireball' || p.kind === 'skull') g.fx.trail(p.pos, p.kind === 'fireball' ? 'fire' : 'skull', p.attacker.faction);
         else if (p.kind === 'cannon' || p.kind === 'boulder') g.fx.shotTrail(p.pos);
-        else if (p.kind === 'arrow' || p.kind === 'spear') g.fx.streak(p.pos, p.attacker.faction);
+        // (an arrow's or a spear's stroke is drawn with it: fx/Shots.ts)
         else if (p.kind === 'bolt') g.fx.trail(p.pos, p.kind, p.attacker.faction);
       }
       if (p.t < 1) continue;
@@ -410,13 +410,15 @@ export class Combat {
       return;
     }
     const t = p.target;
-    if (t && !t.dead && (p.homing || t.distTo(p.pos.x, p.pos.z) < 1.6)) t.damage(p.damage(t), p.attacker);
+    const struck = t && !t.dead && (p.homing || t.distTo(p.pos.x, p.pos.z) < 1.6) ? t : null;
+    if (struck) struck.damage(p.damage(struck), p.attacker);
     if (p.splash > 0) this.splashDamage(p.pos, p.splash * TILE, p.team, (e) => Math.round(p.damage(e) * 0.5), p.attacker, t);
     if (!vis) return;
     if (p.kind === 'boulder' || p.kind === 'skull' || p.kind === 'cannon') {
       g.fx.explosion(p.pos, p.kind === 'cannon' ? 0.7 : 1.0, p.attacker.faction);
       g.sound.play('boom', p.pos);
     } else if (p.kind === 'bolt') g.fx.boltHit(p.pos, p.attacker.faction);
+    else if (p.kind === 'arrow' || p.kind === 'spear') g.fx.arrowHit(p.pos, struck ? stuffOf(struck) : null);
     else g.fx.hit(p.pos, t?.kind === 'building', p.attacker.faction, t ? stuffOf(t) : undefined);
     if (p.kind === 'arrow' || p.kind === 'spear') g.sound.play('thunk', p.pos);
   }
