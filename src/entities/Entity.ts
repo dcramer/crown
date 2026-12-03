@@ -1,5 +1,5 @@
 import { Vec3 } from '../core/vec';
-import type { Faction, Side } from '../core/defs';
+import type { Make, Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { dhypot } from '../core/dmath';
 import { wardstoned } from '../core/Lionguard';
@@ -48,7 +48,7 @@ export abstract class Entity {
   constructor(
     public game: Game,
     public team: Side,
-    public faction: Faction,
+    public faction: Make,
   ) {}
 
   /** This machine's selection (render/Looks.ts draws its mark). */

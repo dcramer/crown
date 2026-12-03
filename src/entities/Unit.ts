@@ -1,5 +1,5 @@
 import { Vec3 } from '../core/vec';
-import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, type BuildingKey, type Faction, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
+import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, tableOf, type BuildingKey, type Make, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity, newAnim, type Anim } from './Entity';
 import type { PathPoint } from '../world/Pathfinder';
@@ -155,7 +155,7 @@ export class Unit extends Entity {
   stillAt = 0;
   readonly bornAt: number;
 
-  constructor(game: Game, key: UnitKey, team: Side, faction: Faction, x: number, z: number, heading = 0) {
+  constructor(game: Game, key: UnitKey, team: Side, faction: Make, x: number, z: number, heading = 0) {
     super(game, team, faction);
     this.key = key;
     this.def = unitDef(faction, key);
@@ -232,6 +232,8 @@ export class Unit extends Entity {
   }
   /** Spells this unit can currently cast. */
   spellList(): SpellKey[] {
+    // no one's beasts cast only what they are
+    if (this.faction === 'neutral') return this.def.spells ?? [];
     // a Defroster also eats Rimelings (its fourth spell sits in the card's spare slot: HUD)
     if (this.key === 'caster') return this.faction === 'rime' ? RIME_CASTER : FACTION_SPELLS[this.faction];
     if (this.key === 'warden') return ['awaken'];
@@ -445,8 +447,7 @@ export class Unit extends Entity {
     if (this.key === 'ancient' && isFire()) amount *= 2;
     super.damage(this.ward > 0 ? soak(this, amount) : amount, from);
     if (this.key === 'tusker' && !this.dead && isFire()) panic(this);
-    // (a player side's Gnash: lair beasts and wargs wear the Gnash's faction too, but rout no one)
-    if (from && from.faction === 'horn' && from.team !== NEUTRAL && !this.dead && this.hp < this.maxHp * ROUT.below) routCheck(this, from);
+    if (from && from.faction === 'horn' && !this.dead && this.hp < this.maxHp * ROUT.below) routCheck(this, from);
   }
 
   protected override onDamaged(from: Entity | null) {
@@ -900,7 +901,7 @@ export class Unit extends Entity {
     if (!b) {
       const p = g.players[this.team as Team];
       // a new site: only a worker (or Ashlar, laying her grid) raises one, of what its people build, once they may
-      const menu = BUILD_MENU[this.faction];
+      const menu = BUILD_MENU[tableOf(this.faction)];
       const may = (this.isWorker || (this.key === 'councillor' && o.key === 'conduit')) && (menu.basic.includes(o.key) || menu.advanced.includes(o.key)) && p.meets(def.requires);
       if (!may) return this.idle();
       const ok = g.canPlace(this.team as Team, o.key, o.tx, o.tz, this);

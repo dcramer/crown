@@ -11,7 +11,7 @@ import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc, tableOf } from '../core/defs';
 import { CRAWL, RANKS } from '../core/Companies';
 import { CONTRACTS, CONTRACT_KEYS, ZERO } from '../core/Company';
 import { drawStakes } from './stakeMap';
@@ -790,7 +790,7 @@ export class HUD {
     this.prodEl.innerHTML = `${jobs
       .map((b) => {
         const q = b.queue[0];
-        const f = b.faction;
+        const f = tableOf(b.faction);
         const t = b.team as Side;
         const icon = !b.built ? cmdIcon('building', b.key, f, t, 'sm') : q.kind === 'unit' ? cmdIcon('unit', q.key, f, t, 'sm') : q.kind === 'upgrade' ? cmdIcon('building', q.key, f, t, 'sm') : glyph(researchGlyph(q.key as ResearchKey, f));
         const p = !b.built ? b.progress : q.progress;
@@ -897,7 +897,7 @@ export class HUD {
     const head = ['', 'Gold', 'Workers|Wkrs', 'Army', 'Supply|Sup', 'Slain', 'Making', 'Forces'];
     const icon = (b: Building) => {
       const q = b.queue[0];
-      return q.kind === 'research' ? glyph(researchGlyph(q.key as ResearchKey, b.faction)) : cmdIcon(q.kind === 'unit' ? 'unit' : 'building', q.key, b.faction, b.team as Side, 'sm');
+      return q.kind === 'research' ? glyph(researchGlyph(q.key as ResearchKey, tableOf(b.faction))) : cmdIcon(q.kind === 'unit' ? 'unit' : 'building', q.key, b.faction, b.team as Side, 'sm');
     };
     this.info.innerHTML = `<div class="obs n${Math.min(rows.length, 5)}"><span class="obs-h">${head.map((h) => { const [l, sh] = h.split('|'); return sh ? `<i><span class="hl">${l}</span><span class="hs">${sh}</span></i>` : `<i>${l}</i>`; }).join('')}</span>${rows
       .map(
@@ -1102,10 +1102,10 @@ export class HUD {
         const q = b.queue[0];
         // the sim holds a unit that hasn't started while there's no supply for it (Building.updateQueue): say so
         const stalled = q.kind === 'unit' && !q.started && this.me.foodUsed + UNITS[q.key as UnitKey].food > this.me.foodCap;
-        const label = stalled ? `Needs supply` : q.kind === 'unit' ? `${g.swarm.isMaw(b) ? 'Hatching' : 'Training'} ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[b.faction][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[b.faction][q.key as BuildingKey]}`;
+        const label = stalled ? `Needs supply` : q.kind === 'unit' ? `${g.swarm.isMaw(b) ? 'Hatching' : 'Training'} ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[tableOf(b.faction)][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[tableOf(b.faction)][q.key as BuildingKey]}`;
         side += `<div class="prog${stalled ? ' stalled' : ''}"><small>${label}</small><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div></div><div class="queue">${b.queue
           // the order in hand large, the ones waiting behind it small (five 64 px icons overran the column)
-          .map((it, i) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : glyph(researchGlyph(it.key as ResearchKey, b.faction))}"/>`)
+          .map((it, i) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${it.kind === 'unit' ? cmdIcon('unit', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : it.kind === 'upgrade' ? cmdIcon('building', it.key, b.faction, g.localTeam, i ? 'sm' : 'lg') : glyph(researchGlyph(it.key as ResearchKey, tableOf(b.faction)))}"/>`)
           .join('')}</div>`;
       }
       if (own && b.built && b.key === 'arcane' && b.faction === 'crown') side = `<div class="carry">Relics <b>${relicsAt(g, b)}</b> · ${(relicsAt(g, b) * RELIC.gold).toFixed(2)} gold/s</div>` + side;
@@ -1117,7 +1117,7 @@ export class HUD {
       }
     }
     const w = e instanceof Building ? e.def.weapon : undefined;
-    const blurb = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : `${unitDesc(e.faction, e.key)} ${unitCounterLine(e.def)}`) : (buildingDesc((e as Building).key, e.faction) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold, until the vein runs dry.' : '')) + (w ? ` ${counterLine('fortified', w.kind)}` : '');
+    const blurb = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : `${unitDesc(tableOf(e.faction), e.key)} ${unitCounterLine(e.def)}`) : (buildingDesc((e as Building).key, tableOf(e.faction)) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold, until the vein runs dry.' : '')) + (w ? ` ${counterLine('fortified', w.kind)}` : '');
     // two lines show; the whole of it on hover, for the narrow bar where the rest is cut
     if (blurb) extra += `<div class="blurb" title="${blurb.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;')}">${blurb}</div>`;
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
@@ -1904,7 +1904,7 @@ function doing(u: Unit): string {
     case 'attackGround':
       return 'Bombarding';
     case 'build':
-      return `Building ${BUILDING_NAMES[u.faction][o.key]}`;
+      return `Building ${BUILDING_NAMES[tableOf(u.faction)][o.key]}`;
     case 'repair':
       return `Repairing ${o.target.name}`;
     case 'cast':

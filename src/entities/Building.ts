@@ -1,5 +1,5 @@
 import { Vec3 } from '../core/vec';
-import { buildingDef, unitDef, RESEARCH, type BuildingDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, type Side } from '../core/defs';
+import { buildingDef, unitDef, RESEARCH, type BuildingDef, type BuildingKey, type Cost, type Make, type ResearchKey, type Team, type UnitKey, BUILDING_NAMES, UNIT_NAMES, NEUTRAL, tableOf, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
 import { Entity, newAnim } from './Entity';
 import { N, TILE } from '../world/GameMap';
@@ -70,7 +70,7 @@ export class Building extends Entity {
   private growT = 0;
   private grow = 1;
 
-  constructor(game: Game, key: BuildingKey, team: Side, faction: Faction, tx: number, tz: number, built: boolean) {
+  constructor(game: Game, key: BuildingKey, team: Side, faction: Make, tx: number, tz: number, built: boolean) {
     const def = buildingDef(faction, key);
     super(game, team, faction);
     this.key = key;
@@ -101,7 +101,7 @@ export class Building extends Entity {
   }
 
   get name() {
-    return BUILDING_NAMES[this.faction][this.key];
+    return BUILDING_NAMES[tableOf(this.faction)][this.key];
   }
   get radius() {
     return (this.size * TILE) / 2;
