@@ -537,7 +537,7 @@ export class Unit extends Entity {
       case 'idle':
         if (this.key === 'critter') this.wander(dt);
         else {
-          this.acquire(dt, this.seeing * TILE, this.sight * TILE);
+          this.acquire(dt, this.seeing * TILE);
           if (this.target) this.engage(dt, true, 6 * TILE);
         }
         break;
@@ -551,7 +551,7 @@ export class Unit extends Entity {
         break;
       case 'attackMove':
       case 'patrol':
-        this.acquire(dt, this.seeing * TILE, this.sight * TILE);
+        this.acquire(dt, this.seeing * TILE);
         if (this.target) {
           this.pace = 0;
           if (!this.engage(dt, true)) {
@@ -646,8 +646,7 @@ export class Unit extends Entity {
     return this.def.basic + this.def.piercing > 0;
   }
 
-  /** `lit`: how far off a foe's lantern catches the eye after dark. */
-  private acquire(dt: number, range: number, lit = range) {
+  private acquire(dt: number, range: number) {
     if (!this.canFight() || this.def.explodes) return;
     if (this.target && (this.target.dead || !this.game.targetable(this.target))) this.target = null;
     if (this.target) return;
@@ -656,7 +655,7 @@ export class Unit extends Entity {
     this.scanT -= dt;
     if (this.scanT > 0) return;
     this.scanT = 0.3 + srand() * 0.15;
-    this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround, lit);
+    this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround);
   }
 
   /** Effective attack reach in world units. */

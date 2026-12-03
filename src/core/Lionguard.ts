@@ -220,7 +220,7 @@ const CLAW_GLOW: [number, number, number] = [1.1, 4.2, 4.6];
 export function colossusTick(u: Unit, dt: number) {
   const g = u.game;
   if (g.time >= (clawed.get(u) ?? 0)) {
-    const t = g.findTarget(u, CLAWS.reach * TILE + u.radius, false, true, undefined, light);
+    const t = g.findTarget(u, CLAWS.reach * TILE + u.radius, false, true, light);
     if (t) {
       clawed.set(u, g.time + CLAWS.every);
       if (g.isVisible(t)) {

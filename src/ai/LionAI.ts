@@ -195,7 +195,7 @@ export class LionPlan extends Plan {
       if (best) f.command({ type: 'cast', spell: 'convert', target: best });
       // none to sing over: Shepherding turns the nearest threat into a sheep
       else if (p.researched.has('spell3') && f.mana >= g.manaCost(SPELLS.polymorph.mana)) {
-        const t = g.findTarget(f, SPELLS.polymorph.range * TILE, false, true, undefined, sheepable);
+        const t = g.findTarget(f, SPELLS.polymorph.range * TILE, false, true, sheepable);
         if (t) f.command({ type: 'cast', spell: 'polymorph', target: t });
       }
     }

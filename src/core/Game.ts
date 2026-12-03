@@ -747,15 +747,14 @@ export class Game {
     return (e instanceof Unit && !!e.def.monster) || (e instanceof Building && !!e.def.monster);
   }
 
-  /** `lit`: how far a foe's lantern is noticed after dark (a soldier's full daytime sight); defaults to `range`. */
-  findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean, lit = range, only?: (e: Entity) => boolean): Entity | null {
+  findTarget(a: Unit | Building, range: number, hitsAir: boolean, hitsGround: boolean, only?: (e: Entity) => boolean): Entity | null {
     let best: Entity | null = null,
       bs = 1e9;
     // a shooter picks off archers and casters; melee holds the line and fights whoever is fighting it
     const shooter = !(a instanceof Unit) || a.def.range > 1;
     const x = a.pos.x,
       z = a.pos.z;
-    for (const e of this.spatial.query(x, z, Math.max(range, lit) + 6)) {
+    for (const e of this.spatial.query(x, z, range + 6)) {
       // neutral things (sheep, sites) are left alone; monsters and their lairs are everyone's foe
       if (this.allied(e.team, a.team) || (e.team === NEUTRAL && !this.isMonster(e)) || !this.targetable(e)) continue;
       const air = e instanceof Unit && e.domain === 'air';
