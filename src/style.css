@@ -5122,3 +5122,42 @@ canvas.cur-no {
   grid-template-columns: auto 1fr;
   row-gap: calc(2 * var(--u));
 }
+
+/* ==== hud pass 3: one card on a phone (HUD renderSingle, renderSmallGroup, .hud.stack-card) ==== */
+/* the strip is too narrow for portrait | name and health | stats side by side (a squad's name and health went
+   to a 6 px sliver): the stats drop under the health in one row, as many as fit */
+.hud.stack-card .single {
+  grid-template-columns: 116px minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  align-content: start;
+}
+.hud.stack-card .single > .portrait {
+  grid-row: 1 / span 3;
+}
+.hud.stack-card .single > :not(.portrait) {
+  grid-column: 2;
+  justify-self: stretch;
+  width: auto;
+}
+.hud.stack-card .single > .stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  height: 34px;
+  overflow: hidden;
+}
+.hud.stack-card .single > .stats .st {
+  min-width: 0;
+}
+/* what it is doing takes what height is left, its parts side by side (a monk's aether pushed his health away) */
+.hud.stack-card .single > .sel-side {
+  flex-direction: row;
+  padding: 4px 8px;
+}
+.hud.stack-card .single > .sel-side > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hud.stack-card .single:has(> .stats) .blurb {
+  display: none;
+}

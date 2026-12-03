@@ -290,6 +290,10 @@ export class HUD {
   private resize() {
     // small screens and touchscreens get the compact observer console (style.css, mobile observer)
     this.root.classList.toggle('compact', touchOnly() || innerWidth <= 900 || innerHeight <= 520);
+    // a phone leaves the selection card too narrow for name, stats and progress side by side: the stats go under
+    // the health (upright, or on its side beside the command card); a turned phone redraws the card
+    this.root.classList.toggle('stack-card', innerWidth <= 600 || (innerHeight <= 520 && !this.game.opts.spectate));
+    this.infoKey = '';
     const dpr = Math.min(window.devicePixelRatio, 2);
     this.overlay.width = window.innerWidth * dpr;
     this.overlay.height = window.innerHeight * dpr;
@@ -1018,6 +1022,8 @@ export class HUD {
     if (key === this.infoKey) return;
     this.infoKey = key;
     if (sel.length > 12) return this.renderGroups(sel);
+    // the phone's console has no room for chips beside the group well (a Company squad's health went to a sliver)
+    if (this.root.classList.contains('compact') && matchMedia(PHONE).matches) return this.renderSmallGroup(sel);
     // SC2's wireframes: each kind together, the biggest first, so a subgroup reads as one run of chips
     const types = this.input.selectionTypes();
     const rank = (e: Entity) => (e instanceof Unit && e.team === g.localTeam ? types.indexOf(e.key) : types.length);
@@ -1074,41 +1080,26 @@ export class HUD {
    * (blows a round, average armour) and what it is made of.
    */
   private groupSummary(sel: Entity[]) {
-    let hp = 0,
-      max = 0,
-      mana = 0,
-      maxMana = 0,
-      lo = 0,
-      hi = 0,
-      armour = 0,
-      units = 0;
-    const counts = new Map<string, { n: number; e: Entity }>();
-    for (const e of sel) {
-      hp += e.hp;
-      max += e.maxHp;
-      const k = (e as Unit).key + (e instanceof Building ? ':b' : '');
-      const c = counts.get(k);
-      if (c) c.n++;
-      else counts.set(k, { n: 1, e });
-      if (!(e instanceof Unit)) continue;
-      units++;
-      const s = e.stats;
-      hi += s.basic + s.piercing;
-      lo += Math.max(1, Math.round((s.basic + s.piercing) * 0.5));
-      armour += s.armor;
-      if (e.maxMana) {
-        mana += e.mana;
-        maxMana += e.maxMana;
-      }
-    }
+    const { hp, max, mana, maxMana, kinds, stats } = groupSums(sel);
     const f = max ? hp / max : 0;
-    const kinds = [...counts.values()].sort((a, b) => b.n - a.n);
     const shown = kinds.slice(0, 3);
     return `<div class="group-sum"><div class="gs-bars"><small>Health ${Math.ceil(hp)} / ${max}</small><div class="bar gs-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${
       maxMana ? `<small>Aether ${Math.floor(mana)} / ${maxMana}</small><div class="bar mana-bar"><i style="width:${(mana / maxMana) * 100}%"></i></div>` : ''
-    }</div>${units ? `<div class="stats">${stat('damage', 'Damage a round', `${lo}-${hi}`)}${stat('armour', 'Average armour', (armour / units).toFixed(1).replace(/\.0$/, ''))}</div>` : ''}<div class="gs-kinds">${shown
+    }</div>${stats}<div class="gs-kinds">${shown
       .map(({ n, e }) => `<span><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', (e as Unit).key, e.faction, e.team as Side, 'sm')}"/><b>${n}</b> ${e.name}</span>`)
       .join('')}${kinds.length > shown.length ? `<span class="more">+${kinds.length - shown.length} more kinds</span>` : ''}</div></div>`;
+  }
+
+  /** A small group on the narrow console: one card as a single unit's, named for its count and kind, its health pooled. */
+  private renderSmallGroup(sel: Entity[]) {
+    const g = this.game;
+    const lead = sel[0];
+    const { hp, max, kinds, stats } = groupSums(sel);
+    const f = max ? hp / max : 0;
+    const name = kinds.length === 1 ? `${sel.length} ${lead.name}` : `${sel.length} selected`;
+    this.portrait.show(lead);
+    this.info.innerHTML = `<div class="single group"><div class="portrait" style="--team:${TEAM_CSS[lead.team]}"></div><div class="who"><div class="name" title="${name} · ${ownerOf(g, lead)}"><span class="nm">${name}</span><span class="owner">${ownerOf(g, lead)}</span></div><div class="bar hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i><span>${Math.ceil(hp)} / ${max}</span></div></div>${stats}</div>`;
+    this.info.querySelector('.portrait')!.appendChild(this.portrait.canvas);
   }
 
   /** Several of our buildings at work: each one's whole queue (SC2's), so any order can be cancelled from here. */
@@ -1235,7 +1226,7 @@ export class HUD {
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
-    const owner = e.team === NEUTRAL ? ((e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed') : `${FACTIONS[g.players[e.team].faction].short}${e.team !== g.localTeam && g.allied(e.team, g.localTeam) ? ' (ally)' : ''}`;
+    const owner = ownerOf(g, e);
     this.portrait.show(e);
     this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"></div><div class="who"><div class="name" title="${e.name} · ${owner}"><span class="nm">${e.name}</span><span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${stats}${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelector('.portrait')!.appendChild(this.portrait.canvas);
@@ -2021,6 +2012,49 @@ function brackets(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 /** A framed stat cell: glyph and value, the name on hover. */
 function stat(glyphName: string, label: string, v: string | number) {
   return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><b>${v}</b></span>`;
+}
+
+/** A phone upright or on its side: too small for a group's chips beside its well (a tablet keeps them). */
+const PHONE = '(max-width: 600px), (max-height: 520px)';
+
+/** A group's pooled health and aether, its kinds by count, and its strength as stat chips (blows a round, average armour). */
+function groupSums(sel: Entity[]) {
+  let hp = 0,
+    max = 0,
+    mana = 0,
+    maxMana = 0,
+    lo = 0,
+    hi = 0,
+    armour = 0,
+    units = 0;
+  const counts = new Map<string, { n: number; e: Entity }>();
+  for (const e of sel) {
+    hp += e.hp;
+    max += e.maxHp;
+    const k = (e as Unit).key + (e instanceof Building ? ':b' : '');
+    const c = counts.get(k);
+    if (c) c.n++;
+    else counts.set(k, { n: 1, e });
+    if (!(e instanceof Unit)) continue;
+    units++;
+    const s = e.stats;
+    hi += s.basic + s.piercing;
+    lo += Math.max(1, Math.round((s.basic + s.piercing) * 0.5));
+    armour += s.armor;
+    if (e.maxMana) {
+      mana += e.mana;
+      maxMana += e.maxMana;
+    }
+  }
+  const kinds = [...counts.values()].sort((a, b) => b.n - a.n);
+  const stats = units ? `<div class="stats">${stat('damage', 'Damage a round', `${lo}-${hi}`)}${stat('armour', 'Average armour', (armour / units).toFixed(1).replace(/\.0$/, ''))}</div>` : '';
+  return { hp, max, mana, maxMana, kinds, stats };
+}
+
+/** Whose it is, as the selection card names it. */
+function ownerOf(g: Game, e: Entity) {
+  if (e.team === NEUTRAL) return (e as Unit | Building).def.monster ? 'The wilds' : 'Unclaimed';
+  return `${FACTIONS[g.players[e.team].faction].short}${e.team !== g.localTeam && g.allied(e.team, g.localTeam) ? ' (ally)' : ''}`;
 }
 
 /** Team colours for minimap dots, a step brighter than on the field (dark blue vanished on dark green). */

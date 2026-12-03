@@ -21,6 +21,7 @@ The battle's chrome: the top bar (clock, a cell per resource, Menu), the minimap
 - `resource-panel`: hovering a resource cell shows its title and its lines (`.res-tip`): gold and aether a minute and the workers in their works, supply room or the remedy.
 - `esc-cancel`: Esc backs out one step: a targeting mode, the war table, then the card's `[Esc]` button when it has one (a submenu's Back, Cancel construction, Cancel last order), then the selection, then the menu.
 - `stand-ground`: in a mixed selection, the card follows one kind, but Stop and Stand Ground reach every unit (Stand Ground every fighter); Move, Attack and Patrol already did.
+- `phone-card`: on a phone (`(max-width: 600px), (max-height: 520px)` and the compact console) a small group is one card (`.single.group`): "3 Pikeneers" or "3 selected", the owner, pooled health, damage and armour. Where the card is too narrow for three columns (`.hud.stack-card`: upright, or on its side beside the command card) the stats sit in one row under the health and the blurb goes. `mobile-watch` step 8 shows it on `--device iphone` and `iphone-landscape`.
 - `observer-card`: watching on a desktop, the card is a button per side (number keys 1–8) and Next side (N); the watched side is lit.
 
 ## How to get to it (user POV)
@@ -46,7 +47,7 @@ Preconditions: a server launched by this run, and `doctor` OK.
 
 ## Gotchas
 
-- The opening leaves room for more workers (balance round 6 raised every seat's supply by four), so `hud-feedback` and `tools/tips-test.mjs` spawn workers up to the cap before queuing one more. Set `p.foodStale = true` after each spawn: supply is cached for the tick.
+- A new battle starts supply-blocked, but the opening supply is a balance number that may change, so `hud-feedback` and `tools/tips-test.mjs` spawn workers up to the cap before queuing one more (a no-op at today's cap). Set `p.foodStale = true` after each spawn: supply is cached for the tick.
 - Emptying the purse is scaffolding through `window.game`, logged as a step.
 - The tray is rebuilt on the HUD's slow tick (every 0.12 s): wait a few frames after a key before reading it.
 - The docked tip (Tips.ts) sits where the production tab docks; the tab moves below it on the next slow tick, so wait a beat after a tip shows or goes before reading the tab's place.
