@@ -81,9 +81,7 @@ export class Looks {
     const g = this.g;
     let model: Model;
     if (e instanceof Unit) {
-      // a Herald looks like one of their own workers to the side it walks among
-      const disguised = e.key === 'herald' && e.team !== NEUTRAL && !g.opts.spectate && !g.allied(e.team, g.localTeam);
-      model = disguised ? this.art.unit('worker', g.players[g.localTeam].faction, g.localTeam) : this.art.unit(e.key, tableOf(e.faction), e.team);
+      model = this.art.unit(e.key, tableOf(e.faction), e.team);
     } else model = this.art.building((e as Building).key, tableOf(e.faction), e.team, this.linksOf(e as Building));
     const t = e.team;
     const ring = this.art.ring(t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy');

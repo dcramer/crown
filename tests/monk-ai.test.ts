@@ -12,7 +12,7 @@ test('an Empire AI’s Monks cast only their own spells, and the relic-seeker is
   const monks = [0, 1, 2].map((i) => s.spawn('caster', 0, h0.x + 20 + i * 2, h0.z));
   for (const m of monks) m.mana = m.maxMana;
   const r = s.site(0, 'barracks', h0.x - 30, h0.z - 20);
-  s.game.spawnBuilding('relic', NEUTRAL, 'crown', r.tx, r.tz, true);
+  s.game.spawnBuilding('relic', NEUTRAL, 'neutral', r.tx, r.tz, true);
   for (let i = 0; i < 6; i++) s.spawn(i % 2 ? 'melee' : 'ranged', 1, h0.x + 26 + (i % 3) * 2, h0.z + 4 + Math.floor(i / 3) * 2);
   const relic = { x: (r.tx + 0.5) * 2, z: (r.tz + 0.5) * 2 };
   let casts = 0,

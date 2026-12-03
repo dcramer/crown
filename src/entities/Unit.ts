@@ -12,7 +12,7 @@ import { moonGlaive, nightEyed, shademeld, strikeFromShade } from '../core/Wild'
 import { wonderLaid } from '../core/Wonder';
 import { flows } from '../core/Flow';
 import { assist } from '../core/Assist';
-import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick } from '../core/Lionguard';
+import { assistColossus, cleave, colossusLaid, colossusTick, hymnTick } from '../core/Lionguard';
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { boarHidden } from '../core/Gnash';
 import { isFire } from '../core/fire';
@@ -130,9 +130,6 @@ export class Unit extends Entity {
   hymnFrom = -1;
   /** Broken and running home until this time, deaf to orders (the Rout, Tuskborn.ts). */
   routUntil = -1;
-  /** A Herald's deed: the building he is at work in, and when it is done (Lionguard.ts). */
-  deedOn: Building | null = null;
-  deedAt = -1;
   /** Within a Great Tusker's drum until this time (Tuskborn.ts). */
   drummedUntil = -1;
   /** A Great Tusker bolting from fire until this time. */
@@ -241,8 +238,8 @@ export class Unit extends Entity {
     if (this.key === 'councillor') return ['sluice', 'callstorm'];
     if (this.key === 'captain') return this.game.companies.nell.spells(this);
     if (this.def.spells) return this.def.spells;
-    const rider = RIDER_SPELL[this.faction];
-    if (this.maxMana && this.key === 'cavalry' && rider) return [rider];
+    const ride = this.key === 'cavalry' && this.maxMana ? RIDER_SPELL[this.faction] : undefined;
+    if (ride) return [ride];
     return [];
   }
 
@@ -532,7 +529,7 @@ export class Unit extends Entity {
     if (this.key === 'tusker') tuskerTick(this, dt);
     else if (this.key === 'colossus') colossusTick(this, dt);
     // (the Empire's Monks sing the Friar's hymn)
-    else if (this.key === 'friar' || (this.key === 'caster' && this.faction === 'crown')) hymnTick(this);
+    else if (this.key === 'caster' && this.faction === 'crown') hymnTick(this);
     // a Hogvester left idle goes back to its round
     if (this.key === 'hogvester' && this.order.type === 'idle') this.command({ type: 'haul' });
     if (this.autocast.size && (this.autoT -= dt) <= 0) this.tryAutocast();
@@ -541,7 +538,7 @@ export class Unit extends Entity {
       case 'idle':
         if (this.key === 'critter') this.wander(dt);
         else {
-          this.acquire(dt, this.seeing * TILE, this.sight * TILE);
+          this.acquire(dt, this.seeing * TILE);
           if (this.target) this.engage(dt, true, 6 * TILE);
         }
         break;
@@ -555,7 +552,7 @@ export class Unit extends Entity {
         break;
       case 'attackMove':
       case 'patrol':
-        this.acquire(dt, this.seeing * TILE, this.sight * TILE);
+        this.acquire(dt, this.seeing * TILE);
         if (this.target) {
           this.pace = 0;
           if (!this.engage(dt, true)) {
@@ -650,17 +647,14 @@ export class Unit extends Entity {
     return this.def.basic + this.def.piercing > 0;
   }
 
-  /** `lit`: how far off a foe's lantern catches the eye after dark. */
-  private acquire(dt: number, range: number, lit = range) {
+  private acquire(dt: number, range: number) {
     if (!this.canFight() || this.def.explodes) return;
     if (this.target && (this.target.dead || !this.game.targetable(this.target))) this.target = null;
     if (this.target) return;
-    // a Herald picks no fights
-    if (this.key === 'herald') return;
     this.scanT -= dt;
     if (this.scanT > 0) return;
     this.scanT = 0.3 + srand() * 0.15;
-    this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround, lit);
+    this.target = this.game.findTarget(this, range, this.def.hitsAir, this.def.hitsGround);
   }
 
   /** Effective attack reach in world units. */
@@ -668,7 +662,7 @@ export class Unit extends Entity {
     const r = this.stats.range;
     // separation holds land units (ra + rb) apart edge to edge, so a rider beside a footman must reach at least that far
     // (a Herald slips in at a corner too, where a building's round reach leaves a gap)
-    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : this.key === 'herald' ? 1.8 : 0.95;
+    if (r <= 1) return t.kind === 'unit' ? Math.max(1.05, this.radius + (t as Unit).radius + 0.15) : 0.95;
     return r * TILE;
   }
 
@@ -820,11 +814,6 @@ export class Unit extends Entity {
     }
     if (this.def.projectile === 'none') {
       if (!t || t.dead || !this.inRange(t)) return;
-      // a Herald doesn't strike: it walks in
-      if (this.key === 'herald') {
-        if (t instanceof Building) heraldDeed(this, t);
-        return;
-      }
       const dmg = g.combat.roll(this, t, s.basic * rage, s.piercing * rage, pen);
       t.damage(dmg, this);
       if (this.key === 'lionknight') cleave(this, t, dmg);
@@ -904,9 +893,9 @@ export class Unit extends Entity {
     const resumed = !!b;
     if (!b) {
       const p = g.players[this.team as Team];
-      // a new site: only a worker (or Ashlar, laying her grid) raises one, of what its people build, once they may
+      // a new site: only a worker (Ashlar is one) raises one, of what its people build, once they may
       const menu = BUILD_MENU[tableOf(this.faction)];
-      const may = (this.isWorker || (this.key === 'councillor' && o.key === 'conduit')) && (menu.basic.includes(o.key) || menu.advanced.includes(o.key)) && p.meets(def.requires);
+      const may = this.isWorker && (menu.basic.includes(o.key) || menu.advanced.includes(o.key)) && p.meets(def.requires);
       if (!may) return this.idle();
       const ok = g.canPlace(this.team as Team, o.key, o.tx, o.tz, this);
       if (!ok) {
