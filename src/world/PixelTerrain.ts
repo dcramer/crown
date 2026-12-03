@@ -74,6 +74,8 @@ const F = { water: 1, dirt: 2, level: 4, marsh: 8, cliff: 16, rock: 32, trees: 6
 const NG = SIZE / 2 + 2;
 /** The tallest a mountain stands on screen, in art pixels. */
 const MH = 72;
+/** A winter wood's floor, dark to light: snow in the canopy's shade. */
+const SNOW_FLOOR = [0x56606e, 0x687484, 0x7a8696];
 /** The canopy mask's side: half the terrain's. */
 const CS = SIZE / 2;
 /** The noise tables' period in pixels. */
@@ -1057,7 +1059,8 @@ export class PixelTerrain {
           // (the floor's rim breaks up into the sward in 2px clumps and steps lighter toward it: a hard edge on the
           // darkest litter read as a raised black slab under the outer crowns)
           if (wood > 0.55 && (wood > 0.7 || hash2(x >> 1, y >> 1, 94) < (wood - 0.55) / 0.15)) {
-            const L = GROUND.litter;
+            // (under snow the floor is snow in the canopy's shade: dark litter there made every gap a black hole)
+            const L = this.map.theme === 'winter' ? SNOW_FLOOR : GROUND.litter;
             const hl = hash2(x >> 1, y >> 1, 93);
             this.putRaw(x, y, hl < 0.15 ? L[0] : hl > 0.9 ? L[2] : L[wood > 0.8 ? 0 : wood > 0.68 ? 1 : 2]);
             continue;
@@ -1285,7 +1288,8 @@ export class PixelTerrain {
     let ring = 0;
     for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2]]) if (m.trees[Math.max(0, Math.min(N * N - 1, (tz + dz) * N + tx + dx))]) ring++;
     const sunward = !m.trees[Math.max(0, i - 1)] || northOpen;
-    const shade = sunward ? 1.12 : inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
+    // (snow on the sunward rim at 1.12 burned to cream under the screen grade, above the open snow's value)
+    const shade = sunward ? (winter ? 1.03 : 1.12) : inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
     const X = tx * TPX,
       Z = tz * TPX;
     const put = (st: Stamp, x: number, y: number, f = flip, s = shade) => this.stamp(st, x, y, R, f, true, s, true);
@@ -1344,7 +1348,23 @@ export class PixelTerrain {
     // polka-dotted)
     const odd = hash2(tx, tz, 60);
     const st = odd < 0.012 ? of(C.rust) : odd < 0.12 ? of(C.olive) : of(C.broad);
-    put(st, X + 8 + jx + step, Z + 13 + jy);
+    // (one crown a tile, off the row by the row's shift, read as a quilt): here a great crown overtops the rest, there
+    // two small ones share a tile, now and then one small crown leaves a gap the floor (in winter, snow) shows
+    // through, and each stands off the lattice by its own amount
+    // (a crown near any open tile keeps its place in the row: the row's zigzag is part of what breaks the wood's line)
+    if (flank || !inside || !wood(tx - 1, tz - 1) || !wood(tx + 1, tz - 1) || !wood(tx - 1, tz + 1) || !wood(tx + 1, tz + 1))
+      return put(st, X + 8 + jx + step, Z + 13 + jy);
+    const q = hash2(tx, tz, 84);
+    const ox = Math.floor((hash2(tx, tz, 85) - 0.5) * 9),
+      y0 = Z + 13 + Math.floor((hash2(tx, tz, 86) - 0.5) * 7);
+    if (q < 0.14) return put(of(C.greatBroad, hash2(tx, tz, 87)), X + 8 + ox, y0 + 1, flip, shade * 1.06);
+    if (q < 0.36) {
+      put(of(C.smallBroad, hash2(tx, tz, 87)), X + 4 + ox, y0 - 3, flip, shade * 0.95);
+      put(of(C.smallBroad, hash2(tx, tz, 88)), X + 12 + ox, y0 + 2, !flip, shade * 0.92);
+      return;
+    }
+    if (q < 0.46) return put(of(C.smallBroad, hash2(tx, tz, 87)), X + 8 + ox, y0, flip, shade * 0.9);
+    put(st, X + 8 + ox, y0);
   }
 
   /** Trees, stumps, boulders overlapping the rect, in painter's order. */
