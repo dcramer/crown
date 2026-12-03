@@ -4,7 +4,20 @@
  * in world units), measured from src/pixel by tests/stature.test.ts, so a headless game aims where a drawn
  * one does without building a model.
  */
-import { tableOf, type BuildingKey, type Faction, type Make, type UnitKey } from './defs';
+import { tableOf, type ArmourClass, type BuildingKey, type Faction, type Make, type UnitKey } from './defs';
+
+/** What a blow lands on, for the spray the view throws off it: blood, sparks, ichor, splinters or chips. */
+export type Stuff = 'flesh' | 'mail' | 'plate' | 'chitin' | 'wood' | 'stone';
+const STONE_WORKS = new Set<string>(['hall', 'keep', 'castle', 'wall', 'tower', 'guardtower', 'cannontower', 'fortress', 'wonder']);
+export function stuffOf(e: { kind: string; faction: Make; key?: string; def?: { armourClass?: ArmourClass } }): Stuff {
+  if (e.faction === 'rime') return 'chitin';
+  if (e.kind === 'building') return e.faction === 'crown' ? (STONE_WORKS.has(e.key ?? '') ? 'stone' : 'wood') : e.faction === 'well' || e.faction === 'neutral' ? 'stone' : 'wood';
+  if (e.faction === 'well' || e.key === 'golem') return 'stone';
+  if (e.key === 'treant' || e.key === 'ancient') return 'wood';
+  if (e.key === 'colossus') return 'plate';
+  const a = e.def?.armourClass;
+  return a === 'plate' ? 'plate' : a === 'mail' ? 'mail' : 'flesh';
+}
 
 type Stature = Record<Faction, { units: Partial<Record<UnitKey, number>>; buildings: Partial<Record<BuildingKey, number>> }>;
 

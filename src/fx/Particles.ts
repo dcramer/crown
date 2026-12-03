@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import { WORLD } from '../world/GameMap';
 import { fowUniforms } from '../render/FogView';
+import { PPU } from '../render/Renderer';
+
+/**
+ * How a system draws its quads: `glow` adds a soft light in hard steps; `sprite` stamps its texture; `puff` ignores
+ * the texture and draws each particle as a clump of solid pixels in three values (lit upper left, body, shaded lower
+ * right), thinning as it fades by shrinking and dropping whole 2×2 clumps, never by an ordered dither, whose
+ * checkerboard read as grey static over the units (smoke, dust, powder, blood spray).
+ */
+export type ParticleLook = 'glow' | 'sprite' | 'puff';
 
 export interface ParticleOpts {
   x: number;
@@ -25,6 +34,54 @@ export interface ParticleOpts {
   rot?: number;
   rotV?: number;
 }
+
+const PUFF_VERT = /* glsl */ `
+  attribute vec3 iPos;
+  attribute vec4 iCol;
+  attribute vec2 iSR;
+  varying vec2 vOff;
+  varying vec4 vCol;
+  varying float vR;
+  varying float vSeed;
+  varying float vFow;
+  uniform sampler2D uFowTex;
+  uniform float uFowOn;
+  void main() {
+    vCol = iCol;
+    // its middle on the art grid and never turned, so its pixels hold still on the particle as it drifts
+    vec3 c = floor(iPos * ${PPU.toFixed(1)} + 0.5) / ${PPU.toFixed(1)};
+    float sz = max(iSR.x, ${(1.6 / PPU).toFixed(3)});
+    vec2 p = position.xy * sz;
+    vOff = p * ${PPU.toFixed(1)};
+    vR = sz * ${(PPU / 2).toFixed(1)};
+    vSeed = fract(iSR.y * 0.1591);
+    vFow = mix(1.0, texture2D(uFowTex, iPos.xz / ${WORLD.toFixed(1)}).r, uFowOn);
+    gl_Position = projectionMatrix * viewMatrix * vec4(c + vec3(p, 0.0), 1.0);
+  }
+`;
+const PUFF_FRAG = /* glsl */ `
+  varying vec2 vOff;
+  varying vec4 vCol;
+  varying float vR;
+  varying float vSeed;
+  varying float vFow;
+  float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  void main() {
+    vec2 q = floor(vOff) + 0.5;
+    vec2 clump = floor(q / 2.0) + vSeed * 97.0;
+    float R = max(vR, 0.75);
+    // a lumpy round: each 2×2 clump of the rim pushed in or out a little
+    float d = length(q) / R + (h21(clump) - 0.5) * (R > 2.0 ? 0.4 : 0.0);
+    float a = clamp(vCol.a, 0.0, 1.2) * smoothstep(0.3, 0.6, vFow);
+    // thinning: it shrinks, and whole clumps go
+    if (d > 0.5 + 0.5 * min(a, 1.0)) discard;
+    if (h21(clump + 7.31) > a * 1.7) discard;
+    float lit = dot(q / R, vec2(-0.62, 0.78));
+    float shade = lit > 0.3 ? 1.1 : (lit < -0.3 || d > 0.82) ? 0.76 : 0.93;
+    vec3 c = vCol.rgb * shade * vFow;
+    gl_FragColor = vec4(floor(c * 8.0 + 0.5) / 8.0, 1.0);
+  }
+`;
 
 /** Camera-facing instanced quads, CPU simulated. */
 export class ParticleSystem {
@@ -54,9 +111,10 @@ export class ParticleSystem {
 
   constructor(
     private max: number,
-    texture: THREE.Texture,
-    additive: boolean,
+    texture: THREE.Texture | null,
+    look: ParticleLook,
   ) {
+    const additive = look === 'glow';
     const F = (n: number) => new Float32Array(n);
     this.px = F(max);
     this.py = F(max);
@@ -98,7 +156,7 @@ export class ParticleSystem {
       depthWrite: false,
       depthTest: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-      vertexShader: /* glsl */ `
+      vertexShader: look === 'puff' ? PUFF_VERT : /* glsl */ `
         attribute vec3 iPos;
         attribute vec4 iCol;
         attribute vec2 iSR;
@@ -119,7 +177,9 @@ export class ParticleSystem {
           gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
         }
       `,
-      fragmentShader: additive
+      fragmentShader: look === 'puff'
+        ? PUFF_FRAG
+        : additive
         ? /* glsl */ `
         uniform sampler2D uTex;
         varying vec2 vUv;

@@ -55,8 +55,8 @@ export class CouncilFx {
     const at = { x: u.pos.x, y: u.pos.y + 0.6, z: u.pos.z };
     // the ring to the burst's reach, a second one close behind it, and the slot's light blown out of her
     // (a ring is seen through the first half of its life, so it is sized to reach the burst's edge by then)
-    this.fx.shock(at, 0xd8fff0, ASHLAR.burstReach * TILE * 2);
-    this.fx.shock(at, 0x52b088, ASHLAR.burstReach * TILE * 1.2);
+    this.fx.shock(at, 'well', ASHLAR.burstReach * TILE * 2);
+    this.fx.shock(at, 'well', ASHLAR.burstReach * TILE * 1.2);
     for (let i = 0; i < 3; i++) this.fx.magicBurst(at, i ? LEY : LEY_WHITE, 20);
   }
 
@@ -71,7 +71,7 @@ export class CouncilFx {
       this.fx.steam(belly);
       this.fx.steam(belly);
       this.fx.magicBurst(belly, LEY_WHITE, 12);
-      this.fx.shock(belly, 0x52b088, 1.4);
+      this.fx.shock(belly, 'well', 1.4);
     } else if (it && it.progress > 0.8 && Math.random() < dt * 3) {
       // nearly done: the hatch's seams leak steam and ley
       this.fx.steam(belly);

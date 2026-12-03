@@ -730,3 +730,161 @@ export function ruinStamp(w: number, h: number, seed: number): Doodad {
   sh.blit(p, 0, 0);
   return { pix: sh, ax: W >> 1, ay: H - 3 };
 }
+
+// ---------------------------------------------------------------------------
+// landmarks for the open middles of the plains (PixelTerrain.placeDecor): the Cinderwaste's fallen columns, a
+// great beast's bones and its cairns; the Drowned March's tumbled field walls, peat stacks and old stone rows.
+// Low like the other doodads, so a man walks over them rather than through a wall.
+
+/** A drystone stone in a wall course: lit on its top edge, its face in shade, a dark joint after it. */
+function course(q: Pix, x0: number, y: number, len: number, seed: number, rows: number, gaps: number) {
+  for (let x = x0; x < x0 + len; ) {
+    const w = 2 + Math.floor(hash2(x, y, seed) * 3);
+    const down = hash2(x, y, seed + 1) < gaps;
+    if (!down)
+      for (let r = 0; r < rows; r++) {
+        const top = r === 0;
+        for (let i = 0; i < w - 1 && x + i < x0 + len; i++) q.set(x + i, y + r * 2, top ? (i === 0 ? G1 : G2) : G3);
+        for (let i = 0; i < w - 1 && x + i < x0 + len; i++) q.set(x + i, y + r * 2 + 1, top ? G3 : G4);
+      }
+    else if (hash2(x, y, seed + 2) < 0.6) {
+      // a stone fallen out of the course into the grass at its foot
+      q.rect(x, y + rows * 2, 2, 1, G2);
+      q.set(x + 1, y + rows * 2 + 1, G4);
+    }
+    x += w;
+  }
+}
+
+/** Lengths of tumbled drystone field wall: east–west (whole, broken) and north–south (whole, broken). */
+export function fieldWallStamps(): { ew: Doodad[]; ns: Doodad[] } {
+  const ew = [0, 1, 2].map((k) => {
+    const p = new Pix(16, 16);
+    layer(p, (q) => course(q, 0, 8, 16, 700 + k * 7, 2, k === 2 ? 0.45 : 0.08), false);
+    return grounded(p);
+  });
+  const ns = [0, 1, 2].map((k) => {
+    const p = new Pix(16, 20);
+    layer(p, (q) => {
+      // seen from above the wall shows its top, stones end to end down the tile, and its shaded east face
+      for (let y = 0; y < 18; ) {
+        const h = 2 + Math.floor(hash2(k, y, 710) * 2);
+        if (hash2(y, k, 711) < (k === 2 ? 0.4 : 0.08)) {
+          if (hash2(y, k, 712) < 0.6) q.rect(10, y + 1, 2, 1, G3);
+        } else {
+          for (let r = 0; r < h - 1; r++) {
+            q.set(6, y + r, r === 0 ? G1 : G2);
+            q.set(7, y + r, r === 0 ? G1 : G2);
+            q.set(8, y + r, G2);
+            q.set(9, y + r, G4);
+          }
+        }
+        y += h;
+      }
+    }, false);
+    return grounded(p);
+  });
+  return { ew: ew.map((pix) => ({ pix, ax: 8, ay: 15 })), ns: ns.map((pix) => ({ pix, ax: 8, ay: 17 })) };
+}
+
+/** A cairn: stones heaped to a man's waist, and one gone over at its foot. */
+export function cairnStamp(seed = 0): Doodad {
+  const p = new Pix(16, 16);
+  rockHeap(p, [[8, 12.5, 5, 2.6, 90 + seed], [7.5, 9.5, 3.8, 2.2, 91 + seed], [8.5, 7, 2.8, 1.8, 92 + seed], [13, 13.6, 2, 1.4, 93 + seed]], 0.06, PROP_EDGE, true);
+  return { pix: grounded(p), ax: 8, ay: 15 };
+}
+
+/** A fallen column of weathered sandstone: its drums lying where they rolled, fluted and rounded, and the stump of its base. */
+export function pillarStamp(seed: number): Doodad {
+  const p = new Pix(48, 18);
+  const SS = [0x4a3e32, 0x66574a, 0x84725e, 0xa08c74, 0xb8a488];
+  layer(p, (q) => {
+    // the base, still standing a hand high: a squat round stump, its broken top lit
+    q.ellipse(7, 12, 5, 4, (_x, _y, nx, ny) => (ny < -0.45 ? SS[3] : nx > 0.5 ? SS[1] : SS[2]));
+    q.ellipse(7, 9.5, 4.5, 2, (_x, _y, nx, ny) => (nx + ny < -0.3 ? SS[4] : SS[3]));
+    q.set(6, 9, SS[1]);
+    // the drums: each a short cylinder on its side, round in section (lit along the top, shaded beneath), its
+    // broken face showing at the near end, a little apart and askew
+    let x = 15;
+    for (let i = 0; i < 3 && x < 42; i++) {
+      const len = 7 + Math.floor(hash2(i, seed, 81) * 4),
+        cy = 11 + Math.floor(hash2(i, seed, 82) * 3) - 1;
+      for (let xx = x; xx < x + len; xx++)
+        for (let dy = -3; dy <= 3; dy++) {
+          const t = dy / 3.4;
+          const c = t < -0.6 ? SS[4] : t < -0.1 ? SS[3] : t < 0.5 ? SS[2] : SS[1];
+          q.set(xx, cy + dy, (xx - x + i) % 3 === 0 && Math.abs(dy) < 3 ? SS[Math.max(0, SS.indexOf(c) - 1)] : c);
+        }
+      q.ellipse(x + len, cy, 1.6, 3.2, (_x, _y, nx, ny) => (nx + ny < 0 ? SS[3] : SS[2]));
+      x += len + 3 + Math.floor(hash2(i, seed, 83) * 3);
+    }
+  }, PROP_EDGE);
+  return { pix: grounded(p), ax: 8, ay: 15 };
+}
+
+/** A great beast's bones bleaching on the plain: its spine half sunk, ribs arching out of the dust, the skull. */
+export function beastBonesStamp(): Doodad {
+  const p = new Pix(60, 30);
+  layer(p, (q) => {
+    // the spine, a curve of knuckled vertebrae
+    for (let x = 6; x < 52; x += 3) {
+      const y = 22 + Math.round(Math.sin(x * 0.07) * 1.5);
+      q.rect(x, y, 2, 2, BONE[2]);
+      q.set(x, y, BONE[3]);
+      q.set(x + 2, y + 1, BONE[1]);
+    }
+    // ribs: arcs rising from the spine, the near ones taller, each lit on its upper edge
+    for (let i = 0; i < 6; i++) {
+      const bx = 14 + i * 5,
+        h = 11 - Math.abs(i - 2) * 1.5;
+      for (let t = 0; t <= 1; t += 0.06) {
+        const x = Math.round(bx + Math.sin(t * Math.PI * 0.9) * 5),
+          y = Math.round(22 - Math.sin(t * Math.PI) * h);
+        q.set(x, y, t < 0.5 ? BONE[3] : BONE[2]);
+        q.set(x, y + 1, BONE[1]);
+      }
+    }
+    // the skull at the head end, long-jawed, an eye socket dark
+    q.ellipse(52, 21, 6, 3.5, (_x, _y, nx, ny) => (ny < -0.3 ? BONE[3] : nx + ny > 0.6 ? BONE[1] : BONE[2]));
+    q.rect(54, 22, 5, 2, BONE[2]);
+    q.set(51, 20, BONE[0]);
+    q.set(52, 20, BONE[0]);
+    q.rect(55, 24, 3, 1, BONE[1]);
+    // the tail's end trailing off
+    q.line(1, 24, 6, 23, BONE[1]);
+  }, PROP_EDGE);
+  return { pix: grounded(p), ax: 30, ay: 27 };
+}
+
+/** Cut peat stacked to dry: dark bricks in a low ridge, the top course lit. */
+export function peatStackStamp(seed: number): Doodad {
+  const p = new Pix(16, 16);
+  const PEAT = [0x221a12, 0x30251a, 0x403224, 0x524030];
+  layer(p, (q) => {
+    const n = 3 + Math.floor(hash2(seed, 1, 85) * 2);
+    for (let i = 0; i < n; i++) {
+      const x = 2 + i * 3,
+        y = 10 - (i % 2);
+      q.rect(x, y, 3, 2, PEAT[3]);
+      q.rect(x, y + 2, 3, 2, PEAT[1]);
+      q.set(x + 2, y + 1, PEAT[2]);
+    }
+    q.rect(4, 7, 3, 2, PEAT[3]);
+    q.rect(4, 9, 3, 1, PEAT[2]);
+  }, PROP_EDGE);
+  return { pix: grounded(p), ax: 8, ay: 15 };
+}
+
+/** An old stone row: a few low weathered stones, leaning, lichen on their lit sides. */
+export function stoneRowStamp(seed: number): Doodad {
+  const p = new Pix(48, 18);
+  const stones: Boulder[] = [];
+  for (let i = 0; i < 4; i++) {
+    const x = 6 + i * 11 + Math.floor(hash2(i, seed, 87) * 4),
+      ry = 3 + hash2(i, seed, 88) * 2.2;
+    stones.push([x, 15 - ry, 2.6 + hash2(i, seed, 89) * 1.2, ry, 94 + i + seed * 5]);
+  }
+  rockHeap(p, stones, 0.06, PROP_EDGE, true);
+  for (const [x, y] of stones) moss(p, Math.round(x) - 2, Math.round(y) - 1, 2);
+  return { pix: grounded(p), ax: 24, ay: 16 };
+}

@@ -15,6 +15,7 @@ import { burning } from './fire';
 import { rand } from './util';
 import { srand } from './rng';
 import { datan2, dcos, dhypot, dsin } from './dmath';
+import { stuffOf } from './stature';
 
 type PKind = ProjectileKind | 'fireball';
 
@@ -297,6 +298,9 @@ export class Combat {
       caster.mana += g.manaCost(sp.mana);
       return;
     }
+    // its people's cast, impact and ring (fx/spellFx.ts); a Rune Trap shows only to the side that laid it
+    if ((g.isVisible(caster) || g.fog.isVisible(x, z)) && (spell !== 'runes' || (caster.team === g.localTeam && !g.opts.spectate)))
+      g.fx.spellCast(spell, caster.aimPoint(new Vec3()), target ? target.aimPoint(tmp) : tmp.set(x, g.map.heightAt(x, z) + 1, z));
     // the Rimebound feed on every spell anyone casts
     g.rime.onCast(sp);
     // a Night Elm who casts gives itself away, as a blow does: no Shademeld or woods cover for a moment
@@ -410,7 +414,7 @@ export class Combat {
       g.fx.explosion(p.pos, p.kind === 'cannon' ? 0.7 : 1.0, p.attacker.faction);
       g.sound.play('boom', p.pos);
     } else if (p.kind === 'bolt') g.fx.boltHit(p.pos, p.attacker.faction);
-    else g.fx.hit(p.pos, t?.kind === 'building', p.attacker.faction);
+    else g.fx.hit(p.pos, t?.kind === 'building', p.attacker.faction, t ? stuffOf(t) : undefined);
     if (p.kind === 'arrow' || p.kind === 'spear') g.sound.play('thunk', p.pos);
   }
 }
