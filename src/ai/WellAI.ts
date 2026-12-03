@@ -52,6 +52,7 @@ export class WellPlan extends Plan {
     if (!hall) return;
     this.refine();
     this.extendGrid(hall);
+    this.assist();
     this.mend(hall);
     // Ashlar is the Commander: she clears the pack off the next ley stone (her lance takes two wargs at once),
     // comes home hurt, and otherwise stays home out of the foe's fights
@@ -113,6 +114,18 @@ export class WellPlan extends Plan {
       if (!t) return;
       w.command({ type: 'mend', target: t });
       menders.set(t, (menders.get(t) ?? 0) + 1);
+    }
+  }
+
+  /** Idle Ingeneers assist the nearest site going up (the Council builds in streams). */
+  private assist() {
+    const p = this.p;
+    const sites = p.buildings.filter((b) => !b.dead && !b.built && b.key !== 'colossus');
+    if (!sites.length) return;
+    for (const u of p.units) {
+      if (u.dead || !u.isWorker || u.hidden || u.key === 'councillor' || u.order.type !== 'idle') continue;
+      const b = sites.reduce((a, x) => (x.distTo(u.pos.x, u.pos.z) < a.distTo(u.pos.x, u.pos.z) ? x : a));
+      if (b.distTo(u.pos.x, u.pos.z) < 30 * TILE) u.command({ type: 'build', key: b.key, tx: b.tx, tz: b.tz });
     }
   }
 

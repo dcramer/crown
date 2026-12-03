@@ -35,6 +35,8 @@ already fit the lore and keeps the player's muscle memory.
 
 ### The Lionguard
 
+**Renamed 2026-12-02: the Empire of Ages** (the Age of Empires homage; the table below is the Lionguard's, kept until the lore is rewritten). In the game now: Villein; Militia → Man-at-Arms → Long Swordsman → Longer Swordsman (by Age); Archer → Crossbowman; Scout Cavalry → Knight → Cavalierish → Paladin; Trebuchet; Monk; Dame Isolde, the Maid of Wendmere. Buildings: Town Sentry (Castle-Age, Imperious), House, Archery Range, Blacksmith, Monastery, Siege Workshop, Mining Camp, Watch Tower → Guard Tower / Bombard Tower, Chapel. The Ages: Dim, Feudal, Castle, Imperious.
+
 | Key | Current | New | Flavour |
 |---|---|---|---|
 | `worker` | Serf | Serf | Builds anything in a minute and says so, every time. Bound to the land, unlit, and grumbling beautifully. |
@@ -95,6 +97,8 @@ The Thornwild session named these; they stay.
 | `wagon` | Tribute Wagon | Tribute Wagon | What a village owes, even to the woods. |
 
 ### The Wellwrought
+
+**Renamed 2026-12-02: the Supreme Council** (the Supreme Commander homage; the table below is the Wellwrought's, kept until the lore is rewritten). In the game now: Ingeneer, Mech Mason, Fat Golem, Supreme Councillor Ashlar, Galvanic Colossus; Wellhouse → Wellhouse Mark II → Mark III, Mass Exactor, Ward Generator. The player's gold and aether are Mass and Energy.
 
 The player is the **Keeper**. The wrought speak in tones; the Tenders and the Undrunk talk like engineers at a sluice ("Flow is good." "Pressure holding." "Someone has built a well wrong. Again."). Undrunk names are mason's words: Ashlar, Corbel, Plinth, Lintel, Coping, Culvert, Sett, Quoin. Spells: **Ward**, **Siphon**, **Undertow**; champion **Call the Storm**.
 

@@ -14,11 +14,14 @@ import { Plan, free } from './People';
 
 export class LionPlan extends Plan {
   override opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1], ['tower', 1]];
-  override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['barracks', 2], ['workshop', 1], ['chapel', 1], ['arcane', 1], ['barracks', 3], ['tower', 2]];
+  // the Monastery early in the Castle Age: Monks convert, and carry the Empire's faith (and soon its relics)
+  override tech: [BuildingKey, number][] = [['smith', 1], ['arcane', 1], ['stables', 1], ['barracks', 2], ['workshop', 1], ['chapel', 1], ['barracks', 3], ['tower', 2]];
   override research = ['melee1', 'armor1', 'ranged1', 'ranger', 'melee2', 'armor2', 'ranged2', 'siege1', 'paladin', 'spell2'] as Plan['research'];
   override share = 0.85;
   override raiders = 2;
   private knightFell = -1e9;
+  private lastFoe = -1e9;
+  private clearAt = -1e9;
 
   override mix(b: Building): [UnitKey, number][] {
     const out = super.mix(b);
@@ -86,7 +89,8 @@ export class LionPlan extends Plan {
   private ages() {
     const p = this.p,
       hall = this.core.hall();
-    if (!hall || p.researched.has('feudal') || !free(hall) || !p.meets(RESEARCH.feudal.requires) || !this.core.canSpend(RESEARCH.feudal.cost)) return;
+    // (ahead of any reserve: everything after the Dim Age waits on it)
+    if (!hall || p.researched.has('feudal') || !free(hall) || !p.meets(RESEARCH.feudal.requires) || !p.canAfford(RESEARCH.feudal.cost)) return;
     hall.enqueue('research', 'feudal');
   }
 
@@ -102,8 +106,13 @@ export class LionPlan extends Plan {
       if (g.allied(e.team, hall.team)) own++;
       else foes++;
     }
-    if (!hall.inside && foes >= 3 && foes > own) ringBell(hall);
-    else if (hall.inside && foes === 0) ringBell(hall);
+    // (the all-clear only after a quiet half-minute, and no second bell soon after it: each one stops the work)
+    if (foes) this.lastFoe = g.time;
+    if (!hall.inside && foes >= 3 && foes > own && g.time - this.clearAt > 60) ringBell(hall);
+    else if (hall.inside && g.time - this.lastFoe > 30) {
+      ringBell(hall);
+      this.clearAt = g.time;
+    }
   }
 
   /** Monks from the Monastery; each sings at the dearest foe it has seen in reach. */

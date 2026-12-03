@@ -1,4 +1,4 @@
-# The Lionguard (`crown`)
+# The Empire of Ages (`crown`)
 
 Owner: the asymmetry session. Status: playable; every part of this design is built: stage 1 (stats, Sun's Watch, Lanterns), stage 2 (defences), stage 3 (the Lion Knight, the Colossus), stage 4 (the Herald) and the homage (the Chapel Friar). Costs match the shared roster: the AI's tier-up starved when Lionguard soldiers cost more (balance runs, 2026-11-30), so their edge is armour by day and hp, paid for in speed. Numbers live in `src/core/defs.ts`; this file holds the intent.
 
@@ -43,6 +43,16 @@ The user approved one classic RTS per people (design page: https://claude.ai/art
 **Counters:** rush before Feudal; cavalry on Monks and Trebuchets; the Wonder is public and razeable; slow tech.
 **AI plan:** Feudal by about 2:30, Castle by 8:00, Imperious by 16:00; ring the bell when Villeins are raided; two Monks fetch relics; Trebuchets unpack just outside tower range; lay a Wonder only when ahead, or level at 24:00; every other AI drops everything to raze a Wonder.
 **Art:** four looks per building, one per Age; the Town Sentry with a bell; brown-robed Monks; a gold reliquary; the Trebuchet packed and unpacked; the Wonder climbing out of its scaffold.
+
+### As built, stage 1 (2026-12-02)
+
+- **The Ages:** the **Feudal Age** is a research at the Town Sentry (`feudal`, 800 gold, 50 s), and it needs a Barracks and a House (the "two buildings of the Dim Age"). The Archery Range, the Blacksmith, the towers and the Castle Age wait on it. The Castle and Imperious Ages are the Town Sentry's two tiers. Each Age is marked on the side (`castleage`, `imperiousage`) and announced to every side with a fanfare (`ageReached` in `src/core/Lionguard.ts`). The infantry line is named by Age: Militia, Man-at-Arms, Long Swordsman, **Longer Swordsman**. The cavalry line: Scout Cavalry, Knight, **Cavalierish**, then Paladin with the Paladin Order (`unitName` in defs).
+- **The Town Sentry and the bell:** a Town Sentry shoots arrows (range 6) and holds 10 Villeins (its `crew`, which the AI never staffs like a works). It shoots an arrow more often for each Villein inside (`sentryHaste`). **Ring the Bell** (`bell` command, `ringBell`) sends every Villein within 12 tiles inside; ringing again sends them out. The AI rings it when three or more foes stand at the Sentry with fewer of its own soldiers, and gives the all-clear when they've gone.
+- **Monks:** the caster is the Monk. Its spells are the Hymn of Turning (the Friar's conversion), Sun's Mercy once the Paladin Order is known, and Shepherding. The Chapel trains nothing now; it holds the Paladin Order.
+- **The Trebuchet** (`siege`): range 11, a minimum range of 3, and 4 s to unpack before it throws (the Powder Cart's unlimber). It needs the Castle Age and the Blacksmith.
+- **Moved and dropped:** the Colossus and the Wardstone went to the Supreme Council. Sun's Watch, the Lanterns (their glow, their sight and the lantern pools drawn at night) and the Herald (out of the Barracks and the AI; its code is still there) are out of play.
+- **Tests and counters:** `tests/crown.test.ts` (the Feudal Age gating, the lines' names, the bell, the Sentry's arrows, a Monk's conversion). Counters: `ages.reached`, `bell.rung`, `hymn.turned`.
+- **Not built yet:** relics carried by Monks to the Monastery; the Wonder and its countdown; gates; the Castle building and its Longbowmen; the lines' stats stepping up with each Age (only the names do today); a redrawn base per Age.
 
 ## Inspiration
 

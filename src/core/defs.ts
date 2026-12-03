@@ -561,6 +561,8 @@ const FACTION_BUILDINGS: Partial<Record<Faction, Partial<Record<BuildingKey, Bui
     keep: { trains: ['worker', 'lionknight'], crew: 10, weapon: W(3, 6, 6, 2.0, 'arrow', true), requires: ['barracks', 'feudal'] },
     castle: { trains: ['worker', 'lionknight'], crew: 10, weapon: W(3, 6, 6, 2.0, 'arrow', true) },
     mill: { requires: ['feudal'] },
+    // the Monastery comes with the Castle Age
+    arcane: { requires: ['keep'] },
     smith: { requires: ['feudal'] },
     tower: { requires: ['feudal'] },
     wall: { hp: 90 },

@@ -16,9 +16,9 @@ import { count, defineUsage } from './usage';
 const USE = {
   ages: defineUsage({ id: 'ages.reached', about: 'Ages reached past the Dim (Feudal, Castle, Imperious)', people: 'crown', min: 1, after: 12 }),
   bell: defineUsage({ id: 'bell.rung', about: 'times the Town Sentry rang its Villeins inside', people: 'crown', min: 0.25, after: 20 }),
-  hymn: defineUsage({ id: 'hymn.turned', about: 'foes a Monk sang over to their side', people: 'crown', min: 0.25, after: 30 }),
+  hymn: defineUsage({ id: 'hymn.turned', about: 'foes a Monk sang over to their side', people: 'crown', min: 0.1, after: 30 }),
   assist: defineUsage({ id: 'sites.assisted', about: 'Ingeneer-seconds spent assisting a site', people: 'well', min: 20, after: 12 }),
-  colossus: defineUsage({ id: 'colossus.laid', about: 'Galvanic Colossi laid out', people: 'well', min: 0.25, after: 30 }),
+  colossus: defineUsage({ id: 'colossus.laid', about: 'Galvanic Colossi laid out', people: 'well', min: 0.1, after: 30 }),
 };
 
 // ---------------------------------------------------------------------------
