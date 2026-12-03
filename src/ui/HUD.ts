@@ -13,6 +13,7 @@ import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, GROVE, ENDINGS, BUILD_MENU, buildingDef, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc } from '../core/defs';
 import { CALLIN, RANKS } from '../core/Companies';
+import { BELL } from '../core/Lionguard';
 import { SWARM } from '../core/Swarm';
 import { ITEMS } from '../core/items';
 import { SKILLS } from '../core/Nell';
@@ -495,7 +496,9 @@ export class HUD {
       const last = bs.reduce((a, x) => (x.queue.length > a.queue.length ? x : a), b);
       if (last.queue.length) out[8] = cancel(() => g.issue({ k: 'unqueue', b: last.id, i: last.queue.length - 1 }), 'Cancel last order');
       else if (b.def.trains) out[8] = { icon: glyph('rally'), title: 'Set rally point', key: 'Y', enabled: true, run: () => this.input.setMode({ kind: 'rally' }), desc: 'Or right-click the ground.' };
-      if (b.def.crew) out[6] = { icon: glyph('return'), title: 'Release crew', key: 'Q', enabled: b.inside > 0, reason: b.inside ? undefined : 'No one is working here', run: () => g.issue({ k: 'release', b: b.id }), desc: `Workers inside: ${b.inside} of ${b.def.crew}. Right-click it with workers to staff it.` };
+      // the Town Sentry's bell: Villeins in, and out again
+      if (b.faction === 'crown' && b.def.seat) out[6] = { icon: glyph('return'), title: b.inside ? 'Ring the All-Clear' : 'Ring the Bell', key: 'Q', enabled: true, run: () => g.issue({ k: 'bell', b: b.id }), desc: b.inside ? `${b.inside} Villeins inside, each an arrow more. Ring again and they go back to work.` : `Every Villein within ${BELL.reach} tiles runs inside, and the Town Sentry shoots an arrow more for each.` };
+      else if (b.def.crew) out[6] = { icon: glyph('return'), title: 'Release crew', key: 'Q', enabled: b.inside > 0, reason: b.inside ? undefined : 'No one is working here', run: () => g.issue({ k: 'release', b: b.id }), desc: `Workers inside: ${b.inside} of ${b.def.crew}. Right-click it with workers to staff it.` };
       return out;
     }
 

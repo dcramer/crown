@@ -1,6 +1,6 @@
 /**
- * The Lionguard's own rules (docs/factions/lionguard.md): the day is theirs, they carry the Sun's light
- * into the dark, and they build better than anyone. Type-only entity imports: Entity.ts calls in here.
+ * The Empire of Ages' own rules (docs/factions/lionguard.md; once the Lionguard): the Ages, the Town Sentry's
+ * bell, and the Lion Knight's and Friar's kits; the Wardstone and the Colossus serve the Supreme Council now. Type-only entity imports: Entity.ts calls in here.
  */
 import { Vec3 } from './vec';
 import type { Game } from './Game';
@@ -10,24 +10,62 @@ import type { Building } from '../entities/Building';
 import { NEUTRAL, SPELLS, type Team } from './defs';
 import { TILE } from '../world/GameMap';
 import { announce } from './announce';
+import { count, defineUsage } from './usage';
 
-/** Sun's Watch: in full day the Lionguard's line stands a little harder. */
-export function sunsWatch(u: Unit) {
-  return u.faction === 'crown' && u.key === 'melee' && u.team !== NEUTRAL && u.game.phase === 'day' ? 1 : 0;
+/** What the AI has to be seen doing with the Empire's and the Council's mechanics (docs/BALANCE.md). */
+const USE = {
+  ages: defineUsage({ id: 'ages.reached', about: 'Ages reached past the Dim (Feudal, Castle, Imperious)', people: 'crown', min: 1, after: 12 }),
+  bell: defineUsage({ id: 'bell.rung', about: 'times the Town Sentry rang its Villeins inside', people: 'crown', min: 0.25, after: 20 }),
+  hymn: defineUsage({ id: 'hymn.turned', about: 'foes a Monk sang over to their side', people: 'crown', min: 0.25, after: 30 }),
+  assist: defineUsage({ id: 'sites.assisted', about: 'Ingeneer-seconds spent assisting a site', people: 'well', min: 20, after: 12 }),
+  colossus: defineUsage({ id: 'colossus.laid', about: 'Galvanic Colossi laid out', people: 'well', min: 0.25, after: 30 }),
+};
+
+// ---------------------------------------------------------------------------
+// The Empire of Ages: the Ages, and the Town Sentry's bell (docs/factions/lionguard.md)
+
+const AGE: Partial<Record<string, [string, 'feudal' | 'castleage' | 'imperiousage']>> = {
+  feudal: ['Feudal', 'feudal'],
+  keep: ['Castle', 'castleage'],
+  castle: ['Imperious', 'imperiousage'],
+};
+
+/** An Empire reaches a new Age (the Feudal by research, the others with the Town Sentry's tiers): every side hears it. */
+export function ageReached(g: Game, team: Team, key: string) {
+  const p = g.players[team];
+  const age = AGE[key];
+  if (!p || p.faction !== 'crown' || !age || p.researched.has(age[1])) return;
+  p.researched.add(age[1]);
+  count(g, team, USE.ages);
+  const at = p.buildings.find((b) => !b.dead && b.def.seat);
+  if (!at) return;
+  announce(g, { x: at.cx, z: at.cz, text: `Fanfare: the Empire of Ages has reached the ${age[0]} Age`, textFor: (t) => (t === team ? `We have reached the ${age[0]} Age` : `Fanfare: the Empire of Ages has reached the ${age[0]} Age`), kind: 'warn' });
 }
 
-/** Lanterns: at night they keep 75% of their sight, where everyone else keeps 60%. */
-export function lanternSightMul(g: Game) {
-  return 0.75 + 0.25 * g.weather.light;
+/** How far the Town Sentry's bell carries (tiles). */
+export const BELL = { reach: 12 };
+
+/** Ring the Bell: every Villein in earshot runs inside the Town Sentry, which shoots the harder for it; ring again and they go back out. */
+export function ringBell(hall: Building) {
+  const g = hall.game;
+  if (hall.faction !== 'crown' || !hall.def.seat || !hall.built) return 'No bell here';
+  if (hall.inside > 0) {
+    hall.releaseCrew();
+    return null;
+  }
+  let n = 0;
+  count(g, hall.team, USE.bell);
+  for (const u of g.players[hall.team as Team].units) {
+    if (n >= (hall.def.crew ?? 0)) break;
+    if (u.dead || !u.isWorker || u.hidden || u.distTo(hall.cx, hall.cz) > BELL.reach * TILE) continue;
+    u.command({ type: 'staff', target: hall });
+    n++;
+  }
+  return null;
 }
 
-/** Tiles around a lantern-bearer that every foe sees after dark. */
-export const LANTERN_GLOW = 1.5;
-
-/** Does this unit's lantern give it away? */
-export function lanternLit(u: Unit) {
-  return u.faction === 'crown' && u.team !== NEUTRAL && !u.dead && !u.hidden && u.domain === 'land' && u.game.phase === 'night';
-}
+/** The Town Sentry looses an arrow more often for every Villein inside. */
+export const sentryHaste = (b: Building) => (b.faction === 'crown' && b.def.seat ? 1 + b.inside : 1);
 
 // ---------------------------------------------------------------------------
 // Wardstones
@@ -44,7 +82,7 @@ export function wardstoned(e: Entity, amount: number, from: Entity | null) {
   if (!from || e.team === NEUTRAL) return amount;
   if (from.kind === 'unit' && (from as Unit).def.range <= 1) return amount;
   const g = e.game;
-  if (!g.players.some((p) => p.faction === 'crown')) return amount;
+  if (!g.players.some((p) => p.faction === 'well')) return amount;
   for (const s of g.spatial.query(e.pos.x, e.pos.z, WARD.r * TILE + 4)) {
     if (s.kind !== 'building' || s.dead) continue;
     const b = s as Building;
@@ -114,11 +152,12 @@ export function colossusAllowed(g: Game, team: Team) {
 
 /** The foundation stone is laid: every side hears the bells and sees where. */
 export function colossusLaid(b: Building) {
+  count(b.game, b.team, USE.colossus);
   announce(b.game, {
     x: b.cx,
     z: b.cz,
-    text: 'Bells in the Vale: the Lionguard are raising a Colossus',
-    textFor: (t) => (b.game.allied(t, b.team) ? 'The foundation stone is laid: raise the Colossus with every Serf you can spare' : 'Bells in the Vale: the Lionguard are raising a Colossus'),
+    text: 'The ground hums: the Supreme Council is raising a Galvanic Colossus',
+    textFor: (t) => (b.game.allied(t, b.team) ? 'The Colossus is laid out: put every Ingeneer you can spare on it' : 'The ground hums: the Supreme Council is raising a Galvanic Colossus'),
     kind: 'warn',
     reveal: 20,
     r: 6,
@@ -133,6 +172,7 @@ export function assistColossus(b: Building, dt: number) {
   if (c.n >= COLOSSUS.crew - 1) return false;
   c.n++;
   b.construct(dt);
+  if (b.faction === 'well') count(g, b.team, USE.assist, dt);
   return true;
 }
 
@@ -142,7 +182,7 @@ export function colossusRise(b: Building) {
   const team = b.team as Team;
   for (const u of g.players[team].units) if (!u.dead && u.order.type === 'build' && u.order.key === 'colossus') u.command({ type: 'idle' });
   b.wither();
-  g.spawnUnit('colossus', team, 'crown', b.cx, b.cz);
+  g.spawnUnit('colossus', team, b.faction, b.cx, b.cz);
 }
 
 /** Longbowmen it carries (its gallery), the reach they gain up there, and their shooting rhythm. */
@@ -253,6 +293,7 @@ export function hymnTick(f: Unit) {
   f.hymnOn = null;
   // the foe comes over as it is: its people, its wounds; it isn't a death (no corpse, no kill)
   const u = g.spawnUnit(t.key, f.team as Team, t.faction, t.pos.x, t.pos.z, t.heading);
+  count(g, f.team, USE.hymn);
   u.hp = Math.min(u.maxHp, t.hp);
   u.mana = t.mana;
   if (g.isVisible(t)) g.fx.healSwirl(t.aimPoint(flare));
