@@ -21,7 +21,7 @@ import type { Herald } from '../ui/Herald';
 import type { Sound, SoundName } from '../audio/Sound';
 import type { CameraRig } from './CameraRig';
 import { Player } from './Player';
-import { isSeat, BUILDINGS, buildingDef, unitDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type Make, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, tableOf, type Side, RUINS } from './defs';
+import { isSeat, BUILDINGS, buildingDef, unitDef, RESEARCH_NAMES, unitName, type BuildingKey, type Faction, type Make, type ResearchKey, type Team, type UnitKey, NEUTRAL, MAX_SIDES, tableOf, type Side, RUINS, PURSES, START, type Purse } from './defs';
 import type { Entity } from '../entities/Entity';
 import { Unit, type Order } from '../entities/Unit';
 import { Building } from '../entities/Building';
@@ -81,6 +81,8 @@ export interface GameOptions {
    * side 1 (and side 0 too when spectating), as it always was.
    */
   ai?: (GameOptions['difficulty'] | null)[];
+  /** The opening purse (`PURSES`): Default when absent. */
+  purse?: Purse;
   /** Game seconds per real second to start at, `TEMPO` when absent (the scenario watch route fast-forwards; a view choice, the sim steps the same). */
   speed?: number;
   /** Scripted players (src/core/StyleBot.ts), a kind per side or null, for the AI's scenario sims: they play through commands. */
@@ -268,6 +270,11 @@ export class Game {
     this.elms = new Elms(this);
     this.items = new Items(this);
     this.players = sides.map((f, i) => new Player(i as Team, f, this));
+    const purse = PURSES[opts.purse ?? 'default']?.x ?? 1;
+    for (const p of this.players) {
+      p.gold = START.gold * purse;
+      p.oil = START.oil * purse;
+    }
     this.rime = new Rime(this);
     this.gnash = new Gnash(this);
     this.swarm = new Swarm(this);

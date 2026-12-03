@@ -1,4 +1,5 @@
 import { pressed } from './keybinds';
+import { layersOpen } from './layer';
 import { uiScale } from './dialogs';
 import { isSeat } from '../core/defs';
 /**
@@ -83,7 +84,8 @@ export class WarTable {
       { passive: false },
     );
     window.addEventListener('keydown', (e) => {
-      // Tab is the HUD's (unit types in a mixed selection)
+      // Tab is the HUD's (unit types in a mixed selection); a dialog's field (the chat box) keeps its keys
+      if (layersOpen()) return;
       if (pressed(e, 'warTable') && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         if (this.game.state === 'playing' || this.open) this.toggle();

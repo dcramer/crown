@@ -6,7 +6,7 @@
  * when they're ready; whoever finds no seat watches, up to MAX_OBSERVERS. Everyone who opens the same link is in
  * the same room, as in slag; the first to arrive hosts. docs/LOBBY.md has the design.
  */
-import { ALL_FACTIONS, FACTIONS } from '../core/defs';
+import { ALL_FACTIONS, FACTIONS, PURSES, PURSE_KEYS } from '../core/defs';
 import { SPEEDS } from '../core/tempo';
 import { DELAYS, MAX_OBSERVERS, TEAM_BASE, type LobbyState, type NetSession, type RoomSettings, type Slot } from '../net/session';
 import { ROOM_ALPHABET } from '../net/signal-protocol';
@@ -133,6 +133,7 @@ export class Lobby {
         : k === 'map' ? { map: cycle(mapsFor(modeById(set.mode)).map((m) => m.id), set.map) }
         : k === 'n' ? { n: set.n + d }
         : k === 'speed' ? { speed: (set.speed + d + SPEEDS.length) % SPEEDS.length }
+        : k === 'purse' ? { purse: cycle(PURSE_KEYS, set.purse) }
         : k === 'together' ? { together: !set.together }
         : k === 'lock' ? { lock: !set.lock }
         : k === 'delay' ? { delay: cycle(DELAYS, set.delay) }
@@ -193,6 +194,7 @@ export class Lobby {
     setCycler(col, 'map', map.name, host && mapsFor(md).length > 1);
     const teams = (md.per ?? 2) > 1 && md.id !== 'ffa';
     setOpt(col, 'speed', SPEEDS[set.speed]?.name ?? 'Normal', host);
+    setOpt(col, 'purse', PURSES[set.purse]?.name ?? 'Default', host);
     setOpt(col, 'together', set.together ? 'Yes' : 'Apart', host, teams && !map.sides);
     setOpt(col, 'lock', set.lock ? 'Yes' : 'No', host, teams);
     setOpt(col, 'delay', set.delay ? `${set.delay / 60} min` : 'None', host);

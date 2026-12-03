@@ -1,4 +1,4 @@
-import { BUILDINGS, RESEARCH, ageSteps, unitDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
+import { BUILDINGS, RESEARCH, START, ageSteps, unitDef, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitDef, type UnitKey } from './defs';
 import type { Game } from './Game';
 import { foundryFood } from './Foundry';
 import type { Building } from '../entities/Building';
@@ -25,9 +25,9 @@ export interface UnitStats {
 }
 
 export class Player {
-  gold = 2000;
+  gold = START.gold;
   /** Aether (the `oil` slot): from ley wells. */
-  oil = 100;
+  oil = START.oil;
   /** Income over the last second, for the HUD. */
   income = { gold: 0, oil: 0 };
   researched = new Set<ResearchKey>();

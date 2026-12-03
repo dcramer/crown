@@ -22,7 +22,7 @@
 import { Game, type GameOptions, type Lockstep } from '../core/Game';
 import { SPEEDS, TEMPO } from '../core/tempo';
 import { validCommand, type Command, type Stamped } from '../core/Commands';
-import { ALL_FACTIONS, type Faction, type Team } from '../core/defs';
+import { ALL_FACTIONS, PURSE_KEYS, type Faction, type Purse, type Team } from '../core/defs';
 import { MAX_OBSERVERS, MAX_PLAYERS } from './signal-protocol';
 import { mapById, type MapId } from '../world/maps';
 import { MAX_TEAMS, MODES, TEAM_BASE, allianceOf, fits, mapsFor, modeById, seatRange, sideOrder, teamOf, type ModeId } from '../world/modes';
@@ -75,11 +75,13 @@ export interface RoomSettings {
   delay: number;
   /** The game speed (`SPEEDS` index). */
   speed: number;
+  /** The opening purse (GameOptions.purse). */
+  purse: Purse;
 }
 /** The watch delays a room offers: none, as SC2 and AoE offer, up to five minutes. */
 export const DELAYS = [0, 60, 120, 300];
 /** A fresh room: a one-against-one on the Vale, as the home screen's default. */
-const FRESH: RoomSettings = { mode: '1v1', map: 'vale', n: 2, together: true, lock: false, delay: 0, speed: 1 };
+const FRESH: RoomSettings = { mode: '1v1', map: 'vale', n: 2, together: true, lock: false, delay: 0, speed: 1, purse: 'default' };
 
 /** People watching a room rather than playing (MAX_OBSERVERS): they get the seed and the command stream, and see everything. */
 export interface Observer {
@@ -127,6 +129,8 @@ export interface MatchStart {
   speed?: number;
   /** The watch delay in real seconds. */
   delay?: number;
+  /** The opening purse, Default when absent. */
+  purse?: Purse;
 }
 
 /** Guest → host and host → guest messages. Parsed where they arrive; anything else is dropped. */
@@ -138,14 +142,35 @@ type Msg =
   | { t: 'ready'; on: boolean }
   | { t: 'lobby'; slots: Slot[]; observers?: Observer[]; layout?: number; settings?: RoomSettings }
   | { t: 'refuse'; why: string }
-  | { t: 'start'; seed: number; seats: Seat[]; observers?: Observer[]; layout?: number; map?: MapId; speed?: number; delay?: number }
+  | { t: 'start'; seed: number; seats: Seat[]; observers?: Observer[]; layout?: number; map?: MapId; speed?: number; delay?: number; purse?: Purse }
   | { t: 'c'; c: Command[] }
   | { t: 'b'; f: number; c: Stamped[] }
   | { t: 'h'; f: number; h: number }
   | { t: 'a'; f: number }
   | { t: 'wait'; who: string[]; left: number }
   | { t: 'desync'; f: number; who: string }
-  | { t: 'ping' };
+  | { t: 'ping' }
+  /** Chat: a player's line to the host (`say`), and the host's relay to each who hears it (`chat`). */
+  | { t: 'say'; text: string; team: boolean }
+  | { t: 'chat'; side: number; text: string; team: boolean; f?: number };
+
+/**
+ * A chat line. It crosses the wire beside the commands, never among them: no frame stamp, no replay log,
+ * nothing the sim or the state hash can see. Text only, at most CHAT_MAX characters.
+ */
+export interface ChatLine {
+  side: Team;
+  name: string;
+  text: string;
+  /** To the speaker's allies only. */
+  team: boolean;
+}
+export const CHAT_MAX = 120;
+/** A line as anyone may send it: a string, no control characters, trimmed, at most CHAT_MAX. */
+export const cleanChat = (s: unknown) => (typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, CHAT_MAX) : '');
+/** A speaker gets this many lines in CHAT_WINDOW ms; a flood off the wire is dropped. */
+const CHAT_BURST = 5;
+const CHAT_WINDOW = 5000;
 
 /** Silence that pauses the match. */
 const SILENT_MS = 2500;
@@ -208,6 +233,13 @@ export class NetSession implements Lockstep {
   onStart: (s: MatchStart) => void = () => {};
   /** Something about the match changed that the screen shows (waiting, desync). */
   onView: (v: NetView) => void = () => {};
+  /** A chat line this machine hears (src/ui/chat.ts), its own included. */
+  onChat: (l: ChatLine) => void = () => {};
+  private said = new Map<string, number[]>();
+  /** Host: all-chat lines the watchers may not hear yet (the watch delay), by the frame they were said at. */
+  private lateChat: { f: number; side: number; text: string }[] = [];
+  /** A watcher: lines heard before its view has reached the frame they were said at. */
+  private heldChat: (ChatLine & { f: number })[] = [];
 
   constructor(
     readonly t: Transport,
@@ -256,6 +288,7 @@ export class NetSession implements Lockstep {
     this.worker = null;
     this.onLobby = () => {};
     this.onStart = () => {};
+    this.onChat = () => {};
     this.onView = () => {};
     this.t.close();
   }
@@ -432,6 +465,7 @@ export class NetSession implements Lockstep {
     if (typeof c.lock === 'boolean') s.lock = c.lock;
     if (DELAYS.includes(c.delay!)) s.delay = c.delay!;
     if (Number.isSafeInteger(c.speed) && c.speed! >= 0 && c.speed! < SPEEDS.length) s.speed = c.speed!;
+    if (PURSE_KEYS.includes(c.purse!)) s.purse = c.purse!;
     this.settings = s;
     for (let i = was.n; i < s.n; i++) if (this.slots[i]?.kind === 'closed') this.vacate(i);
     for (let i = s.n; i < this.slots.length; i++) {
@@ -481,8 +515,8 @@ export class NetSession implements Lockstep {
   start(layout?: number) {
     if (!this.isHost() || this.readiness() !== true || this.game) return;
     const seed = (Math.random() * 4294967296) >>> 0;
-    const { map, speed, delay } = this.settings;
-    const s: MatchStart = { seed, seats: this.filled(), observers: this.observers, layout: Number.isSafeInteger(layout) ? layout : this.layout, map, speed, delay };
+    const { map, speed, delay, purse } = this.settings;
+    const s: MatchStart = { seed, seats: this.filled(), observers: this.observers, layout: Number.isSafeInteger(layout) ? layout : this.layout, map, speed, delay, purse };
     this.post({ t: 'start', ...s });
     this.begin(s);
   }
@@ -607,7 +641,7 @@ export class NetSession implements Lockstep {
         return;
       case 'start':
         if (!host && !this.game && Number.isSafeInteger(m.seed) && Array.isArray(m.seats) && (m.seats.some((s) => s.peer === this.t.self) || m.observers?.some((o) => o.peer === this.t.self)))
-          this.begin({ seed: m.seed, seats: m.seats, observers: Array.isArray(m.observers) ? m.observers : [], ...(Number.isSafeInteger(m.layout) ? { layout: m.layout } : {}), ...(mapById(m.map) ? { map: m.map } : {}), speed: Number(m.speed) | 0, delay: Number(m.delay) | 0 });
+          this.begin({ seed: m.seed, seats: m.seats, observers: Array.isArray(m.observers) ? m.observers : [], ...(Number.isSafeInteger(m.layout) ? { layout: m.layout } : {}), ...(mapById(m.map) ? { map: m.map } : {}), speed: Number(m.speed) | 0, delay: Number(m.delay) | 0, ...(PURSE_KEYS.includes(m.purse!) ? { purse: m.purse } : {}) });
         return;
       case 'c': {
         // the host stamps a guest's commands for that guest's own side, whatever they say
@@ -644,6 +678,19 @@ export class NetSession implements Lockstep {
         }
         return;
       }
+      case 'say':
+        if (host && this.game) this.relayChat(from, cleanChat(m.text), m.team === true);
+        return;
+      case 'chat': {
+        const seat = Number.isSafeInteger(m.side) ? this.seats[m.side] : undefined;
+        const text = cleanChat(m.text);
+        if (host || !seat || seat.ai || !text) return;
+        const line = { side: m.side as Team, name: seat.name, text, team: m.team === true };
+        // a watcher still catching up shows it once its view reaches the frame it was said at
+        if (this.observer && Number.isSafeInteger(m.f) && m.f! > (this.game?.frameNo ?? 0)) this.heldChat.push({ ...line, f: m.f! });
+        else this.onChat(line);
+        return;
+      }
       case 'wait':
         if (!host && Array.isArray(m.who)) {
           this.hostWait = m.who.length ? { who: m.who.map(String), left: Number(m.left) } : null;
@@ -657,6 +704,45 @@ export class NetSession implements Lockstep {
           this.onView(this.view);
         }
         return;
+    }
+  }
+
+  /**
+   * Say a line to everyone in the match, or (`team`) to this side's allies. The host relays it to whoever hears
+   * it (a guest's goes through the host, star-wise). Watchers listen; they don't speak to the players.
+   */
+  chat(text: string, team: boolean) {
+    const t = cleanChat(text);
+    if (!t || !this.game || this.observer) return;
+    if (this.isHost()) this.relayChat(this.t.self, t, team);
+    else this.post({ t: 'say', text: t, team });
+  }
+
+  /** Host: a line from `from` to each machine that hears it (allies only for team chat; watchers hear the rest). */
+  private relayChat(from: string, text: string, team: boolean) {
+    const side = this.seats.findIndex((s) => s.peer === from);
+    if (side < 0 || this.dropped.has(from)) return;
+    const now = performance.now();
+    const recent = (this.said.get(from) ?? []).filter((t) => now - t < CHAT_WINDOW);
+    if (recent.length >= CHAT_BURST) return;
+    this.said.set(from, [...recent, now]);
+    const ally = this.seats[side].alliance;
+    for (const s of this.seats) {
+      if (s.ai || (team && s.alliance !== ally)) continue;
+      if (s.peer === this.t.self) this.onChat({ side: side as Team, name: this.seats[side].name, text, team });
+      else this.post({ t: 'chat', side, text, team }, s.peer);
+    }
+    // the watchers hear the rest the watch delay late, as they see the battle: a plan said aloud mustn't reach them first
+    if (!team) this.lateChat.push({ f: this.game?.frameNo ?? 0, side, text });
+    this.sendLateChat();
+  }
+
+  /** Host: the held lines the watchers' view has now reached, stamped with their frame. */
+  private sendLateChat() {
+    const upto = (this.game?.frameNo ?? 0) - this.delayFrames;
+    while (this.lateChat.length && this.lateChat[0].f <= upto) {
+      const { f, side, text } = this.lateChat.shift()!;
+      for (const o of this.observers) this.post({ t: 'chat', side, text, team: false, f }, o.peer);
     }
   }
 
@@ -760,6 +846,7 @@ export class NetSession implements Lockstep {
         this.hashes.delete(g.frameNo - HASH_EVERY * 120 - this.delayFrames);
       }
     }
+    if (this.lateChat.length) this.sendLateChat();
     if (n || now - this.lastSent > 250) {
       this.lastSent = now;
       const b: Msg = { t: 'b', f: g.frameNo, c: out };
@@ -780,6 +867,10 @@ export class NetSession implements Lockstep {
   }
 
   private guestUpdate(g: Game, dt: number) {
+    while (this.heldChat.length && this.heldChat[0].f <= g.frameNo) {
+      const { f: _, ...line } = this.heldChat.shift()!;
+      this.onChat(line);
+    }
     if (this.outbox.length) {
       this.post({ t: 'c', c: this.outbox.splice(0, 64) });
     }

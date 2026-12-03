@@ -707,6 +707,33 @@ const JOURNEYS = {
     j.expect(map0 !== map1, 'the map cycler changes the map');
     j.expect(who0 !== who1, "seat 2's who cycler changes who sits there");
   },
+  async purse(j) {
+    // Title → the Purse cycler walks Low, Default, High and keeps the choice → Start: every side opens with that purse
+    const { page } = j;
+    await JOURNEYS.title(j);
+    const val = () => page.textContent('.fe-opt[data-o=purse] .fe-cycle .val').then((t) => t?.trim());
+    const seen = [await val()];
+    for (let i = 0; i < 3; i++) {
+      await page.click('.fe-opt[data-o=purse] .fe-cycle .next');
+      seen.push(await val());
+    }
+    await j.step('the Purse cycler walked', { seen });
+    j.expect(seen.join(',') === 'Default,High,Low,Default', `Default, High, Low and round again (${seen})`);
+    await page.click('.fe-opt[data-o=purse] .fe-cycle .prev');
+    const low = await val();
+    await page.click('.fe-opt[data-o=purse] .fe-cycle .prev');
+    const high = await val();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('crown.match') ?? '{}').purse);
+    await j.step('back two: Low, then High', { low, high, saved });
+    j.expect(low === 'Low' && high === 'High' && saved === 'high', `‹ steps back through Low to High, and the setup keeps it (${low}, ${high}, ${saved})`);
+    await page.click('.go.start');
+    await page.waitForFunction(() => window.game && window.game.time > 0.2 && window.game.state === 'playing', null, { timeout: 90_000 });
+    const s = await page.evaluate(() => ({ purse: window.game.opts.purse, sides: window.game.players.map((p) => ({ gold: Math.round(p.gold), oil: Math.round(p.oil) })), cell: document.querySelector('.res-gold')?.textContent?.trim() }));
+    await j.step('battle on a High purse', s);
+    // (a fraction of a second in, a worker may already have spent or brought in a little)
+    j.expect(s.purse === 'high' && s.sides.every((p) => p.gold > 5000 && p.oil >= 290), `every side opens with about 6,000 gold and 300 aether (${JSON.stringify(s)})`);
+    j.expect(/^6,?\d{3}/.test(s.cell ?? ''), `the gold cell shows it (${s.cell})`);
+  },
   async 'pick-mode'(j) {
     // Title → walk the Mode cycler through every mode: each offers only its maps, shows its seats in team boxes,
     // and a preset's seat count is fixed; then Custom teams moves a seat to another team's box.
@@ -1836,6 +1863,163 @@ const JOURNEYS = {
     await frames(page, 8);
     const sel = await page.evaluate(() => window.game.selection.map((e) => e.id));
     j.expect(sel.length === 1 && sel[0] === ids[0], 'a click on the building selects it alone');
+  },
+  async 'stand-ground'(j) {
+    // Stand Ground reaches every fighter selected, as Stop does, not only the kind the card follows
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    // scaffolding: three soldiers and three archers in the open beside the seat
+    const at = await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      const seat = p.buildings.find((b) => b.def.seat);
+      const x = seat.cx + 12,
+        z = seat.cz + 10;
+      ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged'].forEach((k, i) => g.spawnUnit(k, p.team, p.faction, x + (i % 3) * 1.6, z + Math.floor(i / 3) * 1.6));
+      g.rig.jumpTo(x + 1.6, z + 0.8);
+      return { x, z };
+    });
+    await frames(page, 20);
+    const r = await page.evaluate(({ x, z }) => {
+      const a = window.input.toScreen({ x: x - 1.5, y: 0, z: z - 2.5 }),
+        b = window.input.toScreen({ x: x + 4.7, y: 0, z: z + 3.2 }),
+        c = window.input.toScreen({ x: x + 1.6, y: 0, z: z + 9 });
+      return { x0: a.x, y0: a.y, x1: b.x, y1: b.y, cx: c.x, cy: c.y };
+    }, at);
+    await page.mouse.move(r.x0, r.y0);
+    await page.mouse.down();
+    await page.mouse.move((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, { steps: 4 });
+    await page.mouse.move(r.x1, r.y1, { steps: 4 });
+    await page.mouse.up();
+    await frames(page, 12);
+    const read = () =>
+      page.evaluate(() => {
+        const g = window.game;
+        return { orders: g.selection.map((u) => `${u.key}:${u.order?.type}`), active: document.querySelector('.info .chip.active') && g.entities.find((e) => e.id === Number(document.querySelector('.info .chip.active').dataset.id))?.key, card: [...document.querySelectorAll('.card .cmd[data-cmd]')].map((b) => b.dataset.cmd) };
+      });
+    let s = await read();
+    await j.step('a mixed selection, box-selected', s);
+    j.expect(s.orders.length === 6 && s.card.includes('Stand Ground'), `six selected, Stand Ground on the card (${JSON.stringify(s)})`);
+    // Patrol for everyone: P, then a click on the ground south of them
+    await page.keyboard.press('p');
+    await frames(page, 4);
+    await page.mouse.click(r.cx, r.cy);
+    await frames(page, 10);
+    s = await read();
+    await j.step('P and a click: all patrol', s);
+    j.expect(s.orders.every((o) => o.endsWith(':patrol')), `every unit patrols (${s.orders})`);
+    await page.keyboard.press('t');
+    await frames(page, 10);
+    s = await read();
+    await j.step('T: Stand Ground', s);
+    j.expect(s.orders.every((o) => o.endsWith(':standGround')), `every fighter stands its ground, archers too, with ${s.active} on the card (${s.orders})`);
+  },
+  async 'pause-key'(j) {
+    // Pause/Break stops a single-player battle under a banner; the menu over it and closed again keeps it paused; the key again plays on
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    await page.mouse.move(800, 400);
+    const read = () => page.evaluate(() => ({ state: window.game.state, time: window.game.time, banner: !!document.querySelector('.pause-banner:not(.hidden)'), text: document.querySelector('.pause-banner')?.textContent ?? '' }));
+    await page.keyboard.press('Pause');
+    await frames(page, 6);
+    const a = await read();
+    await page.waitForTimeout(1500);
+    const b = await read();
+    await j.step('Pause pressed', { a, b });
+    j.expect(a.state === 'paused' && a.banner && /Paused/.test(a.text), `the battle pauses under a Paused banner (${JSON.stringify(a)})`);
+    j.expect(b.time === a.time, `game time stands still (${a.time} then ${b.time})`);
+    await page.keyboard.press('F10');
+    await frames(page, 6);
+    await page.keyboard.press('Escape');
+    await frames(page, 6);
+    const c = await read();
+    await j.step('the menu opened and closed over it', c);
+    j.expect(c.state === 'paused' && c.banner && c.time === a.time, `closing the menu leaves the player's pause (${JSON.stringify(c)})`);
+    await page.keyboard.press('Pause');
+    await page.waitForTimeout(1500);
+    const d = await read();
+    await j.step('Pause again', d);
+    j.expect(d.state === 'playing' && !d.banner && d.time > a.time, `the battle plays on, the banner gone (${JSON.stringify(d)})`);
+    // the in-game list of keys names it
+    await page.keyboard.press('F1');
+    await frames(page, 6);
+    const listed = await page.evaluate(() => /Pause the game/.test(document.querySelector('.modal:not(.hidden)')?.textContent ?? ''));
+    await j.step('the field manual', { listed });
+    j.expect(listed, 'the field manual lists the pause key');
+    await page.keyboard.press('Escape');
+    // chat is online only: Enter in a single-player battle says so and opens no box
+    await frames(page, 4);
+    await page.keyboard.press('Enter');
+    await frames(page, 6);
+    const chat = await page.evaluate(() => ({ box: !!document.querySelector('.chat-bar:not(.hidden)'), note: [...document.querySelectorAll('.messages .msg')].some((m) => /Chat is for online games/.test(m.textContent ?? '')) }));
+    await j.step('Enter in a single-player battle', chat);
+    j.expect(!chat.box && chat.note, `no chat box, a note that chat is for online games (${JSON.stringify(chat)})`);
+  },
+  async 'esc-cancel'(j) {
+    // Esc runs the card's [Esc] button: Cancel last order twice, then (nothing left to cancel) it deselects;
+    // a construction site's Esc cancels it
+    const { page } = j;
+    await JOURNEYS['start-battle'](j);
+    await page.mouse.move(800, 400);
+    // scaffolding: a deep purse and two orders at the seat
+    await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      p.gold = p.oil = 5000;
+      const seat = p.buildings.find((b) => b.def.seat);
+      for (let i = 0; i < 2; i++) g.issue({ k: 'queue', b: seat.id, kind: 'unit', key: seat.def.trains[0] });
+    });
+    await frames(page, 6);
+    await page.keyboard.press('h');
+    await frames(page, 10);
+    const read = () =>
+      page.evaluate(() => {
+        const g = window.game;
+        const seat = g.players[g.localTeam].buildings.find((b) => b.def.seat);
+        return { queue: seat.queue.length, selected: g.selection.map((e) => e.key), menu: !document.querySelector('.game-menu')?.closest('.modal')?.classList.contains('hidden'), esc: [...document.querySelectorAll('.card .cmd')].filter((b) => /Esc/.test(b.textContent ?? '')).map((b) => b.dataset.cmd) };
+      });
+    let s = await read();
+    await j.step('the seat selected with two orders (scaffolding)', s);
+    j.expect(s.queue === 2 && s.esc.includes('Cancel last order'), `two orders, Cancel last order on [Esc] (${JSON.stringify(s)})`);
+    await page.keyboard.press('Escape');
+    await frames(page, 8);
+    s = await read();
+    await j.step('Esc', s);
+    j.expect(s.queue === 1 && s.selected.length === 1, `Esc cancels the last order and keeps the selection (${JSON.stringify(s)})`);
+    await page.keyboard.press('Escape');
+    await frames(page, 8);
+    s = await read();
+    await j.step('Esc again', s);
+    j.expect(s.queue === 0 && s.selected.length === 1, `a second Esc cancels the other (${JSON.stringify(s)})`);
+    await page.keyboard.press('Escape');
+    await frames(page, 8);
+    s = await read();
+    await j.step('Esc with nothing to cancel', s);
+    j.expect(s.selected.length === 0 && !s.menu, `then Esc deselects, menu still closed (${JSON.stringify(s)})`);
+    // scaffolding: a fresh construction site beside the seat, selected
+    const site = await page.evaluate(() => {
+      const g = window.game;
+      const p = g.players[g.localTeam];
+      const seat = p.buildings.find((b) => b.def.seat);
+      const b = g.spawnBuilding('farm', p.team, p.faction, seat.tx - 6, seat.tz + 8, false);
+      window.input.setSelection([b]);
+      return b.id;
+    });
+    await frames(page, 10);
+    const siteState = () => page.evaluate((id) => { const b = window.game.entityById(id); return { standing: !!b && !b.dead, built: b?.built, esc: [...document.querySelectorAll('.card .cmd')].filter((x) => /Esc/.test(x.textContent ?? '')).map((x) => x.dataset.cmd) }; }, site);
+    let t = await siteState();
+    await j.step('a construction site selected (scaffolding)', t);
+    j.expect(t.standing && !t.built && t.esc.includes('Cancel construction'), `the site stands, Cancel construction on [Esc] (${JSON.stringify(t)})`);
+    await page.keyboard.press('Escape');
+    await frames(page, 10);
+    t = await siteState();
+    await j.step('Esc on the site', t);
+    j.expect(!t.standing, `Esc cancels the construction (${JSON.stringify(t)})`);
+    await page.keyboard.press('Escape');
+    await frames(page, 8);
+    const menu = await page.evaluate(() => !document.querySelector('.game-menu')?.closest('.modal')?.classList.contains('hidden'));
+    await j.step('Esc with nothing selected', { menu });
+    j.expect(menu, 'Esc with nothing selected opens the menu');
   },
   async 'field-bars'(j) {
     // the field's bars: a crowd's selection marked by thin bars, not a box each; the setting's four choices;

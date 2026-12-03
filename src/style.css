@@ -4891,3 +4891,99 @@ canvas.cur-no {
 .q-it .bar i {
   background: var(--gold);
 }
+
+/* ==== pause ==== */
+/* the pause key's banner (src/ui/pause.ts): over the middle of the field, under any dialog */
+.pause-banner {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  transform: translateX(-50%);
+  padding: 10px 34px 8px;
+  background: rgba(10, 7, 4, 0.82);
+  box-shadow: 0 0 0 1px var(--gold-lo), 0 0 0 3px rgba(0, 0, 0, 0.6);
+  color: var(--gold-hi);
+  font-family: 'Cinzel', serif;
+  font-size: 30px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  pointer-events: none;
+}
+.pause-banner small {
+  display: block;
+  margin-top: 2px;
+  color: var(--dim);
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+.pause-banner.hidden {
+  display: none;
+}
+
+/* ==== chat ==== */
+/* the online chat box (src/ui/chat.ts): one line over the console's middle, zoomed with the chrome */
+.chat-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--wing-h) + 8px);
+  transform: translateX(-50%);
+  zoom: var(--ui-scale, 1);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(640px, 90vw);
+  box-sizing: border-box;
+  padding: 5px 10px;
+  background: rgba(10, 7, 4, 0.88);
+  box-shadow: 0 0 0 1px var(--gold-lo), 0 0 0 3px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font-family: 'Alegreya Sans', sans-serif;
+  font-size: 15px;
+}
+.chat-bar.hidden {
+  display: none;
+}
+.chat-to {
+  color: var(--gold-hi);
+  white-space: nowrap;
+}
+.chat-bar.team .chat-to {
+  color: #8fd18a;
+}
+.chat-in {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 0;
+  outline: 1px solid var(--gold-lo);
+  background: var(--ink);
+  color: var(--text);
+  font: inherit;
+}
+.chat-in:focus {
+  outline-color: var(--gold);
+}
+.chat-keys {
+  color: var(--dim);
+  font-size: 12px;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .chat-keys {
+    display: none;
+  }
+}
+/* a line said, among the notices: the speaker in their side's colour */
+.msg.chat-line {
+  color: var(--text);
+  max-width: 46em;
+  overflow-wrap: anywhere;
+}
+.msg.chat-line b {
+  font-weight: 600;
+}
+.msg.chat-line.team {
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), inset 2px 0 0 #8fd18a;
+}

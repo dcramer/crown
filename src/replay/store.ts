@@ -1,7 +1,7 @@
 /** Replays kept in this browser (IndexedDB), the newest few. Export and import move one as a small gzipped file. */
 import type { Recording } from './log';
 import { validCommand } from '../core/Commands';
-import { ALL_FACTIONS, MAX_SIDES } from '../core/defs';
+import { ALL_FACTIONS, MAX_SIDES, PURSE_KEYS } from '../core/defs';
 import { mapById } from '../world/maps';
 
 export type Stored = Recording & { id: number };
@@ -103,6 +103,7 @@ function valid(r: Recording) {
   if (o.map !== undefined && !mapById(o.map)) return false;
   if (o.alliances !== undefined && !(Array.isArray(o.alliances) && o.alliances.length === sides.length && o.alliances.every((a) => Number.isSafeInteger(a) && a >= 0))) return false;
   if (o.ai !== undefined && !(Array.isArray(o.ai) && o.ai.length === sides.length && o.ai.every((d) => d === null || DIFFS.includes(d)))) return false;
+  if (o.purse !== undefined && !PURSE_KEYS.includes(o.purse)) return false;
   if (o.localTeam !== undefined && !(Number.isSafeInteger(o.localTeam) && o.localTeam >= 0 && o.localTeam < sides.length)) return false;
   let f = 0;
   for (const s of r.log) {

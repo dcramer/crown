@@ -20,6 +20,7 @@ export const ACTIONS = {
   slower: ['Game speed down', 'Minus'],
   ping: ['Ping the map (then click; or Alt + click)', 'F3'],
   prodTab: ['Fold or open the production tab', 'F4'],
+  pause: ['Pause the game (single player)', 'Pause'],
 } as const;
 export type Action = keyof typeof ACTIONS;
 

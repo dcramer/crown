@@ -42,6 +42,7 @@ export const controls = (): { title: string; keys: [string, string][] }[] => [
       [k('prodTab'), 'Fold or open the production tab: what is being made, the research under way, the army by kind'],
       [k('warTable') === 'Backtick' ? 'Backtick ` (below Esc)' : k('warTable'), 'The war table'],
       [`${k('faster')} / ${k('slower')}`, 'Game speed'],
+      [k('pause'), 'Pause the game, and again to play on (not online)'],
       [`${k('manual')} / ${k('menu')}`, 'Field manual / game menu'],
     ],
   },

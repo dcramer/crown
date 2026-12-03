@@ -871,6 +871,13 @@ export const FACTION_SPELLS: Record<Faction, SpellKey[]> = {
   coin: ['appraise', 'paywounded', 'writ'],
 };
 
+/** What each side opens a match with: gold, and aether (the `oil` slot). */
+export const START = { gold: 2000, oil: 100 };
+/** The match setup's Purse (GameOptions.purse): the opening purse as a share of START. */
+export const PURSES = { low: { name: 'Low', x: 0.5 }, default: { name: 'Default', x: 1 }, high: { name: 'High', x: 3 } } as const;
+export type Purse = keyof typeof PURSES;
+export const PURSE_KEYS = Object.keys(PURSES) as Purse[];
+
 // ---------------------------------------------------------------------------
 // Names & flavour
 

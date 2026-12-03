@@ -7,7 +7,7 @@ import { TEAM_CSS } from '../pixel/palette';
 import { Ground, N, type GameMap } from '../world/GameMap';
 import type { MapInfo, Theme } from '../world/maps';
 
-export type CycleKey = 'mode' | 'map' | 'n' | 'speed' | 'together' | 'lock' | 'delay' | 'who' | 'f' | 'team';
+export type CycleKey = 'mode' | 'map' | 'n' | 'speed' | 'purse' | 'together' | 'lock' | 'delay' | 'who' | 'f' | 'team';
 
 /** The map preview's size in art pixels. */
 export const MAP = 160;
@@ -31,6 +31,7 @@ export function setCycler(host: HTMLElement, k: CycleKey, html: string, live: bo
 
 const OPTS: [CycleKey, string, string][] = [
   ['speed', 'Speed', 'Game speed'],
+  ['purse', 'Purse', 'The gold and aether each side opens with: half, the usual, or three times'],
   ['together', 'Teams together', 'Allies take neighbouring halls, or the teams alternate round the map'],
   ['lock', 'Lock teams', 'Only the host moves people between teams'],
   ['delay', 'Watch delay', 'How far behind the battle the watchers see it, so none can scout for a friend'],

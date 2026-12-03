@@ -17,7 +17,7 @@
  * Keys: up and down walk the controls, left and right change the one in hand, Enter starts.
  */
 import type { Game, GameOptions } from '../core/Game';
-import { ALL_FACTIONS, FACTIONS, type Faction, type Team } from '../core/defs';
+import { ALL_FACTIONS, FACTIONS, PURSES, PURSE_KEYS, type Faction, type Purse, type Team } from '../core/defs';
 import { ROOM_RE } from '../net/signal-protocol';
 import type { RoomSettings, SlotChange } from '../net/session';
 import { buildTag } from '../build';
@@ -55,6 +55,8 @@ interface Setup {
   seats: Seat[];
   /** The game speed (`SPEEDS` index). */
   speed: number;
+  /** The opening purse. */
+  purse: Purse;
   /** Allies take neighbouring halls (else the teams alternate), on a map with no fixed sides. */
   together: boolean;
 }
@@ -132,7 +134,7 @@ const modeOf = (m: MapInfo, n: number): ModeId =>
   (MODES.find((md) => md.per && md.per * 2 === n && fits(md, m)) ?? MODES.find((md) => !md.per && fits(md, m)) ?? MODES[0]).id;
 function loadSetup(): Setup {
   const seat = (i: number): Seat => ({ who: i ? 'normal' : 'you', f: i ? 'any' : 'crown', team: 0 });
-  const fresh: Setup = { mode: '1v1', map: MAPS[0].id, n: MAPS[0].min, seats: Array.from({ length: SEATS }, (_, i) => seat(i)), speed: 1, together: true };
+  const fresh: Setup = { mode: '1v1', map: MAPS[0].id, n: MAPS[0].min, seats: Array.from({ length: SEATS }, (_, i) => seat(i)), speed: 1, purse: 'default', together: true };
   try {
     const s = JSON.parse(localStorage.getItem('crown.match') ?? '') as Setup;
     if (!Array.isArray(s.seats) || s.seats.length !== SEATS) return fresh;
@@ -146,7 +148,8 @@ function loadSetup(): Setup {
     const map = fits(mode, mapOf(s.map)) ? mapOf(s.map) : mapsFor(mode)[0];
     const [lo, hi] = seatRange(mode, map);
     const speed = s.speed >= 0 && s.speed < SPEEDS.length ? s.speed | 0 : 1;
-    return { mode: mode.id, map: map.id, n: Math.max(lo, Math.min(hi, s.n | 0)), seats, speed, together: s.together !== false };
+    const purse = PURSE_KEYS.includes(s.purse) ? s.purse : 'default';
+    return { mode: mode.id, map: map.id, n: Math.max(lo, Math.min(hi, s.n | 0)), seats, speed, purse, together: s.together !== false };
   } catch {
     return fresh;
   }
@@ -280,6 +283,7 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
     // the speed always; teams together where the teams could sit either way
     const col = $('.fe-mapcol');
     setOpt(col, 'speed', SPEEDS[setup.speed].name, true);
+    setOpt(col, 'purse', PURSES[setup.purse].name, true);
     setOpt(col, 'together', setup.together ? 'Yes' : 'Apart', true, (md.per ?? 2) > 1 && md.id !== 'ffa' && !m.sides);
     setOpt(col, 'lock', '', false, false);
     setOpt(col, 'delay', '', false, false);
@@ -337,6 +341,7 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
       const [lo, hi] = seatRange(mode(), map());
       setup.n = lo + ((setup.n - lo + d + (hi - lo + 1)) % (hi - lo + 1));
     } else if (k === 'speed') setup.speed = (setup.speed + d + SPEEDS.length) % SPEEDS.length;
+    else if (k === 'purse') setup.purse = cycle(PURSE_KEYS, setup.purse, d);
     else if (k === 'together') setup.together = !setup.together;
     else if (k === 'who' && i > 0) seats[i].who = cycle(WHO, seats[i].who, d);
     else if (k === 'f' && seats[i].who !== 'open' && seats[i].who !== 'closed') seats[i].f = cycle(FACT, seats[i].f, d);
@@ -364,8 +369,8 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
       });
       const me = { faction: f(seats[0].f), alliance: alliance(0) };
       localStorage.setItem('crown.faction', me.faction);
-      const { mode, map, n, speed, together } = setup;
-      return hooks.room(newRoomCode(), { me, slots, layout, settings: { mode, map, n, speed, together } });
+      const { mode, map, n, speed, purse, together } = setup;
+      return hooks.room(newRoomCode(), { me, slots, layout, settings: { mode, map, n, speed, purse, together } });
     }
     const used = order();
     const sides = used.map((i) => f(seats[i].f));
@@ -382,6 +387,7 @@ export function mountTitle(app: HTMLElement, game: Game, hooks: TitleHooks): () 
       map: setup.map,
       localTeam: me as Team,
       speed: SPEEDS[setup.speed].x * TEMPO,
+      ...(setup.purse !== 'default' ? { purse: setup.purse } : {}),
     });
   };
   $<HTMLButtonElement>('.start').onclick = begin;

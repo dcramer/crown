@@ -29,6 +29,7 @@ import { keepReplay, Playback } from './replay/log';
 import { get as getReplay, type Stored } from './replay/store';
 import { mapById } from './world/maps';
 import { installTouch } from './ui/touch';
+import { mountChat } from './ui/chat';
 import { dressGames } from './render/GameView';
 
 const app = document.getElementById('app')!;
@@ -287,6 +288,7 @@ async function mountPlay(screen: Play, my: number, veil: Curtain): Promise<Unmou
   if (session?.observer && session.delayFrames) hud.message(`You watch ${session.settings.delay / 60} min behind the battle: it reaches you then`, 'info');
   const table = new WarTable(game, input);
   hud.warTable = table;
+  if (!replay) mountChat(game, hud, session ?? null);
   const gone = () => {
     game.dispose();
     if (world === game) world = null;
@@ -415,6 +417,7 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
       map: s.map,
       localTeam: session.team,
       speed: (SPEEDS[s.speed ?? 1] ?? SPEEDS[1]).x * TEMPO,
+      ...(s.purse && s.purse !== 'default' ? { purse: s.purse } : {}),
     };
     void show({ to: 'play', opts, session }, 'replace');
   };

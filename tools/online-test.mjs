@@ -8,7 +8,7 @@
  * pings the map, and only the host, its allies and observers may show it.
  *
  *   node tools/online-test.mjs [--minutes 5] [--players 2] [--ai normal,hard] [--teams 1,2,1,2] [--mode 4v4] [--map tithe]
- *                              [--observers 1] [--delay 60] [--drop] [--shots dir] [--engines chromium,firefox]
+ *                              [--observers 1] [--delay 60] [--purse low|high] [--drop] [--shots dir] [--size 1600x900] [--engines chromium,firefox]
  *                              [--url http://localhost:5206] [--net bc]
  *
  * `--ai` adds computer seats after the players (one per difficulty listed, `hard:coin` to set its people); `--teams` puts slot i on team n
@@ -17,6 +17,12 @@
  *
  * `--observers N` joins N watchers once the seats are set; `--delay S` sets the room's watch delay (seconds), and checks the watchers
  * run that far behind the players.
+ *
+ * `--purse` sets the room's opening purse; every machine must start the match with it.
+ *
+ * Every run also checks chat: the host's line, typed with the real keys, shows on every machine as text, its
+ * `/t ` line only on its allies' (never a foe's or a watcher's), and the pause key online only says no. With
+ * `--delay`, the watchers hear the lines only once their view reaches the frame they were said at.
  *
  * `--engines` gives the pages browser engines in turn (the first named hosts), so a Chrome player and a
  * Firefox player share a match over real WebRTC.
@@ -41,6 +47,10 @@ const teams = flag('--teams', '').split(',').filter(Boolean).map(Number);
 // people who join to watch after the seats are set (the host closes the open seats first)
 const observers = Number(flag('--observers', 0));
 const delay = Number(flag('--delay', 0));
+const purse = flag('--purse', '');
+// the players' window (`--size 1600x900`; small by default, so many fit on one test machine)
+const [vw, vh] = flag('--size', '640x400').split('x').map(Number);
+const viewport = { width: vw, height: vh };
 const seats = players + ais.length;
 const mode = flag('--mode', teams.length ? 'teams' : seats === 2 ? '1v1' : 'ffa');
 const mapId = flag('--map', '');
@@ -60,11 +70,11 @@ const browserFor = async (engine) =>
       ? await chromium.launch({ ...(existsSync(exe) ? { executablePath: exe } : {}), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] })
       : await { firefox, webkit }[engine].launch());
 // one context per player, so each has its own sessionStorage peer id; BroadcastChannel needs one context
-const shared = net ? await (await browserFor(engines[0])).newContext({ viewport: { width: 640, height: 400 } }) : null;
+const shared = net ? await (await browserFor(engines[0])).newContext({ viewport }) : null;
 const pages = [];
 for (let i = 0; i < players; i++) {
   const engine = engines[i % engines.length];
-  const ctx = shared ?? (await (await browserFor(engine)).newContext({ viewport: { width: 640, height: 400 } }));
+  const ctx = shared ?? (await (await browserFor(engine)).newContext({ viewport }));
   const p = await ctx.newPage();
   const name = `${i ? `guest${i}` : 'host'}${engines.length > 1 ? ` (${engine})` : ''}`;
   p.on('pageerror', (e) => log(name, 'pageerror', e.message));
@@ -76,9 +86,9 @@ for (let i = 0; i < players; i++) {
   await p.waitForFunction(() => document.querySelector('.fe.room .fe-seat.me'), null, { timeout: 30000 });
   // a fresh room is a 1 v 1: the host sets the mode and seats, and opens one for each player to come
   if (!i) {
-    await p.evaluate(({ mode, n, map, delay }) => window.net.setSettings({ mode, n, delay, ...(map ? { map } : {}) }), { mode, n: seats, map: mapId, delay });
+    await p.evaluate(({ mode, n, map, delay, purse }) => window.net.setSettings({ mode, n, delay, ...(map ? { map } : {}), ...(purse ? { purse } : {}) }), { mode, n: seats, map: mapId, delay, purse });
     const set = await p.evaluate(() => window.net.settings);
-    if (set.mode !== mode || set.n !== seats || (mapId && set.map !== mapId)) throw new Error(`the room would not take ${mode} with ${seats} seats${mapId ? ` on ${mapId}` : ''}: ${JSON.stringify(set)}`);
+    if (set.mode !== mode || set.n !== seats || (mapId && set.map !== mapId) || (purse && set.purse !== purse)) throw new Error(`the room would not take ${mode} with ${seats} seats${mapId ? ` on ${mapId}` : ''}: ${JSON.stringify(set)}`);
     await p.evaluate((n) => { for (let k = 1; k < n; k++) window.net.setSlot(k, { kind: 'open' }); }, players);
   }
   pages.push(p);
@@ -121,6 +131,11 @@ const t0 = Date.now();
 await host.locator('.fe.room .start').click();
 for (const p of pages) await p.waitForFunction(() => window.game?.lockstep, null, { timeout: 60000 });
 for (const p of pages) await p.evaluate(() => (window.game.rig.edgeScroll = false));
+if (purse) {
+  const got = await Promise.all(pages.map((p) => p.evaluate(() => window.game.opts.purse ?? 'default')));
+  if (got.some((x) => x !== purse)) throw new Error(`the room's purse is ${purse}, the machines started with ${got}`);
+  log(`purse: every machine started on ${purse}`);
+}
 // the host's load: what it sends (bytes and messages over every link), how long its update takes, and how much
 // waits unsent in its busiest data channel (a link that can't keep up shows here first)
 await host.evaluate(() => {
@@ -188,6 +203,75 @@ for (let k = 0; k < 90; k++) {
 const reached = pinged.filter((x) => x.f > pingF);
 if (reached.some((x) => x.shown !== x.want)) failed = `ping from side ${pinger} shown wrong: ${JSON.stringify(pinged)}`;
 else log(`ping from side ${pinger}: shown on ${reached.filter((x) => x.shown).length} of ${reached.length} machines that reached it, as it should be${reached.length < pinged.length ? ` (${pinged.length - reached.length} still behind)` : ''}`);
+// chat: the host types a line with the real keys (Enter, the text, Enter); every machine shows it as text, with
+// the host's name, and no machine's sim sees it (the hashes are compared below as ever). Then a `/t ` line, which
+// only the host's allies (and never its foes or the watchers) show, and a guest's line, relayed by the host.
+// And the pause key, which online only says no. With a watch delay, the watchers hear nothing yet: every line
+// they're given is checked at the end to have come once their view reached the frame it was said at.
+// every machine logs each line it shows, with the frame its view was at (a line fades in eight seconds)
+for (const p of pages)
+  await p.evaluate(() => {
+    const on = net.onChat;
+    window.__chat = [];
+    net.onChat = (l) => {
+      window.__chat.push({ text: l.text, team: l.team, f: game.frameNo });
+      on(l);
+    };
+  });
+const delayed = (h) => h.watcher && delay > 0;
+let saidAt = 0;
+if (!failed) {
+  const said = 'Hold the <b>ford</b> & wait';
+  saidAt = await host.evaluate(() => game.frameNo);
+  const lines = (p) => p.evaluate(() => [...document.querySelectorAll('.messages .chat-line')].map((l) => ({ text: l.textContent, bold: l.querySelectorAll('b').length, team: l.classList.contains('team') })));
+  await host.keyboard.press('Enter');
+  const opened = await host.evaluate(() => !document.querySelector('.chat-bar')?.classList.contains('hidden') && document.activeElement?.classList.contains('chat-in'));
+  await host.keyboard.type(said);
+  if (shots) {
+    const { mkdirSync } = await import('node:fs');
+    mkdirSync(shots, { recursive: true });
+    await host.screenshot({ path: `${shots}/chat-box.png` });
+  }
+  await host.keyboard.press('Enter');
+  await host.keyboard.press('Enter');
+  await host.keyboard.type('/t only for my allies');
+  await host.keyboard.press('Enter');
+  // a guest's line goes by the host, which relays it
+  const guest = pages[1];
+  await guest.keyboard.press('Enter');
+  await guest.keyboard.type('a guest speaks');
+  await guest.keyboard.press('Enter');
+  await new Promise((r) => setTimeout(r, 1500));
+  if (shots) await pages[1].screenshot({ path: `${shots}/chat-lines.png` });
+  // shown as text: the markup typed is in the words, and the only bold is the speaker's name
+  const asText = (await lines(guest)).some((l) => l.text.endsWith(said) && l.bold === 1);
+  // judged where each machine's view has passed the lines (a watcher catching up shows them when it gets there)
+  const lastF = (await host.evaluate(() => game.frameNo)) + 60;
+  let heard = [];
+  for (let k = 0; k < 60; k++) {
+    heard = await Promise.all(pages.map((p) => p.evaluate((t) => ({ team: game.localTeam, f: game.frameNo, watcher: !!game.opts.spectate, ally: game.allied(game.localTeam, t), lines: window.__chat }), pinger)));
+    if (heard.every((h) => delayed(h) || h.f > lastF)) break;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  const bad = heard.filter((h) => {
+    if (delayed(h)) return h.lines.length !== 0;
+    const all = h.lines.filter((l) => !l.team);
+    const team = h.lines.filter((l) => l.team);
+    const wantTeam = h.ally && !h.watcher ? 1 : 0;
+    return all.length !== 2 || !all.some((l) => l.text === said) || !all.some((l) => l.text === 'a guest speaks') || team.length !== wantTeam;
+  });
+  if (!opened) failed = 'Enter did not open the chat box on the host';
+  else if (!asText) failed = `a chat line was not shown as text: ${JSON.stringify(await lines(guest))}`;
+  else if (bad.length) failed = `chat shown wrong: ${JSON.stringify(heard)}`;
+  else log(`chat: the host's line and a guest's shown as text on all ${heard.length} machines; its allies' line on ${heard.filter((h) => h.lines.some((l) => l.team)).length}, never a foe's or a watcher's${heard.some(delayed) ? `; the delayed watchers none yet` : ''}`);
+  if (!failed) {
+    await host.keyboard.press('Pause');
+    await new Promise((r) => setTimeout(r, 300));
+    const p = await host.evaluate(() => ({ state: game.state, note: [...document.querySelectorAll('.messages .msg')].some((m) => /cannot be paused/.test(m.textContent)), banner: !!document.querySelector('.pause-banner:not(.hidden)') }));
+    if (p.state !== 'playing' || !p.note || p.banner) failed = `the pause key online: ${JSON.stringify(p)}`;
+    else log('pause key online: the match plays on, with a notice');
+  }
+}
 while (!failed) {
   await new Promise((r) => setTimeout(r, 5000));
   const live = dropped ? pages.slice(0, -1) : pages;
@@ -238,6 +322,15 @@ while (!failed) {
   }
 }
 
+// a delayed watcher heard the lines at last, and only once its view had reached the frame they were said at
+if (!failed && delay > 0 && observers) {
+  for (const p of (dropped ? pages.slice(0, -1) : pages).slice(players)) {
+    const w = await p.evaluate(() => ({ f: game.frameNo, chat: window.__chat }));
+    if (w.f <= saidAt) continue;
+    if (w.chat.length !== 2 || w.chat.some((l) => l.team || l.f < saidAt)) failed = `a watcher heard chat wrong (said at frame ${saidAt}): ${JSON.stringify(w)}`;
+  }
+  if (!failed) log(`chat said at frame ${saidAt} reached the watchers at frames ${(await Promise.all(pages.slice(players, dropped ? -1 : undefined).map((p) => p.evaluate(() => window.__chat.map((l) => l.f))))).flat().join(', ')}, the delay behind`);
+}
 // every hash the pages share, compared
 const live = dropped ? pages.slice(0, -1) : pages;
 const end = Math.min(...(await Promise.all(live.map(state))).map((x) => x.f));

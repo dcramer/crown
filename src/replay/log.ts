@@ -39,6 +39,7 @@ function simOpts(g: Game): GameOptions {
   if (o.map) out.map = o.map;
   if (o.alliances) out.alliances = [...o.alliances];
   if (o.ai) out.ai = [...o.ai];
+  if (o.purse && o.purse !== 'default') out.purse = o.purse;
   return out;
 }
 

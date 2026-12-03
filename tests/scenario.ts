@@ -35,6 +35,8 @@ export interface ScenarioOptions {
   ai?: GameOptions['ai'];
   /** Map features to switch off by id (`MapInfo.features`). */
   featuresOff?: string[];
+  /** The opening purse (GameOptions.purse). */
+  purse?: GameOptions['purse'];
   /** Keep the lair packs, guards and critters (default: they're cleared, so nothing wanders into a test). */
   neutrals?: boolean;
 }
@@ -58,6 +60,7 @@ export class Scenario {
       featuresOff: o.featuresOff,
       alliances: o.alliances,
       ai: o.ai ?? sides.map(() => null),
+      purse: o.purse,
     });
     if (!o.neutrals) this.clearNeutrals();
   }
