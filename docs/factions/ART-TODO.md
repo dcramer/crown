@@ -77,8 +77,11 @@ Polished (2026-12-02, second pass):
   - the Town Sentry shoots fire arrows (`src/fx/Shots.ts`).
   - Both are view-side only.
 
+Readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)):
+- **The Wonder has four Age looks:** a timber minster under deep thatch with one tall belfry of posts and a carved wheel window (Dim); a rubble abbey under shingle, two squat capped towers and a lantern (Feudal); a dressed-stone cathedral under slate with flying buttresses, twin spires, a rose window and a needle spire over the crossing (Castle); the pale cathedral with its gilded dome (Imperious). Its site and frame are in the Age's stuff too.
+- **The Feudal wall's hoarding is one gallery:** mid-run tiles no longer stand a roofed turret each (a row of little roofs); the boarded gallery and its shingle pentice run on unbroken between the corner and end turrets, and a run through a tile is drawn in one stroke (two halves cut an ink seam down every tile).
+
 Still wanting, from those:
-- the Wonder is the same cathedral in every Age;
 - the Monk's Hymn is a held pose, not a gesture (the doll has no free-hand raise);
 - Villeins running into the Sentry are still the shared effect;
 - the Sentry's fire arrows are a few pixels at play scale: they read as sparks, not as arrows.
