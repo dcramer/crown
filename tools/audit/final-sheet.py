@@ -16,7 +16,8 @@ scenes = [
     ('e-moot-teams-3x-1.png', 'The Moot (teams): Gnash v Council (yellow)', 960, 560),
     ('f-late-3x-3.png', 'Late fight, three times the armies: Rimeswarm v Council (selected)', 1120, 500),
 ]
-W, H, L = 1600, 900, 22
+# (the 1x shots cropped to their middle quarter: the fight is there, and a whole field of ground at 1x was 7 MB lossless)
+W, H, L = (960, 540, 22) if one else (1600, 900, 22)
 sheet = Image.new('RGB', (W * 2 + 8, (H + L) * 3 + 16), (12, 10, 8))
 d = ImageDraw.Draw(sheet)
 for i, (f, label, mx, my) in enumerate(scenes):

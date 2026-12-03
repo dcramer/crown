@@ -47,6 +47,7 @@ These are at the default settings, with the camera at 1080p and pixel scale 2. S
 | Siege impact, thunder, the alarm horn | M −22 |
 | A building's collapse | M −20 |
 | A people's calls (the set) | I −31 |
+| One unit's own calls (select, ack and annoyed, per role); a people's annoyed calls | I −35 |
 | The score: explore / combat | I −30 / −27 |
 | A victory / defeat stinger | M −21 / −26 |
 | Ambience: night / day / storm / a burning base | I −40 / −36 / −33 / −32 |
@@ -55,7 +56,7 @@ These are at the default settings, with the camera at 1080p and pixel scale 2. S
 
 ### Measuring
 
-- **`/?audio=1`** lists every scenario: each sound alone, each people's calls, all six themes (explore and combat) and their stingers, four ambience beds and four battles. Click a row to hear it. **Measure all offline** renders each one in an `OfflineAudioContext` and fills in its peak, loudness, distance from its target, and HF (the energy above 4 kHz relative to the whole: around −12 is hissy, −25 is warm).
+- **`/?audio=1`** lists every scenario: each sound alone, each people's calls, each role's calls per people (`calls:<people>:<role>`, in fixed phrasings so the meter repeats), each people's annoyed calls, all six themes (explore and combat) and their stingers, four ambience beds and four battles. Click a row to hear it. **Measure all offline** renders each one in an `OfflineAudioContext` and fills in its peak, loudness, distance from its target, and HF (the energy above 4 kHz relative to the whole: around −12 is hissy, −25 is warm).
 - **`node tools/audio-mix.mjs --url http://localhost:<port>`** prints the same table from headless Chromium and fails if anything clips. `--only battle` filters it. The sounds are random, so a run lands within about 2 LU of the last one; the battles can swing 3–4 LU when a siege impact falls near the centre.
 - **`node tools/audio-mix.mjs --game --gpu`** spectates a real skirmish, spawns 600 soldiers fighting on screen, and samples the live output for 25 s.
 
@@ -209,6 +210,43 @@ Units don't speak. There are no recorded lines and never speech synthesis: `Soun
 | Rimebound | Quiet and slow: breath through a hood (noise through vowel formants), glass-thin ice struck softly, ice creaking; under attack, a cold hum swells under two cracks instead of a blare |
 | Free Companies | A purse of coin, a soldier's whistle, a tabor, and a barked "hah!"; work done is coins counted out, low food a light purse |
 
+### Roles
+
+A unit's own calls (`select`, `ack`, `attacked` and `annoyed`) say what it is as well as whose it is. `callRole` in `calls.ts` reads the role from the unit's data:
+
+- champion: a hero;
+- worker;
+- flyer: air;
+- machine: siege, golems, guns, wagons;
+- beast: wargs, trolls, bears, the Glacialisk;
+- mounted: cavalry;
+- caster: casters and anything with spells;
+- ranged: range 3 or more;
+- foot: everything else.
+
+Each role has its own lead-in before the people's phrase, and its own register for that phrase. You can tell them apart with your eyes closed.
+
+| Role | Lead-in | Phrase |
+| --- | --- | --- |
+| Worker | A tool set down: two iron taps, or wood and stone for the Night Elms, the Council and the Rimeswarm | 2 semitones up |
+| Foot | A step and a rustle of kit | As is |
+| Ranged | A bowstring drawn and plucked. The Gnash have a rocket's fuse hiss, the Company a crank's clicks, and the Council and the Rimeswarm a wet *bloop* | 3 up |
+| Mounted | A canter of three hooves and a blow (a hog's squeal for the Gnash) | 2 down |
+| Beast | A heavy footfall and a growl | 7 down |
+| Caster | A shimmer swelling into the reverb | As is, with a ghost a fifth above in the reverb |
+| Machine | Timber taking the strain and a pawl clicking round. For the Night Elms, a long groan of root; for the Rimeswarm, a gut's gurgle | 5 down |
+| Flyer | Two wingbeats | 5 up |
+| Champion | A war drum | 1 down, with its own weight an octave below |
+
+- **Annoyed.** When the Many-Fingered clicks one soldier over and over, `src/ui/quips.ts` floats a line and plays the people's `annoyed` call in that unit's voice. Each line climbs a level (0 to 3), and so does the call:
+  - the Empire's bugle sags and a boot taps;
+  - the Gnash's rumble turns to a snort, then a bellow;
+  - the Night Elms' pipe falls over knocks on bark;
+  - the Council's hum bends upward and starts to hiss ("pressure rising");
+  - the Rimeswarm breathes longer each time, until the ice cracks;
+  - the Company asks "Boss?" and then counts the clicks out in coin.
+- **One at a time.** A new call cuts off the one still sounding, unless that one matters more. An annoyed call outranks the `select` from the same click.
+
 - **Variation.** Each kind has 2–5 phrasings, drawn from a shuffled bag per faction and kind. A phrasing never repeats back to back, even across bag refills. Pipe and bugle pitches drift a few percent from call to call.
 - **Throttling.** A call is skipped when the same kind sounded a moment ago:
 
@@ -219,6 +257,6 @@ Units don't speak. There are no recorded lines and never speech synthesis: `Soun
   | `built`, `ready` | 1.5 s |
 
   Fifty workers finishing in one frame call once, and a box-select of 50 units calls once.
-- **Priority.** A call never cuts off a more important one that is still sounding. The order is `attacked` > `lowFood` > `ready`/`built` > `ack` > `select`/`workDone`.
-- **Levels.** `select` sits 1 dB back, `ack` 3 dB, `workDone` 2 dB; `attacked` comes 2 dB forward. The Voices slider plays a `select` call of your people as you let go.
+- **Priority.** A call never cuts off a more important one that is still sounding. The order is `attacked` > `lowFood` > `ready`/`built`/`annoyed` > `ack` > `select`/`workDone`.
+- **Levels.** `select` sits 1 dB back, `ack` 3 dB, `workDone` 2 dB; `attacked` comes 2 dB forward. Per role (`ROLE_DB`), champions sit 4 dB back, because their doubled voice already carries them, and the mounted come 1 dB forward. The Voices slider plays a `select` call of your people as you let go.
 - **Ducking.** The score ducks under each call.

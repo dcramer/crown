@@ -34,8 +34,11 @@ export function annoyClick(g: Game, e: Entity) {
   if (poke.times.length < BURST) return;
   poke.times = [];
   poke.at = now;
-  const lines = ANNOYED[tableOf(e.faction)];
-  g.fx.floatText(e.pos.clone().setY(e.pos.y + 2), lines[Math.min(poke.level++, lines.length - 1)], INK);
+  const f = tableOf(e.faction),
+    lines = ANNOYED[f],
+    level = Math.min(poke.level++, lines.length - 1);
+  g.fx.floatText(e.pos.clone().setY(e.pos.y + 2), lines[level], INK);
+  if (g.voice) g.sound.voice(f, 'annoyed', e.key, level);
 }
 
 /** #10: the whole army sent at once, at most once a minute. */
