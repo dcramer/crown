@@ -211,7 +211,7 @@ export function routCheck(v: Unit, from: Entity) {
     const u = e as Unit;
     // a champion of its own side close by and nobody runs: they'd never hear the end of it
     if (u.def.hero && g.allied(u.team, v.team) && u.distTo(v.pos.x, v.pos.z) <= ROUT.steady * TILE) steady = true;
-    else if (u.faction === 'horn' && g.allied(u.team, from.team) && u.distTo(v.pos.x, v.pos.z) <= ROUT.near * TILE) mob++;
+    else if (u.faction === 'horn' && u.team !== NEUTRAL && g.allied(u.team, from.team) && u.distTo(v.pos.x, v.pos.z) <= ROUT.near * TILE) mob++;
   }
   if (steady || mob < ROUT.mob) return;
   const home = g.players[v.team as Team].buildings.filter((b) => !b.dead && b.built && b.def.seat).sort((a, b) => a.distTo(v.pos.x, v.pos.z) - b.distTo(v.pos.x, v.pos.z))[0];
