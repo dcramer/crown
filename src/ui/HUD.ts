@@ -13,7 +13,8 @@ import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, FACTIONS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, RIDER_SPELL, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc } from '../core/defs';
 import { CRAWL, RANKS } from '../core/Companies';
-import { CONTRACTS, CONTRACT_KEYS } from '../core/Company';
+import { CONTRACTS, CONTRACT_KEYS, ZERO } from '../core/Company';
+import { drawStakes } from './stakeMap';
 import { BELL } from '../core/Lionguard';
 import { WONDER } from '../core/Wonder';
 import { RELIC, relicsAt } from '../core/Relics';
@@ -568,6 +569,12 @@ export class HUD {
       }
     }
     if (units.some((u) => u.key === 'siege')) out[5] = { icon: glyph('ground'), title: 'Attack Ground', key: 'G', enabled: true, run: () => this.input.setMode({ kind: 'ground' }) };
+    // the Company's Powder Carts lay a barrage past their range (Company.ts)
+    const carts = units.filter((u) => u.key === 'siege' && u.faction === 'coin');
+    if (!out[6] && carts.length) {
+      const wait = Math.min(...carts.map((u) => g.companies.company.reload(u)));
+      out[6] = { icon: glyph('bomb'), title: 'Barrage', key: 'B', cost: { gold: 0, oil: ZERO.barrage.cost }, enabled: wait <= 0, reason: wait > 0 ? `Reloading (${Math.ceil(wait)} s)` : undefined, desc: `Halts, unlimbers and lobs ${ZERO.barrage.shells} shells round a spot up to ${ZERO.barrage.reach} tiles off, seen or not. Moving it off stops the rest. Once every ${ZERO.barrage.every} s, for ${ZERO.barrage.cost} Munitions.`, run: () => this.input.setMode({ kind: 'barrage' }) };
+    }
     // the Colossus lets its gallery of longbowmen down where it stands
     if (units.some((u) => u.key === 'colossus')) out[5] = { icon: glyph('unload'), title: 'Let the gallery down', key: 'U', enabled: units.some((u) => u.passengers.length > 0), run: () => this.input.setMode({ kind: 'unload' }), desc: 'The longbowmen in its gallery climb down.' };
     if (units.some((u) => u.def.explodes)) out[5] = { icon: glyph('bomb'), title: 'Detonate', key: 'E', enabled: true, desc: 'Burst right here, taking whatever is near with it.', run: () => g.issue({ k: 'explode', u: units.filter((u) => u.def.explodes).map((u) => u.id) }) };
@@ -586,6 +593,10 @@ export class HUD {
     if (!out[5] && whisp) out[5] = { icon: glyph('bomb'), title: SPELL_NAMES.detonate, key: 'E', desc: SPELL_DESC.detonate, enabled: true, run: () => g.issue({ k: 'order', u: [whisp.id], o: { type: 'cast', spell: 'detonate', x: whisp.pos.x, z: whisp.pos.z } }) };
     // the Company of Zeroes fall back home: quicker, half of every blow, and they refill there (Company.ts)
     const runners = units.filter((u) => u.faction === 'coin' && u.domain === 'land' && u.key !== 'camp');
+    if (runners.length && runners.length === units.length && !out[7] && units.some((u) => g.companies.company.squadOf(u))) {
+      const held = g.companies.company.hold[g.localTeam];
+      out[7] = { icon: glyph('rally'), title: held ? 'Buy reinforcements again' : 'Hold reinforcements', key: hotkeyFor('Reinforce', out), enabled: true, desc: held ? 'Every short squad is holding its gold: no man is bought back. Let it go.' : 'Short squads buy back their men beside a camp building, Nell or a Tallyman. Hold that, to save the gold for something dearer.', run: () => g.issue({ k: 'hold', on: held ? 0 : 1 }) };
+    }
     if (!out[5] && runners.length && runners.length === units.length) out[5] = { icon: glyph('return'), title: 'Retreat', key: 'Z', enabled: true, desc: 'The whole squad runs home at four tenths more pace, taking half of every blow on the way, and buys back its lost men there.', run: () => g.issue({ k: 'retreat', u: runners.map((u) => u.id) }) };
     const caster = units.find((u) => !u.isWorker && u.spellList().length > 0);
     if (caster) {
@@ -1225,6 +1236,8 @@ export class HUD {
         ctx.strokeRect(e.tx * TILE * k + 0.5, e.tz * TILE * k + 0.5, e.size * TILE * k - 1, e.size * TILE * k - 1);
       }
     }
+    // the Company's stakes: held sectors tinted, a flag on each (stakeMap.ts)
+    drawStakes(ctx, g, k, px);
     // units: an ink square under every dot first (one fill colour for all), then each colour in one
     // pass; 5 px in a lifted team colour so an army reads at a glance, beasts smaller and dimmer
     ctx.fillStyle = '#0c0a08';

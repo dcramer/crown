@@ -89,6 +89,12 @@ Nothing drawn new yet (stage 1, 2026-12-02). Stand-ins:
 - **HQ Camp** (`hall`): the old Company Camp.
 - **Marks not drawn:** the green cover shield over a man in cover, the suppressed and pinned marks (and a pinned pose: flat on the ground), the retreat flag over a squad running home, a refill sparkle as a man is bought back.
 - **Chevrons:** squads still wear the old rank pips (`pipCanvas`), not chevrons.
-- **Minimap:** no tint for held sectors; stakes don't show at all.
+- **Minimap:** sectors are flat circles in team colour and a stake is a two-pixel flag (`src/ui/stakeMap.ts`). They want a sector edge that follows the link, and a proper flag glyph.
+- **Stage 2 roster** (nothing drawn): the Outriders, Powder Cart, Tallyman, Hired Drake, Petardier and Spyglass Balloon keep their old dolls.
+  - The cart's barrage reuses the shared explosion, with no set-up pose and no shells in the air.
+  - The petard has no mark on the ground and no fuse spark; its burst is the shared explosion.
+  - The balloon's observation post has no mark over the stake.
+  - A drake's strafe shows only the suppressed state, which itself has no mark.
+- **Icons:** Barrage reuses `bomb`, and Hold reinforcements reuses `rally`.
 - **Call-ins:** the barrage reuses the shared explosion and `boom`. It wants a whistle in the warning, and shells falling at an angle. The Outrider sweep's sight circle shows nothing on the map.
 - **Icons:** Retreat reuses `return`, the Contract buttons reuse `skill`, and the Renown icon in the top bar is a quick SVG star in `src/ui/topbar.ts`.
