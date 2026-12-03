@@ -147,6 +147,9 @@ export interface Hero {
   /** Draw in the pack's red team colours; the cyan team is derived automatically. */
   draw: () => Pix;
   emitters?: { x: number; y: number; kind: 'smoke' | 'fire' | 'magic' | 'steam' }[];
+  /** Its own site and half-built stages instead of the plot and the scaffold (the Gnash Yurt unfolding off its Yak). */
+  site?: () => Pix;
+  frame?: () => Pix;
 }
 
 /** `links` is a variant's index: a Well mine works' Mark II (render/Looks.ts). */

@@ -27,6 +27,8 @@ export const RIME = [0x5e6a74, 0x76828c, 0x909ca4, 0xa8b2b8];
 export const VEIN = [0x2e3440, 0x3e4652, 0x4c5866];
 /** The Mouth's light, deep → bright: throats, eye-pins, Consume, the Hand. GLOW[3] and up glow at night (lighting.ts MAGIC). */
 export const GLOW = [0x2a1648, 0x4a2a8a, 0x7a4ad0, 0xb080ff, 0xe0c8ff];
+/** The Mouth's light on the ground at night (lighting.ts NIGHT_LIGHT): violet, paler than the glow, so it tints the ground rather than stains it. */
+export const RIME_LIGHT = 0xc4a4ff;
 /** A face that isn't there. */
 export const HOLLOW = 0x0e0c14;
 /** Their blood: red, a step darker (and under r 90, so side 0's bake leaves it red). */

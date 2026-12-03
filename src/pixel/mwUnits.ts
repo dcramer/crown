@@ -4,7 +4,6 @@
  */
 import { type Faction, type UnitKey, NEUTRAL } from '../core/defs';
 import { wagonFrames } from './wagon';
-import { hogvesterFrames, yakFrames } from './gnashUnits';
 import { pedlarFrames } from './pedlar';
 import { colonyFrames } from './rimeColony';
 import { Pix } from './Pix';
@@ -712,11 +711,9 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   const elms = f === 'wild' ? elmsUnitFrames(k, team, variant) : null;
   if (elms) return outlined(elms, team);
   // the Gnash's production art (gnash/units.ts)
-  const gn = f === 'horn' ? gnashUnitFrames(k, team) : null;
+  // (only the Gnash have a Hogvester: whoever's table asks, it is theirs)
+  const gn = f === 'horn' || k === 'hogvester' ? gnashUnitFrames(k, team, variant) : null;
   if (gn) return gn.flyer ? outlined(gn.m, team, false) : outlined(gn.m, team);
-  // the Gnash's haulers (gnashUnits.ts): the Hogvester's crystal sledge, and the Yurt folded on a yak cart
-  if (k === 'hogvester') return outlined(hogvesterFrames(team), team);
-  if (k === 'camp' && f === 'horn') return outlined(yakFrames(team), team);
   if (k === 'camp' && f === 'rime') return outlined(colonyFrames(team), team);
   if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team), team, variant as CampLoad), team);
   if (k === 'pedlar') return pedlarFrames();

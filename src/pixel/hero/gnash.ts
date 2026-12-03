@@ -7,8 +7,9 @@
 import { Pix, hash2 } from '../Pix';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
+import { siteSprite } from './construction';
 import { INK, TEAM as FTEAM, ball as fball, bar as fbar, column as fcolumn, layer as fl, slab as fslab, tone as ftone } from '../frames/kit';
-import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, R, RD, RL, RX, layer, edges, hideRoof, logs, planks, doorway, boulders, tusk, smallSkull, banner, warDrum, pole, shadeFrom, yard, flaps, tent, greatHall, citadel } from './horn';
+import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, R, RD, RL, RX, layer, edges, hideRoof, logs, planks, doorway, boulders, tusk, smallSkull, banner, warDrum, pole, shadeFrom, yard, flaps, tent, greatHall, citadel, cone, skull, tuskArch } from './horn';
 
 // Bitterium: deep → lit, and the glint, a step brighter and yellower than looks right raw (ART-BIBLE production fix 3:
 // the screen grade takes a third off greens); the two lit steps sit in lighting.ts's MAGIC band and glow at night
@@ -382,7 +383,7 @@ const GB = [0x4a4030, 0x6e6248, 0x948666, 0xb8aa86, 0xd4c8a4];
 const GT = [0x2a2622, 0x3c3630, 0x504840, 0x665c50, 0x7c7262];
 const KEG = [0x3a2414, 0x583a1e, 0x785636, 0x9a6c42, 0xb48452];
 // the fist's bronze, polished: a wider ramp than the gear's, so it reads as metal from the field
-const MB = [0x22160a, 0x4a3216, 0x7e5a2c, 0xb4863a, 0xecc878];
+const MB = [0x24160a, 0x4e3210, 0x8a601c, 0xc08a34, 0xf4d488];
 
 /** A crystal lamp: a shard in a bronze cage on a post, `h` px of post under it. */
 function lamp(p: Pix, x: number, by: number, h: number) {
@@ -438,8 +439,10 @@ function handOfGnash(): Pix {
           const v = 0.7 - nx * 0.32 - ((y - top) / 18) * 0.25 - i * 0.05 + (y === 21 || y === 22 ? -0.3 : 0);
           l.set(x, y, ftone(MB, v, x, y));
         }
-      l.set(x0 + 1, top, MB[4]);
-      l.set(x0 + 1, top + 1, MB[4]);
+      // a specular streak down each finger and a dark reflected edge: metal, not timber
+      l.line(x0 + 1, top, x0 + 1, 19, MB[4]);
+      l.line(x0 + 1, 24, x0 + 1, 28, MB[3]);
+      l.line(x0 + 4, top + 2, x0 + 4, 29, MB[1]);
       l.line(x0 + 5, top + 1, x0 + 5, 29, INK);
     }
     // the thumb across the front of the first two fingers
@@ -475,10 +478,11 @@ function rocket(l: Pix, x0: number, y0: number, x1: number, y1: number) {
   for (let k = 0; k <= n; k++) {
     const x = Math.round(x0 + ((x1 - x0) * k) / n),
       y = Math.round(y0 + ((y1 - y0) * k) / n);
-    const nose = k > n - 3;
-    l.set(x, y - 1, nose ? GB[4] : MB[4]);
-    l.set(x, y, nose ? GB[3] : MB[2]);
-    l.set(x, y + 1, nose ? GB[1] : MB[1]);
+    const nose = k > n - 4,
+      band = k === 4 || k === n - 5;
+    l.set(x - 1, y, nose ? GB[4] : band ? GS[1] : MB[4]);
+    l.set(x, y, nose ? GB[3] : band ? GS[1] : MB[3]);
+    l.set(x + 1, y, nose ? GB[2] : band ? GS[0] : MB[1]);
   }
   l.set(x0 - 1, y0 - 2, X[3]);
   l.set(x0 - 1, y0 + 2, X[2]);
@@ -521,8 +525,9 @@ function rocketPit(): Pix {
     pole(l, 41, 46, 41, 22, T3, T5);
     pole(l, 14, 52, 44, 14, T3, T5);
     pole(l, 19, 54, 47, 18, T3, T5);
-    for (let k = 0; k < 3; k++) rocket(l, 18 + k * 4, 46 - k * 1, 34 + k * 4, 26 - k * 1);
   });
+  // each rocket in its own outline, so two side by side stay two
+  for (let k = 0; k < 2; k++) fl(p, (l) => rocket(l, 17 + k * 7, 47 - k * 2, 31 + k * 7, 29 - k * 2));
   // kegs, bound in Bitterium-green iron
   for (const [x, y] of [
     [5, 60],
@@ -546,39 +551,42 @@ function hellipad(): Pix {
   const p = new Pix(48, 62);
   yard(p, 0, 54, 48, 8, 11);
   // the back lamps and the windsock stand behind the deck
-  lamp(p, 3, 26, 4);
-  lamp(p, 43, 26, 4);
+  lamp(p, 3, 32, 4);
+  lamp(p, 43, 32, 4);
   fl(p, (l) => {
-    l.rect(38, 4, 1, 22, T3);
-    l.set(38, 3, GB[4]);
-    fslab(l, [[39, 4], [46, 6], [45, 9], [39, 8]], FTEAM, 0.62, 0.5);
+    l.rect(38, 10, 1, 22, T3);
+    l.set(38, 9, GB[4]);
+    fslab(l, [[39, 10], [46, 12], [45, 15], [39, 14]], FTEAM, 0.62, 0.5);
   });
   // the deck: planks running across, the far edge lit, its front face of logs on their sides, on posts
   fl(p, (l) => {
     // (the planks run toward the eye, so the deck reads as lying flat, lit from above)
-    for (let y = 24; y < 44; y++)
+    for (let y = 31; y < 44; y++)
       for (let x = 2; x < 46; x++) {
         const plank = (x - 2) >> 2,
           seam = (x - 2) % 4 === 3;
-        l.set(x, y, seam ? T2 : hash2(plank, (y + plank * 5) >> 3, 6) < 0.25 ? GL : T1);
+        l.set(x, y, seam ? T2 : hash2(plank, (y + plank * 5) >> 2, 6) < 0.25 ? GL : T1);
       }
-    l.line(2, 24, 45, 24, T2);
-    for (let j = 0; j < 3; j++)
+    l.line(2, 30, 45, 30, T2);
+    l.line(3, 31, 44, 31, GL);
+    for (let j = 0; j < 4; j++)
       for (let x = 2; x < 46; x++) {
-        l.set(x, 44 + j * 2, x % 11 === 0 ? T5 : T3);
-        l.set(x, 45 + j * 2, T5);
+        l.set(x, 44 + j * 2, j === 0 ? T2 : x % 11 === 0 ? T5 : T3);
+        l.set(x, 45 + j * 2, 0x3a2a16);
       }
-    for (const x of [3, 16, 31, 44]) l.rect(x, 50, 2, 4, T5);
+    for (const x of [3, 16, 31, 44]) l.rect(x, 52, 2, 3, T5);
   });
+  // the deck's shadow on the ground under its front
+  fl(p, (l) => l.rect(4, 55, 40, 1, 0x2a2418), null);
   // the landing ring and the snout at its heart, in bone paint (worn)
   fl(
     p,
     (l) => {
-      l.ellipse(24, 34, 16, 8.5, (x, y, nx, ny) => (Math.sqrt(nx * nx + ny * ny) > 0.8 && hash2(x, y, 3) > 0.15 ? GB[3] : null));
-      l.ellipse(24, 34, 6.5, 4, (x, y) => (hash2(x, y, 4) > 0.1 ? GB[3] : null));
-      l.ellipse(24, 34, 4.6, 2.6, T2);
-      l.rect(22, 33, 1, 2, GS[0]);
-      l.rect(26, 33, 1, 2, GS[0]);
+      l.ellipse(24, 37, 17, 5.6, (x, y, nx, ny) => (Math.sqrt(nx * nx + ny * ny) > 0.8 && hash2(x, y, 3) > 0.15 ? GB[3] : null));
+      l.ellipse(24, 37, 7, 2.8, (x, y) => (hash2(x, y, 4) > 0.1 ? GB[3] : null));
+      l.ellipse(24, 37, 5, 1.7, T2);
+      l.set(22, 37, GS[0]);
+      l.set(26, 37, GS[0]);
     },
     null,
   );
@@ -599,8 +607,464 @@ function hellipad(): Pix {
   return p;
 }
 
+// ---------------------------------------------------------------------------
+// the rest of the base: the Bloodforge, Boar Pens, Shrine of the Hand, Alchemist Den, Altar of Blood, Lookout, Spirit Well
+
+// blood, kept under the red-to-cyan pass's reach (side 0's art turns any bright red to its team colour)
+const BLOOD = [0x2a0c0a, 0x40100c, 0x5a1410] as const;
+// the boar's hide and the night stone, as the units wear them
+const HOG = [0x1a1410, 0x2c221c, 0x40322a, 0x564438, 0x6e5a4a];
+
+/** A bronze brazier on three legs at (cx, by), a Bitterium flame in it. */
+function brazier(p: Pix, cx: number, by: number) {
+  fl(p, (l) => {
+    l.line(cx - 3, by, cx - 1, by - 4, GS[1]);
+    l.line(cx + 3, by, cx + 1, by - 4, GS[1]);
+    l.line(cx, by, cx, by - 4, GS[2]);
+    l.ellipse(cx, by - 5, 3.6, 1.8, (x, y, nx, ny) => ftone(MB, 0.6 - nx * 0.4 + (ny < 0 ? 0.2 : -0.1), x, y));
+  });
+  fl(
+    p,
+    (l) => {
+      for (let j = 0; j < 6; j++) {
+        const half = Math.max(0, 2.4 * (1 - j / 6));
+        for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) l.set(x, by - 6 - j, j > 3 ? X[2] : x === cx ? X[4] : X[3]);
+      }
+    },
+    null,
+  );
+}
+
+// the hand burnt through the Shrine's stone: four fingers spread, the thumb out, light pouring through it
+const HAND = [
+  '.....##......',
+  '..##.##.##...',
+  '..##.##.##...',
+  '..##.##.##.##',
+  '..##.##.##.##',
+  '..##.##.##.##',
+  '..###########',
+  '#.###########',
+  '##.##########',
+  '.############',
+  '..##########.',
+  '..##########.',
+  '...########..',
+  '....######...',
+];
+
+/** The hand print at (x, y), its top-left: an edge of deep crystal round a hollow full of Bitterium light. */
+function handPrint(l: Pix, x: number, y: number) {
+  const on = (i: number, j: number) => HAND[j]?.[i] === '#';
+  for (let j = 0; j < HAND.length; j++)
+    for (let i = 0; i < HAND[j].length; i++) {
+      if (!on(i, j)) continue;
+      const edge = !on(i + 1, j) || !on(i - 1, j) || !on(i, j + 1) || !on(i, j - 1);
+      const heart = j >= 8 && j <= 10 && i >= 5 && i <= 8;
+      l.set(x + i, y + j, edge ? X[1] : heart ? X[4] : X[3]);
+    }
+}
+
+/**
+ * The Bloodforge: a stone furnace domed like a kiln, its mouth white-hot with Bitterium fire, a bronze-banded stack
+ * over it, the anvil and the quench trough before it, cleavers racked under a hide lean-to.
+ */
+function bloodforge(): Pix {
+  const p = new Pix(48, 70);
+  yard(p, 0, 62, 48, 8, 13);
+  // the lean-to and its rack, at the right
+  layer(p, (l) => {
+    logs(l, 28, 42, 18, 22, false);
+    shadeFrom(l, 40);
+  });
+  hideRoof(p, 37, 30, 11, 14, cone, { ribs: 3, seams: 99, seed: 4 });
+  fl(p, (l) => {
+    l.rect(29, 50, 16, 1, T3);
+    for (let k = 0; k < 4; k++) {
+      const x = 31 + k * 4;
+      l.rect(x, 51, 1, 8, T3);
+      l.rect(x - 1, 47, 3, 4, GB[3 - (k & 1)]);
+      l.set(x - 1, 47, GB[4]);
+    }
+  });
+  // the stack behind the furnace: stone, banded in bronze
+  fl(p, (l) => {
+    fcolumn(l, 14, 6, 40, 3.6, GT, 0.15);
+    for (const y of [10, 20, 30]) {
+      l.line(10, y, 18, y, MB[3]);
+      l.line(10, y + 1, 18, y + 1, MB[1]);
+      l.set(11, y, MB[4]);
+    }
+    l.rect(10, 5, 9, 2, GS[1]);
+  });
+  // the furnace
+  fl(p, (l) => fball(l, 16, 48, 14, 12, GT, 0.12));
+  fl(p, (l) => {
+    for (let a = 0; a < 7; a++) {
+      const t = Math.PI * (0.15 + (a / 6) * 0.7);
+      l.rect(Math.round(16 - Math.cos(t) * 8), Math.round(52 - Math.sin(t) * 8), 2, 2, GT[1 + (a & 1)]);
+    }
+    l.ellipse(16, 53, 6, 5, (x, y, nx, ny) => {
+      if (ny > 0.55) return GS[1];
+      const d = Math.sqrt(nx * nx + ny * ny);
+      return d < 0.45 ? X[4] : d < 0.75 ? X[3] : X[1];
+    });
+  });
+  // the anvil and the trough before it
+  fl(p, (l) => {
+    l.rect(30, 61, 10, 2, GS[2]);
+    l.rect(32, 63, 6, 3, GS[1]);
+    l.rect(29, 60, 12, 1, GS[3]);
+    l.rect(29, 60, 3, 1, GS[4]);
+    l.line(36, 58, 41, 54, T3);
+    l.rect(40, 52, 3, 3, GS[3]);
+  });
+  fl(p, (l) => {
+    l.rect(2, 62, 10, 4, KEG[2]);
+    l.rect(2, 62, 10, 1, KEG[4]);
+    l.rect(3, 63, 8, 1, 0x2c3a30);
+  });
+  fl(p, (l) => fslab(l, [[19, 34], [26, 34], [26, 44], [22, 42], [19, 44]], FTEAM, 0.66, 0.5));
+  lamp(p, 45, 68, 5);
+  return p;
+}
+
+/**
+ * The Boar Pens: a long hide-roofed stall, its gate under an arch of tusks with a war boar looking out, and a pen of
+ * rails before it trodden to mud.
+ */
+function boarPens(): Pix {
+  const p = new Pix(48, 64);
+  yard(p, 0, 46, 48, 18, 17);
+  // the stall
+  layer(p, (l) => {
+    logs(l, 3, 28, 42, 20, false);
+    shadeFrom(l, 34);
+  });
+  hideRoof(p, 24, 14, 23, 16, (t) => 0.3 + 0.7 * t, { ribs: 6, seams: 99, seed: 11, curve: 2 });
+  // the gate, dark, and the boar in it: a broad snout, two tusks, small eyes
+  doorway(p, 16, 32, 16, 16, false);
+  fl(p, (l) => {
+    fball(l, 24, 42, 6, 5, HOG, 0.15);
+    fball(l, 24, 45, 3.4, 2.6, HOG, 0.3);
+    l.rect(22, 45, 1, 1, GS[0]);
+    l.rect(26, 45, 1, 1, GS[0]);
+    l.set(21, 40, 0xc8a040);
+    l.set(27, 40, 0xc8a040);
+    for (const s of [-1, 1]) {
+      l.line(24 + s * 4, 46, 24 + s * 6, 43, GB[4]);
+      l.set(24 + s * 6, 42, GB[3]);
+    }
+  });
+  tuskArch(p, 14, 34, 48, 22, 3);
+  fl(p, (l) => fslab(l, [[18, 27], [30, 27], [30, 31], [24, 33], [18, 31]], FTEAM, 0.66, 0.5));
+  // the pen: posts and two rails, open at the gate
+  fl(p, (l) => {
+    for (const x of [2, 9, 16, 31, 38, 45]) l.rect(x, 50, 2, 12, T3);
+    for (const [x0, x1] of [
+      [2, 17],
+      [31, 46],
+    ])
+      for (const y of [52, 57]) {
+        l.line(x0, y, x1, y, T2);
+        l.line(x0, y + 1, x1, y + 1, T5);
+      }
+  });
+  // a trough at the corner
+  fl(p, (l) => {
+    l.rect(37, 59, 8, 3, KEG[2]);
+    l.rect(37, 59, 8, 1, KEG[4]);
+  });
+  lamp(p, 2, 48, 6);
+  lamp(p, 45, 48, 6);
+  return p;
+}
+
+/**
+ * The Shrine of the Hand: a slab of night stone on a stepped plinth, a hand print burnt through it in Bitterium light,
+ * braziers either side and the side's drapes on bone stakes behind.
+ */
+function shrineOfTheHand(): Pix {
+  const p = new Pix(48, 64);
+  yard(p, 0, 56, 48, 8, 19);
+  for (const x of [5, 42])
+    fl(p, (l) => {
+      l.rect(x, 18, 1, 26, GB[2]);
+      l.set(x, 17, GB[4]);
+      fslab(l, [[x + 1, 19], [x + 5, 20], [x + 5, 30], [x + 3, 28], [x + 1, 31]], FTEAM, 0.62, 0.5);
+    });
+  // the plinth, two steps
+  fl(p, (l) => {
+    fslab(l, [[6, 46], [42, 46], [46, 54], [2, 54]], GT, 0.5, 0.3);
+    fslab(l, [[11, 40], [37, 40], [40, 47], [8, 47]], GT, 0.62, 0.3);
+    l.line(2, 54, 46, 54, GT[0]);
+  });
+  // the slab, leaning back a little, its top broken
+  fl(p, (l) => {
+    l.poly([[13, 42], [35, 42], [33, 8], [28, 5], [22, 7], [16, 4], [15, 9]], NS[1]);
+    for (let y = 4; y < 42; y++)
+      for (let x = 13; x < 36; x++) {
+        if (!l.has(x, y)) continue;
+        const k = x < 16 ? 3 : x > 31 ? 0 : hash2(x >> 1, y >> 2, 8) < 0.15 ? 2 : 1;
+        l.set(x, y, NS[k]);
+      }
+  });
+  fl(p, (l) => handPrint(l, 18, 16), null);
+  brazier(p, 9, 48);
+  brazier(p, 39, 48);
+  return p;
+}
+
+/**
+ * The Alchemist Den: a hide-roofed shed and, beside it, a great bronze still: the kettle, its coiled neck to a
+ * condenser, Bitterium dripping green into a vat; kegs stacked against the wall.
+ */
+function alchemistDen(): Pix {
+  const p = new Pix(48, 62);
+  yard(p, 0, 54, 48, 8, 23);
+  layer(p, (l) => {
+    logs(l, 2, 34, 26, 22, false);
+    shadeFrom(l, 22);
+  });
+  hideRoof(p, 15, 20, 14, 16, cone, { ribs: 4, seams: 99, seed: 5 });
+  doorway(p, 9, 44, 9, 12);
+  // the kettle on its firebox
+  fl(p, (l) => {
+    l.rect(29, 48, 14, 8, GT[1]);
+    l.rect(29, 48, 14, 1, GT[3]);
+    l.rect(33, 51, 6, 4, X[1]);
+    l.rect(34, 52, 4, 2, X[3]);
+  });
+  fl(p, (l) => {
+    fball(l, 36, 40, 9, 8, MB, 0.15);
+    l.ellipse(36, 32, 4, 2, (x, y, nx) => ftone(MB, 0.7 - nx * 0.4, x, y));
+    l.rect(35, 27, 2, 4, MB[2]);
+    l.set(35, 27, MB[4]);
+    // rivets round its belly
+    for (let k = 0; k < 6; k++) l.set(29 + k * 3, 41 + (k === 0 || k === 5 ? -1 : 0), MB[4]);
+  });
+  // the neck: up, over, and down in a coil to the condenser
+  fl(p, (l) => {
+    l.line(36, 27, 40, 22, MB[3]);
+    l.line(40, 22, 45, 24, MB[3]);
+    l.line(45, 24, 45, 36, MB[2]);
+    for (const y of [28, 31, 34]) l.line(43, y, 47, y + 1, MB[3]);
+  });
+  fl(p, (l) => {
+    fball(l, 44, 46, 3.4, 5, MB, 0.1);
+    l.set(44, 52, X[3]);
+  });
+  // the vat it drips into
+  fl(p, (l) => {
+    fball(l, 44, 56, 3.4, 3.4, KEG, 0.2);
+    l.ellipse(44, 53.5, 2.4, 1, X[2]);
+    l.set(43, 53, X[4]);
+  });
+  for (const [x, y] of [
+    [24, 58],
+    [28, 59],
+    [26, 54],
+  ] as const)
+    fl(p, (l) => {
+      fball(l, x, y, 2.6, 3, KEG, 0.2);
+      l.line(x - 2, y - 1, x + 2, y - 1, X[1]);
+    });
+  lamp(p, 2, 58, 5);
+  return p;
+}
+
+/**
+ * The Altar of Blood: a stepped stone altar under an arch of great tusks, the slab black with old blood, a boar's
+ * skull set on it, Bitterium shards at its corners and braziers burning either side.
+ */
+function altarOfBlood(): Pix {
+  const p = new Pix(48, 66);
+  yard(p, 0, 58, 48, 8, 29);
+  tuskArch(p, 8, 40, 46, 34, 4);
+  // the steps
+  fl(p, (l) => {
+    fslab(l, [[4, 50], [44, 50], [47, 60], [1, 60]], GT, 0.48, 0.3);
+    fslab(l, [[9, 44], [39, 44], [42, 51], [6, 51]], GT, 0.6, 0.3);
+    for (let x = 18; x < 30; x++) for (const y of [52, 55, 58]) l.set(x, y, GT[4]);
+  });
+  // the slab and its stains
+  fl(p, (l) => {
+    fslab(l, [[12, 34], [36, 34], [37, 44], [11, 44]], GT, 0.42, 0.35);
+    l.rect(12, 34, 24, 2, GT[3]);
+    for (let k = 0; k < 7; k++) {
+      const x = 14 + k * 3 + (hash2(k, 1, 30) > 0.5 ? 1 : 0);
+      const len = 2 + Math.floor(hash2(k, 2, 30) * 7);
+      for (let j = 0; j < len; j++) l.set(x, 36 + j, BLOOD[j < 2 ? 2 : j < len - 1 ? 1 : 0]);
+    }
+    l.rect(15, 34, 18, 2, BLOOD[1]);
+    l.rect(18, 34, 9, 1, BLOOD[2]);
+  });
+  skull(p, 24, 27, true);
+  cluster(p, 9, 46, 2, 7, 3);
+  cluster(p, 39, 46, 2, 7, 5);
+  brazier(p, 4, 58);
+  brazier(p, 44, 58);
+  return p;
+}
+
+/**
+ * The Lookout: a timber tower on four legs, and on its platform the seeing-glass, a great disc of Bitterium in a
+ * bronze ring turned to the horizon (the Gnash's one detector, lit while the drums turn).
+ */
+function lookout(): Pix {
+  const p = new Pix(32, 56);
+  yard(p, 0, 50, 32, 6, 31);
+  // legs and braces
+  fl(p, (l) => {
+    pole(l, 7, 53, 10, 22, T2, T3);
+    pole(l, 25, 53, 22, 22, T3, T5);
+    l.line(9, 46, 23, 34, T3);
+    l.line(23, 46, 9, 34, T3);
+    l.line(9, 33, 23, 25, T5);
+    l.line(23, 33, 9, 25, T5);
+  });
+  // the platform and its rail, a drape hung off the front
+  fl(p, (l) => {
+    l.rect(5, 21, 22, 3, T2);
+    l.rect(5, 21, 22, 1, T1);
+    l.rect(5, 23, 22, 1, T5);
+    l.rect(6, 16, 1, 5, T3);
+    l.rect(25, 16, 1, 5, T3);
+    l.line(6, 16, 25, 16, T3);
+  });
+  fl(p, (l) => fslab(l, [[12, 24], [20, 24], [20, 31], [16, 33], [12, 31]], FTEAM, 0.66, 0.5));
+  // the glass: a bronze ring on a post, the crystal disc in it
+  fl(p, (l) => {
+    l.rect(15, 12, 2, 9, MB[1]);
+    l.ellipse(16, 8, 7.5, 6.5, (x, y, nx, ny) => {
+      const d = Math.sqrt(nx * nx + ny * ny);
+      if (d > 0.78) return ftone(MB, 0.75 - nx * 0.35 - ny * 0.25, x, y);
+      return d < 0.3 && nx < 0.1 && ny < 0.1 ? X[4] : nx + ny < -0.3 ? X[3] : nx + ny < 0.4 ? X[2] : X[1];
+    });
+  });
+  return p;
+}
+
+/**
+ * The Spirit Well: a ring of stones round a dark pool where the spirits rise in violet, a hide canopy over it on bone
+ * poles, and a drum the Drudges beat to call them.
+ */
+function spiritWell(): Pix {
+  const p = new Pix(32, 54);
+  yard(p, 0, 46, 32, 8, 37);
+  // the canopy's back poles
+  fl(p, (l) => {
+    l.rect(5, 18, 1, 26, GB[2]);
+    l.rect(26, 18, 1, 26, GB[1]);
+  });
+  hideRoof(p, 16, 8, 14, 13, cone, { ribs: 4, seams: 99, seed: 9 });
+  // the well: stones round a pool lit violet from below
+  fl(p, (l) => {
+    l.ellipse(16, 42, 12, 6.5, (x, y, nx, ny) => {
+      const d = Math.sqrt(nx * nx + ny * ny);
+      if (d > 0.62) return ftone(GT, 0.55 - ny * 0.35 - nx * 0.2 + (hash2(x >> 1, y, 37) < 0.3 ? 0.15 : 0), x, y);
+      return d < 0.3 ? VI[2] : d < 0.5 ? VI[1] : VI[0];
+    });
+  });
+  // the spirits rising from it
+  fl(
+    p,
+    (l) => {
+      for (let j = 0; j < 14; j++) {
+        const x = Math.round(16 + Math.sin(j * 0.9) * 2);
+        l.set(x, 39 - j, j < 5 ? VI[3] : VI[2]);
+        if (j % 4 === 1) l.set(x + 1, 39 - j, VI[2]);
+      }
+    },
+    null,
+  );
+  // the front poles and the drum
+  fl(p, (l) => {
+    l.rect(4, 22, 1, 28, GB[3]);
+    l.rect(27, 22, 1, 28, GB[2]);
+    l.set(4, 21, GB[4]);
+    l.set(27, 21, GB[4]);
+  });
+  warDrum(p, 26, 53, 8, 7);
+  return p;
+}
+
+// ---------------------------------------------------------------------------
+// the Yurt unfolding off its Yak (every Gnash seat comes off one: Companies.ts unpacks it as the hall's build stages)
+
+/** A lattice wall's slats between rows y0 and y1 at column x (the trellis of a yurt, open between). */
+function lattice(l: Pix, x: number, y0: number, y1: number, lit: number, dark: number) {
+  for (let y = Math.round(y0); y <= Math.round(y1); y++) if ((x + y) % 4 === 0 || (x - y + 64) % 4 === 0) l.set(x, y, (x + y) % 4 === 0 ? lit : dark);
+}
+
+/** The crane that came on the Yak's back, its foot staked and its hook on the crown ring at (rx, ry). */
+function unfoldCrane(p: Pix, rx: number, ry: number) {
+  layer(p, (l) => {
+    pole(l, 52, 76, 54, 18);
+    pole(l, 60, 74, 55, 20, T3, T5);
+    l.line(55, 18, rx, ry - 8, T2);
+    l.line(55, 19, rx, ry - 7, T3);
+    l.rect(54, 16, 3, 3, GZ[4]);
+    l.line(rx, ry - 7, rx, ry - 3, B8);
+  });
+  // the crown ring, the roof's keystone, hung where the poles will meet
+  layer(p, (l) => l.ellipse(rx, ry, 4, 2, (x, y, nx, ny) => (nx * nx + ny * ny > 0.3 ? (ny < 0 ? GL : T3) : null)));
+}
+
+/** Set down: the Yak's load on the plot, the lattice folded and strapped, the felt rolled, the team cloth on top, the jib up. */
+function yurtSite(): Pix {
+  const p = siteSprite('horn', 4, 20);
+  unfoldCrane(p, 34, 44);
+  layer(p, (l) => {
+    l.rect(14, 62, 30, 12, (x, y) => ((x + y) % 4 === 0 ? T1 : (x - y + 64) % 4 === 0 ? T3 : T5));
+    l.rect(14, 62, 30, 1, T2);
+  });
+  layer(p, (l) => {
+    fball(l, 29, 60, 16, 4.4, [B8, B1, BN, BN, W], 0.2);
+    fslab(l, [[18, 56], [40, 56], [42, 63], [36, 61], [29, 64], [22, 61], [16, 63]], [RX, RD, R, R, RL], 0.6, 0.4);
+    for (const x of [20, 38]) l.line(x, 56, x, 74, T5);
+  });
+  // the roof poles bundled, laid down beside it
+  layer(p, (l) => {
+    for (let i = 0; i < 4; i++) l.line(42, 78 - i, 60, 72 - i, i % 2 ? T2 : T1);
+  });
+  return p;
+}
+
+/** Standing up: the lattice opened round the plot, the roof poles up to the ring on the crane's hook, felt going on. */
+function yurtFrame(): Pix {
+  const p = siteSprite('horn', 4, 20);
+  const cx = 32,
+    rx = 25,
+    ry = 7,
+    base = 66,
+    tall = 11,
+    ringY = 40;
+  const arc = (x: number, back: boolean) => base + (back ? -1 : 1) * ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / rx) * ((x - cx) / rx)));
+  unfoldCrane(p, cx, ringY);
+  // the far wall and the far poles
+  layer(p, (l) => {
+    for (let x = cx - rx; x <= cx + rx; x++) lattice(l, x, arc(x, true) - tall, arc(x, true), T2, T3);
+    for (let x = cx - rx; x <= cx + rx; x += 5) l.line(cx, ringY + 1, x, Math.round(arc(x, true) - tall), T3);
+  }, false);
+  // the first felt laid over the far poles
+  layer(p, (l) => fslab(l, [[cx - 2, ringY + 2], [cx - rx + 2, Math.round(arc(cx - rx + 2, true) - tall)], [cx - 6, Math.round(arc(cx - 6, true) - tall)]], [B8, B1, BN, BN, W], 0.6, 0.3));
+  // the near wall, a door frame in it, and the near poles
+  layer(p, (l) => {
+    for (let x = cx - rx; x <= cx + rx; x++) if (Math.abs(x - cx) > 3) lattice(l, x, arc(x, false) - tall, arc(x, false), T1, T2);
+    for (let x = cx - rx; x <= cx + rx; x++) l.set(x, Math.round(arc(x, false) - tall), T2);
+  }, false);
+  layer(p, (l) => {
+    l.rect(cx - 4, Math.round(arc(cx, false)) - tall - 1, 2, tall + 1, T3);
+    l.rect(cx + 3, Math.round(arc(cx, false)) - tall - 1, 2, tall + 1, T3);
+    l.rect(cx - 4, Math.round(arc(cx, false)) - tall - 2, 9, 2, R);
+    for (let x = cx - rx; x <= cx + rx; x += 5) if (Math.abs(x - cx) > 3) l.line(cx, ringY + 1, x, Math.round(arc(x, false) - tall), T2);
+  });
+  return p;
+}
+
 export const GNASH_HERO: Partial<Record<BuildingKey, Hero>> = {
-  hall: { top: 20, draw: constructionYurt, emitters: [{ x: 32, y: -2, kind: 'smoke' }] },
+  hall: { top: 20, draw: constructionYurt, site: yurtSite, frame: yurtFrame, emitters: [{ x: 32, y: -2, kind: 'smoke' }] },
   keep: { top: 28, draw: ravenTower, emitters: [{ x: 32, y: 40, kind: 'smoke' }] },
   castle: { top: 24, draw: temple, emitters: [{ x: 31, y: -2, kind: 'magic' }] },
   refinery: { top: 12, draw: refinery, emitters: [{ x: 37, y: -10, kind: 'smoke' }, { x: 18, y: 8, kind: 'magic' }] },
@@ -610,5 +1074,12 @@ export const GNASH_HERO: Partial<Record<BuildingKey, Hero>> = {
   mineworks: { top: 12, draw: blossom, emitters: [{ x: 24, y: 2, kind: 'magic' }] },
   barracks: { top: 34, draw: handOfGnash, emitters: [{ x: 24, y: -28, kind: 'magic' }] },
   mill: { top: 18, draw: rocketPit, emitters: [{ x: 24, y: 28, kind: 'smoke' }] },
-  aviary: { top: 14, draw: hellipad, emitters: [{ x: 3, y: -6, kind: 'magic' }] },
+  aviary: { top: 14, draw: hellipad, emitters: [{ x: 3, y: 0, kind: 'magic' }] },
+  smith: { top: 22, draw: bloodforge, emitters: [{ x: 14, y: -17, kind: 'smoke' }, { x: 16, y: 31, kind: 'magic' }] },
+  stables: { top: 16, draw: boarPens },
+  arcane: { top: 16, draw: shrineOfTheHand, emitters: [{ x: 24, y: 12, kind: 'magic' }] },
+  workshop: { top: 14, draw: alchemistDen, emitters: [{ x: 36, y: 13, kind: 'steam' }, { x: 44, y: 39, kind: 'magic' }] },
+  chapel: { top: 18, draw: altarOfBlood, emitters: [{ x: 4, y: 34, kind: 'magic' }, { x: 44, y: 34, kind: 'magic' }] },
+  tower: { top: 24, draw: lookout, emitters: [{ x: 16, y: -16, kind: 'magic' }] },
+  leywell: { top: 22, draw: spiritWell, emitters: [{ x: 16, y: 20, kind: 'magic' }] },
 };
