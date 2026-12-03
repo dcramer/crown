@@ -147,7 +147,7 @@ function side(c: Ctx) {
   // the seed sack on the back, Bitterium poking from its mouth
   if (f.sack)
     part(p, (l) => {
-      ball(l, X(hx - 3.2), Y(sh - 1.6), 2.6, 3, STRAP.concat([0x7a6448]), 0.1);
+      ball(l, X(hx - 3.4), Y(sh - 1.4), 3.1, 3.4, STRAP.concat([0x7a6448]), 0.12);
       shard(l, r(X(hx - 3.6)), r(Y(sh + 1)), 3, 2, -0.5);
       shard(l, r(X(hx - 2.2)), r(Y(sh + 1.4)), 3, 2, 0.5);
     });
@@ -259,32 +259,38 @@ function nearArmSide(c: Ctx) {
       case 'rocket': {
         // a fat bronze tube on the shoulder, in front of the jaw and under the eyes: lit top, dark belly, a band, the
         // breech behind lit green; the warhead's bone nose in the mouth until it fires, then a flash and the kick
+        // (longer than he is wide and a row fatter than it was: at 1x a three-row tube read as a stick on his shoulder)
         const kick = st === 2 ? -1 : 0;
-        const yT = r(Y(sh)),
-          xa = r(X(hx - 5)) + kick,
-          xb = r(X(hx + 6)) + kick;
+        const yT = r(Y(sh + 0.6)),
+          xa = r(X(hx - 6)) + kick,
+          xb = r(X(hx + 7)) + kick;
         for (let x = xa; x <= xb; x++) {
           l.set(x, yT, BRONZE[x < xa + 3 ? 3 : 4]);
-          l.set(x, yT + 1, BRONZE[2]);
-          l.set(x, yT + 2, BRONZE[1]);
+          l.set(x, yT + 1, BRONZE[3]);
+          l.set(x, yT + 2, BRONZE[2]);
+          l.set(x, yT + 3, BRONZE[1]);
         }
-        // the bell mouth, a step proud of the tube
-        l.rect(xb, yT - 1, 2, 5, (x, y) => (y === yT - 1 ? BRONZE[4] : y === yT + 3 ? BRONZE[1] : x === xb + 1 ? HOLLOW : BRONZE[3]));
+        // the bell mouth, flared two steps proud of the tube
+        l.rect(xb, yT - 2, 2, 8, (x, y) => (y === yT - 2 ? BRONZE[4] : y === yT + 5 ? BRONZE[1] : x === xb + 1 && y > yT - 2 && y < yT + 5 ? HOLLOW : BRONZE[3]));
         if (st !== 1 && st !== 2) {
-          l.set(xb + 1, yT + 1, BONE[4]);
+          l.rect(xb + 1, yT + 1, 1, 2, BONE[4]);
           l.set(xb + 2, yT + 1, BONE[3]);
+          l.set(xb + 2, yT + 2, BONE[2]);
         }
         if (st === 1) {
-          l.rect(xb + 2, yT, 2, 3, FIRE[2]);
-          l.set(xb + 2, yT + 1, FIRE[3]);
+          l.rect(xb + 2, yT, 2, 4, FIRE[2]);
+          l.rect(xb + 2, yT + 1, 1, 2, FIRE[3]);
           l.set(xb + 4, yT + 1, FIRE[1]);
+          l.set(xb + 4, yT + 2, FIRE[2]);
         }
-        // a band, and the breech
-        l.set(xa + 5, yT, BRONZE[1]);
-        l.set(xa + 5, yT + 1, BRONZE[4]);
-        l.rect(xa - 1, yT, 1, 3, BITTER[2]);
-        l.set(xa - 1, yT + 1, BITTER[4]);
-        if (st === 1) l.rect(xa - 3, yT, 2, 3, GREY[2]);
+        // two bands, and the breech lit green
+        for (const bx of [xa + 4, xb - 3]) {
+          l.set(bx, yT, BRONZE[1]);
+          l.rect(bx, yT + 1, 1, 2, BRONZE[4]);
+        }
+        l.rect(xa - 1, yT, 1, 4, BITTER[2]);
+        l.rect(xa - 1, yT + 1, 1, 2, BITTER[4]);
+        if (st === 1) l.rect(xa - 3, yT, 2, 4, GREY[2]);
         // the hands on the grip under the tube
         arm(l, sx, sy, X(hx + 2.2 + kick), Y(sh - 2), f.coat, 2, f.skin);
         break;
@@ -409,7 +415,7 @@ function front(c: Ctx, back: boolean) {
   });
   if (back && f.sack)
     part(p, (l) => {
-      ball(l, X(0), Y(sh - 1.4), 3.2, 3.2, STRAP.concat([0x7a6448]), 0.1);
+      ball(l, X(0), Y(sh - 1.4), 3.6, 3.6, STRAP.concat([0x7a6448]), 0.12);
       l.line(r(X(-1)), r(Y(sh + 1.6)), r(X(1)), r(Y(sh + 1.6)), STRAP[0]);
       shard(l, r(X(-1)), r(Y(sh + 1.8)), 3, 2, -0.4);
       shard(l, r(X(1)), r(Y(sh + 2.2)), 3, 2, 0.4);
@@ -461,15 +467,23 @@ function armsFront(c: Ctx, back: boolean, ws: number) {
     const os = -ws;
     if (f.arms === 'rocket') {
       // both hands on the tube: it rides the right shoulder, its mouth toward us head-on, the green breech from behind
-      const tx = X(ws * (B + 0.6)),
-        ty = Y(sh + 0.4);
-      arm(l, X(os * B), Y(sh - 0.6), tx - ws * 2, Y(sh - 1.6), f.coat, 1, f.skin);
-      arm(l, X(ws * B), Y(sh - 0.6), tx, Y(sh - 2.2), f.coat, 2, f.skin);
-      l.ellipse(tx, ty, 1.8, 1.8, (x, y, nx, ny) => (nx * nx + ny * ny < 0.3 ? (back ? BITTER[st === 1 ? 4 : 3] : HOLLOW) : ny < 0 ? BRONZE[4] : BRONZE[2]));
+      // (the mouth a ring as wide as his head, riding over the shoulder line: a small ring was lost in the drape)
+      const tx = X(ws * (B + 0.4)),
+        ty = Y(sh + 1.4);
+      arm(l, X(os * B), Y(sh - 0.6), tx - ws * 2.4, Y(sh - 1.6), f.coat, 1, f.skin);
+      arm(l, X(ws * B), Y(sh - 0.6), tx, Y(sh - 2.4), f.coat, 2, f.skin);
+      l.ellipse(tx, ty, 2.8, 2.8, (x, y, nx, ny) => {
+        const d = nx * nx + ny * ny;
+        if (d < 0.32) return back ? BITTER[st === 1 ? 4 : d < 0.12 ? 4 : 3] : HOLLOW;
+        if (d < 0.5) return back ? BRONZE[1] : BRONZE[2];
+        return ny < -0.2 || nx * ws > 0.5 ? BRONZE[4] : ny > 0.4 ? BRONZE[1] : BRONZE[3];
+      });
+      if (!back && st !== 1 && st !== 2) l.set(r(tx), r(ty), BONE[3]);
       if (!back && st === 1) {
         l.set(r(tx), r(ty), FIRE[3]);
         l.set(r(tx) - 1, r(ty), FIRE[2]);
-        l.set(r(tx), r(ty) - 1, FIRE[2]);
+        l.set(r(tx), r(ty) - 1, FIRE[3]);
+        l.set(r(tx) - 1, r(ty) - 1, FIRE[2]);
       }
       return;
     }
@@ -643,9 +657,10 @@ const JERKIN = [0x32241a, 0x523c2a, 0x765a3e, 0x967652, 0xb4946a];
 const BREECH = [0x241c16, 0x3a2e24, 0x504034, 0x665444, 0x7c6854];
 const QUILT = [0x302e2c, 0x504c46, 0x706a62, 0x908a80, 0xb0aa9e];
 
-export const DRUDGE_F: Folk = { ...base, hip: 4.4, sh: 8.6, hy: 10.4, hr: 2.3, broad: 2.8, hunch: 1.6, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'bare', arms: 'mallet', sack: true, drape: 'rag', tusks: 'full' };
-export const CONSCRIPT_F: Folk = { ...base, hip: 5.2, sh: 10.4, hy: 12.6, hr: 2.5, broad: 4, hunch: 0.6, coat: QUILT, legs: BREECH, skin: SKIN, gear: 'helm', arms: 'cleaver', shield: true, drape: 'cape', tusks: 'full' };
-export const ROCKET_F: Folk = { ...base, hip: 5.2, sh: 10.4, hy: 12.6, hr: 2.4, broad: 3.5, hunch: 0.6, coat: JERKIN, legs: BREECH, skin: SKIN, gear: 'cap', arms: 'rocket', drape: 'mantle', tusks: 'full' };
+// (the bodies a step taller and broader than the first pass: at 1x the line stood smaller than a Rimeling)
+export const DRUDGE_F: Folk = { ...base, hip: 5, sh: 9.6, hy: 11.4, hr: 2.3, broad: 3.2, hunch: 1.6, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'bare', arms: 'mallet', sack: true, drape: 'rag', tusks: 'full' };
+export const CONSCRIPT_F: Folk = { ...base, hip: 6, sh: 11.6, hy: 13.8, hr: 2.5, broad: 4.4, hunch: 0.6, coat: QUILT, legs: BREECH, skin: SKIN, gear: 'helm', arms: 'cleaver', shield: true, drape: 'cape', tusks: 'full' };
+export const ROCKET_F: Folk = { ...base, hip: 6, sh: 11.6, hy: 13.8, hr: 2.4, broad: 3.9, hunch: 0.6, coat: JERKIN, legs: BREECH, skin: SKIN, gear: 'cap', arms: 'rocket', drape: 'mantle', tusks: 'full' };
 export const SPOTTER_F: Folk = { ...ROCKET_F, coat: QUILT, gear: 'helm', spotter: true };
 export const HAND_F: Folk = { ...base, hip: 6, sh: 11.4, hy: 13.8, hr: 2.4, broad: 2.9, hunch: 0.8, coat: SOOT, legs: SOOT, robe: SOOT, skin: SKIN, gear: 'hood', arms: 'censer', drape: 'tabard', tusks: 'full' };
 export const SABO_F: Folk = { ...base, hip: 4.8, sh: 9.2, hy: 11.2, hr: 2.3, broad: 2.9, hunch: 1.4, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'cap', arms: 'keg', drape: 'rag', tusks: 'full' };

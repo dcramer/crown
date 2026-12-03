@@ -149,6 +149,11 @@ Still to do:
 - **Icons:** the power cell's bolt is a quick SVG in `src/ui/gnashCard.ts`; the Seed and Place buttons reuse the
   harvest and building icons.
 - The Bloodforge's furnace reads as a grey kiln ring at 1×, more than as a forge.
+- Readability pass (2026-12-02, [docs/art/production/readability/](../art/production/readability/)): the Drudge,
+  Conscript and Rocket Shoulder stand a step taller and broader, the Drudge's sack a size up, and every Gnash on foot
+  has a lit top edge (`litHats`). The Rocket Shoulder's tube is longer than he is wide and a row fatter, banded twice,
+  with a flared mouth and a green breech; head-on its mouth is a ring as wide as his head riding over the shoulder
+  line. The heads are pixel templates and stay their size, so the line is still the smallest of the six by design.
 
 ## The Night Elms (`wild`)
 
