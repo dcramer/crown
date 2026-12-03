@@ -16,6 +16,7 @@ import { Nell } from './Nell';
 import { Company } from './Company';
 import { ITEMS, type ItemKey } from './items';
 import { srand } from './rng';
+import { count, defineUsage } from './usage';
 
 const tmp = new Vec3();
 
@@ -41,14 +42,22 @@ const ROOTED = new Set<BuildingKey>(['mineworks', 'leywell', 'wall', 'thicket'])
 const ANCIENTS = new Set<BuildingKey>(['hall', 'keep', 'castle', 'barracks', 'arcane', 'aviary', 'tower']);
 export const UPROOT = { pack: 2, unpack: 5 };
 
-/** Who packs up and moves: the Free Companies' camps into wagons, the Night Elms' ancients onto their roots, the Gnash's Yurt into a Yak. */
+/** The Rimeswarm's Shrunken Colony pulls itself up quickly and roots slowly, on rime only (Rime.ts placement). */
+export const CRAWL = { pack: 2, unpack: 8 };
+const CRAWLED = defineUsage({ id: 'colonies.crawled', about: 'Shrunken Colonies that crawled and rooted again', people: 'rime', min: 0.1, after: 25 });
+
+/**
+ * Who packs up and moves: the Free Companies' camps into wagons, the Night Elms' ancients onto their roots, the
+ * Gnash's Yurt into a Yak, a Shrunken Colony onto its claws.
+ */
 const movers = {
   coin: { unit: 'camp', times: PACK, can: (k: BuildingKey) => !ROOTED.has(k), no: 'That stays dug in' },
   wild: { unit: 'ancient', times: UPROOT, can: (k: BuildingKey) => ANCIENTS.has(k), no: 'Only an ancient can uproot' },
   // the Gnash's Construction Yurt packs into a Mobile Construction Yak (Gnash.ts)
   horn: { unit: 'camp', times: PACK, can: (k: BuildingKey) => isSeat(k), no: 'Only the Yurt packs' },
+  rime: { unit: 'camp', times: CRAWL, can: (k: BuildingKey) => k === 'tower', no: 'Only a Shrunken Colony crawls' },
 } as const;
-const mover = (e: Entity) => (e.team === NEUTRAL ? undefined : e.faction === 'coin' || e.faction === 'wild' || e.faction === 'horn' ? movers[e.faction] : undefined);
+const mover = (e: Entity) => (e.team === NEUTRAL ? undefined : e.faction === 'coin' || e.faction === 'wild' || e.faction === 'horn' || e.faction === 'rime' ? movers[e.faction] : undefined);
 
 const SPELL = { appraise: 15, appraiseMul: 1.25, pay: 150, payHeal: 50, writHp: 0.3, doublePay: 15, haste: 1.3 };
 
@@ -291,6 +300,7 @@ export class Companies {
     const b = g.spawnBuilding(c.key, w.team as Team, w.faction, at.tx, at.tz, false);
     b.hp = c.hp;
     this.unpacking.set(b, c);
+    if (b.faction === 'rime') count(g, b.team, CRAWLED);
   }
 
   // -------------------------------------------------------------------------
@@ -410,7 +420,7 @@ export class Companies {
       const near = dhypot(w.pos.x - (c.at.tx + size / 2) * TILE, w.pos.z - (c.at.tz + size / 2) * TILE) < size * TILE;
       if (near && g.canPlace(w.team as Team, c.key, c.at.tx, c.at.tz, w)) this.setUp(w, c);
       else if (w.order.type === 'idle') {
-        if (w.team === g.localTeam) g.notify(w.team as Team, w.faction === 'wild' ? 'The ancient cannot root there' : 'The camp cannot set up there', 'warn');
+        if (w.team === g.localTeam) g.notify(w.team as Team, w.faction === 'wild' ? 'The ancient cannot root there' : w.faction === 'rime' ? 'The colony roots only on our rime' : 'The camp cannot set up there', 'warn');
         c.at = null;
       }
     }

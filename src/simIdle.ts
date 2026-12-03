@@ -5,7 +5,7 @@
  * empty queue. Read-only: it never touches the sim, so a game with the report on plays the same game.
  */
 import type { Game } from './core/Game';
-import { isSeat } from './core/defs';
+import { BUILD_MENU, RESEARCH, buildingDef, isSeat, unitDef, type BuildingKey, type Faction } from './core/defs';
 import type { Unit } from './entities/Unit';
 import { toTile } from './world/GameMap';
 
@@ -25,6 +25,8 @@ export interface IdleReport {
   idleLong: number;
   /** Mean banked gold after minute 8, beyond what the AI is saving for something planned (a tier, a champion). */
   goldLate: number;
+  /** The same for aether (null: this people has nothing to spend aether on). */
+  aetherLate: number | null;
   /** Share of samples from minute 2 on spent at the supply cap (below the 200 ceiling). */
   capped: number;
   /** Minutes to the first soldier (null if none). */
@@ -71,6 +73,15 @@ const ULTIMATES = new Set(['tusker', 'colossus', 'priestess', 'hand']);
 /** Units that aren't soldiers for this report: workers, wagons, critters, summons. */
 const NOT_SOLDIER = new Set(['wagon', 'critter', 'treant', 'borrowed', 'hand', 'scout', 'ancient']);
 /** A worker standing idle, not counting a Night Elm Whisp resting in a tree: that is its aether (Elms.ts). */
+/** Does this people have anything to spend aether on: a building, a unit it trains or a research that costs some? */
+function spendsAether(f: Faction) {
+  const keys: BuildingKey[] = ['hall', 'keep', 'castle', ...BUILD_MENU[f].basic, ...BUILD_MENU[f].advanced];
+  return keys.some((k) => {
+    const d = buildingDef(f, k);
+    return d.cost.oil > 0 || (d.trains ?? []).some((u) => unitDef(f, u).cost.oil > 0) || (d.researches ?? []).some((r) => RESEARCH[r].cost.oil > 0);
+  });
+}
+
 const idleHand = (u: Unit) => !u.hidden && u.order.type === 'idle' && !(u.faction === 'wild' && u.game.map.hasTree(toTile(u.pos.x), toTile(u.pos.z)));
 export const soldier = (u: Unit) => !u.dead && !u.isWorker && !NOT_SOLDIER.has(u.key);
 
@@ -131,7 +142,7 @@ export class IdleSampler {
   }
 
   private acc() {
-    return { workers: 0, soldiers: 0, held: 0, soldierN: 0, idleLong: 0, gold: 0, goldN: 0, capped: 0, cappedN: 0, producers: 0, workersSpent: 0 };
+    return { workers: 0, soldiers: 0, held: 0, soldierN: 0, idleLong: 0, gold: 0, goldN: 0, oil: 0, capped: 0, cappedN: 0, producers: 0, workersSpent: 0 };
   }
 
   /** Call after every step. */
@@ -196,8 +207,9 @@ export class IdleSampler {
       s.soldierN += soldiers;
       // (gold the AI holds back for something planned, a tier or a champion, isn't idle: the target excepts it)
       if (g.time >= 8 * 60) {
-        const saved = g.ais.find((a) => a.player === p)?.econ.reserve.gold ?? 0;
-        s.gold += Math.max(0, p.gold - saved);
+        const reserve = g.ais.find((a) => a.player === p)?.econ.reserve;
+        s.gold += Math.max(0, p.gold - (reserve?.gold ?? 0));
+        s.oil += Math.max(0, p.oil - (reserve?.oil ?? 0));
         s.goldN++;
       }
       // (every side starts capped: four workers on a hall's four supply, until the first farm stands)
@@ -281,6 +293,7 @@ export class IdleSampler {
       heldShare: r2(s.held / Math.max(1, s.soldierN)),
       idleLong: r2(s.idleLong / Math.max(1, s.soldierN)),
       goldLate: Math.round(s.gold / Math.max(1, s.goldN)),
+      aetherLate: spendsAether(this.game.players[team].faction) ? Math.round(s.oil / Math.max(1, s.goldN)) : null,
       capped: r2(s.capped / Math.max(1, s.cappedN)),
       firstSoldier: this.first[team] === null ? null : r2(this.first[team]!),
       producers: r2(s.producers / n),

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { scenario } from './scenario';
 import { MORPHS, unitDef } from '../src/core/defs';
 import { SWARM } from '../src/core/Swarm';
+import { CRAWL } from '../src/core/Companies';
+import { TILE } from '../src/world/GameMap';
 
 /** A Rimeswarm side against the Lionguard, its rime grown out round its Maw, gold and aether to spare. */
 function swarm() {
@@ -46,6 +48,24 @@ test('Rimelings hatch two to a larva', () => {
   assert.equal(s.issue(0, { k: 'queue', b: maw.id, kind: 'unit', key: 'melee' }), null);
   s.until(() => s.units(0, 'melee').length > before, unitDef('rime', 'melee').time + 2, 'the Rimelings');
   assert.equal(s.units(0, 'melee').length, before + 2);
+  s.dispose();
+});
+
+test('a Rimeling pair waits for room for both: one free supply is not enough', () => {
+  const { s, p, maw } = swarm();
+  const c = s.site(0, 'barracks', maw.cx + 14, maw.cz);
+  s.building('barracks', 0, c.tx, c.tz);
+  for (let n = p.foodCap - 1 - p.foodUsed; n > 0; n--) s.spawn('worker', 0, maw.cx - 8, maw.cz);
+  p.foodStale = true;
+  assert.equal(p.foodUsed, p.foodCap - 1);
+  const larvae = maw.larvae;
+  assert.equal(s.issue(0, { k: 'queue', b: maw.id, kind: 'unit', key: 'melee' }), null);
+  s.step(2);
+  assert.ok(!maw.queue[0].started && maw.larvae >= larvae, 'the pair began with room for one');
+  s.spawn('scout', 0, maw.cx + 6, maw.cz + 6); // an Overlorn's supply
+  s.step(2);
+  assert.ok(maw.queue[0]?.started, 'the pair never began');
+  assert.ok(p.foodUsed <= p.foodCap, `over the cap: ${p.foodUsed} of ${p.foodCap}`);
   s.dispose();
 });
 
@@ -187,5 +207,41 @@ test("a Mutelisk's blow leaps on to two more foes", () => {
   const m = s.spawn('air', 0, x - 6, z);
   s.order(0, [m], { type: 'attack', target: foes[0] });
   s.until(() => foes.every((f) => f.hp < f.maxHp), 15, 'all three struck');
+  s.dispose();
+});
+
+test('a Shrunken Colony uproots, crawls unarmed, and roots again only on its own rime', () => {
+  const { s, maw } = swarm();
+  const site = s.site(0, 'tower', maw.cx + 7 * TILE, maw.cz);
+  const c = s.building('tower', 0, site.tx, site.tz);
+  assert.equal(s.game.companies.packError(maw), 'Only a Shrunken Colony crawls');
+  assert.equal(s.issue(0, { k: 'pack', b: c.id }), null);
+  s.step(CRAWL.pack + 0.5);
+  assert.ok(c.dead, 'it pulled itself up');
+  const [w] = s.units(0, 'camp');
+  assert.ok(w, 'it crawls');
+  assert.equal(s.game.companies.cargo(w), 'tower');
+  assert.ok(!w.def.hitsGround && !w.def.hitsAir, 'it crawls unarmed');
+  const off = s.site(1, 'tower', maw.cx + 45 * TILE, maw.cz);
+  assert.notEqual(s.game.rime.at(off.tx, off.tz), 1, 'that spot is on the rime');
+  assert.notEqual(s.issue(0, { k: 'unpack', u: [w.id], tx: off.tx, tz: off.tz }), null, 'it rooted off the rime');
+  const to = s.site(0, 'tower', maw.cx - 7 * TILE, maw.cz);
+  assert.equal(s.issue(0, { k: 'unpack', u: [w.id], tx: to.tx, tz: to.tz }), null);
+  s.until(() => s.buildings(0, 'tower').some((x) => x.built), 40, 'rooted');
+  s.dispose();
+});
+
+test('the Thinning feeds on spells that take, not on ones refunded (no farming a failed Spawn Larvae)', () => {
+  const { s, p, maw } = swarm();
+  const g = s.game;
+  const hild = s.spawn('hild', 0, maw.cx + 60 * TILE, maw.cz);
+  hild.mana = 200;
+  const oil = p.oil,
+    favour = g.rime.favour[0];
+  s.order(0, [hild], { type: 'cast', spell: 'spawnlarvae', x: hild.pos.x, z: hild.pos.z });
+  s.step(1);
+  assert.ok(hild.mana >= 199, 'paid for larvae it never spawned');
+  assert.equal(g.rime.favour[0], favour, 'a refunded spell filled the favour');
+  assert.ok(p.oil <= oil + 1, 'a refunded spell paid the Thinning’s share');
   s.dispose();
 });
