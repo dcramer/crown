@@ -22,6 +22,8 @@ export class Director {
   private last = { x: NaN, z: NaN };
   /** Frames to let the rig settle (its clamp to the map's edge) after a move of its own, and at the start. */
   private grace = 30;
+  /** The rig's move count after the director's own last move: a send since then is the viewer's, grace or not. */
+  private mine = -1;
   private handsOffUntil = 0;
   private nextLook = 0;
   private toured = 0;
@@ -34,9 +36,15 @@ export class Director {
 
   /** Each frame while watching (ObserverControls.update). */
   update(now: number) {
-    const t = this.game.rig.target;
-    if (this.grace > 0) this.grace--;
-    else if (Math.abs(t.x - this.last.x) > 0.01 || Math.abs(t.z - this.last.z) > 0.01) this.handsOffUntil = now + HANDS_OFF;
+    const rig = this.game.rig;
+    const t = rig.target;
+    // the grace lets the rig settle its own clamp after a move, but a jump the viewer makes in it still counts
+    // (the opening's grace is the game's own placing of the camera: those sends aren't the viewer's)
+    if (this.mine < 0 && this.grace <= 2) this.mine = rig.moves;
+    const sent = this.mine >= 0 && rig.moves !== this.mine;
+    if (sent) this.mine = rig.moves;
+    if (this.grace > 0 && !sent) this.grace--;
+    else if (sent || Math.abs(t.x - this.last.x) > 0.01 || Math.abs(t.z - this.last.z) > 0.01) this.handsOffUntil = now + HANDS_OFF;
     this.last.x = t.x;
     this.last.z = t.z;
     if (now < this.handsOffUntil || now < this.nextLook) return;
@@ -107,5 +115,6 @@ export class Director {
     if (far) rig.jumpTo(x, z);
     else rig.lookAt(x, z);
     this.grace = 2;
+    this.mine = rig.moves;
   }
 }

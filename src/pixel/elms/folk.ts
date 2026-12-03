@@ -1,13 +1,17 @@
 /**
  * The Night Elms on foot (ART-BIBLE §3): slim, tall and hooded, the slimmest line infantry of the six. No pointed ears:
- * antler tines on the hoods instead. Team colour is the hooded cloak, a mass from every side.
+ * antler tines on the hoods instead. Team colour is trim in the dye's middle steps, on a chest, a stole or an apron and
+ * a strip down the cloak's back; the cloak itself is their own stuff (dusk wool, bearskin, feathers). Dyed whole, the
+ * cloaks were the lightest thing on each figure and a packed army read as one red mass (art round 9).
  *
  * Each role keeps one oversized signature, so a crowd sorts itself at 1× the way WC2's footman, archer and mage do:
- * - The Sentinel: a team hood peaked and tined, and a long bow held out before her, a wide D clear of the body.
+ * - The Sentinel: a pale hood peaked and tined over a team tunic, and a long bow held out before her, a wide D clear of
+ *   the body.
  * - The Druid of the Clause: a bear in a leaf hood, the broadest of the three by a head-width, a mantle of leaves and
- *   a staff crowned with a hand of bone claws over his head; a team cloak and a team apron at the belt.
- * - The Druid of the Talion: a sunburst of feathers round the cowl, a team robe belling wide at the ground (an A where
- *   the Sentinel is a post and the Clause a wedge), and a tall crook with a bead of moonlight in its hook.
+ *   a staff crowned with a hand of bone claws over his head; a bearskin cloak and a team apron at the belt.
+ * - The Druid of the Talion: a sunburst of feathers round the cowl, a dusk robe belling wide at the ground (an A where
+ *   the Sentinel is a post and the Clause a wedge) under a team stole, and a tall crook with a bead of moonlight in its
+ *   hook.
  * - The Green Warden, a size up: the tallest on foot, antlered, her staff over her antlers.
  *
  * Values sit low (the night grade multiplies, it never lifts): the palest things are small accents, a face, a claw's
@@ -16,7 +20,7 @@
  * Painted in rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
  */
 import { Pix } from '../Pix';
-import { ELDER, FEATHER, LEATHER, MOON, SKIN, TEAM, ball, bar, slab, tines } from './kit';
+import { ELDER, FEATHER, LEATHER, MOON, SKIN, TEAM, ball, bar, slab, tines, tone } from './kit';
 import { BOB, STRIDE, part, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
@@ -26,16 +30,26 @@ const PALEWOOD = [0x2e2824, 0x4a423a, 0x665c50, 0x847866, 0x9c907c];
 const BREECH = [0x262222, 0x3a3432, 0x544b46, 0x6e645c];
 /** Silvered clasps and bracers: small, the one cold glint on a figure. */
 const SILVER = [0x4a4852, 0x6a6874, 0x8a8894, 0xa8a6b0];
-/** The tunic, a dusk grey-violet (under the team-hue band's saturation). */
-const GLOAM = [0x2a2632, 0x3c3648, 0x524a60, 0x6a6078, 0x7e748c];
-/** Living leaves for the Clause's hood and mantle: a muted green with lit tips, so the hood reads as leaf, not felt. */
-const LEAF = [0x1a241c, 0x283828, 0x384e38, 0x4c6448, 0x647c5a];
+/** The Sentinel's sleeves, a dusk grey-violet (under the team-hue band's saturation), warmed toward rose: cold, it sat
+ * on a teal side's dye after dark (teamcheck ΔE 21). */
+const GLOAM = [0x2e2430, 0x413445, 0x57465c, 0x6f5c74, 0x857088];
+/** Living leaves for the Clause's hood and mantle: a muted green with lit tips, so the hood reads as leaf, not felt.
+ * (An olive green: a cooler one sat on a teal side's dye after dark.) */
+const LEAF = [0x1e241a, 0x2e3826, 0x404e36, 0x566446, 0x6e7c58];
 /** The Clause's talons: old bone, the tips the palest step. */
 const BONE = [0x403a32, 0x5e5648, 0x7c725e, 0x988c76];
 /** The Talion's crest feathers: barred dusk-brown, pale at the tips. */
 const QUILL = [0x2a201c, 0x4c3e34, 0x6e5e50, 0x948472];
 /** The Talion's cowl, a step under the feathers so the crest stands off it. */
 const COWL = [0x1c1716, 0x2a2320, 0x3a302a, 0x4c4038, 0x5e5046];
+/** The Sentinel's hood and capelet: a warm grey felt, her light top (a team hood was the palest thing on her). */
+const FELT = [0x362a30, 0x4e3e45, 0x68545b, 0x806a70, 0x988086];
+/** The Sentinel's cloak: a dusk wool, warm (a cold one sat on a teal side's dye after dark: teamcheck ΔE 18). */
+const DUSK = [0x281c24, 0x382631, 0x4a3241, 0x5c3f51, 0x704e63];
+/** The Clause's bearskin: dark brown fur, striped (ART-BIBLE: fur is striped). */
+const BEARSKIN = [0x30241a, 0x463628, 0x5e4a36, 0x786048, 0x92785c];
+/** The Talion's robe: a mauve-grey wool, lighter than the stole on it and warm, clear of a teal side's dye at night. */
+const ROBE = [0x382a32, 0x503c47, 0x6a525e, 0x826874, 0x9a7e8a];
 /** Antler tines on a hood. */
 const TINE: Ramp = [0, 0, 0, 0x7a6c58, 0x948670];
 
@@ -48,7 +62,9 @@ interface Folk {
   body: Ramp;
   /** The tunic over the chest, when it is not the body's own (the arms stay the body's). */
   tunic?: Ramp;
-  /** Over the shoulders: leaves, feathers, or (none) the cloak's own team capelet. */
+  /** The cloak behind: its own stuff, a team strip down its back. */
+  cloak: Ramp;
+  /** Over the shoulders: leaves, feathers, or (none) the hood's own capelet. */
   mantle?: Ramp;
   /** A robe to the shins over the legs. */
   robe?: Ramp;
@@ -94,12 +110,13 @@ function paint(f: Folk, a: Ask): Pix {
   if (a.view === 'side') {
     const sway = walking ? [0, 1, 0, 1][a.i] * 0.7 : stir * 0.9;
     // over a robe the cloak flares wider, or the robe hid it
-    const rb = (f.robe && f.robe !== TEAM) || f.mantle === LEAF ? 1.2 : 0;
+    const rb = f.robe || f.mantle === LEAF ? 1.2 : 0;
     // the cloak behind her, shoulder to calf: wide, lit along its back, a fold down it (a narrow strip read as a sliver)
     part(p, (l) => {
-      slab(l, [[X(0.8), Y(sh + 1)], [X(-2.8), Y(sh + 0.4)], [X(-5 - rb - sway), Y(2.6)], [X(-5.2 - rb - sway), Y(1.2)], [X(-0.4), Y(1.6)], [X(0.6), Y(hip)]], TEAM, 0.62, 0.32);
-      l.line(R(X(-2.6)), R(Y(sh + 0.2)), R(X(-4.2 - sway)), R(Y(2.8)), TEAM[4]);
-      l.line(R(X(-1.4)), R(Y(sh - 2)), R(X(-2.4 - sway)), R(Y(2)), TEAM[1]);
+      slab(l, [[X(0.8), Y(sh + 1)], [X(-2.8), Y(sh + 0.4)], [X(-5 - rb - sway), Y(2.6)], [X(-5.2 - rb - sway), Y(1.2)], [X(-0.4), Y(1.6)], [X(0.6), Y(hip)]], f.cloak, 0.62, 0.32);
+      l.line(R(X(-2.6)), R(Y(sh + 0.2)), R(X(-4.2 - sway)), R(Y(2.8)), f.cloak[4]);
+      l.line(R(X(-1.4)), R(Y(sh - 2)), R(X(-2.4 - sway)), R(Y(2)), f.cloak[1]);
+      if (f.cloak === BEARSKIN) stripes(l, f.cloak);
     });
     if (f.weapon === 'bow')
       // the quiver across her back, its fletching over the shoulder
@@ -116,17 +133,20 @@ function paint(f: Folk, a: Ask): Pix {
       if (f.robe) {
         // flared to the shins and stirring with the stride: the caster's A
         const fl = f.flare ?? 0;
-        slab(l, [[X(-2), Y(hip + 1)], [X(2), Y(hip + 1)], [X(3.4 + fl + stride * 0.6), Y(0.6)], [X(-3.4 - fl + stride * 0.3), Y(0.6)]], f.robe, 0.62, 0.35);
+        hemmed(l, 3, (c) => slab(c, [[X(-2), Y(hip + 1)], [X(2), Y(hip + 1)], [X(3.4 + fl + stride * 0.6), Y(0.6)], [X(-3.4 - fl + stride * 0.3), Y(0.6)]], f.robe!, 0.62, 0.35));
         l.line(R(X(0.4)), R(Y(hip)), R(X(1 + stride * 0.6)), R(Y(1)), f.robe[1]);
         l.rect(R(X(1 + stride * 1.6)), R(Y(0.6)), 2, 1, BREECH[1]);
-        if (f.robe !== TEAM) slab(l, [[X(0.6), Y(sh)], [X(2.2), Y(sh)], [X(2.6 + stride * 0.5), Y(1)], [X(1 + stride * 0.5), Y(1)]], TEAM, 0.64, 0.3);
       }
-      slab(l, [[X(-2.2), Y(hip)], [X(1.8), Y(hip)], [X(2.4), Y(sh - 0.2)], [X(-2.2), Y(sh + 0.4)]], f.tunic ?? f.body, 0.7, 0.3);
-      l.line(R(X(2.2)), R(Y(sh - 0.6)), R(X(1.8)), R(Y(hip + 0.6)), (f.tunic ?? f.body)[3]);
+      const tu = f.tunic ?? f.body;
+      if (tu === TEAM) dye(l, [[X(-2.2), Y(hip)], [X(1.8), Y(hip)], [X(2.4), Y(sh - 0.2)], [X(-2.2), Y(sh + 0.4)]]);
+      else slab(l, [[X(-2.2), Y(hip)], [X(1.8), Y(hip)], [X(2.4), Y(sh - 0.2)], [X(-2.2), Y(sh + 0.4)]], tu, 0.7, 0.3);
+      l.line(R(X(2.2)), R(Y(sh - 0.6)), R(X(1.8)), R(Y(hip + 0.6)), tu[3]);
       l.line(R(X(-2)), R(Y(hip + 0.8)), R(X(1.8)), R(Y(hip + 0.8)), LEATHER[0]);
-      if (f.apron) slab(l, [[X(-0.2), Y(hip + 0.6)], [X(2.4), Y(hip + 0.6)], [X(3 + stride * 0.8), Y(hip - 5)], [X(0.4 + stride * 0.8), Y(hip - 5)]], TEAM, 0.66, 0.3);
+      // the stole down the front of a robe, over the tunic: three wide, so it holds its patch in profile
+      if (f.robe) dye(l, [[X(-0.4), Y(sh)], [X(2.6), Y(sh - 0.2)], [X(3.6 + (f.flare ?? 0) * 0.5 + stride * 0.6), Y(1.6)], [X(0.4 + stride * 0.6), Y(1.6)]]);
+      if (f.apron) dye(l, [[X(-0.6), Y(hip + 0.6)], [X(2.8), Y(hip + 0.6)], [X(3.4 + stride * 0.8), Y(hip - 5)], [X(0 + stride * 0.8), Y(hip - 5)]]);
       if (f.mantle) mantle(l, f.mantle, X(0.4), Y(sh), f.weapon === 'claw' ? 3.2 : 2.6, 2);
-      else capelet(l, X(0) - 0.2, Y(sh), 2.6);
+      else capelet(l, f.hood, X(0) - 0.2, Y(sh), 2.6);
     });
     head(p, f, X(0.3), Y(hy), 'side');
     if (f.weapon === 'bow') bowSide(p, f, a, st, sh, hy, X, Y);
@@ -140,8 +160,9 @@ function paint(f: Folk, a: Ask): Pix {
   // the cloak behind, wider than the shoulders and flaring to the calves: head-on it frames the body on both sides
   if (!back)
     part(p, (l) => {
-      slab(l, [[X(-B - 1), Y(sh + 0.4)], [X(B + 1), Y(sh + 0.4)], [X(B + 2.8 + stir), Y(1.4 + stir * 0.6)], [X(-B - 2.8), Y(1.4)]], TEAM, 0.5, 0.35);
-      l.line(R(X(-B - 1.4)), R(Y(sh)), R(X(-B - 3)), R(Y(2)), TEAM[3]);
+      slab(l, [[X(-B - 1), Y(sh + 0.4)], [X(B + 1), Y(sh + 0.4)], [X(B + 2.8 + stir), Y(1.4 + stir * 0.6)], [X(-B - 2.8), Y(1.4)]], f.cloak, 0.5, 0.35);
+      l.line(R(X(-B - 1.4)), R(Y(sh)), R(X(-B - 3)), R(Y(2)), f.cloak[3]);
+      if (f.cloak === BEARSKIN) stripes(l, f.cloak);
     });
   if (!f.robe)
     part(p, (l) => {
@@ -153,20 +174,25 @@ function paint(f: Folk, a: Ask): Pix {
   part(p, (l) => {
     if (f.robe) {
       const fl = f.flare ?? 0;
-      slab(l, [[X(-B), Y(hip + 1)], [X(B), Y(hip + 1)], [X(B + 2 + fl), Y(0.6)], [X(-B - 2 - fl), Y(0.6)]], f.robe, 0.6, 0.35);
+      hemmed(l, 2, (c) => slab(c, [[X(-B), Y(hip + 1)], [X(B), Y(hip + 1)], [X(B + 2 + fl), Y(0.6)], [X(-B - 2 - fl), Y(0.6)]], f.robe!, 0.6, 0.35));
       l.line(R(X(0) - 0.5), R(Y(hip)), R(X(0) - 0.5), R(Y(1)), f.robe[1]);
-      // a robe of leaves shows no cloak head-on: a broad team stole hangs down its front instead
-      if (f.robe !== TEAM && !back) slab(l, [[X(-1.6) - 0.5, Y(sh)], [X(1.6) - 0.5, Y(sh)], [X(1.4) - 0.5, Y(1)], [X(-1.4) - 0.5, Y(1)]], TEAM, 0.64, 0.3);
     }
-    slab(l, [[X(-B), Y(sh)], [X(B), Y(sh)], [X(B - 0.6), Y(hip)], [X(-B + 0.6), Y(hip)]], f.tunic ?? f.body, 0.7, 0.3);
+    const tu = f.tunic ?? f.body;
+    if (tu === TEAM) dye(l, [[X(-B), Y(sh)], [X(B), Y(sh)], [X(B - 0.6), Y(hip)], [X(-B + 0.6), Y(hip)]]);
+    else slab(l, [[X(-B), Y(sh)], [X(B), Y(sh)], [X(B - 0.6), Y(hip)], [X(-B + 0.6), Y(hip)]], tu, 0.7, 0.3);
     l.line(R(X(-B + 0.8)), R(Y(hip + 0.8)), R(X(B - 0.8)), R(Y(hip + 0.8)), LEATHER[0]);
-    if (f.apron && !back) slab(l, [[X(-2) - 0.5, Y(hip + 0.4)], [X(2) - 0.5, Y(hip + 0.4)], [X(1.6) - 0.5, Y(hip - 5.4)], [X(-1.6) - 0.5, Y(hip - 5.4)]], TEAM, 0.68, 0.3);
+    // a robe shows no cloak head-on: a team stole hangs down its front instead
+    if (f.robe && !back) dye(l, [[X(-1.6) - 0.5, Y(sh)], [X(1.6) - 0.5, Y(sh)], [X(1.6) - 0.5, Y(0.6)], [X(-1.6) - 0.5, Y(0.6)]]);
+    if (f.apron && !back) dye(l, [[X(-2.4) - 0.5, Y(hip + 0.4)], [X(2.4) - 0.5, Y(hip + 0.4)], [X(2) - 0.5, Y(hip - 5.4)], [X(-2) - 0.5, Y(hip - 5.4)]]);
     if (back) {
-      // from behind the cloak is the mass of her: team from the shoulders to the calves
-      // (a team hood over it already: the cloak a step narrower, or from behind she was all one colour)
-      const cw = f.hood === TEAM ? -0.8 : 0.6;
-      slab(l, [[X(-B - cw), Y(sh + 0.4)], [X(B + cw), Y(sh + 0.4)], [X(B + cw + 1.2 + stir), Y(2 + lift(1) + stir * 0.6)], [X(-B - cw - 1.2), Y(2 + lift(-1))]], TEAM, 0.58, 0.4);
-      l.line(R(X(0) - 0.5), R(Y(sh - 2)), R(X(0) - 0.5), R(Y(2.6)), TEAM[1]);
+      // from behind the cloak is the mass of her, its own stuff, with the side's strip dyed down its middle
+      // (dyed whole, shoulders to calves, a packed army from behind was one field of team colour)
+      const cw = 0.6;
+      hemmed(l, 2, (c) => {
+        slab(c, [[X(-B - cw), Y(sh + 0.4)], [X(B + cw), Y(sh + 0.4)], [X(B + cw + 1.2 + stir), Y(2 + lift(1) + stir * 0.6)], [X(-B - cw - 1.2), Y(2 + lift(-1))]], f.cloak, 0.58, 0.4);
+        if (f.cloak === BEARSKIN) stripes(c, f.cloak);
+      });
+      dye(l, [[X(-1.6) - 0.5, Y(sh + 0.4)], [X(1.6) - 0.5, Y(sh + 0.4)], [X(1.4) - 0.5, Y(hip - 2)], [X(-1.4) - 0.5, Y(hip - 2)]]);
       if (f.weapon === 'bow') {
         // the quiver slung across the cloak
         bar(l, R(X(-1.6)), R(Y(hip + 1)), R(X(1.4)), R(Y(sh + 1)), 2, LEATHER[2]);
@@ -175,10 +201,10 @@ function paint(f: Folk, a: Ask): Pix {
       }
     } else if (!f.mantle) {
       // the cloak's edges falling open down her front, either side of the tunic
-      for (const sd of [-1, 1]) slab(l, [[X(sd * (B - 0.2)) - 0.5, Y(sh)], [X(sd * (B + 1)) - 0.5, Y(sh)], [X(sd * (B + 1.6)) - 0.5, Y(2.6)], [X(sd * (B + 0.2)) - 0.5, Y(2.6)]], TEAM, sd < 0 ? 0.66 : 0.46, 0.3);
+      for (const sd of [-1, 1]) slab(l, [[X(sd * (B - 0.2)) - 0.5, Y(sh)], [X(sd * (B + 1)) - 0.5, Y(sh)], [X(sd * (B + 1.6)) - 0.5, Y(2.6)], [X(sd * (B + 0.2)) - 0.5, Y(2.6)]], f.cloak, sd < 0 ? 0.66 : 0.46, 0.3);
     }
     if (f.mantle) mantle(l, f.mantle, X(0) - 0.5, Y(sh), B + (f.weapon === 'claw' ? 2.4 : 1.2), 2);
-    else capelet(l, X(0) - 0.5, Y(sh), B + 1.2);
+    else capelet(l, f.hood, X(0) - 0.5, Y(sh), B + 1.2);
   });
   head(p, f, X(0) - 0.5, Y(hy), back ? 'up' : 'down');
   weaponFB(p, f, a, st, sh, X, Y, back);
@@ -190,6 +216,38 @@ function leg(l: Pix, fx: number, fy: number, hx: number, hy: number, r: Ramp, li
   bar(l, Math.round(hx - 1), Math.round(hy), Math.round(fx - 1), Math.round(fy) - 1, 2, r[lit]);
   l.rect(Math.round(fx - 1), Math.round(fy) - 2, 2, 2, r[Math.max(0, lit - 1)]);
   if (!front) l.set(Math.round(fx + 1), Math.round(fy) - 1, r[Math.max(0, lit - 1)]);
+}
+
+/**
+ * Team dye on a flat of cloth: the ramp's two middle steps, its top row the lighter. Lit as the cloaks were, it was the
+ * palest thing on a figure; here the felt, leaf, fur and faces round it are lighter.
+ */
+function dye(l: Pix, pts: [number, number][]) {
+  const c = new Pix(l.w, l.h);
+  c.poly(pts, (x, y) => tone(TEAM, 0.42, x, y));
+  for (let x = 0; x < c.w; x++)
+    for (let y = 0; y < c.h; y++)
+      if (c.has(x, y)) {
+        c.set(x, y, TEAM[3]);
+        break;
+      }
+  l.blit(c, 0, 0);
+}
+
+/** A cloth drawn by `draw`, its lowest `rows` rows dyed in the team's middle steps (a hem, not the cloth, carries the side). */
+function hemmed(l: Pix, rows: number, draw: (c: Pix) => void) {
+  const c = new Pix(l.w, l.h);
+  draw(c);
+  let y1 = -1;
+  for (let y = c.h - 1; y >= 0 && y1 < 0; y--) for (let x = 0; x < c.w; x++) if (c.has(x, y)) y1 = y;
+  for (let y = y1 - rows + 1; y <= y1; y++) for (let x = 0; x < c.w; x++) if (c.has(x, y)) c.set(x, y, TEAM[y === y1 - rows + 1 ? 3 : 2]);
+  l.blit(c, 0, 0);
+}
+
+/** A bearskin's stripes: dark bands across the fur, every third row, where the layer already holds fur. */
+function stripes(l: Pix, r: Ramp) {
+  for (let y = 0; y < l.h; y += 3)
+    for (let x = 0; x < l.w; x++) if (l.has(x, y) && l.has(x, y - 1) && l.has(x, y + 1) && (x + y) % 5 !== 0) l.set(x, y, r[1]);
 }
 
 /** A mantle over the shoulders: leaves or feathers, its hem ragged in hanging points. */
@@ -206,9 +264,9 @@ function mantle(l: Pix, r: Ramp, cx: number, cy: number, rx: number, ry: number)
   for (let x = Math.round(cx - rx) + 1; x < cx + rx; x += 3) l.set(x, Math.round(cy - ry * 0.3), r[4]);
 }
 
-/** The cloak's own capelet over the shoulders, a silver clasp at the throat. */
-function capelet(l: Pix, cx: number, cy: number, rx: number) {
-  ball(l, cx, cy + 0.2, rx, 1.8, TEAM, 0.06);
+/** The hood's capelet over the shoulders, a silver clasp at the throat. */
+function capelet(l: Pix, r: Ramp, cx: number, cy: number, rx: number) {
+  ball(l, cx, cy + 0.2, rx, 1.8, r, 0.06);
   l.set(Math.round(cx), Math.round(cy - 0.4), SILVER[3]);
 }
 
@@ -242,6 +300,9 @@ function head(p: Pix, f: Folk, cx: number, cy: number, view: 'side' | 'down' | '
         l.set(bx + sd * 4, top - 3, 0x948670);
       }
     ball(l, cx, cy, 3.1, 2.9, f.hood, 0.08);
+    if (f.hood === FELT)
+      // a dyed band round the hood's brow: the side, at the top of her where a packed line still shows it
+      for (const y of [R(cy) - 2, R(cy) - 1]) for (let x = R(cx - 4); x <= R(cx + 4); x++) if (l.has(x, y)) l.set(x, y, TEAM[y === R(cy) - 2 ? 3 : 2]);
     if (f.crest === 'peak') {
       // a tall peak swept back: the Sentinel's head is a point, not a ball, at any distance
       const bx = view === 'side' ? R(cx - 1.2) : R(cx - 0.5);
@@ -385,6 +446,8 @@ function staffHead(l: Pix, kind: Weapon, x: number, y: number, ang: number, lit:
       py = ux * face;
     const at = (u: number, v: number, c: number) => l.set(R(x + ux * u + px * v), R(y + uy * u + py * v), c);
     for (let v = -2; v <= 3; v++) at(0.6, v - 0.5, LEATHER[2]);
+    // a dyed cloth binding the claw to its stave: his side, carried over the heads of a packed line
+    for (let u = -2.2; u <= -0.4; u += 0.3) for (let v = -1.2; v <= 1.2; v += 0.3) at(u, v, TEAM[u > -0.8 ? 3 : 2]);
     for (const v0 of [-2.4, 0, 2.4]) {
       const curl = [0, 0.2, 0.6, 1.2, 2];
       for (let u = 1; u <= 5; u++) {
@@ -487,16 +550,18 @@ function weaponFB(p: Pix, f: Folk, a: Ask, st: number, sh: number, X: Map1, Y: M
 // Every Elm wears its side on the chest, a team tunic under the hood or mantle: with only a cloak's hem, an apron and
 // a robe in it, a night battle showed grey figures with a sliver of colour at their feet, and they read as the dead,
 // not the Elms (round 6)
-const SENTINEL: Folk = { hood: TEAM, crest: 'peak', body: GLOAM, tunic: TEAM, weapon: 'bow', broad: 2.4, tines: true };
-const CLAUSE: Folk = { hood: LEAF, crest: 'leaf', body: ELDER, tunic: TEAM, mantle: LEAF, apron: true, weapon: 'claw', broad: 4.4 };
-const TALION: Folk = { hood: COWL, crest: 'feather', body: GLOAM, tunic: TEAM, mantle: FEATHER, robe: TEAM, flare: 2, weapon: 'crook', broad: 2.4 };
+// (round 9: as trim in the dye's middle steps, the cloaks their own stuff; the Talion's chest is her stole)
+const SENTINEL: Folk = { hood: FELT, crest: 'peak', body: GLOAM, tunic: TEAM, cloak: DUSK, apron: true, weapon: 'bow', broad: 2.4, tines: true };
+const CLAUSE: Folk = { hood: LEAF, crest: 'leaf', body: ELDER, tunic: TEAM, cloak: BEARSKIN, mantle: LEAF, apron: true, weapon: 'claw', broad: 4.4 };
+const TALION: Folk = { hood: COWL, crest: 'feather', body: ROBE, cloak: FEATHER, mantle: FEATHER, robe: ROBE, flare: 2, weapon: 'crook', broad: 2.4 };
 
 /**
- * The Green Warden: a keeper of the grove a size up, antlered, robed in living leaves over a team tunic, bark-skinned,
+ * The Green Warden: a keeper of the grove a size up, antlered, robed in living leaves under a team stole, bark-skinned,
  * a moonlit staff. (Robed in the night leaves' blue-grey, a teal side's stole sat on it: teamcheck ΔE 18.) Drawn to the top of
  * her frame: a size up by only 1.3, from behind she was a Druid of the Talion a head taller.
  */
-const WARDEN: Folk = { hood: [0x2a2622, 0x3e3830, 0x564e44, 0x6e6458, 0x887c6c], crest: 'antlers', body: ELDER, tunic: TEAM, mantle: LEAF, robe: LEAF, weapon: 'crook', broad: 2.6, tall: 1.45 };
+const WARDEN_HOOD = [0x2a2622, 0x3e3830, 0x564e44, 0x6e6458, 0x887c6c];
+const WARDEN: Folk = { hood: WARDEN_HOOD, crest: 'antlers', body: ELDER, cloak: WARDEN_HOOD, mantle: LEAF, robe: LEAF, weapon: 'crook', broad: 2.6, tall: 1.45 };
 
 const folk = (f: Folk): Painter => ({ w: W, h: f.tall ? TALL_H : H, foot: f.tall ? TALL_FOOT : FOOT0, paint: (a) => paint(f, a), idle: 4 });
 export const sentinel = folk(SENTINEL);
