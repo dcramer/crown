@@ -578,7 +578,10 @@ the armies; `--base` also shoots the local base after a four-minute AI start. Be
 | 15 | The Council's struck-through bolt over a building off the grid | `ui/PowerOverlay.ts` | Kept: a status mark like C&C's power-off icon, shown only because the capture spawns Council buildings off the grid |
 | 16 | With 34 units selected nothing in the world says which; one or two selected wear neon `#38f048` bracket boxes, a mesh each | `pixel/art.ts` brackets | Fixed, round 4 |
 | 17 | The Night Elms' Grove is a dead tree without its side's colour | `elms/kit.ts` | Fixed, round 4 (banners) |
-| 18 | Some seat colours are weak on some peoples: the yellow seat's Council wrought read beige at 3× (the Moot), and the blue ramp sits darker than the red | shared `pixel/palette.ts` team ramps | Open: a change to every people's colours at once; it needs its own pass with all eight seats side by side |
+| 18 | Some seat colours are weak on some peoples: the yellow seat's Council wrought read beige at 3× (the Moot), and the blue ramp sits darker than the red | shared `pixel/palette.ts` team ramps | Fixed, round 5 |
+| 19 | Open ground is flat: wide fields read as one green, one white or one tan with soft blotches, where WC2's grass had tile-scale detail | `PixelTerrain.grain` | Fixed, round 5 |
+| 20 | At 1× the dry swards read as broad dark stains across every green field (an eighth darker than the base sward, then deepened by the screen grade) | `PixelTerrain.ts` `DRY` | Fixed, round 5 |
+| 21 | Our armies look small in a wide field | the default zoom (`Renderer.scale`) | Measured, not changed: within about 15% of WC2 by height; see round 5 |
 
 ### Round 1: the ground
 
@@ -670,11 +673,66 @@ The world:
 
 ![Selection marks](art/production/director/r4-select/marks-3x.png)
 
+### Round 5: seat colours, the ground's grain, unit scale
+
+- **Eight seats.** Seats 0 and 1 keep the steel blue and the red. Seats 2–7 get hand-picked ramps in `pixel/palette.ts`, the
+  one module the team bake reads: lemon, emerald, violet, orange, magenta and black. They replace hue-rotated copies,
+  whose yellow went tan and whose grey seat had no mass. Seats 2–7 recolour seat 0's art pixel by pixel through
+  `mw.ts toTeamHue`, so every people takes the same ramp.
+  - **Team paint is tagged.** Every texel of team paint carries alpha 254 (`sprites.ts teamPaint`), which the unit
+    shader writes to the frame. The screen grade's foliage, tan and night pulls skip those pixels
+    (`Renderer.ts`), so the grade no longer sinks a yellow to tan or an emerald into the sward.
+  - **The Council's lid** is enamelled in the side's colour from every view. It uses the ramp's middle, because its top,
+    a pale steel, read as sheen on snow.
+  - **Checks.** All eight seats on six peoples (`tools/audit/seats.mjs`, new) on grass, snow, ash and mud, and at
+    night on the Vale and the Winterfold.
+  - **Colour-blind check** (Machado 2009 matrices, CIELAB ΔE76). The minimum ΔE between the first four seats is 32
+    under protan, 26 under deutan and 26 under tritan. Across all eight seats with normal vision, the closest pair is
+    red and orange at 25. The colour-blind palette (Settings) is unchanged apart from the tag.
+  - **The coordinator's three named cases** all read now: the Moot's Council in yellow, the Winterfold's Council in
+    its own colour, and the Night Elms blue at night. Perf for the night fight: 59.9 fps and 92 draws on both builds.
+- **The ground's grain** (`PixelTerrain.grain`) is painted once and costs no draws. Marks are a few pixels across and
+  gather in clusters a few tiles wide, with quiet ground between, so every screen has both. They stay within about
+  ±16% of the ground's value, under the armies. Per theme:
+  - green maps: tufts, clover, the odd stone, and shade toward a wood;
+  - the bog: tussocks;
+  - snow: wind-ripples and twigs. The ripples' lee is set to a value: the snow tone clamped a scaled one back to white;
+  - baked earth: cracked plates and grit;
+  - ash: clinker and the odd cinder.
+
+  A full-map repaint costs 7.3–8.2 s against main's 6.5–7.0 s. That painting runs in the background, time-sliced, and
+  is budgeted at a minute; startup is unchanged.
+- **The dry swards** keep their ochre hue but now match the base sward's value. At 1× they had read as stains.
+- **Unit scale**, measured on our own captures; no WC2 image is in the repo.
+  - **Ours at 1080p:** the default zoom is `round(innerHeight / 360)`, which is 3×, so a tile is 48 px. A man stands
+    about 51 px, plus 6 px of ring. The 924 px of play view above the HUD holds about 18 unit heights (16 counting the
+    ring).
+  - **WC2 at 640×480:** the 448 px view held a 28–32 px footman about 15 times.
+  - **So by height** our units read within about 15% of WC2's. Against the tile, both are about one tile tall.
+  - **The real difference is width.** WC2's square view was 14 tiles across; ours is 40. The same army in a field
+    nearly three times as wide reads small.
+  - **4×** (tested, below) gives about 14 unit heights, a little larger than WC2's, and a view 30 tiles wide. It
+    also halves what a player sees of a SupCom-scale fight. This is a design call, so the default stays at 3×;
+    the wheel steps 1× to 5×. If the user wants WC2's closeness, the change is one line:
+    `Renderer.scale = round(innerHeight / 270)`, clamped to 2–5.
+
+![Seats on snow](art/production/director/r5/seats-winter.png)
+![Seats at night](art/production/director/r5/seats-vale-night.png)
+![Dry swards at 1x, before and after](art/production/director/r5/dry-sward-1x-before-after.png)
+![The same fight at 3x and 4x](art/production/director/r5/scale-3x-vs-4x.png)
+
 ### The final sheet
 
 Six real fights at 3× with the HUD hidden: the Vale by day and by night, the Winterfold, the Cinderwaste, a team map,
 and a late fight at three times the armies. The 1× sheet is beside it. `audit/final-sheet.py` builds both from
 `director.mjs` shots.
 
+The round-4 sheet:
+
 ![Final, 3x](art/production/director/final/final-3x.png)
 ![Final, 1x](art/production/director/final/final-1x.png)
+
+The round-5 sheet: the same six scenes with the new seats, the grain, and the even dry swards.
+
+![Round 5, 3x](art/production/director/final/round5-3x.png)
+![Round 5, 1x](art/production/director/final/round5-1x.png)

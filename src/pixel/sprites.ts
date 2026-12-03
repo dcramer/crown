@@ -7,7 +7,7 @@ import type { Model } from '../render/model';
 import type { Anim } from '../entities/Entity';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { NEUTRAL, UNITS } from '../core/defs';
-import { Pix } from './Pix';
+import { Pix, isTeam } from './Pix';
 import { explosionStrip } from './props';
 import { BUILDING_STAGES, type Stage } from './mwBuildings';
 import { isStrike } from './hero/strike';
@@ -51,7 +51,11 @@ function makeTexture(c: HTMLCanvasElement) {
   return t;
 }
 
-function sheetFrom(frames: Pix[][], team: number, ax: number, ay: number): Sheet {
+/**
+ * `paint(r, i)`, where given, names frame (r, i)'s team paint: those texels are written at alpha 254, which the
+ * unit shader passes on to the screen grade so it keeps their colour whatever their hue (render/Renderer.ts).
+ */
+function sheetFrom(frames: Pix[][], team: number, ax: number, ay: number, paint?: (r: number, i: number) => Uint8Array | null): Sheet {
   const rows = frames.length,
     cols = frames[0].length;
   const fw = frames[0][0].w,
@@ -61,7 +65,13 @@ function sheetFrom(frames: Pix[][], team: number, ax: number, ay: number): Sheet
   c.height = fh * rows;
   const ctx = c.getContext('2d')!;
   const id = ctx.createImageData(c.width, c.height);
-  frames.forEach((row, r) => row.forEach((p, i) => p.writeRGBA(id.data, c.width, i * fw, r * fh, team)));
+  frames.forEach((row, r) =>
+    row.forEach((p, i) => {
+      p.writeRGBA(id.data, c.width, i * fw, r * fh, team);
+      const m = paint?.(r, i);
+      if (m) for (let j = 0; j < m.length; j++) if (m[j]) id.data[((r * fh + ((j / fw) | 0)) * c.width + i * fw + (j % fw)) * 4 + 3] = 254;
+    }),
+  );
   ctx.putImageData(id, 0, 0);
   return { tex: makeTexture(c), canvas: c, fw, fh, cols, rows, ax, ay };
 }
@@ -116,12 +126,38 @@ function unitFrames0(f: Faction, k: UnitKey, team = 0, variant = '') {
   return e;
 }
 
+/**
+ * Which of a unit's pixels are team paint: the placeholder, and whatever side 0's and side 1's art paint
+ * differently (the art pack's team colour is drawn in, not keyed; sides 2–7 are side 0's art recoloured).
+ */
+function teamPaint(f: Faction, k: UnitKey, variant: string, frames: Pix[][]) {
+  let a: Pix[][], b: Pix[][];
+  try {
+    a = unitFrames0(f, k, 0, variant).frames;
+    b = unitFrames0(f, k, 1, variant).frames;
+  } catch {
+    return undefined;
+  }
+  return (r: number, i: number) => {
+    const p = frames[r][i],
+      p0 = a[r]?.[i],
+      p1 = b[r]?.[i];
+    const m = new Uint8Array(p.px.length);
+    const diff = p0 && p1 && p0.px.length === p.px.length && p1.px.length === p.px.length;
+    for (let j = 0; j < m.length; j++) {
+      const v = p.px[j];
+      if (v && (isTeam(v & 0xffffff) || (diff && p0.px[j] !== p1.px[j]))) m[j] = 1;
+    }
+    return m;
+  };
+}
+
 export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): Sheet & { spec: UnitSpriteSpec; ley: boolean } {
   const key = `${f}${k}${team}${variant}`;
   let s = unitSheets.get(key);
   const e = unitFrames(f, k, team, variant);
   if (!s) {
-    s = sheetFrom(e.frames, team, e.spec.ax, e.spec.ay);
+    s = sheetFrom(e.frames, team, e.spec.ax, e.spec.ay, team < NEUTRAL ? teamPaint(f, k, variant, e.frames) : undefined);
     unitSheets.set(key, s);
   }
   // (the Council's wrought, and its Golem and Colossus whoever holds them, are drawn with ley slots: unitBatch.ts)

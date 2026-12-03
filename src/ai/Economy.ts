@@ -492,7 +492,9 @@ export class Economy {
   /** Wells to hold: one, two from the Keep; the Wellwrought every stone they can (supply and aether). */
   private wellsWanted() {
     if (!this.menu('leywell')) return 0;
-    if (this.p.faction === 'well') return 8;
+    // (but not with aether piling up unspent and supply to spare: one more then only turns the gold that's short into
+    // aether that banks, 1,500 to 2,000 of it with the gold at 50)
+    if (this.p.faction === 'well') return this.ai.plan.aetherWanted() || this.p.foodCap - this.p.foodUsed < 10 ? 8 : 0;
     if (this.ai.diff === 'easy') return 1;
     if (!this.ai.plan.aetherWanted()) return 0;
     // (a well's crew is two more hands at work when the veins have run dry)

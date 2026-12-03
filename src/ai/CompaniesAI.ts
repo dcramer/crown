@@ -449,11 +449,16 @@ export class CompaniesPlan extends Plan {
     }
   }
 
-  /** Buy men back only out of what isn't saved for the next Cook Tent or building on the list. */
+  /**
+   * Buy men back only out of what isn't saved for the next Cook Tent or building on the list, except while a squad
+   * out on a push is short: a line left to bleed while the gold waited on a drake bought nobody back at its
+   * Tallyman (tally.reinforced 0.85 a game, half the games none).
+   */
   private reinforcing() {
     const p = this.p,
       saving = this.reserve(),
-      hold = saving > 0 && p.gold < saving + 200;
+      front = this.co.squads.some((sq) => sq.team === p.team && sq.men.length > 0 && sq.men.length < sq.size && this.core.committed(sq.men[0])),
+      hold = saving > 0 && p.gold < saving + 200 && !front;
     if (hold !== this.co.hold[p.team]) this.g.apply(p.team, { k: 'hold', on: hold ? 1 : 0 });
   }
 
@@ -734,18 +739,34 @@ export class CompaniesPlan extends Plan {
       if (hurt) return u.command({ type: 'cast', spell: 'paywounded', x: hurt.pos.x, z: hurt.pos.z });
     }
     // the dearest foe in reach: price it
-    if (u.mana < g.manaCost(50)) return;
-    let best: Unit | null = null,
-      bv = 0;
-    for (const e of g.spatial.query(u.pos.x, u.pos.z, 9 * TILE)) {
-      if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, p.team) || e.team === NEUTRAL || dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) > 8 * TILE || !g.canHit(u, e)) continue;
-      const v = unitDef(e.faction, e.key).cost.gold + (e.def.hero ? 2000 : 0);
-      if (v > bv) {
-        bv = v;
-        best = e;
+    if (u.mana >= g.manaCost(50)) {
+      let best: Unit | null = null,
+        bv = 0;
+      for (const e of g.spatial.query(u.pos.x, u.pos.z, 9 * TILE)) {
+        if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, p.team) || e.team === NEUTRAL || dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z) > 8 * TILE || !g.canHit(u, e)) continue;
+        const v = unitDef(e.faction, e.key).cost.gold + (e.def.hero ? 2000 : 0);
+        if (v > bv) {
+          bv = v;
+          best = e;
+        }
+      }
+      if (best && bv >= 500) return u.command({ type: 'cast', spell: 'appraise', target: best });
+    }
+    // out on a push, to the nearest squad short of men: it buys them back beside its Tallyman (on the push's own
+    // orders he trailed the squads that needed him by 15 to 60 tiles and more)
+    if (!this.core.committed(u) || u.order.type === 'move') return;
+    let near: Unit | null = null,
+      nd = Infinity;
+    for (const sq of this.co.squads) {
+      const lead = sq.men[0];
+      if (sq.team !== p.team || !lead || sq.men.length >= sq.size || !this.core.committed(lead)) continue;
+      const d = dhypot(lead.pos.x - u.pos.x, lead.pos.z - u.pos.z);
+      if (d < nd) {
+        nd = d;
+        near = lead;
       }
     }
-    if (best && bv >= 500) u.command({ type: 'cast', spell: 'appraise', target: best });
+    if (near && nd > 4 * TILE) u.command({ type: 'move', x: near.pos.x, z: near.pos.z });
   }
 
   /**

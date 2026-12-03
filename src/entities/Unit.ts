@@ -1159,18 +1159,24 @@ export class Unit extends Entity {
     // separation
     let sx = 0,
       sz = 0;
+    const domain = this.def.domain,
+      radius = this.def.radius,
+      spread = domain === 'land' ? 2.0 : 1;
     // near(): nothing in this loop queries again, so the shared array is safe
-    for (const o of g.spatial.near(this.pos.x, this.pos.z, this.radius + 2.2)) {
+    for (const o of g.spatial.near(this.pos.x, this.pos.z, radius + 2.2)) {
       if (o === this || o.kind !== 'unit' || o.dead) continue;
       const u = o as Unit;
-      if (u.hidden || u.def.domain !== this.def.domain) continue;
+      if (u.hidden || u.def.domain !== domain) continue;
       // a Great Tusker walks through foot soldiers (they are shoved aside by their own spacing)
       if (this.key === 'tusker' && u.def.radius <= 0.5) continue;
       const ox = nx - u.pos.x,
         oz = nz - u.pos.z;
-      const d = dhypot(ox, oz);
       // sprites are a full tile wide: keep land units nearly shoulder-to-shoulder, not stacked
-      const min = (this.radius + u.radius) * (this.def.domain === 'land' ? 2.0 : 1);
+      const min = (radius + u.def.radius) * spread;
+      // most candidates in a crowd are clear of us along one axis: no push, and no square root (the margin keeps
+      // this exact: a distance can round an ulp under its larger axis, never 1e-6)
+      if (ox > min + 1e-6 || ox < -min - 1e-6 || oz > min + 1e-6 || oz < -min - 1e-6) continue;
+      const d = dhypot(ox, oz);
       if (d < min && d > 1e-4) {
         // fighters still give each other room (a melee stays a readable ring, not a pile)
         const push = (min - d) * (u.moving && !this.moving ? 0.8 : 0.5) * (this.anim.work >= 0 ? 0.6 : 1);
