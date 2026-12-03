@@ -33,6 +33,7 @@ import { applyCommand, type Command } from './Commands';
 import { canPlantGrove, groveYield } from './Wild';
 import { drawGold, veinGolds } from './Veins';
 import { canPower, leyPay, powerChanged, refine, shatter, wakeAshlar } from './Well';
+import { Flow } from './Flow';
 import { Swarm } from './Swarm';
 import { Rime } from './Rime';
 import { ageReached, colossusAllowed, heraldHidden } from './Lionguard';
@@ -177,6 +178,7 @@ export class Game {
   /** The Rimebound's rime, chill and whiteouts (Rime.ts); idle when no side plays them. */
   readonly rime: Rime;
   readonly swarm: Swarm;
+  readonly flow: Flow;
   /** Gold each tribute wagon carries. */
   readonly spatial = new Spatial();
   readonly combat: Combat;
@@ -267,6 +269,7 @@ export class Game {
     this.players = sides.map((f, i) => new Player(i as Team, f, this));
     this.rime = new Rime(this);
     this.swarm = new Swarm(this);
+    this.flow = new Flow(this);
     this.alliance = sides.map((_, i) => opts.alliances?.[i] ?? i);
     if (opts.online) this.vision = this.players.map(() => new Uint8Array(N * N));
     this.setup();
@@ -1062,6 +1065,7 @@ export class Game {
     int(simRngState());
     int(this.rime.hash());
     int(this.swarm.hash());
+    int(this.flow.hash());
     for (const p of this.players) {
       num(p.gold);
       num(p.oil);
@@ -1291,6 +1295,7 @@ export class Game {
     this.time += dt;
     this.spatial.rebuild(this.entities);
     for (const p of this.players) p.update();
+    this.flow.tick(dt);
     for (let i = 0; i < this.entities.length; i++) this.entities[i].update(dt);
     this.combat.update(dt);
     this.rime.tick(dt);

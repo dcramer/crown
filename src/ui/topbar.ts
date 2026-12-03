@@ -48,9 +48,15 @@ const BASE_CELLS: readonly ResCell[] = [
 const peopleCells: Partial<Record<Faction, (base: readonly ResCell[]) => ResCell[]>> = {};
 
 // the Supreme Council measure the world in Mass and Energy (docs/factions/wellwrought.md)
+// they spend as they earn (Flow.ts): each cell shows what comes in and what the rising work draws, red while stalling
+const flowing = (n: number, per: number, drain: number) => `${Math.floor(n).toLocaleString()} +${Math.round(per)} −${Math.round(drain)}`;
 peopleCells.well = (base) =>
   base.map((c) =>
-    c.id === 'gold' ? { ...c, title: 'Mass: gold from Mass Exactors, hall tolls and village tribute (per second)' } : c.id === 'oil' ? { ...c, title: 'Energy: aether from Cisterns and refining (per second)' } : c,
+    c.id === 'gold'
+      ? { ...c, title: 'Mass: gold from Mass Exactors, hall tolls and village tribute; spent as it is earned, by everything rising (per second)', value: (p, g) => flowing(p.gold, p.income.gold, g.flow.drain[p.team].gold), warn: (p, g) => g.flow.ratio[p.team] < 0.99 }
+      : c.id === 'oil'
+        ? { ...c, title: 'Energy: aether from Cisterns and refining; spent as it is earned (per second)', value: (p, g) => flowing(p.oil, p.income.oil, g.flow.drain[p.team].oil), warn: (p, g) => g.flow.ratio[p.team] < 0.99 }
+        : c,
   );
 
 /** Cells every player sees while some side plays a people (the Rimebound's Thinning). */

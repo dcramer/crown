@@ -10,6 +10,7 @@ import { rand, rotateTowards, angleDiff } from '../core/util';
 import { Unit } from './Unit';
 import { sentryHaste } from '../core/Lionguard';
 import { SWARM } from '../core/Swarm';
+import { flows } from '../core/Flow';
 import { HEAL, growthRate, root } from '../core/Wild';
 import { ashlarReady, drawShot, powered } from '../core/Well';
 import { COLOSSUS, colossusRise, wardstoneTick } from '../core/Lionguard';
@@ -233,7 +234,8 @@ export class Building extends Entity {
   /** Called by the builder each frame. */
   construct(dt: number) {
     if (this.built || this.dead) return;
-    const d = dt / this.def.time;
+    let d = dt / this.def.time;
+    if (flows(this.faction, this.team)) d *= this.game.flow.pay(this.team as Team, this.def.cost, d);
     this.progress = Math.min(1, this.progress + d);
     this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.9 * d);
     // a rising Colossus is only scaffold: a quarter of what walks out of it
@@ -262,7 +264,8 @@ export class Building extends Entity {
 
   cancelConstruction() {
     if (this.built) return;
-    this.game.players[this.team as Team]?.refund(this.def.cost, 0.75);
+    if (flows(this.faction, this.team)) this.game.flow.refund(this.team as Team, this.def.cost, this.progress, 0.75);
+    else this.game.players[this.team as Team]?.refund(this.def.cost, 0.75);
     this.game.swarm.unmorph(this);
     this.hp = 0;
     this.dead = true;
@@ -305,7 +308,8 @@ export class Building extends Entity {
       cost = d.cost;
       time = d.time;
     }
-    const lack = p.lacking(cost);
+    // the Supreme Council pay as it rises (Flow.ts): nothing need be in hand to start
+    const lack = flows(p.faction, this.team) ? null : p.lacking(cost);
     if (lack) return `Not enough ${lack === 'oil' ? 'aether' : lack}`;
     return { cost, time };
   }
@@ -319,7 +323,7 @@ export class Building extends Entity {
   enqueue(kind: QueueItem['kind'], key: QueueItem['key']): string | null {
     const c = this.queueCheck(kind, key);
     if (typeof c === 'string') return c;
-    this.game.players[this.team as Team].spend(c.cost);
+    if (!flows(this.faction, this.team)) this.game.players[this.team as Team].spend(c.cost);
     this.queue.push({ kind, key, progress: 0, time: c.time, cost: c.cost, started: false });
     return null;
   }
@@ -328,7 +332,8 @@ export class Building extends Entity {
     const it = this.queue[index];
     if (!it) return;
     this.queue.splice(index, 1);
-    this.game.players[this.team as Team]?.refund(it.cost);
+    if (flows(this.faction, this.team)) this.game.flow.refund(this.team as Team, it.cost, it.progress);
+    else this.game.players[this.team as Team]?.refund(it.cost);
     this.game.swarm.cancelled(this, it);
   }
 
@@ -346,7 +351,7 @@ export class Building extends Entity {
     }
     if (!it.started && it.kind === 'unit') p.foodStale = true;
     it.started = true;
-    it.progress += dt / it.time;
+    it.progress += (dt / it.time) * (flows(this.faction, this.team) ? this.game.flow.pay(this.team as Team, it.cost, dt / it.time) : 1);
     if (it.progress < 1) return;
     this.queue.shift();
     this.finishOrder(it);

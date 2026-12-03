@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { BUILD_MENU, buildingDef } from '../src/core/defs';
+import { BUILD_MENU, buildingDef, unitDef } from '../src/core/defs';
 
 test('a Mass Exactor yields by itself: no crew to staff it', () => {
   const s = scenario({ sides: ['well', 'crown'] });
@@ -41,4 +41,47 @@ test('the Galvanic Colossus and the Ward Generator are the Council’s now, not 
 
 test('the Wellhouse trains no Drawers', () => {
   for (const k of ['hall', 'keep', 'castle'] as const) assert.ok(!buildingDef('well', k).trains?.includes('drawer'), k);
+});
+
+/** A Council side with a Wrighting Floor (and its grid), nothing else rising. */
+function council() {
+  const s = scenario({ sides: ['well', 'crown'] });
+  const p = s.player(0);
+  const h = s.home(0);
+  const c = s.site(0, 'barracks', h.x + 8, h.z + 8);
+  const floor = s.building('barracks', 0, c.tx, c.tz);
+  return { s, p, floor };
+}
+
+test('spend as you earn: a soldier pays as it trains, not up front', () => {
+  const { s, p, floor } = council();
+  p.gold = 5000;
+  p.oil = 1000;
+  p.harvestBonus = 0; // nothing coming in, so the store shows only what it paid
+  const d = unitDef('well', 'melee');
+  const gold = p.gold;
+  assert.equal(s.issue(0, { k: 'queue', b: floor.id, kind: 'unit', key: 'melee' }), null);
+  assert.equal(p.gold, gold, 'paid up front');
+  s.step(d.time / 2);
+  const half = gold - p.gold;
+  assert.ok(half > d.cost.gold * 0.3 && half < d.cost.gold * 0.7, `half-trained, it had paid ${half} of ${d.cost.gold}`);
+  s.dispose();
+});
+
+test('with an empty store the work stalls, and a cancel gives back what was paid', () => {
+  const { s, p, floor } = council();
+  p.gold = 0;
+  p.oil = 0;
+  p.harvestBonus = 0; // nothing coming in
+  assert.equal(s.issue(0, { k: 'queue', b: floor.id, kind: 'unit', key: 'melee' }), null, 'refused for want of gold in hand');
+  s.step(10);
+  assert.ok(floor.queue[0].progress < 0.01, `it trained on nothing: ${floor.queue[0].progress}`);
+  p.gold = 200;
+  p.oil = 200;
+  s.step(3);
+  const paid = 200 - p.gold;
+  assert.ok(paid > 0, 'nothing paid once the gold came');
+  s.issue(0, { k: 'unqueue', b: floor.id, i: 0 });
+  assert.ok(Math.abs(p.gold - 200) < 2, `the cancel gave back ${p.gold - (200 - paid)} of ${paid}`);
+  s.dispose();
 });

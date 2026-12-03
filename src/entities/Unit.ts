@@ -12,6 +12,7 @@ import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
 import { srand, srange } from '../core/rng';
 import { twilight } from '../core/Wild';
+import { flows } from '../core/Flow';
 import { assistColossus, cleave, colossusLaid, colossusTick, heraldDeed, hymnTick } from '../core/Lionguard';
 import { ROUT, dayBlind, drummed, nightCloaked, nightFury, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
 import { isFire } from '../core/fire';
@@ -898,12 +899,14 @@ export class Unit extends Entity {
         g.notify(this.team as Team, 'Cannot build there', 'warn');
         return this.idle();
       }
-      const lack = p.lacking(def.cost);
+      // (the Supreme Council pay as the site rises: Flow.ts)
+      const pays = !flows(p.faction, this.team);
+      const lack = pays ? p.lacking(def.cost) : null;
       if (lack) {
         g.notify(this.team as Team, notEnough(p.faction, lack), 'warn');
         return this.idle();
       }
-      p.spend(def.cost);
+      if (pays) p.spend(def.cost);
       b = g.startConstruction(o.key, this.team as Team, o.tx, o.tz);
       if (o.key === 'colossus') colossusLaid(b);
     }
