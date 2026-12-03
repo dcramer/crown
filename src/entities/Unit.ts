@@ -3,7 +3,7 @@ import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, u
 import type { Game } from '../core/Game';
 import { Entity, newAnim, type Anim } from './Entity';
 import type { PathPoint } from '../world/Pathfinder';
-import type { FlowField } from '../world/FlowField';
+import type { Domain, FlowField } from '../world/FlowField';
 import { N, TILE, tc, toTile } from '../world/GameMap';
 import { angleDiff, rotateTowards, clamp } from '../core/util';
 import { Building } from './Building';
@@ -110,6 +110,8 @@ export class Unit extends Entity {
   /** A group move's marching speed (its slowest member's, Game.issueMove), kept until the unit first fights; 0 for none. */
   pace = 0;
   private stuckT = 0;
+  /** Stuck checks in a row that found no progress. */
+  private stuckN = 0;
   private lastPos = new Vec3();
   private chaseGoal = new Vec3(1e9, 0, 1e9);
   private workT = 0;
@@ -273,6 +275,7 @@ export class Unit extends Entity {
     this.order = o;
     this.pace = 0;
     this.repathT = 0;
+    this.stuckN = 0;
     this.chaseGoal.set(1e9, 0, 1e9);
     switch (o.type) {
       case 'move':
@@ -372,18 +375,64 @@ export class Unit extends Entity {
       this.path = [{ x: clamp(x, 2, N * TILE - 2), z: clamp(z, 2, N * TILE - 2) }];
     } else {
       const pf = this.walker();
-      const f = this.flow;
-      const shared = !goalTest && f && f.version === this.game.map.version && dhypot(tc(f.goal % N) - x, tc((f.goal / N) | 0) - z) < 60 ? f.pathFrom(this.pos.x, this.pos.z, x, z) : null;
-      this.path = shared ?? pf.find(this.pos.x, this.pos.z, x, z, { goalTest });
+      const g = this.game;
+      const ux = toTile(this.pos.x),
+        uz = toTile(this.pos.z);
+      // across water it can't cross now (a drowned ford, an island): make for the near shore, where any search ends
+      // anyway, rather than search the whole of this side for a way that isn't there
+      if (!goalTest && d === 'land' && !g.map.landReachable(ux, uz, toTile(x), toTile(z), 1)) {
+        const t = g.map.landToward(ux, uz, toTile(x), toTile(z));
+        if (t) {
+          x = tc(t[0]);
+          z = tc(t[1]);
+        }
+      }
+      let path = goalTest ? null : this.flowPath(x, z);
+      const here = [uz * N + ux];
+      // a long walk to where a field is laid already (soldiers sent one by one to one spot): walk it, not search again
+      if (!path && !goalTest && dhypot(x - this.pos.x, z - this.pos.z) > 32 * TILE) path = this.takeFlow(g.flowField(this.walkDomain, x, z, here, 6, false), x, z);
+      if (!path) {
+        path = pf.find(this.pos.x, this.pos.z, x, z, { goalTest });
+        // the search ran out of room short of the goal (a long way round a lake): its path would leave the unit
+        // standing on the near shore, so take a field from the goal, which knows the whole way
+        if (pf.gaveUp && !goalTest) path = this.takeFlow(g.flowField(this.walkDomain, x, z, here, 6), x, z) ?? path;
+      }
+      this.path = path;
     }
     this.pathIdx = 0;
     this.stuckT = 0;
     this.lastPos.copy(this.pos);
   }
 
+  /**
+   * The way to (x,z) down this unit's flow field, if it carries one to there. The map changing since the field was
+   * made (a building raised anywhere, a chest taken) doesn't spoil it; only ground shut across its way does, and
+   * then the group's field is remade once for the ground as it is now.
+   */
+  private flowPath(x: number, z: number) {
+    const f = this.flow;
+    if (!f || dhypot(tc(f.goal % N) - x, tc((f.goal / N) | 0) - z) >= 60) return null;
+    const p = f.pathFrom(this.pos.x, this.pos.z, x, z);
+    // (null on a field that never reached here: strayed past its edge, so A* finds the way back)
+    if (p || f.version === this.game.map.version || !f.reaches(toTile(this.pos.x), toTile(this.pos.z))) return p;
+    const nf = (this.flow = this.game.remakeFlow(f));
+    return nf.pathFrom(this.pos.x, this.pos.z, x, z);
+  }
+
+  /** Follow this field to (x,z) from here, if it leads there. */
+  private takeFlow(f: FlowField | null, x: number, z: number) {
+    const p = f?.pathFrom(this.pos.x, this.pos.z, x, z) ?? null;
+    if (p) this.flow = f;
+    return p;
+  }
+
   /** The ground this unit walks: forest walkers through the woods, the Colossus round the bridges (too heavy for any). */
+  get walkDomain(): Domain {
+    return this.woods ? 'wood' : this.key === 'colossus' ? 'heavy' : 'land';
+  }
+
   private walker() {
-    return this.woods ? this.game.woodPath : this.key === 'colossus' ? this.game.heavyPath : this.game.landPath;
+    return this.game.pathfinder(this.walkDomain);
   }
 
   /** Open ground (no trees, buildings or water in the way) between here and a nearby point. */
@@ -1090,11 +1139,16 @@ export class Unit extends Entity {
         this.lastPos.copy(this.pos);
         if (prog < 0.4 && this.path.length) {
           const goal = this.path[this.path.length - 1];
-          if (dhypot(goal.x - this.pos.x, goal.z - this.pos.z) < 2.5 + this.radius * 2) {
+          const d = dhypot(goal.x - this.pos.x, goal.z - this.pos.z);
+          this.stuckN++;
+          // near the goal and hemmed in by those who got there first: the crowd never lets the last few through, so
+          // this is close enough, the more so the longer it holds (a group move would otherwise jostle at the back for good)
+          const t = this.order.type;
+          if (d < 2.5 + this.radius * 2 || (this.stuckN >= 3 && d < Math.min(16, 2 + this.stuckN * 2) * TILE && (t === 'move' || t === 'attackMove'))) {
             this.path = NO_PATH;
             this.pathIdx = 0;
           } else this.goTo(goal.x, goal.z);
-        }
+        } else this.stuckN = 0;
       }
     }
     const accel = this.def.domain === 'land' ? 40 : 3;
