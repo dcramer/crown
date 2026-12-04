@@ -14,6 +14,13 @@
  * shares of the screen's height.
  *
  *   node tools/audit/recog-size.mjs out/ --url http://localhost:5201 [--res 1080,1440,2160] [--f crown,horn] [--plate crown] [--map vale]
+ *
+ * --lineup crown,horn: plates for redrawing one people (the first) against another, at 1080p and true `--zooms 4,3`:
+ * lineup-<z>x-<day|night>.png (the first people's roster in a row at each of its ages, the second's beside it),
+ * silhouette-<z>x.png (the same rows and a mixed group of ten filled solid black on the ground) and fight-<z>x.png (the
+ * two mixed in a melee). With `--before <url>` every row is shot on that build too, before above and after below.
+ *
+ *   node tools/audit/recog-size.mjs out/ --url http://localhost:5522 --lineup crown,horn --before http://localhost:5523
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -32,6 +39,10 @@ const resList = opt('--res', '1080,1440,2160').split(',');
 const peoples = opt('--f', 'crown,horn,wild,well,coin,rime').split(',');
 const platePeople = opt('--plate', 'crown');
 const map = opt('--map', 'vale');
+// the lineup plates (one people redrawn, against another): see `lineups` below
+const lineupOf = opt('--lineup', null)?.split(',');
+const beforeUrl = opt('--before', null);
+const zooms = opt('--zooms', '4,3').split(',').map(Number);
 const out = args[0] ?? 'audit/recog-size';
 mkdirSync(out, { recursive: true });
 
@@ -74,6 +85,85 @@ await ana.evaluate(() => {
         if (y > y1) y1 = y;
       }
     return n ? { x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1, n } : null;
+  };
+  /** A copy of shot `aId` as `id`, the body pixels inside each rect (as `diffBox` finds them) filled solid black. */
+  window.blacken = (aId, bId, nId, rects, id) => {
+    const A = imgs.get(aId),
+      B = imgs.get(bId),
+      N = imgs.get(nId),
+      O = new ImageData(new Uint8ClampedArray(A.data), A.width, A.height);
+    for (const r of rects)
+      for (let y = Math.max(0, r.y0); y < Math.min(A.height, r.y1); y++)
+        for (let x = Math.max(0, r.x0); x < Math.min(A.width, r.x1); x++) {
+          const o = (y * A.width + x) * 4;
+          if (!differs(A, B, o) || differs(B, N, o)) continue;
+          // (the batch's soft drop shadow darkens the ground by one factor in every channel: not the body)
+          const k = [0, 1, 2].map((c) => (A.data[o + c] + 1) / (B.data[o + c] + 1));
+          if (Math.max(...k) < 0.95 && Math.max(...k) - Math.min(...k) < 0.08) continue;
+          O.data[o] = O.data[o + 1] = O.data[o + 2] = 0;
+        }
+    imgs.set(id, O);
+  };
+  /** Keep only a rect of a shot (a plate holds dozens of crops, not dozens of screens). */
+  window.cropTo = (id, r) => {
+    const A = imgs.get(id),
+      w = r.x1 - r.x0,
+      h = r.y1 - r.y0,
+      O = new ImageData(w, h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const sx = x + r.x0,
+          sy = y + r.y0,
+          o = (y * w + x) * 4;
+        if (sx < 0 || sy < 0 || sx >= A.width || sy >= A.height) continue;
+        const so = (sy * A.width + sx) * 4;
+        for (let k = 0; k < 4; k++) O.data[o + k] = A.data[so + k];
+      }
+    imgs.set(id, O);
+  };
+  /**
+   * A plate of rows: each row's crops side by side at 1:1, feet on the row's baseline, a label over each.
+   * rows: [{ label, pieces: [{ id, x0, x1, y0, y1, foot, label }] }] in shot pixels.
+   */
+  window.rowsPlate = async (rows, title) => {
+    const pad = 16,
+      head = 20,
+      left = 190;
+    const geo = rows.map((r) => ({ up: Math.max(...r.pieces.map((p) => p.foot - p.y0)), down: Math.max(...r.pieces.map((p) => p.y1 - p.foot)), w: r.pieces.reduce((s, p) => s + p.x1 - p.x0 + pad, 0) }));
+    const W = left + Math.max(...geo.map((g) => g.w)) + pad,
+      H = 34 + geo.reduce((s, g) => s + head + g.up + g.down + pad, 0);
+    const c = new OffscreenCanvas(W, H),
+      x = c.getContext('2d');
+    x.fillStyle = '#16130f';
+    x.fillRect(0, 0, W, H);
+    x.font = '14px monospace';
+    x.fillStyle = '#e8dcc0';
+    x.fillText(title, pad, 20);
+    let y = 34;
+    rows.forEach((r, i) => {
+      const g = geo[i],
+        base = y + head + g.up;
+      x.fillStyle = '#e8dcc0';
+      x.fillText(r.label, pad, base - g.up / 2);
+      let ox = left;
+      for (const p of r.pieces) {
+        const I = imgs.get(p.id);
+        const cv = new OffscreenCanvas(I.width, I.height);
+        cv.getContext('2d').putImageData(I, 0, 0);
+        const w = p.x1 - p.x0,
+          h = p.y1 - p.y0;
+        x.drawImage(cv, p.x0, p.y0, w, h, ox, base - (p.foot - p.y0), w, h);
+        x.fillStyle = '#b8ac90';
+        if (p.label) x.fillText(p.label, ox, y + 14);
+        ox += w + pad;
+      }
+      y += head + g.up + g.down + pad;
+    });
+    const blob = await c.convertToBlob({ type: 'image/png' });
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let s = '';
+    for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return btoa(s);
   };
   /**
    * The plate: crops of real shots, feet on one baseline, each with its label, and a ruler of the screen's height.
@@ -125,11 +215,11 @@ await ana.evaluate(() => {
 });
 
 /** The game page: a skirmish of `f`, the HUD hidden (its overlay canvas too), the map seen, paused. */
-async function open(width, height, f) {
+async function open(width, height, f, url = base) {
   const p = await b.newPage({ viewport: { width, height } });
   p.on('pageerror', (err) => console.error('pageerror:', err.message));
   await p.routeWebSocket(/./, () => {});
-  await p.goto(`${base}/?play=1&f=${f}&e=${f === 'horn' ? 'crown' : 'horn'}&d=easy&seed=7&map=${map}`);
+  await p.goto(`${url}/?play=1&f=${f}&e=${f === 'horn' ? 'crown' : 'horn'}&d=easy&seed=7&map=${map}`);
   await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
   await p.addStyleTag({ content: 'body *{visibility:hidden !important} #app > canvas:first-child{visibility:visible !important}' });
   await p.evaluate(() => {
@@ -221,6 +311,210 @@ const loadShot = async (p) => {
   await ana.evaluate(([id, b64]) => load(id, b64), [id, await shot(p)]);
   return id;
 };
+
+// ---- --lineup: one people redrawn, against another ----
+if (lineupOf) {
+  const [f, foe] = lineupOf;
+  const AGES = [
+    ['Dim Age', []],
+    ['Castle Age', ['feudal', 'castleage']],
+    ['Imperious Age', ['feudal', 'castleage', 'imperiousage', 'ranger', 'paladin']],
+  ];
+  const builds = beforeUrl ? [['before', beforeUrl], ['after', base]] : [['now', base]];
+  /** The units in `__units`, shot with and without them: the crop in colour and filled black, about the lot. */
+  const shootSet = async (p, label) => {
+    const scale = await p.evaluate(() => game.renderer.scale);
+    await settle(p);
+    await frame(p, 6);
+    const lb = await p.evaluate(() => __units.map(({ u, k }) => ({ k, ...__cellBox(u) })));
+    const A = await loadShot(p);
+    await p.evaluate(() => (window.__hide = new Set(__units.map(({ u }) => game.view.look(u)?.model.root))));
+    await frame(p);
+    const B = await loadShot(p),
+      N = await loadShot(p);
+    await p.evaluate(() => (window.__hide = new Set()));
+    const m = 3 * scale,
+      rects = lb.filter((bx) => bx.x0 != null).map((bx) => ({ x0: Math.floor(bx.x0 - m), x1: Math.ceil(bx.x1 + m), y0: Math.floor(bx.y0 - m), y1: Math.ceil(bx.y1 + m) }));
+    const box = { x0: 1e9, x1: -1, y0: 1e9, y1: -1 };
+    for (const r of rects) {
+      const d = await ana.evaluate(([A, B, N, r]) => diffBox(A, B, N, r), [A, B, N, r]);
+      if (d) (box.x0 = Math.min(box.x0, d.x0)), (box.x1 = Math.max(box.x1, d.x1)), (box.y0 = Math.min(box.y0, d.y0)), (box.y1 = Math.max(box.y1, d.y1));
+    }
+    if (box.x1 < 0) throw new Error(`${label}: nothing found on screen`);
+    const foot = Math.round(Math.max(...lb.filter((bx) => !['air', 'scout'].includes(bx.k) && bx.ay != null).map((bx) => bx.ay)));
+    const S = `s${seq++}`;
+    await ana.evaluate(([A, B, N, rects, S]) => blacken(A, B, N, rects, S), [A, B, N, rects, S]);
+    await ana.evaluate((ids) => drop(ids), [B, N]);
+    const g = 4 * scale,
+      r = { x0: box.x0 - g, x1: box.x1 + 1 + g, y0: Math.min(box.y0, foot - 1) - g, y1: Math.max(box.y1 + 1, foot) + g };
+    await ana.evaluate(([ids, r]) => ids.forEach((id) => cropTo(id, r)), [[A, S], r]);
+    const at = { x0: 0, y0: 0, x1: r.x1 - r.x0, y1: r.y1 - r.y0, foot: foot - r.y0, label };
+    return { colour: { id: A, ...at }, black: { id: S, ...at } };
+  };
+  const clear = (p) =>
+    p.evaluate(() => {
+      game.setPaused(false);
+      for (const { u } of __units) u.dispose();
+      game.simulate(0.05);
+      game.setPaused(true);
+      window.__hide = new Set();
+    });
+  /** A people's roster in a row on the open ground, with `ages` researched (and the Hymn sung, at the last Age). */
+  const line = (p, f, ages, hymn) =>
+    p.evaluate(
+      async ([f, ages, hymn]) => {
+        const { ROSTER } = await import('/src/pixel/artcheck.ts');
+        const S = await import('/src/pixel/sprites.ts');
+        const g = game,
+          s = __spot,
+          r = g.players[0].researched;
+        r.clear();
+        for (const a of ages) r.add(a);
+        const keys = ROSTER[f].filter((k) => {
+          try {
+            return S.unitSheet(f, k, 0);
+          } catch {
+            return false;
+          }
+        });
+        // packed by the widest drawn frame (its cell's width spaced a line of men out past the open ground)
+        const drawn = (k) => {
+          let w = 0;
+          for (const d of S.unitFrames(f, k, 0).frames.slice(0, 5)) {
+            const pix = d[0];
+            let x0 = 1e9,
+              x1 = -1;
+            for (let i = 0; i < pix.w * pix.h; i++) if (pix.px[i]) (x0 = Math.min(x0, i % pix.w)), (x1 = Math.max(x1, i % pix.w));
+            w = Math.max(w, x1 - x0 + 1);
+          }
+          return w / 8;
+        };
+        let x = s.tx * 2 + 4;
+        const z = s.tz * 2 + 12;
+        window.__units = keys.map((k) => {
+          const w = drawn(k);
+          const u = g.spawnUnit(k, 0, f, x + w / 2, z, 0);
+          x += w + 1;
+          return { u, k };
+        });
+        g.setPaused(false);
+        g.simulate(0.05);
+        g.setPaused(true);
+        if (hymn) for (const { u, k } of __units) if (k === 'caster') u.hymnOn = u;
+        g.rig.jumpTo((s.tx * 2 + 4 + x) / 2, z - 2);
+      },
+      [f, ages, hymn],
+    );
+  /** Ten of a people's men mixed in a loose group, at the last Age. */
+  const group = (p, f, ages) =>
+    p.evaluate(
+      ([f, ages]) => {
+        const g = game,
+          s = __spot,
+          r = g.players[0].researched;
+        r.clear();
+        for (const a of ages) r.add(a);
+        const keys = ['melee', 'ranged', 'cavalry', 'caster', 'worker', 'longbow', 'melee', 'sapper', 'ranged', 'lionknight'];
+        const x0 = s.tx * 2 + 10,
+          z0 = s.tz * 2 + 10;
+        window.__units = keys.map((k, i) => ({ u: g.spawnUnit(k, 0, f, x0 + (i % 4) * 3.4 + ((i >> 2) % 2) * 1.6, z0 + (i >> 2) * 2.6, 0), k }));
+        g.setPaused(false);
+        g.simulate(0.05);
+        g.setPaused(true);
+        g.rig.jumpTo(x0 + 6, z0 + 1);
+      },
+      [f, ages],
+    );
+  /** Six of each side sent into each other on the open ground, a moment after the lines meet. */
+  const fight = (p, f, foe, ages) =>
+    p.evaluate(
+      ([f, foe, ages]) => {
+        const g = game,
+          s = __spot,
+          r = g.players[0].researched;
+        r.clear();
+        for (const a of ages) r.add(a);
+        const mine = ['melee', 'melee', 'ranged', 'cavalry', 'longbow', 'caster'],
+          theirs = ['melee', 'melee', 'ranged', 'cavalry', 'melee', 'ranged'];
+        const x0 = s.tx * 2 + 10,
+          z0 = s.tz * 2 + 10;
+        window.__units = [
+          ...mine.map((k, i) => ({ u: g.spawnUnit(k, 0, f, x0 + i * 2.4, z0, 0), k })),
+          ...theirs.map((k, i) => ({ u: g.spawnUnit(k, 1, foe, x0 + 1.2 + i * 2.4, z0 + 5, Math.PI), k })),
+        ];
+        g.setPaused(false);
+        g.simulate(2.5);
+        g.setPaused(true);
+        g.rig.jumpTo(x0 + 6, z0 + 2.5);
+      },
+      [f, foe, ages],
+    );
+  const light = (p, l) =>
+    p.evaluate((l) => {
+      const g = game;
+      window.__day ??= g.time;
+      g.time = l === 'night' ? 360 + 45 + 60 : __day;
+      g.weather.tick(0);
+    }, l);
+
+  const plates = {};
+  const add = (name, row) => (plates[name] ??= []).push(row);
+  for (const [tag, url] of builds) {
+    const p = await open(1920, 1080, f, url);
+    await frame(p, 30);
+    await p.waitForTimeout(1500);
+    for (const z of zooms) {
+      await p.evaluate((z) => game.rig.setZoom(z), z);
+      for (const l of ['day', 'night']) {
+        await light(p, l);
+        for (const [i, [age, ages]] of AGES.entries()) {
+          await line(p, f, ages, i === AGES.length - 1);
+          const own = await shootSet(p, `${f}, ${age}`);
+          await clear(p);
+          const pieces = [own.colour],
+            black = [own.black];
+          // the other people beside the first row, at the same scale
+          if (i === 0) {
+            await line(p, foe, [], false);
+            const them = await shootSet(p, foe);
+            await clear(p);
+            pieces.push(them.colour);
+            black.push(them.black);
+          }
+          add(`lineup-${z}x-${l}`, { label: `${tag} · ${age}`, pieces });
+          if (l === 'day') add(`silhouette-${z}x`, { label: `${tag} · ${age}`, pieces: black });
+          else await ana.evaluate((ids) => drop(ids), black.map((pc) => pc.id));
+        }
+        // the mixed group, in colour and black, by day
+        if (l === 'day') {
+          await group(p, f, AGES[AGES.length - 1][1]);
+          const grp = await shootSet(p, `${f}, ten mixed`);
+          await clear(p);
+          add(`silhouette-${z}x`, { label: `${tag} · group`, pieces: [grp.colour, grp.black] });
+        }
+        if (z === zooms[0]) {
+          await fight(p, f, foe, AGES[1][1]);
+          const ft = await shootSet(p, `${f} against ${foe}, ${l}`);
+          await clear(p);
+          await ana.evaluate((ids) => drop(ids), [ft.black.id]);
+          add(`fight-${z}x`, { label: `${tag} · ${l}`, pieces: [ft.colour] });
+        }
+      }
+      await light(p, 'day');
+      console.log(`${tag} ${z}x shot`);
+    }
+    await p.close();
+  }
+  for (const [name, rows] of Object.entries(plates)) {
+    // before above after: the builds' rows in order of shooting
+    const png = await ana.evaluate(([rows, t]) => rowsPlate(rows, t), [rows, `${name}: ${f} (${builds.map(([t, u]) => `${t} ${u}`).join(', ')}), 1080p, real screen pixels 1:1`]);
+    writeFileSync(`${out}/${name}.png`, Buffer.from(png, 'base64'));
+    console.log(`${out}/${name}.png`);
+    await ana.evaluate((ids) => drop(ids), rows.flatMap((r) => r.pieces.map((pc) => pc.id)));
+  }
+  await b.close();
+  process.exit(0);
+}
 
 const results = { res: {}, units: [], buildings: [] };
 for (const res of resList) {
