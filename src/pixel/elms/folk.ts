@@ -77,8 +77,9 @@ function paint(a: Ask): Pix {
       slab(l, [[X(-2.2), Y(hip)], [X(1.8), Y(hip)], [X(2.4), Y(sh - 0.2)], [X(-2.2), Y(sh + 0.4)]], LIMB, 0.7, 0.3);
       l.line(R(X(2.2)), R(Y(sh - 0.6)), R(X(1.8)), R(Y(hip + 0.6)), LIMB[3]);
       l.line(R(X(-2)), R(Y(hip + 0.8)), R(X(1.8)), R(Y(hip + 0.8)), LEATHER[0]);
-      // the stole down the front of the robe: three wide, so it holds its patch in profile
-      dye(l, [[X(-0.4), Y(sh)], [X(2.6), Y(sh - 0.2)], [X(3.6 + stride * 0.6), Y(1.6)], [X(0.4 + stride * 0.6), Y(1.6)]]);
+      // the team cloth down the robe from the belt: three wide, so it holds its patch in profile (never on the chest,
+      // DISTINCTNESS rule 3: a strip from the shoulders read as a strap)
+      dye(l, [[X(0), Y(hip + 0.4)], [X(2.4), Y(hip + 0.4)], [X(3.6 + stride * 0.6), Y(1.6)], [X(0.4 + stride * 0.6), Y(1.6)]]);
       mantle(l, X(0.4), Y(sh), 2.6, 2);
       fray(l, { every: 3, seed: 2, sides: 'lrb' });
     });
@@ -103,8 +104,8 @@ function paint(a: Ask): Pix {
     l.line(R(X(0) - 0.5), R(Y(hip)), R(X(0) - 0.5), R(Y(1)), LEAF[1]);
     slab(l, [[X(-B), Y(sh)], [X(B), Y(sh)], [X(B - 0.6), Y(hip)], [X(-B + 0.6), Y(hip)]], LIMB, 0.7, 0.3);
     l.line(R(X(-B + 0.8)), R(Y(hip + 0.8)), R(X(B - 0.8)), R(Y(hip + 0.8)), LEATHER[0]);
-    // the robe shows no cloak head-on: a team stole hangs down its front instead
-    if (!back) dye(l, [[X(-1.6) - 0.5, Y(sh)], [X(1.6) - 0.5, Y(sh)], [X(1.6) - 0.5, Y(0.6)], [X(-1.6) - 0.5, Y(0.6)]]);
+    // the robe shows no cloak head-on: a team cloth hangs from the belt instead (never from the shoulders: rule 3)
+    if (!back) dye(l, [[X(-1.6) - 0.5, Y(hip + 0.4)], [X(1.6) - 0.5, Y(hip + 0.4)], [X(2) - 0.5, Y(0.6)], [X(-2) - 0.5, Y(0.6)]]);
     else {
       // from behind the cloak is the mass of her, its own stuff, with the side's strip dyed down its middle
       // (dyed whole, shoulders to calves, a packed army from behind was one field of team colour)
@@ -128,7 +129,7 @@ function paint(a: Ask): Pix {
  * horn). The antler crown stays the loudest thing on her head.
  */
 function clasp(p: Pix, x: number, y: number, w: number) {
-  part(p, (l) => crescent(l, x, y, w), null);
+  part(p, (l) => crescent(l, x, y, w, false), null);
 }
 
 /**

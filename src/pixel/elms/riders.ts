@@ -150,8 +150,9 @@ function side(r: Rider, a: Ask): Pix {
     // a stripe on the cheek
     l.set(ex - 2, ey + 1, ASH[0]);
     l.set(ex - 2, ey + 2, ASH[1]);
-    // the people's crescent on its forehead, over the eye
-    crescent(l, ex - 3, ey - 2, 3, true);
+    // the people's crescent on its forehead over the eye, in its dark band (the cat's is the Hauntress's one mark: on
+    // her brow too, two moons on one figure muddled both)
+    crescent(l, ex - 3, ey - 3, 3);
   });
   return p;
 }
@@ -190,8 +191,6 @@ function rider(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: number
     // leaf sprigs swept back off the hood (antlers are the Warden's alone)
     sprig(l, Math.round(X(hd.x - 1.6)), Math.round(Y(hd.y + 1.6)), -1, -1, r.s > 1.1 ? 3 : 2);
     sprig(l, Math.round(X(hd.x - 2.4)), Math.round(Y(hd.y + 0.4)), -1, 0, 2);
-    // the Hauntress wears the people's crescent on her brow (the Priestess has her moon disc)
-    if (r.arms === 'glaive') crescent(l, fx - 3, fy - 2, 3);
   });
   part(p, (l) => {
     const sh = { x: 4.4, y: hip + 3.8 };
@@ -285,8 +284,8 @@ function frontBack(r: Rider, a: Ask, back: boolean): Pix {
         l.set(Math.round(X(sd * 1.7 * k) - (sd > 0 ? 1 : 0)), Math.round(Y(hy + 0.7)), MOON[3]);
         l.set(Math.round(X(sd * 2.7 * k) - (sd > 0 ? 1 : 0)), Math.round(Y(hy + 0.2)), ASH[0]);
       }
-      // the people's crescent on its forehead, where the brow's stripes were
-      crescent(l, Math.round(X(0)) - 2, Math.round(Y(hy + 2.6)), 4, true);
+      // the people's crescent on its forehead in its dark band, where the brow's stripes were
+      crescent(l, Math.round(X(0)) - 3, Math.round(Y(hy + 2.6)) - 1, 5);
       ball(l, X(0), Y(hy - 1.7), 2.2 * s * k, 1.5 * s * k, ASH, 0.38);
       l.set(Math.round(X(0) - 1), Math.round(Y(hy - 1)), ASH[0]);
       l.set(Math.round(X(0)), Math.round(Y(hy - 1)), ASH[0]);
@@ -323,8 +322,6 @@ function riderFB(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: numb
       l.set(Math.round(X(0)), fy + 1, SKIN[1]);
       l.set(Math.round(X(0) - 1), fy - 1, r.hood[0]);
       l.set(Math.round(X(0)), fy - 1, r.hood[0]);
-      // the Hauntress's crescent on her brow, its bowl the shadow over her face
-      if (r.arms === 'glaive') crescent(l, Math.round(X(0)) - 2, fy - 2, 4);
     }
   });
   part(p, (l) => {

@@ -46,33 +46,50 @@ export const MOON = [0x262833, 0x636c72, 0x828d94, 0xa6b1b9, 0xdee5ea];
 export const MOON_HEART = 0xdcd0ff;
 /**
  * The people's mark (the Night Elms owner's design, DISTINCTNESS rule 3): a crescent moon, horns up, on the brow. The
- * cool moonlight ramp, deepest step first: the ink under it, lavender at the inner curve, silver, and the horns' tips a
+ * cool moonlight ramp, deepest step first: the ink over its band, lavender at the inner curve, silver, and the horns' tips a
  * step under the Empire's surcoat white (L* 76 against 79) and cool where the linen is warm. Never white, never violet,
  * never team colour, and none of it glows: in Shademeld it sinks with the body.
  */
 // (its silver a hair off MOON[3], so tools/audit can tell the mark from a lantern or a glaive's edge)
 export const CRESCENT = [MOON[0], 0x9894b2, 0xa5b0b8, 0xb4bdc6];
+/** The crescent's light steps, which the bake's sky, hat and rim lights pass by (lifted, its horns went to the head's white and were lost). */
+export const MARK = new Set(CRESCENT.slice(1));
+
+/** The dark the crescent is set in: a bark band on the brow, never team colour. */
+export const MOON_BAND = 0x3b2c22;
+// the solid moon, horns up, by width: 1 its top step, 2 silver, 3 lavender at the inner curve, '.' the dark showing through
+const MOONS: Record<number, string[]> = {
+  3: ['1.1', '232', '.2.'],
+  4: ['1..1', '2332', '.22.'],
+  5: ['1...1', '21312', '.222.'],
+  7: ['1.....1', '21...12', '.23332.', '..222..'],
+};
 
 /**
- * The crescent with its left edge at x and its horns on row y: `w` 4 head-on, 3 turned to profile. The horns sit inside
- * the head's outline (two points over a head are antlers, the Warden's). On a pale hood or pelt (`ink`) one pixel of ink
- * under the bowl, laid only on what is drawn, keeps it from melting in. (Ink filling the bowl read as goggles; the
- * lavender at L* 52 read as a dent on pale felt.)
+ * The people's crescent, solid and set in the dark (the owner's design; two horn pixels on a pale hood were lost at
+ * 4×): its left edge at x and its horn tips on row y, `w` 5 head-on, 4 or 3 turned. With `band`, a bark band two rows
+ * deep runs across what is drawn of the brow at the moon's lower rows, with a line of ink where it meets the hood
+ * above: dark band, silver moon, dark band. The band's ends take the rim light; the moon sits inside the outline,
+ * clear of it (two points over a head are antlers, the Warden's). Without `band` the moon is set in its own dark only.
  */
-export function crescent(l: Pix, x: number, y: number, w = 4, ink = false) {
-  const [dark, deep, mid, top] = CRESCENT;
-  if (w >= 6) {
-    // the Gaunt's, painted on his shoulder (6 × 3): the horns two rows tall, lavender along the inner curve
-    for (const [dx, dy, c] of [[0, 0, top], [w - 1, 0, top], [0, 1, mid], [1, 1, deep], [w - 2, 1, deep], [w - 1, 1, mid]] as const) l.set(x + dx, y + dy, c);
-    for (let i = 1; i < w - 1; i++) l.set(x + i, y + 2, i === 1 || i === w - 2 ? mid : deep);
-    return;
-  }
-  l.set(x, y, top);
-  l.set(x + w - 1, y, top);
-  l.set(x, y + 1, mid);
-  l.set(x + w - 1, y + 1, mid);
-  for (let i = 1; i < w - 1; i++) l.set(x + i, y + 1, deep);
-  if (ink && l.has(x + (w >> 1), y + 2)) l.set(x + (w >> 1), y + 2, dark);
+export function crescent(l: Pix, x: number, y: number, w = 5, band = true) {
+  const rows = MOONS[w],
+    b = rows.length - 2;
+  const [ink, deep, mid, top] = CRESCENT;
+  if (band)
+    for (const dir of [-1, 1])
+      for (let px = dir < 0 ? x - 1 : x + w; l.has(px, y + b); px += dir) {
+        l.set(px, y + b, MOON_BAND);
+        if (l.has(px, y + b + 1)) l.set(px, y + b + 1, MOON_BAND);
+        if (l.has(px, y + b - 1)) l.set(px, y + b - 1, ink);
+      }
+  rows.forEach((row, r) => {
+    for (let i = 0; i < w; i++) {
+      const c = row[i];
+      if (c !== '.') l.set(x + i, y + r, c === '1' ? top : c === '2' ? mid : deep);
+      else if (l.has(x + i, y + r)) l.set(x + i, y + r, MOON_BAND);
+    }
+  });
 }
 
 /** Riders' hoods and jerkins. */

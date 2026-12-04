@@ -270,12 +270,12 @@ function clause(a: Ask): Pix {
         l.rect(mx - 1, my + 1, 3, 1, ASH[3]);
         l.set(mx, my + 1, 0x1c1818);
       }
-      // the people's crescent on the hood's brow, between the ears (a row in from its top: on the top edge the horns
-      // were two points over his head, and the crest's lift paled them toward white)
-      const bx = R(hx - 0.5 + 2.2 * v.s);
-      // (turned, a row higher and back over the snout, which juts out at the brow's height)
-      crescent(l, bx - [2, 3, 4][v.i], my - (v.i === 0 ? 1 : 2), v.i === 2 ? 3 : 4);
       face(l, v, hx - (v.i === 2 ? 0.6 : 0), hy - 1, 2.6, false);
+      // the people's crescent on the hood's brow, between the ears, set in its dark band (a row in from the top: on
+      // the top edge the horns were two points over his head). Turned, a row higher and back over the snout, which
+      // juts out at the brow's height.
+      const bx = R(hx - 0.5 + 2.2 * v.s);
+      crescent(l, bx - [3, 3, 4][v.i], my - (v.i === 0 ? 2 : 3), [5, 4, 3][v.i]);
     }
   });
   clawArm(p, v, st, sh, S);
@@ -368,8 +368,8 @@ function sentinel(a: Ask): Pix {
       const c = new Pix(W, H);
       // (hung straight and close: flared, it made her as broad at the ground as the robed Talion)
       solid(c, v, 2.4, sh + 0.6, (t) => [0, -0.3, B + 0.8 + stir * (1 - t) * 0.5 - t * 0.2, D + 1 - t * 0.3], DUSK, { u0: Math.PI / 2 - 0.2, u1: (3 * Math.PI) / 2 + 0.2, fall: 0.12 });
-      // (four rows deep: fewer, on her slim figure, left her side under a tenth of her)
-      hem(c, 4);
+      // (six rows deep: fewer, on her slim figure, left her side under a tenth of her)
+      hem(c, 6);
       // leaf-cut at its edges, its hem in points (a straight hang was the Council's block from behind)
       fray(c, { every: 3, seed: 2, sides: 'lrb' });
       l.blit(c, 0, 0);
@@ -390,9 +390,8 @@ function sentinel(a: Ask): Pix {
   }
   legs(p, v, a, hip, SE.gap);
   part(p, (l) => {
-    // slim: a team tunic on a narrow body, an apron from the belt
+    // slim: a dusk tunic on a narrow body, a team apron from the belt (no team on the chest, DISTINCTNESS rule 3)
     solid(l, v, hip - 0.4, sh, (t) => [0, 0, B - 0.4 + t * 0.4, D - 0.2 + t * 0.2], GLOAM, { bias: 0.04 });
-    solid(l, v, hip - 0.4, sh - 0.2, (t) => [0, 0, B - 0.4 + t * 0.4, D - 0.2 + t * 0.2], TEAM, { u0: -2.4, u1: 2.4, seen: true, paint: dye });
     solid(l, v, hip - 5, hip + 0.6, (t) => [0, 0.4 + (1 - t) * 0.6, 2.2, D + 0.2], TEAM, { u0: -1.1, u1: 1.1, seen: true, paint: dye });
     const belt = R(Y(hip + 0.6));
     for (let x = 0; x < W; x++) if (l.has(x, belt) && l.has(x, belt - 1)) l.set(x, belt, LEATHER[0]);
@@ -429,9 +428,9 @@ function sentinel(a: Ask): Pix {
       sprig(l, R(hx - 2.5), R(Y(hy + 1.6)), -1, -1, 3);
       sprig(l, R(hx - 3.2), R(Y(hy + 0.4)), -1, 0, 2);
     } else for (const sd of [-1, 1]) sprig(l, R(S(sd * 2.4, 0) - 0.5), R(Y(hy + 1.8)), sd * (v.back ? -1 : 1) * (v.c < 0 ? -1 : 1), -1, 2);
-    // the people's crescent on the brow, over the band (three wide: four ran out of her small hood). Turned, a row
-    // lower at the temple: there the band's top row is her outline, and on an edge the rim light whitened it.
-    if (!v.back) crescent(l, R(hx - 0.5) - [1, 2, 2][v.i], R(Y(hy)) - [2, 1, 1][v.i], 3);
+    // the people's crescent on the brow, in its dark band over the team's (four wide head-on, three turned: her hood is
+    // small). Turned, a row lower at the temple, where the hood's top row is her outline.
+    if (!v.back) crescent(l, R(hx - 0.5) - 2, R(Y(hy)) - [3, 2, 2][v.i], v.i === 0 ? 4 : 3);
   });
   if (!(v.back && v.i === 3)) bow(p, v, a, st, sh);
   return p;
@@ -579,9 +578,8 @@ function talion(a: Ask): Pix {
     if (!v.back) {
       // the cowl's beak: a dark point over the face (pale, it outshone the crescent)
       l.set(R(hx - 0.5 + 2.4 * v.s), R(Y(hy + 1.4)), OWL[1]);
-      // the people's crescent on the cowl's brow, its bowl over her eyes' shadow (three wide head-on and in profile:
-      // four ran onto the cowl's shaded edge, and the outline pass dimmed its horn)
-      crescent(l, R(hx - 0.5) - 2, R(Y(hy - 0.4)) - 2, v.i === 1 ? 4 : 3);
+      // the people's crescent on the cowl's brow in its dark band, over her eyes' shadow (three wide in profile)
+      crescent(l, R(hx - 0.5) - 2, R(Y(hy - 0.4)) - 2, v.i === 2 ? 3 : 4);
     }
   });
   if (v.i === 0 || v.i === 1 || v.i === 4) staff(p, v, st, sh, false);

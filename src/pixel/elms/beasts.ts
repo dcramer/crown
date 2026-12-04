@@ -89,7 +89,7 @@ function bearPaint(a: Ask): Pix {
       l.line(Math.round(X(hx - 3.8)), Math.round(Y(hy - 1.6)), Math.round(X(hx - 7)), Math.round(Y(hy - 0.4 + fl)), TEAM[2]);
       l.line(Math.round(X(hx - 3.8)), Math.round(Y(hy - 2.4)), Math.round(X(hx - 6.4)), Math.round(Y(hy - 1.4 + fl)), TEAM[1]);
       // the people's crescent, a clasp where the ribbon is knotted at the hump (the Clause wears his on his brow)
-      crescent(l, Math.round(X(hx - 5.6)), Math.round(Y(hy + 2.2)), 3);
+      crescent(l, Math.round(X(hx - 5.6)), Math.round(Y(hy + 2.2)), 3, false);
       if (st === 1)
         for (let k = 0; k < 3; k++) l.line(Math.round(X(13 + k)), Math.round(Y(6 - k)), Math.round(X(15 + k)), Math.round(Y(1 - k * 0.3)), k === 1 ? 0xd8d0c0 : 0x9a9280);
     }, 0x171717);
@@ -126,7 +126,7 @@ function bearPaint(a: Ask): Pix {
     // the team collar
     for (let x = -5; x <= 4; x++) l.set(Math.round(X(x)), Math.round(Y(hy - 3.6 + Math.abs(x + 0.5) * 0.3)), TEAM[(x & 1) + 2]);
     // (on the collar at his shoulder: under the chin, it was a row of teeth)
-    if (!back) crescent(l, Math.round(X(2.2)), Math.round(Y(hy - 3.6 + 1)) - 1, 3);
+    if (!back) crescent(l, Math.round(X(2.2)), Math.round(Y(hy - 3.6 + 1)) - 1, 3, false);
     if (st === 0) for (const sd of [-1, 1]) limb(l, X(sd * 6), Y(by + 4), X(sd * 8), Y(by + 8), X(sd * 8), Y(by + 12), 1.8, FUR, 0.3, 0.1);
   }, 0x171717);
   return p;
@@ -458,9 +458,10 @@ function gauntPaint(a: Ask): Pix {
   const hip = 13 - bob - crouch * 0.6,
     sh = 25 - bob + breath - crouch;
   // an arm in two: a thick upper arm, then a forearm swelling to the fist, so the elbow shows in the silhouette
-  const arm = (l: Pix, sx: number, sy: number, ex: number, ey: number, hx: number, hy: number, bias: number) => {
+  const arm = (l: Pix, sx: number, sy: number, ex: number, ey: number, hx: number, hy: number, bias: number, wrapped = false) => {
     limb(l, sx, sy, (sx + ex) / 2, (sy + ey) / 2, ex, ey, 2.7, HIDE, 0.25, bias);
     limb(l, ex, ey, (ex + hx) / 2, (ey + hy) / 2, hx, hy, 2.1, HIDE, -0.3, bias - 0.06);
+    if (wrapped) wrap(l, ex, ey, hx, hy);
     ball(l, hx, hy + 0.4, 2.6, 2.3, HIDE, bias + 0.04);
   };
   // the club arm in profile: on his shoulder walking, wound back and up, swung out level, followed through low
@@ -476,7 +477,7 @@ function gauntPaint(a: Ask): Pix {
               : { e: [4.4 + s * 0.6, sh - 6], h: [3.6 + s * 0.6, sh + 0.6], t: [-6.4 + s * 0.6, sh + 11] };
       const behind = st < 0;
       if (behind) club(l, Xa(pose.h[0]), Y(pose.h[1]), Xa(pose.t[0]), Y(pose.t[1]));
-      arm(l, Xa(0.8), Y(sh - 1), Xa(pose.e[0]), Y(pose.e[1]), Xa(pose.h[0]), Y(pose.h[1]), 0.06);
+      arm(l, Xa(0.8), Y(sh - 1), Xa(pose.e[0]), Y(pose.e[1]), Xa(pose.h[0]), Y(pose.h[1]), 0.06, true);
       if (!behind) club(l, Xa(pose.h[0]), Y(pose.h[1]), Xa(pose.t[0]), Y(pose.t[1]));
     }, K);
   if (a.view === 'side' && !q) {
@@ -499,12 +500,12 @@ function gauntPaint(a: Ask): Pix {
         const y = sh + 2 - j * 3;
         limb(l, X(-4.6 + j * 0.3), Y(y), X(-6 + j * 0.3), Y(y + 1), X(-6.8 + j * 0.3), Y(y + 2.4), 1.1, BARK, 0.5, 0.1);
       }
-      // the team's hide mantle over the shoulders and down the back, and its hide kilt (the kilt alone was 3% of him:
-      // a giant's side has to show from across the field), both with ragged edges
+      // the team's hide mantle down the back (never over the chest, DISTINCTNESS rule 3), and its hip cloth to
+      // mid-thigh (the cloth alone was 3% of him: a giant's side has to show from across the field), both ragged
       const t = new Pix(W, H);
-      slab(t, [[X(-7.4), Y(sh + 1.6)], [X(-1), Y(sh + 3.6)], [X(3), Y(sh + 2.4)], [X(1.6), Y(sh - 3)], [X(-5.6), Y(sh - 6)], [X(-7.6), Y(sh - 2)]], TEAM, 0.6, 0.35);
-      t.line(Math.round(X(-6.6)), Math.round(Y(sh + 1.8)), Math.round(X(2.4)), Math.round(Y(sh + 2.6)), TEAM[4]);
-      slab(t, [[X(-4.4), Y(hip + 2.6)], [X(3.4), Y(hip + 2.6)], [X(3.8), Y(hip - 3.4)], [X(-4.8), Y(hip - 2.6)]], TEAM, 0.6, 0.35);
+      slab(t, [[X(-7.4), Y(sh + 1.6)], [X(-2), Y(sh + 3.4)], [X(0), Y(sh + 1.6)], [X(-1), Y(sh - 3)], [X(-5.6), Y(sh - 6)], [X(-7.6), Y(sh - 2)]], TEAM, 0.6, 0.35);
+      t.line(Math.round(X(-6.6)), Math.round(Y(sh + 1.8)), Math.round(X(-0.6)), Math.round(Y(sh + 2.8)), TEAM[4]);
+      slab(t, [[X(-4.4), Y(hip + 2.6)], [X(3.4), Y(hip + 2.6)], [X(4), Y(hip - 5)], [X(-5), Y(hip - 4.4)]], TEAM, 0.6, 0.35);
       t.line(Math.round(X(-4.4)), Math.round(Y(hip + 2.6)), Math.round(X(3.4)), Math.round(Y(hip + 2.6)), TEAM[4]);
       fray(t, { every: 2, seed: 7, sides: 'b' });
       l.blit(t, 0, 0);
@@ -548,11 +549,14 @@ function gauntPaint(a: Ask): Pix {
     grain(l, 23);
     mossOn(l, 23);
     if (back) for (let j = 0; j < 4; j++) limb(l, X(0) - 0.5, Y(sh - j * 3), X(-1) - 0.5, Y(sh + 1 - j * 3), X(-1.6) - 0.5, Y(sh + 2 - j * 3), 1.1, BARK, 0.5, 0.1);
-    // the hide mantle across the shoulders, falling to a point on the chest (or down the back), and the kilt: ragged
+    // the hide mantle down his back, and the hip cloth to mid-thigh: ragged. The chest stays bare (DISTINCTNESS rule 3:
+    // a band across it and the cloth under it read as a panel, the Council's golem)
     const t = new Pix(W, H);
-    slab(t, [[X(-10.4), Y(sh + 1.4)], [X(10.4), Y(sh + 1.4)], [X(9.4), Y(sh - 2.6)], [X(0), Y(sh - (back ? 7 : 5.4))], [X(-9.4), Y(sh - 2.6)]], TEAM, back ? 0.52 : 0.62, 0.35);
-    t.line(Math.round(X(-9.6)), Math.round(Y(sh + 1)), Math.round(X(9.6)) - 1, Math.round(Y(sh + 1)), TEAM[4]);
-    slab(t, [[X(-5.6), Y(hip + 2)], [X(5.6), Y(hip + 2)], [X(6), Y(hip - 3)], [X(-6), Y(hip - 3)]], TEAM, 0.6, 0.35);
+    if (back) {
+      slab(t, [[X(-10.4), Y(sh + 1.4)], [X(10.4), Y(sh + 1.4)], [X(9.4), Y(sh - 2.6)], [X(0), Y(sh - 7)], [X(-9.4), Y(sh - 2.6)]], TEAM, 0.52, 0.35);
+      t.line(Math.round(X(-9.6)), Math.round(Y(sh + 1)), Math.round(X(9.6)) - 1, Math.round(Y(sh + 1)), TEAM[4]);
+    }
+    slab(t, [[X(-5.6), Y(hip + 2)], [X(5.6), Y(hip + 2)], [X(6.4), Y(hip - 5)], [X(-6.4), Y(hip - 5)]], TEAM, 0.6, 0.35);
     t.line(Math.round(X(-5.6)), Math.round(Y(hip + 2)), Math.round(X(5.6)) - 1, Math.round(Y(hip + 2)), TEAM[4]);
     fray(t, { every: 2, seed: 7, sides: 'b' });
     l.blit(t, 0, 0);
@@ -594,7 +598,7 @@ function gauntPaint(a: Ask): Pix {
   part(p, (l) => {
     const od = -sd;
     arm(l, X(od * 10) - 0.5, Y(sh - 1), X(od * 13) - 0.5, Y(sh - 8), X(od * (11.4 + (od > 0 ? s : -s) * 0.6 + breath * 0.8)) - 0.5, Y(5.6 + breath * 0.5), od < 0 ? 0.08 : -0.2);
-    arm(l, X(sd * 10) - 0.5, Y(sh), X(pose.e[0]) - 0.5, Y(pose.e[1]), X(pose.h[0]) - 0.5, Y(pose.h[1]), sd < 0 ? 0.08 : -0.2);
+    arm(l, X(sd * 10) - 0.5, Y(sh), X(pose.e[0]) - 0.5, Y(pose.e[1]), X(pose.h[0]) - 0.5, Y(pose.h[1]), sd < 0 ? 0.08 : -0.2, true);
     club(l, X(pose.h[0]) - 0.5, Y(pose.h[1]), X(pose.t[0]) - 0.5, Y(pose.t[1]));
   }, K);
   if (!back) shoulderMark(p, X(sd * 10) - 0.5, Y(sh));
@@ -605,8 +609,21 @@ function gauntPaint(a: Ask): Pix {
  * The people's crescent painted in silver on the club arm's shoulder, centred at (x, y) in screen pixels: on the lead
  * shoulder, never the chest (an emblem on his broad chest read as the Council's plate, DISTINCTNESS rule 3).
  */
+/** The team's wrap round the club arm's forearm, short of the fist: two bands of cloth, laid only on the arm. */
+function wrap(l: Pix, ex: number, ey: number, hx: number, hy: number) {
+  const dx = hx - ex,
+    dy = hy - ey,
+    n = Math.hypot(dx, dy) || 1;
+  for (const [t, c] of [[0.45, TEAM[3]], [0.55, TEAM[2]], [0.65, TEAM[3]], [0.75, TEAM[2]]] as const)
+    for (let s = -3; s <= 3; s += 0.5) {
+      const x = Math.round(ex + dx * t - (dy / n) * s),
+        y = Math.round(ey + dy * t + (dx / n) * s);
+      if (l.has(x, y)) l.set(x, y, c);
+    }
+}
+
 function shoulderMark(p: Pix, x: number, y: number) {
-  part(p, (l) => crescent(l, Math.round(x) - 3, Math.round(y) + 1, 6), null);
+  part(p, (l) => crescent(l, Math.round(x) - 3, Math.round(y), 7, false), null);
 }
 
 // (his club on his shoulder, then wound back, swung out level as the blow lands, followed through: with the windup
