@@ -133,3 +133,13 @@ melee held still at 1×. `anim-strips` lays every unit's idle, walk, attack and 
 1× and 4×, and measures what the view does with them: facings drawn apart, walk cadence and foot slide against a
 live-sampled speed, the frame on screen when a blow lands, repeated attack frames, how long a death takes and how
 alike a people's corpses are (`anim.json`). Round 11's audit (docs/art/production/director/r11/audit/) is built from them.
+
+## screen-time.mjs: which units a player sees most
+
+```bash
+node tools/audit/screen-time.mjs [--f crown,horn,wild,well,coin,rime] [--maps vale,winter] [--games 4] [--every 5] [--json out.json]
+```
+
+Plays every pairing of the peoples AI against AI in Node (tools/fastsim/, `pairSpec` seeds like tools/balance.mjs, no
+server), counts each side's living units by key every `--every` game seconds, and prints per people the mean number
+alive and the share of its unit-seconds: the proxy for which sprites to paint first. Keep `--json` out of the repo.
