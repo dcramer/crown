@@ -113,14 +113,15 @@ export class Looks {
    * whatever zoom: at 1× a packed army's corners and bars were a lattice no one could read man by man.
    */
   crowded = false;
-  /** The share of the selection's tags that clash, this frame (tools/audit/select-read.mjs prints it). */
-  clashing = 0;
   /** This frame's selected and drawn, marked once the selection's crowding is known. */
   private chosen: Look[] = [];
+  /** Their tags on screen, in art pixels (y down it): middle, row, half breadth; sorted by left edge in `order`. */
+  private tx = new Float64Array(64);
+  private ty = new Float64Array(64);
+  private th = new Float64Array(64);
   private order: number[] = [];
   private hit: boolean[] = [];
-  private left = (i: number) => this.chosen[i].ring.position.x - this.chosen[i].ring.scale.x / 2;
-  private byLeft = (a: number, b: number) => this.left(a) - this.left(b);
+  private byLeft = (a: number, b: number) => this.tx[a] - this.th[a] - (this.tx[b] - this.th[b]);
   /** The entity last right-clicked, blinking its mark in the order's colour (SC2's target flash). */
   private blink: { e: Entity | null; kind: MarkKind; t: number } = { e: null, kind: 'enemy', t: 0 };
 
@@ -187,15 +188,27 @@ export class Looks {
     const tags = this.chosen,
       o = this.order,
       hit = this.hit;
+    if (tags.length > this.tx.length) {
+      const c = tags.length * 2;
+      (this.tx = new Float64Array(c)), (this.ty = new Float64Array(c)), (this.th = new Float64Array(c));
+    }
+    const X = this.tx,
+      Y = this.ty,
+      H = this.th;
     let n = 0;
-    for (let i = 0; i < tags.length; i++) if (tags[i].model.sprite) o[n++] = i;
+    for (const l of tags) {
+      if (!l.model.sprite) continue;
+      const r = l.ring;
+      X[n] = r.position.x * PPU;
+      Y[n] = (r.position.z - r.position.y) * PPU;
+      H[n] = (r.scale.x / 2) * PPU;
+      o[n] = n++;
+    }
     o.length = n;
-    this.clashing = 0;
     if (n < 3) return false;
     o.sort(this.byLeft);
     hit.length = n;
     hit.fill(false);
-    // art pixels on screen, y down it (depth less height); a screen pixel is 1 / scale of them
     const scale = this.g.renderer.scale,
       px = 1 / scale,
       held = this.crowded && scale === this.crowdScale;
@@ -203,25 +216,30 @@ export class Looks {
     this.gap = 3 * px;
     this.bh = ((this.compact ? 2 : 3) / 2) * px;
     this.short = this.g.selection.length > 24;
+    // (a bracket reaches at most five art pixels under its row: farther apart in depth, neither can touch the other)
+    const deep = 6 + this.bh + this.gap;
+    // (settled once enough clash: more than a third, or while held a quarter)
+    const need = held ? Math.ceil(n / 4) : Math.floor(n / 3) + 1;
     let clash = 0;
     for (let i = 0; i < n; i++) {
-      const a = tags[o[i]].ring;
-      const ax = a.position.x * PPU,
-        ay = (a.position.z - a.position.y) * PPU,
-        aH = (a.scale.x / 2) * PPU;
+      const a = o[i],
+        ax = X[a],
+        ay = Y[a],
+        aH = H[a];
       for (let j = i + 1; j < n; j++) {
-        const b = tags[o[j]].ring;
-        const bx = b.position.x * PPU,
-          bH = (b.scale.x / 2) * PPU;
+        const b = o[j],
+          bx = X[b],
+          by = Y[b],
+          bH = H[b];
         if (bx - bH > ax + aH + this.gap) break;
-        const by = (b.position.z - b.position.y) * PPU;
+        if ((hit[i] && hit[j]) || Math.abs(by - ay) > deep) continue;
         if (!this.reaches(ax, ay, aH, bx, by, bH, px) && !this.reaches(bx, by, bH, ax, ay, aH, px)) continue;
         if (!hit[i]) (hit[i] = true), clash++;
         if (!hit[j]) (hit[j] = true), clash++;
+        if (clash >= need) return true;
       }
     }
-    this.clashing = clash / n;
-    return held ? clash * 4 >= n : clash * 3 > n;
+    return false;
   }
   private crowdScale = 0;
   private gap = 0;

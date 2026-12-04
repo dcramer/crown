@@ -77,7 +77,7 @@ unit wounded.
   (`ui/fieldBars.ts`). An unselected wounded unit's bar keeps its ink rim, which tells the two apart.
 - **Not crowded:** the bracket and bar tag stays exactly as before.
 
-**Decisions** (`select-read.mjs --shot` prints the share of clashing tags):
+**Decisions** (the share of clashing tags, counted while tuning; `select-read.mjs --shot` prints the decision):
 
 | scene | 1× | 2× | 3× | 4× |
 |---|---|---|---|---|
@@ -105,6 +105,14 @@ unit wounded.
 | 12 at 4× | 12/12 | 12/12 |
 
 At 1×, the marks' share of the crowd's box falls from about 14% to 10%.
+
+## Perf
+
+- **`perf-scene --night --select`** (600 selected at 3×, not crowded, so the full check runs), main (aece9fc) against
+  this branch, mean of 2 runs: 58.3 against 58.9 fps, main-thread work 11.2 against 10.8 ms.
+- **`Looks` alone:** 2.23 → 2.40 ms. The check sorts the tags by left edge and sweeps them, skips pairs further
+  apart in depth than a bracket reaches, and stops once the answer is settled.
+- **Draws:** unchanged (47–52 against 47–51).
 
 ## Sheets (main left)
 

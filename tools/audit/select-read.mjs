@@ -171,7 +171,7 @@ if (shot) {
   const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: Math.min(1920 - Math.max(0, box.x - pad), box.w + 2 * pad), height: Math.min(1080 - Math.max(0, box.y - pad), box.h + 2 * pad) };
   await p.screenshot({ path: `${out}/${shot}.png`, clip });
   // (render/Looks.ts `crowded`: the selection drawn as a big army, its bars alone; undefined on builds before it)
-  console.log(`${shot}: crowded ${await p.evaluate(() => `${game.view.looks.crowded} (${game.view.looks.clashing?.toFixed(2)} of tags clash)`)}`);
+  console.log(`${shot}: crowded ${await p.evaluate(() => game.view.looks.crowded)}`);
   if (drag) {
     await select(false);
     // (a paused game takes no clicks: the squad stands stopped, so a moment of play moves nothing)
