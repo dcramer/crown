@@ -5,6 +5,7 @@
 import { R, part, type Part } from './doll';
 import { carry, figure, type FigureSpec } from './dollUnits';
 import { STRIKE } from './mw';
+import { Pix } from './Pix';
 
 const P = part;
 
@@ -33,8 +34,14 @@ const beamLens: [Part, Part, Part] = [
   P(1, 4, '..bbb', '.beob', '.bbbb', '.d...', 'd....'),
   P(0, 1, '.....bbb', 'dddddbob', '.....bbb'),
 ];
-/** His tool block: a dressed stone on his back, a seam of ley across it (centred behind him: off to one side it read as a box he carried). */
-const TOOL_BLOCK = ['qqqqqq', 'qqqqqq', 'qeeeeq', 'qqqqqq', 'qqqqqQ'];
+/**
+ * His tool block: a dressed stone on his back, a seam of ley across it (centred behind him: off to one side it read as
+ * a box he carried). Wider than his shoulders and over his cap, so in flat black he is bent under a block (at his
+ * back's size it was a hump, and he was any people's worker).
+ */
+// (a squared enamel plate in his cap's colour across its top: the stone alone left the side under a tenth of him)
+const TOOL_BLOCK = ['qqqqqqqqqqqq', 'qhhhhhhhhhhq', 'qhhhhhhhhhhq', 'qqqqqqqqqqqq', 'qeeeeeeeeeeq', 'qqqqqqqqqqqq', 'qqqqqqqqqqqQ'];
+const SIDE_BLOCK = TOOL_BLOCK.map((r) => r.slice(3));
 
 /**
  * The Ingeneer: an apprentice in grey cloth and a leather apron, a mason's cap in the side's colour with ley goggles, a beam lens in hand and
@@ -48,9 +55,9 @@ export const TENDER: FigureSpec = {
   head: {
     // (a cap a row taller than a plain one, and in profile a flap down the back of the head: its top row takes the
     // light, and the two left under it were a stripe that never made a patch at 1×)
-    down: P(4, 6, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.bobbob.', '.ssssss.', '..ssss..'),
-    up: P(4, 6, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.bbbbbb.', '.ssssss.', '..ssss..'),
-    side: P(4, 6, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhbbob', '..ssssss', '...ssss.'),
+    down: P(4, 4, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.bobbob.', '.ssssss.', '..ssss..'),
+    up: P(4, 4, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.bbbbbb.', '.ssssss.', '..ssss..'),
+    side: P(2, 4, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhbbob', '..ssssss', '...ssss.'),
   },
   torso: {
     down: P(5, 0, '..cccccc..', '.cttttttc.', 'ccattttacc', 'ccaaaaaacc', 'ccaaaaaacc', 'ssaaaaaass'),
@@ -60,9 +67,18 @@ export const TENDER: FigureSpec = {
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: beamLens,
   carry,
-  pack: { down: P(2, 1, ...TOOL_BLOCK), side: P(6, 3, ...TOOL_BLOCK), up: P(2, 3, ...TOOL_BLOCK) },
+  // (his head sunk two rows and, in profile, thrust forward under the block's front edge: bent under it)
+  pack: { down: P(6, 9, ...TOOL_BLOCK), side: P(8, 9, ...SIDE_BLOCK), up: P(6, 9, ...TOOL_BLOCK) },
   // the rigs' blow (mw.ts STRIKE: the windup held, the strike as it lands, the follow-through) in the doll's poses: the
   // lens levelled, thrust at the work, back at rest (as [0, 1, 2, 1], the levelled lens showed again after the thrust,
   // a second blow to the eye)
-  strike: (view, i, turn) => figure(TENDER, view, 'attack', [1, 2, 0][STRIKE[i]], undefined, { turn }),
+  // (he sinks a row under the block as he thrusts: under a stone that size, an arm's thrust alone barely moved him)
+  strike: (view, i, turn) => {
+    const pose = [1, 2, 0][STRIKE[i]],
+      p = figure(TENDER, view, 'attack', pose, undefined, { turn });
+    if (pose !== 2) return p;
+    const q = new Pix(p.w, p.h);
+    q.blit(p, 0, 1);
+    return q;
+  },
 };
