@@ -26,9 +26,9 @@ import type { Titan } from '../fx/ultimateFx';
 import { TITANS } from '../pixel/sprites';
 import { rooting, rootingFx, shiftFx } from './elmsLook';
 import { colonyFx, colonyStage } from './rimeLook';
-import type { UnitSprites } from '../pixel/unitBatch';
+import type { BatchSheet, UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model, RingKind } from './model';
-import { SelectMarks, drawnBox, type MarkKind } from './SelectMarks';
+import { SelectMarks, type MarkKind } from './SelectMarks';
 import { PPU } from './Renderer';
 import { coinLook } from './companyLook';
 import { poseStatus } from './statusLook';
@@ -36,7 +36,11 @@ import { poseStatus } from './statusLook';
 export interface Look {
   readonly e: Entity;
   model: Model;
-  /** Where the selection mark sits and how big the entity stands (ui/fieldBars.ts hangs its bar off the top): never drawn. */
+  /**
+   * Where the bar hangs (ui/fieldBars.ts, at position.y + scale.y): never drawn. A unit's is its tag over its head,
+   * the bar and the selection's brackets together: position the tag's middle just over the body's drawn top, scale.x
+   * its breadth, scale.y 0. A building's stands on its south edge, as tall and wide as the drawn building.
+   */
   readonly ring: THREE.Object3D;
   /** The mark's colour, as this machine sees the side. */
   readonly kind: RingKind;
@@ -53,6 +57,34 @@ export interface Look {
 }
 
 const at = new Vec3();
+
+/** A sheet cell's drawn box (its opaque pixels, in the cell's art pixels), read once. */
+const boxes = new WeakMap<BatchSheet, { x0: number; x1: number; y0: number }[]>();
+function drawnBox(sh: BatchSheet, row: number, col: number) {
+  let cells = boxes.get(sh);
+  if (!cells) boxes.set(sh, (cells = []));
+  let b = cells[row * sh.cols + col];
+  if (b) return b;
+  const { fw, fh } = sh;
+  const a = sh.canvas.getContext('2d')!.getImageData(col * fw, row * fh, fw, fh).data;
+  let x0 = fw,
+    x1 = 0,
+    y0 = fh;
+  for (let y = 0; y < fh; y++)
+    for (let x = 0; x < fw; x++)
+      if (a[(y * fw + x) * 4 + 3] >= 128) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x + 1);
+        y0 = Math.min(y0, y);
+      }
+  // (an empty cell: a man's box on the anchor)
+  b = x1 > x0 ? { x0, x1, y0 } : { x0: sh.ax - 6, x1: sh.ax + 6, y0: sh.ay - 20 };
+  cells[row * sh.cols + col] = b;
+  return b;
+}
+
+/** Whether two boxes (left, top, right, bottom) overlap. */
+const meets = (x0: number, y0: number, x1: number, y1: number, l: number, t: number, r: number, b: number) => l < x1 && x0 < r && t < y1 && y0 < b;
 /** On a whole art pixel, so nothing shimmers as it moves. */
 const snap = (v: number) => Math.round(v * PPU) / PPU;
 const place = (o: THREE.Object3D, p: Vec3) => o.position.set(snap(p.x), snap(p.y), snap(p.z));
@@ -75,6 +107,21 @@ export class Looks {
 
   /** A crowd or the 1× view: units' bars go thin (ui/fieldBars.ts; render/GameView.ts sets it each frame). */
   compact = false;
+  /**
+   * The selection's tags run into each other on screen (SC2's big army): its units drop their brackets and their bars
+   * alone carry the mark, framed in its colour (ui/fieldBars.ts). Decided each frame from the tags themselves, at
+   * whatever zoom: at 1× a packed army's corners and bars were a lattice no one could read man by man.
+   */
+  crowded = false;
+  /** This frame's selected and drawn, marked once the selection's crowding is known. */
+  private chosen: Look[] = [];
+  /** Their tags on screen, in art pixels (y down it): middle, row, half breadth; sorted by left edge in `order`. */
+  private tx = new Float64Array(64);
+  private ty = new Float64Array(64);
+  private th = new Float64Array(64);
+  private order: number[] = [];
+  private hit: boolean[] = [];
+  private byLeft = (a: number, b: number) => this.tx[a] - this.th[a] - (this.tx[b] - this.th[b]);
   /** The entity last right-clicked, blinking its mark in the order's colour (SC2's target flash). */
   private blink: { e: Entity | null; kind: MarkKind; t: number } = { e: null, kind: 'enemy', t: 0 };
 
@@ -109,13 +156,16 @@ export class Looks {
       if (e instanceof Unit) this.unit(l, e, dt);
       else this.building(l, e as Building, dt);
       const sel = e.selected && !e.dead;
-      if (sel && l.model.root.visible) this.mark(l, e, l.kind, undefined, true);
+      if (sel && l.model.root.visible) this.chosen.push(l);
       l.model.setSelected?.(sel);
       if (e.lastHitTime !== l.hitAt) {
         l.hitAt = e.lastHitTime;
         l.model.flash?.();
       }
     }
+    this.crowded = this.crowding();
+    for (const l of this.chosen) this.mark(l, l.e, l.kind, undefined, !this.crowded);
+    this.chosen.length = 0;
     const b = this.blink;
     if (b.e) {
       b.t += real;
@@ -125,6 +175,100 @@ export class Looks {
     }
     for (const l of this.all.values()) if (l.e.removed) this.drop(l);
     this.marks.finish();
+  }
+
+  /**
+   * Whether the selection's tags run into each other on screen: a tag clashes when another's bar or bracket lines
+   * come within three screen pixels of its bar, too close for the eye to tell whose is whose. The tags scale with the
+   * zoom but the bars' height and that gap don't, so a packed army clashes at 1× and stands clear at 3×.
+   * Crowded once more than a third of the tags clash, and no longer once under a quarter do, so an army marching in
+   * and out of its ranks doesn't flicker between the two; a new zoom decides afresh.
+   */
+  private crowding() {
+    const tags = this.chosen,
+      o = this.order,
+      hit = this.hit;
+    if (tags.length > this.tx.length) {
+      const c = tags.length * 2;
+      (this.tx = new Float64Array(c)), (this.ty = new Float64Array(c)), (this.th = new Float64Array(c));
+    }
+    const X = this.tx,
+      Y = this.ty,
+      H = this.th;
+    let n = 0;
+    for (const l of tags) {
+      if (!l.model.sprite) continue;
+      const r = l.ring;
+      X[n] = r.position.x * PPU;
+      Y[n] = (r.position.z - r.position.y) * PPU;
+      H[n] = (r.scale.x / 2) * PPU;
+      o[n] = n++;
+    }
+    o.length = n;
+    if (n < 3) return false;
+    o.sort(this.byLeft);
+    hit.length = n;
+    hit.fill(false);
+    const scale = this.g.renderer.scale,
+      px = 1 / scale,
+      held = this.crowded && scale === this.crowdScale;
+    this.crowdScale = scale;
+    this.gap = 3 * px;
+    this.bh = ((this.compact ? 2 : 3) / 2) * px;
+    this.short = this.g.selection.length > 24;
+    // (a bracket reaches at most five art pixels under its row: farther apart in depth, neither can touch the other)
+    const deep = 6 + this.bh + this.gap;
+    // (settled once enough clash: more than a third, or while held a quarter)
+    const need = held ? Math.ceil(n / 4) : Math.floor(n / 3) + 1;
+    let clash = 0;
+    for (let i = 0; i < n; i++) {
+      const a = o[i],
+        ax = X[a],
+        ay = Y[a],
+        aH = H[a];
+      for (let j = i + 1; j < n; j++) {
+        const b = o[j],
+          bx = X[b],
+          by = Y[b],
+          bH = H[b];
+        if (bx - bH > ax + aH + this.gap) break;
+        if ((hit[i] && hit[j]) || Math.abs(by - ay) > deep) continue;
+        if (!this.reaches(ax, ay, aH, bx, by, bH, px) && !this.reaches(bx, by, bH, ax, ay, aH, px)) continue;
+        if (!hit[i]) (hit[i] = true), clash++;
+        if (!hit[j]) (hit[j] = true), clash++;
+        if (clash >= need) return true;
+      }
+    }
+    return false;
+  }
+  private crowdScale = 0;
+  private gap = 0;
+  private bh = 0;
+  private short = false;
+
+  /** Whether the tag at (ox, oy), `oH` each side, has its bar or a bracket line within the gap of the bar at (x, y). */
+  private reaches(x: number, y: number, H: number, ox: number, oy: number, oH: number, px: number) {
+    const g = this.gap;
+    // the bar between the corners (ui/fieldBars.ts), its row's middle at the tag's
+    const w = Math.max(3 * px, H - 4) + g,
+      x0 = x - w,
+      x1 = x + w,
+      y0 = y - this.bh - g,
+      y1 = y + this.bh + g;
+    const ow = Math.max(3 * px, oH - 4);
+    if (meets(x0, y0, x1, y1, ox - ow, oy - this.bh, ox + ow, oy + this.bh)) return true;
+    // its top corners: an arm along the top and one down the side, half an art pixel over the row (Looks.mark)
+    const A = this.marks.arm(oH, this.short),
+      l = this.marks.wide ? 2 : 1,
+      t = oy - 0.5;
+    const L = ox - oH,
+      R = ox + oH;
+    return (
+      meets(x0, y0, x1, y1, L, t, L + A, t + l) ||
+      meets(x0, y0, x1, y1, L, t, L + l, t + A) ||
+      meets(x0, y0, x1, y1, R - A, t, R, t + l) ||
+      meets(x0, y0, x1, y1, R - l, t, R, t + A)
+    );
   }
 
   /** A selected entity's ellipse: just outside a unit's team ring, or round a building's base; `box` adds a unit's brackets. */
@@ -137,14 +281,9 @@ export class Looks {
       // body, drawn over everything, hid it
       const y = s.air ? 0 : p.y - 0.05;
       this.marks.put(p.x + 0.1, y, p.z, (s.baseW + 8) / 2 / PPU, 6 / PPU, kind, w);
-      // and the top corners of its box over the head, which a crowd can't hide
-      if (box) {
-        // as wide as the bar over it (ui/fieldBars.ts hangs it off the ring's box), or a big body's own breadth; just
-        // over the body's drawn top, whatever its height (a titan, a flyer's lift)
-        const d = drawnBox(s.sheet, s.row);
-        const hw = Math.max(l.ring.scale.x / 2, (0.3 * (d.x1 - d.x0)) / PPU) + 1 / PPU;
-        this.marks.brackets(p.x, p.y + s.dy + (s.sheet.ay - d.y0 + 2) / PPU, p.z, hw, kind, this.g.selection.length > 24);
-      }
+      // and the top corners of its box over the head, which a crowd can't hide: the tag's, round its bar
+      const r = l.ring;
+      if (box) this.marks.brackets(r.position.x, r.position.y + 0.5 / PPU, r.position.z, r.scale.x / 2, kind, this.g.selection.length > 24);
       return;
     }
     const b = e as Building;
@@ -166,11 +305,7 @@ export class Looks {
     const ring = new THREE.Object3D();
     const kind: RingKind = t === NEUTRAL ? 'neutral' : t === g.localTeam ? 'own' : g.allied(t, g.localTeam) ? 'ally' : 'enemy';
     const l: Look = { e, model, ring, kind, key: e instanceof Unit ? unitVariant(e) : '', links: 0, hitAt: e.lastHitTime, stage: 'built', soot: 1, emitT: 0, firePts: null };
-    if (e instanceof Unit) {
-      // the sprite's box, for the bar over its head
-      ring.scale.set(Math.max(1.4, e.def.radius * 2.2 + 0.2), Math.max(1.6, e.height + 0.3), 1);
-      this.show(l);
-    } else this.dress(l, e as Building, model as BuildingModel);
+    if (e instanceof Unit) this.show(l); else this.dress(l, e as Building, model as BuildingModel);
     this.all.set(e, l);
     return l;
   }
@@ -225,7 +360,6 @@ export class Looks {
       this.show(l);
       return;
     }
-    l.ring.position.set(u.pos.x, u.pos.y - 0.15, u.pos.z + 0.01);
     m.setForm?.(u.burrowed ? 'burrow' : u.seer ? 'seer' : '');
     m.animate(dt, u.anim);
     // your own hidden Thornwild show faintly so you can still find them (at 0.62 they were ghosts on the woods'
@@ -237,10 +371,30 @@ export class Looks {
     const boar = veiled && u.faction === 'horn' && u.key === 'cavalry';
     m.sprite!.opacity = !veiled ? 1 : u.faction === 'wild' ? 0.78 : boar ? 0.65 + 0.04 * Math.sin(performance.now() / 70 + u.id * 1.7) : 0.8;
     if (!m.root.visible) return;
+    this.tag(l, u);
     if (boar && Math.random() < dt * 4) this.fx.magicMote(u.aimPoint(at), 'horn');
     shiftFx(g, this.fx, u, dt);
     poseStatus(g, u, m.sprite!, this.fx, dt);
     if (u.bloodrageUntil > g.time && Math.random() < dt * 8) this.fx.rageMote(u.aimPoint(at));
+  }
+
+  /**
+   * A unit's tag over its head (`Look.ring`): its middle on the row just over the body's drawn top, so a titan's or a
+   * lifted flyer's is at its own top and a burrowed one's at its mound (the idle frame's box, or the current one's
+   * while dug in); as wide as its ring's box, a big body's breadth, or room for the bar between the brackets' corners.
+   * The bar hung off the ring's box by stature sat mid-body on titans and flyers, and under their brackets.
+   */
+  private tag(l: Look, u: Unit) {
+    const s = l.model.sprite!,
+      p = l.model.root.position;
+    const d = drawnBox(s.sheet, s.row, u.burrowed ? s.col : 0);
+    const w = d.x1 - d.x0;
+    const hw = Math.max(Math.max(1.4, u.def.radius * 2.2 + 0.2) / 2, (0.3 * w) / PPU, 7 / PPU) + 1 / PPU;
+    // over the drawn body's middle on a beast or a titan, which can stand well off its anchor; over a man's anchor,
+    // which a spear or a bow held out would pull aside
+    const cx = w > 32 ? ((d.x0 + d.x1) / 2 - s.sheet.ax) / PPU : 0;
+    l.ring.position.set(p.x + s.dx + cx, p.y + s.dy + (s.sheet.ay - d.y0 + 1.5) / PPU, p.z + 0.01);
+    l.ring.scale.set(2 * hw, 0, 1);
   }
 
   /**

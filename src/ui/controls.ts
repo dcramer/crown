@@ -1,6 +1,6 @@
 /** The controls, written once: the field manual (F1) and the codex's Controls page both read this. */
 import { SPELLS, SPELL_NAMES, type SpellKey } from '../core/defs';
-import { bound, classicKeys, keyLabel, keyWord, orderKey, type Action } from './keybinds';
+import { bound, keyLabel, keyWord, orderKey, wasdKeys, type Action } from './keybinds';
 
 const AUTO = (Object.keys(SPELLS) as SpellKey[]).filter((s) => SPELLS[s].auto).map((s) => SPELL_NAMES[s]);
 
@@ -36,7 +36,7 @@ export const controls = (): { title: string; keys: [string, string][] }[] => [
   {
     title: 'The field',
     keys: [
-      [classicKeys() ? 'Arrows, screen edge, middle drag' : 'WASD, arrows, screen edge, middle drag', 'Scroll the map'],
+      [wasdKeys() ? 'WASD, arrows, screen edge, middle drag' : 'Arrows, screen edge, middle drag', 'Scroll the map'],
       ['Wheel', 'Zoom'],
       [`Alt + click, or ${k('ping')} then click`, 'Ping the map or the minimap for your allies (three in five seconds)'],
       [k('alert'), 'Jump to the latest alert, an attack or finished work; again for the one before (to the selection when all is quiet)'],

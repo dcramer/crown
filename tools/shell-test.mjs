@@ -12,7 +12,7 @@
  * listeners, one game canvas and one frame loop, about the same frame rate, no page load and no
  * page error.
  *
- * Part 2 checks keys against layers: with a unit selected, F10 then Esc closes the menu; a held D
+ * Part 2 checks keys against layers: with a unit selected, F10 then Esc closes the menu; a held arrow key
  * under the menu doesn't move the camera even when the game isn't paused (as online, where the
  * menu can't pause); the war-table key (`) with the codex open doesn't open it.
  *
@@ -189,20 +189,20 @@ await page.evaluate(() => {
 await settle();
 await page.keyboard.press('F10');
 const f0 = await page.evaluate(() => ({ x: game.rig.focus.x, z: game.rig.focus.z, state: game.state }));
-await page.keyboard.down('d');
+await page.keyboard.down('ArrowRight');
 await page.waitForTimeout(700);
-await page.keyboard.up('d');
+await page.keyboard.up('ArrowRight');
 const f1 = await page.evaluate(() => ({ x: game.rig.focus.x, z: game.rig.focus.z }));
-check('a held D under the menu leaves the camera (game running)', f0.state === 'playing' && Math.hypot(f1.x - f0.x, f1.z - f0.z) < 0.01, `moved ${Math.hypot(f1.x - f0.x, f1.z - f0.z).toFixed(2)}`);
+check('a held right arrow under the menu leaves the camera (game running)', f0.state === 'playing' && Math.hypot(f1.x - f0.x, f1.z - f0.z) < 0.01, `moved ${Math.hypot(f1.x - f0.x, f1.z - f0.z).toFixed(2)}`);
 // the same key with the menu closed does move it: the check above can fail
 await page.keyboard.press('Escape');
 await page.evaluate(() => input.setSelection([]));
 await page.mouse.move(640, 400);
-await page.keyboard.down('d');
+await page.keyboard.down('ArrowRight');
 await page.waitForTimeout(700);
-await page.keyboard.up('d');
+await page.keyboard.up('ArrowRight');
 const f2 = await page.evaluate(() => ({ x: game.rig.focus.x, z: game.rig.focus.z }));
-check('control: a held D with no dialog moves the camera', Math.hypot(f2.x - f1.x, f2.z - f1.z) > 0.5);
+check('control: a held right arrow with no dialog moves the camera', Math.hypot(f2.x - f1.x, f2.z - f1.z) > 0.5);
 await page.keyboard.press('F10');
 await page.click('[data-a=codex]');
 await page.waitForSelector('.codex .cx-card');

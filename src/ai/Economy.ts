@@ -623,7 +623,9 @@ export class Economy {
 
   private research() {
     const p = this.p;
-    if (p.gold - this.reserve.gold < (this.ai.diff === 'easy' ? 2000 : 700)) return;
+    // (and none before a first soldier, an upgrade for nobody: with the Ribald team at 750, the Company's 700 spare went
+    // on Ranged I at minute 2.3 and its first squad came at 3.6)
+    if (!this.ai.armySize() || p.gold - this.reserve.gold < (this.ai.diff === 'easy' ? 2000 : 700)) return;
     for (const r of this.ai.plan.research) {
       if (p.researched.has(r) || this.g.researching(p.team, r)) continue;
       const at = p.buildings.find((b) => b.built && !b.dead && b.def.researches?.includes(r) && free(b));

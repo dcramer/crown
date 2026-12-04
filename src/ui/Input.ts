@@ -92,6 +92,8 @@ export class Input {
   private shiftBuilder: Unit | null = null;
   /** Tiles already ordered for shift-queued construction (so previews don't overlap). */
   private reserved = new Set<number>();
+  /** This placement has queued a building with Shift held. */
+  private queuedHere = false;
   private lastClick = { t: 0, e: null as Entity | null };
   private lastGroup = { k: -1, t: 0 };
   private panDrag: { x: number; y: number; tx: number; tz: number } | null = null;
@@ -159,6 +161,12 @@ export class Input {
     window.addEventListener('keydown', shift, life);
     window.addEventListener('keyup', shift, life);
     window.addEventListener('blur', () => (this.shift = false), life);
+    // Shift let go after Shift-placing: the placement ends there (SC2's), or its ghost stayed on the pointer
+    window.addEventListener('keyup', (e) => {
+      if (e.key !== 'Shift' || !this.queuedHere || this.mode?.kind !== 'build') return;
+      this.setMode(null);
+      this.onPlaced();
+    }, life);
   }
 
   // ---------------------------------------------------------------------------
@@ -404,6 +412,7 @@ export class Input {
   setMode(m: Mode | null) {
     this.mode = m;
     this.lineFrom = null;
+    this.queuedHere = false;
     if (!m) this.reserved.clear();
     this.cancelGhost();
     if (m?.kind === 'build') this.beginGhost(m.key);
@@ -783,6 +792,7 @@ export class Input {
       const c = at(t);
       g.fx.ping(new THREE.Vector3(c.x, 0, c.z), 0xffcc44);
     }
+    this.queuedHere = shift;
     if (shift) return;
     this.setMode(null);
     this.onPlaced();
@@ -906,6 +916,7 @@ export class Input {
     g.fx.ping(new THREE.Vector3(cx, 0, cz), 0xffcc44);
     if (why?.warn) g.notify(this.local, why.warn, 'warn');
     g.say(b, 'ack');
+    this.queuedHere = shift;
     if (shift) return;
     this.setMode(null);
     this.onPlaced();
@@ -975,6 +986,8 @@ export class Input {
     this.observer?.update();
     this.hasGround = !!this.screenToGround(this.mouse.x, this.mouse.y, this.ground);
     this.hovered = this.dragStart ? null : this.pick(this.mouse.x, this.mouse.y);
+    // the builder left the selection (gone inside its site, or fallen): the placement ends with it, ghost and all
+    if (this.mode?.kind === 'build' && !this.game.selection.some((e) => e.team === this.local && !e.dead)) this.setMode(null);
     if (this.mode?.kind === 'build') this.updateGhost(this.mode.key);
     this.power.frame();
     this.reach.frame();

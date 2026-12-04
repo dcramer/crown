@@ -84,9 +84,11 @@ const hash = (x: number, y: number) => {
  * Rimebound's icicle-hemmed pall with the frost star, the Free Companies' swallowtail with Orm's
  * tallied coin.
  */
-export function banner(f: Faction): Pix {
+/** A people's banner; with a seat, its field is that seat's colour (the end screen's), not the people's own heraldry. */
+export function banner(f: Faction, team?: number): Pix {
   const { w: W, h: H } = BANNER;
-  const { field, trim, charge } = HERALDRY[f];
+  const { trim, charge } = HERALDRY[f];
+  const field = team === undefined ? HERALDRY[f].field : TEAM_RAMPS[team];
   const cx = W / 2;
   const p = new Pix(W, H);
   // ---- the cloth's shape

@@ -278,6 +278,13 @@ async function measure(base) {
       };
       const iv = [];
       const unitsOnScreen = [];
+      // effect sprites alive: particles, atlas sprites (blows, falls, spells), rings, one-off meshes, shots in flight
+      const fxAlive = [];
+      const alive = () => {
+        const x = v.fx;
+        const n = (o, k) => (o && typeof o[k] === 'number' ? o[k] : 0);
+        return ['glow', 'smoke', 'dirt', 'powder', 'flames'].reduce((a, k) => a + n(x[k], 'count'), 0) + n(x.fsprites, 'live') + n(x.spells?.sprites, 'live') + n(x.spells?.rings, 'live') + (x.sfx?.length ?? 0) + n(v.shots?.shots, 'n');
+      };
       const draws = [];
       let last = performance.now();
       await new Promise((done) => {
@@ -288,6 +295,7 @@ async function measure(base) {
           reinforce();
           if (iv.length % 30 === 0) draws.push(g.renderer.renderer.info.render.calls);
           if (iv.length % 10 === 0) unitsOnScreen.push(onScreen());
+          if (iv.length % 10 === 5) fxAlive.push(alive());
           if (now < end) requestAnimationFrame(tick);
           else done();
         };
@@ -322,6 +330,8 @@ async function measure(base) {
         units: g.entities.filter((e) => e.kind === 'unit' && !e.dead).length,
         onScreen: Math.round(mean(unitsOnScreen)),
         onScreenMin: Math.min(...unitsOnScreen),
+        fx: Math.round(mean(fxAlive)),
+        fxMax: Math.max(...fxAlive),
         scale: g.renderer.scale,
         draws: Math.max(...draws),
       };
@@ -396,7 +406,7 @@ for (let i = 0; i < runs; i++)
           .join(', ');
       console.log(
         `${u} ${map}${night ? ' night' : ''}${storm ? ' storm' : ''} ${vw}x${vh}@${r.scale}x: ${f(r.fps)} fps (frame p50 ${f(r.p50)} p95 ${f(r.p95)} p99 ${f(r.p99)} ms); main-thread work ${f(r.work)} ms (p95 ${f(r.workP95)}, worst ${f(r.workMax)})` +
-          `${r.gpu !== null ? `, GPU ${r.gpu.toFixed(2)} ms` : ''}; ${r.units} units, ${r.onScreen} on screen (fewest ${r.onScreenMin}), up to ${r.draws} draws; load ${load.toFixed(0)}\n    ms/frame (${r.steps.toFixed(2)} sim steps): ${list(r.breakdown)}` +
+          `${r.gpu !== null ? `, GPU ${r.gpu.toFixed(2)} ms` : ''}; ${r.units} units, ${r.onScreen} on screen (fewest ${r.onScreenMin}), up to ${r.draws} draws, ${r.fx} effect sprites alive (most ${r.fxMax}); load ${load.toFixed(0)}\n    ms/frame (${r.steps.toFixed(2)} sim steps): ${list(r.breakdown)}` +
           `\n    slowest 5% by work (${r.slow.steps.toFixed(2)} sim steps): ${list(r.slow)}`,
       );
     }

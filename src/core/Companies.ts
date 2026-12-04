@@ -48,7 +48,9 @@ const ROOTED = new Set<BuildingKey>(['mineworks', 'leywell', 'wall', 'thicket'])
 export const ANCIENTS = new Set<BuildingKey>(['hall', 'keep', 'castle', 'barracks', 'arcane', 'aviary', 'tower']);
 export const UPROOT = { pack: 2, unpack: 5 };
 // (0.2: a sturdier Militia rushes less, and 0.25 sat right at what the AI does: balance round 5)
-const UPROOTED = defineUsage({ id: 'ancients.uprooted', about: 'Night Elm ancients uprooted (to meet a rush or a raid, or to mend)', people: 'wild', after: 12, min: 0.2 });
+// (judged where the home is stormed: a random game seldom reaches the hall, and windows of them read 0.2 to 1.0 against
+// a 0.2 floor; staged, 1.43 a game over 60, and a floor of 1 fails a ten-game window about one time in a hundred)
+const UPROOTED = defineUsage({ id: 'ancients.uprooted', about: 'Night Elm ancients uprooted (to meet a rush or a raid, or to mend)', people: 'wild', min: 1, scenario: 'besieged' });
 
 /** The Rimeswarm's Shrunken Colony pulls itself up quickly and roots slowly, on rime only (Rime.ts placement). */
 export const CRAWL = { pack: 2, unpack: 8 };

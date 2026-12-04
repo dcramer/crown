@@ -12,6 +12,8 @@ import type { Entity } from '../entities/Entity';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import type { Input } from './Input';
+import { PPU } from '../render/Renderer';
+import { TONES } from '../render/SelectMarks';
 
 // healthy field green through amber to blood, never loud while whole (the art direction keeps saturation for blood)
 const STOPS: [number, number, number][] = [
@@ -37,6 +39,8 @@ const WARD = '#c8d6e2';
 const AETHER = '#4a78c0';
 // a selected unit's mark when its bar is hidden by the setting
 const MARK = '#7aa86a';
+// a crowded selection's frame round each bar: the selection mark's own lit colour (render/SelectMarks.ts)
+const FRAME = Object.fromEntries(Object.entries(TONES).map(([k, [lit]]) => [k, `#${lit.toString(16).padStart(6, '0')}`]));
 
 export class FieldBars {
   private show = new Set<Entity>();
@@ -68,7 +72,7 @@ export class FieldBars {
       const l = view.look(e);
       if (e.dead || (e instanceof Unit && e.hidden) || !l?.model.root.visible) continue;
       if (e.team === NEUTRAL && e instanceof Building) continue;
-      // on the top edge of the selection marker, so bar and brackets read as one unit
+      // a unit's tag over its head, the selection's brackets round it; a building's top edge (render/Looks.ts `ring`)
       this.p.set(l.ring.position.x, l.ring.position.y + l.ring.scale.y, l.ring.position.z);
       const s = this.input.toScreen(this.p);
       if (s.behind || s.x < -40 || s.y < -20 || s.x > W + 40 || s.y > H + 20) continue;
@@ -78,22 +82,28 @@ export class FieldBars {
       const bar = mode !== 'never' && (hov || f < 0.999 || mode === 'always' || (mode === 'damaged' && sel));
       const crowd = e instanceof Unit && view.looks.compact;
       if (hov && !sel) this.name(ctx, e, s.x, s.y);
-      if (!bar && !(crowd && sel)) continue;
-      const w = crowd ? Math.max(10, Math.min(24, 12 * e.radius * g.renderer.scale)) : Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
+      // a crowded selection drops its brackets (render/Looks.ts `crowded`): the bar alone carries the mark, framed in
+      // its colour so a selected man stands apart from a wounded neighbour who isn't
+      const framed = sel && e instanceof Unit && view.looks.crowded;
+      if (!bar && !((crowd || framed) && sel)) continue;
+      let w = crowd ? Math.max(10, Math.min(24, 12 * e.radius * g.renderer.scale)) : Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
+      // between the brackets' corners (render/SelectMarks.ts: arms of three art pixels, and one clear each side); with
+      // none, six art pixels, so a packed army's bars stand apart rather than run into a stripe
+      if (e instanceof Unit) w = Math.min(w, framed ? 6 * g.renderer.scale : Math.max(6, (l.ring.scale.x * PPU - 8) * g.renderer.scale));
       const bh = crowd ? 2 : 3;
       const bx = Math.round(s.x - w / 2),
         by = Math.round(s.y - bh / 2),
         bw = Math.round(w);
       if (!bar) {
         // the setting hides this bar, but a selected unit in a crowd still needs its mark
-        ctx.fillStyle = INK;
+        ctx.fillStyle = framed ? FRAME[l.kind] : INK;
         ctx.fillRect(bx - 1, by, bw + 2, 3);
         ctx.fillStyle = MARK;
         ctx.fillRect(bx, by + 1, bw, 1);
         continue;
       }
       // whole pixels, an ink rim, the lost part in dark blood so a wound reads at a glance
-      ctx.fillStyle = INK;
+      ctx.fillStyle = framed ? FRAME[l.kind] : INK;
       ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       ctx.fillStyle = LOST;
       ctx.fillRect(bx, by, bw, bh);

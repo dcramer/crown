@@ -15,13 +15,12 @@ import * as THREE from 'three';
 import { PPU } from './Renderer';
 import { QuadBatch } from './QuadBatch';
 import type { RingKind } from './model';
-import type { BatchSheet } from '../pixel/unitBatch';
 
 /** A mark's colour: a side as this machine sees it, or a cue's (a spell sent). */
 export type MarkKind = RingKind | 'spell';
 
 // lit near arc, shaded far arc: own green, allies teal, foes red, the neutral world gold
-const TONES: Record<MarkKind, [number, number]> = {
+export const TONES: Record<MarkKind, [number, number]> = {
   own: [0x7ee86a, 0x4fae44],
   ally: [0x6cd4e4, 0x3e94a6],
   enemy: [0xff6a52, 0xc23c2e],
@@ -115,31 +114,6 @@ void main() {
   vec3 lit = k == 0 ? uLit[0] : k == 1 ? uLit[1] : k == 2 ? uLit[2] : k == 3 ? uLit[3] : uLit[4];
   gl_FragColor = line ? vec4(lit, 0.95) : vec4(0.05, 0.06, 0.04, 1.0);
 }`;
-
-/** A sheet's drawn box per facing (its idle frame's opaque pixels, in the cell's art pixels), read once. */
-const boxes = new WeakMap<BatchSheet, { x0: number; x1: number; y0: number }[]>();
-export function drawnBox(sh: BatchSheet, row: number) {
-  let rows = boxes.get(sh);
-  if (!rows) boxes.set(sh, (rows = []));
-  let b = rows[row];
-  if (b) return b;
-  const { fw, fh } = sh;
-  const a = sh.canvas.getContext('2d')!.getImageData(0, row * fh, fw, fh).data;
-  let x0 = fw,
-    x1 = 0,
-    y0 = fh;
-  for (let y = 0; y < fh; y++)
-    for (let x = 0; x < fw; x++)
-      if (a[(y * fw + x) * 4 + 3] >= 128) {
-        x0 = Math.min(x0, x);
-        x1 = Math.max(x1, x + 1);
-        y0 = Math.min(y0, y);
-      }
-  // (an empty cell: a man's box on the anchor)
-  b = x1 > x0 ? { x0, x1, y0 } : { x0: sh.ax - 6, x1: sh.ax + 6, y0: sh.ay - 20 };
-  rows[row] = b;
-  return b;
-}
 
 /** How long an order's ring takes to shrink onto the spot, in seconds. */
 const CUE = 0.5;
@@ -247,9 +221,14 @@ export class SelectMarks {
     b.d[o + 2] = z;
     b.d[o + 3] = KINDS.indexOf(kind);
     b.d[o + 4] = hw;
-    // (a titan's a little longer, or they read as specks on its breadth; at 1× the line is two wide, so three long)
-    b.d[o + 5] = (hw * PPU > 14 ? 2 : 0) + (short && !this.wide ? 2 : 3);
+    b.d[o + 5] = this.arm(hw * PPU, short);
     b.d[o + 6] = this.wide ? 2 : 1;
+  }
+
+  /** A bracket's arm, in art pixels, for a box `H` art pixels wide each side of its middle. */
+  arm(H: number, short: boolean) {
+    // (a titan's a little longer, or they read as specks on its breadth; at 1× the line is two wide, so three long)
+    return (H > 14 ? 2 : 0) + (short && !this.wide ? 2 : 3);
   }
 
   finish() {

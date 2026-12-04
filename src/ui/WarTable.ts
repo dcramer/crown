@@ -9,7 +9,7 @@ import { isSeat } from '../core/defs';
  * right-click orders work here as on the field; roll the wheel forward to descend where you point.
  * The ` key (below Esc) toggles it.
  */
-import { TEAM_CSS } from '../pixel/palette';
+import { TEAM_CSS, TEAM_RAMPS } from '../pixel/palette';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import type { Entity } from '../entities/Entity';
@@ -22,9 +22,9 @@ import { NEUTRAL } from '../core/defs';
 
 const PX = 4; // parchment pixels per tile
 const SIZE = N * PX;
-/** Side colours on the war table's parchment: its own deeper blue and red for the first two, the palette's for the rest. */
-const TEAM = (t: number) => (t === 0 ? '#2f6cc0' : t === 1 ? '#b8352a' : t === NEUTRAL ? '#7a7466' : TEAM_CSS[t]);
-const TEAM_DK = ['#173a6e', '#5c1610', '#3a3630'];
+/** Side colours on the war table's parchment: each seat's own (pixel/palette.ts), and its ramp's dark step for the ink round it. */
+const TEAM = (t: number) => (t === NEUTRAL ? '#7a7466' : TEAM_CSS[t]);
+const TEAM_DK = (t: number) => (t === NEUTRAL ? '#3a3630' : `#${TEAM_RAMPS[t][1].toString(16).padStart(6, '0')}`);
 const INK = '#3a2c1e';
 
 type Cluster = { team: number; x: number; z: number; units: Unit[] };
@@ -221,7 +221,7 @@ export class WarTable {
       else if (e.key === 'village') this.cottage(s.x, s.y, r, e.team);
       else {
         ctx.fillStyle = TEAM(e.team);
-        ctx.strokeStyle = TEAM_DK[e.team];
+        ctx.strokeStyle = TEAM_DK(e.team);
         ctx.lineWidth = 1;
         ctx.fillRect(s.x - r, s.y - r, r * 2, r * 2);
         ctx.strokeRect(s.x - r + 0.5, s.y - r + 0.5, r * 2 - 1, r * 2 - 1);
@@ -242,7 +242,7 @@ export class WarTable {
       const picked = cl.units.some((u) => sel.has(u));
       if (cl.units.every((u) => u.key === 'wagon')) {
         ctx.fillStyle = '#e8c560';
-        ctx.strokeStyle = TEAM_DK[cl.team];
+        ctx.strokeStyle = TEAM_DK(cl.team);
         ctx.beginPath();
         ctx.arc(s.x, s.y, 3, 0, Math.PI * 2);
         ctx.fill();
@@ -257,7 +257,7 @@ export class WarTable {
             continue;
           }
           ctx.fillStyle = TEAM(cl.team);
-          ctx.strokeStyle = picked ? '#ffffff' : TEAM_DK[cl.team];
+          ctx.strokeStyle = picked ? '#ffffff' : TEAM_DK(cl.team);
           ctx.lineWidth = picked ? 2 : 1;
           ctx.beginPath();
           ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
@@ -364,7 +364,7 @@ export class WarTable {
     ctx.fillStyle = TEAM(team);
     ctx.fill();
     ctx.lineWidth = picked ? 2 : 1.2;
-    ctx.strokeStyle = picked ? '#fff6d8' : (TEAM_DK[team] ?? INK);
+    ctx.strokeStyle = picked ? '#fff6d8' : TEAM_DK(team);
     ctx.stroke();
     const m = r * 0.5;
     const my = u.domain === 'air' ? y + r * 0.2 : y;
@@ -407,7 +407,7 @@ export class WarTable {
     ctx.fillStyle = TEAM(team);
     ctx.fill();
     ctx.lineWidth = picked ? 2.5 : 1.5;
-    ctx.strokeStyle = picked ? '#fff6d8' : TEAM_DK[team];
+    ctx.strokeStyle = picked ? '#fff6d8' : TEAM_DK(team);
     ctx.stroke();
     // a pale chief across the top, the count on the field
     ctx.fillStyle = 'rgba(255,240,200,0.35)';

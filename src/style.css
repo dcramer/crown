@@ -86,8 +86,7 @@ canvas.cur-build {
 /* a framed board: faction texture (stone or planks), ink outline, gold band, dark inner line */
 .console,
 .topbar,
-.status,
-.modal .panel {
+.status {
   background: var(--panel-tex, var(--board)) var(--board);
   background-size: 128px 128px;
   image-rendering: pixelated;
@@ -804,6 +803,8 @@ canvas.cur-build {
   justify-content: center;
   background: rgba(0, 0, 0, 0.6);
 }
+/* every dialog, on the title or in a battle, is the War Council's board: a dark fill and a thin gold
+   rule, never the HUD's stone or planks. They differ only in size and content. */
 .modal .panel {
   min-width: 360px;
   padding: 28px 32px;
@@ -813,6 +814,13 @@ canvas.cur-build {
   text-align: center;
   color: var(--text);
   line-height: 1.6;
+  background: var(--board);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 0 0 0 2px var(--gold-lo),
+    inset 0 0 0 4px var(--gold),
+    inset 0 0 0 6px var(--ink),
+    0 18px 40px rgba(0, 0, 0, 0.6);
 }
 .modal .panel.wide {
   width: min(980px, 94vw);
@@ -848,7 +856,7 @@ canvas.cur-build {
 .modal.end.lost h1 {
   color: #b0584a;
 }
-/* text sits on dark wells inside the stone so it never fights the texture */
+/* long text sits in recessed wells inside the board */
 .modal .cols {
   display: grid;
   grid-template-columns: 1.15fr 1fr;
@@ -1082,18 +1090,6 @@ canvas.cur-build {
   background: rgba(4, 3, 2, 0.72);
   color: #e6dac0;
 }
-.shell-modal .panel {
-  background-color: var(--board, #1f1811);
-  background-image: var(--panel-tex, none);
-  background-size: 128px 128px;
-  color: var(--text, #e6dac0);
-  box-shadow:
-    0 0 0 2px var(--ink, #0c0906),
-    inset 0 0 0 2px var(--gold-lo, #4e3a1c),
-    inset 0 0 0 4px var(--gold, #a8874a),
-    inset 0 0 0 6px var(--ink, #0c0906),
-    0 18px 40px rgba(0, 0, 0, 0.6);
-}
 .shell-modal h2 {
   color: var(--gold-hi, #e0c890);
 }
@@ -1115,7 +1111,10 @@ canvas.cur-build {
   background: none;
   pointer-events: none;
 }
+/* the docked tip isn't a dialog: it's HUD chrome, in the console's own material and plate */
 .shell-modal.tut-dock .panel {
+  background-image: var(--panel-tex, none);
+  background-size: 128px 128px;
   pointer-events: auto;
   width: 360px;
   min-width: 0;
@@ -5304,4 +5303,9 @@ canvas.cur-no {
   right: auto;
   left: 14px;
   bottom: calc(var(--wing-h) + 10px);
+}
+
+/* ==== the smallest HUD words at 1080p: none under 13 px (the docked tip's "Tip" was 12) ==== */
+.tut-head {
+  font-size: 13px;
 }

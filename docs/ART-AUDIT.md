@@ -1067,6 +1067,53 @@ Readability and lighting were falling.
 - An empty porter looks like a worker. The Gnash and the Company show no haul, and there are no ore piles.
 - The Rimeswarm frost overlay speckles the Waste.
 
+### Round 10: noise, walls and one tag per unit
+
+A fourth fresh-eyes review played main at about 1c805de. It named six faults:
+- combat effects were noise: dot clouds of arrows, gold rings and crosses on every blow;
+- forests read as walls;
+- snow and the fen meadow were monotonous;
+- the Gnash base was cluttered, with a floating flag and over-saturated lime;
+- health bars sat mid-body.
+
+The coordinator added three more: red and orange seats folding together at night, three frame styles in the menus, and the 1× confetti of a big selection.
+
+| Item | Commits | Before → after | Record |
+| --- | --- | --- | --- |
+| Combat effects | b000877b, 1f75def5 | An arrow is one stroke, a hit one small spray, a miss a pinch of dust. Past 8 events a second the minor marks thin; deaths, blasts, spells and Ultimates never do. The 64 v 64 at 4×: effect sprites 683 → 242, rings 8 → 1, cover 2.46 → 1.39% of the fight. No plain blow draws a ring or a cross: the Empire's gold cross is a steel-and-bone nick, and the heal is one faint pass. Effects 0.56 → 0.26 ms a frame. | [r10/fx](art/production/director/r10/fx/README.md) |
+| Forests | c805a92e, a1ca301d | Rims fray and step, with whole trees at the foot and saplings beyond. Edge straightness (±4 px) on the Winterfold 0.088 → 0.059, interior regularity 0.091 → 0.041, lower on every map. Winter spruce carries snow on every tier: mean lightness at 1× 30.1 (old) → 16.4 (first pass, too dark) → 27, snow share 0.17 → 0.20. | [r10/forest](art/production/director/r10/forest/README.md) |
+| Snow and fen | e2ea6714, eaf4f1d7, 718b48ee | Snow has tapered, crested drifts in two directions, hollows of frozen earth as single two-lobed shapes, and frozen pools that read as ice. Specks per 1000 px on open snow at 3× by night: 0.00 → 1.35 (first pass) → 0.00. The fen follows a mirrored wetness field, dark wet lows against straw rises; its pools are shallow reed-choked bog valued with the wet ground, not the river. Plain share at 3×: Winterfold 13.5 → 8.0%, March 18.1 → 7.9%. | [r10/terrain](art/production/director/r10/terrain/README.md) |
+| Gnash base | 2dd109d, 9f83f3d | No floating poles; the side's colour is a dyed band on the drums; the empty frames are trimmed or hung with the Gnash's own hide. Bitterium lime chroma 57.6 → 40.4, a dull body with a glowing face, which reads as its own resource beside gold and ley, day and night. | [r10/gnash-base](art/production/director/r10/gnash-base/README.md) |
+| Health bars | 8e87eb7, 16b4c18, 8cf264a | The bar sits over the drawn head, between the brackets, as one tag, for titans and lifted flyers too. When a selection's tags crowd each other the brackets drop and a thin bar rimmed in the mark's colour carries the mark. Touching bars, 48 selected at 1×: 26 → 5. The mixed crowd at 1× is 24 of 24 marked; 3× and 4× are unchanged. | [r10/bars](art/production/director/r10/bars/README.md) |
+| Seat colours | 6f753054, 9a546e88, 6eaf68ea | Seat 5 is amber. Red against it at night ΔE 13.6 → 25.8; teamcheck 7 flagged → 0. The colour-blind palette flagged 155 of 156 (its bone and black seats sat on every people's bone and ink); it is now lime, violet, rose, wine and cyan beside blue, red and lemon, 0 flagged, every pair ΔE ≥ 22.7. Simulated colour-blind worst pair 3.7 → 10.6. | [r10/seats](art/production/director/r10/seats/README.md) |
+| Menu frames | 41c6f403, 56964032 | In a battle the dialogs took the HUD's panel texture (stone for the Empire, planks for the Gnash). Every dialog now wears the War Council's board, in battle and on the title, and closes with a primary Done. | [r10/menus](art/production/director/r10/menus/README.md) |
+
+**Calls made:**
+- **Sent back, then kept:**
+  - **The first winter woods** were near-black ink blots at 1× and went back. They now sit between the old pale and that dark, with snow on the boughs.
+  - **The first snow hollows** were dithered speckle, the round 9 confetti again, and went back. They now come in under the snow's speck count from before the round.
+  - **The first Gnash pass** left empty gallows frames and Bitterium that passed for moss; both went back.
+- **Walkable ground never looks blocked.** Dark blue-grey pools on open snow read as water; they are pale ice now. The fen's pools were dark teal behind a bank, valued like the river; they are olive-brown bog with reeds through them now.
+- **Effects thin with the fight's own din, never with distance or the camera.** A small fight shows every blow, and a death, a blast or a spell is never thinned.
+- **Gold is for crowns, holy light and the HUD.** No blow, hit or heal tick is gold. The Monk's cast halo stays, as his look.
+- **A people may tint the dialog board** (the Gnash's is a little warmer) but not change its frame.
+
+**Gates:**
+- Every landing passed typecheck, `npm test` (237), smoke and the role check (0).
+- Teamcheck is 0 of 156 with both palettes on main after the seat fix. Landings before it ran the older tool and are named so in their records.
+- Combat's one sim touch (the struck target is kept for the view) passed the ban, the boundary and `tools/determinism.mjs`. Mapcheck was unchanged by the woods and terrain.
+- Perf at night is level throughout: 47–59 fps, at most 59 draws.
+- New tools: `tools/audit/fx-noise.mjs`, `fx-cover.py`, `woods.mjs` (edge, interior regularity, tone), `teamcheck --cb`, `select-read --stripes`, and perf-scene's effect sprites alive.
+
+**Still open:**
+- The Empire's blow is quiet in a small fight at 1×; lengthen the nick if the next review says blows vanish.
+- Ten Gnash drums side by side make a busy row.
+- In the colour-blind palette, wine and then violet are the weakest seats on dark night ground. Simulated colour-blind pairs can't reach ΔE 15 while blue, red and lemon stay.
+- Snow hollows read as coins at 1×; a second lobe (718b48ee) makes them beans, which is better but still regular. The fen's straw rises grey a little at 3×, because the swamp theme greys non-green ground.
+- The fen's bog pools are round, slightly mauve discs, quiet at night (about the wet sward's value).
+- The Winterfold's minimap reads as black-and-white static: near-black woods on white snow. That belongs with the HUD work.
+- Single trees well off a wood need tree tiles in the map data. The Night Elms' groves are untouched.
+
 ### The final sheet
 
 Six real fights at 3× with the HUD hidden: the Vale by day and by night, the Winterfold, the Cinderwaste, a team map,
