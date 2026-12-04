@@ -14,7 +14,7 @@
 import type { UnitKey } from '../core/defs';
 import { DYE, R, part, Doll, type Mats, type Part, type View } from './doll';
 import { ASH, SAPPER, carry, figure, longbow, type FigureSpec } from './dollUnits';
-import { HORSE } from './mounts';
+import { CHARGER, HORSE } from './mounts';
 import { Pix } from './Pix';
 import { STRIKE, buckle, flipX, teamed, tint, topple } from './mw';
 import type { FrameSet, MWFrames } from './mwUnits';
@@ -47,10 +47,10 @@ const GLOW = [0xa08040, 0xc8a858, 0xe0c878, 0xf0e0a8];
 const HOOD = [0x3a3226, 0x524636, 0x6c5c46, 0x857258];
 /** Caparison skirts: dark dyed wool, the Cavalierish's. */
 const WOOL = [0x2c2a2e, 0x403c40, 0x585256, 0x6e686a];
-const LINEN = [0x6a6454, 0x8a8370, 0xa8a08a, 0xc0b8a0];
 const BAY = [0x382a1e, 0x52402e, 0x6c5640, 0x86705a];
 const WHITE = [0x8a887e, 0xaeaaa0, 0xcac6b8, 0xdedacc];
-const FLAX = [0x7e7058, 0xa09070, 0xc0b088, 0xd4c8a0];
+/** Dame Isolde's charger: a dapple grey, a step under her white housing. */
+const DAPPLE = [0x6c6a66, 0x8c8984, 0xaba7a0, 0xc4c0b6];
 /** The Empire's white: an off-white linen surcoat, lit about L* 75 (never pure white), from the Long Swordsman on. */
 const SURCOAT = [0x8a8474, 0xaca592, 0xc0b9a2, 0xcac3ac];
 /** The Villein's undyed fawn wool, yellower and lighter than the Monk's habit. */
@@ -669,17 +669,6 @@ const HOUSED: Mount = {
   up: HORSE.up.map((p) => caparison(p, [1, 4], 0, 9, 22, () => 't')),
 };
 
-/**
- * Dame Isolde's white charger under a team housing to the belly, a short skirt: bare white from the withers forward
- * and the croup back, and on its legs.
- */
-const CHARGER: Mount = {
-  ...HORSE,
-  side: HORSE.side.map((p) => caparison(p, [9, 14], 1, 7, 22, () => 't')),
-  down: HORSE.down.map((p) => caparison(p, [1, 6], 1, 9, 22, () => 't')),
-  up: HORSE.up.map((p) => caparison(p, [1, 6], 1, 9, 22, () => 't')),
-};
-
 const RIDER_MATS: Mats = { a: R.steel, m: MAIL, s: R.skin, f: HAIR, t: DYE, b: R.leather, w: R.steel, d: R.wood, g: R.gold, i: R.iron, p: PLATE, c: BAY, h: R.steel, n: R.bone, q: WOOL, l: R.leather, e: SURCOAT, y: GLOW };
 
 /** Scout Cavalry: a mail coif and an open nasal helm, a team jack, a pennoned light spear; a bare horse. */
@@ -765,11 +754,12 @@ const PALADIN: FigureSpec = {
 };
 
 /** Dame Isolde's cape, white with a gilt hem, falling from her shoulders over the horse's back (with her ribboned keg). */
-/** Dame Isolde's own standard on a pole from behind the saddle: white, a gilt lion's mark, a swallow tail. */
-const STANDARD = (x: number): Part => P(x, 13, '.g....', '.deeee', '.degee', '.degge', '.dee.e', ...Array<string>(12).fill('.d....'));
+/** Dame Isolde's own standard on a pole from behind the saddle: her colour, a gilt lion's mark, a swallow tail. */
+const STANDARD = (x: number): Part =>
+  P(x, 16, '.g.......', '.dttttttt', '.dttgtgtt', '.dttgggtt', '.dtttgttt', '.dttttttt', '.dttttttt', '.dtttt.tt', '.dttt...t', ...Array<string>(12).fill('.d.......'));
 /** The standard dipped forward and out: its pole slanting from the saddle, the flag at its head. */
 const DIPPED = (x: number, flip: boolean): Part => {
-  const rows = ['g.....', 'deeee.', 'degee.', 'deggee', 'dee.e.', ...Array.from({ length: 12 }, (_, j) => '.'.repeat(Math.floor(j / 3) + 1) + 'd'.padEnd(5 - Math.floor(j / 3), '.'))];
+  const rows = ['g........', 'dttttttt.', 'dttgtgtt.', 'dttgggtt.', 'dtttgttt.', 'dttttttt.', 'dtttt.tt.', ...Array.from({ length: 12 }, (_, j) => '.'.repeat(Math.floor(j / 3) + 1) + 'd'.padEnd(5 - Math.floor(j / 3), '.'))];
   const w = Math.max(...rows.map((r) => r.length));
   const out = rows.map((r) => r.padEnd(w, '.'));
   return P(flip ? w - 1 - x : x, 13, ...(flip ? out.map((r) => [...r].reverse().join('')) : out));
@@ -791,7 +781,7 @@ const ISOLDE_PACK = isoldePack(false),
  */
 const ISOLDE: FigureSpec = {
   ...CAVALIERISH,
-  mats: { ...RIDER_MATS, a: PLATE, m: FLAX, f: R.dark, h: PLATE, c: WHITE, q: LINEN, v: ASH, u: R.steel, y: GREYHAIR },
+  mats: { ...RIDER_MATS, a: PLATE, m: GREYHAIR, f: R.dark, h: PLATE, c: DAPPLE, q: WHITE, n: WHITE, v: ASH, u: R.steel, y: GREYHAIR },
   mount: CHARGER,
   head: {
     down: P(3, 9, '..e...', '.eee..', '..ee..', '..gg..', '.aaaa.', 'aaaaaa', 'assssa', 'askska', 'yssssy', '.yssy.'),
@@ -799,9 +789,9 @@ const ISOLDE: FigureSpec = {
     side: P(3, 9, '.e.....', 'eee....', '.ee....', '..gg...', '.aaaaa.', 'aaaaaaa', 'yaassss', 'yyassks', 'yyysss.', '.yyss..'),
   },
   torso: {
-    down: P(5, 0, 'aaaaaaaaaa', 'aaeetteeaa', '.aeetteea.', '.aeetteea.', '.gggggggg.', '.saetteas.'),
-    up: P(5, 0, 'aaaaaaaaaa', 'aaeetteeaa', '.aeetteea.', '.aeetteea.', '.gggggggg.', '.saetteas.'),
-    side: P(3, 0, '.aaaa..', 'aaeetaa', 'aaeetta', '.aeett.', '.ggggg.', '.aeet..'),
+    down: P(5, 0, 'aaaaaaaaaa', 'aaetttteaa', '.aettttea.', '.aettttea.', '.gggggggg.', '.sattttas.'),
+    up: P(5, 0, 'aaaaaaaaaa', 'aaetttteaa', '.aettttea.', '.aettttea.', '.gggggggg.', '.sattttas.'),
+    side: P(3, 0, '.aaaa..', 'aaettaa', 'aaettta', '.aettt.', '.ggggg.', '.aeet..'),
   },
   weapon: greatsword,
   shield: undefined,

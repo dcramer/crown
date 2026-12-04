@@ -46,9 +46,10 @@ export interface FigureSpec {
   robe?: Part;
   /**
    * Ridden beast (mounts.ts): per-view parts with a walk cycle (pose 0 is the stand); the rider sits on its back, its waist `seat`
-   * rows above the bottom of the cell. `fore` is drawn over the rider's lap (the head, seen from the front).
+   * rows above the bottom of the cell. `fore` is drawn over the rider's lap (the head, seen from the front). `cell`: a
+   * beast drawn on a bigger canvas than MOUNT_CELL; `heel`: the canvas column of its near hind hoof in profile (default 8).
    */
-  mount?: { down: Part[]; up: Part[]; side: Part[]; fore?: Partial<Record<View, Part>>; seat: number; riderDx?: number };
+  mount?: { down: Part[]; up: Part[]; side: Part[]; fore?: Partial<Record<View, Part>>; seat: number; riderDx?: number; cell?: number; heel?: number };
   /** Load on the back when hauling (workers). */
   carry?: { gold: Part; lumber: Part };
   /** Gear always on the back (a sapper's keg), anchored at the torso's top centre; drawn over the back seen from behind. */
@@ -87,7 +88,7 @@ export { MOUNT_CELL };
  */
 export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up' }): Pix {
   const mounted = !!s.mount;
-  const size = mounted ? MOUNT_CELL : s.cell ?? CELL;
+  const size = mounted ? s.mount!.cell ?? MOUNT_CELL : s.cell ?? CELL;
   const d = new Doll(size, size);
   const m = s.mats;
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
@@ -371,7 +372,7 @@ export function figureFall(s: FigureSpec, view: View, opts?: { turn?: 'down' | '
  * to the viewer's right, the way he will lie.
  */
 export function mountFall(s: FigureSpec, view: View): Pix {
-  const size = MOUNT_CELL,
+  const size = s.mount!.cell ?? MOUNT_CELL,
     foot = size - 2,
     side = view === 'side';
   const d = new Doll(size, size);
@@ -381,9 +382,9 @@ export function mountFall(s: FigureSpec, view: View): Pix {
   const pitch = 18,
     sink = view === 'down' ? 4 : 3;
   if (side) {
-    // turned about the hind hoof (canvas column 8, the part's last row): the forehand drops, the knees fold under
+    // turned about the near hind hoof (canvas column `heel`, the part's last row): the forehand drops, the knees fold under
     const bp = mt.side[0],
-      hoof = { i: 8, j: bp.rows.length - 1 };
+      hoof = { i: mt.heel ?? 8, j: bp.rows.length - 1 };
     const r = rotPart(bp, pitch, hoof.i, hoof.j);
     d.put(cutBelow(r, foot, foot), cx + hoof.i - size / 2, foot, m, 0);
   } else {
@@ -434,7 +435,7 @@ export function mountFall(s: FigureSpec, view: View): Pix {
  * out toward the camera; from N its back and saddle are nearest, the legs beyond it.
  */
 export function fallenBeast(s: FigureSpec, toward: boolean): Pix {
-  const size = MOUNT_CELL,
+  const size = s.mount!.cell ?? MOUNT_CELL,
     foot = size - 2;
   const d = new Doll(size, size);
   // (the stride, legs splayed: from the stand, four stiff parallel legs read as a table on its side)

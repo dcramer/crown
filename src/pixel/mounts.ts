@@ -25,15 +25,15 @@ export interface Gait {
 }
 
 /** Plot four legs into `n` blank rows: far legs first (forced dark), near legs over them. */
-export function legRows(n: number, g: Gait, coat: string, hoof = 'f', thick = 2, flare = true): string[] {
-  const grid = Array.from({ length: n }, () => Array(MOUNT_CELL).fill('.'));
+export function legRows(n: number, g: Gait, coat: string, hoof = 'f', thick = 2, flare = true, width = MOUNT_CELL): string[] {
+  const grid = Array.from({ length: n }, () => Array(width).fill('.'));
   const draw = (xs: Leg, near: boolean) =>
     xs.forEach((x, j) => {
       const last = j === xs.length - 1;
       const ch = last ? (near ? hoof : hoof.toUpperCase()) : near ? coat : coat.toUpperCase();
       // thigh and forearm are a pixel thicker than the cannon
       const w = j === 0 && flare ? thick + 1 : thick;
-      for (let i = 0; i < w; i++) if (x + i >= 0 && x + i < MOUNT_CELL) grid[j][x + i] = ch;
+      for (let i = 0; i < w; i++) if (x + i >= 0 && x + i < width) grid[j][x + i] = ch;
     });
   draw(g.hf, false);
   draw(g.ff, false);
@@ -141,6 +141,126 @@ const horseBack = frontGait(6, 10, 20).map((g) => {
 });
 
 export const HORSE = { down: horseFront, up: horseBack, side: horseSide, fore: { down: horseHeadFront }, seat: 14 };
+
+// ---------------------------------------------------------------------------
+// Dame Isolde's charger: a breed of its own, not the warhorse grown (docs/factions/DISTINCTNESS.md). A dapple grey,
+// 1.4 the warhorse's size on its own canvas, the neck arched and the head tucked, a long tail, feathered fetlocks, in a
+// white housing with a gilt hem and a gilt lion on the flank; the team only in the band above the hem.
+// Letters as the warhorse's, plus q/Q the housing and n the feathering.
+
+/** The charger's canvas, 1.4 the warhorse's. */
+export const CHARGER_CELL = 44;
+const onBig = (top: number, ...rows: string[]): Part => part(CHARGER_CELL / 2, CHARGER_CELL - 1 - top, ...rows);
+
+/** Profile, facing right. */
+const CHARGER_SIDE_BODY = [
+  '...............................c.c..........',
+  '...............................mccc.........',
+  '.............................mcchhhg........',
+  '............................mmckhhhg........',
+  '...........................mmccchhhhg.......',
+  '..........................mmccccchhhh.......',
+  '.........................mmcccc...cccc......',
+  '........................mmccccc...ccccc.....',
+  '........................mmccccc...cccCC.....',
+  '.......................mmccccccc...cCCk.....',
+  '.......................mmcccccccc...........',
+  '..............bb.....bbmcccccccccc..........',
+  '.......mmqqqqqbbbbbbbbbbqqqqqqqqccc.........',
+  '.....m.qqqqqqqqqqqqqqqqqqqqqqqqqccc.........',
+  '....m.qqqqqqqqqqqqqqqqqqqqqqqqqqccccc.......',
+  '....m.qqqqqqqqqqqgqgqqqqqqqqqqqqccccc.......',
+  '....m.qqqqqqqqqqgggqqqqqqqqqqqqqccccc.......',
+  '....m.qqqqqqqqqqqgggqqqqqqqqqqqqccccc.......',
+  '....m..qqqqqqqqqqgqgqqqqqqqqqqqqcccc........',
+  '....m..qqqqqqqqqqqqqqqqqqqqqqqqqcccc........',
+  '....m...ttttttttttttttttttttttttccc.........',
+  '....m....tttttttttttttttttttttttc...........',
+  '.....m...gQgQgQgQgQgQgQgQgQgQgQgc...........',
+];
+/** Legs plotted as the warhorse's, tapering: a broad thigh and forearm, a slim cannon, the fetlock feathered over the hoof. */
+function chargerLegs(n: number, g: Gait): string[] {
+  const grid = Array.from({ length: n }, () => Array<string>(CHARGER_CELL).fill('.'));
+  const draw = (xs: Leg, near: boolean) =>
+    xs.forEach((x, j) => {
+      const left = xs.length - 1 - j;
+      const [ch, x0, x1] = left === 0 ? ['f', x, x + 2] : left === 1 ? ['n', x - 1, x + 3] : j === 0 ? ['c', x - 1, x + 3] : j < 4 ? ['c', x, x + 2] : ['c', x + 1, x + 2];
+      for (let i = x0; i <= x1; i++) if (i >= 0 && i < CHARGER_CELL) grid[j][i] = near ? ch : ch.toUpperCase();
+    });
+  draw(g.hf, false);
+  draw(g.ff, false);
+  draw(g.hn, true);
+  draw(g.fn, true);
+  return grid.map((r) => r.join(''));
+}
+const CHARGER_GAIT: Gait[] = [
+  { hn: [10, 10, 10, 9, 9, 9, 9, 9, 9, 9], hf: [13, 13, 13, 12, 12, 12, 12, 12, 12, 12], fn: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30], ff: [27, 27, 27, 27, 27, 27, 27, 27, 27, 27] },
+  { hn: [10, 10, 9, 8, 8, 7, 7, 6, 6, 5], hf: [13, 13, 13, 14, 14, 15, 15, 16, 16, 17], fn: [30, 30, 31, 31, 32, 32, 33, 33, 34, 34], ff: [27, 27, 26, 26, 25, 25, 24, 24, 23, 23] },
+  { hn: [10, 10, 10, 9, 9, 9, 9, 9, 9, 9], hf: [13, 13, 13, 13, 12, 11, 11], fn: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30], ff: [27, 27, 28, 28, 27, 26, 26] },
+  { hn: [10, 10, 11, 11, 12, 12, 13, 13, 14, 14], hf: [13, 12, 11, 10, 10, 9, 9, 8, 8, 7], fn: [30, 30, 29, 29, 28, 28, 27, 27, 26, 26], ff: [27, 27, 28, 28, 29, 29, 30, 30, 31, 31] },
+];
+const chargerSide = CHARGER_GAIT.map((g) => onBig(10, ...CHARGER_SIDE_BODY, ...chargerLegs(10, g)));
+
+/** Rows drawn as their left half and mirrored: the charger head-on and from behind is symmetric. */
+const mirror = (...halves: string[]) => halves.map((h) => h.padEnd(CHARGER_CELL / 2, '.') + [...h.padEnd(CHARGER_CELL / 2, '.')].reverse().join(''));
+/** Head-on: the housing's flaps either side of the bare chest, the team band, the gilt fringe. */
+const CHARGER_FRONT_BODY = mirror(
+  '..............qqqqqqqq',
+  '.............qqqcccccc',
+  '............qqqqcccccc',
+  '............qqqqcccccc',
+  '...........qqqqqcccccc',
+  '...........tttttcccccc',
+  '...........tttttcccccc',
+  '...........g.g.gcccccc',
+  '................cccccc',
+  '................cccccc',
+  '.................ccccc',
+);
+const chargerFront = frontGait(10, 15, 26).map((g) => onBig(22, ...CHARGER_FRONT_BODY, ...frontFeathered(g)));
+/** Head-on legs: both forelegs near, feathered. */
+function frontFeathered(g: Gait): string[] {
+  return chargerLegs(10, { hn: g.fn, fn: g.ff, hf: g.hn, ff: g.hf });
+}
+/** The head, over the rider's lap: ears, a silver forelock, the plate down the face with its gilt rib, a dark muzzle. */
+const chargerHeadFront = onBig(
+  22,
+  ...mirror(
+    '.................cc',
+    '.................ccmm',
+    '..................cmmm',
+    '..................kchh',
+    '...................chg',
+    '...................chg',
+    '...................chg',
+    '...................chh',
+    '...................ccc',
+    '...................ccc',
+    '...................cCC',
+    '...................kCC',
+  ),
+);
+/** From behind: the housing over the round rump, the tail down the middle. */
+const CHARGER_BACK_BODY = mirror(
+  '..............qqqqqqqq',
+  '.............qqqqqqqqq',
+  '............qqqqqqqqqm',
+  '............qqqqqqqqqm',
+  '...........qqqqqqqqqqm',
+  '...........ttttttttttm',
+  '...........ttttttttttm',
+  '...........g.g.g.g.g.m',
+  '................ccccm',
+  '................ccccm',
+  '.................cccm',
+);
+const chargerBack = frontGait(10, 15, 26).map((g) => {
+  const rows = frontFeathered(g);
+  for (let j = 0; j < 4; j++) rows[j] = rows[j].slice(0, 21) + 'mm' + rows[j].slice(23);
+  return onBig(22, ...CHARGER_BACK_BODY, ...rows);
+});
+
+export const CHARGER = { down: chargerFront, up: chargerBack, side: chargerSide, fore: { down: chargerHeadFront }, seat: 22, riderDx: -3, cell: CHARGER_CELL, heel: 10 };
 
 // ---------------------------------------------------------------------------
 // War-boar (Tusk Rider): a humped, bristling brute, head low, tusks up, short strong legs; the ridge in

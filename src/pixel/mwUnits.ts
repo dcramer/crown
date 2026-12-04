@@ -494,12 +494,13 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
       }
     frames.push(row);
   }
-  const sz = spec.mount ? MOUNT_CELL : spec.cell ?? DOLL_CELL;
+  const sz = spec.mount ? spec.mount.cell ?? MOUNT_CELL : spec.cell ?? DOLL_CELL;
   const out = { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
   // every figure stands at the full doll's size (about three heads tall; shrunk to three quarters, units were
   // too small beside the buildings); a champion is a size step over the line (at line size the Lion Knight
   // was a knight on a grey horse and the Old Tusk a Marauder)
-  return outlined(full ? grow(out, scale) : out, team);
+  // (a beast on its own canvas, Dame Isolde's charger, is drawn at a champion's size: grown, it was resampled)
+  return outlined(full && !spec.mount?.cell ? grow(out, scale) : out, team);
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
