@@ -308,8 +308,8 @@ ochre against cold white and steel.
 
 | Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
 |---|---|---|---|---|---|
-| Whisp (`worker`) | a light mote | S | a trail; it floats; hauling, its gold load and a laden, low drift are the worker cue | drifting | moonlight (no body) |
-| Druid of the Clause (`melee`) | a broad-shouldered druid, upright, in a bearskin cloak (the repaint in 8a05b52d) | 1.15 | a bear's head as a hood; **two bear-claw gauntlets**, three talons spread on each, one raised above the shoulder at idle but under the top of the head | upright, a claw up (never prowling: that is the Bear's and the cat's gait); attacking, an overhead rake | bearskin brown, moss |
+| Whisp (`worker`) | a light mote | S | a trail; it floats; hauling, its gold load and a laden, lower drift are the worker cue; never a tool, and no load at idle. The read judges it on its hauling frames | drifting | moonlight (no body) |
+| Druid of the Clause (`melee`) | a broad-shouldered druid, upright, in a bearskin cloak (the repaint in 8a05b52d) | 1.15 | a bear's head as a hood; **two bear-claw gauntlets**, three hooked talons spread on each (a fan, not a block); at idle one raised above the shoulder line, talons up, the other low and forward. The talons stay under the top of the head: points above it read as antlers or horns | upright, leaning 10° at most, a claw up (never prowling: that is the Bear's and the cat's gait); attacking, an overhead rake | bearskin brown, moss |
 | Bear of the Clause (`bear`) | a bear | M+ | a leaf mantle over the hump | four-legged | brown |
 | Sentinel (`ranged`) | slender, long-legged, shoulders 0.75 wide, a **pointed** leaf hood (the antler crown is the Warden's) | 1.15 | a **crescent** bow, a pale string, a quiver on the back | leaning into the draw | ash-pale cloak, bark leather |
 | Hauntress (`cavalry`) | a pale striped great-cat and a low rider | L | the three-bladed glaive raised | a long prowl | pale ash fur, dark stripes |
