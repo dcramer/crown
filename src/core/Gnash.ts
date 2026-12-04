@@ -736,11 +736,15 @@ export class Gnash {
    */
   spotNear(team: Team, key: BuildingKey, x: number, z: number, r: number, anywhere = false): [number, number] | null {
     const s = buildingDef('horn', key).size;
-    const cx = toTile(x) - (s >> 1),
-      cz = toTile(z) - (s >> 1),
-      // on the far half each ring is tried in the half-turned order: scanned from the north-west always, one seat's
-      // works went toward the middle and the other's toward its edge
-      f = x + z > N * TILE ? -1 : 1;
+    // on the far half each ring is tried in the half-turned order: scanned from the north-west always, one seat's
+    // works went toward the middle and the other's toward its edge
+    const sum = x + z - N * TILE,
+      f = sum > 0 || (sum === 0 && x > (N * TILE) / 2) ? -1 : 1;
+    // the footprint centred on (x,z), a tie rounded toward the scan's start, so the half-turned twin of a query lands on
+    // the half-turned twin of its spot (a tile apart before, and a Refinery by the hall on the far side of it)
+    const at = (v: number) => (f > 0 ? Math.floor(v + 0.5) : Math.ceil(v - 0.5));
+    const cx = at(x / TILE - s / 2),
+      cz = at(z / TILE - s / 2);
     for (let d = 0; d <= r; d++)
       for (let dz = -d; dz <= d; dz++)
         for (let dx = -d; dx <= d; dx++) {
@@ -783,7 +787,10 @@ export class Gnash {
     this.haulT += dt;
     if (this.haulT >= 10) {
       for (const p of g.players) {
-        this.haulRate[p.team] = this.hauled[p.team] / this.haulT;
+        // eased over about half a minute: a Hogvester's load is a lump, so a bare ten-second count read 8, 38 or 68 as
+        // a delivery fell inside the window or not, and whatever reads the rate (the AI's second Hand before its Mill)
+        // decided on which side of a window each hall's haul landed
+        this.haulRate[p.team] += (this.hauled[p.team] / this.haulT - this.haulRate[p.team]) / 3;
         this.hauled[p.team] = 0;
       }
       this.haulT = 0;

@@ -12,7 +12,7 @@ export function pedlarCmds(g: Game, input: Input, w: Unit, out: (Cmd | null)[]):
   const pd = g.sites.pedlar;
   const team = g.localTeam;
   (Object.keys(WARES) as WareKey[]).forEach((k, i) => {
-    const why = pd.refusal(team, k, false);
+    const why = pd.refusal(team, k, false, w);
     const s = pd.left(team, k);
     const hire = WARES[k].hire;
     out[i] = {
@@ -33,8 +33,8 @@ export function pedlarCmds(g: Game, input: Input, w: Unit, out: (Cmd | null)[]):
   return out;
 }
 
-export function pedlarSide(g: Game): string {
+export function pedlarSide(g: Game, w: Unit): string {
   const pd = g.sites.pedlar;
-  if (!pd.trading) return `<div class="blurb">On the road to the next village.</div>`;
-  return `<div class="blurb">Trading here for <b>${Math.ceil(pd.tradeUntil - g.time)}</b> more seconds.</div>`;
+  if (!pd.tradingAt(w)) return `<div class="blurb">On the road to the next village.</div>`;
+  return `<div class="blurb">Trading here for <b>${Math.ceil(pd.untilAt(w) - g.time)}</b> more seconds.</div>`;
 }

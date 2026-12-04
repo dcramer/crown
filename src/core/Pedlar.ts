@@ -14,47 +14,87 @@ import { datan2, dhypot } from './dmath';
 
 const PEDLAR_BOUGHT = defineUsage({ id: 'pedlar.bought', about: "wares bought from the Pedlar's Wagon", after: 25, min: 0.25 });
 
-/** When the wagon first rolls in, and how long it trades at each stop. */
+/** When the wagons first roll in, and how long each trades at a stop. */
 const ARRIVES = 180;
 export const TRADES = 45;
 
+/** One wagon on the round: the stop it is at or bound for, and when trading there ends (-1 while on the road). */
+interface Wagon {
+  unit: Unit;
+  next: number;
+  tradeUntil: number;
+}
+
+/**
+ * Two wagons, each on the other's half-turned stop: one wagon traded on one seat's half or the other's as the draw
+ * fell, and on the Drowned March that alone tipped whole seeds to a hall. They share each side's stock, so a side
+ * buys no more than before; it only has a wagon of its own half to buy from.
+ */
 export class Pedlar {
-  wagon: Unit | null = null;
-  /** When it first rolls in (the determinism check stages it sooner). */
+  readonly wagons: Wagon[] = [];
+  /** When they first roll in (the determinism check stages it sooner). */
   arrives = ARRIVES;
-  /** Its round: a spot beside each village, in order round the map's middle. */
+  /** The round: a spot beside each village, in order round the map's middle. */
   private stops: { x: number; z: number }[] = [];
-  private next = 0;
-  /** When trading ends at this stop (-1 while on the road). */
-  tradeUntil = -1;
   /** Per side, per ware: what is left, and when one more comes in. */
   private stock: Record<WareKey, { n: number; at: number }>[] = [];
 
   constructor(private g: Game) {}
 
+  /** The first wagon (the determinism check's staging, and the AI until it asks `wagonFor`). */
+  get wagon(): Unit | null {
+    return this.wagons[0]?.unit ?? null;
+  }
   get trading() {
-    return !!this.wagon && this.tradeUntil > this.g.time;
+    return !!this.wagon && this.tradingAt(this.wagon);
+  }
+  get tradeUntil() {
+    return this.wagons[0]?.tradeUntil ?? -1;
+  }
+
+  /** The wagon nearest a side's seat: the one on its half. */
+  wagonFor(team: Team): Unit | null {
+    const seat = this.g.players[team]?.buildings.find((b) => !b.dead && b.def.seat);
+    let best: Unit | null = null,
+      bd = Infinity;
+    for (const { unit: u } of this.wagons) {
+      const d = seat ? seat.distTo(u.pos.x, u.pos.z) : 0;
+      if (d < bd) {
+        bd = d;
+        best = u;
+      }
+    }
+    return best;
+  }
+
+  /** Is this wagon trading where it stands, and until when (-1 on the road)? */
+  tradingAt(u: Unit) {
+    return this.untilAt(u) > this.g.time;
+  }
+  untilAt(u: Unit) {
+    return this.wagons.find((w) => w.unit === u)?.tradeUntil ?? -1;
   }
 
   /** Once a second (Sites.tick). */
   tick() {
     const g = this.g;
     if (g.time < this.arrives) return;
-    if (!this.wagon) return this.arrive();
-    const w = this.wagon;
-    if (this.tradeUntil > 0) {
-      if (g.time < this.tradeUntil) return;
-      // packed up: on to the next village
-      this.tradeUntil = -1;
-      this.next = (this.next + 1) % this.stops.length;
-      const s = this.stops[this.next];
-      w.command({ type: 'move', x: s.x, z: s.z });
-      return;
-    }
-    const s = this.stops[this.next];
-    if (dhypot(w.pos.x - s.x, w.pos.z - s.z) < 4 * TILE || w.order.type === 'idle') {
-      this.tradeUntil = g.time + TRADES;
-      w.stop();
+    if (!this.wagons.length) return this.arrive();
+    for (const w of this.wagons) {
+      if (w.tradeUntil > 0) {
+        if (g.time < w.tradeUntil) continue;
+        // packed up: on to the next village
+        w.tradeUntil = -1;
+        w.next = (w.next + 1) % this.stops.length;
+        const s = this.stops[w.next];
+        w.unit.command({ type: 'move', x: s.x, z: s.z });
+        continue;
+      }
+      const s = this.stops[w.next];
+      if (dhypot(w.unit.pos.x - s.x, w.unit.pos.z - s.z) < 4 * TILE || w.unit.order.type === 'idle') {
+        w.tradeUntil = g.time + TRADES;
+        w.unit.stop();
+      }
     }
   }
 
@@ -72,17 +112,20 @@ export class Pedlar {
         return { x: cx + ((mid - cx) / d) * 5 * TILE, z: cz + ((mid - cz) / d) * 5 * TILE, a: datan2(cz - mid, cx - mid) };
       })
       .sort((a, b) => a.a - b.a);
-    this.next = Math.floor(srand() * this.stops.length);
-    const s = this.stops[this.next];
-    this.wagon = g.spawnUnit('pedlar', NEUTRAL, 'neutral', s.x, s.z);
-    this.tradeUntil = g.time + TRADES;
+    // in order round the middle, a stop's half-turned twin is half the round on
+    const first = Math.floor(srand() * this.stops.length);
+    for (const next of new Set([first, (first + (this.stops.length >> 1)) % this.stops.length])) {
+      const s = this.stops[next];
+      const unit = g.spawnUnit('pedlar', NEUTRAL, 'neutral', s.x, s.z);
+      this.wagons.push({ unit, next, tradeUntil: g.time + TRADES });
+      g.fx.poof(unit.pos);
+    }
     this.stock = g.players.map(() => {
       const o = {} as Record<WareKey, { n: number; at: number }>;
       for (const k of Object.keys(WARES) as WareKey[]) o[k] = { n: WARES[k].stock, at: 0 };
       return o;
     });
-    g.fx.poof(this.wagon.pos);
-    for (const t of g.teams()) g.notify(t, "A pedlar's wagon rolls into the Vale: scrolls and lairbreakers for hire", 'info');
+    for (const t of g.teams()) g.notify(t, "A pedlar's wagons roll into the Vale: scrolls and lairbreakers for hire", 'info');
   }
 
   /** What a side has left of a ware, and when one more comes in (0 when full). Reads only: the HUD calls it. */
@@ -96,18 +139,17 @@ export class Pedlar {
     return { n, at: n < w.stock ? s.at + gained * w.restock : 0 };
   }
 
-  /** Has this side a soldier close enough to trade? */
-  canTrade(team: Team): boolean {
-    const w = this.wagon;
-    if (!w || !this.trading) return false;
+  /** Has this side a soldier close enough to trade at this wagon? */
+  canTrade(team: Team, w: Unit | null = this.wagon): boolean {
+    if (!w || !this.tradingAt(w)) return false;
     for (const e of this.g.spatial.query(w.pos.x, w.pos.z, PEDLAR_REACH.trade * TILE)) if (e instanceof Unit && e.team === team && !e.dead && e.domain === 'land' && dhypot(e.pos.x - w.pos.x, e.pos.z - w.pos.z) < PEDLAR_REACH.trade * TILE) return true;
     return false;
   }
 
-  /** Why a side can't buy this now, or null; `cost` false leaves the price to the caller. */
-  refusal(team: Team, k: WareKey, cost = true): string | null {
-    if (!this.trading) return 'The pedlar is on the road';
-    if (!this.canTrade(team)) return 'Bring a soldier beside the wagon to trade';
+  /** Why a side can't buy this at this wagon now, or null; `cost` false leaves the price to the caller. */
+  refusal(team: Team, k: WareKey, cost = true, w: Unit | null = this.wagon): string | null {
+    if (!w || !this.tradingAt(w)) return 'The pedlar is on the road';
+    if (!this.canTrade(team, w)) return 'Bring a soldier beside the wagon to trade';
     const s = this.left(team, k);
     if (!s.n) return `Sold out: more in ${Math.ceil(s.at - this.g.time)} seconds`;
     const p = this.g.players[team];
@@ -131,9 +173,9 @@ export class Pedlar {
 
   buy(team: Team, id: number, k: WareKey, x = 0, z = 0): string | null {
     const g = this.g;
-    const w = this.wagon;
-    if (!w || w.id !== id) return null;
-    const no = this.refusal(team, k);
+    const w = this.wagons.find((x) => x.unit.id === id)?.unit;
+    if (!w) return null;
+    const no = this.refusal(team, k, true, w);
     if (no) return no;
     const p = g.players[team];
     p.spend(WARES[k].cost);
