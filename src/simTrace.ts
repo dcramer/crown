@@ -104,8 +104,9 @@ class Tracer implements OrderWatcher {
 }
 
 /**
- * What the AI holds, read plainly. Not `ai.describe()`: its economy half asks `supplyWanted()`, which asks the plan's
- * `supply()`, and the Rimebound's enqueues an Overlorn there; tracing through it moved the sim.
+ * What the AI holds, read plainly. Not `ai.describe()`: until 4dba093d its economy half asked the plan's `supply()`,
+ * and the Rimeswarm's enqueued an Overlorn there, so tracing an older build (a frozen one, a base in SPRT) through it
+ * would move the sim.
  */
 function describe(ai: Game['ais'][number]) {
   const hall = ai.hall();
