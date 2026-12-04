@@ -100,7 +100,7 @@ What any unit of a people looks like before its role does:
 | **Company** | a knot of short men in patched ochre, drab and madder, flat hat brims, weapons slanted across the chest, never one alone |
 | **Gnash** | broad, low and horned, hide and bronze and soot, a green-lit lamp or tube, and beasts carrying machines |
 | **Night Elms** | pale and slender, leaf hoods, leaning forward, bark and moss and ash with silver moonlight on an edge; walkers taller than men |
-| **Council** | a square stone block on bronze legs, no head, a sea-green slot |
+| **Council** | a square stone block on verdigris legs, no head, a sea-green slot drawn as a straight line |
 | **Rimeswarm** | the darkest thing on the field, low and many-legged, spines on the back, violet light out of a mouth |
 
 ---
@@ -369,6 +369,16 @@ the Council's; he is never the only Council unit on screen for long.
 
 **Fixes:** prop and size only, the first time round.
 
+### The palette against the Gnash (2026-12-04, the coordinator's split; ruled by the Council's owner)
+
+Both peoples showed bronze and green light, and readers took the Council for the Gnash. The hues were already apart: the Gnash's Bitterium is a yellow-green (`BITTER`, about 95–105°) and the Council's ley light a sea-green (`LEY`, about 150–156°). What matched was the warm metal and a glow at a distance. So the split is in the metal, and in the light's shape and amount:
+
+- **The metal is verdigris.** Legs, bands, plates, domes and arms are `VERD`: blue-green patina, under 30% saturation. Warm `BRONZE` is worn trim only (rivets, edges, joints, rings, a maul's head), at most about a fifth of the metal on any unit or building. Warm bronze in mass is the Gnash's.
+- **The light is a line.** This is resting light on bodies and buildings; shots and beams are not bound by it. Ley light shows as a slot, a straight seam or a straight duct, never a lamp, a round pool, a disc or a glow at a door, which are the Gnash's. A unit's lit pixels stay a small share of it (about 6% or less by day) and are never its biggest light mass; the near-white step (`LEY[4]`) is only the slot's centre.
+- **The hue may go a little cooler, not blue.** `LEY` may move to about 160°, no further. The team swap (`toTeamHue` in `src/pixel/mw.ts`) repaints any pixel of 30% saturation or more between 165° and 245° as the side's colour on sides 2–7, so a bluer ley light would become team paint. It must also stay clear of the Night Elms' grey-blue moonlight (`MOON`) and of side 0's steel blue. Run teamcheck and `--cb` on every side after any change to `LEY`.
+- **The Gnash keep** warm tarnished bronze in mass, the yellow-green Bitterium, and round resting light: lamps, lit doors, tube breeches, seed glow (the Gnash owner confirms). Their attacks may be straight (the Obelisk's beam, the Tankard's cone of fire); there the hue alone parts them, yellow-green against sea-green.
+- **It is a colour change,** so the Council's owner signs it off on the colour rows by day and at night, not on the flat black. It goes in the Council outline pass, before its read, and that read counts the Council ↔ Gnash confusions.
+
 ### The outline pass (the role pass, after the Night Elms)
 
 The coordinator's plan item, and since the user's "go bolder" (2026-12-04) the Council's outline pass: the same blocky body, but each role its own silhouette in **flat black at 4×**, with the people read intact. The table above is the target, one shape each in flat black: the Ingeneer **bent under a block**, the Mason **a block behind a maul**, the Lobber **a squat block under a short mortar pointing up**, the Mangoose **a long block level on two long legs**, the Parcival **low and wide under a long level cannon**, the Parishield **a plated bell under a ring**. These are the limits:
@@ -458,6 +468,7 @@ from inside.
 | **Night Elms ↔ Rimeswarm** | graphite bodies, violet points, robed figures | Light against dark: bark, moss, ash and silver against graphite and violet-from-a-mouth; tall and leaning against low and wide. |
 | **Night Elms ↔ Council** (found 2026-12-04, after palette A: the Elms called the Council 20 times in 82) | pale ash and moss read as limestone and verdigris | The fix is the Elms': a broken, living edge on every figure (leaf, feather, fur), moss and leaf warm and yellow-green, only living props. The Council stays as it is: square, symmetrical, headless, its verdigris blue-green and under 30% saturation. |
 | **Gnash ↔ Company** (found 2026-12-04, the Gnash outline read: the Gnash's people at 4× fell 83 → 63%; the Drudge was called the Company 14 times in 21, the Conscript the Gnash 3 in 21, "flat-brimmed hats") | two crowds of short men | **The flat line across the head is the Company's brim.** No Gnash head makes a level line across it at 4×: not horns out to the sides, not a pale load centred over the head. The Gnash owner's ruling: horns in a ram's sweep forward and down to a hook beside the tusks (swept back like a bull's still makes a near-level line in profile), loads slung behind a shoulder, the Rocket Shoulder's tube fat; the Gnash table carries it. |
+| **Council ↔ Gnash** (found 2026-12-04: readers called the Council "Gnash" 22 times in 84 against the Empire and 16 in 72 against the Company, in empire9's B slot) | both bronze, both green-lit | **The Gnash keep warm bronze and the green; the Council go to verdigris and a line of light.** See the Council's palette rule. |
 | Every people's caster ↔ its melee | same man, a different stick | The caster rule: tallest on foot, staff above the head with a lit top, robes to the ground, a hand up. |
 | Every people's worker ↔ its melee | same man, a different stick | The worker rule: a step smaller, bent, a load, no weapon. |
 
