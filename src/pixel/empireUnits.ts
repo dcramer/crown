@@ -44,7 +44,8 @@ const CUDGEL = [0x6a5038, 0x8e7050, 0xae9068, 0xc8ae84];
 const ROPE = [0x5e5440, 0x7a6e54, 0x968a6c, 0xb0a484];
 /** A relic's pale gold glow. */
 const GLOW = [0xa08040, 0xc8a858, 0xe0c878, 0xf0e0a8];
-const HOOD = [0x3a3226, 0x524636, 0x6c5c46, 0x857258];
+/** The bowmen's hoods and coifs: dark wool, the dark top over the surcoat's white. */
+const HOOD = [0x221c16, 0x30281f, 0x42372a, 0x564838];
 /** Caparison skirts: dark dyed wool, the Cavalierish's. */
 const WOOL = [0x2c2a2e, 0x403c40, 0x585256, 0x6e686a];
 const BAY = [0x382a1e, 0x52402e, 0x6c5640, 0x86705a];
@@ -63,6 +64,8 @@ const FAWN = [0x4a3c2a, 0x66543a, 0x82704e, 0x9c8a66];
 const JERKIN = [0x2e3224, 0x434634, 0x5c5c44, 0x747056];
 /** Dame Isolde's hair, grey at the temples: thirty-one years on. */
 const GREYHAIR = [0x5e5a54, 0x807a70, 0xa09a8e, 0xbab4a8];
+/** The Villein's straw hat: dull and a step darker than his linen, so the surcoat stays his lightest thing. */
+const STRAW = [0x3e3420, 0x56482c, 0x6e5e3c, 0x84724c];
 /** The Villein's burlap sack. */
 const BURLAP = [0x4a4030, 0x665a42, 0x847658, 0x9e906e];
 /** The Monk's crook lamp, dim amber (under the team swap's red test; the Hymn's ring is his bright light). */
@@ -157,8 +160,8 @@ const levelled: [Part, Part, Part] = [XBOW_REST, crossbow[1], crossbow[2]];
 const XBOW_AT_US: [Part, Part, Part] = [XBOW_REST, P(0, 5, 'wwwwwwwww', 'y...d...y', '....i....'), P(0, 4, 'w.......w', '.wwwdwww.', '....i....')];
 /** Seen from behind at the aim and the loose: the elbows out at his shoulders, the prod across them, lifted clear of his hat at the loose. */
 const PROD: Part[] = [
-  P(8, 2, '....wwwwwwwww...', 'tt..y.......y.tt', '.tt..........tt.'),
-  P(8, 5, '...w.........w..', '....wwwwwwwww...', 'tt............tt', 'tt............tt', '.tt..........tt.', '.tt..........tt.'),
+  P(8, 2, '....wwwwwwwww...', 'cc..y.......y.cc', '.cc..........cc.'),
+  P(8, 5, '...w.........w..', '....wwwwwwwww...', 'cc............cc', 'cc............cc', '.cc..........cc.', '.cc..........cc.'),
 ];
 /** The Archer's bow, at his own height. */
 const archerBow: [Part, Part, Part] = [longbow(false, false, true, 17), longbow(true, true, false, 17), longbow(false, false, false, 17)];
@@ -229,26 +232,25 @@ const SACK: Record<View, Part> = {
 const VILLEIN: FigureSpec = {
   long: 0,
   handX: -3,
-  // a broad felt hat in the dye, an undyed fawn smock, a burlap sack on his back and the mattock on his
-  // shoulder: the field hand, brown from hat brim to hem, his side in his hat and his sleeves
+  // a broad straw hat, the people's surcoat in undyed linen (the levy's, a step under the soldiers' white) with the
+  // side's cross on it over fawn wool sleeves, a burlap sack on his back and the mattock on his shoulder
   overhead: true,
-  mats: { t: DYE_SOFT, c: FAWN, b: R.leather, l: CAP, s: R.skin, f: HAIR, w: R.steel, d: R.wood, g: R.gold, q: BURLAP },
+  mats: { t: DYE, e: LEVY, h: STRAW, c: FAWN, b: R.leather, l: CAP, s: R.skin, f: HAIR, w: R.steel, d: R.wood, g: R.gold, q: BURLAP },
   head: {
     // (the brim wider than his shoulders: the widest thing about him, a broad dyed hat over a short man)
     // (sunk a row into his shoulders, and in profile thrust two pixels forward of his feet: bent under the sack)
-    down: P(5, 4, '...ttttt...', '..ttttttt..', 'ttttttttttt', '...fkskf...', '...fsssf...', '....sss....'),
-    up: P(5, 4, '...ttttt...', '..ttttttt..', 'ttttttttttt', '...fffff...', '...fffff...', '....fff....'),
-    side: P(3, 4, '..ttttt...', '.ttttttt..', 'tttttttttt', '...ffsks..', '...fssss..', '....sss...'),
+    down: P(5, 4, '...hhhhh...', '..hhhhhhh..', 'hHhhhhhhhHh', '...fkskf...', '...fsssf...', '....sss....'),
+    up: P(5, 4, '...hhhhh...', '..hhhhhhh..', 'hHhhhhhhhHh', '...fffff...', '...fffff...', '....fff....'),
+    side: P(3, 4, '..hhhhh...', '.hhhhhhh..', 'hHhhhhhhHh', '...ffsks..', '...fssss..', '....sss...'),
   },
   // (a short body, a row under the line's: the hand stands a head under the soldiers he feeds)
   torso: {
-    down: P(4, 0, '.ccccccc.', 'ccccccccc', 'cCcccccCc', '.bbbbbbb.', '.ccccccc.'),
-    up: P(4, 0, '.ccccccc.', 'ccccccccc', 'cCcccccCc', '.bbbbbbb.', '.ccccccc.'),
-    // (a hump of back under the sack, the chest thrust forward)
-    side: P(3, 0, 'ccccc..', 'cccccc.', 'cCccccc', '.bbbbb.', '.ccccc.'),
+    down: P(4, 0, '.eetttee.', 'ettttttte', 'eEettteEe', '.bbtttbb.', '.eetttee.'),
+    up: P(4, 0, '.eetttee.', 'ettttttte', 'eEettteEe', '.bbtttbb.', '.eetttee.'),
+    // (a hump of back under the sack, the chest thrust forward, the cross on its front edge)
+    side: P(3, 0, 'eeett..', 'eetttt.', 'eEeeett', '.bbbtt.', '.eeett.'),
   },
-  // (a band of the dye round the sleeve)
-  arm: P(1, 4, 'tt', 'tt', 'tt', 'tT', 'ss'),
+  arm: P(1, 4, 'cc', 'cc', 'cc', 'cC', 'ss'),
   weapon: mattock,
   carry,
   pack: SACK,
@@ -382,13 +384,26 @@ const LONGER_SWORDSMAN: FigureSpec = {
 };
 
 // ---------------------------------------------------------------------------
-// The archers: slight, a short body on the long legs, the bow held clear of him, the quiver at the hip. Their side is
-// the hood (under the Castle's cap and the Imperious sallet a dyed coif): a soldier wears his pale, a bowman his hood.
+// The archers: slight, a short body on the long legs, the bow held clear of him, the quiver at the hip. Over the
+// leather the people's white surcoat and its cross (docs/factions/DISTINCTNESS.md), framed dark: a dark hood above
+// (under the Castle's cap and the Imperious sallet a dark coif), dark hose below.
 
 /** Leather and a green-brown jerkin: the woodsman's colours, the archer's own inside the people. */
-const ARCHER_MATS: Mats = { a: CAP, h: R.iron, s: R.skin, f: HAIR, c: QUILT, t: DYE_SOFT, b: R.leather, l: CAP, m: MAIL, w: R.steel, d: R.wood, v: ASH, y: R.bone, n: R.bone, g: R.gold, i: R.iron, o: HOOD, j: JERKIN };
+const ARCHER_MATS: Mats = { a: CAP, h: R.iron, s: R.skin, f: HAIR, c: QUILT, t: DYE, e: SURCOAT, b: R.leather, l: CAP, m: MAIL, w: R.steel, d: R.wood, v: ASH, y: R.bone, n: R.bone, g: R.gold, i: R.iron, o: HOOD, j: JERKIN };
 
-/** The Archer of the Dim and Feudal Ages: a dyed hood with its tip up and back, a green-brown jerkin, a bow at his own height. */
+/**
+ * The people's mark on a man on foot: the white surcoat and the side's cross, the strip collar to hem down his middle
+ * and the bar shoulder to shoulder (about an eighth of him), front and back alike; `belt` crosses the white either
+ * side of the strip. Five rows, or six with a skirt.
+ */
+const surcoat = (belt: string, skirt = false) => {
+  const b = belt.repeat(2);
+  const front = ['.eetttee.', 'ettttttte', '.eetttee.', `.${b}ttt${b}.`, '.eetttee.', ...(skirt ? ['.eEtttEe.'] : [])];
+  const side = ['.eett..', 'eetttt.', 'eEeett.', `.${belt.repeat(3)}tt.`, '.eeett.', ...(skirt ? ['.eEett.'] : [])];
+  return { down: P(4, 0, ...front), up: P(4, 0, ...front), side: P(3, 0, ...side) };
+};
+
+/** The Archer of the Dim and Feudal Ages: a dark hood with its tip up and back, the surcoat over a green-brown jerkin, a bow at his own height. */
 const ARCHER: FigureSpec = {
   ...TALL,
   overhead: true,
@@ -397,51 +412,39 @@ const ARCHER: FigureSpec = {
   long: 1,
   mats: ARCHER_MATS,
   head: {
-    down: P(2, 5, '..t..', '.ttt.', 'ttttt', 'tkskt', 'tssst', 'ttttt'),
-    up: P(2, 5, '..t..', '.ttt.', 'ttttt', 'ttttt', 'tTtTt', 'ttttt'),
-    side: P(2, 5, 't.....', '.ttt..', 'ttttt.', 'tttsks', 'tttsss', 'ttttt.'),
+    down: P(2, 5, '..o..', '.ooo.', 'ooooo', 'oksko', 'ossso', 'ooooo'),
+    up: P(2, 5, '..o..', '.ooo.', 'ooooo', 'ooooo', 'oOoOo', 'ooooo'),
+    side: P(2, 5, 'o.....', '.ooo..', 'ooooo.', 'ooosks', 'ooosss', 'ooooo.'),
   },
-  torso: {
-    down: P(4, 0, '.jjjjjjj.', 'jJjjjjjJj', '.jjjjjjj.', '.bbbbbbb.', '.jjjjjjj.'),
-    up: P(4, 0, '.jjjjjjj.', 'jJjjjjjJj', '.jjjjjjj.', '.bbbbbbb.', '.jjjjjjj.'),
-    side: P(3, 0, '.jjjj..', 'jjjjjj.', 'jJjjj..', '.bbbbb.', '.jjjjj.'),
-  },
+  torso: surcoat('b'),
   arm: P(0, 4, 'jj', 'jj', 'jj', 'bb', 'ss'),
   weapon: archerBow,
   bowlike: true,
   pack: QUIVER,
 };
 
-/** The Castle Age's: an iron skullcap over the dyed coif, a leather brigandine with gilt rivets, a mail skirt. */
+/** The Castle Age's: an iron skullcap over a dark coif, the surcoat belted in iron over leather brigandine sleeves. */
 const ARCHER_CASTLE: FigureSpec = {
   ...ARCHER,
   head: {
-    down: P(2, 5, '..h..', '.hhh.', 'hhhhh', 'tkskt', 'tssst', 'ttttt'),
-    up: P(2, 5, '..h..', '.hhh.', 'hhhhh', 'ttttt', 'tTtTt', 'ttttt'),
-    side: P(2, 5, '..h...', '.hhhh.', 'hhhhh.', 'tttsks', 'tttsss', 'ttttt.'),
+    down: P(2, 5, '..h..', '.hhh.', 'hhhhh', 'oksko', 'ossso', 'ooooo'),
+    up: P(2, 5, '..h..', '.hhh.', 'hhhhh', 'ooooo', 'oOoOo', 'ooooo'),
+    side: P(2, 5, '..h...', '.hhhh.', 'hhhhh.', 'ooosks', 'ooosss', 'ooooo.'),
   },
-  torso: {
-    down: P(4, 0, '.aaaaaaa.', 'agaaaaaga', '.aagagaa.', '.iiiiiii.', '.mmmmmmm.'),
-    up: P(4, 0, '.aaaaaaa.', 'agaaaaaga', '.aagagaa.', '.iiiiiii.', '.mmmmmmm.'),
-    side: P(3, 0, '.aaaa..', 'agaaaa.', 'aAaag..', '.iiiii.', '.mmmmm.'),
-  },
-  arm: P(0, 4, 'aa', 'aa', 'bb', 'bb', 'ss'),
+  torso: surcoat('i'),
+  arm: P(0, 4, 'aa', 'ag', 'aa', 'bb', 'ss'),
 };
 
-/** The Imperious Age's: a brimmed steel sallet with a gilt finial over the dyed coif, a mail shirt, a gilt belt. */
+/** The Imperious Age's: a brimmed steel sallet with a gilt finial over a dark coif, the surcoat over mail, a gilt belt. */
 const ARCHER_IMPERIOUS: FigureSpec = {
   ...ARCHER,
   mats: { ...ARCHER_MATS, h: R.steel },
   head: {
-    down: P(3, 6, '...g...', '..hhh..', '.hhhhh.', 'hhhhhhh', '.tkskt.', '.tssst.', '.ttttt.'),
-    up: P(3, 6, '...g...', '..hhh..', '.hhhhh.', 'hhhhhhh', '.ttttt.', '.tTtTt.', '.ttttt.'),
-    side: P(3, 6, '..g....', '.hhh...', 'hhhhh..', 'hhhhhhh', '.ttsks.', '.ttsss.', '.tttt..'),
+    down: P(3, 6, '...g...', '..hhh..', '.hhhhh.', 'hhhhhhh', '.oksko.', '.ossso.', '.ooooo.'),
+    up: P(3, 6, '...g...', '..hhh..', '.hhhhh.', 'hhhhhhh', '.ooooo.', '.oOoOo.', '.ooooo.'),
+    side: P(3, 6, '..g....', '.hhh...', 'hhhhh..', 'hhhhhhh', '.oosks.', '.oosss.', '.oooo..'),
   },
-  torso: {
-    down: P(4, 0, '.mmmmmmm.', 'mMmmmmmMm', '.mmmmmmm.', '.ggggggg.', '.mmmmmmm.'),
-    up: P(4, 0, '.mmmmmmm.', 'mMmmmmmMm', '.mmmmmmm.', '.ggggggg.', '.mmmmmmm.'),
-    side: P(3, 0, '.mmmm..', 'mmmmmm.', 'mMmmm..', '.ggggg.', '.mmmmm.'),
-  },
+  torso: surcoat('g'),
   arm: P(0, 4, 'mm', 'mm', 'mm', 'bb', 'ss'),
 };
 
@@ -452,18 +455,14 @@ const ARCHER_IMPERIOUS: FigureSpec = {
 const CROSSBOWMAN: FigureSpec = {
   ...TALL,
   // (no heave from behind: a crossbow is levelled and loosed, never swung)
-  mats: { ...ARCHER_MATS, h: R.steel, l: R.cloth },
-  // a kettle hat over a linen coif, a padded jack with the pale down it
+  mats: { ...ARCHER_MATS, h: R.steel },
+  // a kettle hat over a dark coif, the surcoat to the thigh over a padded jack's sleeves
   head: {
-    down: P(3, 5, '...h...', '..hhh..', 'hhhhhhh', '.ckskc.', '.csssc.', '..ccc..'),
-    up: P(3, 5, '...h...', '..hhh..', 'hhhhhhh', '.ccccc.', '.cCcCc.', '..ccc..'),
-    side: P(3, 5, '...h...', '..hhh..', 'hhhhhhh', '.ccsks.', '.ccsss.', '..ccc..'),
+    down: P(3, 5, '...h...', '..hhh..', 'hhhhhhh', '.oksko.', '.ossso.', '..ooo..'),
+    up: P(3, 5, '...h...', '..hhh..', 'hhhhhhh', '.ooooo.', '.oOoOo.', '..ooo..'),
+    side: P(3, 5, '...h...', '..hhh..', 'hhhhhhh', '.oosks.', '.oosss.', '..ooo..'),
   },
-  torso: {
-    down: P(4, 0, '.cctttcc.', 'cCctttcCc', '.cctttcc.', '.bbbbbbb.', '.cctttcc.', '.cCtttCc.'),
-    up: P(4, 0, '.cctttcc.', 'cCctttcCc', '.cctttcc.', '.bbbbbbb.', '.cctttcc.', '.cCtttCc.'),
-    side: P(3, 0, '.ccct..', 'cccctt.', 'cCcctt.', '.bbbbb.', '.ccctt.', '.cCctt.'),
-  },
+  torso: surcoat('b', true),
   arm: P(1, 4, 'ccc', 'cCc', 'ccc', '.cc', '.ss'),
   weapon: levelled,
   pack: QUIVER,
@@ -515,26 +514,26 @@ const STAKED: Record<View, Part> = {
 };
 
 /**
- * The Longbowman: a broad-brimmed felt hat over the dyed hood and its cape, a quilted coat, a yew bow taller than he is
- * in the other hand from the Archer's.
+ * The Longbowman: a broad-brimmed felt hat over a dark hood and its collar, the surcoat over green-brown leather, a yew
+ * bow taller than he is in the other hand from the Archer's.
  */
 const LONGBOWMAN: FigureSpec = {
   ...TALL,
   overhead: true,
   offHand: true,
-  mats: { ...ARCHER_MATS, l: QUILT, o: DYE_SOFT, t: QUILT },
+  mats: ARCHER_MATS,
   head: {
     down: P(3, 5, '...a...', '..aaa..', 'aaaaaaa', '.oksko.', '.ossso.', '.ooooo.'),
     up: P(3, 5, '...a...', '..aaa..', 'aaaaaaa', '.ooooo.', '.ooooo.', '.ooooo.'),
     side: P(3, 5, '...a...', '..aaa..', 'aaaaaaa', '.oosks.', 'oooss..', 'ooooo..'),
   },
-  // the hood's cape over his shoulders, a long quilted coat below it
+  // the hood's dark collar on his shoulders, the surcoat and its cross below it
   torso: {
-    down: P(4, 0, '.ooooooo.', 'ooooooooo', '.ooooooo.', '.oOoooOo.', '.bbbbbbb.', '.ttttttt.'),
-    up: P(4, 0, '.ooooooo.', 'ooooooooo', '.ooooooo.', '.oOoooOo.', '.bbbbbbb.', '.ttttttt.'),
-    side: P(3, 0, 'ooooo..', 'oooooo.', '.ooooo.', '.oOoo..', '.bbbbb.', '.tttt..'),
+    down: P(4, 0, '.ooooooo.', 'ettttttte', '.eetttee.', '.eEtttEe.', '.bbtttbb.', '.eetttee.'),
+    up: P(4, 0, '.ooooooo.', 'ettttttte', '.eetttee.', '.eEtttEe.', '.bbtttbb.', '.eetttee.'),
+    side: P(3, 0, 'ooooo..', 'eetttt.', '.eeett.', '.eEtt..', '.bbbtt.', '.eett..'),
   },
-  arm: P(0, 4, 'oo', 'oo', 'oo', 'oo', 'ss'),
+  arm: P(0, 4, 'jj', 'jj', 'jj', 'jj', 'ss'),
   weapon: yewBow,
   bowlike: true,
   pack: STAKED,
@@ -610,22 +609,24 @@ const MONK: FigureSpec = {
   // the tallest man on foot: his robe over legs a row longer than the line's, in a taller cell for his crook
   cell: 32,
   long: 5,
-  // the hood fallen back on his shoulders, the tonsure bare, a ring of hair; brown habit, rope girdle, the side's scapular
+  // the hood fallen back on his shoulders, the tonsure bare, a ring of hair; brown habit, rope girdle, the people's
+  // white over it as a scapular with the side's cross
   overhead: true,
-  mats: { o: HABIT, s: R.skin, f: HAIR, t: DYE, r: ROPE, d: R.wood, g: R.gold, y: GLOW, l: HABIT, b: R.leather, i: R.steel, x: LAMP },
+  mats: { o: HABIT, s: R.skin, f: HAIR, t: DYE, e: SURCOAT, r: ROPE, d: R.wood, g: R.gold, y: GLOW, l: HABIT, b: R.leather, i: R.steel, x: LAMP },
   head: {
     down: P(2, 4, '.sss.', 'fsssf', 'fkskf', 'sssss', '.sss.'),
     up: P(2, 4, '.sss.', 'fsssf', 'fffff', 'fffff', '.fff.'),
     side: P(2, 4, '.ssss.', 'fsssss', 'ffssks', 'fffsss', '.fsss.'),
   },
-  // the scapular of the side's dye down his middle, front and back, to the hem; the habit nipped at a rope girdle
+  // the white scapular down his middle, front and back, to the hem, the cross's strip on it and its bar across his
+  // chest; the habit nipped at a rope girdle
   torso: {
-    down: P(4, 0, '.ootttoo.', 'oootttooo', '.ootttoo.', '.ootttoo.', '.rrrrrrr.', '.ootttoo.', '.ootttoo.'),
-    up: P(4, 0, '.ootttoo.', 'oootttooo', '.ootttoo.', '.ootttoo.', '.rrrrrrr.', '.ootttoo.', '.ootttoo.'),
-    side: P(3, 0, '.oooo..', 'oooott.', 'ooootT.', '.ooott.', '.rrrrr.', '.ooott.', '.ooott.'),
+    down: P(4, 0, '.oeeeeeo.', 'oettttteo', '.oettteo.', '.oettteo.', '.rettter.', '.oettteo.', '.oettteo.'),
+    up: P(4, 0, '.oeeeeeo.', 'oettttteo', '.oettteo.', '.oettteo.', '.rettter.', '.oettteo.', '.oettteo.'),
+    side: P(3, 0, '.oooe..', 'ooettt.', 'oooett.', '.ooett.', '.rrett.', '.ooett.', '.ooett.'),
   },
   // the habit flares from the girdle to the ground, a hem nearly twice his shoulders: a triangle no soldier's stance makes
-  robe: P(7, 9, '...oootttooo...', '...oootttooo...', '..ooootttoooo..', '..ooootttoooo..', '..ooootttoooo..', '.oooootttooooo.', '.oooootttooooo.', '.oooootttooooo.', 'ooooootttoooooo', 'ooooootttoooooo'),
+  robe: P(7, 9, '...ooettteoo...', '...ooettteoo...', '..oooettteooo..', '..oooettteooo..', '..oooettteooo..', '.ooooettteoooo.', '.ooooettteoooo.', '.ooooettteoooo.', 'oooooettteooooo', 'oooooettteooooo'),
   arm: P(1, 4, 'ooo', 'ooo', 'ooo', '.oo', '.ss'),
   weapon: crook,
   pack: BLESSING,
@@ -639,47 +640,54 @@ const MONK_HYMN_RELIC: FigureSpec = { ...MONK_HYMN, pack: BLESSING_RELIC };
 // Horsemen
 
 /**
- * A horse's part redrawn: `coat` rows recoloured as a caparison down to the knees, with a gilt hem. `cloth` picks
- * the dye by column and by rows below the body's top (the caparison's 'q', or the team's 't').
+ * A horse's part in the people's housing: off-white linen (a step under the rider's surcoat) with the side's cross on
+ * the flank, the strip in columns `cross` and the bar along row `bar`. It covers the coat and the saddle-cloth (the
+ * letters in `over`) from row `top` to `bottom` between x0 and x1, then `skirt` rows to a hem of gilt and dark wool;
+ * the Ages lengthen it, and the horse's head, neck and legs stay dark.
  */
-type Cloth = (x: number, depth: number) => string;
-function caparison(p: Part, body: [number, number], skirt: number, x0: number, x1: number, cloth: Cloth = () => 'q'): Part {
+function housing(p: Part, top: number, bottom: number, skirt: number, x0: number, x1: number, cross: [number, number], bar: number, over = 'cCtTg'): Part {
+  const cloth = (x: number, j: number, far = false) => {
+    const c = j === bar || (x >= cross[0] && x <= cross[1]) ? 't' : 'v';
+    return far ? c.toUpperCase() : c;
+  };
   const rows = p.rows.map((r, j) => {
     const a = [...r];
-    if (j >= body[0] && j <= body[1]) for (let x = x0; x <= x1; x++) if (a[x] === 'c' || a[x] === 'C') a[x] = cloth(x, j - body[0]);
-    if (j > body[1] && j <= body[1] + skirt) for (let x = x0; x <= x1; x++) a[x] = j === body[1] + skirt ? (x % 3 === 0 ? 'g' : 'Q') : cloth(x, j - body[0]);
+    if (j >= top && j <= bottom) for (let x = x0; x <= x1; x++) if (over.includes(a[x])) a[x] = cloth(x, j, a[x] === 'C' || a[x] === 'T');
+    if (j > bottom && j <= bottom + skirt) for (let x = x0; x <= x1; x++) a[x] = j === bottom + skirt ? (x % 3 === 0 ? 'g' : 'Q') : cloth(x, j);
     return a.join('');
   });
   return part(p.ax, p.ay, ...rows);
 }
 type Mount = NonNullable<FigureSpec['mount']>;
-const barded = (cloth?: Cloth): Mount => ({
+/** The housing to the body's depth (side rows 9-14, head-on and behind 0-6) and `skirt` rows below it (`front` head-on). */
+const housed = (skirt: number, front: number): Mount => ({
   ...HORSE,
-  side: HORSE.side.map((p) => caparison(p, [9, 14], 2, 5, 25, cloth)),
-  down: HORSE.down.map((p) => caparison(p, [1, 6], 2, 8, 23, cloth)),
-  up: HORSE.up.map((p) => caparison(p, [1, 6], 2, 8, 23, cloth)),
+  side: HORSE.side.map((p) => housing(p, 9, 14, skirt, 5, 25, [14, 16], 11)),
+  down: HORSE.down.map((p) => housing(p, 0, 6, front, 8, 23, [14, 17], 2)),
+  up: HORSE.up.map((p) => housing(p, 0, 6, front, 8, 23, [14, 17], 2)),
 });
-/** The Cavalierish's: the team over the body, dark wool skirts below (team to the hem, it was a red barrel). */
-const BARDED = barded((_, d) => (d < 6 ? 't' : 'q'));
-/**
- * The Paladin's: the team to the hem under the gilt edge (pale linen paled in the team was a pale horse at range,
- * and Dame Isolde's white charger is the Empire's only pale mount).
- */
-const TRAPPED = barded(() => 't');
-/**
- * The Knight's bay under a team housing from withers to croup, no skirt: the step between the Scout's bare horse
- * and the Castle Age's caparison.
- */
+/** The Scout's: only the saddle-cloth white with its cross, the bay bare round it (the Feudal Age's short housing). */
+const CLOTHED: Mount = {
+  ...HORSE,
+  side: HORSE.side.map((p) => housing(p, 10, 12, 0, 11, 19, [14, 16], 11, 'tT')),
+  down: HORSE.down.map((p) => housing(p, 0, 3, 0, 7, 24, [14, 17], 0, 'tT')),
+  up: HORSE.up.map((p) => housing(p, 0, 3, 0, 7, 24, [14, 17], 0, 'tT')),
+};
+/** The Knight's: withers to croup, no skirt (the Castle Age's). */
 const HOUSED: Mount = {
   ...HORSE,
-  side: HORSE.side.map((p) => caparison(p, [9, 12], 0, 7, 21, () => 't')),
-  down: HORSE.down.map((p) => caparison(p, [1, 3], 0, 9, 22, () => 't')),
-  up: HORSE.up.map((p) => caparison(p, [1, 4], 0, 9, 22, () => 't')),
+  side: HORSE.side.map((p) => housing(p, 9, 12, 0, 7, 21, [14, 16], 11)),
+  down: HORSE.down.map((p) => housing(p, 0, 3, 0, 8, 23, [14, 17], 2)),
+  up: HORSE.up.map((p) => housing(p, 0, 4, 0, 8, 23, [14, 17], 2)),
 };
+/** The Cavalierish's: a caparison to the knees (the Imperious Age's). */
+const BARDED = housed(3, 2);
+/** The Paladin's: to the fetlocks, the hooves under the hem. */
+const TRAPPED = housed(5, 4);
 
-const RIDER_MATS: Mats = { a: R.steel, m: MAIL, s: R.skin, f: HAIR, t: DYE, b: R.leather, w: R.steel, d: R.wood, g: R.gold, i: R.iron, p: PLATE, c: BAY, h: R.steel, n: R.bone, q: WOOL, l: R.leather, e: SURCOAT, y: GLOW };
+const RIDER_MATS: Mats = { a: R.steel, m: MAIL, s: R.skin, f: HAIR, t: DYE, b: R.leather, w: R.steel, d: R.wood, g: R.gold, i: R.iron, p: PLATE, c: BAY, h: R.steel, n: R.bone, q: WOOL, l: R.leather, e: SURCOAT, y: GLOW, v: SHIELD_FACE };
 
-/** Scout Cavalry: a mail coif and an open nasal helm, a team jack, a pennoned light spear; a bare horse. */
+/** Scout Cavalry: a mail coif and an open nasal helm, the surcoat and its cross, a pennoned light spear; a white saddle-cloth. */
 const SCOUT: FigureSpec = {
   // (the chanfron's letter on the bay coat: no head armour)
   overhead: true,
@@ -690,17 +698,17 @@ const SCOUT: FigureSpec = {
     side: P(3, 6, '.aa....', 'aaaaa..', 'aaaaaa.', 'mmmmsks', 'mmmssss', 'mmmmss.', '.mmmm..'),
   },
   torso: {
-    down: P(5, 0, '.tttttttt.', 'tttttttttt', '.ttTttTtt.', '.tttttttt.', '.bbbbbbbb.', '.stttttts.'),
-    up: P(5, 0, '.tttttttt.', 'tttttttttt', '.ttTttTtt.', '.tttttttt.', '.bbbbbbbb.', '.stttttts.'),
-    side: P(3, 0, '..ttt..', '.tttttt', 'ttTtttt', '.tttttt', '.bbbbb.', '.ttttt.'),
+    down: P(5, 0, '.eettttee.', 'etttttttte', '.eettttee.', '.eEttttEe.', '.bbttttbb.', '.settttes.'),
+    up: P(5, 0, '.eettttee.', 'etttttttte', '.eettttee.', '.eEttttEe.', '.bbttttbb.', '.settttes.'),
+    side: P(3, 0, '..eet..', '.tttttt', 'eEeeett', '.eeeett', '.bbbtt.', '.eeett.'),
   },
-  // a padded jack dyed in the team, leather bracers
-  arm: P(1, 4, 'ttt', 'ttt', '.tt', '.bb', '.ss'),
+  // dark mail sleeves, leather bracers
+  arm: P(1, 4, 'mmm', 'mmm', '.mm', '.bb', '.ss'),
   weapon: lightSpear,
-  mount: HORSE,
+  mount: CLOTHED,
 };
 
-/** The Knight: a great helm under a gilt crest, the white surcoat and its pale over mail, lance and kite shield. */
+/** The Knight: a great helm under a gilt crest, the white surcoat and its cross over mail, lance and kite shield. */
 const KNIGHT: FigureSpec = {
   overhead: true,
   mats: { ...RIDER_MATS, m: R.dark, f: R.dark },
@@ -710,9 +718,9 @@ const KNIGHT: FigureSpec = {
     side: P(3, 7, '..gg...', '..gg...', '.aaaaa.', 'aaaaaaa', 'aaaakkk', 'aaaaaga', 'aaaaaaa', '.aaaaa.'),
   },
   torso: {
-    down: P(5, 0, '.meetteem.', 'mmeetteemm', '.meetteem.', '.meetteem.', '.bbbggbbb.', '.seettees.'),
-    up: P(5, 0, '.meetteem.', 'mmeetteemm', '.meetteem.', '.meetteem.', '.bbbbbbbb.', '.seettees.'),
-    side: P(3, 0, '..mme..', '.meeett', 'mmeeett', '.eeeet.', '.bbbgb.', '.eeeet.'),
+    down: P(5, 0, '.eettttee.', 'mttttttttm', '.eettttee.', '.eEttttEe.', '.bbttttbb.', '.settttes.'),
+    up: P(5, 0, '.eettttee.', 'mttttttttm', '.eettttee.', '.eEttttEe.', '.bbttttbb.', '.settttes.'),
+    side: P(3, 0, '..mee..', '.mttttt', 'mmeeett', '.eeeett', '.bbbtt.', '.eeett.'),
   },
   arm: P(1, 4, 'eee', 'mmm', '.mm', '.mm', '.ii'),
   weapon: lance,
@@ -723,7 +731,7 @@ const KNIGHT: FigureSpec = {
   mount: HOUSED,
 };
 
-/** The Cavalierish: plate under a white plume, the white tabard and its pale, the horse in a team caparison with dark wool skirts. */
+/** The Cavalierish: plate under a white plume, the white tabard and its cross, the horse in a white caparison to the knees. */
 const CAVALIERISH: FigureSpec = {
   ...KNIGHT,
   mats: { ...RIDER_MATS, a: PLATE, m: R.dark, f: R.dark, h: PLATE },
@@ -733,17 +741,17 @@ const CAVALIERISH: FigureSpec = {
     side: P(3, 8, 'ee.....', '.ee....', '..gg...', '.aaaaa.', 'aaaaaaa', 'aaaaakk', 'aaaaaaa', 'aaaaaaa', '.aaga..'),
   },
   torso: {
-    down: P(5, 0, 'aaaaaaaaaa', 'aaeetteeaa', '.aeetteea.', '.aeetteea.', '.iiiiiiii.', '.saetteas.'),
-    up: P(5, 0, 'aaaaaaaaaa', 'aaeetteeaa', '.aeetteea.', '.aeetteea.', '.iiiiiiii.', '.saaaaaas.'),
-    side: P(3, 0, '.aaaa..', 'aaeetaa', 'aaeetta', '.aeett.', '.iiiii.', '.aeet..'),
+    down: P(5, 0, 'aaaaaaaaaa', 'atttttttta', '.eettttee.', '.eEttttEe.', '.iittttii.', '.settttes.'),
+    up: P(5, 0, 'aaaaaaaaaa', 'atttttttta', '.eettttee.', '.eEttttEe.', '.iittttii.', '.settttes.'),
+    side: P(3, 0, '.aaaa..', 'attttta', 'aaeetta', '.aeett.', '.iiitt.', '.aett..'),
   },
   arm: P(1, 4, 'aaa', 'aaa', '.aa', '.aa', '.ii'),
   mount: BARDED,
 };
 
 /**
- * The Paladin, who heals (Sun's Mercy): plate under a gilt sun crest, a gilt cross laid over the pale on his tabard,
- * on a bay trapped in the team to the hem.
+ * The Paladin, who heals (Sun's Mercy): plate under a gilt sun crest, the tabard's cross belted in gilt, on a bay
+ * trapped in white to the fetlocks.
  */
 const PALADIN: FigureSpec = {
   ...CAVALIERISH,
@@ -755,9 +763,9 @@ const PALADIN: FigureSpec = {
     side: P(3, 8, 'g.g....', '.gyg...', 'g.g....', '.aaaaa.', 'aaaaaaa', 'aaaaakk', 'aaaaaga', 'aaaaaaa', '.aaga..'),
   },
   torso: {
-    down: P(5, 0, 'aaaaaaaaaa', 'aaeetteeaa', '.agggggga.', '.aeetteea.', '.iiiiiiii.', '.saetteas.'),
-    up: P(5, 0, 'aaaaaaaaaa', 'aaeetteeaa', '.agggggga.', '.aeetteea.', '.iiiiiiii.', '.saaaaaas.'),
-    side: P(3, 0, '.aaaa..', 'aaeetaa', 'aagggga', '.aeett.', '.iiiii.', '.aeet..'),
+    down: P(5, 0, 'aaaaaaaaaa', 'atttttttta', '.eettttee.', '.eEttttEe.', '.ggttttgg.', '.settttes.'),
+    up: P(5, 0, 'aaaaaaaaaa', 'atttttttta', '.eettttee.', '.eEttttEe.', '.ggttttgg.', '.settttes.'),
+    side: P(3, 0, '.aaaa..', 'attttta', 'aaeetta', '.aeett.', '.gggtt.', '.aett..'),
   },
 };
 
@@ -950,6 +958,13 @@ const ENGINE: Mats = {
   s: [0x5a5650, 0x7a766c, 0x9a958a, 0xb4ae9e],
   b: R.leather,
   p: [0x8a7a5a, 0xa89670, 0xc4b088, 0xd8c8a0],
+  n: SURCOAT,
+};
+/** The mantlet: the people's white with the side's cross, hung on the frame (`w` wide, the strip four columns at its middle). */
+const mantlet = (w: number, h: number, hem: string) => {
+  const s0 = (w - 4) >> 1;
+  const row = (c: string) => c.repeat(s0) + 'tttt' + c.repeat(w - 4 - s0);
+  return [row('n'), 't'.repeat(w), ...Array<string>(h - 3).fill(row('n')), hem];
 };
 const far = (m: Mats): Mats => Object.fromEntries(Object.entries(m).map(([k, r]) => [k, [r[0], r[0], r[1], r[2]]]));
 
@@ -1057,13 +1072,13 @@ function side(pose: Pose, wheel: number, q: Quarter | null = null, sway = 0): Do
   if (pose >= 1 && pose <= 4) {
     f.line(14, 34, 21, 10, 'd', 2).line(29, 34, 22, 10, 'd', 2).line(17, 24, 26, 24, 'd');
     f.stamp(19, 9, ['iiii', 'iddi', 'iiii']);
-    // a team hanging under the cross-brace, gilt-hemmed (raised, the engine was otherwise bare timber)
-    f.fill(18, 25, 8, 4, 't').stamp(18, 29, ['t.gt.gt.']);
+    // the white mantlet and its cross under the cross-brace, gilt-fringed (raised, the engine was otherwise bare timber)
+    f.stamp(17, 25, mantlet(10, 6, '.g.tttt.g.'));
     // a team banner on a staff lashed to the upright
     f.line(26, 33, 26, 14, 'd').stamp(27, 14, bannerAt(sway)).dot(26, 13, 'g');
   } else if (pose === 0) {
-    // the frame's timbers stacked on the bed under a team tarpaulin roped down, the banner at the tail
-    f.fill(6, 31, 22, 1, 'e').fill(8, 29, 16, 2, 't').fill(9, 28, 14, 1, 't').fill(12, 28, 1, 3, 'r').fill(19, 28, 1, 3, 'r');
+    // the frame's timbers stacked on the bed under the white mantlet laid on them and roped down, the banner at the tail
+    f.fill(6, 31, 22, 1, 'e').fill(8, 29, 16, 2, 'n').fill(9, 28, 14, 1, 'n').fill(14, 28, 4, 3, 't').fill(8, 29, 16, 1, 't').fill(12, 28, 1, 3, 'r').fill(20, 28, 1, 3, 'r');
     f.line(2, 32, 2, 16, 'd').stamp(3, 16, bannerAt(sway)).dot(2, 15, 'g');
   } else {
     f.line(12, 32, 22, 27, 'd', 2);
@@ -1095,7 +1110,7 @@ function end(pose: Pose, wheel: number, toward: boolean, sway = 0): Doll {
     // two uprights either side, braced, the axle across their tops
     fr.line(11, 34, 14, 9, 'd', 2).line(28, 34, 25, 9, 'd', 2).fill(13, 8, 14, 2, 'd').fill(13, 8, 1, 2, 'i').fill(26, 8, 1, 2, 'i');
     fr.fill(12, 24, 16, 1, 'd');
-    fr.fill(13, 25, 14, 4, 't').stamp(13, 29, ['t.gt.gt.gt.gt']);
+    fr.stamp(13, 25, mantlet(14, 5, '.g.g.tttt.g.g.'));
     fr.line(30, 34, 30, 14, 'd').stamp(31, 14, bannerAt(sway)).dot(30, 13, 'g');
   }
   d.put(fr.part(), 0, 0, m, 1);
@@ -1118,7 +1133,7 @@ function end(pose: Pose, wheel: number, toward: boolean, sway = 0): Doll {
   const bed = new Grid();
   bed.fill(9, 33, 22, 2, 'e').fill(9, 33, 1, 2, 'i').fill(30, 33, 1, 2, 'i').fill(19, 33, 2, 2, 'i');
   // packed: the tarpaulin's end over the stacked timbers, the banner beside it
-  if (pose === 0) bed.fill(12, 30, 16, 3, 't').fill(15, 30, 1, 3, 'r').fill(24, 30, 1, 3, 'r').line(31, 32, 31, 18, 'd').stamp(32, 18, bannerAt(sway)).dot(31, 17, 'g');
+  if (pose === 0) bed.fill(12, 30, 16, 3, 'n').fill(18, 30, 4, 3, 't').fill(12, 31, 16, 1, 't').fill(15, 30, 1, 3, 'r').fill(24, 30, 1, 3, 'r').line(31, 32, 31, 18, 'd').stamp(32, 18, bannerAt(sway)).dot(31, 17, 'g');
   d.put(bed.part(), 0, 0, m, 2);
 
   const w = new Grid();
