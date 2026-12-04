@@ -3,7 +3,9 @@
  * The outline pass's sheet (docs/factions/DISTINCTNESS.md): a people's roster in flat black at 4× on mid-grey, idle,
  * a walk step and the three attack beats, facing S, SE and E, so each role's shape is judged with colour taken away.
  *
- *   node tools/audit/flat-black.mjs out.png --url http://localhost:5201 --f horn [--u cavalry,siege,tankard]
+ *   node tools/audit/flat-black.mjs out.png --url http://localhost:5201 --f horn [--u cavalry,siege,hogvester,tankard]
+ *
+ * `--u` sets the rows and their order, and may name a unit off the art checks' roster (the Hogvester).
  */
 import { chromium } from 'playwright-core';
 import { writeFileSync } from 'node:fs';
@@ -24,9 +26,15 @@ await p.waitForFunction(() => document.querySelectorAll('#app canvas').length > 
 const url = await p.evaluate(async ([f, only]) => {
   const S = await import('/src/pixel/sprites.ts');
   const A = await import('/src/pixel/artcheck.ts');
-  const Z = 4, CELL = 60, LAB = 90;
+  const Z = 4, CELL = 66, LAB = 90;
   const keys = only ? only.split(',') : A.ROSTER[f];
   const all = A.drawnRoster(f, (f, k, v) => S.unitFrames(f, k, 0, v));
+  // (a unit off the roster the art checks hold, the Hogvester, drawn too when asked for by name)
+  for (const k of keys)
+    if (!all[k])
+      try {
+        all[k] = S.unitFrames(f, k, 0, '');
+      } catch {}
   const units = keys.filter((k) => all[k]);
   const cols = [];
   for (const [dir, dn] of [[0, 'S'], [1, 'SE'], [2, 'E']]) for (const [act, i, n] of [['idle', 0, 'idle'], ['walk', 1, 'walk'], ['attack', 0, 'atk1'], ['attack', 1, 'atk2'], ['attack', 2, 'atk3']]) cols.push({ dir, act, i, label: `${dn} ${n}` });
