@@ -8,8 +8,9 @@
  *  - facings: how many of the five are drawn apart (an idle frame the same as its neighbour's is one facing shown twice);
  *  - walk: its distinct poses (artcheck.motion), whether it is more than a bob (every frame within a shade of the
  *    rest pose moved up to two pixels), and foot slide: the unit's world speed sampled live in a real game, how far
- *    that carries it per walk cycle at 1× (the view steps a frame every 1/(3.2·speed) s, so 4 frames = 10 px at any
- *    speed over 1.25), against the stride its side-facing feet draw (twice the swing of the bottom three rows' width);
+ *    that carries it per walk cycle at 1× (the view steps the walk by distance over sprites.ts walkStride; on a build
+ *    before it, a frame every 1/(3.2·speed) s, 10 px a cycle), against the stride its side-facing feet draw (twice the
+ *    swing of the bottom three rows' width), and steps a second (two a cycle);
  *  - attack: poses, reach, the frame furthest from rest (`peak`) against the frame on screen when the blow lands
  *    (`hit`, the strip's middle: the strike falls at half the swing), whether the frames before it move (wind-up), and
  *    how long each frame shows and how long the unit then stands between blows, and whether its last frame is its
@@ -151,10 +152,13 @@ const res = await p.evaluate(async (only) => {
         r.speed = sp.world;
         if (sp.err) r.speedErr = sp.err;
         if (sp.world) {
-          const fps = Math.max(4, sp.world * 3.2);
+          // stepped by distance over the drawn stride (sprites.ts walkStride), or on a build before it by time
+          const G = S.walkStride?.(f, k, key.split(':')[1] ?? '');
+          const fps = G ? Math.min(3 * st.walk.n, (st.walk.n * sp.world * 8) / G) : Math.max(4, sp.world * 3.2);
           r.walkFps = +fps.toFixed(2);
           r.travelPx = +(((st.walk.n * sp.world) / fps) * 8).toFixed(1);
           r.slide = r.stridePx ? +(r.travelPx / r.stridePx).toFixed(2) : null;
+          r.steps = +((2 * fps) / st.walk.n).toFixed(2);
         }
       }
       // attack
@@ -251,7 +255,7 @@ const res = await p.evaluate(async (only) => {
       text(r.key, 6, y + 16, '#f0d890', 14);
       const facts = [
         `poses walk ${r.walkPoses ?? '-'} atk ${r.atkPoses ?? '-'} die ${r.diePoses ?? '-'}; facings drawn ${r.facings}/5`,
-        r.travelPx != null ? `walk ${r.walkFps} fps (${(r.walkFps / 4).toFixed(2)} cycles a second): travels ${r.travelPx}px a cycle, feet draw ${r.stridePx}px (slide ${r.slide ?? 'inf'}x)` : r.domain === 'air' ? 'on the wing (6 fps)' : '',
+        r.travelPx != null ? `walk ${r.walkFps} fps (${r.steps} steps a second): travels ${r.travelPx}px a cycle, feet draw ${r.stridePx}px (slide ${r.slide ?? 'inf'}x)` : r.domain === 'air' ? 'on the wing (6 fps)' : '',
         r.hit != null ? `attack ${Math.round(r.atkFrameS * 1000)}ms a frame, peak f${r.peak} vs hit f${r.hit}${r.repeat ? ', f3 = f1' : ''}, then ${r.between}s at rest` : '',
         r.fallS != null ? `falls in ${r.fallS}s; nearest corpse ${r.corpseNear} (${r.corpseSil})` : '',
       ].filter(Boolean);
@@ -298,7 +302,7 @@ for (const [f, url] of Object.entries(res.sheets)) {
 }
 writeFileSync(`${out}/anim.json`, JSON.stringify(res.units, null, 1));
 const pad = (s, n) => String(s ?? '-').padEnd(n);
-console.log(pad('unit', 22), pad('facings', 8), pad('walk', 5), pad('pose', 6), pad('feet', 14), pad('v', 6), pad('travel', 7), pad('stride', 7), pad('slide', 6), pad('atk', 4), pad('peak/hit', 9), pad('wind', 5), pad('ms', 5), pad('rest', 5), pad('die', 4), pad('first', 6), pad('fall', 5), 'corpse');
+console.log(pad('unit', 22), pad('facings', 8), pad('walk', 5), pad('pose', 6), pad('feet', 14), pad('v', 6), pad('travel', 7), pad('stride', 7), pad('slide', 6), pad('steps', 6), pad('atk', 4), pad('peak/hit', 9), pad('wind', 5), pad('ms', 5), pad('rest', 5), pad('die', 4), pad('first', 6), pad('fall', 5), 'corpse');
 for (const r of res.units)
   console.log(
     pad(`${r.f} ${r.key}`, 22),
@@ -310,6 +314,7 @@ for (const r of res.units)
     pad(r.travelPx, 7),
     pad(r.stridePx, 7),
     pad(r.slide, 6),
+    pad(r.steps, 6),
     pad(r.atkPoses, 4),
     pad(r.hit != null ? `${r.peak}/${r.hit}` : '-', 9),
     pad(`${r.windup?.toFixed?.(2) ?? '-'}${r.repeat ? 'R' : ''}`, 5),

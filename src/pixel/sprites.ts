@@ -12,6 +12,7 @@ import { explosionStrip } from './props';
 import { BUILDING_STAGES, motionOf, type Stage } from './mwBuildings';
 import { isStrike } from './hero/strike';
 import { PPU } from '../render/Renderer';
+import { TILE } from '../world/GameMap';
 import { mwUnitFrames, FRAMES, type FrameSet } from './mwUnits';
 
 interface UnitSpriteSpec {
@@ -159,6 +160,56 @@ function teamPaint(f: Faction, k: UnitKey, variant: string, frames: Pix[][]) {
     }
     return m;
   };
+}
+
+const strides = new Map<string, number>();
+
+/**
+ * The ground one walk cycle covers at 1× (px): the view steps a walker's frames by the distance it is drawn moving
+ * over this, so its feet stay planted at any pace (stepped by time, every walker covered 10 px a cycle whatever its
+ * legs drew: robes skated, the Council's long strides paddled, infantry took six steps a second). Measured from the
+ * side-on walk: twice the swing of its feet (the bottom three rows' width), a fifth over so the step reads as
+ * planted rather than shuffling. A body with no feet to plant (a robe, a slither, a hover) takes a stride by its
+ * height. Either way held to one to two and a half cycles a second at full pace (ten frames a second), so nothing
+ * crawls and a gallop doesn't strobe: a body whose drawn legs are short for its speed (the Gnash, the swarm's small
+ * bugs) steps at the cap and slides a little rather than buzz.
+ */
+export function walkStride(f: Faction, k: UnitKey, variant = ''): number {
+  const key = f + k + variant;
+  let s = strides.get(key);
+  if (s !== undefined) return s;
+  const e = unitFrames(f, k, 0, variant);
+  const L = layout(e.spec).map.walk,
+    full = UNITS[k].speed * TILE * PPU;
+  s = 1;
+  if (L && full > 0) {
+    let lo = 1e9,
+      hi = 0,
+      top = 1e9,
+      foot = 0;
+    for (let i = 0; i < L.n; i++) {
+      const q = e.frames[2][L.start + i];
+      let y1 = -1;
+      for (let y = 0; y < q.h; y++)
+        for (let x = 0; x < q.w; x++)
+          if (q.px[y * q.w + x]) {
+            if (y1 < 0) top = Math.min(top, y);
+            y1 = y;
+          }
+      let x0 = 1e9,
+        x1 = -1;
+      for (let y = Math.max(0, y1 - 2); y <= y1; y++) for (let x = 0; x < q.w; x++) if (q.px[y * q.w + x]) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x));
+      const w = x1 < 0 ? 0 : x1 - x0 + 1;
+      lo = Math.min(lo, w);
+      hi = Math.max(hi, w);
+      foot = Math.max(foot, y1);
+    }
+    const swing = 2 * (hi - lo);
+    const g = swing >= 6 ? swing * 1.2 : (foot - top + 1) * 0.75;
+    s = Math.min(full, Math.max(full / 2.5, g));
+  }
+  strides.set(key, s);
+  return s;
 }
 
 export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): Sheet & { spec: UnitSpriteSpec; ley: boolean } {
@@ -467,7 +518,18 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
     root.add(shadow);
   }
   let turned = false;
-  let walkT = 0;
+  // the walk is stepped by the ground the sprite is drawn covering (walkStride), from where it was last drawn. Its
+  // drift (the drawn velocity, smoothed: a jostle back and forth cancels out) under a share of its full pace (shoved
+  // in a crowd, pushing into a wall) holds the step it was on a moment, then stands it at rest
+  const stride = domain === 'air' ? 0 : walkStride(faction, key, variant),
+    full = UNITS[key].speed * TILE;
+  let walkT = 0,
+    lastX = NaN,
+    lastZ = NaN,
+    vx = 0,
+    vz = 0,
+    striding = false,
+    held = 1;
   let deadT = 0;
   // parody, all view-side: a worker idle for a minute sits down (idle time counted here from the
   // frames it is drawn, never from the sim), and a selected unit at rest stands a pixel straighter
@@ -507,6 +569,23 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
       // is untouched): head-on, a rider was a tall figure on a stool and every role showed its flattest side
       if (heading !== 0) turned = true;
       const row = dirOf(turned ? heading : Math.PI / 4);
+      const px = root.position.x,
+        pz = root.position.z;
+      let mx = px - lastX,
+        mz = pz - lastZ;
+      // (the first frame, or a jump: a unit put down elsewhere hasn't walked there)
+      if (!(Math.abs(mx) + Math.abs(mz) < 3)) mx = mz = 0;
+      lastX = px;
+      lastZ = pz;
+      if (dt > 0) {
+        const k = Math.min(1, dt * 6);
+        vx += (mx / dt - vx) * k;
+        vz += (mz / dt - vz) * k;
+      }
+      const v2 = vx * vx + vz * vz,
+        lim = (striding ? 0.15 : 0.3) * full;
+      striding = a.moving && v2 > lim * lim;
+      held = striding ? 0 : held + dt;
       let action = 'idle',
         f = 0;
       if (a.dead > 0 && lay.map.die) {
@@ -526,10 +605,17 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
       } else if (a.work >= 0 && lay.map.attack) {
         action = 'attack';
         f = Math.min(lay.map.attack.n - 1, Math.floor(a.work * lay.map.attack.n));
-      } else if ((a.moving || domain === 'air') && lay.map.walk) {
-        walkT += dt * (domain === 'air' ? 6 : Math.max(4, a.speed * 3.2));
+      } else if (domain === 'air' && lay.map.walk) {
+        // (a flyer keeps its own beat: its wings, not its feet)
+        walkT += dt * 6;
         action = 'walk';
-        f = Math.floor(walkT) % lay.map[action].n;
+        f = Math.floor(walkT) % lay.map.walk.n;
+      } else if (held < 0.35 && lay.map.walk) {
+        // (by its drift, held to twelve frames a second: hasted, or on the swarm's creep, a unit slides a little rather
+        // than strobe)
+        if (striding) walkT += dt * Math.min((Math.sqrt(v2) * PPU) / stride, 3);
+        action = 'walk';
+        f = Math.floor(walkT * lay.map.walk.n) % lay.map.walk.n;
       }
       idleT = action === 'idle' ? idleT + dt : 0;
       if (action === 'idle') f = Math.floor(breath + idleT * 2.2) % lay.map.idle.n;
