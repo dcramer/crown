@@ -388,17 +388,16 @@ const pk = (down: Part, side: Part, up: Part) => ({ down, side, up });
 /** A powder flask and a bandolier of charges: the handgunner's kit. */
 const FLASK = pk(P(-4, -2, 'g', 'm', 'm'), P(4, -2, 'g', 'm', 'm'), P(4, -3, 'g', 'm', 'm'));
 /**
- * A tall pavise slung on the back, over the head: the crossbowman's outline. Its face is sackcloth stretched on the
- * board, a broad pale of the side's paint down the middle with the coin on it. (Two thin stripes of paint read as
- * nobody's; painted edge to edge, every back in a packed company was one wall of its colour.)
+ * The Arbalest Team's board on the march: the same flat-topped slab it plants, carried upright on one man's back, its
+ * top a few pixels over his hat. From behind its face (sackcloth, the side's pale, the coin), from the front its bare
+ * planks round him, in profile edge-on behind his shoulders. 16 × 19.
  */
-const PAVISE_ROWS = ['.wwwwwwwwww.', 'wuuuttttuuuw', 'wuuuttttuuuw', 'wuuutggtuuuw', 'wuuutggtuuuw', 'wuuuttttuuuw', 'wuuuttttuuuw', 'wuuuttttuuuw', 'wuuuttttuuuw', 'wUUUTTTTUUUw', '.wwwwwwwwww.'];
-/**
- * In profile the board slung on the back shows a strip of its face, its pale and the coin, standing up past the hat:
- * (edge-on, three pixels of sackcloth, an arbalester walking by was a man with a crossbow, as like a Trifleman as not)
- */
-const PAVISE_SLUNG = P(8, 11, '.wwww.', 'wuttuw', 'wuttuw', 'wutguw', 'wutguw', 'wuttuw', 'wuttuw', 'wuttuw', 'wuttuw', 'wuttuw', 'wUTTUw', '.wwww.');
-const PAVISE = pk(P(6, 10, ...PAVISE_ROWS), PAVISE_SLUNG, P(6, 10, ...PAVISE_ROWS));
+const SLAB = (row: (i: number) => string) => Array.from({ length: 19 }, (_, i) => (i === 0 || i === 18 ? 'd'.repeat(16) : row(i)));
+const PAVISE = pk(
+  P(8, 13, ...SLAB(() => 'dDddDddDddDddDdd')),
+  P(5, 13, ...Array.from({ length: 19 }, (_, i) => (i === 0 ? 'ddd' : 'tdD'))),
+  P(8, 13, ...SLAB((i) => 'd' + 'u'.repeat(5) + (i === 4 || i === 5 ? 'tggt' : 'tttt') + 'u'.repeat(5) + 'd')),
+);
 
 // ---------------------------------------------------------------------------
 // The men
