@@ -150,7 +150,7 @@ alive and the share of its unit-seconds: the proxy for which sprites to paint fi
 node tools/audit/recog-size.mjs out/ --url http://localhost:5201 [--res 1080,1440,2160] [--f crown,horn] [--plate crown] [--map vale]
 node tools/audit/recog-crops.mjs set/ --url http://localhost:5201 [--res 1080] [--zoom 1..5] [--maps vale] [--times day,night] \
   [--pairs crown-horn,horn-crown,wild-rime,rime-wild,well-coin,coin-well] [--extra winter:night:crown-horn] [--count 120] [--seed 1] [--query '&x=1']
-node tools/audit/rolecheck.mjs --url http://localhost:5201 --crowd set/crowd.json [--md out.md]
+node tools/audit/rolecheck.mjs --url http://localhost:5201 --crowd set/crowd.json [--across wild,rime] [--md out.md]
 ```
 
 `recog-size` measures every roster kind's height and width on the screen at the game's own zoom (4× at 1080p, 5× at
@@ -168,6 +168,16 @@ prototype is measured the same way: point `--url` at its server or build (`npx v
 `--query`; keep `--seed` to get the same scenes. `rolecheck --crowd` then scores each pair of a people's seven crowd roles
 on those pixels (artcheck `screenRead`) beside the sprite score, against the floor of two units of one role: a guide,
 not a test.
+`--across a,b` scores how far two peoples read apart in the same fight instead: each unit of one against each of the
+other in the same shot, by light, overall and role for role.
+
+## moon-plate.mjs: the Night Elms' moonlight and Shademeld, staged
+
+`node tools/audit/moon-plate.mjs out/ --url http://localhost:5201 [--only meld,family,starfell] [--scales 1,3]`: on the
+real GPU, HUD hidden, paused and stepped by hand: the roster in plain sight over the same roster in Shademeld at night,
+with a trio melded, selected and hovered; the moonlight family (Whisps, a Moonwell, Detonate, a glaive's leap, a star,
+Starfell); and Starfell over the Elms and the Rimeswarm on the Vale and the Winterfold, by day and at night. Beside each
+shot, a `.json` with the scene's middle on screen.
 
 ## concept-today.mjs and concept-sheets.py: concept shapes before anyone paints
 
