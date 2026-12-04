@@ -2717,7 +2717,7 @@ export class PixelTerrain {
    * the spot's own frame (so a seat's mirror bends the same), which `fu`/`fv` hold after the call. */
   private fu = 0;
   private fv = 0;
-  private fenDepth(S: { x: number; y: number; rx: number; ry: number; c: number; s: number; key: number }, x: number, y: number) {
+  private fenDepth(S: { x: number; y: number; rx: number; ry: number; c: number; s: number; kind: number; key: number }, x: number, y: number) {
     const dx = x + 0.5 - S.x,
       dy = y + 0.5 - S.y;
     const u = S.c * dx + S.s * dy,
@@ -2726,30 +2726,56 @@ export class PixelTerrain {
     this.fv = v + S.key * 17 + 3000;
     const a = u / S.rx,
       b = v / S.ry;
+    let d = Math.sqrt(a * a + b * b);
+    let w = 0;
+    if (S.kind) {
+      // a pool: two lobes off its sides, and reaching out along the low ground where the fen is wetter (round 11: each
+      // pool was a near-circle, a disc set in the sward)
+      const t = S.key * 2.4,
+        t2 = t + 2.2 + (S.key % 7) * 0.2;
+      const l1 = Math.hypot(a - 0.6 * Math.cos(t), b - 0.6 * Math.sin(t)) * 1.5,
+        l2 = Math.hypot(a - 0.55 * Math.cos(t2), b - 0.55 * Math.sin(t2)) * 1.8;
+      d = Math.min(d, l1, l2);
+      w = (this.wetAt(x, y) - 0.62) * 2.5;
+    }
     // (two scales: one broad bend alone left every spot a clean ellipse, a sunk plate)
-    return 1 - Math.sqrt(a * a + b * b) + (this.noise(this.noiseA, this.fu * 0.3, this.fv * 0.3) - 0.5) * 0.5 + (this.noise(this.noiseB, this.fu * 0.9, this.fv * 0.9) - 0.5) * 0.3;
+    const e = 1 - d + w + (this.noise(this.noiseA, this.fu * 0.3, this.fv * 0.3) - 0.5) * 0.5 + (this.noise(this.noiseB, this.fu * 0.9, this.fv * 0.9) - 0.5) * 0.3;
+    // faded out before the edge of the tiles the spot holds (`fenSpots`' fits), so nothing of it is cut on a tile's line
+    const g = Math.hypot(u / (S.rx + 11.2), v / (S.ry + 11.2));
+    return Math.min(e, (1.2 - 11.4 / (S.ry + 11.2) - g) * 4 - 0.24);
   }
 
   /** Whether a pixel of a fen spot is wet bog: the whole of a pool's middle, a hollow's deeper parts. */
   private fenPool(S: { x: number; y: number; rx: number; ry: number; c: number; s: number; kind: number; key: number; walk?: boolean }, x: number, y: number) {
     const e = this.fenDepth(S, x, y);
-    if (S.kind) return e > 0.16;
+    if (S.kind) return this.poolDepth(e, x, y) > 0.16;
     // (under a boardwalk's run the bog lies open: planks laid over dry moss read as a fence fallen flat)
     const w = S.walk ? Math.max(0, 0.3 - Math.abs(y + 0.5 - S.y) / 40) : 0;
     return e > 0.06 && this.noise(this.noiseB, this.fu * 1.1 + 300, this.fv * 1.1 + 500) + e * 0.3 + w > 0.72;
   }
 
-  /** Reeds and sedge in clumps rooted in a spot's bog, upright on the screen whatever the frame's turn: -1 off them. */
+  /** How deep a pixel lies in a pool's bog (above 0.16 in it), from its `fenDepth` (which sets `fu`/`fv`). The edge is
+   * broken both ways by a fine field and in 2px clumps, so sward stands in it and mud lies out past it (cut on one
+   * depth, it was a clean line round a disc). */
+  private poolDepth(e: number, x: number, y: number) {
+    return e + (this.noise(this.noiseA, this.fu * 3 + 3300, this.fv * 3 + 1700) - 0.5) * 0.6 + (this.noise(this.noiseB, this.fu * 6 + 800, this.fv * 6 + 2100) - 0.5) * 0.3 + (hash2(x >> 1, y >> 1, 837) - 0.5) * 0.14;
+  }
+
+  /** Reeds and sedge in clumps rooted in a spot's bog, upright on the screen whatever the frame's turn, a pool's edge
+   * thick with tussocks (sedge fans) that break its line: -1 off them. */
   private bogReeds(S: { x: number; y: number; rx: number; ry: number; c: number; s: number; kind: number; key: number; walk?: boolean }, x: number, y: number, c: number) {
     for (let gy = Math.floor(y / 6); gy <= Math.floor((y + 9) / 6); gy++)
       for (let gx = Math.floor((x - 4) / 7); gx <= Math.floor((x + 4) / 7); gx++) {
         const h = hash2(gx, gy, 831 + S.key);
-        if (h > 0.5) continue;
+        if (h > 0.85) continue;
         const ax = gx * 7 + 2 + Math.floor(hash2(gx, gy, 832) * 3),
           ay = gy * 6 + 3 + Math.floor(hash2(gx, gy, 833) * 2);
         const up = ay - y;
-        if (up < 0 || up > 9 || Math.abs(x - ax) > 4 || !this.fenPool(S, ax, ay)) continue;
-        if (h < 0.22) {
+        if (up < 0 || up > 9 || Math.abs(x - ax) > 4) continue;
+        const b = S.kind ? this.poolDepth(this.fenDepth(S, ax, ay), ax, ay) : this.fenPool(S, ax, ay) ? 1 : 0;
+        const edge = S.kind > 0 && b > 0.02 && b < 0.36;
+        if (edge ? false : b <= 0.16 || h > 0.5) continue;
+        if (h < 0.22 && !edge) {
           for (const [bx, tall, lean] of REEDS)
             if (up < tall && x === ax + bx + lean * (up >> 2)) return up === tall - 1 && tall > 7 ? 0x5a4028 : scale(c, up >= tall - 2 ? 1.15 : up === 0 ? 0.7 : 0.9);
         } else
@@ -2777,10 +2803,11 @@ export class PixelTerrain {
     const reed = this.bogReeds(S, x, y, c);
     if (reed >= 0) return reed;
     if (this.fenPool(S, x, y)) {
-      // (red over green, so the theme keeps it a brown: a mix with the sward toned to one more moss)
-      const mud = this.noise(this.noiseA, fu * 0.4 + 2500, fv * 0.4 + 700) > 0.5 ? 0x7a5a30 : 0x70522c;
-      // a soft edge: the wet sward breaking up into the mud in 2px clumps, no bank
-      if (hash2(x >> 1, y >> 1, 835) < (S.kind ? 1 - (e - 0.16) / 0.06 : 0.3)) return scale(c, 0.9);
+      // (red level with green, so the theme keeps it an olive-brown: green over red it toned to one more moss, and red
+      // over green went mauve under the night)
+      const mud = this.noise(this.noiseA, fu * 0.4 + 2500, fv * 0.4 + 700) > 0.5 ? 0x6e6834 : 0x66602e;
+      // tussocks of sward standing in a hollow's bog
+      if (!S.kind && hash2(x >> 1, y >> 1, 835) < 0.3) return scale(c, 0.9);
       // a little open water here and there: a dark glint, a grey lit edge under its north rim (painted as ground: the
       // shader's sway on a few pixels of water drew the mud round them into them)
       const o = this.noise(this.noiseB, fu * 4 + 700, fv * 4 + 1900);
@@ -2788,7 +2815,7 @@ export class PixelTerrain {
       // green scum in drifts over the mud, a dull sheen across it
       const sc = this.noise(this.noiseA, fu * 0.3 + 1500, fv * 0.3 + 300);
       if (sc > 0.67) return sc > 0.71 ? 0x86a250 : 0x7e9a4a;
-      if (e > 0.25 && hash2(x >> 3, y, 836 + S.key) < 0.05) return 0x907e58;
+      if (e > 0.25 && hash2(x >> 3, y, 836 + S.key) < 0.05) return 0x8c8a6c;
       return mud;
     }
     // reeds in beds round a hollow's bog: stems rising from a root a few pixels below, up to five tall, the odd one in
