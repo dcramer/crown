@@ -22,6 +22,8 @@ export interface SideRecord {
   team: number;
   /** The first 15 build, train, research and tier-up orders: `b:barracks`, `t:melee`, `r:feudal`, `u:keep`. */
   opening: string[];
+  /** Every unit queued: [game minute, unit key] (the adaptation check reads production from it). */
+  train: [number, string][];
   /** Soldiers' supply share by unit key at game minutes 5, 10 and 15 (null: the game didn't reach it). */
   mix: (Record<string, number> | null)[];
   times: {
@@ -67,6 +69,12 @@ export interface SideRecord {
   };
   /** The first few of each counted thing, said plainly with where and when (a person reviewing the game starts here). */
   examples: string[];
+  /**
+   * What the side's AI said of itself through its own trace hook (`ai.trace`, src/ai), when the build has one: calls per
+   * kind, how its pushes ended (by its reason), the odds it retreated at, the strategies it drew, and what it took the foe
+   * for (`recognised`; scored against the foe's own `strategy.draw` in the report).
+   */
+  said?: { kinds: Record<string, number>; pushEnd: Record<string, number>; retreatOdds: number[]; draws: string[]; recognised: string[] };
   plaus: {
     /** Orders (a group order counts once) issued by the side's AI or bot. */
     commands: number;
@@ -114,28 +122,61 @@ interface Push {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Watching orders pass. One recorder at a time per thread is watching (a worker plays one game at a time); the wraps
-// are put on once and pass straight through when none is.
+// Watching orders pass. The wraps are put on once per thread and call whoever is watching (the record, the decision
+// trace: src/simTrace.ts); with nobody watching they pass straight through.
 
-let watching: Recorder | null = null;
+export interface OrderWatcher {
+  ordered(u: Unit, o: Order): void;
+  queued(b: Building, kind: QueueItem['kind'], key: QueueItem['key']): void;
+}
+const watchers = new Set<OrderWatcher>();
 let wrapped = false;
-function wrapOrders() {
-  if (wrapped) return;
-  wrapped = true;
-  const command = Unit.prototype.command;
-  Unit.prototype.command = function (this: Unit, o: Order, fromQueue?: boolean) {
-    watching?.ordered(this, o);
-    return command.call(this, o, fromQueue);
-  };
-  const enqueue = Building.prototype.enqueue;
-  Building.prototype.enqueue = function (this: Building, kind: QueueItem['kind'], key: QueueItem['key']) {
-    const err = enqueue.call(this, kind, key);
-    if (err === null) watching?.queued(this, kind, key);
-    return err;
+/** Watch every order a unit takes and every queue order taken; returns the unwatch. */
+export function watchOrders(w: OrderWatcher): () => void {
+  watchers.add(w);
+  if (!wrapped) {
+    wrapped = true;
+    const command = Unit.prototype.command;
+    Unit.prototype.command = function (this: Unit, o: Order, fromQueue?: boolean) {
+      for (const x of watchers) x.ordered(this, o);
+      return command.call(this, o, fromQueue);
+    };
+    const enqueue = Building.prototype.enqueue;
+    Building.prototype.enqueue = function (this: Building, kind: QueueItem['kind'], key: QueueItem['key']) {
+      const err = enqueue.call(this, kind, key);
+      if (err === null) for (const x of watchers) x.queued(this, kind, key);
+      return err;
+    };
+  }
+  return () => void watchers.delete(w);
+}
+
+// The AI's own trace hook (`ai.trace?.(kind, data)`, owned by src/ai, null unless a tool sets it): one dispatcher per AI,
+// so the record and the decision trace can both listen. Write-only: nothing the listeners do reaches the AI.
+export type AITraceSink = (kind: string, data: Record<string, number | string>) => void;
+const aiSinks = new WeakMap<object, Set<AITraceSink>>();
+/** Listen to an AI's trace calls; returns the unlisten (the hook goes back to null with no one listening). */
+export function hearAI(ai: object, sink: AITraceSink): () => void {
+  const a = ai as { trace?: AITraceSink | null };
+  let set = aiSinks.get(ai);
+  if (!set) {
+    const s = (set = new Set());
+    aiSinks.set(ai, s);
+    a.trace = (kind, data) => {
+      for (const f of s) f(kind, data);
+    };
+  }
+  set.add(sink);
+  return () => {
+    set.delete(sink);
+    if (!set.size) {
+      aiSinks.delete(ai);
+      a.trace = null;
+    }
   };
 }
 
-class Recorder {
+class Recorder implements OrderWatcher {
   private sides: SideRecord[];
   private n: number;
   private nextSec = 1;
@@ -163,6 +204,8 @@ class Recorder {
   private push: (Push | null)[];
   private lastTurnBack: number[];
   private starts: { x: number; z: number }[];
+  private unwatch: () => void;
+  private unhear: (() => void)[] = [];
 
   constructor(private g: Game) {
     this.n = g.players.length;
@@ -170,6 +213,7 @@ class Recorder {
     this.sides = g.players.map((p) => ({
       team: p.team,
       opening: [],
+      train: [],
       mix: [],
       times: { scout: null, expand: null, tiers: [], attack: null },
       army: [],
@@ -190,8 +234,7 @@ class Recorder {
     this.lastTurnBack = each(() => -1e9);
     this.starts = g.players.map((p) => ({ x: (g.map.starts[p.team].tx + 2) * TILE, z: (g.map.starts[p.team].tz + 2) * TILE }));
     for (const p of g.players) for (const b of p.buildings) this.seenBuildings.add(b);
-    wrapOrders();
-    watching = this;
+    this.unwatch = watchOrders(this);
     for (const ai of g.ais) {
       const run = ai.update.bind(ai),
         t = ai.player.team;
@@ -204,6 +247,7 @@ class Recorder {
           this.acting = null;
         }
       };
+      this.unhear.push(hearAI(ai, (kind, d) => this.heard(t, kind, d)));
     }
     const apply = g.apply.bind(g);
     g.apply = (team: Team, c) => {
@@ -346,6 +390,7 @@ class Recorder {
         if (!this.seenQueue.has(q)) {
           this.seenQueue.add(q);
           this.note(s, `${q.kind === 'unit' ? 't' : q.kind === 'research' ? 'r' : 'u'}:${q.key}`);
+          if (q.kind === 'unit') s.train.push([this.min(), q.key]);
         }
     }
     const tier = p.tier();
@@ -570,7 +615,8 @@ class Recorder {
   /** A worker or production building of `f` within 25 tiles of this defence, with no defence or soldier of theirs by it. */
   private softBy(f: number, tower: Building) {
     const g = this.g;
-    for (const e of g.spatial.near(tower.cx, tower.cz, 25 * TILE)) {
+    // (a copy: `near()` hands back one reused array, and the walk below needs its own)
+    for (const e of g.spatial.query(tower.cx, tower.cz, 25 * TILE)) {
       if (e.dead || e.team !== f || far(e.pos.x, e.pos.z, tower.cx, tower.cz, 25 * TILE)) continue;
       const soft = e instanceof Unit ? e.isWorker && !e.hidden : e instanceof Building && e.built && !!e.def.trains?.length && !isSeat(e.key);
       if (!soft) continue;
@@ -622,8 +668,20 @@ class Recorder {
     s.econ.push(Math.round(econ));
   }
 
+  /** The AI's word on itself (its trace hook): kept beside the record's own reads, never in place of them. */
+  private heard(t: number, kind: string, d: Record<string, number | string>) {
+    const s = (this.sides[t].said ??= { kinds: {}, pushEnd: {}, retreatOdds: [], draws: [], recognised: [] });
+    s.kinds[kind] = (s.kinds[kind] ?? 0) + 1;
+    const name = String(d.strategy ?? d.name ?? d.as ?? '?');
+    if (kind === 'push.end') s.pushEnd[String(d.reason ?? '?')] = (s.pushEnd[String(d.reason ?? '?')] ?? 0) + 1;
+    else if (kind === 'retreat' && typeof d.odds === 'number') s.retreatOdds.push(Math.round(d.odds * 100) / 100);
+    else if (kind === 'strategy.draw') s.draws.push(name);
+    else if (kind === 'recognised') s.recognised.push(name);
+  }
+
   finish(): GameRecord {
-    if (watching === this) watching = null;
+    this.unwatch();
+    for (const f of this.unhear) f();
     for (let t = 0; t < this.n; t++) {
       const d = this.sides[t].dumb;
       d.soldierMin = Math.round(d.soldierMin * 10) / 10;

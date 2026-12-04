@@ -220,7 +220,7 @@ export const aiSides = (line) => line.sides.map((s, t) => (s.bot ? -1 : t)).filt
  */
 export function summarise(lines, base = null) {
   const out = { games: lines.length, thresholds: TH.version, peoples: {}, matchups: {}, maps: {}, flags: [] };
-  const flag = (where, what, seeds = []) => out.flags.push({ where, what, ...(seeds.length ? { seeds: [...new Set(seeds)].slice(0, 8) } : {}) });
+  const flag = (where, kind, what, seeds = []) => out.flags.push({ where, kind, what, ...(seeds.length ? { seeds: [...new Set(seeds)].slice(0, 8) } : {}) });
   // per people: every AI side-game it played
   const by = new Map();
   for (const l of lines)
@@ -257,16 +257,18 @@ export function summarise(lines, base = null) {
       },
       stuckMax: Math.max(...games.map(({ l, t }) => l.record.sides[t].dumb.stuckMax)),
     };
+    const heard = said(games);
+    if (heard) p.said = heard;
     out.peoples[f] = p;
     const seedsOf = (pred) => games.filter(pred).map(({ l }) => l.seed);
     if (games.length >= 6) {
-      if (modal > TH.variety.modalOpeningMax) flag(f, `modal opening in ${Math.round(modal * 100)}% of ${games.length} games (over ${TH.variety.modalOpeningMax * 100}%): ${p.openings.modal}`);
-      if (ent < TH.variety.openingEntropyMin) flag(f, `opening entropy ${r2(ent)} bits (under ${TH.variety.openingEntropyMin})`);
-      if (attackCv !== null && attacks.length >= 6 && attackCv < TH.variety.attackCvMin) flag(f, `first-attack time CV ${r2(attackCv)} (under ${TH.variety.attackCvMin}): every game attacks at about minute ${r2(median(attacks))}`);
+      if (modal > TH.variety.modalOpeningMax) flag(f, 'modalOpening', `modal opening in ${Math.round(modal * 100)}% of ${games.length} games (over ${TH.variety.modalOpeningMax * 100}%): ${p.openings.modal}`);
+      if (ent < TH.variety.openingEntropyMin) flag(f, 'openingEntropy', `opening entropy ${r2(ent)} bits (under ${TH.variety.openingEntropyMin})`);
+      if (attackCv !== null && attacks.length >= 6 && attackCv < TH.variety.attackCvMin) flag(f, 'attackCv', `first-attack time CV ${r2(attackCv)} (under ${TH.variety.attackCvMin}): every game attacks at about minute ${r2(median(attacks))}`);
     }
-    if (p.stuckMax > TH.dumb.stuckMaxSeconds) flag(f, `a unit stuck ${p.stuckMax} s (over ${TH.dumb.stuckMaxSeconds})`, seedsOf(({ l, t }) => l.record.sides[t].dumb.stuckMax > TH.dumb.stuckMaxSeconds));
-    if (p.plausibility.commandsMax5s > TH.plausibility.commandsMax5s) flag(f, `${p.plausibility.commandsMax5s} orders in 5 s (over ${TH.plausibility.commandsMax5s})`, seedsOf(({ l, t }) => l.record.sides[t].plaus.commandsMax5s > TH.plausibility.commandsMax5s));
-    if (p.plausibility.reactionMin !== null && p.plausibility.reactionMin < TH.plausibility.reactionMinSeconds) flag(f, `answered a threat ${p.plausibility.reactionMin} s after first seeing it (under ${TH.plausibility.reactionMinSeconds})`, seedsOf(({ l, t }) => l.record.sides[t].plaus.reactions.some((x) => x < TH.plausibility.reactionMinSeconds)));
+    if (p.stuckMax > TH.dumb.stuckMaxSeconds) flag(f, 'stuckMax', `a unit stuck ${p.stuckMax} s (over ${TH.dumb.stuckMaxSeconds})`, seedsOf(({ l, t }) => l.record.sides[t].dumb.stuckMax > TH.dumb.stuckMaxSeconds));
+    if (p.plausibility.commandsMax5s > TH.plausibility.commandsMax5s) flag(f, 'commands5s', `${p.plausibility.commandsMax5s} orders in 5 s (over ${TH.plausibility.commandsMax5s})`, seedsOf(({ l, t }) => l.record.sides[t].plaus.commandsMax5s > TH.plausibility.commandsMax5s));
+    if (p.plausibility.reactionMin !== null && p.plausibility.reactionMin < TH.plausibility.reactionMinSeconds) flag(f, 'reaction', `answered a threat ${p.plausibility.reactionMin} s after first seeing it (under ${TH.plausibility.reactionMinSeconds})`, seedsOf(({ l, t }) => l.record.sides[t].plaus.reactions.some((x) => x < TH.plausibility.reactionMinSeconds)));
     // against main: too many side-games past main's 95th percentile
     const bp = base?.peoples?.[f];
     if (bp && games.length >= TH.dumb.minSideGames)
@@ -275,7 +277,7 @@ export function summarise(lines, base = null) {
         if (p95 === null || p95 === undefined) continue;
         const xs = r.filter((g) => g.x[k] !== null);
         const over = xs.filter((g) => g.x[k] > p95);
-        if (xs.length >= TH.dumb.minSideGames && over.length / xs.length > TH.dumb.overMainP95Share) flag(f, `${k}: ${Math.round((over.length / xs.length) * 100)}% of side-games past main's 95th percentile ${p95} (over ${TH.dumb.overMainP95Share * 100}%)`, over.map((g) => g.l.seed));
+        if (xs.length >= TH.dumb.minSideGames && over.length / xs.length > TH.dumb.overMainP95Share) flag(f, `dumb:${k}`, `${k}: ${Math.round((over.length / xs.length) * 100)}% of side-games past main's 95th percentile ${p95} (over ${TH.dumb.overMainP95Share * 100}%)`, over.map((g) => g.l.seed));
       }
   }
   // per matchup and per map: the arc and the length
@@ -306,11 +308,37 @@ export function summarise(lines, base = null) {
   for (const [k, ls] of group((l) => (duel(l) ? l.map : null))) {
     const a = (out.maps[k] = arcOf(ls));
     if (ls.length < 10) continue;
-    if (a.noLeadChange > TH.arc.noLeadChangeMax) flag(k, `${Math.round(a.noLeadChange * 100)}% of games never changed leader (over ${TH.arc.noLeadChangeMax * 100}%)`);
-    if (a.comebacks < TH.arc.comebackMin || a.comebacks > TH.arc.comebackMax) flag(k, `comebacks in ${Math.round(a.comebacks * 100)}% of decided games (outside ${TH.arc.comebackMin * 100}–${TH.arc.comebackMax * 100}%)`);
-    if (a.medianReal === null || a.medianReal < TH.arc.lengthRealMin || a.medianReal > TH.arc.lengthRealMax) flag(k, `median length ${a.medianReal ?? '-'} real minutes (outside ${TH.arc.lengthRealMin}–${TH.arc.lengthRealMax}; ${a.timeouts} of ${a.games} at the time limit)`);
+    if (a.noLeadChange > TH.arc.noLeadChangeMax) flag(k, 'noLeadChange', `${Math.round(a.noLeadChange * 100)}% of games never changed leader (over ${TH.arc.noLeadChangeMax * 100}%)`);
+    if (a.comebacks < TH.arc.comebackMin || a.comebacks > TH.arc.comebackMax) flag(k, 'comebacks', `comebacks in ${Math.round(a.comebacks * 100)}% of decided games (outside ${TH.arc.comebackMin * 100}–${TH.arc.comebackMax * 100}%)`);
+    if (a.medianReal === null || a.medianReal < TH.arc.lengthRealMin || a.medianReal > TH.arc.lengthRealMax) flag(k, 'length', `median length ${a.medianReal ?? '-'} real minutes (outside ${TH.arc.lengthRealMin}–${TH.arc.lengthRealMax}; ${a.timeouts} of ${a.games} at the time limit)`);
   }
   return out;
+}
+
+/**
+ * What a people's AI said of itself (its trace hook, `said` on each side's record) over its side-games, or null on a build
+ * without the hook: push outcomes by its reason, retreat odds, and how often its read of the foe (`recognised`) named a
+ * strategy the foe really drew (an AI foe's `strategy.draw` is the truth).
+ */
+function said(games) {
+  const heard = games.filter(({ l, t }) => l.record.sides[t].said);
+  if (!heard.length) return null;
+  const pushEnd = {};
+  let right = 0,
+    reads = 0;
+  for (const { l, t } of heard) {
+    const s = l.record.sides[t].said;
+    for (const [k, n] of Object.entries(s.pushEnd)) pushEnd[k] = (pushEnd[k] ?? 0) + n;
+    const foes = l.sides.map((_, i) => i).filter((i) => l.sides[i].alliance !== l.sides[t].alliance);
+    const truth = new Set(foes.flatMap((i) => l.record.sides[i].said?.draws ?? []));
+    if (!truth.size) continue;
+    for (const g of s.recognised) {
+      reads++;
+      if (truth.has(g)) right++;
+    }
+  }
+  const odds = heard.flatMap(({ l, t }) => l.record.sides[t].said.retreatOdds);
+  return { sideGames: heard.length, pushEnd, retreatOdds: { n: odds.length, p50: r2(median(odds)), p10: r2(pct(odds, 0.1)) }, recognition: reads ? { reads, right: r2(right / reads) } : null };
 }
 
 /** A compact text rendering of a summary. */
@@ -325,6 +353,8 @@ export function render(s) {
       `${f.padEnd(6)} ${String(p.sideGames).padStart(5)}  ${String(p.openings.clusters).padStart(8)} ${String(p.openings.modalShare).padStart(5)} ${String(p.openings.entropy).padStart(7)}  ${String(p.mixClusters).padStart(5)}  ${`${p.firstAttack.median ?? '-'}/${p.firstAttack.cv ?? '-'}`.padStart(17)}  ${`${p.times.scout ?? '-'}/${p.times.expand ?? '-'}/${p.times.tier2 ?? '-'}`.padStart(18)}  ${DUMB.map(d).join(' ')}  ${p.plausibility.commandsMax5s} ${p.plausibility.reactionP50 ?? '-'}/${p.plausibility.reactionMin ?? '-'}`,
     );
   }
+  for (const [f, p] of Object.entries(s.peoples))
+    if (p.said) L.push(`${f.padEnd(6)} says: pushes ended ${Object.entries(p.said.pushEnd).map(([k, n]) => `${k} ${n}`).join(', ') || '-'} · retreats at odds p50 ${p.said.retreatOdds.p50 ?? '-'} (n ${p.said.retreatOdds.n}) · read the foe right ${p.said.recognition ? `${Math.round(p.said.recognition.right * 100)}% of ${p.said.recognition.reads}` : '-'}`);
   const arcs = (title, m) => {
     L.push('');
     L.push(`${title.padEnd(12)} games  leadChg/game  noLeadChg  comebacks  deficit p90  decided@  median real min  timeouts`);
