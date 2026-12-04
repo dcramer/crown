@@ -81,8 +81,12 @@ The coordinator's, 2026-12-04. The full record and protocol are in the blind-rea
      pole, a cape that trails, a crown. A mounted hero's mount is a breed apart, not the cavalry's horse.
      Every hero also stands on a thin, dashed gold ground ring, always on (the coordinator, 2026-12-04, after Isolde was called
      cavalry 24 of 24 with size, cape and plume): the role a crowd can't give, told by a shape the selection mark doesn't have.
-3. **Value separates the dark peoples.** The Rimeswarm is the darkest army on the field, and the Night Elms among the
+3. **Value separates the dark peoples, and white is the Empire's.** The Rimeswarm is the darkest army on the field, and the Night Elms among the
    lightest: bark, moss and pale ash, never graphite. The Gnash are dark but warm (soot, bronze, hide).
+   - **Clean white in a flat panel belongs to the Empire alone:** its surcoat and cross (2026-12-04, when the Elms read as the Empire 14–45 times per zoom in the elms1 read).
+   - **The Elms' pale is warm** (bark, moss and ash), one value step under the Empire's white. It is always broken (frayed, mottled, leafy), never a clean panel.
+   - **No Elm wears a square or a panel on the chest,** team colour included. The chest panel is the Empire's, and the square plate is the Council's.
+   - **The Elms' people mark is a colour of their own,** silver moonlight or living green, never white. Their owner picks which. It never becomes the loudest thing on a unit, as the surcoat did on the Empire's foot, and the mark pass lands only if paired role at 4× is no worse than main.
 4. **Signature props belong to one people.** A pavise is the Company's; a straight bow taller than the man is the
    Empire's; a crescent bow is the Elms'; a ring is the Council's; an antler crown is the Night Elms' Warden's. No people borrows another's.
 
@@ -372,6 +376,7 @@ from inside.
 | Empire Powder Sapper ↔ Company Petardier | one man with a keg against one man with a bell | The Empire's pushes a keg on a barrow; the Company's are two men carrying the bell. |
 | Empire Scout Cavalry ↔ Company Outriders | a man on a brown horse, both | A barded warhorse with an upright lance against two shaggy ponies with bows drawn sideways. |
 | Isolde ↔ Nell ↔ the cavalry | mounted heroes read as cavalry | Isolde 1.4× on a white charger, plume and cape; Nell on a mule (**concept**) under a coin standard. |
+| **Empire ↔ Night Elms** (found 2026-12-04, the elms1 read: pale tan Elms called the Empire 14–45 times per zoom; the Talion read as "helmed figure, team square chest") | two pale armies | The white stays the Empire's: one clean surcoat panel with the cross, upright, a dark head. The Elms keep pale bark one step under it, always broken, with no chest panel, and carry their own mark in silver moonlight or living green (rule 3). |
 | Empire Longbowman ↔ Elms Sentinel | two tall archers with big bows | A straight stave and a brimmed hat against a crescent bow and a leaf hood, leaning. |
 | **Night Elms ↔ Rimeswarm** | graphite bodies, violet points, robed figures | Light against dark: bark, moss, ash and silver against graphite and violet-from-a-mouth; tall and leaning against low and wide. |
 | **Night Elms ↔ Council** (found 2026-12-04, after palette A: the Elms called the Council 20 times in 82) | pale ash and moss read as limestone and verdigris | The fix is the Elms': a broken, living edge on every figure (leaf, feather, fur), moss and leaf warm and yellow-green, only living props. The Council stays as it is: square, symmetrical, headless, its verdigris blue-green and under 30% saturation. |
