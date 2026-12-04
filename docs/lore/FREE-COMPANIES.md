@@ -92,7 +92,8 @@ Companymen call the Paymaster "boss", and mean "the one with the money".
   - The **Lairbreaker Contract** hires the brood of broken lairs, Hill Trolls and Wargs, and calls in
     the **Second Bridge Company**, who march on from the nearest road under drums.
   - The **Siege Contract** hires a **Powder Battery** on a ridge off the map. Its smoke goes up for
-    every side to see, and then the shells fall round the mark.
+    every side to see, and then the shells fall round the mark. The gunners want a spotter: they fire
+    on nothing the company can't see, and an HQ's walls shrug off most of what lands.
   - The **Riders Contract** sends Outriders out to a mark to look around, which is cheaper than
     you'd think and more useful than you'd hope.
 - **The camp moves.** Every company building but a Pavise packs onto a **Camp Wagon** and rolls, with

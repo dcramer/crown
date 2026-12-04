@@ -1242,6 +1242,27 @@ export class Game {
     for (const s of this.sites.sights) if (s.team === team) this.seeAround(vis, s.x, s.z, s.r + 0.55, 2);
   }
 
+  /**
+   * Does `team` (or an ally) see the point now? Read from sim state as `updateVision` marks it, so it answers alike on
+   * every machine, online or not; a walk over every entity, so for a rare check (a call-in), never a scan.
+   */
+  sightOn(team: Team, x: number, z: number): boolean {
+    const lv = this.map.levelAt(x, z);
+    const near = (sx: number, sz: number, r: number, eye: number) => {
+      const dx = (sx - x) / TILE,
+        dz = (sz - z) / TILE;
+      return dx * dx + dz * dz < r * r && lv <= eye;
+    };
+    for (const t of this.teams()) if (this.allied(t, team) && this.time < (this.revealed[t] ?? -1)) return true;
+    for (const e of this.entities) {
+      if (e.dead || e.team === NEUTRAL || !this.allied(e.team, team) || (e instanceof Unit && e.hidden)) continue;
+      const r = e instanceof Building ? e.sight + e.size / 2 : (e as Unit).seeing + 0.5;
+      if (near(e.pos.x, e.pos.z, this.rime.sightCap(e, r + 0.55), this.eyeLevel(e))) return true;
+    }
+    for (const s of this.sites.sights) if (this.allied(s.team, team) && near(s.x, s.z, s.r + 0.55, 2)) return true;
+    return false;
+  }
+
   /** The level an entity sees from: its ground's, or above them all for a flier. */
   private eyeLevel(e: Entity) {
     return e instanceof Unit && e.domain === 'air' ? 2 : this.map.levelAt(e.pos.x, e.pos.z);

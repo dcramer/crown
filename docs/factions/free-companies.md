@@ -89,6 +89,8 @@ The squad sizes follow CoH's logic:
     - They march on from the nearest map edge 30 s after every side hears the drums.
     - It costs 300 Renown, once every 5 minutes.
   - **Siege:** a Powder Battery lays twelve shells round the mark, 10 s after every side is warned. 150 Renown, once every 90 s.
+    - **Only on a spot the company sees** (decided 2026-12-04): a unit, a building, a balloon or the Outriders' sweep must have it in sight (`Game.sightOn`, from sim state, the same on every machine). Laid blind across the map on a seat, two call-ins razed an Empire keep no Company man had come near (seed 104 on the Vale): a superweapon, which DESIGN-v2 rules out.
+    - **A seat takes the shells a third as hard** (`ZERO.batterySeat`): a barrage softens an HQ for the men to take, and never razes one alone. Towers and every other building take them in full, so the Contract still breaks a turtle.
   - **Riders:** two Outrider pairs ride out to the mark, and you see round it for 30 s. 100 Renown, once every 90 s.
   - Every call-in is the `callin` command, from any HQ.
 - **Barrages and petards:**
@@ -170,6 +172,7 @@ The only levelling champion in the game: the company's soldiers earn chevrons, a
   - A balloon hangs over the furthest linked stake.
   - Reinforcements are held while it saves for a tier or a tent.
 - **Contracts:** Siege against the Empire or behind three towers, Riders against the Council or the Rimeswarm, and Lairbreaker otherwise.
+  - The Powder Battery's mark is a push on the camp, or else the nearest foe building the company sees, towers and seats first. With nothing seen, the Renown waits.
 - **Usage counters** (`Company.USE`, plus `nell.fielded` in `Companies.ts`) hold it to every mechanic.
   - drakes.strafed (floor 0.1) and tally.reinforced (floor 1) are judged only in games of 20 minutes or more: drakes and the Tallyman come late (the first drake at 16–20 minutes in `long`), and the Company usually wins those games before 30 minutes, so a 30-minute bar judged nothing. Once a drake is out, the AI sends it at the nearest foe foot within 40 tiles.
   - bridge.called (floor 0.3) and brood.hired (floor 0.5, three a call-in) count only when Lairbreaker is the Contract, which is about half the matchups.
