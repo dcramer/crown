@@ -655,41 +655,36 @@ const TRIFLEMEN = TRIFLE.map((m, i) => posed(spec(m, handgun, { squat: true, pac
 const PIKENEERS = PIKE.map((m, i) => posed(spec(m, spade, { squat: true }), pikeneerPose, i % 4));
 
 /**
- * The Arbalest Team's board: a tall pavise planted on the ground before them, wider than a man, its face sackcloth
- * with the side's pale and the coin, only the head and the prod over its top edge. Profile (edge-on before him, a
- * prop behind it), head-on (over his body) and from behind (beyond him).
+ * The Arbalest Team's board: a tall pavise planted on the ground, a line man's height and a quarter wider than him,
+ * flat along the top (the Company's one hard horizontal). Its face is sackcloth with the side's pale and the coin, its
+ * back bare planks; the man stands on the step behind it (lifted `lift` rows, his feet out of sight), so only his
+ * head and the crossbow's prod come over the edge, in every facing. (Kneeling behind a board no taller than him, the
+ * team was a low dome.) In profile the face is turned to the camera, a little narrower.
  */
-function board(p: Pix, view: View): Pix {
-  const foot = CELL - 2;
-  const face = (q: Pix, x0: number, w: number, top: number, back: boolean) => {
-    q.rect(x0, top, w, foot - top + 1, (x, y) => {
-      if (x === x0 || x === x0 + w - 1 || y === top) return WOODR[1];
-      if (back) return (x - x0) % 3 === 0 ? WOODR[1] : WOODR[2];
-      const mid = Math.abs(x - (x0 + (w - 1) / 2)) < 1.6;
-      return mid ? R.team[y === top + 1 ? 2 : 1] : SACK[y === top + 1 ? 4 : 3];
-    });
-    if (!back) q.rect(x0 + (w >> 1) - 1, top + 3, 2, 2, BRASS[2]);
-  };
-  if (view === 'side') {
-    const q = p.clone();
-    // turned a little toward the camera: the face a slab five wide before him, its edge lit
-    for (let y = foot - 13; y <= foot; y++)
-      for (let x = 15; x < 22; x++) q.set(x, y, x === 15 ? WOODR[1] : x === 18 || x === 19 ? R.team[1] : y === foot - 13 ? WOODR[3] : SACK[3]);
-    return q;
-  }
-  if (view === 'down') {
-    const q = p.clone();
-    face(q, 5, 14, foot - 10, false);
-    return q;
-  }
-  return under(p, (q) => face(q, 4, 16, foot - 15, true));
+const BOARD_H = 19;
+function board(p: Pix, view: View, lift: number): Pix {
+  const q = new Pix(p.w, p.h);
+  q.blit(p, 0, -lift);
+  // head-on it stands a row before his feet, nearer the camera
+  const foot = p.h - (view === 'down' ? 1 : 2),
+    top = foot - BOARD_H + 1,
+    w = view === 'side' ? 14 : view === 'down' ? 18 : 16,
+    x0 = ((p.w - w) >> 1) + (view === 'side' ? 1 : 0),
+    back = view === 'up';
+  q.rect(x0, top, w, BOARD_H, (x, y) => {
+    if (x === x0 || x === x0 + w - 1 || y === top) return WOODR[y === top ? 3 : 1];
+    if (back) return (x - x0) % 3 === 0 ? WOODR[1] : WOODR[2];
+    const mid = Math.abs(x - (x0 + (w - 1) / 2)) < 1.6;
+    return mid ? R.team[y === top + 1 ? 2 : 1] : SACK[y === top + 1 ? 4 : 3];
+  });
+  if (!back) q.rect(x0 + (w >> 1) - 1, top + 4, 2, 2, BRASS[2]);
+  return q;
 }
 
-const ARB_WAIST = 16;
-/** Crouched behind the board, rising over its edge to aim and loose; on the move it rides on his back (the pack). */
-const arbalestPose = (p: Pix, view: View, act: Act, i: number) =>
-  act === 'walk' ? p : board(act === 'attack' && (i === 1 || i === 2) ? kneeling(p, CELL - 2, 1) : stoop(kneeling(p, CELL - 2, 4), view, 0.15, 0.8, ARB_WAIST + 4), view);
-const ARBALESTS = ARB.map((m, i) => posed(spec(m, crossbow, { build: 'stout', pack: PAVISE }), arbalestPose, i % 4, spec(m, crossbow, { build: 'stout' })));
+/** Standing on the step behind the board, rising a row more to loose; on the move it rides on his back (the pack). */
+const ARB_LIFT = 6;
+const arbalestPose = (p: Pix, view: View, act: Act, i: number) => (act === 'walk' ? p : board(p, view, ARB_LIFT + (act === "attack" && i < 3 ? 4 : 2)));
+const ARBALESTS = ARB.map((m, i) => posed(spec(m, crossbow, { build: 'stout', pack: PAVISE, cell: 32 }), arbalestPose, i % 4, spec(m, crossbow, { build: 'stout', cell: 32 })));
 // the Ribald's crew: handguns at the port (an upright gun was a pointed vertical over a Company head), kneeling at
 // rest and as the fan fires
 const RIBALD_CREW = CREW.map((m, i) => posed(spec(m, handgun), (p, _v, act) => (act === 'walk' ? p : kneeling(p)), i));
