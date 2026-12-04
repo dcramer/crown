@@ -8,6 +8,9 @@ import { Pix } from './Pix';
 import { R } from './doll';
 import { TEAM_RAMPS, rgb } from './palette';
 
+/** A rig's attack steps in order: the windup held, the strike as the blow lands (Unit.ts lands it at half the swing), the follow-through. */
+export const STRIKE = [0, 0, 1, 2];
+
 const BASE = '/mw/';
 const sheets = new Map<string, Pix>();
 let redToCyan: Map<number, number> | null = null;

@@ -8,7 +8,7 @@
  * it; a mount's whole frame is turned as the flyers' are.
  */
 import { Pix } from '../Pix';
-import { buckle, fallen, flipX, teamed, tint, topple } from '../mw';
+import { STRIKE, buckle, fallen, flipX, teamed, tint, topple } from '../mw';
 import { downed, turned } from '../flyers';
 import type { FrameSet, MWFrames } from '../mwUnits';
 import { UNIT_INK } from './kit';
@@ -42,8 +42,6 @@ export interface Painter {
 }
 
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
-/** The attack's painted steps in order: the windup held, the strike as the blow lands, the follow-through. */
-export const STRIKE = [0, 0, 1, 2];
 export const FRAME_SETS: FrameSet[] = [
   { action: 'idle', n: 1 },
   { action: 'walk', n: 4 },

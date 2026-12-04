@@ -9,12 +9,11 @@
  * Frames in the flyers' layout (hover, beat ×4, attack ×4, then the fall), profile on the diagonals as the drakes are.
  */
 import { Pix, hash2 } from '../Pix';
-import { buckle, flipX, teamed, tint } from '../mw';
+import { STRIKE, buckle, flipX, teamed, tint } from '../mw';
 import { downed } from '../flyers';
 import type { FrameSet, MWFrames } from '../mwUnits';
 import { BITTER, BONE, BRONZE, FIRE, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, slab, tusk } from './kit';
 import { flare, headAt, puff } from './folk';
-import { STRIKE } from '../elms/rig';
 
 const r = Math.round;
 
