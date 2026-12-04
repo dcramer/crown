@@ -159,6 +159,7 @@ They came down from the Gnash because their own pools ran dry and their honoured
 | `ranged` | Rocket Shoulder → Rocket Spotter | The armour-breaker: 45 hp, range 5, a slow heavy shot (piercing 10 every 2 s) that ignores armour; hits fliers. The Spotter Training upgrade adds the usual +1 range and +3 sight. |
 | `cavalry` | Tusk Rider → Stealth Boar | 100 hp, armour 3; unseen until it strikes once sworn. |
 | `siege` | Hogtillery | Range 7, splash 1.6: shells a line from behind the Conscripts. |
+| `tankard` | Flame Tankard (working name, at the parody pass) | The close assault (Nod's flame tank), from the Boar Pens once the Raven Tower stands: a war-boar with a fat bronze cask of burning Bitterium slung across its back. A gout of fire at 2 tiles burns its target and, at half, everyone within a tile of it (a land unit's fire spreads; a flier's breath doesn't). Plate, blade; provisional: 260 hp, armour 4, 16 + 4 every 1.5 s, speed 1.1, 2 supply, 850 gold + 60 aether. It breaks a packed line, which no other Gnash unit does; slow and short-reached, it dies to Rocket Shoulders and towers before it closes. On a branch until the coordinator has shown the user plates. |
 | `caster` | Blackened Hand | The Hand's zealot: Kesk's Loan, Bloodrage, Kesk's Flies. |
 | `hogvester` | Hogvester | Hauls Bitterium; holds no village. |
 | `camp` | Mobile Construction Yak | A packed Yurt; holds no village. |

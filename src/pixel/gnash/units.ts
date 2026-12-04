@@ -8,7 +8,7 @@ import type { MWFrames } from '../mwUnits';
 import type { Painter } from '../elms/rig';
 import { gnashRig } from './rig';
 import { bladderFrames, porcaFrames } from './air';
-import { hogtillery, hogvester, mammoth, tuskRider } from './beasts';
+import { flameTankard, hogtillery, hogvester, mammoth, tuskRider } from './beasts';
 import { yak } from './yak';
 import { litHats } from '../companiesUnits';
 import { CONSCRIPT_F, DEAD_F, DRUDGE_F, HAND_F, ROCKET_F, RUK_F, SABO_F, SPOTTER_F, folk } from './folk';
@@ -25,6 +25,7 @@ const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   siege: hogtillery,
   tusker: mammoth,
   hogvester,
+  tankard: flameTankard,
   camp: yak,
 };
 /** Research looks (render/Looks.ts `unitVariant`): the Rocket Spotter. */
