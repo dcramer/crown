@@ -23,8 +23,9 @@ export async function loadSim({ log = () => {} } = {}) {
   return { hash, ...(await import(file)) };
 }
 
-export async function createPool({ jobs, lock = true, label = '', log = () => {} } = {}) {
-  const { hash, file } = await ensureBundle({ log });
+/** `bundle`: play another bundle than this tree's (`{ hash, file }`: a mixed bundle, tools/verify-ai/mixed.mjs). */
+export async function createPool({ jobs, lock = true, label = '', log = () => {}, bundle = null } = {}) {
+  const { hash, file } = bundle ?? (await ensureBundle({ log }));
   const workerFile = fileURLToPath(new URL('./worker.mjs', import.meta.url));
   const idle = [];
   const waiting = [];

@@ -22,6 +22,11 @@ import { wonderClocks } from '../core/Wonder';
 import { count, defineUsage } from '../core/usage';
 import { rocksToBreak } from './rockfalls';
 
+/** Two decimals, for the decision trace. */
+const r2 = (x: number) => Math.round(x * 100) / 100;
+/** Ours over theirs, for the decision trace: 99 when no foe is counted. */
+const odds = (ours: number, theirs: number) => (theirs > 0 ? r2(Math.min(99, ours / theirs)) : 99);
+
 const USE = {
   // (one AI of the two in each `wonder` game faces the Wonder: half a turn a side-game is every game)
   wonder: defineUsage({ id: 'ai.wonderRaze', about: 'times an AI turned its whole army on a foe Wonder', min: 0.4, scenario: 'wonder' }),
@@ -125,6 +130,28 @@ export class Army {
     return `guard${this.guard.units.length}:${this.guard.job} army${this.army.units.length}:${this.army.job} raid${this.raid.units.length} scout${this.scout.units.length} keep${this.keeper.units.length} tasks${this.tasks.map((t) => `${t.kind}${t.units.length}`).join(',')} pushes${this.pushes}`;
   }
 
+  /** Why the push last came home, and the side's kills and losses when it set out (for the decision trace only). */
+  private pushWhy = '';
+  private pushFrom = { kills: 0, lost: 0 };
+  private tracePush(ended: boolean) {
+    const gr = this.army,
+      g = this.g,
+      st = this.p.stats;
+    if (!ended) {
+      this.pushWhy = '';
+      this.pushFrom = { kills: st.kills, lost: st.unitsLost };
+      this.ai.trace?.('push.start', { t: r2(g.time), team: this.p.team, target: gr.target?.key ?? 'base', odds: odds(this.strength(gr.units), this.foeStrength()), size: gr.units.length });
+    } else
+      this.ai.trace?.('push.end', {
+        t: r2(g.time),
+        team: this.p.team,
+        reason: this.pushWhy || (gr.job === 'defend' ? 'home' : gr.units.length ? 'other' : 'wiped'),
+        odds: this.odds(gr),
+        kills: st.kills - this.pushFrom.kills,
+        losses: st.unitsLost - this.pushFrom.lost,
+      });
+  }
+
   /** A far vein is being claimed: send a squad to stand over it. */
   escort(b: Building) {
     this.escortAt = b;
@@ -145,7 +172,9 @@ export class Army {
     const threat = this.threat();
     this.threatNow = !!threat;
     this.runGuard(hall, threat);
+    const was = this.army.job;
     this.runArmy(hall, rally, threat);
+    if ((was === 'push') !== (this.army.job === 'push')) this.tracePush(was === 'push');
     this.flushSends();
     this.runTasks(rally);
     this.runRaid(rally, threat);
@@ -315,9 +344,18 @@ export class Army {
     const r = this.ai.level.retreat;
     // a war still undecided after 40 minutes is ended by an all-in: nobody falls back any more
     if (!r || gr.units.length === 0 || this.g.time > ALL_IN) return false;
-    const c = this.centre(gr.units);
-    const { ours, theirs } = this.local(c.x, c.z);
+    const { ours, theirs } = this.reading(gr);
     return theirs > 0 && ours < theirs * r;
+  }
+  /** Ours and the foe's where a group's fight is judged (losing()). */
+  private reading(gr: Group) {
+    const c = this.centre(gr.units);
+    return this.local(c.x, c.z);
+  }
+  /** The odds losing() judges a group by, for the decision trace. */
+  private odds(gr: Group) {
+    const { ours, theirs } = this.reading(gr);
+    return odds(ours, theirs);
   }
 
   /** Well on top where it stands (a recall doesn't call home a push that's winning). */
@@ -427,10 +465,14 @@ export class Army {
       if (this.wonderPush) {
         // (the Wonder fell, or its side went down: back to the war as it was)
         this.wonderPush = false;
+        this.pushWhy = 'wonder';
         this.regroup(gr, rally, 0);
         return;
       }
-      if (this.losing(gr) || (mine < this.pushStrength * 0.35 && g.time < ALL_IN) || (this.ai.plan.recall() && !this.winning(gr) && g.time < ALL_IN)) {
+      const why = this.losing(gr) ? 'losing' : mine < this.pushStrength * 0.35 && g.time < ALL_IN ? 'bled' : this.ai.plan.recall() && !this.winning(gr) && g.time < ALL_IN ? 'recall' : '';
+      if (why) {
+        this.pushWhy = why;
+        if (why === 'losing') this.ai.trace?.('retreat', { t: r2(g.time), team: this.p.team, odds: this.odds(gr), ours: Math.round(this.reading(gr).ours), theirs: Math.round(this.reading(gr).theirs) });
         this.regroup(gr, rally, 30);
         return;
       }

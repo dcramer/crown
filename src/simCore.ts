@@ -12,6 +12,7 @@ import { IdleSampler, type IdleReport } from './simIdle';
 import { dcos, dsin } from './core/dmath';
 import { stage, type StageKey } from './stages';
 import { recordGame, type GameRecord } from './simRecord';
+import { traceGame } from './simTrace';
 
 /** A finished Wonder on the first free ground near a seat's hall, its clock started as if it had just risen. */
 function raiseWonder(game: Game, seat: number) {
@@ -60,6 +61,8 @@ export interface GameSpec {
   bots?: (BotKind | null)[];
   /** The game record (src/simRecord.ts, tools/verify-ai/): the strategy fingerprint, the strength curve, the dumb counters. */
   record?: boolean;
+  /** The AI decision trace (src/simTrace.ts): `GameResult.trace`, a line per AI update that gave orders. */
+  traced?: boolean;
   /** Every side harvests at the plain rate (Hard's ×1.35 and Easy's ×0.8 off): the ladder's decisions-only run. */
   flatIncome?: boolean;
   /** Seats whose AI comes from another build (a mixed bundle, tools/verify-ai/mixed.mjs): the build's tag per seat. */
@@ -122,6 +125,8 @@ export interface GameResult {
   frames: number;
   /** The game record (`GameSpec.record`). */
   record?: GameRecord;
+  /** The decision trace (`GameSpec.traced`). */
+  trace?: string[];
 }
 
 /**
@@ -154,6 +159,7 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
   const frames = Math.round((spec.maxMin * 60) / Game.STEP);
   const sampler = spec.idle ? new IdleSampler(game, !!spec.trace, !!spec.timeline) : null;
   const recorder = spec.record ? recordGame(game) : null;
+  const tracer = spec.traced ? traceGame(game) : null;
   let raised = false,
     staged = false;
   // income: every rise in gold plus aether, step by step, read off at each window's end
@@ -237,6 +243,7 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
     hash: game.stateHash() >>> 0,
     frames: game.frameNo,
     ...(recorder ? { record: recorder.finish() } : {}),
+    ...(tracer ? { trace: tracer.finish() } : {}),
   };
   game.dispose();
   return result;

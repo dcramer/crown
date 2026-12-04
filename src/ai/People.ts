@@ -28,6 +28,13 @@ export const LEVELS = {
 };
 export type Level = (typeof LEVELS)[Diff];
 
+/**
+ * The AI's decision trace: what it decided and why, as numbers and short strings (never an entity). Null unless a
+ * tool listens (src/simRecord.ts `hearAI`); written to, never read, and its arguments are not even built while null.
+ * Every call carries `t` (game seconds) and `team`.
+ */
+export type Trace = ((kind: string, data: Record<string, number | string>) => void) | null;
+
 /** The shared core, as a plan sees it. */
 export interface Core {
   readonly game: Game;
@@ -35,6 +42,8 @@ export interface Core {
   readonly intel: Intel;
   readonly diff: Diff;
   readonly level: Level;
+  /** The decision trace (null unless a tool listens): write-only. */
+  trace: Trace;
   hall(): Building | undefined;
   enemyBase(): Pt;
   findSpot: FindSpot;
