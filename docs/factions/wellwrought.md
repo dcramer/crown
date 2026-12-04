@@ -92,7 +92,7 @@ How the mechanics read in lore:
 | `melee` | Mech Mason | A stone soldier: 125 hp, armour 5, speed 1.1, 375 Mass + 60 Energy. |
 | `ranged` | Lobber | Mobile artillery: a squat bot with a mortar on its back that lobs scalding ley-water shells, splash 1, range 6, not inside 2 tiles, ground only. 70 hp, a shell every 2 s, 290 + 70. **Long Barrels** (`ranger`) makes it the Long Lobber. |
 | `cavalry` | Mangoose | The fast bot: a two-legged bronze runner with a crank-fed bolt-thrower. 110 hp, speed 2.2, range 3, hits air and ground, 340 + 90. The Council's anti-air on the move. |
-| `siege` | Parcival | The armoured assault bot: a tall wrought with a ley cannon whose damage climbs ×1 → ×3 over 4 s on one target. 160 hp, armour 4, range 8, 400 + 160. |
+| `siege` | Parcival | The armoured assault bot: a low, wide wrought braced on four legs, with a ley cannon on its back whose damage climbs ×1 → ×3 over 4 s on one target. 160 hp, armour 4, range 8, 400 + 160. |
 | `caster` | Parishield | The mobile shield: a wrought carrying a bronze ward ring, a woken Undrunk at its heart. **Ward** (allies in 1.5 tiles soak the next 60), **Siphon** (spell2: up to 50 Energy from each foe caster in 2 tiles, into its own), **Undertow** (spell3: drags foes in 2.5 tiles toward the centre). |
 | `golem` | Fat Golem | The mobile factory: 600 hp, armour 8, slow, 700 + 300, 3 supply, from the Golem Pit. Builds Mech Masons, Lobbers and Mangooses as it walks; powers what stands within 6 tiles; refills nearby Parishields from its 200-Energy store. |
 | `air` | Torcher | The bomber: a bronze-ribbed kite that drops burning aether on the ground below, splash 1. Can't fight fliers. Otherwise the shared flier's stats. |

@@ -32,6 +32,26 @@ The gallery sheets behind this page (`/?gallery=pixel&f=<people>&u=…`, at 3×)
 caster and sapper and the Company's men are one doll; the Elms' Mountain Gaunt, Sentinel, Druid of the Talion and Warden
 are the Rimeswarm's graphite; the Empire's Scout Cavalry and the Company's Outriders are one man on one brown horse.
 
+## The bars
+
+The coordinator's, 2026-12-04. The full record and protocol are in the blind-read README above.
+
+- **Role:**
+  - Worker, caster, siege, cavalry and ranged: ≥90% at 4× by day, and ≥80% at 3× and at night.
+  - Heroes: ≥90% read as hero, with the hero ring.
+  - Pack melee: ≥75% at 4× by day.
+- **People:** ≥85%, from readers who read the Council at ≥80% in the same mixed folder. A read where the Council falls under 80% counts as no measurement and is read again.
+
+**Why these numbers.** A calibration read on main 7192130f, by day. The same readers had Council crops mixed with the Empire's pass-3 crops:
+
+| | Council role | Empire role | Council people | Empire people |
+|---|---|---|---|---|
+| 4× (2 readers) | 14% ±7 | 54% ±12 | 42% ±10 | 34% ±11 |
+| 3× (2 readers) | 24% ±8 | 56% ±12 | 89% ±6 | 62% ±11 |
+
+- **The protocol doesn't cap role.** Empire siege read 100% and its caster 86%, so 90% is reachable.
+- **The 4× people read moves with the reader.** Cautious readers took the Council to 42% at 4× and 89% at 3×. The Council anchor screens out a reader too cautious to measure.
+
 ## Rules across peoples
 
 1. **Each people has its own body.** ART-BIBLE's "line infantry share a height (within 2 px) across peoples" is
@@ -55,6 +75,8 @@ are the Rimeswarm's graphite; the Empire's Scout Cavalry and the Company's Outri
    - **Ranged:** the weapon held **out from the body**, sideways (a bow at full draw, a tube on the shoulder, a mortar up).
    - **Melee:** a shield or a big blade, **forward** of the body.
    - **Siege:** wider than tall, with a long arm, barrel or jaw pointing up or out.
+   - **Cavalry:** longer than tall, the body level and carried on long legs in mid-stride, the weapon or rider on top
+     (2026-12-04, with the bars; a mount does this for five peoples, and a wrought needs it said).
    - **Hero:** **1.35–1.5× the unit it most resembles**, and one mark no other unit of its people has: a standard on a
      pole, a cape that trails, a crown. A mounted hero's mount is a breed apart, not the cavalry's horse.
      Every hero also stands on a thin, dashed gold ground ring, always on (the coordinator, 2026-12-04, after Isolde was called
@@ -209,16 +231,18 @@ ochre against cold white and steel.
 
 ## The Supreme Council (`well`)
 
-**Identity:** square stone blocks on bronze legs, no heads, a sea-green slot. It already reads (83–100%); keep it.
+**Identity:** square stone blocks on bronze legs, no heads, a sea-green slot. Its people reads (89% at 3×); its roles
+don't (14% at 4×, 24% at 3×). Every role is the same block with a different arm, so its siege was called "ranged" 22
+times in 24. The role pass below comes after the Night Elms'.
 
 | Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
 |---|---|---|---|---|---|
-| Ingeneer (`worker`) | a small man, the Council's only flesh | 0.8 | a stone tool block and a **glowing lens** over one eye, a leather apron | bent over the tool | leather, limestone |
-| Mech Mason (`melee`) | a block, square legs | 1.0 × 1.3 | a bronze maul raised **forward** (the melee rule) | square, stomping | limestone, verdigris |
-| Lobber (`ranged`) | squat, wider than tall | 0.9 × 1.4 | the mortar on its back, tilted up | squat | limestone, bronze |
-| Mangoose (`cavalry`) | long two-jointed legs, narrow body | 1.2 tall, narrow | the crank-fed bolt-thrower | a long-legged run | verdigris legs |
-| Parcival (`siege`) | the tallest wrought | 1.5 | a ley cannon **as long as its body** on one arm | braced | plated limestone |
-| Parishield (`caster`) | a wrought under a ring | 1.1, ring 1.4 | the bronze ring over the shoulders | upright | bronze, ley light |
+| Ingeneer (`worker`) | a small man, the Council's only flesh | 0.8 | the stone tool block **carried on his back**, a **glowing lens** over one eye, a leather apron; nothing in his hands that could be a weapon | bent under the block | leather, limestone |
+| Mech Mason (`melee`) | an upright block on short, wide-set legs | 1.0 × 1.3 | a bronze maul held **forward** across the front of the block (the melee rule) | square, stomping, leaning in | limestone, verdigris |
+| Lobber (`ranged`) | squat, wider than tall | 0.9 × 1.4 | a **short, fat mortar** on its back, mouth tilted steeply up and showing | squat | limestone, bronze |
+| Mangoose (`cavalry`) | the block turned **lengthwise**: long, low and level on two long reverse-jointed legs | 1.2 tall, 1.6 long | the crank-fed bolt-thrower along the body, pointing forward | mid-stride, a long-legged run | verdigris legs |
+| Parcival (`siege`) | a **low, wide** wrought braced on four short legs, wider than tall | 1.2 tall, 1.8 wide | a ley cannon **longer than its body**, level, on the centre of its back, pointing out | braced, spread | plated limestone |
+| Parishield (`caster`) | a wrought whose legs are hidden by hanging plates to the ground | 1.1, ring top 1.6: the tallest Council unit on foot | the bronze ring standing **above** the block, lit with ley light from the Undrunk at its heart | upright, gliding | bronze, ley light |
 | Fat Golem (`golem`) | a blocky giant | XL | the cistern chest, a hatch | slow | limestone |
 | Torcher (`air`) | a kite | L | a lamp slung under it | flying | bronze ribs |
 | Humming Kite (`scout`) | a small kite | M | one big lens | hovering | bronze |
@@ -226,13 +250,40 @@ ochre against cold white and steel.
 | Ashlar (`councillor`) | the command suit | 1.4× the Mason | an open cockpit, the lance | heavy walk | limestone, bronze, ley core |
 | Galvanic Colossus | the experimental | ultimate | tractor claws | towering | verdigris |
 
-**Clashes inside:** the Mech Mason and the Parcival are both upright blocks. The Parcival is 1.5× and its cannon as long as
-its body.
+**Clashes inside:** every role is the same upright block today. The Parcival reads as the Lobber, both carrying a gun. The split is in the table: the Parcival goes low and wide with a long, level cannon, and the Lobber squat with a short mortar pointing up.
 
 **Clashes across:** the Ingeneer is a small man at the Empire's and the Company's scale. The lens and the tool block keep him
 the Council's; he is never the only Council unit on screen for long.
 
-**Fixes:** prop and size only.
+**Fixes:** prop and size only, the first time round.
+
+### The role pass (after the Night Elms)
+
+The coordinator's plan item: the same blocky body, but each role its own silhouette, with the people read intact. The
+table above is the target. These are the limits:
+
+- **What every wrought keeps:**
+  - a square limestone block with straight edges, symmetrical about its centre line;
+  - no head, the sea-green slot facing the viewer, bronze legs;
+  - limestone, bronze and verdigris, the verdigris blue-green and under 30% saturation, at today's value.
+- **Where a role may change the body:** only by how the block stands and what it carries:
+  - upright (Mason, Parishield), squat (Lobber), lengthwise (Mangoose) or low and wide (Parcival);
+  - how many legs show and how long they are;
+  - its one role prop.
+  
+  The prop may break the symmetry; the block may not.
+- **No curve outlines.** The only round shapes are the Parishield's ring and the Lobber's mortar mouth. The Elms ↔ Council split depends on the Council staying square, so a pass that softens an edge undoes the Elms' fix.
+- **No borrowed props.** There is no bow, staff, pavise or shield boss, and no ring except the Parishield's. The hero's gold ground ring is everyone's and doesn't count.
+- **Telling the two guns apart:**
+  - The Lobber's mortar is short, fat and pointing up.
+  - The Parcival's cannon is long, level and pointing out.
+  
+  Neither carries its gun on an arm, because an arm gun is what read as ranged.
+- **The people read is a gate.** The pass lands only if the Council still reads ≥85% as itself.
+  - The Council is the protocol's anchor, so during its own pass the anchor is its before crops in the same mixed folder.
+  - Once the pass has landed, its after crops become the anchor, but only if they read ≥85%.
+- **Heights are a sim change.** The Parcival comes down from the tallest wrought to a low one, and the Parishield goes up to the tallest. Both move `stature.ts`. They land with `npm test`, `tools/determinism.mjs` and a note to balance-tools.
+- **Afterwards, re-read the Elms ↔ Council row.** The Elms' fix was judged against today's Council.
 
 ---
 
@@ -293,7 +344,12 @@ Two body changes are listed for visibility but stay inside their concepts:
 
 ## What lands where
 
-- **The art director's queue now:** the Empire's rows (the proof under way), then the cross-people pairs above, then each people's rows.
+- **The art director's queue now** (the coordinator, 2026-12-04):
+  1. The Empire: Isolde with the hero ring and her lined cape, then pack melee (12% today, against 75%).
+  2. The Night Elms' pass.
+  3. The Council's role pass (its section).
+  4. The cross-people pairs above.
+  5. Each people's remaining rows.
 - **Silhouette sheets:** one per people, rough shapes in flat colour at 1× and 3× (the role rules and the identity line visible before any detail), for the coordinator to show the user.
 - **With each drawn height change:** `stature.ts` is regenerated, and that is a sim change (the rules read it for where shots leave and land): `npm test`, `tools/determinism.mjs`, and a note to balance-tools, which is tuning under the AI freeze. A sprite redrawn within today's numbers needs none of it.
 - **ART-BIBLE.md:** "Line infantry share a height" is struck, pointing here.
