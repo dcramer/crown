@@ -49,10 +49,10 @@ const boughtAt = new WeakMap<Player, number>();
  */
 function pedlar(g: Game, p: Player, ai: NeutralsHost) {
   const pd = g.sites.pedlar;
-  const w = pd.wagon;
+  const w = pd.wagonFor(p.team);
   if (!w) return;
   const spare = p.gold - ai.econ.reserve.gold;
-  if (pd.trading && pd.canTrade(p.team)) {
+  if (pd.tradingAt(w) && pd.canTrade(p.team, w)) {
     errands.delete(p);
     const R = PEDLAR_REACH.ware * TILE;
     let n = 0,
@@ -62,19 +62,19 @@ function pedlar(g: Game, p: Player, ai: NeutralsHost) {
       n++;
       hurt += 1 - u.hp / u.maxHp;
     }
-    if (spare >= WARES.mending.cost.gold + 300 && n >= 4 && hurt / n > 0.35 && !pd.refusal(p.team, 'mending')) return void pd.buy(p.team, w.id, 'mending');
-    if ((boughtAt.get(p) ?? -1) >= pd.tradeUntil) return;
+    if (spare >= WARES.mending.cost.gold + 300 && n >= 4 && hurt / n > 0.35 && !pd.refusal(p.team, 'mending', true, w)) return void pd.buy(p.team, w.id, 'mending');
+    if ((boughtAt.get(p) ?? -1) >= pd.untilAt(w)) return;
     // a rich side takes on a lairbreaker while the Vale still has lairs to break
-    if (spare > 2500 && g.entities.some((e) => e instanceof Building && e.key === 'lair' && !e.dead) && !pd.refusal(p.team, 'lairbreaker')) pd.buy(p.team, w.id, 'lairbreaker');
-    else if (spare >= WARES.farsight.cost.gold + 400 && !pd.refusal(p.team, 'farsight')) {
+    if (spare > 2500 && g.entities.some((e) => e instanceof Building && e.key === 'lair' && !e.dead) && !pd.refusal(p.team, 'lairbreaker', true, w)) pd.buy(p.team, w.id, 'lairbreaker');
+    else if (spare >= WARES.farsight.cost.gold + 400 && !pd.refusal(p.team, 'farsight', true, w)) {
       const at = ai.enemyBase();
       pd.buy(p.team, w.id, 'farsight', at.x, at.z);
     } else return;
-    boughtAt.set(p, pd.tradeUntil);
+    boughtAt.set(p, pd.untilAt(w));
     return;
   }
   // where it trades now, or the stop it is bound for
-  const stop = pd.trading ? { x: w.pos.x, z: w.pos.z } : w.order.type === 'move' ? { x: w.order.x, z: w.order.z } : null;
+  const stop = pd.tradingAt(w) ? { x: w.pos.x, z: w.pos.z } : w.order.type === 'move' ? { x: w.order.x, z: w.order.z } : null;
   const sent = errands.get(p);
   if (sent && !sent.u.dead && sent.u.order.type === 'move' && dhypot(sent.x - (stop?.x ?? 0), sent.z - (stop?.z ?? 0)) < 2 * TILE) return;
   errands.delete(p);
@@ -94,8 +94,8 @@ function pedlar(g: Game, p: Player, ai: NeutralsHost) {
     }
   }
   // (it sets out to arrive as the wagon does, not to stand about before: an idle hand is put back to work)
-  const opens = pd.trading ? g.time : g.time + dhypot(w.pos.x - stop.x, w.pos.z - stop.z) / (w.def.speed * TILE);
-  const closes = pd.trading ? pd.tradeUntil : opens + TRADES;
+  const opens = pd.tradingAt(w) ? g.time : g.time + dhypot(w.pos.x - stop.x, w.pos.z - stop.z) / (w.def.speed * TILE);
+  const closes = pd.tradingAt(w) ? pd.untilAt(w) : opens + TRADES;
   const inTime = (u: Unit, d: number) => {
     const at = g.time + d / (u.def.speed * TILE);
     return at >= opens - 5 && at <= closes - 5;
