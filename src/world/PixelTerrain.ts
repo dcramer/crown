@@ -160,7 +160,29 @@ const FLOWERS = [0xc8bc78, 0xccc8b4, 0x9a88a4];
 /** How far each row of a cutting stands in from its ends: the lip, then stepping in to the water and the near rim. */
 /** The snow's shade, for the drifts' lee and the scoured hollows: blue-grey, off the sward's ramp (the theme's tone
  * passes a cold grey nearly as is, and the snow ramp's own shade went warm grey under the screen's grade). */
-const SNOW_LEE = [0x8292ae, 0x9eaac0, 0xa6b0c0, 0xaeb8c8];
+const SNOW_LEE = [0x8292ae, 0x9eaac0, 0xa0aabe, 0xaab4c6];
+/** A drift's crest in the light, above the snow's ramp. */
+const SNOW_CREST = 0xc6cedc;
+/** The fen's dry rises: pale straw, at the value of the sward it replaces (157 its own), yellow enough to stay straw under the theme's greying. */
+const FEN_STRAW = 0xb4a050;
+/** A reed bed's stems: offset from its root, height, lean. */
+const REEDS = [
+  [-3, 5, -1],
+  [-1, 8, 0],
+  [0, 6, 0],
+  [2, 9, 0],
+  [3, 5, 1],
+];
+/** A dead tussock's blades: offset from its root, height, lean. */
+const TUSSOCK = [
+  [-2, 2, -1],
+  [0, 3, 0],
+  [1, 4, 0],
+  [3, 3, 1],
+];
+/** Ice over a pool on open ground, walkable: rim and sheen, the sheet's edge and middle, a crack. Valued by the snow
+ * and blue as the snow is (the mere's ice is teal, which the grade takes for water and darkens as water). */
+const POOL_ICE = [0xccd2e0, 0xbcc4d4, 0xaab4c8, 0xa0aac0, 0x8690a8];
 /** How far round each start, in tiles, its opening is dressed (`opening`, the sward's patches). */
 const OPEN_R = 28;
 const PEAT_INSET = [1, 0, 0, 1, 1, 2, 3, 3, 4, 2];
@@ -203,6 +225,8 @@ export class PixelTerrain {
   private fen: { x: number; y: number; rx: number; ry: number; c: number; s: number; kind: number; key: number; walk?: boolean }[] = [];
   /** The fen spot reaching each tile, or -1. */
   private fenAt = new Int16Array(N * N).fill(-1);
+  /** The fen's wetness at each tile corner (`fenWet`), null off the swamp theme. */
+  private wet: Float32Array | null = null;
   /** How the last `fenPaint` colour is put: 0 graded, 1 raw, 2 raw water. */
   private fenMode = 0;
   /** Where a worn path from a hall meets a road: a place for a waymark. */
@@ -449,6 +473,7 @@ export class PixelTerrain {
     this.wearRamps();
     this.seatFrames();
     this.wearTracks();
+    this.fenWet();
     this.fenSpots();
     this.buildSoft();
     this.buildNear();
@@ -1181,7 +1206,8 @@ export class PixelTerrain {
         const meadow = this.noise(this.noiseA, (x * 0.5) % (SIZE - 8), (y * 0.5) % (SIZE - 8));
         // (at the default 3× zoom, lone single-pixel flecks read as pixel errors and the red as
         // blood: fewer of them, each a two-pixel bloom lit on its left, ochre or faded heather)
-        const fdens = meadow > 0.62 ? 0.04 : meadow > 0.56 ? 0.01 : 0;
+        // (none under snow: blooms on the Winterfold read as lone purple and brown specks, round 10)
+        const fdens = this.map.theme === 'winter' ? 0 : meadow > 0.62 ? 0.04 : meadow > 0.56 ? 0.01 : 0;
         if (fl < fdens && ((x & 3) === 1 || (x & 3) === 2) && (y & 3) === 1) {
           const heath = hash2(x >> 5, y >> 5, 92) >= 0.45;
           const lit = (x & 3) === 1;
@@ -1546,14 +1572,15 @@ export class PixelTerrain {
           if (Math.floor(f2) !== Math.floor(f3) && f2 > f3) return scale(c, Math.min(0.9, 160 / lum));
         }
       }
-      // twigs and heather through the snow: a short dark stroke, now and then
+      // twigs and heather through the snow: a short stroke, now and then, mostly toward the woods; grey, not dark
+      // (round 10: dark ones strewn over the open snow were the field's specks)
       const cx = Math.floor(x / 11),
         cy = Math.floor(y / 9);
       const t = hash2(cx, cy, 402);
-      if (t < 0.035 || (t < 0.053 && t < 0.035 + Math.max(0, this.dense(cx * 11, cy * 9) - 0.55) * 0.12)) {
+      if (t < 0.018 || (t < 0.053 && t < 0.018 + Math.max(0, this.dense(cx * 11, cy * 9) - 0.55) * 0.14)) {
         const ax = cx * 11 + 2 + Math.floor(hash2(cx, cy, 403) * 7),
           ay = cy * 9 + 3 + Math.floor(hash2(cx, cy, 404) * 4);
-        if (x === ax && y > ay - 3 && y <= ay) return scale(c, y === ay ? 0.62 : 0.74);
+        if (x === ax && y > ay - 3 && y <= ay) return scale(c, y === ay ? 0.72 : 0.82);
         if (x === ax + 1 && y === ay - 1 && hash2(cx, cy, 405) < 0.5) return scale(c, 0.78);
       }
       return c;
@@ -1694,28 +1721,38 @@ export class PixelTerrain {
       }
       const peat = this.peatCut(x, y, c);
       if (peat >= 0) return peat;
-      // damp hollows: the sward darker and lusher
-      const dh = this.noise(this.noiseA, x * 0.09 + 3700, y * 0.09 + 1300);
-      if (dh > 0.72) c = scale(c, 0.9);
-      // and broad wet and dry ground a few tiles across, peat-dark where the water lies and pale on the rises, each
-      // edge bent by a fine field (round 10: one moss sward from hall to hall still read as a sheet)
-      const wd = this.noise(this.noiseB, x * 0.16 + 1900, y * 0.16 + 2500) + (this.noise(this.noiseA, x * 0.9 + 60, y * 0.9 + 4000) - 0.5) * 0.06;
-      if (wd > 0.63) c = scale(c, wd > 0.66 ? 0.84 : 0.92);
-      else if (wd < 0.37) c = scale(c, wd < 0.34 ? 1.1 : 1.05);
-      // sedge in clumps where the ground is damp: a fan of stiff blades a hand high, leaning out, darker than the moss
-      // and lit at the tips (round 10: the fen's sward between its features read as empty)
+      // wet and dry ground in patches several tiles across (`fenWet`): low wet ground dark olive, dry rises pale straw,
+      // each edge bent by a fine field (round 10: one moss sward from hall to hall read as a sheet, and tufts strewn
+      // at one density over it as wallpaper)
+      const W = this.wetAt(x, y) + (this.noise(this.noiseA, x * 0.5 + 60, y * 0.5 + 4000) - 0.5) * 0.08;
+      if (W > 0.56) c = scale(c, W > 0.64 ? 0.78 : 0.88);
+      else if (W < 0.44) {
+        const l = (((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) / 157;
+        c = W < 0.36 ? scale(FEN_STRAW, l * 0.8) : half(c, scale(FEN_STRAW, l * 0.8));
+      }
+      // sedge in clumps as thick as the ground is wet: a fan of stiff blades a hand high, leaning out, darker than the
+      // moss and lit at the tips; and in the wettest, reeds standing up out of it
       const gx = Math.floor(x / 10),
         gy = Math.floor(y / 8);
       const gh = hash2(gx, gy, 491);
-      if (gh < 0.3 && gh < (this.noise(this.noiseA, gx * 2.5 + 1300, gy * 2 + 2900) - 0.5) * 1.6) {
-        const ax = gx * 10 + 4 + Math.floor(hash2(gx, gy, 492) * 3),
-          ay = gy * 8 + 6 + Math.floor(hash2(gx, gy, 493) * 2);
-        const up = ay - y;
-        if (up >= 0 && up < 6 && x >= ax - 5 && x <= ax + 5)
-          for (let b = -3; b <= 3; b++) {
-            const tall = 6 - Math.abs(b) - (hash2(gx * 7 + b, gy, 494) < 0.4 ? 1 : 0);
-            if (up < tall && x === ax + b + Math.sign(b) * (up >> 1)) return scale(c, up === tall - 1 ? 1.14 : up === 0 ? 0.66 : 0.8);
-          }
+      if (gh < 0.4) {
+        const cw = this.wetAt(gx * 10 + 5, gy * 8 + 4);
+        if (gh < Math.max(0.012, (cw - 0.44) * 1.6) * (0.4 + this.noise(this.noiseA, gx * 1.5 + 1300, gy * 1.2 + 2900) * 1.2)) {
+          const ax = gx * 10 + 4 + Math.floor(hash2(gx, gy, 492) * 3),
+            ay = gy * 8 + 6 + Math.floor(hash2(gx, gy, 493) * 2);
+          const up = ay - y;
+          if (cw > 0.62 && hash2(gx, gy, 495) < 0.5) {
+            // reeds: a few stems standing up out of it, uneven, the tallest with a dark seed head (dark stems in a row
+            // two pixels apart read as a barcode)
+            for (const [bx, tall, lean] of REEDS)
+              if (up >= 0 && up < tall && x === ax + bx + lean * (up >> 2))
+                return up === tall - 1 && tall > 7 ? 0x5a4028 : scale(c, up >= tall - 2 ? 1.2 : up === 0 ? 0.7 : 0.92);
+          } else if (up >= 0 && up < 6 && x >= ax - 5 && x <= ax + 5)
+            for (let b = -3; b <= 3; b++) {
+              const tall = 6 - Math.abs(b) - (hash2(gx * 7 + b, gy, 494) < 0.4 ? 1 : 0);
+              if (up < tall && x === ax + b + Math.sign(b) * (up >> 1)) return scale(c, up === tall - 1 ? 1.14 : up === 0 ? 0.66 : 0.8);
+            }
+        }
       }
       // stones gathered at the edges of old fields
       if (this.noise(this.noiseB, x * 0.07 + 600, y * 0.07 + 3300) > 0.62) {
@@ -1884,13 +1921,16 @@ export class PixelTerrain {
   }
 
   /**
-   * The snow's lie over tens of tiles: a colour, -2 for a scoured hollow (its grey under the ripples), or -1 where it lies even (round 10: whole screens of the Winterfold read as one
-   * white sheet). Drifts banked across the wind, each a white back with a blue lee along its downwind foot; hollows the
-   * wind has scoured greyer between them, frozen earth, dead tussocks and stones showing through the thinnest of it; the
-   * blue shade in the lee of high ground; and now and then a fox's trail wandering across. Shade is set to a value on
-   * the snow's ramp (the sward lies above its top, so a scale alone stayed white). View only, like all the grain.
+   * The snow's lie over tens of tiles: a colour, -2 for the scoured grey between drifts (its grey under the ripples),
+   * or -1 where it lies even (round 10: whole screens of the Winterfold read as one white sheet). Drifts banked across
+   * the wind, each a rise with a lit crest and a blue lee under it, tapering out at both ends; on the widest fields a
+   * second set laid at an angle; a few scoured hollows of frozen ground; the blue shade in the lee of high ground; and
+   * now and then a fox's trail. Shade is set to a value on the snow's ramp (the sward lies above its top, so a scale
+   * alone stayed white). View only, like all the grain.
    */
   private snowDrift(x: number, y: number, c: number, nf: number): number {
+    const hol = this.snowHollow(x, y, nf);
+    if (hol !== -1) return hol;
     const z = this.snowZones(x, y);
     const dj = z[3];
     // the lee of high ground: low snow under a plateau's southern edge lies in its shade a tile or two out
@@ -1898,60 +1938,33 @@ export class PixelTerrain {
       const lv = this.sf(this.soft.level, x - 10, y - 30) + dj * 8;
       if (lv > 0.3) return lv > 0.5 ? SNOW_LEE[0] : SNOW_LEE[1];
     }
-    const T = 0.56 + dj;
-    // (how steeply the drift falls away downwind: where its edge runs along the wind there is no lee, and a band of
-    // shade down it read as a wall)
-    const fall = z[0] - z[2];
+    const T = 0.56 + dj + z[4];
     if (z[0] > T) {
-      // a drift's back, its downwind face in blue shade, deepest right under the crest
-      if (z[1] < T && fall > 0.02) return SNOW_LEE[0];
-      if (z[2] < T && fall > 0.012) return SNOW_LEE[1];
+      // a drift's lee: from the edge downwind (`d`, from the slope there), as deep as the drift stands tall above its
+      // edge, so each one tapers out at its ends (a band of one width read as a blue worm, a sticker)
+      const g = (z[0] - z[1]) / 5;
+      if (g > 0.0015) {
+        const d = (z[0] - T) / g,
+          st = Math.min(1, (Math.max(z[0], z[2]) - T) / 0.045),
+          L = st * 10;
+        if (d < L * 0.45) return SNOW_LEE[0];
+        if (d < L) return SNOW_LEE[1];
+        // and its crest lit along the top of the lee, the rise's windward side catching the light
+        if (st > 0.35 && d < L + 1 + st) return SNOW_CREST;
+      }
       return -1;
     }
-    // and its foot greying out into the flat (shade, then the open snow, read as a groove)
-    if (z[4] > T && fall > 0.012) return -2;
     const tr = this.foxTrail(x, y);
     if (tr) return SNOW_LEE[tr === 2 ? 0 : 1];
     if (z[0] > 0.45 + dj) return -1;
-    // scoured ground between the drifts: greyer, and where the snow is thinnest the ground shows through, frozen
-    // earth in ragged patches and dead tussocks and stones standing out of it
-    if (z[0] < 0.42 + dj && !(nf & F.dirt)) {
-      const bare = this.noise(this.noiseA, x * 1.5 + 4400, y * 2 + 300) - (z[0] - 0.36) * 2.5;
-      if (bare > 0.63) {
-        // (pale frozen earth under a skin of snow, never darker than a man: solid dun patches read as holes in the
-        // snow. Its upper edge a lip of snow in shade, its rim and body flecked with snow in 2px clumps)
-        if (this.noise(this.noiseA, x * 1.5 + 4400, (y - 2) * 2 + 300) - (z[0] - 0.36) * 2.5 <= 0.63) return SNOW_LEE[1];
-        const fh = hash2(x >> 1, y >> 1, 476);
-        if (fh < (bare < 0.67 ? 0.55 : 0.2)) return -2;
-        return fh < 0.4 ? 0x8a806a : 0x9a907a;
-      }
-      const cx = Math.floor(x / 9),
-        cy = Math.floor(y / 7);
-      if (hash2(cx, cy, 472) < (0.42 - z[0]) * 3 + Math.max(0, bare - 0.45) * 2) {
-        const ax = cx * 9 + 2 + Math.floor(hash2(cx, cy, 473) * 4),
-          ay = cy * 7 + 4 + Math.floor(hash2(cx, cy, 474) * 2);
-        const dx = x - ax,
-          dy = y - ay;
-        if (hash2(cx, cy, 475) < 0.65) {
-          // a dead tussock: straw blades fanned through the snow, lit at the tips, its shadow blue
-          if (dy === 1 && dx >= -1 && dx <= 3) return SNOW_LEE[0];
-          const tall = dx === 1 ? 4 : dx === 0 || dx === 2 ? 3 : dx === -1 || dx === 3 ? 2 : 0;
-          if (tall && dy <= 0 && -dy < tall) return -dy === tall - 1 ? 0x9a8a5c : dy === 0 ? 0x5c4e34 : 0x7a6a46;
-        } else {
-          // a stone, lit on its left, snow on its top
-          if (dy === -2 && dx >= 0 && dx <= 1) return c;
-          if (dy >= -1 && dy <= 0 && dx >= -1 && dx <= 1) return dx < 0 ? 0x8a8676 : dx === 0 ? 0x76726a : 0x5e5c54;
-          if (dy === 1 && dx >= 0 && dx <= 2) return SNOW_LEE[0];
-        }
-      }
-    }
-    // (the hollow meets the open snow through one band halfway between: a hard step drew a flat zone like a map region)
-    return z[0] > 0.437 + dj ? SNOW_LEE[3] : -2;
+    // (the scoured ground between the drifts meets the open snow through one band halfway between: a hard step drew
+    // a flat zone like a map region)
+    return z[0] > 0.42 + dj ? SNOW_LEE[3] : -2;
   }
 
   /** The snow's drift field, read once for each pair of pixels along a row: its height here, a few pixels downwind
-   * of the light and twice as far (the lee), and a fine smooth jitter that bends every edge cleanly. Banked across
-   * the wind: long east-west, a few tiles deep. */
+   * and upwind, a fine smooth jitter that bends every edge cleanly, and how far the threshold is lifted where the two
+   * sets of drifts give way to each other. Banked across the wind: long, a few tiles deep. */
   private szf = new Float64Array(5);
   private szKey = -1;
   private snowZones(x: number, y: number) {
@@ -1960,17 +1973,101 @@ export class PixelTerrain {
     this.szKey = k;
     x &= ~1;
     const z = this.szf;
-    z[0] = this.driftH(x, y);
-    z[1] = this.driftH(x, y + 5);
-    z[2] = this.driftH(x, y + 12);
+    // (the second set, turned a third of the way to the diagonal, only on the widest open fields; neither set lies
+    // where they meet, so no drift is cut off by the other's)
+    const m = this.driftSet(x, y);
+    const two = m > 0.56;
+    const wx = two ? 0.5 : 0,
+      wy = two ? 0.866 : 1;
+    z[0] = this.driftH(x, y, two);
+    z[1] = this.driftH(x + wx * 5, y + wy * 5, two);
+    z[2] = this.driftH(x - wx * 7, y - wy * 7, two);
     z[3] = (this.noise(this.noiseA, x * 0.8 + 2700, y * 0.8 + 1500) - 0.5) * 0.035;
-    z[4] = this.driftH(x, y - 7);
+    z[4] = Math.max(0, 0.025 - Math.abs(m - 0.56)) * 3;
     return z;
   }
   /**
-   * A frozen pool in a scoured hollow, or -1: a small sheet of the mere's own ice, a few tiles across at most, its rim
-   * bent by a fine field, a lip of snow round it. Each lies whole inside its own 64×48 cell, on open snow clear of
-   * roads, woods, rock, water and high ground, and well away from the halls. View only: units walk over it.
+   * A scoured hollow, or -1 off one: a single patch of frozen earth where the wind has taken the snow, its edge clean
+   * and a little ragged, a dark lip of turf along its windward (upper) edge, a few dead tussocks and a stone or two
+   * standing in it. One to a 112×80 cell at most, in the low ground between drifts, on open snow clear of roads,
+   * woods, rock, water and high ground. Its edge is clean: no flecks of earth or snow (round 10: hollows strewn as
+   * flecks of earth read as noise, a static at night; even a dusting along the rim measured as specks).
+   */
+  private hvKey = -1;
+  private hv = new Float64Array(6);
+  private snowHollow(x: number, y: number, nf: number): number {
+    if (nf & (F.water | F.dirt | F.level | F.cliff | F.rock)) return -1;
+    const cx = Math.floor(x / 112),
+      cy = Math.floor(y / 80);
+    const H = this.hv;
+    const key = cy * 1000 + cx;
+    if (key !== this.hvKey) {
+      this.hvKey = key;
+      H[0] = 0;
+      if (hash2(cx, cy, 510) < 0.6) {
+        const rx = 20 + hash2(cx, cy, 511) * 18,
+          ry = rx * (0.5 + hash2(cx, cy, 512) * 0.15);
+        const px = cx * 112 + 56 + Math.round((hash2(cx, cy, 513) - 0.5) * (100 - rx * 2.6)),
+          py = cy * 80 + 40 + Math.round((hash2(cx, cy, 514) - 0.5) * (72 - ry * 2.6));
+        // (in the low ground: a drift running into one ended cut off at its edge)
+        let ok = true;
+        for (const [ax, ay] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) if (this.driftAt(px + ax * rx * 1.3, py + ay * ry * 1.5) > 0.54) ok = false;
+        // (clear of trees too: bare crowns over the earth broke into specks)
+        for (const [ax, ay] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const i = ((py + ay * ry * 1.3) >> 4) * N + ((px + ax * rx * 1.3) >> 4);
+          if (ok && (this.near[i] & (F.water | F.dirt | F.level | F.cliff | F.rock) || this.map.trees[i])) ok = false;
+        }
+        for (const p of this.map.starts) if (ok && Math.abs(p.tx * 16 - px) < 288 && Math.abs(p.tz * 16 - py) < 288) ok = false;
+        if (ok) H.set([1, px, py, rx, ry, (hash2(cx, cy, 520) - 0.5) * 2]);
+      }
+    }
+    if (!H[0]) return -1;
+    const px = H[1],
+      py = H[2],
+      rx = H[3],
+      ry = H[4],
+      lobe = H[5];
+    const at = (yy: number) => {
+      // (an ellipse and a lobe off one shoulder: a lone ellipse read as a coin at 1x)
+      const dx = (x - px) / rx,
+        dy = (yy - py) / ry,
+        lx = dx - lobe * 0.55,
+        ly = dy + 0.35;
+      return 1 - Math.min(Math.sqrt(dx * dx + dy * dy), Math.sqrt(lx * lx + ly * ly) * 1.6) + (this.noise(this.noiseA, x * 0.22 + 5300, yy * 0.22 + 2100) - 0.5) * 1.1 + (this.noise(this.noiseB, x * 0.08 + 700, yy * 0.08 + 4700) - 0.5) * 1.4;
+    };
+    if (Math.abs(x - px) > rx * 1.6 || Math.abs(y - py) > ry * 1.6) return -1;
+    const e = at(y);
+    if (e < 0) return -1;
+    // the windward lip: the turf at the upper edge in shadow under the snow's overhang
+    // (only along its top: down its sides the lip drew an outline, its stair-steps lone dark pixels)
+    if (y < py - ry * 0.35 && at(y - 2) < 0) return 0x847a64;
+    // tussocks and a stone or two, standing in it
+    for (let k = 0; k < 6; k++) {
+      const ax = Math.round(px + (hash2(cx * 7 + k, cy, 516) - 0.5) * rx * 1.1),
+        ay = Math.round(py + (hash2(cx * 7 + k, cy, 517) - 0.5) * ry * 0.9);
+      const dx = x - ax,
+        dy = y - ay;
+      if (dx < -3 || dx > 4 || dy < -4 || dy > 1) continue;
+      if (k < 2 + Math.floor(hash2(cx, cy, 518) * 3)) {
+        // a dead tussock: straw blades fanned up, lit at the tips, its shadow on the earth
+        // (blades apart, the outer ones leaning out: filled in, a tussock read as a tent)
+        for (const [bx, tall, lean] of TUSSOCK)
+          if (dy <= 0 && -dy < tall && dx === bx + lean * (-dy >> 1)) return -dy === tall - 1 ? 0xaa9e74 : 0x7e7258;
+      } else if (k >= 4 && hash2(cx * 7 + k, cy, 519) < 0.7) {
+        // a stone, lit on its left, its shadow on the earth (no snow cap: two white pixels on it read as a speck)
+        if (dy >= -1 && dy <= 0 && dx >= -1 && dx <= 1) return dx < 0 ? 0x9a9888 : dx === 0 ? 0x86847a : 0x74726a;
+        if (dy === 1 && dx >= 0 && dx <= 2) return 0x7c725c;
+      }
+    }
+    // the earth: frozen dun, a little paler where the snow has only just gone, in broad soft patches
+    const b2 = this.noise(this.noiseB, x * 0.22 + 2900, y * 0.3 + 1700) + e * 0.25;
+    return b2 > 0.56 ? 0xa29880 : 0x968c74;
+  }
+  /**
+   * A frozen pool in the low ground, or -1: a small sheet of pale ice a few tiles across at most, valued near the snow
+   * round it (darker, a hole in the snow, read as open water, and open water is blocked ground here; units walk on
+   * this). A light rim of drifted snow, a sheen across it, a crack or two. Each lies whole inside its own 64×48 cell,
+   * on open snow clear of roads, woods, rock, water and high ground, and well away from the halls.
    */
   private frozenPool(x: number, y: number, nf: number): number {
     if (nf & (F.water | F.dirt | F.level | F.cliff | F.rock | F.trees)) return -1;
@@ -1985,20 +2082,49 @@ export class PixelTerrain {
       dy = (y - py) / ry;
     const r = dx * dx + dy * dy;
     if (r > 1.5) return -1;
-    if (this.driftH(px, py) > 0.47) return -1;
+    if (this.driftAt(px, py) > 0.47) return -1;
     // (whole on open snow: a pool cut by a wood's or a road's flags ended in a straight edge)
     for (const [ax, ay] of [[-1, -1], [1, -1], [-1, 1], [1, 1]])
       if (this.near[((py + ay * ry * 1.3) >> 4) * N + ((px + ax * rx * 1.3) >> 4)] & (F.water | F.dirt | F.level | F.cliff | F.rock | F.trees)) return -1;
     for (const p of this.map.starts) if (Math.abs(p.tx * 16 - px) < 288 && Math.abs(p.tz * 16 - py) < 288) return -1;
     const e = 1 - Math.sqrt(r) - (this.noise(this.noiseA, x * 0.9 + 3500, y * 0.9 + 700) - 0.5) * 0.35;
     if (e < 0) return -1;
-    return this.iceAt(x, y, e * 1.2);
+    // no ring round it (a light rim with a line across read as a road sign): the snow's bank shades its upper edge,
+    // and its lower edge runs out under the snow
+    const eAt = (yy: number) => 1 - Math.sqrt(dx * dx + ((yy - py) / ry) ** 2) - (this.noise(this.noiseA, x * 0.9 + 3500, yy * 0.9 + 700) - 0.5) * 0.35;
+    if (eAt(y - 2) < 0) return eAt(y - 1) < 0 ? POOL_ICE[4] : POOL_ICE[3];
+    // one crack, in from the edge part way, jagged
+    const ang = hash2(cx, cy, 483) * Math.PI;
+    const ca = Math.cos(ang),
+      sa = Math.sin(ang);
+    const ex = x - px,
+      ey = y - py;
+    const along = ex * ca + ey * sa,
+      across = ex * sa - ey * ca - rx * 0.25 + (this.noise(this.noiseB, x * 0.7 + 800, y * 0.7 + 200) - 0.5) * 5;
+    if (Math.abs(across) < 0.5 && along > rx * 0.15 && e > 0.06) return POOL_ICE[4];
+    // the sky's sheen: two short slanting glints off the middle
+    const u = ex + ey * 1.6 + rx * 0.3;
+    if (e > 0.25 && (Math.abs(u) < 0.6 || Math.abs(u + 3) < 0.6) && ex > -rx * 0.55 && ex < -rx * 0.05) return Math.abs(u) < 0.6 ? POOL_ICE[0] : POOL_ICE[1];
+    // the sheet: pale at its edge, a shade bluer in a ragged middle
+    return e + (this.noise(this.noiseB, x * 0.4 + 1200, y * 0.4 + 2500) - 0.5) * 0.4 > 0.4 ? POOL_ICE[3] : POOL_ICE[2];
   }
 
-  private driftH(x: number, y: number) {
+  /** Which set of drifts lies here: the second above 0.56. */
+  private driftSet(x: number, y: number) {
+    return this.noise(this.noiseB, x * 0.012 + 6100, y * 0.012 + 900) + (this.noise(this.noiseA, x * 0.006 + 300, y * 0.006 + 5200) - 0.5) * 0.5;
+  }
+  /** The drift field of whichever set lies here. */
+  private driftAt(x: number, y: number) {
+    return this.driftH(x, y, this.driftSet(x, y) > 0.56);
+  }
+  private driftH(x: number, y: number, two: boolean) {
+    if (two) {
+      const a = x * 0.866 - y * 0.5 + 4000,
+        b = x * 0.5 + y * 0.866;
+      return this.noise(this.noiseB, a * 0.28 + 1300, b * 0.7 + 2600) * 0.8 + this.noise(this.noiseA, a * 0.3 + 3800, b * 0.55 + 600) * 0.2;
+    }
     return this.noise(this.noiseB, x * 0.28 + 5100, y * 0.7 + 4300) * 0.8 + this.noise(this.noiseA, x * 0.3 + 800, y * 0.55 + 2200) * 0.2;
   }
-
 
   /**
    * A fox's trail across the snow: prints a few pixels apart, stepping either side of a contour of a slow field that
@@ -2257,8 +2383,14 @@ export class PixelTerrain {
    */
   private placeDecor() {
     const m = this.map;
+    // (nor in the snow's scoured hollows: a bush or a stump on the bare earth there broke into specks)
     const open = (tx: number, tz: number) =>
-      m.inBounds(tx, tz) && !m.trees[tz * N + tx] && !m.occupied[tz * N + tx] && this.fenAt[tz * N + tx] < 0 && (m.ground[tz * N + tx] === Ground.Grass || m.ground[tz * N + tx] === Ground.Dirt);
+      m.inBounds(tx, tz) &&
+      !m.trees[tz * N + tx] &&
+      !m.occupied[tz * N + tx] &&
+      this.fenAt[tz * N + tx] < 0 &&
+      (m.ground[tz * N + tx] === Ground.Grass || m.ground[tz * N + tx] === Ground.Dirt) &&
+      (m.theme !== 'winter' || this.snowHollow(tx * TPX + 8, tz * TPX + 8, this.near[tz * N + tx]) === -1);
     const add = (tx: number, tz: number, d: Doodad, ox = 8, oy = 14, flip = false, tiles = [tz * N + tx], lit = false) => {
       const i = tz * N + tx;
       const list = this.decor.get(i) ?? [];
@@ -2478,6 +2610,44 @@ export class PixelTerrain {
   }
 
   /**
+   * The fen's wetness at every tile corner, 0 dry … 1 wet, about 0.5 on average: two octaves of the noise read in each
+   * start's frame and summed over the starts, so every half of the map is the other's turned (and no seam where two
+   * meet), patches a few tiles to several across. Calm (0.5) on the building ground round each hall.
+   */
+  private fenWet() {
+    if (this.map.theme !== 'swamp') return;
+    const W = new Float32Array((N + 1) * (N + 1)),
+      g = 2.2 / Math.sqrt(this.seats.length);
+    for (let tz = 0; tz <= N; tz++)
+      for (let tx = 0; tx <= N; tx++) {
+        let v = 0,
+          near = 1e9;
+        for (const S of this.seats) {
+          const dx = tx - S.cx,
+            dz = tz - S.cz;
+          const u = S.c * dx + S.s * dz,
+            w = S.c * dz - S.s * dx;
+          v += this.noise(this.noiseA, u * 0.7 + 2000, w * 0.7 + 2000) * 0.7 + this.noise(this.noiseB, u * 1.6 + 900, w * 1.6 + 1300) * 0.3 - 0.5;
+          near = Math.min(near, Math.hypot(dx, dz));
+        }
+        W[tz * (N + 1) + tx] = 0.5 + v * g * Math.min(1, Math.max(0, (near - 11) / 8));
+      }
+    this.wet = W;
+  }
+  /** The fen's wetness at a pixel, between its tile's corners. */
+  private wetAt(x: number, y: number) {
+    const W = this.wet!;
+    const fx = Math.min(N - 1e-3, Math.max(0, x / 16)),
+      fy = Math.min(N - 1e-3, Math.max(0, y / 16));
+    const ix = fx | 0,
+      iy = fy | 0,
+      ax = fx - ix,
+      ay = fy - iy;
+    const i = iy * (N + 1) + ix;
+    return W[i] + (W[i + 1] - W[i]) * ax + (W[i + N + 1] - W[i]) * ay + (W[i] - W[i + 1] - W[i + N + 1] + W[i + N + 2]) * ax * ay;
+  }
+
+  /**
    * The fen's wet ground, placed once (`fen`): in each start's frame, one try in each 8-tile cell out to 72 tiles, kept
    * where that start is the nearest by a margin (the seam between two halves stays calm), clear of its building ground
    * (13 tiles), of paths, roads, woods, water, rock and high ground, and of mines, villages, lairs, leys and ruins.
@@ -2514,9 +2684,9 @@ export class PixelTerrain {
       for (let v = -75; v < 75; v += 5)
         for (let u = -75; u < 75; u += 5) {
           const H = (j: number) => hash2(u + 100, v + 100, j);
-          if (H(601) > 0.75) continue;
-          const kind = H(602) < 0.45 ? 1 : 0;
-          const rx = kind ? 1.1 + H(603) * 0.8 : 2.4 + H(603) * 2,
+          if (H(601) > 0.85) continue;
+          const kind = H(602) < 0.55 ? 1 : 0;
+          const rx = kind ? 1.4 + H(603) * 1.1 : 2.4 + H(603) * 2,
             ry = rx * (0.55 + H(604) * 0.25);
           // (a few tries in the cell for room: one fell on a road or a wood too often, and the fen stayed bare)
           for (let t = 0; t < 4; t++) {
@@ -2528,6 +2698,8 @@ export class PixelTerrain {
             const own = Math.hypot(cx - S.cx, cz - S.cz);
             if (this.seats.some((o, j) => j !== k && Math.hypot(cx - o.cx, cz - o.cz) < own + 5)) continue;
             if (!away(cx, cz)) continue;
+            // (water lies in the low wet ground, not on the dry rises)
+            if (this.wetAt(cx * 16, cz * 16) < (kind ? 0.52 : 0.46)) continue;
             const tiles = fits(S, cx, cz, rx, ry);
             if (!tiles) continue;
             for (const i of tiles) this.fenAt[i] = this.fen.length;
