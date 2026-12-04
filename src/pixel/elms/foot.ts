@@ -346,7 +346,7 @@ function talons(l: Pix, x: number, y: number, ux: number, uy: number, out: numbe
 
 const SE = { hip: 9, sh: 14.6, B: 1.8, D: 1.9, gap: 1.1 };
 /** Her bow's grip, per heading: held out at arm's length at her left side head-on, forward turned, clear of her body so its crescent shows. */
-const BOW_GRIP: Hands = [[8.2, 13.2], [8.4, 13.4], [8.8, 13.2], [7.8, 13.4], [-8.2, 13.2]];
+const BOW_GRIP: Hands = [[8.8, 13.2], [9, 13.4], [9.4, 13.2], [8.4, 13.4], [-8.8, 13.2]];
 
 function sentinel(a: Ask): Pix {
   const p = new Pix(W, H);
@@ -495,7 +495,7 @@ function bow(p: Pix, v: View, a: Ask, st: number, sh: number) {
 // The Druid of the Talion
 
 // (the tallest of the line on foot, as the caster rule asks: her cowl over the Sentinel's hood, her staff over both)
-const TA = { hip: 8.6, sh: 15, B: 2.1, D: 1.6, flare: 1.8 };
+const TA = { hip: 8.6, sh: 15, B: 2.1, D: 1.6, flare: 2.6 };
 /** Her staff hand, per heading: raised at her left side head-on (in her right, from behind she was the Clause with his
  * claw raised), before her turned. */
 const STAFF_HAND: Hands = [[5.6, 13], [5, 13.2], [4.8, 13], [4.8, 13.2], [-5.6, 13]];
