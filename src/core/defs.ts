@@ -88,7 +88,7 @@ export type UnitKey =
   | 'hogvester'
   /** The Empire of Ages' Longbowman, trained at the Castle. */
   | 'longbow'
-  /** The Gnash's Flame Tankard: a boar with a bronze tankard of burning Bitterium on its back (Nod's flame tank). */
+  /** The Gnash's Flame Tankard: a bronze tankard of burning Bitterium on two wheels, two Conscripts pushing (Nod's flame tank). */
   | 'tankard';
 
 export type BuildingKey =
@@ -1048,7 +1048,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   colossus: 'A walking bronze giant with a ley core. Slow, vast, too heavy for any bridge; its claws lift light foes and crush them, and walls are pebbles to it.',
   tusker: "The Mammoth Tusker, Tarrag the Mammoth-Wife's war mammoth. It walks through foot soldiers rather than round them, mends itself when left alone, and its drum lifts every blow nearby. Mind the fire. It does.",
   oldtusk: 'Champion. The Prophet Ruk, who taught the clans to eat the bitter crystal. Her drum sets every warrior near her raging. Comes back to the seat ninety seconds after she falls: she has died eleven times, and disputes all of them.',
-  tankard: 'A war-boar with a bronze tankard of burning Bitterium on its back. It closes in and pours fire over the target and everyone packed round it. Slow and short-reached: shoot it before it arrives.',
+  tankard: 'A bronze tankard of burning Bitterium on two wheels, two Conscripts shoving it from behind. It closes in and pours fire over the target and everyone packed round it. Slow and short-reached: shoot it before it arrives.',
   hogvester: 'A boar-drawn iron sledge. Fills at a Bitterium field and hauls the crystal to a Refinery. Everybody hunts them, so they are built like a wall.',
   pedlar: 'Sells scrolls and lairbreakers to anyone with a soldier alongside. Nobody robs a pedlar twice.',
   ribald: 'A cart of many small barrels that all go off at once. Its volleys keep infantry down: half pace, half a blow, and pinned if it keeps up.',

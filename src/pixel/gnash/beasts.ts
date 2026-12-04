@@ -6,9 +6,6 @@
  *   shimmer is drawn over it in the view, render/Looks.ts).
  * - The **Hogtillery**: a bigger boar under a timber cradle and a long bronze gun, its breech lit green, a gunner in
  *   goggles behind it.
- * - The **Flame Tankard**: a boar with a fat bronze cask of burning Bitterium slung across its back, hooped in iron, and
- *   a short spout hooked forward over its head, a pilot flame at the nozzle. No man on it: a round drum in profile and a
- *   broad bar head-on, where the Tusk Rider is a thin man upright and the Hogtillery a long gun.
  * - The **Mammoth Tusker**: the approved style frame (`frames/gnash.ts`) made a unit, its howdah narrowed so the beast
  *   is two thirds of the silhouette (the bible's production note): four bronze-banded tusks, wool to the feet, team
  *   drapes with the fist daubed on, twin Bitterium tubes over the brow.
@@ -39,7 +36,7 @@ interface Hog {
   foot: number;
   /** The boar's size over the Tusk Rider's. */
   k: number;
-  load: 'rider' | 'gun' | 'sledge' | 'tankard';
+  load: 'rider' | 'gun' | 'sledge';
   /** In profile, how far forward the boar stands of the sprite's middle (the Hogvester's sledge trails behind). */
   dx?: number;
 }
@@ -47,9 +44,6 @@ interface Hog {
 const RIDER: Hog = { w: 44, h: 38, foot: 34, k: 1.15, load: 'rider' };
 const GUNHOG: Hog = { w: 48, h: 37, foot: 33, k: 1.3, load: 'gun' };
 const HAULHOG: Hog = { w: 62, h: 40, foot: 34, k: 1.2, load: 'sledge', dx: 7.5 };
-// (wide for the gout out of the spout; the boar stands a little back so the fire has room)
-// (a smaller boar than the Hogtillery's under a cask wider than itself: a mushroom where the gun boar is a block)
-const TANKHOG: Hog = { w: 56, h: 40, foot: 35, k: 1.1, load: 'tankard', dx: -2 };
 
 /** A short boar's leg from the body (x0, y0) to the trotter at (x1, y1): 2 px, a dark cloven hoof. */
 function hogLeg(l: Pix, X: XF, Y: XF, x0: number, y0: number, x1: number, y1: number, w: number, lit: number) {
@@ -174,7 +168,6 @@ function hogSide(h: Hog, a: Ask, o: Pose = {}): Pix {
   if (o.idle === 2) part(p, (l) => snort(l, X(8.2 + hd.x + 6.4), Y(by + hd.y - 1.4), 1), null);
   if (h.load === 'rider') riderSide(p, a, X, Y, by + 4, o);
   else if (h.load === 'gun') gunSide(p, a, X, Y, by + 4.2, k, o);
-  else if (h.load === 'tankard') tankSide(p, a, X, Y, by + 3.4, k, o, hd);
   else collarSide(p, X, Y, by);
   return p;
 }
@@ -368,7 +361,6 @@ function hogFront(h: Hog, a: Ask, back: boolean, o: Pose = {}): Pix {
     });
   if (h.load === 'rider') riderFront(p, a, X, Y, by + 6.6, back, o);
   else if (h.load === 'gun') gunFront(p, a, X, Y, by + 5, back, o);
-  else if (h.load === 'tankard') tankFront(p, a, X, Y, by + 5, back, k, o);
   else if (back) sledgeEnd(p, a, X, Y, true);
   else collarFront(p, X, Y, by);
   if (!back) headOn(p, X, Y, by + hd.y, hd.x, k, o);
@@ -510,115 +502,6 @@ function gunFront(p: Pix, a: Ask, X: XF, Y: XF, seat: number, back: boolean, o: 
 }
 
 // ---------------------------------------------------------------------------
-// the Flame Tankard's load: a squat bronze tankard of burning Bitterium on the boar's back, a spout over its head
-
-/** The fire out of the nozzle at (x, y) (pixels), `dir` +1 to the right, by attack beat: a lick, the gout, the dregs. */
-function gout(l: Pix, x: number, y: number, dir: number, beat: number) {
-  if (beat === 0) return flare(l, x + dir * 1.5, y, 1.6, FIRE);
-  if (beat === 2) {
-    flare(l, x + dir * 2, y + 1, 1.4, FIRE);
-    return puff(l, x + dir * 4, y - 2, 1.8, 1.4);
-  }
-  // the gout: a cone of fire widening away from the nozzle, white-hot at its root, ragged at its end
-  for (let i = 1; i <= 11; i++) {
-    const half = 0.6 + i * 0.32;
-    for (let j = -r(half); j <= r(half); j++) {
-      if (i > 8 && hash2(i, j, 9) < 0.35) continue;
-      const edge = Math.abs(j) / (half + 0.5);
-      l.set(r(x + dir * i), r(y + j + i * 0.12), FIRE[i < 3 ? 3 : edge > 0.7 ? 0 : edge > 0.35 ? 1 : 2]);
-    }
-  }
-}
-
-/** Iron hoops across a bronze body: every pixel of the body on row or column `at` darkened (`col`: a column). */
-function hoop(l: Pix, at: number, col: boolean) {
-  const n = col ? l.h : l.w;
-  for (let i = 0; i < n; i++) {
-    const x = col ? at : i,
-      y = col ? i : at;
-    if (l.has(x, y)) l.set(x, y, i % 2 ? SOOT[1] : SOOT[2]);
-  }
-}
-
-/**
- * In profile: the tankard slung across the boar's back, a fat bronze cask seen end-on (a round drum on the shoulders,
- * where the Tusk Rider is a thin man upright and the Hogtillery a long gun), its iron hoop and bung, and a short spout
- * hooked forward and down over the boar's head.
- */
-function tankSide(p: Pix, a: Ask, X: XF, Y: XF, seat: number, k: number, o: Pose, hd: { x: number; y: number }) {
-  const st = a.act === 'attack' ? a.i : -1;
-  // (it rocks forward into the gout and settles back)
-  const lean = st === 1 ? 0.8 : st === 2 ? 0.3 : 0;
-  // (at rest the load sways a row as the boar breathes, the fire in it knocking)
-  const sag = o.idle !== undefined && o.idle & 2 ? 0.8 : 0;
-  const cx = -2.2 + lean,
-    cy = seat + 4 - sag,
-    rad = 6;
-  part(p, (l) => bar(l, r(X(-1)), r(Y(seat + 0.4)), r(X(-1.6)), r(Y(seat - 5)), 2, STRAP[1]));
-  // the cask's end: a bronze disc lit from the upper left, an iron hoop round its rim, a bung, a green slot
-  part(p, (l) => {
-    l.ellipse(X(cx), Y(cy), rad * k, rad * k, (_x, _y, nx, ny) => {
-      const d = nx * nx + ny * ny;
-      if (d > 0.74) return d > 0.88 ? SOOT[2] : SOOT[1];
-      return nx + ny < -0.5 ? BRONZE[4] : nx + ny > 0.6 ? BRONZE[1] : d < 0.06 ? BRONZE[1] : BRONZE[3];
-    });
-    l.rect(r(X(cx)) - 1, r(Y(cy)) - 1, 2, 2, BRONZE[0]);
-    l.rect(r(X(cx + 1)), r(Y(cy - 3)), 2, 1, BITTER[st === 1 || o.idle === 1 ? 4 : 3]);
-  });
-  // a wisp of smoke out of the bung at rest
-  if (o.idle === 2 || o.idle === 3) part(p, (l) => puff(l, X(cx - 1), Y(cy + rad + 1 + (o.idle! - 2) * 1.6), 1.4, 1.2), null);
-  // the spout: out of the cask's front, hooked forward and down over the boar's brow, a bronze nozzle
-  const nx = 9.4 + hd.x * 0.6 + lean,
-    ny = seat + 3 + hd.y * 0.5;
-  part(p, (l) => {
-    bar(l, r(X(cx + rad - 0.6)), r(Y(cy + 1.6)), r(X(cx + rad + 2.4)), r(Y(cy + 2.4)), 2, BRONZE[3]);
-    bar(l, r(X(cx + rad + 2.4)), r(Y(cy + 2.4)), r(X(nx)), r(Y(ny)), 2, BRONZE[2]);
-    l.rect(r(X(nx)), r(Y(ny)) - 1, 2, 3, BRONZE[4]);
-  });
-  // the pilot flame at the nozzle, and the gout out of it
-  part(p, (l) => {
-    const fx = r(X(nx)) + 2,
-      fy = r(Y(ny)) + 1;
-    if (st >= 0) gout(l, fx, fy, 1, st);
-    else if (o.idle !== undefined && o.idle !== 2) l.set(fx, fy, FIRE[o.idle & 1 ? 3 : 2]);
-  }, null);
-}
-
-/** Head-on and from behind the cask lies broad across the boar's back, wider than the boar; the nozzle over its brow. */
-function tankFront(p: Pix, a: Ask, X: XF, Y: XF, seat: number, back: boolean, k: number, o: Pose) {
-  const st = a.act === 'attack' ? a.i : -1;
-  const sag = o.idle !== undefined && o.idle & 2 ? 0.8 : 0;
-  const cy = seat + 4.2 + (st === 1 ? -0.6 : 0) - sag,
-    hw = 15;
-  part(p, (l) => {
-    // the cask's long side, out past the boar's flanks either way: rounded ends, lit along its top, iron hoops near
-    // each end and at the middle (head-on and from behind it is a broad bar over the beast, the Tankard's mark)
-    l.ellipse(X(0), Y(cy), hw * k, 4 * k, (_x, _y, nx, ny) => (ny < -0.45 ? BRONZE[4] : ny > 0.5 ? BRONZE[1] : Math.abs(nx) > 0.8 ? BRONZE[2] : BRONZE[3]));
-    for (const hx of [-9.4, 0, 9.4]) hoop(l, r(X(hx)), true);
-    l.rect(r(X(0)) - 1, r(Y(cy + 2.4)), 2, 1, back ? BITTER[st === 1 || o.idle === 1 ? 4 : 3] : BRONZE[0]);
-  });
-  if (back)
-    // from behind, the gout bursts out beyond the cask and its smoke hangs over it
-    return part(p, (l) => {
-      if (st === 0) flare(l, X(0), Y(cy + 5), 1.6, FIRE);
-      if (st === 1) flare(l, X(0), Y(cy + 6), 4, FIRE);
-      if (st === 2) puff(l, X(0.6), Y(cy + 7), 3, 2.2);
-      if (o.idle === 2 || o.idle === 3) puff(l, X(0), Y(cy + 4.4 + (o.idle - 2) * 1.6), 1.4, 1.2);
-    }, null);
-  // the nozzle low over the boar's brow, its pilot flame, the gout coming at us
-  part(p, (l) => {
-    const cx = X(0),
-      ny = Y(seat - 0.4);
-    l.line(r(cx), r(Y(cy - 2)), r(cx), r(ny), BRONZE[3]);
-    l.ellipse(cx, ny, 1.6 * k, 1.6 * k, (_x, _y, nx, ny2) => (nx * nx + ny2 * ny2 < 0.3 ? HOLLOW : BRONZE[4]));
-    if (st === 0) flare(l, cx, ny, 2, FIRE);
-    if (st === 1) flare(l, cx, ny + 1, 4.4, FIRE);
-    if (st === 2) puff(l, cx, ny - 4, 2.4, 1.8);
-    if (st < 0 && o.idle !== undefined && o.idle !== 2) l.set(r(cx), r(ny), FIRE[o.idle & 1 ? 3 : 2]);
-  });
-}
-
-// ---------------------------------------------------------------------------
 // the Hogvester's sledge: a riveted iron hopper on runners, heaped with Bitterium, dragged on chains
 
 const IRON: Ramp = [0x1c1d20, 0x32343a, 0x4a4d54, 0x666a72, 0x8a8e96];
@@ -702,7 +585,6 @@ const hogPainter = (h: Hog): Beast => ({
 export const tuskRider = hogPainter(RIDER);
 export const hogtillery = hogPainter(GUNHOG);
 export const hogvester = hogPainter(HAULHOG);
-export const flameTankard = hogPainter(TANKHOG);
 
 // ---------------------------------------------------------------------------
 // the Mammoth Tusker

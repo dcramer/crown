@@ -80,7 +80,7 @@ The tusked clans of the Gnash behind the Prophet Ruk; the player is the **Warlor
 | `borrowed` | Borrowed Dead | The dead, back for one more fight on Kesk's credit. Forty seconds, then the debt is paid. |
 | `oldtusk` | The Prophet Ruk | Grandmother Ruk Ninewinters, who ate the first shard. She has died eleven times, and disputes all of them: back out of the Temple ninety seconds after she falls. |
 | `tusker` | Mammoth Tusker | Tarrag the Mammoth-Wife's war mammoth. It walks through foot soldiers. Mind the fire. It does. |
-| `flametankard` | Flame Tankard | A bronze tankard of boiled Bitterium on two wheels, lit at the spout, with two Conscripts shoving from behind. Drinks Bitterium. Breathes it, too. |
+| `tankard` | Flame Tankard | A bronze tankard of boiled Bitterium on two wheels, lit at the spout, with two Conscripts shoving from behind. Drinks Bitterium. Breathes it, too. |
 
 ### The Night Elms
 
