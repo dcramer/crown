@@ -53,6 +53,8 @@ const WHITE = [0x8a887e, 0xaeaaa0, 0xcac6b8, 0xdedacc];
 const DAPPLE = [0x6c6a66, 0x8c8984, 0xaba7a0, 0xc4c0b6];
 /** The Empire's white: an off-white linen surcoat, lit about L* 75 (never pure white), from the Long Swordsman on. */
 const SURCOAT = [0x8a8474, 0xaca592, 0xc0b9a2, 0xcac3ac];
+/** The kite's painted face: off-white a step under the surcoat, so the knight stays the brightest white. */
+const SHIELD_FACE = [0x7c7768, 0x9c9684, 0xb0aa96, 0xbab4a0];
 /** The Villein's undyed fawn wool, yellower and lighter than the Monk's habit. */
 const FAWN = [0x4a3c2a, 0x66543a, 0x82704e, 0x9c8a66];
 /** The archers' green-brown jerkin. */
@@ -254,22 +256,23 @@ const VILLEIN: FigureSpec = {
 };
 
 // ---------------------------------------------------------------------------
-// The Militia line: one man re-equipped every Age, from levy to knight. From the Man-at-Arms on the side's dye is a
-// pale down his middle, front and back: the same place on every Age (the levy, in no tabard, wears it on his sleeves
-// and his board's rim). The white surcoat starts with the Long Swordsman; the big kite shield, held forward, with the
-// Man-at-Arms.
+// The Militia line: one man re-equipped every Age, from levy to knight. The side's dye is on his shield and nowhere
+// else: the levy's painted round board, then from the Man-at-Arms a kite held forward, the largest flat thing on him,
+// so a line reads as a wall of shields. The white surcoat starts with the Long Swordsman.
 
-const LINE_MATS: Mats = { a: R.leather, s: R.skin, f: HAIR, c: QUILT, t: DYE, b: R.leather, l: R.cloth, h: R.steel, m: MAIL, w: R.steel, d: R.wood, o: CUDGEL, g: R.gold, i: R.iron, p: PLATE, e: SURCOAT };
+const LINE_MATS: Mats = { v: SHIELD_FACE, a: R.leather, s: R.skin, f: HAIR, c: QUILT, t: DYE, b: R.leather, l: R.cloth, h: R.steel, m: MAIL, w: R.steel, d: R.wood, o: CUDGEL, g: R.gold, i: R.iron, p: PLATE, e: SURCOAT };
 
 /**
- * The kite shield, the line's from the Man-at-Arms on: a pale field under an iron rim, a gilt cross on it, from his
- * shoulder to his knee, held forward before him (the Militia's round board is a bowl beside it). Its cross is gilt,
- * not the dye: the side is on his pale, in one place.
+ * The kite shield, the line's from the Man-at-Arms on: two-thirds of his height from shoulder to shin, held forward
+ * with its face to us. Its face is off-white a step under the surcoat (the knight stays the brightest white), the
+ * side's cross on it under an iron rim: the line's one place of the side. `bash`: shoved out as the blow lands (behind
+ * it, the sword's stroke hardly showed head-on).
  */
-const KITE = {
-  front: P(3, 0, 'iiiiiiii', 'ieeegeei', 'iggggggi', 'ieeegeei', 'ieeegeei', 'ieeegeei', 'ieeegeei', '.ieegei.', '.ieegei.', '..iegi..', '..iegi..', '...ii...', '...ii...'),
-  side: P(1, 0, '.ii.', 'iegi', 'iggi', 'iegi', 'iegi', 'iegi', 'iegi', 'iegi', '.igi', '.igi', '.ii.', '..i.', '..i.'),
-};
+const kite = (bash: boolean) => ({
+  front: P(4, bash ? -1 : 0, 'iiiiiiiii', 'ivvtttvvi', 'ivvtttvvi', 'ittttttti', 'ittttttti', 'ivvtttvvi', 'ivvtttvvi', 'ivvtttvvi', 'ivvtttvvi', '.ivtttvi.', '.ivtttvi.', '..ittti..', '..ittti..', '...iti...', '....i....'),
+  side: P(bash ? 1 : 3, 0, 'iiiiiii', 'ivvtvvi', 'ivvtvvi', 'ittttti', 'ittttti', 'ivvtvvi', 'ivvtvvi', 'ivvtvvi', 'ivvtvvi', '.ivtvi.', '.ivtvi.', '..iti..', '..iti..', '...i...'),
+});
+const KITE = kite(false), KITE_BASH = kite(true);
 
 const MILITIA: FigureSpec = {
   ...TALL,
@@ -311,16 +314,17 @@ const MAN_AT_ARMS: FigureSpec = {
     up: P(3, 5, '...h...', '..hhh..', 'hhhhhhh', '.mmmmm.', '.mMmMm.', '..mmm..'),
     side: P(3, 5, '...h...', '..hhh..', 'hhhhhhh', '.mmsks.', '.mmsss.', '..mmm..'),
   },
-  // a mail hauberk to the thigh, the pale over it front and back
+  // a mail hauberk to the thigh
   torso: {
-    down: P(4, 0, '.mmtttmm.', 'mMmtttmMm', '.mmtttmm.', '.bbbbbbb.', '.mmtttmm.', 'mMmtttmMm'),
-    up: P(4, 0, '.mmtttmm.', 'mMmtttmMm', '.mmtttmm.', '.bbbbbbb.', '.mmtttmm.', 'mMmtttmMm'),
-    side: P(3, 0, '.mmmt..', 'mmmmtt.', 'mMmmtt.', '.bbbbb.', '.mmmtt.', 'mMmmttt'),
+    down: P(4, 0, '.mmmmmmm.', 'mMmmmmmMm', '.mmMmMmm.', '.bbbbbbb.', '.mmmmmmm.', 'mMmmmmmMm'),
+    up: P(4, 0, '.mmmmmmm.', 'mMmmmmmMm', '.mmMmMmm.', '.bbbbbbb.', '.mmmmmmm.', 'mMmmmmmMm'),
+    side: P(3, 0, '.mmmm..', 'mmmmmm.', 'mMmmMm.', '.bbbbb.', '.mmmmm.', 'mMmmmmm'),
   },
   arm: P(1, 4, 'mmm', 'mMm', 'mmm', '.mm', '.ss'),
   weapon: sword,
   shield: KITE,
   shieldFore: true,
+  strike: (view, i, turn) => figure({ ...MAN_AT_ARMS, shield: STRIKE[i] === 2 ? KITE_BASH : KITE }, view, 'attack', STRIKE[i], undefined, { turn }),
 };
 
 const LONG_SWORDSMAN: FigureSpec = {
@@ -333,12 +337,12 @@ const LONG_SWORDSMAN: FigureSpec = {
     up: P(2, 6, '..g..', '..g..', 'hhhhh', 'hhhhh', 'hhhhh', 'hhhhh', '.mmm.'),
     side: P(2, 6, '..g...', '..g...', '.hhhh.', 'hhhhhh', 'hhhkkk', 'hhhhgh', '.mmmm.'),
   },
-  // the Empire's white: a linen surcoat over mail, the pale down it, belted in leather with a gilt buckle, its skirts
-  // split over mail chausses
+  // the Empire's white: a linen surcoat over mail, belted in leather with a gilt buckle, its skirts split over mail
+  // chausses
   torso: {
-    down: P(4, 0, '.metttem.', 'mmetttemm', '.eetttee.', '.bbbgbbb.', '.eetttee.', 'eeettteee'),
-    up: P(4, 0, '.metttem.', 'mmetttemm', '.eetttee.', '.bbbbbbb.', '.eetttee.', 'eeettteee'),
-    side: P(3, 0, '.mmee..', 'mmeett.', 'mMeett.', '.bbbgb.', '.eeett.', 'eeeettt'),
+    down: P(4, 0, '.meeeeem.', 'mmeeeeemm', '.eeeeeee.', '.bbbgbbb.', '.eeeEeee.', 'eeeeEeeee'),
+    up: P(4, 0, '.meeeeem.', 'mmeeeeemm', '.eeeeeee.', '.bbbbbbb.', '.eeeEeee.', 'eeeeEeeee'),
+    side: P(3, 0, '.mmee..', 'mmeeee.', 'mMeeee.', '.bbbgb.', '.eeeee.', 'eeeEeee'),
   },
   arm: P(1, 4, 'mmm', 'mMm', 'mmm', '.mm', '.ii'),
   weapon: longsword,
@@ -356,20 +360,22 @@ const LONGER_SWORDSMAN: FigureSpec = {
     up: P(2, 7, '.ee..', '..ee.', '..g..', '.ppp.', 'ppppp', 'ppppp', 'ppppp', '.ppp.'),
     side: P(2, 7, '.ee...', '..ee..', '..g...', '.pppp.', 'pppppp', 'ppppkk', 'pppppp', '.ppg..'),
   },
-  // full plate, pauldrons, the white tabard and its pale, a dark wool cloak down his back (no shield: the two-hander
-  // takes both hands)
+  // full plate, pauldrons, the white tabard, a dark wool cloak down his back; the two-hander in his hand and the
+  // kite on his other arm
   torso: {
-    down: P(4, 0, 'ppppppppp', 'ppetttepp', '.petttep.', '.iiigiii.', '.eetttee.', 'eeettteee'),
-    up: P(4, 0, 'ppppppppp', '.qqtttqq.', '.qQtttQq.', '.qqtttqq.', '.qqtttqq.', 'qqQtttQqq'),
-    side: P(3, 0, '.ppppp.', 'qppeet.', 'qppeet.', 'qqiiii.', 'qqeeet.', 'qqeeeet'),
+    down: P(4, 0, 'ppppppppp', 'ppeeeeepp', '.peeeeep.', '.iiigiii.', '.eeeEeee.', 'eeeeEeeee'),
+    up: P(4, 0, 'ppppppppp', '.qqqqqqq.', '.qQqqqQq.', '.qqqqqqq.', '.qqqqqqq.', 'qqQqqqQqq'),
+    side: P(3, 0, '.ppppp.', 'qppeee.', 'qppeee.', 'qqiiii.', 'qqeeee.', 'qqeeeee'),
   },
   arm: P(1, 4, 'ppp', 'ppp', 'ppp', '.pp', '.ii'),
   weapon: longerSword,
+  shield: KITE,
+  shieldFore: true,
   // the Imperious Age's cloak to his calves: either side of his legs head-on, a long fall behind in profile
   pack: {
     down: P(5, -1, '.qqqqqqqqq.', ...Array<string>(9).fill('qqqqqqqqqqq'), 'qQqqqqqqqQq', '.Q.......Q.'),
     side: P(6, -1, '.qq', 'qqq', 'qqq', 'qqq', 'qqq', 'qqq', 'Qqq', 'Qqq', 'Qqq', 'Qq.', 'Qq.', 'Q..'),
-    up: P(4, -1, '.qqtttqq.', 'qqqtttqqq', ...Array<string>(9).fill('qQqtttqQq'), '.QqtttqQ.'),
+    up: P(3, -1, '.qqqqq.', 'qqqqqqq', ...Array<string>(9).fill('qQqqqQq'), '.QqqqQ.'),
   },
 };
 
