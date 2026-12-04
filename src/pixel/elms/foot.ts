@@ -204,7 +204,9 @@ function clause(a: Ask): Pix {
   const lunge = st === 1 ? 1 : 0;
   const hip = CL.hip - bob - lunge * 0.4,
     sh = CL.sh - bob - lunge * 0.6;
-  const hf = 1.2 + lunge * 0.8;
+  // (his head over his shoulders, only the snout forward: hung a pixel further out, turned he hunched like the Bear
+  // beside him)
+  const hf = 0.4 + lunge * 0.8;
   const { B, D } = CL;
   const shift = lunge * (v.i === 0 ? -1 : 1);
   const S = (L: number, F: number) => sx(v, L, F) + shift;
@@ -250,7 +252,7 @@ function clause(a: Ask): Pix {
   // muzzle over his face
   part(p, (l) => {
     const hx = S(0, hf),
-      hy = sh + 2.7;
+      hy = sh + 3;
     ball(l, hx - 0.5, Y(hy), 3.4, 3.1, BEARSKIN, 0.02);
     for (const sd of [-1, 1]) {
       const ex = R(S(sd * 2.3, hf - 0.6) - 0.5);
@@ -281,7 +283,7 @@ function clause(a: Ask): Pix {
   if (v.i === 1 || v.i === 2)
     part(p, (l) => {
       const mx = R(S(0, hf + 3.1) - 0.5),
-        my = R(Y(sh + 3.4));
+        my = R(Y(sh + 3.7));
       l.rect(mx - 1, my, 4, 1, ASH[4]);
       l.rect(mx - 1, my + 1, 4, 1, ASH[3]);
       l.set(mx + 2, my + 1, 0x1c1818);

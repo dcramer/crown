@@ -12,6 +12,7 @@ made by `tools/audit/recog-size.mjs --lineup wild,well --strip --beside well,rim
 | `silhouette-1x.png`, `silhouette-3x.png`, `silhouette-4x.png` | the in-game lineup filled flat |
 | `shademeld-4x-night.png` | Whisp, Clause, Sentinel, Talion, Hauntress, Mountain Gaunt, Warden, Priestess: plain above, melded below |
 | `whisp-haul-6x.png` | the Whisp hauling: its gold glint |
+| `clause-vs-bear-4x.png` | the Clause beside the Bear, idle and walking, S, SE and E, by day and night |
 | `fight-4x.png` | a mixed group in a fight |
 
 ## What changed
@@ -19,7 +20,7 @@ made by `tools/audit/recog-size.mjs --lineup wild,well --strip --beside well,rim
 - **Every figure** has a broken living edge: frayed hems, capes and leaf hoods (`fray`/`sprig` in `elms/kit.ts`), and warm leaf `SPRIG` (68°) in place of verdigris. The tines are gone.
 - **Value** (review 1): the bodies are a step lighter and warmer. That covers `LIMB` for sleeves and torsos, the bearskin, cowl, feather cloak, Warden's hood and robe, breeches and owl. The ash, plume, felt, bone and pale wood now have chroma 11–19, so the pale steps leave the Rimeswarm's grey and bone cells. The darkest step is left for folds and outline.
 - **Whisp**: three motes shed off its rim. While hauling it carries a four-pointed gold glint with no ink line (`haul.ts`).
-- **Clause**: stands upright and broad in a bearskin cloak with a bear's-head hood, claw held forward. Head-on, the claw is raised out past the cloak.
+- **Clause**: stands upright and broad in a bearskin cloak with a bear's-head hood, claw held forward. His head sits over his shoulders with only the snout forward (hung further out, he hunched like the Bear). Head-on, the claw is raised out past the cloak.
 - **Sentinel**: a crescent bow with a pale string, drawn only to shoot. The bow is held two pixels further out, so the crescent stands clear of her in flat black.
 - **Talion**: an owl-barred robe and feather mantle to the ground with a flared bell and no legs. The staff is raised out and up, two pixels thick, with its moonlit crook well over the cowl. The cloak spreads like wings on a cast.
 - **Mountain Gaunt**: a giant in bark-and-moss hide with a tree-trunk club. No crown and no roots. In silhouette the club is out head-on and up in profile, as before. (The Hauntress, also as before, is longer than tall in profile.)
