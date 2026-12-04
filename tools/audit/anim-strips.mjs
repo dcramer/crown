@@ -23,7 +23,7 @@
  * With `--black`, the silhouette sheet an outline pass is signed off on instead: each frame filled flat black on a
  * light ground, the frames `--frames` (default `idle,w1,w3,aw,ah`: idle, two walk steps, the attack's wind-up (the frame before the blow) and the
  * frame the blow lands) in the facings `--facings` (S,SE,E) at `--zooms` (1,4), one row per unit; `--before <url>`
- * draws that server's frames (main's) on a row above each. `--row wild/melee,crown/ranged,…` draws one row of those
+ * draws that server's frames (main's, or the branch before this pass) on a row above each. `--row wild/melee,crown/ranged,…` draws one row of those
  * units side by side instead, idle at 4×, on one ground line (a people against another for scale).
  *
  * Writes `<people>-anim.png` and `anim.json`.
@@ -364,8 +364,9 @@ async function silhouettes() {
           const all = A.drawnRoster(f, (f, k, v) => S.unitFrames(f, k, 0, v));
           // a key with looks (the Empire's Ages): its plain key, or else its first look
           const ks = Object.keys(all);
-          for (const key of k === '*' ? ks : [ks.includes(k) ? k : ks.find((o) => o.split(':')[0] === k)].filter(Boolean)) {
-            const d = all[key],
+          // (a look the roster doesn't judge, the Trebuchet unpacked `siege:2`, drawn as asked)
+          for (const key of k === '*' ? ks : [ks.includes(k) || k.includes(':') ? k : ks.find((o) => o.split(':')[0] === k)].filter(Boolean)) {
+            const d = all[key] ?? S.unitFrames(f, key.split(':')[0], 0, key.split(':')[1]),
               st = A.strips(d);
             const at = (t) =>
               t === 'idle' ? (st.idle?.start ?? 0) : t === 'ah' || t === 'aw' ? st.attack.start + Math.floor(st.attack.n / 2) - (t === 'aw' ? 1 : 0) : (t[0] === 'w' ? st.walk.start : st.attack.start) + +t.slice(1);
@@ -449,7 +450,7 @@ async function silhouettes() {
       const blocks = now.map((u) => {
         const o = was?.find((w) => w.f === u.f && w.key === u.key);
         const G = boxOf(o ? [u, o] : [u]);
-        const lines = o ? [['main', o], ['new', u]] : [['', u]];
+        const lines = o ? [['before', o], ['new', u]] : [['', u]];
         const wide = Zs.reduce((n, z) => n + F.length * (P.length * G.w * z + gap) + gap, 0);
         return { u, G, lines, wide, high: 22 + lines.length * (G.h * Math.max(...Zs) + 6) };
       });
@@ -457,7 +458,7 @@ async function silhouettes() {
       c.height = 30 + blocks.reduce((n, k) => n + k.high + 8, 0);
       ctx.fillStyle = GROUND;
       ctx.fillRect(0, 0, c.width, c.height);
-      text(`flat black: ${P.join(' ')} (idle, walk steps, attack wind-up and hit) per facing ${F.join(' ')}, at ${Zs.join('x, ')}x${was ? '; main above, this build below' : ''}`, 6, 18, 13, '#111');
+      text(`flat black: ${P.join(' ')} (idle, walk steps, attack wind-up and hit) per facing ${F.join(' ')}, at ${Zs.join('x, ')}x${was ? '; the --before build above, this one below' : ''}`, 6, 18, 13, '#111');
       let y = 30;
       for (const { u, G, lines, high } of blocks) {
         text(`${u.f} ${u.key}`, 6, y + 16, 14, '#111');

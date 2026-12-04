@@ -485,3 +485,37 @@ test('the Gnash AI hunts with its Stealth Boars: hidden, at a hand no detector w
   assert.ok(usageOf(s.game, G, 'horn', undefined)['boar.struck'] >= 1, 'a blow struck from hiding');
   s.dispose();
 });
+
+test('the Flame Tankard pours fire over the knot round its target, and only from the Boar Pens once the Raven Tower stands', () => {
+  const s = scenario();
+  const h = s.home(G);
+  // trained at the Boar Pens, and only once the Raven Tower stands
+  const pt = s.site(G, 'stables', h.x - 14, h.z + 10);
+  const pens = s.building('stables', G, pt.tx, pt.tz);
+  assert.ok(pens.queueError('unit', 'tankard'), 'not before the Raven Tower');
+  const kt = s.site(G, 'keep', h.x + 14, h.z - 14);
+  s.building('keep', G, kt.tx, kt.tz);
+  assert.equal(pens.queueError('unit', 'tankard'), null);
+  // a knot of four Lionguard spearmen a tile apart, one well off to the side
+  const c = s.land(h.x + 30, h.z + 20);
+  const knot = [s.spawn('melee', 0, c.x, c.z), s.spawn('melee', 0, c.x + 1.2, c.z), s.spawn('melee', 0, c.x, c.z + 1.2), s.spawn('melee', 0, c.x - 1.2, c.z)];
+  const apart = s.spawn('melee', 0, c.x, c.z - 7);
+  const tank = s.spawn('tankard', G, c.x + 4, c.z);
+  s.order(G, [tank], { type: 'attack', target: knot[0] });
+  s.until(() => knot[0].hp < knot[0].maxHp, 6, 'the first gout');
+  for (const u of knot.slice(1)) assert.ok(u.hp < u.maxHp, 'the gout spreads over the knot');
+  assert.equal(apart.hp, apart.maxHp, 'but not three tiles off');
+  s.dispose();
+});
+
+test('a flier\'s fiery breath still strikes only what it aims at: the Torcher\'s splash stays as it was', () => {
+  const s = scenario({ sides: ['crown', 'well'] });
+  const h = s.home(0);
+  const c = s.land(h.x + 24, h.z + 16);
+  const knot = [s.spawn('melee', 0, c.x, c.z), s.spawn('melee', 0, c.x + 1.2, c.z), s.spawn('melee', 0, c.x, c.z + 1.2)];
+  const torcher = s.spawn('air', 1, c.x + 6, c.z);
+  s.order(1, [torcher], { type: 'attack', target: knot[0] });
+  s.until(() => knot[0].hp < knot[0].maxHp, 8, 'the first breath');
+  for (const u of knot.slice(1)) assert.equal(u.hp, u.maxHp);
+  s.dispose();
+});
