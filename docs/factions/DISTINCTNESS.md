@@ -1,0 +1,294 @@
+# Distinctness: six peoples you can tell apart
+
+Written 2026-12-03 for Round 13. The user, twice: "Just in general they all kind of look the same. They're not visually
+distinct enough", and "Some of it is the design of the units is too identical to visually tell the diff."
+
+This page sets **what each unit is**, as a shape, before anyone draws it: its body, size tier, the one thing a player
+keys on, its pose, and its colours. The art director draws to it. Each people's file still owns its "Look and sound"
+line, and [ART-BIBLE.md](ART-BIBLE.md) still owns materials, ramps and team-colour placement. Where this page and the
+bible disagree on shape or size, this page wins (one rule of the bible is retired; see "Rules across peoples").
+
+**Status:**
+- **Signature props and poses** (fix kind 1) and **body or size tiers** (fix kind 2) can go to the art director's queue now. They stay inside today's concepts.
+- **Concept changes** (fix kind 3) wait for the user. The coordinator shows them first. There is one, marked **concept** (Nell's mule); "For the user" also lists two body changes for visibility.
+- **Owner check:** each people's rows want a nod from its owner (README's table): the Gnash session (`horn`), the Night Elms session (`wild`), the Company session (`coin`). The Empire, the Council and the Rimeswarm are this session's.
+- **Nothing here changes a rule.** Stats, roles and names stay. A drawn height change moves `src/core/stature.ts` (where shots leave), so it lands with `tools/determinism.mjs`, `npm test`, and a note to balance.
+
+## The evidence
+
+The art director's blind read of main (`docs/art/production/director/r13/recognition/blind-read/README.md`): role right
+29–32%, people right 52–59%, at every zoom. Zoom barely mattered; the shapes did.
+
+- **The Empire and the Company swap both ways.** At 2×, 12 of 24 Empire crops were called the Company. They are one doll
+  in two palettes: `stature.ts` gives the Empire's, the Gnash's and the Company's foot the same 2.875.
+- **The Night Elms read as the Rimeswarm** (7/18, 10/19, 20/21 of their crops). Both armies are graphite-dark bodies with
+  violet or lavender points, and both put a hooded, robed figure among their beasts.
+- **Workers and casters read as melee.** A worker, a caster and a swordsman are the same man at the same height,
+  holding a different stick.
+- **Mounted heroes read as cavalry.** Isolde, Nell and the Priestess are each one step from their people's cavalry.
+- **What works:** the Council (83–100%) and the Gnash (68–92%), the two with bodies of their own.
+
+The gallery sheets behind this page (`/?gallery=pixel&f=<people>&u=…`, at 3×) agree: the Empire's worker, melee, ranged,
+caster and sapper and the Company's men are one doll; the Elms' Mountain Gaunt, Sentinel, Druid of the Talion and Warden
+are the Rimeswarm's graphite; the Empire's Scout Cavalry and the Company's Outriders are one man on one brown horse.
+
+## Rules across peoples
+
+1. **Each people has its own body.** ART-BIBLE's "line infantry share a height (within 2 px) across peoples" is
+   **retired**: it is what made three peoples one doll. A fight still reads as even, because the tiers below are by
+   people, not by strength. Line height, against today's 2.875:
+
+   | People | Line body | Height | Width | Stance |
+   |---|---|---|---|---|
+   | Empire | tall, narrow, upright | 1.1 | 0.9 | straight, weapon vertical |
+   | Company | short, in knots of three to five | 0.85 | 1.0 | slouched, weapon on the diagonal |
+   | Gnash | squat, broad, hunched | 0.9 | 1.3 | low, head forward of the shoulders |
+   | Night Elms | slender, long-limbed | 1.15 | 0.8 | leaning forward, mid-stride |
+   | Council | a block on legs, no head | 1.0 | 1.3 | square, symmetrical |
+   | Rimeswarm | low beasts | 0.7 | 1.4 | horizontal, spikes up |
+
+2. **Roles read the same way in every people**, so a player who learns one people can read the others:
+   - **Worker:** a size step under the line (0.8–0.85 of it), carrying a load or a tool (never a shield or a weapon), and
+     bent under it.
+   - **Caster:** the tallest thing on foot. A staff, crook or ring rising **above the head**, with a lit or bright top; robes
+     to the ground, so no legs show; one hand raised.
+   - **Ranged:** the weapon held **out from the body**, sideways (a bow at full draw, a tube on the shoulder, a mortar up).
+   - **Melee:** a shield or a big blade, **forward** of the body.
+   - **Siege:** wider than tall, with a long arm, barrel or jaw pointing up or out.
+   - **Hero:** **1.35–1.5× the unit it most resembles**, and one mark no other unit of its people has: a standard on a
+     pole, a cape that trails, a crown. A mounted hero's mount is a breed apart, not the cavalry's horse.
+3. **Value separates the dark peoples.** The Rimeswarm is the darkest army on the field, and the Night Elms among the
+   lightest: bark, moss and pale ash, never graphite. The Gnash are dark but warm (soot, bronze, hide).
+4. **Signature props belong to one people.** A pavise is the Company's; a straight bow taller than the man is the
+   Empire's; a crescent bow is the Elms'; a ring is the Council's; antlers are the Elms'. No people borrows another's.
+
+## Identity lines
+
+What any unit of a people looks like before its role does:
+
+| People | Before the role, every unit is… |
+|---|---|
+| **Empire** | one tall man, standing straight, white and steel, with a point on top (crest, nasal, hood point) and a vertical weapon |
+| **Company** | a knot of short men in patched ochre, drab and madder, flat hat brims, weapons slanted across the chest, never one alone |
+| **Gnash** | broad, low and horned, hide and bronze and soot, a green-lit lamp or tube, and beasts carrying machines |
+| **Night Elms** | pale and slender, antlers and leaves, leaning forward, bark and moss and ash with silver moonlight on an edge; walkers taller than men |
+| **Council** | a square stone block on bronze legs, no head, a sea-green slot |
+| **Rimeswarm** | the darkest thing on the field, low and many-legged, spines on the back, violet light out of a mouth |
+
+---
+
+## The Empire of Ages (`crown`)
+
+**Identity:** tall, vertical, heraldic.
+
+| Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
+|---|---|---|---|---|---|
+| Villein (`worker`) | small man, round-shouldered | 0.85 | a tool over the shoulder (axe, pick or basket), a straw hat | bent, trudging | undyed brown wool, straw |
+| Militia line (`melee`) | tall narrow man, small head | 1.0 → 1.1 by the Longer Swordsman | Militia: a small round board and cudgel; Man-at-Arms on: a kite shield, crested helm | upright, shield forward | quilt, then mail, then white surcoat over steel, gold trim |
+| Archer → Crossbowman (`ranged`) | tall narrow man | 1.0 | the bow held out sideways; a hood with a point; the Crossbowman's crossbow levelled, **no pavise** | side-on, drawing | leather, hood |
+| Longbowman (`longbow`) | tall narrow man | 1.05 | a **straight** yew stave taller than he is; a brimmed hat | side-on, full draw | leather, green-brown |
+| Scout Cavalry line (`cavalry`) | a big warhorse, barded | L | a lance carried **upright** with a pennon; barding that grows with each Age | stately walk | steel, white surcoat, caparison |
+| Trebuchet (`siege`) | an engine | XL | the arm up and the counterweight hung; packed, a long cart | still | timber, rope |
+| Monk (`caster`) | man in a habit that flares at the hem | 1.0, staff 1.35 | a crook taller than he is with a small lit top; a tonsure | slow, one hand raised | undyed brown, the only Empire man with no steel |
+| Powder Sapper (`sapper`) | a man **pushing a keg on a barrow** | 0.95 with the barrow | the barrow's wheel and the keg | leaning into the barrow | brown, iron bands |
+| Dame Isolde (`lionknight`) | a white barded charger, a veteran knight | 1.4× the cavalry | a **plume and a cape**, a standard of her own; the keg with a ribbon for the Breaching Charge | upright in the saddle | white, gold, steel; grey at the temples |
+
+**Clashes inside:**
+- Villein, Militia, Archer, Monk and Sapper are one doll today (all 2.875). Fixed by the role rules: the Villein a step down and bent; the Militia shielded; the Archer side-on; the Monk the tallest, in a flared habit; the Sapper behind a barrow.
+- Archer and Longbowman: the Longbowman is a step taller, his stave taller than him, his hat brimmed where the Archer's hood is pointed.
+- Scout Cavalry and Isolde: she is 1.4× and caped, on a white charger.
+
+**Clashes across:** the Company (one doll, two palettes; their crossbowmen; their sappers; their riders), and the Elms' Sentinel against the Longbowman. Each is under "Across peoples".
+
+**Fixes, cheapest first:**
+1. *Prop and pose:* everything in the table above. The Crossbowman gives up the pavise (it is the Company's).
+2. *Body and size:* the line at 1.0–1.1 and narrow, the Villein at 0.85, Isolde at 1.4×.
+3. *Concept:* the Powder Sapper's barrow is a body change (a man and a cart), not a new concept; no rename.
+
+---
+
+## The Company of Zeroes (`coin`)
+
+**Identity:** a crowd of short, patched sellswords: flat brims, slanted weapons, always several.
+
+| Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
+|---|---|---|---|---|---|
+| Pikeneers (`worker`, squad of 3) | short men | 0.85 | pikes held **upright** in a bunch, a spade and a stake bundle on the back | loose knot | ochre, drab |
+| Triflemen (`melee`, squad of 5) | short men | 0.85 | handguns at the port, smoke at the muzzle | loose stagger | ochre, drab, madder patches |
+| Arbalest Team (`ranged`, team of 3) | short men behind a board | team 1.25 wide | a **standing pavise** with the coin, one man spanning a heavy crossbow | crouched behind the board | sack, steel |
+| Ribald Gun Team (`ribald`, 3) | a little cart and its crew | 1.3 wide | the cart's fan of barrels | crew kneeling | timber, steel |
+| Outriders (`cavalry`, pair) | **shaggy ponies**, unbarded, two | 0.85 of a warhorse | a bow drawn sideways at the gallop; kettle hats | always two, at a canter | dun ponies, ochre |
+| Powder Cart (`siege`, 2) | a low gun on a two-wheeled carriage | L | the barrel and its trail | crew at the trail | timber, steel |
+| Tallyman (`caster`) | a stout man in a long coat | 0.95, writ raised above the head | a ledger and a raised writ, no weapon | standing, writ up | black coat, white ledger |
+| Hired Drake (`air`) | a dragon | XL | a saddle with a gunner | flying | grey scale |
+| Petardier (`sapper`, team of 2) | two short men | 0.85 | the **bronze bell** of the petard carried in both arms | hurrying | ochre, bronze |
+| Spyglass Balloon (`scout`) | a balloon | L | a striped envelope, a basket | aloft | canvas |
+| Captain Nell (`captain`) | a big officer on a **mule** heavy with saddlebags (**concept**) | 1.4× an Outrider | a plumed broad hat, a short coin standard on her saddle | riding upright | madder coat, gold coin |
+| Lairbreaker | a big hunter | 1.2 | a horned trophy helm, a heavy axe | stalking | hide, steel |
+
+**Clashes inside:** the Pikeneers and the Triflemen are both knots of short men. The pikes go up in a bunch (verticals over the knot), and the handguns go across the chest (diagonals); a player reads the bristle.
+
+**Clashes across:** the Empire everywhere it has men. The Company keeps the **crowd, the short men, the brims and the
+diagonals**; the Empire keeps **one tall man, the points on top and the verticals**. Their palettes part too: warm patched
+ochre against cold white and steel.
+
+**Fixes, cheapest first:**
+1. *Prop and pose:* the pavise is the Company's alone; the pikes upright; the Tallyman's writ; the Petardier's bell.
+2. *Body and size:* the men at 0.85; the Outriders on ponies a step smaller than the Empire's warhorse.
+3. *Concept:* **Nell on a mule** loaded with her fourteen shares, so the Company's hero never reads as the Empire's knight
+   or its own cavalry. A parody beat in the people's own voice ([PARODY.md](../PARODY.md)); no rename.
+
+---
+
+## The Brotherhood of the Gnash (`horn`)
+
+**Identity:** broad, low and horned; hide, bronze and soot; beasts carrying machines.
+
+| Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
+|---|---|---|---|---|---|
+| Drudge (`worker`) | squat, hunched, **no horns** | 0.8 | a big seed sack on the back, a mallet | bent under the sack | soot, hide |
+| Conscript (`melee`) | squat and broad | 0.9 × 1.3 | a horned helm, a round hide-and-bronze shield | low, shield forward | soot, bronze, a pale pelt |
+| Rocket Shoulder (`ranged`) | squat | 0.9 | the tube on the shoulder, green at the breech | kneeling to fire | bronze, soot |
+| Tusk Rider → Stealth Boar (`cavalry`) | a boar and an upright rider | L | tusks forward, the rider's axe high | charging | hide, bronze |
+| Hogtillery (`siege`) | a **bigger, slower** boar **towing** a long-barrelled gun on wheels | XL, long | the barrel cocked up behind the beast | plodding | hide, bronze, green breech |
+| Blackened Hand (`caster`) | a gaunt zealot, the one tall Gnash on foot | 1.1, staff 1.35 | a black-daubed hand raised, a crystal-lit staff | upright | soot robes, green light |
+| Porca (`air`) | a gunship | XL | twin crystal pods | flying | bronze, soot |
+| Sabotusk (`sapper`) | squat, running | 0.85 | a green-lit charge strapped to the back | sprinting, head down | soot, green |
+| Recon Bladder (`scout`) | a balloon | L | a hide bladder with a basket | aloft | hide |
+| Prophet Ruk (`oldtusk`) | an old warrior | 1.4× a Conscript | a prophet's mantle, a tall crystal staff, a drum | upright, still | grey hair, soot, green |
+| Mammoth Tusker (`tusker`) | a war mammoth | ultimate | four tusks, a howdah | lumbering | wool, bronze |
+
+**Clashes inside:**
+- Drudge and Conscript are one squat man today. The Drudge loses the horns and gains the sack; the Conscript keeps horns and shield.
+- Tusk Rider and Hogtillery are one boar today (the rolecheck's cavalry ~ siege blurs at 0.45–0.51). The Hogtillery's boar is a size up and **tows** its gun, so the shape is beast-then-barrel, long, where the Rider is a beast with a man upright on it.
+- Blackened Hand and Prophet Ruk: Ruk is 1.4× and carries the drum.
+
+**Clashes across:** the Hogvester and Ribald Gun are not near each other; the Gnash already read best after the Council. Keep the squat line under the Empire's and the Company's in height, so the three human-ish peoples part by stance alone.
+
+**Fixes:** all prop, pose and size. No concept change.
+
+---
+
+## The Night Elms (`wild`)
+
+**Identity:** pale and slender, antlers and leaves, bark and moss with silver moonlight; the wood walks.
+
+| Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
+|---|---|---|---|---|---|
+| Whisp (`worker`) | a light mote | S | a trail; it floats | drifting | moonlight (no body) |
+| Druid of the Clause (`melee`) | a slender druid in a bearskin | 1.15 | a bear's head as a hood, a claw on one hand | prowling | bearskin brown, moss |
+| Bear of the Clause (`bear`) | a bear | M+ | a leaf mantle over the hump | four-legged | brown |
+| Sentinel (`ranged`) | slender, long-legged, antlered hood | 1.15 | a **crescent** bow, a pale string | leaning into the draw | ash-pale cloak, bark leather |
+| Hauntress (`cavalry`) | a pale striped great-cat and a low rider | L | the three-bladed glaive raised | a long prowl | pale ash fur, dark stripes |
+| Mountain Gaunt (`siege`) | a giant of **bark and moss**, not grey stone | XL | a tree trunk for a club, moss on the shoulders | lumbering | bark brown, moss green |
+| Druid of the Talion (`caster`) | slender, in an **owl-feather mantle** | 1.15, staff 1.4 | a feathered cowl like a beak, wings of cloak spread when casting | upright, arms out | barred feather grey-brown |
+| Hippogriff (`air`) | a winged beast | L | pale wings | flying | ash, white |
+| Night Owl (`scout`) | an owl | M | round face, wide eyes | gliding | barred brown |
+| Green Warden (`warden`) | a tall druid | 1.4× a Sentinel | a **crown of living antlers in leaf**, a staff with a lantern | still, staff planted | bark, leaf, lantern light |
+| Priestess of the Gloam (`priestess`) | a **white, unstriped** great-cat, larger, and an upright rider | 1.4× the Hauntress | a moon disc behind her head; a bow drawn | rider upright, not low | white, silver |
+| Uprooted ancients | the building on root legs | XL | each its own crown | slow | bark, night leaf |
+
+**Clashes inside:**
+- Hauntress and Priestess are one cat today. The Priestess's cat is white and unstriped and 1.4×, and she sits **upright** with a bow under a moon disc, where the Hauntress lies low with a glaive.
+- Sentinel, Druid of the Talion and Warden are three tall dark hooded figures today. The Sentinel is side-on at the draw; the Talion wears feathers and spreads them; the Warden is 1.4× under an antler crown.
+
+**Clashes across — the Rimeswarm** (the worst one): both armies are graphite with violet points, and both put tall robed figures among beasts.
+- The Elms leave graphite: **bark, moss and pale ash bodies**, the lightest army on the field after the Council. The Mountain Gaunt, the Sentinel's cloak, the Talion and the Warden move first.
+- Moonlight is **silver on an edge** (a blade, a string, an antler tip), lavender only in the deepest step; the Rimeswarm's violet comes **out of a mouth**, deep and saturated.
+- The Elms stand **up and lean forward**; the Rimeswarm crouches **low and wide**.
+- **Against the Empire:** the Sentinel's bow is a crescent, the Longbowman's a straight stave.
+
+**Fixes:** prop, pose, palette and size. No concept change: the owl mantle and the bark giant are both inside the doc's
+"feathers and a staff" and "walkers that look like their building".
+
+---
+
+## The Supreme Council (`well`)
+
+**Identity:** square stone blocks on bronze legs, no heads, a sea-green slot. It already reads (83–100%); keep it.
+
+| Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
+|---|---|---|---|---|---|
+| Ingeneer (`worker`) | a small man, the Council's only flesh | 0.8 | a stone tool block and a **glowing lens** over one eye, a leather apron | bent over the tool | leather, limestone |
+| Mech Mason (`melee`) | a block, square legs | 1.0 × 1.3 | a bronze maul over the shoulder | square, stomping | limestone, verdigris |
+| Lobber (`ranged`) | squat, wider than tall | 0.9 × 1.4 | the mortar on its back, tilted up | squat | limestone, bronze |
+| Mangoose (`cavalry`) | long two-jointed legs, narrow body | 1.2 tall, narrow | the crank-fed bolt-thrower | a long-legged run | verdigris legs |
+| Parcival (`siege`) | the tallest wrought | 1.5 | a ley cannon **as long as its body** on one arm | braced | plated limestone |
+| Parishield (`caster`) | a wrought under a ring | 1.1, ring 1.4 | the bronze ring over the shoulders | upright | bronze, ley light |
+| Fat Golem (`golem`) | a blocky giant | XL | the cistern chest, a hatch | slow | limestone |
+| Torcher (`air`) | a kite | L | a lamp slung under it | flying | bronze ribs |
+| Humming Kite (`scout`) | a small kite | M | one big lens | hovering | bronze |
+| Fire Beadle (`sapper`) | a low beetle | S | the cistern on its back, glowing seams | scuttling | bronze |
+| Ashlar (`councillor`) | the command suit | 1.4× the Mason | an open cockpit, the lance | heavy walk | limestone, bronze, ley core |
+| Galvanic Colossus | the experimental | ultimate | tractor claws | towering | verdigris |
+
+**Clashes inside:** the Mech Mason and the Parcival are both upright blocks. The Parcival is 1.5× and its cannon as long as
+its body.
+
+**Clashes across:** the Ingeneer is a small man at the Empire's and the Company's scale. The lens and the tool block keep him
+the Council's; he is never the only Council unit on screen for long.
+
+**Fixes:** prop and size only.
+
+---
+
+## The Rimeswarm (`rime`)
+
+**Identity:** the darkest thing on the field, low and many-legged, spined, violet light out of a mouth.
+
+| Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
+|---|---|---|---|---|---|
+| Drain (`worker`) | a hunched four-legged carapace | S+ | two ice sickles raised, a lump of frost ore on its back | scuttling | graphite hide, ice |
+| Rimeling (`melee`, pair) | low, clawed | S, always two | twin claws forward | darting, in pairs | graphite |
+| Hydrolisk (`ranged`) | an upright serpent | M | a frost hood of team webbing between bone struts | reared | graphite, bone |
+| Lurcher (`cavalry`) | long, low, spined | L | a row of spines; burrowed, a mound | slithering | graphite, ice spines |
+| Cold Maw (`siege`) | **a jaw that crawls**: mouth first | XL | the open maw at the front, the violet throat | dragging itself | graphite, violet throat |
+| Defroster (`caster`) | robed and hooded, **floating, no feet** | 1.1, halo 1.35 | a hollow hood and an ice halo | hovering, sleeves hanging | bone-white robe, violet hollow |
+| Glacialisk (`wearer`) | a hulk with high shoulders | XL, tall | plated ice tusks | lumbering | graphite, ice plate |
+| Mutelisk (`air`) | a winged eel | L | the long tail | flying | graphite, team webbing |
+| Brineling (`sapper`) | a round brine-ball | S | the glowing belly | rolling | violet glow |
+| Overlorn (`scout`) | a floating sac | L | tendrils hanging, a gap under it | floating | graphite |
+| Hild (`hild`) | a tall queen | 1.4× the Defroster | an icicle crown | gliding | bone-white, ice |
+| The Overmaw's Hand (`hand`) | a pale hand | ultimate | on its fingertips | walking on fingers | bone |
+
+**Clashes inside:**
+- Drain, Rimeling and Lurcher are all low dark legged shapes. The Drain carries ore and holds its sickles up; the Rimelings come in twos and small; the Lurcher is long.
+- Cold Maw, Glacialisk and Overlorn are three domed backs today. The Cold Maw is all jaw at the front; the Glacialisk stands tall at the shoulder with tusks; the Overlorn floats with a gap of ground under it.
+- Defroster and Hild: Hild 1.4× under a crown.
+
+**Clashes across:** the Night Elms (above). The Rimeswarm keeps the dark: it is the one army that is darkest, lowest and lit
+from inside.
+
+**Fixes:** pose and size; no concept change.
+
+---
+
+## Across peoples
+
+| Pair | Today | The split |
+|---|---|---|
+| **Empire ↔ Company** | one doll at 2.875 in two palettes | One tall man, vertical, white and steel, against a knot of short men, diagonal, patched ochre (rule 1, the identity lines). |
+| Empire Archer / Crossbowman ↔ Company Arbalest Team | two crossbowmen, both with a pavise | The pavise is the Company's: a team of three behind a standing board. The Empire's Crossbowman is one man, levelled, no board. |
+| Empire Powder Sapper ↔ Company Petardier | one man with a keg against one man with a bell | The Empire's pushes a keg on a barrow; the Company's are two men carrying the bell. |
+| Empire Scout Cavalry ↔ Company Outriders | a man on a brown horse, both | A barded warhorse with an upright lance against two shaggy ponies with bows drawn sideways. |
+| Isolde ↔ Nell ↔ the cavalry | mounted heroes read as cavalry | Isolde 1.4× on a white charger, plume and cape; Nell on a mule (**concept**) under a coin standard. |
+| Empire Longbowman ↔ Elms Sentinel | two tall archers with big bows | A straight stave and a brimmed hat against a crescent bow and an antlered hood, leaning. |
+| **Night Elms ↔ Rimeswarm** | graphite bodies, violet points, robed figures | Light against dark: bark, moss, ash and silver against graphite and violet-from-a-mouth; tall and leaning against low and wide. |
+| Every people's caster ↔ its melee | same man, a different stick | The caster rule: tallest on foot, staff above the head with a lit top, robes to the ground, a hand up. |
+| Every people's worker ↔ its melee | same man, a different stick | The worker rule: a step smaller, bent, a load, no weapon. |
+
+## For the user (concept changes)
+
+Only one change below needs a new idea rather than a new drawing of the old one:
+1. **Captain Nell rides a mule** heavy with saddlebags, under a short coin standard. Her rules, name and role stay.
+
+Two body changes are listed for visibility but stay inside their concepts:
+2. **The Empire's Powder Sapper pushes his keg on a barrow.**
+3. **The Gnash's Hogtillery tows its gun** behind a bigger boar instead of carrying it.
+
+## What lands where
+
+- **The art director's queue now:** the Empire's rows (the proof under way), then the cross-people pairs above, then each people's rows.
+- **Silhouette sheets:** one per people, rough shapes in flat colour at 1× and 3× (the role rules and the identity line visible before any detail), for the coordinator to show the user.
+- **With each drawn height change:** `stature.ts` regenerated, `tools/determinism.mjs`, `npm test`, and a note to balance.
+- **ART-BIBLE.md:** "Line infantry share a height" is struck, pointing here.

@@ -15,7 +15,7 @@ The user's decisions behind all six: every people is asymmetric, with no traditi
 
 (The files keep their old names: `lionguard.md` is the Empire's, `wellwrought.md` the Council's, `rimebound.md` the Rimeswarm's.)
 
-The lore session reviews all six for lore fit. Their art direction (palettes, silhouettes, buildings, team colour, and the order to draw them in) is [ART-BIBLE.md](ART-BIBLE.md), with style frames at `/?gallery=pixel&frames`.
+The lore session reviews all six for lore fit. Their art direction (palettes, silhouettes, buildings, team colour, and the order to draw them in) is [ART-BIBLE.md](ART-BIBLE.md), with style frames at `/?gallery=pixel&frames`. How each unit is told apart from its neighbours and from the other peoples (body, size tier, signature prop, the role rules) is [DISTINCTNESS.md](DISTINCTNESS.md).
 
 ## The redesign: one classic RTS per people (approved 2026-12-01)
 
