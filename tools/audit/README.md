@@ -143,3 +143,28 @@ node tools/audit/screen-time.mjs [--f crown,horn,wild,well,coin,rime] [--maps va
 Plays every pairing of the peoples AI against AI in Node (tools/fastsim/, `pairSpec` seeds like tools/balance.mjs, no
 server), counts each side's living units by key every `--every` game seconds, and prints per people the mean number
 alive and the share of its unit-seconds: the proxy for which sprites to paint first. Keep `--json` out of the repo.
+
+## recog-size.mjs, recog-crops.mjs and rolecheck --crowd: can a player tell who's who at play size?
+
+```bash
+node tools/audit/recog-size.mjs out/ --url http://localhost:5201 [--res 1080,1440,2160] [--f crown,horn] [--plate crown] [--map vale]
+node tools/audit/recog-crops.mjs set/ --url http://localhost:5201 [--res 1080] [--zoom 1..5] [--maps vale] [--times day,night] \
+  [--pairs crown-horn,horn-crown,wild-rime,rime-wild,well-coin,coin-well] [--extra winter:night:crown-horn] [--count 120] [--seed 1] [--query '&x=1']
+node tools/audit/rolecheck.mjs --url http://localhost:5201 --crowd set/crowd.json [--md out.md]
+```
+
+`recog-size` measures every roster kind's height and width on the screen at the game's own zoom (4× at 1080p, 5× at
+1440p and 4K), from each unit's drawn cell checked against a shot with and without its body, and the main buildings
+from their built frames (checked on screen for the local hall and a gold mine). Writes `sizes.md` (the tables: px,
+share of the screen's height, building ÷ foot unit), `sizes.json` (raw) and `plate-<res>.png`, one people's roster
+in a line beside its hall and a bare gold mine, real screen crops at 1:1 with a ruler in shares of the screen.
+
+`recog-crops` makes a set for a blind read in round 13's format (docs/art/production/director/r13/recognition/measure/):
+two peoples, ten a side with every role, sent at each other on open ground, shot at contact and in the melee, HUD
+hidden, real GPU; per target a 160 px crop at 1:1 and 3× side by side under an opaque name in `set/crops/` (the only
+folder a reader is given), the answer key in `set/key.json`, the full shots in `set/frames/`, and `set/crowd.json`:
+every unit as the screen drew it (rendered pixels about its feet, one sample per art pixel, and its own mask). A
+prototype is measured the same way: point `--url` at its server or build (`npx vite preview`), or pass its switch in
+`--query`; keep `--seed` to get the same scenes. `rolecheck --crowd` then scores each pair of a people's seven crowd roles
+on those pixels (artcheck `screenRead`) beside the sprite score, against the floor of two units of one role: a guide,
+not a test.

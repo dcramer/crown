@@ -15,9 +15,17 @@
  *   node tools/audit/rolecheck.mjs --url http://localhost:5433 [--f crown,horn] [--json out.json] [--md out.md]
  *     [--sheet out.png]   each people's roster side by side, idle, in four facings, at 3× (and out-buildings.png: its buildings at 2×)
  *     [--anim out.png]    each unit's idle, attack and death strips, in its side facing, at 3×
+ *     [--crowd set/crowd.json[,more.json]]   and the same roles in a fight at the game's zoom (from recog-crops.mjs)
+ *
+ * In a crowd (--crowd): every unit of a recog-crops set as the screen drew it, its neighbours, ground and light in
+ * place. For each pair of a people's seven crowd roles, `crowd` is artcheck `screenRead` between units of the two
+ * roles on one side, by one light (the mean over every such pair of units), and `floor` the same between two
+ * different units of one role (its melee and ranged): how far apart two of one kind read in that fight. A pair whose
+ * crowd read is within 0.05 of the floor is marked `blurs`: in the fight it reads no further apart than two of a kind.
+ * A guide, not a bar (the coordinator's call once there are numbers).
  */
 import { chromium } from 'playwright-core';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 const opt = (k, d) => {
@@ -30,7 +38,8 @@ const only = opt('--f', '');
 const bar = {};
 for (const k of ['sil', 'read', 'poses', 'reach', 'first', 'idle', 'bsil', 'bread', 'bshape']) if (opt(`--${k}`, null) !== null) bar[k] = Number(opt(`--${k}`, null));
 const sheet = opt('--sheet', ''),
-  anim = opt('--anim', '');
+  anim = opt('--anim', ''),
+  crowdFile = opt('--crowd', '');
 
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const b = await chromium.launch({ executablePath: exe });
@@ -216,6 +225,64 @@ const out = await p.evaluate(
   },
   [only, bar, !!sheet, !!anim],
 );
+// ---- the same roles in a fight, as the screen drew them ----
+let crowd = null;
+if (crowdFile) {
+  // (several sets pool: more scenes, a steadier floor)
+  const sets = crowdFile.split(',').map((file, i) => {
+    const set = JSON.parse(readFileSync(file, 'utf8'));
+    for (const u of set.units) u.scene = `${i}:${u.scene}`;
+    return set;
+  });
+  const set = { win: sets[0].win, units: sets.flatMap((x) => x.units) };
+  crowd = await p.evaluate(
+    async ([units, only, win]) => {
+      const A = await import('/src/pixel/artcheck.ts');
+      const ROLES = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
+      const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+      const groups = new Map();
+      for (const u of units) {
+        if (!ROLES.includes(u.role) || (only && !only.split(',').includes(u.f))) continue;
+        const g = `${u.f}|${u.map} ${u.time}|${u.team}`;
+        if (!groups.has(g)) groups.set(g, []);
+        groups.get(g).push({ ...u, seen: { rgb: bytes(u.rgb), mask: bytes(u.mask), w: win.w, ax: -win.x0 }, who: `${u.scene.replace(/-m\d+$/, '')}/${u.id}` });
+      }
+      // per people and light, each side's means, then the two sides averaged
+      const acc = new Map();
+      const add = (k, v) => {
+        const a = acc.get(k) ?? { s: 0, n: 0 };
+        a.s += v;
+        a.n++;
+        acc.set(k, a);
+      };
+      for (const [g, us] of groups) {
+        const [f, light] = g.split('|');
+        const side = new Map();
+        const put = (k, v) => {
+          const a = side.get(k) ?? { s: 0, n: 0 };
+          a.s += v;
+          a.n++;
+          side.set(k, a);
+        };
+        for (let i = 0; i < us.length; i++)
+          for (let j = i + 1; j < us.length; j++) {
+            const a = us[i],
+              c = us[j];
+            if (a.who === c.who) continue;
+            const d = A.screenRead(a.seen, c.seen);
+            if (a.role === c.role) put('floor', d);
+            else put([a.role, c.role].sort((x, y) => ROLES.indexOf(x) - ROLES.indexOf(y)).join(' ~ '), d);
+          }
+        for (const [k, a] of side) add(`${f}|${light}|${k}`, a.s / a.n);
+        add(`${f}|${light}|height`, us.reduce((s, u) => s + (u.bottom - u.top), 0) / us.length);
+      }
+      const out = {};
+      for (const [k, a] of acc) out[k] = a.s / a.n;
+      return out;
+    },
+    [set.units, only, set.win],
+  );
+}
 await b.close();
 
 const save = (path, url) => writeFileSync(path, Buffer.from(url.split(',')[1], 'base64'));
@@ -243,7 +310,53 @@ const md = [
   '|---|---|---|---|---|---|---|---|---|',
   ...out.motion.map((m) => `| ${m.f} | ${m.k} | ${m.idle}/${m.attack}/${m.die} | ${m.idleReach.v} | ${m.atkPoses.v} | ${m.atkReach.v} | ${m.dieFirst.v} | ${m.diePoses.v} | ${m.why.length ? 'FLAG' : ''} |`),
 ].join('\n');
-if (opt('--md', '')) writeFileSync(opt('--md', ''), md);
+// the crowd table: per people, each role pair's sprite read beside its read in the fight, by light
+let crowdMd = '';
+if (crowd) {
+  const ROLES = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
+  const HERO = { crown: 'lionknight', horn: 'oldtusk', wild: 'warden', well: 'councillor', coin: 'captain', rime: 'hild' };
+  const allLights = [...new Set(Object.keys(crowd).map((k) => k.split('|')[1]))].sort((a, b) => (a.startsWith('vale') ? 0 : 1) - (b.startsWith('vale') ? 0 : 1) || a.localeCompare(b));
+  const peoples = [...new Set(Object.keys(crowd).map((k) => k.split('|')[0]))];
+  const fx = (v) => (v === undefined ? '' : v.toFixed(2));
+  // the sprite read of two roles: the closest of their looks seen together (rolecheck's own rows)
+  const sprite = (f, r1, r2) => {
+    const k1 = r1 === 'hero' ? HERO[f] : r1,
+      k2 = r2 === 'hero' ? HERO[f] : r2;
+    const rows = out.roles.filter((r) => r.f === f && [r.a.split(':')[0], r.b.split(':')[0]].sort().join() === [k1, k2].sort().join());
+    return rows.length ? Math.min(...rows.map((r) => r.read)) : undefined;
+  };
+  const lines = [];
+  crowdMd += `\n## In a crowd, at the game's zoom (${crowdFile})\n\ncrowd: screen read between units of the two roles on one side in the fight; floor: between two units of one role; blurs: crowd within 0.05 of the floor. Sprite: rolecheck's read (bar ${BAR.read}).\n`;
+  for (const f of peoples) {
+    const lights = allLights.filter((l) => crowd[`${f}|${l}|floor`] !== undefined);
+    crowdMd += `\n### ${f}\n\n| pair | sprite read | ${lights.map((l) => `${l} crowd | − floor`).join(' | ')} |\n|---|---|${lights.map(() => '---|---|').join('')}\n`;
+    crowdMd += `| (floor) | | ${lights.map((l) => `${fx(crowd[`${f}|${l}|floor`])} | `).join(' | ')} |\n`;
+    const sum = Object.fromEntries(lights.map((l) => [l, { s: 0, n: 0, blur: [] }]));
+    let ss = 0,
+      sn = 0;
+    for (let i = 0; i < ROLES.length; i++)
+      for (let j = i + 1; j < ROLES.length; j++) {
+        const pair = `${ROLES[i]} ~ ${ROLES[j]}`,
+          sp = sprite(f, ROLES[i], ROLES[j]);
+        if (sp !== undefined) (ss += sp), sn++;
+        const cells = lights.map((l) => {
+          const c = crowd[`${f}|${l}|${pair}`],
+            fl = crowd[`${f}|${l}|floor`];
+          if (c === undefined) return ' | ';
+          sum[l].s += c;
+          sum[l].n++;
+          const m = c - fl;
+          if (m < 0.05) sum[l].blur.push(pair);
+          return `${fx(c)} | ${m >= 0 ? '+' : ''}${fx(m)}${m < 0.05 ? ' blurs' : ''}`;
+        });
+        crowdMd += `| ${pair} | ${fx(sp)} | ${cells.join(' | ')} |\n`;
+      }
+    crowdMd += `| **mean** | ${fx(ss / sn)} | ${lights.map((l) => `${fx(sum[l].s / sum[l].n)} | ${sum[l].blur.length} blur`).join(' | ')} |\n`;
+    lines.push(`${f}: sprite read ${fx(ss / sn)}; ` + lights.map((l) => `${l} crowd ${fx(sum[l].s / sum[l].n)} (floor ${fx(crowd[`${f}|${l}|floor`])}, unit ${Math.round(crowd[`${f}|${l}|height`])}px, blurs ${sum[l].blur.length}/21${sum[l].blur.length ? `: ${sum[l].blur.join(', ')}` : ''})`).join('; '));
+  }
+  console.log(lines.join('\n'));
+}
+if (opt('--md', '')) writeFileSync(opt('--md', ''), md + crowdMd);
 console.log(out.flagged.join('\n'));
 console.log(`${out.roles.length} unit pairs, ${out.builds.length} building pairs and ${out.motion.length} units checked, ${out.flagged.length} flagged`);
 process.exit(0);
