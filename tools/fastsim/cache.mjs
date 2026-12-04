@@ -18,8 +18,12 @@ export const CACHE_DIR = process.env.CROWN_BALANCE_CACHE ?? join(homedir(), '.ca
 const GAMES = join(CACHE_DIR, 'games');
 const KEEP = 40;
 
-/** One game's cache key: everything that decides the game, in a fixed order. */
-export const gameKey = (s) => JSON.stringify([s.map ?? null, s.sides, s.difficulties, s.alliances ?? null, s.seed ?? null, s.layout ?? null, s.maxMin, ...(s.off?.length ? [s.off] : []), ...(s.swap ? ['swap'] : [])]);
+/** How the matrix seats a pair's games (tools/matrix.mjs specOf). A result keeps its game index, so games
+ * from another scheme never stand in for these: the key carries it, and trends compare like with like. */
+export const SEATING = 'paired';
+
+/** One game's cache key: everything that decides the game (and the index it was played as), in a fixed order. */
+export const gameKey = (s) => JSON.stringify([SEATING, s.map ?? null, s.sides, s.difficulties, s.alliances ?? null, s.seed ?? null, s.layout ?? null, s.maxMin, ...(s.off?.length ? [s.off] : []), ...(s.swap ? ['swap'] : [])]);
 
 function load(file) {
   const out = new Map();

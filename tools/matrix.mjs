@@ -2,6 +2,7 @@
 /**
  * The balance matrix: every pairing of peoples on every map (and seat setup), AI against AI on Normal, run in
  * Node (tools/fastsim/), with:
+ *   - each seed played in both seat orders (a pairing's games come in matched pairs: a seed's layout luck cancels);
  *   - a sequential stop: games go in batches (both seat orders), and a pairing ends once it is clearly in
  *     balance (80% Wilson interval inside the 62/38 line, after 24 games) or clearly not (95% interval past
  *     it, after 16), else at 48;
@@ -57,7 +58,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { createPool, defaultJobs, loadSim } from './fastsim/pool.mjs';
-import { openCache, gameKey, appendRun, runs } from './fastsim/cache.mjs';
+import { openCache, gameKey, appendRun, runs, SEATING } from './fastsim/cache.mjs';
 import { verdict, offShare, mean, median, r2 } from './fastsim/stats.mjs';
 import { judge, mapCases, teamsOf } from './fastsim/fairness.mjs';
 import { root } from './fastsim/build.mjs';
@@ -166,9 +167,14 @@ for (const s of SETUPS) {
 }
 
 // ------------------------------------------------------------------ cells and their games
-/** The spec of game i of a cell. Pairs alternate which people holds which seats; free-for-all rotates them. */
+/**
+ * The spec of game i of a cell. A pair plays each seed twice, once in each seat order (seed0 + i>>1, sides
+ * reversed on odd i): a seed whose layout favours one people then cancels in the seat line, and the pairing's
+ * games come in matched pairs. Free-for-all and mixed teams rotate the peoples, one seed a game.
+ */
 function specOf(cell, i) {
   const off = cell.setup.off ? { off: cell.setup.off } : {};
+  const pairSeed = (S.seed0 + (i >> 1)) >>> 0;
   const base = { index: i, seed: (S.seed0 + i) >>> 0, maxMin: Math.max(5, S.max), map: cell.setup.map, idle: true, ...off };
   if (cell.setup.kind === 'mixed') return { ...base, sides: mixedSides(cell.setup.alliances, [cell.a, cell.b], FIELD, i).sides, difficulties: Array(cell.setup.seats).fill('normal'), alliances: cell.setup.alliances };
   if (cell.setup.kind === 'ffa') {
@@ -177,9 +183,9 @@ function specOf(cell, i) {
     return { ...base, sides: Array.from({ length: cell.setup.seats }, (_, k) => fa[(i + side(k)) % fa.length]), difficulties: Array(cell.setup.seats).fill('normal'), ...(cell.setup.alliances ? { alliances: cell.setup.alliances } : {}) };
   }
   // the hall check: seed k twice, as drawn and with the halls swapped
-  if (cell.mirror) return { ...sim.pairSpec(i, [cell.a, cell.a], 'normal', null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true, ...off }), seed: (S.seed0 + (i >> 1)) >>> 0, ...(i & 1 ? { swap: true } : {}) };
-  if (!cell.setup.alliances) return sim.pairSpec(i, [cell.a, cell.b], 'normal', null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true, ...off });
-  return { ...base, sides: cell.setup.alliances.map((al) => ((al + i) % 2 === 0 ? cell.a : cell.b)), difficulties: Array(cell.setup.seats).fill('normal'), alliances: cell.setup.alliances };
+  if (cell.mirror) return { ...sim.pairSpec(i, [cell.a, cell.a], 'normal', null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true, ...off }), seed: pairSeed, ...(i & 1 ? { swap: true } : {}) };
+  if (!cell.setup.alliances) return { ...sim.pairSpec(i, [cell.a, cell.b], 'normal', null, S.seed0, Math.max(5, S.max), { map: cell.setup.map, idle: true, ...off }), seed: pairSeed };
+  return { ...base, seed: pairSeed, sides: cell.setup.alliances.map((al) => ((al + i) % 2 === 0 ? cell.a : cell.b)), difficulties: Array(cell.setup.seats).fill('normal'), alliances: cell.setup.alliances };
 }
 
 const pairsFor = (setup, k) => (gate && !flag('--pairs', null) ? matching(k + (rotate === null ? 0 : Number(rotate) % setups().length), FACTIONS) : pairs);
@@ -357,6 +363,8 @@ const idleOf = (games) => {
 const summary = {
   time: new Date().toISOString(),
   commit,
+  // 'paired': each seed in both seat orders (2026-12-03); runs before it played seed i in one order only
+  seating: SEATING,
   hash: pool.hash,
   tempo: sim.TEMPO,
   // each people's short name (src/core/defs.ts), for the report and the docs table
