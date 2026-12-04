@@ -18,6 +18,7 @@ import { Ambience, wind } from './Ambience';
 import { Brood } from './Brood';
 import { SwarmFx } from './SwarmFx';
 import { rimeRemains } from '../pixel/rimeRemains';
+import { MOON, MOON_HEART as HEART_HEX } from '../pixel/elms/kit';
 import { Wards } from './Wards';
 import { Beams } from './Beams';
 import { CouncilFx, LEY, LEY_WHITE } from './councilFx';
@@ -66,17 +67,21 @@ const MINOR = 8,
 const EDGE = 4;
 /** One quad for every short-lived effect mesh (a geometry per debris chunk was never freed). */
 const QUAD = new THREE.PlaneGeometry(1, 1);
-/** The Night Elms' moonlight in the additive glow (ART-BIBLE §3 Moonlight `#b4a6ea`). */
-const MOONLIT: [number, number, number] = [2.6, 2.2, 4.6];
+/**
+ * The Night Elms' moonlight in the additive glow: silver, its heart lavender (elms/kit.ts MOON). Lavender on every
+ * mote was the Rimeswarm's violet in a fight (DISTINCTNESS.md rule 3).
+ */
+const MOONLIT: [number, number, number] = [2.7, 3.1, 4.1];
+const MOON_HEART: [number, number, number] = [4.8, 4.2, 7.4];
 // the Rimeswarm's frost: rime-grey motes with a few lit by the Mouth's violet (blue-white read as any people's ice)
 const RIME_MOTE: [number, number, number] = [2.5, 2.6, 3.2];
 const RIME_VIOLET: [number, number, number] = [3.0, 1.6, 5.4];
 
-/** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, moonlight lavender. */
+/** Each faction's light in the additive glow: [heart, ember]. Holy gold, blood-fire, moonlight silver round a lavender heart. */
 const SPARK: Record<Faction, readonly [readonly [number, number, number], readonly [number, number, number]]> = {
   crown: [[6, 4.8, 2], [2.6, 1.9, 0.6]],
   horn: [[6, 2.2, 0.5], [2.8, 0.6, 0.15]],
-  wild: [[3.6, 3.1, 6], [1.5, 1.2, 2.8]],
+  wild: [[4, 3.5, 6.2], [1.5, 1.7, 2.3]],
   well: [[1.2, 4.6, 4.4], [0.4, 2, 1.9]],
   rime: [[3.6, 3.6, 6], [1.6, 1.5, 2.8]],
   coin: [[6, 3.6, 1], [2.6, 1.4, 0.3]],
@@ -175,7 +180,7 @@ function starBurnTexture() {
       else if (u < 0.85) p.set(x, y, h(x * 7 + y) < 0.25 ? 0x241e1c : 0x342a24);
       else if (u < 1.25 && h((x >> 1) * 5 + (y >> 1) * 11) < 0.6) p.set(x, y, h(x + y * 3) < 0.5 ? 0x6e5c46 : 0x5a4a38);
     }
-  for (const [x, y, c] of [[7, 7, 0xb4a6ea], [9, 8, 0x8070c4], [6, 9, 0x8070c4], [8, 6, 0x4c3e82]] as const) p.set(x, y, c);
+  for (const [x, y, c] of [[7, 7, HEART_HEX], [9, 8, MOON[3]], [6, 9, MOON[3]], [8, 6, MOON[2]]] as const) p.set(x, y, c);
   const t = new THREE.CanvasTexture(p.toCanvas());
   t.magFilter = THREE.NearestFilter;
   t.minFilter = THREE.NearestFilter;
@@ -929,7 +934,7 @@ export class Effects {
     if (n > v) this.magicBurst(pos, RIME_MOTE, n - v);
   }
 
-  // ---- the Night Elms (ART-BIBLE §3: their magic is lavender-silver moonlight) ----------------------------------
+  // ---- the Night Elms (their magic is moonlight: silver, round a lavender heart) -----------------------------------
 
   /** A burst of moonlight: a drained caster, a Moonwell's mend, a druid's change. */
   moonBurst(pos: XYZ, n = 8) {
@@ -962,31 +967,31 @@ export class Effects {
     this.onShake(at, 0.25);
   }
 
-  /** A Whisp bursting: a white core blown out through a ring of lavender, a pale shock on the ground. */
+  /** A Whisp bursting: a lavender-white heart blown out through a ring of silver, a pale shock on the ground. */
   detonate(pos: XYZ) {
-    for (let i = 0; i < 12; i++) this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + rand(-0.1, 0.2), z: pos.z, vx: rand(-1.2, 1.2), vy: rand(0, 1.6), vz: rand(-1.2, 1.2), life: rand(0.25, 0.4), size: rand(0.4, 0.6), sizeEnd: 0.1, r: 6, g: 6, b: 6.6 });
+    for (let i = 0; i < 12; i++) this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + rand(-0.1, 0.2), z: pos.z, vx: rand(-1.2, 1.2), vy: rand(0, 1.6), vz: rand(-1.2, 1.2), life: rand(0.25, 0.4), size: rand(0.4, 0.6), sizeEnd: 0.1, r: MOON_HEART[0], g: MOON_HEART[1], b: MOON_HEART[2] });
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * Math.PI * 2;
-      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: Math.cos(a) * rand(5, 7), vy: rand(0.5, 2), vz: Math.sin(a) * rand(5, 7), life: rand(0.3, 0.5), size: rand(0.18, 0.3), sizeEnd: 0.05, r: 1.5, g: 1.2, b: 3.4, drag: 2.5 });
+      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: Math.cos(a) * rand(5, 7), vy: rand(0.5, 2), vz: Math.sin(a) * rand(5, 7), life: rand(0.3, 0.5), size: rand(0.18, 0.3), sizeEnd: 0.05, r: 1.7, g: 1.9, b: 2.6, drag: 2.5 });
     }
     this.shock(pos, 'wild', 2.6);
   }
 
-  /** The Hauntress's moon glaive leaping from one foe to the next: a lavender arc between them and a spark where it bites. */
+  /** The Hauntress's moon glaive leaping from one foe to the next: a silver arc between them and a lavender-hearted spark where it bites. */
   glaiveLeap(from: XYZ, to: XYZ) {
     const n = 22;
     for (let i = 0; i <= n; i++) {
       const t = i / n;
-      this.glow.spawn({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + Math.sin(t * Math.PI) * 0.9, z: from.z + (to.z - from.z) * t, life: 0.14 + 0.24 * t, size: 0.2 + 0.12 * t, sizeEnd: 0.05, r: 1.1 + 0.7 * t, g: 0.9 + 0.5 * t, b: 2.4 + 0.8 * t });
+      this.glow.spawn({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + Math.sin(t * Math.PI) * 0.9, z: from.z + (to.z - from.z) * t, life: 0.14 + 0.24 * t, size: 0.2 + 0.12 * t, sizeEnd: 0.05, r: 1.2 + 0.7 * t, g: 1.4 + 0.8 * t, b: 1.9 + 1 * t });
     }
-    this.magicBurst(to, MOONLIT, 5);
+    this.magicBurst(to, MOON_HEART, 5);
   }
 
   /** A Druid of the Clause in the middle of his change: moonlight wound round him, rising. */
   shiftMote(pos: XYZ, t: number) {
     const a = t * 9 + rand(-0.3, 0.3);
     const r = 0.8 - (t % 1) * 0.3;
-    this.glow.spawn({ x: pos.x + Math.cos(a) * r, y: pos.y - 0.6 + rand(0, 1.4), z: pos.z + Math.sin(a) * r, vx: -Math.sin(a) * 1.4, vy: rand(0.6, 1.4), vz: Math.cos(a) * 1.4, life: rand(0.5, 0.8), size: rand(0.22, 0.36), sizeEnd: 0.06, r: 3.2, g: 2.7, b: 5.6 });
+    this.glow.spawn({ x: pos.x + Math.cos(a) * r, y: pos.y - 0.6 + rand(0, 1.4), z: pos.z + Math.sin(a) * r, vx: -Math.sin(a) * 1.4, vy: rand(0.6, 1.4), vz: Math.cos(a) * 1.4, life: rand(0.5, 0.8), size: rand(0.22, 0.36), sizeEnd: 0.06, r: MOONLIT[0], g: MOONLIT[1], b: MOONLIT[2] });
   }
 
   /** An ancient pulling up or setting down its roots: earth thrown up round its foot. */

@@ -101,6 +101,88 @@ A beaten side (no seat of power) stops counting from the moment its seat falls.
 - under about 600 gold banked after minute 8, unless saving for something planned;
 - at the supply cap under 5% of the time.
 
+## How to verify
+
+The tools above judge habits against fixed targets. `tools/verify-ai/` judges how the AI *plays*: whether it varies, whether its games have an arc, whether it does dumb things, whether it can be exploited, and whether a change made it weaker. Every headless game can carry a **game record** (`src/simRecord.ts`, `GameSpec.record`): a black box that watches orders pass and never changes the sim. It holds:
+- the opening (the first 15 builds, trainings and researches);
+- the unit mix as a supply share at minutes 5, 10 and 15;
+- when the side first saw the foe's hall, expanded, tiered up and attacked;
+- army and economy worth every 10 s, from which the report reads the lead changes (over 15%, held 30 s), the deepest deficit overcome, comebacks (a winner once 30% behind) and when the game was decided;
+- the dumb counters: stuck (under 1 tile in 10 s), oscillation (A→B→A within 5 s), retreat loops, a struck building with 2+ idle soldiers within 25 tiles, shooting a defence while soft targets stand by, overkill, fights chosen at local odds under 0.5, army spread when a push ends, pushes that end without a fight, and scout reach;
+- plausibility: the most orders in any 5 s, and how fast it answered a threat;
+- `said`: what the AI says of itself through its own trace hook (`ai.trace`, when the build has one): how its pushes ended and why, the odds it retreated at, the strategies it drew, and what it took the foe for, scored against the foe's own draw.
+
+The flags' thresholds live in one versioned file, `tools/verify-ai/thresholds.json`; bump its version with every change. Main's summary is `tools/verify-ai/baseline.json`; the gates judge against it.
+
+| What | Command |
+|---|---|
+| Recorded AI-vs-AI games on paired seeds (seats swapped), with the report | `node tools/verify-ai/run.mjs [--pairs 30] [--fa all\|crown,horn] [--d normal] [--vs hard] [--flat] [--max 84] [--out games.jsonl]` |
+| The compact report per people, matchup and map, with the flags | `node tools/verify-ai/report.mjs games.jsonl [--review 12] [--json out.json] [--write-baseline]` (any tool's `--record` lines: `balance.mjs --record`, `matrix.mjs --record`) |
+| The exploiters against Hard (target 80%) and Normal (50%), with the adaptation check | `node tools/verify-ai/exploit.mjs [--games 12] [--max 40] [--d hard,normal] [--only workers,towers]`; watch one at `/?watch=x-<kind>&i=<i>&seed0=500&d=<d>` |
+| The ladder: Hard v Normal, Normal v Easy, income bonuses on and off (target 70%) | `node tools/verify-ai/ladder.mjs [--pairs 24] [--rungs hard-normal,normal-easy] [--no-flat]` |
+| SPRT against main, per difficulty: stops once decided | `node tools/verify-ai/sprt.mjs [--base origin/main] [--test <ref>] [--d normal,hard] [--max-pairs 1500] [--out games.jsonl] [--resume a.jsonl,b.jsonl]` (exit 0 no regression, 1 a regression, 2 inconclusive). A behaviour fix (one that takes odd play away and needn't win more: the scout, a frozen army) is tested for non-regression, `--elo0 -10 --elo1 0`, and lands when it isn't worse and its own measure moved; a strength change (the estimator, strategies, difficulty) keeps the default [-15, +5]. `--resume` carries a run on from earlier `--out` lines of the same two commits, without playing their seeds again |
+| One game's decision trace, to a file | `node tools/verify-ai/trace.mjs --seed 101 --fa horn,crown [--out trace.txt]`, `--line games.jsonl:12`, or `--replay recording.json`; `--from 10 --to 20` for a window |
+| The watchers change nothing (Node) | `node tools/verify-ai/same.mjs [--games 6]`; the browser half is `tools/determinism.mjs` ("AI vs AI with the game record and the decision trace on") |
+
+**The exploiters** (`src/core/ExploitBot.ts`, the `x-<kind>` scenarios) each play one cheap plan hard:
+- `workers`: a worker rush, every hand but three at the foe's workers;
+- `towers`: Briar Wards (the Thornwild's, the cheapest that shoot) raised by the foe's hall;
+- `snipe`: a squad, riders first, round the flank to the foe's workers;
+- `exposnipe`: the foe's expansions, never its main;
+- `counter`: masses whatever counters the AI's main unit best, re-picked each minute (`counterTo`); the **adaptation** check reads these games: once the bot has 8 of its counter, does the AI shift 25% or more of its production toward an answer (a unit with a better `counterValue` against the bot's) within 3 minutes;
+- `harass`: two squads at two veins, falling back when hurt;
+- `race`: never defends, only razes the nearest buildings.
+
+A game counts for the AI when it wins, or when it leads on worth at the time limit.
+
+**The tiers** (`node tools/verify-ai/gate.mjs --tier <tier>`, exit 1 on a failure, lines and summaries in `--dir`):
+- `commit`, every AI commit, minutes:
+  - the watchers change nothing (`same.mjs`; with `--url`, `tools/determinism.mjs` too);
+  - the exploiter suite at its targets (6 games each);
+  - 60 games on 30 paired seeds (20 side-games a people, the least the dumb counters are judged on), failing on a flag main's baseline does not trip. They are the baseline's own first seeds, so an unchanged AI plays the very same games. A dumb counter flags a people only when more of its side-games pass main's 95th percentile than main's own did, by Fisher's exact test at 0.05 shared across all 60 people × counter tests (about 9 of 20 side-games against main's 2 of 40). A flat share flagged some counter by chance in most runs, so every fix failed.
+- `merge`, before an AI merge, about an hour:
+  - SPRT against `origin/main` at Normal and Hard;
+  - variety and arc flags on 30 paired seeds against main's.
+- `weekly`:
+  - the full matrix with records;
+  - a pool rating: this tree's AI, the frozen builds (`origin/main` and every `ai-frozen-*` tag; `--frozen ref,ref`) and the scripted bots, every one against every one, Elo (Bradley–Terry) beside a Nash-averaged score (each player's payoff against the pool's Nash mix, so near-copies can't inflate a rating);
+  - the human-review queue (top anomalies, the shortest and longest games, the biggest comebacks, one at random), each with the URL that plays it: `/?play=1&f=<a>&e=<b>&d=normal&spectate=1&map=<id>&seed=<n>`.
+
+To freeze a build for the pool: `git tag ai-frozen-<date> <commit>`.
+
+**Main's baseline** (2026-12-03, `tools/verify-ai/baseline.json`: `run.mjs --pairs 60 --max 60 --seed0 100`, 120 Normal games, every pairing on the Sundered Vale, then `report.mjs --write-baseline`):
+
+| People | Opening clusters | Modal share | Entropy (bits) | First attack (min, CV) | Sees foe hall (min) | Stuck p95 / worst (s) | Most orders in 5 s | Reaction p50 (s) |
+|---|---|---|---|---|---|---|---|---|
+| Company | 23 | 0.10 | 4.37 | 10.6, 0.49 | 15.1 | 35 / 1007 | 77 | 2.9 |
+| Empire | 5 | 0.70 | 1.24 | 12.0, 0.48 | 16.9 | 1.1 / 378 | 37 | 2.8 |
+| Gnash | 2 | 0.90 | 0.47 | 13.7, 0.55 | 30.5 | 19 / 421 | 41 | 2.4 |
+| Rimeswarm | 2 | 0.90 | 0.47 | 8.0, 0.45 | 4.8 | 3.8 / 1349 | 50 | 2.6 |
+| Council | 36 | 0.08 | 5.10 | 13.9, 0.40 | 25.5 | 1.2 / 700 | 86 | 2.9 |
+| Night Elms | 5 | 0.68 | 1.35 | 16.6, 0.37 | 22.6 | 0.6 / 537 | 40 | 2.0 |
+
+The arc on the Vale: 1.39 lead changes a game, 10% of games with none, comebacks (a winner once 30% behind) in 54% of decided games, decided at about game minute 21, a median 24.5 real minutes, 14 of 120 at the hour's limit.
+
+The flags main trips, which the commit tier holds as known (a new flag fails it, these don't):
+- **modal opening** for the Empire (70%), the Gnash (90%, entropy 0.47), the Rimeswarm (90%, entropy 0.47) and the Night Elms (68%);
+- **a unit stuck over 30 s** for every people. Most are soldiers attack-moving at the south-west hall (about 40,209) and standing about 20 tiles short of it (60,208; 45,193; 36,202); seeds 100, 102, 122, 123, 133, 135;
+- **over 22 orders in 5 s** for every people: the Council 86, the Company 77 (barrages), the Rimeswarm 50;
+- **an answer 0.08 s after a threat was first seen** for every people. The AI has no reaction delay, so an answer lands within 0.25 s whenever a think falls just after the sighting. The median answer is 2–3 s;
+- **comebacks in 54% of decided games** (over 40%) on the Vale.
+
+The exploiters (`exploit.mjs --games 12 --max 40`): the AI won all 168 games, 12/12 for every kind at both Hard and Normal (92–100% outright). The bots are honest but beatable plans, so this says the AI holds against them, not that no cheap plan beats it. Adaptation against the counter bot: 3 of 15 judged games shifted 25% of production to an answer within 3 minutes (median shift 0.10). In 9 more the AI's main unit (melee against melee) had no better answer to train.
+
+The ladder (`ladder.mjs --pairs 24`: mirrors of every people, paired seeds, 48 games a rung, a game at the limit counted for the side ahead):
+
+| Rung | Income bonuses | Higher level wins | 95% interval | Outright | Upsets |
+|---|---|---|---|---|---|
+| Hard v Normal | on (Hard ×1.35) | 92% (44/48) | 80–97% | 90% | 3 |
+| Hard v Normal | off | **65%** (31/48) | 50–77% | 63% | 13 |
+| Normal v Easy | on (Easy ×0.8) | 96% (46/48) | 86–99% | 90% | 0 |
+| Normal v Easy | off | 71% (34/48) | 57–82% | 71% | 14 |
+
+Without its income, Hard misses the 70% target against Normal. The Gnash and the Rimeswarm are 50% there, so for them Hard's lead is the bonus. Normal holds Easy on play alone, barely, and the Night Elms' Normal beats their Easy only 25% of the time without the bonuses.
+
 ## What every competent player does
 
 These live in the shared core.
@@ -115,7 +197,7 @@ These live in the shared core.
 | **Supply runs ahead of the cap.** | A farm goes up when free supply falls below 4 plus 4 for each production building, and two can rise at once. A farm we can't pay for yet is what the next gold is for. The Wellwrought's supply is their wells. |
 | **Expansion is on a schedule.** | Home veins (within 45 tiles) at once, then the next safe vein on a schedule (five minutes at Normal), sooner when workers stand idle. A far vein gets an escort squad. A vein with a monster pack on it is the army's first job: it clears the pack (a squad of two plus one and a half per monster, the guard included) before it thinks of pushing. |
 | **Veins run dry, so it expands ahead of them.** | A claim falls due as soon as any works has less than about two and a half minutes of gold left at its draw. A thin vein counts as further off, and no new workers are trained for a works about to collapse. When two or more hands stand idle with nothing to crew, claims reach past the middle, the AI wants two more ley wells, and the army clears the next guarded site at once, push or no push. Raids prefer works with plenty of gold left. |
-| **It scouts.** | One quick soldier looks at the foe's start by about minute 2, then makes a round of the veins, villages and stones. An air scout takes over once there is one. What it sees feeds `Intel`, which feeds counter-picks and the choice of target. |
+| **It scouts.** | One quick soldier walks to the foe's base: its home vein and the hall's near edge, whichever comes first, then the site looked at least lately near where it stands, then back to the army. Each walk gets twice its straight length in time plus half a minute; one that stops short (a ford under the tide) is tried again, not counted. A Normal scout sets out at minute 1.5 and has eyes on the foe's hall area and home vein by about minute 4.5 on the Vale (`ai.scoutFound`, judged by minute 6). The Rimeswarm's first Overlorn scouts from the air, and never stops; no other plan trains an air scout yet (the Company's balloons hang over its stakes). On the March most soldier scouts don't get there by minute 6: the tide holds them at the ford for about two minutes, and a manned lair sits by the only crossing (the Company's 22-health Ribald seldom survives the walk on any map). What it sees feeds `Intel`, which feeds counter-picks and the choice of target. |
 | **Soldiers are in groups with missions.** | Every soldier belongs to one group. The **guard** (15% of the army, two to six) holds a post in front of the hall and answers raids first. The **army** is the field force. The **raid** group is quick units. The **scout** is one unit. **Tasks** are squads split off for a village, a lair, a ruin, a guarded vein or an escort, each given the time it takes to walk there plus a minute and a half. The army always has a mission: defend, clear the next vein, push, take an objective, or regroup. A new soldier joins the guard while it is short, else the army. While the army is out, new soldiers gather at the rally and go out five at a time, so none walks to the front alone. |
 | **It retreats from a losing fight.** | Each group weighs its own strength against the foes near it (spatial query). Losing badly, it falls back to its people's safe ground and rejoins. |
 | **It spends gold rather than banking it.** | The only gold held back is for something planned: a tier, a champion, an ultimate. Anything else is spent on units, production buildings, research and towers. |

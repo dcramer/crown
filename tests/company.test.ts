@@ -193,6 +193,8 @@ test('Contracts: one a game, at the Fortified Camp; its call-in costs Renown; a 
   foe.rootedUntil = 1e9;
   assert.ok(s.issue(0, { k: 'callin', x: foe.pos.x, z: foe.pos.z }), 'no Renown yet');
   co.earn(0, CONTRACTS.siege.renown * 2);
+  // the battery fires on what the company sees: a balloon over the spot (a flier: the shells pass it by)
+  s.spawn('scout', 0, foe.pos.x, foe.pos.z);
   assert.equal(s.issue(0, { k: 'callin', x: foe.pos.x, z: foe.pos.z }), null);
   assert.ok(s.issue(0, { k: 'callin', x: foe.pos.x, z: foe.pos.z }), 'not again so soon');
   const hp = foe.hp;
@@ -200,6 +202,32 @@ test('Contracts: one a game, at the Fortified Camp; its call-in costs Renown; a 
   assert.equal(foe.hp, hp, 'nothing before the warning runs out');
   s.step(8);
   assert.ok(foe.dead || foe.hp < hp, 'the shells fell');
+  s.dispose();
+});
+
+test('the Powder Battery fires only on a spot the company sees, and a seat takes its shells a third as hard', () => {
+  const { s, hq, co } = company();
+  const c = s.site(0, 'keep', hq.cx + 30, hq.cz + 10);
+  s.building('keep', 0, c.tx, c.tz);
+  assert.equal(s.issue(0, { k: 'contract', c: 'siege' }), null);
+  co.earn(0, CONTRACTS.siege.renown * 3);
+  const seat = s.buildings(1).find((b) => b.def.seat)!;
+  const renown = co.renown[0];
+  // across the map and unseen: refused, and nothing spent
+  assert.equal(s.game.sightOn(0, seat.cx, seat.cz), false);
+  assert.equal(s.issue(0, { k: 'callin', x: seat.cx, z: seat.cz }), 'The Powder Battery needs the spot in sight');
+  assert.equal(co.renown[0], renown, 'no Renown spent on a refused call');
+  // a balloon over it: the battery has the range
+  s.spawn('scout', 0, seat.cx, seat.cz);
+  assert.ok(s.game.sightOn(0, seat.cx, seat.cz));
+  const hp = seat.hp;
+  assert.equal(s.issue(0, { k: 'callin', x: seat.cx, z: seat.cz }), null);
+  s.step(CONTRACTS.siege.warn + 7);
+  const lost = hp - seat.hp;
+  // twelve shells round a 3-tile mark: at full weight the hits on a seat ran to most of a keep; a third of that now
+  assert.ok(lost > 0, 'the shells hit the seat');
+  assert.ok(lost <= 12 * Math.ceil((70 * 1.4) / 3), `a third as hard: ${lost}`);
+  assert.ok(!seat.dead);
   s.dispose();
 });
 
@@ -420,6 +448,7 @@ test("a barrage credits its kills, the Powder Battery's to the side; villages an
   foe2.rootedUntil = 1e9;
   foe2.hp = 1;
   const r2 = co.renown[0] - CONTRACTS.siege.renown;
+  s.spawn('scout', 0, foe2.pos.x, foe2.pos.z);
   assert.equal(s.issue(0, { k: 'callin', x: foe2.pos.x, z: foe2.pos.z }), null);
   s.step(CONTRACTS.siege.warn + 7);
   assert.ok(foe2.dead && co.renown[0] > r2, 'the battery credits the side');

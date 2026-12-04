@@ -29,6 +29,7 @@ import { colonyFx, colonyStage } from './rimeLook';
 import type { BatchSheet, UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model, RingKind } from './model';
 import { SelectMarks, type MarkKind } from './SelectMarks';
+import { HeroRings } from './HeroRings';
 import { PPU } from './Renderer';
 import { coinLook } from './companyLook';
 import { poseStatus } from './statusLook';
@@ -101,9 +102,11 @@ export class Looks {
     private art: Art,
     private fx: Effects,
   ) {
+    this.heroes = new HeroRings(scene);
     this.marks = new SelectMarks(scene);
   }
   private marks: SelectMarks;
+  private heroes: HeroRings;
 
   /** A crowd or the 1× view: units' bars go thin (ui/fieldBars.ts; render/GameView.ts sets it each frame). */
   compact = false;
@@ -150,11 +153,14 @@ export class Looks {
   frame(dt: number, real = dt) {
     const g = this.g;
     this.marks.begin(real);
+    this.heroes.begin();
     for (const e of g.entities) {
       if (e.removed) continue;
       const l = this.all.get(e) ?? this.make(e);
       if (e instanceof Unit) this.unit(l, e, dt);
       else this.building(l, e as Building, dt);
+      // a hero's ground ring wherever its body is drawn (render/HeroRings.ts), as the selection mark is
+      if (e instanceof Unit && e.def.hero && !e.dead && l.model.sprite && l.model.root.visible) this.heroRing(l);
       const sel = e.selected && !e.dead;
       if (sel && l.model.root.visible) this.chosen.push(l);
       l.model.setSelected?.(sel);
@@ -175,6 +181,7 @@ export class Looks {
     }
     for (const l of this.all.values()) if (l.e.removed) this.drop(l);
     this.marks.finish();
+    this.heroes.finish();
   }
 
   /**
@@ -290,6 +297,12 @@ export class Looks {
     const S = b.size * TILE;
     // its far arc behind the walls, its near arc just under the sprite's foot, its sides past the eaves
     this.marks.put(b.cx, 0, b.cz + S / 2, S * 0.62, S * 0.28, kind, w);
+  }
+
+  private heroRing(l: Look) {
+    const s = l.model.sprite!,
+      p = l.model.root.position;
+    this.heroes.put(s, p.x + 0.1, s.air ? 0 : p.y - 0.05, p.z, this.g.renderer.scale);
   }
 
   private make(e: Entity): Look {

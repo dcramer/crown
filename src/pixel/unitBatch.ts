@@ -248,20 +248,20 @@ void main() {
   int kind = vDead == 0.0 ? int(vTint + 0.5) : 0;
   // team paint is baked at alpha 254 (sprites.ts teamPaint)
   bool paint = texel.a > 0.5 && texel.a < 0.999;
-  // Shademeld seen by its owner (opacity 0.78, render/Looks.ts): a faint lavender rim round the hidden Night Elm, a
-  // shimmer of its own rather than a fade alone (ART-BIBLE §3)
+  // Shademeld seen by its owner (opacity 0.78, render/Looks.ts): a faint rim of moss-silver round the hidden Night Elm,
+  // a shimmer of its own rather than a fade alone, dimmer and greener than anything that marks a selection
   if (vOpacity > 0.7 && vOpacity < 0.79 && vDead == 0.0) {
     if (texel.a < 0.5) {
       vec2 t = 1.0 / vec2(textureSize(map, 0));
       float a = max(max(texture2D(map, vMapUv + vec2(t.x, 0.0)).a, texture2D(map, vMapUv - vec2(t.x, 0.0)).a), max(texture2D(map, vMapUv + vec2(0.0, t.y)).a, texture2D(map, vMapUv - vec2(0.0, t.y)).a));
       if (a < 0.5) discard;
-      gl_FragColor = vec4(0.62, 0.54, 0.86, 1.0);
+      gl_FragColor = vec4(0.6, 0.68, 0.6, 1.0);
       return;
     }
-    // the body inside the rim sinks into a deep violet shadow, opaque: blended at 0.78 over the ground and tinted to
-    // a mid lavender it washed out to a pale grey ghost, the rim's light lost against it
+    // the body inside the rim sinks into a deep moss shadow, opaque: blended at 0.78 over the ground and tinted to
+    // a mid lavender it washed out to a pale grey ghost, the rim's light lost against it (and the pale ash glowed)
     // (its team paint left alone: sunk with the rest, a veiled army at night showed no side at all)
-    if (!paint) texel.rgb = mix(texel.rgb, vec3(0.12, 0.10, 0.22), 0.45);
+    if (!paint) texel.rgb = mix(texel.rgb, vec3(0.1, 0.12, 0.08), 0.55);
   }
   // a Stealth Boar seen by its owner (opacity 0.61–0.69, render/Looks.ts): ashen, in a flickering rim of crystal
   // light, the Gnash's own shimmer rather than the Elms' lavender

@@ -16,15 +16,15 @@ import type { Ramp } from '../palette';
 /** A grey wood for staves, a step under bone: it reads against the dark body without glaring at night. */
 const PALEWOOD = [0x2e2824, 0x4a423a, 0x665c50, 0x847866, 0x9c907c];
 /** Breeches and soft boots, a mid grey. */
-const BREECH = [0x262222, 0x3a3432, 0x544b46, 0x6e645c];
+const BREECH = [0x392d26, 0x4d4038, 0x665850, 0x807269];
 /** Silvered clasps and bracers: small, the one cold glint on a figure. */
-const SILVER = [0x4a4852, 0x6a6874, 0x8a8894, 0xa8a6b0];
+const SILVER = [0x474a4c, 0x676a6c, 0x868a8d, 0xa4a8aa];
 /** Living leaves for her robe and mantle: a muted green with lit tips, so it reads as leaf, not felt. (An olive green:
  * a cooler one sat on a teal side's dye after dark.) */
 const LEAF = [0x1e241a, 0x2e3826, 0x404e36, 0x566446, 0x6e7c58];
-/** Her hood and cloak: a warm grey-brown. (Robed in the night leaves' blue-grey, a teal side's stole sat on it:
+/** Her hood and cloak: leaf-olive. (Robed in the night leaves' blue-grey, a teal side's stole sat on it:
  * teamcheck ΔE 18.) */
-const HOOD = [0x2a2622, 0x3e3830, 0x564e44, 0x6e6458, 0x887c6c];
+const HOOD = [0x35341f, 0x494731, 0x605e47, 0x77755d, 0x908e75];
 
 const W = 28,
   H = 36,

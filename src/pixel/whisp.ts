@@ -9,9 +9,10 @@ import { Pix } from './Pix';
 import { R } from './doll';
 import { teamed } from './mw';
 import type { MWFrames } from './mwUnits';
+import { MOON, MOON_HEART } from './elms/kit';
 
-/** The light, rim → heart: moonlight, lavender to near white (ART-BIBLE §3, the Moonwell's pool; hue past the team blues). */
-const L = [0x4c3e82, 0x8070c4, 0xb4a6ea, 0xd8d0f6, 0xf2eefc];
+/** The light, rim → heart: moonlight (elms/kit.ts MOON), silver to its lavender heart, as the Moonwell's pool. */
+const L = [MOON[1], MOON[2], MOON[3], MOON[4], MOON_HEART];
 const C = 24;
 const CX = 12,
   CY = 12;
@@ -20,8 +21,8 @@ type Pose = 'idle' | 'walk' | 'attack' | 'die';
 
 /** The orb's body and rim in the side's colour (doll ramp, swapped by `teamed`), dark → lit; its heart stays moonlight. */
 const GLOW = [R.team[1], R.team[2], R.team[3]];
-/** The heart in its glow: a warm pale grey, not the moon's lilac-white, which sat on a steel-blue side's light steps. */
-const HEART = 0xe2dacc;
+/** The heart in its glow: the moon's lavender heart, the one lavender on it. */
+const HEART = MOON_HEART;
 /**
  * Its trail and the licks off its crown, in the glow's colour too (dark → lit, indexed as L): in the moon's lavender
  * they were the light's own colour, and every step of a steel-blue side sat a ΔE of 12–18 from it (teamcheck).

@@ -1,0 +1,48 @@
+# Blind read, baseline (main at e5897c02)
+
+The before for Round 13's distinctness redesign.
+
+**Method.** Three fresh readers, one per zoom, each read 120 crops. Each crop is 160×160 screen px at 1:1, with a 3× blow-up beside it, centred on one unit in a real fight. The sets cover the Vale and the Winterfold, by day and at night, with every people both blue and red. The crops come from `tools/audit/recog-crops.mjs`; the answer key stays outside the repo.
+- For each crop the reader named the role (worker, melee, ranged, caster, cavalry, siege or hero) and the people, chosen from a one-line look description per people with no unit names. "Can't tell" was allowed.
+- The readers are AI models, not players, and none had seen the game. Read the numbers as a before to compare against, not as a human recognition rate. With 120 crops per zoom, each number is good to about ±9 points.
+
+| Zoom | Median unit height | Role right | Role "can't tell" | People right | Both right |
+|---|---|---|---|---|---|
+| 4× (the default at 1080p) | 104 px | 29% | 32% | 52% | 19% |
+| 3× | 75 px | 32% | 20% | 59% | 27% |
+| 2× | 50 px | 32% | 10% | 58% | 20% |
+
+**Bars for the redesign** (the coordinator's): role ≥90% at 4× by day, and ≥80% at 3× and at night; people ≥95%.
+
+**What the misses say** (all three zooms):
+- **Zoom barely matters.** At 4× the reader says "can't tell" more; at 2× it guesses more and is wrong more. Size is not the problem.
+- **Roles:**
+  - Siege reads best (56–60%), then cavalry (50–57%).
+  - Workers (7–14%), casters (13–27%) and heroes (0–14%) mostly fail. Workers and casters are called melee, and mounted heroes are called cavalry.
+- **Peoples:**
+  - **The Empire and the Company swap both ways.** At 2×, 12 of 24 Empire crops were called the Company; at 3×, 8 of 17 Company crops were called the Empire. They are one doll in two palettes.
+  - **The Night Elms read as the Rimeswarm:** 7/18, 10/19 and 20/21 of their crops.
+  - The Council's constructs read at 83–100%, and the Gnash at 68–92%.
+- **Clutter.** Readers often name an explosion, a beam or an overlapping unit as what hid the centre one.
+
+## The protocol now, and the bars it set (2026-12-04)
+
+The early reads were noisy because readers differ: one says "can't tell" to half the crops, another to a tenth. Every read since has these four rules:
+- **Mixed.** Each reader gets before and after crops shuffled together, and never sees the same unit twice.
+- **Deterministic capture.** `recog-crops.mjs` pauses each scene at a fixed frame, so two builds crop the same units.
+- **Hidden units left out.** A unit more than half covered by another unit or an effect is not a target, and the two builds leave out the union.
+- **Paired test.** Changes are judged unit by unit.
+
+**Calibration** (main 7192130f, by day; Council crops mixed with Empire pass-3 crops in the same readers' folders):
+
+| | Council role | Empire role | Council people | Empire people |
+|---|---|---|---|---|
+| 4× (2 readers) | 14% ±7 | 54% ±12 | 42% ±10 | 34% ±11 |
+| 3× (2 readers) | 24% ±8 | 56% ±12 | 89% ±6 | 62% ±11 |
+
+- The protocol doesn't cap role near 50–60%: Empire siege read 100%, caster 86%.
+- The Council fails role (its siege was called "ranged" 22 of 24) because every role is the same construct body with a different arm. It still reads best as a people.
+
+**Bars from now on** (the coordinator, recorded with this table as the reason):
+- **Role:** worker, caster, siege, cavalry and ranged ≥90% at 4× by day, ≥80% at 3× and at night. Heroes ≥90% read as hero, with the hero ring. Pack melee ≥75% at 4× by day.
+- **People:** ≥85%, from readers who read the Council at ≥80% in the same mixed folder. A read where the Council falls below 80% counts as no measurement and is read again.

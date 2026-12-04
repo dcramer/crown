@@ -77,6 +77,13 @@ const NO_PATH: readonly PathPoint[] = Object.freeze([]);
 /** What a Petardier picks for itself: a building (Game.canHit). */
 const aBuilding = (e: Entity) => e.kind === 'building';
 const AIR_Y = 2.4;
+/**
+ * Room (world units) two land soldiers at rest keep beyond separation's twice-their-radii: a sprite stands taller and
+ * wider than its body, so an army stood shoulder to shoulder at a rally read as one blob you couldn't count. Fights
+ * and marches keep the closer spacing (wider formation slots strand soldiers on awkward ground instead: the rest
+ * spreads them once they stand).
+ */
+const REST_GAP = 0.5;
 
 export class Unit extends Entity {
   readonly kind = 'unit' as const;
@@ -225,6 +232,10 @@ export class Unit extends Entity {
   }
   get busy() {
     return this.order.type !== 'idle';
+  }
+  /** Standing about: idle, still, with no foe and no work (it keeps a looser spacing: REST_GAP). */
+  private get atRest() {
+    return this.order.type === 'idle' && this.speed === 0 && !this.moving && !this.target && this.anim.work < 0;
   }
   get maxMana() {
     if (this.def.mana) return this.def.mana;
@@ -1201,16 +1212,17 @@ export class Unit extends Entity {
       far = this.speed * dt * 3 + 1e-3,
       end = this.moving ? this.path[this.path.length - 1] : null,
       // still on the way, not arriving among those already standing where it is bound
-      passing = walking && end !== null && dhypot(end.x - this.pos.x, end.z - this.pos.z) > 4 * TILE;
+      passing = walking && end !== null && dhypot(end.x - this.pos.x, end.z - this.pos.z) > 4 * TILE,
+      rest = domain === 'land' && this.atRest ? REST_GAP : 0;
     // near(): nothing in this loop queries again, so the shared array is safe
-    for (const o of g.spatial.near(this.pos.x, this.pos.z, radius * spread + 2.2)) {
+    for (const o of g.spatial.near(this.pos.x, this.pos.z, radius * spread + 2.2 + rest)) {
       if (o === this || o.kind !== 'unit' || o.dead) continue;
       const u = o as Unit;
       if (u.hidden || u.def.domain !== domain) continue;
       // a Great Tusker walks through foot soldiers (they are shoved aside by their own spacing)
       if (this.key === 'tusker' && u.def.radius <= 0.5) continue;
       // sprites are a full tile wide: keep land units nearly shoulder-to-shoulder, not stacked
-      const min = (radius + u.def.radius) * spread;
+      const min = (radius + u.def.radius) * spread + (rest && u.atRest ? rest : 0);
       // clear of us along one axis, past where any stride of ours could bring it in: nothing below can apply
       const reach = min * 1.1 + far;
       if (u.pos.x - this.pos.x > reach || this.pos.x - u.pos.x > reach || u.pos.z - this.pos.z > reach || this.pos.z - u.pos.z > reach) continue;

@@ -14,7 +14,7 @@ import { tone } from './frames/kit';
 export { ball, column, layer, skyEdge, slab, speckle, tone } from './frames/kit';
 
 /** Frost-violet chitin: bodies, lobes, legs. Always the darkest mass, so it holds an edge on snow. */
-export const CHITIN = [0x1c1826, 0x2a2438, 0x3c3352, 0x544870, 0x6e6290];
+export const CHITIN = [0x17141d, 0x211d29, 0x2e283a, 0x3f384f, 0x524a64];
 /** Bone-white plate: bands on shoulders and lobes, never more than a third of a form. */
 export const PLATE = [0x4a4852, 0x6a6874, 0x8e8c98, 0xb0aebb, 0xcac9d2];
 /** Sinew where the plates part, and a maw's lip: the swarm's one warm colour. */

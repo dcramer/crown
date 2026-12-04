@@ -14,7 +14,7 @@ import { BUILDINGS } from '../core/defs';
 import { Pix, hash2, isTeam } from './Pix';
 import { heroFor } from './hero';
 import { WILD_HERO } from './hero/wild';
-import { MOONGLOW } from './elms/kit';
+import { MOONGLOW, MOON_HEART } from './elms/kit';
 import { LEY_GLOW, LEY_LIGHT } from './councilKit';
 import { RIME_HERO } from './hero/rime';
 import { RIME_LIGHT } from './rimeKit';
@@ -43,8 +43,11 @@ export interface BuildingLight {
 
 /** Night light's colour when nothing says otherwise: amber torchlight. */
 export const TORCH = 0xffcc8c;
-/** The Night Elms' moonlight (their MOON ramp, pale): they keep no fire, and their halls threw an amber pool. */
-const ELMS_LIGHT = 0xd8d0ff;
+/**
+ * The Night Elms' moonlight (their MOON ramp, pale): they keep no fire, and their halls threw an amber pool. Silver, a
+ * breath cool: lavender, carried by every soldier, lit a night army the Rimeswarm's violet.
+ */
+const ELMS_LIGHT = 0xf0f2ff;
 /**
  * A people's own night light, thrown round its buildings and carried by its soldiers (render/Sky.ts); the rest carry
  * torchlight. Any people may add one: the light map holds a colour, at no cost per light.
@@ -228,7 +231,10 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
     // Gnash's at half strength, since each is a lamp and as torchlight they summed to an amber blaze before a Tree of
     // Strife, and a Tusla Coil's crystal at full strength washed its ground acid green)
     const tinted = kind === MAGIC && TINTED.has(f);
-    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: tinted && (f === 'wild' || f === 'horn') ? s * 0.5 : s, c: tinted ? lightOf(cr, cg, cb) : undefined });
+    // (the Elms' pool is their moonlight's lavender heart as it is: the mean of its silver glass, half-way to white, threw
+    // a green-white under the grade)
+    const c = f === 'wild' ? MOON_HEART : lightOf(cr, cg, cb);
+    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: tinted && (f === 'wild' || f === 'horn') ? s * 0.5 : s, c: tinted ? c : undefined });
     void cy;
   }
   if (!halo.length) return lit;

@@ -103,6 +103,54 @@ export function roleDistance(a: Drawn, b: Drawn): { sil: number; read: number; r
   return { sil, read, row };
 }
 
+/**
+ * A unit as the screen drew it in a fight (tools/audit/recog-crops.mjs): one sample per art pixel over a window `w`
+ * wide about its feet (at column `ax`), and where its own cell is drawn there.
+ */
+export interface Seen {
+  rgb: Uint8Array;
+  mask: Uint8Array;
+  w: number;
+  ax: number;
+}
+
+/**
+ * Two units as the screen drew them, feet on feet: of the pixels either one covers, the share whose colours on screen
+ * lie far apart (ΔE over 25). `read` with the world in place of the transparent: where one is drawn and the other
+ * isn't, the other's neighbours and ground stand in, so a crowd of one colour, or the night, closes the gap. Judged
+ * where they're closest, the second mirrored or not and a pixel either way (a fight faces every way, and a foot
+ * lands on the grid as it may), as roleDistance judges the closest facing.
+ */
+export function screenRead(a: Seen, b: Seen): number {
+  const w = a.w,
+    h = a.mask.length / w;
+  let best = 1;
+  for (const flip of [false, true])
+    for (let dx = -1; dx <= 1; dx++) {
+      let any = 0,
+        far = 0;
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const bx = (flip ? 2 * a.ax - x : x) + dx;
+          const i = y * w + x,
+            j = bx >= 0 && bx < w ? y * w + bx : -1;
+          const ma = a.mask[i],
+            mb = j >= 0 ? b.mask[j] : 0;
+          if (!ma && !mb) continue;
+          any++;
+          if (j < 0) {
+            far++;
+            continue;
+          }
+          const o = i * 3,
+            q = j * 3;
+          if (dE((a.rgb[o] << 16) | (a.rgb[o + 1] << 8) | a.rgb[o + 2], (b.rgb[q] << 16) | (b.rgb[q + 1] << 8) | b.rgb[q + 2]) > 25) far++;
+        }
+      if (any) best = Math.min(best, far / any);
+    }
+  return best;
+}
+
 /** A drawing's shape whatever its size: its drawn box scaled to 24×24. */
 function shapeOf(p: Pix): Uint8Array {
   let x0 = p.w,
@@ -210,6 +258,37 @@ export const ROSTER: Record<string, string[]> = {
   coin: [...CORE, 'lairbreaker', 'captain', 'ribald'],
   rime: [...CORE, 'wearer', 'hand', 'hild'],
 };
+
+/**
+ * The role a player names each roster kind by (round 13's recognition measure, tools/audit/recog-*.mjs): the seven a
+ * crowd is read by, and the flyers and specials besides them.
+ */
+export const ROLE: Record<string, string> = {
+  worker: 'worker',
+  melee: 'melee',
+  ranged: 'ranged',
+  longbow: 'ranged',
+  ribald: 'ranged',
+  caster: 'caster',
+  cavalry: 'cavalry',
+  siege: 'siege',
+  lionknight: 'hero',
+  oldtusk: 'hero',
+  warden: 'hero',
+  councillor: 'hero',
+  captain: 'hero',
+  hild: 'hero',
+  air: 'air',
+  scout: 'scout',
+  sapper: 'sapper',
+  priestess: 'special',
+  borrowed: 'special',
+  lairbreaker: 'special',
+  wearer: 'special',
+  hand: 'special',
+};
+/** Each people's hero or champion, the seventh role of a crowd. */
+export const HERO: Record<string, string> = { crown: 'lionknight', horn: 'oldtusk', wild: 'warden', well: 'councillor', coin: 'captain', rime: 'hild' };
 
 /**
  * The looks a unit is drawn in during play where they change its outline (render/Looks.ts unitLook), and the Ages

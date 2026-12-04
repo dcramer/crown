@@ -250,7 +250,7 @@ export const hippogriff: Painter = { w: 44, h: 36, foot: 33, beast: true, paint:
 // The Night Owl
 
 /** Dusk-brown plumage barred in shade, a pale facial disc, and two lantern eyes of moonlight: the scout is its eyes. */
-const OWL = [0x262022, 0x3c3432, 0x564c46, 0x746658, 0x948674];
+const OWL = [0x373133, 0x4e4644, 0x695f59, 0x897a6b, 0xa99b88];
 const DISC = [0x6a625c, 0x988e86, 0xc2b8ae];
 /**
  * How far out the owl's wings are dyed: to the barred tips (a small bird; half a wing was 6% of it at 1×), a step up
@@ -378,9 +378,9 @@ export const owl: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: owlPai
 // ---------------------------------------------------------------------------------------------------------------
 // The Mountain Gaunt
 
-/** Its hide: weathered grey stone, a cool shade off the bark so it reads as rock grown over, not a tree. */
-const HIDE = [0x24242a, 0x34343a, 0x48474c, 0x5e5c5e, 0x787470];
-const BOULDER = [0x2a2826, 0x3e3c38, 0x56534c, 0x6e6a62, 0x88847a];
+/** Its hide: weathered bark, brown and pale (as grey stone it was the Rimeswarm's graphite); moss on the boulders. */
+const HIDE = [0x514033, 0x635143, 0x786657, 0x8f7c6d, 0xa99586];
+const BOULDER = [0x37362a, 0x4c4a3e, 0x636255, 0x7b7a6c, 0x969486];
 
 function mossOn(l: Pix, seed: number) {
   for (let y = 0; y < l.h; y++)

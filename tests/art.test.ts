@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { BUILD_MENU, UNITS, type BuildingKey, type Faction, type UnitKey } from '../src/core/defs';
 import { buildingFrames, unitFrames } from '../src/pixel/sprites';
 import { BUILDING_STAGES } from '../src/pixel/mwBuildings';
-import { BAR, PASSED_BY_EYE, ROSTER, buildingDistance, compared, drawnRoster, motion, roleDistance, strips } from '../src/pixel/artcheck';
+import { BAR, HERO, PASSED_BY_EYE, ROLE, ROSTER, buildingDistance, compared, drawnRoster, motion, roleDistance, screenRead, strips } from '../src/pixel/artcheck';
 import { loadMW } from '../src/pixel/mw';
 
 await loadMW();
@@ -52,3 +52,24 @@ for (const f of peoples) {
     assert.deepEqual(miss, []);
   });
 }
+
+// The crowd measure (tools/audit/recog-crops.mjs, rolecheck --crowd): every roster kind has a role, and the screen
+// read is 0 for a unit against itself, mirrored or not, and 1 for a figure against bare ground of another colour.
+test('recognition: roles named, and the screen read', () => {
+  for (const f of peoples) {
+    for (const k of ROSTER[f]) assert.ok(ROLE[k], `${f} ${k} has no role`);
+    assert.ok(ROSTER[f].includes(HERO[f]), `${f}'s hero is on its roster`);
+  }
+  const w = 9,
+    h = 4;
+  const seen = (fig: number[], col: number[]) => {
+    const rgb = new Uint8Array(w * h * 3).fill(60),
+      mask = new Uint8Array(w * h);
+    for (const i of fig) (mask[i] = 1), rgb.set(col, i * 3);
+    return { rgb, mask, w, ax: 4 };
+  };
+  const man = seen([4, 13, 22, 21, 31], [220, 200, 160]);
+  assert.equal(screenRead(man, man), 0);
+  assert.equal(screenRead(man, seen([4, 13, 22, 23, 31], [220, 200, 160])), 0, 'mirrored');
+  assert.equal(screenRead(man, seen([], [0, 0, 0])), 1);
+});

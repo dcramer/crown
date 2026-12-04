@@ -700,8 +700,8 @@ export class CompaniesPlan extends Plan {
   }
 
   /**
-   * The Contract's call-in as soon as the Renown is there: against a push on the camp, else the barrage on the
-   * foe tower or seat nearest home, the company and the Outriders at the foe's seat.
+   * The Contract's call-in as soon as the Renown is there: against a push on the camp, else the barrage on a seen
+   * foe building (towers and seats first, the nearest home), the company and the Outriders at the foe's seat.
    */
   private callin(hall: Building | undefined, enemy: Pt) {
     const g = this.g,
@@ -710,16 +710,26 @@ export class CompaniesPlan extends Plan {
     const foe = g.pickFoe(p.team);
     if (!c || foe === null || this.co.callError(p.team)) return;
     const push = hall ? this.foeUnits().filter((e) => !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 40 * TILE) : [];
-    let at: Pt = enemy;
+    let at: Pt | null = enemy;
     if (push.length >= 5) at = { x: push.reduce((s, e) => s + e.pos.x, 0) / push.length, z: push.reduce((s, e) => s + e.pos.z, 0) / push.length };
-    else if (c === 'siege' && hall) {
-      const t = this.core.intel
-        .buildingsOf(foe)
-        .filter((b) => !b.dead && (b.def.weapon || isSeat(b.key)))
-        .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
-      if (t) at = { x: t.cx, z: t.cz };
+    else if (c === 'siege') {
+      // the battery fires only on what the company sees: the nearest seen foe building, towers and seats first
+      // (a few of the nearest, each a walk over the entities; none seen, the Renown waits)
+      const from = hall ?? this.p.units.find((u) => !u.dead);
+      at = null;
+      if (from) {
+        const seen = this.core.intel
+          .buildingsOf(foe)
+          .filter((b) => !b.dead)
+          .sort((a, b) => a.distTo(from.pos.x, from.pos.z) - b.distTo(from.pos.x, from.pos.z))
+          .slice(0, 8)
+          .filter((b) => g.sightOn(p.team, b.cx, b.cz));
+        const t = seen.find((b) => b.def.weapon || isSeat(b.key)) ?? seen[0];
+        if (t) at = { x: t.cx, z: t.cz };
+      }
     }
-    g.apply(p.team, { k: 'callin', x: at.x, z: at.z });
+    if (c === 'siege' && at && !g.sightOn(p.team, at.x, at.z)) at = null;
+    if (at) g.apply(p.team, { k: 'callin', x: at.x, z: at.z });
   }
 
   private tally(u: Unit) {

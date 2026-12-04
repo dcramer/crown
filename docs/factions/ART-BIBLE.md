@@ -407,7 +407,7 @@ We never copy any AoE civilisation's architecture set, the town centre's model o
 - The Trebuchet's stone, and fire.
 
 **Readability rules.**
-- **Team colour:** plain heraldic cuts: on a man it is **trim**, a tabard strip down his middle, a pale on his shield or pavise, a cap band, a hood or hose, the Monk's scapular, about an eighth of him, in the dye's darker steps (`DYE` in `pixel/doll.ts`), with quilt, buff, mail, plate and linen round it, lighter than it; on a horse and an engine, caparisons that grow with each Age and banners. (The art director's pass, 2026-12-03, found upright strips at 2–14% read as beige; art round 9 found dyed coats from hood to hem, 15–22% and the lightest thing on each man, made a packed army one red mass. The strip is four pixels wide, so it holds a 3×3.) The Gnash wear theirs as hides and paint, so the cut, not the amount, keeps the two apart.
+- **Team colour:** plain heraldic cuts: on a man it is **trim**, a **cross** on his white surcoat (the tabard strip collar to hem with a crossbar shoulder to shoulder, the Empire's people mark: DISTINCTNESS.md); on the line (melee, every Age) the cross moves onto the face of the dark kite shield, chin to knee, in the dye's middle-to-light steps because its ground is dark (the one exception to "darker steps"), and, only where a load covers the cross (the Archer, the Longbowman, the Villein), a narrow **head band** in the dye: on the Archer's hood, round the base of the Longbowman's hat crown (never the whole crown, the Company's cut), on the Villein's straw hat; the hood or hat stays dark or straw. The cross and the band are the Empire's only two places for the dye (DISTINCTNESS.md 9b492e33), a pale on his shield or pavise, a cap band, a hood or hose, the Monk's scapular, about an eighth of him, in the dye's darker steps (`DYE` in `pixel/doll.ts`), with quilt, buff, mail, plate and linen round it, lighter than it; on a horse and an engine, caparisons that grow with each Age and banners. (The art director's pass, 2026-12-03, found upright strips at 2–14% read as beige; art round 9 found dyed coats from hood to hem, 15–22% and the lightest thing on each man, made a packed army one red mass. The strip is four pixels wide, so it holds a 3×3.) The Gnash wear theirs as hides and paint, so the cut, not the amount, keeps the two apart.
 - Gold stays small: bell, charge, finial.
 - Team side 2 is a gold hue (45°), so the Empire's gold must be a step browner and much smaller than any team area.
 
@@ -550,7 +550,7 @@ Rimeswarm violet and Night Elms lavender sit closest. They part by **value and s
 | Gnash | Broad hide drapes and banners |
 | Night Elms | A rider's cloak and saddle cloth; on foot, trim (tunic, stole, hem, a strip down the cloak); ribbons in the boughs |
 | Council | Squared enamel plates; square hung cloths |
-| Empire | Upright banners, pennants, tabard strips and shield pales, the Monk's scapular |
+| Empire | The surcoat's cross (collar to hem, shoulder to shoulder) on every man (on the line, on the dark kite's face; a head band where a load covers the cross), the cavalry's caparison and the Trebuchet's mantlet; upright banners, pennants, shield pales, the Monk's scapular |
 | Zeroes | A sash on every man; pennants on stakes and tents |
 
 **The eight sides vs the six accents.** The team hues are blue 220°, red 2°, gold 45°, green 120°, purple 275°, orange 26°, pink 320° and near-black (`TEAM_HUES` in `palette.ts`). Three accents sit near a team hue: the Empire's gold, the Rimeswarm's violet and the Gnash's green. The rule that keeps them apart:
@@ -574,7 +574,7 @@ One art pixel is one texel at **8 px per world unit** (`PPU`), so a tile is 16 p
 
 The rules across peoples:
 - **A worker is never taller than its line infantry.** A champion is a size step over its line. An ultimate is at least twice the largest ordinary unit.
-- **Line infantry share a height** (within 2 px) across peoples, so a fight reads as even. They differ in width and silhouette: the Council's are widest, the Elms' slimmest, the Gnash's lowest.
+- ~~**Line infantry share a height** (within 2 px) across peoples.~~ Retired 2026-12-03: it made the Empire, the Gnash and the Company one doll. Each people's line has its own height and width now ([DISTINCTNESS.md](DISTINCTNESS.md), "Rules across peoples").
 - **A tree is about twice a man** (26–28 px). The Night Elms' ancients are a size up on the forest's trees.
 - **Buildings fill their footprint:** 2×2 is 32 px wide, 3×3 is 48, 4×4 is 64. The seat is the largest silhouette in each base.
 - A tower or defence rises up to twice its footprint's width. Nothing else rises more than one and a half times.

@@ -52,6 +52,8 @@ export const ZERO = {
   ride: 2.5,
   /** The Powder Cart's barrage: reach (tiles), shells, their scatter (tiles), seconds between, to unlimber first, and its Munitions (aether). */
   barrage: { reach: 14, shells: 4, spread: 2, every: 45, set: 2, cost: 60 },
+  /** The Powder Battery's shells on a seat, as a share: a barrage softens an HQ for the men to take, it never razes one alone. */
+  batterySeat: 1 / 3,
   /** The Petardier's petard: seconds on the fuse, how much harder it hits buildings, and its Munitions (aether). */
   petard: { fuse: 4, building: 1.5, cost: 40 },
   /** A Spyglass Balloon within `reach` tiles of a linked stake makes it an observation post: it pays this much more. */
@@ -66,7 +68,7 @@ export const CONTRACT_KEYS: ContractKey[] = ['lairbreaker', 'siege', 'riders'];
 /** The three Contracts: one signed a game at the Fortified Camp, each with its call-in, paid in Renown. */
 export const CONTRACTS: Record<ContractKey, { name: string; callin: string; desc: string; renown: number; every: number; warn: number }> = {
   lairbreaker: { name: 'Lairbreaker Contract', callin: 'Call in the Second Bridge Company', desc: 'Two squads of Triflemen and an Arbalest team at three chevrons march on from the road nearest the spot you pick, thirty seconds later. Every side hears the drums.', renown: 300, every: 300, warn: 30 },
-  siege: { name: 'Siege Contract', callin: 'Powder Battery barrage', desc: 'A dozen shells fall round the spot you pick, ten seconds after every side is warned.', renown: 150, every: 90, warn: 10 },
+  siege: { name: 'Siege Contract', callin: 'Powder Battery barrage', desc: 'A dozen shells fall round a spot you can see, ten seconds after every side is warned. An HQ takes them a third as hard.', renown: 150, every: 90, warn: 10 },
   riders: { name: 'Riders Contract', callin: 'Outrider sweep', desc: 'Two Outrider pairs ride out from the HQ to the spot you pick, and you see round it for thirty seconds.', renown: 100, every: 90, warn: 0 },
 };
 
@@ -677,8 +679,11 @@ export class Company {
       ex = road.x;
       ez = road.z;
       announce(g, { x: ex, z: ez, text: `Drums on the ${road.name} road: a company is coming`, textFor: (t) => (t === team ? `The Second Bridge Company is on the ${road.name} road: thirty seconds` : `Drums on the ${road.name} road: a company is coming`), reveal: C.warn + 10, r: 6 });
-    } else if (c === 'siege') announce(g, { x, z, text: 'Powder smoke on the ridge: a barrage is coming', textFor: (t) => (t === team ? 'The Powder Battery has the range: ten seconds' : 'Powder smoke on the ridge: a barrage is coming'), reveal: C.warn + 8, r: 5 });
-    else {
+    } else if (c === 'siege') {
+      // the battery fires on what the company can see: a gun across the map, laid blind on a seat, was a superweapon
+      if (!g.sightOn(team, x, z)) return 'The Powder Battery needs the spot in sight';
+      announce(g, { x, z, text: 'Powder smoke on the ridge: a barrage is coming', textFor: (t) => (t === team ? 'The Powder Battery has the range: ten seconds' : 'Powder smoke on the ridge: a barrage is coming'), reveal: C.warn + 8, r: 5 });
+    } else {
       g.sites.sights.push({ team, x, z, r: 12, until: g.time + 30 });
       g.notify(team, 'The Outriders are away', 'good');
     }
@@ -755,7 +760,9 @@ export class Company {
       if (e.dead || e.team === c.team || (e.team !== NEUTRAL && g.allied(e.team, c.team)) || (e instanceof Unit && e.domain === 'air')) continue;
       if (e instanceof Building && (e.key === 'village' || e.key === 'bridge')) continue;
       if (e.distTo(sx, sz) > 1.5 * TILE) continue;
-      e.damage(rollDamage(70, 0, g.armorOf(e), COUNTER.siege[e instanceof Unit ? e.def.armourClass : 'fortified']), by);
+      const k = c.kind === 'siege' && e instanceof Building && isSeat(e.key) ? ZERO.batterySeat : 1;
+      const n = rollDamage(70, 0, g.armorOf(e), COUNTER.siege[e instanceof Unit ? e.def.armourClass : 'fortified']);
+      e.damage(k === 1 ? n : Math.max(1, Math.round(n * k)), by);
       if (!by && e.dead) g.companies.credit(e, c.team);
     }
     g.fx.explosion({ x: sx, y: g.map.heightAt(sx, sz), z: sz }, 1.2, 'coin');

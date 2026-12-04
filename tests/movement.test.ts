@@ -180,3 +180,42 @@ test('soldiers left on one spot spread out to stand a body apart', () => {
   assert.equal(stacked(units, 0.8), 0, 'soldiers still stood inside one another');
   s.dispose();
 });
+
+/** Pairs standing closer than separation's spacing and a sliver (2(ra+rb) + 0.3): shoulder to shoulder, a blob on screen. */
+function crowded(units: Unit[]) {
+  let n = 0,
+    pairs = 0;
+  for (let i = 0; i < units.length; i++)
+    for (let j = i + 1; j < units.length; j++) {
+      pairs++;
+      if (dhypot(units[i].pos.x - units[j].pos.x, units[i].pos.z - units[j].pos.z) < 2 * (units[i].radius + units[j].radius) + 0.3) n++;
+    }
+  return n / pairs;
+}
+
+test('soldiers at rest stand loose enough to count: a rally and a group move settle with no two shoulder to shoulder', () => {
+  // a barracks rallying sixteen footmen, one at a time, as a player trains them
+  const s = scenario({ map: 'waste', seed: 3 });
+  const h = s.home(0);
+  const c = s.site(0, 'barracks', h.x - 16, h.z + 24);
+  const b = s.building('barracks', 0, c.tx, c.tz);
+  const r = s.land(b.cx + 14, b.cz + 6);
+  s.issue(0, { k: 'rally', b: b.id, x: r.x, z: r.z });
+  for (let i = 0; i < 16; i++) {
+    s.game.spawnTrained(b, 'melee');
+    s.step(2);
+  }
+  const foot = s.units(0, 'melee');
+  s.until(() => foot.every((u) => !u.moving && u.speed === 0), 60, 'the rally settling');
+  s.step(5);
+  assert.ok(crowded(foot) < 0.03, `${(crowded(foot) * 100).toFixed(1)}% of footmen at the rally stood shoulder to shoulder`);
+  // riders and catapults sent together to one spot
+  const cl = s.clearing(40, 20, h.x + 40, h.z);
+  const kinds = ['cavalry', 'siege', 'cavalry'] as const;
+  const big = Array.from({ length: 12 }, (_, i) => s.spawn(kinds[i % 3], 0, tc(cl.tx + 2 + (i % 4) * 1.5), tc(cl.tz + 4 + Math.floor(i / 4) * 1.5)));
+  s.issue(0, moveCmd(big, tc(cl.tx + 30), tc(cl.tz + 10), 'move'));
+  s.until(() => big.every((u) => !u.moving && u.speed === 0), 90, 'the group settling');
+  s.step(5);
+  assert.ok(crowded(big) < 0.03, `${(crowded(big) * 100).toFixed(1)}% of the big group stood shoulder to shoulder`);
+  s.dispose();
+});

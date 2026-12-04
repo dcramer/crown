@@ -401,7 +401,14 @@ class Recorder implements OrderWatcher {
     for (const m of MARKS) if (s.mix.length < MARKS.indexOf(m) + 1 && now >= m * 60) s.mix.push(this.mixNow(t));
 
     const foes = g.foes(t);
-    // the foe's seat in sight, and its buildings struck
+    // the foe's seat in sight, and its buildings struck. A Company camp or a Gnash Yurt packed on the road is still its seat.
+    if (s.times.scout === null)
+      for (const f of foes)
+        for (const u of g.players[f].units) {
+          if (u.dead || u.key !== 'camp') continue;
+          const cargo = g.companies.cargo(u);
+          if (cargo && isSeat(cargo) && this.seen(t, u.pos.x, u.pos.z, TILE)) s.times.scout = this.min();
+        }
     for (const f of foes)
       for (const b of g.players[f].buildings) {
         if (b.dead) continue;
@@ -672,11 +679,10 @@ class Recorder implements OrderWatcher {
   private heard(t: number, kind: string, d: Record<string, number | string>) {
     const s = (this.sides[t].said ??= { kinds: {}, pushEnd: {}, retreatOdds: [], draws: [], recognised: [] });
     s.kinds[kind] = (s.kinds[kind] ?? 0) + 1;
-    const name = String(d.strategy ?? d.name ?? d.as ?? '?');
     if (kind === 'push.end') s.pushEnd[String(d.reason ?? '?')] = (s.pushEnd[String(d.reason ?? '?')] ?? 0) + 1;
     else if (kind === 'retreat' && typeof d.odds === 'number') s.retreatOdds.push(Math.round(d.odds * 100) / 100);
-    else if (kind === 'strategy.draw') s.draws.push(name);
-    else if (kind === 'recognised') s.recognised.push(name);
+    else if (kind === 'strategy.draw') s.draws.push(String(d.id ?? '?'));
+    else if (kind === 'recognised') s.recognised.push(String(d.plan ?? '?'));
   }
 
   finish(): GameRecord {
