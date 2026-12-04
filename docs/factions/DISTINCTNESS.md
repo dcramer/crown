@@ -163,6 +163,14 @@ What any unit of a people looks like before its role does:
 - **The Monk and the Longbowman both reach above the head,** and stay apart: the crook is straight, close to the body, hooked and lit; the stave is bent, held out at arm's length, strung and dark.
 - **Heights are a sim change.** The body rule (the line 1.1 tall × 0.9 wide), the Villein's 0.85 step and the Monk as tallest on foot all move `src/core/stature.ts`, which the rules read for where shots leave and land. The branch regenerates it in the same commit as the art (`STATURE=write npm test -- stature`). Before it lands on main, the faction session runs `npm test` and `tools/determinism.mjs` and tells balance-tools.
 - **Sign-off is per unit,** on the flat-black sheet beside today's silhouette and this table, before any colour or detail.
+- **Team share in the outline pass:** the head band is the Villein's alone (4c), and the bowmen carry only the cross, with the span arm over it. Their named exemption from the 10% bar has a floor of 6.5% (measured 6.5–7.7% on bd8e688b). The Villein keeps his.
+- **First sheets (bd8e688b), 2026-12-04:**
+  - **Signed off:** the Monk, the Longbowman, the Crossbowman, both cavalry, the Trebuchet and Isolde.
+  - **Sent back:**
+    - the Villein (bent so far, with the sack low behind, that he reads as a four-legged beast);
+    - the Archer facing S (quiver tips, hood point and bow limbs read as ears and wings);
+    - the Age-3 line's idle blade, raised over the head.
+  - **To follow:** the Sapper facing S, still a lump.
 
 **Pass 4b** (2026-12-04, after the empire6 read).
 - **What pass 4 fixed:** the line met its bar (9/12) and heroes read 100%. People rose to 53% at 4× and 73% at 3×.
