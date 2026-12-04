@@ -68,6 +68,8 @@ const GREYHAIR = [0x5e5a54, 0x807a70, 0xa09a8e, 0xbab4a8];
 const STRAW = [0x3e3420, 0x56482c, 0x6e5e3c, 0x84724c];
 /** The Villein's burlap sack. */
 const BURLAP = [0x4a4030, 0x665a42, 0x847658, 0x9e906e];
+/** The turnip tops out of the sack's mouth: drab olive-brown earth, a step under the burlap (green is the Elms'). */
+const TOPS = [0x302e20, 0x46432e, 0x5c583e, 0x716a4e];
 /** The Monk's crook lamp, dim amber (under the team swap's red test; the Hymn's ring is his bright light). */
 const LAMP = [0x6a5430, 0x8a7040, 0xb09050, 0xc8a860];
 /**
@@ -417,7 +419,7 @@ const VILLEIN: FigureSpec = {
   // levy's, a step under the soldiers' white) with the side's cross on it over fawn wool sleeves, a big burlap sack on
   // his back with the mattock lashed to it
   overhead: true,
-  mats: { t: DYE_SOFT, e: LEVY, h: STRAW, c: FAWN, b: R.leather, l: CAP, s: R.skin, f: HAIR, w: R.steel, d: R.wood, g: R.gold, q: BURLAP, n: R.green },
+  mats: { t: DYE_SOFT, e: LEVY, h: STRAW, c: FAWN, b: R.leather, l: CAP, s: R.skin, f: HAIR, w: R.steel, d: R.wood, g: R.gold, q: BURLAP, n: TOPS },
   head: {
     // (the brim the widest thing about him, flat and low; the head sunk into his shoulders, and in profile hung low
     // and forward, ahead of his toes; the band round the crown is his alone, DISTINCTNESS.md 9b492e33 and 4c)
