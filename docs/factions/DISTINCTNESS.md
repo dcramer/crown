@@ -92,7 +92,7 @@ What any unit of a people looks like before its role does:
 
 | People | Before the role, every unit is… |
 |---|---|
-| **Empire** | one tall man, standing straight, white and steel, with a point on top (crest, nasal, hood point) and a vertical weapon |
+| **Empire** | one tall man in a **white surcoat with a team cross from collar to hem**, framed dark (steel or a hood above, dark hose below), standing straight |
 | **Company** | a knot of short men in patched ochre, drab and madder, flat hat brims, weapons slanted across the chest, never one alone |
 | **Gnash** | broad, low and horned, hide and bronze and soot, a green-lit lamp or tube, and beasts carrying machines |
 | **Night Elms** | pale and slender, leaf hoods, leaning forward, bark and moss and ash with silver moonlight on an edge; walkers taller than men |
@@ -103,17 +103,36 @@ What any unit of a people looks like before its role does:
 
 ## The Empire of Ages (`crown`)
 
-**Identity:** tall, vertical, heraldic.
+**Identity:** tall, vertical, heraldic. Every unit wears **the white surcoat and the team cross**.
+
+**The people mark** (2026-12-04, asked by the coordinator after the empire4 read). The Empire stopped being called the Company (33 → 13 at 3×), but it read as itself only 25 → 31%, against the Council's 87%. Readers named a knight, a horse or a robe, never a people. The Council has its block and the Gnash their horns; the Empire gets one mark of that size:
+- **A white surcoat with the team cross.** The cross runs collar to hem and shoulder to shoulder. It is today's team strip (ART-BIBLE's tabard strip, four pixels wide, in the dye's darker steps) with a crossbar, so team colour stays one area of about an eighth of the man, in the same place on every role.
+- **Every unit carries it:**
+  - The Villein's is undyed linen, a step under the soldiers' white: the levy.
+  - The Monk wears it as a white scapular over the brown habit.
+  - The archers wear it over the leather.
+  - The cavalry's caparison is white linen with the cross on the flank. The Age growth becomes the housing's length, short at the Dim Age and to the hooves at the Imperious.
+  - The Trebuchet carries a white mantlet with the cross on its front.
+  - Isolde, the Empire's one pale mount, stays the hero by her ring, her size and her plume.
+- **The surcoat is the lightest thing on every Empire figure,** framed dark: a steel helm or a hood above it, dark hose and boots below. The read is a white panel with a dark top on a tall stick, a shape that survives the night grade when the cross's hue doesn't.
+- **What was rejected:**
+  - *One headgear shape:* a few pixels at 4×, and the point on top was already in the identity line without anyone reading it.
+  - *The kite shield:* the melee rule is a shield forward, so a shield on every man would turn every role into melee, and a worker, a monk or an archer can't hold one.
+- **Limits:**
+  - The Company wears no white linen and no cross, not even on captured Empire kit: its plate is patched and dull, and its team colour is the diagonal sash, never upright.
+  - The Council's chest plate is square, enamel and bronze-rimmed on a headless block, and the Empire's cross runs edge to edge under a dark head. If the two meet in a read, the dark head is the split.
+  - The Night Elms are pale all over with broken living edges, and the Empire is one crisp white panel.
+- **The readers' look line for the Empire** becomes this page's identity line, or the read measures the old description.
 
 | Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
 |---|---|---|---|---|---|
-| Villein (`worker`) | small man, round-shouldered | 0.85 | a tool over the shoulder (axe, pick or basket), a straw hat | bent, trudging | undyed brown wool, straw |
+| Villein (`worker`) | small man, round-shouldered | 0.85 | a tool over the shoulder (axe, pick or basket), a straw hat | bent, trudging | an undyed linen surcoat with the cross over brown wool, straw |
 | Militia line (`melee`) | tall narrow man, small head | 1.0 → 1.1 by the Longer Swordsman | Militia: a small round board and cudgel; Man-at-Arms on: a kite shield, crested helm | upright, shield forward | quilt, then mail, then white surcoat over steel, gold trim |
-| Archer → Crossbowman (`ranged`) | tall narrow man | 1.0 | the bow held out sideways; a hood with a point; the Crossbowman's crossbow levelled, **no pavise** | side-on, drawing | leather, hood |
-| Longbowman (`longbow`) | tall narrow man | 1.05 | a **straight** yew stave taller than he is; a brimmed hat | side-on, full draw | leather, green-brown |
-| Scout Cavalry line (`cavalry`) | a big **dark** warhorse, barded | L | a lance carried **upright** with a pennon; a caparison of broad team colour that grows with each Age | stately walk | steel, white surcoat, team caparison (Isolde's white charger is the Empire's only pale mount) |
-| Trebuchet (`siege`) | an engine | XL | the arm up and the counterweight hung; packed, a long cart | still | timber, rope |
-| Monk (`caster`) | man in a habit that flares at the hem | 1.0, staff 1.35 | a crook taller than he is with a small lit top; a tonsure | slow, one hand raised | undyed brown, the only Empire man with no steel |
+| Archer → Crossbowman (`ranged`) | tall narrow man | 1.0 | the bow held out sideways; a hood with a point; the Crossbowman's crossbow levelled, **no pavise** | side-on, drawing | white surcoat and cross over leather, a dark hood |
+| Longbowman (`longbow`) | tall narrow man | 1.05 | a **straight** yew stave taller than he is; a brimmed hat | side-on, full draw | white surcoat and cross over green-brown leather |
+| Scout Cavalry line (`cavalry`) | a big **dark** warhorse, barded | L | a lance carried **upright** with a pennon; a caparison of broad team colour that grows with each Age | stately walk | steel, white surcoat; a white caparison with the cross on the flank, longer with each Age (Isolde's white charger is the Empire's only pale horse) |
+| Trebuchet (`siege`) | an engine | XL | the arm up and the counterweight hung; packed, a long cart | still | timber, rope, a white mantlet with the cross |
+| Monk (`caster`) | man in a habit that flares at the hem | 1.0, staff 1.35 | a crook taller than he is with a small lit top; a tonsure | slow, one hand raised | undyed brown with a white scapular and the cross, the only Empire man with no steel |
 | Powder Sapper (`sapper`) | a man **pushing a keg on a barrow** | 0.95 with the barrow | the barrow's wheel and the keg | leaning into the barrow | brown, iron bands |
 | Dame Isolde (`lionknight`) | a white barded charger, a veteran knight | 1.4× the cavalry | a **plume and a cape**, a standard of her own; the keg with a ribbon for the Breaching Charge | upright in the saddle | white, gold, steel; grey at the temples |
 
@@ -133,7 +152,7 @@ What any unit of a people looks like before its role does:
 
 ## The Company of Zeroes (`coin`)
 
-**Identity:** a crowd of short, patched sellswords: flat brims, slanted weapons, always several.
+**Identity:** a crowd of short, patched sellswords: flat brims, slanted weapons, always several. No white linen and no cross, ever: those are the Empire's people mark.
 
 | Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
 |---|---|---|---|---|---|
