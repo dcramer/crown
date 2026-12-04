@@ -30,27 +30,27 @@ const R = Math.round;
 /** A grey wood for bows and staves, a step under bone. */
 const PALEWOOD = [0x2e2824, 0x4a423a, 0x665c50, 0x847866, 0x9c907c];
 /** Breeches and soft boots, a mid grey. */
-const BREECH = [0x262222, 0x3a3432, 0x544b46, 0x6e645c];
+const BREECH = [0x392d26, 0x4d4038, 0x665850, 0x807269];
 /** Silver: the Sentinel's bow limbs, crest and bracer; moonlight on metal, cold, and not the magic's lavender. */
-const SILVER = [0x4a4852, 0x6a6874, 0x8a8894, 0xb0aeb8, 0xd2d0d8];
-/** The Sentinel's sleeves, a dusk grey-violet warmed toward rose (cold, it sat on a teal side's dye after dark). */
-const GLOAM = [0x2e2430, 0x413445, 0x57465c, 0x6f5c74, 0x857088];
+const SILVER = [0x474a4c, 0x676a6c, 0x868a8d, 0xacb0b3, 0xced2d4];
+/** The Sentinel's sleeves: bark leather (a dusk grey-violet was the Rimeswarm's; a cold one sat on a teal side's dye after dark). */
+const GLOAM = [0x493a30, 0x5c4c42, 0x716056, 0x8a786d, 0x9f8d81];
 /** The Clause's leaf hood: a muted olive with lit tips (a cooler green sat on a teal side's dye after dark). */
 const LEAF = [0x1e241a, 0x2e3826, 0x404e36, 0x566446, 0x6e7c58];
 /** Old bone: the Clause's talons and the Talion's antler, the tips the palest step. */
 const BONE = [0x4a4238, 0x6e6454, 0x968a74, 0xbcb09a, 0xd8ceba];
 /** The Talion's cowl, dark, so the pale mantle under it is her light. */
-const COWL = [0x1c1716, 0x2a2320, 0x3a302a, 0x4c4038, 0x5e5046];
+const COWL = [0x3a3433, 0x49413e, 0x5b5049, 0x6e6158, 0x817267];
 /** Owl feathers: the Talion's mantle, barred, pale at the lit edge. */
 const OWL = [0x3a322c, 0x5c5248, 0x82786a, 0xaaa092, 0xcec6b6];
-/** The Sentinel's hood and capelet: a warm grey felt. */
-const FELT = [0x362a30, 0x4e3e45, 0x68545b, 0x806a70, 0x988086];
-/** The Sentinel's cloak: a dusk wool, warm (a cold one sat on a teal side's dye after dark). */
-const DUSK = [0x281c24, 0x382631, 0x4a3241, 0x5c3f51, 0x704e63];
+/** The Sentinel's hood and capelet: a pale warm felt. */
+const FELT = [0x5c4f42, 0x746659, 0x8d7f71, 0xa59688, 0xbdae9f];
+/** The Sentinel's cloak: a pale ash wool, warm (a cold one sat on a teal side's dye after dark; a dusk plum, on the Rimeswarm). */
+const DUSK = [0x5b4e41, 0x695b4e, 0x796b5d, 0x897b6d, 0x9c8d7f];
 /** The Clause's bearskin: dark brown fur, striped (ART-BIBLE: fur is striped). */
-const BEARSKIN = [0x30241a, 0x463628, 0x5e4a36, 0x786048, 0x92785c];
-/** The Talion's robe: a mauve-grey wool, warm, clear of a teal side's dye at night. */
-const ROBE = [0x382a32, 0x503c47, 0x6a525e, 0x826874, 0x9a7e8a];
+const BEARSKIN = [0x3e3126, 0x544335, 0x6d5844, 0x886f56, 0xa2876b];
+/** The Talion's robe: a feather-brown wool, warm, clear of a teal side's dye at night (mauve-grey was the Rimeswarm's). */
+const ROBE = [0x52473d, 0x675c52, 0x80746a, 0x988c81, 0xb0a398];
 /** Antler tines on the Sentinel's hood. */
 const TINE: Ramp = [0, 0, 0, 0x7a6c58, 0x948670];
 

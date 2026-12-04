@@ -1,7 +1,7 @@
 /**
  * The Ultimates' moments (docs/factions/README.md, "Ultimates and homages"): the biggest thing a people does in a match
  * must be unmistakable at 1×, in a crowd, by day and at night. Each is drawn in its people's own shape and magic light:
- * Starfell's stars come down out of the sky on a slant, each a lavender streak that lands in a flash and leaves a burn;
+ * Starfell's stars come down out of the sky on a slant, each a silver streak with a lavender head that lands in a flash and leaves a burn;
  * a Wonder that stands sends a column of holy gold up into the sky; Call the Storm a column of ley; Nell's Last Contract
  * and Double Pay hang a gold ledger ring round her for as long as they hold, and Double Pay rains coin on her people.
  *

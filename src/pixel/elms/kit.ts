@@ -3,8 +3,9 @@
  * rider is built from, drawn the way the approved style frames are (`frames/nightElms.ts`): lit forms in banded ramps
  * with an ordered dither, each mass on its own inked layer.
  *
- * The old wood after dark: grey bark and moss, crowns gone the blue-grey of a tree at night, pale ash great-cats, and a
- * cold lavender moonlight kept to small points and edges. Team colour is the placeholder ramp (cloaks, saddle cloths,
+ * The old wood after dark: grey bark and moss, crowns gone the blue-grey of a tree at night, pale ash great-cats, and
+ * silver moonlight on an edge, lavender only at its heart. Never graphite or violet: those are the Rimeswarm's, and
+ * value parts the two (docs/factions/DISTINCTNESS.md rule 3). Team colour is the placeholder ramp (cloaks, saddle cloths,
  * ribbons in the boughs, a cloth over a hollow's door), swapped at bake time.
  */
 import { Pix, hash2 } from '../Pix';
@@ -26,21 +27,28 @@ export const ELDER = [0x262019, 0x382e24, 0x4c4032, 0x625444, 0x7a6c5a];
 export const MOSS = [0x24301e, 0x334228, 0x445634, 0x5a6c42];
 /** Night leaves: blue-grey under 30% saturation, so sides 2–7 never repaint them as team colour. */
 export const NIGHTLEAF = [0x1c2026, 0x262e36, 0x36424c, 0x4a5862, 0x627078];
-/** Great-cats, the Priestess's mount, pale stone. */
-export const ASH = [0x3e3c46, 0x5c5a66, 0x807e8a, 0xa6a2ac, 0xc8c2c8];
-/** Moonlight, their magic: lavender, past the team blues. The two light steps glow at night (lighting.ts). */
-export const MOON = [0x302650, 0x4c3e82, 0x8070c4, 0xb4a6ea, 0xe6e0fa];
+/** Great-cats, the Priestess's mount, pale stone: a warm pale ash (a violet-grey one was the Rimeswarm's hide). */
+export const ASH = [0x564e45, 0x766e64, 0x9c9388, 0xc1b8ad, 0xe3d9cd];
+/**
+ * Moonlight, their magic: silver on an edge, the deepest step a dusk; lavender only at the heart of a small light
+ * (MOON_HEART). Lavender on every step, and every eye, was the Rimeswarm's violet in a fight; the whole people's light
+ * (fx, the Whisp, the Moonwell) is this ramp. A breath cool: the screen grade warms what is light, and a neutral
+ * silver came out cream. The two light steps glow at night (lighting.ts).
+ */
+export const MOON = [0x262833, 0x636c72, 0x828d94, 0xa6b1b9, 0xdee5ea];
+/** Moonlight's lavender heart, only in the small lights (the Whisp's core, the Moonwell's pool, a star's head): on a glaive's edge, shaded dark, it was the Swarm's violet-grey. */
+export const MOON_HEART = 0xdcd0ff;
 /** Riders' hoods and jerkins. */
-export const LEATHER = [0x1e1614, 0x30241e, 0x44342a, 0x5a4636];
-/** Their faces: pale and cool, a little warm in the light (moonlight on grey, never violet skin). */
-export const SKIN = [0x4a4246, 0x6c6264, 0x948682, 0xb8a8a0];
+export const LEATHER = [0x2f2624, 0x42352f, 0x57463b, 0x6e5948];
+/** Their faces: pale and a little warm (never violet skin). */
+export const SKIN = [0x594b41, 0x7b6b61, 0xa19086, 0xc4b3a8];
 /** Stone, for the Wellspring's rim and the Prosecutor's boulder: the ash a step darker and warmer. */
-export const STONE = [0x2e2c30, 0x44424a, 0x5e5c64, 0x7c7a80, 0x9c989c];
+export const STONE = [0x3f3933, 0x565049, 0x716b64, 0x908982, 0xafa8a0];
 /** Feathers (the Talion's mantle, the owl): dusk-brown barred with ash. */
 export const FEATHER = [0x221c1a, 0x362c26, 0x4c3e34, 0x64544a, 0x7e6e62];
 
 /** The colours that glow after dark on a Night Elm building (lighting.ts: too pale for its MAGIC band). */
-export const MOONGLOW = [MOON[3], MOON[4]];
+export const MOONGLOW = [MOON[3], MOON[4], MOON_HEART];
 
 /** Draw on a fresh layer, ring it in `ink`, and stack it onto `p`. */
 export function layer(p: Pix, f: (l: Pix) => void, ink: number | null = INK) {

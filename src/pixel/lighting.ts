@@ -43,8 +43,11 @@ export interface BuildingLight {
 
 /** Night light's colour when nothing says otherwise: amber torchlight. */
 export const TORCH = 0xffcc8c;
-/** The Night Elms' moonlight (their MOON ramp, pale): they keep no fire, and their halls threw an amber pool. */
-const ELMS_LIGHT = 0xd8d0ff;
+/**
+ * The Night Elms' moonlight (their MOON ramp, pale): they keep no fire, and their halls threw an amber pool. Silver, a
+ * breath cool: lavender, carried by every soldier, lit a night army the Rimeswarm's violet.
+ */
+const ELMS_LIGHT = 0xf0f2ff;
 /**
  * A people's own night light, thrown round its buildings and carried by its soldiers (render/Sky.ts); the rest carry
  * torchlight. Any people may add one: the light map holds a colour, at no cost per light.

@@ -12,13 +12,13 @@ import { ASH, LEATHER, MOON, SKIN, TEAM, ball, bar, glaive, slab, tines } from '
 import { BOB, part, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
-/** The Priestess's deep hood, night violet dulled: the darkest thing on her, so she reads over the pale cat. */
-const GLOAM = [0x24222e, 0x34303f, 0x4a4558, 0x625c72, 0x7c768a];
+/** The Priestess's deep hood, moss: the darkest thing on her, so she reads over the pale cat (night violet was the Rimeswarm's). */
+const GLOAM = [0x393a28, 0x494a37, 0x60614d, 0x797965, 0x94947f];
 /**
  * Moon-silver: the Priestess's bow, the trim on her saddle, and the Hauntress's glaive blades (in the moon's lavender
- * they sat a ΔE of 12–18 from every step of a blue side's cloak, teamcheck: the cloak read as more glaive).
+ * they sat a ΔE of 12–18 from every step of a blue side's cloak, teamcheck: the cloak read as more glaive). Neutral, cold.
  */
-const SILVER = [0x4e5462, 0x767e8e, 0x9ea6b4, 0xc2c8d2, 0xdde0e6];
+const SILVER = [0x515457, 0x7b7e81, 0xa2a6a9, 0xc4c8cb, 0xdde0e3];
 
 interface Rider {
   /** Pixels per rig unit. */
