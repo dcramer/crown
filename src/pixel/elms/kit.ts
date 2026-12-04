@@ -47,6 +47,48 @@ export const STONE = [0x3f3933, 0x565049, 0x716b64, 0x908982, 0xafa8a0];
 /** Feathers (the Talion's mantle, the owl): dusk-brown barred with ash. */
 export const FEATHER = [0x221c1a, 0x362c26, 0x4c3e34, 0x64544a, 0x7e6e62];
 
+/**
+ * Living leaf on a figure (a hood's sprigs, a mantle, the Gaunt's moss): a warm yellow-green, a step past the old
+ * olive toward yellow. An olive at 90°, graded, read as the Council's verdigris (the Elms were called the Council 20
+ * times in 82); this sits at 68°, far from verdigris's 150°, at the old leaf's value.
+ */
+export const SPRIG = [0x262818, 0x393d22, 0x4f552d, 0x676e3a, 0x80884a];
+
+/**
+ * A broken, living edge (DISTINCTNESS.md, Night Elms ↔ Council): a tip of leaf, feather or fur standing off the
+ * outline of what's on `l` every `every` pixels along it, in the colour it grows from, before the layer is inked.
+ * Tips hang down off a hem, slant down and out off a flank (feathers and leaves overlap downward) and stand up off a
+ * crest; `sides` picks which. A straight run of outline was the Council's block; this is what breaks it.
+ */
+export function fray(l: Pix, o: { every?: number; seed?: number; sides?: string; long?: number } = {}) {
+  const every = o.every ?? 3,
+    seed = o.seed ?? 0,
+    sides = o.sides ?? 'lrbt';
+  const src = l.clone();
+  const tips: [number, number, number][] = [];
+  const put = (x: number, y: number, c: number) => {
+    if (x < 1 || y < 1 || x >= l.w - 1 || y >= l.h - 1 || src.has(x, y)) return;
+    tips.push([x, y, c]);
+  };
+  for (let y = 0; y < l.h; y++)
+    for (let x = 0; x < l.w; x++) {
+      if (!src.has(x, y)) continue;
+      const c = src.col(x, y);
+      const h = hash2(x, y, seed + 31);
+      const long = h < (o.long ?? 0.2) ? 1 : 0;
+      if (sides.includes('b') && !src.has(x, y + 1) && (x + seed) % every === 0) for (let k = 0; k <= long; k++) put(x, y + 1 + k, c);
+      if (sides.includes('t') && !src.has(x, y - 1) && (x + seed) % every === 0) for (let k = 0; k <= long; k++) put(x + (k ? (h < 0.15 ? -1 : 1) : 0), y - 1 - k, c);
+      if (sides.includes('l') && !src.has(x - 1, y) && (y + seed) % every === 0) put(x - 1, y + 1, c), long && put(x - 2, y + 2, c);
+      if (sides.includes('r') && !src.has(x + 1, y) && (y + seed + 1) % every === 0) put(x + 1, y + 1, c), long && put(x + 2, y + 2, c);
+    }
+  for (const [x, y, c] of tips) l.set(x, y, c);
+}
+
+/** A leaf blade standing off (x, y) toward (dx, dy): a lit tip and a darker root, two or three pixels. */
+export function sprig(l: Pix, x: number, y: number, dx: number, dy: number, len = 2, r: Ramp = SPRIG) {
+  for (let k = 0; k < len; k++) l.set(Math.round(x + dx * k), Math.round(y + dy * k), r[k === len - 1 ? 4 : k === 0 ? 2 : 3]);
+}
+
 /** The colours that glow after dark on a Night Elm building (lighting.ts: too pale for its MAGIC band). */
 export const MOONGLOW = [MOON[3], MOON[4], MOON_HEART];
 

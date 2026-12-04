@@ -9,7 +9,7 @@
  * Painted in rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
  */
 import { Pix } from '../Pix';
-import { ELDER, LEATHER, MOON, SKIN, TEAM, ball, bar, slab, tines, tone } from './kit';
+import { ELDER, LEATHER, MOON, SKIN, SPRIG, TEAM, ball, bar, fray, lantern, slab, tines, tone } from './kit';
 import { BOB, STRIDE, part, quarterX, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
@@ -19,9 +19,8 @@ const PALEWOOD = [0x2e2824, 0x4a423a, 0x665c50, 0x847866, 0x9c907c];
 const BREECH = [0x392d26, 0x4d4038, 0x665850, 0x807269];
 /** Silvered clasps and bracers: small, the one cold glint on a figure. */
 const SILVER = [0x474a4c, 0x676a6c, 0x868a8d, 0xa4a8aa];
-/** Living leaves for her robe and mantle: a muted green with lit tips, so it reads as leaf, not felt. (An olive green:
- * a cooler one sat on a teal side's dye after dark.) */
-const LEAF = [0x1e241a, 0x2e3826, 0x404e36, 0x566446, 0x6e7c58];
+/** Living leaves for her robe and mantle: the warm leaf (kit SPRIG; an olive read as the Council's verdigris). */
+const LEAF = SPRIG;
 /** Her hood and cloak: leaf-olive. (Robed in the night leaves' blue-grey, a teal side's stole sat on it:
  * teamcheck ΔE 18.) */
 const HOOD = [0x35341f, 0x494731, 0x605e47, 0x77755d, 0x908e75];
@@ -64,6 +63,7 @@ function paint(a: Ask): Pix {
     part(p, (l) => {
       slab(l, [[X(0.8), Y(sh + 1)], [X(-2.8), Y(sh + 0.4)], [X(-5 - rb - sway), Y(2.6)], [X(-5.2 - rb - sway), Y(1.2)], [X(-0.4), Y(1.6)], [X(0.6), Y(hip)]], HOOD, 0.62, 0.32);
       l.line(R(X(-2.6)), R(Y(sh + 0.2)), R(X(-4.2 - sway)), R(Y(2.8)), HOOD[4]);
+      fray(l, { every: 3, seed: 1, sides: 'lb' });
       l.line(R(X(-1.4)), R(Y(sh - 2)), R(X(-2.4 - sway)), R(Y(2)), HOOD[1]);
     });
     part(p, (l) => {
@@ -77,6 +77,7 @@ function paint(a: Ask): Pix {
       // the stole down the front of the robe: three wide, so it holds its patch in profile
       dye(l, [[X(-0.4), Y(sh)], [X(2.6), Y(sh - 0.2)], [X(3.6 + stride * 0.6), Y(1.6)], [X(0.4 + stride * 0.6), Y(1.6)]]);
       mantle(l, X(0.4), Y(sh), 2.6, 2);
+      fray(l, { every: 3, seed: 2, sides: 'lrb' });
     });
     head(p, X(0.3), Y(hy), 'side');
     staffSide(p, a, st, sh, X, Y);
@@ -91,6 +92,7 @@ function paint(a: Ask): Pix {
     part(p, (l) => {
       slab(l, [[X(-B - 1), Y(sh + 0.4)], [X(B + 1), Y(sh + 0.4)], [X(B + 2.8 + stir), Y(1.4 + stir * 0.6)], [X(-B - 2.8), Y(1.4)]], HOOD, 0.5, 0.35);
       l.line(R(X(-B - 1.4)), R(Y(sh)), R(X(-B - 3)), R(Y(2)), HOOD[3]);
+      fray(l, { every: 3, seed: 1, sides: 'lrb' });
     });
   part(p, (l) => {
     hemmed(l, 2, (c) => slab(c, [[X(-B), Y(hip + 1)], [X(B), Y(hip + 1)], [X(B + 2), Y(0.6)], [X(-B - 2), Y(0.6)]], LEAF, 0.6, 0.35));
@@ -107,6 +109,7 @@ function paint(a: Ask): Pix {
       dye(l, [[X(-1.6) - 0.5, Y(sh + 0.4)], [X(1.6) - 0.5, Y(sh + 0.4)], [X(1.4) - 0.5, Y(hip - 2)], [X(-1.4) - 0.5, Y(hip - 2)]]);
     }
     mantle(l, X(0) - 0.5, Y(sh), B + 1.2, 2);
+    fray(l, { every: 3, seed: 2, sides: 'lrb' });
   });
   // turned toward the camera the face looks ahead in its hood; the staff arm is the profile's, foreshortened
   head(p, X(0) - 0.5 + (q > 0 ? 0.6 : 0), Y(hy), back ? 'up' : 'down', q > 0 ? 1 : 0);
@@ -219,13 +222,13 @@ function crook(l: Pix, x: number, y: number, ang: number, lit: boolean, face: nu
     py = ux * face;
   const pts: [number, number][] = [[0, 1], [0.6 * px + 1.4 * ux, 0.6 * py + 1.4 * uy], [1.6 * px + 2 * ux, 1.6 * py + 2 * uy], [2.6 * px + 1.4 * ux, 2.6 * py + 1.4 * uy], [3 * px + 0.4 * ux, 3 * py + 0.4 * uy], [2.8 * px - 0.6 * ux, 2.8 * py - 0.6 * uy]];
   for (const [i, [dx, dy]] of pts.entries()) if (i) l.set(R(x + dx), R(y + dy), PALEWOOD[i < 3 ? 4 : 3]);
-  const bx = R(x + 1.6 * px - 0.2 * ux),
-    by = R(y + 1.6 * py - 0.2 * uy);
-  l.set(bx, by, lit ? MOON[4] : MOON[3]);
-  l.set(bx, by + 1, MOON[2]);
+  // the lantern hung from the hook's end: the grove's light carried, as her stillness and her antlers are hers alone
+  const bx = R(x + pts[5][0]),
+    by = R(y + pts[5][1]) + 1;
+  lantern(l, bx, by, 2);
   if (lit) {
-    l.set(bx - 1, by, MOON[2]);
-    l.set(bx + 1, by, MOON[2]);
+    l.set(bx - 2, by + 3, MOON[3]);
+    l.set(bx + 2, by + 3, MOON[3]);
   }
 }
 

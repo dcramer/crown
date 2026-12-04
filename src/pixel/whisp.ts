@@ -121,6 +121,13 @@ function frame(dir: number, pose: Pose, f: number): Pix {
     mote(p, CX + tx * t + px * w, cy + ty * t + py * w, still ? 1 : n - i, Math.max(0, (still ? 2 : 3) - i), tx, ty, TRAIL);
   }
   orb(p, CX, cy, r, f, false, true);
+  // its edge breaks: motes shed off the rim, turning with the frame (a clean round edge read as a lamp, or a ball)
+  for (const a0 of [2.3, 3.9, 5.5]) {
+    const ang = a0 + f * 0.5;
+    const x = Math.round(CX + Math.cos(ang) * (r + 1.8) - 0.5),
+      y = Math.round(cy + Math.sin(ang) * (r + 1.6) - 0.5);
+    if (!p.has(x, y)) p.set(x, y, TRAIL[2]);
+  }
   // the crown flickers: two licks of light off the top, swaying with the frame
   const lick = [-1, 1, 0, -1][f & 3];
   for (const [dx, len] of [[-1 + lick, 2], [1 + lick, 1 + (f & 1)]] as const)

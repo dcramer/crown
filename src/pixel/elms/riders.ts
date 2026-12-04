@@ -1,14 +1,14 @@
 /**
- * The Night Elms' riders on their pale great-cats (ART-BIBLE §3): the Hauntress, a low hooded rider with antler tines
+ * The Night Elms' riders on their pale great-cats (ART-BIBLE §3): the Hauntress, a low hooded rider with leaf sprigs
  * swept back, a team cloak and saddle cloth, a three-crescent moon glaive raised; and the Priestess of the Gloam on a
- * larger cat, a bow drawn, a moon-silver crescent standing behind her hood. The cats are pale ash, striped dark, long
+ * larger white cat, sitting upright with a bow drawn under a disc of moonlight. The cats are pale ash, striped dark, long
  * and low, ears and muzzle drawn to read at 1× (the frames' production fix); the riders a step bigger and paler than
  * in the frame, so they hold against the cloak.
  *
  * Painted in "rig" units: x forward from the cat's middle, y up from the ground, `s` px per unit.
  */
 import { Pix } from '../Pix';
-import { ASH, LEATHER, MOON, SKIN, TEAM, ball, bar, glaive, slab, tines } from './kit';
+import { ASH, LEATHER, MOON, SKIN, TEAM, ball, bar, fray, glaive, slab, sprig } from './kit';
 import { BOB, part, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
@@ -59,7 +59,7 @@ function side(r: Rider, a: Ask): Pix {
   const ph = (a.i * Math.PI) / 2;
   const bob = walking ? BOB[a.i] * 0.5 : 0;
   // the prowl: the near and far legs of each pair in opposite phase, the fore and hind pairs half a stride apart
-  const reach = walking ? 2.6 : 0.6;
+  const reach = walking ? 2.6 : 1.6;
   const foot = (base: number, phase: number) => ({ x: base + Math.sin(phase) * reach, y: walking && Math.cos(phase) > 0.3 ? 1 : 0 });
   const hindN = foot(-7.5 * k, ph),
     hindF = foot(-6 * k, ph + Math.PI),
@@ -106,6 +106,8 @@ function side(r: Rider, a: Ask): Pix {
     }
     leg(l, X, Y, -7.5 * k, by - 1.5, hindN.x, hindN.y, Math.round(2.4 * s), ASH, 2);
     leg(l, X, Y, 6.2 * k, by - 2, foreN.x, foreN.y, Math.round(2.4 * s), ASH, 3);
+    // fur tufts along the back and the ruff (a smooth back was a pale stone's outline; every fourth pixel, not a row of spines)
+    fray(l, { every: 4, seed: 11, sides: 't', long: 0 });
   });
   // the saddle cloth: team colour down the flank, a pale trim at its hem
   part(p, (l) => {
@@ -159,18 +161,21 @@ function side(r: Rider, a: Ask): Pix {
 function rider(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: number) => number, hip: number) {
   const st = a.act === 'attack' ? a.i : -1;
   const rip = a.act === 'walk' ? [0, 1, 0, -1][a.i] * 0.5 : st === 1 ? -0.8 : 0;
-  const hd = { x: 5.2, y: hip + 6.2 };
+  // (the Priestess sits upright, head over her hips; the Hauntress rides low and forward)
+  const hd = r.arms === 'bow' ? { x: 3.4, y: hip + 7.2 } : { x: 5.2, y: hip + 6.2 };
   part(p, (l) => {
     slab(l, [[X(1), Y(hip + 5.2)], [X(4), Y(hip + 4.4)], [X(-0.6), Y(hip)], [X(-8.4), Y(hip - 0.4 + rip)], [X(-5), Y(hip + 3 + rip)]], TEAM, 0.66, 0.4);
     l.line(Math.round(X(1)), Math.round(Y(hip + 5.2)), Math.round(X(-5)), Math.round(Y(hip + 3 + rip)), TEAM[4]);
+    // the cloak's trailing edge torn in leaf points
+    fray(l, { every: 2, seed: 4, sides: 'b' });
   });
   part(p, (l) => {
-    slab(l, [[X(2), Y(hip + 5.4)], [X(5.4), Y(hip + 4.4)], [X(4.4), Y(hip)], [X(0.8), Y(hip)]], LEATHER, 0.7, 0.3);
+    slab(l, r.arms === 'bow' ? [[X(1.4), Y(hip + 5.8)], [X(4.8), Y(hip + 5.8)], [X(4.4), Y(hip)], [X(1), Y(hip)]] : [[X(2), Y(hip + 5.4)], [X(5.4), Y(hip + 4.4)], [X(4.4), Y(hip)], [X(0.8), Y(hip)]], LEATHER, 0.7, 0.3);
     // a pale sash across it
     l.line(Math.round(X(1.6)), Math.round(Y(hip + 1)), Math.round(X(4.6)), Math.round(Y(hip + 4)), r.hood[3]);
   });
   part(p, (l) => {
-    if (r.arms === 'bow') crescent(l, X(hd.x - 0.8), Y(hd.y + 3.6), 3.8);
+    if (r.arms === 'bow') moonDisc(l, X(hd.x - 0.6), Y(hd.y + 1.6), 3.4);
     ball(l, X(hd.x), Y(hd.y), 2.5 * r.s, 2.4 * r.s, r.hood, 0.12);
     const fx = Math.round(X(hd.x + 1.5)),
       fy = Math.round(Y(hd.y - 0.4));
@@ -179,7 +184,9 @@ function rider(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: number
     l.set(fx, fy + 1, SKIN[1]);
     l.set(fx - 1, fy - 1, r.hood[0]);
     l.set(fx, fy - 1, r.hood[0]);
-    tines(l, Math.round(X(hd.x - 1)), Math.round(Y(hd.y + 2)), -1, r.s > 1.1 ? 4 : 3, [0, 0, 0, 0x8a7a64, 0xa89880]);
+    // leaf sprigs swept back off the hood (antlers are the Warden's alone)
+    sprig(l, Math.round(X(hd.x - 1.6)), Math.round(Y(hd.y + 1.6)), -1, -1, r.s > 1.1 ? 3 : 2);
+    sprig(l, Math.round(X(hd.x - 2.4)), Math.round(Y(hd.y + 0.4)), -1, 0, 2);
   });
   part(p, (l) => {
     const sh = { x: 4.4, y: hip + 3.8 };
@@ -197,14 +204,14 @@ function rider(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: number
         }
     } else {
       // the bow held up before her, drawn on the attack
-      const draw = st === 0 ? 1.5 : st === 1 ? 3 : 0.5;
+      const draw = st === 0 ? 1.5 : st === 1 ? 3 : 1.8;
       const bx = sh.x + 4.2,
         by = sh.y + 2;
       for (let t = -1; t <= 1; t += 0.06) l.set(Math.round(X(bx + (1 - t * t) * 1.6)), Math.round(Y(by + t * 4.6)), SILVER[Math.abs(t) > 0.8 ? 4 : 2]);
       l.line(Math.round(X(bx)), Math.round(Y(by + 4.6)), Math.round(X(bx - draw)), Math.round(Y(by)), SILVER[4]);
       l.line(Math.round(X(bx - draw)), Math.round(Y(by)), Math.round(X(bx)), Math.round(Y(by - 4.6)), SILVER[4]);
       bar(l, Math.round(X(sh.x)), Math.round(Y(sh.y)), Math.round(X(bx)), Math.round(Y(by)), 2, LEATHER[3]);
-      if (st >= 0 && st < 2) l.line(Math.round(X(bx - draw)), Math.round(Y(by)), Math.round(X(bx + 2.5)), Math.round(Y(by)), MOON[3]);
+      if (st !== 2) l.line(Math.round(X(bx - draw)), Math.round(Y(by)), Math.round(X(bx + 2.5)), Math.round(Y(by)), MOON[3]);
     }
   });
 }
@@ -236,6 +243,7 @@ function frontBack(r: Rider, a: Ask, back: boolean): Pix {
       for (let j = 1; j < 3; j++) if (l.has(x, y + j) && l.has(x, y + j - 1)) l.set(x + (sx > 0 ? j - 1 : 1 - j), y + j, ASH[0]);
     }
     for (const sd of [-1, 1]) leg(l, X, Y, sd * 4.8 * k, by - 1.2, sd * 5.6 * k, lift(sd), Math.round(2.6 * s), ASH, sd < 0 ? 3 : 2);
+    fray(l, { every: 4, seed: 11, sides: 'lr', long: 0 });
   });
   // the saddle cloth on both flanks
   part(p, (l) => {
@@ -302,7 +310,7 @@ function riderFB(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: numb
       l.line(Math.round(X(-2)), Math.round(Y(sh)), Math.round(X(1.6)), Math.round(Y(hip + 0.6)), r.hood[3]);
     });
   part(p, (l) => {
-    if (r.arms === 'bow') crescent(l, X(0) - 0.5, Y(sh + 6.8), 6);
+    if (r.arms === 'bow') moonDisc(l, X(0) - 0.5, Y(sh + 3.4), 4);
     ball(l, X(0), Y(sh + 2.8), 2.8 * r.s, 2.6 * r.s, r.hood, 0.14);
     if (!back) {
       const fy = Math.round(Y(sh + 2.4));
@@ -313,7 +321,7 @@ function riderFB(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: numb
       l.set(Math.round(X(0) - 1), fy - 1, r.hood[0]);
       l.set(Math.round(X(0)), fy - 1, r.hood[0]);
     }
-    for (const sd of [-1, 1]) tines(l, Math.round(X(sd * 1.8) - (sd > 0 ? 1 : 0)), Math.round(Y(sh + 4.6)), sd, 2, [0, 0, 0, 0x8a7a64, 0xa89880]);
+    for (const sd of [-1, 1]) sprig(l, Math.round(X(sd * 2) - (sd > 0 ? 1 : 0)), Math.round(Y(sh + 4.4)), sd, -1, 2);
   });
   part(p, (l) => {
     const sd = back ? 1 : -1;
@@ -327,7 +335,7 @@ function riderFB(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: numb
       const bx = sd * (st === 0 || st === 1 ? 5 : 3.8),
         byy = sh + 1 + (st === 0 ? 2 : st === 1 ? 1.4 : st === 2 ? -1.6 : 0);
       for (let t = -1; t <= 1; t += 0.08) l.set(Math.round(X(bx + sd * (1 - t * t) * 1.1)), Math.round(Y(byy + t * 4.6)), SILVER[Math.abs(t) > 0.8 ? 4 : 2]);
-      if (st === 0) {
+      if (st === 0 || st < 0) {
         const nx = Math.round(X(sd * 1.2)),
           ny = Math.round(Y(byy));
         l.line(Math.round(X(bx)), Math.round(Y(byy + 4.6)), nx, ny, SILVER[4]);
@@ -342,19 +350,19 @@ function riderFB(p: Pix, r: Rider, a: Ask, X: (x: number) => number, Y: (y: numb
 }
 
 /**
- * The Priestess's crescent: a moon on its back standing behind her hood, its horns over her head, `rx` px from the
- * middle (narrower in profile). From behind and at a distance it is what tells her cat from the Hauntress's.
+ * The Priestess's moon: a full disc of moonlight standing behind her hood, `r` px round (cx, cy), lit on its upper
+ * left and a step dimmer at its heart. From behind and at a distance it is what tells her from the Hauntress.
+ * Moonlight's own ramp (one colour across the people), never the lavender heart.
  */
-function crescent(l: Pix, cx: number, cy: number, rx: number) {
-  const R = Math.round;
-  for (let t = 0.08; t <= 0.92; t += 0.03) {
-    const ang = Math.PI * t;
-    const x = cx - Math.cos(ang) * rx,
-      y = cy + Math.sin(ang) * rx * 0.75;
-    const tip = t < 0.2 || t > 0.8;
-    l.set(R(x), R(y), tip ? SILVER[4] : SILVER[3]);
-    l.set(R(x), R(y) + 1, tip ? SILVER[2] : SILVER[1]);
-  }
+function moonDisc(l: Pix, cx: number, cy: number, r: number) {
+  for (let y = Math.floor(cy - r - 1); y <= cy + r + 1; y++)
+    for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
+      const dx = x + 0.5 - cx,
+        dy = y + 0.5 - cy,
+        d = Math.hypot(dx, dy);
+      if (d > r + 0.2) continue;
+      l.set(x, y, d < r - 1.2 ? MOON[3] : dx + dy < 0 ? MOON[4] : MOON[2]);
+    }
 }
 
 function painter(r: Rider): Painter {

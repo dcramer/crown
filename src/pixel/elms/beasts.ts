@@ -5,12 +5,12 @@
  *   its collar, so the bear reads as the druid changed rather than a lair monster.
  * - The Hippogriff: an eagle's fore and a pale beast's hind, great wings beating, a team saddle cloth.
  * - The Night Owl: a dusk-brown owl on broad barred wings, ear tufts up, two lantern eyes of moonlight, team jesses.
- * - The Mountain Gaunt: a giant of mossed stone and bark, long-armed and crowned with moss, that hurls a boulder.
+ * - The Mountain Gaunt: a giant in a man's shape, bark-hided and mossed at the shoulder, a tree trunk for a club.
  *
  * Rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
  */
-import { Pix } from '../Pix';
-import { BARK, LEATHER, MOON, MOSS, NIGHTLEAF, TEAM, ball, bar, limb, slab } from './kit';
+import { Pix, hash2 } from '../Pix';
+import { BARK, ELDER, MOON, SPRIG, TEAM, ball, bar, fray, limb, slab, sprig } from './kit';
 import { BOB, STRIDE, part, quarterX, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
@@ -35,10 +35,10 @@ function bearLeg(l: Pix, X: XY, Y: XY, x: number, top: number, lift: number, fw:
 
 /** The leaf hood the druid keeps in bear shape: a cap of night leaves over the brow, tufts standing up. */
 function leafHood(l: Pix, cx: number, cy: number, rx: number, back: number) {
-  ball(l, cx, cy, rx, 2.2, NIGHTLEAF, 0.1);
-  for (let i = -2; i <= 2; i++) l.set(Math.round(cx + i * rx * 0.4), Math.round(cy - 2.6 - (i === 0 ? 1 : (i & 1) === 0 ? 0 : 0.5)), NIGHTLEAF[3 + (i & 1)]);
+  ball(l, cx, cy, rx, 2.2, SPRIG, 0.1);
+  for (let i = -2; i <= 2; i++) l.set(Math.round(cx + i * rx * 0.4), Math.round(cy - 2.6 - (i === 0 ? 1 : (i & 1) === 0 ? 0 : 0.5)), SPRIG[3 + (i & 1)]);
   // the hood's tail of leaves down the nape
-  for (let j = 1; j <= 3; j++) l.set(Math.round(cx - back * (rx + j * 0.8)), Math.round(cy + j * 0.6), NIGHTLEAF[2 - (j > 2 ? 1 : 0)]);
+  for (let j = 1; j <= 3; j++) l.set(Math.round(cx - back * (rx + j * 0.8)), Math.round(cy + j * 0.6), SPRIG[2 - (j > 2 ? 1 : 0)]);
 }
 
 function bearPaint(a: Ask): Pix {
@@ -67,6 +67,8 @@ function bearPaint(a: Ask): Pix {
       // a ruff of lighter fur at the hump
       for (let x = -2; x <= 6; x++) if ((x & 1) === 0) l.set(Math.round(X(x)), Math.round(Y(by + 7.6 + rear * 0.6 - Math.abs(x - 3) * 0.3)), FUR[4]);
       l.set(Math.round(X(-12.6)), Math.round(Y(by + 2)), FUR[3]);
+      // fur standing off the hump and back (a smooth back was a boulder's outline)
+      fray(l, { every: 4, seed: 9, sides: 't', long: 0 });
       bearLeg(l, X, Y, -6, by - 1, walking && a.i === 1 ? 1 : 0, s, FUR);
       if (!rear) bearLeg(l, X, Y, 5.5, by, walking && a.i === 3 ? 1 : 0, -s, FUR);
       else limb(l, X(5), Y(by + rear + 2), X(9), Y(by + rear + 3), X(st === 0 ? 10.5 : 12), Y(st === 0 ? by + rear + 7 : 1), 2, FUR, 0.3, 0.1);
@@ -103,6 +105,7 @@ function bearPaint(a: Ask): Pix {
       if (!back) for (const c of [-1, 0, 1]) l.set(Math.round(X(sd * 6)) - 1 + c + 1, Math.round(Y(lift)), CLAW);
     }
     ball(l, X(0), Y(by + 3 + rear), 9, 7, FUR, back ? 0 : -0.04);
+    fray(l, { every: 4, seed: 9, sides: 'tlr', long: 0 });
     if (back) {
       ball(l, X(0), Y(by + 1), 7.6, 5.4, FUR, 0.02);
       l.rect(Math.round(X(-1)), Math.round(Y(by + 1)), 2, 2, FUR[3]);
@@ -378,23 +381,53 @@ export const owl: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: owlPai
 // ---------------------------------------------------------------------------------------------------------------
 // The Mountain Gaunt
 
-/** Its hide: weathered bark, brown and pale (as grey stone it was the Rimeswarm's graphite); moss on the boulders. */
-const HIDE = [0x514033, 0x635143, 0x786657, 0x8f7c6d, 0xa99586];
-const BOULDER = [0x37362a, 0x4c4a3e, 0x636255, 0x7b7a6c, 0x969486];
+/**
+ * Its hide: living bark, a warm brown at palette A's value, furrowed (as pale grey-brown, smooth, it read as the
+ * Council's limestone; as grey stone, the Rimeswarm's graphite); warm moss on its shoulders.
+ */
+const HIDE = [0x4f3a28, 0x664c35, 0x7e6245, 0x977a58, 0xae926e];
+/** The club: an old trunk, the wood a step darker and greyer than his hide so it holds against him. */
+const TRUNK = ELDER;
 
+/** Moss on what faces the sky: the top two rows of every surface, in the warm leaf, with tufts standing off it. */
 function mossOn(l: Pix, seed: number) {
   for (let y = 0; y < l.h; y++)
     for (let x = 0; x < l.w; x++) {
-      if (!l.has(x, y) || l.has(x, y - 2)) continue;
+      if (!l.has(x, y) || l.has(x, y - 3)) continue;
       const h = ((x * 73856093) ^ (y * 19349663) ^ seed) >>> 0;
-      if (h % 3 !== 0) l.set(x, y, MOSS[(h >> 3) % 3 + 1]);
+      if (h % 3 !== 0) l.set(x, y, SPRIG[((h >> 3) % 3) + 2]);
     }
 }
 
-function boulder(l: Pix, cx: number, cy: number, r: number) {
-  ball(l, cx, cy, r, r * 0.86, BOULDER, 0.06);
-  l.set(Math.round(cx - r * 0.3), Math.round(cy - r * 0.2), BOULDER[4]);
-  l.line(Math.round(cx - r * 0.2), Math.round(cy + r * 0.1), Math.round(cx + r * 0.4), Math.round(cy + r * 0.3), BOULDER[1]);
+/** Bark furrows: dark grooves twisting down the hide, inside the outline only. */
+function grain(l: Pix, seed: number) {
+  const o = l.clone();
+  for (let y = 1; y < l.h - 1; y++)
+    for (let x = 1; x < l.w - 1; x++) {
+      const i = HIDE.indexOf(o.col(x, y));
+      if (i < 1 || !o.has(x - 1, y) || !o.has(x + 1, y) || !o.has(x, y - 1) || !o.has(x, y + 1)) continue;
+      if ((x + Math.round(Math.sin(y * 0.45 + x * 0.3 + seed) * 1.3)) % 4 === 0 && hash2(x, y >> 2, seed) < 0.85) l.set(x, y, HIDE[i - 1]);
+    }
+}
+
+/**
+ * The tree-trunk club from his fist at (hx, hy) to its head at (tx, ty), in screen pixels: swelling to a gnarled head,
+ * a broken branch stub along it and a living sprig at its end (the wood's, not a forged maul).
+ */
+function club(l: Pix, hx: number, hy: number, tx: number, ty: number) {
+  limb(l, hx, hy, (hx + tx) / 2, (hy + ty) / 2, tx, ty, 1.5, TRUNK, -0.6, 0.1);
+  const dx = tx - hx,
+    dy = ty - hy,
+    n = Math.hypot(dx, dy) || 1;
+  const px = -dy / n,
+    py = dx / n;
+  // a broken stub two-thirds along, and a leafing twig off the head
+  const sx = hx + dx * 0.62,
+    sy = hy + dy * 0.62;
+  l.line(Math.round(sx + px * 2), Math.round(sy + py * 2), Math.round(sx + px * 3.4 + dx / n), Math.round(sy + py * 3.4 + dy / n), TRUNK[2]);
+  sprig(l, Math.round(tx + (dx / n) * 2.2 - px), Math.round(ty + (dy / n) * 2.2 - py), dx / n - px * 0.6, dy / n - py * 0.6, 3);
+  // the head's lit knot
+  l.set(Math.round(tx - px), Math.round(ty - py), TRUNK[4]);
 }
 
 function gauntPaint(a: Ask): Pix {
@@ -402,7 +435,7 @@ function gauntPaint(a: Ask): Pix {
     H = 46,
     FOOT = 43;
   const { p, X: X0, Y } = frame(W, H, FOOT);
-  // a diagonal: his head-on (or back) body turned three-quarters under the profile's throwing arm
+  // a diagonal: his head-on (or back) body turned three-quarters under the profile's club arm
   const q = a.view === 'side' ? a.turn : 0;
   const X = q ? quarterX(W / 2, q, 0, 0.95, 0.62) : X0;
   const walking = a.act === 'walk';
@@ -410,37 +443,43 @@ function gauntPaint(a: Ask): Pix {
   const bob = walking ? BOB[a.i] : 0;
   const st = a.act === 'attack' ? a.i : -1;
   const K = 0x171717;
-  // A giant, not a boulder with arms: legs a third of him, a chest broad over a narrow waist, the head standing clear
-  // of the shoulders under a crown of moss, arms long enough to reach his knees. The boulder is hefted overhead,
-  // flung, gone; it never rises past the canvas.
-  // at rest he breathes: his chest heaves and his hanging fists drift out and back (a giant held still was a statue)
+  // A giant in a man's shape: legs a third of him, a chest broad over a narrow waist, the head standing clear of the
+  // shoulders, arms long enough to reach his knees, a tree trunk for a club. At rest it rides on his shoulder (the
+  // club up); the swing takes it out level, wider than he is tall, as the stone flies.
+  // at rest he breathes: his chest heaves and his hanging fist drifts out and back (a giant held still was a statue)
   const breath = a.act === 'idle' ? [0, 0.6, 1.2, 0.6][a.i & 3] : 0;
-  const hip = 13 - bob,
-    sh = 25 - bob + breath;
+  // (into the swing he drops his weight and leans: wider than he is tall as the club goes out)
+  const crouch = st === 1 ? 2.4 : st === 2 ? 1.2 : 0;
+  const hip = 13 - bob - crouch * 0.6,
+    sh = 25 - bob + breath - crouch;
   // an arm in two: a thick upper arm, then a forearm swelling to the fist, so the elbow shows in the silhouette
   const arm = (l: Pix, sx: number, sy: number, ex: number, ey: number, hx: number, hy: number, bias: number) => {
     limb(l, sx, sy, (sx + ex) / 2, (sy + ey) / 2, ex, ey, 2.7, HIDE, 0.25, bias);
     limb(l, ex, ey, (ex + hx) / 2, (ey + hy) / 2, hx, hy, 2.1, HIDE, -0.3, bias - 0.06);
     ball(l, hx, hy + 0.4, 2.6, 2.3, HIDE, bias + 0.04);
   };
-  const crown = (l: Pix, hx: number, hy: number, lean: number) => {
-    for (let j = -2; j <= 2; j++)
-      l.line(Math.round(X(hx + j * 1.2)), Math.round(Y(hy + 2.6)), Math.round(X(hx + j * 1.6 + lean)), Math.round(Y(hy + 5 - Math.abs(j) * 0.8 + (j & 1))), j & 1 ? MOSS[3] : BARK[3]);
-  };
-  // the near arm: hanging to the knee on the walk, the boulder hefted overhead, flung forward, followed through
+  // the club arm in profile: on his shoulder walking, wound back and up, swung out level, followed through low
   const nearArm = (Xa: (x: number) => number) =>
     part(p, (l) => {
-      const hand = st === 0 ? { x: 1, y: sh + 10 } : st === 1 ? { x: 11, y: sh + 5 } : st === 2 ? { x: 12, y: sh - 7 } : { x: 6 + s * 1.5 + breath, y: 6 + breath * 0.5 };
-      const elbow = st === 0 ? { x: -3, y: sh + 4 } : st === 1 ? { x: 7, y: sh + 3 } : st === 2 ? { x: 7, y: sh - 4 } : { x: 1.4, y: sh - 8 };
-      arm(l, Xa(0.8), Y(sh - 1), Xa(elbow.x), Y(elbow.y), Xa(hand.x), Y(hand.y), 0.06);
-      if (st === 0) boulder(l, Xa(hand.x), Y(hand.y + 4), 4.4);
-      else if (st === 1) boulder(l, Xa(hand.x + 3.4), Y(hand.y + 2), 4.4);
+      const pose =
+        st === 0
+          ? { e: [-3, sh + 4], h: [-1, sh + 8], t: [-11, sh + 12] }
+          : st === 1
+            ? { e: [5, sh + 1], h: [8, sh + 1.6], t: [20, sh + 3] }
+            : st === 2
+              ? { e: [6, sh - 3], h: [8, sh - 5.6], t: [17, sh - 13] }
+              : { e: [4.4 + s * 0.6, sh - 6], h: [3.6 + s * 0.6, sh + 0.6], t: [-6.4 + s * 0.6, sh + 11] };
+      const behind = st < 0;
+      if (behind) club(l, Xa(pose.h[0]), Y(pose.h[1]), Xa(pose.t[0]), Y(pose.t[1]));
+      arm(l, Xa(0.8), Y(sh - 1), Xa(pose.e[0]), Y(pose.e[1]), Xa(pose.h[0]), Y(pose.h[1]), 0.06);
+      if (!behind) club(l, Xa(pose.h[0]), Y(pose.h[1]), Xa(pose.t[0]), Y(pose.t[1]));
     }, K);
   if (a.view === 'side' && !q) {
     part(p, (l) => {
       // the far leg and the far arm, a step into shade
       limb(l, X(-2), Y(hip), X(-2 - s * 2), Y(7), X(-2 - s * 3), Y(1), 3, HIDE, 0.2, -0.4);
-      arm(l, X(-0.4), Y(sh - 1), X(-2.4), Y(sh - 8), X(-1 - s * 1.5), Y(5.6), -0.4);
+      if (st === 1) arm(l, X(-0.4), Y(sh - 1), X(-4.4), Y(sh - 6), X(-8.4), Y(sh - 9), -0.4);
+      else arm(l, X(-0.4), Y(sh - 1), X(-2.4), Y(sh - 8), X(-1 - s * 1.5), Y(5.6), -0.4);
     }, K);
     part(p, (l) => {
       // hips, a narrow waist, then a barrel chest leaning into the stride, a ridge of bark down the back
@@ -449,21 +488,27 @@ function gauntPaint(a: Ask): Pix {
       slab(l, [[X(-4.4), Y(hip + 2)], [X(3.4), Y(hip + 2)], [X(7), Y(sh - 2)], [X(-5.6), Y(sh)]], HIDE, 0.56, 0.3);
       ball(l, X(2.4), Y(sh - 3), 7.2, 6, HIDE, 0.02);
       ball(l, X(-2.4), Y(sh), 5.6, 4.2, HIDE, -0.1);
+      grain(l, 11);
       mossOn(l, 11);
       for (let j = 0; j < 4; j++) {
         const y = sh + 2 - j * 3;
         limb(l, X(-4.6 + j * 0.3), Y(y), X(-6 + j * 0.3), Y(y + 1), X(-6.8 + j * 0.3), Y(y + 2.4), 1.1, BARK, 0.5, 0.1);
       }
       // the team's hide mantle over the shoulders and down the back, and its hide kilt (the kilt alone was 3% of him:
-      // a giant's side has to show from across the field)
-      slab(l, [[X(-7.4), Y(sh + 1.6)], [X(-1), Y(sh + 3.6)], [X(3), Y(sh + 2.4)], [X(1.6), Y(sh - 3)], [X(-5.6), Y(sh - 6)], [X(-7.6), Y(sh - 2)]], TEAM, 0.6, 0.35);
-      l.line(Math.round(X(-6.6)), Math.round(Y(sh + 1.8)), Math.round(X(2.4)), Math.round(Y(sh + 2.6)), TEAM[4]);
-      slab(l, [[X(-4.4), Y(hip + 2.6)], [X(3.4), Y(hip + 2.6)], [X(3.8), Y(hip - 3.4)], [X(-4.8), Y(hip - 2.6)]], TEAM, 0.6, 0.35);
-      l.line(Math.round(X(-4.4)), Math.round(Y(hip + 2.6)), Math.round(X(3.4)), Math.round(Y(hip + 2.6)), TEAM[4]);
+      // a giant's side has to show from across the field), both with ragged edges
+      const t = new Pix(W, H);
+      slab(t, [[X(-7.4), Y(sh + 1.6)], [X(-1), Y(sh + 3.6)], [X(3), Y(sh + 2.4)], [X(1.6), Y(sh - 3)], [X(-5.6), Y(sh - 6)], [X(-7.6), Y(sh - 2)]], TEAM, 0.6, 0.35);
+      t.line(Math.round(X(-6.6)), Math.round(Y(sh + 1.8)), Math.round(X(2.4)), Math.round(Y(sh + 2.6)), TEAM[4]);
+      slab(t, [[X(-4.4), Y(hip + 2.6)], [X(3.4), Y(hip + 2.6)], [X(3.8), Y(hip - 3.4)], [X(-4.8), Y(hip - 2.6)]], TEAM, 0.6, 0.35);
+      t.line(Math.round(X(-4.4)), Math.round(Y(hip + 2.6)), Math.round(X(3.4)), Math.round(Y(hip + 2.6)), TEAM[4]);
+      fray(t, { every: 2, seed: 7, sides: 'b' });
+      l.blit(t, 0, 0);
+      fray(l, { every: 3, seed: 3, sides: 't', long: 0.2 });
     }, K);
     part(p, (l) => {
       limb(l, X(0.5), Y(hip), X(1 + s * 2), Y(7), X(1 + s * 3), Y(1), 3.2, HIDE, 0.2, -0.16);
       l.rect(Math.round(X(1 + s * 3)) - 2, Math.round(Y(1)), 6, 2, HIDE[1]);
+      grain(l, 5);
     }, K);
     part(p, (l) => {
       // the head forward of the shoulders on a short thick neck, a heavy brow, a moonlit eye, a beard of moss
@@ -473,15 +518,13 @@ function gauntPaint(a: Ask): Pix {
       ball(l, X(hx), Y(hy), 3.2, 3.4, HIDE, 0.26);
       l.line(Math.round(X(hx - 0.6)), Math.round(Y(hy + 1)), Math.round(X(hx + 3)), Math.round(Y(hy + 0.8)), HIDE[1]);
       l.set(Math.round(X(hx + 1.6)), Math.round(Y(hy + 0.2)), MOON[4]);
-      for (let j = 0; j < 3; j++) l.line(Math.round(X(hx + j)), Math.round(Y(hy - 2)), Math.round(X(hx - 0.4 + j)), Math.round(Y(hy - 4.4 - (j & 1))), j & 1 ? MOSS[2] : BARK[3]);
-      crown(l, hx - 0.6, hy, -1);
+      for (let j = 0; j < 3; j++) l.line(Math.round(X(hx + j)), Math.round(Y(hy - 2)), Math.round(X(hx - 0.4 + j)), Math.round(Y(hy - 4.4 - (j & 1))), j & 1 ? SPRIG[2] : BARK[3]);
     }, K);
     nearArm(X);
     return p;
   }
   const back = a.view === 'up' || q < 0;
   const lift = (sd: number) => (walking && ((a.i === 1 && sd < 0) || (a.i === 3 && sd > 0)) ? 1 : 0);
-  const up = st === 0 || st === 1;
   part(p, (l) => {
     for (const sd of [-1, 1]) {
       // (turned, the stride carries each foot forward or back past the other)
@@ -489,23 +532,30 @@ function gauntPaint(a: Ask): Pix {
       limb(l, X(sd * 3.4), Y(hip), X(sd * 5), Y(7), fx, Y(1 + lift(sd)), 3.2, HIDE, 0.15, sd < 0 ? -0.1 : -0.3);
       l.rect(Math.round(fx) - 3, Math.round(Y(1 + lift(sd))), 6, 2, HIDE[1]);
     }
+    grain(l, 2);
   }, K);
   part(p, (l) => {
-    // a V of a torso: shoulders twice the waist, a chest in two great slabs of stone
+    // a V of a torso: shoulders twice the waist, a chest in two great slabs of bark
     slab(l, [[X(-9), Y(sh + 0.6)], [X(9), Y(sh + 0.6)], [X(5), Y(hip + 1)], [X(-5), Y(hip + 1)]], HIDE, back ? 0.52 : 0.62, 0.34);
     if (!back) for (const sd of [-1, 1]) ball(l, X(sd * 3.2) - 0.5, Y(sh - 3.4), 3.8, 3, HIDE, sd < 0 ? 0.1 : -0.06);
     for (const sd of [-1, 1]) ball(l, X(sd * 8.6) - 0.5, Y(sh - 0.4), 3.6, 3.2, HIDE, sd < 0 ? 0.14 : -0.04);
+    grain(l, 23);
     mossOn(l, 23);
     if (back) for (let j = 0; j < 4; j++) limb(l, X(0) - 0.5, Y(sh - j * 3), X(-1) - 0.5, Y(sh + 1 - j * 3), X(-1.6) - 0.5, Y(sh + 2 - j * 3), 1.1, BARK, 0.5, 0.1);
-    // the hide mantle across the shoulders, falling to a point on the chest (or down the back)
-    slab(l, [[X(-10.4), Y(sh + 1.4)], [X(10.4), Y(sh + 1.4)], [X(9.4), Y(sh - 2.6)], [X(0), Y(sh - (back ? 7 : 5.4))], [X(-9.4), Y(sh - 2.6)]], TEAM, back ? 0.52 : 0.62, 0.35);
-    l.line(Math.round(X(-9.6)), Math.round(Y(sh + 1)), Math.round(X(9.6)) - 1, Math.round(Y(sh + 1)), TEAM[4]);
-    slab(l, [[X(-5.6), Y(hip + 2)], [X(5.6), Y(hip + 2)], [X(6), Y(hip - 3)], [X(-6), Y(hip - 3)]], TEAM, 0.6, 0.35);
-    l.line(Math.round(X(-5.6)), Math.round(Y(hip + 2)), Math.round(X(5.6)) - 1, Math.round(Y(hip + 2)), TEAM[4]);
+    // the hide mantle across the shoulders, falling to a point on the chest (or down the back), and the kilt: ragged
+    const t = new Pix(W, H);
+    slab(t, [[X(-10.4), Y(sh + 1.4)], [X(10.4), Y(sh + 1.4)], [X(9.4), Y(sh - 2.6)], [X(0), Y(sh - (back ? 7 : 5.4))], [X(-9.4), Y(sh - 2.6)]], TEAM, back ? 0.52 : 0.62, 0.35);
+    t.line(Math.round(X(-9.6)), Math.round(Y(sh + 1)), Math.round(X(9.6)) - 1, Math.round(Y(sh + 1)), TEAM[4]);
+    slab(t, [[X(-5.6), Y(hip + 2)], [X(5.6), Y(hip + 2)], [X(6), Y(hip - 3)], [X(-6), Y(hip - 3)]], TEAM, 0.6, 0.35);
+    t.line(Math.round(X(-5.6)), Math.round(Y(hip + 2)), Math.round(X(5.6)) - 1, Math.round(Y(hip + 2)), TEAM[4]);
+    fray(t, { every: 2, seed: 7, sides: 'b' });
+    l.blit(t, 0, 0);
+    // moss tufts standing off his shoulders
+    fray(l, { every: 3, seed: 3, sides: 't', long: 0.2 });
   }, K);
   part(p, (l) => {
-    // the head clear of the shoulders on a thick neck, a heavy brow over two moonlit eyes, a moss beard; a crown of
-    // bark and moss either way round
+    // the head clear of the shoulders on a thick neck, a heavy bark brow over two moonlit eyes, a moss beard; bald
+    // bark on top (a crown of leaf or root is the uprooted ancients')
     const hy = sh + 3.4;
     // (turned toward the camera, his face looks ahead of his chest)
     const look = q > 0 ? 1.4 : q < 0 ? 0.6 : 0;
@@ -514,29 +564,34 @@ function gauntPaint(a: Ask): Pix {
     if (!back) {
       l.line(Math.round(X(-2.6) + look), Math.round(Y(hy + 0.8)), Math.round(X(2) + look), Math.round(Y(hy + 0.8)), HIDE[1]);
       for (const sd of [-1, 1]) l.set(Math.round(X(sd * 1.4) + look) - (sd > 0 ? 1 : 0), Math.round(Y(hy)), MOON[4]);
-      for (let j = -1; j <= 1; j++) l.line(Math.round(X(j) - 0.5 + look), Math.round(Y(hy - 2)), Math.round(X(j) - 0.5 + look), Math.round(Y(hy - 4 - (j & 1))), j & 1 ? MOSS[2] : BARK[3]);
+      for (let j = -1; j <= 1; j++) l.line(Math.round(X(j) - 0.5 + look), Math.round(Y(hy - 2)), Math.round(X(j) - 0.5 + look), Math.round(Y(hy - 4 - (j & 1))), j & 1 ? SPRIG[2] : BARK[3]);
     }
-    crown(l, -0.5 + look, hy, 0);
   }, K);
   if (q) {
     // (from the near shoulder: from the middle of his chest, the arm hid it and he was a post)
     nearArm((x) => W / 2 + (q > 0 ? -6.4 : 5.4) + x * 0.8);
     return p;
   }
+  // head-on and from behind: the club in his right hand (the viewer's left head-on), held out from him; the free arm
+  // long to the knee
+  const sd = back ? 1 : -1;
+  const pose =
+    st === 0
+      ? { e: [sd * 9, sh + 5], h: [sd * 5, sh + 9], t: [-sd * 8, sh + 13] }
+      : st === 1
+        ? { e: [sd * 12, sh - 1], h: [sd * 13, sh + 0.6], t: [sd * 21, sh + 2] }
+        : st === 2
+          ? { e: [sd * 12.4, sh - 5], h: [sd * 11.6, sh - 8], t: [sd * 19, sh - 15] }
+          : { e: [sd * 12.6, sh - 6], h: [sd * (11.6 + s * 0.4), 9 + breath * 0.5], t: [sd * 19, sh - 2] };
   part(p, (l) => {
-    // the arms: long, to the knees, fists like stones; up round the boulder over the head on the windup
-    for (const sd of [-1, 1]) {
-      const ax = X(sd * 10) - 0.5;
-      const b = sd < 0 ? 0.08 : -0.2;
-      if (up) arm(l, ax, Y(sh), X(sd * 11) - 0.5, Y(sh + 5), X(sd * 4) - 0.5, Y(sh + 9), b);
-      else arm(l, ax, Y(sh - 1), X(sd * 13) - 0.5, Y(sh - 8), X(sd * (11.4 + (sd > 0 ? s : -s) * 0.6 + breath * 0.8)) - 0.5, Y(5.6 + breath * 0.5), b);
-    }
-    if (up) boulder(l, X(0) - 0.5, Y(sh + 12.4), 4.6);
+    const od = -sd;
+    arm(l, X(od * 10) - 0.5, Y(sh - 1), X(od * 13) - 0.5, Y(sh - 8), X(od * (11.4 + (od > 0 ? s : -s) * 0.6 + breath * 0.8)) - 0.5, Y(5.6 + breath * 0.5), od < 0 ? 0.08 : -0.2);
+    arm(l, X(sd * 10) - 0.5, Y(sh), X(pose.e[0]) - 0.5, Y(pose.e[1]), X(pose.h[0]) - 0.5, Y(pose.h[1]), sd < 0 ? 0.08 : -0.2);
+    club(l, X(pose.h[0]) - 0.5, Y(pose.h[1]), X(pose.t[0]) - 0.5, Y(pose.t[1]));
   }, K);
   return p;
 }
 
-// (his arm at rest, then the boulder hefted, flung as the blow lands, followed through: with the heft held two frames, the
-// head-on throw had too few poses to read)
+// (his club on his shoulder, then wound back, swung out level as the blow lands, followed through: with the windup
+// held two frames, the head-on swing had too few poses to read)
 export const gaunt: Painter = { w: 48, h: 46, foot: 43, paint: gauntPaint, idle: 4, strike: [3, 0, 1, 2] };
-void LEATHER;
