@@ -469,7 +469,7 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
         else {
           const body = fx(figure(spec, view, 'walk', 0, undefined, o));
           // struck: he drops to his knees (the seated pose, no seat), a mount buckles, then they fall
-          const knees = spec.mount ? tint(buckle(body, 0.78), 0.92, 14) : tint(fx(seated(figure(spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
+          const knees = spec.mount ? tint(buckle(body, 0.78), 0.92, 14) : tint(fx(seated(figure(spec.kneel ?? spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
           if (spec.mount) {
             // (the plain profile, not the turned diagonal: sheared and then squashed, the horse's head came away)
             const side = teamed(flip ? flipX(figure(spec, 'side', 'walk', 0)) : figure(spec, 'side', 'walk', 0), team);

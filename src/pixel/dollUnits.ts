@@ -24,8 +24,12 @@ export interface FigureSpec {
   weapon?: [Part, Part, Part];
   /** The weapon is a bow (drawn and held as one) though not the shared `bow` or `shortbow` part. */
   bowlike?: boolean;
-  /** Off-hand gear (shield), front view and side view, anchored at the top centre. */
-  shield?: { front: Part; side: Part };
+  /**
+   * Off-hand gear (shield), front view and side view, anchored at the top centre. `back`: gear held before the body as
+   * seen from behind, from straight behind and walking away on a diagonal, drawn under the body so only what sticks out
+   * past it shows (laid over the back, a bell held at the belly showed its mouth from behind and N read as S).
+   */
+  shield?: { front: Part; side: Part; back?: { up: Part; side: Part } };
   /** The shield carried in front of the body in profile (a tower shield), not hung behind it. */
   shieldFore?: boolean;
   /** A ring of light floating over the head, this ramp (dark to bright), painted after the outline so its hole stays open. */
@@ -53,6 +57,8 @@ export interface FigureSpec {
   strike?: (view: View, i: number, turn?: 'down' | 'up') => Pix;
   /** A people's own idle, `n` frames drawn raw like `figure` (the shared breath, idle.ts, widens only a one-frame idle). */
   rest?: { n: number; draw: (view: View, i: number, turn?: 'down' | 'up') => Pix };
+  /** Struck to his knees (mwUnits' first death frame), this figure instead: gear held low lifted clear of the cut at the hips. */
+  kneel?: FigureSpec;
   /**
    * Seen from behind, a blow is heaved over the head, swung across and brought down on the far side, and a bow
    * is held out wide on the far side and drawn to the ear (`heaveUp`): at rest's place the back hid the swing.
@@ -103,7 +109,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const arm = small ? shorter(s.arm, [2], 5) : s.arm;
   const hv = view === 'side' && opts?.turn ? opts.turn : view;
   const headP = small ? shorter(s.head[hv], [Math.max(1, s.head[hv].ay - 4)], 5) : s.head[hv];
-  const shield = s.shield && small ? { front: shorter(s.shield.front, [3, 4], 6), side: shorter(s.shield.side, [3, 4], 6) } : s.shield;
+  const shield = s.shield && small ? { ...s.shield, front: shorter(s.shield.front, [3, 4], 6), side: shorter(s.shield.side, [3, 4], 6) } : s.shield;
+  const behind = shield?.back && (view === 'up' ? shield.back.up : tq && opts?.turn === 'up' ? shield.back.side : null);
   // the rider's waist rests on the mount's back
   const waist = mounted ? size - 1 - s.mount!.seat : legY - 1;
   const torsoY = waist - (torso.rows.length - 1) + bob;
@@ -150,7 +157,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // (a tower shield carried before the body in profile: behind it, the Pier Guard showed only his maul)
   if (view === 'side' && shield && !s.shieldFore) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
   // (in front of the weapon arm too: under it, the maul's arm and head hid the slab's face and cross)
-  if (view === 'side' && shield && s.shieldFore) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 6.5));
+  if (view === 'side' && shield && s.shieldFore && !behind) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 6.5));
+  if (behind) d.put(behind, view === 'up' ? cx : cx + 3, torsoY + 1, m, 0.2);
   if (mounted) {
     /* legs hidden by the mount */
   } else if (s.robe) {
@@ -206,7 +214,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     // the weapon arm from behind, swinging with the walk (with no arm the back view's passing frames were
     // one pose)
     if (!mounted && !heave) d.put(arm, handB.x, handB.y, m, 3, true);
-    if (shield) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
+    if (shield && !behind) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
   }
   // in profile the weapon arm swings in front of the face when striking, but rests behind it
   // (so a bow string or haft never hides the face); the rest pose is drawn blade-outward for the

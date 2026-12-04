@@ -237,6 +237,9 @@ The lairbreakers came for the Swell's relics and essences. Each company is a joi
 
 - **Palette:** ochre and patched motley, mismatched captured gear, coin sigils on the banners. Faction colour ochre `0xc8802a`, accent leather `0x6a4a2a`.
 - **Silhouettes:** wagons, tents and pennants; everything looks as if it could be packed by sunset.
+- **The Tallyman** carries no weapon: a ledger, a quill, a purse, and the writ he raises when he casts.
+- **His old pennant staff is dropped** (decided 2026-12-03, round 12): don't restore it from the code's history.
+- **The Petardier** carries his petard, a bronze bell with a lit fuse, in both arms in front of him.
 - **Voice:** banter in prices ("What's it pay?" "Half now, half after." "That's extra."). Names are a given name and a company nickname: Nell Fourteen-Shares, Tam Twice-Paid, Big Odo, Joss Ninepence. Companies are named for their first contract or their worst one: the Ledger Company, the Lame Ox, the Second Bridge. The player is the **Paymaster**, addressed "boss".
 
 ## Balance log

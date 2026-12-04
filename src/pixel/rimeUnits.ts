@@ -19,7 +19,8 @@ import { Pix, hash2 } from './Pix';
 import type { FrameSet, MWFrames } from './mwUnits';
 import { BLOOD, GLOW, HOLLOW, ICE, RIME, SINEW, TEAM, UNIT_INK, ball, eye, layer, membrane, skyEdge, tone } from './rimeKit';
 
-type View = 'down' | 'side' | 'up';
+/** The drawn views: head-on, side on facing right, from behind, and (for the beasts that stand up to be looked at) three-quarters toward the camera (`fq`, facing south-east) and away (`bq`, north-east). */
+type View = 'down' | 'side' | 'up' | 'fq' | 'bq';
 type Act = 'walk' | 'attack' | 'idle';
 
 /** A layer ringed in the units' ink (the bake's outline pass recolours it). */
@@ -171,6 +172,8 @@ interface Beast {
   idle?: (v: View, i: number) => Pix;
   /** It never strikes (the Overlorn): no attack frames to draw. */
   unarmed?: boolean;
+  /** Painted three-quarter views (`fq`, `bq`) for the diagonals, rather than the profile turned. */
+  quarter?: boolean;
 }
 
 /** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
@@ -189,11 +192,12 @@ function sheetOf(b: Beast, team: number): MWFrames {
   sets.push({ action: 'die', n: 3 });
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
-    const v = VIEW8[dir];
-    // the diagonals: the profile turned a quarter toward the camera or away, as every beast's is (the swarm drew SE, E
-    // and NE as one profile); the round sac half as far. Foreshortened a twentieth, not a tenth: the swarm's team
-    // colour is in thin bands, and a dropped column took a fifth of it
-    const t = (dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0) * (b.unarmed ? 0.5 : 1);
+    // the diagonals: painted three-quarters where the beast has them; otherwise the profile turned a quarter toward the
+    // camera or away (the swarm drew SE, E and NE as one profile), the round sac half as far. Foreshortened a
+    // twentieth, not a tenth: the swarm's team colour is in thin bands, and a dropped column took a fifth of it
+    const td = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    const v: View = b.quarter && td ? (td > 0 ? 'fq' : 'bq') : VIEW8[dir];
+    const t = b.quarter ? 0 : td * (b.unarmed ? 0.5 : 1);
     const fx = (p: Pix) => teamed(dir > 4 ? flipX(t ? turned(p, t, 0.95) : p) : t ? turned(p, t, 0.95) : p, team);
     const walk = Array.from({ length: wn }, (_, i) => fx(b.draw(v, 'walk', i)));
     const idle = b.idle ? [0, 1, 2, 3].map((i) => fx(b.idle!(v, i))) : [walk[0]];
@@ -203,7 +207,7 @@ function sheetOf(b: Beast, team: number): MWFrames {
     if (b.alt) for (let i = 0; i < wn; i++) row.push(fx(b.alt(v, i)));
     if (b.burrow) for (let i = 0; i < 4; i++) row.push(fx(b.burrow(v, i)));
     // (thrown back away from its heading: drawn facing east, its back is west, and mirrored for the west)
-    const back = v !== 'side' ? 0 : dir > 4 ? 1 : -1;
+    const back = (v === 'side' ? 1 : v === 'fq' || v === 'bq' ? 0.7 : 0) * (dir > 4 ? 1 : -1);
     row.push(...(b.air ? crash(walk[0], b.foot, back) : death(walk[0], b.foot, back)));
     frames.push(row);
   }
@@ -367,6 +371,66 @@ function lingScythe(l: Pix, sx: number, sy: number, pose: number, s = 1) {
   blade(l, sx, sy, c[0], c[1], c[2], c[3], 1);
 }
 
+/**
+ * The Rimeling three-quarters, as wide as head-on: toward the camera its head low at the front of the back with both
+ * eyes and the mandibles, the near scythe across the face and the far one past it, the spines swept up behind; away,
+ * the team back nearest with the tail curled under it and the scythes reaching on past the far shoulder.
+ */
+function rimelingQuarter(p: Pix, toward: boolean, pose: number, st: number, bob: number, dx: number, foot: number, by: number) {
+  const cx = 9 + dx;
+  // fore and hind feet each side, a row further up the ground on the far side
+  const legs = (near: boolean) => (l: Pix) => {
+    const fy = near ? foot : foot - 1,
+      ramp = near ? 0 : -0.2;
+    const [fore, hind] = toward === near ? [cx - 1, cx - 5] : [cx + 5, cx + 1];
+    const sw = near ? st : -st;
+    limb(l, fore + (toward === near ? 2 : -1), by + 2, fore + sw, fy, near ? 1.6 : 1.4, 1.1, HIDE, ramp);
+    limb(l, hind + (toward === near ? 2 : -1), by + 2, hind - sw, fy, near ? 1.6 : 1.4, 1.1, HIDE, ramp);
+    if (near) {
+      l.set(fore + sw, fy, ICE[2]);
+      l.set(hind - sw, fy, ICE[2]);
+    }
+  };
+  const scythe = (l: Pix, sx: number, sy: number, k = 0.8) => lingScythe(l, sx, sy, pose, k);
+  L(p, (l) => {
+    legs(false)(l);
+    // the spines swept up and back off both shoulders
+    blade(l, cx - 1, by, cx - 4, by - 3, cx - 7, by - 4, 1.1, false, true);
+    blade(l, cx + 1, by - 1, cx, by - 4, cx - 2, by - 7, 1, false, true);
+    if (toward) {
+      scythe(l, cx + 5, by + 1);
+      limb(l, cx - 3, by + 1, cx - 6, by + 2 - bob, 1.6, 0.8);
+    } else {
+      scythe(l, cx + 2, by);
+      ball(l, cx + 4, by + 0.5, 2, 1.6, HIDE, -0.06);
+    }
+  });
+  L(p, (l) => {
+    shell(l, cx, by + 0.5, 4.6, 2.8, { team: toward ? 0.6 : 0.64, bands: 2, dir: -1 });
+    // (the head-on crest's length: the profile's whole-back frill turned an eighth was a third more team than either)
+    crest(l, [
+      [cx - 3, by - 1],
+      [cx + 2, by - 2],
+    ], 2);
+    if (toward) {
+      // the head low at the front, turned with the body: both eyes, the near one larger, a hollow that opens to bite
+      ball(l, cx + 4, by + 2.5, 2.4, 1.8, HIDE, 0.08);
+      l.rect(cx + 3, by + 3, 3, pose >= 2 ? 2 : 1, HOLLOW);
+      l.set(cx + 2, by + 4, ICE[2]);
+      l.set(cx + 6, by + 4, ICE[2]);
+      eye(l, cx + 3, by + 2, true);
+      l.set(cx + 5, by + 2, GLOW[3]);
+    } else limb(l, cx - 2, by + 2, cx - 3 - bob, by + 5, 1.4, 0.8);
+    rimlit(l);
+  });
+  L(p, (l) => {
+    legs(true)(l);
+    // (the near scythe at full reach: drawn in, the turned Rimeling was the Brineling's round lump)
+    scythe(l, toward ? cx + 3 : cx + 4, by + 3, 1);
+  });
+  return p;
+}
+
 function rimeling(v: View, act: Act, i: number): Pix {
   const p = new Pix(20, 20);
   const walk = act === 'walk',
@@ -378,6 +442,7 @@ function rimeling(v: View, act: Act, i: number): Pix {
   const dx = walk || idle ? 0 : [0, 1, 2, 1][i];
   const foot = 17,
     by = 11 + bob + (pose === 3 ? 1 : 0);
+  if (v === 'fq' || v === 'bq') return rimelingQuarter(p, v === 'fq', pose, st, bob, dx, foot, by);
   if (v === 'side') {
     L(p, (l) => {
       // far legs and the far scythe
@@ -472,7 +537,76 @@ function drainSickle(l: Pix, sx: number, sy: number, pose: number, s = 1) {
   blade(l, sx, sy, c[0], c[1], c[2], c[3], 1.1);
 }
 
+/**
+ * The Drain three-quarters: toward the camera (`toward`, facing south-east) the face and the near sickle under the
+ * dome's lip, the abdomen dragging up behind; away (north-east) the abdomen nearest, the sickles up past the dome. Its
+ * feet stand on the ground where the head-on and the profile put them, turned an eighth, so the body is as wide as
+ * head-on: the near pair planted low, the far pair a row up the ground, swinging along the heading.
+ */
+function drainQuarter(toward: boolean, pose: number, st: number, bob: number, sit: boolean): Pix {
+  const p = new Pix(24, 24);
+  const foot = 21,
+    cx = 11;
+  const by = 14 + bob + (sit ? 2 : 0) + (pose === 3 ? 1 : 0);
+  const legY = sit ? foot - 1 : foot;
+  // (the near side is the camera's left facing south-east, its right facing north-east)
+  const leg = (l: Pix, rx: number, fx: number, near: boolean, swing: number) => {
+    const fy = legY - (near ? 0 : 1);
+    limb(l, rx, by + 2.5, fx + swing, fy, near ? 1.9 : 1.6, near ? 1.2 : 1.1, HIDE, near ? 0 : -0.2);
+    if (near) l.set(fx + swing, fy, ICE[2]);
+  };
+  const sickle = (l: Pix, sx: number, sy: number) => drainSickle(l, sx, sy, sit ? 4 : pose);
+  if (toward) {
+    L(p, (l) => {
+      leg(l, cx + 3, 18, false, st);
+      leg(l, cx, 12, false, -st);
+      sickle(l, cx + 4, by - 4);
+    });
+    L(p, (l) => shell(l, cx - 4.5, by + 0.5, 3.6, 2.8, { team: 0, plate: 0.34, bands: 2, dir: -1, bias: -0.06 }));
+  } else
+    L(p, (l) => {
+      leg(l, cx - 1, 10, false, -st);
+      leg(l, cx - 4, 4, false, st);
+      sickle(l, cx - 1, by - 4);
+      sickle(l, cx + 3, by - 2);
+      // the head under the dome's far lip, its mandibles out past it
+      ball(l, cx + 4.5, by + 1, 2.4, 2, HIDE, -0.06);
+      l.set(cx + 7, by + 1, SINEW[3]);
+    });
+  L(p, (l) => {
+    shell(l, cx, by, 5.4, 4.1, { team: toward ? 0.55 : 0.52, bands: 2, dir: -1 });
+    crest(l, [
+      [cx - 4, by - 3],
+      [cx, by - 4],
+      [cx + 3, by - 3],
+    ], 2);
+  });
+  if (toward)
+    L(p, (l) => {
+      // the head low under the dome's lip, turned with it: a hollow of a mouth, sinew mandibles, a pin of violet
+      ball(l, cx + 4.5, by + 2.5, 2.5, 2, HIDE, 0.06);
+      l.rect(cx + 4, by + 3, 3, 1, HOLLOW);
+      l.set(cx + 3, by + 4, SINEW[3]);
+      l.set(cx + 7, by + 3, SINEW[3]);
+      eye(l, cx + 4, by + 2, true);
+      rimlit(l);
+    });
+  else L(p, (l) => shell(l, cx - 3.5, by + 3, 3.6, 2.6, { team: 0, plate: 0.34, bands: 1, bias: -0.08 }));
+  L(p, (l) => {
+    if (toward) {
+      leg(l, cx - 2, 10, true, st);
+      leg(l, cx - 4, 4, true, -st);
+      sickle(l, cx, by - 2);
+    } else {
+      leg(l, cx + 3, 18, true, -st);
+      leg(l, cx + 1, 12, true, st);
+    }
+  });
+  return p;
+}
+
 function drainBody(v: View, pose: number, st: number, bob: number, sit = false): Pix {
+  if (v === 'fq' || v === 'bq') return drainQuarter(v === 'fq', pose, st, bob, sit);
   const p = new Pix(24, 24);
   const foot = 21;
   const by = 14 + bob + (sit ? 2 : 0) + (pose === 3 ? 1 : 0);
@@ -557,7 +691,7 @@ function drain(v: View, act: Act, i: number): Pix {
   const p = drainBody(v, [1, 2, 3, 0][i], 0, 0);
   // the stroke bites the frost: a chip of ice flies off the struck ground
   if (i === 2) {
-    const x = v === 'side' ? 21 : 9;
+    const x = v === 'side' ? 21 : v === 'down' || v === 'up' ? 9 : 19;
     p.set(x, 19, ICE[3]);
     p.set(x + 1, 18, ICE[2]);
     p.set(x - 1, 17, RIME[3]);
@@ -572,14 +706,16 @@ function drain(v: View, act: Act, i: number): Pix {
  * The hood: a cowl of bone plate fanned from (x, y) between angles a0 and a1 out to `len`, ribbed in chitin, each rib
  * tipped in ice, and the team membrane along its outer rim between the ribs. `back` shows its chitin underside.
  */
-function cowl(l: Pix, x: number, y: number, a0: number, a1: number, n: number, len: number, back = false) {
+function cowl(l: Pix, x: number, y: number, a0: number, a1: number, n: number, len: number, back = false, far = 1, farSide = 1) {
   const pts: [number, number][] = [[x, y]];
   const tips: [number, number][] = [];
   for (let k = 0; k < n; k++) {
     const a = a0 + ((a1 - a0) * k) / (n - 1);
     const ln = len * (0.86 + 0.14 * Math.sin((k / (n - 1)) * Math.PI));
-    tips.push([x + Math.cos(a) * ln, y + Math.sin(a) * ln]);
-    pts.push([x + Math.cos(a) * (ln - 1.2), y + Math.sin(a) * (ln - 1.2)]);
+    // (three-quarters, the half on the `farSide` turned away and drawn `far` as wide)
+    const kx = Math.cos(a) * farSide > 0 ? far : 1;
+    tips.push([x + Math.cos(a) * ln * kx, y + Math.sin(a) * ln]);
+    pts.push([x + Math.cos(a) * (ln - 1.2) * kx, y + Math.sin(a) * (ln - 1.2)]);
   }
   // the hood is the team's: its outer face whole from behind, a broad rim round a bone throat from in front, lit pale
   // up-left and deep at the rim (a thin rim went out at night and the hood read as an ice spire)
@@ -600,6 +736,60 @@ function cowl(l: Pix, x: number, y: number, a0: number, a1: number, n: number, l
   });
 }
 
+/**
+ * The Hydrolisk three-quarters, standing: the coil spread on the ground with its tail trailing behind, the body rising
+ * out of it, and the hood a fan as broad as head-on, its far half turned away. Toward the camera the face looks out
+ * of the hood ahead of its middle, the folded scythes either side of the chest; away, the hood's team back is nearest
+ * with the snout past its far rim, and the spines run down the back.
+ */
+function hydroliskQuarter(p: Pix, toward: boolean, sway: number, reach: number, flare: number, spit: boolean, foot: number) {
+  const cx = 14 + sway;
+  const s = toward ? 1 : -1;
+  // the head thrown forward and down to spit (toward the camera), forward and up away from it
+  const hx = cx + 1 + reach,
+    hy = 9 - flare + (reach > 0 ? s : 0);
+  const body = (l: Pix) => {
+    // the coil on the ground, its tail trailing back from the heading (up the ground facing south-east, down it facing north-east)
+    ball(l, cx - 1, foot - 1.5, 6.5, 2.6, HIDE, -0.05);
+    const ty = toward ? foot - 4 : foot;
+    limb(l, cx - 5, foot - 2, cx - 8, ty + (sway > 0 ? 1 : 0), 3.2, 1.6, HIDE, -0.08);
+    blade(l, cx - 8, ty + (sway > 0 ? 1 : 0), cx - 9, ty - 1, cx - 10, ty - 1 + (toward ? 0 : 1), 0.8, false, true);
+    limb(l, cx, foot - 2, cx, 17, 6, 6);
+    limb(l, cx, 17, hx - 1, hy + 3, 6, 3.8);
+    if (toward) for (let y = hy + 5; y < foot - 3; y++) l.rect(cx, y, 2, 1, y % 4 === 0 ? HIDE[2] : BONE[1]);
+    else for (let y = hy + 6; y < foot - 3; y += 5) blade(l, cx - 2, y, cx - 3, y - 1, cx - 4, y - 1, 0.8, false, true);
+    rimlit(l);
+  };
+  const arm = (l: Pix, x: number, side: number) =>
+    spit ? blade(l, x, 15, x + 3, 16, x + 6, 18, 1) : blade(l, x, 15, x + side * 2, 17, x + side * 2, 13, 1);
+  if (toward) {
+    L(p, (l) => cowl(l, hx - 1, hy + 2, Math.PI * (0.92 + flare * 0.04), Math.PI * (2.08 - flare * 0.04), 7, 7.5 + flare, false, 0.75, 1));
+    L(p, (l) => arm(l, cx + 3, 1));
+    L(p, body);
+    L(p, (l) => {
+      // the face turned with the hood: the snout ahead of the middle, the near eye larger
+      ball(l, hx + 0.5, hy + 2, 2.6, 2.5, HIDE, 0.08);
+      limb(l, hx + 1, hy + 2.5, hx + 3, hy + 3, 2, 1.6);
+      eye(l, hx - 1, hy + 1, true);
+      eye(l, hx + 2, hy + 1);
+      l.rect(hx, hy + 3, 3, spit ? 2 : 1, spit ? GLOW[3] : HOLLOW);
+      if (spit) l.set(hx + 2, hy + 3, GLOW[4]);
+    });
+    L(p, (l) => arm(l, cx - 3, -1));
+  } else {
+    L(p, (l) => {
+      arm(l, cx + 2, 1);
+      // the head behind the hood, its snout out past the near rim
+      ball(l, hx + 1.5, hy + 1.5, 2.4, 2.2, HIDE, -0.04);
+      limb(l, hx + 2, hy + 1.5, hx + 5, hy + 1, 2, 1.4);
+      if (spit) l.set(hx + 5, hy + 1, GLOW[4]);
+    });
+    L(p, body);
+    L(p, (l) => cowl(l, hx - 1, hy + 2, Math.PI * 0.95, Math.PI * 2.05, 7, 7 + flare, true, 0.75, -1));
+  }
+  return p;
+}
+
 function hydrolisk(v: View, act: Act, i: number): Pix {
   const p = new Pix(28, 28);
   const foot = 25;
@@ -609,6 +799,7 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
   // (at rest the hood flares once, tasting the air)
   const flare = (act === 'attack' && i < 2) || (act === 'idle' && i === 2) ? 1 : 0;
   const spit = act === 'attack' && (i === 1 || i === 2);
+  if (v === 'fq' || v === 'bq') return hydroliskQuarter(p, v === 'fq', sway, reach, flare, spit, foot);
   if (v === 'side') {
     const nx = 15 + reach,
       ny = 9 - flare;
@@ -1311,12 +1502,16 @@ function hild(v: View, act: Act, i: number): Pix {
     for (const [tx, ty] of tips) blade(l, sx, sy, (sx + tx) / 2 + s * 0.8, (sy + ty) / 2 - 0.5, tx, ty, 1.7, true);
   };
   /** The icicle crown: her tallest point, every spike apart against the sky, on a bone circlet. */
-  const crown = (l: Pix, x: number, y: number, side: boolean) => {
-    const spikes = side
-      ? ([[-3, 7, -4], [-0.5, 11, -3], [2, 10, -1], [4, 5, 0.5]] as const)
-      : ([[-5, 6, -3], [-2.5, 9, -1.5], [0, 12, 0], [2.5, 9, 1.5], [5, 6, 3]] as const);
+  const crown = (l: Pix, x: number, y: number, side: boolean | 'quarter') => {
+    // (three-quarters, the five spikes of the head-on crown turned with her head: the far ones closer and leaning on)
+    const spikes =
+      side === 'quarter'
+        ? ([[-4, 6, -3], [-1.5, 9, -1.5], [1, 12, 0], [3, 9, 1.5], [4.5, 6, 2.5]] as const)
+        : side
+          ? ([[-3, 7, -4], [-0.5, 11, -3], [2, 10, -1], [4, 5, 0.5]] as const)
+          : ([[-5, 6, -3], [-2.5, 9, -1.5], [0, 12, 0], [2.5, 9, 1.5], [5, 6, 3]] as const);
     for (const [dx, h, lean] of spikes) blade(l, x + dx, y, x + dx + lean * 0.5, y - h / 2, x + dx + lean, y - h, 1.1);
-    l.rect(x - (side ? 3 : 5), y, side ? 8 : 11, 1, BONE[3]);
+    l.rect(x - (side === 'quarter' ? 4 : side ? 3 : 5), y, side === 'quarter' ? 9 : side ? 8 : 11, 1, BONE[3]);
   };
   /** A reversed-knee leg: a heavy thigh, the shin raked back, a splayed ice-clawed foot. */
   const leg = (l: Pix, hx: number, kx: number, ax: number, fx: number, lift: number, bias: number) => {
@@ -1329,29 +1524,129 @@ function hild(v: View, act: Act, i: number): Pix {
     l.set(Math.round(fx + Math.sign(fx - ax)), foot - lift, ICE[2]);
     l.set(Math.round(kx), knee - 1, BONE[2]);
   };
-  if (v === 'side') {
-    const arm = (l: Pix, far: boolean) => {
-      const o = far ? -3 : 0;
-      const sx = 21 + o,
-        sy = hy + 7;
-      const e = (
-        [
-          [sx + 3, sy + 5],
-          [sx + 2, sy - 3],
-          [sx + 6, sy + 1],
-          [sx + 4, sy + 7],
-        ] as const
-      )[sw];
-      limb(l, sx, sy, e[0], e[1], 3, 2.4, HIDE, far ? -0.22 : 0.02);
-      // the scythe: a long hooked blade of ice off the forearm
-      const t = [
-        [e[0] + 5, e[1] - 2, e[0] + 8, e[1] + 4],
-        [e[0] + 2, e[1] - 6, e[0] + 6, e[1] - 9],
-        [e[0] + 6, e[1] + 1, e[0] + 10, e[1] + 5],
-        [e[0] + 3, e[1] + 4, e[0] + 4, e[1] + 9],
-      ][sw];
-      blade(l, e[0], e[1], t[0], t[1], t[2], t[3], 1.6);
+  /** A scythe arm swung toward the heading from the shoulder (sx, sy), its reach `k` of the profile's (three-quarters, foreshortened). */
+  const swing = (l: Pix, sx: number, sy: number, far: boolean, k = 1) => {
+    const e = (
+      [
+        [3, 5],
+        [2, -3],
+        [6, 1],
+        [4, 7],
+      ] as const
+    )[sw];
+    const ex = sx + e[0] * k,
+      ey = sy + e[1];
+    limb(l, sx, sy, ex, ey, 3, 2.4, HIDE, far ? -0.22 : 0.02);
+    // the scythe: a long hooked blade of ice off the forearm
+    const t = [
+      [5, -2, 8, 4],
+      [2, -6, 6, -9],
+      [6, 1, 10, 5],
+      [3, 4, 4, 9],
+    ][sw];
+    blade(l, ex, ey, ex + t[0] * k, ey + t[1], ex + t[2] * k, ey + t[3], 1.6);
+  };
+  if (v === 'fq' || v === 'bq') {
+    // three-quarters, as broad as head-on: toward the camera her face and near shoulder, the far pauldron past the
+    // chest, the wings fanned up behind and the tail trailing; away, her back and the wings on it nearest, the tail
+    // swung down toward you, the head and crown turned off over the near shoulder. Both scythes swing toward the
+    // heading, the near one across her front.
+    const toward = v === 'fq',
+      cx = toward ? 19 : 20,
+      n = toward ? -1 : 1;
+    const wingPair = (l: Pix) => {
+      wings(l, cx - n * 3, hy + 6, n, toward ? 0.9 : 1, toward ? 11 : 10);
+      wings(l, cx + n * 4, hy + 7, -n, 0.75, toward ? 14 : 15);
     };
+    const shoulder = (l: Pix, near: boolean) => {
+      const x = cx + (near ? n * 5.5 : -n * 5.5) + 0.5;
+      const d = near ? n : -n;
+      shell(l, x, hy + (near ? 5.5 : 5), near ? 3.6 : 3, near ? 2.8 : 2.6, { team: 0.78, plate: 0.2, bands: 1, bias: near ? 0.06 : -0.04, pale: true });
+      blade(l, x + d, hy + 4, x + d * 3, hy + 2, x + d * 4, hy - 1, 1.1, false, true);
+    };
+    const head = (l: Pix) => {
+      const hx = toward ? cx + 2 : cx + 3;
+      ball(l, hx, hy + 2, 3.2, 3.3, HIDE, toward ? 0.04 : -0.02);
+      l.rect(hx - 2, hy - 1, 5, 1, BONE[3]);
+      if (toward) {
+        l.rect(cx + 2, hy + 3, 3, 2, HOLLOW);
+        l.set(cx + 2, hy + 5, ICE[2]);
+        l.set(cx + 4, hy + 5, ICE[2]);
+        eye(l, cx + 1, hy + 1);
+        eye(l, cx + 4, hy + 1);
+      }
+      crown(l, hx, hy - 1, 'quarter');
+    };
+    const legs = (l: Pix, near: boolean) => {
+      // (the reversed knee raked forward as in profile, splayed out as head-on: turned an eighth, the near one tucks
+      // under her and the far one stands out past her flank)
+      const sd = near ? st : -st,
+        hip = cx + (near ? n * 3 : -n * 3);
+      if (toward) leg(l, hip, hip + (near ? 1 : 2) + sd, hip + (near ? 0 : 1) + sd, hip + 2 + sd, 0, near ? 0.02 : -0.24);
+      else leg(l, hip, hip + (near ? 5 : 1) + sd, hip + (near ? 2 : 0) + sd, hip + (near ? 5 : 2) + sd, 0, near ? 0.02 : -0.24);
+    };
+    const tail = (l: Pix) => {
+      if (toward) {
+        limb(l, cx - 2, hy + 15, cx - 7, hy + 18 + bob, 4.4, 3);
+        limb(l, cx - 7, hy + 18 + bob, cx - 11, hy + 20, 3, 1.6);
+        blade(l, cx - 11, hy + 20, cx - 13, hy + 20, cx - 15, hy + 17, 1.1, false, true);
+      } else {
+        limb(l, cx - 1, hy + 15, cx - 4, hy + 21, 4.4, 3);
+        limb(l, cx - 4, hy + 21, cx - 7, foot - 2, 3, 1.6);
+        blade(l, cx - 7, foot - 2, cx - 9, foot - 2, cx - 10, foot - 5, 1.1, false, true);
+      }
+    };
+    const torso = (l: Pix) => {
+      shell(l, cx - 0.5, hy + 15, 4.4, 3.2, { team: 0.5, bands: 1, bias: 0.02, pale: true });
+      limb(l, cx, hy + 14, cx + 0.5, hy + 8, 6, 9);
+      shell(l, cx + 0.5, hy + 8, 6.2, 4.8, { team: toward ? 0.54 : 0.6, plate: 0.2, bands: 1, dir: -1, pale: true });
+    };
+    if (toward) {
+      L(p, (l) => {
+        wingPair(l);
+        swing(l, cx + 6, hy + 7, true, 0.8);
+      });
+      L(p, (l) => {
+        tail(l);
+        legs(l, false);
+        shoulder(l, false);
+        torso(l);
+        shoulder(l, true);
+        membrane(l, cx - 5, hy + 5, cx + 6, hy + 5, 5, 21);
+        head(l);
+        rimlit(l);
+      });
+      L(p, (l) => {
+        legs(l, true);
+        swing(l, cx - 4, hy + 7, false, 0.8);
+      });
+    } else {
+      L(p, (l) => {
+        swing(l, cx - 4, hy + 7, true, 0.8);
+        head(l);
+      });
+      L(p, (l) => {
+        legs(l, false);
+        shoulder(l, false);
+        torso(l);
+        tail(l);
+        shoulder(l, true);
+        membrane(l, cx - 5, hy + 5, cx + 6, hy + 5, 6, 21);
+        rimlit(l);
+      });
+      L(p, wingPair);
+      L(p, (l) => {
+        legs(l, true);
+        swing(l, cx + 6, hy + 7, false, 0.8);
+      });
+    }
+    if (walk) return p;
+    const q = new Pix(p.w, p.h);
+    q.blit(p, [-1, 1, 1, 0][i], 0);
+    return q;
+  }
+  if (v === 'side') {
+    const arm = (l: Pix, far: boolean) => swing(l, far ? 18 : 21, hy + 7, far);
     L(p, (l) => {
       leg(l, 16, 19 - st, 15 - st, 17 - st, 0, -0.24);
       arm(l, true);
@@ -1569,16 +1864,16 @@ function hand(view: View, act: Act, frame: number): Pix {
 
 const BEASTS: Partial<Record<string, Beast>> = {
   // (the Drain at rest flexes its sickles and settles a breath)
-  worker: { cell: 24, foot: 21, draw: drain, sit: (v) => drainBody(v, 0, 0, 0, true), idle: (v, i) => drainBody(v, i === 2 ? 1 : 0, 0, i === 3 ? 1 : 0) },
-  melee: { cell: 20, foot: 17, draw: rimeling, idle: (v, i) => rimeling(v, 'idle', i) },
-  ranged: { cell: 28, foot: 25, draw: hydrolisk, idle: (v, i) => hydrolisk(v, 'idle', i) },
+  worker: { cell: 24, foot: 21, draw: drain, quarter: true, sit: (v) => drainBody(v, 0, 0, 0, true), idle: (v, i) => drainBody(v, i === 2 ? 1 : 0, 0, i === 3 ? 1 : 0) },
+  melee: { cell: 20, foot: 17, draw: rimeling, quarter: true, idle: (v, i) => rimeling(v, 'idle', i) },
+  ranged: { cell: 28, foot: 25, draw: hydrolisk, quarter: true, idle: (v, i) => hydrolisk(v, 'idle', i) },
   sapper: { cell: 20, foot: 17, draw: brineling },
   cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow, idle: (v, i) => lurcher(v, 'idle', i) },
   siege: { cell: 38, foot: 34, draw: coldMaw, idle: (v, i) => coldMaw(v, 'idle', i) },
   wearer: { cell: 42, foot: 38, draw: glacialisk, idle: (v, i) => glacialisk(v, 'idle', i) },
   air: { cell: 36, foot: 30, draw: mutelisk, air: true },
   scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true, unarmed: true },
-  hild: { cell: 40, foot: 37, draw: hild },
+  hild: { cell: 40, foot: 37, draw: hild, quarter: true },
   hand: { cell: HAND_CELL, foot: HAND_FOOT, draw: hand, idle: (v, i) => hand(v, 'idle', i) },
 };
 // everything on the ground that can dig in (not Hild, not the Hand) sinks into a mound its own width

@@ -76,6 +76,8 @@ export interface BotSpec {
   behind?: (l: Pix, f: Frame, p: Pose) => void;
   /** The gear behind spans the shoulders (a throne's back): turned, it shows whole as head-on, not as in profile. */
   wideBack?: boolean;
+  /** Its diagonals painted three-quarters (`box3`): the box turned, its broad face and its near flank both showing. */
+  quarter?: boolean;
   /** Gear in front (a maul, a lens, a cannon arm). */
   front?: (l: Pix, f: Frame, p: Pose) => void;
   /** Marks on the body itself after it is drawn (vents, bands, a core). */
@@ -126,17 +128,28 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
   const sB: XY = side ? [bx + Math.floor(bw / 2) - 1, shY] : view === 'down' ? [bx + bw, shY] : [bx - 1, shY];
   const dim = act === 'idle' ? IDLE_DIM[i] : 0;
   const f: Frame = { view, act, i, cx, foot, bx, by, bw, bh, sA, sB, dim };
-  const pose = s.pose(f);
+  const pose0 = s.pose(f);
+  // (turned, the profile's reach along the facing foreshortened)
+  const pose: Pose = q && s.quarter && pose0.hA ? { ...pose0, hA: [sA[0] + Math.round((pose0.hA[0] - sA[0]) * 0.7), pose0.hA[1]] } : pose0;
   const step = act === 'walk' ? STEP[i % 4] : 0;
   // the body's own box: on a diagonal the head-on width less an eighth, leaning with the blow as the profile does
   const tw = q ? Math.max(bw + 1, Math.round(s.body.w * 0.88)) : bw;
   const tx = q ? cx - Math.floor(tw / 2) + Math.round((act === 'attack' ? atk.lean[i] : 0) * 0.5) : bx;
   const fb: Frame = q ? { ...f, view: bodyView, bx: tx, bw: tw } : f;
+  // painted three-quarters: the broad face (the front, or from behind the back) and the near flank side by side,
+  // the face toward the facing; together about as wide as head-on, the near shoulder out past the flank and the far
+  // one past the face's far edge
+  const q3 = s.quarter ? q : 0;
+  const fw = Math.round(s.body.w * 0.72),
+    fd = Math.round(s.body.d * 0.45);
+  const x3 = cx - Math.floor((fw + fd) / 2) + Math.round((act === 'attack' ? atk.lean[i] : 0) * 0.6);
+  const nearX = q3 > 0 ? x3 + 1 : x3 + fw + fd - 2,
+    farX = q3 > 0 ? x3 + fw + fd - 1 : x3;
   // the profile's arms and gear, out to the near shoulder (the viewer's left toward the camera, a pixel further so a
   // weapon held up stands clear of the chest; away, the viewer's right); what rides on the back keeps to the
   // shoulder, or a colossus's coil stood off on its own
-  const back = q ? q * -Math.round((tw - bw) / 2 + 1) : 0;
-  const reach = q > 0 ? back - 1 : back;
+  const back = q3 ? 0 : q ? q * -Math.round((tw - bw) / 2 + 1) : 0;
+  const reach = q3 ? nearX - sA[0] : q > 0 ? back - 1 : back;
   const gear = (fn: (l: Pix) => void, dx = reach) => {
     if (!dx) return layer(p, fn);
     const g = new Pix(W, W);
@@ -185,7 +198,9 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
     if (s.mat || w > 5) band(l, x, sh[1] + (s.mat ? 1 : 3), w, 3);
   };
 
-  if (s.behind) s.wideBack && q ? layer(p, (l) => s.behind!(l, fb, pose)) : gear((l) => s.behind!(l, f, pose), back);
+  // (turned, what rides on the back leans with the facing, foreshortened: its profile drawing over a narrower box)
+  const fr3: Frame = { ...f, bx: x3 + Math.floor((fw + fd) / 2) - Math.round(s.body.d * 0.35), bw: Math.round(s.body.d * 0.7) };
+  if (s.behind) q3 ? layer(p, (l) => s.behind!(l, fr3, pose)) : s.wideBack && q ? layer(p, (l) => s.behind!(l, fb, pose)) : gear((l) => s.behind!(l, f, pose), back);
   if (flat) {
     // far leg, far arm, then the body, then the near leg and arm
     layer(p, (l) => leg(l, cx - 1, step < 0 ? 1 : 0, -step * 3, true));
@@ -193,20 +208,29 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
   } else {
     if (side) gear((l) => arm(l, sB, pose.hB, true));
     // turned, the far shoulder's pauldron shows past the body's far edge, in shade
-    if (q) layer(p, (l) => pauldron(l, [q > 0 ? tx + tw : tx - 1, shY], true));
+    if (q) layer(p, (l) => pauldron(l, [q3 ? farX : q > 0 ? tx + tw : tx - 1, shY], true));
     // (turned, the stride carries each foot forward or back past the other)
-    const gap = q ? Math.max(2, Math.round(s.legs.gap * 0.8)) : s.legs.gap;
-    layer(p, (l) => {
-      leg(l, cx - gap + (q ? step : 0), step > 0 ? 1 : 0, 0, false);
-      leg(l, cx + gap - 1 + (tw % 2) - (q ? step : 0), step < 0 ? 1 : 0, 0, false);
-    });
+    if (q3) {
+      // the far leg in shade under the face, the near one under the flank's corner; the near foot forward on the step
+      const mid = x3 + Math.floor((fw + fd) / 2),
+        lg = Math.round(s.legs.gap * 0.72);
+      layer(p, (l) => leg(l, mid + q3 * lg - (q3 > 0 ? 1 : 0) - Math.round(step * 1.5), step < 0 ? 1 : 0, 0, true));
+      layer(p, (l) => leg(l, mid - q3 * lg - (q3 > 0 ? 0 : 1) + Math.round(step * 1.5), step > 0 ? 1 : 0, 0, false));
+    } else {
+      const gap = q ? Math.max(2, Math.round(s.legs.gap * 0.8)) : s.legs.gap;
+      layer(p, (l) => {
+        leg(l, cx - gap + (q ? step : 0), step > 0 ? 1 : 0, 0, false);
+        leg(l, cx + gap - 1 + (tw % 2) - (q ? step : 0), step < 0 ? 1 : 0, 0, false);
+      });
+    }
   }
   // turned away, what the arms hold in front is behind the body: only what reaches past it shows
-  if (q < 0) {
+  if (q < 0 && !q3) {
     gear((l) => arm(l, sA, pose.hA, false));
     if (s.front) gear((l) => s.front!(l, f, pose));
   }
-  layer(p, (l) => {
+  if (q3) layer(p, (l) => box3(l, s, x3, by, fw, fd, q3, dim));
+  else layer(p, (l) => {
     const bx = tx,
       bw = tw;
     // the hips: a bronze girdle the legs hang from
@@ -252,7 +276,7 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
     if (flat) layer(p, (l) => leg(l, cx, step > 0 ? 1 : 0, step * 3, false));
     // (the pauldron over the arm's root: under it, the arm hid its enamelled face)
     gear((l) => {
-      if (q >= 0) arm(l, sA, pose.hA, false);
+      if (q >= 0 || q3) arm(l, sA, pose.hA, false);
       pauldron(l, sA, false);
     });
   } else {
@@ -263,8 +287,50 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
       pauldron(l, sB, false);
     });
   }
-  if (s.front && q >= 0) gear((l) => s.front!(l, f, pose));
+  if (s.front && (q >= 0 || q3)) gear((l) => s.front!(l, f, pose));
   return p;
+}
+
+/**
+ * A wrought's body turned three-quarters (`turn` 1 toward the camera, −1 away), its box `fw` across the broad face and
+ * `fd` across the near flank from `x`: toward the camera the front on the viewer's right carries the slot and plate,
+ * turned away the back on the left its grille; the flank beside it, lit toward the camera and in shade turned away;
+ * the lid's enamelled lip round both, the corner between them a lit edge.
+ */
+function box3(l: Pix, s: BotSpec, x: number, by: number, fw: number, fd: number, turn: number, dim: number) {
+  const M = s.mat ?? LIME,
+    bh = s.body.h,
+    w = fw + fd;
+  const faceX = turn > 0 ? x + fd : x,
+    flankX = turn > 0 ? x : x + fw;
+  l.rect(x + 1, by + bh - 1, w - 2, 2, BRONZE[1]);
+  block(l, flankX, by, fd, bh, s.body.top, turn > 0 ? M : M.slice(0, M.length - 1), 2);
+  block(l, faceX, by, fw, bh, s.body.top, turn > 0 ? M.slice(0, M.length - 1) : M, 2);
+  if (!s.mat) for (let j = 0; j < 2; j++) for (let i = 0; i < w; i++) if (l.has(x + i, by + s.body.top + j)) l.set(x + i, by + s.body.top + j, TEAM[j || i === w - 1 ? 2 : 3]);
+  if (s.crown) {
+    const cf = Math.round(s.crown.w * 0.72),
+      cd = Math.max(2, Math.round(s.crown.d * 0.45)),
+      cx = x + Math.floor((w - cf - cd) / 2),
+      cy = by - s.crown.h + 1 - (s.crown.up ?? 0);
+    block(l, turn > 0 ? cx : cx + cf, cy, cd, s.crown.h, 1, turn > 0 ? M : M.slice(0, M.length - 1));
+    block(l, turn > 0 ? cx + cd : cx, cy, cf, s.crown.h, 1, turn > 0 ? M.slice(0, M.length - 1) : M);
+  }
+  band(l, x, by + bh - 3, w, 3);
+  grime(l, x, by + bh - 5, w, 4, w + bh, M);
+  const pw = Math.round(s.plate.w * 0.72);
+  if (s.bare) return;
+  if (turn > 0) {
+    // the slot and plate on the face, the brow's ledge jutting a pixel past its far corner
+    const sw = Math.round(s.slot.w * 0.72),
+      sx = faceX + Math.floor((fw - sw) / 2) + 1,
+      sy = by + s.slot.y;
+    l.rect(sx - 1, sy - 1, sw + 2, 1, LIME[5]);
+    slot(l, sx, sy, sw, s.slot.h, dim);
+    plate(l, faceX + Math.floor((fw - pw) / 2) + 1, by + s.plate.y, pw, s.plate.h);
+  } else {
+    grille(l, faceX + 2, Math.max(by + 2, by + s.slot.y), fw - 4);
+    plate(l, faceX + Math.floor((fw - pw) / 2), by + s.plate.y + 1, pw, s.plate.h);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -495,6 +561,7 @@ function lens(l: Pix, x: number, y: number, r: number, k = 0) {
 
 const MASON: BotSpec = {
   W: 30,
+  quarter: true,
   body: { w: 14, h: 11, top: 2, d: 12 },
   crown: { w: 8, h: 4, d: 7 },
   slot: { w: 10, y: 4, h: 2 },
@@ -546,6 +613,7 @@ const MASON: BotSpec = {
 
 const LOBBER: BotSpec = {
   W: 30,
+  quarter: true,
   body: { w: 18, h: 9, top: 2, d: 14 },
   slot: { w: 8, y: 3, h: 2 },
   plate: { w: 8, h: 5, y: 5 },
