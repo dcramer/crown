@@ -1032,16 +1032,41 @@ const JOURNEYS = {
     const s = await j.page.evaluate(() => ({ url: location.search, sides: window.game.players.length }));
     await j.step('spectating two computers', s);
     j.expect(s.url.includes('spectate=1'), 'URL marks a watched battle');
-    // a watcher has nothing to box-select: a left drag pans the field instead
+    // SC2's observer: a middle drag pans the field, a left drag boxes units of either side to look at
     const c0 = await cam(j.page);
     await j.page.mouse.move(900, 400);
-    await j.page.mouse.down();
+    await j.page.mouse.down({ button: 'middle' });
     await j.page.mouse.move(600, 300, { steps: 8 });
-    await j.page.mouse.up();
+    await j.page.mouse.up({ button: 'middle' });
     await frames(j.page, 4);
     const c1 = await cam(j.page);
-    await j.step('click-dragged the view', { before: c0, after: c1, selected: await selected(j.page) });
-    j.expect(c1.x > c0.x + 3 && (await selected(j.page)).length === 0, `a left drag pans the camera and selects nothing (${c0.x} → ${c1.x})`);
+    await j.step('middle-dragged the view', { before: c0, after: c1, selected: await selected(j.page) });
+    j.expect(c1.x > c0.x + 3 && (await selected(j.page)).length === 0, `a middle drag pans the camera and selects nothing (${c0.x} → ${c1.x})`);
+    // scaffolding: a knot of each side's soldiers in the open, the camera on them
+    const knot = await j.page.evaluate(() => {
+      const g = window.game, x = 256, z = 256;
+      const ids = [0, 1].flatMap((t) => [0, 1, 2].map((i) => g.spawnUnit('melee', t, g.players[t].faction, x - 4 + t * 8 + i * 1.4, z).id));
+      g.rig.jumpTo(x, z);
+      return { x, z, ids };
+    });
+    await frames(j.page, 8);
+    const r = await j.page.evaluate(({ x, z }) => {
+      const a = window.input.toScreen({ x: x - 8, y: 0, z: z - 4 }),
+        b = window.input.toScreen({ x: x + 10, y: 0, z: z + 2 });
+      return { x0: a.x, y0: a.y, x1: b.x, y1: b.y };
+    }, knot);
+    const c2 = await cam(j.page);
+    await j.page.mouse.move(r.x0, r.y0);
+    await j.page.mouse.down();
+    await j.page.mouse.move(r.x1, r.y1, { steps: 8 });
+    await j.step('dragging a box over both sides', { box: r });
+    await j.page.mouse.up();
+    await frames(j.page, 4);
+    const sel = await selected(j.page),
+      c3 = await cam(j.page);
+    await j.step('boxed both sides', { selected: sel, staged: knot.ids });
+    j.expect(knot.ids.every((id) => sel.includes(id)), `a left drag boxes the soldiers of both sides (${sel.length} selected)`);
+    j.expect(Math.hypot(c3.tx - c2.tx, c3.tz - c2.tz) < 1, 'a left drag leaves the view where it was');
     // the card holds a button per side: the second one (or key 2) watches the second side
     await j.page.click('.card .cmd[data-cmd^="Watch the"] >> nth=1');
     await frames(j.page, 12);
@@ -1830,11 +1855,11 @@ const JOURNEYS = {
     await j.step('the camera went to the fight', { at, cam: c1 });
     j.expect(!near(c0, at, 60), `the fight began well off the view (${JSON.stringify(c0)})`);
     j.expect(near(c1, at, 30), `the camera went to the fight by itself (${JSON.stringify(c1)} for ${JSON.stringify(at)})`);
-    // the viewer drags the view away; a second fight elsewhere doesn't take it back
+    // the viewer drags the view away (a middle drag); a second fight elsewhere doesn't take it back
     await page.mouse.move(900, 400);
-    await page.mouse.down();
+    await page.mouse.down({ button: 'middle' });
     await page.mouse.move(500, 300, { steps: 8 });
-    await page.mouse.up();
+    await page.mouse.up({ button: 'middle' });
     await frames(page, 6);
     const held = await cam(page);
     const at2 = await fight(false);

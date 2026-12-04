@@ -177,6 +177,7 @@ Where it lives:
 **Balance:** none until all six peoples are rebuilt (the user's call). The Wellwright-era log, with and without the Drawer, is in this file's git history before 2026-12-02.
 
 **Not built yet:**
+- the Torcher's splash: `defs.ts` gives it `splash: 1`, but the fire path has always hit only its target, and the Flame Tankard's fire splash is for land attackers only (found 2026-12-04). It goes live as the bomber the recast meant, with a balance-tools run, once the AI freeze lifts;
 - the strategic zoom's unit icons;
 - the Council's own death and impact effects (they borrow the Empire's row in `factionFx.ts`);
 - recorded voice.
