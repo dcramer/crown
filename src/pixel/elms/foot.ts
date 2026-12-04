@@ -217,20 +217,6 @@ function face(l: Pix, v: View, hx: number, hy: number, r: number, shade = true) 
   if (w === 3) l.set(fx + 1, fy, MOON[2]);
 }
 
-/**
- * Long ears swept back out of the hood (the body rule): from the head's sides, back and a little up, their tips under
- * the hood's top line (points over the head read as antlers, the Warden's alone). Drawn before the hood, which covers
- * their roots.
- */
-function ears(l: Pix, v: View, S: (L: number, F: number) => number, hf: number, hy: number, r: number) {
-  for (const sd of [-1, 1]) {
-    const x0 = S(sd * (r - 0.8), hf - 0.6),
-      x1 = S(sd * (r + 1.6), hf - r - 1.9);
-    l.line(R(x0 - 0.5), R(Y(hy)), R(x1 - 0.5), R(Y(hy + 1.2)), SKIN[1]);
-    l.set(R(x1 - 0.5), R(Y(hy + 1.2)), SKIN[2]);
-  }
-}
-
 /** A thin arm from (x0, y0) to (x1, y1) in screen pixels, `w` wide, the hand at its end. */
 function arm(l: Pix, x0: number, y0: number, x1: number, y1: number, c: number, hand = true, w = 2) {
   bar(l, R(x0 - 0.5), R(y0), R(x1 - 0.5), R(y1), w, c);
@@ -247,7 +233,7 @@ const tilt = (k: number, hip: number) => (y: number) => k * Math.max(0, y - hip)
 // The Druid of the Clause
 
 // (lean ≤10°: he stays upright, never the Bear)
-const CL = { hip: 12.2, sh: 16.2, B: 1.6, D: 1.6, gap: 1.1, lean: 0.12 };
+const CL = { hip: 12.2, sh: 16.2, B: 1.6, D: 1.6, gap: 1.1, lean: 0.17 };
 /** Where his claw hand is, per heading: out to his right side head-on, forward of him turned, at the end of a long arm. */
 const CLAW_HAND: Hands = [[-7, 10.6], [5.4, 10.8], [5.2, 10.6], [5.4, 10.8], [7, 10.6]];
 
@@ -263,8 +249,9 @@ function clause(a: Ask): Pix {
   const lean = tilt(CL.lean + lunge * 0.06, hip);
   const shift = lunge * (v.i === 0 ? -1 : 1);
   const S = (L: number, F: number) => sx(v, L, F) + shift;
+  // the hood carried forward on the neck, over his front foot
   const hy = sh + 2.8,
-    hf = lean(hy) + 0.3;
+    hf = lean(hy) + 1.4;
   // the bearskin from his shoulders to his hips, broadest at the top: on his long legs, a top-heavy triangle (the
   // Bear is a block on four)
   const cloak = () =>
@@ -279,7 +266,8 @@ function clause(a: Ask): Pix {
       l.blit(c, shift, 0);
     });
   if (!v.back) cloak();
-  legs(p, v, a, hip + 0.4, CL.gap);
+  // (standing, a shorter step than the others': his hood is over the front foot without a lean past 10°)
+  legs(p, v, a, hip + 0.4, CL.gap, a.act === 'walk' ? {} : { stride: 0.6 });
   part(p, (l) => {
     const b = new Pix(W, H);
     solid(b, v, hip - 0.4, sh, (t) => [0, lean(hip + t * (sh - hip)), B - 0.5 + t * 0.9, D - 0.5 + t * 0.6], LIMB, { bias: 0.04 });
@@ -302,17 +290,16 @@ function clause(a: Ask): Pix {
       const ax = S(B + 0.6, lean(sh) + 0.3);
       arm(l, ax, Y(sh - 0.8), ax + (v.c >= 0 ? 1.4 : -1.4), Y(hip - 2.4), LIMB[v.back ? 3 : 2], true, 1);
     });
-  // the bear's head for a hood: its ears, a wreath of leaf at its brow, its ash muzzle over his face; his own long ears
-  // swept back out of it
+  // the bear's head for a hood: its round ears over his head, a wreath of leaf at its brow, its ash muzzle over his face
+  // (his own long ears, swept back, were lost in the hood's outline at this size: the Warden's show, these did not)
   part(p, (l) => {
     const hx = S(0, hf);
-    ears(l, v, S, hf, hy - 0.6, 3);
     ball(l, hx - 0.5, Y(hy), 3.3, 3, BEARSKIN, 0.02);
     for (const sd of [-1, 1]) {
       const ex = R(S(sd * 2.3, hf - 0.6) - 0.5);
       if (v.i === 2 && sd > 0) continue;
-      l.rect(ex - (sd < 0 ? 1 : 0), R(Y(hy + 3)), 2, 1, BEARSKIN[1]);
-      l.set(ex - (sd < 0 ? 1 : 0) + (sd < 0 ? 0 : 1), R(Y(hy + 3)) - 1, BEARSKIN[3]);
+      l.rect(ex - (sd < 0 ? 1 : 0), R(Y(hy + 3)) - 1, 2, 2, BEARSKIN[1]);
+      l.set(ex - (sd < 0 ? 1 : 0) + (sd < 0 ? 0 : 1), R(Y(hy + 3)) - 2, BEARSKIN[3]);
     }
     for (const [dl, dy, dx] of [[-1.4, 2.5, -1], [1.4, 2.5, 1]] as const) sprig(l, R(S(dl, hf) - 0.5), R(Y(hy + dy)), v.i === 2 ? -1 : dx, -1, 2, LEAF);
     fray(l, { every: 2, seed: 5, sides: 'lr' });
@@ -348,7 +335,24 @@ function clawArm(p: Pix, v: View, st: number, sh: number, hip: number, lean: (y:
   const out = v.i === 0 ? -1 : 1;
   const [hx0, hy0] = CLAW_HAND[v.i];
   // (in the outward frame: ang 0 straight out, π/2 straight up)
-  const pose = st === 0 ? { dx: -1.6, dy: 5, ang: 1.75 } : st === 1 ? { dx: 1.2, dy: 2.4, ang: -0.1 } : st === 2 ? { dx: 0.8, dy: 0.4, ang: -0.6 } : { dx: 0, dy: 0, ang: 0.85 };
+  // Turned, the claw is never level with his head: carried low and forward under the chest, raised back over the
+  // shoulder for the blow, swung down to the chest. Out from the snout, it and the hood made a long-billed bird.
+  const turned = v.i === 1 || v.i === 2;
+  const pose = turned
+    ? st === 0
+      ? { dx: -5.4, dy: 6.4, ang: 2.1 }
+      : st === 1
+        ? { dx: 1, dy: 1.6, ang: -0.3 }
+        : st === 2
+          ? { dx: 0.6, dy: -0.4, ang: -0.8 }
+          : { dx: 0.6, dy: 0.2, ang: -0.3 }
+    : st === 0
+      ? { dx: -1.6, dy: 5, ang: 1.75 }
+      : st === 1
+        ? { dx: 1.2, dy: 2.4, ang: -0.1 }
+        : st === 2
+          ? { dx: 0.8, dy: 0.4, ang: -0.6 }
+          : { dx: 0, dy: 0, ang: 0.85 };
   const hx = OX + hx0 + pose.dx * out + (S(0, lean(sh)) - OX) * 0.5,
     hy = hy0 - (CL.hip - hip) + pose.dy;
   const fore = v.i === 0 || v.i === 4 ? 0.8 : 1;
@@ -368,8 +372,8 @@ function clawArm(p: Pix, v: View, st: number, sh: number, hip: number, lean: (y:
     // the swing's smear, pale bone at its leading edge
     if (st === 1)
       for (let k = 0; k <= 16; k++) {
-        const ang = 1.75 - (k / 16) * 2.1,
-          rr = 7;
+        const ang = turned ? 0.9 - (k / 16) * 1.8 : 1.75 - (k / 16) * 2.1,
+          rr = turned ? 5 : 7;
         const x = R(hx - 1.4 * out + Math.cos(ang) * rr * out * fore),
           y = R(Y(hy + Math.sin(ang) * rr));
         if (!l.has(x, y)) l.set(x, y, k > 10 ? BONE[3] : 0x6a7076);
@@ -413,8 +417,9 @@ function sentinel(a: Ask): Pix {
   const { B, D } = SE;
   const lean = tilt(draw ? 0.36 : SE.lean, hip);
   const S = (L: number, F: number) => sx(v, L, F);
+  // the head carried forward on the neck, over her front foot
   const hy = sh + 2.4,
-    hf = lean(hy);
+    hf = lean(hy) + 1.8;
   const cloak = () =>
     part(p, (l) => {
       const c = new Pix(W, H);
@@ -456,7 +461,7 @@ function sentinel(a: Ask): Pix {
     const x0 = Math.min(xa, xb) - (v.i === 2 ? 0.8 : 0),
       x1 = Math.max(xa, xb) + (v.i === 0 ? 0.4 : 0);
     const out = (xb > xa) === (v.i !== 4) ? 1 : -1;
-    const deep = (x: number) => Y(hip - (out * (x - (x0 + x1) / 2) > 0 ? 7 : 3.4));
+    const deep = (x: number) => Y(hip - (out * (x - (x0 + x1) / 2) > 0 ? 7.6 : 4));
     t.poly([[x0, Y(hip + 0.2)], [x1, Y(hip + 0.2)], [x1, deep(x1)], [x0, deep(x0)]], TEAM[3]);
     fray(t, { every: 2, seed: 1, sides: 'b', long: 0.5 });
     l.blit(t, 0, 0);
@@ -471,13 +476,12 @@ function sentinel(a: Ask): Pix {
     fray(l, { every: 2, seed: 1, sides: 'lrb' });
     if (!v.back) l.set(R(S(0, lean(sh) + D + 0.6) - 0.5), R(Y(sh)), SILVER[3]);
   });
-  // the peaked hood, banded with her side, her long ears swept back out of it
+  // the peaked hood, banded with her side
   part(p, (l) => {
     const hx = S(0, hf);
     const top = R(Y(hy + 2.4));
     const bk = v.i === 0 || v.i === 4 ? 0 : -1;
     const bx = R(hx - 0.5 + bk * 0.7);
-    ears(l, v, S, hf, hy - 0.4, 2.5);
     l.rect(bx - 1, top, 3, 1, FELT[3]);
     l.set(bx + bk, top - 1, FELT[4]);
     if (bk) l.set(bx + bk * 2, top - 1, FELT[3]);
@@ -637,12 +641,11 @@ function talion(a: Ask): Pix {
       const hand = wings >= 1 ? [ax + out * 4.4, sh + 0.6] : [ax + out * 2.4, hip - 3.6];
       arm(l, ax, Y(sh - 0.6), hand[0], Y(hand[1]), OWL[3], true, 1);
     });
-  // the feathered cowl leaning forward, dark round her face, a beak over it; her long ears swept back out of it
+  // the feathered cowl leaning forward, dark round her face, a beak over it
   part(p, (l) => {
     const hy = sh + 2.5,
-      hf = lean(hy) + 0.5;
+      hf = lean(hy) + 2;
     const hx = S(0, hf);
-    ears(l, v, S, hf, hy - 0.5, 2.6);
     ball(l, hx - 0.5, Y(hy), 2.7, 2.9, COWL, 0.06);
     face(l, v, hx, hy, 2.6);
     if (!v.back) {

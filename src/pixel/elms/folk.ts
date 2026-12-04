@@ -84,7 +84,7 @@ function paint(a: Ask): Pix {
       mantle(l, X(L(sh) + 0.2), Y(sh), 2.4, 2);
       fray(l, { every: 2, seed: 2, sides: 'lrb', long: 0.4 });
     });
-    head(p, X(L(hy) + 0.4), Y(hy), 'side');
+    head(p, X(L(hy) + 1.5), Y(hy), 'side');
     staffSide(p, a, st, sh, (x: number) => X(x + L(sh)), Y);
     clasp(p, R(X(L(sh) + 1)) - 1, R(Y(sh)) + 1, 3);
     return p;
@@ -216,12 +216,12 @@ function head(p: Pix, cx: number, cy: number, view: 'side' | 'down' | 'up', look
       l.set(bx + sd * 2, top - 3, 0x7a6c58);
       l.set(bx + sd * 4, top - 3, 0x948670);
     }
-    // her long ears swept back out of the hood, their tips under its crown (points over it are the antlers alone)
+    // her long ears swept straight back out of the hood, level, under its crown (points over it are the antlers alone)
     for (const sd of view === 'side' ? [-1] : [-1, 1]) {
       const x0 = cx + sd * (view === 'side' ? 1.2 : 2.2),
-        x1 = cx + sd * (view === 'side' ? 5.4 : 5);
-      l.line(R(x0 - 0.5), R(cy + 0.4), R(x1 - 0.5), R(cy - 1), SKIN[1]);
-      l.set(R(x1 - 0.5), R(cy - 1), SKIN[2]);
+        x1 = cx + sd * (view === 'side' ? 5.6 : 5);
+      l.line(R(x0 - 0.5), R(cy + 0.4), R(x1 - 0.5), R(cy + 0.4), SKIN[1]);
+      l.set(R(x1 - 0.5), R(cy + 0.4), SKIN[2]);
     }
     ball(l, cx, cy, 3.1, 2.9, HOOD, 0.08);
     if (view !== 'up') {
