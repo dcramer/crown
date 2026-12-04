@@ -6,6 +6,8 @@
 import type { Game } from './core/Game';
 import { isSeat, type BuildingKey, type Cost, type Team } from './core/defs';
 import type { Building } from './entities/Building';
+import { TILE, WORLD } from './world/GameMap';
+import { dhypot } from './core/dmath';
 
 const seatOf = (g: Game, seat: number) => g.players[seat].buildings.find((b) => !b.dead && b.built && isSeat(b.key));
 
@@ -42,6 +44,25 @@ export const STAGES = {
     if (!hall || !ashlar || p.faction !== 'well') return;
     tierUp(hall, 'castle');
     ashlar.damage(ashlar.hp + ashlar.maxHp, null);
+  },
+  /**
+   * A warband the home guard can't match lands behind the seat's hall (the side away from the field, where the army
+   * isn't) and storms it: does the AI answer at home (the Night Elms' ancients uprooting to meet it)?
+   */
+  besieged(g: Game, seat: number) {
+    const hall = seatOf(g, seat);
+    const foe = g.foes(seat as Team)[0];
+    if (!hall || foe === undefined) return;
+    const f = g.players[foe].faction;
+    // (behind: the far side of the hall from the map's middle)
+    const dx = hall.cx - WORLD / 2,
+      dz = hall.cz - WORLD / 2,
+      d = dhypot(dx, dz) || 1;
+    const away = { x: hall.cx + (dx / d) * 12 * TILE, z: hall.cz + (dz / d) * 12 * TILE };
+    for (let i = 0; i < 16; i++) {
+      const at = g.landNear(away.x + (i % 4) * 2, away.z + Math.floor(i / 4) * 2, 4);
+      if (at) g.spawnUnit(i % 2 ? 'ranged' : 'melee', foe, f, at.x, at.z).command({ type: 'attackMove', x: hall.cx, z: hall.cz });
+    }
   },
 } satisfies Record<string, (g: Game, seat: number) => void>;
 
