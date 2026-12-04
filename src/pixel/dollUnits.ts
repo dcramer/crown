@@ -30,21 +30,28 @@ export interface FigureSpec {
    * seen from behind, from straight behind and walking away on a diagonal, drawn under the body so only what sticks out
    * past it shows (laid over the back, a bell held at the belly showed its mouth from behind and N read as S).
    */
-  shield?: { front: Part; side: Part; back?: { up: Part; side: Part } };
+  shield?: { front: Part; side: Part; back?: { up: Part; side?: Part } };
   /** The shield carried in front of the body in profile (a tower shield), not hung behind it. */
   shieldFore?: boolean;
+  /** With `shieldFore`, the shield over the weapon arm in profile too (the Empire's kite: under it, the arm crossed its face). */
+  shieldOver?: boolean;
   /** A ring of light floating over the head, this ramp (dark to bright), painted after the outline so its hole stays open. */
   halo?: number[];
   build?: Build;
   /** Short legs: a stocky, low figure. */
   squat?: boolean;
+  /** Rows let into the legs: a long-legged, tall people (the Empire's). */
+  long?: number;
+  /** The cell on foot, when taller than the shared one (CELL): room over the head for a taller figure. */
+  cell?: number;
   /** Long robe: legs hidden, hem drawn instead (anchored at the bottom centre, on the foot line). */
   robe?: Part;
   /**
    * Ridden beast (mounts.ts): per-view parts with a walk cycle (pose 0 is the stand); the rider sits on its back, its waist `seat`
-   * rows above the bottom of the cell. `fore` is drawn over the rider's lap (the head, seen from the front).
+   * rows above the bottom of the cell. `fore` is drawn over the rider's lap (the head, seen from the front). `cell`: a
+   * beast drawn on a bigger canvas than MOUNT_CELL; `heel`: the canvas column of its near hind hoof in profile (default 8).
    */
-  mount?: { down: Part[]; up: Part[]; side: Part[]; fore?: Partial<Record<View, Part>>; seat: number; riderDx?: number };
+  mount?: { down: Part[]; up: Part[]; side: Part[]; fore?: Partial<Record<View, Part>>; seat: number; riderDx?: number; cell?: number; heel?: number };
   /** Load on the back when hauling (workers). */
   carry?: { gold: Part; lumber: Part };
   /** Gear always on the back (a sapper's keg), anchored at the torso's top centre; drawn over the back seen from behind. */
@@ -58,6 +65,10 @@ export interface FigureSpec {
   strike?: (view: View, i: number, turn?: 'down' | 'up') => Pix;
   /** A people's own idle, `n` frames drawn raw like `figure` (the shared breath, idle.ts, widens only a one-frame idle). */
   rest?: { n: number; draw: (view: View, i: number, turn?: 'down' | 'up') => Pix };
+  /** A people's own walk, frame i of four, drawn raw like `figure` (a barrow's wheel turning). */
+  walk?: (view: View, i: number, turn?: 'down' | 'up') => Pix;
+  /** In profile the man stands this far back of the cell's centre: what he pushes runs out before him. */
+  back?: number;
   /** Struck to his knees (mwUnits' first death frame), this figure instead: gear held low lifted clear of the cut at the hips. */
   kneel?: FigureSpec;
   /**
@@ -83,12 +94,12 @@ export { MOUNT_CELL };
  */
 export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up' }): Pix {
   const mounted = !!s.mount;
-  const size = mounted ? MOUNT_CELL : CELL;
+  const size = mounted ? s.mount!.cell ?? MOUNT_CELL : s.cell ?? CELL;
   const d = new Doll(size, size);
   const m = s.mats;
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
   // (a mount in profile sits 2px back from centre: its snout ran off the cell's leading edge)
-  let cx = size / 2 - (mounted && view === 'side' ? 2 : 0);
+  let cx = size / 2 - (mounted && view === 'side' ? 2 : 0) - (view === 'side' ? s.back ?? 0 : 0);
   const foot = size - 2;
   // Infantry are about 12px tall (three-quarters of a tile, half a tree): the full doll's parts lose
   // a head row (helmet or hat), two body rows, the thigh and shin rows, and length from long hafts.
@@ -100,7 +111,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // the diagonals stand on the front (or back) stance under the three-quarter body (on the profile's
   // stride, SE and NE were the side view by a few pixels)
   const legView = view === 'side' && opts?.turn && !mounted ? opts.turn : view;
-  const leg = legs(legView, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0);
+  const leg = legs(legView, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0, s.long);
   const legY = foot - (leg.rows.length - 1);
   // the diagonals on foot: a three-quarter body, the front (or back) torso with its far shoulder cut
   // away over the profile's legs and arm (with only the head turned, SE, E and NE were one pose)
@@ -158,7 +169,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // (a tower shield carried before the body in profile: behind it, the Pier Guard showed only his maul)
   if (view === 'side' && shield && !s.shieldFore) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
   // (in front of the weapon arm too: under it, the maul's arm and head hid the slab's face and cross)
-  if (view === 'side' && shield && s.shieldFore && !behind) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 6.5));
+  if (view === 'side' && shield && s.shieldFore && !s.shieldOver && !behind) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 6.5));
   if (behind) d.put(behind, view === 'up' ? cx : cx + 3, torsoY + 1, m, 0.2);
   if (mounted) {
     /* legs hidden by the mount */
@@ -232,6 +243,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     // unmirrored, the Marauder's axe blade lay over his dark helm and vanished)
     if (weapon) d.put(weapon, handS.x + (restBow && isBow ? 1 : restBow ? 2 : 0), handS.y, m, front || restBow ? 6 : 4.4, !front && !(restBow && isBow));
   }
+  if (view === 'side' && shield && s.shieldFore && s.shieldOver && !behind) d.put(shield.side, cx + 3, torsoY + 1, m, 6.5);
   d.put(headP, cx, neck, m, 5);
   if (heave) heaveUp(d, arm, weapon!, swing, isBow, cx, torsoY, m);
   if (view === 'down' && weapon && swing === 1) d.put(weapon, handF.x, handF.y, m, 6);
@@ -284,11 +296,12 @@ const BENT: Record<'side' | 'front', Record<Build, string[]>> = {
  * head lolled further than the body, the weapon arm flung out empty and the weapon let go, tumbling free of the hand.
  */
 export function figureFall(s: FigureSpec, view: View, opts?: { turn?: 'down' | 'up' }): Pix {
-  const d = new Doll(CELL, CELL);
+  const cell = s.cell ?? CELL;
+  const d = new Doll(cell, cell);
   const m = s.mats;
-  const foot = CELL - 2,
+  const foot = cell - 2,
     side = view === 'side';
-  let cx = CELL / 2 - (side ? 1 : 0);
+  let cx = cell / 2 - (side ? 1 : 0);
   const tq = side && opts?.turn ? s.torso[opts.turn] : null;
   const torso = tq ? { rows: tq.rows.map((r) => r.slice(2)), ax: tq.ax - 2, ay: tq.ay } : s.torso[view];
   const headP = s.head[side && opts?.turn ? opts.turn : view];
@@ -366,7 +379,7 @@ export function figureFall(s: FigureSpec, view: View, opts?: { turn?: 'down' | '
  * to the viewer's right, the way he will lie.
  */
 export function mountFall(s: FigureSpec, view: View): Pix {
-  const size = MOUNT_CELL,
+  const size = s.mount!.cell ?? MOUNT_CELL,
     foot = size - 2,
     side = view === 'side';
   const d = new Doll(size, size);
@@ -376,9 +389,9 @@ export function mountFall(s: FigureSpec, view: View): Pix {
   const pitch = 18,
     sink = view === 'down' ? 4 : 3;
   if (side) {
-    // turned about the hind hoof (canvas column 8, the part's last row): the forehand drops, the knees fold under
+    // turned about the near hind hoof (canvas column `heel`, the part's last row): the forehand drops, the knees fold under
     const bp = mt.side[0],
-      hoof = { i: 8, j: bp.rows.length - 1 };
+      hoof = { i: mt.heel ?? 8, j: bp.rows.length - 1 };
     const r = rotPart(bp, pitch, hoof.i, hoof.j);
     d.put(cutBelow(r, foot, foot), cx + hoof.i - size / 2, foot, m, 0);
   } else {
@@ -429,7 +442,7 @@ export function mountFall(s: FigureSpec, view: View): Pix {
  * out toward the camera; from N its back and saddle are nearest, the legs beyond it.
  */
 export function fallenBeast(s: FigureSpec, toward: boolean): Pix {
-  const size = MOUNT_CELL,
+  const size = s.mount!.cell ?? MOUNT_CELL,
     foot = size - 2;
   const d = new Doll(size, size);
   // (the stride, legs splayed: from the stand, four stiff parallel legs read as a table on its side)

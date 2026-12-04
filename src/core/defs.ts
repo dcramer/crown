@@ -195,7 +195,7 @@ const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
   melee: ['mail', 'blade'],
   ranged: ['light', 'pierce'],
   longbow: ['light', 'pierce'],
-  // a boar under bronze; its gout bites the lightly clad
+  // a bronze tankard pushed by two Conscripts; its gout bites the lightly clad
   tankard: ['plate', 'blade'],
   cavalry: ['plate', 'blade'],
   siege: ['light', 'siege'],
@@ -646,7 +646,7 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
   // The Brotherhood of the Gnash (Gnash.ts): the Construction Yurt builds everything from its sidebar, Power Drums feed the
   // defences, a Drudge seeds a Bitter Blossom on a vein (no crew, no yield: its gold pours out as crystal) and Hogvesters haul it
   horn: {
-    // the Boar Pens raise the Flame Tankard once the Raven Tower stands, the Mammoth Tusker once the Temple stands, and
+    // the Boar Pens raise the Flame Tankard once the Raven Tower (the keep) stands, the Mammoth Tusker once the Temple stands, and
     // open the Altar (the Stealth Boar's oath)
     stables: { trains: ['tankard', 'tusker'] },
     chapel: { requires: ['stables'] },
