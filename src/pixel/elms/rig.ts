@@ -135,18 +135,18 @@ function crumple(q: Pix, foot: number, side: boolean, joints?: { hip: number; ne
     const shin: B = { sx: cx, sy: kneeY, dx: cx + 2, dy: foot - 1, deg: 74 };
     const thigh: B = { sx: cx, sy: kneeY, dx: cx + 2, dy: foot - 1, deg: -22 };
     const [hx, hy] = at(thigh, cx, hipY);
-    const torso: B = { sx: cx, sy: hipY, dx: hx, dy: hy, deg: 40 };
+    const torso: B = { sx: cx, sy: hipY, dx: hx, dy: hy, deg: 48 };
     const [nx, ny] = at(torso, cx, neckY);
-    bones = [shin, thigh, torso, { sx: cx, sy: neckY, dx: nx, dy: ny, deg: 66 }];
+    bones = [shin, thigh, torso, { sx: cx, sy: neckY, dx: nx, dy: ny, deg: 72 }];
   } else {
     // (the legs squashed to the knees' height, a crouch, the far side lower)
     const legs: B = { sx: cx, sy: foot, dx: cx, dy: foot, deg: 0 };
-    const hy = foot - hipH * 0.62;
-    const torso: B = { sx: cx, sy: hipY, dx: cx + 1, dy: hy, deg: 30 };
+    const hy = foot - hipH * 0.5;
+    const torso: B = { sx: cx, sy: hipY, dx: cx + 1, dy: hy, deg: 44 };
     const [nx, ny] = at(torso, cx, neckY);
-    bones = [legs, legs, torso, { sx: cx, sy: neckY, dx: nx, dy: ny, deg: 52 }];
+    bones = [legs, legs, torso, { sx: cx, sy: neckY, dx: nx, dy: ny, deg: 64 }];
   }
-  const squash = side ? 1 : 0.62;
+  const squash = side ? 1 : 0.5;
   const out = new Pix(q.w, q.h);
   const got = new Map<number, number>();
   for (let y = 0; y < q.h; y++)
