@@ -1114,6 +1114,51 @@ The coordinator added three more: red and orange seats folding together at night
 - The Winterfold's minimap reads as black-and-white static: near-black woods on white snow. That belongs with the HUD work.
 - Single trees well off a wood need tree tiles in the map data. The Night Elms' groves are untouched.
 
+### Round 11: the minimap, then how units move
+
+The coordinator set three items:
+- the Winterfold's minimap, which read as black-and-white static;
+- the units and their animation, audited first (the last review scored both 3 of 5), with the top three fixed;
+- the fen's mauve, round bog pools, if there was time.
+
+**The audit** (b835e93d, [r11/audit](art/production/director/r11/audit/README.md)) staged each people's whole roster in a fight on the Vale, by day and at night, and drew every unit's frames in every facing. It ranked what costs a player reading a battle:
+1. The walk ignored the body: every unit covered 10 px at 1× a cycle, whatever its legs drew.
+2. Deaths popped.
+3. The Gnash and Elms blows showed the strike before the hit.
+
+All three were fixed. The rest is on the open list below.
+
+| Item | Commits | Before → after | Record |
+| --- | --- | --- | --- |
+| Minimap | 69a910fe | Each tile is the painting's mean, not one pixel. Woods take their own map's hue at 0.55 of the ground's value, not one olive on every theme. Lights ease under 232 instead of clipping to white. Lone pixels per 1000 on the Winterfold 78.1 → 27.2 (fogged 7.9 → 1.3), and every map falls by half or more. Slate spruce on off-white snow, charred woods on the Hearthmouth, rust on the Tithefields. The draw costs the same. | [r11/minimap](art/production/director/r11/minimap/README.md) |
+| Walk | 9c240eaa | Frames advance by distance drawn over each body's own stride, held to 1–2.5 cycles a second and 12 fps. Below 0.3 of full pace the unit holds its step for 0.35 s, then stands. Slide (stride drawn over ground covered): Empire and Company line 1.2 → 0.83, Council 1.8 → 0.83, the Hild 2.6 → 1.05. Infantry 5.5–6.1 → 3.3–4.2 steps a second, horses 7.4–9.5 → 4.8–6. In a crowd pressing in, frame changes 7–9 → 3–5 a unit a second. | [r11/anim](art/production/director/r11/anim/README.md) |
+| Deaths | 0393e292 | A fall takes 0.8 s (was 0.4). Every unit has three poses (36 of 73 had two): `topple` in `mw.ts` draws a figure going over, a horse pitching onto its forelegs, the Trebuchet racking, a flyer tipping. Gnash and Elms corpses lie slumped, not mid-stride. The body is down at 0.8 s and darkens from 1.0 s, well before the sim drops it at 5.5 s. Draws unchanged. | [r11/anim](art/production/director/r11/anim/README.md) |
+| Strikes | b2540f72, 101c98ef, bfb1fcdc | The rigs play `STRIKE = [0, 0, 1, 2]`: the windup held, the strike as the blow lands, the follow-through. The Hippogriff and the Owl got a painted windup. Repeated strike frames 21 → 0; every blow lands on its flash, and the rocket men flash once a shot. `STRIKE` lives in `pixel/mw.ts`, shared by every rig. | [r11/anim](art/production/director/r11/anim/README.md) |
+| Fen bog | 95dee198 | The mud is olive-brown, level with the wet ground: by day 61,56,48 → 54,56,49 (sward 56,63,47), by night 52,58,67 → 43,52,62 (sward 40,51,59), no mauve. Each pool has two seeded lobes and reaches along the low ground where the fen is wetter; its edge breaks in 2 px clumps with sedge tussocks across it. No pool is cut on a tile line. | [r11/fen](art/production/director/r11/fen/README.md) |
+
+**Calls made:**
+- **Animation is the view's alone.** The walk reads the sprite's drawn drift, smoothed as a vector so a jostle cancels out. No new sim reads, nothing allocated per frame. A death finishes before the sim removes the body.
+- **Calm over planted feet** for the short-legged bodies (the Gnash on foot, the Elms melee and Warden, the Ribald, the swarm's bugs). Matching their stride would have made them patter at 6–8 steps a second. They slide at 0.4–0.68 until a longer stride is painted.
+- **The minimap's woods follow one rule on every map** (their own hue at 0.55 of the ground) rather than a colour per theme.
+- **`STRIKE` went to `pixel/mw.ts`, not `mwUnits.ts`,** which would have made an import cycle.
+
+**Gates:**
+- Every landing passed typecheck, `npm test` (237, the role check at 0) and smoke. Teamcheck and `--cb` were 0 of 156 on each landing's own build.
+- The fen's painter passed the ban, the boundary and `tools/determinism.mjs`. The minimap passed `shell-test`.
+- Perf at night: walk, deaths and strikes together 58.9 vs 59.1 fps on main, at most 52 draws. Looks went from 2.15 to 2.36 ms a frame. The fen: 51/50 → 52/53 fps on the March, at most 56 draws; repaint and cold startup within noise.
+- New tools: `tools/audit/minimap.mjs`, `minimap-sheet.py`, `roster-fight.mjs`, `roster-sheet.py`, `anim-strips.mjs`, `walk-seq.mjs`, `walk-sheet.py`, `fall-strips.mjs`.
+
+**Still open:**
+- **Facings.** 39 of 73 units have three drawn facings. The Gnash and Elms figures show their side for SE, E and NE, and the Elms' beasts and flyers are only turned. The Company's gun and the Ribald have four.
+- **The middle death frame is the standing pose rotated.** It reads as a fall at speed, but a still shows a stiff plank. Line infantry and cavalry want a hand-touched frame.
+- **Shape sameness.** The Elms' three on foot are one tall hooded column (sil 0.30–0.32, read 0.51–0.55, against a bar of 0.30 and 0.45). The Company's melee, ranged, worker, sapper and caster are one man in a coat and a hat, told apart at 1× only by what they hold.
+- **The Elms are the darkest army at 1× by day.** That is by eye and not yet measured.
+- Short-legged walkers slide at 0.4–0.68; the Shaman and the Council sapper glide on one walk pose.
+- Horse corpses are one heap in every facing.
+- The Empire and Council workers still strike [0, 1, 2, 1].
+- The Winterfold's minimap keeps some speckle at the woods' edges. The woods are genuinely ragged at tile scale, so that is map data, not sampling.
+- Small fen pools read as rounded patches at 1×. At night the bog sits near the sward's value and shows mostly through its reeds.
+
 ### The final sheet
 
 Six real fights at 3× with the HUD hidden: the Vale by day and by night, the Winterfold, the Cinderwaste, a team map,
