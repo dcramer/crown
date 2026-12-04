@@ -66,8 +66,9 @@ export class Economy {
     if (!hall) return '';
     const vs = this.veins.map((v) => Math.round(v.distTo(hall.cx, hall.cz) / TILE) + (monstersNear(this.g, v.cx, v.cz, 18) ? 'm' : '')).sort();
     const ss = this.stones.map((v) => Math.round(v.distTo(hall.cx, hall.cz) / TILE) + (monstersNear(this.g, v.cx, v.cz, 18) ? 'm' : '')).sort();
-    const hs = this.supplyWanted();
-    return `sup:${hs} seats${this.count("hall")} veins[${vs.join(',')}] stones[${ss.join(',')}] guarded${this.guarded ? Math.round(this.guarded.distTo(hall.cx, hall.cz) / TILE) : '-'} bad${this.badSpots.size} hallq${hall.queue.map((q) => q.key).join('+')}`;
+    // (not supplyWanted(): it asks the plan, and the Rimeswarm's plan hatches an Overlorn when asked, so a traced
+    // game played differently from an untraced one)
+    return `seats${this.count("hall")} veins[${vs.join(',')}] stones[${ss.join(',')}] guarded${this.guarded ? Math.round(this.guarded.distTo(hall.cx, hall.cz) / TILE) : '-'} bad${this.badSpots.size} hallq${hall.queue.map((q) => q.key).join('+')}`;
   }
 
   think() {

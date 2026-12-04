@@ -192,7 +192,8 @@ export class PixelTerrain {
   readonly group = new THREE.Group();
   readonly water = new THREE.Group();
   private data = new Uint8Array(SIZE * SIZE * 4);
-  private tex: THREE.DataTexture;
+  /** The painted ground (u = x / WORLD, v = z / WORLD): the night grade reads it too. */
+  readonly tex: THREE.DataTexture;
   /**
    * Where tree crowns stand, one texel per 2×2 art pixels (255 crown, 0 open), mapped like the
    * terrain texture (u = x / WORLD, v = z / WORLD): sprites sample it to show units under the trees.

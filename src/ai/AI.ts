@@ -12,7 +12,7 @@ import type { Entity } from '../entities/Entity';
 import { tc } from '../world/GameMap';
 import { Intel } from './Intel';
 import { useNeutrals } from './neutralsAI';
-import { LEVELS, type Core, type Diff, type Level, type Plan, type Pt } from './People';
+import { LEVELS, type Core, type Diff, type Level, type Plan, type Pt, type Trace } from './People';
 import { Economy } from './Economy';
 import { Army } from './Army';
 import { LionPlan } from './LionAI';
@@ -32,6 +32,7 @@ export class AI implements Core {
   readonly econ: Economy;
   readonly army: Army;
   readonly aether: AetherSpender;
+  trace: Trace = null;
   private thinkT = 1;
   private intelT = 0;
   private foeT: Team | null = null;
@@ -108,7 +109,7 @@ export class AI implements Core {
     return best ?? near;
   }
 
-  /** One line on what it's doing, for the sim's trace. */
+  /** One line on what it's doing, for the sim's trace. A pure read: what it says must not move the game it describes. */
   describe() {
     return `${this.army.describe()} reserve${this.econ.reserve.gold} aether:${this.aether.wants}/${this.aether.held} ${this.econ.describe()}`;
   }

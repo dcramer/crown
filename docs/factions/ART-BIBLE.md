@@ -574,7 +574,7 @@ One art pixel is one texel at **8 px per world unit** (`PPU`), so a tile is 16 p
 
 The rules across peoples:
 - **A worker is never taller than its line infantry.** A champion is a size step over its line. An ultimate is at least twice the largest ordinary unit.
-- **Line infantry share a height** (within 2 px) across peoples, so a fight reads as even. They differ in width and silhouette: the Council's are widest, the Elms' slimmest, the Gnash's lowest.
+- ~~**Line infantry share a height** (within 2 px) across peoples.~~ Retired 2026-12-03: it made the Empire, the Gnash and the Company one doll. Each people's line has its own height and width now ([DISTINCTNESS.md](DISTINCTNESS.md), "Rules across peoples").
 - **A tree is about twice a man** (26–28 px). The Night Elms' ancients are a size up on the forest's trees.
 - **Buildings fill their footprint:** 2×2 is 32 px wide, 3×3 is 48, 4×4 is 64. The seat is the largest silhouette in each base.
 - A tower or defence rises up to twice its footprint's width. Nothing else rises more than one and a half times.
