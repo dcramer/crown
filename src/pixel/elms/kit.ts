@@ -23,12 +23,18 @@ export const TEAM: Ramp = TEAM_KEY;
 export const BARK = [0x1e1812, 0x2e241a, 0x403226, 0x544434, 0x6a5844];
 /** Living bark on an ancient: the same wood a step lighter and greyer (a sleeping ancient is old, silvered wood). */
 export const ELDER = [0x262019, 0x382e24, 0x4c4032, 0x625444, 0x7a6c5a];
+/**
+ * The Elms on foot: their sleeves, arms and bodies, the elder wood lifted two steps (graphite-dark, they read as the
+ * Rimeswarm; DISTINCTNESS rule 3). The darkest step stays for folds.
+ */
+export const LIMB = [0x382e24, 0x5a4b3b, 0x756451, 0x8f7d66, 0xa9967d];
 /** Moss on the roots, sparingly (the swamp's moss ground matches it). */
 export const MOSS = [0x24301e, 0x334228, 0x445634, 0x5a6c42];
 /** Night leaves: blue-grey under 30% saturation, so sides 2–7 never repaint them as team colour. */
 export const NIGHTLEAF = [0x1c2026, 0x262e36, 0x36424c, 0x4a5862, 0x627078];
 /** Great-cats, the Priestess's mount, pale stone: a warm pale ash (a violet-grey one was the Rimeswarm's hide). */
-export const ASH = [0x564e45, 0x766e64, 0x9c9388, 0xc1b8ad, 0xe3d9cd];
+// (warm, chroma 11–19: at 7 its pale steps sat in the Rimeswarm's bone and grey cells, palette-split)
+export const ASH = [0x5e5242, 0x806f5a, 0xa59277, 0xc8b594, 0xe6d6b6];
 /**
  * Moonlight, their magic: silver on an edge, the deepest step a dusk; lavender only at the heart of a small light
  * (MOON_HEART). Lavender on every step, and every eye, was the Rimeswarm's violet in a fight; the whole people's light
@@ -38,6 +44,54 @@ export const ASH = [0x564e45, 0x766e64, 0x9c9388, 0xc1b8ad, 0xe3d9cd];
 export const MOON = [0x262833, 0x636c72, 0x828d94, 0xa6b1b9, 0xdee5ea];
 /** Moonlight's lavender heart, only in the small lights (the Whisp's core, the Moonwell's pool, a star's head): on a glaive's edge, shaded dark, it was the Swarm's violet-grey. */
 export const MOON_HEART = 0xdcd0ff;
+/**
+ * The people's mark (the Night Elms owner's design, DISTINCTNESS rule 3): a crescent moon, horns up, on the brow. The
+ * cool moonlight ramp, deepest step first: the ink over its band, lavender at the inner curve, silver, and the horns' tips a
+ * step under the Empire's surcoat white (L* 76 against 79) and cool where the linen is warm. Never white, never violet,
+ * never team colour, and none of it glows: in Shademeld it sinks with the body.
+ */
+// (its silver a hair off MOON[3], so tools/audit can tell the mark from a lantern or a glaive's edge)
+export const CRESCENT = [MOON[0], 0x9894b2, 0xa5b0b8, 0xb4bdc6];
+/** The crescent's light steps, which the bake's sky, hat and rim lights pass by (lifted, its horns went to the head's white and were lost). */
+export const MARK = new Set(CRESCENT.slice(1));
+
+/** The dark the crescent is set in: a bark band on the brow, never team colour. */
+export const MOON_BAND = 0x3b2c22;
+// the solid moon, horns up, by width: 1 its top step, 2 silver, 3 lavender at the inner curve, '.' the dark showing through
+const MOONS: Record<number, string[]> = {
+  3: ['1.1', '232', '.2.'],
+  4: ['1..1', '2332', '.22.'],
+  5: ['1...1', '21312', '.222.'],
+  7: ['1.....1', '21...12', '.23332.', '..222..'],
+};
+
+/**
+ * The people's crescent, solid and set in the dark (the owner's design; two horn pixels on a pale hood were lost at
+ * 4×): its left edge at x and its horn tips on row y, `w` 5 head-on, 4 or 3 turned. With `band`, a bark band two rows
+ * deep runs across what is drawn of the brow at the moon's lower rows, with a line of ink where it meets the hood
+ * above: dark band, silver moon, dark band. The band's ends take the rim light; the moon sits inside the outline,
+ * clear of it (two points over a head are antlers, the Warden's). Without `band` the moon is set in its own dark only.
+ */
+export function crescent(l: Pix, x: number, y: number, w = 5, band = true) {
+  const rows = MOONS[w],
+    b = rows.length - 2;
+  const [ink, deep, mid, top] = CRESCENT;
+  if (band)
+    for (const dir of [-1, 1])
+      for (let px = dir < 0 ? x - 1 : x + w; l.has(px, y + b); px += dir) {
+        l.set(px, y + b, MOON_BAND);
+        if (l.has(px, y + b + 1)) l.set(px, y + b + 1, MOON_BAND);
+        if (l.has(px, y + b - 1)) l.set(px, y + b - 1, ink);
+      }
+  rows.forEach((row, r) => {
+    for (let i = 0; i < w; i++) {
+      const c = row[i];
+      if (c !== '.') l.set(x + i, y + r, c === '1' ? top : c === '2' ? mid : deep);
+      else if (l.has(x + i, y + r)) l.set(x + i, y + r, MOON_BAND);
+    }
+  });
+}
+
 /** Riders' hoods and jerkins. */
 export const LEATHER = [0x2f2624, 0x42352f, 0x57463b, 0x6e5948];
 /** Their faces: pale and a little warm (never violet skin). */
@@ -46,6 +100,48 @@ export const SKIN = [0x594b41, 0x7b6b61, 0xa19086, 0xc4b3a8];
 export const STONE = [0x3f3933, 0x565049, 0x716b64, 0x908982, 0xafa8a0];
 /** Feathers (the Talion's mantle, the owl): dusk-brown barred with ash. */
 export const FEATHER = [0x221c1a, 0x362c26, 0x4c3e34, 0x64544a, 0x7e6e62];
+
+/**
+ * Living leaf on a figure (a hood's sprigs, a mantle, the Gaunt's moss): a warm yellow-green, a step past the old
+ * olive toward yellow. An olive at 90°, graded, read as the Council's verdigris (the Elms were called the Council 20
+ * times in 82); this sits at 68°, far from verdigris's 150°, at the old leaf's value.
+ */
+export const SPRIG = [0x262818, 0x393d22, 0x4f552d, 0x676e3a, 0x80884a];
+
+/**
+ * A broken, living edge (DISTINCTNESS.md, Night Elms ↔ Council): a tip of leaf, feather or fur standing off the
+ * outline of what's on `l` every `every` pixels along it, in the colour it grows from, before the layer is inked.
+ * Tips hang down off a hem, slant down and out off a flank (feathers and leaves overlap downward) and stand up off a
+ * crest; `sides` picks which. A straight run of outline was the Council's block; this is what breaks it.
+ */
+export function fray(l: Pix, o: { every?: number; seed?: number; sides?: string; long?: number } = {}) {
+  const every = o.every ?? 3,
+    seed = o.seed ?? 0,
+    sides = o.sides ?? 'lrbt';
+  const src = l.clone();
+  const tips: [number, number, number][] = [];
+  const put = (x: number, y: number, c: number) => {
+    if (x < 1 || y < 1 || x >= l.w - 1 || y >= l.h - 1 || src.has(x, y)) return;
+    tips.push([x, y, c]);
+  };
+  for (let y = 0; y < l.h; y++)
+    for (let x = 0; x < l.w; x++) {
+      if (!src.has(x, y)) continue;
+      const c = src.col(x, y);
+      const h = hash2(x, y, seed + 31);
+      const long = h < (o.long ?? 0.2) ? 1 : 0;
+      if (sides.includes('b') && !src.has(x, y + 1) && (x + seed) % every === 0) for (let k = 0; k <= long; k++) put(x, y + 1 + k, c);
+      if (sides.includes('t') && !src.has(x, y - 1) && (x + seed) % every === 0) for (let k = 0; k <= long; k++) put(x + (k ? (h < 0.15 ? -1 : 1) : 0), y - 1 - k, c);
+      if (sides.includes('l') && !src.has(x - 1, y) && (y + seed) % every === 0) put(x - 1, y + 1, c), long && put(x - 2, y + 2, c);
+      if (sides.includes('r') && !src.has(x + 1, y) && (y + seed + 1) % every === 0) put(x + 1, y + 1, c), long && put(x + 2, y + 2, c);
+    }
+  for (const [x, y, c] of tips) l.set(x, y, c);
+}
+
+/** A leaf blade standing off (x, y) toward (dx, dy): a lit tip and a darker root, two or three pixels. */
+export function sprig(l: Pix, x: number, y: number, dx: number, dy: number, len = 2, r: Ramp = SPRIG) {
+  for (let k = 0; k < len; k++) l.set(Math.round(x + dx * k), Math.round(y + dy * k), r[k === len - 1 ? 4 : k === 0 ? 2 : 3]);
+}
 
 /** The colours that glow after dark on a Night Elm building (lighting.ts: too pale for its MAGIC band). */
 export const MOONGLOW = [MOON[3], MOON[4], MOON_HEART];

@@ -20,8 +20,9 @@
  * silhouette-<z>x.png (the same rows and a mixed group of ten filled solid black on the ground) and fight-<z>x.png (the
  * two mixed in a melee). With `--before <url>` every row is shot on that build too, before above and after below.
  *
- * --strip: role-strip-<z>x-<day|night>.png at the first zoom, the line, the Archer, the Longbowman, the worker, the
- * Monk, the cavalry and the siege engine in one row at the Castle Age, on open ground and then each in a packed fight.
+ * --strip: role-strip-<z>x-<day|night>.png at the first zoom, one of each role in a row (the Empire's at the Castle Age; the
+ * Elms' with the Bear and both heroes: `KEYS`), on open ground and then each in a packed fight. A people other than the
+ * Empire has one look, so one row a build.
  *
  * side-by-side-<z>x.png, at the first zoom by day: the first and last Ages' ground roster cropped tight, before over
  * after, then a row for each people of `--beside coin,horn`, to read the redraw against the others at a glance.
@@ -231,10 +232,13 @@ async function open(width, height, f, url = base) {
   await p.goto(`${url}/?play=1&f=${f}&e=${f === 'horn' ? 'crown' : 'horn'}&d=easy&seed=7&map=${map}`);
   await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
   await p.addStyleTag({ content: 'body *{visibility:hidden !important} #app > canvas:first-child{visibility:visible !important}' });
-  await p.evaluate(() => {
+  await p.evaluate(async () => {
     const g = game;
     g.revealMap(true);
     g.setPaused(true);
+    // the art as drawn: no canopy x-ray, and no Elm hidden in the woods (a unit on a tree tile drew in the veil's dark
+    // tint and pale rim, and a plate read the Elms as graphite)
+    const { setCanopyTexture } = await import('/src/pixel/unitBatch.ts');
     // open ground near the hall (as roster-fight picks it)
     const hall = g.players[g.localTeam].buildings[0];
     const FW = 56,
@@ -256,6 +260,8 @@ async function open(width, height, f, url = base) {
     sp.build = (cam) => {
       const all = sp.list;
       if (__hide.size) sp.list = all.filter((s) => !__hide.has(s.root));
+      setCanopyTexture(null);
+      for (const e of g.entities) if (e.kind === 'unit') e.revealUntil = 1e12;
       build(cam);
       sp.list = all;
       if (__noBases) for (const bb of sp.bases.values()) bb.mesh.visible = false;
@@ -324,11 +330,35 @@ const loadShot = async (p) => {
 // ---- --lineup: one people redrawn, against another ----
 if (lineupOf) {
   const [f, foe] = lineupOf;
-  const AGES = [
-    ['Dim Age', []],
-    ['Castle Age', ['feudal', 'castleage']],
-    ['Imperious Age', ['feudal', 'castleage', 'imperiousage', 'ranger', 'paladin']],
-  ];
+  // the Empire's rows go by Age; every other people has one look, one row
+  const AGES =
+    f === 'crown'
+      ? [
+          ['Dim Age', []],
+          ['Castle Age', ['feudal', 'castleage']],
+          ['Imperious Age', ['feudal', 'castleage', 'imperiousage', 'ranger', 'paladin']],
+        ]
+      : [['', []]];
+  const MID = AGES[Math.min(1, AGES.length - 1)][1];
+  // who stands in the mixed group, the fight's near line and the role strip, by people (the Elms: the Bear beside the
+  // Clause, the two heroes in the strip)
+  const KEYS = {
+    crown: {
+      group: ['melee', 'ranged', 'cavalry', 'caster', 'worker', 'longbow', 'melee', 'sapper', 'ranged', 'lionknight'],
+      mine: ['melee', 'melee', 'ranged', 'cavalry', 'longbow', 'caster'],
+      strip: ['melee', 'ranged', 'longbow', 'worker', 'caster', 'cavalry', 'siege'],
+    },
+    wild: {
+      group: ['melee', 'ranged', 'cavalry', 'caster', 'worker', 'bear', 'melee', 'siege', 'ranged', 'warden'],
+      mine: ['melee', 'melee', 'ranged', 'cavalry', 'bear', 'caster'],
+      strip: ['worker', 'melee', 'bear', 'ranged', 'caster', 'cavalry', 'siege', 'warden', 'priestess'],
+    },
+  }[f] ?? {
+    group: ['melee', 'ranged', 'cavalry', 'caster', 'worker', 'siege', 'melee', 'ranged', 'melee', 'worker'],
+    mine: ['melee', 'melee', 'ranged', 'cavalry', 'ranged', 'caster'],
+    strip: ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege'],
+  };
+  const tagged = (tag, age) => (age ? `${tag} · ${age}` : tag);
   const builds = beforeUrl ? [['before', beforeUrl], ['after', base]] : [['now', base]];
   /** The units in `__units`, shot with and without them: the crop in colour and filled black, about the lot. */
   const shootSet = async (p, label) => {
@@ -418,13 +448,12 @@ if (lineupOf) {
   /** Ten of a people's men mixed in a loose group, at the last Age. */
   const group = (p, f, ages) =>
     p.evaluate(
-      ([f, ages]) => {
+      ([f, ages, keys]) => {
         const g = game,
           s = __spot,
           r = g.players[0].researched;
         r.clear();
         for (const a of ages) r.add(a);
-        const keys = ['melee', 'ranged', 'cavalry', 'caster', 'worker', 'longbow', 'melee', 'sapper', 'ranged', 'lionknight'];
         const x0 = s.tx * 2 + 10,
           z0 = s.tz * 2 + 10;
         window.__units = keys.map((k, i) => ({ u: g.spawnUnit(k, 0, f, x0 + (i % 4) * 3.4 + ((i >> 2) % 2) * 1.6, z0 + (i >> 2) * 2.6, 0), k }));
@@ -433,19 +462,18 @@ if (lineupOf) {
         g.setPaused(true);
         g.rig.jumpTo(x0 + 6, z0 + 1);
       },
-      [f, ages],
+      [f, ages, KEYS.group],
     );
   /** Six of each side sent into each other on the open ground, a moment after the lines meet. */
   const fight = (p, f, foe, ages) =>
     p.evaluate(
-      ([f, foe, ages]) => {
+      ([f, foe, ages, mine]) => {
         const g = game,
           s = __spot,
           r = g.players[0].researched;
         r.clear();
         for (const a of ages) r.add(a);
-        const mine = ['melee', 'melee', 'ranged', 'cavalry', 'longbow', 'caster'],
-          theirs = ['melee', 'melee', 'ranged', 'cavalry', 'melee', 'ranged'];
+        const theirs = ['melee', 'melee', 'ranged', 'cavalry', 'melee', 'ranged'];
         const x0 = s.tx * 2 + 10,
           z0 = s.tz * 2 + 10;
         window.__units = [
@@ -457,7 +485,7 @@ if (lineupOf) {
         g.setPaused(true);
         g.rig.jumpTo(x0 + 6, z0 + 2.5);
       },
-      [f, foe, ages],
+      [f, foe, ages, KEYS.mine],
     );
   /**
    * The role strip: one of each role in a row at `ages` (packed by drawn width, as `line`), alone or each in a packed
@@ -465,14 +493,13 @@ if (lineupOf) {
    */
   const strip = (p, f, foe, ages, packed) =>
     p.evaluate(
-      async ([f, foe, ages, packed]) => {
+      async ([f, foe, ages, packed, keys]) => {
         const S = await import('/src/pixel/sprites.ts');
         const g = game,
           s = __spot,
           r = g.players[0].researched;
         r.clear();
         for (const a of ages) r.add(a);
-        const keys = ['melee', 'ranged', 'longbow', 'worker', 'caster', 'cavalry', 'siege'];
         const drawn = (k) => {
           let w = 0;
           for (const d of S.unitFrames(f, k, 0).frames.slice(0, 5)) {
@@ -498,7 +525,7 @@ if (lineupOf) {
         g.setPaused(true);
         g.rig.jumpTo((s.tx * 2 + 4 + x) / 2, z - 1);
       },
-      [f, foe, ages, packed],
+      [f, foe, ages, packed, KEYS.strip],
     );
   const light = (p, l) =>
     p.evaluate((l) => {
@@ -532,16 +559,16 @@ if (lineupOf) {
             pieces.push(them.colour);
             black.push(them.black);
           }
-          add(`lineup-${z}x-${l}`, { label: `${tag} · ${age}`, pieces });
+          add(`lineup-${z}x-${l}`, { label: tagged(tag, age), pieces });
           // the side-by-side: the first and last Ages on the ground, tight, ordered age then build below
           if (z === zooms[0] && l === 'day' && i !== 1) {
             await line(p, f, ages, false, true);
             const tight = await shootSet(p, `${f}, ${age}`);
             await clear(p);
             await ana.evaluate((ids) => drop(ids), [tight.black.id]);
-            add(`side-by-side-${z}x`, { label: `${age.replace(' Age', '')} · ${tag}`, pieces: [tight.colour], order: i * 10 + builds.findIndex(([t]) => t === tag) });
+            add(`side-by-side-${z}x`, { label: age ? `${age.replace(' Age', '')} · ${tag}` : tag, pieces: [tight.colour], order: i * 10 + builds.findIndex(([t]) => t === tag) });
           }
-          if (l === 'day') add(`silhouette-${z}x`, { label: `${tag} · ${age}`, pieces: black });
+          if (l === 'day') add(`silhouette-${z}x`, { label: tagged(tag, age), pieces: black });
           else await ana.evaluate((ids) => drop(ids), black.map((pc) => pc.id));
         }
         // the mixed group, in colour and black, by day
@@ -560,7 +587,7 @@ if (lineupOf) {
             add(`side-by-side-${z}x`, { label: o, pieces: [them.colour], order: 100 + n });
           }
         if (z === zooms[0]) {
-          await fight(p, f, foe, AGES[1][1]);
+          await fight(p, f, foe, MID);
           const ft = await shootSet(p, `${f} against ${foe}, ${l}`);
           await clear(p);
           await ana.evaluate((ids) => drop(ids), [ft.black.id]);
@@ -568,7 +595,7 @@ if (lineupOf) {
         }
         if (roleStrip && z === zooms[0])
           for (const packed of [false, true]) {
-            await strip(p, f, foe, AGES[1][1], packed);
+            await strip(p, f, foe, MID, packed);
             const st = await shootSet(p, `${f} roles${packed ? ', packed' : ''}`);
             await clear(p);
             await ana.evaluate((ids) => drop(ids), [st.black.id]);

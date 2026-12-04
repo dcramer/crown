@@ -500,7 +500,7 @@ voice. All names and lines below are in the game.
 | Village freed from the enemy | A village is freed from the foe | A village is freed from the foe | |
 | Bridge burns | A bridge has burned | ✱ **A bridge burns: the crossing is cut** | |
 | Bridge rebuilt | A bridge stands again | ✱ **A bridge stands again: the crossing is open** | |
-| Pedlar arrives | — | A pedlar's wagon rolls into the Vale: scrolls and lairbreakers for hire | Map session; in voice. |
+| Pedlar arrives | — | A pedlar's wagons roll into the Vale: scrolls and lairbreakers for hire | Map session; in voice. |
 | Ware bought | — | Scroll of Far Sight bought and read | |
 | Lairbreaker hired | — | A lairbreaker signs on at the wagon | |
 | Too many in a ford | — | The ford ripples: something big stirs under the army | A warning with time to act. |

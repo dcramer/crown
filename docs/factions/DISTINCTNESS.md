@@ -81,8 +81,12 @@ The coordinator's, 2026-12-04. The full record and protocol are in the blind-rea
      pole, a cape that trails, a crown. A mounted hero's mount is a breed apart, not the cavalry's horse.
      Every hero also stands on a thin, dashed gold ground ring, always on (the coordinator, 2026-12-04, after Isolde was called
      cavalry 24 of 24 with size, cape and plume): the role a crowd can't give, told by a shape the selection mark doesn't have.
-3. **Value separates the dark peoples.** The Rimeswarm is the darkest army on the field, and the Night Elms among the
+3. **Value separates the dark peoples, and white is the Empire's.** The Rimeswarm is the darkest army on the field, and the Night Elms among the
    lightest: bark, moss and pale ash, never graphite. The Gnash are dark but warm (soot, bronze, hide).
+   - **Clean white in a flat panel belongs to the Empire alone:** its surcoat and cross (2026-12-04, when the Elms read as the Empire 14–45 times per zoom in the elms1 read).
+   - **The Elms' pale is warm** (bark, moss and ash), one value step under the Empire's white. It is always broken (frayed, mottled, leafy), never a clean panel.
+   - **No Elm wears a square, a panel or a strap on the chest,** team colour included. The chest panel is the Empire's, the square plate is the Council's, and a band across the chest is the Company's sash. An Elm's team colour sits at the hem, the hip, a hood band, the cloak's back or an arm wrap, and it is always ragged, leaf-cut and lopsided, never a level band or square: a level hip cloth read as the Empire's tabard in the bc99dc71 read.
+   - **The Elms' people mark is a colour of their own,** silver moonlight or living green, never white. Their owner picks which. It never becomes the loudest thing on a unit, as the surcoat did on the Empire's foot, and the mark pass lands only if paired role at 4× is no worse than main.
 4. **Signature props belong to one people.** A pavise is the Company's; a straight bow taller than the man is the
    Empire's; a crescent bow is the Elms'; a ring is the Council's; an antler crown is the Night Elms' Warden's. No people borrows another's.
 
@@ -141,12 +145,31 @@ What any unit of a people looks like before its role does:
 | Powder Sapper (`sapper`) | a man **pushing a keg on a barrow** | 0.95 with the barrow | the barrow's wheel and the keg | leaning into the barrow | brown, iron bands |
 | Dame Isolde (`lionknight`) | a white barded charger, a veteran knight | 1.4× the cavalry | a **plume and a cape**, a standard of her own; the keg with a ribbon for the Breaching Charge | upright in the saddle | white, gold, steel; grey at the temples |
 
+**The outline pass** (2026-12-04, the coordinator's; branch r13-empire-distinct from 4b). Same roster, stats and mechanics; only outline and pose change. Each role must read in **flat black at 4×**, in idle, walk and attack, facing S, SE and E. Each unit's black shape carries one feature no other Empire role has:
+
+| Unit | The one shape in flat black | Idle / walk / attack |
+|---|---|---|
+| Villein | **hump-backed and bent:** the smallest Empire figure (0.85 of the line), bent 20–30° at the waist with the head ahead of his toes. A lumpy tied sack, at least a third of his height, rises behind the head line, with the mattock lashed to it head-down. A wide, flat, low-crowned straw brim | trudging, short steps; working, the mattock comes off the sack and swings from shoulder height to the ground, never above the head |
+| Line (Militia on) | **the kite bulge:** a dark kite from chin to knee, pointed at the foot, out in front of the body, the legs braced wide under an upright torso (pass 4) | kite forward in every pose; the short blade over its rim |
+| Archer, Crossbowman | **a horizontal span at the shoulder,** wider than the body (at least 1.6× the shoulders in SE and E). The bow arm is straight out with the drawn recurve at its end, or the crossbow is levelled with the prod across. A quiver's arrow tips spike up behind the far shoulder. Facing S, the body turns three-quarter, so the span still shows | idle, bow low and forward on the diagonal, an arrow nocked (never slung: a slung bow vanishes); walk, the same; attack, full draw |
+| Longbowman | **a bent stave taller than the man, held out at arm's length** on the bow side with a string line, unlit. A tall-crowned, narrow-brimmed hat, never the Villein's wide flat brim | as the Archer's; at full draw the stave bends in a long, shallow arc |
+| Monk | **the tallest Empire figure on foot, a ground-length bell:** a habit flaring to the ground with no legs. A straight crook beside him, taller than he is, its hook above his head with a lit top. One hand raised | walk, gliding, the crook planted with each step; cast, the crook raised high and forward |
+| Cavalry | **a level horse in stride with an upright lance:** a dark horse, the housing stopping at the hock so the legs show, the rider upright, the lance's pennon high above | stately walk; the charge brings the lance down level |
+| Trebuchet | **the arm up and the counterweight hung,** wider than tall at the base, the white mantlet below the pivot | packed, a long, low cart |
+| Isolde | **1.4× the cavalry:** a plume, a cape lifting off the croup, the gold ground ring, a white charger | as the cavalry |
+| Powder Sapper | not in this pass. The barrow is a concept change that waits for the user | — |
+
+- **What the bowmen get that the line never has:** a horizontal span (arm and bow) at shoulder height. The line's mass sits low and in front (the kite), and the archer's sits high and to the side. That's what tells a bowman behind the line from the line.
+- **The Monk and the Longbowman both reach above the head,** and stay apart: the crook is straight, close to the body, hooked and lit; the stave is bent, held out at arm's length, strung and dark.
+- **Heights are a sim change.** The body rule (the line 1.1 tall × 0.9 wide), the Villein's 0.85 step and the Monk as tallest on foot all move `src/core/stature.ts`, which the rules read for where shots leave and land. The branch regenerates it in the same commit as the art (`STATURE=write npm test -- stature`). Before it lands on main, the faction session runs `npm test` and `tools/determinism.mjs` and tells balance-tools.
+- **Sign-off is per unit,** on the flat-black sheet beside today's silhouette and this table, before any colour or detail.
+
 **Pass 4b** (2026-12-04, after the empire6 read).
 - **What pass 4 fixed:** the line met its bar (9/12) and heroes read 100%. People rose to 53% at 4× and 73% at 3×.
 - **What it broke:** the shared surcoat made every foot unit read as the line. The Villein was called melee 7 of 8 times, and the bowmen 8 of 11. Role has to come from shape before the surcoat:
-  - **Bowmen:** the bow drawn, held out sideways and clear of the body, never upright over the head like a staff. The Archer's bow is short and straight-limbed (the crescent is the Elms'); the Longbowman's straight stave is taller than he is. No kite: the kite is the line's alone. The torso turns three-quarter, never edge-on, so the panel still shows.
+  - **Bowmen:** the bow drawn, held out sideways and clear of the body, never upright over the head like a staff. The Archer's bow is a short recurve, always drawn (the big crescent is the Elms'); the Longbowman's straight stave is taller than he is. No kite: the kite is the line's alone. The torso turns three-quarter, never edge-on, so the panel still shows.
   - **The Villein:** the worker rule as written. He is bent forward under a big sack, a third of his height or more. The mattock hangs head-down or rides on the sack, never upright over the shoulder (an upright haft is a polearm) and never held out (a tool held out is a weapon). His 0.85 size step is not drawn yet (stature: worker 2.875, the same as the line). Drawing it is a sim change: `stature.ts`, `npm test`, determinism.
-  - **Lean figures:** at least 2 px of white either side of the cross at 4×. The panel takes more of the torso, but the torso stays narrow. The Monk's scapular is broader, and his habit stays brown and flared.
+  - **Lean figures:** at least 2 px of white either side of the cross at 4×. The panel takes more of the torso, but the torso stays narrow. The Monk's scapular stays a narrow strip (4c: white surcoat and a dark hood are the line's look), and his brown habit dominates.
   - **The Trebuchet:** a broad white mantlet, kept below the arm's pivot, so the arm and counterweight stay the silhouette.
 
 **The line in a pack** (2026-12-04, the coordinator's question). On whole-unit crops in packed fights, with the hero ring and a valid Council anchor, readers got the line right 0% (main) and 4% (pass 3b) at 4×, and 24% and 12% at 3×. About 80% said "can't tell": "one more steel-and-white figure in a crowd". A shield forward is the right rule, but it was too small. The line is the one Empire role whose front is **dark**:
@@ -269,6 +292,8 @@ ochre against cold white and steel.
 - The Elms stand **up and lean forward**; the Rimeswarm crouches **low and wide**.
 - **Against the Empire:** the Sentinel's bow is a crescent, the Longbowman's a straight stave.
 
+**People mark:** a silver crescent, horns up, on the brow of each hood and cowl; on the Mountain Gaunt's lead shoulder, as a clasp on the Bear's and the Warden's mantles, on the Hauntress's cat only; none on the Whisp. It is drawn in the cool moonlight ramp under the Empire's white, outlined dark on a dark brow band, never glowing while hidden, never the loudest thing on a unit (the Night Elms owner, landed bc99dc71). In the first read the readers didn't see it, so the people read rests on rule 3's warm, broken pale until the outline pass.
+
 **Fixes:** prop, pose, palette and size. No concept change: the owl mantle and the bark giant are both inside the doc's
 "feathers and a staff" and "walkers that look like their building".
 
@@ -372,6 +397,7 @@ from inside.
 | Empire Powder Sapper ↔ Company Petardier | one man with a keg against one man with a bell | The Empire's pushes a keg on a barrow; the Company's are two men carrying the bell. |
 | Empire Scout Cavalry ↔ Company Outriders | a man on a brown horse, both | A barded warhorse with an upright lance against two shaggy ponies with bows drawn sideways. |
 | Isolde ↔ Nell ↔ the cavalry | mounted heroes read as cavalry | Isolde 1.4× on a white charger, plume and cape; Nell on a mule (**concept**) under a coin standard. |
+| **Empire ↔ Night Elms** (found 2026-12-04, the elms1 read: pale tan Elms called the Empire 14–45 times per zoom; the Talion read as "helmed figure, team square chest") | two pale armies | The white stays the Empire's: one clean surcoat panel with the cross, upright, a dark head. The Elms keep pale bark one step under it, always broken, with no chest panel, and carry their own mark in silver moonlight or living green (rule 3). |
 | Empire Longbowman ↔ Elms Sentinel | two tall archers with big bows | A straight stave and a brimmed hat against a crescent bow and a leaf hood, leaning. |
 | **Night Elms ↔ Rimeswarm** | graphite bodies, violet points, robed figures | Light against dark: bark, moss, ash and silver against graphite and violet-from-a-mouth; tall and leaning against low and wide. |
 | **Night Elms ↔ Council** (found 2026-12-04, after palette A: the Elms called the Council 20 times in 82) | pale ash and moss read as limestone and verdigris | The fix is the Elms': a broken, living edge on every figure (leaf, feather, fur), moss and leaf warm and yellow-green, only living props. The Council stays as it is: square, symmetrical, headless, its verdigris blue-green and under 30% saturation. |

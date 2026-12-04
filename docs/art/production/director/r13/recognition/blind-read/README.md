@@ -46,3 +46,27 @@ The early reads were noisy because readers differ: one says "can't tell" to half
 **Bars from now on** (the coordinator, recorded with this table as the reason):
 - **Role:** worker, caster, siege, cavalry and ranged ≥90% at 4× by day, ≥80% at 3× and at night. Heroes ≥90% read as hero, with the hero ring. Pack melee ≥75% at 4× by day.
 - **People:** ≥85%, from readers who read the Council at ≥80% in the same mixed folder. A read where the Council falls below 80% counts as no measurement and is read again.
+
+## The brief is frozen (2026-12-04)
+
+A reader names a people by matching the crop against the brief's six lines, so the wording moves the people score
+more than the art does. The same main build scored the Night Elms 23% in one read (the Empire's line then described
+the white surcoat of a branch) and 1% in the next (the line described main's tabards); readers put any humanoid in
+team cloth under whichever line names cloth. **Absolute people figures from reads before this date don't compare
+with each other or with later ones**; each read's paired before → after stands, because both builds met the same lines.
+
+From here every read uses the same six lines: the DISTINCTNESS.md identity lines, word for word, except the
+Empire's, which describes what main draws until the Empire's pass lands (then its identity line). A people whose
+pass lands changes its line only to its identity line, and the change is named in that read's record.
+
+| | Line |
+|---|---|
+| A (Empire, main) | Men of one height in steel helms or hoods and team-coloured tabards: swordsmen with small shields, archers and longbowmen, brown-robed monks with a crook, knights on barded horses, trebuchets. |
+| B (Gnash) | Broad, low and horned: hide and bronze and soot, a green-lit lamp or tube, and beasts carrying machines. |
+| C (Night Elms) | Pale and slender, leaf hoods, leaning forward: bark and moss and ash with silver moonlight on an edge; walkers taller than men. |
+| D (Rimeswarm) | The darkest thing on the field: low and many-legged, spines on the back, violet light out of a mouth. |
+| E (Council) | A square stone block on bronze legs, no head, a sea-green slot. |
+| F (Company) | A knot of short men in patched ochre, drab and madder, flat hat brims, weapons slanted across the chest, never one alone. |
+
+The Company's and the Gnash's lines describe their targets, not yet what main draws; their reads will be low until
+their passes land, and that is the point of measuring against the target.

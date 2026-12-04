@@ -1230,7 +1230,7 @@ export class HUD {
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
       if (e.key === 'hogvester' && own) side += `<div class="carry">Bitterium aboard <b>${Math.floor(g.gnash.load(e))} / ${GNASH.hog.load}</b> <i>${RES_ICON.gold}</i></div>`;
-      if (e.key === 'pedlar') extra += pedlarSide(g);
+      if (e.key === 'pedlar') extra += pedlarSide(g, e);
       const forging = own && e.key === 'golem' ? foundryOf(e) : [];
       if (forging.length) side += `<div class="prog"><small>Building ${unitName(e.faction, forging[0].key, this.me.researched)}</small><div class="bar prog-bar"><i style="width:${forging[0].progress * 100}%"></i></div></div><div class="queue">${forging.map((it, i) => `<img class="${i ? 'q-next' : 'q-now'}" src="${cmdIcon('unit', it.key, e.faction, g.localTeam, i ? 'sm' : 'lg')}"/>`).join('')}</div>`;
       // a Free Company soldier's rank; the captain's level and what she carries
