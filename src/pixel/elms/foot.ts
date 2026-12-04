@@ -342,10 +342,10 @@ function clawArm(p: Pix, v: View, st: number, sh: number, hip: number, lean: (y:
     ? st === 0
       ? { dx: -5.4, dy: 6.4, ang: 2.1 }
       : st === 1
-        ? { dx: 1, dy: 1.6, ang: -0.3 }
+        ? { dx: -1.2, dy: 1.6, ang: -0.3 }
         : st === 2
           ? { dx: 0.6, dy: -0.4, ang: -0.8 }
-          : { dx: 0.6, dy: 0.2, ang: -0.3 }
+          : { dx: -1.2, dy: 0.2, ang: -0.3 }
     : st === 0
       ? { dx: -1.6, dy: 5, ang: 1.75 }
       : st === 1
@@ -366,7 +366,7 @@ function clawArm(p: Pix, v: View, st: number, sh: number, hip: number, lean: (y:
     const shx = S(-CL.B - 0.4, lean(sh) + 0.4);
     if (v.i === 1 || v.i === 2) arm(l, shx, Y(sh - 0.6), hx, Y(hy), LIMB[3], false);
     l.line(R(hx - ux * butt), R(Y(hy - uy * butt)), R(tx), R(Y(ty)), PALEWOOD[2]);
-    talons(l, tx, Y(ty), ux, -uy, out);
+    talons(l, tx, Y(ty), ux, -uy, out, turned);
     if (v.i !== 1 && v.i !== 2) arm(l, shx, Y(sh - 0.6), hx, Y(hy), LIMB[3], false);
     l.set(R(hx - 0.5), R(Y(hy)), SKIN[2]);
     // the swing's smear, pale bone at its leading edge
@@ -386,16 +386,18 @@ function clawArm(p: Pix, v: View, st: number, sh: number, hip: number, lean: (y:
  * hooked toward `out`: a bear's raking paw on a stick, the ink between them keeping them three. The side's cloth
  * binds it to the stave.
  */
-function talons(l: Pix, x: number, y: number, ux: number, uy: number, out: number) {
+function talons(l: Pix, x: number, y: number, ux: number, uy: number, out: number, fan = false) {
   let px = -uy,
     py = ux;
   if (py < 0 === out > 0) (px = -px), (py = -py);
   const at = (u: number, w: number, c: number) => l.set(R(x + ux * u + px * w - 0.5), R(y + uy * u + py * w), c);
   for (let u = -2.2; u <= -0.4; u += 0.3) for (let w = -1.2; w <= 1.2; w += 0.3) at(u, w, TEAM[u > -0.8 ? 3 : 2]);
   for (let w = -2; w <= 2; w++) at(0.4, w, LEATHER[2]);
+  // fanned (turned, the paw end-on to us): the talons spread so the ink between them leaves daylight, or the paw is
+  // one flat block and reads as a club
   for (const w0 of [-2.2, 0, 2.2]) {
     const curl = [0, 0.2, 0.5, 1, 1.7];
-    for (let u = 1; u <= 5; u++) at(u + 0.2, w0 + curl[u - 1], BONE[u >= 2 ? 4 : 3]);
+    for (let u = 1; u <= 5; u++) at(u + 0.2, w0 * (fan ? 1 + u * 0.22 : 1) + curl[u - 1], BONE[u >= 2 ? 4 : 3]);
   }
 }
 
@@ -461,8 +463,16 @@ function sentinel(a: Ask): Pix {
     const x0 = Math.min(xa, xb) - (v.i === 2 ? 0.8 : 0),
       x1 = Math.max(xa, xb) + (v.i === 0 ? 0.4 : 0);
     const out = (xb > xa) === (v.i !== 4) ? 1 : -1;
-    const deep = (x: number) => Y(hip - (out * (x - (x0 + x1) / 2) > 0 ? 7.6 : 4));
-    t.poly([[x0, Y(hip + 0.2)], [x1, Y(hip + 0.2)], [x1, deep(x1)], [x0, deep(x0)]], TEAM[3]);
+    // its hem cut in leaf points, slanting from short at the inside to long at the outside (a level or square end is
+    // a tabard: the Empire's)
+    const n = Math.max(3, Math.round(x1 - x0));
+    const hemPts: [number, number][] = [];
+    for (let i = 0; i <= n; i++) {
+      const x = x1 - (i * (x1 - x0)) / n,
+        f = out > 0 ? (x - x0) / (x1 - x0) : (x1 - x) / (x1 - x0);
+      hemPts.push([x, Y(hip - 4 - f * 3.8 + (i % 2 ? 1.4 : 0))]);
+    }
+    t.poly([[x0, Y(hip + 0.2)], [x1, Y(hip + 0.2)], ...hemPts], TEAM[3]);
     fray(t, { every: 2, seed: 1, sides: 'b', long: 0.5 });
     l.blit(t, 0, 0);
   });
