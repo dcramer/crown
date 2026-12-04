@@ -89,3 +89,18 @@ python3 tools/audit/compare.py audit/before audit/after audit/compare lineup-2x 
 ```
 
 Captures are not committed (keep them in a scratch folder or `audit/`, which git ignores).
+
+## roster-fight.mjs, roster-sheet.py and anim-strips.mjs: units in a fight, and their frames
+
+```bash
+node tools/audit/roster-fight.mjs shots/ --url http://localhost:5201 --f wild --e well [--night] [--seq 12]
+python3 tools/audit/roster-sheet.py shots/ sheets/          # <f>-fight.png (day and night, 3x and 1x), <f>-seq.png
+node tools/audit/anim-strips.mjs sheets/ --url http://localhost:5201 [--f crown,horn]
+```
+
+`roster-fight` stages one people's whole roster (artcheck `ROSTER`) against another's and shoots it drawn up (with
+every unit's key and screen position, for the labelled sheet), at contact and in the melee at 3×, and the same
+melee held still at 1×. `anim-strips` lays every unit's idle, walk, attack and death out in the five drawn facings at
+1× and 4×, and measures what the view does with them: facings drawn apart, walk cadence and foot slide against a
+live-sampled speed, the frame on screen when a blow lands, repeated attack frames, how long a death takes and how
+alike a people's corpses are (`anim.json`). Round 11's audit (docs/art/production/director/r11/audit/) is built from them.
