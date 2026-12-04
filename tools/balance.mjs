@@ -7,7 +7,7 @@
  *
  *   node tools/balance.mjs [--games 20] [--fa crown,horn] [--d normal] [--vs hard] [--max 84]
  *                          [--seed0 100] [--layout 0] [--map winter] [--seats a,b,c,d] [--swap] [--jobs N] [--idle [--trace]] [--quiet]
- *                          [--engine node|browser] [--url http://localhost:5206] [--dist dir] [--check N] [--no-lock]
+ *                          [--engine node|browser] [--url http://localhost:5206] [--dist dir] [--check N] [--no-lock] [--record file.jsonl]
  *
  * Game i (0-based) uses seed seed0+i, and sides alternate the way /?sim alternates them, so game i
  * is the same game in every run with the same flags. The seed also draws the game's map layout
@@ -26,6 +26,8 @@
  * `--swap` seats a duel's two sides on each other's halls (GameOptions.swapHalls). Every map is a half turn of itself,
  * so with `--fa x,x` the seat line (in the summary) should hold level both ways: an edge that follows the hall is a rule
  * tied to a compass direction. The matrix plays it per people as its seat check (tools/matrix.mjs).
+ * `--record file.jsonl` writes every game's record (src/simRecord.ts: opening, mix, timings, strength curve, the dumb
+ * counters), a line each, for `node tools/verify-ai/report.mjs file.jsonl` (docs/AI.md, "How to verify").
  * `--idle` adds the idle report (src/simIdle.ts) to every side and a per-faction summary: idle workers and
  * soldiers, soldiers idle over 20 s, gold banked after minute 8, time at the supply cap, first soldier,
  * production buildings with nothing queued, and army and worker counts at minutes 6, 12, 18 and 24.
@@ -63,6 +65,10 @@ const quiet = args.includes('--quiet');
 const idle = args.includes('--idle');
 const trace = args.includes('--trace');
 const swap = args.includes('--swap');
+// --record file: the game record (src/simRecord.ts) of every game, a line each, for tools/verify-ai/report.mjs
+const recordTo = flag('--record', null);
+const recordOut = recordTo ? (await import('node:fs')).createWriteStream(recordTo) : null;
+const { recordLine } = recordTo ? await import('./verify-ai/lib.mjs') : {};
 const log = (s) => !quiet && process.stderr.write(s + '\n');
 
 const sim = await loadSim({ log });
@@ -75,7 +81,7 @@ const teamSpec = (i) => {
   const order = i % 2 ? [...seats.slice(h), ...seats.slice(0, h)] : seats;
   return { index: i, seed: (seed0 + i) >>> 0, sides: order, difficulties: order.map(() => diff), alliances: order.map((_, k) => (k < h ? 0 : 1)), maxMin: Math.max(5, max), idle, trace, ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}) };
 };
-const spec = (i) => seats ? teamSpec(i) : sim.pairSpec(i, facs, diff, vs, seed0, Math.max(5, max), { ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}), idle, trace, ...(swap ? { swap } : {}) });
+const spec = (i) => ({ ...(seats ? teamSpec(i) : sim.pairSpec(i, facs, diff, vs, seed0, Math.max(5, max), { ...(layout !== null ? { layout: Number(layout) } : {}), ...(map !== null ? { map } : {}), idle, trace, ...(swap ? { swap } : {}) })), ...(recordTo ? { record: true } : {}) });
 const round = (x) => (x === null || x === undefined ? null : Math.round(x * 100) / 100);
 
 if (check) {
@@ -125,11 +131,13 @@ await Promise.all(
       sides: r.sides.map((s) => ({ faction: s.faction, difficulty: s.difficulty, won: s.won, seatFell: round(s.seatFell), defeated: round(s.defeated), tier: s.tier, ...(s.idle ? { idle: s.idle, trained: s.trained, kills: s.stats.kills, lost: s.stats.unitsLost, gold: Math.round(s.stats.gold) } : {}) })),
     };
     results.push(line);
+    recordOut?.write(JSON.stringify(recordLine(spec(i), r)) + '\n');
     process.stdout.write(JSON.stringify(line) + '\n');
     log(`  game ${i} (seed ${r.seed}): ${r.winner ?? 'time limit'} at ${r.minutes.toFixed(1)} min · ${(r.ms / 1000).toFixed(0)} s · ${results.length}/${games} done`);
   }),
 );
 await pool.close();
+recordOut?.end();
 
 const decided = results.filter((r) => !r.timeout).map((r) => r.minutes).sort((a, b) => a - b);
 const mean = decided.length ? decided.reduce((a, b) => a + b, 0) / decided.length : null;

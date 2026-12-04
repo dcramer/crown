@@ -19,7 +19,7 @@
  *
  *   node tools/matrix.mjs [--fa all|crown,horn,…] [--pairs crown-horn,wild-rime] [--maps vale,winter,ring:2v2,ring:ffa4|all]
  *                         [--seed0 100] [--max 84] [--games N | --min-games 16 --min-fine 24 --max-games 48 --batch 8]
- *                         [--line 0.62] [--jobs N] [--no-lock] [--no-cache] [--html file] [--write-docs] [--json file] [--quiet]
+ *                         [--line 0.62] [--jobs N] [--no-lock] [--no-cache] [--html file] [--write-docs] [--json file] [--quiet] [--record file.jsonl]
  *                         [--hall-games 16 | --no-hall-check]
  *   node tools/matrix.mjs --gate [--update-baseline]      the CI regression gate (see below)
  *
@@ -104,6 +104,11 @@ const fa = flag('--fa', 'all') === 'all' ? FACTIONS : flag('--fa').split(',');
 const pairs = flag('--pairs', null)?.split(',').map((p) => p.split('-')) ?? fa.flatMap((a, i) => fa.slice(i + 1).map((b) => [a, b]));
 const jobs = Math.max(1, Number(flag('--jobs', process.env.CI ? availableParallelism() : defaultJobs(availableParallelism()))));
 const useCache = !has('--no-cache');
+// --record file: every game's record (src/simRecord.ts) a line each, for tools/verify-ai/report.mjs; records are never
+// cached (they are large), so a recorded run plays its games again
+const recordTo = flag('--record', null);
+const recordOut = recordTo ? (await import('node:fs')).createWriteStream(recordTo) : null;
+const { recordLine } = recordTo ? await import('./verify-ai/lib.mjs') : {};
 const hallGames = gate || has('--no-hall-check') ? 0 : Math.max(2, Number(flag('--hall-games', 16)) & ~1);
 
 /**
@@ -222,11 +227,16 @@ async function game(cell, i) {
   const spec = specOf(cell, i);
   const key = gameKey(spec);
   const hit = cache.get(key);
-  if (hit) {
+  if (hit && !recordOut) {
     cached++;
     return hit;
   }
-  const r = await pool.run(spec);
+  const r = await pool.run(recordOut ? { ...spec, record: true } : spec);
+  if (recordOut) {
+    recordOut.write(JSON.stringify(recordLine(spec, r, { cell: cell.id })) + '\n');
+    delete r.record;
+    if (hit) return hit;
+  }
   delete r.ms;
   for (const s of r.sides) delete s.trained;
   cache.put(key, r);
@@ -329,6 +339,7 @@ if (has('--maps-baseline')) {
 await Promise.all(cells.map(runCell));
 const fairness = await fairnessP;
 await pool.close();
+recordOut?.end();
 
 // ------------------------------------------------------------------ the summary
 const lengthOf = (games) => {

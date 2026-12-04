@@ -1,0 +1,48 @@
+{
+ "version": 1,
+ "about": "The AI verification flags (docs/AI.md, \"How to verify\"). Starting values from the audit; calibrate on main, then ratchet. Bump `version` with every change and say why in the commit.",
+ "variety": {
+  "modalOpeningMax": 0.6,
+  "openingEntropyMin": 0.5,
+  "openingCluster": 3,
+  "mixCluster": 0.5,
+  "attackCvMin": 0.1
+ },
+ "arc": {
+  "lead": 0.15,
+  "leadHoldSeconds": 30,
+  "comebackDeficit": 0.3,
+  "noLeadChangeMax": 0.7,
+  "comebackMin": 0.05,
+  "comebackMax": 0.4,
+  "lengthRealMin": 20,
+  "lengthRealMax": 35
+ },
+ "dumb": {
+  "overMainP95Share": 0.15,
+  "minSideGames": 20,
+  "stuckMaxSeconds": 30
+ },
+ "plausibility": {
+  "commandsMax5s": 22,
+  "reactionMinSeconds": 0.25
+ },
+ "exploit": {
+  "hard": 0.8,
+  "normal": 0.5
+ },
+ "ladder": {
+  "upsetMax": 0.3,
+  "target": 0.7
+ },
+ "adapt": {
+  "shift": 0.25,
+  "withinMinutes": 3
+ },
+ "sprt": {
+  "elo0": -15,
+  "elo1": 5,
+  "alpha": 0.05,
+  "beta": 0.05
+ }
+}

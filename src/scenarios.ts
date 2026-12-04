@@ -9,6 +9,9 @@
 import { ALL_FACTIONS, BUILDINGS, buildingDef, unitDef, type BuildingKey, type Faction, type UnitKey } from './core/defs';
 import { WONDER } from './core/Wonder';
 import type { BotKind } from './core/StyleBot';
+import { EXPLOITS, exploitPeople, type ExploitKind } from './core/ExploitBot';
+import { counterValue, type Census } from './core/defs';
+import type { GameRecord } from './simRecord';
 import type { GameSpec, GameResult } from './simCore';
 import type { MapId } from './world/maps';
 import type { StageKey } from './stages';
@@ -67,6 +70,16 @@ export interface Scenario {
 // (not the Company of Zeroes: they stake veins rather than raise works, which the bots don't know)
 const BOT_PEOPLES: Faction[] = ['crown', 'horn'];
 const notBeaten = (r: GameResult, ai: number[]) => (ai.some((t) => r.sides[t].defeated !== null) ? 'an AI was beaten' : null);
+
+const EXPLOIT_ABOUT: Record<ExploitKind, string> = {
+  workers: 'a worker rush from the first second',
+  towers: 'a tower rush, Briar Wards laid by the hall and its vein',
+  snipe: 'riders swing wide round the front for the workers alone',
+  exposnipe: 'an army that razes the first expansion, and only that',
+  counter: "one unit massed, the hard counter to the AI's main unit (and the adaptation check)",
+  harass: 'two squads at once, the home vein and the farthest works',
+  race: 'a base race: the army walks at the buildings and never defends',
+};
 
 export const SCENARIOS: Scenario[] = [
   { name: 'duel', about: 'AI against AI on the Vale', seats: [null, null], outcome: null },
@@ -198,10 +211,56 @@ export const SCENARIOS: Scenario[] = [
   },
   { name: 'rush', about: 'two barracks and every soldier at the AI from minute 2.5, again and again: the AI must hold', seats: ['rush', null], outcome: notBeaten },
   { name: 'expand', about: 'a fast expander with a token army: the AI should punish it', seats: ['expand', null], outcome: notBeaten },
+  // the exploiters (src/core/ExploitBot.ts; tools/verify-ai/exploit.mjs judges the AI's win rate against each, Hard and Normal)
+  ...EXPLOITS.map(
+    (k): Scenario => ({ name: `x-${k}`, about: `exploiter: ${EXPLOIT_ABOUT[k]}`, seats: [k, null], peoples: (i, seat) => (seat === 0 ? exploitPeople(k) : ALL_FACTIONS[i % ALL_FACTIONS.length]), outcome: notBeaten }),
+  ),
   { name: '2v2', about: 'two against two, the AI with a human-like (scripted) ally', seats: [null, 'script', null, null], alliances: [0, 0, 1, 1], outcome: null },
   { name: 'ffa', about: 'four AIs, each for itself, on the Crowned Ring', seats: [null, null, null, null], map: 'ring', outcome: null },
   { name: '3v3', about: 'three AIs against three on the Mirefields', seats: [null, null, null, null, null, null], alliances: [0, 0, 0, 1, 1, 1], map: 'mire', outcome: null },
 ];
+
+
+/**
+ * The adaptation check (docs/AI.md, "How to verify"): the counter bot masses the hard counter to the AI's main unit;
+ * from when its eighth is out (`t0`, its queue time plus 25 s of training), does the AI shift its production toward
+ * an answer (a unit of its own that fares better against that counter than its main unit does) within `within`
+ * game minutes? `shift` is the answers' share of the AI's production (by cost) in that window less their share in
+ * the as long before it. Null when the bot never massed eight, or the AI has no better answer among what it trained.
+ */
+export function adaptation(sides: { faction: Faction }[], rec: GameRecord, ai: number, bot: number, within = 3) {
+  const botTrain = rec.sides[bot].train;
+  const tally = new Map<string, number[]>();
+  for (const [m, k] of botTrain) (tally.get(k) ?? tally.set(k, []).get(k)!).push(m);
+  const counter = [...tally].sort((a, b) => b[1].length - a[1].length)[0];
+  if (!counter || counter[1].length < 8) return null;
+  const t0 = counter[1][7] + 25 / 60;
+  const cdef = unitDef(sides[bot].faction, counter[0] as UnitKey);
+  const census: Census = { armour: { light: 0, mail: 0, plate: 0, fortified: 0 }, damage: { blade: 0, pierce: 0, siege: 0, ley: 0 } };
+  census.armour[cdef.armourClass] = 1;
+  census.damage[cdef.damageKind] = 1;
+  const f = sides[ai].faction;
+  const cost = (k: string) => {
+    const d = unitDef(f, k as UnitKey);
+    return d.cost.gold + d.cost.oil;
+  };
+  const made = rec.sides[ai].train.filter(([, k]) => k !== 'worker' && unitDef(f, k as UnitKey).basic + unitDef(f, k as UnitKey).piercing > 0);
+  const before = made.filter(([m]) => m >= t0 - within && m < t0);
+  const by = new Map<string, number>();
+  for (const [, k] of before) by.set(k, (by.get(k) ?? 0) + cost(k));
+  const main = [...by].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (!main) return null;
+  const value = (k: string) => counterValue(unitDef(f, k as UnitKey), census);
+  const answers = [...new Set(made.map(([, k]) => k))].filter((k) => value(k) > value(main) * 1.05);
+  if (!answers.length) return { t0, counter: counter[0], main, answers, before: 0, after: 0, shift: null };
+  const share = (xs: [number, string][]) => {
+    const all = xs.reduce((n, [, k]) => n + cost(k), 0);
+    return all ? xs.filter(([, k]) => answers.includes(k)).reduce((n, [, k]) => n + cost(k), 0) / all : 0;
+  };
+  const after = made.filter(([m]) => m >= t0 && m < t0 + within);
+  const r2 = (x: number) => Math.round(x * 100) / 100;
+  return { t0: r2(t0), counter: counter[0], main, answers, before: r2(share(before)), after: r2(share(after)), shift: r2(share(after) - share(before)) };
+}
 
 export const scenario = (name: string) => SCENARIOS.find((s) => s.name === name) ?? null;
 
