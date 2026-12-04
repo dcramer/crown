@@ -8,15 +8,21 @@
  *
  *   node tools/verify-ai/sprt.mjs [--base origin/main] [--test <ref>] [--d normal,hard] [--max 84] [--max-pairs 1500]
  *                                 [--seed0 1000] [--elo0 -15 --elo1 5] [--out file.jsonl] [--json summary.json]
+ *                                 [--resume a.jsonl,b.jsonl]
  *
  * `--base` is the build the test AI must not lose to (default origin/main); `--test` is this working tree's AI unless
  * a ref is given. The rules (everything but src/ai) are always this tree's. A game at the time limit counts for the
  * side a third ahead on worth, else as a draw. Exits 0 when H1 is accepted for every difficulty (no regression),
  * 1 on a regression, 2 when the cap came first (inconclusive).
+ *
+ * A behaviour fix (one that takes visibly odd play away and needn't win more) is tested for non-regression only:
+ * `--elo0 -10 --elo1 0`. `--resume` carries a run on from earlier runs' `--out` lines: their pairs of the same base
+ * and test commits count, and their seeds are not played again (`--test` must name a ref; a working tree has no commit
+ * to match). `--out` may be one of the files resumed: it is appended to.
  */
 import '../fastsim/newest-node.mjs';
 import { availableParallelism } from 'node:os';
-import { createWriteStream, writeFileSync } from 'node:fs';
+import { createWriteStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createPool, defaultJobs, loadSim } from '../fastsim/pool.mjs';
 import { mixedBundle } from './mixed.mjs';
 import { recordLine, TH, r2 } from './lib.mjs';
@@ -56,16 +62,44 @@ export function eloOfPenta(penta) {
   return { elo: r2(eloOf(mu)), lo: r2(eloOf(mu - 1.96 * sd)), hi: r2(eloOf(mu + 1.96 * sd)), score: r2(mu) };
 }
 
-export async function sprt({ pool, sim, tags, d, max, maxPairs, seed0, elo0, elo1, alpha, beta, out = null, say = log }) {
+/** Pairs already played by earlier runs (their `--out` lines) of the same base and test commits at `d`: the pentanomial and their seeds. */
+export function resumed(files, d, tags) {
+  const by = new Map();
+  for (const f of files)
+    for (const l of existsSync(f) ? readFileSync(f, 'utf8').split('\n') : []) {
+      if (!l) continue;
+      const r = JSON.parse(l);
+      if (r.sprt !== d || r.test !== tags.test || r.base !== tags.base) continue;
+      const seat = r.sides.findIndex((s) => s.ai === r.test);
+      const w = r.winAlliance ?? r.leader;
+      const p = by.get(r.seed) ?? { n: 0, pts: 0 };
+      p.n++;
+      p.pts += w == null ? 0.5 : w === r.sides[seat].alliance ? 1 : 0;
+      by.set(r.seed, p);
+    }
+  const penta = [0, 0, 0, 0, 0],
+    seeds = new Set();
+  for (const [seed, p] of by) if (p.n === 2) penta[Math.round(p.pts * 2)]++, seeds.add(seed);
+  return { penta, seeds };
+}
+
+export async function sprt({ pool, sim, tags, d, max, maxPairs, seed0, elo0, elo1, alpha, beta, out = null, say = log, prior = null }) {
   const lower = Math.log(beta / (1 - alpha)),
     upper = Math.log((1 - beta) / alpha);
   const fs = sim.ALL_FACTIONS;
   const pairings = fs.flatMap((a, i) => fs.slice(i).map((b) => [a, b]));
-  const penta = [0, 0, 0, 0, 0];
-  let pairs = 0,
+  const penta = prior ? [...prior.penta] : [0, 0, 0, 0, 0];
+  let pairs = penta.reduce((a, b) => a + b, 0),
+    started = pairs,
     next = 0,
     verdict = null,
     errors = 0;
+  const decide = (L) => {
+    if (verdict === null && pairs >= 10 && L >= upper) verdict = 'H1';
+    else if (verdict === null && pairs >= 10 && L <= lower) verdict = 'H0';
+  };
+  // (resumed pairs may decide it already)
+  decide(llr(penta, elo0, elo1));
   // the test AI's points from one game: 1 a win, ½ a draw (or a time limit with neither a third ahead), 0 a loss
   const points = (r, seat) => {
     const w = r.winAlliance ?? r.leader;
@@ -81,8 +115,10 @@ export async function sprt({ pool, sim, tags, d, max, maxPairs, seed0, elo0, elo
   };
   // keep the pool full; stop handing out pairs once decided, and let those in flight finish
   const workers = Array.from({ length: Math.max(1, Math.floor(pool.jobs / 2)) }, async () => {
-    while (verdict === null && next < maxPairs) {
+    while (verdict === null && started < maxPairs) {
       const k = next++;
+      if (prior?.seeds.has((seed0 + k) >>> 0)) continue;
+      started++;
       let p;
       try {
         p = await playPair(k);
@@ -99,8 +135,7 @@ export async function sprt({ pool, sim, tags, d, max, maxPairs, seed0, elo0, elo
         const e = eloOfPenta(penta);
         say(`  ${d}: ${pairs} pairs · penta ${penta.join('/')} · elo ${e.elo} [${e.lo}, ${e.hi}] · LLR ${r2(L)} (${r2(lower)}, ${r2(upper)})`);
       }
-      if (verdict === null && pairs >= 10 && L >= upper) verdict = 'H1';
-      else if (verdict === null && pairs >= 10 && L <= lower) verdict = 'H0';
+      decide(L);
     }
   });
   await Promise.all(workers);
@@ -116,13 +151,18 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const tags = { base: bundle.tags[0], test: test ? bundle.tags[1] : null };
   const pool = await createPool({ jobs: defaultJobs(availableParallelism()), label: 'verify-ai sprt', log, bundle });
   const outFile = flag('--out', null);
-  const out = outFile ? createWriteStream(outFile) : null;
+  const resume = flag('--resume', null)?.split(',') ?? [];
+  if (resume.length && !test) throw new Error('--resume needs --test <ref>: a working tree has no commit to match');
+  // (read before --out opens: it may be one of them)
+  const priors = new Map(flag('--d', 'normal,hard').split(',').map((d) => [d, resume.length ? resumed(resume, d, tags) : null]));
+  const out = outFile ? createWriteStream(outFile, { flags: resume.length ? 'a' : 'w' }) : null;
   const S = { elo0: Number(flag('--elo0', TH.sprt.elo0)), elo1: Number(flag('--elo1', TH.sprt.elo1)), alpha: TH.sprt.alpha, beta: TH.sprt.beta };
   const t0 = Date.now();
   const results = [];
   for (const d of flag('--d', 'normal,hard').split(',')) {
-    log(`sprt ${d}: test ${test ?? 'this tree'} against base ${base} (${tags.base}) · H0 ${S.elo0} / H1 ${S.elo1} Elo · α ${S.alpha} β ${S.beta}`);
-    const r = await sprt({ pool, sim, tags, d, max: Number(flag('--max', Math.round(60 * sim.TEMPO))), maxPairs: Number(flag('--max-pairs', 1500)), seed0: Number(flag('--seed0', 1000)), ...S, out });
+    const prior = priors.get(d);
+    log(`sprt ${d}: test ${test ?? 'this tree'} against base ${base} (${tags.base}) · H0 ${S.elo0} / H1 ${S.elo1} Elo · α ${S.alpha} β ${S.beta}${prior ? ` · resuming ${prior.seeds.size} pairs` : ''}`);
+    const r = await sprt({ pool, sim, tags, d, max: Number(flag('--max', Math.round(60 * sim.TEMPO))), maxPairs: Number(flag('--max-pairs', 1500)), seed0: Number(flag('--seed0', 1000)), ...S, out, prior });
     results.push(r);
     log(`${r.verdict === 'H1' ? 'PASS' : r.verdict === 'H0' ? 'FAIL' : 'OPEN'} ${d}: ${r.verdict === 'H1' ? 'no regression' : r.verdict === 'H0' ? 'a regression' : r.verdict} after ${r.pairs} pairs (${r.games} games) · penta ${r.penta.join('/')} · elo ${r.elo} [${r.lo}, ${r.hi}] · LLR ${r.llr} in (${r.bounds.join(', ')})`);
   }
