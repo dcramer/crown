@@ -225,7 +225,7 @@ const SACK: Record<View, Part> = {
 };
 
 const VILLEIN: FigureSpec = {
-  long: 1,
+  long: 0,
   handX: -3,
   // a broad felt hat in the dye, an undyed fawn smock, a burlap sack on his back and the mattock on his
   // shoulder: the field hand, brown from hat brim to hem, his side in his hat and his sleeves
@@ -292,13 +292,13 @@ const MILITIA: FigureSpec = {
     up: P(4, 0, '.ccccccc.', 'cCccCccCc', '.cCcccCc.', '.bbbbbbb.', '.cCcCcCc.', 'cCcccccCc'),
     side: P(3, 0, '.cccc..', 'ccCccc.', 'cccCcc.', '.bbbbb.', 'cCccCc.', 'ccCcccc'),
   },
-  // (sleeves of the side's dye to the elbow, as a levy wore his lord's colour)
-  arm: P(1, 4, 'ttt', 'ttt', 'ttt', 'ttt', '.ss'),
+  arm: P(1, 4, 'ccc', 'cCc', 'ccc', '.cc', '.ss'),
   weapon: club,
-  // a small round board of bare wood, rimmed in the side's dye about its iron boss
+  // a round board, its wooden face painted in the side's dye about an iron boss, its rim bare wood: his one place of
+  // the side
   shield: {
-    front: P(3, 0, '..ttt..', '.ttttt.', 'ttttttt', 'tddiddt', 'tdddddt', '.tdddt.', '..ttt..'),
-    side: P(0, 1, '.tt.', 'tddt', 'tdit', 'tddt', 'tddt', '.tt.'),
+    front: P(5, 0, '...ddddd...', '.ddtttttdd.', '.dtttttttd.', 'dtttttttttd', 'dtttttttttd', 'dttttittttd', 'dtttttttttd', 'dtttttttttd', '.dtttttttd.', '.ddtttttdd.', '...ddddd...'),
+    side: P(3, 0, '..ddd..', '.dtttd.', 'dtttttd', 'dtttttd', 'dttittd', 'dtttttd', 'dtttttd', '.dtttd.', '..ddd..'),
   },
   // (side-on it's held before him: slung on his back it sat where the Villein's sack does, and the two were one man)
   shieldFore: true,
