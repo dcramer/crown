@@ -276,6 +276,7 @@ from inside.
 | Isolde ↔ Nell ↔ the cavalry | mounted heroes read as cavalry | Isolde 1.4× on a white charger, plume and cape; Nell on a mule (**concept**) under a coin standard. |
 | Empire Longbowman ↔ Elms Sentinel | two tall archers with big bows | A straight stave and a brimmed hat against a crescent bow and a leaf hood, leaning. |
 | **Night Elms ↔ Rimeswarm** | graphite bodies, violet points, robed figures | Light against dark: bark, moss, ash and silver against graphite and violet-from-a-mouth; tall and leaning against low and wide. |
+| **Night Elms ↔ Council** (found 2026-12-04, after palette A: the Elms called the Council 20 times in 82) | pale ash and moss read as limestone and verdigris | The fix is the Elms': a broken, living edge on every figure (leaf, feather, fur), moss and leaf warm and yellow-green, only living props. The Council stays as it is: square, symmetrical, headless, its verdigris blue-green and under 30% saturation. |
 | Every people's caster ↔ its melee | same man, a different stick | The caster rule: tallest on foot, staff above the head with a lit top, robes to the ground, a hand up. |
 | Every people's worker ↔ its melee | same man, a different stick | The worker rule: a step smaller, bent, a load, no weapon. |
 

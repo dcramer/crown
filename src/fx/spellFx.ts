@@ -19,6 +19,7 @@ import { Pix } from '../pixel/Pix';
 import { PPU } from '../render/Renderer';
 import { QuadBatch } from '../render/QuadBatch';
 import { AtlasSprites, RAMP, atlasTexture, type Ramp } from './AtlasSprites';
+import { MOON, MOON_HEART } from '../pixel/elms/kit';
 
 // ---- the peoples' magic light (rim, lo, mid, hi, heart) --------------------------------------------------------
 
@@ -26,7 +27,9 @@ export const RAMPS = {
   holy: [0x5a4214, 0x8a6420, 0xc49a38, 0xf0d070, 0xfff6d8],
   bitter: [0x1e3a16, 0x2e5a22, 0x4e8a34, 0x7cc04a, 0xd8f8a0],
   blood: [0x3a0a08, 0x6e0e0c, 0xa82a14, 0xe0641e, 0xffc070],
-  moon: [0x302650, 0x4c3e82, 0x8070c4, 0xb4a6ea, 0xf0ecff],
+  // the Night Elms' moonlight, their sprites' own: silver behind, lavender toward a white heart (silver to the heart, a
+  // star was lost on snow; lavender all through, it was the Rimeswarm's violet)
+  moon: [MOON[0], MOON[2], MOON[3], MOON_HEART, 0xf2eeff],
   ley: [0x1c4a3a, 0x2e7a5c, 0x52b088, 0x96e0bc, 0xe4fff0],
   maw: [0x2a1648, 0x4a2a8a, 0x7a4ad0, 0xb080ff, 0xe8d8ff],
   gold: [0x4e300e, 0x84652e, 0xc88a28, 0xffd070, 0xfff4d0],

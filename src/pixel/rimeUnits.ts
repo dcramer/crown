@@ -29,14 +29,17 @@ const L = (p: Pix, f: (l: Pix) => void) => layer(p, f, UNIT_INK);
 // ---------------------------------------------------------------------------
 // The beasts' ramps and shapes. The kit's frost-violet chitin (rimeKit.ts, still the Maws') sat beside the blue team's
 // hue, so a blue swarm hid its colour and a red one's crests read as markings. A beast's hide is graphite with a
-// breath of violet, its bone a step duller, and its back is team paint: the most saturated mass on it, but never the
+// breath of violet (dark: the darkest army on the field, DISTINCTNESS.md rule 3), its bone a step duller, and its back is team paint: the most saturated mass on it, but never the
 // lightest (art round 9: a packed swarm whose paint outshone near-black hides read as one mass of its colour). The
 // light is the bone band, the frost on its top edges and its hide's lit flank.
 
 /** Hide: bodies, legs, heads (its lit steps a little lifted, so a lit flank reads as a form beside the paint). */
-const HIDE = [0x16141b, 0x2a2633, 0x3d3749, 0x544c66, 0x6e6884];
-/** Bone: one band under the team back, tusks, flaps. */
-const BONE = [0x3e3d45, 0x5a5962, 0x78767f, 0x96949d, 0xaeacb5];
+const HIDE = [0x130f1a, 0x211e28, 0x2e2b35, 0x3f3a49, 0x524e5e];
+/**
+ * Bone: one band under the team back, tusks, flaps. Its top step stays lighter than the lightest seat's paint (yellow,
+ * L* 73): the bone and the lit flank carry a beast's light, never its team back.
+ */
+const BONE = [0x383640, 0x504e59, 0x696772, 0x83808c, 0xbbb8c5];
 
 /**
  * The Mouth's light as a beast carries it: out of the dark straight to the pale steps. The glow's deep violets sat on the
@@ -1748,8 +1751,8 @@ function hild(v: View, act: Act, i: number): Pix {
  * value structure no other unit has.)
  */
 // (dusky, not saturated: a royal-violet shadow was the violet side's own paint, tools/audit/teamcheck.mjs)
-const BONEW_HAND = [0x1c1424, 0x30233c, 0x3a3846, 0x9a94c0];
-const DEAD_HAND = [0x140e1a, 0x22192c, 0x2a2834, 0x6a6290];
+const BONEW_HAND = [0x17111b, 0x251d2b, 0x2d2b35, 0x9a94c0];
+const DEAD_HAND = [0x110b16, 0x1b1520, 0x212029, 0x6a6290];
 const HAND_MATS: Mats = { f: BONEW_HAND, b: DEAD_HAND, n: ICE, q: [HOLLOW, 0x18161e, 0x24212c, 0x302c3a], e: GLOW.slice(1), t: R.team };
 /** Drawn 1.8× its first size: at a lurcher and a half it was lost in a fight; the Hand stands over the swarm now. */
 const HAND_S = 1.8;
@@ -1955,7 +1958,7 @@ const BONEW = [0x55545c, 0x7c7b86, 0xa6a5b0, 0xcac9d2];
  * Mantles: the beasts' graphite with a breath of frost-violet. A bluer violet hood sat on the steel-blue side's own tabard
  * (ΔE 17, tools/audit/teamcheck.mjs); this one clears every seat by 28 or more.
  */
-const FROST = [0x2c2834, 0x443e50, 0x625a70, 0x857c92];
+const FROST = [0x25222c, 0x38343f, 0x4f4b57, 0x6b6572];
 /** What is left of their skin: grey, cold. */
 const DEAD = [0x4a4c58, 0x6c7080, 0x9298a8, 0xb4bac8];
 const HOLLOWS = [0x0e0d12, 0x18161e, 0x24212c, 0x302c3a];

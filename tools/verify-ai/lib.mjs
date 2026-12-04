@@ -58,6 +58,20 @@ export function pct(xs, p) {
   return s[lo] + (s[Math.min(s.length - 1, lo + 1)] - s[lo]) * (i - lo);
 }
 export const median = (xs) => pct(xs, 0.5);
+
+const LOG_FACT = [0];
+const lnC = (n, k) => {
+  for (let i = LOG_FACT.length; i <= n; i++) LOG_FACT[i] = LOG_FACT[i - 1] + Math.log(i);
+  return k < 0 || k > n ? -Infinity : LOG_FACT[n] - LOG_FACT[k] - LOG_FACT[n - k];
+};
+/** One-sided Fisher's exact test: the chance of `a` or more of `n` past the line when main had `b` of `nb`, if both share one rate. */
+export function fisherOver(a, n, b, nb) {
+  const N = n + nb,
+    K = a + b;
+  let p = 0;
+  for (let x = a; x <= Math.min(n, K); x++) p += Math.exp(lnC(K, x) + lnC(N - K, n - x) - lnC(N, n));
+  return Math.min(1, p);
+}
 export function cv(xs) {
   const s = xs.filter((x) => x !== null && x !== undefined);
   if (s.length < 2) return null;
@@ -269,15 +283,20 @@ export function summarise(lines, base = null) {
     if (p.stuckMax > TH.dumb.stuckMaxSeconds) flag(f, 'stuckMax', `a unit stuck ${p.stuckMax} s (over ${TH.dumb.stuckMaxSeconds})`, seedsOf(({ l, t }) => l.record.sides[t].dumb.stuckMax > TH.dumb.stuckMaxSeconds));
     if (p.plausibility.commandsMax5s > TH.plausibility.commandsMax5s) flag(f, 'commands5s', `${p.plausibility.commandsMax5s} orders in 5 s (over ${TH.plausibility.commandsMax5s})`, seedsOf(({ l, t }) => l.record.sides[t].plaus.commandsMax5s > TH.plausibility.commandsMax5s));
     if (p.plausibility.reactionMin !== null && p.plausibility.reactionMin < TH.plausibility.reactionMinSeconds) flag(f, 'reaction', `answered a threat ${p.plausibility.reactionMin} s after first seeing it (under ${TH.plausibility.reactionMinSeconds})`, seedsOf(({ l, t }) => l.record.sides[t].plaus.reactions.some((x) => x < TH.plausibility.reactionMinSeconds)));
-    // against main: too many side-games past main's 95th percentile
+    // against main: more side-games past main's 95th percentile than main's own, by Fisher's exact test. Every people ×
+    // counter is a test (60), so each is held to familyAlpha / tests: a flat share flagged by chance in most runs.
     const bp = base?.peoples?.[f];
     if (bp && games.length >= TH.dumb.minSideGames)
       for (const k of DUMB) {
-        const p95 = bp.dumb?.[k]?.p95;
-        if (p95 === null || p95 === undefined) continue;
+        const bk = bp.dumb?.[k];
+        if (bk?.p95 === null || bk?.p95 === undefined || !bk.n) continue;
         const xs = r.filter((g) => g.x[k] !== null);
-        const over = xs.filter((g) => g.x[k] > p95);
-        if (xs.length >= TH.dumb.minSideGames && over.length / xs.length > TH.dumb.overMainP95Share) flag(f, `dumb:${k}`, `${k}: ${Math.round((over.length / xs.length) * 100)}% of side-games past main's 95th percentile ${p95} (over ${TH.dumb.overMainP95Share * 100}%)`, over.map((g) => g.l.seed));
+        const over = xs.filter((g) => g.x[k] > bk.p95);
+        if (xs.length < TH.dumb.minSideGames) continue;
+        const mainOver = bk.n - 1 - Math.floor((bk.n - 1) * 0.95);
+        const p = fisherOver(over.length, xs.length, mainOver, bk.n);
+        const tests = Object.keys(base.peoples).length * DUMB.length;
+        if (p < TH.dumb.familyAlpha / tests) flag(f, `dumb:${k}`, `${k}: ${over.length} of ${xs.length} side-games past main's 95th percentile ${bk.p95} (main ${mainOver} of ${bk.n}; p ${p.toExponential(1)}, under ${TH.dumb.familyAlpha} / ${tests} tests)`, over.map((g) => g.l.seed));
       }
   }
   // per matchup and per map: the arc and the length

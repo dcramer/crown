@@ -150,7 +150,7 @@ alive and the share of its unit-seconds: the proxy for which sprites to paint fi
 node tools/audit/recog-size.mjs out/ --url http://localhost:5201 [--res 1080,1440,2160] [--f crown,horn] [--plate crown] [--map vale]
 node tools/audit/recog-crops.mjs set/ --url http://localhost:5201 [--res 1080] [--zoom 1..5] [--maps vale] [--times day,night] \
   [--pairs crown-horn,horn-crown,wild-rime,rime-wild,well-coin,coin-well] [--extra winter:night:crown-horn] [--count 120] [--seed 1] [--query '&x=1']
-node tools/audit/rolecheck.mjs --url http://localhost:5201 --crowd set/crowd.json [--md out.md]
+node tools/audit/rolecheck.mjs --url http://localhost:5201 --crowd set/crowd.json [--across wild,rime] [--md out.md]
 ```
 
 `recog-size` measures every roster kind's height and width on the screen at the game's own zoom (4× at 1080p, 5× at
@@ -168,7 +168,34 @@ prototype is measured the same way: point `--url` at its server or build (`npx v
 `--query`; keep `--seed` to get the same scenes. `rolecheck --crowd` then scores each pair of a people's seven crowd roles
 on those pixels (artcheck `screenRead`) beside the sprite score, against the floor of two units of one role: a guide,
 not a test.
+`--across a,b` scores how far two peoples read apart in the same fight instead: each unit of one against each of the
+other in the same shot, by light, overall and role for role.
+
+## moon-plate.mjs: the Night Elms' moonlight and Shademeld, staged
+
+`node tools/audit/moon-plate.mjs out/ --url http://localhost:5201 [--only meld,family,starfell] [--scales 1,3]`: on the
+real GPU, HUD hidden, paused and stepped by hand: the roster in plain sight over the same roster in Shademeld at night,
+with a trio melded, selected and hovered; the moonlight family (Whisps, a Moonwell, Detonate, a glaive's leap, a star,
+Starfell); and Starfell over the Elms and the Rimeswarm on the Vale and the Winterfold, by day and at night. Beside each
+shot, a `.json` with the scene's middle on screen.
 
 ## concept-today.mjs and concept-sheets.py: concept shapes before anyone paints
 
 `node tools/audit/concept-today.mjs today.json --url http://localhost:5201` then `python3 tools/audit/concept-sheets.py out/ --today today.json [--only crown,across]`: every unit of docs/factions/DISTINCTNESS.md as rough flat shapes (data per unit in the .py: rectangles, ellipses, polygons on the art grid), silhouette, flat colour, a crowd and today's sprites filled black, at 1×, 3× and 4×, one sheet per people plus `across.png` (docs/art/production/director/r13/distinct/concepts/).
+
+## palette-split.mjs: two peoples' palettes as drawn, and what a recolour would do
+
+```bash
+node tools/audit/palette-split.mjs out/ --url http://localhost:5471 [--pair wild,rime] [--variants now,A,B,C] \
+  [--scenes vale-day,vale-night,vale-meld,winter-night] [--sheet sheet.png] [--md table.md]
+```
+
+Every unit of each people's roster at all eight facings on clear ground, side 0, drawn by the real unit shader and screen
+grade at 1×, read back from the frame (team paint is the frame's alpha tag, ink the silhouette's edge colour, both left
+out): the hue histogram in 30° bins, L* and C* quartiles, and the overlap (the share of each army's pixels in hue ×
+chroma × lightness cells the other fills). The same for the sprites' own idle colours, each named by the `const` in
+`src/pixel` it comes from, with the colours that fill the other's cells. A variant (in the file) moves named constants
+in CIELAB and is applied to side 0's baked sheets before the units are drawn, a palette remap with no code changed, so
+its overlap is measured as drawn; `vale-meld` draws the Night Elms in Shademeld as their owner sees them. `--sheet`
+draws each variant's palette strips and a mock of three units a people at 3× on the Vale by day and at night. Raw
+numbers go to `out/numbers.json`, every capture to `out/`.

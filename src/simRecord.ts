@@ -401,7 +401,14 @@ class Recorder implements OrderWatcher {
     for (const m of MARKS) if (s.mix.length < MARKS.indexOf(m) + 1 && now >= m * 60) s.mix.push(this.mixNow(t));
 
     const foes = g.foes(t);
-    // the foe's seat in sight, and its buildings struck
+    // the foe's seat in sight, and its buildings struck. A Company camp or a Gnash Yurt packed on the road is still its seat.
+    if (s.times.scout === null)
+      for (const f of foes)
+        for (const u of g.players[f].units) {
+          if (u.dead || u.key !== 'camp') continue;
+          const cargo = g.companies.cargo(u);
+          if (cargo && isSeat(cargo) && this.seen(t, u.pos.x, u.pos.z, TILE)) s.times.scout = this.min();
+        }
     for (const f of foes)
       for (const b of g.players[f].buildings) {
         if (b.dead) continue;

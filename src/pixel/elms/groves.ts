@@ -19,7 +19,7 @@
  * `i` is the frame (0 built, 1… its work frames: hero.ts `work`).
  */
 import { Pix, hash2 } from '../Pix';
-import { ASH, BARK, ELDER, LEATHER, MOON, MOSS, NIGHTLEAF, STONE, TEAM, ball, blossoms, crown, glaive, hollow, lantern, layer, limb, mossRing, ribbon, rootKnee, speckle, tone, trunk } from './kit';
+import { ASH, BARK, ELDER, LEATHER, MOON, MOON_HEART, MOSS, NIGHTLEAF, STONE, TEAM, ball, blossoms, crown, glaive, hollow, lantern, layer, limb, mossRing, ribbon, rootKnee, speckle, tone, trunk } from './kit';
 
 /** Gold in the rock, warm and few. */
 const GOLD = [0x5a4422, 0x8a6a2e, 0xc09a44, 0xe8c870];
@@ -106,13 +106,13 @@ export function moonwell(p: Pix, F: number, S: number, lv = 0, i = 0) {
   });
   layer(p, (l) => {
     const depth = [0, 0.6, 1.4, 2.4][lv];
-    const lit = [MOON[4], MOON[3], 0x3a3644, 0x2a2732, 0x1e1c24];
+    const lit = [MOON_HEART, MOON[3], 0x363a40, 0x272a30, 0x1c1e23];
     // a ripple ring running out across the pool, frame by frame
     const ring = [0.35, 0.55, 0.75, 0.9][i & 3];
     l.ellipse(cx, by - 0.5 + depth * 0.3, 10.4 - depth, 4 - depth * 0.5, (x, y, nx, ny) => {
       const r = nx * nx + ny * ny;
       if (dry) return r < 0.5 ? 0x1a1816 : 0x262220;
-      // moonlight on dark water: a pale core and its lilac ring on still black water (a pool lavender to its rim sat
+      // moonlight on dark water: a lavender heart and its silver ring on still black water (a pool lavender to its rim sat
       // a ΔE of 12–18 from every step of a steel-blue side's banner, teamcheck)
       const k = Math.min(4, Math.floor(r * 4) + lv);
       if (lv < 2 && Math.abs(Math.sqrt(r) - ring) < 0.07 && hash2(x, y, seed + i) < 0.7) return lit[Math.max(1, k - 1)];

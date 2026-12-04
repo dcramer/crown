@@ -1,7 +1,7 @@
 /**
  * The Ultimates' moments (docs/factions/README.md, "Ultimates and homages"): the biggest thing a people does in a match
  * must be unmistakable at 1×, in a crowd, by day and at night. Each is drawn in its people's own shape and magic light:
- * Starfell's stars come down out of the sky on a slant, each a lavender streak that lands in a flash and leaves a burn;
+ * Starfell's stars come down out of the sky on a slant, each a silver streak with a lavender head that lands in a flash and leaves a burn;
  * a Wonder that stands sends a column of holy gold up into the sky; Call the Storm a column of ley; Nell's Last Contract
  * and Double Pay hang a gold ledger ring round her for as long as they hold, and Double Pay rains coin on her people.
  *
@@ -53,6 +53,7 @@ void main() {
 
 const FRAG = /* glsl */ `
 uniform vec3 uRamp[${RAMP_KEYS.length * 5}];
+uniform float uSnow;
 varying vec2 vP;
 varying float vLen;
 varying float vW;
@@ -64,15 +65,16 @@ void main() {
   float age = vC.y, seed = vC.z;
   float s = -1.0;
   if (vC.x < 0.5) {
-    // a falling thing: a round head (a dark rim round it, so it reads on snow), a tail tapering and breaking up behind
+    // a falling thing: a round head (a dark rim round it, so it reads on snow), a tail tapering and breaking up behind;
+    // on snow the rim runs the tail's length (a pale streak on pale snow was lost)
     float t = clamp(a / max(vLen, 1.0), 0.0, 1.0);
     float d = length(vec2(min(a, 0.0), vP.y));
     if (a <= 0.0 && d < W + 1.0) s = d < W * 0.5 ? 4.0 : d < W ? 3.0 : 0.0;
     if (a > 0.0 && a < vLen) {
       float w = W * (1.0 - t) * 0.85 + 0.5;
       if (c < w) s = t < 0.12 ? 4.0 : t < 0.35 ? 3.0 : t < 0.7 ? 2.0 : 1.0;
-      else if (c < w + 1.0 && t < 0.4) s = 0.0;
-      if (s > 0.0 && t > 0.45 && h21(vec2(floor(a / 2.0), seed * 91.0)) < (t - 0.45) * 1.6) s = -1.0;
+      else if (c < w + 1.0 && t < (uSnow > 0.5 ? 1.0 : 0.4)) s = 0.0;
+      if (s >= 0.0 && t > 0.45 && h21(vec2(floor(a / 2.0), seed * 91.0)) < (t - 0.45) * 1.6) s = -1.0;
     }
     // a star's four points, flickering
     if (vC.w > 0.5) {
@@ -172,7 +174,7 @@ export class UltimateFx {
   ) {
     const ramps = new Float32Array(RAMP_KEYS.length * 15);
     RAMP_KEYS.forEach((k, i) => RAMPS[k].forEach((c, j) => ramps.set([((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255], (i * 5 + j) * 3)));
-    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uRamp: { value: ramps } }, transparent: true, depthTest: false, depthWrite: false });
+    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uRamp: { value: ramps }, uSnow: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false });
     // whole pixels, colour and the grade's tag written as they are (as the spells' sprites and rings are)
     mat.blending = THREE.CustomBlending;
     mat.blendSrc = THREE.OneFactor;
@@ -357,6 +359,7 @@ export class UltimateFx {
   /** The game drawn (the channels read it as the effects step: a game stepped without drawing keeps them going too). */
   view(g: Game) {
     this.g = g;
+    (this.batch.mesh.material as THREE.ShaderMaterial).uniforms.uSnow.value = g.map.theme === 'winter' ? 1 : 0;
   }
 
   /** Follow each channel's caster, and pulse its ring and marks. */
