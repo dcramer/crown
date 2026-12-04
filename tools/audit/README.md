@@ -114,7 +114,7 @@ GPU with the HUD hidden. Each shot is taken with the army's bodies and without (
 bases off in both), so the pixels that differ are the bodies alone. Measured: L* median and 10th/90th percentiles, lit
 L* (the mean of the top half of each unit's values), the share under L* 12 (ink), figure/ground ΔE76 against a ring of
 bare ground three art pixels wide around each unit, and the team share of the sprite cells on screen (as teamcheck
-counts it). Writes `army-value.json`, `army-value.md` (one table per map, hour, scale and seat; a people is flagged
+counts it). Writes `army-value.json` (raw, per unit: keep it in the out dir, never in docs/), `army-value.md` (one table per map, hour, scale and seat; a people is flagged
 more than one spread from the other five on lit L*, ΔE or the foot line's lit L*) and `strip-<map>-<hour>-<scale>.png`,
 the six armies side by side in crops of one size, blue above red. Round 12's darkness measure
 (docs/art/production/director/r12/darkness/) is built from it.

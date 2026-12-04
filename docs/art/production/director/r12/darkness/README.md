@@ -30,7 +30,8 @@ below.
 | `strip-vale-day-1x.png`, `strip-vale-night-1x.png` | The six armies at 1× as shot, crops of one size from one spot, blue above red. |
 | `strip-<map>-<day\|night>-1x-big.png` | The same 1× pixels enlarged 3× (nearest), for the Vale, the Winterfold and the Drowned March. |
 | `army-value.md` | Every number: one table per map, hour, scale and seat, with each people flagged where it lies more than one spread from the other five. |
-| `army-value.json` | The same, with every unit's own median, lit value, ring ground and ΔE. |
+
+Every unit's own median, lit value, ring ground and ΔE are in `army-value.json`, which `tools/audit/army-value.mjs` writes to its out dir. It is not kept in the repo; rerun the tool to get it.
 
 ## Method
 
