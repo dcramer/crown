@@ -5,7 +5,8 @@ The shapes from docs/factions/DISTINCTNESS.md "The outline pass", in flat black,
 - `crown-black-<unit>.png`: per unit, idle, two walk steps, the attack's wind-up and hit, facing S, SE and E, at 1x and 4x; 4b above, this pass below (`tools/audit/anim-strips.mjs --black --only <key> --frames idle,w1,w3,a1,ah --before <4b>`).
 - `role-row.png`: one of each role, idle at 4x on one ground line, S over E (`--row`).
 - `packed-fight.png`: an Archer, a Longbowman or a Crossbowman, and a Monk behind two ranks of the line, at 4x, S and E, idle and hit; 4b above.
-- `ingame-day.png`, `ingame-night.png`: the roles in a row and a packed fight in a real game at the Castle Age. `recog-size.mjs --lineup --strip` found nothing on screen here: its open-ground spot lay under the shroud.
+- `colour-row-4x.png`, `colour-row-4x-night.png`: the role row in colour, idle at 4x on role-row.png's ground, S over E, main (6af16007) above and the branch below, each sprite through the game's own screen grade by day and at night.
+- `ingame-day.png`, `ingame-night.png`: the roles in a row and a packed fight in a real game at the Castle Age. Re-shot on 8f313837. `recog-size.mjs --lineup --strip` found nothing on screen here: its open-ground spot lay under the shroud.
 
 The shapes:
 - Villein (fixed after the first read): bent about 22° at the waist, the torso mostly upright and the head just ahead of his toes (bent near level, he was a four-legged beast at SE and E). The sack rides high, its foot above his hips and its top 5 px over his hat (19 px with it, his body 14 to the line's 20); one plain flat brim with no dark tips; the mattock lashed head-down on the sack, swung from the shoulder to the ground at work.
