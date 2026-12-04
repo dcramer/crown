@@ -7,7 +7,7 @@
 import { DYE, Doll, R, legs, part, type Build, type Mats, type Part, type View } from './doll';
 import type { Pix } from './Pix';
 import { BOAR, MOUNT_CELL } from './mounts';
-import { rotPart, swing } from './fall';
+import { partBox, rotPart, squashPart, swing } from './fall';
 
 export type Act = 'walk' | 'attack';
 
@@ -355,6 +355,27 @@ export function figureFall(s: FigureSpec, view: View, opts?: { turn?: 'down' | '
     const hx = Math.round(ax + hand[0]);
     d.put(r, side ? hx + 2 - (i0 - r.ax) : hx - 1 - (i1 - r.ax), foot - 1 - (j1 - r.ay), m, side ? 7 : 0.3);
   }
+  return d.render({ volume: true });
+}
+
+/**
+ * A beast lying dead in its facing (mwUnits mountFallen): flat on its side across the heading, its height laid along
+ * the ground and foreshortened down the screen as the camera sees it. From S (`toward`) its belly and four legs stick
+ * out toward the camera; from N its back and saddle are nearest, the legs beyond it.
+ */
+export function fallenBeast(s: FigureSpec, toward: boolean): Pix {
+  const size = MOUNT_CELL,
+    foot = size - 2;
+  const d = new Doll(size, size);
+  // (the stride, legs splayed: from the stand, four stiff parallel legs read as a table on its side)
+  const p = s.mount!.side[1 % s.mount!.side.length];
+  const laid = toward ? p : part(p.ax, p.rows.length - 1 - p.ay, ...[...p.rows].reverse());
+  const r = squashPart(laid, 0.5),
+    b = partBox(r);
+  // its near edge on the foot line, or from S raised for the rider thrown down before it
+  const x = Math.round(size / 2 - (b.i0 + b.i1 + 1) / 2 + r.ax),
+    y = foot - (toward ? 3 : 0) - (b.j1 - r.ay);
+  d.put(r, x, y, s.mats, 0);
   return d.render({ volume: true });
 }
 
