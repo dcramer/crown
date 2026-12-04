@@ -596,7 +596,8 @@ function crook(l: Pix, x: number, y: number, ux: number, uy: number, out: number
   at(0.8, 1.8, MOON[2]);
 }
 
-const painter = (paint: (a: Ask) => Pix): Painter => ({ w: W, h: H, foot: FOOT, paint, idle: 4 });
-export const clauseDruid = painter(clause);
-export const sentinelFoot = painter(sentinel);
-export const talionDruid = painter(talion);
+// (the joints a death bends at, rig.ts crumple: the hips and the top of the shoulders)
+const painter = (paint: (a: Ask) => Pix, j: { hip: number; sh: number }): Painter => ({ w: W, h: H, foot: FOOT, paint, idle: 4, joints: { hip: j.hip, neck: j.sh + 0.6 } });
+export const clauseDruid = painter(clause, CL);
+export const sentinelFoot = painter(sentinel, SE);
+export const talionDruid = painter(talion, TA);

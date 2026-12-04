@@ -1099,5 +1099,5 @@ export const DEAD_F: Folk = { ...base, hip: 5.8, sh: 10.8, hy: 12.6, hr: 2.3, br
 
 /** A Folk as a rig painter; the dead shuffle at half stride. */
 export function folk(f: Folk): Painter {
-  return { w: f.w, h: f.h, foot: f.foot, paint: (a) => paint(f, a) };
+  return { w: f.w, h: f.h, foot: f.foot, paint: (a) => paint(f, a), joints: { hip: f.hip, neck: f.sh + 0.6 } };
 }

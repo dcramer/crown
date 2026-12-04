@@ -23,7 +23,7 @@ import { gnashUnitFrames } from './gnash/units';
 import { TENDER } from './wellUnits';
 import { DEFROSTER, rimeBeast, withBurrow } from './rimeUnits';
 import { empireDoll, empireEngine, relicLight } from './empireUnits';
-import { figure, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
+import { figure, figureFall, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit' | 'burrow' | 'seer';
 export interface FrameSet {
@@ -479,8 +479,9 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
           else {
             // (a figure facing left falls to the left: every corpse lay head-east with its pool on the right)
             const lie = (p: Pix) => (flip ? flipX(p) : p);
-            // (between, he goes over from his knees: the lying body twice, the fall was two frames, one a reaction)
-            row.push(i === 0 ? knees : i === 1 ? tint(topple(knees, body.h - 2, flip ? -45 : 45), 0.95) : lie(tint(fallen(body, undefined, true), 0.88)));
+            // (between, he goes over from his knees, drawn from his parts, dollUnits figureFall: the kneeling pose turned
+            // whole about the feet, mw.ts topple, was a plank leaning over)
+            row.push(i === 0 ? knees : i === 1 ? tint(fx(figureFall(spec, view, o)), 0.95) : lie(tint(fallen(body, undefined, true), 0.88)));
           }
         }
       }

@@ -7,6 +7,7 @@
 import { DYE, Doll, R, legs, part, type Build, type Mats, type Part, type View } from './doll';
 import type { Pix } from './Pix';
 import { BOAR, MOUNT_CELL } from './mounts';
+import { rotPart, swing } from './fall';
 
 export type Act = 'walk' | 'attack';
 
@@ -257,6 +258,104 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     out.set(cx + r, y0 + 1, s.halo[2]);
   }
   return out;
+}
+
+/**
+ * Legs giving way, the hips at the top row and the ground the last. In profile (facing right, going over forward):
+ * the thighs pitched down onto the knee, the shins trailing back along the ground to the boots. Head-on and from
+ * behind (going over to the viewer's right): the knees knocked in and the far leg folding.
+ */
+const BENT: Record<'side' | 'front', Record<Build, string[]>> = {
+  side: {
+    lean: ['.llll...', '..llll..', '...llll.', 'bbllll..'],
+    normal: ['.lllll...', '..lllll..', '...llll..', 'bblllll..'],
+    stout: ['.llllll...', '..llllll..', '...lllll..', 'bbbllllll.'],
+  },
+  front: {
+    lean: ['.llllll.', '..ll.ll.', '.bb...bb', 'bb.....b'],
+    normal: ['.llllll..', '..ll..ll.', '.bb...bbb', 'bb.......'],
+    stout: ['.llllllll..', '..lll..lll.', '.bbb....bbb', 'bbb........'],
+  },
+};
+
+/**
+ * The middle of a death on foot (mwUnits dollFrames), drawn from the figure's parts (fall.ts): the hips sunk onto
+ * buckled knees, the torso pitched over them (forward in profile, to the viewer's right head-on and from behind), the
+ * head lolled further than the body, the weapon arm flung out empty and the weapon let go, tumbling free of the hand.
+ */
+export function figureFall(s: FigureSpec, view: View, opts?: { turn?: 'down' | 'up' }): Pix {
+  const d = new Doll(CELL, CELL);
+  const m = s.mats;
+  const foot = CELL - 2,
+    side = view === 'side';
+  let cx = CELL / 2 - (side ? 1 : 0);
+  const tq = side && opts?.turn ? s.torso[opts.turn] : null;
+  const torso = tq ? { rows: tq.rows.map((r) => r.slice(2)), ax: tq.ax - 2, ay: tq.ay } : s.torso[view];
+  const headP = s.head[side && opts?.turn ? opts.turn : view];
+  const n = torso.rows.length;
+  // pitched forward in profile; over sideways head-on (a body seen front-on can't go far before it is lying)
+  const tilt = side ? 52 : 34,
+    loll = 26;
+  const hipY = foot - 3;
+  const waist = hipY - 1;
+  // the legs (or a robe's hem crumpled to the knees), the hips a row toward the fall
+  if (s.robe) d.put(robeFit(s.robe, 4), cx + (side ? 1 : 0), foot, m, 1);
+  else {
+    const rows = BENT[side ? 'side' : 'front'][s.build ?? 'normal'];
+    d.put(part(side ? 2 : Math.floor(rows[0].length / 2), 0, ...rows), cx, hipY, m, 1);
+  }
+  cx += 1;
+  // the torso turned on the waist, the head on the chin, each where the joint below it has gone
+  const [nx, ny] = swing(0, -n, tilt);
+  const neck = { x: Math.round(cx + nx), y: Math.round(waist + ny) };
+  const [sx0, sy0] = swing(side ? 1 : 0, -(n - 1), tilt);
+  const shoulder = { x: Math.round(cx + sx0), y: Math.round(waist + sy0) };
+  // gear on the back goes with the back, under the body seen from the front or side
+  const pack = s.pack ? rotPart(s.pack[view === 'up' ? 'up' : view], tilt, s.pack[view === 'up' ? 'up' : view].ax, s.pack[view === 'up' ? 'up' : view].ay) : null;
+  const packAt = () => {
+    const [px, py] = swing(0, -(n - 1), tilt);
+    d.put(pack!, Math.round(cx + px), Math.round(waist + py), m, view === 'up' ? 6 : 0.5);
+  };
+  if (pack && view !== 'up') packAt();
+  // a shield hung on the far arm goes over with the body, behind it in profile
+  const shieldP = s.shield ? (side ? s.shield.side : s.shield.front) : null;
+  const shieldAt = (g: number) => {
+    const [qx, qy] = swing(side ? -3 : -(s.handX ?? -4), -(n - 2), tilt);
+    d.put(rotPart(shieldP!, tilt + (side ? 0 : 10)), Math.round(cx + qx), Math.round(waist + qy), m, g);
+  };
+  if (shieldP && (side ? !s.shieldFore : view === 'up')) shieldAt(0);
+  d.put(rotPart(torso, tilt, torso.ax, n - 1), cx, waist, m, 2);
+  if (pack && view === 'up') packAt();
+  d.put(rotPart(headP, tilt + loll, headP.ax, headP.ay), neck.x, neck.y, m, 5);
+  // the weapon arm: in profile thrown out ahead to break the fall, the hand open; head-on and from behind flung up
+  // and away from the fall
+  const arm = s.arm;
+  const armTurn = side ? -40 : 135;
+  const armOut = rotPart(arm, armTurn, arm.ax, 0);
+  const ax = side ? shoulder.x + 1 : shoulder.x + (view === 'up' ? 3 : -3);
+  d.put(armOut, ax, shoulder.y + (side ? 0 : 1), m, side ? 6 : 4);
+  if (shieldP && (side ? s.shieldFore : view === 'down')) shieldAt(side ? 6.5 : 4.5);
+  // the weapon let go, turning as it falls, clear of the hand and short of the ground
+  // (laid by its extent, short of the ground beside the body: let go at the hand, it was still held, brandished)
+  const w = s.weapon?.[0];
+  if (w?.rows.some((r) => /[^.]/.test(r))) {
+    const r = rotPart(w, side ? 100 : -80);
+    let i0 = 1e9,
+      i1 = -1,
+      j1 = -1;
+    r.rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++)
+        if (row[i] !== '.') {
+          i0 = Math.min(i0, i);
+          i1 = Math.max(i1, i);
+          j1 = j;
+        }
+    });
+    const hand = swing(0, arm.rows.length - 1, armTurn);
+    const hx = Math.round(ax + hand[0]);
+    d.put(r, side ? hx + 2 - (i0 - r.ax) : hx - 1 - (i1 - r.ax), foot - 1 - (j1 - r.ay), m, side ? 7 : 0.3);
+  }
+  return d.render({ volume: true });
 }
 
 /** An arm turned up (the hand above the shoulder), still anchored at the hand. */
