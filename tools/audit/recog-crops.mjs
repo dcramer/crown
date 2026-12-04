@@ -16,12 +16,15 @@
  *  - frames/             the full shots (for plates; never for the reader).
  *
  * Every people × role × hour × map gets a crop, then the rest are drawn at random up to --count; then shuffled.
+ * `--target crown` centres crops on that people's units only (the crowd around them as ever), dealt evenly over
+ * its roles and the hours, and a unit may be cropped once at each moment.
  *
  *   node tools/audit/recog-crops.mjs out/ --url http://localhost:5201
  *     [--res 1080|1440|2160|WxH] [--zoom 1..5]   the screen, and a zoom other than the game's own (as the wheel sets it)
  *     [--maps vale] [--times day,night] [--pairs crown-horn,horn-crown,…]   the grid of scenes
  *     [--extra winter:night:crown-horn,…]    scenes besides the grid (map:hour:blue-red)
  *     [--count 120] [--seed 1] [--crop 160] [--query '&x=1']   (--query is added to the play URL: a prototype's switch)
+ *     [--target crown]                       crops on one people's units only
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -48,6 +51,7 @@ const count = Number(opt('--count', '120'));
 const seed = Number(opt('--seed', '1'));
 const SIZE = Number(opt('--crop', '160'));
 const query = opt('--query', '');
+const target = opt('--target', null);
 const out = args[0] ?? 'audit/recog';
 rmSync(`${out}/crops`, { recursive: true, force: true });
 mkdirSync(`${out}/crops`, { recursive: true });
@@ -283,24 +287,32 @@ for (const [si, sc] of scenes.entries()) {
 
 // ---- the draw: one of every people × role × hour × map, then at random to the count, one crop per unit at most ----
 const ROLES7 = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
-const pool = shuffle(candidates.filter((c) => ROLES7.includes(c.role)));
+const pool = shuffle(candidates.filter((c) => ROLES7.includes(c.role) && (!target || c.people === target)));
 const picked = [],
   used = new Set();
-const unitKey = (c) => `${c.si}/${c.unitId}`;
+const unitKey = (c) => (target ? `${c.si}/${c.unitId}/${c.moment}` : `${c.si}/${c.unitId}`);
 const groups = new Map();
 for (const c of pool) {
   const g = `${c.people}/${c.role}/${c.time}/${c.map}`;
   if (!groups.has(g)) groups.set(g, c);
 }
 for (const c of groups.values()) picked.push(c), used.add(unitKey(c));
-for (const c of pool) {
-  if (picked.length >= count) break;
-  if (used.has(unitKey(c))) continue;
-  picked.push(c);
-  used.add(unitKey(c));
+// (one people's crops dealt round each role and hour in turn: drawn at random, a target's melee and ranged, five
+// a side, took most of the count and its hero a handful)
+const deal = target ? [...Map.groupBy(pool, (c) => `${c.role}/${c.time}`).values()] : [pool];
+for (let more = true; more && picked.length < count; ) {
+  more = false;
+  for (const g of deal) {
+    const c = g.find((c) => !used.has(unitKey(c)));
+    if (!c || picked.length >= count) continue;
+    picked.push(c);
+    used.add(unitKey(c));
+    more = true;
+    if (!target) break;
+  }
 }
 shuffle(picked);
-const key = { made: new Date().toISOString(), url: base, query, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, items: {} };
+const key = { made: new Date().toISOString(), url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, items: {} };
 for (const [i, c] of picked.entries()) {
   const id = `c${String(i + 1).padStart(4, '0')}`;
   const png = await ana.evaluate(([s, x, y, n]) => crop(s, x, y, n), [c.shot, c.x, c.y, SIZE]);
@@ -311,7 +323,7 @@ await b.close();
 writeFileSync(`${out}/key.json`, JSON.stringify(key, null, 1));
 writeFileSync(`${out}/crowd.json`, JSON.stringify({ win: WIN, units: crowd }));
 const missing = [];
-for (const f of new Set(scenes.flatMap((s) => s.pair.split('-'))))
+for (const f of new Set(scenes.flatMap((s) => s.pair.split('-')).filter((f) => !target || f === target)))
   for (const role of ROLES7)
     for (const s of new Set(scenes.map((s) => `${s.time}/${s.map}`))) {
       const [time, map] = s.split('/');

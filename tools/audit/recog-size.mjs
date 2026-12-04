@@ -20,6 +20,8 @@
  * silhouette-<z>x.png (the same rows and a mixed group of ten filled solid black on the ground) and fight-<z>x.png (the
  * two mixed in a melee). With `--before <url>` every row is shot on that build too, before above and after below.
  *
+ * side-by-side-<z>x.png, at the first zoom by day: the first and last Ages' ground roster cropped tight, before over
+ * after, then a row for each people of `--beside coin,horn`, to read the redraw against the others at a glance.
  *   node tools/audit/recog-size.mjs out/ --url http://localhost:5522 --lineup crown,horn --before http://localhost:5523
  */
 import { chromium } from 'playwright-core';
@@ -43,6 +45,8 @@ const map = opt('--map', 'vale');
 const lineupOf = opt('--lineup', null)?.split(',');
 const beforeUrl = opt('--before', null);
 const zooms = opt('--zooms', '4,3').split(',').map(Number);
+// the side-by-side plate's other peoples (default the lineup's second)
+const beside = opt('--beside', null)?.split(',');
 const out = args[0] ?? 'audit/recog-size';
 mkdirSync(out, { recursive: true });
 
@@ -360,9 +364,9 @@ if (lineupOf) {
       window.__hide = new Set();
     });
   /** A people's roster in a row on the open ground, with `ages` researched (and the Hymn sung, at the last Age). */
-  const line = (p, f, ages, hymn) =>
+  const line = (p, f, ages, hymn, ground = false) =>
     p.evaluate(
-      async ([f, ages, hymn]) => {
+      async ([f, ages, hymn, ground]) => {
         const { ROSTER } = await import('/src/pixel/artcheck.ts');
         const S = await import('/src/pixel/sprites.ts');
         const g = game,
@@ -371,6 +375,7 @@ if (lineupOf) {
         r.clear();
         for (const a of ages) r.add(a);
         const keys = ROSTER[f].filter((k) => {
+          if (ground && (k === 'air' || k === 'scout')) return false;
           try {
             return S.unitSheet(f, k, 0);
           } catch {
@@ -403,7 +408,7 @@ if (lineupOf) {
         if (hymn) for (const { u, k } of __units) if (k === 'caster') u.hymnOn = u;
         g.rig.jumpTo((s.tx * 2 + 4 + x) / 2, z - 2);
       },
-      [f, ages, hymn],
+      [f, ages, hymn, ground],
     );
   /** Ten of a people's men mixed in a loose group, at the last Age. */
   const group = (p, f, ages) =>
@@ -482,6 +487,14 @@ if (lineupOf) {
             black.push(them.black);
           }
           add(`lineup-${z}x-${l}`, { label: `${tag} · ${age}`, pieces });
+          // the side-by-side: the first and last Ages on the ground, tight, ordered age then build below
+          if (z === zooms[0] && l === 'day' && i !== 1) {
+            await line(p, f, ages, false, true);
+            const tight = await shootSet(p, `${f}, ${age}`);
+            await clear(p);
+            await ana.evaluate((ids) => drop(ids), [tight.black.id]);
+            add(`side-by-side-${z}x`, { label: `${age} · ${tag}`, pieces: [tight.colour], order: i * 10 + builds.findIndex(([t]) => t === tag) });
+          }
           if (l === 'day') add(`silhouette-${z}x`, { label: `${tag} · ${age}`, pieces: black });
           else await ana.evaluate((ids) => drop(ids), black.map((pc) => pc.id));
         }
@@ -492,6 +505,14 @@ if (lineupOf) {
           await clear(p);
           add(`silhouette-${z}x`, { label: `${tag} · group`, pieces: [grp.colour, grp.black] });
         }
+        if (z === zooms[0] && l === 'day' && tag === builds[builds.length - 1][0])
+          for (const [n, o] of (beside ?? [foe]).entries()) {
+            await line(p, o, [], false, true);
+            const them = await shootSet(p, o);
+            await clear(p);
+            await ana.evaluate((ids) => drop(ids), [them.black.id]);
+            add(`side-by-side-${z}x`, { label: o, pieces: [them.colour], order: 100 + n });
+          }
         if (z === zooms[0]) {
           await fight(p, f, foe, AGES[1][1]);
           const ft = await shootSet(p, `${f} against ${foe}, ${l}`);
@@ -506,7 +527,8 @@ if (lineupOf) {
     await p.close();
   }
   for (const [name, rows] of Object.entries(plates)) {
-    // before above after: the builds' rows in order of shooting
+    // before above after: the builds' rows in order of shooting (the side-by-side's by its own order)
+    if (rows[0].order !== undefined) rows.sort((a, b) => a.order - b.order);
     const png = await ana.evaluate(([rows, t]) => rowsPlate(rows, t), [rows, `${name}: ${f} (${builds.map(([t, u]) => `${t} ${u}`).join(', ')}), 1080p, real screen pixels 1:1`]);
     writeFileSync(`${out}/${name}.png`, Buffer.from(png, 'base64'));
     console.log(`${out}/${name}.png`);
