@@ -252,7 +252,7 @@ export function motion(d: Drawn, row: number, action: string, hold = 0.06): Moti
 const CORE = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'sapper', 'scout'];
 export const ROSTER: Record<string, string[]> = {
   crown: [...CORE, 'lionknight', 'longbow'],
-  horn: [...CORE, 'oldtusk', 'borrowed'],
+  horn: [...CORE, 'oldtusk', 'borrowed', 'tankard'],
   wild: [...CORE, 'warden', 'priestess'],
   well: [...CORE, 'councillor'],
   coin: [...CORE, 'lairbreaker', 'captain', 'ribald', 'shearman'],
@@ -284,6 +284,7 @@ export const ROLE: Record<string, string> = {
   sapper: 'sapper',
   priestess: 'special',
   borrowed: 'special',
+  tankard: 'special',
   lairbreaker: 'special',
   wearer: 'special',
   hand: 'special',
@@ -331,8 +332,5 @@ export const BAR = { sil: 0.3, read: 0.45, poses: 3, reach: 0.2, first: 0.15, id
 /**
  * Pairs passed by eye under the bar, each with its reason: a judge's call, not a loosened bar.
  * (The Empire's Mining Camp is the shared grey gold crag under its headframe; the hall is thatch and a bell frame.
- * Walking away, at 0.29 in that one facing only: the Villein is a pale straw brim wider than his shoulders over a
- * wicker basket, the Longer Swordsman a steel helm and a greatsword's blade up past it; the Militia a round board and
- * a club, the Longbowman a stave taller than he is.)
  */
-export const PASSED_BY_EYE = new Set(['crown building mineworks ~ hall', 'crown worker ~ melee:3', 'crown melee ~ longbow']);
+export const PASSED_BY_EYE = new Set(['crown building mineworks ~ hall']);

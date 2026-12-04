@@ -183,6 +183,10 @@ shot, a `.json` with the scene's middle on screen.
 
 `node tools/audit/concept-today.mjs today.json --url http://localhost:5201` then `python3 tools/audit/concept-sheets.py out/ --today today.json [--only crown,across]`: every unit of docs/factions/DISTINCTNESS.md as rough flat shapes (data per unit in the .py: rectangles, ellipses, polygons on the art grid), silhouette, flat colour, a crowd and today's sprites filled black, at 1×, 3× and 4×, one sheet per people plus `across.png` (docs/art/production/director/r13/distinct/concepts/).
 
+## flat-black.mjs: the outline pass's sheet
+
+`node tools/audit/flat-black.mjs out.png --url http://localhost:5201 --f horn [--u cavalry,siege,tankard]`: a people's roster (artcheck ROSTER, or the units named) in flat black at 4× on mid-grey, idle, a walk step and the three attack beats, facing S, SE and E: each role's shape with colour taken away (docs/factions/DISTINCTNESS.md, the outline pass).
+
 ## palette-split.mjs: two peoples' palettes as drawn, and what a recolour would do
 
 ```bash
