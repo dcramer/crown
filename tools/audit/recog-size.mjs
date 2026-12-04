@@ -20,6 +20,9 @@
  * silhouette-<z>x.png (the same rows and a mixed group of ten filled solid black on the ground) and fight-<z>x.png (the
  * two mixed in a melee). With `--before <url>` every row is shot on that build too, before above and after below.
  *
+ * --strip: role-strip-<z>x-<day|night>.png at the first zoom, the line, the Archer, the Longbowman, the worker, the
+ * Monk, the cavalry and the siege engine in one row at the Castle Age, on open ground and then each in a packed fight.
+ *
  * side-by-side-<z>x.png, at the first zoom by day: the first and last Ages' ground roster cropped tight, before over
  * after, then a row for each people of `--beside coin,horn`, to read the redraw against the others at a glance.
  *   node tools/audit/recog-size.mjs out/ --url http://localhost:5522 --lineup crown,horn --before http://localhost:5523
@@ -47,6 +50,8 @@ const beforeUrl = opt('--before', null);
 const zooms = opt('--zooms', '4,3').split(',').map(Number);
 // the side-by-side plate's other peoples (default the lineup's second)
 const beside = opt('--beside', null)?.split(',');
+// the role strip plates: the people's roles in one row, on open ground and in a packed fight (see `strip` below)
+const roleStrip = args.includes('--strip') ? (args.splice(args.indexOf('--strip'), 1), true) : false;
 const out = args[0] ?? 'audit/recog-size';
 mkdirSync(out, { recursive: true });
 
@@ -454,6 +459,47 @@ if (lineupOf) {
       },
       [f, foe, ages],
     );
+  /**
+   * The role strip: one of each role in a row at `ages` (packed by drawn width, as `line`), alone or each in a packed
+   * fight: a foe's line pressed against it and a second of the foe's behind, a moment after they close.
+   */
+  const strip = (p, f, foe, ages, packed) =>
+    p.evaluate(
+      async ([f, foe, ages, packed]) => {
+        const S = await import('/src/pixel/sprites.ts');
+        const g = game,
+          s = __spot,
+          r = g.players[0].researched;
+        r.clear();
+        for (const a of ages) r.add(a);
+        const keys = ['melee', 'ranged', 'longbow', 'worker', 'caster', 'cavalry', 'siege'];
+        const drawn = (k) => {
+          let w = 0;
+          for (const d of S.unitFrames(f, k, 0).frames.slice(0, 5)) {
+            const pix = d[0];
+            let x0 = 1e9,
+              x1 = -1;
+            for (let i = 0; i < pix.w * pix.h; i++) if (pix.px[i]) (x0 = Math.min(x0, i % pix.w)), (x1 = Math.max(x1, i % pix.w));
+            w = Math.max(w, x1 - x0 + 1);
+          }
+          return w / 8;
+        };
+        let x = s.tx * 2 + 4;
+        const z = s.tz * 2 + 12;
+        window.__units = [];
+        for (const k of keys) {
+          const w = drawn(k) + (packed ? 1.5 : 0);
+          __units.push({ u: g.spawnUnit(k, 0, f, x + w / 2, z, 0), k });
+          if (packed) for (const [dx, dz] of [[0, 1.1], [0.9, 1.6], [-0.9, 1.6]]) __units.push({ u: g.spawnUnit('melee', 1, foe, x + w / 2 + dx, z + dz, Math.PI), k: 'melee' });
+          x += w + 1;
+        }
+        g.setPaused(false);
+        g.simulate(packed ? 1.5 : 0.05);
+        g.setPaused(true);
+        g.rig.jumpTo((s.tx * 2 + 4 + x) / 2, z - 1);
+      },
+      [f, foe, ages, packed],
+    );
   const light = (p, l) =>
     p.evaluate((l) => {
       const g = game;
@@ -520,6 +566,14 @@ if (lineupOf) {
           await ana.evaluate((ids) => drop(ids), [ft.black.id]);
           add(`fight-${z}x`, { label: `${tag} · ${l}`, pieces: [ft.colour] });
         }
+        if (roleStrip && z === zooms[0])
+          for (const packed of [false, true]) {
+            await strip(p, f, foe, AGES[1][1], packed);
+            const st = await shootSet(p, `${f} roles${packed ? ', packed' : ''}`);
+            await clear(p);
+            await ana.evaluate((ids) => drop(ids), [st.black.id]);
+            add(`role-strip-${z}x-${l}`, { label: `${tag} · ${packed ? 'packed fight' : 'open ground'}`, pieces: [st.colour] });
+          }
       }
       await light(p, 'day');
       console.log(`${tag} ${z}x shot`);
