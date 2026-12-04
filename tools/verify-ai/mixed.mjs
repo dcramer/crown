@@ -24,9 +24,12 @@ const git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8', maxB
 /** A ref's commit, short. */
 export const commitOf = (ref) => git('rev-parse', '--short=10', `${ref}^{commit}`);
 
-/** Put `ref`'s src/ai beside links to this tree's other src/ entries; returns that tree's root. */
+/**
+ * Put `ref`'s src/ai beside links to this tree's other src/ entries; returns that tree's root. Kept per tree: one made
+ * for another checkout links to that checkout's rules, and an AI importing a second copy of the rules plays a broken game.
+ */
 function aiTree(ref, sha) {
-  const dir = join(CACHE, `ai-${sha}`);
+  const dir = join(CACHE, `ai-${sha}-${createHash('sha1').update(root).digest('hex').slice(0, 8)}`);
   if (existsSync(join(dir, 'src/ai/AI.ts'))) return dir;
   const tmp = `${dir}.tmp-${process.pid}`;
   rmSync(tmp, { recursive: true, force: true });
@@ -47,7 +50,8 @@ function aiTree(ref, sha) {
  */
 export async function mixedBundle(refs, { log = () => {} } = {}) {
   const shas = refs.map(commitOf);
-  const hash = createHash('sha1').update(buildHash()).update(shas.join(',')).digest('hex').slice(0, 12);
+  // ('2': bundles built before the trees were kept per checkout may hold another checkout's rules)
+  const hash = createHash('sha1').update('2').update(buildHash()).update(shas.join(',')).digest('hex').slice(0, 12);
   const out = join(CACHE, `mixed-${hash}`);
   const file = join(out, 'sim.mjs');
   if (existsSync(file)) return { hash, file, tags: shas };
