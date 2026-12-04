@@ -16,7 +16,7 @@ import { DYE, R, part, Doll, type Mats, type Part, type View } from './doll';
 import { ASH, carry, figure, longbow, type FigureSpec } from './dollUnits';
 import { HORSE } from './mounts';
 import { Pix } from './Pix';
-import { buckle, flipX, teamed, tint, topple } from './mw';
+import { STRIKE, buckle, flipX, teamed, tint, topple } from './mw';
 import type { FrameSet, MWFrames } from './mwUnits';
 
 const P = part;
@@ -211,6 +211,9 @@ const VILLEIN: FigureSpec = {
   weapon: mattock,
   carry,
   pack: BASKET,
+  // the rigs' blow (mw.ts STRIKE): the mattock held up, held, brought down as the blow lands, swung back up (as
+  // [0, 1, 2, 1], the mid-swing showed again after the blow, a second blow to the eye)
+  strike: (view, i, turn) => figure(VILLEIN, view, 'attack', [0, 2, 1][STRIKE[i]], undefined, { turn }),
 };
 
 // ---------------------------------------------------------------------------
