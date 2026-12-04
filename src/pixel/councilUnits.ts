@@ -804,7 +804,7 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
   });
   layer(p, (l) => {
     hull(l, bx, bw);
-    // the slots either side of the pedestal, the plate low
+    // the slots either side of the muzzle, the plate low
     if (view === 'down') {
       for (const sx of [-14, 9]) {
         l.rect(sx + cx, by + 4, 5, 1, LIME[5]);
@@ -814,20 +814,18 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
     plate(l, cx - 4, by + bh - 4, 8, 3);
   });
   layer(p, (l) => {
-    // the barrel end-on on its pedestal, as high as it rides in profile: a square bronze muzzle (head-on) or breech
-    // (behind) standing over the hull's centre, so the gun shows when it faces you (set into the hull, it vanished)
-    block(l, cx - 2, by - 5, 4, 6, 1, VERD);
-    const gy = by - 10 + kick;
-    l.rect(cx - 3, gy, 6, 6, BRONZE[2]);
-    l.rect(cx - 3, gy, 6, 1, BRONZE[4]);
-    l.rect(cx - 3, gy + 1, 1, 5, BRONZE[3]);
-    l.rect(cx + 2, gy + 1, 1, 5, BRONZE[1]);
-    l.rect(cx - 2, gy + 5, 4, 1, BRONZE[1]);
+    // the barrel end-on, sat square on the hull's centre with no neck: a gun's mouth wider than tall, its muzzle
+    // (head-on) or breech (behind) toward the viewer (a squarer knob on a pedestal read as a head on shoulders)
+    const gy = by - 5 + kick;
+    l.rect(cx - 5, gy, 10, 5, BRONZE[2]);
+    l.rect(cx - 5, gy, 10, 1, BRONZE[4]);
+    l.rect(cx - 5, gy + 1, 1, 4, BRONZE[3]);
+    l.rect(cx + 4, gy + 1, 1, 4, BRONZE[1]);
     if (view === 'down') {
-      l.rect(cx - 2, gy + 1, 4, 4, SLOT);
-      l.rect(cx - 1, gy + 2, 2, 2, LEY[Math.max(1, Math.min(4, Math.round(1 + k * 1.5)))]);
-      if (fire) l.rect(cx - 2, gy + 1, 4, 4, LEY[4]);
-    } else l.rect(cx - 1, gy + 2, 2, 2, BRONZE[3]);
+      l.rect(cx - 3, gy + 1, 6, 3, SLOT);
+      l.rect(cx - 2, gy + 2, 4, 1, LEY[Math.max(1, Math.min(4, Math.round(1 + k * 1.5)))]);
+      if (fire) l.rect(cx - 3, gy + 1, 6, 3, LEY[4]);
+    } else l.rect(cx - 3, gy + 2, 6, 1, BRONZE[1]);
     if (atk && i === 3) puff(l, cx + 1, gy - 3, 1.8);
   });
   return p;

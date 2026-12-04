@@ -7,11 +7,11 @@ DISTINCTNESS "The outline pass": shape and pose only, today's palette, no defs, 
 - `guns.png`: the Lobber, the Parcival and the Mangoose, flat black at 4x, each facing.
 - `colour-row-4x.png`, `colour-row-4x-night.png`: idle S over E at 4x through the game's grade, main above.
 
-**Shapes:** the Ingeneer under a stone wider than his shoulders and over his cap, his head sunk and, in profile, thrust out under it. The Mason is an upright block on short legs, its maul head out over the near shoulder (forward of the brow in profile). The Lobber is a squat block with no arms under a fat mortar, its round mouth up. The Mangoose is one long level block on two long legs, its bolt-thrower one level band on its back, inside the block's length, no muzzle; head-on a square, flat-topped block on two straight legs (2026-12-04 fix). The Parcival is a low wide hull on four short square legs under a level cannon on a pedestal; head-on its barrel end-on, a square bronze muzzle on the pedestal over the hull's centre, the hull 32 wide (2026-12-04 fix). The Parishield is a stepped bell of plates (verdigris) under a ring on a mast. The rest are unchanged.
+**Shapes:** the Ingeneer under a stone wider than his shoulders and over his cap, his head sunk and, in profile, thrust out under it. The Mason is an upright block on short legs, its maul head out over the near shoulder (forward of the brow in profile). The Lobber is a squat block with no arms under a fat mortar, its round mouth up. The Mangoose is one long level block on two long legs, its bolt-thrower one level band on its back, inside the block's length, no muzzle; head-on a square, flat-topped block on two straight legs (2026-12-04 fix). The Parcival is a low wide hull on four short square legs under a level cannon on a pedestal; head-on its barrel end-on, a bronze muzzle wider than tall sat square on the hull's centre, no neck, the hull 32 wide (2026-12-04 fix). The Parishield is a stepped bell of plates (verdigris) under a ring on a mast. The rest are unchanged.
 
 **Measures** (px at 1x, idle):
 
-- Height against the Mason's 30: Ingeneer 0.73, Lobber 0.87, Mangoose 0.97, Parcival 0.90 head-on (the muzzle) and 0.93 in profile, Parishield 1.40.
+- Height against the Mason's 30: Ingeneer 0.73, Lobber 0.87, Mangoose 0.97, Parcival 0.73 head-on (the muzzle) and 0.93 in profile, Parishield 1.40.
 - Profile length over height: Parcival 43×28 = 1.54 (main 0.67), Mangoose 32×29 = 1.10 (main 0.78).
 - Edge check (outline pixels on straight runs of 3+, 15 frames): Ingeneer 0.59→0.74, Mason 0.733→0.739, Lobber 0.56→0.72, Mangoose 0.55→0.76, Parcival 0.82→0.88, Parishield 0.58→0.69; the others are unchanged.
 
