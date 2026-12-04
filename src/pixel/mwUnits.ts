@@ -13,7 +13,8 @@ import { buckle, cell, fallen, flipX, sheet, teamed, tint, topple } from './mw';
 import { isTeam } from './weather';
 import { monsterFrame, rowanMound, woodFrame, BEAR_CELL, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
-import { COIN_DOLLS, balloonFrames, coinDoll, litHats, powderGunFrames, proneFrames, ribaldFrames, risingFrames } from './companiesUnits';
+import { shearmanFrames } from './shearman';
+import { COIN_DOLLS, balloonFrames, coinDoll, coverFrames, litHats, powderGunFrames, proneFrames, ribaldFrames, risingFrames } from './companiesUnits';
 import { campWagonFrames, type CampLoad } from './campWagon';
 import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } from './wildUnits';
 import { whispFrames } from './whisp';
@@ -464,7 +465,7 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
         if (s.action === 'idle') row.push(fx(spec.rest ? spec.rest.draw(view, i, turn) : figure(spec, view, 'walk', 0, undefined, o)));
         // (seated head-on whichever way he last faced: a man on a barrel has no heading to keep)
         else if (s.action === 'sit') row.push(teamed(seated(figure(spec, 'down', 'walk', 0), seat), team));
-        else if (s.action === 'walk') row.push(fx(figure(spec, view, 'walk', i, undefined, o)));
+        else if (s.action === 'walk') row.push(fx(spec.walk ? spec.walk(view, i, turn) : figure(spec, view, 'walk', i, undefined, o)));
         else if (s.action === 'attack') {
           // strike, then a recovery back through the windup (the strike held two frames: three poses and a hold)
           const p = spec.strike ? spec.strike(view, i, turn) : figure(spec, view, 'attack', [0, 1, 2, 1][i], undefined, o);
@@ -496,12 +497,13 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
       }
     frames.push(row);
   }
-  const sz = spec.mount ? MOUNT_CELL : DOLL_CELL;
+  const sz = spec.mount ? spec.mount.cell ?? MOUNT_CELL : spec.cell ?? DOLL_CELL;
   const out = { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
   // every figure stands at the full doll's size (about three heads tall; shrunk to three quarters, units were
   // too small beside the buildings); a champion is a size step over the line (at line size the Lion Knight
   // was a knight on a grey horse and the Old Tusk a Marauder)
-  return outlined(full ? grow(out, scale) : out, team);
+  // (a beast on its own canvas, Dame Isolde's charger, is drawn at a champion's size: grown, it was resampled)
+  return outlined(full && !spec.mount?.cell ? grow(out, scale) : out, team);
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
@@ -730,8 +732,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   if (gn) return gn.flyer ? outlined(gn.m, team, false) : outlined(gn.m, team);
   if (k === 'camp' && f === 'rime') return outlined(colonyFrames(team), team);
   if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team), team, variant as CampLoad), team);
-  // the Shearman borrows the camp wagon until its own art is drawn (DISTINCTNESS.md's outline pass)
-  if (k === 'shearman') return outlined(campWagonFrames(wagonFrames(team), team, ''), team);
+  // the Company's walking wall (shearman.ts)
+  if (k === 'shearman') return outlined(shearmanFrames(team), team);
   if (k === 'pedlar') return pedlarFrames();
   // the Company of Zeroes (companiesUnits.ts): each man of a squad his own look, pinned men prone, the crewed guns
   if (f === 'coin') {
@@ -742,7 +744,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
     // (the Lairbreaker, an elite monster-hunter, a half step over the line: at line size he stood on the petardiers'
     // and the Tallyman's outlines)
     const up = man && dollFrames(man, team, k === 'captain' || k === 'lairbreaker', SEATS.coin, k === 'captain' || k === 'lairbreaker', k === 'lairbreaker' ? 7 / 6 : 4 / 3);
-    if (up) return litHats(variant.endsWith('k') ? risingFrames(up) : up);
+    if (up) return litHats(variant.endsWith('k') ? risingFrames(up) : variant.endsWith('c') ? coverFrames(up) : up);
   }
   // the Supreme Council's wrought (councilUnits.ts); the Colossus and the Fat Golem are theirs whoever holds them
   const cu = f === 'well' || k === 'colossus' || k === 'golem' ? councilFrames(k) : null;

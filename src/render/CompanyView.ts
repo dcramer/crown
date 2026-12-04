@@ -3,7 +3,7 @@
  * - the stakes (`Company.stakes`): a pennant with the coin sigil on a pole in a ring of stones, run up the pole
  *   when a new one goes in, lowered and hanging limp while a foe pulls at it (`pullT`), greyed while it doesn't
  *   link home, and a spyglass glinting over an observation post (`spotted`);
- * - over each squad (its lead man) or lone man: the chevron badge (`rank`), and one state mark (a white flag on
+ * - over each squad (its lead man) or lone man: the rank's quiet bronze bars (`rank`), and one state mark (a white flag on
  *   the run home, pinned, suppressed, or a shield for cover), a glint where a man is bought back;
  * - a lit petard on its plank (seen when a Petardier strikes and runs: `retreating`), a barrage shell in the air
  *   (fx/companyFx.ts), and a drum where the Second Bridge Company comes on (its announcement's sight).

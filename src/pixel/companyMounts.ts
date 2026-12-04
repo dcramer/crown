@@ -1,0 +1,134 @@
+/**
+ * The Company's beasts (docs/factions/DISTINCTNESS.md, the outline pass): the Outriders' ponies, small, shaggy and
+ * low, a step under the Empire's warhorse and never barded; and Captain Nell's mule, long ears up, a short deep body
+ * and her fourteen shares in saddlebags bulging past both flanks. Drawn like mounts.ts's horse: on its 32-wide canvas
+ * in three views, the legs plotted from a four-pose gait. Letters as mounts.ts's, and `u` the saddlebags.
+ */
+import { frontGait, frontLegs, legRows, onCanvas, type Gait } from './mounts';
+
+const PONY_SIDE_BODY = [
+  '......................c.c.......',
+  '.....................mccc.......',
+  '....................mmcccc......',
+  '...................mmmckcccc....',
+  '...................mmcccccccn...',
+  '..........bbbbbb..mmmccc..cck...',
+  '.......mcccttttttcmmccc.........',
+  '......mmccctttttttcccc..........',
+  '.....mm.cccgtgtgtgcccc..........',
+  '.....m..cccccccccccc............',
+  '....m....m.m.m.m.m..............',
+];
+const PONY_FRONT_BODY = [
+  '..........tttttttttttt..........',
+  '.........mttccccccccttm.........',
+  '........mmmtccccccccmmm.........',
+  '........m.mmccccccccmm.m........',
+  '..........mccccccccccm..........',
+  '..........m.m.m..m.m.m..........',
+];
+const PONY_HEAD = [
+  '..........c..........c..........',
+  '...........c........c...........',
+  '...........cc......cc...........',
+  '............ccmmmmcc............',
+  '............cmmmmmmc............',
+  '...........kccmmmmcck...........',
+  '............cccnnccc............',
+  '.............ccnncc.............',
+  '.............cccccc.............',
+  '.............cCCCCc.............',
+  '.............ckCCkc.............',
+];
+const PONY_BACK_BODY = [
+  '...........tttttttttt...........',
+  '..........ttccccmmcctt..........',
+  '..........mtcccmmmcctm..........',
+  '..........m.mccmmmcm.m..........',
+  '............cccmmccc............',
+  '............m.mmmm.m............',
+];
+const MULE_SIDE_BODY = [
+  '......................c...c.....',
+  '......................cc..c.....',
+  '.......................c.cc.....',
+  '.......................cccc.....',
+  '......................mcccc.....',
+  '......................mcckccc...',
+  '.....................mmccccccc..',
+  '.....................mccc..cccn.',
+  '..........bbbbbbbbb.mccc....ck..',
+  '........ccccttttttcccccc........',
+  '.......mccuuuuttttcccccc........',
+  '.......mcuuuuuuttcccccc.........',
+  '......mm.uuuuuucccccccc.........',
+  '......m..uuuuuucccccccc.........',
+  '..........uuuucccccccc..........',
+  '...........ccccccccc............',
+];
+const MULE_FRONT_BODY = [
+  '..........uu.tttttt.uu..........',
+  '.........uuuuccccccuuuu.........',
+  '.........uuuuccccccuuuu.........',
+  '.........uuuuccccccuuuu.........',
+  '..........uu.cccccc.uu..........',
+  '.............cccccc.............',
+];
+const MULE_HEAD = [
+  '.......c................c.......',
+  '.......cc..............cc.......',
+  '........c..............c........',
+  '........cc............cc........',
+  '.........cc..........cc.........',
+  '..........ccc......ccc..........',
+  '............cccccccc............',
+  '............kcccccck............',
+  '.............ccnncc.............',
+  '.............ccnncc.............',
+  '.............ccnncc.............',
+  '.............cccccc.............',
+  '.............cCCCCc.............',
+  '.............ckCCkc.............',
+];
+const MULE_BACK_BODY = [
+  '..........uu.tttttt.uu..........',
+  '.........uuuucccmmcuuuu.........',
+  '.........uuuucccmmcuuuu.........',
+  '.........uuuucccmmcuuuu.........',
+  '..........uu.ccmmcc.uu..........',
+  '.............ccmmcc.............',
+];
+
+
+const PONY_GAIT: Gait[] = [
+  { hn: [8, 8, 8, 8, 8, 8], hf: [10, 10, 10, 10, 10, 10], fn: [19, 19, 19, 19, 19, 19], ff: [17, 17, 17, 17, 17, 17] },
+  { hn: [8, 7, 6, 6, 5, 5], hf: [10, 10, 11, 11, 12, 12], fn: [19, 19, 20, 21, 21, 22], ff: [17, 17, 16, 16, 15, 15] },
+  { hn: [8, 8, 8, 8, 8, 8], hf: [10, 10, 10, 9, 8], fn: [19, 19, 19, 19, 19, 19], ff: [17, 17, 18, 17, 16] },
+  { hn: [8, 8, 9, 9, 10, 10], hf: [10, 9, 8, 8, 7, 7], fn: [19, 19, 18, 18, 17, 17], ff: [17, 17, 18, 19, 19, 20] },
+];
+const MULE_GAIT: Gait[] = [
+  { hn: [9, 9, 9, 9, 9], hf: [11, 11, 11, 11, 11], fn: [20, 20, 20, 20, 20], ff: [18, 18, 18, 18, 18] },
+  { hn: [9, 8, 7, 7, 6], hf: [11, 11, 12, 12, 13], fn: [20, 20, 21, 21, 22], ff: [18, 18, 17, 17, 16] },
+  { hn: [9, 9, 9, 9, 9], hf: [11, 11, 11, 10], fn: [20, 20, 20, 20, 20], ff: [18, 18, 19, 18] },
+  { hn: [9, 9, 10, 10, 11], hf: [11, 10, 9, 9, 8], fn: [20, 20, 19, 19, 18], ff: [18, 18, 19, 20, 20] },
+];
+
+/** The Outriders' pony: low and shaggy, its mane and a fringe of winter coat under its belly ragged in outline. */
+export const PONY = {
+  side: PONY_GAIT.map((g) => onCanvas(14, ...PONY_SIDE_BODY, ...legRows(6, g, 'c'))),
+  down: frontGait(6, 12, 18).map((g) => onCanvas(19, ...PONY_FRONT_BODY, ...frontLegs(6, g, 'c'))),
+  up: frontGait(6, 12, 18).map((g) => onCanvas(19, ...PONY_BACK_BODY, ...frontLegs(6, g, 'c'))),
+  fore: { down: onCanvas(18, ...PONY_HEAD) },
+  seat: 13,
+  riderDx: -1,
+};
+
+/** Captain Nell's mule: the ears are the shape, and the bags. */
+export const MULE = {
+  side: MULE_GAIT.map((g) => onCanvas(10, ...MULE_SIDE_BODY, ...legRows(5, g, 'c'))),
+  down: frontGait(7, 13, 18).map((g) => onCanvas(18, ...MULE_FRONT_BODY, ...frontLegs(7, g, 'c'))),
+  up: frontGait(7, 13, 18).map((g) => onCanvas(18, ...MULE_BACK_BODY, ...frontLegs(7, g, 'c'))),
+  fore: { down: onCanvas(11, ...MULE_HEAD) },
+  seat: 14,
+  riderDx: -3,
+};
