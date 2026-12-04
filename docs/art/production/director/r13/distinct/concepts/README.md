@@ -1,6 +1,6 @@
 # Concept shapes, round 13 (not game art)
 
-Rough flat shapes for every unit in [DISTINCTNESS.md](../../../../../../factions/DISTINCTNESS.md) (as amended in 73b469e1), to approve a concept before anyone paints it. They are drawn on the art grid, where 1.0 = today's line of 23 art px (2.875 tiles; the gallery has the Militia at 21, the Longer Swordsman at 24, the Conscript at 21 and the Triflemen at 20), and each unit is sized by its table's tier. Made by `tools/audit/concept-sheets.py`, with today's sprites from `tools/audit/concept-today.mjs`. Every shape is a few lines of data in the .py, so you can tweak a row and redraw.
+Rough flat shapes for every unit in [DISTINCTNESS.md](../../../../../../factions/DISTINCTNESS.md) (as amended in 73b469e1 and ae563650), to approve a concept before anyone paints it. They are drawn on the art grid, where 1.0 = today's line of 23 art px (2.875 tiles; the gallery has the Militia at 21, the Longer Swordsman at 24, the Conscript at 21 and the Triflemen at 20), and each unit is sized by its table's tier. Made by `tools/audit/concept-sheets.py`, with today's sprites from `tools/audit/concept-today.mjs`. Every shape is a few lines of data in the .py, so you can tweak a row and redraw.
 
 - **`crown.png`, `coin.png`, `horn.png`, `wild.png`, `well.png`, `rime.png`:** each at 1× and at 3×:
   1. black silhouettes on mid-grey;
@@ -25,21 +25,17 @@ Rough flat shapes for every unit in [DISTINCTNESS.md](../../../../../../factions
 - Ruk is taller and broader than the Hand, and carries her drum.
 - The antler crown is the Warden's alone.
 
-**Calls the table leaves open (please settle):**
-- The table gives the Sentinel an "antlered hood", but the owner's limit gives antlers on the crown to the Warden alone, so I drew a leaf-pointed hood.
-- The Mech Mason's maul is "over the shoulder" in the table, but the melee rule wants a weapon forward. I drew it raised forward.
-- The table makes the Defroster's and Hild's robes bone-white. That makes them the lightest shapes in the darkest army.
+**The owner's calls (ae563650), now drawn:**
+- The Sentinel wears a leaf hood.
+- The Mason's maul is raised forward.
+- The Defroster wears a graphite robe with a bone-white edge; a bone-white robe is Hild's alone.
+- The Scout Cavalry rides a dark bay in a broad blue caparison, so Isolde's white charger is the Empire's only pale mount. It stays apart from her in the 4× crowd.
 
 **Self-check, with the labels covered:**
-- **Fixed on the way:**
-  - Drudge vs Sabotusk: the Sabotusk now sprints long and low.
-  - Drain vs Rimelings: the Drain's sickles stand high and its ore is bigger.
-  - Petardier vs Triflemen: the bell is bigger, and the Petardiers carry no guns.
-  - Torcher vs Humming Kite: the Humming Kite is now a lens with vanes, not a small Torcher.
-  - The Villein no longer reads as a beast.
-  - The Priestess's disc is a crescent, so it no longer reads as a giant head.
-- **Still hard to tell apart in silhouette at 1×:**
-  - **Archer vs Longbowman:** a curved bow against a straight stave, which is 1–2 px at 1×. It is clear at 3×. The hat brim helps a little.
-  - **Triflemen vs Arbalest Team:** two knots of brimmed men. Only the board and the crouch tell them apart.
-  - **Drain vs Rimelings:** still two small, low, dark, leggy shapes at 1×.
-  - **Defroster vs Hild, and Mech Mason vs Ashlar:** these part by size and one mark only (the crown; the lance and the cockpit). That is what the table asks for, but it is thin at 1×.
+- **Fixed in the first pass:** Drudge vs Sabotusk, Petardier vs Triflemen, Torcher vs Humming Kite, the Villein (it read as a beast) and the Priestess's disc (now a crescent).
+- **Redrawn to the owner's splits, and they now read at 1×:**
+  - **Archer vs Longbowman:** the Longbowman is a step taller, with his stave a third above his head. The Archer's bow runs shoulder to knee, and he has a quiver at the hip. Height reads first.
+  - **Triflemen vs Arbalest Team:** the Arbalest Team's board is taller than the men and is the largest flat shape, with one man kneeling to span behind it. The Triflemen are five staggered heads and a smoke puff, with no board.
+  - **Drain vs Rimelings:** the Drain is single, 1.3× and humped, with pale ore and sickles high. The Rimelings are a flat pair, half its height, with dark claws.
+  - **Mech Mason vs Ashlar:** Ashlar is 1.4×, with a head over the block, a bright core and a lance longer than the maul.
+- **Still thin:** Defroster vs Hild part by size and her crown. The graphite robe now helps in colour, but the silhouette is unchanged.
