@@ -6,7 +6,9 @@
  * sent at each other on open ground, shot on the real GPU at the game's own zoom with the HUD hidden, a moment after
  * they meet and again in the melee. For each target, a crop centred on the midpoint of its feet and head, other
  * units left in, no mark on it: the crop at 1:1 and the same enlarged 3× (nearest) side by side, under an opaque
- * name.
+ * name. A crop is 160 px, or 1.3 times the target's drawn height with its ground ring (a hero's, or the selection
+ * mark's) where that's more, and holds its head, feet and whole ring 8 px clear of its edges (a 4× Dame Isolde,
+ * 172 px tall, lost her feet and ring from a 160 px crop); the enlarged panel is capped at 480 px.
  *
  * Writes, in the out dir:
  *  - crops/c0001.png …   the only folder a blind reader is given;
@@ -61,6 +63,9 @@ const extra = opt('--extra', 'winter:night:crown-horn').split(',').filter(Boolea
 const count = Number(opt('--count', '120'));
 const seed = Number(opt('--seed', '1'));
 const SIZE = Number(opt('--crop', '160'));
+// the least room round a target's head, feet and ring, and the enlarged panel's cap
+const MARGIN = 8,
+  BIG = 480;
 const query = opt('--query', '');
 const target = opt('--target', null);
 const COVERED = Number(opt('--covered', '0.5'));
@@ -122,15 +127,16 @@ await ana.evaluate(() => {
     for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
     return btoa(s);
   };
-  /** The crop at 1:1 and enlarged 3× (nearest), side by side on a neutral grey, nothing else. */
-  window.crop = async (id, x, y, n) => {
-    const c = new OffscreenCanvas(n + 16 + n * 3, n * 3),
+  /** The crop at 1:1 and enlarged 3× (nearest; under 3× past `big` px), side by side on a neutral grey, nothing else. */
+  window.crop = async (id, x, y, n, big) => {
+    const e = Math.min(n * 3, big),
+      c = new OffscreenCanvas(n + 16 + e, e),
       g = c.getContext('2d');
     g.fillStyle = '#202020';
     g.fillRect(0, 0, c.width, c.height);
     g.imageSmoothingEnabled = false;
-    g.drawImage(imgs.get(id), x, y, n, n, 0, n, n, n);
-    g.drawImage(imgs.get(id), x, y, n, n, n + 16, 0, n * 3, n * 3);
+    g.drawImage(imgs.get(id), x, y, n, n, 0, e - n, n, n);
+    g.drawImage(imgs.get(id), x, y, n, n, n + 16, 0, e, e);
     return png(c);
   };
   /** One sample per art pixel (its centre) over a window about a unit's feet: RGB bytes, base64. */
@@ -341,13 +347,26 @@ for (const [si, sc] of scenes.entries()) {
         // swing moved the crop's centre between two runs of one seed)
         const d0 = sh.canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, s.row * sh.fh, sh.fw, sh.fh).data;
         let y0 = 1e9,
-          y1 = -1;
-        for (let y = 0; y < sh.fh; y++) for (let x = 0; x < sh.fw; x++) if (d0[(y * sh.fw + x) * 4 + 3] > 128) (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+          y1 = -1,
+          x0 = 1e9,
+          x1 = -1;
+        for (let y = 0; y < sh.fh; y++)
+          for (let x = 0; x < sh.fw; x++)
+            if (d0[(y * sh.fw + x) * 4 + 3] > 128) (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y)), (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x));
+        // the ground ring about its feet, in art px (render/HeroRings.ts `put`, render/Looks.ts's selection mark): a
+        // hero's grown four clear of the selection line, either with its ink
+        const hero = !!c.u.def.hero,
+          rx = (s.baseW + 8) / 2 + (hero ? 5 : 1),
+          ry = 6 + (hero ? 5 : 1);
         const p = s.root.getWorldPosition(v.clone());
         v.set(p.x + s.dx, p.y + s.dy, p.z).project(g.camera);
         // the anchor in art pixels on the render target, put on its grid as the cell's origin lands
         const ax = Math.round((v.x * 0.5 + 0.5) * r.rtW - sh.ax) + sh.ax,
           ay = Math.round((-v.y * 0.5 + 0.5) * r.rtH - sh.ay) + sh.ay;
+        // and the ground ring's centre (the selection mark's and a hero's sit at the root, not the sprite's anchor)
+        v.set(p.x + 0.1, p.y - 0.05, p.z).project(g.camera);
+        const gx = (v.x * 0.5 + 0.5) * r.rtW,
+          gy = (-v.y * 0.5 + 0.5) * r.rtH;
         // its own pixels in the window about its feet (1 where the cell is drawn)
         const m = new Uint8Array(win.w * win.h);
         for (let y = 0; y < win.h; y++)
@@ -382,6 +401,8 @@ for (const [si, sc] of scenes.entries()) {
           top: (ay - sh.ay + y0) * k,
           bottom: (ay - sh.ay + y1 + 1) * k,
           cx: ax * k,
+          // what the crop must hold: the body's box and the ring's, on the screen
+          box: [Math.min(ax - sh.ax + x0, gx - rx) * k, Math.min(ay - sh.ay + y0, gy - ry) * k, Math.max(ax - sh.ax + x1 + 1, gx + rx) * k, Math.max(ay - sh.ay + y1 + 1, gy + ry) * k],
           mask: btoa(mask),
           mask0: btoa(mask0),
         };
@@ -436,9 +457,13 @@ for (const [si, sc] of scenes.entries()) {
           continue;
         }
       }
-      const x = Math.min(width - SIZE, Math.max(0, Math.round(u.cx) - SIZE / 2)),
-        y = Math.min(height - SIZE, Math.max(0, Math.round((u.top + u.bottom) / 2) - SIZE / 2));
-      candidates.push({ shot: id, x, y, scene: name, si, map: sc.map, time: sc.time, pair: sc.pair, moment: mi + 1, scale, unitId: u.id, people: u.f, role: u.role, unit: u.k, team: u.team, heightPx: Math.round(u.bottom - u.top) });
+      const [bx0, by0, bx1, by1] = u.box,
+        n = Math.max(SIZE, Math.ceil(1.3 * (by1 - by0)), Math.ceil(bx1 - bx0) + 2 * MARGIN, Math.ceil(by1 - by0) + 2 * MARGIN);
+      // centred on the body, then moved as little as holds the box with its margin, then held on the screen
+      const hold = (c, lo, hi) => Math.min(Math.floor(lo) - MARGIN, Math.max(Math.ceil(hi) + MARGIN - n, c));
+      const x = Math.min(width - n, Math.max(0, hold(Math.round(u.cx) - n / 2, bx0, bx1))),
+        y = Math.min(height - n, Math.max(0, hold(Math.round((u.top + u.bottom) / 2) - n / 2, by0, by1)));
+      candidates.push({ shot: id, x, y, n, scene: name, si, map: sc.map, time: sc.time, pair: sc.pair, moment: mi + 1, scale, unitId: u.id, people: u.f, role: u.role, unit: u.k, team: u.team, heightPx: Math.round(u.bottom - u.top) });
     }
     // (every unit drawn again, as it stands, before the next moment's shot)
     await p.evaluate(() => ((window.__hide = null), (window.__still = false)));
@@ -479,9 +504,9 @@ shuffle(picked);
 const key = { made: new Date().toISOString(), url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, candidates: candidates.length, covered: coveredUnits.length, coveredBar: COVERED, coveredUnits, excluded, items: {} };
 for (const [i, c] of picked.entries()) {
   const id = `c${String(i + 1).padStart(4, '0')}`;
-  const png = await ana.evaluate(([s, x, y, n]) => crop(s, x, y, n), [c.shot, c.x, c.y, SIZE]);
+  const png = await ana.evaluate(([s, x, y, n, big]) => crop(s, x, y, n, big), [c.shot, c.x, c.y, c.n, BIG]);
   writeFileSync(`${out}/crops/${id}.png`, Buffer.from(png, 'base64'));
-  key.items[id] = { unitId: c.unitId, moment: c.moment, people: c.people, role: c.role, unit: c.unit, team: c.team, time: c.time, map: c.map, scale: c.scale, heightPx: c.heightPx, scene: c.scene, pair: c.pair, at: [c.x + SIZE / 2, c.y + SIZE / 2] };
+  key.items[id] = { unitId: c.unitId, moment: c.moment, people: c.people, role: c.role, unit: c.unit, team: c.team, time: c.time, map: c.map, scale: c.scale, heightPx: c.heightPx, scene: c.scene, pair: c.pair, crop: c.n, at: [c.x + c.n / 2, c.y + c.n / 2] };
 }
 await b.close();
 writeFileSync(`${out}/key.json`, JSON.stringify(key, null, 1));
