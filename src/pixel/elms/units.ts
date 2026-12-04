@@ -11,6 +11,7 @@ import { clauseDruid, sentinelFoot, talionDruid } from './foot';
 import { bear, gaunt, hippogriff, owl } from './beasts';
 import { walker } from './walkers';
 import { litHats } from '../companiesUnits';
+import { MARK } from './kit';
 
 const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   cavalry: hauntress,
@@ -42,6 +43,6 @@ export function elmsUnitFrames(k: UnitKey, team: number, variant = ''): MWFrames
   if (!p) return null;
   const key = k + team + variant;
   let m = cache.get(key);
-  if (!m) cache.set(key, (m = FOOT.has(k) ? litHats(rigFrames(p, team), 0.18) : rigFrames(p, team)));
+  if (!m) cache.set(key, (m = FOOT.has(k) ? litHats(rigFrames(p, team), 0.18, MARK) : rigFrames(p, team)));
   return m;
 }

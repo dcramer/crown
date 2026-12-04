@@ -1164,7 +1164,7 @@ function gunTeam(team: number, draw: (view: View, dir: number, turn: number, fir
  * wasteland and volcanic ground. The first colour under the outline in each column is lifted toward the sky;
  * team colour is left at full value, and the fallen keep their colour.
  */
-export function litHats(m: MWFrames, k = 0.36): MWFrames {
+export function litHats(m: MWFrames, k = 0.36, keep?: Set<number>): MWFrames {
   let at = 0,
     die = 1e9;
   for (const st of m.sets) {
@@ -1179,7 +1179,7 @@ export function litHats(m: MWFrames, k = 0.36): MWFrames {
       // past the outline to the first colour of the form
       y++;
       const v = y < p.h ? p.px[y * p.w + x] : 0;
-      if (!v || (v & 0xfffff0) === 0xff00f0 || (v & 0xffffff) === INK) continue;
+      if (!v || (v & 0xfffff0) === 0xff00f0 || (v & 0xffffff) === INK || keep?.has(v & 0xffffff)) continue;
       const r = (v >> 16) & 255,
         g = (v >> 8) & 255,
         b = v & 255;

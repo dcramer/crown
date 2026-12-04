@@ -17,8 +17,10 @@ import { COIN_DOLLS, balloonFrames, coinDoll, litHats, powderGunFrames, proneFra
 import { campWagonFrames, type CampLoad } from './campWagon';
 import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } from './wildUnits';
 import { whispFrames } from './whisp';
+import { HAUL } from './haul';
 import { councilFrames } from './councilUnits';
 import { elmsUnitFrames } from './elms/units';
+import { MARK } from './elms/kit';
 import { gnashUnitFrames } from './gnash/units';
 import { TENDER } from './wellUnits';
 import { DEFROSTER, rimeBeast, withBurrow } from './rimeUnits';
@@ -622,7 +624,7 @@ function skylit(m: MWFrames, k = 0.55): MWFrames {
     for (let y = 0; y < p.h; y++)
       for (let x = 0; x < p.w; x++) {
         const v = p.px[y * p.w + x];
-        if (!v || ink(v) || (v & 0xfffff0) === 0xff00f0) continue;
+        if (!v || ink(v) || (v & 0xfffff0) === 0xff00f0 || MARK.has(v & 0xffffff)) continue;
         const up = y > 0 ? p.px[(y - 1) * p.w + x] : 0;
         const up2 = y > 1 ? p.px[(y - 2) * p.w + x] : 0;
         if (up && !(ink(up) && !up2)) continue;
@@ -772,7 +774,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   // every flyer read as a moth or a blob in blind tests; the user chose this, option B, over today's size)
   if (k === 'air') return outlined(skylit(massed(flyerFrames(f, team, 1.4))), team, false);
   // the Night Elms' Whisp is a mote of light, not a figure (whisp.ts)
-  if (k === 'worker' && f === 'wild') return whispFrames(team);
+  if (k === 'worker' && f === 'wild') return whispFrames(team, variant === HAUL);
   const doll = DOLLS[f]?.[k];
   // (the robed champions a further step: on foot in a robe at the champions' 4/3, the Green Warden was the
   // Druid and Ashlar the Undrunk a few pixels taller; the Priestess shoots, so no swing arc)
@@ -901,7 +903,7 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
         const i = y * W + x,
           v = src.px[i];
         // (never the team placeholder, swapped later at bake time, and never past bone: no pure white)
-        if (!v || rim[i] || shadeEdge[i] || isInk(v) || (v & 0xfffff0) === 0xff00f0) continue;
+        if (!v || rim[i] || shadeEdge[i] || isInk(v) || (v & 0xfffff0) === 0xff00f0 || MARK.has(v & 0xffffff)) continue;
         if (rim[i - 1] || rim[i - W]) {
           // (capped at 0xd0: higher, the grade took spear tips and helms to pure white and a crowd sparkled)
           const up = (c: number) => Math.min(Math.max(c, 0xd0), Math.round(c * 1.36 + 14));
