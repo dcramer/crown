@@ -1,9 +1,10 @@
 /**
  * The Brotherhood's beasts (ART-BIBLE §2): broad, low, wider than tall, each carrying something industrial on its back.
  *
- * - The **Tusk Rider**: a bristle-backed war boar, tusks forward and a bronze chamfron on its brow, a team hide slung
- *   over its back, a Conscript sitting upright on it with a bronze axe held high. Sworn, it is the Stealth Boar (the
- *   same beast; its shimmer is drawn over it in the view, render/Looks.ts).
+ * - The **Tusk Rider**: a long, low war boar, big pale tusks forward and up past the snout, a pale bristle ridge along
+ *   its spine and a bronze chamfron on its brow, a team hide slung over its back, a Conscript leaning low over its neck
+ *   into a couched glaive. Sworn, it is the Stealth Boar (the same beast; its shimmer is drawn over it in the view,
+ *   render/Looks.ts).
  * - The **Hogtillery**: beast, then barrel. A bigger boar, shell racks on its haunch, towing a long bronze gun on two
  *   wheels behind it, the barrel cocked up and back, its breech lit green.
  * - The **Hogvester**: a boar dragging a low iron sledge on runners, its heap of crystal no higher than its back.
@@ -15,7 +16,7 @@
  */
 import { Pix, hash2 } from '../Pix';
 import type { Ramp } from '../palette';
-import { BITTER, BOAR, BONE, BRONZE, FIRE, GREY, HIDE, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, column, plate, shag, shard, slab, tone, tusk } from './kit';
+import { BITTER, BOAR, BONE, BRONZE, FIRE, FUR, GREY, HIDE, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, column, plate, shag, shard, slab, tone, tusk } from './kit';
 import { flare, headAt, puff, type Gear } from './folk';
 import { BOB, type Ask, type Painter } from '../elms/rig';
 import type { Beast } from './rig';
@@ -40,9 +41,16 @@ interface Hog {
   load: 'rider' | 'gun' | 'sledge';
   /** In profile, how far forward the boar stands of the sprite's middle (the Hogvester's sledge trails behind). */
   dx?: number;
+  /**
+   * The war boar's build, the Tusk Rider's alone: how much longer its body runs than the haulers', how much flatter
+   * it is, and how high its belly rides. Its pale tusks and bristle ridge go with it.
+   */
+  war?: { long: number; flat: number; stand: number };
 }
 // (the rider's canvas a few rows taller than the boar needs: head-on he sits on its back, over its head)
-const RIDER: Hog = { w: 44, h: 38, foot: 34, k: 1.15, load: 'rider' };
+// (the outline pass, after the night read: a long, low boar, its back half again as long as the rider is tall, so its
+// level line is the biggest thing in the sprite even when its body goes dark; the canvas wide for the couched glaive)
+const RIDER: Hog = { w: 60, h: 38, foot: 34, k: 1.15, load: 'rider', war: { long: 1.3, flat: 0.86, stand: 5.4 } };
 // (the gun towed behind on its own wheels, its barrel run forward over the boar: beast, then carriage, then barrel)
 // (the barrel at rest fits the old canvas; firing, from behind, its flash and cloud run off the top rather than
 // raise the unit's stature)
@@ -93,62 +101,79 @@ function hogSide(h: Hog, a: Ask, o: Pose = {}): Pix {
     Y = (y: number) => h.foot - y * k;
   const walking = a.act === 'walk' && o.idle === undefined && !o.fall;
   const ph = (a.i * Math.PI) / 2;
+  // (the war boar stretched along its length and flattened; the haulers as they were)
+  const L = h.war?.long ?? 1,
+    F = h.war?.flat ?? 1;
   if (h.load === 'sledge') sledgeSide(p, a, X, Y, k);
   if (h.load === 'gun') towSide(p, a, X, Y, k);
   const bob = walking ? BOB[a.i] * 0.4 : 0;
   const reach = walking ? 1.8 : 0.4;
   const foot = (base: number, phase: number) => ({ x: base + Math.sin(phase) * reach, y: walking && Math.cos(phase) > 0.3 ? 0.8 : 0 });
-  const hindN = foot(-5.2, ph),
-    hindF = foot(-4, ph + Math.PI),
+  const hindN = foot(-5.2 * L, ph),
+    hindF = foot(-4 * L, ph + Math.PI),
     // (going down, the forelegs fold under the chest)
-    foreN = o.fall ? { x: 7.4, y: 1.4 } : foot(4.6, ph + Math.PI),
-    foreF = o.fall ? { x: 8, y: 1.2 } : foot(5.8, ph);
-  const by = 6.4 - bob - (o.fall ? 1.6 : 0);
+    foreN = o.fall ? { x: 7.4 * L, y: 1.4 } : foot(4.6 * L, ph + Math.PI),
+    foreF = o.fall ? { x: 8 * L, y: 1.2 } : foot(5.8 * L, ph);
+  const by = (h.war?.stand ?? 6.4) - bob - (o.fall ? 1.6 : 0);
   const hd = headSet(a, o);
   // the far legs, in shade
   part(p, (l) => {
-    hogLeg(l, X, Y, -4, by - 2, hindF.x, hindF.y, 2, 0);
-    hogLeg(l, X, Y, 5.6, by - 2, foreF.x, foreF.y, 2, 1);
+    hogLeg(l, X, Y, -4 * L, by - 2, hindF.x, hindF.y, 2, 0);
+    hogLeg(l, X, Y, 5.6 * L, by - 2, foreF.x, foreF.y, 2, 1);
   });
   // a short tail, curled (flicked up on the last beat of its idle)
   part(p, (l) => {
     const up = o.idle === 3 ? 1.2 : 0;
-    l.set(r(X(-8.6)), r(Y(by + 1.6)), BOAR[2]);
-    l.set(r(X(-9.4)), r(Y(by + 2.2 + up)), BOAR[2]);
-    l.set(r(X(-9.8)), r(Y(by + 1.2 + up * 1.6)), BOAR[1]);
+    l.set(r(X(-8.6 * L)), r(Y(by + 1.6)), BOAR[2]);
+    l.set(r(X(-8.6 * L - 0.8)), r(Y(by + 2.2 + up)), BOAR[2]);
+    l.set(r(X(-8.6 * L - 1.2)), r(Y(by + 1.2 + up * 1.6)), BOAR[1]);
   });
   // the boar in one mass with its near legs: low rump, a long barrel, the great shoulder hump of a boar
+  const spine: [number, number][] = [];
   part(p, (l) => {
-    ball(l, X(-4.6), Y(by), 4.6 * k, 3.6 * k, BOAR, -0.04);
-    ball(l, X(0), Y(by + 0.2), 6.4 * k, 3.8 * k, BOAR, -0.02);
-    ball(l, X(4), Y(by + 1), 4.2 * k, 4.4 * k, BOAR, 0.04);
-    // the bristled ridge: a dark crest standing up along the spine from the hump back
-    for (let x = r(X(-5)); x <= r(X(6)); x++) {
+    ball(l, X(-4.6 * L), Y(by), 4.6 * k * L, 3.6 * k * F, BOAR, -0.04);
+    ball(l, X(0), Y(by + 0.2), 6.4 * k * L, 3.8 * k * F, BOAR, -0.02);
+    ball(l, X(4 * L), Y(by + 1 * F), 4.2 * k * L, 4.4 * k * F, BOAR, 0.04);
+    // the bristled ridge: a dark crest standing up along the spine from the hump back (the war boar's is pale, below)
+    for (let x = r(X(-5 * L)); x <= r(X(6 * L)); x++) {
       let top = 0;
       while (top < l.h && !l.has(x, top)) top++;
       if (top >= l.h) continue;
+      spine.push([x, top]);
+      if (h.war) continue;
       l.set(x, top, BOAR[0]);
       if (x >= r(X(-1)) && (x & 1)) l.set(x, top - 1, BOAR[0]);
       if (x >= r(X(1.5)) && x % 3 === 0) l.set(x, top - 2, BOAR[1]);
     }
     // a pale belly line
-    for (let x = r(X(-5)); x <= r(X(4)); x++) {
-      const y = r(Y(by - 3.4));
+    for (let x = r(X(-5 * L)); x <= r(X(4 * L)); x++) {
+      const y = r(Y(by - 3.4 * F));
       if (l.has(x, y) && l.has(x, y - 1) && !l.has(x, y + 1)) l.set(x, y, BOAR[1]);
     }
-    hogLeg(l, X, Y, -5.4, by - 1.6, hindN.x, hindN.y, r(2.4 * k), 2);
-    hogLeg(l, X, Y, 4.4, by - 2, foreN.x, foreN.y, r(2.4 * k), 3);
+    hogLeg(l, X, Y, -5.4 * L, by - 1.6, hindN.x, hindN.y, r(2.4 * k), 2);
+    hogLeg(l, X, Y, 4.4 * L, by - 2, foreN.x, foreN.y, r(2.4 * k), 3);
   });
   // the team hide slung over the back, ragged at the hem, studded with bronze
   part(p, (l) => {
-    const t = by + 3.8,
-      b = by - 2.2;
-    slab(l, [[X(-5), Y(t - 0.6)], [X(2.8), Y(t)], [X(3.2), Y(b + 0.8)], [X(1.6), Y(b)], [X(-0.6), Y(b + 0.8)], [X(-2.6), Y(b)], [X(-5.2), Y(b + 0.8)]], TEAM, 0.64, 0.4);
-    for (let x = r(X(-4.4)); x <= X(2.4); x += 3) l.set(x, r(Y(t - 0.8)), BRONZE[4]);
+    // (the war boar's hide hangs a step lower down its flank: flattened with the boar, it fell under a tenth of it)
+    const t = by + 3.8 * F,
+      b = by - 2.2 * F - (h.war ? 1.6 : 0);
+    slab(l, [[X(-5 * L), Y(t - 0.6)], [X(2.8 * L), Y(t)], [X(3.2 * L), Y(b + 0.8)], [X(1.6 * L), Y(b)], [X(-0.6 * L), Y(b + 0.8)], [X(-2.6 * L), Y(b)], [X(-5.2 * L), Y(b + 0.8)]], TEAM, 0.64, 0.4);
+    for (let x = r(X(-4.4 * L)); x <= X(2.4 * L); x += 3) l.set(x, r(Y(t - 0.8)), BRONZE[4]);
   });
+  // the war boar's ridge, over the hide: pale bristle along the spine in the fur's and bone's light steps, standing up
+  // out of the back's outline, the edge that holds when its body goes dark at night
+  if (h.war)
+    part(p, (l) => {
+      for (const [x, top] of spine) {
+        l.set(x, top - 1, x & 1 ? BONE[3] : FUR[3]);
+        if (x & 1) l.set(x, top - 2, x % 4 === 1 ? FUR[4] : BONE[2]);
+      }
+    });
   // the head: a long wedge low and forward, a bronze chamfron on the brow, tusks curving up from the snout
+  const hx0 = 8.2 * L - (L - 1) * 1.6;
   part(p, (l) => {
-    const hx = 8.2 + hd.x,
+    const hx = hx0 + hd.x,
       hy = by + 0.2 + hd.y;
     ball(l, X(hx), Y(hy), 3.2 * k, 2.8 * k, BOAR, 0.06);
     ball(l, X(hx + 2.8), Y(hy - 1.2), 2 * k, 1.5 * k, BOAR, 0.12);
@@ -166,66 +191,63 @@ function hogSide(h: Hog, a: Ask, o: Pose = {}): Pix {
     l.set(r(X(hx + 0.4)), r(Y(hy + 0.4)), HOLLOW);
   });
   part(p, (l) => {
-    const hx = 8.2 + hd.x,
+    const hx = hx0 + hd.x,
       hy = by + 0.2 + hd.y;
-    tusk(l, X(hx + 2.6), Y(hy - 2), X(hx + 6), Y(hy - 2.6), X(hx + 5.2), Y(hy + 2), 1.1 * k, []);
+    // (the war boar's tusks bigger and the brightest thing on it, curving forward and up past the snout)
+    if (h.war) tusk(l, X(hx + 3), Y(hy - 1.8), X(hx + 7.4), Y(hy - 2.4), X(hx + 7.2), Y(hy + 3), 1.15 * k, [], TUSK);
+    else tusk(l, X(hx + 2.6), Y(hy - 2), X(hx + 6), Y(hy - 2.6), X(hx + 5.2), Y(hy + 2), 1.1 * k, []);
   });
-  if (o.idle === 2) part(p, (l) => snort(l, X(8.2 + hd.x + 6.4), Y(by + hd.y - 1.4), 1), null);
-  if (h.load === 'rider') riderSide(p, a, X, Y, by + 4, o);
+  if (o.idle === 2) part(p, (l) => snort(l, X(hx0 + hd.x + 6.4), Y(by + hd.y - 1.4), 1), null);
+  if (h.load === 'rider') riderSide(p, a, X, Y, by + 3.9 * F, hx0, o);
   else if (h.load === 'gun') rackSide(p, X, Y, by + 4.2, o);
   else collarSide(p, X, Y, by);
   return p;
 }
 
-/** The rider in profile: a Conscript in his helm sitting upright on the boar, his axe held high (the outline pass). */
-function riderSide(p: Pix, a: Ask, X: XF, Y: XF, seat: number, o: Pose) {
+/**
+ * The rider in profile: a Conscript in his helm leaning low over the boar's neck into a couched glaive, level over its
+ * head like a lance (upright, he read as melee at night). Charging, he draws it back, drives it forward past the
+ * tusks and follows through low; going down, it is flung from his hand as he throws his arm up.
+ */
+function riderSide(p: Pix, a: Ask, X: XF, Y: XF, seat: number, hx: number, o: Pose) {
   const st = a.act === 'attack' ? a.i : -1;
-  // (he rises in the stirrups to wind up and drops into the blow)
-  const sh = seat + 6 + (st === 0 ? 0.8 : st === 1 ? -0.6 : 0);
+  // how far his shoulders are forward of the seat: drawn back to wind up, thrown forward into the thrust
+  const lean = 2.4 + (st === 0 ? -0.8 : st === 1 ? 1 : 0);
+  const sh = seat + 4.4 + (st === 0 ? 0.6 : 0);
   // the leg down the flank, in front of the hide
   part(p, (l) => {
     bar(l, r(X(0)), r(Y(seat)), r(X(1.6)), r(Y(seat - 3)), 2, SOOT[2]);
     l.rect(r(X(1.4)), r(Y(seat - 3)), 3, 1, STRAP[1]);
   });
   part(p, (l) => {
-    slab(l, [[X(-2), Y(seat)], [X(2.2), Y(seat)], [X(2.6), Y(sh - 0.4)], [X(1.6), Y(sh + 0.4)], [X(-1.6), Y(sh + 0.4)]], SOOT, 0.64, 0.3);
+    slab(l, [[X(-2), Y(seat)], [X(2.2), Y(seat)], [X(lean + 2.4), Y(sh - 0.4)], [X(lean + 1.4), Y(sh + 0.4)], [X(lean - 1.8), Y(sh + 0.4)]], SOOT, 0.64, 0.3);
     // a team drape from the shoulder, streaming back
-    slab(l, [[X(-1.6), Y(sh + 0.6)], [X(0.6), Y(sh + 0.4)], [X(-1.4), Y(seat + 1)], [X(-4.6), Y(seat + 0.4 + (a.act === 'walk' ? (a.i & 1) * 0.6 : 0))]], TEAM, 0.66, 0.35);
+    slab(l, [[X(lean - 1.8), Y(sh + 0.6)], [X(lean + 0.4), Y(sh + 0.4)], [X(-1.4), Y(seat + 1)], [X(-5), Y(seat + 0.4 + (a.act === 'walk' ? (a.i & 1) * 0.6 : 0))]], TEAM, 0.66, 0.35);
     l.line(r(X(-2)), r(Y(seat + 0.8)), r(X(2.2)), r(Y(seat + 0.8)), STRAP[0]);
   });
-  headAt(p, 'helm', SKIN, 'side', X(0.6) + 0.5, Y(sh) + 1);
-  // the axe: held high over his helm, wound back behind it, chopped down forward past the boar's head (charging, the
-  // axe down), followed through low; going down, flung from his hand as he throws his arm up
+  headAt(p, 'helm', SKIN, 'side', X(lean + 0.8) + 0.5, Y(sh) + 1);
   part(p, (l) => {
-    const hand = o.fall ? { x: -0.6, y: sh + 3.6 } : st === 0 ? { x: -1.4, y: sh + 3.4 } : st === 1 ? { x: 4.4, y: sh - 0.6 } : st === 2 ? { x: 4.2, y: seat - 0.4 } : { x: 1.8, y: sh + 2.4 };
-    const tip = o.fall ? { x: -9, y: sh + 4 } : st === 0 ? { x: -4.6, y: sh + 7 } : st === 1 ? { x: 9.6, y: seat - 1 } : st === 2 ? { x: 8, y: seat - 4.4 } : { x: 2.8, y: sh + 7 };
-    const butt = { x: hand.x - (tip.x - hand.x) * 0.25, y: hand.y - (tip.y - hand.y) * 0.25 };
-    l.line(r(X(butt.x)), r(Y(butt.y)), r(X(tip.x)), r(Y(tip.y)), STRAP[3]);
-    axeHead(l, X(tip.x), Y(tip.y), X(hand.x), Y(hand.y), -1);
-    bar(l, r(X(1)), r(Y(sh - 0.6)), r(X(hand.x)), r(Y(hand.y)), 2, SOOT[3]);
-    l.rect(r(X(hand.x)), r(Y(hand.y)), 2, 2, SKIN[2]);
-  });
-}
-
-/**
- * A bearded bronze axe head at the haft's end (tx, ty), the haft running back to (fx, fy): the blade out to one side
- * of the haft (`side` 1 the haft's left as it points away, −1 its right), broad at its edge, lit along it.
- */
-function axeHead(l: Pix, tx: number, ty: number, fx: number, fy: number, side: number) {
-  const d = Math.hypot(tx - fx, ty - fy) || 1;
-  const ux = (tx - fx) / d,
-    uy = (ty - fy) / d;
-  const px = uy * side,
-    py = -ux * side;
-  for (let i = 0; i < 4; i++)
-    for (let j = 1; j <= 3; j++) {
-      // the beard: the blade's lower edge sweeping back down the haft
-      if (j === 3 && i === 0) continue;
-      const x = tx - ux * (i - (j === 3 ? 1 : 0)) + px * j,
-        y = ty - uy * (i - (j === 3 ? 1 : 0)) + py * j;
-      l.set(r(x), r(y), j === 3 ? (i === 1 ? BONE[4] : BRONZE[4]) : BRONZE[j === 1 ? 2 : 3]);
+    if (o.fall) {
+      const hand = { x: -0.6, y: sh + 3.6 };
+      l.line(r(X(hand.x + 2)), r(Y(hand.y - 1)), r(X(-9)), r(Y(sh + 4)), STRAP[3]);
+      blade(l, X(-9.6), Y(sh + 4.2), X(-8), Y(sh + 3.8));
+      bar(l, r(X(1)), r(Y(sh - 0.6)), r(X(hand.x)), r(Y(hand.y)), 2, SOOT[3]);
+      l.rect(r(X(hand.x)), r(Y(hand.y)), 2, 2, SKIN[2]);
+      return;
     }
-  l.set(r(tx), r(ty), BRONZE[1]);
+    // the shaft tucked under his arm, level at the boar's brow line, the blade out past the tusks
+    const reach = st === 0 ? -2.6 : st === 1 ? 3 : st === 2 ? 1.6 : 0;
+    const gy = sh - 1.6,
+      dip = st === 2 ? -1.4 : st === 1 ? -0.4 : 0;
+    const butt = lean - 7 + reach,
+      tip = hx + 9 + reach;
+    l.line(r(X(butt)), r(Y(gy)), r(X(tip - 1)), r(Y(gy + dip)), STRAP[3]);
+    l.line(r(X(butt)), r(Y(gy)) - 1, r(X(lean + 2)), r(Y(gy)) - 1, STRAP[2]);
+    blade(l, X(tip + 2), Y(gy + dip * 1.2), X(tip - 1), Y(gy + dip));
+    const hand = { x: lean + 2.6 + reach * 0.6, y: gy };
+    bar(l, r(X(lean + 1)), r(Y(sh - 0.6)), r(X(hand.x)), r(Y(hand.y)), 2, SOOT[3]);
+    l.rect(r(X(hand.x)), r(Y(hand.y)) - 1, 2, 2, SKIN[2]);
+  });
 }
 
 /** A glaive's bronze blade at the tip (tx, ty), pointing away from (fx, fy): a broad lit edge, three pixels long. */
@@ -346,6 +368,8 @@ function wheel(l: Pix, cx: number, cy: number, R: number, turn: number) {
 
 /** The boar's face and rump, the planes toward the camera head-on and from behind: a step lighter than its flanks, so the beast parts from the rider's dark coat. */
 const FACE: Ramp = [0x2c221c, 0x44362c, 0x62503f, 0x806852, 0x9c846c];
+/** The war boar's tusks: bone in its light steps, the brightest thing on the beast. */
+const TUSK: Ramp = [BONE[1], BONE[2], BONE[3], BONE[4], BONE[4]];
 /** A boar's snout disc: paler than its hide, so the face reads under the rider. */
 const SNOUT: Ramp = [0x3a2a26, 0x5e463e, 0x846658, 0xa68472, 0xc4a28c];
 
@@ -356,25 +380,29 @@ function hogFront(h: Hog, a: Ask, back: boolean, o: Pose = {}): Pix {
     Y = (y: number) => h.foot - y * k;
   const walking = a.act === 'walk' && o.idle === undefined && !o.fall;
   const lift = (sd: number) => (walking && ((a.i === 1 && sd < 0) || (a.i === 3 && sd > 0)) ? 0.8 : 0);
-  const by = 6.4 - (walking ? BOB[a.i] * 0.4 : 0) - (o.fall ? 1.6 : 0);
+  // (the war boar low, as in profile)
+  const F = h.war?.flat ?? 1;
+  const by = (h.war?.stand ?? 6.4) - (walking ? BOB[a.i] * 0.4 : 0) - (o.fall ? 1.6 : 0);
   const hd = headSet(a, o);
   if (h.load === 'sledge' && !back) sledgeEnd(p, a, X, Y, false);
   if (h.load === 'gun' && !back) towWheels(p, X, Y, false);
-  if (back) headBeyond(p, X, Y, by + hd.y, hd.x, k, o);
+  if (back) headBeyond(p, X, Y, by + hd.y, hd.x, k, o, !!h.war);
   // the far legs inside the near ones
   part(p, (l) => {
     for (const sd of [-1, 1]) hogLeg(l, X, Y, sd * 2, by - 2, sd * 2, lift(-sd) * 0.5, 2, 0);
   });
   // the back running away up the screen, its bristled ridge down the middle; the near legs in the mass
   part(p, (l) => {
-    ball(l, X(0), Y(by + 2.4), 6.4 * k, 5 * k, BOAR, -0.12);
+    ball(l, X(0), Y(by + 2.4 * F), 6.4 * k, 5 * k * F, BOAR, -0.12);
+    const war = !!h.war;
     for (let x = r(X(-3)); x <= r(X(3)); x++) {
       let top = 0;
       while (top < l.h && !l.has(x, top)) top++;
-      if (top < l.h) l.set(x, top, BOAR[0]);
-      if (top < l.h && Math.abs(x - X(0)) < 2) l.set(x, top - 1, BOAR[0]);
+      if (top < l.h) l.set(x, top, war ? FUR[3] : BOAR[0]);
+      if (top < l.h && Math.abs(x - X(0)) < 2) l.set(x, top - 1, war ? BONE[3] : BOAR[0]);
     }
-    for (let y = r(Y(by + 7)); y <= r(Y(by + 1)); y++) if (l.has(r(X(0)), y)) l.set(r(X(0)) - 1, y, BOAR[1]);
+    // the ridge down the spine, running away up the screen (the war boar's pale)
+    for (let y = r(Y(by + 7)); y <= r(Y(by + 1)); y++) if (l.has(r(X(0)), y)) l.set(r(X(0)) - 1, y, war ? (y & 1 ? BONE[3] : FUR[3]) : BOAR[1]);
     for (const sd of [-1, 1]) hogLeg(l, X, Y, sd * 4.4, by - 1.6, sd * (o.fall ? 5.4 : 4.6), o.fall ? 1 : lift(sd), r(2.4 * k), sd < 0 ? 3 : 2);
   });
   // the team hide down both flanks, hanging a step past the body
@@ -396,7 +424,7 @@ function hogFront(h: Hog, a: Ask, back: boolean, o: Pose = {}): Pix {
       l.set(tx - 1, r(Y(by + 4.4 + up)), FACE[3]);
       l.set(tx - 1, r(Y(by + 5.2 + up)), BOAR[0]);
     });
-  if (h.load === 'rider') riderFront(p, a, X, Y, by + 6.6, back, o);
+  if (h.load === 'rider') riderFront(p, a, X, Y, by + 6.6 * F, back, o);
   else if (h.load === 'gun') {
     rackFront(p, X, Y, by + 5, o);
     if (back) towWheels(p, X, Y, true);
@@ -404,12 +432,12 @@ function hogFront(h: Hog, a: Ask, back: boolean, o: Pose = {}): Pix {
   }
   else if (back) sledgeEnd(p, a, X, Y, true);
   else collarFront(p, X, Y, by);
-  if (!back) headOn(p, X, Y, by + hd.y, hd.x, k, o);
+  if (!back) headOn(p, X, Y, by + hd.y, hd.x, k, o, !!h.war);
   return p;
 }
 
 /** The boar's head toward us, low under the rider: pricked ears, a wedge of a face, a broad pale snout, great tusks. */
-function headOn(p: Pix, X: XF, Y: XF, by: number, hx: number, k: number, o: Pose) {
+function headOn(p: Pix, X: XF, Y: XF, by: number, hx: number, k: number, o: Pose, war: boolean) {
   const hy = by - 1.6;
   part(p, (l) => {
     for (const sd of [-1, 1]) {
@@ -433,13 +461,15 @@ function headOn(p: Pix, X: XF, Y: XF, by: number, hx: number, k: number, o: Pose
   });
   // the tusks hooking out of the jaw either side of the snout and up: the boar's mark at any size
   part(p, (l) => {
-    for (const sd of [-1, 1]) tusk(l, X(hx + sd * 2.2), Y(hy - 2), X(hx + sd * 6.2), Y(hy - 2.6), X(hx + sd * 5.8), Y(hy + 2.2), 1.2 * k, []);
+    for (const sd of [-1, 1])
+      if (war) tusk(l, X(hx + sd * 2.2), Y(hy - 2.2), X(hx + sd * 6.8), Y(hy - 2.4), X(hx + sd * 6.4), Y(hy + 3.8), 1.25 * k, [], TUSK);
+      else tusk(l, X(hx + sd * 2.2), Y(hy - 2), X(hx + sd * 6.2), Y(hy - 2.6), X(hx + sd * 5.8), Y(hy + 2.2), 1.2 * k, []);
   });
   if (o.idle === 2) part(p, (l) => snort(l, X(hx), Y(hy - 3.2), 0), null);
 }
 
 /** From behind, the head beyond the rider: its crown and pricked ears, the tusks' tips out either side of him. */
-function headBeyond(p: Pix, X: XF, Y: XF, by: number, hx: number, k: number, o: Pose) {
+function headBeyond(p: Pix, X: XF, Y: XF, by: number, hx: number, k: number, o: Pose, war: boolean) {
   const hy = by + 6.4;
   part(p, (l) => {
     for (const sd of [-1, 1]) {
@@ -450,15 +480,15 @@ function headBeyond(p: Pix, X: XF, Y: XF, by: number, hx: number, k: number, o: 
     for (let y = r(Y(hy + 2.2)); y <= r(Y(hy - 2)); y++) if (l.has(r(X(hx)), y)) l.set(r(X(hx)), y, BOAR[0]);
   });
   part(p, (l) => {
-    for (const sd of [-1, 1]) tusk(l, X(hx + sd * 3.2), Y(hy - 1.4), X(hx + sd * 6.4), Y(hy - 1.6), X(hx + sd * 6.6), Y(hy + 1.8), 1 * k, []);
+    for (const sd of [-1, 1]) tusk(l, X(hx + sd * 3.2), Y(hy - 1.4), X(hx + sd * (war ? 9 : 6.4)), Y(hy - 1.8), X(hx + sd * (war ? 9.4 : 6.6)), Y(hy + (war ? 2.6 : 1.8)), (war ? 1.4 : 1) * k, [], war ? TUSK : undefined);
   });
 }
 
 function riderFront(p: Pix, a: Ask, X: XF, Y: XF, seat: number, back: boolean, o: Pose) {
   const st = a.act === 'attack' ? a.i : -1;
-  // (he rises in the stirrups to wind up and drops into the blow)
-  seat += st === 0 ? 0.8 : st === 1 ? -0.6 : 0;
-  const sh = seat + 5.8;
+  // (leaning into the couched glaive, low over the boar's neck: drawn up a little to wind up, down into the thrust)
+  seat += st === 0 ? 0.6 : st === 1 ? -0.6 : 0;
+  const sh = seat + 4.4;
   part(p, (l) => {
     if (back) slab(l, [[X(-2.6), Y(sh + 0.6)], [X(2.6), Y(sh + 0.6)], [X(3.6), Y(seat - 1.6)], [X(-3.6), Y(seat - 1.6)]], TEAM, 0.6, 0.4);
     slab(l, [[X(-2.6), Y(sh + 0.4)], [X(2.6), Y(sh + 0.4)], [X(2), Y(seat)], [X(-2), Y(seat)]], SOOT, back ? 0.5 : 0.64, 0.3);
@@ -470,8 +500,8 @@ function riderFront(p: Pix, a: Ask, X: XF, Y: XF, seat: number, back: boolean, o
       bar(l, r(X(sd * 3)) - (sd > 0 ? 1 : 0), r(Y(seat)), r(X(sd * 3.6)) - (sd > 0 ? 1 : 0), r(Y(seat - (back ? 1.6 : 2.6))), 2, SOOT[2]);
     }
   });
-  // the glaive on the weapon side, raised; struck down across the boar's brow; going down, both arms flung up and
-  // the glaive gone from his hand
+  // the couched glaive on the weapon side: head-on its blade comes at us low beside the boar's head, from behind its
+  // shaft runs away over the boar's brow; going down, both arms flung up and the glaive gone from his hand
   part(p, (l) => {
     const sd = back ? 1 : -1;
     if (o.fall) {
@@ -483,16 +513,17 @@ function riderFront(p: Pix, a: Ask, X: XF, Y: XF, seat: number, back: boolean, o
       blade(l, X(4.4), Y(sh + 8), X(3), Y(sh + 7.6));
       return;
     }
-    // the axe held high on the weapon side, its head out past his helm; chopped down across the boar's brow
-    const hand = st === 1 ? { x: sd * 0.6, y: sh - 1.2 } : st === 2 ? { x: sd * 2, y: seat } : st === 0 ? { x: sd * 4.4, y: sh + 3.6 } : { x: sd * 4, y: sh + 2.4 };
+    const reach = st === 0 ? -1.2 : st === 1 ? 1.6 : st === 2 ? 0.8 : 0;
+    const hand = { x: sd * 3.4, y: sh - 1.6 };
+    // the butt up behind his shoulder, the blade (toward us, lower on the screen; away, higher)
+    // (from behind, out past the boar's shoulder and over its head: straight up the screen it stood as a staff, the
+    // Prophet's)
+    const far = back ? { x: sd * 9.6, y: sh + 1 + reach * 0.6 } : { x: sd * 2.6, y: sh - 6.4 - reach * 1.6 };
+    const butt = back ? { x: sd * 2.4, y: sh - 2.6 } : { x: sd * 4, y: sh + 1.6 };
+    l.line(r(X(butt.x)) - (sd > 0 ? 1 : 0), r(Y(butt.y)), r(X(far.x)) - (sd > 0 ? 1 : 0), r(Y(far.y)), STRAP[3]);
+    blade(l, X(far.x + (back ? sd * 1.6 : 0)) - (sd > 0 ? 1 : 0), Y(far.y + (back ? 0.8 : -1.6)), X(far.x) - (sd > 0 ? 1 : 0), Y(far.y));
     bar(l, r(X(sd * 2.6)) - (sd > 0 ? 1 : 0), r(Y(sh - 0.6)), r(X(hand.x)) - (sd > 0 ? 1 : 0), r(Y(hand.y)), 2, SOOT[3]);
-    if (st === 1 || st === 2) {
-      l.line(r(X(hand.x)), r(Y(hand.y)), r(X(hand.x - sd * 1)), r(Y(hand.y - 5)), STRAP[3]);
-      axeHead(l, X(hand.x - sd * 1), Y(hand.y - 5), X(hand.x), Y(hand.y), sd);
-    } else {
-      l.line(r(X(hand.x)), r(Y(hand.y - 2)), r(X(hand.x + sd * 0.6)), r(Y(hand.y + 5.4)), STRAP[3]);
-      axeHead(l, X(hand.x + sd * 0.6), Y(hand.y + 5.4), X(hand.x), Y(hand.y), -sd);
-    }
+    l.rect(r(X(hand.x)) - (sd > 0 ? 1 : 0), r(Y(hand.y)), 2, 2, SKIN[2]);
   });
   headAt(p, 'helm', SKIN, back ? 'up' : 'down', X(0), Y(sh) + 1);
 }
