@@ -983,6 +983,10 @@ writeFileSync(
     {
       summary,
       raw: numbers.raw,
+      // each scene's drawn colours (colour → pixels) and its ink, to see which cells the overlap sits in
+      drawn: Object.fromEntries(
+        Object.entries(numbers.variants).map(([k, v]) => [k, Object.fromEntries(Object.entries(v.scenes).map(([s, x]) => [s, { counts: x.counts, ink: x.ink }]))]),
+      ),
       maps: Object.fromEntries(
         Object.entries(numbers.variants).map(([k, v]) => [
           k,

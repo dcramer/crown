@@ -16,6 +16,7 @@
  *     [--sheet out.png]   each people's roster side by side, idle, in four facings, at 3× (and out-buildings.png: its buildings at 2×)
  *     [--anim out.png]    each unit's idle, attack and death strips, in its side facing, at 3×
  *     [--crowd set/crowd.json[,more.json]]   and the same roles in a fight at the game's zoom (from recog-crops.mjs)
+ *     [--across a,b]      with --crowd: how far apart two peoples read in the same fight (each unit of a against each of b)
  *
  * In a crowd (--crowd): every unit of a recog-crops set as the screen drew it, its neighbours, ground and light in
  * place. For each pair of a people's seven crowd roles, `crowd` is artcheck `screenRead` between units of the two
@@ -39,7 +40,8 @@ const bar = {};
 for (const k of ['sil', 'read', 'poses', 'reach', 'first', 'idle', 'bsil', 'bread', 'bshape']) if (opt(`--${k}`, null) !== null) bar[k] = Number(opt(`--${k}`, null));
 const sheet = opt('--sheet', ''),
   anim = opt('--anim', ''),
-  crowdFile = opt('--crowd', '');
+  crowdFile = opt('--crowd', ''),
+  across = opt('--across', '');
 
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const b = await chromium.launch({ executablePath: exe });
@@ -236,11 +238,33 @@ if (crowdFile) {
   });
   const set = { win: sets[0].win, units: sets.flatMap((x) => x.units) };
   crowd = await p.evaluate(
-    async ([units, only, win]) => {
+    async ([units, only, win, across]) => {
       const A = await import('/src/pixel/artcheck.ts');
       const ROLES = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
       const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
       const groups = new Map();
+      const acc = new Map();
+      // --across a,b: two peoples in one fight, each unit of a against each of b in the same shot, by light and role
+      const [xa, xb] = across ? across.split(',') : [];
+      const shots = new Map();
+      for (const u of units) {
+        if (!across || !ROLES.includes(u.role) || (u.f !== xa && u.f !== xb)) continue;
+        if (!shots.has(u.scene)) shots.set(u.scene, []);
+        shots.get(u.scene).push({ ...u, seen: { rgb: bytes(u.rgb), mask: bytes(u.mask), w: win.w, ax: -win.x0 } });
+      }
+      for (const us of shots.values())
+        for (const a of us)
+          for (const c of us) {
+            if (a.f !== xa || c.f !== xb) continue;
+            const d = A.screenRead(a.seen, c.seen),
+              light = `${a.map} ${a.time}`;
+            for (const k of ['all', ...(a.role === c.role ? [a.role] : [])]) {
+              const e = acc.get(`across|${light}|${k}`) ?? { s: 0, n: 0 };
+              e.s += d;
+              e.n++;
+              acc.set(`across|${light}|${k}`, e);
+            }
+          }
       for (const u of units) {
         if (!ROLES.includes(u.role) || (only && !only.split(',').includes(u.f))) continue;
         const g = `${u.f}|${u.map} ${u.time}|${u.team}`;
@@ -248,7 +272,6 @@ if (crowdFile) {
         groups.get(g).push({ ...u, seen: { rgb: bytes(u.rgb), mask: bytes(u.mask), w: win.w, ax: -win.x0 }, who: `${u.scene.replace(/-m\d+$/, '')}/${u.id}` });
       }
       // per people and light, each side's means, then the two sides averaged
-      const acc = new Map();
       const add = (k, v) => {
         const a = acc.get(k) ?? { s: 0, n: 0 };
         a.s += v;
@@ -280,7 +303,7 @@ if (crowdFile) {
       for (const [k, a] of acc) out[k] = a.s / a.n;
       return out;
     },
-    [set.units, only, set.win],
+    [set.units, only, set.win, across],
   );
 }
 await b.close();
@@ -316,7 +339,7 @@ if (crowd) {
   const ROLES = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
   const HERO = { crown: 'lionknight', horn: 'oldtusk', wild: 'warden', well: 'councillor', coin: 'captain', rime: 'hild' };
   const allLights = [...new Set(Object.keys(crowd).map((k) => k.split('|')[1]))].sort((a, b) => (a.startsWith('vale') ? 0 : 1) - (b.startsWith('vale') ? 0 : 1) || a.localeCompare(b));
-  const peoples = [...new Set(Object.keys(crowd).map((k) => k.split('|')[0]))];
+  const peoples = [...new Set(Object.keys(crowd).map((k) => k.split('|')[0]))].filter((f) => f !== 'across');
   const fx = (v) => (v === undefined ? '' : v.toFixed(2));
   // the sprite read of two roles: the closest of their looks seen together (rolecheck's own rows)
   const sprite = (f, r1, r2) => {
@@ -353,6 +376,16 @@ if (crowd) {
       }
     crowdMd += `| **mean** | ${fx(ss / sn)} | ${lights.map((l) => `${fx(sum[l].s / sum[l].n)} | ${sum[l].blur.length} blur`).join(' | ')} |\n`;
     lines.push(`${f}: sprite read ${fx(ss / sn)}; ` + lights.map((l) => `${l} crowd ${fx(sum[l].s / sum[l].n)} (floor ${fx(crowd[`${f}|${l}|floor`])}, unit ${Math.round(crowd[`${f}|${l}|height`])}px, blurs ${sum[l].blur.length}/21${sum[l].blur.length ? `: ${sum[l].blur.join(', ')}` : ''})`).join('; '));
+  }
+  if (across) {
+    const [xa, xb] = across.split(',');
+    const keys = ['all', ...ROLES];
+    crowdMd += `\n## Across: ${xa} against ${xb}\n\nThe screen read between each ${xa} unit and each ${xb} unit in the same shot (all, and role against the same role): higher reads further apart.\n\n| light | ${keys.join(' | ')} |\n|---|${keys.map(() => '---|').join('')}\n`;
+    for (const l of allLights) {
+      if (crowd[`across|${l}|all`] === undefined) continue;
+      crowdMd += `| ${l} | ${keys.map((k) => fx(crowd[`across|${l}|${k}`])).join(' | ')} |\n`;
+      lines.push(`across ${xa}-${xb} ${l}: ${keys.map((k) => `${k} ${fx(crowd[`across|${l}|${k}`])}`).join(', ')}`);
+    }
   }
   console.log(lines.join('\n'));
 }
