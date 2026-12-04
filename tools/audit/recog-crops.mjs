@@ -22,7 +22,9 @@
  * `--target crown` centres crops on that people's units only (the crowd around them as ever), dealt evenly over
  * its roles and the hours, and a unit may be cropped once at each moment.
  * A unit mostly hidden is never a target: more than half its drawn pixels covered by a unit drawn in front of it or
- * by an effect (the shot again with it alone left out: where nothing changes, something else is drawn there).
+ * by an effect (the shot again with it alone left out: where nothing changes, something else is drawn there). The
+ * two shots that measure it draw every unit in its facing's first frame: the poses the view's clock had reached
+ * differ between runs, and moved who was half hidden.
  *
  *   node tools/audit/recog-crops.mjs out/ --url http://localhost:5201
  *     [--res 1080|1440|2160|WxH] [--zoom 1..5]   the screen, and a zoom other than the game's own (as the wheel sets it)
@@ -186,12 +188,39 @@ for (const [si, sc] of scenes.entries()) {
   // and how far it got was the page's load time (two runs on one seed cropped different units)
   await p.waitForFunction(() => window.game?.hud && (game.setPaused(true), true), null, { timeout: 120000, polling: 'raf' });
   const START = 240;
-  const late = await p.evaluate((n) => {
-    const g = game;
-    if (g.frameNo > n) return g.frameNo;
-    while (g.frameNo < n) g.step();
-    return 0;
-  }, START);
+  const late = await p.evaluate(
+    ([n, seed]) => {
+      const g = game;
+      if (g.frameNo > n) return g.frameNo;
+      while (g.frameNo < n) g.step();
+      // the view's own randomness (where sparks, dust and blood land) seeded afresh before each run of steps, whose
+      // effects are let off in the steps: an effect over a unit is part of what covers it, and the frames drawn
+      // between (their count is the page's timing) draw from it too
+      let st = 1;
+      window.__reseed = (k) => (st = (seed + k * 7919) >>> 0 || 1);
+      __reseed(0);
+      // and the view's clock held still through a run of steps (a firelight let off at most every 120 ms of the
+      // page's time drew from the stream or didn't)
+      window.__held = (k, run) => {
+        const now = performance.now;
+        performance.now = () => 1e7 + k * 1e5;
+        try {
+          run();
+        } finally {
+          performance.now = now;
+        }
+      };
+      Math.random = () => {
+        st = (st + 0x6d2b79f5) >>> 0;
+        let t = st;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      return 0;
+    },
+    [START, seed * 1000 + si],
+  );
   if (late) throw new Error(`${sc.pair}: the game ran ${late} frames before it was paused (START is ${START})`);
   // the HUD hidden, its overlay canvas (field bars) and the minimap with it
   await p.addStyleTag({ content: 'body *{visibility:hidden !important} #app > canvas:first-child{visibility:visible !important}' });
@@ -236,7 +265,8 @@ for (const [si, sc] of scenes.entries()) {
           __crowd.push({ u: g.spawnUnit(k, team, f, x, z, L.h), f, team, side, kind: k });
         }),
       );
-      g.simulate(0.1);
+      __reseed(1);
+      __held(1, () => g.simulate(0.1));
       for (const c of __crowd) {
         const tx = cx - c.side * 3,
           tz = c.u.pos.z;
@@ -244,14 +274,20 @@ for (const [si, sc] of scenes.entries()) {
       }
       window.__mid = { x: cx, z: cz };
       window.__foe = foe;
-      // the view's unit batch through a filter, to draw the scene again with one unit left out
+      // the view's unit batch through a filter: one unit left out, and (__still) every unit of the fight in its
+      // facing's first frame, unflashed
       const sp = g.view.sprites,
         build = sp.build.bind(sp);
       window.__hide = null;
+      window.__still = false;
       sp.build = (cam) => {
         const all = sp.list;
-        if (__hide) sp.list = all.filter((s) => s.root !== __hide);
+        sp.list = all.filter((s) => s.root !== __hide);
+        const roots = __still ? new Set(__crowd.map((c) => g.view.look(c.u)?.model.root)) : null,
+          held = roots ? sp.list.filter((s) => roots.has(s.root)).map((s) => [s, s.col, s.flash]) : [];
+        for (const [s] of held) (s.col = 0), (s.flash = 0);
         build(cam);
+        for (const [s, col, flash] of held) (s.col = col), (s.flash = flash);
         sp.list = all;
       };
       return g.renderer.scale;
@@ -259,10 +295,11 @@ for (const [si, sc] of scenes.entries()) {
     [sc, lay, zoom],
   );
   for (const [mi, dt] of [0.9, 1.6].entries()) {
-    const units = await p.evaluate(async ([dt, win]) => {
+    const units = await p.evaluate(async ([dt, win, mi]) => {
       const g = game;
       // (stepped while paused: the frame loop adds no steps of its own)
-      g.simulate(dt);
+      __reseed(2 + mi);
+      __held(2 + mi, () => g.simulate(dt));
       const live = __crowd.filter((c) => !c.u.dead).sort((a, b) => a.u.id - b.u.id);
       const mx = live.reduce((s, c) => s + c.u.pos.x, 0) / live.length,
         mz = live.reduce((s, c) => s + c.u.pos.z, 0) / live.length;
@@ -311,6 +348,16 @@ for (const [si, sc] of scenes.entries()) {
           }
         let mask = '';
         for (let i = 0; i < m.length; i += 0x8000) mask += String.fromCharCode(...m.subarray(i, i + 0x8000));
+        // and in the facing's first frame, as the cover is measured
+        const m0 = new Uint8Array(win.w * win.h);
+        for (let y = 0; y < win.h; y++)
+          for (let x = 0; x < win.w; x++) {
+            const cx = sh.ax + win.x0 + x,
+              cy = sh.ay + win.y0 + y;
+            if (cx >= 0 && cy >= 0 && cx < sh.fw && cy < sh.fh && d0[(cy * sh.fw + cx) * 4 + 3] > 128) m0[y * win.w + x] = 1;
+          }
+        let mask0 = '';
+        for (let i = 0; i < m0.length; i += 0x8000) mask0 += String.fromCharCode(...m0.subarray(i, i + 0x8000));
         return {
           id: c.u.id,
           f: c.f,
@@ -326,17 +373,33 @@ for (const [si, sc] of scenes.entries()) {
           bottom: (ay - sh.ay + y1 + 1) * k,
           cx: ax * k,
           mask: btoa(mask),
+          mask0: btoa(mask0),
         };
       });
-    }, [dt, WIN]);
+    }, [dt, WIN, mi]);
     const name = `s${String(si + 1).padStart(2, '0')}-${sc.map}-${sc.time}-${sc.pair}-m${mi + 1}`;
     const buf = await p.screenshot();
     writeFileSync(`${out}/frames/${name}.png`, buf);
     const id = `f${shotNo++}`;
     await ana.evaluate(([id, b64]) => load(id, b64), [id, buf.toString('base64')]);
+    // the measure's own shot of everyone held in a first frame
+    const redraw = (hideId, still) =>
+      p.evaluate(
+        ([uid, still]) =>
+          new Promise((r) => {
+            window.__hide = uid === null ? null : (game.view.look(__crowd.find((c) => c.u.id === uid).u)?.model.root ?? null);
+            window.__still = still;
+            requestAnimationFrame(() => requestAnimationFrame(r));
+          }),
+        [hideId, still],
+      );
+    if (COVERED < 1) {
+      await redraw(null, true);
+      await ana.evaluate(([b64]) => load('held', b64), [(await p.screenshot()).toString('base64')]);
+    }
     for (const u of units.filter(Boolean)) {
       const rgb = await ana.evaluate(([id, ox, oy, k, win]) => patch(id, ox, oy, k, win), [id, u.ax, u.ay, scale, WIN]);
-      const { mask, ...rest } = u;
+      const { mask, mask0, ...rest } = u;
       crowd.push({ scene: name, map: sc.map, time: sc.time, pair: sc.pair, moment: mi + 1, scale, ...rest, mask, rgb });
       // kept or left by where its feet land (a head a few pixels taller mustn't change who's drawn), then centred
       // on feet and head, held on the screen
@@ -347,17 +410,10 @@ for (const [si, sc] of scenes.entries()) {
         const clip = { x: Math.max(0, Math.floor((u.ax + WIN.x0) * scale)), y: Math.max(0, Math.floor((u.ay + WIN.y0) * scale)) };
         clip.width = Math.min(width, Math.ceil((u.ax + WIN.x0 + WIN.w) * scale)) - clip.x;
         clip.height = Math.min(height, Math.ceil((u.ay + WIN.y0 + WIN.h) * scale)) - clip.y;
-        await p.evaluate(
-          (uid) =>
-            new Promise((r) => {
-              window.__hide = game.view.look(__crowd.find((c) => c.u.id === uid).u)?.model.root ?? null;
-              requestAnimationFrame(() => requestAnimationFrame(r));
-            }),
-          u.id,
-        );
+        await redraw(u.id, true);
         const without = await p.screenshot({ clip });
         await ana.evaluate(([b64]) => load('without', b64), [without.toString('base64')]);
-        const shown = await ana.evaluate(([a, bx, by, ox, oy, k, win, mask]) => seen(a, 'without', bx, by, ox, oy, k, win, mask), [id, clip.x, clip.y, u.ax, u.ay, scale, WIN, mask]);
+        const shown = await ana.evaluate(([bx, by, ox, oy, k, win, mask]) => seen('held', 'without', bx, by, ox, oy, k, win, mask), [clip.x, clip.y, u.ax, u.ay, scale, WIN, mask0]);
         if (1 - shown > COVERED) {
           console.log(`  left out: ${u.team} ${u.k} #${u.id} at ${Math.round(u.feetX)},${Math.round(u.feetY)}, ${Math.round(shown * 100)}% shown`);
           covered++;
@@ -368,8 +424,8 @@ for (const [si, sc] of scenes.entries()) {
         y = Math.min(height - SIZE, Math.max(0, Math.round((u.top + u.bottom) / 2) - SIZE / 2));
       candidates.push({ shot: id, x, y, scene: name, si, map: sc.map, time: sc.time, pair: sc.pair, moment: mi + 1, scale, unitId: u.id, people: u.f, role: u.role, unit: u.k, team: u.team, heightPx: Math.round(u.bottom - u.top) });
     }
-    // (every unit drawn again before the next moment's shot)
-    await p.evaluate(() => (window.__hide = null));
+    // (every unit drawn again, as it stands, before the next moment's shot)
+    await p.evaluate(() => ((window.__hide = null), (window.__still = false)));
     console.log(`${name}: ${units.filter(Boolean).length} units, scale ${scale}`);
   }
   await p.close();
