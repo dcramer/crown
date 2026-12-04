@@ -178,6 +178,17 @@ test("the Shearman: a man beside his side's war wagon is in cover, a foe's gives
   s.order(0, [w], { type: 'standGround' });
   s.step(1);
   assert.ok(co.inCover(u), 'beside his own wagon');
+  // a band sent to the wagon itself halts where its bulk and their own shoving stop them, 1.4 to 3 tiles off: the front rank has to be in the lee
+  const band = [0, 1, 2, 3, 4].map((i) => s.spawn('melee', 0, at.x - 3 * TILE, at.z + (i - 2) * 0.6 * TILE));
+  s.order(0, band, { type: 'move', x: w.pos.x, z: w.pos.z });
+  s.step(6);
+  assert.ok(band.filter((b) => co.inCover(b)).length >= 3, 'sent to the wagon, its front rank stops in the lee');
+  for (const b of band) b.damage(1e6, null);
+  const far = s.spawn('caster', 0, at.x - 2 * TILE, at.z);
+  s.order(0, [far], { type: 'standGround' });
+  s.step(1);
+  assert.ok(!co.inCover(far), 'three tiles off is the open');
+  far.damage(1e6, null);
   // an engine, not infantry: a Ribald Gun's volleys don't suppress it
   const gun = s.spawn('ribald', 1, at.x + 6 * TILE, at.z);
   co.taken(w, 1, gun);

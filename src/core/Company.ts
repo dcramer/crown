@@ -37,8 +37,11 @@ export const ZERO = {
   pay: { vein: 10, ley: 1.2, village: 4, ruin: 3 },
   /** A ranged blow on a man in cover keeps this much. */
   cover: 0.6,
-  /** How near a Shearman a man stands to be in its cover, in tiles. */
-  wagonCover: 1.5,
+  /**
+   * How near a Shearman's centre a man stands to be in its cover, in tiles. A band sent to the wagon halts 1.4 to 3
+   * tiles off it, so this takes in the front rank, not the stragglers behind.
+   */
+  wagonCover: 2.5,
   /**
    * The Ribald Gun: suppressed for `for` s after a volley (half pace, half a blow). `pinAt` volleys running pin the
    * man's whole squad: flat on the ground, not moving or firing, till the volleys stop and the suppression lifts.
