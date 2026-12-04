@@ -44,8 +44,9 @@ interface Hog {
 // (the rider's canvas a few rows taller than the boar needs: head-on he sits on its back, over its head)
 const RIDER: Hog = { w: 44, h: 38, foot: 34, k: 1.15, load: 'rider' };
 // (the gun towed behind on its own wheels, its barrel run forward over the boar: beast, then carriage, then barrel)
-// (rows over the boar for the barrel: from behind it stands up the screen past the boar, higher still to fire)
-const GUNHOG: Hog = { w: 64, h: 46, foot: 40, k: 1.3, load: 'gun', dx: 2 };
+// (the barrel at rest fits the old canvas; firing, from behind, its flash and cloud run off the top rather than
+// raise the unit's stature)
+const GUNHOG: Hog = { w: 64, h: 40, foot: 34, k: 1.3, load: 'gun', dx: 2 };
 const HAULHOG: Hog = { w: 62, h: 40, foot: 34, k: 1.2, load: 'sledge', dx: 7.5 };
 
 /** A short boar's leg from the body (x0, y0) to the trotter at (x1, y1): 2 px, a dark cloven hoof. */
@@ -548,13 +549,14 @@ function towBarrel(p: Pix, a: Ask, X: XF, Y: XF, back: boolean) {
       return;
     }
     // the barrel running away up the screen past the boar, longer as it cocks up to fire, kicking back on the shot
-    const top = hy + (fire ? 24 : 20) - (st === 1 ? 1.2 : 0);
+    const top = hy + (fire ? 22 : 20) - (st === 1 ? 1.2 : 0);
     column(l, X(0), Y(top), Y(hy), (t) => 1.2 + t * 0.6, BRONZE, 0.05);
     column(l, X(0), Y(hy + 17), Y(hy + 7), 1.6, TEAM, 0.1);
     l.ellipse(X(0), Y(top), 2, 1.3, (_x, _y, _nx, ny) => (ny < 0 ? BRONZE[4] : BRONZE[2]));
-    // (the shot from behind: a flash and a cloud standing over the muzzle, the one change at this distance)
-    if (st === 1) flare(l, X(0), Y(top + 2.4), 3.4, FIRE);
-    if (st >= 1) puff(l, X(0) + (st === 2 ? 1.5 : -2.5), Y(top + (st === 2 ? 3.6 : 1.2)), 6, 3.4);
+    // (the shot from behind: a flash at the muzzle and the cloud rolling off either side of it, the one change at this
+    // distance, kept inside the canvas so the unit stands no taller for it)
+    if (st === 1) flare(l, X(0), Y(top + 0.6), 3.4, FIRE);
+    if (st >= 1) puff(l, X(st === 2 ? 4.4 : -4.4), Y(top - (st === 2 ? 2 : 0.6)), 7, 4);
   });
 }
 
