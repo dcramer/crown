@@ -1159,6 +1159,65 @@ All three were fixed. The rest is on the open list below.
 - The Winterfold's minimap keeps some speckle at the woods' edges. The woods are genuinely ragged at tile scale, so that is map data, not sampling.
 - Small fen pools read as rounded patches at 1×. At night the bog sits near the sward's value and shows mostly through its reeds.
 
+### Round 12: facings, then shapes, darkness and falls
+
+Round 11's open list led this round:
+- 41 of 73 units drew fewer than five facings;
+- the middle death frame was the standing pose rotated;
+- the Night Elms' three on foot and the Company's five coats were each one shape;
+- the Elms looked darkest, unmeasured.
+
+The coordinator approved five items in this order: facings (a stopgap, then painted views), death frames, shape sameness, and the darkness measured first, in parallel. The people's owners were asked before any gear changed: the Night Elms' build session, and the coordinator standing in for the Company's owner, who isn't live.
+
+| Item | Commits | Before → after | Record |
+| --- | --- | --- | --- |
+| Darkness, measured | 2338db41, 6305bcb6 | Measurement only. The Elms army is mid-pack; their foot line is the outlier, lit L* 43.4 against 48.1 for the others on the Vale by day (−2.2σ), and the Druid of the Clause at 35. Only 6–9% of an Elms foot figure reached L* 60, against 12–19%. The Rimeswarm are darkest overall (median 16.9) and read through their team-coloured backs. | [r12/darkness](art/production/director/r12/darkness/README.md) |
+| Facings, stopgap | 9ad3f46a | Units drawing fewer than five facings: 41 of 73 → 0. Figures turn three-quarters from their own head-on or back drawing; beasts and flyers keep a turned profile no longer the same as E. Sheets identical in size; all six rosters build in 3295 → 3337 ms cold. The Council worker plays `STRIKE`. | [r12/facings](art/production/director/r12/facings/README.md) |
+| Facings, painted | 8c3c2b10, 65287e52, beb8609f | Real three-quarter views for the most-seen kinds. The Rimeswarm worker, Rimeling, Hydrolisk and Hild (the Hild's SE 34 px wide against 35 head-on). The Gnash worker and rocket trooper as a turned barrel (worker SE 168 → 216 px). The Council's Mason and Lobber as a two-faced box. The S, E and N rows are unchanged. | [r12/facings-rime](art/production/director/r12/facings-rime/README.md), [r12/facings-horn-well](art/production/director/r12/facings-horn-well/README.md) |
+| Gnash worker's load | 88aa1296 | A Bitterium load stands out of his sack's neck in every facing: two shards in Round 10's dull body with a lit face, turned toward yellow (hue 115–124°, off every side's green). On the green seat ΔE 47.8 by day; teamcheck and `--cb` 0. The sack rides his left shoulder in all eight headings instead of jumping sides. | [r12/facings-horn-well](art/production/director/r12/facings-horn-well/README.md) |
+| Night Elms on foot | 8a05b52d | Their own painter (`elms/foot.ts`), each body a solid seen from five headings. The Clause is low and broad, a man in a pelt; the Sentinel tall and narrow under a bow above his head; the Talion a robe with an antler-crooked staff. Nearest pair (sil) 0.304 → 0.352. Lit L* on the Vale by day: foot line 43.0 → 49.5, the Clause 34.3 → 47.6; cloaks and mid-tones stay dark. | [r12/elms-foot](art/production/director/r12/elms-foot/README.md) |
+| Company's coats | ff45d91c | The Tallyman unarmed (ledger, quill, purse, a writ on a cast); the Arbalest Team's slung pavise shows its face; the Petardier holds a bronze bell at his belly, the same mass in every facing. The Pikeneers and Triflemen are unchanged. Floor among the five 0.305 → 0.319; 0 of 66 Company pairs flagged. | [r12/coin-shapes](art/production/director/r12/coin-shapes/README.md) |
+| Falls and horse corpses | d3dd66b5, 151fed3a, 76a13578, aeeedc81, d219eb48 | The middle death frame is drawn from the parts: hips onto buckled knees, the torso pitching, the head lolling, an arm flung out empty and the weapon on the ground. Every Empire and Company foot unit, the Tender and Defroster, and (bent at the rig's own joints) every Gnash on foot and the Elms foot and Warden. A horse pitches onto its forelegs and throws its rider. Horse corpses lie in their facing. The Villein plays `STRIKE`. | [r12/deaths](art/production/director/r12/deaths/README.md) |
+
+**Calls made:**
+- **Owners first.** The Night Elms' owner set three limits, all held:
+  - the Druid of the Clause never reads as the Bear it shifts into;
+  - a melded figure still reads as hidden at night;
+  - no new tells of rank or state.
+  The Company's stand-in ruled unit by unit.
+- **Sent back, then kept:**
+  - The Company's first Pikeneers (pikes crossed on the diagonal, read as raised axes) were rejected; main's upright pike and pennon stay.
+  - The first Petardier's bell changed shape by facing (a horn at S, a buckler in profile, a barrel at N) and was redrawn as one belly carry. From behind it then still showed its mouth, so N read as S; it now shows his back, the rim past his hips and the fuse's glow.
+- **Nothing flickers as a unit turns.** A shard, a band or a carried thing shows the same in all five facings or not at all. The Gnash worker's crystal went to a glint for consistency, then came back in a colour off team green.
+- **Value lifts at the lit end only.** A pale edge in the unit's own materials (ash, silver, bone, feather), never a lighter cloak: a light cloak makes a packed army one mass of colour.
+- **The Elms foot trio's three-quarters went into the Elms shape pass,** so those sprites were opened once.
+- **Raw measurement dumps stay out of the repo.** Sheets, a README and short tables go in; the tools regenerate the JSON (`army-value.json`, 460 KB, was removed).
+- **A drawn height is a rules change.** The Elms foot units' stature went 3.25 → 3.5 (`stature.ts`), so their shots leave a little higher. Determinism passes; the balance-tools session was told, for its Vale tuning.
+
+**Gates:**
+- Every landing passed typecheck, `npm test` (237, the role check at 0 flagged, never loosened) and smoke.
+- teamcheck and `--cb`: 0 of 156 on every landing's own build.
+- The Elms pass, the one with a stature change, passed `tools/determinism.mjs`, the ban and the boundary.
+- Sheets kept their texture sizes throughout (the Elms foot grew inside the same 512×256); no step crossed.
+- Perf at night, A/B on every landing that changed drawing: 57–60 fps, at most 63 draws.
+- Startup, the round's start (1ac0bb30) against its end (b9c1bb85), alternated in one browser: 12 runs each over both orders, load 34–41 (no quiet window came): cold 3.09 → 3.16 s (+2%), warm 2.75 → 2.86 s (+4%). Cold was slower in both orders, so a small real cost (the new painters) is likely, inside the run-to-run spread of ±0.3 s. On an unloaded machine both sat under 3 s through the round (2.9 s cold on 1a).
+- New tools: `tools/audit/army-value.mjs`, `death-sheets.mjs`.
+
+**Still open:**
+- **Painted three-quarters for the rest.** The other Gnash folk, Council wrought and most Rimeswarm units still turn by 1a's stopgap, which comes out narrower than the profile. Round 13 candidates, ranked by how often each is on screen.
+- **Beast and rig corpses** are still one side-on heap: the Gnash Tusk Rider, the Elms Hauntress and Whitesinger, the Council and Rimeswarm cavalry. The rigs' middle frame bends the painted figure rather than painting the pose, and their first (struck) frame is the figure sheared. The small Gnash fall as a crumpled lump.
+- **Close pairs to watch:** Rimeling SE ~ Brineling 0.330; Sentinel ~ Talion at NE 0.352.
+- **Team share at the bar:** the Sentinel's is exactly 10% (its owner: keep it, add no team colour); the Council Mason's is 10.5%.
+- **Small reads:**
+  - the Hild's NE is close to N;
+  - the Talion's mantle reads as a robe at 1× (a scalloped lower edge would say feathers at 2× and up);
+  - the Sentinel's lit end (48) is the least lifted;
+  - the Sentinel still slides in the walk (5.08, from 9.0);
+  - the Lobber flashes one frame before its hit.
+- **On snow at night** every army sits at the snow's lightness and reads by hue alone: a grade question for all six peoples.
+- **Startup** moved +2% cold and +4% warm over the round, measured under load: confirm on an unloaded machine, and profile the sheet builds if it holds.
+- Carried from Round 11: the short-legged walkers' slide, the Shaman and the Council sapper on one walk pose, the Winterfold minimap's edge speckle, and the fen's small pools at 1×.
+
 ### The final sheet
 
 Six real fights at 3× with the HUD hidden: the Vale by day and by night, the Winterfold, the Cinderwaste, a team map,
