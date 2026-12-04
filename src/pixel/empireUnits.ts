@@ -110,8 +110,12 @@ const longsword: [Part, Part, Part] = [
  * profile it slopes back over him. (Upright at his side it stood where an Archer's bow or a Monk's crook does.)
  */
 const longerSword: [Part, Part, Part] = [
-  // (its point under his crown: the line's blade never stands over his head)
-  P(1, 12, '............www', '...........www.', '..........www..', '.........www...', '........www....', '.......www.....', '......www......', '.....www.......', '....w.w........', '..gww..........', '.ggg...........', '.dg............', 'd..............', 'g..............'),
+  // (carried low over the kite's rim, its point at his shoulder, never over his head: raised on the diagonal at rest it
+  // stood over his helm, and only the wind-up may lift it)
+  plot([
+    ...trace([2, -2], [12, -5]).flatMap(([x, y]): [number, number, string][] => [[x, y, 'w'], [x, y + 1, 'w']]),
+    [0, -2, 'g'], [1, -1, 'g'], [2, 0, 'g'], [0, 0, 'd'], [-1, 1, 'g'],
+  ]),
   P(2, 10, '...........ww', '..........www', '.........www.', '........www..', '.......www...', '......www....', '.....www.....', '....www......', '..g.ww.......', '..ggw........', '.ggg.........', '.dg..........', 'g............'),
   P(1, 1, '.g..w..............', 'dgwwwwwwwwwwwwwwwwww', '.gwwwwwwwwwwwwwwwwww', '.g..w..............'),
 ];
@@ -265,7 +269,7 @@ const QUIVER_PTS: [number, number, string][] = [
   ...trace([-4, -1], [-4, -4]).map(([x, y]): [number, number, string] => [x, y, 'y']),
   ...trace([-5, -1], [-8, -4]).map(([x, y]): [number, number, string] => [x, y, 'y']),
 ];
-const quiverAt = (sx: number) => plot(QUIVER_PTS.map(([x, y, c]) => [x * Math.sign(sx), y, c]));
+const quiverAt = (sx: number, dy = 0) => plot(QUIVER_PTS.map(([x, y, c]) => [x * Math.sign(sx), y + dy, c]));
 
 /** The turned body (the three-quarter facing's: the front torso with its far side cut). */
 const turnedTorso = (t: Part): Part => ({ rows: t.rows.map((r) => r.slice(2)), ax: t.ax - 2, ay: t.ay });
@@ -273,18 +277,20 @@ const turnedTorso = (t: Part): Part => ({ rows: t.rows.map((r) => r.slice(2)), a
 /**
  * A bowman in his three poses (nocked low and forward on the march and at rest, at full draw, just loosed), each a
  * span at the shoulder. Facing S the body turns three-quarter (the turned torso, the bow out on the far side,
- * foreshortened), so the span still shows; from behind the same, over his back.
+ * foreshortened), so the span still shows; from behind the same, over his back. `headOn` reshapes the bow facing S
+ * (the Archer's: a D with its string, upright, and the quiver's tips low behind the same shoulder; its flicked limbs
+ * and the quiver across from it made a winged figure with three points about the head).
  */
-function bowman(spec: FigureSpec, nocked: Shot, drawn: Shot, loosed: Shot): FigureSpec {
+function bowman(spec: FigureSpec, nocked: Shot, drawn: Shot, loosed: Shot, headOn?: Partial<Shot>[]): FigureSpec {
   const sleeve = spec.arm.rows[2].replace(/\./g, '')[0];
-  const posed = (o: Shot): FigureSpec => ({
+  const posed = (o: Shot, i: number): FigureSpec => ({
     ...spec,
     weapon: undefined,
     bowlike: false,
     offHand: true,
     arm: NO_ARM,
     torso: { ...spec.torso, down: turnedTorso(spec.torso.down) },
-    pack: { side: merged(quiverAt(1), shot(o, sleeve)), down: merged(quiverAt(1), shot(o, sleeve, 0.7)), up: merged(shot(o, sleeve), quiverAt(1)) },
+    pack: { side: merged(quiverAt(1), shot(o, sleeve)), down: headOn ? merged(quiverAt(-1, 3), shot({ ...o, ...headOn[i] }, sleeve, 0.7)) : merged(quiverAt(1), shot(o, sleeve, 0.7)), up: merged(shot(o, sleeve), quiverAt(1)) },
   });
   const [rest, aim, loose] = [nocked, drawn, loosed].map(posed);
   return { ...rest, strike: (view, i, turn) => figure([rest, aim, loose, aim][i], view, 'walk', 0, undefined, { turn }) };
@@ -297,6 +303,12 @@ const ARCHER_SHOTS: [Shot, Shot, Shot] = [
   { shoulder: [3, 0], grip: [11, 0], hold: [10, 0], aim: 0, ...RECURVE, depth: 3, nock: 10, arrow: true, elbow: [-5, -1] },
   // (just loosed, the string still coming home: braced straight, the bow was a bar beside him, a pole)
   { shoulder: [3, 0], grip: [11, 0], hold: [10, 0], aim: 0, ...RECURVE, depth: 2.5, nock: 5, arrow: false, elbow: [-5, -1] },
+];
+/** Facing S, the recurve as a D: braced upright out at arm's length at rest (clear of him), drawn and loosed beside him. */
+const ARCHER_HEAD_ON: Partial<Shot>[] = [
+  { aim: 0, flick: 0, half: 6, depth: 3, grip: [16, 4], nock: 0, arrow: false, elbow: undefined },
+  { flick: 0, grip: [14, 0], hold: [13, 0] },
+  { flick: 0, grip: [14, 0], hold: [13, 0] },
 ];
 /** The Longbowman's stave: taller than he is, strung and bent, held out at arm's length; drawn, a long shallow arc. */
 const STAVE = { half: 12, flick: 0 };
@@ -355,17 +367,17 @@ function skirted(pack: Record<View, Part>, body: number, n: number): Record<View
  * hump. Never round: a round shape behind a man is the Gnash Conscript's shield (pass 4b's read). The mattock is
  * lashed to it head-down, its haft along his back and its iron out at the bottom.
  */
-const SACK_SIDE = ['..b.b....', '...b.....', '...qq....', '..qqqq...', '.qqqQqq..', 'qqqqqqqq.', '.qqqqqQqq', 'qqqqqqqqq', 'qqQqqqqqq', '.qqqqqqq.', '..qqq.qq.'];
-const SACK_FRONT = ['....b.b....', '.....b.....', '....qqq....', '...qqqqq...', '.qqqqQqqq..', 'qqqqqqqqqq.', '.qqqQqqqqqq', 'qqqqqqqqqqq', 'qqqqqqqqqQq', '.qqqqqqqqq.', '..qqq..qq..'];
+const SACK_SIDE = ['...bb....', '...qq....', '..qqqq...', '.qqqQqq..', 'qqqqqqqq.', '.qqqqqQqq', 'qqqqqqqqq', 'qqQqqqqqq', '.qqqqqqq.', '..qqq.qq.'];
+const SACK_FRONT = ['....bb.....', '....qqq....', '...qqqqq...', '.qqqqQqqq..', 'qqqqqqqqqq.', '.qqqQqqqqqq', 'qqqqqqqqqqq', 'qqqqqqqqqQq', '.qqqqqqqqq.', '..qqq..qq..'];
 /** The mattock lashed on: a haft down the sack from its neck, the iron across its foot. */
 const lashed = (top: Pt, foot: Pt, iron: [Pt, Pt]): [number, number, string][] => [...trace(top, foot).map(([x, y]): [number, number, string] => [x, y, 'd']), ...trace(...iron).map(([x, y]): [number, number, string] => [x, y, 'w'])];
 const sackOf = (rows: string[], ax: number, ay: number, tool: [number, number, string][]) => merged(P(ax, ay, ...rows), plot(tool));
 const SACK: Record<View, Part> = {
   // (on his back, out behind him and up over his head; the haft down the sack's back, the iron at its foot)
-  side: sackOf(SACK_SIDE, 10, 4, lashed([-6, -2], [-10, 5], [[-12, 4], [-9, 7]])),
+  side: sackOf(SACK_SIDE, 10, 8, lashed([-6, -6], [-10, 1], [[-12, 0], [-9, 3]])),
   // (head-on, behind him and over his far shoulder, the iron out past his near side at its foot)
-  down: sackOf(SACK_FRONT, 0, 5, lashed([3, -3], [-2, 5], [[-4, 4], [-1, 6]])),
-  up: sackOf(SACK_FRONT, 6, 5, lashed([0, -3], [5, 5], [[3, 6], [6, 4]])),
+  down: sackOf(SACK_FRONT, 0, 8, lashed([3, -6], [-2, 2], [[-4, 1], [-1, 3]])),
+  up: sackOf(SACK_FRONT, 6, 8, lashed([0, -6], [5, 2], [[3, 3], [6, 1]])),
 };
 
 /**
@@ -399,9 +411,9 @@ const VILLEIN: FigureSpec = {
   head: {
     // (the brim the widest thing about him, flat and low; the head sunk into his shoulders, and in profile hung low
     // and forward, ahead of his toes; the band round the crown is his alone, DISTINCTNESS.md 9b492e33 and 4c)
-    down: P(7, 2, '.....hhhhh.....', '.....ttttt.....', 'hHhhhhhhhhhhhHh', '.....fkskf.....', '.....fsssf.....', '......sss......'),
-    up: P(7, 2, '.....hhhhh.....', '.....ttttt.....', 'hHhhhhhhhhhhhHh', '.....fffff.....', '.....fffff.....', '......fff......'),
-    side: P(0, 2, '..hhhh....', '..tttt....', 'hHhhhhhhHh', '...fsks...', '...fsss...', '....ss....'),
+    down: P(7, 2, '.....hhhhh.....', '.....ttttt.....', 'hhhhhhhhhhhhhhh', '.....fkskf.....', '.....fsssf.....', '......sss......'),
+    up: P(7, 2, '.....hhhhh.....', '.....ttttt.....', 'hhhhhhhhhhhhhhh', '.....fffff.....', '.....fffff.....', '......fff......'),
+    side: P(1, 2, '..hhhh....', '..tttt....', 'hhhhhhhhhh', '...fsks...', '...fsss...', '....ss....'),
   },
   // (a short body, a row under the line's: the hand stands a head under the soldiers he feeds)
   torso: {
@@ -429,7 +441,7 @@ function stooped(p: Pix): Pix {
   return q;
 }
 /** At work the sack keeps its place and the mattock comes off it into his hands. */
-const SWINGING: FigureSpec = { ...VILLEIN, weapon: mattock, pack: skirted({ side: P(10, 4, ...SACK_SIDE), down: P(0, 5, ...SACK_FRONT), up: P(6, 5, ...SACK_FRONT) }, 5, 2) };
+const SWINGING: FigureSpec = { ...VILLEIN, weapon: mattock, pack: skirted({ side: P(10, 8, ...SACK_SIDE), down: P(0, 8, ...SACK_FRONT), up: P(6, 8, ...SACK_FRONT) }, 5, 2) };
 /** Head-on the blow lands beside his feet on the mattock's side, out from him (struck before him, it was inside his outline). */
 const SWINGING_FRONT: FigureSpec = { ...SWINGING, weapon: [mattock[0], plot(lashed([0, 0], [-5, -6], [[-8, -5], [-4, -8]])), plot(lashed([0, 0], [-4, 5], [[-6, 4], [-6, 8]]))] };
 
@@ -700,7 +712,7 @@ const LONGBOWMAN: FigureSpec = {
 };
 
 /** The bowmen in their shots (bowman): the Archer's recurve, the Crossbowman's levelled crossbow, the Longbowman's stave. */
-const HELD_ARCHERS = [ARCHER, ARCHER_CASTLE, ARCHER_IMPERIOUS].map((s) => bowman(s, ...ARCHER_SHOTS));
+const HELD_ARCHERS = [ARCHER, ARCHER_CASTLE, ARCHER_IMPERIOUS].map((s) => bowman(s, ...ARCHER_SHOTS, ARCHER_HEAD_ON));
 const HELD_CROSSBOWMAN = bowman(CROSSBOWMAN, ...XBOW_SHOTS);
 const HELD_LONGBOWMAN = bowman({ ...LONGBOWMAN, mats: { ...ARCHER_MATS, v: R.leather } }, ...LONGBOW_SHOTS);
 
@@ -713,8 +725,9 @@ const HELD_LONGBOWMAN = bowman({ ...LONGBOWMAN, mats: { ...ARCHER_MATS, v: R.lea
  */
 const BARROW = {
   side: P(0, 0, '...............', '.......f.......', '....vvvvvv.....', 'dd..uuuuuu.....', '.dd.vvvvvv.....', '..dduuuuuu.....', '...dvvvvvv.iii.', '...duuuuuui.d.i', '...dddddddidddi', '....d.....i.d.i', '....d......iii.'),
-  // (head-on the keg lies across it, wider than he is, the wheel under it: upright before him, it was his belly)
-  front: P(12, 0, '................', '................', 'dd.....f......dd', '.d.vvvvvvvvvv.d.', '.dvuvvvvvvvvuvd.', 'vvvuvvvuuvvvuvvv', 'vvvuvvvuuvvvuvvv', 'vvvuvvvvvvvvuvvv', '.vvuvvvvvvvvuvv.', '.....iiddii.....', '.....iiddii.....', '......iiii......'),
+  // (head-on, coming at us: the wheel in front on the ground under the keg, the handles running back up to his hands
+  // either side of him; the keg across his whole front, wider than he is, was a lump)
+  front: P(10, 0, '...............', '.d...........d.', '..d....f....d..', '...d.vvvvv.d...', '....dvuvuvd....', '....vuvvvuv....', '....vuvvvuv....', '.....vvvvv.....', '......iii......', '......idi......', '......iii......'),
   back: {
     up: P(8, 0, '................', '................', '.vvvvvvvvvvvvvv.', 'duuuuuuuuuuuuuud', 'vvvvvvvvvvvvvvvv', 'uuuuuuuuuuuuuuuu', 'vvvvvvvvvvvvvvvv', '.uuuuuuuuuuuuuu.'),
     side: P(0, 0, '...............', '.......f.......', '....vvvvvv.....', 'dd..uuuuuu.....', '.dd.vvvvvv.....', '..dduuuuuu.....', '...dvvvvvv.iii.', '...duuuuuui.d.i', '...dddddddidddi', '....d.....i.d.i', '....d......iii.'),
