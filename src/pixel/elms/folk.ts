@@ -9,7 +9,7 @@
  * Painted in rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
  */
 import { Pix } from '../Pix';
-import { ELDER, LEATHER, MOON, SKIN, SPRIG, TEAM, ball, bar, fray, lantern, slab, tines, tone } from './kit';
+import { ELDER, LEATHER, MOON, SKIN, SPRIG, TEAM, ball, bar, fray, slab, tines, tone } from './kit';
 import { BOB, STRIDE, part, quarterX, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
@@ -225,7 +225,12 @@ function crook(l: Pix, x: number, y: number, ang: number, lit: boolean, face: nu
   // the lantern hung from the hook's end: the grove's light carried, as her stillness and her antlers are hers alone
   const bx = R(x + pts[5][0]),
     by = R(y + pts[5][1]) + 1;
-  lantern(l, bx, by, 2);
+  // (a cord, then a gourd of light two wide in moonlight's two light steps: the kit's lantern's dim blue-grey step
+  // sat on a teal side's dye after dark, teamcheck ΔE 18)
+  l.set(bx, by, PALEWOOD[2]);
+  l.set(bx, by + 1, PALEWOOD[2]);
+  l.rect(bx - (face > 0 ? 0 : 1), by + 2, 2, 3, MOON[3]);
+  l.set(bx - (face > 0 ? 0 : 1), by + 2, MOON[4]);
   if (lit) {
     l.set(bx - 2, by + 3, MOON[3]);
     l.set(bx + 2, by + 3, MOON[3]);

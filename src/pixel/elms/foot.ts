@@ -361,8 +361,8 @@ function sentinel(a: Ask): Pix {
       const c = new Pix(W, H);
       // (hung straight and close: flared, it made her as broad at the ground as the robed Talion)
       solid(c, v, 2.4, sh + 0.6, (t) => [0, -0.3, B + 0.8 + stir * (1 - t) * 0.5 - t * 0.2, D + 1 - t * 0.3], DUSK, { u0: Math.PI / 2 - 0.2, u1: (3 * Math.PI) / 2 + 0.2, fall: 0.12 });
-      // (three rows deep: two, on her slim figure, left her side under a tenth of her)
-      hem(c, 3);
+      // (four rows deep: fewer, on her slim figure, left her side under a tenth of her)
+      hem(c, 4);
       // leaf-cut at its edges, its hem in points (a straight hang was the Council's block from behind)
       fray(c, { every: 3, seed: 2, sides: 'lrb' });
       l.blit(c, 0, 0);
@@ -468,7 +468,7 @@ function bow(p: Pix, v: View, a: Ask, st: number, sh: number) {
       const c = t > 0.3 ? SILVER[t > 0.7 ? 4 : 3] : t < -0.4 ? SILVER[t < -0.75 ? 2 : 3] : PALEWOOD[t > 0.1 ? 4 : t > -0.4 ? 3 : 2];
       l.set(R(x - 0.5), R(Y(y)), c);
       // thick at the grip and thinning to the horns: a moon's crescent, not a stick bent
-      if (at < 0.55) l.set(R(x - 0.5) - out, R(Y(y)), at < 0.3 ? PALEWOOD[2] : c);
+      if (at < 0.55) l.set(R(x - 0.5) - out, R(Y(y)), PALEWOOD[at < 0.3 ? 2 : 3]);
     }
     l.set(R(gx - 0.5) - out, R(Y(gy)), LEATHER[3]);
   });
@@ -501,7 +501,7 @@ const TA = { hip: 8.6, sh: 15, B: 2.1, D: 1.6, flare: 1.8 };
 const STAFF_HAND: Hands = [[5.6, 13], [5, 13.2], [4.8, 13], [4.8, 13.2], [-5.6, 13]];
 
 /** Owl feathers, barred: a dark bar every third row, stepped across like a wing's coverts. */
-const barred = (bar = 0.34) => (x: number, y: number, val: number) => tone(OWL, val - 0.08 - ((y + ((x >> 1) & 1)) % 3 === 0 ? bar : 0), x, y);
+const barred = (bar = 0.26) => (x: number, y: number, val: number) => tone(OWL, val - ((y + ((x >> 1) & 1)) % 3 === 0 ? bar : 0), x, y);
 
 function talion(a: Ask): Pix {
   const p = new Pix(W, H);
@@ -531,7 +531,7 @@ function talion(a: Ask): Pix {
     // the owl mantle to the ground over her robe, the stirring hem in step: barred feathers, no legs showing
     const r = new Pix(W, H);
     // (round, a bell: belled only across, she stood a post in profile beside the Sentinel)
-    solid(r, v, 0.6, hip + 1, (t) => [0, sw * (1 - t), B + 0.2 + (1 - t) * (2 + flare) + stir * (1 - t) * 0.4, D + 0.3 + (1 - t) * (2 + flare) * 0.9], OWL, { bias: -0.04, fall: 0.1, paint: barred() });
+    solid(r, v, 0.6, hip + 1, (t) => [0, sw * (1 - t), B + 0.2 + (1 - t) * (2 + flare) + stir * (1 - t) * 0.4, D + 0.3 + (1 - t) * (2 + flare) * 0.9], OWL, { bias: 0.02, fall: 0.1, paint: barred() });
     hem(r, 2);
     // feather points off the hem and down the flanks (a smooth bell was a limestone block's outline)
     fray(r, { every: 2, seed: 6, sides: 'lrb', long: 0.4 });

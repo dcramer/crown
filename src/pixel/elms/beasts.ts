@@ -10,7 +10,7 @@
  * Rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
  */
 import { Pix, hash2 } from '../Pix';
-import { BARK, ELDER, MOON, SPRIG, TEAM, ball, bar, fray, limb, slab, sprig } from './kit';
+import { BARK, MOON, SPRIG, TEAM, ball, bar, fray, limb, slab, sprig } from './kit';
 import { BOB, STRIDE, part, quarterX, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
@@ -385,9 +385,9 @@ export const owl: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: owlPai
  * Its hide: living bark, a warm brown at palette A's value, furrowed (as pale grey-brown, smooth, it read as the
  * Council's limestone; as grey stone, the Rimeswarm's graphite); warm moss on its shoulders.
  */
-const HIDE = [0x4f3a28, 0x664c35, 0x7e6245, 0x977a58, 0xae926e];
-/** The club: an old trunk, the wood a step darker and greyer than his hide so it holds against him. */
-const TRUNK = ELDER;
+const HIDE = [0x5a4430, 0x725640, 0x8a6c50, 0xa38663, 0xbb9e7a];
+/** The club: an old trunk, silvered: greyer than his hide so it holds against him, and as light (palette A). */
+const TRUNK = [0x4c4238, 0x655a4c, 0x7e7262, 0x988b78, 0xb0a28e];
 
 /** Moss on what faces the sky: the top two rows of every surface, in the warm leaf, with tufts standing off it. */
 function mossOn(l: Pix, seed: number) {
