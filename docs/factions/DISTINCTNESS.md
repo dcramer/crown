@@ -114,6 +114,11 @@ What any unit of a people looks like before its role does:
   - The cavalry's caparison is white linen with the cross on the flank. The Age growth becomes the housing's length, short at the Dim Age and to the hooves at the Imperious.
   - The Trebuchet carries a white mantlet with the cross on its front.
   - Isolde, the Empire's one pale mount, stays the hero by her ring, her size and her plume.
+- **The head band, where the cross is covered** (2026-12-04, pass 4). On a lean torso the bow, arms, tool and sack leave only 4–5 rows of cross. So the Archer, the Longbowman and the Villein carry the dye a second time, as a narrow band on the hood, hat or straw hat:
+  - The Empire has exactly two places for the dye: the cross, and this band. No third.
+  - The band is a band only. The hood or hat stays dark (straw for the Villein), so the dark top of the value rule holds.
+  - On the Longbowman it rings the base of a tall crown. The Company dyes a whole flat crown, so a dyed crown stays the Company's.
+  - The Villein may still fall short of the 10% team share with the band. His shortfall is a named exemption in the art test: he is a worker whose cross his load covers, and the band is his floor.
 - **The surcoat is the lightest thing on every Empire figure,** framed dark: a steel helm or a hood above it, dark hose and boots below. The read is a white panel with a dark top on a tall stick, a shape that survives the night grade when the cross's hue doesn't.
 - **What was rejected:**
   - *One headgear shape:* a few pixels at 4×, and the point on top was already in the identity line without anyone reading it.

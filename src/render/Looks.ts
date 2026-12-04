@@ -130,7 +130,7 @@ export class Looks {
 
   /** At 1× the marks' lines go two art pixels wide (render/GameView.ts sets it each frame). */
   set wide(v: boolean) {
-    this.marks.wide = this.heroes.wide = v;
+    this.marks.wide = v;
   }
 
   /** An order sent to (x, z): a ring shrinks onto the spot. */
@@ -302,7 +302,7 @@ export class Looks {
   private heroRing(l: Look) {
     const s = l.model.sprite!,
       p = l.model.root.position;
-    this.heroes.put(s, p.x + 0.1, s.air ? 0 : p.y - 0.05, p.z);
+    this.heroes.put(s, p.x + 0.1, s.air ? 0 : p.y - 0.05, p.z, this.g.renderer.scale);
   }
 
   private make(e: Entity): Look {
