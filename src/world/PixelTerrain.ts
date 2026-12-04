@@ -3710,9 +3710,28 @@ export class PixelTerrain {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, R.x0, R.y0, w, h, n === 4 ? gl.RGBA : gl.RED, gl.UNSIGNED_BYTE, sub);
   }
 
-  /** Colour of the minimap pixel for a tile (sampled from the painting). */
-  tileColor(tx: number, tz: number): [number, number, number] {
-    const o = ((tz * TPX + 8) * SIZE + tx * TPX + 8) * 4;
-    return [this.data[o], this.data[o + 1], this.data[o + 2]];
+  /**
+   * Every tile's mean colour in the painting, into `out` (the minimap's RGBA, one pixel a tile; alpha left alone):
+   * four pixels along one row, a quarter down the tile or three quarters by turns. One pixel a tile caught the
+   * snow's grain and a crown's darkest needles, and the map read as static. (A second row a tile cost three times
+   * as much, the painting being 64 MB and each row another stream through it; eight pixels a row cost more than
+   * the old point sample for little gain.)
+   */
+  tileColors(out: Uint8ClampedArray) {
+    const d = this.data;
+    for (let tz = 0, i = 0; tz < N; tz++)
+      for (let tx = 0, row = (tz * TPX + 4 + (tz & 1) * 8) * SIZE; tx < N; tx++, i += 4) {
+        let r = 0,
+          g = 0,
+          b = 0;
+        for (let o = (row + tx * TPX + 2) * 4, x = 0; x < 4; x++, o += 16) {
+          r += d[o];
+          g += d[o + 1];
+          b += d[o + 2];
+        }
+        out[i] = r >> 2;
+        out[i + 1] = g >> 2;
+        out[i + 2] = b >> 2;
+      }
   }
 }
