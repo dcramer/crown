@@ -111,7 +111,7 @@ What any unit of a people looks like before its role does:
   - The Villein's is undyed linen, a step under the soldiers' white: the levy.
   - The Monk wears it as a white scapular over the brown habit.
   - The archers wear it over the leather.
-  - The cavalry's caparison is white linen with the cross on the flank. The Age growth becomes the housing's length, short at the Dim Age and to the hooves at the Imperious.
+  - The cavalry's caparison is white linen with the cross on the flank. The Age growth becomes the housing's length, short at the Dim Age and to the hock at the Imperious, never lower: the legs in stride are the cavalry rule.
   - The Trebuchet carries a white mantlet with the cross on its front.
   - Isolde, the Empire's one pale mount, stays the hero by her ring, her size and her plume.
 - **The head band, where the cross is covered** (2026-12-04, pass 4). On a lean torso the bow, arms, tool and sack leave only 4–5 rows of cross. So the Archer, the Longbowman and the Villein carry the dye a second time, as a narrow band on the hood, hat or straw hat:
@@ -140,6 +140,14 @@ What any unit of a people looks like before its role does:
 | Monk (`caster`) | man in a habit that flares at the hem | 1.0, staff 1.35 | a crook taller than he is with a small lit top; a tonsure | slow, one hand raised | undyed brown with a white scapular and the cross, the only Empire man with no steel |
 | Powder Sapper (`sapper`) | a man **pushing a keg on a barrow** | 0.95 with the barrow | the barrow's wheel and the keg | leaning into the barrow | brown, iron bands |
 | Dame Isolde (`lionknight`) | a white barded charger, a veteran knight | 1.4× the cavalry | a **plume and a cape**, a standard of her own; the keg with a ribbon for the Breaching Charge | upright in the saddle | white, gold, steel; grey at the temples |
+
+**Pass 4b** (2026-12-04, after the empire6 read).
+- **What pass 4 fixed:** the line met its bar (9/12) and heroes read 100%. People rose to 53% at 4× and 73% at 3×.
+- **What it broke:** the shared surcoat made every foot unit read as the line. The Villein was called melee 7 of 8 times, and the bowmen 8 of 11. Role has to come from shape before the surcoat:
+  - **Bowmen:** the bow drawn, held out sideways and clear of the body, never upright over the head like a staff. The Archer's bow is short and straight-limbed (the crescent is the Elms'); the Longbowman's straight stave is taller than he is. No kite: the kite is the line's alone. The torso turns three-quarter, never edge-on, so the panel still shows.
+  - **The Villein:** the worker rule as written. He is bent forward under a big sack, a third of his height or more. The mattock hangs head-down or rides on the sack, never upright over the shoulder (an upright haft is a polearm) and never held out (a tool held out is a weapon). His 0.85 size step is not drawn yet (stature: worker 2.875, the same as the line). Drawing it is a sim change: `stature.ts`, `npm test`, determinism.
+  - **Lean figures:** at least 2 px of white either side of the cross at 4×. The panel takes more of the torso, but the torso stays narrow. The Monk's scapular is broader, and his habit stays brown and flared.
+  - **The Trebuchet:** a broad white mantlet, kept below the arm's pivot, so the arm and counterweight stay the silhouette.
 
 **The line in a pack** (2026-12-04, the coordinator's question). On whole-unit crops in packed fights, with the hero ring and a valid Council anchor, readers got the line right 0% (main) and 4% (pass 3b) at 4×, and 24% and 12% at 3×. About 80% said "can't tell": "one more steel-and-white figure in a crowd". A shield forward is the right rule, but it was too small. The line is the one Empire role whose front is **dark**:
 - **The shield is the biggest shape on the man,** at least half his height, chin to knee, and held across the body so its face shows in every facing. Even in profile it is at least 60% as wide as it is tall; only walking away does it show its back, which is dark wood too.
