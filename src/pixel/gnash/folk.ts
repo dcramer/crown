@@ -547,9 +547,11 @@ function quarter(c: Ctx): Pix {
   const qc: Ctx = { ...c, X: (v: number) => P(0, v) };
 
   if (f.spotter) marker(qc);
-  // the sack: toward the camera it shows past the near shoulder, behind him; away, it humps over his left shoulder
-  // in front of the back, as from behind
-  if (f.sack && toward) part(p, (l) => sackLoad(l, P(-B, -D) - 0.4, Y(sh + 2), 3.6, 3.8));
+  // the sack over his left shoulder in every facing, so it sweeps across his back as he turns: toward the camera that
+  // is the far one, the sack humped behind his head (set out past it, hump and crystal read as the Hexer's staff:
+  // rolecheck 0.29); turned away it is the near side of his back, in front of it, as from behind. (Behind the near
+  // shoulder, it jumped from his left head-on to his right.)
+  if (f.sack && toward) part(p, (l) => sackLoad(l, P(2.4, -D - 1), Y(sh + 2.6), 3.6, 3.8));
   // the far arm, behind the body
   if (f.arms === 'rocket') part(p, (l) => arm(l, P(q * B, h - 0.4), Y(sh - 0.6), P(q * (B + 0.6), h + 6.4 + (st === 2 ? -1 : 0)), Y(sh - 1.2), f.coat, 1, f.skin, f.skin[1]));
   else part(p, (l) => arm(l, P(q * B, h), Y(sh - 0.4), P(q * (B + 0.4), h + 0.6 - stride * 1.4), Y(hip), f.coat, 0, f.skin, f.skin[1]));
@@ -658,17 +660,19 @@ function tube3(c: Ctx, P: (x: number, v: number) => number, B: number, hc: numbe
 }
 
 /**
- * The Drudge's sack on his back, its neck gathered and tied, one glint of Bitterium at its mouth, the same in every
- * facing he turns. (Shards poking out showed in some facings and not others, a flicker as he turned, and in all of
- * them made green a body colour that a green side's trim sank into: teamcheck ΔE 19.)
+ * The Drudge's sack on his back, its neck tied under a load of Bitterium: two shards out of its mouth, a dull body
+ * with a lit face and a glint, the same in every facing he turns. The crystal is the base's (round 10: dull, its lit
+ * face the only bright step) turned a step toward yellow, off every side's green; each step is a few pixels, so no one
+ * of them becomes a body colour a green side's trim sinks into. (Two bright shards in every facing did: teamcheck ΔE
+ * 19; shown in some facings and not others, they flickered as he turned.)
  */
 function sackLoad(l: Pix, cx: number, cy: number, rx: number, ry: number) {
   sack(l, cx, cy, rx, ry, -0.06);
   const x = r(cx - 0.4),
     y = r(cy - ry) + 1;
   l.rect(x, y - 2, 2, 2, (px) => STRAP[px === x ? 3 : 2]);
-  l.rect(x - 1, y - 4, 4, 2, (px, py) => SACKCLOTH[py === y - 4 ? (px < x + 1 ? 4 : 3) : px < x + 1 ? 3 : 2]);
-  l.set(x, y - 5, BITTER[3]);
+  l.rect(x - 1, y - 3, 4, 1, (px) => SACKCLOTH[px < x + 1 ? 4 : 3]);
+  l.stamp(x - 1, y - 7, ['.G..', 'LD..', 'LM.L', 'MMDD'], { G: LOAD[3], L: LOAD[2], M: LOAD[1], D: LOAD[0] });
 }
 
 // ---------------------------------------------------------------------------
@@ -1077,6 +1081,8 @@ const QUILT = [0x302e2c, 0x504c46, 0x706a62, 0x908a80, 0xb0aa9e];
 // the Drudge's sackcloth and the Sabotusk's tarred staves: the people's own stuff, where team paint was
 const SACKCLOTH = [0x3a3022, 0x5a4a34, 0x7c684a, 0x9c8662, 0xb8a27c];
 const STAVE = [0x2a1e14, 0x45321f, 0x604630, 0x7c5e40];
+// the Drudge's load of Bitterium: shade, body, lit face, glint (sackLoad)
+const LOAD = [0x3e5420, 0x5e7a26, 0xa6c840, 0xeaf8a8];
 // the Conscript's shield face: stretched rawhide, paler than the dye round it
 const RAWHIDE = [0x4a3c2a, 0x6e5a3e, 0x927a56, 0xb09a72, 0xc8b48a];
 
