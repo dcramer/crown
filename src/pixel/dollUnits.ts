@@ -30,9 +30,11 @@ export interface FigureSpec {
    * seen from behind, from straight behind and walking away on a diagonal, drawn under the body so only what sticks out
    * past it shows (laid over the back, a bell held at the belly showed its mouth from behind and N read as S).
    */
-  shield?: { front: Part; side: Part; back?: { up: Part; side: Part } };
+  shield?: { front: Part; side: Part; back?: { up: Part; side?: Part } };
   /** The shield carried in front of the body in profile (a tower shield), not hung behind it. */
   shieldFore?: boolean;
+  /** With `shieldFore`, the shield over the weapon arm in profile too (the Empire's kite: under it, the arm crossed its face). */
+  shieldOver?: boolean;
   /** A ring of light floating over the head, this ramp (dark to bright), painted after the outline so its hole stays open. */
   halo?: number[];
   build?: Build;
@@ -163,7 +165,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // (a tower shield carried before the body in profile: behind it, the Pier Guard showed only his maul)
   if (view === 'side' && shield && !s.shieldFore) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
   // (in front of the weapon arm too: under it, the maul's arm and head hid the slab's face and cross)
-  if (view === 'side' && shield && s.shieldFore && !behind) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 6.5));
+  if (view === 'side' && shield && s.shieldFore && !s.shieldOver && !behind) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 6.5));
   if (behind) d.put(behind, view === 'up' ? cx : cx + 3, torsoY + 1, m, 0.2);
   if (mounted) {
     /* legs hidden by the mount */
@@ -237,6 +239,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     // unmirrored, the Marauder's axe blade lay over his dark helm and vanished)
     if (weapon) d.put(weapon, handS.x + (restBow && isBow ? 1 : restBow ? 2 : 0), handS.y, m, front || restBow ? 6 : 4.4, !front && !(restBow && isBow));
   }
+  if (view === 'side' && shield && s.shieldFore && s.shieldOver && !behind) d.put(shield.side, cx + 3, torsoY + 1, m, 6.5);
   d.put(headP, cx, neck, m, 5);
   if (heave) heaveUp(d, arm, weapon!, swing, isBow, cx, torsoY, m);
   if (view === 'down' && weapon && swing === 1) d.put(weapon, handF.x, handF.y, m, 6);
