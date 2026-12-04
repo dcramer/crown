@@ -57,6 +57,8 @@ are the Rimeswarm's graphite; the Empire's Scout Cavalry and the Company's Outri
    - **Siege:** wider than tall, with a long arm, barrel or jaw pointing up or out.
    - **Hero:** **1.35–1.5× the unit it most resembles**, and one mark no other unit of its people has: a standard on a
      pole, a cape that trails, a crown. A mounted hero's mount is a breed apart, not the cavalry's horse.
+     Every hero also stands on a thin, dashed gold ground ring, always on (the coordinator, 2026-12-04, after Isolde was called
+     cavalry 24 of 24 with size, cape and plume): the role a crowd can't give, told by a shape the selection mark doesn't have.
 3. **Value separates the dark peoples.** The Rimeswarm is the darkest army on the field, and the Night Elms among the
    lightest: bark, moss and pale ash, never graphite. The Gnash are dark but warm (soot, bronze, hide).
 4. **Signature props belong to one people.** A pavise is the Company's; a straight bow taller than the man is the
