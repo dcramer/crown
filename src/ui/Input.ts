@@ -220,8 +220,8 @@ export class Input {
         z0 = e.tz * TILE - Math.max(0, e.height - e.size * TILE) * 0.8;
       if (p.x >= x0 && p.x < x1 && p.z >= z0 && p.z < z1 && (!bb || e.tz > bb.tz)) bb = e;
     }
-    // a unit behind a building (north of its front edge, a worker inside its works) is drawn under its art
-    if (exact && !(bb && exact.domain !== 'air' && exact.pos.z < (bb.tz + bb.size) * TILE)) return exact;
+    // a unit behind a building (north of its front edge, a worker inside its works) is drawn under its art, where it has art
+    if (exact && !(bb && exact.domain !== 'air' && exact.pos.z < (bb.tz + bb.size) * TILE && this.hit.building(bb, x, y))) return exact;
     return bb ?? loose;
   }
   private pickAt = new THREE.Vector3();
@@ -293,12 +293,13 @@ export class Input {
 
   private onDown(e: PointerEvent) {
     this.mouse = { x: e.clientX, y: e.clientY };
-    if (e.button === 1) {
+    // (a watcher's middle drag pans with its glide: ./ObserverControls.ts)
+    if (e.button === 1 && !this.observer) {
       e.preventDefault();
       this.panDrag = { x: e.clientX, y: e.clientY, tx: this.game.rig.target.x, tz: this.game.rig.target.z };
       return;
     }
-    if (this.game.state === 'paused' || (this.observer && e.button === 0)) return;
+    if (this.game.state === 'paused' || (this.observer && e.button <= 1)) return;
     if (e.button === 2) {
       if (this.mode) this.setMode(null);
       else if (this.active) this.smartOrder(e.clientX, e.clientY, e.shiftKey);
@@ -345,7 +346,8 @@ export class Input {
       this.layLine(e.shiftKey);
       return;
     }
-    if (e.button !== 0 || !this.dragStart) return;
+    // (a watcher's box is ObserverControls' own: it only borrows dragStart for the HUD to draw)
+    if (e.button !== 0 || !this.dragStart || this.observer) return;
     const ds = this.dragStart;
     this.dragStart = this.dragCur = null;
     if (Math.hypot(e.clientX - ds.x, e.clientY - ds.y) > 6) this.boxSelect(ds.x, ds.y, e.clientX, e.clientY, e.shiftKey);

@@ -1,9 +1,9 @@
 /**
- * How someone watching moves about (Watch a Battle, a replay, an online observer seat): with nothing to
- * command, a drag pans the field (and glides on when let go), two fingers pinch the zoom, a tap or click
- * shows what is under it, and a double tap follows a unit. The minimap (HUD) jumps and scrubs as in play.
- * A player's controls are Input's and unchanged; this only runs when `game.opts.spectate`. View only:
- * nothing here reaches the sim.
+ * How someone watching moves about (Watch a Battle, a replay, an online observer seat): a finger's drag pans
+ * the field (and glides on when let go), two fingers pinch the zoom, a tap or click shows what is under it,
+ * and a double tap follows a unit. With a mouse it is SC2's observer: a left drag boxes units of any side to
+ * look at, a middle drag pans. The minimap (HUD) jumps and scrubs as in play. A player's controls are Input's
+ * and unchanged; this only runs when `game.opts.spectate`. View only: nothing here reaches the sim.
  */
 import type { Game } from '../core/Game';
 import { PPU } from '../render/Renderer';
@@ -12,15 +12,19 @@ import type { Entity } from '../entities/Entity';
 import type { Input } from './Input';
 import { touchOnly } from './touch';
 import { Director } from './director';
+import { UnitHit } from './hitbox';
 
-/** How far a press may wander and still be a tap, by pointer kind (a fingertip is a blunt instrument). */
-const SLOP = { touch: 10, mouse: 4 };
+/** How far a press may wander and still be a tap, by pointer kind (a fingertip is a blunt instrument; a mouse's is Input's click). */
+const SLOP = { touch: 10, mouse: 6 };
 const DOUBLE_MS = 400;
 
 export class ObserverControls {
   private pts = new Map<number, { x: number; y: number }>();
-  private mode: 'idle' | 'press' | 'pan' | 'pinch' = 'idle';
+  private mode: 'idle' | 'press' | 'pan' | 'pinch' | 'box' = 'idle';
+  /** The press drags a box (a mouse's left button) rather than the view. */
+  private boxes = false;
   private down = { x: 0, y: 0, t: 0, slop: SLOP.mouse };
+  private hit: UnitHit;
   private last = { x: 0, y: 0 };
   /** Recent pointer positions while panning, for the glide's speed. */
   private trail: { x: number; y: number; t: number; f: number }[] = [];
@@ -41,6 +45,7 @@ export class ObserverControls {
     private input: Input,
   ) {
     this.director = new Director(game);
+    this.hit = new UnitHit(game);
     const c = game.renderer.renderer.domElement;
     const life = { signal: game.life.signal };
     if (touchOnly()) game.rig.edgeScroll = false;
@@ -67,13 +72,18 @@ export class ObserverControls {
   }
 
   private onDown(e: PointerEvent) {
-    if (e.button !== 0) return;
+    const mouse = e.pointerType === 'mouse';
+    if (e.button !== 0 && !(mouse && e.button === 1)) return;
+    if (e.button === 1) e.preventDefault();
     // a finger by the screen's edge mustn't scroll it as a resting mouse would
     this.game.rig.edgeScroll = e.pointerType !== 'touch';
     this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     this.glide.x = this.glide.z = 0;
     if (this.pts.size === 1) {
-      this.mode = 'press';
+      // a middle drag pans at once; a left press waits to be a click, a box or (a finger's) a pan
+      this.mode = e.button === 1 ? 'pan' : 'press';
+      if (e.button === 1) this.following = null;
+      this.boxes = mouse && e.button === 0;
       this.down = { x: e.clientX, y: e.clientY, t: performance.now(), slop: e.pointerType === 'touch' ? SLOP.touch : SLOP.mouse };
       this.last = { x: e.clientX, y: e.clientY };
       this.trail.length = 0;
@@ -108,9 +118,12 @@ export class ObserverControls {
       return;
     }
     if (this.mode === 'press' && Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > this.down.slop) {
-      this.mode = 'pan';
-      this.following = null;
+      this.mode = this.boxes ? 'box' : 'pan';
+      if (this.boxes) this.input.dragStart = { x: this.down.x, y: this.down.y };
+      else this.following = null;
     }
+    // (Input's dragStart and dragCur are the box the HUD draws)
+    if (this.mode === 'box') this.input.dragCur = { x: e.clientX, y: e.clientY };
     if (this.mode !== 'pan') return;
     const f = rig.focus;
     rig.jumpTo(f.x - (e.clientX - this.last.x) / this.px, f.z - (e.clientY - this.last.y) / this.px);
@@ -133,6 +146,7 @@ export class ObserverControls {
     }
     if (this.pts.size) return;
     this.mode = 'idle';
+    this.input.dragStart = this.input.dragCur = null;
     // a lifted finger hovers nothing (Input's hover and hit bar follow the last pointer position)
     if (e.pointerType === 'touch') this.input.mouse = { x: -1e4, y: -1e4 };
     if (cancelled) return;
@@ -144,7 +158,21 @@ export class ObserverControls {
         this.glide.x = -(t[t.length - 1].x - t[0].x) / dt / this.px;
         this.glide.z = -(t[t.length - 1].y - t[0].y) / dt / this.px;
       }
-    } else if (mode === 'press') this.tap(e.clientX, e.clientY);
+    } else if (mode === 'box') this.box(this.down.x, this.down.y, e.clientX, e.clientY);
+    else if (mode === 'press') this.tap(e.clientX, e.clientY);
+  }
+
+  /** A box shows every side's units whose drawn figures it touches (SC2's observer), an army over its workers. */
+  private box(x0: number, y0: number, x1: number, y1: number) {
+    const ax = Math.min(x0, x1),
+      bx = Math.max(x0, x1),
+      ay = Math.min(y0, y1),
+      by = Math.max(y0, y1);
+    let picked: Unit[] = [];
+    for (const p of this.game.players) if (p) for (const u of p.units) if (this.hit.place(u) && this.hit.overlaps(ax, ay, bx, by)) picked.push(u);
+    if (picked.some((u) => !u.isWorker)) picked = picked.filter((u) => !u.isWorker);
+    this.input.setSelection(picked);
+    if (picked.length) this.game.sound.play('click');
   }
 
   /** A tap shows what is under it (read-only: the HUD's info panel); a second on the same spot follows a unit. */
@@ -162,7 +190,7 @@ export class ObserverControls {
     }
     if (twice && hit instanceof Unit) {
       this.following = hit;
-      g.hud?.message(`Following the ${hit.name}: drag to stop`, 'info');
+      g.hud?.message(`Following the ${hit.name}: move the view to stop`, 'info');
     }
   }
 
