@@ -1,6 +1,6 @@
 # Mobile observer
 
-A phone or tablet with no mouse (`src/ui/touch.ts`: a coarse pointer and no fine one) watches rather than plays. The title offers Watch a Battle, Replays, the codex, settings and About, and a room code to watch, with a note that a seat needs a mouse and keyboard. A room joined from such a device gives up its seat for a watcher's place. In every observer context (Watch a Battle, replays, an online observer seat, `/?watch=`), touch drives the view (`src/ui/ObserverControls.ts`): a one-finger drag pans and glides on when flicked, two fingers pinch the zoom (scale 1 to 5), a tap shows a unit or building read-only, a double tap follows a unit, and the minimap jumps on a tap and scrubs on a drag. On a small screen or a touchscreen the observer HUD goes compact (`.hud.compact`): no command card, the minimap and a five-column observer board share a short bar, the board folds away (▾), and the top strip holds the clock, the watched side's button (a tap moves the camera to the next side's seat) and Menu. A replay's bar wraps to a fingertip-sized row with the timeline across the screen, and a finger scrubs it. Desktop observers keep their keys and gain left-drag panning; players' controls are unchanged.
+A phone or tablet with no mouse (`src/ui/touch.ts`: a coarse pointer and no fine one) watches rather than plays. The title offers Watch a Battle, Replays, the codex, settings and About, and a room code to watch, with a note that a seat needs a mouse and keyboard. A room joined from such a device gives up its seat for a watcher's place. In every observer context (Watch a Battle, replays, an online observer seat, `/?watch=`), touch drives the view (`src/ui/ObserverControls.ts`): a one-finger drag pans and glides on when flicked, two fingers pinch the zoom (scale 1 to 5), a tap shows a unit or building read-only, a double tap follows a unit, and the minimap jumps on a tap and scrubs on a drag. On a small screen or a touchscreen the observer HUD goes compact (`.hud.compact`): no command card, the minimap and a five-column observer board share a short bar, the board folds away (▾), and the top strip holds the clock, the watched side's button (a tap moves the camera to the next side's seat) and Menu. A replay's bar wraps to a fingertip-sized row with the timeline across the screen, and a finger scrubs it. Desktop observers keep their keys, pan with a middle drag and box units of any side with a left drag (SC2's observer); players' controls are unchanged.
 
 ## Sub-features
 
@@ -13,14 +13,14 @@ A phone or tablet with no mouse (`src/ui/touch.ts`: a coarse pointer and no fine
 - `mobile-room`: a room joined from a phone watches, and its battle gets the same controls.
 - `mobile-many`: an eight-side battle's board: every side's row, none cut off, upright (a taller bar) and on its side (two halves); the side button visits all eight.
 - `mobile-perf`: frame rate watching mid-game at 4× CPU throttle.
-- `observer-drag` (desktop): a left drag pans a watched battle and selects nothing.
+- `observer-drag` (desktop): a middle drag pans a watched battle; a left drag boxes units of any side.
 
 ## How to get to it (user POV)
 
 - On a phone or tablet: open the site, tap Watch a Battle (`.fe-more [data-m=watch]`), or Replays then Watch (`.ar-row [data-a=watch]`), or type a room's code and tap Watch (`.mp-join`), or open a room's link (`/?room=<CODE>`).
 - In a watched battle: drag, pinch and tap the field; tap or drag the minimap (`.minimap`); tap the side button (`.obs-side`) and the fold (`.obs-fold`); Menu (`.menu-btn`).
 - In a replay: `.rp-play`, `.rp-speeds [data-s]`, and a drag along `.rp-tl`.
-- On a desktop, a watched battle: left-drag the field.
+- On a desktop, a watched battle: middle-drag the field to pan, left-drag a box over units.
 
 ## Driving it with crown-verify
 
