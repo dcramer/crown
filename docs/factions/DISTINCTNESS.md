@@ -60,7 +60,7 @@ are the Rimeswarm's graphite; the Empire's Scout Cavalry and the Company's Outri
 3. **Value separates the dark peoples.** The Rimeswarm is the darkest army on the field, and the Night Elms among the
    lightest: bark, moss and pale ash, never graphite. The Gnash are dark but warm (soot, bronze, hide).
 4. **Signature props belong to one people.** A pavise is the Company's; a straight bow taller than the man is the
-   Empire's; a crescent bow is the Elms'; a ring is the Council's; antlers are the Elms'. No people borrows another's.
+   Empire's; a crescent bow is the Elms'; a ring is the Council's; an antler crown is the Night Elms' Warden's. No people borrows another's.
 
 ## Identity lines
 
@@ -71,7 +71,7 @@ What any unit of a people looks like before its role does:
 | **Empire** | one tall man, standing straight, white and steel, with a point on top (crest, nasal, hood point) and a vertical weapon |
 | **Company** | a knot of short men in patched ochre, drab and madder, flat hat brims, weapons slanted across the chest, never one alone |
 | **Gnash** | broad, low and horned, hide and bronze and soot, a green-lit lamp or tube, and beasts carrying machines |
-| **Night Elms** | pale and slender, antlers and leaves, leaning forward, bark and moss and ash with silver moonlight on an edge; walkers taller than men |
+| **Night Elms** | pale and slender, leaf hoods, leaning forward, bark and moss and ash with silver moonlight on an edge; walkers taller than men |
 | **Council** | a square stone block on bronze legs, no head, a sea-green slot |
 | **Rimeswarm** | the darkest thing on the field, low and many-legged, spines on the back, violet light out of a mouth |
 
@@ -87,7 +87,7 @@ What any unit of a people looks like before its role does:
 | Militia line (`melee`) | tall narrow man, small head | 1.0 → 1.1 by the Longer Swordsman | Militia: a small round board and cudgel; Man-at-Arms on: a kite shield, crested helm | upright, shield forward | quilt, then mail, then white surcoat over steel, gold trim |
 | Archer → Crossbowman (`ranged`) | tall narrow man | 1.0 | the bow held out sideways; a hood with a point; the Crossbowman's crossbow levelled, **no pavise** | side-on, drawing | leather, hood |
 | Longbowman (`longbow`) | tall narrow man | 1.05 | a **straight** yew stave taller than he is; a brimmed hat | side-on, full draw | leather, green-brown |
-| Scout Cavalry line (`cavalry`) | a big warhorse, barded | L | a lance carried **upright** with a pennon; barding that grows with each Age | stately walk | steel, white surcoat, caparison |
+| Scout Cavalry line (`cavalry`) | a big **dark** warhorse, barded | L | a lance carried **upright** with a pennon; a caparison of broad team colour that grows with each Age | stately walk | steel, white surcoat, team caparison (Isolde's white charger is the Empire's only pale mount) |
 | Trebuchet (`siege`) | an engine | XL | the arm up and the counterweight hung; packed, a long cart | still | timber, rope |
 | Monk (`caster`) | man in a habit that flares at the hem | 1.0, staff 1.35 | a crook taller than he is with a small lit top; a tonsure | slow, one hand raised | undyed brown, the only Empire man with no steel |
 | Powder Sapper (`sapper`) | a man **pushing a keg on a barrow** | 0.95 with the barrow | the barrow's wheel and the keg | leaning into the barrow | brown, iron bands |
@@ -171,14 +171,14 @@ ochre against cold white and steel.
 
 ## The Night Elms (`wild`)
 
-**Identity:** pale and slender, antlers and leaves, bark and moss with silver moonlight; the wood walks.
+**Identity:** pale and slender, leaf hoods, bark and moss with silver moonlight; the wood walks.
 
 | Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
 |---|---|---|---|---|---|
 | Whisp (`worker`) | a light mote | S | a trail; it floats | drifting | moonlight (no body) |
 | Druid of the Clause (`melee`) | a broad-shouldered druid, upright, in a bearskin cloak (the repaint in 8a05b52d) | 1.15 | a bear's head as a hood, a claw forward | upright, claw out (never prowling: that is the Bear's and the cat's gait) | bearskin brown, moss |
 | Bear of the Clause (`bear`) | a bear | M+ | a leaf mantle over the hump | four-legged | brown |
-| Sentinel (`ranged`) | slender, long-legged, antlered hood | 1.15 | a **crescent** bow, a pale string | leaning into the draw | ash-pale cloak, bark leather |
+| Sentinel (`ranged`) | slender, long-legged, a leaf hood (the antler crown is the Warden's) | 1.15 | a **crescent** bow, a pale string | leaning into the draw | ash-pale cloak, bark leather |
 | Hauntress (`cavalry`) | a pale striped great-cat and a low rider | L | the three-bladed glaive raised | a long prowl | pale ash fur, dark stripes |
 | Mountain Gaunt (`siege`) | a giant **in a man's shape** (a head, two arms) with bark-and-moss hide, not grey stone; no roots or leaf crown, which are the uprooted ancients' | XL | a tree trunk for a club, moss on the shoulders | lumbering | bark brown, moss green |
 | Druid of the Talion (`caster`) | slender, in an **owl-feather mantle** | 1.15, staff 1.4 | a feathered cowl like a beak, wings of cloak spread when casting | upright, arms out | barred feather grey-brown |
@@ -212,7 +212,7 @@ ochre against cold white and steel.
 | Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
 |---|---|---|---|---|---|
 | Ingeneer (`worker`) | a small man, the Council's only flesh | 0.8 | a stone tool block and a **glowing lens** over one eye, a leather apron | bent over the tool | leather, limestone |
-| Mech Mason (`melee`) | a block, square legs | 1.0 × 1.3 | a bronze maul over the shoulder | square, stomping | limestone, verdigris |
+| Mech Mason (`melee`) | a block, square legs | 1.0 × 1.3 | a bronze maul raised **forward** (the melee rule) | square, stomping | limestone, verdigris |
 | Lobber (`ranged`) | squat, wider than tall | 0.9 × 1.4 | the mortar on its back, tilted up | squat | limestone, bronze |
 | Mangoose (`cavalry`) | long two-jointed legs, narrow body | 1.2 tall, narrow | the crank-fed bolt-thrower | a long-legged run | verdigris legs |
 | Parcival (`siege`) | the tallest wrought | 1.5 | a ley cannon **as long as its body** on one arm | braced | plated limestone |
@@ -245,7 +245,7 @@ the Council's; he is never the only Council unit on screen for long.
 | Hydrolisk (`ranged`) | an upright serpent | M | a frost hood of team webbing between bone struts | reared | graphite, bone |
 | Lurcher (`cavalry`) | long, low, spined | L | a row of spines; burrowed, a mound | slithering | graphite, ice spines |
 | Cold Maw (`siege`) | **a jaw that crawls**: mouth first | XL | the open maw at the front, the violet throat | dragging itself | graphite, violet throat |
-| Defroster (`caster`) | robed and hooded, **floating, no feet** | 1.1, halo 1.35 | a hollow hood and an ice halo | hovering, sleeves hanging | bone-white robe, violet hollow |
+| Defroster (`caster`) | robed and hooded, **floating, no feet** | 1.1, halo 1.35 | a hollow hood and an ice halo | hovering, sleeves hanging | graphite robe with a bone-white edge, violet hollow (a bone-white robe is Hild's mark) |
 | Glacialisk (`wearer`) | a hulk with high shoulders | XL, tall | plated ice tusks | lumbering | graphite, ice plate |
 | Mutelisk (`air`) | a winged eel | L | the long tail | flying | graphite, team webbing |
 | Brineling (`sapper`) | a round brine-ball | S | the glowing belly | rolling | violet glow |
@@ -274,7 +274,7 @@ from inside.
 | Empire Powder Sapper ↔ Company Petardier | one man with a keg against one man with a bell | The Empire's pushes a keg on a barrow; the Company's are two men carrying the bell. |
 | Empire Scout Cavalry ↔ Company Outriders | a man on a brown horse, both | A barded warhorse with an upright lance against two shaggy ponies with bows drawn sideways. |
 | Isolde ↔ Nell ↔ the cavalry | mounted heroes read as cavalry | Isolde 1.4× on a white charger, plume and cape; Nell on a mule (**concept**) under a coin standard. |
-| Empire Longbowman ↔ Elms Sentinel | two tall archers with big bows | A straight stave and a brimmed hat against a crescent bow and an antlered hood, leaning. |
+| Empire Longbowman ↔ Elms Sentinel | two tall archers with big bows | A straight stave and a brimmed hat against a crescent bow and a leaf hood, leaning. |
 | **Night Elms ↔ Rimeswarm** | graphite bodies, violet points, robed figures | Light against dark: bark, moss, ash and silver against graphite and violet-from-a-mouth; tall and leaning against low and wide. |
 | Every people's caster ↔ its melee | same man, a different stick | The caster rule: tallest on foot, staff above the head with a lit top, robes to the ground, a hand up. |
 | Every people's worker ↔ its melee | same man, a different stick | The worker rule: a step smaller, bent, a load, no weapon. |
