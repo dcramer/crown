@@ -759,26 +759,38 @@ const PALADIN: FigureSpec = {
   },
 };
 
-/** Dame Isolde's cape, white with a gilt hem, falling from her shoulders over the horse's back (with her ribboned keg). */
-/** Dame Isolde's own standard on a pole from behind the saddle: her colour, a gilt lion's mark, a swallow tail. */
-const STANDARD = (x: number): Part =>
-  P(x, 16, '.g.......', '.dttttttt', '.dttgtgtt', '.dttgggtt', '.dtttgttt', '.dttttttt', '.dttttttt', '.dtttt.tt', '.dttt...t', ...Array<string>(12).fill('.d.......'));
-/** The standard dipped forward and out: its pole slanting from the saddle, the flag at its head. */
-const DIPPED = (x: number, flip: boolean): Part => {
-  const rows = ['g........', 'dttttttt.', 'dttgtgtt.', 'dttgggtt.', 'dtttgttt.', 'dttttttt.', 'dtttt.tt.', ...Array.from({ length: 12 }, (_, j) => '.'.repeat(Math.floor(j / 3) + 1) + 'd'.padEnd(5 - Math.floor(j / 3), '.'))];
-  const w = Math.max(...rows.map((r) => r.length));
-  const out = rows.map((r) => r.padEnd(w, '.'));
-  return P(flip ? w - 1 - x : x, 13, ...(flip ? out.map((r) => [...r].reverse().join('')) : out));
-};
-/** Her pack: the standard (upright, or dipped as she strikes), the cape and the ribboned keg. */
-const isoldePack = (dip: boolean): Record<View, Part> => ({
-  // (head-on the cape hangs behind her and the horse's chest: laid over the horse, it was a white sheet across its breast)
-  down: merged(dip ? DIPPED(-1, false) : STANDARD(-5), RIBBON_KEG.down),
-  side: merged(dip ? DIPPED(3, false) : STANDARD(7), P(6, -1, '...eee', '..eeee', '.eeeee', '.eeeee', 'eeeee.', 'eeeee.', 'eeee..', 'ggg...'), RIBBON_KEG.side),
-  up: merged(dip ? DIPPED(-1, true) : STANDARD(7), P(5, -1, 'eeeeeeeeee', 'eeeeeeeeee', 'eEeeeeeeEe', 'eeeeeeeeee', 'eEeeeeeeEe', 'eeeeeeeeee', 'gggggggggg'), RIBBON_KEG.up),
+/**
+ * Dame Isolde's pack: a broad white cape edged in gold, streaming back from her shoulders over the charger's quarters
+ * (her tell: no other rider wears one), and her ribboned keg. Her standard is gone: upright on its pole it read as a
+ * lance and she was called cavalry.
+ */
+// (her standard furled on the saddle behind her, a gilt finial over it: the side's one patch on her that isn't trim)
+const FURLED = P(10, -7, 'g......', 'gttttt.', 'gtttttt', 'gtttttt', 'gtttttt', 'gtttttt', '.ttttt.', '..ttt..', '...t...');
+/** Her cape at rest, and flung out as the blow lands (so the stroke shows from behind, where the cape covers her arm). */
+const isoldePack = (flung: boolean): Record<View, Part> => ({
+  // (head-on the cape's wings show past her shoulders: laid over the horse, it was a white sheet across its breast)
+  down: merged(
+    flung
+      ? P(9, -1, 'qq..............qq', 'qqq............qqq', 'gqqq..........qqqg', '.ggq..........qgg.', '..g............g..')
+      : P(7, -1, 'qq..........qq', 'qqq........qqq', 'qqq........qqq', 'gqq........qqg', '.gg........gg.'),
+    RIBBON_KEG.down,
+  ),
+  // (flying level with her shoulders, above the horse's back: laid on it, it read as a saddle blanket)
+  side: merged(
+    FURLED,
+    flung
+      ? P(18, 0, '.................qqq', '..........qqqqqqqqqq', '...qqqqqqqqqqqqqqqqq', 'qqqqqqqqqQqqqqqqqqq.', 'gqqqqqqQqqqqqqqqqq..', '.ggqqqQqqqqqqqqQq...', '...gggqqqqqqqgg.....', '......ggggggg.......')
+      : P(16, -1, '..............qqqq', '.........qqqqqqqqq', '...qqqqqqqqqqqqqqq', 'qqqqqqqqQqqqqqqqq.', 'gqqqqqQqqqqqqqqqq.', '.gqqqQqqqqqqqQqq..', '..ggqqqqqqqQqqq...', '....gggqqqqqqg....', '.......ggggg......'),
+    RIBBON_KEG.side,
+  ),
+  up: merged(
+    flung
+      ? P(10, -1, '...qqqqqqqqqqqq.', '.qqqqqqqqqqqqqqq', 'qqqQqqqqqqqqQqq.', 'qqqqqqqqqqqqqqq.', 'qqQqqqqqqqqQqqq.', 'gqqqqqqqqqqqqqg.', '.ggqqqqqqqqqqgg.', '...ggggggggggg..')
+      : P(7, -1, '.qqqqqqqqqqqq.', 'qqqqqqqqqqqqqq', 'qqQqqqqqqqqQqq', 'qqqqqqqqqqqqqq', 'qqQqqqqqqqqQqq', 'qqqqqqqqqqqqqq', 'gqqqqqqqqqqqqg', 'gggggggggggggg'),
+    RIBBON_KEG.up,
+  ),
 });
-const ISOLDE_PACK = isoldePack(false),
-  ISOLDE_DIPPED = isoldePack(true);
+const ISOLDE_PACK = isoldePack(false), ISOLDE_FLUNG = isoldePack(true);
 
 /**
  * Dame Isolde, the Maid of Wendmere, thirty-one years on: a veteran bare-faced under a tall white plume, grey at the
@@ -790,9 +802,10 @@ const ISOLDE: FigureSpec = {
   mats: { ...RIDER_MATS, a: PLATE, m: GREYHAIR, f: R.dark, h: PLATE, c: DAPPLE, q: WHITE, n: WHITE, v: ASH, u: R.steel, y: GREYHAIR },
   mount: CHARGER,
   head: {
-    down: P(3, 9, '..e...', '.eee..', '..ee..', '..gg..', '.aaaa.', 'aaaaaa', 'assssa', 'askska', 'yssssy', '.yssy.'),
-    up: P(3, 9, '..e...', '.eee..', '..ee..', '..gg..', '.aaaa.', 'aaaaaa', 'aaaaaa', 'yaaaay', 'yyyyyy', '.yyyy.'),
-    side: P(3, 9, '.e.....', 'eee....', '.ee....', '..gg...', '.aaaaa.', 'aaaaaaa', 'yaassss', 'yyassks', 'yyysss.', '.yyss..'),
+    // a tall white plume straight from the helm (no gilt band: it read as a circlet)
+    down: P(3, 10, '..q...', '.qqq..', '.qqq..', '.qQq..', '..qq..', '.aaaa.', 'aaaaaa', 'assssa', 'askska', 'yssssy', '.yssy.'),
+    up: P(3, 10, '..q...', '.qqq..', '.qqq..', '.qQq..', '..qq..', '.aaaa.', 'aaaaaa', 'aaaaaa', 'yaaaay', 'yyyyyy', '.yyyy.'),
+    side: P(3, 10, '...qq..', '.qqqqq.', 'qqqqqq.', 'qqQqq..', '..qqq..', '.aaaaa.', 'aaaaaaa', 'yaassss', 'yyassks', 'yyysss.', '.yyss..'),
   },
   torso: {
     down: P(5, 0, 'aaaaaaaaaa', 'aaetttteaa', '.aettttea.', '.aettttea.', '.gggggggg.', '.sattttas.'),
@@ -802,10 +815,9 @@ const ISOLDE: FigureSpec = {
   weapon: greatsword,
   shield: undefined,
   pack: ISOLDE_PACK,
-  // (her standard dipped as the blow falls)
   strike: (view, i, turn) => {
     const pose = [0, 1, 2, 1][i];
-    return figure({ ...ISOLDE, pack: pose ? ISOLDE_DIPPED : ISOLDE_PACK }, view, 'attack', pose, undefined, { turn });
+    return figure({ ...ISOLDE, pack: pose === 2 ? ISOLDE_FLUNG : ISOLDE_PACK }, view, 'attack', pose, undefined, { turn });
   },
 };
 
