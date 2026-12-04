@@ -270,27 +270,37 @@ for (const res of resList) {
         },
         [f, heading],
       );
-      await settle(p);
-      await frame(p, 4);
-      const boxes = await p.evaluate(() => __units.map(({ u, k, role }) => ({ k, role, ...__cellBox(u) })));
-      const A = await loadShot(p);
-      await p.evaluate(() => (window.__hide = new Set(__units.map(({ u }) => game.view.look(u)?.model.root))));
-      await frame(p);
-      const B = await loadShot(p),
-        N = await loadShot(p);
-      for (const bx of boxes) {
-        const m = 3 * scale;
-        const d = await ana.evaluate(([A, B, N, r]) => diffBox(A, B, N, r), [A, B, N, { x0: Math.floor(bx.x0 - m), x1: Math.ceil(bx.x1 + m), y0: Math.floor(bx.y0 - m), y1: Math.ceil(bx.y1 + m) }]);
-        if (!d) console.error(`${res} ${f} ${bx.k} ${facing}: not found on screen`);
-        // the cell's opaque box × scale, which the screen must agree with (a flyer beats its wings between the shots:
-        // its box on screen is the union of two frames)
-        const h = bx.artH * scale,
-          w = bx.artW * scale,
-          ok = !!d && Math.abs(d.h - h) <= scale && Math.abs(d.w - w) <= scale;
-        if (d && !ok && !['air', 'scout'].includes(bx.role)) console.error(`${res} ${f} ${bx.k} ${facing}: screen ${d.w}x${d.h} against the cell's ${w}x${h}`);
-        results.units.push({ res, scale, f, k: bx.k, role: bx.role, facing, h, w, screen: d && { h: d.h, w: d.w, ok }, artH: bx.artH, artW: bx.artW, share: h / height });
+      // (a fresh page's first lineup can be shot before the view draws it: once more if most of it isn't found)
+      for (let tries = 0; tries < 3; tries++) {
+        await settle(p);
+        await frame(p, 4 + tries * 30);
+        const boxes = await p.evaluate(() => __units.map(({ u, k, role }) => ({ k, role, ...__cellBox(u) })));
+        const A = await loadShot(p);
+        await p.evaluate(() => (window.__hide = new Set(__units.map(({ u }) => game.view.look(u)?.model.root))));
+        await frame(p);
+        const B = await loadShot(p),
+          N = await loadShot(p);
+        await p.evaluate(() => (window.__hide = new Set()));
+        const found = [];
+        for (const bx of boxes) {
+          const m = 3 * scale;
+          found.push(await ana.evaluate(([A, B, N, r]) => diffBox(A, B, N, r), [A, B, N, { x0: Math.floor(bx.x0 - m), x1: Math.ceil(bx.x1 + m), y0: Math.floor(bx.y0 - m), y1: Math.ceil(bx.y1 + m) }]));
+        }
+        await ana.evaluate((ids) => drop(ids), [A, B, N]);
+        if (found.filter(Boolean).length < boxes.length / 2 && tries < 2) continue;
+        boxes.forEach((bx, i) => {
+          const d = found[i];
+          if (!d) console.error(`${res} ${f} ${bx.k} ${facing}: not found on screen`);
+          // the cell's opaque box × scale, which the screen must agree with (a flyer beats its wings between the
+          // shots: its box on screen is the union of two frames)
+          const h = bx.artH * scale,
+            w = bx.artW * scale,
+            ok = !!d && Math.abs(d.h - h) <= scale && Math.abs(d.w - w) <= scale;
+          if (d && !ok && !['air', 'scout'].includes(bx.role)) console.error(`${res} ${f} ${bx.k} ${facing}: screen ${d.w}x${d.h} against the cell's ${w}x${h}`);
+          results.units.push({ res, scale, f, k: bx.k, role: bx.role, facing, h, w, screen: d && { h: d.h, w: d.w, ok }, artH: bx.artH, artW: bx.artW, share: h / height });
+        });
+        break;
       }
-      await ana.evaluate((ids) => drop(ids), [A, B, N]);
       await p.evaluate(() => {
         game.setPaused(false);
         for (const { u } of __units) u.dispose();
