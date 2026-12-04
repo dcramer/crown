@@ -218,8 +218,8 @@ export class PixelTerrain {
   /** The nearest start within OPEN_R tiles of each tile, or -1. */
   private seatAt = new Int8Array(N * N).fill(-1);
   /**
-   * The fen's wet ground (round 10: the March's open sward read flat and empty): peat hollows with standing water in
-   * them and lone pools, each laid out in its nearest start's frame so every seat's half of the map holds the same.
+   * The fen's wet ground (round 10: the March's open sward read flat and empty): peat hollows with wet bog in them
+   * and lone pools of it, each laid out in its nearest start's frame so every seat's half of the map holds the same.
    * In pixels: the middle, the half-axes along and across the frame, the frame's turn; 0 a hollow, 1 a pool.
    */
   private fen: { x: number; y: number; rx: number; ry: number; c: number; s: number; kind: number; key: number; walk?: boolean }[] = [];
@@ -227,7 +227,7 @@ export class PixelTerrain {
   private fenAt = new Int16Array(N * N).fill(-1);
   /** The fen's wetness at each tile corner (`fenWet`), null off the swamp theme. */
   private wet: Float32Array | null = null;
-  /** How the last `fenPaint` colour is put: 0 graded, 1 raw, 2 raw water. */
+  /** How the last `fenPaint` colour is put: 0 graded, 1 raw. */
   private fenMode = 0;
   /** Where a worn path from a hall meets a road: a place for a waymark. */
   private junctions: { tx: number; tz: number; seat: number; key: number }[] = [];
@@ -1192,7 +1192,7 @@ export class PixelTerrain {
         if (this.fenAt[tz * N + tx] >= 0) {
           const fc = this.fenPaint(x, y, c);
           if (fc >= 0) {
-            this.put(x, y, fc, this.fenMode === 2, false, this.fenMode > 0);
+            this.put(x, y, fc, false, false, this.fenMode > 0);
             continue;
           }
         }
@@ -1994,7 +1994,7 @@ export class PixelTerrain {
    * flecks of earth read as noise, a static at night; even a dusting along the rim measured as specks).
    */
   private hvKey = -1;
-  private hv = new Float64Array(6);
+  private hv = new Float64Array(7);
   private snowHollow(x: number, y: number, nf: number): number {
     if (nf & (F.water | F.dirt | F.level | F.cliff | F.rock)) return -1;
     const cx = Math.floor(x / 112),
@@ -2018,7 +2018,7 @@ export class PixelTerrain {
           if (ok && (this.near[i] & (F.water | F.dirt | F.level | F.cliff | F.rock) || this.map.trees[i])) ok = false;
         }
         for (const p of this.map.starts) if (ok && Math.abs(p.tx * 16 - px) < 288 && Math.abs(p.tz * 16 - py) < 288) ok = false;
-        if (ok) H.set([1, px, py, rx, ry, (hash2(cx, cy, 520) - 0.5) * 2]);
+        if (ok) H.set([1, px, py, rx, ry, (hash2(cx, cy, 520) - 0.5) * 2, hash2(cx, cy, 521)]);
       }
     }
     if (!H[0]) return -1;
@@ -2026,14 +2026,18 @@ export class PixelTerrain {
       py = H[2],
       rx = H[3],
       ry = H[4],
-      lobe = H[5];
+      lobe = H[5],
+      lobe2 = 1.5 + H[6] * 0.6;
     const at = (yy: number) => {
-      // (an ellipse and a lobe off one shoulder: a lone ellipse read as a coin at 1x)
+      // (an ellipse, a lobe off one shoulder and a smaller one low on the other side: an ellipse alone read as a coin
+      // at 1x, and with one lobe a few still did)
       const dx = (x - px) / rx,
         dy = (yy - py) / ry,
         lx = dx - lobe * 0.55,
-        ly = dy + 0.35;
-      return 1 - Math.min(Math.sqrt(dx * dx + dy * dy), Math.sqrt(lx * lx + ly * ly) * 1.6) + (this.noise(this.noiseA, x * 0.22 + 5300, yy * 0.22 + 2100) - 0.5) * 1.1 + (this.noise(this.noiseB, x * 0.08 + 700, yy * 0.08 + 4700) - 0.5) * 1.4;
+        ly = dy + 0.35,
+        mx = dx + (lobe < 0 ? -0.6 : 0.6),
+        my = dy - 0.3;
+      return 1 - Math.min(Math.sqrt(dx * dx + dy * dy), Math.sqrt(lx * lx + ly * ly) * 1.6, Math.sqrt(mx * mx + my * my) * lobe2) + (this.noise(this.noiseA, x * 0.22 + 5300, yy * 0.22 + 2100) - 0.5) * 1.1 + (this.noise(this.noiseB, x * 0.08 + 700, yy * 0.08 + 4700) - 0.5) * 1.4;
     };
     if (Math.abs(x - px) > rx * 1.6 || Math.abs(y - py) > ry * 1.6) return -1;
     const e = at(y);
@@ -2698,7 +2702,7 @@ export class PixelTerrain {
             const own = Math.hypot(cx - S.cx, cz - S.cz);
             if (this.seats.some((o, j) => j !== k && Math.hypot(cx - o.cx, cz - o.cz) < own + 5)) continue;
             if (!away(cx, cz)) continue;
-            // (water lies in the low wet ground, not on the dry rises)
+            // (bog lies in the low wet ground, not on the dry rises)
             if (this.wetAt(cx * 16, cz * 16) < (kind ? 0.52 : 0.46)) continue;
             const tiles = fits(S, cx, cz, rx, ry);
             if (!tiles) continue;
@@ -2726,19 +2730,42 @@ export class PixelTerrain {
     return 1 - Math.sqrt(a * a + b * b) + (this.noise(this.noiseA, this.fu * 0.3, this.fv * 0.3) - 0.5) * 0.5 + (this.noise(this.noiseB, this.fu * 0.9, this.fv * 0.9) - 0.5) * 0.3;
   }
 
-  /** Whether a pixel of a fen spot is standing water: the whole of a pool's middle, a hollow's deeper parts. */
+  /** Whether a pixel of a fen spot is wet bog: the whole of a pool's middle, a hollow's deeper parts. */
   private fenPool(S: { x: number; y: number; rx: number; ry: number; c: number; s: number; kind: number; key: number; walk?: boolean }, x: number, y: number) {
     const e = this.fenDepth(S, x, y);
     if (S.kind) return e > 0.16;
-    // (under a boardwalk's run the water lies open: planks laid over dry moss read as a fence fallen flat)
+    // (under a boardwalk's run the bog lies open: planks laid over dry moss read as a fence fallen flat)
     const w = S.walk ? Math.max(0, 0.3 - Math.abs(y + 0.5 - S.y) / 40) : 0;
     return e > 0.06 && this.noise(this.noiseB, this.fu * 1.1 + 300, this.fv * 1.1 + 500) + e * 0.3 + w > 0.72;
   }
 
+  /** Reeds and sedge in clumps rooted in a spot's bog, upright on the screen whatever the frame's turn: -1 off them. */
+  private bogReeds(S: { x: number; y: number; rx: number; ry: number; c: number; s: number; kind: number; key: number; walk?: boolean }, x: number, y: number, c: number) {
+    for (let gy = Math.floor(y / 6); gy <= Math.floor((y + 9) / 6); gy++)
+      for (let gx = Math.floor((x - 4) / 7); gx <= Math.floor((x + 4) / 7); gx++) {
+        const h = hash2(gx, gy, 831 + S.key);
+        if (h > 0.5) continue;
+        const ax = gx * 7 + 2 + Math.floor(hash2(gx, gy, 832) * 3),
+          ay = gy * 6 + 3 + Math.floor(hash2(gx, gy, 833) * 2);
+        const up = ay - y;
+        if (up < 0 || up > 9 || Math.abs(x - ax) > 4 || !this.fenPool(S, ax, ay)) continue;
+        if (h < 0.22) {
+          for (const [bx, tall, lean] of REEDS)
+            if (up < tall && x === ax + bx + lean * (up >> 2)) return up === tall - 1 && tall > 7 ? 0x5a4028 : scale(c, up >= tall - 2 ? 1.15 : up === 0 ? 0.7 : 0.9);
+        } else
+          for (let b = -3; b <= 3; b++) {
+            const tall = 5 - Math.abs(b) - (hash2(gx * 7 + b, gy, 834) < 0.4 ? 1 : 0);
+            if (up < tall && x === ax + b + Math.sign(b) * (up >> 1)) return scale(c, up === tall - 1 ? 1.1 : up === 0 ? 0.66 : 0.82);
+          }
+      }
+    return -1;
+  }
+
   /**
-   * A fen spot's pixel, or -1 off it (the sward as it is). A hollow: dark wet peat, moss hummocks, bog cotton, standing
-   * water in its deeper parts. A pool: open water. Water carries the bank's reflection under its north edge and the
-   * river's own sway and glints; reeds stand in beds round it, upright on the screen whatever the frame's turn.
+   * A fen spot's pixel, or -1 off it (the sward as it is). A hollow: dark wet peat, moss hummocks, bog cotton, wet bog
+   * in its deeper parts. A pool: a shallow bog you could wade, choked with reeds and sedge, mud a step under the wet
+   * sward with green scum and a dull sheen on it, and only small dark glints of water. Never open water with a bank:
+   * valued like the river, it read as blocked ground, and walkable ground must never look blocked (round 10).
    */
   private fenPaint(x: number, y: number, c: number): number {
     const S = this.fen[this.fenAt[(y >> 4) * N + (x >> 4)]];
@@ -2747,23 +2774,31 @@ export class PixelTerrain {
     if (e < -0.24) return -1;
     const fu = this.fu,
       fv = this.fv;
+    const reed = this.bogReeds(S, x, y, c);
+    if (reed >= 0) return reed;
     if (this.fenPool(S, x, y)) {
-      this.fenMode = 2;
-      const WD = WATER.depth;
-      // the far bank mirrored a few pixels down into it, and the reeds standing on it darker still
-      for (let k = 1; k <= 4; k++) if (!this.fenPool(S, x, y - k)) return k <= 2 ? 0x2e3a30 : 0x3a4a44;
-      // the sky in the open water: a pale streak here and there, the deep middle a step darker
-      if (hash2(x >> 3, y, 812 + S.key) < 0.06 && e > 0.3) return WD[0];
-      return e > (S.kind ? 0.5 : 0.4) ? WD[2] : WD[1];
+      // (red over green, so the theme keeps it a brown: a mix with the sward toned to one more moss)
+      const mud = this.noise(this.noiseA, fu * 0.4 + 2500, fv * 0.4 + 700) > 0.5 ? 0x7a5a30 : 0x70522c;
+      // a soft edge: the wet sward breaking up into the mud in 2px clumps, no bank
+      if (hash2(x >> 1, y >> 1, 835) < (S.kind ? 1 - (e - 0.16) / 0.06 : 0.3)) return scale(c, 0.9);
+      // a little open water here and there: a dark glint, a grey lit edge under its north rim (painted as ground: the
+      // shader's sway on a few pixels of water drew the mud round them into them)
+      const o = this.noise(this.noiseB, fu * 4 + 700, fv * 4 + 1900);
+      if (e > 0.25 && o > 0.7) return this.noise(this.noiseB, (fu - S.s) * 4 + 700, (fv - S.c) * 4 + 1900) > 0.7 ? 0x3a403c : 0x76807a;
+      // green scum in drifts over the mud, a dull sheen across it
+      const sc = this.noise(this.noiseA, fu * 0.3 + 1500, fv * 0.3 + 300);
+      if (sc > 0.67) return sc > 0.71 ? 0x86a250 : 0x7e9a4a;
+      if (e > 0.25 && hash2(x >> 3, y, 836 + S.key) < 0.05) return 0x907e58;
+      return mud;
     }
-    // reeds in beds round the water: stems rising from a root a few pixels below, up to five tall, the odd one in seed
-    const bed = this.noise(this.noiseA, fu * 0.12 + 50, fv * 0.12 + 90);
+    // reeds in beds round a hollow's bog: stems rising from a root a few pixels below, up to five tall, the odd one in
+    // seed (round a pool they drew a dark ring, a bank by another name: its reeds stand through it instead)
+    const bed = S.kind ? 0 : this.noise(this.noiseA, fu * 0.12 + 50, fv * 0.12 + 90);
     if (bed > 0.5 && hash2(x, S.key, 813) < 0.7) {
       for (let k = 0; k <= 4; k++) {
         const ry = y + k;
         if (hash2(x, ry, 814) > 0.45) continue;
-        const ek = this.fenDepth(S, x, ry);
-        const shore = S.kind ? ek > 0.02 : this.fenPool(S, x, ry + 2) || this.fenPool(S, x + 2, ry) || this.fenPool(S, x - 2, ry);
+        const shore = this.fenPool(S, x, ry + 2) || this.fenPool(S, x + 2, ry) || this.fenPool(S, x - 2, ry);
         if (!shore || this.fenPool(S, x, ry)) continue;
         const h = 3 + Math.floor(hash2(x, ry, 815) * 3);
         if (k >= h) continue;
@@ -2772,12 +2807,10 @@ export class PixelTerrain {
         return k === 0 ? HIGH.reed[0] : k >= h - 2 ? HIGH.reed[1] : HIGH.reed[0];
       }
     }
-    if (e < 0) {
-      // the rim: the sward wet and darker, in 2px clumps that thin out away from the spot
-      if (hash2(x >> 1, y >> 1, 817) < (e + 0.24) / 0.24) return scale(c, 0.84);
-      return -1;
-    }
-    if (S.kind) return scale(c, 0.8);
+    // the rim: the sward wet and darker, in 2px clumps that thin out away from the spot (round a pool, out from the bog
+    // to well past its edge: a band of solid dark sward round it read as a bank)
+    if (S.kind) return hash2(x >> 1, y >> 1, 817) < (e + 0.24) / 0.4 ? scale(c, 0.9) : -1;
+    if (e < 0) return hash2(x >> 1, y >> 1, 817) < (e + 0.24) / 0.24 ? scale(c, 0.84) : -1;
     // bog cotton over the peat: a pale head on a dark stalk
     const qx = Math.floor(x / 5),
       qy = Math.floor(y / 5);
@@ -2812,7 +2845,7 @@ export class PixelTerrain {
       for (let tz = Math.floor(cz - reach); tz <= cz + reach && !path; tz++)
         for (let tx = Math.floor(cx - reach); tx <= cx + reach && !path; tx++) path = m.inBounds(tx, tz) && (this.wear[tz * N + tx] >= 0.3 || m.ground[tz * N + tx] === Ground.Dirt);
       if (!path) continue;
-      // east-west through the middle, from rim to rim, the water opened under it (`fenPool`)
+      // east-west through the middle, from rim to rim, the bog opened under it (`fenPool`)
       const half = Math.floor(Math.hypot(S.rx * S.c, S.ry * S.s) / 16);
       for (let k = -half; k <= half; k++) {
         const tx = Math.floor(cx + k),

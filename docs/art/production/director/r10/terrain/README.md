@@ -1,5 +1,52 @@
 # R10 terrain: snow with shape, a fen with water in it
 
+## Third pass (r3): the fen pools are bog you could wade
+
+The review of r2 settled its open question: the fen pools fall under the rule that walkable ground must never look
+blocked. In r2 they were dark teal water with a bank, valued like the river, so a player would path round them.
+
+| Sheet | What |
+|---|---|
+| `fen-pools-r3.png` | Two pools beside the March's river and its ford (3×, 1:1, night, its 1:1, 1×, 1× night), another pool's glint at 1:1, and the March's s0-45 field at 3× and 1× |
+| `snow-hollows-r3.png` | The Winterfold's hollows with a second lobe, at 1× (two spots) and 3× |
+
+- **Shallow bog, not open water.** A pool's middle is olive-brown mud, with green scum in drifts, a dull sheen in short
+  streaks and only small dark glints of water, a few pixels each. The glints are painted as ground: the shader's sway
+  on a few water pixels drew the mud round them into them.
+- **Choked with reeds and sedge through the middle**, in clumps rooted in the mud: upright reed stems or a sedge fan.
+- **No bank.** The mirrored bank and the reed beds round the shore, which drew a dark ring, are gone. The wet sward
+  breaks into the mud in 2 px clumps, and the rim's darker clumps fade out well past the edge.
+- **Valued with the wet ground.** The mud is red over green, so the swamp theme keeps it a brown rather than toning
+  it to one more moss. On screen, beside the river at 3×:
+
+| | the bog (r3) | the wet sward | the river |
+|---|---|---|---|
+| Day | 54, 49, 42 | 56, 63, 47 | 30, 39, 36 |
+| Night | 47, 52, 59 | 40, 51, 59 | 25, 34, 42 |
+
+  In r2, the pool by night was 33, 44, 54, against the river's 25, 34, 42.
+- The hollows' wet patches get the same treatment.
+- **Snow hollows (optional item):** each now has a smaller second lobe low on the other side, so at 1× they read as
+  beans and kidneys rather than coins.
+
+Numbers (four field spots, r2 → r3). Winterfold specks are unchanged and still below pre:
+- open ground, 3× day: 0.03 → 0.03;
+- open ground, 3× night: 0.00 → 0.00;
+- whole screen, 3× day: 5.75 → 5.75.
+
+The March's open-ground block spread falls a little at 3× (3.29 → 3.10), because the pools are no longer dark holes.
+
+Cost (r2 as landed against r3, builds side by side, machine load about 30):
+
+| | r2 | r3 |
+|---|---|---|
+| Whole-map repaint, the March (mean of 4) | 12.7 s | 12.6 s |
+| Whole-map repaint, the Winterfold | 13.4 s | 13.3 s |
+| Startup to a usable title, cold (median of 3) | 2.89 s | 2.86 s |
+| Startup to a usable title, warm | 2.42 s | 2.51 s |
+| perf-scene, the March 3×, night (2 runs) | 52.6, 52.2 fps; ≤ 56 draws | 52.8, 52.8 fps; ≤ 53 draws |
+| perf-scene, the Winterfold 3×, night | 59.6 fps, 38 draws | 59.5 fps, 43 draws |
+
 ## Second pass (r2), after the review of e2ea6714
 
 The `-r2` sheets set e2ea6714 as it landed (left) against this pass (right). The same spots, seed and camera are
