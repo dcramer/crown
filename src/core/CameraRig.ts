@@ -10,7 +10,9 @@ export class CameraRig {
   /** Kept for callers that think in "distance": maps onto pixel scale. */
   zoom = 3;
   readonly minZoom = 1;
-  readonly maxZoom = 5;
+  get maxZoom() {
+    return this.r.maxScale;
+  }
   keys = new Set<string>();
   mouse = { x: -1, y: -1, inside: false };
   edgeScroll = true;

@@ -11,11 +11,11 @@ The user's decisions behind all six: every people is asymmetric, with no traditi
 | The Night Elms | `wild` | The old wood walks after dark: hidden in the trees and the night, with halls that grow, heal and uproot. | Ambush and guerrilla | [thornwild.md](thornwild.md) | Night Elms session |
 | The Supreme Council | `well` | Few, costly machines on a power grid, paid for as they rise. | Tech and an army that walks with its factory | [wellwrought.md](wellwrought.md) | faction-homages session |
 | The Rimeswarm | `rime` | Larvae, cocoons and creep: a swarm that eats its own to grow. | Macro and swarm | [rimebound.md](rimebound.md) | faction-homages session |
-| The Company of Zeroes | `coin` | Squads that stake the map and fight from cover. | Hold ground and bleed the foe | [free-companies.md](free-companies.md) | Company session |
+| The Company of Zeroes | `coin` | Squads that stake the map and fight from cover. | Hold ground and bleed the foe | [free-companies.md](free-companies.md) | faction-homages session |
 
 (The files keep their old names: `lionguard.md` is the Empire's, `wellwrought.md` the Council's, `rimebound.md` the Rimeswarm's.)
 
-The lore session reviews all six for lore fit. Their art direction (palettes, silhouettes, buildings, team colour, and the order to draw them in) is [ART-BIBLE.md](ART-BIBLE.md), with style frames at `/?gallery=pixel&frames`.
+The lore session reviews all six for lore fit. Their art direction (palettes, silhouettes, buildings, team colour, and the order to draw them in) is [ART-BIBLE.md](ART-BIBLE.md), with style frames at `/?gallery=pixel&frames`. How each unit is told apart from its neighbours and from the other peoples (body, size tier, signature prop, the role rules) is [DISTINCTNESS.md](DISTINCTNESS.md).
 
 ## The redesign: one classic RTS per people (approved 2026-12-01)
 

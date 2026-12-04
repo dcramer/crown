@@ -168,3 +168,7 @@ prototype is measured the same way: point `--url` at its server or build (`npx v
 `--query`; keep `--seed` to get the same scenes. `rolecheck --crowd` then scores each pair of a people's seven crowd roles
 on those pixels (artcheck `screenRead`) beside the sprite score, against the floor of two units of one role: a guide,
 not a test.
+
+## concept-today.mjs and concept-sheets.py: concept shapes before anyone paints
+
+`node tools/audit/concept-today.mjs today.json --url http://localhost:5201` then `python3 tools/audit/concept-sheets.py out/ --today today.json [--only crown,across]`: every unit of docs/factions/DISTINCTNESS.md as rough flat shapes (data per unit in the .py: rectangles, ellipses, polygons on the art grid), silhouette, flat colour, a crowd and today's sprites filled black, at 1×, 3× and 4×, one sheet per people plus `across.png` (docs/art/production/director/r13/distinct/concepts/).
