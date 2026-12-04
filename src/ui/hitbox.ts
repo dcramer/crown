@@ -5,8 +5,10 @@
  * minimum). A circle at the unit's middle, as before, missed heads, raised weapons, riders and flyers.
  * View only: nothing here is read by the sim.
  */
+import type * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Unit } from '../entities/Unit';
+import type { Building } from '../entities/Building';
 import type { BatchSheet } from '../pixel/unitBatch';
 import { PPU } from '../render/Renderer';
 
@@ -25,11 +27,16 @@ interface Cell {
   ly1: number;
   /** Opaque pixels grown by one (row-major, fw × fh). */
   mask: Uint8Array;
+  /** The opaque pixels themselves. */
+  solid: Uint8Array;
 }
+
+/** What a cell is read from: a unit's batch sheet, or a building sprite's texture. */
+type CellSheet = Pick<BatchSheet, 'canvas' | 'fw' | 'fh' | 'ax' | 'ay'>;
 
 const cells = new WeakMap<HTMLCanvasElement, Map<number, Cell>>();
 
-function cellOf(sh: BatchSheet, col: number, row: number): Cell {
+function cellOf(sh: CellSheet, col: number, row: number): Cell {
   let m = cells.get(sh.canvas);
   if (!m) cells.set(sh.canvas, (m = new Map()));
   const key = row * 4096 + col;
@@ -37,7 +44,8 @@ function cellOf(sh: BatchSheet, col: number, row: number): Cell {
   if (c) return c;
   const { fw, fh } = sh;
   const a = sh.canvas.getContext('2d')!.getImageData(col * fw, row * fh, fw, fh).data;
-  const mask = new Uint8Array(fw * fh);
+  const mask = new Uint8Array(fw * fh),
+    solid = new Uint8Array(fw * fh);
   let x0 = fw,
     y0 = fh,
     x1 = 0,
@@ -46,6 +54,7 @@ function cellOf(sh: BatchSheet, col: number, row: number): Cell {
     for (let x = 0; x < fw; x++) {
       // (the shader discards under half alpha)
       if (a[(y * fw + x) * 4 + 3] < 128) continue;
+      solid[y * fw + x] = 1;
       x0 = Math.min(x0, x);
       y0 = Math.min(y0, y);
       x1 = Math.max(x1, x + 1);
@@ -62,7 +71,7 @@ function cellOf(sh: BatchSheet, col: number, row: number): Cell {
   const gx = Math.max(0, MIN - (x1 - x0)) / 2,
     gy = Math.max(0, MIN - (y1 - y0));
   // (grown up from the feet, not round the middle: a short unit's box shouldn't reach below its base)
-  c = { x0, y0, x1, y1, lx0: x0 - gx, lx1: x1 + gx, ly0: y0 - gy, ly1: y1, mask };
+  c = { x0, y0, x1, y1, lx0: x0 - gx, lx1: x1 + gx, ly0: y0 - gy, ly1: y1, mask, solid };
   m.set(key, c);
   return c;
 }
@@ -121,6 +130,36 @@ export class UnitHit {
     const c = this.cell!,
       k = this.k;
     return this.fx + c.x1 * k > ax && this.fx + c.x0 * k < bx && this.fy + c.y1 * k > ay && this.fy + c.y0 * k < by;
+  }
+
+  /**
+   * `b`'s art is drawn at screen (x, y): its sprite quad stands on its south edge (pixel/sprites.ts buildingModel),
+   * so a unit behind that edge is hidden only where the art is opaque, not across the whole footprint and roof.
+   */
+  building(b: Building, x: number, y: number): boolean {
+    const m = this.game.view?.look(b)?.model;
+    const map = ((m?.body as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined)?.map;
+    const canvas = map?.image as HTMLCanvasElement | undefined;
+    // (no art to read: the footprint stands for it, as before)
+    if (!m || !map || !(canvas instanceof HTMLCanvasElement)) return true;
+    // the cell the texture shows (sprites.ts setCell; the texture is flipped)
+    const cols = Math.round(1 / map.repeat.x),
+      rows = Math.round(1 / map.repeat.y);
+    const fw = canvas.width / cols,
+      fh = canvas.height / rows;
+    const col = Math.round(map.offset.x * cols),
+      row = rows - 1 - Math.round(map.offset.y * rows);
+    const cam = this.game.camera,
+      k = this.game.renderer.scale;
+    const r = m.root.position,
+      p = m.body.position;
+    // as a unit's frame is placed (place): the quad's middle, less half a frame
+    const fx = (r.x + p.x - (cam.cx - cam.viewW / 2)) * PPU * k - (fw / 2) * k,
+      fy = (r.z + p.z - r.y - p.y - (cam.cz - cam.viewH / 2)) * PPU * k - (fh / 2) * k;
+    const px = Math.floor((x - fx) / k + 1e-6),
+      py = Math.floor((y - fy) / k + 1e-6);
+    if (px < 0 || py < 0 || px >= fw || py >= fh) return false;
+    return cellOf({ canvas, fw, fh, ax: fw / 2, ay: fh }, col, row).solid[py * fw + px] === 1;
   }
 
   /** The debug overlay (`?hitboxes`): each unit's box, the minimum box dashed, the hit pixels' outline. */

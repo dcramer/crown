@@ -230,6 +230,7 @@ What any unit of a people looks like before its role does:
 | Powder Cart | **one long barrel cocked up on two wheels,** a long trail behind on the ground, wider than tall, two men at the trail | firing, the barrel kicks and the trail digs in |
 | Tallyman | **the tallest of the Company on foot, a stout bell:** a long coat to the ground, no legs, the writ raised high on its rod above his head, the ledger under the other arm | writ up in every pose; the call-in, the writ thrust up |
 | Petardier | **two men carrying a bell:** a bronze dome slung between them on a pole, both hurrying bent | setting, the bell stood against the wall; running home, hands empty |
+| Shearman (new, approved 2026-12-04) | **a walking wall:** a long, low box wagon of overlapping planks, slab-sided and taller than the oxen, two oxen yoked in front, the swivel gun on a post at the top centre, a coin painted on the planks. Longer than tall, at least 2× the Powder Cart's length. Its men crouch along its lee side | the oxen plodding; firing, the swivel gun turns and smokes |
 | Captain Nell | **a mule, not a horse:** long ears up, a short, deep body, saddlebags bulging both sides past its flanks; Nell upright under a plumed broad hat; a short coin standard (a disc on a pole) on the saddle; 1.4× an Outrider, the gold ground ring (the user approved the mule, 2026-12-04) | a jogging mule; her shot, from the saddle |
 
 **Clashes inside:** the Pikeneers and the Triflemen are both knots of short men. The pikes go up in a bunch (verticals over the knot), and the handguns go across the chest (diagonals); a player reads the bristle.
@@ -264,16 +265,19 @@ ochre against cold white and steel.
 | Prophet Ruk (`oldtusk`) | an old warrior | 1.4× a Conscript | a prophet's mantle, a tall crystal staff, a drum | upright, still | grey hair, soot, green |
 | Mammoth Tusker (`tusker`) | a war mammoth | ultimate | four tusks, a howdah | lumbering | wool, bronze |
 
-**The outline pass** (2026-12-04, "go bolder"; **a draft for the Gnash owner's sign-off**). Each role must read in **flat black at 4×**, in idle, walk and attack, facing S, SE and E. Same roster, stats and mechanics. Heights that move are a sim change: `stature.ts` regenerated in the same commit, `npm test` and determinism, balance-tools told at landing.
+**The outline pass** (2026-12-04, "go bolder"; signed off by the Gnash owner the same day, with the Hogvester, the Yak and the Flame Tankard added). Each role must read in **flat black at 4×**, in idle, walk and attack, facing S, SE and E. Same roster, stats and mechanics. Heights that move are a sim change: `stature.ts` regenerated in the same commit, `npm test` and determinism, balance-tools told at landing.
 
 | Unit | The one shape in flat black | Idle / walk / attack |
 |---|---|---|
 | Drudge | **a sack with legs:** squat and hornless, bent double under a seed sack that rises above his head and is wider than his back, a mallet in hand | trudging; working, the mallet down to the ground |
 | Conscript | **a low wedge behind a disc:** a round shield held forward, horns out to the sides (never up: points over the head are the Warden's antlers), legs wide, head ahead of the shoulders | shield forward in every pose |
-| Rocket Shoulder | **a kneeling lump under a long tube:** the tube longer than he is tall, level on the shoulder, pointing forward | walking, the tube on the shoulder; firing, kneeling, a backblast plume behind |
+| Rocket Shoulder | **a kneeling lump under a long tube:** the tube longer than he is tall, level on the shoulder, pointing forward | walking, the tube on the shoulder; firing, kneeling, a backblast plume behind. The kneel is a pose inside the 2 s cooldown, not a setup the rules have |
 | Tusk Rider, Stealth Boar | **a level boar with a man upright on it:** the tusks forward, the rider's axe high | charging, the axe down |
-| Hogtillery | **beast, then barrel:** a bigger, slower boar towing a long-barrelled gun on two wheels behind it, the barrel cocked up 30–45°; at least 2.5× as long as tall (the user approved the tow, 2026-12-04) | plodding; firing, the boar stands, the trail drops and the barrel kicks |
-| Blackened Hand | **the one tall Gnash on foot, a robe to the ground:** a crystal-lit staff above the head and a black hand raised | gliding; casting, both arms up |
+| Hogtillery | **beast, then barrel:** a bigger, slower boar towing a long-barrelled gun on two wheels behind it, the barrel cocked up 30–45°; at least 2.5× as long as tall (the user approved the tow, 2026-12-04) | plodding; firing, the boar stands, the trail drops and the barrel kicks. Poses only, inside the cooldown: the Gnash siege has no unlimber, so nothing may suggest a deploy |
+| Blackened Hand | **the one tall Gnash in the line, a robe to the ground:** a crystal-lit staff above the head and a black hand raised | gliding; casting, both arms up |
+| Hogvester | **a boar dragging a low sledge:** no wheels, a heap of green crystal no higher than the boar's back, the whole shape flat and low. The Hogtillery's two wheels and cocked barrel are what part the two | plodding; at the field, the sledge filling |
+| Mobile Construction Yak | **a yak under a folded yurt:** a tall domed load on a shaggy beast | plodding; deploying, the yurt unfolds |
+| Flame Tankard (new, approved 2026-12-04) | **crew, then barrel:** a squat bronze tankard on two wheels, pushed from behind by two Conscripts (horns out to the sides), the nozzle forward with green fire at its lip. No boar: a third beast pulling a load would undo the Hogvester and Hogtillery split (the Gnash owner) | pushed at a walk; firing, a short gout of green fire from the nozzle |
 | Sabotusk | **a sprinter bent double:** head down, a charge strapped high on the back | sprinting always |
 | Prophet Ruk | **1.4× a Conscript,** a prophet's mantle, the tall crystal staff, a drum at her hip, the gold ground ring | still; the drum beaten |
 
