@@ -50,6 +50,8 @@ const WOOL = [0x2c2a2e, 0x403c40, 0x585256, 0x6e686a];
 const BAY = [0x382a1e, 0x52402e, 0x6c5640, 0x86705a];
 const WHITE = [0x8a887e, 0xaeaaa0, 0xcac6b8, 0xdedacc];
 /** Dame Isolde's charger: a dapple grey, a step under her white housing. */
+/** The lining of Dame Isolde's cape, deep slate (L* 25-35): the dark between her white cape and her white horse. */
+const SLATE = [0x2c3037, 0x3a3f47, 0x454b54, 0x50565f];
 const DAPPLE = [0x6c6a66, 0x8c8984, 0xaba7a0, 0xc4c0b6];
 /** The Empire's white: an off-white linen surcoat, lit about L* 75 (never pure white), from the Long Swordsman on. */
 const SURCOAT = [0x8a8474, 0xaca592, 0xc0b9a2, 0xcac3ac];
@@ -131,7 +133,7 @@ const lightSpear: [Part, Part, Part] = [
 ];
 /** Dame Isolde's greatsword, swung wide. */
 const greatsword: [Part, Part, Part] = [
-  P(2, 14, '..w..', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', 'ggggg', '.gdg.', '..d..', '..d..', '..g..'),
+  P(2, 17, '..w..', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', 'ggggg', '.gdg.', '..d..', '..d..', '..g..'),
   P(2, 7, '.......ww', '......www', '.....www.', '....www..', '...www...', '..gww....', '.ggg.....', 'd.g......'),
   P(1, 1, '.g..........', 'dgwwwwwwwwww', '.gwwwwwwwwww', '.g..........'),
 ];
@@ -766,27 +768,32 @@ const PALADIN: FigureSpec = {
  */
 // (her standard furled on the saddle behind her, a gilt finial over it: the side's one patch on her that isn't trim)
 const FURLED = P(10, -7, 'g......', 'gttttt.', 'gtttttt', 'gtttttt', 'gtttttt', 'gtttttt', '.ttttt.', '..ttt..', '...t...');
-/** Her cape at rest, and flung out as the blow lands (so the stroke shows from behind, where the cape covers her arm). */
+/**
+ * Her cape at rest, and flung out as the blow lands (so the stroke shows from behind, where the cape covers her arm):
+ * white outside with a gilt edge, lined in slate. It billows up and back over the croup, above the horse's back line:
+ * flying level it lay on the white horse and the two were one pale mass, so the shape is in the outline and the dark
+ * lining parts them where it flares.
+ */
 const isoldePack = (flung: boolean): Record<View, Part> => ({
-  // (head-on the cape's wings show past her shoulders: laid over the horse, it was a white sheet across its breast)
+  // (head-on its wings show past her shoulders, the lining turned out at their tips)
   down: merged(
     flung
-      ? P(9, -1, 'qq..............qq', 'qqq............qqq', 'gqqq..........qqqg', '.ggq..........qgg.', '..g............g..')
-      : P(7, -1, 'qq..........qq', 'qqq........qqq', 'qqq........qqq', 'gqq........qqg', '.gg........gg.'),
+      ? P(9, 2, 'qq..............qq', 'qqq............qqq', 'zqqq..........qqqz', 'gzqq..........qqzg', '.gzz..........zzg.', '..g............g..')
+      : P(7, 2, 'qq..........qq', 'qqq........qqq', 'zqq........qqz', 'gzz........zzg', '.gg........gg.'),
     RIBBON_KEG.down,
   ),
-  // (flying level with her shoulders, above the horse's back: laid on it, it read as a saddle blanket)
   side: merged(
     FURLED,
     flung
-      ? P(18, 0, '.................qqq', '..........qqqqqqqqqq', '...qqqqqqqqqqqqqqqqq', 'qqqqqqqqqQqqqqqqqqq.', 'gqqqqqqQqqqqqqqqqq..', '.ggqqqQqqqqqqqqQq...', '...gggqqqqqqqgg.....', '......ggggggg.......')
-      : P(16, -1, '..............qqqq', '.........qqqqqqqqq', '...qqqqqqqqqqqqqqq', 'qqqqqqqqQqqqqqqqq.', 'gqqqqqQqqqqqqqqqq.', '.gqqqQqqqqqqqQqq..', '..ggqqqqqqqQqqq...', '....gggqqqqqqg....', '.......ggggg......'),
+      ? P(20, 7, 'gg.....................', 'gqqq...................', 'gqqqqqq................', 'zgqqqqqqqqq............', 'zzzqqqqqqqqqQqqqqqqq...', '.zzzzzqqqqqqqqqqqqqqqq.', '...zzzzzzzzqqqqqqqqqqqq', '......zzzzzzzzzzzqqqqq.')
+      : P(18, 4, 'gg...................', 'gqqq.................', 'gqqqqqq..............', 'zgqqqqqqqqq..........', 'zzzqqqqqqqqqQqqqqqq..', '.zzzzzqqqqqqqqqqqqqq.', '...zzzzzzzzqqqqqqqqqq', '......zzzzzzzzzzqqq..'),
     RIBBON_KEG.side,
   ),
+  // (from behind the white outside, the slate lining showing where its hem flares either side)
   up: merged(
     flung
-      ? P(10, -1, '...qqqqqqqqqqqq.', '.qqqqqqqqqqqqqqq', 'qqqQqqqqqqqqQqq.', 'qqqqqqqqqqqqqqq.', 'qqQqqqqqqqqQqqq.', 'gqqqqqqqqqqqqqg.', '.ggqqqqqqqqqqgg.', '...ggggggggggg..')
-      : P(7, -1, '.qqqqqqqqqqqq.', 'qqqqqqqqqqqqqq', 'qqQqqqqqqqqQqq', 'qqqqqqqqqqqqqq', 'qqQqqqqqqqqQqq', 'qqqqqqqqqqqqqq', 'gqqqqqqqqqqqqg', 'gggggggggggggg'),
+      ? P(10, -1, '...qqqqqqqqqqqq.', '.qqqqqqqqqqqqqqq', 'qqqQqqqqqqqqQqq.', 'qqqqqqqqqqqqqqq.', 'qqQqqqqqqqqQqqq.', 'gqqqqqqqqqqqqqg.', 'zggqqqqqqqqqqggz', 'zz.ggggggggggg.z')
+      : P(9, -1, '...qqqqqqqqqqqq...', '..qqqqqqqqqqqqqq..', '.zqqQqqqqqqqqQqqz.', 'zzqqqqqqqqqqqqqqzz', 'zgqqQqqqqqqqqQqqgz', 'zgqqqqqqqqqqqqqqgz', '.gqqqqqqqqqqqqqqg.', '..gggggggggggggg..'),
     RIBBON_KEG.up,
   ),
 });
@@ -799,7 +806,7 @@ const ISOLDE_PACK = isoldePack(false), ISOLDE_FLUNG = isoldePack(true);
  */
 const ISOLDE: FigureSpec = {
   ...CAVALIERISH,
-  mats: { ...RIDER_MATS, a: PLATE, m: GREYHAIR, f: R.dark, h: PLATE, c: DAPPLE, q: WHITE, n: WHITE, v: ASH, u: R.steel, y: GREYHAIR },
+  mats: { ...RIDER_MATS, a: PLATE, m: GREYHAIR, f: R.dark, h: PLATE, c: DAPPLE, q: WHITE, n: WHITE, v: ASH, u: R.steel, y: GREYHAIR, z: SLATE },
   mount: CHARGER,
   head: {
     // a tall white plume straight from the helm (no gilt band: it read as a circlet)
