@@ -252,7 +252,7 @@ export function motion(d: Drawn, row: number, action: string, hold = 0.06): Moti
 const CORE = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'sapper', 'scout'];
 export const ROSTER: Record<string, string[]> = {
   crown: [...CORE, 'lionknight', 'longbow'],
-  horn: [...CORE, 'oldtusk', 'borrowed'],
+  horn: [...CORE, 'oldtusk', 'borrowed', 'tankard'],
   wild: [...CORE, 'warden', 'priestess'],
   well: [...CORE, 'councillor'],
   coin: [...CORE, 'lairbreaker', 'captain', 'ribald'],
@@ -283,6 +283,7 @@ export const ROLE: Record<string, string> = {
   sapper: 'sapper',
   priestess: 'special',
   borrowed: 'special',
+  tankard: 'special',
   lairbreaker: 'special',
   wearer: 'special',
   hand: 'special',
