@@ -1813,7 +1813,7 @@ export class HUD {
       <h3>The Vale</h3><p><em>Night</em> falls every ten minutes or so and lasts three. ${night} A <em>ley storm</em> is announced a minute before it breaks: for a minute, wells pay double, spells cost half and towers shoot wild.</p>
       <p><em>Monster lairs</em> hold trolls and wargs. Break one and it leaves a <em>relic</em>: claim it before the enemy does. <em>Strongboxes</em> turn up in the wilds; the first soldier to reach one claims it. <em>Bridges</em> burn, and workers can repair them.</p>
 </div></div>
-      <button class="close">Close</button></div>`;
+      <button class="close primary">Done</button></div>`;
     el.querySelector<HTMLButtonElement>('.close')!.onclick = () => this.closeHelp();
     return el;
   }
