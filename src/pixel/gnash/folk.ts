@@ -24,7 +24,7 @@
 import { Pix } from '../Pix';
 import type { Ramp } from '../palette';
 import { BITTER, BONE, BRONZE, DEAD, DYE, FIRE, FUR, GREY, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, shard, slab, tone } from './kit';
-import { BOB, STRIDE, type Ask, type Painter } from '../elms/rig';
+import { BOB, STRIDE, quarterX, type Ask, type Painter } from '../elms/rig';
 
 type Arms = 'cleaver' | 'rocket' | 'censer' | 'keg' | 'mallet' | 'staff' | 'claws';
 export type Gear = 'helm' | 'cap' | 'hood' | 'braids' | 'bare' | 'dead' | 'wrap';
@@ -96,7 +96,10 @@ const LEAN: Record<Arms, { up: number[]; fwd: number[] }> = {
 function paint(f: Folk, a: Ask): Pix {
   const p = new Pix(f.w, f.h);
   const ox = f.w / 2;
-  const X = (x: number) => ox + x,
+  // a diagonal: the head-on (or back) body turned three-quarters, under the profile's arms (as the profile, SE, E and
+  // NE were one drawing)
+  const q = a.view === 'side' ? a.turn : 0;
+  const X = q ? quarterX(ox, q) : (x: number) => ox + x,
     Y = (y: number) => f.foot - y;
   const walking = a.act === 'walk';
   const stride = walking ? STRIDE[a.i] : 0;
@@ -108,9 +111,21 @@ function paint(f: Folk, a: Ask): Pix {
     sh = f.sh - bob + lean,
     hy = f.hy - bob + lean;
   const view = a.view;
-  const ctx: Ctx = { p, f, a, X, Y, st, hip, sh, hy, stride };
+  const ctx: Ctx = { p, f, a, X, Y, st, hip, sh, hy, stride, q };
   if (f.spotter) marker(ctx);
-  if (view === 'side') side(ctx);
+  if (q) {
+    // the profile's arms, foreshortened, from the near shoulder: the far one behind the body, the near one over it
+    // (the rocket's tube kept its length and rode back on the shoulder: shortened, its team band hid behind his head)
+    const rk = f.arms === 'rocket';
+    const arms = { ...ctx, X: (x: number) => ox + (q > 0 ? -0.8 : 0.6) - (rk ? 2 : 0) + x * (rk ? 1 : 0.8) };
+    farArmSide(arms);
+    // (the keg hugged across the chest as head-on: in the near hand alone it was lost on the coat)
+    front(ctx, q < 0, f.arms === 'keg' ? undefined : () => {
+      nearArmSide(arms);
+      // the shield held out ahead on the far arm
+      if (f.shield) shieldSide({ ...arms, X: (x: number) => arms.X(x) + 1.4 });
+    });
+  } else if (view === 'side') side(ctx);
   else front(ctx, view === 'up');
   return p;
 }
@@ -127,6 +142,8 @@ interface Ctx {
   sh: number;
   hy: number;
   stride: number;
+  /** A diagonal's turn (1 toward the camera, −1 away), or 0. */
+  q: number;
 }
 
 /** The spotter's marker pole behind the shoulders, the pennant streaming back from it as he walks. */
@@ -503,8 +520,9 @@ function keg(l: Pix, x: number, y: number, i: number, w = 6) {
 // ---------------------------------------------------------------------------
 // head-on and from behind
 
-function front(c: Ctx, back: boolean) {
-  const { p, f, a, X, Y, st, hip, sh } = c;
+/** Head-on or from behind; on a diagonal (`c.q`), the body only, its arms left to `arms` (drawn before the head). */
+function front(c: Ctx, back: boolean, arms?: () => void) {
+  const { p, f, a, X, Y, st, hip, sh, q } = c;
   const B = f.broad;
   const walking = a.act === 'walk';
   const lift = (sd: number) => (walking && ((a.i === 1 && sd < 0) || (a.i === 3 && sd > 0)) ? 1 : 0);
@@ -514,25 +532,35 @@ function front(c: Ctx, back: boolean) {
   // (the cape a wolfskin seen past his sides, its dyed strip down the back hidden head-on)
   if (!back && (f.drape === 'cape' || f.drape === 'mantle'))
     part(p, (l) => hide(l, [[X(-B - 0.4), Y(sh)], [X(B + 0.4), Y(sh)], [X(B + 1.2), Y(f.drape === 'cape' ? 3 : hip)], [X(-B - 1.2), Y(f.drape === 'cape' ? 3 : hip)]], 0.5, 0.4, f.drape === 'cape' ? FUR : TEAM));
-  if (back && f.shield) part(p, (l) => shieldFace(l, X(-ws * (B + 1.2)), Y(sh - 2.6), true));
+  if (back && f.shield && !q) part(p, (l) => shieldFace(l, X(-ws * (B + 1.2)), Y(sh - 2.6), true));
   if (!back && f.sack)
     part(p, (l) => {
       // (over his left shoulder, clear of the head and bulging out past the shoulder to the head's height: the
       // porter's lopsided hump is what tells him from the Sabotusk and the Hand head-on, where at the shoulder's
       // width he was the same small figure)
-      sack(l, X(-ws * 3.6), Y(sh + 2), 3.6, 3.8, -0.08);
-      shard(l, r(X(-ws * 2.8)), r(Y(sh + 5.2)), 3, 2, -0.4);
-      shard(l, r(X(-ws * 4.6)), r(Y(sh + 5)), 3, 2, 0.4);
+      // (turned toward the camera, it rides behind his near shoulder: over the far one, the chest hid it)
+      // (its mouth tied shut, no Bitterium showing: green in every turned view made it the body's own colour, and a
+      // green side's band sank into it, teamcheck ΔE 45 → 19)
+      const sx = q > 0 ? -4.2 : -ws * 3.6,
+        sg = Math.sign(sx);
+      sack(l, X(sx), Y(sh + 2), 3.6, 3.8, -0.08);
+      if (!q) {
+        shard(l, r(X(sx - sg * 0.8)), r(Y(sh + 5.2)), 3, 2, -0.4);
+        shard(l, r(X(sx + sg * 1)), r(Y(sh + 5)), 3, 2, 0.4);
+      }
     });
   // the staff behind the free hand
-  if (f.arms === 'staff' || f.arms === 'censer') staffFront(c, X(-ws * (B + 1.6)), back);
+  if ((f.arms === 'staff' || f.arms === 'censer') && !q) staffFront(c, X(-ws * (B + 1.6)), back);
   // the Sabotusk's keg from behind: hugged to his belly, its ends out past his hips either side
   if (back && f.arms === 'keg' && st !== 1 && st !== 2) part(p, (l) => keg(l, X(0), Y(sh - 3.8), a.i, 12));
   if (!f.robe)
     part(p, (l) => {
       for (const sd of [-1, 1]) {
-        const fx = X(sd * 1.5) - (sd > 0 ? 1 : 0);
-        leg(l, fx + sd * (f.splay ?? 0), Y(lift(sd)), fx, Y(hip), f.legs, sd < 0 ? 2 : 1, 0);
+        // (turned, the legs stand nearly as far apart as head-on, or the near leg hid the far one, and the stride
+        // carries each foot forward or back past the other)
+        const fx = X(sd * (q ? 2 : 1.5)) - (sd > 0 ? 1 : 0);
+        const sw = q && walking ? c.stride * 1.6 * (sd < 0 ? 1 : -1) : 0;
+        leg(l, fx + sd * (f.splay ?? 0) + sw, Y(lift(sd)), fx, Y(hip), f.legs, sd < 0 ? 2 : 1, 0);
       }
     });
   part(p, (l) => {
@@ -576,10 +604,11 @@ function front(c: Ctx, back: boolean) {
       fringe(l, FUR[1]);
       if (f.shield) for (const sd of [-1, 1]) l.set(r(X(sd * (B - 0.4))) - (sd > 0 ? 1 : 0), r(Y(sh - 0.4)), BRONZE[4]);
     });
-  if (!back && f.shield) part(p, (l) => shieldFace(l, X(-ws * (B + 1)) - (st === 1 ? 1 : 0), Y(sh - 2.4), false));
-  armsFront(c, back, ws);
-  // (the dead's head lolls toward its lower hand)
-  head(c, X(f.gear === 'dead' && st < 0 ? ws : 0), Y(sh) + 1, back ? 'up' : 'down');
+  if (!back && f.shield && !q) part(p, (l) => shieldFace(l, X(-ws * (B + 1)) - (st === 1 ? 1 : 0), Y(sh - 2.4), false));
+  if (arms) arms();
+  else armsFront(c, back, ws);
+  // (the dead's head lolls toward its lower hand; turned toward the camera, the face looks ahead of the chest)
+  head(c, X(f.gear === 'dead' && st < 0 ? ws : 0) + (q > 0 ? 1 : 0), Y(sh) + 1, back ? 'up' : 'down');
   if (back && f.sack)
     part(p, (l) => {
       // the sack humped high over his left shoulder, half his head behind it: from behind a porter is his load (slung

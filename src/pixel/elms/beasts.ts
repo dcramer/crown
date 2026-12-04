@@ -11,7 +11,7 @@
  */
 import { Pix } from '../Pix';
 import { BARK, LEATHER, MOON, MOSS, NIGHTLEAF, TEAM, ball, bar, limb, slab } from './kit';
-import { BOB, STRIDE, part, type Ask, type Painter } from './rig';
+import { BOB, STRIDE, part, quarterX, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
 type XY = (v: number) => number;
@@ -401,7 +401,10 @@ function gauntPaint(a: Ask): Pix {
   const W = 48,
     H = 46,
     FOOT = 43;
-  const { p, X, Y } = frame(W, H, FOOT);
+  const { p, X: X0, Y } = frame(W, H, FOOT);
+  // a diagonal: his head-on (or back) body turned three-quarters under the profile's throwing arm
+  const q = a.view === 'side' ? a.turn : 0;
+  const X = q ? quarterX(W / 2, q, 0, 0.95, 0.62) : X0;
   const walking = a.act === 'walk';
   const s = walking ? STRIDE[a.i] : 0;
   const bob = walking ? BOB[a.i] : 0;
@@ -424,7 +427,16 @@ function gauntPaint(a: Ask): Pix {
     for (let j = -2; j <= 2; j++)
       l.line(Math.round(X(hx + j * 1.2)), Math.round(Y(hy + 2.6)), Math.round(X(hx + j * 1.6 + lean)), Math.round(Y(hy + 5 - Math.abs(j) * 0.8 + (j & 1))), j & 1 ? MOSS[3] : BARK[3]);
   };
-  if (a.view === 'side') {
+  // the near arm: hanging to the knee on the walk, the boulder hefted overhead, flung forward, followed through
+  const nearArm = (Xa: (x: number) => number) =>
+    part(p, (l) => {
+      const hand = st === 0 ? { x: 1, y: sh + 10 } : st === 1 ? { x: 11, y: sh + 5 } : st === 2 ? { x: 12, y: sh - 7 } : { x: 6 + s * 1.5 + breath, y: 6 + breath * 0.5 };
+      const elbow = st === 0 ? { x: -3, y: sh + 4 } : st === 1 ? { x: 7, y: sh + 3 } : st === 2 ? { x: 7, y: sh - 4 } : { x: 1.4, y: sh - 8 };
+      arm(l, Xa(0.8), Y(sh - 1), Xa(elbow.x), Y(elbow.y), Xa(hand.x), Y(hand.y), 0.06);
+      if (st === 0) boulder(l, Xa(hand.x), Y(hand.y + 4), 4.4);
+      else if (st === 1) boulder(l, Xa(hand.x + 3.4), Y(hand.y + 2), 4.4);
+    }, K);
+  if (a.view === 'side' && !q) {
     part(p, (l) => {
       // the far leg and the far arm, a step into shade
       limb(l, X(-2), Y(hip), X(-2 - s * 2), Y(7), X(-2 - s * 3), Y(1), 3, HIDE, 0.2, -0.4);
@@ -464,22 +476,16 @@ function gauntPaint(a: Ask): Pix {
       for (let j = 0; j < 3; j++) l.line(Math.round(X(hx + j)), Math.round(Y(hy - 2)), Math.round(X(hx - 0.4 + j)), Math.round(Y(hy - 4.4 - (j & 1))), j & 1 ? MOSS[2] : BARK[3]);
       crown(l, hx - 0.6, hy, -1);
     }, K);
-    part(p, (l) => {
-      // the near arm: hanging to the knee on the walk, the boulder hefted overhead, flung forward, followed through
-      const hand = st === 0 ? { x: 1, y: sh + 10 } : st === 1 ? { x: 11, y: sh + 5 } : st === 2 ? { x: 12, y: sh - 7 } : { x: 6 + s * 1.5 + breath, y: 6 + breath * 0.5 };
-      const elbow = st === 0 ? { x: -3, y: sh + 4 } : st === 1 ? { x: 7, y: sh + 3 } : st === 2 ? { x: 7, y: sh - 4 } : { x: 1.4, y: sh - 8 };
-      arm(l, X(0.8), Y(sh - 1), X(elbow.x), Y(elbow.y), X(hand.x), Y(hand.y), 0.06);
-      if (st === 0) boulder(l, X(hand.x), Y(hand.y + 4), 4.4);
-      else if (st === 1) boulder(l, X(hand.x + 3.4), Y(hand.y + 2), 4.4);
-    }, K);
+    nearArm(X);
     return p;
   }
-  const back = a.view === 'up';
+  const back = a.view === 'up' || q < 0;
   const lift = (sd: number) => (walking && ((a.i === 1 && sd < 0) || (a.i === 3 && sd > 0)) ? 1 : 0);
   const up = st === 0 || st === 1;
   part(p, (l) => {
     for (const sd of [-1, 1]) {
-      const fx = X(sd * 4.4);
+      // (turned, the stride carries each foot forward or back past the other)
+      const fx = X(sd * 4.4) + (q && walking ? s * 2.4 * (sd < 0 ? 1 : -1) : 0);
       limb(l, X(sd * 3.4), Y(hip), X(sd * 5), Y(7), fx, Y(1 + lift(sd)), 3.2, HIDE, 0.15, sd < 0 ? -0.1 : -0.3);
       l.rect(Math.round(fx) - 3, Math.round(Y(1 + lift(sd))), 6, 2, HIDE[1]);
     }
@@ -501,15 +507,22 @@ function gauntPaint(a: Ask): Pix {
     // the head clear of the shoulders on a thick neck, a heavy brow over two moonlit eyes, a moss beard; a crown of
     // bark and moss either way round
     const hy = sh + 3.4;
-    l.rect(Math.round(X(-2)), Math.round(Y(sh + 1.4)), 4, 2, HIDE[1]);
-    ball(l, X(0) - 0.5, Y(hy), 3.2, 3.2, HIDE, back ? -0.04 : 0.16);
+    // (turned toward the camera, his face looks ahead of his chest)
+    const look = q > 0 ? 1.4 : q < 0 ? 0.6 : 0;
+    l.rect(Math.round(X(-2) + look), Math.round(Y(sh + 1.4)), 4, 2, HIDE[1]);
+    ball(l, X(0) - 0.5 + look, Y(hy), 3.2, 3.2, HIDE, back ? -0.04 : 0.16);
     if (!back) {
-      l.line(Math.round(X(-2.6)), Math.round(Y(hy + 0.8)), Math.round(X(2)), Math.round(Y(hy + 0.8)), HIDE[1]);
-      for (const sd of [-1, 1]) l.set(Math.round(X(sd * 1.4)) - (sd > 0 ? 1 : 0), Math.round(Y(hy)), MOON[4]);
-      for (let j = -1; j <= 1; j++) l.line(Math.round(X(j) - 0.5), Math.round(Y(hy - 2)), Math.round(X(j) - 0.5), Math.round(Y(hy - 4 - (j & 1))), j & 1 ? MOSS[2] : BARK[3]);
+      l.line(Math.round(X(-2.6) + look), Math.round(Y(hy + 0.8)), Math.round(X(2) + look), Math.round(Y(hy + 0.8)), HIDE[1]);
+      for (const sd of [-1, 1]) l.set(Math.round(X(sd * 1.4) + look) - (sd > 0 ? 1 : 0), Math.round(Y(hy)), MOON[4]);
+      for (let j = -1; j <= 1; j++) l.line(Math.round(X(j) - 0.5 + look), Math.round(Y(hy - 2)), Math.round(X(j) - 0.5 + look), Math.round(Y(hy - 4 - (j & 1))), j & 1 ? MOSS[2] : BARK[3]);
     }
-    crown(l, -0.5, hy, 0);
+    crown(l, -0.5 + look, hy, 0);
   }, K);
+  if (q) {
+    // (from the near shoulder: from the middle of his chest, the arm hid it and he was a post)
+    nearArm((x) => W / 2 + (q > 0 ? -6.4 : 5.4) + x * 0.8);
+    return p;
+  }
   part(p, (l) => {
     // the arms: long, to the knees, fists like stones; up round the boulder over the head on the windup
     for (const sd of [-1, 1]) {

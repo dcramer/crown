@@ -280,8 +280,9 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     // (a balloon looks alike from every side: squashed and sheared on the diagonals, where units stand
-    // until they first turn, it was a barrel leaning over; the ornithopter's profile is kept unsheared too)
-    const tilt = round ? 0 : dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    // until they first turn, it was a barrel leaning over; unturned, the ornithopter drew SE, E and NE as one
+    // profile, so the round ones turn half as far)
+    const tilt = (round ? 0.5 : 1) * (dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0);
     // (the crow shows its spread wings on the diagonals, head-on or from behind: its profile read as a pillow;
     // the ornithopter keeps its profile unsheared, a hull under a canvas sail, since head-on it was a tray)
     const diag = dir % 2 === 1;
@@ -791,7 +792,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
     return d.redOnly ? teamed(p, team) : p;
   };
   const base = src();
-  const strip = (st: Strip, i: number, from = base): Pix => {
+  const cut = (st: Strip, i: number, from = base): Pix => {
     const col = (st.col ?? 0) + (i % st.n);
     const p = crop(from, col * C, st.row * C, C, C);
     return st.flip ? flipX(p) : p;
@@ -800,6 +801,10 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
+    // the pack draws four ways: its profile on the diagonals turned a quarter toward the camera or away, as the
+    // riders' are (SE, E and NE were one drawing)
+    const t = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    const strip = (st: Strip, i: number, from = base): Pix => (t ? turned(cut(st, i, from), t) : cut(st, i, from));
     const row: Pix[] = [];
     for (const s of sets) {
       for (let i = 0; i < s.n; i++) {

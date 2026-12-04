@@ -21,7 +21,7 @@
  */
 import { Pix } from '../Pix';
 import { ELDER, FEATHER, LEATHER, MOON, SKIN, TEAM, ball, bar, slab, tines, tone } from './kit';
-import { BOB, STRIDE, part, type Ask, type Painter } from './rig';
+import { BOB, STRIDE, part, quarterX, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
 /** A grey wood for bows and staves, a step under bone: it reads against the dark body without glaring at night. */
@@ -91,7 +91,10 @@ function paint(f: Folk, a: Ask): Pix {
   const p = new Pix(W, f.tall ? TALL_H : H);
   const FOOT = f.tall ? TALL_FOOT : FOOT0;
   const ox = W / 2;
-  const X = (x: number) => ox + x,
+  // a diagonal: the head-on (or from-behind) body turned three-quarters, its far half foreshortened, under the
+  // profile's weapon arm (as the profile, SE, E and NE were one drawing)
+  const q = a.view === 'side' ? a.turn : 0;
+  const X = q ? quarterX(ox, q, q > 0 ? 0.2 : -0.2) : (x: number) => ox + x,
     Y = (y: number) => FOOT - y;
   const walking = a.act === 'walk';
   // standing, the feet are planted apart (feet together read as a post in a crowd)
@@ -107,7 +110,7 @@ function paint(f: Folk, a: Ask): Pix {
   const B = f.broad;
   const R = Math.round;
 
-  if (a.view === 'side') {
+  if (a.view === 'side' && !q) {
     const sway = walking ? [0, 1, 0, 1][a.i] * 0.7 : stir * 0.9;
     // over a robe the cloak flares wider, or the robe hid it
     const rb = f.robe || f.mantle === LEAF ? 1.2 : 0;
@@ -154,8 +157,8 @@ function paint(f: Folk, a: Ask): Pix {
     return p;
   }
 
-  // head-on and from behind
-  const back = a.view === 'up';
+  // head-on and from behind, and the diagonals
+  const back = a.view === 'up' || q < 0;
   const lift = (sd: number) => (walking && ((a.i === 1 && sd < 0) || (a.i === 3 && sd > 0)) ? 1 : 0);
   // the cloak behind, wider than the shoulders and flaring to the calves: head-on it frames the body on both sides
   if (!back)
@@ -168,7 +171,9 @@ function paint(f: Folk, a: Ask): Pix {
     part(p, (l) => {
       for (const sd of [-1, 1]) {
         const hx = X(sd * 1.4) - (sd > 0 ? 1 : 0);
-        leg(l, hx + sd, Y(lift(sd)), hx, Y(hip), BREECH, sd < 0 ? 2 : 1, true);
+        // (turned, the stride carries each foot forward or back past the other)
+        const sw = q && walking ? STRIDE[a.i] * 1.6 * (sd < 0 ? 1 : -1) : 0;
+        leg(l, hx + sd + sw, Y(lift(sd)), hx, Y(hip), BREECH, sd < 0 ? 2 : 1, true);
       }
     });
   part(p, (l) => {
@@ -206,8 +211,14 @@ function paint(f: Folk, a: Ask): Pix {
     if (f.mantle) mantle(l, f.mantle, X(0) - 0.5, Y(sh), B + (f.weapon === 'claw' ? 2.4 : 1.2), 2);
     else capelet(l, f.hood, X(0) - 0.5, Y(sh), B + 1.2);
   });
-  head(p, f, X(0) - 0.5, Y(hy), back ? 'up' : 'down');
-  weaponFB(p, f, a, st, sh, X, Y, back);
+  // turned toward the camera the face looks ahead in its hood; the weapon arm is the profile's, foreshortened
+  head(p, f, X(0) - 0.5 + (q > 0 ? 0.6 : 0), Y(hy), back ? 'up' : 'down', q > 0 ? 1 : 0);
+  if (!q) weaponFB(p, f, a, st, sh, X, Y, back);
+  else {
+    const Xw = (x: number) => ox + (q > 0 ? -0.6 : 1) + x * 0.8;
+    if (f.weapon === 'bow') bowSide(p, f, a, st, sh, hy, Xw, Y);
+    else staffSide(p, f, a, st, sh, Xw, Y);
+  }
   return p;
 }
 
@@ -271,7 +282,7 @@ function capelet(l: Pix, r: Ramp, cx: number, cy: number, rx: number) {
 }
 
 /** The hood and what crowns it: a peak, leaf blades, a fan of feathers or antlers; tines; the face in its mouth. */
-function head(p: Pix, f: Folk, cx: number, cy: number, view: 'side' | 'down' | 'up') {
+function head(p: Pix, f: Folk, cx: number, cy: number, view: 'side' | 'down' | 'up', look = 0) {
   const R = Math.round;
   part(p, (l) => {
     // the crest first, so the hood's rim overlaps its root
@@ -323,7 +334,7 @@ function head(p: Pix, f: Folk, cx: number, cy: number, view: 'side' | 'down' | '
       }
     if (view !== 'up') {
       // the face in the hood's mouth, a shadow over it
-      const fx = view === 'side' ? R(cx + 1.6) : R(cx - 0.5);
+      const fx = view === 'side' ? R(cx + 1.6) : R(cx - 0.5 + look);
       const fy = R(cy + 0.4);
       if (view === 'side') {
         l.rect(fx - 1, fy, 2, 2, SKIN[2]);

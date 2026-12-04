@@ -13,7 +13,7 @@ import { R, part as P, type Mats } from './doll';
 import { staff, type FigureSpec } from './dollUnits';
 import { Doll } from './doll';
 import { Grid } from './monsters';
-import { downed } from './flyers';
+import { downed, turned } from './flyers';
 import { flipX, teamed, tint } from './mw';
 import { Pix, hash2 } from './Pix';
 import type { FrameSet, MWFrames } from './mwUnits';
@@ -190,7 +190,11 @@ function sheetOf(b: Beast, team: number): MWFrames {
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const v = VIEW8[dir];
-    const fx = (p: Pix) => teamed(dir > 4 ? flipX(p) : p, team);
+    // the diagonals: the profile turned a quarter toward the camera or away, as every beast's is (the swarm drew SE, E
+    // and NE as one profile); the round sac half as far. Foreshortened a twentieth, not a tenth: the swarm's team
+    // colour is in thin bands, and a dropped column took a fifth of it
+    const t = (dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0) * (b.unarmed ? 0.5 : 1);
+    const fx = (p: Pix) => teamed(dir > 4 ? flipX(t ? turned(p, t, 0.95) : p) : t ? turned(p, t, 0.95) : p, team);
     const walk = Array.from({ length: wn }, (_, i) => fx(b.draw(v, 'walk', i)));
     const idle = b.idle ? [0, 1, 2, 3].map((i) => fx(b.idle!(v, i))) : [walk[0]];
     const row = [...idle, ...walk];

@@ -10,7 +10,7 @@
  */
 import { Pix, hash2 } from '../Pix';
 import { STRIKE, buckle, flipX, teamed, tint } from '../mw';
-import { downed } from '../flyers';
+import { downed, turned } from '../flyers';
 import type { FrameSet, MWFrames } from '../mwUnits';
 import { BITTER, BONE, BRONZE, FIRE, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, slab, tusk } from './kit';
 import { flare, headAt, puff } from './folk';
@@ -40,13 +40,17 @@ const FLY_SETS: FrameSet[] = [
 ];
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
 
-/** Every frame of a flyer: profile on the diagonals, struck it tips and drops and lies squashed. */
-function flyFrames(paint: Paint, w: number, h: number, foot: number, team: number): MWFrames {
+/**
+ * Every frame of a flyer: the profile on the diagonals turned a quarter toward the camera or away (`tilt` of the
+ * beasts' turn: a balloon half as far), struck it tips and drops and lies squashed.
+ */
+function flyFrames(paint: Paint, w: number, h: number, foot: number, team: number, tilt = 1): MWFrames {
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
     const view: View = D === 'down' || D === 'up' ? D : 'side';
-    const fx = (q: Pix) => teamed(D === 'left' ? flipX(q) : q, team);
+    const t = (dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0) * tilt;
+    const fx = (q: Pix) => teamed(D === 'left' ? flipX(t ? turned(q, t) : q) : t ? turned(q, t) : q, team);
     const hover = fx(paint(view, 1, -1));
     const row = [hover];
     for (let i = 0; i < 4; i++) row.push(fx(paint(view, i, -1)));
@@ -283,4 +287,4 @@ function bladder(v: View, beat: number, st: number): Pix {
 }
 
 export const porcaFrames = (team: number) => flyFrames(porca, PW, PH, PF, team);
-export const bladderFrames = (team: number) => flyFrames(bladder, BW, BH, BF, team);
+export const bladderFrames = (team: number) => flyFrames(bladder, BW, BH, BF, team, 0.5);

@@ -807,11 +807,12 @@ const crewman = (s: FigureSpec, view: View, act: Crew, i: number, turn?: 'down' 
  * spikes, and a rack of small barrels (five, in two tiers) poking through it; the gunner stands at the trail with
  * his linstock. Its volley runs barrel by barrel: two flashes, three more, then the smoke. Facing right.
  */
-function ribaldSide(turn: number, fire: number, tq: boolean, act: Crew, i: number): Pix {
+function ribaldSide(turn: number, fire: number, tq: number, act: Crew, i: number): Pix {
   const p = new Pix(32, 32);
   const ax = 15,
     ay = 24;
-  const man = crewman(CART_CREW[0], 'side', act, i, tq ? 'down' : undefined);
+  // (the gunner turned toward the camera or away with the cart: toward on both, SE and NE were one drawing)
+  const man = crewman(CART_CREW[0], 'side', act, i, tq > 0 ? 'down' : tq < 0 ? 'up' : undefined);
   over(p, man, -5, 30 - 22);
   const q = new Pix(32, 32);
   if (tq) wheel(q, ax + 5, ay, 5, turn, 0.5);
@@ -944,7 +945,7 @@ export function ribaldFrames(team: number): MWFrames {
   return gunTeam(
     team,
     (view, dir, turn, fire, kick, act, i) => {
-      const tq = dir % 2 === 1;
+      const tq = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
       const p = view === 'side' ? ribaldSide(turn, fire, tq, act, i) : view === 'down' ? ribaldFront(turn, fire, act, i) : ribaldBack(turn, fire, act, i);
       return kick ? nudge(p, view === 'side' ? -kick : 0, view === 'down' ? -kick : view === 'up' ? kick : 0) : p;
     },
@@ -959,11 +960,12 @@ export function ribaldFrames(team: number): MWFrames {
  * trail; its layer stands at the breech with his linstock. `set`: unlimbered, the trail's spade dug in and the
  * layer kneeling to the sights; on the move, he walks at the trail. Facing right.
  */
-function gunSide(turn: number, recoil: number, fire: number, tq: boolean, set: boolean, act: Crew, i: number): Pix {
+function gunSide(turn: number, recoil: number, fire: number, tq: number, set: boolean, act: Crew, i: number): Pix {
   const p = new Pix(32, 32);
   const ax = 15 - recoil,
     ay = 22;
-  const man = crewman(CART_CREW[0], 'side', act, i, tq ? 'down' : undefined);
+  // (the gunner turned toward the camera or away with the cart: toward on both, SE and NE were one drawing)
+  const man = crewman(CART_CREW[0], 'side', act, i, tq > 0 ? 'down' : tq < 0 ? 'up' : undefined);
   if (!set) over(p, man, -7, 30 - 22);
   const q = new Pix(32, 32);
   if (tq) wheel(q, ax + 4, ay, 6, turn, 0.5);
@@ -1068,7 +1070,7 @@ export function powderGunFrames(team: number, set: boolean): MWFrames {
   return gunTeam(
     team,
     (view, dir, turn, fire, recoil, act, i) => {
-      const tq = dir % 2 === 1;
+      const tq = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
       return view === 'side' ? gunSide(turn, recoil, fire, tq, set, act, i) : view === 'down' ? gunFront(turn, recoil, fire, set, act, i) : gunBack(turn, recoil, fire, set, act, i);
     },
     [0, 1, 2, 0],
@@ -1221,7 +1223,8 @@ const WICKER = [0x3a2a1a, 0x5a4228, 0x7a5c36, 0x9a7a48];
  * observer in a kettle hat, his brass spyglass turned the way the balloon is going. `sway` swings the envelope a
  * pixel over the basket and the glass a pixel up.
  */
-function balloon(view: View, sway: number): Pix {
+/** `spin`: gores turned round by one each (a diagonal: 1 toward the camera, −1 away). */
+function balloon(view: View, sway: number, spin = 0): Pix {
   const p = new Pix(36, 36);
   const cx = 18 + sway,
     cy = 11,
@@ -1235,7 +1238,7 @@ function balloon(view: View, sway: number): Pix {
     for (let x = Math.ceil(cx - w); x <= Math.floor(cx + w); x++) {
       const u = (x - cx) / Math.max(w, 0.5);
       const g = at(u),
-        gore = Math.floor(g);
+        gore = (Math.floor(g) + spin + 8) % 8;
       const seam = g % 1 < 0.14 && Math.abs(u) < 0.92;
       const ramp = gore === 2 ? OCH : gore === 5 ? R.team : CLOTH;
       // the light from the upper left, the shade under the belly
@@ -1261,8 +1264,9 @@ function balloon(view: View, sway: number): Pix {
   p.line(cx - 3, 22, bx - 5, 26, LTH[0]);
   p.line(cx + 3, 22, bx + 5, 26, LTH[0]);
   // the observer over the rim, his kettle hat, his spyglass
-  p.rect(bx - 2, 24, 3, 2, view === 'up' ? DRB[1] : 0xb08868);
-  if (view !== 'up') p.set(bx - 2, 24, 0xc8a080);
+  const away = view === 'up' || spin < 0;
+  p.rect(bx - 2, 24, 3, 2, away ? DRB[1] : 0xb08868);
+  if (!away) p.set(bx - 2, 24, 0xc8a080);
   p.rect(bx - 3, 23, 5, 1, STL[2]);
   p.rect(bx - 2, 22, 3, 1, STL[3]);
   if (view === 'side') {
@@ -1296,9 +1300,12 @@ export function balloonFrames(team: number): MWFrames {
     const D = DIR8[dir];
     const view: View = D === 'left' || D === 'right' ? 'side' : D;
     const fx = (p: Pix) => teamed(D === 'left' ? flipX(p) : p, team);
-    const a = fx(balloon(view, 0)),
-      b = fx(balloon(view, 1)),
-      c = fx(balloon(view, -1));
+    // the diagonals: the envelope's gores turned a step round and the observer toward the camera or away (round, a
+    // balloon's profile served SE, E and NE alike)
+    const spin = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    const a = fx(balloon(view, 0, spin)),
+      b = fx(balloon(view, 1, spin)),
+      c = fx(balloon(view, -1, spin));
     // (between, the envelope tips over and goes down: struck, then lying, and its fall was one frame)
     frames.push([a, a, b, a, c, a, b, a, c, tint(a, 0.92, 14), tint(topple(a, 28, D === 'left' ? -35 : 35), 0.9), tint(downed(a, false), 0.85)]);
   }

@@ -11,6 +11,7 @@
 import type { View } from './doll';
 import { Pix, hash2 } from './Pix';
 import { buckle, flipX, tint } from './mw';
+import { turned } from './flyers';
 import type { FrameSet, MWFrames } from './mwUnits';
 import { BRONZE, LEY, LIME, SLOT, TEAM, VERD, band, block, core, grille, grime, joint, layer, pipe, plate, rod, seam, slot } from './councilKit';
 
@@ -73,6 +74,8 @@ export interface BotSpec {
   pose: (f: Frame) => Pose;
   /** Gear behind the body (a mortar on the back, a ring behind the shoulders). */
   behind?: (l: Pix, f: Frame, p: Pose) => void;
+  /** The gear behind spans the shoulders (a throne's back): turned, it shows whole as head-on, not as in profile. */
+  wideBack?: boolean;
   /** Gear in front (a maul, a lens, a cannon arm). */
   front?: (l: Pix, f: Frame, p: Pose) => void;
   /** Marks on the body itself after it is drawn (vents, bands, a core). */
@@ -95,8 +98,12 @@ const ATK = { bob: [-1, 0, 1, 0], lean: [-1, 1, 2, 0] };
  */
 const ENAMEL = [TEAM[2], TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[3]];
 
-/** One frame of a walking wrought. */
-export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
+/**
+ * One frame of a walking wrought. `turn` (1 toward the camera, −1 away) draws a diagonal: the head-on (or back) body
+ * three-quarters on, a little narrower, under the profile's arms and gear moved out to its near shoulder (as the
+ * profile, SE, E and NE were one drawing).
+ */
+export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix {
   const W = s.W;
   const p = new Pix(W, W);
   const cx = Math.floor(W / 2);
@@ -104,7 +111,11 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
   const hipY = foot - s.legs.len;
   const atk = s.atk ?? ATK;
   const bob = act === 'walk' ? (i % 2 === 1 ? (s.bob ?? 1) : 0) : act === 'attack' ? atk.bob[i] : IDLE_BOB[i];
+  const q = view === 'side' ? turn : 0;
+  // `side`: the arms and gear in profile; `flat`: the body too
   const side = view === 'side';
+  const bodyView: View = q > 0 ? 'down' : q < 0 ? 'up' : view;
+  const flat = bodyView === 'side';
   const bw = side ? s.body.d : s.body.w;
   const bh = s.body.h;
   const bx = cx - Math.floor(bw / 2) + (side ? -1 + (act === 'attack' ? atk.lean[i] : 0) : 0);
@@ -117,6 +128,21 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
   const f: Frame = { view, act, i, cx, foot, bx, by, bw, bh, sA, sB, dim };
   const pose = s.pose(f);
   const step = act === 'walk' ? STEP[i % 4] : 0;
+  // the body's own box: on a diagonal the head-on width less an eighth, leaning with the blow as the profile does
+  const tw = q ? Math.max(bw + 1, Math.round(s.body.w * 0.88)) : bw;
+  const tx = q ? cx - Math.floor(tw / 2) + Math.round((act === 'attack' ? atk.lean[i] : 0) * 0.5) : bx;
+  const fb: Frame = q ? { ...f, view: bodyView, bx: tx, bw: tw } : f;
+  // the profile's arms and gear, out to the near shoulder (the viewer's left toward the camera, a pixel further so a
+  // weapon held up stands clear of the chest; away, the viewer's right); what rides on the back keeps to the
+  // shoulder, or a colossus's coil stood off on its own
+  const back = q ? q * -Math.round((tw - bw) / 2 + 1) : 0;
+  const reach = q > 0 ? back - 1 : back;
+  const gear = (fn: (l: Pix) => void, dx = reach) => {
+    if (!dx) return layer(p, fn);
+    const g = new Pix(W, W);
+    layer(g, fn);
+    p.blit(g, dx, 0);
+  };
 
   // the legs: a verdigris thigh, a bronze knee, a dressed stone shin and a broad foot (enamelled thighs ran on into
   // the lid of the wrought in front, and a packed line read as one mass of its colour: round 9)
@@ -124,7 +150,7 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
   const leg = (l: Pix, x: number, lift: number, fwd: number, dark: boolean) => {
     const kneeY = hipY + Math.ceil(s.legs.len * 0.42) - lift;
     const lw = s.legs.w;
-    if (side) {
+    if (flat) {
       const kx = x + Math.round(fwd * 0.5) + 1;
       rod(l, x, hipY, kx, kneeY, Math.max(2, lw - 1), dark ? THIGH.slice(0, 3) : THIGH);
       block(l, kx - Math.floor(lw / 2) + Math.round(fwd * 0.5), kneeY + 1, lw, foot - kneeY - 1 - lift, 1, dark ? LIME.slice(0, 4) : LIME);
@@ -159,18 +185,30 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
     if (s.mat || w > 5) band(l, x, sh[1] + (s.mat ? 1 : 3), w, 3);
   };
 
-  if (s.behind) layer(p, (l) => s.behind!(l, f, pose));
-  if (side) {
+  if (s.behind) s.wideBack && q ? layer(p, (l) => s.behind!(l, fb, pose)) : gear((l) => s.behind!(l, f, pose), back);
+  if (flat) {
     // far leg, far arm, then the body, then the near leg and arm
     layer(p, (l) => leg(l, cx - 1, step < 0 ? 1 : 0, -step * 3, true));
     layer(p, (l) => arm(l, sB, pose.hB, true));
   } else {
+    if (side) gear((l) => arm(l, sB, pose.hB, true));
+    // turned, the far shoulder's pauldron shows past the body's far edge, in shade
+    if (q) layer(p, (l) => pauldron(l, [q > 0 ? tx + tw : tx - 1, shY], true));
+    // (turned, the stride carries each foot forward or back past the other)
+    const gap = q ? Math.max(2, Math.round(s.legs.gap * 0.8)) : s.legs.gap;
     layer(p, (l) => {
-      leg(l, cx - s.legs.gap, step > 0 ? 1 : 0, 0, false);
-      leg(l, cx + s.legs.gap - 1 + (bw % 2), step < 0 ? 1 : 0, 0, false);
+      leg(l, cx - gap + (q ? step : 0), step > 0 ? 1 : 0, 0, false);
+      leg(l, cx + gap - 1 + (tw % 2) - (q ? step : 0), step < 0 ? 1 : 0, 0, false);
     });
   }
+  // turned away, what the arms hold in front is behind the body: only what reaches past it shows
+  if (q < 0) {
+    gear((l) => arm(l, sA, pose.hA, false));
+    if (s.front) gear((l) => s.front!(l, f, pose));
+  }
   layer(p, (l) => {
+    const bx = tx,
+      bw = tw;
     // the hips: a bronze girdle the legs hang from
     const M = s.mat ?? LIME;
     l.rect(bx + 1, by + bh - 1, bw - 2, 2, BRONZE[1]);
@@ -181,21 +219,22 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
     // of a packed line one band of it
     if (!s.mat) for (let j = 0; j < 2; j++) for (let i = 0; i < bw; i++) if (l.has(bx + i, by + s.body.top + j)) l.set(bx + i, by + s.body.top + j, TEAM[j || i === bw - 1 ? 2 : 3]);
     if (s.crown) {
-      const cw = side ? s.crown.d : s.crown.w;
-      block(l, bx + Math.floor((bw - cw) / 2) - (side ? 1 : 0), by - s.crown.h + 1 - (s.crown.up ?? 0), cw, s.crown.h, 1, M);
+      const cw = flat ? s.crown.d : s.crown.w;
+      block(l, bx + Math.floor((bw - cw) / 2) - (flat ? 1 : 0) + (q > 0 ? 1 : 0), by - s.crown.h + 1 - (s.crown.up ?? 0), cw, s.crown.h, 1, M);
     }
     band(l, bx, by + bh - 3, bw, 3);
     grime(l, bx, by + bh - 5, bw, 4, bw + bh, M);
     const sy = by + s.slot.y;
     if (s.bare) {
       // the unit draws its own face
-    } else if (view === 'down') {
+    } else if (bodyView === 'down') {
       // the brow: a lit ledge over the slot, a row of shadow under it
-      const sx = bx + Math.floor((bw - s.slot.w) / 2);
+      // (turned toward the camera, the face looks ahead)
+      const sx = bx + Math.floor((bw - s.slot.w) / 2) + (q > 0 ? 1 : 0);
       l.rect(sx - 1, sy - 1, s.slot.w + 2, 1, LIME[5]);
       slot(l, sx, sy, s.slot.w, s.slot.h, dim);
-      plate(l, bx + Math.floor((bw - s.plate.w) / 2), by + s.plate.y, s.plate.w, s.plate.h);
-    } else if (side) {
+      plate(l, bx + Math.floor((bw - s.plate.w) / 2) + (q > 0 ? 1 : 0), by + s.plate.y, s.plate.w, s.plate.h);
+    } else if (flat) {
       // the slot turns the front corner; the brow juts a pixel past it
       l.rect(bx + bw - 3, sy - 1, 4, 1, LIME[5]);
       slot(l, bx + bw - 3, sy, 3, s.slot.h, dim);
@@ -207,13 +246,13 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
       grille(l, bx + 2, Math.max(by + 2, sy), bw - 4);
       plate(l, bx + Math.floor((bw - s.plate.w) / 2), by + s.plate.y + 1, s.plate.w, s.plate.h);
     }
-    s.dress?.(l, f);
+    s.dress?.(l, fb);
   });
   if (side) {
-    layer(p, (l) => leg(l, cx, step > 0 ? 1 : 0, step * 3, false));
+    if (flat) layer(p, (l) => leg(l, cx, step > 0 ? 1 : 0, step * 3, false));
     // (the pauldron over the arm's root: under it, the arm hid its enamelled face)
-    layer(p, (l) => {
-      arm(l, sA, pose.hA, false);
+    gear((l) => {
+      if (q >= 0) arm(l, sA, pose.hA, false);
       pauldron(l, sA, false);
     });
   } else {
@@ -224,7 +263,7 @@ export function bot(s: BotSpec, view: View, act: Act, i: number): Pix {
       pauldron(l, sB, false);
     });
   }
-  if (s.front) layer(p, (l) => s.front!(l, f, pose));
+  if (s.front && q >= 0) gear((l) => s.front!(l, f, pose));
   return p;
 }
 
@@ -338,30 +377,47 @@ function plunge(body: Pix, away: number): Pix[] {
   return [tint(burst(lean(body, away * 5), away), 0.94, 10), tint(drop(wreck(lean(body, away * 6), 0.75, false), 4), 0.9), tint(drop(wreck(lean(body, away * 6), 0.45, false), 7), 0.78)];
 }
 
+/** A flat thing seen from an angle: narrowed about its middle to `k` of its width (whole columns kept, none smeared). */
+function edgeways(src: Pix, k: number): Pix {
+  const out = new Pix(src.w, src.h);
+  const cx = src.w / 2;
+  for (let x = 0; x < src.w; x++) {
+    const sx = Math.floor(cx + (x + 0.5 - cx) / k);
+    if (sx < 0 || sx >= src.w) continue;
+    for (let y = 0; y < src.h; y++) out.px[y * src.w + x] = src.px[y * src.w + sx];
+  }
+  return out;
+}
+
 /**
  * A drawn unit in the shared sheet layout: every facing, its hum at rest, its walk, its blow (wind-up, strike, impact,
  * recovery) and its fall.
  */
-export function sheetOf(W: number, draw: (v: View, a: Act, i: number) => Pix, o: { ay?: number; air?: boolean } = {}): MWFrames {
+export function sheetOf(W: number, draw: Draw, o: { ay?: number; air?: boolean; turns?: boolean; flat?: boolean } = {}): MWFrames {
   const frames: Pix[][] = [];
   const cache = new Map<string, Pix>();
-  const get = (v: View, a: Act, i: number) => {
-    const key = v + a + i;
+  // the diagonals (1 toward the camera, −1 away): a wrought that `turns` draws its own three-quarter view; a kite
+  // (`flat`, edge-on in profile) shows its face or back foreshortened and banked (a torcher's face and back are one
+  // drawing, so the bank is what parts SE from NE); a walker or a crawler has its profile turned
+  // whole, as the beasts' are (flyers.ts turned)
+  const get = (v: View, a: Act, i: number, t: number): Pix => {
+    const key = v + a + i + t;
     let q = cache.get(key);
-    if (!q) cache.set(key, (q = draw(v, a, i)));
+    if (!q) cache.set(key, (q = o.turns ? draw(v, a, i, t) : !t ? draw(v, a, i) : o.flat ? turned(edgeways(get(t > 0 ? 'down' : 'up', a, i, 0), 0.8), t * 0.5) : turned(get(v, a, i, 0), t)));
     return q;
   };
-  const falls = new Map<View, Pix[]>();
+  const falls = new Map<string, Pix[]>();
   for (let dir = 0; dir < 8; dir++) {
     const view = VIEW8[dir];
+    const t = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
     const fx = (q: Pix) => (dir > 4 ? flipX(q) : q);
     // (a flyer never stands: at rest it hangs on its hover)
-    const idle = [0, 1, 2, 3].map((i) => fx(get(view, o.air ? 'walk' : 'idle', i)));
-    const walk = [0, 1, 2, 3].map((i) => fx(get(view, 'walk', i)));
-    const atk = [0, 1, 2, 3].map((i) => fx(get(view, 'attack', i)));
+    const idle = [0, 1, 2, 3].map((i) => fx(get(view, o.air ? 'walk' : 'idle', i, t)));
+    const walk = [0, 1, 2, 3].map((i) => fx(get(view, 'walk', i, t)));
+    const atk = [0, 1, 2, 3].map((i) => fx(get(view, 'attack', i, t)));
     // falling back from the foe in profile; head-on and from behind, over to one side
-    let die = falls.get(view);
-    if (!die) falls.set(view, (die = (o.air ? plunge : fall)(get(view, 'walk', 0), view === 'up' ? 1 : -1)));
+    let die = falls.get(view + t);
+    if (!die) falls.set(view + t, (die = (o.air ? plunge : fall)(get(view, 'walk', 0, t), view === 'up' ? 1 : -1)));
     frames.push([...idle, ...walk, ...atk, ...die.map(fx)]);
   }
   return { frames, w: W, h: W, ax: W / 2, ay: o.ay ?? W - 2, sets: SETS.map((s) => ({ ...s })) };
@@ -819,6 +875,7 @@ const ASHLAR_SUIT: BotSpec = {
     const raise = act === 'attack' ? [3, 5, 4, 1][i] : 0;
     return { hA: [sA[0] + out * 2, sA[1] + 9 - raise - Math.max(0, sw)], hB: [sB[0] - out * 2, sB[1] + 9 - Math.max(0, -sw)] };
   },
+  wideBack: true,
   behind(l, f) {
     // the cockpit's back plate rising behind her, enamelled in the side's colour like a seat of office, a vent across
     // it (in stone, the Councillor's pauldron plates were her only side, under a tenth of her at 1×); head-on and
@@ -1407,24 +1464,28 @@ function hummingKite(view: View, act: Act, i: number): Pix {
 
 // ---------------------------------------------------------------------------
 
-const DRAW: Partial<Record<string, { W: number; draw: (v: View, a: Act, i: number) => Pix; air?: boolean }>> = {
-  melee: { W: MASON.W, draw: (v, a, i) => bot(MASON, v, a, i) },
-  ranged: { W: LOBBER.W, draw: (v, a, i) => bot(LOBBER, v, a, i) },
-  siege: { W: PARCIVAL.W, draw: (v, a, i) => bot(PARCIVAL, v, a, i) },
-  caster: { W: PARISHIELD.W, draw: (v, a, i) => bot(PARISHIELD, v, a, i) },
-  golem: { W: GOLEM.W, draw: (v, a, i) => bot(GOLEM, v, a, i) },
-  councillor: { W: ASHLAR_SUIT.W, draw: (v, a, i) => bot(ASHLAR_SUIT, v, a, i) },
-  colossus: { W: COLOSSUS.W, draw: (v, a, i) => bot(COLOSSUS, v, a, i) },
+/** A drawing by view, action and frame; a wrought that turns also takes the diagonal's turn. */
+type Draw = (v: View, a: Act, i: number, turn?: number) => Pix;
+const wrought = (s: BotSpec) => ({ W: s.W, draw: ((v, a, i, t) => bot(s, v, a, i, t)) as Draw, turns: true });
+
+const DRAW: Partial<Record<string, { W: number; draw: Draw; air?: boolean; turns?: boolean; flat?: boolean }>> = {
+  melee: wrought(MASON),
+  ranged: wrought(LOBBER),
+  siege: wrought(PARCIVAL),
+  caster: wrought(PARISHIELD),
+  golem: wrought(GOLEM),
+  councillor: wrought(ASHLAR_SUIT),
+  colossus: wrought(COLOSSUS),
   cavalry: { W: 32, draw: mangoose },
   sapper: { W: 24, draw: beadle },
-  air: { W: 40, draw: torcher, air: true },
-  scout: { W: 28, draw: hummingKite, air: true },
+  air: { W: 40, draw: torcher, air: true, flat: true },
+  scout: { W: 28, draw: hummingKite, air: true, flat: true },
 };
 
 /** The Council's drawn units in the shared layout; null for any it doesn't draw (they keep their old art). */
 export function councilFrames(k: string): MWFrames | null {
   const d = DRAW[k];
-  return d ? sheetOf(d.W, d.draw, { air: d.air }) : null;
+  return d ? sheetOf(d.W, d.draw, { air: d.air, turns: d.turns, flat: d.flat }) : null;
 }
 
 /**

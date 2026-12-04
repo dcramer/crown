@@ -3,9 +3,10 @@
  * own inked layer), so this is their rig: a pose (where the feet, hips, shoulders, hands and head are) for each view
  * and frame, and the shared frame layout every unit sheet uses (idle, walk ×4, attack ×4, die ×3; 8 facings).
  *
- * Views are the dolls': `down` (head-on), `up` (from behind), `side` (facing right). The diagonals are the profile
- * turned a little toward the camera or away (`turn` 1 or −1): a figure shows its near shoulder and its face, or hides
- * it; a mount's whole frame is turned as the flyers' are.
+ * Views are the dolls': `down` (head-on), `up` (from behind), `side` (facing right). The diagonals (`turn` 1 toward
+ * the camera, −1 away) are the head-on or from-behind figure turned three-quarters (`quarterX`): the near shoulder
+ * whole, the far one foreshortened, the weapon arm drawn as in profile; a mount's whole frame is turned as the
+ * flyers' are.
  */
 import { Pix } from '../Pix';
 import { STRIKE, buckle, fallen, flipX, teamed, tint, topple } from '../mw';
@@ -130,6 +131,16 @@ export function part(p: Pix, f: (l: Pix) => void, ink: number | null = UNIT_INK)
   if (ink !== null) l.outline(ink);
   p.blit(l, 0, 0);
 }
+
+/**
+ * A diagonal's x for a painter's head-on (or from-behind) coordinates: the body turned three-quarters, its near half
+ * kept nearly whole and its far half foreshortened, shifted `dx`. Toward the camera (`turn` 1, seen from the front)
+ * the near side is the viewer's left, the figure's right; turned away (−1, seen from behind), the viewer's right.
+ */
+export const quarterX =
+  (ox: number, turn: number, dx = 0, near = 0.86, far = 0.5) =>
+  (x: number) =>
+    ox + dx + x * (x < 0 === turn > 0 ? near : far);
 
 /** A walk's stride (−1 … 1, the near foot forward) and bob (rows down) by frame: pass, step, pass, step. */
 export const STRIDE = [0, 1, 0, -1];
