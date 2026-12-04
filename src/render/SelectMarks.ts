@@ -20,7 +20,7 @@ import type { RingKind } from './model';
 export type MarkKind = RingKind | 'spell';
 
 // lit near arc, shaded far arc: own green, allies teal, foes red, the neutral world gold
-const TONES: Record<MarkKind, [number, number]> = {
+export const TONES: Record<MarkKind, [number, number]> = {
   own: [0x7ee86a, 0x4fae44],
   ally: [0x6cd4e4, 0x3e94a6],
   enemy: [0xff6a52, 0xc23c2e],
@@ -221,9 +221,14 @@ export class SelectMarks {
     b.d[o + 2] = z;
     b.d[o + 3] = KINDS.indexOf(kind);
     b.d[o + 4] = hw;
-    // (a titan's a little longer, or they read as specks on its breadth; at 1× the line is two wide, so three long)
-    b.d[o + 5] = (hw * PPU > 14 ? 2 : 0) + (short && !this.wide ? 2 : 3);
+    b.d[o + 5] = this.arm(hw * PPU, short);
     b.d[o + 6] = this.wide ? 2 : 1;
+  }
+
+  /** A bracket's arm, in art pixels, for a box `H` art pixels wide each side of its middle. */
+  arm(H: number, short: boolean) {
+    // (a titan's a little longer, or they read as specks on its breadth; at 1× the line is two wide, so three long)
+    return (H > 14 ? 2 : 0) + (short && !this.wide ? 2 : 3);
   }
 
   finish() {

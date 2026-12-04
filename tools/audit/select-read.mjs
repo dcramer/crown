@@ -18,9 +18,12 @@
  * it for a few seconds first; --drag shoots mid box-drag over the squad (the real mouse). --damage wounds the crowd
  * (a capture-only nudge of hit points, so the bars show), --nosel shoots it unselected, --burrow digs in its Rime.
  * --stripes counts the field bars that touch or overlap a neighbour's, all selected (a crowd's bars run into a stripe).
+ * --mix selects every other unit (a mixed crowd: selected beside unselected); --loo measures each unit's mark as what
+ * changes when it alone leaves the whole selection, so a rule decided by the selection's crowding holds while measured
+ * (the field bars on the HUD's overlay count as marks in either way).
  *
  *   node tools/audit/select-read.mjs out/ --url http://localhost:5461 [--n 12] [--scale 3] [--map vale] [--night]
- *     [--measure] [--shot name] [--fight] [--drag] [--json] [--keys f:key,…] [--damage] [--nosel] [--burrow] [--form] [--stripes]
+ *     [--measure] [--shot name] [--fight] [--drag] [--json] [--keys f:key,…] [--damage] [--nosel] [--burrow] [--form] [--stripes] [--mix] [--loo]
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -56,7 +59,9 @@ const night = flag('--night'),
   nosel = flag('--nosel'),
   burrow = flag('--burrow'),
   form = flag('--form'),
-  stripes = flag('--stripes');
+  stripes = flag('--stripes'),
+  mix = flag('--mix'),
+  loo = flag('--loo');
 const out = args[0] ?? 'audit/select';
 mkdirSync(out, { recursive: true });
 
@@ -150,13 +155,14 @@ const box = await p.evaluate(() => {
 });
 
 const select = (all) =>
-  p.evaluate((all) => {
+  p.evaluate(([all, mix]) => {
     const g = game;
-    const own = __sel.own.filter((u) => !u.dead);
+    const own = __sel.own.filter((u, i) => !u.dead && (!mix || i % 2 === 0));
+    for (const u of __sel.own) u.setSelected(false);
     g.hud.input?.setSelection ? g.hud.input.setSelection(all ? own : []) : null;
     for (const u of own) u.setSelected(all);
     g.selection = all ? own : [];
-  }, all);
+  }, [all, mix]);
 
 if (shot) {
   await select(!nosel);
@@ -164,6 +170,8 @@ if (shot) {
   const pad = 60;
   const clip = { x: Math.max(0, box.x - pad), y: Math.max(0, box.y - pad), width: Math.min(1920 - Math.max(0, box.x - pad), box.w + 2 * pad), height: Math.min(1080 - Math.max(0, box.y - pad), box.h + 2 * pad) };
   await p.screenshot({ path: `${out}/${shot}.png`, clip });
+  // (render/Looks.ts `crowded`: the selection drawn as a big army, its bars alone; undefined on builds before it)
+  console.log(`${shot}: crowded ${await p.evaluate(() => game.view.looks.crowded)}`);
   if (drag) {
     await select(false);
     // (a paused game takes no clicks: the squad stands stopped, so a moment of play moves nothing)
@@ -192,7 +200,8 @@ if (stripes) {
           fill = C.fillRect,
           rects = [];
         C.fillRect = function (x, y, w, h) {
-          if (this.fillStyle === '#0c0a08' && w >= 8 && h <= 6) rects.push([x, y, w, h]);
+          // (a bar's outer rect: its ink, or a selected bar's frame in the mark's colour)
+          if (['#0c0a08', '#7ee86a', '#6cd4e4', '#ff6a52', '#f0d070'].includes(this.fillStyle) && w >= 8 && h <= 6) rects.push([x, y, w, h]);
           return fill.call(this, x, y, w, h);
         };
         requestAnimationFrame(() =>
@@ -220,9 +229,9 @@ if (measure) {
   const T = 60,
     k = kArt * scale * scale;
   const r = await p.evaluate(
-    async ([box, T, k]) => {
+    async ([box, T, k, mix, loo]) => {
       const g = game;
-      const own = __sel.own.filter((u) => !u.dead && g.view.shown(u));
+      const own = __sel.own.filter((u, i) => !u.dead && g.view.shown(u) && (!mix || i % 2 === 0));
       // the pose's lift off: the measure is of the mark
       for (const u of own) {
         const m = g.view.look(u)?.model;
@@ -232,6 +241,8 @@ if (measure) {
       const grab = async () => {
         await raf();
         const c = g.renderer.still();
+        // the field bars too (ui/fieldBars.ts, on the HUD's overlay)
+        c.getContext('2d').drawImage(g.hud.overlay, 0, 0, c.width, c.height);
         return c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       };
       const setSel = (list) => {
@@ -256,20 +267,20 @@ if (measure) {
       const none = await grab();
       const noise = moved(none, await grab(), false);
       const per = [];
-      for (const u of own) {
-        setSel([u]);
-        per.push({ key: u.key, px: moved(none, await grab(), true) });
-      }
       setSel(own);
       const all = await grab();
+      for (const u of own) {
+        setSel(loo ? own.filter((v) => v !== u) : [u]);
+        per.push({ key: u.key, px: moved(loo ? all : none, await grab(), true) });
+      }
       const loudScreen = moved(none, all, false) / (innerWidth * innerHeight);
       const loudBox = moved(none, all, true) / (box.w * box.h);
       return { units: own.length, marked: per.filter((q) => q.px >= k).length, noise, loudScreen, loudBox, per };
     },
-    [box, T, k],
+    [box, T, k, mix, loo],
   );
-  const line = `${map}${night ? ' night' : ''}${fight ? ' fight' : ''} ${scale}x n=${n}: marked ${r.marked}/${r.units}, marks take ${(r.loudScreen * 100).toFixed(2)}% of the screen, ${(r.loudBox * 100).toFixed(1)}% of the crowd's box (k=${k}px, noise ${r.noise}px)`;
+  const line = `${map}${night ? ' night' : ''}${fight ? ' fight' : ''}${mix ? ' mixed' : ''}${loo ? ' (leave-one-out)' : ''} ${scale}x n=${n}: marked ${r.marked}/${r.units}, marks take ${(r.loudScreen * 100).toFixed(2)}% of the screen, ${(r.loudBox * 100).toFixed(1)}% of the crowd's box (k=${k}px, noise ${r.noise}px)`;
   console.log(line);
-  if (json) writeFileSync(`${out}/measure-${map}${night ? '-night' : ''}${fight ? '-fight' : ''}-${scale}x-${n}.json`, JSON.stringify({ map, night, fight, scale, n, k, ...r }, null, 1));
+  if (json) writeFileSync(`${out}/measure-${map}${night ? '-night' : ''}${fight ? '-fight' : ''}${mix ? '-mix' : ''}${damage ? '-damage' : ''}-${scale}x-${n}.json`, JSON.stringify({ map, night, fight, scale, n, k, ...r }, null, 1));
 }
 await b.close();
