@@ -28,7 +28,7 @@ else if (flag('--line', null)) {
   const line = JSON.parse(readFileSync(file, 'utf8').split('\n').filter(Boolean)[Number(n ?? 0)]);
   const bots = line.sides.map((s) => s.bot ?? null);
   const aiFrom = line.sides.map((s) => s.ai ?? null);
-  spec = { index: line.index ?? 0, seed: line.seed, sides: line.sides.map((s) => s.faction), difficulties: line.sides.map((s) => s.difficulty), maxMin: Math.ceil(line.minutes) + 1, ...(line.map && line.map !== 'vale' ? { map: line.map } : {}), ...(bots.some(Boolean) ? { bots } : {}), ...(aiFrom.some(Boolean) ? { aiFrom } : {}), ...(line.flatIncome ? { flatIncome: true } : {}), ...(new Set(line.sides.map((s) => s.alliance)).size < line.sides.length ? { alliances: line.sides.map((s) => s.alliance) } : {}) };
+  spec = { index: line.index ?? 0, seed: line.seed, sides: line.sides.map((s) => s.faction), difficulties: line.sides.map((s) => s.difficulty), maxMin: Math.ceil(line.minutes) + 1, ...(line.map && line.map !== 'vale' ? { map: line.map } : {}), ...(bots.some(Boolean) ? { bots } : {}), ...(aiFrom.some(Boolean) ? { aiFrom } : {}), ...(line.sides.some((s) => s.flat) ? { flatIncome: true } : {}), ...(new Set(line.sides.map((s) => s.alliance)).size < line.sides.length ? { alliances: line.sides.map((s) => s.alliance) } : {}) };
 } else {
   const [a, b] = flag('--fa', 'crown,horn').split(',');
   const d = flag('--d', 'normal');

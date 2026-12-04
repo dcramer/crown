@@ -1,0 +1,1017 @@
+{
+ "games": 120,
+ "thresholds": 1,
+ "peoples": {
+  "coin": {
+   "sideGames": 40,
+   "openings": {
+    "clusters": 23,
+    "modalShare": 0.1,
+    "entropy": 4.37,
+    "modal": "b:barracks b:farm b:mill b:wall b:wall b:village b:tower t:ribald t:ribald r:ranged1 t:worker b:farm t:melee t:ribald b:farm"
+   },
+   "mixClusters": 11,
+   "firstAttack": {
+    "median": 10.59,
+    "cv": 0.49,
+    "n": 38
+   },
+   "times": {
+    "scout": 15.08,
+    "expand": null,
+    "attack": 10.59,
+    "tier2": 7.81
+   },
+   "dumb": {
+    "stuck": {
+     "n": 40,
+     "p50": 1.65,
+     "p95": 35.46,
+     "max": 38.98
+    },
+    "oscillation": {
+     "n": 40,
+     "p50": 40.03,
+     "p95": 124.61,
+     "max": 148.83
+    },
+    "retreatLoops": {
+     "n": 40,
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "threatIgnored": {
+     "n": 40,
+     "p50": 0,
+     "p95": 4.51,
+     "max": 18.23
+    },
+    "wrongTarget": {
+     "n": 40,
+     "p50": 0,
+     "p95": 102.3,
+     "max": 141.93
+    },
+    "overkill": {
+     "n": 40,
+     "p50": 0.81,
+     "p95": 2.11,
+     "max": 2.71
+    },
+    "badFights": {
+     "n": 40,
+     "p50": 0.08,
+     "p95": 0.21,
+     "max": 0.28
+    },
+    "pushNoFight": {
+     "n": 21,
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "pushSpread": {
+     "n": 32,
+     "p50": 10,
+     "p95": 40.61,
+     "max": 49.7
+    },
+    "scoutMiss": {
+     "n": 40,
+     "p50": 0.9,
+     "p95": 0.92,
+     "max": 0.92
+    }
+   },
+   "plausibility": {
+    "commandsMax5s": 77,
+    "commandsPerMin": 93.95,
+    "reactionP50": 2.88,
+    "reactionMin": 0.08
+   },
+   "stuckMax": 1007
+  },
+  "crown": {
+   "sideGames": 40,
+   "openings": {
+    "clusters": 5,
+    "modalShare": 0.7,
+    "entropy": 1.24,
+    "modal": "b:farm b:barracks b:leywell t:worker t:worker t:worker t:melee b:farm b:farm t:melee t:melee r:feudal t:melee b:mineworks t:worker"
+   },
+   "mixClusters": 4,
+   "firstAttack": {
+    "median": 12.04,
+    "cv": 0.48,
+    "n": 37
+   },
+   "times": {
+    "scout": 16.85,
+    "expand": 7.93,
+    "attack": 12.04,
+    "tier2": 7.63
+   },
+   "dumb": {
+    "stuck": {
+     "n": 40,
+     "p50": 0.12,
+     "p95": 1.05,
+     "max": 4.47
+    },
+    "oscillation": {
+     "n": 40,
+     "p50": 21.88,
+     "p95": 95.78,
+     "max": 148.32
+    },
+    "retreatLoops": {
+     "n": 40,
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "threatIgnored": {
+     "n": 40,
+     "p50": 0,
+     "p95": 3.68,
+     "max": 4.02
+    },
+    "wrongTarget": {
+     "n": 40,
+     "p50": 0,
+     "p95": 16.31,
+     "max": 79.34
+    },
+    "overkill": {
+     "n": 40,
+     "p50": 0.43,
+     "p95": 0.96,
+     "max": 0.99
+    },
+    "badFights": {
+     "n": 40,
+     "p50": 0.18,
+     "p95": 0.48,
+     "max": 0.75
+    },
+    "pushNoFight": {
+     "n": 26,
+     "p50": 0,
+     "p95": 0.33,
+     "max": 0.67
+    },
+    "pushSpread": {
+     "n": 32,
+     "p50": 5.85,
+     "p95": 19.68,
+     "max": 24.05
+    },
+    "scoutMiss": {
+     "n": 40,
+     "p50": 0.91,
+     "p95": 0.93,
+     "max": 0.95
+    }
+   },
+   "plausibility": {
+    "commandsMax5s": 37,
+    "commandsPerMin": 36.52,
+    "reactionP50": 2.78,
+    "reactionMin": 0.08
+   },
+   "stuckMax": 378
+  },
+  "horn": {
+   "sideGames": 40,
+   "openings": {
+    "clusters": 2,
+    "modalShare": 0.9,
+    "entropy": 0.47,
+    "modal": "r:bitterblood b:farm b:farm t:hogvester b:leywell b:barracks t:melee t:melee b:farm b:mineworks t:melee b:farm t:melee t:melee t:melee"
+   },
+   "mixClusters": 5,
+   "firstAttack": {
+    "median": 13.65,
+    "cv": 0.55,
+    "n": 35
+   },
+   "times": {
+    "scout": 30.47,
+    "expand": 11.23,
+    "attack": 13.65,
+    "tier2": 7.45
+   },
+   "dumb": {
+    "stuck": {
+     "n": 40,
+     "p50": 0.78,
+     "p95": 19,
+     "max": 23.09
+    },
+    "oscillation": {
+     "n": 40,
+     "p50": 6.32,
+     "p95": 51.98,
+     "max": 80.91
+    },
+    "retreatLoops": {
+     "n": 40,
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "threatIgnored": {
+     "n": 40,
+     "p50": 0,
+     "p95": 22.75,
+     "max": 45.84
+    },
+    "wrongTarget": {
+     "n": 40,
+     "p50": 0,
+     "p95": 127.73,
+     "max": 231.12
+    },
+    "overkill": {
+     "n": 40,
+     "p50": 0.28,
+     "p95": 0.73,
+     "max": 0.94
+    },
+    "badFights": {
+     "n": 36,
+     "p50": 0.2,
+     "p95": 0.61,
+     "max": 0.86
+    },
+    "pushNoFight": {
+     "n": 13,
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "pushSpread": {
+     "n": 25,
+     "p50": 5.35,
+     "p95": 41.72,
+     "max": 54.8
+    },
+    "scoutMiss": {
+     "n": 40,
+     "p50": 0.89,
+     "p95": 0.92,
+     "max": 0.93
+    }
+   },
+   "plausibility": {
+    "commandsMax5s": 41,
+    "commandsPerMin": 60.42,
+    "reactionP50": 2.43,
+    "reactionMin": 0.08
+   },
+   "stuckMax": 421
+  },
+  "rime": {
+   "sideGames": 40,
+   "openings": {
+    "clusters": 2,
+    "modalShare": 0.9,
+    "entropy": 0.47,
+    "modal": "t:worker t:scout t:scout t:worker b:mineworks t:worker t:worker b:barracks t:worker t:worker t:melee t:worker t:scout b:mineworks t:worker"
+   },
+   "mixClusters": 4,
+   "firstAttack": {
+    "median": 7.97,
+    "cv": 0.45,
+    "n": 39
+   },
+   "times": {
+    "scout": 4.77,
+    "expand": 3.35,
+    "attack": 7.97,
+    "tier2": 7.23
+   },
+   "dumb": {
+    "stuck": {
+     "n": 40,
+     "p50": 0.93,
+     "p95": 3.81,
+     "max": 9.47
+    },
+    "oscillation": {
+     "n": 40,
+     "p50": 2.65,
+     "p95": 17.19,
+     "max": 33.58
+    },
+    "retreatLoops": {
+     "n": 40,
+     "p50": 0,
+     "p95": 0,
+     "max": 1.15
+    },
+    "threatIgnored": {
+     "n": 40,
+     "p50": 0,
+     "p95": 4.2,
+     "max": 22
+    },
+    "wrongTarget": {
+     "n": 40,
+     "p50": 0,
+     "p95": 107.93,
+     "max": 130.39
+    },
+    "overkill": {
+     "n": 40,
+     "p50": 1.44,
+     "p95": 2.64,
+     "max": 2.97
+    },
+    "badFights": {
+     "n": 38,
+     "p50": 0.12,
+     "p95": 0.34,
+     "max": 0.55
+    },
+    "pushNoFight": {
+     "n": 29,
+     "p50": 0,
+     "p95": 0.23,
+     "max": 0.5
+    },
+    "pushSpread": {
+     "n": 37,
+     "p50": 7.2,
+     "p95": 34.38,
+     "max": 85.7
+    },
+    "scoutMiss": {
+     "n": 40,
+     "p50": 0.87,
+     "p95": 0.89,
+     "max": 0.9
+    }
+   },
+   "plausibility": {
+    "commandsMax5s": 50,
+    "commandsPerMin": 38.92,
+    "reactionP50": 2.58,
+    "reactionMin": 0.08
+   },
+   "stuckMax": 1349
+  },
+  "well": {
+   "sideGames": 40,
+   "openings": {
+    "clusters": 36,
+    "modalShare": 0.08,
+    "entropy": 5.1,
+    "modal": "b:barracks b:mill b:conduit b:leywell t:melee b:mineworks b:conduit b:conduit t:ranged t:ranged t:ranged r:ranged1 t:ranged b:village t:ranged"
+   },
+   "mixClusters": 2,
+   "firstAttack": {
+    "median": 13.93,
+    "cv": 0.4,
+    "n": 40
+   },
+   "times": {
+    "scout": 25.54,
+    "expand": 2.4,
+    "attack": 13.93,
+    "tier2": 8.34
+   },
+   "dumb": {
+    "stuck": {
+     "n": 40,
+     "p50": 0.31,
+     "p95": 1.24,
+     "max": 4.23
+    },
+    "oscillation": {
+     "n": 40,
+     "p50": 9.46,
+     "p95": 80.13,
+     "max": 146.23
+    },
+    "retreatLoops": {
+     "n": 40,
+     "p50": 0,
+     "p95": 0,
+     "max": 0
+    },
+    "threatIgnored": {
+     "n": 40,
+     "p50": 0,
+     "p95": 6.34,
+     "max": 41.36
+    },
+    "wrongTarget": {
+     "n": 40,
+     "p50": 0,
+     "p95": 56,
+     "max": 189.34
+    },
+    "overkill": {
+     "n": 40,
+     "p50": 0.08,
+     "p95": 0.53,
+     "max": 0.93
+    },
+    "badFights": {
+     "n": 40,
+     "p50": 0.26,
+     "p95": 0.55,
+     "max": 1
+    },
+    "pushNoFight": {
+     "n": 29,
+     "p50": 0,
+     "p95": 0.3,
+     "max": 0.5
+    },
+    "pushSpread": {
+     "n": 34,
+     "p50": 5.15,
+     "p95": 15.13,
+     "max": 22.6
+    },
+    "scoutMiss": {
+     "n": 40,
+     "p50": 0.87,
+     "p95": 0.9,
+     "max": 0.91
+    }
+   },
+   "plausibility": {
+    "commandsMax5s": 86,
+    "commandsPerMin": 78.4,
+    "reactionP50": 2.88,
+    "reactionMin": 0.08
+   },
+   "stuckMax": 700
+  },
+  "wild": {
+   "sideGames": 40,
+   "openings": {
+    "clusters": 5,
+    "modalShare": 0.68,
+    "entropy": 1.35,
+    "modal": "b:farm b:barracks b:leywell t:worker t:worker t:worker t:melee t:melee b:farm b:farm t:melee t:melee b:mineworks t:worker t:worker"
+   },
+   "mixClusters": 5,
+   "firstAttack": {
+    "median": 16.55,
+    "cv": 0.37,
+    "n": 39
+   },
+   "times": {
+    "scout": 22.63,
+    "expand": 5.2,
+    "attack": 16.55,
+    "tier2": 7.07
+   },
+   "dumb": {
+    "stuck": {
+     "n": 40,
+     "p50": 0.19,
+     "p95": 0.59,
+     "max": 1.14
+    },
+    "oscillation": {
+     "n": 40,
+     "p50": 10.12,
+     "p95": 58.93,
+     "max": 82.95
+    },
+    "retreatLoops": {
+     "n": 40,
+     "p50": 0,
+     "p95": 0,
+     "max": 1.46
+    },
+    "threatIgnored": {
+     "n": 40,
+     "p50": 0,
+     "p95": 4.81,
+     "max": 7.98
+    },
+    "wrongTarget": {
+     "n": 40,
+     "p50": 2.85,
+     "p95": 164.05,
+     "max": 269.66
+    },
+    "overkill": {
+     "n": 40,
+     "p50": 0.29,
+     "p95": 0.48,
+     "max": 0.56
+    },
+    "badFights": {
+     "n": 39,
+     "p50": 0.33,
+     "p95": 0.53,
+     "max": 0.6
+    },
+    "pushNoFight": {
+     "n": 28,
+     "p50": 0,
+     "p95": 0.5,
+     "max": 0.5
+    },
+    "pushSpread": {
+     "n": 36,
+     "p50": 6.68,
+     "p95": 20.3,
+     "max": 27.7
+    },
+    "scoutMiss": {
+     "n": 40,
+     "p50": 0.9,
+     "p95": 0.91,
+     "max": 0.92
+    }
+   },
+   "plausibility": {
+    "commandsMax5s": 40,
+    "commandsPerMin": 53.75,
+    "reactionP50": 1.98,
+    "reactionMin": 0.08
+   },
+   "stuckMax": 537
+  }
+ },
+ "matchups": {
+  "crown-wild": {
+   "games": 8,
+   "leadChangeRate": 0.38,
+   "noLeadChange": 0.63,
+   "comebacks": 0,
+   "deficitP90": 0.27,
+   "decidedAt": 19.84,
+   "medianReal": 22.88,
+   "timeouts": 0
+  },
+  "crown-well": {
+   "games": 8,
+   "leadChangeRate": 1.5,
+   "noLeadChange": 0.13,
+   "comebacks": 0.5,
+   "deficitP90": 0.45,
+   "decidedAt": 17.92,
+   "medianReal": 20.85,
+   "timeouts": 0
+  },
+  "crown-horn": {
+   "games": 8,
+   "leadChangeRate": 2,
+   "noLeadChange": 0,
+   "comebacks": 0.63,
+   "deficitP90": 0.58,
+   "decidedAt": 25.67,
+   "medianReal": 26.1,
+   "timeouts": 0
+  },
+  "horn-wild": {
+   "games": 8,
+   "leadChangeRate": 2.25,
+   "noLeadChange": 0,
+   "comebacks": 0.43,
+   "deficitP90": 0.4,
+   "decidedAt": 22.67,
+   "medianReal": 31.76,
+   "timeouts": 1
+  },
+  "coin-crown": {
+   "games": 8,
+   "leadChangeRate": 1.88,
+   "noLeadChange": 0,
+   "comebacks": 0.5,
+   "deficitP90": 0.57,
+   "decidedAt": 21.17,
+   "medianReal": 24.03,
+   "timeouts": 0
+  },
+  "rime-wild": {
+   "games": 8,
+   "leadChangeRate": 1.25,
+   "noLeadChange": 0,
+   "comebacks": 0.75,
+   "deficitP90": 0.42,
+   "decidedAt": 20.75,
+   "medianReal": 25.09,
+   "timeouts": 1
+  },
+  "crown-rime": {
+   "games": 8,
+   "leadChangeRate": 1.5,
+   "noLeadChange": 0,
+   "comebacks": 0.63,
+   "deficitP90": 0.44,
+   "decidedAt": 21.5,
+   "medianReal": 24.02,
+   "timeouts": 0
+  },
+  "horn-rime": {
+   "games": 8,
+   "leadChangeRate": 1.25,
+   "noLeadChange": 0,
+   "comebacks": 0.75,
+   "deficitP90": 0.47,
+   "decidedAt": 11.67,
+   "medianReal": 19.23,
+   "timeouts": 1
+  },
+  "horn-well": {
+   "games": 8,
+   "leadChangeRate": 0.88,
+   "noLeadChange": 0.25,
+   "comebacks": 0,
+   "deficitP90": 0.31,
+   "decidedAt": 21.25,
+   "medianReal": 20.98,
+   "timeouts": 1
+  },
+  "well-wild": {
+   "games": 8,
+   "leadChangeRate": 1.13,
+   "noLeadChange": 0.25,
+   "comebacks": 0.63,
+   "deficitP90": 0.45,
+   "decidedAt": 21.92,
+   "medianReal": 26.46,
+   "timeouts": 0
+  },
+  "coin-horn": {
+   "games": 8,
+   "leadChangeRate": 1.63,
+   "noLeadChange": 0,
+   "comebacks": 1,
+   "deficitP90": 0.53,
+   "decidedAt": 30.58,
+   "medianReal": 24.61,
+   "timeouts": 4
+  },
+  "coin-wild": {
+   "games": 8,
+   "leadChangeRate": 2,
+   "noLeadChange": 0,
+   "comebacks": 0.75,
+   "deficitP90": 0.59,
+   "decidedAt": 30.09,
+   "medianReal": 28.91,
+   "timeouts": 3
+  },
+  "coin-well": {
+   "games": 8,
+   "leadChangeRate": 1.25,
+   "noLeadChange": 0,
+   "comebacks": 1,
+   "deficitP90": 0.63,
+   "decidedAt": 17.08,
+   "medianReal": 25.09,
+   "timeouts": 1
+  },
+  "rime-well": {
+   "games": 8,
+   "leadChangeRate": 1,
+   "noLeadChange": 0.25,
+   "comebacks": 0.57,
+   "deficitP90": 0.55,
+   "decidedAt": 23.83,
+   "medianReal": 30,
+   "timeouts": 1
+  },
+  "coin-rime": {
+   "games": 8,
+   "leadChangeRate": 1,
+   "noLeadChange": 0,
+   "comebacks": 0,
+   "deficitP90": 0.31,
+   "decidedAt": 10.58,
+   "medianReal": 31.56,
+   "timeouts": 1
+  }
+ },
+ "maps": {
+  "vale": {
+   "games": 120,
+   "leadChangeRate": 1.39,
+   "noLeadChange": 0.1,
+   "comebacks": 0.54,
+   "deficitP90": 0.56,
+   "decidedAt": 21.33,
+   "medianReal": 24.45,
+   "timeouts": 14
+  }
+ },
+ "flags": [
+  {
+   "where": "coin",
+   "kind": "stuckMax",
+   "what": "a unit stuck 1007 s (over 30)",
+   "seeds": [
+    104,
+    108,
+    111,
+    113,
+    119,
+    114,
+    123,
+    128
+   ]
+  },
+  {
+   "where": "coin",
+   "kind": "commands5s",
+   "what": "77 orders in 5 s (over 22)",
+   "seeds": [
+    104,
+    108,
+    111,
+    113,
+    119,
+    114,
+    129,
+    123
+   ]
+  },
+  {
+   "where": "coin",
+   "kind": "reaction",
+   "what": "answered a threat 0.08 s after first seeing it (under 0.25)",
+   "seeds": [
+    111,
+    113,
+    114,
+    123,
+    128,
+    126,
+    143,
+    141
+   ]
+  },
+  {
+   "where": "crown",
+   "kind": "modalOpening",
+   "what": "modal opening in 70% of 40 games (over 60%): b:farm b:barracks b:leywell t:worker t:worker t:worker t:melee b:farm b:farm t:melee t:melee r:feudal t:melee b:mineworks t:worker"
+  },
+  {
+   "where": "crown",
+   "kind": "stuckMax",
+   "what": "a unit stuck 378 s (over 30)",
+   "seeds": [
+    100,
+    101,
+    104,
+    103,
+    119,
+    133,
+    146,
+    147
+   ]
+  },
+  {
+   "where": "crown",
+   "kind": "commands5s",
+   "what": "37 orders in 5 s (over 22)",
+   "seeds": [
+    101,
+    102,
+    104,
+    116,
+    117,
+    115,
+    132,
+    133
+   ]
+  },
+  {
+   "where": "crown",
+   "kind": "reaction",
+   "what": "answered a threat 0.08 s after first seeing it (under 0.25)",
+   "seeds": [
+    101,
+    102,
+    117,
+    115,
+    133,
+    145
+   ]
+  },
+  {
+   "where": "horn",
+   "kind": "modalOpening",
+   "what": "modal opening in 90% of 40 games (over 60%): r:bitterblood b:farm b:farm t:hogvester b:leywell b:barracks t:melee t:melee b:farm b:mineworks t:melee b:farm t:melee t:melee t:melee"
+  },
+  {
+   "where": "horn",
+   "kind": "openingEntropy",
+   "what": "opening entropy 0.47 bits (under 0.5)"
+  },
+  {
+   "where": "horn",
+   "kind": "stuckMax",
+   "what": "a unit stuck 421 s (over 30)",
+   "seeds": [
+    100,
+    105,
+    106,
+    107,
+    108,
+    115,
+    120,
+    121
+   ]
+  },
+  {
+   "where": "horn",
+   "kind": "commands5s",
+   "what": "41 orders in 5 s (over 22)",
+   "seeds": [
+    100,
+    106,
+    105,
+    108,
+    107,
+    115,
+    121,
+    122
+   ]
+  },
+  {
+   "where": "horn",
+   "kind": "reaction",
+   "what": "answered a threat 0.08 s after first seeing it (under 0.25)",
+   "seeds": [
+    105,
+    106,
+    115,
+    120,
+    122,
+    130,
+    135,
+    136
+   ]
+  },
+  {
+   "where": "rime",
+   "kind": "modalOpening",
+   "what": "modal opening in 90% of 40 games (over 60%): t:worker t:scout t:scout t:worker b:mineworks t:worker t:worker b:barracks t:worker t:worker t:melee t:worker t:scout b:mineworks t:worker"
+  },
+  {
+   "where": "rime",
+   "kind": "openingEntropy",
+   "what": "opening entropy 0.47 bits (under 0.5)"
+  },
+  {
+   "where": "rime",
+   "kind": "stuckMax",
+   "what": "a unit stuck 1349 s (over 30)",
+   "seeds": [
+    110,
+    103,
+    112,
+    118,
+    114,
+    122,
+    125,
+    127
+   ]
+  },
+  {
+   "where": "rime",
+   "kind": "commands5s",
+   "what": "50 orders in 5 s (over 22)",
+   "seeds": [
+    103,
+    112,
+    114,
+    122,
+    127,
+    133,
+    137,
+    140
+   ]
+  },
+  {
+   "where": "rime",
+   "kind": "reaction",
+   "what": "answered a threat 0.08 s after first seeing it (under 0.25)",
+   "seeds": [
+    107,
+    112,
+    118,
+    122,
+    127,
+    133,
+    142,
+    144
+   ]
+  },
+  {
+   "where": "well",
+   "kind": "stuckMax",
+   "what": "a unit stuck 700 s (over 30)",
+   "seeds": [
+    102,
+    113,
+    117,
+    112,
+    128,
+    127,
+    143,
+    151
+   ]
+  },
+  {
+   "where": "well",
+   "kind": "commands5s",
+   "what": "86 orders in 5 s (over 22)",
+   "seeds": [
+    102,
+    106,
+    109,
+    113,
+    117,
+    112,
+    121,
+    124
+   ]
+  },
+  {
+   "where": "well",
+   "kind": "reaction",
+   "what": "answered a threat 0.08 s after first seeing it (under 0.25)",
+   "seeds": [
+    112,
+    124,
+    128,
+    132,
+    127,
+    136,
+    139,
+    151
+   ]
+  },
+  {
+   "where": "wild",
+   "kind": "modalOpening",
+   "what": "modal opening in 68% of 40 games (over 60%): b:farm b:barracks b:leywell t:worker t:worker t:worker t:melee t:melee b:farm b:farm t:melee t:melee b:mineworks t:worker t:worker"
+  },
+  {
+   "where": "wild",
+   "kind": "stuckMax",
+   "what": "a unit stuck 537 s (over 30)",
+   "seeds": [
+    110,
+    116,
+    120,
+    125,
+    126,
+    135,
+    146,
+    141
+   ]
+  },
+  {
+   "where": "wild",
+   "kind": "commands5s",
+   "what": "40 orders in 5 s (over 22)",
+   "seeds": [
+    101,
+    109,
+    110,
+    111,
+    116,
+    120,
+    124,
+    131
+   ]
+  },
+  {
+   "where": "wild",
+   "kind": "reaction",
+   "what": "answered a threat 0.08 s after first seeing it (under 0.25)",
+   "seeds": [
+    101,
+    110,
+    111,
+    116,
+    124,
+    126,
+    140,
+    146
+   ]
+  },
+  {
+   "where": "vale",
+   "kind": "comebacks",
+   "what": "comebacks in 54% of decided games (outside 5–40%)"
+  }
+ ],
+ "about": "main's AI summary (tools/verify-ai/report.mjs --write-baseline): the dumb counters' percentiles the gate compares against",
+ "at": "2026-12-04"
+}
