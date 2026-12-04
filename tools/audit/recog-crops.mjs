@@ -18,7 +18,7 @@
  * Every people × role × hour × map gets a crop, then the rest are drawn at random up to --count; then shuffled.
  *
  *   node tools/audit/recog-crops.mjs out/ --url http://localhost:5201
- *     [--res 1080|1440|2160|WxH] [--scale n]   the screen, and a zoom other than the game's own
+ *     [--res 1080|1440|2160|WxH] [--zoom 1..5]   the screen, and a zoom other than the game's own (as the wheel sets it)
  *     [--maps vale] [--times day,night] [--pairs crown-horn,horn-crown,…]   the grid of scenes
  *     [--extra winter:night:crown-horn,…]    scenes besides the grid (map:hour:blue-red)
  *     [--count 120] [--seed 1] [--crop 160] [--query '&x=1']   (--query is added to the play URL: a prototype's switch)
@@ -38,7 +38,8 @@ const base = opt('--url', process.env.CROWN_URL ?? 'http://localhost:5201');
 const RES = { 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] };
 const resArg = opt('--res', '1080');
 const [width, height] = RES[resArg] ?? resArg.split('x').map(Number);
-const zoom = opt('--scale', null);
+// a zoom other than the game's own, set as the wheel sets it (the rig, 1 to 5)
+const zoom = opt('--zoom', opt('--scale', null));
 const maps = opt('--maps', 'vale').split(',');
 const times = opt('--times', 'day,night').split(',');
 const pairs = opt('--pairs', 'crown-horn,horn-crown,wild-rime,rime-wild,well-coin,coin-well').split(',');
@@ -299,7 +300,7 @@ for (const c of pool) {
   used.add(unitKey(c));
 }
 shuffle(picked);
-const key = { made: new Date().toISOString(), url: base, query, res: `${width}x${height}`, crop: SIZE, seed, scenes: scenes.length, items: {} };
+const key = { made: new Date().toISOString(), url: base, query, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, items: {} };
 for (const [i, c] of picked.entries()) {
   const id = `c${String(i + 1).padStart(4, '0')}`;
   const png = await ana.evaluate(([s, x, y, n]) => crop(s, x, y, n), [c.shot, c.x, c.y, SIZE]);

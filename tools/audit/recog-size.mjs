@@ -226,11 +226,11 @@ const results = { res: {}, units: [], buildings: [] };
 for (const res of resList) {
   const [width, height] = RES[res] ?? res.split('x').map(Number);
   const p = await open(width, height, platePeople);
-  const scale = await p.evaluate(() => game.renderer.scale);
+  const { scale, minZoom, maxZoom } = await p.evaluate(() => ({ scale: game.renderer.scale, minZoom: game.rig.minZoom, maxZoom: game.rig.maxZoom }));
   // (the first shots of a fresh page can come before the view has drawn a unit: let it settle)
   await frame(p, 30);
   await p.waitForTimeout(1500);
-  results.res[res] = { width, height, scale };
+  results.res[res] = { width, height, scale, minZoom, maxZoom };
   console.log(`${res}: ${width}x${height}, scale ${scale}`);
 
   // ---- every unit, two facings: three-quarter (as never turned) and profile ----
@@ -469,7 +469,7 @@ const med = (a) => {
 const unitsAt = (res, pred) => results.units.filter((u) => u.res === res && u.facing === '3/4' && pred(u));
 const ROLES = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero', 'sapper', 'air', 'scout', 'special'];
 const FOOT = ['worker', 'melee', 'ranged', 'caster'];
-let md = `# On-screen size at the default zoom\n\nScreen pixels, feet to top, standing three-quarter on (height is the larger of three-quarter and profile in the per-unit table). Default zoom: ${R.map((r) => `${r}p ${results.res[r].scale}×`).join(', ')}.\n\n## Headline\n\n| | ${R.map((r) => `${r}p (${results.res[r].scale}×)`).join(' | ')} |\n|---|${R.map(() => '---|').join('')}\n`;
+let md = `# On-screen size at the default zoom\n\nScreen pixels, feet to top, standing three-quarter on (height is the larger of three-quarter and profile in the per-unit table). Default zoom: ${R.map((r) => `${r}p ${results.res[r].scale}×`).join(', ')}. The wheel zooms from ${results.res[R[0]].minZoom}× to ${results.res[R[0]].maxZoom}× (past the widest it opens the war table); every size here scales with the zoom: at n×, a height is this one × n ÷ the default.\n\n## Headline\n\n| | ${R.map((r) => `${r}p (${results.res[r].scale}×)`).join(' | ')} |\n|---|${R.map(() => '---|').join('')}\n`;
 const line = (name, f) => (md += `| ${name} | ${R.map(f).join(' | ')} |\n`);
 const footH = (r) => med(unitsAt(r, (u) => FOOT.includes(u.role)).map((u) => u.h));
 line('foot unit (worker, melee, ranged, caster), median height', (r) => `${footH(r)} px, ${pc(footH(r) / results.res[r].height)}`);

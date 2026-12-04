@@ -148,7 +148,7 @@ alive and the share of its unit-seconds: the proxy for which sprites to paint fi
 
 ```bash
 node tools/audit/recog-size.mjs out/ --url http://localhost:5201 [--res 1080,1440,2160] [--f crown,horn] [--plate crown] [--map vale]
-node tools/audit/recog-crops.mjs set/ --url http://localhost:5201 [--res 1080] [--scale n] [--maps vale] [--times day,night] \
+node tools/audit/recog-crops.mjs set/ --url http://localhost:5201 [--res 1080] [--zoom 1..5] [--maps vale] [--times day,night] \
   [--pairs crown-horn,horn-crown,wild-rime,rime-wild,well-coin,coin-well] [--extra winter:night:crown-horn] [--count 120] [--seed 1] [--query '&x=1']
 node tools/audit/rolecheck.mjs --url http://localhost:5201 --crowd set/crowd.json [--md out.md]
 ```
