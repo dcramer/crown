@@ -23,7 +23,7 @@ import { gnashUnitFrames } from './gnash/units';
 import { TENDER } from './wellUnits';
 import { DEFROSTER, rimeBeast, withBurrow } from './rimeUnits';
 import { empireDoll, empireEngine, relicLight } from './empireUnits';
-import { fallenBeast, figure, figureFall, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
+import { fallenBeast, figure, figureFall, mountFall, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit' | 'burrow' | 'seer';
 export interface FrameSet {
@@ -473,14 +473,15 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
           // struck: he drops to his knees (the seated pose, no seat), a mount buckles, then they fall
           const knees = spec.mount ? tint(buckle(body, 0.78), 0.92, 14) : tint(fx(seated(figure(spec.kneel ?? spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
           if (spec.mount) {
-            // (between, the mount goes down on its forelegs, nose first, the rider pitched over its neck)
+            // (between, the mount pitches onto its forelegs and the rider is thrown over its neck, drawn from the parts,
+            // dollUnits mountFall: the buckled frame turned whole was a stiff plank nose-down)
             // the dead lie in their facing: in profile from E and W, on the diagonals that profile turned like the living,
             // the head nearest from S and the rump from N (dollUnits fallenBeast; one side-on heap served every facing)
             // (the corpse laid out from the plain profile and turned after: sheared and then squashed, the head came away)
             // (the rider thrown clear of it: before it from S, beyond it from N, half hidden)
             const lying = D === 'down' || D === 'up' ? { beast: fallenBeast(spec, D === 'down'), riderAt: D === 'down' ? 2 : 0, riderUp: D === 'down' ? 0 : 8, under: D === 'up' } : undefined;
             const dead = () => fx(mountFallen(figure(spec, 'side', 'walk', 0), spec.mount!.seat, true, spec.mount!.riderDx, lying));
-            row.push(i === 0 ? knees : i === 1 ? tint(topple(buckle(body, 0.62), body.h - 2, flip ? -14 : 14), 0.93, 8) : tint(dead(), 0.88));
+            row.push(i === 0 ? knees : i === 1 ? tint(fx(mountFall(spec, view)), 0.93, 8) : tint(dead(), 0.88));
           } else if (spec.heap) row.push(i === 0 ? knees : i === 1 ? tint(topple(knees, body.h - 2, flip ? -45 : 45), 0.95) : tint(fx(heapFrame(spec, true)), 0.88));
           else {
             // (a figure facing left falls to the left: every corpse lay head-east with its pool on the right)

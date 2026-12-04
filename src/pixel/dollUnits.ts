@@ -7,7 +7,7 @@
 import { DYE, Doll, R, legs, part, type Build, type Mats, type Part, type View } from './doll';
 import type { Pix } from './Pix';
 import { BOAR, MOUNT_CELL } from './mounts';
-import { partBox, rotPart, squashPart, swing } from './fall';
+import { cutBelow, partBox, rotPart, squashPart, swing } from './fall';
 
 export type Act = 'walk' | 'attack';
 
@@ -354,6 +354,71 @@ export function figureFall(s: FigureSpec, view: View, opts?: { turn?: 'down' | '
     const hand = swing(0, arm.rows.length - 1, armTurn);
     const hx = Math.round(ax + hand[0]);
     d.put(r, side ? hx + 2 - (i0 - r.ax) : hx - 1 - (i1 - r.ax), foot - 1 - (j1 - r.ay), m, side ? 7 : 0.3);
+  }
+  return d.render({ volume: true });
+}
+
+/**
+ * The middle of a rider's death (mwUnits dollFrames), drawn from the parts: the beast pitching onto its forelegs, the
+ * forehand sunk below the foot line as the knees fold, and the rider thrown forward over its neck, the body pitched
+ * further than the beast, the head lolling, the arms flung ahead and the weapon flying free. In profile the beast turns
+ * nose-down about its hind hooves; head-on and from behind it sinks onto its folded forelegs and the rider pitches over
+ * to the viewer's right, the way he will lie.
+ */
+export function mountFall(s: FigureSpec, view: View): Pix {
+  const size = MOUNT_CELL,
+    foot = size - 2,
+    side = view === 'side';
+  const d = new Doll(size, size);
+  const m = s.mats,
+    mt = s.mount!;
+  const cx = size / 2 - (side ? 2 : 0);
+  const pitch = 18,
+    sink = view === 'down' ? 4 : 3;
+  if (side) {
+    // turned about the hind hoof (canvas column 8, the part's last row): the forehand drops, the knees fold under
+    const bp = mt.side[0],
+      hoof = { i: 8, j: bp.rows.length - 1 };
+    const r = rotPart(bp, pitch, hoof.i, hoof.j);
+    d.put(cutBelow(r, foot, foot), cx + hoof.i - size / 2, foot, m, 0);
+  } else {
+    const at = size - 1 + sink;
+    d.put(cutBelow(mt[view][0], at, foot), cx, at, m, 0);
+  }
+  // the rider: his waist where the saddle was, carried forward and down with the beast's withers
+  const torso = s.torso[view];
+  const n = torso.rows.length;
+  const waist = { x: cx + (side ? (s.mount!.riderDx ?? 0) + 5 : 1), y: size - 1 - mt.seat + (side ? 3 : sink - 1) };
+  const tilt = side ? 62 : 38,
+    loll = 28;
+  const [nx, ny] = swing(0, -n, tilt);
+  const [sx0, sy0] = swing(side ? 1 : 0, -(n - 1), tilt);
+  const shoulder = { x: Math.round(waist.x + sx0), y: Math.round(waist.y + sy0) };
+  const shieldP = s.shield ? (side ? s.shield.side : s.shield.front) : null;
+  const shieldAt = (g: number) => {
+    const [qx, qy] = swing(side ? -3 : -(s.handX ?? -4), -(n - 2), tilt);
+    d.put(rotPart(shieldP!, tilt), Math.round(waist.x + qx), Math.round(waist.y + qy), m, g);
+  };
+  if (shieldP && (side || view === 'up')) shieldAt(0.5);
+  d.put(rotPart(torso, tilt, torso.ax, n - 1), waist.x, waist.y, m, 2);
+  const fore = mt.fore?.[view];
+  if (fore) {
+    const at = size - 1 + sink;
+    d.put(cutBelow(fore, at, foot), cx, at, m, 2.5);
+  }
+  const headP = s.head[view];
+  d.put(rotPart(headP, tilt + loll, headP.ax, headP.ay), Math.round(waist.x + nx), Math.round(waist.y + ny), m, 5);
+  // the arms thrown out ahead of him (in profile) or flung up away from the fall
+  const armTurn = side ? -120 : 140;
+  d.put(rotPart(s.arm, armTurn, s.arm.ax, 0), shoulder.x + (side ? 1 : -3), shoulder.y + 1, m, side ? 6 : 4);
+  if (shieldP && view === 'down') shieldAt(4.5);
+  // the weapon let go, tumbling clear: ahead of the beast's head in profile, off to the far side head-on
+  const w = s.weapon?.[0];
+  if (w?.rows.some((r) => /[^.]/.test(r))) {
+    const r = rotPart(w, side ? 130 : -70),
+      b = partBox(r);
+    const x = side ? Math.min(size - 2 - (b.i1 - r.ax), shoulder.x + 6 - (b.i0 - r.ax)) : 2 - (b.i0 - r.ax);
+    d.put(r, x, Math.round(shoulder.y + 2 - (b.j1 - b.j0) / 2 - (b.j0 - r.ay)), m, 7);
   }
   return d.render({ volume: true });
 }
