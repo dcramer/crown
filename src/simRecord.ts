@@ -672,11 +672,10 @@ class Recorder implements OrderWatcher {
   private heard(t: number, kind: string, d: Record<string, number | string>) {
     const s = (this.sides[t].said ??= { kinds: {}, pushEnd: {}, retreatOdds: [], draws: [], recognised: [] });
     s.kinds[kind] = (s.kinds[kind] ?? 0) + 1;
-    const name = String(d.strategy ?? d.name ?? d.as ?? '?');
     if (kind === 'push.end') s.pushEnd[String(d.reason ?? '?')] = (s.pushEnd[String(d.reason ?? '?')] ?? 0) + 1;
     else if (kind === 'retreat' && typeof d.odds === 'number') s.retreatOdds.push(Math.round(d.odds * 100) / 100);
-    else if (kind === 'strategy.draw') s.draws.push(name);
-    else if (kind === 'recognised') s.recognised.push(name);
+    else if (kind === 'strategy.draw') s.draws.push(String(d.id ?? '?'));
+    else if (kind === 'recognised') s.recognised.push(String(d.plan ?? '?'));
   }
 
   finish(): GameRecord {
