@@ -14,7 +14,7 @@ import { Doll, R, part, type Mats, type Part, type View } from './doll';
 import { CELL, FIRE, figure, type FigureSpec } from './dollUnits';
 import { HORSE } from './mounts';
 import { Pix } from './Pix';
-import { buckle, fallen, flipX, teamed, tint } from './mw';
+import { buckle, fallen, flipX, teamed, tint, topple } from './mw';
 import { downed } from './flyers';
 import { settle } from './idle';
 import type { FrameSet, MWFrames } from './mwUnits';
@@ -1299,7 +1299,8 @@ export function balloonFrames(team: number): MWFrames {
     const a = fx(balloon(view, 0)),
       b = fx(balloon(view, 1)),
       c = fx(balloon(view, -1));
-    frames.push([a, a, b, a, c, a, b, a, c, tint(a, 0.92, 14), downed(a, false), tint(downed(a, false), 0.85)]);
+    // (between, the envelope tips over and goes down: struck, then lying, and its fall was one frame)
+    frames.push([a, a, b, a, c, a, b, a, c, tint(a, 0.92, 14), tint(topple(a, 28, D === 'left' ? -35 : 35), 0.9), tint(downed(a, false), 0.85)]);
   }
   return { frames, w: 36, h: 36, ax: 18, ay: 28, sets: SETS.map((x) => ({ ...x })) };
 }

@@ -114,6 +114,8 @@ export function unitFrames(f: Faction, k: UnitKey, team = 0, variant = ''): Retu
 }
 
 const STILL: UnitKey[] = ['siege', 'wagon', 'camp'];
+/** Seconds a soldier takes from struck to lying (a titan has its own slower fall). */
+export const DEATH_FALL = 0.8;
 /** The Ultimates that walk: drawn two to three times a cavalryman, and they fall like it. */
 export const TITANS: ReadonlySet<UnitKey> = new Set<UnitKey>(['tusker', 'colossus', 'hand']);
 
@@ -596,9 +598,12 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
         deadT += dt;
         // (a titan goes down slowly, a frame every half second, and lies a moment before it sinks: at a soldier's
         // pace the Colossus dropped like a man)
+        // (a soldier is down in DEATH_FALL, on the view's own clock: in the sim's 0.4 s, standing to flat, a loss in a
+        // crowd was missed)
         const slow = TITANS.has(key);
-        sprite.dead = Math.max(0.001, Math.min(1, Math.max(0, deadT - (slow ? 2.2 : 0.6)) / 2.5));
-        f = Math.min(lay.map.die.n - 1, slow ? Math.floor((deadT / 1.5) * lay.map.die.n) : Math.floor(a.dead * lay.map.die.n * 1.4));
+        sprite.dead = Math.max(0.001, Math.min(1, Math.max(0, deadT - (slow ? 2.2 : DEATH_FALL + 0.2)) / 2.5));
+        const n = lay.map.die.n;
+        f = Math.min(n - 1, slow ? Math.floor((deadT / 1.5) * n) : Math.floor((deadT * (n - 1)) / DEATH_FALL));
       } else if (a.attack >= 0 && lay.map.attack) {
         action = 'attack';
         f = Math.min(lay.map.attack.n - 1, Math.floor(a.attack * lay.map.attack.n));

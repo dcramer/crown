@@ -8,7 +8,7 @@
  * it; a mount's whole frame is turned as the flyers' are.
  */
 import { Pix } from '../Pix';
-import { buckle, fallen, flipX, teamed, tint } from '../mw';
+import { buckle, fallen, flipX, teamed, tint, topple } from '../mw';
 import { downed, turned } from '../flyers';
 import type { FrameSet, MWFrames } from '../mwUnits';
 import { UNIT_INK } from './kit';
@@ -69,7 +69,7 @@ export function rigFrames(p: Painter, team: number): MWFrames {
     const side = p.beast && view !== 'side' ? fx(p.paint({ view: 'side', act: 'walk', i: 0, turn: 0 })) : body;
     const die = p.beast
       ? [tint(buckle(body, 0.78), 0.92, 14), downed(side, false, false, p.foot), tint(downed(side, true, false, p.foot), 0.92)]
-      : [tint(reel(buckle(body, 0.86), p.foot, flip ? -1 : 1), 0.92, 14), lie(tint(fallen(body, p.foot), 0.95), flip), lie(tint(fallen(body, p.foot, true), 0.88), flip)];
+      : [tint(reel(buckle(body, 0.86), p.foot, flip ? -1 : 1), 0.92, 14), tint(topple(buckle(body, 0.8), p.foot, flip ? -45 : 45), 0.95), lie(tint(fallen(slump(body, p.foot), p.foot, true), 0.88), flip)];
     const idle = p.idle ? Array.from({ length: p.idle }, (_, i) => ask('idle', i)) : [body];
     const row = [...idle, ...walk, ...atk, ...die];
     for (const e of p.extra ?? []) for (let i = 0; i < e.set.n; i++) row.push(ask(e.set.action === 'sit' ? 'walk' : 'attack', i, e.paint));
@@ -91,6 +91,28 @@ function reel(q: Pix, foot: number, dir: number): Pix {
       if (v && x + dx >= 0 && x + dx < q.w) r.px[y * q.w + x + dx] = v;
     }
   }
+  return r;
+}
+
+/**
+ * How a figure lies: crumpled at the knees and hips, not stretched out (laid down straight from the walk, every
+ * corpse was a man mid-stride on his side, weapon still in hand): the legs folded up under the body by half.
+ */
+function slump(q: Pix, foot: number): Pix {
+  let y0 = q.h;
+  for (let i = 0; i < q.px.length && y0 === q.h; i++) if (q.px[i]) y0 = Math.floor(i / q.w);
+  const hip = Math.round(y0 + (foot - y0) * 0.55),
+    drop = foot - hip - Math.round((foot - hip) * 0.5);
+  const r = new Pix(q.w, q.h);
+  for (let y = 0; y < q.h; y++)
+    for (let x = 0; x < q.w; x++) {
+      const v = q.px[y * q.w + x];
+      if (!v) continue;
+      // the legs below the hip folded to half their length and the body sunk onto them, the knees forward
+      const ny = y <= hip ? y + drop : hip + drop + Math.round((y - hip) * 0.5),
+        nx = y <= hip ? x : x + Math.round((y - hip) * 0.4);
+      if (ny < q.h && nx < q.w) r.px[ny * q.w + nx] = v;
+    }
   return r;
 }
 

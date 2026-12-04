@@ -45,3 +45,40 @@ An idle unit's breathing alone changes its frame about 2.2 times a second.
 **Sheets.** `<people>-walk.png` shows each unit marching east with the camera held still, a fifteenth of a second a frame, before on the left and after on the right.
 
 **By eye.** The army reads calmer. The Council's big boots now take long, slow steps instead of paddling. Infantry step at a march rather than a scurry. The Monk's robe sways instead of buzzing, and horses canter rather than flicker.
+
+## 2. Deaths read
+
+**What changed** (all view side):
+
+- **The fall.** A soldier now goes from struck to lying in `DEATH_FALL` = 0.8 s, timed on the view's own clock (`src/pixel/sprites.ts`); before, it was the sim's `anim.dead`, flat in 0.4 s. Titans keep their own slower fall, a frame every 0.5 s. The darkening starts once the body lies, at 1.0 s (it used to start at 0.6 s), and the team base still goes the moment a unit dies. A corpse still darkens and crumbles in steps and never fades by alpha.
+- **A middle pose for every death.** I added `topple` (`src/pixel/mw.ts`), which turns a frame about its feet, samples each pixel nine times and keeps the colour most samples land on, so the turned figure doesn't fray. The death's middle frame, which used to be the lying body a second time, is now the body going over:
+  - figures (Empire and Company dolls, the Gnash and Elms rig, the Defroster, the Council worker): the kneeling or reeling pose tipped 45° the way they will lie;
+  - horses (Empire and Company riders, Lion Knight, Captain): the mount buckled and pitched 14° nose down, going onto its forelegs with the rider thrown over its neck;
+  - the Trebuchet: its frame racked over as the axle goes;
+  - the two scout flyers (falcon, balloon): the flyer tipped as it goes down.
+- **Gnash and Elms corpses** were the walk pose laid on its side. They now lie slumped: the legs folded to half their length under the hips, knees forward (`slump` in `src/pixel/elms/rig.ts`).
+
+**The numbers** (`anim-strips.mjs`):
+- Every unit has 3 death poses, up from 37 of 73 (36 had 2).
+- The fall takes 0.8 s for soldiers (was 0.4 s) and 1.0 s for titans (unchanged).
+- The Gnash and Elms corpses are no closer to each other than before. The nearest pair overall is still the Company's two guns, at 0.152, unchanged.
+
+**Timings against the sim.**
+
+| Event | Time from death |
+| --- | --- |
+| Fall finished | 0.8 s |
+| Body starts to darken | 1.0 s |
+| Body fully dark | 3.5 s |
+| Sim drops the unit (`corpseT`) | 5.5 s |
+| View leaves the body lying | about 20 s more, then 2 s crumbling to bones |
+
+- Nothing in the sim takes a body before 5.5 s; no rule consumes or raises corpses.
+- A unit that leaves without dying (polymorph, a druid's shift, the swarm's morphs, the Whisp's burst, tribute) never plays a death.
+- The Colossus's claw lift is 1.6 s. The body is lying by 0.8 s, so it is down before it is flung at 1.2 s.
+
+**Perf.** `perf-scene --night` runs a 600-unit fight with deaths throughout: main 58.4 fps against 58.7 here, with at most 47 draws on both. The fallen are instances in the unit batch, so mass deaths add no draws.
+
+**Sheets.** `<people>-fall.png` shows each unit standing and then its three death frames, head-on and side-on, at 3×, before on the left and after on the right.
+
+**By eye.** Each loss now goes over rather than blinking to the ground: a stagger, a body going over, then a body lying. At 1× the middle frame reads as the figure toppling, and the 0.8 s fall is long enough to catch in a crowd. The slumped Gnash and Elms dead no longer lie mid-stride. Horse corpses are still the same side-on heap in every facing; that needs a painted heap per facing and is still open.
