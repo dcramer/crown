@@ -8,13 +8,15 @@
  *
  * Each role has its own outline in flat black (docs/factions/DISTINCTNESS.md, "The outline pass"):
  *
- * - The **Drudge**: a sack with legs. Hornless, bent double under a seed sack higher than his head and wider than his
- *   back, Bitterium in its mouth, a headband, a mending mallet swung down to the ground at work.
- * - The **Conscript**: a low wedge behind a disc. The widest, a bronze helm with its horns out level to the sides, a
- *   round team-rimmed shield held forward, legs wide, the head ahead of the shoulders, a cleaver kept low.
- * - The **Rocket Shoulder**: a lump under a long tube. A leather cap and goggles, a bronze tube longer than he is tall
- *   level on his far shoulder, a team band on its tail and its breech lit green; he drops to one knee to fire, the
- *   backblast out behind.
+ * - The **Drudge**: a sack with legs. Hornless, bent double under a dark, lumpy seed sack wider than his back, slung
+ *   behind his left shoulder and rising behind his head, never over it; Bitterium in its mouth, his bare banded head
+ *   and tusks in front, a mending mallet swung down to the ground at work.
+ * - The **Conscript**: a low wedge behind a disc. A domed bronze helm and ram's horns curled down to the jaw beside the
+ *   tusks, a round team-rimmed shield held forward (his biggest shape), legs wide, the head ahead of the shoulders, a
+ *   cleaver kept low.
+ * - The **Rocket Shoulder**: a lump under a long tube. A leather cap with small ram's hooks and goggles, a fat bronze
+ *   tube longer than he is tall level on his far shoulder, a team band on its tail and its breech lit green; he drops
+ *   to one knee to fire, the backblast out behind.
  * - The **Blackened Hand**: the one tall Gnash in the line, a zealot in a soot hood and a robe to the ground, a team
  *   stole, a bone mask, a staff with a lit crystal in its crook over her head and one black hand always raised.
  * - The **Sabotusk**: a sprinter bent double, goggles and a team head-wrap, a tarred keg of Bitterium charge strapped
@@ -23,11 +25,14 @@
  *   whose bronze claw holds a shard, and a war drum at her hip that she beats.
  * - The **Borrowed Dead**: a grave-grey corpse lent back by Kesk, shambling, arms out, Kesk's coin tied to its brow.
  *
+ * The head rule (docs/factions/DISTINCTNESS.md): no pale level line across the top of a Gnash head, the Company's brim,
+ * and nothing over the crown, the Warden's antlers.
+ *
  * Painted in rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground, 1 px a unit.
  */
 import { Pix } from '../Pix';
 import type { Ramp } from '../palette';
-import { BITTER, BONE, BRONZE, DEAD, DYE, FIRE, FUR, GREY, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, column, shard, slab, tone } from './kit';
+import { BITTER, BONE, BRONZE, DEAD, DYE, FIRE, FUR, GREY, HIDE, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, column, shard, slab, tone } from './kit';
 import { BOB, STRIDE, quarterX, type Ask, type Painter } from '../elms/rig';
 
 type Arms = 'cleaver' | 'rocket' | 'censer' | 'keg' | 'mallet' | 'staff' | 'claws';
@@ -248,9 +253,9 @@ function side(c: Ctx) {
       if (cape) hide(l, [[X(hx - B + 1.2), Y(sh + 0.4)], [X(hx - B - 1), Y(sh)], [X(-B - 1.8 - sway), Y(low)], [X(-B + 1.2 - sway), Y(low - 0.2)]], 0.62);
     });
   }
-  // the seed sack bowing him double: higher than his head and wider than his back, his head poking out under its
-  // front (the outline pass: a sack with legs)
-  if (f.sack) part(p, (l) => sackLoad(l, X(hx - 4), Y(sh + 4.4), 6.4, 5.2));
+  // the seed sack bowing him double: on his back behind the head, rising over it there, wider than his back (the
+  // outline pass: a sack with legs)
+  if (f.sack) part(p, (l) => sackLoad(l, X(hx - 5.8), Y(sh + 3.6), 5.8, 5, -1));
   // the far arm (shield arm), behind the body
   farArmSide(c);
   // the legs: the far one in shade, then the near one; a robe over them for the Hand. Kneeling, the far foot planted
@@ -380,7 +385,8 @@ function shieldSide(c: Ctx) {
     // as tall as his body, the wedge's face in the outline pass)
     const cx = X(hx + 5 + fwd),
       cy = Y(sh - 3.2);
-    l.ellipse(cx, cy, 3, 5.6, (x, y, nx, ny) => (nx > 0.55 || nx < -0.6 || ny * ny > 0.6 ? tone(DYE, 0.86 - ny * 0.2, x, y) : tone(RAWHIDE, 0.7 - nx * 0.2 - ny * 0.26, x, y)));
+    // (a step bigger with the ram's horns: the disc stays the biggest shape on him in every pose)
+    l.ellipse(cx, cy, 3.4, 6, (x, y, nx, ny) => (nx > 0.55 || nx < -0.6 || ny * ny > 0.6 ? tone(DYE, 0.86 - ny * 0.2, x, y) : tone(RAWHIDE, 0.7 - nx * 0.2 - ny * 0.26, x, y)));
     l.set(r(cx), r(cy) - 1, BRONZE[4]);
     l.set(r(cx), r(cy), BRONZE[2]);
   });
@@ -442,38 +448,10 @@ function nearArmSide(c: Ctx) {
         const yT = r(Y(sh)) - 2,
           xa = r(X(hx - 10)) + kick,
           xb = r(X(hx + 11)) + kick;
-        for (let x = xa; x <= xb; x++) {
-          l.set(x, yT, BRONZE[x < xa + 2 ? 3 : 4]);
-          l.set(x, yT + 1, BRONZE[2]);
-          l.set(x, yT + 2, BRONZE[1]);
-        }
-        // the bell mouth, flared a step proud of the tube
-        l.rect(xb, yT - 1, 2, 5, (x, y) => (y === yT - 1 ? BRONZE[4] : y === yT + 3 ? BRONZE[1] : x === xb + 1 && y > yT - 1 && y < yT + 3 ? HOLLOW : BRONZE[3]));
-        if (st !== 1 && st !== 2) {
-          l.set(xb + 1, yT + 1, BONE[4]);
-          l.set(xb + 2, yT + 1, BONE[3]);
-        }
-        if (st === 1) {
-          l.rect(xb + 2, yT, 2, 3, FIRE[2]);
-          l.set(xb + 2, yT + 1, FIRE[3]);
-          l.set(xb + 4, yT + 1, FIRE[1]);
-        }
-        // the team band round its tail, behind his head, and a bronze ring either side of it
-        for (let x = xa + 1; x <= xa + 4; x++) {
-          l.set(x, yT, TEAM[3]);
-          l.set(x, yT + 1, TEAM[2]);
-          l.set(x, yT + 2, TEAM[1]);
-        }
-        for (const bx of [xa, xa + 5]) l.rect(bx, yT, 1, 3, (_x, y) => BRONZE[y === yT ? 4 : 1]);
-        // the breech lit green
-        l.rect(xa - 1, yT, 1, 3, BITTER[2]);
-        l.set(xa - 1, yT + 1, BITTER[4]);
-        // the backblast out of the breech as it fires, and the smoke hanging at the mouth after
-        if (st === 1) backblast(l, xa - 1, yT + 1, -1);
-        if (st === 2) puff(l, xb + 3, yT - 1, 3, 2.2);
+        fatTube(l, xa, xb, yT, st, true);
         // the near arm down and forward to the grip under the tube, the fist on it
         arm(l, sx, sy + 1, X(hx + 3.4 + kick), Y(sh - 1.4), f.coat, 3, f.skin);
-        l.set(r(X(hx + 3.4 + kick)) + 1, yT + 3, STRAP[2]);
+        l.set(r(X(hx + 3.4 + kick)) + 1, yT + 4, STRAP[2]);
         break;
       }
       case 'keg': {
@@ -554,10 +532,16 @@ function cleaver(l: Pix, x0: number, y0: number, x1: number, y1: number) {
   l.set(r(x1) + 1, r(y1), BONE[4]);
 }
 
-/** The Drudge's seed sack: sackcloth, a band of the team's dye round its belly (seen from every side he turns). */
-function sack(l: Pix, cx: number, cy: number, rx: number, ry: number, bias: number) {
-  ball(l, cx, cy, rx, ry, SACKCLOTH, bias);
-  l.ellipse(cx, cy + 0.6, rx, ry, (x, y, nx, ny) => (Math.abs(ny) < 0.42 ? TEAM[ny < -0.1 ? 3 : nx > 0.4 ? 1 : 2] : null));
+/**
+ * The Drudge's seed sack: dark soot-brown hide, lumpy with the seed in it, a belly and a hump to its neck that leans
+ * `lean` (−1 left, 1 right) up behind his head. Pale and round over his head it was the Company's brim.
+ */
+function sack(l: Pix, cx: number, cy: number, rx: number, ry: number, lean: number) {
+  ball(l, cx, cy, rx, ry, SACK, 0.08);
+  ball(l, cx + lean * rx * 0.35, cy - ry * 0.75, rx * 0.62, ry * 0.6, SACK, 0.14);
+  ball(l, cx - lean * rx * 0.55, cy + ry * 0.35, rx * 0.5, ry * 0.5, SACK, 0);
+  // a patch of the side's dyed hide sewn on its belly (a band round it, it was a brim)
+  l.ellipse(cx - lean * 0.6, cy + ry * 0.12, rx * 0.46, ry * 0.44, (x, y, nx, ny) => (nx * nx + ny * ny > 0.8 && (x + y) & 1 ? STRAP[1] : tone(DYE, 0.7 - nx * 0.12 - ny * 0.2, x, y)));
 }
 
 /**
@@ -614,7 +598,7 @@ function quarter(c: Ctx): Pix {
   // is the far one, the sack humped behind his head (set out past it, hump and crystal read as the Hexer's staff:
   // rolecheck 0.29); turned away it is the near side of his back, in front of it, as from behind. (Behind the near
   // shoulder, it jumped from his left head-on to his right.)
-  if (f.sack && toward) part(p, (l) => sackLoad(l, P(0.2, -D - 1.8), Y(sh + 4.2), 7.4, 5.6));
+  if (f.sack && toward) part(p, (l) => sackLoad(l, P(1.4, -D - 3.4), Y(sh + 3.6), 5.8, 5.2, -1));
   if (f.arms === 'keg' && toward) part(p, (l) => kegBack(l, P(0, -D - 0.6), Y(sh + 3), c, 6));
   // the far arm, behind the body
   if (f.arms === 'rocket') part(p, (l) => arm(l, P(q * B, h - 0.4), Y(sh - 0.6), P(q * (B + 0.6), h + 6.4 + (st === 2 ? -1 : 0)), Y(sh - 1.2), f.coat, 1, f.skin, f.skin[1]));
@@ -677,14 +661,14 @@ function quarter(c: Ctx): Pix {
     });
   headAt(p, f.gear, f.skin, toward ? 'three' : 'back3', hc, Y(sh) + 1);
   if (f.arms === 'keg' && !toward) part(p, (l) => kegBack(l, P(0, -D - 0.6), Y(sh + 2.2), c, 8));
-  if (f.sack && !toward) part(p, (l) => sackLoad(l, P(-0.4, -D - 1.4), Y(sh + 3.4), 6.8, 5.6));
+  if (f.sack && !toward) part(p, (l) => sackLoad(l, P(-1.8, -D - 1.6), Y(sh + 3.2), 5.8, 5.2, -1));
   return p;
 }
 
 /**
  * The rocket's tube on the far shoulder, three-quarters: its full length kept, its tail out past the head (`hc` its
- * middle) so the team band stays clear of it and its mouth out past the other side, sloping with the turn (the mouth
- * down toward us, or up and away). Foreshortened as the shoulder turns, the band hid behind his head.
+ * middle) so the team band stays clear of it and its mouth out past the other side. Level as in profile (sloped with the
+ * turn, a thin tube read as a Company gun), its mouth half turned to us toward the camera.
  */
 function tube3(c: Ctx, P: (x: number, v: number) => number, B: number, hc: number) {
   const { p, f, Y, st, sh, q } = c;
@@ -694,41 +678,41 @@ function tube3(c: Ctx, P: (x: number, v: number) => number, B: number, hc: numbe
   const xa = xs - 10 + kick,
     xb = xs + 11 + kick;
   const y0 = r(Y(sh)) - 2;
-  // its rise: the tail higher than the mouth toward the camera, lower turned away
-  const yAt = (x: number) => y0 + Math.round(((x - xs) * q) / (q > 0 ? 5 : 8));
   part(p, (l) => {
-    for (let x = xa; x <= xb; x++) {
-      const y = yAt(x);
-      l.set(x, y, BRONZE[x < xa + 2 ? 3 : 4]);
-      l.set(x, y + 1, BRONZE[2]);
-      l.set(x, y + 2, BRONZE[1]);
-    }
-    // the bell: toward the camera its mouth half turned to us, dark inside; away, its flared back
-    const yb = yAt(xb);
-    l.rect(xb, yb - 1, 2, 5, (x, y) => (y === yb - 1 ? BRONZE[4] : y === yb + 3 ? BRONZE[1] : q > 0 && x === xb + 1 && y > yb - 1 && y < yb + 3 ? HOLLOW : BRONZE[3]));
-    if (q > 0 && st !== 1 && st !== 2) l.set(xb + 1, yb + 1, BONE[4]);
-    if (st === 1) {
-      l.rect(xb + 2, yb, 2, 3, FIRE[2]);
-      l.set(xb + 2, yb + 1, FIRE[3]);
-      l.set(xb + 4, yb + 1, FIRE[1]);
-    }
-    // the team band round its tail and a bronze ring either side; the breech lit green
-    for (let x = xa + 1; x <= xa + 4; x++) {
-      const y = yAt(x);
-      l.set(x, y, TEAM[3]);
-      l.set(x, y + 1, TEAM[2]);
-      l.set(x, y + 2, TEAM[1]);
-    }
-    for (const bx of [xa, xa + 5]) l.rect(bx, yAt(bx), 1, 3, (_x, y) => BRONZE[y === yAt(bx) ? 4 : 1]);
-    const ya = yAt(xa);
-    l.rect(xa - 1, ya, 1, 3, BITTER[2]);
-    l.set(xa - 1, ya + 1, BITTER[4]);
-    if (st === 1) backblast(l, xa - 1, ya + 1, -1);
-    if (st === 2) puff(l, xb + 3, yb - 1, 3, 2.2);
+    fatTube(l, xa, xb, y0, st, q > 0);
     // the near arm across to the grip under the tube, the fist on it
     const gx = xs + 3 + kick;
-    arm(l, P(-q * B, h + 0.2), Y(sh - 0.4) + 1, gx, yAt(r(gx)) + 2, f.coat, 3, f.skin);
+    arm(l, P(-q * B, h + 0.2), Y(sh - 0.4) + 1, gx, y0 + 3, f.coat, 3, f.skin);
   });
+}
+
+/**
+ * The rocket's tube level from its breech at `xa` to its mouth at `xb`, its top row `y` − 1: a fat bronze tube five
+ * rows deep (three, it was a Company gun's slim barrel), lit along its top; a team band on its tail between two bronze
+ * rings, the breech lit green; the bell mouth flared a step proud, dark inside and the warhead's bone nose in it when
+ * it turns to us (`open`), a flash on the shot, smoke after.
+ */
+function fatTube(l: Pix, xa: number, xb: number, y: number, st: number, open: boolean) {
+  const RING = [BRONZE[4], BRONZE[3], BRONZE[2], BRONZE[2], BRONZE[1]];
+  for (let x = xa; x <= xb; x++) for (let j = 0; j < 5; j++) l.set(x, y - 1 + j, j === 0 && x < xa + 2 ? BRONZE[3] : RING[j]);
+  l.rect(xb, y - 2, 2, 7, (x, yy) => (yy === y - 2 ? BRONZE[4] : yy === y + 4 ? BRONZE[1] : open && x === xb + 1 && yy > y - 1 && yy < y + 3 ? HOLLOW : BRONZE[3]));
+  if (open && st !== 1 && st !== 2) {
+    l.set(xb + 1, y + 1, BONE[4]);
+    l.set(xb + 2, y + 1, BONE[3]);
+  }
+  if (st === 1) {
+    l.rect(xb + 2, y - 1, 2, 5, FIRE[2]);
+    l.rect(xb + 2, y, 2, 3, FIRE[3]);
+    l.set(xb + 4, y + 1, FIRE[1]);
+  }
+  for (let x = xa + 1; x <= xa + 4; x++) for (let j = 0; j < 5; j++) l.set(x, y - 1 + j, TEAM[j < 1 ? 3 : j < 4 ? 2 : 1]);
+  for (const bx of [xa, xa + 5]) l.rect(bx, y - 1, 1, 5, (_x, yy) => BRONZE[yy === y - 1 ? 4 : 1]);
+  // the breech lit green
+  l.rect(xa - 1, y - 1, 1, 5, BITTER[2]);
+  l.rect(xa - 1, y, 1, 3, BITTER[3]);
+  l.set(xa - 1, y + 1, BITTER[4]);
+  if (st === 1) backblast(l, xa - 1, y + 1, -1);
+  if (st === 2) puff(l, xb + 3, y - 2, 3, 2.2);
 }
 
 /**
@@ -738,13 +722,15 @@ function tube3(c: Ctx, P: (x: number, v: number) => number, B: number, hc: numbe
  * of them becomes a body colour a green side's trim sinks into. (Two bright shards in every facing did: teamcheck ΔE
  * 19; shown in some facings and not others, they flickered as he turned.)
  */
-function sackLoad(l: Pix, cx: number, cy: number, rx: number, ry: number) {
-  sack(l, cx, cy, rx, ry, -0.06);
-  const x = r(cx - 0.4),
-    y = r(cy - ry) + 1;
-  // (the crystal low in its mouth, one nub: standing tall out of it, it spiked the sack's dome, and a pair of points on
-  // top of him read as horns, where the Drudge is the hornless one)
-  l.stamp(x - 1, y - 2, ['.GL.', 'LMMD'], { G: LOAD[3], L: LOAD[2], M: LOAD[1], D: LOAD[0] });
+function sackLoad(l: Pix, cx: number, cy: number, rx: number, ry: number, lean = 0) {
+  sack(l, cx, cy, rx, ry, lean);
+  // its neck, tied with a cord of the side's dye, and the seed glowing in its open mouth
+  const x = r(cx + lean * rx * 0.35),
+    y = r(cy - ry * 1.35) + 1;
+  l.rect(x - 1, y + 1, 3, 1, (px) => TEAM[px === x - 1 ? 3 : 2]);
+  // (the crystal low in its mouth, a few lit pixels: standing tall out of it, it spiked the sack, and a pair of points
+  // on top of him read as horns, where the Drudge is the hornless one)
+  l.stamp(x - 1, y - 1, ['.G.', 'LML'], { G: LOAD[3], L: LOAD[2], M: LOAD[1] });
 }
 
 // ---------------------------------------------------------------------------
@@ -767,7 +753,7 @@ function front(c: Ctx, back: boolean, arms?: () => void) {
     part(p, (l) => hide(l, [[X(-B - 0.4), Y(sh)], [X(B + 0.4), Y(sh)], [X(B + 1.2), Y(hip)], [X(-B - 1.2), Y(hip)]], 0.5, 0.4, f.drape === 'cape' ? FUR : TEAM));
   if (back && f.shield && !q) part(p, (l) => shieldFace(l, X(-ws * (B + 1.2)), Y(sh - 2.6), true));
   // (the sack behind him and round him, over his head and out past both shoulders: a sack with legs)
-  if (!back && f.sack) part(p, (l) => sackLoad(l, X(0), Y(sh + 3.8), 7.4, 5.4));
+  if (!back && f.sack) part(p, (l) => sackLoad(l, X(3.6), Y(sh + 3.2), 5.6, 5, 1));
   // the Sabotusk's keg across his shoulders behind his head
   if (!back && f.arms === 'keg') part(p, (l) => kegBack(l, X(0), Y(sh + 2.4), c, 10));
   // the staff behind the free hand
@@ -778,8 +764,8 @@ function front(c: Ctx, back: boolean, arms?: () => void) {
     part(p, (l) => {
       const tx = X(ws * (B + 1.4)),
         ty = Y(sh + 1.4) - (st === 2 ? 1 : 0);
-      column(l, tx, ty - 6, ty, 1.6, BRONZE, 0.1);
-      for (let y = r(ty - (back ? 4 : 6)); y <= r(ty - (back ? 2 : 4)); y++) for (let x = r(tx - 1.6); x <= r(tx + 1.6); x++) l.set(x, y, TEAM[x < tx ? 3 : 2]);
+      column(l, tx, ty - 6, ty, 2.2, BRONZE, 0.1);
+      for (let y = r(ty - (back ? 4 : 6)); y <= r(ty - (back ? 2 : 4)); y++) for (let x = r(tx - 2.2); x <= r(tx + 2.2); x++) l.set(x, y, TEAM[x < tx ? 3 : 2]);
       if (!back) l.rect(r(tx) - 1, r(ty - 7), 3, 1, BITTER[3]);
     });
   if (!f.robe)
@@ -845,7 +831,7 @@ function front(c: Ctx, back: boolean, arms?: () => void) {
     part(p, (l) => {
       // the sack humped high over his left shoulder, half his head behind it: from behind a porter is his load (slung
       // low under the head, it was all but hidden, and he was one more small back among the Sabotusk and the dead)
-      sackLoad(l, X(0), Y(sh + 3.2), 7.6, 5.6);
+      sackLoad(l, X(-3.6), Y(sh + 3), 5.6, 5, -1);
       l.line(r(X(-2.6)), r(Y(sh - 1.6)), r(X(2.6)), r(Y(sh - 1.6)), STRAP[1]);
     });
   if (back && f.arms === 'keg') part(p, (l) => kegBack(l, X(0), Y(sh + 2), c, 10));
@@ -853,7 +839,7 @@ function front(c: Ctx, back: boolean, arms?: () => void) {
 
 /** The Conscript's shield face-on: a round of rawhide in a dyed rim, a bronze boss, the fist daubed in bone. */
 function shieldFace(l: Pix, cx: number, cy: number, back: boolean) {
-  l.ellipse(cx, cy, 4.2, 4.4, (x, y, nx, ny) => {
+  l.ellipse(cx, cy, 4.8, 5, (x, y, nx, ny) => {
     const d = nx * nx + ny * ny;
     if (d > 0.6) return back ? BRONZE[ny < -0.2 ? 3 : 1] : tone(DYE, 0.86 - ny * 0.2, x, y);
     return back ? STRAP[nx < 0 ? 2 : 1] : tone(RAWHIDE, 0.7 - nx * 0.2 - ny * 0.26, x, y);
@@ -1021,23 +1007,26 @@ export type HeadView = 'side' | 'down' | 'up' | 'three' | 'back3';
 // outside the face's outline, never inside it. The gear is the role: horns for the line, a cap and goggles for the
 // rockets, a soot hood with a dyed hem for the Hand, a team wrap for the sappers, a team headband for the Drudge.
 const HEADS: Record<Gear, HeadArt> = {
-  // a bronze bowl helm with a brim and a crest of black bristle, its bone horns out level to either side, the tips
-  // barely turned up (the outline pass: horns up over the head are the Warden's antlers)
+  // a domed bronze bowl helm, its black bristle crest set into the crown, and ram's horns of pale bone: rooted at the
+  // temples, swept out and back, then curled forward and down to a hook at the jaw beside the tusks. Nothing stands
+  // over the dome and no pale line crosses the head (the head rule: out level, the horns made the Company's brim; up,
+  // the Warden's antlers)
   helm: {
-    down: ['.........xx.........', '........LBBb........', 'M.....mLBBBBbm.....M', 'mMMmmmdbbbbbbdmmmMMm', '....mm.KeKKeK.mm....', '.......SKkkKS.......', '......tSqiiqSt......', '......TsSSSSsT......'],
-    side: ['........xx....', 'M......LBBb...', 'mM....LBBBBb..', '.mMmmmdbbbbbbd', '.......sSKKeK.', '.......sSSKkk.', '.......sSSiit.', '........ssST..'],
-    up: ['.........xx.........', '........LBBb........', 'M.....mLBBBBbm.....M', 'mMMmmmdbbbbbbdmmmMMm', '....mm.sSSSSs.mm....', '.......sSSSSs.......', '......tsSSSSst......', '.......ssSSss.......'],
-    three: ['.......xx.........', '......LBBb........', 'M....mLBBBBbm...M.', 'mMMmmdbbbbbbdmmMm.', '...mm.sSKeKKe.m...', '......sSSKkkk.....', '.....tsSSqiit.....', '.....TssSSsT......'],
-    back3: ['.........xx.......', '........LBBb......', '.M...mLBBBBbm....M', '.mMmmdbbbbbbdmmMMm', '...m.sSSSSSK.mm...', '.....sSSSSSKk.....', '.....tsSSSSSit....', '......ssSSssT.....'],
+    down: ['......LxxB......', '....LBBxxBBb....', '...LBBBBBBBBd...', '..mdbbbbbbbbdm..', '.mMm.KeKKeK.mMm.', '.M.M.SKkkKS.M.M.', '.mMmtSqiiqStmMm.', '..mMTsSSSSsTMm..'],
+    side: ['........Lxxb..', '......LBBxxBb.', '.....LBBBBBBbd', '....mmdbbbbbbd', '...mM..sSKKeK.', '...Mm..sSSKkk.', '...mM..sSSiit.', '....MmmMssST..'],
+    up: ['......LxxB......', '....LBBxxBBb....', '...LBBBBBBBBd...', '..mdbbbbbbbbdm..', '.mMm.sSSSSs.mMm.', '.M.M.sSSSSs.M.M.', '.mMmtsSSSSstmMm.', '..mM.ssSSss.Mm..'],
+    three: ['......LxxB......', '....LBBxxBBb....', '...LBBBBBBBBd...', '..mdbbbbbbbbdm..', '.mMm.sSKeKKe.mM.', '.M.M.sSSKkkk.Mm.', '.mMmtsSSqiit.mM.', '..mMTssSSsT.Mm..'],
+    back3: ['......LxxB......', '....LBBxxBBb....', '...LBBBBBBBBd...', '..mdbbbbbbbbdm..', '.mM.sSSSSSK.mMm.', '.Mm.sSSSSSKkM.M.', '.mM.tsSSSSSiMMm.', '..Mm.ssSSssTMm..'],
     jaw: 7,
   },
-  // a round leather cap with ear flaps, goggles pushed up on the brow, the lenses lit green
+  // a round leather cap with ear flaps, goggles pushed up on the brow, the lenses lit green; a small ram's hook of bone
+  // curled down from each temple (the head rule)
   cap: {
-    down: ['..cCCc..', '.cCCCCc.', 'CogoogoC', 'CKeKKeKC', 'CSKkkKSC', 'tSqiiqSt', 'TsSSSSsT'],
-    side: ['..cCCc..', '.cCCCCCc', '.Coogo..', '.CsSKeK.', '.CsSSKkk', '..sSSiit', '...ssST.'],
-    up: ['..cCCc..', '.cCCCCc.', 'cCCCCCCc', 'CooooooC', 'CsSSSSsC', 'tsSSSSst', '.ssSSss.'],
-    three: ['..cCCc..', '.cCCCCCc', 'CCoogogo', 'CsSKeKe.', 'CsSSKkkk', 'tsSSqiit', 'TssSSsT.'],
-    back3: ['..cCCc..', '.cCCCCCc', 'cCCCCCCC', 'CoooooCo', 'CsSSSSKk', 'tsSSSSit', '.ssSSsT.'],
+    down: ['....cCCc....', '...cCCCCc...', '.mCogoogoCm.', 'mMCKeKKeKCMm', 'M.CSKkkKSC.M', '.mtSqiiqStm.', '..TsSSSSsT..'],
+    side: ['...cCCc...', '..cCCCCCc.', '.mCoogo...', 'mMCsSKeK..', 'M.CsSSKkk.', '.m.sSSiit.', '....ssST..'],
+    up: ['....cCCc....', '...cCCCCc...', '.mcCCCCCCcm.', 'mMCooooooCMm', 'M.CsSSSSsC.M', '.mtsSSSSstm.', '...ssSSss...'],
+    three: ['....cCCc....', '...cCCCCCc..', '.mCCoogogom.', 'mMCsSKeKe.Mm', 'M.CsSSKkkk.M', '.mtsSSqiit.m', '..TssSSsT...'],
+    back3: ['....cCCc....', '...cCCCCCc..', '.mcCCCCCCCm.', 'mMCoooooCoMm', 'M.CsSSSSKk.M', '.mtsSSSSitm.', '...ssSSsT...'],
     jaw: 6,
   },
   // a deep peaked hood of soot cloth, its tip and its hem on the shoulders dyed, a bone mask with close-set holes in its
@@ -1139,8 +1128,8 @@ const base = { w: 30, h: 26, foot: 22 };
 const JERKIN = [0x32241a, 0x523c2a, 0x765a3e, 0x967652, 0xb4946a];
 const BREECH = [0x241c16, 0x3a2e24, 0x504034, 0x665444, 0x7c6854];
 const QUILT = [0x302e2c, 0x504c46, 0x706a62, 0x908a80, 0xb0aa9e];
-// the Drudge's sackcloth and the Sabotusk's tarred staves: the people's own stuff, where team paint was
-const SACKCLOTH = [0x3a3022, 0x5a4a34, 0x7c684a, 0x9c8662, 0xb8a27c];
+// the Drudge's sack (the beasts' dark hide) and the Sabotusk's tarred staves: the people's own stuff, where team paint was
+const SACK = HIDE;
 const STAVE = [0x2a1e14, 0x45321f, 0x604630, 0x7c5e40];
 // the Drudge's load of Bitterium: shade, body, lit face, glint (sackLoad)
 const LOAD = [0x3e5420, 0x5e7a26, 0xa6c840, 0xeaf8a8];
