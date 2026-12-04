@@ -11,7 +11,7 @@ bible disagree on shape or size, this page wins (one rule of the bible is retire
 **Status:**
 - **Signature props and poses** (fix kind 1) and **body or size tiers** (fix kind 2) can go to the art director's queue now. They stay inside today's concepts.
 - **Concept changes** (fix kind 3) wait for the user. The coordinator shows them first. There is one, marked **concept** (Nell's mule); "For the user" also lists two body changes for visibility.
-- **Owner check:** each people's rows want a nod from its owner (README's table): the Gnash session (`horn`), the Night Elms session (`wild`), the Company session (`coin`). The Empire, the Council and the Rimeswarm are this session's.
+- **Owner check:** each people's rows want a nod from its owner (README's table): the Gnash session (`horn`) and the Night Elms session (`wild`). The Empire, the Council, the Rimeswarm and the Company are this session's.
 - **Nothing here changes a rule.** Stats, roles and names stay. A drawn height change moves `src/core/stature.ts` (where shots leave), so it lands with `tools/determinism.mjs`, `npm test`, and a note to balance.
 
 ## The evidence
