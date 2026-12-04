@@ -79,7 +79,9 @@ export function unitBust(f: Faction, key: UnitKey, team: number, look = 0): Pix[
     out = row ? [bust(row[0]), bust(row[2])] : null;
   } else if (spec) {
     const paint = (p: Pix) => (side ? toTeamHue(teamed(p, 0), team) : teamed(p, team));
-    out = [0, 1].map((i) => paint(bust(figure(spec, 'down', 'walk', i))));
+    // (the bust is cut from the top: the Empire cavalry's upright lance stands rows over the helm, so it's left out)
+    const sitter = f === 'crown' && key === 'cavalry' ? { ...spec, weapon: undefined } : spec;
+    out = [0, 1].map((i) => paint(bust(figure(sitter, 'down', 'walk', i))));
   } else if (f === 'crown' && key === 'siege') {
     out = side ? empireEngineBust(0, look).map((p) => toTeamHue(p, team)) : empireEngineBust(team, look);
   } else if ((key === 'air' && f !== 'rime' && f !== 'well') || engine) {
