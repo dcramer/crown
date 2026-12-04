@@ -13,7 +13,7 @@
  */
 import type { UnitKey } from '../core/defs';
 import { DYE, R, part, Doll, type Mats, type Part, type View } from './doll';
-import { ASH, SAPPER, carry, figure, longbow, type FigureSpec } from './dollUnits';
+import { ASH, SAPPER, carry, figure, type FigureSpec } from './dollUnits';
 import { CHARGER, HORSE } from './mounts';
 import { Pix } from './Pix';
 import { STRIKE, buckle, flipX, teamed, tint, topple } from './mw';
@@ -166,8 +166,8 @@ const PROD: Part[] = [
   P(8, 2, '....wwwwwwwww...', 'cc..y.......y.cc', '.cc..........cc.'),
   P(8, 5, '...w.........w..', '....wwwwwwwww...', 'cc............cc', 'cc............cc', '.cc..........cc.', '.cc..........cc.'),
 ];
-/** The Archer's bow, at his own height. */
-const archerBow: [Part, Part, Part] = [longbow(false, false, true, 17), longbow(true, true, false, 17), longbow(false, false, false, 17)];
+/** The Archer's bow: short and straight-limbed (a crescent is the Elms'), its top under his hood's tip. */
+const archerBow: [Part, Part, Part] = [stave(false, false, true, 13), stave(true, true, false, 13), stave(false, false, false, 13)];
 /**
  * The Longbowman's yew, a straight stave taller than he is (a crescent is the Elms' bow): at rest the string lies along
  * it, drawn it bows a pixel at the grip and the string comes back to his ear.
@@ -183,7 +183,83 @@ function stave(pull: boolean, arrow: boolean, mirror: boolean, n: number): Part 
     if (arrow && r === Math.round(mid)) for (let i = 2; i < 8; i++) if (row[i] === '.') row[i] = 'w';
     rows.push(mirror ? row.reverse().join('') : row.join(''));
   }
-  return P(mirror ? 2 : 5, 18, ...rows);
+  return P(mirror ? 2 : 5, Math.round(n * 0.69), ...rows);
+}
+
+/**
+ * A bow held out sideways at arm's length, clear of the body (docs/factions/DISTINCTNESS.md, pass 4b): the arm level
+ * from the shoulder, the stave upright in the fist, and drawn (`pose` 1) the string pulled back to his chest in a
+ * long triangle with the arrow across it, or just loosed (2) the string straight again. `up` and `down` rows of stave
+ * over and under the grip, `lean` the pixels the drawn limbs' tips come back (0, a straight stave). Anchored at the
+ * torso's top centre, as a pack is: head-on and from behind out on the viewer's left, in profile out before him.
+ * (Hung upright at his side, or carried over his head, the bow was a staff and the bowman the line.)
+ */
+function heldBow(up: number, down: number, lean: number, pose: 1 | 2, sleeve: string): Record<View, Part> {
+  const make = (dir: 1 | -1, shoulder: number) => {
+    const pts = new Map<string, string>();
+    const at = (x: number, y: number, c: string) => pts.set(`${x * dir},${y}`, c);
+    // (the string goes under the arm: drawn over it, the arm was a tangle of string at 4×)
+    const under = (x: number, y: number, c: string) => pts.has(`${x * dir},${y}`) || at(x, y, c);
+    const grip = shoulder + 5;
+    // the arm level from the shoulder, two rows, the fist on the grip
+    for (let x = shoulder; x < grip - 1; x++) for (const y of [2, 3]) at(x, y, x === shoulder ? 't' : sleeve);
+    at(grip - 1, 2, 's');
+    at(grip - 1, 3, 's');
+    // the stave, its limbs straight from the grip to tips pulled back toward him
+    const bent = pose === 1 ? lean : 0;
+    const limb = (k: number, n: number) => grip - Math.round((k / n) * bent);
+    for (let k = 0; k <= up; k++) at(limb(k, up), 2 - k, k === up ? 'n' : 'v');
+    for (let k = 0; k <= down; k++) at(limb(k, down), 3 + k, k === down ? 'n' : 'v');
+    const tip = grip - bent;
+    if (pose === 1) {
+      // the string from each tip back to his shoulder, and the arrow along the arm, its head out past the bow
+      const line = (y0: number, y1: number) => {
+        for (let y = Math.min(y0, y1) + 1; y < Math.max(y0, y1); y++) under(Math.round(tip + ((shoulder - tip) * (y - y0)) / (y1 - y0)), y, 'y');
+      };
+      line(2 - up, 2);
+      line(3 + down, 3);
+      for (let x = grip + 1; x <= grip + 3; x++) at(x, 2, x > grip + 1 ? 'w' : 'y');
+    } else for (let y = 2 - up + 1; y < 3 + down; y++) under(grip - 1, y, 'y');
+    const xs = [...pts.keys()].map((k) => Number(k.split(',')[0])),
+      ys = [...pts.keys()].map((k) => Number(k.split(',')[1]));
+    const x0 = Math.min(...xs),
+      y0 = Math.min(...ys);
+    const g = Array.from({ length: Math.max(...ys) - y0 + 1 }, () => Array<string>(Math.max(...xs) - x0 + 1).fill('.'));
+    for (const [k, c] of pts) {
+      const [x, y] = k.split(',').map(Number);
+      g[y - y0][x - x0] = c;
+    }
+    return P(-x0, -y0, ...g.map((r) => r.join('')));
+  };
+  const front = make(-1, 4);
+  // (in profile from the front of his chest: from inside it, the bow stood in the line's kite and the two were one outline)
+  return { down: front, up: front, side: make(1, 4) };
+}
+
+/** No arm of its own: the pose's part holds it (heldBow). */
+const NO_ARM = P(0, 4, '.', '.', '.', '.', '.');
+
+/**
+ * A bowman with the bow held out (heldBow): drawn at rest, held out with the string slack on the march, and the shot
+ * nocked low at his side, drawn, loosed, drawn again.
+ */
+function bowman(spec: FigureSpec, up: number, down: number, lean: number): FigureSpec {
+  const sleeve = spec.arm.rows[2].replace(/\./g, '')[0];
+  const drawn = heldBow(up, down, lean, 1, sleeve),
+    loosed = heldBow(up, down, lean, 2, sleeve);
+  const held = (pose: Record<View, Part>): FigureSpec => ({
+    ...spec,
+    weapon: undefined,
+    arm: NO_ARM,
+    pack: spec.pack ? { down: merged(spec.pack.down, pose.down), up: merged(spec.pack.up, pose.up), side: merged(spec.pack.side, pose.side) } : pose,
+  });
+  const aim = held(drawn),
+    loose = held(loosed);
+  return {
+    ...loose,
+    rest: { n: 1, draw: (view, _i, turn) => figure(aim, view, 'walk', 0, undefined, { turn }) },
+    strike: (view, i, turn) => figure([spec, aim, loose, aim][i], view, 'walk', 0, undefined, { turn }),
+  };
 }
 const yewBow: [Part, Part, Part] = [stave(false, false, true, 26), stave(true, true, false, 26), stave(false, false, false, 26)];
 
@@ -229,51 +305,64 @@ const TALL = { cell: 28, long: 2, build: 'lean' as const, handX: -3 };
  */
 function skirted(pack: Record<View, Part>, body: number, n: number): Record<View, Part> {
   const rows = (w: string, last: string) => [...Array<string>(n - 1).fill(w), last];
-  const front = P(4, -body, ...rows('.eetttte.', 'eEettttEe'));
+  const front = P(5, -body, ...rows('..eetttee.', '.eEetttEe.'));
   return { down: merged(front, pack.down), up: merged(front, pack.up), side: merged(P(3, -body, ...rows('.ettte.', '.Ettte.')), pack.side) };
 }
 
 /**
  * The Villein's sack, a load on his back over the far shoulder: undyed burlap, its neck tied with leather (a wicker
- * basket under a dyed cloth read as a soldier's pack at range; banded in the dye, as a second team patch).
+ * basket under a dyed cloth read as a soldier's pack at range; banded in the dye, as a second team patch). Pass 4b: a
+ * third of his height and more, its top where his head was before he bent under it.
  */
+const SACK_ROWS = ['...bbb...', '..qqqqq..', '.qqqqqqq.', 'qqqQqqqqq', 'qqqqqqqQq', 'qQqqqqqqq', 'qqqqqqqqq', 'qqqqQqqqq', '.qqqqqqq.', '..qqqqq..'];
 const SACK: Record<View, Part> = {
-  // (head-on it's behind him: its neck and a shoulder of it show over his far shoulder; from behind it rides that shoulder)
-  down: P(-2, 4, '.bb.', 'qqqq', 'qQqq'),
-  side: P(9, 2, '..bb...', '.qqqq..', 'qqQqqq.', 'qqqqqqq', 'qQqqqqq', 'qqqqqQq', 'qqqqqqq', '.qqqqq.'),
-  up: P(-1, 5, '..bb...', '.qqqqq.', 'qqQqqqq', 'qqqqqqq', 'qQqqqQq', 'qqqqqqq', 'qqqqqqq', '.qqqqq.'),
+  // (head-on it's behind him, over his far shoulder: it shows over his hat and past that shoulder; from behind it
+  // covers his back)
+  // (wider head-on, out past his far shoulder: behind him at the side view's size, it was a ring round his hat)
+  down: P(0, 5, '....bbb....', '..qqqqqqq..', '.qqqqqqqqq.', 'qqqQqqqqqqq', 'qqqqqqqqqQq', 'qQqqqqqqqqq', 'qqqqqqqqqqq', 'qqqqQqqqqqq', '.qqqqqqqqq.', '..qqqqqqq..'),
+  side: P(9, 5, ...SACK_ROWS),
+  up: P(5, 5, ...SACK_ROWS),
 };
+/**
+ * The mattock hung head-down from his hand, its blade by his feet: a tool, never a weapon (over his shoulder, its
+ * upright haft was a polearm and he the line; held out, a weapon).
+ */
+const HUNG = P(2, 0, '..d..', '..d..', '..d..', '..d..', '..d..', 'wwdww', 'w...w');
+const hungMattock: [Part, Part, Part] = [HUNG, HUNG, HUNG];
 
 const VILLEIN: FigureSpec = {
   long: 0,
-  handX: -3,
+  // (the hand off the surcoat's white, as the bowmen's)
+  handX: -6,
   // a broad straw hat, the people's surcoat in undyed linen (the levy's, a step under the soldiers' white) with the
-  // side's cross on it over fawn wool sleeves, a burlap sack on his back and the mattock on his shoulder
+  // side's cross on it over fawn wool sleeves, a big burlap sack on his back and the mattock hung from his hand
   overhead: true,
   mats: { t: DYE_SOFT, e: LEVY, h: STRAW, c: FAWN, b: R.leather, l: CAP, s: R.skin, f: HAIR, w: R.steel, d: R.wood, g: R.gold, q: BURLAP },
   head: {
     // (the brim wider than his shoulders: the widest thing about him, a broad dyed hat over a short man)
-    // (sunk a row into his shoulders, and in profile thrust two pixels forward of his feet: bent under the sack)
+    // (sunk two rows into his shoulders, and in profile thrust three pixels forward of his feet: bent under the sack)
     // (a dyed band round the straw's crown: his load covers his cross, DISTINCTNESS.md 9b492e33)
-    down: P(5, 4, '...hhhhh...', '..ttttttt..', 'hHhhhhhhhHh', '...fkskf...', '...fsssf...', '....sss....'),
-    up: P(5, 4, '...hhhhh...', '..ttttttt..', 'hHhhhhhhhHh', '...fffff...', '...fffff...', '....fff....'),
-    side: P(3, 4, '..hhhhh...', '.ttttttt..', 'hHhhhhhhHh', '...ffsks..', '...fssss..', '....sss...'),
+    down: P(5, 3, '...hhhhh...', '..ttttttt..', 'hHhhhhhhhHh', '...fkskf...', '...fsssf...', '....sss....'),
+    up: P(5, 3, '...hhhhh...', '..ttttttt..', 'hHhhhhhhhHh', '...fffff...', '...fffff...', '....fff....'),
+    side: P(2, 3, '..hhhhh...', '.ttttttt..', 'hHhhhhhhHh', '...ffsks..', '...fssss..', '....sss...'),
   },
   // (a short body, a row under the line's: the hand stands a head under the soldiers he feeds)
   torso: {
-    down: P(4, 0, '.eetttte.', 'ettttttte', 'ttttttttt', '.bbttttb.', '.eetttte.'),
-    up: P(4, 0, '.eetttte.', 'ettttttte', 'ttttttttt', '.bbttttb.', '.eetttte.'),
+    // (pass 4b: the strip three wide with two of white either side, the bar one row: a solid cross was the line's)
+    down: P(5, 0, '..eetttee.', '.ettttttte', '..eetttee.', '..bbtttbb.', '..eetttee.'),
+    up: P(5, 0, '..eetttee.', '.ettttttte', '..eetttee.', '..bbtttbb.', '..eetttee.'),
     // (a hump of back under the sack, the chest thrust forward, the cross on the surcoat's side panel)
-    side: P(3, 0, 'eettt..', 'tttttt.', 'ttttttt', '.btttb.', '.ettte.'),
+    side: P(3, 0, 'eettee.', 'ttttttt', 'eetttee', 'bbtttbb', 'eetttee'),
   },
   arm: P(1, 4, 'tt', 'tt', 'cc', 'cC', 'ss'),
-  weapon: mattock,
+  weapon: hungMattock,
   carry,
   pack: skirted(SACK, 5, 2),
-  // the rigs' blow (mw.ts STRIKE): the mattock held up, held, brought down as the blow lands, swung back up (as
-  // [0, 1, 2, 1], the mid-swing showed again after the blow, a second blow to the eye)
-  strike: (view, i, turn) => figure(VILLEIN, view, 'attack', [0, 2, 1][STRIKE[i]], undefined, { turn }),
+  // the rigs' blow (mw.ts STRIKE): the mattock swung up from his side, held, brought down as the blow lands, swung back
+  // up (as [0, 1, 2, 1], the mid-swing showed again after the blow, a second blow to the eye)
+  strike: (view, i, turn) => figure(SWINGING, view, 'attack', [0, 2, 1][STRIKE[i]], undefined, { turn }),
 };
+const SWINGING: FigureSpec = { ...VILLEIN, weapon: mattock };
 
 // ---------------------------------------------------------------------------
 // The Militia line: one man re-equipped every Age, from levy to knight, behind one dark kite (docs/factions/
@@ -425,20 +514,21 @@ const ARCHER_MATS: Mats = { a: CAP, h: R.iron, s: R.skin, f: HAIR, c: QUILT, t: 
  */
 const surcoat = (belt: string, below: number) => {
   const fill = (r: string) => Array<string>(below - 1).fill(r);
-  // (the strip four wide and a column off the middle, so three of it stay clear of the bowstring that runs down his
-  // chest on the turned facings: centred, the string split it two and two)
-  const front = ['.ettttee.', 'ettttttte', '.ettttee.', `.${belt}tttt${belt.repeat(2)}.`, ...fill('.ettttee.'), 'eEttttEee'];
-  // (in profile the tabard's side panel bears the cross too, as a herald's does: edge-on at the chest, the strip was a
-  // sliver under the bow arm)
-  const side = ['.ttte..', 'tttttt.', 'ttttt..', `.ttt${belt.repeat(2)}.`, ...fill('.tttee.'), '.tttEe.'];
-  return { down: P(4, 0, ...front), up: P(4, 0, ...front), side: P(3, 0, ...side) };
+  // (pass 4b, the bowmen's: the strip three wide down his middle with two of white either side, the bar shoulder to
+  // shoulder: four wide and a column off, on a lean man the white was a pixel or two and every foot unit read as the line)
+  // (a column of nothing first, so the turned facings, which cut two columns off the far side, keep both whites)
+  const front = ['..eetttee.', '.ettttttte', '..eetttee.', `..${belt}${belt}ttt${belt}${belt}.`, ...fill('..eetttee.'), '.eEetttEee'];
+  // (in profile three-quarter on, the panel to us: edge-on, the strip was a sliver under the bow arm)
+  const side = front.map((r) => r.slice(2));
+  return { down: P(5, 0, ...front), up: P(5, 0, ...front), side: P(3, 0, ...side) };
 };
 
 /** The Archer of the Dim and Feudal Ages: a dark hood with its tip up and back, the surcoat over a green-brown jerkin, a bow at his own height. */
 const ARCHER: FigureSpec = {
   ...TALL,
   overhead: true,
-  handX: -4,
+  // (the hand a column out from the old -4, so the arm hangs off the surcoat's white, not over it)
+  handX: -6,
   // (the bowmen a row shorter in the leg than the line: at one height the Archer stood in the Militiaman's outline;
   // the surcoat's skirt takes the row his legs gave it)
   long: 0,
@@ -498,7 +588,12 @@ const CROSSBOWMAN: FigureSpec = {
     side: P(3, 5, '...h...', '..hhh..', 'hhhhhhh', '.oosks.', '.oosss.', '..ooo..'),
   },
   long: 0,
-  torso: surcoat('b', 4),
+  // (the pass-4 surcoat: the strip four wide a column off the middle, the bar shoulder to shoulder, to the thigh)
+  torso: (() => {
+    const front = ['.ettttee.', 'ettttttte', '.ettttee.', '.bttttbb.', '.ettttee.', '.ettttee.', '.ettttee.', 'eEttttEee'];
+    const side = ['.ttte..', 'tttttt.', 'ttttt..', '.tttbb.', '.tttee.', '.tttee.', '.tttee.', '.tttEe.'];
+    return { down: P(4, 0, ...front), up: P(4, 0, ...front), side: P(3, 0, ...side) };
+  })(),
   arm: P(1, 4, 'ttt', 'cCc', 'ccc', '.cc', '.ss'),
   weapon: levelled,
   pack: QUIVER,
@@ -557,6 +652,7 @@ const LONGBOWMAN: FigureSpec = {
   ...TALL,
   overhead: true,
   offHand: true,
+  handX: -6,
   // (the surcoat to his thighs takes the two rows his legs were let out by)
   long: 0,
   mats: ARCHER_MATS,
@@ -567,17 +663,21 @@ const LONGBOWMAN: FigureSpec = {
     up: P(3, 6, '..aaa..', '.aaaaa.', '.ttttt.', 'aaaaaaa', '.ooooo.', '.ooooo.', '.ooooo.'),
     side: P(3, 6, '..aaa..', '.aaaaa.', '.ttttt.', 'aaaaaaa', '.oosks.', 'oooss..', 'ooooo..'),
   },
-  // the hood's dark collar on his shoulders, the surcoat and its cross below it
-  torso: {
-    down: P(4, 0, '.ooooooo.', 'ettttttte', '.eetttte.', '.eetttte.', '.bbttttb.', '.eetttte.', '.eetttte.', 'eEettttEe'),
-    up: P(4, 0, '.ooooooo.', 'ettttttte', '.eetttte.', '.eetttte.', '.bbttttb.', '.eetttte.', '.eetttte.', 'eEettttEe'),
-    side: P(3, 0, 'ooooo..', 'tttttt.', '.ettte.', '.ettt..', '.btttb.', '.ettte.', '.ettte.', '.Ettte.'),
-  },
+  // the hood's dark collar on his shoulders, the surcoat and its cross below it (pass 4b: the strip three wide, two
+  // of white either side, the bar two rows to hold the side's tenth; three-quarter on in profile, as the Archer's)
+  torso: (() => {
+    const front = ['..ooooooo.', '.ettttttte', '.ettttttte', '..eetttee.', '..bbtttbb.', '..eetttee.', '..eetttee.', '.eEetttEee'];
+    return { down: P(5, 0, ...front), up: P(5, 0, ...front), side: P(3, 0, ...front.map((r) => r.slice(2))) };
+  })(),
   arm: P(0, 4, 'tt', 'tt', 'jj', 'jj', 'ss'),
   weapon: yewBow,
   bowlike: true,
   pack: STAKED,
 };
+
+/** The bowmen with the bow held out (bowman): the Archer's short bow under his hood's tip, the Longbowman's stave over his hat. */
+const HELD_ARCHERS = [ARCHER, ARCHER_CASTLE, ARCHER_IMPERIOUS].map((s) => bowman(s, 7, 6, 1));
+const HELD_LONGBOWMAN = bowman(LONGBOWMAN, 11, 11, 0);
 
 // ---------------------------------------------------------------------------
 // The Powder Sapper
@@ -649,6 +749,8 @@ const MONK: FigureSpec = {
   // the tallest man on foot: his robe over legs a row longer than the line's, in a taller cell for his crook
   cell: 32,
   long: 5,
+  // (the crook's hand off the scapular's white)
+  handX: -6,
   // the hood fallen back on his shoulders, the tonsure bare, a ring of hair; brown habit, rope girdle, the people's
   // white over it as a scapular with the side's cross
   overhead: true,
@@ -661,12 +763,13 @@ const MONK: FigureSpec = {
   // the white scapular down his middle, front and back, to the hem, the cross's strip on it and its bar across his
   // chest; the habit nipped at a rope girdle
   torso: {
-    down: P(4, 0, '.oeeeeeo.', 'oettttteo', '.oettteo.', '.oettteo.', '.rettter.', '.oettteo.', '.oettteo.'),
-    up: P(4, 0, '.oeeeeeo.', 'oettttteo', '.oettteo.', '.oettteo.', '.rettter.', '.oettteo.', '.oettteo.'),
+    // (pass 4b: the scapular two of white either side of the strip, the habit at its edges)
+    down: P(4, 0, '.oeeeeeo.', 'oettttteo', 'oeettteeo', 'oeettteeo', 'reettteer', 'oeettteeo', 'oeettteeo'),
+    up: P(4, 0, '.oeeeeeo.', 'oettttteo', 'oeettteeo', 'oeettteeo', 'reettteer', 'oeettteeo', 'oeettteeo'),
     side: P(3, 0, '.oooe..', 'ooettt.', 'oooett.', '.ooett.', '.rrett.', '.ooett.', '.ooett.'),
   },
   // the habit flares from the girdle to the ground, a hem nearly twice his shoulders: a triangle no soldier's stance makes
-  robe: P(7, 9, '...ooettteoo...', '...ooettteoo...', '..oooettteooo..', '..oooettteooo..', '..oooettteooo..', '.ooooettteoooo.', '.ooooettteoooo.', '.ooooettteoooo.', 'oooooettteooooo', 'oooooettteooooo'),
+  robe: P(7, 9, '...oeettteeo...', '...oeettteeo...', '..ooeettteeoo..', '..ooeettteeoo..', '..ooeettteeoo..', '.oooeettteeooo.', '.oooeettteeooo.', '.oooeettteeooo.', 'ooooeettteeoooo', 'ooooeettteeoooo'),
   arm: P(1, 4, 'ooo', 'ooo', 'ooo', '.oo', '.ss'),
   weapon: crook,
   pack: BLESSING,
@@ -715,10 +818,10 @@ const CLOTHED: Mount = {
 };
 /** The Knight's: to the belly, no skirt (the Castle Age's). */
 const HOUSED = housed(0, 0);
-/** The Cavalierish's: a caparison to the knees (the Imperious Age's). */
-const BARDED = housed(3, 2);
-/** The Paladin's: to the fetlocks, the hooves under the hem. */
-const TRAPPED = housed(5, 4);
+/** The Cavalierish's: a caparison over the gaskin. */
+const BARDED = housed(2, 1);
+/** The Paladin's: to the hock and never lower, the legs in stride below it (the cavalry rule; to the hooves, a box). */
+const TRAPPED = housed(3, 2);
 
 const RIDER_MATS: Mats = { a: R.steel, m: MAIL, s: R.skin, f: HAIR, t: DYE, b: R.leather, w: R.steel, d: R.wood, g: R.gold, i: R.iron, p: PLATE, c: BAY, h: R.steel, n: R.bone, q: WOOL, l: R.leather, e: SURCOAT, y: GLOW, v: SHIELD_FACE };
 
@@ -929,9 +1032,9 @@ export function empireDoll(k: UnitKey, look: number): FigureSpec | null {
     case 'melee':
       return [MILITIA, MAN_AT_ARMS, LONG_SWORDSMAN, LONGER_SWORDSMAN][Math.min(3, look)];
     case 'ranged':
-      return look >= 4 ? CROSSBOWMAN : look === 3 ? ARCHER_IMPERIOUS : look === 2 ? ARCHER_CASTLE : ARCHER;
+      return look >= 4 ? CROSSBOWMAN : HELD_ARCHERS[Math.max(1, look) - 1];
     case 'longbow':
-      return LONGBOWMAN;
+      return HELD_LONGBOWMAN;
     case 'caster':
       // (look bit 1: a relic on his back; bit 2: singing)
       return [MONK, MONK_RELIC, MONK_HYMN, MONK_HYMN_RELIC][look & 3];
@@ -995,11 +1098,14 @@ const ENGINE: Mats = {
   p: [0x8a7a5a, 0xa89670, 0xc4b088, 0xd8c8a0],
   n: SURCOAT,
 };
-/** The mantlet: the people's white with the side's cross, hung on the frame (`w` wide, the strip four columns at its middle). */
+/**
+ * The mantlet: the people's white with the side's cross, hung on the frame (`w` wide, the strip four columns at its
+ * middle, the bar two rows: one, on the broad low mantlet the side fell under a tenth of the engine).
+ */
 const mantlet = (w: number, h: number, hem: string) => {
   const s0 = (w - 4) >> 1;
   const row = (c: string) => c.repeat(s0) + 'tttt' + c.repeat(w - 4 - s0);
-  return [row('n'), 't'.repeat(w), ...Array<string>(h - 3).fill(row('n')), hem];
+  return [row('n'), 't'.repeat(w), 't'.repeat(w), ...Array<string>(h - 4).fill(row('n')), hem];
 };
 const far = (m: Mats): Mats => Object.fromEntries(Object.entries(m).map(([k, r]) => [k, [r[0], r[0], r[1], r[2]]]));
 
@@ -1107,13 +1213,14 @@ function side(pose: Pose, wheel: number, q: Quarter | null = null, sway = 0): Do
   if (pose >= 1 && pose <= 4) {
     f.line(14, 34, 21, 10, 'd', 2).line(29, 34, 22, 10, 'd', 2).line(17, 24, 26, 24, 'd');
     f.stamp(19, 9, ['iiii', 'iddi', 'iiii']);
-    // the white mantlet and its cross under the cross-brace, gilt-fringed (raised, the engine was otherwise bare timber)
-    f.stamp(17, 25, mantlet(10, 6, '.g.tttt.g.'));
+    // the white mantlet and its cross, broad and low between the legs, gilt-fringed (raised, the engine was otherwise
+    // bare timber; under the pivot and the hung weight, so the arm and the counterweight stay the outline)
+    f.stamp(13, 27, mantlet(16, 6, '.g.g.gttttg.g.g.'));
     // a team banner on a staff lashed to the upright
     f.line(26, 33, 26, 14, 'd').stamp(27, 14, bannerAt(sway)).dot(26, 13, 'g');
   } else if (pose === 0) {
     // the frame's timbers stacked on the bed under the white mantlet laid on them and roped down, the banner at the tail
-    f.fill(6, 31, 22, 1, 'e').fill(8, 29, 16, 2, 'n').fill(9, 28, 14, 1, 'n').fill(14, 28, 4, 3, 't').fill(8, 29, 16, 2, 't').fill(12, 28, 1, 3, 'r').fill(20, 28, 1, 3, 'r');
+    f.fill(6, 31, 22, 1, 'e').fill(7, 27, 20, 4, 'n').fill(15, 27, 4, 4, 't').fill(7, 28, 20, 1, 't').fill(11, 27, 1, 4, 'r').fill(22, 27, 1, 4, 'r');
     f.line(2, 32, 2, 16, 'd').stamp(3, 16, bannerAt(sway)).dot(2, 15, 'g');
   } else {
     f.line(12, 32, 22, 27, 'd', 2);
@@ -1145,7 +1252,7 @@ function end(pose: Pose, wheel: number, toward: boolean, sway = 0): Doll {
     // two uprights either side, braced, the axle across their tops
     fr.line(11, 34, 14, 9, 'd', 2).line(28, 34, 25, 9, 'd', 2).fill(13, 8, 14, 2, 'd').fill(13, 8, 1, 2, 'i').fill(26, 8, 1, 2, 'i');
     fr.fill(12, 24, 16, 1, 'd');
-    fr.stamp(13, 25, mantlet(14, 5, '.g.g.tttt.g.g.'));
+    fr.stamp(12, 26, mantlet(16, 6, '.g.g.gttttg.g.g.'));
     fr.line(30, 34, 30, 14, 'd').stamp(31, 14, bannerAt(sway)).dot(30, 13, 'g');
   }
   d.put(fr.part(), 0, 0, m, 1);

@@ -18,6 +18,7 @@
  * build list are judged; the world's creatures and sites are measured and listed.
  *
  *   node tools/audit/teamcheck.mjs --url http://localhost:5281 [--json out.json] [--md out.md] [--f crown,horn]
+ *     [--looks]                         every Empire look on its own (each Age's kit, the Trebuchet's poses)
  *     [--cb]                            the colour-blind side colours (Settings) instead of the usual ones
  *     [--sheet out.png [--buildings]]   a contact sheet: each sprite's eight seats by day, then at night (units at 3×, buildings at 2×)
  */
@@ -44,7 +45,7 @@ await p.goto(`${base}/?play=1&f=crown&e=horn&d=easy&seed=7`);
 await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
 
 const out = await p.evaluate(
-  async ([only, BAR, wantSheet]) => {
+  async ([only, BAR, wantSheet, looks]) => {
     const threeUrl = performance
       .getEntriesByType('resource')
       .map((e) => e.name)
@@ -127,14 +128,14 @@ const out = await p.evaluate(
       pix.writeRGBA(o, pix.w, 0, 0, team);
       return o;
     }
-    function sample(kind, f, k, seat) {
+    function sample(kind, f, k, seat, look = '') {
       const other = seat === 0 ? 1 : 0;
       const out = [];
       if (kind === 'unit') {
-        const e = S.unitFrames(f, k, seat),
-          o = S.unitFrames(f, k, other),
-          t0 = S.unitFrames(f, k, 0),
-          t1 = S.unitFrames(f, k, 1);
+        const e = S.unitFrames(f, k, seat, look),
+          o = S.unitFrames(f, k, other, look),
+          t0 = S.unitFrames(f, k, 0, look),
+          t1 = S.unitFrames(f, k, 1, look);
         let col = 0;
         for (const s of e.spec.frames ?? FRAMES) {
           if (s.action === 'idle') break;
@@ -177,15 +178,19 @@ const out = await p.evaluate(
     const sheetRows = [];
     for (const f of peoples) {
       const jobs = [];
-      for (const k of Object.keys(STATURE[f].units)) jobs.push(['unit', k, !ownU(f, k)]);
+      // --looks: every look the Empire's units wear in play (its Age kits, the Trebuchet's poses), each judged on its own
+      const LOOKS = looks && f === 'crown' ? (await import('/src/pixel/empireUnits.ts')).EMPIRE_LOOKS : {};
+      for (const k of Object.keys(STATURE[f].units))
+        for (const { look } of LOOKS[k] ?? [{ look: '' }]) jobs.push(['unit', k, !ownU(f, k), String(look)]);
       for (const k of Object.keys(STATURE[f].buildings)) jobs.push(['building', k, !ownB(f, k)]);
-      for (const [kind, k, world] of jobs) {
+      for (const [kind, k0, world, look = ''] of jobs) {
+        const k = look ? `${k0}:${look}` : k0;
         const seats = [];
         let ok = true;
         for (let seat = 0; seat < 8; seat++) {
           let fr;
           try {
-            fr = sample(kind, f, k, seat);
+            fr = sample(kind, f, k0, seat, look);
           } catch {
             ok = false;
             break;
@@ -411,7 +416,7 @@ const out = await p.evaluate(
     }
     return { results, sheet };
   },
-  [only, BAR, opt('--sheet', null) ? (args.includes('--buildings') ? 'buildings' : 'units') : null],
+  [only, BAR, opt('--sheet', null) ? (args.includes('--buildings') ? 'buildings' : 'units') : null, args.includes('--looks')],
 );
 if (out.sheet) writeFileSync(opt('--sheet'), Buffer.from(out.sheet.split(',')[1], 'base64'));
 const rows = out.results;
@@ -423,7 +428,7 @@ const EXEMPT = {
   'crown unit worker': 'DISTINCTNESS.md 9b492e33',
 };
 for (const r of rows) {
-  const why = EXEMPT[`${r.f} ${r.kind} ${r.k}`];
+  const why = EXEMPT[`${r.f} ${r.kind} ${r.k.replace(/:.*/, '')}`];
   if (!why) continue;
   const kept = r.flag.filter((w) => !w.startsWith('share') && w !== 'no 3×3');
   if (kept.length < r.flag.length) r.flag = kept.length ? kept : [];
