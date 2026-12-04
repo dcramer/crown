@@ -241,6 +241,8 @@ What any unit of a people looks like before its role does:
 | Shearman (new, approved 2026-12-04) | **a walking wall:** a long, low box wagon of overlapping planks, slab-sided and taller than the oxen, two oxen yoked in front, the swivel gun on a post at the top centre, a coin painted on the planks. Longer than tall, at least 2× the Powder Cart's length. Its men crouch along its lee side | the oxen plodding; firing, the swivel gun turns and smokes |
 | Captain Nell | **a mule, not a horse:** long ears up, a short, deep body, saddlebags bulging both sides past its flanks; Nell upright under a plumed broad hat; a short coin standard (a disc on a pole) on the saddle; 1.4× an Outrider, the gold ground ring (the user approved the mule, 2026-12-04) | a jogging mule; her shot, from the saddle |
 
+**Team colour off the sash** (2026-12-04, the outline pass's teamcheck): where a shape has no man's chest to carry the sash, the dye goes on a strip of the load: Nell's saddlebags, a band round the Ribald's box, the Powder Cart's trail. It stays a strip, never a panel, and never a cloth over a beast (a caparison is the Empire's).
+
 **Clashes inside:** the Pikeneers and the Triflemen are both knots of short men. The pikes go up in a bunch (verticals over the knot), and the handguns go across the chest (diagonals); a player reads the bristle.
 
 **Clashes across:** the Empire everywhere it has men. The Company keeps the **crowd, the short men, the brims and the
