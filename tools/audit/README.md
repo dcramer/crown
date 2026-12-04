@@ -80,6 +80,18 @@ Each people's HQ as dealt and one mid-game plot laid out the same for all six, u
 night. Each shot at 3× is also taken with the buildings lifted off, so the sheet script can measure how far the
 buildings stand from the ground they cover (`pop`, `contrast`, in `numbers.json`). Works on a dev server or a build.
 
+## minimap.mjs and minimap-sheet.py: the minimap on every map
+
+```bash
+node tools/audit/minimap.mjs out/after --url http://localhost:5201 [--maps winter,vale] [--cb]
+python3 tools/audit/minimap-sheet.py out/before out/after out/sheets
+```
+
+The HUD's minimap canvas at 1080p on each map, the whole map seen and as fogged half a minute in, by day and at
+night, with lines of men and beasts across the map to judge the dots on every ground; one HUD screenshot each way;
+`drawMinimap` and `renderTerrain` timed in the page. The sheet script puts before beside after at 1:1 and 3× and
+counts speckle: lone pixels (off all four neighbours by more than ΔE 12) per 1000 minimap pixels.
+
 ## crop.py and compare.py (Python 3 + Pillow)
 
 ```bash

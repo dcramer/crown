@@ -1307,32 +1307,63 @@ export class HUD {
     const ctx = c.getContext('2d')!;
     const img = ctx.createImageData(N, N);
     const m = this.game.map;
-    // woods in the terrain palette's canopy olive (src/pixel/terrainPalette.ts); the whole map a step
-    // brighter than the field, or at 214 px it read as dark green noise
-    const wood = lift(grade(70, 104, 56));
-    const fog = this.fogImg.data;
-    for (let i = 0; i < N * N; i++) {
-      // sample the painted map so the minimap matches the world's colours; the painter uses few
-      // colours, so each is graded once (grading all 65k tiles every pass was the minimap's cost)
-      let col = wood;
-      if (!m.trees[i]) {
-        const [r, g, b] = this.game.view!.terrain.tileColor(i % N, Math.floor(i / N));
-        const key = (r << 16) | (g << 8) | b;
-        col = this.gradeMemo.get(key) ?? this.gradeMemo.set(key, lift(grade(r, g, b))).get(key)!;
+    const px = img.data,
+      fog = this.fogImg.data;
+    // each tile the painting's mean, so the minimap matches the world's colours
+    this.game.view!.terrain.tileColors(px);
+    let wr = 0,
+      wg = 0,
+      wb = 0,
+      wn = 0,
+      gl = 0;
+    for (let o = 0; o < N * N * 4; o += 4) {
+      const r = px[o],
+        g = px[o + 1],
+        b = px[o + 2];
+      if (m.trees[o >> 2]) (wr += r), (wg += g), (wb += b), wn++;
+      else {
+        gl += luma(r, g, b);
+        this.put(px, fog, o, this.shade(r, g, b));
       }
-      img.data[i * 4] = col[0];
-      img.data[i * 4 + 1] = col[1];
-      img.data[i * 4 + 2] = col[2];
-      img.data[i * 4 + 3] = 255;
-      // the fog's own colour is the same ground sunk near black: unexplored land keeps its lie (water, woods,
-      // fields) instead of a black box, still too dark to take for ground the side has seen
-      fog[i * 4] = col[0] * UNKNOWN;
-      fog[i * 4 + 1] = col[1] * UNKNOWN;
-      fog[i * 4 + 2] = col[2] * UNKNOWN;
+    }
+    // the woods one flat colour: the painted woods' hue (spruce and snow, black snags, rust) at a fixed share of
+    // the open ground's value, a clear step darker and never ink. Tile by tile a wood was crowns and gaps; the
+    // fixed olive read as ink blots on the snow, and the Hearthmouth's black snags did the same on its ash.
+    if (wn) {
+      (wr /= wn), (wg /= wn), (wb /= wn);
+      const k = Math.min((WOOD_VALUE * gl) / Math.max(1, N * N - wn) / Math.max(1, luma(wr, wg, wb)), 255 / Math.max(1, wr, wg, wb));
+      const wood = this.shade(wr * k, wg * k, wb * k);
+      for (let i = 0; i < N * N; i++) if (m.trees[i]) this.put(px, fog, i * 4, wood);
     }
     ctx.putImageData(img, 0, 0);
   }
-  private gradeMemo = new Map<number, [number, number, number]>();
+  /**
+   * One minimap pixel, and the fog's colour there: the same ground sunk near black, so unexplored land keeps its
+   * lie (water, woods, fields) instead of a black box, still too dark to take for ground the side has seen.
+   */
+  private put(px: Uint8ClampedArray, fog: Uint8ClampedArray, o: number, col: number) {
+    px[o] = col >> 16;
+    px[o + 1] = (col >> 8) & 255;
+    px[o + 2] = col & 255;
+    px[o + 3] = 255;
+    fog[o] = (col >> 16) * UNKNOWN;
+    fog[o + 1] = ((col >> 8) & 255) * UNKNOWN;
+    fog[o + 2] = (col & 255) * UNKNOWN;
+  }
+  /** A painted colour graded and lifted, as 0xRRGGBB, memoised at 6 bits a channel (grading all 65k tiles every pass was the minimap's cost). */
+  private shade(r: number, g: number, b: number) {
+    const qr = r >> 2,
+      qg = g >> 2,
+      qb = b >> 2,
+      key = (qr << 12) | (qg << 6) | qb;
+    const hit = this.shadeMemo[key];
+    if (hit) return hit & 0xffffff;
+    const [R, G, B] = lift(grade(qr * 4 + 2, qg * 4 + 2, qb * 4 + 2));
+    const col = (Math.round(R) << 16) | (Math.round(G) << 8) | Math.round(B);
+    this.shadeMemo[key] = col | 0x1000000;
+    return col;
+  }
+  private shadeMemo = new Int32Array(1 << 18);
 
   private bindMinimap() {
     const toWorld = (e: PointerEvent) => {
@@ -2150,16 +2181,23 @@ function ownerOf(g: Game, e: Entity) {
 const MINI_DOT: string[] = [];
 function liftCss(css: string) {
   const n = parseInt(css.slice(1), 16);
-  const [r, g, b] = lift([n >> 16, (n >> 8) & 255, n & 255]);
-  return `rgb(${r | 0},${g | 0},${b | 0})`;
+  const up = (v: number) => Math.min(255, v * 1.45 + 14);
+  return `rgb(${up(n >> 16) | 0},${up((n >> 8) & 255) | 0},${up(n & 255) | 0})`;
 }
 
 /** How much of the minimap's ground shows through where it is unexplored. */
 const UNKNOWN = 0.26;
+/** A wood's value on the minimap, as a share of the open ground's: what the Vale's woods measure painted (0.54). */
+const WOOD_VALUE = 0.55;
+const luma = (r: number, g: number, b: number) => r * 0.3 + g * 0.59 + b * 0.11;
 
-/** The minimap's terrain, lifted toward the light (value only; hue and saturation stay). */
+/**
+ * The minimap's terrain, lifted toward the light: the darks ×1.45, the lights eased under a ceiling a step off
+ * white. Clipped at white, the snow went paper white and every wood on it read as ink.
+ */
 function lift(c: [number, number, number]): [number, number, number] {
-  return [Math.min(255, c[0] * 1.45 + 14), Math.min(255, c[1] * 1.45 + 14), Math.min(255, c[2] * 1.45 + 14)];
+  const up = (v: number) => (v < 120 ? v * 1.45 + 14 : 232 - 44 * Math.exp(-((v - 120) * 1.45) / 44));
+  return [up(c[0]), up(c[1]), up(c[2])];
 }
 
 export function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
