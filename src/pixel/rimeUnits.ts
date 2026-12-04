@@ -35,8 +35,11 @@ const L = (p: Pix, f: (l: Pix) => void) => layer(p, f, UNIT_INK);
 
 /** Hide: bodies, legs, heads (its lit steps a little lifted, so a lit flank reads as a form beside the paint). */
 const HIDE = [0x130f1a, 0x211e28, 0x2e2b35, 0x3f3a49, 0x524e5e];
-/** Bone: one band under the team back, tusks, flaps. */
-const BONE = [0x383640, 0x504e59, 0x696772, 0x83808c, 0x9895a1];
+/**
+ * Bone: one band under the team back, tusks, flaps. Its top step stays lighter than the lightest seat's paint (yellow,
+ * L* 73): the bone and the lit flank carry a beast's light, never its team back.
+ */
+const BONE = [0x383640, 0x504e59, 0x696772, 0x83808c, 0xbbb8c5];
 
 /**
  * The Mouth's light as a beast carries it: out of the dark straight to the pale steps. The glow's deep violets sat on the
