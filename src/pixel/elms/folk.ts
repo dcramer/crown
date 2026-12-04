@@ -9,21 +9,24 @@
  * Painted in rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
  */
 import { Pix } from '../Pix';
-import { ELDER, LEATHER, MOON, SKIN, SPRIG, TEAM, ball, bar, fray, slab, tines, tone } from './kit';
+import { LEATHER, LIMB, MOON, SKIN, SPRIG, TEAM, ball, bar, fray, slab, tines, tone } from './kit';
 import { BOB, STRIDE, part, quarterX, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
 /** A grey wood for staves, a step under bone: it reads against the dark body without glaring at night. */
-const PALEWOOD = [0x2e2824, 0x4a423a, 0x665c50, 0x847866, 0x9c907c];
+const PALEWOOD = [0x30281f, 0x4e4335, 0x6b5c48, 0x8a7860, 0xa49177];
 /** Breeches and soft boots, a mid grey. */
-const BREECH = [0x392d26, 0x4d4038, 0x665850, 0x807269];
+const BREECH = [0x392d26, 0x58493e, 0x726156, 0x8c7b6e];
 /** Silvered clasps and bracers: small, the one cold glint on a figure. */
 const SILVER = [0x474a4c, 0x676a6c, 0x868a8d, 0xa4a8aa];
-/** Living leaves for her robe and mantle: the warm leaf (kit SPRIG; an olive read as the Council's verdigris). */
-const LEAF = SPRIG;
-/** Her hood and cloak: leaf-olive. (Robed in the night leaves' blue-grey, a teal side's stole sat on it:
- * teamcheck ΔE 18.) */
-const HOOD = [0x35341f, 0x494731, 0x605e47, 0x77755d, 0x908e75];
+/**
+ * Living leaves for her robe and mantle: the warm leaf (kit SPRIG; an olive read as the Council's verdigris), a step up
+ * and a new light top (at SPRIG's own steps her robe was the darkest thing in the army).
+ */
+const LEAF = [SPRIG[1], SPRIG[2], SPRIG[3], SPRIG[4], 0x9aa25c];
+/** Her hood and cloak: leaf-olive warmed toward bark. (Robed in the night leaves' blue-grey, or lifted as a grey olive,
+ * a teal side's stole sat on it after dark: teamcheck ΔE 18–20.) */
+const HOOD = [0x3a3420, 0x59502e, 0x766a3e, 0x928450, 0xae9e66];
 
 const W = 28,
   H = 36,
@@ -71,8 +74,8 @@ function paint(a: Ask): Pix {
       hemmed(l, 3, (c) => slab(c, [[X(-2), Y(hip + 1)], [X(2), Y(hip + 1)], [X(3.4 + stride * 0.6), Y(0.6)], [X(-3.4 + stride * 0.3), Y(0.6)]], LEAF, 0.62, 0.35));
       l.line(R(X(0.4)), R(Y(hip)), R(X(1 + stride * 0.6)), R(Y(1)), LEAF[1]);
       l.rect(R(X(1 + stride * 1.6)), R(Y(0.6)), 2, 1, BREECH[1]);
-      slab(l, [[X(-2.2), Y(hip)], [X(1.8), Y(hip)], [X(2.4), Y(sh - 0.2)], [X(-2.2), Y(sh + 0.4)]], ELDER, 0.7, 0.3);
-      l.line(R(X(2.2)), R(Y(sh - 0.6)), R(X(1.8)), R(Y(hip + 0.6)), ELDER[3]);
+      slab(l, [[X(-2.2), Y(hip)], [X(1.8), Y(hip)], [X(2.4), Y(sh - 0.2)], [X(-2.2), Y(sh + 0.4)]], LIMB, 0.7, 0.3);
+      l.line(R(X(2.2)), R(Y(sh - 0.6)), R(X(1.8)), R(Y(hip + 0.6)), LIMB[3]);
       l.line(R(X(-2)), R(Y(hip + 0.8)), R(X(1.8)), R(Y(hip + 0.8)), LEATHER[0]);
       // the stole down the front of the robe: three wide, so it holds its patch in profile
       dye(l, [[X(-0.4), Y(sh)], [X(2.6), Y(sh - 0.2)], [X(3.6 + stride * 0.6), Y(1.6)], [X(0.4 + stride * 0.6), Y(1.6)]]);
@@ -97,7 +100,7 @@ function paint(a: Ask): Pix {
   part(p, (l) => {
     hemmed(l, 2, (c) => slab(c, [[X(-B), Y(hip + 1)], [X(B), Y(hip + 1)], [X(B + 2), Y(0.6)], [X(-B - 2), Y(0.6)]], LEAF, 0.6, 0.35));
     l.line(R(X(0) - 0.5), R(Y(hip)), R(X(0) - 0.5), R(Y(1)), LEAF[1]);
-    slab(l, [[X(-B), Y(sh)], [X(B), Y(sh)], [X(B - 0.6), Y(hip)], [X(-B + 0.6), Y(hip)]], ELDER, 0.7, 0.3);
+    slab(l, [[X(-B), Y(sh)], [X(B), Y(sh)], [X(B - 0.6), Y(hip)], [X(-B + 0.6), Y(hip)]], LIMB, 0.7, 0.3);
     l.line(R(X(-B + 0.8)), R(Y(hip + 0.8)), R(X(B - 0.8)), R(Y(hip + 0.8)), LEATHER[0]);
     // the robe shows no cloak head-on: a team stole hangs down its front instead
     if (!back) dye(l, [[X(-1.6) - 0.5, Y(sh)], [X(1.6) - 0.5, Y(sh)], [X(1.6) - 0.5, Y(0.6)], [X(-1.6) - 0.5, Y(0.6)]]);
@@ -208,7 +211,7 @@ function staffSide(p: Pix, a: Ask, st: number, sh: number, X: Map1, Y: Map1) {
     // one pixel wide: two read as a pale plank beside the body
     l.line(R(X(bxx)), R(Y(byy)), R(X(tx)), R(Y(ty)), PALEWOOD[2]);
     crook(l, X(tx), Y(ty), -pose.ang, st === 1 || st === 2, 1);
-    bar(l, R(X(0.4)), R(Y(sh)), R(X(pose.hx)), R(Y(pose.hy)), 2, ELDER[3]);
+    bar(l, R(X(0.4)), R(Y(sh)), R(X(pose.hx)), R(Y(pose.hy)), 2, LIMB[3]);
     l.set(R(X(pose.hx)), R(Y(pose.hy)), SKIN[2]);
   });
 }
@@ -246,7 +249,7 @@ function staffFB(p: Pix, st: number, sh: number, X: Map1, Y: Map1, back: boolean
     // the off arm, at the side
     const od = -sd;
     const ax = R(X(od * (B + 1)) - (od > 0 ? 2 : 0));
-    bar(l, ax, R(Y(sh - 0.6)), ax, R(Y(sh - 3)), 2, ELDER[od < 0 ? 3 : 2]);
+    bar(l, ax, R(Y(sh - 0.6)), ax, R(Y(sh - 3)), 2, LIMB[od < 0 ? 3 : 2]);
     l.rect(ax, R(Y(sh - 3.4)), 2, 2, SILVER[od < 0 ? 2 : 1]);
     l.set(ax + (od < 0 ? 0 : 1), R(Y(sh - 5)), SKIN[2]);
   });
@@ -271,7 +274,7 @@ function staffFB(p: Pix, st: number, sh: number, X: Map1, Y: Map1, back: boolean
           y = R(ty + 1 + Math.sin(ang) * 3.4);
         if (!l.has(x, y)) l.set(x, y, k & 1 ? MOON[3] : MOON[4]);
       }
-    bar(l, R(X(sd * (B + 0.2))) - nudge, R(Y(sh)), bx, R(Y(hy)), 1, ELDER[3]);
+    bar(l, R(X(sd * (B + 0.2))) - nudge, R(Y(sh)), bx, R(Y(hy)), 1, LIMB[3]);
   });
 }
 

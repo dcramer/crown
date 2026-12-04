@@ -23,12 +23,18 @@ export const TEAM: Ramp = TEAM_KEY;
 export const BARK = [0x1e1812, 0x2e241a, 0x403226, 0x544434, 0x6a5844];
 /** Living bark on an ancient: the same wood a step lighter and greyer (a sleeping ancient is old, silvered wood). */
 export const ELDER = [0x262019, 0x382e24, 0x4c4032, 0x625444, 0x7a6c5a];
+/**
+ * The Elms on foot: their sleeves, arms and bodies, the elder wood lifted two steps (graphite-dark, they read as the
+ * Rimeswarm; DISTINCTNESS rule 3). The darkest step stays for folds.
+ */
+export const LIMB = [0x382e24, 0x5a4b3b, 0x756451, 0x8f7d66, 0xa9967d];
 /** Moss on the roots, sparingly (the swamp's moss ground matches it). */
 export const MOSS = [0x24301e, 0x334228, 0x445634, 0x5a6c42];
 /** Night leaves: blue-grey under 30% saturation, so sides 2–7 never repaint them as team colour. */
 export const NIGHTLEAF = [0x1c2026, 0x262e36, 0x36424c, 0x4a5862, 0x627078];
 /** Great-cats, the Priestess's mount, pale stone: a warm pale ash (a violet-grey one was the Rimeswarm's hide). */
-export const ASH = [0x564e45, 0x766e64, 0x9c9388, 0xc1b8ad, 0xe3d9cd];
+// (warm, chroma 11–19: at 7 its pale steps sat in the Rimeswarm's bone and grey cells, palette-split)
+export const ASH = [0x5e5242, 0x806f5a, 0xa59277, 0xc8b594, 0xe6d6b6];
 /**
  * Moonlight, their magic: silver on an edge, the deepest step a dusk; lavender only at the heart of a small light
  * (MOON_HEART). Lavender on every step, and every eye, was the Rimeswarm's violet in a fight; the whole people's light

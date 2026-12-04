@@ -13,7 +13,7 @@ import { BOB, part, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
 /** The Priestess's deep hood, moss: the darkest thing on her, so she reads over the pale cat (night violet was the Rimeswarm's). */
-const GLOAM = [0x393a28, 0x494a37, 0x60614d, 0x797965, 0x94947f];
+const GLOAM = [0x393a28, 0x55563e, 0x6d6e55, 0x87876e, 0xa2a288];
 /**
  * Moon-silver: the Priestess's bow, the trim on her saddle, and the Hauntress's glaive blades (in the moon's lavender
  * they sat a ΔE of 12–18 from every step of a blue side's cloak, teamcheck: the cloak read as more glaive). Neutral, cold.

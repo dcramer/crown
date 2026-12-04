@@ -22,6 +22,8 @@ interface Load {
   over?: boolean;
   /** Carried to one side in every facing (art pixels, + to the viewer's right). */
   dx?: number;
+  /** No ink line round it: a light, not a thing (the Whisp itself is drawn uninked). */
+  bare?: boolean;
 }
 
 const LOADS: Partial<Record<Faction, Load>> = {
@@ -31,11 +33,13 @@ const LOADS: Partial<Record<Faction, Load>> = {
     pal: [0, 0x3e3324, 0x6e5e42, 0x857252, GOLD[2], GOLD[3], GOLD[1]],
     sink: 2,
   },
-  // a mote of gold the Wisp bears above it
+  // a glint of gold the Whisp bears over its crown, the one gold on it and only while it hauls: a four-pointed spark,
+  // uninked (inked, the old mote was a coin on its head)
   wild: {
-    rows: ['.454.', '45554', '.454.'],
-    pal: [0, 0, 0, 0, GOLD[2], 0xfff0b0],
+    rows: ['..5..', '.343.', '53635', '.343.', '..5..'],
+    pal: [0, 0, 0, GOLD[1], GOLD[2], GOLD[3], 0xfff0b0],
     sink: -1,
+    bare: true,
   },
   // a lump of ore cut from the vein and frosted over, ridden on the Drain's dome (gold, not ice: ice was its own blue)
   rime: {
@@ -103,15 +107,16 @@ function stamp(q: Pix, load: Load, row: number) {
   };
   const filled = (x: number, y: number) => x >= 0 && y >= 0 && x < lw && y < lh && load.rows[y][x] !== '.';
   // its own ink line, only onto open ground so it never cuts into the figure
-  for (let y = -1; y <= lh; y++)
-    for (let x = -1; x <= lw; x++) {
-      if (filled(x, y)) continue;
-      if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) {
-        const qx = x0 + x,
-          qy = y0 + y;
-        if (q.inside(qx, qy) && !q.px[qy * q.w + qx]) q.px[qy * q.w + qx] = 0x1000000 | INK;
+  if (!load.bare)
+    for (let y = -1; y <= lh; y++)
+      for (let x = -1; x <= lw; x++) {
+        if (filled(x, y)) continue;
+        if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) {
+          const qx = x0 + x,
+            qy = y0 + y;
+          if (q.inside(qx, qy) && !q.px[qy * q.w + qx]) q.px[qy * q.w + qx] = 0x1000000 | INK;
+        }
       }
-    }
   for (let y = 0; y < lh; y++)
     for (let x = 0; x < lw; x++) {
       const ch = load.rows[y][x];

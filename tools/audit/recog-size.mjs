@@ -232,10 +232,13 @@ async function open(width, height, f, url = base) {
   await p.goto(`${url}/?play=1&f=${f}&e=${f === 'horn' ? 'crown' : 'horn'}&d=easy&seed=7&map=${map}`);
   await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
   await p.addStyleTag({ content: 'body *{visibility:hidden !important} #app > canvas:first-child{visibility:visible !important}' });
-  await p.evaluate(() => {
+  await p.evaluate(async () => {
     const g = game;
     g.revealMap(true);
     g.setPaused(true);
+    // the art as drawn: no canopy x-ray, and no Elm hidden in the woods (a unit on a tree tile drew in the veil's dark
+    // tint and pale rim, and a plate read the Elms as graphite)
+    const { setCanopyTexture } = await import('/src/pixel/unitBatch.ts');
     // open ground near the hall (as roster-fight picks it)
     const hall = g.players[g.localTeam].buildings[0];
     const FW = 56,
@@ -257,6 +260,8 @@ async function open(width, height, f, url = base) {
     sp.build = (cam) => {
       const all = sp.list;
       if (__hide.size) sp.list = all.filter((s) => !__hide.has(s.root));
+      setCanopyTexture(null);
+      for (const e of g.entities) if (e.kind === 'unit') e.revealUntil = 1e12;
       build(cam);
       sp.list = all;
       if (__noBases) for (const bb of sp.bases.values()) bb.mesh.visible = false;

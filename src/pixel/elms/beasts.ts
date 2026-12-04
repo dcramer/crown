@@ -134,7 +134,7 @@ export const bear: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: bearP
 // The Hippogriff
 
 /** Pale grey-white feathers for the head and wings, dark-tipped at the primaries. */
-const PLUME = [0x34302e, 0x56504c, 0x7e7672, 0xa8a09a, 0xccc4bc];
+const PLUME = [0x3a3028, 0x5e5144, 0x877561, 0xb09d83, 0xd2c1a4];
 /** The hind's pelt, a pale fawn-grey. */
 const PELT = [0x2c2622, 0x443a32, 0x605244, 0x7c6c5a, 0x968672];
 const BEAK = [0x6a5e40, 0x9c8c62, 0xc4b488];
@@ -253,8 +253,8 @@ export const hippogriff: Painter = { w: 44, h: 36, foot: 33, beast: true, paint:
 // The Night Owl
 
 /** Dusk-brown plumage barred in shade, a pale facial disc, and two lantern eyes of moonlight: the scout is its eyes. */
-const OWL = [0x373133, 0x4e4644, 0x695f59, 0x897a6b, 0xa99b88];
-const DISC = [0x6a625c, 0x988e86, 0xc2b8ae];
+const OWL = [0x3a3129, 0x5a4d41, 0x786755, 0x97836a, 0xb3a083];
+const DISC = [0x6e6252, 0x9c8c76, 0xc6b496];
 /**
  * How far out the owl's wings are dyed: to the barred tips (a small bird; half a wing was 6% of it at 1×), a step up
  * the ramp (the dark teal steps sat on its dusk-brown at night).
