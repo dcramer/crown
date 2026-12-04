@@ -791,40 +791,44 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
     });
     return p;
   }
-  // head-on and from behind: a wide low hull on four legs braced out to either side, the cannon's square drum on
+  // head-on and from behind: a wide low hull on four legs braced out to either side, the cannon end-on above
   // the centre of its back
-  const bw = 28,
+  const bw = 32,
     bx = cx - bw / 2;
   const lift = (s: number) => ((s < 0 ? step > 0 : step < 0) ? 1 : 0);
   layer(p, (l) => {
-    for (const s of [-1, 1]) leg(l, cx + s * 10 - (s > 0 ? 1 : 0), s, 1 - lift(s), true);
+    for (const s of [-1, 1]) leg(l, cx + s * 12 - (s > 0 ? 1 : 0), s, 1 - lift(s), true);
   });
   layer(p, (l) => {
-    for (const s of [-1, 1]) leg(l, cx + s * 9 - (s > 0 ? 1 : 0), s, lift(s), false);
+    for (const s of [-1, 1]) leg(l, cx + s * 11 - (s > 0 ? 1 : 0), s, lift(s), false);
   });
   layer(p, (l) => {
     hull(l, bx, bw);
-    // the slot and plate either side of the drum
+    // the slots either side of the pedestal, the plate low
     if (view === 'down') {
-      for (const sx of [-12, 7]) {
+      for (const sx of [-14, 9]) {
         l.rect(sx + cx, by + 4, 5, 1, LIME[5]);
         slot(l, cx + sx, by + 5, 5, 2, dim);
       }
-    } else grille(l, cx - 11, by + 4, 22);
+    } else grille(l, cx - 13, by + 4, 26);
     plate(l, cx - 4, by + bh - 4, 8, 3);
   });
   layer(p, (l) => {
-    // the cradle's cheeks either side of the drum
-    // the drum: the barrel end-on, square, its muzzle (head-on) or breech (behind) toward the viewer, set into the
-    // hull's front so the top stays one level line (stood up over it, drum and cradle humped the hull into a dome)
-    block(l, cx - 6, by - 1 + kick, 12, 8, 1, BRONZE);
-    l.rect(cx - 6, by + 1 + kick, 12, 1, VERD[3]);
+    // the barrel end-on on its pedestal, as high as it rides in profile: a square bronze muzzle (head-on) or breech
+    // (behind) standing over the hull's centre, so the gun shows when it faces you (set into the hull, it vanished)
+    block(l, cx - 2, by - 5, 4, 6, 1, VERD);
+    const gy = by - 10 + kick;
+    l.rect(cx - 3, gy, 6, 6, BRONZE[2]);
+    l.rect(cx - 3, gy, 6, 1, BRONZE[4]);
+    l.rect(cx - 3, gy + 1, 1, 5, BRONZE[3]);
+    l.rect(cx + 2, gy + 1, 1, 5, BRONZE[1]);
+    l.rect(cx - 2, gy + 5, 4, 1, BRONZE[1]);
     if (view === 'down') {
-      l.rect(cx - 3, by + kick, 6, 4, BRONZE[1]);
-      l.rect(cx - 2, by + 1 + kick, 4, 2, LEY[Math.max(1, Math.min(4, Math.round(1 + k * 1.5)))]);
-      if (fire) l.rect(cx - 2, by + 1 + kick, 4, 2, LEY[4]);
-    } else l.rect(cx - 2, by + kick, 4, 3, BRONZE[3]);
-    if (atk && i === 3) puff(l, cx + 1, by - 7, 1.8);
+      l.rect(cx - 2, gy + 1, 4, 4, SLOT);
+      l.rect(cx - 1, gy + 2, 2, 2, LEY[Math.max(1, Math.min(4, Math.round(1 + k * 1.5)))]);
+      if (fire) l.rect(cx - 2, gy + 1, 4, 4, LEY[4]);
+    } else l.rect(cx - 1, gy + 2, 2, 2, BRONZE[3]);
+    if (atk && i === 3) puff(l, cx + 1, gy - 3, 1.8);
   });
   return p;
 }
@@ -1321,57 +1325,57 @@ function mangoose(view: View, act: Act, i: number): Pix {
       l.rect(x0 + 1, by + 7, bw - 2, 2, BRONZE[1]);
       block(l, x0, by, bw, 9, 2);
       block(l, x0, by, bw, 4, 2, ENAMEL, 0);
-      l.rect(x0 + bw - 4, by + 4, 5, 1, LIME[5]);
+      l.rect(x0 + bw - 4, by + 4, 4, 1, LIME[5]);
       slot(l, x0 + bw - 4, by + 5, 4, 2, dim);
       plate(l, bc - 6, by + 4, 8, 4);
       band(l, x0, by + 7, bw, 3);
       seam(l, x0 + 2, by + 5, 4);
     });
-    // the bolt-thrower on its back: a verdigris rail the hull's length and out past its front, the crank's housing at
-    // the breech, short square limbs at the muzzle
+    // the bolt-thrower on its back: a verdigris rail ending short of the hull's front (out past it, it read as a
+    // second long gun beside the Parcival's), the crank's housing at the breech, short square limbs near its end, all
+    // one band high so the top stays a level line (the housing and limbs standing up off it made a saddle)
     layer(p, (l) => {
       const y = by - 2 + (fired ? 1 : 0);
-      const tip = x0 + bw + 5;
+      const tip = x0 + bw - 2;
       for (let j = 0; j < 2; j++) l.rect(x0 + 3, y + j, tip - x0 - 3, 1, VERD[j ? 2 : 4]);
-      block(l, x0 + 2, y - 3, 6, 5, 1, BRONZE);
-      l.set(x0 + 4 + [1, 0, -1, 0][i % 4], y - 1 + [0, 1, 0, -1][i % 4], BRONZE[4]);
-      const lx = tip - 3 + (act === 'attack' && i === 0 ? -1 : 0);
-      l.rect(lx, y - 3, 2, 3, BRONZE[3]);
-      l.set(lx, y - 3, BRONZE[4]);
-      // the bolt laid along the rail, nocked back on the crank and gone on the loose
-      if (!fired) l.rect(tip - 8 - (act === 'attack' && i === 0 ? 2 : 0), y - 1, 9, 1, BRONZE[4]);
-      l.set(tip, y, fired ? LEY[4] : BRONZE[4]);
-      if (fired) {
-        l.set(tip + 1, y, LEY[3]);
-        l.rect(tip + 2, y - 1, 5, 1, BRONZE[4]);
-        if (tip + 7 < W) l.set(tip + 7, y - 1, LEY[4]);
-      }
+      l.rect(x0 + 2, y - 1, 6, 3, BRONZE[2]);
+      l.rect(x0 + 2, y - 1, 6, 1, BRONZE[3]);
+      l.set(x0 + 4 + [1, 0, -1, 0][i % 4], y + [0, 1, 0, 1][i % 4], BRONZE[4]);
+      const lx = tip - 4 + (act === 'attack' && i === 0 ? -1 : 0);
+      l.rect(lx, y - 1, 2, 3, BRONZE[3]);
+      l.set(lx, y - 1, BRONZE[4]);
+      // the bolt laid along the rail, nocked back on the crank; on the loose the rail's end flashes and it is gone
+      if (!fired) l.rect(tip - 9 - (act === 'attack' && i === 0 ? 2 : 0), y - 1, 9, 1, BRONZE[4]);
+      l.set(tip - 1, y, fired ? LEY[4] : BRONZE[4]);
+      if (fired) l.set(tip - 1, y - 1, LEY[3]);
     });
     layer(p, (l) => leg(l, stride, false));
     return p;
   }
-  // head-on and from behind: the long block end-on, a square high between two long legs planted wide, the bolt-thrower's
-  // muzzle (or its crank) on top
+  // head-on and from behind: the long block end-on, a square with a flat top and square shoulders, each long leg
+  // dropped straight from a corner (splayed out from under it, with a muzzle box on top, the whole read as an arch)
   const cx = 20;
   const lift = act === 'walk' ? STEP[i % 4] : 0;
   layer(p, (l) => {
     for (const s of [-1, 1]) {
       const up = (s < 0 ? lift > 0 : lift < 0) ? 1 : 0;
-      const hx = cx + s * 4,
-        kx = cx + s * 8,
-        ky = hipY + 6 - up,
-        ax = cx + s * 6;
-      rod(l, hx, hipY, kx, ky, 4.2, [TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[4]]);
-      rod(l, kx, ky, ax, foot - 2 - up, 2.6, VERD);
-      l.rect(ax - 2, foot - up, 5, 1, BRONZE[2]);
-      l.set(ax - 2, foot - 1 - up, BRONZE[3]);
-      joint(l, kx, ky, 1.8);
+      const x = s < 0 ? cx - 7 : cx + 3,
+        ky = hipY + 7 - up;
+      block(l, x, hipY, 4, ky - hipY, 1, s < 0 ? [TEAM[2], TEAM[3], TEAM[3], TEAM[4]] : [TEAM[2], TEAM[2], TEAM[3], TEAM[3]], 0);
+      l.rect(x, ky, 4, 1, BRONZE[3]);
+      block(l, x + (s < 0 ? 1 : 0), ky + 1, 3, foot - ky - 1 - up, 1, VERD, 0);
+      l.rect(x - (s < 0 ? 1 : 0), foot - up, 5, 1, BRONZE[2]);
     }
   });
   layer(p, (l) => {
     l.rect(cx - 6, by + 7, 12, 2, BRONZE[1]);
     block(l, cx - 7, by, 14, 9, 2);
     block(l, cx - 7, by, 14, 4, 2, ENAMEL, 0);
+    // the lid's corners filled square: the block's chamfer rounded its shoulders
+    for (const x of [cx - 7, cx + 6]) l.set(x, by, ENAMEL[3]);
+    // the bolt rail end-on, flush in the lid: a bolt's point toward the viewer, the crank from behind
+    l.rect(cx - 2, by, 4, 1, VERD[4]);
+    l.set(cx - 1 + (view === 'down' ? 0 : i % 2), by, view === 'down' ? (fired ? LEY[4] : BRONZE[4]) : BRONZE[3]);
     band(l, cx - 7, by + 7, 14, 3);
     // enamel panels down the hull's flanks, so the side reads head-on and from behind as it does in profile
     l.rect(cx - 7, by + 4, 2, 3, TEAM[3]);
@@ -1380,14 +1384,6 @@ function mangoose(view: View, act: Act, i: number): Pix {
       l.rect(cx - 4, by + 4, 8, 1, LIME[5]);
       slot(l, cx - 3, by + 5, 6, 2, dim);
     } else grille(l, cx - 3, by + 4, 6, 1);
-  });
-  layer(p, (l) => {
-    const y = by - 3 + (fired ? 1 : 0);
-    block(l, cx - 5, y, 10, 4, 1, BRONZE);
-    if (view === 'down') {
-      l.rect(cx - 1, y + 2, 2, 2, fired ? LEY[4] : SLOT);
-      if (fired) for (const [dx, dy] of [[-3, 1], [2, 1], [0, -2]] as const) l.set(cx + dx, y + dy, LEY[3]);
-    } else l.set(cx - 1 + (i % 2), y + 2 + ((i >> 1) % 2), BRONZE[4]);
   });
   return p;
 }
