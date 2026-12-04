@@ -311,10 +311,10 @@ ochre against cold white and steel.
 | Whisp (`worker`) | a light mote | S | a trail; it floats | drifting | moonlight (no body) |
 | Druid of the Clause (`melee`) | a broad-shouldered druid, upright, in a bearskin cloak (the repaint in 8a05b52d) | 1.15 | a bear's head as a hood, a claw forward | upright, claw out (never prowling: that is the Bear's and the cat's gait) | bearskin brown, moss |
 | Bear of the Clause (`bear`) | a bear | M+ | a leaf mantle over the hump | four-legged | brown |
-| Sentinel (`ranged`) | slender, long-legged, a leaf hood (the antler crown is the Warden's) | 1.15 | a **crescent** bow, a pale string | leaning into the draw | ash-pale cloak, bark leather |
+| Sentinel (`ranged`) | slender, long-legged, shoulders 0.75 wide, a **pointed** leaf hood (the antler crown is the Warden's) | 1.15 | a **crescent** bow, a pale string, a quiver on the back | leaning into the draw | ash-pale cloak, bark leather |
 | Hauntress (`cavalry`) | a pale striped great-cat and a low rider | L | the three-bladed glaive raised | a long prowl | pale ash fur, dark stripes |
-| Mountain Gaunt (`siege`) | a giant **in a man's shape** (a head, two arms) with bark-and-moss hide, not grey stone; no roots or leaf crown, which are the uprooted ancients' | XL | a tree trunk for a club, moss on the shoulders | lumbering | bark brown, moss green |
-| Druid of the Talion (`caster`) | slender, in an **owl-feather mantle** | 1.15, staff 1.4 | a feathered cowl like a beak, wings of cloak spread when casting | upright, arms out | barred feather grey-brown |
+| Mountain Gaunt (`siege`) | a giant **in a man's shape** (a head, two arms) with bark-and-moss hide, not grey stone; no roots or leaf crown, which are the uprooted ancients' | XL | a **mossy boulder carried on the lead shoulder**, hurled two-handed overhead; moss on the shoulders. Never a club: he is siege at range 7, and a club read as melee or cavalry (siege 0/22 in the elms outline read; the Night Elms owner, 2026-12-04) | lumbering; firing, the boulder up over the head in both hands | bark brown, moss green |
+| Druid of the Talion (`caster`) | slender, in an **owl-feather mantle** over a **bell robe to the ground** (the caster cue; the Defroster's robe floats over a gap) | 1.15, staff 1.4 | a feathered cowl like a beak, wings of cloak spread when casting | upright, arms out | barred feather grey-brown |
 | Hippogriff (`air`) | a winged beast | L | pale wings | flying | ash, white |
 | Night Owl (`scout`) | an owl | M | round face, wide eyes | gliding | barred brown |
 | Green Warden (`warden`) | a tall druid | 1.4× a Sentinel | a **crown of living antlers in leaf**, a staff with a lantern | still, staff planted | bark, leaf, lantern light |
