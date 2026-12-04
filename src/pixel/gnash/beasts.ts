@@ -2,10 +2,11 @@
  * The Brotherhood's beasts (ART-BIBLE §2): broad, low, wider than tall, each carrying something industrial on its back.
  *
  * - The **Tusk Rider**: a bristle-backed war boar, tusks forward and a bronze chamfron on its brow, a team hide slung
- *   over its back, a Conscript up top with a bronze glaive. Sworn, it is the Stealth Boar (the same beast; its
- *   shimmer is drawn over it in the view, render/Looks.ts).
- * - The **Hogtillery**: a bigger boar under a timber cradle and a long bronze gun, its breech lit green, a gunner in
- *   goggles behind it.
+ *   over its back, a Conscript sitting upright on it with a bronze axe held high. Sworn, it is the Stealth Boar (the
+ *   same beast; its shimmer is drawn over it in the view, render/Looks.ts).
+ * - The **Hogtillery**: beast, then barrel. A bigger boar, shell racks on its haunch, towing a long bronze gun on two
+ *   wheels behind it, the barrel cocked up and back, its breech lit green.
+ * - The **Hogvester**: a boar dragging a low iron sledge on runners, its heap of crystal no higher than its back.
  * - The **Mammoth Tusker**: the approved style frame (`frames/gnash.ts`) made a unit, its howdah narrowed so the beast
  *   is two thirds of the silhouette (the bible's production note): four bronze-banded tusks, wool to the feet, team
  *   drapes with the fist daubed on, twin Bitterium tubes over the brow.
@@ -42,7 +43,8 @@ interface Hog {
 }
 // (the rider's canvas a few rows taller than the boar needs: head-on he sits on its back, over its head)
 const RIDER: Hog = { w: 44, h: 38, foot: 34, k: 1.15, load: 'rider' };
-const GUNHOG: Hog = { w: 48, h: 37, foot: 33, k: 1.3, load: 'gun' };
+// (the gun towed behind on its own wheels: beast, then barrel, the outline pass)
+const GUNHOG: Hog = { w: 76, h: 40, foot: 34, k: 1.3, load: 'gun', dx: 9 };
 const HAULHOG: Hog = { w: 62, h: 40, foot: 34, k: 1.2, load: 'sledge', dx: 7.5 };
 
 /** A short boar's leg from the body (x0, y0) to the trotter at (x1, y1): 2 px, a dark cloven hoof. */
@@ -90,6 +92,7 @@ function hogSide(h: Hog, a: Ask, o: Pose = {}): Pix {
   const walking = a.act === 'walk' && o.idle === undefined && !o.fall;
   const ph = (a.i * Math.PI) / 2;
   if (h.load === 'sledge') sledgeSide(p, a, X, Y, k);
+  if (h.load === 'gun') towSide(p, a, X, Y, k);
   const bob = walking ? BOB[a.i] * 0.4 : 0;
   const reach = walking ? 1.8 : 0.4;
   const foot = (base: number, phase: number) => ({ x: base + Math.sin(phase) * reach, y: walking && Math.cos(phase) > 0.3 ? 0.8 : 0 });
@@ -167,16 +170,16 @@ function hogSide(h: Hog, a: Ask, o: Pose = {}): Pix {
   });
   if (o.idle === 2) part(p, (l) => snort(l, X(8.2 + hd.x + 6.4), Y(by + hd.y - 1.4), 1), null);
   if (h.load === 'rider') riderSide(p, a, X, Y, by + 4, o);
-  else if (h.load === 'gun') gunSide(p, a, X, Y, by + 4.2, k, o);
+  else if (h.load === 'gun') rackSide(p, X, Y, by + 4.2, o);
   else collarSide(p, X, Y, by);
   return p;
 }
 
-/** The rider in profile: a Conscript in his helm, low on the boar, the glaive up before him. */
+/** The rider in profile: a Conscript in his helm sitting upright on the boar, his axe held high (the outline pass). */
 function riderSide(p: Pix, a: Ask, X: XF, Y: XF, seat: number, o: Pose) {
   const st = a.act === 'attack' ? a.i : -1;
-  // (he rises in the stirrups to wind up and drops into the thrust)
-  const sh = seat + 4.4 + (st === 0 ? 0.8 : st === 1 ? -0.6 : 0);
+  // (he rises in the stirrups to wind up and drops into the blow)
+  const sh = seat + 6 + (st === 0 ? 0.8 : st === 1 ? -0.6 : 0);
   // the leg down the flank, in front of the hide
   part(p, (l) => {
     bar(l, r(X(0)), r(Y(seat)), r(X(1.6)), r(Y(seat - 3)), 2, SOOT[2]);
@@ -189,17 +192,38 @@ function riderSide(p: Pix, a: Ask, X: XF, Y: XF, seat: number, o: Pose) {
     l.line(r(X(-2)), r(Y(seat + 0.8)), r(X(2.2)), r(Y(seat + 0.8)), STRAP[0]);
   });
   headAt(p, 'helm', SKIN, 'side', X(0.6) + 0.5, Y(sh) + 1);
-  // the glaive: held up before him, wound back over the head, thrust forward and down, followed through low; going
-  // down, flung from his hand as he throws his arm up
+  // the axe: held high over his helm, wound back behind it, chopped down forward past the boar's head (charging, the
+  // axe down), followed through low; going down, flung from his hand as he throws his arm up
   part(p, (l) => {
-    const hand = o.fall ? { x: -0.6, y: sh + 3.6 } : st === 0 ? { x: -1, y: sh + 3 } : st === 1 ? { x: 5.4, y: sh - 0.4 } : st === 2 ? { x: 4.6, y: seat - 0.6 } : { x: 3.6, y: sh - 1.4 };
-    const tip = o.fall ? { x: -9, y: sh + 4 } : st === 0 ? { x: -5, y: sh + 8 } : st === 1 ? { x: 13, y: sh - 2.4 } : st === 2 ? { x: 11, y: seat - 4 } : { x: 9, y: sh + 6 };
-    const butt = { x: hand.x - (tip.x - hand.x) * 0.35, y: hand.y - (tip.y - hand.y) * 0.35 };
+    const hand = o.fall ? { x: -0.6, y: sh + 3.6 } : st === 0 ? { x: -1.4, y: sh + 3.4 } : st === 1 ? { x: 4.4, y: sh - 0.6 } : st === 2 ? { x: 4.2, y: seat - 0.4 } : { x: 1.8, y: sh + 2.4 };
+    const tip = o.fall ? { x: -9, y: sh + 4 } : st === 0 ? { x: -4.6, y: sh + 7 } : st === 1 ? { x: 9.6, y: seat - 1 } : st === 2 ? { x: 8, y: seat - 4.4 } : { x: 2.8, y: sh + 7 };
+    const butt = { x: hand.x - (tip.x - hand.x) * 0.25, y: hand.y - (tip.y - hand.y) * 0.25 };
     l.line(r(X(butt.x)), r(Y(butt.y)), r(X(tip.x)), r(Y(tip.y)), STRAP[3]);
-    blade(l, X(tip.x), Y(tip.y), X(hand.x), Y(hand.y));
+    axeHead(l, X(tip.x), Y(tip.y), X(hand.x), Y(hand.y), -1);
     bar(l, r(X(1)), r(Y(sh - 0.6)), r(X(hand.x)), r(Y(hand.y)), 2, SOOT[3]);
     l.rect(r(X(hand.x)), r(Y(hand.y)), 2, 2, SKIN[2]);
   });
+}
+
+/**
+ * A bearded bronze axe head at the haft's end (tx, ty), the haft running back to (fx, fy): the blade out to one side
+ * of the haft (`side` 1 the haft's left as it points away, −1 its right), broad at its edge, lit along it.
+ */
+function axeHead(l: Pix, tx: number, ty: number, fx: number, fy: number, side: number) {
+  const d = Math.hypot(tx - fx, ty - fy) || 1;
+  const ux = (tx - fx) / d,
+    uy = (ty - fy) / d;
+  const px = uy * side,
+    py = -ux * side;
+  for (let i = 0; i < 4; i++)
+    for (let j = 1; j <= 3; j++) {
+      // the beard: the blade's lower edge sweeping back down the haft
+      if (j === 3 && i === 0) continue;
+      const x = tx - ux * (i - (j === 3 ? 1 : 0)) + px * j,
+        y = ty - uy * (i - (j === 3 ? 1 : 0)) + py * j;
+      l.set(r(x), r(y), j === 3 ? (i === 1 ? BONE[4] : BRONZE[4]) : BRONZE[j === 1 ? 2 : 3]);
+    }
+  l.set(r(tx), r(ty), BRONZE[1]);
 }
 
 /** A glaive's bronze blade at the tip (tx, ty), pointing away from (fx, fy): a broad lit edge, three pixels long. */
@@ -234,70 +258,78 @@ function shellRack(l: Pix, x0: number, x1: number, top: number, bot: number) {
   }
 }
 
-/**
- * The Hogtillery's load in profile: a timber cradle strapped over the hide, a long bronze gun on it reaching past the
- * boar's head (aim, the flash and its smoke, the recoil), the breech lit green, a gunner in goggles behind it.
- */
-function gunSide(p: Pix, a: Ask, X: XF, Y: XF, seat: number, k: number, o: Pose) {
-  const st = a.act === 'attack' ? a.i : -1;
-  const recoil = st === 2 ? -1.4 : 0;
-  const up = st >= 0 && st < 2 ? 0.6 : 0;
-  // the cradle: tarred timbers and a bronze band
-  part(p, (l) => {
-    slab(l, [[X(-5.6), Y(seat + 1)], [X(4.6), Y(seat + 1)], [X(4), Y(seat - 1.4)], [X(-5), Y(seat - 1.4)]], SOOT, 0.66, 0.3);
-    for (let x = r(X(-5)); x <= X(4); x += 3) l.set(x, r(Y(seat)), SOOT[0]);
-    l.line(r(X(-1)), r(Y(seat + 1)), r(X(-1)), r(Y(seat - 1.4)), BRONZE[3]);
-  });
-  // the shell rack slung over the haunch
-  // (it settles a row as the boar breathes at rest, the shells knocking in it)
+/** The shell rack slung over the boar's haunch, under a team flap (it settles a row as the boar breathes at rest). */
+function rackSide(p: Pix, X: XF, Y: XF, seat: number, o: Pose) {
   const sag = o.idle !== undefined && o.idle & 2 ? 1 : 0;
-  part(p, (l) => shellRack(l, X(-9.4), X(-5.4), r(Y(seat - 1)) + sag, r(Y(seat - 5)) + sag));
-  // the gunner, behind the breech
-  part(p, (l) => slab(l, [[X(-8), Y(seat)], [X(-5), Y(seat)], [X(-4.8), Y(seat + 3.2)], [X(-7.8), Y(seat + 3.4)]], SOOT, 0.62, 0.3));
-  headAt(p, 'cap', SKIN, 'side', X(-6.4) + 0.5, Y(seat + 3.4) + 1);
-  // the gun: a long barrel, bands, a muzzle ring; the breech a bronze bulb with a green slot
+  part(p, (l) => shellRack(l, X(-6.6), X(-0.6), r(Y(seat - 0.4)) + sag, r(Y(seat - 4.6)) + sag));
+}
+
+/**
+ * The Hogtillery's gun in profile, towed behind the boar (the outline pass, approved by the user: beast, then barrel):
+ * a long bronze barrel cocked up and back over two timber wheels, its trail hooked to the boar's harness. Firing, the
+ * boar stands, the trail drops to the ground and the barrel rides up, then kicks back along itself with a flash at the
+ * muzzle. Poses inside the cooldown only: no limber, no spade, nothing that reads as setting up.
+ */
+function towSide(p: Pix, a: Ask, X: XF, Y: XF, k: number) {
+  const st = a.act === 'attack' ? a.i : -1;
+  const hub = { x: -15, y: 5 / k };
+  const fire = st >= 0;
+  const trail = fire ? { x: -7.6, y: 0.4 } : { x: -5.6, y: 5.4 };
+  const deg = fire ? 42 : 32;
+  const dx = -Math.cos((deg * Math.PI) / 180),
+    dy = Math.sin((deg * Math.PI) / 180);
+  const kick = st === 1 ? 1.6 : st === 2 ? 0.8 : 0;
+  const L = 12;
+  // (pixel coordinates from here: the barrel drawn along its own axis)
+  const hx = X(hub.x),
+    hy = Y(hub.y);
+  const at = (t: number) => [hx + dx * (t - kick) * k, hy - dy * (t - kick) * k] as const;
+  // the trail, a beam from the axle forward to the hook on the harness (or down on the ground), wrapped in the team's
+  // hide and lashed (at the gun's new length, the boar's hide alone carried the side on under a tenth of it)
   part(p, (l) => {
-    const y0 = seat + 2.4,
-      x0 = -5 + recoil,
-      x1 = 12.6 + recoil;
-    const yAt = (x: number) => y0 + ((x - x0) / (x1 - x0)) * up * 2;
-    for (let x = r(X(x0)); x <= r(X(x1)); x++) {
-      const u = (x - X(x0)) / (X(x1) - X(x0));
-      const yy = r(Y(yAt(x0 + u * (x1 - x0))));
-      const thick = u < 0.3 ? 3 : 2;
-      l.set(x, yy - 1, BRONZE[4]);
-      for (let j = 0; j < thick; j++) l.set(x, yy + j, j === thick - 1 ? BRONZE[1] : BRONZE[2]);
-    }
-    const mx = r(X(x1)),
-      my = r(Y(yAt(x1)));
-    l.rect(mx, my - 2, 2, 4, (x, y) => (y === my - 2 ? BRONZE[4] : x === mx + 1 && y > my - 2 && y < my + 1 ? HOLLOW : BRONZE[3]));
-    for (const bx of [x0 + 4, x0 + 9]) {
-      const x = r(X(bx));
-      l.set(x, r(Y(yAt(bx))) - 1, BRONZE[1]);
-      l.set(x, r(Y(yAt(bx))), BRONZE[4]);
-    }
-    // the breech
-    ball(l, X(x0 - 0.6), Y(y0 - 0.2), 1.8 * k, 2 * k, BRONZE, 0.1);
-    // (the breech's slot pulses at rest, as the charge in it settles)
-    l.set(r(X(x0 - 1.2)), r(Y(y0 - 0.2)), BITTER[st === 1 || o.idle === 1 ? 4 : 3]);
-    l.set(r(X(x0 - 1.2)), r(Y(y0 - 0.2)) + 1, BITTER[2]);
-    if (st === 1) {
-      // the flash at the muzzle
-      l.rect(mx + 2, my - 2, 2, 4, FIRE[2]);
-      l.set(mx + 2, my - 1, FIRE[3]);
-      l.set(mx + 2, my, FIRE[3]);
-      l.set(mx + 4, my - 1, FIRE[1]);
-      l.set(mx + 4, my + 1, FIRE[1]);
-    }
-    if (st === 2) {
-      // smoke hanging at the muzzle after the shot
-      l.ellipse(mx + 4, my - 1, 2.2, 1.8, (x, y) => (hash2(x, y, 3) < 0.25 ? null : y < my - 1 ? GREY[3] : GREY[2]));
-    }
-    // at rest, the last shot's smoke still curling out of the muzzle
-    if (o.idle === 2 || o.idle === 3) puff(l, mx + 2, my - 3 - (o.idle - 2) * 2, 1.4, 1.2);
+    const tx = r(X(trail.x)),
+      ty = r(Y(trail.y)) - 1;
+    bar(l, r(hx), r(hy) - 2, tx, ty - 1, 3, TEAM[2]);
+    l.line(r(hx), r(hy) - 2, tx, ty - 1, TEAM[3]);
+    for (const t of [0.3, 0.7]) l.set(r(hx + (tx - hx) * t), r(hy - 1 + (ty - hy) * t), STRAP[1]);
   });
-  // the gunner's arm to the breech
-  part(p, (l) => bar(l, r(X(-6)), r(Y(seat + 2)), r(X(-4.6 + recoil)), r(Y(seat + 1.2)), 2, SOOT[3]));
+  // the barrel: a bronze tube thick at the breech, banded, a flared muzzle, the breech's slot lit green
+  part(p, (l) => {
+    for (let t = -2.6; t <= L; t += 0.25) {
+      const [x, y] = at(t);
+      const rad = t < 2 ? 1.9 : t > L - 1 ? 1.9 : 1.4;
+      const band = Math.abs(t - 3.5) < 0.4 || Math.abs(t - 8) < 0.4;
+      // a team-painted band round the barrel's middle, its one big plane seen from every side
+      const dyed = t > 4 && t < 10.4;
+      l.ellipse(x, y, rad, rad, (_x, _y, _nx, ny) => (band ? BRONZE[ny < 0 ? 4 : 1] : dyed ? TEAM[ny < -0.4 ? 3 : ny < 0.3 ? 2 : 1] : BRONZE[ny < -0.4 ? 4 : ny < 0.3 ? 2 : 1]));
+    }
+    const [bx, by] = at(-2.2);
+    l.set(r(bx), r(by), BITTER[st === 1 ? 4 : 3]);
+    const [mx, my] = at(L + 0.4);
+    l.set(r(mx), r(my), HOLLOW);
+    if (st === 1) flare(l, mx + dx * 3, my - dy * 3, 2.6, FIRE);
+    if (st === 2) puff(l, mx + dx * 3, my - dy * 4, 3, 2.4);
+  });
+  // the wheel, spoked and open, turning as it rolls (a solid disc read as a drum)
+  // (its own rim for an outline, so the spaces between the spokes stay open: inked round, it was a solid disc)
+  part(p, (l) => wheel(l, hx, hy, 5.4, a.act === 'walk' ? a.i : 0), null);
+}
+
+/** A timber wheel at (cx, cy), `R` px: an iron-shod rim, four spokes turned `turn` eighths, a bronze hub. */
+function wheel(l: Pix, cx: number, cy: number, R: number, turn: number) {
+  const ang = (turn * Math.PI) / 4;
+  const sp = [ang, ang + Math.PI / 2].map((t) => [Math.cos(t), Math.sin(t)] as const);
+  for (let y = Math.floor(cy - R); y <= cy + R; y++)
+    for (let x = Math.floor(cx - R); x <= cx + R; x++) {
+      const ux = x + 0.5 - cx,
+        uy = y + 0.5 - cy;
+      const d = Math.hypot(ux, uy);
+      if (d > R) continue;
+      if (d < 1.6) l.set(x, y, BRONZE[uy < 0 ? 4 : 2]);
+      else if (d > R - 1) l.set(x, y, UNIT_INK);
+      else if (d > R - 1.9) l.set(x, y, IRON[uy < 0 ? 3 : 1]);
+      else if (sp.some(([c, s2]) => Math.abs(ux * s2 - uy * c) < 0.55)) l.set(x, y, SOOT[uy < 0 ? 4 : 2]);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -323,6 +355,7 @@ function hogFront(h: Hog, a: Ask, back: boolean, o: Pose = {}): Pix {
   const by = 6.4 - (walking ? BOB[a.i] * 0.4 : 0) - (o.fall ? 1.6 : 0);
   const hd = headSet(a, o);
   if (h.load === 'sledge' && !back) sledgeEnd(p, a, X, Y, false);
+  if (h.load === 'gun' && !back) towFront(p, a, X, Y, false);
   if (back) headBeyond(p, X, Y, by + hd.y, hd.x, k, o);
   // the far legs inside the near ones
   part(p, (l) => {
@@ -360,7 +393,10 @@ function hogFront(h: Hog, a: Ask, back: boolean, o: Pose = {}): Pix {
       l.set(tx - 1, r(Y(by + 5.2 + up)), BOAR[0]);
     });
   if (h.load === 'rider') riderFront(p, a, X, Y, by + 6.6, back, o);
-  else if (h.load === 'gun') gunFront(p, a, X, Y, by + 5, back, o);
+  else if (h.load === 'gun') {
+    rackFront(p, X, Y, by + 5, o);
+    if (back) towFront(p, a, X, Y, true);
+  }
   else if (back) sledgeEnd(p, a, X, Y, true);
   else collarFront(p, X, Y, by);
   if (!back) headOn(p, X, Y, by + hd.y, hd.x, k, o);
@@ -417,7 +453,7 @@ function riderFront(p: Pix, a: Ask, X: XF, Y: XF, seat: number, back: boolean, o
   const st = a.act === 'attack' ? a.i : -1;
   // (he rises in the stirrups to wind up and drops into the blow)
   seat += st === 0 ? 0.8 : st === 1 ? -0.6 : 0;
-  const sh = seat + 4.2;
+  const sh = seat + 5.8;
   part(p, (l) => {
     if (back) slab(l, [[X(-2.6), Y(sh + 0.6)], [X(2.6), Y(sh + 0.6)], [X(3.6), Y(seat - 1.6)], [X(-3.6), Y(seat - 1.6)]], TEAM, 0.6, 0.4);
     slab(l, [[X(-2.6), Y(sh + 0.4)], [X(2.6), Y(sh + 0.4)], [X(2), Y(seat)], [X(-2), Y(seat)]], SOOT, back ? 0.5 : 0.64, 0.3);
@@ -442,63 +478,70 @@ function riderFront(p: Pix, a: Ask, X: XF, Y: XF, seat: number, back: boolean, o
       blade(l, X(4.4), Y(sh + 8), X(3), Y(sh + 7.6));
       return;
     }
-    const hand = st === 1 ? { x: sd * 0.6, y: sh - 1.2 } : st === 2 ? { x: sd * 2, y: seat } : st === 0 ? { x: sd * 4, y: sh + 3 } : { x: sd * 4, y: sh };
+    // the axe held high on the weapon side, its head out past his helm; chopped down across the boar's brow
+    const hand = st === 1 ? { x: sd * 0.6, y: sh - 1.2 } : st === 2 ? { x: sd * 2, y: seat } : st === 0 ? { x: sd * 4.4, y: sh + 3.6 } : { x: sd * 4, y: sh + 2.4 };
     bar(l, r(X(sd * 2.6)) - (sd > 0 ? 1 : 0), r(Y(sh - 0.6)), r(X(hand.x)) - (sd > 0 ? 1 : 0), r(Y(hand.y)), 2, SOOT[3]);
     if (st === 1 || st === 2) {
-      l.line(r(X(hand.x)), r(Y(hand.y)), r(X(hand.x - sd * 1)), r(Y(hand.y - 4)), STRAP[3]);
-      blade(l, X(hand.x - sd * 1), Y(hand.y - 5), X(hand.x), Y(hand.y));
+      l.line(r(X(hand.x)), r(Y(hand.y)), r(X(hand.x - sd * 1)), r(Y(hand.y - 5)), STRAP[3]);
+      axeHead(l, X(hand.x - sd * 1), Y(hand.y - 5), X(hand.x), Y(hand.y), sd);
     } else {
-      l.line(r(X(hand.x)), r(Y(hand.y - 3)), r(X(hand.x + sd * 0.6)), r(Y(hand.y + 6)), STRAP[3]);
-      blade(l, X(hand.x + sd * 0.6), Y(hand.y + 7), X(hand.x), Y(hand.y));
+      l.line(r(X(hand.x)), r(Y(hand.y - 2)), r(X(hand.x + sd * 0.6)), r(Y(hand.y + 5.4)), STRAP[3]);
+      axeHead(l, X(hand.x + sd * 0.6), Y(hand.y + 5.4), X(hand.x), Y(hand.y), -sd);
     }
   });
   headAt(p, 'helm', SKIN, back ? 'up' : 'down', X(0), Y(sh) + 1);
 }
 
-function gunFront(p: Pix, a: Ask, X: XF, Y: XF, seat: number, back: boolean, o: Pose) {
-  const st = a.act === 'attack' ? a.i : -1;
-  // the shot shoves the whole load back: up the screen head-on, toward us from behind; the muzzle lifts to aim
-  seat += st === 2 ? (back ? -1 : 1) : 0;
-  const aim = st === 0 || st === 1 ? 0.8 : 0;
-  // the cradle across the back, a team hide thrown over it and hanging to the boar's flanks (head-on and from
-  // behind the boar's face and rump cover its own hides, and the side went with them)
+/** A shell rack slung on either flank under the hide, out past the boar head-on and from behind. */
+function rackFront(p: Pix, X: XF, Y: XF, seat: number, o: Pose) {
   part(p, (l) => {
-    slab(l, [[X(-4.4), Y(seat + 1)], [X(4.4), Y(seat + 1)], [X(4), Y(seat - 1.2)], [X(-4), Y(seat - 1.2)]], SOOT, 0.62, 0.3);
     slab(l, [[X(-5), Y(seat + 0.8)], [X(5), Y(seat + 0.8)], [X(5.8), Y(seat - 3.4)], [X(3), Y(seat - 2.6)], [X(0), Y(seat - 3.2)], [X(-3), Y(seat - 2.6)], [X(-5.8), Y(seat - 3.4)]], TEAM, 0.66, 0.3);
     for (const x of [-3.6, 0, 3.6]) l.set(r(X(x)), r(Y(seat + 0.2)), BRONZE[4]);
   });
-  // a rack of shells slung on either flank, out past the boar: head-on and from behind the gun is one ring, and the
-  // racks are what make the Hogtillery a broad low load where the Tusk Rider is a tall man on a boar
   part(p, (l) => {
     for (const sd of [-1, 1]) {
       const xi = X(sd * 6.2),
-        xo = X(sd * 9.6);
+        xo = X(sd * 8.6);
       const sag = o.idle !== undefined && (o.idle + (sd > 0 ? 1 : 0)) & 2 ? 1 : 0;
-      shellRack(l, Math.min(xi, xo), Math.max(xi, xo), r(Y(seat + 0.6)) + sag, r(Y(seat - 5.6)) + sag);
+      shellRack(l, Math.min(xi, xo), Math.max(xi, xo), r(Y(seat + 0.6)) + sag, r(Y(seat - 4.6)) + sag);
     }
   });
-  const gunner = () => {
-    const gx = back ? -1.6 : 2.6,
-      duck = st === 0 || st === 1 ? 1 : 0;
-    part(p, (l) => slab(l, [[X(gx - 2), Y(seat + 4.6 - duck)], [X(gx + 2), Y(seat + 4.6 - duck)], [X(gx + 1.6), Y(seat + 1)], [X(gx - 1.6), Y(seat + 1)]], SOOT, 0.6, 0.3));
-    headAt(p, 'cap', SKIN, back ? 'up' : 'down', X(gx), Y(seat + 4.6 - duck) + 1);
-  };
-  if (!back) gunner();
-  // the gun: head-on its muzzle a bronze ring with a dark bore over the boar's brow, bursting into fire as it shoots;
-  // from behind, the breech's green slot, the flash and the smoke beyond it
+}
+
+/**
+ * The towed gun head-on and from behind. Head-on it is beyond the boar, up the screen: its two wheels edge-on out past
+ * the boar's flanks and the barrel rising away over its back, the muzzle at the top. From behind it is nearest: the
+ * wheels at the foot, the barrel's mouth cocked up toward us.
+ */
+function towFront(p: Pix, a: Ask, X: XF, Y: XF, back: boolean) {
+  const st = a.act === 'attack' ? a.i : -1;
+  const fire = st >= 0;
+  const hy = back ? 3.85 : 10.4;
   part(p, (l) => {
-    const cx = X(back ? 1.4 : -1.6),
-      cy = Y(seat + (back ? 2.6 : 2.4) + aim);
-    l.ellipse(cx, cy, 2.8, 2.8, (x, y, nx, ny) => {
-      const d = nx * nx + ny * ny;
-      if (back) return d < 0.3 ? BITTER[st === 1 || o.idle === 1 ? 4 : 3] : ny < 0 ? BRONZE[4] : BRONZE[2];
-      return d < 0.35 ? HOLLOW : ny < -0.2 ? BRONZE[4] : nx > 0.3 ? BRONZE[1] : BRONZE[3];
-    });
-    if (st === 1) flare(l, cx, back ? Y(seat + 8) : cy, back ? 3 : 4.2, FIRE);
-    if (st === 2) puff(l, cx + 1, back ? Y(seat + 9) : cy - 5, 3.6, 2.6);
-    if (!back && (o.idle === 2 || o.idle === 3)) puff(l, cx, cy - 3 - (o.idle - 2) * 2, 1.4, 1.2);
+    for (const sd of [-1, 1]) {
+      const cx = X(sd * 9.4);
+      l.ellipse(cx, Y(hy), 1.6, 5, (_x, _y, nx) => (Math.abs(nx) > 0.5 ? IRON[2] : SOOT[3]));
+    }
+    l.rect(r(X(-9)), r(Y(hy)), r(X(9)) - r(X(-9)), 1, SOOT[1]);
   });
-  if (back) gunner();
+  part(p, (l) => {
+    if (back) {
+      // the mouth toward us, cocked up over the axle: higher as the trail drops to fire, kicked back at us on the shot
+      const cy = Y(hy + 3.6 + (fire ? 2.6 : 0)) + (st === 1 ? 2 : 0);
+      column(l, X(0), cy, Y(hy), 1.6, BRONZE, 0);
+      l.ellipse(X(0), cy, 2.6, 2.4, (_x, _y, nx, ny) => (nx * nx + ny * ny < 0.35 ? HOLLOW : ny < 0 ? BRONZE[4] : BRONZE[2]));
+      if (st === 1) flare(l, X(0), cy - 3, 3, FIRE);
+      if (st === 2) puff(l, X(0) + 1, cy - 4, 3, 2.2);
+      return;
+    }
+    // the barrel rising away up the screen, longer as it cocks up to fire, kicking back a row on the shot
+    const top = hy + (fire ? 12.4 : 10.4) - (st === 1 ? 0.8 : 0);
+    column(l, X(0), Y(top), Y(hy), (t) => 1.2 + t * 0.6, BRONZE, 0.05);
+    column(l, X(0), Y(hy + 5.4), Y(hy + 3), 1.6, TEAM, 0.1);
+    l.ellipse(X(0), Y(top), 2, 1.3, (_x, _y, _nx, ny) => (ny < 0 ? BRONZE[4] : BRONZE[2]));
+    if (st === 1) flare(l, X(0), Y(top + 2.6), 2.6, FIRE);
+    if (st === 2) puff(l, X(0) + 1, Y(top + 4), 3, 2.2);
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -521,19 +564,20 @@ function heap(l: Pix, x0: number, x1: number, by: number, tall: number, glint: n
 function sledgeSide(p: Pix, a: Ask, X: XF, Y: XF, k: number) {
   const glint = a.act === 'attack' ? a.i : a.act === 'walk' ? -1 : 0;
   part(p, (l) => {
-    for (const [y0, y1] of [[4.2, 9.2], [2.6, 6.4]] as const) l.line(r(X(-14)), r(Y(y0)), r(X(3)), r(Y(y1)), IRON[3]);
+    for (const [y0, y1] of [[3.4, 9.2], [2.2, 6.4]] as const) l.line(r(X(-14)), r(Y(y0)), r(X(3)), r(Y(y1)), IRON[3]);
   }, null);
   part(p, (l) => {
     // runners, curled up at the front
     l.line(r(X(-26)), r(Y(0.4)), r(X(-14.4)), r(Y(0.4)), IRON[1]);
     l.line(r(X(-14.4)), r(Y(0.4)), r(X(-13)), r(Y(2)), IRON[2]);
-    // the hopper, wider at the mouth, rivets along a lit rim
-    slab(l, [[X(-26), Y(8.4)], [X(-13.6), Y(8.4)], [X(-14.6), Y(1.6)], [X(-25), Y(1.6)]], IRON, 0.56, 0.4);
-    for (let x = r(X(-25.4)); x <= r(X(-14.2)); x++) l.set(x, r(Y(8.4)), x % 3 ? IRON[4] : BRONZE[4]);
-    for (const bx of [-19, -14.6]) l.line(r(X(bx)), r(Y(8)), r(X(bx)), r(Y(2)), IRON[1]);
+    // the hopper, low and wide at the mouth, rivets along a lit rim (the outline pass: the whole load flat and low, its
+    // heap no higher than the boar's back)
+    slab(l, [[X(-26), Y(4.8)], [X(-13.6), Y(4.8)], [X(-14.6), Y(1.2)], [X(-25), Y(1.2)]], IRON, 0.56, 0.4);
+    for (let x = r(X(-25.4)); x <= r(X(-14.2)); x++) l.set(x, r(Y(4.8)), x % 3 ? IRON[4] : BRONZE[4]);
+    for (const bx of [-19, -14.6]) l.line(r(X(bx)), r(Y(4.4)), r(X(bx)), r(Y(1.6)), IRON[1]);
     // the hopper's side painted in the team's colour between its ribs, the people's mark on its one big plane
-    l.poly([[X(-25), Y(7.4)], [X(-19.6), Y(7.4)], [X(-19.6), Y(2.8)], [X(-24.4), Y(2.8)]], (x, y) => tone(TEAM, 0.66 - (y - Y(7.4)) * 0.05, x, y));
-    heap(l, X(-25.4), X(-14.4), r(Y(8.4)) - 1, 7 * k, glint);
+    l.poly([[X(-25), Y(4.2)], [X(-19.6), Y(4.2)], [X(-19.6), Y(1.8)], [X(-24.4), Y(1.8)]], (x, y) => tone(TEAM, 0.66 - (y - Y(4.2)) * 0.08, x, y));
+    heap(l, X(-25.4), X(-14.4), r(Y(4.8)) - 1, 5 * k, glint);
   });
 }
 
@@ -542,7 +586,7 @@ function sledgeEnd(p: Pix, a: Ask, X: XF, Y: XF, near: boolean) {
   const glint = a.act === 'attack' ? a.i : -1;
   part(p, (l) => {
     const lo = near ? -3.4 : 7,
-      hi = near ? 2.6 : 13;
+      hi = near ? 1 : 10;
     slab(l, [[X(-7.4), Y(hi)], [X(7.4), Y(hi)], [X(6.4), Y(lo)], [X(-6.4), Y(lo)]], IRON, 0.6, 0.4);
     for (let x = r(X(-7)); x <= r(X(7)); x++) l.set(x, r(Y(hi)), x % 3 ? IRON[4] : BRONZE[4]);
     if (near) {
@@ -550,7 +594,7 @@ function sledgeEnd(p: Pix, a: Ask, X: XF, Y: XF, near: boolean) {
       l.poly([[X(-2.4), Y(hi - 1)], [X(2.4), Y(hi - 1)], [X(2.4), Y(lo + 1)], [X(-2.4), Y(lo + 1)]], (x, y) => tone(TEAM, 0.68 - (y - Y(hi)) * 0.05, x, y));
       for (const sd of [-1, 1]) l.line(r(X(sd * 7.4)), r(Y(lo - 0.4)), r(X(sd * 6.6)), r(Y(lo - 0.4)), IRON[1]);
     }
-    heap(l, X(-6.6), X(6.6), r(Y(hi)) - 1, near ? 4 : 7, glint);
+    heap(l, X(-6.6), X(6.6), r(Y(hi)) - 1, near ? 3 : 4, glint);
   });
 }
 

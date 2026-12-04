@@ -62,7 +62,7 @@ const out = await p.evaluate(
     // each people's own: the nine kinds every people fields, its champions, and what its workers raise (a wall
     // is a wall: WC2's carried no side either); the world's (mines, villages, lairs, sheep, trolls) are reported, not judged
     const CORE = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'sapper', 'scout'];
-    const OWN_U = { crown: ['lionknight', 'longbow'], horn: ['oldtusk', 'borrowed', 'camp'], wild: ['warden', 'priestess'], well: ['councillor'], rime: ['wearer', 'hand', 'hild'], coin: ['lairbreaker', 'captain', 'ribald', 'camp'] };
+    const OWN_U = { crown: ['lionknight', 'longbow'], horn: ['oldtusk', 'borrowed', 'camp', 'hogvester'], wild: ['warden', 'priestess'], well: ['councillor'], rime: ['wearer', 'hand', 'hild'], coin: ['lairbreaker', 'captain', 'ribald', 'camp'] };
     const ownU = (f, k) => CORE.includes(k) || OWN_U[f]?.includes(k);
     const ownB = (f, k) => k !== 'wall' && k !== 'wonder' && (['keep', 'castle'].includes(k) ? BUILD_MENU[f].basic.includes('hall') || BUILD_MENU[f].advanced.includes('hall') : BUILD_MENU[f].basic.includes(k) || BUILD_MENU[f].advanced.includes(k));
     const peoples = (only ? only.split(',') : ['crown', 'horn', 'wild', 'well', 'rime', 'coin']).filter((f) => STATURE[f]);

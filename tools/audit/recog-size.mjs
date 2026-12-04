@@ -353,6 +353,11 @@ if (lineupOf) {
       mine: ['melee', 'melee', 'ranged', 'cavalry', 'bear', 'caster'],
       strip: ['worker', 'melee', 'bear', 'ranged', 'caster', 'cavalry', 'siege', 'warden', 'priestess'],
     },
+    horn: {
+      group: ['melee', 'ranged', 'cavalry', 'caster', 'worker', 'siege', 'melee', 'sapper', 'ranged', 'oldtusk'],
+      mine: ['melee', 'melee', 'ranged', 'cavalry', 'sapper', 'caster'],
+      strip: ['worker', 'melee', 'ranged', 'caster', 'sapper', 'cavalry', 'siege', 'hogvester', 'camp', 'oldtusk'],
+    },
   }[f] ?? {
     group: ['melee', 'ranged', 'cavalry', 'caster', 'worker', 'siege', 'melee', 'ranged', 'melee', 'worker'],
     mine: ['melee', 'melee', 'ranged', 'cavalry', 'ranged', 'caster'],
