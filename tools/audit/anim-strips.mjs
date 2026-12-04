@@ -18,7 +18,13 @@
  *  - death: poses, how far its first frame is from the standing pose, how long the fall takes, and how alike the
  *    fallen are across the people (the least silhouette distance between two of its units' last death frames).
  *
- *   node tools/audit/anim-strips.mjs out/ --url http://localhost:5461 [--f crown,horn]
+ *   node tools/audit/anim-strips.mjs out/ --url http://localhost:5461 [--f crown,horn] [--only melee,ranged]
+ *
+ * With `--black`, the silhouette sheet an outline pass is signed off on instead: each frame filled flat black on a
+ * light ground, the frames `--frames` (default `idle,w1,w3,aw,ah`: idle, two walk steps, the attack's wind-up (the frame before the blow) and the
+ * frame the blow lands) in the facings `--facings` (S,SE,E) at `--zooms` (1,4), one row per unit; `--before <url>`
+ * draws that server's frames (main's) on a row above each. `--row wild/melee,crown/ranged,…` draws one row of those
+ * units side by side instead, idle at 4×, on one ground line (a people against another for scale).
  *
  * Writes `<people>-anim.png` and `anim.json`.
  */
@@ -35,6 +41,15 @@ const opt = (n, d) => {
 };
 const base = opt('--url', process.env.CROWN_URL ?? 'http://localhost:5461');
 const only = opt('--f', '');
+// the silhouette sheet (an outline pass's sign-off): each frame filled flat black on a light ground
+const black = args.includes('--black');
+if (black) args.splice(args.indexOf('--black'), 1);
+const keys = opt('--only', '');
+const before = opt('--before', '');
+const row = opt('--row', '');
+const pick = opt('--frames', 'idle,w1,w3,aw,ah');
+const zooms = opt('--zooms', '1,4');
+const faces = opt('--facings', 'S,SE,E');
 const out = args[0] ?? 'audit/anim';
 mkdirSync(out, { recursive: true });
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
@@ -45,7 +60,13 @@ await p.routeWebSocket(/./, () => {});
 await p.goto(`${base}/?play=1&f=crown&e=horn&d=easy&seed=7&map=vale`);
 await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
 
-const res = await p.evaluate(async (only) => {
+if (black || row) {
+  await silhouettes();
+  await b.close();
+  process.exit(0);
+}
+
+const res = await p.evaluate(async ({ only, keys }) => {
   const S = await import('/src/pixel/sprites.ts');
   const A = await import('/src/pixel/artcheck.ts');
   const { UNITS } = await import('/src/core/defs.ts');
@@ -114,7 +135,7 @@ const res = await p.evaluate(async (only) => {
   for (const f of peoples) {
     const all = A.drawnRoster(f, (f, k, v) => S.unitFrames(f, k, 0, v));
     // the Empire's middle Ages are the same lines in other kit: show its first and last looks
-    const ks = Object.keys(all).filter((k) => f !== 'crown' || !/:(2)$/.test(k));
+    const ks = Object.keys(all).filter((k) => (f !== 'crown' || !/:(2)$/.test(k)) && (!keys || keys.split(',').some((o) => k === o || k.split(':')[0] === o)));
     const rows = [];
     for (const key of ks) {
       const d = all[key],
@@ -294,7 +315,7 @@ const res = await p.evaluate(async (only) => {
     sheets[f] = c.toDataURL('image/png');
   }
   return { units, sheets };
-}, only);
+}, { only, keys });
 await b.close();
 
 for (const [f, url] of Object.entries(res.sheets)) {
@@ -326,3 +347,143 @@ for (const r of res.units)
     pad(r.fallS, 5),
     `${r.corpseSil ?? '-'} ${r.corpseNear ?? ''}`,
   );
+
+/** The silhouette sheet (`--black`) or the mixed row (`--row`): see the header. */
+async function silhouettes() {
+  const FN = ['S', 'SE', 'E', 'NE', 'N'];
+  const want = row
+    ? row.split(',').map((s) => s.split('/'))
+    : (only || 'wild').split(',').flatMap((f) => (keys ? keys.split(',') : ['*']).map((k) => [f, k]));
+  const grab = (pg) =>
+    pg.evaluate(
+      async ({ want, pick, facings }) => {
+        const S = await import('/src/pixel/sprites.ts');
+        const A = await import('/src/pixel/artcheck.ts');
+        const units = [];
+        for (const [f, k] of want) {
+          const all = A.drawnRoster(f, (f, k, v) => S.unitFrames(f, k, 0, v));
+          // a key with looks (the Empire's Ages): its plain key, or else its first look
+          const ks = Object.keys(all);
+          for (const key of k === '*' ? ks : [ks.includes(k) ? k : ks.find((o) => o.split(':')[0] === k)].filter(Boolean)) {
+            const d = all[key],
+              st = A.strips(d);
+            const at = (t) =>
+              t === 'idle' ? (st.idle?.start ?? 0) : t === 'ah' || t === 'aw' ? st.attack.start + Math.floor(st.attack.n / 2) - (t === 'aw' ? 1 : 0) : (t[0] === 'w' ? st.walk.start : st.attack.start) + +t.slice(1);
+            const mask = (q) => {
+              let s = '';
+              for (let i = 0; i < q.px.length; i++) s += q.px[i] ? '1' : '0';
+              return s;
+            };
+            units.push({ f, key, w: d.spec.w, h: d.spec.h, ax: d.spec.ax, ay: d.spec.ay, rows: facings.map((r) => pick.map((t) => mask(d.frames[r][at(t)]))) });
+          }
+        }
+        return units;
+      },
+      { want, pick: pick.split(','), facings: faces.split(',').map((n) => FN.indexOf(n)) },
+    );
+  const now = await grab(p);
+  let was = null;
+  if (before) {
+    const q = await b.newPage();
+    await q.routeWebSocket(/./, () => {});
+    await q.goto(`${before}/?play=1&f=crown&e=horn&d=easy&seed=7&map=vale`);
+    await q.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
+    was = await grab(q);
+  }
+  const url = await p.evaluate(
+    ({ now, was, row, pick, faces, zooms }) => {
+      const GROUND = '#e9e5d9',
+        INK = '#000';
+      const Zs = zooms.split(',').map(Number);
+      // each unit's box over every frame drawn (main's too), relative to its feet
+      const boxOf = (us) => {
+        let x0 = 1e9,
+          y0 = 1e9,
+          x1 = -1e9,
+          y1 = -1e9;
+        for (const u of us)
+          for (const r of u.rows)
+            for (const m of r)
+              for (let i = 0; i < m.length; i++)
+                if (m[i] === '1') {
+                  const x = (i % u.w) - u.ax,
+                    y = Math.floor(i / u.w) - u.ay;
+                  (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+                }
+        return { x0: x0 - 2, y0: y0 - 2, w: x1 - x0 + 5, h: y1 - y0 + 5 };
+      };
+      const c = document.createElement('canvas');
+      const ctx = c.getContext('2d');
+      const blit = (u, m, x, y, z, G) => {
+        ctx.fillStyle = INK;
+        for (let i = 0; i < m.length; i++) if (m[i] === '1') ctx.fillRect(x + ((i % u.w) - u.ax - G.x0) * z, y + (Math.floor(i / u.w) - u.ay - G.y0) * z, z, z);
+      };
+      const text = (t, x, y, size = 12, col = '#333') => {
+        ctx.fillStyle = col;
+        ctx.font = `${size}px monospace`;
+        ctx.fillText(t, x, y);
+      };
+      if (row) {
+        // one ground line for all: the tallest's box sets the row
+        const G = boxOf(now),
+          Z = 4,
+          gap = 8;
+        const boxes = now.map((u) => boxOf([u]));
+        c.width = boxes.reduce((n, g) => n + g.w * Z + gap, gap);
+        c.height = (2 * G.h + 2) * Z + 50;
+        ctx.fillStyle = GROUND;
+        ctx.fillRect(0, 0, c.width, c.height);
+        let x = gap;
+        now.forEach((u, i) => {
+          const g = { ...boxes[i], y0: G.y0 };
+          for (const [ri, y] of [[0, 4], [1, 4 + G.h * Z + 18]]) if (u.rows[ri]) blit(u, u.rows[ri][0], x, y, Z, g);
+          text(`${u.f} ${u.key}`, x, c.height - 8);
+          x += g.w * Z + gap;
+        });
+        return c.toDataURL('image/png');
+      }
+      const P = pick.split(','),
+        F = faces.split(',');
+      const LABEL = 150,
+        gap = 10;
+      const blocks = now.map((u) => {
+        const o = was?.find((w) => w.f === u.f && w.key === u.key);
+        const G = boxOf(o ? [u, o] : [u]);
+        const lines = o ? [['main', o], ['new', u]] : [['', u]];
+        const wide = Zs.reduce((n, z) => n + F.length * (P.length * G.w * z + gap) + gap, 0);
+        return { u, G, lines, wide, high: 22 + lines.length * (G.h * Math.max(...Zs) + 6) };
+      });
+      c.width = LABEL + Math.max(...blocks.map((k) => k.wide));
+      c.height = 30 + blocks.reduce((n, k) => n + k.high + 8, 0);
+      ctx.fillStyle = GROUND;
+      ctx.fillRect(0, 0, c.width, c.height);
+      text(`flat black: ${P.join(' ')} (idle, walk steps, attack wind-up and hit) per facing ${F.join(' ')}, at ${Zs.join('x, ')}x${was ? '; main above, this build below' : ''}`, 6, 18, 13, '#111');
+      let y = 30;
+      for (const { u, G, lines, high } of blocks) {
+        text(`${u.f} ${u.key}`, 6, y + 16, 14, '#111');
+        lines.forEach(([name, s], li) => {
+          const yy = y + 22 + li * (G.h * Math.max(...Zs) + 6);
+          text(name, 6, yy + 16, 12, '#555');
+          let x = LABEL;
+          for (const z of Zs)
+            F.forEach((fn, fi) => {
+              if (li === 0) text(`${fn} ${z}x`, x, y + 16, 11, '#777');
+              P.forEach((_, pi) => {
+                ctx.strokeStyle = '#d4cfc0';
+                ctx.strokeRect(x + 0.5, yy + 0.5, G.w * z - 1, G.h * z - 1);
+                blit(s, s.rows[fi][pi], x, yy, z, G);
+                x += G.w * z;
+              });
+              x += gap;
+            });
+        });
+        y += high + 8;
+      }
+      return c.toDataURL('image/png');
+    },
+    { now, was, row, pick, faces, zooms },
+  );
+  const name = row ? 'mixed-row' : `${(only || 'wild').replace(/,/g, '-')}-black${keys ? '-' + keys.replace(/[,:]/g, '-') : ''}`;
+  writeFileSync(`${out}/${name}.png`, Buffer.from(url.split(',')[1], 'base64'));
+  console.log(`${out}/${name}.png`);
+}
