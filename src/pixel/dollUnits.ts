@@ -7,6 +7,7 @@
 import { DYE, Doll, R, legs, part, type Build, type Mats, type Part, type View } from './doll';
 import type { Pix } from './Pix';
 import { BOAR, MOUNT_CELL } from './mounts';
+import { cutBelow, partBox, rotPart, squashPart, swing } from './fall';
 
 export type Act = 'walk' | 'attack';
 
@@ -24,8 +25,12 @@ export interface FigureSpec {
   weapon?: [Part, Part, Part];
   /** The weapon is a bow (drawn and held as one) though not the shared `bow` or `shortbow` part. */
   bowlike?: boolean;
-  /** Off-hand gear (shield), front view and side view, anchored at the top centre. */
-  shield?: { front: Part; side: Part };
+  /**
+   * Off-hand gear (shield), front view and side view, anchored at the top centre. `back`: gear held before the body as
+   * seen from behind, from straight behind and walking away on a diagonal, drawn under the body so only what sticks out
+   * past it shows (laid over the back, a bell held at the belly showed its mouth from behind and N read as S).
+   */
+  shield?: { front: Part; side: Part; back?: { up: Part; side: Part } };
   /** The shield carried in front of the body in profile (a tower shield), not hung behind it. */
   shieldFore?: boolean;
   /** A ring of light floating over the head, this ramp (dark to bright), painted after the outline so its hole stays open. */
@@ -53,6 +58,8 @@ export interface FigureSpec {
   strike?: (view: View, i: number, turn?: 'down' | 'up') => Pix;
   /** A people's own idle, `n` frames drawn raw like `figure` (the shared breath, idle.ts, widens only a one-frame idle). */
   rest?: { n: number; draw: (view: View, i: number, turn?: 'down' | 'up') => Pix };
+  /** Struck to his knees (mwUnits' first death frame), this figure instead: gear held low lifted clear of the cut at the hips. */
+  kneel?: FigureSpec;
   /**
    * Seen from behind, a blow is heaved over the head, swung across and brought down on the far side, and a bow
    * is held out wide on the far side and drawn to the ear (`heaveUp`): at rest's place the back hid the swing.
@@ -103,7 +110,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const arm = small ? shorter(s.arm, [2], 5) : s.arm;
   const hv = view === 'side' && opts?.turn ? opts.turn : view;
   const headP = small ? shorter(s.head[hv], [Math.max(1, s.head[hv].ay - 4)], 5) : s.head[hv];
-  const shield = s.shield && small ? { front: shorter(s.shield.front, [3, 4], 6), side: shorter(s.shield.side, [3, 4], 6) } : s.shield;
+  const shield = s.shield && small ? { ...s.shield, front: shorter(s.shield.front, [3, 4], 6), side: shorter(s.shield.side, [3, 4], 6) } : s.shield;
+  const behind = shield?.back && (view === 'up' ? shield.back.up : tq && opts?.turn === 'up' ? shield.back.side : null);
   // the rider's waist rests on the mount's back
   const waist = mounted ? size - 1 - s.mount!.seat : legY - 1;
   const torsoY = waist - (torso.rows.length - 1) + bob;
@@ -150,7 +158,8 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // (a tower shield carried before the body in profile: behind it, the Pier Guard showed only his maul)
   if (view === 'side' && shield && !s.shieldFore) d.put(shield.side, cx - 3, torsoY + 1, m, 0);
   // (in front of the weapon arm too: under it, the maul's arm and head hid the slab's face and cross)
-  if (view === 'side' && shield && s.shieldFore) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 6.5));
+  if (view === 'side' && shield && s.shieldFore && !behind) late.push(() => d.put(shield.side, cx + 3, torsoY + 1, m, 6.5));
+  if (behind) d.put(behind, view === 'up' ? cx : cx + 3, torsoY + 1, m, 0.2);
   if (mounted) {
     /* legs hidden by the mount */
   } else if (s.robe) {
@@ -206,7 +215,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     // the weapon arm from behind, swinging with the walk (with no arm the back view's passing frames were
     // one pose)
     if (!mounted && !heave) d.put(arm, handB.x, handB.y, m, 3, true);
-    if (shield) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
+    if (shield && !behind) d.put(shield.front, cx + hx - 1, torsoY + 1, m, 4);
   }
   // in profile the weapon arm swings in front of the face when striking, but rests behind it
   // (so a bow string or haft never hides the face); the rest pose is drawn blade-outward for the
@@ -249,6 +258,190 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     out.set(cx + r, y0 + 1, s.halo[2]);
   }
   return out;
+}
+
+/**
+ * Legs giving way, the hips at the top row and the ground the last. In profile (facing right, going over forward):
+ * the thighs pitched down onto the knee, the shins trailing back along the ground to the boots. Head-on and from
+ * behind (going over to the viewer's right): the knees knocked in and the far leg folding.
+ */
+const BENT: Record<'side' | 'front', Record<Build, string[]>> = {
+  side: {
+    lean: ['.llll...', '..llll..', '...llll.', 'bbllll..'],
+    normal: ['.lllll...', '..lllll..', '...llll..', 'bblllll..'],
+    stout: ['.llllll...', '..llllll..', '...lllll..', 'bbbllllll.'],
+  },
+  front: {
+    lean: ['.llllll.', '..ll.ll.', '.bb...bb', 'bb.....b'],
+    normal: ['.llllll..', '..ll..ll.', '.bb...bbb', 'bb.......'],
+    stout: ['.llllllll..', '..lll..lll.', '.bbb....bbb', 'bbb........'],
+  },
+};
+
+/**
+ * The middle of a death on foot (mwUnits dollFrames), drawn from the figure's parts (fall.ts): the hips sunk onto
+ * buckled knees, the torso pitched over them (forward in profile, to the viewer's right head-on and from behind), the
+ * head lolled further than the body, the weapon arm flung out empty and the weapon let go, tumbling free of the hand.
+ */
+export function figureFall(s: FigureSpec, view: View, opts?: { turn?: 'down' | 'up' }): Pix {
+  const d = new Doll(CELL, CELL);
+  const m = s.mats;
+  const foot = CELL - 2,
+    side = view === 'side';
+  let cx = CELL / 2 - (side ? 1 : 0);
+  const tq = side && opts?.turn ? s.torso[opts.turn] : null;
+  const torso = tq ? { rows: tq.rows.map((r) => r.slice(2)), ax: tq.ax - 2, ay: tq.ay } : s.torso[view];
+  const headP = s.head[side && opts?.turn ? opts.turn : view];
+  const n = torso.rows.length;
+  // pitched forward in profile; over sideways head-on (a body seen front-on can't go far before it is lying)
+  const tilt = side ? 52 : 34,
+    loll = 26;
+  const hipY = foot - 3;
+  const waist = hipY - 1;
+  // the legs (or a robe's hem crumpled to the knees), the hips a row toward the fall
+  if (s.robe) d.put(robeFit(s.robe, 4), cx + (side ? 1 : 0), foot, m, 1);
+  else {
+    const rows = BENT[side ? 'side' : 'front'][s.build ?? 'normal'];
+    d.put(part(side ? 2 : Math.floor(rows[0].length / 2), 0, ...rows), cx, hipY, m, 1);
+  }
+  cx += 1;
+  // the torso turned on the waist, the head on the chin, each where the joint below it has gone
+  const [nx, ny] = swing(0, -n, tilt);
+  const neck = { x: Math.round(cx + nx), y: Math.round(waist + ny) };
+  const [sx0, sy0] = swing(side ? 1 : 0, -(n - 1), tilt);
+  const shoulder = { x: Math.round(cx + sx0), y: Math.round(waist + sy0) };
+  // gear on the back goes with the back, under the body seen from the front or side
+  const pack = s.pack ? rotPart(s.pack[view === 'up' ? 'up' : view], tilt, s.pack[view === 'up' ? 'up' : view].ax, s.pack[view === 'up' ? 'up' : view].ay) : null;
+  const packAt = () => {
+    const [px, py] = swing(0, -(n - 1), tilt);
+    d.put(pack!, Math.round(cx + px), Math.round(waist + py), m, view === 'up' ? 6 : 0.5);
+  };
+  if (pack && view !== 'up') packAt();
+  // a shield hung on the far arm goes over with the body, behind it in profile
+  const shieldP = s.shield ? (side ? s.shield.side : s.shield.front) : null;
+  const shieldAt = (g: number) => {
+    const [qx, qy] = swing(side ? -3 : -(s.handX ?? -4), -(n - 2), tilt);
+    d.put(rotPart(shieldP!, tilt + (side ? 0 : 10)), Math.round(cx + qx), Math.round(waist + qy), m, g);
+  };
+  if (shieldP && (side ? !s.shieldFore : view === 'up')) shieldAt(0);
+  d.put(rotPart(torso, tilt, torso.ax, n - 1), cx, waist, m, 2);
+  if (pack && view === 'up') packAt();
+  d.put(rotPart(headP, tilt + loll, headP.ax, headP.ay), neck.x, neck.y, m, 5);
+  // the weapon arm: in profile thrown out ahead to break the fall, the hand open; head-on and from behind flung up
+  // and away from the fall
+  const arm = s.arm;
+  const armTurn = side ? -40 : 135;
+  const armOut = rotPart(arm, armTurn, arm.ax, 0);
+  const ax = side ? shoulder.x + 1 : shoulder.x + (view === 'up' ? 3 : -3);
+  d.put(armOut, ax, shoulder.y + (side ? 0 : 1), m, side ? 6 : 4);
+  if (shieldP && (side ? s.shieldFore : view === 'down')) shieldAt(side ? 6.5 : 4.5);
+  // the weapon let go, turning as it falls, clear of the hand and short of the ground
+  // (laid by its extent, short of the ground beside the body: let go at the hand, it was still held, brandished)
+  const w = s.weapon?.[0];
+  if (w?.rows.some((r) => /[^.]/.test(r))) {
+    const r = rotPart(w, side ? 100 : -80);
+    let i0 = 1e9,
+      i1 = -1,
+      j1 = -1;
+    r.rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++)
+        if (row[i] !== '.') {
+          i0 = Math.min(i0, i);
+          i1 = Math.max(i1, i);
+          j1 = j;
+        }
+    });
+    const hand = swing(0, arm.rows.length - 1, armTurn);
+    const hx = Math.round(ax + hand[0]);
+    d.put(r, side ? hx + 2 - (i0 - r.ax) : hx - 1 - (i1 - r.ax), foot - 1 - (j1 - r.ay), m, side ? 7 : 0.3);
+  }
+  return d.render({ volume: true });
+}
+
+/**
+ * The middle of a rider's death (mwUnits dollFrames), drawn from the parts: the beast pitching onto its forelegs, the
+ * forehand sunk below the foot line as the knees fold, and the rider thrown forward over its neck, the body pitched
+ * further than the beast, the head lolling, the arms flung ahead and the weapon flying free. In profile the beast turns
+ * nose-down about its hind hooves; head-on and from behind it sinks onto its folded forelegs and the rider pitches over
+ * to the viewer's right, the way he will lie.
+ */
+export function mountFall(s: FigureSpec, view: View): Pix {
+  const size = MOUNT_CELL,
+    foot = size - 2,
+    side = view === 'side';
+  const d = new Doll(size, size);
+  const m = s.mats,
+    mt = s.mount!;
+  const cx = size / 2 - (side ? 2 : 0);
+  const pitch = 18,
+    sink = view === 'down' ? 4 : 3;
+  if (side) {
+    // turned about the hind hoof (canvas column 8, the part's last row): the forehand drops, the knees fold under
+    const bp = mt.side[0],
+      hoof = { i: 8, j: bp.rows.length - 1 };
+    const r = rotPart(bp, pitch, hoof.i, hoof.j);
+    d.put(cutBelow(r, foot, foot), cx + hoof.i - size / 2, foot, m, 0);
+  } else {
+    const at = size - 1 + sink;
+    d.put(cutBelow(mt[view][0], at, foot), cx, at, m, 0);
+  }
+  // the rider: his waist where the saddle was, carried forward and down with the beast's withers
+  const torso = s.torso[view];
+  const n = torso.rows.length;
+  const waist = { x: cx + (side ? (s.mount!.riderDx ?? 0) + 5 : 1), y: size - 1 - mt.seat + (side ? 3 : sink - 1) };
+  const tilt = side ? 62 : 38,
+    loll = 28;
+  const [nx, ny] = swing(0, -n, tilt);
+  const [sx0, sy0] = swing(side ? 1 : 0, -(n - 1), tilt);
+  const shoulder = { x: Math.round(waist.x + sx0), y: Math.round(waist.y + sy0) };
+  const shieldP = s.shield ? (side ? s.shield.side : s.shield.front) : null;
+  const shieldAt = (g: number) => {
+    const [qx, qy] = swing(side ? -3 : -(s.handX ?? -4), -(n - 2), tilt);
+    d.put(rotPart(shieldP!, tilt), Math.round(waist.x + qx), Math.round(waist.y + qy), m, g);
+  };
+  if (shieldP && (side || view === 'up')) shieldAt(0.5);
+  d.put(rotPart(torso, tilt, torso.ax, n - 1), waist.x, waist.y, m, 2);
+  const fore = mt.fore?.[view];
+  if (fore) {
+    const at = size - 1 + sink;
+    d.put(cutBelow(fore, at, foot), cx, at, m, 2.5);
+  }
+  const headP = s.head[view];
+  d.put(rotPart(headP, tilt + loll, headP.ax, headP.ay), Math.round(waist.x + nx), Math.round(waist.y + ny), m, 5);
+  // the arms thrown out ahead of him (in profile) or flung up away from the fall
+  const armTurn = side ? -120 : 140;
+  d.put(rotPart(s.arm, armTurn, s.arm.ax, 0), shoulder.x + (side ? 1 : -3), shoulder.y + 1, m, side ? 6 : 4);
+  if (shieldP && view === 'down') shieldAt(4.5);
+  // the weapon let go, tumbling clear: ahead of the beast's head in profile, off to the far side head-on
+  const w = s.weapon?.[0];
+  if (w?.rows.some((r) => /[^.]/.test(r))) {
+    const r = rotPart(w, side ? 130 : -70),
+      b = partBox(r);
+    const x = side ? Math.min(size - 2 - (b.i1 - r.ax), shoulder.x + 6 - (b.i0 - r.ax)) : 2 - (b.i0 - r.ax);
+    d.put(r, x, Math.round(shoulder.y + 2 - (b.j1 - b.j0) / 2 - (b.j0 - r.ay)), m, 7);
+  }
+  return d.render({ volume: true });
+}
+
+/**
+ * A beast lying dead in its facing (mwUnits mountFallen): flat on its side across the heading, its height laid along
+ * the ground and foreshortened down the screen as the camera sees it. From S (`toward`) its belly and four legs stick
+ * out toward the camera; from N its back and saddle are nearest, the legs beyond it.
+ */
+export function fallenBeast(s: FigureSpec, toward: boolean): Pix {
+  const size = MOUNT_CELL,
+    foot = size - 2;
+  const d = new Doll(size, size);
+  // (the stride, legs splayed: from the stand, four stiff parallel legs read as a table on its side)
+  const p = s.mount!.side[1 % s.mount!.side.length];
+  const laid = toward ? p : part(p.ax, p.rows.length - 1 - p.ay, ...[...p.rows].reverse());
+  const r = squashPart(laid, 0.5),
+    b = partBox(r);
+  // its near edge on the foot line, or from S raised for the rider thrown down before it
+  const x = Math.round(size / 2 - (b.i0 + b.i1 + 1) / 2 + r.ax),
+    y = foot - (toward ? 3 : 0) - (b.j1 - r.ay);
+  d.put(r, x, y, s.mats, 0);
+  return d.render({ volume: true });
 }
 
 /** An arm turned up (the hand above the shoulder), still anchored at the hand. */

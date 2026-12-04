@@ -102,6 +102,23 @@ python3 tools/audit/compare.py audit/before audit/after audit/compare lineup-2x 
 
 Captures are not committed (keep them in a scratch folder or `audit/`, which git ignores).
 
+## army-value.mjs: how light each people's army is, and how it stands off the ground
+
+```bash
+node tools/audit/army-value.mjs out/ --url http://localhost:5471 [--maps vale,winter,march] [--times day,night] [--f crown,wild]
+```
+
+Draws up every people's whole roster (artcheck `ROSTER`, the core kinds doubled or tripled as `roster-fight` does) on
+one spot of each map, under one camera and at one hour, in the blue seat and then the red, at 3× and 1×, on the real
+GPU with the HUD hidden. Each shot is taken with the army's bodies and without (a filter on the view's unit batch; team
+bases off in both), so the pixels that differ are the bodies alone. Measured: L* median and 10th/90th percentiles, lit
+L* (the mean of the top half of each unit's values), the share under L* 12 (ink), figure/ground ΔE76 against a ring of
+bare ground three art pixels wide around each unit, and the team share of the sprite cells on screen (as teamcheck
+counts it). Writes `army-value.json` (raw, per unit: keep it in the out dir, never in docs/), `army-value.md` (one table per map, hour, scale and seat; a people is flagged
+more than one spread from the other five on lit L*, ΔE or the foot line's lit L*) and `strip-<map>-<hour>-<scale>.png`,
+the six armies side by side in crops of one size, blue above red. Round 12's darkness measure
+(docs/art/production/director/r12/darkness/) is built from it.
+
 ## roster-fight.mjs, roster-sheet.py and anim-strips.mjs: units in a fight, and their frames
 
 ```bash
@@ -116,3 +133,13 @@ melee held still at 1×. `anim-strips` lays every unit's idle, walk, attack and 
 1× and 4×, and measures what the view does with them: facings drawn apart, walk cadence and foot slide against a
 live-sampled speed, the frame on screen when a blow lands, repeated attack frames, how long a death takes and how
 alike a people's corpses are (`anim.json`). Round 11's audit (docs/art/production/director/r11/audit/) is built from them.
+
+## screen-time.mjs: which units a player sees most
+
+```bash
+node tools/audit/screen-time.mjs [--f crown,horn,wild,well,coin,rime] [--maps vale,winter] [--games 4] [--every 5] [--json out.json]
+```
+
+Plays every pairing of the peoples AI against AI in Node (tools/fastsim/, `pairSpec` seeds like tools/balance.mjs, no
+server), counts each side's living units by key every `--every` game seconds, and prints per people the mean number
+alive and the share of its unit-seconds: the proxy for which sprites to paint first. Keep `--json` out of the repo.

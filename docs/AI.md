@@ -31,6 +31,11 @@ Every behaviour below is measured in the sim, headless and in Node, so a change 
 - when the first contact, the champion and the ultimate came;
 - the AI's own cost in wall-clock time.
 
+The AI says what it decided through its decision trace, `ai.trace?.(kind, data)` (src/ai/People.ts `Trace`): null unless a tool listens (src/simRecord.ts `hearAI`), written to and never read, and its arguments are not even built while it is null. Each call carries `t` and `team`, and only numbers and short strings. A listened-to game plays exactly as one that isn't (tests/ai-trace.test.ts). So far:
+- `push.start {target, odds, size}`: odds are the army's strength over the foe's as last seen;
+- `push.end {reason, odds, kills, losses}`: reason `losing`, `bled`, `recall`, `home` (called home to defend), `wonder`, `wiped` or `other`; odds as losing() reads them; kills and losses since it set out;
+- `retreat {odds, ours, theirs}`: a push turned home by losing().
+
 `--trace` adds a line every 30 s per side on what it holds and what each AI group is doing. `--timeline` (in `ai-report.mjs`) adds a row per minute per side:
 - workers, busy and idle;
 - soldiers by state (idle, holding, moving, fighting, busy);

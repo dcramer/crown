@@ -514,15 +514,15 @@ function hippoFront(k: Kind, beat: number, back: boolean): Pix {
 
 /**
  * A profile turned a quarter toward the camera (tilt 1: the head dips, nearer) or away (-1: the head
- * rises), foreshortened a tenth: the three side facings each way were one frame. Sampled from the
- * destination back, so the shear leaves no holes.
+ * rises), foreshortened to `k` (a tenth by default): the three side facings each way were one frame. Sampled
+ * from the destination back, so the shear leaves no holes.
  */
-export function turned(src: Pix, tilt: number): Pix {
+export function turned(src: Pix, tilt: number, k = 0.9): Pix {
   const out = new Pix(src.w, src.h);
   const cx = src.w / 2;
   for (let y = 0; y < src.h; y++)
     for (let x = 0; x < src.w; x++) {
-      const sx = Math.round(cx + (x - cx) / 0.9);
+      const sx = Math.round(cx + (x - cx) / k);
       const sy = y - Math.round((sx - cx) * 0.2 * tilt);
       if (sx < 0 || sy < 0 || sx >= src.w || sy >= src.h) continue;
       const v = src.px[sy * src.w + sx];
@@ -580,8 +580,9 @@ export function flyerFrames(f: Faction, team: number, fine = 1): MWFrames {
       const ud = D === 'down' || D === 'up';
       const away = D === 'up' || dir === 3 || dir === 5;
       let p = k.style === 'griffin' ? (ud ? hippoFront(k, beat, away) : hippoSide(k, beat, lunge)) : ud ? front(k, f, beat, away) : side(k, f, beat, lunge);
-      // (not sheared into the turn: a slanted pixel sprite broke its outline into jags, and a blind test read
-      // every flyer as a noisy, broken blob)
+      // (once sheared hard into the turn, a slanted sprite broke its outline into jags and a blind test read every flyer
+      // as a noisy blob; unturned, SE, E and NE were one drawing. Turned a quarter as the beasts are, half as far.)
+      if (!ud && dir % 2) p = turned(p, dir === 1 || dir === 7 ? 0.5 : -0.5);
       return teamed(D === 'left' ? flipX(p) : p, team);
     };
     const hover = draw(1);

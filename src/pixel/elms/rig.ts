@@ -3,12 +3,13 @@
  * own inked layer), so this is their rig: a pose (where the feet, hips, shoulders, hands and head are) for each view
  * and frame, and the shared frame layout every unit sheet uses (idle, walk ×4, attack ×4, die ×3; 8 facings).
  *
- * Views are the dolls': `down` (head-on), `up` (from behind), `side` (facing right). The diagonals are the profile
- * turned a little toward the camera or away (`turn` 1 or −1): a figure shows its near shoulder and its face, or hides
- * it; a mount's whole frame is turned as the flyers' are.
+ * Views are the dolls': `down` (head-on), `up` (from behind), `side` (facing right). The diagonals (`turn` 1 toward
+ * the camera, −1 away) are the head-on or from-behind figure turned three-quarters (`quarterX`): the near shoulder
+ * whole, the far one foreshortened, the weapon arm drawn as in profile; a mount's whole frame is turned as the
+ * flyers' are.
  */
 import { Pix } from '../Pix';
-import { STRIKE, buckle, fallen, flipX, teamed, tint, topple } from '../mw';
+import { STRIKE, buckle, fallen, flipX, teamed, tint } from '../mw';
 import { downed, turned } from '../flyers';
 import type { FrameSet, MWFrames } from '../mwUnits';
 import { UNIT_INK } from './kit';
@@ -39,6 +40,8 @@ export interface Painter {
   idle?: number;
   /** Extra frame sets after the standard ones. */
   extra?: { set: FrameSet; paint: (a: Ask) => Pix }[];
+  /** Where a figure bends as it falls (`crumple`): its hips and neck, in rows over the foot. Measured from the body if unset. */
+  joints?: { hip: number; neck: number };
 }
 
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
@@ -73,7 +76,7 @@ export function rigFrames(p: Painter, team: number): MWFrames {
     const side = p.beast && view !== 'side' ? fx(p.paint({ view: 'side', act: 'walk', i: 0, turn: 0 })) : body;
     const die = p.beast
       ? [tint(buckle(body, 0.78), 0.92, 14), downed(side, false, false, p.foot), tint(downed(side, true, false, p.foot), 0.92)]
-      : [tint(reel(buckle(body, 0.86), p.foot, flip ? -1 : 1), 0.92, 14), tint(topple(buckle(body, 0.8), p.foot, flip ? -45 : 45), 0.95), lie(tint(fallen(slump(body, p.foot), p.foot, true), 0.88), flip)];
+      : [tint(reel(buckle(body, 0.86), p.foot, flip ? -1 : 1), 0.92, 14), tint(lie(crumple(lie(body, flip), p.foot, view === 'side', p.joints), flip), 0.95), lie(tint(fallen(slump(body, p.foot), p.foot, true), 0.88), flip)];
     const idle = p.idle ? Array.from({ length: p.idle }, (_, i) => ask('idle', i)) : [body];
     const row = [...idle, ...walk, ...atk, ...die];
     for (const e of p.extra ?? []) for (let i = 0; i < e.set.n; i++) row.push(ask(e.set.action === 'sit' ? 'walk' : 'attack', i, e.paint));
@@ -96,6 +99,96 @@ function reel(q: Pix, foot: number, dir: number): Pix {
     }
   }
   return r;
+}
+
+/**
+ * Going over, the middle of a figure's death: the painted body bent at its joints, not turned whole (turned about its
+ * feet, it was a stiff plank leaning over). The shins lie back along the ground from knees gone forward, the thighs
+ * rise from the knees to the sunk hips, the torso pitches over them and the head lolls further than the body; head-on
+ * and from behind, the knees buckle under him and he goes over to the viewer's right, the way he will lie. Whatever
+ * stands out from the body (arms, a bow, a staff) goes with the torso, so a stave bends at no joint. Drawn facing right.
+ */
+function crumple(q: Pix, foot: number, side: boolean, joints?: { hip: number; neck: number }): Pix {
+  let y0 = q.h;
+  for (let i = 0; i < q.px.length && y0 === q.h; i++) if (q.px[i]) y0 = Math.floor(i / q.w);
+  const tall = foot - y0;
+  const hipH = joints?.hip ?? tall * 0.42,
+    neckH = joints?.neck ?? tall * 0.74;
+  const hipY = foot - hipH,
+    neckY = foot - neckH,
+    kneeY = foot - hipH * 0.5;
+  // the body's axis: the middle of the opaque run at the hips
+  let sx = 0,
+    sn = 0;
+  for (let x = 0; x < q.w; x++) if (q.px[Math.round(hipY) * q.w + x]) (sx += x), sn++;
+  const cx = sn ? sx / sn + 0.5 : q.w / 2;
+  // which joint a source pixel hangs from: the legs and head only near the axis, all else with the torso
+  const bone = (x: number, y: number) => (y > hipY && Math.abs(x - cx) <= 3.5 ? (y > kneeY ? 0 : 1) : y < neckY && Math.abs(x - cx) <= 4.5 ? 3 : 2);
+  // each bone: its joint in the source, where that joint lands, and its turn (clockwise, degrees)
+  type B = { sx: number; sy: number; dx: number; dy: number; deg: number };
+  const at = (b: B, ux: number, uy: number): [number, number] => {
+    const a = (b.deg * Math.PI) / 180;
+    return [b.dx + (ux - b.sx) * Math.cos(a) - (uy - b.sy) * Math.sin(a), b.dy + (ux - b.sx) * Math.sin(a) + (uy - b.sy) * Math.cos(a)];
+  };
+  let bones: B[];
+  if (side) {
+    const shin: B = { sx: cx, sy: kneeY, dx: cx + 2, dy: foot - 1, deg: 74 };
+    const thigh: B = { sx: cx, sy: kneeY, dx: cx + 2, dy: foot - 1, deg: -22 };
+    const [hx, hy] = at(thigh, cx, hipY);
+    const torso: B = { sx: cx, sy: hipY, dx: hx, dy: hy, deg: 48 };
+    const [nx, ny] = at(torso, cx, neckY);
+    bones = [shin, thigh, torso, { sx: cx, sy: neckY, dx: nx, dy: ny, deg: 72 }];
+  } else {
+    // (the legs squashed to the knees' height, a crouch, the far side lower)
+    const legs: B = { sx: cx, sy: foot, dx: cx, dy: foot, deg: 0 };
+    const hy = foot - hipH * 0.5;
+    const torso: B = { sx: cx, sy: hipY, dx: cx + 1, dy: hy, deg: 44 };
+    const [nx, ny] = at(torso, cx, neckY);
+    bones = [legs, legs, torso, { sx: cx, sy: neckY, dx: nx, dy: ny, deg: 64 }];
+  }
+  const squash = side ? 1 : 0.5;
+  const out = new Pix(q.w, q.h);
+  const got = new Map<number, number>();
+  for (let y = 0; y < q.h; y++)
+    for (let x = 0; x < q.w; x++) {
+      // the head over the torso over the legs: the first bone that has a pixel here wins
+      for (let k = 3; k >= 0; k--) {
+        const b = bones[k];
+        const a = (-b.deg * Math.PI) / 180,
+          c = Math.cos(a),
+          s = Math.sin(a);
+        got.clear();
+        let all = 0;
+        for (let j = 0; j < 9; j++) {
+          const ux = x + 0.5 + ((j % 3) - 1) / 3 - b.dx,
+            uy = (y + 0.5 + (((j / 3) | 0) - 1) / 3 - b.dy) / (k < 2 ? squash : 1);
+          const fx = Math.floor(b.sx + ux * c - uy * s),
+            fy = Math.floor(b.sy + ux * s + uy * c);
+          if (fx < 0 || fy < 0 || fx >= q.w || fy >= q.h) continue;
+          const v = q.px[fy * q.w + fx];
+          if (!v || bone(fx, fy) !== k) continue;
+          got.set(v, (got.get(v) ?? 0) + 1);
+          all++;
+        }
+        if (all < 4) continue;
+        let best = 0,
+          n = 0;
+        for (const [v, m] of got) if (m > n) (best = v), (n = m);
+        out.px[y * q.w + x] = best;
+        break;
+      }
+    }
+  // the old outline off the edge and one drawn round the new shape (turned, it frayed into doubled ink)
+  const ink = (v: number) => (v & 0xffffff) === UNIT_INK;
+  const edge: number[] = [];
+  for (let y = 0; y < q.h; y++)
+    for (let x = 0; x < q.w; x++) {
+      const v = out.px[y * q.w + x];
+      if (v && ink(v) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !out.has(x + dx, y + dy))) edge.push(y * q.w + x);
+    }
+  for (const i of edge) out.px[i] = 0;
+  out.outline(UNIT_INK);
+  return out;
 }
 
 /**
@@ -130,6 +223,16 @@ export function part(p: Pix, f: (l: Pix) => void, ink: number | null = UNIT_INK)
   if (ink !== null) l.outline(ink);
   p.blit(l, 0, 0);
 }
+
+/**
+ * A diagonal's x for a painter's head-on (or from-behind) coordinates: the body turned three-quarters, its near half
+ * kept nearly whole and its far half foreshortened, shifted `dx`. Toward the camera (`turn` 1, seen from the front)
+ * the near side is the viewer's left, the figure's right; turned away (−1, seen from behind), the viewer's right.
+ */
+export const quarterX =
+  (ox: number, turn: number, dx = 0, near = 0.86, far = 0.5) =>
+  (x: number) =>
+    ox + dx + x * (x < 0 === turn > 0 ? near : far);
 
 /** A walk's stride (−1 … 1, the near foot forward) and bob (rows down) by frame: pass, step, pass, step. */
 export const STRIDE = [0, 1, 0, -1];

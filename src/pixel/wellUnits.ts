@@ -3,7 +3,8 @@
  * not a wrought. The rest are drawn whole in councilUnits.ts.
  */
 import { R, part, type Part } from './doll';
-import { carry, type FigureSpec } from './dollUnits';
+import { carry, figure, type FigureSpec } from './dollUnits';
+import { STRIKE } from './mw';
 
 const P = part;
 
@@ -60,4 +61,8 @@ export const TENDER: FigureSpec = {
   weapon: beamLens,
   carry,
   pack: { down: P(2, 1, ...TOOL_BLOCK), side: P(6, 3, ...TOOL_BLOCK), up: P(2, 3, ...TOOL_BLOCK) },
+  // the rigs' blow (mw.ts STRIKE: the windup held, the strike as it lands, the follow-through) in the doll's poses: the
+  // lens levelled, thrust at the work, back at rest (as [0, 1, 2, 1], the levelled lens showed again after the thrust,
+  // a second blow to the eye)
+  strike: (view, i, turn) => figure(TENDER, view, 'attack', [1, 2, 0][STRIKE[i]], undefined, { turn }),
 };

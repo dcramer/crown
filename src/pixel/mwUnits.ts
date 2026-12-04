@@ -23,7 +23,7 @@ import { gnashUnitFrames } from './gnash/units';
 import { TENDER } from './wellUnits';
 import { DEFROSTER, rimeBeast, withBurrow } from './rimeUnits';
 import { empireDoll, empireEngine, relicLight } from './empireUnits';
-import { figure, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
+import { fallenBeast, figure, figureFall, mountFall, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit' | 'burrow' | 'seer';
 export interface FrameSet {
@@ -280,8 +280,9 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     // (a balloon looks alike from every side: squashed and sheared on the diagonals, where units stand
-    // until they first turn, it was a barrel leaning over; the ornithopter's profile is kept unsheared too)
-    const tilt = round ? 0 : dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    // until they first turn, it was a barrel leaning over; unturned, the ornithopter drew SE, E and NE as one
+    // profile, so the round ones turn half as far)
+    const tilt = (round ? 0.5 : 1) * (dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0);
     // (the crow shows its spread wings on the diagonals, head-on or from behind: its profile read as a pillow;
     // the ornithopter keeps its profile unsheared, a hull under a canvas sail, since head-on it was a tray)
     const diag = dir % 2 === 1;
@@ -392,7 +393,7 @@ const INK_DOLL = 0x171717;
  * sideways and the rider still in the saddle). The rider is the pixels above the seat near the middle;
  * the beast's head and neck, further forward, stay with the beast. Drawn in profile for every facing.
  */
-function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
+function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0, lying?: { beast: Pix; riderAt: number; riderUp: number; under: boolean }): Pix {
   const W = src.w,
     H = src.h,
     foot = H - 2,
@@ -405,7 +406,7 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
       const v = src.px[y * W + x];
       if (v) (y < waist && Math.abs(x - cx) <= 6 ? rider : beast).px[y * W + x] = v;
     }
-  const out = new Pix(W, H);
+  const out = lying ? lying.beast.clone() : new Pix(W, H);
   // on its side: the body and head squashed onto the ground, the legs (the rows under the belly) laid out
   // sideways from it, stiff (squashed whole, four planted legs stayed under it and it seemed to stand)
   // the belly is the lowest row at least half as wide as the body's widest (a fixed seven rows took a boar's
@@ -418,7 +419,7 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
   const widest = Math.max(...widths);
   let belly = foot;
   while (belly > 0 && widths[belly] < widest * 0.5) belly--;
-  for (let y = H - 1; y >= 0; y--)
+  for (let y = H - 1; y >= 0 && !lying; y--)
     for (let x = 0; x < W; x++) {
       const v = beast.px[y * W + x];
       if (!v) continue;
@@ -429,7 +430,9 @@ function mountFallen(src: Pix, seat: number, pool: boolean, riderDx = 0): Pix {
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++) {
       const v = r.px[y * W + x];
-      if (v && x - 7 >= 0) out.set(x - 7, y, v);
+      const at = x + (lying ? lying.riderAt : -7),
+        ay = y - (lying?.riderUp ?? 0);
+      if (v && at >= 0 && at < W && ay >= 0 && !(lying?.under && out.has(at, ay))) out.set(at, ay, v);
     }
   return out;
 }
@@ -468,18 +471,24 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
         else {
           const body = fx(figure(spec, view, 'walk', 0, undefined, o));
           // struck: he drops to his knees (the seated pose, no seat), a mount buckles, then they fall
-          const knees = spec.mount ? tint(buckle(body, 0.78), 0.92, 14) : tint(fx(seated(figure(spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
+          const knees = spec.mount ? tint(buckle(body, 0.78), 0.92, 14) : tint(fx(seated(figure(spec.kneel ?? spec, view, 'walk', 0, undefined, o), null)), 0.92, 14);
           if (spec.mount) {
-            // (the plain profile, not the turned diagonal: sheared and then squashed, the horse's head came away)
-            const side = teamed(flip ? flipX(figure(spec, 'side', 'walk', 0)) : figure(spec, 'side', 'walk', 0), team);
-            // (between, the mount goes down on its forelegs, nose first, the rider pitched over its neck)
-            row.push(i === 0 ? knees : i === 1 ? tint(topple(buckle(body, 0.62), body.h - 2, flip ? -14 : 14), 0.93, 8) : tint(mountFallen(side, spec.mount.seat, true, spec.mount.riderDx), 0.88));
+            // (between, the mount pitches onto its forelegs and the rider is thrown over its neck, drawn from the parts,
+            // dollUnits mountFall: the buckled frame turned whole was a stiff plank nose-down)
+            // the dead lie in their facing: in profile from E and W, on the diagonals that profile turned like the living,
+            // the head nearest from S and the rump from N (dollUnits fallenBeast; one side-on heap served every facing)
+            // (the corpse laid out from the plain profile and turned after: sheared and then squashed, the head came away)
+            // (the rider thrown clear of it: before it from S, beyond it from N, half hidden)
+            const lying = D === 'down' || D === 'up' ? { beast: fallenBeast(spec, D === 'down'), riderAt: D === 'down' ? 2 : 0, riderUp: D === 'down' ? 0 : 8, under: D === 'up' } : undefined;
+            const dead = () => fx(mountFallen(figure(spec, 'side', 'walk', 0), spec.mount!.seat, true, spec.mount!.riderDx, lying));
+            row.push(i === 0 ? knees : i === 1 ? tint(fx(mountFall(spec, view)), 0.93, 8) : tint(dead(), 0.88));
           } else if (spec.heap) row.push(i === 0 ? knees : i === 1 ? tint(topple(knees, body.h - 2, flip ? -45 : 45), 0.95) : tint(fx(heapFrame(spec, true)), 0.88));
           else {
             // (a figure facing left falls to the left: every corpse lay head-east with its pool on the right)
             const lie = (p: Pix) => (flip ? flipX(p) : p);
-            // (between, he goes over from his knees: the lying body twice, the fall was two frames, one a reaction)
-            row.push(i === 0 ? knees : i === 1 ? tint(topple(knees, body.h - 2, flip ? -45 : 45), 0.95) : lie(tint(fallen(body, undefined, true), 0.88)));
+            // (between, he goes over from his knees, drawn from his parts, dollUnits figureFall: the kneeling pose turned
+            // whole about the feet, mw.ts topple, was a plank leaning over)
+            row.push(i === 0 ? knees : i === 1 ? tint(fx(figureFall(spec, view, o)), 0.95) : lie(tint(fallen(body, undefined, true), 0.88)));
           }
         }
       }
@@ -791,7 +800,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
     return d.redOnly ? teamed(p, team) : p;
   };
   const base = src();
-  const strip = (st: Strip, i: number, from = base): Pix => {
+  const cut = (st: Strip, i: number, from = base): Pix => {
     const col = (st.col ?? 0) + (i % st.n);
     const p = crop(from, col * C, st.row * C, C, C);
     return st.flip ? flipX(p) : p;
@@ -800,6 +809,10 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
+    // the pack draws four ways: its profile on the diagonals turned a quarter toward the camera or away, as the
+    // riders' are (SE, E and NE were one drawing)
+    const t = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
+    const strip = (st: Strip, i: number, from = base): Pix => (t ? turned(cut(st, i, from), t) : cut(st, i, from));
     const row: Pix[] = [];
     for (const s of sets) {
       for (let i = 0; i < s.n; i++) {

@@ -11,6 +11,8 @@ import { TEMPO } from './core/tempo';
 import { IdleSampler, type IdleReport } from './simIdle';
 import { dcos, dsin } from './core/dmath';
 import { stage, type StageKey } from './stages';
+import { recordGame, type GameRecord } from './simRecord';
+import { traceGame } from './simTrace';
 
 /** A finished Wonder on the first free ground near a seat's hall, its clock started as if it had just risen. */
 function raiseWonder(game: Game, seat: number) {
@@ -57,7 +59,21 @@ export interface GameSpec {
   stage?: { key: StageKey; seats: number[]; at: number };
   /** Scripted players by seat (src/core/StyleBot.ts): a seat with a bot has no AI. */
   bots?: (BotKind | null)[];
+  /** The game record (src/simRecord.ts, tools/verify-ai/): the strategy fingerprint, the strength curve, the dumb counters. */
+  record?: boolean;
+  /** The AI decision trace (src/simTrace.ts): `GameResult.trace`, a line per AI update that gave orders. */
+  traced?: boolean;
+  /** Every side harvests at the plain rate (Hard's ×1.35 and Easy's ×0.8 off): the ladder's decisions-only run. */
+  flatIncome?: boolean;
+  /** Seats whose AI comes from another build (a mixed bundle, tools/verify-ai/mixed.mjs): the build's tag per seat. */
+  aiFrom?: (string | null)[];
 }
+
+/**
+ * Tool hooks (tools/verify-ai/mixed.mjs): a mixed bundle sets `swapAI` to seat another build's AI where a spec's
+ * `aiFrom` asks, before the first step. Nothing else ever sets it.
+ */
+export const simHooks: { swapAI: ((game: Game, spec: GameSpec) => void) | null } = { swapAI: null };
 
 export interface SideResult {
   faction: Faction;
@@ -107,6 +123,10 @@ export interface GameResult {
   /** `Game.stateHash()` when the game ended: a Node run and a browser run of one spec must agree on it. */
   hash: number;
   frames: number;
+  /** The game record (`GameSpec.record`). */
+  record?: GameRecord;
+  /** The decision trace (`GameSpec.traced`). */
+  trace?: string[];
 }
 
 /**
@@ -130,12 +150,16 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
     ? { faction: sides[0], enemyFaction: sides[1], difficulty: ds[1], difficulty0: ds[0], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map, featuresOff: spec.off, swapHalls: spec.swap }
     : { faction: sides[0], enemyFaction: sides[1], sides, ai: ds.map((d, i) => (spec.bots?.[i] ? null : d)), bots: spec.bots, alliances: spec.alliances, difficulty: ds[1], spectate: true, headless: true, seed: spec.seed, layout: spec.layout, map: spec.map, featuresOff: spec.off, swapHalls: spec.swap };
   const game = new Game(host, opts);
+  if (spec.flatIncome) for (const p of game.players) p.harvestBonus = 1;
+  if (spec.aiFrom) simHooks.swapAI?.(game, spec);
   const trained: Record<string, number>[] = game.players.map(() => ({}));
   game.onUnitTrained = (t, k) => (trained[t][k] = (trained[t][k] ?? 0) + 1);
   const seatFell: (number | null)[] = game.players.map(() => null);
   const defeated: (number | null)[] = game.players.map(() => null);
   const frames = Math.round((spec.maxMin * 60) / Game.STEP);
   const sampler = spec.idle ? new IdleSampler(game, !!spec.trace, !!spec.timeline) : null;
+  const recorder = spec.record ? recordGame(game) : null;
+  const tracer = spec.traced ? traceGame(game) : null;
   let raised = false,
     staged = false;
   // income: every rise in gold plus aether, step by step, read off at each window's end
@@ -158,6 +182,7 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
         stage(game, spec.stage.key, spec.stage.seats);
       }
       sampler?.tick();
+      recorder?.tick();
       const mark = marks.indexOf(game.frameNo);
       game.players.forEach((p, t) => {
         const now = p.gold + p.oil;
@@ -217,6 +242,8 @@ export async function playGame(spec: GameSpec, host: HTMLElement, onSlice?: (gam
     })),
     hash: game.stateHash() >>> 0,
     frames: game.frameNo,
+    ...(recorder ? { record: recorder.finish() } : {}),
+    ...(tracer ? { trace: tracer.finish() } : {}),
   };
   game.dispose();
   return result;

@@ -21,16 +21,19 @@ import { Building } from '../entities/Building';
 import { TILE, tc } from '../world/GameMap';
 import { dcos, dsin, datan2 } from './dmath';
 import { ScriptBot } from './ScriptBot';
+import { ExploitBot, EXPLOITS, type ExploitKind } from './ExploitBot';
 
-export type BotKind = 'turtle' | 'wall' | 'rush' | 'expand' | 'script';
+export type BotKind = 'turtle' | 'wall' | 'rush' | 'expand' | 'script' | ExploitKind;
 export interface Bot {
   readonly team: Team;
   update(g: Game, send: (c: Command) => void): void;
 }
 
 export function makeBot(kind: BotKind, team: Team, seed: number): Bot {
-  return kind === 'script' ? new ScriptBot(team, seed) : new StyleBot(team, kind);
+  if ((EXPLOITS as string[]).includes(kind)) return new ExploitBot(team, kind as ExploitKind);
+  return kind === 'script' ? new ScriptBot(team, seed) : new StyleBot(team, kind as StyleKind);
 }
+type StyleKind = 'turtle' | 'wall' | 'rush' | 'expand';
 
 export class StyleBot implements Bot {
   private next = 0;
@@ -38,7 +41,7 @@ export class StyleBot implements Bot {
 
   constructor(
     readonly team: Team,
-    readonly style: Exclude<BotKind, 'script'>,
+    readonly style: StyleKind,
   ) {}
 
   update(g: Game, send: (c: Command) => void) {
@@ -62,7 +65,7 @@ export class StyleBot implements Bot {
 
     if (workers.length < (expand ? 24 : rush ? 8 : 12) && p.foodUsed < p.foodCap) queue(hall, 'worker');
     const idle = workers.filter((w) => w.order.type === 'idle');
-    for (const works of blds.filter((b) => b.built && b.def.crew && b.inside < b.def.crew!)) {
+    for (const works of blds.filter((b) => b.built && b.def.crewYield && b.def.crew && b.inside < b.def.crew!)) {
       const crew = idle.splice(0, works.def.crew! - works.inside);
       if (crew.length) send(orderCmd(crew, { type: 'staff', target: works }));
     }

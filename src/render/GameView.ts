@@ -65,6 +65,7 @@ export class GameView {
     // paint the home ground first; the rest of the realm fills in behind the fog
     this.terrain = new PixelTerrain(g.map, g.map.starts[g.localTeam]);
     setCanopyTexture(this.terrain.canopyTex);
+    this.renderer.setGround(this.terrain.tex, this.terrain.canopyTex);
     setUnitLight(this.renderer.lightTex, () => 1 - g.weather.light);
     this.terrain.renderer = this.renderer.renderer;
     this.scene.add(this.terrain.mesh);

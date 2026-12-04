@@ -115,6 +115,10 @@ export class GameRenderer {
         uStorm: { value: 0 },
         uTime: { value: 0 },
         uLight: { value: this.lightTex },
+        // the painted ground and where the tree crowns stand (world UV), when a game has them: setGround()
+        uGround: { value: null },
+        uCanopy: { value: null },
+        uGroundOn: { value: 0 },
         // the ground's view rectangle (centre x, z, width, height in world units) and art-pixel size
         uView: { value: new THREE.Vector4() },
         uPx: { value: 1 },
@@ -122,7 +126,7 @@ export class GameRenderer {
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D map; varying vec2 vUv;
         uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig, uNight, uStorm, uPx, uTime;
-        uniform sampler2D uLight; uniform vec4 uView;
+        uniform sampler2D uLight, uGround, uCanopy; uniform vec4 uView; uniform float uGroundOn;
         // 4x4 ordered dither, per art pixel: light falls off in pixel steps, not a smooth airbrush
         float bayer(vec2 p){
           vec2 q = mod(floor(p), 4.0);
@@ -158,6 +162,14 @@ export class GameRenderer {
           if (h.z >= k) return 0.0;
           float ox = floor(h.x * cell.x), oy = floor(h.y * (cell.y - len));
           return step(ox, f.x) * step(f.x, ox + 1.0) * step(oy, f.y) * step(f.y, oy + len) * (0.6 + 0.4 * step(oy + len * 0.5, f.y));
+        }
+        // how pale the painted ground is at world point w: light and grey (snow, pale stone), not light and green
+        // (the Vale's sward is as light as snow before the grade pulls it down); under a tree crown it counts as dark
+        float paleAt(vec2 w){
+          vec2 uv = w / ${WORLD.toFixed(1)};
+          vec3 t = texture2D(uGround, uv).rgb;
+          float chroma = max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b));
+          return (dot(t, vec3(0.299, 0.587, 0.114)) - chroma) * (1.0 - step(0.5 / 255.0, texture2D(uCanopy, uv).r));
         }
         void main(){
           vec4 src = texture2D(map, vUv);
@@ -278,6 +290,23 @@ export class GameRenderer {
           // a lightning flash lights the field for an instant: at night it shows the land as by day, not a brighter dark
           float flash = max(uStorm - 1.0, 0.0);
           c = mix(c, nightC, uNight * (1.0 - 0.6 * flash) * (1.0 - 0.5 * unit - 0.2 * bld));
+          // the living are lifted at night (here and in pixel/unitBatch.ts) to stand above the moonlit sward, but
+          // moonlit snow sits right at that value: on it every army parted from the ground by hue alone. On pale ground
+          // they sink a step instead and stand dark on the snow, as they do by day.
+          // - The ground is the painted terrain behind this pixel, not the frame, so a packed army doesn't hide it
+          //   from its own middle.
+          // - Team colour and glows don't sink; highlights keep half their light (a moonlit rim on a dark figure).
+          //   The team's darker steps lift a little, or they sank into the darkened body (teamcheck on snow).
+          // - Not in a lamp's pool or a lightning flash: the ground isn't moonlit snow there.
+          if (unit > 0.5 && uGroundOn > 0.5 && uNight > 0.0) {
+            float pv = paleAt(world) + paleAt(world + vec2(1.5, 0.0)) + paleAt(world - vec2(1.5, 0.0)) + paleAt(world + vec2(0.0, 1.5)) + paleAt(world - vec2(0.0, 1.5));
+            float onPale = smoothstep(0.45, 0.62, pv / 5.0) * uNight * (1.0 - lit) * (1.0 - 0.6 * flash);
+            float held = clamp(glow + team, 0.0, 1.0);
+            c *= 1.0 - 0.4 * onPale * (1.0 - held) * (1.0 - 0.5 * hiLite);
+            // (scaled up to fit, never past: a pale-blue step lifted whole went white)
+            float teamLift = 0.3 * onPale * clamp(team, 0.0, 1.0) * (1.0 - smoothstep(0.35, 0.6, dot(c, vec3(0.299, 0.587, 0.114))));
+            c *= clamp(0.94 / max(max(c.r, c.g), max(c.b, 0.01)), 1.0, 1.0 + teamLift);
+          }
           // a lamp's flame: a light texel at full strength is a lamp alone (pools stop below it, render/Sky.ts POOL_MAX),
           // and its eight art pixels square hold a small flame drawn here, in the light's own colour with a white heart,
           // ringed by a dithered halo (not over the living who pass before it)
@@ -399,6 +428,13 @@ export class GameRenderer {
   /** 0 day … 1 deep night (the grade darkens and cools the world). */
   setNight(v: number) {
     (this.blitMat.uniforms.uNight as { value: number }).value = v;
+  }
+  /** The painted ground and the canopy map (world UV), for the night grade to see what the living stand against. */
+  setGround(ground: THREE.Texture, canopy: THREE.Texture) {
+    const u = this.blitMat.uniforms;
+    u.uGround.value = ground;
+    u.uCanopy.value = canopy;
+    u.uGroundOn.value = 1;
   }
   /** The light map changed: upload it. */
   lightsChanged() {
