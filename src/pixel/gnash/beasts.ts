@@ -43,8 +43,9 @@ interface Hog {
 }
 // (the rider's canvas a few rows taller than the boar needs: head-on he sits on its back, over its head)
 const RIDER: Hog = { w: 44, h: 38, foot: 34, k: 1.15, load: 'rider' };
-// (the gun towed behind on its own wheels: beast, then barrel, the outline pass)
-const GUNHOG: Hog = { w: 76, h: 40, foot: 34, k: 1.3, load: 'gun', dx: 9 };
+// (the gun towed behind on its own wheels, its barrel run forward over the boar: beast, then carriage, then barrel)
+// (rows over the boar for the barrel: from behind it stands up the screen past the boar, higher still to fire)
+const GUNHOG: Hog = { w: 64, h: 46, foot: 40, k: 1.3, load: 'gun', dx: 2 };
 const HAULHOG: Hog = { w: 62, h: 40, foot: 34, k: 1.2, load: 'sledge', dx: 7.5 };
 
 /** A short boar's leg from the body (x0, y0) to the trotter at (x1, y1): 2 px, a dark cloven hoof. */
@@ -265,21 +266,23 @@ function rackSide(p: Pix, X: XF, Y: XF, seat: number, o: Pose) {
 }
 
 /**
- * The Hogtillery's gun in profile, towed behind the boar (the outline pass, approved by the user: beast, then barrel):
- * a long bronze barrel cocked up and back over two timber wheels, its trail hooked to the boar's harness. Firing, the
- * boar stands, the trail drops to the ground and the barrel rides up, then kicks back along itself with a flash at the
- * muzzle. Poses inside the cooldown only: no limber, no spade, nothing that reads as setting up.
+ * The Hogtillery's gun in profile, towed behind the boar on two timber wheels, its trail hooked to the harness, and a
+ * long bronze barrel laid forward from the carriage over the boar's back, the muzzle above its head (the Gnash owner's
+ * ruling: a unit faces what it shoots). Firing, the trail drops to the ground and the barrel rides up, then kicks back
+ * along itself with a flash at the muzzle. Poses inside the cooldown only: no limber, no spade, nothing that reads as
+ * setting up.
  */
 function towSide(p: Pix, a: Ask, X: XF, Y: XF, k: number) {
   const st = a.act === 'attack' ? a.i : -1;
-  const hub = { x: -15, y: 5 / k };
+  const hub = { x: -14.5, y: 5 / k };
   const fire = st >= 0;
   const trail = fire ? { x: -7.6, y: 0.4 } : { x: -5.6, y: 5.4 };
   const deg = fire ? 42 : 32;
-  const dx = -Math.cos((deg * Math.PI) / 180),
+  const dx = Math.cos((deg * Math.PI) / 180),
     dy = Math.sin((deg * Math.PI) / 180);
   const kick = st === 1 ? 1.6 : st === 2 ? 0.8 : 0;
-  const L = 12;
+  // (long enough that the muzzle rides over the boar's head, a step behind the snout)
+  const L = 27;
   // (pixel coordinates from here: the barrel drawn along its own axis)
   const hx = X(hub.x),
     hy = Y(hub.y);
@@ -298,9 +301,9 @@ function towSide(p: Pix, a: Ask, X: XF, Y: XF, k: number) {
     for (let t = -2.6; t <= L; t += 0.25) {
       const [x, y] = at(t);
       const rad = t < 2 ? 1.9 : t > L - 1 ? 1.9 : 1.4;
-      const band = Math.abs(t - 3.5) < 0.4 || Math.abs(t - 8) < 0.4;
+      const band = Math.abs(t - 2.6) < 0.4 || Math.abs(t - 23.4) < 0.4;
       // a team-painted band round the barrel's middle, its one big plane seen from every side
-      const dyed = t > 4 && t < 10.4;
+      const dyed = t > 3 && t < 23;
       l.ellipse(x, y, rad, rad, (_x, _y, _nx, ny) => (band ? BRONZE[ny < 0 ? 4 : 1] : dyed ? TEAM[ny < -0.4 ? 3 : ny < 0.3 ? 2 : 1] : BRONZE[ny < -0.4 ? 4 : ny < 0.3 ? 2 : 1]));
     }
     const [bx, by] = at(-2.2);
@@ -355,7 +358,7 @@ function hogFront(h: Hog, a: Ask, back: boolean, o: Pose = {}): Pix {
   const by = 6.4 - (walking ? BOB[a.i] * 0.4 : 0) - (o.fall ? 1.6 : 0);
   const hd = headSet(a, o);
   if (h.load === 'sledge' && !back) sledgeEnd(p, a, X, Y, false);
-  if (h.load === 'gun' && !back) towFront(p, a, X, Y, false);
+  if (h.load === 'gun' && !back) towWheels(p, X, Y, false);
   if (back) headBeyond(p, X, Y, by + hd.y, hd.x, k, o);
   // the far legs inside the near ones
   part(p, (l) => {
@@ -395,7 +398,8 @@ function hogFront(h: Hog, a: Ask, back: boolean, o: Pose = {}): Pix {
   if (h.load === 'rider') riderFront(p, a, X, Y, by + 6.6, back, o);
   else if (h.load === 'gun') {
     rackFront(p, X, Y, by + 5, o);
-    if (back) towFront(p, a, X, Y, true);
+    if (back) towWheels(p, X, Y, true);
+    towBarrel(p, a, X, Y, back);
   }
   else if (back) sledgeEnd(p, a, X, Y, true);
   else collarFront(p, X, Y, by);
@@ -509,38 +513,48 @@ function rackFront(p: Pix, X: XF, Y: XF, seat: number, o: Pose) {
 }
 
 /**
- * The towed gun head-on and from behind. Head-on it is beyond the boar, up the screen: its two wheels edge-on out past
- * the boar's flanks and the barrel rising away over its back, the muzzle at the top. From behind it is nearest: the
- * wheels at the foot, the barrel's mouth cocked up toward us.
+ * The towed gun head-on and from behind. Head-on the carriage is beyond the boar, up the screen, its two wheels
+ * edge-on out past the flanks, and the barrel comes forward over the boar's back at us: its mouth a ring above the
+ * boar's head. From behind the carriage is nearest, the wheels at the foot, and the barrel runs away up the screen over
+ * the boar, a spike with the muzzle at its top.
  */
-function towFront(p: Pix, a: Ask, X: XF, Y: XF, back: boolean) {
-  const st = a.act === 'attack' ? a.i : -1;
-  const fire = st >= 0;
-  const hy = back ? 3.85 : 10.4;
+const towAxle = (back: boolean) => (back ? 3.85 : 10.4);
+
+function towWheels(p: Pix, X: XF, Y: XF, back: boolean) {
+  const hy = towAxle(back);
   part(p, (l) => {
     for (const sd of [-1, 1]) {
-      const cx = X(sd * 9.4);
+      // (from behind, tucked in at the boar's flanks: the gun a spike up the middle, not a wide cart)
+      const cx = X(sd * (back ? 7.6 : 9.4));
       l.ellipse(cx, Y(hy), 1.6, 5, (_x, _y, nx) => (Math.abs(nx) > 0.5 ? IRON[2] : SOOT[3]));
     }
-    l.rect(r(X(-9)), r(Y(hy)), r(X(9)) - r(X(-9)), 1, SOOT[1]);
+    l.rect(r(X(back ? -7.2 : -9)), r(Y(hy)), r(X(back ? 7.2 : 9)) - r(X(back ? -7.2 : -9)), 1, SOOT[1]);
   });
+}
+
+function towBarrel(p: Pix, a: Ask, X: XF, Y: XF, back: boolean) {
+  const st = a.act === 'attack' ? a.i : -1;
+  const fire = st >= 0;
+  const hy = towAxle(back);
   part(p, (l) => {
-    if (back) {
-      // the mouth toward us, cocked up over the axle: higher as the trail drops to fire, kicked back at us on the shot
-      const cy = Y(hy + 3.6 + (fire ? 2.6 : 0)) + (st === 1 ? 2 : 0);
-      column(l, X(0), cy, Y(hy), 1.6, BRONZE, 0);
+    if (!back) {
+      // the mouth toward us over the boar's head, higher as the trail drops to fire, kicked back a row on the shot
+      const cy = Y(15.6 + (fire ? 2.4 : 0)) + (st === 1 ? 1 : 0);
+      column(l, X(0), cy, Y(hy + 2), 1.6, BRONZE, 0);
+      column(l, X(0), cy + 3, Y(hy + 2), 1.6, TEAM, 0.1);
       l.ellipse(X(0), cy, 2.6, 2.4, (_x, _y, nx, ny) => (nx * nx + ny * ny < 0.35 ? HOLLOW : ny < 0 ? BRONZE[4] : BRONZE[2]));
-      if (st === 1) flare(l, X(0), cy - 3, 3, FIRE);
-      if (st === 2) puff(l, X(0) + 1, cy - 4, 3, 2.2);
+      if (st === 1) flare(l, X(0), cy - 1, 3, FIRE);
+      if (st === 2) puff(l, X(0) + 1, cy - 2, 3, 2.2);
       return;
     }
-    // the barrel rising away up the screen, longer as it cocks up to fire, kicking back a row on the shot
-    const top = hy + (fire ? 12.4 : 10.4) - (st === 1 ? 0.8 : 0);
+    // the barrel running away up the screen past the boar, longer as it cocks up to fire, kicking back on the shot
+    const top = hy + (fire ? 24 : 20) - (st === 1 ? 1.2 : 0);
     column(l, X(0), Y(top), Y(hy), (t) => 1.2 + t * 0.6, BRONZE, 0.05);
-    column(l, X(0), Y(hy + 5.4), Y(hy + 3), 1.6, TEAM, 0.1);
+    column(l, X(0), Y(hy + 17), Y(hy + 7), 1.6, TEAM, 0.1);
     l.ellipse(X(0), Y(top), 2, 1.3, (_x, _y, _nx, ny) => (ny < 0 ? BRONZE[4] : BRONZE[2]));
-    if (st === 1) flare(l, X(0), Y(top + 2.6), 2.6, FIRE);
-    if (st === 2) puff(l, X(0) + 1, Y(top + 4), 3, 2.2);
+    // (the shot from behind: a flash and a cloud standing over the muzzle, the one change at this distance)
+    if (st === 1) flare(l, X(0), Y(top + 2.4), 3.4, FIRE);
+    if (st >= 1) puff(l, X(0) + (st === 2 ? 1.5 : -2.5), Y(top + (st === 2 ? 3.6 : 1.2)), 6, 3.4);
   });
 }
 
