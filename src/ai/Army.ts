@@ -30,6 +30,10 @@ const odds = (ours: number, theirs: number) => (theirs > 0 ? r2(Math.min(99, our
 const USE = {
   // (one AI of the two in each `wonder` game faces the Wonder: half a turn a side-game is every game)
   wonder: defineUsage({ id: 'ai.wonderRaze', about: 'times an AI turned its whole army on a foe Wonder', min: 0.4, scenario: 'wonder' }),
+  // (the share of side-games whose eyes were on the foe's hall area and home vein by minute 6: a Normal scout sets out at
+  // 1.5, and a soldier walks the Vale in about three; 0.7 in both gate windows, 186 side-games each, against about 0.17
+  // when the scout was called home after 120 s)
+  found: defineUsage({ id: 'ai.scoutFound', about: "side-games whose eyes were on the foe's hall area and home vein by minute 6", min: 0.6 }),
 };
 
 /** What the army needs from the AI beyond the plan's view of the core. */
@@ -82,6 +86,10 @@ export class Army {
   private pushStrength = 0;
   private raidT = 0;
   private scoutT = 0;
+  /** The scout's places to look at (the foe's hall and home vein), and its present walk: where to, when it's overdue, and when to try it again if it stopped short. */
+  private looks: Pt[] = [];
+  private leg: { to: Pt; by: number; retry: number } | null = null;
+  private found = false;
   private escortAt: Building | null = null;
   private threatNow = false;
   /** When idle soldiers of a push may next be sent on as a group. */
@@ -971,14 +979,20 @@ export class Army {
     pick.command({ type: 'move', x: b.cx, z: b.cz });
   }
 
-  /** One quick soldier looks at the foe's start, then makes a round of the sites; an air scout never stops. */
+  /**
+   * One quick soldier walks to the foe's hall and its home vein, then to the site looked at least lately near it, then
+   * goes back to the army; an air scout never stops. A walk is given what it takes, not a clock: 120 s from the pick
+   * turned soldiers back two thirds of the way across the Vale, having seen nothing.
+   */
   private runScout() {
     const gr = this.scout,
       g = this.g,
       intel = this.ai.intel;
     const foe = this.ai.foeTeam();
     if (foe === null) return;
-    const hall = this.ai.hall();
+    const s = g.map.starts[foe];
+    const start = { x: tc(s.tx + 2), z: tc(s.tz + 2) };
+    this.countFound(foe, start);
     if (!gr.units.length) {
       if (g.time < this.scoutT || this.army.job === 'defend') return;
       const pick = [...this.army.units, ...this.guard.units].filter((u) => u.domain === 'land' && !u.def.hero).sort((a, b) => b.def.speed - a.def.speed)[0];
@@ -987,21 +1001,66 @@ export class Army {
       gr.since = g.time;
       gr.until = 0;
       this.scoutT = g.time + 180;
+      this.leg = null;
+      // the hall from its near edge, in sight but not on the doorstep among its guards, and the home vein: whichever
+      // comes first on the way (one killed at the hall had then seen the vein, or never would)
+      const d = dhypot(start.x - pick.pos.x, start.z - pick.pos.z) || 1;
+      this.looks = [{ x: start.x - ((start.x - pick.pos.x) / d) * 4 * TILE, z: start.z - ((start.z - pick.pos.z) / d) * 4 * TILE }];
+      const vein = this.homeVein(start);
+      if (vein && dhypot(vein.x - start.x, vein.z - start.z) < 30 * TILE) this.looks.push(vein);
+      this.looks.sort((a, b) => dhypot(a.x - pick.pos.x, a.z - pick.pos.z) - dhypot(b.x - pick.pos.x, b.z - pick.pos.z));
     }
     const u = gr.units[0];
-    // a soldier scout makes a round of three places, then goes back to the army
-    if (u.key !== 'scout' && (gr.until >= 3 || g.time - gr.since > 120)) {
-      this.move(u, this.army);
-      const r = this.army.at ?? this.ai.enemyBase();
-      u.command({ type: 'move', x: r.x, z: r.z });
+    const soldier = u.key !== 'scout';
+    if (soldier && this.leg && g.time > this.leg.by) return this.scoutHome(u);
+    if (u.order.type !== 'idle') return;
+    const leg = this.leg;
+    // a walk that stopped short (a ford under the tide, a wall) is tried again, not counted as looked at
+    if (leg && dhypot(leg.to.x - u.pos.x, leg.to.z - u.pos.z) > 6 * TILE) {
+      if (g.time >= leg.retry) {
+        leg.retry = g.time + 10;
+        u.command({ type: 'move', x: leg.to.x, z: leg.to.z });
+      }
       return;
     }
-    if (u.order.type !== 'idle') return;
-    const s = g.map.starts[foe];
-    const look = !intel.startScouted(foe) ? { x: tc(s.tx + 2), z: tc(s.tz + 2) } : intel.searchPoint(hall?.cx ?? u.pos.x, hall?.cz ?? u.pos.z);
+    // a soldier: the base, then one site more
+    if (soldier && gr.until > this.looks.length) return this.scoutHome(u);
+    // (the site from where the scout stands: from our hall, it was the one nearest home)
+    const look = soldier && gr.until < this.looks.length ? this.looks[gr.until] : !intel.startScouted(foe) ? start : intel.searchPoint(u.pos.x, u.pos.z);
     if (!look) return;
     gr.until++;
+    // twice the straight walk and half a minute more
+    this.leg = { to: look, by: g.time + 30 + (2 * dhypot(look.x - u.pos.x, look.z - u.pos.z)) / (u.def.speed * TILE), retry: 0 };
     u.command({ type: 'move', x: look.x, z: look.z });
+  }
+
+  private scoutHome(u: Unit) {
+    this.move(u, this.army);
+    const r = this.army.at ?? this.ai.enemyBase();
+    u.command({ type: 'move', x: r.x, z: r.z });
+  }
+
+  /** The gate's scouting measure: eyes on the foe's hall area (one of its buildings about its start) and its home vein by minute 6 (a record; nothing reads it). */
+  private countFound(foe: Team, start: Pt) {
+    if (this.found || this.g.time > 360) return;
+    const intel = this.ai.intel;
+    if (!intel.buildingsOf(foe).some((b) => b.distTo(start.x, start.z) < 15 * TILE)) return;
+    const vein = this.homeVein(start);
+    if (vein && !intel.looked(vein.x, vein.z)) return;
+    this.found = true;
+    count(this.g, this.p.team, USE.found);
+  }
+
+  /** The vein nearest a start: its hall's own. */
+  private homeVein(start: Pt): Pt | null {
+    let best: Pt | null = null,
+      bd = Infinity;
+    for (const m of this.g.map.mines) {
+      const v = { x: (m.tx + 1.5) * TILE, z: (m.tz + 1.5) * TILE },
+        d = dhypot(v.x - start.x, v.z - start.z);
+      if (d < bd) [bd, best] = [d, v];
+    }
+    return best;
   }
 
   // ---------------------------------------------------------------------------

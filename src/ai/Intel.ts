@@ -65,6 +65,10 @@ export class Intel {
     }
     return best;
   }
+  /** Has an eye of ours fallen on the vein, stone or village at (x, z)? */
+  looked(x: number, z: number) {
+    return this.sites.some((s) => s.t >= 0 && Math.abs(s.x - x) < 1 && Math.abs(s.z - z) < 1);
+  }
   /** Foes whose start this side has laid eyes on. */
   private scouted = new Set<number>();
   /** Has this side seen where `team` started? (Until then, no known buildings means "not found yet".) */
