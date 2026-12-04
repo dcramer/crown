@@ -82,3 +82,35 @@ An idle unit's breathing alone changes its frame about 2.2 times a second.
 **Sheets.** `<people>-fall.png` shows each unit standing and then its three death frames, head-on and side-on, at 3×, before on the left and after on the right.
 
 **By eye.** Each loss now goes over rather than blinking to the ground: a stagger, a body going over, then a body lying. At 1× the middle frame reads as the figure toppling, and the 0.8 s fall is long enough to catch in a crowd. The slumped Gnash and Elms dead no longer lie mid-stride. Horse corpses are still the same side-on heap in every facing; that needs a painted heap per facing and is still open.
+
+## 3. Strikes land on the contact frame
+
+**What changed.** The Gnash and Elms painters draw an attack in four steps: windup (0), strike (1), follow-through (2) and recover (3). The rig played them as [0, 1, 2, 1], and the blow lands at the start of the third frame (`entities/Unit.ts`, half the swing). So the strike showed a frame early and again a frame late, and every rocket, staff slam and flare flashed twice a shot.
+
+- The rig's default order is now `STRIKE = [0, 0, 1, 2]`: the windup held, the strike on the frame the blow lands, then the follow-through (`src/pixel/elms/rig.ts`). The Gnash flyers use it too (`gnash/air.ts`).
+- The Gaunt throws [3, 0, 1, 2]: arm at rest, the boulder hefted, flung as the blow lands, followed through. With the heft held two frames, its head-on throw had two poses, under the role check's three.
+- The Hippogriff and the Owl had no windup painted (their step 0 was the pose at rest), so I gave them one: the head drawn back and up before the stoop (`elms/beasts.ts`).
+- The Whisp swelled again after its flare. It now draws in again instead ([0, 1, 2, 0], `whisp.ts`).
+
+**The numbers** (`anim-strips.mjs`; `anim-table-before.txt` and `anim-table-after.txt`):
+- Units whose last attack frame repeats the second: 21 of the 22 Gnash and Elms units → 0.
+- The painted strike now falls on the gold tick (frame 2) for all 21: one flash a shot for the Rocket men, the Shaman's staff, the Porca's gun and the Bladder's flare.
+- The role check is still 0 flagged and `tests/art.test.ts` passes.
+
+**Sheets.**
+- `horn-anim-after.png` and `wild-anim-after.png`: compare them with `../audit/horn-anim.png` and `../audit/wild-anim.png`.
+- In the attack columns, the gold tick now sits on the strike: the rocket's flash, the staff's slam, the talons thrown forward.
+
+**By eye.** The rocket men fire once a shot, and the shot leaves the tube on the flash. Gnash and Elms blows now wind up, land and follow through instead of flickering, and the fire rate reads at its true pace.
+
+## The fight, before and after
+
+`<people>-fight-before.png` and `<people>-fight-after.png` are `roster-fight.mjs` and `roster-sheet.py` run on both builds:
+- every people's roster against another's, by day and at night;
+- the armies drawn up at 3×, contact and the melee at 3×, and the melee at 1× as shot and enlarged 3×.
+
+`<people>-seq-before.png` and `-after.png` are the day melee at 3× in sequence, with the falls and strikes in motion.
+
+## Tables
+
+In `anim-table-*.txt`, `slide` is the audit's own ratio, ground covered ÷ stride drawn: 1.2 there is 0.83 in this README's terms.

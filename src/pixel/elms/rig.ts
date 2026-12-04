@@ -31,7 +31,9 @@ export interface Painter {
   /** A beast or a rider: the diagonals turn the whole frame and the dead lie squashed on their side. */
   beast?: boolean;
   paint: (a: Ask) => Pix;
-  /** Attack frames by step: defaults to windup, strike, follow-through, recover. */
+  /** Attack frames by step (painted 0 windup, 1 strike, 2 follow-through, 3 recover): defaults to the windup held, then
+   * the strike on the frame the blow lands (the third of four: entities/Unit.ts lands it at half the swing), then the
+   * follow-through. */
   strike?: number[];
   /** Frames of its own idle (a giant breathing), painted as act `idle`; one held pose if unset. */
   idle?: number;
@@ -40,6 +42,8 @@ export interface Painter {
 }
 
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
+/** The attack's painted steps in order: the windup held, the strike as the blow lands, the follow-through. */
+export const STRIKE = [0, 0, 1, 2];
 export const FRAME_SETS: FrameSet[] = [
   { action: 'idle', n: 1 },
   { action: 'walk', n: 4 },
@@ -62,7 +66,9 @@ export function rigFrames(p: Painter, team: number): MWFrames {
     };
     const ask = (act: Act, i: number, paint = p.paint) => fx(paint({ view, act, i, turn }));
     const walk = [0, 1, 2, 3].map((i) => ask('walk', i));
-    const steps = p.strike ?? [0, 1, 2, 1];
+    // (as [0, 1, 2, 1] the strike, a rocket's flash or a staff's slam, showed a frame before the blow landed and again
+    // after it: two flashes a shot)
+    const steps = p.strike ?? STRIKE;
     const atk = steps.map((i) => ask('attack', i));
     const body = walk[0];
     // struck: a beast buckles and goes down on its side; a figure drops to its knees and falls

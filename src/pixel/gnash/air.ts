@@ -14,6 +14,7 @@ import { downed } from '../flyers';
 import type { FrameSet, MWFrames } from '../mwUnits';
 import { BITTER, BONE, BRONZE, FIRE, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, slab, tusk } from './kit';
 import { flare, headAt, puff } from './folk';
+import { STRIKE } from '../elms/rig';
 
 const r = Math.round;
 
@@ -50,7 +51,7 @@ function flyFrames(paint: Paint, w: number, h: number, foot: number, team: numbe
     const hover = fx(paint(view, 1, -1));
     const row = [hover];
     for (let i = 0; i < 4; i++) row.push(fx(paint(view, i, -1)));
-    for (const st of [0, 1, 2, 1]) row.push(fx(paint(view, st, st)));
+    for (const st of STRIKE) row.push(fx(paint(view, st, st)));
     const b = buckle(hover, 0.8);
     row.push(tint(b, 0.92, 14), downed(hover, false, true, foot), downed(hover, true, true, foot));
     frames.push(row);

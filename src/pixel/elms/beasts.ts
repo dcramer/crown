@@ -191,8 +191,9 @@ function hippogriffPaint(a: Ask): Pix {
       slab(l, [[X(-7), Y(by + 3.4)], [X(-1), Y(by + 4.4)], [X(0), Y(by + 1)], [X(-6), Y(by - 0.6)]], TEAM, 0.6, 0.3);
       l.line(Math.round(X(-6)), Math.round(Y(by - 0.6)), Math.round(X(0)), Math.round(Y(by + 1)), TEAM[4]);
       // the head: a crested eagle's, the beak hooked
-      const hx = 6.6 + (st === 1 ? 1.5 : 0),
-        hy = by + 6 - (st === 1 ? 2 : 0);
+      // (drawn back and up before the stoop: at rest before it, the strike came out of nothing)
+      const hx = 6.6 + (st === 1 ? 1.5 : st === 0 ? -1.5 : 0),
+        hy = by + 6 - (st === 1 ? 2 : st === 0 ? -1.5 : 0);
       ball(l, X(hx), Y(hy), 2.8, 2.6, PLUME, 0.2);
       l.set(Math.round(X(hx - 2.6)), Math.round(Y(hy + 2.6)), PLUME[3]);
       l.set(Math.round(X(hx - 3.4)), Math.round(Y(hy + 3.2)), PLUME[2]);
@@ -232,7 +233,7 @@ function hippogriffPaint(a: Ask): Pix {
       }
       // the team cloth showing at the shoulders
       for (let x = -4; x <= 3; x++) l.set(Math.round(X(x)), Math.round(Y(by + 4.6)), TEAM[(x & 1) + 2]);
-      const hy = by + 7 - (st === 1 ? 2 : 0);
+      const hy = by + 7 - (st === 1 ? 2 : st === 0 ? -1.5 : 0);
       ball(l, X(0), Y(hy), 2.8, 2.6, PLUME, 0.2);
       l.rect(Math.round(X(0)) - 1, Math.round(Y(hy - 0.6)), 2, 2, BEAK[2]);
       l.set(Math.round(X(0)), Math.round(Y(hy - 2.4)), BEAK[1]);
@@ -306,8 +307,9 @@ function owlPaint(a: Ask): Pix {
       l.set(Math.round(X(3 + tf)), Math.round(Y(by - 7 + (tf ? 0 : 1))), 0x2a2420);
       for (let j = 0; j < 4; j++) l.set(Math.round(X(1 - j)), Math.round(Y(by - 5 - j * 0.4 + (j > 2 ? beat * 0.5 : 0))), TEAM[j < 2 ? 4 : 3]);
       // the head, big and round, the disc and one lantern eye toward us, ear tufts up
-      const hx = 3.6 + (st === 1 ? 1 : 0),
-        hy = by + 4 - (st === 1 ? 1 : 0);
+      // (drawn back and up before the stoop, as the hippogriff's)
+      const hx = 3.6 + (st === 1 ? 1 : st === 0 ? -1.2 : 0),
+        hy = by + 4 - (st === 1 ? 1 : st === 0 ? -1.2 : 0);
       ball(l, X(hx), Y(hy), 3.4, 3.2, OWL, 0.16);
       ball(l, X(hx + 1.2), Y(hy - 0.2), 2.2, 2.6, DISC, 0.2);
       l.set(Math.round(X(hx - 1.4)), Math.round(Y(hy + 3.4)), OWL[3]);
@@ -354,7 +356,7 @@ function owlPaint(a: Ask): Pix {
       l.set(Math.round(X(x)), Math.round(Y(by + 1.6)), TEAM[2]);
     }
     // the head: as broad as the body, the tufts standing up
-    const hy = by + 5.2 - (st === 1 ? 1 : 0);
+    const hy = by + 5.2 - (st === 1 ? 1 : st === 0 ? -1 : 0);
     ball(l, X(0) - 0.5, Y(hy), 3.8, 3, OWL, back ? 0 : 0.14);
     for (const sd of [-1, 1]) {
       const x = Math.round(X(sd * 2.6)) - (sd > 0 ? 1 : 0);
@@ -521,5 +523,7 @@ function gauntPaint(a: Ask): Pix {
   return p;
 }
 
-export const gaunt: Painter = { w: 48, h: 46, foot: 43, paint: gauntPaint, idle: 4 };
+// (his arm at rest, then the boulder hefted, flung as the blow lands, followed through: with the heft held two frames, the
+// head-on throw had too few poses to read)
+export const gaunt: Painter = { w: 48, h: 46, foot: 43, paint: gauntPaint, idle: 4, strike: [3, 0, 1, 2] };
 void LEATHER;
