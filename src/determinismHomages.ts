@@ -26,7 +26,7 @@ export function driveHomages(g: Game) {
     if (sheep) g.apply((f === 25 * 60 ? 0 : 1) as Team, { k: 'pester', s: sheep.id });
   }
   const pd = g.sites.pedlar;
-  const w = pd.wagon;
+  const w = pd.wagons[0]?.unit;
   if (!w) return;
   const sides: Team[] = [0, 1];
   // a band from each side turns up at the wagon, hurt
