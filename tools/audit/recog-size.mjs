@@ -346,7 +346,7 @@ if (lineupOf) {
     crown: {
       group: ['melee', 'ranged', 'cavalry', 'caster', 'worker', 'longbow', 'melee', 'sapper', 'ranged', 'lionknight'],
       mine: ['melee', 'melee', 'ranged', 'cavalry', 'longbow', 'caster'],
-      strip: ['melee', 'ranged', 'longbow', 'worker', 'caster', 'cavalry', 'siege'],
+      strip: ['melee', 'ranged', 'longbow', 'worker', 'caster', 'cavalry', 'siege', 'sapper'],
     },
     wild: {
       group: ['melee', 'ranged', 'cavalry', 'caster', 'worker', 'bear', 'melee', 'siege', 'ranged', 'warden'],

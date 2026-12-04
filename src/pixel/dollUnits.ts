@@ -65,6 +65,10 @@ export interface FigureSpec {
   strike?: (view: View, i: number, turn?: 'down' | 'up') => Pix;
   /** A people's own idle, `n` frames drawn raw like `figure` (the shared breath, idle.ts, widens only a one-frame idle). */
   rest?: { n: number; draw: (view: View, i: number, turn?: 'down' | 'up') => Pix };
+  /** A people's own walk, frame i of four, drawn raw like `figure` (a barrow's wheel turning). */
+  walk?: (view: View, i: number, turn?: 'down' | 'up') => Pix;
+  /** In profile the man stands this far back of the cell's centre: what he pushes runs out before him. */
+  back?: number;
   /** Struck to his knees (mwUnits' first death frame), this figure instead: gear held low lifted clear of the cut at the hips. */
   kneel?: FigureSpec;
   /**
@@ -95,7 +99,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const m = s.mats;
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
   // (a mount in profile sits 2px back from centre: its snout ran off the cell's leading edge)
-  let cx = size / 2 - (mounted && view === 'side' ? 2 : 0);
+  let cx = size / 2 - (mounted && view === 'side' ? 2 : 0) - (view === 'side' ? s.back ?? 0 : 0);
   const foot = size - 2;
   // Infantry are about 12px tall (three-quarters of a tile, half a tree): the full doll's parts lose
   // a head row (helmet or hat), two body rows, the thigh and shin rows, and length from long hafts.

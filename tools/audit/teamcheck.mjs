@@ -426,6 +426,10 @@ await b.close();
 const EXEMPT = {
   // the Villein: his mattock and sack cover his cross, and his straw hat's band is his floor
   'crown unit worker': 'DISTINCTNESS.md 9b492e33',
+  // the Archers and the Longbowman: the head band is the Villein's alone, so the cross is their only dye, its arms
+  // under the bow arm and the quiver (the 4c ruling, the outline pass)
+  'crown unit ranged': 'DISTINCTNESS.md 4c, bowmen',
+  'crown unit longbow': 'DISTINCTNESS.md 4c, bowmen',
 };
 for (const r of rows) {
   const why = EXEMPT[`${r.f} ${r.kind} ${r.k.replace(/:.*/, '')}`];
