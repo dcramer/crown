@@ -151,8 +151,8 @@ ochre against cold white and steel.
 | Rocket Shoulder (`ranged`) | squat | 0.9 | the tube on the shoulder, green at the breech | kneeling to fire | bronze, soot |
 | Tusk Rider → Stealth Boar (`cavalry`) | a boar and an upright rider | L | tusks forward, the rider's axe high | charging | hide, bronze |
 | Hogtillery (`siege`) | a **bigger, slower** boar **towing** a long-barrelled gun on wheels | XL, long | the barrel cocked up behind the beast | plodding | hide, bronze, green breech |
-| Blackened Hand (`caster`) | a gaunt zealot, the one tall Gnash on foot | 1.1, staff 1.35 | a black-daubed hand raised, a crystal-lit staff | upright | soot robes, green light |
-| Porca (`air`) | a gunship | XL | twin crystal pods | flying | bronze, soot |
+| Blackened Hand (`caster`) | a gaunt zealot, the one tall Gnash in the line (Ruk, the champion, stands taller and broader still) | 1.1, staff 1.35 | a black-daubed hand raised, a crystal-lit staff | upright | soot robes, green light |
+| Porca (`air`) | a flying war-sow with a rider on her back (the lore's, NAMES.md) | XL | rockets slung under her belly | flying | hide, bronze, green at the rocket tails |
 | Sabotusk (`sapper`) | squat, running | 0.85 | a green-lit charge strapped to the back | sprinting, head down | soot, green |
 | Recon Bladder (`scout`) | a balloon | L | a hide bladder with a basket | aloft | hide |
 | Prophet Ruk (`oldtusk`) | an old warrior | 1.4× a Conscript | a prophet's mantle, a tall crystal staff, a drum | upright, still | grey hair, soot, green |
@@ -176,11 +176,11 @@ ochre against cold white and steel.
 | Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
 |---|---|---|---|---|---|
 | Whisp (`worker`) | a light mote | S | a trail; it floats | drifting | moonlight (no body) |
-| Druid of the Clause (`melee`) | a slender druid in a bearskin | 1.15 | a bear's head as a hood, a claw on one hand | prowling | bearskin brown, moss |
+| Druid of the Clause (`melee`) | a broad-shouldered druid, upright, in a bearskin cloak (the repaint in 8a05b52d) | 1.15 | a bear's head as a hood, a claw forward | upright, claw out (never prowling: that is the Bear's and the cat's gait) | bearskin brown, moss |
 | Bear of the Clause (`bear`) | a bear | M+ | a leaf mantle over the hump | four-legged | brown |
 | Sentinel (`ranged`) | slender, long-legged, antlered hood | 1.15 | a **crescent** bow, a pale string | leaning into the draw | ash-pale cloak, bark leather |
 | Hauntress (`cavalry`) | a pale striped great-cat and a low rider | L | the three-bladed glaive raised | a long prowl | pale ash fur, dark stripes |
-| Mountain Gaunt (`siege`) | a giant of **bark and moss**, not grey stone | XL | a tree trunk for a club, moss on the shoulders | lumbering | bark brown, moss green |
+| Mountain Gaunt (`siege`) | a giant **in a man's shape** (a head, two arms) with bark-and-moss hide, not grey stone; no roots or leaf crown, which are the uprooted ancients' | XL | a tree trunk for a club, moss on the shoulders | lumbering | bark brown, moss green |
 | Druid of the Talion (`caster`) | slender, in an **owl-feather mantle** | 1.15, staff 1.4 | a feathered cowl like a beak, wings of cloak spread when casting | upright, arms out | barred feather grey-brown |
 | Hippogriff (`air`) | a winged beast | L | pale wings | flying | ash, white |
 | Night Owl (`scout`) | an owl | M | round face, wide eyes | gliding | barred brown |
@@ -188,12 +188,14 @@ ochre against cold white and steel.
 | Priestess of the Gloam (`priestess`) | a **white, unstriped** great-cat, larger, and an upright rider | 1.4× the Hauntress | a moon disc behind her head; a bow drawn | rider upright, not low | white, silver |
 | Uprooted ancients | the building on root legs | XL | each its own crown | slow | bark, night leaf |
 
+**Owner's limits** (the Night Elms session, 2026-12-03): the Clause and the Bear must stay easy to tell apart; no new tells of rank or state (nothing for the Glade Stalker or Wild Hunter upgrades, no shifted-claw hints); the antler crown is the Warden's alone (only the Night Elms field him).
+
 **Clashes inside:**
 - Hauntress and Priestess are one cat today. The Priestess's cat is white and unstriped and 1.4×, and she sits **upright** with a bow under a moon disc, where the Hauntress lies low with a glaive.
 - Sentinel, Druid of the Talion and Warden are three tall dark hooded figures today. The Sentinel is side-on at the draw; the Talion wears feathers and spreads them; the Warden is 1.4× under an antler crown.
 
 **Clashes across — the Rimeswarm** (the worst one): both armies are graphite with violet points, and both put tall robed figures among beasts.
-- The Elms leave graphite: **bark, moss and pale ash bodies**, the lightest army on the field after the Council. The Mountain Gaunt, the Sentinel's cloak, the Talion and the Warden move first.
+- The Elms leave graphite: **bark, moss and pale ash bodies**, the lightest army on the field after the Council. The Mountain Gaunt, the Sentinel's cloak, the Talion and the Warden move first. Shademeld is a view treatment, so lighter bodies cost the rules nothing; the Shademeld-at-night capture is redone after the pass, and a melded figure must still read as hidden to its owner without the pale ash glowing.
 - Moonlight is **silver on an edge** (a blade, a string, an antler tip), lavender only in the deepest step; the Rimeswarm's violet comes **out of a mouth**, deep and saturated.
 - The Elms stand **up and lean forward**; the Rimeswarm crouches **low and wide**.
 - **Against the Empire:** the Sentinel's bow is a crescent, the Longbowman's a straight stave.
@@ -290,5 +292,5 @@ Two body changes are listed for visibility but stay inside their concepts:
 
 - **The art director's queue now:** the Empire's rows (the proof under way), then the cross-people pairs above, then each people's rows.
 - **Silhouette sheets:** one per people, rough shapes in flat colour at 1× and 3× (the role rules and the identity line visible before any detail), for the coordinator to show the user.
-- **With each drawn height change:** `stature.ts` regenerated, `tools/determinism.mjs`, `npm test`, and a note to balance.
+- **With each drawn height change:** `stature.ts` is regenerated, and that is a sim change (the rules read it for where shots leave and land): `npm test`, `tools/determinism.mjs`, and a note to balance-tools, which is tuning under the AI freeze. A sprite redrawn within today's numbers needs none of it.
 - **ART-BIBLE.md:** "Line infantry share a height" is struck, pointing here.
