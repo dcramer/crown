@@ -21,6 +21,8 @@
  * left by where their feet land), so two builds crop the same units at the same moments.
  * `--target crown` centres crops on that people's units only (the crowd around them as ever), dealt evenly over
  * its roles and the hours, and a unit may be cropped once at each moment.
+ * A unit mostly hidden is never a target: more than half its drawn pixels covered by a unit drawn in front of it or
+ * by an effect (the shot again with it alone left out: where nothing changes, something else is drawn there).
  *
  *   node tools/audit/recog-crops.mjs out/ --url http://localhost:5201
  *     [--res 1080|1440|2160|WxH] [--zoom 1..5]   the screen, and a zoom other than the game's own (as the wheel sets it)
@@ -28,6 +30,7 @@
  *     [--extra winter:night:crown-horn,…]    scenes besides the grid (map:hour:blue-red)
  *     [--count 120] [--seed 1] [--crop 160] [--query '&x=1']   (--query is added to the play URL: a prototype's switch)
  *     [--target crown]                       crops on one people's units only
+ *     [--covered 0.5]                        leave out a target with more than this share of it covered (1: keep all)
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -55,6 +58,7 @@ const seed = Number(opt('--seed', '1'));
 const SIZE = Number(opt('--crop', '160'));
 const query = opt('--query', '');
 const target = opt('--target', null);
+const COVERED = Number(opt('--covered', '0.5'));
 const out = args[0] ?? 'audit/recog';
 rmSync(`${out}/crops`, { recursive: true, force: true });
 mkdirSync(`${out}/crops`, { recursive: true });
@@ -138,10 +142,39 @@ await ana.evaluate(() => {
     for (let i = 0; i < o.length; i += 0x8000) s += String.fromCharCode(...o.subarray(i, i + 0x8000));
     return btoa(s);
   };
+  /**
+   * The share of a unit's own drawn pixels (its mask about its feet, one sample per art pixel) that shot `a` shows
+   * and shot `b`, the same view with the unit left out (a clip from bx, by), doesn't: where the two agree, a unit
+   * drawn in front of it or an effect covers it. (A small tolerance: night's grade and the water shimmer by the clock.)
+   */
+  window.seen = (a, b, bx, by, ox, oy, k, win, mask) => {
+    const A = imgs.get(a),
+      B = imgs.get(b),
+      da = A.getContext('2d').getImageData(0, 0, A.width, A.height).data,
+      db = B.getContext('2d').getImageData(0, 0, B.width, B.height).data,
+      m = atob(mask);
+    let all = 0,
+      shown = 0;
+    for (let y = 0; y < win.h; y++)
+      for (let x = 0; x < win.w; x++) {
+        if (m.charCodeAt(y * win.w + x) !== 1) continue;
+        const sx = Math.floor((ox + win.x0 + x + 0.5) * k),
+          sy = Math.floor((oy + win.y0 + y + 0.5) * k);
+        if (sx < bx || sy < by || sx >= bx + B.width || sy >= by + B.height || sx >= A.width || sy >= A.height) continue;
+        all++;
+        const i = (sy * A.width + sx) * 4,
+          j = ((sy - by) * B.width + (sx - bx)) * 4;
+        if (Math.abs(da[i] - db[j]) + Math.abs(da[i + 1] - db[j + 1]) + Math.abs(da[i + 2] - db[j + 2]) > 24) shown++;
+      }
+    return all ? shown / all : 0;
+  };
 });
 
+const ROLES7 = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
 const candidates = [];
 const crowd = [];
+// targets left out as mostly covered
+let covered = 0;
 let shotNo = 0;
 for (const [si, sc] of scenes.entries()) {
   const [blue, red] = sc.pair.split('-');
@@ -211,6 +244,16 @@ for (const [si, sc] of scenes.entries()) {
       }
       window.__mid = { x: cx, z: cz };
       window.__foe = foe;
+      // the view's unit batch through a filter, to draw the scene again with one unit left out
+      const sp = g.view.sprites,
+        build = sp.build.bind(sp);
+      window.__hide = null;
+      sp.build = (cam) => {
+        const all = sp.list;
+        if (__hide) sp.list = all.filter((s) => s.root !== __hide);
+        build(cam);
+        sp.list = all;
+      };
       return g.renderer.scale;
     },
     [sc, lay, zoom],
@@ -298,10 +341,35 @@ for (const [si, sc] of scenes.entries()) {
       // kept or left by where its feet land (a head a few pixels taller mustn't change who's drawn), then centred
       // on feet and head, held on the screen
       if (u.feetX < SIZE / 2 || u.feetX > width - SIZE / 2 || u.feetY < SIZE * 0.75 || u.feetY > height - SIZE / 4) continue;
+      if (!ROLES7.includes(u.role) || (target && u.f !== target)) continue;
+      if (COVERED < 1) {
+        // the scene again without it, clipped to its window (two frames drawn, the sim and the effects held still)
+        const clip = { x: Math.max(0, Math.floor((u.ax + WIN.x0) * scale)), y: Math.max(0, Math.floor((u.ay + WIN.y0) * scale)) };
+        clip.width = Math.min(width, Math.ceil((u.ax + WIN.x0 + WIN.w) * scale)) - clip.x;
+        clip.height = Math.min(height, Math.ceil((u.ay + WIN.y0 + WIN.h) * scale)) - clip.y;
+        await p.evaluate(
+          (uid) =>
+            new Promise((r) => {
+              window.__hide = game.view.look(__crowd.find((c) => c.u.id === uid).u)?.model.root ?? null;
+              requestAnimationFrame(() => requestAnimationFrame(r));
+            }),
+          u.id,
+        );
+        const without = await p.screenshot({ clip });
+        await ana.evaluate(([b64]) => load('without', b64), [without.toString('base64')]);
+        const shown = await ana.evaluate(([a, bx, by, ox, oy, k, win, mask]) => seen(a, 'without', bx, by, ox, oy, k, win, mask), [id, clip.x, clip.y, u.ax, u.ay, scale, WIN, mask]);
+        if (1 - shown > COVERED) {
+          console.log(`  left out: ${u.team} ${u.k} #${u.id} at ${Math.round(u.feetX)},${Math.round(u.feetY)}, ${Math.round(shown * 100)}% shown`);
+          covered++;
+          continue;
+        }
+      }
       const x = Math.min(width - SIZE, Math.max(0, Math.round(u.cx) - SIZE / 2)),
         y = Math.min(height - SIZE, Math.max(0, Math.round((u.top + u.bottom) / 2) - SIZE / 2));
       candidates.push({ shot: id, x, y, scene: name, si, map: sc.map, time: sc.time, pair: sc.pair, moment: mi + 1, scale, unitId: u.id, people: u.f, role: u.role, unit: u.k, team: u.team, heightPx: Math.round(u.bottom - u.top) });
     }
+    // (every unit drawn again before the next moment's shot)
+    await p.evaluate(() => (window.__hide = null));
     console.log(`${name}: ${units.filter(Boolean).length} units, scale ${scale}`);
   }
   await p.close();
@@ -309,10 +377,9 @@ for (const [si, sc] of scenes.entries()) {
 }
 
 // ---- the draw: one of every people × role × hour × map, then at random to the count, one crop per unit at most ----
-const ROLES7 = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
 // (in sim order, scene, moment and unit id, before the seeded shuffle)
 candidates.sort((a, b) => a.si - b.si || a.moment - b.moment || a.unitId - b.unitId);
-const pool = shuffle(candidates.filter((c) => ROLES7.includes(c.role) && (!target || c.people === target)));
+const pool = shuffle(candidates);
 const picked = [],
   used = new Set();
 const unitKey = (c) => (target ? `${c.si}/${c.unitId}/${c.moment}` : `${c.si}/${c.unitId}`);
@@ -337,7 +404,7 @@ for (let more = true; more && picked.length < count; ) {
   }
 }
 shuffle(picked);
-const key = { made: new Date().toISOString(), url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, items: {} };
+const key = { made: new Date().toISOString(), url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, candidates: candidates.length, covered, coveredBar: COVERED, items: {} };
 for (const [i, c] of picked.entries()) {
   const id = `c${String(i + 1).padStart(4, '0')}`;
   const png = await ana.evaluate(([s, x, y, n]) => crop(s, x, y, n), [c.shot, c.x, c.y, SIZE]);
@@ -355,4 +422,5 @@ for (const f of new Set(scenes.flatMap((s) => s.pair.split('-')).filter((f) => !
       if (!scenes.some((x) => x.time === time && x.map === map && x.pair.split('-').includes(f))) continue;
       if (!groups.has(`${f}/${role}/${time}/${map}`)) missing.push(`${f} ${role} ${time} ${map}`);
     }
+console.log(`${covered} of ${candidates.length + covered} candidates left out as more than ${COVERED * 100}% covered`);
 console.log(`${picked.length} crops in ${out}/crops, key in ${out}/key.json, ${crowd.length} units in ${out}/crowd.json${missing.length ? `; no crop for: ${missing.join(', ')}` : ''}`);
