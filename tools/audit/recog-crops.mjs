@@ -16,6 +16,9 @@
  *  - frames/             the full shots (for plates; never for the reader).
  *
  * Every people × role × hour × map gets a crop, then the rest are drawn at random up to --count; then shuffled.
+ * The capture is a function of the seed: each scene is paused the moment it loads and stepped to a fixed frame,
+ * every move is fixed sim steps with the page paused, and the draw is from sim state (units in id order, kept or
+ * left by where their feet land), so two builds crop the same units at the same moments.
  * `--target crown` centres crops on that people's units only (the crowd around them as ever), dealt evenly over
  * its roles and the hours, and a unit may be cropped once at each moment.
  *
@@ -146,7 +149,17 @@ for (const [si, sc] of scenes.entries()) {
   p.on('pageerror', (err) => console.error('pageerror:', err.message));
   await p.routeWebSocket(/./, () => {});
   await p.goto(`${base}/?play=1&f=${blue}&e=${red}&d=easy&seed=7&map=${sc.map}${query}`);
-  await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
+  // paused the moment it's up, then stepped to a fixed frame: the frame loop runs the sim in real time until then,
+  // and how far it got was the page's load time (two runs on one seed cropped different units)
+  await p.waitForFunction(() => window.game?.hud && (game.setPaused(true), true), null, { timeout: 120000, polling: 'raf' });
+  const START = 240;
+  const late = await p.evaluate((n) => {
+    const g = game;
+    if (g.frameNo > n) return g.frameNo;
+    while (g.frameNo < n) g.step();
+    return 0;
+  }, START);
+  if (late) throw new Error(`${sc.pair}: the game ran ${late} frames before it was paused (START is ${START})`);
   // the HUD hidden, its overlay canvas (field bars) and the minimap with it
   await p.addStyleTag({ content: 'body *{visibility:hidden !important} #app > canvas:first-child{visibility:visible !important}' });
   // the layout drawn here, from the seeded stream: positions and headings for twenty
@@ -190,7 +203,6 @@ for (const [si, sc] of scenes.entries()) {
           __crowd.push({ u: g.spawnUnit(k, team, f, x, z, L.h), f, team, side, kind: k });
         }),
       );
-      g.setPaused(false);
       g.simulate(0.1);
       for (const c of __crowd) {
         const tx = cx - c.side * 3,
@@ -206,20 +218,26 @@ for (const [si, sc] of scenes.entries()) {
   for (const [mi, dt] of [0.9, 1.6].entries()) {
     const units = await p.evaluate(async ([dt, win]) => {
       const g = game;
-      g.setPaused(false);
+      // (stepped while paused: the frame loop adds no steps of its own)
       g.simulate(dt);
-      const live = __crowd.filter((c) => !c.u.dead);
+      const live = __crowd.filter((c) => !c.u.dead).sort((a, b) => a.u.id - b.u.id);
       const mx = live.reduce((s, c) => s + c.u.pos.x, 0) / live.length,
         mz = live.reduce((s, c) => s + c.u.pos.z, 0) / live.length;
       g.rig.jumpTo(mx, mz);
-      // a few frames for the view to catch the sim up and pose everyone, then held still for the shot
+      // frames for the view to pose everyone and the camera to come to rest, the sim held still
       await new Promise((r) => {
-        let n = 8;
-        const f = () => (n-- > 0 ? requestAnimationFrame(f) : r());
+        let last = '',
+          still = 0,
+          n = 0;
+        const f = () => {
+          const at = `${g.camera.cx.toFixed(4)},${g.camera.cz.toFixed(4)}`;
+          still = at === last ? still + 1 : 0;
+          last = at;
+          if ((still >= 6 && n >= 8) || ++n > 600) r();
+          else requestAnimationFrame(f);
+        };
         f();
       });
-      g.setPaused(true);
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const { ROLE } = await import('/src/pixel/artcheck.ts');
       const r = g.renderer,
         k = r.scale,
@@ -229,9 +247,12 @@ for (const [si, sc] of scenes.entries()) {
         if (!s) return null;
         const sh = s.sheet,
           d = sh.canvas.getContext('2d', { willReadFrequently: true }).getImageData(s.col * sh.fw, s.row * sh.fh, sh.fw, sh.fh).data;
+        // feet-to-head from the facing's first frame, not the one the view's clock has reached (a stride or a
+        // swing moved the crop's centre between two runs of one seed)
+        const d0 = sh.canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, s.row * sh.fh, sh.fw, sh.fh).data;
         let y0 = 1e9,
           y1 = -1;
-        for (let y = 0; y < sh.fh; y++) for (let x = 0; x < sh.fw; x++) if (d[(y * sh.fw + x) * 4 + 3] > 128) (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+        for (let y = 0; y < sh.fh; y++) for (let x = 0; x < sh.fw; x++) if (d0[(y * sh.fw + x) * 4 + 3] > 128) (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
         const p = s.root.getWorldPosition(v.clone());
         v.set(p.x + s.dx, p.y + s.dy, p.z).project(g.camera);
         // the anchor in art pixels on the render target, put on its grid as the cell's origin lands
@@ -255,7 +276,9 @@ for (const [si, sc] of scenes.entries()) {
           role: ROLE[c.kind] ?? 'other',
           ax,
           ay,
-          // feet-to-head on screen: the cell's drawn rows about the anchor
+          // the feet on screen (sim state: where the unit stands), and feet-to-head, the cell's drawn rows
+          feetX: ax * k,
+          feetY: ay * k,
           top: (ay - sh.ay + y0) * k,
           bottom: (ay - sh.ay + y1 + 1) * k,
           cx: ax * k,
@@ -272,11 +295,11 @@ for (const [si, sc] of scenes.entries()) {
       const rgb = await ana.evaluate(([id, ox, oy, k, win]) => patch(id, ox, oy, k, win), [id, u.ax, u.ay, scale, WIN]);
       const { mask, ...rest } = u;
       crowd.push({ scene: name, map: sc.map, time: sc.time, pair: sc.pair, moment: mi + 1, scale, ...rest, mask, rgb });
-      const cx = Math.round(u.cx),
-        cy = Math.round((u.top + u.bottom) / 2);
-      const x = cx - SIZE / 2,
-        y = cy - SIZE / 2;
-      if (x < 0 || y < 0 || x + SIZE > width || y + SIZE > height) continue;
+      // kept or left by where its feet land (a head a few pixels taller mustn't change who's drawn), then centred
+      // on feet and head, held on the screen
+      if (u.feetX < SIZE / 2 || u.feetX > width - SIZE / 2 || u.feetY < SIZE * 0.75 || u.feetY > height - SIZE / 4) continue;
+      const x = Math.min(width - SIZE, Math.max(0, Math.round(u.cx) - SIZE / 2)),
+        y = Math.min(height - SIZE, Math.max(0, Math.round((u.top + u.bottom) / 2) - SIZE / 2));
       candidates.push({ shot: id, x, y, scene: name, si, map: sc.map, time: sc.time, pair: sc.pair, moment: mi + 1, scale, unitId: u.id, people: u.f, role: u.role, unit: u.k, team: u.team, heightPx: Math.round(u.bottom - u.top) });
     }
     console.log(`${name}: ${units.filter(Boolean).length} units, scale ${scale}`);
@@ -287,6 +310,8 @@ for (const [si, sc] of scenes.entries()) {
 
 // ---- the draw: one of every people × role × hour × map, then at random to the count, one crop per unit at most ----
 const ROLES7 = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
+// (in sim order, scene, moment and unit id, before the seeded shuffle)
+candidates.sort((a, b) => a.si - b.si || a.moment - b.moment || a.unitId - b.unitId);
 const pool = shuffle(candidates.filter((c) => ROLES7.includes(c.role) && (!target || c.people === target)));
 const picked = [],
   used = new Set();
@@ -317,7 +342,7 @@ for (const [i, c] of picked.entries()) {
   const id = `c${String(i + 1).padStart(4, '0')}`;
   const png = await ana.evaluate(([s, x, y, n]) => crop(s, x, y, n), [c.shot, c.x, c.y, SIZE]);
   writeFileSync(`${out}/crops/${id}.png`, Buffer.from(png, 'base64'));
-  key.items[id] = { people: c.people, role: c.role, unit: c.unit, team: c.team, time: c.time, map: c.map, scale: c.scale, heightPx: c.heightPx, scene: c.scene, pair: c.pair, at: [c.x + SIZE / 2, c.y + SIZE / 2] };
+  key.items[id] = { unitId: c.unitId, moment: c.moment, people: c.people, role: c.role, unit: c.unit, team: c.team, time: c.time, map: c.map, scale: c.scale, heightPx: c.heightPx, scene: c.scene, pair: c.pair, at: [c.x + SIZE / 2, c.y + SIZE / 2] };
 }
 await b.close();
 writeFileSync(`${out}/key.json`, JSON.stringify(key, null, 1));
