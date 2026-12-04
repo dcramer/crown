@@ -122,7 +122,7 @@ The Empire's late counters are judged in the `empire` scenario: ten 30-minute ga
 
 ## Look and sound
 
-- **Palette:** cold steel-blue team colour, gold accent, white surcoats, grey stone; brown-robed Monks.
+- **Palette:** cold steel-blue team colour, gold accent, grey stone. **Every unit wears the white surcoat with the team cross, collar to hem** (the people mark, [DISTINCTNESS.md](DISTINCTNESS.md)): the Villein's in undyed linen, the Monk's as a scapular over his brown habit, the cavalry's as a white caparison, the Trebuchet's as a mantlet.
 - **Silhouettes:** upright and vertical. Polearms, kite shields, spires and crenellations; a bell on the Town Sentry.
 - **Four Age looks** (the user's call, 2026-12-02; ART-BIBLE §5): every Empire building is drawn four ways, one per Age its side has reached: thatch (the Dim Age), timber and rubble stone (Feudal), dressed stone (Castle), white stone and gold (Imperious). A building changes look the moment its side ages up, sites and ruins included. The rules never need it: the view reads the side's Age from its researched set (`ageSteps` in `defs.ts`, plain sim state), and nothing is stored on the building.
 - **Voice:** formal, loyal, clipped and weary ("By your will", "My lord?"). See [lore/STYLE.md](../lore/STYLE.md). Clicked too often, a Villein says: "My lord has a great many fingers."
