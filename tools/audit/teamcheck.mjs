@@ -417,10 +417,22 @@ if (out.sheet) writeFileSync(opt('--sheet'), Buffer.from(out.sheet.split(',')[1]
 const rows = out.results;
 await b.close();
 
+// Named exemptions from the share and 3×3 bars, each with the decision that granted it (reported, not flagged)
+const EXEMPT = {
+  // the Villein: his mattock and sack cover his cross, and his straw hat's band is his floor
+  'crown unit worker': 'DISTINCTNESS.md 9b492e33',
+};
+for (const r of rows) {
+  const why = EXEMPT[`${r.f} ${r.kind} ${r.k}`];
+  if (!why) continue;
+  const kept = r.flag.filter((w) => !w.startsWith('share') && w !== 'no 3×3');
+  if (kept.length < r.flag.length) r.flag = kept.length ? kept : [];
+  r.exempt = `exempt from share and 3×3 (${why})`;
+}
 const own = rows.filter((r) => !r.world);
 const flagged = own.filter((r) => r.flag.length);
 const line = (r) =>
-  `| ${r.f} | ${r.kind} | ${r.k} | ${(r.worst.day.share * 100).toFixed(0)}% | ${r.worst.day.big} | ${(r.worst.day.sq * 100).toFixed(0)}% | ${r.worst.day.dE.toFixed(0)} | ${r.worst.night.dE.toFixed(0)} | ${r.flag.join(', ') || 'ok'} |`;
+  `| ${r.f} | ${r.kind} | ${r.k} | ${(r.worst.day.share * 100).toFixed(0)}% | ${r.worst.day.big} | ${(r.worst.day.sq * 100).toFixed(0)}% | ${r.worst.day.dE.toFixed(0)} | ${r.worst.night.dE.toFixed(0)} | ${r.flag.join(', ') || r.exempt || 'ok'} |`;
 const md = [
   `Bar: a unit's team colour ≥ ${BAR.share * 100}% of its opaque pixels (a building's ≥ ${BAR.bshare * 100}%, with one connected patch of ≥ ${BAR.banner} px), a solid 3×3 in at least a quarter of the facings, ΔE ≥ ${BAR.dE} by day and at night; each the worst of the eight seats.`,
   '',
@@ -441,3 +453,4 @@ for (let seat = 0; seat < 8; seat++) {
   console.log(`  seat ${seat}: hue from its chip, median ${sorted[sorted.length >> 1]}°, worst ${w[0]}°${w[1] ? ` (${w[1].f} ${w[1].kind} ${w[1].k})` : ''}`);
 }
 for (const r of flagged) console.log(`  ${r.f} ${r.kind} ${r.k}: ${r.flag.join(', ')}`);
+for (const r of own.filter((r) => r.exempt && !r.flag.length)) console.log(`  ${r.f} ${r.kind} ${r.k}: ${r.exempt}`);
