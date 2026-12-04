@@ -1,36 +1,32 @@
-# The Empire redrawn for distinctness (round 13)
+# The Empire redrawn for distinctness (round 13, pass 2)
 
-Before is main e5897c02, after is this branch; 1080p, true screen pixels, from `node tools/audit/recog-size.mjs <out> --url <after> --before <main> --lineup crown,horn`. `lineup-{4,3}x-{day,night}`: each Age, before above after, the Gnash beside. `silhouette-{4,3}x`: the same rows and a mixed group of ten filled black. `fight-4x`: six of each in a melee. `looks-{1,3}x`: every gallery look, before left, after right.
+Before is main fdaa50c8, after is this branch; 1080p, true screen pixels, from `node tools/audit/recog-size.mjs <out> --url <after> --before <main> --lineup crown,horn --beside coin,horn`. `side-by-side-4x`: the Dim and Imperious Ages' ground roster cropped tight, before over after, the Company and the Gnash below. `lineup-{4,3}x-{day,night}`: each Age, before above after, the Gnash beside. `silhouette-{4,3}x`: the same filled black, and a mixed ten. `fight-4x`: six of each in a melee. `looks-{1,3}x`: every gallery look, before left, after right.
 
-Following the DISTINCTNESS.md Empire row: tall and narrow, a point on top. Soldiers, archers, Sapper and Monk stand on a 28 cell with two rows let into the legs (`FigureSpec.long`, `cell`); torsos stay 10 wide, so mass is kept (drawn pixels +8–15%), not stick-thin.
+## The body (DISTINCTNESS.md's Empire row: 1.1× tall, 0.9× wide)
 
-| role | after |
-|---|---|
-| Villein | 0.85, bent under a burlap sack (team band and tie), fawn smock, mattock, straw brim |
-| Militia → Man-at-Arms | peaked cap, flared gambeson, cudgel, team-painted round board → kettle helm, hauberk, sword, big kite |
-| Long → Longer Swordsman | great helm, gilt crest, the white surcoat starts, kite → armet, white plume, plate, cloak, two-hander |
-| Archer ×3 | pointed team hood, bow clear of him, quiver at the hip; then an iron cap, then a sallet |
-| Crossbowman | one tall man, crossbow levelled; **no pavise** (was the pavisier) |
-| Longbowman | brimmed hat over the team hood, a **straight** stave taller than him, stakes |
-| Monk ×4 | tallest on foot, robed to the ground, team scapular, lit crook ~1.35, one hand raised; relic and Hymn halo each alone |
-| Powder Sapper | **pushing a keg on a barrow**, wheel and slow-match; his blow runs the barrow on |
-| Cavalry ×4 | Scout bare horse, pennoned spear; Knight team housing; Cavalierish and Paladin barded in **broad team** (sun crest) |
-| Dame Isolde | **white charger**, the only pale mount, team housing; plume, grey temples, white cape, keg, **her standard** (dips as she strikes) |
-| Trebuchet | unchanged, three states |
+Measured on the body, feet to the crown of the head or helm (no plume, weapon, shield or pack), head-on, art px:
 
-Departures from the row: the Longer Swordsman has no kite (two-hander); Isolde is still the 4/3 grow on the shared horse frame (5.125 vs 3.875, 1.32×, not 1.4×; no new breed); the censer is dropped (optional, and it read as the relic); the archers' team is the hood.
+| | before | after | | before | after |
+|---|---|---|---|---|---|
+| Militia, Man-at-Arms | 19 × 12 | 21 × 11 | Villein | 17 × 14 | 18 × 13 (0.86 of the line, bent) |
+| Long, Longer Swordsman | 20, 21 × 12 | 22, 23 × 11 | Monk | 19 × 16 | 24 × 17, the tallest on foot |
+| Archers, Crossbowman | 19–22 × 12 | 19–21 × 11 | Powder Sapper | — | 18 × 11, the old legs, leaning |
+| Longbowman | 19 × 12 | 21 × 11 | Dame Isolde (mounted) | 29, grown 4/3 to 39 | 39 × 24 drawn, 1.3–1.4 the cavalry (28–30 × 20) |
 
-## Numbers, before → after
+Beside them: a Gnash Marauder 21 × 18, a Company footman 19 × 12, a Company worker 18 × 14. Five-wide heads, nine-wide shoulders, two rows let into the legs; the bowmen a row shorter than the line.
 
-- rolecheck (crown, sprites): 0 → 0 flagged; two exemptions removed (both pairs now pass). Nearest pair worker ~ Longer Swordsman sil 0.29 → Militia ~ Archer 0.302; read floor 0.48 → 0.512.
-- Crowd (`rolecheck --crowd`): vale day 0.64 → 0.63 (floor 0.51 → 0.50, blurs 0 → 0); vale night 0.63 → 0.63 (blurs 5 → 2); winter night 0.58 → 0.58 (blurs 8 → 0, floor 0.53 → 0.39).
-- Team share: worker 11 → 12%, melee 11 → 10, ranged 14 → 16, cavalry 12 → 12, caster 12 → 11, sapper 13 → 15, Isolde 23 → 12, longbow 12 → 10; army at 1× 14.6 → 12.6%.
-- teamcheck and `--cb`: 156 sprites, 0 flagged each, on this branch merged with main 0a3e313e.
-- Lit L* (army-value, vale 1× blue): day 50.0 → 50.9, night 57.6 → 57.9.
-- Stature: melee, ranged, caster, sapper, longbow 2.875 → 3.375; the rest unchanged.
-- Perf, night A/B alternated ×3: 58.9 → 58.1 fps, main-thread 10.8 → 11.6 ms, draws ≤ 50 → ≤ 49. Startup A/B alternated ×3: cold 3362 → 3326 ms, warm 3044 → 2973 ms (load ~41).
-- Blind-read sets (not read here): `scratchpad/r13/recog/empire-{before,after}{,-z3}/`, 120 crops each.
+## The owner's rulings, followed
 
-## Verdict by eye
+- **The Dim Age is the Empire's**: the Militia on the new body in pale undyed linen (L* 67–71, a step under the surcoat, quilted), a leather cap over a linen coif, no steel and no surcoat cut, the cudgel and a small wooden round board, the team on its upper rim and his sleeves.
+- **The Villein is the small one**: a row shorter, the head forward of his feet, an undyed burlap sack over one shoulder. His side is in his felt hat and sleeves (a band alone was 4–7% share; the bar is 10%).
+- **Team colour in one garment per man**: shares worker 12%, melee 12, ranged 15, cavalry 12, siege 12, caster 11, sapper 15, Isolde 10, longbow 10. teamcheck and `--cb`: 0 flagged. rolecheck: 0 flagged.
+- **Isolde drawn natively**: her own charger (`mounts.ts` CHARGER, a 44 px canvas, 1.4 the warhorse's): a dapple grey, the neck arched, feathered fetlocks, a white housing with a gilt hem and lion; the team only in the band above the hem. Her standard is her colour. No grow, no resampling.
+- **The Monk** robed to the ground and flared, his crook a third above his head.
+- **The Powder Sapper's barrow** stays on this branch for the plate; if it's refused, delete the `sapper` case in `empireDoll` and the shared Sapper carries his keg upright.
 
-At 4× by day every role reads alone: the tall pale line, hooded archers, the levelled crossbow, the stave over the hat, the robed Monk and his lamp, the barrow, Isolde's white horse and flag. Against the low brown Gnash the Empire is the tall light people. At night the surcoats and the white charger carry. At 3× the Militia, Archer and Villein are the closest three, told apart by board, bow and brim.
+## Numbers
+
+- Sim step: stature only moves a shot's start height and aim point. 400 units, 30 s, Node, 5 alternating runs: 1.339 ms/step with the old statures, 1.280 with the new; the per-second stateHash identical.
+- Stature: caster 3.375 → 3.875, lionknight 5.125 → 5.375.
+- Perf against main fdaa50c8, production builds alternated ×3: night 58.9 → 58.8 fps, main-thread 10.5 → 10.8 ms, sim 4.66 → 4.76 ms a frame (main's own runs span 4.56–4.83), draws ≤ 53 → ≤ 52. Startup cold 3215 → 3237 ms, warm 2902 → 2973 ms (load ~35).
+- Blind-read sets (not read here): `scratchpad/r13/recog/empire2-{before,after}{,-z3}/`, 150 crops each, centred on the Empire only (`recog-crops.mjs --target crown`).
