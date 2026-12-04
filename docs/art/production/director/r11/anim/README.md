@@ -105,11 +105,23 @@ An idle unit's breathing alone changes its frame about 2.2 times a second.
 
 ## The fight, before and after
 
-`<people>-fight-before.png` and `<people>-fight-after.png` are `roster-fight.mjs` and `roster-sheet.py` run on both builds:
+`<people>-fight-before.png` and `<people>-fight-after.png` are `roster-fight.mjs` and `roster-sheet.py` run on main and on this branch with all three fixes:
 - every people's roster against another's, by day and at night;
 - the armies drawn up at 3×, contact and the melee at 3×, and the melee at 1× as shot and enlarged 3×.
 
-`<people>-seq-before.png` and `-after.png` are the day melee at 3× in sequence, with the falls and strikes in motion.
+`<people>-seq-after.png` is the day melee at 3× in sequence. The sequence before is `../audit/<people>-seq.png`.
+
+`roster-fight` writes `-seq-NN` and `roster-sheet` reads `-seq-day-NN`, so I renamed the shots between the two.
+
+**Perf, all three** (`perf-scene --night`, main against this branch): 58.9 against 59.1 fps, 46 against 52 draws at most (well under 400), GPU 0.97 against 0.95 ms. Looks took 2.15 ms on main and 2.36 ms here: the walk's per-frame drift.
+
+**By eye, all three in the fight sheets.** The armies march calmly and the Council lumbers. Losses read as falls: a body goes over, then lies dark. The blows and shots land on their flash. At 1× the fallen still drop out of the fight. They darken from one second, and the team base goes the moment they die.
+
+**Still open.**
+- Short-legged bodies still slide at the cadence cap: the Gnash foot, the Elms melee, Warden and riders, the Ribald, and the swarm's melee and sapper. They need a longer stride painted.
+- Horse corpses are one side-on heap in every facing.
+- The Empire's dolls and the Council worker still play [0, 1, 2, 1]: the second frame comes back after the blow, as a second draw. The blow itself lands on its tick, and these were outside this brief's 21.
+- The Shaman and the Council sapper have one walk pose and still glide.
 
 ## Tables
 
