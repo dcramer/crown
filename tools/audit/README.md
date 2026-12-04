@@ -172,3 +172,20 @@ not a test.
 ## concept-today.mjs and concept-sheets.py: concept shapes before anyone paints
 
 `node tools/audit/concept-today.mjs today.json --url http://localhost:5201` then `python3 tools/audit/concept-sheets.py out/ --today today.json [--only crown,across]`: every unit of docs/factions/DISTINCTNESS.md as rough flat shapes (data per unit in the .py: rectangles, ellipses, polygons on the art grid), silhouette, flat colour, a crowd and today's sprites filled black, at 1×, 3× and 4×, one sheet per people plus `across.png` (docs/art/production/director/r13/distinct/concepts/).
+
+## palette-split.mjs: two peoples' palettes as drawn, and what a recolour would do
+
+```bash
+node tools/audit/palette-split.mjs out/ --url http://localhost:5471 [--pair wild,rime] [--variants now,A,B,C] \
+  [--scenes vale-day,vale-night,vale-meld,winter-night] [--sheet sheet.png] [--md table.md]
+```
+
+Every unit of each people's roster at all eight facings on clear ground, side 0, drawn by the real unit shader and screen
+grade at 1×, read back from the frame (team paint is the frame's alpha tag, ink the silhouette's edge colour, both left
+out): the hue histogram in 30° bins, L* and C* quartiles, and the overlap (the share of each army's pixels in hue ×
+chroma × lightness cells the other fills). The same for the sprites' own idle colours, each named by the `const` in
+`src/pixel` it comes from, with the colours that fill the other's cells. A variant (in the file) moves named constants
+in CIELAB and is applied to side 0's baked sheets before the units are drawn, a palette remap with no code changed, so
+its overlap is measured as drawn; `vale-meld` draws the Night Elms in Shademeld as their owner sees them. `--sheet`
+draws each variant's palette strips and a mock of three units a people at 3× on the Vale by day and at night. Raw
+numbers go to `out/numbers.json`, every capture to `out/`.
