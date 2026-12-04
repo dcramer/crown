@@ -730,6 +730,8 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   if (gn) return gn.flyer ? outlined(gn.m, team, false) : outlined(gn.m, team);
   if (k === 'camp' && f === 'rime') return outlined(colonyFrames(team), team);
   if (k === 'camp') return outlined(campWagonFrames(wagonFrames(team), team, variant as CampLoad), team);
+  // the Shearman borrows the camp wagon until its own art is drawn (DISTINCTNESS.md's outline pass)
+  if (k === 'shearman') return outlined(campWagonFrames(wagonFrames(team), team, ''), team);
   if (k === 'pedlar') return pedlarFrames();
   // the Company of Zeroes (companiesUnits.ts): each man of a squad his own look, pinned men prone, the crewed guns
   if (f === 'coin') {
