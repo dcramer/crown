@@ -147,9 +147,17 @@ const lightSpear: [Part, Part, Part] = [
   lowered(9, 3),
   P(5, 1, '..................w.', 'ddddddddddddddddttww', '...............ttt..', '................t...'),
 ];
-/** Dame Isolde's greatsword, swung wide. */
+/**
+ * Dame Isolde's greatsword, swung wide. At rest it is raised, leaning out about 45° (forward in profile, the part
+ * mirrored there): upright, it was the cavalry's lance and she read as a knight on a white horse (the r13 blind read).
+ */
 const greatsword: [Part, Part, Part] = [
-  P(2, 17, '..w..', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', '.www.', 'ggggg', '.gdg.', '..d..', '..d..', '..g..'),
+  plot([
+    ...trace([-2, -2], [-11, -11]).flatMap(([x, y]): [number, number, string][] => [[x, y, 'w'], [x + 1, y, 'w'], [x, y + 1, 'w']]),
+    [-12, -12, 'w'],
+    ...trace([-3, 1], [1, -3]).map(([x, y]): [number, number, string] => [x, y, 'g']),
+    [0, 0, 'd'], [1, 1, 'd'], [2, 2, 'g'],
+  ]),
   P(2, 7, '.......ww', '......www', '.....www.', '....www..', '...www...', '..gww....', '.ggg.....', 'd.g......'),
   P(1, 1, '.g..........', 'dgwwwwwwwwww', '.gwwwwwwwwww', '.g..........'),
 ];
@@ -362,22 +370,24 @@ function skirted(pack: Record<View, Part>, body: number, n: number): Record<View
 }
 
 /**
- * The Villein's sack (the outline pass): undyed burlap, slumped and lumpy, wider at the bottom than the top, its neck
- * tied with leather and the tie's ends sticking up; a third of his height and more, rising behind his head over his
- * hump. Never round: a round shape behind a man is the Gnash Conscript's shield (pass 4b's read). The mattock is
- * lashed to it head-down, its haft along his back and its iron out at the bottom.
+ * The Villein's sack (the outline pass): undyed burlap, lumpy, its neck tied with leather; a third of his height and
+ * more, rising behind his head. Never round: a round shape behind a man is the Gnash Conscript's shield (pass 4b's
+ * read). The mattock rides head-down inside its outline: lashed across it, past its edge, it was a crossbowman's stock
+ * (the r13 blind read).
  */
-const SACK_SIDE = ['...bb....', '...qq....', '..qqqq...', '.qqqQqq..', 'qqqqqqqq.', '.qqqqqQqq', 'qqqqqqqqq', 'qqQqqqqqq', '.qqqqqqq.', '..qqq.qq.'];
-const SACK_FRONT = ['....bb.....', '....qqq....', '...qqqqq...', '.qqqqQqqq..', 'qqqqqqqqqq.', '.qqqQqqqqqq', 'qqqqqqqqqqq', 'qqqqqqqqqQq', '.qqqqqqqqq.', '..qqq..qq..'];
+// (a load, lumpy, its neck tied and a turnip's top poking out of its mouth, no higher than the lump beside it)
+const SACK_SIDE = ['..n.n....', '...nb.qq.', '.qqbbqqqq', 'qqqqqQqqq', 'qqqqqqqqq', '.qqqqqQqq', 'qqqqqqqqq', 'qqQqqqqqq', '.qqqqqqq.', '..qqq.qq.'];
+const SACK_FRONT = ['....n.n....', '.qq..b..qq.', 'qqqqbbbqqqq', 'qqqqqQqqqqq', 'qqqqqqqqqqq', '.qqqQqqqqqq', 'qqqqqqqqqqq', 'qqqqqqqqqQq', '.qqqqqqqqq.', '..qqq..qq..'];
 /** The mattock lashed on: a haft down the sack from its neck, the iron across its foot. */
 const lashed = (top: Pt, foot: Pt, iron: [Pt, Pt]): [number, number, string][] => [...trace(top, foot).map(([x, y]): [number, number, string] => [x, y, 'd']), ...trace(...iron).map(([x, y]): [number, number, string] => [x, y, 'w'])];
 const sackOf = (rows: string[], ax: number, ay: number, tool: [number, number, string][]) => merged(P(ax, ay, ...rows), plot(tool));
 const SACK: Record<View, Part> = {
-  // (on his back, out behind him and up over his head; the haft down the sack's back, the iron at its foot)
-  side: sackOf(SACK_SIDE, 10, 8, lashed([-6, -6], [-10, 1], [[-12, 0], [-9, 3]])),
-  // (head-on, behind him and over his far shoulder, the iron out past his near side at its foot)
-  down: sackOf(SACK_FRONT, 0, 8, lashed([3, -6], [-2, 2], [[-4, 1], [-1, 3]])),
-  up: sackOf(SACK_FRONT, 6, 8, lashed([0, -6], [5, 2], [[3, 3], [6, 1]])),
+  // (on his back, out behind him and up over his head; the haft upright down the sack's back, the iron at its foot)
+  side: sackOf(SACK_SIDE, 10, 8, lashed([-8, -5], [-8, -1], [[-9, 0], [-7, 0]])),
+  // (head-on, behind him and over his far shoulder)
+  down: sackOf(SACK_FRONT, 0, 8, lashed([2, -5], [2, -1], [[1, 0], [3, 0]])),
+  // (from behind, slung over his left shoulder: square on his back, he was the Man-at-Arms' kite from behind)
+  up: sackOf(SACK_FRONT, 9, 8, lashed([-7, -5], [-7, -1], [[-8, 0], [-6, 0]])),
 };
 
 /**
@@ -407,7 +417,7 @@ const VILLEIN: FigureSpec = {
   // levy's, a step under the soldiers' white) with the side's cross on it over fawn wool sleeves, a big burlap sack on
   // his back with the mattock lashed to it
   overhead: true,
-  mats: { t: DYE_SOFT, e: LEVY, h: STRAW, c: FAWN, b: R.leather, l: CAP, s: R.skin, f: HAIR, w: R.steel, d: R.wood, g: R.gold, q: BURLAP },
+  mats: { t: DYE_SOFT, e: LEVY, h: STRAW, c: FAWN, b: R.leather, l: CAP, s: R.skin, f: HAIR, w: R.steel, d: R.wood, g: R.gold, q: BURLAP, n: R.green },
   head: {
     // (the brim the widest thing about him, flat and low; the head sunk into his shoulders, and in profile hung low
     // and forward, ahead of his toes; the band round the crown is his alone, DISTINCTNESS.md 9b492e33 and 4c)
@@ -441,7 +451,7 @@ function stooped(p: Pix): Pix {
   return q;
 }
 /** At work the sack keeps its place and the mattock comes off it into his hands. */
-const SWINGING: FigureSpec = { ...VILLEIN, weapon: mattock, pack: skirted({ side: P(10, 8, ...SACK_SIDE), down: P(0, 8, ...SACK_FRONT), up: P(6, 8, ...SACK_FRONT) }, 5, 2) };
+const SWINGING: FigureSpec = { ...VILLEIN, weapon: mattock, pack: skirted({ side: P(10, 8, ...SACK_SIDE), down: P(0, 8, ...SACK_FRONT), up: P(9, 8, ...SACK_FRONT) }, 5, 2) };
 /** Head-on the blow lands beside his feet on the mattock's side, out from him (struck before him, it was inside his outline). */
 const SWINGING_FRONT: FigureSpec = { ...SWINGING, weapon: [mattock[0], plot(lashed([0, 0], [-5, -6], [[-8, -5], [-4, -8]])), plot(lashed([0, 0], [-4, 5], [[-6, 4], [-6, 8]]))] };
 
@@ -1048,6 +1058,30 @@ const isoldePack = (flung: boolean): Record<View, Part> => ({
 const ISOLDE_PACK = isoldePack(false), ISOLDE_FLUNG = isoldePack(true);
 
 /**
+ * Isolde's caparison, hers alone (the named exception to the cavalry's hock rule): white with the side's cross, hung to
+ * the fetlocks under a gilt hem. In profile it takes the barrel and the legs to their last three rows; head-on and
+ * from behind, its flaps either side.
+ */
+function caparison(p: Part, view: View): Part {
+  const rows = p.rows.map((r) => [...r]);
+  if (view === 'side') {
+    for (let j = 13; j <= 29; j++)
+      for (let x = 6; x <= 31; x++) {
+        // (the hem dagged, a tongue every third column: hung square, it was a crate on legs)
+        if ((j <= 18 && !'qQgG'.includes(rows[j][x])) || (j === 29 && x % 3 === 2)) continue;
+        rows[j][x] = j === 29 ? (x % 2 ? 'g' : 'Q') : (x >= 17 && x <= 19) || j === 15 || j === 16 ? 't' : 'q';
+      }
+  } else
+    for (let j = 1; j <= 17; j++)
+      for (const x of [11, 12, 13, 14, 15, 28, 29, 30, 31, 32]) {
+        if (j <= 6 && !'qQ'.includes(rows[j][x])) continue;
+        rows[j][x] = j === 17 ? (x % 2 ? 'g' : 'Q') : x === 13 || x === 30 ? 't' : 'q';
+      }
+  return part(p.ax, p.ay, ...rows.map((r) => r.join('')));
+}
+const CAPARISONED = { ...CHARGER, side: CHARGER.side.map((p) => caparison(p, 'side')), down: CHARGER.down.map((p) => caparison(p, 'down')), up: CHARGER.up.map((p) => caparison(p, 'up')) };
+
+/**
  * Dame Isolde, the Maid of Wendmere, thirty-one years on: a veteran bare-faced under a tall white plume, grey at the
  * temples, the white tabard and its pale over plate, a white cape, her keg behind; on a white charger, the Empire's
  * only pale mount (trapped to the hem in the team, she rode the Paladin's horse).
@@ -1055,12 +1089,12 @@ const ISOLDE_PACK = isoldePack(false), ISOLDE_FLUNG = isoldePack(true);
 const ISOLDE: FigureSpec = {
   ...CAVALIERISH,
   mats: { ...RIDER_MATS, a: PLATE, m: GREYHAIR, f: R.dark, h: PLATE, c: DAPPLE, q: WHITE, n: WHITE, v: ASH, u: R.steel, y: GREYHAIR, z: SLATE },
-  mount: CHARGER,
+  mount: CAPARISONED,
   head: {
-    // a tall white plume straight from the helm (no gilt band: it read as a circlet)
-    down: P(3, 10, '..q...', '.qqq..', '.qqq..', '.qQq..', '..qq..', '.aaaa.', 'aaaaaa', 'assssa', 'askska', 'yssssy', '.yssy.'),
-    up: P(3, 10, '..q...', '.qqq..', '.qqq..', '.qQq..', '..qq..', '.aaaa.', 'aaaaaa', 'aaaaaa', 'yaaaay', 'yyyyyy', '.yyyy.'),
-    side: P(3, 10, '...qq..', '.qqqqq.', 'qqqqqq.', 'qqQqq..', '..qqq..', '.aaaaa.', 'aaaaaaa', 'yaassss', 'yyassks', 'yyysss.', '.yyss..'),
+    // a great white plume from the helm, streaming back (no gilt band: it read as a circlet)
+    down: P(3, 12, '..qq..', '.qqqq.', 'qqqqqq', 'qqqqqq', '.qqQq.', '.qqqq.', '..qq..', '.aaaa.', 'aaaaaa', 'assssa', 'askska', 'yssssy', '.yssy.'),
+    up: P(3, 12, '..qq..', '.qqqq.', 'qqqqqq', 'qqqqqq', '.qQqq.', '.qqqq.', '..qq..', '.aaaa.', 'aaaaaa', 'aaaaaa', 'yaaaay', 'yyyyyy', '.yyyy.'),
+    side: P(5, 12, '.....qqq.', '...qqqqqq', '.qqqqqqqq', 'qqqqqQqq.', 'qqqqqqq..', '.qqqQqq..', '...qqq...', '...aaaaa.', '..aaaaaaa', '..yaassss', '..yyassks', '..yyysss.', '...yyss..'),
   },
   torso: {
     down: P(5, 0, 'aaaaaaaaaa', 'aaetttteaa', '.aettttea.', '.aettttea.', '.gggggggg.', '.sattttas.'),
