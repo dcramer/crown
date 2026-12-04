@@ -33,9 +33,12 @@
  *     [--count 120] [--seed 1] [--crop 160] [--query '&x=1']   (--query is added to the play URL: a prototype's switch)
  *     [--target crown]                       crops on one people's units only
  *     [--covered 0.5]                        leave out a target with more than this share of it covered (1: keep all)
+ *     [--exclude a/key.json,b/key.json]      leave out the targets those runs found covered too (the same scenes and
+ *                                            seed: a before and an after each covering different units, the two sets
+ *                                            weren't paired; with --covered 1, exactly their union is left out)
  */
 import { chromium } from 'playwright-core';
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 const opt = (n, d) => {
@@ -61,6 +64,12 @@ const SIZE = Number(opt('--crop', '160'));
 const query = opt('--query', '');
 const target = opt('--target', null);
 const COVERED = Number(opt('--covered', '0.5'));
+const exclude = new Set(
+  (opt('--exclude', '') || '')
+    .split(',')
+    .filter(Boolean)
+    .flatMap((f) => JSON.parse(readFileSync(f, 'utf8')).coveredUnits ?? []),
+);
 const out = args[0] ?? 'audit/recog';
 rmSync(`${out}/crops`, { recursive: true, force: true });
 mkdirSync(`${out}/crops`, { recursive: true });
@@ -175,8 +184,9 @@ await ana.evaluate(() => {
 const ROLES7 = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
 const candidates = [];
 const crowd = [];
-// targets left out as mostly covered
-let covered = 0;
+// targets left out as mostly covered, and as another run's
+const coveredUnits = [];
+let excluded = 0;
 let shotNo = 0;
 for (const [si, sc] of scenes.entries()) {
   const [blue, red] = sc.pair.split('-');
@@ -405,6 +415,12 @@ for (const [si, sc] of scenes.entries()) {
       // on feet and head, held on the screen
       if (u.feetX < SIZE / 2 || u.feetX > width - SIZE / 2 || u.feetY < SIZE * 0.75 || u.feetY > height - SIZE / 4) continue;
       if (!ROLES7.includes(u.role) || (target && u.f !== target)) continue;
+      // (a unit at a moment, as two runs of the same scenes name it)
+      const cover = `${si}/${u.id}/${mi + 1}`;
+      if (exclude.has(cover)) {
+        excluded++;
+        continue;
+      }
       if (COVERED < 1) {
         // the scene again without it, clipped to its window (two frames drawn, the sim and the effects held still)
         const clip = { x: Math.max(0, Math.floor((u.ax + WIN.x0) * scale)), y: Math.max(0, Math.floor((u.ay + WIN.y0) * scale)) };
@@ -416,7 +432,7 @@ for (const [si, sc] of scenes.entries()) {
         const shown = await ana.evaluate(([bx, by, ox, oy, k, win, mask]) => seen('held', 'without', bx, by, ox, oy, k, win, mask), [clip.x, clip.y, u.ax, u.ay, scale, WIN, mask0]);
         if (1 - shown > COVERED) {
           console.log(`  left out: ${u.team} ${u.k} #${u.id} at ${Math.round(u.feetX)},${Math.round(u.feetY)}, ${Math.round(shown * 100)}% shown`);
-          covered++;
+          coveredUnits.push(cover);
           continue;
         }
       }
@@ -460,7 +476,7 @@ for (let more = true; more && picked.length < count; ) {
   }
 }
 shuffle(picked);
-const key = { made: new Date().toISOString(), url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, candidates: candidates.length, covered, coveredBar: COVERED, items: {} };
+const key = { made: new Date().toISOString(), url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, candidates: candidates.length, covered: coveredUnits.length, coveredBar: COVERED, coveredUnits, excluded, items: {} };
 for (const [i, c] of picked.entries()) {
   const id = `c${String(i + 1).padStart(4, '0')}`;
   const png = await ana.evaluate(([s, x, y, n]) => crop(s, x, y, n), [c.shot, c.x, c.y, SIZE]);
@@ -478,5 +494,5 @@ for (const f of new Set(scenes.flatMap((s) => s.pair.split('-')).filter((f) => !
       if (!scenes.some((x) => x.time === time && x.map === map && x.pair.split('-').includes(f))) continue;
       if (!groups.has(`${f}/${role}/${time}/${map}`)) missing.push(`${f} ${role} ${time} ${map}`);
     }
-console.log(`${covered} of ${candidates.length + covered} candidates left out as more than ${COVERED * 100}% covered`);
+console.log(`${coveredUnits.length} of ${candidates.length + coveredUnits.length + excluded} candidates left out as more than ${COVERED * 100}% covered, ${excluded} more as covered in --exclude's runs`);
 console.log(`${picked.length} crops in ${out}/crops, key in ${out}/key.json, ${crowd.length} units in ${out}/crowd.json${missing.length ? `; no crop for: ${missing.join(', ')}` : ''}`);
