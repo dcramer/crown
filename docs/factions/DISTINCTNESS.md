@@ -241,6 +241,8 @@ What any unit of a people looks like before its role does:
 | Shearman (new, approved 2026-12-04) | **a walking wall:** a long, low box wagon of overlapping planks, slab-sided and taller than the oxen, two oxen yoked in front, the swivel gun on a post at the top centre, a coin painted on the planks. Longer than tall, at least 2× the Powder Cart's length. Its men crouch along its lee side | the oxen plodding; firing, the swivel gun turns and smokes |
 | Captain Nell | **a mule, not a horse:** long ears up, a short, deep body, saddlebags bulging both sides past its flanks; Nell upright under a plumed broad hat; a short coin standard (a disc on a pole) on the saddle; 1.4× an Outrider, the gold ground ring (the user approved the mule, 2026-12-04) | a jogging mule; her shot, from the saddle |
 
+**Team colour off the sash** (2026-12-04, the outline pass's teamcheck): where a shape has no man's chest to carry the sash, the dye goes on a strip of the load: Nell's saddlebags, a band round the Ribald's box, the Powder Cart's trail. It stays a strip, never a panel, and never a cloth over a beast (a caparison is the Empire's).
+
 **Clashes inside:** the Pikeneers and the Triflemen are both knots of short men. The pikes go up in a bunch (verticals over the knot), and the handguns go across the chest (diagonals); a player reads the bristle.
 
 **Clashes across:** the Empire everywhere it has men. The Company keeps the **crowd, the short men, the brims and the
@@ -306,20 +308,20 @@ ochre against cold white and steel.
 
 | Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
 |---|---|---|---|---|---|
-| Whisp (`worker`) | a light mote | S | a trail; it floats | drifting | moonlight (no body) |
-| Druid of the Clause (`melee`) | a broad-shouldered druid, upright, in a bearskin cloak (the repaint in 8a05b52d) | 1.15 | a bear's head as a hood, a claw forward | upright, claw out (never prowling: that is the Bear's and the cat's gait) | bearskin brown, moss |
+| Whisp (`worker`) | a light mote | S | a trail; it floats; hauling, its gold load and a laden, lower drift are the worker cue; never a tool, and no load at idle. The read judges it on its hauling frames | drifting | moonlight (no body) |
+| Druid of the Clause (`melee`) | a broad-shouldered druid, upright, in a bearskin cloak (the repaint in 8a05b52d) | 1.15 | a bear's head as a hood; **two bear-claw gauntlets**, three hooked talons spread on each (a fan, not a block); at idle one raised above the shoulder line, talons up, the other low and forward. The talons stay under the top of the head: points above it read as antlers or horns | upright, leaning 10° at most, a claw up (never prowling: that is the Bear's and the cat's gait); attacking, an overhead rake | bearskin brown, moss |
 | Bear of the Clause (`bear`) | a bear | M+ | a leaf mantle over the hump | four-legged | brown |
-| Sentinel (`ranged`) | slender, long-legged, a leaf hood (the antler crown is the Warden's) | 1.15 | a **crescent** bow, a pale string | leaning into the draw | ash-pale cloak, bark leather |
+| Sentinel (`ranged`) | slender, long-legged, shoulders 0.75 wide, a **pointed** leaf hood (the antler crown is the Warden's) | 1.15 | a **crescent** bow, a pale string, a quiver on the back | leaning into the draw | ash-pale cloak, bark leather |
 | Hauntress (`cavalry`) | a pale striped great-cat and a low rider | L | the three-bladed glaive raised | a long prowl | pale ash fur, dark stripes |
-| Mountain Gaunt (`siege`) | a giant **in a man's shape** (a head, two arms) with bark-and-moss hide, not grey stone; no roots or leaf crown, which are the uprooted ancients' | XL | a tree trunk for a club, moss on the shoulders | lumbering | bark brown, moss green |
-| Druid of the Talion (`caster`) | slender, in an **owl-feather mantle** | 1.15, staff 1.4 | a feathered cowl like a beak, wings of cloak spread when casting | upright, arms out | barred feather grey-brown |
+| Mountain Gaunt (`siege`) | a giant **in a man's shape** (a head, two arms) with bark-and-moss hide, not grey stone; no roots or leaf crown, which are the uprooted ancients' | XL | a **mossy boulder carried on the lead shoulder**, hurled two-handed overhead; moss on the shoulders. Never a club, and no sling: he is siege at range 7, and a club read as melee or cavalry (siege 0/22 in the elms outline read; the Night Elms owner, 2026-12-04) | lumbering; firing, the boulder up over the head in both hands | bark brown, moss green |
+| Druid of the Talion (`caster`) | slender, in an **owl-feather mantle** over a **bell robe to the ground**, no legs showing (the caster cue: exempt from the body rule's 55% leg share, which applies above the robe only; the Defroster's robe floats over a gap) | 1.15, staff 1.4 | a feathered cowl like a beak, wings of cloak spread when casting | upright, arms out | barred feather grey-brown |
 | Hippogriff (`air`) | a winged beast | L | pale wings | flying | ash, white |
 | Night Owl (`scout`) | an owl | M | round face, wide eyes | gliding | barred brown |
 | Green Warden (`warden`) | a tall druid | 1.4× a Sentinel | a **crown of living antlers in leaf**, a staff with a lantern | still, staff planted | bark, leaf, lantern light |
 | Priestess of the Gloam (`priestess`) | a **white, unstriped** great-cat, larger, and an upright rider | 1.4× the Hauntress | a moon disc behind her head; a bow drawn | rider upright, not low | white, silver |
 | Uprooted ancients | the building on root legs | XL | each its own crown | slow | bark, night leaf |
 
-**Owner's limits** (the Night Elms session, 2026-12-03): the Clause and the Bear must stay easy to tell apart; no new tells of rank or state (nothing for the Glade Stalker or Wild Hunter upgrades, no shifted-claw hints); the antler crown is the Warden's alone (only the Night Elms field him).
+**Owner's limits** (the Night Elms session, 2026-12-03; the outline round, 2026-12-04: the Hauntress, Priestess, Warden, Night Owl and Hippogriff change only if rolecheck names one in a worst pair, and then the owner rules before any drawing): the Clause and the Bear must stay easy to tell apart; no new tells of rank or state (nothing for the Glade Stalker or Wild Hunter upgrades, no shifted-claw hints); the antler crown is the Warden's alone (only the Night Elms field him).
 
 **Clashes inside:**
 - Hauntress and Priestess are one cat today. The Priestess's cat is white and unstriped and 1.4×, and she sits **upright** with a bow under a moon disc, where the Hauntress lies low with a glaive.
@@ -467,6 +469,8 @@ Only one change below needs a new idea rather than a new drawing of the old one:
 Two body changes are listed for visibility but stay inside their concepts:
 2. **The Empire's Powder Sapper pushes his keg on a barrow.**
 3. **The Gnash's Hogtillery tows its gun** behind a bigger boar instead of carrying it.
+
+**Open, for the user** (raised 2026-12-04 by the Night Elms owner, not decided in the art pass): the Whisp reads as a worker 0–2 times in 22 from an idle crop. A 90% worker read at idle likely needs a figure with a tool, which ends the Warcraft III wisp homage. The owner's ruling keeps the wisp, reads it by its gold haul and laden drift, and judges it on its hauling frames. Keep the wisp and judge it hauling, or redraw the worker?
 
 ## What lands where
 
