@@ -487,7 +487,11 @@ People numbers only, on the Vale with no homage features, each round measured by
      - **The Lobber's splash 0.75 (was 1).** It was the Council's top killer by far: 296k gold of Night Elms and 331k of Rimeswarm, against the Mech Mason's 90k and 139k. That is why two cuts to the Mason left wild–well where it was.
      - **The Hydrolisk 34 hp (was 30).** It does most of the Rimeswarm's killing (613k gold of Company), and the Company's Outriders, Ribalds and guns shred it.
    - Pooled peoples (σ about 2.4): Empire 48.1%, Gnash 57.2%, Night Elms 47.2%, Council 48.6%, Rimeswarm 48.6%, Company 50.6%. Every people is inside the band. Total distance from 50%: 15 points.
-   - Main's window 100 alone, for comparison: Empire 48, Gnash 56, Night Elms 42, Council 53, Rimeswarm 50, Company 52.
+   - Against main cfb7fb0, both windows pooled: Empire 48.3 → 48.1%, Gnash 55.2 → 57.2%, Night Elms 46.4 → 47.2%, Council 53.2 → 48.6%, Rimeswarm 47.5 → 48.6%, Company 49.8 → 50.6%. Distance from 50%: 17 → 15 points.
+   - By pairing (main → round 7):
+     - wild–well 13–51 → 30–64 and well–rime 44–45 → 29–58: the Lobber's splash was the Council's edge on both;
+     - horn–rime 53–28 → 60–23: the sturdier Hydrolisk did not help the Rimeswarm against the Gnash;
+     - rime–coin 28–64 → 19–59.
    - The Gnash sit at 57.2%, near the edge. Their lever waits for ai-design's compass fix, which also moves the Council.
    - Main's research guard (1d7342bc, no upgrade before the first soldier) adds about +2.6 to the Company on top, by ai-design's own two-window A/B. That is not re-measured here.
    - Timeouts: 66 of 1376 games. Median 24.4–24.9 real minutes, 63% of games inside 20–35.
@@ -499,6 +503,9 @@ People numbers only, on the Vale with no homage features, each round measured by
      - well–rime 29–58;
      - wild–rime 32–58.
    - Window 1000 still leans to seat 1 (294–377, about 3σ). Window 100 does not (308–331).
+   - The lean is not round 7's: main leans the same way on window 1000 (294–336), and the same layouts lean in every build (1000 and 1004 most).
+   - The seat fix halved the Gnash's part of it. On window 1000 the Gnash won 41% from seat 0 and 68% from seat 1 before the fix; on main it is 51% and 59%.
+   - The hall check (each people's mirror, on both halls) is even on both windows: hall 0 won 36 of 77 and 34 of 72.
 
 ## AI changes that shift every pairing
 
