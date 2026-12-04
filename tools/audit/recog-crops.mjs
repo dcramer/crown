@@ -39,6 +39,7 @@
  *                                            seed: a before and an after each covering different units, the two sets
  *                                            weren't paired; with --covered 1, exactly their union is left out)
  *     [--kind building]                      buildings instead of units (below)
+ *     [--each]                               (buildings) one crop per people × building × hour, not --count
  *
  * `--kind building` crops each people's buildings, as the building read needs them (round 13: tell every people's
  * hall, barracks, tower … apart at a glance). Each scene is a match on the seed with both sides' bases filled out:
@@ -50,8 +51,10 @@
  * target is shot with the camera on it and every building held in its standing frame (no work frames), its crop
  * the drawn body's box 8 px clear, max(160, 1.3 × its height) a side, beside the same enlarged 2× (≤480 px; 1:1
  * past that). The key gives each crop's people, building key, role class (`BUILDING_ROLE` below), name, team, hour,
- * map, zoom and drawn size. Default scenes: every pair of peoples once (blue and red dealt evenly), by day and at night on the
- * Vale, and the Winterfold at night; `--pairs` and `--extra` as for units. Its frames/ holds one shot per base.
+ * map, zoom and drawn size. Default scenes: every pair of peoples once (blue and red dealt evenly), by day and at night
+ * on the Vale, and the Winterfold at night; `--pairs` and `--extra` as for units. Its frames/ holds one shot per base.
+ * The read's sets are the game's own zoom (4× at 1080p) and `--zoom 3`, as the unit studies. `--each` stratifies:
+ * one crop for every people × building × hour, its scene drawn by the seed among those where it stood uncovered.
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -72,6 +75,9 @@ const [width, height] = RES[resArg] ?? resArg.split('x').map(Number);
 const zoom = opt('--zoom', opt('--scale', null));
 const KIND = opt('--kind', 'unit');
 if (KIND !== 'unit' && KIND !== 'building') throw new Error(`--kind is unit or building, not ${KIND}`);
+const EACH = args.includes('--each');
+if (EACH) args.splice(args.indexOf('--each'), 1);
+if (EACH && KIND !== 'building') throw new Error('--each is for --kind building');
 const PEOPLES = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
 // (buildings: every two peoples once, each blue in about half its pairings)
 const allPairs = PEOPLES.flatMap((a, i) => PEOPLES.slice(i + 1).map((b, j) => ((i + j) % 2 ? `${b}-${a}` : `${a}-${b}`)));
@@ -831,7 +837,10 @@ if (KIND === 'unit') for (const c of groups.values()) picked.push(c), used.add(u
 // (one people's crops dealt round each role and hour in turn: drawn at random, a target's melee and ranged, five
 // a side, took most of the count and its hero a handful)
 const deal = target ? [...Map.groupBy(pool, (c) => `${c.role}/${c.time}`).values()] : [pool];
-if (KIND === 'building') {
+if (EACH)
+  // one of each people × building × hour, from a scene the seed picks among those it stood uncovered in
+  for (const g of Map.groupBy(pool, (c) => `${c.people}/${c.unit}/${c.time}`).values()) picked.push(g[Math.floor(rnd() * g.length)]);
+else if (KIND === 'building') {
   // every people's every building in turn, in a seeded order, each turn at the hour and map it was shown at least
   const shownAt = new Map(),
     at = (c) => shownAt.get(`${c.people}/${c.unit}/${c.time}/${c.map}`) ?? 0;
@@ -861,7 +870,7 @@ for (let more = KIND === 'unit'; more && picked.length < count; ) {
   }
 }
 shuffle(picked);
-const key = { made: new Date().toISOString(), kind: KIND, url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, candidates: candidates.length, covered: coveredUnits.length, coveredBar: COVERED, coveredUnits, excluded, items: {} };
+const key = { made: new Date().toISOString(), kind: KIND, each: EACH, url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, candidates: candidates.length, covered: coveredUnits.length, coveredBar: COVERED, coveredUnits, excluded, items: {} };
 if (KIND === 'building')
   // what each people can raise (with its class), and which of those the scenes gave a crop to
   key.peoples = Object.fromEntries(
@@ -880,7 +889,12 @@ await b.close();
 writeFileSync(`${out}/key.json`, JSON.stringify(key, null, 1));
 if (KIND === 'unit') writeFileSync(`${out}/crowd.json`, JSON.stringify({ win: WIN, units: crowd }));
 const missing = [];
-if (KIND === 'building') for (const [f, p] of Object.entries(key.peoples)) if (!target || f === target) missing.push(...p.notCropped.map((k) => `${f} ${k}`));
+if (KIND === 'building')
+  for (const [f, p] of Object.entries(key.peoples)) {
+    if (target && f !== target) continue;
+    for (const k of Object.keys(p.roles))
+      for (const t of times) if (!NOT_SHOWN.includes(k) && !picked.some((c) => c.people === f && c.unit === k && c.time === t)) missing.push(`${f} ${k} ${t}`);
+  }
 if (KIND === 'unit')
   for (const f of new Set(scenes.flatMap((s) => s.pair.split('-')).filter((f) => !target || f === target)))
     for (const role of ROLES7)
@@ -890,5 +904,7 @@ if (KIND === 'unit')
         if (!groups.has(`${f}/${role}/${time}/${map}`)) missing.push(`${f} ${role} ${time} ${map}`);
       }
 console.log(`${coveredUnits.length} of ${candidates.length + coveredUnits.length + excluded} candidates left out as more than ${COVERED * 100}% covered, ${excluded} more as covered in --exclude's runs`);
-if (KIND === 'building') for (const [f, p] of Object.entries(key.peoples)) console.log(`  ${f}: ${p.cropped} of its ${p.inDefs} buildings cropped`);
+if (KIND === 'building')
+  for (const [f, p] of Object.entries(key.peoples))
+    console.log(`  ${f}: ${p.cropped} of its ${p.inDefs} buildings cropped; crops by hour: ${times.map((t) => `${t} ${picked.filter((c) => c.people === f && c.time === t).length}`).join(', ')}`);
 console.log(`${picked.length} crops in ${out}/crops, key in ${out}/key.json${KIND === 'unit' ? `, ${crowd.length} units in ${out}/crowd.json` : ''}${missing.length ? `; no crop for: ${missing.join(', ')}` : ''}`);
