@@ -493,7 +493,7 @@ if (lineupOf) {
             const tight = await shootSet(p, `${f}, ${age}`);
             await clear(p);
             await ana.evaluate((ids) => drop(ids), [tight.black.id]);
-            add(`side-by-side-${z}x`, { label: `${age} · ${tag}`, pieces: [tight.colour], order: i * 10 + builds.findIndex(([t]) => t === tag) });
+            add(`side-by-side-${z}x`, { label: `${age.replace(' Age', '')} · ${tag}`, pieces: [tight.colour], order: i * 10 + builds.findIndex(([t]) => t === tag) });
           }
           if (l === 'day') add(`silhouette-${z}x`, { label: `${tag} · ${age}`, pieces: black });
           else await ana.evaluate((ids) => drop(ids), black.map((pc) => pc.id));
