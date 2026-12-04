@@ -1,5 +1,128 @@
 # R10 terrain: snow with shape, a fen with water in it
 
+## Second pass (r2), after the review of e2ea6714
+
+The `-r2` sheets set e2ea6714 as it landed (left) against this pass (right). The same spots, seed and camera are
+used, on today's main (with the forest agent's woods in both). The numbers add a third build, "pre": today's main with
+e2ea6714 taken back out of the painter. That is the bar for specks.
+
+| Sheet | What |
+|---|---|
+| `snow-field-r2.png` | The Winterfold: 3×, a 1:1 crop, 3× night and its crop, 4×, the other half by night, 1× |
+| `fen-field-r2.png` | The March: 3×, a crop, the other half, 4×, night, 1× from both halves |
+| `ice-r2.png` | A frozen pool beside the Long Ice's real frozen river: 3×, a crop, 3× night, 1×, 1× night |
+| `fen-opening-r2.png` | The March's and the Mire's openings |
+
+### Snow
+
+- **Hollows are shapes now, not noise.** Each is one patch of frozen earth: an ellipse with a lobe off one shoulder and
+  a clean, slightly ragged edge. It has a darker lip of turf along its windward (upper) edge, a few dead tussocks
+  (blades apart, low contrast) and a stone or two. The snow around it is unbroken. There are fewer and larger ones:
+  at most one per 112×80 px cell, 40–76 px across, in the low ground between drifts. They stay clear of trees, roads,
+  rock, water, high ground and the bases, and decor stays out of them. There are 56 on the Winterfold. They carry no
+  rim speckle either: even a one-pixel dusting along the rim measured as specks. The scattered bare-earth flecks,
+  tussocks and stones of e2ea6714 are gone. At night a hollow reads as one darker shape.
+- **Drifts are rises.** Each lee is as deep as the drift stands above its edge, so it tapers out at both ends. A lit
+  crest line runs along the top of the lee (the windward side), above the blue.
+- **A second set of drifts**, turned 30° toward the diagonal, lies on the widest fields (a slow field picks them).
+  Neither set lies where the two meet, so no drift is cut off by the other.
+- **Frozen pools read as ice, not water.** They are pale and valued just under the snow, with no ring round them. The
+  bank shades the upper edge, and there is one crack in from the edge and two short sheen glints. The mere's own ice
+  colours are teal, which the grade takes for water and darkens, so the pools use blue-greys like the snow's. Next to
+  the Long Ice's frozen river (`ice-r2.png`), they are lighter than the river at 1× and 3×, day and night.
+- **Fewer specks from main's own snow.** No wildflowers under snow: they showed as lone purple and brown pixels.
+  Twigs are fewer, grey rather than dark, and gathered toward the woods.
+
+### Fen
+
+- **A wetness field**, 0 dry to 1 wet, with patches a few tiles to several across. It is two octaves of the noise read
+  in each start's frame and summed over the starts, so each half is the other turned. The mean twin difference is
+  0.018, because the March's starts sit a tile off exact symmetry. It is calm (0.5) on the build ground round each hall.
+- **The sward follows it.** Low wet ground is darker olive, in two steps. Dry rises are pale straw: a half step, then
+  straw. The edges are bent by a fine field.
+- **Tufts follow it too.** Sedge density rises with wetness, from about 1 % of cells on the rises to two in five in the
+  wet, clustered by a mid-scale field. In the wettest ground, reed beds of uneven stems stand up out of it.
+- **More pools, a little larger**, and only in the wet. A pool's radius is now 1.4–2.5 tiles (it was 1.1–1.9), 55 % of
+  spots are pools, and none sit on a dry rise. On the March, 51 of 61 spots are pools; on the Mire, 80 of 106.
+  Boardwalks are unchanged.
+
+### Numbers (the four field spots, mean; pre → e2ea6714 → r2)
+
+**Specks** are islands of 3 px or fewer that sit 25 L\* or more off their 5×5 median, per 1000 art px. They are counted
+on the whole screen, and on open ground only (pre's open snow, 4 px clear of anything dark, so tree edges drop out):
+
+| Winterfold | whole screen | open ground |
+|---|---|---|
+| 4× day | 6.38 → 7.11 → **5.98** | 0.04 → 1.22 → **0.03** |
+| 3× day | 6.06 → 6.74 → **5.75** | 0.04 → 1.07 → **0.03** |
+| 4× night | 5.84 → 6.56 → **5.48** | 0.00 → 1.54 → **0.00** |
+| 3× night | 5.60 → 6.25 → **5.26** | 0.00 → 1.35 → **0.00** |
+| 1× | 6.61 → 7.17 → **6.32** | 0.08 → 0.99 → **0.07** |
+
+Every row is below pre. On the whole screen the drop is the flowers and twigs; most of what remains is trees and
+rock. On open ground, pre's snow was already almost speck-free, and r2 matches it while keeping the structure.
+
+**Block spread** is the standard deviation of mean L\* over 4×4-tile blocks (64×64 art px), counted over each block's
+open-ground pixels (pre's mask, so river and woods drop out):
+
+| | Winterfold | the March |
+|---|---|---|
+| 4× | 2.41 → 3.35 → **3.34** | 1.51 → 2.12 → **3.32** |
+| 3× | 3.22 → 4.01 → **3.84** | 1.70 → 2.88 → **3.29** |
+| 3× night | 2.95 → 3.00 → **3.21** | 1.48 → 2.45 → **3.89** |
+| 1× | 3.40 → 5.06 → **4.04** | 2.21 → 3.25 → **4.20** |
+
+Over all blocks, river and woods included, the March's spread falls slightly (5.75 → 5.20 → 5.08 at 3×). The darker
+wet ground sits closer to the river's value.
+
+**Plain share** (plain2, 16 px cells, the reference from pre):
+
+| | pre → e2ea6714 → r2 |
+|---|---|
+| Winterfold 4× | 18.0 → 13.4 → **11.7 %** |
+| Winterfold 3× | 13.5 → 10.5 → **8.0 %** |
+| March 4× | 14.4 → 10.3 → **6.5 %** |
+| March 3× | 18.1 → 11.8 → **7.9 %** |
+
+The openings (plain.py, pre → e2ea6714 → r2) are March 26.0 → 21.6 → 24.4 % (3×: 28.7 → 24.0 → 25.5), Mire
+25.1 → 22.0 → 23.7 % (32.1 → 27.7 → 29.7), and the Vale 8.2 → 8.2 → 8.2. The openings give back a little of e2ea6714's
+gain: the build ground round a hall is calm by design now, where e2ea6714 strewed sedge evenly over it.
+
+### Verdict by eye
+
+- **Snow:** the field has a few large shapes: drifts that rise and taper, two directions on the open fields, and
+  hollows that read as ground. There is no static at night. The frozen pools read as ice you could walk on.
+- **Fen:** wet and dry now shape the March over several tiles. The dark olive lows hold the pools and reeds, and the
+  straw rises are sparse.
+
+### Open
+
+- The hollows are still near-ellipses at 1×. The lobe helps, but a few read as coins.
+- The straw rises can look a little grey at 3×, because the theme's greying of non-green ground takes some of the
+  yellow.
+- The fen's rule (pools of water on walkable ground) sits against the new rule that walkable ground must never look
+  blocked. The fen pools are small and kept off build space, but if the rule covers them, they want the frozen pools'
+  treatment.
+
+### Cost (e2ea6714 as landed against r2, builds served side by side, load 40–130 from other sessions)
+
+| | e2ea6714 | r2 |
+|---|---|---|
+| Whole-map repaint, the Winterfold (mean of 4) | 14.0 s | 14.0 s |
+| Whole-map repaint, the March | 13.9 s | 13.5 s |
+| Whole-map repaint, the Vale (control) | 13.8 s | 14.1 s |
+| Startup to a usable title, cold (median of 3) | 3.09 s | 3.08 s |
+| Startup to a usable title, warm | 2.78 s | 2.75 s |
+| perf-scene, the Vale 3×, day | 58.2 fps, 43 draws | 56.8 fps, 50 draws |
+| perf-scene, the Vale 3×, night | 59.1 fps, 47 draws | 58.8 fps, 46 draws |
+| perf-scene, the Winterfold 3×, night | 57.3 fps, 44 draws | 57.9 fps, 33 draws |
+| perf-scene, the March 3×, night (3 runs) | 52.2, 50.8, 49.8 fps; ≤ 59 draws | 48.3, 47.0, 53.5 fps; ≤ 54 draws |
+
+Repaint holds: the wetness field is one value per tile corner, built once, and the hollows cache their cell. Nothing
+runs per frame. The Vale's swing between two identical paints (1.4 fps by day) is the noise floor for the perf rows.
+
+## First pass (e2ea6714)
+
 Before is main at the round's start (`ebead5a`), left; after is this work, right. The shots are the same spots on the
 same seed: two field spots per map away from the bases (seat 0's and seat 1's half, at 45 and 80 tiles out), at 4×,
 3× (day and night) and 1×; and the openings from round 9's set. Everything lives in `src/world/PixelTerrain.ts`
