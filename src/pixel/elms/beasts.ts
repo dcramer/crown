@@ -10,7 +10,7 @@
  * Rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
  */
 import { Pix, hash2 } from '../Pix';
-import { BARK, MOON, SPRIG, TEAM, ball, bar, fray, limb, slab, sprig } from './kit';
+import { BARK, MOON, SPRIG, TEAM, ball, bar, crescent, fray, limb, slab, sprig } from './kit';
 import { BOB, STRIDE, part, quarterX, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
@@ -88,6 +88,8 @@ function bearPaint(a: Ask): Pix {
       l.line(Math.round(X(hx - 3)), Math.round(Y(hy - 2)), Math.round(X(hx - 3.4)), Math.round(Y(hy + 2)), TEAM[3]);
       l.line(Math.round(X(hx - 3.8)), Math.round(Y(hy - 1.6)), Math.round(X(hx - 7)), Math.round(Y(hy - 0.4 + fl)), TEAM[2]);
       l.line(Math.round(X(hx - 3.8)), Math.round(Y(hy - 2.4)), Math.round(X(hx - 6.4)), Math.round(Y(hy - 1.4 + fl)), TEAM[1]);
+      // the people's crescent, a clasp where the ribbon is knotted at the hump (the Clause wears his on his brow)
+      crescent(l, Math.round(X(hx - 5.6)), Math.round(Y(hy + 2.2)), 3);
       if (st === 1)
         for (let k = 0; k < 3; k++) l.line(Math.round(X(13 + k)), Math.round(Y(6 - k)), Math.round(X(15 + k)), Math.round(Y(1 - k * 0.3)), k === 1 ? 0xd8d0c0 : 0x9a9280);
     }, 0x171717);
@@ -123,6 +125,8 @@ function bearPaint(a: Ask): Pix {
     leafHood(l, X(0) - 0.5, Y(hy + 2.6), 3.6, 0);
     // the team collar
     for (let x = -5; x <= 4; x++) l.set(Math.round(X(x)), Math.round(Y(hy - 3.6 + Math.abs(x + 0.5) * 0.3)), TEAM[(x & 1) + 2]);
+    // (on the collar at his shoulder: under the chin, it was a row of teeth)
+    if (!back) crescent(l, Math.round(X(2.2)), Math.round(Y(hy - 3.6 + 1)) - 1, 3);
     if (st === 0) for (const sd of [-1, 1]) limb(l, X(sd * 6), Y(by + 4), X(sd * 8), Y(by + 8), X(sd * 8), Y(by + 12), 1.8, FUR, 0.3, 0.1);
   }, 0x171717);
   return p;
@@ -382,10 +386,11 @@ export const owl: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: owlPai
 // The Mountain Gaunt
 
 /**
- * Its hide: living bark, a warm brown at palette A's value, furrowed (as pale grey-brown, smooth, it read as the
- * Council's limestone; as grey stone, the Rimeswarm's graphite); warm moss on its shoulders.
+ * Its hide: living bark, a dark warm brown, furrowed (as pale grey-brown, smooth, it read as the Council's limestone;
+ * as grey stone, the Rimeswarm's graphite; as tan, "a tan robe swinging a plank", or a Gnash brute); warm moss on its
+ * shoulders. Dark, the silvered club and the moss are what is light on him.
  */
-const HIDE = [0x5a4430, 0x725640, 0x8a6c50, 0xa38663, 0xbb9e7a];
+const HIDE = [0x33251a, 0x473424, 0x5c4530, 0x73583e, 0x8a6c4e];
 /** The club: an old trunk, silvered: greyer than his hide so it holds against him, and as light (palette A). */
 const TRUNK = [0x4c4238, 0x655a4c, 0x7e7262, 0x988b78, 0xb0a28e];
 
@@ -521,6 +526,7 @@ function gauntPaint(a: Ask): Pix {
       for (let j = 0; j < 3; j++) l.line(Math.round(X(hx + j)), Math.round(Y(hy - 2)), Math.round(X(hx - 0.4 + j)), Math.round(Y(hy - 4.4 - (j & 1))), j & 1 ? SPRIG[2] : BARK[3]);
     }, K);
     nearArm(X);
+    shoulderMark(p, X(0.8), Y(sh));
     return p;
   }
   const back = a.view === 'up' || q < 0;
@@ -569,7 +575,9 @@ function gauntPaint(a: Ask): Pix {
   }, K);
   if (q) {
     // (from the near shoulder: from the middle of his chest, the arm hid it and he was a post)
-    nearArm((x) => W / 2 + (q > 0 ? -6.4 : 5.4) + x * 0.8);
+    const Xa = (x: number) => W / 2 + (q > 0 ? -6.4 : 5.4) + x * 0.8;
+    nearArm(Xa);
+    shoulderMark(p, Xa(0.8), Y(sh));
     return p;
   }
   // head-on and from behind: the club in his right hand (the viewer's left head-on), held out from him; the free arm
@@ -589,7 +597,16 @@ function gauntPaint(a: Ask): Pix {
     arm(l, X(sd * 10) - 0.5, Y(sh), X(pose.e[0]) - 0.5, Y(pose.e[1]), X(pose.h[0]) - 0.5, Y(pose.h[1]), sd < 0 ? 0.08 : -0.2);
     club(l, X(pose.h[0]) - 0.5, Y(pose.h[1]), X(pose.t[0]) - 0.5, Y(pose.t[1]));
   }, K);
+  if (!back) shoulderMark(p, X(sd * 10) - 0.5, Y(sh));
   return p;
+}
+
+/**
+ * The people's crescent painted in silver on the club arm's shoulder, centred at (x, y) in screen pixels: on the lead
+ * shoulder, never the chest (an emblem on his broad chest read as the Council's plate, DISTINCTNESS rule 3).
+ */
+function shoulderMark(p: Pix, x: number, y: number) {
+  part(p, (l) => crescent(l, Math.round(x) - 3, Math.round(y) + 1, 6), null);
 }
 
 // (his club on his shoulder, then wound back, swung out level as the blow lands, followed through: with the windup

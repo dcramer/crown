@@ -44,6 +44,37 @@ export const ASH = [0x5e5242, 0x806f5a, 0xa59277, 0xc8b594, 0xe6d6b6];
 export const MOON = [0x262833, 0x636c72, 0x828d94, 0xa6b1b9, 0xdee5ea];
 /** Moonlight's lavender heart, only in the small lights (the Whisp's core, the Moonwell's pool, a star's head): on a glaive's edge, shaded dark, it was the Swarm's violet-grey. */
 export const MOON_HEART = 0xdcd0ff;
+/**
+ * The people's mark (the Night Elms owner's design, DISTINCTNESS rule 3): a crescent moon, horns up, on the brow. The
+ * cool moonlight ramp, deepest step first: the ink under it, lavender at the inner curve, silver, and the horns' tips a
+ * step under the Empire's surcoat white (L* 76 against 79) and cool where the linen is warm. Never white, never violet,
+ * never team colour, and none of it glows: in Shademeld it sinks with the body.
+ */
+// (its silver a hair off MOON[3], so tools/audit can tell the mark from a lantern or a glaive's edge)
+export const CRESCENT = [MOON[0], 0x9894b2, 0xa5b0b8, 0xb4bdc6];
+
+/**
+ * The crescent with its left edge at x and its horns on row y: `w` 4 head-on, 3 turned to profile. The horns sit inside
+ * the head's outline (two points over a head are antlers, the Warden's). On a pale hood or pelt (`ink`) one pixel of ink
+ * under the bowl, laid only on what is drawn, keeps it from melting in. (Ink filling the bowl read as goggles; the
+ * lavender at L* 52 read as a dent on pale felt.)
+ */
+export function crescent(l: Pix, x: number, y: number, w = 4, ink = false) {
+  const [dark, deep, mid, top] = CRESCENT;
+  if (w >= 6) {
+    // the Gaunt's, painted on his shoulder (6 × 3): the horns two rows tall, lavender along the inner curve
+    for (const [dx, dy, c] of [[0, 0, top], [w - 1, 0, top], [0, 1, mid], [1, 1, deep], [w - 2, 1, deep], [w - 1, 1, mid]] as const) l.set(x + dx, y + dy, c);
+    for (let i = 1; i < w - 1; i++) l.set(x + i, y + 2, i === 1 || i === w - 2 ? mid : deep);
+    return;
+  }
+  l.set(x, y, top);
+  l.set(x + w - 1, y, top);
+  l.set(x, y + 1, mid);
+  l.set(x + w - 1, y + 1, mid);
+  for (let i = 1; i < w - 1; i++) l.set(x + i, y + 1, deep);
+  if (ink && l.has(x + (w >> 1), y + 2)) l.set(x + (w >> 1), y + 2, dark);
+}
+
 /** Riders' hoods and jerkins. */
 export const LEATHER = [0x2f2624, 0x42352f, 0x57463b, 0x6e5948];
 /** Their faces: pale and a little warm (never violet skin). */

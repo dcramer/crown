@@ -9,7 +9,7 @@
  * Painted in rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
  */
 import { Pix } from '../Pix';
-import { LEATHER, LIMB, MOON, SKIN, SPRIG, TEAM, ball, bar, fray, slab, tines, tone } from './kit';
+import { LEATHER, LIMB, MOON, SKIN, SPRIG, TEAM, ball, bar, crescent, fray, slab, tines, tone } from './kit';
 import { BOB, STRIDE, part, quarterX, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
@@ -84,6 +84,7 @@ function paint(a: Ask): Pix {
     });
     head(p, X(0.3), Y(hy), 'side');
     staffSide(p, a, st, sh, X, Y);
+    clasp(p, R(X(1.2)) - 1, R(Y(sh)) + 1, 3);
     return p;
   }
 
@@ -118,7 +119,16 @@ function paint(a: Ask): Pix {
   head(p, X(0) - 0.5 + (q > 0 ? 0.6 : 0), Y(hy), back ? 'up' : 'down', q > 0 ? 1 : 0);
   if (!q) staffFB(p, st, sh, X, Y, back);
   else staffSide(p, a, st, sh, (x: number) => ox + (q > 0 ? -0.6 : 1) + x * 0.8, Y);
+  if (!back) clasp(p, R(X(0)) - (q > 0 ? 3 : 2), R(Y(sh)) + 1, 4);
   return p;
+}
+
+/**
+ * The people's crescent as a clasp at her throat, under the chin and over the staff arm (under it, the arm hid a
+ * horn). The antler crown stays the loudest thing on her head.
+ */
+function clasp(p: Pix, x: number, y: number, w: number) {
+  part(p, (l) => crescent(l, x, y, w), null);
 }
 
 /**

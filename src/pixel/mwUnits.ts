@@ -17,6 +17,7 @@ import { COIN_DOLLS, balloonFrames, coinDoll, litHats, powderGunFrames, proneFra
 import { campWagonFrames, type CampLoad } from './campWagon';
 import { BRIARKIN, THORN_ARCHER, DRUID, ELK_RIDER, GREEN_WARDEN, PRIESTESS } from './wildUnits';
 import { whispFrames } from './whisp';
+import { HAUL } from './haul';
 import { councilFrames } from './councilUnits';
 import { elmsUnitFrames } from './elms/units';
 import { gnashUnitFrames } from './gnash/units';
@@ -772,7 +773,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   // every flyer read as a moth or a blob in blind tests; the user chose this, option B, over today's size)
   if (k === 'air') return outlined(skylit(massed(flyerFrames(f, team, 1.4))), team, false);
   // the Night Elms' Whisp is a mote of light, not a figure (whisp.ts)
-  if (k === 'worker' && f === 'wild') return whispFrames(team);
+  if (k === 'worker' && f === 'wild') return whispFrames(team, variant === HAUL);
   const doll = DOLLS[f]?.[k];
   // (the robed champions a further step: on foot in a robe at the champions' 4/3, the Green Warden was the
   // Druid and Ashlar the Undrunk a few pixels taller; the Priestess shoots, so no swing arc)

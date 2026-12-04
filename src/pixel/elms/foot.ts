@@ -16,7 +16,7 @@
  */
 import { Pix } from '../Pix';
 import type { Ramp } from '../palette';
-import { ASH, LEATHER, LIMB, MOON, SKIN, SPRIG, TEAM, ball, bar, fray, sprig, tone } from './kit';
+import { ASH, LEATHER, LIMB, MOON, SKIN, SPRIG, TEAM, ball, bar, crescent, fray, sprig, tone } from './kit';
 import { BOB, STRIDE, part, type Ask, type Painter } from './rig';
 
 // (two rows over the others' 28, the Sentinel's bow and peak, and four columns, the claw's blow and the crook's cast:
@@ -230,8 +230,7 @@ function clause(a: Ask): Pix {
     const b = new Pix(W, H);
     // a barrel of a body, broad at the shoulder
     solid(b, v, hip - 0.4, sh, (t) => [0, t * 0.6, B - 1.3 + t * 1.1, D - 0.6 + t * 0.6], LIMB, { bias: 0.04 });
-    // the side's tunic on his chest and its apron to the knee
-    solid(b, v, hip, sh - 0.4, (t) => [0, t * 0.6, B - 1.3 + t * 1.1, D - 0.6 + t * 0.6], TEAM, { u0: -1.35, u1: 1.35, seen: true, paint: dye });
+    // the side's apron from the belt to the knee (no chest panel: that is the Empire's, DISTINCTNESS rule 3)
     solid(b, v, hip - 3.6, hip + 0.6, (t) => [0, 0.4 + (1 - t) * 0.6, 2.4, D - 0.2], TEAM, { u0: -0.75, u1: 0.75, seen: true, paint: dye });
     // the bearskin over his shoulders, a fur yoke wider than he is
     const y = new Pix(W, H);
@@ -260,21 +259,22 @@ function clause(a: Ask): Pix {
       l.rect(ex - (sd < 0 ? 1 : 0), R(Y(hy + 3.1)), 2, 1, BEARSKIN[1]);
       l.set(ex - (sd < 0 ? 1 : 0) + (sd < 0 ? 0 : 1), R(Y(hy + 3.1)) - 1, BEARSKIN[3]);
     }
-    // leaf sprigs standing between the ears and off the brow: the wood's, not only the bear's
-    for (const [dl, dy, dx] of [[-1.4, 2.6, -1], [0, 3.2, 0], [1.4, 2.6, 1]] as const) sprig(l, R(S(dl, hf) - 0.5), R(Y(hy + dy)), v.i === 2 ? -1 : dx, -1, 2, LEAF);
+    // leaf sprigs off the brow beside the ears: the wood's, not only the bear's (between them sits the crescent)
+    for (const [dl, dy, dx] of [[-1.4, 2.6, -1], [1.4, 2.6, 1]] as const) sprig(l, R(S(dl, hf) - 0.5), R(Y(hy + dy)), v.i === 2 ? -1 : dx, -1, 2, LEAF);
     fray(l, { every: 2, seed: 5, sides: 'lr' });
     if (!v.back) {
-      // the muzzle: pale ash, its top the lightest thing on him, a dark nose at its tip
+      // the muzzle: pale ash, a step under the crescent, a dark nose at its tip
       const mx = R(S(0, hf + 3.1) - 0.5),
         my = R(Y(hy + 0.9));
       if (v.i === 0) {
-        l.rect(mx - 1, my, 3, 1, ASH[4]);
         l.rect(mx - 1, my + 1, 3, 1, ASH[3]);
         l.set(mx, my + 1, 0x1c1818);
       }
-      // the pelt's ash brow over his eyes
+      // the people's crescent on the hood's brow, between the ears (a row in from its top: on the top edge the horns
+      // were two points over his head, and the crest's lift paled them toward white)
       const bx = R(hx - 0.5 + 2.2 * v.s);
-      for (let x = bx - 2; x <= bx + 1; x++) if (l.has(x, my - 1)) l.set(x, my - 1, ASH[3]);
+      // (turned, a row higher and back over the snout, which juts out at the brow's height)
+      crescent(l, bx - [2, 3, 4][v.i], my - (v.i === 0 ? 1 : 2), v.i === 2 ? 3 : 4);
       face(l, v, hx - (v.i === 2 ? 0.6 : 0), hy - 1, 2.6, false);
     }
   });
@@ -284,8 +284,8 @@ function clause(a: Ask): Pix {
     part(p, (l) => {
       const mx = R(S(0, hf + 3.1) - 0.5),
         my = R(Y(sh + 3.7));
-      l.rect(mx - 1, my, 4, 1, ASH[4]);
-      l.rect(mx - 1, my + 1, 4, 1, ASH[3]);
+      l.rect(mx - 1, my, 4, 1, ASH[3]);
+      l.rect(mx - 1, my + 1, 4, 1, ASH[2]);
       l.set(mx + 2, my + 1, 0x1c1818);
     }, null);
   return p;
@@ -415,21 +415,23 @@ function sentinel(a: Ask): Pix {
     const top = R(Y(hy + 2.6));
     const bk = v.i === 0 || v.i === 4 ? 0 : -1;
     const bx = R(hx - 0.5 + bk * 0.7);
+    // (the peak in felt, not silver: two silvers on so small a head muddled the crescent, and its tip was whiter)
     l.rect(bx - 1, top, 3, 1, FELT[3]);
     l.rect(bx - 1 + (bk < 0 ? 0 : 0), top - 1, 2, 1, FELT[4]);
-    l.set(bx + bk, top - 2, SILVER[3]);
-    l.set(bx + bk * 2, top - 3, SILVER[4]);
-    if (bk) l.set(bx + bk * 2 + 1, top - 2, SILVER[2]);
+    l.set(bx + bk, top - 2, FELT[3]);
+    l.set(bx + bk * 2, top - 3, FELT[4]);
+    if (bk) l.set(bx + bk * 2 + 1, top - 2, FELT[2]);
     ball(l, hx - 0.5, Y(hy), 2.9, 2.8, FELT, 0.08);
     for (const y of [R(Y(hy)) - 2, R(Y(hy)) - 1]) for (let x = R(hx - 4); x <= R(hx + 4); x++) if (l.has(x, y)) l.set(x, y, TEAM[y === R(Y(hy)) - 2 ? 3 : 2]);
-    // the crest's lit edge silver
-    l.set(bx - 1, top, SILVER[3]);
     face(l, v, hx, hy, 2.6);
     // a leaf hood: sprigs swept back off its crown (antlers are the Warden's alone)
     if (v.i === 2) {
       sprig(l, R(hx - 2.5), R(Y(hy + 1.6)), -1, -1, 3);
       sprig(l, R(hx - 3.2), R(Y(hy + 0.4)), -1, 0, 2);
     } else for (const sd of [-1, 1]) sprig(l, R(S(sd * 2.4, 0) - 0.5), R(Y(hy + 1.8)), sd * (v.back ? -1 : 1) * (v.c < 0 ? -1 : 1), -1, 2);
+    // the people's crescent on the brow, over the band (three wide: four ran out of her small hood). Turned, a row
+    // lower at the temple: there the band's top row is her outline, and on an edge the rim light whitened it.
+    if (!v.back) crescent(l, R(hx - 0.5) - [1, 2, 2][v.i], R(Y(hy)) - [2, 1, 1][v.i], 3);
   });
   if (!(v.back && v.i === 3)) bow(p, v, a, st, sh);
   return p;
@@ -540,13 +542,13 @@ function talion(a: Ask): Pix {
     const r = new Pix(W, H);
     // (round, a bell: belled only across, she stood a post in profile beside the Sentinel)
     solid(r, v, 0.6, hip + 1, (t) => [0, sw * (1 - t), B + 0.2 + (1 - t) * (2 + flare) + stir * (1 - t) * 0.4, D + 0.3 + (1 - t) * (2 + flare) * 0.9], OWL, { bias: 0.02, fall: 0.1, paint: barred() });
-    hem(r, 2);
+    // (her side in a deep hem round the bell, not a stole down her front: a team strip on her chest read as the
+    // Empire's panel, "helmed figure, team square chest", DISTINCTNESS rule 3)
+    hem(r, 3);
     // feather points off the hem and down the flanks (a smooth bell was a limestone block's outline)
     fray(r, { every: 2, seed: 6, sides: 'lrb', long: 0.4 });
     l.blit(r, 0, 0);
     solid(l, v, hip, sh, (t) => [0, 0, B - 0.2 + t * 0.2, D - 0.2 + t * 0.2], OWL, { bias: 0.02, paint: barred(0.12) });
-    // the side's stole down her front, shoulder to hem
-    solid(l, v, 0.8, sh, (t) => [0, sw * (1 - t) * (t < 0.6 ? 1 : 0), t < 0.6 ? B + 0.2 + (1 - t / 0.6) * (2 + flare) * 0.55 : B, t < 0.6 ? D + 0.3 + (1 - t / 0.6) * (2 + flare) * 0.9 : D], TEAM, { u0: -0.65, u1: 0.65, seen: true, paint: dye });
   });
   if (v.back) cloak();
   // the mantle of owl feathers over her shoulders: barred, its points ragged at the hem, pale where the light falls
@@ -574,8 +576,13 @@ function talion(a: Ask): Pix {
       l.set(x + (v.i === 2 ? -1 : sd), y - 1, OWL[3]);
     }
     face(l, v, hx, hy, 2.6);
-    // the cowl's beak: a pale point over the face
-    if (!v.back) l.set(R(hx - 0.5 + 2.4 * v.s), R(Y(hy + 1.4)), OWL[4]);
+    if (!v.back) {
+      // the cowl's beak: a dark point over the face (pale, it outshone the crescent)
+      l.set(R(hx - 0.5 + 2.4 * v.s), R(Y(hy + 1.4)), OWL[1]);
+      // the people's crescent on the cowl's brow, its bowl over her eyes' shadow (three wide head-on and in profile:
+      // four ran onto the cowl's shaded edge, and the outline pass dimmed its horn)
+      crescent(l, R(hx - 0.5) - 2, R(Y(hy - 0.4)) - 2, v.i === 1 ? 4 : 3);
+    }
   });
   if (v.i === 0 || v.i === 1 || v.i === 4) staff(p, v, st, sh, false);
   return p;

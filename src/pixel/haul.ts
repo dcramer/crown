@@ -34,9 +34,9 @@ const LOADS: Partial<Record<Faction, Load>> = {
     sink: 2,
   },
   // a glint of gold the Whisp bears over its crown, the one gold on it and only while it hauls: a four-pointed spark,
-  // uninked (inked, the old mote was a coin on its head)
+  // uninked (inked, the old mote was a coin on its head), a load's size (at 5 × 5 a busy Whisp read as an idle one)
   wild: {
-    rows: ['..5..', '.343.', '53635', '.343.', '..5..'],
+    rows: ['...5...', '..343..', '.34643.', '5466645', '.34643.', '..343..', '...5...'],
     pal: [0, 0, 0, GOLD[1], GOLD[2], GOLD[3], 0xfff0b0],
     sink: -1,
     bare: true,

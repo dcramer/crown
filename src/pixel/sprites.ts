@@ -123,8 +123,8 @@ function unitFrames0(f: Faction, k: UnitKey, team = 0, variant = '') {
   const key = f + k + team + variant;
   let e = unitPix.get(key);
   if (!e) {
-    // (a worker hauling home from the works carries its load: pixel/haul.ts)
-    const raw = variant === HAUL ? haulFrames(f, mwUnitFrames(f, k, team)!) : mwUnitFrames(f, k, team, variant);
+    // (a worker hauling home from the works carries its load: pixel/haul.ts; the Whisp also rides lower under it)
+    const raw = variant === HAUL ? haulFrames(f, mwUnitFrames(f, k, team, variant)!) : mwUnitFrames(f, k, team, variant);
     const mw = raw && sealed(raw);
     if (mw) {
       // (an engine or a cart doesn't breathe, and a flyer is always on the wing)

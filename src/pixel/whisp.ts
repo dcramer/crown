@@ -78,8 +78,9 @@ function spark(p: Pix, x: number, y: number) {
 /**
  * One frame. `dir` is the heading (0 south, clockwise through east, as every unit row); the trail runs
  * the other way, squashed for the camera's tilt. `f` steps the walk's bob, the flicker and the sparks' orbit.
+ * `laden`, hauling gold home: it rides two pixels lower and its walk sinks and holds rather than lifts (a laden drift).
  */
-function frame(dir: number, pose: Pose, f: number): Pix {
+function frame(dir: number, pose: Pose, f: number, laden = false): Pix {
   const p = new Pix(C, C);
   const a = (dir * Math.PI) / 4;
   // screen heading: south is down the screen, east is right
@@ -101,15 +102,16 @@ function frame(dir: number, pose: Pose, f: number): Pix {
     return p;
   }
   // the walk bobs a pixel; the strike draws in, swells, then flares toward the foe
-  const bob = pose === 'walk' ? [0, -1, -1, 0][f] : 0;
-  const cy = CY + bob;
+  const bob = pose === 'walk' ? (laden ? [0, 0, 1, 1] : [0, -1, -1, 0])[f] : 0;
+  const cy = CY + bob + (laden ? 2 : 0);
   const r = pose === 'attack' ? [3.2, 4.4, 4.8][f] : 3.8;
   // the sparks orbit a quarter turn a frame; the far one goes on first, under the light
   const th = (f * Math.PI) / 2 + 0.6;
   const sp: [number, number, boolean][] = [0, Math.PI].map((o) => [CX + Math.cos(th + o) * (r + 2.6) - 0.5, cy + Math.sin(th + o) * (r + 1) * 0.55 - 0.5, Math.sin(th + o) < 0]);
   for (const [x, y, far] of sp) if (far) spark(p, x, y);
-  // the trail: three motes fading behind it, weaving a little (a still Whisp lets fall two, straight down)
-  const still = pose !== 'walk';
+  // the trail: three motes fading behind it, weaving a little (a still Whisp lets fall two, straight down, and so does
+  // a laden one: its walk is then paced by its height, not its trail's swing, and the bob slows to a drift)
+  const still = pose !== 'walk' || laden;
   const tx = still ? 0 : -hx,
     ty = still ? 1 : -hy;
   const px = -ty,
@@ -147,15 +149,15 @@ function frame(dir: number, pose: Pose, f: number): Pix {
   return p;
 }
 
-/** The Whisp's frames: idle, walk ×4, attack ×4, die ×3 (8 facings). */
-export function whispFrames(team: number): MWFrames {
+/** The Whisp's frames: idle, walk ×4, attack ×4, die ×3 (8 facings); `laden` for the haul sheet (pixel/haul.ts). */
+export function whispFrames(team: number, laden = false): MWFrames {
   const frames: Pix[][] = [];
   for (let dir = 0; dir < 8; dir++) {
-    const row: Pix[] = [frame(dir, 'idle', 0)];
-    for (let i = 0; i < 4; i++) row.push(frame(dir, 'walk', i));
+    const row: Pix[] = [frame(dir, 'idle', 0, laden)];
+    for (let i = 0; i < 4; i++) row.push(frame(dir, 'walk', i, laden));
     // drawn in, swelling, the flare as the blow lands, drawn in again (swelling again after the flare, it read as a
     // second blow)
-    for (const i of [0, 1, 2, 0]) row.push(frame(dir, 'attack', i));
+    for (const i of [0, 1, 2, 0]) row.push(frame(dir, 'attack', i, laden));
     for (let i = 0; i < 3; i++) row.push(frame(dir, 'die', i));
     frames.push(row.map((p) => teamed(p, team)));
   }
