@@ -80,6 +80,7 @@ The tusked clans of the Gnash behind the Prophet Ruk; the player is the **Warlor
 | `borrowed` | Borrowed Dead | The dead, back for one more fight on Kesk's credit. Forty seconds, then the debt is paid. |
 | `oldtusk` | The Prophet Ruk | Grandmother Ruk Ninewinters, who ate the first shard. She has died eleven times, and disputes all of them: back out of the Temple ninety seconds after she falls. |
 | `tusker` | Mammoth Tusker | Tarrag the Mammoth-Wife's war mammoth. It walks through foot soldiers. Mind the fire. It does. |
+| `flametankard` | Flame Tankard | A bronze tankard of boiled Bitterium on two wheels, lit at the spout, with two Conscripts shoving from behind. Drinks Bitterium. Breathes it, too. |
 
 ### The Night Elms
 
@@ -158,6 +159,7 @@ The player is the **Paymaster**, addressed "boss"; their gold is **Manpower**, t
 | `ribald` | Ribald Gun Team | A cart of little barrels that all go off at once. Nobody is hit much; nobody stands up either. |
 | `cavalry` | Outrider | A pair of horse archers who shoot on the move and never stay. Stakes in a hurry; pulls a foe's down faster. |
 | `siege` | Powder Cart | A gun on a wagon and two men to work it. Unlimbers, fires, limbers, leaves. |
+| `shearman` | Shearman | A war wagon planked to the axles, a swivel gun on the roof. A wall that walks, if you feed it: the squads beside it call it cover; the oxen call it unpaid. |
 | `caster` | Tallyman | Orm's priest and the company's accountant. Works miracles, if you pay. A squad beside him buys back its men. |
 | `air` | Hired Drake | Has flown for every side, and keeps a tally of their banners on its saddle. Its strafing keeps heads down. |
 | `scout` | Spyglass Balloon | A patched balloon and a Pikeneer who doesn't mind heights. Hung over a stake, it counts it better. |
