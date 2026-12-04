@@ -24,3 +24,25 @@ The before for Round 13's distinctness redesign.
   - **The Night Elms read as the Rimeswarm:** 7/18, 10/19 and 20/21 of their crops.
   - The Council's constructs read at 83–100%, and the Gnash at 68–92%.
 - **Clutter.** Readers often name an explosion, a beam or an overlapping unit as what hid the centre one.
+
+## The protocol now, and the bars it set (2026-12-04)
+
+The early reads were noisy because readers differ: one says "can't tell" to half the crops, another to a tenth. Every read since has these four rules:
+- **Mixed.** Each reader gets before and after crops shuffled together, and never sees the same unit twice.
+- **Deterministic capture.** `recog-crops.mjs` pauses each scene at a fixed frame, so two builds crop the same units.
+- **Hidden units left out.** A unit more than half covered by another unit or an effect is not a target, and the two builds leave out the union.
+- **Paired test.** Changes are judged unit by unit.
+
+**Calibration** (main 7192130f, by day; Council crops mixed with Empire pass-3 crops in the same readers' folders):
+
+| | Council role | Empire role | Council people | Empire people |
+|---|---|---|---|---|
+| 4× (2 readers) | 14% ±7 | 54% ±12 | 42% ±10 | 34% ±11 |
+| 3× (2 readers) | 24% ±8 | 56% ±12 | 89% ±6 | 62% ±11 |
+
+- The protocol doesn't cap role near 50–60%: Empire siege read 100%, caster 86%.
+- The Council fails role (its siege was called "ranged" 22 of 24) because every role is the same construct body with a different arm. It still reads best as a people.
+
+**Bars from now on** (the coordinator, recorded with this table as the reason):
+- **Role:** worker, caster, siege, cavalry and ranged ≥90% at 4× by day, ≥80% at 3× and at night. Heroes ≥90% read as hero, with the hero ring. Pack melee ≥75% at 4× by day.
+- **People:** ≥85%, from readers who read the Council at ≥80% in the same mixed folder. A read where the Council falls below 80% counts as no measurement and is read again.
