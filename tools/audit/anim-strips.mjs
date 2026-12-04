@@ -189,12 +189,13 @@ const res = await p.evaluate(async (only) => {
         r.between = +Math.max(0, def.cooldown - 2 * W).toFixed(2);
         r.cooldown = def.cooldown;
       }
-      // death: the view shows frame floor(dead·n·1.4), dead rising 1.2 a second (titans a frame every half second)
+      // death: lying at DEATH_FALL (sprites.ts; before it, frame floor(dead·n·1.4), dead rising 1.2 a second, flat in
+      // 0.4 s), a titan a frame every half second
       if (st.die) {
         r.diePoses = worst('die', 'poses');
         r.dieFirst = worst('die', 'first');
         const n = st.die.n;
-        r.fallS = S.TITANS.has(k) ? +((1.5 * (n - 1)) / n).toFixed(2) : +((n - 1) / (n * 1.4 * 1.2)).toFixed(2);
+        r.fallS = S.TITANS.has(k) ? +((1.5 * (n - 1)) / n).toFixed(2) : S.DEATH_FALL ?? +((n - 1) / (n * 1.4 * 1.2)).toFixed(2);
       }
       rows.push({ r, d, st });
       units.push(r);

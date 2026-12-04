@@ -9,7 +9,7 @@ import { colonyFrames } from './rimeColony';
 import { Pix } from './Pix';
 import { R } from './doll';
 import { downed, flyerFrames, turned } from './flyers';
-import { buckle, cell, fallen, flipX, sheet, teamed, tint } from './mw';
+import { buckle, cell, fallen, flipX, sheet, teamed, tint, topple } from './mw';
 import { isTeam } from './weather';
 import { monsterFrame, rowanMound, woodFrame, BEAR_CELL, COLOSSUS_CELL, ROWAN_CELL, MAMMOTH_CELL, OAK_CELL, STUMP_CELL, TROLL_CELL, WARG_CELL } from './monsters';
 import { siegeFrames, type SiegeKind } from './siege';
@@ -290,7 +290,8 @@ function handFrames(rows: string[][], team: number, bob: boolean, side?: string[
     // brought down like the flyers, squashed flat onto the ground (darkening alone was no death at all)
     // (the attack beats like the walk: four still frames read as a scout frozen mid-strike)
     // (no blood pool: most are machines, and a bird's is the splat's job)
-    frames.push([a, a, c, b, c, b, c, b, c, tint(a, 0.92, 14), downed(a, false), tint(downed(a, false), 0.85)]);
+    // (between, it tips over and goes down: struck, then lying, and a flyer's fall was one frame)
+    frames.push([a, a, c, b, c, b, c, b, c, tint(a, 0.92, 14), tint(topple(a, 14, dir > 4 ? -35 : 35), 0.9), tint(downed(a, false), 0.85)]);
   }
   return { frames, w: 18, h: 18, ax: 9, ay: 14, sets: [...FRAMES] };
 }
@@ -471,12 +472,14 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
           if (spec.mount) {
             // (the plain profile, not the turned diagonal: sheared and then squashed, the horse's head came away)
             const side = teamed(flip ? flipX(figure(spec, 'side', 'walk', 0)) : figure(spec, 'side', 'walk', 0), team);
-            row.push(i === 0 ? knees : tint(mountFallen(side, spec.mount.seat, i === 2, spec.mount.riderDx), i === 1 ? 0.95 : 0.88));
-          } else if (spec.heap) row.push(i === 0 ? knees : tint(fx(heapFrame(spec, i === 2)), i === 1 ? 0.95 : 0.88));
+            // (between, the mount goes down on its forelegs, nose first, the rider pitched over its neck)
+            row.push(i === 0 ? knees : i === 1 ? tint(topple(buckle(body, 0.62), body.h - 2, flip ? -14 : 14), 0.93, 8) : tint(mountFallen(side, spec.mount.seat, true, spec.mount.riderDx), 0.88));
+          } else if (spec.heap) row.push(i === 0 ? knees : i === 1 ? tint(topple(knees, body.h - 2, flip ? -45 : 45), 0.95) : tint(fx(heapFrame(spec, true)), 0.88));
           else {
             // (a figure facing left falls to the left: every corpse lay head-east with its pool on the right)
             const lie = (p: Pix) => (flip ? flipX(p) : p);
-            row.push(i === 0 ? knees : i === 1 ? lie(tint(fallen(body), 0.95)) : lie(tint(fallen(body, undefined, true), 0.88)));
+            // (between, he goes over from his knees: the lying body twice, the fall was two frames, one a reaction)
+            row.push(i === 0 ? knees : i === 1 ? tint(topple(knees, body.h - 2, flip ? -45 : 45), 0.95) : lie(tint(fallen(body, undefined, true), 0.88)));
           }
         }
       }
@@ -814,7 +817,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
           if (i === 0) row.push(tint(body, 0.92, 14));
           else {
             const foot = d.foot ?? C - 1;
-            row.push(i === 1 ? tint(fallen(body, foot), 0.95) : tint(fallen(body, foot, true), 0.88));
+            row.push(i === 1 ? tint(topple(buckle(body, 0.8), foot, D === 'left' ? -45 : 45), 0.95) : tint(fallen(body, foot, true), 0.88));
           }
         }
       }

@@ -9,7 +9,7 @@
  * Frames in the flyers' layout (hover, beat ×4, attack ×4, then the fall), profile on the diagonals as the drakes are.
  */
 import { Pix, hash2 } from '../Pix';
-import { buckle, flipX, teamed, tint } from '../mw';
+import { STRIKE, buckle, flipX, teamed, tint } from '../mw';
 import { downed } from '../flyers';
 import type { FrameSet, MWFrames } from '../mwUnits';
 import { BITTER, BONE, BRONZE, FIRE, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, slab, tusk } from './kit';
@@ -50,7 +50,7 @@ function flyFrames(paint: Paint, w: number, h: number, foot: number, team: numbe
     const hover = fx(paint(view, 1, -1));
     const row = [hover];
     for (let i = 0; i < 4; i++) row.push(fx(paint(view, i, -1)));
-    for (const st of [0, 1, 2, 1]) row.push(fx(paint(view, st, st)));
+    for (const st of STRIKE) row.push(fx(paint(view, st, st)));
     const b = buckle(hover, 0.8);
     row.push(tint(b, 0.92, 14), downed(hover, false, true, foot), downed(hover, true, true, foot));
     frames.push(row);

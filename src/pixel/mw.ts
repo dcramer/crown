@@ -8,6 +8,9 @@ import { Pix } from './Pix';
 import { R } from './doll';
 import { TEAM_RAMPS, rgb } from './palette';
 
+/** A rig's attack steps in order: the windup held, the strike as the blow lands (Unit.ts lands it at half the swing), the follow-through. */
+export const STRIKE = [0, 0, 1, 2];
+
 const BASE = '/mw/';
 const sheets = new Map<string, Pix>();
 let redToCyan: Map<number, number> | null = null;
@@ -130,6 +133,58 @@ export function buckle(src: Pix, k = 0.8): Pix {
     for (let x = 0; x < src.w; x++) {
       const v = src.px[y * src.w + x];
       if (v) out.px[(y1 - Math.round((y1 - y) * k)) * src.w + x] = v;
+    }
+  return out;
+}
+
+/**
+ * Going over: `src` turned `deg` about its feet (clockwise, so it falls to the right; negative, to the left), then
+ * set back on the foot line in the middle of its cell, as the body it falls into lies.
+ */
+export function topple(src: Pix, foot: number, deg: number): Pix {
+  const out = new Pix(src.w, src.h);
+  const a = (deg * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a),
+    cx = src.w / 2;
+  const turned = new Pix(src.w * 2, src.h * 2);
+  let x0 = 1e9,
+    x1 = -1,
+    y1 = -1;
+  // each pixel of the turned frame looked up in the upright one at nine points, and the colour most of them land on
+  // kept (looked up, not pushed, so it has no holes; at one point a turned figure frayed into single pixels)
+  const got: number[] = [];
+  for (let y = 0; y < turned.h; y++)
+    for (let x = 0; x < turned.w; x++) {
+      got.length = 0;
+      for (let j = 0; j < 9; j++) {
+        const dx = x - src.w + 0.5 + ((j % 3) - 1) / 3,
+          dy = y - src.h + 0.5 + (((j / 3) | 0) - 1) / 3;
+        const sx = Math.floor(cx + dx * c + dy * s),
+          sy = Math.floor(foot + 1 - dx * s + dy * c);
+        const u = sx < 0 || sy < 0 || sx >= src.w || sy >= src.h ? 0 : src.px[sy * src.w + sx];
+        if (u) got.push(u);
+      }
+      if (got.length < 5) continue;
+      let v = got[0],
+        most = 0;
+      for (const u of got) {
+        let n = 0;
+        for (const w of got) if (w === u) n++;
+        if (n > most) (most = n), (v = u);
+      }
+      turned.px[y * turned.w + x] = v;
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+  if (x1 < 0) return out;
+  const ox = Math.round((src.w - (x1 - x0 + 1)) / 2) - x0,
+    oy = foot - y1;
+  for (let y = 0; y < turned.h; y++)
+    for (let x = 0; x < turned.w; x++) {
+      const v = turned.px[y * turned.w + x];
+      if (v && x + ox >= 0 && x + ox < src.w && y + oy >= 0 && y + oy < src.h) out.px[(y + oy) * src.w + x + ox] = v;
     }
   return out;
 }

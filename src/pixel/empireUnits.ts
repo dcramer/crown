@@ -16,7 +16,7 @@ import { DYE, R, part, Doll, type Mats, type Part, type View } from './doll';
 import { ASH, carry, figure, longbow, type FigureSpec } from './dollUnits';
 import { HORSE } from './mounts';
 import { Pix } from './Pix';
-import { buckle, flipX, teamed, tint } from './mw';
+import { buckle, flipX, teamed, tint, topple } from './mw';
 import type { FrameSet, MWFrames } from './mwUnits';
 
 const P = part;
@@ -1010,7 +1010,8 @@ function trebuchet(team: number, look: number): MWFrames {
     for (const p of [3, 4, 2, 3] as Pose[]) row.push(fx(draw(p)));
     const body = row[0];
     const wreck = fx(draw(5, 0, D === 'up' || D === 'down' ? 'right' : D));
-    row.push(tint(buckle(body, 0.85), 0.92, 14), tint(wreck, 0.95), tint(wreck, 0.8));
+    // (between, the frame racks over as the axle goes)
+    row.push(tint(buckle(body, 0.85), 0.92, 14), tint(topple(buckle(body, 0.62), 36, D === 'left' ? -12 : 12), 0.92), tint(wreck, 0.8));
     frames.push(row);
   }
   return { frames, w: T, h: T, ax: T / 2, ay: 36, sets: SETS.map((s) => ({ ...s })) };

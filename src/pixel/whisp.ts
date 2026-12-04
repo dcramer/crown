@@ -145,7 +145,9 @@ export function whispFrames(team: number): MWFrames {
   for (let dir = 0; dir < 8; dir++) {
     const row: Pix[] = [frame(dir, 'idle', 0)];
     for (let i = 0; i < 4; i++) row.push(frame(dir, 'walk', i));
-    for (const i of [0, 1, 2, 1]) row.push(frame(dir, 'attack', i));
+    // drawn in, swelling, the flare as the blow lands, drawn in again (swelling again after the flare, it read as a
+    // second blow)
+    for (const i of [0, 1, 2, 0]) row.push(frame(dir, 'attack', i));
     for (let i = 0; i < 3; i++) row.push(frame(dir, 'die', i));
     frames.push(row.map((p) => teamed(p, team)));
   }
