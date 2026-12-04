@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "about": "The AI verification flags (docs/AI.md, \"How to verify\"). Starting values from the audit; calibrate on main, then ratchet. Bump `version` with every change and say why in the commit.",
  "variety": {
   "modalOpeningMax": 0.6,
@@ -19,7 +19,7 @@
   "lengthRealMax": 35
  },
  "dumb": {
-  "overMainP95Share": 0.15,
+  "familyAlpha": 0.05,
   "minSideGames": 20,
   "stuckMaxSeconds": 30
  },

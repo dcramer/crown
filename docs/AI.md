@@ -139,7 +139,7 @@ A game counts for the AI when it wins, or when it leads on worth at the time lim
 - `commit`, every AI commit, minutes:
   - the watchers change nothing (`same.mjs`; with `--url`, `tools/determinism.mjs` too);
   - the exploiter suite at its targets (6 games each);
-  - 60 games on 30 paired seeds (20 side-games a people, the least the dumb counters are judged on), failing on a flag main's baseline does not trip. They are the baseline's own first seeds, so an unchanged AI plays the very same games.
+  - 60 games on 30 paired seeds (20 side-games a people, the least the dumb counters are judged on), failing on a flag main's baseline does not trip. They are the baseline's own first seeds, so an unchanged AI plays the very same games. A dumb counter flags a people only when more of its side-games pass main's 95th percentile than main's own did, by Fisher's exact test at 0.05 shared across all 60 people × counter tests (about 9 of 20 side-games against main's 2 of 40). A flat share flagged some counter by chance in most runs, so every fix failed.
 - `merge`, before an AI merge, about an hour:
   - SPRT against `origin/main` at Normal and Hard;
   - variety and arc flags on 30 paired seeds against main's.
