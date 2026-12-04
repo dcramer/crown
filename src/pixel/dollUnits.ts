@@ -38,6 +38,10 @@ export interface FigureSpec {
   build?: Build;
   /** Short legs: a stocky, low figure. */
   squat?: boolean;
+  /** Rows let into the legs: a long-legged, tall people (the Empire's). */
+  long?: number;
+  /** The cell on foot, when taller than the shared one (CELL): room over the head for a taller figure. */
+  cell?: number;
   /** Long robe: legs hidden, hem drawn instead (anchored at the bottom centre, on the foot line). */
   robe?: Part;
   /**
@@ -83,7 +87,7 @@ export { MOUNT_CELL };
  */
 export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry?: 'gold' | 'lumber' | 'oil', opts?: { compact?: boolean; turn?: 'down' | 'up' }): Pix {
   const mounted = !!s.mount;
-  const size = mounted ? MOUNT_CELL : CELL;
+  const size = mounted ? MOUNT_CELL : s.cell ?? CELL;
   const d = new Doll(size, size);
   const m = s.mats;
   const bob = act === 'walk' && frame % 2 === 1 ? 1 : 0;
@@ -100,7 +104,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   // the diagonals stand on the front (or back) stance under the three-quarter body (on the profile's
   // stride, SE and NE were the side view by a few pixels)
   const legView = view === 'side' && opts?.turn && !mounted ? opts.turn : view;
-  const leg = legs(legView, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0);
+  const leg = legs(legView, act === 'walk' ? frame : 0, s.build, small ? (s.squat ? 3 : 2) : s.squat ? 1 : 0, s.long);
   const legY = foot - (leg.rows.length - 1);
   // the diagonals on foot: a three-quarter body, the front (or back) torso with its far shoulder cut
   // away over the profile's legs and arm (with only the head turned, SE, E and NE were one pose)
@@ -284,11 +288,12 @@ const BENT: Record<'side' | 'front', Record<Build, string[]>> = {
  * head lolled further than the body, the weapon arm flung out empty and the weapon let go, tumbling free of the hand.
  */
 export function figureFall(s: FigureSpec, view: View, opts?: { turn?: 'down' | 'up' }): Pix {
-  const d = new Doll(CELL, CELL);
+  const cell = s.cell ?? CELL;
+  const d = new Doll(cell, cell);
   const m = s.mats;
-  const foot = CELL - 2,
+  const foot = cell - 2,
     side = view === 'side';
-  let cx = CELL / 2 - (side ? 1 : 0);
+  let cx = cell / 2 - (side ? 1 : 0);
   const tq = side && opts?.turn ? s.torso[opts.turn] : null;
   const torso = tq ? { rows: tq.rows.map((r) => r.slice(2)), ax: tq.ax - 2, ay: tq.ay } : s.torso[view];
   const headP = s.head[side && opts?.turn ? opts.turn : view];

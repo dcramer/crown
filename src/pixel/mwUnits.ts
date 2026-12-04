@@ -494,7 +494,7 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
       }
     frames.push(row);
   }
-  const sz = spec.mount ? MOUNT_CELL : DOLL_CELL;
+  const sz = spec.mount ? MOUNT_CELL : spec.cell ?? DOLL_CELL;
   const out = { frames, w: sz, h: sz, ax: sz / 2, ay: sz - 2, sets };
   // every figure stands at the full doll's size (about three heads tall; shrunk to three quarters, units were
   // too small beside the buildings); a champion is a size step over the line (at line size the Lion Knight
