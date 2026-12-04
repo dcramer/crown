@@ -149,14 +149,14 @@ What any unit of a people looks like before its role does:
 
 | Unit | The one shape in flat black | Idle / walk / attack |
 |---|---|---|
-| Villein | **hump-backed and bent:** the smallest Empire figure (0.85 of the line), bent 20–30° at the waist with the head ahead of his toes. A lumpy tied sack, at least a third of his height, rises behind the head line, with the mattock lashed to it head-down. A wide, flat, low-crowned straw brim | trudging, short steps; working, the mattock comes off the sack and swings from shoulder height to the ground, never above the head |
+| Villein | **hump-backed and bent:** the smallest Empire figure (0.85 of the line), bent 20–30° at the waist with the head ahead of his toes. A lumpy tied sack, at least a third of his height, rises behind the head line, with the mattock lashed to it head-down and inside the sack's outline (a haft across the sack read as a crossbow at 3×). From behind, the sack hangs over the left shoulder, not centred, so his back is not the Man-at-Arms'. Anything on the sack is drab: no green, no dye but the band. A wide, flat, low-crowned straw brim | trudging, short steps; working, the mattock comes off the sack and swings from shoulder height to the ground, never above the head |
 | Line (Militia on) | **the kite bulge:** a dark kite from chin to knee, pointed at the foot, out in front of the body, the legs braced wide under an upright torso (pass 4) | kite forward in every pose; the short blade over its rim |
 | Archer, Crossbowman | **a horizontal span at the shoulder,** wider than the body (at least 1.6× the shoulders in SE and E). The bow arm is straight out with the drawn recurve at its end, or the crossbow is levelled with the prod across. A quiver's arrow tips spike up behind the far shoulder. Facing S, the body turns three-quarter, so the span still shows | idle, bow low and forward on the diagonal, an arrow nocked (never slung: a slung bow vanishes); walk, the same; attack, full draw |
 | Longbowman | **a bent stave taller than the man, held out at arm's length** on the bow side with a string line, unlit. A tall-crowned, narrow-brimmed hat, never the Villein's wide flat brim | as the Archer's; at full draw the stave bends in a long, shallow arc |
 | Monk | **the tallest Empire figure on foot, a ground-length bell:** a habit flaring to the ground with no legs. A straight crook beside him, taller than he is, its hook above his head with a lit top. One hand raised | walk, gliding, the crook planted with each step; cast, the crook raised high and forward |
 | Cavalry | **a level horse in stride with an upright lance:** a dark horse, the housing stopping at the hock so the legs show, the rider upright, the lance's pennon high above | stately walk; the charge brings the lance down level |
 | Trebuchet | **the arm up and the counterweight hung,** wider than tall at the base, the white mantlet below the pivot | packed, a long, low cart |
-| Isolde | **1.4× the cavalry:** a plume, a cape lifting off the croup, the gold ground ring, a white charger | as the cavalry |
+| Isolde | **1.4× the cavalry:** a plume, a cape lifting off the croup, the gold ground ring, a white charger in a full caparison, white with the cross, to the fetlocks with a jagged gilt hem (hers alone: the hock rule is the line cavalry's). **Nothing on her stands upright:** the greatsword is raised about 45° forward, since the upright lance is the cavalry's mark (2026-12-04, after she read as cavalry 6 of 12) | as the cavalry |
 | Powder Sapper | **a man behind a barrow:** a one-wheeled barrow longer than he is tall, the wheel in front, the keg in its bed, the handles back to his hands; he leans 30° into it. Longer than tall, the only Empire foot unit that is (the user's "go bolder", 2026-12-04) | walk, pushing, the wheel turning; attack, he tips the keg out at the wall and runs |
 
 - **What the bowmen get that the line never has:** a horizontal span (arm and bow) at shoulder height. The line's mass sits low and in front (the kite), and the archer's sits high and to the side. That's what tells a bowman behind the line from the line.
@@ -241,6 +241,8 @@ What any unit of a people looks like before its role does:
 | Shearman (new, approved 2026-12-04) | **a walking wall:** a long, low box wagon of overlapping planks, slab-sided and taller than the oxen, two oxen yoked in front, the swivel gun on a post at the top centre, a coin painted on the planks. Longer than tall, at least 2× the Powder Cart's length. Its men crouch along its lee side | the oxen plodding; firing, the swivel gun turns and smokes |
 | Captain Nell | **a mule, not a horse:** long ears up, a short, deep body, saddlebags bulging both sides past its flanks; Nell upright under a plumed broad hat; a short coin standard (a disc on a pole) on the saddle; 1.4× an Outrider, the gold ground ring (the user approved the mule, 2026-12-04) | a jogging mule; her shot, from the saddle |
 
+**Team colour off the sash** (2026-12-04, the outline pass's teamcheck): where a shape has no man's chest to carry the sash, the dye goes on a strip of the load: Nell's saddlebags, a band round the Ribald's box, the Powder Cart's trail. It stays a strip, never a panel, and never a cloth over a beast (a caparison is the Empire's).
+
 **Clashes inside:** the Pikeneers and the Triflemen are both knots of short men. The pikes go up in a bunch (verticals over the knot), and the handguns go across the chest (diagonals); a player reads the bristle.
 
 **Clashes across:** the Empire everywhere it has men. The Company keeps the **crowd, the short men, the brims and the
@@ -265,7 +267,7 @@ ochre against cold white and steel.
 | Conscript (`melee`) | squat and broad | 0.9 × 1.3 | a horned helm, a round hide-and-bronze shield | low, shield forward | soot, bronze, a pale pelt |
 | Rocket Shoulder (`ranged`) | squat | 0.9 | the tube on the shoulder, green at the breech | kneeling to fire | bronze, soot |
 | Tusk Rider → Stealth Boar (`cavalry`) | a boar and an upright rider | L | tusks forward, the rider's axe high | charging | hide, bronze |
-| Hogtillery (`siege`) | a **bigger, slower** boar **towing** a long-barrelled gun on wheels | XL, long | the barrel cocked up behind the beast | plodding | hide, bronze, green breech |
+| Hogtillery (`siege`) | a **bigger, slower** boar **towing** a long-barrelled gun on wheels | XL, long | a long barrel rising forward over the boar from the carriage behind it | plodding | hide, bronze, green breech |
 | Blackened Hand (`caster`) | a gaunt zealot, the one tall Gnash in the line (Ruk, the champion, stands taller and broader still) | 1.1, staff 1.35 | a black-daubed hand raised, a crystal-lit staff | upright | soot robes, green light |
 | Porca (`air`) | a flying war-sow with a rider on her back (the lore's, NAMES.md) | XL | rockets slung under her belly | flying | hide, bronze, green at the rocket tails |
 | Sabotusk (`sapper`) | squat, running | 0.85 | a green-lit charge strapped to the back | sprinting, head down | soot, green |
@@ -281,9 +283,9 @@ ochre against cold white and steel.
 | Conscript | **a low wedge behind a disc:** a round shield held forward, horns out to the sides (never up: points over the head are the Warden's antlers), legs wide, head ahead of the shoulders | shield forward in every pose |
 | Rocket Shoulder | **a kneeling lump under a long tube:** the tube longer than he is tall, level on the shoulder, pointing forward | walking, the tube on the shoulder; firing, kneeling, a backblast plume behind. The kneel is a pose inside the 2 s cooldown, not a setup the rules have |
 | Tusk Rider, Stealth Boar | **a level boar with a man upright on it:** the tusks forward, the rider's axe high | charging, the axe down |
-| Hogtillery | **beast, then barrel:** a bigger, slower boar towing a long-barrelled gun on two wheels behind it, the barrel cocked up 30–45°; at least 2.5× as long as tall (the user approved the tow, 2026-12-04) | plodding; firing, the boar stands, the trail drops and the barrel kicks. Poses only, inside the cooldown: the Gnash siege has no unlimber, so nothing may suggest a deploy |
+| Hogtillery | **beast, then barrel:** a bigger, slower boar towing a two-wheeled carriage behind it, a long barrel rising 32–42° forward over the boar from the carriage; about 1.6× as long as tall (the user approved the tow, 2026-12-04). The barrel points the way the shot goes: a unit faces what it shoots. The rising diagonal, a spike above the boar even from behind, is what parts it from the Flame Tankard (rolecheck 0.37 on 0811e86f). The old 2.5× was for a level gun; a forward barrel ending at the snout can't reach it (the Gnash owner, 2026-12-04) | plodding; firing, the boar stands, the trail drops and the barrel kicks. Poses only, inside the cooldown: the Gnash siege has no unlimber, so nothing may suggest a deploy |
 | Blackened Hand | **the one tall Gnash in the line, a robe to the ground:** a crystal-lit staff above the head and a black hand raised | gliding; casting, both arms up |
-| Hogvester | **a boar dragging a low sledge:** no wheels, a heap of green crystal no higher than the boar's back, the whole shape flat and low. The Hogtillery's two wheels and cocked barrel are what part the two | plodding; at the field, the sledge filling |
+| Hogvester | **a boar dragging a low sledge:** no wheels, a heap of green crystal no higher than the boar's back, the whole shape flat and low. The Hogtillery's two wheels and rising barrel are what part the two | plodding; at the field, the sledge filling |
 | Mobile Construction Yak | **a yak under a folded yurt:** a tall domed load on a shaggy beast | plodding; deploying, the yurt unfolds |
 | Flame Tankard (new, approved 2026-12-04) | **crew, then barrel:** a squat bronze tankard on two wheels, pushed from behind by two Conscripts (horns out to the sides), the nozzle forward with green fire at its lip. No boar: a third beast pulling a load would undo the Hogvester and Hogtillery split (the Gnash owner) | pushed at a walk; firing, a short gout of green fire from the nozzle |
 | Sabotusk | **a sprinter bent double:** head down, a charge strapped high on the back | sprinting always |
@@ -306,20 +308,20 @@ ochre against cold white and steel.
 
 | Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
 |---|---|---|---|---|---|
-| Whisp (`worker`) | a light mote | S | a trail; it floats | drifting | moonlight (no body) |
-| Druid of the Clause (`melee`) | a broad-shouldered druid, upright, in a bearskin cloak (the repaint in 8a05b52d) | 1.15 | a bear's head as a hood, a claw forward | upright, claw out (never prowling: that is the Bear's and the cat's gait) | bearskin brown, moss |
+| Whisp (`worker`) | a light mote | S | a trail; it floats; hauling, its gold load and a laden, lower drift are the worker cue; never a tool, and no load at idle. The read judges it on its hauling frames | drifting | moonlight (no body) |
+| Druid of the Clause (`melee`) | a broad-shouldered druid, upright, in a bearskin cloak (the repaint in 8a05b52d) | 1.15 | a bear's head as a hood; **two bear-claw gauntlets**, three hooked talons spread on each (a fan, not a block); at idle one raised above the shoulder line, talons up, the other low and forward. The talons stay under the top of the head: points above it read as antlers or horns | upright, leaning 10° at most, a claw up (never prowling: that is the Bear's and the cat's gait); attacking, an overhead rake | bearskin brown, moss |
 | Bear of the Clause (`bear`) | a bear | M+ | a leaf mantle over the hump | four-legged | brown |
-| Sentinel (`ranged`) | slender, long-legged, a leaf hood (the antler crown is the Warden's) | 1.15 | a **crescent** bow, a pale string | leaning into the draw | ash-pale cloak, bark leather |
+| Sentinel (`ranged`) | slender, long-legged, shoulders 0.75 wide, a **pointed** leaf hood (the antler crown is the Warden's) | 1.15 | a **crescent** bow, a pale string, a quiver on the back | leaning into the draw | ash-pale cloak, bark leather |
 | Hauntress (`cavalry`) | a pale striped great-cat and a low rider | L | the three-bladed glaive raised | a long prowl | pale ash fur, dark stripes |
-| Mountain Gaunt (`siege`) | a giant **in a man's shape** (a head, two arms) with bark-and-moss hide, not grey stone; no roots or leaf crown, which are the uprooted ancients' | XL | a tree trunk for a club, moss on the shoulders | lumbering | bark brown, moss green |
-| Druid of the Talion (`caster`) | slender, in an **owl-feather mantle** | 1.15, staff 1.4 | a feathered cowl like a beak, wings of cloak spread when casting | upright, arms out | barred feather grey-brown |
+| Mountain Gaunt (`siege`) | a giant **in a man's shape** (a head, two arms) with bark-and-moss hide, not grey stone; no roots or leaf crown, which are the uprooted ancients' | XL | a **mossy boulder carried on the lead shoulder**, hurled two-handed overhead; moss on the shoulders. Never a club, and no sling: he is siege at range 7, and a club read as melee or cavalry (siege 0/22 in the elms outline read; the Night Elms owner, 2026-12-04) | lumbering; firing, the boulder up over the head in both hands | bark brown, moss green |
+| Druid of the Talion (`caster`) | slender, in an **owl-feather mantle** over a **bell robe to the ground**, no legs showing (the caster cue: exempt from the body rule's 55% leg share, which applies above the robe only; the Defroster's robe floats over a gap) | 1.15, staff 1.4 | a feathered cowl like a beak, wings of cloak spread when casting | upright, arms out | barred feather grey-brown |
 | Hippogriff (`air`) | a winged beast | L | pale wings | flying | ash, white |
 | Night Owl (`scout`) | an owl | M | round face, wide eyes | gliding | barred brown |
 | Green Warden (`warden`) | a tall druid | 1.4× a Sentinel | a **crown of living antlers in leaf**, a staff with a lantern | still, staff planted | bark, leaf, lantern light |
 | Priestess of the Gloam (`priestess`) | a **white, unstriped** great-cat, larger, and an upright rider | 1.4× the Hauntress | a moon disc behind her head; a bow drawn | rider upright, not low | white, silver |
 | Uprooted ancients | the building on root legs | XL | each its own crown | slow | bark, night leaf |
 
-**Owner's limits** (the Night Elms session, 2026-12-03): the Clause and the Bear must stay easy to tell apart; no new tells of rank or state (nothing for the Glade Stalker or Wild Hunter upgrades, no shifted-claw hints); the antler crown is the Warden's alone (only the Night Elms field him).
+**Owner's limits** (the Night Elms session, 2026-12-03; the outline round, 2026-12-04: the Hauntress, Priestess, Warden, Night Owl and Hippogriff change only if rolecheck names one in a worst pair, and then the owner rules before any drawing): the Clause and the Bear must stay easy to tell apart; no new tells of rank or state (nothing for the Glade Stalker or Wild Hunter upgrades, no shifted-claw hints); the antler crown is the Warden's alone (only the Night Elms field him).
 
 **Clashes inside:**
 - Hauntress and Priestess are one cat today. The Priestess's cat is white and unstriped and 1.4×, and she sits **upright** with a bow under a moon disc, where the Hauntress lies low with a glaive.
@@ -467,6 +469,8 @@ Only one change below needs a new idea rather than a new drawing of the old one:
 Two body changes are listed for visibility but stay inside their concepts:
 2. **The Empire's Powder Sapper pushes his keg on a barrow.**
 3. **The Gnash's Hogtillery tows its gun** behind a bigger boar instead of carrying it.
+
+**Open, for the user** (raised 2026-12-04 by the Night Elms owner, not decided in the art pass): the Whisp reads as a worker 0–2 times in 22 from an idle crop. A 90% worker read at idle likely needs a figure with a tool, which ends the Warcraft III wisp homage. The owner's ruling keeps the wisp, reads it by its gold haul and laden drift, and judges it on its hauling frames. Keep the wisp and judge it hauling, or redraw the worker?
 
 ## What lands where
 
