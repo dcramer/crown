@@ -74,6 +74,36 @@ export function swing(dx: number, dy: number, deg: number): [number, number] {
   return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)];
 }
 
+/** The cells a part fills: its first and last column and row (-1s when empty). */
+export function partBox(p: Part): { i0: number; i1: number; j0: number; j1: number } {
+  let i0 = 1e9,
+    i1 = -1,
+    j0 = -1,
+    j1 = -1;
+  p.rows.forEach((row, j) => {
+    for (let i = 0; i < row.length; i++)
+      if (row[i] !== '.' && row[i] !== ' ') {
+        i0 = Math.min(i0, i);
+        i1 = Math.max(i1, i);
+        if (j0 < 0) j0 = j;
+        j1 = j;
+      }
+  });
+  return { i0, i1, j0, j1 };
+}
+
+/** A part foreshortened down the screen to `k` of its height (each new row the nearest old one), its anchor kept on it. */
+export function squashPart(p: Part, k: number): Part {
+  const n = Math.max(1, Math.round(p.rows.length * k));
+  const rows = Array.from({ length: n }, (_, j) => p.rows[Math.min(p.rows.length - 1, Math.floor((j + 0.5) / k))]);
+  return part(p.ax, Math.round(p.ay * k), ...rows);
+}
+
+/** A part put with its anchor at row `y`, cut off below row `ground`: what sinks under the foot line is folded out of sight. */
+export function cutBelow(p: Part, y: number, ground: number): Part {
+  return part(p.ax, p.ay, ...p.rows.map((r, j) => (y + j - p.ay > ground ? '.'.repeat(r.length) : r)));
+}
+
 /** A frame shifted whole by (dx, dy), what falls off the edge lost. */
 export function nudge(src: Pix, dx: number, dy: number): Pix {
   const out = new Pix(src.w, src.h);
