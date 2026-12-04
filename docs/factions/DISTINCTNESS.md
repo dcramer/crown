@@ -127,7 +127,7 @@ What any unit of a people looks like before its role does:
 | Unit | Body and proportions | Size tier | Signature | Pose or gait | Palette family |
 |---|---|---|---|---|---|
 | Villein (`worker`) | small man, round-shouldered | 0.85 | a tool over the shoulder (axe, pick or basket), a straw hat | bent, trudging | an undyed linen surcoat with the cross over brown wool, straw |
-| Militia line (`melee`) | tall narrow man, small head | 1.0 → 1.1 by the Longer Swordsman | Militia: a small round board and cudgel; Man-at-Arms on: a kite shield, crested helm | upright, shield forward | quilt, then mail, then white surcoat over steel, gold trim |
+| Militia line (`melee`) | tall narrow man, small head | 1.0 → 1.1 by the Longer Swordsman | **a dark kite shield, chin to knee, square to the viewer, the team cross on its face**, in every Age; a short blade over its rim | upright torso, legs braced wide, shield forward | the surcoat's white showing only above and below the shield; quilt, then mail, then steel |
 | Archer → Crossbowman (`ranged`) | tall narrow man | 1.0 | the bow held out sideways; a hood with a point; the Crossbowman's crossbow levelled, **no pavise** | side-on, drawing | white surcoat and cross over leather, a dark hood |
 | Longbowman (`longbow`) | tall narrow man | 1.05 | a **straight** yew stave taller than he is; a brimmed hat | side-on, full draw | white surcoat and cross over green-brown leather |
 | Scout Cavalry line (`cavalry`) | a big **dark** warhorse, barded | L | a lance carried **upright** with a pennon; a caparison of broad team colour that grows with each Age | stately walk | steel, white surcoat; a white caparison with the cross on the flank, longer with each Age (Isolde's white charger is the Empire's only pale horse) |
@@ -135,6 +135,19 @@ What any unit of a people looks like before its role does:
 | Monk (`caster`) | man in a habit that flares at the hem | 1.0, staff 1.35 | a crook taller than he is with a small lit top; a tonsure | slow, one hand raised | undyed brown with a white scapular and the cross, the only Empire man with no steel |
 | Powder Sapper (`sapper`) | a man **pushing a keg on a barrow** | 0.95 with the barrow | the barrow's wheel and the keg | leaning into the barrow | brown, iron bands |
 | Dame Isolde (`lionknight`) | a white barded charger, a veteran knight | 1.4× the cavalry | a **plume and a cape**, a standard of her own; the keg with a ribbon for the Breaching Charge | upright in the saddle | white, gold, steel; grey at the temples |
+
+**The line in a pack** (2026-12-04, the coordinator's question). On whole-unit crops in packed fights, with the hero ring and a valid Council anchor, readers got the line right 0% (main) and 4% (pass 3b) at 4×, and 24% and 12% at 3×. About 80% said "can't tell": "one more steel-and-white figure in a crowd". A shield forward is the right rule, but it was too small. The line is the one Empire role whose front is **dark**:
+- **The shield is the biggest shape on the man,** at least half his height, chin to knee, and held across the body so its face shows in every facing. Even in profile it is at least 60% as wide as it is tall; only walking away does it show its back, which is dark wood too.
+- **Its face is dark:** tarred plank, then iron, then blued steel, with a light steel rim. The team cross moves from the surcoat onto it, so team colour stays one area in the same place (over the chest). Here the cross is in the dye's middle-to-light steps, because the ground under it is dark: the one place the dye is lighter than what's around it.
+- **The surcoat's white frames the shield,** at the shoulders and the skirt below it. A pack reads as a wall of dark kites set in white, where every other Empire role is white in front with a dark top. A pale or painted face was rejected: it is one more pale panel on a white army, and a team-painted face breaks the one-area rule (art round 9's one red mass).
+- **It is the same in every Age.** The Militia gives up the small round board for a plank kite. The Age changes the rim and finish (rope-bound plank, iron, blued steel, gilt rim at the Imperious), never the size, shape or value.
+- **The shape keeps the peoples apart:**
+  - The kite is pointed at the foot, carried off the ground by a man standing up.
+  - The Gnash Conscript's shield is round, and a round shield is theirs.
+  - The Company's pavise is a rectangle standing on the ground, with men crouched behind it.
+  - The Council's Mason has no shield.
+  - The Elms' Clause shows a claw.
+- **The stance is braced and wide at the legs, with the torso upright,** so it never takes the Gnash's hunch. The blade stays low, over the shield's rim, never above the head, where it would read as a caster's staff.
 
 **Clashes inside:**
 - Villein, Militia, Archer, Monk and Sapper are one doll today (all 2.875). Fixed by the role rules: the Villein a step down and bent; the Militia shielded; the Archer side-on; the Monk the tallest, in a flared habit; the Sapper behind a barrow.
