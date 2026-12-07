@@ -475,3 +475,15 @@ A 24-game pair swings about ±2.5 wins on noise alone, so single pairs moving by
 **What moved the balance:**
 - **The unit mix is the strongest lever.** The Tuskborn went from 4–19 to 9–11 against the Rimebound, and from 5–19 to 13–11 against the Lionguard, by weighting their spear-throwers 6 to the Marauders' 4. Push timing and push share moved nothing.
 - **The Wellwrought were supply-bound, not gold-bound.** Wells are their supply, and the stones run out. Once the stones are gone they now raise extra Wellhouses, and that took them from 30% of the time at the cap to 2%.
+
+## The SPRT log
+
+Every AI change that lands, with its SPRT (`tools/verify-ai/sprt.mjs`, seed0 3000, pairs capped at 1000 a difficulty). A behaviour fix is tested at [-10, 0] Elo and lands when it isn't worse and its own measure moved; a strength change at [-15, +5]; a fairness fix (the AI giving up something a player can't do) at [-30, 0], and its cost is recorded here as accepted.
+
+| Commit | Change | Normal | Hard |
+|---|---|---|---|
+| 0bbb32eb | The scout walks to the foe's base and looks at it | 1000 pairs, +0.4 [-13.2, +13.9], LLR 1.11 | 858 pairs, +10.7 [-3.6, +25.1], LLR 2.93: pass |
+| 7427542c | Trade with this side's own Pedlar wagon | none: a port onto the two-wagon Pedlar | none |
+| 72b8dcb0 | A champion's gold held only once its aether is nearly there | 40 pairs, +13.0 [-5.6, +31.7], LLR 2.00: pass | 740 pairs, -2.8 [-8.3, +2.7], LLR 2.79: pass |
+
+0bbb32eb's own message gives a Hard line (1000 pairs, -0.7, LLR 1.24) that is void: it ran before 87336d6c, when a mixed bundle could seat an AI on another checkout's copy of the rules. The line above is the rerun.
