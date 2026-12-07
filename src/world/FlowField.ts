@@ -146,8 +146,9 @@ export class FlowField {
   /**
    * Waypoints from (sx,sz) toward (gx,gz), which should lie near the field's goal (a soldier's
    * slot in the formation). Walks downhill until the slot is in plain sight, then heads straight
-   * for it; corners are smoothed by line of sight. Null when the start can't reach the goal, or when ground shut
-   * since the field was made leaves no way further down (a mere thawed, a wall raised across the way).
+   * for it; corners are smoothed by line of sight. A slot the goal can't see is reached up its own way down the
+   * field. Null when the start can't reach the goal, when a field laid as a corridor never reached the slot, or when
+   * ground shut since the field was made leaves no way further down (a mere thawed, a wall raised across the way).
    */
   pathFrom(sx: number, sz: number, gx: number, gz: number): PathPoint[] | null {
     const pf = this.pf;
@@ -166,29 +167,45 @@ export class FlowField {
     const gTile = toTile(gz) * N + toTile(gx);
     const slotOpen = !pf.blocked(toTile(gx), toTile(gz));
     const tiles: number[] = [tz * N + tx];
-    let cur = tiles[0];
+    let cur = tiles[0],
+      seen = false;
     for (let steps = 0; steps < N * 4; steps++) {
-      if (cur === this.goal || (slotOpen && (cur === gTile || (steps % 3 === 0 && pf.los(cur, gTile))))) break;
-      const cx = cur % N,
-        cz = (cur / N) | 0;
-      let best = -1,
-        bd = this.dist[cur];
-      for (let k = 0; k < 8; k++) {
-        const nx = cx + DX[k],
-          nz = cz + DZ[k];
-        if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
-        const ni = nz * N + nx;
-        if (this.dist[ni] < bd) {
-          // (a tile the field once crossed may be shut now: blocked costs nothing on a field made since)
-          if (pf.blocked(nx, nz) || (k >= 4 && (pf.blocked(cx + DX[k], cz) || pf.blocked(cx, cz + DZ[k])))) continue;
-          bd = this.dist[ni];
-          best = ni;
-        }
+      if (slotOpen && (cur === gTile || (steps % 3 === 0 && pf.los(cur, gTile)))) {
+        seen = true;
+        break;
       }
+      if (cur === this.goal) {
+        // (on a third step the check above has just looked)
+        seen = slotOpen && steps % 3 !== 0 && pf.los(cur, gTile);
+        break;
+      }
+      cur = this.down(cur);
       // short of the goal with nowhere lower to step: the ground has shut across the field's way
-      if (best < 0) return null;
-      cur = best;
+      if (cur < 0) return null;
       tiles.push(cur);
+    }
+    // a slot a whole-map field never reached is shut in, behind a wall: the way ends at the goal, outside it (below).
+    // A field laid toward its soldiers is only a corridor, and knows nothing past its edge: a slot off it (one handed a
+    // unit with a field kept from an earlier order) isn't this field's to lead to, and the caller searches the way.
+    if (slotOpen && this.dist[gTile] === Infinity && this.reach.length) return null;
+    // the last leg to the slot is smoothed with the rest: seen from where the walk stopped, the slot may not be seen
+    // from the corner before it, and a straight leg past a cliff's edge walks into the face for good. At the goal with
+    // the slot out of sight (up a cliff from it; a field kept from an earlier order), the slot's own way down the field,
+    // walked back up from where it meets ours, is the last stretch.
+    if (slotOpen && cur !== gTile && this.dist[gTile] < Infinity) {
+      if (seen) tiles.push(gTile);
+      else {
+        const up: number[] = [];
+        let t = gTile,
+          at: number;
+        while ((at = onWay(this.dist, tiles, t)) < 0) {
+          up.push(t);
+          t = this.down(t);
+          if (t < 0) return null;
+        }
+        tiles.length = at + 1;
+        for (let i = up.length - 1; i >= 0; i--) tiles.push(up[i]);
+      }
     }
     const out: PathPoint[] = [];
     let anchor = 0;
@@ -198,11 +215,48 @@ export class FlowField {
         out.push({ x: tc(tiles[anchor] % N), z: tc((tiles[anchor] / N) | 0) });
       }
     }
-    // (a slot the field never reached is shut in, behind a wall: the way ends at the goal, outside it)
     if (slotOpen && this.dist[gTile] < Infinity) out.push({ x: gx, z: gz });
     else out.push({ x: tc(cur % N), z: tc((cur / N) | 0) });
     return out;
   }
+
+  /** The open neighbour one step lower down the field from tile `i`, or -1 if none. */
+  private down(i: number): number {
+    const pf = this.pf,
+      dist = this.dist;
+    const cx = i % N,
+      cz = (i / N) | 0;
+    let best = -1,
+      bd = dist[i];
+    for (let k = 0; k < 8; k++) {
+      const nx = cx + DX[k],
+        nz = cz + DZ[k];
+      if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
+      const ni = nz * N + nx;
+      if (dist[ni] < bd) {
+        // (a tile the field once crossed may be shut now: blocked costs nothing on a field made since)
+        if (pf.blocked(nx, nz) || (k >= 4 && (pf.blocked(cx + DX[k], cz) || pf.blocked(cx, cz + DZ[k])))) continue;
+        bd = dist[ni];
+        best = ni;
+      }
+    }
+    return best;
+  }
+}
+
+/** Where tile `t` stands on a way walked down a field (each tile strictly lower than the last), or -1. */
+function onWay(dist: Float32Array, way: number[], t: number) {
+  const d = dist[t];
+  let lo = 0,
+    hi = way.length - 1;
+  while (lo <= hi) {
+    const m = (lo + hi) >> 1,
+      dm = dist[way[m]];
+    if (dm === d) return way[m] === t ? m : -1;
+    if (dm > d) lo = m + 1;
+    else hi = m - 1;
+  }
+  return -1;
 }
 
 /** Tenths of a step between two points dx, dz tiles apart, on the field's own costs. */
