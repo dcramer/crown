@@ -281,10 +281,12 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
       l.set(bx + bw, sy - 1, LIME[4]);
       // the plate turned to the flank, behind the arm
       plate(l, bx + 1, by + s.body.top + 2, Math.min(bw - 4, s.plate.w), bh - s.body.top - 2);
+      // a duct of light along the flank's foot, so the profile shows its light either side of an arm
+      seam(l, bx + 1, by + bh - 2, bw - 3);
     } else {
-      // from behind: a vent grille, dimly lit, and the chest's plate repeated on the back
-      grille(l, bx + 2, Math.max(by + 2, sy), bw - 4);
+      // from behind: the chest's plate repeated on the back, a vent grille over it (under it, the plate hid its light)
       plate(l, bx + Math.floor((bw - s.plate.w) / 2), by + s.plate.y + 1, s.plate.w, s.plate.h);
+      grille(l, bx + 2, Math.max(by + 2, sy), bw - 4);
     }
     s.dress?.(l, fb);
   });
@@ -344,8 +346,8 @@ function box3(l: Pix, s: BotSpec, x: number, by: number, fw: number, fd: number,
     slot(l, sx, sy, sw, s.slot.h, dim);
     plate(l, faceX + Math.floor((fw - pw) / 2) + 1, by + s.plate.y, pw, s.plate.h);
   } else {
-    grille(l, faceX + 2, Math.max(by + 2, by + s.slot.y), fw - 4);
     plate(l, faceX + Math.floor((fw - pw) / 2), by + s.plate.y + 1, pw, s.plate.h);
+    grille(l, faceX + 2, Math.max(by + 2, by + s.slot.y), fw - 4);
   }
 }
 
@@ -653,10 +655,10 @@ const MASON: BotSpec = {
 const LOBBER: BotSpec = {
   W: 30,
   quarter: true,
-  body: { w: 22, h: 9, top: 2, d: 20 },
+  body: { w: 22, h: 10, top: 2, d: 20 },
   slot: { w: 10, y: 3, h: 2 },
-  // (five rows, so the enamel inside its rim is a 3×3 patch: tools/audit/teamcheck.mjs)
-  plate: { w: 8, h: 5, y: 4 },
+  // (five rows, so the enamel inside its rim is a 3×3 patch: tools/audit/teamcheck.mjs; under the slot, not over its light)
+  plate: { w: 8, h: 5, y: 5 },
   legs: { len: 5, w: 6, gap: 7 },
   // (no arms and no pauldrons: their bumps at the shoulders made the squat block a club in flat black)
   arm: { pauldron: 0, fist: 3, w: 2 },
@@ -760,6 +762,7 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
         l.rect(bx + bw - 3, by + 4, 4, 1, LIME[5]);
         slot(l, bx + bw - 3, by + 5, 3, 2, dim);
         plate(l, bx + 4, by + 4, 9, 5);
+        seam(l, bx + 15, by + 6, bw - 19);
         return;
       }
       // turned, the flank and the front (or, turned away, the back) side by side, square, not sheared: a long
@@ -769,6 +772,7 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
         face = turn > 0 ? bx + bw - 4 : bx;
       hull(l, flank, bw - 4);
       plate(l, flank + 4, by + 4, 9, 5);
+      seam(l, flank + 15, by + 6, bw - 23);
       hull(l, face, fw);
       if (turn > 0) {
         l.rect(face + 1, by + 4, fw - 2, 1, LIME[5]);
@@ -1001,11 +1005,12 @@ const GOLEM: BotSpec = {
       slot(l, bx + bw - 3, by + 2, 3, 2);
       // the tank's flank and a team plate on it
       l.ellipse(bx + bw / 2, by + 9.5, 6, 5, (x, y, nx, ny) => verdAt(0.6 - (nx + ny) * 0.3));
-      l.rect(bx + bw / 2 - 6, by + 9, 12, 1, VERD[2]);
+      seam(l, bx + bw / 2 - 5, by + 9, 10);
       plate(l, bx + Math.floor(bw / 2) - 3, by + 5, 6, 4);
       l.rect(bx + bw - 1, by + bh - 6, 1, 5, SLOT);
     } else {
       grille(l, bx + 3, by + 3, bw - 6, 2);
+      seam(l, bx + 5, by + 8, bw - 10);
       plate(l, mx - 3, by + 9, 6, 4);
     }
   },
@@ -1055,7 +1060,7 @@ const ASHLAR_SUIT: BotSpec = {
     }
   },
   dress(l, f) {
-    const { view, act, i, bx, by, bw } = f;
+    const { view, act, bx, by, bw } = f;
     const mx = bx + Math.floor(bw / 2);
     if (view === 'side') {
       // Ashlar in profile in the open cockpit, the mitre stepping up over her
@@ -1089,10 +1094,10 @@ const ASHLAR_SUIT: BotSpec = {
       l.rect(mx - 1, by - 7, 3, 2, VERD[2]);
       l.set(mx, by - 6, LEY[3]);
       // the core in the chest, shown as a slot across a verdigris housing (a round core was a lamp)
-      const k = act === 'attack' ? [1.1, 1.5, 1.8, 1.1][i] : 1 - f.dim * 0.4;
-      l.rect(mx - 4, by + 5, 8, 6, VERD[1]);
-      l.rect(mx - 4, by + 5, 8, 1, BRONZE[3]);
-      slot(l, mx - 3, by + 7, 6, 2, Math.max(0, 1 - k));
+      l.rect(mx - 5, by + 5, 10, 6, VERD[1]);
+      l.rect(mx - 5, by + 5, 10, 1, BRONZE[3]);
+      slot(l, mx - 4, by + 7, 8, 2);
+      seam(l, mx - 3, by + 9, 6);
       band(l, bx, by + 3, bw, 3);
     } else {
       // from behind: her back and the hatch's rim; vents either side of the core's housing
@@ -1120,7 +1125,7 @@ const ASHLAR_SUIT: BotSpec = {
       const mx = h[0] + 14,
         my = h[1] + (act === 'attack' ? [-5, 0, -1, 3][i] : 5);
       barrel(l, h[0] - 5, h[1] - 1, mx, my, 4, 3);
-      l.rect(mx - 3, my - 3, 2, 6, BRONZE[2]);
+      l.rect(mx - 3, my - 3, 2, 6, VERD[4]);
       lens(l, mx + 1, my, 1.6, k);
       if (fire) {
         flash(l, mx + 3, my, 2.4);
@@ -1314,7 +1319,7 @@ function mangoose(view: View, act: Act, i: number): Pix {
         ky = hipY + 8,
         ax = hx + 1 + s,
         ay = foot - 1;
-      const B = far ? BRONZE.slice(0, 3) : BRONZE;
+      const B = far ? KNEE.slice(0, 3) : KNEE;
       const V = far ? VERD.slice(0, 3) : VERD;
       rod(l, hx, hipY, kx, ky, 4.4, far ? [TEAM[2], TEAM[2], TEAM[3]] : [TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[4]], far ? -0.1 : 0.05);
       rod(l, kx, ky, ax, ay, 2.6, far ? VERD.slice(0, 3) : VERD);
@@ -1574,10 +1579,11 @@ function hummingKite(view: View, act: Act, i: number): Pix {
     if (view === 'up') {
       l.ellipse(cx - 0.5, cy - 1.5, 3, 3, VERD[3]);
       l.ellipse(cx - 0.5, cy - 1.5, 1.6, 1.6, VERD[0]);
+      seam(l, cx - 3, cy + 3, 6);
     } else if (side) {
       l.ellipse(cx + 3.5, cy - 1.5, 2, 4, VERD[3]);
-      l.rect(cx + 4, cy - 4, 1, 5, SLOT);
-      l.rect(cx + 4, cy - 3, 1, 3, LEY[Math.min(3, Math.round(1.5 + k * 0.5))]);
+      l.rect(cx + 4, cy - 5, 1, 7, SLOT);
+      seam(l, cx + 4, cy - 5, 7, true);
     } else {
       l.ellipse(cx - 0.5, cy - 1.5, 5, 5, (x, y, nx, ny) => (nx + ny < -0.5 ? BRONZE[3] : VERD[3]));
       l.ellipse(cx - 0.5, cy - 1.5, 4, 4, SLOT);

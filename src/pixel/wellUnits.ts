@@ -6,14 +6,15 @@ import { R, part, type Part } from './doll';
 import { carry, figure, type FigureSpec } from './dollUnits';
 import { STRIKE } from './mw';
 import { Pix } from './Pix';
+import { LEY, VERD as KIT_VERD } from './councilKit';
 
 const P = part;
 
 /** Ramps, dark → light. */
 const STONE = [0x4c4940, 0x6e6a5c, 0x948e7c, 0xb8b09a];
-/** The lens's rod in verdigris (councilKit's VERD, its darkest four): warm bronze in mass is the Gnash's. */
-const VERD = [0x1e2c28, 0x2e443c, 0x445e54, 0x5e7a6c];
-const AETH = [0x166a52, 0x2aa880, 0x5adcb0, 0xa8f4d8];
+/** The lens's rod in verdigris (the kit's, its darkest four): warm bronze in mass is the Gnash's. */
+const VERD = KIT_VERD.slice(0, 4);
+const AETH = [LEY[1], LEY[1], LEY[2], LEY[3]];
 /**
  * His mason's cap in the side's colour: a verdigris cap left him a 2% bib with no patch to see at 1× (round 6,
  * tools/audit/teamcheck.mjs); the cap is the one mass every facing shows. His tunic was dyed too until round 9, and
@@ -22,10 +23,10 @@ const AETH = [0x166a52, 0x2aa880, 0x5adcb0, 0xa8f4d8];
  */
 const CAP = [R.team[0], R.team[1], R.team[1], R.team[2]];
 /** Lens glass: lit through, so the form shading never dulls it. */
-const GLOW = [0x2aa880, 0x5adcb0, 0x5adcb0, 0x8ae8c4];
+const GLOW = [LEY[1], LEY[2], LEY[2], LEY[3]];
 
 /** The lens's and goggles' rims in verdigris (councilKit's VERD, its lightest four). */
-const LENS_RIM = [0x2e443c, 0x445e54, 0x5e7a6c, 0x7c9888];
+const LENS_RIM = KIT_VERD.slice(1);
 /**
  * The Ingeneer's beam lens: a bronze rod crowned with a ring of ley glass, raised, levelled and thrust at the work
  * (the build beam leaves its glass: fx/Beams.ts).

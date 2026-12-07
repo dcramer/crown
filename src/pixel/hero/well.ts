@@ -15,7 +15,7 @@ import { Pix, hash2 } from '../Pix';
 import { goldMine, ORE, type Vein } from './neutral';
 import { councilPose } from '../councilUnits';
 import type { View } from '../doll';
-import { LIME as KIT_LIME, VERD as KIT_VERD, BRONZE as KIT_BRONZE, LEY_WORKS as LEY, INK, SLOT, block, column, core as leyCore, joint as kitJoint, speckle, tone } from '../councilKit';
+import { LIME as KIT_LIME, VERD_WORKS as KIT_VERD, BRONZE as KIT_BRONZE, LEY_WORKS as LEY, INK, SLOT, block, column, core as leyCore, joint as kitJoint, speckle, tone } from '../councilKit';
 
 /** Limestone, dark → light: the bible's ramp (councilKit.ts) from its second step, so the units and the works are one stone. */
 const LIME = KIT_LIME.slice(1);
