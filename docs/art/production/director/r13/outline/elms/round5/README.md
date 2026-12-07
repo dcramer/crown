@@ -28,3 +28,4 @@ Under the owner's rulings of 2026-12-07. No other unit changes: every other shee
 - Teamcheck and `--cb` flag nothing. Team share: Talion 12%, Gaunt 11% (the bar is 10%).
 - Palette-split (`--pair wild,rime --variants now`), Elms in Rimeswarm's cells / Rimeswarm in the Elms' / intersection, main → branch: vale-day 40/28/19 → 40/28/19; vale-night 49/17/16 → 50/17/16; vale-meld 38/28/27 → 38/34/27; winter-night 51/26/24 → 50/26/24. Only the meld moves: Rimeswarm in the Elms' cells, up 6 points.
 - The draw path is unchanged, so there was no perf run.
+- **Known trade (the Night Elms owner, 2026-12-07):** palette-split meld, Rimeswarm in the Elms' cells 28 → 34, is accepted. A melded Elm is drawn only for its owner (a foe sees nothing), so the meld scene measures only whether the Elms' own player confuses their hidden units with the Rimeswarm, which their selection and team colour answer. The intersection held at 27, and day, night and winter held.
