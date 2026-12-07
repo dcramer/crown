@@ -11,7 +11,7 @@ import { siteSprite } from './construction';
 import { flipX } from '../mw';
 import { tusk as gtusk } from '../gnash/kit';
 import { INK, TEAM as FTEAM, ball as fball, bar as fbar, column as fcolumn, layer as fl, slab as fslab, tone as ftone } from '../frames/kit';
-import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, R, RD, RL, RX, SMOKED, layer, hideRoof, logs, planks, doorway, boulders, tusk, warDrum, pole, shadeFrom, flaps, tent, greatHall, citadel, cone, skull, tuskArch } from './horn';
+import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, R, RD, RL, RX, SMOKED, layer, hideRoof, logs, planks, doorway, boulders, tusk, warDrum, pole, shadeFrom, cone, skull, tuskArch } from './horn';
 
 // Bitterium: deep → lit, and the glint. The body (the first three steps) is a muted green under lighting.ts's MAGIC
 // band; the lit step and the glint sit in it and glow, so crystal shows a bright rim or core inside a dull mass, and a
@@ -97,118 +97,201 @@ function warHide(p: Pix, x: number, y: number, w: number, h: number, v = 0.72) {
 
 // ---------------------------------------------------------------------------
 
-/** The Construction Yurt: the great hide hall, a timber crane over it lifting a crate, crystal lamps by the door. */
+/**
+ * A hide pennant in the side's dye on a pole standing on (x, by), `h` tall, streaming `dir`: a long swallowtail strip
+ * under a bone tip. (A square hide on a pole over a hut was the Company's standard: DISTINCTNESS, "Against the Company".)
+ */
+function pennant(p: Pix, x: number, by: number, h: number, dir: 1 | -1 = 1, len = 11) {
+  const t = by - h;
+  fl(p, (l) => {
+    l.rect(x, t, 1, h, T3);
+    l.set(x, t - 1, GB[4]);
+    l.set(x, t - 2, GB[3]);
+    const X0 = (dx: number) => x + dir * dx;
+    dyed(l, [[X0(1), t], [X0(len), t + 3], [X0(len - 4), t + 5], [X0(len - 1), t + 9], [X0(1), t + 7]], 0.74);
+  });
+}
+
+// the yurt: centre, wall half-width, the eave's half-width, where the dome meets the wall, the dome's height
+const YX = 32,
+  YW = 27,
+  YE = 30,
+  YEAVE = 64,
+  YDOME = 29;
+
+/**
+ * The Gnash's seat, round where every other Gnash body is square or sunk: a felt yurt on a lattice wall, its dome
+ * roped in two girths, the side's dye round the wall, the door under an arch of tusks with the great skull over it.
+ * `oy` moves it down the canvas, for the tiers that build above it.
+ */
+function yurt(p: Pix, oy = 0, felt = FELT) {
+  const ye = YEAVE + oy,
+    base = 84 + oy;
+  const front = (x: number, rx: number, k: number) => k * Math.sqrt(Math.max(0, 1 - ((x - YX) / rx) ** 2));
+  // the wall: felt over the lattice, a drum lit from the left, sinking into the eave's shadow at its top
+  fl(p, (l) => {
+    for (let x = YX - YW; x <= YX + YW; x++) {
+      const u = (x + 0.5 - YX) / YW;
+      const top = Math.round(ye + front(x, YW, 4)),
+        bot = Math.round(base + front(x, YW, 3));
+      for (let y = top; y <= bot; y++) {
+        const r = y - top;
+        let c = ftone(felt, 0.62 - 0.42 * u - (r < 3 ? 0.25 : 0) - (0.12 * r) / (bot - top), x, y);
+        // two rope girths round the wall, and the side's dye between them
+        if (r === 5 || r === 15) c = u < -0.3 ? T2 : T3;
+        else if (r >= 8 && r <= 11) c = ftone(FTEAM, 0.78 - 0.3 * u - (r === 11 ? 0.12 : 0), x, y);
+        l.set(x, y, c);
+      }
+    }
+  });
+  // the dome: felt drawn tight over the roof poles, lit from the upper left
+  fl(p, (l) =>
+    fball(l, YX, ye, YE, YDOME, felt, 0.04, (x, y) => y > ye + front(x, YE, 5)),
+  );
+  fl(
+    p,
+    (l) => {
+      // the roof poles under the felt, a step darker, fanning from the crown to the eave
+      for (const dx of [-24, -15, -6, 3, 12, 21]) {
+        const x1 = YX + dx,
+          y1 = ye + front(x1, YE, 5) - 1;
+        for (let k = 3; k <= 20; k++) {
+          const x = Math.round(YX + (dx * k) / 20),
+            y = Math.round(ye - YDOME + 3 + ((y1 - (ye - YDOME + 3)) * k) / 20);
+          if (p.has(x, y) && hash2(x, y, 3) < 0.7) l.set(x, y, ftone(felt, 0.2 - (0.15 * dx) / 24, x, y));
+        }
+      }
+      // two ropes round the dome, the lower one bowed toward us
+      for (const [f, k] of [[0.42, 3.4], [0.75, 1.8]] as const) {
+        const rx = YE * Math.sqrt(1 - f * f) - 0.5,
+          cy = ye - YDOME * f;
+        for (let x = Math.ceil(YX - rx); x <= Math.floor(YX + rx); x++) l.set(x, Math.round(cy + front(x, rx, k)), x < YX - rx / 3 ? T3 : T5);
+      }
+      // the felt's hem along the eave, and its shadow on the wall
+      for (let x = YX - YE + 1; x <= YX + YE - 1; x++) l.set(x, Math.round(ye + front(x, YE, 5)), GS[2]);
+      for (let x = YX - YW; x <= YX + YW; x++) l.set(x, Math.round(ye + front(x, YE, 5)) + 1, T5);
+    },
+    null,
+  );
+  // the crown ring, its poles through it, smoke hole dark
+  fl(p, (l) => {
+    l.ellipse(YX, ye - YDOME + 2, 5, 2, (x, y, nx, ny) => (nx * nx + ny * ny > 0.4 ? (ny < 0 ? GL : T3) : T5));
+    l.line(YX - 4, ye - YDOME - 2, YX - 2, ye - YDOME + 1, T2);
+    l.line(YX + 4, ye - YDOME - 2, YX + 2, ye - YDOME + 1, T3);
+  });
+  // the door under the tusks, the great skull of the seat over it
+  doorway(p, YX - 6, base - 15, 12, 18);
+  tuskArch(p, YX - 10, YX + 10, base + 3, 24, 4);
+  skull(p, YX - 1, ye - 4, true);
+}
+
+/** The Yurt's crane: a mast stood behind its left shoulder, the boom out past the right with a crate of Bitterium swung clear. */
+function crane(p: Pix, oy = 0, lift = oy) {
+  layer(p, (l) => {
+    pole(l, 6, 84 + oy, 7, 6 + lift, T2, T3);
+    pole(l, 0, 80 + oy, 6, 12 + lift, T3, T5);
+    for (let y = 18 + lift; y < 80 + oy; y += 5) l.rect(5, y, 4, 1, T3);
+  });
+  layer(p, (l) => {
+    // the boom, its butt weighted with a lashed stone, its tip over the yurt's far side
+    l.line(3, 4 + lift, 62, 12 + lift, T2);
+    l.line(3, 5 + lift, 62, 13 + lift, T3);
+    l.rect(1, 3 + lift, 4, 4, B8);
+    l.set(1, 3 + lift, B1);
+    l.rect(6, 4 + lift, 3, 3, T1);
+    l.line(8, 6 + lift, 34, 9 + lift, B8);
+  });
+  layer(p, (l) => {
+    l.rect(59, 13 + lift, 1, 20, B8);
+    l.rect(54, 33 + lift, 10, 8, T1);
+    l.rect(54, 33 + lift, 10, 1, GL);
+    l.rect(54, 40 + lift, 10, 1, T3);
+    l.line(54, 33 + lift, 63, 40 + lift, T3);
+  });
+  layer(p, (l) => {
+    shard(l, 57, 33 + lift, 6, 3, -1);
+    shard(l, 61, 33 + lift, 4, 2, 1);
+  });
+}
+
+/** The Construction Yurt: the round felt seat, the crane over it swinging a crate clear, the side's pennants at the door. */
 function constructionYurt(): Pix {
-  const p = new Pix(64, 84);
-  footing(p, 0, 74, 64, 10);
-  // the crane's mast and back leg, behind the hall
-  layer(p, (l) => {
-    pole(l, 52, 60, 55, 2);
-    pole(l, 61, 58, 56, 4, T3, T5);
-  });
-  p.blit(greatHall(), 0, 0);
-  // the boom out over the roof, a rope down to a crate swinging above the smoke hole
-  layer(p, (l) => {
-    l.line(56, 3, 22, 8, T2);
-    l.line(56, 4, 22, 9, T3);
-    l.rect(55, 1, 3, 3, T1);
-    l.line(56, 3, 60, 18, B8);
-  });
-  layer(p, (l) => {
-    l.rect(24, 9, 1, 6, B8);
-    l.rect(20, 15, 9, 6, T1);
-    l.rect(20, 15, 9, 1, GL);
-    l.rect(20, 20, 9, 1, T3);
-    l.line(20, 15, 28, 20, T3);
-  });
-  // a lashed ladder up the mast
-  layer(p, (l) => {
-    for (let y = 14; y < 58; y += 4) l.rect(52, y, 4, 1, T3);
-  }, false);
-  // the side's war-hides on the walls either side of the arch (the eave's flaps alone were a line, and the hall the one
-  // building a side is told by)
-  warHide(p, 9, 51, 8, 12);
-  warHide(p, 47, 51, 8, 12, 0.66);
-  // Bitterium lamps on stakes either side of the door
-  for (const x of [20, 43]) {
-    layer(p, (l) => {
-      l.rect(x, 70, 1, 12, T3);
-      l.rect(x - 1, 66, 3, 4, X[3]);
-      l.rect(x - 1, 66, 2, 2, X[4]);
-      l.set(x + 1, 69, X[1]);
-    });
-  }
+  const p = new Pix(64, 94);
+  footing(p, 0, 84, 64, 10);
+  crane(p);
+  yurt(p);
+  pennant(p, 17, 90, 38, -1, 12);
+  pennant(p, 47, 90, 38, 1, 12);
   return p;
 }
 
-/** The Raven Tower: a tall log tower over a hide hut, a great stretched-hide ear turning on its top, ravens on the rail. */
+/** The Raven Tower: the Yurt with a log tower stood astride its dome, a great stretched-hide ear turning on top, a raven on its rim. */
 function ravenTower(): Pix {
-  const p = new Pix(64, 92);
-  footing(p, 2, 80, 60, 10);
-  boulders(p, 6, 74, 52, 9, 42);
-  // the hut at its foot
-  hideRoof(p, 31.5, 52, 27, 22, tent, { ribs: 4, seams: 7, seed: 43 });
-  flaps(p, 6, 58, 72);
+  const oy = 12;
+  const p = new Pix(64, 94 + oy);
+  footing(p, 0, 84 + oy, 64, 10);
+  crane(p, oy);
+  // the back legs, behind the dome
   layer(p, (l) => {
-    logs(l, 8, 74, 48, 8, false);
-    shadeFrom(l, 46);
+    pole(l, 21, 60 + oy, 25, 18, T3, T5);
+    pole(l, 42, 60 + oy, 38, 18, T3, T5);
   });
-  doorway(p, 26, 74, 12, 9, false);
-  // the tower: four splayed legs, braced, a plank deck
+  yurt(p, oy);
+  // the front legs, stood on the dome's shoulders, braced across, a plank deck over the crown
   layer(p, (l) => {
-    pole(l, 18, 60, 24, 22);
-    pole(l, 45, 60, 39, 22);
-    l.line(21, 52, 41, 34, T3);
-    l.line(42, 52, 22, 34, T3);
-    l.line(23, 34, 40, 26, T2);
+    pole(l, 15, 54 + oy, 20, 18);
+    pole(l, 48, 54 + oy, 43, 18);
+    l.line(18, 44 + oy, 44, 28, T3);
+    l.line(45, 44 + oy, 19, 28, T3);
+    l.line(20, 28, 43, 28, T2);
   });
-  // the side's great hide hung under the deck, between the legs
-  warHide(p, 26, 24, 12, 13);
-  layer(p, (l) => planks(l, 17, 18, 30, 6));
+  layer(p, (l) => planks(l, 17, 14, 30, 6));
   layer(p, (l) => {
-    for (const x of [18, 26, 37, 45]) l.rect(x, 13, 1, 5, T3);
-    l.rect(18, 13, 28, 1, T2);
+    for (const x of [18, 26, 37, 45]) l.rect(x, 9, 1, 5, T3);
+    l.rect(18, 9, 28, 1, T2);
   });
   // the ear: a tilted dish of hide on a bent frame, the rim lashed with sinew, a bone at its heart
   layer(p, (l) => {
-    l.rect(31, 6, 2, 12, T3);
-    l.ellipse(32, 5, 13, 6, (x, y, nx, ny) => (nx * nx + ny * ny > 0.75 ? T3 : ny < -0.2 ? RL : nx > 0.4 ? RD : R));
-    for (let x = 21; x < 44; x += 3) l.set(x, 5 + Math.round(Math.abs(x - 32) * 0.2), RX);
+    l.rect(31, 4, 2, 10, T3);
+    l.ellipse(32, 4, 13, 4.5, (x, y, nx, ny) => (nx * nx + ny * ny > 0.75 ? T3 : ny < -0.2 ? RL : nx > 0.4 ? RD : R));
+    for (let x = 21; x < 44; x += 3) l.set(x, 4 + Math.round(Math.abs(x - 32) * 0.15), RX);
   });
   layer(p, (l) => {
-    l.rect(31, 3, 3, 3, BN);
-    l.set(31, 3, W);
+    l.rect(31, 2, 3, 3, BN);
+    l.set(31, 2, W);
   });
-  // ravens: black on the rail and one on the rim
-  const raven = (x: number, y: number) =>
-    layer(p, (l) => {
-      l.rect(x, y, 3, 2, NS[1]);
-      l.set(x + 3, y - 1, NS[2]);
-      l.set(x - 1, y + 1, NS[0]);
-      l.set(x + 3, y, GL);
-    }, false);
-  // (one raven, on the ear's rim where it breaks the sky: two more on the rail and a banner pole at the hut's corner
-  // were specks round a tower whose side its great hide already shows)
-  raven(42, 2);
+  // (one raven, on the ear's rim where it breaks the sky)
+  layer(p, (l) => {
+    l.rect(42, 1, 3, 2, NS[1]);
+    l.set(45, 0, NS[2]);
+    l.set(41, 2, NS[0]);
+    l.set(45, 1, GL);
+  }, false);
+  pennant(p, 17, 90 + oy, 38, -1, 12);
+  pennant(p, 47, 90 + oy, 38, 1, 12);
   return p;
 }
 
-/** The Temple of Gnash: the black citadel, its hall crowned with a spire of raw Bitterium that glows. */
+/** The Temple of Gnash: the Yurt tarred black on a ring of night stone, a spire of raw Bitterium bursting from its crown. */
 function temple(): Pix {
-  const p = new Pix(64, 88);
-  p.blit(citadel(), 0, 0);
-  // the crown of crystal over the smoke hole, ringed with tusks
+  const oy = 8;
+  const p = new Pix(64, 94 + oy);
+  footing(p, 0, 84 + oy, 64, 10);
+  crane(p, oy, 0);
+  yurt(p, oy, TAR);
+  // the black stone laid round its foot
+  boulders(p, 2, 80 + oy, 18, 9, 51);
+  boulders(p, 44, 80 + oy, 18, 9, 53);
+  // the crown of crystal through the smoke hole, ringed with tusks
   layer(p, (l) => {
-    shard(l, 31, 22, 20, 6, 0);
-    shard(l, 26, 22, 12, 4, -3);
-    shard(l, 37, 22, 13, 4, 3);
+    shard(l, 32, 37 + oy, 24, 7, 0);
+    shard(l, 26, 39 + oy, 14, 4, -4);
+    shard(l, 38, 39 + oy, 15, 4, 4);
   });
-  tusk(p, 23, 24, 9, -1, 2);
-  tusk(p, 40, 24, 9, 1, 2);
-  // the side's war-hides down both towers, under their slits (the wall's two small hides and the eave's flaps were all
-  // its colour, and blue sank into the black stone)
-  warHide(p, 3, 35, 10, 14);
-  warHide(p, 51, 35, 10, 14, 0.66);
+  tusk(p, 21, 40 + oy, 9, -1, 2);
+  tusk(p, 42, 40 + oy, 9, 1, 2);
+  pennant(p, 17, 90 + oy, 38, -1, 12);
+  pennant(p, 47, 90 + oy, 38, 1, 12);
   return p;
 }
 
@@ -327,12 +410,8 @@ function blossom(): Pix {
   layer(p, (l) => {
     l.ellipse(24, 44, 5, 3, (x, y, nx, ny) => (nx * nx + ny * ny < 0.3 ? X[4] : X[3]));
   });
-  // the side's claim: a war-hide on a bone stake driven into the torn rock beside it (the Blossom bore no colour at all)
-  layer(p, (l) => {
-    l.rect(45, 24, 1, 28, GB[2]);
-    l.set(45, 23, GB[4]);
-  });
-  warHide(p, 37, 25, 8, 12);
+  // the side's claim: a pennant on a pole driven into the torn rock beside it (the Blossom bore no colour at all)
+  pennant(p, 45, 52, 28, -1, 11);
   return p;
 }
 
@@ -437,6 +516,10 @@ const GT = [0x2a2622, 0x3c3630, 0x504840, 0x665c50, 0x7c7262];
 const KEG = [0x3a2414, 0x583a1e, 0x785636, 0x9a6c42, 0xb48452];
 // the fist's bronze, polished: a wider ramp than the gear's, so it reads as metal from the field
 const MB = [0x24160a, 0x4e3210, 0x8a601c, 0xc08a34, 0xf4d488];
+// smoked felt: the bone ramp a step down (the bone's own lit end made the dome the palest thing in a base)
+const FELT = [GS[3], GB[0], GB[1], GB[2], GB[3]];
+// the Temple's felt, tarred black
+const TAR = [GS[0], GS[1], GS[2], GS[3], GS[4]];
 
 /** A crystal lamp: a shard in a bronze cage on a post, `h` px of post under it. */
 function lamp(p: Pix, x: number, by: number, h: number) {
@@ -457,21 +540,18 @@ function lamp(p: Pix, x: number, by: number, h: number) {
  * Bitterium shard clenched in it and the side's hide bound round the wrist (the Hand of Nod, as the Gnash would cast it).
  */
 function handOfGnash(): Pix {
-  const p = new Pix(48, 82);
-  footing(p, 0, 74, 48, 8);
-  // the hall
+  const p = new Pix(48, 70);
+  footing(p, 0, 62, 48, 8);
+  // the hall, squat under the fist (as tall as the Yurt, it was taken for the seat: DISTINCTNESS)
   layer(p, (l) => {
-    logs(l, 3, 56, 42, 22, false);
+    logs(l, 3, 44, 42, 22, false);
     shadeFrom(l, 34);
   });
-  hideRoof(p, 24, 44, 23, 16, (t) => 0.35 + 0.65 * t, { ribs: 5, seams: 99, seed: 7, curve: 2 });
-  doorway(p, 6, 64, 9, 14);
-  doorway(p, 33, 64, 9, 14);
+  hideRoof(p, 24, 32, 23, 16, (t) => 0.35 + 0.65 * t, { ribs: 5, seams: 99, seed: 7, curve: 2 });
+  doorway(p, 6, 52, 9, 14);
+  doorway(p, 33, 52, 9, 14);
   // the forearm rising through the roof
-  fl(p, (l) => {
-    fcolumn(l, 24, 30, 56, (t) => 6 + t * 2, MB, 0.05);
-    for (const x of [21, 27]) l.line(x, 40, x, 54, MB[1]);
-  });
+  fl(p, (l) => fcolumn(l, 24, 30, 44, (t) => 6 + t * 2, MB, 0.05));
   // the shard clenched in the fist, breaking out above the knuckles (drawn first: the fingers close over its foot)
   fl(p, (l) => {
     shard(l, 24, 16, 15, 5, 1);
@@ -520,8 +600,8 @@ function handOfGnash(): Pix {
   });
   // (no banner: its pole stood on the eave and stopped in mid-wall, so the flag hung off the roof in the air; the hide
   // round the wrist is the side's colour)
-  lamp(p, 2, 78, 7);
-  lamp(p, 44, 78, 7);
+  lamp(p, 2, 66, 7);
+  lamp(p, 44, 66, 7);
   return p;
 }
 
@@ -827,48 +907,63 @@ function bloodforge(heat = 0): Pix {
 }
 
 /**
- * The Boar Pens: a long hide-roofed stall, its gate under an arch of tusks with a war boar looking out, and a pen of
- * rails before it trodden to mud.
+ * The Boar Pens: a low hide-roofed stall at the back, a pen fence across the front, and over its gate, high on two
+ * posts above the stall's roof, a great boar's head with its tusks up.
  */
 function boarPens(): Pix {
   const p = new Pix(48, 64);
-  footing(p, 0, 46, 48, 18);
-  // the stall
+  footing(p, 0, 48, 48, 16);
+  // the stall, kept under the head (as tall as a hut, the pens were one more gabled hut: DISTINCTNESS)
   layer(p, (l) => {
-    logs(l, 3, 28, 42, 20, false);
+    logs(l, 6, 36, 36, 13, false);
     shadeFrom(l, 34);
   });
-  hideRoof(p, 24, 14, 23, 16, (t) => 0.3 + 0.7 * t, { ribs: 6, seams: 99, seed: 11, curve: 2 });
-  // the gate, dark, and the boar in it: a broad snout, two tusks, small eyes
-  doorway(p, 16, 32, 16, 16, false);
+  hideRoof(p, 24, 27, 20, 11, (t) => 0.3 + 0.7 * t, { ribs: 6, seams: 99, seed: 11, curve: 2 });
+  // the gate posts, the lintel, and the head on it, at one end of the fence (centred over the stall, the head on its
+  // posts was the Hand of Gnash's fist on its hut: tests/art.test.ts)
+  const g = -10;
+  layer(p, (l) => {
+    l.rect(17 + g, 22, 2, 38, T2);
+    l.rect(29 + g, 22, 2, 38, T3);
+    l.rect(15 + g, 26, 18, 2, T2);
+    l.rect(15 + g, 27, 18, 1, T3);
+  });
   fl(p, (l) => {
-    fball(l, 24, 42, 6, 5, HOG, 0.15);
-    fball(l, 24, 45, 3.4, 2.6, HOG, 0.3);
-    l.rect(22, 45, 1, 1, GS[0]);
-    l.rect(26, 45, 1, 1, GS[0]);
-    l.set(21, 40, 0xc8a040);
-    l.set(27, 40, 0xc8a040);
+    // the ears pricked, the brow and jowls, the long snout toward us ending in its pale disc
+    l.poly([[15 + g, 9], [21 + g, 13], [17 + g, 17]], HOG[3]);
+    l.poly([[33 + g, 9], [27 + g, 13], [31 + g, 17]], HOG[2]);
+    fball(l, 24 + g, 17, 7.5, 6, HOG, 0.45);
+    fball(l, 24 + g, 23, 4.6, 4, KEG, 0.1);
+    l.ellipse(24 + g, 24.5, 3.2, 2, (x, y, nx, ny) => (ny < -0.3 ? KEG[4] : KEG[3]));
+    l.rect(22 + g, 24, 1, 2, GS[0]);
+    l.rect(26 + g, 24, 1, 2, GS[0]);
+    l.set(20 + g, 16, 0xc8a040);
+    l.set(28 + g, 16, 0xc8a040);
+    // the bristled ridge over the brow
+    for (const x of [21, 23, 25, 27]) l.set(x + g, 11, HOG[0]);
+  });
+  fl(p, (l) => {
+    // the tusks out of the mouth's corners, hooking up
     for (const s of [-1, 1]) {
-      l.line(24 + s * 4, 46, 24 + s * 6, 43, GB[4]);
-      l.set(24 + s * 6, 42, GB[3]);
+      l.line(24 + g + s * 4, 27, 24 + g + s * 8, 25, GB[4]);
+      l.line(24 + g + s * 4, 28, 24 + g + s * 8, 26, GB[2]);
+      l.line(24 + g + s * 9, 25, 24 + g + s * 10, 21, GB[4]);
+      l.set(24 + g + s * 10, 20, GB[3]);
     }
   });
-  tuskArch(p, 14, 34, 48, 22, 3);
-  fl(p, (l) => dyed(l, [[17, 26], [31, 26], [31, 32], [24, 34], [17, 32]], 0.74));
-  // the pen: posts and two rails, open at the gate
+  // the pen fence across the front, open at the gate
   fl(p, (l) => {
-    for (const x of [2, 9, 16, 31, 38, 45]) l.rect(x, 50, 2, 12, T3);
+    for (const x of [1, 21, 28, 35, 42]) l.rect(x, 46, 2, 14, T3);
     for (const [x0, x1] of [
-      [2, 17],
-      [31, 46],
+      [1, 7],
+      [21, 47],
     ])
-      for (const y of [52, 57]) {
+      for (const y of [49, 55]) {
         l.line(x0, y, x1, y, T2);
         l.line(x0, y + 1, x1, y + 1, T5);
       }
   });
-  lamp(p, 2, 48, 6);
-  lamp(p, 45, 48, 6);
+  pennant(p, 45, 60, 24, -1, 9);
   return p;
 }
 
@@ -908,77 +1003,92 @@ function shrineOfTheHand(): Pix {
 }
 
 /**
- * The Alchemist Den: a hide-roofed shed and, beside it, a great bronze still: the kettle, its coiled neck to a
- * condenser, Bitterium dripping green into a vat; kegs stacked against the wall.
+ * The Alchemist Den: a low hide-roofed shed and, over it, a great bronze still leaning on its props: the pot-bellied
+ * tank on its firebox, its swan-neck pipe arched over the shed to a condenser dripping green into a vat.
  */
 function alchemistDen(): Pix {
   const p = new Pix(48, 74);
-  // the still's stack, tall over the den (it stood as low as the Rocket Pit and the Hellipad, all three one shape)
-  fl(p, (l) => {
-    fcolumn(l, 41, 1, 52, (t) => 2.2 + t * 0.6, MB, 0.1);
-    for (const y of [8, 20, 32, 44]) {
-      l.line(38, y, 44, y, GS[1]);
-      l.line(38, y + 1, 44, y + 1, MB[1]);
-    }
-    l.rect(38, 0, 7, 2, MB[3]);
-    l.rect(39, 1, 5, 1, X[2]);
-  });
-  p.blit(alchemistDenLow(), 0, 12);
-  return p;
-}
-
-function alchemistDenLow(): Pix {
-  const p = new Pix(48, 62);
-  footing(p, 0, 54, 48, 8);
+  footing(p, 0, 64, 48, 10);
+  // the shed
   layer(p, (l) => {
-    logs(l, 2, 34, 26, 22, false);
-    shadeFrom(l, 22);
+    logs(l, 2, 52, 22, 14, false);
+    shadeFrom(l, 18);
   });
-  hideRoof(p, 15, 20, 14, 16, cone, { ribs: 4, seams: 99, seed: 5 });
-  doorway(p, 9, 44, 9, 12);
-  // the side's hide on the shed wall beside the door (the den showed no side but a roof's edge)
-  warHide(p, 19, 37, 8, 12);
-  // the kettle on its firebox
+  hideRoof(p, 13, 40, 12, 14, cone, { ribs: 4, seams: 99, seed: 5 });
+  doorway(p, 6, 56, 8, 10);
+  // a prop leg holding the leaning tank
+  layer(p, (l) => pole(l, 46, 66, 42, 30, T3, T5));
+  // the firebox
   fl(p, (l) => {
-    l.rect(29, 48, 14, 8, GT[1]);
-    l.rect(29, 48, 14, 1, GT[3]);
-    l.rect(33, 51, 6, 4, X[1]);
-    l.rect(34, 52, 4, 2, X[3]);
+    l.rect(27, 58, 16, 8, GT[1]);
+    l.rect(27, 58, 16, 1, GT[3]);
+    l.rect(32, 61, 6, 4, X[1]);
+    l.rect(33, 62, 4, 2, X[3]);
+  });
+  // the tank: a pot belly narrowing to its neck, leaning off true, banded in iron, a green gauge glass
+  const lean = 0.16,
+    bot = 60,
+    top = 16,
+    cx0 = 34;
+  const cx = (y: number) => cx0 + (bot - y) * lean;
+  // a narrow neck down to a round boiler (tapered all the way, it was a rocket beside the Rocket Pit's)
+  const hw = (t: number) => (t < 0.5 ? 2.5 + t * 2.5 : Math.max(3.75, 10.5 * Math.sqrt(Math.max(0, 1 - ((t - 0.76) / 0.26) ** 2))));
+  fl(p, (l) => {
+    for (let y = top; y <= bot; y++) {
+      const t = (y - top) / (bot - top),
+        w = hw(t),
+        c = cx(y);
+      for (let x = Math.round(c - w); x <= Math.round(c + w); x++) {
+        const nx = Math.max(-1, Math.min(1, (x + 0.5 - c) / (w + 0.5)));
+        l.set(x, y, ftone(MB, 0.62 - nx * 0.42 - t * 0.12, x, y));
+      }
+    }
+    for (const y of [26, 44, 54]) {
+      const w = hw((y - top) / (bot - top)),
+        c = cx(y);
+      for (let x = Math.round(c - w); x <= Math.round(c + w); x++) l.set(x, y, x < c - w / 3 ? GS[3] : GS[1]);
+    }
+    l.rect(Math.round(cx(49)) - 3, 47, 2, 5, X[2]);
+    l.set(Math.round(cx(49)) - 3, 47, X[4]);
+    // the cap
+    l.rect(Math.round(cx(top)) - 3, top - 1, 7, 2, MB[3]);
+    l.set(Math.round(cx(top)) - 3, top - 1, MB[4]);
+  });
+  // the swan neck: up off the cap, over the shed, down to the condenser by the door
+  fl(p, (l) => {
+    const x0 = Math.round(cx(top)),
+      pts: [number, number][] = [];
+    for (let k = 0; k <= 40; k++) {
+      const t = k / 40;
+      const x = (1 - t) * (1 - t) * x0 + 2 * t * (1 - t) * 30 + t * t * 18,
+        y = (1 - t) * (1 - t) * (top - 1) + 2 * t * (1 - t) * 2 + t * t * 34;
+      pts.push([Math.round(x), Math.round(y)]);
+    }
+    for (const [x, y] of pts) {
+      l.set(x, y, MB[3]);
+      l.set(x, y + 1, MB[1]);
+    }
+  });
+  // the condenser coil on the shed's eave and the vat it drips into
+  fl(p, (l) => {
+    fball(l, 18, 37, 3, 3.6, MB, 0.1);
+    for (const y of [35, 38]) l.line(15, y, 21, y + 1, MB[1]);
+    l.set(18, 41, X[3]);
   });
   fl(p, (l) => {
-    fball(l, 36, 40, 9, 8, MB, 0.15);
-    l.ellipse(36, 32, 4, 2, (x, y, nx) => ftone(MB, 0.7 - nx * 0.4, x, y));
-    l.rect(35, 27, 2, 4, MB[2]);
-    l.set(35, 27, MB[4]);
-    // rivets round its belly
-    for (let k = 0; k < 6; k++) l.set(29 + k * 3, 41 + (k === 0 || k === 5 ? -1 : 0), MB[4]);
-  });
-  // the neck: up, over, and down in a coil to the condenser
-  fl(p, (l) => {
-    l.line(36, 27, 40, 22, MB[3]);
-    l.line(40, 22, 45, 24, MB[3]);
-    l.line(45, 24, 45, 36, MB[2]);
-    for (const y of [28, 31, 34]) l.line(43, y, 47, y + 1, MB[3]);
-  });
-  fl(p, (l) => {
-    fball(l, 44, 46, 3.4, 5, MB, 0.1);
-    l.set(44, 52, X[3]);
-  });
-  // the vat it drips into
-  fl(p, (l) => {
-    fball(l, 44, 56, 3.4, 3.4, KEG, 0.2);
-    l.ellipse(44, 53.5, 2.4, 1, X[2]);
-    l.set(43, 53, X[4]);
+    fball(l, 19, 64, 3.4, 3, KEG, 0.2);
+    l.ellipse(19, 61.5, 2.4, 1, X[2]);
+    l.set(18, 61, X[4]);
   });
   for (const [x, y] of [
-    [24, 58],
-    [28, 59],
-    [26, 54],
+    [43, 66],
+    [26, 67],
   ] as const)
     fl(p, (l) => {
       fball(l, x, y, 2.6, 3, KEG, 0.2);
       l.line(x - 2, y - 1, x + 2, y - 1, X[1]);
     });
+  pennant(p, 2, 66, 30, 1, 9);
   return p;
 }
 
@@ -1125,15 +1235,23 @@ function lattice(l: Pix, x: number, y0: number, y1: number, lit: number, dark: n
 /** The crane that came on the Yak's back, its foot staked and its hook on the crown ring at (rx, ry). */
 function unfoldCrane(p: Pix, rx: number, ry: number) {
   layer(p, (l) => {
-    pole(l, 52, 76, 54, 18);
-    pole(l, 60, 74, 55, 20, T3, T5);
-    l.line(55, 18, rx, ry - 8, T2);
-    l.line(55, 19, rx, ry - 7, T3);
-    l.rect(54, 16, 3, 3, GZ[4]);
+    // (the mast where the finished Yurt's stands, behind its left shoulder)
+    pole(l, 7, 76, 8, 18);
+    pole(l, 1, 74, 7, 20, T3, T5);
+    l.line(8, 18, rx, ry - 8, T2);
+    l.line(8, 19, rx, ry - 7, T3);
+    l.rect(7, 16, 3, 3, GZ[4]);
     l.line(rx, ry - 7, rx, ry - 3, B8);
   });
   // the crown ring, the roof's keystone, hung where the poles will meet
   layer(p, (l) => l.ellipse(rx, ry, 4, 2, (x, y, nx, ny) => (nx * nx + ny * ny > 0.3 ? (ny < 0 ? GL : T3) : null)));
+}
+
+/** A site or frame drawn over a 20 px top, set on the Yurt's 30 (its dome and crane stand higher). */
+function raised(p: Pix): Pix {
+  const q = new Pix(p.w, p.h + 10);
+  q.blit(p, 0, 10);
+  return q;
 }
 
 /** Set down: the Yak's load on the plot, the lattice folded and strapped, the felt rolled, the team cloth on top, the jib up. */
@@ -1328,21 +1446,21 @@ export function gnashHero(k: BuildingKey, links = 0): Hero | undefined {
 }
 
 export const GNASH_HERO: Partial<Record<BuildingKey, Hero>> = {
-  hall: { top: 20, draw: constructionYurt, site: yurtSite, frame: yurtFrame, emitters: [{ x: 32, y: -2, kind: 'smoke' }] },
-  keep: { top: 28, draw: ravenTower, emitters: [{ x: 32, y: 40, kind: 'smoke' }] },
-  castle: { top: 24, draw: temple, emitters: [{ x: 31, y: -2, kind: 'magic' }] },
+  hall: { top: 30, draw: constructionYurt, site: () => raised(yurtSite()), frame: () => raised(yurtFrame()), emitters: [{ x: 32, y: -2, kind: 'smoke' }] },
+  keep: { top: 42, draw: ravenTower, emitters: [{ x: 32, y: 4, kind: 'smoke' }] },
+  castle: { top: 38, draw: temple, emitters: [{ x: 32, y: -17, kind: 'magic' }] },
   refinery: { top: 12, draw: () => refinery(), work: { n: 2, always: true, draw: (i) => refinery(i) }, emitters: [{ x: 37, y: -10, kind: 'smoke' }, { x: 18, y: 8, kind: 'magic' }] },
   guardtower: { top: 28, draw: obelisk, emitters: [{ x: 16, y: -24, kind: 'magic' }] },
   cannontower: { top: 34, draw: tuslaCoil, emitters: [{ x: 16, y: -26, kind: 'magic' }] },
   farm: DRUM_HEROES[0],
   mineworks: { top: 12, draw: blossom, emitters: [{ x: 24, y: 2, kind: 'magic' }] },
-  barracks: { top: 34, draw: handOfGnash, emitters: [{ x: 24, y: -28, kind: 'magic' }] },
+  barracks: { top: 22, draw: handOfGnash, emitters: [{ x: 24, y: -16, kind: 'magic' }] },
   mill: { top: 30, draw: rocketPit, emitters: [{ x: 24, y: 28, kind: 'smoke' }], work: { n: 2, draw: (i) => rocketPit(i) } },
   aviary: { top: 14, draw: hellipad, emitters: [{ x: 3, y: 0, kind: 'magic' }] },
   smith: { top: 22, draw: () => bloodforge(), work: { n: 2, draw: (i) => bloodforge(i) }, emitters: [{ x: 14, y: -17, kind: 'smoke' }, { x: 16, y: 31, kind: 'magic' }] },
   stables: { top: 16, draw: boarPens },
   arcane: { top: 16, draw: shrineOfTheHand, emitters: [{ x: 24, y: 12, kind: 'magic' }] },
-  workshop: { top: 26, draw: alchemistDen, emitters: [{ x: 41, y: -26, kind: 'smoke' }, { x: 36, y: 13, kind: 'steam' }, { x: 44, y: 39, kind: 'magic' }] },
+  workshop: { top: 26, draw: alchemistDen, emitters: [{ x: 35, y: 30, kind: 'smoke' }, { x: 41, y: -11, kind: 'steam' }, { x: 18, y: 15, kind: 'magic' }] },
   chapel: { top: 30, draw: altarOfBlood, emitters: [{ x: 4, y: 34, kind: 'magic' }, { x: 44, y: 34, kind: 'magic' }] },
   tower: { top: 24, draw: lookout, emitters: [{ x: 16, y: -16, kind: 'magic' }] },
   leywell: { top: 22, draw: spiritWell, emitters: [{ x: 16, y: 20, kind: 'magic' }] },
