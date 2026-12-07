@@ -159,33 +159,29 @@ export function ore(p: Pix, x: number, y: number, big = false) {
 }
 
 /**
- * A seam of gold through the rock: a crack that wanders a pixel either way and swells now and
- * then, gold showing along it with the odd glint, and the ore bunched in a cluster toward its lower
- * end (lumps at every joint read as beads on a string).
+ * A seam of gold through the rock: a band two pixels wide (one for a branch) that wanders a pixel now and then, lit
+ * on its left, a dark crack along its right, with a glint here and there and a pocket of ore where it ends. `dim`: a
+ * thin vein's, worked down to a dull thread.
  */
-function seam(p: Pix, pts: [number, number][]) {
+function seam(p: Pix, pts: [number, number][], dim = false, branch = false) {
   let j = 0;
   for (let i = 0; i + 1 < pts.length; i++) {
     const [x0, y0] = pts[i],
       [x1, y1] = pts[i + 1];
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (let k = 0; k <= n; k++, j++) {
-      const wob = Math.round((hash2(j, x0, 61) - 0.5) * 1.6);
-      const x = Math.round(x0 + ((x1 - x0) * k) / n) + wob,
+    for (let k = 0; k < n; k++, j++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n) + (hash2(j >> 2, x0, 61) < 0.25 ? 1 : 0),
         y = Math.round(y0 + ((y1 - y0) * k) / n);
-      if (!isRock(p, x, y)) continue;
-      if (isRock(p, x, y + 1)) p.set(x, y + 1, ROCK[0]);
-      const h = hash2(j, y0, 62);
-      p.set(x, y, h < 0.12 ? ORE[3] : h < 0.6 ? ORE[1] : ORE[0]);
-      // the crack swells
-      if (h > 0.75 && isRock(p, x + 1, y)) p.set(x + 1, y, ORE[1]);
+      const cells: [number, number, number][] = dim || branch ? [[x, y, dim ? ORE[1] : ORE[2]], [x + 1, y, ROCK[0]]] : [[x, y, ORE[2]], [x + 1, y, ORE[1]], [x + 2, y, ROCK[0]]];
+      for (const [cx, cy, c] of cells) if (isRock(p, cx, cy) || (c !== ROCK[0] && ORE.includes(p.col(cx, cy)))) p.set(cx, cy, c);
+      if (!dim && j % 6 === 2) p.set(x, y, ORE[3]);
+      if (!dim && !branch && j % 11 === 7 && isRock(p, x - 1, y)) p.set(x - 1, y, ORE[4]);
     }
   }
+  if (branch) return;
   const [lx, ly] = pts[pts.length - 1];
-  ore(p, lx - 1, ly - 1, true);
-  ore(p, lx + 2, ly - 3);
-  const [mx, my] = pts[Math.floor(pts.length / 2)];
-  ore(p, mx - 1, my - 1);
+  ore(p, lx - 1, ly - 1);
+  if (dim) for (const [x, y] of [[lx - 1, ly - 1], [lx, ly]]) if (p.col(x, y) === ORE[3] || p.col(x, y) === ORE[4]) p.set(x, y, ORE[1]);
 }
 
 /** Where a seam was cut out: a dark gouge along the polyline, chipped pale at its lip. */
@@ -257,165 +253,245 @@ function logEnd(p: Pix, x: number, y: number) {
 
 // ---------------------------------------------------------------------------
 
-/** The mound of a vein, shared by the raw mine and the mine works. */
-const MINE_ROCK = (F: number): Boulder[] => [
-  // the high back crag, one great stone, two lesser and a broken peak
-  [28, F - 11, 7, 7, 11],
-  [17, F - 8, 7, 7, 12],
-  [23, F + 2, 18, 13, 1],
-  [36, F - 1, 9, 10, 3],
-  [10, F + 2, 9, 9, 2],
-  // the shoulders behind the mouth
-  [8, F + 18, 9, 12, 4],
-  [40, F + 17, 8, 12, 5],
-  // front boulders flanking the mouth, smaller toward the viewer
-  [6, F + 33, 7, 8, 7],
-  [42, F + 32, 6, 8, 8],
-  [13, F + 39, 5, 4, 9],
-  [36, F + 40, 5, 4, 10],
-];
-/**
- * A gold vein: a heap of rock round a timbered mine mouth that glows with gold inside, ore
- * showing through the stone, a trodden apron and scree at its foot. `worked` leaves the apron
- * clear for the mine works' rails and cart.
- */
 /** How much is left in a vein: rich, running thin, or worked out. */
 export type Vein = 'rich' | 'thin' | 'spent';
 
 /** Dressed limestone, for a portal cut by masons (the Wellwrought's Sluice Works). */
 const DRESSED = [0x3e392f, 0x5a5346, 0x7a7262, 0x958b76];
+/** Timber gone grey with the vein: a spent adit's props, in the rock's own greys. */
+const DEAD = [ROCK[1], ROCK[2], ROCK[3], ROCK[4]];
 
+/**
+ * The outcrop as ledges of bedded rock, back to front, in the footprint's ground plane: x from its left, z from its
+ * back edge (x0, x1, z0, z1, height in art pixels). They step down from a crest at the back right to low shoulders at
+ * the front corners; the middle front is cut back to the face the adit is driven into (z 31, x 14 to 34).
+ */
+const LEDGES: [number, number, number, number, number][] = [
+  [22, 37, 10, 14, 25],
+  [28, 35, 11, 13, 28],
+  [15, 40, 14, 20, 23],
+  [10, 43, 18, 26, 21],
+  [8, 45, 24, 31, 20],
+  [3, 12, 27, 33, 14],
+  [0, 14, 31, 37, 9],
+  [0, 8, 35, 41, 4],
+  [34, 47, 29, 36, 13],
+  [38, 48, 34, 40, 6],
+];
+/** The adit's opening in the face: left, top and width in art pixels, and its floor (the cut's), from the footprint's top. */
+const ADIT = { x: 18, y: 17, w: 12, floor: 30 };
+
+/** The outcrop's height over the footprint's ground at (x, z): its ledges' edges broken, their beds tilted a little. */
+function outcropH(F: number, x: number, z: number) {
+  let h = 0;
+  LEDGES.forEach(([x0, x1, z0, z1, lh], i) => {
+    // (each edge wanders a pixel or two, in blocks, so a ledge reads as broken rock rather than a box)
+    const jx = Math.round((hash2(z >> 1, i, 41) - 0.5) * 3),
+      jz = Math.round((hash2(x >> 1, i, 42) - 0.5) * 2.4);
+    if (x < x0 + jx || x >= x1 - jx || z < z0 + jz || z >= z1 + jz) return;
+    h = Math.max(h, lh + Math.round((x - 24) * 0.08));
+  });
+  // (kept inside the canvas: its top row is F above the footprint's back edge)
+  return Math.min(h, F - 1 + z);
+}
+
+/**
+ * The outcrop drawn as from above and in front: each ledge a lit top over a face of rock, the face lit under its lip
+ * and shaded to its foot, split by the odd joint; the tall cut face shows its bedding planes, tilted a little. The
+ * right of the mass falls into shade. Inked round its silhouette only.
+ */
+function outcrop(p: Pix, F: number) {
+  const W = 48,
+    STEP = 5;
+  const hq = new Int16Array(W * W);
+  for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) hq[z * W + x] = outcropH(F, x, z);
+  const H = (x: number, z: number) => (x < 0 || z < 0 || x >= W || z >= W ? 0 : hq[z * W + x]);
+  const own = new Int32Array(p.w * p.h).fill(-1);
+  for (let z = 0; z < W; z++)
+    for (let x = 0; x < W; x++) {
+      const h = H(x, z);
+      if (!h) continue;
+      for (let y = F + z - h; y <= F + z; y++) if (y >= 0 && y < p.h) own[y * p.w + x] = z;
+    }
+  layer(p, (q) => {
+    for (let y = 0; y < p.h; y++)
+      for (let x = 0; x < W; x++) {
+        const z = own[y * p.w + x];
+        if (z < 0) continue;
+        const h = H(x, z),
+          d = y - (F + z - h);
+        // the right of the mass turns from the light
+        const shade = x > 36 ? 1 : 0;
+        let t: number;
+        if (d === 0) {
+          // a ledge's top: its front lip and lit left edge catch the light, its right edge and the foot of the bed
+          // above it fall into shade
+          if (H(x, z - 1) > h) t = 2;
+          else if (H(x, z - 2) > h) t = 3;
+          else if (H(x, z + 1) < h || H(x - 1, z) < h) t = 5;
+          else if (H(x + 1, z) < h) t = 3;
+          else t = x < 26 ? (hash2(x >> 1, z, 25) < 0.2 ? 4 : 5) : hash2(x >> 1, z, 25) < 0.15 ? 3 : 4;
+        } else {
+          const a = h - d + Math.floor(x / 6);
+          const joint = (i: number) => hash2(i, Math.floor((h - d) / STEP), 31) < 0.06;
+          const below = h - d - H(x, z + 1);
+          if (joint(x)) t = 1;
+          else if (d === 1 || joint(x + 1)) t = 3;
+          else if (h - H(x, z + 1) > STEP + 2 && ((a % 4) + 4) % 4 === 0) t = 1;
+          else t = d === 2 && below > 2 ? 3 : 2;
+        }
+        q.set(x, y, ROCK[Math.max(1, t - shade)]);
+      }
+  });
+}
+
+/** Earth and gravel trodden flat, its edge broken into the grass rather than cut. */
+function apron(p: Pix, cx: number, cy: number, rx: number, ry: number, seed: number) {
+  p.ellipse(cx, cy, rx, ry, (x, y, nx, ny) => {
+    const r = nx * nx + ny * ny,
+      v = hash2(x, y, seed);
+    if (r > 0.45 && v < (r - 0.45) * 1.6) return null;
+    return v < 0.05 ? ROCK[3] : v < 0.14 ? EARTH[0] : v < 0.8 ? EARTH[1] : EARTH[2];
+  });
+}
+
+/** Each vein's seams in the mine's own canvas, its main seam first, then its branches: the mother lode down from the crest to the lintel, and one through each shoulder. */
+const SEAMS = (F: number): [number, number][][][] => [
+  [[[35, 4], [32, F - 4], [30, F + 5], [29, F + 11]], [[32, F - 4], [38, F + 3]], [[30, F + 4], [25, F + 9]]],
+  [[[16, F], [11, F + 10], [9, F + 20]], [[11, F + 10], [5, F + 15]]],
+  [[[43, F + 8], [39, F + 18], [40, F + 25]]],
+];
+
+/**
+ * A gold vein: an outcrop of bedded rock rising to a crest at the back, its front cut back into a face with a
+ * timbered adit, gold glowing deep in the mouth, seams of ore through the beds, and spoil tipped out in front, where a
+ * short rail runs out to a tipped cart. `worked` leaves the ground before the face clear for the mine works.
+ */
 export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vein = 'rich', stone = false) {
-  const PT = stone ? DRESSED : TIMBER;
+  const PT = stone ? DRESSED : vein === 'spent' ? DEAD : TIMBER;
   void S;
   const spent = vein === 'spent',
     thin = vein === 'thin';
-  // trodden apron and ruts at the mouth (no ink: it is ground)
-  p.ellipse(24, F + 42, 16, 5, (x, y) => {
-    const v = hash2(x, y, 4);
-    return v < 0.18 ? EARTH[0] : v < 0.7 ? EARTH[1] : EARTH[2];
-  });
+  // the skirt: trodden ground out of the cut and round the foot, spoil and scree on it
+  apron(p, 24, F + 40, 23, 7.5, 4);
+  apron(p, 24, F + 36, 12, 6, 5);
 
-  rockHeap(p, MINE_ROCK(F));
+  outcrop(p, F);
 
-  // moss in the north-facing crevices, a little grass on the lit tops
-  for (const [x, y] of [[6, F + 6], [40, F + 5], [20, F - 13], [30, F + 1]] as const)
+  // moss on a few ledges
+  for (const [x, y] of [[5, F + 10], [41, F + 2], [22, F - 6], [12, F + 3]] as const)
     for (let i = 0; i < 3; i++) if (litRock(p, x + i, y)) p.set(x + i, y, MOSS[(i + x) & 1]);
 
-  // ore showing through the stone: a seam running down the crag to the mouth, and pockets beside it
-  // (single pockets spread evenly over the face read as rivets: the gold runs in seams)
-  const seams: [number, number][][] = [
-    [[30, F - 14], [26, F - 8], [22, F - 4], [19, F + 2]],
-    [[5, F + 6], [9, F + 10], [12, F + 15]],
-    [[42, F + 8], [38, F + 12], [36, F + 16]],
-  ];
-  // a thin vein keeps one seam; a spent one shows only the scars where the seams were cut out
-  if (spent) for (const sm of seams) scar(p, sm);
-  else seams.forEach((sm, i) => (thin && i > 0 ? scar(p, sm) : seam(p, sm)));
-  // the mouth: a dark adit cut into the heap, the light of the gold deep inside
-  const mx = 17,
-    my = F + 17,
-    mw = 14,
-    mh = 24;
+  // the gold: seams down through the beds, ending in pockets; a thin vein keeps its mother lode, dim, and a spent
+  // one only the gouges where they were cut out
+  SEAMS(F).forEach((v, i) => v.forEach((sm, b) => (spent || (thin && i > 0) ? scar(p, sm) : (!thin || b === 0) && seam(p, sm, thin, b > 0))));
+  if (!spent && !thin) {
+    // nuggets in the face round the adit, catching the light
+    for (const [x, y, big] of [[13, F + 23, true], [36, F + 13, false], [20, F + 3, false], [42, F + 29, false], [5, F + 27, false]] as const) ore(p, x, y, big);
+  }
+
+  // the adit: dark, lit from deep inside by the gold heaped at its far end
+  const mx = ADIT.x,
+    my = F + ADIT.y,
+    mw = ADIT.w,
+    mh = ADIT.floor - ADIT.y + 1;
   for (let y = my; y < my + mh; y++)
     for (let x = mx; x < mx + mw; x++) {
       const t = (y - my) / mh;
-      // the far end is a warm glow low down, ringed by darkness
       const dx = Math.abs(x + 0.5 - (mx + mw / 2)) / (mw / 2);
-      const g = t - dx * 0.35 + (hash2(x, y, 11) - 0.5) * 0.12;
-      // (thin: the glow sinks lower and dimmer; spent: no light at all)
-      const k = spent ? -1 : thin ? g - 0.14 : g;
-      p.set(x, y, k > 0.86 ? ORE[1] : k > 0.72 ? ORE[0] : k > 0.58 ? 0x3a2410 : k > 0.44 ? 0x24170c : VOID);
+      const g = t - dx * 0.4 + (hash2(x, y, 11) - 0.5) * 0.12;
+      const k = spent ? -1 : thin ? g - 0.16 : g;
+      p.set(x, y, k > 0.86 ? ORE[1] : k > 0.72 ? ORE[0] : k > 0.56 ? 0x3a2410 : k > 0.4 ? 0x24170c : VOID);
     }
-  // the receding props of the gallery, lit from below
+  // the gallery's props receding into the dark, and the rails running in
   layer(
     p,
     (q) => {
-      q.rect(mx + 3, my + 6, 1, mh - 9, TIMBER[1]);
-      q.rect(mx + mw - 4, my + 6, 1, mh - 9, TIMBER[1]);
-      q.rect(mx + 3, my + 5, mw - 6, 1, TIMBER[1]);
+      q.rect(mx + 3, my + 4, 1, mh - 6, TIMBER[1]);
+      q.rect(mx + mw - 4, my + 4, 1, mh - 6, TIMBER[1]);
+      q.rect(mx + 3, my + 3, mw - 6, 1, TIMBER[1]);
     },
     false,
   );
-  for (const y of [my + mh - 5, my + mh - 4]) {
-    p.set(mx + 3, y, ORE[0]);
-    p.set(mx + mw - 4, y, ORE[0]);
-  }
-  // gold heaped at the far end (a few lumps when thin), and the lamp that lights it
   if (!spent) {
-    for (const [x, y, c] of [[mx + 5, my + mh - 3, ORE[2]], [mx + 6, my + mh - 4, ORE[3]], [mx + 7, my + mh - 3, ORE[2]], [mx + 8, my + mh - 3, ORE[1]], [mx + 7, my + mh - 5, ORE[4]], [mx + 9, my + mh - 2, ORE[2]]] as const)
-      if (!thin || x < mx + 7) p.set(x, y, c);
-    p.set(mx + 8, my + 9, 0xe0a048);
-    p.set(mx + 8, my + 10, 0xfff0b0);
+    // the gold at the far end, and the lamp over it: the one light on the mine
+    for (const [x, y, c] of [[mx + 4, my + mh - 3, ORE[2]], [mx + 5, my + mh - 4, ORE[3]], [mx + 6, my + mh - 3, ORE[2]], [mx + 7, my + mh - 3, ORE[1]], [mx + 6, my + mh - 4, ORE[4]], [mx + 8, my + mh - 2, ORE[2]]] as const)
+      if (!thin || x < mx + 6) p.set(x, y, c);
+    p.rect(mx + 4, my + mh - 7, 4, 2, 0xe0a048);
+    p.rect(mx + 5, my + mh - 7, 2, 1, 0xfff0b0);
   }
-
-  // the portal: two heavy posts and a lintel of logs, cut ends showing
+  // the portal: two squared posts under a heavy lintel, set into the face
   layer(p, (q) => {
-    post(q, mx - 3, my - 1, 4, mh + 1, PT);
-    post(q, mx + mw - 1, my - 1, 4, mh + 1, PT);
+    post(q, mx - 3, my - 1, 3, mh + 1, PT);
+    post(q, mx + mw, my - 1, 3, mh + 1, PT);
   });
   if (spent) {
-    // the lintel has dropped at its right end onto a cracked post, the mouth half choked with
-    // fallen props and spoil
+    // the lintel's dropped at its right end onto a cracked post, the mouth choked with fallen rock and props
     layer(p, (q) => {
-      for (let i = 0; i < mw + 10; i++) {
-        const y = my - 5 + Math.round((i / (mw + 9)) * 7);
-        q.rect(mx - 5 + i, y, 1, 4, i % 4 === 0 ? TIMBER[1] : TIMBER[2]);
-        q.set(mx - 5 + i, y, TIMBER[3]);
+      for (let i = 0; i < mw + 8; i++) {
+        const y = my - 4 + Math.round((i / (mw + 7)) * 7);
+        q.rect(mx - 4 + i, y, 1, 3, i % 4 === 0 ? PT[1] : PT[2]);
+        q.set(mx - 4 + i, y, PT[3]);
       }
     });
     layer(p, (q) => {
-      q.line(mx + 2, my + mh - 2, mx + mw - 3, my + mh - 9, TIMBER[2]);
-      q.line(mx + 4, my + mh - 8, mx + mw - 2, my + mh - 3, TIMBER[1]);
+      q.line(mx + 1, my + mh - 2, mx + mw - 2, my + 4, PT[2]);
+      q.line(mx + 3, my + 3, mx + mw - 1, my + mh - 3, PT[1]);
     });
-    rockHeap(p, [[mx + 4, my + mh - 3, 5, 4, 51], [mx + mw - 4, my + mh - 2, 5, 3.5, 52], [mx + 7, my + mh - 6, 3, 2.5, 56]], 0.2);
+    rockHeap(p, [[mx + 3, my + mh - 3, 5, 4, 51], [mx + mw - 3, my + mh - 2, 5, 3.5, 52], [mx + 6, my + mh - 7, 4, 3, 56]], 0.2);
   } else {
-    layer(p, (q) => {
-      post(q, mx - 5, my - 5, mw + 10, 5, PT);
-    });
-    if (stone) p.rect(mx + mw / 2 - 1, my - 5, 2, 5, DRESSED[3]);
+    layer(p, (q) => post(q, mx - 5, my - 4, mw + 10, 4, PT));
+    if (stone) p.rect(mx + mw / 2 - 1, my - 4, 2, 4, DRESSED[3]);
     else {
-      logEnd(p, mx - 4, my - 4);
-      logEnd(p, mx + mw + 2, my - 4);
+      logEnd(p, mx - 4, my - 3);
+      logEnd(p, mx + mw + 2, my - 3);
     }
+    // the posts' inner faces in shadow, so the frame has depth
+    p.rect(mx, my, 1, mh, TIMBER[0]);
+    p.rect(mx + mw - 1, my, 1, mh, TIMBER[0]);
+    p.rect(mx, my, mw, 1, TIMBER[0]);
   }
-  // the posts' inner faces in shadow, so the frame has depth
-  p.rect(mx, my, 1, mh - (spent ? 4 : 0), TIMBER[0]);
-  p.rect(mx + mw - 1, my, 1, mh - (spent ? 4 : 0), TIMBER[0]);
-  if (!spent) p.rect(mx, my, mw, 1, TIMBER[0]);
-  // iron spikes in the lintel
-  p.set(mx - 1, my - 3, IRON[2]);
-  p.set(mx + mw, my - 3, IRON[2]);
 
-  // a lantern hung from the lintel's left end
-  const lx = mx - 3,
-    ly = my;
-  // (spent: the lamp is out)
+  // scree along the foot of the outcrop
+  for (const [x, y, w] of [[1, F + 40, 3], [5, F + 43, 2], [44, F + 41, 3], [40, F + 44, 2], [11, F + 44, 2], [36, F + 46, 2]] as const) scree(p, x, y, w);
+  if (worked) return;
+
+  // the spoil tipped down from the end of the rail, gold in it while the vein lasts
+  rockHeap(p, [[41, F + 42, 6, 3.5, 53], [36, F + 44, 4, 2.5, 54], [45, F + 44, 3, 2, 55]], spent ? -0.05 : 0.05);
+  if (!spent) for (const [x, y] of thin ? [[40, F + 41]] : [[40, F + 40], [43, F + 41], [37, F + 43], [42, F + 43], [39, F + 42]]) p.set(x, y, thin ? ORE[1] : ORE[3]);
+  // the rail out of the mouth and along the floor of the cut to the tip, on sleepers
+  layer(
+    p,
+    (q) => {
+      for (const [x, y] of [[21, F + 32], [21, F + 34], [22, F + 36], [24, F + 38]]) q.rect(x, y, 7, 1, TIMBER[1]);
+      q.line(22, F + 31, 22, F + 35, IRON[2]);
+      q.line(22, F + 35, 25, F + 39, IRON[2]);
+      q.line(26, F + 31, 26, F + 34, IRON[2]);
+      q.line(26, F + 34, 30, F + 37, IRON[2]);
+      q.line(25, F + 39, 28, F + 40, IRON[2]);
+    },
+    false,
+  );
+  // the cart at the rail's end, tipped forward, its load pouring over the lip onto the spoil
   layer(p, (q) => {
-    q.rect(lx, ly + 1, 3, 1, IRON[1]);
-    q.rect(lx, ly + 2, 3, 3, spent ? IRON[0] : 0xe0a048);
-    q.rect(lx, ly + 5, 3, 1, IRON[1]);
+    q.poly([[27, F + 33], [36, F + 35], [35, F + 40], [28, F + 39]], (x, y) => (y <= F + 34 + (x - 27) / 4 ? TIMBER[3] : x > 33 ? IRON[0] : IRON[1]));
+    q.line(28, F + 37, 35, F + 38, IRON[2]);
+    if (!spent) {
+      q.ellipse(thin ? 30 : 31.5, F + 33.5, thin ? 2.5 : 4.5, thin ? 1.2 : 2, (x, y, nx, ny) => (ny > 0.2 ? null : -nx - ny > 0.5 ? ORE[3] : nx > 0.4 ? ORE[1] : ORE[2]));
+      for (const [x, y, c] of [[36, F + 35, ORE[2]], [37, F + 36, ORE[3]], [37, F + 37, ORE[1]], [38, F + 38, ORE[2]], [32, F + 32, ORE[4]]] as const)
+        if (!thin || (c !== ORE[4] && y < F + 37)) q.set(x, y, thin ? ORE[1] : c);
+    }
   });
-  if (!spent) p.set(lx + 1, ly + 3, 0xfff0b0);
-  p.set(lx, ly, INK);
-
-  // scree at the foot of the heap
-  for (const [x, y, w] of [[2, F + 42, 3], [6, F + 44, 2], [43, F + 42, 3], [40, F + 45, 2], [14, F + 45, 2]] as const) scree(p, x, y, w);
-
-  if (spent) {
-    // spoil: a grey heap of waste rock tipped out on the apron, nothing worth carrying in it
-    rockHeap(p, [[36, F + 43, 6, 3, 53], [31, F + 44, 4, 2, 54], [40, F + 45, 3, 2, 55]], -0.05);
-    return;
-  }
-  if (worked || thin) return;
+  layer(p, (q) => {
+    for (const [x, y] of [[29, F + 40], [34, F + 41]]) {
+      q.ellipse(x, y, 1.6, 1.6, IRON[0]);
+      q.set(x, y, IRON[2]);
+    }
+  });
+  if (spent || thin) return;
   // the ore by the mouth already comes out in neat loads: bars stacked three and two, shadowed on the apron
-  p.rect(30, F + 46, 16, 1, EARTH[0]);
-  for (const [x, y] of [[31, 44], [36, 44], [41, 44], [33, 41], [38, 41], [36, 38]]) ingot(p, x, F + y);
-  layer(p, (q) => {
-    q.line(11, F + 44, 14, F + 39, TIMBER[2]);
-    q.rect(12, F + 38, 4, 1, IRON[2]);
-    q.set(11, F + 39, IRON[1]);
-  });
+  p.rect(5, F + 46, 13, 1, EARTH[0]);
+  for (const [x, y] of [[6, 44], [11, 44], [8, 41]]) ingot(p, x, F + y);
 }
 
 /** One gold bar, 4×2, its top lit, inked on its own so a stack reads bar by bar. */
