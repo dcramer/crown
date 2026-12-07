@@ -7,10 +7,11 @@
  * - The Wellspring: a spire of three roots braided round each other, a mote of moonlight caged at its top, a spring
  *   at its foot.
  * - The Bowyer's Glade: a hunters' lodge, a cone of bent poles thatched in night leaf, antlers lashed at its peak,
- *   a bow rack and a straw butt at its door.
- * - The Haunter's Hall: a great broken stump, hollow, a moon-forge burning in it and up out of its open top, glaives
- *   hung on its flank.
- * - The Nightsabre Den: a heap of pale boulders under a fallen elm's arching trunk, a cat's eyes in its mouth.
+ *   a tall crescent bow stood against a ringed straw butt beside it.
+ * - The Haunter's Hall: a great broken stump, hollow, a moon-forge burning in it and up out of its open top, two
+ *   moon-glaives crossed on its shoulder, a whetstone beside it.
+ * - The Nightsabre Den: a heap of pale boulders under a fallen elm's arching trunk, a great pale cat crouched on the
+ *   trunk with its head up, a cat's eyes in the mouth.
  * - The Altar of Elderly: a henge, two standing stones and their lintel, banners hung in the gate, a bare silver
  *   elder behind it and the altar before it.
  * - The Entangled Vein: a gold-veined crag gripped by a stunted tree's roots, the mine's mouth lit under them.
@@ -19,7 +20,7 @@
  * `i` is the frame (0 built, 1… its work frames: hero.ts `work`).
  */
 import { Pix, hash2 } from '../Pix';
-import { ASH, BARK, ELDER, LEATHER, MOON, MOON_HEART, MOSS, NIGHTLEAF, STONE, TEAM, ball, blossoms, crown, glaive, hollow, lantern, layer, limb, mossRing, ribbon, rootKnee, speckle, tone, trunk } from './kit';
+import { ASH, BARK, ELDER, LEATHER, MOON, MOON_HEART, MOSS, NIGHTLEAF, STONE, TEAM, ball, blossoms, crown, hollow, lantern, layer, limb, mossRing, ribbon, rootKnee, speckle, tone, trunk } from './kit';
 
 /** Gold in the rock, warm and few. */
 const GOLD = [0x5a4422, 0x8a6a2e, 0xc09a44, 0xe8c870];
@@ -195,24 +196,10 @@ export function wellspring(p: Pix, F: number, S: number, i = 0) {
   }, null);
 }
 
-/** A rack of pale bows hung upright, strings toward us. */
-function bows(l: Pix, x: number, gy: number, n: number) {
-  l.rect(x - 1, gy - 14, n * 4 + 2, 1, BARK[3]);
-  for (const px of [x - 1, x + n * 4]) l.rect(px, gy - 14, 1, 14, BARK[2]);
-  for (let i = 0; i < n; i++) {
-    const bx = x + 1 + i * 4;
-    for (let y = 0; y < 11; y++) {
-      const bend = Math.round(Math.sin((y / 10) * Math.PI) * 1.4);
-      l.set(bx + bend, gy - 13 + y, PALE[y === 0 || y === 10 ? 3 : 2]);
-    }
-    l.line(bx, gy - 13, bx, gy - 3, PALE[0]);
-  }
-}
-
 /**
  * The Bowyer's Glade, frame `i`: a hunters' lodge, a tall cone of bent poles thatched in night leaf, the poles
- * crossed past its peak and antlers lashed there, its door flap drawn back on lamplight; the bow rack and the butt at
- * its door. A cone, where every ancient is a crown on a trunk.
+ * crossed past its peak and antlers lashed there, its door flap drawn back on lamplight; a tall crescent bow stood against a
+ * butt beside it. A cone, where every ancient is a crown on a trunk.
  */
 export function bowyer(p: Pix, F: number, S: number, i = 0) {
   const cx = S / 2,
@@ -220,11 +207,13 @@ export function bowyer(p: Pix, F: number, S: number, i = 0) {
     seed = 71;
   const apex = gy - 46,
     foot = gy - 2,
-    half = 16;
+    half = 15;
+  // the lodge stands left of the footprint's middle, the range's mark beside it
+  const kx = cx - 5;
   layer(p, (l) => mossRing(l, cx, gy - 1, S / 2 - 1, 5, seed), null);
   // the poles behind, crossing past the peak
   layer(p, (l) => {
-    for (const [dx, tx] of [[-half + 2, 5], [half - 2, -5], [-5, 2], [5, -2]] as const) l.line(cx + dx, foot, cx + tx, apex - 7, BARK[dx < 0 ? 3 : 2]);
+    for (const [dx, tx] of [[-half + 2, 5], [half - 2, -5], [-5, 2], [5, -2]] as const) l.line(kx + dx, foot, kx + tx, apex - 7, BARK[dx < 0 ? 3 : 2]);
   });
   // the thatch: rows of night leaf, each lapping the one under, lit down the left
   layer(p, (l) => {
@@ -233,26 +222,26 @@ export function bowyer(p: Pix, F: number, S: number, i = 0) {
       const w = 2 + (half - 2) * t ** 0.8 + Math.sin(t * Math.PI) * 1.5;
       const row = Math.floor((y - apex) / 4),
         ry = (y - apex) % 4;
-      for (let x = Math.round(cx - w); x <= Math.round(cx + w); x++) {
-        const nx = (x + 0.5 - cx) / (w + 0.5);
+      for (let x = Math.round(kx - w); x <= Math.round(kx + w); x++) {
+        const nx = (x + 0.5 - kx) / (w + 0.5);
         let v = 0.62 - nx * 0.42 - (ry === 3 ? 0.3 : ry === 0 ? -0.1 : 0);
         if ((x + row * 3) % 7 === 0 && ry > 0) v -= 0.2;
         l.set(x, y, tone(NIGHTLEAF, v + (hash2(x, y, seed) - 0.5) * 0.12, x, y));
       }
       // the hem of each row ragged, a leaf hanging past it
-      if (ry === 3) for (let x = Math.round(cx - w); x <= cx + w; x += 3) if (hash2(x, row, seed) < 0.5) l.set(x - 1, y + 1, NIGHTLEAF[1]);
+      if (ry === 3) for (let x = Math.round(kx - w); x <= kx + w; x += 3) if (hash2(x, row, seed) < 0.5) l.set(x - 1, y + 1, NIGHTLEAF[1]);
     }
-    blossoms(l, [[cx - 6, apex + 22, 4], [cx + 4, apex + 12, 3], [cx - 2, apex + 32, 5]], 5, seed);
+    blossoms(l, [[kx - 6, apex + 22, 4], [kx + 4, apex + 12, 3], [kx - 2, apex + 32, 5]], 5, seed);
   });
   // the poles over the thatch, bound at the peak, and the antlers lashed there
   layer(p, (l) => {
     for (const [dx, tx] of [[-half + 1, 4], [half - 1, -4]] as const) {
-      l.line(cx + dx, foot, cx + tx, apex - 8, BARK[3]);
-      l.line(cx + dx + 1, foot, cx + tx + 1, apex - 8, BARK[1]);
+      l.line(kx + dx, foot, kx + tx, apex - 8, BARK[3]);
+      l.line(kx + dx + 1, foot, kx + tx + 1, apex - 8, BARK[1]);
     }
-    l.rect(cx - 2, apex + 1, 5, 2, LEATHER[3]);
+    l.rect(kx - 2, apex + 1, 5, 2, LEATHER[3]);
     for (const s of [-1, 1]) {
-      const x0 = cx + s * 2,
+      const x0 = kx + s * 2,
         y0 = apex + 1;
       l.line(x0, y0, x0 + s * 7, y0 - 6, ASH[3]);
       l.line(x0 + s * 3, y0 - 2, x0 + s * 3, y0 - 6, ASH[4]);
@@ -262,33 +251,50 @@ export function bowyer(p: Pix, F: number, S: number, i = 0) {
   });
   // a pennant streaming off the poles' tips
   layer(p, (l) => {
-    for (let j = 0; j < 9; j++) for (let k = 0; k < 2; k++) l.set(cx + 5 + j, apex - 8 + k + Math.round(Math.sin(j * 0.8 + i * 1.6) * 0.9) + (j > 5 ? 1 : 0), TEAM[k === 0 ? 4 : 2]);
+    for (let j = 0; j < 9; j++) for (let k = 0; k < 2; k++) l.set(kx + 5 + j, apex - 8 + k + Math.round(Math.sin(j * 0.8 + i * 1.6) * 0.9) + (j > 5 ? 1 : 0), TEAM[k === 0 ? 4 : 2]);
   });
   // the door: an arched mouth, the flap drawn back in team cloth, lamplight inside
   layer(p, (l) => {
-    l.ellipse(cx + 1, foot - 7, 4.5, 8, (x, y, nx) => (y > foot ? null : foot - y < 2 ? (Math.abs(nx) < 0.5 ? MOON[3] : MOON[1]) : DEEP));
-    for (let y = foot - 13; y <= foot; y++) for (let k = 0; k < 3; k++) l.set(cx - 5 + k - Math.round((y - (foot - 13)) * 0.15), y, TEAM[k === 0 ? 4 : k === 2 ? 2 : 3]);
+    l.ellipse(kx + 1, foot - 7, 4.5, 8, (x, y, nx) => (y > foot ? null : foot - y < 2 ? (Math.abs(nx) < 0.5 ? MOON[3] : MOON[1]) : DEEP));
+    for (let y = foot - 13; y <= foot; y++) for (let k = 0; k < 3; k++) l.set(kx - 5 + k - Math.round((y - (foot - 13)) * 0.15), y, TEAM[k === 0 ? 4 : k === 2 ? 2 : 3]);
   });
-  // the bow rack at its left, the butt at its right
-  layer(p, (l) => bows(l, cx - 22, gy - 1, 2));
+  // the range's mark: a tall crescent bow of pale wood stood up against a ringed straw butt on its legs, the bow's
+  // tips over the lodge's peak
   layer(p, (l) => {
-    const bx = cx + 17,
-      bby = gy - 7;
-    ball(l, bx, bby, 4.6, 4.6, STRAW, 0.05);
-    l.ellipse(bx, bby, 2.6, 2.6, TEAM[3]);
-    l.ellipse(bx, bby, 1.2, 1.2, STRAW[3]);
-    for (const [dx, dy] of [[-1, -2], [1, 1], [2, -1]] as const) {
-      l.line(bx + dx, bby + dy, bx - 3 + dx, bby - 2 + dy, PALE[3]);
-      l.set(bx - 3 + dx, bby - 2 + dy, ASH[4]);
+    const sx = cx + 21,
+      y0 = gy - 60,
+      y1 = gy - 3;
+    l.line(sx, y0 + 1, sx, y1 - 1, PALE[0]);
+    for (let y = y0; y <= y1; y++) {
+      const t = (y - y0) / (y1 - y0),
+        x = Math.round(sx - Math.sin(t * Math.PI) * 9);
+      const w = t > 0.12 && t < 0.88 ? 2 : 1;
+      for (let k = 0; k < w; k++) l.set(x + k, y, PALE[k === 0 ? 3 : 1]);
     }
-    l.line(bx - 3, gy - 2, bx - 1, bby, BARK[1]);
-    l.line(bx + 3, gy - 2, bx + 1, bby, BARK[1]);
+    const gyp = Math.round((y0 + y1) / 2);
+    l.rect(sx - 10, gyp - 2, 3, 5, LEATHER[3]);
+  });
+  layer(p, (l) => {
+    const bx = cx + 16,
+      bby = gy - 13;
+    l.line(bx - 4, gy - 1, bx - 1, bby, BARK[2]);
+    l.line(bx + 4, gy - 1, bx + 1, bby, BARK[2]);
+    l.line(bx + 1, gy - 1, bx, bby, BARK[1]);
+    l.ellipse(bx, bby, 6.5, 6.5, (x, y, nx, ny) => {
+      const r = Math.sqrt(nx * nx + ny * ny);
+      return r > 0.84 ? STRAW[ny + nx < 0 ? 3 : 1] : r > 0.6 ? ASH[4] : r > 0.36 ? TEAM[3] : ASH[4];
+    });
+    l.rect(bx - 1, bby - 1, 2, 2, TEAM[4]);
+    for (const [dx, dy] of [[-2, -2], [1, 2], [2, -1]] as const) {
+      l.line(bx + dx, bby + dy, bx - 4 + dx, bby - 3 + dy, PALE[3]);
+      l.set(bx - 4 + dx, bby - 3 + dy, ASH[4]);
+    }
   });
 }
 
 /**
  * The Haunter's Hall, frame `i`: a great broken stump, hollow, no crown, its splintered rim open to the sky and a
- * moon-forge burning in it, the light rising out of its top and lit in its door; glaives hung on its flank.
+ * moon-forge burning in it, the light rising out of its top and lit in its door; two moon-glaives crossed on its shoulder, a whetstone beside it.
  */
 export function haunter(p: Pix, F: number, S: number, i = 0) {
   const cx = S / 2,
@@ -338,9 +344,38 @@ export function haunter(p: Pix, F: number, S: number, i = 0) {
     // sparks off the anvil while it works
     if (i) for (let k = 0; k < 3; k++) l.set(cx - 2 + ((k * 3 + i * 2) % 6), gy - 8 - ((k + i) % 3) * 2, MOON[4]);
   }, null);
+  // the smith's mark: two moon-glaives crossed on the stump's shoulder, their crescent blades standing over its rim
+  // (the Hauntress's thrown disc drawn this big read as smoke off the forge)
   layer(p, (l) => {
-    glaive(l, cx + 9, top + 14, 3.4, 0.4);
-    glaive(l, cx - 9, top + 12, 3, 1.3);
+    for (const [bx, by, tx, ty] of [[cx + 6, top + 13, cx + 19, top - 12], [cx + 20, top + 13, cx + 8, top - 12]] as const) {
+      l.line(bx, by, tx, ty, LEATHER[2]);
+      l.line(bx + 1, by, tx + 1, ty, LEATHER[1]);
+      const n = Math.hypot(tx - bx, ty - by),
+        dx = (tx - bx) / n,
+        dy = (ty - by) / n;
+      for (let y = ty - 6; y <= ty + 6; y++)
+        for (let x = tx - 6; x <= tx + 6; x++) {
+          const ax = x + 0.5 - tx,
+            ay = y + 0.5 - ty;
+          const o = ax * ax + ay * ay,
+            ix = ax + dx * 2.2,
+            iy = ay + dy * 2.2;
+          if (o > 4.6 * 4.6 || ix * ix + iy * iy < 4 * 4) continue;
+          l.set(x, y, o > 3.8 * 3.8 ? MOON[4] : MOON[3]);
+        }
+    }
+  });
+  // and the whetstone beside it: a stone wheel on a trestle, its crank
+  layer(p, (l) => {
+    const wx = 6,
+      wy = gy - 13;
+    l.line(wx - 4, gy - 1, wx, wy, BARK[2]);
+    l.line(wx + 4, gy - 1, wx, wy, BARK[3]);
+    l.ellipse(wx, wy, 5.5, 5.5, (x, y, nx, ny) => {
+      const r = nx * nx + ny * ny;
+      return r > 0.7 ? STONE[ny < 0 ? 4 : 2] : r > 0.45 ? STONE[0] : r > 0.08 ? STONE[nx + ny < 0 ? 3 : 2] : BARK[1];
+    });
+    l.line(wx, wy, wx + 3, wy - 3, BARK[3]);
   });
   // a team banner hung down its face from the rim
   layer(p, (l) => ribbon(l, cx + 4, top + 2, 8, 0, 4));
@@ -386,6 +421,46 @@ export function den(p: Pix, F: number, S: number, i = 0) {
   }, null);
   layer(p, (l) => ribbon(l, cx - 9, gy - 24, 7, 1));
   layer(p, (l) => lantern(l, cx + 12, gy - 18, 3), null);
+  // claw rakes in the boulder beside the door
+  layer(p, (l) => {
+    for (let k = 0; k < 3; k++) l.line(cx + 10 + k * 2, gy - 15, cx + 13 + k * 2, gy - 8, ASH[0]);
+  }, null);
+  // the stable's mark: a great cat crouched along the trunk over the mouth, its head up in profile, ears high
+  layer(p, (l) => {
+    const hx = cx + 10,
+      hy = gy - 38;
+    // the tail hung down the trunk's back
+    l.line(cx - 10, gy - 33, cx - 14, gy - 28, ASH[2]);
+    l.line(cx - 14, gy - 28, cx - 13, gy - 24, ASH[1]);
+    ball(l, cx - 1, gy - 33, 9, 3.4, ASH, -0.04);
+    for (const sx of [-7, -4, -1, 2, 5]) {
+      l.set(cx + sx, gy - 36, ASH[0]);
+      l.set(cx + sx - 1, gy - 35, ASH[1]);
+    }
+    // a team cloth thrown over its back, as the riders' saddles are (the pale cat had thinned the side's colour under
+    // teamcheck's building bar)
+    for (let x = cx - 6; x <= cx + 3; x++)
+      for (let y = gy - 36; y <= gy - 30; y++) if (l.has(x, y) || y >= gy - 32) l.set(x, y, TEAM[y === gy - 36 ? 4 : x === cx - 6 || x === cx + 3 ? 2 : 3]);
+    for (let x = cx - 6; x <= cx + 3; x += 2) l.set(x, gy - 29, MOON[3]);
+    // a forepaw over the trunk's edge
+    l.rect(hx - 2, gy - 32, 3, 4, ASH[3]);
+    l.rect(hx - 2, gy - 29, 4, 1, ASH[4]);
+    ball(l, hx, hy, 4.8, 4.4, ASH, 0.12);
+    ball(l, hx + 3.4, hy + 1.6, 1.9, 1.6, ASH, 0.36);
+    for (const [ex, c] of [[-2, ASH[2]], [1, ASH[3]]] as const) {
+      l.set(hx + ex, hy - 4, c);
+      l.set(hx + ex, hy - 5, c);
+      l.set(hx + ex + 1, hy - 4, c);
+      l.set(hx + ex, hy - 6, ASH[0]);
+    }
+    l.set(hx + 5, hy + 1, ASH[0]);
+    l.set(hx + 3, hy + 3, ASH[1]);
+    l.set(hx + 4, hy + 3, ASH[1]);
+    l.set(hx + 1, hy - 1, ASH[0]);
+    l.set(hx + 2, hy - 1, ASH[0]);
+    l.set(hx - 2, hy + 1, ASH[0]);
+  });
+  layer(p, (l) => l.set(cx + 12, gy - 38, MOON[3]), null);
 }
 
 /**
