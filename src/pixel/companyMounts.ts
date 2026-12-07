@@ -15,14 +15,14 @@ const PONY_SIDE_BODY = [
   '..........bbbbbb..mmmccc..cck...',
   '.......mcccttttttcmmccc.........',
   '......mmccctttttttcccc..........',
-  '.....mm.cccgtgtgtgcccc..........',
-  '.....m..cccccccccccc............',
+  '.....mm.cccttttttgcccc..........',
+  '.....m..cttttttccccc............',
   '....m....m.m.m.m.m..............',
 ];
 const PONY_FRONT_BODY = [
   '..........tttttttttttt..........',
   '.........mttccccccccttm.........',
-  '........mmmtccccccccmmm.........',
+  '........mmmttccccccttmm.........',
   '........m.mmccccccccmm.m........',
   '..........mccccccccccm..........',
   '..........m.m.m..m.m.m..........',
@@ -43,12 +43,14 @@ const PONY_HEAD = [
 const PONY_BACK_BODY = [
   '...........tttttttttt...........',
   '..........ttccccmmcctt..........',
-  '..........mtcccmmmcctm..........',
+  '..........mttccmmmcttm..........',
   '..........m.mccmmmcm.m..........',
   '............cccmmccc............',
   '............m.mmmm.m............',
 ];
 const MULE_SIDE_BODY = [
+  '......................c...c.....',
+  '......................c...c.....',
   '......................c...c.....',
   '......................cc..c.....',
   '.......................c.cc.....',
@@ -56,22 +58,22 @@ const MULE_SIDE_BODY = [
   '......................mcccc.....',
   '......................mcckccc...',
   '.....................mmccccccc..',
-  '.....................mccc..cccn.',
-  '..........bbbbbbbbb.mccc....ck..',
-  '........ccccttttttcccccc........',
+  '.....................mccc..ccnn.',
+  '..........bbbbbbbbb.mccc....nk..',
+  '........mmmmttttttcccccc........',
   '.......mccuuuuttttcccccc........',
-  '.......mcuuuuuuttcccccc.........',
-  '......mm.uuuuuucccccccc.........',
+  '.......mcttttttttcccccc.........',
+  '......mm.ttttttcccccccc.........',
   '......m..uuuuuucccccccc.........',
-  '..........uuuucccccccc..........',
+  '..........ttttcccccccc..........',
   '...........ccccccccc............',
 ];
 const MULE_FRONT_BODY = [
   '..........uu.tttttt.uu..........',
   '.........uuuuccccccuuuu.........',
+  '.........ttttcccccctttt.........',
   '.........uuuuccccccuuuu.........',
-  '.........uuuuccccccuuuu.........',
-  '..........uu.cccccc.uu..........',
+  '..........tt.cccccc.tt..........',
   '.............cccccc.............',
 ];
 const MULE_HEAD = [
@@ -93,9 +95,9 @@ const MULE_HEAD = [
 const MULE_BACK_BODY = [
   '..........uu.tttttt.uu..........',
   '.........uuuucccmmcuuuu.........',
+  '.........ttttcccmmctttt.........',
   '.........uuuucccmmcuuuu.........',
-  '.........uuuucccmmcuuuu.........',
-  '..........uu.ccmmcc.uu..........',
+  '..........tt.ccmmcc.tt..........',
   '.............ccmmcc.............',
 ];
 
@@ -123,9 +125,13 @@ export const PONY = {
   riderDx: -1,
 };
 
-/** Captain Nell's mule: the ears are the shape, and the bags. */
+/**
+ * Captain Nell's mule: the ears are the shape, standing taller than its head, and the bags with a strip of the side's
+ * cloth. Pale dun with a dark stripe down the back and a mealy muzzle, lighter than any boar (the Gnash's beasts are
+ * dark, low and bristled: readers took a dark mule for one).
+ */
 export const MULE = {
-  side: MULE_GAIT.map((g) => onCanvas(10, ...MULE_SIDE_BODY, ...legRows(5, g, 'c'))),
+  side: MULE_GAIT.map((g) => onCanvas(8, ...MULE_SIDE_BODY, ...legRows(5, g, 'c'))),
   down: frontGait(7, 13, 18).map((g) => onCanvas(18, ...MULE_FRONT_BODY, ...frontLegs(7, g, 'c'))),
   up: frontGait(7, 13, 18).map((g) => onCanvas(18, ...MULE_BACK_BODY, ...frontLegs(7, g, 'c'))),
   fore: { down: onCanvas(11, ...MULE_HEAD) },

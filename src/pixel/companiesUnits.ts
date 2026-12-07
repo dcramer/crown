@@ -18,7 +18,7 @@ import { buckle, fallen, flipX, teamed, tint, topple } from './mw';
 import { downed } from './flyers';
 import { settle } from './idle';
 import type { FrameSet, MWFrames } from './mwUnits';
-import { COIN, DRAB, LEATHER, MADDER, OCHRE, SACK, STEEL } from './companiesPalette';
+import { CANVAS, COIN, DRAB, LEATHER, MADDER, OCHRE, SACK, STEEL } from './companiesPalette';
 
 const P = part;
 
@@ -31,10 +31,6 @@ const DRB = [DRAB[1], DRAB[2], DRAB[3], 0x7c8662];
 const MAD = [MADDER[1], MADDER[2], MADDER[3], 0x8a6650];
 const LTH = LEATHER.slice(1);
 const STL = STEEL.slice(1);
-/** Felt for slouch hats and caps: a dark dun. */
-const FELT = [0x3a3022, 0x524432, 0x6c5a42, 0x847056];
-/** Dark felt for the other half of the slouch hats: a sooty grey-brown. */
-const SABLE = [0x2c2826, 0x403a36, 0x58504a, 0x6e665e];
 const HAIR = [0x2a1e16, 0x3e2c1e, 0x584030, 0x6e5440];
 /** The ledger's pages and the writs: old paper, pale, never white. */
 const PAGES = [0x8a8068, 0xaea488, 0xcfc6a6, 0xe2d9b8];
@@ -46,80 +42,63 @@ const SMOKE = [0x6e6a62, 0x8e8a80, 0xb0aca2, 0xccc8bc];
 /** Bronze for the petard and the guns, gone dark with handling. */
 const BRONZE = [0x4a3820, 0x6a5232, 0x8e7044, 0xb09060];
 const BRASS = COIN.slice(0);
+/** The Arbalest Team's board: the wagons' weathered planks, darker than any coat. */
+const PLANK = [0x2a2018, 0x40322a, 0x58463a, 0x705a48];
 /** Coats: a dun and a bay, so a pair of Outriders differ (Nell's mule the dun). */
 const DUN = [0x46392a, 0x66543c, 0x86704e, 0xa08a64];
 const BAY = [0x30241a, 0x4a382a, 0x64503c, 0x7e6850];
 
 // ---------------------------------------------------------------------------
-// Heads: hat 'h' (and 'H' its dark band), hair or beard 'a', skin 's', ink 'k', feather 'n'. Anchored at the chin.
+// Heads: the brim 'h', the crown 't', hair or beard 'a', skin 's', ink 'k'. Anchored at the chin.
 
-type Hat = 'kettle' | 'sallet' | 'cap' | 'hood' | 'slouch' | 'morion';
-// (team cloth 't' on every hat, the topmost thing seen from the camera: with only a thin sash the side read off the
-// foot ring alone. Each role wears one hat family, so a squad reads by its hats: Pikeneers broad kettle brims,
-// Triflemen plumed slouch hats, the Arbalest Team crested sallets, sappers morions, crews caps and hoods. The side's
-// cloth is a crown, a band, a crest or a comb, never the brim or the whole hat: brims of it ran on from man to man,
-// and a packed company was one mass of its colour under its hats.)
-const HEADS: Record<Hat, Record<View, Part>> = {
-  // a broad brim (wider than the shoulders: the Pikeneers' outline) under a shallow dome; their side flies on the pike
-  kettle: {
-    down: P(6, 5, '....hhhh....', '...hhhhhh...', 'hhhhhhhhhhhh', '...skssks...', '...ssssss...', '....ssss....'),
-    up: P(6, 5, '....hhhh....', '...hhhhhh...', 'hhhhhhhhhhhh', '...aaaaaa...', '...ssssss...', '....ssss....'),
-    side: P(6, 5, '....hhhh....', '...hhhhhh...', 'hhhhhhhhhhhh', '....asssss..', '....asssks..', '.....ssss...'),
-  },
-  // a deep bowl flaring to a tail behind, a team crest painted down its ridge
-  sallet: {
-    down: P(5, 6, '...tttt...', '..htttth..', '.hhtttthh.', '.hhhhhhhh.', '..skssks..', '..ssssss..', '...ssss...'),
-    up: P(5, 6, '...tttt...', '..htttth..', '.hhtttthh.', '.hhhhhhhh.', 'hhhhhhhhhh', '..ssssss..', '...ssss...'),
-    side: P(5, 6, '....tttt..', '...httttt.', '..hhtttthh', '.hhhhhhhh.', 'hhh.ssskss', 'hh..sssss.', '.....sss..'),
-  },
-  // a soft felt cap slumped to one side, its crown of the side's cloth, over a dark band
-  cap: {
-    down: P(5, 6, '..ttttt...', '.tttttthh.', 'hhhhhhhhh.', '.HHHHHHHH.', '..skssks..', '..ssssss..', '...ssss...'),
-    up: P(5, 6, '...ttttt..', '.hhtttttt.', '.hhhhhhhhh', '.HHHHHHHH.', '..aaaaaa..', '..ssssss..', '...ssss...'),
-    side: P(5, 6, '..tttt....', '.tttttth..', 'hhhhhhhhh.', '.HHHHHHHH.', '...asssss.', '...asssks.', '....ssss..'),
-  },
-  // a hood with its cape round the neck, the face in its shadow, its peak of the side's cloth
-  hood: {
-    down: P(5, 6, '...tttt...', '..tttttt..', '.htttttth.', '.hhsssshh.', '.hskssksh.', '.hhsssshh.', '..hhhhhh..'),
-    up: P(5, 6, '...tttt...', '..tttttt..', '.htttttth.', '.hhhhhhhh.', '.hhhhhhhh.', '.hhhhhhhh.', '..hhhhhh..'),
-    side: P(5, 6, '...tttt...', '..tttttt..', '.htttttth.', '.hhhhssss.', '.hhhhssks.', '.hhhhssss.', '..hhhhhh..'),
-  },
-  // a wide felt slouch hat under a big plume dyed in the side's colour, over a beard: the handgunner's
-  slouch: {
-    down: P(5, 5, '......yyy.', '...hhhyyy.', '..hhhhhhy.', 'hhhhhhhhhh', '..skssks..', '..ssssss..', '..aaaaaa..', '...aaaa...'),
-    up: P(5, 5, '.yyy......', '.yyyhhh...', '.yhhhhhh..', 'hhhhhhhhhh', '..aaaaaa..', '..aaaaaa..'),
-    side: P(5, 5, 'yyy.......', 'yyyyhh....', '.yhhhhhh..', 'hhhhhhhhhh', '...asssss.', '...asssks.', '...aaaaa..', '....aaa...'),
-  },
-  // an iron morion, its comb in team paint, its brim turned up: the sapper's
-  morion: {
-    down: P(4, 5, '..tttt..', '.tttttt.', 'h.tttt.h', 'hhhhhhhh', '.skssks.', '..ssss..'),
-    up: P(4, 5, '..tttt..', '.tttttt.', 'h.tttt.h', 'hhhhhhhh', '.aaaaaa.', '..ssss..'),
-    side: P(4, 5, '.ttt....', '.tttttt.', 'h.tttt.h', 'hhhhhhhh', '..aassks', '...ssss.'),
-  },
+/**
+ * The Company's hat, every man on foot (DISTINCTNESS.md, the people pass against the Empire): a wide, soft brim held
+ * level, twelve across over a six-wide head, under a low crown dyed whole in the side's cloth. The brim is undyed felt
+ * a step lighter than the coat, so by night the hat is a pale level bar over a dark man: the Empire's value turned
+ * over (a light body under a dark head). Two crowns, a round and a flat, so two men under one hat still differ.
+ * (Each role once wore its own hat, a kettle, a sallet, a cap, a hood, a morion: readers took every one of them for
+ * the Empire's helm.)
+ */
+type Hat = 'round' | 'flat';
+const CROWN: Record<Hat, [string, string, string]> = {
+  round: ['....tttt....', '...tttttt...', '...tttttt...'],
+  flat: ['...tttttt...', '...tttttt...', '...tttttt...'],
 };
+const BRIM_ROW = 'hhhhhhhhhhhh';
+const head = (hat: Hat, beard: boolean): Record<View, Part> => {
+  const c = CROWN[hat];
+  // (in profile the crown sits back of centre over the skull, the brim run out before the face and behind the nape)
+  const sc = c.map((r) => r.slice(1) + '.');
+  // (three rows of crown: at two, the side's cloth held no solid 3×3 and fell under a tenth of the man)
+  return {
+    down: P(6, 7, ...c, BRIM_ROW, BRIM_ROW, '...skssks...', beard ? '...aaaaaa...' : '...ssssss...', beard ? '....aaaa....' : '....ssss....'),
+    up: P(6, 7, ...c, BRIM_ROW, BRIM_ROW, '...aaaaaa...', '...aaaaaa...', '....ssss....'),
+    side: P(6, 7, ...sc, BRIM_ROW, BRIM_ROW, '....asssss..', beard ? '....aassks..' : '....asssks..', beard ? '.....aaaa...' : '.....ssss...'),
+  };
+};
+const HEADS: Record<Hat, Record<View, Part>> = { round: head('round', false), flat: head('flat', false) };
+const BEARDED: Record<Hat, Record<View, Part>> = { round: head('round', true), flat: head('flat', true) };
+/** Undyed felt for the brims: the tent canvas's upper steps and one over them, pale and warm, never white. */
+const BRIM = [CANVAS[2], CANVAS[3], CANVAS[4], 0xaa9e80];
+/** A second felt, the sacking's, a shade browner: two brims in a squad still differ. */
+const BRIM_SACK = [SACK[2], SACK[3], SACK[4], 0x9a8864];
 
 // ---------------------------------------------------------------------------
-// Bodies: coat 'c', a patch 'p', belt 'b', hands 's', and the side's cloth 't': a sash from the shoulder across the
-// breast to a knot at the hip, its ends hung below the belt. (A doublet particoloured, half the man in the side's
-// colour, ran on from man to man and a packed company was one mass of it; a sash alone held no solid patch at 1×,
-// so the knot is its patch.)
+// Bodies: coat 'c', sleeves 'j' slashed 'p' (a patch of another coat under the slash), belt 'b', hands 's', and the
+// side's cloth 't' as a sash two pixels wide from the shoulder to the hip on the diagonal, never upright.
+// (Puffed sleeves make the shoulders the widest part of the man under his brim: a squat, bumpy outline against the
+// Empire's lean stick. A sash of three columns read as a red tabard, and in profile it stood as a stripe.)
 
 const TORSO: Record<View, Part> = {
-  down: P(5, 0, '.ttcccccc.', 'cctttcccpc', 'cccctttcpc', 'ccccctttcc', 'bbbbbtttbb', '.scccttts.'),
-  up: P(5, 0, '.cccccctt.', 'ccccctttcc', 'cpctttcccc', 'cptttccccc', 'bbtttbbbbb', '.stttcccs.'),
-  side: P(3, 0, '..tcc..', '.cttcc.', '.ctttcc', '.ctttcc', '.btttbb', '.ctttc.'),
+  down: P(6, 0, '.jj.cccc.jj.', 'jpjpccc' + 'tt' + 'jpj', 'jjjpcc' + 'tt' + 'cjjj', '.cccc' + 'tt' + 'cccc.', '.bbb' + 'tt' + 'bbbbb.', '.sc' + 'tt' + 'cccccs.'),
+  up: P(6, 0, '.jj.cccc.jj.', 'jpj' + 'tt' + 'ccccjpj', 'jjjc' + 'tt' + 'cccjjj', '.cccc' + 'tt' + 'cccc.', '.bbbbb' + 'tt' + 'bbb.', '.sccccc' + 'tt' + 'cs.'),
+  side: P(4, 0, '.jj' + 'tt' + 'ccj.', 'jpjc' + 'tt' + 'cjj', 'jjjcc' + 'tt' + 'jj', '.ccccc' + 'tt' + '.', '.bbbbb' + 'tt' + '.', '.cccccc..'),
 };
 /** The patch on the other breast and the sash over the other shoulder, so two men in one coat still differ. */
-const TORSO_L: Record<View, Part> = {
-  down: P(5, 0, '.cccccctt.', 'pcccctttcc', 'pcctttcccc', 'cctttccccc', 'bbtttbbbbb', '.stttcccs.'),
-  up: P(5, 0, '.ttcccccc.', 'cctttccccp', 'cccctttccp', 'ccccctttcc', 'bbbbbtttbb', '.scccttts.'),
-  side: P(3, 0, '..tcc..', '.cttcc.', 'pcttccc', 'pctttcc', '.btttbb', '.ctttc.'),
-};
-/**
- * The weapon arm: a sleeve 'j' (the coat's, or another), slashed once across to show the side's cloth under it the
- * way sellswords slash their sleeves, a patched cuff, the hand.
- */
-const ARM = P(1, 4, 'jj', 'tt', 'jj', 'qq', 'ss');
+const mirror = (p: Part) => P(p.rows[0].length - 1 - p.ax, p.ay, ...p.rows.map((r) => [...r].reverse().join('')));
+const TORSO_L: Record<View, Part> = { down: mirror(TORSO.down), up: mirror(TORSO.up), side: TORSO.side };
+/** The weapon arm: a puffed sleeve 'j' slashed once 'p', standing a pixel out past the shoulder, the cuff, the hand. */
+const ARM = P(2, 4, 'jjj', 'jpj', '.jj', '.qq', '.ss');
 
 // ---------------------------------------------------------------------------
 // Weapons, anchored at the grip: rest, aimed (or mid-swing), struck (fired)
@@ -178,9 +157,10 @@ const petronel: [Part, Part, Part] = [
 ];
 /**
  * The Outriders' horse bow, drawn from the saddle (DISTINCTNESS.md's outline pass): a short recurve out at arm's
- * length, the string back to his chest; at rest held low at his side. (Canted flat, it was a bar at 1×, a lance.)
+ * length, the string back to his chest; at rest held low and forward on the diagonal (canted flat, it was a bar at
+ * 1×, a lance; held upright at his side, it stood over the pony: nothing upright on a Company rider).
  */
-const bowRest = P(1, 1, 'd.', '.d', '.d', '.d', '.d', 'd.');
+const bowRest = P(9, 6, 'dd........', '..d.......', '...dd.....', '.....d....', '......dd..', '........d.', '.........d');
 const bowDrawn = P(0, 4, '...dd..', '..n..d.', '.n....d', 'n.....d', 'n.....d', 'n.....d', '.n....d', '..n..d.', '...dd..');
 const bowLoosed = P(2, 4, '...dd..', '...n.d.', '...n..d', '...n..d', '...n..d', '...n..d', '...n..d', '...n.d.', '...dd..');
 const horseBow: [Part, Part, Part] = [bowRest, bowDrawn, bowLoosed];
@@ -194,13 +174,14 @@ const sabre: [Part, Part, Part] = [
   P(0, 1, '.g.....', 'dgwwww.', '.g....w'),
 ];
 /**
- * The Tallyman carries no weapon: the writ, a sheet with the company's brass seal, raised high on its rod over his
- * hat in every pose (his mark in flat black: held at the chest it sat inside his outline), flashing as a writ is
- * served, and the ledger under the other arm (TALLYMAN's shield). Pages 'u'.
+ * The Tallyman carries no weapon: the writ, a large pale square sheet written over in two hands, its wax seal hung
+ * off the foot on a ribbon in the side's cloth, raised on its rod over his hat in every pose (DISTINCTNESS.md, the people pass: the
+ * biggest light shape on him, and never a lit top, which is the Monk's staff). Served, it is thrust up a row higher,
+ * the seal swinging. The ledger under the other arm (TALLYMAN's shield). Pages 'u', the hand 'U', wax 'z'.
  */
-const ROD = Array<string>(16).fill('..d..');
-const WRIT = P(2, 21, '.uuu.', 'uuuuu', 'uuuuu', 'uugsu', 'uuuuu', '..d..', ...ROD);
-const WRIT_SERVED = P(3, 23, '...e...', '.e.u.e.', '.uuuuu.', 'euuuuue', '.uugsu.', 'euuuuue', '...d...', ...ROD.map((r) => '.' + r + '.'));
+const WRIT_ROWS = ['uuuuuuu', 'uUUUUuu', 'uuuuuuu', 'uUUuUUu', 'uuuuuuu', 'uUUUuuu', 'uuuuuuu'];
+const WRIT = P(3, 21, ...WRIT_ROWS, '...dzz.', '...dzzz', '...dzzz', '...dzzz', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...', '...d...');
+const WRIT_SERVED = P(3, 23, ...WRIT_ROWS, '...d.zz', '...d.zz', '...dzzz', '...dzzz', ...Array<string>(13).fill('...d...'));
 const tallyQuill: [Part, Part, Part] = [WRIT, WRIT, WRIT_SERVED];
 /**
  * A lairbreaker's cleaver: a broad slab of a blade on a long haft, for hide no sword will cut. At rest it leans out
@@ -389,34 +370,39 @@ const pk = (down: Part, side: Part, up: Part) => ({ down, side, up });
 const FLASK = pk(P(-4, -2, 'g', 'm', 'm'), P(4, -2, 'g', 'm', 'm'), P(4, -3, 'g', 'm', 'm'));
 /**
  * The Arbalest Team's board on the march: the same flat-topped slab it plants, carried upright on one man's back, its
- * top a few pixels over his hat. From behind its face (sackcloth, the side's pale, the coin), from the front its bare
- * planks round him, in profile edge-on behind his shoulders. 16 × 19.
+ * top a few pixels over his hat. From behind its face (planks, bands, the side's band across, the coin), from the front
+ * its bare planks round him, in profile edge-on behind his shoulders. 16 × 19. Planks 'y', seams 'Y', iron 'i'.
  */
-const SLAB = (row: (i: number) => string) => Array.from({ length: 19 }, (_, i) => (i === 0 || i === 18 ? 'd'.repeat(16) : row(i)));
-const PAVISE = pk(
-  P(8, 13, ...SLAB(() => 'dDddDddDddDddDdd')),
-  P(5, 13, ...Array.from({ length: 19 }, (_, i) => (i === 0 ? 'ddd' : 'tdD'))),
-  P(8, 13, ...SLAB((i) => 'd' + 'u'.repeat(5) + (i === 4 || i === 5 ? 'tggt' : 'tttt') + 'u'.repeat(5) + 'd')),
-);
+const SLAB = (face: boolean) =>
+  Array.from({ length: 19 }, (_, i) =>
+    Array.from({ length: 16 }, (_, c) => {
+      if (i === 0 || i === 18) return 'y';
+      if (face && (c - 7.5) * (c - 7.5) + (i - 9) * (i - 9) <= 10) return 'g';
+      const d = c - (i * 13) / 18;
+      if (face && d >= -0.5 && d < 2.5) return 't';
+      if (i === 3 || i === 15) return 'i';
+      return c % 3 === 0 ? 'Y' : 'y';
+    }).join(''),
+  );
+const PAVISE = pk(P(8, 13, ...SLAB(false)), P(5, 13, ...Array.from({ length: 19 }, (_, i) => (i === 0 ? 'yyy' : i === 3 || i === 15 ? 'iyY' : 'yyY'))), P(8, 13, ...SLAB(true)));
 
 // ---------------------------------------------------------------------------
 // The men
 
 interface Man {
   hat: Hat;
-  /** The hat's ramp: steel for iron hats, felt or cloth for the rest. */
+  /** The brim's felt: undyed, a step lighter than the coat. */
   hatR: number[];
   coat: number[];
   patch: number[];
   legs: number[];
   cuff?: number[];
+  /** A beard under the brim, in this ramp. */
   beard?: number[];
   /** The patch on the left breast. */
   left?: boolean;
-  /** The weapon arm's sleeve, if not the coat's. */
+  /** The sleeves, if not the coat's. */
   sleeve?: number[];
-  /** A slouch hat's plume. */
-  plume?: number[];
 }
 
 const mats = (m: Man, extra: Mats = {}): Mats => ({
@@ -426,7 +412,6 @@ const mats = (m: Man, extra: Mats = {}): Mats => ({
   n: R.bone,
   c: m.coat,
   j: m.sleeve ?? m.coat,
-  y: m.plume ?? OCH,
   x: GUNMETAL,
   p: m.patch,
   t: TRIM,
@@ -442,11 +427,12 @@ const mats = (m: Man, extra: Mats = {}): Mats => ({
   m: BRONZE,
   r: [0x5e5440, 0x7a6e54, 0x968a6c, 0xb0a484],
   u: SACK.slice(1),
+  y: PLANK,
   ...extra,
 });
 
 function spec(m: Man, weapon: [Part, Part, Part], o: Partial<FigureSpec> = {}): FigureSpec {
-  return armed({ mats: mats(m), head: HEADS[m.hat], torso: m.left ? TORSO_L : TORSO, arm: ARM, weapon, ...o });
+  return armed({ mats: mats(m), head: (m.beard ? BEARDED : HEADS)[m.hat], torso: m.left ? TORSO_L : TORSO, arm: ARM, weapon, ...o });
 }
 
 /** Each weapon's own attack. */
@@ -513,48 +499,46 @@ function restOf(s: FigureSpec): FigureSpec['rest'] {
 }
 
 /**
- * The side's cloth, its lit edge at the ramp's middle: the doll's rim light took the top step, the sky's lift on every
- * man's top edge (mwUnits skylit, litHats) washed it near white, and the seat recolour (mw.ts toTeamHue) passed it by,
- * so on a yellow or green side each hat kept a pale blue crown that broke its one solid patch of colour.
- */
-const TEAM = [R.team[0], R.team[1], R.team[2], R.team[2]];
-/**
  * The men's trim (sash, slashes, hat bands, crests), a step deeper again, its body at the ramp's middle step and only
  * its lit edge at the third: a dye under the coats' value, never the lightest thing on a man. (At the side's lit step
  * every sash and hat shone brighter than the ochre round it, and a packed company read as one mass of its colour.)
  */
 const TRIM = [R.team[0], R.team[0], R.team[1], R.team[2]];
 /**
- * The Triflemen: five handgunners, each his own man under a felt slouch hat, its plume the side's colour. (One wore a
- * cap, and stood on a Ribald Gun crewman's outline to the pixel.)
+ * The coats (the people pass): ochre, drab and madder a step darker than the doll's, mid to dark, so the man under
+ * the pale brim is a dark body with no light on the chest; the sleeves and patches in another of the three.
  */
+const COAT_O = OCHRE.slice(0, 4),
+  COAT_D = DRAB.slice(0, 4),
+  COAT_M = MADDER.slice(0, 4);
+/** The Triflemen: five handgunners, each his own man in his own patched coat, no two hats alike in felt and crown. */
 const TRIFLE: Man[] = [
-  { hat: 'slouch', hatR: FELT, plume: TRIM, coat: DRB, patch: OCH, legs: LTH, sleeve: MAD },
-  { hat: 'slouch', hatR: SABLE, plume: TRIM, coat: OCH, patch: MAD, legs: DRB, left: true, sleeve: DRB },
-  { hat: 'slouch', hatR: SABLE, plume: TRIM, coat: OCH, patch: DRB, legs: MAD, sleeve: DRB },
-  { hat: 'slouch', hatR: FELT, plume: TRIM, coat: MAD, patch: OCH, legs: LTH, left: true, sleeve: OCH },
-  { hat: 'slouch', hatR: SABLE, plume: TRIM, coat: DRB, patch: MAD, legs: OCH, beard: HAIR, sleeve: OCH },
+  { hat: 'round', hatR: BRIM, coat: COAT_D, patch: COAT_O, legs: LTH, sleeve: MAD },
+  { hat: 'flat', hatR: BRIM, coat: COAT_O, patch: COAT_M, legs: DRB, left: true, sleeve: DRB },
+  { hat: 'round', hatR: BRIM_SACK, coat: COAT_O, patch: COAT_D, legs: MAD, sleeve: DRB },
+  { hat: 'flat', hatR: BRIM, coat: COAT_M, patch: COAT_O, legs: LTH, left: true, sleeve: OCH },
+  { hat: 'round', hatR: BRIM, coat: COAT_D, patch: COAT_M, legs: COAT_O, beard: HAIR, sleeve: OCH },
 ];
-/** The Pikeneers: three, shorter, in the company's working kit under broad kettle hats (they build and stake as well as hold). */
+/** The Pikeneers: three, in the company's working kit (they build and stake as well as hold). */
 const PIKE: Man[] = [
-  { hat: 'kettle', hatR: STL, coat: OCH, patch: DRB, legs: LTH, beard: GREYBEARD, sleeve: MAD },
-  { hat: 'kettle', hatR: FELT, coat: DRB, patch: MAD, legs: LTH, left: true, sleeve: OCH },
-  { hat: 'kettle', hatR: STL, coat: MAD, patch: OCH, legs: DRB, sleeve: DRB },
+  { hat: 'flat', hatR: BRIM, coat: COAT_O, patch: COAT_D, legs: LTH, beard: GREYBEARD, sleeve: MAD },
+  { hat: 'round', hatR: BRIM_SACK, coat: COAT_D, patch: COAT_M, legs: LTH, left: true, sleeve: OCH },
+  { hat: 'flat', hatR: BRIM_SACK, coat: COAT_M, patch: COAT_O, legs: DRB, sleeve: DRB },
 ];
-/** The Arbalest Team: the arbalester, the pavisier and the spanner, in crested sallets and a hood peaked in the side's cloth. */
+/** The Arbalest Team: the arbalester, the pavisier and the spanner, three brims over the board. */
 const ARB: Man[] = [
-  { hat: 'sallet', hatR: STL, coat: OCH, patch: MAD, legs: LTH, sleeve: MAD },
-  { hat: 'sallet', hatR: STL, coat: DRB, patch: OCH, legs: MAD, left: true, sleeve: OCH },
-  { hat: 'hood', hatR: MAD, coat: OCH, patch: DRB, legs: DRB },
+  { hat: 'round', hatR: BRIM, coat: COAT_O, patch: COAT_M, legs: LTH, sleeve: MAD },
+  { hat: 'flat', hatR: BRIM_SACK, coat: COAT_D, patch: COAT_O, legs: MAD, left: true, sleeve: OCH },
+  { hat: 'round', hatR: BRIM_SACK, coat: COAT_M, patch: COAT_D, legs: DRB, sleeve: DRB },
 ];
-/** The crews of the Ribald Gun, the Powder Cart and the petard: no iron, a cap crowned and a hood peaked in the side's cloth. */
+/** The crews of the Ribald Gun and the Powder Cart. */
 const CREW: Man[] = [
-  { hat: 'cap', hatR: FELT, coat: MAD, patch: OCH, legs: LTH },
-  { hat: 'hood', hatR: DRB, coat: OCH, patch: DRB, legs: MAD, left: true },
+  { hat: 'flat', hatR: BRIM, coat: COAT_M, patch: COAT_O, legs: LTH, sleeve: OCH },
+  { hat: 'round', hatR: BRIM, coat: COAT_O, patch: COAT_D, legs: MAD, left: true, sleeve: DRB },
 ];
 const SAPPERS: Man[] = [
-  { hat: 'morion', hatR: STL, coat: OCH, patch: MAD, legs: LTH, beard: HAIR, sleeve: DRB },
-  { hat: 'morion', hatR: STL, coat: DRB, patch: OCH, legs: LTH, left: true, sleeve: MAD },
+  { hat: 'round', hatR: BRIM_SACK, coat: COAT_D, patch: COAT_M, legs: MAD, left: true, beard: HAIR, sleeve: MAD },
+  { hat: 'flat', hatR: BRIM_SACK, coat: COAT_D, patch: COAT_O, legs: LTH, left: true, sleeve: MAD },
 ];
 
 // ---------------------------------------------------------------------------
@@ -655,28 +639,40 @@ const PIKENEERS = PIKE.map((m, i) => posed(spec(m, spade, { squat: true }), pike
 
 /**
  * The Arbalest Team's board: a tall pavise planted on the ground, a line man's height and a quarter wider than him,
- * flat along the top (the Company's one hard horizontal). Its face is sackcloth with the side's pale and the coin, its
- * back bare planks; the man stands on the step behind it (lifted `lift` rows, his feet out of sight), so only his
- * head and the crossbow's prod come over the edge, in every facing. (Kneeling behind a board no taller than him, the
- * team was a low dome.) In profile the face is turned to the camera, a little narrower.
+ * flat along the top (the Company's one hard horizontal); the man stands on the step behind it (lifted `lift` rows, his
+ * feet out of sight), so only his brim, his head and the crossbow's prod come over the edge, in every facing. Dark
+ * planks bound with two iron bands, the coin painted large at its heart, the side's paint a band across it on the
+ * diagonal (DISTINCTNESS.md, the people pass: a sackcloth face with an upright stripe read as two robed monks). The back
+ * is the same planks and bands, shorter and further up the screen, so the men's backs and brims stand clear of it (a full
+ * board there read as a mounted flank against the Gnash). In profile the face is turned to the camera, a little narrower.
  */
-const BOARD_H = 19;
 function board(p: Pix, view: View, lift: number): Pix {
+  const BOARD_H = view === 'up' ? 14 : 19;
   const q = new Pix(p.w, p.h);
-  q.blit(p, 0, -lift);
+  const back = view === 'up';
+  // from behind the board stands beyond him, up the screen and narrower, and he is before it on his own feet, his
+  // brim out past both its edges (drawn over him, it was a slab with a hat on, and read as a boar's rump)
+  if (!back) q.blit(p, 0, -lift);
   // head-on it stands a row before his feet, nearer the camera
-  const foot = p.h - (view === 'down' ? 1 : 2),
+  const foot = p.h - (view === 'down' ? 1 : back ? 10 : 2),
     top = foot - BOARD_H + 1,
-    w = view === 'side' ? 14 : view === 'down' ? 18 : 16,
-    x0 = ((p.w - w) >> 1) + (view === 'side' ? 1 : 0),
-    back = view === 'up';
+    w = view === 'side' ? 14 : view === 'down' ? 20 : 16,
+    x0 = ((p.w - w) >> 1) + (view === 'side' ? 1 : 0);
+  const cx = x0 + (w - 1) / 2,
+    cy = top + 9;
   q.rect(x0, top, w, BOARD_H, (x, y) => {
-    if (x === x0 || x === x0 + w - 1 || y === top) return WOODR[y === top ? 3 : 1];
-    if (back) return (x - x0) % 3 === 0 ? WOODR[1] : WOODR[2];
-    const mid = Math.abs(x - (x0 + (w - 1) / 2)) < 1.6;
-    return mid ? R.team[y === top + 1 ? 2 : 1] : SACK[y === top + 1 ? 4 : 3];
+    if (y === top) return PLANK[3];
+    if (x === x0 || x === x0 + w - 1 || y === foot) return PLANK[0];
+    // the coin over it all, big, at the heart (only on the face)
+    const r2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+    if (!back && r2 <= 13) return r2 <= 1.5 ? BRASS[0] : r2 > 8 ? BRASS[1] : x < cx && y < cy ? BRASS[3] : BRASS[2];
+    // the band of the side's paint, three wide, from the top left corner to the foot on the right
+    const d = x - x0 - ((y - top) * (w - 3)) / (BOARD_H - 1);
+    if (d >= -0.5 && d < 2.5) return R.team[d < 0.5 ? 2 : 1];
+    if (y === top + 3 || y === foot - 3) return y === top + 3 ? STL[2] : STL[1];
+    return (x - x0) % 3 === 0 ? PLANK[0] : PLANK[back ? 1 : 2];
   });
-  if (!back) q.rect(x0 + (w >> 1) - 1, top + 4, 2, 2, BRASS[2]);
+  if (back) q.blit(p, 0, -1);
   return q;
 }
 
@@ -701,7 +697,8 @@ function bellOnPole(p: Pix, view: View, act: Act, i: number, ahead: boolean): Pi
   const bell = (q: Pix, cx: number, top: number, mouth: boolean) => {
     // a round crown, the waist, the lip flared past both
     q.ellipse(cx, top + 3.5, 3.5, 3.6, (x, y) => (y > top + 4 ? null : x < cx - 1 ? BRONZE[3] : x > cx + 1 ? BRONZE[1] : BRONZE[2]));
-    q.rect(cx - 3, top + 5, 7, 1, BRONZE[2]);
+    // (a band of the side's paint round its waist, the load's strip: two men and a bell were a tenth short of their side)
+    q.rect(cx - 3, top + 4, 7, 2, (_x, y) => R.team[y === top + 4 ? 2 : 1]);
     q.rect(cx - 5, top + 6, 11, 2, (x, y) => (mouth && y === top + 7 && x > cx - 4 && x < cx + 4 ? MOUTH[1] : BRONZE[1]));
     q.rect(cx - 1, top - 1, 3, 1, BRONZE[3]);
   };
@@ -748,85 +745,81 @@ const recoat = (p: Part) => P(p.ax, p.ay, ...p.rows.map((r) => r.replace(/c/g, '
 const RIDER_TORSO: Record<View, Part> = { down: recoat(TORSO.down), up: recoat(TORSO.up), side: recoat(TORSO.side) };
 /** Outriders ride in pairs: two men, two coats, two shaggy ponies. */
 const RIDERS = ([
-  [{ hat: 'cap', hatR: FELT, coat: OCH, patch: MAD, legs: LTH } as Man, DUN],
-  [{ hat: 'kettle', hatR: STL, coat: DRB, patch: OCH, legs: LTH, left: true, sleeve: MAD } as Man, BAY],
+  [{ hat: 'flat', hatR: BRIM, coat: COAT_O, patch: COAT_M, legs: LTH, sleeve: DRB } as Man, DUN],
+  [{ hat: 'flat', hatR: BRIM_SACK, coat: COAT_D, patch: COAT_O, legs: LTH, left: true, sleeve: MAD } as Man, BAY],
 ] as const).map(([m, coat]): FigureSpec => armed({ ...spec(m, horseBow), mats: mats(m, { c: coat, o: m.coat, m: R.dark, f: R.dark, y: R.bone }), torso: RIDER_TORSO, arm: ARM, mount: PONY }));
 
+/** The Tallyman's coat, quartered drab and ochre with madder patches: patched like any man's, never one clean robe. */
+const TALLY_COAT = { c: COAT_D, o: COAT_O, p: COAT_M, j: COAT_D };
 const TALLYMAN: FigureSpec = armed({
-  // the company's paymaster, the one man who carries no weapon: a tall black hat, a long dark coat to the ground under a
-  // stole of the side's cloth, his ledger open before him, a quill, and his purse at the belt
-  mats: { h: R.dark, t: TRIM, g: BRASS, o: OCH, s: R.skin, d: R.wood, n: R.bone, a: GREYBEARD, l: [0x4a3c2c, 0x6a5a44, 0x8a7a5e, 0xa49676], b: LTH, q: LTH, u: PAGES, e: FIRE },
+  // the company's paymaster, the one man who carries no weapon (DISTINCTNESS.md, the people pass): the wide brim over a
+  // grey beard, a long patched coat to the ground under the sash, the writ high on its rod, the ledger, his purse at
+  // the belt. (A tall black hat and a stole down a dark robe read as a monk in a top hat.)
+  mats: { ...TALLY_COAT, h: BRIM, t: TRIM, g: BRASS, s: R.skin, d: R.wood, n: R.bone, a: GREYBEARD, b: LTH, q: LTH, u: PAGES, z: TRIM },
+  // (the paymaster's hat two wider than his men's and its crown deeper: under theirs he was a tenth short of his side)
   head: {
-    down: P(4, 7, '..hhhh..', '..hhhh..', '..tttt..', '.hhhhhh.', '.hhhhhh.', '.skssks.', '.ssssss.', '..aaaa..'),
-    up: P(4, 7, '..hhhh..', '..hhhh..', '..tttt..', '.hhhhhh.', '.hhhhhh.', '.hhhhhh.', '.ssssss.', '..ssss..'),
-    side: P(4, 7, '..hhhh..', '..hhhh..', '..tttt..', '.hhhhhh.', '.hhhhhh.', '..hssks.', '..hssss.', '..aaaa..'),
+    down: P(7, 7, '...tttttttt...', '...tttttttt...', '...tttttttt...', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '....skssks....', '....aaaaaa....', '.....aaaa.....'),
+    up: P(7, 7, '...tttttttt...', '...tttttttt...', '...tttttttt...', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '....aaaaaa....', '....aaaaaa....', '.....ssss.....'),
+    side: P(7, 7, '..tttttttt....', '..tttttttt....', '..tttttttt....', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '.....asssss...', '.....aassks...', '......aaaa....'),
   },
-  torso: {
-    down: P(5, 0, '.hhhhhhhh.', 'hhottttohh', 'hhottttohh', 'hhottttohh', 'ssottttoss', '..thhhht..'),
-    up: P(5, 0, '.hhhhhhhh.', 'hhottttohh', 'hhottttohh', 'hhottttohh', 'ssottttoss', '..hhhhhh..'),
-    side: P(3, 0, '.hhhh..', 'hhtttt.', '.otttt.', '.gtttgg', '.htttt.', '.hhhht.'),
-  },
-  // (the stole's ends down the robe in the side's cloth: in ochre trim on black, the paymaster was nobody's; its hem in
-  // ochre, edged under the stole too: a hem of the side's cloth ran on into the next man's)
+  torso: TORSO,
   // (flared to a bell at the hem, a paymaster's long coat: straight, he stood on the Pikeneers' outline)
-  // (flared wider again to the ground, and his purse at the hip: without the staff he was a short man in black)
-  robe: P(7, 4, '...htthhtthq..', '..hhtthhtthqq.', '.hhhtthhtthhh.', 'hhhhtthhtthhhh', 'oooooooooooooo'),
+  robe: P(7, 4, '...ccccooooq..', '..cccpcooooqq.', '.ccccccoopooo.', 'ccppcccooooooo', 'bbbbbbbbbbbbbb'),
   // the tallest of the Company on foot (DISTINCTNESS.md's outline pass): long in the leg under the coat, on a taller cell
   long: 2,
   cell: 32,
   // the writ's hand out at his side, the rod up past his hat
   handX: -5,
-  arm: P(0, 3, 'h', 'h', 'h', 's'),
+  arm: P(1, 3, 'jjj', 'jpj', '.jj', '.ss'),
   weapon: tallyQuill,
   // the ledger under the other arm, its pale pages' edge out past his coat; in profile, tucked behind
-  shield: { front: P(-3, -1, 'qqq', 'quq', 'quq', 'quq', 'qqq'), side: P(1, -1, 'qqq', 'uuu', 'uuu', 'qqq') },
+  // (its strap in the side's cloth, the load's strip)
+  shield: { front: P(-3, -1, 'ttt', 'quq', 'quq', 'quq', 'qqq'), side: P(1, -1, 'ttt', 'uuu', 'uuu', 'qqq') },
 });
 
+/** Nell's mule: pale dun, a step over any boar's hide (DISTINCTNESS.md, Nell against the Gnash). */
+const PALE_DUN = [0x6e5e44, 0x8c7a5a, 0xa89672, 0xc0ae8a];
+/** Her coin standard: short, the disc wider than her head, its top under her plume's. */
+// (the coin ringed in the side's cloth: the standard is hers, and her side's)
+const STANDARD = ['..ttt..', '.tgggt.', 'tgggggt', 'tggGggt', 'tgggggt', '.tgggt.', '..ttt..', '...d...', '...d...', '...d...', '...d...'];
 const CAPTAIN: FigureSpec = armed({
-  // Captain Nell Fourteen-Shares: a broad hat with a plume of the side's colour and the coin on its band, a long
-  // ochre coat over a steel breastplate, a sabre, on a mule heavy with her shares, the bags in the side's cloth (the
-  // user's call, 2026-12-04; in sackcloth she was a tenth short of her side)
-  mats: { h: FELT, p: R.team, t: R.team, o: OCH, i: STL, b: LTH, l: LTH, s: R.skin, w: STL, d: R.wood, g: BRASS, c: DUN, m: R.dark, f: R.dark, n: R.bone, a: HAIR, u: R.team, k: R.dark },
+  // Captain Nell Fourteen-Shares: the wide brim, its crown in the side's cloth and the coin on it, a pale plume; a long
+  // ochre coat over a steel breastplate under the sash, a sabre, on a pale mule heavy with her shares, the bags
+  // strapped in the side's cloth (the user's call, 2026-12-04). (A panel of the side's cloth down her breastplate
+  // was a tabard; a tall standard over her hat was the Empire's lance.)
+  mats: { h: BRIM, n: R.bone, t: R.team, o: OCH, i: STL, b: LTH, l: LTH, s: R.skin, w: STL, d: R.wood, g: BRASS, c: PALE_DUN, m: R.dark, f: R.dark, a: HAIR, u: LTH, p: MAD, k: R.dark },
+  // (a captain's hat, two wider than her men's, and a deeper crown: on the mule her side was a sixteenth of her)
   head: {
-    down: P(5, 6, '......pp..', '.....ppp..', '..hhhhhh..', 'hhhhghhhhh', '..aaaaaa..', '..skssks..', '..ssssss..', '...ssss...'),
-    up: P(5, 6, '..pp......', '..ppp.....', '..hhhhhh..', 'hhhhhhhhhh', '..aaaaaa..', '..aaaaaa..', '..aaaaaa..', '...ssss...'),
-    side: P(5, 6, 'ppp.......', '.ppp......', '..hhhhhh..', 'hhhhhhhghh', '...aassss.', '...aasssks', '...aassss.', '.....sss..'),
+    down: P(7, 7, '........nn....', '.....ttttnn...', '....tttgttn...', '...tttttttt...', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '....skssks....', '....ssssss....', '.....ssss.....'),
+    up: P(7, 7, '....nn........', '...nntttt.....', '..n.tttttt....', '...tttttttt...', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '....aaaaaa....', '....aaaaaa....', '.....ssss.....'),
+    side: P(7, 7, 'nnn...........', '.nntttt.......', '..ttgtttt.....', '..tttttttt....', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '.....aassss...', '.....aasssk...', '......ssss....'),
   },
   torso: {
-    down: P(5, 0, '.oooooooo.', 'ooittttioo', 'ooittttioo', 'ooittttioo', 'ogbbbbbbgo', '.oooooooo.'),
-    up: P(5, 0, '.oooooooo.', 'oooooooooo', 'oottttttoo', 'oooooooooo', 'ogbbbbbbgo', '.oooooooo.'),
-    side: P(3, 0, '.ooo...', 'oitttt.', 'oitttt.', 'oitttt.', 'ogbbbg.', '.ooooo.'),
+    down: P(5, 0, '.oooooooo.', 'ooiiiittoo', 'ooiiittioo', 'ooiittiioo', 'ogbttbbbgo', '.oooooooo.'),
+    up: P(5, 0, '.oooooooo.', 'oottoooooo', 'ooottooooo', 'oooottoooo', 'ogbbbttbgo', '.oooooooo.'),
+    side: P(3, 0, '.ooo...', 'ottii..', 'oitti..', 'oiitt..', 'ogbbtt.', '.ooooo.'),
   },
-  // (her coat's sleeves slashed and lined in the side's cloth: on the big black horse she was nobody's at 1×)
-  arm: P(1, 4, 'ttt', 'ooo', '.tt', '.oo', '.ss'),
+  arm: P(2, 4, 'ooo', 'opo', '.oo', '.ll', '.ss'),
   weapon: sabre,
   // her short coin standard on the saddle behind her, a disc on a pole (DISTINCTNESS.md's outline pass)
-  pack: pk(P(-7, 9, '.ggg.', 'ggggg', 'ggdgg', 'ggggg', '.ggg.', ...Array<string>(10).fill('..d..')), P(9, 9, '.ggg.', 'ggggg', 'ggdgg', 'ggggg', '.ggg.', ...Array<string>(10).fill('..d..')), P(9, 9, '.ggg.', 'ggggg', 'ggggg', 'ggggg', '.ggg.', ...Array<string>(10).fill('..d..'))),
+  pack: pk(P(-6, 7, ...STANDARD), P(10, 7, ...STANDARD), P(10, 7, ...STANDARD)),
   mount: MULE,
 });
 
 const LAIRBREAKER: FigureSpec = armed({
   build: 'stout',
   handX: -5,
-  // a troll's skull for a helm, a mantle of warg fur, a cleaver for hide, and a jack of the side's cloth under it all
-  // (in ochre under the fur, only his sash was the side's: the company's champion was nobody's at 1×)
-  mats: { h: R.bone, n: R.bone, f: R.fur, t: TEAM, b: LTH, l: LTH, s: R.skin, w: STL, d: R.wood, o: TEAM, k: R.dark },
-  head: {
-    // (a stripe of the side's paint down the skull, the topmost thing seen: grown a half step, the jack alone fell
-    // under a tenth of him)
-    // (the troll's horns spread wide of the skull, a bull's span: close in, under the Arbalesters' pavise he was one
-    // more stout man with a board over his head)
-    down: P(6, 6, 'n..........n', 'nn........nn', '.nnhhtthhnn.', '..hkhtthkh..', '..hhhtthhh..', '...skssks...', '...ssssss...', '....ssss....'),
-    up: P(6, 6, 'n..........n', 'nn........nn', '.nnhhtthhnn.', '..hhhtthhh..', '..hhhtthhh..', '...ffffff...', '...ffffff...', '....ffff....'),
-    side: P(6, 6, 'n.........', 'nnn.......', '..ntttthh.', '..hhhhhkhh', '..hhhhhhhh', '.....hsssk', '.....sssss', '......sss.'),
-  },
+  // the company's monster-hunter (DISTINCTNESS.md, the people pass: every man on foot under the wide brim): a mantle of
+  // warg fur over the shoulders, a dark coat under the sash, a cleaver for hide no sword will cut. (A troll's horned
+  // skull for a helm and a jack of the side's cloth read as a Gnash brute.)
+  mats: { h: BRIM, t: TRIM, n: R.bone, f: R.fur, b: LTH, l: LTH, s: R.skin, w: STL, d: R.wood, o: COAT_M, a: HAIR, k: R.dark },
+  head: BEARDED.round,
   torso: {
-    down: P(6, 0, 'ffffffffffff', 'ffttttttffff', '.ootttttooo.', '.ootttttooo.', '.oooooottoo.', '..ssbbbbss..'),
-    up: P(6, 0, 'ffffffffffff', 'fttttttttttf', '.tttttttttt.', '.ottttoooot.', '.oobbbbbboo.', '..ssbbbbss..'),
-    side: P(4, 0, 'fffff...', 'ffftttt.', '.otttto.', '.ootttoo', '.oootto.', '.obbbbo.'),
+    down: P(6, 0, '.ffffffffff.', 'ffooooottfff', 'ffoooottooff', '.oooottoooo.', '.bbbttbbbbb.', '..sttooooos.'),
+    up: P(6, 0, '.ffffffffff.', 'ffffffffffff', 'fffttfffffff', '.ooottooooo.', '.bbbbttbbbb.', '..sooottoos.'),
+    side: P(4, 0, '.ffffff..', 'fffftto..', '.foootto.', '.ooooott.', '.bbbbbbtt', '.oooooo..'),
   },
-  // (sleeves of the jack from the elbow: fur to it, his side was a waistcoat under a skull)
-  arm: P(2, 4, 'fff', 'ttt', 'ttt', 'ttt', '.ss'),
+  arm: P(2, 4, 'fff', 'fff', '.oo', '.oo', '.ss'),
   weapon: cleaver,
 });
 
@@ -980,7 +973,8 @@ function fan(q: Pix, x: number, y: number, rays: [number, number][], lit = true)
   }
 }
 const FAN_SIDE: [number, number][] = [[7, -7], [9, -3], [10, 0], [9, 3], [7, 5]];
-const FAN_FRONT: [number, number][] = [[-11, -3], [-7, -7], [0, -9], [7, -7], [11, -3]];
+// (spread wide, past the wheels: closer in, head-on the cart was a boar's breadth and height)
+const FAN_FRONT: [number, number][] = [[-14, -2], [-9, -7], [0, -10], [9, -7], [14, -2]];
 
 /**
  * The Ribald Gun (DISTINCTNESS.md's outline pass): a low box cart on little wheels, its barrels spread in a fan out
@@ -1070,106 +1064,122 @@ export function ribaldFrames(team: number): MWFrames {
 }
 
 /**
- * The Powder Cart's gun: one long bronze barrel cocked up on a two-wheeled carriage, its long trail run back along
- * the ground behind, the side's band on its cheeks; its layer at the trail's end
- * with his linstock (DISTINCTNESS.md's outline pass: wider than tall, the barrel's slant its shape). `set`:
- * unlimbered, the trail's spade dug in and the layer kneeling to it. Facing right.
+ * The Powder Cart's gun (DISTINCTNESS.md, the people pass): a fat, hooped bombard, its barrel more than a third as thick
+ * as it is long, the muzzle flared, laid low (under 15°) over two big wheels, its trail run back along the ground and
+ * the side's paint on the cheeks and the trail. Its layer at the trail's end with his linstock. `set`: unlimbered,
+ * the trail's spade dug in and the layer kneeling to it. Facing right. (Long, thin and cocked up a third, it read as
+ * the Empire's trebuchet arm; a fat low tube is neither that, the Gnash's rising barrel nor the Council's level gun on
+ * legs.)
  */
+const BARREL_L = 16;
+/** The barrel's centre line, `k` columns from the breech: rising one row in eight (7°). */
+const boreY = (ay: number, k: number) => ay - 7 - (k >> 3);
 function gunSide(turn: number, recoil: number, fire: number, tq: number, set: boolean, act: Crew, i: number): Pix {
   const p = gunPix();
-  const ax = 17 - recoil,
-    ay = 24;
+  const ax = 16 - recoil,
+    ay = 23;
   // (the gunner turned toward the camera or away with the cart: toward on both, SE and NE were one drawing)
   const man = crewman(CART_CREW[0], 'side', act, i, tq > 0 ? 'down' : tq < 0 ? 'up' : undefined);
   if (!set) over(p, man, PAD - 14, 30 - 22);
   const q = gunPix();
-  if (tq) wheel(q, ax + 3, ay - 1, 5, turn, 0.5);
+  if (tq) wheel(q, ax + 2, ay, 6, turn, 0.5);
   // the trail, long and low, from the axle back to the ground; its spade dug in when set (and dug deeper by the kick)
-  // (the side's paint along its top: with the cheek's band alone the cart was a tenth short of its side)
-  q.line(ax - 1, ay - 1, -1, ay + 4, R.team[2]);
-  q.line(ax - 1, ay, -1, ay + 5, WOOD[1]);
+  q.line(ax - 2, ay - 1, -1, ay + 5, R.team[2]);
+  q.line(ax - 2, ay, -1, ay + 6, WOOD[1]);
   if (set || recoil) {
-    q.rect(-2, ay + 4, 2, 2, IRON[2]);
-    q.set(-2, ay + 6, IRON[1]);
+    q.rect(-2, ay + 5, 2, 2, IRON[2]);
+    q.set(-2, ay + 7, IRON[1]);
   }
   // the cheek under the breech with the side's band
-  q.rect(ax - 6, ay - 5, 11, 4, R.team[2]);
-  q.rect(ax - 6, ay - 5, 11, 1, R.team[3]);
-  q.rect(ax - 6, ay - 2, 11, 1, WOOD[2]);
-  // the barrel: bronze, long, cocked up a third, thick at the breech and tapering, a ring at the muzzle
-  for (let k = 0; k < 18; k++) {
-    const x = ax - 5 + k,
-      y = ay - 6 - Math.round(k * 0.45);
-    const t = k < 5 ? 4 : k < 12 ? 3 : 2;
-    for (let j = 0; j < t; j++) q.set(x, y + j - (t > 2 ? 1 : 0), j === 0 ? BRONZE[3] : j === t - 1 ? BRONZE[0] : BRONZE[1]);
+  q.rect(ax - 7, ay - 4, 12, 3, R.team[2]);
+  q.rect(ax - 7, ay - 4, 12, 1, R.team[3]);
+  q.rect(ax - 7, ay - 1, 12, 1, WOOD[2]);
+  // the barrel: fat bronze, a round cascabel at the breech, three iron hoops, the muzzle flared a row above and below
+  const x0 = ax - 9;
+  for (let k = 0; k < BARREL_L; k++) {
+    const c = boreY(ay, k),
+      flare = k >= BARREL_L - 2 ? 1 : 0,
+      hoop = k === 2 || k === 7 || k === 12;
+    for (let j = -3 - flare; j < 3 + flare; j++) {
+      const lit = j === -3 - flare ? 3 : j === -2 - flare ? 2 : j >= 2 + flare ? 0 : 1;
+      q.set(x0 + k, c + j, hoop ? IRON[lit === 3 ? 3 : lit === 0 ? 0 : 1] : BRONZE[lit]);
+    }
   }
-  q.rect(ax - 7, ay - 7, 2, 3, BRONZE[1]);
-  q.rect(ax + 12, ay - 15, 1, 4, BRONZE[3]);
-  wheel(q, ax, ay, 5, turn, tq ? 0.55 : 1);
+  q.rect(x0 - 2, boreY(ay, 0) - 1, 2, 2, BRONZE[1]);
+  q.set(x0 - 2, boreY(ay, 0) - 1, BRONZE[2]);
+  wheel(q, ax, ay, 6, turn, tq ? 0.55 : 1);
   q.outline(INK);
   over(p, q, 0, 0);
   if (set) over(p, man, PAD - 13, 30 - 22);
-  const mx = ax + 14,
-    my = ay - 15;
+  const mx = x0 + BARREL_L + 1,
+    my = boreY(ay, BARREL_L - 1);
   if (fire === 1) {
-    p.rect(mx, my - 1, 3, 3, FLASH[1]);
-    p.set(mx + 1, my, FLASH[2]);
+    p.rect(mx, my - 2, 3, 4, FLASH[1]);
+    p.rect(mx, my - 1, 2, 2, FLASH[2]);
     p.set(mx + 3, my - 1, FLASH[0]);
-    p.set(mx + 1, my - 2, FLASH[0]);
+    p.set(mx + 3, my, FLASH[0]);
   } else if (fire === 2) {
-    p.ellipse(mx + 2, my - 2, 3, 2.5, SMOKE[2]);
-    p.ellipse(mx, my - 4, 2, 1.2, SMOKE[3]);
-    p.ellipse(mx + 4, my, 1.6, 1.4, SMOKE[1]);
+    p.ellipse(mx + 3, my - 1, 3.5, 3, SMOKE[2]);
+    p.ellipse(mx + 1, my - 4, 2, 1.4, SMOKE[3]);
+    p.ellipse(mx + 6, my + 1, 1.8, 1.5, SMOKE[1]);
   }
   return p;
 }
 
+/** Head-on: the fat round muzzle between the big wheels, its flared lip and dark bore, the cheeks in the side's paint. */
 function gunFront(turn: number, recoil: number, fire: number, set: boolean, act: Crew, i: number): Pix {
   const p = gunPix();
   const cx = 16,
     ay = 22 + recoil;
   over(p, crewman(CART_CREW[0], 'down', act, i), PAD + 4, 0);
   const q = gunPix();
-  for (const wx of [6, 24]) {
-    q.rect(wx, ay - 6, 3, 14, WOOD[2]);
-    q.rect(wx, ay - 6, 1, 14, WOOD[4]);
+  for (const wx of [4, 25]) {
+    q.rect(wx, ay - 7, 3, 15, WOOD[2]);
+    q.rect(wx, ay - 7, 1, 15, WOOD[4]);
     q.set(wx + 1, ay + (turn ? 1 : -1), WOOD[4]);
   }
-  q.rect(9, ay - 1, 15, 2, WOOD[1]);
-  q.rect(10, ay - 5, 13, 4, R.team[2]);
-  q.rect(10, ay - 5, 13, 1, R.team[3]);
-  q.rect(10, ay - 2, 13, 1, R.team[1]);
-  q.ellipse(cx, ay - 8, 4, 4, BRONZE[1]);
-  q.ellipse(cx - 1, ay - 9, 3, 3, BRONZE[3]);
-  q.ellipse(cx, ay - 8, 2, 2, INK);
+  q.rect(7, ay - 1, 18, 2, WOOD[1]);
+  q.rect(9, ay - 4, 14, 4, R.team[2]);
+  q.rect(9, ay - 4, 14, 1, R.team[3]);
+  q.rect(9, ay - 1, 14, 1, R.team[1]);
+  q.ellipse(cx, ay - 8, 6, 5.5, BRONZE[1]);
+  q.ellipse(cx - 1, ay - 9, 5, 4.5, BRONZE[2]);
+  q.ellipse(cx - 2, ay - 10, 2, 1.5, BRONZE[3]);
+  q.ellipse(cx, ay - 8, 3, 3, MOUTH[0]);
+  q.ellipse(cx, ay - 8, 1.6, 1.6, INK);
   q.outline(INK);
   over(p, q, 0, 0);
-  if (fire === 1) p.ellipse(cx, ay - 8, 2.5, 2.5, FLASH[2]);
-  else if (fire === 2) p.ellipse(cx, ay - 12, 4, 2.5, SMOKE[2]);
+  if (fire === 1) p.ellipse(cx, ay - 8, 3.5, 3.5, FLASH[2]);
+  else if (fire === 2) p.ellipse(cx, ay - 13, 5, 3, SMOKE[2]);
   return p;
 }
 
+/** From behind: the trail nearest, the fat breech and its cascabel over the axle, the wheels either side. */
 function gunBack(turn: number, recoil: number, fire: number, set: boolean, act: Crew, i: number): Pix {
   const p = gunPix();
   const ay = 19 - recoil;
   const q = gunPix();
-  for (const wx of [6, 24]) {
-    q.rect(wx, ay - 6, 3, 14, WOOD[2]);
-    q.rect(wx + 2, ay - 6, 1, 14, WOOD[4]);
+  for (const wx of [4, 25]) {
+    q.rect(wx, ay - 7, 3, 15, WOOD[2]);
+    q.rect(wx + 2, ay - 7, 1, 15, WOOD[4]);
     q.set(wx + 1, ay + (turn ? 1 : -1), WOOD[4]);
   }
-  q.rect(10, ay - 1, 13, 2, WOOD[1]);
-  q.rect(14, ay, 4, 9, WOOD[3]);
-  q.rect(14, ay, 1, 9, WOOD[4]);
+  q.rect(7, ay - 1, 18, 2, WOOD[1]);
+  q.rect(14, ay, 4, 9, R.team[2]);
+  q.rect(14, ay, 1, 9, R.team[3]);
   if (set) q.rect(14, ay + 9, 4, 2, IRON[2]);
-  q.rect(10, ay - 5, 13, 4, R.team[2]);
-  q.rect(10, ay - 5, 13, 1, R.team[3]);
-  q.rect(10, ay - 2, 13, 1, R.team[1]);
-  q.ellipse(16, ay - 7, 4, 3, BRONZE[2]);
-  q.set(16, ay - 9, BRONZE[3]);
+  q.rect(9, ay - 4, 14, 4, R.team[2]);
+  q.rect(9, ay - 4, 14, 1, R.team[3]);
+  q.rect(9, ay - 1, 14, 1, R.team[1]);
+  // the breech end-on: a broad round of bronze, an iron hoop across it, its cascabel knob at the middle
+  q.rect(10, ay - 11, 13, 7, BRONZE[1]);
+  q.rect(9, ay - 10, 15, 5, BRONZE[1]);
+  q.rect(11, ay - 11, 9, 2, BRONZE[2]);
+  q.rect(9, ay - 8, 15, 1, IRON[1]);
+  q.rect(15, ay - 9, 2, 3, BRONZE[3]);
   q.outline(INK);
   over(p, q, 0, 0);
-  if (fire === 2) p.ellipse(16, ay - 14, 4, 2.5, SMOKE[2]);
+  if (fire === 2) p.ellipse(16, ay - 16, 4, 2.5, SMOKE[2]);
   over(p, crewman(CART_CREW[0], 'up', act, i), PAD + (set ? -2 : 4), 30 - 22);
   return p;
 }
