@@ -401,8 +401,26 @@ Both peoples showed bronze and green light, and readers took the Council for the
 Everything else in council1 rose: role at 4×, people at 3×, the siege, and the Gnash confusion fell from 68 to 19. At night at 4× the wrought became "a machine": "glowing ring on pedestal machine", "blue machine with horn prongs", "ring with yellow eyes, tubes"; the Ingeneer "small red-capped man by machine", called the Gnash 4 times in 5. On main the night read rode on sea-green glow points and a pale block; the branch thinned the light into lines that the night grade swallows, and team blue and dark metal covered the stone. The fix restores those two cues without undoing the split from the Gnash:
 
 - **The slot is the night beacon.** Every wrought has one slot on the front face of its block, centred, horizontal, at least 2 rows tall and 5 px wide at 1×, `LEY[3]` with a `LEY[4]` core, glowing after dusk (`lighting.ts`). It is the brightest thing on the unit at night. By night the lit share may run 2–5% (the 6% cap stands); it is still a straight slot, never round. Ashlar's core is this slot, larger.
+  - The 2% is not a floor. The slot must show in S and SE. In profile (E) an arm or prop may cover it, as on main: the Mason's maul, the Parishield's arm. A large body such as the Colossus may fall under 2%.
+  - The air craft are wrought too. The Torcher carries its slot on the front of its hanging pod, 2 rows tall and as wide as the pod's front allows, at least 3.
 - **Nothing else lights the rig.** No lit ring, lamp, eye or tube: the Parishield's ring is verdigris metal, not light. Any second light is dimmer than the slot and a straight line.
-- **The stone shows.** The pale limestone face is the largest single area of every block, uncovered: the Council's value at night, as the white surcoat is the Empire's. Team colour is the square enamel plate only, about an eighth of the unit at most, never panels wrapped round the block ("blue machine").
+- **The stone shows.** The pale limestone face is the largest single area of every block, uncovered: the Council's value at night, as the white surcoat is the Empire's. Measured council2 (2026-12-07):
+  - *Largest single area* means contiguous. On the block, no one patch of team colour, verdigris or dark metal is bigger than its largest patch of stone.
+  - Stone is at least 15% of the figure in every facing at idle, on the line wrought: Mason, Lobber, Mangoose, Parcival, Parishield and Golem.
+  - Exempt from the 15%, but the patch rule still holds on any block front they have:
+    - the Colossus, a verdigris hull as on main, read by its size;
+    - the Torcher and the Kite, craft rather than blocks;
+    - the Ingeneer, a man;
+    - Ashlar, the hero, read by her ring.
+- **Team colour is the square enamel plate only,** never panels wrapped round the block ("blue machine"). The size of the plate was the fault in council2, not its share:
+  - It is square: no wider than 1.5× its height, and no wider than half the block's front face.
+  - It sits below the slot, with stone showing above it and on both sides.
+  - On ground wrought it runs 8–12.5% of the figure in every facing. The Council's teamcheck floor is 8%, a named exemption like the Empire bowmen's 6.5%: a plate of that shape can't reach 10% without becoming a panel. `--cb` must still pass.
+  - The Ingeneer's team colour is his apron badge plus the plate on his tool block, inside the same 8–12.5%. Shrink the tool block's plate first.
+  - Two exceptions:
+    - The air craft, up to 25%. A dyed sail is a craft's team mark over any ground, and it isn't a block.
+    - The Beadle, up to 16%. At its size the plate is already the smallest that reads at 1×.
+  - At night team colour may be the most saturated thing on a unit, but the slot stays the brightest.
 - **No man, no face.** The wrought are headless blocks; a pale face or hat would break the people mark, not mend it. The one man is the Ingeneer: his team colour is a square enamel badge on the apron, never his cap (a dyed cap is the Company's, a red cap by a machine read as the Gnash), and his lens glows sea-green as his slot.
 - **The re-read** is judged against main at night at 4× first, and must still clear the full gate (day and night, 3× and 4×).
 
