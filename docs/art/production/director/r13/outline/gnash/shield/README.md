@@ -2,7 +2,7 @@
 
 The Gnash owner's ruling of 2026-12-07 (the Gnash table in DISTINCTNESS), on 90a09860 plus origin/main. Only the Conscript and the Tankard's crew (his drawing, no shield) change.
 
-- **Shield:** back to the outline pass's size (profile 3 × 5.6, face-on 4.2 × 4.4; 90a09860 had 3.4 × 6 and 4.8 × 5). The face is dark sooty bronze with a big lit bronze boss (2 × 3 in profile, 3 × 3 face-on). The team colour is a 1 px rim with a bronze rivet every third pixel.
+- **Shield:** back to the outline pass's size (profile 3 × 5.6, face-on 4.2 × 4.4; 90a09860 had 3.4 × 6 and 4.8 × 5). The face is dark sooty bronze with a 2 × 2 boss of the brightest bronze, its top-left pixel the hottest glint (HOT, shared from kit.ts with the Tankard): the brightest point on his front in S, SE and E, by day and at night. The team colour is a 1 px rim with a bronze rivet every third pixel.
 - **Kilt:** tongues of the side's dye, 2 px wide with gaps, hang from the belt to the knees in every facing. The outer tongues are longest and the middle ones stop short of the crotch, so the wide stance shows in flat black (one length closed it into a box). The cape stays. The chest tabard goes, because with the kilt it made one panel from chest to knee.
 - **Pelt:** gone, from the crew too.
 - **Height:** unchanged (the stature test passes).

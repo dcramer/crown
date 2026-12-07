@@ -33,7 +33,7 @@
  */
 import { Pix } from '../Pix';
 import type { Ramp } from '../palette';
-import { BITTER, BONE, BRONZE, DEAD, DYE, FIRE, FUR, GREY, HIDE, HOLLOW, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, column, shard, slab, tone } from './kit';
+import { BITTER, BONE, BRONZE, DEAD, DYE, FIRE, FUR, GREY, HIDE, HOLLOW, HOT, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, column, shard, slab, tone } from './kit';
 import { BOB, STRIDE, quarterX, type Ask, type Painter } from '../elms/rig';
 
 type Arms = 'cleaver' | 'rocket' | 'censer' | 'keg' | 'mallet' | 'staff' | 'claws';
@@ -391,7 +391,7 @@ function shieldSide(c: Ctx) {
       cy = Y(sh - 3.2);
     // (the outline pass's size: a step bigger with the ram's horns, it cluttered his middle)
     disc(l, cx, cy, 3, 5.6);
-    boss(l, r(cx) - 1, r(cy) - 1, 2, 3);
+    boss(l, r(cx) - 1, r(cy) - 1);
   });
 }
 
@@ -848,7 +848,7 @@ function shieldFace(l: Pix, cx: number, cy: number, back: boolean) {
     return;
   }
   disc(l, cx, cy, 4.2, 4.4);
-  boss(l, r(cx) - 2, r(cy) - 2, 3, 3);
+  boss(l, r(cx) - 1, r(cy) - 1);
 }
 
 /**
@@ -869,9 +869,10 @@ function disc(l: Pix, cx: number, cy: number, rx: number, ry: number) {
   rim.forEach(([x, y, a], i) => l.set(x, y, i % 3 === 1 ? BRONZE[a < 0 ? 4 : 3] : TEAM[a < 0 ? 3 : 2]));
 }
 
-/** The boss: a bright bronze dome `w` × `h`, lit at its upper left, shaded at its lower right. */
-function boss(l: Pix, x0: number, y0: number, w: number, h: number) {
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) l.set(x0 + x, y0 + y, x + y === 0 ? BONE[4] : x + y >= w + h - 3 ? BRONZE[3] : BRONZE[4]);
+/** The boss: 2 × 2 of the brightest bronze, its top-left the hottest glint, the brightest point on his front. */
+function boss(l: Pix, x0: number, y0: number) {
+  l.rect(x0, y0, 2, 2, BRONZE[4]);
+  l.set(x0, y0, HOT[1]);
 }
 
 /**
