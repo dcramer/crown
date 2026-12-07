@@ -40,6 +40,14 @@
  *                                            weren't paired; with --covered 1, exactly their union is left out)
  *     [--kind building]                      buildings instead of units (below)
  *     [--each]                               (buildings) one crop per people × building × hour, not --count
+ *     [--laden]                              (units) every worker drawn hauling, its load on and walking (below)
+ *
+ * `--laden` draws every worker in the crowd as a porter is drawn coming home from the works (render/Haulage.ts): its
+ * people's haul sheet (pixel/haul.ts: the load, and the Whisp's laden drift) in a walk frame (the frame by its id; a
+ * porter is only ever seen walking, and a paused page poses every unit at rest). View only: the page's look of each
+ * worker is made from the haul sheet, the sim untouched. A people with no load (the Gnash, the Company: their works
+ * send no porters) keeps its plain sheet, walking. key.json says `laden: true`, and on each worker crop whether it
+ * carried a load.
  *
  * `--kind building` crops each people's buildings, as the building read needs them (round 13: tell every people's
  * hall, barracks, tower … apart at a glance). Each scene is a match on the seed with both sides' bases filled out:
@@ -78,6 +86,9 @@ if (KIND !== 'unit' && KIND !== 'building') throw new Error(`--kind is unit or b
 const EACH = args.includes('--each');
 if (EACH) args.splice(args.indexOf('--each'), 1);
 if (EACH && KIND !== 'building') throw new Error('--each is for --kind building');
+const LADEN = args.includes('--laden');
+if (LADEN) args.splice(args.indexOf('--laden'), 1);
+if (LADEN && KIND !== 'unit') throw new Error('--laden is for --kind unit');
 const PEOPLES = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
 // (buildings: every two peoples once, each blue in about half its pairings)
 const allPairs = PEOPLES.flatMap((a, i) => PEOPLES.slice(i + 1).map((b, j) => ((i + j) % 2 ? `${b}-${a}` : `${a}-${b}`)));
@@ -591,7 +602,7 @@ for (const [si, sc] of scenes.entries()) {
   // the layout drawn here, from the seeded stream: positions and headings for twenty
   const lay = Array.from({ length: 20 }, () => ({ dx: (rnd() * 2 - 1) * 2.2, dz: (rnd() * 2 - 1) * 2.6, h: (rnd() * 2 - 1) * Math.PI }));
   const scale = await p.evaluate(
-    async ([sc, lay, zoom]) => {
+    async ([sc, lay, zoom, laden]) => {
       const { HERO } = await import('/src/pixel/artcheck.ts');
       const g = game;
       if (zoom) g.rig.setZoom(Number(zoom));
@@ -617,6 +628,45 @@ for (const [si, sc] of scenes.entries()) {
       const foe = g.teams().find((t) => t !== 0 && !g.allied(0, t)) ?? 1;
       const KINDS = (f) => ['worker', 'melee', 'melee', 'melee', 'ranged', 'ranged', 'caster', 'cavalry', 'siege', HERO[f]];
       window.__crowd = [];
+      // (--laden) a crowd worker's look made from its haul sheet as the view makes it, and posed walking
+      window.__hauls = new Set();
+      window.__laden = laden;
+      if (laden) {
+        const looks = g.view.looks,
+          art = g.view.art,
+          make = looks.make.bind(looks),
+          plain = art.unit.bind(art);
+        let worker = null;
+        looks.make = (e) => {
+          worker = e.key === 'worker' && __crowd.some((c) => c.u === e) ? e : null;
+          try {
+            return make(e);
+          } finally {
+            worker = null;
+          }
+        };
+        art.unit = (k, f, team, variant) => {
+          if (!worker) return plain(k, f, team, variant);
+          let m;
+          try {
+            m = plain(k, f, team, 'haul');
+            __hauls.add(worker.id);
+          } catch {
+            // (no load for its people: pixel/haul.ts has none, and there's no haul sheet)
+            m = plain(k, f, team, variant);
+          }
+          const s = m.sprite,
+            run = m.animate,
+            sets = s.sheet.spec.frames,
+            w = sets.findIndex((x) => x.action === 'walk'),
+            col = sets.slice(0, w).reduce((n, x) => n + x.n, 0) + (worker.id % sets[w].n);
+          m.animate = (dt, a) => {
+            run(dt, a);
+            if (!(a.dead > 0) && a.attack < 0 && a.work < 0) s.col = col;
+          };
+          return m;
+        };
+      }
       [
         [0, g.players[0].faction, -1],
         [foe, g.players[foe].faction, 1],
@@ -656,7 +706,7 @@ for (const [si, sc] of scenes.entries()) {
       };
       return g.renderer.scale;
     },
-    [sc, lay, zoom],
+    [sc, lay, zoom, LADEN],
   );
   for (const [mi, dt] of [0.9, 1.6].entries()) {
     const units = await p.evaluate(async ([dt, win, mi]) => {
@@ -741,6 +791,8 @@ for (const [si, sc] of scenes.entries()) {
           team: c.team === 0 ? 'blue' : 'red',
           k: c.kind,
           role: ROLE[c.kind] ?? 'other',
+          // (--laden: whether it was drawn with a load)
+          ...(__laden && c.kind === 'worker' && { laden: __hauls.has(c.u.id) }),
           ax,
           ay,
           // the feet on screen (sim state: where the unit stands), and feet-to-head, the cell's drawn rows
@@ -811,7 +863,7 @@ for (const [si, sc] of scenes.entries()) {
       const hold = (c, lo, hi) => Math.min(Math.floor(lo) - MARGIN, Math.max(Math.ceil(hi) + MARGIN - n, c));
       const x = Math.min(width - n, Math.max(0, hold(Math.round(u.cx) - n / 2, bx0, bx1))),
         y = Math.min(height - n, Math.max(0, hold(Math.round((u.top + u.bottom) / 2) - n / 2, by0, by1)));
-      candidates.push({ shot: id, x, y, n, scene: name, si, map: sc.map, time: sc.time, pair: sc.pair, moment: mi + 1, scale, unitId: u.id, people: u.f, role: u.role, unit: u.k, team: u.team, heightPx: Math.round(u.bottom - u.top) });
+      candidates.push({ shot: id, x, y, n, scene: name, si, map: sc.map, time: sc.time, pair: sc.pair, moment: mi + 1, scale, unitId: u.id, people: u.f, role: u.role, unit: u.k, team: u.team, heightPx: Math.round(u.bottom - u.top), laden: u.laden });
     }
     // (every unit drawn again, as it stands, before the next moment's shot)
     await p.evaluate(() => ((window.__hide = null), (window.__still = false)));
@@ -870,7 +922,7 @@ for (let more = KIND === 'unit'; more && picked.length < count; ) {
   }
 }
 shuffle(picked);
-const key = { made: new Date().toISOString(), kind: KIND, each: EACH, url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, candidates: candidates.length, covered: coveredUnits.length, coveredBar: COVERED, coveredUnits, excluded, items: {} };
+const key = { made: new Date().toISOString(), kind: KIND, each: EACH, ...(LADEN && { laden: true }), url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, candidates: candidates.length, covered: coveredUnits.length, coveredBar: COVERED, coveredUnits, excluded, items: {} };
 if (KIND === 'building')
   // what each people can raise (with its class), and which of those the scenes gave a crop to
   key.peoples = Object.fromEntries(
@@ -883,7 +935,7 @@ for (const [i, c] of picked.entries()) {
   key.items[id] =
     KIND === 'building'
       ? { buildingId: c.unitId, people: c.people, building: c.unit, role: c.role, name: c.name, team: c.team, time: c.time, map: c.map, zoom: c.scale, heightPx: c.heightPx, widthPx: c.widthPx, scene: c.scene, pair: c.pair, crop: c.n, at: [c.x + c.n / 2, c.y + c.n / 2] }
-      : { unitId: c.unitId, moment: c.moment, people: c.people, role: c.role, unit: c.unit, team: c.team, time: c.time, map: c.map, scale: c.scale, heightPx: c.heightPx, scene: c.scene, pair: c.pair, crop: c.n, at: [c.x + c.n / 2, c.y + c.n / 2] };
+      : { unitId: c.unitId, moment: c.moment, people: c.people, role: c.role, unit: c.unit, team: c.team, time: c.time, map: c.map, scale: c.scale, heightPx: c.heightPx, scene: c.scene, pair: c.pair, crop: c.n, at: [c.x + c.n / 2, c.y + c.n / 2], ...(c.laden !== undefined && { laden: c.laden }) };
 }
 await b.close();
 writeFileSync(`${out}/key.json`, JSON.stringify(key, null, 1));
@@ -907,4 +959,6 @@ console.log(`${coveredUnits.length} of ${candidates.length + coveredUnits.length
 if (KIND === 'building')
   for (const [f, p] of Object.entries(key.peoples))
     console.log(`  ${f}: ${p.cropped} of its ${p.inDefs} buildings cropped; crops by hour: ${times.map((t) => `${t} ${picked.filter((c) => c.people === f && c.time === t).length}`).join(', ')}`);
+if (LADEN)
+  console.log(`laden: ${[...Map.groupBy(crowd.filter((u) => u.laden !== undefined), (u) => u.f)].map(([f, us]) => `${f} ${us.some((u) => u.laden) ? 'with its load' : 'no load (its plain sheet)'}`).join(', ')}`);
 console.log(`${picked.length} crops in ${out}/crops, key in ${out}/key.json${KIND === 'unit' ? `, ${crowd.length} units in ${out}/crowd.json` : ''}${missing.length ? `; no crop for: ${missing.join(', ')}` : ''}`);

@@ -149,7 +149,7 @@ alive and the share of its unit-seconds: the proxy for which sprites to paint fi
 ```bash
 node tools/audit/recog-size.mjs out/ --url http://localhost:5201 [--res 1080,1440,2160] [--f crown,horn] [--plate crown] [--map vale]
 node tools/audit/recog-crops.mjs set/ --url http://localhost:5201 [--res 1080] [--zoom 1..5] [--maps vale] [--times day,night] \
-  [--pairs crown-horn,horn-crown,wild-rime,rime-wild,well-coin,coin-well] [--extra winter:night:crown-horn] [--count 120] [--seed 1] [--query '&x=1']
+  [--pairs crown-horn,horn-crown,wild-rime,rime-wild,well-coin,coin-well] [--extra winter:night:crown-horn] [--count 120] [--seed 1] [--query '&x=1'] [--laden]
 node tools/audit/recog-crops.mjs set/ --url http://localhost:5201 --kind building [--target crown] [--count 120 | --each] [--zoom 3]
 node tools/audit/rolecheck.mjs --url http://localhost:5201 --crowd set/crowd.json [--across wild,rime] [--md out.md]
 ```
@@ -177,6 +177,9 @@ cropped whole (max(160, 1.3 × its height)) beside a 2× blow-up (480 px at most
 `peoples` says which of each people's buildings got a crop. The read's sets are the game's own zoom and `--zoom 3`;
 `--each` draws one crop per people × building × hour (its scene picked by the seed among those it stood uncovered in)
 in place of `--count`.
+`--laden` draws every crowd worker as a porter coming home from the works: its people's haul sheet (the load, and
+the Whisp's laden drift) in a walk frame, made in the page's view only (the sim untouched); the Gnash and the Company
+carry no load and keep their plain sheet. `key.json` says `laden: true`, and each worker crop whether it carried one.
 `--across a,b` scores how far two peoples read apart in the same fight instead: each unit of one against each of the
 other in the same shot, by light, overall and role for role.
 
