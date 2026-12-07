@@ -61,6 +61,29 @@ export class Pathfinder {
     return tx < 0 || tz < 0 || tx >= N || tz >= N || this.grid()[tz * N + tx] === 0;
   }
 
+  /** Is the open ground (tx,tz) stands on a pocket of fewer than `cap` tiles, shut in by buildings, woods or cliffs? */
+  pocket(tx: number, tz: number, cap: number) {
+    // (a search of its own generation: `closed` marks what it has seen, `parent` holds its queue)
+    const gen = ++this.curGen,
+      q = this.parent;
+    let n = 0;
+    this.closed[(q[n++] = tz * N + tx)] = gen;
+    for (let i = 0; i < n; i++) {
+      const x = q[i] % N,
+        z = (q[i] / N) | 0;
+      for (let d = 0; d < 4; d++) {
+        const nx = x + DX[d],
+          nz = z + DZ[d],
+          k = nz * N + nx;
+        if (this.blocked(nx, nz) || this.closed[k] === gen) continue;
+        if (n >= cap) return false;
+        this.closed[k] = gen;
+        q[n++] = k;
+      }
+    }
+    return true;
+  }
+
   nearestOpen(tx: number, tz: number, maxR = 12, from?: { tx: number; tz: number }): [number, number] | null {
     if (!this.blocked(tx, tz)) return [tx, tz];
     for (let r = 1; r <= maxR; r++) {

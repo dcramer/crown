@@ -517,6 +517,146 @@ from inside.
 | Every people's caster ↔ its melee | same man, a different stick | The caster rule: tallest on foot, staff above the head with a lit top, robes to the ground, a hand up. |
 | Every people's worker ↔ its melee | same man, a different stick | The worker rule: a step smaller, bent, a load, no weapon. |
 
+## Buildings: what each must show at 1× (2026-12-07)
+
+**Why.** The first building read (bld0) put people at 88–89% and role at 51–56% at 4×:
+- **By role:** range 4%, stable 17%, barracks, research and hall 50–58%; tower and supply are already at 90%.
+- **By people:** Elms 27%, Rime 35%, Gnash 47%, Council 59%, Company 62%, Empire 71%.
+
+The Company is the reference, because each of its buildings shows what it makes: horses on the Remount Lines, scales and coin at the Tallyhouse, a dummy and a weapon rack at the Muster Post. Elsewhere one body repeats:
+- the Empire's slate gable six times;
+- the Elms' round dark canopy five times;
+- the Rimeswarm's lilac mouth on both the Maws and the Maw Pit.
+
+Owners draw from the tables below and land by eye under the user's rule: better than main.
+
+**Across every people:**
+- **One loud prop per role,** in the silhouette in flat black at 1×. It sits outside the body or breaks its roofline, and is about a quarter of the building's width or more. Detail inside a roof or a wall doesn't count.
+- **The prop says what the building makes or keeps:**
+  - range: a target and the people's ranged weapon racked;
+  - stable: the mount, or its head;
+  - siege: the engine half-built, or its biggest part (a wheel, an arm, a jaw);
+  - smith: the forge, an anvil and smoke;
+  - caster: the people's magic as the building's one light;
+  - aviary: a high perch with the flyer on it;
+  - supply: nothing taller than its roof;
+  - gather: the haul (cart, bucket, sack) at the works.
+- **The hall is the biggest thing in the base, and no other building wears its mark:**
+  - at least 1.3× the barracks' drawn height and wider;
+  - it carries the people's seat mark, and no other building copies it;
+  - the barracks is lower and wider, with the weapon prop out front.
+- **The tower is the tallest, thinnest thing,** and nothing else is that narrow. The supply building is the smallest.
+- **The Empire's four Ages and the Gnash's and Elms' tiers** change materials, never the prop: each role's prop reads the same in every Age.
+- **For the read's classes:** the `range` class lumps the caster house (`arcane`) and the Empire's Castle in with the archery range. Readers called the caster houses "special" (range → special 16 at 4×), so part of the range 4% is the class, not the art. Score the caster house as its own class before reading the art.
+
+### The Night Elms (27%)
+
+**The rule.** The round dark canopy is the seat's alone. A small canopy is allowed on the Entangled Vein, at no more than half the hall's width. Every ancient gets its own crown in silhouette, as the faction doc already says ("each its own crown").
+
+| Building | Today | What it must show at 1× |
+|---|---|---|
+| Tree of Strife / Aches / Grudges (hall) | the round canopy; the tiers add hanging moths and stars | Keep it, as the one full canopy. It is the tallest and widest in the base, on a root throne with a door. |
+| Ancient of Woes (barracks) | a ring of pale thorn-tusks over a root arch | Keep. Low and wide, and no canopy. |
+| Bowyer's Glade (range) | a dark cone with a small bow on top | **A pale archery butt** (a ringed straw disc on legs, 5 px or more across, beside the cone), and **a tall crescent bow** standing against it, the bow's tips above the cone's top. |
+| Ancient of Lure (caster) | the canopy over drooping strands, with a lantern on a crook | No canopy. A willow: strands from a bare crown to the ground. Its one light is the pale lantern on the crook, held out past the body. |
+| Nightsabre Den (stable) | a pale mound with a dark mouth; reads as a burrow or supply | **The great cat's head** over the mouth: pale, ears up, 6 px or more, in profile against the dark. Claw rakes beside the door. |
+| Ancient of Wynd (aviary) | canopy masses up a trunk, owls in them | No canopy. Bare forks spread wide like a T, with a **flat nest platform** on top and the owl or hippogriff perched on it, above everything but the tower. |
+| Ancient Prosecutor (tower) | a canopy on a trunk; reads as one more tree | The narrowest ancient: a trunk with **one branch-arm raised holding a mossy boulder** over the crown (the Gaunt's throw), and no canopy. |
+| Haunter's Hall (smith) | a hollow stump with a blue door | **Pale moon-glaives** (the Hauntress's blade) crossed on the stump's face, 6 px or more each, and a whetstone wheel beside it. |
+| Altar of Elderly (chapel) | a pale dolmen with candles | Keep. |
+| Moonwell (supply) | a pale crescent and a pool | Keep: low, under every roof. |
+| Wellspring, Entangled Vein (gather) | a totem with an orb; a small tree on the mine | Keep. The Vein's canopy is no more than half the hall's width. |
+
+### The Rimeswarm (35%)
+
+**The rule.** The lit lilac mouth is the Maw's seat mark and stays on the Maws alone. Every other Rime building shows the part of its unit that it unlocks, big, on a low mound. The Hatchmaw, Lairmaw and Hivemaw stay the biggest.
+
+| Building | Today | What it must show at 1× |
+|---|---|---|
+| Hatchmaw / Lairmaw / Hivemaw (hall) | a great lit mouth under horns | Keep. The only lit lilac mouth in the base. |
+| Spawning Floe (barracks) | a lilac pool in a ribbed rim | Keep the pool, but it is flat and open to the sky, not a mouth. Show **cocoons standing in it** (two or three pale eggs). |
+| Hydrolisk Den (range) | a red-rimmed egg or portal; matches nothing in the Hydrolisk | **A fan of long pale spines** (the Hydrolisk's spines) bristling upward from a low mound, five or more, red-tipped, like a full quiver. |
+| Lurcher Den (stable) | a hump of raised spines (would now match the range) | **Long and low, half dug in:** a ring of thrown earth and the spines raked flat backward, a burrower going under. Nothing upright. |
+| Maw Pit (siege) | two claws over a toothed mouth; reads as a hall | **The Cold Maw's jaw on its side,** grey and unlit, in a pit rim. No lilac in the mouth. |
+| Defroster Mound (caster) | a cone with a halo over a lit eye | Keep: the halo is the one caster light. |
+| Mute Spire (aviary) | a tall curled spire | Keep. With nothing else as tall, it reads. |
+| Devolution Chamber (smith) | a ribbed dome with red claws and lilac lines | Keep the ribs. One lilac seam, not three, so it doesn't compete with the Maws. |
+| Shrunken Colony (tower) | a squat spiked crown | Taller and thinner: **a stalk with a spiked head and one eye,** the narrowest thing the Rime raise. |
+| Frost Pit (gather) | a striped dome on the mine | Keep. |
+
+### The Brotherhood of the Gnash (47%)
+
+**The rule.** No two Gnash buildings share a body: the bodies are round felt, a gabled timber hut, a pit, a pen and a tower. The hall is the only round yurt. Worst confusions: hall → barracks, and Gnash ↔ Company (a hut with a blue banner is both).
+
+| Building | Today | What it must show at 1× |
+|---|---|---|
+| Construction Yurt / Raven Tower / Temple of Gnash (hall) | a gabled hut with a crane, like the barracks | **A round felt yurt** (a dome, never a gable), the biggest Gnash body, with the **crane boom** reaching out past its side. The Raven Tower and the Temple build on top of the yurt. |
+| Hand of Gnash (barracks) | a hut under a giant raised fist | Keep the fist: it is the loudest prop in the game. Square hut, lower than the yurt. |
+| Rocket Pit (range) | a rocket upright in a launch frame | Keep. The rocket rises above the frame. |
+| Shrine of the Hand (caster) | a black slab with a green hand | Keep. The green hand is its one light. |
+| Boar Pens (stable) | a gabled hut with tusks over the door | **A low pen fence out front with a boar's head at the gate** (snout and tusks, 6 px or more), the hut behind it lower. The tusks over the door aren't enough. |
+| Alchemist Den (siege) | a hut with a tall still | **The still's tank and pipe,** taller than the hut and leaning. |
+| Hellipad (aviary) | a flat pad with a ringed mark and a flag | Keep. |
+| Bloodforge (smith) | a chimney, a wheel and a green pot | Keep. Smoke from the chimney. |
+| Altar of Blood (chapel) | horns round a banner | Keep. |
+| Lookout, Tusla Coil, Obelisk of Night (tower) | three towers | Keep. |
+| Power Drum (supply) | two drums | Keep. |
+| Bitter Blossom, Spirit Well, Refinery (gather) | a plant, a well, a tank | Keep. |
+| **Against the Company** | blue banners hung on timber huts | The Gnash's team colour hangs as **hide pennants on poles,** never a rectangle on a pole over a hut. A square, gilded standard on a pole is the Company's. |
+
+### The Supreme Council (59%)
+
+**The rule.** The dome is the Wellhouse's seat mark. Every other Council building is square stone with flat or stepped tops, and each shows its role as **machinery outside the block.**
+
+| Building | Today | What it must show at 1× |
+|---|---|---|
+| Wellhouse / Mark II / Mark III (hall) | a domed keep | Keep. The only dome. |
+| Wrighting Floor (barracks) | an open gantry with a wrought being built in it | Keep: the reference for the Council. |
+| Mason's Lodge (range) | a small tower with a crane; reads as a tower | **A short mortar pointing up** in front of the lodge, and **a rack of round shells** (the Lobber's), the crane dropped. |
+| Undrunk Cloister (caster) | a stone front with the Parishield's ring | The ring is the Parishield's and stays the Cloister's (its caster). Its one light is the ring's slot. |
+| Walker Gantry (stable) | a gantry with a walker hung in it | Keep. |
+| Golem Pit (siege) | a sunken ring with a golem's head | Keep: the pit and the head. |
+| Kite Loft (aviary) | a stone tower with a kite on top | Keep the kite. It is a perch, not a tower, so it should be wider and lower than the Spillgate. |
+| Bronze Kiln (smith) | a bottle kiln | Keep. |
+| Spillgate (tower) | a tall tower | Keep: the narrowest. |
+| Cistern (supply) | a small dome over water | **A flat lid,** not a dome, and a spout. |
+| Ward Generator, Conduit, Coping Wall | a globe on a frame, a pylon, a wall | Keep. |
+| Mass Exactor (gather) | a pump on the mine | Keep. |
+
+### The Company of Zeroes (62%, the reference)
+
+| Building | Today | What it must show at 1× |
+|---|---|---|
+| HQ Camp / Fortified Camp / Counting House (hall) | a pavilion under the company standard | **Bigger than the Muster Post,** the standard the tallest pole in the camp. The tiers add a stockade (Fortified) and a strongroom (Counting House). |
+| Muster Post (barracks) | a shed with a weapon rack and a dummy | Keep. |
+| Bolt Yard (range) | a shed with bolts racked | **A pale target butt** out front, 5 px or more. |
+| Tallyhouse (caster) | coin, chest and scales | Keep. |
+| Remount Lines (stable) | horses at the rail | Keep: the reference stable. |
+| Powder Store (siege) | a covered heap with kegs | Keep the kegs. A **bombard barrel** on chocks outside. |
+| Drake Pens (aviary) | a drake on a pen | Keep. |
+| Armourer's Wagon (smith) | a wagon with shields and a grindstone | Keep. |
+| Watch Wagon (tower), Cook Tent (supply), Pavise (wall) | | Keep. |
+
+### The Empire of Ages (71%)
+
+**The rule.** The slate gable is the house. Every other Empire building keeps its Age's materials but **puts its role outside the gable,** the same prop in all four Ages.
+
+| Building | Today | What it must show at 1× |
+|---|---|---|
+| Town Sentry (hall) | a keep with spired corner towers | Keep. The tallest, widest Empire body. |
+| Barracks | a gable with a flag tower | **A weapon rack and a quintain** (a dummy on a pivot) in a drill yard out front. |
+| Archery Range (range) | a long open shed, bales at its foot | **Two ringed butts standing out front,** white and red, 5 px or more each, facing the shed. |
+| Stables | a gable with hay bales | **A horse's head over a half-door,** and a fenced paddock with a horse in it. |
+| Siege Workshop | a gable with a crane and a wheel | **The trebuchet's arm half-built,** raised past the roof, and the big wheel. |
+| Blacksmith | a gable with a chimney, a waterwheel and glow | Keep the chimney and glow. Add **an anvil out front**. |
+| Monastery (caster) | a gable with a bell tower | **A cloister walk and a bell-cote,** low, with one warm window lit: the caster's light. |
+| Chapel | a spire on a gable; matches the Monastery | **One tall spire with a gold sun disc,** no bell tower. |
+| Castle (fortress) | a keep | Keep. |
+| Wonder | spires round a rose window | Keep. |
+| Watch / Guard / Bombard Tower | | Keep. |
+| House (supply) | a gable | Keep: the plain gable is the house's alone. |
+| Mining Camp, Ley Well (gather) | a winch over the vein; a well | Keep. |
+
 ## For the user (concept changes)
 
 **Approved, 2026-12-04.** Asked whether each role should get its own outline (a mount, a vehicle, a posture) or whether to keep tuning marks and colour, the user said "Go bolder". All three below are built on branches, each signed off by its people's owner, and nothing reaches main until the coordinator has shown the user plates. New kinds of units are allowed where a homage calls for one; they are proposed to the coordinator first.

@@ -689,7 +689,7 @@ export class Company {
     let ex = x,
       ez = z;
     if (c === 'lairbreaker') {
-      const road = this.road(x, z);
+      const road = this.road(x, z, this.walkable(team));
       if (!road) return 'No road in from there';
       ex = road.x;
       ez = road.z;
@@ -709,8 +709,11 @@ export class Company {
     return null;
   }
 
-  /** The map's edge nearest (x,z), then inward to the first open ground. */
-  private road(x: number, z: number) {
+  /**
+   * The map's edge nearest (x,z), then inward to the first open ground on `land`. The first open ground alone was
+   * a glade the woods close off at two of the Vale's corners: the company stood in it for the rest of the game.
+   */
+  private road(x: number, z: number, land: Uint8Array) {
     const m = this.g.map;
     const tx = Math.max(0, Math.min(N - 1, Math.floor(x / TILE))),
       tz = Math.max(0, Math.min(N - 1, Math.floor(z / TILE)));
@@ -720,16 +723,44 @@ export class Company {
       { d: tx, dx: 1, dz: 0, sx: 1, sz: tz, name: 'west' },
       { d: N - 1 - tx, dx: -1, dz: 0, sx: N - 2, sz: tz, name: 'east' },
     ].sort((a, b) => a.d - b.d);
+    const open = (ex: number, ez: number) => m.landFree(ex, ez) && land[ez * N + ex] === 1;
     for (const e of edges) {
       let ex = e.sx,
         ez = e.sz;
-      for (let i = 0; i < 60 && !m.landFree(ex, ez); i++) {
+      for (let i = 0; i < 60 && !open(ex, ez); i++) {
         ex += e.dx;
         ez += e.dz;
       }
-      if (m.landFree(ex, ez)) return { x: tc(ex), z: tc(ez), name: e.name };
+      if (open(ex, ez)) return { x: tc(ex), z: tc(ez), name: e.name };
     }
     return null;
+  }
+
+  /**
+   * The land this side's seat stands on, as far as feet go: trees, water and cliffs in the way, buildings not (a
+   * walled camp still has its roads out). One flood per call-in.
+   */
+  private walkable(team: Team) {
+    const g = this.g,
+      m = g.map;
+    const seat = g.players[team].buildings.find((b) => !b.dead && b.built && isSeat(b.key))!;
+    const seen = new Uint8Array(N * N),
+      q = new Int32Array(N * N);
+    let n = 0;
+    seen[(q[n++] = seat.tz * N + seat.tx)] = 1;
+    for (let i = 0; i < n; i++) {
+      const x = q[i] % N,
+        z = (q[i] / N) | 0;
+      for (let d = 0; d < 4; d++) {
+        const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0),
+          nz = z + (d === 2 ? 1 : d === 3 ? -1 : 0),
+          k = nz * N + nx;
+        if (!m.isLandTile(nx, nz) || m.trees[k] || seen[k]) continue;
+        seen[k] = 1;
+        q[n++] = k;
+      }
+    }
+    return seen;
   }
 
   private arrive(c: Call) {
