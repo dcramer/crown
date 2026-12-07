@@ -27,6 +27,10 @@
  * by an effect (the shot again with it alone left out: where nothing changes, something else is drawn there). The
  * two shots that measure it draw every unit in its facing's first frame: the poses the view's clock had reached
  * differ between runs, and moved who was half hidden.
+ * Two strata of unit crops (2026-12-07): `clear`, under a third covered and at most six other units' feet in the crop
+ * square; `scrum`, a third to a half covered or more than six in the square. Only the clear crops gate a read; the
+ * scrum's are reported beside them. key.json gives each crop its `stratum`, `cover` and `crowd`, and every target's
+ * in `measured`; a run given --exclude classes a unit by the stricter of its own and those runs' (scrumUnits).
  *
  *   node tools/audit/recog-crops.mjs out/ --url http://localhost:5201
  *     [--res 1080|1440|2160|WxH] [--zoom 1..5]   the screen, and a zoom other than the game's own (as the wheel sets it)
@@ -35,9 +39,11 @@
  *     [--count 120] [--seed 1] [--crop 160] [--query '&x=1']   (--query is added to the play URL: a prototype's switch)
  *     [--target crown]                       crops on one people's units only
  *     [--covered 0.5]                        leave out a target with more than this share of it covered (1: keep all)
+ *     [--scrum 40]                           (units) scrum crops besides the --count clear ones (default a third of it)
  *     [--exclude a/key.json,b/key.json]      leave out the targets those runs found covered too (the same scenes and
  *                                            seed: a before and an after each covering different units, the two sets
- *                                            weren't paired; with --covered 1, exactly their union is left out)
+ *                                            weren't paired; with --covered 1, exactly their union is left out, and
+ *                                            a unit either classed scrum is scrum in both)
  *     [--kind building]                      buildings instead of units (below)
  *     [--each]                               (buildings) one crop per people × building × hour, not --count
  *     [--laden]                              (units) every worker drawn hauling, its load on and walking (below)
@@ -162,12 +168,19 @@ const NOT_SHOWN = ['colossus', 'thicket', 'tumour'];
 const query = opt('--query', '');
 const target = opt('--target', null);
 const COVERED = Number(opt('--covered', '0.5'));
-const exclude = new Set(
-  (opt('--exclude', '') || '')
-    .split(',')
-    .filter(Boolean)
-    .flatMap((f) => JSON.parse(readFileSync(f, 'utf8')).coveredUnits ?? []),
-);
+// (units) the strata: clear gates a read; scrum (a third to a half covered, or more than six others' feet in the
+// crop) is captured and reported beside it, ungated
+const SCRUM_COVER = 1 / 3,
+  SCRUM_CROWD = 6;
+const SCRUM = Number(opt('--scrum', String(Math.round(count / 3))));
+const priors = (opt('--exclude', '') || '')
+  .split(',')
+  .filter(Boolean)
+  .map((f) => JSON.parse(readFileSync(f, 'utf8')));
+const exclude = new Set(priors.flatMap((k) => k.coveredUnits ?? []));
+// what those runs measured of each target, and which they classed scrum: the stricter of the builds holds in both
+const priorScrum = new Set(priors.flatMap((k) => k.scrumUnits ?? []));
+const prior = (u, f) => Math.max(-1, ...priors.map((k) => k.measured?.[u]?.[f] ?? -1));
 const out = args[0] ?? 'audit/recog';
 rmSync(`${out}/crops`, { recursive: true, force: true });
 mkdirSync(`${out}/crops`, { recursive: true });
@@ -307,8 +320,10 @@ await ana.evaluate(() => {
 const ROLES7 = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
 const candidates = [];
 const crowd = [];
-// targets left out as mostly covered, and as another run's
-const coveredUnits = [];
+// targets left out as mostly covered, and as another run's; (units) each target's cover and crowd, and the scrum's
+const coveredUnits = [],
+  scrumUnits = [],
+  measured = {};
 let excluded = 0;
 let shotNo = 0;
 // (buildings: what each people can raise, and how many of them the scenes cropped)
@@ -436,20 +451,7 @@ async function buildingScene(p, sc, si) {
       const g = game,
         b = __targets.find((x) => x.id === id);
       g.rig.jumpTo(b.cx, b.cz);
-      await new Promise((r) => {
-        let last = '',
-          still = 0,
-          n = 0;
-        const f = () => {
-          __holdAll();
-          const at = `${g.camera.cx.toFixed(4)},${g.camera.cz.toFixed(4)}`;
-          still = at === last ? still + 1 : 0;
-          last = at;
-          if ((still >= 6 && n >= 8) || ++n > 600) r();
-          else requestAnimationFrame(f);
-        };
-        f();
-      });
+      await __rest(__holdAll);
       const body = g.view.look(b)?.model.body;
       if (!body) return null;
       body.updateWorldMatrix(true, false);
@@ -522,11 +524,10 @@ async function buildingScene(p, sc, si) {
       // the same place again without it (its root folded away: body, shadow and glow)
       const without = (hide) =>
         p.evaluate(
-          ([id, hide]) =>
-            new Promise((r) => {
-              game.view.look(__targets.find((x) => x.id === id)).model.root.scale.setScalar(hide ? 0 : 1);
-              requestAnimationFrame(() => requestAnimationFrame(r));
-            }),
+          ([id, hide]) => {
+            game.view.look(__targets.find((x) => x.id === id)).model.root.scale.setScalar(hide ? 0 : 1);
+            return __redraw();
+          },
           [t.id, hide],
         );
       await without(true);
@@ -565,21 +566,46 @@ for (const [si, sc] of scenes.entries()) {
       while (g.frameNo < n) g.step();
       // the view's own randomness (where sparks, dust and blood land) seeded afresh before each run of steps, whose
       // effects are let off in the steps: an effect over a unit is part of what covers it, and the frames drawn
-      // between (their count is the page's timing) draw from it too
+      // between draw from it too
       let st = 1;
       window.__reseed = (k) => (st = (seed + k * 7919) >>> 0 || 1);
       __reseed(0);
-      // and the view's clock held still through a run of steps (a firelight let off at most every 120 ms of the
-      // page's time drew from the stream or didn't)
+      // and every frame from here drawn by the capture, on a clock of its own: set for a run of steps (a firelight
+      // let off at most every 120 ms drew from the stream or didn't), a frame's worth on in each frame drawn. Left to
+      // the page's loop and clock, effects, shake and hit flashes moved by however long a screenshot took, and one
+      // unit's cover measured 0.20 in one run and 0.12 in the next
+      g.stop();
+      // the leaves, birds and critters made afresh in the first seeded step: their timers had run on the page's frames
+      // before the pause, and a leaf let off in one run's first step and not the other's moved every draw after it
+      const amb = g.view.fx.ambience;
+      for (const list of Object.values(amb ?? {})) if (Array.isArray(list)) for (const sp of list) sp.m?.removeFromParent();
+      g.view.fx.ambience = null;
+      let T = 1e7;
+      performance.now = () => T;
       window.__held = (k, run) => {
-        const now = performance.now;
-        performance.now = () => 1e7 + k * 1e5;
-        try {
-          run();
-        } finally {
-          performance.now = now;
-        }
+        T = 1e7 + k * 1e5;
+        run();
       };
+      const shown = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      // frames until the camera comes to rest (`each` before every one), then on the screen
+      window.__rest = (each) => {
+        let last = '',
+          still = 0,
+          n = 0;
+        for (;;) {
+          each?.();
+          T += 1000 / 60;
+          g.frame(1 / 60);
+          const at = `${g.camera.cx.toFixed(4)},${g.camera.cz.toFixed(4)}`;
+          still = at === last ? still + 1 : 0;
+          last = at;
+          if ((still >= 6 && n >= 8) || ++n > 600) break;
+        }
+        return shown();
+      };
+      // one frame drawn again as it stands (the clock held), and on the screen
+      window.__redraw = () => (g.frame(0), shown());
+      const loose = Math.random;
       Math.random = () => {
         st = (st + 0x6d2b79f5) >>> 0;
         let t = st;
@@ -587,6 +613,22 @@ for (const [si, sc] of scenes.entries()) {
         t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
+      // the audio kept off the stream: it draws by the audio clock (a call kept to its gap), which ran on through
+      // every screenshot, and the effects after it drew different numbers in each run
+      const snd = g.view.sound;
+      for (const k of Object.getOwnPropertyNames(Object.getPrototypeOf(snd))) {
+        const f = snd[k];
+        if (k === 'constructor' || typeof f !== 'function') continue;
+        snd[k] = (...a) => {
+          const seeded = Math.random;
+          Math.random = loose;
+          try {
+            return f.apply(snd, a);
+          } finally {
+            Math.random = seeded;
+          }
+        };
+      }
       return 0;
     },
     [START, seed * 1000 + si],
@@ -607,6 +649,8 @@ for (const [si, sc] of scenes.entries()) {
       const g = game;
       if (zoom) g.rig.setZoom(Number(zoom));
       g.revealMap(true);
+      // (the ground painted whole: the painter's frames, as many as the page's load left, drew from the view's stream)
+      g.view.terrain.paintAll();
       if (sc.time === 'night') {
         g.time = 360 + 45 + 60;
         g.weather.tick(0);
@@ -667,6 +711,9 @@ for (const [si, sc] of scenes.entries()) {
           return m;
         };
       }
+      // (seeded before the spawns: each unit's animation phase is drawn from the view's stream as it's made, and the
+      // page's own timers had drawn from it a different number of times in each run)
+      __reseed(1);
       [
         [0, g.players[0].faction, -1],
         [foe, g.players[foe].faction, 1],
@@ -679,7 +726,6 @@ for (const [si, sc] of scenes.entries()) {
           __crowd.push({ u: g.spawnUnit(k, team, f, x, z, L.h), f, team, side, kind: k });
         }),
       );
-      __reseed(1);
       __held(1, () => g.simulate(0.1));
       for (const c of __crowd) {
         const tx = cx - c.side * 3,
@@ -719,19 +765,7 @@ for (const [si, sc] of scenes.entries()) {
         mz = live.reduce((s, c) => s + c.u.pos.z, 0) / live.length;
       g.rig.jumpTo(mx, mz);
       // frames for the view to pose everyone and the camera to come to rest, the sim held still
-      await new Promise((r) => {
-        let last = '',
-          still = 0,
-          n = 0;
-        const f = () => {
-          const at = `${g.camera.cx.toFixed(4)},${g.camera.cz.toFixed(4)}`;
-          still = at === last ? still + 1 : 0;
-          last = at;
-          if ((still >= 6 && n >= 8) || ++n > 600) r();
-          else requestAnimationFrame(f);
-        };
-        f();
-      });
+      await __rest();
       const { ROLE } = await import('/src/pixel/artcheck.ts');
       const r = g.renderer,
         k = r.scale,
@@ -816,12 +850,11 @@ for (const [si, sc] of scenes.entries()) {
     // the measure's own shot of everyone held in a first frame
     const redraw = (hideId, still) =>
       p.evaluate(
-        ([uid, still]) =>
-          new Promise((r) => {
-            window.__hide = uid === null ? null : (game.view.look(__crowd.find((c) => c.u.id === uid).u)?.model.root ?? null);
-            window.__still = still;
-            requestAnimationFrame(() => requestAnimationFrame(r));
-          }),
+        ([uid, still]) => {
+          window.__hide = uid === null ? null : (game.view.look(__crowd.find((c) => c.u.id === uid).u)?.model.root ?? null);
+          window.__still = still;
+          return __redraw();
+        },
         [hideId, still],
       );
     if (COVERED < 1) {
@@ -842,6 +875,8 @@ for (const [si, sc] of scenes.entries()) {
         excluded++;
         continue;
       }
+      // (no measure with --covered 1: the cover is --exclude's runs', or unknown)
+      let covered = null;
       if (COVERED < 1) {
         // the scene again without it, clipped to its window (two frames drawn, the sim and the effects held still)
         const clip = { x: Math.max(0, Math.floor((u.ax + WIN.x0) * scale)), y: Math.max(0, Math.floor((u.ay + WIN.y0) * scale)) };
@@ -851,9 +886,11 @@ for (const [si, sc] of scenes.entries()) {
         const without = await p.screenshot({ clip });
         await ana.evaluate(([b64]) => load('without', b64), [without.toString('base64')]);
         const shown = await ana.evaluate(([bx, by, ox, oy, k, win, mask]) => seen('held', 'without', bx, by, ox, oy, k, win, mask), [clip.x, clip.y, u.ax, u.ay, scale, WIN, mask0]);
+        covered = Math.round((1 - shown) * 1000) / 1000;
         if (1 - shown > COVERED) {
           console.log(`  left out: ${u.team} ${u.k} #${u.id} at ${Math.round(u.feetX)},${Math.round(u.feetY)}, ${Math.round(shown * 100)}% shown`);
           coveredUnits.push(cover);
+          measured[cover] = { cover: covered };
           continue;
         }
       }
@@ -863,7 +900,15 @@ for (const [si, sc] of scenes.entries()) {
       const hold = (c, lo, hi) => Math.min(Math.floor(lo) - MARGIN, Math.max(Math.ceil(hi) + MARGIN - n, c));
       const x = Math.min(width - n, Math.max(0, hold(Math.round(u.cx) - n / 2, bx0, bx1))),
         y = Math.min(height - n, Math.max(0, hold(Math.round((u.top + u.bottom) / 2) - n / 2, by0, by1)));
-      candidates.push({ shot: id, x, y, n, scene: name, si, map: sc.map, time: sc.time, pair: sc.pair, moment: mi + 1, scale, unitId: u.id, people: u.f, role: u.role, unit: u.k, team: u.team, heightPx: Math.round(u.bottom - u.top), laden: u.laden });
+      // how many other units stand in the crop (their feet in its square)
+      const crowded = units.filter((o) => o && o.id !== u.id && o.feetX >= x && o.feetX < x + n && o.feetY >= y && o.feetY < y + n).length;
+      measured[cover] = { cover: covered, crowd: crowded };
+      // the stricter of this build's and --exclude's
+      const cv = Math.max(covered ?? -1, prior(cover, 'cover')),
+        cr = Math.max(crowded, prior(cover, 'crowd'));
+      const stratum = priorScrum.has(cover) || cv >= SCRUM_COVER || cr > SCRUM_CROWD ? 'scrum' : 'clear';
+      if (stratum === 'scrum') scrumUnits.push(cover);
+      candidates.push({ shot: id, x, y, n, scene: name, si, map: sc.map, time: sc.time, pair: sc.pair, moment: mi + 1, scale, unitId: u.id, people: u.f, role: u.role, unit: u.k, team: u.team, heightPx: Math.round(u.bottom - u.top), laden: u.laden, stratum, cover: cv < 0 ? null : cv, crowd: cr });
     }
     // (every unit drawn again, as it stands, before the next moment's shot)
     await p.evaluate(() => ((window.__hide = null), (window.__still = false)));
@@ -880,15 +925,38 @@ const pool = shuffle(candidates);
 const picked = [],
   used = new Set();
 const unitKey = (c) => (target ? `${c.si}/${c.unitId}/${c.moment}` : `${c.si}/${c.unitId}`);
-const groups = new Map();
-for (const c of pool) {
-  const g = `${c.people}/${c.role}/${c.time}/${c.map}`;
-  if (!groups.has(g)) groups.set(g, c);
-}
-if (KIND === 'unit') for (const c of groups.values()) picked.push(c), used.add(unitKey(c));
-// (one people's crops dealt round each role and hour in turn: drawn at random, a target's melee and ranged, five
-// a side, took most of the count and its hero a handful)
-const deal = target ? [...Map.groupBy(pool, (c) => `${c.role}/${c.time}`).values()] : [pool];
+const groupsOf = (pool) => {
+  const groups = new Map();
+  for (const c of pool) {
+    const g = `${c.people}/${c.role}/${c.time}/${c.map}`;
+    if (!groups.has(g)) groups.set(g, c);
+  }
+  return groups;
+};
+/** (units) `n` crops from a stratum's pool: one of every people × role × hour × map it has (past `n` only if `all`),
+ * then the rest at random. */
+const draw = (pool, n, all) => {
+  const got = [];
+  for (const c of groupsOf(pool).values()) if ((all || got.length < n) && !used.has(unitKey(c))) got.push(c), used.add(unitKey(c));
+  // (one people's crops dealt round each role and hour in turn: drawn at random, a target's melee and ranged, five
+  // a side, took most of the count and its hero a handful)
+  const deal = target ? [...Map.groupBy(pool, (c) => `${c.role}/${c.time}`).values()] : [pool];
+  for (let more = true; more && got.length < n; ) {
+    more = false;
+    for (const g of deal) {
+      const c = g.find((c) => !used.has(unitKey(c)));
+      if (!c || got.length >= n) continue;
+      got.push(c);
+      used.add(unitKey(c));
+      more = true;
+      if (!target) break;
+    }
+  }
+  return got;
+};
+const groups = groupsOf(pool.filter((c) => c.stratum !== 'scrum'));
+// the clear crops first, the count of them; then the scrum's, of units not cropped already
+if (KIND === 'unit') for (const s of ['clear', 'scrum']) picked.push(...draw(pool.filter((c) => c.stratum === s), s === 'clear' ? count : SCRUM, s === 'clear'));
 if (EACH)
   // one of each people × building × hour, from a scene the seed picks among those it stood uncovered in
   for (const g of Map.groupBy(pool, (c) => `${c.people}/${c.unit}/${c.time}`).values()) picked.push(g[Math.floor(rnd() * g.length)]);
@@ -910,19 +978,13 @@ else if (KIND === 'building') {
     }
   }
 }
-for (let more = KIND === 'unit'; more && picked.length < count; ) {
-  more = false;
-  for (const g of deal) {
-    const c = g.find((c) => !used.has(unitKey(c)));
-    if (!c || picked.length >= count) continue;
-    picked.push(c);
-    used.add(unitKey(c));
-    more = true;
-    if (!target) break;
-  }
-}
 shuffle(picked);
 const key = { made: new Date().toISOString(), kind: KIND, each: EACH, ...(LADEN && { laden: true }), url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, candidates: candidates.length, covered: coveredUnits.length, coveredBar: COVERED, coveredUnits, excluded, items: {} };
+if (KIND === 'unit') {
+  // (only the clear crops gate a read; the scrum's are reported beside them)
+  const by = (s, a) => a.filter((c) => c.stratum === s).length;
+  Object.assign(key, { strata: { scrumCover: SCRUM_COVER, scrumCrowd: SCRUM_CROWD, scrum: SCRUM, candidates: { clear: by('clear', candidates), scrum: by('scrum', candidates) }, crops: { clear: by('clear', picked), scrum: by('scrum', picked) } }, scrumUnits, measured });
+}
 if (KIND === 'building')
   // what each people can raise (with its class), and which of those the scenes gave a crop to
   key.peoples = Object.fromEntries(
@@ -935,7 +997,7 @@ for (const [i, c] of picked.entries()) {
   key.items[id] =
     KIND === 'building'
       ? { buildingId: c.unitId, people: c.people, building: c.unit, role: c.role, name: c.name, team: c.team, time: c.time, map: c.map, zoom: c.scale, heightPx: c.heightPx, widthPx: c.widthPx, scene: c.scene, pair: c.pair, crop: c.n, at: [c.x + c.n / 2, c.y + c.n / 2] }
-      : { unitId: c.unitId, moment: c.moment, people: c.people, role: c.role, unit: c.unit, team: c.team, time: c.time, map: c.map, scale: c.scale, heightPx: c.heightPx, scene: c.scene, pair: c.pair, crop: c.n, at: [c.x + c.n / 2, c.y + c.n / 2], ...(c.laden !== undefined && { laden: c.laden }) };
+      : { unitId: c.unitId, moment: c.moment, people: c.people, role: c.role, unit: c.unit, team: c.team, time: c.time, map: c.map, scale: c.scale, heightPx: c.heightPx, scene: c.scene, pair: c.pair, crop: c.n, at: [c.x + c.n / 2, c.y + c.n / 2], stratum: c.stratum, cover: c.cover, crowd: c.crowd, ...(c.laden !== undefined && { laden: c.laden }) };
 }
 await b.close();
 writeFileSync(`${out}/key.json`, JSON.stringify(key, null, 1));
@@ -956,6 +1018,7 @@ if (KIND === 'unit')
         if (!groups.has(`${f}/${role}/${time}/${map}`)) missing.push(`${f} ${role} ${time} ${map}`);
       }
 console.log(`${coveredUnits.length} of ${candidates.length + coveredUnits.length + excluded} candidates left out as more than ${COVERED * 100}% covered, ${excluded} more as covered in --exclude's runs`);
+if (KIND === 'unit') console.log(`strata: ${key.strata.candidates.clear} clear and ${key.strata.candidates.scrum} scrum candidates; crops ${key.strata.crops.clear} clear (of --count ${count}), ${key.strata.crops.scrum} scrum (of --scrum ${SCRUM})`);
 if (KIND === 'building')
   for (const [f, p] of Object.entries(key.peoples))
     console.log(`  ${f}: ${p.cropped} of its ${p.inDefs} buildings cropped; crops by hour: ${times.map((t) => `${t} ${picked.filter((c) => c.people === f && c.time === t).length}`).join(', ')}`);

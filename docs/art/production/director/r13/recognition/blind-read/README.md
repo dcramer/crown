@@ -83,3 +83,11 @@ A people's pass lands only on a paired read (before → after, the same frozen l
 - An anchor-only pre-check (a folder of Council crops alone) was tried and dropped: with no other people to contrast, readers drift to "B" or "?" (21–31% at 4× on halves that score 78–79% in a full read).
 
 **Buildings.** One crop per people × building × hour. A reader who sees a building at both hours answers it the same both times, so each hour of a building goes to a different reader. The baseline (main a21a49f7) is scored on each reader's first-seen copy: role 55% by day and 47% at night at 4×; people 86% and 90%.
+
+## The crop filter and the scrum stratum (2026-12-07)
+
+Unit reads were scoring the scrum, not the art: in elms4, 67 of 150 notes at 4× said "tangle", "crowd" or "unreadable", in both builds. From this date `recog-crops.mjs` puts every unit target in one of two strata (key.json gives each crop's `stratum`, `cover` and `crowd`):
+- **Clear:** under a third of the unit covered, and at most six other units' feet in its crop. Only clear crops gate a read, and `--count` sets how many there are.
+- **Scrum:** a third to a half covered, or more than six others in the crop. `--scrum` sets how many (default a third of `--count`). They are read in the same folders and reported beside the clear results, but they never gate.
+- Over half covered stays out. Both builds use the stricter class of the two, so before/after pairs stay matched.
+- The capture now draws every frame itself, on its own clock, so the same seed gives the same key.json and the same crops.
