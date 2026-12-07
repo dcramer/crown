@@ -8,7 +8,7 @@
  *
  *   node tools/verify-ai/sprt.mjs [--base origin/main] [--test <ref>] [--d normal,hard] [--max 84] [--max-pairs 1500]
  *                                 [--seed0 1000] [--elo0 -15 --elo1 5] [--out file.jsonl] [--json summary.json]
- *                                 [--resume a.jsonl,b.jsonl]
+ *                                 [--resume a.jsonl,b.jsonl] [--map vale]
  *
  * `--base` is the build the test AI must not lose to (default origin/main); `--test` is this working tree's AI unless
  * a ref is given. The rules (everything but src/ai) are always this tree's. A game at the time limit counts for the
@@ -18,7 +18,8 @@
  * A behaviour fix (one that takes visibly odd play away and needn't win more) is tested for non-regression only:
  * `--elo0 -10 --elo1 0`. `--resume` carries a run on from earlier runs' `--out` lines: their pairs of the same base
  * and test commits count, and their seeds are not played again (`--test` must name a ref; a working tree has no commit
- * to match). `--out` may be one of the files resumed: it is appended to.
+ * to match). `--out` may be one of the files resumed: it is appended to. `--map` plays every pair on that map (the
+ * Vale when not given); resumed pairs count only on the same map.
  */
 import '../fastsim/newest-node.mjs';
 import { availableParallelism } from 'node:os';
@@ -63,13 +64,13 @@ export function eloOfPenta(penta) {
 }
 
 /** Pairs already played by earlier runs (their `--out` lines) of the same base and test commits at `d`: the pentanomial and their seeds. */
-export function resumed(files, d, tags) {
+export function resumed(files, d, tags, map = 'vale') {
   const by = new Map();
   for (const f of files)
     for (const l of existsSync(f) ? readFileSync(f, 'utf8').split('\n') : []) {
       if (!l) continue;
       const r = JSON.parse(l);
-      if (r.sprt !== d || r.test !== tags.test || r.base !== tags.base) continue;
+      if (r.sprt !== d || r.test !== tags.test || r.base !== tags.base || (r.map ?? 'vale') !== map) continue;
       const seat = r.sides.findIndex((s) => s.ai === r.test);
       const w = r.winAlliance ?? r.leader;
       const p = by.get(r.seed) ?? { n: 0, pts: 0 };
@@ -83,7 +84,7 @@ export function resumed(files, d, tags) {
   return { penta, seeds };
 }
 
-export async function sprt({ pool, sim, tags, d, max, maxPairs, seed0, elo0, elo1, alpha, beta, out = null, say = log, prior = null }) {
+export async function sprt({ pool, sim, tags, d, max, maxPairs, seed0, elo0, elo1, alpha, beta, out = null, say = log, prior = null, map = null }) {
   const lower = Math.log(beta / (1 - alpha)),
     upper = Math.log((1 - beta) / alpha);
   const fs = sim.ALL_FACTIONS;
@@ -108,7 +109,7 @@ export async function sprt({ pool, sim, tags, d, max, maxPairs, seed0, elo0, elo
   const playPair = async (k) => {
     const [a, b] = pairings[k % pairings.length];
     const seed = (seed0 + k) >>> 0;
-    const spec = (testSeat) => ({ index: k, seed, sides: [a, b], difficulties: [d, d], maxMin: max, aiFrom: testSeat === 0 ? [tags.test, tags.base] : [tags.base, tags.test] });
+    const spec = (testSeat) => ({ index: k, seed, sides: [a, b], difficulties: [d, d], maxMin: max, aiFrom: testSeat === 0 ? [tags.test, tags.base] : [tags.base, tags.test], ...(map ? { map } : {}) });
     const [g0, g1] = await Promise.all([pool.run(spec(0)), pool.run(spec(1))]);
     for (const [g, s] of [[g0, spec(0)], [g1, spec(1)]]) out?.write(JSON.stringify(recordLine(s, g, { sprt: d, test: tags.test ?? 'tree', base: tags.base })) + '\n');
     return points(g0, 0) + points(g1, 1);
@@ -154,7 +155,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const resume = flag('--resume', null)?.split(',') ?? [];
   if (resume.length && !test) throw new Error('--resume needs --test <ref>: a working tree has no commit to match');
   // (read before --out opens: it may be one of them)
-  const priors = new Map(flag('--d', 'normal,hard').split(',').map((d) => [d, resume.length ? resumed(resume, d, tags) : null]));
+  const priors = new Map(flag('--d', 'normal,hard').split(',').map((d) => [d, resume.length ? resumed(resume, d, tags, flag('--map', 'vale')) : null]));
   const out = outFile ? createWriteStream(outFile, { flags: resume.length ? 'a' : 'w' }) : null;
   const S = { elo0: Number(flag('--elo0', TH.sprt.elo0)), elo1: Number(flag('--elo1', TH.sprt.elo1)), alpha: TH.sprt.alpha, beta: TH.sprt.beta };
   const t0 = Date.now();
@@ -162,7 +163,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const d of flag('--d', 'normal,hard').split(',')) {
     const prior = priors.get(d);
     log(`sprt ${d}: test ${test ?? 'this tree'} against base ${base} (${tags.base}) · H0 ${S.elo0} / H1 ${S.elo1} Elo · α ${S.alpha} β ${S.beta}${prior ? ` · resuming ${prior.seeds.size} pairs` : ''}`);
-    const r = await sprt({ pool, sim, tags, d, max: Number(flag('--max', Math.round(60 * sim.TEMPO))), maxPairs: Number(flag('--max-pairs', 1500)), seed0: Number(flag('--seed0', 1000)), ...S, out, prior });
+    const r = await sprt({ pool, sim, tags, d, max: Number(flag('--max', Math.round(60 * sim.TEMPO))), maxPairs: Number(flag('--max-pairs', 1500)), seed0: Number(flag('--seed0', 1000)), ...S, out, prior, map: flag('--map', null) });
     results.push(r);
     log(`${r.verdict === 'H1' ? 'PASS' : r.verdict === 'H0' ? 'FAIL' : 'OPEN'} ${d}: ${r.verdict === 'H1' ? 'no regression' : r.verdict === 'H0' ? 'a regression' : r.verdict} after ${r.pairs} pairs (${r.games} games) · penta ${r.penta.join('/')} · elo ${r.elo} [${r.lo}, ${r.hi}] · LLR ${r.llr} in (${r.bounds.join(', ')})`);
   }

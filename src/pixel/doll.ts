@@ -211,19 +211,27 @@ function lift(rows: string[], left: boolean): string[] {
   });
 }
 
+/** `n` rows let into the thigh and shin (a long-legged people): the thigh row and the shin row each repeated in turn. */
+function longer(rows: string[], n: number): string[] {
+  if (!n) return rows;
+  const out = rows.slice();
+  for (let i = 0; i < n; i++) out.splice(i % 2 ? 1 : 2 + (i >> 1), 0, rows[i % 2 ? 1 : 2]);
+  return out;
+}
+
 /**
  * Legs for a walk cycle: frame 0 stand, 1 left foot lifted, 2 stand, 3 right foot lifted.
  * The last row is the foot line. `short` drops that many rows from the thigh down (1 for
  * infantry, 2 for short, stocky units), keeping the hips, the stride and the feet.
  */
-export function legs(view: View, frame: number, build: Build = 'normal', short = 0): Part {
+export function legs(view: View, frame: number, build: Build = 'normal', short = 0, long = 0): Part {
   const f = frame % 4;
   let rows: string[];
   if (view === 'side') {
-    rows = LEGS_SIDE[f];
+    rows = longer(LEGS_SIDE[f], long);
     if (build === 'stout') rows = rows.map((r) => r.slice(0, 3) + r.slice(2));
   } else {
-    const stand = LEGS_FRONT[build];
+    const stand = longer(LEGS_FRONT[build], long);
     rows = f === 1 ? lift(stand, true) : f === 3 ? lift(stand, false) : stand;
   }
   if (short) rows = rows.filter((_, j) => j < 1 || j > short);

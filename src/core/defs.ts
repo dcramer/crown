@@ -81,13 +81,17 @@ export type UnitKey =
   | 'bear'
   /** The Company of Zeroes: a Ribald Gun team, whose volleys pin infantry (Company.ts). */
   | 'ribald'
+  /** The Company of Zeroes: the Shearman, an ox-drawn war wagon; its men take cover beside it (Company.ts). */
+  | 'shearman'
 
   /** The neutral Pedlar's Wagon: sells scrolls and hirelings to any side (src/core/Pedlar.ts). */
   | 'pedlar'
   /** The Brotherhood of the Gnash's harvester: hauls Bitterium from a field to a Refinery (Gnash.ts). */
   | 'hogvester'
   /** The Empire of Ages' Longbowman, trained at the Castle. */
-  | 'longbow';
+  | 'longbow'
+  /** The Gnash's Flame Tankard: a bronze tankard of burning Bitterium on two wheels, two Conscripts pushing (Nod's flame tank). */
+  | 'tankard';
 
 export type BuildingKey =
   | 'hall'
@@ -193,6 +197,8 @@ const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
   melee: ['mail', 'blade'],
   ranged: ['light', 'pierce'],
   longbow: ['light', 'pierce'],
+  // a bronze tankard pushed by two Conscripts; its gout bites the lightly clad
+  tankard: ['plate', 'blade'],
   cavalry: ['plate', 'blade'],
   siege: ['light', 'siege'],
   caster: ['light', 'ley'],
@@ -225,6 +231,7 @@ const UNIT_CLASS: Record<UnitKey, [ArmourClass, DamageKind]> = {
   pedlar: ['fortified', 'blade'],
   hogvester: ['plate', 'blade'],
   ribald: ['light', 'pierce'],
+  shearman: ['plate', 'siege'],
 };
 const classed = (us: Record<UnitKey, Omit<UnitDef, 'armourClass' | 'damageKind'>>) => {
   const out = {} as Record<UnitKey, UnitDef>;
@@ -441,8 +448,12 @@ export const UNITS: Record<UnitKey, UnitDef> = classed({
   // the Gnash's harvester: a boar-drawn iron sledge, slow and hard to kill (Gnash.ts)
   hogvester: { key: 'hogvester', domain: 'land', hp: 420, armor: 5, basic: 0, piercing: 0, range: 0, sight: 5, speed: 0.95, cooldown: 1, cost: C(700), time: 28 * T, food: 0, requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.8 },
   longbow: { key: 'longbow', domain: 'land', hp: 45, armor: 0, basic: 2, piercing: 7, range: 6, sight: 8, speed: 1.4, cooldown: 1.4, cost: C(450, 50), time: 24 * T, food: 1, requires: [], projectile: 'arrow', hitsAir: true, hitsGround: true, radius: 0.42 },
+  // the Gnash's close assault: a short gout of burning Bitterium over everyone packed round its target (Combat.launch)
+  tankard: { key: 'tankard', domain: 'land', hp: 260, armor: 4, basic: 16, piercing: 4, range: 2, sight: 6, speed: 1.1, cooldown: 1.5, cost: C(850, 0, 60), time: 34 * T, food: 2, requires: ['keep'], projectile: 'fire', splash: 1, hitsAir: false, hitsGround: true, radius: 0.85 },
   // the Company of Zeroes' gun team: a quick volley that keeps heads down (Company.ts)
   ribald: { key: 'ribald', domain: 'land', hp: 40, armor: 0, basic: 2, piercing: 3, range: 6, sight: 7, speed: 1.2, cooldown: 0.6, cost: C(650), time: 26 * T, food: 1, requires: ['mill'], projectile: 'arrow', hitsAir: false, hitsGround: true, radius: 0.42, suppresses: true },
+  // the Shearman (Company of Heroes' Sherman): a plank-armoured war wagon with a swivel gun, numbers provisional
+  shearman: { key: 'shearman', domain: 'land', hp: 360, armor: 6, basic: 12, piercing: 4, range: 5, sight: 7, speed: 1.0, cooldown: 2.0, cost: C(1300, 0, 100), time: 40 * T, food: 3, requires: ['workshop', 'keep'], projectile: 'cannon', splash: 0.5, hitsAir: false, hitsGround: true, radius: 0.95 },
   critter: { key: 'critter', domain: 'land', hp: 5, armor: 0, basic: 0, piercing: 0, range: 0, sight: 2, speed: 0.6, cooldown: 1, cost: C(0), time: 1, food: 0, requires: [], projectile: 'none', hitsAir: false, hitsGround: false, radius: 0.45 },
 });
 
@@ -640,8 +651,9 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
   // The Brotherhood of the Gnash (Gnash.ts): the Construction Yurt builds everything from its sidebar, Power Drums feed the
   // defences, a Drudge seeds a Bitter Blossom on a vein (no crew, no yield: its gold pours out as crystal) and Hogvesters haul it
   horn: {
-    // the Boar Pens raise the Mammoth Tusker once the Temple stands, and open the Altar (the Stealth Boar's oath)
-    stables: { trains: ['tusker'] },
+    // the Boar Pens raise the Flame Tankard once the Raven Tower (the keep) stands, the Mammoth Tusker once the Temple stands, and
+    // open the Altar (the Stealth Boar's oath)
+    stables: { trains: ['tankard', 'tusker'] },
     chapel: { requires: ['stables'] },
     hall: { trains: ['worker', 'oldtusk'] },
     keep: { trains: ['worker', 'oldtusk'] },
@@ -693,6 +705,8 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
     castle: { trains: ['worker', 'captain'] },
     farm: { food: 6 },
     barracks: { trains: ['melee', 'ranged', 'ribald', 'cavalry', 'siege', 'lairbreaker', 'warg', 'troll'] },
+    // the Powder Store: the Shearman rolls out of it
+    workshop: { trains: ['scout', 'sapper', 'shearman'] },
     // the Watch Wagon: an arrow tower from the start, no upgrades
     tower: { hp: 200, armor: 10, cost: C(650), time: 25 * T, sight: 8, requires: ['barracks'], upgradesTo: [], weapon: W(4, 10, 6, 1.2, 'arrow', true) },
     // the Pavise: a big shield a Pikeneer plants for cover (Company.ts)
@@ -891,12 +905,12 @@ export const FACTIONS: Record<Faction, { name: string; short: string; color: num
 };
 
 export const UNIT_NAMES: Record<Faction, Record<UnitKey, string>> = {
-  crown: { worker: 'Villein', melee: 'Militia', ranged: 'Archer', cavalry: 'Scout Cavalry', siege: 'Trebuchet', caster: 'Monk', air: 'Skyhawk Rider', sapper: 'Powder Sapper', scout: 'Ornithopter', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', longbow: 'Longbowman' },
-  horn: { worker: 'Drudge', melee: 'Conscript', ranged: 'Rocket Shoulder', cavalry: 'Tusk Rider', siege: 'Hogtillery', caster: 'Blackened Hand', air: 'Porca', sapper: 'Sabotusk', scout: 'Recon Bladder', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Mobile Construction Yak', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Prophet Ruk', tusker: 'Mammoth Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', longbow: 'Longbowman' },
-  wild: { worker: 'Whisp', melee: 'Druid of the Clause', ranged: 'Sentinel', cavalry: 'Hauntress', siege: 'Mountain Gaunt', caster: 'Druid of the Talion', air: 'Hippogriff', sapper: 'Sapper', scout: 'Night Owl', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', longbow: 'Longbowman' },
-  well: { worker: 'Ingeneer', melee: 'Mech Mason', ranged: 'Lobber', cavalry: 'Mangoose', siege: 'Parcival', caster: 'Parishield', air: 'Torcher', sapper: 'Fire Beadle', scout: 'Humming Kite', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', longbow: 'Longbowman' },
-  rime: { worker: 'Drain', melee: 'Rimeling', ranged: 'Hydrolisk', cavalry: 'Lurcher', siege: 'Cold Maw', caster: 'Defroster', air: 'Mutelisk', sapper: 'Brineling', scout: 'Overlorn', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', longbow: 'Longbowman' },
-  coin: { worker: 'Pikeneers', melee: 'Triflemen', ranged: 'Arbalest Team', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', sapper: 'Petardier', scout: 'Spyglass Balloon', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', longbow: 'Longbowman' },
+  crown: { worker: 'Villein', melee: 'Militia', ranged: 'Archer', cavalry: 'Scout Cavalry', siege: 'Trebuchet', caster: 'Monk', air: 'Skyhawk Rider', sapper: 'Powder Sapper', scout: 'Ornithopter', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', shearman: 'Shearman', longbow: 'Longbowman', tankard: 'Flame Tankard' },
+  horn: { worker: 'Drudge', melee: 'Conscript', ranged: 'Rocket Shoulder', cavalry: 'Tusk Rider', siege: 'Hogtillery', caster: 'Blackened Hand', air: 'Porca', sapper: 'Sabotusk', scout: 'Recon Bladder', critter: 'Sheep', wagon: 'Tribute Cart', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Mobile Construction Yak', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Prophet Ruk', tusker: 'Mammoth Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', shearman: 'Shearman', longbow: 'Longbowman', tankard: 'Flame Tankard' },
+  wild: { worker: 'Whisp', melee: 'Druid of the Clause', ranged: 'Sentinel', cavalry: 'Hauntress', siege: 'Mountain Gaunt', caster: 'Druid of the Talion', air: 'Hippogriff', sapper: 'Sapper', scout: 'Night Owl', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', shearman: 'Shearman', longbow: 'Longbowman', tankard: 'Flame Tankard' },
+  well: { worker: 'Ingeneer', melee: 'Mech Mason', ranged: 'Lobber', cavalry: 'Mangoose', siege: 'Parcival', caster: 'Parishield', air: 'Torcher', sapper: 'Fire Beadle', scout: 'Humming Kite', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', shearman: 'Shearman', longbow: 'Longbowman', tankard: 'Flame Tankard' },
+  rime: { worker: 'Drain', melee: 'Rimeling', ranged: 'Hydrolisk', cavalry: 'Lurcher', siege: 'Cold Maw', caster: 'Defroster', air: 'Mutelisk', sapper: 'Brineling', scout: 'Overlorn', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', shearman: 'Shearman', longbow: 'Longbowman', tankard: 'Flame Tankard' },
+  coin: { worker: 'Pikeneers', melee: 'Triflemen', ranged: 'Arbalest Team', cavalry: 'Outrider', siege: 'Powder Cart', caster: 'Tallyman', air: 'Hired Drake', sapper: 'Petardier', scout: 'Spyglass Balloon', critter: 'Sheep', wagon: 'Tribute Wagon', troll: 'Hill Troll', warg: 'Warg', warden: 'Green Warden', treant: 'Woken Oak', lairbreaker: 'Lairbreaker', captain: 'Captain Nell Fourteen-Shares', camp: 'Camp Wagon', wearer: 'Glacialisk', hild: 'Hild, Queen of Shards', lionknight: 'Dame Isolde, the Maid of Wendmere', oldtusk: 'The Old Tusk', tusker: 'Great Tusker', colossus: 'Galvanic Colossus', borrowed: 'Borrowed Dead', ancient: 'Uprooted Ancient', priestess: 'Priestess of the Gloam', bear: 'Bear of the Clause', hand: "The Overmaw's Hand", pedlar: "Pedlar's Wagon", golem: 'Fat Golem', councillor: 'Supreme Councillor Ashlar', hogvester: 'Hogvester', ribald: 'Ribald Gun Team', shearman: 'Shearman', longbow: 'Longbowman', tankard: 'Flame Tankard' },
 };
 
 /** A wall's name before the Feudal Age, where its people raise timber first (the Empire's palisade). */
@@ -1041,9 +1055,11 @@ export const UNIT_DESC: Record<UnitKey, string> = {
   colossus: 'A walking bronze giant with a ley core. Slow, vast, too heavy for any bridge; its claws lift light foes and crush them, and walls are pebbles to it.',
   tusker: "The Mammoth Tusker, Tarrag the Mammoth-Wife's war mammoth. It walks through foot soldiers rather than round them, mends itself when left alone, and its drum lifts every blow nearby. Mind the fire. It does.",
   oldtusk: 'Champion. The Prophet Ruk, who taught the clans to eat the bitter crystal. Her drum sets every warrior near her raging. Comes back to the seat ninety seconds after she falls: she has died eleven times, and disputes all of them.',
+  tankard: 'A bronze tankard of burning Bitterium on two wheels, two Conscripts shoving it from behind. It closes in and pours fire over the target and everyone packed round it. Slow and short-reached: shoot it before it arrives.',
   hogvester: 'A boar-drawn iron sledge. Fills at a Bitterium field and hauls the crystal to a Refinery. Everybody hunts them, so they are built like a wall.',
   pedlar: 'Sells scrolls and lairbreakers to anyone with a soldier alongside. Nobody robs a pedlar twice.',
   ribald: 'A cart of many small barrels that all go off at once. Its volleys keep infantry down: half pace, half a blow, and pinned if it keeps up.',
+  shearman: "A war wagon of planks and oxen with a swivel gun on top. The Company's men beside it are in cover; volleys don't pin it.",
 };
 
 /** A people's own word on a shared slot, where the shared one would mislead (the Rimeswarm's hatchlings). */

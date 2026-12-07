@@ -65,6 +65,8 @@ interface Rune {
 
 const tmp = new Vec3();
 const prev = new Vec3();
+/** Where a gout lands (a blow may move `tmp` before the splash reads it). */
+const gout = new Vec3();
 
 export class Combat {
   private list: Projectile[] = [];
@@ -99,7 +101,12 @@ export class Combat {
         g.fx.breath(from, tmp);
         g.sound.play('fire', attacker.pos);
       }
-      burning(() => target.damage(damage(target), attacker));
+      gout.copy(tmp);
+      burning(() => {
+        target.damage(damage(target), attacker);
+        // a gout poured on the ground spreads over the knot round its target (the Flame Tankard); a flier's breath doesn't
+        if (splash > 0 && attacker instanceof Unit && attacker.domain === 'land') this.splashDamage(gout, splash * TILE, attacker.team, (e) => Math.round(damage(e) * 0.5), attacker, target);
+      });
       return;
     }
     const end = target.aimPoint(new Vec3(), srand);

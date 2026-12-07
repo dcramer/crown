@@ -3,7 +3,7 @@
  * - the stakes (`Company.stakes`): a pennant with the coin sigil on a pole in a ring of stones, run up the pole
  *   when a new one goes in, lowered and hanging limp while a foe pulls at it (`pullT`), greyed while it doesn't
  *   link home, and a spyglass glinting over an observation post (`spotted`);
- * - over each squad (its lead man) or lone man: the chevron badge (`rank`), and one state mark (a white flag on
+ * - over each squad (its lead man) or lone man: the rank's quiet bronze bars (`rank`), and one state mark (a white flag on
  *   the run home, pinned, suppressed, or a shield for cover), a glint where a man is bought back;
  * - a lit petard on its plank (seen when a Petardier strikes and runs: `retreating`), a barrage shell in the air
  *   (fx/companyFx.ts), and a drum where the Second Bridge Company comes on (its announcement's sight).
@@ -21,6 +21,7 @@ import { N, TILE, tc } from '../world/GameMap';
 import { rand } from '../core/util';
 import { PPU } from './Renderer';
 import { QuadBatch } from './QuadBatch';
+import { cellOf } from '../ui/hitbox';
 import { TEAM_RAMPS } from '../pixel/palette';
 import { GLOW } from '../pixel/lighting';
 import { ATLAS_H, ATLAS_W, MARK, STAKE, type Cell, drawnBox, markCanvas } from '../pixel/companyMarks';
@@ -234,15 +235,19 @@ export class CompanyView {
   }
 
   /**
-   * A man's head as seen from (x, z): how high a mark standing there must be to clear it on screen (screen up is
-   * y − z), or −∞ for a man off to the side. Over the whole squad, not just its lead: a man a step behind him
-   * stood his head up through the badge.
+   * A man's drawn top as seen from (x, z): how high a mark standing there must be to clear it on screen, or −∞
+   * for a man off to the side. Over the whole squad, so the badge rides on the group's top, never inside it.
+   * The top is the frame's first opaque row (a prone pinned man, a rider, the Arbalest board as drawn), not his
+   * stature, which stood some 10 art px over the hat; a step of depth is a step of height on screen (the
+   * PixelCamera's y − z).
    */
   private headTop(m: Unit, x: number, z: number) {
     const r = this.g.view!.look(m)!.model,
-      p = r.root.position;
+      p = r.root.position,
+      s = r.sprite;
     if (Math.abs(p.x - x) > HEAD_REACH) return -Infinity;
-    return p.y + (r.sprite?.dy ?? 0) + (this.g.companies.company.pinned(m) ? m.height * 0.45 : m.height) - (p.z - z);
+    const top = s ? s.dy + (s.sheet.ay - cellOf(s.sheet, s.col, s.row).y0) / PPU : m.height;
+    return p.y + top - (p.z - z);
   }
 
   private drawMen(f: number, dt: number) {

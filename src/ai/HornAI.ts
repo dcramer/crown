@@ -47,8 +47,8 @@ export class HornPlan extends Plan {
 
   override reserve() {
     // (and what the Gnash's own errand saves for: a Yak, a Refinery; gnashThink)
-    // (and the Mammoth Tusker once the Temple stands: 2400 never piles up while the army spends as it comes)
-    return (this.tuskDue() ? 900 : 0) + (this.tuskerDue() ? 2400 : 0) + gnashOwed(this.p);
+    // (and the Mammoth Tusker once the Temple stands)
+    return (this.tuskDue() ? this.held('oldtusk') : 0) + (this.tuskerDue() ? this.held('tusker') : 0) + gnashOwed(this.p);
   }
   private tuskerDue() {
     // (after the Stealth Boars' oath: the saving would starve it)

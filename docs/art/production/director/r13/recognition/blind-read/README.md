@@ -70,3 +70,33 @@ pass lands changes its line only to its identity line, and the change is named i
 
 The Company's and the Gnash's lines describe their targets, not yet what main draws; their reads will be low until
 their passes land, and that is the point of measuring against the target.
+
+## The landing gate and reader checks (2026-12-07)
+
+A people's pass lands only on a paired read (before → after, the same frozen lines) that shows:
+- **By day:** role at 4× no worse than main, and people no worse.
+- **At night** (the coordinator, from 2026-12-07; the Company's coin1 read, night people 21 → 5% at 4×, p=.012, would have failed it): no significant regression (paired sign test, p<.05) in role or in people, at either zoom.
+- Every read reports Company↔Gnash and Council↔Gnash confusions per unit, both ways where the targets allow.
+
+**Readers.** Each reader is judged on the Council anchors in its own folder (≥80% people; a "?" is a miss):
+- A reader under 80% whose misses are more than half "B" is the known Council↔Gnash overlap: the slot is flagged and read once more by a fresh reader. The read is reported with and without the flagged slot, and the verdict names which it rests on.
+- An anchor-only pre-check (a folder of Council crops alone) was tried and dropped: with no other people to contrast, readers drift to "B" or "?" (21–31% at 4× on halves that score 78–79% in a full read).
+
+**Buildings.** One crop per people × building × hour. A reader who sees a building at both hours answers it the same both times, so each hour of a building goes to a different reader. The baseline (main a21a49f7) is scored on each reader's first-seen copy: role 55% by day and 47% at night at 4×; people 86% and 90%.
+
+## Counterbalanced readers and the stratified test (2026-12-07)
+
+council1 showed the old mix tied the reader to the build: its half split kept one parity through each role × time stratum, so one reader saw all of main's night crops of a role and the other all of the branch's, and a reader's habit read as a build effect (4× night people 74 → 40% with one replacement reader, 49 → 50% with the other). From gnash2 and empire10 on (the coordinator):
+- **Counterbalance** (`mix2.py`). In every cell (unit × zoom × day/night) the pairs split into two groups; form X reads group 1 from main and group 2 from the branch, form Y the reverse. Every reader sees main and branch crops within one of each other in every cell, and never both crops of a pair.
+- **Six readers:** two per form at 4× (A, A2 on X; B, B2 on Y), one per form at 3× (C, D), each with 75 anchors.
+- **The test is stratified by reader** (`cmh.py`): Cochran–Mantel–Haenszel over reader × unit × time strata, with the common odds ratio (>1: the branch reads better). Each reader's own main → branch rates are printed beside it, so a habit shows.
+- **Readers:** the 80% anchor bar and one replacement per slot stand. If the replacement also misses, the slot is reported both ways, and the verdict rests on the valid readers.
+- Reads under the old design (to council1) keep their verdicts and aren't re-read.
+
+## The crop filter and the scrum stratum (2026-12-07)
+
+Unit reads were scoring the scrum, not the art: in elms4, 67 of 150 notes at 4× said "tangle", "crowd" or "unreadable", in both builds. From this date `recog-crops.mjs` puts every unit target in one of two strata (key.json gives each crop's `stratum`, `cover` and `crowd`):
+- **Clear:** under a third of the unit covered, and at most six other units' feet in its crop. Only clear crops gate a read, and `--count` sets how many there are.
+- **Scrum:** a third to a half covered, or more than six others in the crop. `--scrum` sets how many (default a third of `--count`). They are read in the same folders and reported beside the clear results, but they never gate.
+- Over half covered stays out. Both builds use the stricter class of the two, so before/after pairs stay matched.
+- The capture now draws every frame itself, on its own clock, so the same seed gives the same key.json and the same crops.

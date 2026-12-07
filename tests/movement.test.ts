@@ -4,6 +4,7 @@ import { scenario, tc, toTile, TILE, N } from './scenario';
 import { moveCmd } from '../src/core/Commands';
 import { dhypot } from '../src/core/dmath';
 import type { Unit } from '../src/entities/Unit';
+import { FlowField } from '../src/world/FlowField';
 
 const near = (u: Unit, x: number, z: number, r: number) => dhypot(u.pos.x - x, u.pos.z - z) <= r;
 
@@ -88,6 +89,58 @@ test('stop clears the order and the path', () => {
   s.step(1);
   assert.equal(a.order.type, 'idle');
   assert.ok(dhypot(a.pos.x - at.x, a.pos.z - at.z) < 1, 'kept walking');
+  s.dispose();
+});
+
+/**
+ * A soldier given an order of its own keeps the field of the group move before it. The Vale's ramp below the second
+ * seat's plateau: a pocket of low ground (206,59) under the cliff, the plateau (222,45) up past the ramp at (213,62).
+ * With `onPlateau`, two of the group stand up there, so the group's field covers the plateau but can't see it from its
+ * goal: the last leg straight from the goal ran into the cliff for good. Without, the field (a corridor toward the
+ * group) never reached the plateau: the way ended at the old goal, and the soldier stood there on its order.
+ */
+function keptField(onPlateau: boolean) {
+  const s = scenario({ map: 'vale' });
+  const m = s.game.map,
+    pf = s.game.pathfinder('land');
+  assert.ok(m.level[59 * N + 206] < m.level[45 * N + 222] && !pf.los(59 * N + 206, 45 * N + 222), 'the Vale moved: no cliff between the pocket and the plateau');
+  const a = s.spawn('melee', 1, tc(204), tc(59));
+  const rest = onPlateau ? [s.spawn('melee', 1, tc(222), tc(46)), s.spawn('melee', 1, tc(223), tc(46))] : [s.spawn('melee', 1, tc(203), tc(59)), s.spawn('melee', 1, tc(205), tc(59))];
+  s.issue(1, moveCmd([a, ...rest], tc(206), tc(59), 'move'));
+  s.step(0.5);
+  assert.equal(a.flow?.reaches(222, 45), onPlateau, 'the group field should cover the plateau only when some of the group stand on it');
+  const to = { x: tc(222), z: tc(45) };
+  s.issue(1, moveCmd([a], to.x, to.z, 'move'));
+  s.until(() => !a.moving && near(a, to.x, to.z, TILE), 40, 'arrival on the plateau');
+  s.dispose();
+}
+
+test('a soldier still carrying a group field, sent up the cliff from below it, takes the ramp rather than walking into the face', () => keptField(true));
+test('a soldier still carrying a group field that never reached where it is sent goes there, not to the old goal', () => keptField(false));
+
+test('a way down a flow field never leaves a leg through a cliff: round the Vale ramps, every leg is in plain sight', () => {
+  // a slot seen from where the walk stopped wasn't always seen from the corner before it (a soldier below the cliff
+  // walked straight at a slot up on the plateau), nor from the field's goal (the last leg ran into the cliff face)
+  const s = scenario({ map: 'vale' });
+  const g = s.game,
+    pf = g.pathfinder('land');
+  for (const [gx, gz] of [[222, 48], [206, 59]]) {
+    const f = new FlowField(pf, 'land', gx, gz, g.map.version, 0);
+    for (let z = gz - 20; z <= gz + 20; z++)
+      for (let x = gx - 20; x <= gx + 20; x++) {
+        if (pf.blocked(x, z)) continue;
+        for (const [ox, oz] of [[-2, 0], [0, 3], [4, -4]]) {
+          const p = f.pathFrom(tc(x), tc(z), tc(gx + ox), tc(gz + oz));
+          if (!p) continue;
+          let a = z * N + x;
+          for (const w of p) {
+            const b = toTile(w.z) * N + toTile(w.x);
+            assert.ok(pf.los(a, b), `from ${x},${z} to the slot ${gx + ox},${gz + oz}: a leg from ${a % N},${(a / N) | 0} to ${b % N},${(b / N) | 0} isn't in plain sight`);
+            a = b;
+          }
+        }
+      }
+  }
   s.dispose();
 });
 
@@ -192,6 +245,33 @@ function crowded(units: Unit[]) {
     }
   return n / pairs;
 }
+
+test('a tribute wagon whose hall is built over on the side it is sent to goes round to an open side and pays', () => {
+  // the wagon was sent to the middle of the hall's south edge; with that side built over, the search ended at the
+  // nearest open ground beyond the farms, out of the hall's reach: it stood there unpaid and was sent again, for good
+  const s = scenario({ map: 'waste' });
+  const g = s.game;
+  const c = s.clearing(14, 14, (N * TILE) / 2, (N * TILE) / 2);
+  const tx = c.tx + 4,
+    tz = c.tz + 4;
+  const home = s.buildings(0, 'hall')[0];
+  const hall = s.building('hall', 0, tx, tz);
+  // farms four deep all round, but for a one-tile lane to the middle of the north edge
+  for (let z = tz - 4; z < tz + 8; z += 2)
+    for (let x = tx - 4; x < tx + 8; x += 2) {
+      if (x >= tx && x < tx + 4 && z >= tz && z < tz + 4) continue;
+      if (z < tz && x === tx + 2) continue;
+      s.building('farm', 0, z < tz && x > tx + 2 ? x + 1 : x, z);
+    }
+  assert.ok(!g.map.landFree(tx + 2, tz + 4) && g.map.landFree(tx + 2, tz - 1), 'the south edge built over, the lane open');
+  const p = s.player(0);
+  const gold = p.gold;
+  const w = s.spawn('wagon', 0, tc(tx + 2), tc(tz - 7));
+  assert.ok(hall.distTo(w.pos.x, w.pos.z) < home.distTo(w.pos.x, w.pos.z), 'the new hall should be the nearer seat');
+  s.until(() => w.dead, 60, 'the wagon paying out');
+  assert.ok(p.gold > gold, 'paid');
+  s.dispose();
+});
 
 test('soldiers at rest stand loose enough to count: a rally and a group move settle with no two shoulder to shoulder', () => {
   // a barracks rallying sixteen footmen, one at a time, as a player trains them
