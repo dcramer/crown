@@ -47,6 +47,8 @@
  *     [--kind building]                      buildings instead of units (below)
  *     [--each]                               (buildings) one crop per people × building × hour, not --count
  *     [--laden]                              (units) every worker drawn hauling, its load on and walking (below)
+ *     [--extra-unit horn:tankard:siege]      (units, repeatable) one more of that unit in each crowd of that people,
+ *                                            behind its line, cropped as that role
  *
  * `--laden` draws every worker in the crowd as a porter is drawn coming home from the works (render/Haulage.ts): its
  * people's haul sheet (pixel/haul.ts: the load, and the Whisp's laden drift) in a walk frame (the frame by its id; a
@@ -95,6 +97,14 @@ if (EACH && KIND !== 'building') throw new Error('--each is for --kind building'
 const LADEN = args.includes('--laden');
 if (LADEN) args.splice(args.indexOf('--laden'), 1);
 if (LADEN && KIND !== 'unit') throw new Error('--laden is for --kind unit');
+const ROLES7 = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
+// (units) one more unit in each crowd of that people, cropped as the given role: --extra-unit horn:tankard:siege
+const EXTRA_UNITS = [];
+for (let v; (v = opt('--extra-unit', null)) !== null; ) {
+  const [f, key, role] = v.split(':');
+  if (KIND !== 'unit' || !key || !ROLES7.includes(role)) throw new Error(`--extra-unit is people:unitKey:role (${ROLES7.join(', ')}), for --kind unit: not ${v}`);
+  EXTRA_UNITS.push({ f, key, role });
+}
 const PEOPLES = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
 // (buildings: every two peoples once, each blue in about half its pairings)
 const allPairs = PEOPLES.flatMap((a, i) => PEOPLES.slice(i + 1).map((b, j) => ((i + j) % 2 ? `${b}-${a}` : `${a}-${b}`)));
@@ -317,7 +327,6 @@ await ana.evaluate(() => {
   };
 });
 
-const ROLES7 = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
 const candidates = [];
 const crowd = [];
 // targets left out as mostly covered, and as another run's; (units) each target's cover and crowd, and the scrum's
@@ -644,7 +653,7 @@ for (const [si, sc] of scenes.entries()) {
   // the layout drawn here, from the seeded stream: positions and headings for twenty
   const lay = Array.from({ length: 20 }, () => ({ dx: (rnd() * 2 - 1) * 2.2, dz: (rnd() * 2 - 1) * 2.6, h: (rnd() * 2 - 1) * Math.PI }));
   const scale = await p.evaluate(
-    async ([sc, lay, zoom, laden]) => {
+    async ([sc, lay, zoom, laden, extraUnits]) => {
       const { HERO } = await import('/src/pixel/artcheck.ts');
       const g = game;
       if (zoom) g.rig.setZoom(Number(zoom));
@@ -726,6 +735,11 @@ for (const [si, sc] of scenes.entries()) {
           __crowd.push({ u: g.spawnUnit(k, team, f, x, z, L.h), f, team, side, kind: k });
         }),
       );
+      // (--extra-unit) spawned after both sides, so no one else's id moves: two paces behind the siege, a fixed offset
+      for (const [team, side] of [[0, -1], [foe, 1]]) {
+        const f = g.players[team].faction;
+        extraUnits.filter((e) => e.f === f).forEach((e, j) => __crowd.push({ u: g.spawnUnit(e.key, team, f, cx + side * 8.5, cz + 2 * j, 0), f, team, side, kind: e.key, role: e.role }));
+      }
       __held(1, () => g.simulate(0.1));
       for (const c of __crowd) {
         const tx = cx - c.side * 3,
@@ -752,7 +766,7 @@ for (const [si, sc] of scenes.entries()) {
       };
       return g.renderer.scale;
     },
-    [sc, lay, zoom, LADEN],
+    [sc, lay, zoom, LADEN, EXTRA_UNITS],
   );
   for (const [mi, dt] of [0.9, 1.6].entries()) {
     const units = await p.evaluate(async ([dt, win, mi]) => {
@@ -824,7 +838,7 @@ for (const [si, sc] of scenes.entries()) {
           f: c.f,
           team: c.team === 0 ? 'blue' : 'red',
           k: c.kind,
-          role: ROLE[c.kind] ?? 'other',
+          role: c.role ?? ROLE[c.kind] ?? 'other',
           // (--laden: whether it was drawn with a load)
           ...(__laden && c.kind === 'worker' && { laden: __hauls.has(c.u.id) }),
           ax,
