@@ -38,6 +38,23 @@
  *     [--exclude a/key.json,b/key.json]      leave out the targets those runs found covered too (the same scenes and
  *                                            seed: a before and an after each covering different units, the two sets
  *                                            weren't paired; with --covered 1, exactly their union is left out)
+ *     [--kind building]                      buildings instead of units (below)
+ *     [--each]                               (buildings) one crop per people × building × hour, not --count
+ *
+ * `--kind building` crops each people's buildings, as the building read needs them (round 13: tell every people's
+ * hall, barracks, tower … apart at a glance). Each scene is a match on the seed with both sides' bases filled out:
+ * one of everything the people can raise or upgrade to (BUILD_MENU and every `upgradesTo`, the wall a run of three
+ * cropped on its middle), each put up by the game's own `startConstruction` and finished as the starting works is,
+ * the ley well on the nearest ley stones; the AIs taken out so the base stands still, the Empire in the Castle Age
+ * (its buildings change with the Age; mid-game). Not targets: the gold mine and every neutral site (the mine pass),
+ * the Colossus (it never stands finished: it rises into the unit) and the spell-made Thicket and Rime Tumour. Every
+ * target is shot with the camera on it and every building held in its standing frame (no work frames), its crop
+ * the drawn body's box 8 px clear, max(160, 1.3 × its height) a side, beside the same enlarged 2× (≤480 px; 1:1
+ * past that). The key gives each crop's people, building key, role class (`BUILDING_ROLE` below), name, team, hour,
+ * map, zoom and drawn size. Default scenes: every pair of peoples once (blue and red dealt evenly), by day and at night
+ * on the Vale, and the Winterfold at night; `--pairs` and `--extra` as for units. Its frames/ holds one shot per base.
+ * The read's sets are the game's own zoom (4× at 1080p) and `--zoom 3`, as the unit studies. `--each` stratifies:
+ * one crop for every people × building × hour, its scene drawn by the seed among those where it stood uncovered.
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
@@ -56,16 +73,81 @@ const resArg = opt('--res', '1080');
 const [width, height] = RES[resArg] ?? resArg.split('x').map(Number);
 // a zoom other than the game's own, set as the wheel sets it (the rig, 1 to 5)
 const zoom = opt('--zoom', opt('--scale', null));
+const KIND = opt('--kind', 'unit');
+if (KIND !== 'unit' && KIND !== 'building') throw new Error(`--kind is unit or building, not ${KIND}`);
+const EACH = args.includes('--each');
+if (EACH) args.splice(args.indexOf('--each'), 1);
+if (EACH && KIND !== 'building') throw new Error('--each is for --kind building');
+const PEOPLES = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
+// (buildings: every two peoples once, each blue in about half its pairings)
+const allPairs = PEOPLES.flatMap((a, i) => PEOPLES.slice(i + 1).map((b, j) => ((i + j) % 2 ? `${b}-${a}` : `${a}-${b}`)));
 const maps = opt('--maps', 'vale').split(',');
 const times = opt('--times', 'day,night').split(',');
-const pairs = opt('--pairs', 'crown-horn,horn-crown,wild-rime,rime-wild,well-coin,coin-well').split(',');
+const pairs = opt('--pairs', KIND === 'building' ? allPairs.join(',') : 'crown-horn,horn-crown,wild-rime,rime-wild,well-coin,coin-well').split(',');
 const extra = opt('--extra', 'winter:night:crown-horn').split(',').filter(Boolean);
 const count = Number(opt('--count', '120'));
 const seed = Number(opt('--seed', '1'));
 const SIZE = Number(opt('--crop', '160'));
-// the least room round a target's head, feet and ring, and the enlarged panel's cap
+// the least room round a target's head, feet and ring, and the enlarged panel's cap and blow-up (a building's crop
+// is already 160 to 400 px at the game's zoom: 2×, so the cap still shows a 240 px one whole)
 const MARGIN = 8,
-  BIG = 480;
+  BIG = 480,
+  BLOW = KIND === 'building' ? 2 : 3;
+
+/**
+ * Every building key in defs.ts, by people, to one role class of the building read's ten (hall, barracks, range,
+ * stable, siege, tower, research, supply, gather, special), from what defs.ts has it train or do: what it trains
+ * first; a tech building that trains nothing, by the units that `requires` it (the barracks trains the archer, the
+ * Archery Range opens it); then its weapon, its research, its supply, its yield. `null`: not a people's building.
+ * Judgment calls, written down:
+ *  - smith: research for all, though siege `requires` it too: its six upgrades are its work, and siege is trained
+ *    at the barracks (or hatched) and needs the keep or workshop as well;
+ *  - stables: stable for all; the Empire's opens nothing in defs (its Scout Cavalry come with the Feudal Age), but
+ *    the Paladin Order and the Imperious Age need it; the Gnash's trains the Flame Tankard first (a war boar);
+ *  - workshop: siege for the Empire (its Siege Workshop trains the Powder Sappers, building-breakers) and the
+ *    Rimeswarm (the Maw Pit opens the Cold Maw); special for the Gnash and the Company (a flying scout first) and
+ *    the Council (the Golem, a walking factory);
+ *  - aviary: special (fliers: no class makes them);
+ *  - fortress (the Empire's Castle): range, as it trains the Longbowman first, though it shoots;
+ *  - the Council's Cistern (leywell): supply, as it feeds eight and the Council has no farms; it gathers aether
+ *    only with a crew. Everyone else's ley well: gather;
+ *  - wall: special (no class names a plain wall).
+ */
+const NEUTRAL_KEYS = ['goldmine', 'leystone', 'crate', 'relic', 'bridge', 'lair', 'village', 'pumphouse', 'watchfire', 'mendinghouse', 'watchstone', 'rocks'];
+const ROLE_SHARED = {
+  hall: 'hall',
+  keep: 'hall',
+  castle: 'hall',
+  barracks: 'barracks',
+  mill: 'range',
+  arcane: 'range',
+  fortress: 'range',
+  stables: 'stable',
+  workshop: 'siege',
+  tower: 'tower',
+  guardtower: 'tower',
+  cannontower: 'tower',
+  smith: 'research',
+  chapel: 'research',
+  farm: 'supply',
+  mineworks: 'gather',
+  leywell: 'gather',
+  refinery: 'gather',
+  aviary: 'special',
+  wall: 'special',
+  conduit: 'special',
+  wardstone: 'special',
+  colossus: 'special',
+  wonder: 'special',
+  thicket: 'special',
+  tumour: 'special',
+  ...Object.fromEntries(NEUTRAL_KEYS.map((k) => [k, null])),
+};
+const BUILDING_ROLE = Object.fromEntries(
+  PEOPLES.map((f) => [f, { ...ROLE_SHARED, ...{ horn: { workshop: 'special' }, well: { workshop: 'special', leywell: 'supply' }, coin: { workshop: 'special' } }[f] }]),
+);
+/** Built for the read but never a target: it never stands finished, or a spell makes it. */
+const NOT_SHOWN = ['colossus', 'thicket', 'tumour'];
 const query = opt('--query', '');
 const target = opt('--target', null);
 const COVERED = Number(opt('--covered', '0.5'));
@@ -127,16 +209,18 @@ await ana.evaluate(() => {
     for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
     return btoa(s);
   };
-  /** The crop at 1:1 and enlarged 3× (nearest; under 3× past `big` px), side by side on a neutral grey, nothing else. */
-  window.crop = async (id, x, y, n, big) => {
-    const e = Math.min(n * 3, big),
-      c = new OffscreenCanvas(n + 16 + e, e),
+  /** The crop at 1:1 and enlarged `blow`× (nearest; less past `big` px), side by side on a neutral grey, nothing else. */
+  window.crop = async (id, x, y, n, big, blow) => {
+    // (a crop past `big` itself, a Hivemaw's at 4×, is shown again at 1:1 rather than shrunk)
+    const e = Math.min(n * blow, Math.max(big, n)),
+      H = Math.max(n, e),
+      c = new OffscreenCanvas(n + 16 + e, H),
       g = c.getContext('2d');
     g.fillStyle = '#202020';
     g.fillRect(0, 0, c.width, c.height);
     g.imageSmoothingEnabled = false;
-    g.drawImage(imgs.get(id), x, y, n, n, 0, e - n, n, n);
-    g.drawImage(imgs.get(id), x, y, n, n, n + 16, 0, e, e);
+    g.drawImage(imgs.get(id), x, y, n, n, 0, H - n, n, n);
+    g.drawImage(imgs.get(id), x, y, n, n, n + 16, H - e, e, e);
     return png(c);
   };
   /** One sample per art pixel (its centre) over a window about a unit's feet: RGB bytes, base64. */
@@ -185,6 +269,28 @@ await ana.evaluate(() => {
       }
     return all ? shown / all : 0;
   };
+  /** `seen` for a building: its drawn cell (fw × fh, `mask` 1 where drawn) laid on two clips of one place, from
+   * (ox, oy) at (sx, sy) screen px a cell pixel. */
+  window.seenCell = (a, b, ox, oy, sx, sy, fw, fh, mask) => {
+    const A = imgs.get(a),
+      B = imgs.get(b),
+      da = A.getContext('2d').getImageData(0, 0, A.width, A.height).data,
+      db = B.getContext('2d').getImageData(0, 0, B.width, B.height).data,
+      m = atob(mask);
+    let all = 0,
+      shown = 0;
+    for (let y = 0; y < fh; y++)
+      for (let x = 0; x < fw; x++) {
+        if (m.charCodeAt(y * fw + x) !== 1) continue;
+        const px = Math.floor(ox + (x + 0.5) * sx),
+          py = Math.floor(oy + (y + 0.5) * sy);
+        if (px < 0 || py < 0 || px >= A.width || py >= A.height) continue;
+        all++;
+        const i = (py * A.width + px) * 4;
+        if (Math.abs(da[i] - db[i]) + Math.abs(da[i + 1] - db[i + 1]) + Math.abs(da[i + 2] - db[i + 2]) > 24) shown++;
+      }
+    return all ? shown / all : 0;
+  };
 });
 
 const ROLES7 = ['worker', 'melee', 'ranged', 'caster', 'cavalry', 'siege', 'hero'];
@@ -194,6 +300,243 @@ const crowd = [];
 const coveredUnits = [];
 let excluded = 0;
 let shotNo = 0;
+// (buildings: what each people can raise, and how many of them the scenes cropped)
+const roster = {},
+  seenKeys = {};
+
+/** A building scene: both bases filled out, then each building shot with the camera on it (`--kind building`). */
+async function buildingScene(p, sc, si) {
+  const name = `s${String(si + 1).padStart(2, '0')}-${sc.map}-${sc.time}-${sc.pair}`;
+  const setup = await p.evaluate(
+    async ([sc, zoom, ROLE, NOT_SHOWN]) => {
+      const { BUILDINGS, BUILD_MENU, buildingDef } = await import('/src/core/defs.ts');
+      const g = game;
+      const unmapped = Object.keys(BUILDINGS).filter((k) => !(k in ROLE.crown));
+      if (unmapped.length) throw new Error(`BUILDING_ROLE has no class for ${unmapped.join(', ')}`);
+      if (zoom) g.rig.setZoom(Number(zoom));
+      g.revealMap(true);
+      g.view.terrain.paintAll();
+      if (sc.time === 'night') {
+        g.time = 360 + 45 + 60;
+        g.weather.tick(0);
+      }
+      // a base that stands still: no AI raising or sending anything
+      g.ais.length = 0;
+      const foe = g.teams().find((t) => t !== 0 && !g.allied(0, t)) ?? 1;
+      const roster = {};
+      const targets = [];
+      for (const team of [0, foe]) {
+        const pl = g.players[team],
+          f = pl.faction;
+        // (the Empire's buildings are drawn by its Age: the Castle Age, mid-game)
+        if (f === 'crown') for (const r of ['feudal', 'castleage']) pl.researched.add(r);
+        const menu = [...BUILD_MENU[f].basic, ...BUILD_MENU[f].advanced];
+        for (let i = 0; i < menu.length; i++) for (const u of buildingDef(f, menu[i]).upgradesTo ?? []) if (!menu.includes(u)) menu.push(u);
+        roster[f] = menu.filter((k) => ROLE[f][k]);
+        const hall = pl.buildings.find((b) => b.key === 'hall');
+        const raise = (k, tx, tz) => {
+          const b = g.startConstruction(k, team, tx, tz);
+          b.progress = 1;
+          b.finish();
+          b.hp = b.maxHp;
+          return b;
+        };
+        // free ground a tile clear all round (as the AI keeps a ring free), nobody standing on it, and no building
+        // within `GAP` rows north or south in its columns: a tall one drawn in front hid most of a Moonwell. (Not the
+        // Rimeswarm's rime rule: its rime spreads under each building as the scene settles.)
+        const GAP = 3;
+        const fits = (tx, tz, w, h) => {
+          const lv = g.map.level[tz * 256 + tx];
+          for (let z = tz - 1; z <= tz + h; z++)
+            for (let x = tx - 1; x <= tx + w; x++) {
+              if (!g.map.landFree(x, z)) return false;
+              if (x >= tx && x < tx + w && z >= tz && z < tz + h && (!g.map.buildable(x, z) || g.map.level[z * 256 + x] !== lv)) return false;
+            }
+          for (let x = tx; x < tx + w; x++)
+            for (let z = tz - 1 - GAP; z <= tz + h + GAP; z++) if (z >= 0 && z < 256 && g.map.occupied[z * 256 + x]) return false;
+          return !g.entities.some((e) => e.kind === 'unit' && !e.dead && e.pos.x > tx * 2 - 1 && e.pos.x < (tx + w) * 2 + 1 && e.pos.z > tz * 2 - 1 && e.pos.z < (tz + h) * 2 + 1);
+        };
+        // rings out from the hall, in a fixed order
+        const spot = (w, h) => {
+          const cx = hall.tx + 2,
+            cz = hall.tz + 2;
+          for (let r = 4; r < 48; r++)
+            for (let dz = -r; dz <= r; dz++)
+              for (let dx = -r; dx <= r; dx++) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+                const tx = cx + dx - (w >> 1),
+                  tz = cz + dz - (h >> 1);
+                if (fits(tx, tz, w, h)) return [tx, tz];
+              }
+          return null;
+        };
+        // (what stands already: the start's hall and works; an AI's site from before it was taken out is a neighbour)
+        const have = new Set(pl.buildings.filter((b) => b.built).map((b) => b.key));
+        const put = menu.filter((k) => ROLE[f][k] && !NOT_SHOWN.includes(k) && !have.has(k) && k !== 'mineworks');
+        // the biggest first, so the seats and the Castle find room
+        put.sort((a, b) => buildingDef(f, b).size - buildingDef(f, a).size);
+        for (const k of put) {
+          if (k === 'leywell') {
+            const stones = g.entities
+              .filter((e) => e.kind === 'building' && e.key === 'leystone' && !e.dead)
+              .sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz) || a.id - b.id)[0];
+            if (stones && stones.distTo(hall.cx, hall.cz) < 90) targets.push(raise(k, stones.tx, stones.tz));
+            continue;
+          }
+          const s = buildingDef(f, k).size;
+          // (a wall is a run of three, cropped on its middle)
+          const at = k === 'wall' ? spot(3, 1) : spot(s, s);
+          if (!at) continue;
+          if (k === 'wall') {
+            raise(k, at[0], at[1]);
+            targets.push(raise(k, at[0] + 1, at[1]));
+            raise(k, at[0] + 2, at[1]);
+          } else targets.push(raise(k, at[0], at[1]));
+        }
+        for (const b of pl.buildings) if (!b.dead && b.built && ROLE[f][b.key] && b.key !== 'wall' && !targets.includes(b)) targets.push(b);
+      }
+      // settled: rime and power spread, the Wonder's burst gone
+      __reseed(1);
+      __held(1, () => g.simulate(20));
+      // every building held in its standing frame while __still (no work frames: a mill's sails turned by the page's clock)
+      window.__still = true;
+      window.__holdAll = () => {
+        for (const e of g.entities) {
+          const l = e.kind === 'building' && g.view.look(e);
+          if (!l || l.model.__held) continue;
+          const m = l.model,
+            run = m.animate;
+          // (squared to the camera as animate does: a farm's sim facing is not for its quad)
+          m.animate = (dt, a) => (window.__still ? (m.root.rotation.set(0, 0, 0), m.setStage(l.stage)) : run(dt, a));
+          m.__held = true;
+        }
+      };
+      window.__targets = targets.filter((b) => !b.dead && b.built).sort((a, b) => a.id - b.id);
+      return { roster, targets: __targets.map((b) => ({ id: b.id, f: b.faction, key: b.key, team: b.team === 0 ? 'blue' : 'red', name: b.name, cx: b.cx, cz: b.cz })) };
+    },
+    [sc, zoom, BUILDING_ROLE, NOT_SHOWN],
+  );
+  for (const [f, keys] of Object.entries(setup.roster)) roster[f] = keys;
+  const shotTeams = new Set();
+  for (const t of setup.targets) {
+    if (target && t.f !== target) continue;
+    // the camera on it, come to rest, everything posed; then where its drawn body landed
+    const geo = await p.evaluate(async (id) => {
+      const g = game,
+        b = __targets.find((x) => x.id === id);
+      g.rig.jumpTo(b.cx, b.cz);
+      await new Promise((r) => {
+        let last = '',
+          still = 0,
+          n = 0;
+        const f = () => {
+          __holdAll();
+          const at = `${g.camera.cx.toFixed(4)},${g.camera.cz.toFixed(4)}`;
+          still = at === last ? still + 1 : 0;
+          last = at;
+          if ((still >= 6 && n >= 8) || ++n > 600) r();
+          else requestAnimationFrame(f);
+        };
+        f();
+      });
+      const body = g.view.look(b)?.model.body;
+      if (!body) return null;
+      body.updateWorldMatrix(true, false);
+      const r = g.renderer,
+        k = r.scale;
+      const at = (x, y) => {
+        const v = g.camera.position.clone().set(x, y, 0).applyMatrix4(body.matrixWorld).project(g.camera);
+        return [(v.x * 0.5 + 0.5) * r.rtW * k, (-v.y * 0.5 + 0.5) * r.rtH * k];
+      };
+      // the quad's top-left and bottom-right on the screen, and the cell it shows
+      const [ax, ay] = at(-0.5, 0.5),
+        [bx, by] = at(0.5, -0.5);
+      const tex = body.material.map,
+        img = tex.image;
+      const cols = Math.round(1 / tex.repeat.x),
+        rows = Math.round(1 / tex.repeat.y),
+        fw = img.width / cols,
+        fh = img.height / rows,
+        col = Math.round(tex.offset.x * cols),
+        row = rows - 1 - Math.round(tex.offset.y * rows);
+      const d = img.getContext('2d', { willReadFrequently: true }).getImageData(col * fw, row * fh, fw, fh).data;
+      const m = new Uint8Array(fw * fh);
+      let x0 = 1e9,
+        y0 = 1e9,
+        x1 = -1,
+        y1 = -1;
+      for (let y = 0; y < fh; y++)
+        for (let x = 0; x < fw; x++)
+          if (d[(y * fw + x) * 4 + 3] > 128) {
+            m[y * fw + x] = 1;
+            (x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (x1 = Math.max(x1, x)), (y1 = Math.max(y1, y));
+          }
+      let mask = '';
+      for (let i = 0; i < m.length; i += 0x8000) mask += String.fromCharCode(...m.subarray(i, i + 0x8000));
+      const sx = (bx - ax) / fw,
+        sy = (by - ay) / fh;
+      const X = [ax + x0 * sx, ax + (x1 + 1) * sx].sort((a, b) => a - b),
+        Y = [ay + y0 * sy, ay + (y1 + 1) * sy].sort((a, b) => a - b);
+      return { scale: k, ox: ax, oy: ay, sx, sy, fw, fh, mask: btoa(mask), box: [X[0], Y[0], X[1], Y[1]] };
+    }, t.id);
+    if (!geo) {
+      console.log(`  not drawn: ${t.team} ${t.f} ${t.key} #${t.id}`);
+      continue;
+    }
+    const [bx0, by0, bx1, by1] = geo.box;
+    const h = by1 - by0,
+      w = bx1 - bx0;
+    if (!shotTeams.has(t.team) && t.key === 'hall') {
+      shotTeams.add(t.team);
+      writeFileSync(`${out}/frames/${name}-${t.team}.png`, await p.screenshot());
+    }
+    // the whole of it on the screen, or no crop
+    if (bx0 < MARGIN || by0 < MARGIN || bx1 > width - MARGIN || by1 > height - MARGIN) {
+      console.log(`  off the screen: ${t.team} ${t.f} ${t.key} #${t.id}, ${geo.box.map(Math.round)}`);
+      continue;
+    }
+    const cover = `${si}/${t.id}/1`;
+    if (exclude.has(cover)) {
+      excluded++;
+      continue;
+    }
+    const n = Math.max(SIZE, Math.ceil(1.3 * h), Math.ceil(w) + 2 * MARGIN, Math.ceil(h) + 2 * MARGIN);
+    const hold = (c, lo, hi) => Math.min(Math.floor(lo) - MARGIN, Math.max(Math.ceil(hi) + MARGIN - n, c));
+    const x = Math.min(width - n, Math.max(0, hold(Math.round((bx0 + bx1) / 2 - n / 2), bx0, bx1))),
+      y = Math.min(height - n, Math.max(0, hold(Math.round((by0 + by1) / 2 - n / 2), by0, by1)));
+    const clip = { x, y, width: n, height: n };
+    const id = `b${shotNo++}`;
+    await ana.evaluate(([id, b64]) => load(id, b64), [id, (await p.screenshot({ clip })).toString('base64')]);
+    if (COVERED < 1) {
+      // the same place again without it (its root folded away: body, shadow and glow)
+      const without = (hide) =>
+        p.evaluate(
+          ([id, hide]) =>
+            new Promise((r) => {
+              game.view.look(__targets.find((x) => x.id === id)).model.root.scale.setScalar(hide ? 0 : 1);
+              requestAnimationFrame(() => requestAnimationFrame(r));
+            }),
+          [t.id, hide],
+        );
+      await without(true);
+      await ana.evaluate(([b64]) => load('without', b64), [(await p.screenshot({ clip })).toString('base64')]);
+      await without(false);
+      const shown = await ana.evaluate(([id, g]) => seenCell(id, 'without', g.ox, g.oy, g.sx, g.sy, g.fw, g.fh, g.mask), [id, { ...geo, ox: geo.ox - x, oy: geo.oy - y }]);
+      if (1 - shown > COVERED) {
+        console.log(`  left out: ${t.team} ${t.f} ${t.key} #${t.id}, ${Math.round(shown * 100)}% shown`);
+        coveredUnits.push(cover);
+        await ana.evaluate((id) => drop(id), id);
+        continue;
+      }
+    }
+    const png = await ana.evaluate(([s, n, big, blow]) => crop(s, 0, 0, n, big, blow), [id, n, BIG, BLOW]);
+    await ana.evaluate((id) => drop(id), id);
+    candidates.push({ png: Buffer.from(png, 'base64'), x, y, n, scene: name, si, map: sc.map, time: sc.time, pair: sc.pair, moment: 1, scale: geo.scale, unitId: t.id, people: t.f, role: BUILDING_ROLE[t.f][t.key], unit: t.key, name: t.name, team: t.team, heightPx: Math.round(h), widthPx: Math.round(w) });
+    (seenKeys[t.f] ??= new Set()).add(t.key);
+  }
+  console.log(`${name}: ${setup.targets.length} buildings`);
+}
+
 for (const [si, sc] of scenes.entries()) {
   const [blue, red] = sc.pair.split('-');
   const p = await b.newPage({ viewport: { width, height } });
@@ -240,6 +583,11 @@ for (const [si, sc] of scenes.entries()) {
   if (late) throw new Error(`${sc.pair}: the game ran ${late} frames before it was paused (START is ${START})`);
   // the HUD hidden, its overlay canvas (field bars) and the minimap with it
   await p.addStyleTag({ content: 'body *{visibility:hidden !important} #app > canvas:first-child{visibility:visible !important}' });
+  if (KIND === 'building') {
+    await buildingScene(p, sc, si);
+    await p.close();
+    continue;
+  }
   // the layout drawn here, from the seeded stream: positions and headings for twenty
   const lay = Array.from({ length: 20 }, () => ({ dx: (rnd() * 2 - 1) * 2.2, dz: (rnd() * 2 - 1) * 2.6, h: (rnd() * 2 - 1) * Math.PI }));
   const scale = await p.evaluate(
@@ -485,11 +833,32 @@ for (const c of pool) {
   const g = `${c.people}/${c.role}/${c.time}/${c.map}`;
   if (!groups.has(g)) groups.set(g, c);
 }
-for (const c of groups.values()) picked.push(c), used.add(unitKey(c));
+if (KIND === 'unit') for (const c of groups.values()) picked.push(c), used.add(unitKey(c));
 // (one people's crops dealt round each role and hour in turn: drawn at random, a target's melee and ranged, five
 // a side, took most of the count and its hero a handful)
 const deal = target ? [...Map.groupBy(pool, (c) => `${c.role}/${c.time}`).values()] : [pool];
-for (let more = true; more && picked.length < count; ) {
+if (EACH)
+  // one of each people × building × hour, from a scene the seed picks among those it stood uncovered in
+  for (const g of Map.groupBy(pool, (c) => `${c.people}/${c.unit}/${c.time}`).values()) picked.push(g[Math.floor(rnd() * g.length)]);
+else if (KIND === 'building') {
+  // every people's every building in turn, in a seeded order, each turn at the hour and map it was shown at least
+  const shownAt = new Map(),
+    at = (c) => shownAt.get(`${c.people}/${c.unit}/${c.time}/${c.map}`) ?? 0;
+  const turns = [...Map.groupBy(pool, (c) => `${c.people}/${c.unit}`).values()];
+  for (let more = true; more && picked.length < count; ) {
+    more = false;
+    for (const g of turns) {
+      const free = g.filter((c) => !used.has(unitKey(c)));
+      if (!free.length || picked.length >= count) continue;
+      const c = free.reduce((a, b) => (at(b) < at(a) ? b : a));
+      picked.push(c);
+      used.add(unitKey(c));
+      shownAt.set(`${c.people}/${c.unit}/${c.time}/${c.map}`, at(c) + 1);
+      more = true;
+    }
+  }
+}
+for (let more = KIND === 'unit'; more && picked.length < count; ) {
   more = false;
   for (const g of deal) {
     const c = g.find((c) => !used.has(unitKey(c)));
@@ -501,23 +870,41 @@ for (let more = true; more && picked.length < count; ) {
   }
 }
 shuffle(picked);
-const key = { made: new Date().toISOString(), url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, candidates: candidates.length, covered: coveredUnits.length, coveredBar: COVERED, coveredUnits, excluded, items: {} };
+const key = { made: new Date().toISOString(), kind: KIND, each: EACH, url: base, query, target, res: `${width}x${height}`, zoom: zoom ? Number(zoom) : 'default', scale: candidates[0]?.scale, crop: SIZE, seed, scenes: scenes.length, candidates: candidates.length, covered: coveredUnits.length, coveredBar: COVERED, coveredUnits, excluded, items: {} };
+if (KIND === 'building')
+  // what each people can raise (with its class), and which of those the scenes gave a crop to
+  key.peoples = Object.fromEntries(
+    Object.entries(roster).map(([f, keys]) => [f, { inDefs: keys.length, cropped: seenKeys[f]?.size ?? 0, notCropped: keys.filter((k) => !seenKeys[f]?.has(k)), roles: Object.fromEntries(keys.map((k) => [k, BUILDING_ROLE[f][k]])) }]),
+  );
 for (const [i, c] of picked.entries()) {
   const id = `c${String(i + 1).padStart(4, '0')}`;
-  const png = await ana.evaluate(([s, x, y, n, big]) => crop(s, x, y, n, big), [c.shot, c.x, c.y, c.n, BIG]);
+  const png = c.png ?? (await ana.evaluate(([s, x, y, n, big, blow]) => crop(s, x, y, n, big, blow), [c.shot, c.x, c.y, c.n, BIG, BLOW]));
   writeFileSync(`${out}/crops/${id}.png`, Buffer.from(png, 'base64'));
-  key.items[id] = { unitId: c.unitId, moment: c.moment, people: c.people, role: c.role, unit: c.unit, team: c.team, time: c.time, map: c.map, scale: c.scale, heightPx: c.heightPx, scene: c.scene, pair: c.pair, crop: c.n, at: [c.x + c.n / 2, c.y + c.n / 2] };
+  key.items[id] =
+    KIND === 'building'
+      ? { buildingId: c.unitId, people: c.people, building: c.unit, role: c.role, name: c.name, team: c.team, time: c.time, map: c.map, zoom: c.scale, heightPx: c.heightPx, widthPx: c.widthPx, scene: c.scene, pair: c.pair, crop: c.n, at: [c.x + c.n / 2, c.y + c.n / 2] }
+      : { unitId: c.unitId, moment: c.moment, people: c.people, role: c.role, unit: c.unit, team: c.team, time: c.time, map: c.map, scale: c.scale, heightPx: c.heightPx, scene: c.scene, pair: c.pair, crop: c.n, at: [c.x + c.n / 2, c.y + c.n / 2] };
 }
 await b.close();
 writeFileSync(`${out}/key.json`, JSON.stringify(key, null, 1));
-writeFileSync(`${out}/crowd.json`, JSON.stringify({ win: WIN, units: crowd }));
+if (KIND === 'unit') writeFileSync(`${out}/crowd.json`, JSON.stringify({ win: WIN, units: crowd }));
 const missing = [];
-for (const f of new Set(scenes.flatMap((s) => s.pair.split('-')).filter((f) => !target || f === target)))
-  for (const role of ROLES7)
-    for (const s of new Set(scenes.map((s) => `${s.time}/${s.map}`))) {
-      const [time, map] = s.split('/');
-      if (!scenes.some((x) => x.time === time && x.map === map && x.pair.split('-').includes(f))) continue;
-      if (!groups.has(`${f}/${role}/${time}/${map}`)) missing.push(`${f} ${role} ${time} ${map}`);
-    }
+if (KIND === 'building')
+  for (const [f, p] of Object.entries(key.peoples)) {
+    if (target && f !== target) continue;
+    for (const k of Object.keys(p.roles))
+      for (const t of times) if (!NOT_SHOWN.includes(k) && !picked.some((c) => c.people === f && c.unit === k && c.time === t)) missing.push(`${f} ${k} ${t}`);
+  }
+if (KIND === 'unit')
+  for (const f of new Set(scenes.flatMap((s) => s.pair.split('-')).filter((f) => !target || f === target)))
+    for (const role of ROLES7)
+      for (const s of new Set(scenes.map((s) => `${s.time}/${s.map}`))) {
+        const [time, map] = s.split('/');
+        if (!scenes.some((x) => x.time === time && x.map === map && x.pair.split('-').includes(f))) continue;
+        if (!groups.has(`${f}/${role}/${time}/${map}`)) missing.push(`${f} ${role} ${time} ${map}`);
+      }
 console.log(`${coveredUnits.length} of ${candidates.length + coveredUnits.length + excluded} candidates left out as more than ${COVERED * 100}% covered, ${excluded} more as covered in --exclude's runs`);
-console.log(`${picked.length} crops in ${out}/crops, key in ${out}/key.json, ${crowd.length} units in ${out}/crowd.json${missing.length ? `; no crop for: ${missing.join(', ')}` : ''}`);
+if (KIND === 'building')
+  for (const [f, p] of Object.entries(key.peoples))
+    console.log(`  ${f}: ${p.cropped} of its ${p.inDefs} buildings cropped; crops by hour: ${times.map((t) => `${t} ${picked.filter((c) => c.people === f && c.time === t).length}`).join(', ')}`);
+console.log(`${picked.length} crops in ${out}/crops, key in ${out}/key.json${KIND === 'unit' ? `, ${crowd.length} units in ${out}/crowd.json` : ''}${missing.length ? `; no crop for: ${missing.join(', ')}` : ''}`);

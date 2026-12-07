@@ -150,6 +150,7 @@ alive and the share of its unit-seconds: the proxy for which sprites to paint fi
 node tools/audit/recog-size.mjs out/ --url http://localhost:5201 [--res 1080,1440,2160] [--f crown,horn] [--plate crown] [--map vale]
 node tools/audit/recog-crops.mjs set/ --url http://localhost:5201 [--res 1080] [--zoom 1..5] [--maps vale] [--times day,night] \
   [--pairs crown-horn,horn-crown,wild-rime,rime-wild,well-coin,coin-well] [--extra winter:night:crown-horn] [--count 120] [--seed 1] [--query '&x=1']
+node tools/audit/recog-crops.mjs set/ --url http://localhost:5201 --kind building [--target crown] [--count 120 | --each] [--zoom 3]
 node tools/audit/rolecheck.mjs --url http://localhost:5201 --crowd set/crowd.json [--across wild,rime] [--md out.md]
 ```
 
@@ -168,6 +169,14 @@ prototype is measured the same way: point `--url` at its server or build (`npx v
 `--query`; keep `--seed` to get the same scenes. `rolecheck --crowd` then scores each pair of a people's seven crowd roles
 on those pixels (artcheck `screenRead`) beside the sprite score, against the floor of two units of one role: a guide,
 not a test.
+`--kind building` makes the same kind of set for buildings: both sides' bases filled out with one of everything the
+people can raise (the game's own `startConstruction`, finished; no AI; the Empire in the Castle Age), every pair of
+peoples once by day and at night on the Vale and the Winterfold at night, each building shot with the camera on it,
+cropped whole (max(160, 1.3 × its height)) beside a 2× blow-up (480 px at most, 1:1 for a crop past that), and keyed by people, building, role class
+(`BUILDING_ROLE` in the tool: every building key to one of ten), hour, map, zoom and drawn size; `key.json`'s
+`peoples` says which of each people's buildings got a crop. The read's sets are the game's own zoom and `--zoom 3`;
+`--each` draws one crop per people × building × hour (its scene picked by the seed among those it stood uncovered in)
+in place of `--count`.
 `--across a,b` scores how far two peoples read apart in the same fight instead: each unit of one against each of the
 other in the same shot, by light, overall and role for role.
 
