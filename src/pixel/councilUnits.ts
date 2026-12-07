@@ -108,6 +108,8 @@ const ATK = { bob: [-1, 0, 1, 0], lean: [-1, 1, 2, 0] };
  * the enamel the lightest thing on a wrought (round 9).
  */
 const ENAMEL = [TEAM[2], TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[3]];
+/** A knee: verdigris, worn to bronze only where it catches the light (warm bronze in mass is the Gnash's). */
+const KNEE = [VERD[0], VERD[1], VERD[2], BRONZE[3], BRONZE[4]];
 
 /**
  * One frame of a walking wrought. `turn` (1 toward the camera, −1 away) draws a diagonal: the head-on (or back) body
@@ -177,14 +179,14 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
       const kx = x + Math.round(fwd * 0.5) + 1;
       rod(l, x, hipY, kx, kneeY, Math.max(2, lw - 1), dark ? THIGH.slice(0, 3) : THIGH);
       block(l, kx - Math.floor(lw / 2) + Math.round(fwd * 0.5), kneeY + 1, lw, foot - kneeY - 1 - lift, 1, dark ? LIME.slice(0, 4) : LIME);
-      l.rect(kx - Math.floor(lw / 2) + fwd - 1, foot - lift, lw + 3, 1, dark ? LIME[0] : BRONZE[1]);
-      joint(l, kx, kneeY, 1.6, dark ? BRONZE.slice(0, 3) : BRONZE);
+      l.rect(kx - Math.floor(lw / 2) + fwd - 1, foot - lift, lw + 3, 1, dark ? LIME[0] : VERD[1]);
+      joint(l, kx, kneeY, 1.6, dark ? KNEE.slice(0, 3) : KNEE);
     } else {
       pipe(l, x, hipY, kneeY, Math.max(1, lw / 2 - 0.5), THIGH);
       block(l, x - Math.floor(lw / 2), kneeY + 1, lw, foot - kneeY - 1 - lift, 1);
-      l.rect(x - Math.floor(lw / 2) - 1, foot - lift, lw + 2, 1, BRONZE[1]);
-      l.rect(x - Math.floor(lw / 2), foot - lift, lw, 1, BRONZE[2]);
-      joint(l, x - 0.5 + (lw % 2) * 0.5, kneeY, Math.max(1.2, lw / 2 - 0.3));
+      l.rect(x - Math.floor(lw / 2) - 1, foot - lift, lw + 2, 1, VERD[1]);
+      l.rect(x - Math.floor(lw / 2), foot - lift, lw, 1, VERD[2]);
+      joint(l, x - 0.5 + (lw % 2) * 0.5, kneeY, Math.max(1.2, lw / 2 - 0.3), KNEE);
     }
   };
   const arm = (l: Pix, sh: XY, h: XY | null, dark: boolean) => {
@@ -247,9 +249,9 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
   else layer(p, (l) => {
     const bx = tx,
       bw = tw;
-    // the hips: a bronze girdle the legs hang from
+    // the hips: a verdigris girdle the legs hang from
     const M = s.mat ?? LIME;
-    l.rect(bx + 1, by + bh - 1, bw - 2, 2, BRONZE[1]);
+    l.rect(bx + 1, by + bh - 1, bw - 2, 2, VERD[1]);
     block(l, bx, by, bw, bh, s.body.top, M, 2);
     // the lid's lip enamelled in the side's colour under its pale stone top, seen from every view (with only the
     // pauldrons and a chest plate a Council army on snow or at night showed almost no side: round 5); the Colossus
@@ -317,7 +319,7 @@ function box3(l: Pix, s: BotSpec, x: number, by: number, fw: number, fd: number,
     w = fw + fd;
   const faceX = turn > 0 ? x + fd : x,
     flankX = turn > 0 ? x : x + fw;
-  l.rect(x + 1, by + bh - 1, w - 2, 2, BRONZE[1]);
+  l.rect(x + 1, by + bh - 1, w - 2, 2, VERD[1]);
   block(l, flankX, by, fd, bh, s.body.top, turn > 0 ? M : M.slice(0, M.length - 1), 2);
   block(l, faceX, by, fw, bh, s.body.top, turn > 0 ? M.slice(0, M.length - 1) : M, 2);
   if (!s.mat) for (let j = 0; j < 2; j++) for (let i = 0; i < w; i++) if (l.has(x + i, by + s.body.top + j)) l.set(x + i, by + s.body.top + j, TEAM[j || i === w - 1 ? 2 : 3]);
@@ -511,15 +513,15 @@ export function sheetOf(W: number, draw: Draw, o: { ay?: number; air?: boolean; 
 const FIRE = [0x6a3c18, 0xb8702c, 0xe0a048, 0xf8d878];
 /** Ashlar herself: skin, and the verdigris mitre of the Undrunk council. */
 const SKIN = [0x6a4a36, 0x947058, 0xb88e6e, 0xd4ae8a];
-const bronzeAt = (v: number) => BRONZE[Math.max(0, Math.min(4, Math.floor(v * 5)))];
+const verdAt = (v: number) => VERD[Math.max(0, Math.min(4, Math.floor(v * 5)))];
 
 /**
- * A mason's maul: a bronze haft and a dressed stone head banded in verdigris, from the fist `h` to the head at `to`.
+ * A mason's maul: a verdigris haft and a dressed stone head banded in verdigris, from the fist `h` to the head at `to`.
  * (The head is as broad as the wrought's shoulder and squared: at a hammer's size the Mason read as a bot with a
  * stick, and in flat black the maul must break the block's outline on its own.)
  */
 function maul(l: Pix, h: XY, to: XY, head: 'up' | 'side' | 'down') {
-  rod(l, h[0], h[1], to[0], to[1], 2, BRONZE);
+  rod(l, h[0], h[1], to[0], to[1], 2, VERD);
   const [x, y] = to;
   if (head === 'side') {
     block(l, x - 3, y - 4, 7, 9, 1);
@@ -555,9 +557,9 @@ function flash(l: Pix, x: number, y: number, r: number) {
   core(l, x, y, r, r, 2);
 }
 
-/** A banded bronze barrel from (x0, y0) to its muzzle at (x1, y1), `w` thick, verdigris bands along it. */
+/** A verdigris barrel from (x0, y0) to its muzzle at (x1, y1), `w` thick, hooped in worn bronze. */
 function barrel(l: Pix, x0: number, y0: number, x1: number, y1: number, w: number, bands = 3) {
-  rod(l, x0, y0, x1, y1, w, BRONZE);
+  rod(l, x0, y0, x1, y1, w, VERD);
   const len = Math.hypot(x1 - x0, y1 - y0) || 1;
   const nx = -(y1 - y0) / len,
     ny = (x1 - x0) / len;
@@ -566,14 +568,19 @@ function barrel(l: Pix, x0: number, y0: number, x1: number, y1: number, w: numbe
     const x = x0 + (x1 - x0) * t,
       y = y0 + (y1 - y0) * t;
     const r = w / 2 + 0.4;
-    l.line(Math.round(x - nx * r), Math.round(y - ny * r), Math.round(x + nx * r), Math.round(y + ny * r), VERD[3]);
+    l.line(Math.round(x - nx * r), Math.round(y - ny * r), Math.round(x + nx * r), Math.round(y + ny * r), BRONZE[2]);
   }
 }
 
-/** A muzzle or lens of ley light, `r` across, charged by `k` (0 dim … 2 firing), in a bronze rim. */
+/**
+ * A muzzle or lens, `r` across, charged by `k` (0 dim … 2 firing): a bronze rim round dark glass, its light one level
+ * line across it (a lit disc is a lamp, and lamps are the Gnash's: DISTINCTNESS "The palette against the Gnash").
+ */
 function lens(l: Pix, x: number, y: number, r: number, k = 0) {
-  l.ellipse(x, y, r + 0.8, r + 0.8, BRONZE[2]);
-  core(l, x, y, r, r, 0.55 + k * 0.35);
+  l.ellipse(x, y, r + 0.8, r + 0.8, (X, Y, nx, ny) => (nx + ny < -0.6 ? BRONZE[3] : VERD[3]));
+  l.ellipse(x, y, r, r, SLOT);
+  const w = Math.max(1, Math.round(r * 2) - 1);
+  l.rect(Math.round(x - w / 2), Math.round(y - 0.5), w, 1, LEY[Math.max(1, Math.min(3, Math.round(1 + k)))]);
 }
 
 // ---------------------------------------------------------------------------
@@ -671,15 +678,16 @@ const LOBBER: BotSpec = {
     const at = (y: number) => Math.round(((by + 2 - y) / run) * lean);
     // (straight up out of the lid, no cradle or collar wider than the tube: those stepped the block's top into a
     // slope, and in flat black the squat block and its mortar were one lump)
-    for (let y = top; y <= by + 2; y++) for (let x = -4; x < 4; x++) l.set(mx + x + at(y), y, bronzeAt(0.62 - (x + 0.5) * 0.09));
+    for (let y = top; y <= by + 2; y++) for (let x = -4; x < 4; x++) l.set(mx + x + at(y), y, verdAt(0.62 - (x + 0.5) * 0.09));
     const tx = mx + lean;
-    for (const y of [top + 2, by - 1]) l.rect(mx - 4 + at(y), y, 8, 1, VERD[3]);
+    for (const y of [top + 2, by - 1]) l.rect(mx - 4 + at(y), y, 8, 1, VERD[1]);
     // (the side's enamel ringing it between its bands: the squat Lobber's flank was too shallow for a plate that held a patch)
     for (let y = top + 4; y < top + 7; y++) {
       l.rect(mx - 4 + at(y), y, 7, 1, TEAM[3]);
       l.rect(mx + 3 + at(y), y, 1, 1, TEAM[2]);
     }
-    l.ellipse(tx - 0.5, top, 5.6, 2.2, BRONZE[3]);
+    // its lip verdigris, worn to bronze along the front edge
+    l.ellipse(tx - 0.5, top, 5.6, 2.2, (x, y, nx, ny) => (ny > 0.45 ? BRONZE[3] : VERD[4]));
     l.ellipse(tx - 0.5, top, 3.6, 1.1, view === 'up' ? BRONZE[1] : fired ? LEY[4] : SLOT);
     if (fired) flash(l, tx, top - 4, 2.4);
     if (smoke) puff(l, tx + (i === 2 ? 0 : 1), top - (i === 2 ? 4 : 7), i === 2 ? 3 : 2.2);
@@ -692,10 +700,10 @@ const LOBBER: BotSpec = {
 // level on the centre of its back and pointing out (it was the tallest wrought, the cannon on one arm, and read as
 // the Lobber: DISTINCTNESS "The outline pass").
 
-/** A level bronze barrel from x0 to x1, its top row at y, `w` thick, square-ended, banded in verdigris. */
+/** A level verdigris barrel from x0 to x1, its top row at y, `w` thick, square-ended, hooped in worn bronze. */
 function levelGun(l: Pix, x0: number, x1: number, y: number, w: number, bands = 3) {
-  for (let j = 0; j < w; j++) l.rect(Math.min(x0, x1), y + j, Math.abs(x1 - x0) + 1, 1, bronzeAt(0.78 - (j / Math.max(1, w - 1)) * 0.6));
-  for (let k = 1; k <= bands; k++) l.rect(Math.round(x0 + ((x1 - x0) * k) / (bands + 1)), y, 1, w, VERD[3]);
+  for (let j = 0; j < w; j++) l.rect(Math.min(x0, x1), y + j, Math.abs(x1 - x0) + 1, 1, verdAt(0.88 - (j / Math.max(1, w - 1)) * 0.6));
+  for (let k = 1; k <= bands; k++) l.rect(Math.round(x0 + ((x1 - x0) * k) / (bands + 1)), y, 1, w, BRONZE[2]);
 }
 
 function parcival(view: View, act: Act, i: number, turn = 0): Pix {
@@ -723,12 +731,12 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
       ky = hipY + 3 - lift;
     block(l, kx - 2, hipY - lift, 4, ky - hipY + 1, 1, dark ? THIGH.slice(0, 3) : THIGH, 0);
     block(l, kx - 2, ky, 4, foot - ky - lift, 1, dark ? LIME.slice(0, 4) : LIME);
-    l.rect(kx - 2 - (out < 0 ? 1 : 0), foot - lift, 5, 1, dark ? LIME[0] : BRONZE[1]);
+    l.rect(kx - 2 - (out < 0 ? 1 : 0), foot - lift, 5, 1, dark ? LIME[0] : VERD[1]);
     l.rect(kx - 2, ky, 4, 1, dark ? BRONZE[1] : BRONZE[3]);
   };
   // the hull: dressed, plated limestone, the lid's lip in the side's enamel
   const hull = (l: Pix, bx: number, bw: number) => {
-    l.rect(bx + 1, by + bh - 1, bw - 2, 2, BRONZE[1]);
+    l.rect(bx + 1, by + bh - 1, bw - 2, 2, VERD[1]);
     block(l, bx, by, bw, bh, 2, LIME, 2);
     for (let j = 0; j < 2; j++) for (let x = 0; x < bw; x++) if (l.has(bx + x, by + 2 + j)) l.set(bx + x, by + 2 + j, TEAM[j || x === bw - 1 ? 2 : 3]);
     for (let x = bx + 1; x < bx + bw - 1; x++) if (LIME.includes(l.col(x, by + bh - 5))) l.set(x, by + bh - 5, LIME[1]);
@@ -779,7 +787,7 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
       const gy = by - 10,
         x0 = bx + 2 - kick,
         x1 = bx + bw + 9 - kick;
-      block(l, x0 - 2, gy - 1, 5, 7, 1, BRONZE);
+      block(l, x0 - 2, gy - 1, 5, 7, 1, VERD);
       levelGun(l, x0, x1 - 2, gy, 5);
       l.rect(x1 - 1, gy - 1, 2, 7, BRONZE[3]);
       l.rect(x1 - 1, gy - 1, 2, 1, BRONZE[4]);
@@ -817,15 +825,15 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
     // the barrel end-on, sat square on the hull's centre with no neck: a gun's mouth wider than tall, its muzzle
     // (head-on) or breech (behind) toward the viewer (a squarer knob on a pedestal read as a head on shoulders)
     const gy = by - 5 + kick;
-    l.rect(cx - 5, gy, 10, 5, BRONZE[2]);
-    l.rect(cx - 5, gy, 10, 1, BRONZE[4]);
-    l.rect(cx - 5, gy + 1, 1, 4, BRONZE[3]);
-    l.rect(cx + 4, gy + 1, 1, 4, BRONZE[1]);
+    l.rect(cx - 5, gy, 10, 5, VERD[2]);
+    l.rect(cx - 5, gy, 10, 1, BRONZE[3]);
+    l.rect(cx - 5, gy + 1, 1, 4, VERD[3]);
+    l.rect(cx + 4, gy + 1, 1, 4, VERD[1]);
     if (view === 'down') {
       l.rect(cx - 3, gy + 1, 6, 3, SLOT);
       l.rect(cx - 2, gy + 2, 4, 1, LEY[Math.max(1, Math.min(4, Math.round(1 + k * 1.5)))]);
       if (fire) l.rect(cx - 3, gy + 1, 6, 3, LEY[4]);
-    } else l.rect(cx - 3, gy + 2, 6, 1, BRONZE[1]);
+    } else l.rect(cx - 3, gy + 2, 6, 1, VERD[1]);
     if (atk && i === 3) puff(l, cx + 1, gy - 3, 1.8);
   });
   return p;
@@ -883,20 +891,20 @@ const PARISHIELD: BotSpec = {
     const cx = bx + bw / 2 - 0.5,
       cy = by - 4 - r;
     const inner = 0.62;
-    // the mast: a bronze column up from the lid to the ring, the side's enamel plate where they meet
-    rod(l, cx, by, cx, cy + r - 1, 2.4, BRONZE);
+    // the mast: a verdigris column up from the lid to the ring, the side's enamel plate where they meet
+    rod(l, cx, by, cx, cy + r - 1, 2.4, VERD);
     // the ward thrown out on the cast: a shell of light round the ring, flaring wide then held close
     if (act === 'attack' && (i === 1 || i === 2)) {
       const g = i === 1 ? 3 : 1.6;
       l.ellipse(cx, cy, r + 1.2 + g, r + 1.2 + g, (x, y, nx, ny) => (nx * nx + ny * ny > 0.8 ? LEY[i === 1 ? 3 : 2] : null));
     }
-    // the ring: a thick bronze hoop, lit on its upper left, ley nodes at its quarters, brighter as it casts; turned
+    // the ring: a thick verdigris hoop rimmed in worn bronze, lit on its upper left, ley nodes at its quarters, brighter as it casts; turned
     // to the viewer from every side, so its hole always shows
     l.ellipse(cx, cy, r + 1.2, r + 1.2, (x, y, nx, ny) => {
       const d = Math.sqrt(nx * nx + ny * ny);
       if (d < inner) return null;
       if (k >= 2 && d < inner + 0.08) return LEY[2];
-      return bronzeAt(0.55 - (nx + ny) * 0.3);
+      return d > 0.9 && nx + ny < -0.4 ? BRONZE[3] : verdAt(0.62 - (nx + ny) * 0.3);
     });
     for (const [dx, dy] of [[0, -r - 0.2], [-r - 0.2, 0], [r + 0.2, 0]] as const) {
       const x = Math.round(cx + dx),
@@ -914,9 +922,9 @@ const PARISHIELD: BotSpec = {
       const sx = bx + Math.floor((bw - 8) / 2);
       l.rect(sx - 1, by + 3, 10, 1, LIME[5]);
       slot(l, sx, by + 4, 8, 2);
-      // the heart: an Undrunk's light in a bronze ring
-      l.ellipse(bx + bw / 2, by + 8, 3, 2.2, BRONZE[1]);
-      core(l, bx + bw / 2, by + 8, 2.2, 1.5, k);
+      // the heart: an Undrunk's light as a seam across a bronze-lipped cut (a round core was a lamp)
+      l.rect(bx + bw / 2 - 3, by + 7, 6, 3, BRONZE[1]);
+      l.rect(bx + bw / 2 - 2, by + 8, 4, 1, LEY[Math.max(2, Math.min(3, Math.round(1.5 + k)))]);
     } else if (view === 'side') {
       l.rect(bx + bw - 3, by + 3, 4, 1, LIME[5]);
       slot(l, bx + bw - 3, by + 4, 3, 2);
@@ -958,7 +966,7 @@ const GOLEM: BotSpec = {
     const { view, bx, by, bw } = f;
     const xs = view === 'side' ? [bx + 2] : [bx + 4, bx + bw - 7];
     for (const x of xs) {
-      block(l, x, by - 7, 4, 9, 1, BRONZE);
+      block(l, x, by - 7, 4, 9, 1, VERD);
       l.rect(x, by - 7, 4, 1, LIME[0]);
       l.rect(x, by - 4, 4, 1, VERD[2]);
     }
@@ -970,31 +978,29 @@ const GOLEM: BotSpec = {
       const sx = mx - 6;
       l.rect(sx - 1, by + 1, 14, 1, LIME[5]);
       slot(l, sx, by + 2, 12, 2);
-      // the cistern: a banded bronze tank, a gauge of ley in its window
+      // the cistern: a verdigris tank hooped in worn bronze, a gauge of ley in its window
       // (in verdigris on the stone, bronze-hooped: in bronze it was a smear on the body)
       l.ellipse(mx - 0.5, by + 9.5, 8.5, 5.5, BRONZE[0]);
       l.ellipse(mx - 0.5, by + 9.5, 8, 5, (x, y, nx, ny) => VERD[Math.max(0, Math.min(4, Math.floor((0.62 - (nx + ny) * 0.34) * 5)))]);
-      for (const y of [by + 6, by + 13]) for (let x = mx - 8; x < mx + 8; x++) if (VERD.includes(l.col(x, y))) l.set(x, y, x === mx - 7 || x === mx + 6 ? BRONZE[4] : BRONZE[2]);
+      for (const y of [by + 6, by + 13]) for (let x = mx - 8; x < mx + 8; x++) if (VERD.includes(l.col(x, y))) l.set(x, y, x === mx - 7 || x === mx + 6 ? BRONZE[4] : VERD[1]);
       // the gauge: a window across the tank, ley to the level the factory has drawn
       // (upright: a window across the tank under the slot was a grinning mouth)
-      l.rect(mx - 2, by + 6, 3, 8, BRONZE[3]);
+      l.rect(mx - 2, by + 6, 3, 8, VERD[3]);
       l.rect(mx - 1, by + 7, 1, 6, SLOT);
       const fill = act === 'attack' ? 6 : 4;
       l.rect(mx - 1, by + 13 - fill, 1, fill, LEY[3]);
-      l.set(mx - 1, by + 13 - fill, LEY[4]);
+      l.set(mx - 1, by + 13 - fill, LEY[act === 'attack' ? 4 : 3]);
       plate(l, mx - 3, by + 14, 6, 3);
-      // the hatch: an arched door in the belly, light behind it
+      // the hatch: a square door in the belly, dark, a line of light along its sill (a glow at a door is the Gnash's)
       const hy = by + bh - 4;
-      l.rect(mx - 4, hy, 8, 6, BRONZE[1]);
+      l.rect(mx - 4, hy, 8, 6, VERD[1]);
       l.rect(mx - 3, hy + 1, 6, 5, SLOT);
-      l.rect(mx - 2, hy, 4, 1, BRONZE[1]);
-      l.rect(mx - 2, hy + 4, 4, 2, LEY[act === 'attack' && i >= 1 ? 2 : 1]);
-      l.rect(mx - 1, hy + 2, 2, 2, LEY[1]);
+      l.rect(mx - 2, hy + 5, 4, 1, LEY[act === 'attack' && i >= 1 ? 2 : 1]);
     } else if (view === 'side') {
       l.rect(bx + bw - 3, by + 1, 4, 1, LIME[5]);
       slot(l, bx + bw - 3, by + 2, 3, 2);
       // the tank's flank and a team plate on it
-      l.ellipse(bx + bw / 2, by + 9.5, 6, 5, (x, y, nx, ny) => bronzeAt(0.6 - (nx + ny) * 0.3));
+      l.ellipse(bx + bw / 2, by + 9.5, 6, 5, (x, y, nx, ny) => verdAt(0.6 - (nx + ny) * 0.3));
       l.rect(bx + bw / 2 - 6, by + 9, 12, 1, VERD[2]);
       plate(l, bx + Math.floor(bw / 2) - 3, by + 5, 6, 4);
       l.rect(bx + bw - 1, by + bh - 6, 1, 5, SLOT);
@@ -1042,9 +1048,9 @@ const ASHLAR_SUIT: BotSpec = {
     l.rect(x + 2, by - 4, w - 4, 1, VERD[2]);
     if (view === 'side') return;
     for (const fx of [x, x + w - 2]) {
-      l.rect(fx, by - 11, 2, 4, BRONZE[2]);
+      l.rect(fx, by - 11, 2, 4, VERD[2]);
       l.set(fx, by - 11, BRONZE[4]);
-      l.set(fx, by - 10, BRONZE[3]);
+      l.set(fx, by - 10, VERD[3]);
       l.rect(fx, by - 12, 2, 1, LEY[3]);
     }
   },
@@ -1061,10 +1067,10 @@ const ASHLAR_SUIT: BotSpec = {
       l.rect(hx - 1, by - 7, 2, 2, VERD[2]);
       l.set(hx, by - 6, LEY[3]);
       l.rect(hx - 3, by - 1, 6, 1, TEAM[3]);
-      l.rect(bx + bw - 4, by - 1, 4, 1, BRONZE[3]);
+      l.rect(bx + bw - 4, by - 1, 4, 1, VERD[3]);
       // the core's light at the chest's front edge
       l.rect(bx + bw - 2, by + 5, 2, 4, LEY[3]);
-      l.rect(bx + bw - 1, by + 6, 1, 2, LEY[4]);
+      l.rect(bx + bw - 1, by + 6, 1, 2, LEY[act === 'attack' ? 4 : 3]);
       band(l, bx, by + 3, bw, 3);
       return;
     }
@@ -1072,7 +1078,7 @@ const ASHLAR_SUIT: BotSpec = {
       // the cockpit: an open hatch, its rim in bronze, Ashlar's head and shoulders in it
       l.rect(mx - 5, by - 1, 10, 3, SLOT);
       l.rect(mx - 6, by - 2, 12, 1, BRONZE[3]);
-      l.rect(mx - 6, by + 2, 12, 1, BRONZE[2]);
+      l.rect(mx - 6, by + 2, 12, 1, VERD[2]);
       // her mantle in the side's colour, her face, the stepped mitre
       l.rect(mx - 3, by, 6, 2, TEAM[3]);
       l.rect(mx - 3, by, 6, 1, TEAM[4]);
@@ -1082,15 +1088,15 @@ const ASHLAR_SUIT: BotSpec = {
       l.rect(mx - 2, by - 5, 5, 2, VERD[3]);
       l.rect(mx - 1, by - 7, 3, 2, VERD[2]);
       l.set(mx, by - 6, LEY[3]);
-      // the core in the chest, in a bronze collar
+      // the core in the chest, shown as a slot across a verdigris housing (a round core was a lamp)
       const k = act === 'attack' ? [1.1, 1.5, 1.8, 1.1][i] : 1 - f.dim * 0.4;
-      l.ellipse(mx, by + 8, 4.6, 4, BRONZE[1]);
-      l.ellipse(mx, by + 8, 4, 3.4, BRONZE[3]);
-      core(l, mx, by + 8, 3.2, 2.7, k);
+      l.rect(mx - 4, by + 5, 8, 6, VERD[1]);
+      l.rect(mx - 4, by + 5, 8, 1, BRONZE[3]);
+      slot(l, mx - 3, by + 7, 6, 2, Math.max(0, 1 - k));
       band(l, bx, by + 3, bw, 3);
     } else {
       // from behind: her back and the hatch's rim; vents either side of the core's housing
-      l.rect(mx - 5, by - 1, 10, 2, BRONZE[3]);
+      l.rect(mx - 5, by - 1, 10, 2, VERD[3]);
       l.rect(mx - 3, by - 3, 6, 2, VERD[2]);
       l.rect(mx - 2, by - 5, 4, 2, VERD[3]);
       grille(l, bx + 3, by + 9, bw - 6, 2);
@@ -1114,7 +1120,7 @@ const ASHLAR_SUIT: BotSpec = {
       const mx = h[0] + 14,
         my = h[1] + (act === 'attack' ? [-5, 0, -1, 3][i] : 5);
       barrel(l, h[0] - 5, h[1] - 1, mx, my, 4, 3);
-      l.rect(mx - 3, my - 3, 2, 6, BRONZE[3]);
+      l.rect(mx - 3, my - 3, 2, 6, BRONZE[2]);
       lens(l, mx + 1, my, 1.6, k);
       if (fire) {
         flash(l, mx + 3, my, 2.4);
@@ -1129,8 +1135,8 @@ const ASHLAR_SUIT: BotSpec = {
     const out = view === 'down' ? -1 : 1;
     // the Lance hangs along arm A; the build lens is a bronze ring on fist B
     if (act === 'attack' && view === 'down' && i < 3) {
-      pipe(l, h[0], h[1] - 3, h[1] + 4, 3.5, BRONZE);
-      l.rect(h[0] - 4, h[1] - 1, 7, 1, VERD[3]);
+      pipe(l, h[0], h[1] - 3, h[1] + 4, 3.5, VERD);
+      l.rect(h[0] - 4, h[1] - 1, 7, 1, BRONZE[2]);
       if (fire) flash(l, h[0] - 0.5, h[1] + 4, 3.6);
       else lens(l, h[0] - 0.5, h[1] + 4, i ? 3.2 : 2.4, k);
     } else {
@@ -1142,9 +1148,7 @@ const ASHLAR_SUIT: BotSpec = {
       if (act === 'attack' && i === 3) puff(l, h[0] + out * 2, h[1] - 6, 1.8);
     }
     const b = p.hB!;
-    l.ellipse(b[0] - out * 1.5, b[1] + 3, 3.2, 3.2, BRONZE[2]);
-    l.ellipse(b[0] - out * 1.5, b[1] + 3, 2.2, 2.2, BRONZE[0]);
-    core(l, b[0] - out * 1.5, b[1] + 3, 1.6, 1.6, 0.9);
+    lens(l, b[0] - out * 1.5, b[1] + 3, 2.2, 0.9);
   },
 };
 
@@ -1159,12 +1163,12 @@ function claw(l: Pix, x: number, y: number, shut: boolean, spread = 1, k = 1) {
   const o = (shut ? 0.8 : 2.4 * spread) * k;
   const w = 2 * k,
     t = 1.6 * k;
-  rod(l, x - k, y, x - k - o * 1.4, y + 6 * k, w, BRONZE);
+  rod(l, x - k, y, x - k - o * 1.4, y + 6 * k, w, VERD);
   rod(l, x - k - o * 1.4, y + 6 * k, x - 0.5 * k - o * 0.4, y + 9 * k, t, BRONZE);
-  rod(l, x + k, y, x + k + o * 1.4, y + 6 * k, w, BRONZE);
+  rod(l, x + k, y, x + k + o * 1.4, y + 6 * k, w, VERD);
   rod(l, x + k + o * 1.4, y + 6 * k, x + 0.5 * k + o * 0.4, y + 9 * k, t, BRONZE);
-  rod(l, x, y + k, x, y + 7 * k, w, BRONZE);
-  if (!shut) l.ellipse(x, y + 8 * k, k * 0.7, k * 0.7, LEY[3]);
+  rod(l, x, y + k, x, y + 7 * k, w, VERD);
+  if (!shut) l.rect(Math.round(x - k), Math.round(y + 8 * k), Math.max(1, Math.round(2 * k)), 1, LEY[3]);
 }
 
 /**
@@ -1173,16 +1177,20 @@ function claw(l: Pix, x: number, y: number, shut: boolean, spread = 1, k = 1) {
  */
 function pylon(l: Pix, x: number, y0: number, h: number, k: number, phase: number, dim: number) {
   const top = y0 - h;
-  rod(l, x, y0, x, top + 2 * k, 3 * k, BRONZE);
+  rod(l, x, y0, x, top + 2 * k, 3 * k, VERD);
   const n = 4;
   for (let c = 0; c < n; c++) {
     const y = Math.round(y0 - (h * (c + 0.7)) / (n + 0.8));
     const hot = (c + phase) % n === 0;
     const rx = 3.4 * k - c * 0.35 * k;
-    l.ellipse(x, y, rx, Math.max(1.2, 0.9 * k), (X, Y, nx, ny) => (ny < -0.2 ? (hot ? LEY[4] : LEY[dim > 0.4 ? 2 : 3]) : ny < 0.4 ? (hot ? LEY[3] : LEY[2]) : BRONZE[1]));
+    // each coil a straight lit duct across the mast (round, the coils and the bulb were lamps)
+    l.rect(Math.round(x - rx), y, Math.round(rx * 2), 1, hot ? LEY[3] : LEY[dim > 0.4 ? 1 : 2]);
+    l.rect(Math.round(x - rx), y + 1, Math.round(rx * 2), 1, BRONZE[1]);
   }
-  l.ellipse(x, top + 2 * k, 2.2 * k, 1.2 * k, BRONZE[2]);
-  core(l, x, top, 2.2 * k, 2.2 * k, (phase % 2 ? 1.2 : 1.5) * (1 - dim * 0.4));
+  // its head a square cap, a slot of light across it
+  const cw = Math.round(4 * k);
+  block(l, Math.round(x - cw / 2), Math.round(top - k), cw, Math.round(3 * k), 1, VERD);
+  l.rect(Math.round(x - cw / 2) + 1, Math.round(top), cw - 2, 1, LEY[phase % 2 ? 2 : 3]);
 }
 
 /** The Colossus drawn at `k` times a wrought's scale; on its scaffold its engine isn't fitted yet (`engine` false). */
@@ -1219,17 +1227,16 @@ function colossusSpec(k: number, engine = true): BotSpec {
         l.rect(mx - n(6), sy - 1, n(12), 1, VERD[4]);
         slot(l, mx - n(5), sy, n(10), n(2));
         const glow = act === 'attack' ? [1.2, 1.6, 1.4, 1.1][i] : 1 - f.dim * 0.4;
-        l.ellipse(mx - 0.5, by + n(10), n(7), n(6), BRONZE[1]);
-        l.ellipse(mx - 0.5, by + n(10), n(6), n(5), BRONZE[3]);
-        core(l, mx - 0.5, by + n(10), 5 * k, 4.2 * k, glow);
-        // ribs over the core
-        for (const dx of [-3, 2]) for (let y = by + n(6); y < by + n(15); y++) if (l.has(mx + n(dx), y)) l.set(mx + n(dx), y, BRONZE[2]);
+        // the core behind a grate: slots of light between verdigris bars (a round core was a lamp)
+        l.rect(mx - n(6), by + n(6), n(12), n(9), VERD[1]);
+        l.rect(mx - n(6), by + n(6), n(12), 1, BRONZE[3]);
+        for (const dy of [2, 5]) slot(l, mx - n(5), by + n(6) + n(dy), n(10), 2, Math.max(0, 1 - glow));
         plate(l, mx - n(3), by + n(16), n(6), n(3));
       } else if (view === 'side') {
         l.rect(bx + bw - n(3), by - n(5), n(3), 1, VERD[4]);
         slot(l, bx + bw - n(3), by - n(4), n(3), n(2));
         l.rect(bx + bw - n(2), by + n(6), n(2), n(8), LEY[3]);
-        l.rect(bx + bw - n(1), by + n(8), n(1), n(4), LEY[4]);
+        l.rect(bx + bw - n(1), by + n(8), n(1), n(4), LEY[act === 'attack' ? 4 : 3]);
         plate(l, bx + n(4), by + n(7), n(6), n(5));
       } else {
         grille(l, bx + n(4), by + n(8), bw - n(8), n(3));
@@ -1245,16 +1252,15 @@ function colossusSpec(k: number, engine = true): BotSpec {
         // in profile the engine on its back: a bronze drum hung behind the shoulders with its ley showing through a
         // port, the pylon standing out of it (side on, the Colossus was a tall thin box, a soldier's outline grown)
         const rx = bx - n(8);
-        block(l, rx, by + n(1), n(11), n(16), n(2), BRONZE);
+        block(l, rx, by + n(1), n(11), n(16), n(2), VERD);
         band(l, rx, by + n(13), n(11), n(3), VERD);
-        l.ellipse(rx + n(5), by + n(8), 3.4 * k, 3.4 * k, BRONZE[1]);
-        core(l, rx + n(5), by + n(8), 2.6 * k, 2.6 * k, act === 'attack' ? 1.5 : 1.2 - f.dim * 0.4);
+        slot(l, rx + n(2), by + n(7), n(7), 2, act === 'attack' ? 0 : f.dim * 0.5);
         pylon(l, rx + n(5), by + n(2), ph, k, phase, f.dim);
       } else if (engine && view === 'down') for (const x of [bx + n(6), bx + bw - n(7)]) pylon(l, x, by + n(2), ph, k, phase + (x > bx + bw / 2 ? 2 : 0), f.dim);
       // the gallery: a squat turret on each shoulder, a short barrel each
       const xs = view === 'side' ? [bx + Math.floor(bw / 2) - n(3)] : [bx - n(4), bx + bw - n(3)];
       for (const x of xs) {
-        block(l, x, by - n(4), n(7), n(5), n(2), BRONZE);
+        block(l, x, by - n(4), n(7), n(5), n(2), VERD);
         rod(l, x + n(3), by - n(3), x + (view === 'up' ? n(3) : n(7)), by - n(6), n(2), VERD);
       }
     },
@@ -1309,10 +1315,11 @@ function mangoose(view: View, act: Act, i: number): Pix {
         ax = hx + 1 + s,
         ay = foot - 1;
       const B = far ? BRONZE.slice(0, 3) : BRONZE;
+      const V = far ? VERD.slice(0, 3) : VERD;
       rod(l, hx, hipY, kx, ky, 4.4, far ? [TEAM[2], TEAM[2], TEAM[3]] : [TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[4]], far ? -0.1 : 0.05);
       rod(l, kx, ky, ax, ay, 2.6, far ? VERD.slice(0, 3) : VERD);
-      l.rect(Math.round(ax) - 2, foot, 6, 1, B[1]);
-      l.rect(Math.round(ax) - 1, foot - 1, 4, 1, B[2]);
+      l.rect(Math.round(ax) - 2, foot, 6, 1, V[1]);
+      l.rect(Math.round(ax) - 1, foot - 1, 4, 1, V[2]);
       joint(l, kx, ky, 2, B);
     };
     layer(p, (l) => leg(l, -stride, true));
@@ -1320,7 +1327,7 @@ function mangoose(view: View, act: Act, i: number): Pix {
     const x0 = bc - 15,
       bw = 30;
     layer(p, (l) => {
-      l.rect(x0 + 1, by + 7, bw - 2, 2, BRONZE[1]);
+      l.rect(x0 + 1, by + 7, bw - 2, 2, VERD[1]);
       block(l, x0, by, bw, 9, 2);
       block(l, x0, by, bw, 4, 2, ENAMEL, 0);
       l.rect(x0 + bw - 4, by + 4, 4, 1, LIME[5]);
@@ -1336,14 +1343,18 @@ function mangoose(view: View, act: Act, i: number): Pix {
       const y = by - 2 + (fired ? 1 : 0);
       const tip = x0 + bw - 2;
       for (let j = 0; j < 2; j++) l.rect(x0 + 3, y + j, tip - x0 - 3, 1, VERD[j ? 2 : 4]);
-      l.rect(x0 + 2, y - 1, 6, 3, BRONZE[2]);
-      l.rect(x0 + 2, y - 1, 6, 1, BRONZE[3]);
+      l.rect(x0 + 2, y - 1, 6, 3, VERD[2]);
+      l.rect(x0 + 2, y - 1, 6, 1, VERD[3]);
       l.set(x0 + 4 + [1, 0, -1, 0][i % 4], y + [0, 1, 0, 1][i % 4], BRONZE[4]);
       const lx = tip - 4 + (act === 'attack' && i === 0 ? -1 : 0);
       l.rect(lx, y - 1, 2, 3, BRONZE[3]);
       l.set(lx, y - 1, BRONZE[4]);
       // the bolt laid along the rail, nocked back on the crank; on the loose the rail's end flashes and it is gone
-      if (!fired) l.rect(tip - 9 - (act === 'attack' && i === 0 ? 2 : 0), y - 1, 9, 1, BRONZE[4]);
+      if (!fired) {
+        const bx0 = tip - 9 - (act === 'attack' && i === 0 ? 2 : 0);
+        l.rect(bx0, y - 1, 9, 1, VERD[4]);
+        l.set(bx0 + 8, y - 1, BRONZE[4]);
+      }
       l.set(tip - 1, y, fired ? LEY[4] : BRONZE[4]);
       if (fired) l.set(tip - 1, y - 1, LEY[3]);
     });
@@ -1362,11 +1373,11 @@ function mangoose(view: View, act: Act, i: number): Pix {
       block(l, x, hipY, 4, ky - hipY, 1, s < 0 ? [TEAM[2], TEAM[3], TEAM[3], TEAM[4]] : [TEAM[2], TEAM[2], TEAM[3], TEAM[3]], 0);
       l.rect(x, ky, 4, 1, BRONZE[3]);
       block(l, x + (s < 0 ? 1 : 0), ky + 1, 3, foot - ky - 1 - up, 1, VERD, 0);
-      l.rect(x - (s < 0 ? 1 : 0), foot - up, 5, 1, BRONZE[2]);
+      l.rect(x - (s < 0 ? 1 : 0), foot - up, 5, 1, VERD[2]);
     }
   });
   layer(p, (l) => {
-    l.rect(cx - 6, by + 7, 12, 2, BRONZE[1]);
+    l.rect(cx - 6, by + 7, 12, 2, VERD[1]);
     block(l, cx - 7, by, 14, 9, 2);
     block(l, cx - 7, by, 14, 4, 2, ENAMEL, 0);
     // the lid's corners filled square: the block's chamfer rounded its shoulders
@@ -1407,13 +1418,13 @@ function beadle(view: View, act: Act, i: number): Pix {
       const off = n % 2 ? scut : -scut;
       if (side) {
         const x = cx - 5 + n * 5;
-        l.line(x, by + 2, x - 1 + off - splay, by + 4, BRONZE[1]);
-        l.line(x - 1 + off - splay, by + 4, x - 2 + off - splay * 2, foot, BRONZE[1]);
+        l.line(x, by + 2, x - 1 + off - splay, by + 4, VERD[2]);
+        l.line(x - 1 + off - splay, by + 4, x - 2 + off - splay * 2, foot, VERD[1]);
       } else
         for (const s of [-1, 1]) {
           const y = by + 1 + n;
-          l.line(cx + s * 5, y, cx + s * (8 + (n % 2) + splay), Math.min(foot - 1, y + 2), BRONZE[n === 1 ? 2 : 1]);
-          l.line(cx + s * (8 + (n % 2) + splay), Math.min(foot - 1, y + 2), cx + s * (9 + n + splay) - off, foot, BRONZE[1]);
+          l.line(cx + s * 5, y, cx + s * (8 + (n % 2) + splay), Math.min(foot - 1, y + 2), VERD[n === 1 ? 2 : 1]);
+          l.line(cx + s * (8 + (n % 2) + splay), Math.min(foot - 1, y + 2), cx + s * (9 + n + splay) - off, foot, VERD[1]);
         }
     }
   });
@@ -1425,10 +1436,10 @@ function beadle(view: View, act: Act, i: number): Pix {
     l.ellipse(cx - 0.5, by + 1.5, rx, 3.5, (x, y, nx, ny) => (y < by + 1 ? VERD[Math.max(1, Math.min(4, Math.floor((0.7 - (nx + ny) * 0.4) * 5)))] : TEAM[nx > 0.6 || y > by + 2 ? 2 : 3]));
     l.rect(cx - Math.floor(rx), by + 4, Math.floor(rx) * 2, 1, VERD[2]);
     if (side) {
-      block(l, cx + 6, by, 4, 4, 1, BRONZE);
+      block(l, cx + 6, by, 4, 4, 1, VERD);
       l.rect(cx + 8, by + 1, 2, 1, LEY[heat > 1 ? 4 : dim ? 2 : 3]);
     } else if (view === 'down') {
-      block(l, cx - 3, by + 1, 6, 4, 1, BRONZE);
+      block(l, cx - 3, by + 1, 6, 4, 1, VERD);
       slot(l, cx - 2, by + 2, 4, 1, dim);
       plate(l, cx - 6, by + 2, 3, 3);
       plate(l, cx + 3, by + 2, 3, 3);
@@ -1483,11 +1494,12 @@ function torcher(view: View, act: Act, i: number): Pix {
   layer(p, (l) => {
     const lx = cx + sway,
       ly = cy + 15;
-    l.line(cx - 3, cy + 4, lx - 1, ly - 3, BRONZE[1]);
-    l.line(cx + 3, cy + 4, lx + 1, ly - 3, BRONZE[1]);
-    block(l, lx - 3, ly - 3, 6, 6, 1, BRONZE);
-    l.rect(lx - 2, ly - 1, 4, 3, FIRE[1 + Math.min(2, flare)]);
-    l.rect(lx - 1, ly, 2, 1, FIRE[3]);
+    l.line(cx - 3, cy + 4, lx - 1, ly - 3, VERD[1]);
+    l.line(cx + 3, cy + 4, lx + 1, ly - 3, VERD[1]);
+    // (a shuttered firebox, its fire showing through one slit: an open lamp is the Gnash's)
+    block(l, lx - 3, ly - 3, 6, 6, 1, VERD);
+    l.rect(lx - 2, ly, 4, 1, FIRE[1 + Math.min(2, flare)]);
+    l.set(lx - (flare ? 1 : 0), ly, FIRE[3]);
     if (flare >= 2) for (const [dx, dy] of [[0, 4], [-1, 6], [1, 7]] as const) l.set(lx + dx, ly + dy + (flare - 2), FIRE[dy > 5 ? 2 : 3]);
   });
   // the kite: a broad diamond of stone-grey canvas on verdigris spars, bronze ribs, a team panel at its heart
@@ -1507,14 +1519,14 @@ function torcher(view: View, act: Act, i: number): Pix {
     l.line(cx, cy - hh, cx, cy + hh - 3, VERD[3]);
     l.line(cx - hw, cy, cx + hw, cy, VERD[2]);
     const t = 0.5;
-    l.line(Math.round(cx - hw * t), Math.round(cy - hh * (1 - t)), Math.round(cx - hw * t), Math.round(cy + (hh - 3) * (1 - t)), BRONZE[2]);
-    l.line(Math.round(cx + hw * t), Math.round(cy - hh * (1 - t)), Math.round(cx + hw * t), Math.round(cy + (hh - 3) * (1 - t)), BRONZE[1]);
+    l.line(Math.round(cx - hw * t), Math.round(cy - hh * (1 - t)), Math.round(cx - hw * t), Math.round(cy + (hh - 3) * (1 - t)), VERD[3]);
+    l.line(Math.round(cx + hw * t), Math.round(cy - hh * (1 - t)), Math.round(cx + hw * t), Math.round(cy + (hh - 3) * (1 - t)), VERD[1]);
     l.set(cx, cy - hh, BRONZE[4]);
     l.set(cx, cy, BRONZE[4]);
   });
   // a box of ley at the kite's keel that keeps it up (a seam, not a surface)
   layer(p, (l) => {
-    block(l, cx - 3, cy + 1, 6, 3, 1, BRONZE);
+    block(l, cx - 3, cy + 1, 6, 3, 1, VERD);
     seam(l, cx - 2, cy + 2, 4);
   });
   return p;
@@ -1536,8 +1548,8 @@ function hummingKite(view: View, act: Act, i: number): Pix {
       const x = cx + s * (act === 'attack' && i === 1 ? 11 : 10);
       const y = cy - (side ? 9 : 2) + (act === 'attack' && i === 1 ? 1 : 0);
       const a = i % 2;
-      l.line(x - 3 + a, y - 1, x + 3 - a, y + 1, BRONZE[3]);
-      l.line(x - 3, y, x + 3, y, BRONZE[1]);
+      l.line(x - 3 + a, y - 1, x + 3 - a, y + 1, VERD[3]);
+      l.line(x - 3, y, x + 3, y, VERD[1]);
       l.set(x, y, BRONZE[4]);
     }
   }, null);
@@ -1547,27 +1559,29 @@ function hummingKite(view: View, act: Act, i: number): Pix {
     // the canvas enamelled in the side's colour inside its bronze frame (stone-grey, it was the one Council unit with
     // no side at all)
     block(l, cx - hw, cy - 7, hw * 2, 14, 2, ENAMEL);
-    l.rect(cx - hw, cy - 7, hw * 2, 1, BRONZE[3]);
-    l.rect(cx - hw, cy + 6, hw * 2, 1, BRONZE[1]);
-    for (const x of [cx - hw, cx + hw - 1]) l.rect(x, cy - 7, 1, 14, BRONZE[x < cx ? 3 : 1]);
+    l.rect(cx - hw, cy - 7, hw * 2, 1, VERD[3]);
+    l.rect(cx - hw, cy + 6, hw * 2, 1, VERD[1]);
+    for (const x of [cx - hw, cx + hw - 1]) l.rect(x, cy - 7, 1, 14, VERD[x < cx ? 3 : 1]);
+    for (const x of [cx - hw, cx + hw - 1]) for (const y of [cy - 7, cy + 6]) l.set(x, y, BRONZE[3]);
     if (!side) {
       plate(l, cx - 2, cy + 3, 4, 3);
       for (const s of [-1, 1]) rod(l, cx + s * hw, cy - 2, cx + s * (hw + 3), cy - 2, 1.4, VERD);
     } else rod(l, cx, cy - 7, cx, cy - 9, 1.4, VERD);
   });
-  // the lens: big and round, the one thing it is for
+  // the lens: big and round, the one thing it is for; its light one level line across the dark glass (lit whole, it
+  // was a lamp)
   layer(p, (l) => {
     if (view === 'up') {
-      l.ellipse(cx - 0.5, cy - 1.5, 3, 3, BRONZE[2]);
-      l.ellipse(cx - 0.5, cy - 1.5, 1.6, 1.6, BRONZE[0]);
+      l.ellipse(cx - 0.5, cy - 1.5, 3, 3, VERD[3]);
+      l.ellipse(cx - 0.5, cy - 1.5, 1.6, 1.6, VERD[0]);
     } else if (side) {
-      l.ellipse(cx + 3.5, cy - 1.5, 2, 4, BRONZE[2]);
-      core(l, cx + 4, cy - 1.5, 1.2, 3, k);
+      l.ellipse(cx + 3.5, cy - 1.5, 2, 4, VERD[3]);
+      l.rect(cx + 4, cy - 4, 1, 5, SLOT);
+      l.rect(cx + 4, cy - 3, 1, 3, LEY[Math.min(3, Math.round(1.5 + k * 0.5))]);
     } else {
-      l.ellipse(cx - 0.5, cy - 1.5, 5, 5, BRONZE[2]);
-      l.ellipse(cx - 0.5, cy - 1.5, 4, 4, BRONZE[1]);
-      core(l, cx - 0.5, cy - 1.5, 3.2, 3.2, k);
-      l.set(cx - 2, cy - 3, LEY[4]);
+      l.ellipse(cx - 0.5, cy - 1.5, 5, 5, (x, y, nx, ny) => (nx + ny < -0.5 ? BRONZE[3] : VERD[3]));
+      l.ellipse(cx - 0.5, cy - 1.5, 4, 4, SLOT);
+      slot(l, cx - 4, cy - 3, 7, 2, Math.max(0, 1 - k));
     }
     if (fire) {
       // the lens's light thrown at the mark: from behind, a flare over the frame's top edge
@@ -1579,7 +1593,7 @@ function hummingKite(view: View, act: Act, i: number): Pix {
   // its tether: a short line with a bronze plumb, swaying
   layer(p, (l) => {
     const sw = act === 'walk' ? [0, 1, 0, -1][i % 4] : 0;
-    l.line(cx, cy + 7, cx + sw, cy + 12, BRONZE[1]);
+    l.line(cx, cy + 7, cx + sw, cy + 12, VERD[1]);
     l.set(cx + sw, cy + 13, BRONZE[3]);
   }, null);
   return p;

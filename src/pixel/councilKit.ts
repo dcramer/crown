@@ -137,20 +137,24 @@ export function slot(l: Pix, x: number, y: number, w: number, h = 2, dim = 0) {
 }
 
 /**
- * A vent grille: dark slats under bronze louvres, a dim ley glow low in the last slat. Horizontal, so a back never
+ * A vent grille: dark slats under verdigris louvres, a dim ley glow low in the last slat. Horizontal, so a back never
  * reads as a face (two dark cuts with a light in each were eyes).
  */
 export function grille(l: Pix, x: number, y: number, w: number, slats = 2) {
   for (let k = 0; k < slats; k++) {
-    l.rect(x, y + k * 2, w, 1, BRONZE[3]);
+    l.rect(x, y + k * 2, w, 1, VERD[4]);
     l.rect(x, y + k * 2 + 1, w, 1, k === slats - 1 ? LEY[1] : SLOT);
   }
 }
 
-/** A squared enamel plate in the side's colour, rimmed in bronze (the Council's team colour: never a banner). */
+/**
+ * A squared enamel plate in the side's colour, rimmed in verdigris (the Council's team colour: never a banner; warm
+ * bronze in mass is the Gnash's), a worn bronze rivet at its top corners.
+ */
 export function plate(l: Pix, x: number, y: number, w: number, h: number) {
-  l.rect(x, y, w, h, BRONZE[2]);
-  l.rect(x, y, w, 1, BRONZE[3]);
+  l.rect(x, y, w, h, VERD[2]);
+  l.rect(x, y, w, 1, VERD[4]);
+  if (w > 4) for (const i of [0, w - 1]) l.set(x + i, y, BRONZE[3]);
   // the ramp's middle under the rim's light, shaded down its right edge and its foot (its dark steps met verdigris
   // for a teal side; lit to its top step, the enamel was the lightest thing on a wrought, and a packed army one mass
   // of its colour: round 9)

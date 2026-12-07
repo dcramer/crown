@@ -11,7 +11,8 @@ const P = part;
 
 /** Ramps, dark → light. */
 const STONE = [0x4c4940, 0x6e6a5c, 0x948e7c, 0xb8b09a];
-const BRONZE = [0x3e3020, 0x5e4a2e, 0x7e6640, 0x9a8258];
+/** The lens's rod in verdigris (councilKit's VERD, its darkest four): warm bronze in mass is the Gnash's. */
+const VERD = [0x1e2c28, 0x2e443c, 0x445e54, 0x5e7a6c];
 const AETH = [0x166a52, 0x2aa880, 0x5adcb0, 0xa8f4d8];
 /**
  * His mason's cap in the side's colour: a verdigris cap left him a 2% bib with no patch to see at 1× (round 6,
@@ -23,8 +24,8 @@ const CAP = [R.team[0], R.team[1], R.team[1], R.team[2]];
 /** Lens glass: lit through, so the form shading never dulls it. */
 const GLOW = [0x2aa880, 0x5adcb0, 0x5adcb0, 0x8ae8c4];
 
-/** Worn bronze for the doll kit's four steps (councilKit's ramp, its darkest four). */
-const LENS_BRONZE = [0x3a2a18, 0x5e4426, 0x86643a, 0xae8a52];
+/** The lens's and goggles' rims in verdigris (councilKit's VERD, its lightest four). */
+const LENS_RIM = [0x2e443c, 0x445e54, 0x5e7a6c, 0x7c9888];
 /**
  * The Ingeneer's beam lens: a bronze rod crowned with a ring of ley glass, raised, levelled and thrust at the work
  * (the build beam leaves its glass: fx/Beams.ts).
@@ -51,7 +52,7 @@ export const TENDER: FigureSpec = {
   squat: true,
   // (from behind, the lens alone rose two pixels over his tool block: his blow never showed)
   overhead: true,
-  mats: { h: CAP, c: R.cloth, a: R.leather, t: R.cloth, l: R.leather, s: R.skin, w: R.steel, d: BRONZE, g: R.gold, q: STONE, b: LENS_BRONZE, e: AETH, o: GLOW },
+  mats: { h: CAP, c: R.cloth, a: R.leather, t: R.cloth, l: R.leather, s: R.skin, w: R.steel, d: VERD, g: R.gold, q: STONE, b: LENS_RIM, e: AETH, o: GLOW },
   head: {
     // (a cap a row taller than a plain one, and in profile a flap down the back of the head: its top row takes the
     // light, and the two left under it were a stripe that never made a patch at 1×)
