@@ -158,47 +158,37 @@ export function ore(p: Pix, x: number, y: number, big = false) {
   p.set(x, y + (big ? 1 : 0), ORE[4]);
 }
 
+/** How a band of ore shows: a rich vein's, a thin one's worked down to a dull thread, a Bright Seam's, or the gouge left where it was cut out. */
+type Tone = 'rich' | 'dim' | 'bright' | 'gouge';
+const BAND: Record<Tone, [top: number, mid: number, low: number, under: number]> = {
+  rich: [ORE[3], ORE[2], ORE[1], ORE[0]],
+  dim: [ORE[1], ORE[1], ORE[0], ROCK[1]],
+  bright: [ORE[4], ORE[3], ORE[2], ORE[1]],
+  gouge: [ROCK[4], ROCK[0], ROCK[0], ROCK[1]],
+};
+
 /**
- * A seam of gold through the rock: a band two pixels wide (one for a branch) that wanders a pixel now and then, lit
- * on its left, a dark crack along its right, with a glint here and there and a pocket of ore where it ends. `dim`: a
- * thin vein's, worked down to a dull thread.
+ * A band of gold ore along a bed: it runs from x0 to x1 dipping with the bedding (a pixel in six), lumpy, two or three
+ * pixels thick in blocks, swelling toward `swell` (where it meets the adit) and tapering at its ends; lit along its top,
+ * dark gold beneath, with the odd glint. Only paints over rock.
  */
-function seam(p: Pix, pts: [number, number][], dim = false, branch = false) {
-  let j = 0;
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const [x0, y0] = pts[i],
-      [x1, y1] = pts[i + 1];
-    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (let k = 0; k < n; k++, j++) {
-      const x = Math.round(x0 + ((x1 - x0) * k) / n) + (hash2(j >> 2, x0, 61) < 0.25 ? 1 : 0),
-        y = Math.round(y0 + ((y1 - y0) * k) / n);
-      const cells: [number, number, number][] = dim || branch ? [[x, y, dim ? ORE[1] : ORE[2]], [x + 1, y, ROCK[0]]] : [[x, y, ORE[2]], [x + 1, y, ORE[1]], [x + 2, y, ROCK[0]]];
-      for (const [cx, cy, c] of cells) if (isRock(p, cx, cy) || (c !== ROCK[0] && ORE.includes(p.col(cx, cy)))) p.set(cx, cy, c);
-      if (!dim && j % 6 === 2) p.set(x, y, ORE[3]);
-      if (!dim && !branch && j % 11 === 7 && isRock(p, x - 1, y)) p.set(x - 1, y, ORE[4]);
-    }
+function band(p: Pix, x0: number, x1: number, y0: number, thick: number, swell: number, tone: Tone) {
+  const [top, mid, low, under] = BAND[tone];
+  const thin = tone === 'dim' || tone === 'gouge';
+  for (let x = x0; x <= x1; x++) {
+    const blk = x >> 2;
+    const c = y0 + Math.floor((x - x0) / 6) + (hash2(blk, y0, 63) < 0.35 ? 1 : 0);
+    const end = Math.min(x - x0, x1 - x);
+    let t = thick + (hash2(x >> 1, y0, 64) < 0.35 ? 1 : 0) + Math.max(0, 2 - Math.abs(x - swell) / 2.5);
+    t = Math.round(Math.min(thin ? 2 : 4, end < 1 ? 1 : end < 3 ? Math.min(t, 2) : t));
+    const y = c - (t >> 1);
+    const paint = (yy: number, col: number) => (isRock(p, x, yy) || ORE.includes(p.col(x, yy))) && p.set(x, yy, col);
+    for (let k = 0; k < t; k++) paint(y + k, k === 0 ? top : k === t - 1 ? low : mid);
+    if (hash2(x, y0, 65) < 0.7) paint(y + t, under);
+    if (tone === 'rich' && hash2(x, y0, 66) < 0.12) paint(y, ORE[4]);
   }
-  if (branch) return;
-  const [lx, ly] = pts[pts.length - 1];
-  ore(p, lx - 1, ly - 1);
-  if (dim) for (const [x, y] of [[lx - 1, ly - 1], [lx, ly]]) if (p.col(x, y) === ORE[3] || p.col(x, y) === ORE[4]) p.set(x, y, ORE[1]);
 }
 
-/** Where a seam was cut out: a dark gouge along the polyline, chipped pale at its lip. */
-function scar(p: Pix, pts: [number, number][]) {
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const [x0, y0] = pts[i],
-      [x1, y1] = pts[i + 1];
-    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-    for (let k = 0; k <= n; k++) {
-      const x = Math.round(x0 + ((x1 - x0) * k) / n),
-        y = Math.round(y0 + ((y1 - y0) * k) / n);
-      if (!isRock(p, x, y)) continue;
-      p.set(x, y, ROCK[0]);
-      if (isRock(p, x, y - 1)) p.set(x, y - 1, ROCK[4]);
-    }
-  }
-}
 
 /** A heap of ore on the ground: nuggets piled into a mound, lit on the upper left. */
 export function orePile(p: Pix, cx: number, by: number, hw: number, h: number, seed: number) {
@@ -263,32 +253,35 @@ const DEAD = [ROCK[1], ROCK[2], ROCK[3], ROCK[4]];
 
 /**
  * The outcrop as ledges of bedded rock, back to front, in the footprint's ground plane: x from its left, z from its
- * back edge (x0, x1, z0, z1, height in art pixels). They step down from a crest at the back right to low shoulders at
- * the front corners; the middle front is cut back to the face the adit is driven into (z 31, x 14 to 34).
+ * back edge (x0, x1, z0, z1, height in art pixels, and how far its ends draw in per pixel toward its back, so a
+ * shoulder slopes up from the front corner rather than standing as a wall). They step down from a broad crest set
+ * back to low shoulders running out to the front corners; the middle front is cut back to the face the adit is
+ * driven into.
  */
-const LEDGES: [number, number, number, number, number][] = [
-  [22, 37, 10, 14, 25],
-  [28, 35, 11, 13, 28],
-  [15, 40, 14, 20, 23],
-  [10, 43, 18, 26, 21],
-  [8, 45, 24, 31, 20],
-  [3, 12, 27, 33, 14],
-  [0, 14, 31, 37, 9],
-  [0, 8, 35, 41, 4],
-  [34, 47, 29, 36, 13],
-  [38, 48, 34, 40, 6],
+const LEDGES: [number, number, number, number, number, number][] = [
+  [13, 37, 9, 16, 19, 0.25],
+  [25, 33, 9, 12, 21, 0.3],
+  [9, 40, 15, 24, 18, 0.35],
+  [9, 40, 23, 31, 17, 0.4],
+  [3, 18, 20, 30, 13, 0.9],
+  [30, 45, 20, 30, 13, 0.9],
+  [0, 14, 25, 37, 9, 1.1],
+  [34, 48, 25, 37, 9, 1.1],
+  [0, 8, 32, 43, 4, 1],
+  [40, 48, 32, 43, 4, 1],
 ];
 /** The adit's opening in the face: left, top and width in art pixels, and its floor (the cut's), from the footprint's top. */
-const ADIT = { x: 18, y: 17, w: 12, floor: 30 };
+const ADIT = { x: 18, y: 19, w: 12, floor: 30 };
 
 /** The outcrop's height over the footprint's ground at (x, z): its ledges' edges broken, their beds tilted a little. */
 function outcropH(F: number, x: number, z: number) {
   let h = 0;
-  LEDGES.forEach(([x0, x1, z0, z1, lh], i) => {
+  LEDGES.forEach(([x0, x1, z0, z1, lh, slant], i) => {
     // (each edge wanders a pixel or two, in blocks, so a ledge reads as broken rock rather than a box)
     const jx = Math.round((hash2(z >> 1, i, 41) - 0.5) * 3),
-      jz = Math.round((hash2(x >> 1, i, 42) - 0.5) * 2.4);
-    if (x < x0 + jx || x >= x1 - jx || z < z0 + jz || z >= z1 + jz) return;
+      jz = Math.round((hash2(x >> 2, i, 42) - 0.5) * 2.4);
+    const inset = Math.round((z1 - z) * slant);
+    if (x < x0 + jx + inset || x >= x1 - jx - inset || z < z0 + jz || z >= z1 + jz) return;
     h = Math.max(h, lh + Math.round((x - 24) * 0.08));
   });
   // (kept inside the canvas: its top row is F above the footprint's back edge)
@@ -355,11 +348,16 @@ function apron(p: Pix, cx: number, cy: number, rx: number, ry: number, seed: num
   });
 }
 
-/** Each vein's seams in the mine's own canvas, its main seam first, then its branches: the mother lode down from the crest to the lintel, and one through each shoulder. */
-const SEAMS = (F: number): [number, number][][][] => [
-  [[[35, 4], [32, F - 4], [30, F + 5], [29, F + 11]], [[32, F - 4], [38, F + 3]], [[30, F + 4], [25, F + 9]]],
-  [[[16, F], [11, F + 10], [9, F + 20]], [[11, F + 10], [5, F + 15]]],
-  [[[43, F + 8], [39, F + 18], [40, F + 25]]],
+/**
+ * The veins as bands along the beds, in the mine's own canvas (x0, x1, y, thickness, where it swells): the main lode
+ * across the cut face, swelling into the adit's posts from either side, then one through the upper ledges and one
+ * through the left shoulder. A thin vein keeps only the main lode.
+ */
+const BEDS = (F: number): [number, number, number, number, number][] => [
+  [4, 16, F + 21, 2, 16],
+  [31, 44, F + 23, 2, 31],
+  [15, 37, F + 1, 2, 26],
+  [1, 13, F + 30, 1, 9],
 ];
 
 /**
@@ -373,7 +371,7 @@ export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vei
   const spent = vein === 'spent',
     thin = vein === 'thin';
   // the skirt: trodden ground out of the cut and round the foot, spoil and scree on it
-  apron(p, 24, F + 40, 23, 7.5, 4);
+  apron(p, 24, F + 41, 27, 7.5, 4);
   apron(p, 24, F + 36, 12, 6, 5);
 
   outcrop(p, F);
@@ -382,13 +380,11 @@ export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vei
   for (const [x, y] of [[5, F + 10], [41, F + 2], [22, F - 6], [12, F + 3]] as const)
     for (let i = 0; i < 3; i++) if (litRock(p, x + i, y)) p.set(x + i, y, MOSS[(i + x) & 1]);
 
-  // the gold: seams down through the beds, ending in pockets; a thin vein keeps its mother lode, dim, and a spent
-  // one only the gouges where they were cut out
-  SEAMS(F).forEach((v, i) => v.forEach((sm, b) => (spent || (thin && i > 0) ? scar(p, sm) : (!thin || b === 0) && seam(p, sm, thin, b > 0))));
-  if (!spent && !thin) {
-    // nuggets in the face round the adit, catching the light
-    for (const [x, y, big] of [[13, F + 23, true], [36, F + 13, false], [20, F + 3, false], [42, F + 29, false], [5, F + 27, false]] as const) ore(p, x, y, big);
-  }
+  // the gold: bands of ore along the beds; a thin vein keeps its main lode, dull, and a spent one only the gouges
+  // where they were cut out
+  BEDS(F).forEach(([x0, x1, y, t, sw], i) => band(p, x0, x1, y, thin ? 1 : t, sw, spent || (thin && i > 1) ? 'gouge' : thin ? 'dim' : 'rich'));
+  // pockets of ore in the face either side of the adit, catching the light
+  if (!spent && !thin) for (const [x, y, big] of [[10, F + 17, true], [35, F + 18, false], [24, F - 3, false]] as const) ore(p, x, y, big);
 
   // the adit: dark, lit from deep inside by the gold heaped at its far end
   const mx = ADIT.x,
@@ -525,15 +521,11 @@ const FROST = [0xc8d8e6, 0xeef4fa];
 // team placeholder ramp (swapped for the holder's colours at bake time)
 const TK = [0xff00f0, 0xff00f1, 0xff00f2, 0xff00f3, 0xff00f4, 0xff00f5];
 
-/** A Bright Seam: veins of raw gold streaked through the vein's rock, on rock only. */
+/** A Bright Seam: more beds of raw gold, bright, through the vein's upper ledges, on rock only. */
 function seamStreak(p: Pix) {
-  for (const [x0, y0, x1, y1] of [[8, 8, 22, 20], [26, 4, 40, 16], [14, 22, 30, 30]] as const)
-    for (let k = 0; k <= 16; k++) {
-      const x = Math.round(x0 + ((x1 - x0) * k) / 16),
-        y = Math.round(y0 + ((y1 - y0) * k) / 16 + (hash2(k, x0, 7) < 0.4 ? 1 : 0));
-      if (isRock(p, x, y)) p.set(x, y, k % 3 ? ORE[3] : ORE[4]);
-      if (isRock(p, x, y + 1)) p.set(x, y + 1, ORE[2]);
-    }
+  band(p, 14, 34, 11, 2, 24, 'bright');
+  band(p, 6, 20, 26, 2, 13, 'bright');
+  band(p, 30, 43, 27, 2, 36, 'bright');
 }
 
 /** A Watching Stone: a tall grey menhir, frost on its north face, in a ring of trampled snow; held, it wears its holder's colour. */
