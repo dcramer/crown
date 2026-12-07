@@ -14,7 +14,7 @@
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
 import { Pix, hash2 } from '../Pix';
-import { BLD_INK, CHITIN, GLOW, HOLLOW, ICE, PLATE, RIME, SINEW, TEAM, VEIN, blade, frill, grown, larva, layer, limb, shell, skirt, speckle, tone } from '../rimeKit';
+import { BLD_INK, BLOOD, CHITIN, GLOW, HOLLOW, ICE, PLATE, RIME, SINEW, TEAM, VEIN, blade, frill, grown, larva, layer, limb, shell, skirt, speckle, tone } from '../rimeKit';
 
 export const INK = BLD_INK;
 /** Dull ore in the Frost Pit (never lamplight: lighting.ts skips a mine's gold). */
@@ -277,134 +277,156 @@ const WELL = [ICE[0], ICE[1], GLOW[3], GLOW[4]];
 /** Earth turned up by a burrow: a cold grey-brown (r stays under the bake's red test). */
 const EARTH = [0x221c1c, 0x332a28, 0x463c36, 0x5a504a];
 
-/** A bone arch from (x0, y0) up through its crown at height `h` over the midpoint, down to (x1, y1), `w` thick at the feet. */
-function arch(l: Pix, x0: number, y0: number, x1: number, y1: number, h: number, w: number) {
-  const n = 60;
+/**
+ * A cocoon standing on end (fx/Brood.ts's morph egg, grown huge): a pale egg of bone shell narrower at the top, bound in
+ * bowed veins of chitin, sinew where they cross. `beat` swells it a pixel while the floe works.
+ */
+function cocoon(p: Pix, cx: number, foot: number, rx: number, ry: number, seed: number, beat = 0) {
+  ink(p, (l) => {
+    const cy = foot - ry + 1;
+    l.ellipse(cx, cy - beat * 0.5, rx + beat * 0.5, ry + beat * 0.5, (x, y, nx, ny) => {
+      // narrower above its middle, as an egg is
+      const sx = ny < 0 ? nx / (1 + ny * 0.3) : nx;
+      if (Math.abs(sx) > 1) return null;
+      const nz = Math.sqrt(Math.max(0, 1 - sx * sx - ny * ny));
+      const v = 0.22 + 0.78 * Math.max(0, -sx * 0.55 - ny * 0.62 + nz * 0.56);
+      const band = (y + 40 + Math.round(sx * sx * 3)) % 5;
+      if (band === 0 && Math.abs(sx) < 0.85 && ny > -0.8) return v > 0.5 ? CHITIN[3] : CHITIN[2];
+      if (Math.abs(sx + ny * 0.25 - 0.1) < 0.08 && ny > -0.6) return SINEW[2];
+      if (ny > 0.75) return tone(SINEW, v * 0.8, x, y);
+      return tone(PLATE, v + 0.08, x, y);
+    });
+    l.set(cx - 1, Math.round(cy - ry * 0.55), hash2(cx, seed, 3) < 0.5 ? PLATE[4] : ICE[3]);
+  });
+}
+
+/**
+ * The Spawning Floe: a wide pool of black brine ice in a low ribbed rim, flat and open to the sky, and three great
+ * cocoons standing up out of it (the swarm's spawning pool, its unhatched brood in plain sight; a pool lit violet under
+ * ribs read as one more Maw). The side's frill runs along the rim's back. At work the cocoons swell one after another.
+ */
+function spawningFloe(p: Pix, F: number, S: number, ph: number) {
+  const g = F;
+  crust(p, 24, g + 34, 24, 13, 41);
+  // the back of the rim: a thin roll of chitin, the side's frill torn along its crest (horns at its corners made it a
+  // small Lairmaw in silhouette)
+  mass(p, [[24, g + 22, 20, 5], [5, g + 27, 5, 5], [43, g + 27, 5, 5]], 44, { frost: 1, plate: 9 });
+  ink(p, (l) =>
+    frill(l, [
+      [3, g + 25],
+      [9, g + 19],
+      [24, g + 17],
+      [39, g + 19],
+      [45, g + 25],
+    ], 3),
+  );
+  // the floe: dark brine ice open to the sky, cracked, the sky's pale on its far half and frost at its edge
+  ink(p, (l) => {
+    l.ellipse(24, g + 31, 21, 10, (x, y, nx, ny) => {
+      const d = nx * nx + ny * ny;
+      if (d > 0.8) return d > 0.9 ? HOLLOW : CHITIN[1];
+      if (Math.abs(Math.sin(x * 0.45 + y * 0.9) + Math.cos(x * 0.21 - y * 0.4)) < 0.06 && d < 0.75) return ICE[1];
+      if (ny < -0.3 && Math.abs(nx + ny * 0.6 + 0.25) < 0.07) return ICE[3];
+      if (ny < -0.45) return tone(ICE, 0.5 - d * 0.35, x, y);
+      return tone(VEIN, 0.55 - d * 0.4 - ny * 0.2, x, y);
+    });
+  });
+  // the cocoons standing in it, the tallest at the back, each in a ring of broken ice
+  const beat = [0, 1, 2, 3].map((k) => (ph && (ph - 1) % 3 === k ? 1 : 0));
+  const eggs: [number, number, number, number][] = [[24, g + 30, 6, 12], [13, g + 34, 5, 10], [35, g + 35, 5, 9.5]];
+  eggs.forEach(([x, foot, rx, ry], k) => {
+    ink(p, (l) => l.ellipse(x, foot, rx + 1.5, 1.6, (xx, yy, nx, ny) => (ny < 0 ? ICE[2] : ICE[1])));
+    cocoon(p, x, foot, rx, ry, 46 + k, beat[k]);
+  });
+  // the near rim low over the pool's front
+  mass(p, [[24, g + 42, 18, 3.5], [6, g + 38, 5, 4], [42, g + 38, 5, 4]], 45, { plate: 9 });
+}
+
+/**
+ * A long spine (the Hydrolisk's shot) from its root at (x0, y0) out to its tip at (x1, y1): pale bone, lit down its left
+ * face, the last fifth red where it has been dipped, `w` thick at the root.
+ */
+function quill(l: Pix, x0: number, y0: number, x1: number, y1: number, w: number) {
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const n = Math.ceil(len * 2);
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     const x = x0 + (x1 - x0) * t,
-      y = y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * h;
-    const r = w * (1 - Math.sin(t * Math.PI) * 0.45);
+      y = y0 + (y1 - y0) * t;
+    const r = Math.max(0.5, w * (1 - t * 0.7));
     for (let yy = Math.floor(y - r); yy <= y + r; yy++)
       for (let xx = Math.floor(x - r); xx <= x + r; xx++) {
         const ex = xx + 0.5 - x,
           ey = yy + 0.5 - y;
         if (ex * ex + ey * ey > r * r) continue;
-        const k = -ex * 0.3 - ey;
-        // ringed every few pixels like a rib's growth, an ice spur at the crown
-        const seam = Math.floor(t * 9) !== Math.floor(((i + 1) / n) * 9);
-        l.set(xx, yy, seam ? PLATE[0] : k > r * 0.3 ? PLATE[4] : k > -r * 0.3 ? PLATE[3] : PLATE[1]);
+        const k = ex + ey * 0.4;
+        if (t > 0.76) l.set(xx, yy, k < 0 ? BLOOD[2] : BLOOD[1]);
+        else l.set(xx, yy, k < -r * 0.25 ? PLATE[4] : k < r * 0.35 ? PLATE[3] : PLATE[1]);
       }
   }
 }
 
 /**
- * The Spawning Floe: a wide pool of frozen brine in a low rim, eggs dark under the ice with the Mouth's light welling
- * through them, and two great bone ribs arched across it (the swarm's spawning pool, kept as a ribcage over a well).
- * Wide and low with daylight under its arches. Always alive: the light under the ice swells and fades.
- */
-function spawningFloe(p: Pix, F: number, S: number, ph: number) {
-  const g = F;
-  const b = BREATH[ph];
-  crust(p, 24, g + 34, 24, 13, 41);
-  // the back of the rim: a thin roll of chitin
-  mass(p, [[24, g + 19, 20, 5], [5, g + 25, 5, 5], [43, g + 25, 5, 5]], 44, { frost: 1, plate: 9 });
-  // the floe: dark brine ice, the light welling up under it in the middle, eggs frozen in it each with a violet heart
-  const eggs = [[13, g + 27], [21, g + 30], [29, g + 26], [35, g + 31], [18, g + 36], [28, g + 36]];
-  ink(p, (l) => {
-    l.ellipse(24, g + 30, 21, 11, (x, y, nx, ny) => {
-      const d = nx * nx + ny * ny;
-      for (const [ex, ey] of eggs) {
-        const e = (x + 0.5 - ex) ** 2 / 6 + (y + 0.5 - ey) ** 2 / 3;
-        if (e < 1) return e < 0.25 + b * 0.2 ? GLOW[3 + (b > 0.7 && e < 0.15 ? 1 : 0)] : e < 0.55 ? GLOW[1] : CHITIN[1];
-      }
-      if (d > 0.8) return d > 0.9 ? HOLLOW : CHITIN[1];
-      if (Math.abs(Math.sin(x * 0.45 + y * 0.9) + Math.cos(x * 0.21 - y * 0.4)) < 0.05 && d < 0.7) return ICE[2];
-      if (ny < -0.3 && Math.abs(nx + ny * 0.6 + 0.25) < 0.07) return ICE[3];
-      if (ny < -0.5 && d < 0.8) return tone(ICE, 0.55 - d * 0.3, x, y);
-      return d < 0.3 + b * 0.12 ? tone(WELL, 0.62 + b * 0.15 - d * 0.9, x, y) : tone(ICE, 0.32 - d * 0.25 - ny * 0.15, x, y);
-    });
-  });
-  // the far rib, then the side's membrane slung under both crowns, then the near rib
-  ink(p, (l) => arch(l, 6, g + 26, 42, g + 26, 18, 1.8));
-  web(p, 14, g + 10, 34, g + 10, 5, 42);
-  ink(p, (l) => arch(l, 3, g + 35, 45, g + 35, 15, 2));
-  // ice spurs at the ribs' crowns, and the near rim low over the pool's front
-  spines(p, [[24, g + 8, 0, 4], [24, g + 20, -1, 3]]);
-  mass(p, [[24, g + 42, 18, 3.5], [6, g + 38, 5, 4], [42, g + 38, 5, 4]], 45, { plate: 9 });
-}
-
-/**
- * The Hydrolisk Den: the Hydrolisk's own frost hood grown huge, fanned up out of a low den mound, its rim the side's
- * membrane and its throat ribbed bone; the den's mouth a dark hole lit violet under it, a coiled spine on its flank.
- * A tall rounded fan on a narrow foot. At work the hood flares and the mouth lights.
+ * The Hydrolisk Den: a low den mound bristling with a fan of the Hydrolisk's long pale spines, red-tipped, standing up
+ * out of it like a full quiver (a hood fanned over a lit hole read as an egg or a portal, and nothing in the Hydrolisk).
+ * The side's membrane is webbed over the spines' roots, as on the Hydrolisk's hood. At work the fan flares.
  */
 function hydroliskDen(p: Pix, F: number, S: number, ph: number) {
   const g = F;
   const b = BREATH[ph];
-  crust(p, 24, g + 40, 16, 8, 51);
-  // the hood: a cobra's, taller than wide, reared over the den; the side's membrane its outer face, a throat of ribbed
-  // bone inside, every rib running out past the rim to an ice point
-  const hx = 24,
-    hy = g + 11,
-    rx = 14 + b,
-    ry = 22;
-  const base: [number, number] = [hx, g + 33];
-  const ribs = 7;
-  const tipOf = (k: number): [number, number] => {
-    const a = Math.PI * (1.02 + (0.96 * k) / (ribs - 1));
-    return [hx + Math.cos(a) * (rx + 2.5), hy + Math.sin(a) * (ry + 2.5) + (k === 0 || k === ribs - 1 ? 6 : 0)];
-  };
+  crust(p, 24, g + 40, 18, 8, 51);
+  // the fan: seven spines from one root in the den, spread from up-left to up-right, the middle ones longest
+  const rx = 24,
+    ry = g + 32;
+  const n = 7;
+  const tips: [number, number][] = [];
+  for (let k = 0; k < n; k++) {
+    const t = k / (n - 1);
+    const a = Math.PI * (1.22 + 0.56 * t) + (t - 0.5) * b * 0.12;
+    const len = 40 - Math.abs(t - 0.5) * 22 + hash2(k, 1, 51) * 3;
+    tips.push([rx + Math.cos(a) * len, ry + Math.sin(a) * len]);
+  }
+  ink(p, (l) => tips.forEach(([tx, ty], k) => quill(l, rx + (tx - rx) * 0.08, ry + (ty - ry) * 0.08, tx, ty, k === 0 || k === n - 1 ? 1.6 : 1.9)));
+  // the side's membrane webbed over the spines' roots, as on the Hydrolisk's hood, their ribs showing through it and
+  // its edge ragged
   ink(p, (l) => {
-    l.ellipse(hx, hy, rx, ry, (x, y, nx, ny) => {
-      if (y > g + 33) return null;
-      const d = Math.sqrt(nx * nx + ny * ny);
-      const lit = -nx * 0.35 - ny * 0.3;
-      // (pale and mid paint, the deep step only at the foot: deep, the cyan seat's hood sat on the crust's grey-blue)
-      if (d > 0.7) return d > 0.94 ? CHITIN[0] : hash2(x >> 1, y >> 1, 53) < 0.05 ? null : TEAM[lit > 0.2 ? 4 : lit > -0.25 || ny < 0.6 ? 3 : 2];
-      if (d > 0.64) return CHITIN[0];
-      // the underside in its own shadow, a breath of the Mouth's light low in it
-      return d < 0.3 && ny > 0.3 ? tone(GLOW, 0.3 + (0.3 - d), x, y) : tone(CHITIN, 0.42 + lit * 0.45 - d * 0.2, x, y);
-    });
-    for (let k = 0; k < ribs; k++) {
-      const [tx, ty] = tipOf(k);
-      const ix = base[0] + (tx - base[0]) * 0.66,
-        iy = base[1] + (ty - base[1]) * 0.66;
-      l.line(base[0], base[1] - 4, ix, iy, k < ribs / 2 ? PLATE[3] : PLATE[2]);
-      blade(l, base[0] + (tx - base[0]) * 0.9, base[1] + (ty - base[1]) * 0.9, base[0] + (tx - base[0]) * 0.97, base[1] + (ty - base[1]) * 0.97, tx, ty, 1.1);
-    }
-  });
-  // the den: a low mound of plated lobes under the hood, the coil wound on its flank
-  mass(p, [[24, g + 36, 12, 8], [15, g + 40, 5, 4], [33, g + 40, 5, 4]], 52);
-  ink(p, (l) => {
-    l.ellipse(35, g + 33, 6, 4, (x, y, nx, ny) => {
-      const d = nx * nx + ny * ny;
-      if (d < 0.2) return null;
-      const seg = Math.floor((Math.atan2(ny, nx) + Math.PI) * 3) % 2;
-      return seg ? tone(PLATE, 0.7 - ny * 0.3, x, y) : tone(CHITIN, 0.6 - ny * 0.3, x, y);
+    const pts: [number, number][] = [[rx, ry]];
+    for (const [tx, ty] of tips) pts.push([rx + (tx - rx) * 0.38, ry + (ty - ry) * 0.38]);
+    l.poly(pts, (x, y) => {
+      const d = Math.hypot(x + 0.5 - rx, y + 0.5 - ry);
+      if (d > 10 && hash2(x, y >> 1, 52) < 0.22) return null;
+      const a = Math.atan2(y + 0.5 - ry, x + 0.5 - rx);
+      const rib = tips.some(([tx, ty]) => Math.abs(Math.atan2(ty - ry, tx - rx) - a) < 0.05);
+      return rib ? PLATE[2] : TEAM[d > 11 ? 2 : x < rx ? 4 : 3];
     });
   });
-  // the mouth under the hood: dark, lit violet deep in it
-  throat(p, 24, g + 37, 6, 2.5, 3, 53, true, b);
+  // the den: a low mound of plated lobes over the fan's root, a dark hole in its front (unlit: the lit mouth is the Maws')
+  mass(p, [[24, g + 38, 14, 7], [12, g + 41, 6, 4], [36, g + 41, 6, 4]], 52);
+  ink(p, (l) => l.ellipse(24, g + 40, 5, 2.5, (x, y, nx, ny) => (ny < -0.4 ? SINEW[1] : HOLLOW)));
+  // a few spent spines lying on the crust
+  ink(p, (l) => {
+    quill(l, 5, g + 45, 13, g + 43, 0.9);
+    quill(l, 43, g + 44, 36, g + 46, 0.9);
+  });
 }
 
 /**
  * The Devolution Chamber: three ribbed pods standing out of one root, the tallest in the middle and the others leaning
- * off it, banded in bone, a seam of the Mouth's light down each and vents breathing in their flanks. At work the pods
+ * off it, banded in bone, a seam of the Mouth's light down the tall one and vents breathing in their flanks. At work the pods
  * swell one after another.
  */
 function devolutionChamber(p: Pix, F: number, S: number, ph: number) {
   const g = F;
   crust(p, 24, g + 40, 17, 8, 61);
-  const pod = (cx: number, cy: number, rx: number, ry: number, lean: number, swell: number) =>
+  const pod = (cx: number, cy: number, rx: number, ry: number, lean: number, swell: number, seam = false) =>
     ink(p, (l) => {
       l.ellipse(cx, cy, rx + swell, ry + swell, (x, y, nx, ny) => {
         const sx = nx + lean * ny * 0.5;
         const nz = Math.sqrt(Math.max(0, 1 - sx * sx - ny * ny));
         const v = 0.22 + 0.78 * Math.max(0, -sx * 0.55 - ny * 0.62 + nz * 0.56);
         const rib = (y - g + 100 + Math.round(sx * sx * 4)) % 5;
-        // a hairline seam (wider, the light was a tenth of the chamber and the violet seat's own paint)
-        if (Math.abs(x + 0.5 - cx - lean * ny * rx * 0.5) < 0.6 && ny > -0.85 && ny < 0.75) return GLOW[swell ? 4 : 3];
+        // one hairline seam, the tall pod's (three, and wider, competed with the Maws' light)
+        if (seam && Math.abs(x + 0.5 - cx - lean * ny * rx * 0.5) < 0.6 && ny > -0.85 && ny < 0.75) return GLOW[swell ? 4 : 3];
         if (rib === 0) return CHITIN[0];
         if (rib === 1 && ny < 0.6) return tone(PLATE, v + 0.15, x, y);
         if (rib <= 2 && ny < 0.6) return tone(PLATE, v - 0.05, x, y);
@@ -425,7 +447,7 @@ function devolutionChamber(p: Pix, F: number, S: number, ph: number) {
   });
   web(p, 3, g + 6, 14, g + 1, 5, 63);
   web(p, 34, g + 3, 45, g + 9, 5, 65);
-  pod(24, g + 17, 8, 19, 0, sw[1]);
+  pod(24, g + 17, 8, 19, 0, sw[1], true);
   ink(p, (l) => {
     vent(l, 19, g + 14, 6);
     vent(l, 28, g + 16, 5);
@@ -436,50 +458,53 @@ function devolutionChamber(p: Pix, F: number, S: number, ph: number) {
 }
 
 /**
- * The Lurcher Den: a long burrow of turned earth and rime, a dark tunnel at its front, and a burst of long ice spines
- * raked back out of it, a Lurcher's strike frozen in place; the side's frill along the mound between their roots. At
- * work the spines thrust up from under it in turn.
+ * The Lurcher Den: a Lurcher going under, grown into a long low burrow: a hump of turned earth and rime half sunk in a
+ * ring of thrown clods, its long ice spines raked flat back along it and trailing out past its tail, the side's frill
+ * along its crest, and the dark tunnel it dives into at the front. Nothing stands upright. At work the spines lift and
+ * settle in turn, as a Lurcher's do before it strikes.
  */
 function lurcherDen(p: Pix, F: number, S: number, ph: number) {
   const g = F;
-  crust(p, 22, g + 38, 24, 10, 71);
-  const up = (k: number) => (ph && (ph + k) % 3 === 0 ? 3 : 0);
-  // the spines: long, raked back to the west, far ones first
-  const far: [number, number, number, number][] = [[14, g + 24, -12, 24], [22, g + 22, -8, 30], [31, g + 23, -6, 27], [38, g + 26, -3, 20]];
-  ink(p, (l) => far.forEach(([x, y, dx, h], k) => blade(l, x, y, x + dx * 0.35, y - h * 0.55 - up(k), x + dx, y - h - up(k), 2.2)));
-  // the burrow: a long mound of earth crusted in rime
+  crust(p, 24, g + 38, 24, 9, 71);
+  const up = (k: number) => (ph && (ph + k) % 3 === 0 ? 2 : 0);
+  // the ring of thrown earth round the hole it dug: clods heaped at the far side and the ends
   ink(p, (l) => {
-    l.ellipse(24, g + 34, 22, 10, (x, y, nx, ny) => {
-      if (ny > 0.55) return null;
+    l.ellipse(25, g + 35, 22, 7, (x, y, nx, ny) => {
+      const d = nx * nx + ny * ny;
+      if (d < 0.55 && ny > -0.6) return null;
+      const v = -nx * 0.4 - ny * 0.6;
+      return hash2(x >> 1, y, 75) < 0.25 ? tone(RIME, 0.4 + v * 0.4, x, y) : tone(EARTH, 0.4 + v * 0.5 + (hash2(x, y, 76) < 0.2 ? 0.3 : 0), x, y);
+    });
+  });
+  // the far spines: long and flat, raked back to the west from roots along the crest, their tips past the burrow's tail
+  const far: [number, number, number, number][] = [[30, g + 28, -28, 11], [22, g + 29, -21, 7], [36, g + 29, -18, 13]];
+  ink(p, (l) => far.forEach(([x, y, dx, dy], k) => blade(l, x, y, x + dx * 0.5, y - dy * 0.4 - up(k), x + dx, y - dy - up(k) * 1.5, 2.2)));
+  // the burrow: a long low hump of earth crusted in rime, sunk to its flanks
+  ink(p, (l) => {
+    l.ellipse(24, g + 34, 19, 6, (x, y, nx, ny) => {
+      if (ny > 0.5) return null;
       const v = -nx * 0.45 - ny * 0.7;
       return hash2(x, y, 72) < 0.38 - ny * 0.35 ? tone(RIME, 0.45 + v * 0.5, x, y) : tone(EARTH, 0.45 + v * 0.6, x, y);
     });
-    // clods thrown up along it
-    for (let i = 0; i < 9; i++) {
-      const x = Math.round(5 + hash2(i, 1, 73) * 38),
-        y = Math.round(g + 27 + hash2(i, 2, 73) * 8);
-      if (l.has(x, y)) l.set(x, y, EARTH[3]);
-    }
+    // the plated back breaking out of the earth along the crest
+    l.ellipse(23, g + 31, 13, 3, (x, y, nx, ny) => (ny > 0.4 ? null : ((x + 40) % 4 === 0 ? CHITIN[0] : tone(PLATE, 0.6 - ny * 0.3 - nx * 0.15, x, y))));
   });
   ink(p, (l) =>
     frill(l, [
-      [9, g + 29],
-      [18, g + 26],
-      [28, g + 26],
-      [38, g + 29],
+      [10, g + 30],
+      [17, g + 28],
+      [30, g + 28],
+      [37, g + 30],
     ], 3),
   );
-  // the side's membrane torn between the two tallest spines
-  web(p, 15, g + 4 - up(0), 24, g - 2 - up(1), 5, 74);
-  // the tunnel: a dark hole torn in the mound's front, lit far down, earth spilled before it
+  // the tunnel at its front, where it dives: dark (the lit mouth is the Maws'), earth spilled before it
   ink(p, (l) => {
-    l.ellipse(30, g + 35, 7, 4, (x, y, nx, ny) => (ny < -0.5 ? EARTH[1] : nx * nx + ny * ny > 0.6 ? SINEW[1] : HOLLOW));
-    l.set(29, g + 37, GLOW[2]);
-    l.set(31, g + 37, GLOW[1 + (ph & 1)]);
+    l.ellipse(41, g + 35, 5, 3.5, (x, y, nx, ny) => (ny < -0.5 ? EARTH[1] : nx * nx + ny * ny > 0.6 ? SINEW[1] : HOLLOW));
+    for (const [x, y] of [[36, g + 39], [44, g + 39], [46, g + 37], [40, g + 40]]) l.set(x, y, EARTH[3]);
   });
-  // the near spines, out over the front
-  const near: [number, number, number, number][] = [[10, g + 33, -9, 18], [18, g + 31, -7, 22], [40, g + 33, 4, 14]];
-  ink(p, (l) => near.forEach(([x, y, dx, h], k) => blade(l, x, y, x + dx * 0.35, y - h * 0.55 - up(k + 1), x + dx, y - h - up(k + 1), 2.4)));
+  // the near spines, flat along its flank and out past its tail
+  const near: [number, number, number, number][] = [[27, g + 33, -26, 4], [18, g + 34, -17, 1]];
+  ink(p, (l) => near.forEach(([x, y, dx, dy], k) => blade(l, x, y, x + dx * 0.5, y - dy * 0.4 - up(k + 1), x + dx, y - dy - up(k + 1) * 1.5, 2.4)));
 }
 
 /**
@@ -577,97 +602,147 @@ function muteSpire(p: Pix, F: number, S: number, ph: number) {
 }
 
 /**
- * The Maw Pit: a gullet open in the ground, ice teeth set round its rim, and two great mandibles of plated chitin
- * rising either side of it and hooking in over the pit like a trap sprung open. At work they close and open, chewing.
+ * A jawbone: a quadratic from the hinge (x0, y0) bending through (x1, y1) to the snout (x2, y2), `w0` thick at the hinge
+ * and `w1` at the snout, grey bone banded in chitin, a row of ice teeth along the side `s` faces (−1 up, 1 down).
+ */
+function jawbone(l: Pix, x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, w0: number, w1: number, s: number) {
+  const n = 48;
+  const at = (t: number): [number, number] => {
+    const u = 1 - t;
+    return [u * u * x0 + 2 * u * t * x1 + t * t * x2, u * u * y0 + 2 * u * t * y1 + t * t * y2];
+  };
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const [x, y] = at(t);
+    const r = (w0 + (w1 - w0) * t) / 2;
+    for (let yy = Math.floor(y - r); yy <= y + r; yy++)
+      for (let xx = Math.floor(x - r); xx <= x + r; xx++) {
+        const ex = xx + 0.5 - x,
+          ey = yy + 0.5 - y;
+        if (ex * ex + ey * ey > r * r) continue;
+        const v = 0.5 - ey / r * 0.35 - ex / r * 0.1;
+        const band = Math.floor(t * 7) !== Math.floor((t + 0.025) * 7);
+        l.set(xx, yy, band && t < 0.85 ? CHITIN[2] : tone(PLATE, v, xx, yy));
+      }
+  }
+  // the teeth: long ice fangs along the biting edge, the longest toward the snout
+  for (let k = 0; k < 7; k++) {
+    const t = 0.3 + k * 0.1;
+    const [x, y] = at(t);
+    const r = (w0 + (w1 - w0) * t) / 2;
+    const h = 3 + (k % 2 ? 0 : 1) + (k > 3 ? 1 : 0);
+    const ty = y + s * r;
+    for (let j = 0; j < h; j++) {
+      l.set(Math.round(x), Math.round(ty + s * j), ICE[j === h - 1 ? 3 : j === 0 ? 1 : 2]);
+      if (j < h - 2) l.set(Math.round(x) + 1, Math.round(ty + s * j), ICE[0]);
+    }
+  }
+}
+
+/**
+ * The Maw Pit: the Cold Maw's jaw lying on its side in a pit rim, grey and unlit, gaping: the long lower jaw along the
+ * pit, the skull and upper jaw reared up off its hinge, ice fangs top and bottom, the side's crest down its brow (two
+ * claws over a lit throat read as a Maw). At work the jaw works, closing and opening.
  */
 function mawPit(p: Pix, F: number, S: number, ph: number) {
   const g = F;
   const shut = [0, 1, 2, 1][ph];
-  crust(p, 24, g + 38, 22, 10, 101);
-  // the far lip, the gullet and its teeth
-  mass(p, [[24, g + 25, 17, 5], [8, g + 29, 5, 5], [40, g + 29, 5, 5]], 103, { frost: 1, plate: 9 });
-  throat(p, 24, g + 31, 15, 5, 6, 104, true, shut / 2);
-  // the mandibles: thick plated scythes rising out of the ground either side and hooking in, ice at the edge
-  const mand = (s: number) =>
-    ink(p, (l) => {
-      const x0 = 24 + s * 15,
-        y0 = g + 34;
-      // up and out of the ground, then hooking in over the pit; closing swings the tip in and down
-      const cx1 = x0 + s * 7,
-        cy1 = g - 4,
-        tx = 24 + s * (7 - shut * 2.5),
-        ty = g + 2 + shut * 4;
-      const pts: [number, number][] = [];
-      for (let i = 0; i <= 40; i++) {
-        const t = i / 40,
-          u = 1 - t;
-        pts.push([u * u * x0 + 2 * u * t * cx1 + t * t * tx, u * u * y0 + 2 * u * t * cy1 + t * t * ty]);
-      }
-      pts.forEach(([x, y], i) => {
-        const t = i / 40;
-        const w = 4.2 * (1 - t * 0.75);
-        for (let yy = Math.floor(y - w); yy <= y + w; yy++)
-          for (let xx = Math.floor(x - w); xx <= x + w; xx++) {
-            const ex = xx + 0.5 - x,
-              ey = yy + 0.5 - y;
-            if (ex * ex + ey * ey > w * w) continue;
-            // the inner edge ice, the outer face plated bone over chitin
-            const inner = ex * -s > w * 0.45;
-            const band = Math.floor(t * 8) !== Math.floor((t + 0.03) * 8);
-            const v = 0.45 - ex * 0.08 - ey * 0.1;
-            l.set(xx, yy, inner ? (t > 0.2 ? tone(ICE, 0.7 - ey * 0.1, xx, yy) : SINEW[2]) : band ? CHITIN[0] : t < 0.55 ? tone(PLATE, v + 0.2, xx, yy) : tone(CHITIN, v + 0.25, xx, yy));
-          }
-      });
-      l.set(Math.round(tx), Math.round(ty), ICE[3]);
-    });
-  mand(-1);
-  mand(1);
-  web(p, 2, g + 12, 8, g + 26, 4, 102);
-  web(p, 40, g + 26, 46, g + 12, 4, 107);
-  // the near lip of the pit and its teeth
-  mass(p, [[24, g + 41, 15, 4], [10, g + 39, 6, 5], [38, g + 39, 6, 5]], 105, { plate: 9 });
+  crust(p, 24, g + 38, 23, 10, 101);
+  // the far lip of the pit and the dark pit (unlit: the lit mouth is the Maws')
+  mass(p, [[24, g + 31, 19, 4], [6, g + 34, 5, 4], [42, g + 34, 5, 4]], 103, { frost: 1, plate: 9 });
+  ink(p, (l) => l.ellipse(24, g + 36, 19, 5, (x, y, nx, ny) => (ny < -0.5 ? CHITIN[1] : HOLLOW)));
+  // the lower jaw lying along the pit, fangs up; then the skull at the hinge and the upper jaw reared over it, fangs down
+  ink(p, (l) => jawbone(l, 6, g + 30, 26, g + 36, 45, g + 30, 7, 4, -1));
+  // the side's crest: a torn fin of membrane down the brow and the upper jaw's back, tallest over the skull
+  const jaw: [number, number, number, number, number, number] = [9, g + 25, 16, g + 8 + shut, 37, g - 3 + shut * 5];
   ink(p, (l) => {
-    for (const x of [14, 19, 24, 29, 34]) blade(l, x, g + 38, x + (x < 24 ? 1 : x > 24 ? -1 : 0), g + 36, x + (x < 24 ? 1 : x > 24 ? -1 : 0), g + 34, 1.3, false);
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60,
+        u = 1 - t;
+      if (t > 0.75) break;
+      const x = u * u * jaw[0] + 2 * u * t * jaw[2] + t * t * jaw[4],
+        y = u * u * jaw[1] + 2 * u * t * jaw[3] + t * t * jaw[5];
+      // out along the jaw's normal, up and back off its curve
+      const dx = 2 * u * (jaw[2] - jaw[0]) + 2 * t * (jaw[4] - jaw[2]),
+        dy = 2 * u * (jaw[3] - jaw[1]) + 2 * t * (jaw[5] - jaw[3]),
+        len = Math.hypot(dx, dy) || 1;
+      const r = (8 - 4 * t) / 2,
+        h = 2 + 4 * (1 - t / 0.75) * (0.7 + 0.3 * Math.sin(t * 40));
+      for (let k = 0; k < r + h; k += 0.5) l.set(Math.round(x + (dy / len) * k), Math.round(y - (dx / len) * k), TEAM[k > r + h - 1.5 ? 4 : k < r + 1 ? 2 : 3]);
+    }
   });
-  motes(p, 24, g + 28, 12, 106 + shut);
+  ink(p, (l) => {
+    jawbone(l, ...jaw, 8, 4, 1);
+    // the skull's back over the hinge, an empty socket in it
+    l.ellipse(9, g + 24, 6, 6, (x, y, nx, ny) => (nx * nx + ny * ny > 0.75 ? PLATE[1] : tone(PLATE, 0.6 - ny * 0.3 - nx * 0.15, x, y)));
+    l.ellipse(11, g + 22, 2, 1.6, HOLLOW);
+  });
+  // the near lip of the pit, low over the jaw's foot
+  mass(p, [[24, g + 43, 16, 3.5], [8, g + 41, 6, 4], [40, g + 41, 6, 4]], 105, { plate: 9 });
 }
 
-/** The Shrunken Colony: a plated bulb rooted on four ice claws, a crown of spines with the Mouth's eye in it (it sees what hides). */
+/**
+ * The Shrunken Colony: a stalk of plated chitin rooted on ice claws, a spiked head on top with the Mouth's one eye in it
+ * (it sees what hides): the narrowest thing the swarm raise (a squat spiked bulb read as one more lobed mound). The
+ * eye widens and looks about.
+ */
 function shrunkenColony(p: Pix, F: number, S: number, ph: number) {
   const g = F;
   const b = BREATH[ph];
-  crust(p, 16, g + 18, 16, 14, 111);
-  claw(p, 11, g + 16, 3, g + 14, 2.2);
-  claw(p, 21, g + 16, 29, g + 14, 2.2);
+  crust(p, 16, g + 20, 13, 10, 111);
+  claw(p, 13, g + 15, 6, g + 13, 1.8);
+  claw(p, 19, g + 15, 26, g + 13, 1.8);
+  // the stalk: a tapering column of chitin ringed in bone plates, a little bowed, sinew at its root
+  const hy = g - 14;
   ink(p, (l) => {
-    l.ellipse(16, g + 22, 6, 5, (x, y) => tone(SINEW, 0.5, x, y));
+    for (let y = hy; y <= g + 20; y++) {
+      const t = (y - hy) / (g + 20 - hy);
+      const cx = 16 + Math.sin(t * Math.PI) * 1.2,
+        hw = 2.6 + t * t * 3.4;
+      for (let x = Math.floor(cx - hw); x <= Math.ceil(cx + hw); x++) {
+        const nx = (x + 0.5 - cx) / (hw + 0.5);
+        if (Math.abs(nx) > 1) continue;
+        const nz = Math.sqrt(1 - nx * nx);
+        const v = 0.22 + 0.78 * Math.max(0, -nx * 0.6 + nz * 0.5);
+        const ring = (y - g + 60 + Math.round(nx * nx * 2)) % 7;
+        l.set(x, y, t > 0.85 ? tone(SINEW, v, x, y) : ring === 0 ? CHITIN[0] : ring < 3 ? tone(PLATE, v + (ring === 1 ? 0.15 : 0), x, y) : tone(CHITIN, v + 0.05, x, y));
+      }
+    }
   });
+  // the head: a plated bulb on the stalk, ice spines standing out of it all round its top (a crown of upright spines
+  // and a membrane read as a raised hand), the side's frill as a collar under it
   ink(p, (l) => {
-    l.ellipse(16, g + 4, 10, 15, (x, y, nx, ny) => {
+    for (const a of [-170, -140, -112, -90, -68, -40, -10]) {
+      const r = (a * Math.PI) / 180,
+        h = a === -90 ? 9 : Math.abs(a + 90) < 30 ? 8 : 6;
+      const x0 = 16 + Math.cos(r) * 5,
+        y0 = hy + Math.sin(r) * 5.5;
+      blade(l, x0, y0, x0 + Math.cos(r) * h * 0.5, y0 + Math.sin(r) * h * 0.5, x0 + Math.cos(r) * h, y0 + Math.sin(r) * h, 1.5, true);
+    }
+  });
+  ink(p, (l) => frill(l, [[10, hy + 10], [12, hy + 11], [20, hy + 11], [22, hy + 10]], 3));
+  ink(p, (l) => {
+    l.ellipse(16, hy, 7.5, 8, (x, y, nx, ny) => {
       const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
       const v = 0.22 + 0.78 * Math.max(0, -nx * 0.55 - ny * 0.62 + nz * 0.56);
-      const band = (y - g + 40 + Math.round(nx * nx * 3)) % 6;
-      if (ny < 0.3 && band === 0) return CHITIN[0];
-      if (ny < 0.3 && band < 3) return tone(PLATE, v + (band === 1 ? 0.15 : 0), x, y);
+      const band = (y - g + 40 + Math.round(nx * nx * 3)) % 5;
+      if (ny < 0 && band === 0) return CHITIN[0];
+      if (ny < 0 && band < 3) return tone(PLATE, v + (band === 1 ? 0.15 : 0), x, y);
       return tone(CHITIN, v + 0.04, x, y);
     });
   });
-  ink(p, (l) => {
-    for (const [x, dx, h] of [[9, -3, 9], [12, -1, 12], [16, 0, 14], [20, 1, 12], [23, 3, 9]] as const) blade(l, x, g - 6, x + dx * 0.5, g - 6 - h * 0.6, x + dx, g - 6 - h, 1.6, true);
-  });
   // the eye: it widens and looks about
   ink(p, (l) => {
-    l.ellipse(16, g + 2, 4, 3 + b * 0.6, (x, y, nx, ny) => (nx * nx + ny * ny > 0.6 ? SINEW[1] : HOLLOW));
+    l.ellipse(16, hy + 1, 4.5, 3 + b * 0.6, (x, y, nx, ny) => (nx * nx + ny * ny > 0.6 ? SINEW[1] : HOLLOW));
     const look = [0, -1, 0, 1][ph];
-    l.set(16 + look, g + 2, GLOW[4]);
-    l.set(15 + look, g + 2, GLOW[3]);
-    l.set(16 + look, g + 3, GLOW[2]);
+    l.set(16 + look, hy + 1, GLOW[4]);
+    l.set(15 + look, hy + 1, GLOW[3]);
+    l.set(17 + look, hy + 1, GLOW[3]);
+    l.set(16 + look, hy + 2, GLOW[2]);
   });
-  web(p, 5, g - 3, 10, g + 6, 3, 112);
-  claw(p, 9, g + 14, 1, g + 27, 2.6);
-  claw(p, 23, g + 14, 31, g + 27, 2.6);
-  claw(p, 14, g + 17, 11, g + 30, 2.4);
-  claw(p, 19, g + 17, 22, g + 30, 2.4);
+  // the near claws, dug into the crust
+  claw(p, 13, g + 17, 6, g + 26, 2.2);
+  claw(p, 19, g + 17, 26, g + 26, 2.2);
 }
 
 /**
@@ -922,8 +997,8 @@ export const RIME_HERO: Partial<Record<BuildingKey, Hero>> = {
   stables: hero(3, 18, lurcherDen, undefined, { n: 3 }),
   arcane: hero(3, 22, defrosterMound, [{ x: 25, y: 20, kind: 'magic' }], { n: 3, always: true }),
   aviary: hero(3, 40, muteSpire, undefined, { n: 3 }),
-  workshop: hero(3, 14, mawPit, [{ x: 24, y: 28, kind: 'magic' }], { n: 3 }),
-  tower: hero(2, 22, shrunkenColony, [{ x: 16, y: 0, kind: 'magic' }], { n: 3, always: true }),
+  workshop: hero(3, 14, mawPit, undefined, { n: 3 }),
+  tower: hero(2, 34, shrunkenColony, [{ x: 16, y: -15, kind: 'magic' }], { n: 3, always: true }),
   mineworks: hero(3, FROST_TOP, (p, F, S, ph) => frostPit(p, F, S, 2, ph), undefined, { n: 3 }),
   tumour: hero(1, 4, tumour, undefined, { n: 3, always: true }),
 };
