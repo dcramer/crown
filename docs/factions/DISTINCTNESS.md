@@ -394,6 +394,16 @@ Both peoples showed bronze and green light, and readers took the Council for the
 - **The Gnash keep** warm tarnished bronze in mass, the yellow-green Bitterium, and round resting light: lamps, lit doors, tube breeches, seed glow (the Gnash owner confirms). Their attacks may be straight (the Obelisk's beam, the Tankard's cone of fire); there the hue alone parts them, yellow-green against sea-green.
 - **It is a colour change,** so the Council's owner signs it off on the colour rows by day and at night, not on the flat black. It goes in the Council outline pass, before its read, and that read counts the Council ↔ Gnash confusions.
 
+### At night (2026-12-07, after council1 held: people at 4× by night fell 74 → 40%)
+
+Everything else in council1 rose: role at 4×, people at 3×, the siege, and the Gnash confusion fell from 68 to 19. At night at 4× the wrought became "a machine": "glowing ring on pedestal machine", "blue machine with horn prongs", "ring with yellow eyes, tubes"; the Ingeneer "small red-capped man by machine", called the Gnash 4 times in 5. On main the night read rode on sea-green glow points and a pale block; the branch thinned the light into lines that the night grade swallows, and team blue and dark metal covered the stone. The fix restores those two cues without undoing the split from the Gnash:
+
+- **The slot is the night beacon.** Every wrought has one slot on the front face of its block, centred, horizontal, at least 2 rows tall and 5 px wide at 1×, `LEY[3]` with a `LEY[4]` core, glowing after dusk (`lighting.ts`). It is the brightest thing on the unit at night. By night the lit share may run 2–5% (the 6% cap stands); it is still a straight slot, never round. Ashlar's core is this slot, larger.
+- **Nothing else lights the rig.** No lit ring, lamp, eye or tube: the Parishield's ring is verdigris metal, not light. Any second light is dimmer than the slot and a straight line.
+- **The stone shows.** The pale limestone face is the largest single area of every block, uncovered: the Council's value at night, as the white surcoat is the Empire's. Team colour is the square enamel plate only, about an eighth of the unit at most, never panels wrapped round the block ("blue machine").
+- **No man, no face.** The wrought are headless blocks; a pale face or hat would break the people mark, not mend it. The one man is the Ingeneer: his team colour is a square enamel badge on the apron, never his cap (a dyed cap is the Company's, a red cap by a machine read as the Gnash), and his lens glows sea-green as his slot.
+- **The re-read** is judged against main at night at 4× first, and must still clear the full gate (day and night, 3× and 4×).
+
 ### The outline pass (the role pass, after the Night Elms)
 
 The coordinator's plan item, and since the user's "go bolder" (2026-12-04) the Council's outline pass: the same blocky body, but each role its own silhouette in **flat black at 4×**, with the people read intact. The table above is the target, one shape each in flat black: the Ingeneer **bent under a block**, the Mason **a block behind a maul**, the Lobber **a squat block under a short mortar pointing up**, the Mangoose **a long block level on two long legs**, the Parcival **low and wide under a long level cannon**, the Parishield **a plated bell under a ring**. These are the limits:
