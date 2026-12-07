@@ -1,12 +1,12 @@
 /**
  * The Night Elms' three on foot (ART-BIBLE §3, docs/factions/thornwild.md), each its own outline at 1× (art round 12:
  * drawn alike, slim, tall and hooded, they were one dark column, the closest trio in the game):
- * - the Druid of the Clause, low and broad: a bearskin worn as a cloak over his shoulders, a leaf hood with the pelt's
- *   ash muzzle on it, the claw carried forward at his chest. Upright on two legs: the Bear of the Clause, what he
- *   becomes, is the four-legged animal;
- * - the Sentinel, the narrowest and tallest: a peaked hood with the side's band on it and a long bow taller than she is;
- * - the Druid of the Talion: a mantle of pale owl feathers over her shoulders, a robe belled to the ground under the
- *   side's stole, and a staff crowned with an antler crook over her head.
+ * - the Druid of the Clause, broad: a bearskin worn as a cloak over his shoulders, a bear's head for a hood, two
+ *   bear-claw gauntlets, one raised over his shoulder and one low before him. Upright on two legs: the Bear of the
+ *   Clause, what he becomes, is the four-legged animal;
+ * - the Sentinel: a leaf hood rising to one point, a quiver on her back and a crescent bow as tall as she is;
+ * - the Druid of the Talion: a mantle of pale owl feathers over her shoulders, a bell robe to the ground wider at its
+ *   hem than her shoulders, and a staff crowned with a crook over her head.
  * Each carries its light on a small edge of its own stuff (bone and ash, silver, owl feather), about a tenth of the
  * figure; the cloaks stay dusk wool, bearskin and feathers (a light cloak made a packed army one mass: round 9).
  *
@@ -234,8 +234,6 @@ const tilt = (k: number, hip: number) => (y: number) => k * Math.max(0, y - hip)
 
 // (lean ≤10°: he stays upright, never the Bear)
 const CL = { hip: 12.2, sh: 16.2, B: 1.6, D: 1.6, gap: 1.1, lean: 0.17 };
-/** Where his claw hand is, per heading: out to his right side head-on, forward of him turned, at the end of a long arm. */
-const CLAW_HAND: Hands = [[-7, 10.6], [5.4, 10.8], [5.2, 10.6], [5.4, 10.8], [7, 10.6]];
 
 function clause(a: Ask): Pix {
   const p = new Pix(W, H);
@@ -268,6 +266,8 @@ function clause(a: Ask): Pix {
   if (!v.back) cloak();
   // (standing, a shorter step than the others': his hood is over the front foot without a lean past 10°)
   legs(p, v, a, hip + 0.4, CL.gap, a.act === 'walk' ? {} : { stride: 0.6 });
+  // (turned or from behind, his low claw is on the far side: the body over its arm, its talons out before him)
+  if (v.i !== 0) clawArm(p, v, a, sh, hip, lean, S, 'low');
   part(p, (l) => {
     const b = new Pix(W, H);
     solid(b, v, hip - 0.4, sh, (t) => [0, lean(hip + t * (sh - hip)), B - 0.5 + t * 0.9, D - 0.5 + t * 0.6], LIMB, { bias: 0.04 });
@@ -284,12 +284,6 @@ function clause(a: Ask): Pix {
     l.blit(b, shift, 0);
   });
   if (v.back) cloak();
-  // his free arm, long, hanging past the bearskin's edge to mid-thigh
-  if (v.i !== 2)
-    part(p, (l) => {
-      const ax = S(B + 0.6, lean(sh) + 0.3);
-      arm(l, ax, Y(sh - 0.8), ax + (v.c >= 0 ? 1.4 : -1.4), Y(hip - 2.4), LIMB[v.back ? 3 : 2], true, 1);
-    });
   // the bear's head for a hood: its round ears over his head, a wreath of leaf at its brow, its ash muzzle over his face
   // (his own long ears, swept back, were lost in the hood's outline at this size: the Warden's show, these did not)
   part(p, (l) => {
@@ -317,7 +311,8 @@ function clause(a: Ask): Pix {
       crescent(l, bx - [3, 3, 4][v.i], my - (v.i === 0 ? 2 : 3), [5, 4, 3][v.i]);
     }
   });
-  clawArm(p, v, st, sh, hip, lean, S);
+  clawArm(p, v, a, sh, hip, lean, S, 'raised');
+  if (v.i === 0) clawArm(p, v, a, sh, hip, lean, S, 'low');
   // turned, the snout juts past the hood, over the raised claw
   if (v.i === 1 || v.i === 2)
     part(p, (l) => {
@@ -330,75 +325,73 @@ function clause(a: Ask): Pix {
   return p;
 }
 
-/** The claw-staff in his right hand, out to his side, and the long arm to it: carried, raised back, swung through, followed down. */
-function clawArm(p: Pix, v: View, st: number, sh: number, hip: number, lean: (y: number) => number, S: (L: number, F: number) => number) {
-  const out = v.i === 0 ? -1 : 1;
-  const [hx0, hy0] = CLAW_HAND[v.i];
-  // (in the outward frame: ang 0 straight out, π/2 straight up)
-  // Turned, the claw is never level with his head: carried low and forward under the chest, raised back over the
-  // shoulder for the blow, swung down to the chest. Out from the snout, it and the hood made a long-billed bird.
-  const turned = v.i === 1 || v.i === 2;
-  const pose = turned
-    ? st === 0
-      ? { dx: -5.4, dy: 6.4, ang: 2.1 }
+/**
+ * His two bear-claw gauntlets on long arms (the Night Elms owner, round 13: one claw on a stave read as a club, melee
+ * 0/22). His right claw is raised over his shoulder line, talons up; his left is carried low and forward. The blow is
+ * an overhead rake: the raised claw drawn further back, then raked down before him. The talons stay under the top of
+ * his hood (points over it read as antlers, the Warden's alone). Per arm: the hand in rig units (L, F, y) and the
+ * talons' angle in the arm's outward frame (0 out, π/2 up).
+ */
+function clawArm(p: Pix, v: View, a: Ask, sh: number, hip: number, lean: (y: number) => number, S: (L: number, F: number) => number, which: 'raised' | 'low') {
+  const { walking, stride, st } = stance(a);
+  const { B } = CL;
+  const swing = walking ? stride : 0;
+  // the raised claw's outward side on screen: his right, or back when he's side-on; the low claw's the other way
+  const outR = v.c < -0.01 ? 1 : -1;
+  // head-on and from behind the rake comes down at his side (before him it would be lost against his body)
+  const flat = v.i === 0 || v.i === 4;
+  const fwd = flat ? outR : 1;
+  type Hand = { e: number[]; h: number[]; ang: number; out: number };
+  const raised: Hand =
+    st === 0
+      ? { e: [-B - 3.6, -3, sh - 1], h: [-B - 3.6, -5.4, sh], ang: 1.95, out: outR }
       : st === 1
-        ? { dx: -1.2, dy: 1.6, ang: -0.3 }
+        ? flat
+          ? { e: [-B - 4.6, 0, sh - 1.6], h: [-B - 5, 1, hip + 0.6], ang: -1.1, out: fwd }
+          : { e: [-B - 0.6, lean(sh) + 3.6, sh - 0.4], h: [0, lean(hip) + 7, hip - 0.4], ang: -0.95, out: fwd }
         : st === 2
-          ? { dx: 0.6, dy: -0.4, ang: -0.8 }
-          : { dx: -1.2, dy: 0.2, ang: -0.3 }
-    : st === 0
-      ? { dx: -1.6, dy: 5, ang: 1.75 }
+          ? flat
+            ? { e: [-B - 4, 0, sh - 2.4], h: [-B - 4.4, 0.6, hip - 2.4], ang: -1.3, out: fwd }
+            : { e: [-B - 1.4, lean(sh) + 1.6, sh - 2.4], h: [-B - 1, lean(hip) + 3.6, hip - 2.4], ang: -1.25, out: fwd }
+          : { e: [-B - 4.2, -2 - swing * 0.3, sh - 2.4], h: [-B - 4.8, -4.2 - swing * 0.4, sh], ang: 1.35, out: outR };
+  const lf = lean(hip) + swing * 1.2;
+  const low: Hand =
+    st === 0
+      ? { e: [B + 2.4, lean(hip) - 0.4, hip + 2.6], h: [B + 3, lean(hip) + 1.4, hip + 0.4], ang: -0.3, out: -outR }
       : st === 1
-        ? { dx: 1.2, dy: 2.4, ang: -0.1 }
-        : st === 2
-          ? { dx: 0.8, dy: 0.4, ang: -0.6 }
-          : { dx: 0, dy: 0, ang: 0.85 };
-  const hx = OX + hx0 + pose.dx * out + (S(0, lean(sh)) - OX) * 0.5,
-    hy = hy0 - (CL.hip - hip) + pose.dy;
-  const fore = v.i === 0 || v.i === 4 ? 0.8 : 1;
-  const ux = Math.cos(pose.ang) * out * fore,
-    uy = Math.sin(pose.ang);
-  const up = 5,
-    butt = 2.6;
-  const tx = hx + ux * up,
-    ty = hy + uy * up;
-  part(p, (l) => {
-    const shx = S(-CL.B - 0.4, lean(sh) + 0.4);
-    if (v.i === 1 || v.i === 2) arm(l, shx, Y(sh - 0.6), hx, Y(hy), LIMB[3], false);
-    l.line(R(hx - ux * butt), R(Y(hy - uy * butt)), R(tx), R(Y(ty)), PALEWOOD[2]);
-    talons(l, tx, Y(ty), ux, -uy, out, turned);
-    if (v.i !== 1 && v.i !== 2) arm(l, shx, Y(sh - 0.6), hx, Y(hy), LIMB[3], false);
-    l.set(R(hx - 0.5), R(Y(hy)), SKIN[2]);
-    // the swing's smear, pale bone at its leading edge
-    if (st === 1)
-      for (let k = 0; k <= 16; k++) {
-        const ang = turned ? 0.9 - (k / 16) * 1.8 : 1.75 - (k / 16) * 2.1,
-          rr = turned ? 5 : 7;
-        const x = R(hx - 1.4 * out + Math.cos(ang) * rr * out * fore),
-          y = R(Y(hy + Math.sin(ang) * rr));
-        if (!l.has(x, y)) l.set(x, y, k > 10 ? BONE[3] : 0x6a7076);
-      }
-  });
+        ? // (drawn back as the other rakes: forward too, the two fans were one mass before his chest)
+          { e: [B + 2.4, lean(hip) - 0.6, hip + 2.6], h: [B + 3, lean(hip) - 1.6, hip], ang: -0.4, out: -outR }
+        : { e: [B + 2.6, lf + 0.6, hip + 2.4], h: [B + 3.4, lf + 3, hip - 0.8], ang: -0.6, out: -outR };
+  const draw = (h: Hand, sd: number) =>
+    part(p, (l) => {
+      const x = S(h.h[0], h.h[1]),
+        y = h.h[2],
+        ex = S(h.e[0], h.e[1]);
+      // (in two, shoulder to elbow to fist: the elbow out from under the bearskin, so the arm shows raised)
+      arm(l, S(sd * (B + 0.4), lean(sh) + 0.2), Y(sh - 0.6), ex, Y(h.e[2]), LIMB[3], false);
+      arm(l, ex, Y(h.e[2]), x, Y(y), LIMB[3], false);
+      talons(l, x, Y(y), Math.cos(h.ang) * h.out, -Math.sin(h.ang), h.out, 4);
+    });
+  // (no smear on the rake: in flat black its arc closed round his chest into one disc)
+  if (which === 'raised') draw(raised, -1);
+  else draw(low, 1);
 }
 
 /**
- * Three hooked bone talons side by side off a bound palm at (x, y), pointing along (ux, uy) in screen pixels and
- * hooked toward `out`: a bear's raking paw on a stick, the ink between them keeping them three. The side's cloth
- * binds it to the stave.
+ * Three hooked bone talons spread off a gauntlet at (x, y), pointing along (ux, uy) in screen pixels and hooked
+ * toward `out`, `n` long: a bear's raking paw, fanned so the ink between them leaves daylight (side by side they were
+ * one flat block, a club). The side's cloth binds it at the wrist.
  */
-function talons(l: Pix, x: number, y: number, ux: number, uy: number, out: number, fan = false) {
+function talons(l: Pix, x: number, y: number, ux: number, uy: number, out: number, n: number) {
   let px = -uy,
     py = ux;
   if (py < 0 === out > 0) (px = -px), (py = -py);
   const at = (u: number, w: number, c: number) => l.set(R(x + ux * u + px * w - 0.5), R(y + uy * u + py * w), c);
-  for (let u = -2.2; u <= -0.4; u += 0.3) for (let w = -1.2; w <= 1.2; w += 0.3) at(u, w, TEAM[u > -0.8 ? 3 : 2]);
+  for (let u = -1.8; u <= -0.4; u += 0.3) for (let w = -1.2; w <= 1.2; w += 0.3) at(u, w, TEAM[u > -0.8 ? 3 : 2]);
   for (let w = -2; w <= 2; w++) at(0.4, w, LEATHER[2]);
-  // fanned (turned, the paw end-on to us): the talons spread so the ink between them leaves daylight, or the paw is
-  // one flat block and reads as a club
-  for (const w0 of [-2.2, 0, 2.2]) {
-    const curl = [0, 0.2, 0.5, 1, 1.7];
-    for (let u = 1; u <= 5; u++) at(u + 0.2, w0 * (fan ? 1 + u * 0.22 : 1) + curl[u - 1], BONE[u >= 2 ? 4 : 3]);
-  }
+  const curl = [0, 0.2, 0.5, 1, 1.7];
+  // (spread so each talon's ink leaves a pixel of daylight at the tips: closer, the outline filled the gaps)
+  for (const w0 of [-2.2, 0, 2.2]) for (let u = 1; u <= n; u++) at(u + 0.2, w0 * (1 + u * 0.35) + curl[u - 1], BONE[u >= 2 ? 4 : 3]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -434,13 +427,15 @@ function sentinel(a: Ask): Pix {
       fray(c, { every: 2, seed: 2, sides: 'lrb', long: 0.5 });
       l.blit(c, 0, 0);
     });
+  // the quiver slung across her back, its mouth over her right shoulder and three fletchings fanned up out of it, clear
+  // of the hood (the archer's cue from behind and head-on, where the bow is edge-on or behind her)
   const quiver = () =>
     part(p, (l) => {
-      const q0x = S(1, lean(hip + 1) - D - 0.8),
-        q1x = S(-1, lean(sh + 1.4) - D - 0.8);
-      bar(l, R(q0x - 0.5), R(Y(hip + 1)), R(q1x - 0.5), R(Y(sh + 1.4)), 2, LEATHER[2]);
-      l.set(R(q1x - 0.5), R(Y(sh + 2.4)), PALEWOOD[3]);
-      l.set(R(q1x + 0.5), R(Y(sh + 2)), PALEWOOD[2]);
+      const q0x = S(1.2, lean(hip + 1) - D - 0.8),
+        q1x = S(-3.4, lean(sh + 2) - D - 0.8);
+      bar(l, R(q0x - 0.5), R(Y(hip + 1)), R(q1x - 0.5), R(Y(sh + 2)), 2, LEATHER[2]);
+      const my = R(Y(sh + 2)) - 1;
+      for (const k of [-1, 0, 1]) l.line(R(q1x - 0.5 + k * 0.6), my, R(q1x - 0.5 + k * 2), my - 2, k ? FELT[3] : FELT[4]);
     });
   if (v.back && v.i === 3) bow(p, v, a, st, sh, hip, lean);
   if (!v.back) {
@@ -459,7 +454,7 @@ function sentinel(a: Ask): Pix {
     const t = new Pix(W, H);
     // (at her left hip, over that thigh only, longest at the outside: the gap between her legs stays open to the hip)
     const xa = sx(v, -0.2, -0.8),
-      xb = sx(v, B + 1.6, D + 0.6);
+      xb = sx(v, B + 2.2, D + 0.6);
     const x0 = Math.min(xa, xb) - (v.i === 2 ? 0.8 : 0),
       x1 = Math.max(xa, xb) + (v.i === 0 ? 0.4 : 0);
     const out = (xb > xa) === (v.i !== 4) ? 1 : -1;
@@ -470,7 +465,8 @@ function sentinel(a: Ask): Pix {
     for (let i = 0; i <= n; i++) {
       const x = x1 - (i * (x1 - x0)) / n,
         f = out > 0 ? (x - x0) / (x1 - x0) : (x1 - x) / (x1 - x0);
-      hemPts.push([x, Y(hip - 4 - f * 3.8 + (i % 2 ? 1.4 : 0))]);
+      // (as long as this: shorter, with her wider capelet and the quiver, her side fell under a tenth of her)
+      hemPts.push([x, Y(hip - 4.6 - f * 4.2 + (i % 2 ? 1.4 : 0))]);
     }
     t.poly([[x0, Y(hip + 0.2)], [x1, Y(hip + 0.2)], ...hemPts], TEAM[3]);
     fray(t, { every: 2, seed: 1, sides: 'b', long: 0.5 });
@@ -482,19 +478,22 @@ function sentinel(a: Ask): Pix {
   }
   // the felt capelet over her shoulders, a silver clasp at the throat
   part(p, (l) => {
-    solid(l, v, sh - 1.4, sh + 0.9, (t) => [0, lean(sh), B + 0.9 - t * 0.5, D + 0.8 - t * 0.5], FELT, { bias: 0.06 });
+    // (shoulders 0.75 of a line man's, the owner's ruling, round 13: narrower, she read as a hero, not an archer)
+    solid(l, v, sh - 1.4, sh + 0.9, (t) => [0, lean(sh), B + 1.6 - t * 0.7, D + 1 - t * 0.6], FELT, { bias: 0.06 });
     fray(l, { every: 2, seed: 1, sides: 'lrb' });
     if (!v.back) l.set(R(S(0, lean(sh) + D + 0.6) - 0.5), R(Y(sh)), SILVER[3]);
   });
   // the peaked hood, banded with her side
   part(p, (l) => {
     const hx = S(0, hf);
-    const top = R(Y(hy + 2.4));
+    // a leaf hood rising to one point behind the crown, swept back when she's turned (two points would be antlers,
+    // the Warden's; a stub of a peak lost her the archer read)
+    const top = R(Y(hy + 2.2));
     const bk = v.i === 0 || v.i === 4 ? 0 : -1;
-    const bx = R(hx - 0.5 + bk * 0.7);
-    l.rect(bx - 1, top, 3, 1, FELT[3]);
-    l.set(bx + bk, top - 1, FELT[4]);
-    if (bk) l.set(bx + bk * 2, top - 1, FELT[3]);
+    for (let k = 0; k < 4; k++) {
+      const w = k < 1 ? 3 : k < 2 ? 2 : 1;
+      l.rect(R(hx - 0.5 + bk * (0.4 + k * 0.8)) - (w >> 1), top - k, w, 1, FELT[k > 1 ? 4 : 3]);
+    }
     ball(l, hx - 0.5, Y(hy), 2.5, 2.6, FELT, 0.08);
     // the band round the hood (not over the ears), and its tail trailing from the hood's back down her left side to
     // the shoulder: lopsided, ragged at its end (rule 3)
@@ -618,12 +617,13 @@ function talion(a: Ask): Pix {
   if (v.i === 2 || v.i === 3) staff(p, v, st, sh, hip, lean, true);
   if (!v.back) cloak();
   part(p, (l) => {
-    // the owl robe to the ground, a tall narrow bell, the stirring hem in step: barred feathers, no legs showing
+    // the owl robe to the ground, a bell wider at the hem than her shoulders, the stirring hem in step: barred
+    // feathers, no legs showing (narrow, it read as two legs: caster 2/20 in the outline read)
     const r = new Pix(W, H);
     const top = hip + 1;
     solid(r, v, 0.6, top, (t) => {
       const u = Math.pow(1 - t, 1.4);
-      return [0, sw * (1 - t) * 0.8 + lean(0.6 + t * (top - 0.6)), B + 0.1 + u * 2 + stir * (1 - t) * 0.4, D + 0.2 + u * 1.9];
+      return [0, sw * (1 - t) * 0.8 + lean(0.6 + t * (top - 0.6)), B + 0.1 + u * 4.2 + stir * (1 - t) * 0.4, D + 0.2 + u * 4.6];
     }, OWL, { bias: 0.08, fall: 0.1, paint: barred() });
     // (her side in a hem round the bell, deeper at one side: a strip down her front read as the Empire's panel)
     hem(r, 3, 2);

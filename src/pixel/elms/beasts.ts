@@ -5,7 +5,7 @@
  *   its collar, so the bear reads as the druid changed rather than a lair monster.
  * - The Hippogriff: an eagle's fore and a pale beast's hind, great wings beating, a team saddle cloth.
  * - The Night Owl: a dusk-brown owl on broad barred wings, ear tufts up, two lantern eyes of moonlight, team jesses.
- * - The Mountain Gaunt: a giant in a man's shape, bark-hided and mossed at the shoulder, a tree trunk for a club.
+ * - The Mountain Gaunt: a giant in a man's shape, bark-hided and mossed at the shoulder, a mossy boulder on his shoulder to hurl.
  *
  * Rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
  */
@@ -388,11 +388,11 @@ export const owl: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: owlPai
 /**
  * Its hide: living bark, a dark warm brown, furrowed (as pale grey-brown, smooth, it read as the Council's limestone;
  * as grey stone, the Rimeswarm's graphite; as tan, "a tan robe swinging a plank", or a Gnash brute); warm moss on its
- * shoulders. Dark, the silvered club and the moss are what is light on him.
+ * shoulders. Dark, the mossy boulder and the moss are what is light on him.
  */
 const HIDE = [0x33251a, 0x473424, 0x5c4530, 0x73583e, 0x8a6c4e];
-/** The club: an old trunk, silvered: greyer than his hide so it holds against him, and as light (palette A). */
-const TRUNK = [0x4c4238, 0x655a4c, 0x7e7262, 0x988b78, 0xb0a28e];
+/** His boulder: field stone gone mossy (palette A's step on it: a little green, a step lighter). */
+const BOULDER = [0x454337, 0x5a584b, 0x727163, 0x8b897b, 0xa6a495];
 
 /** Moss on what faces the sky: the top two rows of every surface, in the warm leaf, with tufts standing off it. */
 function mossOn(l: Pix, seed: number) {
@@ -416,37 +416,31 @@ function grain(l: Pix, seed: number) {
 }
 
 /**
- * The club: a whole uprooted trunk about as long as a man, gripped at its thin end at (hx, hy) with its root ball the
- * striking end at (tx, ty), in screen pixels. The bole swells toward the roots; the root ball is a gnarled mass with
- * roots torn off it, splayed back (the wood's, not a forged maul).
+ * The boulder: lumpy, dark underneath, cracked, moss on its crown, at (cx, cy) in screen pixels. Greyer than his hide
+ * so it holds against him and as light (palette A's mossy stone).
  */
-function club(l: Pix, hx: number, hy: number, tx: number, ty: number) {
-  const R = Math.round;
-  const dx = tx - hx,
-    dy = ty - hy,
-    n = Math.hypot(dx, dy) || 1;
-  const ux = dx / n,
-    uy = dy / n;
-  // (a limb tapers from its first end: drawn from the roots back to the grip)
-  limb(l, tx, ty, (hx + tx) / 2, (hy + ty) / 2, hx, hy, 2.5, TRUNK, 0.5, 0.1);
-  const sx = hx + dx * 0.42,
-    sy = hy + dy * 0.42;
-  l.line(R(sx - uy * 2), R(sy + ux * 2), R(sx - uy * 3.6 + ux), R(sy + ux * 3.6 + uy), TRUNK[2]);
-  const bx = tx + ux * 1.4,
-    by = ty + uy * 1.4;
-  for (let k = 0; k < 7; k++) {
-    const a = Math.atan2(uy, ux) + (k - 3) * 0.58;
-    const len = 2.6 + hash2(k, 1, 9) * 2.4;
-    const rx = bx + Math.cos(a) * 3,
-      ry = by + Math.sin(a) * 3;
-    l.line(R(rx), R(ry), R(rx + Math.cos(a + 0.35) * len), R(ry + Math.sin(a + 0.35) * len), TRUNK[k & 1 ? 1 : 2]);
-  }
-  ball(l, bx, by, 3.8, 3.4, TRUNK, 0.04);
-  l.set(R(bx - ux * 2 - uy), R(by - uy * 2 + ux), TRUNK[4]);
+function boulder(p: Pix, cx: number, cy: number, r: number) {
+  part(p, (l) => {
+    ball(l, cx, cy, r, r * 0.88, BOULDER, 0.06);
+    l.set(Math.round(cx - r * 0.3), Math.round(cy - r * 0.2), BOULDER[4]);
+    l.line(Math.round(cx - r * 0.2), Math.round(cy + r * 0.1), Math.round(cx + r * 0.4), Math.round(cy + r * 0.4), BOULDER[1]);
+    // (moss on its crown row only: mossed as deep as his shoulders, it was one more hump of him)
+    for (let x = 0; x < l.w; x++)
+      for (let y = 0; y < l.h; y++)
+        if (l.has(x, y)) {
+          if (hash2(x, 3, 31) < 0.7) l.set(x, y, SPRIG[(x % 3) + 2]);
+          break;
+        }
+  }, 0x171717);
 }
 
-/** The club arm's pose, in the arm's own frame (x out toward the lead side or forward, y up): elbow, fist and root ball. */
-type Swing = { e: number[]; h: number[]; t: number[] };
+/**
+ * An arm's pose in its own frame (x out toward the lead side or forward, y up): elbow and fist, for the lead arm and
+ * the off arm (null: the off arm hangs), and the boulder's centre (null: thrown).
+ */
+type Throw = { e: number[]; h: number[]; oe: number[] | null; oh: number[] | null; rock: number[] | null };
+/** The boulder's radius: as big as his head and more, so it reads at 1× as a stone and not a fist. */
+const ROCK = 4;
 
 function gauntPaint(a: Ask): Pix {
   const W = 48,
@@ -454,22 +448,24 @@ function gauntPaint(a: Ask): Pix {
     FOOT = 43;
   const { p, X: X0, Y } = frame(W, H, FOOT);
   const R = Math.round;
-  // a diagonal: his head-on (or back) body turned three-quarters under the profile's club arm
+  // a diagonal: his head-on (or back) body turned three-quarters under the profile's throwing arms
   const q = a.view === 'side' ? a.turn : 0;
   const X = q ? quarterX(W / 2, q, 0, 0.95, 0.62) : X0;
   const walking = a.act === 'walk';
-  const st = a.act === 'attack' ? a.i : -1;
+  // (3, the pose before the wind-up, is the boulder back on the shoulder: a fresh stone for the next throw)
+  const st = a.act === 'attack' && a.i < 3 ? a.i : -1;
   // (standing, his feet planted apart: together, side on, his legs were one post)
   const s = walking ? STRIDE[a.i] : a.view === 'side' && !a.turn ? 0.7 : 0;
   const bob = walking ? BOB[a.i] : 0;
   const K = 0x171717;
   // A giant in a man's shape (the Night Elms owner, round 13): a long torso on short thick legs, the shoulders' mass
   // rising over a small head set low between them, arms hanging past the knees to huge hands, the chest up and out
-  // (not hunched), and a whole uprooted trunk for a club, as long as a man, carried up over the lead shoulder.
+  // (not hunched). He is siege at range 7: a mossy boulder rides on his lead shoulder, heaved up over his head in both
+  // hands and hurled (a trunk for a club read as melee or cavalry: siege 0/22 in the elms outline read).
   // at rest he breathes: his chest heaves and his hanging fist drifts out and back (a giant held still was a statue)
   const breath = a.act === 'idle' ? [0, 0.6, 1.2, 0.6][a.i & 3] : 0;
-  // (he rises into the wind-up and sinks his weight into the blow)
-  const crouch = st === 0 ? -0.6 : st === 1 ? 1.8 : st === 2 ? 1 : 0;
+  // (he sinks under the stone for the wind-up, keeping it inside his frame, and lunges after it on the throw)
+  const crouch = st === 0 ? 3 : st === 1 ? 1.8 : st === 2 ? 1 : 0;
   const hip = 12 - bob - crouch * 0.5,
     sh = 29.4 - bob + breath * 0.5 - crouch;
   // an arm in two: a thick upper arm, then a forearm to a huge fist, so the elbow shows in the silhouette
@@ -479,39 +475,30 @@ function gauntPaint(a: Ask): Pix {
     if (wrapped) wrap(l, ex, ey, hx, hy);
     ball(l, hx, hy, 3.3, 3.1, HIDE, bias + 0.04);
   };
-  // the club in profile: up over the shoulder at rest, the root ball behind his head; raised two-handed and cocked
-  // back; brought over and down in front as the blow lands; followed through to the ground
-  const profileSwing = (): Swing =>
+  // in profile: the boulder on his shoulder, the fist over it; both hands under it over his head, cocked back; both
+  // arms flung forward, empty; following through, down
+  const profileThrow = (): Throw =>
     st === 0
-      ? { e: [-4, sh + 4], h: [-1, sh + 8], t: [-14, sh - 3] }
+      ? { e: [5, sh + 5.4], h: [2.2, sh + 8.4], oe: [3.6, sh + 5.8], oh: [-0.2, sh + 8.8], rock: [-0.8, sh + 11.4] }
       : st === 1
-        ? { e: [7, sh - 1], h: [9, sh - 6], t: [17.4, sh - 18.4] }
+        ? { e: [7, sh - 0.6], h: [13, sh - 1], oe: [6, sh - 1.6], oh: [12, sh - 2.6], rock: null }
         : st === 2
-          ? { e: [6, sh - 7], h: [8, sh - 11], t: [15.6, 4] }
-          : { e: [6 + s * 0.5, sh - 9], h: [3.4 + s * 0.5, sh - 3], t: [-13 + s * 0.5, sh + 5.6] };
-  // the club arm drawn in a frame `Xa` (profile x), and the off hand on the haft for a two-handed blow
-  const clubArm = (Xa: (x: number) => number, sx: number) =>
-    part(p, (l) => {
-      const pose = profileSwing();
-      const behind = st < 0;
-      if (behind) club(l, Xa(pose.h[0]), Y(pose.h[1]), Xa(pose.t[0]), Y(pose.t[1]));
-      arm(l, Xa(sx), Y(sh - 0.6), Xa(pose.e[0]), Y(pose.e[1]), Xa(pose.h[0]), Y(pose.h[1]), 0.06, true);
-      if (!behind) club(l, Xa(pose.h[0]), Y(pose.h[1]), Xa(pose.t[0]), Y(pose.t[1]));
-    }, K);
-  // the off hand two-handed on the haft, a fist up from the grip
-  const offGrip = (): number[] => {
-    const pose = profileSwing();
-    const n = Math.hypot(pose.t[0] - pose.h[0], pose.t[1] - pose.h[1]);
-    return [pose.h[0] + ((pose.t[0] - pose.h[0]) / n) * 3.4, pose.h[1] + ((pose.t[1] - pose.h[1]) / n) * 3.4];
+          ? { e: [6, sh - 6], h: [10.4, sh - 10.6], oe: [5, sh - 7], oh: [9, sh - 12], rock: null }
+          : { e: [4.8, sh + 1.6], h: [1.2, sh + 7.2], oe: null, oh: null, rock: [-4, sh + 7] };
+  // the lead arm drawn in a frame `Xa` (profile x), the boulder over it (over the fist, the stone showed whole: the
+  // fist over it hid half of it)
+  const leadArm = (Xa: (x: number) => number, sx: number) => {
+    const pose = profileThrow();
+    part(p, (l) => arm(l, Xa(sx), Y(sh - 0.6), Xa(pose.e[0]), Y(pose.e[1]), Xa(pose.h[0]), Y(pose.h[1]), 0.06, true), K);
+    if (pose.rock) boulder(p, Xa(pose.rock[0]), Y(pose.rock[1]), ROCK);
   };
   if (a.view === 'side' && !q) {
+    const pose = profileThrow();
     part(p, (l) => {
-      // the far leg and the far arm, a step into shade: hanging past the knee at rest, on the haft for a blow
+      // the far leg and the far arm, a step into shade: hanging past the knee at rest, up under the stone or flung
       limb(l, X(-1.6), Y(hip), X(-1.6 - s * 1.6), Y(6.4), X(-1.6 - s * 2.6), Y(1.6), 3.6, HIDE, 0.25, -0.4);
-      if (st >= 0 && st < 3) {
-        const [gx, gy] = offGrip();
-        arm(l, X(-1), Y(sh - 1), X(gx - 4), Y((sh + gy) / 2 - 2), X(gx), Y(gy), -0.4);
-      } else arm(l, X(-1), Y(sh - 1), X(3), Y(sh - 13), X(8.4 - s * 1.5 + breath * 0.4), Y(4.6 + breath * 0.4), -0.4);
+      if (pose.oe && pose.oh) arm(l, X(-1), Y(sh - 1), X(pose.oe[0]), Y(pose.oe[1]), X(pose.oh[0]), Y(pose.oh[1]), -0.4);
+      else arm(l, X(-1), Y(sh - 1), X(3), Y(sh - 13), X(8.4 - s * 1.5 + breath * 0.4), Y(4.6 + breath * 0.4), -0.4);
     }, K);
     part(p, (l) => {
       // a long torso: hips, a waist, then the chest up and forward (not hunched), the shoulder's mass rising behind
@@ -554,8 +541,9 @@ function gauntPaint(a: Ask): Pix {
       l.set(R(X(hx + 1.4)), R(Y(hy + 0.1)), MOON[4]);
       for (let j = 0; j < 3; j++) l.line(R(X(hx + j * 0.8)), R(Y(hy - 1.8)), R(X(hx - 0.4 + j * 0.8)), R(Y(hy - 3.8 - (j & 1))), j & 1 ? SPRIG[2] : BARK[3]);
     }, K);
-    clubArm(X, 0.6);
-    shoulderMark(p, X(0.4), Y(sh + 1));
+    leadArm(X, 0.6);
+    // (on the shoulder's front, below the stone: under it, the mark was hidden)
+    shoulderMark(p, X(1.4), Y(sh + 0.2));
     return p;
   }
   const back = a.view === 'up' || q < 0;
@@ -600,47 +588,43 @@ function gauntPaint(a: Ask): Pix {
       for (let j = -1; j <= 1; j++) l.line(R(X(j) - 0.5 + look), R(Y(hy - 1.8)), R(X(j) - 0.5 + look), R(Y(hy - 3.6 - (j & 1))), j & 1 ? SPRIG[2] : BARK[3]);
     }
   }, K);
-  // the off arm: long, hanging past the knee to a huge fist, or two-handed on the haft for a blow
+  // the off arm: long, hanging past the knee to a huge fist, or up under the stone and flung with it
   const od = q ? (q > 0 ? 1 : -1) : back ? -1 : 1;
-  const offArm = (Xc: (x: number) => number, gx: number, gy: number) =>
+  const offArm = (Xc: (x: number) => number, e: number[] | null, h: number[] | null) =>
     part(p, (l) => {
-      if (st >= 0 && st < 3) arm(l, X(od * 11.4) - 0.5, Y(sh), Xc(gx - 3) - 0.5, Y((sh + gy) / 2 + 1), Xc(gx) - 0.5, Y(gy), od < 0 ? 0.08 : -0.2);
+      if (e && h) arm(l, X(od * 11.4) - 0.5, Y(sh), Xc(e[0]) - 0.5, Y(e[1]), Xc(h[0]) - 0.5, Y(h[1]), od < 0 ? 0.08 : -0.2);
       // (turned, the far half is foreshortened: the arm hangs wider there or it lies on his flank)
       else arm(l, X(od * 11.6) - 0.5, Y(sh - 1), X(od * (q ? 19 : 15.2)) - 0.5, Y(sh - 12), X(od * ((q ? 19.4 : 14.4) + (od > 0 ? s : -s) * 0.6 + breath * 0.8)) - 0.5, Y(4.4 + breath * 0.5), od < 0 ? 0.08 : -0.2);
     }, K);
   if (q) {
     // (from the near shoulder: from the middle of his chest, the arm hid it and he was a post)
     const Xa = (x: number) => W / 2 + (q > 0 ? -6.4 : 5.4) + x * 0.8;
-    const [gx, gy] = offGrip();
-    offArm(Xa, gx, gy);
-    clubArm(Xa, 0.8);
-    shoulderMark(p, Xa(0.8), Y(sh + 1));
+    const pose = profileThrow();
+    offArm(Xa, pose.oe && [pose.oe[0] - 1.6, pose.oe[1]], pose.oh && [pose.oh[0] - 1.6, pose.oh[1]]);
+    leadArm(Xa, 0.8);
+    shoulderMark(p, Xa(1.8), Y(sh + 0.2));
     return p;
   }
-  // head-on and from behind: the club in his right hand (the viewer's left head-on), up over that shoulder with the
-  // root ball standing out behind it; raised two-handed across over his head; swept down and out; followed to the ground
+  // head-on and from behind: the boulder on his right shoulder (the viewer's left head-on), his fist over it; heaved
+  // up over his head in both hands, between the shoulders' humps; both arms flung out at us, empty; followed down
   const sd = -od;
-  const pose: Swing =
+  const pose: Throw =
     st === 0
-      ? { e: [sd * 12, sh + 3], h: [sd * 8, sh + 7], t: [-sd * 9, sh + 7.6] }
+      ? { e: [sd * 13.4, sh + 5.6], h: [sd * 5, sh + 8.2], oe: [-sd * 13.4, sh + 5.6], oh: [-sd * 5, sh + 8.2], rock: [0, sh + 11.2] }
       : st === 1
-        ? { e: [sd * 13, sh - 3], h: [sd * 12.4, sh - 8], t: [sd * 18.2, 6.6] }
+        ? { e: [sd * 13.4, sh - 2], h: [sd * 7.4, sh - 3.4], oe: [-sd * 13.4, sh - 2], oh: [-sd * 7.4, sh - 3.4], rock: null }
         : st === 2
-          ? { e: [sd * 13, sh - 7], h: [sd * 12, sh - 12], t: [sd * 15, 3.4] }
-          : { e: [sd * 15.6, sh - 8], h: [sd * (11.4 + s * 0.4), sh - 2.4], t: [sd * 17.6, sh + 5.4 + breath * 0.3] };
-  const n = Math.hypot(pose.t[0] - pose.h[0], pose.t[1] - pose.h[1]);
-  offArm(X0, pose.h[0] + ((pose.t[0] - pose.h[0]) / n) * 3.4, pose.h[1] + ((pose.t[1] - pose.h[1]) / n) * 3.4);
-  part(p, (l) => {
-    const behind = st < 0 || st === 0;
-    if (behind) club(l, X(pose.h[0]) - 0.5, Y(pose.h[1]), X(pose.t[0]) - 0.5, Y(pose.t[1]));
-    arm(l, X(sd * 11.4) - 0.5, Y(sh), X(pose.e[0]) - 0.5, Y(pose.e[1]), X(pose.h[0]) - 0.5, Y(pose.h[1]), sd < 0 ? 0.08 : -0.2, true);
-    if (!behind) club(l, X(pose.h[0]) - 0.5, Y(pose.h[1]), X(pose.t[0]) - 0.5, Y(pose.t[1]));
-  }, K);
-  if (!back) shoulderMark(p, X(sd * 9) - 0.5, Y(sh + 2));
+          ? { e: [sd * 13.6, sh - 6], h: [sd * 8.6, sh - 11], oe: [-sd * 13.6, sh - 6], oh: [-sd * 8.6, sh - 11], rock: null }
+          : { e: [sd * 18.6, sh - 1], h: [sd * 17.6, sh + 5], oe: null, oh: null, rock: [sd * 14, sh + 7.2] };
+  offArm(X0, pose.oe, pose.oh);
+  part(p, (l) => arm(l, X(sd * 11.4) - 0.5, Y(sh), X(pose.e[0]) - 0.5, Y(pose.e[1]), X(pose.h[0]) - 0.5, Y(pose.h[1]), sd < 0 ? 0.08 : -0.2, true), K);
+  if (pose.rock) boulder(p, X(pose.rock[0]) - 0.5, Y(pose.rock[1]), ROCK);
+  // (on the outside of the shoulder, beside the stone and below it: under it, the mark was hidden)
+  if (!back) shoulderMark(p, X(sd * 12.6) - 0.5, Y(sh - 0.4));
   return p;
 }
 
-/** The team's wrap round the club arm's forearm, short of the fist: two bands of cloth, laid only on the arm. */
+/** The team's wrap round the lead arm's forearm, short of the fist: two bands of cloth, laid only on the arm. */
 function wrap(l: Pix, ex: number, ey: number, hx: number, hy: number) {
   const dx = hx - ex,
     dy = hy - ey,
@@ -654,13 +638,13 @@ function wrap(l: Pix, ex: number, ey: number, hx: number, hy: number) {
 }
 
 /**
- * The people's crescent painted in silver on the club arm's shoulder, centred at (x, y) in screen pixels: on the lead
- * shoulder, never the chest (an emblem on his broad chest read as the Council's plate, DISTINCTNESS rule 3).
+ * The people's crescent painted in silver, centred at (x, y) in screen pixels: on the lead shoulder beside the
+ * boulder, never under it, and never the chest (an emblem on his broad chest read as the Council's plate, DISTINCTNESS rule 3).
  */
 function shoulderMark(p: Pix, x: number, y: number) {
   part(p, (l) => crescent(l, Math.round(x) - 3, Math.round(y), 7, false), null);
 }
 
-// (his club on his shoulder, then wound back, brought down as the blow lands, followed through: with the windup
-// held two frames, the head-on swing had too few poses to read)
+// (the boulder on his shoulder, then heaved overhead, flung (the stone leaves as the shot lands its throw), followed
+// through: with the windup held two frames, the head-on throw had too few poses to read)
 export const gaunt: Painter = { w: 48, h: 46, foot: 43, paint: gauntPaint, idle: 4, strike: [3, 0, 1, 2] };

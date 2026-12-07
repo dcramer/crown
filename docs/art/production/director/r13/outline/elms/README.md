@@ -1,30 +1,30 @@
-# Night Elms outline pass (r13)
+# Night Elms outline pass (r13), round 4: the role fixes
 
-Outline and pose only: same roster, stats, rules, statures (stature test unchanged), crescent and colours.
+Four units failed the role read and were changed under the owner's rulings and the DISTINCTNESS Elms table. There is no stature change, no new colours and no rules change. The Whisp stays as it is (the user: "Keep the wisp").
+- **Talion:** the ground-length bell robe is back, wider at the hem than at the shoulders, so no legs show. The cast still spreads the cloak like wings.
+- **Sentinel:** the leaf hood rises to one point, her shoulders are 0.77× a line man's, and a quiver sits on her back with three fletchings over her right shoulder. A longer hip cloth keeps her side colour at 10% or more.
+- **Gaunt:** a mossy boulder (`BOULDER`, palette A's step) replaces the club. It rides on the lead shoulder, goes overhead in both hands for the wind-up, and his arms are empty and forward on the hit. The crescent sits beside the stone. No club or sling anywhere.
+- **Clause:** two bear-claw gauntlets of three spread, hooked talons each, one raised over the shoulder line and one low and forward. His attack is an overhead rake. The smear was dropped: in flat black its arc closed into a disc.
 
-- `wild-black-<key>.png`: flat black, idle, walk ×2, wind-up, hit; S, SE, E; 1× and 4×; main above, new below
-  (`anim-strips.mjs out/ --url <branch> --before <main> --f wild --only melee --black`).
-- `gaunt-alone-4x.png`: the Gaunt alone, idle, wind-up, hit, S/SE/E, framed to its own box.
-- `mixed-row.png`: Clause, Sentinel, Talion, Gaunt, Warden, Hauntress, Whisp, Empire line man and Archer, idle S and E, 4×.
-- `colour-row-4x.png`, `colour-row-4x-night.png`: every Elm unit in colour, idle S over E at 4×, main above, branch below, through the game's grade (`tools/audit/colour-row.mjs out/ --url <branch> --before <main>`).
-- `lineup-4x-*`, `role-strip-4x-*`: `recog-size.mjs --lineup wild,rime --strip --zooms 4` (`--lineup wild` alone crashes: no foe).
-- `shademeld-night-4x.png`: `moon-plate.mjs --only meld`, middle row in Shademeld (signed off; not re-shot in round 2).
+**Plates** (main above, this branch below):
+- `wild-black-<caster|ranged|siege|melee>.png`: flat black at 1× and 4×, in idle, two walk steps, wind-up and hit, facing S, SE and E (`anim-strips.mjs --black --only <key> --before <main>`). The tool draws one `--before` row only, so 5afdda77 isn't shown.
+- `mixed-row.png`: every Elms unit idle in flat black at 4×, S over SE, with the Empire line man and Archer for scale. `clause-vs-bear-4x.png`: the Clause beside the Bear in the real game, by day and at night.
+- `colour-row-4x.png` and `colour-row-4x-night.png`: every Elms unit in colour, idle at 4× (`colour-row.mjs`).
+- Not re-shot (round 3, 5afdda77): `wild-black-warden`, `gaunt-alone-4x`, `lineup-4x-*`, `role-strip-4x-*` and `shademeld-night-4x`. `recog-size.mjs --lineup wild,rime` failed with "nothing found on screen".
 
-Round 2: turned (SE, E), the Clause carries his claw low and forward at the hip, raises it back over his shoulder for
-the blow, and swings it down to the chest; never level with his head, so the claw and snout no longer make a beak. The
-bear hood's round ears stand 2×2 over it. Heads sit over the front toe. The long ears were tried level and swept
-back: on the Warden they show (2–3 px past the hood); on the Clause, Sentinel and Talion they added 1–2 px lost in
-the hood's outline, so they were dropped there. Round 3: turned, his claw ends in three spread talons (it was a flat block, a club, and ran off the frame's edge); the
-Sentinel's hip cloth is cut in leaf points.
-
-| unit | legs | lean, SE / E | head past front toe, head-widths (SE / E) |
+| Measure (idle unless noted) | S | SE | E |
 | --- | --- | --- | --- |
-| Clause | 55% | 7 / 10° | −0.06 / −0.09 |
-| Sentinel | 56% | 11 / 15° (20° drawing) | +0.01 / +0.02 |
-| Talion | 55% (robe) | 10 / 13° | +0.07 / +0.09 |
-| Warden | 55% | 13° (E; the diagonals are drawn upright) | +0.01 (E) |
-Shoulders against the line man, S: Sentinel 0.69, Talion 0.69, Warden 0.60 (of the man ×1.4); the Clause 1.62 (bearskin).
-Gaunt: box 43×46 (S), 41×46 (SE), 33×46 (E); head top 4 / 2 / 7 px under the shoulder line.
+| Sentinel shoulders against today's line man | 10/13 = 0.77 | 10/12 = 0.83 | 11/12 = 0.92 |
+| Talion hem width against shoulder width | 15/9 = 1.67 | 15/9 = 1.67 | 17/13 = 1.31 |
+| Gaunt top over the foot, idle / wind-up, px (same 48×46 canvas, so stature unchanged) | 41/42 (main 33/44) | 41/42 (main 39/40) | 41/42 (main 39/40) |
 
-Gates: teamcheck and `--cb` 0 flagged (Clause 10%, Sentinel 10%, Talion 12%, Gaunt 12%, Warden 11%); click-units and a
-Night Elms copy 36/36 (round 2). Round 1: palette-split vs main better by day, night and winter, Shademeld noise; perf flat.
+The Clause's talon tips stay at least 2 rows under the top of his head in all 60 painted frames (5 facings × idle, walk and attack).
+
+**Rolecheck**, the five worst pairs (sil and read, main → branch; the bar is 0.30, none flagged):
+- cavalry–priestess: sil 0.345 → 0.345, read 0.702 → 0.702
+- ranged–caster: sil 0.358 → 0.386, read 0.658 → 0.720
+- melee–ranged: sil 0.319 → 0.393, read 0.615 → 0.673
+- cavalry–caster: sil 0.408 → 0.409, read 0.759 → 0.783
+- cavalry–warden: sil 0.337 → 0.412, read 0.798 → 0.785 (the Hauntress, Priestess and Warden were not redrawn; the owner rules on them first)
+
+**Gates:** typecheck, art and stature tests pass. Teamcheck and `--cb` flag nothing (team share: Clause 13%, Sentinel 10.7%, Talion 14.6%, Gaunt 13.9%). Palette-split, Elms against the Council, main → branch: Elms in the Council's cells are 78 → 81% (vale-day), 80 → 78% (vale-night), 71 → 71% (Shademeld) and 74 → 69% (winter-night). By day that is 3 points over main; the outline branch was at 82% and this round lowers it. The Council-in-Elms share by day is 82 → 64%. The draw path is unchanged, so no perf run.
