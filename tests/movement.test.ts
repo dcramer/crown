@@ -246,6 +246,33 @@ function crowded(units: Unit[]) {
   return n / pairs;
 }
 
+test('a tribute wagon whose hall is built over on the side it is sent to goes round to an open side and pays', () => {
+  // the wagon was sent to the middle of the hall's south edge; with that side built over, the search ended at the
+  // nearest open ground beyond the farms, out of the hall's reach: it stood there unpaid and was sent again, for good
+  const s = scenario({ map: 'waste' });
+  const g = s.game;
+  const c = s.clearing(14, 14, (N * TILE) / 2, (N * TILE) / 2);
+  const tx = c.tx + 4,
+    tz = c.tz + 4;
+  const home = s.buildings(0, 'hall')[0];
+  const hall = s.building('hall', 0, tx, tz);
+  // farms four deep all round, but for a one-tile lane to the middle of the north edge
+  for (let z = tz - 4; z < tz + 8; z += 2)
+    for (let x = tx - 4; x < tx + 8; x += 2) {
+      if (x >= tx && x < tx + 4 && z >= tz && z < tz + 4) continue;
+      if (z < tz && x === tx + 2) continue;
+      s.building('farm', 0, z < tz && x > tx + 2 ? x + 1 : x, z);
+    }
+  assert.ok(!g.map.landFree(tx + 2, tz + 4) && g.map.landFree(tx + 2, tz - 1), 'the south edge built over, the lane open');
+  const p = s.player(0);
+  const gold = p.gold;
+  const w = s.spawn('wagon', 0, tc(tx + 2), tc(tz - 7));
+  assert.ok(hall.distTo(w.pos.x, w.pos.z) < home.distTo(w.pos.x, w.pos.z), 'the new hall should be the nearer seat');
+  s.until(() => w.dead, 60, 'the wagon paying out');
+  assert.ok(p.gold > gold, 'paid');
+  s.dispose();
+});
+
 test('soldiers at rest stand loose enough to count: a rally and a group move settle with no two shoulder to shoulder', () => {
   // a barracks rallying sixteen footmen, one at a time, as a player trains them
   const s = scenario({ map: 'waste', seed: 3 });

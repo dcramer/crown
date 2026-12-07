@@ -58,8 +58,11 @@ interface Task extends Group {
   need: number;
   /** Give up after this long: the walk there, and a while to do the job. */
   limit: number;
-  kind: 'village' | 'lair' | 'ruin' | 'guarded' | 'escort';
+  kind: 'village' | 'lair' | 'ruin' | 'guarded' | 'escort' | 'rocks';
 }
+
+/** A job for a squad: the place, how many go, and (a heap's) who. */
+type TaskPick = { b: Building; need: number; kind: Task['kind']; squad?: Unit[] };
 
 /** Units the army never takes: workers, wagons, summons, Hogvesters. */
 const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'hogvester', 'treant', 'borrowed', 'hand']);
@@ -94,6 +97,18 @@ export class Army {
   private threatNow = false;
   /** When idle soldiers of a push may next be sent on as a group. */
   private lateT = 0;
+  /** When a muster before a push gives up waiting for stragglers (-1: none under way). */
+  private muster = -1;
+  /** Recruits sent out together to the point behind a push's front, and push soldiers waiting for the column to close up. */
+  private staged = 0;
+  /** Where recruits for a push gather behind its front, and since when (null: they wait at the rally). */
+  private stage: Pt | null = null;
+  private stageT = 0;
+  private waiting = new Set<Unit>();
+  /** The column's middle as last sampled (distance to the push's goal, and when): a column whose middle isn't closing in isn't waited for. */
+  private midD = Infinity;
+  private midT = -1;
+  private stalled = false;
   /** Times the army has pushed (plans scale siege and Wearers by it). */
   pushes = 0;
 
@@ -126,8 +141,8 @@ export class Army {
     if (gr === this.army) {
       // (in a defence, those beyond reach of the threat keep their posts)
       if (gr.job === 'defend') return !gr.at || dhypot(u.pos.x - gr.at.x, u.pos.z - gr.at.z) > this.ai.level.react;
-      // (and a push at a target none can strike, a village it takes by standing in it)
-      if (gr.job === 'push') return !!gr.target && !this.g.targetable(gr.target) && gr.target.distTo(u.pos.x, u.pos.z) < 12 * TILE;
+      // (and a push at a target none can strike, a village it takes by standing in it, or ahead of its column, waiting for it)
+      if (gr.job === 'push') return this.waiting.has(u) || (!!gr.target && !this.g.targetable(gr.target) && gr.target.distTo(u.pos.x, u.pos.z) < 12 * TILE);
       return gr.job === 'hold' || gr.job === 'regroup';
     }
     if (gr === this.fresh || gr === this.keeper) return true;
@@ -184,13 +199,16 @@ export class Army {
     this.runArmy(hall, rally, threat);
     if ((was === 'push') !== (this.army.job === 'push')) this.tracePush(was === 'push');
     this.flushSends();
+
     this.runTasks(rally);
     this.runRaid(rally, threat);
     this.runScout();
     this.runKeeper(hall);
     this.sappers();
     if (this.ai.level.focus) this.focusFire();
+    this.strikeRaiders();
   }
+
 
   /**
    * An exploding unit picks no target of its own (Unit.acquire), and a push names one only as it sets out: any of
@@ -218,6 +236,7 @@ export class Army {
       gr.units.length = n;
     }
     for (const u of this.member.keys()) if (u.dead) this.member.delete(u);
+    for (const u of this.noMend) if (u.dead) this.noMend.delete(u);
     this.tasks = this.tasks.filter((t) => t.units.length > 0);
   }
 
@@ -347,7 +366,33 @@ export class Army {
     return n ? { x: x / n, z: z / n } : { x: 0, z: 0 };
   }
 
-  /** Losing badly where it stands: fall back to the people's ground. */
+  /**
+   * The front of a group: the middle of the soldiers within 12 tiles of the one nearest where it's headed. A column's
+   * middle is often empty ground well behind the fight (a push 100 tiles long turned home at its own empty centre).
+   */
+  private front(gr: Group): Pt {
+    const to = gr.at;
+    if (!to) return this.centre(gr.units);
+    let lead: Unit | null = null,
+      ld = Infinity;
+    for (const u of gr.units) {
+      const d = u.dead ? Infinity : dhypot(u.pos.x - to.x, u.pos.z - to.z);
+      if (d < ld) (lead = u), (ld = d);
+    }
+    if (!lead) return this.centre(gr.units);
+    let x = 0,
+      z = 0,
+      n = 0;
+    for (const u of gr.units)
+      if (!u.dead && dhypot(u.pos.x - lead.pos.x, u.pos.z - lead.pos.z) <= 12 * TILE) {
+        x += u.pos.x;
+        z += u.pos.z;
+        n++;
+      }
+    return { x: x / n, z: z / n };
+  }
+
+  /** Losing badly: the whole group, wherever it stands, against the foes at its front (those it is walking into). Falls back to the people's ground. */
   private losing(gr: Group) {
     const r = this.ai.level.retreat;
     // a war still undecided after 40 minutes is ended by an all-in: nobody falls back any more
@@ -355,10 +400,10 @@ export class Army {
     const { ours, theirs } = this.reading(gr);
     return theirs > 0 && ours < theirs * r;
   }
-  /** Ours and the foe's where a group's fight is judged (losing()). */
+  /** Where a group's fight is judged (losing()): the whole group, against the foes at its front. */
   private reading(gr: Group) {
-    const c = this.centre(gr.units);
-    return this.local(c.x, c.z);
+    const f = this.front(gr);
+    return { ours: this.strength(gr.units), theirs: this.local(f.x, f.z).theirs };
   }
   /** The odds losing() judges a group by, for the decision trace. */
   private odds(gr: Group) {
@@ -366,11 +411,11 @@ export class Army {
     return odds(ours, theirs);
   }
 
-  /** Well on top where it stands (a recall doesn't call home a push that's winning). */
+  /** Well on top at its front (a recall doesn't call home a push that's winning). */
   private winning(gr: Group) {
-    const c = this.centre(gr.units);
-    const { ours, theirs } = this.local(c.x, c.z);
-    return ours > theirs * 2 && (!gr.target || gr.target.distTo(c.x, c.z) < 25 * TILE);
+    const f = this.front(gr);
+    const theirs = this.local(f.x, f.z).theirs;
+    return this.strength(gr.units) > theirs * 2 && (!gr.target || gr.target.distTo(f.x, f.z) < 25 * TILE);
   }
 
   private regroup(gr: Group, rally: Pt, hold = 25) {
@@ -395,6 +440,10 @@ export class Army {
       n = 0,
       s = 0,
       seat = false;
+    let hd = Infinity,
+      hx = 0,
+      hz = 0;
+    const hit = this.p.buildings.filter((b) => !b.dead && this.g.time - b.lastHitTime <= 3);
     // ours, and an ally's within reach of home: a team-mate under attack next door is defended too
     const hall = this.ai.hall();
     const homes: Building[] = [...p.buildings];
@@ -412,6 +461,12 @@ export class Army {
         n++;
         s += Army.worth(u);
         if (isSeat(near.key) || near.distTo(u.pos.x, u.pos.z) < 10 * TILE) seat ||= isSeat(near.key);
+        // (the foe nearest a building of ours under attack is where the defence goes: the middle of two raids is empty
+        // ground, and defenders stood idle there while both burned)
+        for (const b of hit) {
+          const d = b.distTo(u.pos.x, u.pos.z);
+          if (d < 12 * TILE && d < hd) (hd = d), (hx = u.pos.x), (hz = u.pos.z);
+        }
       }
     // a blow from out of sight (siege, a tower-sniper) still calls the guard
     if (!n)
@@ -420,8 +475,9 @@ export class Army {
         if (b.dead || !a || a.dead || g.time - b.lastHitTime > 3 || a.team === NEUTRAL) continue;
         return { at: { x: a.pos.x, z: a.pos.z }, strength: a instanceof Unit ? Army.worth(a) : 500, seat: isSeat(b.key) };
       }
-    return n ? { at: { x: x / n, z: z / n }, strength: s, seat } : null;
+    return n ? { at: hd < Infinity ? { x: hx, z: hz } : { x: x / n, z: z / n }, strength: s, seat } : null;
   }
+
 
   private defend(gr: Group, at: Pt) {
     const react = this.ai.level.react;
@@ -436,8 +492,55 @@ export class Army {
     return true;
   }
 
+  /**
+   * Any soldier of ours standing idle within 25 tiles of a building of ours struck in the last 3 s strikes back at
+   * the raider, if it's in view, whatever its group's errand (squads on a task, recruits, a push's tail stood by
+   * while works burned beside them). Not a scout.
+   */
+  private strikeRaiders() {
+    const g = this.g,
+      intel = this.ai.intel;
+    let hit: { b: Building; a: Unit }[] | null = null;
+    for (const b of this.p.buildings) {
+      const a = b.lastAttacker;
+      if (b.dead || !(a instanceof Unit) || a.dead || g.time - b.lastHitTime > 3 || !g.foes(this.p.team).includes(a.team as Team) || !intel.fresh(a)) continue;
+      (hit ??= []).push({ b, a });
+    }
+    if (!hit) return;
+    for (const [u, gr] of this.member) {
+      if (u.dead || u.order.type !== 'idle' || u.target || gr === this.scout || u.def.basic + u.def.piercing <= 0) continue;
+      for (const h of hit)
+        if (h.b.distTo(u.pos.x, u.pos.z) < 25 * TILE && (u.domain === 'air' || h.a.domain !== 'air' || u.def.hitsAir)) {
+          u.command({ type: 'attack', target: h.a });
+          break;
+        }
+    }
+  }
+
+
+  /** The wounded sent home (pressPush), and those found not to mend there: they fight on rather than step back again. */
+  private mending = new Map<Unit, { hp: number; t: number }>();
+  private noMend = new Set<Unit>();
+  /**
+   * The wounded at home go out again with the next recruits once mended, or once 20 s pass without their health
+   * rising: most peoples mend nowhere but by a healer or a held Mending House, and 32 Tuskborn at 2-24% health once
+   * stood at the hall for half an hour, out of the war, while the push they'd left wandered on short.
+   */
+  private mended() {
+    const t = this.g.time;
+    for (const [u, m] of this.mending) {
+      if (u.dead || this.member.get(u) !== this.guard) this.mending.delete(u);
+      else if (u.hp >= u.maxHp * 0.7) this.mending.delete(u), this.move(u, this.fresh);
+      else if (t - m.t >= 20) {
+        if (u.hp > m.hp + 1) (m.hp = u.hp), (m.t = t);
+        else this.mending.delete(u), this.noMend.add(u), this.move(u, this.fresh);
+      }
+    }
+  }
+
   private runGuard(hall: Building, threat: ReturnType<Army['threat']>) {
     const gr = this.guard;
+    this.mended();
     if (threat && this.defend(gr, threat.at)) return;
     // the post: in front of the hall, toward the foe
     const e = this.ai.enemyBase();
@@ -455,6 +558,12 @@ export class Army {
   private runArmy(hall: Building, rally: Pt, threat: ReturnType<Army['threat']>) {
     const gr = this.army,
       g = this.g;
+    // a push whose last soldier fell is over: the recruits gathered meanwhile are the army now (it stood "pushing"
+    // with nobody in it, and 75 Rimeswarm recruits idled at home while their tower was razed)
+    if (gr.job === 'push' && !gr.units.length) {
+      for (const u of [...this.fresh.units]) this.move(u, gr);
+      this.regroup(gr, rally, 0);
+    }
     if (!gr.units.length) return;
     const mine = this.strength(gr.units);
     // a foe's Wonder standing is the war: everything goes at it (home comes first only while there's time)
@@ -484,6 +593,11 @@ export class Army {
         this.regroup(gr, rally, 30);
         return;
       }
+      // its soldiers still near a raid at home turn on it, then walk on (they stood by while the works burned)
+      if (threat)
+        for (const u of gr.units)
+          if (!u.target && u.order.type !== 'attack' && dhypot(u.pos.x - threat.at.x, u.pos.z - threat.at.z) < 20 * TILE && !(u.order.type === 'attackMove' && u.order.x === threat.at.x && u.order.z === threat.at.z))
+            u.command({ type: 'attackMove', x: threat.at.x, z: threat.at.z });
       this.pressPush(gr);
       this.reinforce(gr, rally, threat);
       return;
@@ -493,6 +607,10 @@ export class Army {
     // the next vein has monsters on it: clearing it is the best thing an early army can do
     const vein = this.ai.econ.guarded;
     if (vein && !this.tasks.some((t) => t.target === vein) && this.newTask(rally, { b: vein, need: 2 + Math.ceil(monstersNear(g, vein.cx, vein.cz, 18) * 1.5), kind: 'guarded' })) return;
+    // a Rockfall that shortens the way to the foe, with no foe seen near it: a squad chips at it whenever the army is
+    // home, ready to push or not (a push breaks it only on its way out, and seldom stands at the heap long enough)
+    const heap = this.tasks.some((t) => t.kind === 'rocks') ? null : this.heapToBreak(gr.units.length - 2);
+    if (heap && !this.foesNear(heap.b)) this.newTask(rally, { b: heap.b, need: heap.squad.length, kind: 'rocks', squad: heap.squad });
     // ready to go: strong enough for the hour, or near full supply with nothing to wait for
     const share = this.ai.plan.pushShare();
     const theirs = this.foeStrength();
@@ -505,7 +623,29 @@ export class Army {
     const ready =
       gr.units.length >= 3 &&
       ((share < Infinity && mine + ally >= share * (1 - waited) * theirs + (ally ? floor / 2 : floor)) || this.p.foodUsed >= 190 || (late && mine >= theirs * 0.5) || (this.ai.econ.starved && gr.units.length >= 2));
-    if (ready) return this.startPush(gr, mine);
+    if (ready) {
+      // it sets out together: gathered at its post first (half a minute at most), or a push leaves half itself behind
+      const post = gr.at ?? rally;
+      let near = 0;
+      for (const u of gr.units) if (dhypot(u.pos.x - post.x, u.pos.z - post.z) < 10 * TILE) near++;
+      if (near >= gr.units.length * 0.8 || (this.muster >= 0 && g.time >= this.muster)) {
+        this.muster = -1;
+        // (stragglers still on their way come on behind, with the next recruits; unless most are, when all go)
+        if (near >= gr.units.length * 0.5)
+          for (const u of gr.units.filter((u) => dhypot(u.pos.x - post.x, u.pos.z - post.z) >= 10 * TILE)) {
+            this.move(u, this.fresh);
+            u.command({ type: 'idle' });
+          }
+        return this.startPush(gr, this.strength(gr.units));
+      }
+
+      if (this.muster < 0) {
+        this.muster = g.time + 45;
+        this.send(gr.units.filter((u) => dhypot(u.pos.x - post.x, u.pos.z - post.z) >= 10 * TILE), post, 'attackMove');
+      }
+      return;
+    }
+    this.muster = -1;
     // not strong enough yet: take something worth having on the way, else hold the front
     if (this.newTask(rally)) return;
     this.holdFront(gr, hall, rally);
@@ -560,20 +700,68 @@ export class Army {
     return this.strength(this.army.units);
   }
 
-  /** Recruits gather at the rally while the army is out, and join it five at a time (all at once when it's home). */
+  /**
+   * Recruits gather at the rally while the army is out (all join at once when it's home). Five or more walk out
+   * together to a point 15 tiles behind the push's front, wait there for each other, and join it as one: five at a
+   * time, sent straight at the target, they strung out and met the foe a few at a time.
+   */
   private reinforce(army: Group, rally: Pt, threat: ReturnType<Army['threat']>) {
-    const f = this.fresh;
-    if (!f.units.length) return;
-    if (threat && this.defend(f, threat.at)) return;
-    if (army.job !== 'push' || f.units.length >= 5) {
-      const us = [...f.units];
-      for (const u of us) this.move(u, army);
-      const at = army.job === 'push' ? army.at ?? this.centre(army.units) : army.at ?? rally;
-      this.send(us, at, army.job === 'push' ? 'attackMove' : 'move');
+    const f = this.fresh,
+      g = this.g;
+    if (!f.units.length) {
+      this.stage = null;
       return;
     }
-    for (const u of f.units) if (u.order.type === 'idle' && dhypot(u.pos.x - rally.x, u.pos.z - rally.z) > 6 * TILE) u.command({ type: 'move', x: rally.x + (srand() - 0.5) * 6, z: rally.z + (srand() - 0.5) * 6 });
+    // (recruits already out on their way to a push don't turn back for a threat at home: the guard and the army see to it)
+    if (threat && !this.stage && this.defend(f, threat.at)) return;
+    f.job = 'regroup';
+
+    const join = (at: Pt, type: 'move' | 'attackMove') => {
+
+      const us = [...f.units];
+      for (const u of us) this.move(u, army);
+      this.send(us, at, type);
+      this.stage = null;
+    };
+    if (army.job !== 'push') return join(army.at ?? rally, 'move');
+    if (!this.stage) {
+      if (f.units.length >= 5) {
+        const front = this.front(army);
+        const dx = rally.x - front.x,
+          dz = rally.z - front.z,
+          d = dhypot(dx, dz) || 1,
+          back = Math.min(d, 15 * TILE);
+        this.stage = { x: front.x + (dx / d) * back, z: front.z + (dz / d) * back };
+        this.stageT = g.time;
+        this.staged = f.units.length;
+        this.send(f.units, this.stage, 'attackMove');
+      } else for (const u of f.units) if (u.order.type === 'idle' && dhypot(u.pos.x - rally.x, u.pos.z - rally.z) > 6 * TILE) u.command({ type: 'move', x: rally.x + (srand() - 0.5) * 6, z: rally.z + (srand() - 0.5) * 6 });
+      return;
+    }
+    // (the point keeps 15 tiles behind the front as it moves on)
+    const front = this.front(army),
+      dx = rally.x - front.x,
+      dz = rally.z - front.z,
+      d = dhypot(dx, dz) || 1,
+      back = Math.min(d, 15 * TILE),
+      to = { x: front.x + (dx / d) * back, z: front.z + (dz / d) * back };
+    if (dhypot(to.x - this.stage.x, to.z - this.stage.z) > 15 * TILE) {
+      this.stage = to;
+      this.send(f.units, to, 'attackMove');
+      return;
+    }
+    const at = this.stage;
+    let there = 0;
+
+    for (const u of f.units) if (dhypot(u.pos.x - at.x, u.pos.z - at.z) < 8 * TILE) there++;
+    // (gathered: most of those sent out; recruits trained since catch up with the push)
+    if (there >= Math.min(this.staged, f.units.length) * 0.8 || g.time - this.stageT > 90) return join(army.at ?? this.front(army), 'attackMove');
+    if (g.time >= this.lateT) {
+      const late = f.units.filter((u) => u.order.type === 'idle' && dhypot(u.pos.x - at.x, u.pos.z - at.z) > 6 * TILE);
+      if (late.length) this.send(late, at, 'attackMove');
+    }
   }
+
 
   /**
    * A foe's Wonder whose clock runs (announced to every side, so no secret): the soonest to win, with its time
@@ -628,6 +816,9 @@ export class Army {
 
   private startPush(gr: Group, mine: number) {
     gr.job = 'push';
+    this.midT = -1;
+    this.stalled = false;
+
     gr.since = this.g.time;
     // (during a push, `until` is when it last chose its target)
     gr.until = this.g.time;
@@ -742,9 +933,31 @@ export class Army {
     // soldiers standing at the target strike it; stragglers are sent on together, every few seconds at most
     // (a group move plans a flow field, the dearest thing the AI asks of the engine)
     const at = gr.at!;
+    // the column keeps together: a soldier well ahead of its middle, not fighting, waits for it to close up (columns
+    // 100 tiles long met the foe a few at a time). Not near the target: there, everyone fights.
+    const far = (u: Unit) => dhypot(u.pos.x - at.x, u.pos.z - at.z);
+    const ds = gr.units.map(far).sort((a, b) => a - b);
+    const mid = ds[ds.length >> 1];
+    this.waiting.clear();
+    // (not while its front is in a fight: then the column closes up by fighting)
+    const f = this.front(gr);
+    const contact = this.local(f.x, f.z).theirs > 0;
+    // (every 10 s: has the middle gained 4 tiles? if not, a choke or a fight holds it, and the leaders blocked the road)
+    if (this.g.time - this.midT >= 10) {
+      this.stalled = this.midT >= 0 && this.midD - mid < 4 * TILE;
+      this.midD = mid;
+      this.midT = this.g.time;
+    }
+    for (const u of contact || this.stalled ? [] : gr.units) {
+
+      const d = far(u);
+      if (d < 20 * TILE || mid - d < 6 * TILE || u.target || this.g.time - u.lastHitTime < 3) continue;
+      if (u.order.type === 'attackMove' && mid - d > 14 * TILE) u.command({ type: 'idle' });
+      if (u.order.type === 'idle') this.waiting.add(u);
+    }
     let late: Unit[] | null = null;
     for (const u of gr.units) {
-      if (u.order.type !== 'idle') continue;
+      if (u.order.type !== 'idle' || this.waiting.has(u)) continue;
       // (one it can't strike, a village, it takes by standing there)
       if (gr.target.distTo(u.pos.x, u.pos.z) < 10 * TILE) {
         if (this.g.canHit(u, gr.target)) u.command({ type: 'attack', target: gr.target });
@@ -755,12 +968,13 @@ export class Army {
       this.send(late, at, 'attackMove');
     }
     this.siegeLeads(gr);
-    // wounded soldiers step back (Hard): they're worth more alive
+    // wounded soldiers step back to mend (Hard): they're worth more alive (runGuard sends them out again)
     if (this.ai.level.wounded) {
       const hall = this.ai.hall();
-      for (const u of gr.units)
-        if (hall && !u.def.hero && u.hp < u.maxHp * 0.25 && u.target) {
+      for (const u of [...gr.units])
+        if (hall && !u.def.hero && u.hp < u.maxHp * 0.25 && u.target && !this.noMend.has(u)) {
           this.move(u, this.guard);
+          this.mending.set(u, { hp: u.hp, t: this.g.time });
           u.command({ type: 'move', x: hall.cx, z: hall.cz + hall.size * TILE });
         }
     }
@@ -769,7 +983,7 @@ export class Army {
   // ---------------------------------------------------------------------------
   // Tasks: squads for objectives
 
-  private newTask(rally: Pt, want?: { b: Building; need: number; kind: Task['kind'] }): boolean {
+  private newTask(rally: Pt, want?: TaskPick): boolean {
     const most = this.ai.diff === 'easy' ? 1 : 2;
     if (this.tasks.length >= most) return false;
     const pick = want ?? this.pickTask(rally);
@@ -777,7 +991,7 @@ export class Army {
     const gr = this.army;
     // clearing the next vein is worth taking the guard along
     const from = want && !this.threatNow ? [...gr.units, ...this.guard.units] : gr.units;
-    const sq = from
+    const sq = pick.squad ?? from
       .filter((u) => u.domain === 'land' && u.def.basic + u.def.piercing > 0 && !u.def.explodes)
       .sort((a, b) => pick.b.distTo(a.pos.x, a.pos.z) - pick.b.distTo(b.pos.x, b.pos.z))
       .slice(0, pick.need);
@@ -785,11 +999,11 @@ export class Army {
     if (sq.length < pick.need || (from.length - sq.length < 2 && !want)) return false;
     const slow = Math.min(...sq.map((u) => u.def.speed));
     const walk = pick.b.distTo(this.centre(sq).x, this.centre(sq).z) / Math.max(0.5, slow);
-    const t: Task = { ...group('take'), need: pick.need, kind: pick.kind, limit: 90 + walk * 1.5, target: pick.b, at: { x: pick.b.cx, z: pick.b.cz + pick.b.size * TILE * 0.5 + 2 } };
+    const t: Task = { ...group('take'), need: pick.need, kind: pick.kind, limit: (pick.kind === 'rocks' ? 360 : 90) + walk * 1.5, target: pick.b, at: { x: pick.b.cx, z: pick.b.cz + pick.b.size * TILE * 0.5 + 2 } };
     t.since = this.g.time;
     for (const u of sq) this.move(u, t);
     this.tasks.push(t);
-    if (pick.kind === 'lair') for (const u of sq) u.command({ type: 'attack', target: pick.b });
+    if (pick.kind === 'lair' || pick.kind === 'rocks') for (const u of sq) u.command({ type: 'attack', target: pick.b });
     else this.g.issueMove(sq, t.at!.x, t.at!.z, 'attackMove');
     if (pick.kind === 'escort') this.escortAt = null;
     return true;
@@ -813,7 +1027,7 @@ export class Army {
   }
 
   /** The nearest objective the army can spare a squad for. */
-  private pickTask(rally: Pt): { b: Building; need: number; kind: Task['kind'] } | null {
+  private pickTask(rally: Pt): TaskPick | null {
     const g = this.g,
       p = this.p;
     const spare = this.army.units.length - 2;
@@ -822,13 +1036,8 @@ export class Army {
     const taken = new Set(this.tasks.map((t) => t.target));
     const wild = p.faction === 'wild';
     if (this.escortAt && !this.escortAt.dead && !taken.has(this.escortAt) && spare >= 3) return { b: this.escortAt, need: Math.min(spare, 4), kind: 'escort' };
-    let best: { b: Building; need: number; kind: Task['kind'] } | null = null,
+    let best: TaskPick | null = null,
       bd = Infinity;
-    const foeNear = (b: Building) => {
-      let n = 0;
-      for (const t of g.foes(p.team)) for (const u of this.ai.intel.armyOf(t)) if (!u.dead && b.distTo(u.pos.x, u.pos.z) < 16 * TILE) n++;
-      return n;
-    };
     const lairBand = p.faction === 'coin' ? 6 : 12;
     for (const e of this.objectives(hall)) {
       if (e.dead || taken.has(e)) continue;
@@ -836,10 +1045,10 @@ export class Army {
         need = 0;
       if (e.key === 'village' && !g.allied(e.team, p.team) && !(wild && e.team === NEUTRAL)) {
         kind = 'village';
-        need = 3 + monstersNear(g, e.cx, e.cz, 18) * 2 + foeNear(e);
+        need = 3 + monstersNear(g, e.cx, e.cz, 18) * 2 + this.foesNear(e);
       } else if (e.def.capturable && e.key !== 'village' && !g.allied(e.team, p.team)) {
         kind = 'ruin';
-        need = 3 + foeNear(e);
+        need = 3 + this.foesNear(e);
       } else if (((e.key === 'goldmine' && e.gold > 0) || e.key === 'leystone') && e.team === NEUTRAL) {
         const m = monstersNear(g, e.cx, e.cz, 18);
         if (!m) continue;
@@ -858,6 +1067,33 @@ export class Army {
     return best;
   }
 
+  /**
+   * The heap rocksToBreak names, and three of the army's hardest hitters against it to chip at it while the army
+   * holds (none on Easy). A heap sits in a slot of rock that one or two reach at a time whatever the squad (four
+   * archers, one striking): a long job for a few, not a short one for many. What they break stays broken.
+   */
+  /** Foe soldiers Intel knows of near `b`. */
+  private foesNear(b: Building) {
+    let n = 0;
+    for (const t of this.g.foes(this.p.team)) for (const u of this.ai.intel.armyOf(t)) if (!u.dead && b.distTo(u.pos.x, u.pos.z) < 16 * TILE) n++;
+    return n;
+  }
+
+  private heapToBreak(spare: number): { b: Building; squad: Unit[] } | null {
+    const hall = this.ai.hall(),
+      foe = this.ai.foeTeam();
+    if (!hall || foe === null || this.ai.diff === 'easy' || spare < 3) return null;
+    const b = rocksToBreak(this.g, this.p.team, hall, foe);
+    if (!b) return null;
+    // (rollDamage's mean against the heap's armour)
+    const rate = (u: Unit) => Math.max(1, (Math.max(u.def.basic - b.def.armor, 0) + u.def.piercing) * COUNTER[u.def.damageKind].fortified * 0.75) / Math.max(0.5, u.def.cooldown);
+    const squad = this.army.units
+      .filter((u) => u.domain === 'land' && u.def.basic + u.def.piercing > 0 && !u.def.explodes)
+      .sort((x, y) => rate(y) - rate(x) || x.id - y.id)
+      .slice(0, 3);
+    return squad.length === 3 ? { b, squad } : null;
+  }
+
   private runTasks(rally: Pt) {
     const g = this.g,
       p = this.p;
@@ -868,16 +1104,13 @@ export class Army {
         (t.kind === 'village' || t.kind === 'ruin' ? g.allied(b.team, p.team) || (t.kind === 'village' && p.faction === 'wild' && b.team === NEUTRAL) : t.kind === 'guarded' ? monstersNear(g, b.cx, b.cz, 18) === 0 : t.kind === 'escort' ? g.time - t.since > 90 : false);
       if (done || g.time - t.since > t.limit || this.losing(t)) {
         // back to the army, wherever it is
-        const back = this.army.at ?? rally;
-        const us = [...t.units];
-        for (const u of us) this.move(u, this.army);
-        this.g.issueMove(us, back.x, back.z, this.army.job === 'push' ? 'attackMove' : 'move');
+        this.rejoin([...t.units], this.army.at ?? rally);
         this.tasks.splice(this.tasks.indexOf(t), 1);
         continue;
       }
       for (const u of t.units)
         if (u.order.type === 'idle') {
-          if (t.kind === 'lair') u.command({ type: 'attack', target: b });
+          if (t.kind === 'lair' || t.kind === 'rocks') u.command({ type: 'attack', target: b });
           else if (b.distTo(u.pos.x, u.pos.z) > 8 * TILE) u.command({ type: 'attackMove', x: t.at!.x + (srand() - 0.5) * 6, z: t.at!.z + (srand() - 0.5) * 6 });
         }
     }
@@ -893,9 +1126,7 @@ export class Army {
     if (gr.units.length) {
       const hurt = gr.units.some((u) => u.hp < u.maxHp * 0.45);
       if (!gr.target || gr.target.dead || hurt || this.losing(gr) || g.time - gr.since > 90 || (threat?.seat ?? false)) {
-        const us = [...gr.units];
-        for (const u of us) this.move(u, this.army);
-        g.issueMove(us, rally.x, rally.z, 'move');
+        this.rejoin([...gr.units], rally);
         gr.target = null;
         this.raidT = g.time + 45;
         return;
@@ -957,9 +1188,7 @@ export class Army {
       const b = gr.target!;
       const { ours, theirs } = this.local(b.cx, b.cz);
       if (theirs > ours) {
-        this.move(u, this.army);
-        const back = this.army.at ?? this.centre(this.army.units);
-        u.command({ type: 'move', x: back.x, z: back.z });
+        this.rejoin([u], this.army.at ?? this.centre(this.army.units));
         gr.target = null;
         this.keeperT = g.time + 90;
       } else if (u.order.type === 'idle' && b.distTo(u.pos.x, u.pos.z) > 1.5 * TILE) u.command({ type: 'move', x: b.cx, z: b.cz });
@@ -1035,9 +1264,30 @@ export class Army {
   }
 
   private scoutHome(u: Unit) {
-    this.move(u, this.army);
-    const r = this.army.at ?? this.ai.enemyBase();
-    u.command({ type: 'move', x: r.x, z: r.z });
+    this.rejoin([u], this.army.at ?? this.ai.enemyBase());
+  }
+
+  /**
+   * Soldiers back from a task, a raid, a post or scouting rejoin the army at `at`. One out pushing takes those near
+   * its front at once; the rest wait with the recruits and come out with them (one by one, each walked the length
+   * of the map into the foe alone).
+   */
+  private rejoin(us: Unit[], at: Pt) {
+    const gr = this.army;
+    if (gr.job !== 'push' || !gr.units.length) {
+      for (const u of us) this.move(u, gr);
+      this.send(us, at, 'move');
+      return;
+    }
+    const front = this.front(gr),
+      f = this.fresh;
+    for (const u of us) {
+      const near = dhypot(u.pos.x - front.x, u.pos.z - front.z) < 20 * TILE;
+      this.move(u, near ? gr : f);
+      if (near) this.send([u], gr.at ?? front, 'attackMove');
+      else if (this.stage) this.send([u], this.stage, 'attackMove');
+      else u.command({ type: 'idle' });
+    }
   }
 
   /** The gate's scouting measure: eyes on the foe's hall area (one of its buildings about its start) and its home vein by minute 6 (a record; nothing reads it). */
