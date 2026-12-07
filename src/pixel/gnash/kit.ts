@@ -28,6 +28,8 @@ export const DYE: Ramp = TEAM_KEY.slice(1, 5);
 export const SOOT = [0x181412, 0x2a201c, 0x3c302a, 0x524238, 0x6a5848];
 /** Tarnished bronze: plates, bands, tubes, helms. */
 export const BRONZE = [0x2e2212, 0x4a3618, 0x6a4f22, 0x8c6c32, 0xb08e4a];
+/** The hot end of polished bronze, past the ramp: the Tankard's shoulder and lip, the glint on a shield's boss. */
+export const HOT = [0xe4c070, 0xfff2c8];
 /** Bone and tusk. */
 export const BONE = [0x4a4030, 0x6e6248, 0x948666, 0xb8aa86, 0xd4c8a4];
 /** Beasts' wool and hide: boar, yak, mammoth. */

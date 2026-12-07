@@ -7,7 +7,7 @@
  * the ground. The crew are the Conscript's own drawing (folk.ts), bent into the shove with both arms out.
  */
 import { Pix, hash2 } from '../Pix';
-import { BITTER, BRONZE, DYE, HIDE, HOLLOW, SOOT, UNIT_INK, bar } from './kit';
+import { BITTER, BRONZE, DYE, HIDE, HOLLOW, HOT, SOOT, UNIT_INK, bar } from './kit';
 import { CONSCRIPT_F, flare, folk, puff } from './folk';
 import { BOB, type Ask } from '../elms/rig';
 import type { Beast } from './rig';
@@ -20,9 +20,8 @@ type XF = (x: number) => number;
 const W = 84,
   H = 44,
   FOOT = 34;
-// the hot end of polished bronze: the drum's shoulder and the lip catching the light (in the kit's bronze alone the
-// tankard read as a wooden chest)
-const HOT = [0xe4c070, 0xfff2c8];
+// (HOT, the hot end of polished bronze, on the drum's shoulder and the lip: in the kit's bronze alone the tankard read
+// as a wooden chest)
 // (the Conscript without his shield and cleaver, leaning into it: hands on the handle, not swinging)
 const crew = folk({ ...CONSCRIPT_F, arms: 'claws', shield: false, hunch: 2.4 });
 

@@ -1,12 +1,11 @@
 /**
  * The Mobile Construction Yak (ART-BIBLE §2, XL): a shaggy black yak, wool to its hocks, under the Construction Yurt
- * packed for the road (the felt rolled, the lattice walls folded and strapped, the team cloth over all) and the
- * yurt's crane jib riding on top with its hook swinging. The Yurt unfolding where it sets up is the hall's site and
- * frame stages (hero/gnash.ts).
+ * packed for the road: the lattice walls folded and strapped, the felt piled over them into a tall dome, the team
+ * cloth down its face. The Yurt unfolding where it sets up is the hall's site and frame stages (hero/gnash.ts).
  */
 import { Pix, hash2 } from '../Pix';
 import type { Ramp } from '../palette';
-import { BRONZE, HOLLOW, STRAP, TEAM, ball, bar, shag, slab, tusk } from './kit';
+import { HOLLOW, STRAP, TEAM, ball, shag, slab, tusk } from './kit';
 import { BOB, part, type Ask, type Painter } from '../elms/rig';
 
 const r = Math.round;
@@ -73,32 +72,21 @@ function side(a: Ask): Pix {
     l.set(X(36), Y(18), WOOL[4]);
   });
   part(p, (l) => tusk(l, X(33), Y(16.6), X(36), Y(15), X(37), Y(10.6), 1.4, [0.7]));
-  // the pack saddle, the folded lattice walls strapped on, the felt roll over them, the team cloth on top
+  // the pack saddle and the Yurt folded on it (the outline pass: a tall domed load): the lattice walls strapped round
+  // its foot, the felt piled into a dome over them, the team cloth thrown over the front, the crown ring on top
   part(p, (l) => {
     slab(l, [[X(7), Y(10)], [X(28), Y(9)], [X(28), Y(11.4)], [X(7), Y(12)]], STRAP, 0.6, 0.3);
-    slab(l, [[X(8), Y(3)], [X(25), Y(3)], [X(26), Y(10)], [X(7), Y(10)]], LATH, 0.5, 0.4);
-    for (let x = 8; x < 26; x += 3) {
+    slab(l, [[X(7), Y(4)], [X(27), Y(4)], [X(27.6), Y(10)], [X(6.4), Y(10)]], LATH, 0.5, 0.4);
+    for (let x = 7; x < 27; x += 3) {
       l.line(X(x), Y(4), X(x + 3), Y(9), LATH[4]);
       l.line(X(x + 3), Y(4), X(x), Y(9), LATH[1]);
     }
-    ball(l, X(16.4), Y(1.4), 9.4, 3.4, FELT, 0.2);
-    // (the cloth hangs down over the lattice: a strip along the top read as trim, not as whose yak it is)
-    slab(l, [[X(9.4), Y(-1.6)], [X(22.6), Y(-1.6)], [X(24), Y(8)], [X(21), Y(7)], [X(18), Y(8.6)], [X(15), Y(7.2)], [X(12), Y(8.4)], [X(8.6), Y(7)]], TEAM, 0.7, 0.35);
-    for (const x of [11, 21]) l.line(X(x), Y(-1), X(x), Y(10), STRAP[3]);
-    // the roof poles out behind, the crown ring hung at the back
-    for (const [y0, y1] of [[2, 0], [4, 3]] as const) l.line(X(9), Y(y0), X(-1), Y(y1 - 2), LATH[3]);
-    l.ellipse(X(3), Y(4), 2, 2, (x, y, nx, ny) => (nx * nx + ny * ny > 0.3 ? (ny < 0 ? LATH[4] : LATH[2]) : null));
-  });
-  // the crane jib riding on top, raked forward, its hook swinging as the yak walks
-  part(p, (l) => {
-    bar(l, X(12), Y(0), X(31), Y(-12), 2, LATH[3]);
-    l.line(X(12), Y(-1), X(31), Y(-13), LATH[4]);
-    l.rect(X(31), Y(-14), 2, 2, BRONZE[4]);
-    const hx = X(32) + (walking ? [0, 1, 0, -1][a.i] : 0);
-    l.line(X(32), Y(-12), hx, Y(-5), STRAP[3]);
-    l.set(hx, Y(-4), BRONZE[3]);
-    l.set(hx + 1, Y(-3), BRONZE[2]);
-    l.set(hx, Y(-3), BRONZE[1]);
+    ball(l, X(17), Y(4), 10.6, 11, FELT, 0.18, (_x, y) => y > Y(4.6));
+    // (the cloth hangs down the dome's face: a strip along the top read as trim, not as whose yak it is)
+    slab(l, [[X(14), Y(-4.6)], [X(24.6), Y(-1)], [X(27), Y(6)], [X(24), Y(5)], [X(21), Y(6.6)], [X(18), Y(5.2)], [X(15), Y(6.4)], [X(12.4), Y(5)]], TEAM, 0.7, 0.35);
+    for (const x of [11, 23]) l.line(X(x), Y(-3), X(x), Y(10), STRAP[3]);
+    l.rect(X(15), Y(-7.6), 4, 1, LATH[4]);
+    l.rect(X(16), Y(-8.6), 2, 1, LATH[3]);
   });
   return p;
 }
@@ -115,22 +103,20 @@ function front(a: Ask, back: boolean): Pix {
   part(p, (l) => {
     for (const sd of [-1, 1]) leg(l, X(sd * 4.6), Y(9), YF - lift(-sd), 2.6, 0);
   });
-  // the pack behind the body when it comes on, in front of it as it goes
+  // the folded Yurt behind the body when it comes on, in front of it as it goes: a tall dome of felt over the
+  // strapped lattice, the team cloth down its face
   const pack = () =>
     part(p, (l) => {
-      slab(l, [[X(-10), Y(27)], [X(10), Y(27)], [X(11), Y(17)], [X(-11), Y(17)]], LATH, 0.5, 0.4);
+      slab(l, [[X(-10.4), Y(24)], [X(10.4), Y(24)], [X(11), Y(17)], [X(-11), Y(17)]], LATH, 0.5, 0.4);
       for (let x = -10; x < 10; x += 3) {
-        l.line(X(x), Y(26), X(x + 3), Y(18), LATH[4]);
-        l.line(X(x + 3), Y(26), X(x), Y(18), LATH[1]);
+        l.line(X(x), Y(23), X(x + 3), Y(18), LATH[4]);
+        l.line(X(x + 3), Y(23), X(x), Y(18), LATH[1]);
       }
-      ball(l, X(0), Y(28), 9.6, 3.6, FELT, 0.2);
-      slab(l, [[X(-6.6), Y(31)], [X(6.6), Y(31)], [X(8.6), Y(20)], [X(4), Y(21.4)], [X(0), Y(19.6)], [X(-4), Y(21.4)], [X(-8.6), Y(20)]], TEAM, 0.7, 0.35);
+      ball(l, X(0), Y(23), 10.4, 11, FELT, 0.18, (_x, y) => y > Y(22.4));
+      slab(l, [[X(-5.4), Y(33)], [X(5.4), Y(33)], [X(8.6), Y(20)], [X(4), Y(21.4)], [X(0), Y(19.6)], [X(-4), Y(21.4)], [X(-8.6), Y(20)]], TEAM, 0.7, 0.35);
       for (const sd of [-1, 1]) l.line(X(sd * 7), Y(30), X(sd * 7), Y(18), STRAP[3]);
-      if (back) {
-        // the crown ring hung on the back of the load, the roof poles bundled through it
-        l.ellipse(X(0), Y(22), 2.4, 2.4, (x, y, nx, ny) => (nx * nx + ny * ny > 0.3 ? (ny < 0 ? LATH[4] : LATH[2]) : null));
-        for (const sd of [-1, 1]) l.line(X(sd * 2), Y(23), X(sd * 9), Y(29), LATH[3]);
-      }
+      l.rect(X(-2), Y(34.6), 4, 1, LATH[4]);
+      l.rect(X(-1), Y(35.6), 2, 1, LATH[3]);
     });
   if (!back) pack();
   // the body, wider than tall, the skirt to the hocks
@@ -166,15 +152,8 @@ function front(a: Ask, back: boolean): Pix {
     }
   });
   part(p, (l) => {
-    for (const sd of [-1, 1]) tusk(l, X(sd * 3), Y(14.4), X(sd * 9), Y(14.4), X(sd * 8.4), Y(19.6), 1.4, [0.7]);
-  });
-  // the jib raked toward the viewer: its foot on the load, its head and hook over the yak's brow
-  part(p, (l) => {
-    bar(l, X(-1), Y(31), X(-1), Y(37), 2, LATH[3]);
-    l.rect(X(-1), Y(38), 2, 2, BRONZE[4]);
-    const hx = X(0) + (walking ? [0, 1, 0, -1][a.i] : 0);
-    l.line(X(0), Y(36), hx, Y(33.4), STRAP[3]);
-    l.set(hx, Y(33), BRONZE[3]);
+    // (out past the wool and the load, so head-on the beast under the dome is horned)
+    for (const sd of [-1, 1]) tusk(l, X(sd * 3), Y(14.4), X(sd * 12), Y(13.6), X(sd * 13.4), Y(19.6), 1.4, [0.7]);
   });
   return p;
 }
