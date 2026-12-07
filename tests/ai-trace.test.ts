@@ -14,7 +14,7 @@ function play(listen: boolean) {
   const heard: [string, Record<string, number | string>][] = [];
   if (listen) for (const ai of g.ais) hearAI(ai, (kind, data) => heard.push([kind, data]));
   const hashes: number[] = [];
-  for (let t = 0; t < 9 * 60; t += 30) {
+  for (let t = 0; t < 12 * 60; t += 30) {
     s.step(30);
     hashes.push(g.stateHash());
   }
