@@ -112,6 +112,7 @@ The squad sizes follow CoH's logic:
 | `siege` | Powder Cart | team of 2 | 750 + 60 | Unlimbers to fire. Its **Barrage** (B) lays 4 shells round a spot up to 14 tiles off, seen or not, after 2 s to set up: one barrage a team, 60 Munitions, every 45 s. It stops if the cart moves or dies |
 | `caster` | Tallyman | alone | 900 + 150 | Appraise, Pay the Wounded, Writ of Seizure. A forward reinforcement point |
 | `air` | Hired Drake | alone | 1800 + 250 | Strafes: its blows suppress infantry |
+| `shearman` | Shearman | alone, 3 supply | 1300 + 100 | The tank (CoH's Sherman): an ox-drawn, plank-armoured war wagon with a swivel gun, from the Powder Store at the Fortified Camp. **The Company's men within 1.5 tiles of their own side's Shearman are in cover** (`ZERO.wagonCover`). An engine, so volleys don't pin it. Approved 2026-12-04 after the user's "go bolder"; numbers provisional, the name with parody-pass |
 | `sapper` | Petardier | team of 2 | 825 | Each sets a petard on a building for 40 Munitions and runs home. It goes off 4 s later, half as hard again on buildings. Never on men |
 | `scout` | Spyglass Balloon | alone | 550 | An observation post over a stake |
 | `captain` | Captain Nell Fourteen-Shares | alone | 900 + 100 | The officer: levels, skills and items (below) |
@@ -216,6 +217,7 @@ The roster's nods:
 - the Tallyman is the medic and the half-track;
 - the Hired Drake is the strafing run;
 - the Petardier is the demolition charge;
+- the Shearman is the Sherman, and the cover a tank gives the men behind it;
 - the Spyglass Balloon is the observation post.
 
 ## Lore fit
