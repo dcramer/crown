@@ -10,11 +10,11 @@ The DISTINCTNESS Gnash table on main (c704ea45), drawn with today's palette: sha
 
 **What changed**
 
-- Conscript: a domed bronze bowl helm, crest set into the crown; pale ram's horns from the temples curled down to a hook at the jaw beside the tusks. The shield is a step bigger. The Tankard's crew, the Tusk Rider and the Rocket Spotter wear the same head.
+- Conscript: a dark bowl helm of sooty bronze under a black crest; pale ram's horns, the only pale thing on the head, hang a pixel clear of it from the temples to a hook beside the tusks, widest at the cheek (the first pass, a pale dome joined to the horns, read as a straw hat). The shield is a step bigger. The Tankard's crew, the Tusk Rider and the Rocket Spotter wear the same head.
 - Drudge: hornless; the sack is dark hide, lumpy, slung behind his left shoulder and rising behind his head. Seed glows at its mouth. A dyed patch replaces the band, which made a brim.
 - Rocket Shoulder: small ram's hooks on the cap; the tube is five rows deep and level in every side facing, green at the breech.
 - Tusk Rider (and the Stealth Boar, the same sprite): the boar is 1.3x longer and 0.86x as tall, with big bone tusks and a pale bristle ridge. The glaive is couched level past the tusks. In profile the back is 26 px against a 13 px rider (2.0x; main 20 against 14, 1.4x). The sprite is 23 px tall, idle E (main 26).
-- The lit-top lift (`litHats`) skips the bronze helm and crest. Lifted, it drew a pale arc over the dome.
+- The lit-top lift (`litHats`) skips the helm and crest. The shared outline's rim light still lifts the dome's top edge a step; it lands on the darkest bronze.
 
 **Numbers.** Stature is unchanged (the anchors didn't move).
 
@@ -23,5 +23,5 @@ The DISTINCTNESS Gnash table on main (c704ea45), drawn with today's palette: sha
 
 **Rolecheck** (artcheck sil, bar 0.30):
 
-- Gnash pairs, main → branch, worst five (art.test flags 0): Tusk Rider~Ruk 0.38 → 0.31; Sabotusk~Borrowed 0.38 → 0.31; Tusk Rider~Hogtillery 0.32 → 0.31; Drudge~Sabotusk 0.38 → 0.33; Conscript~Sabotusk 0.40 → 0.34.
-- Against the Company outline, worst five (main's Gnash in brackets): Tusk Rider~Arbalest Team 0.21 from behind (0.17); Tusk Rider~Outrider 0.25 head-on (0.28); Ruk~Arbalest Team 0.26 from behind (0.35; Ruk is 00ff5727's); Hogtillery~Hired Drake 0.31; Tusk Rider~Ribald Gun 0.31.
+- Gnash pairs, main → branch, worst five (art.test flags 0): Tusk Rider~Ruk 0.38 → 0.31; Tusk Rider~Hogtillery 0.32 → 0.31; Sabotusk~Borrowed 0.38 → 0.31; Drudge~Sabotusk 0.38 → 0.33; Conscript~Sabotusk 0.40 → 0.33.
+- Against the Company outline, worst five (main's Gnash in brackets): Tusk Rider~Arbalest Team 0.22 from behind (0.17); Ruk~Arbalest Team 0.26 from behind (0.35; Ruk is 00ff5727's); Tusk Rider~Outrider 0.26 head-on (0.28); Tusk Rider~Ribald Gun 0.30; Hogtillery~Hired Drake 0.31.
