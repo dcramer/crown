@@ -212,9 +212,13 @@ export class WellPlan extends Plan {
     return ashlarReady(this.g, p.team) && p.buildings.some((b) => b.built && !b.dead && b.def.trains?.includes('councillor'));
   }
 
-  /** Her price is saved for once she can be woken again (the flow pays it as she wakes, but a dry store stalls her). */
+  /**
+   * Her price is saved for once she can be woken again (the flow pays it as she wakes, but a dry store stalls her), in
+   * step with her aether like every champion's: held whole, it would keep off the refining that earns her 400 (refining
+   * wants 600 gold free).
+   */
   override reserve() {
-    return this.ashlarDue() ? unitDef(this.p.faction, 'councillor').cost.gold : 0;
+    return this.ashlarDue() ? this.held('councillor') : 0;
   }
   override reserveAether() {
     return this.ashlarDue() ? unitDef(this.p.faction, 'councillor').cost.oil : 0;
