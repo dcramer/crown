@@ -12,6 +12,7 @@ import { hogtillery, hogvester, mammoth, tuskRider } from './beasts';
 import { flameTankard } from './tankard';
 import { yak } from './yak';
 import { litHats } from '../companiesUnits';
+import { BRONZE, SOOT } from './kit';
 import { CONSCRIPT_F, DEAD_F, DRUDGE_F, HAND_F, ROCKET_F, RUK_F, SABO_F, SPOTTER_F, folk } from './folk';
 
 const PAINTERS: Partial<Record<UnitKey, Painter>> = {
@@ -39,6 +40,7 @@ export const GNASH_FOOT: ReadonlySet<UnitKey> = new Set<UnitKey>(['worker', 'mel
 export const hasGnashArt = (k: UnitKey) => !!(PAINTERS[k] || FLYERS[k]);
 
 const cache = new Map<string, MWFrames>();
+const UNLIT = new Set([...BRONZE, SOOT[0]]);
 
 /** A Gnash unit's frames before the shared outline pass, or null when it has no production art yet. */
 export function gnashUnitFrames(k: UnitKey, team: number, variant = ''): { m: MWFrames; flyer: boolean } | null {
@@ -47,7 +49,8 @@ export function gnashUnitFrames(k: UnitKey, team: number, variant = ''): { m: MW
   if (!p && !fly) return null;
   const key = k + team + variant;
   let m = cache.get(key);
-  // (those on foot get a lit top edge: helm, cap and shoulders, so a brown line keeps its shape on brown ground)
-  if (!m) cache.set(key, (m = fly ? fly(team) : GNASH_FOOT.has(k) ? litHats(gnashRig(p!, team)) : gnashRig(p!, team)));
+  // (those on foot get a lit top edge: cap, hood and shoulders, so a brown line keeps its shape on brown ground; not
+  // the dark helm and its crest, where the lift drew a pale line over the head: the head rule)
+  if (!m) cache.set(key, (m = fly ? fly(team) : GNASH_FOOT.has(k) ? litHats(gnashRig(p!, team), undefined, UNLIT) : gnashRig(p!, team)));
   return { m, flyer: !!fly };
 }

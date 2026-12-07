@@ -297,7 +297,7 @@ export class Sites {
           u.dead = true;
           u.setSelected(false);
           u.dispose();
-        } else if (u.order.type === 'idle') u.command({ type: 'move', x: seat.cx, z: seat.cz + seat.size });
+        } else if (u.order.type === 'idle') this.toSeat(u, seat);
       }
   }
 
@@ -352,7 +352,16 @@ export class Sites {
     const spot = this.g.freeTileNear(v, 'land', new Vec3(seat.cx, 0, seat.cz));
     if (!spot) return;
     const w = this.g.spawnUnit('wagon', team, this.g.players[team].faction, spot.x, spot.z);
-    w.command({ type: 'move', x: seat.cx, z: seat.cz + seat.size });
+    this.toSeat(w, seat);
+  }
+
+  /**
+   * Send a wagon to the open ground beside its hall nearest it, where it is paid. One fixed side of the hall, built
+   * over in a crowded town, ended its way out of the hall's reach: it stood there unpaid, and was sent there again.
+   */
+  private toSeat(w: Unit, seat: Building) {
+    const at = this.g.freeTileNear(seat, 'land', w.pos) ?? { x: seat.cx, z: seat.cz + seat.size };
+    w.command({ type: 'move', x: at.x, z: at.z });
   }
 
   // ---------------------------------------------------------------------------

@@ -246,6 +246,57 @@ function crowded(units: Unit[]) {
   return n / pairs;
 }
 
+test('a tribute wagon whose hall is built over on the side it is sent to goes round to an open side and pays', () => {
+  // the wagon was sent to the middle of the hall's south edge; with that side built over, the search ended at the
+  // nearest open ground beyond the farms, out of the hall's reach: it stood there unpaid and was sent again, for good
+  const s = scenario({ map: 'waste' });
+  const g = s.game;
+  const c = s.clearing(14, 14, (N * TILE) / 2, (N * TILE) / 2);
+  const tx = c.tx + 4,
+    tz = c.tz + 4;
+  const home = s.buildings(0, 'hall')[0];
+  const hall = s.building('hall', 0, tx, tz);
+  // farms four deep all round, but for a one-tile lane to the middle of the north edge
+  for (let z = tz - 4; z < tz + 8; z += 2)
+    for (let x = tx - 4; x < tx + 8; x += 2) {
+      if (x >= tx && x < tx + 4 && z >= tz && z < tz + 4) continue;
+      if (z < tz && x === tx + 2) continue;
+      s.building('farm', 0, z < tz && x > tx + 2 ? x + 1 : x, z);
+    }
+  assert.ok(!g.map.landFree(tx + 2, tz + 4) && g.map.landFree(tx + 2, tz - 1), 'the south edge built over, the lane open');
+  const p = s.player(0);
+  const gold = p.gold;
+  const w = s.spawn('wagon', 0, tc(tx + 2), tc(tz - 7));
+  assert.ok(hall.distTo(w.pos.x, w.pos.z) < home.distTo(w.pos.x, w.pos.z), 'the new hall should be the nearer seat');
+  s.until(() => w.dead, 60, 'the wagon paying out');
+  assert.ok(p.gold > gold, 'paid');
+  s.dispose();
+});
+
+test('a soldier trained beside a nook the town has closed off steps out on the open side and reaches its rally', () => {
+  // a Gnash barracks' side toward the map's middle opened onto five tiles its own hall, farms and a second barracks
+  // had shut in: every soldier it trained stepped out there, and 31 stood in it by forty minutes
+  const s = scenario({ map: 'waste' });
+  const g = s.game,
+    m = g.map;
+  const c = s.clearing(24, 12, (N * TILE) / 2, (N * TILE) / 2);
+  const tx = c.tx + 6,
+    tz = c.tz + 4;
+  const b = s.building('barracks', 0, tx, tz);
+  // the nook: the column along the barracks' east side, trees round it
+  for (let z = tz - 1; z <= tz + 3; z++) m.trees[z * N + tx + 4] = 1;
+  m.trees[(tz - 1) * N + tx + 3] = m.trees[(tz + 3) * N + tx + 3] = 1;
+  m.version++;
+  assert.ok(m.landFree(tx + 3, tz + 1) && g.landPath.pocket(tx + 3, tz + 1, 64), 'a three-tile nook on the side toward the rally');
+  const r = s.tile(tx + 16, tz + 1);
+  s.issue(0, { k: 'rally', b: b.id, x: r.x, z: r.z });
+  const before = new Set(s.units(0));
+  g.spawnTrained(b, 'melee');
+  const u = s.units(0).find((x) => !before.has(x))!;
+  s.until(() => near(u, r.x, r.z, 3 * TILE), 40, 'the soldier reaching its rally');
+  s.dispose();
+});
+
 test('soldiers at rest stand loose enough to count: a rally and a group move settle with no two shoulder to shoulder', () => {
   // a barracks rallying sixteen footmen, one at a time, as a player trains them
   const s = scenario({ map: 'waste', seed: 3 });

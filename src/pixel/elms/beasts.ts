@@ -5,12 +5,12 @@
  *   its collar, so the bear reads as the druid changed rather than a lair monster.
  * - The Hippogriff: an eagle's fore and a pale beast's hind, great wings beating, a team saddle cloth.
  * - The Night Owl: a dusk-brown owl on broad barred wings, ear tufts up, two lantern eyes of moonlight, team jesses.
- * - The Mountain Gaunt: a giant in a man's shape, bark-hided and mossed at the shoulder, a tree trunk for a club.
+ * - The Mountain Gaunt: a giant in a man's shape, bark-hided and mossed at the shoulder, a mossy boulder on his shoulder to hurl.
  *
  * Rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground.
  */
 import { Pix, hash2 } from '../Pix';
-import { BARK, MOON, SPRIG, TEAM, ball, bar, crescent, fray, limb, slab, sprig } from './kit';
+import { BARK, LIMB, MOON, SPRIG, TEAM, ball, bar, crescent, fray, limb, slab } from './kit';
 import { BOB, STRIDE, part, quarterX, type Ask, type Painter } from './rig';
 import type { Ramp } from '../palette';
 
@@ -388,11 +388,11 @@ export const owl: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: owlPai
 /**
  * Its hide: living bark, a dark warm brown, furrowed (as pale grey-brown, smooth, it read as the Council's limestone;
  * as grey stone, the Rimeswarm's graphite; as tan, "a tan robe swinging a plank", or a Gnash brute); warm moss on its
- * shoulders. Dark, the silvered club and the moss are what is light on him.
+ * shoulders. Dark, the mossy boulder and the moss are what is light on him.
  */
 const HIDE = [0x33251a, 0x473424, 0x5c4530, 0x73583e, 0x8a6c4e];
-/** The club: an old trunk, silvered: greyer than his hide so it holds against him, and as light (palette A). */
-const TRUNK = [0x4c4238, 0x655a4c, 0x7e7262, 0x988b78, 0xb0a28e];
+/** His boulder: field stone gone mossy (palette A's step on it: a little green, a step lighter). */
+const BOULDER = [0x454337, 0x5a584b, 0x727163, 0x8b897b, 0xa6a495];
 
 /** Moss on what faces the sky: the top two rows of every surface, in the warm leaf, with tufts standing off it. */
 function mossOn(l: Pix, seed: number) {
@@ -416,200 +416,267 @@ function grain(l: Pix, seed: number) {
 }
 
 /**
- * The tree-trunk club from his fist at (hx, hy) to its head at (tx, ty), in screen pixels: swelling to a gnarled head,
- * a broken branch stub along it and a living sprig at its end (the wood's, not a forged maul).
+ * The boulder: lumpy, dark underneath, cracked, moss on its crown, at (cx, cy) in screen pixels. Greyer than his hide
+ * so it holds against him and as light (palette A's mossy stone).
  */
-function club(l: Pix, hx: number, hy: number, tx: number, ty: number) {
-  limb(l, hx, hy, (hx + tx) / 2, (hy + ty) / 2, tx, ty, 1.5, TRUNK, -0.6, 0.1);
-  const dx = tx - hx,
-    dy = ty - hy,
-    n = Math.hypot(dx, dy) || 1;
-  const px = -dy / n,
-    py = dx / n;
-  // a broken stub two-thirds along, and a leafing twig off the head
-  const sx = hx + dx * 0.62,
-    sy = hy + dy * 0.62;
-  l.line(Math.round(sx + px * 2), Math.round(sy + py * 2), Math.round(sx + px * 3.4 + dx / n), Math.round(sy + py * 3.4 + dy / n), TRUNK[2]);
-  sprig(l, Math.round(tx + (dx / n) * 2.2 - px), Math.round(ty + (dy / n) * 2.2 - py), dx / n - px * 0.6, dy / n - py * 0.6, 3);
-  // the head's lit knot
-  l.set(Math.round(tx - px), Math.round(ty - py), TRUNK[4]);
+function boulder(p: Pix, cx: number, cy: number, r: number) {
+  part(p, (l) => {
+    ball(l, cx, cy, r, r * 0.88, BOULDER, 0.06);
+    // (a lone pixel atop the ball, inked, stood off it as a sprig: the crown is cut to a run of three or more)
+    for (let y = 0; y < l.h; y++) {
+      const row = [...Array(l.w).keys()].filter((x) => l.has(x, y));
+      if (!row.length) continue;
+      if (row.length < 3) for (const x of row) l.clear(x, y);
+      break;
+    }
+    l.set(Math.round(cx - r * 0.3), Math.round(cy - r * 0.2), BOULDER[4]);
+    l.line(Math.round(cx - r * 0.2), Math.round(cy + r * 0.1), Math.round(cx + r * 0.4), Math.round(cy + r * 0.4), BOULDER[1]);
+    // (moss on its crown row only: mossed as deep as his shoulders, it was one more hump of him)
+    for (let x = 0; x < l.w; x++)
+      for (let y = 0; y < l.h; y++)
+        if (l.has(x, y)) {
+          if (hash2(x, 3, 31) < 0.7) l.set(x, y, SPRIG[(x % 3) + 2]);
+          break;
+        }
+  }, 0x171717);
+}
+
+/**
+ * The bough-sling (the Night Elms owner, round 13): one long bent bough, its far end a root-woven cradle holding the
+ * boulder; a living trebuchet arm. Lengths in pixels, the grip measured from the butt. (Half again his height it rose
+ * out of his canvas, and the canvas is his stature: the rules aim at it. It fits within his old 43 rows.)
+ */
+const BOUGH = 42,
+  GRIP = 17;
+/** The stone in the cradle: as big as his head and more, so it reads at 1× as a stone and not a fist. */
+const ROCK = 3.8;
+/** His canvas: wide for the bough's sweep, and no taller than his stature. */
+const GW = 76,
+  GH = 46,
+  GFOOT = 43;
+
+/**
+ * The sling's pose in profile rig units (x forward, y up): the lead hand's grip, the bough's heading from it toward the
+ * cradle, and whether the cradle holds a stone (empty only on the frame the stone leaves).
+ */
+function sling(st: number, sh: number) {
+  // (at rest cocked back 43° from upright, a throwing arm: held upright, it was a pole)
+  return st === 0
+    ? { g: [4, sh - 4.4], ang: Math.PI + 0.61, load: true }
+    : st === 1
+      ? { g: [7, sh - 5], ang: 0.45, load: false }
+      : st === 2
+        ? { g: [5, sh - 18], ang: Math.PI / 2 + 0.5, load: true }
+        : { g: [8, sh - 16.5], ang: Math.PI / 2 + 0.75, load: true };
+}
+
+/**
+ * The bough from butt to cradle along screen points (a quadratic: butt, bend, end), sagging under its load, and the
+ * cradle at the end: a cup of roots round the stone's underside, the stone in it, two roots woven across its front.
+ * One limb, no fork: tips standing off it over his head were the Warden's antlers.
+ */
+function bough(p: Pix, b: number[], k: number[], e: number[], load: boolean) {
+  const cx = e[0] - 0.5,
+    cy = e[1] - 3;
+  // the bowl of roots, deep in shadow inside (empty, a bare U on a stick read as a fork), woven: light and dark roots
+  const weave = (x: number, y: number) => BARK[(x + y) % 3 === 0 ? 1 : y + 0.5 > cy + 3.4 ? 2 : 3];
+  part(p, (l) => {
+    limb(l, b[0], b[1], k[0], k[1], e[0], e[1], 2, LIMB, 0.45, -0.05);
+    l.ellipse(cx, cy + 0.6, 7, 3.8, (x, y) => (y + 0.5 < cy - 0.6 ? null : weave(x, y)));
+    l.ellipse(cx, cy - 0.4, 5, 2.2, (x, y) => (y + 0.5 < cy - 0.6 ? null : BARK[0]));
+  }, 0x171717);
+  if (!load) return;
+  boulder(p, cx, cy - 1.8, ROCK);
+  // (a wide, shallow bowl and its front lip over the stone's foot, so the stone sits in it: whole over a narrow one, it
+  // was a ball on a stick, a mace)
+  part(p, (l) => l.ellipse(cx, cy + 0.6, 7, 3.8, (x, y) => (y + 0.5 < cy + 0.8 ? null : weave(x, y))), 0x171717);
 }
 
 function gauntPaint(a: Ask): Pix {
-  const W = 48,
-    H = 46,
-    FOOT = 43;
+  const W = GW,
+    H = GH,
+    FOOT = GFOOT;
   const { p, X: X0, Y } = frame(W, H, FOOT);
-  // a diagonal: his head-on (or back) body turned three-quarters under the profile's club arm
+  const R = Math.round;
+  // a diagonal: his head-on (or back) body turned three-quarters under the profile's sling
   const q = a.view === 'side' ? a.turn : 0;
   const X = q ? quarterX(W / 2, q, 0, 0.95, 0.62) : X0;
   const walking = a.act === 'walk';
-  const s = walking ? STRIDE[a.i] : 0;
+  // (3, the pose before the wind-up, is the bough back on the shoulder with a fresh stone)
+  const st = a.act === 'attack' && a.i < 3 ? a.i : -1;
+  // (standing, his feet planted apart: together, side on, his legs were one post)
+  const s = walking ? STRIDE[a.i] : a.view === 'side' && !a.turn ? 0.7 : 0;
   const bob = walking ? BOB[a.i] : 0;
-  const st = a.act === 'attack' ? a.i : -1;
   const K = 0x171717;
-  // A giant in a man's shape: legs a third of him, a chest broad over a narrow waist, the head standing clear of the
-  // shoulders, arms long enough to reach his knees, a tree trunk for a club. At rest it rides on his shoulder (the
-  // club up); the swing takes it out level, wider than he is tall, as the stone flies.
-  // at rest he breathes: his chest heaves and his hanging fist drifts out and back (a giant held still was a statue)
+  // A giant in a man's shape (the Night Elms owner, round 13): a long torso on short thick legs, the shoulders' mass
+  // rising over a small head set low between them, arms past the knees to huge hands, the chest up and out (not
+  // hunched). He is siege at range 7 and slings his stone (a stone in his hand read as a thrower, ranged; a trunk for a
+  // club, as melee or cavalry): the bough on his shoulder, cradle loaded behind and over his head; cocked back low, the
+  // cradle near the ground; swung high and forward, the cradle empty.
+  // at rest he breathes: his chest heaves (a giant held still was a statue)
   const breath = a.act === 'idle' ? [0, 0.6, 1.2, 0.6][a.i & 3] : 0;
-  // (into the swing he drops his weight and leans: wider than he is tall as the club goes out)
-  const crouch = st === 1 ? 2.4 : st === 2 ? 1.2 : 0;
-  const hip = 13 - bob - crouch * 0.6,
-    sh = 25 - bob + breath - crouch;
-  // an arm in two: a thick upper arm, then a forearm swelling to the fist, so the elbow shows in the silhouette
-  const arm = (l: Pix, sx: number, sy: number, ex: number, ey: number, hx: number, hy: number, bias: number, wrapped = false) => {
-    limb(l, sx, sy, (sx + ex) / 2, (sy + ey) / 2, ex, ey, 2.7, HIDE, 0.25, bias);
-    limb(l, ex, ey, (ex + hx) / 2, (ey + hy) / 2, hx, hy, 2.1, HIDE, -0.3, bias - 0.06);
+  // (he sinks into the wind-up and rises through the swing)
+  const crouch = st === 0 ? 3 : st === 1 ? 1.8 : st === 2 ? 1 : 0;
+  const hip = 12 - bob - crouch * 0.5,
+    sh = 29.4 - bob + breath * 0.5 - crouch;
+  // an arm in two: a thick upper arm, then a forearm to a huge fist, so the elbow shows in the silhouette
+  const arm = (l: Pix, sx: number, sy: number, hx: number, hy: number, bias: number, wrapped = false) => {
+    // (the elbow out below the line from shoulder to fist)
+    const dx = hx - sx,
+      dy = hy - sy,
+      n = Math.hypot(dx, dy) || 1;
+    let px = -dy / n,
+      py = dx / n;
+    if (py < 0) (px = -px), (py = -py);
+    const ex = (sx + hx) / 2 + px * 3.2,
+      ey = (sy + hy) / 2 + py * 3.2;
+    limb(l, sx, sy, (sx + ex) / 2, (sy + ey) / 2, ex, ey, 3, HIDE, 0.25, bias);
+    limb(l, ex, ey, (ex + hx) / 2, (ey + hy) / 2, hx, hy, 2.3, HIDE, -0.2, bias - 0.06);
     if (wrapped) wrap(l, ex, ey, hx, hy);
-    ball(l, hx, hy + 0.4, 2.6, 2.3, HIDE, bias + 0.04);
+    ball(l, hx, hy, 3, 2.8, HIDE, bias + 0.04);
   };
-  // the club arm in profile: on his shoulder walking, wound back and up, swung out level, followed through low
-  const nearArm = (Xa: (x: number) => number) =>
-    part(p, (l) => {
-      const pose =
-        st === 0
-          ? { e: [-3, sh + 4], h: [-1, sh + 8], t: [-11, sh + 12] }
-          : st === 1
-            ? { e: [5, sh + 1], h: [8, sh + 1.6], t: [20, sh + 3] }
-            : st === 2
-              ? { e: [6, sh - 3], h: [8, sh - 5.6], t: [17, sh - 13] }
-              : { e: [4.4 + s * 0.6, sh - 6], h: [3.6 + s * 0.6, sh + 0.6], t: [-6.4 + s * 0.6, sh + 11] };
-      const behind = st < 0;
-      if (behind) club(l, Xa(pose.h[0]), Y(pose.h[1]), Xa(pose.t[0]), Y(pose.t[1]));
-      arm(l, Xa(0.8), Y(sh - 1), Xa(pose.e[0]), Y(pose.e[1]), Xa(pose.h[0]), Y(pose.h[1]), 0.06, true);
-      if (!behind) club(l, Xa(pose.h[0]), Y(pose.h[1]), Xa(pose.t[0]), Y(pose.t[1]));
-    }, K);
+  // the sling in screen pixels: profile rig units projected for this view (`lat` the bough's offset across his body
+  // head-on, by how far along it a point is; depth tips the far end up the screen, or down toward us)
+  const sg = sling(st, sh);
+  const ux = Math.cos(sg.ang),
+    uy = Math.sin(sg.ang);
+  const back = a.view === 'up' || q < 0;
+  const od = q ? (q > 0 ? 1 : -1) : back ? -1 : 1;
+  const sd = -od;
+  const Xa = (x: number) => W / 2 + (q > 0 ? -6.4 : 3.4) + x * 0.8;
+  const at = (u: number, side = 0): number[] => {
+    const x = sg.g[0] + ux * u,
+      y = sg.g[1] + uy * u;
+    if (a.view === 'side' && !q) return [X(x), Y(y)];
+    if (q) return [Xa(x * 1.1), Y(y)];
+    // head-on, its lean back is drawn across him, out past the lead shoulder, at the same slant
+    // (from behind, nearer his spine: the death's reel carried the cradle off the canvas)
+    return [X(sd * (back ? 2 + (sg.g[0] - x) * 0.75 : 5 + (sg.g[0] - x) * 0.9) + sd * side) - 0.5, Y(y)];
+  };
+  // it sags under its load: the bend off the line toward the ground
+  const sag = (b: number[], e: number[]) => {
+    const dx = e[0] - b[0],
+      dy = e[1] - b[1],
+      n = Math.hypot(dx, dy) || 1;
+    const k = dx >= 0 ? 1 : -1;
+    return [(b[0] + e[0]) / 2 + (k * -dy * 5) / n, (b[1] + e[1]) / 2 + (k * dx * 5) / n];
+  };
+  const slingNow = () => bough(p, at(-GRIP), sag(at(-GRIP), at(BOUGH - GRIP)), at(BOUGH - GRIP), sg.load);
+  // swung forward it's before him; on his shoulder or cocked back, behind (seen from behind, the other way round)
+  const front = (st === 1) !== back;
+  const grip = at(0),
+    off = at(-6, -1.4);
   if (a.view === 'side' && !q) {
+    if (!front) slingNow();
     part(p, (l) => {
-      // the far leg and the far arm, a step into shade
-      limb(l, X(-2), Y(hip), X(-2 - s * 2), Y(7), X(-2 - s * 3), Y(1), 3, HIDE, 0.2, -0.4);
-      if (st === 1) arm(l, X(-0.4), Y(sh - 1), X(-4.4), Y(sh - 6), X(-8.4), Y(sh - 9), -0.4);
-      else arm(l, X(-0.4), Y(sh - 1), X(-2.4), Y(sh - 8), X(-1 - s * 1.5), Y(5.6), -0.4);
+      // the far leg and the far arm, a step into shade, its fist on the bough by the butt
+      limb(l, X(-1.6), Y(hip), X(-1.6 - s * 1.6), Y(6.4), X(-1.6 - s * 2.6), Y(1.6), 3.6, HIDE, 0.25, -0.4);
+      arm(l, X(-1), Y(sh - 1), off[0], off[1], -0.4);
     }, K);
     part(p, (l) => {
-      // hips, a narrow waist, then a barrel chest leaning into the stride, a ridge of bark down the back
-      // (deep as a barrel side on: a chest the width of the shoulders read as a post at 1×)
-      ball(l, X(-0.5), Y(hip + 1.5), 5.2, 4, HIDE, -0.1);
-      slab(l, [[X(-4.4), Y(hip + 2)], [X(3.4), Y(hip + 2)], [X(7), Y(sh - 2)], [X(-5.6), Y(sh)]], HIDE, 0.56, 0.3);
-      ball(l, X(2.4), Y(sh - 3), 7.2, 6, HIDE, 0.02);
-      ball(l, X(-2.4), Y(sh), 5.6, 4.2, HIDE, -0.1);
+      // a long torso: hips, a waist, then the chest up and forward (not hunched), the shoulder's mass rising behind
+      // the head, a ridge of bark down the back
+      ball(l, X(-0.4), Y(hip + 2), 5, 4, HIDE, -0.1);
+      slab(l, [[X(-3.8), Y(hip + 2)], [X(2.6), Y(hip + 2)], [X(9), Y(sh - 6)], [X(4), Y(sh + 1)], [X(-6.2), Y(sh)]], HIDE, 0.62, 0.3);
+      // (the chest swells up to his chin and the shoulder's mass stands behind and over the head: with the head out
+      // ahead of the hump he was hunched)
+      ball(l, X(3.6), Y(sh - 4.2), 6.6, 6.2, HIDE, 0.1);
+      ball(l, X(-3.6), Y(sh - 1.4), 5.2, 4.4, HIDE, -0.02);
+      ball(l, X(-5), Y(sh + 1.4), 4.4, 4, HIDE, 0.12);
       grain(l, 11);
       mossOn(l, 11);
       for (let j = 0; j < 4; j++) {
-        const y = sh + 2 - j * 3;
-        limb(l, X(-4.6 + j * 0.3), Y(y), X(-6 + j * 0.3), Y(y + 1), X(-6.8 + j * 0.3), Y(y + 2.4), 1.1, BARK, 0.5, 0.1);
+        const y = sh + 1 - j * 3.6;
+        limb(l, X(-6 + j * 0.3), Y(y), X(-7.2 + j * 0.3), Y(y + 1), X(-7.8 + j * 0.3), Y(y + 2.2), 1.1, BARK, 0.5, 0.1);
       }
-      // the team's hide mantle down the back (never over the chest, DISTINCTNESS rule 3), and its hip cloth to
-      // mid-thigh (the cloth alone was 3% of him: a giant's side has to show from across the field), both ragged
+      // the team's hide mantle down the back, and the hip cloth cut lopsided, both ragged (never over the chest,
+      // DISTINCTNESS rule 3)
       const t = new Pix(W, H);
-      slab(t, [[X(-7.4), Y(sh + 1.6)], [X(-2), Y(sh + 3.4)], [X(0), Y(sh + 1.6)], [X(-1), Y(sh - 3)], [X(-5.6), Y(sh - 6)], [X(-7.6), Y(sh - 2)]], TEAM, 0.6, 0.35);
-      t.line(Math.round(X(-6.6)), Math.round(Y(sh + 1.8)), Math.round(X(-0.6)), Math.round(Y(sh + 2.8)), TEAM[4]);
-      slab(t, [[X(-4.4), Y(hip + 2.6)], [X(3.4), Y(hip + 2.6)], [X(4), Y(hip - 5)], [X(-5), Y(hip - 4.4)]], TEAM, 0.6, 0.35);
-      t.line(Math.round(X(-4.4)), Math.round(Y(hip + 2.6)), Math.round(X(3.4)), Math.round(Y(hip + 2.6)), TEAM[4]);
-      fray(t, { every: 2, seed: 7, sides: 'b' });
+      slab(t, [[X(-7), Y(sh + 2.6)], [X(-2.4), Y(sh + 4.4)], [X(0), Y(sh + 2.6)], [X(-1.6), Y(sh - 2.6)], [X(-5), Y(sh - 8)], [X(-7.6), Y(sh - 2)]], TEAM, 0.6, 0.35);
+      slab(t, [[X(-5), Y(hip + 2.4)], [X(3.6), Y(hip + 3)], [X(4.8), Y(hip - 4.8)], [X(-0.6), Y(hip - 8.4)], [X(-5.8), Y(hip - 6.4)]], TEAM, 0.6, 0.35);
+      fray(t, { every: 2, seed: 7, sides: 'b', long: 0.5 });
       l.blit(t, 0, 0);
       fray(l, { every: 3, seed: 3, sides: 't', long: 0.2 });
     }, K);
     part(p, (l) => {
-      limb(l, X(0.5), Y(hip), X(1 + s * 2), Y(7), X(1 + s * 3), Y(1), 3.2, HIDE, 0.2, -0.16);
-      l.rect(Math.round(X(1 + s * 3)) - 2, Math.round(Y(1)), 6, 2, HIDE[1]);
+      limb(l, X(1), Y(hip), X(1.6 + s * 1.6), Y(6.4), X(1.6 + s * 2.6), Y(1.6), 3.8, HIDE, 0.25, -0.16);
+      l.rect(R(X(1.6 + s * 2.6)) - 2, R(Y(1)), 6, 2, HIDE[1]);
       grain(l, 5);
     }, K);
     part(p, (l) => {
-      // the head forward of the shoulders on a short thick neck, a heavy brow, a moonlit eye, a beard of moss
-      const hx = 7,
-        hy = sh + 3;
-      limb(l, X(3.6), Y(sh), X(5.2), Y(hy - 1), X(hx - 0.6), Y(hy - 0.4), 2.4, HIDE, 0, 0);
-      ball(l, X(hx), Y(hy), 3.2, 3.4, HIDE, 0.26);
-      l.line(Math.round(X(hx - 0.6)), Math.round(Y(hy + 1)), Math.round(X(hx + 3)), Math.round(Y(hy + 0.8)), HIDE[1]);
-      l.set(Math.round(X(hx + 1.6)), Math.round(Y(hy + 0.2)), MOON[4]);
-      for (let j = 0; j < 3; j++) l.line(Math.round(X(hx + j)), Math.round(Y(hy - 2)), Math.round(X(hx - 0.4 + j)), Math.round(Y(hy - 4.4 - (j & 1))), j & 1 ? SPRIG[2] : BARK[3]);
+      // the small head set low before the shoulder's mass, on a short thick neck: a heavy brow, a moonlit eye, a
+      // beard of moss
+      const hx = 2.8,
+        hy = sh + 1;
+      limb(l, X(1), Y(sh - 0.6), X(1.8), Y(hy - 1), X(hx - 0.6), Y(hy - 0.4), 2.2, HIDE, 0, 0);
+      ball(l, X(hx), Y(hy), 2.6, 2.8, HIDE, 0.26);
+      l.line(R(X(hx - 0.6)), R(Y(hy + 0.8)), R(X(hx + 2.6)), R(Y(hy + 0.6)), HIDE[1]);
+      l.set(R(X(hx + 1.4)), R(Y(hy + 0.1)), MOON[4]);
+      for (let j = 0; j < 3; j++) l.line(R(X(hx + j * 0.8)), R(Y(hy - 1.8)), R(X(hx - 0.4 + j * 0.8)), R(Y(hy - 3.8 - (j & 1))), j & 1 ? SPRIG[2] : BARK[3]);
     }, K);
-    nearArm(X);
-    shoulderMark(p, X(0.8), Y(sh));
+    if (front) slingNow();
+    part(p, (l) => arm(l, X(-1), Y(sh - 0.6), grip[0], grip[1], 0.06, true), K);
+    // (on the shoulder's front, under the chin: higher, it sat on his face)
+    shoulderMark(p, X(-0.4), Y(sh - 2.8));
     return p;
   }
-  const back = a.view === 'up' || q < 0;
+  if (!front) slingNow();
   const lift = (sd: number) => (walking && ((a.i === 1 && sd < 0) || (a.i === 3 && sd > 0)) ? 1 : 0);
   part(p, (l) => {
     for (const sd of [-1, 1]) {
-      // (turned, the stride carries each foot forward or back past the other)
-      const fx = X(sd * 4.4) + (q && walking ? s * 2.4 * (sd < 0 ? 1 : -1) : 0);
-      limb(l, X(sd * 3.4), Y(hip), X(sd * 5), Y(7), fx, Y(1 + lift(sd)), 3.2, HIDE, 0.15, sd < 0 ? -0.1 : -0.3);
-      l.rect(Math.round(fx) - 3, Math.round(Y(1 + lift(sd))), 6, 2, HIDE[1]);
+      // short thick legs; turned, the stride carries each foot forward or back past the other
+      const fx = X(sd * 5) + (q && walking ? s * 2.4 * (sd < 0 ? 1 : -1) : 0);
+      limb(l, X(sd * 3.8), Y(hip), X(sd * 5.6), Y(6.4), fx, Y(1.6 + lift(sd)), 3.8, HIDE, 0.2, sd < 0 ? -0.1 : -0.3);
+      l.rect(R(fx) - 3, R(Y(1 + lift(sd))), 6, 2, HIDE[1]);
     }
     grain(l, 2);
   }, K);
   part(p, (l) => {
-    // a V of a torso: shoulders twice the waist, a chest in two great slabs of bark
-    slab(l, [[X(-9), Y(sh + 0.6)], [X(9), Y(sh + 0.6)], [X(5), Y(hip + 1)], [X(-5), Y(hip + 1)]], HIDE, back ? 0.52 : 0.62, 0.34);
-    if (!back) for (const sd of [-1, 1]) ball(l, X(sd * 3.2) - 0.5, Y(sh - 3.4), 3.8, 3, HIDE, sd < 0 ? 0.1 : -0.06);
-    for (const sd of [-1, 1]) ball(l, X(sd * 8.6) - 0.5, Y(sh - 0.4), 3.6, 3.2, HIDE, sd < 0 ? 0.14 : -0.04);
+    // a long torso widening to the shoulders, the chest in two slabs of bark, the shoulders' mass in humps that rise
+    // over the head: a wide trapezoid notched for it
+    slab(l, [[X(-11.6), Y(sh + 0.4)], [X(11.6), Y(sh + 0.4)], [X(5.4), Y(hip + 1)], [X(-5.4), Y(hip + 1)]], HIDE, back ? 0.58 : 0.68, 0.34);
+    if (!back) for (const sd of [-1, 1]) ball(l, X(sd * 3.8) - 0.5, Y(sh - 4.6), 4, 3.2, HIDE, sd < 0 ? 0.1 : -0.06);
+    // (the humps clear of the head by a pixel and more: closer, the notch filled with ink and he was a block; turned,
+    // the far one stands wider, or the head was lost in it)
+    for (const sd of [-1, 1]) ball(l, X(sd * (q > 0 && sd > 0 ? 13.4 : 8.4)) - 0.5, Y(sh + 2.4), 4.8, 4, HIDE, sd < 0 ? 0.2 : 0.02);
     grain(l, 23);
     mossOn(l, 23);
-    if (back) for (let j = 0; j < 4; j++) limb(l, X(0) - 0.5, Y(sh - j * 3), X(-1) - 0.5, Y(sh + 1 - j * 3), X(-1.6) - 0.5, Y(sh + 2 - j * 3), 1.1, BARK, 0.5, 0.1);
-    // the hide mantle down his back, and the hip cloth to mid-thigh: ragged. The chest stays bare (DISTINCTNESS rule 3:
+    if (back) for (let j = 0; j < 4; j++) limb(l, X(0) - 0.5, Y(sh - j * 3.6), X(-1) - 0.5, Y(sh + 1 - j * 3.6), X(-1.6) - 0.5, Y(sh + 2 - j * 3.6), 1.1, BARK, 0.5, 0.1);
+    // the hide mantle down his back, and the hip cloth cut lopsided: ragged. The chest stays bare (DISTINCTNESS rule 3:
     // a band across it and the cloth under it read as a panel, the Council's golem)
     const t = new Pix(W, H);
-    if (back) {
-      slab(t, [[X(-10.4), Y(sh + 1.4)], [X(10.4), Y(sh + 1.4)], [X(9.4), Y(sh - 2.6)], [X(0), Y(sh - 7)], [X(-9.4), Y(sh - 2.6)]], TEAM, 0.52, 0.35);
-      t.line(Math.round(X(-9.6)), Math.round(Y(sh + 1)), Math.round(X(9.6)) - 1, Math.round(Y(sh + 1)), TEAM[4]);
-    }
-    slab(t, [[X(-5.6), Y(hip + 2)], [X(5.6), Y(hip + 2)], [X(6.4), Y(hip - 5)], [X(-6.4), Y(hip - 5)]], TEAM, 0.6, 0.35);
-    t.line(Math.round(X(-5.6)), Math.round(Y(hip + 2)), Math.round(X(5.6)) - 1, Math.round(Y(hip + 2)), TEAM[4]);
-    fray(t, { every: 2, seed: 7, sides: 'b' });
+    if (back) slab(t, [[X(-11.4), Y(sh + 3.4)], [X(11.4), Y(sh + 4)], [X(10.4), Y(sh - 1.4)], [X(2), Y(sh - 9)], [X(-9.4), Y(sh - 4.4)]], TEAM, 0.52, 0.35);
+    slab(t, [[X(-6.4), Y(hip + 1.6)], [X(6.4), Y(hip + 2.8)], [X(7.6), Y(hip - 8.8)], [X(1), Y(hip - 6.6)], [X(-7.2), Y(hip - 5.2)]], TEAM, 0.6, 0.35);
+    fray(t, { every: 2, seed: 7, sides: 'b', long: 0.5 });
     l.blit(t, 0, 0);
-    // moss tufts standing off his shoulders
     fray(l, { every: 3, seed: 3, sides: 't', long: 0.2 });
   }, K);
   part(p, (l) => {
-    // the head clear of the shoulders on a thick neck, a heavy bark brow over two moonlit eyes, a moss beard; bald
-    // bark on top (a crown of leaf or root is the uprooted ancients')
-    const hy = sh + 3.4;
-    // (turned toward the camera, his face looks ahead of his chest)
-    const look = q > 0 ? 1.4 : q < 0 ? 0.6 : 0;
-    l.rect(Math.round(X(-2) + look), Math.round(Y(sh + 1.4)), 4, 2, HIDE[1]);
-    ball(l, X(0) - 0.5 + look, Y(hy), 3.2, 3.2, HIDE, back ? -0.04 : 0.16);
+    // the small head set low between the shoulders, a heavy bark brow over two moonlit eyes, a moss beard; bald bark
+    // on top (a crown of leaf or root is the uprooted ancients')
+    const hy = sh + 0.1;
+    // (turned to us, narrower and square on)
+    const look = q < 0 ? 0.6 : 0;
+    ball(l, X(0) - 0.5 + look, Y(hy), q > 0 ? 2 : 2.4, 2.7, HIDE, back ? -0.04 : 0.16);
     if (!back) {
-      l.line(Math.round(X(-2.6) + look), Math.round(Y(hy + 0.8)), Math.round(X(2) + look), Math.round(Y(hy + 0.8)), HIDE[1]);
-      for (const sd of [-1, 1]) l.set(Math.round(X(sd * 1.4) + look) - (sd > 0 ? 1 : 0), Math.round(Y(hy)), MOON[4]);
-      for (let j = -1; j <= 1; j++) l.line(Math.round(X(j) - 0.5 + look), Math.round(Y(hy - 2)), Math.round(X(j) - 0.5 + look), Math.round(Y(hy - 4 - (j & 1))), j & 1 ? SPRIG[2] : BARK[3]);
+      l.line(R(X(-2.2) + look), R(Y(hy + 0.8)), R(X(1.6) + look), R(Y(hy + 0.8)), HIDE[1]);
+      for (const sd of [-1, 1]) l.set(R(X(sd * 1.2) + look) - (sd > 0 ? 1 : 0), R(Y(hy)), MOON[4]);
+      for (let j = -1; j <= 1; j++) l.line(R(X(j) - 0.5 + look), R(Y(hy - 1.8)), R(X(j) - 0.5 + look), R(Y(hy - 3.6 - (j & 1))), j & 1 ? SPRIG[2] : BARK[3]);
     }
   }, K);
-  if (q) {
-    // (from the near shoulder: from the middle of his chest, the arm hid it and he was a post)
-    const Xa = (x: number) => W / 2 + (q > 0 ? -6.4 : 5.4) + x * 0.8;
-    nearArm(Xa);
-    shoulderMark(p, Xa(0.8), Y(sh));
-    return p;
-  }
-  // head-on and from behind: the club in his right hand (the viewer's left head-on), held out from him; the free arm
-  // long to the knee
-  const sd = back ? 1 : -1;
-  const pose =
-    st === 0
-      ? { e: [sd * 9, sh + 5], h: [sd * 5, sh + 9], t: [-sd * 8, sh + 13] }
-      : st === 1
-        ? { e: [sd * 12, sh - 1], h: [sd * 13, sh + 0.6], t: [sd * 21, sh + 2] }
-        : st === 2
-          ? { e: [sd * 12.4, sh - 5], h: [sd * 11.6, sh - 8], t: [sd * 19, sh - 15] }
-          : { e: [sd * 12.6, sh - 6], h: [sd * (11.6 + s * 0.4), 9 + breath * 0.5], t: [sd * 19, sh - 2] };
-  part(p, (l) => {
-    const od = -sd;
-    arm(l, X(od * 10) - 0.5, Y(sh - 1), X(od * 13) - 0.5, Y(sh - 8), X(od * (11.4 + (od > 0 ? s : -s) * 0.6 + breath * 0.8)) - 0.5, Y(5.6 + breath * 0.5), od < 0 ? 0.08 : -0.2);
-    arm(l, X(sd * 10) - 0.5, Y(sh), X(pose.e[0]) - 0.5, Y(pose.e[1]), X(pose.h[0]) - 0.5, Y(pose.h[1]), sd < 0 ? 0.08 : -0.2, true);
-    club(l, X(pose.h[0]) - 0.5, Y(pose.h[1]), X(pose.t[0]) - 0.5, Y(pose.t[1]));
-  }, K);
-  if (!back) shoulderMark(p, X(sd * 10) - 0.5, Y(sh));
+  if (front) slingNow();
+  // both fists on the bough: the off hand by the butt, the lead hand at the grip (turned, from the near shoulder: from
+  // the middle of his chest, the arm hid it and he was a post)
+  const lead = q ? [Xa(0.8), Y(sh - 0.6)] : [X(sd * 11.4) - 0.5, Y(sh)];
+  part(p, (l) => arm(l, X(od * 11.4) - 0.5, Y(sh), off[0], off[1], od < 0 ? 0.08 : -0.2), K);
+  part(p, (l) => arm(l, lead[0], lead[1], grip[0], grip[1], sd < 0 ? 0.08 : -0.2, true), K);
+  if (q) shoulderMark(p, Xa(1.8), Y(sh + 0.2));
+  // (on the outside of the shoulder: under the bough, the mark was hidden)
+  else if (!back) shoulderMark(p, X(sd * 12.6) - 0.5, Y(sh - 0.4));
   return p;
 }
 
-/**
- * The people's crescent painted in silver on the club arm's shoulder, centred at (x, y) in screen pixels: on the lead
- * shoulder, never the chest (an emblem on his broad chest read as the Council's plate, DISTINCTNESS rule 3).
- */
-/** The team's wrap round the club arm's forearm, short of the fist: two bands of cloth, laid only on the arm. */
+/** The team's wrap round the lead arm's forearm, short of the fist: two bands of cloth, laid only on the arm. */
 function wrap(l: Pix, ex: number, ey: number, hx: number, hy: number) {
   const dx = hx - ex,
     dy = hy - ey,
@@ -622,10 +689,14 @@ function wrap(l: Pix, ex: number, ey: number, hx: number, hy: number) {
     }
 }
 
+/**
+ * The people's crescent painted in silver, centred at (x, y) in screen pixels: on the lead shoulder beside the
+ * boulder, never under it, and never the chest (an emblem on his broad chest read as the Council's plate, DISTINCTNESS rule 3).
+ */
 function shoulderMark(p: Pix, x: number, y: number) {
   part(p, (l) => crescent(l, Math.round(x) - 3, Math.round(y), 7, false), null);
 }
 
-// (his club on his shoulder, then wound back, swung out level as the blow lands, followed through: with the windup
-// held two frames, the head-on swing had too few poses to read)
-export const gaunt: Painter = { w: 48, h: 46, foot: 43, paint: gauntPaint, idle: 4, strike: [3, 0, 1, 2] };
+// (the bough on his shoulder, cocked back, swung (the stone leaves as the shot lands its throw), and back over: with the
+// windup held two frames, the head-on throw had too few poses to read)
+export const gaunt: Painter = { w: GW, h: GH, foot: GFOOT, paint: gauntPaint, idle: 4, strike: [3, 0, 1, 2] };

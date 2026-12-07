@@ -41,17 +41,6 @@ export class Pedlar {
 
   constructor(private g: Game) {}
 
-  /** The first wagon (the determinism check's staging, and the AI until it asks `wagonFor`). */
-  get wagon(): Unit | null {
-    return this.wagons[0]?.unit ?? null;
-  }
-  get trading() {
-    return !!this.wagon && this.tradingAt(this.wagon);
-  }
-  get tradeUntil() {
-    return this.wagons[0]?.tradeUntil ?? -1;
-  }
-
   /** The wagon nearest a side's seat: the one on its half. */
   wagonFor(team: Team): Unit | null {
     const seat = this.g.players[team]?.buildings.find((b) => !b.dead && b.def.seat);
@@ -140,14 +129,14 @@ export class Pedlar {
   }
 
   /** Has this side a soldier close enough to trade at this wagon? */
-  canTrade(team: Team, w: Unit | null = this.wagon): boolean {
+  canTrade(team: Team, w: Unit | null): boolean {
     if (!w || !this.tradingAt(w)) return false;
     for (const e of this.g.spatial.query(w.pos.x, w.pos.z, PEDLAR_REACH.trade * TILE)) if (e instanceof Unit && e.team === team && !e.dead && e.domain === 'land' && dhypot(e.pos.x - w.pos.x, e.pos.z - w.pos.z) < PEDLAR_REACH.trade * TILE) return true;
     return false;
   }
 
   /** Why a side can't buy this at this wagon now, or null; `cost` false leaves the price to the caller. */
-  refusal(team: Team, k: WareKey, cost = true, w: Unit | null = this.wagon): string | null {
+  refusal(team: Team, k: WareKey, cost: boolean, w: Unit | null): string | null {
     if (!w || !this.tradingAt(w)) return 'The pedlar is on the road';
     if (!this.canTrade(team, w)) return 'Bring a soldier beside the wagon to trade';
     const s = this.left(team, k);

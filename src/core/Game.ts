@@ -672,11 +672,18 @@ export class Game {
     return null;
   }
 
+  /**
+   * Open ground beside `b`, nearest `toward`. A nook the town has closed off is the last choice: a barracks whose
+   * side toward its rally opened onto one put every soldier it trained there, for good.
+   */
   freeTileNear(b: Building, domain: 'land' | 'air', toward: Vec3): { x: number; z: number } | null {
     const m = this.map;
+    let shut: { x: number; z: number } | null = null;
     for (let r = 1; r <= 6; r++) {
       let best: { x: number; z: number } | null = null,
-        bd = 1e9;
+        bd = 1e9,
+        nook: { x: number; z: number } | null = null,
+        nd = 1e9;
       for (let z = b.tz - r; z < b.tz + b.size + r; z++)
         for (let x = b.tx - r; x < b.tx + b.size + r; x++) {
           if (b.occupiesTile(x, z)) continue;
@@ -684,14 +691,21 @@ export class Game {
           const ok = domain === 'land' ? m.landFree(x, z) : m.inBounds(x, z);
           if (!ok) continue;
           const d = dhypot(tc(x) - toward.x, tc(z) - toward.z) + (this.unitOnTile(x, z) ? 30 : 0);
-          if (d < bd) {
+          if (d >= bd) continue;
+          if (domain === 'land' && this.landPath.pocket(x, z, 64)) {
+            if (d < nd) {
+              nd = d;
+              nook = { x: tc(x), z: tc(z) };
+            }
+          } else {
             bd = d;
             best = { x: tc(x), z: tc(z) };
           }
         }
       if (best) return best;
+      shut ??= nook;
     }
-    return null;
+    return shut;
   }
 
   private unitOnTile(tx: number, tz: number) {

@@ -51,7 +51,7 @@ const grab = (p) =>
       gl = R.renderer;
     // a people's own roster, as teamcheck judges it
     const CORE = ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'sapper', 'scout'];
-    const OWN = { crown: ['lionknight', 'longbow'], horn: ['oldtusk', 'borrowed'], wild: ['warden', 'priestess'], well: ['councillor'], rime: ['wearer', 'hand', 'hild'], coin: ['lairbreaker', 'captain', 'ribald'] };
+    const OWN = { crown: ['lionknight', 'longbow'], horn: ['oldtusk', 'borrowed', 'camp', 'hogvester', 'tankard'], wild: ['warden', 'priestess'], well: ['councillor'], rime: ['wearer', 'hand', 'hild'], coin: ['lairbreaker', 'captain', 'ribald'] };
     const keys = Object.keys(STATURE[f].units).filter((k) => CORE.includes(k) || OWN[f]?.includes(k));
     // the grade as teamcheck runs it: body alpha 0, tagged team paint 12/255 (pixel/unitBatch.ts), off any lamp
     function grade(data, W, H, night) {
