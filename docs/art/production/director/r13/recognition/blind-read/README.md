@@ -92,3 +92,11 @@ council1 showed the old mix tied the reader to the build: its half split kept on
 - **The test is stratified by reader** (`cmh.py`): Cochran–Mantel–Haenszel over reader × unit × time strata, with the common odds ratio (>1: the branch reads better). Each reader's own main → branch rates are printed beside it, so a habit shows.
 - **Readers:** the 80% anchor bar and one replacement per slot stand. If the replacement also misses, the slot is reported both ways, and the verdict rests on the valid readers.
 - Reads under the old design (to council1) keep their verdicts and aren't re-read.
+
+## The crop filter and the scrum stratum (2026-12-07)
+
+Unit reads were scoring the scrum, not the art: in elms4, 67 of 150 notes at 4× said "tangle", "crowd" or "unreadable", in both builds. From this date `recog-crops.mjs` puts every unit target in one of two strata (key.json gives each crop's `stratum`, `cover` and `crowd`):
+- **Clear:** under a third of the unit covered, and at most six other units' feet in its crop. Only clear crops gate a read, and `--count` sets how many there are.
+- **Scrum:** a third to a half covered, or more than six others in the crop. `--scrum` sets how many (default a third of `--count`). They are read in the same folders and reported beside the clear results, but they never gate.
+- Over half covered stays out. Both builds use the stricter class of the two, so before/after pairs stay matched.
+- The capture now draws every frame itself, on its own clock, so the same seed gives the same key.json and the same crops.
