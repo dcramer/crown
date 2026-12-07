@@ -876,15 +876,17 @@ function boss(l: Pix, x0: number, y0: number, w: number, h: number) {
 
 /**
  * The war kilt: tongues of the side's dye hung from the belt (`y`, the hip) to the knees between `x0` and `x1`, two
- * pixels wide with a gap of ground or leg between (one panel under the chest read as the Empire's surcoat), every
- * other one a row longer, swinging with the stride.
+ * pixels wide with a gap of ground or leg between (one panel under the chest read as the Empire's surcoat), the
+ * outer ones longest and the middle ones short of the crotch, so the wide stance still shows between the legs in flat
+ * black (all one length, the kilt closed it into a box); swinging with the stride.
  */
 function kilt(l: Pix, x0: number, x1: number, y: number, c: Ctx, v: number) {
   const sw = c.a.act === 'walk' ? [0, 1, 0, -1][c.a.i] : 0;
   const top = r(y),
-    knee = r(c.Y(c.f.hip * 0.55));
-  for (let x = r(x0), i = 0; x + 1 <= r(x1); x += 3, i++) {
-    const end = knee + (i & 1);
+    knee = r(c.Y(c.f.hip * 0.55)),
+    n = Math.floor((r(x1) - r(x0) + 2) / 3);
+  for (let x = r(x0), i = 0; i < n; x += 3, i++) {
+    const end = knee + (i === 0 || i === n - 1 ? 1 : -1);
     for (let yy = top; yy <= end; yy++) {
       const dx = yy > top + 2 ? sw : 0;
       for (let j = 0; j < 2; j++) l.set(x + j + dx, yy, tone(DYE, v + (j ? -0.08 : 0.06) - (0.3 * (yy - top)) / Math.max(1, end - top), x + j, yy));
