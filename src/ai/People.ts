@@ -159,6 +159,14 @@ export class Plan {
   reserveAether() {
     return 0;
   }
+  /**
+   * The gold to keep back for a champion: all of it once its aether is nearly there, none before. Gold held for a
+   * Mammoth Tusker 300 aether short bought nothing while the army it could have trained lost 2 to 1 (11 of 24 games).
+   */
+  protected held(key: UnitKey) {
+    const c = unitDef(this.p.faction, key).cost;
+    return this.p.oil >= c.oil - 100 ? c.gold : 0;
+  }
 
   /** A unit out on one of this plan's errands (a Monk fetching a relic, a Whisp behind the army): no spell interrupts it, and the economy doesn't put it to work. */
   errand(_u: Unit) {

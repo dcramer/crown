@@ -194,7 +194,7 @@ export class RimePlan extends Plan {
   }
   /** Gold to hold back for Hild once the Deep Barrow stands. */
   override reserve() {
-    return this.hildDue() ? 900 : 0;
+    return this.hildDue() ? this.held('hild') : 0;
   }
 
   override think(spells: boolean) {
