@@ -13,7 +13,7 @@ import { dhypot } from '../core/dmath';
 import { hearsHymn, ringBell } from '../core/Lionguard';
 import { WONDER, wonderAllowed } from '../core/Wonder';
 import { carriesRelic } from '../core/Relics';
-import { Plan, free } from './People';
+import { Plan, free, holdGold } from './People';
 
 /** Worth Shepherding: a soldier, not a worker, a beast of the wilds or a champion. */
 const sheepable = (e: Entity) => e instanceof Unit && !e.isWorker && !e.def.hero && !e.def.monster && e.key !== 'critter';
@@ -45,7 +45,7 @@ export class LionPlan extends Plan {
 
   /** Gold kept back for Isolde, for the Monks, and for a Wonder once the Imperious Age stands. */
   override reserve() {
-    return (this.knightDue() ? this.held('lionknight') : 0) + (this.monkDue() ? this.monk().gold : 0) + (this.wonderDue() ? buildingDef(this.p.faction, 'wonder').cost.gold : 0);
+    return (this.knightDue() ? this.held('lionknight') : 0) + (this.monkDue() ? this.monk().gold : 0) + (this.wonderDue() ? holdGold(this.p, buildingDef(this.p.faction, 'wonder').cost) : 0);
   }
   override reserveAether() {
     return (this.monkDue() ? this.monk().oil : 0) + (this.wonderDue() ? buildingDef(this.p.faction, 'wonder').cost.oil : 0);
