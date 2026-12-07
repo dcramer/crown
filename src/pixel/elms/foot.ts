@@ -646,7 +646,7 @@ function talionAt(a: Ask): Pix {
     }, OWL, { bias: 0.08, fall: 0.1, paint: barred() });
     // (her side in a shallow, ragged hem round the bell, deeper at one side: a strip down her front read as the
     // Empire's panel, and a deep one outshone the bell and the light)
-    hem(r, 1, 1);
+    hem(r, 1, 2);
     fray(r, { every: 2, seed: 6, sides: 'lrb', long: 0.4 });
     l.blit(r, 0, 0);
     solid(l, v, hip, sh, (t) => [0, lean(hip + t * (sh - hip)), B - 0.1 + t * 0.2, D - 0.1 + t * 0.2], OWL, { bias: 0.08, paint: barred(0.12) });
@@ -678,7 +678,7 @@ function talionAt(a: Ask): Pix {
     const hx = S(0, hf);
     ball(l, hx - 0.5, Y(hy), 2.7, 2.9, COWL, 0.06);
     // a band of her side round the hood's fall, where it meets the mantle (the share the hem gave up)
-    for (let y = R(Y(hy)) + 1; y <= R(Y(hy)) + 2; y++) for (let x = 0; x < l.w; x++) if (l.has(x, y)) l.set(x, y, TEAM[y === R(Y(hy)) + 1 ? 3 : 2]);
+    for (let y = R(Y(hy)) + 1; y <= R(Y(hy)) + 3; y++) for (let x = 0; x < l.w; x++) if (l.has(x, y)) l.set(x, y, TEAM[y === R(Y(hy)) + 1 ? 3 : 2]);
     face(l, v, hx, hy, 2.6);
     if (!v.back) {
       // the cowl's beak: a dark point jutting over the face (pale, it outshone the crescent)

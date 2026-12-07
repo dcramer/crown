@@ -590,7 +590,7 @@ function gauntPaint(a: Ask): Pix {
       // DISTINCTNESS rule 3)
       const t = new Pix(W, H);
       slab(t, [[X(-7), Y(sh + 2.6)], [X(-2.4), Y(sh + 4.4)], [X(0), Y(sh + 2.6)], [X(-1.6), Y(sh - 2.6)], [X(-5), Y(sh - 8)], [X(-7.6), Y(sh - 2)]], TEAM, 0.6, 0.35);
-      slab(t, [[X(-5), Y(hip + 2.4)], [X(3.6), Y(hip + 3)], [X(4.4), Y(hip - 2.4)], [X(-0.6), Y(hip - 5.6)], [X(-5.4), Y(hip - 4)]], TEAM, 0.6, 0.35);
+      slab(t, [[X(-5), Y(hip + 2.4)], [X(3.6), Y(hip + 3)], [X(4.6), Y(hip - 3.6)], [X(-0.6), Y(hip - 7)], [X(-5.6), Y(hip - 5.2)]], TEAM, 0.6, 0.35);
       fray(t, { every: 2, seed: 7, sides: 'b', long: 0.5 });
       l.blit(t, 0, 0);
       fray(l, { every: 3, seed: 3, sides: 't', long: 0.2 });
@@ -643,7 +643,7 @@ function gauntPaint(a: Ask): Pix {
     // a band across it and the cloth under it read as a panel, the Council's golem)
     const t = new Pix(W, H);
     if (back) slab(t, [[X(-11.4), Y(sh + 3.4)], [X(11.4), Y(sh + 4)], [X(10.4), Y(sh - 1.4)], [X(2), Y(sh - 9)], [X(-9.4), Y(sh - 4.4)]], TEAM, 0.52, 0.35);
-    slab(t, [[X(-6.4), Y(hip + 1.6)], [X(6.4), Y(hip + 2.8)], [X(7.2), Y(hip - 6.4)], [X(1), Y(hip - 4)], [X(-6.8), Y(hip - 2.6)]], TEAM, 0.6, 0.35);
+    slab(t, [[X(-6.4), Y(hip + 1.6)], [X(6.4), Y(hip + 2.8)], [X(7.4), Y(hip - 7.6)], [X(1), Y(hip - 5.2)], [X(-7), Y(hip - 3.8)]], TEAM, 0.6, 0.35);
     fray(t, { every: 2, seed: 7, sides: 'b', long: 0.5 });
     l.blit(t, 0, 0);
     fray(l, { every: 3, seed: 3, sides: 't', long: 0.2 });
