@@ -225,7 +225,7 @@ function riderSide(p: Pix, a: Ask, X: XF, Y: XF, seat: number, hx: number, o: Po
     slab(l, [[X(lean - 1.8), Y(sh + 0.6)], [X(lean + 0.4), Y(sh + 0.4)], [X(-1.4), Y(seat + 1)], [X(-5), Y(seat + 0.4 + (a.act === 'walk' ? (a.i & 1) * 0.6 : 0))]], TEAM, 0.66, 0.35);
     l.line(r(X(-2)), r(Y(seat + 0.8)), r(X(2.2)), r(Y(seat + 0.8)), STRAP[0]);
   });
-  headAt(p, 'helm', SKIN, 'side', X(lean + 0.8) + 0.5, Y(sh) + 1);
+  headAt(p, 'rider', SKIN, 'side', X(lean + 0.8) + 0.5, Y(sh) + 1);
   part(p, (l) => {
     if (o.fall) {
       const hand = { x: -0.6, y: sh + 3.6 };
@@ -525,7 +525,7 @@ function riderFront(p: Pix, a: Ask, X: XF, Y: XF, seat: number, back: boolean, o
     bar(l, r(X(sd * 2.6)) - (sd > 0 ? 1 : 0), r(Y(sh - 0.6)), r(X(hand.x)) - (sd > 0 ? 1 : 0), r(Y(hand.y)), 2, SOOT[3]);
     l.rect(r(X(hand.x)) - (sd > 0 ? 1 : 0), r(Y(hand.y)), 2, 2, SKIN[2]);
   });
-  headAt(p, 'helm', SKIN, back ? 'up' : 'down', X(0), Y(sh) + 1);
+  headAt(p, 'rider', SKIN, back ? 'up' : 'down', X(0), Y(sh) + 1);
 }
 
 /** A shell rack slung on either flank under the hide, out past the boar head-on and from behind. */

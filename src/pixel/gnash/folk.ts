@@ -36,7 +36,7 @@ import { BITTER, BONE, BRONZE, DEAD, DYE, FIRE, FUR, GREY, HIDE, HOLLOW, SKIN, S
 import { BOB, STRIDE, quarterX, type Ask, type Painter } from '../elms/rig';
 
 type Arms = 'cleaver' | 'rocket' | 'censer' | 'keg' | 'mallet' | 'staff' | 'claws';
-export type Gear = 'helm' | 'cap' | 'hood' | 'braids' | 'bare' | 'dead' | 'wrap';
+export type Gear = 'helm' | 'rider' | 'cap' | 'hood' | 'braids' | 'bare' | 'dead' | 'wrap';
 
 interface Folk {
   /** Hip, shoulder and head-centre heights. */
@@ -1007,11 +1007,21 @@ export type HeadView = 'side' | 'down' | 'up' | 'three' | 'back3';
 // outside the face's outline, never inside it. The gear is the role: horns for the line, a cap and goggles for the
 // rockets, a soot hood with a dyed hem for the Hand, a team wrap for the sappers, a team headband for the Drudge.
 const HEADS: Record<Gear, HeadArt> = {
-  // a dark bowl helm of sooty bronze under a black bristle crest, and ram's horns of pale bone, the only pale thing on
-  // the head: rooted at the temples a pixel clear of the bowl, curled down to a hook at the jaw beside the tusks, widest
-  // at the cheek. The flat black is a round dome with a crest bump and two hooks hanging lower down (the head rule: a
-  // pale dome and horns in one outline read as a straw hat; out level, the horns made the Company's brim)
+  // a dark bowl helm of sooty bronze under a black bristle crest, and a ram's curl of pale bone each side, the only
+  // pale thing on the head: rooted on the dome at the brow, swept out past it, round and down, and forward to the cheek
+  // by the tusk. Each curl rings a hole of ground and stands clear of the shoulders (the head sits three rows up on
+  // them for it), so the flat black is a dome with two hooks, never a bell (the head rule: a pale dome joined to the
+  // horns read as a straw hat; out level, the Company's brim)
   helm: {
+    down: ['.........xx.........', '...mmm..UxxU..mmm...', '..m...mUdxxdUm...m..', '..M....UddddU....M..', '..M....KeKKeK....M..', '...MMm.SKkkKS.mMM...', '......tSqiiqSt......', '......TsSSSSsT......'],
+    side: ['........xxx...', '..mmm..UxxxU..', '.m...mUddddU..', '.M....UdddddU.', '.M.....sSKKeK.', '..MMmm.sSSKkk.', '.......sSSiit.', '........ssST..'],
+    up: ['.........xx.........', '...mmm..UxxU..mmm...', '..m...mUdxxdUm...m..', '..M....UddddU....M..', '..M....sSSSSs....M..', '...MMm.sSSSSs.mMM...', '......tsSSSSst......', '.......ssSSss.......'],
+    three: ['.........xx.........', '...mmm..UxxU..mmm...', '..m...mUdxxdUm...m..', '..M....UddddU....M..', '..M....sSKeKKe...M..', '...MMm.sSSKkkkmMM...', '......tsSSqiit......', '......TssSSsT.......'],
+    back3: ['.........xx.........', '...mmm..UxxU..mmm...', '..m...mUdxxdUm...m..', '..M....UddddU....M..', '..M....sSSSSKk...M..', '...MMm.sSSSSKkmMM...', '......tsSSSSSi......', '.......ssSSssT......'],
+    jaw: 10,
+  },
+  // the Tusk Rider's: the same helm, the horns hung close (he rides low over the boar's neck, the curls hidden in its bristle)
+  rider: {
     down: ['.......xx.......', '.....UUxxUU.....', '....UdbxxddU....', '....UddddddU....', '..m.UKeKKeKU.m..', '.mM.qSKkkKSq.Mm.', '.Mm.tSqiiqSt.mM.', '..mMTsSSSSsTMm..'],
     side: ['.......xxxx...', '......UddddU..', '.....UddbdddU.', '.....UddddddU.', '...m..UsSKKeK.', '..mM..UsSSKkk.', '..Mm...sSSiit.', '...MmmmMssST..'],
     up: ['.......xx.......', '.....UUxxUU.....', '....UdbxxddU....', '....UddddddU....', '..m.UsSSSSsU.m..', '.mM.qsSSSSsq.Mm.', '.Mm.tsSSSSst.mM.', '..mM.ssSSss.Mm..'],
