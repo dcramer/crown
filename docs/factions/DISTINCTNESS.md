@@ -97,7 +97,7 @@ What any unit of a people looks like before its role does:
 | People | Before the role, every unit is… |
 |---|---|
 | **Empire** | one tall man in a **white surcoat with a team cross from collar to hem**, framed dark (steel or a hood above, dark hose below), standing straight |
-| **Company** | a knot of short men in patched ochre, drab and madder, flat hat brims, weapons slanted across the chest, never one alone |
+| **Company** | a knot of short, broad men in patched ochre, drab and madder under **wide, level brims**, weapons slanted across the chest, never one alone |
 | **Gnash** | broad, low and horned, hide and bronze and soot, a green-lit lamp or tube, and beasts carrying machines |
 | **Night Elms** | pale and slender, leaf hoods, leaning forward, bark and moss and ash with silver moonlight on an edge; walkers taller than men |
 | **Council** | a square stone block on verdigris legs, no head, a sea-green slot drawn as a straight line |
@@ -248,6 +248,21 @@ What any unit of a people looks like before its role does:
 **Clashes across:** the Empire everywhere it has men. The Company keeps the **crowd, the short men, the brims and the
 diagonals**; the Empire keeps **one tall man, the points on top and the verticals**. Their palettes part too: warm patched
 ochre against cold white and steel.
+
+### The people pass against the Empire (2026-12-07, ruled by the Company's owner)
+
+coin1 found that readers take the Company for the Empire in both builds: 85–96 of 150 Company crops at 4× were called the Empire and 23–37 the Company, and people at 4× by night fell 21 → 5%. Their notes map the Company onto the Empire's own brief line: the line men are a "helmed man, red tabard", the Arbalest's slab "two brown-robed monks, red stripe", the Tallyman a "robed figure, staff, top hat", the Outriders a "hatted rider with banner", the Powder Cart a "wheeled throwing arm". The Company's people mark is a shape, so it must hold in flat black and at night, where the Empire's is a value (a white panel under a dark head). Each rule below names the reader's note it answers.
+
+- **The hat is the mark: a wide soft brim, level, on every man on foot.** The brim is at least 1.6× the width of the head, low-crowned and level, the one flat line across a head on the field (the Gnash may not draw one: their head rule). No helmet, kettle hat, hood or top hat on any Company man on foot ("helmed man"; "top hat"). The Outriders keep kettle hats only if the brim is as wide. The crown of the hat is dyed whole in team colour (rule 4c already gives the dyed crown to the Company), and the brim is undyed felt a step lighter than the coat, so the hat reads at night as a pale level bar over the man.
+- **The body is broad and dark, never a panel.** Puffed, slashed sleeves make the shoulders the widest part of the man below the brim, on short legs: a squat, bumpy outline against the Empire's lean tall stick. The coat is patched and mid-to-dark (ochre, drab and madder in two or three patches, quartered or mismatched), with no light area on the chest. This is the value rule turned over: the Empire is a light body under a dark head, the Company a dark body under a light brim.
+- **Team colour is the hat's crown and a narrow sash, nothing upright.** The sash runs shoulder to hip on the diagonal, 2 px wide at most, broken by the arm or the gun; never a vertical stripe, a tabard or a panel ("red tabard"; "red stripe"). The hat crown and the sash together carry the 10% team share. Loads keep the strip rule (Nell's saddlebags, the Ribald's band, the Powder Cart's trail).
+- **The Arbalest's board is a board.** Dark planks with iron bands and the coin painted large at its centre; its team colour a diagonal band across the planks, never a vertical stripe; the three wide brims and the prod over its flat top. Nothing on it hangs or flares like cloth ("brown-robed monks").
+- **The Tallyman is a counting man, not a cleric.** The wide brim (never a top hat), the long patched coat, and on the rod not a lit top but the writ: a large pale square sheet with a hanging seal, the biggest light shape on him. The Empire's caster is the Monk, with the lit staff; the Tallyman carries paper ("robed figure, staff").
+- **Nothing upright on a Company rider.** The Outriders' bows are drawn sideways, nothing carried upright. Nell's coin standard is short, the disc larger than her head and no higher than her plume ("hatted rider with banner": the upright pole is the Empire's lance).
+- **The Powder Cart is a gun, not an arm.** Readers took the cocked-up barrel for a trebuchet's throwing arm, and the Trebuchet is the Empire's own siege (the Age of Empires homage), so the Company moves: a **fat, hooped bombard**, its barrel at least a third as thick as it is long, with a flared muzzle, laid low (15° or less), on two big wheels with the trail behind and the crew at it. A low fat barrel is neither the Empire's arm, the Gnash's rising barrel (32–42°) nor the Council's level cannon on legs. The Empire's brief line keeps its trebuchet.
+- **Nell against the Gnash** (4 horn answers at 4× and 3 at 3× after coin1): the mule is pale dun with a dark stripe down its back and a mealy muzzle, lighter than any boar, and its ears stand at least a head tall; Nell sits upright under her wide plumed brim. A dark, low, bristled beast is a boar.
+- **The judge is the night.** The pass is read by day and at night at 3× and 4× (the protocol from 30fed202), and the Company's people read must rise at night, not only hold. Brims, broad shoulders and the knot are what carry it there; colour will not.
+- **Heights:** the brim and sleeves widen, they don't raise. If a drawn height moves, `stature.ts` moves with it, through `npm test`, determinism and balance-tools.
 
 **Fixes, cheapest first:**
 1. *Prop and pose:* the pavise is the Company's alone; the pikes upright; the Tallyman's writ; the Petardier's bell.
@@ -458,7 +473,7 @@ from inside.
 
 | Pair | Today | The split |
 |---|---|---|
-| **Empire ↔ Company** | one doll at 2.875 in two palettes | One tall man, vertical, white and steel, against a knot of short men, diagonal, patched ochre (rule 1, the identity lines). |
+| **Empire ↔ Company** (coin1, 2026-12-07: the Company called the Empire 85–96 times in 150 at 4×) | one doll at 2.875 in two palettes | One tall man, vertical, a light body under a dark head, against a knot of short, broad men, diagonal, a dark body under a wide light brim (rule 1, the identity lines; the Company's people pass against the Empire). |
 | Empire Archer / Crossbowman ↔ Company Arbalest Team | two crossbowmen, both with a pavise | The pavise is the Company's: a team of three behind a standing board. The Empire's Crossbowman is one man, levelled, no board. |
 | Empire Powder Sapper ↔ Company Petardier | one man with a keg against one man with a bell | The Empire's pushes a keg on a barrow; the Company's are two men carrying the bell. |
 | Empire Scout Cavalry ↔ Company Outriders | a man on a brown horse, both | A barded warhorse with an upright lance against two shaggy ponies with bows drawn sideways. |
