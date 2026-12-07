@@ -1094,6 +1094,12 @@ const CAPARISONED = { ...CHARGER, side: CHARGER.side.map((p) => caparison(p, 'si
  * temples, the white tabard and its pale over plate, a white cape, her keg behind; on a white charger, the Empire's
  * only pale mount (trapped to the hem in the team, she rode the Paladin's horse).
  */
+/**
+ * Isolde grown whole, horse and rider together, to about 1.4 the cavalry (DISTINCTNESS.md; the empire9 read showed her
+ * details don't move her read without the mass): her horse 1.43 the cavalry's length, and 1.43-1.49 their height from
+ * hoof to helm, plume, crest and lance left out. (Her stature reads less, 1.32: the cavalry's canvas carries the lance.)
+ */
+export const ISOLDE_SCALE = 1.15;
 const ISOLDE: FigureSpec = {
   ...CAVALIERISH,
   mats: { ...RIDER_MATS, a: PLATE, m: GREYHAIR, f: R.dark, h: PLATE, c: DAPPLE, q: WHITE, n: WHITE, v: ASH, u: R.steel, y: GREYHAIR, z: SLATE },

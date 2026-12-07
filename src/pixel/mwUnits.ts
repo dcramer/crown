@@ -25,7 +25,7 @@ import { MARK } from './elms/kit';
 import { gnashUnitFrames } from './gnash/units';
 import { TENDER } from './wellUnits';
 import { DEFROSTER, rimeBeast, withBurrow } from './rimeUnits';
-import { empireDoll, empireEngine, relicLight } from './empireUnits';
+import { ISOLDE_SCALE, empireDoll, empireEngine, relicLight } from './empireUnits';
 import { fallenBeast, figure, figureFall, mountFall, MARAUDER, SAPPER, DRUDGE, SPEARHURLER, HEXER, BLASTKIN, TUSK_RIDER, OLD_TUSK, BORROWED, heapFrame, CELL as DOLL_CELL, MOUNT_CELL, type FigureSpec } from './dollUnits';
 /** `sit`: an idle worker's seat (parody), workers only. */
 export type Action = 'idle' | 'walk' | 'attack' | 'die' | 'sit' | 'burrow' | 'seer';
@@ -502,8 +502,8 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
   // every figure stands at the full doll's size (about three heads tall; shrunk to three quarters, units were
   // too small beside the buildings); a champion is a size step over the line (at line size the Lion Knight
   // was a knight on a grey horse and the Old Tusk a Marauder)
-  // (a beast on its own canvas, Dame Isolde's charger, is drawn at a champion's size: grown, it was resampled)
-  return outlined(full && !spec.mount?.cell ? grow(out, scale) : out, team);
+  // (Dame Isolde's charger is drawn on a canvas of its own, so her `scale` is only what takes her to her size)
+  return outlined(full ? grow(out, scale) : out, team);
 }
 
 /** Troll and warg frames in the shared layout (idle, walk ×4, attack ×4, die ×3; 8 facings). */
@@ -715,7 +715,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
     const look = Number(variant) || 0;
     const doll = empireDoll(k, look);
     if (doll) {
-      const fr = dollFrames(doll, team, k === 'melee' || k === 'cavalry' || k === 'lionknight', BARREL, k === 'lionknight');
+      const fr = dollFrames(doll, team, k === 'melee' || k === 'cavalry' || k === 'lionknight', BARREL, k === 'lionknight', k === 'lionknight' ? ISOLDE_SCALE : 4 / 3);
       return k === 'caster' && look & 1 ? relicLight(fr) : fr;
     }
     const engine = empireEngine(k, team, look);
