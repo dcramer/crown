@@ -60,24 +60,31 @@ const BAY = [0x30241a, 0x4a382a, 0x64503c, 0x7e6850];
  * the Empire's helm.)
  */
 type Hat = 'round' | 'flat';
-const CROWN: Record<Hat, [string, string, string]> = {
-  round: ['....tttt....', '...tttttt...', '...tttttt...'],
-  flat: ['...tttttt...', '...tttttt...', '...tttttt...'],
-};
+const CROWN: Record<Hat, string> = { round: '....tttt....', flat: '...tttttt...' };
 const BRIM_ROW = 'hhhhhhhhhhhh';
 const head = (hat: Hat, beard: boolean): Record<View, Part> => {
-  const c = CROWN[hat];
+  // a flat disc seen from above: the brim's back edge behind a low dome, the crown's foot set in the brim, the brim's
+  // front edge whole. (The crown runs through three rows, the side's solid 3×3, yet stands only one over the brim: a
+  // crown three rows over a two-row brim made the Company's short men as tall as the Empire's.)
+  const c = [CROWN[hat], '..htttttth..', 'hhhtttttthhh'];
   // (in profile the crown sits back of centre over the skull, the brim run out before the face and behind the nape)
-  const sc = c.map((r) => r.slice(1) + '.');
-  // (three rows of crown: at two, the side's cloth held no solid 3×3 and fell under a tenth of the man)
+  const sc = c.map((r) => r.slice(1) + r[r.length - 1]);
   return {
-    down: P(6, 7, ...c, BRIM_ROW, BRIM_ROW, '...skssks...', beard ? '...aaaaaa...' : '...ssssss...', beard ? '....aaaa....' : '....ssss....'),
-    up: P(6, 7, ...c, BRIM_ROW, BRIM_ROW, '...aaaaaa...', '...aaaaaa...', '....ssss....'),
-    side: P(6, 7, ...sc, BRIM_ROW, BRIM_ROW, '....asssss..', beard ? '....aassks..' : '....asssks..', beard ? '.....aaaa...' : '.....ssss...'),
+    down: P(6, 5, ...c, BRIM_ROW, '...skssks...', beard ? '....aaaa....' : '....ssss....'),
+    up: P(6, 5, ...c, BRIM_ROW, '...aaaaaa...', '....ssss....'),
+    side: P(6, 5, ...sc, BRIM_ROW, beard ? '....aassks..' : '....asssks..', beard ? '.....aaaa...' : '.....ssss...'),
   };
 };
 const HEADS: Record<Hat, Record<View, Part>> = { round: head('round', false), flat: head('flat', false) };
 const BEARDED: Record<Hat, Record<View, Part>> = { round: head('round', true), flat: head('flat', true) };
+// The Outriders' hat: the same low crown on a brim a row deeper, over the whole face. (With the men's hat, a row of
+// face less, the rider's head sank into his shoulders and he read as the Gnash's Tusk Rider.)
+const RIDER_HAT = ['...tttttt...', 'hhhtttttthhh', 'hhhtttttthhh', BRIM_ROW];
+const RIDER_HEAD: Record<View, Part> = {
+  down: P(6, 6, ...RIDER_HAT, '...skssks...', '...ssssss...', '....ssss....'),
+  up: P(6, 6, ...RIDER_HAT, '...aaaaaa...', '...aaaaaa...', '....ssss....'),
+  side: P(6, 6, ...RIDER_HAT.map((r) => r.slice(1) + r[r.length - 1]), '....asssss..', '....asssks..', '.....ssss...'),
+};
 /** Undyed felt for the brims: the tent canvas's upper steps and one over them, pale and warm, never white. */
 const BRIM = [CANVAS[2], CANVAS[3], CANVAS[4], 0xaa9e80];
 /** A second felt, the sacking's, a shade browner: two brims in a squad still differ. */
@@ -623,9 +630,9 @@ function bundle(p: Pix, view: View, act: Act, i: number): Pix {
     q.rect(mx - 1, my - 1, 4, 1, R.team[2]);
   };
   if (view === 'side') return under(p, (q) => lay(q, 10, 16, 2, 1));
-  if (view === 'down') return under(p, (q) => lay(q, 15, 15, 3, 1));
+  if (view === 'down') return under(p, (q) => lay(q, 17, 14, 1, 1));
   const q = p.clone();
-  lay(q, 8, 17, 20, 2);
+  lay(q, 7, 17, 20, 1);
   return q;
 }
 
@@ -747,7 +754,7 @@ const RIDER_TORSO: Record<View, Part> = { down: recoat(TORSO.down), up: recoat(T
 const RIDERS = ([
   [{ hat: 'flat', hatR: BRIM, coat: COAT_O, patch: COAT_M, legs: LTH, sleeve: DRB } as Man, DUN],
   [{ hat: 'flat', hatR: BRIM_SACK, coat: COAT_D, patch: COAT_O, legs: LTH, left: true, sleeve: MAD } as Man, BAY],
-] as const).map(([m, coat]): FigureSpec => armed({ ...spec(m, horseBow), mats: mats(m, { c: coat, o: m.coat, m: R.dark, f: R.dark, y: R.bone }), torso: RIDER_TORSO, arm: ARM, mount: PONY }));
+] as const).map(([m, coat]): FigureSpec => armed({ ...spec(m, horseBow), head: RIDER_HEAD, mats: mats(m, { c: coat, o: m.coat, m: R.dark, f: R.dark, y: R.bone }), torso: RIDER_TORSO, arm: ARM, mount: PONY }));
 
 /** The Tallyman's coat, quartered drab and ochre with madder patches: patched like any man's, never one clean robe. */
 const TALLY_COAT = { c: COAT_D, o: COAT_O, p: COAT_M, j: COAT_D };
@@ -756,11 +763,11 @@ const TALLYMAN: FigureSpec = armed({
   // grey beard, a long patched coat to the ground under the sash, the writ high on its rod, the ledger, his purse at
   // the belt. (A tall black hat and a stole down a dark robe read as a monk in a top hat.)
   mats: { ...TALLY_COAT, h: BRIM, t: TRIM, g: BRASS, s: R.skin, d: R.wood, n: R.bone, a: GREYBEARD, b: LTH, q: LTH, u: PAGES, z: TRIM },
-  // (the paymaster's hat two wider than his men's and its crown deeper: under theirs he was a tenth short of his side)
+  // (the paymaster's hat two wider than his men's and its crown wider: under theirs he was a tenth short of his side)
   head: {
-    down: P(7, 7, '...tttttttt...', '...tttttttt...', '...tttttttt...', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '....skssks....', '....aaaaaa....', '.....aaaa.....'),
-    up: P(7, 7, '...tttttttt...', '...tttttttt...', '...tttttttt...', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '....aaaaaa....', '....aaaaaa....', '.....ssss.....'),
-    side: P(7, 7, '..tttttttt....', '..tttttttt....', '..tttttttt....', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '.....asssss...', '.....aassks...', '......aaaa....'),
+    down: P(7, 5, '....tttttt....', '..htttttttth..', 'hhhtttttttthhh', 'hhhhhhhhhhhhhh', '....skssks....', '.....aaaa.....'),
+    up: P(7, 5, '....tttttt....', '..htttttttth..', 'hhhtttttttthhh', 'hhhhhhhhhhhhhh', '....aaaaaa....', '.....ssss.....'),
+    side: P(7, 5, '...tttttt.....', '.htttttttth...', 'hhtttttttthhhh', 'hhhhhhhhhhhhhh', '.....aassks...', '......aaaa....'),
   },
   torso: TORSO,
   // (flared to a bell at the hem, a paymaster's long coat: straight, he stood on the Pikeneers' outline)
@@ -788,11 +795,11 @@ const CAPTAIN: FigureSpec = armed({
   // strapped in the side's cloth (the user's call, 2026-12-04). (A panel of the side's cloth down her breastplate
   // was a tabard; a tall standard over her hat was the Empire's lance.)
   mats: { h: BRIM, n: R.bone, t: R.team, o: OCH, i: STL, b: LTH, l: LTH, s: R.skin, w: STL, d: R.wood, g: BRASS, c: PALE_DUN, m: R.dark, f: R.dark, a: HAIR, u: LTH, p: MAD, k: R.dark },
-  // (a captain's hat, two wider than her men's, and a deeper crown: on the mule her side was a sixteenth of her)
+  // (a captain's hat, two wider than her men's, and a wider crown: on the mule her side was a sixteenth of her)
   head: {
-    down: P(7, 7, '........nn....', '.....ttttnn...', '....tttgttn...', '...tttttttt...', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '....skssks....', '....ssssss....', '.....ssss.....'),
-    up: P(7, 7, '....nn........', '...nntttt.....', '..n.tttttt....', '...tttttttt...', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '....aaaaaa....', '....aaaaaa....', '.....ssss.....'),
-    side: P(7, 7, 'nnn...........', '.nntttt.......', '..ttgtttt.....', '..tttttttt....', 'hhhhhhhhhhhhhh', 'hhhhhhhhhhhhhh', '.....aassss...', '.....aasssk...', '......ssss....'),
+    down: P(7, 5, '....tttttnnn..', '..httttttgth..', 'hhhtttttttthhh', 'hhhhhhhhhhhhhh', '....skssks....', '....ssssss....', '.....ssss.....'),
+    up: P(7, 5, '..nnttttt.....', '..htttttttth..', 'hhhtttttttthhh', 'hhhhhhhhhhhhhh', '....aaaaaa....', '....aaaaaa....', '.....ssss.....'),
+    side: P(7, 5, 'nnn.ttttt.....', '.nhttgtttth...', 'hhtttttttthhhh', 'hhhhhhhhhhhhhh', '.....aassss...', '.....aasssk...', '......ssss....'),
   },
   torso: {
     down: P(5, 0, '.oooooooo.', 'ooiiiittoo', 'ooiiittioo', 'ooiittiioo', 'ogbttbbbgo', '.oooooooo.'),
