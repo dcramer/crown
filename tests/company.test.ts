@@ -4,7 +4,8 @@ import { scenario } from './scenario';
 import { buildingDef, unitDef, type UnitKey } from '../src/core/defs';
 import { CONTRACTS, ZERO } from '../src/core/Company';
 import { Building } from '../src/entities/Building';
-import { TILE } from '../src/world/GameMap';
+import { N, TILE, toTile } from '../src/world/GameMap';
+import { dhypot } from '../src/core/dmath';
 import { usageOf } from '../src/core/usage';
 import { RANKS } from '../src/core/Companies';
 
@@ -427,6 +428,35 @@ test('the Lairbreaker Contract hires the brood, and its call-in brings a troll a
   assert.equal(s.issue(0, { k: 'callin', x: hq.cx + 40, z: hq.cz + 40 }), null);
   s.step(CONTRACTS.lairbreaker.warn + 1);
   assert.ok(s.units(0, 'troll').length >= 1 && s.units(0, 'warg').length >= 1);
+  s.dispose();
+});
+
+test('the Second Bridge Company comes in on a road that leads somewhere, not in a glade the woods close off', () => {
+  // the road was the first open tile in from the map's edge: on the Vale that is a glade walled by trees at two
+  // corners, and the whole company stood in it for the rest of the game, marching on a target it could never reach
+  const { s, hq, co } = company();
+  const g = s.game,
+    m = g.map;
+  const c = s.site(0, 'keep', hq.cx + 30, hq.cz + 10);
+  s.building('keep', 0, c.tx, c.tz);
+  assert.equal(s.issue(0, { k: 'contract', c: 'lairbreaker' }), null);
+  co.earn(0, CONTRACTS.lairbreaker.renown * 2);
+  // a spot near the south edge, mid-map: the road in is the first open tile north from the edge on its column
+  const at = s.land((N / 2) * TILE, (N - 30) * TILE);
+  const rx = toTile(at.x);
+  let rz = N - 2;
+  while (!m.landFree(rx, rz)) rz--;
+  // wall that tile in: a ring of trees five tiles out, one tree thick
+  for (let z = rz - 5; z <= rz + 5; z++)
+    for (let x = rx - 5; x <= rx + 5; x++) if (Math.max(Math.abs(x - rx), Math.abs(z - rz)) === 5 && m.landFree(x, z)) m.trees[z * N + x] = 1;
+  m.version++;
+  assert.ok(toTile(at.z) < rz - 8, 'the spot called on lies outside the glade');
+  const before = new Set(s.units(0));
+  assert.equal(s.issue(0, { k: 'callin', x: at.x, z: at.z }), null);
+  s.step(CONTRACTS.lairbreaker.warn + 1);
+  const men = s.units(0).filter((u) => !before.has(u));
+  assert.ok(men.length >= 6, `the company came: ${men.length}`);
+  s.until(() => men.every((u) => u.dead || dhypot(u.pos.x - at.x, u.pos.z - at.z) < 10 * TILE), 90, 'the company reaching the spot it was called to');
   s.dispose();
 });
 
