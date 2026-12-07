@@ -380,16 +380,16 @@ function skirted(pack: Record<View, Part>, body: number, n: number): Record<View
 // (a load, lumpy, its neck tied and a turnip's top poking out of its mouth, no higher than the lump beside it)
 const SACK_SIDE = ['..n.n....', '...nb.qq.', '.qqbbqqqq', 'qqqqqQqqq', 'qqqqqqqqq', '.qqqqqQqq', 'qqqqqqqqq', 'qqQqqqqqq', '.qqqqqqq.', '..qqq.qq.'];
 const SACK_FRONT = ['....n.n....', '.qq..b..qq.', 'qqqqbbbqqqq', 'qqqqqQqqqqq', 'qqqqqqqqqqq', '.qqqQqqqqqq', 'qqqqqqqqqqq', 'qqqqqqqqqQq', '.qqqqqqqqq.', '..qqq..qq..'];
-/** The mattock lashed on: a haft down the sack from its neck, the iron across its foot. */
+/** The mattock lashed on: a haft down the sack from its neck, the iron slanting across its foot (never a level bar). */
 const lashed = (top: Pt, foot: Pt, iron: [Pt, Pt]): [number, number, string][] => [...trace(top, foot).map(([x, y]): [number, number, string] => [x, y, 'd']), ...trace(...iron).map(([x, y]): [number, number, string] => [x, y, 'w'])];
 const sackOf = (rows: string[], ax: number, ay: number, tool: [number, number, string][]) => merged(P(ax, ay, ...rows), plot(tool));
 const SACK: Record<View, Part> = {
   // (on his back, out behind him and up over his head; the haft upright down the sack's back, the iron at its foot)
-  side: sackOf(SACK_SIDE, 10, 8, lashed([-8, -5], [-8, -1], [[-9, 0], [-7, 0]])),
+  side: sackOf(SACK_SIDE, 10, 8, lashed([-8, -5], [-8, -1], [[-9, -1], [-7, 1]])),
   // (head-on, behind him and over his far shoulder)
-  down: sackOf(SACK_FRONT, 0, 8, lashed([2, -5], [2, -1], [[1, 0], [3, 0]])),
+  down: sackOf(SACK_FRONT, 0, 8, lashed([2, -5], [2, -1], [[1, -1], [3, 1]])),
   // (from behind, slung over his left shoulder: square on his back, he was the Man-at-Arms' kite from behind)
-  up: sackOf(SACK_FRONT, 9, 8, lashed([-7, -5], [-7, -1], [[-8, 0], [-6, 0]])),
+  up: sackOf(SACK_FRONT, 9, 8, lashed([-7, -5], [-7, -1], [[-8, -1], [-6, 1]])),
 };
 
 /**
@@ -421,16 +421,22 @@ const VILLEIN: FigureSpec = {
   overhead: true,
   mats: { t: DYE_SOFT, e: LEVY, h: STRAW, c: FAWN, b: R.leather, l: CAP, s: R.skin, f: HAIR, w: R.steel, d: R.wood, g: R.gold, q: BURLAP, n: TOPS },
   head: {
-    // (the brim the widest thing about him, flat and low; the head sunk into his shoulders, and in profile hung low
-    // and forward, ahead of his toes; the band round the crown is his alone, DISTINCTNESS.md 9b492e33 and 4c)
-    down: P(7, 2, '.....hhhhh.....', '.....ttttt.....', 'hhhhhhhhhhhhhhh', '.....fkskf.....', '.....fsssf.....', '......sss......'),
-    up: P(7, 2, '.....hhhhh.....', '.....ttttt.....', 'hhhhhhhhhhhhhhh', '.....fffff.....', '.....fffff.....', '......fff......'),
-    side: P(1, 2, '..hhhh....', '..tttt....', 'hhhhhhhhhh', '...fsks...', '...fsss...', '....ss....'),
+    // (the brim the widest thing about him, low, its edges drooping a row below its middle: a level brim is the Company's
+    // mark, and a flat bright line across the head read as a crossbow at 3x, the empire9 read; the band round the crown
+    // is his alone, DISTINCTNESS.md 9b492e33 and 4c)
+    // (head-on the head sits on the collar, not sunk to the chest: sunk, it hid all but two rows of the linen, his people
+    // read; in profile it hangs low and forward, ahead of his toes)
+    down: P(7, 4, '.....hhhhh.....', '.....ttttt.....', '..hhhhhhhhhhh..', 'hhh..fkskf..hhh', '.....fsssf.....', '......sss......'),
+    up: P(7, 4, '.....hhhhh.....', '.....ttttt.....', '..hhhhhhhhhhh..', 'hhh..fffff..hhh', '.....fffff.....', '......fff......'),
+    // (its back end two wide and a column further back: at work the near arm comes up before the face, and its ink
+    // took a one-pixel end)
+    side: P(2, 2, '...hhhh....', '...tttt....', '.hhhhhhhhh.', 'hh..fsks..h', '....fsss...', '.....ss....'),
   },
   // (a short body, a row under the line's: the hand stands a head under the soldiers he feeds)
   torso: {
     // (pass 4b: the strip three wide with two of white either side, the bar one row: a solid cross was the line's)
-    down: P(5, 0, '..eetttee.', '.ettttttte', '..eetttee.', '..bbtttbb.', '..eetttee.'),
+    // (no belt head-on: inked, it cut the panel in two at 1x; the linen runs unbroken from the collar to the hem)
+    down: P(5, 0, '..eetttee.', '.ettttttte', '..eetttee.', '..eetttee.', '..eetttee.'),
     up: P(5, 0, '..eetttee.', '.ettttttte', '..eetttee.', '..bbtttbb.', '..eetttee.'),
     // (bent: the back humped under the sack, the chest thrust forward over his feet, the cross on the side panel)
     side: leant(P(3, 0, 'eettee.', 'ttttttt', 'eetttee', 'bbtttbb', 'eetttee'), [2, 2, 1, 1, 0]),
