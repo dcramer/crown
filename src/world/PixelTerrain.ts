@@ -3589,6 +3589,7 @@ export class PixelTerrain {
       }
       return v;
     };
+    const col = new Uint32Array(N * N);
     for (let tz = 0; tz < N; tz++)
       for (let tx = 0; tx < N; tx++) {
         const i = tz * N + tx,
@@ -3614,10 +3615,96 @@ export class PixelTerrain {
                         : // the painting's own broad swards, lighter and darker, sampled at the tile's middle (every
                           // other tile a shade apart was a checkerboard wherever the view got ahead of the painter)
                           GROUND.meadow[this.noise(this.noiseB, (tx * TPX + 8) * 0.5 + 211, (tz * TPX + 8) * 0.5 + 97) > 0.5 ? 2 : 1];
-        const v = this.tone ? toned(c, m.trees[i] ? 2 : g === Ground.Water || g === Ground.Shallow ? 1 : 0) : abgr(c);
-        for (let y = 0; y < TPX; y++) {
-          const o = (tz * TPX + y) * SIZE + tx * TPX;
-          d32.fill(v, o, o + TPX);
+        col[i] = this.tone ? toned(c, m.trees[i] ? 2 : g === Ground.Water || g === Ground.Shallow ? 1 : 0) : abgr(c);
+      }
+    // a flat colour a tile read as tiles where a jump got ahead of the painter: each colour is laid from a small
+    // pattern of itself and a shade either side in clumps of two art pixels,
+    // and a tile's edge against another colour is dithered half a tile deep into its neighbour's
+    const P = 64,
+      pats = new Map<number, Uint32Array>();
+    const hash = (x: number, y: number) => {
+      let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const shade = (v: number, k: number) => {
+      const ch = (s: number) => Math.min(255, Math.round(((v >>> s) & 255) * k)) << s;
+      return (0xff000000 | ch(16) | ch(8) | ch(0)) >>> 0;
+    };
+    const pattern = (v: number) => {
+      let p = pats.get(v);
+      if (p) return p;
+      p = new Uint32Array(P * P);
+      const lo = shade(v, 0.9),
+        hi = shade(v, 1.08);
+      for (let y = 0; y < P; y++)
+        for (let x = 0; x < P; x++) {
+          const h = hash(x >> 1, y >> 1) * 0.7 + hash(x >> 2, (y >> 2) + 91) * 0.3;
+          p[y * P + x] = h < 0.22 ? lo : h > 0.8 ? hi : v;
+        }
+      pats.set(v, p);
+      return p;
+    };
+    // the edge dither's pixels, worked out once: the noise repeats every P pixels, four tiles, so for each side of a
+    // tile and each of its 16 places in that repeat, the pixels the neighbour takes (as an offset into the texture
+    // and into the neighbour's pattern) and nothing tested per pixel after
+    const D = 8,
+      R = P / TPX,
+      bleed: { at: Int32Array; pat: Int32Array }[] = [];
+    for (let s = 0; s < 4; s++)
+      for (let ph = 0; ph < R * R; ph++) {
+        const at: number[] = [],
+          pat: number[] = [];
+        for (let a = 0; a < TPX; a++)
+          for (let d = 0; d < D; d++) {
+            const lx = s === 0 ? d : s === 1 ? TPX - 1 - d : a,
+              ly = s === 2 ? d : s === 3 ? TPX - 1 - d : a,
+              px = (ph % R) * TPX + lx,
+              py = ((ph / R) | 0) * TPX + ly;
+            if (hash((px >> 1) + 37, (py >> 1) + 53) < 0.5 * (1 - d / D)) {
+              at.push(ly * SIZE + lx);
+              pat.push(py * P + px);
+            }
+          }
+        bleed.push({ at: Int32Array.from(at), pat: Int32Array.from(pat) });
+      }
+    // a row at a time, a run of one colour at a time: the run's first stretch from its pattern's row by hand, the
+    // rest doubled out by copyWithin (the pattern's period, so the copy stays in step), about the fill's own cost
+    for (let py = 0; py < SIZE; py++) {
+      const tz = (py / TPX) | 0,
+        row = py * SIZE,
+        pr = (py % P) * P;
+      for (let tx = 0; tx < N; ) {
+        const v = col[tz * N + tx];
+        let e = tx + 1;
+        while (e < N && col[tz * N + e] === v) e++;
+        const p = pattern(v),
+          x0 = row + tx * TPX,
+          len = (e - tx) * TPX,
+          first = Math.min(len, P);
+        for (let k = 0; k < first; k++) d32[x0 + k] = p[pr + ((tx * TPX + k) % P)];
+        for (let n = first; n < len; ) {
+          const m = Math.min(n, len - n);
+          d32.copyWithin(x0 + n, x0, x0 + m);
+          n += m;
+        }
+        tx = e;
+      }
+    }
+    for (let tz = 0; tz < N; tz++)
+      for (let tx = 0; tx < N; tx++) {
+        const v = col[tz * N + tx];
+        // each side whose neighbour is another colour: that colour's pixels bleed in, thinning with depth
+        for (let s = 0; s < 4; s++) {
+          const nx = tx + (s === 0 ? -1 : s === 1 ? 1 : 0),
+            nz = tz + (s === 2 ? -1 : s === 3 ? 1 : 0);
+          if (nx < 0 || nz < 0 || nx >= N || nz >= N) continue;
+          const w = col[nz * N + nx];
+          if (w === v) continue;
+          const q = pattern(w),
+            { at, pat } = bleed[s * R * R + (tz % R) * R + (tx % R)],
+            o = tz * TPX * SIZE + tx * TPX;
+          for (let k = 0; k < at.length; k++) d32[o + at[k]] = q[pat[k]];
         }
       }
   }

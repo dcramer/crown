@@ -33,8 +33,8 @@ const W = 28,
   FOOT = 33,
   // a size up (drawn to the top of her frame: up by only 1.3, from behind she was a Druid of the Talion a head taller)
   T = 1.45,
-  // half-width of the torso at the shoulder
-  B = 2.6;
+  // half-width of the torso at the shoulder (the body rule: three quarters of a man's, at her size)
+  B = 2;
 
 type Map1 = (v: number) => number;
 
@@ -53,75 +53,106 @@ function paint(a: Ask): Pix {
   const stir = idle === 1 || idle === 2 ? 1 : 0;
   const bob = walking ? BOB[a.i] * 0.6 : a.act === 'attack' && a.i === 1 ? 0.6 : idle >= 2 ? 0.7 : 0;
   const st = a.act === 'attack' ? a.i : -1;
-  const hip = 8 * T - bob,
-    sh = 13.6 * T - bob,
-    hy = 13.6 * T + 3.2 - bob;
+  // the Elms' body rule at her size (round 13): legs about 55% of her to the hood's crown, the robe a tunic to
+  // mid-thigh so her knees and thin shins show, the cloak to the knee
+  const hip = 10 * T - bob,
+    sh = 14.1 * T - bob,
+    hy = sh + 3;
+  const knee = hip * 0.47,
+    hem = hip - 4.2;
   const R = Math.round;
 
   if (a.view === 'side' && !q) {
     const sway = walking ? [0, 1, 0, 1][a.i] * 0.7 : stir * 0.9;
-    // over the robe the cloak flares wider, or the robe hid it
-    const rb = 1.2;
-    // the cloak behind her, shoulder to calf: wide, lit along its back, a fold down it (a narrow strip read as a sliver)
+    // her lean, 13°: the torso forward from the hips, the head over the front foot
+    const L = (y: number) => 0.23 * Math.max(0, y - hip);
+    // the cloak behind her, shoulder to knee, lopsided at its hem, lit along its back
     part(p, (l) => {
-      slab(l, [[X(0.8), Y(sh + 1)], [X(-2.8), Y(sh + 0.4)], [X(-5 - rb - sway), Y(2.6)], [X(-5.2 - rb - sway), Y(1.2)], [X(-0.4), Y(1.6)], [X(0.6), Y(hip)]], HOOD, 0.62, 0.32);
-      l.line(R(X(-2.6)), R(Y(sh + 0.2)), R(X(-4.2 - sway)), R(Y(2.8)), HOOD[4]);
-      fray(l, { every: 3, seed: 1, sides: 'lb' });
-      l.line(R(X(-1.4)), R(Y(sh - 2)), R(X(-2.4 - sway)), R(Y(2)), HOOD[1]);
+      hemmed(l, 4, (c) => slab(c, [[X(L(sh) + 0.8), Y(sh + 1)], [X(L(sh) - 2.8), Y(sh + 0.4)], [X(-4.6 - sway), Y(hem + 0.6)], [X(-4.2 - sway), Y(knee + 0.4)], [X(-0.6), Y(hem - 1)], [X(0.6), Y(hip)]], HOOD, 0.62, 0.32));
+      l.line(R(X(L(sh) - 2.6)), R(Y(sh + 0.2)), R(X(-3.6 - sway)), R(Y(hem + 1)), HOOD[4]);
+      fray(l, { every: 2, seed: 1, sides: 'lb', long: 0.5 });
     });
+    legsSide(p, a, hip, knee, stride, X, Y);
     part(p, (l) => {
-      // the robe to the shins, stirring with the stride
-      hemmed(l, 3, (c) => slab(c, [[X(-2), Y(hip + 1)], [X(2), Y(hip + 1)], [X(3.4 + stride * 0.6), Y(0.6)], [X(-3.4 + stride * 0.3), Y(0.6)]], LEAF, 0.62, 0.35));
-      l.line(R(X(0.4)), R(Y(hip)), R(X(1 + stride * 0.6)), R(Y(1)), LEAF[1]);
-      l.rect(R(X(1 + stride * 1.6)), R(Y(0.6)), 2, 1, BREECH[1]);
-      slab(l, [[X(-2.2), Y(hip)], [X(1.8), Y(hip)], [X(2.4), Y(sh - 0.2)], [X(-2.2), Y(sh + 0.4)]], LIMB, 0.7, 0.3);
-      l.line(R(X(2.2)), R(Y(sh - 0.6)), R(X(1.8)), R(Y(hip + 0.6)), LIMB[3]);
+      // the leaf tunic to mid-thigh, its hem cut lopsided, stirring with the stride
+      hemmed(l, 4, (c) => slab(c, [[X(-2), Y(hip + 1)], [X(2), Y(hip + 1)], [X(3.2 + stride * 0.6), Y(hem + 0.6)], [X(-2.8 + stride * 0.3), Y(hem - 0.8)]], LEAF, 0.62, 0.35));
+      slab(l, [[X(-2), Y(hip)], [X(1.6), Y(hip)], [X(L(sh) + 2), Y(sh - 0.2)], [X(L(sh) - 1.8), Y(sh + 0.4)]], LIMB, 0.7, 0.3);
+      l.line(R(X(L(sh) + 1.8)), R(Y(sh - 0.6)), R(X(1.6)), R(Y(hip + 0.6)), LIMB[3]);
       l.line(R(X(-2)), R(Y(hip + 0.8)), R(X(1.8)), R(Y(hip + 0.8)), LEATHER[0]);
-      // the team cloth down the robe from the belt: three wide, so it holds its patch in profile (never on the chest,
-      // DISTINCTNESS rule 3: a strip from the shoulders read as a strap)
-      dye(l, [[X(0), Y(hip + 0.4)], [X(2.4), Y(hip + 0.4)], [X(3.6 + stride * 0.6), Y(1.6)], [X(0.4 + stride * 0.6), Y(1.6)]]);
-      mantle(l, X(0.4), Y(sh), 2.6, 2);
-      fray(l, { every: 3, seed: 2, sides: 'lrb' });
+      // the side's cloth at the hip, hung from the belt and cut lopsided (never on the chest, DISTINCTNESS rule 3)
+      dye(l, [[X(-0.6), Y(hip + 0.4)], [X(2.8), Y(hip + 0.4)], [X(3.6 + stride * 0.4), Y(hem - 1.6)], [X(0), Y(hem + 0.8)]]);
+      mantle(l, X(L(sh) + 0.2), Y(sh), 2.4, 2);
+      fray(l, { every: 2, seed: 2, sides: 'lrb', long: 0.4 });
     });
-    head(p, X(0.3), Y(hy), 'side');
-    staffSide(p, a, st, sh, X, Y);
-    clasp(p, R(X(1.2)) - 1, R(Y(sh)) + 1, 3);
+    head(p, X(L(hy) + 1.5), Y(hy), 'side');
+    staffSide(p, a, st, sh, (x: number) => X(x + L(sh)), Y);
+    clasp(p, R(X(L(sh) + 1)) - 1, R(Y(sh)) + 1, 3);
     return p;
   }
 
   // head-on and from behind, and the diagonals
   const back = a.view === 'up' || q < 0;
   const lift = (sd: number) => (walking && ((a.i === 1 && sd < 0) || (a.i === 3 && sd > 0)) ? 1 : 0);
-  // the cloak behind, wider than the shoulders and flaring to the calves: head-on it frames the body on both sides
+  // the cloak behind, wider than the shoulders, to the knee and lower at one side: head-on it frames the body
   if (!back)
     part(p, (l) => {
-      slab(l, [[X(-B - 1), Y(sh + 0.4)], [X(B + 1), Y(sh + 0.4)], [X(B + 2.8 + stir), Y(1.4 + stir * 0.6)], [X(-B - 2.8), Y(1.4)]], HOOD, 0.5, 0.35);
-      l.line(R(X(-B - 1.4)), R(Y(sh)), R(X(-B - 3)), R(Y(2)), HOOD[3]);
-      fray(l, { every: 3, seed: 1, sides: 'lrb' });
+      hemmed(l, 4, (c) => slab(c, [[X(-B - 1), Y(sh + 0.4)], [X(B + 1), Y(sh + 0.4)], [X(B + 2.6 + stir), Y(hem + 0.4 + stir * 0.6)], [X(-B - 2.6), Y(knee + 0.6)]], HOOD, 0.5, 0.35));
+      l.line(R(X(-B - 1.4)), R(Y(sh)), R(X(-B - 2.6)), R(Y(knee + 1.6)), HOOD[3]);
+      fray(l, { every: 2, seed: 1, sides: 'lrb', long: 0.5 });
     });
   part(p, (l) => {
-    hemmed(l, 2, (c) => slab(c, [[X(-B), Y(hip + 1)], [X(B), Y(hip + 1)], [X(B + 2), Y(0.6)], [X(-B - 2), Y(0.6)]], LEAF, 0.6, 0.35));
-    l.line(R(X(0) - 0.5), R(Y(hip)), R(X(0) - 0.5), R(Y(1)), LEAF[1]);
-    slab(l, [[X(-B), Y(sh)], [X(B), Y(sh)], [X(B - 0.6), Y(hip)], [X(-B + 0.6), Y(hip)]], LIMB, 0.7, 0.3);
+    for (const sd of [-1, 1]) {
+      // thin shins under the tunic, the feet narrow points; turned, the stride carries them past each other
+      const fw = q && walking ? STRIDE[a.i] * 1.6 * (sd < 0 ? 1 : -1) : 0;
+      const up = lift(sd);
+      const fx = X(sd * 2.6) + fw;
+      l.line(R(X(sd * 1.2) - 0.5), R(Y(hip)), R(X(sd * 2.1) + fw * 0.5 - 0.5), R(Y(knee + up)), BREECH[sd < 0 ? 2 : 1]);
+      l.line(R(X(sd * 2.1) + fw * 0.5 - 0.5), R(Y(knee + up)), R(fx - 0.5), R(Y(2.4 + up)), BREECH[sd < 0 ? 2 : 1]);
+      l.line(R(fx - 0.5), R(Y(2.4 + up)), R(fx - 0.5 + (q ? q * 0.8 : 0)), R(Y(1 + up)), BREECH[sd < 0 ? 1 : 0]);
+    }
+  });
+  part(p, (l) => {
+    hemmed(l, 4, (c) => slab(c, [[X(-B), Y(hip + 1)], [X(B), Y(hip + 1)], [X(B + 1.6), Y(hem + 0.8)], [X(-B - 1.6), Y(hem - 0.6)]], LEAF, 0.6, 0.35));
+    l.line(R(X(0) - 0.5), R(Y(hip)), R(X(0) - 0.5), R(Y(hem + 0.4)), LEAF[1]);
+    slab(l, [[X(-B), Y(sh)], [X(B), Y(sh)], [X(B - 0.7), Y(hip)], [X(-B + 0.7), Y(hip)]], LIMB, 0.7, 0.3);
     l.line(R(X(-B + 0.8)), R(Y(hip + 0.8)), R(X(B - 0.8)), R(Y(hip + 0.8)), LEATHER[0]);
-    // the robe shows no cloak head-on: a team cloth hangs from the belt instead (never from the shoulders: rule 3)
-    if (!back) dye(l, [[X(-1.6) - 0.5, Y(hip + 0.4)], [X(1.6) - 0.5, Y(hip + 0.4)], [X(2) - 0.5, Y(0.6)], [X(-2) - 0.5, Y(0.6)]]);
+    // the side's cloth from the belt, cut lopsided (never from the shoulders: rule 3)
+    if (!back) dye(l, [[X(-2.2) - 0.5, Y(hip + 0.4)], [X(2.2) - 0.5, Y(hip + 0.4)], [X(3.2) - 0.5, Y(hem - 2.6)], [X(-3) - 0.5, Y(hem - 0.6)]]);
     else {
-      // from behind the cloak is the mass of her, its own stuff, with the side's strip dyed down its middle
-      // (dyed whole, shoulders to calves, a packed army from behind was one field of team colour)
+      // from behind the cloak is the mass of her, its own stuff, with the side's strip down it, cut lopsided
       const cw = 0.6;
-      hemmed(l, 2, (c) => slab(c, [[X(-B - cw), Y(sh + 0.4)], [X(B + cw), Y(sh + 0.4)], [X(B + cw + 1.2 + stir), Y(2 + lift(1) + stir * 0.6)], [X(-B - cw - 1.2), Y(2 + lift(-1))]], HOOD, 0.58, 0.4));
-      dye(l, [[X(-1.6) - 0.5, Y(sh + 0.4)], [X(1.6) - 0.5, Y(sh + 0.4)], [X(1.4) - 0.5, Y(hip - 2)], [X(-1.4) - 0.5, Y(hip - 2)]]);
+      hemmed(l, 4, (c) => slab(c, [[X(-B - cw), Y(sh + 0.4)], [X(B + cw), Y(sh + 0.4)], [X(B + cw + 1.4 + stir), Y(knee + 0.6 + lift(1) + stir * 0.6)], [X(-B - cw - 1.2), Y(hem + 0.4 + lift(-1))]], HOOD, 0.58, 0.4));
+      dye(l, [[X(-1.6) - 0.5, Y(sh + 0.4)], [X(1.6) - 0.5, Y(sh + 0.4)], [X(2) - 0.5, Y(hem)], [X(-1.8) - 0.5, Y(hip - 1)]]);
     }
     mantle(l, X(0) - 0.5, Y(sh), B + 1.2, 2);
-    fray(l, { every: 3, seed: 2, sides: 'lrb' });
+    fray(l, { every: 2, seed: 2, sides: 'lrb', long: 0.4 });
   });
   // turned toward the camera the face looks ahead in its hood; the staff arm is the profile's, foreshortened
   head(p, X(0) - 0.5 + (q > 0 ? 0.6 : 0), Y(hy), back ? 'up' : 'down', q > 0 ? 1 : 0);
-  if (!q) staffFB(p, st, sh, X, Y, back);
+  if (!q) staffFB(p, st, sh, hip, X, Y, back);
   else staffSide(p, a, st, sh, (x: number) => ox + (q > 0 ? -0.6 : 1) + x * 0.8, Y);
   if (!back) clasp(p, R(X(0)) - (q > 0 ? 3 : 2), R(Y(sh)) + 1, 4);
   return p;
+}
+
+/** Her legs in profile: thighs from the hip, knees that show, thin shins, the feet pointed and up on their balls. */
+function legsSide(p: Pix, a: Ask, hip: number, knee: number, stride: number, X: Map1, Y: Map1) {
+  const R = Math.round;
+  const walking = a.act === 'walk';
+  part(p, (l) => {
+    for (const sd of [1, -1]) {
+      const fwd = -sd * stride * 3.4;
+      const trail = walking && fwd < -0.5;
+      const up = walking && STRIDE[a.i] === 0 && sd === (a.i === 0 ? -1 : 1) ? 1.4 : 0;
+      const c = BREECH[sd < 0 ? 2 : 1];
+      const kx = fwd * 0.5 + 1 + up,
+        ky = knee + up * 0.6,
+        ay = 2.6 + up + (trail ? 1 : 0);
+      bar(l, R(X(-0.5)), R(Y(hip)), R(X(kx - 0.5)), R(Y(ky)), 2, c);
+      l.line(R(X(kx)), R(Y(ky)), R(X(fwd)), R(Y(ay)), c);
+      l.line(R(X(fwd)), R(Y(ay)), R(X(fwd + 1.8)), R(Y(1 + up)), BREECH[sd < 0 ? 1 : 0]);
+    }
+  });
 }
 
 /**
@@ -184,6 +215,13 @@ function head(p: Pix, cx: number, cy: number, view: 'side' | 'down' | 'up', look
       l.set(bx + sd * 2, top - 2, 0x948670);
       l.set(bx + sd * 2, top - 3, 0x7a6c58);
       l.set(bx + sd * 4, top - 3, 0x948670);
+    }
+    // her long ears swept straight back out of the hood, level, under its crown (points over it are the antlers alone)
+    for (const sd of view === 'side' ? [-1] : [-1, 1]) {
+      const x0 = cx + sd * (view === 'side' ? 1.2 : 2.2),
+        x1 = cx + sd * (view === 'side' ? 5.6 : 5);
+      l.line(R(x0 - 0.5), R(cy + 0.4), R(x1 - 0.5), R(cy + 0.4), SKIN[1]);
+      l.set(R(x1 - 0.5), R(cy + 0.4), SKIN[2]);
     }
     ball(l, cx, cy, 3.1, 2.9, HOOD, 0.08);
     if (view !== 'up') {
@@ -252,17 +290,19 @@ function crook(l: Pix, x: number, y: number, ang: number, lit: boolean, face: nu
 }
 
 /** The crook head-on or from behind, on her right (the viewer's left head-on), the off arm at her side. */
-function staffFB(p: Pix, st: number, sh: number, X: Map1, Y: Map1, back: boolean) {
+function staffFB(p: Pix, st: number, sh: number, hip: number, X: Map1, Y: Map1, back: boolean) {
   const R = Math.round;
   const sd = back ? 1 : -1;
   const nudge = sd > 0 ? 1 : 0;
   part(p, (l) => {
-    // the off arm, at the side
+    // the off arm, long (the body rule): hanging clear of her side to mid-thigh, a silver bracer at the wrist
     const od = -sd;
-    const ax = R(X(od * (B + 1)) - (od > 0 ? 2 : 0));
-    bar(l, ax, R(Y(sh - 0.6)), ax, R(Y(sh - 3)), 2, LIMB[od < 0 ? 3 : 2]);
-    l.rect(ax, R(Y(sh - 3.4)), 2, 2, SILVER[od < 0 ? 2 : 1]);
-    l.set(ax + (od < 0 ? 0 : 1), R(Y(sh - 5)), SKIN[2]);
+    const ax = R(X(od * (B + 1)) - (od > 0 ? 1 : 0)),
+      hx = R(X(od * (B + 2.6)) - (od > 0 ? 1 : 0)),
+      hy = hip - 3.4;
+    l.line(ax, R(Y(sh - 0.6)), hx, R(Y(hy)), LIMB[od < 0 ? 3 : 2]);
+    l.set(hx, R(Y(hy + 2)), SILVER[od < 0 ? 2 : 1]);
+    l.set(hx, R(Y(hy)), SKIN[2]);
   });
   part(p, (l) => {
     // (lifted high, then swept over and down with a burst of moonlight at its hook: held upright and only raised a

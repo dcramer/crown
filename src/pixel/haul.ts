@@ -6,6 +6,7 @@
 import type { Faction } from '../core/defs';
 import { Pix } from './Pix';
 import type { MWFrames } from './mwUnits';
+import { BARK, MOON_HEART } from './elms/kit';
 
 export const HAUL = 'haul';
 
@@ -22,8 +23,11 @@ interface Load {
   over?: boolean;
   /** Carried to one side in every facing (art pixels, + to the viewer's right). */
   dx?: number;
-  /** No ink line round it: a light, not a thing (the Whisp itself is drawn uninked). */
-  bare?: boolean;
+  /**
+   * Hung under the figure, not carried on it: from the underside of what holds this colour (the Whisp's heart) on a
+   * vine tendril of `sink` pixels, swinging a pixel with the walk.
+   */
+  hang?: number;
 }
 
 const LOADS: Partial<Record<Faction, Load>> = {
@@ -33,13 +37,14 @@ const LOADS: Partial<Record<Faction, Load>> = {
     pal: [0, 0x3e3324, 0x6e5e42, 0x857252, GOLD[2], GOLD[3], GOLD[1]],
     sink: 2,
   },
-  // a glint of gold the Whisp bears over its crown, the one gold on it and only while it hauls: a four-pointed spark,
-  // uninked (inked, the old mote was a coin on its head), a load's size (at 5 × 5 a busy Whisp read as an idle one)
+  // a net of bark vine heavy with gold ore, hung under the Whisp's orb, bigger than the orb and near the ground (a spark
+  // of gold over its crown didn't show: 0 of 16 laden Whisps read as a worker): the lumps through the mesh, a glint on
+  // top; inked, a thing and not a light
   wild: {
-    rows: ['...5...', '..343..', '.34643.', '5466645', '.34643.', '..343..', '...5...'],
-    pal: [0, 0, 0, GOLD[1], GOLD[2], GOLD[3], 0xfff0b0],
-    sink: -1,
-    bare: true,
+    rows: ['..25652..', '554242455', '444323444', '333252333', '.3234323.'],
+    pal: [0, 0, BARK[2], GOLD[1], GOLD[2], GOLD[3], 0xfff0b0],
+    sink: 2,
+    hang: MOON_HEART,
   },
   // a lump of ore cut from the vein and frosted over, ridden on the Drain's dome (gold, not ice: ice was its own blue)
   rime: {
@@ -72,17 +77,21 @@ export function haulFrames(f: Faction, m: MWFrames): MWFrames | null {
   const W = m.w,
     H = m.h + PAD;
   const frames = m.frames.map((row, r) =>
-    row.map((src) => {
+    row.map((src, c) => {
       const q = new Pix(W, H);
       q.px.set(src.px, PAD * W);
-      stamp(q, load, r);
+      stamp(q, load, r, c);
       return q;
     }),
   );
   return { ...m, frames, h: H, ay: m.ay + PAD };
 }
 
-function stamp(q: Pix, load: Load, row: number) {
+/** A hung load's swing by walk frame (the sheet's columns 1–4), in pixels to the viewer's right. */
+const SWING = [0, 0, 1, 0, -1];
+
+function stamp(q: Pix, load: Load, row: number, col: number) {
+  if (load.hang !== undefined) return hang(q, load, col);
   let top = -1;
   for (let i = 0; i < q.px.length && top < 0; i++) if (q.px[i]) top = (i / q.w) | 0;
   if (top < 0) return;
@@ -99,7 +108,16 @@ function stamp(q: Pix, load: Load, row: number) {
     lh = load.rows.length;
   const x0 = Math.round(sx / n - lw / 2) + BACK[row % 8] + (load.dx ?? 0),
     y0 = top + load.sink - lh + 1;
-  const over = load.over || AWAY[row % 8];
+  paint(q, load, x0, y0, load.over || AWAY[row % 8]);
+}
+
+/**
+ * The load's pixels at (x0, y0), over the figure or only where it's open, ringed in ink where the ground is open (or
+ * everywhere, `hung` before the figure).
+ */
+function paint(q: Pix, load: Load, x0: number, y0: number, over: boolean, hung = false) {
+  const lw = load.rows[0].length,
+    lh = load.rows.length;
   const put = (x: number, y: number, c: number) => {
     if (!q.inside(x, y)) return;
     const i = y * q.w + x;
@@ -107,19 +125,47 @@ function stamp(q: Pix, load: Load, row: number) {
   };
   const filled = (x: number, y: number) => x >= 0 && y >= 0 && x < lw && y < lh && load.rows[y][x] !== '.';
   // its own ink line, only onto open ground so it never cuts into the figure
-  if (!load.bare)
-    for (let y = -1; y <= lh; y++)
-      for (let x = -1; x <= lw; x++) {
-        if (filled(x, y)) continue;
-        if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) {
-          const qx = x0 + x,
-            qy = y0 + y;
-          if (q.inside(qx, qy) && !q.px[qy * q.w + qx]) q.px[qy * q.w + qx] = 0x1000000 | INK;
-        }
+  for (let y = -1; y <= lh; y++)
+    for (let x = -1; x <= lw; x++) {
+      if (filled(x, y)) continue;
+      if (filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1)) {
+        const qx = x0 + x,
+          qy = y0 + y;
+        if (q.inside(qx, qy) && (hung || !q.px[qy * q.w + qx])) q.px[qy * q.w + qx] = 0x1000000 | INK;
       }
+    }
   for (let y = 0; y < lh; y++)
     for (let x = 0; x < lw; x++) {
       const ch = load.rows[y][x];
       if (ch !== '.') put(x0 + x, y0 + y, load.pal[Number(ch)]);
     }
+}
+
+/**
+ * A load hung under the figure: from the lowest pixel under its heart (the colour `hang`), a vine tendril, then the load
+ * centred under it, drawn over the figure (over the trail it lets fall). A frame without the heart (a death) carries none.
+ */
+function hang(q: Pix, load: Load, col: number) {
+  let sx = 0,
+    sy = 0,
+    n = 0;
+  for (let y = 0; y < q.h; y++)
+    for (let x = 0; x < q.w; x++)
+      if ((q.px[y * q.w + x] & 0xffffff) === load.hang && q.px[y * q.w + x]) (sx += x), (sy += y), n++;
+  if (!n) return;
+  const hx = Math.round(sx / n - 0.5),
+    swing = SWING[col] ?? 0;
+  let by = Math.round(sy / n);
+  while (by + 1 < q.h && q.px[(by + 1) * q.w + hx]) by++;
+  const lw = load.rows[0].length;
+  // (the tendril runs from the orb to the net's top, leaning with the swing; into the net's ink line too)
+  for (let k = 1; k <= load.sink; k++) {
+    const x = hx + (k > load.sink / 2 ? swing : 0),
+      y = by + k;
+    if (q.inside(x, y)) q.px[y * q.w + x] = 0x1000000 | BARK[2];
+  }
+  paint(q, load, hx + swing - (lw >> 1), by + load.sink + 2, true, true);
+  // (the tendril through the net's ink line, into the mesh)
+  const ty = by + load.sink + 1;
+  if (q.inside(hx + swing, ty)) q.px[ty * q.w + hx + swing] = 0x1000000 | BARK[2];
 }
