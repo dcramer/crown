@@ -405,7 +405,10 @@ Everything else in council1 rose: role at 4×, people at 3×, the siege, and the
   - The air craft are wrought too. The Torcher carries its slot on the front of its hanging pod, 2 rows tall and as wide as the pod's front allows, at least 3.
 - **Nothing else lights the rig.** No lit ring, lamp, eye or tube: the Parishield's ring is verdigris metal, not light. Any second light is dimmer than the slot and a straight line.
 - **The stone shows.** The pale limestone face is the largest single area of every block, uncovered: the Council's value at night, as the white surcoat is the Empire's. Measured council2 (2026-12-07):
-  - *Largest single area* means contiguous. On the block, no one patch of team colour, verdigris or dark metal is bigger than its largest patch of stone.
+  - *Largest single area* means contiguous. On the block, no one patch of team colour, verdigris or dark metal is bigger than its largest patch of stone. Props off the block aren't counted: the Parishield's ring, the Parcival's cannon, legs.
+  - Exceptions, accepted at council2 (2026-12-07, landed by eye as better than main at night):
+    - Ashlar and the Golem wear their plates on the pauldrons, because the core and the cistern fill their chests.
+    - In profile (SE, E) the Parishield's hem plate outweighs the bell's stone (46 against 63, 34 against 56). The next Council pass moves the plate up onto the bell.
   - Stone is at least 15% of the figure in every facing at idle, on the line wrought: Mason, Lobber, Mangoose, Parcival, Parishield and Golem.
   - Exempt from the 15%, but the patch rule still holds on any block front they have:
     - the Colossus, a verdigris hull as on main, read by its size;
