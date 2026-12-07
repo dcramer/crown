@@ -11,8 +11,8 @@
  * - The **Drudge**: a sack with legs. Hornless, bent double under a dark, lumpy seed sack wider than his back, slung
  *   behind his left shoulder and rising behind his head, never over it; Bitterium in its mouth, his bare banded head
  *   and tusks in front, a mending mallet swung down to the ground at work.
- * - The **Conscript**: a low wedge behind a disc. A domed bronze helm and ram's horns curled down to the jaw beside the
- *   tusks, a round team-rimmed shield held forward (his biggest shape), legs wide, the head ahead of the shoulders, a
+ * - The **Conscript**: a low wedge behind a disc. A dark domed helm of sooty bronze and pale ram's horns curled down
+ *   to the jaw beside the tusks, a round team-rimmed shield held forward (his biggest shape), legs wide, the head ahead of the shoulders, a
  *   cleaver kept low.
  * - The **Rocket Shoulder**: a lump under a long tube. A leather cap with small ram's hooks and goggles, a fat bronze
  *   tube longer than he is tall level on his far shoulder, a team band on its tail and its breech lit green; he drops
@@ -1007,16 +1007,16 @@ export type HeadView = 'side' | 'down' | 'up' | 'three' | 'back3';
 // outside the face's outline, never inside it. The gear is the role: horns for the line, a cap and goggles for the
 // rockets, a soot hood with a dyed hem for the Hand, a team wrap for the sappers, a team headband for the Drudge.
 const HEADS: Record<Gear, HeadArt> = {
-  // a domed bronze bowl helm, its black bristle crest set into the crown, and ram's horns of pale bone: rooted at the
-  // temples, swept out and back, then curled forward and down to a hook at the jaw beside the tusks. Nothing stands
-  // over the dome and no pale line crosses the head (the head rule: out level, the horns made the Company's brim; up,
-  // the Warden's antlers)
+  // a dark bowl helm of sooty bronze under a black bristle crest, and ram's horns of pale bone, the only pale thing on
+  // the head: rooted at the temples a pixel clear of the bowl, curled down to a hook at the jaw beside the tusks, widest
+  // at the cheek. The flat black is a round dome with a crest bump and two hooks hanging lower down (the head rule: a
+  // pale dome and horns in one outline read as a straw hat; out level, the horns made the Company's brim)
   helm: {
-    down: ['......LxxB......', '....LBBxxBBb....', '...LBBBBBBBBd...', '..mdbbbbbbbbdm..', '.mMm.KeKKeK.mMm.', '.M.M.SKkkKS.M.M.', '.mMmtSqiiqStmMm.', '..mMTsSSSSsTMm..'],
-    side: ['........Lxxb..', '......LBBxxBb.', '.....LBBBBBBbd', '....mmdbbbbbbd', '...mM..sSKKeK.', '...Mm..sSSKkk.', '...mM..sSSiit.', '....MmmMssST..'],
-    up: ['......LxxB......', '....LBBxxBBb....', '...LBBBBBBBBd...', '..mdbbbbbbbbdm..', '.mMm.sSSSSs.mMm.', '.M.M.sSSSSs.M.M.', '.mMmtsSSSSstmMm.', '..mM.ssSSss.Mm..'],
-    three: ['......LxxB......', '....LBBxxBBb....', '...LBBBBBBBBd...', '..mdbbbbbbbbdm..', '.mMm.sSKeKKe.mM.', '.M.M.sSSKkkk.Mm.', '.mMmtsSSqiit.mM.', '..mMTssSSsT.Mm..'],
-    back3: ['......LxxB......', '....LBBxxBBb....', '...LBBBBBBBBd...', '..mdbbbbbbbbdm..', '.mM.sSSSSSK.mMm.', '.Mm.sSSSSSKkM.M.', '.mM.tsSSSSSiMMm.', '..Mm.ssSSssTMm..'],
+    down: ['.......xx.......', '.....UUxxUU.....', '....UdbxxddU....', '....UddddddU....', '..m.UKeKKeKU.m..', '.mM.qSKkkKSq.Mm.', '.Mm.tSqiiqSt.mM.', '..mMTsSSSSsTMm..'],
+    side: ['.......xxxx...', '......UddddU..', '.....UddbdddU.', '.....UddddddU.', '...m..UsSKKeK.', '..mM..UsSSKkk.', '..Mm...sSSiit.', '...MmmmMssST..'],
+    up: ['.......xx.......', '.....UUxxUU.....', '....UdbxxddU....', '....UddddddU....', '..m.UsSSSSsU.m..', '.mM.qsSSSSsq.Mm.', '.Mm.tsSSSSst.mM.', '..mM.ssSSss.Mm..'],
+    three: ['.......xx.......', '.....UUxxUU.....', '....UdbxxddU....', '....UddddddU....', '..m.UsSKeKKe.m..', '.mM.qsSSKkkk.mM.', '.Mm.tsSSqiit.mM.', '..mMTssSSsT.Mm..'],
+    back3: ['.......xx.......', '.....UUxxUU.....', '....UdbxxddU....', '....UddddddU....', '..m.UsSSSSKk.m..', '.mM.qsSSSSKk.Mm.', '.Mm.tsSSSSSi.mM.', '..mM.ssSSssTMm..'],
     jaw: 7,
   },
   // a round leather cap with ear flaps, goggles pushed up on the brow, the lenses lit green; a small ram's hook of bone
@@ -1080,11 +1080,10 @@ export function headAt(p: Pix, gear: Gear, sk: Ramp, view: HeadView, cx: number,
   const art = HEADS[gear];
   const rows = art[view] ?? (view === 'three' ? art.down : art.up);
   const key: Record<string, number> = {
-    x: SOOT[1],
-    L: BRONZE[4],
-    B: BRONZE[3],
+    x: SOOT[0],
     b: BRONZE[2],
     d: BRONZE[1],
+    U: BRONZE[0],
     K: sk[3],
     S: sk[2],
     s: sk[1],

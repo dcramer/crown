@@ -40,7 +40,7 @@ export const GNASH_FOOT: ReadonlySet<UnitKey> = new Set<UnitKey>(['worker', 'mel
 export const hasGnashArt = (k: UnitKey) => !!(PAINTERS[k] || FLYERS[k]);
 
 const cache = new Map<string, MWFrames>();
-const UNLIT = new Set([...BRONZE, SOOT[1]]);
+const UNLIT = new Set([...BRONZE, SOOT[0]]);
 
 /** A Gnash unit's frames before the shared outline pass, or null when it has no production art yet. */
 export function gnashUnitFrames(k: UnitKey, team: number, variant = ''): { m: MWFrames; flyer: boolean } | null {
@@ -50,7 +50,7 @@ export function gnashUnitFrames(k: UnitKey, team: number, variant = ''): { m: MW
   const key = k + team + variant;
   let m = cache.get(key);
   // (those on foot get a lit top edge: cap, hood and shoulders, so a brown line keeps its shape on brown ground; not
-  // the bronze helm and its crest, already lit on top, where the lift drew a pale line over the head: the head rule)
+  // the dark helm and its crest, where the lift drew a pale line over the head: the head rule)
   if (!m) cache.set(key, (m = fly ? fly(team) : GNASH_FOOT.has(k) ? litHats(gnashRig(p!, team), undefined, UNLIT) : gnashRig(p!, team)));
   return { m, flyer: !!fly };
 }
