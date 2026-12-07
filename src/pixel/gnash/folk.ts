@@ -933,19 +933,18 @@ function armsFront(c: Ctx, back: boolean, ws: number) {
     const wx = (d: number) => X(ws * d) - (ws > 0 ? 1 : 0);
     switch (f.arms) {
       case 'cleaver': {
-        const [ax, ay] = st === 0 ? [B + 0.6, sh + 2.6] : st === 1 ? [B - 1.4, sh - 2] : st === 2 ? [B - 0.6, hip] : [B + 0.8, hip + 1];
+        // (wound up, the cleaver is drawn back level at the chest, out past his side: raised, it stood in the horn)
+        const [ax, ay] = st === 0 ? [B + 1.2, sh - 1.8] : st === 1 ? [B - 1.4, sh - 2] : st === 2 ? [B - 0.6, hip] : [B + 0.8, hip + 1];
         arm(l, X(ws * B), Y(sh - 0.6), wx(ax), Y(ay), f.coat, 2, f.skin);
         // the blade up from the fist (raised), or forward and down
         // (at rest the blade hangs down past the shield: held up, it stood a spike over the horns)
         const up = st === 0;
         const bx = wx(ax) + (ws > 0 ? 1 : 0);
-        // (a broad blade three wide and up past the helm: at 1x a two-pixel blade was lost against the coat)
-        const ex = ws > 0 ? 2 : -1;
         if (up) {
-          l.line(r(bx), r(Y(ay + 1)), r(bx), r(Y(ay + 2)), STRAP[3]);
-          bar(l, r(bx) - (ws > 0 ? 0 : 1), r(Y(ay + 2)), r(bx) - (ws > 0 ? 0 : 1), r(Y(ay + 5)), 3, BRONZE[2]);
-          l.line(r(bx) + ex, r(Y(ay + 2)), r(bx) + ex, r(Y(ay + 5)), BRONZE[4]);
-          l.set(r(bx), r(Y(ay + 5)), BONE[4]);
+          const tx = r(bx + ws * 5);
+          bar(l, r(bx + ws), r(Y(ay)), tx, r(Y(ay + 0.6)), 3, BRONZE[2]);
+          l.line(r(bx + ws), r(Y(ay)) - 1, tx, r(Y(ay + 0.6)) - 1, BRONZE[4]);
+          l.set(tx, r(Y(ay + 0.6)), BONE[4]);
         } else {
           bar(l, r(bx) - 1, r(Y(ay - 1)), r(bx - ws * 1.2) - 1, r(Y(ay - 5)), 3, BRONZE[2]);
           l.line(r(bx), r(Y(ay - 1)), r(bx - ws * 1.2), r(Y(ay - 5)), BRONZE[4]);
@@ -1007,18 +1006,18 @@ export type HeadView = 'side' | 'down' | 'up' | 'three' | 'back3';
 // outside the face's outline, never inside it. The gear is the role: horns for the line, a cap and goggles for the
 // rockets, a soot hood with a dyed hem for the Hand, a team wrap for the sappers, a team headband for the Drudge.
 const HEADS: Record<Gear, HeadArt> = {
-  // a dark bowl helm of sooty bronze under a black bristle crest, and a ram's curl of pale bone each side, the only
-  // pale thing on the head: rooted on the dome at the brow, swept out past it, round and down, and forward to the cheek
-  // by the tusk. Each curl rings a hole of ground and stands clear of the shoulders (the head sits three rows up on
-  // them for it), so the flat black is a dome with two hooks, never a bell (the head rule: a pale dome joined to the
-  // horns read as a straw hat; out level, the Company's brim)
+  // a dark bowl helm of sooty bronze under a black bristle crest, the highest thing on him, and a ram's horn of pale
+  // bone each side, the only pale thing on the head: rooted on the dome at the brow, swept out and down, and hung to a
+  // free point beside the tusk, ground between it and the face and under it (the head sits four rows up on the shoulders
+  // for that; the shield side's a row shorter, clear of the shield's rim). In profile the horn curls at the temple and runs forward and down the cheek to the tusk. The flat black
+  // is a peaked dome with two points hanging either side of the face, never a bell, a brim or a pair of goggles
   helm: {
-    down: ['.........xx.........', '...mmm..UxxU..mmm...', '..m...mUdxxdUm...m..', '..M....UddddU....M..', '..M....KeKKeK....M..', '...MMm.SKkkKS.mMM...', '......tSqiiqSt......', '......TsSSSSsT......'],
-    side: ['........xxx...', '..mmm..UxxxU..', '.m...mUddddU..', '.M....UdddddU.', '.M.....sSKKeK.', '..MMmm.sSSKkk.', '.......sSSiit.', '........ssST..'],
-    up: ['.........xx.........', '...mmm..UxxU..mmm...', '..m...mUdxxdUm...m..', '..M....UddddU....M..', '..M....sSSSSs....M..', '...MMm.sSSSSs.mMM...', '......tsSSSSst......', '.......ssSSss.......'],
-    three: ['.........xx.........', '...mmm..UxxU..mmm...', '..m...mUdxxdUm...m..', '..M....UddddU....M..', '..M....sSKeKKe...M..', '...MMm.sSSKkkkmMM...', '......tsSSqiit......', '......TssSSsT.......'],
-    back3: ['.........xx.........', '...mmm..UxxU..mmm...', '..m...mUdxxdUm...m..', '..M....UddddU....M..', '..M....sSSSSKk...M..', '...MMm.sSSSSKkmMM...', '......tsSSSSSi......', '.......ssSSssT......'],
-    jaw: 10,
+    down: ['.........xx.........', '........UxxU........', '.......UdxxdU.......', '.....mmUddddUmm.....', '...Mm..KeKKeK..mM...', '..M....SKkkKS....t..', '..t...tSqiiqSt......', '......TsSSSSsT......'],
+    side: ['........xxx...', '.......UxxxU..', '......UdmmdU..', '......UmUdddU.', '.......mqKKeK.', '.......qmSKkk.', '.......sqmiit.', '........sqtT..'],
+    up: ['.........xx.........', '........UxxU........', '.......UdxxdU.......', '.....mmUddddUmm.....', '...Mm..sSSSSs..mM...', '..M....sSSSSs....M..', '..t...tsSSSSst...t..', '.......ssSSss.......'],
+    three: ['.........xx.........', '........UxxU........', '.......UdxxdU.......', '.....mmUddddUmm.....', '...Mm..sSKeKKe.mM...', '..M....sSSKkkk...t..', '..t...tsSSqiit......', '......TssSSsT.......'],
+    back3: ['.........xx.........', '........UxxU........', '.......UdxxdU.......', '.....mmUddddUmm.....', '...Mm..sSSSSKk.mM...', '..M....sSSSSKk...M..', '..t...tsSSSSSi...t..', '.......ssSSssT......'],
+    jaw: 11,
   },
   // the Tusk Rider's: the same helm, the horns hung close (he rides low over the boar's neck, the curls hidden in its bristle)
   rider: {
