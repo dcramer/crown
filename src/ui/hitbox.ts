@@ -36,7 +36,7 @@ type CellSheet = Pick<BatchSheet, 'canvas' | 'fw' | 'fh' | 'ax' | 'ay'>;
 
 const cells = new WeakMap<HTMLCanvasElement, Map<number, Cell>>();
 
-function cellOf(sh: CellSheet, col: number, row: number): Cell {
+export function cellOf(sh: CellSheet, col: number, row: number): Cell {
   let m = cells.get(sh.canvas);
   if (!m) cells.set(sh.canvas, (m = new Map()));
   const key = row * 4096 + col;

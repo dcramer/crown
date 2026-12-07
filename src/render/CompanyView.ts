@@ -21,6 +21,7 @@ import { N, TILE, tc } from '../world/GameMap';
 import { rand } from '../core/util';
 import { PPU } from './Renderer';
 import { QuadBatch } from './QuadBatch';
+import { cellOf } from '../ui/hitbox';
 import { TEAM_RAMPS } from '../pixel/palette';
 import { GLOW } from '../pixel/lighting';
 import { ATLAS_H, ATLAS_W, MARK, STAKE, type Cell, drawnBox, markCanvas } from '../pixel/companyMarks';
@@ -128,7 +129,7 @@ interface Petard {
 
 /** Things that cover a squad: what a mark is drawn over. */
 const MAN_TOP = 2 / PPU;
-/** How far to the side or back a squad man's head can still reach up into the marks (half the widest pair, and a man). */
+/** How far to the side a squad man's head can still reach up into the marks (half the widest pair, and a man). */
 const HEAD_REACH = 18 / PPU;
 
 export class CompanyView {
@@ -234,16 +235,19 @@ export class CompanyView {
   }
 
   /**
-   * A man's head as seen from (x, z): how high a mark standing there must be to clear it on screen (screen up is
-   * y − z), or −∞ for a man not right round it. Only a mate within reach in x and z: one a step behind the lead
-   * stands his head up through the badge, but one farther back (or a tall Arbalest board, a rider) floated it
-   * over nothing.
+   * A man's drawn top as seen from (x, z): how high a mark standing there must be to clear it on screen, or −∞
+   * for a man off to the side. Over the whole squad, so the badge rides on the group's top, never inside it.
+   * The top is the frame's first opaque row (a prone pinned man, a rider, the Arbalest board as drawn), not his
+   * stature, which stood some 10 art px over the hat; a step of depth is a step of height on screen (the
+   * PixelCamera's y − z).
    */
   private headTop(m: Unit, x: number, z: number) {
     const r = this.g.view!.look(m)!.model,
-      p = r.root.position;
-    if (Math.abs(p.x - x) > HEAD_REACH || Math.abs(p.z - z) > HEAD_REACH) return -Infinity;
-    return p.y + (r.sprite?.dy ?? 0) + (this.g.companies.company.pinned(m) ? m.height * 0.45 : m.height) - (p.z - z);
+      p = r.root.position,
+      s = r.sprite;
+    if (Math.abs(p.x - x) > HEAD_REACH) return -Infinity;
+    const top = s ? s.dy + (s.sheet.ay - cellOf(s.sheet, s.col, s.row).y0) / PPU : m.height;
+    return p.y + top - (p.z - z);
   }
 
   private drawMen(f: number, dt: number) {
