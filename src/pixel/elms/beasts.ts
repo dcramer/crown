@@ -422,6 +422,13 @@ function grain(l: Pix, seed: number) {
 function boulder(p: Pix, cx: number, cy: number, r: number) {
   part(p, (l) => {
     ball(l, cx, cy, r, r * 0.88, BOULDER, 0.06);
+    // (a lone pixel atop the ball, inked, stood off it as a sprig: the crown is cut to a run of three or more)
+    for (let y = 0; y < l.h; y++) {
+      const row = [...Array(l.w).keys()].filter((x) => l.has(x, y));
+      if (!row.length) continue;
+      if (row.length < 3) for (const x of row) l.clear(x, y);
+      break;
+    }
     l.set(Math.round(cx - r * 0.3), Math.round(cy - r * 0.2), BOULDER[4]);
     l.line(Math.round(cx - r * 0.2), Math.round(cy + r * 0.1), Math.round(cx + r * 0.4), Math.round(cy + r * 0.4), BOULDER[1]);
     // (moss on its crown row only: mossed as deep as his shoulders, it was one more hump of him)
@@ -475,8 +482,9 @@ function gauntPaint(a: Ask): Pix {
     if (wrapped) wrap(l, ex, ey, hx, hy);
     ball(l, hx, hy, 3.3, 3.1, HIDE, bias + 0.04);
   };
-  // in profile: the boulder on his shoulder, the fist over it; both hands under it over his head, cocked back; both
-  // arms flung forward, empty; following through, down
+  // in profile: the boulder up on his shoulder behind the head, the fist behind it (a sky notch between stone and head:
+  // over the head, the stone read as a big head); both hands under it over his head, cocked back; both arms flung
+  // forward, empty; following through, down
   const profileThrow = (): Throw =>
     st === 0
       ? { e: [5, sh + 5.4], h: [2.2, sh + 8.4], oe: [3.6, sh + 5.8], oh: [-0.2, sh + 8.8], rock: [-0.8, sh + 11.4] }
@@ -484,7 +492,7 @@ function gauntPaint(a: Ask): Pix {
         ? { e: [7, sh - 0.6], h: [13, sh - 1], oe: [6, sh - 1.6], oh: [12, sh - 2.6], rock: null }
         : st === 2
           ? { e: [6, sh - 6], h: [10.4, sh - 10.6], oe: [5, sh - 7], oh: [9, sh - 12], rock: null }
-          : { e: [4.8, sh + 1.6], h: [1.2, sh + 7.2], oe: null, oh: null, rock: [-4, sh + 7] };
+          : { e: [-8, sh - 1], h: [-9.6, sh + 6], oe: null, oh: null, rock: [-7.4, sh + 7.8] };
   // the lead arm drawn in a frame `Xa` (profile x), the boulder over it (over the fist, the stone showed whole: the
   // fist over it hid half of it)
   const leadArm = (Xa: (x: number) => number, sx: number) => {
@@ -508,8 +516,9 @@ function gauntPaint(a: Ask): Pix {
       // (the chest swells up to his chin and the shoulder's mass stands behind and over the head: with the head out
       // ahead of the hump he was hunched)
       ball(l, X(3.6), Y(sh - 4.2), 6.6, 6.2, HIDE, 0.1);
-      ball(l, X(-2.6), Y(sh - 1), 5.2, 4.4, HIDE, -0.02);
-      ball(l, X(-2.2), Y(sh + 2), 4.4, 4, HIDE, 0.12);
+      // (the mass set back off the head's nape, the stone riding on it: hard behind the head, it filled the notch)
+      ball(l, X(-3.6), Y(sh - 1.4), 5.2, 4.4, HIDE, -0.02);
+      ball(l, X(-5), Y(sh + 1.4), 4.4, 4, HIDE, 0.12);
       grain(l, 11);
       mossOn(l, 11);
       for (let j = 0; j < 4; j++) {
@@ -541,9 +550,9 @@ function gauntPaint(a: Ask): Pix {
       l.set(R(X(hx + 1.4)), R(Y(hy + 0.1)), MOON[4]);
       for (let j = 0; j < 3; j++) l.line(R(X(hx + j * 0.8)), R(Y(hy - 1.8)), R(X(hx - 0.4 + j * 0.8)), R(Y(hy - 3.8 - (j & 1))), j & 1 ? SPRIG[2] : BARK[3]);
     }, K);
-    leadArm(X, 0.6);
-    // (on the shoulder's front, below the stone: under it, the mark was hidden)
-    shoulderMark(p, X(1.4), Y(sh + 0.2));
+    leadArm(X, -1);
+    // (on the shoulder's front, beside the stone and under the chin: higher, it sat on his face)
+    shoulderMark(p, X(-0.4), Y(sh - 2.8));
     return p;
   }
   const back = a.view === 'up' || q < 0;
@@ -562,8 +571,9 @@ function gauntPaint(a: Ask): Pix {
     // over the head: a wide trapezoid notched for it
     slab(l, [[X(-11.6), Y(sh + 0.4)], [X(11.6), Y(sh + 0.4)], [X(5.4), Y(hip + 1)], [X(-5.4), Y(hip + 1)]], HIDE, back ? 0.58 : 0.68, 0.34);
     if (!back) for (const sd of [-1, 1]) ball(l, X(sd * 3.8) - 0.5, Y(sh - 4.6), 4, 3.2, HIDE, sd < 0 ? 0.1 : -0.06);
-    // (the humps clear of the head by a pixel and more: closer, the notch filled with ink and he was a block)
-    for (const sd of [-1, 1]) ball(l, X(sd * 8.4) - 0.5, Y(sh + 2.4), 4.8, 4, HIDE, sd < 0 ? 0.2 : 0.02);
+    // (the humps clear of the head by a pixel and more: closer, the notch filled with ink and he was a block; turned,
+    // the far one stands wider, or the head was lost in it)
+    for (const sd of [-1, 1]) ball(l, X(sd * (q > 0 && sd > 0 ? 13.4 : 8.4)) - 0.5, Y(sh + 2.4), 4.8, 4, HIDE, sd < 0 ? 0.2 : 0.02);
     grain(l, 23);
     mossOn(l, 23);
     if (back) for (let j = 0; j < 4; j++) limb(l, X(0) - 0.5, Y(sh - j * 3.6), X(-1) - 0.5, Y(sh + 1 - j * 3.6), X(-1.6) - 0.5, Y(sh + 2 - j * 3.6), 1.1, BARK, 0.5, 0.1);
@@ -580,8 +590,9 @@ function gauntPaint(a: Ask): Pix {
     // the small head set low between the shoulders, a heavy bark brow over two moonlit eyes, a moss beard; bald bark
     // on top (a crown of leaf or root is the uprooted ancients')
     const hy = sh + 0.1;
-    const look = q > 0 ? 1.4 : q < 0 ? 0.6 : 0;
-    ball(l, X(0) - 0.5 + look, Y(hy), 2.4, 2.7, HIDE, back ? -0.04 : 0.16);
+    // (turned to us, narrower and square on, a knob in the notch between the stone and the far hump)
+    const look = q > 0 ? 0 : q < 0 ? 0.6 : 0;
+    ball(l, X(0) - 0.5 + look, Y(hy), q > 0 ? 2 : 2.4, 2.7, HIDE, back ? -0.04 : 0.16);
     if (!back) {
       l.line(R(X(-2.2) + look), R(Y(hy + 0.8)), R(X(1.6) + look), R(Y(hy + 0.8)), HIDE[1]);
       for (const sd of [-1, 1]) l.set(R(X(sd * 1.2) + look) - (sd > 0 ? 1 : 0), R(Y(hy)), MOON[4]);
@@ -605,8 +616,9 @@ function gauntPaint(a: Ask): Pix {
     shoulderMark(p, Xa(1.8), Y(sh + 0.2));
     return p;
   }
-  // head-on and from behind: the boulder on his right shoulder (the viewer's left head-on), his fist over it; heaved
-  // up over his head in both hands, between the shoulders' humps; both arms flung out at us, empty; followed down
+  // head-on and from behind: the boulder high on his right shoulder (the viewer's left head-on), its top over the head's
+  // and a notch of sky between, his fist outside it; heaved up over his head in both hands, between the shoulders'
+  // humps; both arms flung out at us, empty; followed down
   const sd = -od;
   const pose: Throw =
     st === 0
@@ -615,7 +627,7 @@ function gauntPaint(a: Ask): Pix {
         ? { e: [sd * 13.4, sh - 2], h: [sd * 7.4, sh - 3.4], oe: [-sd * 13.4, sh - 2], oh: [-sd * 7.4, sh - 3.4], rock: null }
         : st === 2
           ? { e: [sd * 13.6, sh - 6], h: [sd * 8.6, sh - 11], oe: [-sd * 13.6, sh - 6], oh: [-sd * 8.6, sh - 11], rock: null }
-          : { e: [sd * 18.6, sh - 1], h: [sd * 17.6, sh + 5], oe: null, oh: null, rock: [sd * 14, sh + 7.2] };
+          : { e: [sd * 16.4, sh + 0.6], h: [sd * 12.4, sh + 7], oe: null, oh: null, rock: [sd * 7.4, sh + 8.8 - breath * 0.5] };
   offArm(X0, pose.oe, pose.oh);
   part(p, (l) => arm(l, X(sd * 11.4) - 0.5, Y(sh), X(pose.e[0]) - 0.5, Y(pose.e[1]), X(pose.h[0]) - 0.5, Y(pose.h[1]), sd < 0 ? 0.08 : -0.2, true), K);
   if (pose.rock) boulder(p, X(pose.rock[0]) - 0.5, Y(pose.rock[1]), ROCK);
