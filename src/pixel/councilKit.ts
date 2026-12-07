@@ -15,8 +15,14 @@ export { ball, column, skyEdge, slab, speckle, tone } from './frames/kit';
 
 /** Dressed limestone: bodies and buildings. */
 export const LIME = [0x2e2b25, 0x46423a, 0x5e5848, 0x787060, 0x928a72, 0xaca28a];
-/** Bronze gone green: bands, arms, pipes, kept under 30% saturation (the 0x2f9c8f faction colour is the UI's). */
-export const VERD = [0x1e2c28, 0x2e443c, 0x445e54, 0x5e7a6c, 0x7c9888];
+/**
+ * Bronze gone green, the units' metal: a blue-green patina at hue 165–168°, every step under 30% saturation so the
+ * team swap (mw.ts toTeamHue) leaves it alone, and at least main's value step for step (darker, beside the Gnash's
+ * bronze it read as slate, and dark is the Rimeswarm's). The 0x2f9c8f faction colour is the UI's.
+ */
+export const VERD = [0x273633, 0x39504b, 0x4e6c65, 0x678a82, 0x7fa098];
+/** The works' verdigris, as it was: the buildings keep it until their own palette pass. */
+export const VERD_WORKS = [0x1e2c28, 0x2e443c, 0x445e54, 0x5e7a6c, 0x7c9888];
 /** Bronze where the patina is worn off: edges, rivets, joints, rings, a maul's head. */
 export const BRONZE = [0x3a2a18, 0x5e4426, 0x86643a, 0xae8a52, 0xcaa86c];
 /** Ley light, deep → bright: slots, cores, ducts, beams, the dome. LEY[2] and up glow after dusk (lighting.ts). */
@@ -121,36 +127,44 @@ export function joint(l: Pix, x: number, y: number, rad: number, r = BRONZE) {
 }
 
 /**
- * A face slot: a dark cut `w` long and `h` deep with ley light along it, brightest at its heart. `dim` (0..1) dulls it
- * (a wreck's slot goes out).
+ * A face slot, the wrought's night beacon (DISTINCTNESS "At night"): a straight cut `w` long and `h` deep lit through
+ * in `LEY[3]`, its middle third a `LEY[4]` core, so after dusk it is the brightest thing on the unit (a line along the
+ * cut's foot went under the night grade, and the lit rig round it read as a machine). `dim` (0..1) ebbs it: the core
+ * goes out at half, the whole slot at 1 (a wreck's).
  */
 export function slot(l: Pix, x: number, y: number, w: number, h = 2, dim = 0) {
   l.rect(x, y, w, h, SLOT);
   if (dim >= 1) return;
-  // the light sits low in the cut, under the brow's shadow
-  const ly = y + Math.min(1, h - 1);
-  for (let i = 0; i < w; i++) {
-    const m = Math.abs(i + 0.5 - w / 2) / (w / 2);
-    const k = m < 0.34 ? 4 : m < 0.8 ? 3 : 2;
-    l.set(x + i, ly, LEY[Math.max(1, k - Math.round(dim * 2))]);
-  }
+  const c0 = Math.floor(w / 3),
+    c1 = w - c0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) l.set(x + i, y + j, i >= c0 && i < c1 && dim < 0.5 ? LEY[4] : LEY[3]);
+}
+
+/** A second light, dimmer than the slot and straight (a port, a gauge, a hatch's sill): `LEY[1]` in a dark cut, never lit after dusk. */
+export function cut(l: Pix, x: number, y: number, w: number, h = 1) {
+  l.rect(x, y, w, h, SLOT);
+  l.rect(x, y + h - 1, w, 1, LEY[1]);
 }
 
 /**
- * A vent grille: dark slats under bronze louvres, a dim ley glow low in the last slat. Horizontal, so a back never
- * reads as a face (two dark cuts with a light in each were eyes).
+ * A vent grille: dark slats under verdigris louvres, the last slat's dark lit a dim ley (the slot is the one light that
+ * glows: DISTINCTNESS "At night"). Horizontal, so a back never reads as a face (two dark cuts with a light in each were eyes).
  */
 export function grille(l: Pix, x: number, y: number, w: number, slats = 2) {
   for (let k = 0; k < slats; k++) {
-    l.rect(x, y + k * 2, w, 1, BRONZE[3]);
+    l.rect(x, y + k * 2, w, 1, VERD[3]);
     l.rect(x, y + k * 2 + 1, w, 1, k === slats - 1 ? LEY[1] : SLOT);
   }
 }
 
-/** A squared enamel plate in the side's colour, rimmed in bronze (the Council's team colour: never a banner). */
+/**
+ * A squared enamel plate in the side's colour, rimmed in verdigris (the Council's team colour: never a banner; warm
+ * bronze in mass is the Gnash's), a worn bronze rivet at its top corners.
+ */
 export function plate(l: Pix, x: number, y: number, w: number, h: number) {
-  l.rect(x, y, w, h, BRONZE[2]);
-  l.rect(x, y, w, 1, BRONZE[3]);
+  l.rect(x, y, w, h, VERD[2]);
+  l.rect(x, y, w, 1, VERD[3]);
+  if (w > 4) for (const i of [0, w - 1]) l.set(x + i, y, BRONZE[3]);
   // the ramp's middle under the rim's light, shaded down its right edge and its foot (its dark steps met verdigris
   // for a teal side; lit to its top step, the enamel was the lightest thing on a wrought, and a packed army one mass
   // of its colour: round 9)
@@ -193,11 +207,11 @@ export function courses(l: Pix, x: number, y: number, w: number, h: number, cour
     }
 }
 
-/** A ley seam: a line of light out of the stone, `len` long, bright in the middle. */
+/** A ley seam: a line of light out of the stone, `len` long, bright only at its middle (lit along, the day's grade blew it to white). */
 export function seam(l: Pix, x: number, y: number, len: number, vertical = false) {
   for (let i = 0; i < len; i++) {
     const m = Math.abs(i + 0.5 - len / 2) / (len / 2);
-    l.set(x + (vertical ? 0 : i), y + (vertical ? i : 0), LEY[m < 0.4 ? 3 : 2]);
+    l.set(x + (vertical ? 0 : i), y + (vertical ? i : 0), LEY[m < 0.2 ? 3 : 2]);
   }
 }
 

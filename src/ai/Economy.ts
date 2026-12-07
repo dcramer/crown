@@ -11,7 +11,7 @@ import { Building } from '../entities/Building';
 import { N, TILE, tc } from '../world/GameMap';
 import { srand } from '../core/rng';
 import { dhypot } from '../core/dmath';
-import { free, type Core, type Plan } from './People';
+import { free, holdGold, type Core, type Plan } from './People';
 import { gnashBuild } from '../core/Gnash';
 
 /** What the economy needs from the AI beyond the plan's view of the core. */
@@ -314,7 +314,7 @@ export class Economy {
     const tier = this.tierWanted(hall);
     if (tier && free(hall) && !this.starved && (this.ai.armySize() >= 6 || this.g.time > this.tierAt(tier) + 120)) {
       const c = this.bdef(tier).cost;
-      this.reserve = { gold: c.gold, oil: c.oil };
+      this.reserve = { gold: holdGold(this.p, c), oil: c.oil };
     }
     this.reserve.gold += this.ai.plan.reserve();
     this.reserve.oil += this.ai.plan.reserveAether();
