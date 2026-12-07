@@ -442,30 +442,32 @@ function boulder(p: Pix, cx: number, cy: number, r: number) {
 }
 
 /**
- * The bough-sling (the Night Elms owner, round 13): one long bent bough, about half again his height, its far end a
- * root-woven cradle holding the boulder; a living trebuchet arm. Lengths in pixels, the grip measured from the butt.
+ * The bough-sling (the Night Elms owner, round 13): one long bent bough, its far end a root-woven cradle holding the
+ * boulder; a living trebuchet arm. Lengths in pixels, the grip measured from the butt. (Half again his height it rose
+ * out of his canvas, and the canvas is his stature: the rules aim at it. It fits within his old 43 rows.)
  */
-const BOUGH = 50,
-  GRIP = 12;
+const BOUGH = 42,
+  GRIP = 17;
 /** The stone in the cradle: as big as his head and more, so it reads at 1× as a stone and not a fist. */
-const ROCK = 4.2;
-/** His canvas: the bough's sweep, cocked back low to flung high and forward, sets its size. */
-const GW = 82,
-  GH = 76,
-  GFOOT = 71;
+const ROCK = 3.8;
+/** His canvas: wide for the bough's sweep, and no taller than his stature. */
+const GW = 76,
+  GH = 46,
+  GFOOT = 43;
 
 /**
  * The sling's pose in profile rig units (x forward, y up): the lead hand's grip, the bough's heading from it toward the
  * cradle, and whether the cradle holds a stone (empty only on the frame the stone leaves).
  */
 function sling(st: number, sh: number) {
+  // (at rest cocked back 43° from upright, a throwing arm: held upright, it was a pole)
   return st === 0
-    ? { g: [3, sh + 3], ang: Math.PI + 0.8, load: true }
+    ? { g: [4, sh - 4.4], ang: Math.PI + 0.61, load: true }
     : st === 1
-      ? { g: [9, sh + 1], ang: 0.9, load: false }
+      ? { g: [7, sh - 5], ang: 0.45, load: false }
       : st === 2
-        ? { g: [6, sh], ang: Math.PI / 2 + 0.75, load: true }
-        : { g: [7, sh - 3], ang: Math.PI - 0.85, load: true };
+        ? { g: [5, sh - 18], ang: Math.PI / 2 + 0.5, load: true }
+        : { g: [8, sh - 16.5], ang: Math.PI / 2 + 0.75, load: true };
 }
 
 /**
@@ -475,7 +477,7 @@ function sling(st: number, sh: number) {
  */
 function bough(p: Pix, b: number[], k: number[], e: number[], load: boolean) {
   const cx = e[0] - 0.5,
-    cy = e[1] - 4;
+    cy = e[1] - 3;
   // the bowl of roots, deep in shadow inside (empty, a bare U on a stick read as a fork), woven: light and dark roots
   const weave = (x: number, y: number) => BARK[(x + y) % 3 === 0 ? 1 : y + 0.5 > cy + 3.4 ? 2 : 3];
   part(p, (l) => {
@@ -484,7 +486,7 @@ function bough(p: Pix, b: number[], k: number[], e: number[], load: boolean) {
     l.ellipse(cx, cy - 0.4, 5, 2.2, (x, y) => (y + 0.5 < cy - 0.6 ? null : BARK[0]));
   }, 0x171717);
   if (!load) return;
-  boulder(p, cx, cy - 2.4, ROCK);
+  boulder(p, cx, cy - 1.8, ROCK);
   // (a wide, shallow bowl and its front lip over the stone's foot, so the stone sits in it: whole over a narrow one, it
   // was a ball on a stick, a mace)
   part(p, (l) => l.ellipse(cx, cy + 0.6, 7, 3.8, (x, y) => (y + 0.5 < cy + 0.8 ? null : weave(x, y))), 0x171717);
@@ -541,14 +543,15 @@ function gauntPaint(a: Ask): Pix {
   const back = a.view === 'up' || q < 0;
   const od = q ? (q > 0 ? 1 : -1) : back ? -1 : 1;
   const sd = -od;
-  const Xa = (x: number) => W / 2 + (q > 0 ? -6.4 : 5.4) + x * 0.8;
+  const Xa = (x: number) => W / 2 + (q > 0 ? -6.4 : 3.4) + x * 0.8;
   const at = (u: number, side = 0): number[] => {
     const x = sg.g[0] + ux * u,
       y = sg.g[1] + uy * u;
     if (a.view === 'side' && !q) return [X(x), Y(y)];
-    if (q) return [Xa(x), Y(y - 0.12 * q * x)];
-    const t = (u + GRIP) / BOUGH;
-    return [X(sd * (6 + t * 13 + side)) - 0.5, Y(y + (back ? 0.15 : -0.15) * x)];
+    if (q) return [Xa(x * 1.1), Y(y)];
+    // head-on, its lean back is drawn across him, out past the lead shoulder, at the same slant
+    // (from behind, nearer his spine: the death's reel carried the cradle off the canvas)
+    return [X(sd * (back ? 2 + (sg.g[0] - x) * 0.75 : 5 + (sg.g[0] - x) * 0.9) + sd * side) - 0.5, Y(y)];
   };
   // it sags under its load: the bend off the line toward the ground
   const sag = (b: number[], e: number[]) => {
@@ -590,7 +593,7 @@ function gauntPaint(a: Ask): Pix {
       // DISTINCTNESS rule 3)
       const t = new Pix(W, H);
       slab(t, [[X(-7), Y(sh + 2.6)], [X(-2.4), Y(sh + 4.4)], [X(0), Y(sh + 2.6)], [X(-1.6), Y(sh - 2.6)], [X(-5), Y(sh - 8)], [X(-7.6), Y(sh - 2)]], TEAM, 0.6, 0.35);
-      slab(t, [[X(-5), Y(hip + 2.4)], [X(3.6), Y(hip + 3)], [X(4.6), Y(hip - 3.6)], [X(-0.6), Y(hip - 7)], [X(-5.6), Y(hip - 5.2)]], TEAM, 0.6, 0.35);
+      slab(t, [[X(-5), Y(hip + 2.4)], [X(3.6), Y(hip + 3)], [X(4.8), Y(hip - 4.8)], [X(-0.6), Y(hip - 8.4)], [X(-5.8), Y(hip - 6.4)]], TEAM, 0.6, 0.35);
       fray(t, { every: 2, seed: 7, sides: 'b', long: 0.5 });
       l.blit(t, 0, 0);
       fray(l, { every: 3, seed: 3, sides: 't', long: 0.2 });
@@ -643,7 +646,7 @@ function gauntPaint(a: Ask): Pix {
     // a band across it and the cloth under it read as a panel, the Council's golem)
     const t = new Pix(W, H);
     if (back) slab(t, [[X(-11.4), Y(sh + 3.4)], [X(11.4), Y(sh + 4)], [X(10.4), Y(sh - 1.4)], [X(2), Y(sh - 9)], [X(-9.4), Y(sh - 4.4)]], TEAM, 0.52, 0.35);
-    slab(t, [[X(-6.4), Y(hip + 1.6)], [X(6.4), Y(hip + 2.8)], [X(7.4), Y(hip - 7.6)], [X(1), Y(hip - 5.2)], [X(-7), Y(hip - 3.8)]], TEAM, 0.6, 0.35);
+    slab(t, [[X(-6.4), Y(hip + 1.6)], [X(6.4), Y(hip + 2.8)], [X(7.6), Y(hip - 8.8)], [X(1), Y(hip - 6.6)], [X(-7.2), Y(hip - 5.2)]], TEAM, 0.6, 0.35);
     fray(t, { every: 2, seed: 7, sides: 'b', long: 0.5 });
     l.blit(t, 0, 0);
     fray(l, { every: 3, seed: 3, sides: 't', long: 0.2 });

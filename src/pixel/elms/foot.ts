@@ -585,7 +585,7 @@ function bow(p: Pix, v: View, a: Ask, st: number, sh: number, hip: number, lean:
 // (the tallest of the line on foot, under the Warden: her cowl over the Sentinel's hood, her crook over both)
 const TA = { hip: 13, sh: 18.2, B: 1.5, D: 1.3, lean: 0.24 };
 /** Her canvas, taller and wider than the line's for the crook and its light. */
-const TA_SKY = 4,
+const TA_SKY = 0,
   TA_W = W + 10;
 /** Her staff hand, per heading: raised at her left side head-on, before her turned, at the end of a long arm. */
 const STAFF_HAND: Hands = [[6.8, 14.8], [6.6, 15], [6.4, 14.8], [6.4, 15], [-6.8, 14.8]];
@@ -702,8 +702,9 @@ function staff(p: Pix, v: View, st: number, sh: number, hip: number, lean: (y: n
   const out = v.i === 4 ? -1 : 1;
   const [hx0, hy0] = STAFF_HAND[v.i];
   const pose = st === 0 ? { dx: -0.4, dy: 0.4, ang: 1.72 } : st === 1 ? { dx: 1, dy: 0.8, ang: 1.2 } : st === 2 ? { dx: 1.2, dy: -0.4, ang: 1.28 } : { dx: 0, dy: 0, ang: 1.52 };
+  // (held 3 px lower than the old staff, so the light in the crook fits her canvas: her stature is unchanged)
   const hx = OX + wing + hx0 + pose.dx * out + lean(sh) * v.s,
-    hy = hy0 - (TA.sh - sh) + pose.dy;
+    hy = hy0 - (TA.sh - sh) + pose.dy - 3.4;
   const fore = v.i === 0 || v.i === 4 ? 0.5 : 1;
   const ux = Math.cos(pose.ang) * out * fore,
     uy = Math.sin(pose.ang);
@@ -750,8 +751,8 @@ function crook(l: Pix, x: number, y: number, ux: number, uy: number, out: number
   const beam: [number, number][] = [[0.8, 0], [1.8, 0], [2.8, 0.1], [3.7, 0.7], [4.3, 1.9], [4.5, 3.3], [4.3, 4.7], [3.6, 5.8], [2.6, 6.4]];
   beam.forEach(([u, w], i) => at(u, w, PALEWOOD[i < 2 ? 3 : i < 7 ? 4 : 3]));
   // a leaf off its knot (living wood: no tines, the antlers are the Warden's)
-  at(4.6, -0.6, SPRIG[3]);
-  at(5.3, -1.2, SPRIG[4]);
+  at(4, -0.8, SPRIG[3]);
+  at(4.6, -1.4, SPRIG[4]);
   return [R(x + ux * 0.6 + px * 3.8 - 0.5), R(y + uy * 0.6 + py * 3.8)];
 }
 
