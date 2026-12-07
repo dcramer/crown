@@ -70,3 +70,16 @@ pass lands changes its line only to its identity line, and the change is named i
 
 The Company's and the Gnash's lines describe their targets, not yet what main draws; their reads will be low until
 their passes land, and that is the point of measuring against the target.
+
+## The landing gate and reader checks (2026-12-07)
+
+A people's pass lands only on a paired read (before → after, the same frozen lines) that shows:
+- **By day:** role at 4× no worse than main, and people no worse.
+- **At night** (the coordinator, from 2026-12-07; the Company's coin1 read, night people 21 → 5% at 4×, p=.012, would have failed it): no significant regression (paired sign test, p<.05) in role or in people, at either zoom.
+- Every read reports Company↔Gnash and Council↔Gnash confusions per unit, both ways where the targets allow.
+
+**Readers.** Each reader is judged on the Council anchors in its own folder (≥80% people; a "?" is a miss):
+- A reader under 80% whose misses are more than half "B" is the known Council↔Gnash overlap: the slot is flagged and read once more by a fresh reader. The read is reported with and without the flagged slot, and the verdict names which it rests on.
+- An anchor-only pre-check (a folder of Council crops alone) was tried and dropped: with no other people to contrast, readers drift to "B" or "?" (21–31% at 4× on halves that score 78–79% in a full read).
+
+**Buildings.** One crop per people × building × hour. A reader who sees a building at both hours answers it the same both times, so each hour of a building goes to a different reader. The baseline (main a21a49f7) is scored on each reader's first-seen copy: role 55% by day and 47% at night at 4×; people 86% and 90%.
