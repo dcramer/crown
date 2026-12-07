@@ -145,6 +145,12 @@ export function sprig(l: Pix, x: number, y: number, dx: number, dy: number, len 
 
 /** The colours that glow after dark on a Night Elm building (lighting.ts: too pale for its MAGIC band). */
 export const MOONGLOW = [MOON[3], MOON[4], MOON_HEART];
+/**
+ * What the bake's sky, hat and rim lights and its specular catch pass by on the Talion: the crescent's light steps, and
+ * the moonlight in her crook (a light, lit already: lifted, its arms went to a warm edge). Only hers: on the others the
+ * moon steps are an edge, lit with the rest.
+ */
+export const UNLIFTED = new Set([...MARK, ...MOONGLOW]);
 
 /** Draw on a fresh layer, ring it in `ink`, and stack it onto `p`. */
 export function layer(p: Pix, f: (l: Pix) => void, ink: number | null = INK) {
