@@ -483,7 +483,7 @@ Two body changes are listed for visibility but stay inside their concepts:
 2. **The Empire's Powder Sapper pushes his keg on a barrow.**
 3. **The Gnash's Hogtillery tows its gun** behind a bigger boar instead of carrying it.
 
-**Open, for the user** (raised 2026-12-04 by the Night Elms owner, not decided in the art pass): the Whisp reads as a worker 0–2 times in 22 from an idle crop. A 90% worker read at idle likely needs a figure with a tool, which ends the Warcraft III wisp homage. The owner's ruling keeps the wisp, reads it by its gold haul and laden drift, and judges it on its hauling frames. Keep the wisp and judge it hauling, or redraw the worker?
+**Decided by the user, 2026-12-07: "Keep the wisp."** The Whisp stays a floating light (the Warcraft III wisp homage), and its worker read is judged on its hauling frames (the gold load and the laden drift), not on idle crops. A worker redrawn as a figure with a tool is off the table.
 
 ## What lands where
 
