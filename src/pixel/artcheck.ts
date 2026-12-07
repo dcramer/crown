@@ -255,7 +255,7 @@ export const ROSTER: Record<string, string[]> = {
   horn: [...CORE, 'oldtusk', 'borrowed', 'tankard'],
   wild: [...CORE, 'warden', 'priestess'],
   well: [...CORE, 'councillor'],
-  coin: [...CORE, 'lairbreaker', 'captain', 'ribald'],
+  coin: [...CORE, 'lairbreaker', 'captain', 'ribald', 'shearman'],
   rime: [...CORE, 'wearer', 'hand', 'hild'],
 };
 
@@ -269,6 +269,7 @@ export const ROLE: Record<string, string> = {
   ranged: 'ranged',
   longbow: 'ranged',
   ribald: 'ranged',
+  shearman: 'siege',
   caster: 'caster',
   cavalry: 'cavalry',
   siege: 'siege',
