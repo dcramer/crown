@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { unitDef, type UnitKey } from '../src/core/defs';
+import { buildingDef, unitDef, type UnitKey } from '../src/core/defs';
 import { CONTRACTS, ZERO } from '../src/core/Company';
 import { Building } from '../src/entities/Building';
 import { TILE } from '../src/world/GameMap';
@@ -147,6 +147,54 @@ test('cover: a Company man beside the trees, in a squad or not, takes less from 
   const sword = s.spawn('melee', 1, at.x + 34, at.z + 30);
   assert.equal(co.taken(u, 100, archer), 100 * ZERO.cover);
   assert.equal(co.taken(u, 100, sword), 100);
+  s.dispose();
+});
+
+test("the Shearman: a man beside his side's war wagon is in cover, a foe's gives none, and volleys don't pin it", () => {
+  const { s, co } = company();
+  const m = s.game.map;
+  // open ground: no tree, wall or building within three tiles
+  const open = (tx: number, tz: number) => {
+    for (let z = tz - 3; z <= tz + 3; z++) for (let x = tx - 3; x <= tx + 3; x++) if (m.trees[z * 256 + x] || m.occupied[z * 256 + x] || !m.landFree(x, z)) return false;
+    return true;
+  };
+  let at: { x: number; z: number } | null = null;
+  for (let i = 0; i < 256 * 256 && !at; i++) {
+    const tx = i % 256,
+      tz = Math.floor(i / 256);
+    if (tx > 20 && tz > 20 && tx < 230 && tz < 230 && open(tx, tz)) at = s.tile(tx, tz);
+  }
+  assert.ok(at);
+  const u = s.spawn('caster', 0, at.x, at.z);
+  s.order(0, [u], { type: 'standGround' });
+  s.step(1);
+  assert.ok(!co.inCover(u), 'in the open');
+  const foe = s.spawn('shearman', 1, at.x + TILE, at.z);
+  s.order(1, [foe], { type: 'standGround' });
+  s.step(1);
+  assert.ok(!co.inCover(u), "a foe's wagon is no cover");
+  foe.damage(1e6, null);
+  const w = s.spawn('shearman', 0, at.x + TILE, at.z);
+  s.order(0, [w], { type: 'standGround' });
+  s.step(1);
+  assert.ok(co.inCover(u), 'beside his own wagon');
+  // a band sent to the wagon itself halts where its bulk and their own shoving stop them, 1.4 to 3 tiles off: the front rank has to be in the lee
+  const band = [0, 1, 2, 3, 4].map((i) => s.spawn('melee', 0, at.x - 3 * TILE, at.z + (i - 2) * 0.6 * TILE));
+  s.order(0, band, { type: 'move', x: w.pos.x, z: w.pos.z });
+  s.step(6);
+  assert.ok(band.filter((b) => co.inCover(b)).length >= 3, 'sent to the wagon, its front rank stops in the lee');
+  for (const b of band) b.damage(1e6, null);
+  const far = s.spawn('caster', 0, at.x - 2 * TILE, at.z);
+  s.order(0, [far], { type: 'standGround' });
+  s.step(1);
+  assert.ok(!co.inCover(far), 'three tiles off is the open');
+  far.damage(1e6, null);
+  // an engine, not infantry: a Ribald Gun's volleys don't suppress it
+  const gun = s.spawn('ribald', 1, at.x + 6 * TILE, at.z);
+  co.taken(w, 1, gun);
+  assert.ok(!co.suppressed(w));
+  // it rolls out of the Powder Store
+  assert.ok(buildingDef('coin', 'workshop').trains?.includes('shearman'));
   s.dispose();
 });
 

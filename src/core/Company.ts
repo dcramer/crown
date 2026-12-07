@@ -38,6 +38,11 @@ export const ZERO = {
   /** A ranged blow on a man in cover keeps this much. */
   cover: 0.6,
   /**
+   * How near a Shearman's centre a man stands to be in its cover, in tiles. A band sent to the wagon halts 1.4 to 3
+   * tiles off it, so this takes in the front rank, not the stragglers behind.
+   */
+  wagonCover: 2.5,
+  /**
    * The Ribald Gun: suppressed for `for` s after a volley (half pace, half a blow). `pinAt` volleys running pin the
    * man's whole squad: flat on the ground, not moving or firing, till the volleys stop and the suppression lifts.
    */
@@ -161,6 +166,8 @@ export class Company {
   readonly stakes: Stake[] = [];
   /** Men in cover now. */
   private covered = new Set<Unit>();
+  /** One side's Shearmen, refilled each cover tick. */
+  private wagons: Unit[] = [];
   /** Suppressed men: until when, volleys running, and whether pinned. */
   private sup = new Map<Unit, { until: number; heat: number; pinned: boolean }>();
   /** Running home on Retreat: the order each man was given. */
@@ -476,18 +483,26 @@ export class Company {
     return !!s && s.pinned && s.until > this.g.time;
   }
 
-  /** Any Company infantry beside trees, a wall, a building or a Pavise: any of the eight tiles round a man. */
+  /** Any Company infantry beside trees, a wall, a building, a Pavise or its own side's Shearman: any of the eight tiles round a man. */
   private coverTick() {
     const g = this.g,
-      m = g.map;
+      m = g.map,
+      wagons = this.wagons;
     this.covered.clear();
     for (const p of g.players) {
       if (p.faction !== 'coin') continue;
+      wagons.length = 0;
+      for (const u of p.units) if (u.key === 'shearman' && !u.dead) wagons.push(u);
       for (const u of p.units) {
         if (u.dead || u.hidden || !this.infantry(u)) continue;
         const tx = Math.floor(u.pos.x / TILE),
           tz = Math.floor(u.pos.z / TILE);
         let c = false;
+        for (const w of wagons) {
+          const dx = (w.pos.x - u.pos.x) / TILE,
+            dz = (w.pos.z - u.pos.z) / TILE;
+          if (dx * dx + dz * dz <= ZERO.wagonCover * ZERO.wagonCover) c = true;
+        }
         for (let z = tz - 1; z <= tz + 1 && !c; z++)
           for (let x = tx - 1; x <= tx + 1; x++) {
             if ((x === tx && z === tz) || x < 0 || z < 0 || x >= N || z >= N) continue;

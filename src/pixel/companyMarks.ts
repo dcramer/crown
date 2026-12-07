@@ -1,6 +1,6 @@
 /**
  * The Company of Zeroes' small marks (docs/factions/ART-BIBLE.md §6), cut once into one atlas for
- * render/CompanyView.ts: the chevron badge and the captain's coin, the squad-state marks (cover, suppressed,
+ * render/CompanyView.ts: the rank bars and the captain's small coin (the HUD keeps the gilt badge), the squad-state marks (cover, suppressed,
  * pinned, the white flag of a retreat, a refill's glint), the stake with its pennant in every pose (run up,
  * flying, lowered, limp), the observation post's spyglass, the petard on its plank, a barrage shell and the
  * Second Bridge Company's drum. Team cloth is the placeholder ramp (TEAM_KEY), which the batch's shader swaps
@@ -36,7 +36,7 @@ export type Cell = readonly [number, number, number, number];
 const c16 = (i: number, row: number): Cell => [(i % 8) * 16, row * 16, 16, 16];
 
 export const MARK = {
-  /** One to three chevrons on a leather patch (index 1..3), the captain's coin (4). */
+  /** Over the head: one to three short bronze bars (index 1..3), the captain's small coin (4). */
   rank: [c16(0, 0), c16(0, 0), c16(1, 0), c16(2, 0), c16(3, 0)] as Cell[],
   cover: c16(4, 0),
   suppressed: c16(5, 0),
@@ -91,6 +91,21 @@ function chevrons(p: Pix, rank: number) {
       p.set(x, y, x <= 4 ? GILT : COIN[3]);
       p.set(x, y + 1, x < 4 ? COIN[3] : COIN[2]);
     }
+}
+
+/**
+ * The rank over a lead's head, always on, so quiet: `rank` short bars of dull bronze, inked apart, no wider than his
+ * head and two rows a rank. (The gilt chevrons there, 9 wide, were the loudest thing on the field: two veteran
+ * leads side by side made a wall of gold.) 5 wide, 2·rank − 1 tall.
+ */
+function bars(p: Pix, rank: number) {
+  for (let i = 0; i < rank; i++) for (let x = 0; x < 5; x++) p.set(x, i * 2, x === 0 ? BRONZE[3] : BRONZE[2]);
+}
+
+/** The captain's standing over the head: a small dull coin. 5×5. */
+function smallCoin(p: Pix) {
+  p.ellipse(2.5, 2.5, 2.5, 2.5, (x, y, nx, ny) => (nx + ny < -0.4 ? BRONZE[3] : BRONZE[2]));
+  p.set(2, 2, BRONZE[0]);
 }
 
 /** The captain's gold coin, struck with the company's zero. 9×9. */
@@ -253,8 +268,8 @@ let atlasPix: Pix | null = null;
 export function markAtlas(): Pix {
   if (atlasPix) return atlasPix;
   const a = new Pix(ATLAS_W, ATLAS_H);
-  for (let r = 1; r <= 3; r++) put(a, MARK.rank[r], 9, 3 * r + 1, (p) => chevrons(p, r));
-  put(a, MARK.rank[4], 9, 9, coin);
+  for (let r = 1; r <= 3; r++) put(a, MARK.rank[r], 5, 2 * r - 1, (p) => bars(p, r));
+  put(a, MARK.rank[4], 5, 5, smallCoin);
   put(a, MARK.cover, 7, 7, cover);
   put(a, MARK.suppressed, 13, 8, suppressed);
   put(a, MARK.pinned, 13, 7, pinned);
@@ -322,17 +337,18 @@ export function drawnBox(cell: Cell): Cell {
 }
 
 const badges = new Map<string, HTMLCanvasElement>();
-/** The chevron badge (or the captain's coin) as a canvas at `scale`, for the HUD: the same art as over the head. */
+/** The HUD's badge as a canvas at `scale`: the gilt chevrons (or the captain's coin), louder than the mark over the head. */
 export function rankBadge(rank: number, scale = 1): HTMLCanvasElement {
   const id = `${rank}:${scale}`;
   let c = badges.get(id);
   if (!c) {
-    const cell = MARK.rank[Math.max(1, Math.min(4, rank))];
-    const a = markAtlas();
-    // cropped to the drawn pixels
-    const [x0, y0, w, h] = drawnBox(cell);
-    const p = new Pix(w, h);
-    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) p.px[y * p.w + x] = a.get(cell[0] + x0 + x, cell[1] + y0 + y);
+    const r = Math.max(1, Math.min(4, rank)),
+      p = new Pix(11, r > 3 ? 11 : 3 * r + 3);
+    p.ox = p.oy = 1;
+    if (r > 3) coin(p);
+    else chevrons(p, r);
+    p.ox = p.oy = 0;
+    p.outline(INK);
     badges.set(id, (c = p.toCanvas(0, scale)));
   }
   return c;
