@@ -127,29 +127,33 @@ export function joint(l: Pix, x: number, y: number, rad: number, r = BRONZE) {
 }
 
 /**
- * A face slot: a dark cut `w` long and `h` deep with ley light along it, brightest at its heart. `dim` (0..1) dulls it
- * (a wreck's slot goes out).
+ * A face slot, the wrought's night beacon (DISTINCTNESS "At night"): a straight cut `w` long and `h` deep lit through
+ * in `LEY[3]`, its middle third a `LEY[4]` core, so after dusk it is the brightest thing on the unit (a line along the
+ * cut's foot went under the night grade, and the lit rig round it read as a machine). `dim` (0..1) ebbs it: the core
+ * goes out at half, the whole slot at 1 (a wreck's).
  */
 export function slot(l: Pix, x: number, y: number, w: number, h = 2, dim = 0) {
   l.rect(x, y, w, h, SLOT);
   if (dim >= 1) return;
-  // the light sits low in the cut, under the brow's shadow
-  const ly = y + Math.min(1, h - 1);
-  for (let i = 0; i < w; i++) {
-    const m = Math.abs(i + 0.5 - w / 2) / (w / 2);
-    const k = m < 0.34 ? 4 : m < 0.8 ? 3 : 2;
-    l.set(x + i, ly, LEY[Math.max(1, k - Math.round(dim * 2))]);
-  }
+  const c0 = Math.floor(w / 3),
+    c1 = w - c0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) l.set(x + i, y + j, i >= c0 && i < c1 && dim < 0.5 ? LEY[4] : LEY[3]);
+}
+
+/** A second light, dimmer than the slot and straight (a port, a gauge, a hatch's sill): `LEY[1]` in a dark cut, never lit after dusk. */
+export function cut(l: Pix, x: number, y: number, w: number, h = 1) {
+  l.rect(x, y, w, h, SLOT);
+  l.rect(x, y + h - 1, w, 1, LEY[1]);
 }
 
 /**
- * A vent grille: dark slats under verdigris louvres, a line of ley low in the last slat (so a back shows its light). Horizontal, so a back never
- * reads as a face (two dark cuts with a light in each were eyes).
+ * A vent grille: dark slats under verdigris louvres, the last slat's dark lit a dim ley (the slot is the one light that
+ * glows: DISTINCTNESS "At night"). Horizontal, so a back never reads as a face (two dark cuts with a light in each were eyes).
  */
 export function grille(l: Pix, x: number, y: number, w: number, slats = 2) {
   for (let k = 0; k < slats; k++) {
     l.rect(x, y + k * 2, w, 1, VERD[3]);
-    l.rect(x, y + k * 2 + 1, w, 1, k === slats - 1 ? LEY[2] : SLOT);
+    l.rect(x, y + k * 2 + 1, w, 1, k === slats - 1 ? LEY[1] : SLOT);
   }
 }
 

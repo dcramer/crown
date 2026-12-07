@@ -13,7 +13,7 @@ import { Pix, hash2 } from './Pix';
 import { buckle, flipX, tint } from './mw';
 import { turned } from './flyers';
 import type { FrameSet, MWFrames } from './mwUnits';
-import { BRONZE, LEY, LIME, SLOT, TEAM, VERD, band, block, core, grille, grime, joint, layer, pipe, plate, rod, seam, slot } from './councilKit';
+import { BRONZE, LEY, LIME, SLOT, TEAM, VERD, band, block, core, cut, grille, grime, joint, layer, pipe, rod, seam, slot } from './councilKit';
 
 type Act = 'idle' | 'walk' | 'attack';
 type XY = [number, number];
@@ -112,6 +112,21 @@ const ENAMEL = [TEAM[2], TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[3]];
 const KNEE = [VERD[0], VERD[1], VERD[2], BRONZE[3], BRONZE[4]];
 
 /**
+ * The side's square enamel plate, the wrought's one team colour (DISTINCTNESS "At night": about an eighth of the unit,
+ * never panels wrapped round the block, so the pale stone stays the largest area): the ramp's middle step shaded a step
+ * down its right edge and foot, worn bronze rivets at its top corners.
+ */
+/** A verdigris band two rows deep across a lid's lip, worn to bronze along its lit edge. */
+function lip(l: Pix, x: number, y: number, w: number) {
+  for (let j = 0; j < 2; j++) for (let i = 0; i < w; i++) if (l.has(x + i, y + j)) l.set(x + i, y + j, j ? VERD[i === w - 1 ? 1 : 2] : VERD[i === w - 1 ? 2 : 3]);
+}
+
+function plate(l: Pix, x: number, y: number, w: number, h: number) {
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) l.set(x + i, y + j, TEAM[(i === w - 1 && w > 3) || (j === h - 1 && h > 3) ? 2 : 3]);
+  if (w > 4) for (const i of [0, w - 1]) l.set(x + i, y, BRONZE[3]);
+}
+
+/**
  * One frame of a walking wrought. `turn` (1 toward the camera, −1 away) draws a diagonal: the head-on (or back) body
  * three-quarters on, a little narrower, under the profile's arms and gear moved out to its near shoulder (as the
  * profile, SE, E and NE were one drawing).
@@ -169,8 +184,9 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
     p.blit(g, dx, 0);
   };
 
-  // the legs: a verdigris thigh, a bronze knee, a dressed stone shin and a broad foot (enamelled thighs ran on into
-  // the lid of the wrought in front, and a packed line read as one mass of its colour: round 9)
+  // the legs: a verdigris thigh, a bronze knee, a verdigris shin and a broad foot (enamelled thighs ran on into the
+  // lid of the wrought in front, and a packed line read as one mass of its colour: round 9; stone shins put the pale
+  // block's stone in the Gnash's colours below it too: tools/audit/palette-split.mjs)
   const THIGH = s.greaves ? [TEAM[2], TEAM[3], TEAM[3], TEAM[3]] : VERD;
   const leg = (l: Pix, x: number, lift: number, fwd: number, dark: boolean) => {
     const kneeY = hipY + Math.ceil(s.legs.len * 0.42) - lift;
@@ -178,12 +194,12 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
     if (flat) {
       const kx = x + Math.round(fwd * 0.5) + 1;
       rod(l, x, hipY, kx, kneeY, Math.max(2, lw - 1), dark ? THIGH.slice(0, 3) : THIGH);
-      block(l, kx - Math.floor(lw / 2) + Math.round(fwd * 0.5), kneeY + 1, lw, foot - kneeY - 1 - lift, 1, dark ? LIME.slice(0, 4) : LIME);
+      block(l, kx - Math.floor(lw / 2) + Math.round(fwd * 0.5), kneeY + 1, lw, foot - kneeY - 1 - lift, 1, dark ? VERD.slice(0, 3) : VERD);
       l.rect(kx - Math.floor(lw / 2) + fwd - 1, foot - lift, lw + 3, 1, dark ? LIME[0] : VERD[1]);
       joint(l, kx, kneeY, 1.6, dark ? KNEE.slice(0, 3) : KNEE);
     } else {
       pipe(l, x, hipY, kneeY, Math.max(1, lw / 2 - 0.5), THIGH);
-      block(l, x - Math.floor(lw / 2), kneeY + 1, lw, foot - kneeY - 1 - lift, 1);
+      block(l, x - Math.floor(lw / 2), kneeY + 1, lw, foot - kneeY - 1 - lift, 1, VERD);
       l.rect(x - Math.floor(lw / 2) - 1, foot - lift, lw + 2, 1, VERD[1]);
       l.rect(x - Math.floor(lw / 2), foot - lift, lw, 1, VERD[2]);
       joint(l, x - 0.5 + (lw % 2) * 0.5, kneeY, Math.max(1.2, lw / 2 - 0.3), KNEE);
@@ -198,14 +214,13 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
   const pauldron = (l: Pix, sh: XY, dark: boolean) => {
     const w = pa;
     const x = side ? sh[0] - Math.floor(w / 2) : sh[0] < cx ? sh[0] - pa + 2 : sh[0] - 1;
-    // dressed stone capped pale, its face enamelled in the ramp's middle under the cap (the chest plate alone was a
-    // few pixels, and side on the Council's wrought were the one people whose side could not be told; enamelled
-    // whole, cap and all, the side's colour was the lightest thing on a wrought and a crowd's shoulders one mass)
+    // dressed stone capped pale over a verdigris face (enamelled, the shoulders wrapped the block in the side's
+    // colour and a crowd read as a blue machine at night: DISTINCTNESS "At night"; in stone, the pale wrought sat in
+    // the Gnash's colours: tools/audit/palette-split.mjs); the bronze Colossus keeps its enamelled ones
     if (s.mat) block(l, x, sh[1] - 2, w, w, 2, dark ? TEAM.slice(0, 4) : TEAM);
     else {
       block(l, x, sh[1] - 2, w, w, 2, dark ? LIME.slice(0, 5) : LIME);
-      // (three rows of it, so it holds a patch at 1×; a verdigris band under it on a big shoulder)
-      for (let j = 2; j < Math.min(w, 5); j++) for (let i = 0; i < w; i++) if (l.has(x + i, sh[1] - 2 + j)) l.set(x + i, sh[1] - 2 + j, TEAM[j < 4 && i < w - 1 ? 3 : 2]);
+      for (let j = 2; j < w; j++) for (let i = 0; i < w; i++) if (l.has(x + i, sh[1] - 2 + j)) l.set(x + i, sh[1] - 2 + j, VERD[(i === w - 1 || j === w - 1 ? 1 : 2) - (dark ? 1 : 0)]);
     }
     if (s.mat || w > 5) band(l, x, sh[1] + (s.mat ? 1 : 3), w, 3);
   };
@@ -253,11 +268,7 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
     const M = s.mat ?? LIME;
     l.rect(bx + 1, by + bh - 1, bw - 2, 2, VERD[1]);
     block(l, bx, by, bw, bh, s.body.top, M, 2);
-    // the lid's lip enamelled in the side's colour under its pale stone top, seen from every view (with only the
-    // pauldrons and a chest plate a Council army on snow or at night showed almost no side: round 5); the Colossus
-    // keeps its bronze. The top was enamelled too until round 9: the lightest thing on every wrought, and the backs
-    // of a packed line one band of it
-    if (!s.mat) for (let j = 0; j < 2; j++) for (let i = 0; i < bw; i++) if (l.has(bx + i, by + s.body.top + j)) l.set(bx + i, by + s.body.top + j, TEAM[j || i === bw - 1 ? 2 : 3]);
+    // (the lid's lip is stone, one face with the lid: enamelled, it wrapped the block in the side's colour)
     if (s.crown) {
       const cw = flat ? s.crown.d : s.crown.w;
       block(l, bx + Math.floor((bw - cw) / 2) - (flat ? 1 : 0) + (q > 0 ? 1 : 0), by - s.crown.h + 1 - (s.crown.up ?? 0), cw, s.crown.h, 1, M);
@@ -275,14 +286,13 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
       slot(l, sx, sy, s.slot.w, s.slot.h, dim);
       plate(l, bx + Math.floor((bw - s.plate.w) / 2) + (q > 0 ? 1 : 0), by + s.plate.y, s.plate.w, s.plate.h);
     } else if (flat) {
-      // the slot turns the front corner; the brow juts a pixel past it
-      l.rect(bx + bw - 3, sy - 1, 4, 1, LIME[5]);
-      slot(l, bx + bw - 3, sy, 3, s.slot.h, dim);
+      // the slot along the leading end, five wide so it holds as the beacon in profile; the brow juts a pixel past it
+      l.rect(bx + bw - 5, sy - 1, 6, 1, LIME[5]);
+      slot(l, bx + bw - 5, sy, 5, s.slot.h, dim);
       l.set(bx + bw, sy - 1, LIME[4]);
-      // the plate turned to the flank, behind the arm
-      plate(l, bx + 1, by + s.body.top + 2, Math.min(bw - 4, s.plate.w), bh - s.body.top - 2);
-      // a duct of light along the flank's foot, so the profile shows its light either side of an arm
-      seam(l, bx + 1, by + bh - 2, bw - 3);
+      // the plate turned to the flank, behind the arm, square
+      const pw = Math.min(bw - 4, s.plate.w);
+      plate(l, bx + 1, by + s.plate.y, pw, Math.min(s.plate.h, bh - s.plate.y));
     } else {
       // from behind: the chest's plate repeated on the back, a vent grille over it (under it, the plate hid its light)
       plate(l, bx + Math.floor((bw - s.plate.w) / 2), by + s.plate.y + 1, s.plate.w, s.plate.h);
@@ -324,7 +334,6 @@ function box3(l: Pix, s: BotSpec, x: number, by: number, fw: number, fd: number,
   l.rect(x + 1, by + bh - 1, w - 2, 2, VERD[1]);
   block(l, flankX, by, fd, bh, s.body.top, turn > 0 ? M : M.slice(0, M.length - 1), 2);
   block(l, faceX, by, fw, bh, s.body.top, turn > 0 ? M.slice(0, M.length - 1) : M, 2);
-  if (!s.mat) for (let j = 0; j < 2; j++) for (let i = 0; i < w; i++) if (l.has(x + i, by + s.body.top + j)) l.set(x + i, by + s.body.top + j, TEAM[j || i === w - 1 ? 2 : 3]);
   if (s.crown) {
     const cf = Math.round(s.crown.w * 0.72),
       cd = Math.max(2, Math.round(s.crown.d * 0.45)),
@@ -335,7 +344,7 @@ function box3(l: Pix, s: BotSpec, x: number, by: number, fw: number, fd: number,
   }
   band(l, x, by + bh - 3, w, 3);
   grime(l, x, by + bh - 5, w, 4, w + bh, M);
-  const pw = Math.round(s.plate.w * 0.72);
+  const pw = Math.min(fw - 2, Math.round(s.plate.w * 0.8));
   if (s.bare) return;
   if (turn > 0) {
     // the slot and plate on the face, the brow's ledge jutting a pixel past its far corner
@@ -597,8 +606,8 @@ const MASON: BotSpec = {
   body: { w: 14, h: 13, top: 2, d: 12 },
   crown: { w: 8, h: 4, d: 7 },
   slot: { w: 10, y: 4, h: 2 },
-  // (a row taller than the old Mason's: the broad maul's stone diluted the side under a tenth: teamcheck.mjs)
-  plate: { w: 8, h: 7, y: 6 },
+  // (the side's one patch, so as wide as the face allows under the slot: the broad maul's stone diluted it: teamcheck.mjs)
+  plate: { w: 10, h: 7, y: 6 },
   legs: { len: 8, w: 5, gap: 5 },
   arm: { pauldron: 5, fist: 3, w: 2.4 },
   pose(f) {
@@ -657,8 +666,8 @@ const LOBBER: BotSpec = {
   quarter: true,
   body: { w: 22, h: 10, top: 2, d: 20 },
   slot: { w: 10, y: 3, h: 2 },
-  // (five rows, so the enamel inside its rim is a 3×3 patch: tools/audit/teamcheck.mjs; under the slot, not over its light)
-  plate: { w: 8, h: 5, y: 5 },
+  // (the side's one patch, under the slot, not over its light: tools/audit/teamcheck.mjs)
+  plate: { w: 14, h: 5, y: 5 },
   legs: { len: 5, w: 6, gap: 7 },
   // (no arms and no pauldrons: their bumps at the shoulders made the squat block a club in flat black)
   arm: { pauldron: 0, fist: 3, w: 2 },
@@ -683,11 +692,6 @@ const LOBBER: BotSpec = {
     for (let y = top; y <= by + 2; y++) for (let x = -4; x < 4; x++) l.set(mx + x + at(y), y, verdAt(0.62 - (x + 0.5) * 0.09));
     const tx = mx + lean;
     for (const y of [top + 2, by - 1]) l.rect(mx - 4 + at(y), y, 8, 1, VERD[1]);
-    // (the side's enamel ringing it between its bands: the squat Lobber's flank was too shallow for a plate that held a patch)
-    for (let y = top + 4; y < top + 7; y++) {
-      l.rect(mx - 4 + at(y), y, 7, 1, TEAM[3]);
-      l.rect(mx + 3 + at(y), y, 1, 1, TEAM[2]);
-    }
     // its lip verdigris, worn to bronze along the front edge
     l.ellipse(tx - 0.5, top, 5.6, 2.2, (x, y, nx, ny) => (ny > 0.45 ? BRONZE[3] : VERD[4]));
     l.ellipse(tx - 0.5, top, 3.6, 1.1, view === 'up' ? BRONZE[1] : fired ? LEY[4] : SLOT);
@@ -726,8 +730,8 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
   const hipY = foot - 6 + bob;
   const bh = 10;
   const by = hipY + 2 - bh;
-  const THIGH = [TEAM[2], TEAM[3], TEAM[3], TEAM[3]];
-  // a braced leg set out from the hull: an enamelled thigh and a stone shin, square and upright, on a broad foot
+  const THIGH = VERD.slice(1);
+  // a braced leg set out from the hull: a verdigris thigh and a stone shin, square and upright, on a broad foot
   const leg = (l: Pix, x: number, out: number, lift: number, dark: boolean) => {
     const kx = x + out * 3,
       ky = hipY + 3 - lift;
@@ -736,11 +740,11 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
     l.rect(kx - 2 - (out < 0 ? 1 : 0), foot - lift, 5, 1, dark ? LIME[0] : VERD[1]);
     l.rect(kx - 2, ky, 4, 1, dark ? BRONZE[1] : BRONZE[3]);
   };
-  // the hull: dressed, plated limestone, the lid's lip in the side's enamel
+  // the hull: dressed, plated limestone
   const hull = (l: Pix, bx: number, bw: number) => {
     l.rect(bx + 1, by + bh - 1, bw - 2, 2, VERD[1]);
     block(l, bx, by, bw, bh, 2, LIME, 2);
-    for (let j = 0; j < 2; j++) for (let x = 0; x < bw; x++) if (l.has(bx + x, by + 2 + j)) l.set(bx + x, by + 2 + j, TEAM[j || x === bw - 1 ? 2 : 3]);
+    lip(l, bx, by + 2, bw);
     for (let x = bx + 1; x < bx + bw - 1; x++) if (LIME.includes(l.col(x, by + bh - 5))) l.set(x, by + bh - 5, LIME[1]);
     band(l, bx, by + bh - 3, bw, 3);
     grime(l, bx, by + bh - 5, bw, 4, bw + bh);
@@ -758,11 +762,11 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
     layer(p, (l) => {
       if (!turn) {
         hull(l, bx, bw);
-        // the slot turns the front corner; the plate on the flank
-        l.rect(bx + bw - 3, by + 4, 4, 1, LIME[5]);
-        slot(l, bx + bw - 3, by + 5, 3, 2, dim);
-        plate(l, bx + 4, by + 4, 9, 5);
-        seam(l, bx + 15, by + 6, bw - 19);
+        // the slot along the leading end, three rows (on so long a flank two were under a fiftieth of it lit); the
+        // plate on the flank
+        l.rect(bx + bw - 6, by + 4, 7, 1, LIME[5]);
+        slot(l, bx + bw - 6, by + 5, 6, 3, dim);
+        plate(l, bx + 4, by + 3, 13, 6);
         return;
       }
       // turned, the flank and the front (or, turned away, the back) side by side, square, not sheared: a long
@@ -771,12 +775,11 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
         flank = turn > 0 ? bx : bx + fw,
         face = turn > 0 ? bx + bw - 4 : bx;
       hull(l, flank, bw - 4);
-      plate(l, flank + 4, by + 4, 9, 5);
-      seam(l, flank + 15, by + 6, bw - 23);
+      plate(l, flank + 4, by + 3, 13, 6);
       hull(l, face, fw);
       if (turn > 0) {
         l.rect(face + 1, by + 4, fw - 2, 1, LIME[5]);
-        slot(l, face + 1, by + 5, fw - 2, 2, dim);
+        slot(l, face + 1, by + 5, fw - 2, 3, dim);
       } else grille(l, face + 1, by + 4, fw - 2);
     });
     layer(p, (l) => {
@@ -795,8 +798,8 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
       levelGun(l, x0, x1 - 2, gy, 5);
       l.rect(x1 - 1, gy - 1, 2, 7, BRONZE[3]);
       l.rect(x1 - 1, gy - 1, 2, 1, BRONZE[4]);
-      // the muzzle's light: a glint, charging, the beam out on the shot
-      for (let j = 0; j < 3; j++) l.set(x1 + 1, gy + 1 + j, LEY[Math.max(1, Math.min(4, Math.round(1 + k * 1.5) - (j === 1 ? 0 : 1)))]);
+      // the muzzle's light: dark at rest (the slot is the one light), charging, the beam out on the shot
+      for (let j = 0; j < 3; j++) l.set(x1 + 1, gy + 1 + j, atk ? LEY[Math.max(1, Math.min(4, Math.round(1 + k * 1.5) - (j === 1 ? 0 : 1)))] : LEY[1]);
       if (atk && i === 1) l.rect(x1 + 2, gy + 1, 1, 3, LEY[3]);
       if (fire) for (let x = x1 + 2; x < l.w; x++) for (const dy of [1, 2, 3]) l.set(x, gy + dy, dy === 2 ? LEY[4] : LEY[3]);
       if (atk && i === 3) puff(l, x0 - 1, gy - 3, 1.8);
@@ -816,14 +819,12 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
   });
   layer(p, (l) => {
     hull(l, bx, bw);
-    // the slots either side of the muzzle, the plate low
+    // one slot, centred under the muzzle, the plate either side of it low on the hull
     if (view === 'down') {
-      for (const sx of [-14, 9]) {
-        l.rect(sx + cx, by + 4, 5, 1, LIME[5]);
-        slot(l, cx + sx, by + 5, 5, 2, dim);
-      }
-    } else grille(l, cx - 13, by + 4, 26);
-    plate(l, cx - 4, by + bh - 4, 8, 3);
+      l.rect(cx - 5, by + 2, 10, 1, LIME[5]);
+      slot(l, cx - 4, by + 3, 8, 2, dim);
+    } else grille(l, cx - 13, by + 3, 26);
+    plate(l, cx - 7, by + 5, 14, 5);
   });
   layer(p, (l) => {
     // the barrel end-on, sat square on the hull's centre with no neck: a gun's mouth wider than tall, its muzzle
@@ -835,7 +836,7 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
     l.rect(cx + 4, gy + 1, 1, 4, VERD[1]);
     if (view === 'down') {
       l.rect(cx - 3, gy + 1, 6, 3, SLOT);
-      l.rect(cx - 2, gy + 2, 4, 1, LEY[Math.max(1, Math.min(4, Math.round(1 + k * 1.5)))]);
+      l.rect(cx - 2, gy + 2, 4, 1, atk ? LEY[Math.max(1, Math.min(4, Math.round(1 + k * 1.5)))] : LEY[1]);
       if (fire) l.rect(cx - 3, gy + 1, 6, 3, LEY[4]);
     } else l.rect(cx - 3, gy + 2, 6, 1, VERD[1]);
     if (atk && i === 3) puff(l, cx + 1, gy - 3, 1.8);
@@ -844,10 +845,11 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
 }
 
 // ---------------------------------------------------------------------------
-// Parishield: the mobile shield. A plated bell: a compact wrought whose legs are hidden by plates hung to the ground,
-// stepping out as they fall, under a bronze ward ring stood up on a mast above it, nodes of ley round it, and a woken
-// Undrunk's light at its heart where the plate would be. The tallest wrought on foot (DISTINCTNESS: the ring behind
-// its shoulders made it one round blob in flat black).
+// Parishield: the mobile shield. A plated bell: a compact wrought whose legs are hidden by plates of dressed stone hung
+// to the ground, stepping out as they fall, under a verdigris ward ring stood up on a mast above it. The ring is metal,
+// never lit: lit, it was "a glowing ring on a pedestal machine" at night (DISTINCTNESS "At night"); the bell's front
+// carries the slot and a pale stone face. The tallest wrought on foot (DISTINCTNESS: the ring behind its shoulders
+// made it one round blob in flat black).
 
 const PARISHIELD: BotSpec = {
   W: 34,
@@ -870,9 +872,9 @@ const PARISHIELD: BotSpec = {
     return { hA: [sA[0] + out * (1 + (lift ? 1 : 0)), sA[1] + 6 - lift], hB: [sB[0] - out * (1 + (lift ? 1 : 0)), sB[1] + 6 - lift] };
   },
   hem(l, f) {
-    // three plates of bronze gone green from the hips to the ground, each a step wider either side, rimmed in worn
-    // bronze at its foot; the side's enamel on the middle one (in limestone, the bell was the most pale stone on the
-    // field at night, and the Council drifted toward the Elms' ash: tools/audit/palette-split.mjs)
+    // three plates of dressed stone from the hips to the ground, each a step wider either side, rimmed in verdigris
+    // at its foot; the side's enamel on the middle one (in verdigris the bell was a machine at night, and the stone
+    // face is the Council's value then: DISTINCTNESS "At night")
     const { bx, by, bw, bh, foot, view } = f;
     const top = by + bh - 2,
       n = 3,
@@ -882,66 +884,56 @@ const PARISHIELD: BotSpec = {
         h = Math.min(t, foot + 1 - y),
         x = bx - 1 - k * 2,
         w = bw + 2 + k * 4;
-      block(l, x, y, w, h, 1, VERD, 0);
-      l.rect(x, y + h - 1, w, 1, BRONZE[k === n - 1 ? 1 : 2]);
+      block(l, x, y, w, h, 1, k ? VERD : LIME, 0);
+      l.rect(x, y + h - 1, w, 1, k ? BRONZE[k === n - 1 ? 1 : 2] : VERD[2]);
     }
-    const pw = view === 'side' ? 8 : 10;
-    plate(l, bx + Math.floor((bw - pw) / 2) - (view === 'side' ? 1 : 0), top + t - 1, pw, t + 1);
+    const pw = view === 'side' ? 9 : 11;
+    plate(l, bx + Math.floor((bw - pw) / 2) - (view === 'side' ? 1 : 0), top + t - 1, pw, Math.min(2 * t - 1, foot - top - t + 1));
   },
   behind(l, f) {
     const { act, i, bx, by, bw } = f;
-    const k = act === 'attack' ? [1, 2, 3, 1][i] : f.dim ? 0 : 1;
     const r = 7.5;
     const cx = bx + bw / 2 - 0.5,
       cy = by - 4 - r;
     const inner = 0.62;
-    // the mast: a verdigris column up from the lid to the ring, the side's enamel plate where they meet
+    // the mast: a verdigris column up from the lid to the ring, a verdigris collar where they meet
     rod(l, cx, by, cx, cy + r - 1, 2.4, VERD);
-    // the ward thrown out on the cast: a shell of light round the ring, flaring wide then held close
+    block(l, Math.round(cx) - 3, by - 5, 6, 5, 1, VERD, 0);
+    // the ward thrown out on the cast: a shell of dim ley round the ring, flaring wide then held close (never lit:
+    // the slot is the one light)
     if (act === 'attack' && (i === 1 || i === 2)) {
       const g = i === 1 ? 3 : 1.6;
-      l.ellipse(cx, cy, r + 1.2 + g, r + 1.2 + g, (x, y, nx, ny) => (nx * nx + ny * ny > 0.8 ? LEY[i === 1 ? 3 : 2] : null));
+      l.ellipse(cx, cy, r + 1.2 + g, r + 1.2 + g, (x, y, nx, ny) => (nx * nx + ny * ny > 0.8 ? LEY[0] : null));
     }
-    // the ring: a thick verdigris hoop rimmed in worn bronze, lit on its upper left, ley nodes at its quarters, brighter as it casts; turned
-    // to the viewer from every side, so its hole always shows
+    // the ring: a thick verdigris hoop rimmed in worn bronze, lit on its upper left; turned to the viewer from every
+    // side, so its hole always shows
     l.ellipse(cx, cy, r + 1.2, r + 1.2, (x, y, nx, ny) => {
       const d = Math.sqrt(nx * nx + ny * ny);
       if (d < inner) return null;
-      if (k >= 2 && d < inner + 0.08) return LEY[2];
       return d > 0.9 && nx + ny < -0.4 ? BRONZE[3] : verdAt(0.62 - (nx + ny) * 0.3);
     });
-    for (const [dx, dy] of [[0, -r - 0.2], [-r - 0.2, 0], [r + 0.2, 0]] as const) {
-      const x = Math.round(cx + dx),
-        y = Math.round(cy + dy);
-      l.rect(x - 1, y - 1, 2, 2, LEY[Math.min(4, 2 + k)]);
-    }
-    plate(l, Math.round(cx) - 3, by - 5, 6, 5);
   },
   dress(l, f) {
-    const { view, act, i, bx, by, bw } = f;
-    const k = act === 'attack' ? [1, 1.6, 1.8, 1.1][i] : 0.8 - f.dim * 0.5;
-    // (the brow and slot a row lower than the other wrought's, under the lid's enamel: at the row above they cut it
-    // to a stripe)
+    const { view, bx, by, bw, dim } = f;
+    // the slot under the brow on a pale stone face (a lit heart under it was a second light: DISTINCTNESS "At night")
     if (view === 'down') {
       const sx = bx + Math.floor((bw - 8) / 2);
       l.rect(sx - 1, by + 3, 10, 1, LIME[5]);
-      slot(l, sx, by + 4, 8, 2);
-      // the heart: an Undrunk's light as a seam across a bronze-lipped cut (a round core was a lamp)
-      l.rect(bx + bw / 2 - 3, by + 7, 6, 3, BRONZE[1]);
-      l.rect(bx + bw / 2 - 2, by + 8, 4, 1, LEY[Math.max(2, Math.min(3, Math.round(1.5 + k)))]);
+      slot(l, sx, by + 4, 8, 3, dim);
     } else if (view === 'side') {
-      l.rect(bx + bw - 3, by + 3, 4, 1, LIME[5]);
-      slot(l, bx + bw - 3, by + 4, 3, 2);
-      l.rect(bx + bw - 1, by + 6, 1, 3, LEY[2]);
-      // the heart's plate turned to the flank, as the other wrought's
-      plate(l, bx + 1, by + 4, 5, f.bh - 4);
-    } else {
-      l.rect(bx + bw / 2 - 2, by + 4, 4, 3, SLOT);
-      l.set(bx + bw / 2 - 1, by + 5, LEY[1]);
-      l.set(bx + bw / 2, by + 5, LEY[2]);
-    }
+      l.rect(bx + bw - 5, by + 3, 6, 1, LIME[5]);
+      slot(l, bx + bw - 5, by + 4, 5, 3, dim);
+    } else grille(l, bx + 2, by + 4, bw - 4, 2);
   },
 };
+
+/** A square enamel plate `k` across on each pauldron (`pa` across), inside its outline: the Golem's side (its chest is its works). */
+function shoulderPlates(l: Pix, f: Frame, pa: number, k: number) {
+  const { view, sA, sB } = f;
+  const m = (pa - k) >> 1;
+  if (view !== 'side') for (const s of [sA, sB]) plate(l, (s[0] < f.cx ? s[0] - pa + 2 : s[0] - 1) + m, s[1] - 2, k, k);
+  else plate(l, sA[0] - (pa >> 1) + m, sA[1] - 2, k, k);
+}
 
 // ---------------------------------------------------------------------------
 // The Fat Golem: the walking factory. A blocky giant with a cistern for a chest and a hatch in its belly that a unit
@@ -957,6 +949,8 @@ const GOLEM: BotSpec = {
   arm: { pauldron: 8, fist: 6, w: 4 },
   bare: true,
   atk: { bob: [-1, 1, 2, 0], lean: [-1, 1, 2, 0] },
+  // (its chest is the cistern and the hatch: the side on its shoulders)
+  front: (l, f) => shoulderPlates(l, f, 8, 6),
   pose(f) {
     const { view, act, i, sA, sB } = f;
     const sw = act === 'walk' ? STEP[i % 4] : 0;
@@ -991,26 +985,26 @@ const GOLEM: BotSpec = {
       // (upright: a window across the tank under the slot was a grinning mouth)
       l.rect(mx - 2, by + 6, 3, 8, VERD[3]);
       l.rect(mx - 1, by + 7, 1, 6, SLOT);
+      // (dim: the slot is the one light that glows)
       const fill = act === 'attack' ? 6 : 4;
-      l.rect(mx - 1, by + 13 - fill, 1, fill, LEY[3]);
-      l.set(mx - 1, by + 13 - fill, LEY[act === 'attack' ? 4 : 3]);
+      l.rect(mx - 1, by + 13 - fill, 1, fill, LEY[1]);
       plate(l, mx - 3, by + 14, 6, 3);
       // the hatch: a square door in the belly, dark, a line of light along its sill (a glow at a door is the Gnash's)
       const hy = by + bh - 4;
       l.rect(mx - 4, hy, 8, 6, VERD[1]);
       l.rect(mx - 3, hy + 1, 6, 5, SLOT);
-      l.rect(mx - 2, hy + 5, 4, 1, LEY[act === 'attack' && i >= 1 ? 2 : 1]);
+      l.rect(mx - 2, hy + 5, 4, 1, LEY[act === 'attack' && i >= 1 ? 2 : 0]);
     } else if (view === 'side') {
-      l.rect(bx + bw - 3, by + 1, 4, 1, LIME[5]);
-      slot(l, bx + bw - 3, by + 2, 3, 2);
+      l.rect(bx + bw - 5, by + 1, 6, 1, LIME[5]);
+      slot(l, bx + bw - 5, by + 2, 5, 2);
       // the tank's flank and a team plate on it
       l.ellipse(bx + bw / 2, by + 9.5, 6, 5, (x, y, nx, ny) => verdAt(0.6 - (nx + ny) * 0.3));
-      seam(l, bx + bw / 2 - 5, by + 9, 10);
+      cut(l, bx + bw / 2 - 5, by + 9, 10);
       plate(l, bx + Math.floor(bw / 2) - 3, by + 5, 6, 4);
       l.rect(bx + bw - 1, by + bh - 6, 1, 5, SLOT);
     } else {
       grille(l, bx + 3, by + 3, bw - 6, 2);
-      seam(l, bx + 5, by + 8, bw - 10);
+      cut(l, bx + 5, by + 8, bw - 10);
       plate(l, mx - 3, by + 9, 6, 4);
     }
   },
@@ -1029,7 +1023,6 @@ const ASHLAR_SUIT: BotSpec = {
   legs: { len: 11, w: 7, gap: 6 },
   arm: { pauldron: 7, fist: 4, w: 3.4 },
   bare: true,
-  greaves: true,
   // she raises the Lance, levels it, is rocked back by the sluice's discharge, and lowers it
   atk: { bob: [-1, 0, 1, 0], lean: [0, 1, -1, 0] },
   pose(f) {
@@ -1042,21 +1035,21 @@ const ASHLAR_SUIT: BotSpec = {
   },
   wideBack: true,
   behind(l, f) {
-    // the cockpit's back plate rising behind her, enamelled in the side's colour like a seat of office, a vent across
-    // it (in stone, the Councillor's pauldron plates were her only side, under a tenth of her at 1×); head-on and
-    // from behind a throne's back as wide as the suit's shoulders, a bronze finial up from either corner, so she is
-    // a broad seat with two horns over it where the Parcival is one tall block (at 12 wide the two were one shape)
+    // the cockpit's back plate rising behind her, dressed stone like a seat of office, the side's square plate on it
+    // (enamelled whole, it wrapped her in the side's colour: DISTINCTNESS "At night"); head-on and from behind a
+    // throne's back as wide as the suit's shoulders, a bronze finial up from either corner, so she is a broad seat
+    // with two horns over it where the Parcival is one tall block (at 12 wide the two were one shape)
     const { view, bx, by, bw } = f;
     const w = view === 'side' ? 8 : 18;
     const x = bx + Math.floor((bw - w) / 2) - (view === 'side' ? 2 : 0);
-    block(l, x, by - 7, w, 9, 2, ENAMEL);
-    l.rect(x + 2, by - 4, w - 4, 1, VERD[2]);
+    block(l, x, by - 7, w, 9, 2);
+    const pw = view === 'side' ? 7 : 14;
+    plate(l, x + Math.floor((w - pw) / 2), by - 6, pw, 7);
     if (view === 'side') return;
     for (const fx of [x, x + w - 2]) {
-      l.rect(fx, by - 11, 2, 4, VERD[2]);
-      l.set(fx, by - 11, BRONZE[4]);
+      l.rect(fx, by - 12, 2, 5, VERD[2]);
+      l.set(fx, by - 12, BRONZE[4]);
       l.set(fx, by - 10, VERD[3]);
-      l.rect(fx, by - 12, 2, 1, LEY[3]);
     }
   },
   dress(l, f) {
@@ -1070,12 +1063,11 @@ const ASHLAR_SUIT: BotSpec = {
       l.set(hx + 1, by - 2, SKIN[1]);
       l.rect(hx - 2, by - 5, 4, 2, VERD[3]);
       l.rect(hx - 1, by - 7, 2, 2, VERD[2]);
-      l.set(hx, by - 6, LEY[3]);
-      l.rect(hx - 3, by - 1, 6, 1, TEAM[3]);
+      l.rect(hx - 4, by - 1, 7, 2, TEAM[3]);
       l.rect(bx + bw - 4, by - 1, 4, 1, VERD[3]);
-      // the core's light at the chest's front edge
-      l.rect(bx + bw - 2, by + 5, 2, 4, LEY[3]);
-      l.rect(bx + bw - 1, by + 6, 1, 2, LEY[act === 'attack' ? 4 : 3]);
+      // the core, her slot, along the chest's leading end
+      l.rect(bx + bw - 7, by + 5, 7, 1, VERD[3]);
+      slot(l, bx + bw - 7, by + 6, 7, 3, act === 'attack' ? 0 : f.dim);
       band(l, bx, by + 3, bw, 3);
       return;
     }
@@ -1085,40 +1077,35 @@ const ASHLAR_SUIT: BotSpec = {
       l.rect(mx - 6, by - 2, 12, 1, BRONZE[3]);
       l.rect(mx - 6, by + 2, 12, 1, VERD[2]);
       // her mantle in the side's colour, her face, the stepped mitre
-      l.rect(mx - 3, by, 6, 2, TEAM[3]);
-      l.rect(mx - 3, by, 6, 1, TEAM[4]);
+      l.rect(mx - 4, by, 8, 2, TEAM[3]);
+      l.rect(mx - 4, by, 8, 1, TEAM[4]);
       l.rect(mx - 1, by - 3, 3, 3, SKIN[2]);
       l.set(mx - 1, by - 2, SKIN[0]);
       l.set(mx + 1, by - 2, SKIN[0]);
       l.rect(mx - 2, by - 5, 5, 2, VERD[3]);
       l.rect(mx - 1, by - 7, 3, 2, VERD[2]);
-      l.set(mx, by - 6, LEY[3]);
-      // the core in the chest, shown as a slot across a verdigris housing (a round core was a lamp)
-      l.rect(mx - 5, by + 5, 10, 6, VERD[1]);
-      l.rect(mx - 5, by + 5, 10, 1, BRONZE[3]);
-      slot(l, mx - 4, by + 7, 8, 2);
-      seam(l, mx - 3, by + 9, 6);
+      // the core in the chest, her slot, larger: a cut across a verdigris housing (a round core was a lamp)
+      l.rect(mx - 6, by + 5, 12, 6, VERD[1]);
+      l.rect(mx - 6, by + 5, 12, 1, BRONZE[3]);
+      slot(l, mx - 5, by + 7, 10, 3, f.dim);
       band(l, bx, by + 3, bw, 3);
     } else {
       // from behind: her back and the hatch's rim; vents either side of the core's housing
       l.rect(mx - 5, by - 1, 10, 2, VERD[3]);
       l.rect(mx - 3, by - 3, 6, 2, VERD[2]);
       l.rect(mx - 2, by - 5, 4, 2, VERD[3]);
-      grille(l, bx + 3, by + 9, bw - 6, 2);
-      plate(l, mx - 2, by + 3, 4, 5);
+      grille(l, bx + 3, by + 10, bw - 6, 2);
+      plate(l, mx - 7, by + 2, 14, 7);
     }
   },
   front(l, f, p) {
-    const { view, act, i, sA, sB } = f;
+    const { view, act, i } = f;
     const k = act === 'attack' ? [0.8, 1.6, 2, 0.2][i] : 0.3;
     const fire = act === 'attack' && i === 2;
-    // team plates on the pauldrons (her chest carries the core), five square so the enamel inside the rim is a patch
+    // team plates on the pauldrons (her chest carries the core), five square
     if (view !== 'side')
-      for (const s of [sA, sB]) {
-        const x = s[0] < f.cx ? s[0] - 5 : s[0] + 1;
-        plate(l, x, s[1] - 2, 5, 5);
-      }
-    else plate(l, sA[0] - 2, sA[1] - 2, 5, 5);
+      for (const s of [f.sA, f.sB]) plate(l, s[0] < f.cx ? s[0] - 5 : s[0] + 1, s[1] - 2, 5, 5);
+    else plate(l, f.sA[0] - 2, f.sA[1] - 2, 5, 5);
     const h = p.hA!;
     if (view === 'side') {
       // the Sluice Lance: a long bronze projector with a sluice-gate ring, levelled on the shot
@@ -1153,7 +1140,7 @@ const ASHLAR_SUIT: BotSpec = {
       if (act === 'attack' && i === 3) puff(l, h[0] + out * 2, h[1] - 6, 1.8);
     }
     const b = p.hB!;
-    lens(l, b[0] - out * 1.5, b[1] + 3, 2.2, 0.9);
+    lens(l, b[0] - out * 1.5, b[1] + 3, 2.2, 0);
   },
 };
 
@@ -1173,12 +1160,13 @@ function claw(l: Pix, x: number, y: number, shut: boolean, spread = 1, k = 1) {
   rod(l, x + k, y, x + k + o * 1.4, y + 6 * k, w, VERD);
   rod(l, x + k + o * 1.4, y + 6 * k, x + 0.5 * k + o * 0.4, y + 9 * k, t, BRONZE);
   rod(l, x, y + k, x, y + 7 * k, w, VERD);
-  if (!shut) l.rect(Math.round(x - k), Math.round(y + 8 * k), Math.max(1, Math.round(2 * k)), 1, LEY[3]);
+  if (!shut) l.rect(Math.round(x - k), Math.round(y + 8 * k), Math.max(1, Math.round(2 * k)), 1, LEY[1]);
 }
 
 /**
- * A coil pylon rising from the Colossus's back at x, from `y0` up `h` rows: a bronze mast wound with ley-lit coils that
- * climb it frame by frame, a lit bulb at its head. The silhouette no other unit has: two horns of light over the dome.
+ * A coil pylon rising from the Colossus's back at x, from `y0` up `h` rows: a bronze mast wound with ley coils that
+ * climb it frame by frame, a capped head. The silhouette no other unit has: two horns over the dome. Dim ley only:
+ * the slot is the one light that glows (DISTINCTNESS "At night").
  */
 function pylon(l: Pix, x: number, y0: number, h: number, k: number, phase: number, dim: number) {
   const top = y0 - h;
@@ -1189,13 +1177,15 @@ function pylon(l: Pix, x: number, y0: number, h: number, k: number, phase: numbe
     const hot = (c + phase) % n === 0;
     const rx = 3.4 * k - c * 0.35 * k;
     // each coil a straight lit duct across the mast (round, the coils and the bulb were lamps)
-    l.rect(Math.round(x - rx), y, Math.round(rx * 2), 1, hot ? LEY[3] : LEY[dim > 0.4 ? 1 : 2]);
+    l.rect(Math.round(x - rx), y, Math.round(rx * 2), 1, hot ? LEY[1] : LEY[0]);
+    // (its lit end in the dark step: the bake's rim of light lifted LEY[1] into the night glow)
+    l.set(Math.round(x - rx), y, LEY[0]);
     l.rect(Math.round(x - rx), y + 1, Math.round(rx * 2), 1, BRONZE[1]);
   }
   // its head a square cap, a slot of light across it
   const cw = Math.round(4 * k);
   block(l, Math.round(x - cw / 2), Math.round(top - k), cw, Math.round(3 * k), 1, VERD);
-  l.rect(Math.round(x - cw / 2) + 1, Math.round(top), cw - 2, 1, LEY[phase % 2 ? 2 : 3]);
+  l.rect(Math.round(x - cw / 2) + 1, Math.round(top), cw - 2, 1, LEY[phase % 2 ? 0 : 1]);
 }
 
 /** The Colossus drawn at `k` times a wrought's scale; on its scaffold its engine isn't fitted yet (`engine` false). */
@@ -1223,7 +1213,7 @@ function colossusSpec(k: number, engine = true): BotSpec {
       return { hA: [sA[0] + out * n(3), sA[1] + n(16) - reach - Math.max(0, sw)], hB: [sB[0] - out * n(3), sB[1] + n(16) - Math.max(0, -sw)] };
     },
     dress(l, f) {
-      const { view, bx, by, bw, act, i } = f;
+      const { view, bx, by, bw } = f;
       const mx = bx + Math.floor(bw / 2);
       // riveted seams, and the slot in the domed crown
       for (let x = bx + n(2); x < bx + bw - 1; x += n(4)) l.set(x, by + n(4), BRONZE[3]);
@@ -1231,17 +1221,15 @@ function colossusSpec(k: number, engine = true): BotSpec {
         const sy = by - n(4);
         l.rect(mx - n(6), sy - 1, n(12), 1, VERD[4]);
         slot(l, mx - n(5), sy, n(10), n(2));
-        const glow = act === 'attack' ? [1.2, 1.6, 1.4, 1.1][i] : 1 - f.dim * 0.4;
-        // the core behind a grate: slots of light between verdigris bars (a round core was a lamp)
+        // the core behind a grate: dim cuts between verdigris bars (a round core was a lamp; lit, a second beacon)
         l.rect(mx - n(6), by + n(6), n(12), n(9), VERD[1]);
         l.rect(mx - n(6), by + n(6), n(12), 1, BRONZE[3]);
-        for (const dy of [2, 5]) slot(l, mx - n(5), by + n(6) + n(dy), n(10), 2, Math.max(0, 1 - glow));
+        for (const dy of [2, 5]) cut(l, mx - n(5), by + n(6) + n(dy), n(10), 2);
         plate(l, mx - n(3), by + n(16), n(6), n(3));
       } else if (view === 'side') {
+        // (as wide as the crown's corner allows: wider, it stood out past the crown)
         l.rect(bx + bw - n(3), by - n(5), n(3), 1, VERD[4]);
         slot(l, bx + bw - n(3), by - n(4), n(3), n(2));
-        l.rect(bx + bw - n(2), by + n(6), n(2), n(8), LEY[3]);
-        l.rect(bx + bw - n(1), by + n(8), n(1), n(4), LEY[act === 'attack' ? 4 : 3]);
         plate(l, bx + n(4), by + n(7), n(6), n(5));
       } else {
         grille(l, bx + n(4), by + n(8), bw - n(8), n(3));
@@ -1259,7 +1247,7 @@ function colossusSpec(k: number, engine = true): BotSpec {
         const rx = bx - n(8);
         block(l, rx, by + n(1), n(11), n(16), n(2), VERD);
         band(l, rx, by + n(13), n(11), n(3), VERD);
-        slot(l, rx + n(2), by + n(7), n(7), 2, act === 'attack' ? 0 : f.dim * 0.5);
+        cut(l, rx + n(2), by + n(7), n(7), 2);
         pylon(l, rx + n(5), by + n(2), ph, k, phase, f.dim);
       } else if (engine && view === 'down') for (const x of [bx + n(6), bx + bw - n(7)]) pylon(l, x, by + n(2), ph, k, phase + (x > bx + bw / 2 ? 2 : 0), f.dim);
       // the gallery: a squat turret on each shoulder, a short barrel each
@@ -1311,8 +1299,8 @@ function mangoose(view: View, act: Act, i: number): Pix {
     const cx = 18;
     const bc = cx + (act === 'attack' ? [0, -1, -1, 0][i] : 0);
     const stride = act === 'walk' ? [3, 0, -3, 0][i % 4] : 1;
-    // a reversed knee in two clean strokes, a thigh cased in the side's enamel raked back to the knee and a
-    // verdigris shin forward to a flat foot: a "<" per leg. The far leg stands back and in shade.
+    // a reversed knee in two clean strokes, a verdigris thigh raked back to the knee and a verdigris shin forward to
+    // a flat foot: a "<" per leg. The far leg stands back and in shade.
     const leg = (l: Pix, s: number, far: boolean) => {
       const hx = bc + (far ? -2 : 1),
         kx = hx - 5 + s * 0.4,
@@ -1321,25 +1309,25 @@ function mangoose(view: View, act: Act, i: number): Pix {
         ay = foot - 1;
       const B = far ? KNEE.slice(0, 3) : KNEE;
       const V = far ? VERD.slice(0, 3) : VERD;
-      rod(l, hx, hipY, kx, ky, 4.4, far ? [TEAM[2], TEAM[2], TEAM[3]] : [TEAM[2], TEAM[3], TEAM[3], TEAM[3], TEAM[4]], far ? -0.1 : 0.05);
+      rod(l, hx, hipY, kx, ky, 4.4, far ? VERD.slice(0, 3) : VERD, far ? -0.1 : 0.05);
       rod(l, kx, ky, ax, ay, 2.6, far ? VERD.slice(0, 3) : VERD);
       l.rect(Math.round(ax) - 2, foot, 6, 1, V[1]);
       l.rect(Math.round(ax) - 1, foot - 1, 4, 1, V[2]);
       joint(l, kx, ky, 2, B);
     };
     layer(p, (l) => leg(l, -stride, true));
-    // the body: one long block of dressed stone, level, the enamelled lid along its back
+    // the body: one long block of dressed stone, level, the square plate on its flank (the lid enamelled along its
+    // back wrapped the block in the side's colour: DISTINCTNESS "At night")
     const x0 = bc - 15,
       bw = 30;
     layer(p, (l) => {
       l.rect(x0 + 1, by + 7, bw - 2, 2, VERD[1]);
       block(l, x0, by, bw, 9, 2);
-      block(l, x0, by, bw, 4, 2, ENAMEL, 0);
-      l.rect(x0 + bw - 4, by + 4, 4, 1, LIME[5]);
-      slot(l, x0 + bw - 4, by + 5, 4, 2, dim);
-      plate(l, bc - 6, by + 4, 8, 4);
+      lip(l, x0, by + 2, bw);
+      l.rect(x0 + bw - 6, by + 3, 6, 1, LIME[5]);
+      slot(l, x0 + bw - 6, by + 4, 6, 2, dim);
       band(l, x0, by + 7, bw, 3);
-      seam(l, x0 + 2, by + 5, 4);
+      plate(l, bc - 10, by + 2, 15, 6);
     });
     // the bolt-thrower on its back: a verdigris rail ending short of the hull's front (out past it, it read as a
     // second long gun beside the Parcival's), the crank's housing at the breech, short square limbs near its end, all
@@ -1375,7 +1363,7 @@ function mangoose(view: View, act: Act, i: number): Pix {
       const up = (s < 0 ? lift > 0 : lift < 0) ? 1 : 0;
       const x = s < 0 ? cx - 7 : cx + 3,
         ky = hipY + 7 - up;
-      block(l, x, hipY, 4, ky - hipY, 1, s < 0 ? [TEAM[2], TEAM[3], TEAM[3], TEAM[4]] : [TEAM[2], TEAM[2], TEAM[3], TEAM[3]], 0);
+      block(l, x, hipY, 4, ky - hipY, 1, s < 0 ? VERD.slice(1) : VERD.slice(0, 4), 0);
       l.rect(x, ky, 4, 1, BRONZE[3]);
       block(l, x + (s < 0 ? 1 : 0), ky + 1, 3, foot - ky - 1 - up, 1, VERD, 0);
       l.rect(x - (s < 0 ? 1 : 0), foot - up, 5, 1, VERD[2]);
@@ -1384,20 +1372,19 @@ function mangoose(view: View, act: Act, i: number): Pix {
   layer(p, (l) => {
     l.rect(cx - 6, by + 7, 12, 2, VERD[1]);
     block(l, cx - 7, by, 14, 9, 2);
-    block(l, cx - 7, by, 14, 4, 2, ENAMEL, 0);
+    lip(l, cx - 7, by + 2, 14);
     // the lid's corners filled square: the block's chamfer rounded its shoulders
-    for (const x of [cx - 7, cx + 6]) l.set(x, by, ENAMEL[3]);
+    for (const x of [cx - 7, cx + 6]) l.set(x, by, LIME[4]);
     // the bolt rail end-on, flush in the lid: a bolt's point toward the viewer, the crank from behind
     l.rect(cx - 2, by, 4, 1, VERD[4]);
     l.set(cx - 1 + (view === 'down' ? 0 : i % 2), by, view === 'down' ? (fired ? LEY[4] : BRONZE[4]) : BRONZE[3]);
     band(l, cx - 7, by + 7, 14, 3);
-    // enamel panels down the hull's flanks, so the side reads head-on and from behind as it does in profile
-    l.rect(cx - 7, by + 4, 2, 3, TEAM[3]);
-    l.rect(cx + 5, by + 4, 2, 3, TEAM[2]);
+    // the slot under the brow, the square plate under it (the enamelled lid and flank panels wrapped the block)
     if (view === 'down') {
-      l.rect(cx - 4, by + 4, 8, 1, LIME[5]);
-      slot(l, cx - 3, by + 5, 6, 2, dim);
-    } else grille(l, cx - 3, by + 4, 6, 1);
+      l.rect(cx - 4, by + 2, 8, 1, LIME[5]);
+      slot(l, cx - 3, by + 3, 6, 2, dim);
+    } else grille(l, cx - 3, by + 2, 6, 1);
+    plate(l, cx - 4, by + 5, 8, 4);
   });
   return p;
 }
@@ -1532,7 +1519,7 @@ function torcher(view: View, act: Act, i: number): Pix {
   // a box of ley at the kite's keel that keeps it up (a seam, not a surface)
   layer(p, (l) => {
     block(l, cx - 3, cy + 1, 6, 3, 1, VERD);
-    seam(l, cx - 2, cy + 2, 4);
+    cut(l, cx - 2, cy + 2, 4);
   });
   return p;
 }

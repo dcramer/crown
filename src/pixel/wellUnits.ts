@@ -14,16 +14,18 @@ const P = part;
 const STONE = [0x4c4940, 0x6e6a5c, 0x948e7c, 0xb8b09a];
 /** The lens's rod in verdigris (the kit's, its darkest four): warm bronze in mass is the Gnash's. */
 const VERD = KIT_VERD.slice(0, 4);
-const AETH = [LEY[1], LEY[1], LEY[2], LEY[3]];
 /**
- * His mason's cap in the side's colour: a verdigris cap left him a 2% bib with no patch to see at 1× (round 6,
- * tools/audit/teamcheck.mjs); the cap is the one mass every facing shows. His tunic was dyed too until round 9, and
- * a gang of Ingeneers was one block of the side's colour; it is grey cloth now. On the ramp's darker steps: lit, a
- * teal side sat beside his goggles' and lens's ley green at night.
+ * His mason's cap in verdigris, the wrought's metal: in the side's colour it was the Company's dyed cap, and a red cap
+ * by a machine read as the Gnash (DISTINCTNESS "At night"). His side is a square enamel badge on his apron, and the
+ * plate on his tool block.
  */
-const CAP = [R.team[0], R.team[1], R.team[1], R.team[2]];
-/** Lens glass: lit through, so the form shading never dulls it. */
-const GLOW = [LEY[1], LEY[2], LEY[2], LEY[3]];
+const CAP = KIT_VERD.slice(1);
+const BADGE = [R.team[1], R.team[2], R.team[2], R.team[2]];
+/** The lens's glass, lit through as his slot (`LEY[3]`, a `LEY[4]` heart), so the form shading never dulls it. */
+const AETH = [LEY[3], LEY[3], LEY[3], LEY[3]];
+const GLOW = [LEY[4], LEY[4], LEY[4], LEY[4]];
+/** The block's seam: a dim line of ley, never lit after dusk (the lens is his one light). */
+const SEAM = [LEY[0], LEY[0], LEY[0], LEY[0]];
 
 /** The lens's and goggles' rims in verdigris (councilKit's VERD, its lightest four). */
 const LENS_RIM = KIT_VERD.slice(1);
@@ -37,34 +39,35 @@ const beamLens: [Part, Part, Part] = [
   P(0, 1, '.....bbb', 'dddddbob', '.....bbb'),
 ];
 /**
- * His tool block: a dressed stone on his back, a seam of ley across it (centred behind him: off to one side it read as
- * a box he carried). Wider than his shoulders and over his cap, so in flat black he is bent under a block (at his
+ * His tool block: a dressed stone on his back, a dim seam of ley across it (centred behind him: off to one side it read
+ * as a box he carried). Wider than his shoulders and over his cap, so in flat black he is bent under a block (at his
  * back's size it was a hump, and he was any people's worker).
  */
-// (a squared enamel plate in his cap's colour across its top: the stone alone left the side under a tenth of him)
-const TOOL_BLOCK = ['qqqqqqqqqqqq', 'qhhhhhhhhhhq', 'qhhhhhhhhhhq', 'qqqqqqqqqqqq', 'qeeeeeeeeeeq', 'qqqqqqqqqqqq', 'qqqqqqqqqqqQ'];
+// (a square enamel plate at its middle, the wrought's: the badge alone left the side under a tenth of him)
+const TOOL_BLOCK = ['qqqqqqqqqqqq', 'qqqnnnnnnqqq', 'qqqnnnnnnqqq', 'qqqnnnnnnqqq', 'qqqnnnnnnqqq', 'qzzzzzzzzzzq', 'qqqqqqqqqqqQ'];
 const SIDE_BLOCK = TOOL_BLOCK.map((r) => r.slice(3));
 
 /**
- * The Ingeneer: an apprentice in grey cloth and a leather apron, a mason's cap in the side's colour with ley goggles, a beam lens in hand and
- * a dressed stone tool block on his back (a pick alone left him the other peoples' worker).
+ * The Ingeneer: an apprentice in grey cloth and a leather apron badged in the side's colour, a verdigris mason's cap
+ * and dark goggles, a beam lens in hand lit sea-green as his slot, and a dressed stone tool block on his back (a pick
+ * alone left him the other peoples' worker).
  */
 export const TENDER: FigureSpec = {
   squat: true,
   // (from behind, the lens alone rose two pixels over his tool block: his blow never showed)
   overhead: true,
-  mats: { h: CAP, c: R.cloth, a: R.leather, t: R.cloth, l: R.leather, s: R.skin, w: R.steel, d: VERD, g: R.gold, q: STONE, b: LENS_RIM, e: AETH, o: GLOW },
+  mats: { h: CAP, n: BADGE, c: R.cloth, a: R.leather, t: R.cloth, l: R.leather, s: R.skin, w: R.steel, d: VERD, g: R.gold, q: STONE, b: LENS_RIM, e: AETH, o: GLOW, z: SEAM },
   head: {
     // (a cap a row taller than a plain one, and in profile a flap down the back of the head: its top row takes the
     // light, and the two left under it were a stripe that never made a patch at 1×)
-    down: P(4, 4, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.bobbob.', '.ssssss.', '..ssss..'),
+    down: P(4, 4, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.bdbbdb.', '.ssssss.', '..ssss..'),
     up: P(4, 4, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', '.bbbbbb.', '.ssssss.', '..ssss..'),
-    side: P(2, 4, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhbbob', '..ssssss', '...ssss.'),
+    side: P(2, 4, '..hhhh..', '.hhhhhh.', 'hhhhhhhh', 'hhhhhhhh', 'hhhhbbdb', '..ssssss', '...ssss.'),
   },
   torso: {
-    down: P(5, 0, '..cccccc..', '.cttttttc.', 'ccattttacc', 'ccaaaaaacc', 'ccaaaaaacc', 'ssaaaaaass'),
+    down: P(5, 0, '..cccccc..', '.cttttttc.', 'ccannnnacc', 'ccannnnacc', 'ccannnnacc', 'ssannnnass'),
     up: P(5, 0, '..cccccc..', '.cttttttc.', 'cckttttkcc', 'ccatttacc.', 'cccccccccc', 'sscccccccs'),
-    side: P(3, 0, '.cccc..', 'cctttc.', 'cctttaa', '.ctaaa.', '.caaaa.', '.ccccc.'),
+    side: P(3, 0, '.cccc..', 'cctttc.', 'cctttaa', '.ctann.', '.caann.', '.ccccc.'),
   },
   arm: P(1, 4, 'cc', 'cc', 'cc', 'cc', 'ss'),
   weapon: beamLens,
