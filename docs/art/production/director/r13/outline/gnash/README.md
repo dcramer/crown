@@ -1,30 +1,27 @@
-# Gnash outline pass (r13)
+# Gnash outline pass (r13), with the head-rule fixes
 
-The DISTINCTNESS outline table is drawn with today's palette, moving only shapes and poses (no defs, rules or movement). The Flame Tankard is the owner's unit, merged from main and checked here.
+The DISTINCTNESS Gnash table on main (c704ea45), drawn with today's palette: shapes and poses only, no defs, rules or colours. The fixes after the blind read (people at 4x 83 → 63%, "flat-brimmed hats") follow the head rule: no pale level line across a Gnash head, nothing above the crown. Main (origin/main) is above the branch on every sheet.
 
-- `horn-black-<role>.png`: each role in flat black, idle, walk, wind-up and hit, S/SE/E at 1x and 4x, with main above.
-- `role-row.png`: the roles and the Tankard side by side at 4x (S over E, then SE).
-- `beasts.png`: Tusk Rider, Hogtillery, Hogvester, Yak and Tankard in S, SE, E and N. The Tankard head-on is two crews' level horns over the drum: crew, then barrel.
-- `ingame-day.png`, `ingame-night.png`: `recog-size --lineup horn,crown --strip --zooms 4`, main's build above the branch's.
-  - The open-ground spot was clear of shroud and needed no fix.
-  - `--before` fails in the tool (nothing found on the first shot), so each build was shot alone and the two were stacked.
-  - `lineup-4x-*.png` show the branch beside the Empire.
+- `horn-black-<role>.png`: flat black, idle, two walk steps, wind-up and hit, S/SE/E at 1x and 4x. Redrawn for worker, melee, ranged, cavalry and tankard; the rest are from 00ff5727, unchanged.
+- `heads-4x.png`: the Conscript's, Drudge's and Rocket Shoulder's heads beside the Triflemen's and Pikeneers' (r13-company-outline f5f58d34), flat black, day and night.
+- `colour-row-4x.png`, `colour-row-4x-night.png`: every Gnash unit idle, S over E, through the game grade.
+- `night-row-3x.png`: the Tusk Rider beside the Conscript at 3x, night then day.
+- `role-row.png`: the five changed units in flat black on one ground line. `beasts.png`, `ingame-*`, `lineup-*` are 00ff5727's (the old Tusk Rider).
 
-**Measures** (drawn px at 1x, idle):
+**What changed**
 
-- Conscript: 18 tall (main 18; the Empire's melee 21, the Company's 20).
-- Against the Conscript: Drudge 19 (1.06), Sabotusk 17 (0.94), Rocket Shoulder 17 with a 23-px tube.
-- Against the Conscript, the tall ones: Blackened Hand 28 with the staff (1.55), Ruk 35 with the staff and about 25 without (1.4).
-- Profiles: Hogtillery 44 × 27 (1.6×) since the owner's barrel-forward ruling; it was 55 × 19 when the barrel trailed. Hogvester 50 × 19; Yak 42 × 41.
-- Drudge sack against back width: 18 against 11 from behind (1.6×), 16 against 11 head-on.
+- Conscript: a domed bronze bowl helm, crest set into the crown; pale ram's horns from the temples curled down to a hook at the jaw beside the tusks. The shield is a step bigger. The Tankard's crew, the Tusk Rider and the Rocket Spotter wear the same head.
+- Drudge: hornless; the sack is dark hide, lumpy, slung behind his left shoulder and rising behind his head. Seed glows at its mouth. A dyed patch replaces the band, which made a brim.
+- Rocket Shoulder: small ram's hooks on the cap; the tube is five rows deep and level in every side facing, green at the breech.
+- Tusk Rider (and the Stealth Boar, the same sprite): the boar is 1.3x longer and 0.86x as tall, with big bone tusks and a pale bristle ridge. The glaive is couched level past the tusks. In profile the back is 26 px against a 13 px rider (2.0x; main 20 against 14, 1.4x). The sprite is 23 px tall, idle E (main 26).
+- The lit-top lift (`litHats`) skips the bronze helm and crest. Lifted, it drew a pale arc over the dome.
 
-**Rolecheck**: artcheck `roleDistance` sil, main → branch, bar 0.30.
+**Numbers.** Stature is unchanged (the anchors didn't move).
 
-- Hogtillery (barrel forward): ~Hogvester 0.27 → 0.38, ~Tankard 0.34 → 0.37 (0.29 from behind with the barrel back), ~Tusk Rider 0.32 → 0.42, ~Yak 0.35 → 0.33.
-- Tusk Rider: ~Hogvester 0.28 → 0.40, ~Yak 0.46 → 0.41, ~Tankard 0.52 → 0.54. Hogvester: ~Yak 0.51 → 0.61, ~Tankard 0.46 → 0.52. Yak~Tankard 0.31 → 0.40.
-- The folk pairs lose sil but gain read:
-  - Drudge~Conscript: sil 0.33 → 0.31, read 0.70 → 0.76.
-  - Drudge~Sabotusk: sil 0.38 → 0.32, read 0.58 → 0.68.
-  - Conscript~Sabotusk: sil 0.40 → 0.33, read 0.72 → 0.68.
-- Every pair is above the bar, and art.test flags 0.
-- palette-split (Gnash against the Empire, the Company and the Rime; all four scenes): every overlap is within 2 points of main, since no colour changed. The largest move is against the Empire, winter-night, 70 → 72% shared.
+- teamcheck and `--cb` both flag 0. Shares: Drudge 12%, Conscript 13%, Rocket 13%, Tusk Rider 11%.
+- palette-split intersection (vale day/night/meld, winter night), main → branch: Empire 65/71/70/69 → 64/71/73/69 (the meld re-run gave 71 → 72); Company (main's) 70/82/82/80 → 67/83/82/79; Rime 13/9/25/17 → 13/9/24/17.
+
+**Rolecheck** (artcheck sil, bar 0.30):
+
+- Gnash pairs, main → branch, worst five (art.test flags 0): Tusk Rider~Ruk 0.38 → 0.31; Sabotusk~Borrowed 0.38 → 0.31; Tusk Rider~Hogtillery 0.32 → 0.31; Drudge~Sabotusk 0.38 → 0.33; Conscript~Sabotusk 0.40 → 0.34.
+- Against the Company outline, worst five (main's Gnash in brackets): Tusk Rider~Arbalest Team 0.21 from behind (0.17); Tusk Rider~Outrider 0.25 head-on (0.28); Ruk~Arbalest Team 0.26 from behind (0.35; Ruk is 00ff5727's); Hogtillery~Hired Drake 0.31; Tusk Rider~Ribald Gun 0.31.
