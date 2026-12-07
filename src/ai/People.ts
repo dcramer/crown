@@ -60,6 +60,14 @@ export interface Core {
 /** Free to take an order now: an empty queue, or for a Rimeswarm Maw, every cocoon already on a larva (Swarm.ts). */
 export const free = (b: Building) => (b.faction === 'rime' && isSeat(b.key) ? !b.queue.some((q) => !q.started) : b.queue.length === 0);
 
+/**
+ * The gold to keep back for something that also costs aether: the share of its gold that its aether has reached, so
+ * the two come in together. Gold held whole for a Mammoth Tusker 300 aether short bought nothing while the army it
+ * could have trained lost 2 to 1 (11 of 24 games), and an Empire sat on 3-6k for its castle and then its Wonder for
+ * minutes; holding none until the aether was there, its army spent the 4000 and the Wonder came half as often.
+ */
+export const holdGold = (p: Player, c: Cost) => (p.oil + 100 >= c.oil ? c.gold : Math.floor((c.gold * p.oil) / c.oil));
+
 export class Plan {
   /** Buildings raised first, in order, beside the supply and the veins the core sees to itself. */
   opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1]];
@@ -159,13 +167,9 @@ export class Plan {
   reserveAether() {
     return 0;
   }
-  /**
-   * The gold to keep back for a champion: all of it once its aether is nearly there, none before. Gold held for a
-   * Mammoth Tusker 300 aether short bought nothing while the army it could have trained lost 2 to 1 (11 of 24 games).
-   */
+  /** The gold to keep back for a champion (`holdGold`). */
   protected held(key: UnitKey) {
-    const c = unitDef(this.p.faction, key).cost;
-    return this.p.oil >= c.oil - 100 ? c.gold : 0;
+    return holdGold(this.p, unitDef(this.p.faction, key).cost);
   }
 
   /** A unit out on one of this plan's errands (a Monk fetching a relic, a Whisp behind the army): no spell interrupts it, and the economy doesn't put it to work. */
