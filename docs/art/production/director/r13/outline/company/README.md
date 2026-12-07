@@ -10,6 +10,7 @@ Only outline and pose change, with the same palette. Each new shape is set again
 - `ingame-shearman-lee-4x.png`: three Triflemen and two Pikeneers crouched (`c`) in the Shearman's lee, under the rule's 2.5-tile cover, by day and at night.
 - `chevrons-before-after.png`: two leads with three chevrons and two at captain's rank, at battle zoom, 1:1 crops of 1920×1080. Day is on top and night below, with main above the branch in each pair.
   - The over-head mark is now short bronze bars, 5 px wide and 2 px per rank, or a small dull coin. The HUD keeps the gilt badge.
+- `badge-anchor.png`: four squads with badges (Triflemen rank 2, Arbalest Team rank 3, mounted Outriders rank 1, Pikeneers at captain's rank), mates placed a step and two behind the lead, paused, 1× beside 2×. The rows are main before (c9d79e06), cc807279, and now. The badge now rides 2 px over the squad's topmost drawn head: each man's frame's first opaque row, not his stature. Its gap over that top goes from 7, 6, 7 and 0 px to −9, −33, −19 and −20 (cc807279, inside the squad) to 2, 2, 2 and 2.
 
 ## Measures (idle, art px; an Empire line man is 19)
 
