@@ -273,6 +273,30 @@ test('a tribute wagon whose hall is built over on the side it is sent to goes ro
   s.dispose();
 });
 
+test('a soldier trained beside a nook the town has closed off steps out on the open side and reaches its rally', () => {
+  // a Gnash barracks' side toward the map's middle opened onto five tiles its own hall, farms and a second barracks
+  // had shut in: every soldier it trained stepped out there, and 31 stood in it by forty minutes
+  const s = scenario({ map: 'waste' });
+  const g = s.game,
+    m = g.map;
+  const c = s.clearing(24, 12, (N * TILE) / 2, (N * TILE) / 2);
+  const tx = c.tx + 6,
+    tz = c.tz + 4;
+  const b = s.building('barracks', 0, tx, tz);
+  // the nook: the column along the barracks' east side, trees round it
+  for (let z = tz - 1; z <= tz + 3; z++) m.trees[z * N + tx + 4] = 1;
+  m.trees[(tz - 1) * N + tx + 3] = m.trees[(tz + 3) * N + tx + 3] = 1;
+  m.version++;
+  assert.ok(m.landFree(tx + 3, tz + 1) && g.landPath.pocket(tx + 3, tz + 1, 64), 'a three-tile nook on the side toward the rally');
+  const r = s.tile(tx + 16, tz + 1);
+  s.issue(0, { k: 'rally', b: b.id, x: r.x, z: r.z });
+  const before = new Set(s.units(0));
+  g.spawnTrained(b, 'melee');
+  const u = s.units(0).find((x) => !before.has(x))!;
+  s.until(() => near(u, r.x, r.z, 3 * TILE), 40, 'the soldier reaching its rally');
+  s.dispose();
+});
+
 test('soldiers at rest stand loose enough to count: a rally and a group move settle with no two shoulder to shoulder', () => {
   // a barracks rallying sixteen footmen, one at a time, as a player trains them
   const s = scenario({ map: 'waste', seed: 3 });
