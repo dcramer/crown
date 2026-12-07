@@ -3,6 +3,7 @@
 The DISTINCTNESS Gnash table on main (c704ea45), drawn with today's palette: shapes and poses only, no defs, rules or colours. The fixes after the blind read (people at 4x 83 → 63%, "flat-brimmed hats") follow the head rule: no pale level line across a Gnash head, nothing above the crown. Main (origin/main) is above the branch on every sheet.
 
 - `horn-black-<role>.png`: flat black, idle, two walk steps, wind-up and hit, S/SE/E at 1x and 4x. Redrawn for worker, melee, ranged, cavalry and tankard; the rest are from 00ff5727, unchanged.
+- `head-gaps-4x.png`: the Conscript's and the Tankard's flat-black heads, S, SE and E at 4x, the ground between hook and head in red.
 - `heads-4x.png`: the Conscript's, Drudge's and Rocket Shoulder's heads beside the Triflemen's and Pikeneers' (r13-company-outline f5f58d34), flat black, day and night.
 - `colour-row-4x.png`, `colour-row-4x-night.png`: every Gnash unit idle, S over E, through the game grade.
 - `night-row-3x.png`: the Tusk Rider beside the Conscript at 3x, night then day.
@@ -10,7 +11,7 @@ The DISTINCTNESS Gnash table on main (c704ea45), drawn with today's palette: sha
 
 **What changed**
 
-- Conscript: a dark bowl helm of sooty bronze under a black crest; pale ram's horns, the only pale thing on the head, hang a pixel clear of it from the temples to a hook beside the tusks, widest at the cheek (the first pass, a pale dome joined to the horns, read as a straw hat). The shield is a step bigger. The Tankard's crew, the Tusk Rider and the Rocket Spotter wear the same head.
+- Conscript: a dark bowl helm of sooty bronze under a black crest, and a pale ram's curl each side, rooted on the dome at the brow, round and down to the cheek by the tusk. Each curl rings a hole of ground and stands clear of the shoulders (the head sits three rows higher on them), so the flat black is a dome with two curls. The Tankard's crew and the Rocket Spotter wear it; the Tusk Rider keeps his close-horned head (`rider`).
 - Drudge: hornless; the sack is dark hide, lumpy, slung behind his left shoulder and rising behind his head. Seed glows at its mouth. A dyed patch replaces the band, which made a brim.
 - Rocket Shoulder: small ram's hooks on the cap; the tube is five rows deep and level in every side facing, green at the breech.
 - Tusk Rider (and the Stealth Boar, the same sprite): the boar is 1.3x longer and 0.86x as tall, with big bone tusks and a pale bristle ridge. The glaive is couched level past the tusks. In profile the back is 26 px against a 13 px rider (2.0x; main 20 against 14, 1.4x). The sprite is 23 px tall, idle E (main 26).
@@ -23,5 +24,5 @@ The DISTINCTNESS Gnash table on main (c704ea45), drawn with today's palette: sha
 
 **Rolecheck** (artcheck sil, bar 0.30):
 
-- Gnash pairs, main → branch, worst five (art.test flags 0): Tusk Rider~Ruk 0.38 → 0.31; Tusk Rider~Hogtillery 0.32 → 0.31; Sabotusk~Borrowed 0.38 → 0.31; Drudge~Sabotusk 0.38 → 0.33; Conscript~Sabotusk 0.40 → 0.33.
+- Gnash pairs, main → branch, worst five (art.test flags 0): Tusk Rider~Ruk 0.38 → 0.31; Tusk Rider~Hogtillery 0.32 → 0.31; Sabotusk~Borrowed 0.38 → 0.31; Drudge~Sabotusk 0.38 → 0.33; Conscript~Tusk Rider 0.39 → 0.34.
 - Against the Company outline, worst five (main's Gnash in brackets): Tusk Rider~Arbalest Team 0.22 from behind (0.17); Ruk~Arbalest Team 0.26 from behind (0.35; Ruk is 00ff5727's); Tusk Rider~Outrider 0.26 head-on (0.28); Tusk Rider~Ribald Gun 0.30; Hogtillery~Hired Drake 0.31.
