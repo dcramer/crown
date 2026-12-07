@@ -78,7 +78,8 @@ function spark(p: Pix, x: number, y: number) {
 /**
  * One frame. `dir` is the heading (0 south, clockwise through east, as every unit row); the trail runs
  * the other way, squashed for the camera's tilt. `f` steps the walk's bob, the flicker and the sparks' orbit.
- * `laden`, hauling gold home: it rides two pixels lower and its walk sinks and holds rather than lifts (a laden drift).
+ * `laden`, hauling gold home: it rides three pixels higher, its net of ore hung under it near the ground (pixel/haul.ts),
+ * and its walk sinks and holds rather than lifts (a laden drift).
  */
 function frame(dir: number, pose: Pose, f: number, laden = false): Pix {
   const p = new Pix(C, C);
@@ -103,7 +104,7 @@ function frame(dir: number, pose: Pose, f: number, laden = false): Pix {
   }
   // the walk bobs a pixel; the strike draws in, swells, then flares toward the foe
   const bob = pose === 'walk' ? (laden ? [0, 0, 1, 1] : [0, -1, -1, 0])[f] : 0;
-  const cy = CY + bob + (laden ? 2 : 0);
+  const cy = CY + bob + (laden ? -3 : 0);
   const r = pose === 'attack' ? [3.2, 4.4, 4.8][f] : 3.8;
   // the sparks orbit a quarter turn a frame; the far one goes on first, under the light
   const th = (f * Math.PI) / 2 + 0.6;

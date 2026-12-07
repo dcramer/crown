@@ -21,7 +21,7 @@ import { whispFrames } from './whisp';
 import { HAUL } from './haul';
 import { councilFrames } from './councilUnits';
 import { elmsUnitFrames } from './elms/units';
-import { MARK } from './elms/kit';
+import { MARK, UNLIFTED } from './elms/kit';
 import { gnashUnitFrames } from './gnash/units';
 import { TENDER } from './wellUnits';
 import { DEFROSTER, rimeBeast, withBurrow } from './rimeUnits';
@@ -613,7 +613,7 @@ function massed(m: MWFrames): MWFrames {
  * a dark drake keeps an edge over the dark pines (without it the drakes were brown smears over the woods).
  * The fallen lie on the ground and keep their colour.
  */
-function skylit(m: MWFrames, k = 0.55): MWFrames {
+function skylit(m: MWFrames, k = 0.55, keep = MARK): MWFrames {
   let at = 0,
     die = 1e9;
   for (const st of m.sets) {
@@ -626,7 +626,7 @@ function skylit(m: MWFrames, k = 0.55): MWFrames {
     for (let y = 0; y < p.h; y++)
       for (let x = 0; x < p.w; x++) {
         const v = p.px[y * p.w + x];
-        if (!v || ink(v) || (v & 0xfffff0) === 0xff00f0 || MARK.has(v & 0xffffff)) continue;
+        if (!v || ink(v) || (v & 0xfffff0) === 0xff00f0 || keep.has(v & 0xffffff)) continue;
         const up = y > 0 ? p.px[(y - 1) * p.w + x] : 0;
         const up2 = y > 1 ? p.px[(y - 2) * p.w + x] : 0;
         if (up && !(ink(up) && !up2)) continue;
@@ -695,8 +695,8 @@ function grow(m: MWFrames, k = 4 / 3): MWFrames {
 }
 // every ground unit's top edge a touch lit (a fifth of the flyers' sky light), so a dark figure keeps an edge
 // on dark ground and in the woods; flyers bring their own, stronger
-const outlined = (m0: MWFrames, team: number, lit = true): MWFrames => {
-  const m = lit ? skylit(m0, 0.22) : m0;
+const outlined = (m0: MWFrames, team: number, lit = true, keep = MARK): MWFrames => {
+  const m = lit ? skylit(m0, 0.22, keep) : m0;
   // the falling and the fallen keep only a dark team trace: a bright outline made corpses read as living men
   let at = 0,
     die = -1;
@@ -704,7 +704,7 @@ const outlined = (m0: MWFrames, team: number, lit = true): MWFrames => {
     if (st.action === 'die') die = at;
     at += st.n;
   }
-  return { ...m, frames: m.frames.map((r) => r.map((p, i) => teamOutline(p, team, die >= 0 && i >= die))) };
+  return { ...m, frames: m.frames.map((r) => r.map((p, i) => teamOutline(p, team, die >= 0 && i >= die, keep))) };
 };
 
 export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = ''): MWFrames | null {
@@ -725,7 +725,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
   if (k === 'wagon') return outlined(wagonFrames(team), team);
   // the Night Elms' production art (elms/units.ts)
   const elms = f === 'wild' ? elmsUnitFrames(k, team, variant) : null;
-  if (elms) return outlined(elms, team);
+  if (elms) return outlined(elms, team, true, k === 'caster' ? UNLIFTED : MARK);
   // the Gnash's production art (gnash/units.ts)
   // (only the Gnash have a Hogvester: whoever's table asks, it is theirs)
   const gn = f === 'horn' || k === 'hogvester' ? gnashUnitFrames(k, team, variant) : null;
@@ -852,7 +852,7 @@ export function mwUnitFrames(f: Faction, k: UnitKey, team: number, variant = '')
  * the lit side), a rim of light inside it, a step of shadow and a specular catch. Neutral sprites pass
  * through untouched.
  */
-function teamOutline(p: Pix, team: number, dead = false): Pix {
+function teamOutline(p: Pix, team: number, dead = false, keep = MARK): Pix {
   if (team === NEUTRAL) return p;
   const q = dropIslands(p.clone());
   const src = q.clone();
@@ -907,7 +907,7 @@ function teamOutline(p: Pix, team: number, dead = false): Pix {
         const i = y * W + x,
           v = src.px[i];
         // (never the team placeholder, swapped later at bake time, and never past bone: no pure white)
-        if (!v || rim[i] || shadeEdge[i] || isInk(v) || (v & 0xfffff0) === 0xff00f0 || MARK.has(v & 0xffffff)) continue;
+        if (!v || rim[i] || shadeEdge[i] || isInk(v) || (v & 0xfffff0) === 0xff00f0 || keep.has(v & 0xffffff)) continue;
         if (rim[i - 1] || rim[i - W]) {
           // (capped at 0xd0: higher, the grade took spear tips and helms to pure white and a crowd sparkled)
           const up = (c: number) => Math.min(Math.max(c, 0xd0), Math.round(c * 1.36 + 14));

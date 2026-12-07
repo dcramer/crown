@@ -16,7 +16,7 @@
  */
 import { Pix } from '../Pix';
 import type { Ramp } from '../palette';
-import { ASH, LEATHER, LIMB, MOON, SKIN, SPRIG, TEAM, ball, bar, crescent, fray, sprig, tone } from './kit';
+import { ASH, LEATHER, LIMB, MOON, MOON_HEART, SKIN, SPRIG, TEAM, ball, bar, crescent, fray, sprig, tone } from './kit';
 import { BOB, STRIDE, part, type Ask, type Painter } from './rig';
 
 // (two rows over the others' 28, the Sentinel's bow and peak, and four columns, the claw's blow and the crook's cast:
@@ -63,9 +63,15 @@ const VIEWS: View[] = [0, 1, 2, 3, 4].map((i) => ({ i, c: Math.cos((i * Math.PI)
 const viewOf = (a: Ask) => VIEWS[a.view === 'down' ? 0 : a.view === 'up' ? 4 : a.turn > 0 ? 1 : a.turn < 0 ? 3 : 2];
 
 /** A rig point's screen x (L to the figure's left, F forward). */
-const sx = (v: View, L: number, F: number) => OX + L * v.c + F * v.s;
+const sx = (v: View, L: number, F: number) => OX + wing + L * v.c + F * v.s;
+/**
+ * Rows of sky over the shared canvas, and columns either side of it, for the figure being painted: the Talion's, for
+ * the light in her crook (the rest of the line on foot keep their 32 × 30).
+ */
+let sky = 0,
+  wing = 0;
 /** A height's screen y. */
-const Y = (y: number) => FOOT - y;
+const Y = (y: number) => FOOT + sky - y;
 
 /** A ring of a solid at one height: centre (L, F), radii across (rl) and front to back (rf). */
 type Ring = [number, number, number, number];
@@ -79,7 +85,7 @@ function solid(l: Pix, v: View, y0: number, y1: number, ring: (t: number) => Rin
   const u0 = o.u0 ?? -Math.PI,
     u1 = o.u1 ?? Math.PI;
   for (let yy = Math.floor(Y(y1)); yy < Math.ceil(Y(y0)); yy++) {
-    const y = FOOT - yy - 0.5;
+    const y = FOOT + sky - yy - 0.5;
     if (y < y0 - 0.01 || y > y1 + 0.01) continue;
     const t = (y - y0) / Math.max(0.01, y1 - y0);
     const [L, F, rl, rf] = ring(t);
@@ -578,6 +584,9 @@ function bow(p: Pix, v: View, a: Ask, st: number, sh: number, hip: number, lean:
 
 // (the tallest of the line on foot, under the Warden: her cowl over the Sentinel's hood, her crook over both)
 const TA = { hip: 13, sh: 18.2, B: 1.5, D: 1.3, lean: 0.24 };
+/** Her canvas, taller and wider than the line's for the crook and its light. */
+const TA_SKY = 4,
+  TA_W = W + 10;
 /** Her staff hand, per heading: raised at her left side head-on, before her turned, at the end of a long arm. */
 const STAFF_HAND: Hands = [[6.8, 14.8], [6.6, 15], [6.4, 14.8], [6.4, 15], [-6.8, 14.8]];
 
@@ -585,7 +594,17 @@ const STAFF_HAND: Hands = [[6.8, 14.8], [6.6, 15], [6.4, 14.8], [6.4, 15], [-6.8
 const barred = (bar = 0.26) => (x: number, y: number, val: number) => tone(OWL, val - ((y + ((x >> 1) & 1)) % 3 === 0 ? bar : 0), x, y);
 
 function talion(a: Ask): Pix {
-  const p = new Pix(W, H);
+  sky = TA_SKY;
+  wing = (TA_W - W) / 2;
+  try {
+    return talionAt(a);
+  } finally {
+    sky = wing = 0;
+  }
+}
+
+function talionAt(a: Ask): Pix {
+  const p = new Pix(TA_W, H + TA_SKY);
   const v = viewOf(a);
   const { walking, stride, stir, bob, st } = stance(a);
   const hip = TA.hip - bob,
@@ -599,7 +618,7 @@ function talion(a: Ask): Pix {
   // the feathered cloak behind her: narrow and close, or spread wide as wings on the cast, its edges in feather points
   const cloak = () =>
     part(p, (l) => {
-      const c = new Pix(W, H);
+      const c = new Pix(TA_W, H + TA_SKY);
       // (spread, the cloak rises off the robe to the arms: a wing each side, its tips up and out, the bell bare under it)
       const y0 = 1.4 + wings * (sh - 7),
         y1 = sh + 0.6 + wings * 2.4;
@@ -608,7 +627,7 @@ function talion(a: Ask): Pix {
       fray(c, { every: 2, seed: 4, sides: 'lrb', long: 0.4 });
       l.blit(c, 0, 0);
       if (v.back) {
-        const t = new Pix(W, H);
+        const t = new Pix(TA_W, H + TA_SKY);
         solid(t, v, hip - 2, sh, () => [0, lean(hip) - 0.4, 1.8, D + 1.5], TEAM, { u0: Math.PI - 1.1, u1: Math.PI + 1.1, seen: true, paint: () => TEAM[3] });
         lop(t, 3, 2);
         l.blit(t, 0, 0);
@@ -619,14 +638,15 @@ function talion(a: Ask): Pix {
   part(p, (l) => {
     // the owl robe to the ground, a bell wider at the hem than her shoulders, the stirring hem in step: barred
     // feathers, no legs showing (narrow, it read as two legs: caster 2/20 in the outline read)
-    const r = new Pix(W, H);
+    const r = new Pix(TA_W, H + TA_SKY);
     const top = hip + 1;
     solid(r, v, 0.6, top, (t) => {
       const u = Math.pow(1 - t, 1.4);
       return [0, sw * (1 - t) * 0.8 + lean(0.6 + t * (top - 0.6)), B + 0.1 + u * 4.2 + stir * (1 - t) * 0.4, D + 0.2 + u * 4.6];
     }, OWL, { bias: 0.08, fall: 0.1, paint: barred() });
-    // (her side in a hem round the bell, deeper at one side: a strip down her front read as the Empire's panel)
-    hem(r, 3, 2);
+    // (her side in a shallow, ragged hem round the bell, deeper at one side: a strip down her front read as the
+    // Empire's panel, and a deep one outshone the bell and the light)
+    hem(r, 1, 1);
     fray(r, { every: 2, seed: 6, sides: 'lrb', long: 0.4 });
     l.blit(r, 0, 0);
     solid(l, v, hip, sh, (t) => [0, lean(hip + t * (sh - hip)), B - 0.1 + t * 0.2, D - 0.1 + t * 0.2], OWL, { bias: 0.08, paint: barred(0.12) });
@@ -657,6 +677,8 @@ function talion(a: Ask): Pix {
       hf = lean(hy) + 2;
     const hx = S(0, hf);
     ball(l, hx - 0.5, Y(hy), 2.7, 2.9, COWL, 0.06);
+    // a band of her side round the hood's fall, where it meets the mantle (the share the hem gave up)
+    for (let y = R(Y(hy)) + 1; y <= R(Y(hy)) + 2; y++) for (let x = 0; x < l.w; x++) if (l.has(x, y)) l.set(x, y, TEAM[y === R(Y(hy)) + 1 ? 3 : 2]);
     face(l, v, hx, hy, 2.6);
     if (!v.back) {
       // the cowl's beak: a dark point jutting over the face (pale, it outshone the crescent)
@@ -680,7 +702,7 @@ function staff(p: Pix, v: View, st: number, sh: number, hip: number, lean: (y: n
   const out = v.i === 4 ? -1 : 1;
   const [hx0, hy0] = STAFF_HAND[v.i];
   const pose = st === 0 ? { dx: -0.4, dy: 0.4, ang: 1.72 } : st === 1 ? { dx: 1, dy: 0.8, ang: 1.2 } : st === 2 ? { dx: 1.2, dy: -0.4, ang: 1.28 } : { dx: 0, dy: 0, ang: 1.52 };
-  const hx = OX + hx0 + pose.dx * out + lean(sh) * v.s,
+  const hx = OX + wing + hx0 + pose.dx * out + lean(sh) * v.s,
     hy = hy0 - (TA.sh - sh) + pose.dy;
   const fore = v.i === 0 || v.i === 4 ? 0.5 : 1;
   const ux = Math.cos(pose.ang) * out * fore,
@@ -689,42 +711,64 @@ function staff(p: Pix, v: View, st: number, sh: number, hip: number, lean: (y: n
     butt = Math.min(8, hy / Math.max(0.3, uy) - 0.6);
   const tx = hx + ux * up,
     ty = hy + uy * up;
+  let lamp = [0, 0];
   part(p, (l) => {
     const shx = sx(v, TA.B, lean(sh) + 0.3);
     if (behind) arm(l, shx, Y(sh - 0.4), hx, Y(hy), OWL[3], false, 1);
     l.line(R(hx - ux * butt - 0.5), R(Y(hy - uy * butt)), R(tx - 0.5), R(Y(ty)), PALEWOOD[2]);
     l.line(R(hx - 0.5) + out, R(Y(hy)), R(tx - 0.5) + out, R(Y(ty)), PALEWOOD[3]);
-    crook(l, tx, Y(ty), ux, -uy, out, st === 1 || st === 2);
+    lamp = crook(l, tx, Y(ty), ux, -uy, out);
     if (!behind) arm(l, shx, Y(sh - 0.4), hx, Y(hy), OWL[3], false, 1);
     l.set(R(hx - 0.5), R(Y(hy)), SKIN[2]);
-    if (st === 1)
-      for (let k = 0; k < 10; k++) {
-        const ang = (k / 10) * Math.PI * 2;
-        const x = R(tx + 0.8 * out - 0.5 + Math.cos(ang) * 2.6),
-          y = R(Y(ty) - 1.6 + Math.sin(ang) * 2.6);
-        if (!l.has(x, y)) l.set(x, y, k & 1 ? MOON[3] : MOON[4]);
-      }
   });
+  part(
+    p,
+    (l) => {
+      moonlight(l, lamp[0], lamp[1]);
+      // (the cast's burst: a ring thrown off the light)
+      if (st === 1)
+        for (let k = 0; k < 12; k++) {
+          const ang = (k / 12) * Math.PI * 2;
+          const x = R(lamp[0] + Math.cos(ang) * 4),
+            y = R(lamp[1] + Math.sin(ang) * 4);
+          if (!p.has(x, y)) l.set(x, y, k & 1 ? MOON[3] : MOON[4]);
+        }
+    },
+    null,
+  );
 }
 
-/** The crook at (x, y) in screen pixels, the staff pointing along (ux, uy), curling toward `out`. */
-function crook(l: Pix, x: number, y: number, ux: number, uy: number, out: number, lit: boolean) {
+/**
+ * The crook at (x, y) in screen pixels, the staff pointing along (ux, uy), curling toward `out`: wide enough to hang
+ * the light in its curve, so the hook keeps its outline round it.
+ */
+function crook(l: Pix, x: number, y: number, ux: number, uy: number, out: number) {
   let px = -uy,
     py = ux;
   if (px < 0 === out > 0) (px = -px), (py = -py);
   const at = (u: number, w: number, c: number) => l.set(R(x + ux * u + px * w - 0.5), R(y + uy * u + py * w), c);
-  const beam: [number, number][] = [[0.8, 0], [1.8, 0.3], [2.6, 1.1], [2.8, 2.1], [2.4, 3], [1.5, 3.4], [0.6, 3.3]];
-  beam.forEach(([u, w], i) => at(u, w, PALEWOOD[i < 2 ? 3 : i < 5 ? 4 : 3]));
+  const beam: [number, number][] = [[0.8, 0], [1.8, 0], [2.8, 0.1], [3.7, 0.7], [4.3, 1.9], [4.5, 3.3], [4.3, 4.7], [3.6, 5.8], [2.6, 6.4]];
+  beam.forEach(([u, w], i) => at(u, w, PALEWOOD[i < 2 ? 3 : i < 7 ? 4 : 3]));
   // a leaf off its knot (living wood: no tines, the antlers are the Warden's)
-  at(3.4, 0.2, SPRIG[3]);
-  at(4.2, -0.4, SPRIG[4]);
-  at(1.6, 1.8, MOON[4]);
-  at(0.8, 1.8, lit ? MOON[4] : MOON[3]);
-  at(1.6, 2.6, MOON[2]);
+  at(4.6, -0.6, SPRIG[3]);
+  at(5.3, -1.2, SPRIG[4]);
+  return [R(x + ux * 0.6 + px * 3.8 - 0.5), R(y + uy * 0.6 + py * 3.8)];
+}
+
+/**
+ * The light hung in the crook's curve: a 5 × 5 plus of moonlight, lavender at its heart, the corners empty. Uninked (a
+ * light), always lit (no tell of mana, cast or rank), and sunk with the body in Shademeld like the crescent.
+ */
+function moonlight(l: Pix, cx: number, cy: number) {
+  l.set(cx, cy, MOON_HEART);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    l.set(cx + dx, cy + dy, MOON[4]);
+    l.set(cx + dx * 2, cy + dy * 2, MOON[3]);
+  }
 }
 
 // (the joints a death bends at, rig.ts crumple: the hips and the top of the shoulders)
 const painter = (paint: (a: Ask) => Pix, j: { hip: number; sh: number }): Painter => ({ w: W, h: H, foot: FOOT, paint, idle: 4, joints: { hip: j.hip, neck: j.sh + 0.6 } });
 export const clauseDruid = painter(clause, CL);
 export const sentinelFoot = painter(sentinel, SE);
-export const talionDruid = painter(talion, TA);
+export const talionDruid: Painter = { ...painter(talion, TA), w: TA_W, h: H + TA_SKY, foot: FOOT + TA_SKY };
