@@ -83,7 +83,7 @@ export class WildPlan extends Plan {
   }
 
   override reserve() {
-    return (this.wardenDue() ? 900 : 0) + (this.priestessDue() ? unitDef(this.p.faction, 'priestess').cost.gold : 0);
+    return (this.wardenDue() ? this.held('warden') : 0) + (this.priestessDue() ? this.held('priestess') : 0);
   }
   /** The Tree of Grudges stands and no Priestess rides: the gold is put by for her. */
   private priestessDue() {
