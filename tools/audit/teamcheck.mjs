@@ -430,6 +430,12 @@ const EXEMPT = {
   // under the bow arm and the quiver (the 4c ruling, the outline pass), down to a floor of 6.5%
   'crown unit ranged': ['DISTINCTNESS.md 4c, bowmen', 0.065],
   'crown unit longbow': ['DISTINCTNESS.md 4c, bowmen', 0.065],
+  // the Council: the side is one square plate under the slot, no wider than half the block's face or 1.5× its height,
+  // with stone round it; a plate of that shape can't reach 10% without becoming a panel, so its floor is 8%
+  // (DISTINCTNESS.md "At night", 8deb8351)
+  ...Object.fromEntries(
+    ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'councillor', 'golem', 'colossus', 'sapper'].map((k) => [`well unit ${k}`, ['DISTINCTNESS.md 8deb8351, the Council plate', 0.08]]),
+  ),
 };
 for (const r of rows) {
   const ex = EXEMPT[`${r.f} ${r.kind} ${r.k.replace(/:.*/, '')}`];

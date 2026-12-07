@@ -43,9 +43,11 @@ const beamLens: [Part, Part, Part] = [
  * as a box he carried). Wider than his shoulders and over his cap, so in flat black he is bent under a block (at his
  * back's size it was a hump, and he was any people's worker).
  */
-// (a square enamel plate at its middle, the wrought's: the badge alone left the side under a tenth of him)
-const TOOL_BLOCK = ['qqqqqqqqqqqq', 'qqqnnnnnnqqq', 'qqqnnnnnnqqq', 'qqqnnnnnnqqq', 'qqqnnnnnnqqq', 'qzzzzzzzzzzq', 'qqqqqqqqqqqQ'];
-const SIDE_BLOCK = TOOL_BLOCK.map((r) => r.slice(3));
+// (a square enamel plate at its middle, the wrought's: the badge alone left the side under a tenth of him; with the
+// badge, at six across it was over an eighth: DISTINCTNESS "At night". In profile the badge is behind his arm, so the
+// plate is a column wider there)
+const TOOL_BLOCK = ['qqqqqqqqqqqq', 'qqqqnnnnqqqq', 'qqqqnnnnqqqq', 'qqqqnnnnqqqq', 'qqqqnnnnqqqq', 'qzzzzzzzzzzq', 'qqqqqqqqqqqQ'];
+const SIDE_BLOCK = ['qqqqqqqqq', 'qnnnnnqqq', 'qnnnnnqqq', 'qnnnnnqqq', 'qnnnnnqqq', 'zzzzzzzzq', 'qqqqqqqqQ'];
 
 /**
  * The Ingeneer: an apprentice in grey cloth and a leather apron badged in the side's colour, a verdigris mason's cap
