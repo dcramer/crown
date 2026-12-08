@@ -268,11 +268,17 @@ export class GameRenderer {
           // (half the ground's own colour drains first: torchlight multiplied straight onto grass went olive)
           // (hotter and more orange toward a pool's core: one flat ochre read as a stain, not a fire)
           // (for amber, tint·1.2 is (1.2, 0.95, 0.66) and its core (1.5, 1.02, 0.56): the torchlight as it was)
-          vec3 lampC = mix(vec3(lum), c, 0.5) * mix(tint * 1.2, pow(tint, vec3(1.7)) * 1.5, smoothstep(0.45, 0.95, lit));
+          // (a cool light, the Elms' silver, the Council's ley, the Mouth's violet, drains more of it: half a brown yard's
+          // red kept under a silver pool read as a pale lilac sheet over every such base)
+          float own = mix(0.2, 0.5, smoothstep(0.0, 0.3, tint.r - tint.b));
+          vec3 lampC = mix(vec3(lum), c, own) * mix(tint * 1.2, pow(tint, vec3(1.7)) * 1.5, smoothstep(0.45, 0.95, lit));
           // (and a little light of its own in a pool's core: multiplied alone, a lamp on dark timber stayed dark timber)
           // (more on a building's face, so a lit wall reads as lit, not as the yard's glow seen through it)
-          lampC += tint * (0.15 + 0.12 * bld) * smoothstep(0.2, 0.8, lit);
-          vec3 nightC = mix(moon, lampC, lit * 0.9);
+          // (moonlight, near white, is a softer light than a flame: at full a silver pool lit a brown yard lighter by night
+          // than by day, a pale lilac sheet under every Elms work)
+          float pale = smoothstep(0.85, 0.95, min(tint.r, min(tint.g, tint.b)));
+          lampC += tint * (0.15 + 0.12 * bld) * smoothstep(0.2, 0.8, lit) * (1.0 - 0.6 * pale);
+          vec3 nightC = mix(moon, lampC, lit * (0.9 - 0.35 * pale));
           // team colour holds through the night (at 0.35 a mixed melee by the hall went one dark mass)
           // (all of it now, a touch lifted: Lionguard steel-blue still sank into the moonlight at 0.8)
           // blue team pixels also lift a value step: the moonlit ground is blue too, and steel-blue
@@ -349,7 +355,9 @@ export class GameRenderer {
           // an open-field fight read as one flat mass.
           float sl = dot(c, vec3(0.299, 0.587, 0.114));
           // (a violet shift more than a darkening, at night above all: at 0.66 of its value a night storm went black)
-          vec3 stormC = mix(vec3(sl), c, 0.5) * mix(vec3(0.76, 0.64, 1.0), vec3(0.9, 0.78, 1.24), uNight);
+          // (a cold, dark cast with only a breath of violet, which belongs to the sky, the rain and the flash: tinted
+          // red over blue, roads went pink and the whole land one mauve, a colour filter rather than weather)
+          vec3 stormC = mix(vec3(sl), c, 0.62) * mix(vec3(0.74, 0.7, 0.9), vec3(0.88, 0.82, 1.12), uNight);
           stormC = mix(stormC, c, clamp(glow + team, 0.0, 1.0));
           stormC = mix(stormC, c * vec3(0.96, 0.94, 1.02), unit);
           c = mix(c, stormC, min(uStorm, 1.0) * 0.9);

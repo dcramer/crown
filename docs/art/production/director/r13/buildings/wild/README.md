@@ -17,3 +17,5 @@ Plates (main above or left, the branch below or right):
 - `base-day.png`, `base-night.png`: the AI's own base, skirmish seed 7 (live runs, so the two bases differ).
 
 Stature is unchanged: building stature is the canvas `top`, and no `top` moved. teamcheck and `--cb` flag 0 (the den's cloth keeps its team share over 2%).
+
+**Moonwells at night** (branch r13-elms-moonwells, `moonwells-night.png`, main above): the AI raises a dozen wells, and each one threw a yard pool, a door pool and its glass's pools in near-white moonlight, which ran into one pale sheet over the base. A built Moonwell now throws one small pool on its own water (render/Sky.ts), so the wells read as pools you can count, with dark ground between. The hall and every other work keep their light. `moonwells-day.png` shows that day is unchanged.
