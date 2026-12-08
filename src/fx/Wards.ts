@@ -45,6 +45,7 @@ uniform vec3 uLine;
 uniform vec3 uHot;
 uniform vec3 uDeep;
 uniform vec3 uDark;
+uniform float uNight;
 varying vec2 vP;
 varying vec4 vDome;
 varying vec4 vHit;
@@ -104,14 +105,21 @@ void main() {
   // (solid pixels go down at 1 - 12/255: the blend leaves them tagged as paint, render/Renderer.ts, so the night
   // grade keeps their sea-green rather than turning it to the moonlit land's blue)
   const float SOLID = 1.0 - 12.0 / 255.0;
-  // ---- the ground: the rule's edge, a solid ley line with a dark one outside it, and a sheen inside
+  // ---- the ground: the rule's edge, a ley seam with a dark line outside it, and a sheen inside
   float d = reach(p, a, 0.0);
   bool up = fill > 0.0 || pop >= 0.0;
   if (d <= 0.0 && d > -onePx) {
-    if (up) { al = SOLID; col = mix(uLine, uHot, hitK); }
+    if (up) {
+      // by day a seam, a dim line with a solid fleck every fourth pixel along it (solid all round, it read as a
+      // selection box); by night solid, as the grade dims it; a blow lights it whole
+      vec2 g = max(abs(vec2(p.x, -p.y)) - a, 0.0);
+      float day = mod(g.x > g.y ? px.y : px.x, 4.0) < 1.0 ? SOLID : 0.55;
+      al = hit ? SOLID : mix(day, SOLID, uNight);
+      col = mix(uLine, uHot, hitK);
+    }
     // down: dotted and dim, so the ground still says where it will cover
     else if (mod(px.x + px.y, 2.0) < 1.0) { al = 0.7; col = uDeep; }
-  } else if (d > 0.0 && d <= onePx) { al = 0.45; col = uDark; }
+  } else if (d > 0.0 && d <= onePx) { al = mix(0.3, 0.45, uNight); col = uDark; }
   else if (up && d <= -onePx && d > -9.0 * onePx) {
     // the sheen: four steps fading in from the rim, two pixels each
     al = 0.055 * ceil((9.0 * onePx + d) / (2.0 * onePx));
@@ -140,8 +148,8 @@ void main() {
         float k = reach(p, a, hp);
         if (k <= 0.0 && k > -onePx) {
           float fade = 1.0 - ph;
-          if (p.y < hp) { al = max(al, 0.85 * fade); col = uHot; }
-          else if (dotted(p, px, a, hp)) { al = max(al, 0.45 * fade); col = uLine; }
+          if (p.y < hp) { al = max(al, mix(SOLID, 0.85, uNight) * fade); col = uHot; }
+          else if (dotted(p, px, a, hp)) { al = max(al, mix(0.55, 0.45, uNight) * fade); col = uLine; }
         }
       }
       // the refill's leading edge glows as it climbs
@@ -183,6 +191,7 @@ export class Wards {
   private pop = new Float32Array(N).fill(-1);
   private fill = new Float32Array(N);
   private time: { value: number };
+  private night: { value: number };
 
   constructor(scene: THREE.Scene) {
     const mat = new THREE.ShaderMaterial({
@@ -196,6 +205,7 @@ export class Wards {
         uHot: { value: rgb(LEY[3]) },
         uDeep: { value: rgb(LEY[1]) },
         uDark: { value: rgb(LEY[0]) },
+        uNight: { value: 0 },
       },
       transparent: true,
       depthTest: false,
@@ -215,12 +225,14 @@ export class Wards {
     // units' shadows; under the selection and hero rings
     this.batch.mesh.renderOrder = -1.8;
     this.time = mat.uniforms.uTime;
+    this.night = mat.uniforms.uNight;
   }
 
   update(g: Game, dt: number) {
     const b = this.batch;
     b.begin();
     this.time.value = (this.time.value + dt) % 400;
+    this.night.value = 1 - g.weather.light;
     let n = 0;
     const seen = this.stones;
     for (const p of g.players) {
