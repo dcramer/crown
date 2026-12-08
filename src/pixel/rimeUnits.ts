@@ -991,6 +991,9 @@ function brineling(v: View, act: Act, i: number): Pix {
   const swell = act === 'attack' ? [0, 1, 1, 2][i] : 0;
   const roll = act === 'walk' ? i : 0;
   const bob = act === 'walk' && i % 2 ? 1 : 0;
+  // (three-quarters, the ball as it is; its stripe a little wider than head-on and its face turned a third of the way
+  // round to the heading)
+  const q = v === 'fq' || v === 'bq';
   const cx = v === 'side' ? 9 : 10,
     cy = 11 - swell * 0.5 + bob * 0.5;
   const rx = 5.6 + swell,
@@ -1015,7 +1018,7 @@ function brineling(v: View, act: Act, i: number): Pix {
         if (!l.has(x, y)) continue;
         const nx = (x + 0.5 - cx) / rx,
           ny = (y + 0.5 - cy) / ry;
-        if (v !== 'side' && Math.abs(nx) > 0.45) continue;
+        if (v !== 'side' && Math.abs(nx) > (q ? 0.62 : 0.45)) continue;
         const b = (x + roll * 2 + (y - cy) * 0.6) / 6;
         l.set(x, y, b - Math.floor(b) < 0.14 ? TEAM[1] : teamAt(lit(nx, ny) + 0.1, (cy - 1 - y) / ry));
       }
@@ -1025,10 +1028,10 @@ function brineling(v: View, act: Act, i: number): Pix {
     ], 1);
     l.set(Math.round(cx - rx * 0.5), Math.round(cy - ry * 0.3), ICE[3]);
   });
-  if (v !== 'up')
+  if (v !== 'up' && v !== 'bq')
     L(p, (l) => {
       // a small chitin face low at the front, all mouth
-      const fx = v === 'side' ? cx + rx - 1.5 : cx,
+      const fx = v === 'side' ? cx + rx - 1.5 : q ? cx + rx * 0.45 : cx,
         fy = cy + ry - 2.5;
       ball(l, fx, fy, 2.2, 1.7, HIDE, 0.05);
       l.set(Math.round(fx) + (v === 'side' ? 1 : 0), Math.round(fy) + 1, HOLLOW);
@@ -1104,6 +1107,60 @@ function lurcherBody(v: View, st: number, bob: number, flare: number): Pix {
         l.set(x - 1 + k, foot, ICE[2]);
       }
     });
+    return p;
+  }
+  if (v === 'fq' || v === 'bq') {
+    // three-quarters: the three segments running back along the heading, a little foreshortened and seen more from
+    // above; toward the camera the head low at the front with both eyes and its mandibles, turned away the tail
+    // segment nearest and the mandibles' tips past the front one. The near legs plant on the foot row, the far ones a
+    // row up the ground behind
+    const toward = v === 'fq',
+      cx = 17,
+      dir = toward ? 1 : -1;
+    // segment centres, tail to head
+    const seg: [number, number, number][] = toward
+      ? [[cx - 5, by - 1, 4.6], [cx - 1, by, 5], [cx + 3, by + 1, 4.6]]
+      : [[cx - 4, by + 1, 4.8], [cx, by, 5], [cx + 4, by - 1, 4.4]];
+    const legs = (near: boolean) => (l: Pix) =>
+      seg.forEach(([x, y], j) => {
+        const k = (j === 1 ? -1 : 1) * (near ? st : -st);
+        // (splayed out from under it as head-on, the near ones toward the camera's side: tucked under, the three
+        // pairs were one dark fringe)
+        const ox = near ? -dir * (2.6 + j * 0.6) : dir * 2.4,
+          fy = near ? foot : foot - 1,
+          ramp = near ? 0 : -0.2;
+        limb(l, x, y + 2, x + ox + k, y + 4 - (near ? 0 : 2), near ? 1.8 : 1.6, 1.5, HIDE, ramp);
+        limb(l, x + ox + k, y + 4 - (near ? 0 : 2), x + ox * 1.25 + k, fy, 1.5, 1.2, HIDE, ramp);
+        if (near) l.set(Math.round(x + ox * 1.25 + k), fy, ICE[2]);
+      });
+    L(p, legs(false));
+    L(p, (l) => seg.forEach(([x, y], j) => spine(l, x, y - 3, [1, 0, 2][j])));
+    L(p, (l) => {
+      if (!toward) {
+        // the head and its mandibles past the front segment
+        ball(l, cx + 7, by - 1.5, 2.4, 1.8, HIDE, -0.04);
+        blade(l, cx + 8, by - 1, cx + 10, by - 2, cx + 11, by - 1, 0.9);
+      }
+      const [tx, ty] = toward ? [cx - 8, by - 1] : [cx - 7, by + 2];
+      limb(l, tx, ty, tx - 3, ty + 2 - bob, 2.4, 1);
+      for (const [x, y, rx] of seg) shell(l, x, y, rx, 3.6, { team: 0.5, ridge: 0.34, bands: 1, dir: -1 });
+      crest(l, seg.map(([x, y]) => [Math.round(x), Math.round(y) - 3] as [number, number]), 1);
+      rimlit(l);
+    });
+    // (the head on its own inked layer, nearest the camera: drawn in with the segments it sank into the front one)
+    L(p, (l) => {
+      if (toward) {
+        // the head low at the front, turned with the body: both eyes, a dark mouth, the near mandible under it and the
+        // far one past it
+        ball(l, cx + 8, by + 2.5, 3, 2.3, HIDE, 0.1);
+        l.rect(cx + 8, by + 3, 2, 1, HOLLOW);
+        eye(l, cx + 7, by + 2);
+        eye(l, cx + 9, by + 2);
+        blade(l, cx + 10, by + 2, cx + 12, by + 3, cx + 11, by + 5, 0.9);
+        blade(l, cx + 7, by + 4, cx + 7, by + 6, cx + 9, by + 6, 0.9);
+      }
+    });
+    L(p, legs(true));
     return p;
   }
   const cx = 17,
@@ -1257,6 +1314,65 @@ function coldMaw(v: View, act: Act, i: number): Pix {
       leg(l, hx + 4, hy + 4, 2, 7 - st);
     });
     if (hit && i === 2) for (const [x, y] of [[tip + 2, hy - 12], [tip + 3, hy - 15], [tip + 1, hy - 17]]) p.set(x, y, ICE[3]);
+    return p;
+  }
+  if (v === 'fq' || v === 'bq') {
+    // three-quarters: the jaw turned an eighth toward its heading, a little narrower than head-on, with the hump
+    // dragged behind it; toward the camera the gullet open with the Mouth's light in its throat, turned away the
+    // upper jaw's team back raised past the hump, which is nearest
+    const toward = v === 'fq',
+      jx = 22 + (hit ? [0, -1, 1, 1][i] : 0),
+      hx = 10,
+      hy = foot - 6 + bob;
+    const ly = foot - 5 + bob - lunge - (toward ? 0 : 1),
+      uy = ly - 7 - gape * 0.5 - lunge;
+    const hump = (l: Pix) => {
+      // (its spines laid back along it, short: at the profile's length they stood out past the hump as a bar)
+      for (const x of [hx - 2, hx + 3]) blade(l, x, hy - 4, x - 2, hy - 5, x - 4, hy - 6, 1.1, false, true);
+      shell(l, hx, hy, 7.5, 5, { team: 0.42, ridge: 0.4, bands: 2, dir: -1, bias: -0.06 });
+    };
+    L(p, (l) => {
+      // the far legs: the jaw's out past its far corner, the hump's behind
+      leg(l, jx + 8, ly, 3, 6 + (st > 0 ? 1 : 0), -0.2);
+      leg(l, hx - 4, hy + 1, -2, -3 - st, -0.22);
+    });
+    if (toward) L(p, hump);
+    if (toward)
+      L(p, (l) => {
+        // the gullet: black at the lips, the Mouth's light deep in it
+        l.ellipse(jx, (ly + uy) / 2 + 1, 6.5, (ly - uy) / 2 + 1, (x, y, nx, ny) => (Math.hypot(nx, ny) < 0.55 ? tone(THROAT, 0.95 - Math.hypot(nx, ny), x, y) : HOLLOW));
+      });
+    // the lower jaw on the ground; turned away, the back of the head under the raised jaw instead, as from behind
+    L(p, (l) => {
+      if (!toward) return shell(l, jx, ly - 1, 9, 5, { team: 0.42, spine: 0.22, bands: 2, bias: -0.06 });
+      shell(l, jx, ly, 11, 3.2, { team: 0, plate: 0.3, bias: -0.05 });
+      for (let x = jx - 9; x <= jx + 9; x += 3) l.set(x, Math.round(ly - 3), ICE[2]);
+    });
+    L(p, (l) => {
+      shell(l, jx, uy, 10.5, 3.5, { team: 0.5, spine: 0.2, bands: 3 });
+      for (let x = jx - 9; x <= jx + 9; x += 3) {
+        const e = Math.sqrt(Math.max(0, 1 - ((x - jx) / 10.5) ** 2));
+        const y = Math.round(uy + 3.5 * e);
+        l.set(x, y, toward ? ICE[3] : HIDE[1]);
+        if (toward) l.set(x, y + 1, ICE[1]);
+      }
+      crest(l, [
+        [jx - 2, Math.round(uy - 3)],
+        [jx + 2, Math.round(uy - 3)],
+      ], 2);
+      if (toward) {
+        eye(l, jx - 3, Math.round(uy - 1));
+        eye(l, jx + 4, Math.round(uy - 1));
+      }
+    });
+    if (!toward) L(p, hump);
+    L(p, (l) => {
+      // the near legs, splayed out toward the camera's side
+      const d = st > 0 ? 1 : 0;
+      leg(l, jx - 6, ly + 2, -3, -6 - d);
+      leg(l, hx + 2, hy + 2, -3, -2 + st);
+    });
+    if (hit && i === 2 && toward) for (const [x, y] of [[jx - 2, uy - 8], [jx + 3, uy - 9], [jx + 1, uy - 11]]) p.set(x, Math.round(y), ICE[3]);
     return p;
   }
   const cx = 19,
@@ -1589,6 +1705,38 @@ function overlorn(v: View, i: number, seer = false): Pix {
         [24, by - 4],
       ], 2, true, true);
       if (seer) stalk(l, 20, by - 5);
+    });
+    return p;
+  }
+  if (v === 'fq' || v === 'bq') {
+    // three-quarters: the great sac as broad as head-on, its near lobe trailing behind and the front lobe ahead under
+    // the face (toward the camera; turned away the face is past it), the cap over it with the mantle's team rim all round
+    const toward = v === 'fq',
+      cx = 19;
+    L(p, (l) => {
+      for (const [x, len] of [[-9, 8], [-4, 11], [2, 12], [7, 9]] as const) tendril(l, cx + x, by + 9 + (x > 0 ? 1 : 0), len, -1, sw(x + 9));
+    });
+    L(p, (l) => {
+      sac(l, cx, by + 4, 11.5, 7.8);
+      sac(l, cx - 6, by + 7, 6.5, 5);
+      sac(l, cx + 6, by + (toward ? 7 : 6), 6.5, 5.2);
+      if (toward) {
+        l.ellipse(cx + 7.5, by + 6, 3.2, 2.6, HOLLOW);
+        eye(l, cx + 6, by + 5, seer);
+        eye(l, cx + 9, by + 5, seer);
+      }
+    });
+    L(p, (l) => {
+      shell(l, cx, by - 1, 11, 5, { team: 0.58, rim: 0.42, bands: 2, dir: -1, pale: true });
+      // the near flap out behind, the far one short past the cap's far edge
+      limb(l, cx - 9, by, cx - 15, by - 3 - (i % 8 > 3 ? 1 : 0), 4, 1.6, BONE, -0.05);
+      limb(l, cx + 8, by - 2, cx + 12, by - 5 - (i % 8 > 3 ? 1 : 0), 3, 1.4, BONE, -0.12);
+      crest(l, [
+        [cx - 6, by - 5],
+        [cx + 1, by - 6],
+        [cx + 6, by - 5],
+      ], 2, true, true);
+      if (seer) stalk(l, cx, by - 5);
     });
     return p;
   }
@@ -2031,12 +2179,12 @@ const BEASTS: Partial<Record<string, Beast>> = {
   worker: { cell: 24, foot: 21, draw: drain, quarter: true, sit: (v) => drainBody(v, 0, 0, 0, true), idle: (v, i) => drainBody(v, i === 2 ? 1 : 0, 0, i === 3 ? 1 : 0) },
   melee: { cell: 20, foot: 17, draw: rimeling, quarter: true, idle: (v, i) => rimeling(v, 'idle', i) },
   ranged: { cell: 28, foot: 25, draw: hydrolisk, quarter: true, idle: (v, i) => hydrolisk(v, 'idle', i) },
-  sapper: { cell: 20, foot: 17, draw: brineling },
-  cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow, idle: (v, i) => lurcher(v, 'idle', i) },
-  siege: { cell: 38, foot: 34, draw: coldMaw, idle: (v, i) => coldMaw(v, 'idle', i) },
+  sapper: { cell: 20, foot: 17, draw: brineling, quarter: true },
+  cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow, quarter: true, idle: (v, i) => lurcher(v, 'idle', i) },
+  siege: { cell: 38, foot: 34, draw: coldMaw, quarter: true, idle: (v, i) => coldMaw(v, 'idle', i) },
   wearer: { cell: 42, foot: 38, draw: glacialisk, idle: (v, i) => glacialisk(v, 'idle', i) },
   air: { cell: 36, foot: 30, draw: mutelisk, air: true },
-  scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true, unarmed: true },
+  scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true, unarmed: true, quarter: true },
   hild: { cell: 40, foot: 37, draw: hild, quarter: true },
   hand: { cell: HAND_CELL, foot: HAND_FOOT, draw: hand, idle: (v, i) => hand(v, 'idle', i) },
 };
