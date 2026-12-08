@@ -37,6 +37,8 @@ The squad sizes follow CoH's logic:
 - mounted men come in pairs;
 - vehicles, flyers and officers come alone.
 
+**Gathering** (the user, 2026-12-07: each people gathers as its homage does, and the peoples differ): **stay at the resource.** Nobody gathers: stakes on veins and ley stones pay while they link home (Company of Heroes' strategic points).
+
 **Names**
 
 | Slot | Was | Now | The nod |
