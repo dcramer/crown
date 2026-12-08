@@ -558,13 +558,13 @@ export class Economy {
     const filling = !!this.mining?.short(this.veins) && !this.runningDry();
     const vein = veinBusy || filling ? null : this.safeSite(this.mining?.unserved(this.veins) ?? this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
     this.claimable = !!vein || !!ley || !!this.guarded;
-    const cost = this.bdef('mineworks').cost.gold;
+    const cost = this.bdef(this.mining?.claims ?? 'mineworks').cost.gold;
     // a works pays for itself in half a minute: once the first soldiers are coming, it's what gold is saved for
     // (once the first soldier is out: the army comes first)
     // (after what's already held back this think: the farm, a builder on its way, a tier, a champion)
     const free = p.gold - this.reserve.gold;
     if (vein && free < cost && this.ai.armySize() >= 1) this.reserve.gold += cost;
-    if (vein && free >= cost && (this.mining ? this.goCamp(vein, hall) : this.go('mineworks', vein))) {
+    if (vein && free >= cost && (this.mining ? this.goCamp(vein, hall) || this.ai.plan.claimVein(vein) : this.go('mineworks', vein))) {
       if (!home(vein)) {
         this.nextExpand = g.time + this.ai.level.expandEvery;
         this.ai.escort(vein);

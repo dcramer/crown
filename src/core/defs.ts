@@ -710,7 +710,8 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
   },
   rime: {
     // every unit hatches at a Maw (Swarm.ts); the other buildings are tech and train nothing
-    hall: { food: 6, trains: [...SWARM_HATCH] },
+    // (a Maw is how the swarm takes a vein, its Drains carry to it: Carry.ts; dear as a seat, cheap as a camp it isn't)
+    hall: { food: 6, trains: [...SWARM_HATCH], cost: C(1100) },
     // their aether is the Thinning's (spells and deaths), so tiers are paid in gold
     keep: { food: 6, trains: [...SWARM_HATCH], researches: ['burrow'], cost: C(2700) },
     castle: { food: 6, trains: [...SWARM_HATCH], researches: ['burrow'], cost: C(4000) },
@@ -770,7 +771,7 @@ export const BUILD_MENU: Record<Faction, { basic: BuildingKey[]; advanced: Build
   well: { basic: ['mineworks', 'leywell', 'conduit', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop', 'wardstone', 'colossus'] },
   // no ley wells (the Thinning feeds them) and no chapel
   // no Cairns: Overlorns carry their supply; a Maw is a basic building, as it's their only factory
-  rime: { basic: ['mineworks', 'hall', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['stables', 'arcane', 'aviary', 'workshop'] },
+  rime: { basic: ['hall', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['stables', 'arcane', 'aviary', 'workshop'] },
   // no works or wells: stakes (Company.ts)
   coin: { basic: ['farm', 'barracks', 'mill', 'smith', 'tower', 'wall'], advanced: ['hall', 'stables', 'arcane', 'aviary', 'workshop'] },
 };

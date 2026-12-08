@@ -197,6 +197,10 @@ export class Plan {
   spot(_k: BuildingKey): [number, number] | null {
     return null;
   }
+  /** Claim a vein for a carrying people whose drops aren't camps (a Maw by it): false, nobody sent. */
+  claimVein(_vein: Building) {
+    return false;
+  }
   onDeath(_e: Entity) {}
 
   protected count(k: UnitKey) {

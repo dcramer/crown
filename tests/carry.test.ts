@@ -87,3 +87,22 @@ test('a vein mined dry is left spent, and its miners move on', () => {
   assert.ok(s.units(0, 'worker').every((u) => !(u.order.type === 'mine' && u.order.target === vein)), 'a miner still on the spent vein');
   s.dispose();
 });
+
+test('each people’s draw is what a full vein yields: a load or dig change can’t leave the AI’s sums stale', () => {
+  // (vale seed 2: on seed 1 two Villeins pin themselves between the camp and the vein, a jam of its own)
+  for (const [f, seeds] of [['crown', [2]], ['rime', [1, 2, 3]]] as const) {
+    const r = CARRY[f]!;
+    for (const seed of seeds) {
+      const s = scenario({ sides: [f, 'horn'], map: 'vale', seed });
+      const hall = s.buildings(0, 'hall')[0];
+      const vein = veins(s).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
+      s.order(0, s.units(0, 'worker').slice(0, r.miners), { type: 'mine', target: vein });
+      s.step(20);
+      const v0 = vein.gold;
+      s.step(60);
+      const rate = (v0 - vein.gold) / 60;
+      assert.ok(Math.abs(rate - r.draw) <= r.draw * 0.15, `${f} (seed ${seed}): a full vein yields ${rate.toFixed(1)} a second; draw says ${r.draw}`);
+      s.dispose();
+    }
+  }
+});

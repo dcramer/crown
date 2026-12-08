@@ -40,7 +40,7 @@ import { Flow } from './Flow';
 import { Swarm } from './Swarm';
 import { Rime } from './Rime';
 import { Gnash } from './Gnash';
-import { Carry, CARRY, startCarry } from './Carry';
+import { Carry, CARRY, seatStart, startCarry } from './Carry';
 import { ageReached, trainedCount } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
@@ -364,7 +364,8 @@ export class Game {
     }
     this.players.forEach((p, i) => {
       const s = m.starts[i];
-      const hall = this.spawnBuilding('hall', p.team, p.faction, s.tx, s.tz, true);
+      const at = seatStart(this, p.faction, p.team, s.tx, s.tz);
+      const hall = this.spawnBuilding('hall', p.team, p.faction, at.tx, at.tz, true);
       const ws: Unit[] = [];
       // (the Company of Zeroes start with a squad of Pikeneers)
       for (let k = 0; k < (unitDef(p.faction, 'worker').squad ?? 4); k++) {
