@@ -30,6 +30,7 @@ import type { Game } from '../core/Game';
 import { CompanyFx } from './companyFx';
 import { BREACH_SCALE, breachBurst } from './empireFx';
 import { GnashFx } from './gnashFx';
+import { Arcs } from './Arcs';
 import { Decals } from './Decals';
 import { SpellFx, type Hit, type RampKey } from './spellFx';
 import { UltimateFx, type Titan } from './ultimateFx';
@@ -274,6 +275,8 @@ export class Effects {
   private crystal: CrystalOverlay | null = null;
   /** The Gnash's lightning, beams and power sputter (gnashFx.ts). */
   readonly gnash: GnashFx;
+  /** Every arc and beam on the field, one draw (Arcs.ts). */
+  readonly arcs: Arcs;
   private viewT = 0;
   /** Burning wrecks (destroyed siege engines): x, y, z, seconds left, and the next puff's timer. */
   private wrecks = new Float32Array(8 * 5);
@@ -329,7 +332,8 @@ export class Effects {
       for (let i = 0; i < 2; i++) this.glow.spawn({ x: x + rand(-0.1, 0.1), y, z, vx: rand(-1.6, 1.6), vy: rand(0.6, 2.2), vz: 0, life: rand(0.25, 0.45), size: rand(0.08, 0.14), r: LEY_WHITE[0] * 0.5, g: LEY_WHITE[1] * 0.5, b: LEY_WHITE[2] * 0.5, gravity: 7, drag: 1 });
     });
     this.hearths = new Hearths(scene);
-    this.gnash = new GnashFx(scene, this.glow, this.smoke);
+    this.arcs = new Arcs(scene);
+    this.gnash = new GnashFx(this.glow, this.smoke, this.arcs);
     this.decals = new Decals(scene);
     this.spells = new SpellFx(scene);
     this.ults = new UltimateFx(scene, this);
@@ -766,6 +770,19 @@ export class Effects {
   }
 
   /**
+   * A raging ley storm strikes the ground (render/Sky.ts): a bolt from high over the spot down to it, a second fork
+   * beside it, a violet burst and a scorch where it lands. (The flash and the burst came with no bolt.)
+   */
+  stormBolt(at: XYZ) {
+    const top = { x: at.x + rand(-3, 3), y: at.y + 40, z: at.z };
+    this.arcs.add('storm', top, at, 0.22);
+    this.arcs.add('storm', { x: (top.x + at.x) / 2, y: at.y + 20, z: at.z }, { x: at.x + rand(-2.5, 2.5), y: at.y + rand(3, 6), z: at.z }, 0.14);
+    this.magicBurst({ x: at.x, y: at.y + 0.7, z: at.z }, [1.2, 0.9, 2.2], 18);
+    this.light(at.x, at.z, 10, 0.9, 0.5);
+    this.scorch(at, 1.2);
+  }
+
+  /**
    * A heavy shot lands (Combat.impact). A thrown stone shatters in dust and chips: the Empire's trebuchet stone and
    * the Mountain Gaunt's boulder went up in the same gunpowder fireball as a Hogtillery shell. A Lobber's shell of
    * scalding ley-water bursts in steam. Shells, skulls and cannon still explode.
@@ -1177,7 +1194,7 @@ export class Effects {
   }
 
   update(dt: number) {
-    this.gnash.update(dt);
+    this.arcs.update(dt);
     this.lifts.update(dt);
     this.company.update(dt);
     this.lightBudget = Math.min(8, this.lightBudget + dt * 8);

@@ -15,7 +15,7 @@ import type { XYZ } from '../core/vec';
 import { GNASH } from '../core/Gnash';
 import { rand } from '../core/util';
 import { TEAM_RAMPS, rgb } from '../pixel/palette';
-import { Arcs } from './Arcs';
+import type { Arcs } from './Arcs';
 import type { ParticleSystem } from './Particles';
 
 interface Tower {
@@ -30,21 +30,14 @@ const from = new THREE.Vector3(),
   to = new THREE.Vector3();
 
 export class GnashFx {
-  private arcs: Arcs;
   private towers = new Map<Building, Tower>();
   private shot = new WeakSet<object>();
 
   constructor(
-    scene: THREE.Scene,
     private glow: ParticleSystem,
     private smoke: ParticleSystem,
-  ) {
-    this.arcs = new Arcs(scene);
-  }
-
-  update(dt: number) {
-    this.arcs.update(dt);
-  }
+    private arcs: Arcs,
+  ) {}
 
   private tower(b: Building) {
     let t = this.towers.get(b);
