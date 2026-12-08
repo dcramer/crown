@@ -7,6 +7,7 @@ import type { Model } from '../render/model';
 import type { Anim } from '../entities/Entity';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { NEUTRAL, UNITS } from '../core/defs';
+import { stuffOf } from '../core/stature';
 import { Pix, isTeam } from './Pix';
 import { explosionStrip } from './props';
 import { BUILDING_STAGES, motionOf, type Stage } from './mwBuildings';
@@ -214,7 +215,7 @@ export function walkStride(f: Faction, k: UnitKey, variant = ''): number {
   return s;
 }
 
-export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): Sheet & { spec: UnitSpriteSpec; ley: boolean } {
+export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): Sheet & { spec: UnitSpriteSpec; ley: boolean; oil: boolean } {
   const key = `${f}${k}${team}${variant}`;
   let s = unitSheets.get(key);
   const e = unitFrames(f, k, team, variant);
@@ -223,7 +224,7 @@ export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): S
     unitSheets.set(key, s);
   }
   // (the Council's wrought, and its Golem and Colossus whoever holds them, are drawn with ley slots: unitBatch.ts)
-  return { ...s, spec: e.spec, ley: f === 'well' || k === 'golem' || k === 'colossus' };
+  return { ...s, spec: e.spec, ley: f === 'well' || k === 'golem' || k === 'colossus', oil: stuffOf({ kind: 'unit', faction: f, key: k }) === 'wrought' };
 }
 
 // ---------------------------------------------------------------------------

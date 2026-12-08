@@ -488,6 +488,44 @@ function burst(src: Pix, away: number): Pix {
 }
 
 /**
+ * What a wrought lies as: its legs gone from under it, its block come down on them and split down the middle, the
+ * far half tipped off and away, its slot dark, bronze plates and chips of stone shed round it. (Squashed and sheared
+ * whole, it lay like a body, its side's plate a red smear where a man's blood would be.)
+ */
+function heap(src: Pix, away: number): Pix {
+  const body = wreck(src, 1, false);
+  const { x0, x1, y0, y1 } = bounds(body);
+  const out = new Pix(body.w, body.h);
+  if (y1 < 0) return out;
+  const cut = y0 + Math.round((y1 - y0 + 1) * 0.6);
+  // the legs folded flat under it
+  const legs = new Pix(body.w, body.h);
+  for (let y = cut; y <= y1; y++) for (let x = 0; x < body.w; x++) legs.px[y * body.w + x] = body.px[y * body.w + x];
+  out.blit(buckle(legs, 0.3), 0, 0);
+  // the block set down on them, cracked down a ragged line: the near half sags, the far half drops and tips off
+  const near = new Pix(body.w, body.h),
+    far = new Pix(body.w, body.h);
+  const mid = Math.round((x0 + x1) / 2);
+  for (let y = y0; y < cut; y++) {
+    const c = mid + (hash2(y >> 1, 3, 11) < 0.5 ? 0 : away);
+    for (let x = x0; x <= x1; x++) {
+      const v = body.px[y * body.w + x];
+      if (v && x !== c) ((x - c) * away > 0 ? far : near).px[y * body.w + x] = v;
+    }
+  }
+  const drop = y1 - cut - 1;
+  out.blit(buckle(near, 0.8), 0, drop);
+  out.blit(lean(buckle(far, 0.65), away * 3), away * 2, drop + 1);
+  // what it shed: two bronze plates and its stone, either side
+  const yb = Math.min(out.h - 1, y1);
+  for (const [dx, c] of [[-3, BRONZE[3]], [x1 - x0 + 3, BRONZE[2]]] as const) {
+    const x = x0 + (away > 0 ? dx : x1 - x0 - dx);
+    for (let i = 0; i < 3; i++) if (out.inside(x + i, yb) && !out.px[yb * out.w + x + i]) out.set(x + i, yb, i ? c : BRONZE[4]);
+  }
+  return wreck(out, 1, true);
+}
+
+/**
  * A wrought's fall, at once: struck, it pitches back off its feet with its light bursting out of it; then it drops
  * to its knees, still tipping; then it lies a heap of dressed stone. `away` is the way it falls (back from the foe).
  */
@@ -497,8 +535,8 @@ function fall(body: Pix, away: number): Pix[] {
   const k = Math.max(1, (y1 - y0 + 1) / 46);
   return [
     tint(burst(buckle(lean(body, away * 4 * k), 0.9), away), 0.94, 10),
-    tint(wreck(lean(body, away * 7 * k), 0.62, true), 0.9),
-    tint(wreck(lean(body, away * 8 * k), 0.4, true), 0.8),
+    tint(wreck(lean(body, away * 6 * k), 0.7, true), 0.9),
+    tint(heap(lean(body, away * 2 * k), away), 0.8),
   ];
 }
 

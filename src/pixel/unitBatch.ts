@@ -30,6 +30,8 @@ export interface BatchSheet {
   ay: number;
   /** Drawn with the Council's ley slots (councilUnits.ts): they glow after dusk and flare under Overcharge. */
   ley?: boolean;
+  /** A Council wrought: fallen, it has no blood, so no red on it is lifted as blood, and its side's red plate goes dull. */
+  oil?: boolean;
 }
 
 /** One unit's sprite: where it stands, which cell of its sheet it shows, and how. */
@@ -232,6 +234,7 @@ uniform float uNightW;
 uniform float uAir;
 uniform float uLarge;
 uniform float uLey;
+uniform float uOil;
 uniform float uFlare;
 uniform vec3 uTeam;
 uniform float uTeamOn;
@@ -457,8 +460,10 @@ void main() {
   // and the base a step lower, so the body's outline stays dark enough not to look ghosted)
   if (vDead > 0.0) {
     // (dark reds only: team red cloth caught by the same test clipped to a coral badge on every Tuskborn corpse)
-    bool blood = diffuseColor.r > diffuseColor.g * 2.2 && diffuseColor.r > 0.15 && diffuseColor.r < 0.42;
+    bool blood = uOil < 0.5 && diffuseColor.r > diffuseColor.g * 2.2 && diffuseColor.r > 0.15 && diffuseColor.r < 0.42;
     diffuseColor.rgb = blood ? min(diffuseColor.rgb * 1.6, vec3(1.0)) : mix(vec3(0.16, 0.12, 0.09) + diffuseColor.rgb * 0.8, vec3(0.3, 0.24, 0.19), vDead * 0.25);
+    // a fallen wrought's red is only its side's enamel: dulled, so the night grade never lights it up as blood
+    if (uOil > 0.5 && diffuseColor.r > diffuseColor.g * 1.6) diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, 0.4);
   }
   gl_FragColor = diffuseColor;
   // tag the team paint for the screen grade: written at 0.95, it reaches the frame as 0.95 × 0.05 ≈ 12/255
@@ -534,6 +539,7 @@ export class UnitSprites {
           uAir: { value: mode === Mode.Air ? 1 : 0 },
           uLarge: { value: sh.fw >= 34 ? 1 : 0 },
           uLey: { value: sh.ley ? 1 : 0 },
+          uOil: { value: sh.oil ? 1 : 0 },
           uFlare: LEY_FLARE,
         },
         transparent: true,
