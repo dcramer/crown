@@ -1258,7 +1258,7 @@ export class HUD {
         // the order in hand large with its progress beside it, the ones waiting behind it small under that (SC2's);
         // held for supply, the bar gives way to the reason in red
         const img = (i: number) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${jobIcon(b.queue[i], b.faction, g.localTeam, i ? 'sm' : 'lg')}"/>`;
-        side += `<div class="prog job${stalled ? ' stalled' : ''}"><div class="queue">${img(0)}</div><div class="job-t"><small${stalled ? ' class="job-block"' : ''}>${label}</small>${stalled ? '' : `<div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div>`}${b.queue.length > 1 ? `<div class="queue">${b.queue.slice(1).map((_, i) => img(i + 1)).join('')}</div>` : ''}</div></div>`;
+        side += `<div class="prog job${stalled ? ' stalled' : ''}"><div class="queue job-now">${img(0)}</div><div class="job-t"><small${stalled ? ' class="job-block"' : ''}>${label}</small>${stalled ? '' : `<div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div>`}</div>${b.queue.length > 1 ? `<div class="queue job-next">${b.queue.slice(1).map((_, i) => img(i + 1)).join('')}</div>` : ''}</div>`;
       }
       if (own && b.built && b.key === 'arcane' && b.faction === 'crown') side = `<div class="carry">Relics <b>${relicsAt(g, b)}</b> · ${(relicsAt(g, b) * RELIC.gold).toFixed(2)} gold/s</div>` + side;
       if (own && b.built && b.key === 'wardstone' && b.faction === 'well') side = `<div class="carry">Ward <b>${Math.floor(b.shield)} / ${WARD.pool}</b></div>` + side;

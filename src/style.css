@@ -5657,3 +5657,41 @@ canvas.cur-no {
     inset 0 0 0 6px var(--ink),
     0 18px 40px rgba(0, 0, 0, 0.6);
 }
+
+/* ==== the order in hand, laid out at every width (coordinator) ================ */
+/* a grid, so the queue never drifts under a wrapped reason: wide, the order in hand large on the left with
+   its words and the waiting orders beside it; narrow, every order in one row and the words under them */
+.sel-side .prog.job {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'now text' 'now next';
+  align-items: start;
+  gap: 6px 10px;
+}
+.prog.job > .job-now {
+  grid-area: now;
+}
+.prog.job > .job-t {
+  grid-area: text;
+}
+.prog.job > .job-next {
+  grid-area: next;
+}
+/* held for supply: one slim line, not a slab */
+.sel-side .job-t small.job-block {
+  padding: 2px 6px;
+  font-size: 14px;
+  line-height: 18px;
+  white-space: normal;
+}
+@container (max-width: 210px) {
+  .sel-side .prog.job {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'now next' 'text text';
+    align-items: end;
+    gap: 6px 4px;
+  }
+  .prog.job > .job-next > img:first-child {
+    margin-left: 0;
+  }
+}
