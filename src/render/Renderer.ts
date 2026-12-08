@@ -250,7 +250,12 @@ export class GameRenderer {
           float fv = lum < 0.45 ? 0.02 + 0.68 * lum : 0.326 + 0.55 * (lum - 0.45);
           // (timber, thatch and stone are darker than grass: a building's darks get a floor)
           fv += bld * 0.05 * (1.0 - smoothstep(0.2, 0.45, lum));
-          vec3 moonLand = fv * mix(vec3(1.0), c / max(lum, 0.04), 0.45) * vec3(0.8, 0.97, 1.26) * 1.06;
+          // pale warm ground (straw, sand, dust) a step darker under the moon: taken to slate as the sward is, the
+          // Tithefields and the Cinderwaste sat brighter by night than moonlit snow and read as snowed over (snow, sunlit
+          // cream by day, is paler still and keeps its light)
+          float warmPale = smoothstep(0.02, 0.1, c.r - c.b) * smoothstep(0.3, 0.5, lum) * (1.0 - smoothstep(0.6, 0.7, lum)) * (1.0 - bld);
+          fv *= 1.0 - 0.3 * warmPale;
+          vec3 moonLand = fv * mix(vec3(1.0), c / max(lum, 0.04), 0.45 + 0.05 * warmPale) * mix(vec3(0.8, 0.97, 1.26), vec3(0.86, 0.97, 1.18), warmPale) * 1.06;
           moon = mix(moonLand, moon, step(0.5, unit));
           // warm mid-tones (skin, leather, timber) keep a step more of their light
           float warmMid = band(g2.x, 0.02, 0.14) * smoothstep(0.15, 0.35, g2.y) * smoothstep(0.06, 0.18, lum) * (1.0 - smoothstep(0.45, 0.7, lum));
