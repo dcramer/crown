@@ -20,7 +20,7 @@ const TUMOUR_FAN = [0, 0.5, -0.5, 1, -1];
 
 export class RimePlan extends Plan {
   // a second Maw early: one Maw's larvae can't keep Drains, Overlorns and soldiers coming at once
-  override opening: [BuildingKey, number][] = [['barracks', 1], ['hall', 2], ['tower', 1], ['mill', 1]];
+  override opening: [BuildingKey, number][] = [['barracks', 1], ['hall', 2], ['mill', 1], ['tower', 1]];
   // (more Maws come with income: Plan.factory; towers stay last, think() grows them with the gold)
   override tech: [BuildingKey, number][] = [['smith', 1], ['workshop', 1], ['stables', 1], ['tower', 2], ['arcane', 1], ['tower', 3]];
   override share = 0.7;
@@ -47,7 +47,11 @@ export class RimePlan extends Plan {
   override spot(key: BuildingKey): [number, number] | null {
     const hall = this.core.hall();
     if (!hall) return null;
-    if (key === 'tower') return this.towerSpot(hall);
+    if (key === 'tower') {
+      // (none free toward the foe, the Maw by its vein: one by the base, or the opening waits on it)
+      const t = this.towerSpot(hall);
+      if (t) return t;
+    }
     // Drains carry to the nearest Maw, so a new Maw goes by a vein none of ours serves yet
     if (key === 'hall') {
       const v = this.freeVein(hall);
