@@ -93,17 +93,22 @@ export const isDrop = (b: Building) => !!CARRY[b.faction as Faction]?.drops.incl
 export const isCamp = (b: Building) => b.key === 'mineworks' && isDrop(b);
 
 /**
- * Where a camp goes beside a vein: CAMP_GAP tiles clear of it, on the side nearest `toward`, where the side may build.
+ * Where a camp goes beside a vein: CAMP_GAP tiles clear of it and within the people's reach (as served() measures it, so
+ * not a corner of the ring), on the side nearest `toward`, where the side may build.
  */
 export function campSpot(g: Game, team: Team, vein: Building, toward: { x: number; z: number }): { tx: number; tz: number } | null {
-  const s = buildingDef(g.players[team].faction, 'mineworks').size,
-    vs = vein.size;
+  const faction = g.players[team].faction,
+    s = buildingDef(faction, 'mineworks').size,
+    vs = vein.size,
+    reach = (CARRY[faction]?.reach ?? 0) * TILE;
   let best: { tx: number; tz: number } | null = null,
     bd = Infinity;
   for (let tz = vein.tz - s - CAMP_GAP; tz <= vein.tz + vs + CAMP_GAP; tz++)
     for (let tx = vein.tx - s - CAMP_GAP; tx <= vein.tx + vs + CAMP_GAP; tx++) {
       const gap = Math.max(vein.tx - (tx + s), tx - (vein.tx + vs), vein.tz - (tz + s), tz - (vein.tz + vs));
-      if (gap !== CAMP_GAP || !g.canPlace(team, 'mineworks', tx, tz)) continue;
+      if (gap !== CAMP_GAP) continue;
+      const edge = dhypot(Math.max(tx * TILE - vein.cx, 0, vein.cx - (tx + s) * TILE), Math.max(tz * TILE - vein.cz, 0, vein.cz - (tz + s) * TILE));
+      if (edge >= reach || !g.canPlace(team, 'mineworks', tx, tz)) continue;
       const d = dhypot((tx + s / 2) * TILE - toward.x, (tz + s / 2) * TILE - toward.z);
       if (d < bd) {
         bd = d;

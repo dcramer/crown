@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
 import { NEUTRAL, VEIN } from '../src/core/defs';
-import { CARRY } from '../src/core/Carry';
+import { CARRY, campSpot } from '../src/core/Carry';
+import { TILE } from '../src/world/GameMap';
 import { Building } from '../src/entities/Building';
 
 const rule = CARRY.crown!;
@@ -21,9 +22,27 @@ test('the Empire starts with a Mining Camp a short walk from its home vein, neve
   assert.ok(camp?.built, 'a camp stands');
   const gap = Math.max(vein.tx - (camp.tx + camp.size), camp.tx - (vein.tx + vein.size), vein.tz - (camp.tz + camp.size), camp.tz - (vein.tz + vein.size));
   assert.equal(gap, 4, 'four tiles clear of the vein: every load is a walk');
+  assert.ok(camp.distTo(vein.cx, vein.cz) < rule.reach * TILE, 'and within reach: the camp serves its vein');
   assert.equal(s.units(0, 'worker').filter((u) => u.order.type === 'mine' && u.order.target === vein).length, 2);
   // a camp can't be raised on a vein
   assert.equal(s.game.canPlace(0, 'mineworks', vein.tx, vein.tz), false);
+  s.dispose();
+});
+
+test('every spot campSpot offers serves its vein, whichever way the camp is wanted (a ring corner is out of reach)', () => {
+  const s = scenario({ sides: ['crown', 'horn'] });
+  const size = s.buildings(0, 'mineworks')[0].size;
+  let spots = 0;
+  for (const vein of veins(s))
+    for (const [dx, dz] of [[1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [0, 1]]) {
+      const at = campSpot(s.game, 0, vein, { x: vein.cx + dx * 1000, z: vein.cz + dz * 1000 });
+      if (!at) continue;
+      spots++;
+      // served() measures the camp's edge to the vein's middle
+      const edge = Math.hypot(Math.max(at.tx * TILE - vein.cx, 0, vein.cx - (at.tx + size) * TILE), Math.max(at.tz * TILE - vein.cz, 0, vein.cz - (at.tz + size) * TILE));
+      assert.ok(edge < rule.reach * TILE, `a camp at ${at.tx},${at.tz} reaches the vein at ${vein.tx},${vein.tz} (${(edge / TILE).toFixed(1)} tiles)`);
+    }
+  assert.ok(spots > 10);
   s.dispose();
 });
 
