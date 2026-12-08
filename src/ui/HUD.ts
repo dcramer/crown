@@ -13,7 +13,7 @@ import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, unitCounterLine, VEIN, MORPHS, unitDesc, tableOf } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, VEIN, MORPHS, unitDesc, unitCard, cardLine, tableOf } from '../core/defs';
 import { CRAWL, RANKS } from '../core/Companies';
 import { CONTRACTS, CONTRACT_KEYS, ZERO } from '../core/Company';
 import { drawStakes } from './stakeMap';
@@ -51,13 +51,14 @@ import { endHeroHtml, endTabsHtml, keyMomentsHtml, mountEndTabs } from './endGra
 import { onSettings } from '../core/settings';
 import { applyGrid, bound, cameraLetters, keyLabel, keyWord, letterTaken, orderKey, orderLetters, pressed, slotPressed } from './keybinds';
 import { pedlarCmds, pedlarSide } from './pedlarCard';
-import { gnashDesc, gnashSeatCmds } from './gnashCard';
+import { gnashCard, gnashDesc, gnashSeatCmds } from './gnashCard';
 import { GNASH, yurt } from '../core/Gnash';
 import { hadHelp, lastWord, notEnough, shrug, supplyRemedy, watchHoard } from './notices';
 import { touchOnly } from './touch';
 import { RES_ICON, resourceCells, type ResCell } from './topbar';
 import { Tray } from './tray';
-import { buildingTags, kindWell, stat, statsOf, unitTags } from './selCard';
+import { attr, counterNote, kindWell, statsOf, unitStrip } from './selCard';
+import { mountStatTip } from './statTip';
 import { STONE } from '../core/Stones';
 import { SEAM, seamYield } from '../core/Seams';
 
@@ -129,6 +130,8 @@ export class HUD {
   private miniT = 0;
   private miniDrag = false;
   private hoverCmd: Cmd | null = null;
+  /** The card's hover tooltips (./statTip.ts). */
+  private tips!: { refresh(): void };
   private portrait = new LivePortrait();
   /** When the last attack alert landed, for the minimap frame's red flash. */
   private alertSeen = 0;
@@ -223,6 +226,7 @@ export class HUD {
     this.pause = pauseControl(game, this.root, (t) => this.message(t, 'warn'));
     setPauseHook((on) => this.pause.layer(on));
     const life = { signal: game.life.signal };
+    this.tips = mountStatTip(this.root, game.life.signal);
     window.addEventListener('resize', () => this.resize(), life);
     // the interface size zooms the bar: the camera has to know how much of the field it covers
     const off = onSettings(() => this.fitCamera());
@@ -512,7 +516,7 @@ export class HUD {
           key: hotkeyFor(unitName(f, uk, p.researched), out),
           cost: d.cost,
           supply: d.food,
-          desc: `${unitDesc(f, uk)} ${unitCounterLine(d)}`,
+          desc: `${unitDesc(f, uk)}${unitStrip(d, p.unitStats(d), undefined, true)}${counterNote(d)}`,
           enabled: missing.length === 0 && room < cap,
           reason: missing.length ? `Requires ${missing.map((m) => nameOf(f, m)).join(', ')}` : undefined,
           run: () => this.queue(b, 'unit', uk),
@@ -1201,6 +1205,7 @@ export class HUD {
     const g = this.game;
     const own = e.team === g.localTeam;
     const hpF = e.hp / e.maxHp;
+    const owner = ownerOf(g, e);
     // `extra` goes under the name (stats, blurb); `side` is the right-hand column (progress, queue, mana, cargo)
     let extra = '',
       stats = '',
@@ -1257,18 +1262,16 @@ export class HUD {
       if (own && b.built && g.swarm.isMaw(b)) side = `<div class="carry">Larvae <b>${Math.max(0, b.larvae)} / ${SWARM.larvae.max}</b> · cocoons <b>${b.queue.filter((q) => q.kind === 'unit' && q.started).length}</b></div>` + side;
       if (b.team !== NEUTRAL && b.built) stats = statsOf(b);
     }
-    const blurb = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : unitDesc(tableOf(e.faction), e.key)) : buildingDesc((e as Building).key, tableOf(e.faction)) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold, until the vein runs dry.' : '');
-    // what it is, then where it sits in the counter web as tags (the web was a sentence run on after the blurb)
-    const tags = e.team === NEUTRAL && !(e instanceof Unit) ? '' : e instanceof Unit ? (e.key === 'critter' ? '' : unitTags(e)) : buildingTags(e as Building);
-    // two lines show; the whole of it on hover, for the narrow bar where the rest is cut
-    extra = tags + extra;
-    if (blurb) extra += `<div class="blurb" title="${blurb.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;')}">${blurb}</div>`;
+    const full = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : unitDesc(tableOf(e.faction), e.key)) : buildingDesc((e as Building).key, tableOf(e.faction)) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold, until the vein runs dry.' : '');
+    // the card's line, whole sentences that fit two lines; the whole of it on hover over the name and the line
+    const line = e instanceof Unit ? (e.key === 'critter' ? full : unitCard(tableOf(e.faction), e.key)) : buildingCard((e as Building).key, tableOf(e.faction)) ?? full;
+    const tip = attr(`<b>${e.name}</b><span>${owner}</span>${full && full !== line ? `<span>${full}</span>` : ''}`);
+    if (line) extra += `<div class="blurb"${full !== line ? ` data-tip="${tip}"` : ''}>${line}</div>`;
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
     if (key === this.infoKey) return;
     this.infoKey = key;
-    const owner = ownerOf(g, e);
     this.portrait.show(e);
-    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"></div><div class="who"><div class="name" title="${e.name} · ${owner}"><span class="nm">${e.name}</span><span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${stats}${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
+    this.info.innerHTML = `<div class="single"><div class="portrait" style="--team:${TEAM_CSS[e.team]}"></div><div class="who"><div class="name"${full !== line ? ` data-tip="${tip}"` : ''}><span class="nm">${e.name}</span><span class="owner">${owner}</span></div>${e.team !== NEUTRAL || e.kind === 'unit' ? `<div class="bar hp"><i style="width:${hpF * 100}%;background:${hpColor(hpF)}"></i><span>${Math.ceil(e.hp)} / ${e.maxHp}</span></div>` : ''}${extra}</div>${stats}${side ? `<div class="sel-side">${side}</div>` : ''}</div>`;
     this.info.querySelector('.portrait')!.appendChild(this.portrait.canvas);
     this.info.querySelectorAll<HTMLImageElement>('.queue img').forEach((im) => {
       im.onclick = () => {
@@ -1921,6 +1924,7 @@ export class HUD {
       this.prodTab.update();
       this.renderResTip();
       this.renderInfo();
+      this.tips.refresh();
       this.renderCard();
       this.fitRoster();
       if (this.input.mode && !this.hoverCmd) this.renderStatus();
@@ -2130,16 +2134,12 @@ const WIDE_CHIPS = 4;
 /** A phone upright or on its side: too small for a group's chips beside its well (a tablet keeps them). */
 const PHONE = '(max-width: 600px), (max-height: 520px)';
 
-/** A group's pooled health and aether, its kinds by count, and its strength as stat chips (blows a round, average armour). */
+/** A group's pooled health and aether, its kinds by count, and its biggest kind's strip. */
 function groupSums(sel: Entity[]) {
   let hp = 0,
     max = 0,
     mana = 0,
-    maxMana = 0,
-    lo = 0,
-    hi = 0,
-    armour = 0,
-    units = 0;
+    maxMana = 0;
   const counts = new Map<string, { n: number; e: Entity }>();
   for (const e of sel) {
     hp += e.hp;
@@ -2149,18 +2149,15 @@ function groupSums(sel: Entity[]) {
     if (c) c.n++;
     else counts.set(k, { n: 1, e });
     if (!(e instanceof Unit)) continue;
-    units++;
-    const s = e.stats;
-    hi += s.basic + s.piercing;
-    lo += Math.max(1, Math.round((s.basic + s.piercing) * 0.5));
-    armour += s.armor;
     if (e.maxMana) {
       mana += e.mana;
       maxMana += e.maxMana;
     }
   }
   const kinds = [...counts.values()].sort((a, b) => b.n - a.n);
-  const stats = units ? `<div class="stats">${stat('damage', 'Damage a round', `${lo}-${hi}`)}${stat('armour', 'Average armour', (armour / units).toFixed(1).replace(/\.0$/, ''))}</div>` : '';
+  // the biggest kind's strip, as a mixed group's well shows it: sums over kinds that share nothing said nothing
+  const lead = kinds[0]?.e;
+  const stats = lead && (lead instanceof Unit || (lead.team !== NEUTRAL && (lead as Building).built)) ? statsOf(lead, true) : '';
   return { hp, max, mana, maxMana, kinds, stats };
 }
 
@@ -2322,6 +2319,32 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' || k === 'tumour' ? '' : ' Stands only on rime.');
   }
   return d[k] ?? '';
+}
+
+/**
+ * A building's line on the selection card: its own short line where its description opens past the card or says
+ * too little there, else the description's opening sentences that fit (cardLine in defs.ts). Numbers from the data.
+ */
+export function buildingCard(k: BuildingKey, f: Faction) {
+  const own = f === 'horn' ? gnashCard(k) : undefined;
+  if (own) return own;
+  if (f === 'wild' && k === 'farm') return 'Feeds six. Its pool mends the health and aether of our own nearby.';
+  const mw = buildingDef(f, 'mineworks'),
+    lw = buildingDef(f, 'leywell');
+  const each = (crew: number | undefined, more: number | undefined) => (crew && more ? `, and ${more} more for each worker inside` : '');
+  const d: Partial<Record<BuildingKey, string>> = {
+    mineworks: `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second${each(mw.crew, mw.crewYield?.gold)}, until it runs dry.`,
+    leywell: `Built on ley stones. Yields ${lw.yields?.oil ?? 0} aether a second${each(lw.crew, lw.crewYield?.oil)}.`,
+    wardstone: `Raises a dome that soaks blows struck from range at allies under it, up to ${WARD.pool}.`,
+    fortress: `A Castle Age fortress: shoots arrows ${BUILDINGS.fortress.weapon!.range} tiles and trains ${unitName(f, 'longbow')}s.`,
+    wonder: `If it stands through a ${WONDER.hold / 60}-minute countdown every side can see, the war is won.`,
+    village: 'Swears fealty to whoever holds the ground around it: supply and tribute wagons.',
+    pumphouse: `A Wellwright ruin, held by standing beside it: draws ${BUILDINGS.pumphouse.yields?.oil ?? 0} aether a second.`,
+    watchfire: `A Wellwright ruin, held by standing beside it: its holder sees ${BUILDINGS.watchfire.sight} tiles round it.`,
+    mendinghouse: "A Wellwright ruin, held by standing beside it: heals its holder's soldiers nearby.",
+    rocks: 'Boulders shutting a way through the ridge. Break them and it is open for good.',
+  };
+  return d[k] ?? cardLine(buildingDesc(k, f));
 }
 
 /** A command's key as its card tab shows it. */
