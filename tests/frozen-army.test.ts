@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { dhypot } from '../src/core/dmath';
+import { dcos, dhypot, dsin } from '../src/core/dmath';
 import { TILE } from '../src/world/GameMap';
 
 test('an AI whose push died to the last soldier sends its new recruits to defend home', () => {
@@ -23,7 +23,14 @@ test('an AI whose push died to the last soldier sends its new recruits to defend
   // recruits come home, and a raid strikes a building of theirs out of the guard's sight
   const recruits = Array.from({ length: 10 }, (_, i) => s.spawn('melee', 1, home.x + (i % 5) * 2 - 4, home.z - 10 - Math.floor(i / 5) * 2));
   s.step(3);
-  const far = g.players[1].buildings.filter((b) => !b.dead).sort((a, b) => b.distTo(home.x, home.z) - a.distTo(home.x, home.z))[0];
+  // (a den out past the guard's sight: the Rimeswarm's only building at the start is the Maw it guards)
+  let far = g.players[1].buildings.filter((b) => !b.dead).sort((a, b) => b.distTo(home.x, home.z) - a.distTo(home.x, home.z))[0];
+  for (let a = 0; a < 16 && far.distTo(home.x, home.z) < 12 * TILE; a++) {
+    const tx = Math.floor((home.x + dcos((a / 16) * 6.283) * 22 * TILE) / TILE),
+      tz = Math.floor((home.z + dsin((a / 16) * 6.283) * 22 * TILE) / TILE);
+    if ([0, 1, 2].every((z) => [0, 1, 2].every((x) => g.map.landFree(tx + x, tz + z)))) far = s.building('mill', 1, tx, tz);
+  }
+  assert.ok(far.distTo(home.x, home.z) >= 12 * TILE, 'a building out past the guard');
   const raid = Array.from({ length: 4 }, (_, i) => s.spawn('melee', 0, far.cx + 6 + i * 2, far.cz + 6));
   s.order(0, raid, { type: 'attack', target: far });
   s.until(() => raid.every((u) => u.dead) || far.dead, 90, 'the raid fought off, or the building lost');

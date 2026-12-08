@@ -373,16 +373,16 @@ export class Rime {
     return (this.slaps.get(u)?.ready ?? -1) <= this.game.time;
   }
 
-  /** Rimebound buildings other than mine works stand only on their own rime. */
+  /** Rimeswarm buildings other than a Maw stand only on their own rime. */
   canPlace(team: Team, key: string, tx: number, tz: number, size: number) {
     // a new Maw may go down anywhere and spread its own
-    if (!this.active || this.game.players[team].faction !== 'rime' || key === 'mineworks' || key === 'hall') return true;
+    if (!this.active || this.game.players[team].faction !== 'rime' || key === 'hall') return true;
     for (let z = tz; z < tz + size; z++) for (let x = tx; x < tx + size; x++) if (this.at(x, z) !== team + 1) return false;
     return true;
   }
   /** Placement preview, tile by tile. */
   tileOk(team: Team, key: string, tx: number, tz: number) {
-    return !this.active || this.game.players[team].faction !== 'rime' || key === 'mineworks' || key === 'hall' || this.at(tx, tz) === team + 1;
+    return !this.active || this.game.players[team].faction !== 'rime' || key === 'hall' || this.at(tx, tz) === team + 1;
   }
 
   /** A ley well under rime is iced and pays no one. */

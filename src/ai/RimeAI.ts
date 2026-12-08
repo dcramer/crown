@@ -65,6 +65,12 @@ export class RimePlan extends Plan {
     return null;
   }
 
+  /** The economy claims a vein: a Drain puts a Maw down in its ring (Drains carry to the nearest Maw: Carry.ts). */
+  override claimVein(vein: Building) {
+    const s = this.core.findSpot('hall', vein.cx, vein.cz, 6, 8);
+    return !!s && this.core.assignBuilder('hall', s);
+  }
+
   /**
    * The nearest vein with gold that no Maw (anyone's) stands by, reachable from home, with no pack on it and
    * not under a foe's hall: where the next Maw goes.
