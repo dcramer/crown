@@ -500,6 +500,11 @@ from inside.
 
 **Fixes:** pose and size; no concept change.
 
+**Team colour: a dorsal stripe on the chitin** (2026-12-07, the team-colour diet, 38a28784). The body is never team-coloured: a whole blue carapace made the swarm one blue mass at night. Each unit's side is a stripe along the spine, the spine crests and the top of the back in profile, and a narrow band up the middle of the back head-on, at 10–14% team share. Claws, mouths, legs, wings and glows carry none: the Cold Maw's violet throat, and the Defroster's cold halo, stay their own.
+- The Overlorn takes it on its mantle rim; the Mutelisk on its back between the wing roots; the Hydrolisk on the ridge behind its hood (the hood is sinew).
+- The Hand: the top rim of its cuff and its crest, never the cuff body.
+- **Hild is the one exception:** her shard-wing webbing carries the colour too, so the champion reads as her side's from across the field. Her chest is bone, never a panel.
+
 ---
 
 ## Across peoples
