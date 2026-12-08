@@ -1597,12 +1597,17 @@ function mutelisk(v: View, act: Act, i: number): Pix {
   const lunge = hit ? [-2, 3, 2, 0][i] : 0;
   const lift = [0, 1, 2, 1][beat];
   const wy = [-8, -3, 5, -3][beat];
-  /** A short sinew wing on chitin struts: the body is the mass now, the wings only carry it (it read as a pair of wings on a line). */
+  /**
+   * A short wing of dark hide on chitin struts, its trailing edge frosted: the body is the mass now, the wings only carry
+   * it (it read as a pair of wings on a line). Mauve sinew put violet on a membrane; the Rimeswarm's violet is a mouth's.
+   */
   const wing = (l: Pix, sx: number, sy: number, s: number, far: boolean, len: number) => {
     const tip: [number, number] = [sx + s * len, sy + wy * (far ? 0.8 : 1)];
     const mid: [number, number] = [sx + s * len * 0.6, sy + wy * 0.6 - 1];
     const back: [number, number] = [sx + s * 2, sy + 4];
-    l.poly([[sx, sy], mid, tip, [tip[0] - s * 2, tip[1] + 3], [mid[0] - s, mid[1] + 4], back], (x, y) => (hash2(x, y, 4) < 0.08 ? null : tone(SINEW, far ? 0.4 : 0.78 - (y - sy) * 0.02, x, y)));
+    const trail: [number, number][] = [tip, [tip[0] - s * 2, tip[1] + 3], [mid[0] - s, mid[1] + 4], back];
+    l.poly([[sx, sy], mid, ...trail], (x, y) => (hash2(x, y, 4) < 0.08 ? null : tone(HIDE, far ? 0.3 : 0.6 - (y - sy) * 0.02, x, y)));
+    for (let k = 0; k < trail.length - 1; k++) l.line(trail[k][0], trail[k][1], trail[k + 1][0], trail[k + 1][1], far ? HIDE[3] : ICE[0]);
     limb(l, sx, sy, mid[0], mid[1], 2.2, 1.6, HIDE, far ? -0.2 : 0.08);
     limb(l, mid[0], mid[1], tip[0], tip[1], 1.6, 1, HIDE, far ? -0.2 : 0.08);
     l.set(Math.round(tip[0]), Math.round(tip[1]), ICE[3]);
@@ -1709,8 +1714,8 @@ function overlorn(v: View, i: number, seer = false): Pix {
     l.ellipse(cx, cy, rx, ry, (x, y, nx, ny) => {
       const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
       const litv = 0.22 + 0.78 * Math.max(0, nx * -0.55 + ny * -0.62 + nz * 0.56);
-      // veins showing through the swollen sinew
-      return Math.abs(Math.sin(nx * 7 + ny * 3)) < 0.14 ? SINEW[2] : ny > 0.45 ? tone(SINEW, litv + 0.15, x, y) : tone(HIDE, litv + 0.12, x, y);
+      // veins showing through the swollen belly, cold hide (mauve sinew put violet off a mouth, eye or pore)
+      return Math.abs(Math.sin(nx * 7 + ny * 3)) < 0.14 ? ICE[0] : ny > 0.45 ? tone(HIDE, litv + 0.02, x, y) : tone(HIDE, litv + 0.12, x, y);
     });
   const stalk = (l: Pix, x: number, y: number) => {
     // the Oversneer's eye: a stalk rising off the cap, a great violet eye on it

@@ -28,3 +28,15 @@ Checks:
 - `hydrolisk-4x.jpg`: the Hydrolisks close up.
 - `hydrolisk-seats.jpg`: the idle Hydrolisk in each seat, main on top.
 - `drain-line-2x.jpg`: the AI's Drains at a vein with a Rimeling squad beside them.
+
+## The flyers' mauve
+
+faction-homages' follow-up: the Rimeswarm's violet comes only out of a mouth, an eye or a pore, which is the line
+against the Night Elms in DISTINCTNESS.md. Two flyers broke it with mauve sinew membranes:
+- The Mutelisk's wings are now dark hide, with a cold ice edge along the trailing side so they still read as membrane.
+- The Overlorn's swollen belly is dark hide, with cold ice veins.
+
+teamcheck shows 0 flags, with and without `--cb`; rolecheck shows 0 flags.
+
+- `mutelisk-overlorn-4x.jpg`: four Mutelisks above three Overlorns; main left, branch right; day on top, night below.
+  The units turned between the two shots, so the night row shows another facing.
