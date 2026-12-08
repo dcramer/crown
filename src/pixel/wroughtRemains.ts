@@ -1,10 +1,10 @@
 /**
  * What a Council wrought leaves on the ground (fx/Effects.ts `bones`, `hit`): it doesn't bleed. Seen from above, in the
- * Council's own ramps (councilKit): a spill of dark oil with a faint sheen of ley in it, and, when its wreck has crumbled,
- * the broken block lying in it, its dead slot a black cut, bronze plates shed round it and chips of its stone.
+ * Council's own ramps (councilKit): a spill of dark oil with a faint sheen of ley in it where a blow leaked it, and, when
+ * its wreck has crumbled, a soaked patch with what it shed.
  */
 import { Pix, hash2 } from './Pix';
-import { BRONZE, INK, LEY, LIME, SLOT, VERD, block, layer } from './councilKit';
+import { BRONZE, LEY, LIME, SLOT, VERD } from './councilKit';
 
 /** A ragged spill of oil, `rx` by `ry`, round (cx, cy): black at heart, a verdigris sheen at the rim, a thread of ley. */
 function spill(p: Pix, cx: number, cy: number, rx: number, ry: number, seed: number) {
@@ -35,58 +35,39 @@ export function wroughtLeak(px: number, seed: number): Pix {
   return p;
 }
 
-/** Its stone gone dull: the block ramp without its sunlit top. */
-const DEAD = LIME.slice(0, 5);
-
-/** The wreck when its sprite has crumbled: `px` square, the broken block in its oil. */
+/**
+ * The wreck when its corpse has crumbled, `px` square: ground, not an object (a black block in tar read as a boulder
+ * the eye went to before the fight). A soaked patch of oil a step or two under the dirt, dithered out at the edge and
+ * never outlined, a short thread of ley on it, chips of its stone and bronze, and one plate tipped up on its edge.
+ */
 export function wroughtRemains(px: number, seed: number): Pix {
   const p = new Pix(px, px);
   const c = px / 2,
-    R = px / 2 - 1;
-  const flip = seed & 1 ? -1 : 1;
-  spill(p, c, c + 1, R, R * 0.68, seed);
-  // the block split in two: the larger half on its foot, its slot a dead black cut; the smaller tipped off beside it
-  const w = Math.round(R * 0.75),
-    h = Math.round(R * 0.55);
-  const bx = Math.round(c - w / 2 - flip * 2),
-    by = Math.round(c - h / 2);
-  layer(
-    p,
-    (l) => {
-      block(l, bx, by, w, h, 2, DEAD);
-      l.rect(bx + 1, by + 3, w - 3, 1, SLOT);
-    },
-    INK,
-  );
-  layer(
-    p,
-    (l) => {
-      const sw = Math.round(R * 0.42);
-      block(l, flip > 0 ? bx + w + 1 : bx - sw - 1, by + 2, sw, sw - 1, 1, DEAD);
-    },
-    INK,
-  );
-  layer(
-    p,
-    (l) => {
-      // bronze plates shed round it, verdigris side or bare metal up, a rivet on each
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * Math.PI * 2 + hash2(i, 2, seed) * 0.9 + 0.4;
-        const x = Math.round(c + Math.cos(a) * R * 0.75) - 1,
-          y = Math.round(c + 1 + Math.sin(a) * R * 0.55);
-        const r = i === 1 ? VERD : BRONZE;
-        l.rect(x, y, 3, 1, r[3]);
-        l.rect(x, y + 1, 3, 1, r[1]);
-        l.set(x + (i & 1 ? 2 : 0), y, BRONZE[4]);
-      }
-    },
-    INK,
-  );
-  // chips of its stone thrown out over the oil
-  for (let i = 0; i < 6; i++) {
-    const x = Math.floor(hash2(i, 4, seed) * (px - 2)) + 1,
-      y = Math.floor(hash2(i, 5, seed) * (px - 4)) + 2;
-    if (p.col(x, y) === SLOT || p.col(x, y) === VERD[0]) p.set(x, y, LIME[i & 1 ? 3 : 2]);
+    R = px / 2 - 2;
+  p.ellipse(c, c + 1, R, R * 0.62, (x, y, nx, ny) => {
+    const d = nx * nx + ny * ny;
+    // the edge breaks up into the dirt rather than ending on a line
+    if (d > 0.45 && hash2(x, y, seed) < (d - 0.45) * 1.8) return null;
+    return d < 0.3 && hash2(x, y, seed + 2) < 0.7 ? LIME[0] : VERD[0];
+  });
+  // the ley it leaked: two or three pixels of sheen, no more
+  const sx = Math.round(c - 2 + (seed & 1) * 2),
+    sy = Math.round(c);
+  p.set(sx, sy, LEY[0]);
+  p.set(sx + 1, sy, LEY[0]);
+  if (seed & 2) p.set(sx + 2, sy + 1, LEY[0]);
+  // chips of its stone and bronze, single pixels and pairs, dull
+  for (let i = 0; i < 5; i++) {
+    const x = Math.round(c + (hash2(i, 4, seed) - 0.5) * R * 1.8),
+      y = Math.round(c + 1 + (hash2(i, 5, seed) - 0.5) * R * 1.1);
+    p.set(x, y, i < 3 ? LIME[2] : BRONZE[1]);
+    if (i === 0) p.set(x + 1, y, LIME[1]);
   }
+  // one plate tipped up on its edge, its lit rim the only bright pixels on it
+  const bx = Math.round(c + (seed & 1 ? 1 : -4)),
+    by = Math.round(c - 1);
+  p.rect(bx, by, 3, 1, BRONZE[2]);
+  p.rect(bx, by + 1, 3, 1, BRONZE[1]);
+  p.set(bx + 3, by + 1, VERD[1]);
   return p;
 }

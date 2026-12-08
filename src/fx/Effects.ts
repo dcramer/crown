@@ -62,8 +62,8 @@ const MINOR = 8,
   BLOWS = 24;
 /** How far past the edge of the view (world units) a short-lived effect is still worth making. */
 const EDGE = 4;
-/** A wrought's wreck on the ground, in world units (its stamp is eight pixels a unit). */
-const WRECK = 2.75;
+/** What a wrought leaves on the ground, in world units (a bone stamp's footprint; eight pixels a unit). */
+const WRECK = 2;
 /** One quad for every short-lived effect mesh (a geometry per debris chunk was never freed). */
 const QUAD = new THREE.PlaneGeometry(1, 1);
 /**
@@ -507,8 +507,8 @@ export class Effects {
   }
   /** What a fall leaves once its corpse crumbles: bones in the blood that soaked the ground, or a wrought's wreck in its oil. */
   bones(pos: XYZ, wrought = false) {
-    // (unturned: the block is lit from the upper left, as every sprite is)
-    if (wrought) return this.decal(this.wreckTex[(Math.random() * 4) | 0], pos.x, pos.z, WRECK, 50, 0.95, 0);
+    // (unturned: the plate is lit from the upper left, as every sprite is)
+    if (wrought) return this.decal(this.wreckTex[(Math.random() * 4) | 0], pos.x, pos.z, WRECK, 50, 0.85, 0);
     this.blood(pos, 2.2, 50);
     this.decal(this.bonesTex, pos.x, pos.z, 2, 40, 0.95);
   }
