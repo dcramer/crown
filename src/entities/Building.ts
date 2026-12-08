@@ -221,8 +221,12 @@ export class Building extends Entity {
       if (this.faction === 'wild') {
         if (Math.random() < 0.35) this.game.fx.magicMote(tmp, 'wild');
       } else {
-        this.game.fx.dust(tmp, 1.2);
+        // sparks where the hammers fall, on the frame; dust kicked up at its foot (stood at the same height, it
+        // hung in the air over the site)
         if (Math.random() < 0.5) this.game.fx.sparks(tmp, 2);
+        tmp.y = this.baseY;
+        tmp.z = this.cz + rand(0, 0.5) * this.size * TILE;
+        this.game.fx.dust(tmp, 1.2);
       }
     }
     if (this.progress >= 1) this.finish();
