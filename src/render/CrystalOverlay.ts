@@ -65,8 +65,8 @@ export class CrystalOverlay {
               bool hot = hash(cell + 9.2) < 0.12 + amt * 0.33;
               // the rind on the shadowed flank only: rimmed all round, a small shard was all rind
               if (dx > w - 0.8) col = vec3(0.12, 0.13, 0.06);
-              else if (dx < 0.0) col = hot ? (t > 0.6 ? vec3(0.90, 1.0, 0.50) : vec3(0.80, 0.94, 0.30)) + vec3(0.05, 0.05, 0.02) * sin(uTime * 1.3 + h * 6.28) : vec3(0.62, 0.64, 0.29);
-              else col = hot ? vec3(0.52, 0.60, 0.16) : vec3(0.36, 0.38, 0.16);
+              else if (dx < 0.0) col = hot ? (t > 0.6 ? vec3(0.80, 1.0, 0.50) : vec3(0.70, 0.94, 0.30)) + vec3(0.05, 0.05, 0.02) * sin(uTime * 1.3 + h * 6.28) : vec3(0.62, 0.64, 0.29);
+              else col = hot ? vec3(0.46, 0.60, 0.16) : vec3(0.36, 0.38, 0.16);
               a = 1.0;
             }
           }

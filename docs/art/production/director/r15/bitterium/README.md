@@ -26,3 +26,5 @@ Plates (main on top, branch below):
 - `field-4x.jpg`: the crystals close up, by day and at night.
 
 Cost: `perf-scene --night`, production builds, both orders: main 57.5/57.3 fps, GPU 1.08/1.07 ms; branch 57.3/57.7 fps, GPU 1.07/1.07 ms.
+
+Follow-up, from the owner's read: the hot faces were near pure lemon at 4x and would read as gold. They are tilted to a sour chartreuse, about halfway back toward main's green, with the same brightness and count (`hot-chartreuse-4x.jpg`: lemon on top, chartreuse below).
