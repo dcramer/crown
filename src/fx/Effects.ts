@@ -21,6 +21,7 @@ import { rimeRemains } from '../pixel/rimeRemains';
 import { MOON, MOON_HEART as HEART_HEX } from '../pixel/elms/kit';
 import { Wards } from './Wards';
 import { Beams } from './Beams';
+import { Hearths } from './Hearths';
 import { CouncilFx, LEY, LEY_WHITE } from './councilFx';
 import { ClawLifts } from './clawLift';
 import { CrystalOverlay } from '../render/CrystalOverlay';
@@ -263,6 +264,7 @@ export class Effects {
   private swarm: SwarmFx;
   private wards: Wards;
   private beams: Beams;
+  private hearths: Hearths;
   private council = new CouncilFx(this);
   /** Every spell's cast, impact and ring, and the shock rings (spellFx.ts). */
   private spells: SpellFx;
@@ -329,7 +331,11 @@ export class Effects {
     this.brood = new Brood(scene);
     this.swarm = new SwarmFx(scene, this.glow, this.smoke);
     this.wards = new Wards(scene);
-    this.beams = new Beams(scene);
+    // (a weld's sparks: ley-white, thrown off the beam's head and falling back onto the work)
+    this.beams = new Beams(scene, (x, y, z) => {
+      for (let i = 0; i < 2; i++) this.glow.spawn({ x: x + rand(-0.1, 0.1), y, z, vx: rand(-1.6, 1.6), vy: rand(0.6, 2.2), vz: 0, life: rand(0.25, 0.45), size: rand(0.08, 0.14), r: LEY_WHITE[0] * 0.5, g: LEY_WHITE[1] * 0.5, b: LEY_WHITE[2] * 0.5, gravity: 7, drag: 1 });
+    });
+    this.hearths = new Hearths(scene);
     this.gnash = new GnashFx(scene, this.glow, this.smoke);
     for (let i = 0; i < 6; i++) {
       const light = new THREE.PointLight(0xffaa55, 0, 24, 1.6);
@@ -654,6 +660,7 @@ export class Effects {
     this.beams.update(g, this.lifts);
     this.council.view(g, dt);
     this.gnash.view(g);
+    this.hearths.frame(dt);
     // after everything that marks the ground or flashes this frame (corpses settle into bones after update)
     this.decals.draw();
     this.fsprites.draw();
@@ -824,6 +831,20 @@ export class Effects {
     if (Math.random() > (steam ? 0.85 : 0.5)) return;
     const c = steam ? 0.86 : 0.62;
     this.powder.spawn({ x: pos.x + rand(-0.08, 0.08), y: pos.y + 0.1, z: pos.z, vx: 0.2 + wind() * 0.45 + rand(-0.1, 0.1), vy: rand(1.3, 1.7), vz: rand(-0.05, 0.05), life: rand(2.6, 3.2), size: 0.3, sizeEnd: steam ? 1.4 : 1.6, r: c, g: c, b: c - 0.03, a: steam ? 1.4 : 1.1, drag: 0.25 });
+  }
+
+  /** A standing fire (Hearths.ts) burning at `pos`, its foot, this frame. */
+  hearth(pos: XYZ, s: number, phase: number) {
+    this.hearths.put(pos, s, phase);
+  }
+
+  /** What a standing fire gives off, a few times a second: a thin dark smoke off its tips, and the odd ember. */
+  hearthSmoke(pos: XYZ, s: number) {
+    const tip = pos.y + 2 * s;
+    if (Math.random() < 0.7)
+      this.powder.spawn({ x: pos.x + rand(-0.1, 0.1), y: tip, z: pos.z, vx: 0.15 + wind() * 0.5 + rand(-0.1, 0.1), vy: rand(1.1, 1.5), vz: 0, life: rand(2.4, 3.2), size: 0.35 * s, sizeEnd: 1.7 * s, r: 0.4, g: 0.38, b: 0.36, a: 1.15, drag: 0.25 });
+    if (Math.random() < 0.45)
+      this.glow.spawn({ x: pos.x + rand(-0.3, 0.3) * s, y: pos.y + rand(0.8, 1.6) * s, z: pos.z, vx: rand(-0.3, 0.3) + wind() * 0.4, vy: rand(1.2, 2.2), vz: 0, life: rand(0.5, 0.9), size: 0.1, r: 3, g: 1.4, b: 0.3, gravity: -0.3, drag: 0.6 });
   }
 
   flame(pos: XYZ, s = 1) {
