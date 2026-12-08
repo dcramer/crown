@@ -68,22 +68,35 @@ export class RimeOverlay {
         void main() {
           // one art pixel at a time, like the terrain under it
           vec2 px = floor(vXZ * ${PPU.toFixed(1)});
-          // looked up through a slow warp of up to two tiles, so the crust creeps out in lobes and tongues: the
-          // grid's own outline, a ring of tiles round the hall, read at 1x as a perfect pale disc laid on the map
-          vec2 warp = (vec2(vnoise(px * 0.018 + 71.0), vnoise(px * 0.018 + 143.0)) - 0.5) * 64.0;
-          float f = texture2D(uRime, (px + warp + 0.5) / ${PPU.toFixed(1)} / ${WORLD.toFixed(1)}).r;
-          if (f < 0.02) discard;
+          // looked up through a slow warp of under half a tile, so the edge wanders off the grid's staircase but stays
+          // where a building may stand (Rime.tileOk): warped by two tiles, the crust ended a tile short of the legal
+          // edge or past it, and the ghost went red over crust; the creeping look is the frost and veins ahead of it
+          vec2 warp = (vec2(vnoise(px * 0.018 + 71.0), vnoise(px * 0.018 + 143.0)) - 0.5) * 12.0;
+          vec2 uv = (px + warp + 0.5) / ${PPU.toFixed(1)} / ${WORLD.toFixed(1)};
+          float f = texture2D(uRime, uv).r;
+          // the crust within a tile: the fringe of veins and frost reaches that far ahead of it
+          vec2 o = vec2(14.0 / ${PPU.toFixed(1)} / ${WORLD.toFixed(1)}, 0.0);
+          float fo = max(max(texture2D(uRime, uv + o).r, texture2D(uRime, uv - o).r), max(texture2D(uRime, uv + o.yx).r, texture2D(uRime, uv - o.yx).r));
+          if (f < 0.02 && fo < 0.02) discard;
           float n = vnoise(px * 0.11) * 0.6 + vnoise(px * 0.33) * 0.4;
-          float e = f + (n - 0.5) * 0.55;
-          // tendrils: past the edge only veins, reaching out over the ground ahead of the crust
-          // (a crust that simply stopped read as a puddle, not as something growing)
+          // (and a wobble a tile or so long, so the lip doesn't run along the grid's staircase)
+          float e = f + (n - 0.5) * 0.55 + (vnoise(px * 0.07 + 800.0) - 0.5) * 0.35;
+          // past the edge, over the ground ahead of the crust: veins reaching out, and frost in broken drifts
+          // (a crust that simply stopped read as a puddle, then as a sheet pasted on the map, not as something growing)
           if (e < 0.42) {
-            float reach = (e - 0.06) / 0.36;
+            float reach = max((e - 0.06) / 0.36, fo * 0.55 - 0.08);
             if (reach <= 0.0) discard;
             float tv = contour(px * 0.05 + vec2(vnoise(px * 0.05 + 211.0), vnoise(px * 0.05 + 223.0)) * 3.0, 0.05);
-            if (tv >= 0.5 + 1.5 * reach) discard;
-            gl_FragColor = vec4(tv < 0.9 * reach ? C1 : C2, 0.94);
-            return;
+            if (tv < 0.5 + 1.5 * reach) {
+              gl_FragColor = vec4(tv < 0.9 * reach ? C1 : C2, 0.94);
+              return;
+            }
+            // frost: single crystals, a lit pixel over its own shadow so it shows on grass and on snow alike, thick by the
+            // edge and thinning out, gathered in drifts; specks only, never a tone the eye takes for more crust
+            float dens = 0.2 * min(1.0, reach * 1.4) * step(0.42, vnoise(px * 0.09 + 601.0));
+            if (hash(px + 7.7) > 1.0 - dens) { gl_FragColor = vec4(RIME, 0.94); return; }
+            if (hash(px - vec2(0.0, 1.0) + 7.7) > 1.0 - dens) { gl_FragColor = vec4(I0, 0.94); return; }
+            discard;
           }
           float h = hash(px);
           // the body: a sheet of ice over the flesh, swollen into soft lumps lit from the upper left like the terrain: one
@@ -125,13 +138,14 @@ export class RimeOverlay {
             c = mix(c, FLESH, 0.3);
           }
           float a = 0.94;
-          // the rim: the crust thins to a dark lip over the ground, a lit, frosted line just inside it
+          // the rim: the crust thins to a dark lip of flesh over the ground, broken here and there, with a lit, frosted
+          // line just inside it, and hoar gathered thicker along the growing edge
           if (e < 0.5) {
             float lip = 0.45 + (vnoise(px * 0.21 + 3.0) - 0.5) * 0.04;
-            if (e < lip) c = h > 0.5 ? C1 : C2;
+            if (e < lip) c = vnoise(px * 0.25 + 9.0) > 0.3 ? (h > 0.5 ? C1 : C2) : mix(c, I0, 0.4);
             else if (e < lip + 0.018) c = h > 0.8 ? RIME : I3;
             else c = mix(c, I0, 0.4);
-          }
+          } else if (e < 0.6 && h > 0.86) c = RIME;
           gl_FragColor = vec4(c, a);
         }`,
     });
