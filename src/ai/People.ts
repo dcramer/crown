@@ -48,7 +48,9 @@ export interface Core {
   enemyBase(): Pt;
   findSpot: FindSpot;
   assignBuilder(k: BuildingKey, spot: [number, number]): boolean;
-  canSpend(c: Cost): boolean;
+  canSpend(c: Cost, half?: boolean): boolean;
+  /** Fewer production buildings than the income keeps busy? */
+  producersShort(): boolean;
   /** The next vein or ley stone the economy wants that a monster pack sits on (the army clears it). */
   guardedSite(): Building | null;
   /** Is this unit out on a push or a raid (a plan must not pull it home)? */
@@ -82,6 +84,11 @@ export class Plan {
   pushFloor = 1800;
   /** What to build more of as income grows: the barracks, or a Rimeswarm Maw. */
   factory: BuildingKey = 'barracks';
+
+  /** True while the next tier should wait for something the plan buys first. */
+  tierWaits(): boolean {
+    return false;
+  }
 
   /** True when the plan sees to its own supply (the Rimeswarm hatch Overlorns), and the core raises no farms. */
   supply(): boolean {
