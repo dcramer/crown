@@ -432,7 +432,7 @@ export class Game {
   spawnBuilding(key: BuildingKey, team: Side, faction: Make, tx: number, tz: number, built: boolean): Building {
     const b = new Building(this, key, team, faction, tx, tz, built);
     this.decor.clear(tx, tz, b.size);
-    if (b.def.placement === 'land' && key !== 'thicket') this.terrain.paintDirt(tx, tz, b.size);
+    if (b.def.placement === 'land' && key !== 'thicket') this.terrain.paintDirt(tx, tz, b.size, faction === 'wild');
     this.entities.push(b);
     this.byId.set(b.id, b);
     if (team !== NEUTRAL) this.players[team].buildings.push(b);

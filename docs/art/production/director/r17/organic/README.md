@@ -138,3 +138,33 @@ Cost (production builds, under load from other sessions):
   draws unchanged.
 
 No generated art was needed. PixelLab spend: $0.
+
+## 6. Grown edges: the Night Elms' moss and the Rimeswarm's creep
+
+The last of the coordinator's five: the mire, the living buildings and the creep should read as grown, not cut. The
+mire landed in section 4.
+
+- **The Night Elms' yards** (`src/world/PixelTerrain.ts`, and one argument in `src/core/Game.ts`). A Night Elms
+  building no longer stands in a trodden-earth yard cut round it like any hall's. It stands on a moss mat that spreads
+  in lobes, frays into the sward in bites and clumps, and has cushions straying out. On the Winterfold it is frosted.
+  Roads and paths stay earth, and the sim is untouched: the painter only learns which yards are grown. Following the
+  owner's review:
+  - the mat is a mid sage, a little lighter than the sward's dark patches, so the Elms' dark trunks, roots and feet
+    stay readable by day and at night;
+  - two or three short roots come off each building's footing, lit along their tops, and fade out inside the mat. The
+    long roots running across it read as cracks, and as cracked ice on snow.
+- **The Rimeswarm's creep** (`src/render/RimeOverlay.ts`, view only). Its margin ran as a cut edge. Blobs a few pixels
+  across now eat holes and bays into it and leave floes out ahead, and the lip and frost follow them. It stays within
+  the half-tile allowance against `Rime.tileOk`. It draws from the tile grid, so it follows the lobed spread
+  (`53a1fe43`) unchanged.
+
+Plates (main on the left):
+- `elms-grown-day-2x.png`, `elms-grown-night-2x.png`, `elms-grown-winter-2x.png`: an Elms base on the Vale and the
+  Winterfold;
+- `elms-grown-den-4x.png`: a den's footing and its roots;
+- `creep-edge-day-4x.png`, `creep-edge-night-3x.png`, `creep-day-2x.jpg`: the creep's margin.
+
+Cost: `perf-scene --night --fa rime,wild` (the rime and the moss on screen), production builds against main at
+`2e22b082`, both orders. Main ran 59.9, 59.8 and 59.1 fps; the branch 59.8, 57.3 and 58.7 fps. The 57.3 run was the
+branch's first, with a load spike; its rerun gave 58.7 against 59.1 at load 47-80. GPU time was 0.97-1.05 ms on both,
+with draws unchanged. The moss paints only on Elms yards. PixelLab spend: $0.

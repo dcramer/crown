@@ -82,7 +82,10 @@ export class RimeOverlay {
           if (f < 0.02 && fo < 0.02) discard;
           float n = vnoise(px * 0.11) * 0.6 + vnoise(px * 0.33) * 0.4;
           // (and a wobble a tile or so long, so the lip doesn't run along the grid's staircase)
-          float e = f + (n - 0.5) * 0.55 + (vnoise(px * 0.07 + 800.0) - 0.5) * 0.35;
+          // (and rotten at the margin: blobs a few pixels across eat holes and bays into it and leave floes out ahead, so
+          // its line breaks up instead of running as a cut edge)
+          float bl = vnoise(px * 0.17 + 900.0) * 0.7 + vnoise(px * 0.45 + 950.0) * 0.3;
+          float e = f + (n - 0.5) * 0.55 + (vnoise(px * 0.07 + 800.0) - 0.5) * 0.35 + (bl - 0.5) * 1.0;
           // past the edge, over the ground ahead of the crust: veins reaching out, and frost in broken drifts
           // (a crust that simply stopped read as a puddle, then as a sheet pasted on the map, not as something growing)
           if (e < 0.42) {

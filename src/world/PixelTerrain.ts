@@ -21,6 +21,10 @@ const GRASS = [
   [0x5d9c56, 0x6fb35f, 0x76ca6d, 0x8ad67a],
   [0x6aac5c, 0x7cc06a, 0x88d07a, 0x9ade8a],
 ];
+/** A living building's moss, a mid sage between the sward's dark patches and its base (before the grade), and the
+ * roots off its footing. (A deep green mat swallowed the Elms' dark trunks and roots, and at night their feet.) */
+const MOSS = [0x68945f, 0x76a46a, 0x82b274, 0x96c286];
+const ROOT = [0x4a3628, 0x604834, 0x86684a];
 /** Dry sward, ochre-olive, and lush sward, a cooler green: the meadow's sub-materials (dark→light). */
 // (dry by hue, near the base by value: an eighth darker, it read at 1× as broad stains across every field)
 const DRY = [0x67914f, 0x78a859, 0x86bb61, 0x97c86d];
@@ -211,6 +215,12 @@ export class PixelTerrain {
   private rimO = new Float32Array(SIZE);
   private rimRun = new Int32Array(SIZE);
   private wear = new Float32Array(N * N);
+  /** Tiles whose wear is a living building's moss and roots, not trodden earth (the Night Elms grow, they don't tread). */
+  private grown = new Uint8Array(N * N);
+  /** On a grown tile, 1 + the living building whose mat it is, an index into `footRoots`. */
+  private grownBy = new Uint16Array(N * N);
+  /** Each living building's roots, three to a building: x0, y0 (under its footing), dx, dy (to its tip), bend. */
+  private footRoots: number[] = [];
   private stumps: Stamp[] = [];
   private bushes: Stamp[] = [];
   private boulders: Stamp[] = [];
@@ -1108,7 +1118,8 @@ export class PixelTerrain {
         // bends into organic curves instead of following the 16px tile staircase
         let dirt = 0,
           road = 0,
-          worn = false;
+          worn = false,
+          grown = false;
         if (nf & F.dirt) {
           // (and a fine warp, a few pixels: where the field is steep, a clearing's edge stayed a smooth polygon whatever
           // was added to its value)
@@ -1125,6 +1136,7 @@ export class PixelTerrain {
           const wear = (this.sf(this.soft.wear, wx, wy) * 0.6 + this.field(wx, wy, (_g, i) => this.wear[i]) * 0.4) * 1.12 + (this.noise(this.noiseB, x * 0.9 + 37, y * 0.9 + 211) - 0.5) * 0.18;
           worn = wear > road;
           dirt = Math.max(road, wear) + jit;
+          grown = worn && this.grown[Math.floor(wy / TPX) * N + Math.floor(wx / TPX)] === 1;
         }
         const hb = hash2(x, y, 77),
           hc = hash2(x >> 1, y >> 1, 77);
@@ -1154,12 +1166,39 @@ export class PixelTerrain {
               ? this.sf(this.soft.wear, x, y + 3) - this.sf(this.soft.wear, x, y - 3)
               : this.sf(this.soft.dirt, x, y + 3) - this.sf(this.soft.dirt, x, y - 3);
         }
+        // a living building's ground: a moss mat threaded with roots, grown out from it and feathering into the sward in
+        // clumps (a trodden-earth yard was cut round it like any hall's)
+        if (grown) {
+          // (spreading in lobes: on the yard's own field the mat kept the footprint's rectangle)
+          const gx = Math.max(0, Math.min(SIZE - 1, x + (this.noise(this.noiseA, x * 0.35 + 211, y * 0.35 + 5) - 0.5) * 44)),
+            gy = Math.max(0, Math.min(SIZE - 1, y + (this.noise(this.noiseA, x * 0.35 + 17, y * 0.35 + 433) - 0.5) * 44));
+          const g0 = this.sf(this.soft.wear, gx, gy) * 1.15 + jit - 0.38;
+          // its edge frays in bites and 2px clumps, and cushions of moss stray out into the sward
+          const t = g0 + (this.noise(this.noiseA, x * 1.5 + 401, y * 1.5 + 23) - 0.5) * 0.14 + (this.noise(this.noiseA, x * 3 + 77, y * 3 + 9) - 0.5) * 0.08 + (hash2(x >> 1, y >> 1, 420) - 0.5) * 0.06;
+          // the moss grows in cushions a few pixels across, each lit on its top and dark at its foot
+          const cu = this.noise(this.noiseA, x * 2.4 + 640, y * 2.4 + 120),
+            cuUp = this.noise(this.noiseA, x * 2.4 + 640, (y - 2) * 2.4 + 120);
+          if (t > 0 || (t > -0.08 && cu > 0.62)) {
+            const M = MOSS;
+            let c = cu > 0.6 ? (cuUp < 0.6 ? M[3] : M[2]) : cu < 0.36 ? M[0] : M[1];
+            // a few short roots off the building's footing, lit along their tops, fading out inside the mat (a net of
+            // long roots across the mat read as cracks, on snow as cracked ice)
+            const by = this.grownBy[Math.floor(y / TPX) * N + Math.floor(x / TPX)];
+            if (by) {
+              const r = this.footRoot(by - 1, x, y);
+              if (r > 0) c = r === 1 ? ROOT[0] : ROOT[1];
+              else if (this.footRoot(by - 1, x, y + 1) > 0) c = ROOT[2];
+            }
+            this.put(x, y, c);
+            continue;
+          }
+        }
         // a yard's edge: grass trampled thin and yellow with earth showing through in scuffs, thicker toward the yard
         // (scuffs are blobs a few pixels across from a smooth noise: 2px hashed scuffs over a ring this wide read as salt
         // and pepper). Scuffed ground is the same mottled earth as the yard (a flat fill there, with a flat olive ring
         // round it, read as a cut-out), and the trampled grass round it thins out in clumps.
         let scuffed = false;
-        if (worn && dirt > 0.36 && dirt < 0.58) {
+        if (worn && !grown && dirt > 0.36 && dirt < 0.58) {
           const t = Math.max(0, (de - 0.36) / 0.22);
           const scuff = (this.noise(this.noiseA, x * 0.45 + 133, y * 0.45 + 71) - 0.5) * 2.6 + 0.5;
           if (scuff < t * 1.3 - 0.2) scuffed = true;
@@ -1170,14 +1209,14 @@ export class PixelTerrain {
           }
         }
         // tufts of sward hang over the earth: little clumps of blades lit at the tip, a few to a stretch of edge
-        if (!scuffed && de > 0.5 && de < 0.57 && hash2(x >> 2, y >> 2, 402) < 0.42 && (x & 3) !== 3 && hash2(x, y >> 2, 403) < 0.75) {
+        if (!grown && !scuffed && de > 0.5 && de < 0.57 && hash2(x >> 2, y >> 2, 402) < 0.42 && (x & 3) !== 3 && hash2(x, y >> 2, 403) < 0.75) {
           const ly = (y & 3) - Math.floor(hash2(x, y >> 2, 404) * 2);
           if (ly >= 0) {
             this.put(x, y, ly === 0 ? SW_TIP : ly === 1 ? GRASS[1][1] : DIRT[0]);
             continue;
           }
         }
-        if (de > 0.5 || scuffed) {
+        if (!grown && (de > 0.5 || scuffed)) {
           // warm trodden earth over a mottle of damp dark and dry pale ground, in ragged clumps a few pixels across
           let c = DIRT[2];
           const mo = this.noise(this.noiseA, x * 1.1 + 640, y * 1.1 + 120) + (this.noise(this.noiseA, x * 2.6 + 55, y * 2.6 + 77) - 0.5) * 0.3 + (hash2(x >> 1, y >> 1, 405) - 0.5) * 0.08;
@@ -3705,8 +3744,52 @@ export class PixelTerrain {
   }
   hit(_tile: number) {}
 
+  /** Whether a pixel lies on one of a living building's roots: 1 its core, 2 its edge, 0 off it. Each root tapers
+   * from 2px at the footing to a point, bowing a little, and its last third breaks up in 2px clumps. */
+  private footRoot(b: number, x: number, y: number) {
+    const R = this.footRoots;
+    for (let k = b * 15; k < b * 15 + 15; k += 5) {
+      const dx = R[k + 2],
+        dy = R[k + 3],
+        len2 = dx * dx + dy * dy;
+      const t = ((x - R[k]) * dx + (y - R[k + 1]) * dy) / len2;
+      if (t < 0 || t > 1) continue;
+      const len = Math.sqrt(len2);
+      const off = Math.abs(((x - R[k]) * dy - (y - R[k + 1]) * dx) / len - R[k + 4] * Math.sin(t * Math.PI));
+      const w = 1.4 * (1 - t) + 0.3;
+      if (off >= w) continue;
+      if (t > 0.65 && hash2(x >> 1, y >> 1, 421) > (1 - t) / 0.35) continue;
+      return off < w * 0.5 ? 1 : 2;
+    }
+    return 0;
+  }
+
   /** Trodden ground around a building. */
-  paintDirt(tx: number, tz: number, size: number) {
+  paintDirt(tx: number, tz: number, size: number, grown = false) {
+    let by = 0;
+    if (grown) {
+      // two or three roots off the footing's lower edge and sides, reaching a tile at most, well inside the mat
+      by = this.footRoots.length / 15 + 1;
+      const x0 = tx * TPX,
+        x1 = (tx + size) * TPX,
+        y1 = (tz + size) * TPX;
+      const n = hash2(tx, tz, 422) < 0.5 ? 2 : 3;
+      for (let k = 0; k < 3; k++) {
+        const h = hash2(tx + k * 7, tz, 423),
+          h2 = hash2(tx, tz + k * 7, 424);
+        if (k >= n) {
+          this.footRoots.push(0, 0, 1, 0, 0);
+          continue;
+        }
+        // the first from the lower edge, heading down and out; the others from the lower corners, out to the side
+        const side = k === 0 ? (h < 0.5 ? -1 : 1) : k === 1 ? -1 : 1;
+        const sx = k === 0 ? x0 + (0.25 + h * 0.5) * (x1 - x0) : side < 0 ? x0 + 2 : x1 - 2;
+        const sy = k === 0 ? y1 - 2 : y1 - 3 - h * TPX * 0.6;
+        const L = 9 + h2 * 6;
+        const ang = k === 0 ? 1.2 + h * 0.5 : 0.25 + h2 * 0.5;
+        this.footRoots.push(sx, sy, side * Math.cos(ang) * L, Math.sin(ang) * L, (h2 - 0.5) * 3);
+      }
+    }
     // trampled hardest under the doors and south, thinning out unevenly over two tiles: each ring
     // tile its own wear, so the yard's outline is lumpy and never the footprint's rectangle
     for (let z = tz - 2; z <= tz + size + 1; z++)
@@ -3715,7 +3798,11 @@ export class PixelTerrain {
         const ring = Math.max(tx - x, x - (tx + size - 1), tz - z, z - (tz + size - 1), 0);
         const h = hash2(x, z, 301);
         const w = ring === 0 ? 0.62 : ring === 1 ? 0.22 + h * 0.3 + (z > tz + size - 1 ? 0.1 : 0) : h * 0.24;
-        this.wear[z * N + x] = Math.max(this.wear[z * N + x], w);
+        const i = z * N + x;
+        // (moss only where no one has trodden yet: earth stays earth)
+        if (!grown) this.grown[i] = 0;
+        else if (this.wear[i] === 0) (this.grown[i] = 1), (this.grownBy[i] = by);
+        this.wear[i] = Math.max(this.wear[i], w);
       }
     this.buildNear(tx - 4, tz - 4, tx + size + 4, tz + size + 4);
     this.resoften(this.soft.wear, this.wear, tx - 2, tz - 2, tx + size + 1, tz + size + 1);
