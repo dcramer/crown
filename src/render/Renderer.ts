@@ -349,7 +349,9 @@ export class GameRenderer {
           // an open-field fight read as one flat mass.
           float sl = dot(c, vec3(0.299, 0.587, 0.114));
           // (a violet shift more than a darkening, at night above all: at 0.66 of its value a night storm went black)
-          vec3 stormC = mix(vec3(sl), c, 0.5) * mix(vec3(0.76, 0.64, 1.0), vec3(0.9, 0.78, 1.24), uNight);
+          // (a cold, dark cast with only a breath of violet, which belongs to the sky, the rain and the flash: tinted
+          // red over blue, roads went pink and the whole land one mauve, a colour filter rather than weather)
+          vec3 stormC = mix(vec3(sl), c, 0.62) * mix(vec3(0.74, 0.7, 0.9), vec3(0.88, 0.82, 1.12), uNight);
           stormC = mix(stormC, c, clamp(glow + team, 0.0, 1.0));
           stormC = mix(stormC, c * vec3(0.96, 0.94, 1.02), unit);
           c = mix(c, stormC, min(uStorm, 1.0) * 0.9);
