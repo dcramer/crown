@@ -339,7 +339,7 @@ The levels differ in how well the AI decides, not only in what it earns. Income:
 | Answers an attack with troops within | 20 tiles | 40 | the whole army |
 | Counter-picks from what it saw | no | yes | yes |
 | Retreats from a losing fight | no | when the group is half the foe's strength | at two-thirds, and pulls back badly hurt soldiers |
-| Focus fire | no | no | yes |
+| Focus fire | no | no | yes: the most wounded foe it can strike where it stands |
 | Workers | 60% of the target | the target | the target |
 | Scouts | at minute 4 | at minute 1.5 | at minute 1 |
 | Expands every | 8 min | 5 min | 4 min |
@@ -347,6 +347,13 @@ The levels differ in how well the AI decides, not only in what it earns. Income:
 | Casts spells | 60% of the time | always | always |
 
 Measured on Lionguard–Tuskborn (12 games each, sides and peoples alternating): Hard beat Normal 11–1, and Normal beat Easy 12–0.
+
+Soldiers fight what they meet. Every walk the army takes is an attack-move (to the rally, to join, to rejoin, to a post),
+except a retreat from a push beaten or bled, a scout's walk and Hard's badly wounded going home to mend: those walk past
+foes on purpose. A group re-sent mid-fight leaves a soldier striking a foe in reach to its fight (a new order drops its
+target and its swing), and at the push's target it attack-moves while defenders stand near. Soldier-seconds with a
+foe it can see in its reach while it hits nothing, per 1,000 (24 games, six pairings): Normal 16.0 to 11.8, Hard 23.1
+to 7.0 (Hard's focus fire had sent soldiers past whoever was in reach after the most wounded foe behind the line).
 
 ## Results
 
@@ -489,5 +496,6 @@ Every AI change that lands, with its SPRT (`tools/verify-ai/sprt.mjs`, seed0 300
 | 72b8dcb0 | A champion's gold held only once its aether is nearly there | 40 pairs, +13.0 [-5.6, +31.7], LLR 2.00: pass | 740 pairs, -2.8 [-8.3, +2.7], LLR 2.79: pass |
 | "The army fights as one" | Six army steps as one change: frozen, turn-round, Rockfall, conga, raided, wounded | 151 pairs, +94.3 [+58.4, +132.2], LLR 3.19: pass; the Winterfold 100 pairs, +10.4 [-33.0, +54.2], LLR 0.32; the March 100 pairs, +45.4 [+7.7, +84.3], LLR 1.37 | 169 pairs, +78.4 [+45.3, +113.0], LLR 3.06: pass |
 | "Gold held in step with its aether" | A tier's, a champion's and the Wonder's gold held in step with their aether | 317 pairs, +14.3 [-0.4, +29.0], LLR 3.45: pass | 185 pairs, +18.8 [+1.0, +36.8], LLR 2.87: pass |
+| "The army fights what it meets" | Attack-moves for travel, focus fire in reach, no re-sends mid-fight, the push attack-moves past defenders | 405 pairs, +29.2 [+7.8, +50.9], LLR 2.88: pass | 34 pairs, +350 [+253, +525], LLR 4.24: pass |
 
 0bbb32eb's own message gives a Hard line (1000 pairs, -0.7, LLR 1.24) that is void: it ran before 87336d6c, when a mixed bundle could seat an AI on another checkout's copy of the rules. The line above is the rerun.
