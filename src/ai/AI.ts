@@ -95,10 +95,10 @@ export class AI implements Core {
     let best: Team | null = null,
       bd = Infinity;
     for (const t of foes) {
-      const seat = this.intel.buildingsOf(t).find((b) => !b.dead && isSeat(b.key));
+      const seat = this.intel.buildingsOf(t).find((b) => isSeat(b.key));
       if (!seat || !hall) continue;
       let seen = 0;
-      for (const u of this.intel.armyOf(t, 300)) if (!u.dead) seen += Army.worth(u);
+      for (const s of this.intel.armyOf(t, 300)) seen += Army.worth(s.u, s.hp);
       if (seen >= mine * 0.5) continue;
       const d = seat.distTo(hall.cx, hall.cz);
       if (d < bd) {
@@ -159,9 +159,11 @@ export class AI implements Core {
     const b = known.find((b) => isSeat(b.key)) ?? known[0];
     if (b) return { x: b.cx, z: b.cz };
     // no buildings known: the units seen last (workers first: they decide defeat), else a search
-    const left = this.intel.unitsOf(foe).filter((u) => !u.dead && !u.hidden && u.domain === 'land');
-    const prey = left.find((u) => u.isWorker) ?? left[0];
-    if (prey) return { x: prey.pos.x, z: prey.pos.z };
+    const left = this.intel.unitsOf(foe).filter((s) => !s.gone && s.u.domain === 'land');
+
+    const prey = left.find((s) => s.u.isWorker) ?? left[0];
+    if (prey) return { x: prey.x, z: prey.z };
+
     const look = this.intel.startScouted(foe) ? this.intel.searchPoint(home?.cx ?? 0, home?.cz ?? 0) : null;
     if (look) return look;
     const s = this.game.map.starts[foe];

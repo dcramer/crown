@@ -3,9 +3,11 @@
  *
  * Every sweep, each of the side's units and buildings looks around it, at its own sight reach and under
  * the same detection rules the soldiers fight by (`Game.detected`: woods, Nightsight, stealth). Foe
- * buildings seen are remembered until a sweep finds them gone; foe soldiers count for an estimate of
- * each foe's army while they were seen recently. The foe's start is known from the outset, as in any RTS.
- * Deterministic: it reads sim state only, in entity order.
+ * buildings seen are remembered until a sweep finds them gone; foe soldiers are remembered as last seen
+ * (where, how hurt, when: a `Seen`), never as they are now, and forgotten when seen to fall or after five
+ * minutes. Callers read a remembered soldier's place and health from its `Seen`, never from its unit, and
+ * a remembered building's fall from the sweep, never from `dead`. The foe's start is known from the
+ * outset, as in any RTS. Deterministic: it reads sim state only, in entity order.
  */
 import type { Game } from '../core/Game';
 import type { Team } from '../core/defs';
@@ -18,12 +20,28 @@ import { TILE } from '../world/GameMap';
 const UNIT_MEMORY = 90;
 /** How long a soldier is remembered at all: a foe's army at home, out of sight, still counts when weighing a push. */
 const LONG_MEMORY = 300;
+/** Seen in the last sweep or two (a sweep every 2 s): where it stands now is known, not guessed. */
+const FRESH = 4.5;
+
+/**
+ * A foe soldier as this side last saw it. `u` is for what anyone knows on sight (its kind, people, armour, its
+ * full health) and for an order while it's in view (`Intel.fresh`); never for where it is now or whether it lives.
+ */
+export interface Seen {
+  u: Unit;
+  x: number;
+  z: number;
+  hp: number;
+  t: number;
+  /** An eye has since fallen on (x, z) and it wasn't there: it lives, as far as we know, but not there. */
+  gone: boolean;
+}
 
 export class Intel {
   /** Foe buildings seen, still believed standing. */
   private buildings = new Set<Building>();
-  /** Foe soldiers seen, and when last. */
-  private units = new Map<Unit, number>();
+  /** Foe soldiers seen, as last seen. */
+  private units = new Map<Unit, Seen>();
 
   constructor(
     private game: Game,
@@ -42,7 +60,12 @@ export class Intel {
     }
     // what is remembered but has gone (razed, or slain) is forgotten once an eye falls on its spot
     for (const b of this.buildings) if (b.dead && this.inSight(b.cx, b.cz)) this.buildings.delete(b);
-    for (const [u, t] of this.units) if (u.dead || g.time - t > LONG_MEMORY) this.units.delete(u);
+    // (a soldier is known to have fallen only if an eye is on where it fell)
+    for (const [u, s] of this.units) {
+      if (g.time - s.t > LONG_MEMORY || (u.dead && this.inSight(u.pos.x, u.pos.z))) this.units.delete(u);
+      else if (s.t < g.time && !s.gone && this.inSight(s.x, s.z)) s.gone = true;
+    }
+
     for (const t of g.foes(this.team)) {
       const st = g.map.starts[t];
       if (st && this.inSight((st.tx + 2) * TILE, (st.tz + 2) * TILE)) this.scouted.add(t);
@@ -81,7 +104,15 @@ export class Intel {
     if (o.dead || o.team === eye.team || g.allied(o.team, this.team) || !g.foes(this.team).includes(o.team as Team)) return;
     if (o.distTo(eye.pos.x, eye.pos.z) > r) return;
     if (o instanceof Building) this.buildings.add(o);
-    else if (o instanceof Unit && !o.hidden && g.detected(o, this.team)) this.units.set(o, g.time);
+    else if (o instanceof Unit && !o.hidden && g.detected(o, this.team)) {
+      let s = this.units.get(o);
+      if (!s) this.units.set(o, (s = { u: o, x: 0, z: 0, hp: 0, t: 0, gone: false }));
+      s.x = o.pos.x;
+      s.z = o.pos.z;
+      s.hp = o.hp;
+      s.t = g.time;
+      s.gone = false;
+    }
   }
 
   private inSight(x: number, z: number) {
@@ -94,8 +125,14 @@ export class Intel {
     return false;
   }
 
-  /** Answers worked out once per sweep (the AI asks the same questions many times a think). Read-only to callers. */
-  private cache = new Map<string, Building[] | Unit[]>();
+  /** Known to have fallen: an eye is on where it stood (or a sweep already found it gone). A fall out of sight isn't known. */
+  razed(b: Building) {
+    return b.dead && (!this.buildings.has(b) || this.inSight(b.cx, b.cz));
+  }
+
+  /** Answers worked out once per sweep
+ (the AI asks the same questions many times a think). Read-only to callers. */
+  private cache = new Map<string, Building[] | Seen[]>();
 
   /** The buildings of `team` this side believes stand (a razed one lingers until seen gone). */
   buildingsOf(team: number): Building[] {
@@ -105,29 +142,43 @@ export class Intel {
     return out;
   }
 
-  /** Soldiers of `team` seen in the last minute and a half (`memory`: or longer). */
-  armyOf(team: number, memory = UNIT_MEMORY): Unit[] {
+  /** Land soldiers of `team` seen in the last minute and a half (`memory`: or longer; `FRESH`: in view now). */
+  armyOf(team: number, memory = UNIT_MEMORY): Seen[] {
     const k = `a${team}:${memory}`;
-    let out = this.cache.get(k) as Unit[] | undefined;
+    let out = this.cache.get(k) as Seen[] | undefined;
     if (out) return out;
     const t0 = this.game.time - memory;
     out = [];
-    for (const [u, t] of this.units) if (t >= t0 && u.team === team && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && u.key !== 'critter') out.push(u);
+    for (const s of this.units.values()) {
+      const u = s.u;
+      if (s.t >= t0 && u.team === team && !u.isWorker && u.domain === 'land' && u.key !== 'wagon' && u.key !== 'critter') out.push(s);
+    }
+    this.cache.set(k, out);
+    return out;
+  }
+
+  /** Every unit of `team` in view now (workers and flyers too), as seen this sweep or the last. */
+  inView(team: number): Seen[] {
+    const k = `v${team}`;
+    let out = this.cache.get(k) as Seen[] | undefined;
+    if (out) return out;
+    out = this.unitsOf(team, FRESH).filter((s) => !s.gone);
+
     this.cache.set(k, out);
     return out;
   }
 
   /** Seen in the last sweep or two: where it stands now is known, not guessed. */
   fresh(u: Unit) {
-    const t = this.units.get(u);
-    return t !== undefined && this.game.time - t < 4.5;
+    const s = this.units.get(u);
+    return s !== undefined && this.game.time - s.t < FRESH;
   }
 
   /** Every foe unit seen in the last minute and a half (workers too), for hunting stragglers. */
-  unitsOf(team: number): Unit[] {
-    const t0 = this.game.time - UNIT_MEMORY;
-    const out: Unit[] = [];
-    for (const [u, t] of this.units) if (t >= t0 && u.team === team) out.push(u);
+  unitsOf(team: number, memory = UNIT_MEMORY): Seen[] {
+    const t0 = this.game.time - memory;
+    const out: Seen[] = [];
+    for (const s of this.units.values()) if (s.t >= t0 && s.u.team === team) out.push(s);
     return out;
   }
 }
