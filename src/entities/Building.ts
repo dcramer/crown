@@ -25,6 +25,8 @@ export interface QueueItem {
 }
 
 const tmp = new Vec3();
+/** Seconds a destroyed building takes to come down (render/Looks.ts sinks it over them). */
+export const DYING = 1.4;
 
 export class Building extends Entity {
   readonly kind = 'building' as const;
@@ -456,8 +458,10 @@ export class Building extends Entity {
   }
 
   protected onDeath() {
-    this.dying = 1.4;
+    this.dying = DYING;
     this.setOccupancy(-1);
+    // the rubble is laid as it falls, so the building comes down onto it
+    if (this.key !== 'goldmine') this.game.fx.rubble(new Vec3(this.cx, this.baseY, this.cz), this.size * TILE, this.faction);
     if (this.builder && !this.builder.dead) this.builder.ejectFrom(this);
     // a site cancelled or razed is given up: its builders don't lay it again (and pay again) where it stood
     if (!this.built && this.team !== NEUTRAL)
@@ -472,11 +476,12 @@ export class Building extends Entity {
     this.boomT -= dt;
     if (this.boomT <= 0) {
       this.boomT = 0.25;
-      tmp.set(this.cx + rand(-0.45, 0.45) * this.size * TILE, this.baseY + rand(0.3, this.height * 0.6), this.cz + rand(-0.45, 0.45) * this.size * TILE);
+      // on its south face, where the screen shows it (a blast behind the middle went off in the air over the roof), and
+      // lower as it comes down (render/Looks.ts sinks it)
+      tmp.set(this.cx + rand(-0.4, 0.4) * this.size * TILE, this.baseY + rand(0.3, this.height * 0.6 * (this.dying / DYING) + 0.3), this.cz + (this.size * TILE) / 2);
       g.fx.collapse(tmp, 0.8 + this.size * 0.3, this.faction);
     }
     if (this.dying <= 0) {
-      if (this.key !== 'goldmine') g.fx.rubble(new Vec3(this.cx, this.baseY, this.cz), this.size * TILE, this.faction);
       g.sound.play('collapse', this.pos);
       this.dispose();
     }

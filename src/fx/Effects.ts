@@ -19,6 +19,7 @@ import { Brood } from './Brood';
 import { SwarmFx } from './SwarmFx';
 import { rimeRemains } from '../pixel/rimeRemains';
 import { wroughtLeak, wroughtRemains } from '../pixel/wroughtRemains';
+import { rubbleHeap } from '../pixel/rubble';
 import { MOON, MOON_HEART as HEART_HEX } from '../pixel/elms/kit';
 import { Wards } from './Wards';
 import { Beams } from './Beams';
@@ -517,33 +518,10 @@ export class Effects {
     this.decal(this.bloodTex[(Math.random() * this.bloodTex.length) | 0], pos.x + rand(-0.2, 0.2), pos.z + rand(-0.2, 0.2), size, life, 0.85);
   }
   rubble(pos: XYZ, size: number, make?: Make) {
-    // a drawn rubble pile: scorched earth, stones and charred planks, crisp pixel edges (the swarm leaves a husk)
+    // a heap of the fallen building's own stuff (pixel/rubble.ts); the swarm leaves a husk
     const px = Math.round(size * 8);
     const seed = (Math.floor(pos.x * 13 + pos.z * 7) >>> 0) || 1;
-    const p = make === 'rime' ? rimeRemains(px, seed % 997) : new Pix(px, px);
-    if (make !== 'rime') {
-      const R2 = px / 2;
-      p.ellipse(R2, R2, R2 - 1, R2 * 0.8, 0x7a5434);
-      p.ellipse(R2 - 1, R2 - 1, R2 * 0.7, R2 * 0.55, 0x5a3e24);
-      let s = seed;
-      const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
-      for (let i = 0; i < px * 1.2; i++) {
-        const x = Math.floor(rnd() * (px - 6)) + 2,
-          y = Math.floor(rnd() * (px - 6)) + 2;
-        if (Math.hypot(x - R2, (y - R2) * 1.25) > R2 - 3) continue;
-        if (rnd() < 0.6) {
-          // a stone: lit top, dark base
-          p.rect(x, y, 3, 2, 0x818181);
-          p.rect(x, y, 3, 1, 0xb1b1b1);
-          p.set(x + 2, y + 1, 0x515151);
-        } else {
-          // a charred plank
-          p.rect(x, y, 4, 1, 0x50391c);
-          p.set(x, y, 0x93674d);
-        }
-      }
-      p.outline(0x171717);
-    }
+    const p = make === 'rime' ? rimeRemains(px, seed % 997) : rubbleHeap(px, seed, make && make !== 'neutral' ? make : 'crown');
     this.decals.show(this.decals.take(), p.toCanvas(), true, pos.x, 0.02, pos.z, px, 0, 120, 1);
   }
 
@@ -783,7 +761,7 @@ export class Effects {
     for (let i = 0; i < 4; i++) this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2, 2), vy: rand(1.5, 3.5), vz: rand(-2, 2), life: rand(0.4, 0.7), size: 0.18, r: 0.7, g: 0.5, b: 0.28, a: 0.95, gravity: 9 });
   }
 
-  explosion(pos: XYZ, scale: number, make?: Make) {
+  explosion(pos: XYZ, scale: number, make?: Make, mark = true) {
     // a Company barrage shell (Company.shell) falls on the slant first (companyFx.ts)
     if (make === 'coin' && scale === 1.2 && this.company.incoming(pos)) return;
     // the Empire's Breaching Charge goes up in powder smoke and ribbon (empireFx.ts)
@@ -809,8 +787,8 @@ export class Effects {
     this.light(pos.x, pos.z, 6 + scale * 3 + this.dark * (2 + scale * 2), Math.min(1, 0.5 + scale * 0.3) * (0.5 + 0.5 * this.dark), 1.2);
     // a thin ground ring in the thrower's colour, no wider than the blast's reach
     if (scale >= 1) this.shock(pos, faction ?? null, 0.8 + scale * 0.9);
-    if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
-    else this.splash(pos, scale);
+    if (pos.y <= -0.3) this.splash(pos, scale);
+    else if (mark) this.scorch(pos, 1.6 * scale + 0.8);
     this.onShake(pos, 0.15 * scale);
   }
 
@@ -820,8 +798,25 @@ export class Effects {
       for (let i = 0; i < 3; i++) this.dust(pos, scale);
       return;
     }
-    this.explosion(pos, scale * 0.8);
-    for (let i = 0; i < 6; i++) this.dust(pos, 2 * scale);
+    // each people's own stuff comes apart: the Thornwild's ancient splinters and sheds its leaves, a Council work
+    // spills its ley and steam, the rest go up in fire and powder. (Every one blew up in the same fireball.)
+    const at = { x: pos.x, y: pos.y, z: pos.z };
+    if (make === 'wild') {
+      for (let i = 0; i < 14; i++) this.smoke.spawn({ x: at.x, y: at.y, z: at.z, vx: rand(-3, 3), vy: rand(2, 5), vz: rand(-1, 1.5), life: rand(0.5, 0.9), size: rand(0.2, 0.34), r: 0.42, g: 0.33, b: 0.22, a: 1, gravity: 10 });
+      for (let i = 0; i < 10; i++) this.smoke.spawn({ x: at.x + rand(-0.8, 0.8), y: at.y + 0.4, z: at.z, vx: rand(-1.4, 1.4), vy: rand(1.2, 3), vz: rand(-0.4, 0.4), life: rand(1.4, 2.2), size: rand(0.16, 0.24), r: 0.36, g: 0.42, b: 0.24, a: 1, gravity: 2.2, drag: 1.6 });
+      this.magicBurst(at, SPARK.wild[1] as [number, number, number], 6);
+      this.puff(at.x, at.y + 0.6, at.z, false, rand(1, 1.4));
+    } else if (make === 'well') {
+      this.magicBurst(at, LEY_WHITE, 3);
+      this.magicBurst(at, LEY, 8);
+      if (Math.random() < 0.5) this.steam(at);
+      this.chips(at);
+      this.chips(at);
+      this.light(at.x, at.z, 5, 0.5 * this.dark, 0.8);
+    } else this.explosion(pos, scale * 0.8, undefined, false);
+    // dust rolls out low over the ground (at the blast's height it hung in the air where the roof had been)
+    const ground = { x: pos.x, y: this.map.heightAt(pos.x, pos.z), z: pos.z };
+    for (let i = 0; i < 4; i++) this.dust(ground, 0.9 * scale);
   }
 
   splash(pos: XYZ, scale: number) {

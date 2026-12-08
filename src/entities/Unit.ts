@@ -76,6 +76,7 @@ const tmp = new Vec3();
 const NO_PATH: readonly PathPoint[] = Object.freeze([]);
 /** What a Petardier picks for itself: a building (Game.canHit). */
 const aBuilding = (e: Entity) => e.kind === 'building';
+const aUnit = (e: Entity) => e.kind === 'unit';
 const AIR_Y = 2.4;
 /**
  * Room (world units) two land soldiers at rest keep beyond separation's twice-their-radii: a sprite stands taller and
@@ -777,13 +778,22 @@ export class Unit extends Entity {
       return false;
     }
     this.repathT -= dt;
-    // a sword can't reach past the foe in front of it: that one is the fight (the order's own target excepted)
+    // a foe already in reach is the fight, not the one it walks after (SC2, WC3): first whoever just struck it, then the
+    // likeliest in reach (a sword's, the foe in front of it). An attack order's own target is the player's, kept.
     this.frontT -= dt;
-    if (this.frontT <= 0 && this.stats.range <= 1 && t.kind === 'unit' && !(this.order.type === 'attack' && this.order.target === t)) {
+    if (this.frontT <= 0 && !this.def.petard && !(this.order.type === 'attack' && this.order.target === t)) {
       this.frontT = 0.25;
-      const front = this.game.findTarget(this, this.radius * 2 + 1, this.def.hitsAir, this.def.hitsGround);
-      if (front && front !== t && front.kind === 'unit') {
-        this.target = front;
+      const g = this.game;
+      const hit = this.lastAttacker;
+      const melee = this.stats.range <= 1;
+      let near: Entity | null = null;
+      if (hit && hit !== t && hit.kind === 'unit' && g.time - this.lastHitTime < 1 && g.canHit(this, hit) && this.inRange(hit)) near = hit;
+      else {
+        near = g.findTarget(this, melee ? this.radius * 2 + 1 : this.stats.range * TILE + this.radius, this.def.hitsAir, this.def.hitsGround, aUnit);
+        if (near && (near === t || !(melee || this.inRange(near)))) near = null;
+      }
+      if (near) {
+        this.target = near;
         return true;
       }
     }
