@@ -4,7 +4,7 @@
  * lichen-dark granite, dark olive scrub, weathered stumps, edged in a deep shadow-green instead of
  * black ink so they sit in the land. The explosion keeps the pack's hot palette.
  */
-import { rockHeap, type Boulder } from './hero/neutral';
+import { ORE, ROCK, rockHeap, type Boulder } from './hero/neutral';
 import { Pix, hash2 } from './Pix';
 import { SHADOW } from './trees';
 
@@ -934,4 +934,58 @@ export function stoneRowStamp(seed: number): Doodad {
   rockHeap(p, stones, 0.06, PROP_EDGE, true);
   for (const [x, y] of stones) moss(p, Math.round(x) - 2, Math.round(y) - 1, 2);
   return { pix: grounded(p), ax: 24, ay: 16 };
+}
+
+/**
+ * The spoil round a gold vein, stamped on the ground past its footprint (PixelTerrain): mounds of broken rock tipped
+ * against its flanks, rising toward the outcrop, and scree spilt at its front corners, all flecked with gold. Ground
+ * under the units, so the vein spreads wider than its tiles at no cost to the sim. Each stands on its bottom row,
+ * anchored at the edge it leans on the outcrop with (`west` at its right).
+ */
+export function spoilStamps(): { west: Doodad; east: Doodad; scree: Doodad[] } {
+  // a mound of rubble: a dome lit on its upper left, broken into chips
+  const mound = (q: Pix, cx: number, by: number, rx: number, ry: number, seed: number) =>
+    q.ellipse(cx, by, rx, ry, (x, y, nx, ny) => {
+      // (its foot ragged, a tongue of rubble spilt here and there: a cut-off ellipse ruled a line along the ground)
+      if (y > by - Math.floor(hash2(x >> 1, 7, seed) * 3)) return null;
+      const v = -nx * 0.6 - ny * 0.8 + (hash2(x >> 1, y, seed) - 0.5) * 0.9;
+      return ROCK[v > 0.6 ? 5 : v > 0.15 ? 4 : v > -0.3 ? 3 : 2];
+    });
+  const gold = (p: Pix, seed: number, rate: number) => {
+    for (let y = 1; y < p.h - 1; y++)
+      for (let x = 1; x < p.w - 1; x++) {
+        if (!p.has(x, y) || ROCK.indexOf(p.col(x, y)) < 2 || !p.has(x, y - 1)) continue;
+        const v = hash2(x, y, seed);
+        if (v >= rate) continue;
+        // a nugget: lit top, dark gold under it; one in three a glint
+        p.set(x, y, v < rate / 3 ? ORE[4] : ORE[3]);
+        if (v < rate / 2 && ROCK.includes(p.col(x + 1, y))) p.set(x + 1, y, ORE[2]);
+        if (ROCK.includes(p.col(x, y + 1))) p.set(x, y + 1, ORE[1]);
+      }
+  };
+  const heap = (w: number, h: number, mounds: [number, number, number, number][], seed: number, ax: number): Doodad => {
+    const p = new Pix(w, h);
+    layer(p, (q) => mounds.forEach(([cx, by, rx, ry], i) => mound(q, cx, by, rx, ry, seed + i)), PROP_EDGE);
+    gold(p, seed + 9, 0.03);
+    return { pix: grounded(p), ax, ay: h - 1 };
+  };
+  const west = heap(38, 32, [[26, 31, 12, 20], [28, 16, 9, 9], [12, 31, 11, 10], [4, 31, 5, 4]], 470, 37);
+  const east = heap(38, 32, [[12, 31, 12, 19], [10, 16, 9, 9], [26, 31, 11, 10], [34, 31, 5, 4]], 475, 0);
+  // scree: chips of the outcrop's stone fanned out over the ground, a fleck of gold among them
+  const scree = [0, 1].map((k) => {
+    const p = new Pix(24, 12);
+    for (let i = 0; i < 9; i++) {
+      const x = 2 + Math.floor(hash2(i, k, 490) * 19),
+        y = 3 + Math.floor(hash2(i, k, 491) * 7),
+        w = 2 + Math.floor(hash2(i, k, 492) * 2);
+      layer(p, (q) => {
+        q.rect(x, y, w, 1, ROCK[i % 3 ? 4 : 5]);
+        q.rect(x, y + 1, w, 1, ROCK[2]);
+      }, PROP_EDGE);
+    }
+    p.set(6 + k * 9, 6, ORE[3]);
+    p.set(6 + k * 9, 7, ORE[1]);
+    return { pix: grounded(p), ax: 12, ay: 11 };
+  });
+  return { west, east, scree };
 }
