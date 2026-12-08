@@ -9,7 +9,7 @@ import { makeFlameSprite, makeGlowSprite, makeRingTexture } from '../render/text
 import type { PixelCamera } from '../render/Renderer';
 import type { GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
-import type { Faction, Make, SpellKey } from '../core/defs';
+import type { Faction, Make, ProjectileKind, SpellKey } from '../core/defs';
 
 /** A people's light; no one's beasts strike and bleed in the Gnash's colours, as they always have. */
 const fxOf = (f: Make): Faction => (f === 'neutral' ? 'horn' : f);
@@ -763,6 +763,46 @@ export class Effects {
     if (pos.y <= -0.3) this.splash(pos, scale);
     else if (mark) this.scorch(pos, 1.6 * scale + 0.8);
     this.onShake(pos, 0.15 * scale);
+  }
+
+  /**
+   * A heavy shot lands (Combat.impact). A thrown stone shatters in dust and chips: the Empire's trebuchet stone and
+   * the Mountain Gaunt's boulder went up in the same gunpowder fireball as a Hogtillery shell. A Lobber's shell of
+   * scalding ley-water bursts in steam. Shells, skulls and cannon still explode.
+   */
+  shellHit(pos: XYZ, kind: ProjectileKind, make: Make) {
+    if (kind === 'boulder' && (make === 'crown' || make === 'wild')) this.crash(pos, make);
+    else if (kind === 'boulder' && make === 'well') this.scald(pos);
+    else this.explosion(pos, kind === 'cannon' ? 0.7 : 1.0, make);
+  }
+
+  private crash(pos: XYZ, f: Faction) {
+    const y = pos.y;
+    this.fsprites.spawn(IMPACT_ROW[f], IMPACT_LEN[f], pos.x, y + 0.4, pos.z + 0.06, 0.1 * IMPACT_LEN[f]);
+    for (let i = 0; i < 5; i++) this.debrisChunk(pos.x, y + 0.3, pos.z, 0.9);
+    // stone chips and clods thrown out of the hit, falling back
+    for (let i = 0; i < 12; i++) {
+      const stone = i % 3 !== 0;
+      this.smoke.spawn({ x: pos.x + rand(-0.2, 0.2), y: y + 0.2, z: pos.z, vx: rand(-3.5, 3.5), vy: rand(2.5, 6), vz: rand(-2.5, 2.5), life: rand(0.4, 0.75), size: rand(0.14, 0.24), r: stone ? 0.55 : 0.42, g: stone ? 0.52 : 0.33, b: stone ? 0.48 : 0.22, a: 1, gravity: 16 });
+    }
+    // a burst of dry earth, low and wide, and a dent in the ground
+    for (let i = 0; i < 6; i++) this.dirt.spawn({ x: pos.x + rand(-0.3, 0.3), y: y + 0.15, z: pos.z + rand(-0.3, 0.3), vx: rand(-2.2, 2.2), vy: rand(0.6, 1.8), vz: rand(-1.4, 1.4), life: rand(0.7, 1.2), size: 0.6, sizeEnd: 1.8, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2.4 });
+    this.shock(pos, f, 1.6);
+    if (pos.y > -0.3) this.scorch(pos, 1.4);
+    else this.splash(pos, 1);
+    this.onShake(pos, 0.12);
+  }
+
+  private scald(pos: XYZ) {
+    const at = { x: pos.x, y: pos.y + 0.3, z: pos.z };
+    // the shell bursts: hot ley-water thrown up and falling back, a white flash of it, and steam rolling off
+    for (let i = 0; i < 14; i++) this.smoke.spawn({ x: at.x, y: at.y, z: at.z, vx: rand(-2.5, 2.5), vy: rand(2.5, 5.5), vz: rand(-1.8, 1.8), life: rand(0.4, 0.7), size: rand(0.16, 0.3), r: 0.62, g: 0.9, b: 0.8, a: 1, gravity: 14 });
+    this.magicBurst(at, LEY_WHITE, 3);
+    this.magicBurst(at, LEY, 8);
+    this.steam(at);
+    this.shock(pos, 'well', 1.6);
+    this.light(pos.x, pos.z, 4, 0.5 * this.dark, 0.6);
+    this.onShake(pos, 0.08);
   }
 
   collapse(pos: XYZ, scale: number, make?: Make) {
