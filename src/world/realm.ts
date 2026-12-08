@@ -151,10 +151,11 @@ export function generateRealm(map: GameMap, seed: number, n: number, layout = 0)
     const [hx, hz] = polar(startR, a);
     map.starts.push({ tx: Math.round(hx - 2), tz: Math.round(hz - 2) });
     open(hx, hz, 12);
-    // home vein beside the hall, a second one out along the ring
-    const home = polar(startR + 3, a + 0.11);
+    // home vein a walk round the ring from the hall (15 tiles, whatever the radius), a second one farther along
+    const home = polar(startR + 3, a + 15 / startR);
     map.mines.push({ tx: Math.round(home[0] - 1.5), tz: Math.round(home[1] - 1.5), gold: 70000 });
-    open(home[0], home[1], 4.5);
+    // out of the hall's clearing, so wide enough of its own that every turned seat's Bitterium has the same room
+    open(home[0], home[1], 6);
     const second = polar(startR - L.secondR, a + sector * L.secondA);
     map.mines.push({ tx: Math.round(second[0] - 1.5), tz: Math.round(second[1] - 1.5), gold: L.secondGold });
     open(second[0], second[1], 6);
