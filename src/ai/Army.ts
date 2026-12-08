@@ -251,21 +251,21 @@ export class Army {
   }
 
   /**
-   * Group moves from the guard's and the army's turn, sent together after it: one goal and kind, one order. Each
+   * Group attack-moves from the guard's and the army's turn, sent together after it: one goal, one order. Each
    * group move lays a flow field (about 4 ms through the Thornwild's wood), and the guard, the army and its
    * recruits sent apart to one threat or one push laid one each. A unit ordered otherwise since stays out.
    */
-  private sends: { at: Pt; type: 'move' | 'attackMove'; units: Unit[]; orders: Order[] }[] = [];
-  private send(units: Unit[], at: Pt, type: 'move' | 'attackMove') {
-    let s = this.sends.find((q) => q.at.x === at.x && q.at.z === at.z && q.type === type);
-    if (!s) this.sends.push((s = { at, type, units: [], orders: [] }));
+  private sends: { at: Pt; units: Unit[]; orders: Order[] }[] = [];
+  private send(units: Unit[], at: Pt) {
+    let s = this.sends.find((q) => q.at.x === at.x && q.at.z === at.z);
+    if (!s) this.sends.push((s = { at, units: [], orders: [] }));
     for (const u of units) {
       s.units.push(u);
       s.orders.push(u.order);
     }
   }
   private flushSends() {
-    for (const s of this.sends) this.g.issueMove(s.units.filter((u, i) => !u.dead && u.order === s.orders[i]), s.at.x, s.at.z, s.type);
+    for (const s of this.sends) this.g.issueMove(s.units.filter((u, i) => !u.dead && u.order === s.orders[i]), s.at.x, s.at.z, 'attackMove');
     this.sends.length = 0;
   }
 
@@ -418,13 +418,17 @@ export class Army {
     return this.strength(gr.units) > theirs * 2 && (!gr.target || gr.target.distTo(f.x, f.z) < 25 * TILE);
   }
 
-  private regroup(gr: Group, rally: Pt, hold = 25) {
+  /**
+   * Back to the rally: fighting what it meets on the way, unless it's a retreat (a push beaten or bled), which is the
+   * one walk the army takes past foes on purpose.
+   */
+  private regroup(gr: Group, rally: Pt, hold = 25, retreat = false) {
     gr.job = 'regroup';
     gr.target = null;
     gr.at = rally;
     gr.since = this.g.time;
     gr.until = this.g.time + hold;
-    this.g.issueMove(gr.units, rally.x, rally.z, 'move');
+    this.g.issueMove(gr.units, rally.x, rally.z, retreat ? 'move' : 'attackMove');
   }
 
   // ---------------------------------------------------------------------------
@@ -487,7 +491,7 @@ export class Army {
       gr.job = 'defend';
       gr.at = at;
       gr.since = this.g.time;
-      this.send(near, at, 'attackMove');
+      this.send(near, at);
     } else for (const u of near) if (u.order.type === 'idle') u.command({ type: 'attackMove', x: at.x, z: at.z });
     return true;
   }
@@ -590,7 +594,7 @@ export class Army {
       if (why) {
         this.pushWhy = why;
         if (why === 'losing') this.ai.trace?.('retreat', { t: r2(g.time), team: this.p.team, odds: this.odds(gr), ours: Math.round(this.reading(gr).ours), theirs: Math.round(this.reading(gr).theirs) });
-        this.regroup(gr, rally, 30);
+        this.regroup(gr, rally, 30, true);
         return;
       }
       // its soldiers still near a raid at home turn on it, then walk on (they stood by while the works burned)
@@ -641,7 +645,7 @@ export class Army {
 
       if (this.muster < 0) {
         this.muster = g.time + 45;
-        this.send(gr.units.filter((u) => dhypot(u.pos.x - post.x, u.pos.z - post.z) >= 10 * TILE), post, 'attackMove');
+        this.send(gr.units.filter((u) => dhypot(u.pos.x - post.x, u.pos.z - post.z) >= 10 * TILE), post);
       }
       return;
     }
@@ -716,14 +720,14 @@ export class Army {
     if (threat && !this.stage && this.defend(f, threat.at)) return;
     f.job = 'regroup';
 
-    const join = (at: Pt, type: 'move' | 'attackMove') => {
+    const join = (at: Pt) => {
 
       const us = [...f.units];
       for (const u of us) this.move(u, army);
-      this.send(us, at, type);
+      this.send(us, at);
       this.stage = null;
     };
-    if (army.job !== 'push') return join(army.at ?? rally, 'move');
+    if (army.job !== 'push') return join(army.at ?? rally);
     if (!this.stage) {
       if (f.units.length >= 5) {
         const front = this.front(army);
@@ -734,8 +738,8 @@ export class Army {
         this.stage = { x: front.x + (dx / d) * back, z: front.z + (dz / d) * back };
         this.stageT = g.time;
         this.staged = f.units.length;
-        this.send(f.units, this.stage, 'attackMove');
-      } else for (const u of f.units) if (u.order.type === 'idle' && dhypot(u.pos.x - rally.x, u.pos.z - rally.z) > 6 * TILE) u.command({ type: 'move', x: rally.x + (srand() - 0.5) * 6, z: rally.z + (srand() - 0.5) * 6 });
+        this.send(f.units, this.stage);
+      } else for (const u of f.units) if (u.order.type === 'idle' && dhypot(u.pos.x - rally.x, u.pos.z - rally.z) > 6 * TILE) u.command({ type: 'attackMove', x: rally.x + (srand() - 0.5) * 6, z: rally.z + (srand() - 0.5) * 6 });
       return;
     }
     // (the point keeps 15 tiles behind the front as it moves on)
@@ -747,7 +751,7 @@ export class Army {
       to = { x: front.x + (dx / d) * back, z: front.z + (dz / d) * back };
     if (dhypot(to.x - this.stage.x, to.z - this.stage.z) > 15 * TILE) {
       this.stage = to;
-      this.send(f.units, to, 'attackMove');
+      this.send(f.units, to);
       return;
     }
     const at = this.stage;
@@ -755,10 +759,10 @@ export class Army {
 
     for (const u of f.units) if (dhypot(u.pos.x - at.x, u.pos.z - at.z) < 8 * TILE) there++;
     // (gathered: most of those sent out; recruits trained since catch up with the push)
-    if (there >= Math.min(this.staged, f.units.length) * 0.8 || g.time - this.stageT > 90) return join(army.at ?? this.front(army), 'attackMove');
+    if (there >= Math.min(this.staged, f.units.length) * 0.8 || g.time - this.stageT > 90) return join(army.at ?? this.front(army));
     if (g.time >= this.lateT) {
       const late = f.units.filter((u) => u.order.type === 'idle' && dhypot(u.pos.x - at.x, u.pos.z - at.z) > 6 * TILE);
-      if (late.length) this.send(late, at, 'attackMove');
+      if (late.length) this.send(late, at);
     }
   }
 
@@ -927,7 +931,7 @@ export class Army {
       this.lateT = this.g.time + 6;
       gr.at = at;
       const idle = gr.units.filter((u) => u.order.type === 'idle' || u.order.type === 'attackMove');
-      this.send(idle, at, 'attackMove');
+      this.send(idle, at);
       return;
     }
     // soldiers standing at the target strike it; stragglers are sent on together, every few seconds at most
@@ -965,7 +969,7 @@ export class Army {
     }
     if (late && this.g.time >= this.lateT) {
       this.lateT = this.g.time + 6;
-      this.send(late, at, 'attackMove');
+      this.send(late, at);
     }
     this.siegeLeads(gr);
     // wounded soldiers step back to mend (Hard): they're worth more alive (runGuard sends them out again)
@@ -1191,7 +1195,7 @@ export class Army {
         this.rejoin([u], this.army.at ?? this.centre(this.army.units));
         gr.target = null;
         this.keeperT = g.time + 90;
-      } else if (u.order.type === 'idle' && b.distTo(u.pos.x, u.pos.z) > 1.5 * TILE) u.command({ type: 'move', x: b.cx, z: b.cz });
+      } else if (u.order.type === 'idle' && b.distTo(u.pos.x, u.pos.z) > 1.5 * TILE) u.command({ type: 'attackMove', x: b.cx, z: b.cz });
       return;
     }
     if (g.time < this.keeperT || this.army.job === 'defend' || this.army.units.length < 5 || this.ai.diff === 'easy') return;
@@ -1205,7 +1209,7 @@ export class Army {
     if (!pick) return;
     this.move(pick, gr);
     gr.target = b;
-    pick.command({ type: 'move', x: b.cx, z: b.cz });
+    pick.command({ type: 'attackMove', x: b.cx, z: b.cz });
   }
 
   /**
@@ -1276,7 +1280,7 @@ export class Army {
     const gr = this.army;
     if (gr.job !== 'push' || !gr.units.length) {
       for (const u of us) this.move(u, gr);
-      this.send(us, at, 'move');
+      this.send(us, at);
       return;
     }
     const front = this.front(gr),
@@ -1284,8 +1288,8 @@ export class Army {
     for (const u of us) {
       const near = dhypot(u.pos.x - front.x, u.pos.z - front.z) < 20 * TILE;
       this.move(u, near ? gr : f);
-      if (near) this.send([u], gr.at ?? front, 'attackMove');
-      else if (this.stage) this.send([u], this.stage, 'attackMove');
+      if (near) this.send([u], gr.at ?? front);
+      else if (this.stage) this.send([u], this.stage);
       else u.command({ type: 'idle' });
     }
   }
