@@ -166,6 +166,16 @@ function teamPaint(f: Faction, k: UnitKey, variant: string, frames: Pix[][]) {
 }
 
 const strides = new Map<string, number>();
+/**
+ * Bodies that skitter at up to three cycles a second, not two and a half: the Rimeling and the Brineling run fast on
+ * legs drawn short (low is the swarm's mark, faction-homages), so they slide; a faster scuttle takes some of it out.
+ */
+const SCUTTLE = new Set(['rimemelee', 'rimesapper']);
+/**
+ * Bodies whose load hides their stride from the foot rows (the Gnash worker's pack, the Hogvester's sledge): the
+ * ground a planted foot covers in one cycle, read off their frames. Paced by the foot rows' width, they over-stepped.
+ */
+const GROUND: Record<string, number> = { hornworker: 12, hornhogvester: 10.5 };
 
 /**
  * The ground one walk cycle covers at 1× (px): the view steps a walker's frames by the distance it is drawn moving
@@ -209,8 +219,8 @@ export function walkStride(f: Faction, k: UnitKey, variant = ''): number {
     // the narrowest stance the cycle comes back to, not a lone passing frame with a leg lifted out of the foot rows
     ws.sort((a, b) => a - b);
     const swing = 2 * (ws[ws.length - 1] - ws[Math.min(1, ws.length - 1)]);
-    const g = swing >= 6 ? swing * 1.2 : (foot - top + 1) * 0.75;
-    s = Math.min(full, Math.max(full / 2.5, g));
+    const g = GROUND[f + k] ? GROUND[f + k] * 1.2 : swing >= 6 ? swing * 1.2 : (foot - top + 1) * 0.75;
+    s = Math.min(full, Math.max(full / (SCUTTLE.has(f + k) ? 3 : 2.5), g));
   }
   strides.set(key, s);
   return s;

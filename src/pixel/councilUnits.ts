@@ -64,8 +64,8 @@ export interface BotSpec {
   slot: { w: number; y: number; h: number; side?: number };
   /** The team plate on the chest: width, height, rows down from the top. */
   plate: { w: number; h: number; y: number };
-  /** Hip to foot, and each leg's width and half the gap between them. */
-  legs: { len: number; w: number; gap: number };
+  /** Hip to foot, and each leg's width and half the gap between them; `reach`, how far a foot swings in profile (3). */
+  legs: { len: number; w: number; gap: number; reach?: number };
   /**
    * Pauldron size (square), and the fist's size; `plate`: the side's square plate on each pauldron, its size and rows
    * down from the pauldron's top, where the chest carries the works (the Golem's cistern, Ashlar's core) and has no
@@ -261,7 +261,7 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
     layer(p, (l) => s.hem!(l, fb));
   } else if (flat) {
     // far leg, far arm, then the body, then the near leg and arm
-    layer(p, (l) => leg(l, cx - 1, step < 0 ? 1 : 0, -step * 3, true));
+    layer(p, (l) => leg(l, cx - 1, step < 0 ? 1 : 0, -step * (s.legs.reach ?? 3), true));
     layer(p, (l) => arm(l, sB, pose.hB, true));
   } else {
     if (side) gear((l) => arm(l, sB, pose.hB, true));
@@ -336,7 +336,7 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
     s.dress?.(l, fb);
   });
   if (side) {
-    if (flat && !s.hem) layer(p, (l) => leg(l, cx, step > 0 ? 1 : 0, step * 3, false));
+    if (flat && !s.hem) layer(p, (l) => leg(l, cx, step > 0 ? 1 : 0, step * (s.legs.reach ?? 3), false));
     // (the pauldron over the arm's root: under it, the arm hid its enamelled face)
     gear((l) => {
       if (q >= 0 || q3) arm(l, sA, pose.hA, false);
@@ -688,7 +688,8 @@ const MASON: BotSpec = {
   // (high under the lid, so the plate below it stands square and reaches an eighth of him in every facing)
   slot: { w: 10, y: 2, h: 2, side: 4 },
   plate: { w: 7, h: 8, y: 5 },
-  legs: { len: 8, w: 5, gap: 5 },
+  // (a long stride for his pace: at 3 his feet slid half again the ground they drew)
+  legs: { len: 8, w: 5, gap: 5, reach: 4 },
   arm: { pauldron: 5, fist: 3, w: 2.4 },
   pose(f) {
     const { view, act, i, sA, sB } = f;
@@ -748,7 +749,8 @@ const LOBBER: BotSpec = {
   // (the slot under the lid's lip, so the plate below it can stand square on so shallow a face)
   slot: { w: 10, y: 1, h: 2, side: 3 },
   plate: { w: 9, h: 6, y: 4 },
-  legs: { len: 5, w: 6, gap: 7 },
+  // (its short legs kick well out from under the hull: at 3 its feet slid two-thirds again the ground they drew)
+  legs: { len: 5, w: 6, gap: 7, reach: 5 },
   // (no arms and no pauldrons: their bumps at the shoulders made the squat block a club in flat black)
   arm: { pauldron: 0, fist: 3, w: 2 },
   // it braces, squatting onto its knees, fires, rocking back on the kick, and rises out of its smoke

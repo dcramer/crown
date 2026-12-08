@@ -48,16 +48,18 @@ interface Hog {
   war?: { long: number; flat: number; stand: number };
   /** How heaped the Hogvester's sledge is: 0 empty, 1 part, 2 full (render/Looks.ts `unitVariant`, from its load). */
   fill?: number;
+  /** How far a walking foot swings each way, in the boar's pixels (default 1.8): matched to its pace, so it plants. */
+  reach?: number;
 }
 // (the rider's canvas a few rows taller than the boar needs: head-on he sits on its back, over its head)
 // (the outline pass, after the night read: a long, low boar, its back half again as long as the rider is tall, so its
 // level line is the biggest thing in the sprite even when its body goes dark; the canvas wide for the couched glaive)
-const RIDER: Hog = { w: 60, h: 38, foot: 34, k: 1.15, load: 'rider', war: { long: 1.3, flat: 0.86, stand: 5.4 } };
+const RIDER: Hog = { w: 60, h: 38, foot: 34, k: 1.15, load: 'rider', war: { long: 1.3, flat: 0.86, stand: 5.4 }, reach: 3 };
 // (the gun towed behind on its own wheels, its barrel run forward over the boar: beast, then carriage, then barrel)
 // (the barrel at rest fits the old canvas; firing, from behind, its flash and cloud run off the top rather than
 // raise the unit's stature)
 const GUNHOG: Hog = { w: 64, h: 40, foot: 34, k: 1.3, load: 'gun', dx: 2 };
-const HAULHOG: Hog = { w: 62, h: 40, foot: 34, k: 1.2, load: 'sledge', dx: 7.5 };
+const HAULHOG: Hog = { w: 62, h: 40, foot: 34, k: 1.2, load: 'sledge', dx: 7.5, reach: 2.2 };
 
 /** A short boar's leg from the body (x0, y0) to the trotter at (x1, y1): 2 px, a dark cloven hoof. */
 function hogLeg(l: Pix, X: XF, Y: XF, x0: number, y0: number, x1: number, y1: number, w: number, lit: number) {
@@ -109,7 +111,7 @@ function hogSide(h: Hog, a: Ask, o: Pose = {}): Pix {
   if (h.load === 'sledge') sledgeSide(p, a, X, Y, k, h.fill ?? 2);
   if (h.load === 'gun') towSide(p, a, X, Y, k);
   const bob = walking ? BOB[a.i] * 0.4 : 0;
-  const reach = walking ? 1.8 : 0.4;
+  const reach = walking ? (h.reach ?? 1.8) : 0.4;
   const foot = (base: number, phase: number) => ({ x: base + Math.sin(phase) * reach, y: walking && Math.cos(phase) > 0.3 ? 0.8 : 0 });
   const hindN = foot(-5.2 * L, ph),
     hindF = foot(-4 * L, ph + Math.PI),

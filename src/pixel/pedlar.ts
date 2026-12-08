@@ -139,16 +139,18 @@ function down(step: number, sway: number): Pix {
 }
 
 /** Away from the viewer: the cart's tailboard and pots in front, the mule's ears beyond. */
-function up(step: number): Pix {
+function up(step: number, sway: number): Pix {
   const p = new Pix(32, 32);
   p.blit(
     inked((q) => {
       const sw = [0, 1, 0, -1][step % 4];
-      q.ellipse(16, 8, 4, 4, (x, y) => (y < 7 ? MULE[3] : MULE[2]));
+      // the mule's head nods on each step (its legs are under the cart from behind, and the walk stood still)
+      const nod = step % 2;
+      q.ellipse(16, 8 + nod, 4, 4, (x, y) => (y < 7 + nod ? MULE[3] : MULE[2]));
       q.rect(14, 11 + Math.max(0, sw), 1, 3, MULE[0]);
       q.rect(18, 11 + Math.max(0, -sw), 1, 3, MULE[0]);
-      q.rect(13, 2, 1, 4, MULE[1]);
-      q.rect(19, 2, 1, 4, MULE[1]);
+      q.rect(13, 2 + nod, 1, 4, MULE[1]);
+      q.rect(19, 2 + nod, 1, 4, MULE[1]);
     }),
     0,
     0,
@@ -160,8 +162,9 @@ function up(step: number): Pix {
       q.rect(7, 20, 18, 6, (x, y) => (y > 24 ? W[1] : W[2]));
       q.rect(8, 25, 16, 1, W[0]);
       q.rect(19, 15, 3, 3, PATCH[0]);
+      // the pots swing on their peg as the lantern does from the front: at rest too, so it doesn't stand dead still
       q.ellipse(11, 23, 1, 1, POT[0]);
-      q.ellipse(14, 23, 1, 1, POT[1]);
+      q.ellipse(14 + sway, 23, 1, 1, POT[1]);
       q.rect(6, 20, 2, 7, W[1]);
       q.rect(24, 20, 2, 7, W[1]);
     }),
@@ -172,7 +175,7 @@ function up(step: number): Pix {
 }
 
 function draw(view: 'side' | 'down' | 'up', step: number, sway: number) {
-  return view === 'side' ? side(step, sway) : view === 'down' ? down(step, sway) : up(step);
+  return view === 'side' ? side(step, sway) : view === 'down' ? down(step, sway) : up(step, sway);
 }
 
 export function pedlarFrames(): MWFrames {
