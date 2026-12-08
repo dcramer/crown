@@ -48,7 +48,7 @@ for (const [id, p] of Object.entries(prompts.units)) {
 }
 for (const [id, p] of Object.entries(prompts.buildings)) {
   if ((only.length && !only.includes(id)) || !existsSync(`${RAW}/${id}.png`)) continue;
-  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), lift: p.lift ?? 0 });
+  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), lift: p.lift ?? 0, tone: p.tone ?? 1, panes: p.panes ?? [] });
 }
 
 const b = await chromium.launch({ executablePath: `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` });
@@ -127,9 +127,20 @@ async function run(job) {
     });
     return best;
   };
+  // `tone` (a building's, prompts.json) darkens its stone before the snap, and greys it: the greys and creams, not its gold or dye
+  const tone = job.tone ?? 1;
   const snap = (im) => {
     const out = blank(im.width, im.height),
       d = im.data;
+    if (tone !== 1)
+      for (let i = 0; i < d.length; i += 4) {
+        const mx = Math.max(d[i], d[i + 1], d[i + 2]),
+          mn = Math.min(d[i], d[i + 1], d[i + 2]);
+        if (d[i + 3] <= 127 || !mx || (mx - mn) / mx >= 0.3) continue;
+        // (and toward grey: a cream darkened stays warm, and snapped to tan rather than the Empire's stone)
+        const l = luma(d[i], d[i + 1], d[i + 2]);
+        for (let c = 0; c < 3; c++) d[i + c] = Math.round((l + (d[i + c] - l) * 0.4) * tone);
+      }
     let team = 0;
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] <= 127) continue;
@@ -241,6 +252,15 @@ async function run(job) {
     // standing on our sprite's foot row, centred on its footprint (`lift` raises art drawn with ground under it)
     const out = blank(W, H);
     blit(out, im, Math.round(W / 2 - (g.x0 + g.x1 + 1) / 2), ob.y1 * 2 + 1 - g.y1 + job.lift);
+    // `panes` (prompts.json, x y w h on the sheet) relead a window in our glass, a diamond lattice over the pane, so it
+    // lights at night as ours do (lighting.ts PANE): a take's windows snap to dark stone and never glow
+    for (const [x0, y0, w, h] of job.panes)
+      for (let y = y0; y < y0 + h; y++)
+        for (let x = x0; x < x0 + w; x++) {
+          const i = (y * W + x) * 4,
+            lead = (x + y) % 3 === 0 || (x - y + 99) % 3 === 0;
+          if (out.data[i + 3] > 127) [out.data[i], out.data[i + 1], out.data[i + 2]] = lead ? [0x3a, 0x3a, 0x52] : [0x5a, 0x5a, 0x78];
+        }
     return { png: sheet([[out]], W, H), meta: { w: W, h: H }, report: { team, px: [g.x1 - g.x0 + 1, g.y1 - g.y0 + 1], ours: [ob.x1 - ob.x0 + 1, ob.y1 - ob.y0 + 1] } };
   }
 

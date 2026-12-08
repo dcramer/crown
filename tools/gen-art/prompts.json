@@ -42,6 +42,24 @@
         "walk": "trudges forward bent under the heavy sack, short plodding steps",
         "attack": "swings the mattock from shoulder height down to the ground in a hard digging blow, never above the head",
         "die": "collapses forward onto his knees and falls flat on his face, the sack tumbling"
+      },
+      "sack": {
+        "why": "the coordinator: the sack was nearly the size of the man and dominated a worker crowd; bring it down to about two-thirds",
+        "tool": "edit_image_pro_flash",
+        "use_color_palette_correction": true,
+        "seed": 7,
+        "source": "raw/worker/start (south, south-east) and rotations (east, north-east, north), the frames before this edit",
+        "description": "Make the burlap sack on the peasant's back smaller: about two-thirds of its current size, its top still rising just above and behind his head, the mattock still lashed head-down in it. Keep everything else exactly as it is: same man, bent posture, straw hat with its magenta band, smock with its magenta cross, colours, outline and size. (east, north-east: the same, without the smock clause and 'above his head'; north: 'The peasant is seen from behind. Make the burlap sack on his back smaller: about two-thirds of its current size, so his shoulders, arms and the back of his smock show beside and below it, its top still rising just above his straw hat. Keep everything else exactly as it is: same man, hat, colours, outline and size.')",
+        "import": {
+          "tool": "create_character",
+          "mode": "v3",
+          "reference": "the south edit; the other four edits and their mirrors as direction_images",
+          "id": "0e246071-7d03-4219-ac3e-d1dd4d8a6be9"
+        },
+        "anims": "walk, attack and die re-animated in v3 from the import, 4 frames, the five facings, with the same action texts",
+        "replaces": {
+          "import": "5d547891-5657-4dd2-8a31-8c81acb39340"
+        }
       }
     },
     "melee": {
@@ -274,7 +292,8 @@
           "prompt": "+ WIDE and MASSIVE",
           "why": "ran off the right edge"
         }
-      ]
+      ],
+      "tone": 0.85
     },
     "castle-3": {
       "tool": "edit_image_pro_flash",
@@ -298,6 +317,45 @@
           "source": "the rejected keep",
           "why": "its keep was rejected"
         }
+      ],
+      "tone": 0.42,
+      "panes": [
+        [
+          9,
+          131,
+          10,
+          10
+        ],
+        [
+          106,
+          131,
+          10,
+          10
+        ],
+        [
+          11,
+          158,
+          8,
+          9
+        ],
+        [
+          106,
+          158,
+          7,
+          9
+        ],
+        [
+          34,
+          130,
+          7,
+          9
+        ],
+        [
+          80,
+          130,
+          7,
+          9
+        ]
       ]
     },
     "barracks-0": {
@@ -364,7 +422,8 @@
         "seed": 7,
         "why": "a ringed target is the Archery Range's prop; the quintain takes a plain board and a sandbag (the Empire owner)",
         "description": "Change only the quintain in the drill yard: replace the round ringed target on its arm with a plain undyed dark-wood shield board, and hang a lumpy brown sandbag from the other end of the arm. No rings, no magenta on the quintain. Keep everything else exactly as it is: the hall, roof, door, weapon rack, fence, yard, flag pole and its magenta flag. Same pixel style, colours and dark outline."
-      }
+      },
+      "tone": 0.72
     },
     "farm-0": {
       "tool": "create_image_pro_flash",
@@ -390,7 +449,8 @@
     "farm-3": {
       "tool": "edit_image_pro_flash",
       "source": "farm-0",
-      "description": "The same cottage in its fourth, imperial age: keep the exact same shape, size and gable; change only the materials: pale cream limestone walls and a blue-grey slate gable roof with a thin gold ridge line and a small stone chimney. Keep the magenta cloth over the door. Muted colours apart from the gold, same pixel style and outline."
+      "description": "The same cottage in its fourth, imperial age: keep the exact same shape, size and gable; change only the materials: pale cream limestone walls and a blue-grey slate gable roof with a thin gold ridge line and a small stone chimney. Keep the magenta cloth over the door. Muted colours apart from the gold, same pixel style and outline.",
+      "tone": 0.8
     }
   }
 }
