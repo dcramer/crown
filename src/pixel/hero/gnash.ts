@@ -10,7 +10,7 @@ import type { Hero } from '../hero';
 import { siteSprite } from './construction';
 import { flipX } from '../mw';
 import { tusk as gtusk } from '../gnash/kit';
-import { INK, TEAM as FTEAM, ball as fball, bar as fbar, column as fcolumn, layer as fl, slab as fslab, tone as ftone } from '../frames/kit';
+import { TEAM as FTEAM, ball as fball, bar as fbar, column as fcolumn, layer as fl, slab as fslab, tone as ftone } from '../frames/kit';
 import { W, BN, B1, B8, B5, T1, T2, T3, T5, GL, R, RD, RL, RX, SMOKED, layer, hideRoof, logs, planks, doorway, boulders, tusk, warDrum, pole, shadeFrom, cone, skull, tuskArch } from './horn';
 
 // Bitterium: deep → lit, and the glint. The body (the first three steps) is a muted green under lighting.ts's MAGIC
@@ -76,7 +76,7 @@ function dyed(l: Pix, pts: [number, number][], v = 0.72) {
     y0 = Math.min(y0, y);
     y1 = Math.max(y1, y);
   }
-  l.poly(pts, (x, y) => ftone(FTEAM, v + 0.12 * (0.5 - (x - x0) / Math.max(1, x1 - x0)) - (0.2 * (y - y0)) / Math.max(1, y1 - y0), x, y));
+  l.poly(pts, (x, y) => dye(v + 0.22 * (0.5 - (x - x0) / Math.max(1, x1 - x0)) - (0.24 * (y - y0)) / Math.max(1, y1 - y0), x, y));
 }
 
 /** A war-hide in the side's dye hung from a timber bar at (x, y), `w` wide and `h` long to a swallowtail, pegged in bone. */
@@ -139,7 +139,7 @@ function yurt(p: Pix, oy = 0, felt = FELT) {
         let c = ftone(felt, 0.62 - 0.42 * u - (r < 3 ? 0.25 : 0) - (0.12 * r) / (bot - top), x, y);
         // two rope girths round the wall, and the side's dye between them
         if (r === 5 || r === 15) c = u < -0.3 ? T2 : T3;
-        else if (r >= 8 && r <= 11) c = ftone(FTEAM, 0.78 - 0.3 * u - (r === 11 ? 0.12 : 0), x, y);
+        else if (r >= 8 && r <= 11) c = dye(0.78 - 0.3 * u - (r === 11 ? 0.12 : 0), x, y);
         l.set(x, y, c);
       }
     }
@@ -568,6 +568,11 @@ const GZ = [0x2e2212, 0x4a3618, 0x6a4f22, 0x8c6c32, 0xb08e4a];
 const GB = [0x4a4030, 0x6e6248, 0x948666, 0xb8aa86, 0xd4c8a4];
 const GT = [0x2a2622, 0x3c3630, 0x504840, 0x665c50, 0x7c7262];
 const KEG = [0x3a2414, 0x583a1e, 0x785636, 0x9a6c42, 0xb48452];
+/**
+ * The side's dye in clean bands of its ramp, never dithered: a Bayer dither between its steps read as a diagonal
+ * hatch, placeholder paint beside the Companies' banners. (x, y) kept so a call reads as the tone() it replaced.
+ */
+const dye = (v: number, _x: number, _y: number) => FTEAM[Math.max(2, Math.min(FTEAM.length - 1, Math.round(v * FTEAM.length)))];
 // the fist's bronze, polished: a wider ramp than the gear's, so it reads as metal from the field
 const MB = [0x24160a, 0x4e3210, 0x8a601c, 0xc08a34, 0xf4d488];
 // smoked felt: the bone ramp a step down (the bone's own lit end made the dome the palest thing in a base)
@@ -614,33 +619,45 @@ function handOfGnash(): Pix {
   fl(p, (l) => {
     // the back of the hand round the fingers
     fslab(l, [[12, 14], [36, 14], [38, 30], [33, 36], [15, 36], [10, 30]], MB, 0.28, 0.3);
-    // four fingers curled toward us, each a column lit from the left, the knuckle on top, the bend across the middle
+    // four fingers curled toward us, knuckles up: each a rounded bar lit from the upper left, turning away and darker
+    // as it curls under to its tip, parted from the next by a dark crease, the middle joint a glint (ruled in straight
+    // dithered columns, the fist read as timber; cut into joints, as a waffle)
+    const mb = (v: number) => MB[Math.max(0, Math.min(4, Math.round(v * 4)))];
     for (let i = 0; i < 4; i++) {
       const x0 = 12 + i * 6,
         top = i === 0 || i === 3 ? 14 : 12;
-      for (let y = top; y <= 30; y++)
-        for (let x = x0; x < x0 + 5; x++) {
-          if ((y === top || y === 30) && (x === x0 || x === x0 + 4)) continue;
-          const nx = (x - x0 - 2) / 2.5;
-          const v = 0.7 - nx * 0.32 - ((y - top) / 18) * 0.25 - i * 0.05 + (y === 21 || y === 22 ? -0.3 : 0);
-          l.set(x, y, ftone(MB, v, x, y));
+      for (let y = top; y <= 31; y++)
+        for (let x = x0; x < x0 + 6; x++) {
+          const nx = (x + 0.5 - x0 - 2.8) / 3,
+            t = (y - top) / (31 - top);
+          // the knuckle rounded over the top, the tip rounded under at the foot
+          if ((y === top && Math.abs(nx) > 0.35) || (y === top + 1 && Math.abs(nx) > 0.75) || (y === 31 && Math.abs(nx) > 0.5)) continue;
+          if (x === x0 + 5) {
+            l.set(x, y, y < top + 3 ? MB[1] : MB[0]);
+            continue;
+          }
+          l.set(x, y, mb(0.95 - nx * 0.3 - t * t * 0.75 - i * 0.04 - (t > 0.45 && t < 0.52 ? 0.12 : 0)));
         }
-      // a specular streak down each finger and a dark reflected edge: metal, not timber
-      l.line(x0 + 1, top, x0 + 1, 19, MB[4]);
-      l.line(x0 + 1, 24, x0 + 1, 28, MB[3]);
-      l.line(x0 + 4, top + 2, x0 + 4, 29, MB[1]);
-      l.line(x0 + 5, top + 1, x0 + 5, 29, INK);
+      // the knuckle's shine, and the middle joint's glint
+      l.set(x0 + 1, top + 1, MB[4]);
+      l.set(x0 + 2, top + 1, MB[4]);
+      l.set(x0 + 1, top + 2, MB[4]);
+      l.set(x0 + 1, Math.round(top + (31 - top) * 0.55), MB[3]);
     }
-    // the thumb across the front of the first two fingers
+    // the thumb folded across the first two fingers: a thick rounded form lit along its top, its nail at the tip
     for (let x = 9; x <= 25; x++) {
-      const y = Math.round(31 - (x - 9) * 0.25);
-      l.set(x, y - 2, MB[4]);
-      l.set(x, y - 1, MB[3]);
+      const y = Math.round(31 - (x - 9) * 0.25),
+        end = x > 23;
+      l.set(x, y - 3, end ? MB[3] : MB[4]);
+      l.set(x, y - 2, MB[3]);
+      l.set(x, y - 1, MB[2]);
       l.set(x, y, MB[2]);
       l.set(x, y + 1, MB[1]);
+      l.set(x, y + 2, MB[0]);
     }
-    l.set(26, 26, MB[3]);
-    l.set(26, 27, MB[2]);
+    l.set(9, 28, MB[3]);
+    l.rect(23, 24, 3, 2, GB[3]);
+    l.set(23, 24, GB[4]);
     // a bone ring on the middle finger
     l.line(24, 18, 28, 18, GB[3]);
     l.set(24, 18, GB[4]);
@@ -811,7 +828,7 @@ function hellipad(): Pix {
       l.ellipse(24, 37, 17, 5.6, (x, y, nx, ny) => (Math.sqrt(nx * nx + ny * ny) > 0.8 && hash2(x, y, 3) > 0.15 ? GB[3] : null));
       // the snout in the side's paint, inside its bone ring
       l.ellipse(24, 37, 8, 3.2, (x, y) => (hash2(x, y, 4) > 0.1 ? GB[3] : null));
-      l.ellipse(24, 37, 6.6, 2.4, (x, y, nx) => ftone(FTEAM, 0.76 - nx * 0.12, x, y));
+      l.ellipse(24, 37, 6.6, 2.4, (x, y, nx) => dye(0.76 - nx * 0.12, x, y));
       l.rect(22, 37, 1, 1, GS[0]);
       l.rect(26, 37, 1, 1, GS[0]);
     },
@@ -1387,7 +1404,9 @@ function drum(p: Pix, cx: number, by: number, w: number, h: number, beat: number
     const bh = Math.max(5, Math.round((h - 6) * 0.5)),
       b0 = Math.round(top + 2 + (h - 2 - bh) / 2);
     for (let y = b0; y < b0 + bh; y++)
-      for (let i = 0; i < w; i++) l.set(x0 + i, y, ftone(FTEAM, 0.7 + 0.16 * (0.5 - i / w) - (0.1 * (y - b0)) / bh, x0 + i, y));
+      for (let i = 0; i < w; i++)
+        // round the drum: lit on its left, turning into shadow on its right, a lit lip and a dark seam at its edges
+        l.set(x0 + i, y, y === b0 + bh - 1 ? FTEAM[2] : dye(0.74 + 0.34 * (0.5 - i / w) - (0.12 * (y - b0)) / bh + (y === b0 ? 0.12 : 0), x0 + i, y));
     // the head seen from above, lit on its left; struck, the charge in it flares green from the middle out
     l.ellipse(cx, top + 2.5, w / 2, 3, (x, _y, nx, ny) => {
       const d = nx * nx + ny * ny;

@@ -1,6 +1,7 @@
 /**
  * The Supreme Council's build beams (ART-BIBLE §4): a line of ley light from each working Ingeneer's lens to its work,
- * a pixel wide and white-hot, with pulses of ley running down it to the work. On a work rising (pixel/sprites.ts
+ * a pixel wide, a dim thread of ley between the white-hot pulses running down it to the work (lit whole, it cut
+ * across the works like a rendering fault). On a work rising (pixel/sprites.ts
  * `setRise`) the head lands on the weld, the line where the finished building meets its plan, and sweeps along it
  * throwing sparks, so the beams are seen to lay it. View only: it reads orders, positions and the work animation.
  * Every beam is one instance of one batch, and so are the Galvanic Colossus's tractor beams (clawLift.ts).
@@ -82,7 +83,7 @@ export class Beams {
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
-      uniforms: { uPpu: { value: PPU }, uCore: { value: rgb(LEY[3]) }, uHot: { value: rgb(LEY[4]) }, uRim: { value: rgb(LEY[2]) }, uTime: this.time },
+      uniforms: { uPpu: { value: PPU }, uCore: { value: rgb(LEY[1]) }, uHot: { value: rgb(LEY[4]) }, uRim: { value: rgb(LEY[2]) }, uTime: this.time },
       transparent: true,
       depthTest: false,
       depthWrite: false,

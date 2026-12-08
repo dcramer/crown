@@ -144,7 +144,15 @@ function patina(l: Pix, x: number, y: number, w: number) {
  * ramp's middle step, shaded a step down its right edge and foot.
  */
 function plate(l: Pix, x: number, y: number, w: number, h: number) {
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) l.set(x + i, y + j, TEAM[(i === w - 1 && w > 3) || (j === h - 1 && h > 3) ? 2 : 3]);
+  // cushioned: its top lit a step, its right edge and foot a step down; a stud sunk at its heart where there is room
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) l.set(x + i, y + j, TEAM[(i === w - 1 && w > 3) || (j === h - 1 && h > 3) ? 2 : j === 0 && h > 2 ? 4 : 3]);
+  if (w >= 5 && h >= 4) {
+    const cx = x + Math.floor((w - 1) / 2),
+      cy = y + Math.floor((h - 1) / 2);
+    l.set(cx, cy, TEAM[2]);
+    l.set(cx + 1, cy + 1, TEAM[4]);
+  }
 }
 
 /**

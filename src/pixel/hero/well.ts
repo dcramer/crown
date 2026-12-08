@@ -183,9 +183,25 @@ function teamBand(q: Pix, x: number, y: number, w: number) {
  * weathering takes it for a team roof and tars it (weather.ts).
  */
 function enamel(q: Pix, x: number, y: number, w: number, h: number) {
+  // the bronze rim lit along its top and left (its foot left at the middle step: a darker one sat near some sides'
+  // colours at night and blurred the plate into its rim, tools/audit/teamcheck.mjs)
   q.rect(x, y, w, h, BRONZE[2]);
   q.rect(x, y, w, 1, BRONZE[3]);
-  for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) q.set(x + i, y + j, TEAM[j === 1 ? 3 : i === w - 2 ? 1 : 2]);
+  q.rect(x, y, 1, h - 1, BRONZE[3]);
+  // the enamel lit along its top and left over the ramp's middle; a narrow plate keeps its old step down its right
+  // edge. (A broad one shaded down its right and foot as well as struck sat too dark for some sides at night: teamcheck)
+  const iw = w - 2,
+    ih = h - 2;
+  for (let j = 0; j < ih; j++)
+    for (let i = 0; i < iw; i++) q.set(x + 1 + i, y + 1 + j, TEAM[iw < 5 ? (j === 0 ? 3 : i === iw - 1 ? 1 : 2) : j === 0 || i === 0 ? 3 : 2]);
+  // the Council's lozenge struck into it, an outline sunk a step round a lit boss (a badge, not a swatch)
+  if (iw >= 5 && ih >= 3) {
+    const r = ih >= 5 ? 2 : 1,
+      cx = x + 1 + Math.floor((iw - 1) / 2),
+      cy = y + 1 + (r === 2 ? 2 : Math.floor((ih - 1) / 2));
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.abs(dx) + Math.abs(dy) === r) q.set(cx + dx, cy + dy, TEAM[1]);
+    q.set(cx, cy, TEAM[3]);
+  }
 }
 
 /**

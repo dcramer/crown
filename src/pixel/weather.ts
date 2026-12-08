@@ -126,6 +126,11 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
     else if (edge(x - 1, y)) p.px[i] = scale(c & 0xffffff, 1.12);
   }
 
+  // the side's paint (the team placeholder, or a pack's or a hero's red ramp before it is swapped) stays clean under
+  // soot, grime and stains: dithered, a plate or a band of it read as placeholder paint (the Companies, drawn worn
+  // and never weathered, kept theirs clean)
+  const paint = (c: number) => (c & 0xfffff0) === 0xff00f0 || (team !== NEUTRAL && (isTeam(c & 0xffffff, team) || isTeam(c & 0xffffff, 1)));
+
   // 3. soot streaks from the eaves: a few columns darken for a stretch below each roof's lower edge
   for (let x = 0; x < W; x++) {
     if (hash2(x, seed, 31) > 0.3) continue;
@@ -135,7 +140,7 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
     const len = 3 + Math.floor(hash2(x, seed, 32) * 7);
     for (let k = 1; k <= len; k++) {
       const j = (y + k) * W + x;
-      if (y + k >= H || !p.px[j] || roofs[j]) continue;
+      if (y + k >= H || !p.px[j] || roofs[j] || paint(p.px[j])) continue;
       if ((x + y + k) % 2 === 0 || k < len / 2) p.px[j] = scale(p.px[j] & 0xffffff, 0.72, SOOT, 0.2);
     }
   }
@@ -150,7 +155,7 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
       const y = foot - k;
       const j = y * W + x;
       const c = p.px[j];
-      if (!c || roofs[j]) continue;
+      if (!c || roofs[j] || paint(c)) continue;
       const t = 1 - k / rise;
       const d = (hash2(x, y, 34 + seed) + ((x + y) & 1) * 0.25) / 1.25;
       if (d < t * 0.9) p.px[j] = scale(c & 0xffffff, 0.78, MUD, 0.35 * t);
@@ -167,7 +172,7 @@ export function weather(src: Pix, f: Faction, team: number, seed = 0): Pix {
     for (let y = Math.floor(cy - r); y <= cy + r; y++)
       for (let x = Math.floor(cx - r); x <= cx + r; x++) {
         const j = y * W + x;
-        if (x < 0 || y < 0 || x >= W || y >= H || !p.px[j] || roofs[j]) continue;
+        if (x < 0 || y < 0 || x >= W || y >= H || !p.px[j] || roofs[j] || paint(p.px[j])) continue;
         const dd = Math.hypot(x - cx, y - cy) / r;
         if (dd < 1 && hash2(x, y, 43 + seed) > dd) p.px[j] = scale(p.px[j] & 0xffffff, 0.86, SOOT, 0.1);
       }
