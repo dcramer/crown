@@ -500,7 +500,8 @@ void main() {
   float ring = 0.0; // 0 none, else the palette step
   float n = max(6.0, floor(6.2832 * R / 6.0));
   if (style == 3) d = max(max(abs(p.x), abs(p.y)), (abs(p.x) + abs(p.y)) * 0.7071); // the Council's octagon
-  if (style == 1) d -= (abs(fract(a / 6.2832 * floor(R / 2.5)) - 0.5) * 2.0 - 0.5) * 3.0; // the Gnash's teeth
+  float tooth = fract(a / 6.2832 * floor(R / 2.5));
+  if (style == 1) d -= (abs(tooth - 0.5) * 2.0 - 0.5) * 3.0; // the Gnash's teeth
   if (style == 4) {
     // the Rimeswarm's crust: lobed, broken in places
     float k = a / 6.2832 * 7.0 + seed * 13.0;
@@ -509,6 +510,10 @@ void main() {
   }
   float dr = d - R;
   if (dr >= -1.5 && dr < 1.5) ring = dr < -0.5 ? 3.0 : dr < 0.5 ? 2.0 : 1.0;
+  // the Gnash's teeth two pixels thick, each tooth apart from the next (a solid three-pixel zigzag in blood with its rim
+  // read at 1x as a range circle laid over the melee, louder than the fighters in it)
+  if (style == 1 && (dr < -1.0 || dr >= 1.0 || abs(tooth - 0.5) < 0.14)) ring = 0.0;
+  if (style == 1 && ring > 0.0) ring = dr < 0.0 ? 3.0 : 2.0;
   float seg = fract(a / 6.2832 * n);
   if (style == 2 && ring > 0.0 && seg > 0.3) ring = 0.0; // the Elms' points
   if (style == 2 && ring > 0.0) ring = 3.0 + step(dr, -0.5);
@@ -527,12 +532,13 @@ void main() {
   // a mend's: the band's middle pixel, one step off the dark end, broken every other stretch
   if (style == 6) ring = dr >= -0.5 && dr < 0.5 && seg < 0.7 ? 1.0 : 0.0;
   // a dark rim outside the band, so the ring reads on bright grass as well as dark
-  bool rim = ring == 0.0 && dr >= 1.5 && dr < 2.5 && style != 0 && style != 2 && style != 5 && style != 6;
+  bool rim = ring == 0.0 && dr >= 1.5 && dr < 2.5 && style != 0 && style != 2 && style != 5 && style != 6 && (style != 1 || t < 0.25);
   if (ring == 0.0 && !rim) discard;
   // the first instant it is bright through; it dims a step later on, then breaks up in pixel clumps
   if (t < 0.12 && style != 6) ring = min(4.0, ring + 1.0);
   if (t > 0.55) ring = max(1.0, ring - 1.0);
-  if (t > 0.5 && h21(floor(p / 2.0) + seed) < (t - 0.5) / 0.5) discard;
+  float brk = style == 1 ? 0.35 : 0.5;
+  if (t > brk && h21(floor(p / 2.0) + seed) < (t - brk) / (1.0 - brk)) discard;
   if (rim) ring = 0.0;
   vec3 c = uRamp[int(vRing.z + 0.5) * 5 + int(ring)];
   gl_FragColor = vec4(c, ring >= 2.0 ? 12.0 / 255.0 : 1.0);
