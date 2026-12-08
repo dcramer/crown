@@ -94,7 +94,7 @@ Short of power (drawn above made), the Coils and Obelisks fall silent, every que
 
 **Villages.** Hogvesters and Yaks don't hold a village; soldiers do.
 
-**What the AI does** (`gnashThink` in `Gnash.ts`, called from `src/ai/HornAI.ts`):
+**What the AI does** (`gnashThink` in `src/ai/GnashAI.ts`, called from `src/ai/HornAI.ts`):
 - seeds blossoms with Drudges on the shared expansion schedule; a blossom whose vein is running dry counts as running dry (`secondsLeft`);
 - puts a Refinery past the standoff of every blossom, on the road toward the Yurt (or toward the Yak that set up by a far one), and keeps two Hogvesters to each Refinery;
 - sends a Yak (its spare, or a new one off the sidebar) to set up beside a blossom too far for a Refinery;
@@ -204,3 +204,4 @@ They came down from the Gnash because their own pools ran dry and their honoured
 ## Open questions
 
 - Balance waits until all six peoples are rebuilt (the user's call): the field's worth, the power numbers and the Obelisk's charge are untuned.
+- **A known lead (2026-12-07):** the Gnash AI beats every people at Normal on the Vale, 64–68% over 300 games (60 against each, `tools/balance.mjs`), after the haul and the dock and lane fixes. The user has called them a little OP. Left alone until the re-baseline once the peoples settle; balance-tools holds the deltas.
