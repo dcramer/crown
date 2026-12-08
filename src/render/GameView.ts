@@ -75,6 +75,7 @@ export class GameView {
     this.fx = new Effects(this.scene, g.map);
     this.shots = new Shots(this.scene);
     this.looks = new Looks(g, this.scene, this.sprites, this.art, this.fx);
+    this.looks.veinSpent = (tx, tz) => this.terrain.veinSpent(tx, tz);
     this.props = new Props(g, this.scene, this.fx);
     this.haulage = new Haulage(g, this.scene, this.sprites, this.art, this.fx);
     this.outs = [this.fx, this.sound, this.terrain, new Herald(g)];

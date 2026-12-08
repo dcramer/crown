@@ -215,13 +215,18 @@ export class Building extends Entity {
     this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.9 * d);
     // a rising Colossus is only scaffold: a quarter of what walks out of it
     if (this.key === 'colossus') this.hp = Math.min(this.hp, this.maxHp * COLOSSUS.scaffold);
-    if (Math.random() < dt * 6 && this.game.isVisible(this)) {
+    // (the Supreme Council's works raise no dust: their beams lay them, sparking at the weld: fx/Beams.ts)
+    if (this.faction !== 'well' && Math.random() < dt * 6 && this.game.isVisible(this)) {
       tmp.set(this.cx + rand(-0.5, 0.5) * this.size * TILE, this.baseY + rand(0.2, 1.5), this.cz + rand(-0.5, 0.5) * this.size * TILE);
       if (this.faction === 'wild') {
         if (Math.random() < 0.35) this.game.fx.magicMote(tmp, 'wild');
       } else {
-        this.game.fx.dust(tmp, 1.2);
+        // sparks where the hammers fall, on the frame; dust kicked up at its foot (stood at the same height, it
+        // hung in the air over the site)
         if (Math.random() < 0.5) this.game.fx.sparks(tmp, 2);
+        tmp.y = this.baseY;
+        tmp.z = this.cz + rand(0, 0.5) * this.size * TILE;
+        this.game.fx.dust(tmp, 1.2);
       }
     }
     if (this.progress >= 1) this.finish();

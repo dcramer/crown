@@ -227,14 +227,14 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
     const cx = sx / n,
       cy = sy / n;
     const s = kind === PANE || kind === WISP ? 0.5 : Math.min(1, 0.55 + n / 20);
-    // (the Council's ley, the Night Elms' moonlight, the Rimeswarm's and the Gnash's Bitterium throw their own colour; the Elms' and the
-    // Gnash's at half strength, since each is a lamp and as torchlight they summed to an amber blaze before a Tree of
+    // (the Council's ley, the Night Elms' moonlight, the Rimeswarm's and the Gnash's Bitterium throw their own colour; the Elms', the
+    // Council's and the Gnash's at half strength (every Council pylon and slot at full laid a mint carpet over its base), since each is a lamp and as torchlight they summed to an amber blaze before a Tree of
     // Strife, and a Tusla Coil's crystal at full strength washed its ground acid green)
     const tinted = kind === MAGIC && TINTED.has(f);
     // (the Elms' pool is their moonlight's lavender heart as it is: the mean of its silver glass, half-way to white, threw
     // a green-white under the grade)
     const c = f === 'wild' ? MOON_HEART : lightOf(cr, cg, cb);
-    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: tinted && (f === 'wild' || f === 'horn') ? s * 0.5 : s, c: tinted ? c : undefined });
+    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: tinted && (f === 'wild' || f === 'horn' || f === 'well') ? s * 0.5 : s, c: tinted ? c : undefined });
     void cy;
   }
   if (!halo.length) return lit;
