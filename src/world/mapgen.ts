@@ -45,7 +45,7 @@ const VALE: DuelSpec = {
     { c: [24, 72], rx: 13, rz: 10, ramps: [[30, 82]] },
     { c: [176, 222], rx: 9, rz: 7, ramps: [[170, 229]] },
   ],
-  seats: [{ start: [34, 212], vein: [37, 202], ley: [22, 198], village: [50, 196] }],
+  seats: [{ start: [34, 212], vein: [37, 198], ley: [22, 198], village: [50, 196] }],
   // three contested ley stones a half: the Council's wells need three in reach of each hall (mapcheck `leys<140`)
   picks: { leys: 3 },
   classic: {
