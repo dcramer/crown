@@ -64,6 +64,18 @@ const LOADS: Partial<Record<Faction, Load>> = {
   },
 };
 
+/**
+ * The Empire's load at the ?art=gen pilot's 2× density (pixel/genArt.ts): the Villein there always carries his sack,
+ * so hauling heaps gold ore in its mouth (lumps with a lit side and a glint, the burlap's gathered rim below).
+ */
+const LOAD_2X: Partial<Record<Faction, Load>> = {
+  crown: {
+    rows: ['...4664...', '..455765..', '.44565654.', '1345545431', '1322222231', '.11111111.'],
+    pal: [0, 0x3e3324, 0x6e5e42, 0x857252, GOLD[1], GOLD[2], GOLD[3], 0xfff0b0],
+    sink: 5,
+  },
+};
+
 /** Which way the load sits from the head, by sheet row (row 0 faces south, then clockwise through east): toward the back. */
 const BACK = [0, -3, -3, -1, 0, 1, 3, 3];
 /** Rows facing away from the viewer, where the load is drawn over the figure rather than behind it. */
@@ -87,10 +99,24 @@ export function haulFrames(f: Faction, m: MWFrames): MWFrames | null {
   return { ...m, frames, h: H, ay: m.ay + PAD };
 }
 
+/** The pilot's 2× worker frames with its people's 2× load (padded as `haulFrames` pads, at 2×), or null. */
+export function haulFrames2x(f: Faction, frames: Pix[][]): Pix[][] | null {
+  const load = LOAD_2X[f];
+  if (!load) return null;
+  return frames.map((row, r) =>
+    row.map((src) => {
+      const q = new Pix(src.w, src.h + 2 * PAD);
+      q.px.set(src.px, 2 * PAD * src.w);
+      stamp(q, load, r, 0, 2);
+      return q;
+    }),
+  );
+}
+
 /** A hung load's swing by walk frame (the sheet's columns 1–4), in pixels to the viewer's right. */
 const SWING = [0, 0, 1, 0, -1];
 
-function stamp(q: Pix, load: Load, row: number, col: number) {
+function stamp(q: Pix, load: Load, row: number, col: number, d = 1) {
   if (load.hang !== undefined) return hang(q, load, col);
   let top = -1;
   for (let i = 0; i < q.px.length && top < 0; i++) if (q.px[i]) top = (i / q.w) | 0;
@@ -106,7 +132,7 @@ function stamp(q: Pix, load: Load, row: number, col: number) {
       }
   const lw = load.rows[0].length,
     lh = load.rows.length;
-  const x0 = Math.round(sx / n - lw / 2) + BACK[row % 8] + (load.dx ?? 0),
+  const x0 = Math.round(sx / n - lw / 2) + (BACK[row % 8] + (load.dx ?? 0)) * d,
     y0 = top + load.sink - lh + 1;
   paint(q, load, x0, y0, load.over || AWAY[row % 8]);
 }

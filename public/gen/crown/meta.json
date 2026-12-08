@@ -1,0 +1,133 @@
+{
+ "units": {
+  "ranged": {
+   "variant": "1",
+   "fw": 60,
+   "fh": 60,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "melee": {
+   "variant": "",
+   "fw": 60,
+   "fh": 60,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "worker": {
+   "variant": "",
+   "fw": 52,
+   "fh": 52,
+   "cols": 13,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    },
+    {
+     "action": "sit",
+     "n": 1
+    }
+   ]
+  }
+ },
+ "buildings": {
+  "hall-0": {
+   "w": 128,
+   "h": 188
+  },
+  "hall-1": {
+   "w": 128,
+   "h": 188
+  },
+  "keep-2": {
+   "w": 128,
+   "h": 188
+  },
+  "castle-3": {
+   "w": 128,
+   "h": 188
+  },
+  "barracks-0": {
+   "w": 96,
+   "h": 140
+  },
+  "barracks-1": {
+   "w": 96,
+   "h": 140
+  },
+  "barracks-2": {
+   "w": 96,
+   "h": 140
+  },
+  "barracks-3": {
+   "w": 96,
+   "h": 140
+  },
+  "farm-0": {
+   "w": 64,
+   "h": 92
+  },
+  "farm-1": {
+   "w": 64,
+   "h": 92
+  },
+  "farm-2": {
+   "w": 64,
+   "h": 92
+  },
+  "farm-3": {
+   "w": 64,
+   "h": 92
+  }
+ }
+}

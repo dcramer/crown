@@ -183,7 +183,8 @@ export class Input {
   toScreen(p: XYZ) {
     const r = this.game.renderer;
     const v = new THREE.Vector3().copy(p).project(this.game.camera);
-    return { x: (v.x * 0.5 + 0.5) * r.rtW * r.scale, y: (-v.y * 0.5 + 0.5) * r.rtH * r.scale, behind: false };
+    const k = r.scale / r.density;
+    return { x: (v.x * 0.5 + 0.5) * r.rtW * k, y: (-v.y * 0.5 + 0.5) * r.rtH * k, behind: false };
   }
 
   /**

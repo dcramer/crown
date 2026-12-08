@@ -1,6 +1,7 @@
 import type { XYZ } from '../core/vec';
 import * as THREE from 'three';
 import { N, WORLD } from '../world/GameMap';
+import { genOn } from '../pixel/genArt';
 
 // Pixel art wants exact palette values: no colour-space conversion anywhere.
 THREE.ColorManagement.enabled = false;
@@ -65,6 +66,13 @@ export class GameRenderer {
   private blitMat: THREE.ShaderMaterial;
   rtW = 1;
   rtH = 1;
+  /**
+   * Low-res frame texels per art pixel: 2 under the generated-art pilot (`?art=gen`, pixel/genArt.ts), whose sheets
+   * carry twice our pixel density, so their detail survives the frame; our 1× art covers 2×2 texels, unchanged.
+   */
+  get density() {
+    return genOn && this.scale >= 2 ? 2 : 1;
+  }
   /**
    * Light on the ground, four bytes per texel (LIGHT_N², interleaved): night light as a colour (rgb, its
    * brightest channel the strength: amber torchlight, sea-green ley, lavender moonlight …), seen only in the
@@ -404,12 +412,13 @@ export class GameRenderer {
     const w = window.innerWidth,
       h = window.innerHeight;
     this.renderer.setSize(w, h);
-    this.rtW = Math.ceil(w / this.scale);
-    this.rtH = Math.ceil(h / this.scale);
+    const k = this.scale / this.density;
+    this.rtW = Math.ceil(w / k);
+    this.rtH = Math.ceil(h / k);
     this.rt.setSize(this.rtW, this.rtH);
     // the low-res frame may be a few pixels larger than the window: crop on blit
-    const fx = (this.rtW * this.scale) / w,
-      fy = (this.rtH * this.scale) / h;
+    const fx = (this.rtW * k) / w,
+      fy = (this.rtH * k) / h;
     const q = this.blitScene.children[0] as THREE.Mesh;
     q.scale.set(fx, fy, 1);
     q.position.set(fx - 1, 1 - fy, 0);
@@ -417,7 +426,7 @@ export class GameRenderer {
 
   /** World units visible across and down the screen. */
   get viewSize() {
-    return { w: this.rtW / PPU, h: this.rtH / PPU };
+    return { w: this.rtW / PPU / this.density, h: this.rtH / PPU / this.density };
   }
 
   setScale(s: number) {

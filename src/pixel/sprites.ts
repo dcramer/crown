@@ -31,7 +31,8 @@ import { buildingGlow, castShadow } from './lighting';
 import { UnitSprite } from './unitBatch';
 import { rimeWounds } from './rimeWounds';
 import { breathe } from './idle';
-import { HAUL, haulFrames } from './haul';
+import { HAUL, haulFrames, haulFrames2x } from './haul';
+import { double, genBuilding, genPaint, genUnit, halve } from './genArt';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -78,6 +79,12 @@ function sheetFrom(frames: Pix[][], team: number, ax: number, ay: number, paint?
   );
   ctx.putImageData(id, 0, 0);
   return { tex: makeTexture(c), canvas: c, fw, fh, cols, rows, ax, ay };
+}
+
+/** A pilot sheet (`?art=gen`, genArt.ts): our geometry, read from the 2× frames halved, wearing the 2× texture. */
+function genSheet(hi: Pix[][], team: number, ax: number, ay: number): Sheet {
+  const lo = sheetFrom(hi.map((r) => r.map(halve)), team, ax, ay);
+  return { ...lo, tex: sheetFrom(hi, team, ax * 2, ay * 2, team < NEUTRAL ? (r, i) => genPaint(hi[r][i]) : undefined).tex };
 }
 
 // ---------------------------------------------------------------------------
@@ -232,7 +239,9 @@ export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): S
   let s = unitSheets.get(key);
   const e = unitFrames(f, k, team, variant);
   if (!s) {
-    s = sheetFrom(e.frames, team, e.spec.ax, e.spec.ay, team < NEUTRAL ? teamPaint(f, k, variant, e.frames) : undefined);
+    // (the ?art=gen pilot's look at 2×; its hauling worker heaps the load in its own sack: haul.ts)
+    const g = f !== 'crown' ? null : variant === HAUL ? haulFrames2x(f, genUnit(k, '')?.frames ?? []) : genUnit(k, variant)?.frames;
+    s = g?.length ? genSheet(g, team, e.spec.ax, e.spec.ay) : sheetFrom(e.frames, team, e.spec.ax, e.spec.ay, team < NEUTRAL ? teamPaint(f, k, variant, e.frames) : undefined);
     unitSheets.set(key, s);
   }
   // (the Council's wrought, and its Golem and Colossus whoever holds them, are drawn with ley slots: unitBatch.ts)
@@ -301,7 +310,13 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
   let s = bSheets.get(key);
   if (!s) {
     const frames = buildingFrames(f, k, team, links);
-    s = sheetFrom([frames], team, frames[0].w / 2, artOf(f, k).anchorY(frames[0].h), team < NEUTRAL ? buildingPaint(f, k, links, frames) : undefined);
+    const ax = frames[0].w / 2,
+      ay = artOf(f, k).anchorY(frames[0].h);
+    // (a pilot building draws its finished look at 2×; its site and frame are ours, doubled)
+    const g = f === 'crown' ? genBuilding(k, links) : null;
+    s = g
+      ? genSheet([BUILDING_STAGES(k, f).map((st, i) => (st === 'built' || st.startsWith('work') ? g : double(frames[i])))], team, ax, ay)
+      : sheetFrom([frames], team, ax, ay, team < NEUTRAL ? buildingPaint(f, k, links, frames) : undefined);
     bSheets.set(key, s);
   }
   return s;

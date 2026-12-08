@@ -1,0 +1,344 @@
+{
+  "about": "The generated-art pilot (?art=gen): every PixelLab call behind the checked-in sheets, so a take can be traced or re-rolled. Inputs named as files: ours/<id>.png is our own sprite (tools/gen-art/export.mjs), keyed = its team paint painted magenta, 2x/4x = nearest-neighbour. Palettes are our sprite's own colours plus six magentas (#500048 #800074 #b000a0 #d800c8 #f030e0 #ff80f4) that process.mjs keys to TEAM_KEY. PixelLab's terms: outputs are not used to train any model. Never generated at build time.",
+  "units": {
+    "worker": {
+      "character": {
+        "tool": "create_character",
+        "mode": "pro",
+        "size": 48,
+        "view": "high top-down",
+        "concept_image": "ours/worker.png south idle, keyed, 4x",
+        "palette": "ours/worker.png idle, walk and attack colours + magentas",
+        "description": "A grim medieval peasant labourer (villein), bent forward at the waist so his head is ahead of his toes, trudging under a huge lumpy tied burlap sack on his back; the sack is at least a third of his height and its top rises above and beside his head, visible even from the front; a mattock lashed head-down inside the sack. Wide, low, drooping straw hat brim with ONE thin magenta band round the hat; an undyed off-white linen smock from chest to hem with ONE narrow magenta cross on the chest. Sleeves, shoulders and sack are NOT magenta: magenta appears only on the hat band and the chest cross. Brown sleeves, dark hose and boots. No weapon in hand. Muted, desaturated earthy colours, dark outline, classic 1990s RTS worker unit sprite.",
+        "id": "c091f335-c708-4b85-bed9-27ef0a8e8b6e",
+        "rejected": [
+          {
+            "id": "8f825eab-12c5-4334-931c-f6bc30dcf0cf",
+            "why": "dye on the sleeves and shoulders (a third place); the sack hidden facing south"
+          }
+        ]
+      },
+      "edits": {
+        "tool": "edit_image_pro_flash",
+        "use_color_palette_correction": true,
+        "directions": [
+          "south",
+          "south-east"
+        ],
+        "description": "Make the magenta cross on the villein's off-white linen smock bigger and bolder: a broad magenta cross about 8 pixels wide from the collar down to the hem. Keep everything else exactly as it is: same pose, sack, mattock, hat with its magenta band, colours, outline and size."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "raw/worker/start or rotations, all 8 directions",
+        "id": "5d547891-5657-4dd2-8a31-8c81acb39340"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "trudges forward bent under the heavy sack, short plodding steps",
+        "attack": "swings the mattock from shoulder height down to the ground in a hard digging blow, never above the head",
+        "die": "collapses forward onto his knees and falls flat on his face, the sack tumbling"
+      }
+    },
+    "melee": {
+      "character": {
+        "tool": "create_character",
+        "mode": "pro",
+        "size": 52,
+        "view": "high top-down",
+        "concept_image": "ours/melee.png south idle, keyed, 4x",
+        "palette": "ours/melee.png idle, walk and attack colours + magentas",
+        "description": "A grim medieval militiaman foot soldier, stocky, upright torso, legs braced wide. His biggest shape is a large DARK kite shield of rope-bound tarred wooden planks, pointed at the bottom, reaching from his chin to his knees, held square to the viewer in front of his body; a bright magenta cross is painted on the shield's face, magenta only on that cross. A short iron sword held low beside the shield's rim, never raised. Dark brown leather cap; off-white linen surcoat showing only at the shoulders and the skirt; dark brown hose and boots. Muted, desaturated earthy colours, dark outline, classic 1990s RTS unit sprite.",
+        "id": "a80ad3e8-811e-4a60-bdb7-ed8fe10c9513",
+        "rejected": [
+          {
+            "tool": "edit_image_pro_flash",
+            "source": "ours 2x",
+            "why": "muddy: the same blocks, smeared, not more detail"
+          },
+          {
+            "tool": "create_character",
+            "mode": "v3 (text)",
+            "id": "abb90080-98a7-4790-beb9-4fc3c548bbd1",
+            "why": "fills its canvas (63 px against our 44), shield edge-on, cross purple"
+          }
+        ]
+      },
+      "edits": [
+        {
+          "tool": "edit_image_pro_flash",
+          "use_color_palette_correction": true,
+          "directions": [
+            "east"
+          ],
+          "description": "Turn the militiaman's big dark kite shield so it faces the viewer square on even though he faces right: the shield's whole front face is visible, chin to knee, as wide as it is in a front view, with the large bright magenta cross painted on it. He walks right behind it, the short sword low at the rim. Keep everything else exactly as it is: same man, cap, colours, outline and size."
+        },
+        {
+          "tool": "edit_image_pro_flash",
+          "directions": [
+            "north-east"
+          ],
+          "description": "The militiaman faces away up and to the right; turn his big dark tarred-plank kite shield so its front face is turned toward the viewer, slung on his left side, chin to knee and broad, with a large bright pure magenta (#d800c8) cross painted on the shield's face. Keep everything else exactly as it is: same man, cap, colours, outline and size.",
+          "note": "with palette correction the cross came back brown (the source had no magenta to map to)"
+        }
+      ],
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "raw/melee/start or rotations, all 8 directions",
+        "id": "ca0f4a42-31a8-49a1-a65e-3d63b71d501e"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "marches forward with short steps and legs wide, the kite shield held square in front",
+        "attack": "thrusts the short sword forward low over the shield's rim and pulls it back, the shield staying in front",
+        "die": "is struck, drops the sword and falls backward flat onto the ground, the shield falling with him"
+      },
+      "rerolls": [
+        {
+          "directions": [
+            "south"
+          ],
+          "anim": "walk",
+          "why": "the kite shield turned round",
+          "action": "marches toward the viewer with short steps and legs wide, the pointed kite shield with its bright magenta cross held square in front and unchanged in shape every frame"
+        },
+        {
+          "directions": [
+            "south"
+          ],
+          "anim": "attack",
+          "why": "the cross lost its dye",
+          "action": "stabs the short sword forward low beside the shield and pulls it back; the pointed kite shield with its bright magenta cross stays square in front, unchanged in shape and colour every frame"
+        },
+        {
+          "directions": [
+            "south-east"
+          ],
+          "edit": {
+            "tool": "edit_image_pro_flash",
+            "use_color_palette_correction": true,
+            "seed": 7,
+            "why": "shield in profile under 60% as wide as tall (the Empire owner)",
+            "description": "Turn the militiaman's big dark kite shield so it faces the viewer square on although he faces down and to the right: the shield's whole front face is visible, chin to knee and broad, nearly as wide as in a front view, with the large bright magenta cross painted on it. He stands behind it with legs braced wide, the short sword held low at its rim. Keep everything else exactly as it is: same man, cap, colours, outline and size."
+          },
+          "anims": "walk, attack and die again from the edit (custom_start_frame_url), the actions as below with 'square to the viewer'"
+        }
+      ]
+    },
+    "ranged": {
+      "character": {
+        "tool": "create_character",
+        "mode": "pro",
+        "size": 48,
+        "view": "high top-down",
+        "concept_image": "ours/ranged.png south idle, keyed, 4x",
+        "palette": "a subset of the Empire's unit colours + magentas (snapped to ours/ranged.png in process.mjs)",
+        "description": "A grim medieval archer, torso turned three-quarter to the viewer, holding a short recurve bow straight out at shoulder height, always nocked and drawn, the bow arm extended so the bow and arm make a wide horizontal span at the shoulder; never slung, never held upright like a staff. Pointed dark brown hood with ONE thin magenta band round it; off-white linen surcoat with ONE narrow magenta cross on the chest; quiver behind the far shoulder with arrow fletchings spiking up. Magenta appears only on the hood band and the chest cross. Dark hose and boots. No shield. Muted, desaturated earthy colours, dark outline, classic 1990s RTS archer unit sprite.",
+        "id": "fafdb52f-c971-41f6-ab3b-6c40d7e68ec7"
+      },
+      "edits": {
+        "tool": "edit_image_pro_flash",
+        "use_color_palette_correction": true,
+        "directions": [
+          "south",
+          "south-east",
+          "east",
+          "north-east",
+          "north"
+        ],
+        "why": "team share 1-3% against the owner's 6.5% for bowmen",
+        "description": "Make the magenta cross on the archer's off-white surcoat much bigger and bolder: a broad magenta cross about 8 pixels wide that runs from the collar down to the hem and from shoulder to shoulder, filling most of the surcoat. Keep everything else exactly as it is: same pose, bow, hood with its magenta band, colours, outline and size. (north-east and north: 'Add a big bold magenta cross on the back of the archer's off-white surcoat ...')"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "raw/ranged/start, all 8 directions",
+        "id": "0c19f10d-0076-458f-882d-90e82893f924"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward at a steady march, the bow held out in front with an arrow nocked",
+        "attack": "draws the bowstring back to the cheek and looses an arrow, then reaches back and nocks another; the bow arm stays held straight out",
+        "die": "is struck, staggers, drops the bow and falls flat onto the ground, lying still"
+      }
+    }
+  },
+  "animation": {
+    "tool": "animate_character",
+    "mode": "v3",
+    "frame_count": 4,
+    "keep_first_frame": true,
+    "directions": [
+      "south",
+      "south-east",
+      "east",
+      "north-east",
+      "north"
+    ],
+    "palette": "the unit's palette (as its character)"
+  },
+  "buildings": {
+    "hall-0": {
+      "tool": "create_image_pro_flash",
+      "size": [
+        128,
+        188
+      ],
+      "seed": 44,
+      "style_image": "the Militia's south rotation",
+      "palette": "ours/hall-0.png + magentas",
+      "description": "Pixel art building sprite for a 1990s real-time strategy game in the style of Warcraft II: orthographic three-quarter top-down view, front-facing (not isometric), the front wall parallel to the bottom edge, the roof seen from above. CENTRED AND SYMMETRICAL, the whole building visible with a thin margin of empty transparent space on the left and right. A massive medieval town hall, the largest building in the town: a long heavy timber great hall on a fieldstone base, a steep thick weathered straw-thatched roof, a tall timber bell frame with a bronze bell rising above the ridge in the centre, a squat thatched timber wing at each end (one left, one right, mirror images), a wide dark double door in the middle of the front wall, small dark shuttered windows, one magenta banner either side of the door (magenta only on the banners), a barrel and a bit of wattle fence at each front corner. Grim, muted, desaturated earthy colours, dark outline, rich textures of thatch straw, timber grain and stone. Transparent background, no ground.",
+      "rejected": [
+        {
+          "seed": 0,
+          "why": "isometric, and small for its footprint"
+        },
+        {
+          "tool": "create_map_object",
+          "why": "a saturated orange-roofed house, front gable only"
+        },
+        {
+          "seeds": [
+            11,
+            22
+          ],
+          "why": "ran off the left edge"
+        },
+        {
+          "seed": 33,
+          "why": "ran off the left edge"
+        }
+      ]
+    },
+    "hall-1": {
+      "tool": "create_image_pro_flash",
+      "size": [
+        128,
+        188
+      ],
+      "seed": 44,
+      "style_image": "hall-0",
+      "palette": "ours/hall-1.png + magentas",
+      "description": "(the hall-0 framing) A massive medieval town hall in its second age, the largest building in the town: a stone ground floor with a timber-framed plastered upper storey, a steep roof of dark brown wooden shingles, a square stone bell tower in the centre with an open belfry, a bronze bell and a shingled spire, a stone chimney, a wing at each end, a wide dark double door in the middle, small leaded windows, one magenta banner either side of the door (magenta only on the banners), barrels and crates at the corners. Grim, muted, desaturated colours, dark outline, rich textures of shingles, timber grain, plaster and stone. Transparent background, no ground."
+    },
+    "keep-2": {
+      "tool": "edit_image_pro_flash",
+      "chain": [
+        {
+          "source": "hall-1",
+          "seed": 7,
+          "description": "The same town hall in its third age, fortified into a grey stone keep: keep the exact same layout, size, outline, wings, central bell tower and double door; change the materials: all walls are now thick grey dressed stone (no timber framing), the gables carry small crenellated stone parapets, the roofs are steep blue-grey slate hips, and the bell tower is grey stone with a crenellated top and a pointed slate spire. Keep the two magenta banners either side of the door (magenta only on the banners). Grim, muted colours, same pixel style and dark outline."
+        },
+        {
+          "source": "the step before",
+          "seed": 7,
+          "why": "slate gables are the House's alone (the Empire owner)",
+          "description": "Turn this stone hall into a fortified castle keep without changing its size, footprint or bell tower: replace every pointed gable (the two wings and the centre over the door) with a square grey stone tower front topped by flat crenellated battlements, and hide the slate roof behind a continuous crenellated stone parapet, so no pointed gable remains. Keep the grey stone, the windows, the double door, the barrels, the chimney, the bell tower with its crenellated top and slate spire, and the two magenta banners either side of the door (magenta only on the banners). Grim, muted colours, same pixel style and dark outline."
+        }
+      ],
+      "rejected": [
+        {
+          "tool": "create_image_pro_flash",
+          "seed": 44,
+          "style_image": "hall-0",
+          "why": "smaller than the hall before it (53x64 art px against the Age 1 hall's 64x80)"
+        },
+        {
+          "tool": "create_image_pro_flash",
+          "seed": 7,
+          "prompt": "+ WIDE and MASSIVE",
+          "why": "ran off the right edge"
+        }
+      ]
+    },
+    "castle-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "keep-2",
+      "seed": 7,
+      "description": "The same castle keep in its fourth, imperial age: keep the exact same layout, size, outline, towers, battlements, bell tower, chimney and door; change only the materials: the walls are now pale cream limestone, the battlement merlons are capped with gold, the slate roof carries thin gold ridge lines, and the bell tower's slate spire becomes a gilded gold dome with a gold finial. Keep the two magenta banners either side of the door (magenta only on the banners). Muted colours apart from the gold, same pixel style and dark outline.",
+      "rejected": [
+        {
+          "tool": "create_image_pro_flash",
+          "seed": 44,
+          "why": "a palace, not the keep grown up, and ran off the left edge"
+        },
+        {
+          "tool": "create_image_pro_flash",
+          "seed": 7,
+          "prompt": "+ WIDE and MASSIVE",
+          "why": "ran off both edges"
+        },
+        {
+          "tool": "edit_image_pro_flash",
+          "source": "the rejected keep",
+          "why": "its keep was rejected"
+        }
+      ]
+    },
+    "barracks-0": {
+      "tool": "create_image_pro_flash",
+      "size": [
+        96,
+        140
+      ],
+      "seed": 44,
+      "style_image": "hall-0, its right-hand 96x124",
+      "palette": "ours/barracks-0.png + magentas",
+      "description": "(the framing, not centred) A medieval barracks of the first age: a long low timber hall with a steep weathered straw-thatched gable roof on the right half of the image, a dark door, and in front of it on the left a small packed-earth drill yard holding a wooden weapon rack of spears and a quintain (a training dummy with a shield on a pivoting post), clear of the hall; a tall pole with a magenta flag at the hall's corner (magenta only on the flag). Grim, muted, desaturated earthy colours, dark outline, rich textures of thatch, timber grain and earth. Transparent background."
+    },
+    "barracks-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "barracks-0",
+      "description": "The same barracks in its second age: keep the exact same layout, size, drill yard, weapon rack, quintain and flag pole; change only the materials: the hall now has a fieldstone ground floor with dark timber framing and pale plaster above, and its roof is dark brown wooden shingles instead of thatch. Keep the magenta flag. Grim, muted colours, same pixel style and outline."
+    },
+    "barracks-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "barracks-0",
+      "description": "The same barracks in its third age: keep the exact same layout, size, drill yard, weapon rack, quintain and flag pole; change only the materials: the hall is now grey dressed stone with a blue-grey slate roof and a small crenellated parapet at the gable end. Keep the magenta flag. Grim, muted colours, same pixel style and outline."
+    },
+    "barracks-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "barracks-0",
+      "description": "The same barracks in its fourth, imperial age: keep the exact same layout, size, drill yard, weapon rack, quintain and flag pole; change only the materials: the hall is now pale cream limestone with a blue-grey slate roof trimmed with thin gold ridge lines and a gold finial. Keep the magenta flag. Muted colours apart from the gold, same pixel style and outline."
+    },
+    "farm-0": {
+      "tool": "create_image_pro_flash",
+      "size": [
+        64,
+        92
+      ],
+      "seed": 44,
+      "style_image": "hall-0, its right-hand 64x92",
+      "palette": "ours/farm-0.png + magentas",
+      "description": "(the framing) A small plain medieval peasant cottage: a single steep straw-thatched gable roof seen from above, low daub-and-wattle walls on a fieldstone footing, a small dark door, one small window, a magenta cloth hung over the door (magenta only there). No props, no fence, no yard. Grim, muted, desaturated earthy colours, dark outline, textures of thatch and timber. Transparent background, no ground."
+    },
+    "farm-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "farm-0",
+      "description": "The same cottage in its second age: keep the exact same shape, size and gable; change only the materials: a fieldstone ground course with dark timber framing and pale plaster walls, and a roof of dark brown wooden shingles instead of thatch, with a small stone chimney. Keep the magenta cloth over the door. Grim, muted colours, same pixel style and outline."
+    },
+    "farm-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "farm-0",
+      "description": "The same cottage in its third age: keep the exact same shape, size and gable; change only the materials: grey dressed stone walls and a blue-grey slate gable roof with a small stone chimney. Keep the magenta cloth over the door. Grim, muted colours, same pixel style and outline."
+    },
+    "farm-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "farm-0",
+      "description": "The same cottage in its fourth, imperial age: keep the exact same shape, size and gable; change only the materials: pale cream limestone walls and a blue-grey slate gable roof with a thin gold ridge line and a small stone chimney. Keep the magenta cloth over the door. Muted colours apart from the gold, same pixel style and outline."
+    }
+  }
+}

@@ -24,6 +24,7 @@ import { ROOM_RE } from './net/signal-protocol';
 import { Lobby, playerName } from './ui/Lobby';
 import { ScriptBot } from './core/ScriptBot';
 import { loadMW } from './pixel/mw';
+import { preloadGen } from './pixel/genArt';
 import { bakeGlyphs } from './ui/icons';
 import { keepReplay, Playback } from './replay/log';
 import { get as getReplay, type Stored } from './replay/store';
@@ -431,7 +432,8 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
 }
 
 // the sprite sheets (in the main chunk: Game and the HUD use them)
-const ready = loadMW((n, of) => boot()?.at('art', n / of));
+// (and, behind ?art=gen, the generated-art pilot's sheets: pixel/genArt.ts)
+const ready = Promise.all([loadMW((n, of) => boot()?.at('art', n / of)), preloadGen()]);
 // every dialog wears the War Council's board (its frame and slots, drawn once)
 wearCouncil();
 // the HUD's glyphs, baked from their SVGs (about a second): not before the first screen, and gently behind the title

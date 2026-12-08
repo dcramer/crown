@@ -25,6 +25,7 @@ import { HEARTH_DARK } from './hero/horn';
 import { AETHER, FLAME } from './hero/gags';
 import { bayer } from './palette';
 import { PPU } from '../render/Renderer';
+import { genBuilding } from './genArt';
 
 /** 0 by day … 1 at night: one uniform shared by every building's glow layer. */
 export const GLOW = { value: 0 };
@@ -112,7 +113,8 @@ function classify(v: number, f: Faction, k: BuildingKey): number {
 function rawArt(f: Faction, k: BuildingKey, links: number): Pix | null {
   if (k === 'wall') return null;
   // the Empire's art in the side's Age (the Age in the high bits of links, as paintMW reads it)
-  if (f === 'crown') return empireArt(k, 'built', links >> 4, links & 15) ?? heroFor(f, k)?.draw() ?? null;
+  // (the ?art=gen pilot's look at 2×, its windows in our palette: pixel/genArt.ts)
+  if (f === 'crown') return genBuilding(k, links) ?? empireArt(k, 'built', links >> 4, links & 15) ?? heroFor(f, k)?.draw() ?? null;
   const wild = f === 'wild' ? WILD_HERO[k] : f === 'rime' ? RIME_HERO[k] : f === 'coin' ? COIN_HERO[k] : undefined;
   if (wild) return wild.draw();
   // (the Gnash beat Power Drums, drawn per plot by heroFor)
@@ -131,15 +133,18 @@ interface Lit {
 }
 const litCache = new Map<string, Lit>();
 
-/** Glow layer and light points for a building's built frame (`w`×`h`, the sheet's frame size). */
-function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number): Lit {
+/** Glow layer and light points for a building's built frame (`fw`×`fh`, the sheet's frame size; the glow at the art's own density). */
+function litOf(f: Faction, k: BuildingKey, links: number, fw: number, fh: number): Lit {
   const key = `${f}${k}${links}`;
   let lit = litCache.get(key);
   if (lit) return lit;
   lit = { glow: null, lights: [] };
   litCache.set(key, lit);
   const raw = rawArt(f, k, links);
-  if (!raw || raw.w !== w || raw.h !== h) return lit;
+  const d = raw ? raw.w / fw : 0; // art pixels per sheet pixel: 1, or 2 for the generated pilot's
+  if (!raw || (d !== 1 && d !== 2) || raw.h !== fh * d) return lit;
+  const w = raw.w,
+    h = raw.h;
   const cls = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) cls[i] = classify(raw.px[i], f, k);
   for (let i = 0; i < w * h; i++) {
@@ -202,10 +207,11 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
       bh = y1 - y0 + 1;
     // gold trim is the same colour as lamplight: a window is a filled block, a forge or flame has a white core
     // (and window-sized: ripe wheat and haystacks share the colour, and glowed like lamps at night)
-    if (kind === WARM && !hot && (n < 3 || bw < 2 || bh < 2 || n < bw * bh * 0.5 || n > 14 || bw > 5 || bh > 6)) continue;
-    if (kind === PANE && (n < 4 || hash2(x0, y0, k.length) > 0.6)) continue;
-    if (kind === MAGIC && n < 2) continue;
-    if (kind === WISP && n > 9) continue;
+    const a = d * d;
+    if (kind === WARM && !hot && (n < 3 * a || bw < 2 * d || bh < 2 * d || n < bw * bh * 0.5 || n > 14 * a || bw > 5 * d || bh > 6 * d)) continue;
+    if (kind === PANE && (n < 4 * a || hash2(x0, y0, k.length) > 0.6)) continue;
+    if (kind === MAGIC && n < 2 * a) continue;
+    if (kind === WISP && n > 9 * a) continue;
     for (const j of comp) {
       const c = raw.px[j] & 0xffffff;
       // a doorway glows from the hearth behind it: brightest at the floor, fading up into the dark
@@ -226,7 +232,7 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
     // the pool it throws lands on the ground in front of the wall it shines from
     const cx = sx / n,
       cy = sy / n;
-    const s = kind === PANE || kind === WISP ? 0.5 : Math.min(1, 0.55 + n / 20);
+    const s = kind === PANE || kind === WISP ? 0.5 : Math.min(1, 0.55 + n / a / 20);
     // (the Council's ley, the Night Elms' moonlight, the Rimeswarm's and the Gnash's Bitterium throw their own colour; the Elms', the
     // Council's and the Gnash's at half strength (every Council pylon and slot at full laid a mint carpet over its base), since each is a lamp and as torchlight they summed to an amber blaze before a Tree of
     // Strife, and a Tusla Coil's crystal at full strength washed its ground acid green)
@@ -234,26 +240,27 @@ function litOf(f: Faction, k: BuildingKey, links: number, w: number, h: number):
     // (the Elms' pool is their moonlight's lavender heart as it is: the mean of its silver glass, half-way to white, threw
     // a green-white under the grade)
     const c = f === 'wild' ? MOON_HEART : lightOf(cr, cg, cb);
-    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: tinted && (f === 'wild' || f === 'horn' || f === 'well') ? s * 0.5 : s, c: tinted ? c : undefined });
+    lit.lights.push({ x: (cx - w / 2) / d / PPU, z: S / 2 / PPU + 0.8, k: tinted && (f === 'wild' || f === 'horn' || f === 'well') ? s * 0.5 : s, c: tinted ? c : undefined });
     void cy;
   }
   if (!halo.length) return lit;
   // a dim halo two pixels out, dithered at its rim: the window lights the wall round it
+  const R = 2 * d;
   for (const [j, kind, c] of halo) {
     const x = j % w,
       y = (j / w) | 0;
-    for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++) {
+    for (let dy = -R; dy <= R; dy++)
+      for (let dx = -R; dx <= R; dx++) {
         const nx = x + dx,
           ny = y + dy;
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
         const q = ny * w + nx;
         if (glow.px[q] && !(glow.px[q] & 0x2000000)) continue;
-        const d = Math.max(Math.abs(dx), Math.abs(dy));
-        if (d === 2 && ((nx + ny) & 1)) continue;
+        const r = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / d);
+        if (r === 2 && ((nx + ny) & 1)) continue;
         // (a doorway's own glow is its halo)
         if (kind === HEARTH) continue;
-        const tint = kind === MAGIC ? add(c, d === 1 ? 0.22 : 0.1) : kind === WISP ? (d === 1 ? 0x1c2a1a : 0x0e150c) : d === 1 ? 0x3c1e08 : 0x1c0e04;
+        const tint = kind === MAGIC ? add(c, r === 1 ? 0.22 : 0.1) : kind === WISP ? (r === 1 ? 0x1c2a1a : 0x0e150c) : r === 1 ? 0x3c1e08 : 0x1c0e04;
         const prev = glow.px[q] & 0xffffff;
         // keep the brighter of two overlapping halos (flagged 0x2000000 so cores stay cores)
         if (!glow.px[q] || hsv(tint)[2] > hsv(prev)[2]) glow.px[q] = 0x3000000 | tint;
