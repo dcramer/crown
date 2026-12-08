@@ -1205,7 +1205,7 @@ The coordinator approved five items in this order: facings (a stopgap, then pain
 
 **Still open:**
 - ~~**Painted three-quarters for the rest.**~~ Closed in round 13 (62a74429): painted SE and NE for the rest of the Gnash folk, the Council wrought and the Rimeswarm, approved by their owners (r13/threeq/).
-- ~~**Beast and rig corpses**~~ Closed in round 13 (850a326e, 0a83d355): every horn, wild, well and rime beast and rig falls in the facing it died in, struck and middle frames drawn from the parts; S and N corpses keep their bulk; the Defroster slumps into its robe (r13/falls/, r13/rig-falls/). The small Gnash fall is still open.
+- ~~**Beast and rig corpses**~~ Closed in round 13 (850a326e, 0a83d355): every horn, wild, well and rime beast and rig falls in the facing it died in, struck and middle frames drawn from the parts; S and N corpses keep their bulk; the Defroster slumps into its robe (r13/falls/, r13/rig-falls/). ~~The small Gnash fall~~ closed too (30ca5abe): the Gnash on foot fall from their own parts, struck, on their knees pitching forward, and dead along their heading with what they carried beside them; the Hand and the Ruk lie as bodies under their robes (r13/gnash-fall/).
 - **Close pairs to watch:** Rimeling SE ~ Brineling 0.330; Sentinel ~ Talion at NE 0.352.
 - **Team share at the bar:** the Sentinel's is exactly 10% (its owner: keep it, add no team colour); the Council Mason's is 10.5%.
 - **Small reads:**
