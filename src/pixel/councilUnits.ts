@@ -1518,24 +1518,39 @@ function beadle(view: View, act: Act, i: number): Pix {
   const heat = atk ? [1, 2, 3, 2][i] : 0;
   const rise = atk ? [-1, 3, -1, 0][i] : act === 'idle' ? -IDLE_BOB[i] : 0;
   const dim = act === 'idle' ? IDLE_DIM[i] : 0;
-  const scut = act === 'walk' ? STEP[i % 4] : 0;
+  const walk = act === 'walk';
   const side = view === 'side';
   const cx = 12;
   const by = foot - 5 - rise;
   layer(p, (l) => {
-    // six legs, thin, scuttling in two tripods; splayed wide under the squat
+    // six legs, thin, in two tripods that take turns: each foot planted three frames, sliding back 3 px a frame (a
+    // quarter of its 12 px stride, so it holds the ground) and lifted forward on the fourth; splayed wide under the
+    // squat. Side-on the end legs reach past the shell's rim, the far side's a row up and the other tripod's, or the
+    // shell hid the stride and it glided.
     const splay = rise < 0 ? 1 : 0;
+    const pace = (tri: number) => {
+      const t = tri ? (i + 2) % 4 : i;
+      return { dx: walk ? [3, 0, -3, 0][t] : 0, up: walk && t === 3 ? 1 : 0 };
+    };
     for (let n = 0; n < 3; n++) {
-      const off = n % 2 ? scut : -scut;
-      if (side) {
-        const x = cx - 5 + n * 5;
-        l.line(x, by + 2, x - 1 + off - splay, by + 4, VERD[2]);
-        l.line(x - 1 + off - splay, by + 4, x - 2 + off - splay * 2, foot, VERD[1]);
-      } else
+      if (side)
+        for (const far of [1, 0]) {
+          const { dx, up } = pace((n % 2) ^ far);
+          const ax = cx - 6 + n * 5 + far,
+            fx = cx - 9 + n * 8 + dx + (n - 1) * splay + far,
+            fy = foot - up - far,
+            kx = Math.round((ax + fx) / 2);
+          l.line(ax, by + 2, kx, by + 3 - up, VERD[far ? 1 : 2]);
+          l.line(kx, by + 3 - up, fx, fy, VERD[1]);
+        }
+      else
         for (const s of [-1, 1]) {
+          // head-on a planted foot comes in near and slides away (down the sprite to up it, walking south)
+          const { dx, up } = pace((n % 2) ^ (s > 0 ? 1 : 0));
           const y = by + 1 + n;
-          l.line(cx + s * 5, y, cx + s * (8 + (n % 2) + splay), Math.min(foot - 1, y + 2), VERD[n === 1 ? 2 : 1]);
-          l.line(cx + s * (8 + (n % 2) + splay), Math.min(foot - 1, y + 2), cx + s * (9 + n + splay) - off, foot, VERD[1]);
+          const fy = foot - up * 2 + (view === 'up' ? -1 : 1) * Math.sign(dx);
+          l.line(cx + s * 5, y, cx + s * (8 + (n % 2) + splay), Math.min(fy - 1, y + 2), VERD[n === 1 ? 2 : 1]);
+          l.line(cx + s * (8 + (n % 2) + splay), Math.min(fy - 1, y + 2), cx + s * (9 + n + splay), fy, VERD[1]);
         }
     }
   });

@@ -1405,8 +1405,10 @@ export class HUD {
       this.terrainAt = performance.now();
       this.renderTerrain();
     }
-    ctx.imageSmoothingEnabled = false;
+    // the terrain resampled smooth (256 tiles to ~214 px nearest left lone-pixel speckle); marks after it stay crisp
+    ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.terrainImg, 0, 0, S, S);
+    ctx.imageSmoothingEnabled = false;
     // buildings first, then units in one pass per colour: a fillStyle change per dot was most of the cost
     const view = g.view!;
     for (const e of g.entities) {

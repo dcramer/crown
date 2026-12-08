@@ -24,6 +24,9 @@ import { monstersNear } from './Economy';
 /** The skills the AI's captain prefers, best first. */
 const PREFER: Skill[] = ['last', 'doublepay', 'ledger', 'watch', 'charge', 'dirty'];
 
+/** The squads that stake for good, besides one Outrider pair. */
+const FOOT = new Set<string | undefined>(['melee', 'ranged']);
+
 export class CompaniesPlan extends Plan {
   override opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1], ['tower', 1]];
   // (the Powder Store before a second Muster Post: the Petardiers and the Spyglass Balloon come from it)
@@ -165,8 +168,9 @@ export class CompaniesPlan extends Plan {
       this.stakers.add(sq.id);
       return true;
     }
-    // the first Triflemen squad stakes the map; a second from the eighth minute
-    if (sq.key === 'melee' && [...this.stakers].filter((id) => this.squad(id)?.key === 'melee').length < (this.g.time > 480 ? 2 : 1)) {
+    // the first foot squad stakes the map, Triflemen or an Arbalest Team; a second from the eighth minute (Triflemen
+    // alone: an opening of Ribald Guns and Arbalests staked nothing past its first vein to minute 15)
+    if ((sq.key === 'melee' || sq.key === 'ranged') && [...this.stakers].filter((id) => FOOT.has(this.squad(id)?.key)).length < (this.g.time > 480 ? 2 : 1)) {
       this.stakers.add(sq.id);
       return true;
     }
@@ -400,7 +404,7 @@ export class CompaniesPlan extends Plan {
     if (this.co.contract[p.team] || !p.has('keep')) return;
     const foe = g.pickFoe(p.team);
     const f = foe === null ? null : g.players[foe].faction;
-    const towers = foe === null ? 0 : this.core.intel.buildingsOf(foe).filter((b) => !b.dead && !!b.def.weapon).length;
+    const towers = foe === null ? 0 : this.core.intel.buildingsOf(foe).filter((b) => !!b.def.weapon).length;
     const c: ContractKey = f === 'crown' || towers >= 3 ? 'siege' : f === 'well' || f === 'rime' ? 'riders' : 'lairbreaker';
     g.apply(p.team, { k: 'contract', c });
   }
@@ -477,16 +481,16 @@ export class CompaniesPlan extends Plan {
         bd = reach;
       for (const t of g.foes(p.team))
         for (const b of this.core.intel.buildingsOf(t)) {
-          const d = b.dead ? Infinity : b.distTo(cart.pos.x, cart.pos.z);
+          const d = b.distTo(cart.pos.x, cart.pos.z);
           if (d < bd) {
             bd = d;
             at = { x: b.cx, z: b.cz };
           }
         }
       if (!at)
-        for (const e of this.foeUnits())
-          if (!e.hidden && !e.isWorker && e.domain === 'land' && dhypot(e.pos.x - cart.pos.x, e.pos.z - cart.pos.z) < reach && this.foes(e.pos, 3 * TILE) >= 4) {
-            at = { x: e.pos.x, z: e.pos.z };
+        for (const { u: e, x, z } of this.foeUnits())
+          if (!e.isWorker && e.domain === 'land' && dhypot(x - cart.pos.x, z - cart.pos.z) < reach && this.foes({ x, z }, 3 * TILE) >= 4) {
+            at = { x, z };
             break;
           }
       if (at) g.apply(p.team, { k: 'barrage', u: [cart.id], x: at.x, z: at.z });
@@ -527,7 +531,7 @@ export class CompaniesPlan extends Plan {
         bd = (this.core.committed(u) ? 30 : 14) * TILE;
       for (const t of g.foes(p.team))
         for (const b of this.core.intel.buildingsOf(t)) {
-          if (b.dead || (this.sapBad.get(b) ?? 0) > g.time) continue;
+          if ((this.sapBad.get(b) ?? 0) > g.time) continue;
           const d = b.distTo(u.pos.x, u.pos.z);
           if (d < bd) {
             bd = d;
@@ -547,9 +551,9 @@ export class CompaniesPlan extends Plan {
       if (o.type === 'attack' && o.target instanceof Unit && !o.target.dead) continue;
       let mark: Unit | null = null,
         bd = 40 * TILE;
-      for (const e of this.foeUnits()) {
-        if (e.hidden || e.domain !== 'land' || e.def.hero || e.def.monster || e.def.radius > 0.5) continue;
-        const d = dhypot(e.pos.x - u.pos.x, e.pos.z - u.pos.z);
+      for (const { u: e, x, z } of this.foeUnits()) {
+        if (e.domain !== 'land' || e.def.hero || e.def.monster || e.def.radius > 0.5) continue;
+        const d = dhypot(x - u.pos.x, z - u.pos.z);
         if (d < bd) {
           bd = d;
           mark = e;
@@ -650,7 +654,7 @@ export class CompaniesPlan extends Plan {
 
   private foesNear(x: number, z: number, r: number) {
     let n = 0;
-    for (const t of this.g.foes(this.p.team)) for (const u of this.core.intel.armyOf(t, 60)) if (!u.dead && dhypot(u.pos.x - x, u.pos.z - z) < r * TILE) n++;
+    for (const t of this.g.foes(this.p.team)) for (const s of this.core.intel.armyOf(t, 60)) if (!s.gone && dhypot(s.x - x, s.z - z) < r * TILE) n++;
     return n;
   }
 
@@ -709,9 +713,9 @@ export class CompaniesPlan extends Plan {
       c = this.co.contract[p.team];
     const foe = g.pickFoe(p.team);
     if (!c || foe === null || this.co.callError(p.team)) return;
-    const push = hall ? this.foeUnits().filter((e) => !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 40 * TILE) : [];
+    const push = hall ? this.foeUnits().filter((s) => !s.u.isWorker && s.u.domain === 'land' && hall.distTo(s.x, s.z) < 40 * TILE) : [];
     let at: Pt | null = enemy;
-    if (push.length >= 5) at = { x: push.reduce((s, e) => s + e.pos.x, 0) / push.length, z: push.reduce((s, e) => s + e.pos.z, 0) / push.length };
+    if (push.length >= 5) at = { x: push.reduce((a, s) => a + s.x, 0) / push.length, z: push.reduce((a, s) => a + s.z, 0) / push.length };
     else if (c === 'siege') {
       // the battery fires only on what the company sees: the nearest seen foe building, towers and seats first
       // (a few of the nearest, each a walk over the entities; none seen, the Renown waits)
@@ -805,10 +809,11 @@ export class CompaniesPlan extends Plan {
     }
   }
 
-  /** Every standing foe's units (all sides not allied with ours). */
+  /** Every standing foe's units in view now (all sides not allied with ours). */
   private foeUnits() {
-    return this.g.foes(this.p.team).flatMap((t) => this.core.intel.unitsOf(t).filter((u) => !u.dead));
+    return this.g.foes(this.p.team).flatMap((t) => this.core.intel.inView(t));
   }
+
   /** Soldiers within `r` of a building: ours and our allies', or our foes'. */
   private count2(at: Building, friends: boolean, r: number) {
     const g = this.g;
@@ -817,9 +822,13 @@ export class CompaniesPlan extends Plan {
   private allies(at: Pt, r: number) {
     return this.g.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team === this.p.team && !e.isWorker && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
   }
+  /** Foe units in view within `r` of a point. */
   private foes(at: Pt, r: number) {
-    return this.g.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team !== NEUTRAL && !this.g.allied(e.team, this.p.team) && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
+    let n = 0;
+    for (const s of this.foeUnits()) if (dhypot(s.x - at.x, s.z - at.z) < r) n++;
+    return n;
   }
+
   private hurt(at: Pt, r: number) {
     return this.g.spatial.query(at.x, at.z, r + 1).filter((e) => e instanceof Unit && !e.dead && e.team === this.p.team && e.hp < e.maxHp * 0.7 && dhypot(e.pos.x - at.x, e.pos.z - at.z) < r).length;
   }

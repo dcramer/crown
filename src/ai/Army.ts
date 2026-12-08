@@ -18,6 +18,7 @@ import { srand } from '../core/rng';
 import { dhypot } from '../core/dmath';
 import { free, type Core, type Plan, type Pt } from './People';
 import { monstersNear, type Economy } from './Economy';
+import type { Seen } from './Intel';
 import { wonderClocks } from '../core/Wonder';
 import { count, defineUsage } from '../core/usage';
 import { rocksToBreak } from './rockfalls';
@@ -307,7 +308,7 @@ export class Army {
    * helps), scaled so a plain footman is about its price. By stats, not price: the Tuskborn's cheap frail
    * bodies and the Wellwrought's aether-dear wrought would fool a count of gold. Champions add a little.
    */
-  static worth(u: Unit) {
+  static worth(u: Unit, hp = u.hp) {
     const d = u.def;
     let p = POWER.get(d);
     if (p === undefined) {
@@ -316,7 +317,7 @@ export class Army {
       p = Math.sqrt(tough * hit) * 18 + (d.hero ? 600 : 0) + (d.mana ? 150 : 0);
       POWER.set(d, p);
     }
-    return p * (0.3 + (0.7 * u.hp) / u.maxHp);
+    return p * (0.3 + (0.7 * hp) / u.maxHp);
   }
   private strength(us: Unit[]) {
     let s = 0;
@@ -327,8 +328,8 @@ export class Army {
   private foeStrength() {
     let s = 0;
     for (const t of this.g.foes(this.p.team)) {
-      for (const u of this.ai.intel.armyOf(t, 300)) if (!u.dead) s += Army.worth(u);
-      for (const b of this.ai.intel.buildingsOf(t)) if (!b.dead && b.def.weapon) s += 500;
+      for (const r of this.ai.intel.armyOf(t, 300)) s += Army.worth(r.u, r.hp);
+      for (const b of this.ai.intel.buildingsOf(t)) if (b.def.weapon) s += 500;
     }
     return s;
   }
@@ -341,19 +342,19 @@ export class Army {
     return theirs > 6000 && mine < theirs * share;
   }
 
-  /** Our strength and the foe's (only what we see, towers included) around a point. */
+  /** Our strength around a point, and the foe's there as we see it now (its soldiers in view, and the towers we know of). */
   private local(x: number, z: number) {
     const g = this.g,
-      team = this.p.team;
+      team = this.p.team,
+      intel = this.ai.intel;
     let ours = 0,
       theirs = 0;
     for (const e of g.spatial.near(x, z, FIGHT_R)) {
-      if (e.dead || dhypot(e.pos.x - x, e.pos.z - z) > FIGHT_R) continue;
-      if (e instanceof Unit) {
-        if (e.isWorker || e.hidden) continue;
-        if (e.team === team) ours += Army.worth(e);
-        else if (e.team !== NEUTRAL && !g.allied(e.team, team) && g.detected(e, team)) theirs += Army.worth(e);
-      } else if (e instanceof Building && e.def.weapon && e.team !== NEUTRAL && !g.allied(e.team, team)) theirs += 700;
+      if (e instanceof Unit && e.team === team && !e.dead && !e.isWorker && !e.hidden && dhypot(e.pos.x - x, e.pos.z - z) <= FIGHT_R) ours += Army.worth(e);
+    }
+    for (const t of g.foes(team)) {
+      for (const r of intel.inView(t)) if (!r.u.isWorker && dhypot(r.x - x, r.z - z) <= FIGHT_R) theirs += Army.worth(r.u, r.hp);
+      for (const b of intel.buildingsOf(t)) if (b.def.weapon && dhypot(b.cx - x, b.cz - z) <= FIGHT_R) theirs += 700;
     }
     return { ours, theirs };
   }
@@ -397,7 +398,10 @@ export class Army {
     return { x: x / n, z: z / n };
   }
 
-  /** Losing badly: the whole group, wherever it stands, against the foes at its front (those it is walking into). Falls back to the people's ground. */
+  /**
+   * Losing badly: the whole group, wherever it stands, under `retreat` of the foes we see at its front (those it is
+   * walking into). Falls back to the people's ground.
+   */
   private losing(gr: Group) {
     const r = this.ai.level.retreat;
     // a war still undecided after 40 minutes is ended by an all-in: nobody falls back any more
@@ -405,7 +409,7 @@ export class Army {
     const { ours, theirs } = this.reading(gr);
     return theirs > 0 && ours < theirs * r;
   }
-  /** Where a group's fight is judged (losing()): the whole group, against the foes at its front. */
+  /** Where a group's fight is judged (losing()): the whole group, against the foes we see at its front. */
   private reading(gr: Group) {
     const f = this.front(gr);
     return { ours: this.strength(gr.units), theirs: this.local(f.x, f.z).theirs };
@@ -460,21 +464,22 @@ export class Army {
       for (const t of g.alliesOf(p.team))
         if (t !== p.team) for (const b of g.players[t].buildings) if (!b.dead && b.distTo(hall.cx, hall.cz) < 60 * TILE) homes.push(b);
     for (const t of g.foes(p.team))
-      for (const u of intel.armyOf(t)) {
-        if (u.dead || !intel.fresh(u)) continue;
+      for (const r of intel.inView(t)) {
+        const u = r.u;
+        if (u.isWorker || u.domain !== 'land' || u.key === 'wagon' || u.key === 'critter') continue;
         let near: Building | null = null;
-        for (const b of homes) if (!b.dead && b.distTo(u.pos.x, u.pos.z) < 20 * TILE) near = b;
+        for (const b of homes) if (!b.dead && b.distTo(r.x, r.z) < 20 * TILE) near = b;
         if (!near) continue;
-        x += u.pos.x;
-        z += u.pos.z;
+        x += r.x;
+        z += r.z;
         n++;
-        s += Army.worth(u);
-        if (isSeat(near.key) || near.distTo(u.pos.x, u.pos.z) < 10 * TILE) seat ||= isSeat(near.key);
+        s += Army.worth(u, r.hp);
+        if (isSeat(near.key) || near.distTo(r.x, r.z) < 10 * TILE) seat ||= isSeat(near.key);
         // (the foe nearest a building of ours under attack is where the defence goes: the middle of two raids is empty
         // ground, and defenders stood idle there while both burned)
         for (const b of hit) {
-          const d = b.distTo(u.pos.x, u.pos.z);
-          if (d < 12 * TILE && d < hd) (hd = d), (hx = u.pos.x), (hz = u.pos.z);
+          const d = b.distTo(r.x, r.z);
+          if (d < 12 * TILE && d < hd) (hd = d), (hx = r.x), (hz = r.z);
         }
       }
     // a blow from out of sight (siege, a tower-sniper) still calls the guard
@@ -881,7 +886,7 @@ export class Army {
     const foe = this.ai.foeTeam();
     if (foe === null) return null;
     // (only what the army can walk to: a building across water stood a push still for minutes)
-    const known = this.ai.intel.buildingsOf(foe).filter((b) => !b.dead && this.walkable(b));
+    const known = this.ai.intel.buildingsOf(foe).filter((b) => !this.ai.intel.razed(b) && this.walkable(b));
     if (!known.length) return null;
     const c = this.centre(gr.units);
     const seat = known.find((b) => isSeat(b.key));
@@ -910,7 +915,8 @@ export class Army {
     for (const u of gr.units) {
       const siege = u.def.explodes || (u.def.range >= 6 && u.def.basic >= 20);
       if (!siege || u.order.type === 'attack') continue;
-      towers ??= this.ai.intel.buildingsOf(foe).filter((b) => !b.dead && !!b.def.weapon && b.distTo(c.x, c.z) < 12 * TILE);
+      towers ??= this.ai.intel.buildingsOf(foe).filter((b) => !this.ai.intel.razed(b) && !!b.def.weapon && b.distTo(c.x, c.z) < 12 * TILE);
+
       const t = nearest(towers, u.pos as Pt);
       if (t) u.command({ type: 'attack', target: t });
     }
@@ -919,10 +925,11 @@ export class Army {
   /** Keep the push moving: a fallen target gives way to the next, and idle soldiers rejoin it. */
   private pressPush(gr: Group) {
     // a target still standing after four minutes is stuck behind something: pick the nearest one again
-    if (gr.target && !gr.target.dead && this.g.time - gr.until > 240) gr.target = null;
+    const intel = this.ai.intel;
+    if (gr.target && !intel.razed(gr.target) && this.g.time - gr.until > 240) gr.target = null;
     // a target whose side is no longer a foe (beaten, yielded) isn't one: on to the next foe at once
     if (gr.target && gr.target.key !== 'rocks' && !this.g.foes(this.p.team).includes(gr.target.team as Team)) gr.target = null;
-    if (!gr.target || gr.target.dead) {
+    if (!gr.target || intel.razed(gr.target)) {
       gr.until = this.g.time;
       gr.target = this.pushTarget(gr);
       let at = gr.target ? { x: gr.target.cx, z: gr.target.cz } : this.ai.enemyBase();
@@ -1084,10 +1091,10 @@ export class Army {
    * holds (none on Easy). A heap sits in a slot of rock that one or two reach at a time whatever the squad (four
    * archers, one striking): a long job for a few, not a short one for many. What they break stays broken.
    */
-  /** Foe soldiers Intel knows of near `b`. */
+  /** Foe soldiers seen near `b` in the last minute and a half. */
   private foesNear(b: Building) {
     let n = 0;
-    for (const t of this.g.foes(this.p.team)) for (const u of this.ai.intel.armyOf(t)) if (!u.dead && b.distTo(u.pos.x, u.pos.z) < 16 * TILE) n++;
+    for (const t of this.g.foes(this.p.team)) for (const r of this.ai.intel.armyOf(t)) if (b.distTo(r.x, r.z) < 16 * TILE) n++;
     return n;
   }
 
@@ -1332,13 +1339,20 @@ export class Army {
     const foe = this.ai.foeTeam();
     if (foe === null) return false;
     const intel = this.ai.intel;
-    if (!intel.startScouted(foe) || intel.buildingsOf(foe).some((b) => !b.dead)) return false;
-    const prey = intel.unitsOf(foe).filter((u) => !u.dead && !u.hidden);
+    if (!intel.startScouted(foe) || intel.buildingsOf(foe).length) return false;
+    const prey = intel.unitsOf(foe).filter((r) => !r.gone);
     if (!prey.length) return false;
     for (const h of this.member.keys()) {
-      if (h.order.type === 'attack') continue;
-      const t = nearest(prey, h.pos as Pt);
-      if (t && (h.domain === 'air' || t.domain !== 'air' || h.def.hitsAir)) h.command({ type: 'attack', target: t });
+      if (h.order.type === 'attack' || (h.order.type === 'attackMove' && h.moving)) continue;
+      let t: Seen | null = null,
+        td = Infinity;
+      for (const r of prey) {
+        const d = dhypot(r.x - h.pos.x, r.z - h.pos.z);
+        if (d < td && (h.domain === 'air' || r.u.domain !== 'air' || h.def.hitsAir)) (t = r), (td = d);
+      }
+      // one in view is chased; one seen a while ago is looked for where it was
+      if (t && intel.fresh(t.u)) h.command({ type: 'attack', target: t.u });
+      else if (t) h.command({ type: 'attackMove', x: t.x, z: t.z });
     }
     return true;
   }
@@ -1413,12 +1427,12 @@ export class Army {
     for (const k of DAMAGE_KINDS) c.damage[k] = 0;
     let n = 0;
     for (const t of this.g.foes(this.p.team))
-      for (const u of this.ai.intel.armyOf(t)) {
-        if (u.dead) continue;
+      for (const { u } of this.ai.intel.armyOf(t)) {
         c.armour[u.def.armourClass]++;
         c.damage[u.def.damageKind]++;
         n++;
       }
+
     return n >= 5 ? c : null;
   }
 }

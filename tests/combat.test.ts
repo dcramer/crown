@@ -167,8 +167,7 @@ test('a soldier chasing a foe that walks away lands every blow it swings: a wago
   for (const [att, attSide, prey, preySide] of [
     ['melee', 'crown', 'wagon', 'crown'],
     ['cavalry', 'crown', 'wagon', 'crown'],
-    // (a rider: a Hogvester on the road is near a footman's pace, so foot gets two swings in the window, not three)
-    ['cavalry', 'crown', 'hogvester', 'horn'],
+    ['melee', 'crown', 'hogvester', 'horn'],
   ] as const) {
     const s = scenario({ map: 'waste', sides: [attSide, preySide] });
     const c = s.clearing(60, 8, (256 * TILE) / 2, (256 * TILE) / 2);
