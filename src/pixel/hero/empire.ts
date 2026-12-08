@@ -841,7 +841,8 @@ const miningCamp: Draw = (p, a, G) => {
     }
   });
   sacks(p, 13, G + 3, 3);
-  pennant(p, x0 + w - 2, G - h - (a === 0 ? 8 : 10), 8, 5, a);
+  // the side on a standard over the yard, not a pennant: 1% of the camp in a 5 px flag read as no one's at 1×
+  standard(p, x0 + w - 2, G - h - (a === 0 ? 8 : 10), 8, a, 4, 9);
 };
 
 
