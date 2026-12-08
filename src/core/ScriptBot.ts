@@ -17,6 +17,7 @@ import { tc } from '../world/GameMap';
 import { mulberry32 } from './util';
 import { dcos, dhypot, dsin } from './dmath';
 import { gnashBotBuild } from './Gnash';
+import { veinToMine } from './Carry';
 
 export class ScriptBot {
   private next = 0;
@@ -56,6 +57,9 @@ export class ScriptBot {
     const works = blds.find((b) => b.key === 'mineworks' && b.built && b.def.crew && b.inside < b.def.crew);
     const idle = workers.filter((w) => w.order.type === 'idle');
     if (works && idle.length) send(orderCmd(idle.slice(0, works.def.crew! - works.inside), { type: 'staff', target: works }));
+    // (a carrying people's hands mine the vein by their camp instead: Carry.ts)
+    const dig = idle.length > 2 ? veinToMine(g, this.team, hall.pos) : null;
+    if (dig) send(orderCmd(idle.slice(2, 2 + dig.room), { type: 'mine', target: dig.vein }));
 
     const builder = idle[1] ?? workers.find((w) => w.order.type !== 'build' && !w.hidden);
     const building = workers.some((w) => w.order.type === 'build');

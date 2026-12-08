@@ -6,7 +6,7 @@ import { Building } from '../src/entities/Building';
 
 /** Side 0's home works, crewed by its four starting workers. */
 function crewed() {
-  const s = scenario();
+  const s = scenario({ sides: ['wild', 'horn'] });
   const works = s.buildings(0, 'mineworks')[0];
   assert.ok(works, 'a side starts with works on its home vein');
   for (const w of s.units(0, 'worker')) if (w.order.type === 'idle') s.order(0, [w], { type: 'staff', target: works });
@@ -15,7 +15,7 @@ function crewed() {
 }
 
 test('a home vein holds VEIN.home, and its gold moves onto the works raised on it', () => {
-  const s = scenario();
+  const s = scenario({ sides: ['wild', 'horn'] });
   const works = s.buildings(0, 'mineworks')[0];
   assert.equal(works.gold, VEIN.home);
   s.dispose();

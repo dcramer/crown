@@ -49,7 +49,7 @@ test('a Wonder is raised, never taken: no Drudge captures it and no writ seizes 
 });
 
 test('a seized works keeps its vein’s gold, and its crew walk out', () => {
-  const s = scenario({ sides: ['crown', 'horn'] });
+  const s = scenario({ sides: ['wild', 'horn'] });
   const works = s.player(0).buildings.find((b) => b.key === 'mineworks')!;
   s.until(() => s.units(0).some((u) => u.inside === works), 30, 'a crew inside');
   const gold = works.gold;

@@ -65,7 +65,7 @@ essences and few Villeins ever see one.
 
 ## How they wage war
 
-- **Build first, then build better.** Villeins, Houses and a Mining Camp on the near vein before
+- **Build first, then build better.** Villeins, Houses and a Mining Camp beside the near vein before
   anything else. The Empire wins by building more than anyone, sooner, and in stone.
 - **The Town Sentry.** Their seat in the Vale is a hall with arrow-slits. When raiders come, the
   Marshal **rings the bell**, every Villein in earshot drops the hoe and runs inside, and the
@@ -104,7 +104,7 @@ once, whatever the Marshal says.
 *Quartermaster's notes, pinned inside the Marshal's tent.*
 
 - Villein. Villein. Villein. House. Villein.
-- Mining Camp on the near vein, two Villeins inside. They will complain. Let them.
+- Mining Camp beside the near vein, Villeins on the vein with picks. Every load is a walk. They will complain. Let them.
 - Barracks and a House, then the Feudal Age. Do not wait for a fourth House. (You will wait for a
   fourth House.)
 - Ring the bell before they're at the door, not after.
@@ -114,7 +114,7 @@ once, whatever the Marshal says.
 
 | Key | Name | Who they are |
 |---|---|---|
-| `worker` | **Villein** | Unlit labourers bound to the land. They build, repair, crew Mining Camps and Ley Wells, and shelter in the Town Sentry when the bell rings. They grumble beautifully. |
+| `worker` | **Villein** | Unlit labourers bound to the land. They build, repair, dig gold and carry it home by the sack, crew the Ley Wells, and shelter in the Town Sentry when the bell rings. They grumble beautifully. |
 | `melee` | **Militia** → **Man-at-Arms** → **Long Swordsman** → **Longer Swordsman** | The levy, promoted by Age. Same man, better title, slightly longer sword. The sergeants are Iron rank. |
 | `ranged` | **Archer** | Yeomen with a bow and a quiver. With **Crossbows** they become **Crossbowmen**. |
 | `longbow` | **Longbowman** | Trained at the Castle from boyhood, or near enough. Sees further and shoots further than the line. |

@@ -78,9 +78,13 @@ Much of the SC2 checklist was in place before this pass:
 | 47 | **A queue held for supply** showed "No supply: build a House" in amber over an empty bar, the order in hand beside nothing. | Medium | The order in hand large with its words and progress beside it, the orders behind it small under them; held, the bar gives way to the reason in red, the remedy in it. | Fixed (round 6) |
 | 48 | **Supply at the cap read "14/4" in red with nothing else** in the top bar. | Medium | A "Full" tag beside the value at the cap, "Blocked" while a queue waits on it (the cell still pulses); the remedy is in the cell's hover panel. | Fixed (round 6) |
 | 49 | **The nothing-selected panel was sparse**: six label-value pairs in small type and, past five kinds, an army row of 32 px icons beside a long empty bar. | Medium | The ledger as framed tiles, the value large under its name, Supply red at the cap; the army row is 64 px faces on lit slots, biggest kind first, folding small only once it overflows. | Fixed (round 6) |
-| 50 | **The opening minimap was a black square with a faint river**: unexplored ground showed at 26% of its value. | Medium | 40%: the river, woods and fields read, still well under explored (about 80%) and seen ground. | Fixed (round 6) |
+| 50 | **The opening minimap was a black square with a faint river**: unexplored ground showed at 26% of its value. | Medium | Round 6's 40% still read as a dark square. Now SC2's pre-explored map: the minimap's ground is pushed apart by type (chroma ×1.5), so woods, fields, river, rock and roads part at a pixel a tile. Unexplored ground keeps 66% of it, a quarter greyed, over a small floor so the woods never go ink. Where the gold lies is known from the start: a dull gold block on ground not yet seen, and the vein itself once seen. Explored ground (about 92%) and seen ground still read apart. The minimap takes no night grade, and it reads the same at night. | Fixed (round 6b) |
 | 51 | **Tooltips were wide boards reaching into the field** (560 px). | Low | 440 px at most, over the card they explain. | Fixed (round 6) |
 | 52 | **A group's selection rings were loud** against the muted field: bright SC2 green, one ellipse per unit. | Low | Our own green a step down in value (lit `#6cc05c`, shade `#3a7c34`); the line stays one art pixel inked outside, so it still holds on grass and snow (round 3's #30). The field bars' frame follows. | Fixed (round 6) |
+| 53 | **The stat block was words in boxes** (the user, round 7: "if they have diff armor, they should have an armor icon representing it, same with attack"). A generic shield beside "Armour 20", a generic sword beside "Damage", "Fortified armour" again as a text tag, and the counter web as ▲/▼ tags. | High | WC3's and SC2's strip (`src/ui/selCard.ts`): each slot is a glyph and a number with no word label. The armour glyph is the class: a leather jerkin (Light), a hauberk (Mail), a great helm (Plate) or a tower's crown (Fortified). The attack glyph is the damage kind: a sword (Blade), an arrow (Pierce), a burning shot (Siege) or a star of aether (Ley). Range, sight, speed and supply follow. Each is baked as 28 px pixel art in `icons.ts` with round 6's backlight, every class and kind in its own colour. The tags are gone. | Fixed (round 7) |
+| 54 | **What a number meant was a native title or nowhere.** | High | Hovering a slot shows a tooltip board (`src/ui/statTip.ts`) over the console, its left edge over the slot. The armour slot gives the class and its value, what that takes off a blow, what hurts it most and what it shrugs off, with percentages. The attack slot gives the kind and the blow, the range and the rate, what pierces, splashes or leaps, what it is strong and weak against, and whether it hits fliers. | Fixed (round 7) |
+| 55 | **The description was cut mid-sentence** ("Grows by…" on the Moonwell): two lines clamped with an ellipsis. | High | The card shows whole sentences that fit two lines of the narrowest card (`cardLine`, `CARD_BUDGET` in `defs.ts`). Where even the opening runs past that, or says too little there, a short line of its own sits beside the description: units in `defs.ts` (`UNIT_CARD`), shared buildings beside `buildingDesc`, and the Gnash's beside `gnashDesc`. Hovering the name or the line shows the whole description. A rules test holds every unit's line to the budget; every line, buildings included, was measured in the card at 1366×768. | Fixed (round 7) |
+| 56 | **A mixed group's well, the narrow console's group card and the train button's tooltip each had their own stat words** (summed damage, average armour, a counter sentence). | Medium | All three show the same strip: the well and the group card for the biggest kind, the train tooltip for the unit it trains, with the counter web as one line each under it (a tooltip has no tooltips). | Fixed (round 7) |
 
 ## Still missing, ranked
 
@@ -196,4 +200,43 @@ Much of the SC2 checklist was in place before this pass:
   - the empty panel, a mixed army, the seat with a queue, and a caster's tooltip, at 1080p and at 1366×768.
 - **Left.**
   - Selection rings can't be thinner than one art pixel, so they are only dimmer.
-  - At 1366×768 the kind well's last counter tag (▲ …) clips; the tooltip and the codex still carry it.
+  - At 1366×768 the kind well's last counter tag (▲ …) clipped (fixed in 6b, below).
+- **Round 6b (the coordinator's review).**
+  - The opening minimap read as nearly black, so it now follows #50.
+  - At 1366×768 the kind well's tags wrap to a second row, so the ▲ tag no longer clips; the single card still fits on one row.
+  - Captures: `r6b-before-minimaps.png` and `r6b-after-minimaps.png`, each one strip of opening minimaps by day and at night on the Vale, the Winterfold, the Waste and the Mire. Also `r6b-after-1080-crown-02-army.png`, `r6b-after-1080-horn-01-nothing.png` and `r6b-after-768-{crown,horn}-02-army.png`.
+  - Gates:
+    - `npm run typecheck`: pass.
+    - `npm test`: 258 pass, 0 fail.
+    - `tools/shell-test.mjs --gpu`: pass.
+    - The HUD journeys, the same eight as round 6.
+  - Perf: `perf-scene --night --uncapped --select`, 3 runs a build against main's build (2519c8c7), with the box at load 38–49.
+    - Main: 84.3 fps, 10.2 ms on the main thread, HUD & minimap 1.02–1.15 ms.
+    - This build: 88.6 fps, 9.7 ms on the main thread, HUD & minimap 0.96–1.03 ms.
+    - The fog's colour is still built once per terrain pass. The gold blocks add one rectangle per vein.
+
+### Round 7 (2026-12-07, the stat strip)
+
+- **What changed.** #53–#56.
+  - The dead stat glyphs in `hudArt.ts` (9×9) are gone, and so are the counter sentences in `defs.ts` (`counterLine`, `unitCounterLine`).
+  - The card and train-tooltip lines were checked for all six peoples.
+- **Gates.**
+  - `npm run typecheck`: pass.
+  - `npm test`: 260 pass, 0 fail, including the new `cardline` test.
+  - `determinism:ban` and `sim:boundary`: pass.
+  - `tools/shell-test.mjs --gpu`: pass.
+  - The eight HUD journeys: all ok. `esc-cancel` hit a screenshot protocol error under load (the box was at 45–60) and passed on a rerun.
+- **Perf.** `perf-scene --night --uncapped --select`, three runs a build against main's build (6af5b74d), with the box at load 45–60:
+  - Main: 82.2 fps, 10.4 ms on the main thread, HUD & minimap 1.02–1.19 ms.
+  - This build: 79.7 fps, 10.7 ms on the main thread, HUD & minimap 1.02–1.20 ms.
+  - Draws were 44–53 on both builds.
+  - The gap is load, not the HUD. The tooltip adds no per-frame work: it reads one `:hover` query on the HUD's slow tick.
+- **Captures.** `docs/art/production/hud/r7-*`:
+  - `r7-stat-glyphs.png`: the twelve glyphs at 1× and 3×.
+  - The Moonwell at 1366×768, before and after: `r7-{before,after}-768-wild-05-farm.png`. This is the card from the user's screenshot.
+  - A soldier at 768: `r7-{before,after}-768-crown-01-soldier.png`.
+  - A mixed group at 1080p: `r7-{before,after}-1080-crown-07-mixed.png`, with its armour tooltip in the after.
+  - The train tooltip at 768: `r7-{before,after}-768-crown-09-train.png`.
+  - Tooltips at 1080p: `r7-after-1080-crown-02-archer-attack.png` and `r7-after-1080-crown-04-seat-armour.png`.
+  - Every people's caster and seat: `r7-after-1080-six-{casters,seats}.png`.
+- **Left.** The line is sized for 1366×768. A wider card could hold more of a long description, but it shows the same line at every size; the rest is on hover.

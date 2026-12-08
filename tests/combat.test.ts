@@ -160,3 +160,58 @@ test('runes wait for a foe: an ally walking over them sets nothing off', () => {
   s.until(() => foe.hp < foe.maxHp, 8, 'the rune going off under the foe (an ally set it off first?)');
   s.dispose();
 });
+
+test('a soldier chasing a foe that walks away lands every blow it swings: a wagon, a Hogvester, a rider after a wagon', () => {
+  // the blow was checked at the bare reach after the windup: a wagon walking on was out of it by then, every swing
+  // missed and still cost the cooldown, and a footman could follow one across the map without a scratch on it
+  for (const [att, attSide, prey, preySide] of [
+    ['melee', 'crown', 'wagon', 'crown'],
+    ['cavalry', 'crown', 'wagon', 'crown'],
+    ['melee', 'crown', 'hogvester', 'horn'],
+  ] as const) {
+    const s = scenario({ map: 'waste', sides: [attSide, preySide] });
+    const c = s.clearing(60, 8, (256 * TILE) / 2, (256 * TILE) / 2);
+    const p = s.spawn(prey, 1, tc(c.tx + 6), tc(c.tz + 4));
+    const a = s.spawn(att, 0, tc(c.tx + 4), tc(c.tz + 4));
+    s.order(1, [p], { type: 'move', x: tc(c.tx + 58), z: tc(c.tz + 4) });
+    s.order(0, [a], { type: 'attack', target: p });
+    let swings = 0,
+      blows = 0,
+      last = -1,
+      hp = p.hp;
+    // 15 s, then however long a swing already begun takes to fall
+    for (let i = 0; (i < 15 * 60 || a.anim.attack >= 0) && i < 17 * 60 && !p.dead; i++) {
+      s.step(1 / 60);
+      if (a.anim.attack >= 0 && last < 0) swings++;
+      last = a.anim.attack;
+      if (p.hp < hp) blows++;
+      hp = p.hp;
+    }
+    assert.ok(swings >= 3, `${att} after a ${prey}: only ${swings} swings in 15 s`);
+    assert.equal(blows, swings, `${att} after a ${prey}: ${swings} swings, ${blows} blows landed`);
+    s.dispose();
+  }
+});
+
+test('a soldier chasing a far foe on attack-move turns on one already in its reach; an attack order holds its target', () => {
+  // acquire() kept the target while it lived, so an archer walked on after a far foe past one it could already shoot
+  for (const ordered of [false, true]) {
+    const s = scenario({ map: 'waste', sides: ['crown', 'horn'] });
+    const c = s.clearing(30, 16, (256 * TILE) / 2, (256 * TILE) / 2);
+    const a = s.spawn('ranged', 0, tc(c.tx + 4), tc(c.tz + 8));
+    const far = s.spawn('melee', 1, tc(c.tx + 16), tc(c.tz + 8));
+    const near = s.spawn('melee', 1, tc(c.tx + 5), tc(c.tz + 11));
+    far.command({ type: 'standGround' });
+    near.command({ type: 'standGround' });
+    if (ordered) s.order(0, [a], { type: 'attack', target: far });
+    else {
+      s.order(0, [a], { type: 'attackMove', x: tc(c.tx + 26), z: tc(c.tz + 8) });
+      // already after the far one (a friend's foe, or the nearest when it took it up) with the near one in reach
+      a.target = far;
+    }
+    s.until(() => far.hp < far.maxHp || near.hp < near.maxHp, 20, 'the archer loosing');
+    if (ordered) assert.equal(near.hp, near.maxHp, 'an attack order keeps to its own target');
+    else assert.equal(far.hp, far.maxHp, 'the archer shot the far foe before the one in its reach');
+    s.dispose();
+  }
+});

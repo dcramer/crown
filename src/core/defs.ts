@@ -271,12 +271,6 @@ export function againstText(kind: DamageKind) {
     weak = names((m) => m < 1);
   return [strong && `strong against ${strong}`, weak && `weak against ${weak}`].filter(Boolean).join(', ');
 }
-/** The tooltip line: "Mail armour. Blade: strong against Light, weak against Mail and Fortified." */
-export function counterLine(armour: ArmourClass, kind: DamageKind | null) {
-  return `${ARMOUR_NAMES[armour]} armour.${kind ? ` ${DAMAGE_NAMES[kind]}: ${againstText(kind)}.` : ''}`;
-}
-/** A unit's place in the web, or null for what has no weapon. */
-export const unitCounterLine = (d: UnitDef) => counterLine(d.armourClass, d.basic + d.piercing ? d.damageKind : null);
 
 export interface UnitDef {
   key: UnitKey;
@@ -647,6 +641,8 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
     guardtower: { detector: true },
     cannontower: { detector: true },
     wall: { hp: 90 },
+    // the Mining Camp is a drop site beside a vein, not a works on it: Villeins carry the gold to it (Carry.ts)
+    mineworks: { size: 2, placement: 'land', cost: C(300), time: 20, yields: undefined, crew: undefined, crewYield: undefined },
   },
   // The Brotherhood of the Gnash (Gnash.ts): the Construction Yurt builds everything from its sidebar, Power Drums feed the
   // defences, a Drudge seeds a Bitter Blossom on a vein (no crew, no yield: its gold pours out as crystal) and Hogvesters haul it
@@ -1064,6 +1060,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
 
 /** A people's own word on a shared slot, where the shared one would mislead (the Rimeswarm's hatchlings). */
 export const FACTION_UNIT_DESC: Partial<Record<Faction, Partial<Record<UnitKey, string>>>> = {
+  crown: { worker: 'Builds, repairs, and carries gold by the sack from a vein to a Mining Camp. Staffs ley wells. Answers every order. Every one.' },
   // the Construction Yurt builds the rest from its sidebar (Gnash.ts)
   horn: { worker: 'Raises nothing but Bitter Blossoms on gold veins. Repairs, and takes a foe building below half its health by walking in, spent on it.' },
   coin: {
@@ -1106,6 +1103,53 @@ export const FACTION_UNIT_DESC: Partial<Record<Faction, Partial<Record<UnitKey, 
 };
 
 export const unitDesc = (f: Faction, k: UnitKey) => FACTION_UNIT_DESC[f]?.[k] ?? UNIT_DESC[k];
+
+/** How long the selection card's line may run: two lines of the narrowest card (1366×768). */
+export const CARD_BUDGET = 88;
+/**
+ * The selection card's line from a description: as many of its opening sentences as fit the budget, never cut
+ * mid-sentence (the whole is the card's tooltip). Null when even the first won't fit, or it is a bare
+ * "Champion.": such a description needs a short line of its own beside it (UNIT_CARD).
+ */
+export function cardLine(text: string, budget = CARD_BUDGET): string | null {
+  let out = '';
+  for (const s of text.split(/(?<=[.!?]["”’)]?)\s+(?=[A-Z"“‘(])/)) {
+    const next = out ? `${out} ${s}` : s;
+    if (next.length > budget) break;
+    out = next;
+  }
+  return out && !/^(Champion|Ultimate)\.$/.test(out) ? out : null;
+}
+/** Short card lines where a description's opening runs past the card or says too little there (cardLine), keyed as unitDesc is. */
+const UNIT_CARD: Partial<Record<UnitKey, string>> = {
+  siege: 'Wrecks buildings from long range. Cannot hit fliers, or anyone right beside it.',
+  golem: 'A walking factory: builds as it goes, powers what stands near it, tops up Parishields.',
+  councillor: 'Champion. The last Undrunk councillor, armoured: builds fast, fires the Sluice Lance.',
+  captain: 'Champion, the only one who levels. Back at the camp ninety seconds after she falls.',
+  hild: 'Champion. Lays Rime Tumours; Long Winter freezes every foe around her.',
+  lionknight: 'Champion. Her blows carry to the soldier beside, and her powder brings down walls.',
+  oldtusk: 'Champion. Her drum sets every warrior near her raging; she comes back when she falls.',
+  tusker: 'Walks through foot soldiers, mends itself left alone; its drum lifts every blow nearby.',
+  colossus: 'A bronze giant, too heavy for bridges. Crushes light foes; walls are pebbles to it.',
+  bear: 'A Druid in bear shape: thicker hide, heavier paw, slower. Shifts back in two seconds.',
+  hogvester: 'A boar-drawn sledge that hauls Bitterium to a Refinery. Built like a wall.',
+  tankard: 'Pours burning Bitterium over its target and all packed round it. Slow: shoot it first.',
+  ribald: 'Its volleys keep infantry down: half pace, half a blow, and pinned if it keeps up.',
+  shearman: "A war wagon with a swivel gun. The Company's men beside it are in cover.",
+};
+const FACTION_UNIT_CARD: Partial<Record<Faction, Partial<Record<UnitKey, string>>>> = {
+  well: { caster: 'The mobile shield: Wards allies, Siphons foe casters, drags foes together.' },
+  coin: {
+    worker: 'A squad of three. Builds, plants Pavises, and stakes a site by standing there.',
+    cavalry: 'Two horse archers who shoot on the move, and stake a site in a fraction of the time.',
+    siege: 'A team of two. Unlimbers to fire; its Barrage shells any spot fourteen tiles off.',
+    sapper: 'A team of two. Each lights a petard on a building and runs home.',
+    scout: 'Floats. Hung over a stake that links home, it makes the stake pay half again.',
+  },
+};
+/** A unit's line on the selection card (its description, or its own short line where that runs long). */
+export const unitCard = (f: Faction, k: UnitKey) =>
+  FACTION_UNIT_CARD[f]?.[k] ?? (FACTION_UNIT_DESC[f]?.[k] ? cardLine(FACTION_UNIT_DESC[f]![k]!) : (UNIT_CARD[k] ?? cardLine(UNIT_DESC[k]))) ?? unitDesc(f, k);
 
 // ---------------------------------------------------------------------------
 // The Pedlar's Wagon (src/core/Pedlar.ts): wares any side may buy while it trades at a village.
