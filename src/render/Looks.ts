@@ -111,6 +111,8 @@ export class Looks {
   private marks: SelectMarks;
   private heroes: HeroRings;
 
+  /** A vein's look turned spent (its top-left tile): the ground's spoil follows it (render/GameView.ts sets it). */
+  veinSpent?: (tx: number, tz: number) => void;
   /** A crowd or the 1× view: units' bars go thin (ui/fieldBars.ts; render/GameView.ts sets it each frame). */
   compact = false;
   /**
@@ -472,7 +474,10 @@ export class Looks {
     // (the Supreme Council's works don't go up in scaffolds: their Ingeneers' beams lay them, the plan standing above)
     const printed = b.faction === 'well' && !!m.setRise;
     const st: Stage = (vis && colonyStage(g, b)) || (!b.built && !rooting(g, b) && !printed ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis || printed ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage);
-    if (st !== l.stage) m.setStage((l.stage = st));
+    if (st !== l.stage) {
+      m.setStage((l.stage = st));
+      if (st === 'spent') this.veinSpent?.(b.tx, b.tz);
+    }
     if (printed && (vis || b.built)) m.setRise!(b.built ? 1 : p);
     m.animate(dt, b.anim);
     if (vis) rootingFx(g, this.fx, b, m.body, dt);

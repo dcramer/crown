@@ -238,7 +238,9 @@ export class PixelTerrain {
   /** For the rect being repainted: the foot row of the stamp that drew each pixel (-1: ground), so mountains know what stands in front. */
   private foot = new Int16Array(0);
   /** Doodads by the tile they stand on: what lies there, where its foot is, the tiles it covers. */
-  private decor = new Map<number, { d: Doodad; px: number; py: number; flip: boolean; tiles: number[]; lit?: boolean; firm?: boolean }[]>();
+  private decor = new Map<number, { d: Doodad; px: number; py: number; flip: boolean; tiles: number[]; lit?: boolean; firm?: boolean; dry?: { vein: number; d: Doodad } }[]>();
+  /** Veins seen worked out (their top-left tiles): their spoil is painted dull (`veinSpent`). */
+  private dried = new Set<number>();
   /** Tiles a vein's spoil lies over or just in front of: no tuft, bush or stone of their own grows through it. */
   private spoiled = new Uint8Array(N * N);
   /** Tiles from each rock tile to the edge of its massif: mountain height. */
@@ -1451,7 +1453,7 @@ export class PixelTerrain {
           for (const e of dec)
             if ((e.firm || !this.spoiled[i]) && !e.tiles.some((t) => m.occupied[t] || (!e.firm && this.wear[t] >= 0.3))) {
               this.untoned = !!e.lit;
-              this.stamp(e.d, e.px, e.py, R, e.flip, !!e.lit);
+              this.stamp(e.dry && this.dried.has(e.dry.vein) ? e.dry.d : e.d, e.px, e.py, R, e.flip, !!e.lit);
               this.untoned = false;
             }
           continue;
@@ -2415,14 +2417,15 @@ export class PixelTerrain {
     // spoilStamps), in the outcrop's own colours (`lit`: untoned); a heap is left off where a track, a wood, water,
     // rock or a step in the land would run under it, and a building raised over it later clears it (`firm`: the
     // vein's own trodden yard doesn't)
-    const sp = spoilStamps();
+    const sp = spoilStamps(),
+      dull = spoilStamps(false);
     for (const g of m.mines) {
       const lv = m.level[g.tz * N + g.tx];
-      for (const [dx, dz, d, ox, oy] of [
-        [-1, 2, sp.west, 20, 13],
-        [3, 2, sp.east, -4, 13],
-        [-1, 3, sp.scree[0], 14, 8],
-        [3, 3, sp.scree[1], 2, 8],
+      for (const [dx, dz, d, dd, ox, oy] of [
+        [-1, 2, sp.west, dull.west, 20, 13],
+        [3, 2, sp.east, dull.east, -4, 13],
+        [-1, 3, sp.scree[0], dull.scree[0], 14, 8],
+        [3, 3, sp.scree[1], dull.scree[1], 2, 8],
       ] as const) {
         const x0 = (g.tx + dx) * TPX + ox - d.ax,
           y0 = (g.tz + dz) * TPX + oy - d.ay;
@@ -2436,6 +2439,7 @@ export class PixelTerrain {
           }
         if (!ok) continue;
         add(g.tx + dx, g.tz + dz, d, ox, oy, false, tiles, true, true);
+        this.decor.get((g.tz + dz) * N + g.tx + dx)!.at(-1)!.dry = { vein: g.tz * N + g.tx, d: dd };
         // (and the row in front: a bush there stood up into the heap)
         for (const t of tiles) this.spoiled[t] = this.spoiled[Math.min(t + N, N * N - 1)] = 1;
       }
@@ -3435,6 +3439,14 @@ export class PixelTerrain {
   focusOn(tx: number, tz: number) {
     const d = (R: Rect) => Math.hypot(R.x0 / TPX + CH / 2 - tx, R.y0 / TPX + CH / 2 - tz);
     this.queue.sort((a, b) => d(a) - d(b));
+  }
+
+  /** A vein at this top-left tile is worked out, as this machine last saw it: its spoil goes dull, the gold gone from it. */
+  veinSpent(tx: number, tz: number) {
+    const k = tz * N + tx;
+    if (this.dried.has(k)) return;
+    this.dried.add(k);
+    this.touch(Math.max(0, tx - 3), tz, Math.min(N - 1, tx + 5), Math.min(N - 1, tz + 3));
   }
 
   repaintTiles(tx0: number, tz0: number, tx1: number, tz1: number) {

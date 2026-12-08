@@ -938,39 +938,64 @@ export function stoneRowStamp(seed: number): Doodad {
 
 /**
  * The spoil round a gold vein, stamped on the ground past its footprint (PixelTerrain): mounds of broken rock tipped
- * against its flanks, rising toward the outcrop, and scree spilt at its front corners, all flecked with gold. Ground
- * under the units, so the vein spreads wider than its tiles at no cost to the sim. Each stands on its bottom row,
- * anchored at the edge it leans on the outcrop with (`west` at its right).
+ * against its flanks, rising toward the outcrop, and scree spilt at its front corners, all flecked with gold, none of
+ * it inked: it lies in the ground rather than on it. Ground under the units, so the vein spreads wider than its tiles
+ * at no cost to the sim. Each stands on its bottom row, anchored at the edge it leans on the outcrop with (`west` at
+ * its right). Without `gold`, a worked-out vein's: the same heaps, dull.
  */
-export function spoilStamps(): { west: Doodad; east: Doodad; scree: Doodad[] } {
-  // a mound of rubble: a dome lit on its upper left, broken into chips
-  const mound = (q: Pix, cx: number, by: number, rx: number, ry: number, seed: number) =>
-    q.ellipse(cx, by, rx, ry, (x, y, nx, ny) => {
-      // (its foot ragged, a tongue of rubble spilt here and there: a cut-off ellipse ruled a line along the ground)
-      if (y > by - Math.floor(hash2(x >> 1, 7, seed) * 3)) return null;
-      const v = -nx * 0.6 - ny * 0.8 + (hash2(x >> 1, y, seed) - 0.5) * 0.9;
-      return ROCK[v > 0.6 ? 5 : v > 0.15 ? 4 : v > -0.3 ? 3 : 2];
-    });
-  const gold = (p: Pix, seed: number, rate: number) => {
-    for (let y = 1; y < p.h - 1; y++)
-      for (let x = 1; x < p.w - 1; x++) {
-        if (!p.has(x, y) || ROCK.indexOf(p.col(x, y)) < 2 || !p.has(x, y - 1)) continue;
-        const v = hash2(x, y, seed);
-        if (v >= rate) continue;
-        // a nugget: lit top, dark gold under it; one in three a glint
-        p.set(x, y, v < rate / 3 ? ORE[4] : ORE[3]);
-        if (v < rate / 2 && ROCK.includes(p.col(x + 1, y))) p.set(x + 1, y, ORE[2]);
-        if (ROCK.includes(p.col(x, y + 1))) p.set(x, y + 1, ORE[1]);
-      }
-  };
+export function spoilStamps(gold = true): { west: Doodad; east: Doodad; scree: Doodad[] } {
+  // a heap of rubble with no outline: a solid core of broken rock lit on its upper left, its rim breaking up into loose
+  // stones and gravel over the ground, thinner the further from the outcrop (an inked heap on a ruled foot read as a
+  // decal stuck on the grass). `ax` is its edge against the outcrop.
   const heap = (w: number, h: number, mounds: [number, number, number, number][], seed: number, ax: number): Doodad => {
     const p = new Pix(w, h);
-    layer(p, (q) => mounds.forEach(([cx, by, rx, ry], i) => mound(q, cx, by, rx, ry, seed + i)), PROP_EDGE);
-    gold(p, seed + 9, 0.03);
-    return { pix: grounded(p), ax, ay: h - 1 };
+    const solid = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        // how deep inside the heap (1 at a mound's heart, 0 at its rim), and the facing there; below a mound's foot
+        // the rubble spills on a few pixels, further in tongues
+        let t = -9,
+          fx = 0,
+          fy = 0;
+        for (const [cx, by, rx, ry] of mounds) {
+          const nx = (x - cx) / rx,
+            ny = y <= by ? (y - by) / ry : (y - by) / (1.5 + hash2(x >> 1, 5, seed) * 3);
+          const k = 1 - Math.hypot(nx, ny);
+          if (k > t) (t = k), (fx = nx), (fy = ny);
+        }
+        const out = ax > w / 2 ? 1 - x / w : x / w;
+        const n = hash2(x, y, seed);
+        if (t > 0.04 + out * 0.12 + (n - 0.5) * 0.12) {
+          solid[y * w + x] = 1;
+          const v = -fx * 0.6 - fy * 0.8 + (hash2(x >> 1, y, seed + 1) - 0.5) * 0.9;
+          p.set(x, y, ROCK[v > 0.6 ? 5 : v > 0.15 ? 4 : v > -0.3 ? 3 : 2]);
+        } else if (t > -0.22 && n < ((t + 0.22) / 0.3) * (0.32 - out * 0.14)) {
+          // a loose stone: its lit top, its shadow under it
+          p.set(x, y, hash2(x, y, seed + 2) < 0.5 ? ROCK[4] : ROCK[3]);
+          if (y + 1 < h && !p.has(x, y + 1) && hash2(x, y, seed + 3) < 0.5) p.set(x, y + 1, ROCK[2]);
+        }
+      }
+    // the core's shaded rim: its lower and right edges a step darker, so the heap keeps its form without ink
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        if (!solid[y * w + x]) continue;
+        const open = (dx: number, dy: number) => x + dx < 0 || x + dx >= w || y + dy >= h || !solid[(y + dy) * w + x + dx];
+        if (open(0, 1) || open(1, 0)) p.set(x, y, ROCK[Math.max(2, ROCK.indexOf(p.col(x, y)) - 1)]);
+      }
+    if (gold)
+      for (let y = 1; y < h - 1; y++)
+        for (let x = 1; x < w - 1; x++) {
+          const v = hash2(x, y, seed + 9);
+          if (!solid[y * w + x] || !solid[(y - 1) * w + x] || v >= 0.03) continue;
+          // a nugget: lit top, dark gold under it; one in three a glint
+          p.set(x, y, v < 0.01 ? ORE[4] : ORE[3]);
+          if (v < 0.015 && solid[y * w + x + 1]) p.set(x + 1, y, ORE[2]);
+          if (solid[(y + 1) * w + x]) p.set(x, y + 1, ORE[1]);
+        }
+    return { pix: p, ax, ay: h - 1 };
   };
-  const west = heap(38, 32, [[26, 31, 12, 20], [28, 16, 9, 9], [12, 31, 11, 10], [4, 31, 5, 4]], 470, 37);
-  const east = heap(38, 32, [[12, 31, 12, 19], [10, 16, 9, 9], [26, 31, 11, 10], [34, 31, 5, 4]], 475, 0);
+  const west = heap(38, 32, [[26, 27, 12, 18], [28, 14, 9, 8], [12, 28, 10, 8], [4, 28, 4, 3]], 470, 37);
+  const east = heap(38, 32, [[12, 27, 12, 17], [10, 14, 9, 8], [26, 28, 10, 8], [34, 28, 4, 3]], 475, 0);
   // scree: chips of the outcrop's stone fanned out over the ground, a fleck of gold among them
   const scree = [0, 1].map((k) => {
     const p = new Pix(24, 12);
@@ -978,14 +1003,14 @@ export function spoilStamps(): { west: Doodad; east: Doodad; scree: Doodad[] } {
       const x = 2 + Math.floor(hash2(i, k, 490) * 19),
         y = 3 + Math.floor(hash2(i, k, 491) * 7),
         w = 2 + Math.floor(hash2(i, k, 492) * 2);
-      layer(p, (q) => {
-        q.rect(x, y, w, 1, ROCK[i % 3 ? 4 : 5]);
-        q.rect(x, y + 1, w, 1, ROCK[2]);
-      }, PROP_EDGE);
+      p.rect(x, y, w, 1, ROCK[i % 3 ? 4 : 5]);
+      p.rect(x, y + 1, w - 1, 1, ROCK[2]);
     }
-    p.set(6 + k * 9, 6, ORE[3]);
-    p.set(6 + k * 9, 7, ORE[1]);
-    return { pix: grounded(p), ax: 12, ay: 11 };
+    if (gold) {
+      p.set(6 + k * 9, 6, ORE[3]);
+      p.set(6 + k * 9, 7, ORE[1]);
+    }
+    return { pix: p, ax: 12, ay: 11 };
   });
   return { west, east, scree };
 }
