@@ -3511,19 +3511,28 @@ export class PixelTerrain {
     // black ice where it froze clear: dark pools in the sheet
     // (two scales: one alone showed its lattice as lozenges)
     const clear = this.noise(this.noiseA, x * 0.1 + 1700, y * 0.14 + 90) * 0.7 + this.noise(this.noiseB, x * 0.31 + 170, y * 0.37) * 0.3;
-    // the sky's sheen: slanting streaks, each its own length and place, gathered where the sheet lies polished (every
-    // streak at one pitch across the whole mere read as ruled lines)
-    const u = x * 0.42 + y + this.noise(this.noiseB, x * 0.08 + 50, y * 0.08) * 30,
-      k = Math.floor(u / 13),
-      sl = u - k * 13,
-      seg = Math.floor((x + hash2(k, 3, 52) * 64) / (14 + hash2(k, 4, 53) * 18));
-    const sheen = sl < 2.5 && hash2(k, seg, 54) < 0.3 && this.noise(this.noiseB, x * 0.1 + 900, y * 0.1) > 0.62;
+    // the sky's sheen: broad polished patches, a step paler, and in them now and then one short glint, each its own
+    // length and slant (streaks ruled across the whole river at one pitch read as rain on glass)
+    const pol = this.noise(this.noiseB, x * 0.06 + 900, y * 0.09) + (this.noise(this.noiseA, x * 0.3 + 220, y * 0.3) - 0.5) * 0.12;
+    let glint = false;
+    if (pol > 0.55) {
+      const cx = Math.floor(x / 40), cy = Math.floor(y / 26);
+      if (hash2(cx, cy, 52) < 0.6) {
+        const ox = cx * 40 + 4 + hash2(cx, cy, 53) * 22, oy = cy * 26 + 8 + hash2(cx, cy, 54) * 14;
+        const len = 6 + hash2(cx, cy, 55) * 10, s = 0.3 + hash2(cx, cy, 56) * 0.35, dx = x - ox;
+        glint = dx >= 0 && dx < len && Math.abs(y - (oy - dx * s)) < 0.6;
+      }
+    }
     if (clear > 0.64) {
-      if (sheen && sl < 1.2) return ICE.black[2];
+      if (glint) return ICE.black[2];
       return clear > 0.69 ? ICE.black[0] : ICE.black[1];
     }
-    if (sheen) return sl > 0.6 && sl < 1.6 ? ICE.sheen[1] : ICE.sheen[0];
-    return ICE.sheet[Math.min(3, 1 + Math.floor(big * 2.2 + (bayer(x >> 1, y >> 1) - 0.5) * 0.6))];
+    if (glint) return ICE.sheen[1];
+    // the sheet in broad tones of its own, their edges frayed a pixel at a time (an ordered dither stippled the whole
+    // river like a screen print)
+    const t = big * 2.2 + (this.noise(this.noiseA, x * 0.12 + 410, y * 0.16) - 0.5) * 0.7 + (hash2(x, y, 57) - 0.5) * 0.08;
+    if (pol > 0.64) return pol > 0.7 && t > 1.3 ? ICE.sheen[0] : ICE.sheet[3];
+    return ICE.sheet[Math.max(1, Math.min(3, 1 + Math.floor(t)))];
   }
 
   private touch(tx0: number, tz0: number, tx1: number, tz1: number) {
