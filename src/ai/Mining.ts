@@ -55,6 +55,13 @@ export class Mining {
     return false;
   }
 
+  /** Is one of our veins short of miners with more than two and a half minutes of gold in it? Counts afresh. */
+  short(veins: readonly Building[]) {
+    this.count();
+    for (const v of veins) if ((this.sent.get(v) ?? 0) < this.rule.miners && this.left(v) >= 150 && this.serves(v)) return true;
+    return false;
+  }
+
   /** Send a hand to mine the nearest of our veins with room. */
   place(w: Unit, veins: readonly Building[]) {
     let best: Building | null = null,

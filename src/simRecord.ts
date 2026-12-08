@@ -16,6 +16,7 @@ import { Building, type QueueItem } from './entities/Building';
 import type { Entity } from './entities/Entity';
 import { TILE } from './world/GameMap';
 import { soldier } from './simIdle';
+import { isCamp } from './core/Carry';
 
 /** One side's record. Times are game minutes (null: never); rates are per side unless named per unit. */
 export interface SideRecord {
@@ -384,7 +385,7 @@ class Recorder implements OrderWatcher {
       if (!this.seenBuildings.has(b)) {
         this.seenBuildings.add(b);
         this.note(s, `b:${b.key}`);
-        if (s.times.expand === null && (b.def.crew || isSeat(b.key)) && far(b.cx, b.cz, this.starts[t].x, this.starts[t].z, 45 * TILE)) s.times.expand = this.min();
+        if (s.times.expand === null && (b.def.crew || isCamp(b) || isSeat(b.key)) && far(b.cx, b.cz, this.starts[t].x, this.starts[t].z, 45 * TILE)) s.times.expand = this.min();
       }
       for (const q of b.queue)
         if (!this.seenQueue.has(q)) {

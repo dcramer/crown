@@ -545,8 +545,10 @@ export class Economy {
     // (with the veins gone, spare hands want a well: the army clears the pack off the next stone)
     this.guarded = (wellsFirst && wantWell ? this.nextGuarded(hall, this.stones) : null) ?? this.nextGuarded(hall, this.veins) ?? (wantWell && this.spareHands ? this.nextGuarded(hall, this.stones) : null);
     if (wellsFirst && well()) return true;
-    // (a carrying people claims a vein by putting a camp beside it: one its drops already serve is claimed)
-    const vein = veinBusy ? null : this.safeSite(this.mining?.unserved(this.veins) ?? this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
+    // (a carrying people claims a vein by putting a camp beside it: one its drops already serve is claimed. It fills
+    // the veins it has with miners before it walks to the next, unless one is running dry)
+    const filling = !!this.mining?.short(this.veins) && !this.runningDry();
+    const vein = veinBusy || filling ? null : this.safeSite(this.mining?.unserved(this.veins) ?? this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
     this.claimable = !!vein || !!ley || !!this.guarded;
     const cost = this.bdef('mineworks').cost.gold;
     // a works pays for itself in half a minute: once the first soldiers are coming, it's what gold is saved for
