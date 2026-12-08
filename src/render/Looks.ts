@@ -489,6 +489,8 @@ export class Looks {
       if (soot < 0.8 && b.faction === 'rime') this.fx.blood(under, b.size * TILE * 0.4, 60);
       else if (soot < 0.8) this.fx.scorch(under, b.size * TILE * 1.1);
     }
+    // a standing fire burns every frame, in one place (fx/Hearths.ts); what it gives off comes with the rest below
+    for (const e of m.emitters) if (e.kind === 'fire') this.fx.hearth(this.art.worldPos(e.obj, at), b.key === 'watchfire' ? 1 : 0.6, b.id * 2.7);
     // a Wellwrought building off the grid lets off no smoke
     l.emitT -= dt;
     if (l.emitT <= 0) {
@@ -497,7 +499,7 @@ export class Looks {
         for (const e of m.emitters) {
           this.art.worldPos(e.obj, at);
           if (e.kind === 'smoke') this.fx.chimney(at);
-          else if (e.kind === 'fire') this.fx.flame(at, 0.5);
+          else if (e.kind === 'fire') this.fx.hearthSmoke(at, b.key === 'watchfire' ? 1 : 0.6);
           else if (e.kind === 'magic') this.fx.magicMote(at, b.faction);
           else this.fx.chimney(at, true);
         }
