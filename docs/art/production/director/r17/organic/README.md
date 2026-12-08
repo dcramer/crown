@@ -168,3 +168,18 @@ Cost: `perf-scene --night --fa rime,wild` (the rime and the moss on screen), pro
 `2e22b082`, both orders. Main ran 59.9, 59.8 and 59.1 fps; the branch 59.8, 57.3 and 58.7 fps. The 57.3 run was the
 branch's first, with a load spike; its rerun gave 58.7 against 59.1 at load 47-80. GPU time was 0.97-1.05 ms on both,
 with draws unchanged. The moss paints only on Elms yards. PixelLab spend: $0.
+
+Follow-ups from the coordinator's read of `cbca21c3`:
+- **Where a path meets the mat.** The hall's paths are trodden ground laid before the mat grew, so they stay earth.
+  Where they met the moss, the line followed the tile grid, and a path's end made a square notch. Now the mat's edge
+  against earth comes from its own softened field, read through a slow warp about a tile across and set against a
+  ragged threshold. The path curves round the hall and meets the moss in tongues (`elms-path-meets-mat-4x.png`: the
+  landed moss on the left, the new on the right).
+- **The veins.** Every moss cushion was lit along its top, so the mat had an even pale crackle, close to a stone floor
+  at 4×. Now only some cushions catch the light, in patches, in broken runs, so the mat reads as moss with a few
+  lighter tufts (`elms-veins-4x.png`: the landed moss on the left, the new on the right).
+- The day, night, winter and den plates are re-shot with both changes in.
+
+Cost (production builds against main at `800f9180`, quiet machine): whole-map repaint on the Vale, six interleaved
+runs, a median of 6.16 s on main and 6.15 s on the branch; `perf-scene --night --fa rime,wild`, both orders, 59.9 fps
+on both builds, GPU 0.94-0.97 ms. PixelLab: $0.

@@ -216,7 +216,7 @@ export class PixelTerrain {
   private rimRun = new Int32Array(SIZE);
   private wear = new Float32Array(N * N);
   /** Tiles whose wear is a living building's moss and roots, not trodden earth (the Night Elms grow, they don't tread). */
-  private grown = new Uint8Array(N * N);
+  private grown = new Float32Array(N * N);
   /** On a grown tile, 1 + the living building whose mat it is, an index into `footRoots`. */
   private grownBy = new Uint16Array(N * N);
   /** Each living building's roots, three to a building: x0, y0 (under its footing), dx, dy (to its tip), bend. */
@@ -268,7 +268,7 @@ export class PixelTerrain {
    * curved outline in one lookup (sampling the raw tile field four times per pixel made painting
    * the whole map take ~24s).
    */
-  private soft!: { water: Float32Array; dirt: Float32Array; rock: Float32Array; marsh: Float32Array; level: Float32Array; plateau: Float32Array; rockDist: Float32Array; wood: Float32Array; wear: Float32Array };
+  private soft!: { water: Float32Array; dirt: Float32Array; rock: Float32Array; marsh: Float32Array; level: Float32Array; plateau: Float32Array; rockDist: Float32Array; wood: Float32Array; wear: Float32Array; grown: Float32Array };
   private softMap(f: (g: Ground, i: number) => number, passes = 1): Float32Array {
     let a = new Float32Array(N * N);
     for (let i = 0; i < N * N; i++) a[i] = f(this.map.ground[i] as Ground, i);
@@ -365,6 +365,7 @@ export class PixelTerrain {
       rockDist: this.softMap((_g, i) => this.rockDist[i]),
       wood: this.softMap((_g, i) => (m.trees[i] && !this.felled[i] ? 1 : 0)),
       wear: this.softMap((_g, i) => this.wear[i]),
+      grown: this.softMap((_g, i) => this.grown[i]),
     };
   }
 
@@ -1136,7 +1137,16 @@ export class PixelTerrain {
           const wear = (this.sf(this.soft.wear, wx, wy) * 0.6 + this.field(wx, wy, (_g, i) => this.wear[i]) * 0.4) * 1.12 + (this.noise(this.noiseB, x * 0.9 + 37, y * 0.9 + 211) - 0.5) * 0.18;
           worn = wear > road;
           dirt = Math.max(road, wear) + jit;
-          grown = worn && this.grown[Math.floor(wy / TPX) * N + Math.floor(wx / TPX)] === 1;
+          // a living building's moss against trodden earth (its paths, ground trodden before it grew): the mat's own
+          // softened field read through a slow warp of a tile or so, against a ragged threshold, so the two meet in
+          // tongues (read off the tile, a path's end met the mat in a square notch)
+          // (only near a mat: the yards of every other people skip it)
+          if (worn && this.soft.grown[Math.floor(wy / TPX) * N + Math.floor(wx / TPX)] > 0) {
+            const gx = wx + (this.noise(this.noiseA, x * 0.12 + 733, y * 0.12 + 19) - 0.5) * 36,
+              gy = wy + (this.noise(this.noiseB, x * 0.12 + 41, y * 0.12 + 977) - 0.5) * 36;
+            const gs = this.sf(this.soft.grown, gx, gy);
+            grown = gs > 0.1 && (gs > 0.9 || gs + (this.noise(this.noiseA, x * 0.3 + 1501, y * 0.3 + 93) - 0.5) * 0.5 + (this.noise(this.noiseA, x * 0.9 + 1701, y * 0.9 + 33) - 0.5) * 0.15 + (hash2(x >> 1, y >> 1, 425) - 0.5) * 0.08 > 0.5);
+          }
         }
         const hb = hash2(x, y, 77),
           hc = hash2(x >> 1, y >> 1, 77);
@@ -1180,7 +1190,10 @@ export class PixelTerrain {
             cuUp = this.noise(this.noiseA, x * 2.4 + 640, (y - 2) * 2.4 + 120);
           if (t > 0 || (t > -0.08 && cu > 0.62)) {
             const M = MOSS;
-            let c = cu > 0.6 ? (cuUp < 0.6 ? M[3] : M[2]) : cu < 0.36 ? M[0] : M[1];
+            // (only some cushions catch the light, in patches, and in broken runs: every cushion lit along its top drew
+            // an even pale crackle, a stone floor at 4x)
+            const lit = cu > 0.6 && cuUp < 0.6 && this.noise(this.noiseA, x * 0.45 + 1601, y * 0.45 + 241) > 0.52 && hash2(x >> 1, y, 426) < 0.75;
+            let c = cu > 0.6 ? (lit ? M[3] : M[2]) : cu < 0.36 ? M[0] : M[1];
             // a few short roots off the building's footing, lit along their tops, fading out inside the mat (a net of
             // long roots across the mat read as cracks, on snow as cracked ice)
             const by = this.grownBy[Math.floor(y / TPX) * N + Math.floor(x / TPX)];
@@ -3806,6 +3819,7 @@ export class PixelTerrain {
       }
     this.buildNear(tx - 4, tz - 4, tx + size + 4, tz + size + 4);
     this.resoften(this.soft.wear, this.wear, tx - 2, tz - 2, tx + size + 1, tz + size + 1);
+    this.resoften(this.soft.grown, this.grown, tx - 2, tz - 2, tx + size + 1, tz + size + 1);
     this.touch(tx - 2, tz - 2, tx + size + 1, tz + size + 1);
   }
 
