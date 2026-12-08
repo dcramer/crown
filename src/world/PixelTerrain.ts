@@ -1345,12 +1345,16 @@ export class PixelTerrain {
         } else if (fl < fdens && (x & 3) === 1 && (y & 3) === 2) c = SW.grass[0][0]; // stem shadow
         // where grass meets earth, the sward thins in clumps of shade with crumbs of earth kicked out into it
         else if (de > 0.46 && !bareOnly && hash2(x >> 1, y >> 1, 408) < (de - 0.46) * 4) c = de > 0.48 && hash2(x >> 1, y >> 1, 409) < 0.3 ? DIRT[1] : SW.grass[0][Math.max(0, k - 1)];
-        // a skirt of talus spilling out of rock into the grass, thinning away from it in 2px clumps
-        // (the foot of a range ended in a ruled line)
+        // a skirt of talus spilling out of rock into the grass, in tongues and heaps that break into a few strays
+        // (the foot of a range ended in a ruled line; then, thinned by a 2px hash alone, it lay as an even speckle, on
+        // snow a spray of dark specks)
         if (nf & F.rock) {
           const rf = this.sf(this.soft.rock, x, y - 4) + jit * 0.5;
-          const hs = hash2(x >> 1, y >> 1, 89);
-          if (hs < (rf - 0.12) * 1.4) c = hs < (rf - 0.12) * 0.35 ? 0x5e5a50 : hash2(x, y, 90) < 0.5 ? 0x74705f : 0x6c6858;
+          const tal = (rf - 0.12) * 1.7;
+          if (tal > 0) {
+            const hs = this.noise(this.noiseA, x * 0.7 + 2201, y * 0.9 + 613) * 0.75 + hash2(x >> 1, y >> 1, 89) * 0.25;
+            if (hs < tal) c = hs < tal * 0.35 ? 0x5e5a50 : hash2(x, y, 90) < 0.5 ? 0x74705f : 0x6c6858;
+          }
         }
         this.put(x, y, c);
         // a broad, low-contrast drift across the meadow, warmer here and cooler there over tens of
@@ -1693,6 +1697,9 @@ export class PixelTerrain {
     // the grain runs on every open pixel of the map)
     if (theme === 'winter') {
       const drift = this.snowDrift(x, y, c, nf);
+      // (the snow's shade takes no light from high ground: lifted and warmed, it crossed into the tone's earth and lay on
+      // the plateau as cream fills)
+      if (drift >= 0 || drift === -2) this.lift = 0;
       if (drift >= 0) return drift;
       // (a scoured hollow keeps the ripples and twigs, in its own grey)
       if (drift === -2) c = SNOW_LEE[2];
@@ -2077,28 +2084,40 @@ export class PixelTerrain {
       const lv = this.sf(this.soft.level, x - 10, y - 30) + dj * 8;
       if (lv > 0.3) return lv > 0.5 ? SNOW_LEE[0] : SNOW_LEE[1];
     }
-    const T = 0.56 + dj + z[4];
+    // (and wind-scalloped: bites a dozen pixels long along the drift and a 2px fray, so its line isn't one smooth curve)
+    const T = 0.56 + dj + z[4] + (this.noise(this.noiseA, x * 1.6 + 71, y * 0.55 + 313) - 0.5) * 0.016 + (hash2(x >> 1, y >> 1, 415) - 0.5) * 0.004;
     if (z[0] > T) {
       // a drift's lee: from the edge downwind (`d`, from the slope there), as deep as the drift stands tall above its
       // edge, so each one tapers out at its ends (a band of one width read as a blue worm, a sticker)
       const g = (z[0] - z[1]) / 5;
       if (g > 0.0015) {
-        const d = (z[0] - T) / g,
-          st = Math.min(1, (Math.max(z[0], z[2]) - T) / 0.045),
-          L = st * 10;
-        if (d < L * 0.45) return SNOW_LEE[0];
-        if (d < L) return SNOW_LEE[1];
-        // and its crest lit along the top of the lee, the rise's windward side catching the light
-        if (st > 0.35 && d < L + 1 + st) return SNOW_CREST;
+        // (its lee swelling and thinning along the drift, and the wind's bites scalloping its edge, lee and crest with it:
+        // bands of one width that followed one smooth curve read as ruled streaks)
+        const st = Math.min(1, (Math.max(z[0], z[2]) - T) / 0.045),
+          L = st * 10 * (0.6 + this.noise(this.noiseA, x * 0.09 + 1201, y * 0.09 + 77) * 0.8);
+        let d = (z[0] - T) / g;
+        if (d > L * 1.3 + 10) return -1;
+        d -= this.windBite(x, y) * 7;
+        if (d < 0) return -1;
+        // the lee deepest under the crest, feathering out in 2px clumps (it ended on a band of one tone, a ruled stroke)
+        if (d < L * 0.4) return SNOW_LEE[0];
+        if (d < L * 0.8) return SNOW_LEE[1];
+        if (d < L * 1.3 && hash2(x >> 1, y >> 1, 416) < (L * 1.3 - d) / (L * 0.5)) return SNOW_LEE[d < L ? 1 : 3];
+        // and its crest lit along the top of the lee in broken runs, the sastrugi's ridges catching the light (a lit line
+        // the drift's whole length read as a ruled streak)
+        if (st > 0.35 && d >= L * 1.3 && d < L * 1.3 + 1 + st && this.noise(this.noiseA, x * 0.9 + 517, y * 0.9 + 77) > 0.42) return SNOW_CREST;
       }
       return -1;
     }
     const tr = this.foxTrail(x, y);
     if (tr) return SNOW_LEE[tr === 2 ? 0 : 1];
-    if (z[0] > 0.45 + dj) return -1;
-    // (the scoured ground between the drifts meets the open snow through one band halfway between: a hard step drew
-    // a flat zone like a map region)
-    return z[0] > 0.42 + dj ? SNOW_LEE[3] : -2;
+    // (the scoured ground between the drifts meets the open snow in scallops and 2px clumps, a step of shade between:
+    // a hard step drew a flat zone like a map region, and one band of shade round it a ruled stroke)
+    const sz = z[0] - dj + (this.noise(this.noiseA, x * 1.6 + 911, y * 0.55 + 41) - 0.5) * 0.03;
+    if (sz > 0.455) return -1;
+    if (sz < 0.405) return -2;
+    const k = this.noise(this.noiseA, x * 0.9 + 1717, y * 1.3 + 29) * 0.75 + hash2(x >> 1, y >> 1, 417) * 0.25;
+    return k < (0.455 - sz) / 0.05 ? (k < (0.43 - sz) / 0.05 ? -2 : SNOW_LEE[3]) : -1;
   }
 
   /** The snow's drift field, read once for each pair of pixels along a row: its height here, a few pixels downwind
@@ -2106,6 +2125,23 @@ export class PixelTerrain {
    * sets of drifts give way to each other. Banked across the wind: long, a few tiles deep. */
   private szf = new Float64Array(5);
   private szKey = -1;
+  /** The wind's bites out of a drift's edge: up to 1 at a bite's heart, falling to 0 at its rim; round notches up to a
+   * dozen pixels across, one to a cell, each its own size and depth (all of one size, the edge wiggled like a ribbon). */
+  private windBite(x: number, y: number) {
+    const cx = Math.floor(x / 14),
+      cy = Math.floor(y / 14);
+    let b = 0;
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const h = hash2(cx + i, cy + j, 473),
+          r2 = 16 + h * 65,
+          dx = x - (cx + i + hash2(cx + i, cy + j, 471)) * 14,
+          dy = y - (cy + j + hash2(cx + i, cy + j, 472)) * 14;
+        b = Math.max(b, (1 - (dx * dx + dy * dy) / r2) * (0.3 + h * 0.7));
+      }
+    return b;
+  }
+
   private snowZones(x: number, y: number) {
     const k = y * SIZE + (x >> 1);
     if (k === this.szKey) return this.szf;

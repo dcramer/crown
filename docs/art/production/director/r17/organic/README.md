@@ -102,3 +102,39 @@ Cost (production builds):
 - `perf-scene --night`, both orders: 59.7 fps on both builds, GPU 0.89-0.97 ms, with draws unchanged.
 
 No generated art was needed. PixelLab spend for this round: $0.
+
+## 5. The Winterfold's drifts, and the talus at a massif's foot
+
+The coordinator's note on `winter-cliff-day-3x.png`: the drifts had the flat-blob problem, cream fills inside smooth
+even outlines and bright diagonal streaks that looked ruled, and a scatter of loose dark pixels lay on the snow at the
+top right. All of it is in `src/world/PixelTerrain.ts`, paint only.
+
+- **The cream fills** weren't fills. They were the drifts' blue lee and the scoured hollows, lifted and warmed on high
+  ground until the winter tone took them for earth and turned them cream. Snow shade now takes no light from high
+  ground, so the plateau's drifts lie in the same blue-grey shade as the lowland's.
+- **The streaks** were each drift's lee: bands of one width that followed one smooth curve, with a lit line along the
+  crest. Now:
+  - the wind takes round bites out of each drift's edge, each bite its own size and depth, so the edge, the lee and the
+    crest run in scallops;
+  - the lee swells and thins along the drift, is deepest under the crest, and feathers out in clumps;
+  - the crest catches the light in broken runs, not one line.
+- **The scoured ground** between the drifts meets the open snow in scallops, with a step of shade between them.
+- **The dark specks** were intended: the skirt of talus spilling from a massif into the open ground. But they were
+  thinned by a 2px hash alone, so they lay as an even speckle, which reads as noise on snow. The talus now lies in
+  tongues and heaps from a smooth noise and breaks into a few strays. The same skirt on the grass maps had the same
+  checker; it now reads as a scree band that frays out (`talus-vale-*`).
+
+Plates (main on top or on the left):
+- `drifts-day-3x.jpg`, `drifts-night-3x.jpg`: the Winterfold base plateau and the massif beside it.
+- `drifts-close-day-3x.png`, `drifts-close-night-3x.png`: the drifts close up.
+- `drifts-day-1x.jpg`: play size.
+- `talus-winter-3x.png`: the plate's top right.
+- `talus-vale-3x.png`, `talus-vale-night-3x.png`: a massif's foot on the Vale.
+
+Cost (production builds, under load from other sessions):
+- whole-map repaint, interleaved runs: the Vale 6.7 s on main, 6.8 s on the branch (inside the noise); the Winterfold
+  6.2 s against 6.6 s (+5%);
+- `perf-scene --night`, both orders: main 59.0 and 59.1 fps, branch 59.7 and 58.8 fps, GPU 0.9-1.05 ms on both, with
+  draws unchanged.
+
+No generated art was needed. PixelLab spend: $0.
