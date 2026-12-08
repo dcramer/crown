@@ -111,6 +111,22 @@ function hood(l: Pix, r: Ramp, o: { rx?: number; top?: number; open?: number } =
     }
 }
 
+/**
+ * The side's colour lining the hood's mouth, the one place every hooded Elm carries it on its bust (DISTINCTNESS 3: a
+ * hood band, ragged and lopsided, never across the chest): leaf-cut down the near cheek, only to the eyes on the far.
+ */
+function lining(l: Pix) {
+  for (let y = 11; y < 23; y++)
+    for (let x = 6; x < 26; x++) {
+      if (!l.has(x, y) || oval(x, y) !== null) continue;
+      const near = x < 16;
+      if (!near && y > 16) continue;
+      const touch = oval(x + 1, y) !== null || oval(x - 1, y) !== null || oval(x, y - 1) !== null || (near && (oval(x + 2, y) !== null || oval(x + 3, y) !== null || oval(x + 1, y - 2) !== null));
+      if (!touch || (near && y > 13 && oval(x + 3, y) !== null && oval(x + 2, y) === null && (y & 1))) continue;
+      l.set(x, y, T[near ? (y < 18 ? 4 : 3) : 2]);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // The bear's head: the Clause's hood and the Bear's own
 
@@ -176,11 +192,13 @@ const clause: Bust = [
         if (y > hem || Math.abs(dx) > (y < 19 ? 8.6 : 8.6 + (y - 19) * 1.15) || oval(x, y) !== null) continue;
         l.set(x, y, at(BEARSKIN, 0.62 - dx * 0.03 - (y - 19) * 0.02 - ((x + y * 2) % 5 === 0 ? 0.25 : 0)));
       }
+    lining(l);
   },
   (l) => face(l, 13),
   // the bear's head for a hood, its muzzle out over his brow, the crescent on its crown between the ears
   (l) => {
     bearHead(l, 16, 8, BEARSKIN, true);
+    lining(l);
     l.rect(13, 1, 7, 3, MOON_BAND);
     crescent(l, 14, 0, 5, false);
   },
@@ -229,18 +247,18 @@ const sentinel: Bust = [
     l.set(15, 21, SILVER[4]);
     l.set(16, 21, SILVER[2]);
   },
-  // the leaf hood rising to one point behind the crown, banded with her side, its tail down her left side
+  // the leaf hood, its tip cut high: one point rising off the crown and leaning back, a vein down it
   (l) => {
-    l.poly([[13, 6], [24, -1], [22, 3], [20, 8]], (x, y) => at(FELT, 0.85 - (x - 13) * 0.03));
-    hood(l, FELT, { rx: 7, top: 5 });
-    for (const y of [9, 10]) for (let x = 0; x < 32; x++) if (l.has(x, y) && oval(x, y) === null) l.set(x, y, T[y === 9 ? 3 : 2]);
-    for (let k = 0; k < 9; k++) {
-      l.set(22 + Math.round(k * 0.3), 11 + k, T[k < 4 ? 3 : 2]);
-      l.set(23 + Math.round(k * 0.3), 11 + k, T[1]);
-    }
+    l.poly([[11, 8], [19, 0], [23, 0], [21, 8]], (x, y) => at(FELT, 0.92 - (x - 11) * 0.05));
+    l.line(21, 1, 17, 6, FELT[1]);
+    hood(l, FELT, { rx: 7, top: 6 });
+    lining(l);
   },
+  // her face masked across the eyes in dark leaf-paint, the eyes moonlit in it
   (l) => {
-    face(l, 13);
+    face(l, 12);
+    for (let y = 14; y < 17; y++)
+      for (let x = 11; x < 21; x++) if (oval(x, y) !== null && !(y === 15 && [13, 14, 17, 18].includes(x)) && !(y === 16 && (x === 15 || x === 16))) l.set(x, y, y === 16 ? 0x2c3a2e : 0x1e2a22);
     crescent(l, 14, 10, 4, false);
   },
   // her bow held out at arm's length: a deep D, silver toward its tips, the string thin
@@ -269,13 +287,16 @@ const talion: Bust = [
         l.set(x, y, at(OWLMANTLE, 0.82 - dx * 0.035 - (y - 19) * 0.015 - (y % 3 === 1 ? 0.22 : 0)));
       }
   },
-  // the feathered cowl leaning forward, dark round her face, a band of her side where it meets the mantle
+  // the feathered cowl leaning forward, two owl's tufts standing off its crown
   (l) => {
+    for (const sd of [-1, 1]) l.poly([[16 + sd * 2, 7], [16 + sd * 8, 0], [16 + sd * 7, 4], [16 + sd * 6, 8]], (x) => at(COWL, sd < 0 ? 0.85 - (16 - x) * 0.02 : 0.45));
     hood(l, COWL, { rx: 7.2, top: 5 });
-    for (let y = 20; y < 23; y++) for (let x = 0; x < 32; x++) if (l.has(x, y) && oval(x, y) === null) l.set(x, y, T[y === 20 ? 3 : 2]);
+    lining(l);
   },
   (l) => {
     face(l, 14);
+    // the owl's pale rings painted round her eyes
+    for (const [x, y] of [[12, 16], [13, 16], [14, 16], [17, 16], [18, 16], [19, 16], [12, 15], [19, 15]] as const) l.set(x, y, S[3]);
     crescent(l, 14, 10, 4, false);
     // the cowl's beak, a dark point over the face
     l.set(16, 9, COWL[1]);
@@ -303,30 +324,38 @@ const hauntress: Bust = [
     for (const sd of [-1, 1])
       l.poly([[16 + sd * 4, 19], [16 + sd * 12, 22], [16 + sd * 15, 32], [16 + sd * 6, 32]], (x, y) => ((x + y) % 4 === 0 && Math.abs(x - 16) > 13 ? null : T[sd < 0 ? (y < 25 ? 4 : 3) : y < 25 ? 2 : 1]));
   },
-  // her leather jerkin, a pale sash across it
+  (l) => body(l, LEATHER, 0.75),
+  // the side's colour as a leaf-cut mail hood under her helm, round her throat (the hooded Elms' lining)
   (l) => {
-    body(l, LEATHER, 0.75);
-    for (let y = 22; y < 32; y++) {
-      const x = 11 + Math.round((y - 22) * 0.9);
-      l.set(x, y, ASH[3]);
-      l.set(x + 1, y, ASH[2]);
-    }
-  },
-  // the hood, in her side's colour, leaf sprigs swept back off it
-  (l) => {
-    for (const sd of [-1, 1])
-      for (let k = 0; k < 6; k++) {
-        l.set(16 + sd * (5 + k), 7 - Math.round(k * 0.7), SPRIG[k > 3 ? 4 : 3]);
-        l.set(16 + sd * (5 + k), 8 - Math.round(k * 0.7), SPRIG[1]);
+    for (let y = 16; y < 23; y++)
+      for (let x = 7; x < 25; x++) {
+        const dx = x + 0.5 - 16;
+        if (Math.abs(dx) > 5.5 + (y - 16) * 0.6 || oval(x, y) !== null || (y === 22 && (x * 3) % 4 === 0)) continue;
+        l.set(x, y, T[dx < 0 ? 4 : y < 19 ? 3 : 2]);
       }
-    hood(l, T, { rx: 7, top: 5 });
   },
-  (l) => face(l, 13),
-  // the three-crescent moon glaive raised over her shoulder, her fist on its haft
+  (l) => face(l, 12),
+  // the moon helm: a silver bowl, cheek guards down past her jaw leaving her eyes, a horns-up crescent for a crest
   (l) => {
-    rod(l, 24, 12, 24, 31, LEATHER, 2);
-    const cx = 25,
-      cy = 7,
+    for (let y = 0; y < 20; y++)
+      for (let x = 6; x < 26; x++) {
+        const dx = x + 0.5 - 16,
+          dy = y + 0.5 - 12;
+        const bowl = y < 12 && y > 3 && (dx * dx) / 54 + (dy * dy) / 72 <= 1;
+        const cheek = y >= 12 && y < 19 - (Math.abs(dx) > 6 ? 2 : 0) && Math.abs(dx) <= 6.8 && Math.abs(dx) >= 4.2;
+        const d = Math.hypot(dx, y + 0.5 + 1),
+          crest = y < 6 && d > 5.6 && d < 8.2 && Math.abs(dx) > 1.5;
+        if (!bowl && !cheek && !crest) continue;
+        const v = crest ? 0.95 - dx * 0.03 : 0.6 - dx * 0.05 - (y - 4) * 0.02;
+        l.set(x, y, at(MOONSILVER, v));
+      }
+    for (let x = 10; x < 23; x++) l.set(x, 11, MOONSILVER[0]);
+  },
+  // the three-crescent moon glaive across her, her fist on its haft, its blade out at the frame's corner
+  (l) => {
+    rod(l, 4, 31, 24, 9, LEATHER, 2);
+    const cx = 26,
+      cy = 6,
       r = 6.5;
     for (let y = 0; y < 15; y++)
       for (let x = 17; x < 32; x++) {
@@ -340,30 +369,34 @@ const hauntress: Bust = [
         l.set(x, y, d / r > reach - 0.3 ? MOONSILVER[4] : at(MOONSILVER, 0.6 - dx * 0.04 - dy * 0.04));
       }
     l.rect(cx - 1, cy - 1, 2, 2, LEATHER[3]);
-    hand(l, 23, 22);
+    hand(l, 9, 24);
   },
 ];
 
 const priestess: Bust = [
-  // her moon, a full disc standing behind her hood
-  (l) =>
-    l.ellipse(18, 7, 10.5, 10.5, (x, y) => {
-      const dx = x + 0.5 - 18,
-        dy = y + 0.5 - 7;
-      const sea = (Math.hypot(dx + 5, dy + 2) < 2.2 || Math.hypot(dx - 6, dy - 3) < 1.8 || Math.hypot(dx + 7.5, dy - 5) < 1.5);
-      return sea ? MOON[2] : dx + dy < 6 ? MOON[4] : MOON[3];
-    }),
   // the team cloak from her shoulders
   (l) => {
     for (const sd of [-1, 1]) l.poly([[16 + sd * 4, 20], [16 + sd * 12, 23], [16 + sd * 14, 32], [16 + sd * 5, 32]], (x, y) => T[sd < 0 ? (y < 26 ? 4 : 3) : y < 26 ? 2 : 1]);
   },
   (l) => body(l, LEATHER, 0.75),
-  // the deep moss hood, sprigs at its crown
+  // the deep moss hood
   (l) => {
-    for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) l.set(16 + sd * (3 + k), 4 - k, SPRIG[k > 1 ? 4 : 3]);
-    hood(l, MOSSHOOD.map((c, i) => MOSSHOOD[Math.max(0, i - 2)]), { rx: 7, top: 4 });
+    hood(l, MOSSHOOD.map((c, i) => MOSSHOOD[Math.max(0, i - 2)]), { rx: 7, top: 6 });
+    lining(l);
   },
-  (l) => face(l, 14),
+  // her face lit by her own moon
+  (l) => face(l, 11),
+  // the moon crown on her hood: a horns-up crescent of silver with the full moon set in it
+  (l) => {
+    for (let y = 0; y < 10; y++)
+      for (let x = 7; x < 25; x++) {
+        const dx = x + 0.5 - 16,
+          d = Math.hypot(dx, y + 0.5 - 1);
+        if (d > 5.4 && d < 7.8 && y > 0) l.set(x, y, at(MOONSILVER, 0.95 - dx * 0.04 - y * 0.03));
+      }
+    l.ellipse(16, 3, 2.8, 2.8, (x, y) => (x + y < 18 ? MOON[4] : MOON[3]));
+    l.set(16, 4, MOON[2]);
+  },
   // her bow held up, drawn, its silver limbs and the string to her cheek
   (l) => {
     for (let y = 3; y < 30; y++) {
@@ -410,8 +443,15 @@ const warden: Bust = [
       l.set(16 + sd * 13, 13, S[3]);
     }
   },
-  (l) => hood(l, WARDHOOD, { rx: 7, top: 5 }),
-  (l) => face(l, 13),
+  (l) => {
+    hood(l, WARDHOOD, { rx: 7, top: 5 });
+    lining(l);
+  },
+  // her face lost in the cowl's shadow but for her eyes, two lamps of moonlight
+  (l) => {
+    face(l, 22);
+    for (const x of [13, 14, 17, 18]) l.set(x, 15, x === 14 || x === 17 ? MOON_HEART : MOON[4]);
+  },
   // her crook, taller than she is, the lantern of moonlight hung from its hook
   (l) => {
     l.line(26, 4, 26, 31, PALEWOOD[2]);

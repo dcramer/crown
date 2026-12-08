@@ -93,3 +93,26 @@ The Monk's relic is slung lower, behind his near shoulder: at 32 px it floated b
 A building small enough to fit whole at 3× (the Empire's and the Rimeswarm's walls, the Wellwrought's plinth) takes
 3× on a 64 px button, not 2×. That is the scale the busts already show at. Larger buildings keep the 2× cap. Flat, wide
 ones (the Rimeswarm's low pieces) are too wide for 3× and stay at 2×. Plate: `small-buildings-64.png`, main above.
+
+## 7. The hooded Elms apart, and the side's colour on every bust
+
+In the first pass, the Sentinel, Warden, Hauntress, Priestess and Talion read alike at 64 px: one pale face in a hood
+and a robe. The army chips at 1280 showed almost no team colour. The fix:
+
+- **Each head has its own outline:**
+  - **The Sentinel:** her leaf hood's tip cut high and leaning back (the Elms owner's suggestion), and her eyes
+    masked in dark leaf paint.
+  - **The Warden:** her antlers, and her face lost in the cowl's shadow but for two lamp-lit eyes.
+  - **The Hauntress:** her moon helm with a horns-up crescent crest and cheek guards, the glaive across the whole
+    frame, and the chest sash dropped (DISTINCTNESS 3).
+  - **The Priestess:** a moon crown, a silver crescent with the full moon set in it, on her hood. It replaces the
+    disc behind her, and her face is lit.
+  - **The Talion:** two owl's tufts on her cowl, and pale owl rings painted round her eyes.
+- **The side's colour has one place:** a ragged, lopsided lining at the hood's mouth. It runs down the near cheek, and
+  on the far side only to the eyes. This is the hood band DISTINCTNESS allows the Elms, and the Clause wears it in his
+  bear hood too. The Hauntress wears it as a mail hood under her helm. The beasts keep their collars, wing bars and
+  mantles. The old level hood bands are gone.
+
+Plates:
+- `elms-units-2.png`: the first pass above, the branch below (team 2, yellow).
+- `hud-1280-elms-army-2.jpg`: the army at 1280×720 in blue.
