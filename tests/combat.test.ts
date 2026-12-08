@@ -192,3 +192,26 @@ test('a soldier chasing a foe that walks away lands every blow it swings: a wago
     s.dispose();
   }
 });
+
+test('a soldier chasing a far foe on attack-move turns on one already in its reach; an attack order holds its target', () => {
+  // acquire() kept the target while it lived, so an archer walked on after a far foe past one it could already shoot
+  for (const ordered of [false, true]) {
+    const s = scenario({ map: 'waste', sides: ['crown', 'horn'] });
+    const c = s.clearing(30, 16, (256 * TILE) / 2, (256 * TILE) / 2);
+    const a = s.spawn('ranged', 0, tc(c.tx + 4), tc(c.tz + 8));
+    const far = s.spawn('melee', 1, tc(c.tx + 16), tc(c.tz + 8));
+    const near = s.spawn('melee', 1, tc(c.tx + 5), tc(c.tz + 11));
+    far.command({ type: 'standGround' });
+    near.command({ type: 'standGround' });
+    if (ordered) s.order(0, [a], { type: 'attack', target: far });
+    else {
+      s.order(0, [a], { type: 'attackMove', x: tc(c.tx + 26), z: tc(c.tz + 8) });
+      // already after the far one (a friend's foe, or the nearest when it took it up) with the near one in reach
+      a.target = far;
+    }
+    s.until(() => far.hp < far.maxHp || near.hp < near.maxHp, 20, 'the archer loosing');
+    if (ordered) assert.equal(near.hp, near.maxHp, 'an attack order keeps to its own target');
+    else assert.equal(far.hp, far.maxHp, 'the archer shot the far foe before the one in its reach');
+    s.dispose();
+  }
+});
