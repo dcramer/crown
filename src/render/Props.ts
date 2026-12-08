@@ -83,7 +83,7 @@ export class Props {
       this.rime = new RimeOverlay();
       this.scene.add(this.rime.mesh);
     }
-    this.rime.refresh(r.owner, r.version);
+    this.rime.refresh(r.owner, r.version, dt);
     for (const c of r.clouds) {
       if (!g.fog.isVisible(c.x, c.z)) continue;
       for (let k = 0; k < 3; k++) {

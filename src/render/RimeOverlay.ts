@@ -22,12 +22,12 @@ export class RimeOverlay {
     const mat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { uRime: { value: this.tex } },
+      uniforms: { uRime: { value: this.tex }, uTime: { value: 0 } },
       vertexShader: /* glsl */ `
         varying vec2 vXZ;
         void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D uRime; varying vec2 vXZ;
+        uniform sampler2D uRime; uniform float uTime; varying vec2 vXZ;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         vec2 hash2(vec2 p) { return vec2(hash(p), hash(p + 19.19)); }
         float vnoise(vec2 p) {
@@ -41,13 +41,30 @@ export class RimeOverlay {
           vec2 g = vec2(vnoise(w + vec2(k, 0.0)) - 0.5 - v, vnoise(w + vec2(0.0, k)) - 0.5 - v);
           return abs(v) / (length(g) + 0.002);
         }
-        // the Rimeswarm palette (src/pixel/rimeKit.ts CHITIN, GLOW) and the crust's own flesh, a narrow band of violet-grey:
-        // ground sits behind the swarm, so it stays a step under the drones' bodies and well off their pale ice (a crust
-        // from chitin-dark to frost-pale, glinting cream, read as camouflage and swallowed the drones on it)
-        const vec3 F0 = vec3(0.420, 0.400, 0.500), F1 = vec3(0.465, 0.450, 0.545), F2 = vec3(0.505, 0.495, 0.585), F3 = vec3(0.550, 0.545, 0.625);
+        // frozen living ground: a crust of cold blue-grey ice (src/pixel/rimeKit.ts ICE's dark half, greyed) over dark
+        // violet flesh, whose veins show through it and whose pores breathe the Mouth's light (GLOW). It sits behind the
+        // swarm: its mean stays well above the drones' chitin and its frost well under their pale ice, and on the
+        // Winterfold well under the snow, with its veins and dark lip, so it never reads as a pond.
+        // (it was a narrow band of lavender-grey flesh, four close steps: at 1x a flat lavender sheet, a tint, not ground)
+        const vec3 I0 = vec3(0.270, 0.300, 0.360), I1 = vec3(0.345, 0.383, 0.452), I2 = vec3(0.392, 0.435, 0.510), I3 = vec3(0.462, 0.505, 0.575);
+        const vec3 RIME = vec3(0.600, 0.635, 0.680), FLESH = vec3(0.200, 0.172, 0.270);
         const vec3 C1 = vec3(0.165, 0.141, 0.220), C2 = vec3(0.235, 0.200, 0.322);
         const vec3 G2 = vec3(0.478, 0.290, 0.816), G3 = vec3(0.690, 0.502, 1.0);
         const vec3 GLINT = vec3(0.700, 0.720, 0.760);
+        // a crack: the straight edges between plates of ice (cells 20 art pixels across), broken into open runs, since
+        // closed cells with a dark seam read as cobbles (a noise contour's curves read as more veins)
+        float crack(vec2 p) {
+          vec2 q = p / 20.0, i = floor(q), f = fract(q);
+          float d1 = 9.0, d2 = 9.0;
+          for (int y = -1; y <= 1; y++)
+            for (int x = -1; x <= 1; x++) {
+              vec2 o = vec2(float(x), float(y));
+              vec2 r = o + hash2(i + o) - f;
+              float d = dot(r, r);
+              if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+            }
+          return (sqrt(d2) - sqrt(d1)) * 20.0 < 1.1 && vnoise(p * 0.03 + 333.0) > 0.6 ? 1.0 : 0.0;
+        }
         void main() {
           // one art pixel at a time, like the terrain under it
           vec2 px = floor(vXZ * ${PPU.toFixed(1)});
@@ -69,33 +86,51 @@ export class RimeOverlay {
             return;
           }
           float h = hash(px);
-          // the body: a membrane swollen into soft lumps, lit from the upper left like the terrain, in four close steps
-          // (packed cells with a dark seam each read as cobbles)
+          // the body: a sheet of ice over the flesh, swollen into soft lumps lit from the upper left like the terrain: one
+          // tone with lit crowns and a little shade, its range carried by veins, cracks and frost (lumps in three or four
+          // steps blotched the crust into camouflage)
           float H = vnoise(px * 0.05) * 0.65 + vnoise(px * 0.12 + 37.0) * 0.35;
           vec2 pl = px + vec2(-1.2, -1.6);
           float lit = (H - vnoise(pl * 0.05) * 0.65 - vnoise(pl * 0.12 + 37.0) * 0.35) * 10.0;
-          float t = 0.5 + lit * 0.3 + (H - 0.5) * 0.35;
-          vec3 c = t < 0.3 ? F0 : t < 0.56 ? F1 : t < 0.78 ? F2 : F3;
+          // (shaded by the light's direction alone: shade by depth put dark blots in every hollow)
+          float t = 0.5 + lit * 0.6;
+          vec3 c = t < 0.3 ? I1 : t < 0.72 ? I2 : I3;
+          // glassy sheen: now and then a short diagonal glint across a lit crown, as on a frozen sheet
+          if (lit > 0.2 && hash(vec2(floor(px.x - px.y), floor((px.x + px.y) / 6.0))) > 0.985) c = RIME;
+          // hoar frost: sparse flecks gathered in drifts on the lit crowns (never as pale as the drones' ice)
+          if (H > 0.55 && lit > 0.05 && h > 0.93 && vnoise(px * 0.07 + 501.0) > 0.6) c = RIME;
           // wet sheen: now and then a single pixel on a lump's crown, facing the light
-          if (H > 0.66 && lit > 0.2 && h > 0.985) c = GLINT;
-          // veins: thin and dark violet, wandering between the lumps (long and warped, so they don't close into rings),
-          // a pore of the Mouth's light here and there; fainter capillaries between
+          if (H > 0.66 && lit > 0.2 && h > 0.988) c = GLINT;
+          // cracks in the ice: a dark line with its lower lip catching the light
+          if (crack(px) > 0.5) c = I0;
+          else if (crack(px - vec2(0.0, 1.0)) > 0.5) c = I3;
+          // veins: the flesh under the ice, a dark violet core wandering between the lumps in a soft band of shadow
+          // (long and warped, so they don't close into rings), and pores breathing the Mouth's light; capillaries between
           vec2 w = px * 0.018 + vec2(vnoise(px * 0.04 + 11.0), vnoise(px * 0.04 + 23.0)) * 2.0;
           float vd = contour(w + 5.0, 0.018);
           float width = 0.8 + vnoise(px * 0.04 + 77.0) * 0.7;
-          if (vd < width && vnoise(px * 0.04 + 41.0) > 0.28) {
+          float run = vnoise(px * 0.04 + 41.0);
+          if (vd < width && run > 0.28) {
             c = vd < width - 0.9 ? C1 : C2;
-            if (vd < 0.6 && hash(floor(px / 6.0) + 3.0) > 0.985) c = h > 0.5 ? G3 : G2;
+            // a pore: a few pixels of light on the vein, each on its own slow breath (view time, never the sim's)
+            vec2 cell = floor(px / 7.0);
+            float pore = hash(cell + 3.0);
+            if (vd < 0.9 && pore > 0.9) {
+              float breath = 0.5 + 0.5 * sin(uTime * 1.7 + pore * 40.0);
+              c = vd < 0.45 && breath > 0.45 ? G3 : G2;
+            }
+          } else if (vd < width + 1.8 && run > 0.24) {
+            c = mix(c, FLESH, 0.4);
           } else if (contour(px * 0.07 + vec2(vnoise(px * 0.09 + 51.0), vnoise(px * 0.09 + 63.0)) * 1.5, 0.07) < 0.5 && vnoise(px * 0.05 + 141.0) > 0.5) {
-            c = F0;
+            c = mix(c, FLESH, 0.3);
           }
           float a = 0.94;
-          // the rim: the crust thins to a dark lip over the ground, a lit line just inside it
+          // the rim: the crust thins to a dark lip over the ground, a lit, frosted line just inside it
           if (e < 0.5) {
             float lip = 0.45 + (vnoise(px * 0.21 + 3.0) - 0.5) * 0.04;
             if (e < lip) c = h > 0.5 ? C1 : C2;
-            else if (e < lip + 0.018) c = F3;
-            else c = mix(c, F0, 0.4);
+            else if (e < lip + 0.018) c = h > 0.8 ? RIME : I3;
+            else c = mix(c, I0, 0.4);
           }
           gl_FragColor = vec4(c, a);
         }`,
@@ -108,8 +143,10 @@ export class RimeOverlay {
     this.mesh.frustumCulled = false;
   }
 
-  /** Copy the grid into the texture when it has changed (a ring of tiles every two seconds, at most). */
-  refresh(owner: Uint8Array, version: number) {
+  /** Copy the grid into the texture when it has changed (a ring of tiles every two seconds, at most), and breathe. */
+  refresh(owner: Uint8Array, version: number, dt: number) {
+    const u = (this.mesh.material as THREE.ShaderMaterial).uniforms.uTime;
+    u.value = (u.value + dt) % 1000;
     if (version === this.seen) return;
     this.seen = version;
     for (let i = 0; i < owner.length; i++) this.data[i] = owner[i] ? 255 : 0;
