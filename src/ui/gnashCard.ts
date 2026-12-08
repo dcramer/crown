@@ -44,6 +44,19 @@ export function gnashDesc(k: BuildingKey): string | undefined {
   return d[k];
 }
 
+/** The Gnash's own buildings' lines on the selection card, where gnashDesc opens past it (undefined: its opening fits). */
+export function gnashCard(k: BuildingKey): string | undefined {
+  const P = GNASH.power;
+  const d: Partial<Record<BuildingKey, string>> = {
+    hall: `Builds every Gnash building in its sidebar. Makes ${P.seat} power; packs into a Yak.`,
+    mineworks: 'Seeded on a gold vein: pours it out as Bitterium for the Hogvesters to strip.',
+    tower: 'Sees Stealth Boars, the burrowed and the woods-hidden, while the power holds.',
+    guardtower: `Charges ${GNASH.charge} s, then burns one foe with a violet bolt at long range.`,
+    chapel: "Teaches the Tusk Riders the Stealth Boar's oath, once the Boar Pens stand.",
+  };
+  return d[k];
+}
+
 /** How far a sidebar building has come, for its button. */
 const pct = (s: Slot) => Math.floor(s.progress * 100);
 const named = (k: BuildingKey) => (k === 'hall' ? 'the Yak' : BUILDING_NAMES.horn[k]);

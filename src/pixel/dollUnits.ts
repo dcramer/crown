@@ -37,6 +37,8 @@ export interface FigureSpec {
   shieldOver?: boolean;
   /** A ring of light floating over the head, this ramp (dark to bright), painted after the outline so its hole stays open. */
   halo?: number[];
+  /** Rows the halo floats higher than its usual one row of sky over the head. */
+  haloUp?: number;
   build?: Build;
   /** Short legs: a stocky, low figure. */
   squat?: boolean;
@@ -260,7 +262,7 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
     // three rows over the head's outline: a full bar, the two ends with the sky between, a full bar
     // (a row of sky between ring and head, and in the ramp's violet, not its white: close and pale, the ring read
     // as a hat brim)
-    const y0 = neck - headP.ay - 5,
+    const y0 = neck - headP.ay - 5 - (s.haloUp ?? 0),
       r = view === 'side' ? 2 : 3;
     for (let x = -r; x < r; x++) {
       out.set(cx + x, y0, s.halo[1]);

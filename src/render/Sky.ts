@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
+import type { Building } from '../entities/Building';
 import { NEUTRAL } from '../core/defs';
 import { dhypot } from '../core/dmath';
 import { TILE } from '../world/GameMap';
@@ -98,7 +99,7 @@ export class Sky {
   private paintLights() {
     // by day with nothing burning, an empty map stays empty: skip the clear and the upload
     const light = this.g.weather.light;
-    const fire = this.flashesLive() || this.g.players.some((p) => p.buildings.some((b) => !b.dead && b.hp < b.def.hp * 0.5));
+    const fire = this.flashesLive() || this.g.players.some((p) => p.buildings.some((b) => !b.dead && b.built && b.hp < b.def.hp * 0.5));
     if (light >= 1 && !fire && !this.lightsOn) return;
     this.lightsOn = light < 1 || fire;
     const map = this.g.renderer.lightMap;
@@ -146,7 +147,8 @@ export class Sky {
         // (the Rimeswarm's buildings are flesh, with no hearth or lamp: they don't burn, and at night their throats
         // throw the Mouth's violet, fainter round the walls than a people's lamplight)
         const swarm = b.faction === 'rime';
-        const burning = b.hp < b.def.hp * 0.5 && !swarm;
+        // (a site rising is short of its hit points, not on fire: every one lit its plot orange)
+        const burning = b.built && b.hp < b.def.hp * 0.5 && !swarm;
         // firelight, flickering from one paint to the next (presentation only)
         if (burning) pool(cx, cz + b.size * 0.5, b.size * 1.6 + 5, 200 + Math.random() * 55, TORCH, true);
         // (a Council work off the grid, Ashlar's blackout above all, has its ley out: no light at all)
@@ -163,6 +165,14 @@ export class Sky {
         if (b.built && b.team !== NEUTRAL) pool(cx, cz + b.size * 0.55, b.size * 0.7 + 2.5, swarm ? 120 : 190, own);
         // (the Night Elms keep no fire: their hearths and windows throw their moonlight, not amber)
         if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90, l.c ?? (b.faction === 'wild' ? own : TORCH));
+      }
+    // the map's own lights (the Old Watchfire's beacon) belong to no player, so no list above holds them
+    if (light < 1)
+      for (const e of this.g.entities) {
+        if (e.kind !== 'building' || e.team !== NEUTRAL || e.dead || !this.g.view?.shown(e)) continue;
+        const b = e as Building;
+        const lights = this.g.view.look(b)?.model.root.userData.lights as BuildingLight[] | undefined;
+        if (lights) for (const l of lights) pool(b.cx / T + l.x / T, b.cz / T + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90, l.c ?? TORCH);
       }
     // a lamp's flame beside every built work's door: one texel at full strength, in whose square the grade draws a small
     // flame (the only light at the top of the range; pools stop at POOL_MAX). Painted last, so no pool dims it. The

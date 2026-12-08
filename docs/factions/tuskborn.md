@@ -54,6 +54,8 @@ The numbers are `GNASH` in `src/core/Gnash.ts` unless a line says otherwise.
 
 **Hogvesters and the Refinery.** A Hogvester fills 420 at 42 a second, then hauls it to the nearest Bitterium Refinery (1400 gold, which comes with one). The round is its own order, `haul`. **The haul is a trip, as C&C's harvester drives:** a Refinery stands at least 6 clear tiles off any field's outer ring (`GNASH.standoff`; the placement refuses nearer, for the AI and a player alike), so every load goes down a road where it can be caught. The Gnash start with the home vein in bloom, a Refinery by the Yurt and one Hogvester; a round trip home is about 24 s on the Vale (19.5 s with the Refinery on the field). (The haul landed 2026-12-07 with the load, the pour 24 → 28 and the Hogvester's speed 0.95 → 1.2 raised to hold the Gnash's income and wins where they were.)
 
+**Gathering** (the user, 2026-12-07: each people gathers as its homage does, and the peoples differ): **carry.** Hogvesters fill at the crystal field and haul each load to a Refinery (C&C's harvester); a Refinery put down nearer the field shortens the round.
+
 **The Construction Yurt and its sidebar.**
 - Every Gnash building is bought at a Yurt and built there. **Each standing Yurt is one slot** (the C&C 3 nod, where every construction yard adds a queue): one Yurt builds one thing at a time, three build three. A rich Brotherhood builds faster by unfolding more Yaks into Yurts. The slots share one sidebar, and only a standing, unpacked Yurt counts.
 - When it's done, it's placed whole within 6 tiles of another of the side's own Gnash buildings that stand on open ground. A Bitter Blossom or a Spirit Well is **no foothold**: to build by a far vein, a Yak goes there.
