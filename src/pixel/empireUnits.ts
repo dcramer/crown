@@ -25,53 +25,53 @@ const P = part;
 // Materials
 
 /** Undyed brown wool: the Monk's habit (the bible's Habit ramp, its four lighter steps). */
-const HABIT = [0x382618, 0x4e3622, 0x664830, 0x7e5c3e];
+export const HABIT = [0x382618, 0x4e3622, 0x664830, 0x7e5c3e];
 /** Padded linen: the archers' and the Crossbowman's jacks and coifs. Never white. */
-const QUILT = [0x4e483e, 0x6a6354, 0x878070, 0xa29a86];
+export const QUILT = [0x4e483e, 0x6a6354, 0x878070, 0xa29a86];
 /**
  * The levy's quilt: pale undyed linen, lit about L* 67-71, a step under the Long Swordsman's surcoat and yellower, its
  * quilting forced dark (the knight stays the brighter, crisper white).
  */
-const LEVY = [0x7a735f, 0x979079, 0xaba38b, 0xb6ae96];
-const CAP = [0x3e2c20, 0x5a4230, 0x765a42, 0x907456];
-const HAIR = [0x2a1e16, 0x3e2c1e, 0x584030, 0x6e5440];
+export const LEVY = [0x7a735f, 0x979079, 0xaba38b, 0xb6ae96];
+export const CAP = [0x3e2c20, 0x5a4230, 0x765a42, 0x907456];
+export const HAIR = [0x2a1e16, 0x3e2c1e, 0x584030, 0x6e5440];
 /** Mail: ringed with forced-dark pixels in the parts, so it reads as mail, not cloth. */
-const MAIL = [0x34363a, 0x50545a, 0x6e7278, 0x8e9296];
+export const MAIL = [0x34363a, 0x50545a, 0x6e7278, 0x8e9296];
 /** Plate, the Imperious Age's: brighter and cleaner than the line's steel. */
-const PLATE = [0x4a4e54, 0x767c84, 0xa4aab0, 0xc8ccca];
+export const PLATE = [0x4a4e54, 0x767c84, 0xa4aab0, 0xc8ccca];
 /** The Militia's cudgel: pale knotted ash, so it shows against the gambeson. */
-const CUDGEL = [0x6a5038, 0x8e7050, 0xae9068, 0xc8ae84];
-const ROPE = [0x5e5440, 0x7a6e54, 0x968a6c, 0xb0a484];
+export const CUDGEL = [0x6a5038, 0x8e7050, 0xae9068, 0xc8ae84];
+export const ROPE = [0x5e5440, 0x7a6e54, 0x968a6c, 0xb0a484];
 /** A relic's pale gold glow. */
-const GLOW = [0xa08040, 0xc8a858, 0xe0c878, 0xf0e0a8];
+export const GLOW = [0xa08040, 0xc8a858, 0xe0c878, 0xf0e0a8];
 /** The bowmen's hoods and coifs: dark wool, the dark top over the surcoat's white. */
-const HOOD = [0x221c16, 0x30281f, 0x42372a, 0x564838];
+export const HOOD = [0x221c16, 0x30281f, 0x42372a, 0x564838];
 /** Caparison skirts: dark dyed wool, the Cavalierish's. */
-const WOOL = [0x2c2a2e, 0x403c40, 0x585256, 0x6e686a];
-const BAY = [0x382a1e, 0x52402e, 0x6c5640, 0x86705a];
-const WHITE = [0x8a887e, 0xaeaaa0, 0xcac6b8, 0xdedacc];
+export const WOOL = [0x2c2a2e, 0x403c40, 0x585256, 0x6e686a];
+export const BAY = [0x382a1e, 0x52402e, 0x6c5640, 0x86705a];
+export const WHITE = [0x8a887e, 0xaeaaa0, 0xcac6b8, 0xdedacc];
 /** Dame Isolde's charger: a dapple grey, a step under her white housing. */
 /** The lining of Dame Isolde's cape, deep slate (L* 25-35): the dark between her white cape and her white horse. */
-const SLATE = [0x2c3037, 0x3a3f47, 0x454b54, 0x50565f];
-const DAPPLE = [0x6c6a66, 0x8c8984, 0xaba7a0, 0xc4c0b6];
+export const SLATE = [0x2c3037, 0x3a3f47, 0x454b54, 0x50565f];
+export const DAPPLE = [0x6c6a66, 0x8c8984, 0xaba7a0, 0xc4c0b6];
 /** The Empire's white: an off-white linen surcoat, lit about L* 75 (never pure white), from the Long Swordsman on. */
-const SURCOAT = [0x8a8474, 0xaca592, 0xc0b9a2, 0xcac3ac];
+export const SURCOAT = [0x8a8474, 0xaca592, 0xc0b9a2, 0xcac3ac];
 /** The cavalry's housings: off-white a step under the surcoat, so the rider stays the brightest white. */
-const SHIELD_FACE = [0x7c7768, 0x9c9684, 0xb0aa96, 0xbab4a0];
+export const SHIELD_FACE = [0x7c7768, 0x9c9684, 0xb0aa96, 0xbab4a0];
 /** The Villein's undyed fawn wool, yellower and lighter than the Monk's habit. */
-const FAWN = [0x4a3c2a, 0x66543a, 0x82704e, 0x9c8a66];
+export const FAWN = [0x4a3c2a, 0x66543a, 0x82704e, 0x9c8a66];
 /** The archers' green-brown jerkin. */
-const JERKIN = [0x2e3224, 0x434634, 0x5c5c44, 0x747056];
+export const JERKIN = [0x2e3224, 0x434634, 0x5c5c44, 0x747056];
 /** Dame Isolde's hair, grey at the temples: thirty-one years on. */
-const GREYHAIR = [0x5e5a54, 0x807a70, 0xa09a8e, 0xbab4a8];
+export const GREYHAIR = [0x5e5a54, 0x807a70, 0xa09a8e, 0xbab4a8];
 /** The Villein's straw hat: dull and a step darker than his linen, so the surcoat stays his lightest thing. */
-const STRAW = [0x3e3420, 0x56482c, 0x6e5e3c, 0x84724c];
+export const STRAW = [0x3e3420, 0x56482c, 0x6e5e3c, 0x84724c];
 /** The Villein's burlap sack. */
-const BURLAP = [0x4a4030, 0x665a42, 0x847658, 0x9e906e];
+export const BURLAP = [0x4a4030, 0x665a42, 0x847658, 0x9e906e];
 /** The turnip tops out of the sack's mouth: drab olive-brown earth, a step under the burlap (green is the Elms'). */
-const TOPS = [0x302e20, 0x46432e, 0x5c583e, 0x716a4e];
+export const TOPS = [0x302e20, 0x46432e, 0x5c583e, 0x716a4e];
 /** The Monk's crook lamp, dim amber (under the team swap's red test; the Hymn's ring is his bright light). */
-const LAMP = [0x6a5430, 0x8a7040, 0xb09050, 0xc8a860];
+export const LAMP = [0x6a5430, 0x8a7040, 0xb09050, 0xc8a860];
 /**
  * The dye shaded a step lighter, for colour set on pale linen or worn low on dark hose: at night the dye's darkest
  * step sank into the cloth round it (the darker sides, teal and violet, lost to the body under the night grade), and
@@ -474,13 +474,13 @@ const SWINGING_FRONT: FigureSpec = { ...SWINGING, weapon: [mattock[0], plot(lash
  */
 const DYE_LIGHT = [R.team[1], R.team[2], R.team[2], R.team[3]];
 /** The kite's faces by Age, one value: tarred plank, iron, blued steel. */
-const TAR = [0x201912, 0x2e241a, 0x3e3124, 0x504030];
+export const TAR = [0x201912, 0x2e241a, 0x3e3124, 0x504030];
 /** The kite's back: dark wood, a step over the tarred face. */
-const BACKWOOD = [0x2a2018, 0x3e3024, 0x524030, 0x64503c];
-const IRON_FACE = [0x1e1f23, 0x2c2e34, 0x3c3f46, 0x51555c];
-const BLUED = [0x181c28, 0x232a3a, 0x30394e, 0x424d66];
+export const BACKWOOD = [0x2a2018, 0x3e3024, 0x524030, 0x64503c];
+export const IRON_FACE = [0x1e1f23, 0x2c2e34, 0x3c3f46, 0x51555c];
+export const BLUED = [0x181c28, 0x232a3a, 0x30394e, 0x424d66];
 /** The blued steel rim: light, so the dark kite keeps its outline at night. */
-const BLUED_RIM = [0x56627a, 0x7a879e, 0xa2aec2, 0xc8d0dc];
+export const BLUED_RIM = [0x56627a, 0x7a879e, 0xa2aec2, 0xc8d0dc];
 
 const LINE_MATS: Mats = { v: TAR, r: ROPE, u: BACKWOOD, a: R.leather, s: R.skin, f: HAIR, c: QUILT, t: DYE_LIGHT, b: R.leather, l: R.cloth, h: R.steel, m: MAIL, w: R.steel, d: R.wood, o: CUDGEL, g: R.gold, i: R.iron, p: PLATE, e: SURCOAT };
 
@@ -1476,33 +1476,6 @@ function trebuchet(team: number, look: number): MWFrames {
 
 export function empireEngine(k: UnitKey, team: number, look: number): MWFrames | null {
   return k === 'siege' ? trebuchet(team, look) : null;
-}
-
-/** The Trebuchet's portrait (pixel/busts.ts): its three-quarter view in the pose of its look, cut to 32 square on the bottom edge. */
-export function empireEngineBust(team: number, look: number): Pix[] {
-  const row = trebuchet(team, look).frames[1];
-  return (look ? [row[0], row[0]] : [row[4], row[5]]).map((src) => {
-    let x0 = src.w,
-      x1 = -1,
-      y1 = -1;
-    for (let y = 0; y < src.h; y++)
-      for (let x = 0; x < src.w; x++)
-        if (src.px[y * src.w + x]) {
-          x0 = Math.min(x0, x);
-          x1 = Math.max(x1, x);
-          y1 = y;
-        }
-    const out = new Pix(32, 32);
-    const ox = Math.round(16 - (x0 + x1 + 1) / 2),
-      oy = 31 - y1;
-    for (let y = 0; y < 32; y++)
-      for (let x = 0; x < 32; x++) {
-        const sx = x - ox,
-          sy = y - oy;
-        if (sx >= 0 && sy >= 0 && sx < src.w && sy < src.h) out.px[y * 32 + x] = src.px[sy * src.w + sx];
-      }
-    return out;
-  });
 }
 
 /**
