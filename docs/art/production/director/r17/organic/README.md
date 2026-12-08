@@ -64,3 +64,41 @@ Plate: `stones-8x.png` (the stamps at 8×).
   of 23 s, inside the minute AGENTS.md allows.
 - **Draws.** None added: this is baked ground and stamps.
 - **perf-scene.** See the commit message.
+
+## 4. The mire's edge, the clearings, the cliffs (follow-up)
+
+The coordinator's three follow-ups to `d93f8f36`. All three are in `src/world/PixelTerrain.ts`, paint only.
+
+- **The bog's outline.** The bog ended on a line: a lit sward lip, then a strip of wet mud all the way round. Now:
+  - one edge, moved in and out by a clumped noise, so tussocks of marsh sward stand out in the meadow and tongues of
+    the meadow reach into the bog;
+  - a fine warp over the broad one, so the bank wanders in bays;
+  - wet mud shows through along the margin in clumps, and pools sit at the margin too;
+  - the dark tone fades out through the tussocks rather than stopping on a line. A lighter band all round the margin
+    drew a halo, so only the tussocks out in the meadow lighten.
+- **The bare clearing beside it.** Its edge was a smooth polygon whatever was added to its value, because its field
+  is steep. The earth's field now takes a fine warp of a few pixels too, so the clearing's rim frays like a road's.
+- **The Mirefields marsh** passes the rule that walkable ground never reads as blocked. It is tussocky sward with
+  small sunk pools, not open water, and the new edge blends it into the meadow (`mirefields-day-1x.jpg`).
+- **The Winterfold's cliffs** failed: they read as masonry. Most of what read as a wall was a north-facing edge, a band
+  of shaded rock of even width with pale snow on both sides. Now:
+  - the band's far edge breaks on the slabs and wanders along the cliff;
+  - ground (snow, on the Winterfold) lies between some slabs and on their tops, so the edge is outcrops, not a band;
+  - a flank breaks the same way.
+- **Every cliff face** is now rough slabs, the mountains' crags a size larger, each its own tone and rounded away from
+  the sun, with dark seams and lit tops. It was tiers of blocks: uneven, but in snow still a built wall. The face's
+  height wanders by half again along a cliff, and its foot ends on the slabs' own edges.
+
+Plates (main on the left or on top):
+- `mire-day-3x.png`, `mire-night-3x.png`, `mire-day-1x.jpg`, `mire-night-1x.jpg`: the Vale's bog and its clearing.
+- `mirefields-day-1x.jpg`: the Mirefields.
+- `winter-cliff-day-3x.png`, `winter-cliff-night-3x.png`, `winter-cliff-day-1x.jpg`: the base plateau's edge on the
+  Winterfold.
+- `vale-cliff-day-3x.png`, `vale-cliff-night-3x.png`: the Vale's cliff (r16's spot), so the slabs are seen in the
+  grass theme too.
+
+Cost (production builds):
+- whole-map repaint, four interleaved runs: main 5.8 s, branch 6.1 s (+5%);
+- `perf-scene --night`, both orders: 59.7 fps on both builds, GPU 0.89-0.97 ms, with draws unchanged.
+
+No generated art was needed. PixelLab spend for this round: $0.
