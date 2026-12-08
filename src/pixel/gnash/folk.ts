@@ -31,7 +31,7 @@
  *
  * Painted in rig units: x forward (profile) or to the viewer's right (head-on), y up from the ground, 1 px a unit.
  */
-import { Pix } from '../Pix';
+import { Pix, hash2 } from '../Pix';
 import type { Ramp } from '../palette';
 import { BITTER, BONE, BRONZE, DEAD, DYE, FIRE, FUR, GREY, HIDE, HOLLOW, HOT, SKIN, SOOT, STRAP, TEAM, UNIT_INK, ball, bar, column, shard, slab, tone } from './kit';
 import { BOB, STRIDE, quarterX, type Ask, type Painter } from '../elms/rig';
@@ -1483,20 +1483,17 @@ function corpsePlan(f: Folk): Pix {
   const T = f.sh - f.hip + 0.6,
     L = f.hip,
     Bw = f.broad * 0.8;
-  const U = (u: number) => r(f.w / 2 + u - (T - L) / 2),
-    V = (v: number) => r(f.h / 2 + v);
+  const Uf = (u: number) => f.w / 2 + u - (T - L) / 2,
+    Vf = (v: number) => f.h / 2 + v,
+    U = (u: number) => r(Uf(u)),
+    V = (v: number) => r(Vf(v));
   // a limb two pixels thick from (u0, v0) to (u1, v1)
   const limb = (l: Pix, u0: number, v0: number, u1: number, v1: number, c: number) => {
     l.line(U(u0), V(v0), U(u1), V(v1), c);
     l.line(U(u0), V(v0) + 1, U(u1), V(v1) + 1, c);
   };
-  // the legs back from the hips, a little apart, boots at their ends; or the robe's skirt spread
-  if (f.robe)
-    part(p, (l) => {
-      const fl = (f.flare ?? 0) * 0.6 + 0.6;
-      slab(l, [[U(0.6), V(-Bw)], [U(0.6), V(Bw)], [U(-L), V(Bw + fl)], [U(-L), V(-Bw - fl)]], f.robe!, 0.55, 0.35);
-      if (f.hem) hide(l, [[U(-L + 2.6), V(-Bw - fl)], [U(-L + 2.6), V(Bw + fl)], [U(-L), V(Bw + fl)], [U(-L), V(-Bw - fl)]], 0.6, 0.35);
-    });
+  // the legs back from the hips, a little apart, boots at their ends; a robed man is one heap of cloth
+  if (f.robe) robed(p, f, T, L, Bw, Uf, Vf);
   else
     part(p, (l) => {
       for (const sd of [-1, 1]) {
@@ -1510,7 +1507,7 @@ function corpsePlan(f: Folk): Pix {
       for (let v = -Bw + 0.4, i = 0; v <= Bw; v += 3, i++) l.rect(U(-L * 0.55), V(v), U(0.4) - U(-L * 0.55), 2, (x, y) => tone(DYE, i & 1 ? 0.54 : 0.66, x, y));
     });
   if (f.drape === 'rag') part(p, (l) => hide(l, [[U(0.6), V(-1.6)], [U(0.6), V(1.6)], [U(-L * 0.6), V(1.2)], [U(-L * 0.6), V(-1.2)]], 0.6, 0.3, f.cloth));
-  part(p, (l) => {
+  if (!f.robe) part(p, (l) => {
     // the back, broad and lit along its far edge, the belt across the hips
     slab(l, [[U(0), V(-Bw + 0.6)], [U(T), V(-Bw - 0.2)], [U(T), V(Bw + 0.2)], [U(0), V(Bw - 0.6)]], f.coat, 0.66, 0.36);
     l.line(U(0.6), V(-Bw + 0.6), U(0.6), V(Bw - 0.6), STRAP[0]);
@@ -1523,7 +1520,7 @@ function corpsePlan(f: Folk): Pix {
     if (f.pelt) hide(l, [[U(T + 0.4), V(-Bw - 0.8)], [U(T + 0.4), V(Bw + 0.8)], [U(T - 2.2), V(Bw + 1)], [U(T - 2.2), V(-Bw - 1)]], 0.72, 0.5, FUR);
   });
   // one arm flung out past the head, the other bent at his side
-  part(p, (l) => {
+  if (!f.robe) part(p, (l) => {
     const fist = f.arms === 'censer' ? SOOT[0] : f.skin[2];
     limb(l, T - 0.6, -Bw, T + 3.6, -Bw - 1.6, f.coat[2]);
     l.rect(U(T + 3.6), V(-Bw - 1.6), 2, 2, fist);
@@ -1564,10 +1561,13 @@ function corpsePlan(f: Folk): Pix {
     }
     if (f.arms === 'keg') keg(l, U(T - 2.4), V(-Bw - 4), 0, 7);
     if (f.arms === 'staff' || f.arms === 'censer') {
+      // dropped from his flung hand, its foot slid out away from him
       const x1 = U(T + 6),
-        y = V(Bw + 2.8);
-      l.line(U(-L), y, x1, y, BONE[2]);
-      l.line(U(-L + 1), y + 1, x1 - 1, y + 1, BONE[3]);
+        y = V(-Bw - 6.8),
+        x0 = U(-L + 2.4),
+        y0 = V(-Bw - (f.flare ?? 0) * 0.6 - 9.2);
+      l.line(x0, y0, x1, y, BONE[2]);
+      l.line(x0 + 1, y0 + 1, x1 - 1, y + 1, BONE[3]);
       if (f.arms === 'staff') {
         l.line(x1, y - 2, x1 + 2, y, BRONZE[3]);
         l.line(x1, y + 2, x1 + 2, y, BRONZE[2]);
@@ -1576,6 +1576,113 @@ function corpsePlan(f: Folk): Pix {
     }
   });
   return centred(p);
+}
+
+/** The Hand and the Ruk face down: one ragged heap of robe, wide at the shoulders and the spread hem, a sleeve flung out past the head. */
+function robed(p: Pix, f: Folk, T: number, L: number, Bw: number, Uf: (u: number) => number, Vf: (v: number) => number) {
+  const R = f.robe!,
+    s = f.w,
+    fl = (f.flare ?? 0) * 0.6 + 0.6,
+    u0 = -L - 0.4,
+    u1 = T + 0.8;
+  // half the robe's width along the body: spread at the hem, pinched at the waist, out at the shoulders
+  const knots: [number, number][] = [[u0, Bw + fl + 1.8], [-L * 0.5, Bw * 0.75 + fl * 0.3], [0, Bw * 0.72], [T - 2.8, Bw + 1.6], [T - 0.6, Bw + 1], [u1, Bw - 1.2]];
+  const half = (u: number) => {
+    for (let i = 1; i < knots.length; i++)
+      if (u <= knots[i][0]) {
+        const [a, ha] = knots[i - 1],
+          [b, hb] = knots[i];
+        return ha + ((hb - ha) * (u - a)) / (b - a);
+      }
+    return knots[knots.length - 1][1];
+  };
+  // the skirt slewed toward the ground's side, as the legs went under it
+  const mid = (u: number) => (u < 0 ? (-u / L) * 1.6 : 0);
+  // lobes of cloth along each edge, every other one pushed out
+  const jag = (i: number, k: number) => (i & 1 ? 0.9 : -0.5) * (k === 1 ? 1 : -1) * (i % 4 === k ? 0.4 : 1) + (hash2(i, k, s) - 0.5) * 0.8;
+  const us: number[] = [];
+  for (let u = u0; u < u1 - 0.8; u += 2) us.push(u);
+  us.push(u1);
+  const pts: [number, number][] = [];
+  us.forEach((u, i) => pts.push([Uf(u), Vf(mid(u) - half(u) - jag(i, 1))]));
+  for (let i = us.length - 1; i >= 0; i--) pts.push([Uf(us[i]), Vf(mid(us[i]) + half(us[i]) + jag(i, 2))]);
+  // the hem in tongues of uneven length
+  const hh = half(u0);
+  for (let v = hh - 1, i = 0; v > -hh + 0.6; v -= 1.5, i++) pts.push([Uf(u0 + 1.2 - (i & 1 ? 2.6 : 0.6) * hash2(i, 3, s) - (i & 1)), Vf(mid(u0) + v)]);
+  part(p, (l) => {
+    l.poly(pts, (x, y) => {
+      const u = x + 0.5 - Uf(0),
+        v = y + 0.5 - Vf(0) - mid(u),
+        w = half(u);
+      // a hem of the Ruk's colour showing in places along the ragged edge
+      if (f.hem && u < u0 + 2.2 && hash2(Math.floor((v + 20) / 2.4), 5, s) > 0.5) return tone(DYE, 0.6 - (v + w) / (4 * w), x, y);
+      return tone(R, 0.62 - (0.36 * (v + w)) / (2 * w), x, y);
+    });
+    // folds fanning up from the hem and one under the flung arm: a dark crease, lit along its far side
+    const fold = (a: number, b: number, c: number, e: number) => {
+      const x0 = r(Uf(a)),
+        y0 = r(Vf(b + mid(a))),
+        x1 = r(Uf(c)),
+        y1 = r(Vf(e + mid(c)));
+      l.line(x0, y0 - 1, x1, y1 - 1, R[3]);
+      l.line(x0, y0, x1, y1, R[0]);
+    };
+    const n = f.hem ? 3 : 2;
+    for (let k = 1; k <= n; k++) {
+      const v = -hh + (2 * hh * k) / (n + 1);
+      fold(u0 + 1.4, v * 0.8, -L * 0.3 + (hash2(k, 4, s) - 0.5) * 3, v * 0.25);
+    }
+    fold(T - 2, -Bw + 0.4, T - 5.4, -Bw * 0.3);
+    // the Hand's stole down his back, slipping off his hip to the ground
+    if (f.drape === 'stole')
+      for (let x = r(Uf(-L + 0.4)); x <= r(Uf(T - 1)); x++) {
+        const u = x + 0.5 - Uf(0),
+          c = r(Vf(u > 0 ? (u % 4 < 2 ? -0.4 : 0.4) : mid(u) + (-u / L) * (Bw + fl + 1.6))),
+          wd = u < -L * 0.4 ? 1 : 2;
+        for (let y = c - 1; y < c + wd; y++) l.set(x, y, tone(DYE, 0.66 - (0.3 * (y - c + 1)) / 2, x, y));
+        if (u < -L + 1.6 && x & 1) l.set(x, c + wd, DYE[0]);
+      }
+  });
+  // the sleeves: one flung out past his head, the hand out of its cuff; the other bent under him at his side
+  part(p, (l) => {
+    const fist = f.arms === 'censer' ? SOOT[0] : f.skin[2];
+    slab(l, [[Uf(T - 3), Vf(-Bw - 1)], [Uf(T - 0.6), Vf(-Bw)], [Uf(T + 2.6), Vf(-Bw - 3.4)], [Uf(T + 1), Vf(-Bw - 5.8)]], R, 0.74, 0.3);
+    l.rect(r(Uf(T + 2.2)), r(Vf(-Bw - 5.6)), 2, 2, fist);
+    l.set(r(Uf(T + 3.2)), r(Vf(-Bw - 5.6)), fist);
+    l.set(r(Uf(T + 3.2)), r(Vf(-Bw - 4.4)), fist);
+    slab(l, [[Uf(T - 1.8), Vf(Bw + 0.4)], [Uf(T - 3.8), Vf(Bw + 0.6)], [Uf(T - 5.4), Vf(Bw + 3)], [Uf(T - 3.4), Vf(Bw + 3.2)]], R, 0.5, 0.2);
+    l.rect(r(Uf(T - 6.4)), r(Vf(Bw + 2.2)), 2, 2, f.arms === 'censer' ? SOOT[0] : f.skin[1]);
+  });
+  if (f.drape === 'mantle')
+    part(p, (l) => {
+      // the mantle across his shoulders, its lower edge torn
+      const m: [number, number][] = [[Uf(T - 0.4), Vf(-Bw - 1.4)], [Uf(T - 0.4), Vf(Bw + 1.4)]];
+      for (let v = Bw + 1.8, i = 0; v > -Bw - 2; v -= 1.3, i++) m.push([Uf(T - 4.4 - (i & 1 ? 2 : 0.4) * (0.5 + hash2(i, 6, s))), Vf(v)]);
+      hide(l, m, 0.62, 0.3);
+    });
+  if (f.pelt)
+    part(p, (l) => l.ellipse(Uf(T - 0.8), Vf(0), 1.8, Bw - 0.4, (x, y, nx, ny) => (nx * nx + ny * ny > 0.5 && hash2(x, y, s) > 0.5 ? null : tone(FUR, 0.8 - ny * 0.2, x, y))));
+  if (f.gear === 'braids')
+    part(
+      p,
+      (l) => {
+        // his white hair loose: locks back over the mantle, two more out on the ground beside his head
+        for (let k = 0; k < 6; k++) {
+          const a = -1 + (2 * k) / 5,
+            x0 = r(Uf(T + 0.6)),
+            y0 = r(Vf(a * 1.6)),
+            x1 = r(Uf(T - 4 - hash2(k, 7, s) * 2.2)),
+            y1 = r(Vf(a * (Bw + 0.6)));
+          l.line(x0, y0, x1, y1, GREY[k & 1 ? 3 : 4]);
+          l.set(x1, y1 + (a < 0 ? -1 : 1), GREY[2]);
+        }
+        for (const sd of [-1, 1]) {
+          l.line(r(Uf(T + 2)), r(Vf(sd * 3)), r(Uf(T + 5.4)), r(Vf(sd * 5)), GREY[3]);
+          l.line(r(Uf(T + 1)), r(Vf(sd * 3)), r(Uf(T + 3.6)), r(Vf(sd * 5.6)), GREY[2]);
+        }
+      },
+      null,
+    );
 }
 
 /** `q` moved so its opaque box sits in the middle of the canvas. */
