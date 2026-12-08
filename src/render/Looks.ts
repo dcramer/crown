@@ -109,6 +109,8 @@ export class Looks {
   private marks: SelectMarks;
   private heroes: HeroRings;
 
+  /** A vein's look turned spent (its top-left tile): the ground's spoil follows it (render/GameView.ts sets it). */
+  veinSpent?: (tx: number, tz: number) => void;
   /** A crowd or the 1× view: units' bars go thin (ui/fieldBars.ts; render/GameView.ts sets it each frame). */
   compact = false;
   /**
@@ -468,7 +470,10 @@ export class Looks {
     const p = b.progress;
     // (a Night Elm ancient rooting again stands as itself, not a seed mound: elmsLook.ts)
     const st: Stage = (vis && colonyStage(g, b)) || (!b.built && !rooting(g, b) ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage);
-    if (st !== l.stage) m.setStage((l.stage = st));
+    if (st !== l.stage) {
+      m.setStage((l.stage = st));
+      if (st === 'spent') this.veinSpent?.(b.tx, b.tz);
+    }
     m.animate(dt, b.anim);
     if (vis) rootingFx(g, this.fx, b, m.body, dt);
     if (vis) colonyFx(g, this.fx, b, m.body, dt);
