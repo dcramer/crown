@@ -301,6 +301,44 @@ test('the Hydrolisk reaches further than any archer, and is frail', () => {
   assert.ok(unitDef('rime', 'ranged').hp < unitDef('crown', 'ranged').hp);
 });
 
+test("a Rime Tumour buds only onto open ground all round, never beside a wood or a wall where it narrows the way through", () => {
+  // a bud dropped into the mouth of the Rimebound's own ramp, against the trees, halved it: wagons and Drains coming
+  // up met Defrosters and Hydrolisks going down in the one tile left, 528 stalls in one game
+  const { s, maw } = swarm();
+  const g = s.game,
+    m = g.map;
+  s.step(20);
+  const hild = s.spawn('hild', 0, maw.cx + 6, maw.cz + 6);
+  hild.mana = 200;
+  let at: { tx: number; tz: number } | null = null;
+  for (let r = 7; r < 12 && !at; r++)
+    for (const [dx, dz] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
+      const tx = maw.tx + 2 + dx,
+        tz = maw.tz + 2 + dz;
+      if (!at && g.canPlace(0, 'tumour', tx, tz) && g.rime.at(tx, tz) === 1) at = { tx, tz };
+    }
+  assert.ok(at, 'no rime to lay on');
+  s.order(0, [hild], { type: 'cast', spell: 'tumour', x: at!.tx * 2 + 1, z: at!.tz * 2 + 1 });
+  s.until(() => s.buildings(0, 'tumour').length > 0, 10, 'the tumour');
+  // a tree just beside every spot it could bud to: each is now the side of a gap
+  const t = s.buildings(0, 'tumour')[0];
+  let spots = 0;
+  for (const [dx, dz] of [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]]) {
+    const tx = t.tx + dx * SWARM.bud.reach,
+      tz = t.tz + dz * SWARM.bud.reach;
+    if (g.rime.at(tx, tz) !== 1 || !g.canPlace(0, 'tumour', tx, tz)) continue;
+    spots++;
+    if (m.landFree(tx + 1, tz)) m.trees[tz * 256 + tx + 1] = 1;
+  }
+  m.version++;
+  assert.ok(spots > 0, 'nowhere to bud even before the trees');
+  s.step(SWARM.bud.after + 2);
+  for (const b of s.buildings(0, 'tumour'))
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dx = -1; dx <= 1; dx++) if (dx || dz) assert.ok(m.landFree(b.tx + dx, b.tz + dz), `a tumour at ${b.tx},${b.tz} stands against ${b.tx + dx},${b.tz + dz}`);
+  s.dispose();
+});
+
 test('a Rime Tumour buds one more out on its rime once, and that one buds in turn', () => {
   const { s, maw } = swarm();
   const g = s.game;

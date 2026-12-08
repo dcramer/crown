@@ -21,7 +21,8 @@ export type MarkKind = RingKind | 'spell';
 
 // lit near arc, shaded far arc: own green, allies teal, foes red, the neutral world gold
 export const TONES: Record<MarkKind, [number, number]> = {
-  own: [0x7ee86a, 0x4fae44],
+  // (a step down from SC2's bright green: a group's overlapping rings were the loudest thing on a muted field)
+  own: [0x6cc05c, 0x3a7c34],
   ally: [0x6cd4e4, 0x3e94a6],
   enemy: [0xff6a52, 0xc23c2e],
   neutral: [0xf0d070, 0xb0963e],

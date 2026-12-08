@@ -201,6 +201,8 @@ const G: Record<string, string> = {
   stand: `<defs>${goldG('g')}<linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c0402e"/><stop offset="1" stop-color="#6a1810"/></linearGradient></defs><path d="M18 6v46" stroke="#1e140a" stroke-width="7" stroke-linecap="round"/><path d="M18 6v46" stroke="#c8a870" stroke-width="3.5" stroke-linecap="round"/><circle cx="18" cy="6" r="4" fill="url(#g)" stroke="#2a1c08" stroke-width="1.5"/><path d="M21 10h32l-7 10 7 10H21z" fill="url(#r)" stroke="#2a0a06" stroke-width="2"/><path d="M21 17h27" stroke="url(#g)" stroke-width="3"/><path d="M6 56c2-5 7-7 12-7s10 2 12 7z" fill="#6a6258" stroke="#1e1a16" stroke-width="2"/><path d="M10 54l4-2M22 52l4 2" stroke="#9a9286" stroke-width="2"/>`,
   harvest: `<defs>${metal('m')}${woodG('w')}</defs><path d="M14 54L44 18" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M30 8c12-2 22 4 26 14-8-6-18-8-28-4z" fill="url(#m)" stroke="#222" stroke-width="1.2"/><path d="M50 54L26 26" stroke="url(#w)" stroke-width="5" stroke-linecap="round"/><path d="M18 18l10-6 6 10-10 6z" fill="url(#m)" stroke="#222" stroke-width="1.2"/>`,
   return: `<defs>${goldG('g')}</defs><path d="M20 22c-8 6-10 18-6 26 3 6 10 8 18 8s15-2 18-8c4-8 2-20-6-26z" fill="#8b6239" stroke="#3a2412" stroke-width="2"/><path d="M22 22c2-6 18-6 20 0" fill="none" stroke="#3a2412" stroke-width="3"/><circle cx="32" cy="38" r="7" fill="url(#g)" stroke="#5a3a10"/><path d="M28 38h8" stroke="#5a3a10" stroke-width="2"/>`,
+  // the Town Sentry's bell: bronze, swinging, its clapper out and the ring of it either side
+  bell: `<defs>${goldG('g')}</defs><path d="M30 4h4v6h-4z" fill="#3a2a18"/><path d="M32 8c-10 0-14 8-14 18v12l-6 8h40l-6-8V26c0-10-4-18-14-18z" fill="url(#g)" stroke="#2a1a08" stroke-width="2.5"/><path d="M24 22c0-6 3-9 7-10" fill="none" stroke="#f0dca0" stroke-width="3" stroke-linecap="round"/><path d="M12 46h40" stroke="#5e4216" stroke-width="3"/><circle cx="32" cy="52" r="5" fill="#5e4216" stroke="#2a1a08" stroke-width="2"/><g fill="none" stroke="#f0dca0" stroke-width="3" stroke-linecap="round"><path d="M8 22c-3 4-3 10 0 14M56 22c3 4 3 10 0 14"/><path d="M3 18c-5 7-5 15 0 22M61 18c5 7 5 15 0 22" opacity=".6"/></g>`,
   repair: `<defs>${metal('m')}${woodG('w')}</defs><path d="M18 52l20-24" stroke="url(#w)" stroke-width="6" stroke-linecap="round"/><path d="M30 14l16-6 10 10-6 16-6-4-10-10z" fill="url(#m)" stroke="#222" stroke-width="1.5"/>`,
   build: `<defs>${metal('m')}${woodG('w')}</defs><rect x="8" y="38" width="48" height="8" fill="url(#w)" stroke="#3a2412"/><rect x="12" y="28" width="40" height="8" fill="url(#w)" stroke="#3a2412"/><path d="M40 6l12 4-4 10-12-4z" fill="url(#m)" stroke="#222"/><path d="M42 14L30 30" stroke="#5a3a1c" stroke-width="4" stroke-linecap="round"/>`,
   build2: `<defs>${metal('m')}${goldG('g')}</defs><path d="M12 56V24h8v-8h6v8h12v-8h6v8h8v32z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M28 56V42a4 4 0 0 1 8 0v14z" fill="#222"/><path d="M32 4v12" stroke="#444" stroke-width="2"/><path d="M33 4h12l-4 4 4 4H33z" fill="#b8282a"/>`,
@@ -212,7 +214,10 @@ const G: Record<string, string> = {
   blizzard: `<g stroke="#bfe8ff" stroke-width="4" stroke-linecap="round"><path d="M32 6v52M9 19l46 26M9 45l46-26"/><path d="M32 14l-6-6M32 14l6-6M32 50l-6 6M32 50l6 6" /></g><circle cx="32" cy="32" r="5" fill="#fff"/>`,
   polymorph: `<circle cx="30" cy="34" r="16" fill="#f2f0ea" stroke="#999" stroke-width="2"/><circle cx="20" cy="28" r="8" fill="#f8f8f4"/><circle cx="40" cy="28" r="8" fill="#f8f8f4"/><ellipse cx="48" cy="30" rx="8" ry="7" fill="#2a2420"/><circle cx="51" cy="28" r="1.5" fill="#fff"/><path d="M22 48v8M36 48v8" stroke="#2a2420" stroke-width="4"/><path d="M8 10l4 4M14 6l2 6M6 18l6 0" stroke="#d18aff" stroke-width="3" stroke-linecap="round"/>`,
   bloodrage: `<path d="M32 6c10 14 18 22 18 32a18 18 0 0 1-36 0c0-10 8-18 18-32z" fill="#c0181a" stroke="#4a0808" stroke-width="2"/><path d="M26 36c0 6 4 10 8 10" stroke="#ff8a7a" stroke-width="3" fill="none" stroke-linecap="round"/>`,
-  plague: `<circle cx="32" cy="34" r="20" fill="#5a7a2a" opacity=".55"/><g fill="#1c1c10">${[...Array(12)].map((_, i) => `<ellipse cx="${16 + ((i * 17) % 34)}" cy="${16 + ((i * 23) % 34)}" rx="2.6" ry="1.6"/>`).join('')}</g>`,
+  // Kesk's Loan: a bony hand clawing up out of a fresh grave, Kesk's coin held up in it, the grave-light green behind
+  kesksloan: `<defs>${goldG('g')}<radialGradient id="kl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#d8ff90"/><stop offset=".6" stop-color="#7ad030" stop-opacity=".7"/><stop offset="1" stop-color="#2a5a10" stop-opacity="0"/></radialGradient></defs><circle cx="34" cy="22" r="20" fill="url(#kl)"/><path d="M4 60c4-10 14-14 28-14s24 4 28 14z" fill="#5a4026" stroke="#1e140a" stroke-width="2.5"/><path d="M14 52l4-3M44 50l5 2M30 54h6" stroke="#2e2010" stroke-width="2.5" stroke-linecap="round"/><path d="M26 50l2-16-6-8c-1-3 2-5 4-3l4 5V18c0-3 4-3 4 0v8-12c0-3 4-3 4 0v12-9c0-3 4-3 4 0v11l2-4c1-3 5-2 4 1l-4 11-2 16z" fill="#cabd98" stroke="#241e12" stroke-width="2.4" stroke-linejoin="round"/><path d="M30 38h10M30 43h10M30 22v4M34 20v4M38 22v4" stroke="#6e6450" stroke-width="2"/><circle cx="36" cy="12" r="9" fill="url(#g)" stroke="#3a2808" stroke-width="2.5"/><path d="M33 9l6 6M39 9l-6 6" stroke="#5e4216" stroke-width="2.5"/>`,
+  // Kesk's Flies: a sickly cloud, a swarm of fat flies on pale wings boiling out of it
+  plague: `<defs><radialGradient id="pc" cx=".5" cy=".55" r=".55"><stop offset="0" stop-color="#e4e890"/><stop offset=".55" stop-color="#a8b848"/><stop offset="1" stop-color="#4a5a18"/></radialGradient></defs><path d="M10 44c-6-2-6-12 2-14 0-10 12-14 18-8 6-8 20-6 22 4 8 0 10 12 2 16-4 6-38 8-44 2z" fill="url(#pc)" stroke="#1e2408" stroke-width="2.5"/>${[[16, 12], [36, 8], [53, 16], [10, 54], [32, 58], [54, 52]].map(([x, y]) => `<path d="M${x} ${y}l-7-5M${x} ${y}l7-5" stroke="#9aaab4" stroke-width="4" stroke-linecap="round"/><ellipse cx="${x}" cy="${y + 1}" rx="3.5" ry="4.5" fill="#141408" stroke="#2a3010" stroke-width="1"/>`).join('')}`,
   melee: `<defs>${metal('m')}${goldG('g')}</defs><path d="M30 4h4l2 36h-8z" fill="url(#m)" stroke="#222"/><rect x="20" y="40" width="24" height="5" fill="url(#g)"/><path d="M32 45v12" stroke="#5a3a1c" stroke-width="5"/>`,
   armor: `<defs>${metal('m')}</defs><path d="M32 6l20 7v14c0 13-9 22-20 27-11-5-20-14-20-27V13z" fill="url(#m)" stroke="#222" stroke-width="1.5"/><path d="M24 26h16M24 34h16" stroke="#555" stroke-width="3"/>`,
   ranged: `<defs>${metal('m')}${woodG('w')}</defs><path d="M10 54L50 14" stroke="url(#w)" stroke-width="3"/><path d="M50 14l-12 2 10 10z" fill="url(#m)" stroke="#222"/><path d="M12 52l-4-10M12 52l10 4" stroke="#ddd" stroke-width="3"/>`,
@@ -229,7 +234,7 @@ const G: Record<string, string> = {
   blooddrum: `<defs>${woodG('w')}</defs><path d="M10 30v16c0 6 10 10 22 10s22-4 22-10V30" fill="url(#w)" stroke="#1e140a" stroke-width="2.5"/><path d="M11 34l9 19M22 38l7 18M35 38l7 17M46 35l6 13" stroke="#3a2010" stroke-width="2"/><ellipse cx="32" cy="30" rx="22" ry="8" fill="#7a1c14" stroke="#1e140a" stroke-width="2.5"/><ellipse cx="32" cy="29" rx="14" ry="4.5" fill="#a8302a"/><path d="M12 6l15 20M52 6L37 26" stroke="#1e140a" stroke-width="7" stroke-linecap="round"/><path d="M12 6l15 20M52 6L37 26" stroke="#d8c8a0" stroke-width="3.5" stroke-linecap="round"/>`,
   runes: `<circle cx="32" cy="32" r="24" fill="none" stroke="#ff5a3a" stroke-width="4"/><path d="M32 12l-8 40M32 12l8 40M20 30h24" stroke="#ffb090" stroke-width="4" stroke-linecap="round"/>`,
   entangle: `<g fill="none" stroke-linecap="round"><path d="M10 58c4-14 14-14 12-28s10-16 8-26" stroke="#5a4028" stroke-width="6"/><path d="M54 58c-6-12-16-10-14-24s-8-14-4-28" stroke="#6a4c30" stroke-width="5"/><path d="M14 40c10-2 26 6 36-4M18 24c8 4 22 0 28 8" stroke="#7a9a40" stroke-width="3"/></g><g fill="#c8d870"><path d="M22 22l4-3-1 5zM40 36l4 1-3 3zM30 48l-4 2 1-4z"/></g>`,
-  thicket: `<g stroke="#2a1c10" stroke-width="1.5"><path d="M6 58l6-26 6 26zM18 58l7-34 7 34zM32 58l7-30 7 30zM44 58l7-24 7 24z" fill="#4a5a2a"/></g><g stroke="#c8b080" stroke-width="2" stroke-linecap="round"><path d="M12 40l-4-3M25 34l4-3M25 46l-4-2M39 38l4-3M51 44l4-2M39 50l-4-2"/></g>`,
+  thicket: `<g stroke="#2a1c10" stroke-width="1.5"><path d="M6 58l6-26 6 26zM18 58l7-34 7 34zM32 58l7-30 7 30zM44 58l7-24 7 24z" fill="#7a9a3a"/><path d="M12 36l3 22M25 28l3 30M39 32l3 26M51 38l3 20" stroke="#a8c860" stroke-width="2"/></g><g stroke="#c8b080" stroke-width="2" stroke-linecap="round"><path d="M12 40l-4-3M25 34l4-3M25 46l-4-2M39 38l4-3M51 44l4-2M39 50l-4-2"/></g>`,
   wildgrowth: `<defs><radialGradient id="wg" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#e8ffb0"/><stop offset=".55" stop-color="#7ab040"/><stop offset="1" stop-color="#2a4a18"/></radialGradient></defs><circle cx="32" cy="34" r="24" fill="url(#wg)" opacity=".4"/><path d="M32 58V30" stroke="#5a4028" stroke-width="4"/><path d="M32 34c-14 0-20-10-18-22 12 0 18 8 18 22zM32 30c12 0 18-8 16-18-10 0-16 6-16 18z" fill="url(#wg)" stroke="#1e3010" stroke-width="2"/>`,
   // the Wellwrought's: a warding skin, a draw of aether, a pull to the centre, a storm called, a jet of ley
   ward: `<path d="M32 6l22 8v16c0 14-10 24-22 28C20 54 10 44 10 30V14z" fill="#2e5a3e" stroke="#0e1e14" stroke-width="3"/><path d="M32 14l14 5v11c0 9-6 16-14 19-8-3-14-10-14-19V19z" fill="none" stroke="#5adcb0" stroke-width="3"/>`,
@@ -337,6 +342,7 @@ export async function bakeGlyphs(gently = false): Promise<void> {
               a[k * 4] = a[k * 4 + 1] = a[k * 4 + 2] = 23;
               a[k * 4 + 3] = 255;
             }
+            backlight(a, N);
             ctx.putImageData(d, 0, 0);
             baked.set(`${name}:${level}`, c.toDataURL());
             res();
@@ -349,6 +355,59 @@ export async function bakeGlyphs(gently = false): Promise<void> {
   if (gently) for (const job of jobs) await job();
   else await Promise.all(jobs.map((job) => job()));
 }
+
+/**
+ * SC2's single-read icon on a dark slot: a glyph whose body sits near the plate's value (Kesk's Flies' green,
+ * a dark drum) is lifted to a readable middle value, and a stepped disc of its own accent (its most vivid
+ * colour, gold for plain steel) lights the slot behind it, so each spell reads by colour as well as shape.
+ */
+function backlight(a: Uint8ClampedArray, N: number) {
+  let sum = 0,
+    n = 0;
+  const vivid: [number, number, number, number][] = [];
+  for (let k = 0; k < N * N; k++) {
+    if (a[k * 4 + 3] !== 255) continue;
+    const r = a[k * 4],
+      g = a[k * 4 + 1],
+      b = a[k * 4 + 2];
+    if (r === 23 && g === 23 && b === 23) continue;
+    sum += r * 0.3 + g * 0.59 + b * 0.11;
+    n++;
+    const mx = Math.max(r, g, b);
+    vivid.push([mx ? ((mx - Math.min(r, g, b)) / mx) * mx : 0, r, g, b]);
+  }
+  if (!n) return;
+  const gain = Math.min(1.7, Math.max(1, 118 / (sum / n)));
+  if (gain > 1)
+    for (let k = 0; k < N * N; k++)
+      if (a[k * 4 + 3] === 255 && !(a[k * 4] === 23 && a[k * 4 + 1] === 23 && a[k * 4 + 2] === 23))
+        for (let ch = 0; ch < 3; ch++) a[k * 4 + ch] = Math.min(255, a[k * 4 + ch] * gain);
+  vivid.sort((p, q) => q[0] - p[0]);
+  const top = vivid.slice(0, Math.max(1, Math.round(vivid.length * 0.15)));
+  let [r, g, b] = [0, 0, 0];
+  for (const p of top) (r += p[1]), (g += p[2]), (b += p[3]);
+  [r, g, b] = [r / top.length, g / top.length, b / top.length];
+  const mx = Math.max(r, g, b);
+  // steel and bone have no colour of their own: they take the HUD's gold
+  if (!mx || (mx - Math.min(r, g, b)) / mx < 0.28) [r, g, b] = [224, 184, 96];
+  else [r, g, b] = [r, g, b].map((c) => Math.min(255, (c * 230) / mx));
+  const ringA = [0.4, 0.26, 0.13];
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const k = (y * N + x) * 4;
+      if (a[k + 3]) continue;
+      const d = Math.hypot(x - 31.5, y - 31.5);
+      const ring = d < 13 ? 0 : d < 21 ? 1 : d < 29 ? 2 : 3;
+      if (ring > 2) continue;
+      a[k] = r;
+      a[k + 1] = g;
+      a[k + 2] = b;
+      a[k + 3] = ringA[ring] * 255;
+    }
+}
+
+/** Every glyph's name (tools/audit/icon-sheet.mjs draws them all). */
+export const glyphNames = () => Object.keys(G);
 
 export function glyph(name: string, level?: number): string {
   return baked.get(`${name}:${level ?? 0}`) ?? svgGlyph(name, level);

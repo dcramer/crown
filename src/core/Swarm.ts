@@ -285,7 +285,8 @@ export class Swarm {
       for (const [dx, dz] of WAYS) {
         const tx = b.tx + dx * SWARM.bud.reach,
           tz = b.tz + dz * SWARM.bud.reach;
-        if (g.rime.at(tx, tz) !== team + 1 || !g.canPlace(team, 'tumour', tx, tz)) continue;
+        // (and on open ground all round: one budded into the mouth of a ramp, against the trees, halved the way up)
+        if (g.rime.at(tx, tz) !== team + 1 || !g.canPlace(team, 'tumour', tx, tz) || WAYS.some(([ax, az]) => !g.map.landFree(tx + ax, tz + az))) continue;
         let d = 1e9;
         for (const m of g.players[team].buildings) if (!m.dead && isSeat(m.key)) d = Math.min(d, m.distTo(tx * TILE, tz * TILE));
         if (d > far) {

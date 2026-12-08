@@ -639,13 +639,6 @@ export function sacks(p: Pix, x: number, by: number, n = 3) {
   });
 }
 
-export function hay(p: Pix, x: number, by: number, w = 7) {
-  layer(p, (l) => {
-    l.ellipse(x + w / 2, by - 3, w / 2, 3.5, (i, j, nx, ny) => tone(STRAW, 0.6 - nx * 0.25 - ny * 0.25 + (hash2(i, j, 4) - 0.5) * 0.2, i, j));
-    l.rect(x + 1, by - 3, w - 2, 1, STRAW[0]);
-  });
-}
-
 export function woodpile(p: Pix, x: number, by: number, w = 8) {
   layer(p, (l) => {
     for (let r = 0; r < 2; r++) for (let i = 0; i < w - r * 2; i += 2) ball(l, x + 1 + i + r, by - 1.5 - r * 2, 1.3, 1.3, [TIMBER[1], TIMBER[3], 0x8a7254], 0);
@@ -673,22 +666,6 @@ export function weaponRack(p: Pix, x: number, by: number, n = 4) {
       l.set(x + i * 2 + 1, by - 12, IRON[3]);
       l.set(x + i * 2 + 1, by - 13, IRON[2]);
     }
-  });
-}
-
-/** A straw archery butt on a trestle, the target painted on it. */
-export function butt(p: Pix, cx: number, by: number) {
-  layer(p, (l) => {
-    l.line(cx - 3, by, cx - 1, by - 4, TIMBER[2]);
-    l.line(cx + 3, by, cx + 1, by - 4, TIMBER[1]);
-    l.ellipse(cx, by - 7, 3.6, 3.6, (i, j, nx, ny) => tone(STRAW, 0.7 - nx * 0.3 - ny * 0.3, i, j));
-    l.set(cx, by - 7, 0x5a1a10);
-    l.set(cx - 1, by - 7, LIME[2]);
-    l.set(cx + 1, by - 7, LIME[2]);
-    l.set(cx, by - 8, LIME[2]);
-    l.set(cx, by - 6, LIME[2]);
-    // an arrow in it
-    l.line(cx + 1, by - 8, cx + 4, by - 10, TIMBER[4]);
   });
 }
 
