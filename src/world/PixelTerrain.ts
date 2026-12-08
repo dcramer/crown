@@ -202,6 +202,13 @@ export class PixelTerrain {
   readonly canopyTex = new THREE.DataTexture(this.canopy, CS, CS, THREE.RedFormat, THREE.UnsignedByteType);
   private noiseA: Float32Array;
   private noiseB: Float32Array;
+  /**
+   * Per pixel column, for cliffs (they vary along x only, so made once): the rim's warp down the column (px, a sway
+   * and notches or spurs), the wandering run its rim's width changes by, and the fault-shifted x a face's tiers step at.
+   */
+  private rimO = new Float32Array(SIZE);
+  private rimRun = new Int32Array(SIZE);
+  private faultX = new Float32Array(SIZE);
   private wear = new Float32Array(N * N);
   private stumps: Stamp[] = [];
   private bushes: Stamp[] = [];
@@ -372,6 +379,14 @@ export class PixelTerrain {
     this.lava = map.theme === 'volcanic';
     if (!this.tone) this.sward = MEADOW;
     [this.noiseA, this.noiseB] = noiseFields();
+    for (let x = 0; x < SIZE; x++) {
+      // the rim breaks in runs a few pixels wide, of wandering width: cut back 2-3px, or jutting out over the face
+      const nx = x + this.noise(this.noiseA, x * 0.11 + 500, 61) * 30,
+        nh = hash2(Math.floor(nx / 6), 0, 72);
+      this.rimRun[x] = Math.floor(nx);
+      this.rimO[x] = (this.noise(this.noiseA, x * 0.2 + 900, 50) - 0.5) * 6 + (nh < 0.2 ? 2.5 : nh > 0.84 ? -2.5 : 0);
+      this.faultX[x] = x + this.noise(this.noiseB, x * 0.06 + 300, 91) * 24;
+    }
     // drawn props: low dark ringed stumps, forest-green bushes, mossy grey boulders
     this.stumps = stumpStamps().map((p) => stampOf(tint(p, 0.8)));
     this.bushes = bushStamps().map(stampOf);
@@ -879,13 +894,17 @@ export class PixelTerrain {
         if (nearCliff) {
           // the plateau's outline, blurred over ~10px so a diagonal edge is one slanting line instead of
           // a staircase of tiles (whose rounded steps read as tombstones)
-          const H = (px: number, py: number) => this.sf(this.soft.plateau, px, py) + jit * 0.2;
+          // the edge read through a warp down the column (rimO), so the rim wanders and breaks (a smooth contour alone
+          // read as ruled)
+          const o = this.rimO[x],
+            run = this.rimRun[x];
+          const H = (px: number, py: number) => this.sf(this.soft.plateau, px, py + o) + jit * 0.2;
           const h0 = H(x, y);
           const cf = this.field(x, y, (g) => (g === Ground.Cliff ? 1 : 0)) + jit * 0.35;
           // (a little wider and brighter: since high ground hides from below, this lip is the line
           // players read as 'that's up there')
           // (not across a ramp, which has no edge: worn ground there is the way up)
-          if (h0 >= 0.5 && h0 < 0.59 && this.wear[tz * N + tx] < 0.5) {
+          if (h0 >= 0.5 && h0 < 0.6 + hash2(run >> 2, 1, 73) * 0.07 && this.wear[tz * N + tx] < 0.5) {
             // the lit rim along the top of every edge, with grass hanging over it in clumps
             // (a continuous pale line read as an outline drawn round the plateau: grass from the top
             // hangs over it in 2px clumps)
@@ -903,7 +922,8 @@ export class PixelTerrain {
           // height wanders along the cliff (18-25px), and a talus of fallen stone lies at its foot.
           // the face fills the cliff band below the edge (one or two tiles deep), at least 16-21px
           const inBand = cf > 0.4;
-          const faceH = inBand ? 36 : 16 + Math.floor(this.noise(this.noiseB, x * 0.7 + 600, 40) * 6);
+          // (the foot ragged by a pixel or two, column by column pair)
+          const faceH = (inBand ? 36 : 16 + Math.floor(this.noise(this.noiseB, x * 0.7 + 600, 40) * 6)) + Math.floor(hash2(x >> 1, 3, 74) * 3) - 1;
           let d = 0;
           if (h0 < 0.5)
             for (let k = 2; k <= 48; k += 2)
@@ -918,7 +938,8 @@ export class PixelTerrain {
               this.put(x, y, GRASS[0][d === 1 ? 2 : 1]);
             } else {
               this.lift = 0;
-              this.putRaw(x, y, this.rockFacet(x, y, d, inBand ? 30 : faceH, 0));
+              // where the rim juts out over the face, the pixel under it lies in its shadow
+              this.putRaw(x, y, d === 2 && o < -1 ? HIGH.face[1] : this.rockFacet(x, y, d, inBand ? 30 : faceH, 0));
             }
             continue;
           }
@@ -937,7 +958,7 @@ export class PixelTerrain {
               continue;
             }
             // the drop's shadow on the low ground: three solid tones fading out from the foot
-            this.shadowNext = t < 0.4 ? 0.85 : t < 0.75 ? 0.5 : 0.22;
+            this.shadowNext = Math.max(this.shadowNext, t < 0.4 ? 0.85 : t < 0.75 ? 0.5 : 0.22);
           }
           // a north-facing edge: the face is hidden from this camera, but the sun stands south, so the
           // cliff throws its shadow north across the low ground (only the rim showed: a thin ribbon)
@@ -1534,6 +1555,13 @@ export class PixelTerrain {
             // (open meadow carries almost none: an even sprinkle of the same rock read as procedural)
             const edge = this.near[i] & F.trees;
             const cliff = this.near[i] & F.cliff;
+            // boulders fallen from a south face lie at its foot (stamped after the ground: in front of the rock), in the
+            // face's shadow
+            if (tz > 0 && m.ground[i - N] === Ground.Cliff && !m.level[i] && hash2(tx, tz, 69) < 0.35) {
+              const k = hash2(tx, tz, 70);
+              this.stamp(this.boulders[Math.floor(k * this.boulders.length)], cx + Math.floor((hash2(tx, tz, 71) - 0.5) * 12), tz * 16 + 3 + Math.floor(k * 5), R, k < 0.5, false, 0.7);
+              continue;
+            }
             // saplings and brush at a wood's foot, so its edge frays into the open: none a man's height, and none in
             // the canopy mask, so one walking past stands over them, not behind
             const wn = tz > 0 && m.trees[i - N],
@@ -3311,50 +3339,69 @@ export class PixelTerrain {
   }
 
   /**
-   * A pixel of a rock face: chunky facets (a jittered-grid Voronoi in face space) each shaded by its
-   * own random facing against a sun from the upper left, split by dark cracks, lit near the lip and
-   * darkening toward the foot. `side` -1/1 tilts the whole face away from or toward the sun.
+   * A pixel of a rock face: the face stands in two or three tiers (strata 6-13px high, each ending on a lit ledge over a
+   * shadowed foot), and each tier is broken into blocks of uneven width, each cut by a leaning edge into a sunlit plane
+   * on its left and a shaded one on its right (the sun stands upper left), each block its own tone. The tiers step at
+   * faults every 10-18px along the cliff, so no line runs ruled along it (slabs of one width standing in a row read as
+   * a palisade, small courses as a built wall). Now and then a block is recessed in shadow or a crack runs down through
+   * a tier. Darker toward the foot. `side` -1/1 tilts the whole face away from or toward the sun.
    */
   private rockFacet(x: number, y: number, d: number, faceH: number, side: number) {
-    // face space: across the cliff and down from the lip; distance counts height at a quarter, so the
-    // cells come out as tall slabs (columns of rock), not cobbles
-    const u = x / 5,
-      v = (y + d * 0.35) / 9;
-    const cu = Math.floor(u),
-      cv = Math.floor(v);
-    let d1 = 9,
-      d2 = 9,
-      id = 0,
-      ox = 0;
-    for (let j = -1; j <= 1; j++)
-      for (let i = -1; i <= 1; i++) {
-        const gx = cu + i,
-          gy = cv + j;
-        const px = gx + hash2(gx, gy, 41),
-          py = gy + hash2(gx, gy, 42);
-        const dd = (u - px) * (u - px) + (v - py) * (v - py) * 0.25;
-        if (dd < d1) {
-          d2 = d1;
-          d1 = dd;
-          id = gx * 7919 + gy;
-          ox = u - px;
-        } else if (dd < d2) d2 = dd;
-      }
-    // seams between slabs: the darkest rock, near-black only where two slabs meet deep in the face
-    const gap = Math.sqrt(d2) - Math.sqrt(d1);
-    if (gap < 0.045) return d > faceH * 0.4 ? HIGH.cliffCrack : HIGH.face[0];
-    const nx = hash2(id, 3, 43) * 2 - 1,
-      ny = hash2(id, 5, 44);
+    // strata lie level: down a south face they follow the lip (d); on a flank they lie level on the screen (y, banded
+    // so the tier walk stays short)
+    const flank = side === 1 || side === -1;
+    const fx = this.faultX[x];
+    const fs = Math.floor(fx / 14),
+      seg = fs * 31 + (flank ? Math.floor(y / 40) : 0);
+    // (the tiers' edges stepped a pixel up or down every few columns: ruled straight, they read as coursed masonry)
+    const cy = (flank ? y % 40 : d) + Math.floor(hash2(x >> 2, seg, 45) * 3) - 1;
+    let top = -Math.floor(hash2(seg, 7, 46) * 6),
+      k = 0,
+      ch = 6;
+    for (; k < 12; k++) {
+      ch = 6 + Math.floor(hash2(seg, k, 47) * 8);
+      if (top + ch > cy) break;
+      top += ch;
+    }
+    const r = cy - top,
+      ck = seg * 53 + k;
+    // blocks: 8-16px, half of them split in two, the joints leaning
+    const bw = 8 + Math.floor(hash2(ck, 1, 48) * 9),
+      lean = (hash2(ck, 2, 48) - 0.5) * 0.7;
+    const bxf = x + hash2(ck, 3, 48) * bw + r * lean,
+      bx = Math.floor(bxf / bw);
+    let col = Math.floor(bxf - bx * bw),
+      w = bw,
+      half = 0;
+    if (hash2(ck, bx, 49) < 0.5) {
+      const cut = 3 + Math.floor(hash2(bx, ck, 50) * (bw - 6));
+      if (col >= cut) (col -= cut), (w -= cut), (half = 1);
+      else w = cut;
+    }
+    const id = ck * 7 + bx * 3 + half;
     const t = Math.min(1, d / faceH);
-    // each slab rounds away from the sun: lit on its left, shaded on its right
-    // (side 1: the plateau lies east, so the slope faces west, into the sun)
-    // three broad bands down the face (lit brow, mid, dark foot) carry the height; facets only vary them
-    // (no per-pixel dither: at 3× it read as a busy crackle over the slabs)
-    let lv = 4.4 - nx * 0.7 + ny * 0.5 - ox * 1.4 - (t < 0.33 ? 0 : t < 0.7 ? 1.1 : 2.3) - t * 0.5 + side * 0.9;
-    // the brow just under the lip catches the light
-    if (d <= 3) lv += 1.2;
-    // strata: a faint darker course every so often across the face
-    if (((y + d) % 9 === 0) && hash2(x >> 2, (y + d) >> 3, 45) < 0.6) lv -= 0.8;
+    // a crack down through a tier, leaning, in some stretches
+    if (hash2(seg, 0, 51) < 0.4) {
+      const c0 = Math.floor(hash2(seg, 1, 51) * 12);
+      if (cy >= c0 && cy < c0 + 10 && Math.floor(fx - (cy - c0) * (hash2(seg, 2, 51) < 0.5 ? 0.4 : -0.4)) === fs * 14 + 4 + Math.floor(hash2(seg, 3, 51) * 6))
+        return t > 0.3 ? HIGH.cliffCrack : HIGH.face[1];
+    }
+    const hv = hash2(id, 5, 52);
+    // the joint left of a block: a dark seam, not in every block nor every tier (joints in every block read as
+    // coursed masonry)
+    if (col === 0 && r > 1 && hv < 0.6 && hash2(ck, 4, 48) > 0.25) return t > 0.45 ? HIGH.cliffCrack : HIGH.face[1];
+    const recess = hv < 0.08;
+    // three broad bands down the face (lit brow, mid, dark foot) carry the height; blocks only vary them
+    let lv = 4.1 + (hv - 0.5) * 1.2 - (t < 0.3 ? 0 : t < 0.65 ? 1 : 2) + side * 0.9;
+    // each block's two planes: the edge between them leans, and falls anywhere from a third to two thirds across
+    const edge = w * (0.3 + hash2(id, 6, 52) * 0.4) + (r - ch * 0.5) * (hash2(id, 7, 52) - 0.5) * 0.5;
+    lv += (col < edge ? 0.6 : -0.6) * (1 - t * 0.4);
+    if (recess) lv -= 1.1;
+    // a tier's ledge catches the sun and its foot lies in the shadow of the ledge under it
+    else if (r === 0) lv += 1.3;
+    if (r === ch - 1) lv -= 1.2;
+    // the brow just under the lip catches the light: the line players read as 'that's up there'
+    if (d <= 3) lv = Math.max(lv + 1, 4.5);
     return HIGH.face[Math.max(0, Math.min(HIGH.face.length - 1, Math.floor(lv)))];
   }
 
