@@ -39,7 +39,7 @@ export const CARRY: Partial<Record<Faction, CarryRule>> = {
   crown: { load: 40, dig: 13, drops: ['hall', 'keep', 'castle', 'mineworks'], miners: 4, reach: 6, start: 2, draw: 27 },
   // the Rimeswarm (StarCraft's Zerg): no camps, the Maw is the drop; short loads streamed home, a vein's Maw serves it
   // from its own ring (6–8 tiles out; the first Maw stands in its home vein's: seatStart)
-  rime: { load: 12, dig: 20, drops: ['hall', 'keep', 'castle'], miners: 4, reach: 9, start: 4, draw: 28 },
+  rime: { load: 12, dig: 16, drops: ['hall', 'keep', 'castle'], miners: 5, reach: 9, start: 4, draw: 29 },
 };
 
 const DROPPED = defineUsage({ id: 'carry.dropped', about: 'loads of gold carried to a drop site', people: 'crown', min: 20, after: 12 });

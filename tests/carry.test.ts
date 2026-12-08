@@ -96,7 +96,10 @@ test('each peopleâ€™s draw is what a full vein yields: a load or dig change canâ
       const s = scenario({ sides: [f, 'horn'], map: 'vale', seed });
       const hall = s.buildings(0, 'hall')[0];
       const vein = veins(s).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
-      s.order(0, s.units(0, 'worker').slice(0, r.miners), { type: 'mine', target: vein });
+      // (a full vein: as many miners as it takes, more than a people starts with if need be)
+      const miners = s.units(0, 'worker').slice(0, r.miners);
+      while (miners.length < r.miners) miners.push(s.spawn('worker', 0, hall.cx + 6, hall.cz + 6));
+      s.order(0, miners, { type: 'mine', target: vein });
       s.step(20);
       const v0 = vein.gold;
       s.step(60);
