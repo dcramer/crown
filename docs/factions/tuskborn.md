@@ -94,7 +94,7 @@ Short of power (drawn above made), the Coils and Obelisks fall silent, every que
 
 **Villages.** Hogvesters and Yaks don't hold a village; soldiers do.
 
-**What the AI does** (`gnashThink` in `Gnash.ts`, called from `src/ai/HornAI.ts`):
+**What the AI does** (`gnashThink` in `src/ai/GnashAI.ts`, called from `src/ai/HornAI.ts`):
 - seeds blossoms with Drudges on the shared expansion schedule; a blossom whose vein is running dry counts as running dry (`secondsLeft`);
 - puts a Refinery past the standoff of every blossom, on the road toward the Yurt (or toward the Yak that set up by a far one), and keeps two Hogvesters to each Refinery;
 - sends a Yak (its spare, or a new one off the sidebar) to set up beside a blossom too far for a Refinery;

@@ -1,6 +1,6 @@
 /**
  * How a good player plays the Brotherhood of the Gnash (docs/AI.md, docs/factions/tuskborn.md; a Command &
- * Conquer homage): Bitter Blossoms seeded and Hogvesters hauling to Refineries (gnashThink, src/core/Gnash.ts),
+ * Conquer homage): Bitter Blossoms seeded and Hogvesters hauling to Refineries (gnashThink, src/ai/GnashAI.ts),
  * buildings bought at the Construction Yurt, raids that never stop and pushes that go as a warband. The Old Tusk
  * drums in the thick of it; the Mammoth Tusker, saved for once the Temple stands, leads the late pushes. (Night belongs to the Night Elms alone.)
  */
@@ -11,7 +11,7 @@ import type { Entity } from '../entities/Entity';
 import { TILE } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
 import { Plan } from './People';
-import { gnashOwed, gnashThink } from '../core/Gnash';
+import { gnashOwed, gnashThink } from './GnashAI';
 
 /** The most Stealth Boars kept hunting at once, and what a Boar beats (besides hands at work). */
 const BOAR_PACK = 4;

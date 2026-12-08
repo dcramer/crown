@@ -12,7 +12,7 @@ import { N, TILE, tc } from '../world/GameMap';
 import { srand } from '../core/rng';
 import { dhypot } from '../core/dmath';
 import { free, holdGold, type Core, type Plan } from './People';
-import { gnashBuild } from '../core/Gnash';
+import { gnashBuild } from './GnashAI';
 import { Mining } from './Mining';
 
 /** What the economy needs from the AI beyond the plan's view of the core. */

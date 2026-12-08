@@ -257,7 +257,7 @@ Each people has a plan module (`src/ai/<People>AI.ts`). It supplies:
 
 ### Brotherhood of the Gnash: the warband
 
-- **Economy (a Command & Conquer homage):** Bitter Blossoms seeded, with a Refinery beside every blossom and two Hogvesters hauling to each. Power Drums go up ahead of the draw. Buildings are bought at the Construction Yurt's sidebar and put down as soon as they're ready. Drudges take broken foe buildings near home. (`gnashThink` in `src/core/Gnash.ts`.)
+- **Economy (a Command & Conquer homage):** Bitter Blossoms seeded, with a Refinery beside every blossom and two Hogvesters hauling to each. Power Drums go up ahead of the draw. Buildings are bought at the Construction Yurt's sidebar and put down as soon as they're ready. Drudges take broken foe buildings near home. (`gnashThink` in `src/ai/GnashAI.ts`.)
 - **Opening:** a Barracks, then a Mill. The first push goes before minute 6 at 0.8 of its share, as an early harass.
 - **Timing:** after minute 6 it pushes at 0.7 of the foe's strength, and only as a real warband: about 4,000 gold of fighters at least. Small pushes into a defended line bled them (3–16 against the Rimebound until the floor went up, 10–11 after). The raid group (up to five) goes whenever there are exposed works. There's no day-or-night timing: night belongs to the Night Elms.
 - **Mix:** a screen of cheap bodies in front of a lot of spears (the Barracks weights its ranged 6). The spears do the killing: 4–19 against the Rimebound with the shared mix, 9–11 with this one.
