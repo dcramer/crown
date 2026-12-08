@@ -84,8 +84,7 @@ export class Sky {
         this.flash = 1;
         const f = g.rig.focus;
         const p = new THREE.Vector3(f.x + (Math.random() - 0.5) * 60, 0.5, f.z + (Math.random() - 0.5) * 40);
-        g.fx.magicBurst(p.clone().setY(1.2), [1.2, 0.9, 2.2], 18);
-        g.fx.scorch(p, 1.2);
+        g.fx.stormBolt(p.setY(Math.max(0, g.map.heightAt(p.x, p.z))));
         g.sound.play('thunder');
       }
     }

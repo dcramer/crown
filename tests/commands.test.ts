@@ -71,7 +71,8 @@ test('validCommand refuses what would throw or mislead the sim', () => {
 });
 
 test('release with a count calls that many of a works crew out, idle beside it; without one, all of them', () => {
-  const s = scenario();
+  // (a people that crews its works: the Empire carries instead)
+  const s = scenario({ sides: ['wild', 'horn'] });
   const works = s.buildings(0, 'mineworks')[0];
   for (const w of s.units(0, 'worker')) if (w.order.type === 'idle') s.order(0, [w], { type: 'staff', target: works });
   s.until(() => works.inside === 4, 30, 'the crew going in');

@@ -39,6 +39,8 @@ const ARROW: Cell = [0, 0, 16, 16, 1],
   CANNON: Cell = [8, 16, 8, 8, 1],
   MOTES = 16,
   SHADOW: Cell = [64, 16, 8, 4, 1],
+  // a Lobber's shell: bronze, ley-water glowing through its seam (in row 1 past the shadow)
+  SHELL: Cell = [72, 16, 8, 8, 1],
   BALL: Cell = [112, 0, 16, 16, 1],
   // (in row 1 past the shadow, a whole 16 square)
   FIRE_ARROW: Cell = [80, 16, 16, 16, 1],
@@ -66,6 +68,11 @@ function atlas(): THREE.Texture {
     p.set(FIRE_ARROW[0] + x, FIRE_ARROW[1] + y, c);
   p.blit(shotPix(), BOULDER[0], BOULDER[1]);
   p.blit(motePix(), MOTES, 16);
+  p.ellipse(SHELL[0] + 3.5, SHELL[1] + 3.5, 3.4, 3.2, 0x3a2a18);
+  p.ellipse(SHELL[0] + 3.5, SHELL[1] + 3.5, 2.6, 2.4, 0x86643a);
+  p.ellipse(SHELL[0] + 3, SHELL[1] + 3, 1.6, 1.4, 0xae8a52);
+  p.set(SHELL[0] + 2, SHELL[1] + 2, 0xcaa86c);
+  for (let x = 1; x < 7; x++) p.set(SHELL[0] + x, SHELL[1] + 4, x === 3 || x === 4 ? 0xd4f8e6 : 0x52b088);
   // an arrow's flight as one stroke: a pale line a pixel wide off its tail, dimming and then broken toward the bow.
   // (A pale dot dropped every step and left to hang made a volley a cloud of dots.)
   for (let x = 3; x < 16; x++) if (x >= 6 || x & 1) p.set(TRAIL[0] + x, TRAIL[1] + 8, x >= 11 ? 0xc8c2b0 : x >= 6 ? 0x9a9384 : 0x726c60);
@@ -159,7 +166,7 @@ export class Shots {
       const k = p.kind;
       // the Obelisk of Night's bolt is drawn as its beam (gnashFx.ts)
       if (k === 'bolt' && p.attacker.key === 'guardtower' && p.attacker.faction === 'horn' && p.attacker.kind === 'building') continue;
-      const cell = isGunshot(p) ? BALL : k === 'arrow' ? (sentry(p) ? FIRE_ARROW : ARROW) : k === 'spear' ? SPEAR : k === 'fireball' ? FIREBALL : k === 'skull' ? SKULL : k === 'boulder' ? BOULDER : k === 'cannon' ? CANNON : k === 'bolt' ? (motes.get(tableOf(p.attacker.faction)) ?? motes.get('crown')!) : null;
+      const cell = isGunshot(p) ? BALL : k === 'arrow' ? (sentry(p) ? FIRE_ARROW : ARROW) : k === 'spear' ? SPEAR : k === 'fireball' ? FIREBALL : k === 'skull' ? SKULL : k === 'boulder' ? (p.attacker.faction === 'well' ? SHELL : BOULDER) : k === 'cannon' ? CANNON : k === 'bolt' ? (motes.get(tableOf(p.attacker.faction)) ?? motes.get('crown')!) : null;
       if (!cell) continue;
       const pointed = k === 'arrow' || k === 'spear';
       put(this.shots, p.pos.x, p.pos.y, p.pos.z, pointed ? p.rot : 0, cell, cell[4] > 1 ? Math.floor(p.t * 14) % cell[4] : 0);

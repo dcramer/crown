@@ -41,6 +41,8 @@ export type Order =
   | { type: 'mend'; target: Unit }
   /** A Gnash Hogvester's round: crystal from the field to a Refinery (src/core/Gnash.ts). */
   | { type: 'haul' }
+  /** A worker of a carrying people digs at a vein and carries the gold to a drop (src/core/Carry.ts). */
+  | { type: 'mine'; target: Building }
   /** Keep close behind a friendly unit. */
   | { type: 'follow'; target: Unit }
   /** A Council Ingeneer speeds a factory's queue, or copies another Ingeneer's task (src/core/Assist.ts). */
@@ -58,6 +60,7 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
     case 'attack':
     case 'repair':
     case 'staff':
+    case 'mine':
     case 'follow':
     case 'mend':
     case 'assist':
@@ -643,6 +646,9 @@ export class Unit extends Entity {
         break;
       case 'haul':
         this.game.gnash.harvest(this, dt);
+        break;
+      case 'mine':
+        this.game.carry.mine(this, dt);
         break;
       case 'assist':
         assist(this, dt);

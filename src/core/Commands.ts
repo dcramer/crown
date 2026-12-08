@@ -33,6 +33,7 @@ export type WireOrder =
   | { type: 'repair'; target: number }
   | { type: 'cast'; spell: SpellKey; target?: number; x?: number; z?: number }
   | { type: 'staff'; target: number }
+  | { type: 'mine'; target: number }
   | { type: 'haul' }
   | { type: 'mend'; target: number }
   | { type: 'follow'; target: number }
@@ -155,6 +156,7 @@ const ORDERS: Record<WireOrder['type'], (o: Fields) => boolean> = {
   attack: (o) => int(o.target),
   repair: (o) => int(o.target),
   staff: (o) => int(o.target),
+  mine: (o) => int(o.target),
   haul: () => true,
   mend: (o) => int(o.target),
   follow: (o) => int(o.target),
@@ -186,6 +188,7 @@ export function toWire(o: Order): WireOrder {
     case 'attack':
     case 'repair':
     case 'staff':
+    case 'mine':
     case 'mend':
     case 'follow':
     case 'assist':
@@ -219,7 +222,8 @@ function fromWire(g: Game, o: WireOrder): Order | null {
       return t && !t.dead ? { type: 'attack', target: t } : null;
     }
     case 'repair':
-    case 'staff': {
+    case 'staff':
+    case 'mine': {
       const t = ent(o.target);
       return t instanceof Building && !t.dead ? { type: o.type, target: t } : null;
     }
