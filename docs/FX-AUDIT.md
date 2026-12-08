@@ -46,7 +46,7 @@ Spells and ultimates were swept at 3x by day (`tools/audit/spell-plate.mjs` and 
 
 These were seen only in passing during the per-people sweep. Each deserves a focused strip pass before it is called clean:
 
-- the Council's power links, Colossus tractor beams and ward arcs (the ward dome reads faintly unless struck);
+- the Council's power links, Colossus tractor beams and ward arcs (the ward dome itself was swept in r13: `docs/art/production/director/r13/fx/ward-dome/`);
 - each people's gathering and harvest motion;
 - muzzle flashes, projectiles and impacts per unit;
 - ambient water, ley, lanterns and weather;
