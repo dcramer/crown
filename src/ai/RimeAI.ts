@@ -6,6 +6,7 @@
  */
 import { RIME } from '../core/Rime';
 import { SWARM } from '../core/Swarm';
+import { CARRY } from '../core/Carry';
 import { isSeat, MORPHS, NEUTRAL, SPELLS, buildingDef, unitDef, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
@@ -75,6 +76,16 @@ export class RimePlan extends Plan {
     return !!s && this.core.assignBuilder('hall', s);
   }
 
+  /** The vein with gold a Maw serves, if any. */
+  private veinBy(m: Building): Building | null {
+    for (const e of this.g.entities) {
+      if (e.kind !== 'building' || e.dead) continue;
+      const v = e as Building;
+      if (v.key === 'goldmine' && v.gold > 2000 && m.distTo(v.cx, v.cz) < CARRY.rime!.reach * TILE) return v;
+    }
+    return null;
+  }
+
   /**
    * The nearest vein with gold that no Maw (anyone's) stands by, reachable from home, with no pack on it and
    * not under a foe's hall: where the next Maw goes.
@@ -98,6 +109,16 @@ export class RimePlan extends Plan {
   }
 
   private towerSpot(hall: Building): [number, number] | null {
+    // after the first, a Colony guards each vein a Maw serves (a spine at the mineral line): its Drains walk in the open
+    if (this.p.buildings.some((b) => !b.dead && b.key === 'tower')) {
+      for (const m of this.p.buildings) {
+        if (m.dead || !m.built || !isSeat(m.key)) continue;
+        const v = this.veinBy(m);
+        if (!v || this.p.buildings.some((b) => !b.dead && b.key === 'tower' && b.distTo(v.cx, v.cz) < 9 * TILE)) continue;
+        const s = this.core.findSpot('tower', (m.cx + v.cx) / 2, (m.cz + v.cz) / 2, 0, 4);
+        if (s) return s;
+      }
+    }
     const enemy = this.core.enemyBase();
     const front = this.anchors(hall).sort((a, b) => a.distTo(enemy.x, enemy.z) - b.distTo(enemy.x, enemy.z));
     for (const b of front.slice(0, 4)) {
