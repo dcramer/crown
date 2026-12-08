@@ -52,7 +52,7 @@ export const RUNES_LAID = defineUsage({ id: 'runes.laid', about: 'Rune Traps lai
 /** The numbers, in one place for the balance passes. */
 export const GNASH = {
   /** A field: rings beyond the blossom's footprint, crystal a tile holds, gold a second the blossom pours, and what it is worth. */
-  field: { reach: 4, cap: 300, pour: 24, worth: 1.25, regrow: 2, creep: 6, every: 2, head: 1200 },
+  field: { reach: 4, cap: 300, pour: 28, worth: 1.25, regrow: 2, creep: 6, every: 2, head: 1200 },
   /** A wild field (a map's): rings around its heart, and gold a second its store regrows into it. */
   wild: { reach: 3, regrow: 2 },
   /** Infantry in crystal lose this a second (the Gnash's own `own`, none after Bitter Blood). */
@@ -604,9 +604,46 @@ export class Gnash {
     return false;
   }
 
-  /** Does this Refinery serve this blossom: as near as the standoff lets it stand, and a little more? */
+  /**
+   * Does this Refinery serve this blossom: within a few tiles past the standoff off its field, measured the way the
+   * standoff is (square off the field's box: by distance, one off the field's corner never counted, and the AI bought
+   * Refinery after Refinery for the same blossom)?
+   */
   serves(r: Building, b: Building) {
-    return r.distTo(b.cx, b.cz) < (b.size / 2 + GNASH.field.reach + GNASH.standoff + 4) * TILE;
+    return this.servesAt(r.tx, r.tz, r.size, b);
+  }
+
+  private servesAt(tx: number, tz: number, s: number, b: Building) {
+    const f = this.fields.find((x) => x.b === b);
+    if (!f) return false;
+    const [x0, z0, x1, z1] = f.box;
+    const gx = Math.max(x0 - (tx + s), tx - x1 - 1, 0),
+      gz = Math.max(z0 - (tz + s), tz - z1 - 1, 0);
+    return Math.max(gx, gz) <= GNASH.standoff + 4;
+  }
+
+  /**
+   * Where the side may put a Refinery down to serve blossom `b`: past the field and its standoff on the way to the seat,
+   * else on the way to the nearest building that gives reach there (a Yak set up on the blossom's far side), or null
+   * (the nearest spot in reach can lie by home, serving nothing: one bought for a far blossom went down 23 tiles off
+   * it, and the next was bought).
+   */
+  refinerySpot(team: Team, seat: Building, b: Building): [number, number] | null {
+    let foot: Building | null = null,
+      best = 18 * TILE;
+    for (const x of this.game.players[team].buildings) {
+      if (x === seat || x.dead || !x.built || x.faction !== 'horn' || x.def.placement !== 'land' || x.key === 'wall' || x.def.capturable) continue;
+      const d = x.distTo(b.cx, b.cz);
+      if (d < best) (best = d), (foot = x);
+    }
+    const s = buildingDef('horn', 'refinery').size;
+    for (const by of foot ? [seat, foot] : [seat]) {
+      const d = dhypot(by.cx - b.cx, by.cz - b.cz) || 1,
+        k = Math.min(1, ((b.size / 2 + GNASH.field.reach + GNASH.standoff + 2) * TILE) / d);
+      const at = this.spotNear(team, 'refinery', b.cx + (by.cx - b.cx) * k, b.cz + (by.cz - b.cz) * k, 14);
+      if (at && this.servesAt(at[0], at[1], s, b)) return at;
+    }
+    return null;
   }
 
   /** Put a finished building down whole (the `place` command; `key` picks which, default the first finished). */
@@ -911,14 +948,6 @@ export function gnashBuild(g: Game, p: Player, key: BuildingKey, spot: [number, 
   return gn.free(p.team) && !gn.buy(p.team, key);
 }
 
-/** Where a Refinery for blossom `b` should stand: past the field and its standoff, on the way to the seat. */
-function haulSpot(seat: Building, b: Building | undefined) {
-  if (!b) return null;
-  const d = dhypot(seat.cx - b.cx, seat.cz - b.cz) || 1,
-    k = Math.min(1, ((b.size / 2 + GNASH.field.reach + GNASH.standoff + 2) * TILE) / d);
-  return { cx: b.cx + (seat.cx - b.cx) * k, cz: b.cz + (seat.cz - b.cz) * k };
-}
-
 /**
  * What a Gnash AI sees to beyond the shared plan (src/ai/HornAI.ts): a Refinery by every blossom and a Yak out to a
  * blossom too far for one, two Hogvesters to each Refinery, Power Drums ahead of the draw, a spare Yak against the
@@ -954,10 +983,13 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, p
   const yaks = p.units.some((u) => !u.dead && u.key === 'camp');
   // a blossom with no Refinery in reach (blossoms are no foothold): the Yak goes out and sets up beside it
   const reach = (b: Building) => p.buildings.some((x) => !x.dead && x.built && x.faction === 'horn' && x.def.placement === 'land' && x.key !== 'wall' && x.distTo(b.cx, b.cz) < 18 * TILE);
-  const far = lonely.find((b) => !reach(b)) ?? null;
-  // a Refinery only for a blossom it can be put down by: one bought for a far one went down at the Yurt, the blossom
-  // stayed lonely, and the next was bought (13 Refineries by minute 22, 11 at home)
+  // a Refinery only for a blossom it can be put down to serve: one bought for a far one went down at the Yurt, the
+  // blossom stayed lonely, and the next was bought (13 Refineries by minute 22, 11 at home); a blossom in reach with no
+  // such spot (the standoff and the reach rule both to keep) gets the Yak too
   const near = lonely.filter(reach);
+  let fed: [number, number] | null = null;
+  for (const b of near) if ((fed = gn.refinerySpot(team, seat, b))) break;
+  const far = lonely.find((b) => !reach(b)) ?? (near.length && !fed ? near[0] : null);
   if (far && yak) {
     const at = gn.spotNear(team, 'hall', far.cx, far.cz, 10, true);
     if (at) g.apply(team, { k: 'unpack', u: [yak.id], tx: at[0], tz: at[1] });
@@ -987,10 +1019,10 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, p
       // (the Obelisk on the side toward the foe, where the fights come)
       const foe = g.foes(team).map((t) => g.players[t].buildings.find((b) => !b.dead && isSeat(b.key))).find((b) => b);
       const k = foe ? 10 * TILE / (dhypot(foe.cx - seat.cx, foe.cz - seat.cz) || 1) : 0;
-      // (a Refinery goes by its blossom or nowhere: at the Yurt it serves nothing, and is sold back below; the standoff
-      // off the field toward the seat, so the haul road runs home)
-      const by = ready === 'refinery' ? haulSpot(seat, near[0]) : ready === 'guardtower' && foe ? { cx: seat.cx + (foe.cx - seat.cx) * k, cz: seat.cz + (foe.cz - seat.cz) * k } : seat;
-      const at = by && (gn.spotNear(team, ready, by.cx, by.cz, 14) ?? (by !== seat && ready !== 'refinery' ? gn.spotNear(team, ready, seat.cx, seat.cz, 14) : null));
+      // (a Refinery goes where it serves its blossom or nowhere, and is sold back below: refinerySpot, past the field's
+      // standoff on the way to the seat, so the haul road runs home)
+      const by = ready === 'guardtower' && foe ? { cx: seat.cx + (foe.cx - seat.cx) * k, cz: seat.cz + (foe.cz - seat.cz) * k } : seat;
+      const at = ready === 'refinery' ? fed : (gn.spotNear(team, ready, by.cx, by.cz, 14) ?? (by !== seat ? gn.spotNear(team, ready, seat.cx, seat.cz, 14) : null));
       if (at && !gn.place(team, at[0], at[1], ready)) readySince.delete(p);
     } else if (place === 'ley') {
       const stone = nearestStone(g, team, seat);
@@ -1025,7 +1057,7 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, p
       : p.has('keep') && !obelisk ? 'guardtower'
       : p.has('keep') && !yaks ? 'hall'
       : hands && hands < 5 && canSpend({ gold: 1200, oil: 0 }) ? 'barracks'
-      : near.length ? 'refinery'
+      : fed ? 'refinery'
       : null;
     // what the Gnash's own errand needs is saved for (the plan's reserve holds it), unless the plan's own next building
     // is open to buy: then the errand waits for gold to spare, and leaves the Yurt to the plan (or the tech starves)
