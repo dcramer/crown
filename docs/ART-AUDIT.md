@@ -1204,8 +1204,8 @@ The coordinator approved five items in this order: facings (a stopgap, then pain
 - New tools: `tools/audit/army-value.mjs`, `death-sheets.mjs`.
 
 **Still open:**
-- **Painted three-quarters for the rest.** The other Gnash folk, Council wrought and most Rimeswarm units still turn by 1a's stopgap, which comes out narrower than the profile. Round 13 candidates, ranked by how often each is on screen.
-- **Beast and rig corpses** are still one side-on heap: the Gnash Tusk Rider, the Elms Hauntress and Whitesinger, the Council and Rimeswarm cavalry. The rigs' middle frame bends the painted figure rather than painting the pose, and their first (struck) frame is the figure sheared. The small Gnash fall as a crumpled lump.
+- ~~**Painted three-quarters for the rest.**~~ Closed in round 13 (62a74429): painted SE and NE for the rest of the Gnash folk, the Council wrought and the Rimeswarm, approved by their owners (r13/threeq/).
+- ~~**Beast and rig corpses**~~ Closed in round 13 (850a326e, 0a83d355): every horn, wild, well and rime beast and rig falls in the facing it died in, struck and middle frames drawn from the parts; S and N corpses keep their bulk; the Defroster slumps into its robe (r13/falls/, r13/rig-falls/). The small Gnash fall is still open.
 - **Close pairs to watch:** Rimeling SE ~ Brineling 0.330; Sentinel ~ Talion at NE 0.352.
 - **Team share at the bar:** the Sentinel's is exactly 10% (its owner: keep it, add no team colour); the Council Mason's is 10.5%.
 - **Small reads:**
@@ -1214,7 +1214,7 @@ The coordinator approved five items in this order: facings (a stopgap, then pain
   - the Sentinel's lit end (48) is the least lifted;
   - the Sentinel still slides in the walk (5.08, from 9.0);
   - the Lobber flashes one frame before its hit.
-- **On snow at night** every army sits at the snow's lightness and reads by hue alone: a grade question for all six peoples.
+- ~~**On snow at night**~~ Closed in round 13 (68989d26): on pale ground the night grade sinks the living, so they stand dark on the snow (r13/snow-night/). Re-measured on 0a83d355 (army-value, Winterfold night, 1×): the sink takes the armies' lit L* from 0–8 over the snow to 1–8 under it, ΔE 30–33 → 32–37. By eye every army reads by value and ink; the pale-on-pale left are the Empire's grey wagon box and horses and the Elms' great-cats, which part by outline. Their lit L* sits near the snow's because it averages the bright half (bone, steel, the cats), which the owners keep.
 - **Startup** moved +2% cold and +4% warm over the round, measured under load: confirm on an unloaded machine, and profile the sheet builds if it holds.
 - Carried from Round 11: the short-legged walkers' slide, the Shaman and the Council sapper on one walk pose, the Winterfold minimap's edge speckle, and the fen's small pools at 1×.
 
