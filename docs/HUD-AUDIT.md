@@ -78,7 +78,7 @@ Much of the SC2 checklist was in place before this pass:
 | 47 | **A queue held for supply** showed "No supply: build a House" in amber over an empty bar, the order in hand beside nothing. | Medium | The order in hand large with its words and progress beside it, the orders behind it small under them; held, the bar gives way to the reason in red, the remedy in it. | Fixed (round 6) |
 | 48 | **Supply at the cap read "14/4" in red with nothing else** in the top bar. | Medium | A "Full" tag beside the value at the cap, "Blocked" while a queue waits on it (the cell still pulses); the remedy is in the cell's hover panel. | Fixed (round 6) |
 | 49 | **The nothing-selected panel was sparse**: six label-value pairs in small type and, past five kinds, an army row of 32 px icons beside a long empty bar. | Medium | The ledger as framed tiles, the value large under its name, Supply red at the cap; the army row is 64 px faces on lit slots, biggest kind first, folding small only once it overflows. | Fixed (round 6) |
-| 50 | **The opening minimap was a black square with a faint river**: unexplored ground showed at 26% of its value. | Medium | 40%: the river, woods and fields read, still well under explored (about 80%) and seen ground. | Fixed (round 6) |
+| 50 | **The opening minimap was a black square with a faint river**: unexplored ground showed at 26% of its value. | Medium | Round 6's 40% still read as a dark square. Now SC2's pre-explored map: the minimap's ground is pushed apart by type (chroma ×1.5), so woods, fields, river, rock and roads part at a pixel a tile. Unexplored ground keeps 66% of it, a quarter greyed, over a small floor so the woods never go ink. Where the gold lies is known from the start: a dull gold block on ground not yet seen, and the vein itself once seen. Explored ground (about 92%) and seen ground still read apart. The minimap takes no night grade, and it reads the same at night. | Fixed (round 6b) |
 | 51 | **Tooltips were wide boards reaching into the field** (560 px). | Low | 440 px at most, over the card they explain. | Fixed (round 6) |
 | 52 | **A group's selection rings were loud** against the muted field: bright SC2 green, one ellipse per unit. | Low | Our own green a step down in value (lit `#6cc05c`, shade `#3a7c34`); the line stays one art pixel inked outside, so it still holds on grass and snow (round 3's #30). The field bars' frame follows. | Fixed (round 6) |
 
@@ -196,4 +196,17 @@ Much of the SC2 checklist was in place before this pass:
   - the empty panel, a mixed army, the seat with a queue, and a caster's tooltip, at 1080p and at 1366×768.
 - **Left.**
   - Selection rings can't be thinner than one art pixel, so they are only dimmer.
-  - At 1366×768 the kind well's last counter tag (▲ …) clips; the tooltip and the codex still carry it.
+  - At 1366×768 the kind well's last counter tag (▲ …) clipped (fixed in 6b, below).
+- **Round 6b (the coordinator's review).**
+  - The opening minimap read as nearly black, so it now follows #50.
+  - At 1366×768 the kind well's tags wrap to a second row, so the ▲ tag no longer clips; the single card still fits on one row.
+  - Captures: `r6b-before-minimaps.png` and `r6b-after-minimaps.png`, each one strip of opening minimaps by day and at night on the Vale, the Winterfold, the Waste and the Mire. Also `r6b-after-1080-crown-02-army.png`, `r6b-after-1080-horn-01-nothing.png` and `r6b-after-768-{crown,horn}-02-army.png`.
+  - Gates:
+    - `npm run typecheck`: pass.
+    - `npm test`: 258 pass, 0 fail.
+    - `tools/shell-test.mjs --gpu`: pass.
+    - The HUD journeys, the same eight as round 6.
+  - Perf: `perf-scene --night --uncapped --select`, 3 runs a build against main's build (2519c8c7), with the box at load 38–49.
+    - Main: 84.3 fps, 10.2 ms on the main thread, HUD & minimap 1.02–1.15 ms.
+    - This build: 88.6 fps, 9.7 ms on the main thread, HUD & minimap 0.96–1.03 ms.
+    - The fog's colour is still built once per terrain pass. The gold blocks add one rectangle per vein.

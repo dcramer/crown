@@ -1318,17 +1318,21 @@ export class HUD {
     ctx.putImageData(img, 0, 0);
   }
   /**
-   * One minimap pixel, and the fog's colour there: the same ground sunk near black, so unexplored land keeps its
-   * lie (water, woods, fields) instead of a black box, still too dark to take for ground the side has seen.
+   * One minimap pixel, and the fog's colour there: the same ground dimmed and greyed a step (SC2's pre-explored
+   * map), so a new match shows the lie of the land (woods, fields, river, cliffs) while unseen ground still reads apart.
    */
   private put(px: Uint8ClampedArray, fog: Uint8ClampedArray, o: number, col: number) {
-    px[o] = col >> 16;
-    px[o + 1] = (col >> 8) & 255;
-    px[o + 2] = col & 255;
+    const r = col >> 16,
+      g = (col >> 8) & 255,
+      b = col & 255,
+      l = luma(r, g, b) * FOG_GREY;
+    px[o] = r;
+    px[o + 1] = g;
+    px[o + 2] = b;
     px[o + 3] = 255;
-    fog[o] = (col >> 16) * UNKNOWN;
-    fog[o + 1] = ((col >> 8) & 255) * UNKNOWN;
-    fog[o + 2] = (col & 255) * UNKNOWN;
+    fog[o] = (r * (1 - FOG_GREY) + l) * UNKNOWN + FOG_FLOOR;
+    fog[o + 1] = (g * (1 - FOG_GREY) + l) * UNKNOWN + FOG_FLOOR;
+    fog[o + 2] = (b * (1 - FOG_GREY) + l) * UNKNOWN + FOG_FLOOR;
   }
   /** A painted colour graded and lifted, as 0xRRGGBB, memoised at 6 bits a channel (grading all 65k tiles every pass was the minimap's cost). */
   private shade(r: number, g: number, b: number) {
@@ -1338,7 +1342,7 @@ export class HUD {
       key = (qr << 12) | (qg << 6) | qb;
     const hit = this.shadeMemo[key];
     if (hit) return hit & 0xffffff;
-    const [R, G, B] = lift(grade(qr * 4 + 2, qg * 4 + 2, qb * 4 + 2));
+    const [R, G, B] = vivid(lift(grade(qr * 4 + 2, qg * 4 + 2, qb * 4 + 2)));
     const col = (Math.round(R) << 16) | (Math.round(G) << 8) | Math.round(B);
     this.shadeMemo[key] = col | 0x1000000;
     return col;
@@ -1428,6 +1432,18 @@ export class HUD {
       for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 255;
       this.fogCtx.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
+      // where the gold lies is the map's, known from the start (SC2's): a dull gold block on ground not yet seen;
+      // once seen, the vein itself (or its absence) is drawn above
+      const ms = Math.max(4, Math.round(3 * TILE * k));
+      for (const mine of g.map.mines) {
+        if (exp[(mine.tz + 1) * N + mine.tx + 1]) continue;
+        const bx = Math.round(mine.tx * TILE * k),
+          bz = Math.round(mine.tz * TILE * k);
+        ctx.fillStyle = '#0c0a08';
+        ctx.fillRect(bx - 1, bz - 1, ms + 2, ms + 2);
+        ctx.fillStyle = '#b8963a';
+        ctx.fillRect(bx, bz, ms, ms);
+      }
     }
     // attack pings: red corner brackets that pulse in, and a square ring that runs out from them
     for (const a of g.alerts) {
@@ -2162,8 +2178,14 @@ function liftCss(css: string) {
   return `rgb(${up(n >> 16) | 0},${up((n >> 8) & 255) | 0},${up(n & 255) | 0})`;
 }
 
-/** How much of the minimap's ground shows through where it is unexplored (0.26 left a new match's map a black square with a faint river). */
-const UNKNOWN = 0.4;
+/**
+ * How much of the minimap's ground shows through where it is unexplored, and how far toward grey it goes there.
+ * 0.26, then 0.4, left a new match's map a dark square with a faint river: the map's shape should read at a glance.
+ */
+const UNKNOWN = 0.66;
+const FOG_GREY = 0.25;
+/** A floor under the fog, so the woods (the darkest ground) keep their shape unexplored rather than going ink. */
+const FOG_FLOOR = 14;
 /** A wood's value on the minimap, as a share of the open ground's: what the Vale's woods measure painted (0.54). */
 const WOOD_VALUE = 0.55;
 const luma = (r: number, g: number, b: number) => r * 0.3 + g * 0.59 + b * 0.11;
@@ -2175,6 +2197,13 @@ const luma = (r: number, g: number, b: number) => r * 0.3 + g * 0.59 + b * 0.11;
 function lift(c: [number, number, number]): [number, number, number] {
   const up = (v: number) => (v < 120 ? v * 1.45 + 14 : 232 - 44 * Math.exp(-((v - 120) * 1.45) / 44));
   return [up(c[0]), up(c[1]), up(c[2])];
+}
+
+/** The minimap's ground pushed apart by type: the world's muted greens and browns are too alike at a pixel a tile. */
+function vivid([r, g, b]: [number, number, number]): [number, number, number] {
+  const l = luma(r, g, b),
+    s = (v: number) => Math.max(0, Math.min(255, l + (v - l) * 1.5));
+  return [s(r), s(g), s(b)];
 }
 
 export function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
