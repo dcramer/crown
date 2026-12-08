@@ -19,7 +19,7 @@ The Lionguard became **the Empire of Ages** in the redesign of 2026-12-01 (desig
 7. **Houses feed 5** (decision 6), the Town Sentry 4 at every Age.
 8. **Engineering:** stone walls, and Villeins repair half again as fast.
 
-**Gathering** (the user, 2026-12-07: each people gathers as its homage does, and the peoples differ): **carry.** A Villein digs a load at a vein and walks it to the nearest Town Sentry or Mining Camp. The Mining Camp is a drop site put down beside a vein to shorten the walk (Age of Empires); it raises no gold itself and nothing stands on the vein. A vein takes five miners; the rest go to the next vein near home. The rule is `CARRY.crown` in `src/core/Carry.ts`.
+**Gathering** (the user, 2026-12-07: each people gathers as its homage does, and the peoples differ): **carry.** A Villein digs a load at a vein and walks it to the nearest Town Sentry or Mining Camp. The Mining Camp is a drop site put down beside a vein to shorten the walk (Age of Empires); it raises no gold itself and nothing stands on the vein. A vein takes four miners; the rest go to the next vein near home. The rule is `CARRY.crown` in `src/core/Carry.ts`.
 
 **Names**
 

@@ -30,7 +30,7 @@ export interface CarryRule {
 }
 
 export const CARRY: Partial<Record<Faction, CarryRule>> = {
-  crown: { load: 30, dig: 7, drops: ['hall', 'keep', 'castle', 'mineworks'], miners: 5 },
+  crown: { load: 30, dig: 8, drops: ['hall', 'keep', 'castle', 'mineworks'], miners: 4 },
 };
 
 const DROPPED = defineUsage({ id: 'carry.dropped', about: 'loads of gold carried to a drop site', people: 'crown', min: 20, after: 12 });
