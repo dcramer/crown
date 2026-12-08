@@ -89,6 +89,9 @@ const AIR_Y = 2.4;
  */
 const REST_GAP = 0.5;
 
+/** A Hogvester on the road of its round (it passes through its own side's bodies: see the separation). */
+const driving = (u: Unit) => u.key === 'hogvester' && u.moving && u.order.type === 'haul';
+
 export class Unit extends Entity {
   readonly kind = 'unit' as const;
   readonly key: UnitKey;
@@ -1237,12 +1240,18 @@ export class Unit extends Entity {
       end = this.moving ? this.path[this.path.length - 1] : null,
       // still on the way, not arriving among those already standing where it is bound
       passing = walking && end !== null && dhypot(end.x - this.pos.x, end.z - this.pos.z) > 4 * TILE,
-      rest = domain === 'land' && this.atRest ? REST_GAP : 0;
+      rest = domain === 'land' && this.atRest ? REST_GAP : 0,
+      drives = driving(this);
     // near(): nothing in this loop queries again, so the shared array is safe
     for (const o of g.spatial.near(this.pos.x, this.pos.z, radius * spread + 2.2 + rest)) {
       if (o === this || o.kind !== 'unit' || o.dead) continue;
       const u = o as Unit;
       if (u.hidden || u.def.domain !== domain) continue;
+      // a Hogvester driving its round and its own side pass through each other, as harvesters do since SC2 (a foe still
+      // blocks it: the road is where it's caught; filling, it keeps its room, or a field's trucks sat stacked on one
+      // tile). Loads in and empties out down a one-tile lane between buildings, or carts and an idle army at the
+      // Refinery by the Yurt, jammed the dock for minutes
+      if ((drives || driving(u)) && g.allied(u.team, this.team)) continue;
       // a Great Tusker walks through foot soldiers (they are shoved aside by their own spacing)
       if (this.key === 'tusker' && u.def.radius <= 0.5) continue;
       // sprites are a full tile wide: keep land units nearly shoulder-to-shoulder, not stacked
