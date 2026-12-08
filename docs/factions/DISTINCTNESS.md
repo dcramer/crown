@@ -464,7 +464,7 @@ The coordinator's plan item, and since the user's "go bolder" (2026-12-04) the C
 |---|---|---|---|---|---|
 | Drain (`worker`) | a hunched four-legged carapace | S+ | two ice sickles raised, a lump of frost ore on its back | scuttling | graphite hide, ice |
 | Rimeling (`melee`, pair) | low, clawed | S, always two | twin claws forward | darting, in pairs | graphite |
-| Hydrolisk (`ranged`) | an upright serpent | M | a frost hood of team webbing between bone struts | reared | graphite, bone |
+| Hydrolisk (`ranged`) | an upright serpent | M | a graphite frost hood between bone struts, the side a crest up its middle and down the back | reared | graphite, bone |
 | Lurcher (`cavalry`) | long, low, spined | L | a row of spines; burrowed, a mound | slithering | graphite, ice spines |
 | Cold Maw (`siege`) | **a jaw that crawls**: mouth first | XL | the open maw at the front, the violet throat | dragging itself | graphite, violet throat |
 | Defroster (`caster`) | robed and hooded, **floating, no feet** | 1.1, halo 1.35 | a hollow hood and an ice halo | hovering, sleeves hanging | graphite robe with a bone-white edge, violet hollow (a bone-white robe is Hild's mark) |

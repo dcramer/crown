@@ -36,7 +36,7 @@ const L = (p: Pix, f: (l: Pix) => void) => layer(p, f, UNIT_INK);
 // light is the bone band, the frost on its top edges and its hide's lit flank.
 
 /** Hide: bodies, legs, heads (its lit steps a little lifted, so a lit flank reads as a form beside the paint). */
-const HIDE = [0x130f1a, 0x211e28, 0x2e2b35, 0x3f3a49, 0x524e5e];
+const HIDE = [0x121016, 0x1d1b22, 0x29272f, 0x37353d, 0x47454e];
 /**
  * Bone: one band under the team back, tusks, flaps. Its top step stays lighter than the lightest seat's paint (yellow,
  * L* 73): the bone and the lit flank carry a beast's light, never its team back.
@@ -812,21 +812,8 @@ function drain(v: View, act: Act, i: number): Pix {
 // The Hydrolisk (ranged): an upright serpent with a frost hood
 
 /**
- * The ridge along the top of the coil spread on the ground at (x, y), `rx` × `ry`, either side of the body rising out
- * of it (`bx`, `bw` wide): the serpent's back, so head-on, where the hood hides the neck's ridge, the side still shows.
- */
-function coilRidge(l: Pix, x: number, y: number, rx: number, ry: number, bx: number, bw: number) {
-  for (let px = Math.floor(x - rx); px <= x + rx; px++) {
-    const t = (px + 0.5 - x) / rx;
-    if (Math.abs(t) >= 0.95 || Math.abs(px + 0.5 - bx) < bw / 2 + 0.5) continue;
-    const top = Math.round(y - ry * Math.sqrt(1 - t * t));
-    for (const k of [0, 1]) if (l.has(px, top + k)) l.set(px, top + k, TEAM[k ? 2 : 3]);
-  }
-}
-
-/**
  * The hood: a cowl of bone plate fanned from (x, y) between angles a0 and a1 out to `len`, ribbed in chitin, each rib
- * tipped in ice, and the team membrane along its outer rim between the ribs. `back` shows its chitin underside.
+ * tipped in ice, and graphite webbing along its outer rim between the ribs. `back` shows its chitin underside.
  */
 function cowl(l: Pix, x: number, y: number, a0: number, a1: number, n: number, len: number, back = false, far = 1, farSide = 1) {
   const pts: [number, number][] = [[x, y]];
@@ -839,14 +826,15 @@ function cowl(l: Pix, x: number, y: number, a0: number, a1: number, n: number, l
     tips.push([x + Math.cos(a) * ln * kx, y + Math.sin(a) * ln]);
     pts.push([x + Math.cos(a) * (ln - 1.2) * kx, y + Math.sin(a) * (ln - 1.2)]);
   }
-  // a band of sinew webbing round a dark chitin throat, lit only up-left. The side is no longer on the hood: it is the
-  // dorsal ridge behind it (hydroRidge), where every Rime wears it (DISTINCTNESS.md "The Rimeswarm", r13); a team hood
-  // made a packed line of Hydrolisks a field of the side's fans, not the darkest army
+  // a band of graphite webbing round a dark chitin throat, lit only up-left (mauve sinew read lilac-grey, a pink mass
+  // in a packed line: the Rimeswarm's violet is only in a mouth or an eye). The side is never the webbing: it is a crest
+  // up the hood's middle and the dorsal plate down the back (the callers' ridgeLine), where every Rime wears it
+  // (DISTINCTNESS.md "The Rimeswarm", r13); a team hood made a packed line of Hydrolisks a field of the side's fans
   const inner = 0.5;
   l.poly(pts, (px, py) => {
     const d = Math.hypot(px + 0.5 - x, py + 0.5 - y) / len;
     const lit = (x - px) * 0.05 + (y - py) * 0.07;
-    if (d > inner) return d > 0.82 ? HIDE[1] : SINEW[lit > 0.25 ? 2 : 1];
+    if (d > inner) return d > 0.82 ? HIDE[1] : HIDE[lit > 0.25 ? 3 : 2];
     return back ? tone(HIDE, 0.45 + lit, px, py) : d < 0.22 ? tone(BONE, 0.5 + lit, px, py) : tone(HIDE, 0.5 + lit, px, py);
   });
   // ribs through the throat; every other one runs on out as a bone strut, parting the team webbing into vanes (a
@@ -879,7 +867,6 @@ function hydroliskQuarter(p: Pix, toward: boolean, sway: number, reach: number, 
     blade(l, cx - 8, ty + (sway > 0 ? 1 : 0), cx - 9, ty - 1, cx - 10, ty - 1 + (toward ? 0 : 1), 0.8, false, true);
     limb(l, cx, foot - 2, cx, 17, 4.8, 4.6);
     limb(l, cx, 17, hx - 1, hy + 3, 4.6, 3.4);
-    coilRidge(l, cx - 1, foot - 1.5, 5.5, 2.4, cx, 4.8);
     if (toward) for (let y = hy + 5; y < foot - 3; y++) l.rect(cx, y, 2, 1, y % 4 === 0 ? HIDE[2] : BONE[1]);
     else {
       for (let y = hy + 6; y < foot - 3; y += 5) blade(l, cx - 2, y, cx - 3, y - 1, cx - 4, y - 1, 0.8, false, true);
@@ -891,7 +878,11 @@ function hydroliskQuarter(p: Pix, toward: boolean, sway: number, reach: number, 
   const arm = (l: Pix, x: number, side: number) =>
     spit ? blade(l, x, 15, x + 3, 16, x + 6, 18, 1) : blade(l, x, 15, x + side * 2, 17, x + side * 2, 13, 1);
   if (toward) {
-    L(p, (l) => cowl(l, hx - 1, hy + 2, Math.PI * (0.9 + flare * 0.04), Math.PI * (2.1 - flare * 0.04), 9, 9.5 + flare * 0.5, false, 0.75, 1));
+    L(p, (l) => {
+      cowl(l, hx - 1, hy + 2, Math.PI * (0.9 + flare * 0.04), Math.PI * (2.1 - flare * 0.04), 9, 9.5 + flare * 0.5, false, 0.75, 1);
+      ridgeLine(l, [[hx - 1, hy - 7], [hx - 1, hy]], 3);
+      ridgeLine(l, [[hx - 1, hy - 5], [hx - 1, hy - 2]], 5);
+    });
     L(p, (l) => arm(l, cx + 3, 1));
     L(p, body);
     L(p, (l) => {
@@ -916,6 +907,7 @@ function hydroliskQuarter(p: Pix, toward: boolean, sway: number, reach: number, 
     L(p, (l) => {
       cowl(l, hx - 1, hy + 2, Math.PI * 0.9, Math.PI * 2.1, 9, 9.5 + flare * 0.5, true, 0.75, -1);
       ridgeLine(l, [[hx - 1, hy - 7], [hx - 1, hy + 2]], 3);
+      ridgeLine(l, [[hx - 1, hy - 5], [hx - 1, hy - 2]], 5);
     });
   }
   return p;
@@ -950,8 +942,9 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
         if (x1 < 0) continue;
         for (const k of [1, 2]) l.set(x1 - k + 1, y, y % 4 === 0 ? HIDE[2] : k === 1 ? BONE[1] : HIDE[3]);
       }
-      // and the side's dorsal ridge down its back, from behind the hood to the coil
-      for (let y = ny + 2; y <= foot - 5; y++) {
+      // and the side's dorsal plate down its back, from behind the hood to where it rises off the coil (run on along the
+      // coil, the ridge bent into a team Y with the spines in a packed line)
+      for (let y = ny + 2; y <= foot - 6; y++) {
         let x0 = -1;
         for (let x = 0; x < l.w && x0 < 0; x++) if (l.has(x, y)) x0 = x;
         if (x0 >= 0) for (const k of [0, 1, 2]) l.set(x0 + k, y, TEAM[k === 2 ? 2 : 3]);
@@ -960,11 +953,11 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
     });
     L(p, (l) => {
       // (two spines, not three: a ladder of pale spines down the back striped it like a frosted pillar at night)
-      // (its two back spines the ridge's tips, in the side's colour)
+      // (dark hide, not the side's colour: team spines off the ridge were the arms of that Y)
       for (const [x, y] of [[10, 14], [9, 20]] as const) {
         const sp = new Pix(l.w, l.h);
         blade(sp, x + sway * 0.5, y, x - 2 + sway * 0.5, y - 1, x - 4 + sway * 0.5, y, 1, false, true);
-        for (let j = 0; j < sp.h; j++) for (let k = 0; k < sp.w; k++) if (sp.has(k, j)) l.set(k, j, TEAM[j < y ? 3 : 2]);
+        for (let j = 0; j < sp.h; j++) for (let k = 0; k < sp.w; k++) if (sp.has(k, j)) l.set(k, j, HIDE[j < y ? 3 : 2]);
       }
       // the head out in front of the hood, a slit of a mouth that opens to spit
       ball(l, nx + 1.5, ny + 1, 2.7, 2.2, HIDE, 0.05);
@@ -982,7 +975,12 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
   // head-on and from behind the spit is a strike of the whole neck: reared back, then thrown at the foe
   const hy = 10 - flare + reach * (front ? 1 : -1);
   if (front) {
-    L(p, (l) => cowl(l, cx, hy + 2, Math.PI * (0.9 + flare * 0.04), Math.PI * (2.1 - flare * 0.04), 9, 9.5 + flare * 0.5));
+    L(p, (l) => {
+      cowl(l, cx, hy + 2, Math.PI * (0.9 + flare * 0.04), Math.PI * (2.1 - flare * 0.04), 9, 9.5 + flare * 0.5);
+      // the side up the hood's middle over the crown, as from behind (on the coil either side of the body it read as legs)
+      ridgeLine(l, [[cx, hy - 7], [cx, hy]], 3);
+      ridgeLine(l, [[cx, hy - 5], [cx, hy - 2]], 5);
+    });
   }
   L(p, (l) => {
     // the coil spread wide on the ground, the body rising out of it
@@ -990,7 +988,6 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
     limb(l, 14, foot - 2, cx, 17, 4.6, 4.4);
     limb(l, cx, 17, cx, hy + 3, 4.4, 3.4);
     // (the scutes a quiet strip, a seam every fourth row: bright bands every other row striped it like a frosted pillar)
-    coilRidge(l, 14, foot - 1.5, 5.5, 2.4, cx, 4.6);
     if (front) for (let y = hy + 5; y < foot - 3; y++) l.rect(cx - 1, y, 2, 1, y % 4 === 0 ? HIDE[2] : BONE[1]);
     else {
       for (let y = hy + 6; y < foot - 3; y += 5) blade(l, cx, y, cx - 1, y - 1, cx - 2, y - 1, 0.8, false, true);
@@ -1002,6 +999,7 @@ function hydrolisk(v: View, act: Act, i: number): Pix {
     L(p, (l) => {
       cowl(l, cx, hy + 2, Math.PI * 0.9, Math.PI * 2.1, 9, 9.5 + flare * 0.5, true);
       ridgeLine(l, [[cx, hy - 7], [cx, hy + 2]], 3);
+      ridgeLine(l, [[cx, hy - 5], [cx, hy - 2]], 5);
     });
   if (front) {
     L(p, (l) => {
