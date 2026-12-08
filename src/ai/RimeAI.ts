@@ -51,7 +51,8 @@ export class RimePlan extends Plan {
     // Drains carry to the nearest Maw, so a new Maw goes by a vein none of ours serves yet
     if (key === 'hall') {
       const v = this.freeVein(hall);
-      const s = v && this.core.findSpot('hall', v.cx, v.cz, 4, 9);
+      // (6.4 tiles is as close as a Maw may stand to a vein; 8 keeps it near enough to serve it)
+      const s = v && this.core.findSpot('hall', v.cx, v.cz, 6, 8);
       if (s) return s;
     }
     for (const b of this.anchors(hall)) {
