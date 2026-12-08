@@ -64,8 +64,8 @@ export interface BotSpec {
   slot: { w: number; y: number; h: number; side?: number };
   /** The team plate on the chest: width, height, rows down from the top. */
   plate: { w: number; h: number; y: number };
-  /** Hip to foot, and each leg's width and half the gap between them. */
-  legs: { len: number; w: number; gap: number };
+  /** Hip to foot, and each leg's width and half the gap between them; `reach`, how far a foot swings in profile (3). */
+  legs: { len: number; w: number; gap: number; reach?: number };
   /**
    * Pauldron size (square), and the fist's size; `plate`: the side's square plate on each pauldron, its size and rows
    * down from the pauldron's top, where the chest carries the works (the Golem's cistern, Ashlar's core) and has no
@@ -261,7 +261,7 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
     layer(p, (l) => s.hem!(l, fb));
   } else if (flat) {
     // far leg, far arm, then the body, then the near leg and arm
-    layer(p, (l) => leg(l, cx - 1, step < 0 ? 1 : 0, -step * 3, true));
+    layer(p, (l) => leg(l, cx - 1, step < 0 ? 1 : 0, -step * (s.legs.reach ?? 3), true));
     layer(p, (l) => arm(l, sB, pose.hB, true));
   } else {
     if (side) gear((l) => arm(l, sB, pose.hB, true));
@@ -336,7 +336,7 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
     s.dress?.(l, fb);
   });
   if (side) {
-    if (flat && !s.hem) layer(p, (l) => leg(l, cx, step > 0 ? 1 : 0, step * 3, false));
+    if (flat && !s.hem) layer(p, (l) => leg(l, cx, step > 0 ? 1 : 0, step * (s.legs.reach ?? 3), false));
     // (the pauldron over the arm's root: under it, the arm hid its enamelled face)
     gear((l) => {
       if (q >= 0 || q3) arm(l, sA, pose.hA, false);
@@ -488,6 +488,44 @@ function burst(src: Pix, away: number): Pix {
 }
 
 /**
+ * What a wrought lies as: its legs gone from under it, its block come down on them and split down the middle, the
+ * far half tipped off and away, its slot dark, bronze plates and chips of stone shed round it. (Squashed and sheared
+ * whole, it lay like a body, its side's plate a red smear where a man's blood would be.)
+ */
+function heap(src: Pix, away: number): Pix {
+  const body = wreck(src, 1, false);
+  const { x0, x1, y0, y1 } = bounds(body);
+  const out = new Pix(body.w, body.h);
+  if (y1 < 0) return out;
+  const cut = y0 + Math.round((y1 - y0 + 1) * 0.6);
+  // the legs folded flat under it
+  const legs = new Pix(body.w, body.h);
+  for (let y = cut; y <= y1; y++) for (let x = 0; x < body.w; x++) legs.px[y * body.w + x] = body.px[y * body.w + x];
+  out.blit(buckle(legs, 0.3), 0, 0);
+  // the block set down on them, cracked down a ragged line: the near half sags, the far half drops and tips off
+  const near = new Pix(body.w, body.h),
+    far = new Pix(body.w, body.h);
+  const mid = Math.round((x0 + x1) / 2);
+  for (let y = y0; y < cut; y++) {
+    const c = mid + (hash2(y >> 1, 3, 11) < 0.5 ? 0 : away);
+    for (let x = x0; x <= x1; x++) {
+      const v = body.px[y * body.w + x];
+      if (v && x !== c) ((x - c) * away > 0 ? far : near).px[y * body.w + x] = v;
+    }
+  }
+  const drop = y1 - cut - 1;
+  out.blit(buckle(near, 0.8), 0, drop);
+  out.blit(lean(buckle(far, 0.65), away * 3), away * 2, drop + 1);
+  // what it shed: two bronze plates and its stone, either side
+  const yb = Math.min(out.h - 1, y1);
+  for (const [dx, c] of [[-3, BRONZE[3]], [x1 - x0 + 3, BRONZE[2]]] as const) {
+    const x = x0 + (away > 0 ? dx : x1 - x0 - dx);
+    for (let i = 0; i < 3; i++) if (out.inside(x + i, yb) && !out.px[yb * out.w + x + i]) out.set(x + i, yb, i ? c : BRONZE[4]);
+  }
+  return wreck(out, 1, true);
+}
+
+/**
  * A wrought's fall, at once: struck, it pitches back off its feet with its light bursting out of it; then it drops
  * to its knees, still tipping; then it lies a heap of dressed stone. `away` is the way it falls (back from the foe).
  */
@@ -497,8 +535,8 @@ function fall(body: Pix, away: number): Pix[] {
   const k = Math.max(1, (y1 - y0 + 1) / 46);
   return [
     tint(burst(buckle(lean(body, away * 4 * k), 0.9), away), 0.94, 10),
-    tint(wreck(lean(body, away * 7 * k), 0.62, true), 0.9),
-    tint(wreck(lean(body, away * 8 * k), 0.4, true), 0.8),
+    tint(wreck(lean(body, away * 6 * k), 0.7, true), 0.9),
+    tint(heap(lean(body, away * 2 * k), away), 0.8),
   ];
 }
 
@@ -650,7 +688,8 @@ const MASON: BotSpec = {
   // (high under the lid, so the plate below it stands square and reaches an eighth of him in every facing)
   slot: { w: 10, y: 2, h: 2, side: 4 },
   plate: { w: 7, h: 8, y: 5 },
-  legs: { len: 8, w: 5, gap: 5 },
+  // (a long stride for his pace: at 3 his feet slid half again the ground they drew)
+  legs: { len: 8, w: 5, gap: 5, reach: 4 },
   arm: { pauldron: 5, fist: 3, w: 2.4 },
   pose(f) {
     const { view, act, i, sA, sB } = f;
@@ -710,7 +749,8 @@ const LOBBER: BotSpec = {
   // (the slot under the lid's lip, so the plate below it can stand square on so shallow a face)
   slot: { w: 10, y: 1, h: 2, side: 3 },
   plate: { w: 9, h: 6, y: 4 },
-  legs: { len: 5, w: 6, gap: 7 },
+  // (its short legs kick well out from under the hull: at 3 its feet slid two-thirds again the ground they drew)
+  legs: { len: 5, w: 6, gap: 7, reach: 5 },
   // (no arms and no pauldrons: their bumps at the shoulders made the squat block a club in flat black)
   arm: { pauldron: 0, fist: 3, w: 2 },
   // it braces, squatting onto its knees, fires, rocking back on the kick, and rises out of its smoke

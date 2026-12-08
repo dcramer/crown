@@ -435,9 +435,18 @@ export class RimePlan extends Plan {
         const x = ox + (ux * c - uz * s) * r * TILE,
           z = oz + (ux * s + uz * c) * r * TILE;
         if (this.p.buildings.some((b) => b.key === 'tumour' && !b.dead && b.distTo(x, z) < (RIME.reach.tumour ?? 5) * TILE)) continue;
-        if (g.canPlace(this.p.team, 'tumour', toTile(x), toTile(z))) return { x, z };
+        const tx = toTile(x),
+          tz = toTile(z);
+        if (g.canPlace(this.p.team, 'tumour', tx, tz) && this.openRound(tx, tz)) return { x, z };
       }
     return null;
+  }
+
+  /** Open ground on all eight sides, as a tumour buds (Swarm.budding): one against a wood or a wall narrows a way through. */
+  private openRound(tx: number, tz: number) {
+    const m = this.g.map;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if ((dx || dz) && !m.landFree(tx + dx, tz + dz)) return false;
+    return true;
   }
 
   private foes(at: Pt, r: number, team: number) {

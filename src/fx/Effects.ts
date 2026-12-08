@@ -9,7 +9,7 @@ import { makeFlameSprite, makeGlowSprite, makeRingTexture } from '../render/text
 import type { PixelCamera } from '../render/Renderer';
 import type { GameMap } from '../world/GameMap';
 import { rand } from '../core/util';
-import type { Faction, Make, SpellKey } from '../core/defs';
+import type { Faction, Make, ProjectileKind, SpellKey } from '../core/defs';
 
 /** A people's light; no one's beasts strike and bleed in the Gnash's colours, as they always have. */
 const fxOf = (f: Make): Faction => (f === 'neutral' ? 'horn' : f);
@@ -18,6 +18,7 @@ import { Ambience, wind } from './Ambience';
 import { Brood } from './Brood';
 import { SwarmFx } from './SwarmFx';
 import { rimeRemains } from '../pixel/rimeRemains';
+import { wroughtLeak, wroughtRemains } from '../pixel/wroughtRemains';
 import { rubbleHeap } from '../pixel/rubble';
 import { MOON, MOON_HEART as HEART_HEX } from '../pixel/elms/kit';
 import { Wards } from './Wards';
@@ -30,6 +31,7 @@ import type { Game } from '../core/Game';
 import { CompanyFx } from './companyFx';
 import { BREACH_SCALE, breachBurst } from './empireFx';
 import { GnashFx } from './gnashFx';
+import { Arcs } from './Arcs';
 import { Decals } from './Decals';
 import { SpellFx, type Hit, type RampKey } from './spellFx';
 import { UltimateFx, type Titan } from './ultimateFx';
@@ -61,6 +63,8 @@ const MINOR = 8,
   BLOWS = 24;
 /** How far past the edge of the view (world units) a short-lived effect is still worth making. */
 const EDGE = 4;
+/** What a wrought leaves on the ground, in world units (a bone stamp's footprint; eight pixels a unit). */
+const WRECK = 2;
 /** One quad for every short-lived effect mesh (a geometry per debris chunk was never freed). */
 const QUAD = new THREE.PlaneGeometry(1, 1);
 /**
@@ -207,6 +211,15 @@ function bonesTexture() {
   return t;
 }
 
+/** A pixel stamp as a decal texture, shown 1:1. */
+function stamp(p: Pix): THREE.Texture {
+  const t = new THREE.CanvasTexture(p.toCanvas());
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function rubbleTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
@@ -251,6 +264,9 @@ export class Effects {
   private starBurnTex = starBurnTexture();
   private bonesTex = bonesTexture();
   private bloodTex = [1, 2, 3, 4].map(bloodTexture);
+  /** A wrought's oil where a blow leaked it (a world unit across), and its wreck when the corpse has crumbled. */
+  private leakTex = [1, 2, 3, 4].map((s) => stamp(wroughtLeak(8, s)));
+  private wreckTex = [1, 2, 3, 4].map((s) => stamp(wroughtRemains(WRECK * 8, s)));
   private rubbleTex = rubbleTexture();
   private fsprites: AtlasSprites;
   private brood: Brood;
@@ -274,6 +290,8 @@ export class Effects {
   private crystal: CrystalOverlay | null = null;
   /** The Gnash's lightning, beams and power sputter (gnashFx.ts). */
   readonly gnash: GnashFx;
+  /** Every arc and beam on the field, one draw (Arcs.ts). */
+  readonly arcs: Arcs;
   private viewT = 0;
   /** Burning wrecks (destroyed siege engines): x, y, z, seconds left, and the next puff's timer. */
   private wrecks = new Float32Array(8 * 5);
@@ -329,7 +347,8 @@ export class Effects {
       for (let i = 0; i < 2; i++) this.glow.spawn({ x: x + rand(-0.1, 0.1), y, z, vx: rand(-1.6, 1.6), vy: rand(0.6, 2.2), vz: 0, life: rand(0.25, 0.45), size: rand(0.08, 0.14), r: LEY_WHITE[0] * 0.5, g: LEY_WHITE[1] * 0.5, b: LEY_WHITE[2] * 0.5, gravity: 7, drag: 1 });
     });
     this.hearths = new Hearths(scene);
-    this.gnash = new GnashFx(scene, this.glow, this.smoke);
+    this.arcs = new Arcs(scene);
+    this.gnash = new GnashFx(this.glow, this.smoke, this.arcs);
     this.decals = new Decals(scene);
     this.spells = new SpellFx(scene);
     this.ults = new UltimateFx(scene, this);
@@ -378,16 +397,16 @@ export class Effects {
     return t;
   }
 
-  private decal(tex: THREE.Texture, x: number, z: number, size: number, life: number, opacity = 1) {
+  private decal(tex: THREE.Texture, x: number, z: number, size: number, life: number, opacity = 1, turn = Math.floor(Math.random() * 4)) {
     // every decal is shown 1:1 on the art grid, turned only by quarters (a rotated, non-integer resample
     // shredded the bones into pale shards): soft canvas decals are re-drawn as pixel art at their own
     // size × PPU, the stamps (scorch, bones) are pixel art already
     const px = Math.max(4, Math.round(size * 8));
-    if (tex !== this.scorchTex && tex !== this.bonesTex && tex !== this.starBurnTex) tex = this.pixelize(tex, px);
+    if (tex !== this.scorchTex && tex !== this.bonesTex && tex !== this.starBurnTex && !this.leakTex.includes(tex) && !this.wreckTex.includes(tex)) tex = this.pixelize(tex, px);
     const i = this.decals.take();
     const h = this.map.heightAt(x, z);
     if (h < -0.3) return;
-    this.decals.show(i, tex.image as HTMLCanvasElement, false, Math.round(x * 8) / 8, h + 0.05, Math.round(z * 8) / 8, px, Math.floor(Math.random() * 4), life, opacity);
+    this.decals.show(i, tex.image as HTMLCanvasElement, false, Math.round(x * 8) / 8, h + 0.05, Math.round(z * 8) / 8, px, turn, life, opacity);
   }
 
   scorch(pos: XYZ, size: number) {
@@ -490,8 +509,10 @@ export class Effects {
   runeFlare(pos: XYZ) {
     for (let i = 0; i < 12; i++) this.glow.spawn({ x: pos.x, y: pos.y + 0.1, z: pos.z, vx: Math.cos(i) * 2, vy: 3, vz: Math.sin(i) * 2, life: 0.5, size: 0.35, r: 6, g: 1, b: 0.5 });
   }
-  bones(pos: XYZ) {
-    // the body's blood soaks the ground under the bones
+  /** What a fall leaves once its corpse crumbles: bones in the blood that soaked the ground, or a wrought's wreck in its oil. */
+  bones(pos: XYZ, wrought = false) {
+    // (unturned: the plate is lit from the upper left, as every sprite is)
+    if (wrought) return this.decal(this.wreckTex[(Math.random() * 4) | 0], pos.x, pos.z, WRECK, 50, 0.85, 0);
     this.blood(pos, 2.2, 50);
     this.decal(this.bonesTex, pos.x, pos.z, 2, 40, 0.95);
   }
@@ -526,7 +547,12 @@ export class Effects {
   hit(pos: XYZ, building: boolean, make?: Make, stuff: Stuff = building ? 'wood' : 'flesh') {
     const flesh = !building && (stuff === 'flesh' || stuff === 'mail');
     // stains build up where a melee has been: a fought-over patch of ground keeps the story for half a minute
-    if (flesh && Math.random() < 0.5 && this.keep(MINOR * 2)) this.blood(tmpV.set(pos.x + rand(-0.4, 0.4), pos.y, pos.z + rand(-0.4, 0.4)), rand(0.7, 1.1), 32);
+    if ((flesh || stuff === 'wrought') && Math.random() < 0.5 && this.keep(MINOR * 2)) {
+      const x = pos.x + rand(-0.4, 0.4),
+        z = pos.z + rand(-0.4, 0.4);
+      if (flesh) this.blood(tmpV.set(x, pos.y, z), rand(0.7, 1.1), 32);
+      else this.decal(this.leakTex[(Math.random() * 4) | 0], x, z, 1, 32, 0.9);
+    }
     if (!this.seen(pos.x, pos.z)) return;
     this.din++;
     const f = make ? fxOf(make) : 'horn';
@@ -548,6 +574,11 @@ export class Effects {
       if (Math.random() < 0.5) this.dust(tmpV.set(pos.x + rand(-0.3, 0.3), Math.max(0, pos.y - 0.9), pos.z), 0.45);
       for (let i = 0; i < 3; i++)
         this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.6, 2.6), vy: rand(1.5, 4), vz: rand(-2.6, 2.6), life: rand(0.3, 0.55), size: rand(0.1, 0.18), sizeEnd: 0.08, r: rand(0.3, 0.38), g: 0.08, b: 0.06, a: 1, gravity: 16 });
+    } else if (stuff === 'wrought') {
+      // a wrought leaks: drops of black oil, and a mote of its ley going out
+      for (let i = 0; i < 2; i++)
+        this.smoke.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-2.2, 2.2), vy: rand(1.5, 3.5), vz: rand(-2.2, 2.2), life: rand(0.3, 0.5), size: rand(0.1, 0.16), sizeEnd: 0.08, r: 0.06, g: 0.08, b: 0.07, a: 1, gravity: 16 });
+      this.glow.spawn({ x: pos.x, y: pos.y, z: pos.z, vx: rand(-0.6, 0.6), vy: rand(0.4, 1), vz: rand(-0.3, 0.3), life: rand(0.4, 0.6), size: 0.1, sizeEnd: 0.03, r: LEY[0] * 0.3, g: LEY[1] * 0.3, b: LEY[2] * 0.3, drag: 1 });
     }
   }
 
@@ -763,6 +794,59 @@ export class Effects {
     if (pos.y <= -0.3) this.splash(pos, scale);
     else if (mark) this.scorch(pos, 1.6 * scale + 0.8);
     this.onShake(pos, 0.15 * scale);
+  }
+
+  /**
+   * A raging ley storm strikes the ground (render/Sky.ts): a bolt from high over the spot down to it, a second fork
+   * beside it, a violet burst and a scorch where it lands. (The flash and the burst came with no bolt.)
+   */
+  stormBolt(at: XYZ) {
+    const top = { x: at.x + rand(-3, 3), y: at.y + 40, z: at.z };
+    this.arcs.add('storm', top, at, 0.22);
+    this.arcs.add('storm', { x: (top.x + at.x) / 2, y: at.y + 20, z: at.z }, { x: at.x + rand(-2.5, 2.5), y: at.y + rand(3, 6), z: at.z }, 0.14);
+    this.magicBurst({ x: at.x, y: at.y + 0.7, z: at.z }, [1.2, 0.9, 2.2], 18);
+    this.light(at.x, at.z, 10, 0.9, 0.5);
+    this.scorch(at, 1.2);
+  }
+
+  /**
+   * A heavy shot lands (Combat.impact). A thrown stone shatters in dust and chips: the Empire's trebuchet stone and
+   * the Mountain Gaunt's boulder went up in the same gunpowder fireball as a Hogtillery shell. A Lobber's shell of
+   * scalding ley-water bursts in steam. Shells, skulls and cannon still explode.
+   */
+  shellHit(pos: XYZ, kind: ProjectileKind, make: Make) {
+    if (kind === 'boulder' && (make === 'crown' || make === 'wild')) this.crash(pos, make);
+    else if (kind === 'boulder' && make === 'well') this.scald(pos);
+    else this.explosion(pos, kind === 'cannon' ? 0.7 : 1.0, make);
+  }
+
+  private crash(pos: XYZ, f: Faction) {
+    const y = pos.y;
+    this.fsprites.spawn(IMPACT_ROW[f], IMPACT_LEN[f], pos.x, y + 0.4, pos.z + 0.06, 0.1 * IMPACT_LEN[f]);
+    for (let i = 0; i < 5; i++) this.debrisChunk(pos.x, y + 0.3, pos.z, 0.9);
+    // stone chips and clods thrown out of the hit, falling back
+    for (let i = 0; i < 12; i++) {
+      const stone = i % 3 !== 0;
+      this.smoke.spawn({ x: pos.x + rand(-0.2, 0.2), y: y + 0.2, z: pos.z, vx: rand(-3.5, 3.5), vy: rand(2.5, 6), vz: rand(-2.5, 2.5), life: rand(0.4, 0.75), size: rand(0.14, 0.24), r: stone ? 0.55 : 0.42, g: stone ? 0.52 : 0.33, b: stone ? 0.48 : 0.22, a: 1, gravity: 16 });
+    }
+    // a burst of dry earth, low and wide, and a dent in the ground
+    for (let i = 0; i < 6; i++) this.dirt.spawn({ x: pos.x + rand(-0.3, 0.3), y: y + 0.15, z: pos.z + rand(-0.3, 0.3), vx: rand(-2.2, 2.2), vy: rand(0.6, 1.8), vz: rand(-1.4, 1.4), life: rand(0.7, 1.2), size: 0.6, sizeEnd: 1.8, r: 0.6, g: 0.5, b: 0.36, a: 1.1, drag: 2.4 });
+    this.shock(pos, f, 1.6);
+    if (pos.y > -0.3) this.scorch(pos, 1.4);
+    else this.splash(pos, 1);
+    this.onShake(pos, 0.12);
+  }
+
+  private scald(pos: XYZ) {
+    const at = { x: pos.x, y: pos.y + 0.3, z: pos.z };
+    // the shell bursts: hot ley-water thrown up and falling back, a white flash of it, and steam rolling off
+    for (let i = 0; i < 14; i++) this.smoke.spawn({ x: at.x, y: at.y, z: at.z, vx: rand(-2.5, 2.5), vy: rand(2.5, 5.5), vz: rand(-1.8, 1.8), life: rand(0.4, 0.7), size: rand(0.16, 0.3), r: 0.62, g: 0.9, b: 0.8, a: 1, gravity: 14 });
+    this.magicBurst(at, LEY_WHITE, 3);
+    this.magicBurst(at, LEY, 8);
+    this.steam(at);
+    this.shock(pos, 'well', 1.6);
+    this.light(pos.x, pos.z, 4, 0.5 * this.dark, 0.6);
+    this.onShake(pos, 0.08);
   }
 
   collapse(pos: XYZ, scale: number, make?: Make) {
@@ -1137,7 +1221,7 @@ export class Effects {
   }
 
   update(dt: number) {
-    this.gnash.update(dt);
+    this.arcs.update(dt);
     this.lifts.update(dt);
     this.company.update(dt);
     this.lightBudget = Math.min(8, this.lightBudget + dt * 8);

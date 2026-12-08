@@ -2,7 +2,8 @@
  * Lightning and beams in one draw: every live arc is written into a single LineSegments each frame, a bright
  * core over an aura one art pixel either side (and, for the heavy looks, a darker halo two out), so a bolt is
  * 3 to 5 px wide and reads on any ground. Re-jagged every 0.05 s while it lives. The Gnash use it for the
- * Tusla Coil's strikes and crawl and the Obelisk of Night's beam (gnashFx.ts).
+ * Tusla Coil's strikes and crawl and the Obelisk of Night's beam (gnashFx.ts), the Council for Overcharge's
+ * crackle (councilFx.ts), and a raging ley storm for its strikes (Effects.stormBolt).
  */
 import * as THREE from 'three';
 import type { XYZ } from '../core/vec';
@@ -49,6 +50,13 @@ export const ARC = {
   beam: look(0xfbf4ff, 0xc28cff, 0x4a1c96, 0.85, 0.06, 0.05),
   /** Violet threads climbing the Obelisk as it charges. */
   charge: look(0xeadcff, 0x8a52e0, 0, 0, 0.18),
+  /**
+   * Overcharge crackling over a Council wrought in a raging storm (councilFx.ts): ley-white threads in a deep-green
+   * halo, so they read against the bronze.
+   */
+  ley: look(0xf0fffa, 0x6ee0b0, 0x14402e, 0.6, 0.22),
+  /** A raging ley storm's strike from the sky (render/Sky.ts): white-violet, wide-jagged, a dark violet halo. */
+  storm: look(0xfaf6ff, 0xb8a8ff, 0x3c2e86, 0.7, 1.4),
 } as const;
 export type ArcLook = keyof typeof ARC;
 

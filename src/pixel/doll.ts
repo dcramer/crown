@@ -193,12 +193,16 @@ const LEGS_FRONT: Record<Build, string[]> = {
   normal: ['.llllll.', '.ll..ll.', '.ll..ll.', '.bb..bb.', 'bbb..bbb'],
   stout: ['.llllllll.', '.lll..lll.', '.lll..lll.', '.bbb..bbb.', 'bbbb..bbbb'],
 };
-/** Side legs (facing right), 5 rows: stand, stride, stand, passing (front foot lifted). */
+/**
+ * Side legs (facing right), 5 rows: stand, stride, passing (the back foot swung through, lifted), stride. A stride
+ * every other frame, so a foot is planted through every change: stand, stride, stand, passing stood still for half
+ * the cycle and the body skated over it.
+ */
 const LEGS_SIDE = [
   ['..lllll...', '..lllll...', '...lll....', '...bbbb...', '...bbbbb..'],
   ['...lllll..', '..lll.lll.', '.ll.....ll', '.bb.....bb', 'bbb.....bbb'],
-  ['..lllll...', '..lllll...', '...lll....', '...bbbb...', '...bbbbb..'],
   ['..lllll...', '...lllll..', '...ll..bbb', '...bbb....', '...bbbbb..'],
+  ['...lllll..', '..lll.lll.', '.ll.....ll', '.bb.....bb', 'bbb.....bbb'],
 ];
 
 /** The lifted leg of a front-view step: that half of the shin and boot rise one row. */

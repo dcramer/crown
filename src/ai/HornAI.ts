@@ -1,6 +1,6 @@
 /**
  * How a good player plays the Brotherhood of the Gnash (docs/AI.md, docs/factions/tuskborn.md; a Command &
- * Conquer homage): Bitter Blossoms seeded and Hogvesters hauling to Refineries (gnashThink, src/core/Gnash.ts),
+ * Conquer homage): Bitter Blossoms seeded and Hogvesters hauling to Refineries (gnashThink, src/ai/GnashAI.ts),
  * buildings bought at the Construction Yurt, raids that never stop and pushes that go as a warband. The Old Tusk
  * drums in the thick of it; the Mammoth Tusker, saved for once the Temple stands, leads the late pushes. (Night belongs to the Night Elms alone.)
  */
@@ -11,7 +11,7 @@ import type { Entity } from '../entities/Entity';
 import { TILE } from '../world/GameMap';
 import { dhypot } from '../core/dmath';
 import { Plan } from './People';
-import { gnashOwed, gnashThink } from '../core/Gnash';
+import { CLEAR, gnashOwed, gnashThink } from './GnashAI';
 
 /** The most Stealth Boars kept hunting at once, and what a Boar beats (besides hands at work). */
 const BOAR_PACK = 4;
@@ -19,7 +19,7 @@ const PREY = new Set<UnitKey>(['ranged', 'siege', 'caster', 'wagon']);
 
 export class HornPlan extends Plan {
   override opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1]];
-  override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['workshop', 1], ['barracks', 3], ['tower', 1], ['arcane', 1], ['barracks', 4]];
+  override tech: [BuildingKey, number][] = [['smith', 1], ['stables', 1], ['workshop', 1], ['barracks', 3], ['arcane', 1], ['barracks', 4]];
   override research = ['melee1', 'armor1', 'ranged1', 'melee2', 'ranger', 'armor2', 'ranged2', 'siege1', 'spell2', 'spell3'] as Plan['research'];
   override share = 0.7;
   override raiders = 5;
@@ -72,8 +72,11 @@ export class HornPlan extends Plan {
 
   override think(spells: boolean) {
     const p = this.p;
-    // (the opening and the first tech, the Bloodforge and the Boar Pens, go first at the Yurt once they can be bought)
-    const waits = [...this.opening, ...this.tech.slice(0, 2)].some(([k, n]) => p.meets(buildingDef('horn', k).requires) && p.buildings.filter((b) => !b.dead && b.key === k).length < n);
+    // (the opening and the first tech, the Bloodforge and the Boar Pens, go first at the Yurt once they can be bought;
+    // so does a Hand while the income keeps more busy than stand: a third of their gold went on soldiers while one Hand
+    // trained alone to minute 6-12 behind Coils, Obelisks, Yaks and tiers)
+    const waits = this.core.producersShort() || [...this.opening, ...this.tech.slice(0, 2)].some(([k, n]) => p.meets(buildingDef('horn', k).requires) && p.buildings.filter((b) => !b.dead && b.key === k).length < n);
+    this.income();
     gnashThink(this.g, p, (c) => this.core.canSpend(c), waits);
     if (this.tuskDue() && p.gold >= 900 && p.oil >= 100) this.train('oldtusk');
     // the Great Tusker once the Citadel stands and the stores can carry it
@@ -83,6 +86,49 @@ export class HornPlan extends Plan {
       this.drum();
       this.castShared();
     }
+  }
+
+  /**
+   * Income first, straight after the first Hand: a Refinery for a blossom's works in reach, a Yak to one out of it. A
+   * Refinery and its two Hogvesters pay for themselves in under two minutes, and gnashThink reached them last: the
+   * second works, out of reach, waited 7 minutes for its Yak behind the Bloodforge and the Raven Tower's 2,500 held, the
+   * Hand stood idle beside it, and Gnash income sat at 30-45 a second to minute 9 while the other peoples' rose to 55-90.
+   */
+  private income() {
+    const g = this.g,
+      p = this.p,
+      gn = g.gnash,
+      team = p.team;
+    if (!p.has('barracks') || !gn.free(team)) return;
+    const works = this.dryWorks();
+    if (!works) return;
+    const key = works === 'reached' ? 'refinery' : 'hall';
+    if (gn.holdsKey(team, key) || (key === 'hall' && p.units.some((u) => !u.dead && u.key === 'camp'))) return;
+    if (this.core.canSpend(buildingDef('horn', key).cost, true)) gn.buy(team, key);
+  }
+
+  /**
+   * A blossom's works with crystal and no Refinery serving it: 'reached' when a Refinery can go down to serve it,
+   * 'far' when only a Yak would (gnashThink's own tests: `serves`, `refinerySpot`).
+   */
+  private dryWorks(): 'reached' | 'far' | null {
+    const p = this.p,
+      gn = this.g.gnash,
+      seat = gn.seat(p.team);
+    if (!seat) return null;
+    let out: 'far' | null = null;
+    for (const b of p.buildings) {
+      if (b.dead || !b.built || b.key !== 'mineworks' || !(b.gold > 0 || gn.holds(b))) continue;
+      if (p.buildings.some((r) => !r.dead && r.key === 'refinery' && gn.serves(r, b))) continue;
+      if (gn.refinerySpot(p.team, seat, b, CLEAR)) return 'reached';
+      out = 'far';
+    }
+    return out;
+  }
+
+  /** The Raven Tower waits for the Hands and Refineries the income wants, to minute 10 at most (a works out of reach waits on a Yak's 800 aether). */
+  override tierWaits() {
+    return this.g.time < 600 && this.p.has('barracks') && (this.core.producersShort() || !!this.dryWorks());
   }
 
   private packShort() {

@@ -1,23 +1,99 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scenario } from './scenario';
-import { buildingDef, NEUTRAL } from '../src/core/defs';
+import { scenario, tc } from './scenario';
+import { buildingDef, NEUTRAL, type Team } from '../src/core/defs';
 import { GNASH } from '../src/core/Gnash';
 import { N, TILE, toTile } from '../src/world/GameMap';
 import { StyleBot } from '../src/core/StyleBot';
 import { usageOf } from '../src/core/usage';
 import type { Command } from '../src/core/Commands';
+import { MAPS } from '../src/world/maps';
 
 // the default scenario: the Lionguard (0) against the Gnash (1)
 const G = 1;
 
-test('the Gnash start with a Bitter Blossom on the home vein, a Refinery beside it and a Hogvester', () => {
+test('the Gnash start with a Bitter Blossom on the home vein, a Refinery by the Yurt and a Hogvester', () => {
   const s = scenario();
   const blossom = s.buildings(G, 'mineworks')[0];
   assert.ok(blossom?.built, 'a blossom on the home vein');
   assert.equal(s.buildings(G, 'refinery').length, 1);
   assert.equal(s.units(G, 'hogvester').length, 1);
   assert.equal(s.player(G).units.filter((u) => u.isWorker).length, 4);
+  s.dispose();
+});
+
+test('every seat of every map, all of them Gnash, finds its start Refinery by the Yurt past the standoff', () => {
+  // (start() puts none down when no spot by the Yurt clears the standoff: a map with its home vein hard by the hall
+  // would start its Gnash with no Refinery and a Hogvester with nowhere to haul)
+  for (const m of MAPS) {
+    const s = scenario({ map: m.id, sides: Array(m.max).fill('horn') });
+    for (let t = 0; t < m.max; t++) {
+      const r = s.buildings(t as Team, 'refinery'),
+        hall = s.buildings(t as Team, 'hall')[0];
+      assert.equal(r.length, 1, `${m.id}, seat ${t}: one start Refinery`);
+      assert.ok(hall.distTo(r[0].cx, r[0].cz) < 6 * TILE, `${m.id}, seat ${t}: by the Yurt`);
+    }
+    s.dispose();
+  }
+});
+
+test('a Hogvester driving its load home passes through its own side round the Refinery, and unloads', () => {
+  // (the start Refinery stands by the Yurt, where an army stands and carts come and go: walked round, not through, a
+  // full load circled the dock for minutes; filling, a Hogvester keeps its room, so a field's trucks don't sit stacked)
+  const s = scenario();
+  const g = s.game;
+  const r = s.buildings(G, 'refinery')[0],
+    hog = s.units(G, 'hogvester')[0];
+  s.until(() => g.gnash.load(hog) >= GNASH.hog.load - 1, 60, 'the first load');
+  // two rings of Conscripts holding their ground (they give way to no one) on every open tile round the Refinery
+  const ring: ReturnType<typeof s.spawn>[] = [];
+  for (let z = r.tz - 3; z < r.tz + r.size + 3; z++)
+    for (let x = r.tx - 3; x < r.tx + r.size + 3; x++) {
+      const gap = Math.max(r.tx - 1 - x, x - (r.tx + r.size), r.tz - 1 - z, z - (r.tz + r.size));
+      if (gap >= 1 && gap <= 2 && g.map.landFree(x, z) && !g.map.occupied[z * N + x]) ring.push(s.spawn('melee', G, tc(x), tc(z)));
+    }
+  assert.ok(ring.length > 30, `a ring of ${ring.length}`);
+  s.order(G, ring, { type: 'standGround' });
+  s.until(() => g.gnash.load(hog) === 0, 40, 'the load unloaded through the ring');
+  s.dispose();
+});
+
+test('the start Refinery stands by the Yurt, a haul off the field, and none can be put down nearer', () => {
+  const s = scenario();
+  const g = s.game;
+  const blossom = s.buildings(G, 'mineworks')[0],
+    hall = s.buildings(G, 'hall')[0],
+    r = s.buildings(G, 'refinery')[0];
+  // the clear tiles between the Refinery and the field's outer ring (the field reaches `reach` rings past the blossom)
+  const gap = (tx: number, tz: number, size: number) => {
+    const R = GNASH.field.reach;
+    const gx = Math.max(blossom.tx - R - (tx + size), tx - (blossom.tx + blossom.size - 1 + R) - 1, 0);
+    const gz = Math.max(blossom.tz - R - (tz + size), tz - (blossom.tz + blossom.size - 1 + R) - 1, 0);
+    return Math.max(gx, gz);
+  };
+  assert.ok(gap(r.tx, r.tz, r.size) >= GNASH.standoff, `the Refinery stands ${gap(r.tx, r.tz, r.size)} tiles off the field`);
+  assert.ok(hall.distTo(r.cx, r.cz) < 4 * TILE, 'by the Yurt');
+  // a Hogvester's round is a trip: out to the field and back takes it well over its ten seconds' filling
+  const hog = s.units(G, 'hogvester')[0];
+  let loaded = -1,
+    home = -1;
+  for (let t = 0; t < 90 && home < 0; t += 0.25) {
+    s.step(0.25);
+    if (loaded < 0 && g.gnash.load(hog) >= GNASH.hog.load - 1) loaded = g.time;
+    if (loaded >= 0 && g.gnash.load(hog) === 0) home = g.time;
+  }
+  assert.ok(home - loaded > 4, `full to home in ${(home - loaded).toFixed(1)} s`);
+  // a second Refinery ready on the sidebar is refused inside the standoff, and goes down outside it
+  const p = s.player(G);
+  p.gold += 5000;
+  g.gnash.slots[G].push({ key: 'refinery', progress: 1, cost: buildingDef('horn', 'refinery').cost });
+  const near = g.gnash.spotNear(G, 'hall', blossom.cx, blossom.cz, 12, true)!;
+  assert.ok(gap(near[0], near[1], 3) < GNASH.standoff);
+  assert.match(g.gnash.placeError(G, near[0], near[1], 'refinery') ?? '', /Too near the crystal/);
+  const ok = g.gnash.spotNear(G, 'refinery', hall.cx, hall.cz, 16)!;
+  assert.ok(gap(ok[0], ok[1], 3) >= GNASH.standoff);
+  assert.equal(s.issue(G, { k: 'place', tx: ok[0], tz: ok[1], key: 'refinery' }), null);
+  assert.equal(s.buildings(G, 'refinery').length, 2);
   s.dispose();
 });
 
@@ -389,7 +465,9 @@ test('Hogvesters and Yaks hold no village', () => {
 test('the scripted players build the Gnash way: bought at the Yurt and put down, by commands', () => {
   const s = scenario();
   const g = s.game;
-  s.player(G).gold += 3000;
+  // (the purse for both Hands up front: the first haul comes in from down the road, and the rusher spends what it
+  // has on Drums and soldiers first)
+  s.player(G).gold += 5000;
   const bot = new StyleBot(G, 'rush');
   const send = (c: Command) => assert.equal(s.issue(G, c), null, `the bot's ${c.k} is refused`);
   for (let i = 0; i < 240 && s.buildings(G, 'barracks').length < 2; i++) {

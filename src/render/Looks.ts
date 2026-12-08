@@ -16,6 +16,7 @@ import { Vec3 } from '../core/vec';
 import { rand } from '../core/util';
 import { powered } from '../core/Well';
 import { veinLook } from '../core/Veins';
+import { stuffOf } from '../core/stature';
 import { isCamp } from '../core/Carry';
 import { HAUL } from '../pixel/haul';
 import { TILE } from '../world/GameMap';
@@ -341,7 +342,8 @@ export class Looks {
     if (e instanceof Unit && e.dead && e.anim.dead > 0) {
       const bones = e.def.domain === 'land' && e.key !== 'siege';
       const where = e.pos.clone();
-      this.art.corpse(l.model, bones ? () => this.fx.bones(where) : null);
+      const wrought = stuffOf(e) === 'wrought';
+      this.art.corpse(l.model, bones ? () => this.fx.bones(where, wrought) : null);
     }
     this.scene.remove(l.model.root);
     this.all.delete(e);

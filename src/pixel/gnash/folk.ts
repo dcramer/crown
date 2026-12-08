@@ -273,8 +273,9 @@ function side(c: Ctx) {
       l.rect(r(X(-4.6)), r(Y(0)) - 2, 2, 2, STRAP[1]);
     });
   else if (!f.robe) {
+    // (a long reach so the planted foot keeps up with his pace; the stance's crossed stride already covers it)
     const sp = f.stance ?? 0,
-      reach = f.arms === 'keg' ? 3.2 : 2.2;
+      reach = f.arms === 'keg' || !f.stance ? 3.2 : 2.2;
     part(p, (l) => leg(l, X(0) + r(-stride * reach - sp), Y(0), X(-0.2), Y(hip), f.legs, 1, 1));
     part(p, (l) => leg(l, X(0) + r(stride * reach + sp), Y(0), X(0.4), Y(hip), f.legs, 2, 1));
   }
@@ -608,7 +609,7 @@ function quarter(c: Ctx): Pix {
   else part(p, (l) => arm(l, P(q * B, h), Y(sh - 0.4), P(q * (B + 0.4), h + 0.6 - stride * 1.4), Y(hip), f.coat, 0, f.skin, f.skin[1]));
   // the legs, the far one first: the stride carries the near foot forward as in profile, the back foot's heel up
   part(p, (l) => {
-    const reach = f.arms === 'keg' ? 3.2 : 2.2;
+    const reach = f.arms === 'keg' || !f.stance ? 3.2 : 2.2;
     for (const sd of [-nr, nr]) {
       const fv = (sd === nr ? 1 : -1) * (stride * reach + (f.stance ?? 0));
       leg(l, P(sd * 1.8, fv), Y(fv < 0 ? 1 : 0), P(sd * 1.5, 0), Y(hip), f.legs, sd === nr ? 2 : 1, 1);

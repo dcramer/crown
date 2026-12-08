@@ -1,7 +1,9 @@
 /**
  * Ridden beasts for the paper-doll kit: the Crown's barded warhorse and the Horn's war-boar.
  * Each is drawn on a 32×32 canvas (rows written in canvas columns, x = 0..31) in three views with a
- * four-pose walk: stand, stride, passing (a hoof lifted), opposite stride. Bodies and heads are
+ * four-pose walk: stand, stride, passing, opposite stride: a trot, the diagonal pairs together, so in passing the pair
+ * the stride left behind (near hind, far fore) is the one lifted (it was both far legs, and the near hind slid forward
+ * on the ground through the half of the cycle the far fore stepped). Bodies and heads are
  * hand-drawn; legs are plotted from per-row x positions so the gait stays consistent.
  * Letters: c/C coat (C = far side, forced dark), m mane and tail, f/F hooves (q on the boar, whose coat is f), h head armour,
  * k ink (eyes, nostrils), t team cloth, g gold trim, b saddle leather, n bone (tusks), p snout.
@@ -68,8 +70,8 @@ const HORSE_GAIT: Gait[] = [
   { hn: [8, 8, 7, 7, 7, 7, 7], hf: [11, 11, 10, 10, 10, 10, 10], fn: [21, 21, 21, 21, 21, 21, 21], ff: [18, 18, 18, 18, 18, 18, 18] },
   // stride: near hind back, near fore reaching
   { hn: [8, 7, 6, 5, 5, 4, 4], hf: [11, 11, 11, 12, 12, 13, 13], fn: [21, 21, 22, 23, 23, 24, 24], ff: [18, 18, 17, 17, 16, 16, 15] },
-  // passing: far hind and far fore lifted
-  { hn: [8, 8, 7, 7, 7, 7, 7], hf: [11, 11, 11, 10, 9], fn: [21, 21, 21, 21, 21, 21, 21], ff: [18, 18, 19, 18, 17] },
+  // passing: near hind and far fore lifted, swinging through
+  { hn: [8, 8, 8, 7, 6], hf: [11, 11, 10, 10, 10, 10, 10], fn: [21, 21, 21, 21, 21, 21, 21], ff: [18, 18, 19, 18, 17] },
   // opposite stride
   { hn: [8, 8, 9, 9, 10, 10, 11], hf: [11, 10, 9, 8, 8, 7, 7], fn: [21, 21, 20, 20, 19, 19, 18], ff: [18, 18, 19, 20, 20, 21, 21] },
 ];
@@ -196,7 +198,7 @@ function chargerLegs(n: number, g: Gait): string[] {
 const CHARGER_GAIT: Gait[] = [
   { hn: [10, 10, 10, 9, 9, 9, 9, 9, 9, 9], hf: [13, 13, 13, 12, 12, 12, 12, 12, 12, 12], fn: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30], ff: [27, 27, 27, 27, 27, 27, 27, 27, 27, 27] },
   { hn: [10, 10, 9, 8, 8, 7, 7, 6, 6, 5], hf: [13, 13, 13, 14, 14, 15, 15, 16, 16, 17], fn: [30, 30, 31, 31, 32, 32, 33, 33, 34, 34], ff: [27, 27, 26, 26, 25, 25, 24, 24, 23, 23] },
-  { hn: [10, 10, 10, 9, 9, 9, 9, 9, 9, 9], hf: [13, 13, 13, 13, 12, 11, 11], fn: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30], ff: [27, 27, 28, 28, 27, 26, 26] },
+  { hn: [10, 10, 10, 10, 9, 8, 8], hf: [13, 13, 13, 12, 12, 12, 12, 12, 12, 12], fn: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30], ff: [27, 27, 28, 28, 27, 26, 26] },
   { hn: [10, 10, 11, 11, 12, 12, 13, 13, 14, 14], hf: [13, 12, 11, 10, 10, 9, 9, 8, 8, 7], fn: [30, 30, 29, 29, 28, 28, 27, 27, 26, 26], ff: [27, 27, 28, 28, 29, 29, 30, 30, 31, 31] },
 ];
 const chargerSide = CHARGER_GAIT.map((g) => onBig(10, ...CHARGER_SIDE_BODY, ...chargerLegs(10, g)));
@@ -284,7 +286,7 @@ const BOAR_SIDE_BODY = [
 const BOAR_GAIT: Gait[] = [
   { hn: [10, 10, 10, 10, 10], hf: [13, 13, 13, 13, 13], fn: [22, 22, 22, 22, 22], ff: [19, 19, 19, 19, 19] },
   { hn: [10, 9, 8, 8, 7], hf: [13, 13, 14, 14, 15], fn: [22, 22, 23, 24, 24], ff: [19, 19, 18, 17, 17] },
-  { hn: [10, 10, 10, 10, 10], hf: [13, 13, 13, 12], fn: [22, 22, 22, 22, 22], ff: [19, 19, 19, 18] },
+  { hn: [10, 10, 10, 9], hf: [13, 13, 13, 13, 13], fn: [22, 22, 22, 22, 22], ff: [19, 19, 19, 18] },
   { hn: [10, 10, 11, 12, 12], hf: [13, 12, 11, 11, 10], fn: [22, 22, 21, 20, 20], ff: [19, 19, 20, 21, 21] },
 ];
 // short, thick legs (four rows, three wide) and the body a row lower: on five-row posts the boar stood

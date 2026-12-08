@@ -135,7 +135,9 @@ function up(step: number): Pix {
   p.blit(
     inked((q) => {
       const sw = [0, 1, 0, -1][step % 4];
-      q.ellipse(16, 9, 5, 5, (x, y) => (y < 8 ? OX[3] : OX[2]));
+      // the ox's head nods on each step: from behind its legs are under the load (a camp's hid the whole walk)
+      const nod = step % 2;
+      q.ellipse(16, 9 + nod, 5, 5, (x, y) => (y < 8 + nod ? OX[3] : OX[2]));
       q.rect(13, 12 + Math.max(0, sw), 2, 3, OX[0]);
       q.rect(17, 12 + Math.max(0, -sw), 2, 3, OX[0]);
       q.set(16, 13, OX[0]);
@@ -143,8 +145,8 @@ function up(step: number): Pix {
     0,
     0,
   );
-  p.set(12, 5, HORN);
-  p.set(20, 5, HORN);
+  p.set(12, 5 + (step % 2), HORN);
+  p.set(20, 5 + (step % 2), HORN);
   p.blit(
     inked((q) => {
       q.rect(8, 15, 16, 10, (x, y) => (y > 22 ? W[1] : W[2]));
