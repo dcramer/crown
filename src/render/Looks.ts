@@ -59,6 +59,8 @@ export interface Look {
 }
 
 const at = new Vec3();
+/** The order a hurt building's fire points catch (they run west to east across its face). */
+const FIRE_ORDER = [1, 4, 2, 5, 0, 3];
 
 /** A sheet cell's drawn box (its opaque pixels, in the cell's art pixels), read once. */
 const boxes = new WeakMap<BatchSheet, { x0: number; x1: number; y0: number }[]>();
@@ -469,11 +471,14 @@ export class Looks {
     // a vein's look follows what is left in it and a Moonwell's pool dims as its store empties, as last seen
     const p = b.progress;
     // (a Night Elm ancient rooting again stands as itself, not a seed mound: elmsLook.ts)
-    const st: Stage = (vis && colonyStage(g, b)) || (!b.built && !rooting(g, b) ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage);
+    // (the Supreme Council's works don't go up in scaffolds: their Ingeneers' beams lay them, the plan standing above)
+    const printed = b.faction === 'well' && !!m.setRise;
+    const st: Stage = (vis && colonyStage(g, b)) || (!b.built && !rooting(g, b) && !printed ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis || printed ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage);
     if (st !== l.stage) {
       m.setStage((l.stage = st));
       if (st === 'spent') this.veinSpent?.(b.tx, b.tz);
     }
+    if (printed && (vis || b.built)) m.setRise!(b.built ? 1 : p);
     m.animate(dt, b.anim);
     if (vis) rootingFx(g, this.fx, b, m.body, dt);
     if (vis) colonyFx(g, this.fx, b, m.body, dt);
@@ -511,12 +516,17 @@ export class Looks {
     }
     if (hpf < 0.5 && !b.neutral) {
       const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
-      // (as often as a sim step at 60 a second did, whatever the frame rate)
-      for (let i = 0; i < n; i++) {
-        if (Math.random() >= 0.8 * dt * 60) continue;
+      const heat = (hpf < 0.25 ? 1.4 : 1.0) * Math.min(1.4, 0.7 + b.size * 0.15);
+      for (let k = 0; k < n; k++) {
+        // (spread across the facade as they catch: the first two at either side, not side by side at one end)
+        const i = FIRE_ORDER[k];
         at.copy(l.firePts![i]).add(b.pos);
+        // each fire burns where it caught until the building falls (WC2's): stamped flames came and went at random
+        if (b.faction !== 'rime') this.fx.hearth(at, Math.min(0.85, 0.35 + heat * 0.25), b.id + i * 1.9);
+        // (what it gives off: as often as a sim step at 60 a second did, whatever the frame rate)
+        if (Math.random() >= 0.8 * dt * 60) continue;
         // a hurt Rimeswarm building doesn't burn: its wounds breathe cold vapour and leak the Mouth's light
-        if (b.faction !== 'rime') this.fx.burn(at, (hpf < 0.25 ? 1.4 : 1.0) * Math.min(1.4, 0.7 + b.size * 0.15));
+        if (b.faction !== 'rime') this.fx.burn(at, heat, false);
         else if (Math.random() < 0.06) this.fx.steam(at);
         else if (Math.random() < 0.06) this.fx.magicMote(at, 'rime');
       }

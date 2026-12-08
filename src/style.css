@@ -5331,32 +5331,6 @@ canvas.cur-no {
 }
 
 /* ==== HUD round 6: what a selection is, read at a glance (src/ui/selCard.ts) ==== */
-/* the counter web as tags under the health: armour, damage, then strong (green) and weak (red) against */
-.ctr {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0 2px;
-  height: 22px;
-  overflow: hidden;
-  font: 600 14px / 22px 'Alegreya Sans', sans-serif;
-}
-.ctr span {
-  padding: 0 5px;
-  white-space: nowrap;
-  color: var(--text);
-  background: rgba(10, 7, 4, 0.62);
-  box-shadow: inset 0 0 0 1px var(--gold-lo);
-}
-.ctr .ctr-dk {
-  color: var(--gold-hi);
-}
-.ctr .ctr-up {
-  color: #a8d48a;
-}
-.ctr .ctr-dn {
-  color: #e8957a;
-}
 /* the blurb is what it does, two lines: its counter sentence moved to the tags */
 .hud .single .blurb {
   -webkit-line-clamp: 2;
@@ -5495,14 +5469,101 @@ canvas.cur-no {
 .info-empty .army b {
   font-size: 18px;
 }
-/* a phone's stacked card has no row to spare: the tags go with the blurb (the codex keeps both) */
-.hud.stack-card .single .ctr {
-  display: none;
-}
 
-/* ==== HUD round 6b: the kind well's tags wrap ==== */
-/* at 1366×768 the last tag (▲ …) was cut off: the well has the height for a second row, the single card hasn't */
-.kind-well .ctr {
-  height: auto;
-  max-height: 48px;
+/* ==== HUD round 7: the stat strip (src/ui/selCard.ts) and the card's tooltips (src/ui/statTip.ts) ==== */
+/* a slot is its glyph and its number (WC3's): the armour glyph is the class, the attack glyph the damage kind;
+   the words are in the tooltip */
+.st {
+  height: 40px;
+  gap: 5px;
+  padding: 0 9px 0 0;
+}
+.st i {
+  width: 28px;
+  height: 28px;
+  background-size: 28px 28px;
+}
+.st b {
+  font-size: 17px;
+  color: var(--gold-hi);
+}
+.st[data-tip] {
+  cursor: help;
+}
+.st[data-tip]:hover {
+  background-color: rgba(60, 44, 20, 0.9);
+}
+.single > .stats {
+  grid-template-columns: repeat(3, max-content);
+}
+.single > .stats .st,
+.hud:not(.stack-card) .single > .stats .st {
+  min-width: 0;
+}
+.hud.stack-card .single > .stats {
+  height: 40px;
+}
+/* the card's line is whole sentences that fit (defs.ts cardLine): never an ellipsis, the rest on hover */
+.hud .single .blurb {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  max-height: 40px;
+}
+.single .name[data-tip],
+.single .blurb[data-tip] {
+  cursor: help;
+}
+/* the tooltip board: over the console, its left edge over what it explains */
+.hud > .hud-tip {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--wing-h) + 2px);
+  z-index: 20;
+  max-width: 400px;
+  padding: 12px 16px;
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 16px;
+  line-height: 1.3;
+  color: var(--text);
+  pointer-events: none;
+  zoom: var(--ui-scale, 1);
+  background: var(--panel-tex, var(--board)) var(--board);
+  background-size: 128px 128px;
+  image-rendering: pixelated;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    inset 0 0 0 2px var(--gold-lo),
+    inset 0 0 0 4px var(--gold),
+    inset 0 0 0 6px var(--ink);
+}
+.hud > .hud-tip.show {
+  display: flex;
+}
+.hud-tip b {
+  font-weight: normal;
+  font-size: 17px;
+  color: var(--gold-hi);
+}
+.hud-tip .up,
+.status .web .up {
+  color: #a8d48a;
+}
+.hud-tip .dn,
+.status .web .dn {
+  color: #e8957a;
+}
+/* the train button's tooltip: the strip the card will show, then where it sits in the web */
+.status .desc .stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+.status .web {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
 }

@@ -331,7 +331,10 @@ export class Effects {
     this.brood = new Brood(scene);
     this.swarm = new SwarmFx(scene, this.glow, this.smoke);
     this.wards = new Wards(scene);
-    this.beams = new Beams(scene);
+    // (a weld's sparks: ley-white, thrown off the beam's head and falling back onto the work)
+    this.beams = new Beams(scene, (x, y, z) => {
+      for (let i = 0; i < 2; i++) this.glow.spawn({ x: x + rand(-0.1, 0.1), y, z, vx: rand(-1.6, 1.6), vy: rand(0.6, 2.2), vz: 0, life: rand(0.25, 0.45), size: rand(0.08, 0.14), r: LEY_WHITE[0] * 0.5, g: LEY_WHITE[1] * 0.5, b: LEY_WHITE[2] * 0.5, gravity: 7, drag: 1 });
+    });
     this.hearths = new Hearths(scene);
     this.gnash = new GnashFx(scene, this.glow, this.smoke);
     for (let i = 0; i < 6; i++) {
@@ -861,7 +864,7 @@ export class Effects {
     this.sfx.push({ m, t: 0, life: rand(0.5, 0.8), fps: 0, vy: 0, loop: false, glow: true } as never);
   }
 
-  burn(pos: XYZ, intensity: number) {
+  burn(pos: XYZ, intensity: number, stamps = true) {
     if (Math.random() < 0.05) this.glowFx(pos.x + rand(-0.2, 0.2), pos.z, Math.min(0.9, 0.5 + intensity * 0.2));
     // warm light flicker on the ground around fires
     if (performance.now() - this.fireLightT > 120) {
@@ -873,7 +876,8 @@ export class Effects {
     // a few distinct tongues of flame, not a solid wall: the burning facade stays legible
     // flames sized to the fire (small buildings never wear a pillar of flame); big tongues only on large, badly hurt buildings
     // few, long-lived tongues (each loops its own phase) instead of a stack of short stamps
-    if (Math.random() < 0.05)
+    // (a building's flames are standing fires instead, Hearths.ts, put by render/Looks.ts at its fire points: `stamps` false)
+    if (stamps && Math.random() < 0.05)
       this.spriteFx(intensity > 1.75 && Math.random() < 0.5 ? 'bigflame' : 'flame', pos.x + rand(-0.6, 0.6) * intensity, pos.y + rand(0, 0.4), pos.z + 0.05, rand(0.9, 1.5), Math.min(0.62, Math.max(0.4, intensity * 0.42)) * rand(0.75, 1.15));
     if (Math.random() < 0.08) this.puff(pos.x + rand(-0.25, 0.25), pos.y + 1.4 * intensity, pos.z, true, rand(1.6, 2.2));
     if (Math.random() < 0.35) this.glow.spawn({ x: pos.x + rand(-0.4, 0.4), y: pos.y + 0.6, z: pos.z, vx: rand(-0.5, 0.5), vy: rand(2, 3.5), vz: 0, life: rand(0.6, 1.1), size: 0.12, r: 3, g: 1.4, b: 0.3, gravity: -0.3 });
