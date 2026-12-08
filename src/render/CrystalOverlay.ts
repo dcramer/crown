@@ -38,35 +38,40 @@ export class CrystalOverlay {
           vec2 px = floor(vXZ * ${PPU.toFixed(1)});
           float f = texture2D(uField, (px + 0.5) / ${PPU.toFixed(1)} / ${WORLD.toFixed(1)}).r;
           if (f < 0.02) discard;
-          // a ragged edge: the field cut by noise, so the rings never read as squares
+          // a ragged edge: the field cut by noise, so the rings never read as squares (any field keeps its outline,
+          // however stripped: the texel says it is there from 0.31 up, and how much above that)
           float n = vnoise(px * 0.09) * 0.6 + vnoise(px * 0.27) * 0.4;
-          float e = f + (n - 0.5) * 0.6;
-          if (e < 0.3) discard;
-          // the poisoned ground: a sour stain the terrain shows through
-          vec3 col = mix(vec3(0.22, 0.30, 0.14), vec3(0.30, 0.40, 0.16), vnoise(px * 0.15 + 7.0));
-          float a = e < 0.36 ? 0.55 : 0.4;
-          // shards: one may stand in each 8x8 cell of art pixels, likelier and taller where the tile holds more
+          float e = min(1.0, f / 0.31) + (n - 0.5) * 0.6;
+          if (e < 0.42) discard;
+          float amt = clamp((f - 0.31) / 0.69, 0.0, 1.0);
+          // the poisoned ground: a sour, sallow stain the terrain shows through, deeper where the field is thick
+          vec3 col = mix(vec3(0.27, 0.27, 0.12), vec3(0.35, 0.34, 0.15), vnoise(px * 0.15 + 7.0));
+          float a = e < 0.48 ? 0.5 : 0.24 + amt * 0.22;
+          // shards: one may stand in each 8x8 cell of art pixels, likelier and taller where the tile holds more; dull
+          // sulphur crystal, a lit face and a shadowed one in a dark rind, and only some of them hot at the tip (neon
+          // lime over the whole field outshone every army on it)
           vec2 cell = floor(px / 8.0);
           float h = hash(cell);
-          if (h < 0.1 + e * 0.55) {
+          if (h < 0.06 + amt * 0.6) {
             vec2 c = px - cell * 8.0;
             float bx = 2.0 + floor(hash(cell + 1.7) * 4.0);
-            float tall = 4.0 + floor(hash(cell + 4.3) * (2.0 + e * 4.0));
+            float tall = min(7.0, 4.0 + floor(hash(cell + 4.3) * (1.0 + amt * 3.5)));
             float lean = floor(hash(cell + 3.1) * 3.0) - 1.0;
             // the base sits on the cell's bottom row; t runs 0 at the base to 1 at the tip
             float t = (7.0 - c.y) / tall;
             float dx = c.x - bx - lean * t * 1.5;
-            float w = (1.0 - t) * 2.4 + 0.4;
+            float w = (1.0 - t) * 2.6 + 0.6;
             if (t >= 0.0 && t <= 1.0 && abs(dx) <= w) {
-              col = dx < 0.0 ? vec3(0.62, 1.0, 0.30) : vec3(0.30, 0.80, 0.16);
-              if (abs(dx) > w - 0.7) col = vec3(0.08, 0.26, 0.06);
-              if (t > 0.7 && abs(dx) <= w - 0.7) col = vec3(0.88, 1.0, 0.60);
-              col += vec3(0.06, 0.14, 0.03) * (0.5 + 0.5 * sin(uTime * 1.3 + h * 6.28));
+              bool hot = hash(cell + 9.2) < 0.12 + amt * 0.33;
+              // the rind on the shadowed flank only: rimmed all round, a small shard was all rind
+              if (dx > w - 0.8) col = vec3(0.12, 0.13, 0.06);
+              else if (dx < 0.0) col = hot ? (t > 0.6 ? vec3(0.80, 1.0, 0.50) : vec3(0.70, 0.94, 0.30)) + vec3(0.05, 0.05, 0.02) * sin(uTime * 1.3 + h * 6.28) : vec3(0.62, 0.64, 0.29);
+              else col = hot ? vec3(0.46, 0.60, 0.16) : vec3(0.36, 0.38, 0.16);
               a = 1.0;
             }
           }
           // a rare glint
-          if (hash(px + floor(uTime * 2.0)) > 0.998) { col = vec3(0.9, 1.0, 0.7); a = 1.0; }
+          if (hash(px + floor(uTime * 2.0)) > 0.998 && amt > 0.2) { col = vec3(0.88, 0.90, 0.58); a = 1.0; }
           gl_FragColor = vec4(col, a);
         }`,
     });
@@ -86,7 +91,7 @@ export class CrystalOverlay {
     if (version === this.seen && tick === this.seenTick) return;
     this.seen = version;
     this.seenTick = tick;
-    for (let i = 0; i < crystal.length; i++) this.data[i] = crystal[i] > 0 ? Math.max(8, Math.min(255, (crystal[i] / GNASH.field.cap) * 255)) : 0;
+    for (let i = 0; i < crystal.length; i++) this.data[i] = crystal[i] > 0 ? Math.round(80 + 175 * Math.min(1, crystal[i] / GNASH.field.cap)) : 0;
     this.tex.needsUpdate = true;
   }
   private seenTick = -1;
