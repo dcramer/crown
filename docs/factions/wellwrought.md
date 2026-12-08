@@ -20,6 +20,8 @@ The Wellwrought became **the Supreme Council** in the redesign of 2026-12-01 (de
 8. **Overcharge.** In a raging ley storm their units move and strike harder, their Spillgates never misfire, and their Cisterns pay ×3.
 9. **Fabricate.** A Cistern or a Wellhouse set to refine turns 20 Mass into 5 Energy a second, so Mass is never dead and Energy stays the scarce thing.
 
+**Gathering** (the user, 2026-12-07: each people gathers as its homage does, and the peoples differ): **stay at the resource.** No worker gathers gold: each Mass Exactor pumps its vein by itself (Supreme Commander's extractor), and Cisterns draw ley.
+
 **Names**
 
 | Slot | Was | Now | The nod |

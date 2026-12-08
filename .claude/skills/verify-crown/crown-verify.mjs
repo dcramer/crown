@@ -1612,7 +1612,8 @@ const JOURNEYS = {
     await j.step('purse emptied (scaffolding)', poor);
     j.expect(poor.poor, 'a command you cannot afford is marked poor');
     j.expect(/\d/.test(poor.need), `it shows the price it lacks on the button (${poor.need})`);
-    j.expect(/grayscale\(1\)/.test(poor.filter), `its art is drained (${poor.filter})`);
+    // drained, not erased (HUD round 6): desaturated and darkened, the shape still readable
+    j.expect(/grayscale\(1\)|saturate\(0?\.[0-4]\d*\)/.test(poor.filter), `its art is drained (${poor.filter})`);
     j.expect(/^rgb\(138, 36, 22/.test(poor.kbd), `its hotkey sits on a red tab (${poor.kbd})`);
     await train.click();
     await train.click();

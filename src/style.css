@@ -5329,3 +5329,180 @@ canvas.cur-no {
 .cmd.poor > img {
   filter: saturate(0.25) brightness(0.62);
 }
+
+/* ==== HUD round 6: what a selection is, read at a glance (src/ui/selCard.ts) ==== */
+/* the counter web as tags under the health: armour, damage, then strong (green) and weak (red) against */
+.ctr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 2px;
+  height: 22px;
+  overflow: hidden;
+  font: 600 14px / 22px 'Alegreya Sans', sans-serif;
+}
+.ctr span {
+  padding: 0 5px;
+  white-space: nowrap;
+  color: var(--text);
+  background: rgba(10, 7, 4, 0.62);
+  box-shadow: inset 0 0 0 1px var(--gold-lo);
+}
+.ctr .ctr-dk {
+  color: var(--gold-hi);
+}
+.ctr .ctr-up {
+  color: #a8d48a;
+}
+.ctr .ctr-dn {
+  color: #e8957a;
+}
+/* the blurb is what it does, two lines: its counter sentence moved to the tags */
+.hud .single .blurb {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  max-height: 40px;
+  line-height: 20px;
+}
+/* a mixed group's well: the kind the card follows, its count and health, then one of them's numbers */
+.group-sum.kind-well {
+  grid-template-columns: 64px minmax(0, 1fr) max-content;
+  gap: 0 12px;
+}
+.kw-face {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+  background: var(--team-tint) radial-gradient(ellipse 60% 55% at 50% 45%, rgba(255, 236, 196, 0.16), transparent 75%);
+  box-shadow: 0 0 0 2px var(--ink), 0 0 0 3px var(--gold-lo);
+}
+.kw-who {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kw-who > b {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold-hi);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kw-who .bar.kw-hp {
+  position: relative;
+  height: 16px;
+  margin: 0 2px;
+}
+.kind-well > .stats {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 4px 6px;
+}
+.kind-well .st em {
+  display: none;
+}
+/* the order in hand: its icon large, what it is and its progress beside it, the orders behind it small under that */
+.sel-side .prog.job {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.prog.job > .queue {
+  flex: none;
+}
+.job-t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sel-side .job-t small {
+  margin: 0;
+  font-size: 16px;
+}
+.job-t .bar.prog-bar {
+  height: 12px;
+}
+/* held for supply: the reason in red where the bar was, and its remedy in it */
+.sel-side .job-t small.job-block {
+  padding: 3px 8px;
+  white-space: normal;
+  font-weight: 700;
+  color: #ffe0d4;
+  background: rgba(120, 24, 12, 0.85);
+  box-shadow: inset 0 0 0 1px #e8957a;
+}
+/* the top bar's supply at the cap says so in place; blocked, it says what waits on it (the remedy is on hover) */
+.res-food .v.low::after {
+  content: 'Full';
+  margin-left: 6px;
+  padding: 0 4px;
+  font: 700 12px / 16px 'Alegreya Sans', sans-serif;
+  color: #ffe6dc;
+  background: #8a2416;
+}
+.res-food.blocked .v.low::after {
+  content: 'Blocked';
+}
+/* nothing selected: the ledger as framed tiles, the value large under its name, three to a row at any width */
+.ledger,
+.hud .ledger {
+  grid-template-columns: repeat(3, minmax(96px, max-content));
+  gap: 6px;
+  line-height: 1.1;
+}
+.ledger .li {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 4px 10px 5px;
+  background: rgba(10, 7, 4, 0.55);
+  box-shadow: inset 0 0 0 1px var(--gold-lo);
+}
+.ledger .li i,
+.hud .ledger .li i {
+  width: auto;
+  font-size: 13px;
+}
+.ledger .li b {
+  font-size: 19px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ledger .li.full b {
+  color: #ff8a6a;
+}
+/* the tooltip: tight over the command card it explains (SC2's), not a wide board reaching into the field */
+.hud > .status {
+  max-width: min(440px, 44vw);
+  padding: 14px 18px;
+}
+.hud .status .desc {
+  line-height: 1.3;
+}
+/* the idle roster: each kind on a lit slot, its count large beside it */
+.info-empty .army > span {
+  padding-right: 8px;
+  background: var(--team-tint) radial-gradient(ellipse 60% 55% at 35% 45%, rgba(255, 236, 196, 0.14), transparent 75%);
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 3px var(--gold-lo);
+}
+.info-empty .army b {
+  font-size: 18px;
+}
+/* a phone's stacked card has no row to spare: the tags go with the blurb (the codex keeps both) */
+.hud.stack-card .single .ctr {
+  display: none;
+}
+
+/* ==== HUD round 6b: the kind well's tags wrap ==== */
+/* at 1366×768 the last tag (▲ …) was cut off: the well has the height for a second row, the single card hasn't */
+.kind-well .ctr {
+  height: auto;
+  max-height: 48px;
+}
