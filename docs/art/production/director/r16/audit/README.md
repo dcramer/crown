@@ -11,10 +11,10 @@ fixes the worst things they showed. Every plate below puts main on the left (or 
   (`enamel` in `src/pixel/hero/well.ts`). Each plate now has:
   - a bronze rim lit along its top and left;
   - enamel lit along its top and left;
-  - on a plate broad enough, the Council's ring struck into the middle in the ramp's dark step: a hollow 3×3 square
-    that echoes the Parishield's and the Cloister's rings, and is never lit, because the slot stays a wrought's one
-    light (the owner's rule). A plate too small for it stays plain.
-  It reads as a crest.
+  - on a plate broad enough, the Council's lozenge struck into the middle: an outline a team step down round a lit
+    boss, every tone a TEAM step and none of it ley light. The owner tried a ring, then kept the lozenge, and recorded
+    it in DISTINCTNESS (3e68ac4e).
+  It reads as a badge.
 - **Chest plates.** The walkers' chest plates (`plate` in `src/pixel/councilUnits.ts`) have a lit top row and a sunk
   stud.
 
