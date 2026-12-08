@@ -5309,3 +5309,23 @@ canvas.cur-no {
 .tut-head {
   font-size: 13px;
 }
+
+/* ==== HUD round 6: icons that read (docs/HUD-AUDIT.md round 6) ==== */
+/* a lit slot: a soft pool of light behind the art, so a dark bust or glyph steps off the plate */
+.cmd:not(.empty),
+.chip {
+  background-image: radial-gradient(ellipse 60% 55% at 50% 45%, rgba(255, 236, 196, 0.16), transparent 75%);
+}
+/* unavailable dims, it doesn't erase: the shape and a ghost of its colour stay readable on the dark slot */
+.cmd.disabled > img,
+.cmd.disabled:hover > img {
+  filter: saturate(0.35) brightness(0.72);
+  opacity: 1;
+}
+.cmd.disabled {
+  background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.22) 0 3px, transparent 3px 7px);
+}
+/* short of gold: drained, but still the thing it is */
+.cmd.poor > img {
+  filter: saturate(0.25) brightness(0.62);
+}
