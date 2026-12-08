@@ -132,7 +132,8 @@ function bearPaint(a: Ask): Pix {
   return p;
 }
 
-export const bear: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: bearPaint };
+// (dead, its stride on its side along its heading: rig.ts laid)
+export const bear: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: bearPaint, corpse: () => ({ plan: bearPaint({ view: 'side', act: 'walk', i: 1, turn: 0 }) }) };
 
 // ---------------------------------------------------------------------------------------------------------------
 // The Hippogriff
