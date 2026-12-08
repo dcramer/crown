@@ -65,6 +65,9 @@ interface Task extends Group {
 type TaskPick = { b: Building; need: number; kind: Task['kind']; squad?: Unit[] };
 
 /** Units the army never takes: workers, wagons, summons, Hogvesters. */
+/** Striking a foe in its reach now: an order would drop the target and the swing. */
+const fighting = (u: Unit) => !!u.target && !u.target.dead && u.inRange(u.target);
+
 const NOT_ARMY = new Set<UnitKey>(['camp', 'wagon', 'critter', 'hogvester', 'treant', 'borrowed', 'hand']);
 /** After this (game seconds) every push is an all-in: it goes at half the foe's strength and never falls back. */
 const ALL_IN = 40 * 60;
@@ -253,7 +256,9 @@ export class Army {
   /**
    * Group attack-moves from the guard's and the army's turn, sent together after it: one goal, one order. Each
    * group move lays a flow field (about 4 ms through the Thornwild's wood), and the guard, the army and its
-   * recruits sent apart to one threat or one push laid one each. A unit ordered otherwise since stays out.
+   * recruits sent apart to one threat or one push laid one each. A unit ordered otherwise since stays out, and so
+   * does one striking a foe in reach: a new order drops its target and its swing (an archer re-sent every 7 s in a
+   * fight lost a shot each time), and the next send takes it on.
    */
   private sends: { at: Pt; units: Unit[]; orders: Order[] }[] = [];
   private send(units: Unit[], at: Pt) {
@@ -265,7 +270,7 @@ export class Army {
     }
   }
   private flushSends() {
-    for (const s of this.sends) this.g.issueMove(s.units.filter((u, i) => !u.dead && u.order === s.orders[i]), s.at.x, s.at.z, 'attackMove');
+    for (const s of this.sends) this.g.issueMove(s.units.filter((u, i) => !u.dead && u.order === s.orders[i] && !fighting(u)), s.at.x, s.at.z, 'attackMove');
     this.sends.length = 0;
   }
 
