@@ -91,6 +91,8 @@ const REST_GAP = 0.5;
 
 /** A Hogvester on the road of its round (it passes through its own side's bodies: see the separation). */
 const driving = (u: Unit) => u.key === 'hogvester' && u.moving && u.order.type === 'haul';
+/** A miner walking a load or back to its vein (Carry.ts): it passes through its side's other miners. */
+const carrying = (u: Unit) => u.moving && u.order.type === 'mine';
 
 export class Unit extends Entity {
   readonly kind = 'unit' as const;
@@ -1241,7 +1243,8 @@ export class Unit extends Entity {
       // still on the way, not arriving among those already standing where it is bound
       passing = walking && end !== null && dhypot(end.x - this.pos.x, end.z - this.pos.z) > 4 * TILE,
       rest = domain === 'land' && this.atRest ? REST_GAP : 0,
-      drives = driving(this);
+      drives = driving(this),
+      carries = carrying(this);
     // near(): nothing in this loop queries again, so the shared array is safe
     for (const o of g.spatial.near(this.pos.x, this.pos.z, radius * spread + 2.2 + rest)) {
       if (o === this || o.kind !== 'unit' || o.dead) continue;
@@ -1252,6 +1255,9 @@ export class Unit extends Entity {
       // tile). Loads in and empties out down a one-tile lane between buildings, or carts and an idle army at the
       // Refinery by the Yurt, jammed the dock for minutes
       if ((drives || driving(u)) && g.allied(u.team, this.team)) continue;
+      // so does a miner on its way, through its own side's miners: two digging beside the camp, the one spot by both,
+      // walled the other two off, and a walker met a walker head-on in the lane (a vein drew 16 a second, not 28)
+      if (carries && u.order.type === 'mine' && u.team === this.team) continue;
       // a Great Tusker walks through foot soldiers (they are shoved aside by their own spacing)
       if (this.key === 'tusker' && u.def.radius <= 0.5) continue;
       // sprites are a full tile wide: keep land units nearly shoulder-to-shoulder, not stacked

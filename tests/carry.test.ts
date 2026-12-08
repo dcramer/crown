@@ -12,7 +12,7 @@ const homeVein = (s: ReturnType<typeof scenario>) => {
   return veins(s).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
 };
 
-test('the Empire starts with a Mining Camp beside its home vein, never on it, and two Villeins mining it', () => {
+test('the Empire starts with a Mining Camp a short walk from its home vein, never on it, and two Villeins mining it', () => {
   const s = scenario({ sides: ['crown', 'horn'] });
   const vein = homeVein(s);
   assert.equal(vein.team, NEUTRAL, 'the vein stays nobody’s');
@@ -20,7 +20,7 @@ test('the Empire starts with a Mining Camp beside its home vein, never on it, an
   const camp = s.buildings(0, 'mineworks')[0];
   assert.ok(camp?.built, 'a camp stands');
   const gap = Math.max(vein.tx - (camp.tx + camp.size), camp.tx - (vein.tx + vein.size), vein.tz - (camp.tz + camp.size), camp.tz - (vein.tz + vein.size));
-  assert.equal(gap, 1, 'one tile clear of the vein');
+  assert.equal(gap, 4, 'four tiles clear of the vein: every load is a walk');
   assert.equal(s.units(0, 'worker').filter((u) => u.order.type === 'mine' && u.order.target === vein).length, 2);
   // a camp can't be raised on a vein
   assert.equal(s.game.canPlace(0, 'mineworks', vein.tx, vein.tz), false);
@@ -86,4 +86,21 @@ test('a vein mined dry is left spent, and its miners move on', () => {
   s.step(20);
   assert.ok(s.units(0, 'worker').every((u) => !(u.order.type === 'mine' && u.order.target === vein)), 'a miner still on the spent vein');
   s.dispose();
+});
+
+test('a vein with a full crew of miners yields its rule\'s draw, walks included, on every seed: no two jam the lane', () => {
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const s = scenario({ sides: ['crown', 'horn'], seed });
+    const vein = homeVein(s);
+    const hall = s.buildings(0, 'hall')[0];
+    const miners = s.units(0, 'worker');
+    while (miners.length < rule.miners) miners.push(s.spawn('worker', 0, hall.cx + 6, hall.cz + 6));
+    s.order(0, miners.slice(0, rule.miners), { type: 'mine', target: vein });
+    s.step(15);
+    const v0 = vein.gold;
+    s.step(60);
+    const drawn = (v0 - vein.gold) / 60;
+    assert.ok(Math.abs(drawn - rule.draw) / rule.draw < 0.15, `seed ${seed}: the vein gave ${drawn.toFixed(1)} a second, the rule says ${rule.draw}`);
+    s.dispose();
+  }
 });
