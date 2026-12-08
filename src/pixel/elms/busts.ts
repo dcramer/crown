@@ -325,32 +325,16 @@ const hauntress: Bust = [
       l.poly([[16 + sd * 4, 19], [16 + sd * 12, 22], [16 + sd * 15, 32], [16 + sd * 6, 32]], (x, y) => ((x + y) % 4 === 0 && Math.abs(x - 16) > 13 ? null : T[sd < 0 ? (y < 25 ? 4 : 3) : y < 25 ? 2 : 1]));
   },
   (l) => body(l, LEATHER, 0.75),
-  // the side's colour as a leaf-cut mail hood under her helm, round her throat (the hooded Elms' lining)
+  // the hood, all her side's colour (riders.ts HAUNTRESS: how she is told apart in a crowd), leaf sprigs swept back
   (l) => {
-    for (let y = 16; y < 23; y++)
-      for (let x = 7; x < 25; x++) {
-        const dx = x + 0.5 - 16;
-        if (Math.abs(dx) > 5.5 + (y - 16) * 0.6 || oval(x, y) !== null || (y === 22 && (x * 3) % 4 === 0)) continue;
-        l.set(x, y, T[dx < 0 ? 4 : y < 19 ? 3 : 2]);
+    for (const sd of [-1, 1])
+      for (let k = 0; k < 6; k++) {
+        l.set(16 + sd * (5 + k), 7 - Math.round(k * 0.7), SPRIG[k > 3 ? 4 : 3]);
+        l.set(16 + sd * (5 + k), 8 - Math.round(k * 0.7), SPRIG[1]);
       }
+    hood(l, T, { rx: 7, top: 5 });
   },
-  (l) => face(l, 12),
-  // the moon helm: a silver bowl, cheek guards down past her jaw leaving her eyes, a horns-up crescent for a crest
-  (l) => {
-    for (let y = 0; y < 20; y++)
-      for (let x = 6; x < 26; x++) {
-        const dx = x + 0.5 - 16,
-          dy = y + 0.5 - 12;
-        const bowl = y < 12 && y > 3 && (dx * dx) / 54 + (dy * dy) / 72 <= 1;
-        const cheek = y >= 12 && y < 19 - (Math.abs(dx) > 6 ? 2 : 0) && Math.abs(dx) <= 6.8 && Math.abs(dx) >= 4.2;
-        const d = Math.hypot(dx, y + 0.5 + 1),
-          crest = y < 6 && d > 5.6 && d < 8.2 && Math.abs(dx) > 1.5;
-        if (!bowl && !cheek && !crest) continue;
-        const v = crest ? 0.95 - dx * 0.03 : 0.6 - dx * 0.05 - (y - 4) * 0.02;
-        l.set(x, y, at(MOONSILVER, v));
-      }
-    for (let x = 10; x < 23; x++) l.set(x, 11, MOONSILVER[0]);
-  },
+  (l) => face(l, 13),
   // the three-crescent moon glaive across her, her fist on its haft, its blade out at the frame's corner
   (l) => {
     rod(l, 4, 31, 24, 9, LEATHER, 2);
@@ -374,6 +358,14 @@ const hauntress: Bust = [
 ];
 
 const priestess: Bust = [
+  // her moon, a full disc of moonlight standing high behind her hood like a halo (riders.ts `moonDisc`)
+  (l) =>
+    l.ellipse(16, 10.5, 10.5, 10.5, (x, y) => {
+      const dx = x + 0.5 - 16,
+        dy = y + 0.5 - 10.5;
+      const sea = Math.hypot(dx + 7, dy + 2) < 2 || Math.hypot(dx - 7.5, dy + 1) < 1.7 || Math.hypot(dx + 3, dy + 7.5) < 1.5;
+      return sea ? MOON[2] : dx + dy < 4 ? MOON[4] : MOON[3];
+    }),
   // the team cloak from her shoulders
   (l) => {
     for (const sd of [-1, 1]) l.poly([[16 + sd * 4, 20], [16 + sd * 12, 23], [16 + sd * 14, 32], [16 + sd * 5, 32]], (x, y) => T[sd < 0 ? (y < 26 ? 4 : 3) : y < 26 ? 2 : 1]);
@@ -384,19 +376,7 @@ const priestess: Bust = [
     hood(l, MOSSHOOD.map((c, i) => MOSSHOOD[Math.max(0, i - 2)]), { rx: 7, top: 6 });
     lining(l);
   },
-  // her face lit by her own moon
-  (l) => face(l, 11),
-  // the moon crown on her hood: a horns-up crescent of silver with the full moon set in it
-  (l) => {
-    for (let y = 0; y < 10; y++)
-      for (let x = 7; x < 25; x++) {
-        const dx = x + 0.5 - 16,
-          d = Math.hypot(dx, y + 0.5 - 1);
-        if (d > 5.4 && d < 7.8 && y > 0) l.set(x, y, at(MOONSILVER, 0.95 - dx * 0.04 - y * 0.03));
-      }
-    l.ellipse(16, 3, 2.8, 2.8, (x, y) => (x + y < 18 ? MOON[4] : MOON[3]));
-    l.set(16, 4, MOON[2]);
-  },
+  (l) => face(l, 13),
   // her bow held up, drawn, its silver limbs and the string to her cheek
   (l) => {
     for (let y = 3; y < 30; y++) {

@@ -116,3 +116,12 @@ and a robe. The army chips at 1280 showed almost no team colour. The fix:
 Plates:
 - `elms-units-2.png`: the first pass above, the branch below (team 2, yellow).
 - `hud-1280-elms-army-2.jpg`: the army at 1280×720 in blue.
+
+**Owner's correction.** The Hauntress and the Priestess go back to their figures (riders.ts):
+- **The Hauntress:** her hood is all team colour, with leaf sprigs swept back off it. Her whole head being her side's
+  colour tells her apart in a crowd, and a horns-up crest read as the Gnash. She has no lining, since her hood is the
+  team colour, and she keeps the glaive across the frame.
+- **The Priestess:** the full moon stands behind her deep moss hood again, as her `moonDisc` does, now big and round
+  enough to make a halo outline apart from the Sentinel's leaf tip.
+
+Plate: `elms-units-3.png` (457c2db3 above, this below). `hud-1280-elms-army-2.jpg` is re-shot.
