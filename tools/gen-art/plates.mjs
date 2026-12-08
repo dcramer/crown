@@ -61,8 +61,8 @@ function stage([scene, age, night]) {
     at = { x: hall.pos.x, z: hall.pos.z + 4 };
   } else if (scene === 'fight') {
     const o = open(26, 12);
-    const left = o.tx + 6,
-      right = o.tx + 20,
+    const left = o.tx + 9,
+      right = o.tx + 17,
       z0 = o.tz + 1;
     for (let i = 0; i < 24; i++) {
       mk(i < 12 ? 'melee' : 'ranged', g.localTeam, 'crown', left - (i < 12 ? 0 : 3) - (i % 3), z0 + (i % 12));
@@ -79,7 +79,7 @@ function stage([scene, age, night]) {
     for (let i = 0; i < 24; i++) {
       const x = o.tx + 2 + (i % 6) * 1.5,
         z = o.tz + 2 + Math.floor(i / 6) * 1.2;
-      const u = mk(keys[(i * 7) % 3], g.localTeam, 'crown', x, z);
+      const u = mk(keys[(i + Math.floor(i / 6)) % 3], g.localTeam, 'crown', x, z);
       if (i % 2) u.command({ type: 'move', x: W(x + (i % 4 < 2 ? 3 : -3)), z: W(z + 2) });
     }
     at = { x: W(o.tx + 6), z: W(o.tz + 4) };
@@ -101,7 +101,7 @@ async function shoot(url, scene, age, night, size) {
     const g = window.game;
     g.simulate(s);
     g.speed = 0;
-  }, scene === 'fight' ? 6 : 0.6);
+  }, scene === 'fight' ? 4 : 0.6);
   if (night) await p.evaluate(() => ((window.game.time = 360 + 45 + 60), window.game.weather.tick(0)));
   await p.evaluate((at) => window.game.rig.jumpTo(at.x, at.z), at);
   await p.waitForTimeout(800);
@@ -129,7 +129,7 @@ const HD = { width: 1920, height: 1080 };
 const jobs = [];
 if (only.includes('base'))
   for (const [age, night] of [[0, false], [0, true], [1, false], [2, false], [3, false], [3, true]]) jobs.push([`base-age${age}-${night ? 'night' : 'day'}`, 'base', age, night, HD, 960]);
-if (only.includes('fight')) jobs.push(['fight', 'fight', 0, false, HD, 960]);
+if (only.includes('fight')) jobs.push(['fight', 'fight', 0, false, HD, 1440]);
 if (only.includes('crowd')) jobs.push(['crowd', 'crowd', 0, false, HD, 960]);
 if (only.includes('shot')) jobs.push(['shot-1280x720', 'shot', 0, false, { width: 1280, height: 720 }, 1280]);
 for (const [name, scene, age, night, size, cw] of jobs) {
