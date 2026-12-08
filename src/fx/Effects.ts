@@ -331,7 +331,10 @@ export class Effects {
     this.brood = new Brood(scene);
     this.swarm = new SwarmFx(scene, this.glow, this.smoke);
     this.wards = new Wards(scene);
-    this.beams = new Beams(scene);
+    // (a weld's sparks: ley-white, thrown off the beam's head and falling back onto the work)
+    this.beams = new Beams(scene, (x, y, z) => {
+      for (let i = 0; i < 2; i++) this.glow.spawn({ x: x + rand(-0.1, 0.1), y, z, vx: rand(-1.6, 1.6), vy: rand(0.6, 2.2), vz: 0, life: rand(0.25, 0.45), size: rand(0.08, 0.14), r: LEY_WHITE[0] * 0.5, g: LEY_WHITE[1] * 0.5, b: LEY_WHITE[2] * 0.5, gravity: 7, drag: 1 });
+    });
     this.hearths = new Hearths(scene);
     this.gnash = new GnashFx(scene, this.glow, this.smoke);
     for (let i = 0; i < 6; i++) {

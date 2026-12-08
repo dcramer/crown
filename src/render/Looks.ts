@@ -467,8 +467,11 @@ export class Looks {
     // a vein's look follows what is left in it and a Moonwell's pool dims as its store empties, as last seen
     const p = b.progress;
     // (a Night Elm ancient rooting again stands as itself, not a seed mound: elmsLook.ts)
-    const st: Stage = (vis && colonyStage(g, b)) || (!b.built && !rooting(g, b) ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage);
+    // (the Supreme Council's works don't go up in scaffolds: their Ingeneers' beams lay them, the plan standing above)
+    const printed = b.faction === 'well' && !!m.setRise;
+    const st: Stage = (vis && colonyStage(g, b)) || (!b.built && !rooting(g, b) && !printed ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis || printed ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage);
     if (st !== l.stage) m.setStage((l.stage = st));
+    if (printed && (vis || b.built)) m.setRise!(b.built ? 1 : p);
     m.animate(dt, b.anim);
     if (vis) rootingFx(g, this.fx, b, m.body, dt);
     if (vis) colonyFx(g, this.fx, b, m.body, dt);
