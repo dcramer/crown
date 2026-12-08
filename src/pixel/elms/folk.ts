@@ -23,10 +23,10 @@ const SILVER = [0x474a4c, 0x676a6c, 0x868a8d, 0xa4a8aa];
  * Living leaves for her robe and mantle: the warm leaf (kit SPRIG; an olive read as the Council's verdigris), a step up
  * and a new light top (at SPRIG's own steps her robe was the darkest thing in the army).
  */
-const LEAF = [SPRIG[1], SPRIG[2], SPRIG[3], SPRIG[4], 0x9aa25c];
+export const LEAF = [SPRIG[1], SPRIG[2], SPRIG[3], SPRIG[4], 0x9aa25c];
 /** Her hood and cloak: leaf-olive warmed toward bark. (Robed in the night leaves' blue-grey, or lifted as a grey olive,
  * a teal side's stole sat on it after dark: teamcheck ΔE 18–20.) */
-const HOOD = [0x3a3420, 0x59502e, 0x766a3e, 0x928450, 0xae9e66];
+export const HOOD = [0x3a3420, 0x59502e, 0x766a3e, 0x928450, 0xae9e66];
 
 const W = 28,
   H = 36,

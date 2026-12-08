@@ -23,8 +23,8 @@ const frame = (w: number, h: number, foot: number) => {
 // ---------------------------------------------------------------------------------------------------------------
 // The Bear of the Clause
 
-const FUR = [0x1a1412, 0x2a201a, 0x3c2e24, 0x524032, 0x6a5442];
-const SNOUT = [0x3a2e26, 0x5a4a3c, 0x7a6854];
+export const FUR = [0x1a1412, 0x2a201a, 0x3c2e24, 0x524032, 0x6a5442];
+export const SNOUT = [0x3a2e26, 0x5a4a3c, 0x7a6854];
 const CLAW = 0xc4baa0;
 
 function bearLeg(l: Pix, X: XY, Y: XY, x: number, top: number, lift: number, fw: number, r: Ramp) {
@@ -139,10 +139,10 @@ export const bear: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: bearP
 // The Hippogriff
 
 /** Pale grey-white feathers for the head and wings, dark-tipped at the primaries. */
-const PLUME = [0x3a3028, 0x5e5144, 0x877561, 0xb09d83, 0xd2c1a4];
+export const PLUME = [0x3a3028, 0x5e5144, 0x877561, 0xb09d83, 0xd2c1a4];
 /** The hind's pelt, a pale fawn-grey. */
 const PELT = [0x2c2622, 0x443a32, 0x605244, 0x7c6c5a, 0x968672];
-const BEAK = [0x6a5e40, 0x9c8c62, 0xc4b488];
+export const BEAK = [0x6a5e40, 0x9c8c62, 0xc4b488];
 
 /**
  * A wing from the shoulder: feathers fanned from the wrist, their tips dark, the arm along the leading edge lit, and a
@@ -258,8 +258,8 @@ export const hippogriff: Painter = { w: 44, h: 36, foot: 33, beast: true, paint:
 // The Night Owl
 
 /** Dusk-brown plumage barred in shade, a pale facial disc, and two lantern eyes of moonlight: the scout is its eyes. */
-const OWL = [0x3a3129, 0x5a4d41, 0x786755, 0x97836a, 0xb3a083];
-const DISC = [0x6e6252, 0x9c8c76, 0xc6b496];
+export const OWL = [0x3a3129, 0x5a4d41, 0x786755, 0x97836a, 0xb3a083];
+export const DISC = [0x6e6252, 0x9c8c76, 0xc6b496];
 /**
  * How far out the owl's wings are dyed: to the barred tips (a small bird; half a wing was 6% of it at 1×), a step up
  * the ramp (the dark teal steps sat on its dusk-brown at night).
@@ -391,9 +391,9 @@ export const owl: Painter = { w: 36, h: 30, foot: 27, beast: true, paint: owlPai
  * as grey stone, the Rimeswarm's graphite; as tan, "a tan robe swinging a plank", or a Gnash brute); warm moss on its
  * shoulders. Dark, the mossy boulder and the moss are what is light on him.
  */
-const HIDE = [0x33251a, 0x473424, 0x5c4530, 0x73583e, 0x8a6c4e];
+export const HIDE = [0x33251a, 0x473424, 0x5c4530, 0x73583e, 0x8a6c4e];
 /** His boulder: field stone gone mossy (palette A's step on it: a little green, a step lighter). */
-const BOULDER = [0x454337, 0x5a584b, 0x727163, 0x8b897b, 0xa6a495];
+export const BOULDER = [0x454337, 0x5a584b, 0x727163, 0x8b897b, 0xa6a495];
 
 /** Moss on what faces the sky: the top two rows of every surface, in the warm leaf, with tufts standing off it. */
 function mossOn(l: Pix, seed: number) {

@@ -46,3 +46,33 @@ Icons you can't yet afford keep their red slot and lift from 0.62 to 0.82 bright
 of `src/style.css`. Plates:
 - `locked-64.png`: normal, main's lock, the branch's lock;
 - `locked-hud-1280-2x.png`: the Barracks card at 1280×720, shown at 2× (main left).
+
+## 4. Night Elm busts
+
+The Thornwild's HUD busts were their field figures shrunk into the frame. They are now painted head-and-shoulders busts,
+in `src/pixel/elms/busts.ts`, drawn at the detail of the Companies' busts. The owner approved this. Each bust takes its
+gear and ramps from the drawn figure (`foot.ts`, `riders.ts`, `beasts.ts`).
+
+There is one light, from the upper left. Faces are pale grey under the hood, with moonlit eyes. The side's colour is
+never on the chest; it is on cloaks, hoods, wings and cuffs. The people's crescent is on the brow, as on the figures:
+
+- **The Druid of the Clause** wears the bear's head as a hood, with its muzzle out over his brow. He has a ragged
+  bearskin over his shoulders and a raised taloned claw. **The Bear of the Clause** has the same head, with the same
+  leaf cap, ears and muzzle, so the two read as kin.
+- **The Sentinel** has a leaf hood banded in the side's colour, the quiver over her shoulder and her bow.
+- **The Druid of the Talion** has a moon-lit crook.
+- **The Hauntress** has her team hood and the three-crescent moon glaive. The glaive is her mark, so she has no brow
+  crescent.
+- **The Priestess of the Gloam** has a deep hood and a drawn silver bow, with her moon risen behind her.
+- **The Green Warden** has antlers, a leaf mantle and a lantern crook.
+- **The Mountain Gaunt** has two bark humps with moss, a small bearded head set low, a boulder in its cradle and a
+  silver torc on his lead shoulder.
+- **The Night Owl** has dyed wings and lantern eyes.
+- **The Hippogriff** has a hooked beak and team-barred wings.
+- **The Whisp** is a glowing orb.
+
+Plates:
+- `elms-units.png`: main above, branch below. It shows the 64 px icons, the locked row and the 112 px portraits; the
+  bear row is the Bear, which is not trained but shown when a Clause shifts.
+- `hud-1280-elms-army.jpg` (main: `hud-1280-elms-army-main.jpg`) and `hud-1920-elms-seat.jpg`: the console at
+  1280×720 and at 1080p.

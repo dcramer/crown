@@ -28,27 +28,27 @@ const W = 32,
 const R = Math.round;
 
 /** A grey wood for bows and staves, a step under bone. */
-const PALEWOOD = [0x30281f, 0x4e4335, 0x6b5c48, 0x8a7860, 0xa49177];
+export const PALEWOOD = [0x30281f, 0x4e4335, 0x6b5c48, 0x8a7860, 0xa49177];
 /** Breeches and soft boots, a mid grey. */
 const BREECH = [0x392d26, 0x58493e, 0x726156, 0x8c7b6e];
 /** Silver: the Sentinel's bow limbs, crest and bracer; moonlight on metal, cold, and not the magic's lavender. */
-const SILVER = [0x474a4c, 0x676a6c, 0x868a8d, 0xacb0b3, 0xced2d4];
+export const SILVER = [0x474a4c, 0x676a6c, 0x868a8d, 0xacb0b3, 0xced2d4];
 /** The Sentinel's sleeves: bark leather (a dusk grey-violet was the Rimeswarm's; a cold one sat on a teal side's dye after dark). */
-const GLOAM = [0x493a30, 0x67564a, 0x7f6d61, 0x998679, 0xb09d8f];
+export const GLOAM = [0x493a30, 0x67564a, 0x7f6d61, 0x998679, 0xb09d8f];
 /** The Clause's leaf hood: the warm leaf (an olive read as verdigris; a cooler green sat on a teal side's dye after dark). */
 const LEAF = SPRIG;
 /** Old bone: the Clause's talons and the Talion's antler, the tips the palest step. */
-const BONE = [0x4c4234, 0x716450, 0x9a8a6e, 0xc0ae90, 0xdccab0];
+export const BONE = [0x4c4234, 0x716450, 0x9a8a6e, 0xc0ae90, 0xdccab0];
 /** The Talion's cowl, a step under the mantle so the pale feathers are her light (darker, it was a graphite head). */
-const COWL = [0x3c3430, 0x5a4d43, 0x716052, 0x8a7663, 0xa38d77];
+export const COWL = [0x3c3430, 0x5a4d43, 0x716052, 0x8a7663, 0xa38d77];
 /** Owl feathers: the Talion's mantle, barred, pale at the lit edge. */
-const OWL = [0x3e3229, 0x625241, 0x8a765e, 0xb19c7f, 0xd2c0a0];
+export const OWL = [0x3e3229, 0x625241, 0x8a765e, 0xb19c7f, 0xd2c0a0];
 /** The Sentinel's hood and capelet: a pale warm felt. */
-const FELT = [0x5e4f40, 0x786652, 0x927e66, 0xab967a, 0xc4ae90];
+export const FELT = [0x5e4f40, 0x786652, 0x927e66, 0xab967a, 0xc4ae90];
 /** The Sentinel's cloak: a pale ash wool, warm (a cold one sat on a teal side's dye after dark; a dusk plum, on the Rimeswarm). */
 const DUSK = [0x5e5142, 0x756553, 0x8a7965, 0x9e8c76, 0xb3a088];
 /** The Clause's bearskin: dark brown fur, striped (ART-BIBLE: fur is striped). */
-const BEARSKIN = [0x3e3126, 0x5e4a38, 0x7a624a, 0x957b5e, 0xb09473];
+export const BEARSKIN = [0x3e3126, 0x5e4a38, 0x7a624a, 0x957b5e, 0xb09473];
 /** The Talion's cloak behind her: dusk-brown feather, lifted from kit FEATHER (the owl's dark) so her back isn't graphite. */
 const PLUMAGE = [0x2c2420, 0x4e4238, 0x685a4d, 0x857463, 0xa1907d];
 

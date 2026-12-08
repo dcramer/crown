@@ -20,13 +20,14 @@ import { rimeBust } from './rimeBusts';
 import { councilBust } from './councilBusts';
 import { companyBust } from './companyBusts';
 import { empireBust } from './empireBusts';
+import { elmsBust } from './elms/busts';
 
 /**
  * Most peoples paint their own busts, natively at 32×32 (two to three times their map sprite) in their kit's
  * colours, with the team placeholder ramp (TEAM_KEY) on the drape: rest and a breath, and for the Empire one per
  * look (the line's helm steps up with the Ages). A key a painter doesn't take (null) falls through to the cuts below.
  */
-const PAINTED: Partial<Record<Faction, (key: UnitKey, look: number) => Pix[] | null>> = { crown: empireBust, horn: gnashBust, rime: rimeBust, well: councilBust, coin: companyBust };
+const PAINTED: Partial<Record<Faction, (key: UnitKey, look: number) => Pix[] | null>> = { crown: empireBust, wild: elmsBust, horn: gnashBust, rime: rimeBust, well: councilBust, coin: companyBust };
 
 const S = 32;
 const cache = new Map<string, Pix[] | null>();
