@@ -1138,14 +1138,14 @@ export class PixelTerrain {
           worn = wear > road;
           dirt = Math.max(road, wear) + jit;
           // a living building's moss against trodden earth (its paths, ground trodden before it grew): the mat's own
-          // softened field read through a slow warp of a tile or so, against a ragged threshold, so the two meet in
+          // softened field read through a slow warp of a tile or two, against a ragged threshold, so the two meet in
           // tongues (read off the tile, a path's end met the mat in a square notch)
           // (only near a mat: the yards of every other people skip it)
           if (worn && this.soft.grown[Math.floor(wy / TPX) * N + Math.floor(wx / TPX)] > 0) {
-            const gx = wx + (this.noise(this.noiseA, x * 0.12 + 733, y * 0.12 + 19) - 0.5) * 36,
-              gy = wy + (this.noise(this.noiseB, x * 0.12 + 41, y * 0.12 + 977) - 0.5) * 36;
+            const gx = wx + (this.noise(this.noiseA, x * 0.12 + 733, y * 0.12 + 19) - 0.5) * 72,
+              gy = wy + (this.noise(this.noiseB, x * 0.12 + 41, y * 0.12 + 977) - 0.5) * 72;
             const gs = this.sf(this.soft.grown, gx, gy);
-            grown = gs > 0.1 && (gs > 0.9 || gs + (this.noise(this.noiseA, x * 0.3 + 1501, y * 0.3 + 93) - 0.5) * 0.5 + (this.noise(this.noiseA, x * 0.9 + 1701, y * 0.9 + 33) - 0.5) * 0.15 + (hash2(x >> 1, y >> 1, 425) - 0.5) * 0.08 > 0.5);
+            grown = gs > 0.1 && (gs > 0.9 || gs + (this.noise(this.noiseA, x * 0.3 + 1501, y * 0.3 + 93) - 0.5) * 0.8 + (this.noise(this.noiseA, x * 0.9 + 1701, y * 0.9 + 33) - 0.5) * 0.15 + (hash2(x >> 1, y >> 1, 425) - 0.5) * 0.08 > 0.5);
           }
         }
         const hb = hash2(x, y, 77),

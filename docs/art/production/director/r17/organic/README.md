@@ -172,7 +172,7 @@ with draws unchanged. The moss paints only on Elms yards. PixelLab spend: $0.
 Follow-ups from the coordinator's read of `cbca21c3`:
 - **Where a path meets the mat.** The hall's paths are trodden ground laid before the mat grew, so they stay earth.
   Where they met the moss, the line followed the tile grid, and a path's end made a square notch. Now the mat's edge
-  against earth comes from its own softened field, read through a slow warp about a tile across and set against a
+  against earth comes from its own softened field, read through a slow warp a tile or two across and set against a
   ragged threshold. The path curves round the hall and meets the moss in tongues (`elms-path-meets-mat-4x.png`: the
   landed moss on the left, the new on the right).
 - **The veins.** Every moss cushion was lit along its top, so the mat had an even pale crackle, close to a stone floor
@@ -183,3 +183,7 @@ Follow-ups from the coordinator's read of `cbca21c3`:
 Cost (production builds against main at `800f9180`, quiet machine): whole-map repaint on the Vale, six interleaved
 runs, a median of 6.16 s on main and 6.15 s on the branch; `perf-scene --night --fa rime,wild`, both orders, 59.9 fps
 on both builds, GPU 0.94-0.97 ms. PixelLab: $0.
+- From the Night Elms owner's read of `4665260e`: a strip of trodden ground next to the den's mat still met it on a
+  near-straight line, because the warp's typical reach was only about 5 px. The warp and the threshold's noise are
+  now stronger, so that edge breaks into bays too (`elms-veins-4x.png`, re-shot). The cost per pixel is unchanged:
+  the same calls, with new constants.
