@@ -3449,7 +3449,7 @@ export class PixelTerrain {
     this.touch(Math.max(0, tx - 3), tz, Math.min(N - 1, tx + 5), Math.min(N - 1, tz + 3));
   }
 
-    repaintTiles(tx0: number, tz0: number, tx1: number, tz1: number) {
+  repaintTiles(tx0: number, tz0: number, tx1: number, tz1: number) {
     this.touch(Math.max(0, tx0), Math.max(0, tz0), Math.min(N - 1, tx1), Math.min(N - 1, tz1));
   }
 
