@@ -613,16 +613,19 @@ export class PixelTerrain {
   private lava = false;
   /**
    * Melt, drawn for itself rather than as recoloured water (whose depth ramp and ripple dashes made
-   * an orange lake with white specks): plates of dark crust, each lit along its upper-left edge,
-   * melt glowing only in the cracks between them, in the odd open pool, and at the shore.
+   * an orange lake with white specks): plates of dark crust, each lit along its upper-left edge, melt glowing in
+   * the cracks between them and at the shore. A broad heat runs under it: where it runs hot the cracks open wide
+   * and bright and the crust breaks up into rafts on open melt; where it cools they pinch to dull red hairlines and
+   * shut. (Every crack one width, on plates of one straight-edged grid, with every tenth plate a flat orange pool,
+   * read as stained glass.)
    */
   private lavaAt(px: number, py: number, shore: boolean): [number, number, number] {
     const CRUST = [0x231c19, 0x2e2520, 0x3c3029, 0x4e3f34];
     const GLOW = [0x5a1a0c, 0x9a3412, 0xd0661c, 0xe89838];
     if (shore) return rgb(GLOW[hash2(px >> 1, py >> 1, 71) < 0.5 ? 2 : 3]);
-    // (large plates: small even ones tiled into a snakeskin)
-    const u = px / 17,
-      v = py / 12;
+    // (warped, so the plates' edges bend; large plates: small even ones tiled into a snakeskin)
+    const u = (px + (this.noise(this.noiseA, px * 0.12 + 500, py * 0.12) - 0.5) * 14) / 17,
+      v = (py + (this.noise(this.noiseB, px * 0.12, py * 0.12 + 500) - 0.5) * 10) / 12;
     const cu = Math.floor(u),
       cv = Math.floor(v);
     let d1 = 9,
@@ -646,13 +649,22 @@ export class PixelTerrain {
         } else if (dd < d2) d2 = dd;
       }
     const gap = Math.sqrt(d2) - Math.sqrt(d1);
-    // an open pool now and then: a plate that has melted through
-    if (hash2(id, 1, 74) < 0.1) return rgb(gap < 0.1 ? GLOW[1] : GLOW[2]);
-    // cracks: bright in the middle, dull red at their lips
-    if (gap < 0.045) return rgb(GLOW[gap < 0.022 ? 3 : 2]);
-    if (gap < 0.09) return rgb(GLOW[gap < 0.065 ? 1 : 0]);
-    // crust: lit toward its upper left, a little texture
-    const lit = -ox * 0.8 - oy * 0.9 + (hash2(px >> 1, py >> 1, 75) - 0.5) * 0.4;
+    // hotter the further in from the shore (tiles of depth), wandering
+    const deep = this.field(px, py, (_g, i) => Math.min(6, this.depth[i]));
+    const heat = Math.min(0.9, 0.32 + deep * 0.12) + (this.noise(this.noiseB, px * 0.07 + 800, py * 0.07 + 800) - 0.5) * 0.35;
+    // open melt where it runs hottest, a plate here and there melted through among the rafts, a darker skin
+    // drawn across it in streaks where it cools (flat, it read as a yolk)
+    if (heat > 0.62 && hash2(id, 1, 74) < 0.22 + (heat - 0.62) * 1.2) {
+      const skin = this.noise(this.noiseA, px * 0.5 + 90, py * 1.1) + (hash2(px >> 1, py, 76) - 0.5) * 0.1;
+      return rgb(GLOW[skin > 0.66 ? 1 : skin > 0.42 || gap < 0.08 ? 2 : 3]);
+    }
+    // cracks open with the heat and pinch shut where it cools, their width wandering along them
+    const w = 0.006 + 0.1 * Math.max(0, heat - 0.25) + (this.noise(this.noiseA, px * 0.3 + 300, py * 0.3) - 0.5) * 0.03;
+    if (gap < w) return rgb(GLOW[gap < w * 0.4 && heat > 0.45 ? 3 : heat > 0.4 ? 2 : 1]);
+    // the crust's lip warmed dull red beside a crack that is open
+    if (gap < w + 0.035 && w > 0.02) return rgb(GLOW[0]);
+    // crust: lit toward its upper left, a little texture, the colder plates darker
+    const lit = -ox * 0.8 - oy * 0.9 + (hash2(px >> 1, py >> 1, 75) - 0.5) * 0.4 - (0.4 - heat) * 0.5;
     return rgb(CRUST[lit > 0.45 ? 3 : lit > 0.05 ? 2 : lit > -0.4 ? 1 : 0]);
   }
   /** What the next pixels are part of, for the theme: open ground, or (while a tree is stamped) a crown. */
