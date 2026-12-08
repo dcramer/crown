@@ -36,12 +36,6 @@ import { DEATH_FRAMES, DEATH_ROW, IMPACT_FRAMES, IMPACT_LEN, IMPACT_ROW, SALUTE_
 import type { AtlasSprites } from './AtlasSprites';
 import type { Stuff } from '../core/stature';
 
-interface Flash {
-  light: THREE.PointLight;
-  life: number;
-  max: number;
-  peak: number;
-}
 interface FloatText {
   el: HTMLDivElement;
   pos: THREE.Vector3;
@@ -248,11 +242,9 @@ export class Effects {
   readonly flames: ParticleSystem;
   /** The Company of Zeroes' barrage shells on their way down (companyFx.ts). */
   readonly company = new CompanyFx(this);
-  private flashes: Flash[] = [];
   private decals: Decals;
   private pings: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; life: number }[] = [];
   private texts: FloatText[] = [];
-  private fi = 0;
   private pi = 0;
   private scorchTex = scorchTexture();
   private starBurnTex = starBurnTexture();
@@ -337,11 +329,6 @@ export class Effects {
     });
     this.hearths = new Hearths(scene);
     this.gnash = new GnashFx(scene, this.glow, this.smoke);
-    for (let i = 0; i < 6; i++) {
-      const light = new THREE.PointLight(0xffaa55, 0, 24, 1.6);
-      scene.add(light);
-      this.flashes.push({ light, life: 0, max: 1, peak: 0 });
-    }
     this.decals = new Decals(scene);
     this.spells = new SpellFx(scene);
     this.ults = new UltimateFx(scene, this);
@@ -355,15 +342,6 @@ export class Effects {
       scene.add(mesh);
       this.pings.push({ mesh, mat, life: 0 });
     }
-  }
-
-  private flash(pos: XYZ, color: number, peak: number, dur: number) {
-    const f = this.flashes[this.fi++ % this.flashes.length];
-    f.light.color.set(color);
-    f.light.position.copy(pos).add(tmpV.set(0, 1.5, 0));
-    f.life = dur;
-    f.max = dur;
-    f.peak = peak;
   }
 
   /** Re-draw a soft decal as hard-edged, dithered pixel art at ~2px per world unit. */
@@ -718,6 +696,9 @@ export class Effects {
     const faction = fxOf(make);
     const [heart, ember] = SPARK[faction];
     const holy = faction === 'crown';
+    // a wrought breaks open and a Rimeswarm body gives up its cold: neither goes up in the Lionguard's shaft of light
+    // or the Thornwild's spores, which they borrowed until now
+    if (faction === 'well' || faction === 'rime') return this.fall(pos, faction);
     this.fsprites.spawn(DEATH_ROW[faction], DEATH_FRAMES, pos.x, pos.y + 0.6, pos.z + 0.05, holy ? 0.9 : 1.5);
     // a fall lights a night fight; by day the sun outshines it (the day grade's firelight multiplies
     // pale pixels, and a light over bone and steel clipped to a flat cream patch)
@@ -729,6 +710,25 @@ export class Effects {
     if (this.keep(MINOR)) this.dust(pos, 0.9);
     for (let i = 0; i < 9; i++)
       this.glow.spawn({ x: pos.x + rand(-0.35, 0.35), y: pos.y + rand(0, 0.5), z: pos.z, vx: rand(-0.4, 0.4), vy: rand(0.8, 2), vz: 0, life: rand(0.7, 1.2), size: rand(0.08, 0.14), sizeEnd: 0.04, r: heart[0] * 0.5, g: heart[1] * 0.5, b: heart[2] * 0.5, r2: ember[0] * 0.5, g2: ember[1] * 0.5, b2: ember[2] * 0.5, drag: 1 });
+  }
+
+  /** The Council's and the Rimeswarm's falls, in particles: a wrought's ley and steam and bronze, a body's frost. */
+  private fall(pos: XYZ, f: 'well' | 'rime') {
+    const at = { x: pos.x, y: pos.y + 0.5, z: pos.z };
+    this.light(pos.x, pos.z, 5, 0.45 * this.dark, 1.2);
+    if (this.seen(pos.x, pos.z)) this.din += 2;
+    if (this.keep(MINOR)) this.dust(pos, 0.9);
+    if (f === 'well') {
+      // its slot cracks: ley spills out of it in a spit of sparks, a breath of steam, the bronze casing shed
+      this.magicBurst(at, LEY_WHITE, 4);
+      this.magicBurst(at, LEY, 8);
+      this.steam(at);
+      this.chips(at);
+    } else {
+      // the Mouth's light leaves it in a few violet motes over a puff of cold vapour
+      this.rimeMotes(at, 9);
+      this.steam(at);
+    }
   }
 
   /**
@@ -778,8 +778,8 @@ export class Effects {
     for (let i = 0; i < np; i++) this.puff(pos.x + rand(-0.6, 0.6) * scale, pos.y + 1 + rand(0.3, 0.9) * scale, pos.z, true, rand(1.4, 2));
     // the white-hot instant: a big additive bloom for a frame or two before the fireball
     this.glow.spawn({ x: pos.x, y: pos.y + 0.5, z: pos.z + 0.1, life: 0.09, size: 1.6 + scale * 1.2, sizeEnd: 0.6, r: 3.2, g: 2.6, b: 1.6 });
-        this.flash(pos, 0xff8a30, 14 * Math.min(scale, 1.4), 0.25);
-    this.light(pos.x, pos.z, 8 + scale * 5, Math.min(1, 0.5 + scale * 0.3) * (0.5 + 0.5 * this.dark), 1.2);
+    // (smaller by day: a cannon's blast washed the field round it orange for a second, the sun notwithstanding)
+    this.light(pos.x, pos.z, 6 + scale * 3 + this.dark * (2 + scale * 2), Math.min(1, 0.5 + scale * 0.3) * (0.5 + 0.5 * this.dark), 1.2);
     // a thin ground ring in the thrower's colour, no wider than the blast's reach
     if (scale >= 1) this.shock(pos, faction ?? null, 0.8 + scale * 0.9);
     if (pos.y > -0.3) this.scorch(pos, 1.6 * scale + 0.8);
@@ -869,7 +869,6 @@ export class Effects {
     // warm light flicker on the ground around fires
     if (performance.now() - this.fireLightT > 120) {
       this.fireLightT = performance.now();
-      this.flash(pos, 0xff7a2a, 7 * intensity, 0.35);
       if (Math.random() < 0.3) this.light(pos.x, pos.z, 9 + intensity * 4, Math.min(0.85, 0.4 + intensity * 0.25), 0.5);
     }
     this.glow.spawn({ x: pos.x + rand(-0.15, 0.15), y: pos.y + 0.15, z: pos.z + rand(-0.15, 0.15), vy: rand(0.6, 1.2), life: 0.25, size: rand(0.2, 0.3) * intensity, sizeEnd: 0.05, r: 1.3, g: 0.8, b: 0.25 });
@@ -925,7 +924,6 @@ export class Effects {
       const t = Math.random();
       this.glow.spawn({ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t, z: from.z + (to.z - from.z) * t, vx: rand(-1, 1), vy: rand(0, 1.5), vz: rand(-1, 1), life: rand(0.25, 0.5), size: 0.5 + t * 0.9, sizeEnd: 0.2, r: 5, g: 2, b: 0.5, r2: 2, g2: 0.3, b2: 0.05 });
     }
-    this.flash(to, 0xff6a20, 20, 0.25);
   }
 
   magicBurst(pos: XYZ, color: [number, number, number], n = 16) {
@@ -983,7 +981,6 @@ export class Effects {
     this.magicBurst(at, LEY_WHITE, 20);
     this.sparks(at, 8);
     this.chips(at);
-    this.flash(at, 0x7cf0c0, 16, 0.35);
     this.light(at.x, at.z, 4, 1, 0.4);
     this.ults.clawCrush(at, this.ground(at.x, at.z));
     this.onShake(at, 0.25);
@@ -1195,15 +1192,6 @@ export class Effects {
         continue;
       }
       objectFrame(f.m, f.loop ? f.t * f.fps : Math.min(n - 1, (f.t / f.life) * n));
-    }
-    for (const f of this.flashes) {
-      if (f.life <= 0) {
-        f.light.intensity = 0;
-        continue;
-      }
-      f.life -= dt;
-      const t = Math.max(0, f.life / f.max);
-      f.light.intensity = f.peak * t * t;
     }
     this.decals.update(dt);
     for (const p of this.pings) {
