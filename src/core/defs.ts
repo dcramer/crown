@@ -1060,7 +1060,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
 
 /** A people's own word on a shared slot, where the shared one would mislead (the Rimeswarm's hatchlings). */
 export const FACTION_UNIT_DESC: Partial<Record<Faction, Partial<Record<UnitKey, string>>>> = {
-  crown: { worker: 'Builds and repairs, digs gold at a vein and carries it by the sack to the Town Sentry or a Mining Camp, and staffs ley wells. Answers every order. Every one.' },
+  crown: { worker: 'Builds, repairs, and carries gold by the sack from a vein to a Mining Camp. Staffs ley wells. Answers every order. Every one.' },
   // the Construction Yurt builds the rest from its sidebar (Gnash.ts)
   horn: { worker: 'Raises nothing but Bitter Blossoms on gold veins. Repairs, and takes a foe building below half its health by walking in, spent on it.' },
   coin: {
