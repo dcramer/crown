@@ -46,6 +46,8 @@ interface Hog {
    * it is, and how high its belly rides. Its pale tusks and bristle ridge go with it.
    */
   war?: { long: number; flat: number; stand: number };
+  /** How heaped the Hogvester's sledge is: 0 empty, 1 part, 2 full (render/Looks.ts `unitVariant`, from its load). */
+  fill?: number;
 }
 // (the rider's canvas a few rows taller than the boar needs: head-on he sits on its back, over its head)
 // (the outline pass, after the night read: a long, low boar, its back half again as long as the rider is tall, so its
@@ -104,7 +106,7 @@ function hogSide(h: Hog, a: Ask, o: Pose = {}): Pix {
   // (the war boar stretched along its length and flattened; the haulers as they were)
   const L = h.war?.long ?? 1,
     F = h.war?.flat ?? 1;
-  if (h.load === 'sledge') sledgeSide(p, a, X, Y, k);
+  if (h.load === 'sledge') sledgeSide(p, a, X, Y, k, h.fill ?? 2);
   if (h.load === 'gun') towSide(p, a, X, Y, k);
   const bob = walking ? BOB[a.i] * 0.4 : 0;
   const reach = walking ? 1.8 : 0.4;
@@ -384,7 +386,7 @@ function hogFront(h: Hog, a: Ask, back: boolean, o: Pose = {}): Pix {
   const F = h.war?.flat ?? 1;
   const by = (h.war?.stand ?? 6.4) - (walking ? BOB[a.i] * 0.4 : 0) - (o.fall ? 1.6 : 0);
   const hd = headSet(a, o);
-  if (h.load === 'sledge' && !back) sledgeEnd(p, a, X, Y, false);
+  if (h.load === 'sledge' && !back) sledgeEnd(p, a, X, Y, false, h.fill ?? 2);
   if (h.load === 'gun' && !back) towWheels(p, X, Y, false);
   if (back) headBeyond(p, X, Y, by + hd.y, hd.x, k, o, !!h.war);
   // the far legs inside the near ones
@@ -430,7 +432,7 @@ function hogFront(h: Hog, a: Ask, back: boolean, o: Pose = {}): Pix {
     if (back) towWheels(p, X, Y, true);
     towBarrel(p, a, X, Y, back);
   }
-  else if (back) sledgeEnd(p, a, X, Y, true);
+  else if (back) sledgeEnd(p, a, X, Y, true, h.fill ?? 2);
   else collarFront(p, X, Y, by);
   if (!back) headOn(p, X, Y, by + hd.y, hd.x, k, o, !!h.war);
   return p;
@@ -607,8 +609,14 @@ function heap(l: Pix, x0: number, x1: number, by: number, tall: number, glint: n
   if (glint >= 0) l.set(r(x0 + ((glint % n) + 0.5) * ((x1 - x0) / n)), by - r(tall * 0.7), BITTER[4]);
 }
 
+/** A bed of crystal lying level in the hopper, from row `y0` up to `y1` between x0 and x1: lumps, not shards. */
+function bed(l: Pix, x0: number, x1: number, y0: number, y1: number) {
+  for (let y = y1; y <= y0; y++)
+    for (let x = r(x0); x <= r(x1); x++) l.set(x, y, y === y1 ? BITTER[(x + y) % 3 ? 2 : 3] : hash2(x, y, 9) > 0.7 ? BITTER[2] : BITTER[1]);
+}
+
 /** In profile, behind the boar: the chains from its collar, the hopper on its curled runners, the heap. */
-function sledgeSide(p: Pix, a: Ask, X: XF, Y: XF, k: number) {
+function sledgeSide(p: Pix, a: Ask, X: XF, Y: XF, k: number, fill: number) {
   const glint = a.act === 'attack' ? a.i : a.act === 'walk' ? -1 : 0;
   part(p, (l) => {
     for (const [y0, y1] of [[3.4, 9.2], [2.2, 6.4]] as const) l.line(r(X(-14)), r(Y(y0)), r(X(3)), r(Y(y1)), IRON[3]);
@@ -617,31 +625,54 @@ function sledgeSide(p: Pix, a: Ask, X: XF, Y: XF, k: number) {
     // runners, curled up at the front
     l.line(r(X(-26)), r(Y(0.4)), r(X(-14.4)), r(Y(0.4)), IRON[1]);
     l.line(r(X(-14.4)), r(Y(0.4)), r(X(-13)), r(Y(2)), IRON[2]);
+    // the mouth seen a little from above: its far rim a row over the near one, dark inside until the crystal fills it
+    const rim = r(Y(4.8));
+    for (let x = r(X(-25)); x <= r(X(-14.6)); x++) {
+      l.set(x, rim - 2, IRON[3]);
+      l.set(x, rim - 1, IRON[0]);
+    }
+    if (fill === 1) bed(l, X(-24.6), X(-15), rim - 1, rim - 2);
     // the hopper, low and wide at the mouth, rivets along a lit rim (the outline pass: the whole load flat and low, its
     // heap no higher than the boar's back)
     slab(l, [[X(-26), Y(4.8)], [X(-13.6), Y(4.8)], [X(-14.6), Y(1.2)], [X(-25), Y(1.2)]], IRON, 0.56, 0.4);
-    for (let x = r(X(-25.4)); x <= r(X(-14.2)); x++) l.set(x, r(Y(4.8)), x % 3 ? IRON[4] : BRONZE[4]);
+    for (let x = r(X(-25.4)); x <= r(X(-14.2)); x++) l.set(x, rim, x % 3 ? IRON[4] : BRONZE[4]);
     for (const bx of [-19, -14.6]) l.line(r(X(bx)), r(Y(4.4)), r(X(bx)), r(Y(1.6)), IRON[1]);
     // the hopper's side painted in the team's colour between its ribs, the people's mark on its one big plane
     l.poly([[X(-25), Y(4.2)], [X(-19.6), Y(4.2)], [X(-19.6), Y(1.8)], [X(-24.4), Y(1.8)]], (x, y) => tone(TEAM, 0.66 - (y - Y(4.2)) * 0.08, x, y));
-    heap(l, X(-25.4), X(-14.4), r(Y(4.8)) - 1, 5 * k, glint);
+    if (fill === 2) heap(l, X(-25.4), X(-14.4), rim - 1, 5 * k, glint);
   });
 }
 
-/** Head-on the heap shows over the boar's back; from behind the hopper's tail-board stands in front of it. */
-function sledgeEnd(p: Pix, a: Ask, X: XF, Y: XF, near: boolean) {
+/**
+ * The hopper end-on, its mouth seen from above. Head-on it trails a sledge's length behind the boar, so it stands up
+ * the screen clear of the boar's back with the chains running up to it (at 7 to 10 rig units it sat wholly behind the
+ * boar, and a laden Hogvester coming home read as a bare boar); from behind its tail-board is nearest, in front of the
+ * boar. Empty, the mouth is dark; part full, a level bed of crystal; full, the heap stands out of it.
+ */
+function sledgeEnd(p: Pix, a: Ask, X: XF, Y: XF, near: boolean, fill: number) {
   const glint = a.act === 'attack' ? a.i : -1;
+  // the board toward us from `lo` to `hi`, then the mouth, deeper than the board is tall as the camera looks down into
+  // it, back to the far rim at `far`; half-widths at each
+  const [lo, hi, far] = near ? [-3.4, 0.4, 5] : [17, 19.6, 23.8];
+  const [wl, wh, wf] = near ? [6.4, 7.4, 6.6] : [6, 6.6, 5.6];
   part(p, (l) => {
-    const lo = near ? -3.4 : 7,
-      hi = near ? 1 : 10;
-    slab(l, [[X(-7.4), Y(hi)], [X(7.4), Y(hi)], [X(6.4), Y(lo)], [X(-6.4), Y(lo)]], IRON, 0.6, 0.4);
-    for (let x = r(X(-7)); x <= r(X(7)); x++) l.set(x, r(Y(hi)), x % 3 ? IRON[4] : BRONZE[4]);
-    if (near) {
-      for (const bx of [-3, 3]) l.line(r(X(bx)), r(Y(hi - 0.4)), r(X(bx)), r(Y(lo + 0.4)), IRON[1]);
-      l.poly([[X(-2.4), Y(hi - 1)], [X(2.4), Y(hi - 1)], [X(2.4), Y(lo + 1)], [X(-2.4), Y(lo + 1)]], (x, y) => tone(TEAM, 0.68 - (y - Y(hi)) * 0.05, x, y));
-      for (const sd of [-1, 1]) l.line(r(X(sd * 7.4)), r(Y(lo - 0.4)), r(X(sd * 6.6)), r(Y(lo - 0.4)), IRON[1]);
+    const yh = r(Y(hi)),
+      yf = r(Y(far));
+    // inside: the far rim lit, the far wall's inner face under it, the floor dark
+    l.poly([[X(-wh), Y(hi)], [X(wh), Y(hi)], [X(wf), Y(far)], [X(-wf), Y(far)]], (_x, y) => (y <= yf ? IRON[3] : y <= yf + 1 ? IRON[1] : IRON[0]));
+    // part full, a level bed below the far wall; full, to the far rim and the heap standing out of it
+    if (fill === 1) bed(l, X(-wh + 0.8), X(wh - 0.8), yh - 1, yf + 2);
+    if (fill === 2) {
+      bed(l, X(-wh + 0.8), X(wh - 0.8), yh - 1, yf + 1);
+      heap(l, X(-wf + 0.4), X(wf - 0.4), yf + 2, near ? 3 : 5, glint);
+      heap(l, X(-wh + 1.6), X(wh - 1.6), yh - 1, near ? 2 : 3, -1);
     }
-    heap(l, X(-6.6), X(6.6), r(Y(hi)) - 1, near ? 3 : 4, glint);
+    slab(l, [[X(-wh), Y(hi)], [X(wh), Y(hi)], [X(wl), Y(lo)], [X(-wl), Y(lo)]], IRON, 0.6, 0.4);
+    for (let x = r(X(-wh + 0.4)); x <= r(X(wh - 0.4)); x++) l.set(x, yh, x % 3 ? IRON[4] : BRONZE[4]);
+    for (const bx of [-3.4, 3.4]) l.line(r(X(bx)), r(Y(hi - 0.4)), r(X(bx)), r(Y(lo + 0.4)), IRON[1]);
+    l.poly([[X(-2.4), Y(hi - 0.9)], [X(2.4), Y(hi - 0.9)], [X(2.4), Y(lo + 0.6)], [X(-2.4), Y(lo + 0.6)]], (x, y) => tone(TEAM, 0.68 - (y - Y(hi)) * 0.05, x, y));
+    // from behind, the runners' ends under the board's corners
+    if (near) for (const sd of [-1, 1]) l.line(r(X(sd * (wl + 1))), r(Y(lo - 0.4)), r(X(sd * (wl - 0.8))), r(Y(lo - 0.4)), IRON[1]);
   });
 }
 
@@ -654,7 +685,17 @@ function collarSide(p: Pix, X: XF, Y: XF, by: number) {
   });
 }
 
+/** Head-on: the yoke over the hump, and the chains from its ends back over the boar's shoulders to the sledge. */
 function collarFront(p: Pix, X: XF, Y: XF, by: number) {
+  part(p, (l) => {
+    for (const sd of [-1, 1]) {
+      const x0 = r(X(sd * 3.2)) - (sd > 0 ? 1 : 0),
+        x1 = r(X(sd * 5)) - (sd > 0 ? 1 : 0),
+        y0 = r(Y(by + 3.6)),
+        y1 = r(Y(17.4));
+      for (let y = y1; y <= y0; y++) l.set(r(x0 + ((x1 - x0) * (y0 - y)) / Math.max(1, y0 - y1)), y, (y & 1 ? IRON[4] : IRON[1]));
+    }
+  }, null);
   part(p, (l) => {
     l.rect(r(X(-4.6)), r(Y(by + 3.6)), r(X(4.6)) - r(X(-4.6)), 2, (x) => (x % 3 ? BRONZE[3] : BRONZE[4]));
     for (const sd of [-1, 1]) l.set(r(X(sd * 4.6)) - (sd > 0 ? 1 : 0), r(Y(by + 2.6)), IRON[4]);
@@ -676,6 +717,9 @@ const hogPainter = (h: Hog): Beast => ({
 export const tuskRider = hogPainter(RIDER);
 export const hogtillery = hogPainter(GUNHOG);
 export const hogvester = hogPainter(HAULHOG);
+/** The Hogvester as its load fills (render/Looks.ts `unitVariant`): its sledge empty, then part full; full is the default. */
+export const hogvesterEmpty = hogPainter({ ...HAULHOG, fill: 0 });
+export const hogvesterPart = hogPainter({ ...HAULHOG, fill: 1 });
 
 // ---------------------------------------------------------------------------
 // the Mammoth Tusker

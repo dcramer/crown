@@ -21,6 +21,7 @@ import { strikes, type Stage } from '../pixel/mwBuildings';
 import { STRIKES } from '../pixel/hero/strike';
 import { campLoad } from '../pixel/campWagon';
 import { PACK } from '../core/Companies';
+import { GNASH } from '../core/Gnash';
 import type { Effects } from '../fx/Effects';
 import type { Titan } from '../fx/ultimateFx';
 import { TITANS } from '../pixel/sprites';
@@ -569,6 +570,11 @@ export function unitVariant(u: Unit): string {
   if (u.key === 'camp' && u.faction === 'coin') return campLoad(u.game.companies.cargo(u));
   if (u.faction === 'coin') return coinLook(u);
   if (u.key === 'ancient') return u.game.companies.cargo(u) ?? '';
+  // a Hogvester's sledge as its load fills, in three steps: empty, part full, full (pixel/gnash/beasts.ts)
+  if (u.key === 'hogvester') {
+    const fill = u.game.gnash.load(u) / GNASH.hog.load;
+    return fill <= 0 ? 'sledge0' : fill < 0.75 ? 'sledge1' : '';
+  }
   if (u.faction === 'horn' && u.key === 'ranged' && u.game.players[u.team]?.researched.has('ranger')) return 'spotter';
   const look = unitLook(u);
   return look ? String(look) : '';
