@@ -1049,13 +1049,23 @@ export class PixelTerrain {
           const tus = hash2(x >> 1, y >> 1, 68);
           const tone = this.noise(this.noiseB, x * 1.4 + 70, y * 1.4) + (bayer(x, y) - 0.5) * 0.08;
           let c = tus < 0.07 ? MH[3] : tus > 0.93 ? MH[0] : MH[tone < 0.5 ? 1 : 2];
-          // pools: grey sky in the water, a lit rim on their north edge, dark mud on the south
+          // pools sunk in the bog, not lying on it: the bank's shadow across the water under their north edge, grey sky
+          // in the open water with a streak of sheen, a ring of dark wet mud round them (a lit north rim over a dark
+          // south one read as stones)
           const poolUp = this.noise(this.noiseA, x * 1.6 + 300, (y - 2) * 1.6) + (mf - 0.5) * 0.25;
-          if (pool > 0.75) c = poolUp <= 0.75 ? HIGH.marshPool[2] : HIGH.marshPool[pool > 0.79 ? 0 : 1];
-          else if (poolUp > 0.75) c = MH[0];
+          if (pool > 0.75) {
+            const MP = HIGH.marshPool;
+            c = poolUp <= 0.75 ? MP[0] : pool > 0.81 && ((y & 3) !== 1 || hash2(x >> 2, y >> 2, 76) < 0.5) ? MP[2] : MP[1];
+          } else if (pool > 0.735) c = GROUND.mud[1];
+          // the wet ground round the pools catches the sky in short streaks
+          else if (pool > 0.6 && (y & 3) === 2 && hash2(x >> 2, y >> 2, 78) < 0.3) c = HIGH.marshPool[1];
+          // the bog's own edge, so it ends on a line and doesn't fade out: the sward's lit lip, then wet mud a pixel or
+          // two wide where the ground drops into the wet
+          else if (mf <= 0.575 && !rim) c = mf <= 0.525 ? MH[3] : GROUND.mud[hash2(x >> 1, y >> 1, 77) < 0.5 ? 2 : 3];
           else {
-            // reeds grow in clumps: stems only where a slow noise is high, at hashed (not gridded) spots
-            if (this.noise(this.noiseA, x * 2 + 510, y * 2) > 0.62) {
+            // reeds grow in clumps: stems only where a slow noise is high, at hashed (not gridded) spots, thickest
+            // along the bog's edge
+            if (this.noise(this.noiseA, x * 2 + 510, y * 2) > (mf < 0.62 ? 0.5 : 0.62)) {
               const cell = hash2(x >> 2, y >> 3, 70);
               const sx = (x & 3) === Math.floor(cell * 4) && cell < 0.55;
               const sy = (y & 7) - Math.floor(hash2(x >> 2, y >> 3, 71) * 3);
