@@ -1985,12 +1985,15 @@ function hand(view: View, act: Act, frame: number): Pix {
   // the cuff: the swarm's carapace grown round the torn wrist, banded in plate, the team frill on its rim
   L(p, (l) => {
     // (a cuff 3 px deep was 8% of the Hand: its side read as a trim on a pale glove; it climbs the wrist now)
-    shell(l, cx + lean * 0.3, foot - s(5), s(side ? 7 : 8.5), s(4.6), { team: 0.72, ridge: 0.42, bands: 2, pale: true });
+    // the cuff's body chitin, the side a band on its top rim and a crest of spines off it: the dorsal rule on a hand
+    // (DISTINCTNESS.md "The Rimeswarm"; a cuff whose top half was team read as a blue block from the side)
+    shell(l, cx + lean * 0.3, foot - s(5), s(side ? 7 : 8.5), s(4.6), { team: 0.72, ridge: 0.31, bands: 2, pale: true });
     for (const sd of [-1, 1]) blade(l, cx + sd * s(6), foot - s(8), cx + sd * s(8), foot - s(11), cx + sd * s(10), foot - s(12), s(1.2), false, true);
-    crest(l, [
-      [cx - s(5), foot - s(9)],
-      [cx + s(5), foot - s(9)],
-    ], 3, true);
+    const y0 = Math.round(foot - s(9));
+    for (let x = Math.round(cx - s(5)); x <= cx + s(5); x++) {
+      const h = [3, 6, 9, 6][((x % 4) + 4) % 4];
+      for (let k = 0; k < h; k++) l.set(x, y0 - k, TEAM[k === h - 1 && h > 3 ? 5 : k > 1 ? 4 : 3]);
+    }
   });
   // violet ichor welling at the torn edge and running down onto the ground
   for (let x = Math.round(cx - s(6)); x <= cx + s(6); x++) {
