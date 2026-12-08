@@ -36,7 +36,7 @@ export interface CarryRule {
 }
 
 export const CARRY: Partial<Record<Faction, CarryRule>> = {
-  crown: { load: 30, dig: 8, drops: ['hall', 'keep', 'castle', 'mineworks'], miners: 4, reach: 5, start: 2, draw: 28 },
+  crown: { load: 40, dig: 13, drops: ['hall', 'keep', 'castle', 'mineworks'], miners: 4, reach: 6, start: 2, draw: 27 },
   // the Rimeswarm (StarCraft's Zerg): no camps, the Maw is the drop; short loads streamed home, a vein's Maw serves it
   // from its own ring (6–8 tiles out; the first Maw stands in its home vein's: seatStart)
   rime: { load: 12, dig: 20, drops: ['hall', 'keep', 'castle'], miners: 4, reach: 9, start: 4, draw: 28 },
@@ -55,6 +55,10 @@ interface Trip {
 const tmp = new Vec3();
 /** A digging miner's path (shared: a round allocates nothing). */
 const STILL: Unit['path'] = Object.freeze([]) as unknown as Unit['path'];
+
+/** Tiles clear between a camp and its vein: wider than a worker's reach of both, so every load is a walk (at one tile two
+ * Villeins dug and dropped without a step, a crew at a works in all but name, and walled the other two off). */
+const CAMP_GAP = 4;
 
 /** A vein one of the side's drops stands beside: where its miners may go. */
 export function served(g: Game, team: Team, vein: Building, rule: CarryRule) {
@@ -89,17 +93,17 @@ export const isDrop = (b: Building) => !!CARRY[b.faction as Faction]?.drops.incl
 export const isCamp = (b: Building) => b.key === 'mineworks' && isDrop(b);
 
 /**
- * Where a camp goes beside a vein: one tile clear of it, on the side nearest `toward`, where the side may build.
+ * Where a camp goes beside a vein: CAMP_GAP tiles clear of it, on the side nearest `toward`, where the side may build.
  */
 export function campSpot(g: Game, team: Team, vein: Building, toward: { x: number; z: number }): { tx: number; tz: number } | null {
   const s = buildingDef(g.players[team].faction, 'mineworks').size,
     vs = vein.size;
   let best: { tx: number; tz: number } | null = null,
     bd = Infinity;
-  for (let tz = vein.tz - s - 1; tz <= vein.tz + vs + 1; tz++)
-    for (let tx = vein.tx - s - 1; tx <= vein.tx + vs + 1; tx++) {
+  for (let tz = vein.tz - s - CAMP_GAP; tz <= vein.tz + vs + CAMP_GAP; tz++)
+    for (let tx = vein.tx - s - CAMP_GAP; tx <= vein.tx + vs + CAMP_GAP; tx++) {
       const gap = Math.max(vein.tx - (tx + s), tx - (vein.tx + vs), vein.tz - (tz + s), tz - (vein.tz + vs));
-      if (gap !== 1 || !g.canPlace(team, 'mineworks', tx, tz)) continue;
+      if (gap !== CAMP_GAP || !g.canPlace(team, 'mineworks', tx, tz)) continue;
       const d = dhypot((tx + s / 2) * TILE - toward.x, (tz + s / 2) * TILE - toward.z);
       if (d < bd) {
         bd = d;

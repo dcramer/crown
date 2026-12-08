@@ -38,7 +38,7 @@ Crown figures are measured in game seconds (the Vale, the classic layout, a Lion
 | Barracks build time | 30 | 30 s | **21.4 s** | Barracks 46 s | Barracks 200 |
 | Hall build time | 52.5 | 52.5 s | **37.5 s** | Command Center 71 s | Town Hall 255 |
 | First soldier (AI, Normal vs Normal, 8 games) | Lionguard 173, Tuskborn 146 | 2:53, 2:26 | **2:04, 1:45** | first Reaper or Marine ≈ 1:50–2:00 in a standard opening | — |
-| One worker earns a basic soldier | 112 (a crewman adds 4 gold/s; footman 450). The Empire's Villein carries: 64 (7 gold/s, four at a Mining Camp beside the vein; Carry.ts) | 112 s; Villein 64 s | **80 s; Villein 46 s** | ≈ 70 s (≈ 42 minerals a minute; Marine 50) | 6 trips (100 gold a trip; footman 600) |
+| One worker earns a basic soldier | 112 (a crewman adds 4 gold/s; footman 450). The Empire's Villein carries: 67 (about 6.75 gold/s, four at a Mining Camp four tiles off the vein, every load a walk; Carry.ts `draw`) | 112 s; Villein 67 s | **80 s; Villein 48 s** | ≈ 70 s (≈ 42 minerals a minute; Marine 50) | 6 trips (100 gold a trip; footman 600) |
 | Footman across one screen (40 tiles at zoom 3) | 26.8 | 26.8 s | **19.1 s** | Marine ≈ 9–10 s (≈ 30 cells at 3.15 a second; the view width is an estimate) | — |
 | Footman hall to hall, the Vale (≈ 270 tiles walked) | 174 | 2:54 | **2:05** | Marine ≈ 45–55 s on a two-player ladder map | — |
 | A whole game (AI vs AI, mean) | 33–36 min | 33–36 min | **24–26 min** | — | — |

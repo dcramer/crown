@@ -12,7 +12,7 @@ const homeVein = (s: ReturnType<typeof scenario>) => {
   return veins(s).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
 };
 
-test('the Empire starts with a Mining Camp beside its home vein, never on it, and two Villeins mining it', () => {
+test('the Empire starts with a Mining Camp a short walk from its home vein, never on it, and two Villeins mining it', () => {
   const s = scenario({ sides: ['crown', 'horn'] });
   const vein = homeVein(s);
   assert.equal(vein.team, NEUTRAL, 'the vein stays nobody’s');
@@ -20,7 +20,7 @@ test('the Empire starts with a Mining Camp beside its home vein, never on it, an
   const camp = s.buildings(0, 'mineworks')[0];
   assert.ok(camp?.built, 'a camp stands');
   const gap = Math.max(vein.tx - (camp.tx + camp.size), camp.tx - (vein.tx + vein.size), vein.tz - (camp.tz + camp.size), camp.tz - (vein.tz + vein.size));
-  assert.equal(gap, 1, 'one tile clear of the vein');
+  assert.equal(gap, 4, 'four tiles clear of the vein: every load is a walk');
   assert.equal(s.units(0, 'worker').filter((u) => u.order.type === 'mine' && u.order.target === vein).length, 2);
   // a camp can't be raised on a vein
   assert.equal(s.game.canPlace(0, 'mineworks', vein.tx, vein.tz), false);
@@ -89,8 +89,8 @@ test('a vein mined dry is left spent, and its miners move on', () => {
 });
 
 test('each people’s draw is what a full vein yields: a load or dig change can’t leave the AI’s sums stale', () => {
-  // (vale seed 2: on seed 1 two Villeins pin themselves between the camp and the vein, a jam of its own)
-  for (const [f, seeds] of [['crown', [2]], ['rime', [1, 2, 3]]] as const) {
+  // (every seed: at a one-tile camp gap two Villeins once pinned themselves between the camp and the vein)
+  for (const [f, seeds] of [['crown', [1, 2, 3, 4, 5]], ['rime', [1, 2, 3]]] as const) {
     const r = CARRY[f]!;
     for (const seed of seeds) {
       const s = scenario({ sides: [f, 'horn'], map: 'vale', seed });
