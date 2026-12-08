@@ -487,6 +487,8 @@ A 24-game pair swings about ±2.5 wins on noise alone, so single pairs moving by
 - **The unit mix is the strongest lever.** The Tuskborn went from 4–19 to 9–11 against the Rimebound, and from 5–19 to 13–11 against the Lionguard, by weighting their spear-throwers 6 to the Marauders' 4. Push timing and push share moved nothing.
 - **The Wellwrought were supply-bound, not gold-bound.** Wells are their supply, and the stones run out. Once the stones are gone they now raise extra Wellhouses, and that took them from 30% of the time at the cap to 2%.
 
+**To watch: the Rimeswarm.** In the 120-game census on 8ab27c58 (`run.mjs --pairs 60 --fa all`, the Vale, Normal, seed0 100), the Rimeswarm scored 0.38, down from 0.57. Nothing in its own play had changed: it fell as the Company of Zeroes (0.28 → 0.53) and the Night Elms (0.40 → 0.53) rose. With head-on friends passing through each other in a gap, the same seeds read 0.60. At 40 games a people that is within noise (±0.15), so it isn't chased until the peoples settle.
+
 ## The SPRT log
 
 Every AI change that lands, with its SPRT (`tools/verify-ai/sprt.mjs`, seed0 3000, pairs capped at 1000 a difficulty). A behaviour fix is tested at [-10, 0] Elo and lands when it isn't worse and its own measure moved; a strength change at [-15, +5]; a fairness fix (the AI giving up something a player can't do) at [-30, 0], and its cost is recorded here as accepted.
@@ -500,5 +502,6 @@ Every AI change that lands, with its SPRT (`tools/verify-ai/sprt.mjs`, seed0 300
 | "Gold held in step with its aether" | A tier's, a champion's and the Wonder's gold held in step with their aether | 317 pairs, +14.3 [-0.4, +29.0], LLR 3.45: pass | 185 pairs, +18.8 [+1.0, +36.8], LLR 2.87: pass |
 | "The army fights what it meets" | Attack-moves for travel, focus fire in reach, no re-sends mid-fight, the push attack-moves past defenders | 405 pairs, +29.2 [+7.8, +50.9], LLR 2.88: pass | 34 pairs, +350 [+253, +525], LLR 4.24: pass |
 | "Fog honesty" (an accepted fairness cost, [-30, 0]) | Intel remembers foes as last seen; strength, retreats, raids and targets read only that | 654 pairs, -10.1 [-25.6, +5.4], LLR 2.34: pass | 206 pairs, +6.8 [-20.4, +34.0], LLR 3.39: pass |
+| "The hunt sees each site out" | With nothing known to strike, the army goes to each search site and picks the next from where it stands (a search reckoned from home turned 138 soldiers about every few seconds); games over 50 minutes 6 → 2 of 120 | 235 pairs, +19.2 [+0.8, +37.8], LLR 2.75 (passed; games in flight counted since) | 135 pairs, +57.1 [+28.9, +86.2], LLR 3.06: pass |
 
 0bbb32eb's own message gives a Hard line (1000 pairs, -0.7, LLR 1.24) that is void: it ran before 87336d6c, when a mixed bundle could seat an AI on another checkout's copy of the rules. The line above is the rerun.

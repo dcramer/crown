@@ -101,6 +101,8 @@ export class Army {
   private threatNow = false;
   /** When idle soldiers of a push may next be sent on as a group. */
   private lateT = 0;
+  /** When the army's search last chose a site. */
+  private huntT = -Infinity;
   /** When a muster before a push gives up waiting for stragglers (-1: none under way). */
   private muster = -1;
   /** Recruits sent out together to the point behind a push's front, and push soldiers waiting for the column to close up. */
@@ -933,11 +935,15 @@ export class Army {
       gr.until = this.g.time;
       gr.target = this.pushTarget(gr);
       let at = gr.target ? { x: gr.target.cx, z: gr.target.cz } : this.ai.enemyBase();
-      // nothing known to strike (a camp that packed up and ran, a foe gone to ground): search, site by site
-      if (!gr.target && gr.at && dhypot(at.x - gr.at.x, at.z - gr.at.z) < 8 * TILE) {
+      // nothing known to strike (a camp that packed up and ran, a foe gone to ground): search, site by site from where
+      // the army stands, and see each one out. The search reckoned from home moved on whenever any eye fell on its
+      // site, and an army of 138 turned about across the map every few seconds, jamming itself both ways in a choke.
+      if (!gr.target && gr.at) {
         const c = this.centre(gr.units);
-        if (dhypot(c.x - gr.at.x, c.z - gr.at.z) < 12 * TILE) at = this.ai.intel.searchPoint(c.x, c.z) ?? at;
-        else at = gr.at;
+        if (dhypot(c.x - gr.at.x, c.z - gr.at.z) < 12 * TILE || this.g.time - this.huntT > 60) {
+          at = this.ai.intel.searchPoint(c.x, c.z) ?? at;
+          this.huntT = this.g.time;
+        } else at = gr.at;
       }
       if (gr.at && dhypot(at.x - gr.at.x, at.z - gr.at.z) < 2 && this.g.time < this.lateT) return;
       this.lateT = this.g.time + 6;
