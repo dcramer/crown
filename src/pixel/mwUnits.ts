@@ -471,6 +471,7 @@ function dollFrames(spec: FigureSpec, team: number, swing = false, seat: [number
           const p = spec.strike ? spec.strike(view, i, turn) : figure(spec, view, 'attack', [0, 1, 2, 1][i], undefined, o);
           row.push(fx(swing && i === 2 ? smear(p, view) : p));
         }
+        else if (spec.fall) row.push(fx(spec.fall(view, i, turn)));
         else {
           const body = fx(figure(spec, view, 'walk', 0, undefined, o));
           // struck: he drops to his knees (the seated pose, no seat), a mount buckles, then they fall

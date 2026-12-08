@@ -12,10 +12,12 @@ import type { View } from './doll';
 import { Pix, hash2 } from './Pix';
 import { buckle, flipX, tint } from './mw';
 import { turned } from './flyers';
+import { laid } from './elms/rig';
 import type { FrameSet, MWFrames } from './mwUnits';
 import { BRONZE, LEY, LIME, SLOT, TEAM, VERD, band, block, core, cut, grille, grime, joint, layer, pipe, rod, seam, slot } from './councilKit';
 
-type Act = 'idle' | 'walk' | 'attack';
+/** `fall` is a walker's death drawn from its parts (frame 0 struck, 1 going down): `lies` in DRAW. */
+type Act = 'idle' | 'walk' | 'attack' | 'fall';
 type XY = [number, number];
 
 /** Where a bot stands in its frame, for the units' own poses and gear. */
@@ -413,6 +415,8 @@ function box3(l: Pix, s: BotSpec, x: number, by: number, fw: number, fd: number,
 
 /** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
 const VIEW8: View[] = ['down', 'side', 'side', 'side', 'up', 'side', 'side', 'side'];
+/** A wreck's line on the ground by heading (elms/rig.ts `laid`: 0 east, 90 at the camera; S and N 30° off it), mirrored for the west. */
+const LIE = [60, 45, 0, -45, -60, -45, 0, 45];
 const SETS: FrameSet[] = [
   { action: 'idle', n: 4 },
   { action: 'walk', n: 4 },
@@ -572,7 +576,7 @@ function edgeways(src: Pix, k: number): Pix {
  * A drawn unit in the shared sheet layout: every facing, its hum at rest, its walk, its blow (wind-up, strike, impact,
  * recovery) and its fall.
  */
-export function sheetOf(W: number, draw: Draw, o: { ay?: number; air?: boolean; turns?: boolean; flat?: boolean; h?: number } = {}): MWFrames {
+export function sheetOf(W: number, draw: Draw, o: { ay?: number; air?: boolean; turns?: boolean; flat?: boolean; h?: number; lies?: boolean } = {}): MWFrames {
   const frames: Pix[][] = [];
   const cache = new Map<string, Pix>();
   // the diagonals (1 toward the camera, −1 away): a wrought that `turns` draws its own three-quarter view; a kite
@@ -597,7 +601,13 @@ export function sheetOf(W: number, draw: Draw, o: { ay?: number; air?: boolean; 
     // falling back from the foe in profile; head-on and from behind, over to one side
     let die = falls.get(view + t);
     if (!die) falls.set(view + t, (die = (o.air ? plunge : fall)(get(view, 'walk', 0, t), view === 'up' ? 1 : -1)));
-    frames.push([...idle, ...walk, ...atk, ...die.map(fx)]);
+    if (o.lies) {
+      // a walker dies in its facing: struck and going down drawn from its parts, and the wreck on its side along its
+      // heading, stone shed round it and no blood (one heap in profile served SE as E)
+      const foot = (o.h ?? W) - 3;
+      const wrecked = wreck(laid({ plan: wreck(get('side', 'walk', 0, 0), 1, false) }, LIE[dir], foot, null), 1, true);
+      frames.push([...idle, ...walk, ...atk, tint(burst(fx(get(view, 'fall', 0, t)), dir > 4 ? 1 : -1), 0.94, 10), tint(fx(get(view, 'fall', 1, t)), 0.9), tint(dir > 4 ? flipX(wrecked) : wrecked, 0.8)]);
+    } else frames.push([...idle, ...walk, ...atk, ...die.map(fx)]);
   }
   const H = o.h ?? W;
   return { frames, w: W, h: H, ax: W / 2, ay: o.ay ?? H - 2, sets: SETS.map((s) => ({ ...s })) };
@@ -808,11 +818,13 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
   const cx = W / 2;
   const foot = H - 3;
   const atk = act === 'attack';
-  const dim = act === 'idle' ? IDLE_DIM[i] : 0;
+  // (struck, thrown back on its haunches as by its own shot, its light gone; going down, its legs give and the barrel drops)
+  const fall = act === 'fall' ? i : -1;
+  const dim = act === 'idle' ? IDLE_DIM[i] : fall === 1 ? 1 : 0;
   // it settles onto its legs to charge, fires and is thrown back on its haunches, then lowers steaming
-  const bob = act === 'walk' ? i % 2 : atk ? [1, 1, 0, 0][i] : IDLE_BOB[i];
-  const kick = atk ? [0, 0, 2, 1][i] : 0;
-  const k = atk ? [0.8, 1.6, 2, 0.2][i] : 0.4 - dim * 0.4;
+  const bob = act === 'walk' ? i % 2 : atk ? [1, 1, 0, 0][i] : fall >= 0 ? [0, 4][fall] : IDLE_BOB[i];
+  const kick = atk ? [0, 0, 2, 1][i] : fall === 0 ? 3 : 0;
+  const k = atk ? [0.8, 1.6, 2, 0.2][i] : fall >= 0 ? [2, 0][fall] : 0.4 - dim * 0.4;
   const fire = atk && i === 2;
   const step = act === 'walk' ? STEP[i % 4] : 0;
   const hipY = foot - 6 + bob;
@@ -1374,16 +1386,18 @@ function mangoose(view: View, act: Act, i: number, turn = 0): Pix {
   const foot = H - 3;
   const bob = act === 'walk' && i % 2 === 1 ? -1 : 0;
   // it crouches to crank the string back, looses (the bolt away, the hull kicked back a pixel), rocks on its knees,
-  // and cranks again; at rest it sinks a row onto its knees and back, its crank ticking
-  const crouch = act === 'attack' ? [2, 0, 1, 1][i] : act === 'idle' ? IDLE_BOB[i] : 0;
+  // and cranks again; at rest it sinks a row onto its knees and back, its crank ticking. Struck, it is knocked back
+  // up onto its toes; going down, its knees fold under the hull
+  const fall = act === 'fall' ? i : -1;
+  const crouch = act === 'attack' ? [2, 0, 1, 1][i] : act === 'idle' ? IDLE_BOB[i] : fall >= 0 ? [-2, 9][fall] : 0;
   const hipY = foot - 17 + bob + crouch;
   const fired = act === 'attack' && i === 1;
-  const dim = act === 'idle' ? IDLE_DIM[i] : 0;
+  const dim = act === 'idle' ? IDLE_DIM[i] : fall === 1 ? 1 : 0;
   const by = hipY - 6;
   if (view === 'side') {
     const cx = 18;
-    const bc = cx + (act === 'attack' ? [0, -1, -1, 0][i] : 0);
-    const stride = act === 'walk' ? [3, 0, -3, 0][i % 4] : 1;
+    const bc = cx + (act === 'attack' ? [0, -1, -1, 0][i] : fall >= 0 ? [-4, 1][fall] : 0);
+    const stride = act === 'walk' ? [3, 0, -3, 0][i % 4] : fall >= 0 ? [-3, 4][fall] : 1;
     // a reversed knee in two clean strokes, a verdigris thigh raked back to the knee and a verdigris shin forward to
     // a flat foot: a "<" per leg. The far leg stands back and in shade.
     const leg = (l: Pix, s: number, far: boolean) => {
@@ -1708,15 +1722,15 @@ function hummingKite(view: View, act: Act, i: number): Pix {
 type Draw = (v: View, a: Act, i: number, turn?: number) => Pix;
 const wrought = (s: BotSpec) => ({ W: s.W, H: s.H, draw: ((v, a, i, t) => bot(s, v, a, i, t)) as Draw, turns: true });
 
-const DRAW: Partial<Record<string, { W: number; H?: number; draw: Draw; air?: boolean; turns?: boolean; flat?: boolean }>> = {
+const DRAW: Partial<Record<string, { W: number; H?: number; draw: Draw; air?: boolean; turns?: boolean; flat?: boolean; lies?: boolean }>> = {
   melee: wrought(MASON),
   ranged: wrought(LOBBER),
-  siege: { W: 44, H: 30, draw: parcival, turns: true },
+  siege: { W: 44, H: 30, draw: parcival, turns: true, lies: true },
   caster: wrought(PARISHIELD),
   golem: wrought(GOLEM),
   councillor: wrought(ASHLAR_SUIT),
   colossus: wrought(COLOSSUS),
-  cavalry: { W: 40, H: 34, draw: mangoose, turns: true },
+  cavalry: { W: 40, H: 34, draw: mangoose, turns: true, lies: true },
   sapper: { W: 24, draw: beadle },
   air: { W: 40, draw: torcher, air: true, flat: true },
   scout: { W: 28, draw: hummingKite, air: true, flat: true },
@@ -1725,7 +1739,7 @@ const DRAW: Partial<Record<string, { W: number; H?: number; draw: Draw; air?: bo
 /** The Council's drawn units in the shared layout; null for any it doesn't draw (they keep their old art). */
 export function councilFrames(k: string): MWFrames | null {
   const d = DRAW[k];
-  return d ? sheetOf(d.W, d.draw, { air: d.air, turns: d.turns, flat: d.flat, h: d.H }) : null;
+  return d ? sheetOf(d.W, d.draw, { air: d.air, turns: d.turns, flat: d.flat, h: d.H, lies: d.lies }) : null;
 }
 
 /**

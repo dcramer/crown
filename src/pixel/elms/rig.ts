@@ -239,11 +239,11 @@ function slump(q: Pix, foot: number): Pix {
 
 /**
  * A beast's corpse (`Painter.corpse`, a profile seen from above) laid on the ground along `deg` (0 facing E, 90 toward
- * the camera, −90 away) and foreshortened down the screen by `c`, the pool under it. Each pixel takes the colour most
- * of its samples land on, and it is inked round afresh (turned, the old outline frayed into doubled ink). Its lowest row
- * sits on the foot line, or as low as the canvas lets a long one come.
+ * the camera, −90 away) and foreshortened down the screen by `c`, `pool` under it (none for a wreck). Each pixel takes
+ * the colour most of its samples land on, and it is inked round afresh (turned, the old outline frayed into doubled
+ * ink). Its lowest row sits on the foot line, or as low as the canvas lets a long one come.
  */
-export function laid({ plan }: Corpse, deg: number, foot: number, c = 0.45): Pix {
+export function laid({ plan }: Corpse, deg: number, foot: number, pool: number | null = 0x4a1c14, c = 0.45): Pix {
   const W = plan.w,
     H = plan.h;
   const out = new Pix(W, H);
@@ -297,7 +297,7 @@ export function laid({ plan }: Corpse, deg: number, foot: number, c = 0.45): Pix
   // the pool, the splats' brown-maroon as flyers.ts downed's, out a little past the body's middle
   const [bx0, by0, bx1, by1] = bounds(body);
   // (no wider than downed's: sized to a long body, a fight's dead lay in lakes)
-  out.ellipse((bx0 + bx1 + 1) / 2, (by0 + by1 + 1) / 2 + 1, Math.min(9, (bx1 + 1 - bx0) * 0.3 + 0.5), Math.min(3, (by1 + 1 - by0) * 0.3 + 0.5), 0x4a1c14);
+  if (pool !== null) out.ellipse((bx0 + bx1 + 1) / 2, (by0 + by1 + 1) / 2 + 1, Math.min(9, (bx1 + 1 - bx0) * 0.3 + 0.5), Math.min(3, (by1 + 1 - by0) * 0.3 + 0.5), pool);
   for (let i = 0; i < body.px.length; i++) if (body.px[i]) out.px[i] = body.px[i];
   return out;
 }
