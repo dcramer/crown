@@ -774,9 +774,23 @@ export class Gnash {
           if (Math.max(Math.abs(dx), Math.abs(dz)) !== d) continue;
           const tx = cx + dx * f,
             tz = cz + dz * f;
-          if (this.game.canPlace(team, key, tx, tz) && (anywhere || this.inReach(team, key, tx, tz)) && !this.onField(tx, tz, s) && (key !== 'refinery' || !this.nearField(tx, tz, s))) return [tx, tz];
+          if (this.game.canPlace(team, key, tx, tz) && (anywhere || this.inReach(team, key, tx, tz)) && !this.onField(tx, tz, s) && this.ringClear(tx, tz, s) && (key !== 'refinery' || !this.nearField(tx, tz, s))) return [tx, tz];
         }
     return null;
+  }
+
+  /**
+   * No building on the ring of tiles round a footprint, as the AI's other builders keep: a Hand of Gnash set hard
+   * against the Yurt once walled a five-tile nook shut with 9 soldiers inside, 31 by minute 40 (seed 107).
+   */
+  private ringClear(tx: number, tz: number, s: number) {
+    const occ = this.game.map.occupied;
+    for (let z = tz - 1; z <= tz + s; z++)
+      for (let x = tx - 1; x <= tx + s; x++) {
+        if (x >= tx && x < tx + s && z >= tz && z < tz + s) continue;
+        if (x >= 0 && z >= 0 && x < N && z < N && occ[z * N + x]) return false;
+      }
+    return true;
   }
 
   /** Would a building there sit on crystal (better left for the Hogvesters)? */
