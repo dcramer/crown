@@ -21,6 +21,8 @@ The Rimebound became **the Rimeswarm** in the redesign of 2026-12-01 (design pag
 9. **Chill.** Their spines and bolts chill: up to 3 stacks, each −10% move and attack speed, for 4 s. A foe at three stacks on rime is **Frozen** for 2 s: it can't move or attack, and takes half damage. (Rimelings' blows don't chill.)
 10. **Ley storms hurt them.** Rime stops spreading and melts back to two rings around each source; units off rime lose 0.5 hp a second down to 10; Ice Walls weep.
 
+**Gathering** (the user, 2026-12-07: each people gathers as its homage does, and the peoples differ): **carry.** Drains mine at a vein and stream each load to the nearest Maw (StarCraft's drones to the hatchery); a new Maw by a vein is how the swarm expands. Being built by the Rimeswarm's builder, who decides what becomes of the Frost Pit.
+
 **Names**
 
 | Slot | Was | Now | The nod |
