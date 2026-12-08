@@ -1884,7 +1884,8 @@ function hild(v: View, act: Act, i: number): Pix {
       cx = toward ? 19 : 20,
       n = toward ? -1 : 1;
     const wingPair = (l: Pix) => {
-      wings(l, cx - n * 3, hy + 7, n, toward ? 1.15 : 1.2, toward ? 10 : 9);
+      // (away, the far wing foreshortened past her back: at 9 the two fanned as wide as from behind, and NE read as N)
+      wings(l, cx - n * 3, hy + 7, n, toward ? 1.15 : 1.35, toward ? 10 : 7);
       wings(l, cx + n * 4, hy + 8, -n, 1, toward ? 12 : 13);
     };
     const shoulder = (l: Pix, near: boolean) => {
@@ -1920,9 +1921,11 @@ function hild(v: View, act: Act, i: number): Pix {
         limb(l, cx - 7, hy + 18 + bob, cx - 11, hy + 20, 3, 1.6);
         blade(l, cx - 11, hy + 20, cx - 13, hy + 20, cx - 15, hy + 17, 1.1, false, true);
       } else {
-        limb(l, cx - 1, hy + 15, cx - 4, hy + 21, 4.4, 3);
-        limb(l, cx - 4, hy + 21, cx - 7, foot - 2, 3, 1.6);
-        blade(l, cx - 7, foot - 2, cx - 9, foot - 2, cx - 10, foot - 5, 1.1, false, true);
+        // (trailing out past the far wing toward the camera's left, as toward it: tucked under the wings it was lost
+        // and only the back showed)
+        limb(l, cx - 1, hy + 15, cx - 6, hy + 20 + bob, 4.4, 3);
+        limb(l, cx - 6, hy + 20 + bob, cx - 11, foot - 1, 3, 1.6);
+        blade(l, cx - 11, foot - 1, cx - 13, foot - 1, cx - 15, foot - 4, 1.1, false, true);
       }
     };
     const torso = (l: Pix) => {
