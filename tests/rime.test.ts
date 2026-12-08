@@ -4,7 +4,7 @@ import { scenario } from './scenario';
 import { MORPHS, unitDef } from '../src/core/defs';
 import { SWARM } from '../src/core/Swarm';
 import { CRAWL } from '../src/core/Companies';
-import { TILE } from '../src/world/GameMap';
+import { N, TILE } from '../src/world/GameMap';
 
 /** A Rimeswarm side against the Lionguard, its rime grown out round its Maw, gold and aether to spare. */
 function swarm() {
@@ -310,12 +310,14 @@ test("a Rime Tumour buds only onto open ground all round, never beside a wood or
   s.step(20);
   const hild = s.spawn('hild', 0, maw.cx + 6, maw.cz + 6);
   hild.mana = 200;
+  const open = (tx: number, tz: number) => [-1, 0, 1].every((dz) => [-1, 0, 1].every((dx) => m.landFree(tx + dx, tz + dz)));
   let at: { tx: number; tz: number } | null = null;
   for (let r = 7; r < 12 && !at; r++)
     for (const [dx, dz] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
       const tx = maw.tx + 2 + dx,
         tz = maw.tz + 2 + dz;
-      if (!at && g.canPlace(0, 'tumour', tx, tz) && g.rime.at(tx, tz) === 1) at = { tx, tz };
+      // (on open ground all round itself: the Maw stands by its vein)
+      if (!at && g.canPlace(0, 'tumour', tx, tz) && g.rime.at(tx, tz) === 1 && open(tx, tz)) at = { tx, tz };
     }
   assert.ok(at, 'no rime to lay on');
   s.order(0, [hild], { type: 'cast', spell: 'tumour', x: at!.tx * 2 + 1, z: at!.tz * 2 + 1 });
@@ -361,5 +363,28 @@ test('a Rime Tumour buds one more out on its rime once, and that one buds in tur
   assert.equal(s.buildings(0, 'tumour').length, 2, 'it budded twice');
   s.step(SWARM.bud.after);
   assert.ok(s.buildings(0, 'tumour').length >= 2);
+  s.dispose();
+});
+
+test('Hild lays her tumour only on open ground all round, never against a wood where it narrows the way through', () => {
+  // (as a bud: one in the mouth of a ramp, against the trees, halved it)
+  const s = scenario({ sides: ['rime', 'crown'], ai: ['hard', null] });
+  const g = s.game,
+    m = g.map;
+  s.step(60);
+  const maw = s.buildings(0).find((b) => b.def.seat)!;
+  const plan = g.ais[0].plan as unknown as { rimeEdge(ox: number, oz: number, far: number, near: number): { x: number; z: number } | null };
+  const first = plan.rimeEdge(maw.cx, maw.cz, 11, 4);
+  assert.ok(first, 'a spot at the rime edge');
+  const tx = Math.floor(first.x / TILE),
+    tz = Math.floor(first.z / TILE);
+  // a wood beside that spot: she must choose another, with open ground all round
+  m.trees[tz * N + tx + 1] = 1;
+  const at = plan.rimeEdge(maw.cx, maw.cz, 11, 4);
+  if (at) {
+    const ax = Math.floor(at.x / TILE),
+      az = Math.floor(at.z / TILE);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) if (dx || dz) assert.ok(m.landFree(ax + dx, az + dz), `her tumour at ${ax},${az} stands against ${ax + dx},${az + dz}`);
+  }
   s.dispose();
 });

@@ -1230,7 +1230,9 @@ export class HUD {
       const b = e as Building;
       if (b.built && b.team === g.localTeam && !powered(b)) side += `<div class="buff off-grid">${offGridLine(b)}</div>`;
       // (the Company raises no works or wells: it stakes the site with a squad)
-      const raise = (k: 'mineworks' | 'leywell') => (this.me.faction === 'coin' ? 'stake it with a squad' : `raise ${BUILDING_NAMES[this.me.faction][k]} here`);
+      // (a carrying people's workers dig the vein itself: Carry.ts)
+      const raise = (k: 'mineworks' | 'leywell') =>
+        this.me.faction === 'coin' ? 'stake it with a squad' : k === 'mineworks' && CARRY[this.me.faction] ? `send ${unitName(this.me.faction, 'worker')}s to mine it` : `raise ${BUILDING_NAMES[this.me.faction][k]} here`;
       // a Bright Seam (Seams.ts) pays half again a load
       if (b.key === 'goldmine' && b.gold > 0 && seamYield(g, b) > 1) side += `<div class="carry">Bright Seam: <b>×${SEAM.yield}</b> a load, so it runs dry sooner</div>`;
       if (b.key === 'goldmine') side += b.gold > 0 ? `<div class="carry">Gold left <b>${Math.ceil(b.gold)}</b>: ${raise('mineworks')} <i>${RES_ICON.gold}</i></div>` : `<div class="carry">Worked out: nothing left to raise works on</div>`;
@@ -2308,7 +2310,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
       tower: `Fires a chilling bolt. Spreads rime ${reach} tiles. The Speaker calls the Overmaw's Hand down over a colony.`,
       wall: 'Cheap, and stands only on rime. Weeps in a ley storm.',
       tumour: `Laid by Hild on her rime. Spreads rime ${reach} tiles about it. Easy to kill, and worth killing.`,
-      hall: `A Maw: every one of them hatches here, from its larvae (up to ${SWARM.larvae.max}, one every ${SWARM.larvae.every} seconds). Feeds six. Only one Maw levies tolls (${tax} gold a second).`,
+      hall: `A Maw: every one of them hatches here, from its larvae (up to ${SWARM.larvae.max}, one every ${SWARM.larvae.every} seconds). Feeds six. Only one Maw levies tolls (${tax} gold a second). ${unitName(f, 'worker')}s carry their gold to the nearest Maw: put one down by a vein.`,
       barracks: `Lets the Maws hatch ${unitName(f, 'melee')}s, and morph them into ${unitName(f, 'sapper')}s.`,
       mill: `Lets the Maws hatch ${unitName(f, 'ranged')}s. Researches their spines.`,
       stables: `Lets ${unitName(f, 'ranged')}s morph into ${unitName(f, 'cavalry')}s.`,
@@ -2318,7 +2320,6 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     };
     if (k === 'keep' || k === 'castle') return r.hall + ` Researches Burrow. Spreads rime ${reach} tiles.`;
     if (k === 'hall') return r.hall + ` May go down off the rime, and spreads its own ${reach} tiles.`;
-    if (k === 'mineworks') return (d[k] ?? '') + ' May stand off the rime.';
     return (r[k] ?? d[k] ?? '') + (k === 'tower' || k === 'wall' || k === 'tumour' ? '' : ' Stands only on rime.');
   }
   return d[k] ?? '';
