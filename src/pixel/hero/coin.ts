@@ -701,17 +701,34 @@ function keep(p: Pix, F: number, S: number) {
   sackLine(p, 34, F + 63, 8, 2, 7, 6, 2, 1);
 }
 
-/** A strongbox wagon's load: iron-bound chests, coin spilling from one. */
-function chests(q: Pix, x: number, bed: number) {
-  for (const [cx, cy] of [[x + 2, bed - 4], [x + 9, bed - 4], [x + 5, bed - 8]] as const) {
-    slab(q, [[cx, cy], [cx + 6, cy], [cx + 6, cy + 3], [cx, cy + 3]], WOOD, 0.7, 0.3);
-    q.rect(cx + 1, cy, 1, 4, IRON[2]);
-    q.rect(cx + 5, cy, 1, 4, IRON[1]);
-    q.set(cx + 3, cy + 1, BRASS[3]);
-  }
-  q.set(x + 15, bed - 1, COIN[3]);
-  q.set(x + 16, bed - 1, COIN[2]);
-  q.set(x + 16, bed - 2, COIN[3]);
+/**
+ * The strong-wagon's load: the company's strongroom on wheels, a squat oak box plated and strapped with iron, rivets
+ * along the straps, a barred slit under the eave, its door shut on a great brass padlock.
+ * (iron-bound chests piled in a cart read as one more crate heap at 1×)
+ */
+function strongroom(q: Pix, x: number, bed: number) {
+  const x0 = x + 1,
+    x1 = x + 17,
+    top = bed - 10;
+  slab(q, [[x0, top], [x1, top], [x1, bed - 1], [x0, bed - 1]], WOOD, 0.45, 0.3);
+  for (let i = x0 + 2; i < x1; i += 3) q.rect(i, top + 2, 1, bed - top - 3, WOOD[0]);
+  // the iron cap with its lip, the straps at the corners and across, rivets on them
+  q.rect(x0 - 1, top - 1, x1 - x0 + 3, 2, IRON[2]);
+  q.rect(x0 - 1, top - 1, x1 - x0 + 3, 1, IRON[3]);
+  for (const sx of [x0, x1 - 1]) q.rect(sx, top + 1, 2, bed - top - 2, sx === x0 ? IRON[2] : IRON[1]);
+  q.rect(x0, bed - 3, x1 - x0 + 1, 1, IRON[1]);
+  for (let i = x0 + 3; i < x1 - 1; i += 3) q.set(i, bed - 3, IRON[3]);
+  // the barred slit
+  q.rect(x0 + 3, top + 2, 5, 2, DARK[0]);
+  for (const i of [x0 + 4, x0 + 6]) q.rect(i, top + 2, 1, 2, IRON[3]);
+  // the door, iron-plated, and the padlock on its hasp
+  q.rect(x0 + 10, top + 2, 5, bed - top - 5, IRON[1]);
+  q.rect(x0 + 10, top + 2, 1, bed - top - 5, IRON[2]);
+  q.set(x0 + 14, top + 3, IRON[3]);
+  q.set(x0 + 14, bed - 5, IRON[3]);
+  q.rect(x0 + 8, top + 4, 3, 3, BRASS[2]);
+  q.set(x0 + 8, top + 4, BRASS[3]);
+  q.set(x0 + 9, top + 3, BRASS[1]);
 }
 
 /**
@@ -788,7 +805,7 @@ function lookout(p: Pix, deck: number, foot: number) {
 /**
  * Counting House: the company rich and staying a while, still on wheels and poles (nothing is masonry). A great
  * two-peaked pay pavilion with a scalloped valance in the owner's colour, the pay table lamplit in its open front;
- * a braced timber watch platform before its west end with a sentry, a pavise parapet and the company standard; a wagon of strongboxes,
+ * a braced timber watch platform before its west end with a sentry, a pavise parapet and the company standard; the strongroom on wheels,
  * the tallyman's scale and a breastwork of sacks in the yard.
  */
 function castle(p: Pix, F: number, S: number) {
@@ -840,7 +857,7 @@ function castle(p: Pix, F: number, S: number) {
   pennant(p, 50, F - 16, 6, true);
   // the lookout stands before the pavilion's west end, its open timbers dark against the canvas
   lookout(p, F - 14, F + 39);
-  coveredWagon(p, 1, F + 60, 19, 8, -1, chests);
+  coveredWagon(p, 1, F + 60, 19, 8, -1, strongroom);
   scale(p, 25, F + 56);
   strongbox(p, 28, F + 52);
   sackLine(p, 44, F + 63, 6, 2, 9, 6, 2);
@@ -922,19 +939,9 @@ function barracks(p: Pix, F: number, S: number) {
   // the poles, a finial over each end of the ridge, guy lines
   for (const x of [L, 19, R]) p.rect(x, eave + 2, 1, floor - eave - 2, x === L ? WOOD[3] : WOOD[1]);
   for (const x of [rl, rr]) p.rect(x, ridge - 3, 1, 3, WOOD[1]);
-  // the standard: a tall pole, a swallow-tailed banner on a crossbar, a team band and the coin
-  layer(p, (q) => {
-    q.rect(44, F - 16, 1, 58, WOOD[1]);
-    q.rect(43, F - 17, 3, 1, GOLD[2]);
-    q.rect(37, F - 14, 8, 1, WOOD[2]);
-    for (let j = 0; j < 11; j++)
-      for (let i = 38; i < 44; i++) {
-        if (j >= 8 && Math.abs(i - 40.5) < j - 7) continue;
-        // (the side's cloth with an ochre band, not ochre with a team band: two rows of colour held no patch at 1×)
-        q.set(i, F - 13 + j, j === 2 || j === 3 ? OCHRE[3] : i < 40 ? TK[3] : TK[2]);
-      }
-  });
-  p.rect(40, F - 11, 2, 2, BRASS[3]);
+  // the chain's pennant off the east corner pole, as every camp building flies it
+  // (it flew the company standard on a pole as tall as the HQ's, and readers took the post for the HQ)
+  pennant(p, R, F - 2, 9);
   // the drill post in a ring of trampled earth: a straw man on a stake, bound with cord, a cross-staff
   // for arms, a shield on one, hacked through the chest
   const c = 23;
@@ -957,31 +964,46 @@ function barracks(p: Pix, F: number, S: number) {
   barrel(p, 37, F + 40);
 }
 
-/** A target butt of bound straw on a trestle, the owner's ring painted on, bolts stuck in it. */
-function butt(p: Pix, cx: number, cy: number) {
+/**
+ * The yard's target butt standing clear of the shed: a pale painted face on a rim of bound straw, the owner's ring
+ * and a madder bull, on a splayed trestle with a back prop, bolts stuck in it. (cx, cy) the face's centre, `foot`
+ * the trestle's feet. (drawn small and low before the shed it went into the yard's clutter, and nobody saw it at 1×)
+ */
+function butt(p: Pix, cx: number, cy: number, r: number, foot: number) {
   layer(p, (q) => {
-    q.line(cx - 3, cy + 4, cx - 5, cy + 10, WOOD[1]);
-    q.line(cx + 3, cy + 4, cx + 5, cy + 10, WOOD[1]);
-    q.ellipse(cx, cy, 5.5, 5.5, (x, y, nx, ny) => (nx + ny < -0.7 ? STRAW[2] : nx + ny > 0.7 ? STRAW[0] : STRAW[1]));
-    q.ellipse(cx, cy, 3.2, 3.2, (x, y, nx, ny) => (nx * nx + ny * ny > 0.45 ? TK[2] : STRAW[2]));
-    q.set(cx, cy, INK);
+    // the back prop, then the two front legs splayed to the ground
+    q.line(cx + 1, cy, cx + 4, foot - 1, WOOD[1]);
+    q.line(cx - 2, cy + r - 2, cx - 4, foot, WOOD[3]);
+    q.line(cx + 2, cy + r - 2, cx + 4, foot, WOOD[2]);
+    q.rect(cx - 4, cy + r + 1, 9, 1, WOOD[2]);
   });
-  for (const [dx, dy] of [[-1, -2], [2, 1], [-3, 2]] as const) {
-    p.line(cx + dx, cy + dy, cx + dx + 3, cy + dy - 2, WOOD[4]);
-    p.set(cx + dx + 3, cy + dy - 2, BRASS[2]);
+  layer(p, (q) => {
+    q.ellipse(cx + 0.5, cy + 0.5, r, r, (_x, _y, nx, ny) => {
+      const d = nx * nx + ny * ny;
+      // the straw rim, lit on the upper left
+      if (d > 0.72) return nx + ny < -0.5 ? STRAW[2] : nx + ny > 0.6 ? STRAW[0] : STRAW[1];
+      if (d > 0.36 && d <= 0.6) return nx + ny > 0.5 ? TK[1] : TK[2];
+      if (d < 0.05) return MADDER[1];
+      return nx + ny > 0.6 ? CANVAS[3] : BONE;
+    });
+  });
+  // bolts driven in, their fletching out toward the shooter
+  for (const [dx, dy] of [[-2, -2], [2, 1], [-1, 3]] as const) {
+    p.line(cx + dx, cy + dy, cx + dx - 2, cy + dy + 1, WOOD[4]);
+    p.set(cx + dx - 2, cy + dy + 1, BONE_F);
   }
 }
 
-/** Bolt Yard: a timber fletcher's shed with racked bolts and a crossbow sign, a bench, a target butt. */
+/** Bolt Yard: a timber fletcher's shed with racked bolts and a crossbow on the bench, and a big pale target butt out in the yard. */
 function mill(p: Pix, F: number, S: number) {
   ground(p, F, S, 22);
   layer(p, (q) => {
     // the plank back wall, seen through the open front, racks of bolts along it
-    q.rect(3, F - 2, 30, 24, WOOD[1]);
-    for (let x = 3; x < 33; x += 3) q.rect(x, F - 2, 1, 24, WOOD[0]);
+    q.rect(3, F - 2, 25, 24, WOOD[1]);
+    for (let x = 3; x < 28; x += 3) q.rect(x, F - 2, 1, 24, WOOD[0]);
     for (const y of [F + 3, F + 11]) {
-      q.rect(5, y, 26, 1, WOOD[3]);
-      for (let x = 6; x < 30; x += 2) {
+      q.rect(5, y, 21, 1, WOOD[3]);
+      for (let x = 6; x < 26; x += 2) {
         q.rect(x, y - 4, 1, 4, WOOD[4]);
         q.set(x, y - 4, IRON[3]);
         q.set(x, y - 1, x % 4 ? OCHRE[3] : BONE_F);
@@ -989,41 +1011,28 @@ function mill(p: Pix, F: number, S: number) {
     }
     // side posts and the bench across the front, a crossbow lying on it
     q.rect(2, F - 2, 2, 26, WOOD[3]);
-    q.rect(32, F - 2, 2, 26, WOOD[2]);
-    q.rect(5, F + 16, 26, 2, WOOD[3]);
-    q.rect(5, F + 16, 26, 1, WOOD[4]);
+    q.rect(27, F - 2, 2, 26, WOOD[2]);
+    q.rect(5, F + 16, 21, 2, WOOD[3]);
+    q.rect(5, F + 16, 21, 1, WOOD[4]);
     q.rect(7, F + 18, 1, 5, WOOD[1]);
-    q.rect(28, F + 18, 1, 5, WOOD[1]);
-    q.rect(12, F + 14, 10, 2, WOOD[4]);
-    q.rect(20, F + 12, 1, 4, IRON[3]);
-    q.line(20, F + 12, 13, F + 14, STRAW[2]);
+    q.rect(23, F + 18, 1, 5, WOOD[1]);
+    q.rect(10, F + 14, 10, 2, WOOD[4]);
+    q.rect(18, F + 12, 1, 4, IRON[3]);
+    q.line(18, F + 12, 11, F + 14, STRAW[2]);
   });
   // the shed's roof: planks pitched down to the front, the eave over the bench
   layer(p, (q) => {
-    q.poly([[4, F - 13], [32, F - 13], [36, F - 2], [0, F - 2]], (x, y) => {
-      const t = x / 36;
+    q.poly([[4, F - 13], [27, F - 13], [31, F - 2], [0, F - 2]], (x, y) => {
+      const t = x / 31;
       if (y === F - 13) return WOOD[4];
       if (x % 4 === 0) return WOOD[1];
       return t < 0.3 ? WOOD[3] : t < 0.7 ? WOOD[2] : WOOD[1];
     });
-    for (let x = 0; x < 36; x++) q.set(x, F - 2, x % 4 < 2 ? OCHRE[2] : TK[2]);
+    for (let x = 0; x < 31; x++) q.set(x, F - 2, x % 4 < 2 ? OCHRE[2] : TK[2]);
   });
-  // the sign: a crossbow painted on a hanging board
-  layer(p, (q) => {
-    q.rect(38, F - 8, 1, 30, WOOD[1]);
-    q.rect(34, F - 8, 6, 1, WOOD[1]);
-    q.rect(33, F - 7, 14, 12, WOOD[1]);
-    q.rect(33, F - 7, 14, 1, WOOD[2]);
-    // prod, string and stock, pale on the dark board
-    q.line(34, F - 2, 37, F - 5, IRON[3]);
-    q.line(38, F - 5, 39, F - 5, IRON[3]);
-    q.line(43, F - 5, 46, F - 2, IRON[3]);
-    q.line(40, F - 5, 42, F - 5, IRON[3]);
-    q.line(35, F - 1, 45, F - 1, STRAW[1]);
-    q.rect(39, F - 5, 3, 9, WOOD[4]);
-    q.rect(40, F - 6, 1, 1, IRON[3]);
-  });
-  butt(p, 40, F + 26);
+  // the company's flag on a pike planted behind the butt, flying back over the yard
+  pennant(p, 47, F + 27, 38, true);
+  butt(p, 40, F + 10, 6.5, F + 27);
   // bolts in a barrel, sheaves bundled with cord, a crate of iron heads
   layer(p, (q) => {
     q.rect(6, F + 30, 5, 6, WOOD[2]);
@@ -1039,8 +1048,6 @@ function mill(p: Pix, F: number, S: number) {
     q.rect(x, F + 31, 4, 1, OCHRE[3]);
   });
   crate(p, 25, F + 33);
-  // the company's flag staked at the corner (a hem in the side's colour was its only mark: nobody's at 1×)
-  homeStake(p, 36, F + 30, 36);
 }
 
 /**
@@ -1569,9 +1576,10 @@ function workshop(p: Pix, F: number, S: number) {
   const h = (x: number, z: number) => {
     const ex = Math.max(0, Math.abs(x + 0.5 - cx) - half);
     if (ex === 0 && z > zw) return 0;
-    // (the sides run out further toward the front, so the bank reads as a heap, not a box)
-    const dx = ex / (5 + 8 * Math.min(1, Math.max(0, (z - 6) / 24))),
-      dz = z < zb ? (zb - z) / 9 : z > zw ? (z - zw) / 5 : 0;
+    // (the sides run out further toward the front, so the bank reads as a heap, not a box; not so far that the
+    // bombard in the yard runs into it)
+    const dx = ex / (5 + 5 * Math.min(1, Math.max(0, (z - 6) / 24))),
+      dz = z < zb ? (zb - z) / 9 : z > zw ? (z - zw) / 3.5 : 0;
     const t = Math.max(0, 1 - Math.hypot(dx, dz));
     return H * t * t * (3 - 2 * t);
   };
@@ -1671,11 +1679,54 @@ function workshop(p: Pix, F: number, S: number) {
   });
   // the colours planted on the bank
   pennant(p, 10, F + 8, 18);
-  // kegs stacked by the door, two on the ground and one atop, and one by itself
-  keg(p, 34, F + 32, false);
-  keg(p, 41, F + 33, false);
-  keg(p, 37, F + 24, false);
-  keg(p, 5, F + 32, false);
+  // kegs stacked by the door, two on the ground and one atop
+  keg(p, 2, F + 32, false);
+  keg(p, 9, F + 33, false);
+  keg(p, 5, F + 24, false);
+  // the bombard out in the yard on its chocks, its muzzle cocked up clear of the bank: the store's gun
+  bombard(p, 24, F + 39, 45, F + 29);
+}
+
+/**
+ * A bombard on its bed, side-on: a narrow powder chamber at the breech (bx, by), a fat iron barrel banded with
+ * hoops, and a flared mouth at (mx, my) turned a little toward the eye, the bore dark in it; laid in a timber
+ * trough on two wedged chocks.
+ */
+function bombard(p: Pix, bx: number, by: number, mx: number, my: number) {
+  const L = Math.hypot(mx - bx, my - by),
+    ux = (mx - bx) / L,
+    uy = (my - by) / L;
+  // the normal toward the sky
+  const vx = uy * Math.sign(ux),
+    vy = -Math.abs(ux);
+  const at = (t: number, s: number): [number, number] => [Math.round(bx + ux * t + vx * s), Math.round(by + uy * t + vy * s)];
+  const R = (t: number) => (t < 6 ? 2.6 : t > L - 3 ? 4.4 : 3.6);
+  // the trough under the barrel, painted in the owner's colour as a gun's bed is, and the two chocks under it
+  layer(p, (q) => {
+    for (let t = 1; t <= L - 2; t += 0.5)
+      for (let s = -6; s <= -3.5; s += 0.5) q.set(...at(t, s), s < -5.5 ? WOOD[1] : s < -4.5 ? TK[2] : TK[4]);
+    for (const t of [4, L - 6]) {
+      const [x, y] = at(t, -6.5);
+      q.rect(x - 2, y, 5, 3, WOOD[2]);
+      q.rect(x - 2, y, 5, 1, WOOD[4]);
+      q.set(x + 2, y + 2, WOOD[1]);
+    }
+  });
+  // the barrel: the chamber, the body with its hoops, the reinforce at the mouth
+  layer(p, (q) => {
+    for (let t = -1.5; t <= L; t += 0.3) {
+      const r = R(t) * (t < 0 ? Math.sqrt(Math.max(0, 1 - (t / 1.8) * (t / 1.8))) : 1);
+      const hoop = (t > 7 && t < L - 4 && Math.floor(t) % 5 === 2) || (t >= 5 && t < 6);
+      for (let s = -r; s <= r; s += 0.3) {
+        const k = s / r;
+        const c = hoop ? (k > 0.3 ? IRON[3] : IRON[1]) : k > 0.5 ? IRON[3] : k > 0 ? IRON[2] : k > -0.55 ? IRON[1] : IRON[0];
+        q.set(...at(t, s), c);
+      }
+    }
+    // the mouth turned toward the eye: a lit rim round the dark bore
+    const [ox, oy] = at(L, 0);
+    q.ellipse(ox + 0.5, oy + 0.5, 2.2, 4.4, (_x, _y, nx, ny) => (nx * nx + ny * ny > 0.5 ? (ny < 0 ? IRON[3] : IRON[2]) : DARK[0]));
+  });
 }
 
 /**
