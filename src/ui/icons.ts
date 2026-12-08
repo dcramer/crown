@@ -81,14 +81,14 @@ const ICON: Record<'lg' | 'xl' | 'sm', { w: number; h: number; unit: number }> =
   xl: { w: 112, h: 104, unit: 4 },
   sm: { w: 32, h: 32, unit: 2 },
 };
-export function cmdIcon(kind: 'unit' | 'building', key: string, make: Make, team: Side, size: 'lg' | 'xl' | 'sm' = 'lg'): string {
+export function cmdIcon(kind: 'unit' | 'building', key: string, make: Make, team: Side, size: 'lg' | 'xl' | 'sm' = 'lg', look = 0): string {
   const faction = tableOf(make);
-  const id = `${kind}:${key}:${faction}:${team}:${size}`;
+  const id = `${kind}:${key}:${faction}:${team}:${size}:${look}`;
   const hit = iconCache.get(id);
   if (hit) return hit;
   // a unit with a bust (src/pixel/busts.ts: every doll, flyer and siege engine) shows it, at 1×, 2× or 3×
   // through Scale2x/3x: a head and shoulders reads where an enlarged field sprite was a blur of armour
-  const bust = kind === 'unit' ? unitBust(faction, key as UnitKey, team) : null;
+  const bust = kind === 'unit' ? unitBust(faction, key as UnitKey, team, look) : null;
   if (bust) {
     const box = ICON[size];
     const k = size === 'sm' ? 1 : size === 'lg' ? 2 : 3;
@@ -135,8 +135,10 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, make: Make, team
     else {
       // the portrait can lose a little more of a tall building's roof and yard than a button can
       const slack = size === 'xl' ? 1.34 : 1.18;
-      // at most 2× on buttons, so a one-tile wall isn't drawn in pixels twice the size of its neighbours'
-      s = Math.min(size === 'lg' ? 2 : 99, Math.floor(Math.min((W * slack) / bw, (H * slack) / bh)));
+      // at most 2× on buttons, so a one-tile wall isn't drawn in pixels twice the size of its neighbours'; a small
+      // one (a wall, a plinth) that fits whole at 3× takes it, the scale the units' busts already show at
+      const cap = size !== 'lg' ? 99 : bw * 3 <= W && bh * 3 <= H ? 3 : 2;
+      s = Math.min(cap, Math.floor(Math.min((W * slack) / bw, (H * slack) / bh)));
       if (s < 1) s = Math.min(W / bw, H / bh);
       // a tall building (a tower, a spire, a stalk) too tall for the button at 2× was a sliver at 1×: it takes 2×
       // where its width allows, and loses its foot rather than its roof
@@ -498,6 +500,6 @@ export function researchGlyph(k: ResearchKey, f: Faction) {
 }
 
 /** What a building is making, as an icon: the unit, the building it becomes, or the research's glyph. */
-export function jobIcon(q: { kind: 'unit' | 'research' | 'upgrade'; key: string }, f: Make, team: Side, size: 'sm' | 'lg' = 'sm') {
-  return q.kind === 'research' ? glyph(researchGlyph(q.key as ResearchKey, tableOf(f as Faction))) : cmdIcon(q.kind === 'unit' ? 'unit' : 'building', q.key, f, team, size);
+export function jobIcon(q: { kind: 'unit' | 'research' | 'upgrade'; key: string }, f: Make, team: Side, size: 'sm' | 'lg' = 'sm', look = 0) {
+  return q.kind === 'research' ? glyph(researchGlyph(q.key as ResearchKey, tableOf(f as Faction))) : cmdIcon(q.kind === 'unit' ? 'unit' : 'building', q.key, f, team, size, look);
 }

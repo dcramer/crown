@@ -9,7 +9,7 @@ import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
 import { Building, DYING } from '../entities/Building';
-import { NEUTRAL, ageSteps, tableOf, type Team } from '../core/defs';
+import { NEUTRAL, ageSteps, tableOf, type Make, type ResearchKey, type Team } from '../core/defs';
 import { seamYield } from '../core/Seams';
 import { carriesRelic, relicsAt } from '../core/Relics';
 import { Vec3 } from '../core/vec';
@@ -579,11 +579,9 @@ export function unitLook(u: Unit): number {
   if (!r) return 0;
   switch (u.key) {
     case 'melee':
-      return ageSteps(r);
     case 'ranged':
-      return r.has('ranger') ? 4 : Math.max(1, ageSteps(r));
     case 'cavalry':
-      return r.has('paladin') ? 4 : Math.max(1, ageSteps(r));
+      return trainedLook(u.faction, u.key, r);
     case 'caster':
       // a relic on his back, and singing the Hymn (Lionguard.ts `hymnOn`)
       return (carriesRelic(g, u) ? 1 : 0) | (u.hymnOn ? 2 : 0);
@@ -593,6 +591,15 @@ export function unitLook(u: Unit): number {
       return still >= (u.def.unlimber ?? 0) ? 2 : still >= 0.5 ? 1 : 0;
     }
   }
+  return 0;
+}
+
+/** The look an Empire soldier is trained in now, from his side's research alone: what the card and the queue show. */
+export function trainedLook(f: Make, key: string, r: ReadonlySet<ResearchKey> | undefined): number {
+  if (f !== 'crown' || !r) return 0;
+  if (key === 'melee') return ageSteps(r);
+  if (key === 'ranged') return r.has('ranger') ? 4 : Math.max(1, ageSteps(r));
+  if (key === 'cavalry') return r.has('paladin') ? 4 : Math.max(1, ageSteps(r));
   return 0;
 }
 

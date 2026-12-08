@@ -534,11 +534,14 @@ const crook: Paint = (l) => {
 };
 /** The relic on his back, its casket's grille lit. */
 const relic: Paint = (l) => {
-  l.rect(1, 12, 8, 7, GOLD[2]);
-  l.rect(1, 12, 8, 1, GOLD[3]);
-  l.rect(2, 14, 6, 3, GLOW[3]);
-  for (let x = 2; x < 8; x += 2) l.rect(x, 14, 1, 3, GOLD[1]);
-  l.rect(4, 10, 2, 2, GOLD[3]);
+  // slung low behind his near shoulder on a dark strap, so it reads as carried, not floating
+  l.line(6, 14, 13, 19, 0x2a1f18);
+  l.line(6, 15, 13, 20, 0x2a1f18);
+  l.rect(1, 15, 8, 7, GOLD[2]);
+  l.rect(1, 15, 8, 1, GOLD[3]);
+  l.rect(2, 17, 6, 3, GLOW[3]);
+  for (let x = 2; x < 8; x += 2) l.rect(x, 17, 1, 3, GOLD[1]);
+  l.rect(4, 13, 2, 2, GOLD[3]);
 };
 /** The Hymn's ring of light over his tonsure. */
 const halo: Paint = (l) => {

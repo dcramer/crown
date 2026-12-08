@@ -14,6 +14,7 @@ import type { Entity } from '../entities/Entity';
 import type { Unit } from '../entities/Unit';
 import { bound, keyLabel } from './keybinds';
 import { cmdIcon, jobIcon } from './icons';
+import { trainedLook } from '../render/Looks';
 import type { Input } from './Input';
 
 type Job = Building['queue'][number];
@@ -47,7 +48,8 @@ export class ProdTab {
     const making: string[] = [],
       research: string[] = [];
     let jobs = 0;
-    let k = settings.prodTab ? 'o' : 'c';
+    // the research count too: a new age redraws the tiles in the look now trained
+    let k = (settings.prodTab ? 'o' : 'c') + p.researched.size;
     for (const b of p.buildings) {
       if (b.dead) continue;
       const q = b.queue[0];
@@ -58,7 +60,7 @@ export class ProdTab {
       if (!settings.prodTab) continue;
       const name = q ? jobName(g, b, q) : `${b.name} (building)`;
       const more = b.queue.length > 1 ? `<b>+${b.queue.length - 1}</b>` : '';
-      const tile = `<div class="pt-t" data-b="${b.id}" title="${name}${b.queue.length > 1 ? `, ${b.queue.length - 1} more after` : ''} · click: select · right-click: cancel the last"><img src="${q ? jobIcon(q, b.faction, b.team as Side, 'lg') : cmdIcon('building', b.key, b.faction, b.team as Side)}"/>${more}<div class="bar prog-bar"><i style="width:${prog * 100}%"></i></div></div>`;
+      const tile = `<div class="pt-t" data-b="${b.id}" title="${name}${b.queue.length > 1 ? `, ${b.queue.length - 1} more after` : ''} · click: select · right-click: cancel the last"><img src="${q ? jobIcon(q, b.faction, b.team as Side, 'lg', trainedLook(b.faction, q.key, p.researched)) : cmdIcon('building', b.key, b.faction, b.team as Side)}"/>${more}<div class="bar prog-bar"><i style="width:${prog * 100}%"></i></div></div>`;
       (q?.kind === 'research' ? research : making).push(tile);
     }
     const kinds = new Map<string, { u: Unit; n: number }>();
@@ -77,7 +79,7 @@ export class ProdTab {
     const head = `<button class="pt-head" title="${settings.prodTab ? 'Fold the production tab away' : 'Show what is being made'} (${keyLabel(bound('prodTab'))})">Production${jobs ? ` <b>${jobs}</b>` : ''}<span>${settings.prodTab ? '▴' : '▾'}</span></button>`;
     if (!settings.prodTab) return this.show(head, true);
     const row = (label: string, tiles: string[]) => (tiles.length ? `<div class="pt-row"><i>${label}</i><div class="pt-tiles">${tiles.slice(0, ROW).join('')}${tiles.length > ROW ? `<span class="pt-more">+${tiles.length - ROW}</span>` : ''}</div></div>` : '');
-    const armyTiles = army.map(([id, { u, n }]) => `<div class="pt-t" data-k="${id}" title="${n} ${u.name} · click: select them all"><img src="${cmdIcon('unit', u.key, u.faction, u.team as Side)}"/><b>${n}</b></div>`);
+    const armyTiles = army.map(([id, { u, n }]) => `<div class="pt-t" data-k="${id}" title="${n} ${u.name} · click: select them all"><img src="${cmdIcon('unit', u.key, u.faction, u.team as Side, 'lg', trainedLook(u.faction, u.key, p.researched))}"/><b>${n}</b></div>`);
     this.show(head + row('Making', making) + row('Research', research) + row('Army', armyTiles), false);
   }
 
@@ -129,7 +131,7 @@ export function queueRows(g: Game, bs: Building[]) {
     .map((b) => {
       const t = b.team as Side;
       const items = b.queue
-        .map((q, i) => `<span class="q-it${i ? '' : ' now'}" data-b="${b.id}" data-i="${i}" title="${jobName(g, b, q)} · click: cancel"><img src="${jobIcon(q, b.faction, t)}"/>${i ? '' : `<span class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></span>`}</span>`)
+        .map((q, i) => `<span class="q-it${i ? '' : ' now'}" data-b="${b.id}" data-i="${i}" title="${jobName(g, b, q)} · click: cancel"><img src="${jobIcon(q, b.faction, t, 'sm', trainedLook(b.faction, q.key, g.players[b.team]?.researched))}"/>${i ? '' : `<span class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></span>`}</span>`)
         .join('');
       return `<div class="q-row"><span class="q-b" data-b="${b.id}" title="${b.name} · click: only this one"><img src="${cmdIcon('building', b.key, b.faction, t, 'sm')}"/></span>${items || '<small>Idle</small>'}</div>`;
     })
@@ -143,5 +145,5 @@ export function showsQueues(g: Game, sel: Entity[]): sel is Building[] {
 
 /** The key for queue rows: rewritten when an order is added, finished or cancelled, or moves on a twentieth. */
 export function queuesKey(bs: Building[]) {
-  return 'q' + bs.map((b) => `${b.id}:${b.queue.map((q) => q.key).join('.')}:${Math.floor((b.queue[0]?.progress ?? 0) * 20)}`).join('|');
+  return 'q' + (bs[0]?.game.players[bs[0].team]?.researched.size ?? 0) + bs.map((b) => `${b.id}:${b.queue.map((q) => q.key).join('.')}:${Math.floor((b.queue[0]?.progress ?? 0) * 20)}`).join('|');
 }

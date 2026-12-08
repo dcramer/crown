@@ -76,3 +76,20 @@ Plates:
   bear row is the Bear, which is not trained but shown when a Clause shifts.
 - `hud-1280-elms-army.jpg` (main: `hud-1280-elms-army-main.jpg`) and `hud-1920-elms-seat.jpg`: the console at
   1280×720 and at 1080p.
+
+## 5. The look the player has now, on every icon
+
+The command card, the queue, the production tab, the army roster and the selection chips drew every Empire soldier in
+his first look (the Militia), whatever the side had researched. They now take the look from the side's research
+(`trainedLook` beside `unitLook` in `src/render/Looks.ts`): Men-at-Arms after the Feudal Age, the Crossbowman after
+Stalker Training, the Paladin after the Wild Hunt. A selected unit's chip takes its own look (`unitLook`). The look is
+part of the icon cache key, and the production tab and the queue rows redraw when research lands.
+Plates: `look-1280-feudal.jpg`, the Barracks at 1280×720 just after the Feudal Age (main: `look-1280-feudal-main.jpg`).
+
+The Monk's relic is slung lower, behind his near shoulder: at 32 px it floated beside his head like a gold mitten.
+
+## 6. Small buildings fill their button
+
+A building small enough to fit whole at 3× (the Empire's and the Rimeswarm's walls, the Wellwrought's plinth) takes
+3× on a 64 px button, not 2×. That is the scale the busts already show at. Larger buildings keep the 2× cap. Flat, wide
+ones (the Rimeswarm's low pieces) are too wide for 3× and stay at 2×. Plate: `small-buildings-64.png`, main above.

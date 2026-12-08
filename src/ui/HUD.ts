@@ -30,6 +30,7 @@ import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { cmdIcon, glyph, jobIcon, researchGlyph } from './icons';
+import { trainedLook, unitLook } from '../render/Looks';
 import { crest, plateFrame, slotFrame } from './hudArt';
 import { scale2x } from './fine';
 import { LivePortrait } from './portrait';
@@ -512,7 +513,7 @@ export class HUD {
         const d = unitDef(f, uk);
         const missing = p.missing(d.requires);
         out[i++] = {
-          icon: cmdIcon('unit', uk, f, g.localTeam),
+          icon: cmdIcon('unit', uk, f, g.localTeam, 'lg', trainedLook(f, uk, p.researched)),
           title: `Train ${unitName(f, uk, p.researched)}`,
           key: hotkeyFor(unitName(f, uk, p.researched), out),
           cost: d.cost,
@@ -818,7 +819,7 @@ export class HUD {
       run: () => this.input.selectIdleWorker(false),
     };
     out[1] = {
-      icon: cmdIcon('unit', 'melee', f, g.localTeam),
+      icon: cmdIcon('unit', 'melee', f, g.localTeam, 'lg', trainedLook(f, 'melee', p.researched)),
       title: 'Select army',
       key: keyLabel(bound('army')),
       desc: army.length ? `All ${army.length} of your fighting units. Twice to go to them.` : 'You have no army yet.',
@@ -1017,7 +1018,7 @@ export class HUD {
     const head = ['', 'Gold', 'Workers|Wkrs', 'Army', 'Supply|Sup', 'Slain', 'Making', 'Forces'];
     const icon = (b: Building) => {
       const q = b.queue[0];
-      return jobIcon(q, b.faction, b.team as Side);
+      return jobIcon(q, b.faction, b.team as Side, 'sm', trainedLook(b.faction, q.key, g.players[b.team]?.researched));
     };
     this.info.innerHTML = `<div class="obs n${Math.min(rows.length, 5)}"><span class="obs-h">${head.map((h) => { const [l, sh] = h.split('|'); return sh ? `<i><span class="hl">${l}</span><span class="hs">${sh}</span></i>` : `<i>${l}</i>`; }).join('')}</span>${rows
       .map(
@@ -1067,7 +1068,7 @@ export class HUD {
           // (six kinds went small at once and left most of the bar empty brick)
           // keyed by the unit's own people: a Monk's convert keeps its faction and has no art in ours
           const kinds = Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[`${u.faction}:${u.key}`] = (a[`${u.faction}:${u.key}`] ?? 0) + 1), a), {} as Record<string, number>)).sort((a, b) => b[1] - a[1]);
-          return `<div class="army">${kinds.map(([fk, n]) => { const [f, k] = fk.split(':') as [Faction, string]; return `<span title="${n} ${unitName(f, k as UnitKey, p.researched)}"><img src="${cmdIcon('unit', k, f, g.localTeam)}"/><b>${n}</b></span>`; }).join('')}</div>`;
+          return `<div class="army">${kinds.map(([fk, n]) => { const [f, k] = fk.split(':') as [Faction, string]; return `<span title="${n} ${unitName(f, k as UnitKey, p.researched)}"><img src="${cmdIcon('unit', k, f, g.localTeam, 'lg', trainedLook(f, k, p.researched))}"/><b>${n}</b></span>`; }).join('')}</div>`;
         })()}</div>`;
       if (seat) {
         this.portrait.show(seat);
@@ -1102,10 +1103,10 @@ export class HUD {
         const mana = u instanceof Unit && u.maxMana ? `<div class="bar chip-mana"><i style="width:${(u.mana / u.maxMana) * 100}%"></i></div>` : '';
         // several halls or barracks: what each is making, on its chip
         const q = e instanceof Building && e.team === g.localTeam ? e.queue[0] : undefined;
-        const making = q ? `<img class="chip-q" src="${jobIcon(q, e.faction, e.team as Side)}"/><div class="bar chip-prog"><i style="width:${q.progress * 100}%"></i></div>` : '';
+        const making = q ? `<img class="chip-q" src="${jobIcon(q, e.faction, e.team as Side, 'sm', trainedLook(e.faction, q.key, g.players[e.team]?.researched))}"/><div class="bar chip-prog"><i style="width:${q.progress * 100}%"></i></div>` : '';
         // a box-drag can catch a building with the units: draw it as one, not as a unit
         const words = wide ? `<div class="chip-words"><b>${e.name}</b><small>${Math.ceil(e.hp)} / ${e.maxHp}</small>${u instanceof Unit && u.team === g.localTeam ? `<span>${doing(u)}</span>` : ''}</div>` : '';
-        return `<div class="chip${active && u.key === active ? ' active' : ''}${f < 0.34 ? ' low' : f < 0.67 ? ' hurt' : ''}" data-id="${e.id}" title="${e.name} · ${Math.ceil(e.hp)} / ${e.maxHp}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side, compact ? 'sm' : 'lg')}"/>${words}${making}<div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${mana}</div>`;
+        return `<div class="chip${active && u.key === active ? ' active' : ''}${f < 0.34 ? ' low' : f < 0.67 ? ' hurt' : ''}" data-id="${e.id}" title="${e.name} · ${Math.ceil(e.hp)} / ${e.maxHp}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side, compact ? 'sm' : 'lg', u instanceof Unit ? unitLook(u) : 0)}"/>${words}${making}<div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${mana}</div>`;
       })
       .join('')}</div></div>${kindWell(sel, active)}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
@@ -1190,7 +1191,7 @@ export class HUD {
       .map((us, i) => {
         const u = us[0];
         const f = us.reduce((a, x) => a + x.hp, 0) / us.reduce((a, x) => a + x.maxHp, 0);
-        return `<div class="chip group${active && u.key === active ? ' active' : ''}${f < 0.34 ? ' low' : f < 0.67 ? ' hurt' : ''}" data-i="${i}" title="${us.length} ${u.name} · click: only these, Shift: drop them"><img src="${cmdIcon(u instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
+        return `<div class="chip group${active && u.key === active ? ' active' : ''}${f < 0.34 ? ' low' : f < 0.67 ? ' hurt' : ''}" data-i="${i}" title="${us.length} ${u.name} · click: only these, Shift: drop them"><img src="${cmdIcon(u instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side, 'lg', u instanceof Unit ? unitLook(u) : 0)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
       .join('')}</div></div>${kindWell(sel, active)}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip.group').forEach((el) => {
@@ -1257,7 +1258,7 @@ export class HUD {
         const label = stalled ? `No supply: ${fix[0].toLowerCase()}${fix.slice(1)}` : q.kind === 'unit' ? `${g.swarm.isMaw(b) ? 'Hatching' : 'Training'} ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[tableOf(b.faction)][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[tableOf(b.faction)][q.key as BuildingKey]}`;
         // the order in hand large with its progress beside it, the ones waiting behind it small under that (SC2's);
         // held for supply, the bar gives way to the reason in red
-        const img = (i: number) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${jobIcon(b.queue[i], b.faction, g.localTeam, i ? 'sm' : 'lg')}"/>`;
+        const img = (i: number) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${jobIcon(b.queue[i], b.faction, g.localTeam, i ? 'sm' : 'lg', trainedLook(b.faction, b.queue[i].key, this.me.researched))}"/>`;
         side += `<div class="prog job${stalled ? ' stalled' : ''}"><div class="queue job-now">${img(0)}</div><div class="job-t"><small${stalled ? ' class="job-block"' : ''}>${label}</small>${stalled ? '' : `<div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div>`}</div>${b.queue.length > 1 ? `<div class="queue job-next">${b.queue.slice(1).map((_, i) => img(i + 1)).join('')}</div>` : ''}</div>`;
       }
       if (own && b.built && b.key === 'arcane' && b.faction === 'crown') side = `<div class="carry">Relics <b>${relicsAt(g, b)}</b> · ${(relicsAt(g, b) * RELIC.gold).toFixed(2)} gold/s</div>` + side;
