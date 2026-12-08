@@ -385,13 +385,39 @@ function obelisk(): Pix {
   return p;
 }
 
-/** The Bitter Blossom: a thorny flower of crystal broken up out of the vein, its petals jagged shards, its heart aglow. */
-function blossom(): Pix {
+/**
+ * The Bitter Blossom: a thorny flower of crystal broken up out of the vein, its petals jagged shards, its heart aglow.
+ * At work (`t` 1..3, Hero `work`) the Gnash pump it: a bellows of tarred board and smoked hide on the rocks at its foot
+ * is pressed shut, the heart flares, and a slug of green runs down a crack in the rock to spill at the lip, toward the
+ * field. Everything that moves stays inside the rocks, so the outline holds. It pumps `always`: a blossom pours its
+ * field the whole time its vein holds gold, and has no queue to say it works (Building.anim.work).
+ */
+function blossom(t = 0): Pix {
   const p = new Pix(48, 60);
   // the vein's rocks torn open
   boulders(p, 2, 50, 44, 9, 81);
   cluster(p, 8, 52, 4, 8, 82);
   cluster(p, 40, 53, 4, 7, 83);
+  // the crack the crystal is pumped down, from the heart's foot to the rocks' lip: dull until a slug of green comes
+  // through it, top (t 1), middle (2), out at the lip in a spray of grit (3)
+  const CRACK: [number, number][] = [[26, 49], [27, 50], [27, 51], [28, 52], [28, 53], [29, 54], [29, 55], [30, 56], [30, 57], [31, 58]];
+  const slug = [-9, 2, 5, 8][t];
+  layer(
+    p,
+    (l) => {
+      CRACK.forEach(([x, y], i) => {
+        const d = slug - i;
+        const c = d >= 0 && d < 2 ? 4 : d >= 2 && d < 4 ? 3 : 1;
+        l.set(x - 1, y, X[0]);
+        l.set(x, y, X[c]);
+        l.set(x + 1, y, X[c === 1 ? 0 : c - 1]);
+        l.set(x + 2, y, X[0]);
+      });
+      // the spill: crystal grit thrown out over the rock at the crack's mouth
+      if (t === 3) for (const [x, y, c] of [[33, 55, 4], [34, 56, 3], [27, 57, 3], [34, 54, 3], [35, 57, 4], [26, 56, 2]]) l.set(x, y, X[c]);
+    },
+    false,
+  );
   // the petals: great shards fanning out from the heart, the back ones darker
   layer(p, (l) => {
     for (const [lean, h] of [[-14, 22], [14, 22], [-6, 30], [6, 30], [0, 34]] as const) shard(l, 24, 44, h, 7, lean);
@@ -406,9 +432,37 @@ function blossom(): Pix {
       l.line(x, 46, x + (i % 2 ? 2 : -2), 40, i % 2 ? B1 : BN);
     }
   });
-  // the glowing heart
+  // the bellows' pipe, polished bronze (the fist's ramp, which weathering leaves metal), up the rock into the heart
   layer(p, (l) => {
-    l.ellipse(24, 44, 5, 3, (x, y, nx, ny) => (nx * nx + ny * ny < 0.3 ? X[4] : X[3]));
+    l.line(18, 54, 19, 52, MB[2]);
+    l.line(19, 54, 20, 52, MB[1]);
+    l.rect(19, 47, 2, 5, MB[2]);
+    l.rect(19, 47, 1, 5, MB[3]);
+  });
+  // the bellows on the rocks: a top board hinged at the nozzle, open (t 0), pressing (1), shut (2), lifting (3)
+  const left = [49, 51, 54, 50][t];
+  layer(p, (l) => {
+    const top = (x: number) => Math.round(left + ((x - 4) / 11) * (54 - left));
+    // the bag of smoked hide, pleated: pale folds on dark, squeezed thinner as the board comes down
+    for (let x = 5; x <= 15; x++) for (let y = top(x) + 2; y <= 56; y++) l.set(x, y, x % 3 === 1 ? SMOKED[0] : SMOKED[3]);
+    // the board, tarred, a bronze strap along its edge; the sole on the rock
+    for (let x = 5; x <= 15; x++) {
+      l.set(x, top(x), MB[x % 4 === 2 ? 3 : 2]);
+      l.set(x, top(x) + 1, T5);
+    }
+    l.rect(4, 57, 12, 1, (x) => (x % 4 === 2 ? MB[2] : T5));
+    // the nozzle at the hinge
+    l.rect(16, 53, 2, 4, MB[1]);
+    l.rect(16, 53, 2, 1, MB[3]);
+  });
+  // the glowing heart: at rest, swelling as the bellows press, flaring past its rim when they're shut (sparks thrown up
+  // into the petals), sunk dim as they lift
+  const core = [0.3, 0.6, 0.75, 0][t];
+  layer(p, (l) => {
+    if (t === 2) l.ellipse(24, 44, 6.5, 4, X[3]);
+    l.ellipse(24, 44, 5, 3, (x, y, nx, ny) => (nx * nx + ny * ny < core ? X[4] : t === 3 ? X[2] : X[3]));
+    if (t === 2) for (const [x, y] of [[22, 37], [27, 36], [24, 34]]) l.set(x, y, X[4]);
+    if (t === 3) l.ellipse(24, 44, 2, 1, X[3]);
   });
   // the side's claim: a pennant on a pole driven into the torn rock beside it (the Blossom bore no colour at all)
   pennant(p, 45, 52, 28, -1, 11);
@@ -1453,7 +1507,7 @@ export const GNASH_HERO: Partial<Record<BuildingKey, Hero>> = {
   guardtower: { top: 28, draw: obelisk, emitters: [{ x: 16, y: -24, kind: 'magic' }] },
   cannontower: { top: 34, draw: tuslaCoil, emitters: [{ x: 16, y: -26, kind: 'magic' }] },
   farm: DRUM_HEROES[0],
-  mineworks: { top: 12, draw: blossom, emitters: [{ x: 24, y: 2, kind: 'magic' }] },
+  mineworks: { top: 12, draw: () => blossom(), work: { n: 3, always: true, draw: (i) => blossom(i) }, emitters: [{ x: 24, y: 2, kind: 'magic' }] },
   barracks: { top: 22, draw: handOfGnash, emitters: [{ x: 24, y: -16, kind: 'magic' }] },
   mill: { top: 30, draw: rocketPit, emitters: [{ x: 24, y: 28, kind: 'smoke' }], work: { n: 2, draw: (i) => rocketPit(i) } },
   aviary: { top: 14, draw: hellipad, emitters: [{ x: 3, y: 0, kind: 'magic' }] },
