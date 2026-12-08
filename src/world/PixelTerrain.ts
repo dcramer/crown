@@ -45,6 +45,8 @@ const MEADOW = {
 /** Trodden earth, dark→light. */
 // (a step below the grass in value, so a road still reads at night when the colour drains out)
 const DIRT = [0x4a3419, 0x6c4a2e, 0x825b44, 0x9a7050];
+/** The lit tip of a tuft of sward hanging over earth. */
+const SW_TIP = 0x8aac5c;
 const SIZE = N * TPX;
 /** The colour halfway between two. */
 const half = (a: number, b: number) => ((a & 0xfefefe) + (b & 0xfefefe)) >>> 1;
@@ -1065,32 +1067,61 @@ export class PixelTerrain {
         }
         const hb = hash2(x, y, 77),
           hc = hash2(x >> 1, y >> 1, 77);
+        // bare earth where the sward has worn through, in broad patches: the same earth as a road's, with its edge and
+        // mottle (painted over the grass as a flat fill in a flat ring, it read as a cut-out blob, the worst on screen),
+        // but never on a wood's floor
+        const bare = this.noise(this.noiseB, x * 0.21 + 820, y * 0.21 + 640);
+        let bareOnly = false;
+        if (bare > 0.77 && 0.5 + (bare - 0.8) * 6 > dirt && !(nf & F.trees && this.sf(this.soft.wood, x, y + 2) + jit * 0.5 > 0.55)) {
+          dirt = 0.5 + (bare - 0.8) * 6;
+          worn = false;
+          bareOnly = true;
+        }
+        // the earth's line, ragged: a fine wobble and 2px clumps on top of the broad warp, so the edge breaks into
+        // bites, crumbs and stray clods (a smooth contour with even rim bands read as a vector blob, the user's
+        // "too geometric" note, 2026-12-08)
+        let de = dirt,
+          slope = 0;
+        if (dirt > 0.34 && dirt < 0.68) {
+          de += (this.noise(this.noiseA, x * 2.2 + 505, y * 2.2 + 303) - 0.5) * 0.15 + (hash2(x >> 1, y >> 1, 401) - 0.5) * 0.04;
+          // which way the earth runs at this edge: lying below the sward (north rim) or above it (south rim)
+          slope = bareOnly
+            ? (this.noise(this.noiseB, x * 0.21 + 820, (y + 3) * 0.21 + 640) - this.noise(this.noiseB, x * 0.21 + 820, (y - 3) * 0.21 + 640)) * 6
+            : worn
+              ? this.sf(this.soft.wear, x, y + 3) - this.sf(this.soft.wear, x, y - 3)
+              : this.sf(this.soft.dirt, x, y + 3) - this.sf(this.soft.dirt, x, y - 3);
+        }
+        // a yard's edge: grass trampled thin and yellow with earth showing through in scuffs, thicker toward the yard
+        // (scuffs are blobs a few pixels across from a smooth noise: 2px hashed scuffs over a ring this wide read as salt
+        // and pepper). Scuffed ground is the same mottled earth as the yard (a flat fill there, with a flat olive ring
+        // round it, read as a cut-out), and the trampled grass round it thins out in clumps.
+        let scuffed = false;
         if (worn && dirt > 0.36 && dirt < 0.58) {
-          // the yard's edge: grass trampled thin and yellow with earth showing through in 2px scuffs,
-          // thicker toward the yard (no hard rim)
-          const t = (dirt - 0.36) / 0.22;
-          // (scuffs are blobs a few pixels across from a smooth noise: 2px hashed scuffs over a ring this
-          // wide read as salt and pepper, a grey smear round every yard)
-          // (no dither in the test: on a flat noise the ordered dither decided, and drew a 1px checker)
+          const t = Math.max(0, (de - 0.36) / 0.22);
           const scuff = (this.noise(this.noiseA, x * 0.45 + 133, y * 0.45 + 71) - 0.5) * 2.6 + 0.5;
-          if (scuff < t * 1.3 - 0.2) {
-            this.put(x, y, t < 0.6 ? DIRT[1] : DIRT[2]);
-            continue;
-          }
-          if (t > 0.25) {
+          if (scuff < t * 1.3 - 0.2) scuffed = true;
+          else if (t > 0.25 && hash2(x >> 1, y >> 1, 410) < t * 1.2 - 0.1) {
             // (olive, not lime: on lifted high ground a lime ring round every yard glowed like a halo)
             this.put(x, y, this.noise(this.noiseB, x * 0.5 + 17, y * 0.5 + 5) < 0.5 ? 0x7c9a58 : 0x86a05e);
             continue;
           }
         }
-        // grass tufts overhang a road: 1x2 blades poking over the rim
-        if (!worn && dirt > 0.5 && dirt < 0.525 && hash2(x, y >> 1, 79) < 0.45) {
-          this.put(x, y, (y & 1) === 0 ? GRASS[1][2] : GRASS[0][1]);
-          continue;
+        // tufts of sward hang over the earth: little clumps of blades lit at the tip, a few to a stretch of edge
+        if (!scuffed && de > 0.5 && de < 0.57 && hash2(x >> 2, y >> 2, 402) < 0.42 && (x & 3) !== 3 && hash2(x, y >> 2, 403) < 0.75) {
+          const ly = (y & 3) - Math.floor(hash2(x, y >> 2, 404) * 2);
+          if (ly >= 0) {
+            this.put(x, y, ly === 0 ? SW_TIP : ly === 1 ? GRASS[1][1] : DIRT[0]);
+            continue;
+          }
         }
-        if (dirt > 0.5) {
-          // warm trodden earth: mid brown, specks of light grit and dark pebbles; a road keeps a darker rim
+        if (de > 0.5 || scuffed) {
+          // warm trodden earth over a mottle of damp dark and dry pale ground, in ragged clumps a few pixels across
           let c = DIRT[2];
+          const mo = this.noise(this.noiseA, x * 1.1 + 640, y * 1.1 + 120) + (this.noise(this.noiseA, x * 2.6 + 55, y * 2.6 + 77) - 0.5) * 0.3 + (hash2(x >> 1, y >> 1, 405) - 0.5) * 0.08;
+          // (a road keeps fewer: blotches a few tiles long along it read at 1× as stains, not a track)
+          const road1 = !worn && !bareOnly;
+          if (mo < (road1 ? 0.3 : 0.35)) c = DIRT[1];
+          else if (mo > (road1 ? 0.7 : 0.66)) c = DIRT[3];
           // on a ramp, worn terraces step up the slope: a dark riser under a lit tread, five to a ramp
           if (this.lift > 0.06 && this.lift < 0.94) {
             const q = this.lift * 5 + jit * 0.3,
@@ -1098,19 +1129,32 @@ export class PixelTerrain {
             if (fr < 0.1) c = DIRT[0];
             else if (fr < 0.2) c = DIRT[3];
           }
-          if (!worn && dirt < 0.53) c = DIRT[0];
-          else if (!worn && dirt < 0.58) c = DIRT[1];
+          // the rim as light falls on a sunken track: the sward's lip shades the earth under its north edge, the
+          // south bank catches the light; along the sides only a broken line (an even ring drew an outline)
+          const t = de - 0.5;
+          // (a scuff out in the trampled grass has no rim: only its mottle, a shade darker)
+          if (t < 0) c = mo < 0.5 ? DIRT[1] : DIRT[2];
+          else if (slope > 0.03 && t < 0.05) c = t < 0.025 ? DIRT[0] : hash2(x >> 1, y, 406) < 0.6 ? DIRT[1] : c;
+          else if (slope < -0.03 && t < 0.03) c = hash2(x >> 1, y, 406) < 0.7 ? DIRT[3] : c;
+          else if (t < 0.03 && hash2(x >> 1, y >> 1, 406) < 0.75) c = t < 0.012 ? DIRT[0] : DIRT[1];
           // (sparse: at one pixel in seven the earth read as a sandpaper speckle; single pixels at
           // 3× read as errors, so grit lies in rare 2px clumps)
           else if (hc < 0.012) c = DIRT[1];
           else if (hc > 0.99) c = DIRT[3];
+          // clods: a lit top on a shaded foot, 2px wide, scattered
+          else if (hash2(x >> 1, y >> 1, 407) < 0.022) c = (y & 1) === 0 ? DIRT[3] : DIRT[0];
           // wheel ruts: a contour of the road field just inside each edge, darker and broken
-          if (!worn && road > 0.74 && road < 0.79 && hash2(x >> 2, y >> 2, 84) < 0.8) c = DIRT[1];
+          if (!worn && !bareOnly && road > 0.74 && road < 0.79 && hash2(x >> 2, y >> 2, 84) < 0.8) c = DIRT[1];
           // small pebbles: a light pixel with a dark one beneath, thicker along a road's verges
+          // (each at its own place in its 4px cell: on the cell's grid they ran along a verge as a stitched line)
           const pb = hash2(x >> 2, y >> 2, 78);
-          const pd = !worn && dirt < 0.66 ? 0.14 : 0.025;
-          if (pb < pd && (x & 3) === 1 && (y & 3) === 1) c = 0xb1a48c;
-          else if (pb < pd && (x & 3) === 1 && (y & 3) === 2) c = DIRT[0];
+          const pd = !worn && !bareOnly && dirt < 0.66 ? 0.1 : 0.025;
+          if (pb < pd) {
+            const px = Math.floor(hash2(x >> 2, y >> 2, 411) * 3),
+              py = Math.floor(hash2(x >> 2, y >> 2, 412) * 3);
+            if ((x & 3) === px && (y & 3) === py) c = 0xb1a48c;
+            else if ((x & 3) === px && (y & 3) === py + 1) c = DIRT[0];
+          }
           this.put(x, y, c);
           continue;
         }
@@ -1137,7 +1181,10 @@ export class PixelTerrain {
         // the edges of every sward field below are bent by a fine smooth noise, so each one is a clean organic
         // contour (a 2px hash or ordered dither on a field that runs flat for tiles sprayed speckle over whole patches)
         const fj = this.noise(this.noiseA, x * 0.9 + 1234, y * 0.9 + 567) - 0.5;
-        const pe = pn + fj * 0.06;
+        // and roughened finer still, a few pixels and 2px clumps, so a sward's edge frays into the next instead of
+        // running as one smooth curve (the user's "too geometric" note, 2026-12-08)
+        const rag = (this.noise(this.noiseA, x * 2.2 + 905, y * 2.2 + 41) - 0.5) * 0.05 + (hash2(x >> 1, y >> 1, 413) - 0.5) * 0.03;
+        const pe = pn + fj * 0.06 + rag;
         const patch = pe > 0.62 ? 1 : pe < 0.33 ? -1 : 0;
         // the sward: a calm base with soft, clustered tone variation (smooth noise, dithered at its
         // edges), not per-pixel salt-and-pepper, which read as noise at 2×
@@ -1171,7 +1218,7 @@ export class PixelTerrain {
         if (patch === 0 && pe < 0.36) c = half(c, SW.lush[k]);
         else if (patch === 0 && pe > 0.59) c = half(c, SW.grass[2][k]);
         // broad dry swards, ochre-olive, and lush ones, cooler: the meadow changes in hue as well as value
-        const dry = this.noise(this.noiseA, x * 0.11 + 700, y * 0.11 + 300) + fj * 0.08;
+        const dry = this.noise(this.noiseA, x * 0.11 + 700, y * 0.11 + 300) + fj * 0.08 + rag;
         if (dry > 0.655) c = SW.dry[k];
         else if (dry > 0.62) c = half(c, SW.dry[k]);
         // round each start, meadow patches a few tiles across, laid out in the start's own frame so every seat opens
@@ -1184,7 +1231,7 @@ export class PixelTerrain {
           const u = S.c * dx + S.s * dy + 2000,
             v = S.c * dy - S.s * dx + 2000;
           const near = Math.min(1, (OPEN_R * 16 - Math.sqrt(dx * dx + dy * dy)) / 160);
-          const pf = this.noise(this.noiseB, u * 0.45, v * 0.45) + fj * 0.05 - (1 - near) * 0.3;
+          const pf = this.noise(this.noiseB, u * 0.45, v * 0.45) + fj * 0.05 + rag - (1 - near) * 0.3;
           if (pf > 0.54) {
             const kind = this.noise(this.noiseA, u * 0.05 + 300, v * 0.05 + 800);
             // (each a step in value as well as hue: under a theme's tone, which maps by value, a hue alone vanished)
@@ -1220,10 +1267,6 @@ export class PixelTerrain {
             continue;
           }
         }
-        // bare earth where the sward has worn through: a few solid patches, ragged at the edge in 2px
-        // clumps (spread as specks or blobs on a grid, it read as spray or polka dots)
-        const bare = this.noise(this.noiseB, x * 0.21 + 820, y * 0.21 + 640) + fj * 0.06;
-        if (bare > 0.8) c = bare > 0.815 ? DIRT[2] : DIRT[1];
         // wildflowers: sparse everywhere, gathered into meadows where a slow noise field is high;
         // each meadow keeps to one or two hues so it reads as a patch, not confetti
         const fl = hash2(x >> 2, y >> 2, 91);
@@ -1237,8 +1280,8 @@ export class PixelTerrain {
           const lit = (x & 3) === 1;
           c = heath ? (lit ? 0x8a6a88 : 0x6a4e68) : lit ? 0xb4964a : 0x8e7232;
         } else if (fl < fdens && (x & 3) === 1 && (y & 3) === 2) c = SW.grass[0][0]; // stem shadow
-        // a soft shaded fringe where grass meets earth
-        else if (dirt > 0.44) c = SW.grass[0][Math.max(0, k - 1)];
+        // where grass meets earth, the sward thins in clumps of shade with crumbs of earth kicked out into it
+        else if (de > 0.46 && hash2(x >> 1, y >> 1, 408) < (de - 0.46) * 4) c = de > 0.48 && hash2(x >> 1, y >> 1, 409) < 0.3 ? DIRT[1] : SW.grass[0][Math.max(0, k - 1)];
         // a skirt of talus spilling out of rock into the grass, thinning away from it in 2px clumps
         // (the foot of a range ended in a ruled line)
         if (nf & F.rock) {
