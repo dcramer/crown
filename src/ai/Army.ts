@@ -962,9 +962,12 @@ export class Army {
     let late: Unit[] | null = null;
     for (const u of gr.units) {
       if (u.order.type !== 'idle' || this.waiting.has(u)) continue;
-      // (one it can't strike, a village, it takes by standing there)
+      // (one it can't strike, a village, it takes by standing there; while its defenders stand near, it's an
+      // attack-move: an attack on the building walked past them)
       if (gr.target.distTo(u.pos.x, u.pos.z) < 10 * TILE) {
-        if (this.g.canHit(u, gr.target)) u.command({ type: 'attack', target: gr.target });
+        if (!this.g.canHit(u, gr.target)) continue;
+        if (this.g.findTarget(u, u.seeing * TILE, u.def.hitsAir, u.def.hitsGround) instanceof Unit) u.command({ type: 'attackMove', x: gr.target.cx, z: gr.target.cz });
+        else u.command({ type: 'attack', target: gr.target });
       } else (late ??= []).push(u);
     }
     if (late && this.g.time >= this.lateT) {
@@ -1342,12 +1345,14 @@ export class Army {
       if (u.dead || u.hidden || u.domain !== 'land' || !(u.def.basic + u.def.piercing)) continue;
       if (u.order.type !== 'attack' && u.order.type !== 'attackMove') continue;
       const reach = (u.def.range + 2) * TILE;
+      // (only a foe it can strike where it stands: the weakest a few tiles off, behind the foe's line, drew it past
+      // whoever was in its reach; an explicit attack never looks round)
       let best: Unit | null = null,
         bestF = 1.01;
       for (const e of g.spatial.near(u.pos.x, u.pos.z, reach)) {
         // (a Herald is never anyone's chosen target: it looks like one of their own)
         if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, u.team) || e.team === NEUTRAL) continue;
-        if (!g.canHit(u, e)) continue;
+        if (!g.canHit(u, e) || !u.inRange(e)) continue;
         const f = e.hp / e.maxHp;
         if (f < bestF) {
           bestF = f;
@@ -1355,7 +1360,10 @@ export class Army {
         }
       }
       const cur = u.order.type === 'attack' ? u.order.target : null;
-      if (best && best !== cur && (!(cur instanceof Unit) || cur.dead || bestF < cur.hp / cur.maxHp - 0.25)) u.command({ type: 'attack', target: best });
+      const held = cur instanceof Unit && !cur.dead && u.inRange(cur);
+      if (best && best !== cur && (!held || bestF < cur.hp / cur.maxHp - 0.25)) u.command({ type: 'attack', target: best });
+      // a focus that ran out of reach is followed as an attack-move, taking on whatever it meets
+      else if (!best && cur instanceof Unit && !cur.dead && cur.distTo(u.pos.x, u.pos.z) > reach) u.command({ type: 'attackMove', x: cur.pos.x, z: cur.pos.z });
     }
   }
 
