@@ -29,7 +29,7 @@ export interface Painter {
   h: number;
   /** The row the feet stand on. */
   foot: number;
-  /** A beast or a rider: the diagonals turn the whole frame and the dead lie squashed on their side. */
+  /** A beast or a rider: the diagonals turn the whole frame and the dead lie squashed on their side (along their heading, with a `corpse`). */
   beast?: boolean;
   paint: (a: Ask) => Pix;
   /** Attack frames by step (painted 0 windup, 1 strike, 2 follow-through, 3 recover): defaults to the windup held, then
@@ -42,6 +42,22 @@ export interface Painter {
   extra?: { set: FrameSet; paint: (a: Ask) => Pix }[];
   /** Where a figure bends as it falls (`crumple`): its hips and neck, in rows over the foot. Measured from the body if unset. */
   joints?: { hip: number; neck: number };
+  /** A beast's death painted in each view: struck (0) and going over (1). The diagonals turn them as the living frames. */
+  fall?: (a: Ask, i: number) => Pix;
+  /**
+   * A beast's corpse as seen from above: lying on its side, drawn in profile facing right, its legs toward the canvas's
+   * foot and whatever it threw (a rider, a weapon) beyond its back. The rig lays it along the heading (`laid`). `face`
+   * is its head painted head-on, alone, and `head` where the head's middle is in the plan: laid toward the camera, the
+   * profile's head foreshortened to a smudge, so the face is put there on its side.
+   */
+  corpse?: () => Corpse;
+}
+
+/** A beast's corpse plan (`Painter.corpse`). */
+export interface Corpse {
+  plan: Pix;
+  face?: Pix;
+  head?: [number, number];
 }
 
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
@@ -56,6 +72,7 @@ export const FRAME_SETS: FrameSet[] = [
 export function rigFrames(p: Painter, team: number): MWFrames {
   const frames: Pix[][] = [];
   const sets = [...FRAME_SETS.map((s) => (s.action === 'idle' && p.idle ? { ...s, n: p.idle } : s)), ...(p.extra ?? []).map((e) => e.set)];
+  const corpse = p.corpse?.();
   for (let dir = 0; dir < 8; dir++) {
     const D = DIR8[dir];
     const view: View = D === 'left' || D === 'right' ? 'side' : D;
@@ -73,9 +90,18 @@ export function rigFrames(p: Painter, team: number): MWFrames {
     const atk = steps.map((i) => ask('attack', i));
     const body = walk[0];
     // struck: a beast buckles and goes down on its side; a figure drops to its knees and falls
-    const side = p.beast && view !== 'side' ? fx(p.paint({ view: 'side', act: 'walk', i: 0, turn: 0 })) : body;
+    const side = () => (p.beast && view !== 'side' ? fx(p.paint({ view: 'side', act: 'walk', i: 0, turn: 0 })) : body);
+    // (a beast with a corpse lies along its heading: S toward the camera, the diagonals 45° off the profile; laid on its
+    // side in profile whatever its facing, a beast killed facing S lay E-W, as if it had turned as it fell)
+    const heading = view === 'side' ? turn * 45 : view === 'down' ? 90 : -90;
     const die = p.beast
-      ? [tint(buckle(body, 0.78), 0.92, 14), downed(side, false, false, p.foot), tint(downed(side, true, false, p.foot), 0.92)]
+      ? corpse
+        ? [
+            p.fall ? tint(fx(p.fall({ view, act: 'walk', i: 0, turn }, 0)), 0.92, 14) : tint(buckle(body, 0.78), 0.92, 14),
+            p.fall ? tint(fx(p.fall({ view, act: 'walk', i: 1, turn }, 1)), 0.95) : downed(body, false, false, p.foot),
+            tint(teamed(lie(laid(corpse, heading, p.foot), flip), team), 0.7),
+          ]
+        : [tint(buckle(body, 0.78), 0.92, 14), downed(side(), false, false, p.foot), tint(downed(side(), true, false, p.foot), 0.92)]
       : [tint(reel(buckle(body, 0.86), p.foot, flip ? -1 : 1), 0.92, 14), tint(lie(crumple(lie(body, flip), p.foot, view === 'side', p.joints), flip), 0.95), lie(tint(fallen(slump(body, p.foot), p.foot, true), 0.88), flip)];
     const idle = p.idle ? Array.from({ length: p.idle }, (_, i) => ask('idle', i)) : [body];
     const row = [...idle, ...walk, ...atk, ...die];
@@ -211,6 +237,101 @@ function slump(q: Pix, foot: number): Pix {
       if (ny < q.h && nx < q.w) r.px[ny * q.w + nx] = v;
     }
   return r;
+}
+
+/**
+ * A beast's corpse (`Painter.corpse`, a profile seen from above) laid on the ground along `deg` (0 facing E, 90 toward
+ * the camera, −90 away) and foreshortened down the screen by `c`, the pool under it. From S it lies head nearest, its
+ * legs to the viewer's left and what it threw to the right, foreshortened hard: as foreshortened as the diagonals, a
+ * corpse laid toward the camera stood taller than wide, and the rider beside it read as a man on his feet. Each pixel takes the colour most of its samples land on, and
+ * it is inked round afresh (turned, the old outline frayed into doubled ink). Its lowest row sits on the foot line, or as
+ * low as the canvas lets a long one come.
+ */
+export function laid({ plan, face, head }: Corpse, deg: number, foot: number, c = Math.abs(deg) === 90 ? 0.22 : 0.45): Pix {
+  const W = plan.w,
+    H = plan.h;
+  const out = new Pix(W, H);
+  const [x0, y0, x1, y1] = bounds(plan);
+  if (x1 < 0) return out;
+  const pcx = (x0 + x1 + 1) / 2,
+    pcy = (y0 + y1 + 1) / 2;
+  const a = (deg * Math.PI) / 180,
+    cs = Math.cos(a),
+    sn = Math.sin(a);
+  const half = ((Math.abs((x1 + 1 - x0) * sn) + Math.abs((y1 + 1 - y0) * cs)) / 2) * c;
+  // (in profile it keeps the painter's own offset; turned, it centres on the unit)
+  const ox = W / 2 + (pcx - W / 2) * cs,
+    oy = Math.min(foot + 1, H) - half;
+  const body = new Pix(W, H);
+  // (only the rows and columns the turned plan can reach)
+  const hx = (Math.abs((x1 + 1 - x0) * cs) + Math.abs((y1 + 1 - y0) * sn)) / 2 + 1;
+  const vals = new Array<number>(9),
+    hits = new Array<number>(9);
+  for (let y = Math.max(0, Math.floor(oy - half - 1)); y < Math.min(H, oy + half + 1); y++)
+    for (let x = Math.max(0, Math.floor(ox - hx)); x < Math.min(W, ox + hx); x++) {
+      let all = 0,
+        kinds = 0;
+      for (let j = 0; j < 9; j++) {
+        const gx = x + 0.5 + ((j % 3) - 1) / 3 - ox,
+          gz = (y + 0.5 + (((j / 3) | 0) - 1) / 3 - oy) / c;
+        const v = plan.get(Math.floor(pcx + gx * cs + gz * sn), Math.floor(pcy - gx * sn + gz * cs));
+        if (!v) continue;
+        all++;
+        let m = 0;
+        while (m < kinds && vals[m] !== v) m++;
+        if (m === kinds) (vals[kinds] = v), (hits[kinds++] = 0);
+        hits[m]++;
+      }
+      // (three of nine: a shaft or a tail one pixel wide survives the squash)
+      if (all < 3) continue;
+      let best = 0,
+        n = 0;
+      for (let m = 0; m < kinds; m++) if (hits[m] > n || (hits[m] === n && (best & 0xffffff) === UNIT_INK)) (best = vals[m]), (n = hits[m]);
+      body.px[y * W + x] = best;
+    }
+  // toward the camera, the face on its side where the head lies, its brow toward the back
+  if (face && head && deg === 90) {
+    const u = head[0] - pcx,
+      v = head[1] - pcy;
+    const sx = ox + u * cs - v * sn,
+      sy = oy + (u * sn + v * cs) * c;
+    const [fx0, fy0, fx1, fy1] = bounds(face);
+    const fcx = (fx0 + fx1 + 1) / 2,
+      fcy = (fy0 + fy1 + 1) / 2;
+    // (turned a quarter, its width down the screen, and squashed with the body: whole, it stood up out of the heap)
+    const k = 0.6;
+    for (let Y = Math.floor(sy - ((fcx - fx0) * k)); Y <= sy + (fx1 + 1 - fcx) * k; Y++)
+      for (let X = Math.floor(sx - (fy1 + 1 - fcy)); X <= sx + (fcy - fy0); X++) {
+        const f = face.get(Math.floor(fcx + (Y + 0.5 - sy) / k), Math.floor(sx + fcy - X - 0.5));
+        if (f) body.set(X, Y, f);
+      }
+  }
+  const ink = (v: number) => (v & 0xffffff) === UNIT_INK;
+  const edge: number[] = [];
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const v = body.px[y * W + x];
+      if (v && ink(v) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !body.has(x + dx, y + dy))) edge.push(y * W + x);
+    }
+  for (const i of edge) body.px[i] = 0;
+  body.outline(UNIT_INK);
+  // the pool, the splats' brown-maroon as flyers.ts downed's, out a little past the body's middle
+  const [bx0, by0, bx1, by1] = bounds(body);
+  // (no wider than downed's: sized to a long body, a fight's dead lay in lakes)
+  out.ellipse((bx0 + bx1 + 1) / 2, (by0 + by1 + 1) / 2 + 1, Math.min(9, (bx1 + 1 - bx0) * 0.3 + 0.5), Math.min(3, (by1 + 1 - by0) * 0.3 + 0.5), 0x4a1c14);
+  for (let i = 0; i < body.px.length; i++) if (body.px[i]) out.px[i] = body.px[i];
+  return out;
+}
+
+/** The opaque box of `q`: x0, y0, x1, y1 (x1 −1 when empty). */
+function bounds(q: Pix): [number, number, number, number] {
+  let x0 = q.w,
+    x1 = -1,
+    y0 = q.h,
+    y1 = -1;
+  for (let y = 0; y < q.h; y++)
+    for (let x = 0; x < q.w; x++) if (q.px[y * q.w + x]) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y));
+  return [x0, y0, x1, y1];
 }
 
 /** A figure facing left falls to the left (every corpse lay head-east with its pool on the right). */
