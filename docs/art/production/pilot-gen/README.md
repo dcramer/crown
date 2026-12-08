@@ -45,7 +45,6 @@ in the 1280×720 shot. Rebuild them with `node tools/gen-art/plates.mjs` against
 
 ## Known gaps
 
-- **The Militia facing north shows no team colour.** The shield is on his far side, and the surcoat's back is plain.
 - **The Villein's death facing north stands for most of the clip.** v3 drew the fall away from the viewer poorly.
 - **The Villein's `sit` frame is ours, doubled.**
 - **Gen buildings' windows glow less at night than ours.** The light pools are there, but the snapped windows are mostly

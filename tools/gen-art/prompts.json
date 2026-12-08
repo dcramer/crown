@@ -131,6 +131,18 @@
             "description": "Turn the militiaman's big dark kite shield so it faces the viewer square on although he faces down and to the right: the shield's whole front face is visible, chin to knee and broad, nearly as wide as in a front view, with the large bright magenta cross painted on it. He stands behind it with legs braced wide, the short sword held low at its rim. Keep everything else exactly as it is: same man, cap, colours, outline and size."
           },
           "anims": "walk, attack and die again from the edit (custom_start_frame_url), the actions as below with 'square to the viewer'"
+        },
+        {
+          "directions": [
+            "north"
+          ],
+          "edit": {
+            "tool": "edit_image_pro_flash",
+            "seed": 7,
+            "why": "no dye from behind fails the team read (the Empire owner): the surcoat's cross on his back, in the dye's darker steps",
+            "description": "The militiaman is seen from behind. Paint a broad dark magenta (#800074) cross on the back of his off-white linen surcoat, about 6 pixels wide, running from the collar down to the hem and from shoulder to shoulder. Keep everything else exactly as it is: same man, cap, shield on his far side, colours, outline and size."
+          },
+          "anims": "walk, attack and die again from the edit (custom_start_frame_url): 'marches away from the viewer ... the dark magenta cross on the back of his surcoat unchanged every frame'"
         }
       ]
     },
@@ -297,12 +309,24 @@
       "seed": 44,
       "style_image": "hall-0, its right-hand 96x124",
       "palette": "ours/barracks-0.png + magentas",
-      "description": "(the framing, not centred) A medieval barracks of the first age: a long low timber hall with a steep weathered straw-thatched gable roof on the right half of the image, a dark door, and in front of it on the left a small packed-earth drill yard holding a wooden weapon rack of spears and a quintain (a training dummy with a shield on a pivoting post), clear of the hall; a tall pole with a magenta flag at the hall's corner (magenta only on the flag). Grim, muted, desaturated earthy colours, dark outline, rich textures of thatch, timber grain and earth. Transparent background."
+      "description": "(the framing, not centred) A medieval barracks of the first age: a long low timber hall with a steep weathered straw-thatched gable roof on the right half of the image, a dark door, and in front of it on the left a small packed-earth drill yard holding a wooden weapon rack of spears and a quintain (a training dummy with a shield on a pivoting post), clear of the hall; a tall pole with a magenta flag at the hall's corner (magenta only on the flag). Grim, muted, desaturated earthy colours, dark outline, rich textures of thatch, timber grain and earth. Transparent background.",
+      "quintain": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "why": "a ringed target is the Archery Range's prop; the quintain takes a plain board and a sandbag (the Empire owner)",
+        "description": "Change only the quintain in the drill yard: replace the round ringed target on its arm with a plain undyed dark-wood shield board, and hang a lumpy brown sandbag from the other end of the arm. No rings, no magenta on the quintain. Keep everything else exactly as it is: the hall, roof, door, weapon rack, fence, yard, flag pole and its magenta flag. Same pixel style, colours and dark outline."
+      }
     },
     "barracks-1": {
       "tool": "edit_image_pro_flash",
       "source": "barracks-0",
-      "description": "The same barracks in its second age: keep the exact same layout, size, drill yard, weapon rack, quintain and flag pole; change only the materials: the hall now has a fieldstone ground floor with dark timber framing and pale plaster above, and its roof is dark brown wooden shingles instead of thatch. Keep the magenta flag. Grim, muted colours, same pixel style and outline."
+      "description": "The same barracks in its second age: keep the exact same layout, size, drill yard, weapon rack, quintain and flag pole; change only the materials: the hall now has a fieldstone ground floor with dark timber framing and pale plaster above, and its roof is dark brown wooden shingles instead of thatch. Keep the magenta flag. Grim, muted colours, same pixel style and outline.",
+      "quintain": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "why": "a ringed target is the Archery Range's prop; the quintain takes a plain board and a sandbag (the Empire owner)",
+        "description": "Change only the quintain in the drill yard: replace the round ringed target on its arm with a plain undyed dark-wood shield board, and hang a lumpy brown sandbag from the other end of the arm. No rings, no magenta on the quintain. Keep everything else exactly as it is: the hall, roof, door, weapon rack, fence, yard, flag pole and its magenta flag. Same pixel style, colours and dark outline."
+      }
     },
     "barracks-2": {
       "tool": "edit_image_pro_flash",
@@ -315,7 +339,13 @@
           "why": "tried to take the slate off; the Empire owner ruled slate is right for the Barracks (the plain gable with no prop is what's the House's alone), so the slate take stands",
           "description": "Change only the roof: replace the blue-grey slate on the hall and its gable with dark red-brown clay roof tiles in neat courses, no slate anywhere. Keep everything else exactly as it is."
         }
-      ]
+      ],
+      "quintain": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "why": "a ringed target is the Archery Range's prop; the quintain takes a plain board and a sandbag (the Empire owner)",
+        "description": "Change only the quintain in the drill yard: replace the round ringed target on its arm with a plain undyed dark-wood shield board, and hang a lumpy brown sandbag from the other end of the arm. No rings, no magenta on the quintain. Keep everything else exactly as it is: the hall, roof, door, weapon rack, fence, yard, flag pole and its magenta flag. Same pixel style, colours and dark outline."
+      }
     },
     "barracks-3": {
       "tool": "edit_image_pro_flash",
@@ -328,7 +358,13 @@
           "why": "tried to take the slate off; the Empire owner ruled slate is right for the Barracks (the plain gable with no prop is what's the House's alone), so the slate take stands",
           "description": "Change only the roof: replace the blue-grey slate on the hall and its gable with dark red-brown clay roof tiles in neat courses, keeping the thin gold ridge lines and the gold finial, no slate anywhere. Keep everything else exactly as it is."
         }
-      ]
+      ],
+      "quintain": {
+        "tool": "edit_image_pro_flash",
+        "seed": 7,
+        "why": "a ringed target is the Archery Range's prop; the quintain takes a plain board and a sandbag (the Empire owner)",
+        "description": "Change only the quintain in the drill yard: replace the round ringed target on its arm with a plain undyed dark-wood shield board, and hang a lumpy brown sandbag from the other end of the arm. No rings, no magenta on the quintain. Keep everything else exactly as it is: the hall, roof, door, weapon rack, fence, yard, flag pole and its magenta flag. Same pixel style, colours and dark outline."
+      }
     },
     "farm-0": {
       "tool": "create_image_pro_flash",
