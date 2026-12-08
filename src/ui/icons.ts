@@ -138,13 +138,16 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, make: Make, team
       // at most 2× on buttons, so a one-tile wall isn't drawn in pixels twice the size of its neighbours'
       s = Math.min(size === 'lg' ? 2 : 99, Math.floor(Math.min((W * slack) / bw, (H * slack) / bh)));
       if (s < 1) s = Math.min(W / bw, H / bh);
+      // a tall building (a tower, a spire, a stalk) too tall for the button at 2× was a sliver at 1×: it takes 2×
+      // where its width allows, and loses its foot rather than its roof
+      else if (size === 'lg' && s === 1 && bh > bw * 1.6 && bw * 2 <= W * 1.05) s = 2;
     }
     o.imageSmoothingEnabled = s < 1;
     const dw = Math.round(bw * s),
       dh = Math.round(bh * s);
     const dx = Math.round((W - dw) / 2);
     // units: on the floor when they fit, else keep the head (top 2px margin); buildings: centred
-    const dy = kind === 'unit' ? (dh <= H - 2 ? H - dh - 2 : 2) : Math.round((H - dh) / 2);
+    const dy = kind === 'unit' || dh > H ? (dh <= H - 2 ? H - dh - 2 : 2) : Math.round((H - dh) / 2);
     // whole scales go through Scale2x/3x (src/ui/fine.ts): the HUD reads a step finer than the world
     if (s >= 2 && Number.isInteger(s)) o.drawImage(upscale(crop(src, x0, y0, bw, bh), s), dx, dy);
     else o.drawImage(src, x0, y0, bw, bh, dx, dy, dw, dh);

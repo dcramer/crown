@@ -28,3 +28,21 @@ Plates (main on top, branch below):
 - `empire-units.png`: the 64 px command icon, locked, and the 112×104 portrait, then (branch) the other looks;
 - `hud-1280-barracks.jpg`, `hud-1280-army.jpg`: the console at 1280×720, a barracks and an army;
 - `hud-1920-seat.jpg`: the Town Sentry's card at 1080p.
+
+## 2. Tall buildings fill their button
+
+A building on a 64 px button takes the largest whole scale at which it fits, capped at 2×. A tall one (a tower, a
+spire, a stalk) didn't fit at 2× and fell to 1×, a sliver in the slot: the Empire's Watch Tower, the Gnash's and the
+Council's towers, the Rimeswarm's spire, the Thornwild's stalks. A building more than 1.6 times as tall as it is wide
+now takes 2× where its width allows and loses its foot, not its roof (`cmdIcon`, `src/ui/icons.ts`). Wide buildings
+are as before. Plate `buildings-64.jpg`: each people's row, main above, branch below.
+
+## 3. Locked icons keep their shape
+
+Locked icons were washed dark (`saturate(0.35) brightness(0.72)`) on a darker slot, so dark art (a hood, chitin, a
+night tree) sank into the slot. They now keep their value with a ghost of their colour (`grayscale(0.85)
+brightness(0.95)`) and a pale 1px rim, on a slot a step lighter: plainly unavailable, with the silhouette intact.
+Icons you can't yet afford keep their red slot and lift from 0.62 to 0.82 brightness. This is a new block at the end
+of `src/style.css`. Plates:
+- `locked-64.png`: normal, main's lock, the branch's lock;
+- `locked-hud-1280-2x.png`: the Barracks card at 1280×720, shown at 2× (main left).
