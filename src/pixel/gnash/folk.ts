@@ -604,17 +604,52 @@ function quarter(c: Ctx): Pix {
   // shoulder, it jumped from his left head-on to his right.)
   if (f.sack && toward) part(p, (l) => sackLoad(l, P(1.4, -D - 3.4), Y(sh + 3.6), 5.8, 5.2, -1));
   if (f.arms === 'keg' && toward) part(p, (l) => kegBack(l, P(0, -D - 0.6), Y(sh + 3), c, 6));
+  // the Conscript's wolfskin cape hanging behind him, seen past his back toward the camera (its dyed strip down the back
+  // hidden, as head-on)
+  if (f.drape === 'cape' && toward) part(p, (l) => hide(l, [[P(-B - 0.4, -D + h - 0.6), Y(sh)], [P(B + 0.4, -D + h - 0.6), Y(sh)], [P(B + 1.2, -D - 1), Y(hip)], [P(-B - 1.2, -D - 1), Y(hip)]], 0.5, 0.4, FUR));
+  // the shield on the far arm: toward the camera held out ahead over the chest; turned away its strapped back past his
+  // far side, as from behind
+  const sx = toward ? P(q * (B - 1), D + h + 1.2) : P(q * (B + 1.2), h - 1.4) - 1.6,
+    sy = Y(sh - 3);
+  if (f.shield) {
+    if (!toward)
+      part(p, (l) => {
+        arm(l, P(q * B, h), Y(sh - 0.4), sx + 1, sy + 1, f.coat, 0, f.skin, f.skin[1]);
+        shieldFace(l, sx, Y(sh - 2.6), true);
+      });
+  }
   // the far arm, behind the body
-  if (f.arms === 'rocket') part(p, (l) => arm(l, P(q * B, h - 0.4), Y(sh - 0.6), P(q * (B + 0.6), h + 6.4 + (st === 2 ? -1 : 0)), Y(sh - 1.2), f.coat, 1, f.skin, f.skin[1]));
-  else part(p, (l) => arm(l, P(q * B, h), Y(sh - 0.4), P(q * (B + 0.4), h + 0.6 - stride * 1.4), Y(hip), f.coat, 0, f.skin, f.skin[1]));
+  else if (f.arms === 'rocket') part(p, (l) => arm(l, P(q * B, h - 0.4), Y(sh - 0.6), P(q * (B + 0.6), h + 6.4 + (st === 2 ? -1 : 0)), Y(sh - 1.2), f.coat, 1, f.skin, f.skin[1]));
+  else if (f.arms === 'claws') {
+    // the dead's far arm out before it too, a step higher than the near
+    const [v, y] = st === 0 ? [h + 0.8, sh + 3.8] : st === 1 ? [h + 4.4, sh - 2] : st === 2 ? [h + 3.4, hip + 1] : [h + 4.4, sh + 0.4];
+    part(p, (l) => arm(l, P(q * B, h), Y(sh - 0.4), P(q * (B + 0.4), v), Y(y), f.coat, 0, f.skin, f.skin[1]));
+  } else if (f.arms !== 'staff' && f.arms !== 'censer') part(p, (l) => arm(l, P(q * B, h), Y(sh - 0.4), P(q * (B + 0.4), h + 0.6 - stride * 1.4), Y(hip), f.coat, 0, f.skin, f.skin[1]));
+  // the staff in the far hand, upright and planted ahead as in profile: past the far shoulder toward the camera, behind
+  // the body turned away (its crystal over the head either way)
+  const staffV = h + 2.4 + (st === 1 ? 1.4 : st === 0 ? -0.6 : 0);
+  const staff = () => {
+    part(p, (l) => arm(l, P(q * B, h), Y(sh - 0.6), P(q * (B + 0.6), staffV - 0.8), Y(sh - 3.4 + staffLift(c)), f.coat, toward ? 1 : 0, f.skin));
+    staffSide(c, P(q * (B + 0.6), staffV));
+  };
+  if ((f.arms === 'staff' || f.arms === 'censer') && !toward) staff();
   // the legs, the far one first: the stride carries the near foot forward as in profile, the back foot's heel up
-  part(p, (l) => {
-    const reach = f.arms === 'keg' || !f.stance ? 3.2 : 2.2;
-    for (const sd of [-nr, nr]) {
-      const fv = (sd === nr ? 1 : -1) * (stride * reach + (f.stance ?? 0));
-      leg(l, P(sd * 1.8, fv), Y(fv < 0 ? 1 : 0), P(sd * 1.5, 0), Y(hip), f.legs, sd === nr ? 2 : 1, 1);
-    }
-  });
+  if (!f.robe)
+    part(p, (l) => {
+      const reach = f.arms === 'keg' || !f.stance ? 3.2 : 2.2;
+      for (const sd of [-nr, nr]) {
+        const fv = (sd === nr ? 1 : -1) * (stride * reach + (f.stance ?? 0));
+        leg(l, P(sd * 1.8, fv), Y(fv < 0 ? 1 : 0), P(sd * 1.5, 0), Y(hip), f.legs, sd === nr ? 2 : 1, 1);
+      }
+    });
+  if (f.kilt) part(p, (l) => kilt(l, L[2][0] - 0.8, L[2][1] + 0.8, Y(hip), c, toward ? 0.66 : 0.56));
+  // the robe to the ground, its hem flared and swinging with the stride, a dyed band round it (the Prophet)
+  if (f.robe)
+    part(p, (l) => {
+      const fl = 0.6 + (f.flare ?? 0);
+      slab(l, [[P(-B + 0.4, -D * 0.8), Y(hip + 1)], [P(B - 0.4, D * 0.8), Y(hip + 1)], [P(B + fl, D + stride * 0.6), Y(0.6)], [P(-B - fl, -D + stride * 0.3), Y(0.6)]], f.robe!, toward ? 0.58 : 0.5, 0.35);
+      if (f.hem) hide(l, [[P(-B + 0.1, -D), Y(3.6)], [P(B - 0.1, D), Y(3.6)], [P(B + fl, D + stride * 0.6), Y(0.6)], [P(-B - fl, -D + stride * 0.3), Y(0.6)]], toward ? 0.64 : 0.56, 0.35);
+    });
   part(p, (l) => {
     // the torso: the broad face at its middle light, the flank lit (the viewer's left) or in shade (the right)
     const pts: [number, number][] = [[L[0][0], ys[0]], [L[0][1], ys[0]], [L[1][1], ys[1]], [L[2][1], ys[2]], [L[2][0], ys[2]], [L[1][0], ys[1]]];
@@ -629,6 +664,36 @@ function quarter(c: Ctx): Pix {
     // the sack's sling over the near shoulder, short of the tabard
     if (toward && f.sack) l.line(r(P(-B + 0.4, D + h)), r(Y(sh)), r(P(-T - 0.4, D)), r(Y(hip + 0.6)), STRAP[3]);
   });
+  // the stole down the face toward us (the chest, or turned away the back) to the hem; toward the camera as broad as
+  // head-on, since the SE Hand is read by her blue front (narrower, she read as turned away)
+  const sw = toward ? 2.4 : 1.6;
+  if (f.drape === 'stole') part(p, (l) => hide(l, [[P(-sw, q * D + h), Y(sh + 0.4)], [P(sw, q * D + h), Y(sh + 0.4)], [P(sw + 0.2, q * D), Y(1.2)], [P(-sw - 0.2, q * D), Y(1.2)]], toward ? 0.66 : 0.56, 0.35));
+  // the mantle over both shoulders
+  if (f.drape === 'mantle') part(p, (l) => hide(l, [[L[0][0] - 0.8, Y(sh + 1)], [L[0][1] + 0.8, Y(sh + 1)], [L[0][1] + 1.2, Y(sh - 2.4)], [L[0][0] - 1.2, Y(sh - 2.4)]], toward ? 0.64 : 0.56, 0.3));
+  // the cape over his back turned away: the wolfskin, its dyed strip down the middle
+  if (f.drape === 'cape' && !toward)
+    part(p, (l) => {
+      const T = Math.min(B - 1, 2.6);
+      hide(l, [[P(-B - 0.2, -D + h), Y(sh + 0.6)], [P(B + 0.2, -D + h), Y(sh + 0.6)], [P(B + 1, -D - 0.6), Y(3)], [P(-B - 1, -D - 0.6), Y(3)]], 0.58, 0.4, FUR);
+      hide(l, [[P(-T, -D + h), Y(sh + 0.6)], [P(T, -D + h), Y(sh + 0.6)], [P(T + 0.6, -D - 0.6), Y(3)], [P(0, -D - 0.6), Y(2.2)], [P(-T - 0.6, -D - 0.6), Y(3)]], 0.58);
+    });
+  if (f.shield && toward)
+    part(p, (l) => {
+      // (between the face-on disc and the profile's edge-on oval: turned an eighth)
+      const fx = sx + (st === 1 ? 1 : 0);
+      disc(l, fx, sy, 3.6, 5);
+      boss(l, r(fx) - 1, r(sy) - 1);
+    });
+  // the cleaver in the near hand, swung along the facing as in profile; at rest hung down at his side, as head-on and
+  // from behind (held forward as in profile, where the shield hides it, it stood out turned away as a level spear)
+  if (f.arms === 'cleaver')
+    part(p, (l) => {
+      const [hx2, hy2, bx, by] =
+        st === 0 ? [h - 1.4, sh + 1.4, h - 4.6, sh + 4.4] : st === 1 ? [h + 3.6, sh - 1, h + 8, sh - 3.6] : st === 2 ? [h + 2.6, hip - 0.4, h + 5, hip - 4.4] : [h + 0.8, hip + 1.2, h + 2, hip - 3.4];
+      const n = nr * (B + 0.2);
+      arm(l, P(nr * B, h + 0.2), Y(sh - 0.4), P(n, hx2), Y(hy2), f.coat, 2, f.skin);
+      cleaver(l, P(n, hx2) + 0.5, Y(hy2), P(n, bx), Y(by));
+    });
   // the loincloth on the face toward us, swinging with the stride
   if (f.drape === 'rag')
     part(p, (l) => {
@@ -656,6 +721,26 @@ function quarter(c: Ctx): Pix {
       l.line(hx + 1, r(Y(hy2)), tx, r(Y(my)), BONE[1]);
       l.rect(tx - 1, r(Y(my)) - 1, 3, 2, BRONZE[2]);
       l.set(tx - 1, r(Y(my)) - 1, BRONZE[4]);
+    });
+  if ((f.arms === 'staff' || f.arms === 'censer') && toward) staff();
+  // the Prophet's drum at her hip on the near side
+  if (f.drum) drumAt(c, P(nr * (B + 0.4), D * 0.8 + 1.2), Y(hip + 0.4), 2.2);
+  // the near hand as in profile: the Hand's black hand raised, the Prophet's on her drum, the dead's reaching
+  if (f.arms === 'censer' || f.arms === 'staff' || f.arms === 'claws')
+    part(p, (l) => {
+      const dx = B * 0.72 + 1.4;
+      const [v, y] =
+        f.arms === 'censer'
+          ? st === 1 ? [h + 5.4, sh + 2] : st === 0 ? [h + 1.6, sh + 5] : st === 2 ? [h + 4.6, sh - 1] : [h + 4.8, sh + 3.4]
+          : f.arms === 'staff'
+            ? st === 1 ? [h + dx, hip + 1.6] : st === 0 ? [h + dx - 0.6, sh + 3.4] : st === 2 ? [h + dx + 0.4, hip + 3] : [h + 0.6 - stride, hip + 0.6]
+            : st === 0 ? [h + 1.6, sh + 3.4] : st === 1 ? [h + 5, sh - 3.6] : st === 2 ? [h + 3.8, hip] : [h + 5.2, sh - 0.6];
+      const n = nr * (B + 0.2);
+      arm(l, P(nr * B, h + 0.2), Y(sh - 0.4), P(n, v), Y(y), f.coat, 2, f.skin, f.arms === 'censer' ? SOOT[0] : undefined);
+      const hx = r(P(n, v));
+      if (f.arms === 'censer' && (st === 0 || st === 2)) l.set(hx + 2, r(Y(y)), BITTER[3]);
+      if (f.arms === 'censer' && st === 1) flare(l, hx + 4, r(Y(y)) + 1, 2.4);
+      if (f.arms === 'claws') l.set(hx + 2, r(Y(y)) + 1, f.skin[3]);
     });
   // the Sabotusk's near arm pumping as he runs, or reaching up to his fuse
   if (f.arms === 'keg')
@@ -1086,6 +1171,7 @@ const HEADS: Record<Gear, HeadArt> = {
     down: ['...rr...', '..AAah..', '.AAaahh.', 'AAhmmhhZ', 'AameemhZ', 'ahmMMmZZ', 'nrhMMhrn', '.nNhhNn.'],
     side: ['..rr....', '.AAah...', 'AAaaah..', 'Aaahhmm.', 'aahhhem.', 'ahhZhMm.', 'rnnNhM..', 'nNN.....'],
     up: ['...rr...', '..AAah..', '.AAaahh.', 'AAaaahhZ', 'Aaaahhhh', 'aahhhhZZ', 'rnnnnNNN', '.nNNNNN.'],
+    three: ['...rr...', '..AAah..', '.AAaahh.', 'AAahmmhZ', 'AaameemZ', 'aahmMMmZ', 'rnnhMMhr', '.nNNhhN.'],
     jaw: 6,
   },
   // white hair drawn back, braids down over the shoulders to bone beads
@@ -1093,6 +1179,7 @@ const HEADS: Record<Gear, HeadArt> = {
     down: ['..wWw..', '.wWWWWv', 'wWSKSWv', 'WeSKSeW', 'WtSqStW', 'vTsSsTv', 'v.sss.v', 'v.....v', 'T.....T'],
     side: ['.wWWw..', 'wWWWWW.', 'wWWSKe.', 'WWsSSSq', 'vWsSSqt', 'v.sssT.', 'v......', 'T......'],
     up: ['..wWw..', '.wWWWWv', 'wWWWWWv', 'WWWWWWv', 'vWWWWWv', 'v.WWW.v', 'v.....v', 'T.....T'],
+    three: ['..wWw..', '.wWWWWv', 'wWWSKSe', 'WWeSKSe', 'vWtSqSt', 'v.TsSsT', 'v..sss.', 'v......', 'T......'],
     jaw: 6,
   },
   // bare and shaved, a team headband tied round the brow (the Drudge)
@@ -1110,6 +1197,7 @@ const HEADS: Record<Gear, HeadArt> = {
     down: ['.nrrrn', 'nrRRrN', 'nr$rnN', 'SeKSeS', 'sSqqSs', '.TsST.'],
     side: ['.nrrrn.', 'nrRRrn.', 'Nn$rrn.', '.sSKeS.', '.sSSSq.', '..ssT..'],
     up: ['.nrrrn', 'nrRRrN', 'nrrrnN', 'sSNNSs', '.sSSs.'],
+    three: ['.nrrrn', 'nrRRrN', 'nrr$rN', 'sSeKSe', 'ssSqqS', '..sST.'],
     jaw: 5,
   },
   // a team head-wrap knotted behind, its tails hanging, goggles down over the eyes (the Sabotusk)
@@ -1189,14 +1277,14 @@ const RAWHIDE = [0x4a3c2a, 0x6e5a3e, 0x927a56, 0xb09a72, 0xc8b48a];
 // (the bodies a step taller and broader than the first pass: at 1x the line stood smaller than a Rimeling)
 // (the Drudge and the Borrowed wear the side's tabard: a loincloth and a sack were too small to carry a side at 1x)
 export const DRUDGE_F: Folk = { ...base, quarter: true, hip: 3.6, sh: 6.8, hy: 8.2, hr: 2.3, broad: 3, hunch: 3.6, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'bare', arms: 'mallet', sack: true, drape: 'tabard', tusks: 'full' };
-export const CONSCRIPT_F: Folk = { ...base, hip: 5, sh: 9.8, hy: 11.8, hr: 2.5, broad: 5.2, hunch: 3.2, splay: 2.6, stance: 2.6, coat: QUILT, legs: BREECH, skin: SKIN, gear: 'helm', arms: 'cleaver', shield: true, drape: 'cape', kilt: true, tusks: 'full' };
+export const CONSCRIPT_F: Folk = { ...base, quarter: true, hip: 5, sh: 9.8, hy: 11.8, hr: 2.5, broad: 5.2, hunch: 3.2, splay: 2.6, stance: 2.6, coat: QUILT, legs: BREECH, skin: SKIN, gear: 'helm', arms: 'cleaver', shield: true, drape: 'cape', kilt: true, tusks: 'full' };
 export const ROCKET_F: Folk = { ...base, w: 48, quarter: true, hip: 5.4, sh: 10.4, hy: 12.6, hr: 2.4, broad: 3.9, hunch: 1.2, coat: JERKIN, legs: BREECH, skin: SKIN, gear: 'cap', arms: 'rocket', drape: 'rag', pelt: true, tusks: 'full' };
 export const SPOTTER_F: Folk = { ...ROCKET_F, coat: QUILT, gear: 'helm', spotter: true };
-export const HAND_F: Folk = { ...base, h: 32, foot: 28, hip: 7.4, sh: 13.6, hy: 16, hr: 2.4, broad: 2.8, hunch: 0.6, coat: SOOT, legs: SOOT, robe: SOOT, flare: 1.8, skin: SKIN, gear: 'hood', arms: 'censer', drape: 'stole', tusks: 'full' };
+export const HAND_F: Folk = { ...base, quarter: true, h: 32, foot: 28, hip: 7.4, sh: 13.6, hy: 16, hr: 2.4, broad: 2.8, hunch: 0.6, coat: SOOT, legs: SOOT, robe: SOOT, flare: 1.8, skin: SKIN, gear: 'hood', arms: 'censer', drape: 'stole', tusks: 'full' };
 export const SABO_F: Folk = { ...base, quarter: true, hip: 5.4, sh: 8, hy: 9, hr: 2.3, broad: 2.8, hunch: 5.6, stance: 3.6, splay: 1.2, coat: [0x2a201a, 0x3e3026, 0x544232, 0x6a5640, 0x806a50], legs: BREECH, skin: SKIN, gear: 'wrap', arms: 'keg', drape: 'rag', cloth: STRAP, tusks: 'full' };
 // (1.4x a Conscript, the outline pass: at a step over the line she was one more robe in a crowd)
-export const RUK_F: Folk = { w: 40, h: 42, foot: 38, hip: 9.2, sh: 18.4, hy: 21.2, hr: 3, broad: 5.4, hunch: 1.4, coat: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], legs: SOOT, robe: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], skin: SKIN, gear: 'braids', arms: 'staff', drape: 'mantle', pelt: true, hem: true, drum: true, tusks: 'full' };
-export const DEAD_F: Folk = { ...base, hip: 5.8, sh: 10.8, hy: 12.6, hr: 2.3, broad: 2.6, hunch: 2.2, coat: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46, 0x6a6058], legs: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46], skin: DEAD, splay: 1.4, gear: 'dead', arms: 'claws', drape: 'tabard', pelt: true, tusks: 'stub' };
+export const RUK_F: Folk = { quarter: true, w: 40, h: 42, foot: 38, hip: 9.2, sh: 18.4, hy: 21.2, hr: 3, broad: 5.4, hunch: 1.4, coat: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], legs: SOOT, robe: [0x1e1814, 0x30261e, 0x44362a, 0x5a4836, 0x705a44], skin: SKIN, gear: 'braids', arms: 'staff', drape: 'mantle', pelt: true, hem: true, drum: true, tusks: 'full' };
+export const DEAD_F: Folk = { ...base, quarter: true, hip: 5.8, sh: 10.8, hy: 12.6, hr: 2.3, broad: 2.6, hunch: 2.2, coat: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46, 0x6a6058], legs: [0x1e1c1c, 0x2e2a28, 0x403a36, 0x544c46], skin: DEAD, splay: 1.4, gear: 'dead', arms: 'claws', drape: 'tabard', pelt: true, tusks: 'stub' };
 
 /** A Folk as a rig painter; the dead shuffle at half stride. */
 export function folk(f: Folk): Painter {

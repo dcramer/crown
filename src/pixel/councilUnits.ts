@@ -254,7 +254,8 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
 
   // (turned, what rides on the back leans with the facing, foreshortened: its profile drawing over a narrower box)
   const fr3: Frame = { ...f, bx: x3 + Math.floor((fw + fd) / 2) - Math.round(s.body.d * 0.35), bw: Math.round(s.body.d * 0.7) };
-  if (s.behind) q3 ? layer(p, (l) => s.behind!(l, fr3, pose)) : s.wideBack && q ? layer(p, (l) => s.behind!(l, fb, pose)) : gear((l) => s.behind!(l, f, pose), back);
+  // (a throne's back spans the turned box whole, as head-on: over the narrow profile box its two posts closed into a cap)
+  if (s.behind) q3 ? layer(p, (l) => s.behind!(l, s.wideBack ? { ...fb, bx: x3, bw: fw + fd } : fr3, pose)) : s.wideBack && q ? layer(p, (l) => s.behind!(l, fb, pose)) : gear((l) => s.behind!(l, f, pose), back);
   if (s.hem) {
     if (side) gear((l) => arm(l, sB, pose.hB, true));
     if (q) layer(p, (l) => pauldron(l, [q > 0 ? tx + tw : tx - 1, shY], true));
@@ -291,7 +292,12 @@ export function bot(s: BotSpec, view: View, act: Act, i: number, turn = 0): Pix 
     gear((l) => arm(l, sA, pose.hA, false));
     if (s.front) gear((l) => s.front!(l, f, pose));
   }
-  if (q3) layer(p, (l) => box3(l, s, x3, by, fw, fd, q3, dim));
+  if (q3)
+    layer(p, (l) => {
+      box3(l, s, x3, by, fw, fd, q3, dim);
+      // a wrought that draws its own face (a cockpit, a hatch) draws it on the broad face, as head-on or from behind
+      s.dress?.(l, { ...fb, bx: q3 > 0 ? x3 + fd : x3, bw: fw });
+    });
   else layer(p, (l) => {
     const bx = tx,
       bw = tw;
@@ -933,6 +939,7 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
 // behind its shoulders made it one round blob in flat black).
 
 const PARISHIELD: BotSpec = {
+  quarter: true,
   W: 34,
   H: 44,
   // (a short block, so the bell's stone shows under it for the plate)
@@ -1017,6 +1024,7 @@ const PARISHIELD: BotSpec = {
 // steps out of; two stacks on its back.
 
 const GOLEM: BotSpec = {
+  quarter: true,
   W: 46,
   body: { w: 24, h: 19, top: 3, d: 18 },
   crown: { w: 12, h: 3, d: 9 },
@@ -1093,6 +1101,7 @@ const GOLEM: BotSpec = {
 // under the stepped verdigris mitre of the Undrunk council.
 
 const ASHLAR_SUIT: BotSpec = {
+  quarter: true,
   W: 46,
   body: { w: 20, h: 15, top: 2, d: 15 },
   slot: { w: 0, y: 0, h: 0 },
@@ -1267,6 +1276,7 @@ function pylon(l: Pix, x: number, y0: number, h: number, k: number, phase: numbe
 function colossusSpec(k: number, engine = true): BotSpec {
   const n = (v: number) => Math.round(v * k);
   return {
+    quarter: true,
     W: 2 * n(32),
     body: { w: n(28), h: n(20), top: n(3), d: n(20) },
     crown: { w: n(14), h: n(7), d: n(11) },
@@ -1357,7 +1367,7 @@ const COLOSSUS_SITE = colossusSpec(1, false);
 // crank-fed bolt-thrower laid along its back and out past its front, the slot across the front end (a wedge with a
 // hound's muzzle and a bow's limbs swept over it read as a bird, and the limbs as a bow).
 
-function mangoose(view: View, act: Act, i: number): Pix {
+function mangoose(view: View, act: Act, i: number, turn = 0): Pix {
   const W = 40,
     H = 34;
   const p = new Pix(W, H);
@@ -1395,15 +1405,34 @@ function mangoose(view: View, act: Act, i: number): Pix {
     // back wrapped the block in the side's colour: DISTINCTNESS "At night")
     const x0 = bc - 15,
       bw = 30;
+    const hull = (l: Pix, bx: number, w: number, gap: [number, number] = [0, -1]) => {
+      l.rect(bx + 1, by + 7, w - 2, 2, VERD[1]);
+      block(l, bx, by, w, 9, 2);
+      lip(l, bx, by + 2, w, ...gap);
+      patina(l, bx, by + 7, w);
+      band(l, bx, by + 7, w, 3);
+    };
     layer(p, (l) => {
-      l.rect(x0 + 1, by + 7, bw - 2, 2, VERD[1]);
-      block(l, x0, by, bw, 9, 2);
-      lip(l, x0, by + 2, bw, x0, bc + 3);
-      patina(l, x0, by + 7, bw);
-      l.rect(x0 + bw - 6, by + 3, 6, 1, LIME[5]);
-      slot(l, x0 + bw - 6, by + 4, 6, 2, dim);
-      band(l, x0, by + 7, bw, 3);
-      plate(l, bc - 11, by + 3, 9, 6);
+      if (!turn) {
+        hull(l, x0, bw, [x0, bc + 3]);
+        l.rect(x0 + bw - 6, by + 3, 6, 1, LIME[5]);
+        slot(l, x0 + bw - 6, by + 4, 6, 2, dim);
+        plate(l, bc - 11, by + 3, 9, 6);
+        return;
+      }
+      // turned, the flank and the front end (or, turned away, the back end) side by side, square, as the Parcival's:
+      // the long block foreshortened a little, the slot across the front end toward the camera and the plate on the flank
+      const fw = 9,
+        flank = turn > 0 ? x0 + 1 : x0 + 1 + fw,
+        face = turn > 0 ? x0 + bw - 1 - fw : x0 + 1;
+      hull(l, flank, bw - 2 - fw, [flank, flank + 12]);
+      // (turned away, the plate toward the flank's leading end, clear of the near leg)
+      plate(l, flank + (turn > 0 ? 3 : 10), by + 3, 8, 6);
+      hull(l, face, fw);
+      if (turn > 0) {
+        l.rect(face + 1, by + 3, fw - 2, 1, LIME[5]);
+        slot(l, face + 1, by + 4, fw - 2, 2, dim);
+      } else grille(l, face + 2, by + 3, fw - 4, 1);
     });
     // the bolt-thrower on its back: a verdigris rail ending short of the hull's front (out past it, it read as a
     // second long gun beside the Parcival's), the crank's housing at the breech, short square limbs near its end, all
@@ -1687,7 +1716,7 @@ const DRAW: Partial<Record<string, { W: number; H?: number; draw: Draw; air?: bo
   golem: wrought(GOLEM),
   councillor: wrought(ASHLAR_SUIT),
   colossus: wrought(COLOSSUS),
-  cavalry: { W: 40, H: 34, draw: mangoose },
+  cavalry: { W: 40, H: 34, draw: mangoose, turns: true },
   sapper: { W: 24, draw: beadle },
   air: { W: 40, draw: torcher, air: true, flat: true },
   scout: { W: 28, draw: hummingKite, air: true, flat: true },
