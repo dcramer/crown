@@ -6,7 +6,7 @@
 import type { UnitKey } from '../../core/defs';
 import type { MWFrames } from '../mwUnits';
 import type { Painter } from '../elms/rig';
-import { gnashRig } from './rig';
+import { rigFrames } from '../elms/rig';
 import { bladderFrames, porcaFrames } from './air';
 import { hogtillery, hogvester, hogvesterEmpty, hogvesterPart, mammoth, tuskRider } from './beasts';
 import { flameTankard } from './tankard';
@@ -51,6 +51,6 @@ export function gnashUnitFrames(k: UnitKey, team: number, variant = ''): { m: MW
   let m = cache.get(key);
   // (those on foot get a lit top edge: cap, hood and shoulders, so a brown line keeps its shape on brown ground; not
   // the dark helm and its crest, where the lift drew a pale line over the head: the head rule)
-  if (!m) cache.set(key, (m = fly ? fly(team) : GNASH_FOOT.has(k) ? litHats(gnashRig(p!, team), undefined, UNLIT) : gnashRig(p!, team)));
+  if (!m) cache.set(key, (m = fly ? fly(team) : GNASH_FOOT.has(k) ? litHats(rigFrames(p!, team), undefined, UNLIT) : rigFrames(p!, team)));
   return { m, flyer: !!fly };
 }

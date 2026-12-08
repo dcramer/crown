@@ -139,8 +139,11 @@ export class AI implements Core {
   guardedSite() {
     return this.econ.guarded;
   }
-  canSpend(c: Cost) {
-    return this.econ.canSpend(c);
+  canSpend(c: Cost, half = false) {
+    return this.econ.canSpend(c, half);
+  }
+  producersShort() {
+    return this.econ.producersShort();
   }
   findSpot = (k: BuildingKey, x: number, z: number, minR: number, maxR: number) => this.econ.findSpot(k, x, z, minR, maxR);
   assignBuilder(k: BuildingKey, spot: [number, number]) {

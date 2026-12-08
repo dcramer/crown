@@ -310,12 +310,14 @@ test("a Rime Tumour buds only onto open ground all round, never beside a wood or
   s.step(20);
   const hild = s.spawn('hild', 0, maw.cx + 6, maw.cz + 6);
   hild.mana = 200;
+  const open = (tx: number, tz: number) => [-1, 0, 1].every((dz) => [-1, 0, 1].every((dx) => m.landFree(tx + dx, tz + dz)));
   let at: { tx: number; tz: number } | null = null;
   for (let r = 7; r < 12 && !at; r++)
     for (const [dx, dz] of [[r, 0], [-r, 0], [0, r], [0, -r]]) {
       const tx = maw.tx + 2 + dx,
         tz = maw.tz + 2 + dz;
-      if (!at && g.canPlace(0, 'tumour', tx, tz) && g.rime.at(tx, tz) === 1) at = { tx, tz };
+      // (on open ground all round itself: the Maw stands by its vein)
+      if (!at && g.canPlace(0, 'tumour', tx, tz) && g.rime.at(tx, tz) === 1 && open(tx, tz)) at = { tx, tz };
     }
   assert.ok(at, 'no rime to lay on');
   s.order(0, [hild], { type: 'cast', spell: 'tumour', x: at!.tx * 2 + 1, z: at!.tz * 2 + 1 });

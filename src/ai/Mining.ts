@@ -3,7 +3,7 @@
  * our drops serves with room left, a vein's miners count as crew places, and a vein is ours once a drop stands by it.
  * Economy calls it for any people with a CARRY rule; it allocates nothing per think.
  */
-import { buildingDef, type Team } from '../core/defs';
+import { buildingDef, type BuildingKey, type Team } from '../core/defs';
 import { dhypot } from '../core/dmath';
 import type { Game } from '../core/Game';
 import type { Building } from '../entities/Building';
@@ -16,11 +16,16 @@ export class Mining {
   /** The veins no drop of ours serves yet, refilled by unserved(). */
   private open: Building[] = [];
 
+  /** What claims a vein: a camp, or for a people without camps its first drop (a Maw). */
+  readonly claims: BuildingKey;
+
   private constructor(
     private g: Game,
     private team: Team,
     private rule: CarryRule,
-  ) {}
+  ) {
+    this.claims = rule.drops.includes('mineworks') ? 'mineworks' : rule.drops[0];
+  }
 
   static for(g: Game, team: Team): Mining | null {
     const rule = CARRY[g.players[team].faction];

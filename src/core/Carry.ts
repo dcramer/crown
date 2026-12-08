@@ -27,12 +27,19 @@ export interface CarryRule {
   drops: readonly BuildingKey[];
   /** Miners a vein takes at once. */
   miners: number;
-  /** Gold a second a vein yields with `miners` on it, walks included: measured (tests/carry.test.ts pins it), not derived. */
+  /** How near a drop must stand to a vein for its miners to work it, in tiles (from the vein's centre to the drop's edge). */
+  reach: number;
+  /** Workers the match starts mining (the rest are free to build). */
+  start: number;
+  /** Gold a second a vein yields with `miners` working it from a drop beside it, measured (tests/carry.test.ts pins it): the AI's sums. */
   draw: number;
 }
 
 export const CARRY: Partial<Record<Faction, CarryRule>> = {
-  crown: { load: 40, dig: 13, drops: ['hall', 'keep', 'castle', 'mineworks'], miners: 4, draw: 27 },
+  crown: { load: 40, dig: 13, drops: ['hall', 'keep', 'castle', 'mineworks'], miners: 4, reach: 6, start: 2, draw: 27 },
+  // the Rimeswarm (StarCraft's Zerg): no camps, the Maw is the drop; short loads streamed home, a vein's Maw serves it
+  // from its own ring (6–8 tiles out; the first Maw stands in its home vein's: seatStart)
+  rime: { load: 12, dig: 20, drops: ['hall', 'keep', 'castle'], miners: 4, reach: 9, start: 4, draw: 28 },
 };
 
 const DROPPED = defineUsage({ id: 'carry.dropped', about: 'loads of gold carried to a drop site', people: 'crown', min: 20, after: 12 });
@@ -49,15 +56,13 @@ const tmp = new Vec3();
 /** A digging miner's path (shared: a round allocates nothing). */
 const STILL: Unit['path'] = Object.freeze([]) as unknown as Unit['path'];
 
-/** How near a drop must stand to a vein (from the vein's centre to the drop's edge) for its miners to work it. */
-const SERVED = 6 * TILE;
 /** Tiles clear between a camp and its vein: wider than a worker's reach of both, so every load is a walk (at one tile two
  * Villeins dug and dropped without a step, a crew at a works in all but name, and walled the other two off). */
 const CAMP_GAP = 4;
 
 /** A vein one of the side's drops stands beside: where its miners may go. */
 export function served(g: Game, team: Team, vein: Building, rule: CarryRule) {
-  for (const b of g.players[team].buildings) if (!b.dead && rule.drops.includes(b.key) && b.distTo(vein.cx, vein.cz) < SERVED) return true;
+  for (const b of g.players[team].buildings) if (!b.dead && rule.drops.includes(b.key) && b.distTo(vein.cx, vein.cz) < rule.reach * TILE) return true;
   return false;
 }
 
@@ -108,7 +113,44 @@ export function campSpot(g: Game, team: Team, vein: Building, toward: { x: numbe
   return best;
 }
 
-/** The match's running start for a carrying people: a camp beside the home vein (if it keeps camps), two miners on it. */
+/**
+ * Where a people whose seat is its only drop raises its first: the map's start, moved into its home vein's ring (the
+ * nearest legal spot to the vein, on the start's side), as a Zerg's hatchery stands at its minerals. Others: the start.
+ */
+export function seatStart(g: Game, faction: Faction, team: Team, tx: number, tz: number): { tx: number; tz: number } {
+  const rule = CARRY[faction];
+  if (!rule || rule.drops.includes('mineworks')) return { tx, tz };
+  const size = buildingDef(faction, 'hall').size;
+  const sx = (tx + size / 2) * TILE,
+    sz = (tz + size / 2) * TILE;
+  let vein: Building | null = null,
+    vd = 40 + (size / 2) * TILE * Math.SQRT2;
+  for (const e of g.entities)
+    if (e instanceof Building && e.key === 'goldmine' && !e.dead && dhypot(e.cx - sx, e.cz - sz) < vd) {
+      vd = dhypot(e.cx - sx, e.cz - sz);
+      vein = e;
+    }
+  if (!vein) return { tx, tz };
+  let best = { tx, tz },
+    bs = Infinity;
+  for (let z = vein.tz - 12; z <= vein.tz + 12; z++)
+    for (let x = vein.tx - 12; x <= vein.tx + 12; x++) {
+      const x0 = x * TILE,
+        z0 = z * TILE,
+        x1 = (x + size) * TILE,
+        z1 = (z + size) * TILE;
+      const edge = dhypot(Math.max(x0 - vein.cx, 0, vein.cx - x1), Math.max(z0 - vein.cz, 0, vein.cz - z1));
+      if (edge >= rule.reach * TILE) continue;
+      const score = edge + 0.25 * dhypot((x + size / 2) * TILE - sx, (z + size / 2) * TILE - sz);
+      if (score < bs && g.canPlace(team, 'hall', x, z)) {
+        bs = score;
+        best = { tx: x, tz: z };
+      }
+    }
+  return best;
+}
+
+/** The match's running start for a carrying people: a camp beside the home vein (if it keeps camps), its first miners on it. */
 export function startCarry(g: Game, p: Player, hall: Building, workers: Unit[], home: Building) {
   const rule = CARRY[p.faction as Faction];
   if (!rule) return;
@@ -121,7 +163,7 @@ export function startCarry(g: Game, p: Player, hall: Building, workers: Unit[], 
       camp.hp = camp.maxHp;
     }
   }
-  for (const w of workers.slice(0, 2)) w.command({ type: 'mine', target: home });
+  for (const w of workers.slice(0, rule.start)) w.command({ type: 'mine', target: home });
 }
 
 export class Carry {

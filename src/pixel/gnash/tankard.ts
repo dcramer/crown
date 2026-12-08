@@ -10,7 +10,7 @@ import { Pix, hash2 } from '../Pix';
 import { BITTER, BRONZE, DYE, HIDE, HOLLOW, HOT, SOOT, UNIT_INK, bar } from './kit';
 import { CONSCRIPT_F, flare, folk, puff } from './folk';
 import { BOB, type Ask } from '../elms/rig';
-import type { Beast } from './rig';
+import type { Painter } from '../elms/rig';
 
 const r = Math.round;
 type XF = (x: number) => number;
@@ -236,7 +236,7 @@ function face(a: Ask, back: boolean, beat: number): Pix {
 const paint = (a: Ask, beat: number) => (a.view === 'side' ? side(a, beat) : face(a, a.view === 'up', beat));
 
 /** At rest it boils: the flame at the lip knocking, the lid lifting, steam off it. Turned whole on the diagonals. */
-export const flameTankard: Beast = {
+export const flameTankard: Painter = {
   w: W,
   h: H,
   foot: FOOT,

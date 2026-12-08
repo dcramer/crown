@@ -211,8 +211,9 @@ interface Beast {
   idle?: (v: View, i: number) => Pix;
   /** It never strikes (the Overlorn): no attack frames to draw. */
   unarmed?: boolean;
-  /** Painted three-quarter views (`fq`, `bq`) for the diagonals, rather than the profile turned. */
-  quarter?: boolean;
+  /** Painted three-quarter views (`fq`, `bq`) for the diagonals, rather than the profile turned; `'fq'` paints only the
+   * view toward the camera and turns the profile away. */
+  quarter?: boolean | 'fq';
 }
 
 /** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
@@ -235,8 +236,9 @@ function sheetOf(b: Beast, team: number): MWFrames {
     // camera or away (the swarm drew SE, E and NE as one profile), the round sac half as far. Foreshortened a
     // twentieth, not a tenth: the swarm's team colour is in thin bands, and a dropped column took a fifth of it
     const td = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
-    const v: View = b.quarter && td ? (td > 0 ? 'fq' : 'bq') : VIEW8[dir];
-    const t = b.quarter ? 0 : td * (b.unarmed ? 0.5 : 1);
+    const q = b.quarter === true || (b.quarter === 'fq' && td > 0);
+    const v: View = q && td ? (td > 0 ? 'fq' : 'bq') : VIEW8[dir];
+    const t = q ? 0 : td * (b.unarmed ? 0.5 : 1);
     const fx = (p: Pix) => teamed(dir > 4 ? flipX(t ? turned(p, t, 0.95) : p) : t ? turned(p, t, 0.95) : p, team);
     const walk = Array.from({ length: wn }, (_, i) => fx(b.draw(v, 'walk', i)));
     const idle = b.idle ? [0, 1, 2, 3].map((i) => fx(b.idle!(v, i))) : [walk[0]];
@@ -991,6 +993,9 @@ function brineling(v: View, act: Act, i: number): Pix {
   const swell = act === 'attack' ? [0, 1, 1, 2][i] : 0;
   const roll = act === 'walk' ? i : 0;
   const bob = act === 'walk' && i % 2 ? 1 : 0;
+  // (three-quarters, the ball as it is; its stripe a little wider than head-on and its face turned a third of the way
+  // round to the heading)
+  const q = v === 'fq' || v === 'bq';
   const cx = v === 'side' ? 9 : 10,
     cy = 11 - swell * 0.5 + bob * 0.5;
   const rx = 5.6 + swell,
@@ -1015,7 +1020,7 @@ function brineling(v: View, act: Act, i: number): Pix {
         if (!l.has(x, y)) continue;
         const nx = (x + 0.5 - cx) / rx,
           ny = (y + 0.5 - cy) / ry;
-        if (v !== 'side' && Math.abs(nx) > 0.45) continue;
+        if (v !== 'side' && Math.abs(nx) > (q ? 0.62 : 0.45)) continue;
         const b = (x + roll * 2 + (y - cy) * 0.6) / 6;
         l.set(x, y, b - Math.floor(b) < 0.14 ? TEAM[1] : teamAt(lit(nx, ny) + 0.1, (cy - 1 - y) / ry));
       }
@@ -1025,10 +1030,10 @@ function brineling(v: View, act: Act, i: number): Pix {
     ], 1);
     l.set(Math.round(cx - rx * 0.5), Math.round(cy - ry * 0.3), ICE[3]);
   });
-  if (v !== 'up')
+  if (v !== 'up' && v !== 'bq')
     L(p, (l) => {
       // a small chitin face low at the front, all mouth
-      const fx = v === 'side' ? cx + rx - 1.5 : cx,
+      const fx = v === 'side' ? cx + rx - 1.5 : q ? cx + rx * 0.45 : cx,
         fy = cy + ry - 2.5;
       ball(l, fx, fy, 2.2, 1.7, HIDE, 0.05);
       l.set(Math.round(fx) + (v === 'side' ? 1 : 0), Math.round(fy) + 1, HOLLOW);
@@ -1104,6 +1109,60 @@ function lurcherBody(v: View, st: number, bob: number, flare: number): Pix {
         l.set(x - 1 + k, foot, ICE[2]);
       }
     });
+    return p;
+  }
+  if (v === 'fq' || v === 'bq') {
+    // three-quarters: the three segments running back along the heading, a little foreshortened and seen more from
+    // above; toward the camera the head low at the front with both eyes and its mandibles, turned away the tail
+    // segment nearest and the mandibles' tips past the front one. The near legs plant on the foot row, the far ones a
+    // row up the ground behind
+    const toward = v === 'fq',
+      cx = 17,
+      dir = toward ? 1 : -1;
+    // segment centres, tail to head
+    const seg: [number, number, number][] = toward
+      ? [[cx - 5, by - 1, 4.6], [cx - 1, by, 5], [cx + 3, by + 1, 4.6]]
+      : [[cx - 4, by + 1, 4.8], [cx, by, 5], [cx + 4, by - 1, 4.4]];
+    const legs = (near: boolean) => (l: Pix) =>
+      seg.forEach(([x, y], j) => {
+        const k = (j === 1 ? -1 : 1) * (near ? st : -st);
+        // (splayed out from under it as head-on, the near ones toward the camera's side: tucked under, the three
+        // pairs were one dark fringe)
+        const ox = near ? -dir * (2.6 + j * 0.6) : dir * 2.4,
+          fy = near ? foot : foot - 1,
+          ramp = near ? 0 : -0.2;
+        limb(l, x, y + 2, x + ox + k, y + 4 - (near ? 0 : 2), near ? 1.8 : 1.6, 1.5, HIDE, ramp);
+        limb(l, x + ox + k, y + 4 - (near ? 0 : 2), x + ox * 1.25 + k, fy, 1.5, 1.2, HIDE, ramp);
+        if (near) l.set(Math.round(x + ox * 1.25 + k), fy, ICE[2]);
+      });
+    L(p, legs(false));
+    L(p, (l) => seg.forEach(([x, y], j) => spine(l, x, y - 3, [1, 0, 2][j])));
+    L(p, (l) => {
+      if (!toward) {
+        // the head and its mandibles past the front segment
+        ball(l, cx + 7, by - 1.5, 2.4, 1.8, HIDE, -0.04);
+        blade(l, cx + 8, by - 1, cx + 10, by - 2, cx + 11, by - 1, 0.9);
+      }
+      const [tx, ty] = toward ? [cx - 8, by - 1] : [cx - 7, by + 2];
+      limb(l, tx, ty, tx - 3, ty + 2 - bob, 2.4, 1);
+      for (const [x, y, rx] of seg) shell(l, x, y, rx, 3.6, { team: 0.5, ridge: 0.34, bands: 1, dir: -1 });
+      crest(l, seg.map(([x, y]) => [Math.round(x), Math.round(y) - 3] as [number, number]), 1);
+      rimlit(l);
+    });
+    // (the head on its own inked layer, nearest the camera: drawn in with the segments it sank into the front one)
+    L(p, (l) => {
+      if (toward) {
+        // the head low at the front, turned with the body: both eyes, a dark mouth, the near mandible under it and the
+        // far one past it
+        ball(l, cx + 8, by + 2.5, 3, 2.3, HIDE, 0.1);
+        l.rect(cx + 8, by + 3, 2, 1, HOLLOW);
+        eye(l, cx + 7, by + 2);
+        eye(l, cx + 9, by + 2);
+        blade(l, cx + 10, by + 2, cx + 12, by + 3, cx + 11, by + 5, 0.9);
+        blade(l, cx + 7, by + 4, cx + 7, by + 6, cx + 9, by + 6, 0.9);
+      }
+    });
+    L(p, legs(true));
     return p;
   }
   const cx = 17,
@@ -1210,6 +1269,59 @@ function coldMaw(v: View, act: Act, i: number): Pix {
     limb(l, x + k, y - 2, x + d, foot, 2.8, 1.8, HIDE, bias - 0.05);
     l.set(Math.round(x + d), foot, ICE[2]);
   };
+  if (v === 'fq') {
+    // three-quarters toward the camera: the profile turned toward us, the long jaw low and running forward at us with
+    // the hump dragged behind, the gape opened our way so the Mouth's light shows down the gullet
+    const dx = hit ? [0, -1, 2, 1][i] : 0;
+    const hx = 13 + dx,
+      hy = foot - 10 + bob;
+    const tx = hx + 18,
+      ly = hy + 5;
+    const uy = hy - 4 - gape * 0.95;
+    L(p, (l) => {
+      leg(l, 7, foot - 6 + bob, -2, -3 - st, -0.22);
+      leg(l, hx + 3, hy + 4, 3, 7 + st, -0.22);
+    });
+    L(p, (l) => {
+      for (const x of [2, 7]) blade(l, x, foot - 12 + bob, x - 3, foot - 13 + bob, x - 6, foot - 13 + bob, 1.1, false, true);
+      shell(l, 7, foot - 7 + bob, 8, 5, { team: 0.4, ridge: 0.4, bands: 2, dir: -1, bias: -0.06 });
+    });
+    L(p, (l) => {
+      // the far lip of the lower jaw, across the floor of the mouth from the near one
+      limb(l, hx, hy - 1, tx - 3, ly - 4, 2.2, 1.4, HIDE, -0.1);
+    });
+    L(p, (l) => {
+      // the gullet: the floor of the open mouth, the Mouth's light deep at the hinge
+      l.poly([
+        [hx - 1, hy - 2],
+        [hx + 12, uy + 5],
+        [tx - 2, ly - 3],
+        [hx + 1, hy + 2],
+      ], (x, y) => tone(THROAT, 1 - (x - hx) * 0.05, x, y));
+    });
+    L(p, (l) => {
+      jawPlate(l, hx - 2, hy + 2, tx + 1, ly, 6, 3, false);
+      for (let x = hx + 3; x <= tx - 1; x += 3) l.set(x, Math.round(hy + 2 + ((x - hx) / 18) * (ly - hy - 2) - 2), ICE[2]);
+    });
+    L(p, (l) => {
+      jawPlate(l, hx - 2, hy - 3, tx - 2, uy, 7, 3, true);
+      for (let k = 0; k < 4; k++) {
+        const t = 0.35 + k * 0.18,
+          x = Math.round(hx - 2 + (tx - hx) * t),
+          y = Math.round(hy - 3 + (uy - hy + 3) * t + (3.4 - 2 * t));
+        l.set(x, y, ICE[3]);
+        l.set(x, y + 1, ICE[1]);
+      }
+      eye(l, hx + 2, Math.round(hy - 5 - gape * 0.15));
+      eye(l, hx + 5, Math.round(hy - 5 - gape * 0.25));
+    });
+    L(p, (l) => {
+      leg(l, 10, foot - 4 + bob, -3, -1 + st);
+      leg(l, hx + 5, hy + 5, 2, 6 - st);
+    });
+    if (hit && i === 2) for (const [x, y] of [[tx, uy - 4], [tx + 1, uy - 7], [tx - 1, uy - 9]]) p.set(x, Math.round(y), ICE[3]);
+    return p;
+  }
   if (v === 'side') {
     const dx = hit ? [0, -1, 2, 1][i] : 0;
     // the hinge, low at the back of the jaw
@@ -1589,6 +1701,38 @@ function overlorn(v: View, i: number, seer = false): Pix {
         [24, by - 4],
       ], 2, true, true);
       if (seer) stalk(l, 20, by - 5);
+    });
+    return p;
+  }
+  if (v === 'fq' || v === 'bq') {
+    // three-quarters: the great sac as broad as head-on, its near lobe trailing behind and the front lobe ahead under
+    // the face (toward the camera; turned away the face is past it), the cap over it with the mantle's team rim all round
+    const toward = v === 'fq',
+      cx = 19;
+    L(p, (l) => {
+      for (const [x, len] of [[-9, 8], [-4, 11], [2, 12], [7, 9]] as const) tendril(l, cx + x, by + 9 + (x > 0 ? 1 : 0), len, -1, sw(x + 9));
+    });
+    L(p, (l) => {
+      sac(l, cx, by + 4, 11.5, 7.8);
+      sac(l, cx - 6, by + 7, 6.5, 5);
+      sac(l, cx + 6, by + (toward ? 7 : 6), 6.5, 5.2);
+      if (toward) {
+        l.ellipse(cx + 7.5, by + 6, 3.2, 2.6, HOLLOW);
+        eye(l, cx + 6, by + 5, seer);
+        eye(l, cx + 9, by + 5, seer);
+      }
+    });
+    L(p, (l) => {
+      shell(l, cx, by - 1, 11, 5, { team: 0.58, rim: 0.42, bands: 2, dir: -1, pale: true });
+      // the near flap out behind, the far one short past the cap's far edge
+      limb(l, cx - 9, by, cx - 15, by - 3 - (i % 8 > 3 ? 1 : 0), 4, 1.6, BONE, -0.05);
+      limb(l, cx + 8, by - 2, cx + 12, by - 5 - (i % 8 > 3 ? 1 : 0), 3, 1.4, BONE, -0.12);
+      crest(l, [
+        [cx - 6, by - 5],
+        [cx + 1, by - 6],
+        [cx + 6, by - 5],
+      ], 2, true, true);
+      if (seer) stalk(l, cx, by - 5);
     });
     return p;
   }
@@ -2031,12 +2175,12 @@ const BEASTS: Partial<Record<string, Beast>> = {
   worker: { cell: 24, foot: 21, draw: drain, quarter: true, sit: (v) => drainBody(v, 0, 0, 0, true), idle: (v, i) => drainBody(v, i === 2 ? 1 : 0, 0, i === 3 ? 1 : 0) },
   melee: { cell: 20, foot: 17, draw: rimeling, quarter: true, idle: (v, i) => rimeling(v, 'idle', i) },
   ranged: { cell: 28, foot: 25, draw: hydrolisk, quarter: true, idle: (v, i) => hydrolisk(v, 'idle', i) },
-  sapper: { cell: 20, foot: 17, draw: brineling },
-  cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow, idle: (v, i) => lurcher(v, 'idle', i) },
-  siege: { cell: 38, foot: 34, draw: coldMaw, idle: (v, i) => coldMaw(v, 'idle', i) },
+  sapper: { cell: 20, foot: 17, draw: brineling, quarter: true },
+  cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow, quarter: true, idle: (v, i) => lurcher(v, 'idle', i) },
+  siege: { cell: 38, foot: 34, draw: coldMaw, quarter: 'fq', idle: (v, i) => coldMaw(v, 'idle', i) },
   wearer: { cell: 42, foot: 38, draw: glacialisk, idle: (v, i) => glacialisk(v, 'idle', i) },
   air: { cell: 36, foot: 30, draw: mutelisk, air: true },
-  scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true, unarmed: true },
+  scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true, unarmed: true, quarter: true },
   hild: { cell: 40, foot: 37, draw: hild, quarter: true },
   hand: { cell: HAND_CELL, foot: HAND_FOOT, draw: hand, idle: (v, i) => hand(v, 'idle', i) },
 };

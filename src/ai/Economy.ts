@@ -357,6 +357,7 @@ export class Economy {
 
   private tierWanted(hall: Building): BuildingKey | null {
     const p = this.p;
+    if (this.ai.plan.tierWaits()) return null;
     if (hall.key === 'hall' && p.has('barracks') && this.g.time > this.tierAt('keep')) return 'keep';
     if (hall.key === 'keep' && p.meets(this.bdef('castle').requires) && this.g.time > this.tierAt('castle')) return 'castle';
     return null;
@@ -388,8 +389,7 @@ export class Economy {
     if (sites >= maxSites) return;
     // production to match income: a barracks keeps busy on about 30 gold a second
     const fk = this.ai.plan.factory;
-    const prods = this.count(fk);
-    if (p.has(fk) && prods < Math.min(this.ai.diff === 'easy' ? 2 : 9, this.productionIncome()) && p.gold - this.reserve.gold >= this.bdef(fk).cost.gold) {
+    if (this.producersShort() && p.gold - this.reserve.gold >= this.bdef(fk).cost.gold) {
       go(fk, this.spotFor(fk, hall));
       if (sites >= maxSites) return;
     }
@@ -411,6 +411,14 @@ export class Economy {
     const busy = this.producers().every((b) => !free(b) || b.key !== fk);
     if (busy && this.count(fk) < (this.ai.diff === 'easy' ? 2 : 9) && p.gold - this.reserve.gold > 1500) go(fk, this.spotFor(fk, hall));
     this.upgradeTowers();
+  }
+
+  /** Fewer barracks than the income keeps busy (a Gnash Hand bought at the Yurt and not yet down counts). */
+  producersShort() {
+    const p = this.p,
+      fk = this.ai.plan.factory;
+    const n = this.count(fk) + (p.faction === 'horn' ? this.g.gnash.holdsKey(p.team, fk) : 0);
+    return p.has(fk) && n < Math.min(this.ai.diff === 'easy' ? 2 : 9, this.productionIncome());
   }
 
   /**
@@ -550,13 +558,13 @@ export class Economy {
     const filling = !!this.mining?.short(this.veins) && !this.runningDry();
     const vein = veinBusy || filling ? null : this.safeSite(this.mining?.unserved(this.veins) ?? this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
     this.claimable = !!vein || !!ley || !!this.guarded;
-    const cost = this.bdef('mineworks').cost.gold;
+    const cost = this.bdef(this.mining?.claims ?? 'mineworks').cost.gold;
     // a works pays for itself in half a minute: once the first soldiers are coming, it's what gold is saved for
     // (once the first soldier is out: the army comes first)
     // (after what's already held back this think: the farm, a builder on its way, a tier, a champion)
     const free = p.gold - this.reserve.gold;
     if (vein && free < cost && this.ai.armySize() >= 1) this.reserve.gold += cost;
-    if (vein && free >= cost && (this.mining ? this.goCamp(vein, hall) : this.go('mineworks', vein))) {
+    if (vein && free >= cost && (this.mining ? this.goCamp(vein, hall) || this.ai.plan.claimVein(vein) : this.go('mineworks', vein))) {
       if (!home(vein)) {
         this.nextExpand = g.time + this.ai.level.expandEvery;
         this.ai.escort(vein);

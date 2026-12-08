@@ -88,19 +88,21 @@ test('a vein mined dry is left spent, and its miners move on', () => {
   s.dispose();
 });
 
-test('a vein with a full crew of miners yields its rule\'s draw, walks included, on every seed: no two jam the lane', () => {
-  for (const seed of [1, 2, 3, 4, 5]) {
-    const s = scenario({ sides: ['crown', 'horn'], seed });
-    const vein = homeVein(s);
-    const hall = s.buildings(0, 'hall')[0];
-    const miners = s.units(0, 'worker');
-    while (miners.length < rule.miners) miners.push(s.spawn('worker', 0, hall.cx + 6, hall.cz + 6));
-    s.order(0, miners.slice(0, rule.miners), { type: 'mine', target: vein });
-    s.step(15);
-    const v0 = vein.gold;
-    s.step(60);
-    const drawn = (v0 - vein.gold) / 60;
-    assert.ok(Math.abs(drawn - rule.draw) / rule.draw < 0.15, `seed ${seed}: the vein gave ${drawn.toFixed(1)} a second, the rule says ${rule.draw}`);
-    s.dispose();
+test('each people’s draw is what a full vein yields: a load or dig change can’t leave the AI’s sums stale', () => {
+  // (every seed: at a one-tile camp gap two Villeins once pinned themselves between the camp and the vein)
+  for (const [f, seeds] of [['crown', [1, 2, 3, 4, 5]], ['rime', [1, 2, 3]]] as const) {
+    const r = CARRY[f]!;
+    for (const seed of seeds) {
+      const s = scenario({ sides: [f, 'horn'], map: 'vale', seed });
+      const hall = s.buildings(0, 'hall')[0];
+      const vein = veins(s).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
+      s.order(0, s.units(0, 'worker').slice(0, r.miners), { type: 'mine', target: vein });
+      s.step(20);
+      const v0 = vein.gold;
+      s.step(60);
+      const rate = (v0 - vein.gold) / 60;
+      assert.ok(Math.abs(rate - r.draw) <= r.draw * 0.15, `${f} (seed ${seed}): a full vein yields ${rate.toFixed(1)} a second; draw says ${r.draw}`);
+      s.dispose();
+    }
   }
 });

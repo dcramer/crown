@@ -12,7 +12,7 @@ The Rimebound became **the Rimeswarm** in the redesign of 2026-12-01 (design pag
 
 1. **Larvae.** Each Maw (the seat, at any tier) holds up to 3 larvae and grows one every 19 s; a new Maw starts with one. Every unit is chosen at a Maw: a larva becomes an icy cocoon for the unit's training time, then the unit, and a Maw's cocoons hatch side by side (eight in its queue). Rimelings hatch two to a larva. Tech buildings unlock units but train nothing. More production means more Maws.
 2. **Drains become buildings.** A Drain morphs into the building it's told to build and is spent (an Ice Wall spares it; a cancelled site gives it back).
-3. **Rime is creep.** Only Maws (7 tiles), Shrunken Colonies (6) and Rime Tumours (5) spread it, one tile every 2 s (decision 15). Their buildings other than Frost Pits stand only on their own rime. Foes on it move ×0.75. When its source dies the rime melts back.
+3. **Rime is creep.** Only Maws (7 tiles), Shrunken Colonies (6) and Rime Tumours (5) spread it, one tile every 2 s (decision 15). Their buildings other than a Maw stand only on their own rime. Foes on it move ×0.75. When its source dies the rime melts back.
 4. **Supply** comes from each Maw (6) and from Overlorns (8): slow, unarmed floating sacs that scout. Kill one and they lose its supply. A Rimeling pair takes both its supplies and can't hatch over the cap (decision 6). No Cairns.
 5. **Regeneration.** Every unit mends 0.5 hp a second anywhere and 2 on its own rime; the Overmaw's Hand mends only on rime (decision 15).
 6. **Morphs.** A Rimeling becomes a Brineling (bursts on contact), a Hydrolisk a Lurcher (strikes only burrowed, a line of ice spines), an Overlorn an Oversneer (a detector).
@@ -21,7 +21,7 @@ The Rimebound became **the Rimeswarm** in the redesign of 2026-12-01 (design pag
 9. **Chill.** Their spines and bolts chill: up to 3 stacks, each −10% move and attack speed, for 4 s. A foe at three stacks on rime is **Frozen** for 2 s: it can't move or attack, and takes half damage. (Rimelings' blows don't chill.)
 10. **Ley storms hurt them.** Rime stops spreading and melts back to two rings around each source; units off rime lose 0.5 hp a second down to 10; Ice Walls weep.
 
-**Gathering** (the user, 2026-12-07: each people gathers as its homage does, and the peoples differ): **carry.** Drains mine at a vein and stream each load to the nearest Maw (StarCraft's drones to the hatchery); a new Maw by a vein is how the swarm expands. Being built by the Rimeswarm's builder, who decides what becomes of the Frost Pit.
+**Gathering** (the user, 2026-12-07: each people gathers as its homage does, and the peoples differ): **carry.** Drains mine at a vein and stream each load to the nearest Maw (StarCraft's drones to the hatchery); a new Maw by a vein is how the swarm expands. There is no Frost Pit and no camp: the Maw is the only drop (`CARRY.rime` in `src/core/Carry.ts`: a load of 12, dug at 20 a second, four Drains to a vein, since a fifth jams at the vein and the Maw; a Maw serves the veins within 9 tiles of its edge, and a full vein yields about 28 a second). The first Maw stands in its home vein's ring (`seatStart`: the map's start is 12.5 tiles from the vein, too far for a short load) and its four Drains mine from the first second. A Maw costs 1,100 gold (a seat elsewhere is 1,600). Income per Drain at real minutes 3, 6 and 12 against the Empire: 489, 668 and 731 gold a minute (the Frost Pit's: 568, 569 and 626), with 8.9, 10.9 and 13.7 Drains (8.0, 11.4 and 15.6).
 
 **Names**
 
@@ -76,7 +76,7 @@ Above the Gnash's Cold Stair the sky-skin is thinnest. Forty years ago, in the t
 
 | Key | Name | Role |
 |---|---|---|
-| `worker` | Drain | Lays out buildings and is spent on them; mines Frost Pits. |
+| `worker` | Drain | Lays out buildings and is spent on them; mines a vein and carries its gold to the nearest Maw. |
 | `melee` | Rimeling | Two to a larva (550 the pair), 25 hp each, quick (2.3). |
 | `ranged` | Hydrolisk | The longest reach on the ground (6) and frail (30 hp); spines chill. |
 | `cavalry` | Lurcher | Morphed from a Hydrolisk (700 + 50). Strikes only burrowed: a line of spines 2 tiles past its target. 120 hp, range 5. Upgraded as a shooter (decision 15). |
@@ -87,7 +87,7 @@ Above the Gnash's Cold Stair the sky-skin is thinnest. Forty years ago, in the t
 | `air` | Mutelisk | From the Mute Spire (with the Lairmaw). Its blow leaps on to two more foes within 2 tiles, a third as hard each leap. |
 | `scout` | Overlorn | 200 hp, slow, unarmed, 800: 8 supply. Morphs into an Oversneer, which detects. |
 
-**Buildings and defences.** Hatchmaw → Lairmaw → Hivemaw (`hall`, `keep`, `castle`: 6 supply each; tiers in gold only, 2,700 and 4,000); Frost Pit (`mineworks`); Spawning Floe (`barracks`); Hydrolisk Den (`mill`); Devolution Chamber (`smith`); Lurcher Den (`stables`); Defroster Mound (`arcane`); Mute Spire (`aviary`); Maw Pit (`workshop`). No ley wells, farms or chapel.
+**Buildings and defences.** Hatchmaw → Lairmaw → Hivemaw (`hall`, `keep`, `castle`: 6 supply each; a Hatchmaw 1,100 gold; tiers in gold only, 2,700 and 4,000); Spawning Floe (`barracks`); Hydrolisk Den (`mill`); Devolution Chamber (`smith`); Lurcher Den (`stables`); Defroster Mound (`arcane`); Mute Spire (`aviary`); Maw Pit (`workshop`). No ley wells, farms or chapel.
 - **Shrunken Colony** (`tower`): spreads rime 6 tiles, fires a chilling bolt at range 6, sees what hides while rooted. **Uproot** (K) pulls it up in 2 s into a crawler that carries its health and fights nothing; **Root** sends it to a spot on its own rime, where it roots again in 8 s.
 - **Rime Tumour** (`tumour`, 80 hp): laid by Hild on her own rime, spreads rime 5 tiles, and 25 s after it takes root buds one more tumour 5 tiles out on its own rime (the creep walks itself). Tumours don't keep a side alive.
 - **Ice Wall** (`wall`): 40 gold, only on rime; it weeps in a storm.
@@ -119,7 +119,7 @@ The Speaker slaps their own land units: +50% speed for 5 s, for 5% of the unit's
 
 ## AI plan (`src/ai/RimeAI.ts`)
 
-- A second Maw in the opening; the first Rimelings hatch ahead of any Drain waiting for a larva; Maws instead of barracks as income grows; an Overlorn ahead of the supply.
+- A second Maw in the opening, by the nearest free vein (`spot`), then the Hydrolisk Den ahead of the first Colony: with the Colony first, the list waited on it while the Rimelings spent the gold, the first Hydrolisk hatched at minute 9 against the Free Companies' gun teams, and the swarm lost that pairing 6–18. Later Maws claim veins (`claimVein`), and every Colony after the first guards a vein a Maw serves that has none (a spine at the mineral line): carried gold walks in the open, and the Free Companies' raiders lived on Drains (7–16 against 13–11 on main before carry; with the spines, 14–10). The first Rimelings hatch ahead of any Drain waiting for a larva; Maws instead of barracks as income grows; an Overlorn ahead of the supply.
 - Hydrolisks at home morph into Lurchers (more against a crowd of shooters); Rimelings into Brinelings once more than six stand (more against massed foot); one Overlorn into an Oversneer.
 - A Brineling bursts on the nearest foe within 8 tiles. A unit that explodes picks no target of its own, so a Brineling the army hadn't sent at a building walked with the line unspent: `brinelings.burst` was 0.2 a game in `hivemaw` before (2026-12-02). The army also never keeps a Brineling in its home guard, where it waited all game for a raider; with both it is 1.6–2.5 a game in `hivemaw`.
 - A Mute Spire and Mutelisks once the foe takes to the air (decision 15).
@@ -150,13 +150,15 @@ Where it lives:
 - **AI:** `src/ai/RimeAI.ts`.
 - **Art:** `src/pixel/rimeUnits.ts` and `src/pixel/hero/rime.ts`; the crust on the ground is `src/render/RimeOverlay.ts`, a plane fed one texel per tile from the grid, so the terrain painter never repaints for rime. What's still borrowed is in [ART-TODO.md](ART-TODO.md).
 - **Determinism:** `src/determinism.ts`, the swarm case: larvae, morphs, burrow, a second Colony uprooted and rooted again.
-- **Tests:** `tests/rime.test.ts` and `tests/rimegrid.test.ts`.
+- **Tests:** `tests/rime.test.ts`, `tests/rimegrid.test.ts` and `tests/rimecarry.test.ts` (the carry; `tests/carry.test.ts` pins each people's `draw`).
 
 **The grid.** A per-tile cover count plus an owner. Each spreader grows or shrinks one ring of tiles per step; nothing scans the whole grid. With 400 units fighting and two bases of eight spreaders, `Rime.tick` costs 0.004–0.011 ms a step.
 
 **Whiteout in the sim.** Nobody picks a target across a cloud's edge, and towers inside fall silent. In lockstep, per-side vision from inside a cloud is clipped to it, and nobody outside sees in unless they have someone inside.
 
 **What the balance runs taught** (2026-12-01): the first pass won every game against every people, mostly on the economy and on Rimeling pairs. Raising the swarm's prices was the wrong lever: the AI weighs armies by what they cost, so dearer hatchlings only made it set out too early with too little. Stats move it; prices only move the AI's judgement. No balancing now until all six peoples are rebuilt (the user's call); the Rimebound-era log is in this file's git history before 2026-12-02.
+
+**Carry** (2026-12-07): 24 games a pairing, seeds 100–123, Normal, carry against main's Frost Pit: the Empire 15–9 (14–10), the Tuskborn 14–10 (7–16), the Thornwild 13–11 (16–8), the Wellwrought 15–9 (16–8), the Free Companies 11–12 (11–13). The swarm's stuck units fell from 12.9 a game to 3.3 against the Empire (its longest stall 166 s to 44 s): the Frost Pit's corridor is gone. The first cut lost the Free Companies pairing 6–18, through the Colony-before-Den opening (the AI plan above). After the merge onto main's army and Gnash changes (e737ba44), with the spines: the Empire 17–7 (19–5 on main just before carry), the Tuskborn 12–12, the Thornwild 9–15, the Wellwrought 13–11, the Free Companies 14–10 (13–11).
 
 **Not built yet:**
 - tumours hidden until detected: detection has landed (Colonies and the Empire's towers detect), but the engine hides only units, not buildings;

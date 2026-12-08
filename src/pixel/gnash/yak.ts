@@ -158,4 +158,5 @@ function front(a: Ask, back: boolean): Pix {
   return p;
 }
 
-export const yak: Painter = { w: YW, h: YH, foot: YF, beast: true, paint: (a) => (a.view === 'side' ? side(a) : front(a, a.view === 'up')) };
+// (dead, its stride on its side along its heading: elms/rig.ts laid)
+export const yak: Painter = { w: YW, h: YH, foot: YF, beast: true, paint: (a) => (a.view === 'side' ? side(a) : front(a, a.view === 'up')), corpse: () => ({ plan: side({ view: 'side', act: 'walk', i: 1, turn: 0 }) }) };

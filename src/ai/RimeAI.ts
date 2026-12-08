@@ -6,6 +6,7 @@
  */
 import { RIME } from '../core/Rime';
 import { SWARM } from '../core/Swarm';
+import { CARRY } from '../core/Carry';
 import { isSeat, MORPHS, NEUTRAL, SPELLS, buildingDef, unitDef, type BuildingKey, type UnitKey } from '../core/defs';
 import { Unit } from '../entities/Unit';
 import type { Building } from '../entities/Building';
@@ -13,13 +14,14 @@ import type { Entity } from '../entities/Entity';
 import { TILE, toTile } from '../world/GameMap';
 import { dcos, dhypot, dsin } from '../core/dmath';
 import { Plan, free, type Pt } from './People';
+import { monstersNear } from './Economy';
 
 /** The angles off the line to the foe Hild tries a tumour at, straight ahead first. */
 const TUMOUR_FAN = [0, 0.5, -0.5, 1, -1];
 
 export class RimePlan extends Plan {
   // a second Maw early: one Maw's larvae can't keep Drains, Overlorns and soldiers coming at once
-  override opening: [BuildingKey, number][] = [['barracks', 1], ['hall', 2], ['tower', 1], ['mill', 1]];
+  override opening: [BuildingKey, number][] = [['barracks', 1], ['hall', 2], ['mill', 1], ['tower', 1]];
   // (more Maws come with income: Plan.factory; towers stay last, think() grows them with the gold)
   override tech: [BuildingKey, number][] = [['smith', 1], ['workshop', 1], ['stables', 1], ['tower', 2], ['arcane', 1], ['tower', 3]];
   override share = 0.7;
@@ -46,7 +48,18 @@ export class RimePlan extends Plan {
   override spot(key: BuildingKey): [number, number] | null {
     const hall = this.core.hall();
     if (!hall) return null;
-    if (key === 'tower') return this.towerSpot(hall);
+    if (key === 'tower') {
+      // (none free toward the foe, the Maw by its vein: one by the base, or the opening waits on it)
+      const t = this.towerSpot(hall);
+      if (t) return t;
+    }
+    // Drains carry to the nearest Maw, so a new Maw goes by a vein none of ours serves yet
+    if (key === 'hall') {
+      const v = this.freeVein(hall);
+      // (6.4 tiles is as close as a Maw may stand to a vein; 8 keeps it near enough to serve it)
+      const s = v && this.core.findSpot('hall', v.cx, v.cz, 6, 8);
+      if (s) return s;
+    }
     for (const b of this.anchors(hall)) {
       const s = this.core.findSpot(key, b.cx, b.cz, 2, 11);
       if (s) return s;
@@ -57,7 +70,55 @@ export class RimePlan extends Plan {
     return null;
   }
 
+  /** The economy claims a vein: a Drain puts a Maw down in its ring (Drains carry to the nearest Maw: Carry.ts). */
+  override claimVein(vein: Building) {
+    const s = this.core.findSpot('hall', vein.cx, vein.cz, 6, 8);
+    return !!s && this.core.assignBuilder('hall', s);
+  }
+
+  /** The vein with gold a Maw serves, if any. */
+  private veinBy(m: Building): Building | null {
+    for (const e of this.g.entities) {
+      if (e.kind !== 'building' || e.dead) continue;
+      const v = e as Building;
+      if (v.key === 'goldmine' && v.gold > 2000 && m.distTo(v.cx, v.cz) < CARRY.rime!.reach * TILE) return v;
+    }
+    return null;
+  }
+
+  /**
+   * The nearest vein with gold that no Maw (anyone's) stands by, reachable from home, with no pack on it and
+   * not under a foe's hall: where the next Maw goes.
+   */
+  private freeVein(hall: Building): Building | null {
+    const g = this.g;
+    let best: Building | null = null,
+      bd = Infinity;
+    for (const e of g.entities) {
+      if (e.kind !== 'building' || e.dead) continue;
+      const v = e as Building;
+      if (v.key !== 'goldmine' || v.gold <= 0) continue;
+      const d = v.distTo(hall.cx, hall.cz);
+      if (d >= bd || d > 90 * TILE) continue;
+      if (g.entities.some((s) => s.kind === 'building' && !s.dead && isSeat((s as Building).key) && (s as Building).distTo(v.cx, v.cz) < 14 * TILE)) continue;
+      if (monstersNear(g, v.cx, v.cz, 18) || !g.map.landReachable(toTile(hall.cx), toTile(hall.cz), v.tx, v.tz, v.size)) continue;
+      best = v;
+      bd = d;
+    }
+    return best;
+  }
+
   private towerSpot(hall: Building): [number, number] | null {
+    // after the first, a Colony guards each vein a Maw serves (a spine at the mineral line): its Drains walk in the open
+    if (this.p.buildings.some((b) => !b.dead && b.key === 'tower')) {
+      for (const m of this.p.buildings) {
+        if (m.dead || !m.built || !isSeat(m.key)) continue;
+        const v = this.veinBy(m);
+        if (!v || this.p.buildings.some((b) => !b.dead && b.key === 'tower' && b.distTo(v.cx, v.cz) < 9 * TILE)) continue;
+        const s = this.core.findSpot('tower', (m.cx + v.cx) / 2, (m.cz + v.cz) / 2, 0, 4);
+        if (s) return s;
+      }
+    }
     const enemy = this.core.enemyBase();
     const front = this.anchors(hall).sort((a, b) => a.distTo(enemy.x, enemy.z) - b.distTo(enemy.x, enemy.z));
     for (const b of front.slice(0, 4)) {
