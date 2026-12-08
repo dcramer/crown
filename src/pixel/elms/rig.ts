@@ -242,11 +242,12 @@ function slump(q: Pix, foot: number): Pix {
 /**
  * A beast's corpse (`Painter.corpse`, a profile seen from above) laid on the ground along `deg` (0 facing E, 90 toward
  * the camera, −90 away) and foreshortened down the screen by `c`, the pool under it. From S it lies head nearest, its
- * legs to the viewer's left and what it threw to the right. Each pixel takes the colour most of its samples land on, and
+ * legs to the viewer's left and what it threw to the right, foreshortened hard: as foreshortened as the diagonals, a
+ * corpse laid toward the camera stood taller than wide, and the rider beside it read as a man on his feet. Each pixel takes the colour most of its samples land on, and
  * it is inked round afresh (turned, the old outline frayed into doubled ink). Its lowest row sits on the foot line, or as
  * low as the canvas lets a long one come.
  */
-export function laid({ plan, face, head }: Corpse, deg: number, foot: number, c = 0.45): Pix {
+export function laid({ plan, face, head }: Corpse, deg: number, foot: number, c = Math.abs(deg) === 90 ? 0.22 : 0.45): Pix {
   const W = plan.w,
     H = plan.h;
   const out = new Pix(W, H);
@@ -297,10 +298,12 @@ export function laid({ plan, face, head }: Corpse, deg: number, foot: number, c 
     const [fx0, fy0, fx1, fy1] = bounds(face);
     const fcx = (fx0 + fx1 + 1) / 2,
       fcy = (fy0 + fy1 + 1) / 2;
-    for (let y = fy0; y <= fy1; y++)
-      for (let x = fx0; x <= fx1; x++) {
-        const f = face.px[y * face.w + x];
-        if (f) body.set(Math.floor(sx + fcy - y - 0.5), Math.floor(sy + x - fcx + 0.5), f);
+    // (turned a quarter, its width down the screen, and squashed with the body: whole, it stood up out of the heap)
+    const k = 0.6;
+    for (let Y = Math.floor(sy - ((fcx - fx0) * k)); Y <= sy + (fx1 + 1 - fcx) * k; Y++)
+      for (let X = Math.floor(sx - (fy1 + 1 - fcy)); X <= sx + (fcy - fy0); X++) {
+        const f = face.get(Math.floor(fcx + (Y + 0.5 - sy) / k), Math.floor(sx + fcy - X - 0.5));
+        if (f) body.set(X, Y, f);
       }
   }
   const ink = (v: number) => (v & 0xffffff) === UNIT_INK;
