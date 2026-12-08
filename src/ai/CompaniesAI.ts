@@ -24,6 +24,9 @@ import { monstersNear } from './Economy';
 /** The skills the AI's captain prefers, best first. */
 const PREFER: Skill[] = ['last', 'doublepay', 'ledger', 'watch', 'charge', 'dirty'];
 
+/** The squads that stake for good, besides one Outrider pair. */
+const FOOT = new Set<string | undefined>(['melee', 'ranged']);
+
 export class CompaniesPlan extends Plan {
   override opening: [BuildingKey, number][] = [['barracks', 1], ['mill', 1], ['tower', 1]];
   // (the Powder Store before a second Muster Post: the Petardiers and the Spyglass Balloon come from it)
@@ -165,8 +168,9 @@ export class CompaniesPlan extends Plan {
       this.stakers.add(sq.id);
       return true;
     }
-    // the first Triflemen squad stakes the map; a second from the eighth minute
-    if (sq.key === 'melee' && [...this.stakers].filter((id) => this.squad(id)?.key === 'melee').length < (this.g.time > 480 ? 2 : 1)) {
+    // the first foot squad stakes the map, Triflemen or an Arbalest Team; a second from the eighth minute (Triflemen
+    // alone: an opening of Ribald Guns and Arbalests staked nothing past its first vein to minute 15)
+    if ((sq.key === 'melee' || sq.key === 'ranged') && [...this.stakers].filter((id) => FOOT.has(this.squad(id)?.key)).length < (this.g.time > 480 ? 2 : 1)) {
       this.stakers.add(sq.id);
       return true;
     }
