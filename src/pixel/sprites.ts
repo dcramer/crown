@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { Model } from '../render/model';
 import type { Anim } from '../entities/Entity';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
-import { NEUTRAL, UNITS } from '../core/defs';
+import { NEUTRAL, UNITS, unitDef } from '../core/defs';
 import { stuffOf } from '../core/stature';
 import { Pix, isTeam } from './Pix';
 import { explosionStrip } from './props';
@@ -182,13 +182,13 @@ export function walkStride(f: Faction, k: UnitKey, variant = ''): number {
   let s = strides.get(key);
   if (s !== undefined) return s;
   const e = unitFrames(f, k, 0, variant);
+  // (the people's own pace: a Rimeswarm skitterer runs half again the base key's)
   const L = layout(e.spec).map.walk,
-    full = UNITS[k].speed * TILE * PPU;
+    full = unitDef(f, k).speed * TILE * PPU;
   s = 1;
   if (L && full > 0) {
-    let lo = 1e9,
-      hi = 0,
-      top = 1e9,
+    const ws: number[] = [];
+    let top = 1e9,
       foot = 0;
     for (let i = 0; i < L.n; i++) {
       const q = e.frames[2][L.start + i];
@@ -203,11 +203,12 @@ export function walkStride(f: Faction, k: UnitKey, variant = ''): number {
         x1 = -1;
       for (let y = Math.max(0, y1 - 2); y <= y1; y++) for (let x = 0; x < q.w; x++) if (q.px[y * q.w + x]) (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x));
       const w = x1 < 0 ? 0 : x1 - x0 + 1;
-      lo = Math.min(lo, w);
-      hi = Math.max(hi, w);
+      ws.push(w);
       foot = Math.max(foot, y1);
     }
-    const swing = 2 * (hi - lo);
+    // the narrowest stance the cycle comes back to, not a lone passing frame with a leg lifted out of the foot rows
+    ws.sort((a, b) => a - b);
+    const swing = 2 * (ws[ws.length - 1] - ws[Math.min(1, ws.length - 1)]);
     const g = swing >= 6 ? swing * 1.2 : (foot - top + 1) * 0.75;
     s = Math.min(full, Math.max(full / 2.5, g));
   }
@@ -538,6 +539,19 @@ function dirOf(heading: number) {
   return ((d % 8) + 8) % 8;
 }
 
+/** How far past a facing's edge the heading must go before the drawn facing turns (radians). */
+const FACE_HOLD = 0.2;
+/**
+ * The drawn facing, held until the heading is well into the next one: a unit walking a line near a facing's edge, or
+ * nudged by its neighbours as it slows into a crowd or squares up to a foe, flipped between the two every few frames.
+ */
+function holdDir(row: number, heading: number) {
+  if (row < 0) return dirOf(heading);
+  let d = heading - (row * Math.PI) / 4;
+  d -= 2 * Math.PI * Math.round(d / (2 * Math.PI));
+  return Math.abs(d) > Math.PI / 8 + FACE_HOLD ? dirOf(heading) : row;
+}
+
 export function unitModel(key: UnitKey, faction: Faction, team: number, variant = ''): Model & { sprite: UnitSprite } {
   const sheet = unitSheet(faction, key, team, variant);
   const spec = sheet.spec;
@@ -556,12 +570,13 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
     shadow.renderOrder = 2;
     root.add(shadow);
   }
-  let turned = false;
+  let turned = false,
+    face = -1;
   // the walk is stepped by the ground the sprite is drawn covering (walkStride), from where it was last drawn. Its
   // drift (the drawn velocity, smoothed: a jostle back and forth cancels out) under a share of its full pace (shoved
   // in a crowd, pushing into a wall) holds the step it was on a moment, then stands it at rest
   const stride = domain === 'air' ? 0 : walkStride(faction, key, variant),
-    full = UNITS[key].speed * TILE;
+    full = unitDef(faction, key).speed * TILE;
   let walkT = 0,
     lastX = NaN,
     lastZ = NaN,
@@ -607,7 +622,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
       // a unit that has never turned stands three-quarter on, not head-on (view only: the sim's heading
       // is untouched): head-on, a rider was a tall figure on a stool and every role showed its flattest side
       if (heading !== 0) turned = true;
-      const row = dirOf(turned ? heading : Math.PI / 4);
+      const row = (face = holdDir(face, turned ? heading : Math.PI / 4));
       const px = root.position.x,
         pz = root.position.z;
       let mx = px - lastX,
