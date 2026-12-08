@@ -573,6 +573,8 @@ const KEG = [0x3a2414, 0x583a1e, 0x785636, 0x9a6c42, 0xb48452];
  * hatch, placeholder paint beside the Companies' banners. (x, y) kept so a call reads as the tone() it replaced.
  */
 const dye = (v: number, _x: number, _y: number) => FTEAM[Math.max(2, Math.min(FTEAM.length - 1, Math.round(v * FTEAM.length)))];
+// verdigris and grime deep in the fist's creases and its curl: tarnished bronze, not polished gold (the Gnash owner)
+const TARNISH = 0x2e3220;
 // the fist's bronze, polished: a wider ramp than the gear's, so it reads as metal from the field
 const MB = [0x24160a, 0x4e3210, 0x8a601c, 0xc08a34, 0xf4d488];
 // smoked felt: the bone ramp a step down (the bone's own lit end made the dome the palest thing in a base)
@@ -633,7 +635,8 @@ function handOfGnash(): Pix {
           // the knuckle rounded over the top, the tip rounded under at the foot
           if ((y === top && Math.abs(nx) > 0.35) || (y === top + 1 && Math.abs(nx) > 0.75) || (y === 31 && Math.abs(nx) > 0.5)) continue;
           if (x === x0 + 5) {
-            l.set(x, y, y < top + 3 ? MB[1] : MB[0]);
+            // the creases tarnished green-brown deep down, where no hand polishes them
+            l.set(x, y, y < top + 3 ? MB[1] : y > top + 9 && (y & 1) ? TARNISH : MB[0]);
             continue;
           }
           l.set(x, y, mb(0.95 - nx * 0.3 - t * t * 0.75 - i * 0.04 - (t > 0.45 && t < 0.52 ? 0.12 : 0)));

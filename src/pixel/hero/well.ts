@@ -194,13 +194,12 @@ function enamel(q: Pix, x: number, y: number, w: number, h: number) {
     ih = h - 2;
   for (let j = 0; j < ih; j++)
     for (let i = 0; i < iw; i++) q.set(x + 1 + i, y + 1 + j, TEAM[iw < 5 ? (j === 0 ? 3 : i === iw - 1 ? 1 : 2) : j === 0 || i === 0 ? 3 : 2]);
-  // the Council's lozenge struck into it, an outline sunk a step round a lit boss (a badge, not a swatch)
-  if (iw >= 5 && ih >= 3) {
-    const r = ih >= 5 ? 2 : 1,
-      cx = x + 1 + Math.floor((iw - 1) / 2),
-      cy = y + 1 + (r === 2 ? 2 : Math.floor((ih - 1) / 2));
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.abs(dx) + Math.abs(dy) === r) q.set(cx + dx, cy + dy, TEAM[1]);
-    q.set(cx, cy, TEAM[3]);
+  // the Council's ring struck into it in the ramp's dark step, never lit (the slot stays a wrought's one light), as
+  // the Parishield's and the Cloister's rings: a crest, not a swatch. A plate too small for it stays plain.
+  if (iw >= 5 && ih >= 4) {
+    const rx = x + 1 + Math.floor((iw - 3) / 2),
+      ry = y + 1 + Math.floor((ih - 3) / 2) + (ih > 4 ? 1 : 0);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (i !== 1 || j !== 1) q.set(rx + i, ry + j, TEAM[1]);
   }
 }
 
