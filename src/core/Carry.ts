@@ -31,13 +31,15 @@ export interface CarryRule {
   reach: number;
   /** Workers the match starts mining (the rest are free to build). */
   start: number;
+  /** Gold a second a vein yields with `miners` working it from a drop beside it, measured (tests/carry.test.ts pins it): the AI's sums. */
+  draw: number;
 }
 
 export const CARRY: Partial<Record<Faction, CarryRule>> = {
-  crown: { load: 30, dig: 8, drops: ['hall', 'keep', 'castle', 'mineworks'], miners: 4, reach: 5, start: 2 },
+  crown: { load: 30, dig: 8, drops: ['hall', 'keep', 'castle', 'mineworks'], miners: 4, reach: 5, start: 2, draw: 28 },
   // the Rimeswarm (StarCraft's Zerg): no camps, the Maw is the drop; short loads streamed home, a vein's Maw serves it
   // from its own ring (6–8 tiles out; the first Maw stands in its home vein's: seatStart)
-  rime: { load: 13, dig: 22, drops: ['hall', 'keep', 'castle'], miners: 4, reach: 9, start: 4 },
+  rime: { load: 13, dig: 22, drops: ['hall', 'keep', 'castle'], miners: 4, reach: 9, start: 4, draw: 30 },
 };
 
 const DROPPED = defineUsage({ id: 'carry.dropped', about: 'loads of gold carried to a drop site', people: 'crown', min: 20, after: 12 });
@@ -78,7 +80,7 @@ export function veinToMine(g: Game, team: Team, near: { x: number; z: number }):
 }
 
 /** Gold a second a full vein of miners takes (for the AI's sums: how long a vein lasts). */
-export const fullDraw = (rule: CarryRule) => rule.miners * rule.dig * 0.85;
+export const fullDraw = (rule: CarryRule) => rule.draw;
 
 /** Does this building take its side's loads? */
 export const isDrop = (b: Building) => !!CARRY[b.faction as Faction]?.drops.includes(b.key);
