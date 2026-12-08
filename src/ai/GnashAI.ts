@@ -19,7 +19,7 @@ import { TILE, tc } from '../world/GameMap';
  * (seed 107), and with one tile (shared by two neighbours, a one-tile lane) the only way out of a base was one tile
  * wide, where a push met carts and trucks head on: 198 stalls in one game, 313 in another.
  */
-const CLEAR = 2;
+export const CLEAR = 2;
 
 /** AI sides that have seen a foe that hides near their buildings (a Lookout is due). */
 const sawHidden = new WeakSet<Player>();
