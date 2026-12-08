@@ -29,6 +29,8 @@ export const RIME = {
   stormFloor: 2,
   /** How far each spreader (only the Maws, the Shrunken Colony and the Tumour) spreads rime beyond its footprint, in tiles. */
   reach: { hall: 7, keep: 7, castle: 7, tower: 6, tumour: 5 } as Partial<Record<string, number>>,
+  /** How deep the rime's lobes run past its disc: at full reach (7) a lobe of 4 runs about 3 tiles out. The disc always holds. */
+  lobe: 4,
   slow: 0.75,
   /** Off rime in a raging storm, a Rimebound unit loses this a second, down to `stormLeaves` hp (the storm weakens, it doesn't finish); an Ice Wall loses `wallBurn` of its hp. */
   stormBurn: 0.5,
@@ -58,6 +60,34 @@ type Cloud = { x: number; z: number; r: number; until: number };
 type Sky = { x: number; z: number; r: number; waves: number; t: number; team: Side; source: Unit };
 
 const tmp = new Vec3();
+
+/**
+ * The lobes' noise: value noise on a lattice LOBE_CELL tiles apart, smoothed, and cut so about a quarter of the
+ * edge keeps to the disc while the rest bulges. Fixed by the seed alone: never by time, so melt undoes spread.
+ */
+const LOBE_CELL = 3;
+function lobes(seed: number) {
+  const out = new Uint8Array(N * N);
+  const hash = (ix: number, iz: number) => {
+    let h = Math.imul(ix, 0x27d4eb2d) ^ Math.imul(iz, 0x165667b1) ^ seed;
+    h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  for (let z = 0; z < N; z++)
+    for (let x = 0; x < N; x++) {
+      const ix = Math.floor(x / LOBE_CELL),
+        iz = Math.floor(z / LOBE_CELL);
+      const fx = smooth((x - ix * LOBE_CELL) / LOBE_CELL),
+        fz = smooth((z - iz * LOBE_CELL) / LOBE_CELL);
+      const a = hash(ix, iz) + (hash(ix + 1, iz) - hash(ix, iz)) * fx;
+      const b = hash(ix, iz + 1) + (hash(ix + 1, iz + 1) - hash(ix, iz + 1)) * fx;
+      const v = a + (b - a) * fz;
+      out[z * N + x] = Math.round(Math.max(0, Math.min(1, (v - 0.25) / 0.55)) * 255);
+    }
+  return out;
+}
 const ICE: [number, number, number] = [2.4, 3.2, 6];
 
 export class Rime {
@@ -83,6 +113,8 @@ export class Rime {
   readonly favour: number[];
   private hands: { team: Team; x: number; z: number; at: number }[] = [];
   private slaps = new Map<Unit, { until: number; ready: number }>();
+  /** Per tile, 0–255: how far past the disc the rime may run here, a smooth noise fixed by the seed. */
+  private lobe: Uint8Array;
   /** The crust drawn over the terrain (view only, built on the first drawn tick). */
 
   constructor(private game: Game) {
@@ -90,6 +122,7 @@ export class Rime {
     this.favour = game.players.map(() => 0);
     this.tiles = game.players.map(() => 0);
     this.bySide = new Uint16Array(this.active ? N * N * game.players.length : 0);
+    this.lobe = this.active ? lobes(game.seed) : new Uint8Array(0);
   }
 
   // ---------------------------------------------------------------------------
@@ -134,22 +167,28 @@ export class Rime {
   }
 
   /**
-   * The ring of land tiles at distance `r` around a footprint (r = 0: the footprint). A rounded square:
-   * a tile is inside radius r when its squared gap to the footprint is at most r² + r.
+   * The ring of land tiles at distance `r` around a footprint (r = 0: the footprint). A rounded square run out in
+   * lobes: a tile is inside radius k when its squared gap to the footprint is at most k² + k, plus up to 2·lobe·k
+   * by the tile's noise. The extra only adds (every tile of the plain disc stays in: seatStart, the AI's spots and
+   * the Drains rely on it) and grows with k, so the rings stay disjoint and melting undoes spreading exactly.
    */
   private ring(s: Source, r: number, f: (i: number) => void) {
     const size = s.b.size;
     const x0 = s.cx,
       z0 = s.cz;
-    const inR = (d2: number, k: number) => k >= 0 && d2 <= k * k + k;
+    const L = RIME.lobe * 2;
+    const inR = (d2: number, k: number, n: number) => k >= 0 && (d2 - k * k - k) * 255 <= L * k * n;
     const m = this.game.map;
-    for (let z = z0 - r; z < z0 + size + r; z++)
-      for (let x = x0 - r; x < x0 + size + r; x++) {
+    const e = r + RIME.lobe + 1;
+    for (let z = z0 - e; z < z0 + size + e; z++)
+      for (let x = x0 - e; x < x0 + size + e; x++) {
         if (!m.isLandTile(x, z)) continue;
         const dx = x < x0 ? x0 - x : x >= x0 + size ? x - (x0 + size - 1) : 0;
         const dz = z < z0 ? z0 - z : z >= z0 + size ? z - (z0 + size - 1) : 0;
-        const d2 = dx * dx + dz * dz;
-        if (inR(d2, r) && !inR(d2, r - 1)) f(z * N + x);
+        const d2 = dx * dx + dz * dz,
+          i = z * N + x,
+          n = this.lobe[i];
+        if (inR(d2, r, n) && !inR(d2, r - 1, n)) f(i);
       }
   }
   private grow(s: Source) {
