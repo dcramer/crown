@@ -213,49 +213,6 @@ export function slotFrame(f: Faction, hot = false): string {
 }
 
 // ---------------------------------------------------------------------------
-// Stat glyphs: bold 9×9 fills with an ink rim (11×11), shown at 2×
-
-const GLYPHS: Record<string, string[]> = {
-  damage: ['.......WW', '......WSs', '.....WSs.', '....WSs..', '.G.WSs...', '.GGSs....', '..GG.....', '.LLGG....', 'LL...G...'],
-  armour: ['SSSSWLLLL', 'SWWSWLLLL', 'SWSSWLLLL', 'SSSSWLLLL', 'SSSSWLLLL', '.SSSWLLL.', '.SSSWLLL.', '..SSWLL..', '...SWL...'],
-  range: ['.LL......', 'L..W.....', 'L...W....', 'L....W..A', 'LTTTTTTAA', 'L....W..A', 'L...W....', 'L..W.....', '.LL......'],
-  sight: ['.........', '..WWWWW..', '.WW...WW.', 'WW.BBB.WW', 'W.BBkBB.W', 'WW.BBB.WW', '.WW...WW.', '..WWWWW..', '.........'],
-  speed: ['..LLL....', '..LHL....', '..LHL....', '..LLL....', '..LLLLL..', '..LLLLLL.', 'LLLLLLLLL', 'DDDDDDDDD', '.........'],
-  size: ['....R....', '...RRR...', '..RRRRR..', '.RRRRRRR.', 'RRRRRRRRR', '.WWWWWWW.', '.WkWWWkW.', '.WkWDWkW.', '.WWWDWWW.'],
-  supply: ['...GGG...', '..GHHGG..', '.GHGGGGG.', 'GGGGGGGGG', 'GGGGGGGGG', 'LLLLLLLLL', '.LLLLLLL.', '..LLLLL..', '.........'],
-};
-const GLYPH_COL: Record<string, number> = {
-  S: 0xb8b4aa,
-  s: 0x6e6c68,
-  W: 0xe0d8c4,
-  L: 0x9a6a3a,
-  H: 0xc89a60,
-  D: 0x5a3c22,
-  G: 0xc8a050,
-  T: 0xb89a70,
-  A: 0xd0d0c8,
-  B: 0x4a78b0,
-  k: 0x0c0a08,
-  R: 0x6a6a74,
-};
-
-/** A stat glyph (damage, armour, range, sight, speed, size, supply) as a data URL, 11×11. */
-export function statGlyph(name: string): string {
-  return memo('glyph' + name, () => {
-    const rows = GLYPHS[name] ?? GLYPHS.size;
-    const p = new Pix(11, 11);
-    rows.forEach((row, y) =>
-      [...row].forEach((ch, x) => {
-        const c = GLYPH_COL[ch];
-        if (c !== undefined) p.set(x + 1, y + 1, c);
-      }),
-    );
-    p.outline(0x0c0a08);
-    return scale2x(p.toCanvas()).toDataURL();
-  });
-}
-
-// ---------------------------------------------------------------------------
 // The faction crest: a 32×36 heater shield, shown at 2×
 
 /** `team`: the field in that side's colour (the observer board, where the people's own colour misled). */
