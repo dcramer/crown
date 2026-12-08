@@ -16,6 +16,8 @@ import { Vec3 } from '../core/vec';
 import { rand } from '../core/util';
 import { powered } from '../core/Well';
 import { veinLook } from '../core/Veins';
+import { isCamp } from '../core/Carry';
+import { HAUL } from '../pixel/haul';
 import { TILE } from '../world/GameMap';
 import { strikes, type Stage } from '../pixel/mwBuildings';
 import { STRIKES } from '../pixel/hero/strike';
@@ -547,7 +549,7 @@ export class Looks {
   private builtStage(b: Building): Stage {
     // a Company camp packing strikes its canvas a stage at a time over the pack
     if (b.packAt >= 0 && strikes(b.faction, b.key)) return STRIKES[Math.min(2, Math.floor(((this.g.time - b.packAt) / PACK.pack) * 3))];
-    if (b.key === 'goldmine' || b.key === 'mineworks') return veinLook(b.gold);
+    if (b.key === 'goldmine' || (b.key === 'mineworks' && !isCamp(b))) return veinLook(b.gold);
     if (b.key === 'farm' && b.faction === 'wild') return this.g.elms.wellLook(b);
     return 'built';
   }
@@ -604,6 +606,8 @@ export function unitVariant(u: Unit): string {
     return fill <= 0 ? 'sledge0' : fill < 0.75 ? 'sledge1' : '';
   }
   if (u.faction === 'horn' && u.key === 'ranged' && u.game.players[u.team]?.researched.has('ranger')) return 'spotter';
+  // a carrying people's miner walks home under its load (core/Carry.ts)
+  if (u.isWorker && u.game.carry.load(u) > 0) return HAUL;
   const look = unitLook(u);
   return look ? String(look) : '';
 }

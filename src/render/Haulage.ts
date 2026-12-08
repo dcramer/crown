@@ -19,9 +19,8 @@ import { PPU } from './Renderer';
 import type { Effects } from '../fx/Effects';
 import { Vec3 } from '../core/vec';
 
-/** The peoples whose works send porters home: the crewed camps, and the Council's crewless Exactor. */
+/** The peoples whose works send porters home: the crewed camps, and the Council's crewless Exactor (the Empire's Villeins carry for real: core/Carry.ts). */
 const HAULERS: Partial<Record<Faction, true>> = {
-  crown: true,
   wild: true,
   rime: true,
   well: true,

@@ -14,6 +14,7 @@ import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
 import { BUILDINGS, FACTION_SPELLS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, VEIN, MORPHS, unitDesc, unitCard, cardLine, tableOf } from '../core/defs';
+import { CARRY } from '../core/Carry';
 import { CRAWL, RANKS } from '../core/Companies';
 import { CONTRACTS, CONTRACT_KEYS, ZERO } from '../core/Company';
 import { drawStakes } from './stakeMap';
@@ -2096,7 +2097,7 @@ function doing(u: Unit): string {
     case 'cast':
       return `Casting ${SPELL_NAMES[o.spell]}`;
     default:
-      return o.type === 'staff' ? 'Working' : 'Busy';
+      return o.type === 'staff' ? 'Working' : o.type === 'mine' ? 'Mining' : 'Busy';
   }
 }
 
@@ -2262,7 +2263,9 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     farm: `Feeds ${say(buildingDef(f, 'farm').food)} soldiers (+${buildingDef(f, 'farm').food ?? 0} supply).`,
     barracks: 'Trains infantry, archers, cavalry and siege.',
     mill: 'Needed for archers. Researches ranged upgrades.',
-    mineworks: `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second, plus ${mw.crewYield?.gold ?? 0} for each of up to ${mw.crew ?? 0} workers inside, until its vein runs dry: then it falls in.`,
+    mineworks: CARRY[f]
+      ? `Raised beside a gold vein, never on it. ${unitName(f, 'worker')}s dig ${CARRY[f]!.load} gold at a time, ${say(CARRY[f]!.miners)} to a vein, and carry it here or to the ${buildingName(f, 'hall')}, whichever is nearer.`
+      : `Built on a gold vein. Yields ${mw.yields?.gold ?? 0} gold a second, plus ${mw.crewYield?.gold ?? 0} for each of up to ${mw.crew ?? 0} workers inside, until its vein runs dry: then it falls in.`,
     leywell: `Built on ley stones. Yields ${lw.yields?.oil ?? 0} aether a second, plus ${lw.crewYield?.oil ?? 0} for each of up to ${lw.crew ?? 0} workers inside.`,
     village: 'Swears fealty to whoever holds the ground around it. Adds supply and sends tribute wagons.',
     pumphouse: `A Wellwright ruin, taken by standing soldiers beside it. Draws ${BUILDINGS.pumphouse.yields?.oil ?? 0} aether a second for its holder. Still pumping, mostly.`,

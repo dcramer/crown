@@ -40,6 +40,7 @@ import { Flow } from './Flow';
 import { Swarm } from './Swarm';
 import { Rime } from './Rime';
 import { Gnash } from './Gnash';
+import { Carry, CARRY, startCarry } from './Carry';
 import { ageReached, trainedCount } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
@@ -200,6 +201,7 @@ export class Game {
   readonly rime: Rime;
   /** The Brotherhood of the Gnash's Bitterium, power, sidebar and Prophet (Gnash.ts); idle when no side plays them. */
   readonly gnash: Gnash;
+  readonly carry: Carry;
   readonly swarm: Swarm;
   readonly flow: Flow;
   /** Gold each tribute wagon carries. */
@@ -283,6 +285,7 @@ export class Game {
     }
     this.rime = new Rime(this);
     this.gnash = new Gnash(this);
+    this.carry = new Carry(this);
     this.swarm = new Swarm(this);
     this.flow = new Flow(this);
     this.alliance = sides.map((_, i) => opts.alliances?.[i] ?? i);
@@ -375,6 +378,8 @@ export class Game {
       const home = vein && vein.distTo(hall.cx, hall.cz) < 40 ? vein : null;
       // (they stake the home vein instead: Company.ts)
       if (p.faction === 'coin') this.companies.company.setup(p, ws, home);
+      // (a carrying people's miners dig the vein itself and walk the gold home: Carry.ts)
+      else if (home && CARRY[p.faction]) startCarry(this, p, hall, ws, home);
       else if (home) {
         const works = this.startConstruction('mineworks', p.team, home.tx, home.tz);
         works.progress = 1;
@@ -511,9 +516,10 @@ export class Game {
       p.oil += a * step;
       p.stats.gold += g * step;
       p.stats.oil += a * step;
-      p.income = { gold: g + this.gnash.haul(p.team), oil: a };
+      p.income = { gold: g + this.gnash.haul(p.team) + this.carry.income(p.team), oil: a };
     }
     refine(this, step);
+    this.carry.tick(step);
     this.sites.tick(step);
     relicsTick(this);
   }
@@ -564,7 +570,8 @@ export class Game {
     if (b.rally) {
       const r = b.rally;
       const target = this.entityAt(r.x, r.z);
-      if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
+      if (target instanceof Building && target.key === 'goldmine' && this.carry.rule(u)) u.command({ type: 'mine', target });
+      else if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
       else u.command({ type: 'move', x: r.x + srange(-1, 1), z: r.z + srange(-1, 1) });
     }
     if (p.team === this.localTeam) {
@@ -858,7 +865,8 @@ export class Game {
       if (killer && killer.team !== NEUTRAL) this.notify(killer.team as Team, 'The lair is broken: claim its relic', 'good');
     }
     if (e instanceof Building && e.key === 'rocks') rocksDown(this, e, killer);
-    if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell')) {
+    // (a camp beside a vein leaves no vein behind)
+    if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell') && e.def.placement !== 'land') {
       const b = e;
       this.sites.pendingSites.push({ key: b.key === 'mineworks' ? 'goldmine' : 'leystone', tx: b.tx, tz: b.tz, t: this.time + 6, gold: b.gold });
     }

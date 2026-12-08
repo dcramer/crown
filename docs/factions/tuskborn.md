@@ -47,12 +47,12 @@ The numbers are `GNASH` in `src/core/Gnash.ts` unless a line says otherwise.
 
 **Bitterium.**
 - A Drudge seeds a **Bitter Blossom** (their `mineworks`, 300 gold) on a gold vein. The vein pours out as crystal on the tiles around it, up to 4 rings out, opening a ring every 6 s. A tile holds 300. The field is worth the vein's gold ×1.25.
-- The blossom pours 24 gold a second of the vein into whatever room the field has. A field regrows what the Hogvesters strip, but only while the vein holds gold. **Once the vein is dry the field never grows back**, and stripped bare it is gone: veins still run dry.
+- The blossom pours 28 gold a second of the vein into whatever room the field has. A field regrows what the Hogvesters strip, but only while the vein holds gold. **Once the vein is dry the field never grows back**, and stripped bare it is gone: veins still run dry.
 - Only Hogvesters gather crystal. Other peoples can't harvest it, but they can burn a blossom; its crystal stays on the ground and grows no more.
 - Infantry standing in crystal lose 3 hp/s. The Gnash's own lose 1, and none after **Bitter Blood** (700 gold, 45 s, at a Refinery).
 - **Wild Bitterium.** A map may lay a wild field (`gnash.wild(tx, tz, gold)`, the maps session's to place). It belongs to nobody and stings infantry like any other. It regrows 2 gold a second from its own store until that is spent, and any Gnash side's Hogvesters may strip it.
 
-**Hogvesters and the Refinery.** A Hogvester fills 300 at 30 a second, then hauls it to the nearest Bitterium Refinery (1400 gold, which comes with one). The round is its own order, `haul`. The Gnash start with the home vein in bloom, a Refinery beside it and one Hogvester.
+**Hogvesters and the Refinery.** A Hogvester fills 420 at 42 a second, then hauls it to the nearest Bitterium Refinery (1400 gold, which comes with one). The round is its own order, `haul`. **The haul is a trip, as C&C's harvester drives:** a Refinery stands at least 6 clear tiles off any field's outer ring (`GNASH.standoff`; the placement refuses nearer, for the AI and a player alike), so every load goes down a road where it can be caught. The Gnash start with the home vein in bloom, a Refinery by the Yurt and one Hogvester; a round trip home is about 24 s on the Vale (19.5 s with the Refinery on the field). (The haul landed 2026-12-07 with the load, the pour 24 → 28 and the Hogvester's speed 0.95 → 1.2 raised to hold the Gnash's income and wins where they were.)
 
 **Gathering** (the user, 2026-12-07: each people gathers as its homage does, and the peoples differ): **carry.** Hogvesters fill at the crystal field and haul each load to a Refinery (C&C's harvester); a Refinery put down nearer the field shortens the round.
 
@@ -96,7 +96,7 @@ Short of power (drawn above made), the Coils and Obelisks fall silent, every que
 
 **What the AI does** (`gnashThink` in `Gnash.ts`, called from `src/ai/HornAI.ts`):
 - seeds blossoms with Drudges on the shared expansion schedule; a blossom whose vein is running dry counts as running dry (`secondsLeft`);
-- puts a Refinery by every blossom, and keeps two Hogvesters to each Refinery;
+- puts a Refinery past the standoff of every blossom, on the road toward the Yurt (or toward the Yak that set up by a far one), and keeps two Hogvesters to each Refinery;
 - sends a Yak (its spare, or a new one off the sidebar) to set up beside a blossom too far for a Refinery;
 - keeps the power at least 4 ahead of the draw, and the supply ahead of what its Hands will train;
 - unfolds another Yak into a Yurt by the seat when gold banks or the supply sits capped (each Yurt is another slot);
