@@ -5499,3 +5499,10 @@ canvas.cur-no {
 .hud.stack-card .single .ctr {
   display: none;
 }
+
+/* ==== HUD round 6b: the kind well's tags wrap ==== */
+/* at 1366×768 the last tag (▲ …) was cut off: the well has the height for a second row, the single card hasn't */
+.kind-well .ctr {
+  height: auto;
+  max-height: 48px;
+}
