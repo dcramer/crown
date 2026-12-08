@@ -769,16 +769,17 @@ const LOBBER: BotSpec = {
   legs: { len: 5, w: 6, gap: 7, reach: 5 },
   // (no arms and no pauldrons: their bumps at the shoulders made the squat block a club in flat black)
   arm: { pauldron: 0, fist: 3, w: 2 },
-  // it braces, squatting onto its knees, fires, rocking back on the kick, and rises out of its smoke
-  atk: { bob: [1, 2, 1, 0], lean: [0, -1, -1, 0] },
+  // it braces, squatting onto its knees, fires, rocking back on the kick, and rises out of its smoke (fired on the
+  // frame its shell leaves, the third, as the Parcival's: on the second its flash came a frame before the hit)
+  atk: { bob: [1, 2, 2, 0], lean: [0, 0, -1, -1] },
   pose: () => ({ hA: null, hB: null }),
   behind(l, f) {
     const { view, act, i, bx, by, bw, dim } = f;
     // on the shot the tube kicks back into its cradle and the shell's light leaves the muzzle in a flash; then its
     // smoke climbs off the mouth; at rest a thread of steam leaks from it
-    const kick = act === 'attack' ? [0, 2, 1, 0][i] : 0;
-    const fired = act === 'attack' && i === 1;
-    const smoke = act === 'attack' && i >= 2;
+    const kick = act === 'attack' ? [0, 0, 2, 1][i] : 0;
+    const fired = act === 'attack' && i === 2;
+    const smoke = act === 'attack' && i === 3;
     // short and fat, nearly upright: tilted a little toward the foe in profile, its mouth a flared ring
     const mx = view === 'side' ? bx + Math.floor(bw / 2) : bx + Math.floor(bw / 2);
     const lean = view === 'side' ? 4 : 0;
@@ -794,7 +795,7 @@ const LOBBER: BotSpec = {
     l.ellipse(tx - 0.5, top, 5.6, 2.2, (x, y, nx, ny) => (ny > 0.45 ? BRONZE[3] : VERD[4]));
     l.ellipse(tx - 0.5, top, 3.6, 1.1, view === 'up' ? BRONZE[1] : fired ? LEY[4] : SLOT);
     if (fired) flash(l, tx, top - 4, 2.4);
-    if (smoke) puff(l, tx + (i === 2 ? 0 : 1), top - (i === 2 ? 4 : 7), i === 2 ? 3 : 2.2);
+    if (smoke) puff(l, tx, top - 4, 3);
     if (act === 'idle' && dim) l.set(tx, top - 3 - (i === 2 ? 1 : 0), LIME[4]);
   },
 };

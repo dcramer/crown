@@ -42,11 +42,11 @@ export interface Painter {
   extra?: { set: FrameSet; paint: (a: Ask) => Pix }[];
   /** Where a figure bends as it falls (`crumple`): its hips and neck, in rows over the foot. Measured from the body if unset. */
   joints?: { hip: number; neck: number };
-  /** A beast's death painted in each view: struck (0) and going over (1). The diagonals turn them as the living frames. */
+  /** A death painted in each view: struck (0) and going over (1). A beast's diagonals turn them as the living frames. */
   fall?: (a: Ask, i: number) => Pix;
   /**
-   * A beast's corpse as seen from above: lying on its side, drawn in profile facing right, its legs toward the canvas's
-   * foot and whatever it threw (a rider, a weapon) beyond its back. The rig lays it along the heading (`laid`).
+   * A corpse as seen from above: lying on its side, drawn in profile facing right, its legs toward the canvas's foot and
+   * whatever it threw (a rider, a weapon) beyond its back. The rig lays it along the heading (`laid`).
    */
   corpse?: () => Corpse;
 }
@@ -54,6 +54,10 @@ export interface Painter {
 /** A beast's corpse plan (`Painter.corpse`). */
 export interface Corpse {
   plan: Pix;
+  /** How much of its plan's depth shows down the screen (`laid`'s foreshortening; a man's body is thicker for its size than a beast's). */
+  depth?: number;
+  /** Its blood spilt out round it toward the camera rather than under its middle, where a man's hid under him. */
+  spill?: boolean;
 }
 
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
@@ -92,15 +96,16 @@ export function rigFrames(p: Painter, team: number): MWFrames {
     // 30° off the heading, and the view mirrors half of them (sprites.ts): laid straight at the camera it was
     // foreshortened to a lump a third of the living sprite, its rider and gear gone)
     const heading = view === 'side' ? turn * 45 : view === 'down' ? 60 : -60;
-    const die = p.beast
-      ? corpse
-        ? [
-            p.fall ? tint(fx(p.fall({ view, act: 'walk', i: 0, turn }, 0)), 0.92, 14) : tint(buckle(body, 0.78), 0.92, 14),
-            p.fall ? tint(fx(p.fall({ view, act: 'walk', i: 1, turn }, 1)), 0.95) : downed(body, false, false, p.foot),
-            tint(teamed(lie(laid(corpse, heading, p.foot), flip), team), 0.7),
-          ]
-        : [tint(buckle(body, 0.78), 0.92, 14), downed(side(), false, false, p.foot), tint(downed(side(), true, false, p.foot), 0.92)]
-      : [tint(reel(buckle(body, 0.86), p.foot, flip ? -1 : 1), 0.92, 14), tint(lie(crumple(lie(body, flip), p.foot, view === 'side', p.joints), flip), 0.95), lie(tint(fallen(slump(body, p.foot), p.foot, true), 0.88), flip)];
+    // (a figure on foot with a corpse lies along its heading too, its fall its own: the Gnash foot, gnash/folk.ts)
+    const die = corpse
+      ? [
+          p.fall ? tint(fx(p.fall({ view, act: 'walk', i: 0, turn }, 0)), 0.92, 14) : tint(buckle(body, 0.78), 0.92, 14),
+          p.fall ? tint(fx(p.fall({ view, act: 'walk', i: 1, turn }, 1)), 0.95) : downed(body, false, false, p.foot),
+          tint(teamed(lie(laid(corpse, heading, p.foot, undefined, corpse.depth), flip), team), p.beast ? 0.7 : 0.88),
+        ]
+      : p.beast
+        ? [tint(buckle(body, 0.78), 0.92, 14), downed(side(), false, false, p.foot), tint(downed(side(), true, false, p.foot), 0.92)]
+        : [tint(reel(buckle(body, 0.86), p.foot, flip ? -1 : 1), 0.92, 14), tint(lie(crumple(lie(body, flip), p.foot, view === 'side', p.joints), flip), 0.95), lie(tint(fallen(slump(body, p.foot), p.foot, true), 0.88), flip)];
     const idle = p.idle ? Array.from({ length: p.idle }, (_, i) => ask('idle', i)) : [body];
     const row = [...idle, ...walk, ...atk, ...die];
     for (const e of p.extra ?? []) for (let i = 0; i < e.set.n; i++) row.push(ask(e.set.action === 'sit' ? 'walk' : 'attack', i, e.paint));
@@ -243,7 +248,7 @@ function slump(q: Pix, foot: number): Pix {
  * the colour most of its samples land on, and it is inked round afresh (turned, the old outline frayed into doubled
  * ink). Its lowest row sits on the foot line, or as low as the canvas lets a long one come.
  */
-export function laid({ plan }: Corpse, deg: number, foot: number, pool: number | null = 0x4a1c14, c = 0.45): Pix {
+export function laid({ plan, spill }: Corpse, deg: number, foot: number, pool: number | null = 0x4a1c14, c = 0.45): Pix {
   const W = plan.w,
     H = plan.h;
   const out = new Pix(W, H);
@@ -297,7 +302,11 @@ export function laid({ plan }: Corpse, deg: number, foot: number, pool: number |
   // the pool, the splats' brown-maroon as flyers.ts downed's, out a little past the body's middle
   const [bx0, by0, bx1, by1] = bounds(body);
   // (no wider than downed's: sized to a long body, a fight's dead lay in lakes)
-  if (pool !== null) out.ellipse((bx0 + bx1 + 1) / 2, (by0 + by1 + 1) / 2 + 1, Math.min(9, (bx1 + 1 - bx0) * 0.3 + 0.5), Math.min(3, (by1 + 1 - by0) * 0.3 + 0.5), pool);
+  if (pool !== null && spill) {
+    const w = bx1 + 1 - bx0,
+      h = by1 + 1 - by0;
+    out.ellipse((bx0 + bx1 + 1) / 2, by1 + 0.5 - h * 0.15, w * 0.36 + 0.5, h * 0.14 + 2, (x, y, nx, ny) => (nx * nx + ny * ny > 0.6 && (x * 7 + y * 3) % 5 === 0 ? null : nx * nx + ny * ny < 0.4 ? 0x5a1410 : pool));
+  } else if (pool !== null) out.ellipse((bx0 + bx1 + 1) / 2, (by0 + by1 + 1) / 2 + 1, Math.min(9, (bx1 + 1 - bx0) * 0.3 + 0.5), Math.min(3, (by1 + 1 - by0) * 0.3 + 0.5), pool);
   for (let i = 0; i < body.px.length; i++) if (body.px[i]) out.px[i] = body.px[i];
   return out;
 }
