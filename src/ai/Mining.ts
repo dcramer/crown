@@ -4,6 +4,7 @@
  * Economy calls it for any people with a CARRY rule; it allocates nothing per think.
  */
 import { buildingDef, type Team } from '../core/defs';
+import { dhypot } from '../core/dmath';
 import type { Game } from '../core/Game';
 import type { Building } from '../entities/Building';
 import type { Unit } from '../entities/Unit';
@@ -70,6 +71,21 @@ export class Mining {
     w.command({ type: 'mine', target: best });
     this.sent.set(best, (this.sent.get(best) ?? 0) + 1);
     return true;
+  }
+
+  /** The miner nearest a spot: the hand a builder is taken from when nobody else is free. */
+  nearestMiner(x: number, z: number) {
+    let best: Unit | null = null,
+      bd = Infinity;
+    for (const u of this.g.players[this.team].units) {
+      if (u.dead || u.order.type !== 'mine') continue;
+      const d = dhypot(u.pos.x - x, u.pos.z - z);
+      if (d < bd) {
+        bd = d;
+        best = u;
+      }
+    }
+    return best;
   }
 
   /** One of our veins will be spent within about two and a half minutes: time to take the next. */

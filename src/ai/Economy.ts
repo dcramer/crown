@@ -243,15 +243,17 @@ export class Economy {
     let w: Unit | null = null,
       wd = Infinity;
     for (const u of p.units) {
-      if (u.dead || !u.isWorker || u.hidden || u.order.type === 'build' || u.order.type === 'staff' || this.ai.plan.errand(u)) continue;
+      if (u.dead || !u.isWorker || u.hidden || u.order.type === 'build' || u.order.type === 'staff' || u.order.type === 'mine' || this.ai.plan.errand(u)) continue;
       const d = dhypot(u.pos.x - cx, u.pos.z - cz) + (u.order.type === 'idle' ? 0 : 40);
       if (d < wd) {
         wd = d;
         w = u;
       }
     }
+    // no free hands: the miner nearest the site gives up its trip for the job
+    if (!w) w = this.mining?.nearestMiner(cx, cz) ?? null;
     if (!w) {
-      // no free hands: the crew nearest the site gives one up for the job
+      // or the crew nearest the site gives one up
       const works = p.buildings.filter((b) => !b.dead && b.def.crew && b.def.crewYield && b.inside > 0).sort((a, b) => a.distTo(cx, cz) - b.distTo(cx, cz))[0];
       if (works) w = p.units.find((u) => !u.dead && u.inside === works) ?? null;
       if (!w || !works) return false;
