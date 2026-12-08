@@ -160,10 +160,14 @@ export class Sky {
         // south of its centre: its door and lower walls stand over about cz + 0.55 size, the yard in front of it beyond
         // cz + 0.9 size. Every built work lights its yard (at 70 a hall stood black on the moonlit field), and its door,
         // so its front wall reads lit; one still rising only glimmers.
-        if (b.team !== NEUTRAL || lights) pool(cx, cz + b.size * 0.9, b.size + 3.5, b.built ? (swarm ? 60 : 150) : 40, own);
-        if (b.built && b.team !== NEUTRAL) pool(cx, cz + b.size * 0.55, b.size * 0.7 + 2.5, swarm ? 120 : 190, own);
+        // (a built Moonwell throws one small pool on its own water, not a yard, a door and its glass: the Elms raise a dozen,
+        // and those ran together into one pale sheet over the base that hid the footprints and the walks)
+        const well = b.built && b.faction === 'wild' && b.key === 'farm';
+        if ((b.team !== NEUTRAL || lights) && !well) pool(cx, cz + b.size * 0.9, b.size + 3.5, b.built ? (swarm ? 60 : 150) : 40, own);
+        if (well) pool(cx, cz + b.size * 0.4, b.size * 0.5 + 1.5, 150, own);
+        else if (b.built && b.team !== NEUTRAL) pool(cx, cz + b.size * 0.55, b.size * 0.7 + 2.5, swarm ? 120 : 190, own);
         // (the Night Elms keep no fire: their hearths and windows throw their moonlight, not amber)
-        if (lights) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90, l.c ?? (b.faction === 'wild' ? own : TORCH));
+        if (lights && !well) for (const l of lights) pool(cx + l.x / T, cz + l.z / T, 3 + l.k * 2.5, 120 + l.k * 90, l.c ?? (b.faction === 'wild' ? own : TORCH));
       }
     // the map's own lights (the Old Watchfire's beacon) belong to no player, so no list above holds them
     if (light < 1)
