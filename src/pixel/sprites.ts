@@ -495,6 +495,8 @@ function tagPaint(mesh: THREE.Mesh, mat: THREE.MeshBasicMaterial, rise: { value:
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
+  // a building coming down (setSink): what has sunk below its foot row is under the ground
+  if (floor(vQuad.y * uRise.y) < uRise.w) discard;
   float plan = 0.0;
   if (uRise.x < 1.0) {
     float row = floor(vQuad.y * uRise.y), cut = floor(uRise.x * uRise.y);
@@ -683,6 +685,7 @@ export interface SpriteBuildingModel extends Model {
   setStage(st: Stage): void;
   setTint(k: number): void;
   setRise(k: number): void;
+  setSink(k: number, shake: number): void;
 }
 
 const spans = new WeakMap<Sheet, { top: number; foot: number; mid: number; w: number }>();
@@ -718,7 +721,8 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   const body = spriteMesh(sheet);
   const S = art.size; // tiles
   const half = S; // world units from centre to south edge (TILE = 2)
-  body.position.set(0, half + (sheet.ay - sheet.fh / 2) / PPU, half);
+  const y0 = half + (sheet.ay - sheet.fh / 2) / PPU;
+  body.position.set(0, y0, half);
   root.add(body);
   const emitters = art.emitters.map((e) => {
     const o = new THREE.Object3D();
@@ -796,6 +800,15 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
       rise.value.x = (row + 0.5) / sheet.fh;
       // where the weld stands, for the beams that lay it (fx/Beams.ts): its height over the root, and its reach
       root.userData.weld = { y: body.position.y - sheet.fh / 2 / PPU + (row + 1) / PPU, x: (span.mid - sheet.fw / 2) / PPU, w: span.w / 2 / PPU, z: half + 0.02 };
+    },
+    setSink(k: number, shake: number) {
+      // it slumps into its own footprint, shaking, the art under the foot row clipped as it goes; no lamps, no shadow
+      const span = artSpan(sheet, built);
+      const rows = Math.round(k * (span.foot - span.top + 1));
+      body.position.set(Math.round(shake) / PPU, y0 - rows / PPU, half);
+      rise.value.w = rows > 0 ? sheet.fh - 1 - span.foot + rows : 0;
+      if (shadow) shadow.visible = false;
+      if (glow) glow.mesh.visible = false;
     },
     setTint(k: number) {
       // damage shows as opaque soot dithered over the art, not a muddy tint

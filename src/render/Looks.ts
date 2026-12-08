@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
-import { Building } from '../entities/Building';
+import { Building, DYING } from '../entities/Building';
 import { NEUTRAL, ageSteps, tableOf, type Team } from '../core/defs';
 import { seamYield } from '../core/Seams';
 import { carriesRelic, relicsAt } from '../core/Relics';
@@ -463,8 +463,19 @@ export class Looks {
     }
     m.root.visible = b.team === g.viewTeam || g.fog.isExplored(b.cx, b.cz);
     if (b.dead) {
-      // the sprite crumbles: flicker out during the blasts
-      if (b.dying < 0.9) m.body.visible = Math.floor(b.dying * 12) % 3 !== 0 && b.dying > 0.35;
+      // it comes down: after the first blasts it slumps into its footprint, shaking, over the rubble the sim laid as
+      // it fell, and rolls dust out along its foot (it used to blink out and the rubble pop in after it)
+      const t = (DYING - b.dying - 0.2) / (DYING - 0.35);
+      if (m.setSink) {
+        if (t > 0) {
+          const k = Math.min(1, t * t);
+          m.setSink(k, k < 1 ? (Math.floor(b.dying * 24) % 2 ? 1 : -1) : 0);
+          if (k < 1 && m.root.visible && Math.random() < dt * 16) {
+            const S = b.size * TILE;
+            this.fx.dust(at.set(b.cx + rand(-0.45, 0.45) * S, b.baseY, b.cz + S / 2 + rand(-0.2, 0.3)), 0.4 + b.size * 0.2);
+          }
+        }
+      } else if (b.dying < 0.9) m.body.visible = Math.floor(b.dying * 12) % 3 !== 0 && b.dying > 0.35;
       return;
     }
     const vis = g.isVisible(b);
