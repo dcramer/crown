@@ -675,7 +675,12 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   if (shadow) root.add(shadow);
   const glow = buildingGlow(faction, key, links, body, sheet.fw, sheet.fh);
   if (glow) root.add(glow.mesh);
-  root.userData.lights = glow?.lights;
+  // a standing fire lights the night round it: where it burns as the screen sees it (the ground behind a beacon's
+  // height), and the yard below
+  const fires = art.emitters.filter((e) => e.kind === 'fire');
+  root.userData.lights = fires.length
+    ? [...(glow?.lights ?? []), ...fires.flatMap((e) => [{ x: e.p[0] / PPU, z: -e.p[1] / PPU, k: 1 }, { x: e.p[0] / PPU, z: half + 0.8, k: 0.5 }])]
+    : glow?.lights;
   // (render/Looks.ts puts it out on a Gnash defence gone silent)
   root.userData.glow = glow?.mesh;
   const mat = body.material as THREE.MeshBasicMaterial;

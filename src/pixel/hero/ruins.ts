@@ -193,7 +193,9 @@ function mendinghouse(p: Pix, F: number) {
 }
 
 export const RUINS_HERO: Partial<Record<BuildingKey, Hero>> = {
-  pumphouse: hero(16, pumphouse, [{ x: 10, y: 38, kind: 'magic' }]),
-  watchfire: hero(28, watchfire, [{ x: 16, y: 2, kind: 'fire' }]),
-  mendinghouse: hero(10, mendinghouse, [{ x: 16, y: 26, kind: 'magic' }]),
+  // (emitters stand from the footprint's top row F, as every hero's do: counted from the canvas top, the Watchfire's
+  // flame burned halfway down the tower's face and the basins' motes rose out of the yard below them)
+  pumphouse: hero(16, pumphouse, [{ x: 10, y: 22, kind: 'magic' }]),
+  watchfire: hero(28, watchfire, [{ x: 16, y: -25, kind: 'fire' }]),
+  mendinghouse: hero(10, mendinghouse, [{ x: 16, y: 15, kind: 'magic' }]),
 };

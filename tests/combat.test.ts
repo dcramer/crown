@@ -160,3 +160,35 @@ test('runes wait for a foe: an ally walking over them sets nothing off', () => {
   s.until(() => foe.hp < foe.maxHp, 8, 'the rune going off under the foe (an ally set it off first?)');
   s.dispose();
 });
+
+test('a soldier chasing a foe that walks away lands every blow it swings: a wagon, a Hogvester, a rider after a wagon', () => {
+  // the blow was checked at the bare reach after the windup: a wagon walking on was out of it by then, every swing
+  // missed and still cost the cooldown, and a footman could follow one across the map without a scratch on it
+  for (const [att, attSide, prey, preySide] of [
+    ['melee', 'crown', 'wagon', 'crown'],
+    ['cavalry', 'crown', 'wagon', 'crown'],
+    ['melee', 'crown', 'hogvester', 'horn'],
+  ] as const) {
+    const s = scenario({ map: 'waste', sides: [attSide, preySide] });
+    const c = s.clearing(60, 8, (256 * TILE) / 2, (256 * TILE) / 2);
+    const p = s.spawn(prey, 1, tc(c.tx + 6), tc(c.tz + 4));
+    const a = s.spawn(att, 0, tc(c.tx + 4), tc(c.tz + 4));
+    s.order(1, [p], { type: 'move', x: tc(c.tx + 58), z: tc(c.tz + 4) });
+    s.order(0, [a], { type: 'attack', target: p });
+    let swings = 0,
+      blows = 0,
+      last = -1,
+      hp = p.hp;
+    // 15 s, then however long a swing already begun takes to fall
+    for (let i = 0; (i < 15 * 60 || a.anim.attack >= 0) && i < 17 * 60 && !p.dead; i++) {
+      s.step(1 / 60);
+      if (a.anim.attack >= 0 && last < 0) swings++;
+      last = a.anim.attack;
+      if (p.hp < hp) blows++;
+      hp = p.hp;
+    }
+    assert.ok(swings >= 3, `${att} after a ${prey}: only ${swings} swings in 15 s`);
+    assert.equal(blows, swings, `${att} after a ${prey}: ${swings} swings, ${blows} blows landed`);
+    s.dispose();
+  }
+});
