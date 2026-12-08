@@ -1,6 +1,6 @@
 import '@fontsource/cinzel/600.css';
 import { installUiSounds } from './ui/dialogs';
-import { mountTitle, type RoomPreset } from './ui/title';
+import { mountTitle, wearCouncil, type RoomPreset } from './ui/title';
 import { scenario, scenarioSpec } from './scenarios';
 import { backLayer, clearLayers, layersOpen, pushLayer } from './ui/layer';
 import { boot, curtain, type Curtain } from './ui/curtain';
@@ -432,6 +432,8 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
 
 // the sprite sheets (in the main chunk: Game and the HUD use them)
 const ready = loadMW((n, of) => boot()?.at('art', n / of));
+// every dialog wears the War Council's board (its frame and slots, drawn once)
+wearCouncil();
 // the HUD's glyphs, baked from their SVGs (about a second): not before the first screen, and gently behind the title
 let baking: Promise<void> | null = null;
 const glyphs = (gently: boolean) => (baking ??= ready.then(() => bakeGlyphs(gently)));

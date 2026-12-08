@@ -99,23 +99,29 @@ const MORE: { m: string; label: string; hint: string }[] = [
 
 const url = (p: Pix) => toCanvas(p).toDataURL();
 /** The art, drawn once per page. The frames are the HUD's own (./hudArt.ts). */
-type Art = { vars: string; banners: Record<Faction, string>; crest: string; rule: string };
+type Art = { vars: string; pairs: [string, string][]; banners: Record<Faction, string>; crest: string; rule: string };
 let art: Art | null = null;
 /** The council's art as CSS variables and images (the online room, src/ui/Lobby.ts, wears it too). */
 export function getArt(): Art {
   if (art) return art;
-  const vars = [
-    ['--fe-plate', plateFrame('crown')],
-    ['--fe-slot', slotFrame('crown')],
-    ['--fe-slot-hot', slotFrame('crown', true)],
-    ['--fe-tile', url(panelTile())],
-    ['--pip', url(pip())],
-  ]
-    .map(([k, u]) => `${k}:url(${u})`)
-    .join(';');
+  const pairs = (
+    [
+      ['--fe-plate', plateFrame('crown')],
+      ['--fe-slot', slotFrame('crown')],
+      ['--fe-slot-hot', slotFrame('crown', true)],
+      ['--fe-tile', url(panelTile())],
+      ['--pip', url(pip())],
+    ] as const
+  ).map(([k, u]): [string, string] => [k, `url(${u})`]);
+  const vars = pairs.map(([k, v]) => `${k}:${v}`).join(';');
   const banners = Object.fromEntries(ALL_FACTIONS.map((f) => [f, url(banner(f))])) as Record<Faction, string>;
-  art = { vars, banners, crest: url(crest()), rule: url(rule()) };
+  art = { vars, pairs, banners, crest: url(crest()), rule: url(rule()) };
   return art;
+}
+
+/** The council's frame and slot art on the page itself, so every dialog (`.modal .panel`) wears the board too. */
+export function wearCouncil() {
+  for (const [k, v] of getArt().pairs) document.documentElement.style.setProperty(k, v);
 }
 
 /**

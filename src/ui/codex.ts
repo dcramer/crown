@@ -418,6 +418,7 @@ export function openCodex(target: CodexTarget = {}, opts: { permalink?: boolean;
     el.querySelectorAll<HTMLElement>('[data-f]').forEach((b) => b.classList.toggle('sel', b.dataset.f === faction));
     el.querySelector<HTMLElement>('.cx-peoples')!.classList.toggle('off', !meta.perPeople);
     el.classList.toggle('prose', section === 'world' || section === 'vale' || section === 'controls');
+    el.classList.toggle('peoples', section === 'peoples');
     blurb.textContent = meta.blurb;
     list = entries(section, faction);
     grid.innerHTML = list
