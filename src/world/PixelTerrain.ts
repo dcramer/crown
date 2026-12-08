@@ -680,9 +680,15 @@ export class PixelTerrain {
       g *= 1 - 0.34 * k;
       b *= 1 - 0.26 * k;
     }
-    if (this.lift > 0 && !water) {
-      // high ground catches more light: clearly brighter and warmer, so the two levels read apart
-      // (sun-dried too: at the same hue, a lighter plateau still read as the same field as the lowland)
+    if (this.lift > 0 && !water && !this.tone) {
+      // high ground is sun-dried: warmer, so the two levels read apart (at the same hue, a lighter plateau still read
+      // as the same field as the lowland), by hue and not by light: a quarter lighter, every start's plateau was a pale
+      // lime sheet above its own army, and the screen grade dulls only green, so the warmer sward already reads lighter
+      r = r * (1 + this.lift * 0.06);
+      g = g * (1 - this.lift * 0.06);
+      b = b * (1 - this.lift * 0.14);
+    } else if (this.lift > 0 && !water) {
+      // (a theme's tone maps by value, so there high ground still parts from the lowland by light)
       r = Math.min(255, r * (1 + this.lift * 0.3) + this.lift * 5);
       g = Math.min(255, g * (1 + this.lift * 0.22) + this.lift * 3);
       b = Math.min(255, b * (1 + this.lift * 0.06) + this.lift * 1);
@@ -1170,7 +1176,8 @@ export class PixelTerrain {
           if (pf > 0.54) {
             const kind = this.noise(this.noiseA, u * 0.05 + 300, v * 0.05 + 800);
             // (each a step in value as well as hue: under a theme's tone, which maps by value, a hue alone vanished)
-            const pc = kind < 0.44 ? scale(SW.lush[k], 0.88) : kind > 0.56 ? scale(SW.dry[k], 1.1) : scale(SW.grass[0][k], 0.84);
+            // (all three a step down: straw a step up was the palest ground on the map, a sheet round every start)
+            const pc = kind < 0.44 ? scale(SW.lush[k], 0.88) : kind > 0.56 ? scale(SW.dry[k], 0.88) : scale(SW.grass[0][k], 0.84);
             c = pf > 0.57 ? pc : half(c, pc);
           }
         }
