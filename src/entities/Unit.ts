@@ -1273,6 +1273,9 @@ export class Unit extends Entity {
       // any other body in the way is walked round, not through: the stride toward it is taken out (sliding past is
       // kept), unless it is walking on ahead the same way. Separation only undoes what a stride pushes in, a little each
       // step, and a crowd of strides outpushed it: that is how a fight packed into a ball.
+      // a friend walking at us, the other way, is passed through, as Hogvesters pass their own: each took out its stride
+      // toward the other, and two columns crossing in a two-tile gap stood face to face for minutes
+      if (walking && u.speed > 0 && dsin(u.heading) * dsin(this.heading) + dcos(u.heading) * dcos(this.heading) < -0.5 && g.allied(u.team, this.team)) continue;
       if (walking) {
         const bx = u.pos.x - this.pos.x,
           bz = u.pos.z - this.pos.z;

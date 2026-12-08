@@ -323,3 +323,21 @@ test('soldiers at rest stand loose enough to count: a rally and a group move set
   assert.ok(crowded(big) < 0.03, `${(crowded(big) * 100).toFixed(1)}% of the big group stood shoulder to shoulder`);
   s.dispose();
 });
+
+test('two columns crossing in a two-tile gap pass each other, rather than standing face to face', () => {
+  // a wall across open ground, holed two tiles wide: forty go east through it as twelve come west
+  const s = scenario({ sides: ['coin', 'horn'], map: 'waste' });
+  const h = s.home(0);
+  const c = s.clearing(40, 24, h.x + 40, h.z);
+  const wx = c.tx + 20;
+  for (let tz = c.tz; tz < c.tz + 24; tz++) if (tz !== c.tz + 11 && tz !== c.tz + 12) s.building('wall', 0, wx, tz);
+  const keys = ['ribald', 'cavalry', 'ranged'] as const;
+  const east = Array.from({ length: 40 }, (_, i) => s.spawn(keys[i % 3], 0, tc(c.tx + 1 + (i % 8) * 2), tc(c.tz + 2 + Math.floor(i / 8) * 2)));
+  const west = Array.from({ length: 12 }, (_, i) => s.spawn(keys[i % 3], 0, tc(c.tx + 28 + (i % 4) * 2), tc(c.tz + 8 + Math.floor(i / 4) * 2)));
+  s.issue(0, moveCmd(east, tc(c.tx + 38), tc(c.tz + 12), 'attackMove'));
+  s.issue(0, moveCmd(west, tc(c.tx + 2), tc(c.tz + 12), 'attackMove'));
+  const through = () => east.filter((u) => u.pos.x > tc(wx + 2)).length + west.filter((u) => u.pos.x < tc(wx - 2)).length;
+  // alone, the forty take about half a minute; crossing, they stood jammed (or stopped in the gap) for minutes
+  s.until(() => through() === 52, 60, `both columns through (${through()} of 52)`);
+  s.dispose();
+});
