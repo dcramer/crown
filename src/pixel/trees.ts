@@ -2,8 +2,8 @@
  * Trees for the muted, naturalistic realm (DESIGN.md §6), drawn procedurally as stamps: a tree is
  * about twice a 12px soldier (24–28px tall, crown 18–24px wide), so a tree's art overlaps the tiles
  * around its own. No black outline: the crown's darkest step is its edge, so trees sit in the land.
- * Lit from the upper left, banded into the CANOPY ramps with an ordered dither, with a dithered
- * cast shadow to the lower right.
+ * Lit from the upper left, banded into the CANOPY ramps in 2px clumps, with a dithered cast shadow to
+ * the lower right.
  *
  * Handoff (see docs/ART-AUDIT.md): `treeStamps()` gives standalone trees; `woodStamps()` pools of
  * crowns without trunk or shadow, for the inside of a wood, stamped north→south so crowns overlap
@@ -11,7 +11,6 @@
  * sits on the centre of the tree's tile, at the foot of the trunk.
  */
 import { Pix, hash2, vnoise } from './Pix';
-import { bayer } from './palette';
 import { CANOPY } from './terrainPalette';
 
 export interface Stamp {
@@ -39,13 +38,6 @@ export const SHADOW = 0x1a2416;
 const SNOW_LIT = 0xb8c0ca,
   SNOW_SHADE = 0x8e98a6;
 
-/** Pick a ramp step for a lighting value 0..1 with a 4×4 ordered dither between steps. */
-function step(r: Ramp, v: number, x: number, y: number) {
-  const f = Math.max(0, Math.min(r.length - 1.001, v * (r.length - 1)));
-  const i = Math.floor(f);
-  return r[f - i > bayer(x, y) ? i + 1 : i];
-}
-
 /** A dithered oval shadow on the ground, off to the lower right of the foot. */
 function castShadow(p: Pix, cx: number, cy: number, rx: number, ry: number) {
   for (let y = Math.floor(cy - ry); y <= cy + ry; y++)
@@ -68,10 +60,11 @@ export function trunk(p: Pix, cx: number, foot: number, h: number, w: number, ba
 }
 
 /**
- * A broadleaf crown: the union of round clumps gives its outline, and it is lit twice over: as one
- * rounded mass (so a crown reads as a tree, not a stack of lit caps) and, more lightly, as a
- * cluster of small leaf tufts, each catching the light on its upper left with a dark gap under it.
- * The underside falls into shade; the edge is the darkest step.
+ * A broadleaf crown: the union of round clumps gives its outline, and each clump is lit as a lump of its own, the
+ * one standing highest at a pixel deciding its light, so the crown reads as heaped masses of leaves with creases
+ * between them (lit as one sphere, every crown in a wood was the same lit cap in a dark ring: bubble wrap, the user's
+ * "too geometric" note, 2026-12-08). The whole crown's roundness stays as a gentle form under it, leaf tufts lightly
+ * over it; the underside falls into shade and the lower-right edge is the darkest step.
  */
 export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, seed: number) {
   const L = [-0.55, -0.7, 0.45];
@@ -84,28 +77,37 @@ export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, se
   const gx = (x0 + x1) / 2,
     gy = (cy0 + cy1) / 2,
     gr = Math.max(x1 - x0, cy1 - cy0) / 2 + 1;
+  // the clumps heaped: the first (the middle mass) stands highest, the small leafy ones of the fringe lowest
+  const lift = clumps.map(([, , r], i) => (i === 0 ? r * 0.5 : r < clumps[0][2] * 0.5 ? -r * 0.3 : 0));
   // leaf tufts: jittered centres on a 4px lattice
   const tufts: [number, number][] = [];
   for (let y = cy0 - 2; y <= cy1 + 2; y += 3.5)
     for (let x = x0 - 2; x <= x1 + 2; x += 4) tufts.push([x + (hash2(x | 0, y | 0, seed) - 0.5) * 3 + ((y / 3.5) & 1) * 2, y + (hash2(x | 0, y | 0, seed + 1) - 0.5) * 2.5]);
-  // the crown's mask first: its edges decide the rims
-  const depth = new Float32Array(p.w * p.h).fill(-1);
+  // the crown's mask first, and at each pixel the clump on top and its normal's light
+  const top = new Float32Array(p.w * p.h).fill(-1e9);
+  const lum = new Float32Array(p.w * p.h);
   for (let y = 0; y < p.h; y++)
     for (let x = 0; x < p.w; x++) {
-      let best = -1;
-      for (const [cx, cy, r] of clumps) {
-        const rr = r + (vnoise(x * 0.9, y * 0.9, seed) - 0.5) * 1.6;
-        const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-        if (d <= rr) best = Math.max(best, 1 - d / rr);
+      for (let k = 0; k < clumps.length; k++) {
+        const [cx, cy, r] = clumps[k];
+        // (a leafy edge: each clump's rim wanders by a couple of pixels)
+        const rr = r + (vnoise(x * 1.1, y * 1.1, seed + k) - 0.5) * 2.2;
+        const dx = x + 0.5 - cx,
+          dy = y + 0.5 - cy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > rr * rr) continue;
+        const hz = Math.sqrt(rr * rr - d2);
+        if (hz + lift[k] <= top[y * p.w + x]) continue;
+        top[y * p.w + x] = hz + lift[k];
+        lum[y * p.w + x] = Math.max(0, (dx * lx + dy * ly + hz * lz) / rr);
       }
-      depth[y * p.w + x] = best;
     }
-  const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < p.w && y < p.h && depth[y * p.w + x] >= 0;
+  const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < p.w && y < p.h && top[y * p.w + x] > -1e8;
   const lit = new Pix(p.w, p.h);
   for (let y = 0; y < p.h; y++)
     for (let x = 0; x < p.w; x++) {
       if (!inside(x, y)) continue;
-      // the whole crown as one sphere
+      // the whole crown as one sphere, gently
       const ux = (x + 0.5 - gx) / gr,
         uy = (y + 0.5 - gy) / gr;
       const uz = Math.sqrt(Math.max(0.05, 1 - ux * ux - uy * uy));
@@ -127,16 +129,22 @@ export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, se
         tny = Math.max(-1, Math.min(1, ty / tr));
       const tnz = Math.sqrt(Math.max(0, 1 - tnx * tnx - tny * tny));
       const t = Math.max(0, tnx * lx + tny * ly + tnz * lz);
-      // (the crown's own light leads: lit upper left, shaded lower right, so each tree is a form)
-      let v = 0.04 + 0.8 * g + 0.26 * t;
-      v *= 1 - 0.32 * Math.max(0, (y - gy) / (cy1 - gy));
+      const c = lum[y * p.w + x];
+      let v = 0.02 + 0.58 * c + 0.3 * g + 0.18 * t;
+      v *= 1 - 0.3 * Math.max(0, (y - gy) / (cy1 - gy));
       v += (hash2(x >> 1, y, seed + 3) - 0.5) * 0.1;
-      if (tny > 0.85 && t < 0.3) v = Math.min(v, 0.22);
-      // rims: the lower-right edge drops to the darkest step two pixels deep (the gap where the
-      // next crown overlaps reads as a gap), the sunward edge catches the light
+      if (tny > 0.85 && t < 0.3) v = Math.min(v, 0.24);
+      // a crease where a lump meets one standing higher just above or to its left: the gap between masses of leaves
+      const h0 = top[y * p.w + x];
+      if ((inside(x, y - 1) && top[(y - 1) * p.w + x] > h0 + 2.2) || (inside(x - 1, y) && top[y * p.w + x - 1] > h0 + 2.2)) v = Math.min(v, 0.16);
+      // rims: the lower-right edge drops to the darkest step two pixels deep (the gap where the next crown overlaps
+      // reads as a gap); the sunward edge catches the light, in broken runs where a lump faces the sun
       if (!inside(x + 1, y + 1) || !inside(x + 2, y + 2) || !inside(x, y + 2)) v = Math.min(v, 0.06);
-      else if ((!inside(x - 1, y - 1) || !inside(x, y - 1)) && g > 0.55) v = Math.max(v, 0.9);
-      lit.set(x, y, step(ramp, Math.max(0, Math.min(1, v)), x, y));
+      else if ((!inside(x - 1, y - 1) || !inside(x, y - 1)) && c > 0.6 && hash2(x >> 1, y >> 1, seed + 5) < 0.65) v = Math.max(v, 0.88);
+      // banded, not dithered: an ordered dither between steps laid one checker over every crown in a wood; the
+      // leaf tufts and the lumps carry the texture
+      const f = Math.max(0, Math.min(1, v)) * (ramp.length - 1) + (hash2(x >> 1, y >> 1, seed + 7) - 0.5) * 0.35;
+      lit.set(x, y, ramp[Math.max(0, Math.min(ramp.length - 1, Math.round(f)))]);
     }
   p.blit(lit, 0, 0);
 }
@@ -149,16 +157,34 @@ export function crown(p: Pix, clumps: [number, number, number][], ramp: Ramp, se
 function conifer(p: Pix, cx: number, top: number, base: number, halfW: number, ramp: Ramp, seed: number, tiers = 4, snow = false) {
   const H = base - top;
   const n = ramp.length - 1;
+  // each pine its own tree: tiers of uneven depth, each reaching further on one side than the other, the stem leaning
+  // a pixel or two (pines of one shape stood in a wood as rows of the same triangle)
+  const cuts = [0];
+  for (let k = 1; k < tiers; k++) cuts.push((k + (hash2(k, 3, seed + 9) - 0.5) * 0.5) / tiers);
+  cuts.push(1);
+  const reachL = Array.from({ length: tiers }, (_, k) => 1 + (hash2(k, 4, seed + 10) - 0.5) * 0.36),
+    reachR = Array.from({ length: tiers }, (_, k) => 1 + (hash2(k, 5, seed + 10) - 0.5) * 0.36);
+  const lean = (hash2(seed, 6, 11) - 0.5) * 3;
+  const tierOf = (yy: number) => {
+    const t = (yy - top) / H;
+    let k = 0;
+    while (k < tiers - 1 && t >= cuts[k + 1]) k++;
+    return [k, (t - cuts[k]) / (cuts[k + 1] - cuts[k])];
+  };
+  const axis = (yy: number) => cx + lean * (1 - (yy - top) / H);
+  const spread = (k: number, tt: number) => halfW * (0.3 + 0.7 * ((k + 1) / tiers)) * (0.45 + 0.55 * tt) + 0.5;
   for (let y = top; y <= base; y++) {
-    const t = (y - top) / H;
     // each tier flares at its lower edge, then steps back in
-    const tier = Math.min(tiers - 1, Math.floor(t * tiers));
-    const tt = t * tiers - tier;
-    const w = halfW * (0.3 + 0.7 * ((tier + 1) / tiers)) * (0.45 + 0.55 * tt) + 0.5;
-    for (let x = Math.floor(cx - w); x <= Math.ceil(cx + w); x++) {
-      const u = (x + 0.5 - cx) / Math.max(1, w);
-      // ragged tips along the hem and flanks
+    const [tier, tt] = tierOf(y);
+    const w = spread(tier, tt),
+      ax = axis(y);
+    for (let x = Math.floor(ax - w * 1.2); x <= Math.ceil(ax + w * 1.2); x++) {
+      const side = x + 0.5 < ax ? reachL[tier] : reachR[tier];
+      const u = (x + 0.5 - ax) / Math.max(1, w * side);
+      // ragged tips along the hem and flanks; the hem droops at its ends, as boughs do
       if (Math.abs(u) > 1 || (Math.abs(u) > 0.78 && hash2(x, y, seed) < 0.45) || (tt > 0.88 && hash2(x, tier, seed + 2) < 0.3)) continue;
+      // (its upper ends cut back, so each bough's tip hangs below its root)
+      if (Math.abs(u) > 0.7 && tt < 0.25 && hash2(x, tier, seed + 12) < 0.6) continue;
       // (wider spread than before: under the screen grade a pinewood went blue-grey and soft)
       // (a wider lit flank, its top step catching the light: inside a wood the pines read as one dark
       // wall of streaks)
@@ -181,10 +207,10 @@ function conifer(p: Pix, cx: number, top: number, base: number, halfW: number, r
         // (the cap follows the tier's upper flanks, two rows deep, so each tier is a white chevron over its dark
         // underside: a cap across the tier's narrow top read as a dash, and a pinewood as rows of dashes)
         const inTier = (yy: number) => {
-          const t2 = (yy - top) / H;
-          if (yy < top || Math.min(tiers - 1, Math.floor(t2 * tiers)) !== tier) return false;
-          const w2 = halfW * (0.3 + 0.7 * ((tier + 1) / tiers)) * (0.45 + 0.55 * (t2 * tiers - tier)) + 0.5;
-          return Math.abs(x + 0.5 - cx) <= w2;
+          if (yy < top) return false;
+          const [k2, t2] = tierOf(yy);
+          const a2 = axis(yy);
+          return k2 === tier && Math.abs(x + 0.5 - a2) <= spread(tier, t2) * (x + 0.5 < a2 ? reachL[tier] : reachR[tier]);
         };
         const reach = 0.35 + hash2(tier, 1, seed + 6) * 0.55;
         // (deep at the trunk and thin toward the tips: the boughs sag under it, a hat on each tier)
@@ -291,6 +317,14 @@ function clumpsFor(seed: number, r: number, lift = 6): [number, number, number][
     const a = ((i + hash2(seed, i, 8) * 0.7) / n) * Math.PI * 2;
     const d = r * (0.4 + hash2(seed, i, 9) * 0.2);
     out.push([cx + Math.cos(a) * d * 1.08, cy + Math.sin(a) * d * 0.85, r * (0.36 + hash2(seed, i, 10) * 0.22)]);
+  }
+  // and a fringe of small leafy lumps, unevenly spaced, so the outline is a run of bumps of every size, not a
+  // circle's (lower on the crown: they sit under the masses)
+  const m = 5 + Math.floor(hash2(seed, 2, 7) * 4);
+  for (let i = 0; i < m; i++) {
+    const a = ((i + hash2(seed, i, 11) * 0.9) / m) * Math.PI * 2 + 0.4;
+    const d = r * (0.66 + hash2(seed, i, 12) * 0.14);
+    out.push([cx + Math.cos(a) * d * 1.08, cy + Math.sin(a) * d * 0.85, r * (0.22 + hash2(seed, i, 13) * 0.14)]);
   }
   return out;
 }

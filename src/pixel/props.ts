@@ -92,6 +92,12 @@ export function boulderStamps(): Pix[] {
     make([[8, 9.5, 3, 5.5, 28]], [7, 5, 2]),
     // a boulder split in two by frost
     make([[5.5, 11.5, 4, 3.4, 29], [11, 12, 3.6, 3, 30]], [3, 8, 4]),
+    // a big angular block, the size of a man's shoulders
+    make([[8, 10.5, 7, 4.8, 31]], [4, 7, 3]),
+    // a scatter of stones, a big one with two small at its foot and one apart (so stones come in every size)
+    make([[6, 11, 3.4, 2.8, 32], [10.5, 13.4, 1.8, 1.3, 33], [3, 13.8, 1.6, 1.1, 34], [13, 10.5, 1.5, 1.1, 35]]),
+    // two pebbles
+    make([[6, 13, 2.2, 1.6, 36], [10, 12.5, 1.7, 1.3, 37]]),
   ].map(grounded);
 }
 

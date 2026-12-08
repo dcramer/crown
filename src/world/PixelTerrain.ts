@@ -1083,7 +1083,9 @@ export class PixelTerrain {
         let de = dirt,
           slope = 0;
         if (dirt > 0.34 && dirt < 0.68) {
-          de += (this.noise(this.noiseA, x * 2.2 + 505, y * 2.2 + 303) - 0.5) * 0.15 + (hash2(x >> 1, y >> 1, 401) - 0.5) * 0.04;
+          // (a bare patch takes the wobble alone: where its field only just tops the line over a wide stretch, 2px clumps
+          // sprayed crumbs across all of it)
+          de += (this.noise(this.noiseA, x * 2.2 + 505, y * 2.2 + 303) - 0.5) * 0.15 + (bareOnly ? 0 : (hash2(x >> 1, y >> 1, 401) - 0.5) * 0.04);
           // which way the earth runs at this edge: lying below the sward (north rim) or above it (south rim)
           slope = bareOnly
             ? (this.noise(this.noiseB, x * 0.21 + 820, (y + 3) * 0.21 + 640) - this.noise(this.noiseB, x * 0.21 + 820, (y - 3) * 0.21 + 640)) * 6
@@ -1121,7 +1123,7 @@ export class PixelTerrain {
           // (a road keeps fewer: blotches a few tiles long along it read at 1× as stains, not a track)
           const road1 = !worn && !bareOnly;
           if (mo < (road1 ? 0.3 : 0.35)) c = DIRT[1];
-          else if (mo > (road1 ? 0.7 : 0.66)) c = DIRT[3];
+          else if (mo > (road1 ? 0.77 : 0.68)) c = DIRT[3];
           // on a ramp, worn terraces step up the slope: a dark riser under a lit tread, five to a ramp
           if (this.lift > 0.06 && this.lift < 0.94) {
             const q = this.lift * 5 + jit * 0.3,
@@ -1281,7 +1283,7 @@ export class PixelTerrain {
           c = heath ? (lit ? 0x8a6a88 : 0x6a4e68) : lit ? 0xb4964a : 0x8e7232;
         } else if (fl < fdens && (x & 3) === 1 && (y & 3) === 2) c = SW.grass[0][0]; // stem shadow
         // where grass meets earth, the sward thins in clumps of shade with crumbs of earth kicked out into it
-        else if (de > 0.46 && hash2(x >> 1, y >> 1, 408) < (de - 0.46) * 4) c = de > 0.48 && hash2(x >> 1, y >> 1, 409) < 0.3 ? DIRT[1] : SW.grass[0][Math.max(0, k - 1)];
+        else if (de > 0.46 && !bareOnly && hash2(x >> 1, y >> 1, 408) < (de - 0.46) * 4) c = de > 0.48 && hash2(x >> 1, y >> 1, 409) < 0.3 ? DIRT[1] : SW.grass[0][Math.max(0, k - 1)];
         // a skirt of talus spilling out of rock into the grass, thinning away from it in 2px clumps
         // (the foot of a range ended in a ruled line)
         if (nf & F.rock) {

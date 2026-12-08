@@ -70,6 +70,8 @@ export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK, smal
     return nx * LX + ny * LY;
   };
   const owner = new Int16Array(p.w * p.h).fill(-1);
+  // which facet of its stone a pixel lies on (a field stone's arrises and seams are drawn from it)
+  const facet = new Int16Array(p.w * p.h).fill(-1);
   boulders.forEach(([cx, cy, rx, ry, seed], bi) => {
     // a broken outline: 9 corners at jittered radii
     const pts: [number, number][] = [];
@@ -107,9 +109,12 @@ export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK, smal
       }
       // (a field stone has room for only two or three facets: weighted like a big heap, each split
       // into a pale and a dark half and read as an open book)
-      const v = small ? shade(fac[best][0], fac[best][1]) * 0.2 + shade(x, y) * 0.6 + mass(x, y) * 0.35 + bias : shade(fac[best][0], fac[best][1]) * 0.5 + shade(x, y) * 0.25 + mass(x, y) * 0.45 + bias;
+      // (a field stone's facets weigh nearly as much as its roundness, their edges drawn below: shaded as a smooth dome,
+      // every stone in a field was the same soft lump, the user's "too geometric" note, 2026-12-08)
+      const v = small ? shade(fac[best][0], fac[best][1]) * 0.42 + shade(x, y) * 0.34 + mass(x, y) * 0.3 + bias : shade(fac[best][0], fac[best][1]) * 0.5 + shade(x, y) * 0.25 + mass(x, y) * 0.45 + bias;
       const t = v > 0.72 ? 5 : v > 0.5 ? 4 : v > 0.26 ? 3 : v > 0.02 ? 2 : 1;
       owner[y * p.w + x] = bi;
+      facet[y * p.w + x] = best;
       return ROCK[t];
     });
   });
@@ -128,8 +133,35 @@ export function rockHeap(p: Pix, boulders: Boulder[], bias = 0, edge = INK, smal
       else if (at(1, 0) > me) o.set(x, y, ROCK[Math.max(1, t - 2)]);
       else if (at(0, -1) >= 0 && at(0, -1) < me && t < 5) o.set(x, y, ROCK[t + 1]);
       // the foot of the heap sinks into shade
-      else if (!q.has(x, y + 1) || !q.has(x, y + 2)) o.set(x, y, ROCK[Math.min(1, t)]);
+      // (a pebble two or three pixels tall sinks by its bottom row only, or it is all shadow)
+      else if (!q.has(x, y + 1) || (!q.has(x, y + 2) && boulders[me][3] > 2)) o.set(x, y, ROCK[Math.min(1, t)]);
     }
+  if (small) {
+    for (let y = 0; y < q.h; y++)
+      for (let x = 0; x < q.w; x++) {
+        const me = owner[y * q.w + x];
+        if (me < 0 || o.col(x, y) !== q.col(x, y)) continue;
+        const f = facet[y * q.w + x];
+        // where two facets of one stone meet: a lit arris on the sunny side, a shadowed seam on the other
+        const nb = (dx: number, dy: number) => q.inside(x + dx, y + dy) && owner[(y + dy) * q.w + x + dx] === me && facet[(y + dy) * q.w + x + dx] !== f;
+        if (!nb(1, 0) && !nb(0, 1)) continue;
+        const t = ROCK.indexOf(q.col(x, y));
+        o.set(x, y, t >= 3 ? ROCK[Math.min(5, t + 1)] : ROCK[Math.max(1, t - 1)]);
+      }
+    // a frost crack down some stones: a dark line wandering from the top, its left lip catching the light
+    boulders.forEach(([cx, cy, rx, ry, seed], bi) => {
+      if (rx < 3.5 || hash2(seed, 7, 1) > 0.55) return;
+      let x = Math.round(cx + (hash2(seed, 7, 2) - 0.5) * rx * 0.8);
+      const y0 = Math.round(cy - ry * 0.75),
+        len = Math.round(ry * 1.3);
+      for (let y = y0; y < y0 + len; y++) {
+        if (hash2(seed, y, 3) < 0.35) x += hash2(seed, y, 4) < 0.5 ? -1 : 1;
+        if (!q.inside(x, y) || owner[y * q.w + x] !== bi) continue;
+        o.set(x, y, ROCK[0]);
+        if (q.inside(x - 1, y) && owner[y * q.w + x - 1] === bi) o.set(x - 1, y, ROCK[Math.min(5, ROCK.indexOf(q.col(x - 1, y)) + 1)]);
+      }
+    });
+  }
   o.outline(edge);
   p.blit(o, 0, 0);
 }
