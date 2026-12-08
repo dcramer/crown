@@ -141,9 +141,9 @@ export function figure(s: FigureSpec, view: View, act: Act, frame: number, carry
   const weapon = weaponP && small ? trimShaft(weaponP, 5) : weaponP;
   const hx = s.handX ?? -4;
   // weapon hand: front view on the viewer's left, back view mirrored, side view at the chest
-  // the arm swings through the walk: the weapon hand a pixel higher on the second passing step (the two
-  // passing frames were one pose, so a 4-frame walk showed three)
-  const handY = torsoY + arm.ay + (act === 'walk' && frame % 4 === 2 ? -1 : 0);
+  // the arm swings through the walk: the weapon hand a pixel higher on one of the two poses the legs repeat (the
+  // profile's two strides, the front's two stands), so a 4-frame walk shows four
+  const handY = torsoY + arm.ay + (act === 'walk' && frame % 4 === (legView === 'side' ? 3 : 2) ? -1 : 0);
   const handF = { x: cx + hx, y: handY };
   const handB = { x: cx - 1 - hx, y: handY };
   const handS = { x: cx + 3, y: handY };
