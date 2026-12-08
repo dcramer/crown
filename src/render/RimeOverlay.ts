@@ -13,7 +13,8 @@ export class RimeOverlay {
   private tex: THREE.DataTexture;
   private seen = -1;
 
-  constructor() {
+  /** `snow`: the map is snow, where the fringe's frost and veins read dark, so both are drawn sparer. */
+  constructor(snow = false) {
     this.tex = new THREE.DataTexture(this.data, N, N, THREE.RedFormat, THREE.UnsignedByteType);
     // linear between tile centres: the crust's edge is a soft field the shader cuts with noise
     this.tex.magFilter = THREE.LinearFilter;
@@ -28,6 +29,7 @@ export class RimeOverlay {
         void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `
         uniform sampler2D uRime; uniform float uTime; varying vec2 vXZ;
+        const float SNOW = ${snow ? '1.0' : '0.0'};
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         vec2 hash2(vec2 p) { return vec2(hash(p), hash(p + 19.19)); }
         float vnoise(vec2 p) {
@@ -87,13 +89,15 @@ export class RimeOverlay {
             float reach = max((e - 0.06) / 0.36, fo * 0.55 - 0.08);
             if (reach <= 0.0) discard;
             float tv = contour(px * 0.05 + vec2(vnoise(px * 0.05 + 211.0), vnoise(px * 0.05 + 223.0)) * 3.0, 0.05);
-            if (tv < 0.5 + 1.5 * reach) {
-              gl_FragColor = vec4(tv < 0.9 * reach ? C1 : C2, 0.94);
+            // (spindlier on snow, where the light half of everything is lost: full width, the vein tips met in ink blots)
+            float vw = (0.5 + 1.5 * reach) * (1.0 - 0.4 * SNOW);
+            if (tv < vw) {
+              gl_FragColor = vec4(tv < 0.9 * reach * (1.0 - 0.4 * SNOW) ? C1 : C2, 0.94);
               return;
             }
             // frost: single crystals, a lit pixel over its own shadow so it shows on grass and on snow alike, thick by the
             // edge and thinning out, gathered in drifts; specks only, never a tone the eye takes for more crust
-            float dens = 0.2 * min(1.0, reach * 1.4) * step(0.42, vnoise(px * 0.09 + 601.0));
+            float dens = 0.2 * min(1.0, reach * 1.4) * (1.0 - 0.33 * SNOW) * step(0.42, vnoise(px * 0.09 + 601.0));
             if (hash(px + 7.7) > 1.0 - dens) { gl_FragColor = vec4(RIME, 0.94); return; }
             if (hash(px - vec2(0.0, 1.0) + 7.7) > 1.0 - dens) { gl_FragColor = vec4(I0, 0.94); return; }
             discard;

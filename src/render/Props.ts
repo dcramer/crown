@@ -80,7 +80,7 @@ export class Props {
     const g = this.g,
       r = g.rime;
     if (!this.rime) {
-      this.rime = new RimeOverlay();
+      this.rime = new RimeOverlay(g.map.theme === 'winter');
       this.scene.add(this.rime.mesh);
     }
     this.rime.refresh(r.owner, r.version, dt);

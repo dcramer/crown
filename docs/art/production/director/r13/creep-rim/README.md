@@ -17,3 +17,8 @@ short of where a Rimeswarm building may stand (`Rime.tileOk`), and elsewhere it 
 
 GPU cost, with the whole map under crust and the frame rate uncapped (production builds, alternating): main 1.13/1.12 ms
 at 1× and 0.48/0.48 at 3×; branch 1.16/1.16 and 0.48/0.51. The four extra samples cost about 0.03 ms at 1×.
+
+After landing (faction-homages): on the Winterfold the fringe read as soot and ink blots, more than frost, because on
+snow the crystal's light half is lost. On snow maps the drifts are now a third sparer and the reaching veins are 40%
+thinner, so their tips stay spindly. The lip and the line are unchanged, and so is every other map. `snow-4x.jpg`: as
+landed left, thinned right; by day, then at night.
