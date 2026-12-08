@@ -887,20 +887,21 @@ function parcival(view: View, act: Act, i: number, turn = 0): Pix {
 
 // ---------------------------------------------------------------------------
 // Parishield: the mobile shield. A plated bell: a compact wrought whose legs are hidden by plates of dressed stone hung
-// to the ground, stepping out as they fall, under a verdigris ward ring stood up on a mast above it. The ring is metal,
-// never lit: lit, it was "a glowing ring on a pedestal machine" at night (DISTINCTNESS "At night"); the bell's front
-// carries the slot and a pale stone face. The tallest wrought on foot (DISTINCTNESS: the ring behind its shoulders
-// made it one round blob in flat black).
+// to the ground, stepping out as they fall and carrying the side's plate, under a verdigris ward ring stood up on a
+// mast above it. The ring is metal, never lit: lit, it was "a glowing ring on a pedestal machine" at night
+// (DISTINCTNESS "At night"); the block's front carries the slot. The tallest wrought on foot (DISTINCTNESS: the ring
+// behind its shoulders made it one round blob in flat black).
 
 const PARISHIELD: BotSpec = {
   W: 34,
   H: 44,
-  body: { w: 12, h: 11, top: 2, d: 10 },
+  // (a short block, so the bell's stone shows under it for the plate)
+  body: { w: 12, h: 7, top: 2, d: 10 },
   // (its head clear of the lid, under the ring: on it, the lid's enamel was two rows either side of the head)
   crown: { w: 6, h: 2, d: 5, up: 1 },
   slot: { w: 8, y: 3, h: 2 },
   plate: { w: 4, h: 3, y: 6 },
-  legs: { len: 10, w: 4, gap: 3 },
+  legs: { len: 14, w: 4, gap: 3 },
   arm: { pauldron: 5, fist: 3, w: 2 },
   bare: true,
   // it raises its arms to the ring, rises on the cast as the ward flares out, holds, and lowers them
@@ -913,11 +914,12 @@ const PARISHIELD: BotSpec = {
     return { hA: [sA[0] + out * (1 + (lift ? 1 : 0)), sA[1] + 6 - lift], hB: [sB[0] - out * (1 + (lift ? 1 : 0)), sB[1] + 6 - lift] };
   },
   hem(l, f) {
-    // three plates from the hips to the ground, each a step wider either side, rimmed at its foot: two of dressed
-    // stone, the lowest verdigris; the side's square enamel down the stone (in verdigris the bell was a machine at
-    // night, and the stone face is the Council's value then: DISTINCTNESS "At night")
-    const { bx, by, bw, bh, foot, view } = f;
-    const top = by + bh - 2,
+    // three plates of dressed stone from under the block to the ground, each a step wider either side, joined in
+    // dark stone and rimmed in bronze at the foot; the side's square enamel set in them, stone above and either side
+    // (down the hem to the ground, the plate cut the stone in two and outweighed it in profile; in verdigris the
+    // lowest plate made the bell a machine at night: DISTINCTNESS "At night")
+    const { bx, by, bw, foot, view } = f;
+    const top = by + 9,
       n = 3,
       t = Math.ceil((foot + 1 - top) / n);
     for (let k = 0; k < n; k++) {
@@ -925,11 +927,13 @@ const PARISHIELD: BotSpec = {
         h = Math.min(t, foot + 1 - y),
         x = bx - 1 - k * 2,
         w = bw + 2 + k * 4;
-      block(l, x, y, w, h, 1, k < n - 1 ? LIME : VERD, 0);
-      l.rect(x, y + h - 1, w, 1, k ? BRONZE[k === n - 1 ? 1 : 2] : LIME[1]);
+      block(l, x, y, w, h, 1, LIME, 0);
+      l.rect(x, y + h - 1, w, 1, k === n - 1 ? BRONZE[1] : LIME[1]);
     }
-    const pw = view === 'side' ? 8 : 9;
-    plate(l, bx + Math.floor((bw - pw) / 2) - (view === 'side' ? 1 : 0), top + t, pw, foot + 1 - top - t);
+    // (held a row clear of the rim, so stone runs under it as the block bobs and the near fist hangs over its top)
+    const pw = view === 'side' ? 7 : 8,
+      ph = 7;
+    plate(l, bx + Math.floor((bw - pw) / 2) - (view === 'side' ? 1 : 0), foot - 1 - ph, pw, ph);
   },
   behind(l, f) {
     const { act, i, bx, by, bw } = f;
@@ -956,15 +960,15 @@ const PARISHIELD: BotSpec = {
   },
   dress(l, f) {
     const { view, bx, by, bw, dim } = f;
-    // the slot under the brow on a pale stone face (a lit heart under it was a second light: DISTINCTNESS "At night")
+    // the slot under the brow (a lit heart under it was a second light: DISTINCTNESS "At night")
     if (view === 'down') {
       const sx = bx + Math.floor((bw - 8) / 2);
-      l.rect(sx - 1, by + 3, 10, 1, LIME[5]);
-      slot(l, sx, by + 4, 8, 3, dim);
+      l.rect(sx - 1, by + 2, 10, 1, LIME[5]);
+      slot(l, sx, by + 3, 8, 3, dim);
     } else if (view === 'side') {
-      l.rect(bx + bw - 5, by + 3, 6, 1, LIME[5]);
-      slot(l, bx + bw - 5, by + 4, 5, 3, dim);
-    } else grille(l, bx + 2, by + 4, bw - 4, 2);
+      l.rect(bx + bw - 5, by + 2, 6, 1, LIME[5]);
+      slot(l, bx + bw - 5, by + 3, 5, 3, dim);
+    } else grille(l, bx + 2, by + 3, bw - 4, 2);
   },
 };
 

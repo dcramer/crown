@@ -8,7 +8,7 @@ import type { MWFrames } from '../mwUnits';
 import type { Painter } from '../elms/rig';
 import { gnashRig } from './rig';
 import { bladderFrames, porcaFrames } from './air';
-import { hogtillery, hogvester, mammoth, tuskRider } from './beasts';
+import { hogtillery, hogvester, hogvesterEmpty, hogvesterPart, mammoth, tuskRider } from './beasts';
 import { flameTankard } from './tankard';
 import { yak } from './yak';
 import { litHats } from '../companiesUnits';
@@ -30,8 +30,8 @@ const PAINTERS: Partial<Record<UnitKey, Painter>> = {
   tankard: flameTankard,
   camp: yak,
 };
-/** Research looks (render/Looks.ts `unitVariant`): the Rocket Spotter. */
-const VARIANTS: Record<string, Painter> = { spotter: folk(SPOTTER_F) };
+/** Looks within a key (render/Looks.ts `unitVariant`): the Rocket Spotter, and the Hogvester's sledge empty and part full. */
+const VARIANTS: Record<string, Painter> = { spotter: folk(SPOTTER_F), sledge0: hogvesterEmpty, sledge1: hogvesterPart };
 /** Flyers, drawn in the flyers' layout rather than on the rig. */
 const FLYERS: Partial<Record<UnitKey, (team: number) => MWFrames>> = { air: porcaFrames, scout: bladderFrames };
 

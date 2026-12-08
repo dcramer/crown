@@ -254,21 +254,19 @@ const DEAD = [ROCK[1], ROCK[2], ROCK[3], ROCK[4]];
 /**
  * The outcrop as ledges of bedded rock, back to front, in the footprint's ground plane: x from its left, z from its
  * back edge (x0, x1, z0, z1, height in art pixels, and how far its ends draw in per pixel toward its back, so a
- * shoulder slopes up from the front corner rather than standing as a wall). They step down from a broad crest set
- * back to low shoulders running out to the front corners; the middle front is cut back to the face the adit is
- * driven into.
+ * shoulder slopes up from the front corner rather than standing as a wall). A wide, low mass: a low crest set well
+ * back, a bench nearly the canvas's width, the face the adit is driven into, and shoulders out to both edges stepping
+ * down to the front corners (the spoil heaped past them is the terrain's: props.ts spoilStamps).
  */
 const LEDGES: [number, number, number, number, number, number][] = [
-  [13, 37, 9, 16, 19, 0.25],
-  [25, 33, 9, 12, 21, 0.3],
-  [9, 40, 15, 24, 18, 0.35],
-  [9, 40, 23, 31, 17, 0.4],
-  [3, 18, 20, 30, 13, 0.9],
-  [30, 45, 20, 30, 13, 0.9],
-  [0, 14, 25, 37, 9, 1.1],
-  [34, 48, 25, 37, 9, 1.1],
-  [0, 8, 32, 43, 4, 1],
-  [40, 48, 32, 43, 4, 1],
+  [12, 36, 7, 15, 12, 0.25],
+  [18, 27, 6, 10, 14, 0.3],
+  [7, 41, 13, 23, 14, 0.45],
+  [7, 41, 22, 31, 17, 0.3],
+  [1, 17, 23, 37, 10, 0.6],
+  [31, 47, 23, 37, 10, 0.6],
+  [0, 10, 33, 45, 5, 0.6],
+  [38, 48, 33, 45, 5, 0.6],
 ];
 /** The adit's opening in the face: left, top and width in art pixels, and its floor (the cut's), from the footprint's top. */
 const ADIT = { x: 18, y: 19, w: 12, floor: 30 };
@@ -350,14 +348,16 @@ function apron(p: Pix, cx: number, cy: number, rx: number, ry: number, seed: num
 
 /**
  * The veins as bands along the beds, in the mine's own canvas (x0, x1, y, thickness, where it swells): the main lode
- * across the cut face, swelling into the adit's posts from either side, then one through the upper ledges and one
- * through the left shoulder. A thin vein keeps only the main lode.
+ * across the cut face, swelling into the adit's posts from either side, then two across the benches above and one
+ * through each shoulder. A thin vein keeps only the main lode.
  */
 const BEDS = (F: number): [number, number, number, number, number][] => [
-  [4, 16, F + 21, 2, 16],
-  [31, 44, F + 23, 2, 31],
-  [15, 37, F + 1, 2, 26],
-  [1, 13, F + 30, 1, 9],
+  [7, 17, F + 21, 3, 16],
+  [31, 41, F + 22, 3, 31],
+  [11, 37, F + 8, 2, 24],
+  [15, 33, F + 1, 2, 22],
+  [1, 13, F + 29, 2, 10],
+  [35, 47, F + 30, 2, 38],
 ];
 
 /**
@@ -383,8 +383,8 @@ export function goldMine(p: Pix, F: number, S: number, worked = false, vein: Vei
   // the gold: bands of ore along the beds; a thin vein keeps its main lode, dull, and a spent one only the gouges
   // where they were cut out
   BEDS(F).forEach(([x0, x1, y, t, sw], i) => band(p, x0, x1, y, thin ? 1 : t, sw, spent || (thin && i > 1) ? 'gouge' : thin ? 'dim' : 'rich'));
-  // pockets of ore in the face either side of the adit, catching the light
-  if (!spent && !thin) for (const [x, y, big] of [[10, F + 17, true], [35, F + 18, false], [24, F - 3, false]] as const) ore(p, x, y, big);
+  // pockets of ore about the face and the benches, catching the light
+  if (!spent && !thin) for (const [x, y, big] of [[9, F + 16, true], [36, F + 16, true], [4, F + 25, false], [43, F + 26, false], [21, F - 3, true], [30, F + 4, false], [13, F + 11, false]] as const) ore(p, x, y, big);
 
   // the adit: dark, lit from deep inside by the gold heaped at its far end
   const mx = ADIT.x,
