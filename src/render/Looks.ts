@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
 import { Unit } from '../entities/Unit';
-import { Building } from '../entities/Building';
+import { Building, DYING } from '../entities/Building';
 import { NEUTRAL, ageSteps, tableOf, type Team } from '../core/defs';
 import { seamYield } from '../core/Seams';
 import { carriesRelic, relicsAt } from '../core/Relics';
@@ -16,6 +16,9 @@ import { Vec3 } from '../core/vec';
 import { rand } from '../core/util';
 import { powered } from '../core/Well';
 import { veinLook } from '../core/Veins';
+import { stuffOf } from '../core/stature';
+import { isCamp } from '../core/Carry';
+import { HAUL } from '../pixel/haul';
 import { TILE } from '../world/GameMap';
 import { strikes, type Stage } from '../pixel/mwBuildings';
 import { STRIKES } from '../pixel/hero/strike';
@@ -59,6 +62,8 @@ export interface Look {
 }
 
 const at = new Vec3();
+/** The order a hurt building's fire points catch (they run west to east across its face). */
+const FIRE_ORDER = [1, 4, 2, 5, 0, 3];
 
 /** A sheet cell's drawn box (its opaque pixels, in the cell's art pixels), read once. */
 const boxes = new WeakMap<BatchSheet, { x0: number; x1: number; y0: number }[]>();
@@ -109,6 +114,8 @@ export class Looks {
   private marks: SelectMarks;
   private heroes: HeroRings;
 
+  /** A vein's look turned spent (its top-left tile): the ground's spoil follows it (render/GameView.ts sets it). */
+  veinSpent?: (tx: number, tz: number) => void;
   /** A crowd or the 1× view: units' bars go thin (ui/fieldBars.ts; render/GameView.ts sets it each frame). */
   compact = false;
   /**
@@ -335,7 +342,8 @@ export class Looks {
     if (e instanceof Unit && e.dead && e.anim.dead > 0) {
       const bones = e.def.domain === 'land' && e.key !== 'siege';
       const where = e.pos.clone();
-      this.art.corpse(l.model, bones ? () => this.fx.bones(where) : null);
+      const wrought = stuffOf(e) === 'wrought';
+      this.art.corpse(l.model, bones ? () => this.fx.bones(where, wrought) : null);
     }
     this.scene.remove(l.model.root);
     this.all.delete(e);
@@ -459,16 +467,33 @@ export class Looks {
     }
     m.root.visible = b.team === g.viewTeam || g.fog.isExplored(b.cx, b.cz);
     if (b.dead) {
-      // the sprite crumbles: flicker out during the blasts
-      if (b.dying < 0.9) m.body.visible = Math.floor(b.dying * 12) % 3 !== 0 && b.dying > 0.35;
+      // it comes down: after the first blasts it slumps into its footprint, shaking, over the rubble the sim laid as
+      // it fell, and rolls dust out along its foot (it used to blink out and the rubble pop in after it)
+      const t = (DYING - b.dying - 0.2) / (DYING - 0.35);
+      if (m.setSink) {
+        if (t > 0) {
+          const k = Math.min(1, t * t);
+          m.setSink(k, k < 1 ? (Math.floor(b.dying * 24) % 2 ? 1 : -1) : 0);
+          if (k < 1 && m.root.visible && Math.random() < dt * 16) {
+            const S = b.size * TILE;
+            this.fx.dust(at.set(b.cx + rand(-0.45, 0.45) * S, b.baseY, b.cz + S / 2 + rand(-0.2, 0.3)), 0.4 + b.size * 0.2);
+          }
+        }
+      } else if (b.dying < 0.9) m.body.visible = Math.floor(b.dying * 12) % 3 !== 0 && b.dying > 0.35;
       return;
     }
     const vis = g.isVisible(b);
     // a vein's look follows what is left in it and a Moonwell's pool dims as its store empties, as last seen
     const p = b.progress;
     // (a Night Elm ancient rooting again stands as itself, not a seed mound: elmsLook.ts)
-    const st: Stage = (vis && colonyStage(g, b)) || (!b.built && !rooting(g, b) ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage);
-    if (st !== l.stage) m.setStage((l.stage = st));
+    // (the Supreme Council's works don't go up in scaffolds: their Ingeneers' beams lay them, the plan standing above)
+    const printed = b.faction === 'well' && !!m.setRise;
+    const st: Stage = (vis && colonyStage(g, b)) || (!b.built && !rooting(g, b) && !printed ? (p < 0.34 ? 'site' : p < 0.75 ? 'frame' : 'built') : vis || printed ? this.builtStage(b) : l.stage === 'site' || l.stage === 'frame' ? 'built' : l.stage);
+    if (st !== l.stage) {
+      m.setStage((l.stage = st));
+      if (st === 'spent') this.veinSpent?.(b.tx, b.tz);
+    }
+    if (printed && (vis || b.built)) m.setRise!(b.built ? 1 : p);
     m.animate(dt, b.anim);
     if (vis) rootingFx(g, this.fx, b, m.body, dt);
     if (vis) colonyFx(g, this.fx, b, m.body, dt);
@@ -489,6 +514,8 @@ export class Looks {
       if (soot < 0.8 && b.faction === 'rime') this.fx.blood(under, b.size * TILE * 0.4, 60);
       else if (soot < 0.8) this.fx.scorch(under, b.size * TILE * 1.1);
     }
+    // a standing fire burns every frame, in one place (fx/Hearths.ts); what it gives off comes with the rest below
+    for (const e of m.emitters) if (e.kind === 'fire') this.fx.hearth(this.art.worldPos(e.obj, at), b.key === 'watchfire' ? 1 : 0.6, b.id * 2.7);
     // a Wellwrought building off the grid lets off no smoke
     l.emitT -= dt;
     if (l.emitT <= 0) {
@@ -497,19 +524,24 @@ export class Looks {
         for (const e of m.emitters) {
           this.art.worldPos(e.obj, at);
           if (e.kind === 'smoke') this.fx.chimney(at);
-          else if (e.kind === 'fire') this.fx.flame(at, 0.5);
+          else if (e.kind === 'fire') this.fx.hearthSmoke(at, b.key === 'watchfire' ? 1 : 0.6);
           else if (e.kind === 'magic') this.fx.magicMote(at, b.faction);
           else this.fx.chimney(at, true);
         }
     }
     if (hpf < 0.5 && !b.neutral) {
       const n = hpf < 0.15 ? 6 : hpf < 0.25 ? 4 : hpf < 0.4 ? 3 : 2;
-      // (as often as a sim step at 60 a second did, whatever the frame rate)
-      for (let i = 0; i < n; i++) {
-        if (Math.random() >= 0.8 * dt * 60) continue;
+      const heat = (hpf < 0.25 ? 1.4 : 1.0) * Math.min(1.4, 0.7 + b.size * 0.15);
+      for (let k = 0; k < n; k++) {
+        // (spread across the facade as they catch: the first two at either side, not side by side at one end)
+        const i = FIRE_ORDER[k];
         at.copy(l.firePts![i]).add(b.pos);
+        // each fire burns where it caught until the building falls (WC2's): stamped flames came and went at random
+        if (b.faction !== 'rime') this.fx.hearth(at, Math.min(0.85, 0.35 + heat * 0.25), b.id + i * 1.9);
+        // (what it gives off: as often as a sim step at 60 a second did, whatever the frame rate)
+        if (Math.random() >= 0.8 * dt * 60) continue;
         // a hurt Rimeswarm building doesn't burn: its wounds breathe cold vapour and leak the Mouth's light
-        if (b.faction !== 'rime') this.fx.burn(at, (hpf < 0.25 ? 1.4 : 1.0) * Math.min(1.4, 0.7 + b.size * 0.15));
+        if (b.faction !== 'rime') this.fx.burn(at, heat, false);
         else if (Math.random() < 0.06) this.fx.steam(at);
         else if (Math.random() < 0.06) this.fx.magicMote(at, 'rime');
       }
@@ -519,7 +551,7 @@ export class Looks {
   private builtStage(b: Building): Stage {
     // a Company camp packing strikes its canvas a stage at a time over the pack
     if (b.packAt >= 0 && strikes(b.faction, b.key)) return STRIKES[Math.min(2, Math.floor(((this.g.time - b.packAt) / PACK.pack) * 3))];
-    if (b.key === 'goldmine' || b.key === 'mineworks') return veinLook(b.gold);
+    if (b.key === 'goldmine' || (b.key === 'mineworks' && !isCamp(b))) return veinLook(b.gold);
     if (b.key === 'farm' && b.faction === 'wild') return this.g.elms.wellLook(b);
     return 'built';
   }
@@ -576,6 +608,8 @@ export function unitVariant(u: Unit): string {
     return fill <= 0 ? 'sledge0' : fill < 0.75 ? 'sledge1' : '';
   }
   if (u.faction === 'horn' && u.key === 'ranged' && u.game.players[u.team]?.researched.has('ranger')) return 'spotter';
+  // a carrying people's miner walks home under its load (core/Carry.ts)
+  if (u.isWorker && u.game.carry.load(u) > 0) return HAUL;
   const look = unitLook(u);
   return look ? String(look) : '';
 }

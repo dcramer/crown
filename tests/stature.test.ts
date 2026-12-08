@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BUILDINGS, FACTIONS, UNITS, type BuildingKey, type Faction, type UnitKey } from '../src/core/defs';
-import { STATURE } from '../src/core/stature';
+import { BUILDINGS, FACTIONS, UNITS, unitDef, type BuildingKey, type Faction, type UnitKey } from '../src/core/defs';
+import { STATURE, stuffOf } from '../src/core/stature';
 import { unitFrames } from '../src/pixel/sprites';
 import { MW_TOP } from '../src/pixel/mwBuildings';
 import { PPU } from '../src/render/Renderer';
@@ -45,4 +45,11 @@ test('the stature table is the art measured (STATURE=write npm test -- stature r
     return;
   }
   assert.deepEqual(STATURE, m);
+});
+
+test('a Council wrought leaks oil, not blood; the Ingeneer bleeds', () => {
+  const unit = (faction: 'well' | 'crown', key: UnitKey) => stuffOf({ kind: 'unit', faction, key, def: unitDef(faction, key) });
+  for (const k of ['melee', 'ranged', 'cavalry', 'councillor'] as UnitKey[]) assert.equal(unit('well', k), 'wrought', k);
+  assert.equal(unit('well', 'worker'), 'flesh');
+  assert.notEqual(unit('crown', 'melee'), 'wrought');
 });

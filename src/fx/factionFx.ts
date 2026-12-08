@@ -3,6 +3,7 @@ import { Pix } from '../pixel/Pix';
 import type { Faction } from '../core/defs';
 import type { Stuff } from '../core/stature';
 import { AtlasSprites, atlasTexture } from './AtlasSprites';
+import { BRONZE, LEY as LEY_RAMP, LIME, SLOT, VERD } from '../pixel/councilKit';
 
 /**
  * Each people's shape language for blows and deaths, drawn as pixel strips in one atlas, and what a blow lands on:
@@ -13,7 +14,7 @@ import { AtlasSprites, atlasTexture } from './AtlasSprites';
  * - the Council's are a square of sea-green ley, straight-sided; the Rimeswarm's a star of pale ice round the Mouth's
  *   violet; the Company's an amber powder flash with gold glints;
  * - and under each, the spray of what was struck: blood from flesh, sparks off steel, both off mail, violet ichor
- *   from the swarm's chitin, splinters from timber, chips from stone.
+ *   from the swarm's chitin, oil and ley and bronze from a Council wrought, splinters from timber, chips from stone.
  *
  * Cells are 24×24, six frames a row: the six peoples' blows, the three drawn deaths, the salute, then the sprays.
  * A blow is up to four frames, a few pixels past a third of a soldier's height at its widest, so one reads at 1× in a
@@ -33,7 +34,7 @@ export const DEATH_FRAMES = 6;
 /** The ping salute, a hand that comes up to the brow without much conviction and sags. */
 export const SALUTE_ROW = 9;
 export const SALUTE_FRAMES = 6;
-const SPRAYS = ['blood', 'ichor', 'sparks', 'splinters', 'chips'] as const;
+const SPRAYS = ['blood', 'ichor', 'sparks', 'splinters', 'chips', 'oil'] as const;
 type Spray = (typeof SPRAYS)[number];
 const SPRAY_ROW = (k: Spray) => 10 + SPRAYS.indexOf(k);
 const ROWS = 10 + SPRAYS.length;
@@ -43,6 +44,7 @@ export const SPRAY: Record<Stuff, readonly number[]> = {
   mail: [SPRAY_ROW('sparks'), SPRAY_ROW('blood')],
   plate: [SPRAY_ROW('sparks')],
   chitin: [SPRAY_ROW('ichor')],
+  wrought: [SPRAY_ROW('oil')],
   wood: [SPRAY_ROW('splinters')],
   stone: [SPRAY_ROW('chips')],
 };
@@ -59,6 +61,8 @@ const BLOOD = [0x3e0806, 0x6a0e0a, 0x961a12];
 const ICHOR = [0x2a1648, 0x4a2a8a, 0x8a5ae0];
 const TIMBER = [0x3a2c1c, 0x6a5234, 0x9a7c52];
 const STONE = [0x3e3a36, 0x6e675e, 0xa29a8c];
+/** A wrought's oil, the Council's own darks (councilKit): black at the drop's tail, a verdigris sheen at its head. */
+const OIL = [SLOT, VERD[0], VERD[1]];
 const STEEL = { white: 0xf2f0e8, hi: 0xc4c8c6, mid: 0x969c9e, lo: 0x5a5e62 };
 const BONE = { hi: 0xd4c8a6, lo: 0x8a7e66 };
 
@@ -267,6 +271,27 @@ const sprays: Record<Spray, ((p: Pix) => void)[]> = {
     },
     (p) => fling(p, 5, 7, 3, 2, STONE, 17),
     (p) => fling(p, 4, 8, 6, 1, STONE, 17),
+  ],
+  // a wrought struck: a gout of dark oil with a faint fleck of ley in it, a flake of bronze and one of its stone
+  oil: [
+    (p) => {
+      p.ellipse(12.5, 12.5, 2.2, 1.6, SLOT);
+      p.set(12, 12, LEY_RAMP[2]);
+      p.set(15, 11, BRONZE[3]);
+    },
+    (p) => {
+      fling(p, 6, 4.5, 0, 2, OIL, 21);
+      for (const [x, y, c] of [[7, 9, BRONZE[3]], [8, 9, BRONZE[2]], [17, 8, LIME[4]], [18, 8, LIME[3]], [13, 10, LEY_RAMP[2]]] as const) p.set(x, y, c);
+    },
+    (p) => {
+      fling(p, 6, 6.5, 2, 2, OIL, 21);
+      for (const [x, y, c] of [[6, 12, BRONZE[2]], [18, 11, LIME[3]], [11, 15, LEY_RAMP[1]]] as const) p.set(x, y, c);
+    },
+    (p) => {
+      fling(p, 4, 7.5, 5, 1, OIL, 21);
+      p.set(6, 15, BRONZE[2]);
+      p.set(19, 15, LIME[2]);
+    },
   ],
 };
 

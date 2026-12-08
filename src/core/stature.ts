@@ -6,13 +6,15 @@
  */
 import { tableOf, type ArmourClass, type BuildingKey, type Faction, type Make, type UnitKey } from './defs';
 
-/** What a blow lands on, for the spray the view throws off it: blood, sparks, ichor, splinters or chips. */
-export type Stuff = 'flesh' | 'mail' | 'plate' | 'chitin' | 'wood' | 'stone';
+/** What a blow lands on, for the spray the view throws off it: blood, sparks, ichor, oil, splinters or chips. */
+export type Stuff = 'flesh' | 'mail' | 'plate' | 'chitin' | 'wrought' | 'wood' | 'stone';
 const STONE_WORKS = new Set<string>(['hall', 'keep', 'castle', 'wall', 'tower', 'guardtower', 'cannontower', 'fortress', 'wonder']);
 export function stuffOf(e: { kind: string; faction: Make; key?: string; def?: { armourClass?: ArmourClass } }): Stuff {
   if (e.faction === 'rime') return 'chitin';
   if (e.kind === 'building') return e.faction === 'crown' ? (STONE_WORKS.has(e.key ?? '') ? 'stone' : 'wood') : e.faction === 'well' || e.faction === 'neutral' ? 'stone' : 'wood';
-  if (e.faction === 'well' || e.key === 'golem') return 'stone';
+  // a Council wrought leaks oil and ley, not blood; the Ingeneer is a man and bleeds
+  if (e.faction === 'well' && e.key !== 'worker') return 'wrought';
+  if (e.key === 'golem') return 'stone';
   if (e.key === 'treant' || e.key === 'ancient') return 'wood';
   if (e.key === 'colossus') return 'plate';
   const a = e.def?.armourClass;
@@ -32,7 +34,7 @@ export const buildingHeight = (f: Make, k: BuildingKey) => STATURE[tableOf(f)].b
 export const STATURE: Stature = {
   crown: {
     units: { worker: 2.875, melee: 3.375, ranged: 3.375, cavalry: 4.625, siege: 4.625, caster: 4.375, air: 5.375, sapper: 3.875, scout: 3.625, troll: 3.625, warg: 3.875, wagon: 3.625, treant: 3.875, golem: 5.625, camp: 3.625, lionknight: 6.125, tusker: 4.375, colossus: 11.375, ancient: 4.875, bear: 5.125, pedlar: 3.625, hogvester: 4.375, longbow: 3.875, shearman: 5.125, critter: 2 },
-    buildings: { hall: 11.75, keep: 11.75, castle: 11.75, farm: 5.75, barracks: 8.75, mill: 7.75, smith: 8.75, stables: 7.5, arcane: 9.5, aviary: 11.5, tower: 8, guardtower: 8, cannontower: 6.75, wall: 2.25, workshop: 8.75, chapel: 9, goldmine: 8.25, refinery: 7.5, mineworks: 9.75, leywell: 6.75, leystone: 5.75, crate: 2.5, relic: 5.75, bridge: 3.75, lair: 7.5, thicket: 2, tumour: 2, conduit: 2, wardstone: 6.75, fortress: 11.75, wonder: 13, colossus: 9, village: 9, pumphouse: 6, watchfire: 7.5, mendinghouse: 5.25, watchstone: 4.75, rocks: 9.25 },
+    buildings: { hall: 11.75, keep: 11.75, castle: 11.75, farm: 5.75, barracks: 8.75, mill: 7.75, smith: 8.75, stables: 7.5, arcane: 9.5, aviary: 11.5, tower: 8, guardtower: 8, cannontower: 6.75, wall: 2.25, workshop: 8.75, chapel: 9, goldmine: 8.25, refinery: 7.5, mineworks: 8.25, leywell: 6.75, leystone: 5.75, crate: 2.5, relic: 5.75, bridge: 3.75, lair: 7.5, thicket: 2, tumour: 2, conduit: 2, wardstone: 6.75, fortress: 11.75, wonder: 13, colossus: 9, village: 9, pumphouse: 6, watchfire: 7.5, mendinghouse: 5.25, watchstone: 4.75, rocks: 9.25 },
   },
   horn: {
     units: { worker: 2.875, melee: 2.875, ranged: 2.875, cavalry: 4.375, siege: 4.375, caster: 3.625, air: 5.125, sapper: 2.875, scout: 5.625, troll: 3.625, warg: 3.875, wagon: 3.625, treant: 3.875, golem: 5.625, camp: 6.125, oldtusk: 4.875, tusker: 10.375, colossus: 11.375, borrowed: 2.875, ancient: 4.875, bear: 5.125, pedlar: 3.625, hogvester: 4.375, longbow: 2.875, tankard: 4.375, shearman: 5.125, critter: 2 },
@@ -47,7 +49,7 @@ export const STATURE: Stature = {
     buildings: { hall: 11.75, keep: 13.25, castle: 14.75, farm: 5.25, barracks: 8.25, mill: 6.25, smith: 9.25, stables: 8.25, arcane: 9, aviary: 7.5, tower: 7.75, guardtower: 7.75, cannontower: 7.75, wall: 2.25, workshop: 8, chapel: 9, goldmine: 8.25, refinery: 7.5, mineworks: 9.75, leywell: 4.5, leystone: 5.75, crate: 2.5, relic: 5.75, bridge: 3.75, lair: 7.5, thicket: 2, tumour: 2, conduit: 3.75, wardstone: 6, fortress: 14.75, wonder: 14.75, colossus: 11.5, village: 9, pumphouse: 6, watchfire: 7.5, mendinghouse: 5.25, watchstone: 4.75, rocks: 9.25 },
   },
   rime: {
-    units: { worker: 2.75, melee: 2.25, ranged: 3.25, cavalry: 3.875, siege: 4.375, caster: 2.875, air: 3.875, sapper: 2.25, scout: 4.375, troll: 3.625, warg: 3.875, wagon: 3.625, treant: 3.875, golem: 5.625, camp: 4, wearer: 4.875, hand: 9.625, hild: 4.75, tusker: 4.375, colossus: 11.375, ancient: 4.875, bear: 5.125, pedlar: 3.625, hogvester: 4.375, longbow: 3.25, shearman: 5.125, critter: 2 },
+    units: { worker: 2.75, melee: 2.25, ranged: 3.25, cavalry: 3.875, siege: 4.375, caster: 3.625, air: 3.875, sapper: 2.25, scout: 4.375, troll: 3.625, warg: 3.875, wagon: 3.625, treant: 3.875, golem: 5.625, camp: 4, wearer: 4.875, hand: 9.625, hild: 4.75, tusker: 4.375, colossus: 11.375, ancient: 4.875, bear: 5.125, pedlar: 3.625, hogvester: 4.375, longbow: 3.25, shearman: 5.125, critter: 2 },
     buildings: { hall: 11.75, keep: 13.25, castle: 15.25, farm: 5.25, barracks: 8.25, mill: 9.25, smith: 8.25, stables: 8.25, arcane: 8.75, aviary: 11, tower: 8.25, guardtower: 7, cannontower: 7, wall: 2.25, workshop: 7.75, chapel: 8.25, goldmine: 8.25, refinery: 7.5, mineworks: 8, leywell: 7.5, leystone: 5.75, crate: 2.5, relic: 5.75, bridge: 3.75, lair: 7.5, thicket: 2, tumour: 2.5, conduit: 2, wardstone: 4, fortress: 15.25, wonder: 15.25, colossus: 6, village: 9, pumphouse: 6, watchfire: 7.5, mendinghouse: 5.25, watchstone: 4.75, rocks: 9.25 },
   },
   coin: {

@@ -132,7 +132,8 @@ function riftTex() {
       const k = Math.floor(y / 6) * 6,
         t = (y - k) / 6;
       const cx = path[k] + ((path[Math.min(RH - 1, k + 6)] ?? path[k]) - path[k]) * t;
-      const w = open * (0.35 + 0.65 * (1 - y / RH)) * Math.min(1, (RH - 1 - y) / 16);
+      // pointed at the top too: cut flat there, its dark end showed as a black block whenever the top was on screen
+      const w = open * (0.35 + 0.65 * (1 - y / RH)) * Math.min(1, (RH - 1 - y) / 16) * Math.sqrt(Math.min(1, (y + 1) / 40));
       for (let xx = Math.floor(cx - w - 2); xx <= Math.ceil(cx + w + 2); xx++) {
         const d = Math.abs(xx + 0.5 - cx);
         if (d <= w - 1.2) q.set(xx, y, f >= 2 ? (d < w - 2.4 ? HOLLOW : GLOW[0]) : GLOW[3]);

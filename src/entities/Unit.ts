@@ -41,6 +41,8 @@ export type Order =
   | { type: 'mend'; target: Unit }
   /** A Gnash Hogvester's round: crystal from the field to a Refinery (src/core/Gnash.ts). */
   | { type: 'haul' }
+  /** A worker of a carrying people digs at a vein and carries the gold to a drop (src/core/Carry.ts). */
+  | { type: 'mine'; target: Building }
   /** Keep close behind a friendly unit. */
   | { type: 'follow'; target: Unit }
   /** A Council Ingeneer speeds a factory's queue, or copies another Ingeneer's task (src/core/Assist.ts). */
@@ -58,6 +60,7 @@ export function orderPoint(o: Order): { x: number; z: number } | null {
     case 'attack':
     case 'repair':
     case 'staff':
+    case 'mine':
     case 'follow':
     case 'mend':
     case 'assist':
@@ -76,6 +79,7 @@ const tmp = new Vec3();
 const NO_PATH: readonly PathPoint[] = Object.freeze([]);
 /** What a Petardier picks for itself: a building (Game.canHit). */
 const aBuilding = (e: Entity) => e.kind === 'building';
+const aUnit = (e: Entity) => e.kind === 'unit';
 const AIR_Y = 2.4;
 /**
  * Room (world units) two land soldiers at rest keep beyond separation's twice-their-radii: a sprite stands taller and
@@ -643,6 +647,9 @@ export class Unit extends Entity {
       case 'haul':
         this.game.gnash.harvest(this, dt);
         break;
+      case 'mine':
+        this.game.carry.mine(this, dt);
+        break;
       case 'assist':
         assist(this, dt);
         break;
@@ -777,13 +784,22 @@ export class Unit extends Entity {
       return false;
     }
     this.repathT -= dt;
-    // a sword can't reach past the foe in front of it: that one is the fight (the order's own target excepted)
+    // a foe already in reach is the fight, not the one it walks after (SC2, WC3): first whoever just struck it, then the
+    // likeliest in reach (a sword's, the foe in front of it). An attack order's own target is the player's, kept.
     this.frontT -= dt;
-    if (this.frontT <= 0 && this.stats.range <= 1 && t.kind === 'unit' && !(this.order.type === 'attack' && this.order.target === t)) {
+    if (this.frontT <= 0 && !this.def.petard && !(this.order.type === 'attack' && this.order.target === t)) {
       this.frontT = 0.25;
-      const front = this.game.findTarget(this, this.radius * 2 + 1, this.def.hitsAir, this.def.hitsGround);
-      if (front && front !== t && front.kind === 'unit') {
-        this.target = front;
+      const g = this.game;
+      const hit = this.lastAttacker;
+      const melee = this.stats.range <= 1;
+      let near: Entity | null = null;
+      if (hit && hit !== t && hit.kind === 'unit' && g.time - this.lastHitTime < 1 && g.canHit(this, hit) && this.inRange(hit)) near = hit;
+      else {
+        near = g.findTarget(this, melee ? this.radius * 2 + 1 : this.stats.range * TILE + this.radius, this.def.hitsAir, this.def.hitsGround, aUnit);
+        if (near && (near === t || !(melee || this.inRange(near)))) near = null;
+      }
+      if (near) {
+        this.target = near;
         return true;
       }
     }
@@ -889,7 +905,15 @@ export class Unit extends Entity {
       return;
     }
     if (this.def.projectile === 'none') {
-      if (!t || t.dead || !this.inRange(t)) return;
+      // a blow begun lands on a foe that only walked on through the windup: checked at the bare reach, every swing at
+      // a wagon or anything walking away missed, and the cooldown went on anyway. Out of that leash (pushed, blinked),
+      // the swing is dropped unpaid and the chase goes on.
+      const leash = t && t.kind === 'unit' ? (t as Unit).speed * this.windup() : 0;
+      if (!t || t.dead || t.distTo(this.pos.x, this.pos.z) - this.radius > this.reach(t) + leash) {
+        this.cooldown = 0;
+        this.attackT = -1;
+        return;
+      }
       const dmg = g.combat.roll(this, t, s.basic * rage, s.piercing * rage, pen);
       t.damage(dmg, this);
       if (this.key === 'lionknight') cleave(this, t, dmg);

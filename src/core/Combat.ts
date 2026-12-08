@@ -411,7 +411,7 @@ export class Combat {
     if (p.onImpact) {
       p.onImpact(p.pos);
       if (vis && p.kind !== 'fireball') {
-        g.fx.explosion(p.pos, p.kind === 'cannon' ? 0.8 : 1.0);
+        g.fx.shellHit(p.pos, p.kind, p.attacker.faction);
         g.sound.play('boom', p.pos);
       }
       return;
@@ -422,7 +422,7 @@ export class Combat {
     if (p.splash > 0) this.splashDamage(p.pos, p.splash * TILE, p.team, (e) => Math.round(p.damage(e) * 0.5), p.attacker, t);
     if (!vis) return;
     if (p.kind === 'boulder' || p.kind === 'skull' || p.kind === 'cannon') {
-      g.fx.explosion(p.pos, p.kind === 'cannon' ? 0.7 : 1.0, p.attacker.faction);
+      g.fx.shellHit(p.pos, p.kind, p.attacker.faction);
       g.sound.play('boom', p.pos);
     } else if (p.kind === 'bolt') g.fx.boltHit(p.pos, p.attacker.faction);
     else if (p.kind === 'arrow' || p.kind === 'spear') g.fx.arrowHit(p.pos, struck ? stuffOf(struck) : null);

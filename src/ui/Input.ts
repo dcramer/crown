@@ -474,6 +474,11 @@ export class Input {
         if (target instanceof Building) {
           // a worker sent to a vein or ley stones raises the works (or well) on it; a Drudge raises no well (the Yurt places it)
           if (u.isWorker && target.key === 'leystone' && u.faction === 'horn') noWell = true;
+          // a carrying people's worker mines the vein itself (Carry.ts)
+          else if (target.key === 'goldmine' && g.carry.rule(u)) {
+            order(u, { type: 'mine', target });
+            continue;
+          }
           else if (u.isWorker && (target.key === 'goldmine' || target.key === 'leystone')) {
             order(u, { type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
             continue;

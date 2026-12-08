@@ -11,6 +11,7 @@ import type { Unit } from '../entities/Unit';
 import { ASHLAR, gridDark } from '../core/Well';
 import { foundryOf } from '../core/Foundry';
 import { TILE } from '../world/GameMap';
+import { unitHeight } from '../core/stature';
 import type { Effects } from './Effects';
 
 /** Ley-white, as Effects' glow motes take a colour (above 1 is hotter). */
@@ -43,12 +44,25 @@ export class CouncilFx {
         for (const her of seen) if (her.dead && (g.fog.isVisible(her.pos.x, her.pos.z) || t === g.localTeam)) this.shatter(her);
       this.dark.set(t, dark);
       if (scan) for (const her of seen) if (her.dead) seen.delete(her);
+      const raging = g.storm === 'raging';
       for (const u of p.units) {
         if (u.dead) continue;
         if (scan && u.key === 'councillor') seen.add(u);
         if (u.key === 'golem') this.hatch(g, u, dt);
+        // Overcharge: ley crackles over the wrought, short threads over its body every second or so (the slot's flare
+        // alone was lost by day)
+        if (raging && Math.random() < dt * 2.6 && g.isVisible(u)) this.crackle(u);
       }
     }
+  }
+
+  private crackle(u: Unit) {
+    const h = unitHeight(u.faction, u.key),
+      w = u.radius * 0.8;
+    const y = u.pos.y + h * (0.3 + Math.random() * 0.5);
+    const x = u.pos.x + (Math.random() - 0.5) * w;
+    this.fx.arcs.add('ley', { x, y, z: u.pos.z + 0.3 }, { x: x + (Math.random() < 0.5 ? -1 : 1) * w * (1 + Math.random() * 0.8), y: y + (Math.random() - 0.4) * h * 0.5, z: u.pos.z + 0.3 }, 0.14 + Math.random() * 0.1);
+    if (Math.random() < 0.5) this.fx.magicBurst({ x, y, z: u.pos.z + 0.3 }, LEY_WHITE, 2);
   }
 
   private shatter(u: Unit) {
