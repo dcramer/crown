@@ -290,15 +290,16 @@ export class CompaniesPlan extends Plan {
     const men = sq.men.filter((m) => m.order.type !== 'build' && m.order.type !== 'repair' && !m.hidden);
     const lead = men[0];
     if (!lead) return;
-    // any man already where a stake plants (still, within `near` of the site's edge) stands there: sent on to one
-    // spot beside the vein, three Pikeneers jostled for it, none stood, and a vein in reach went unstaked to minute 13
-    let at = false;
-    for (const m of men)
-      if (site.distTo(m.pos.x, m.pos.z) <= ZERO.near * TILE * 0.9) {
-        at = true;
-        if (m.order.type !== 'standGround') m.command({ type: 'standGround' });
-      }
-    if (at) return;
+    // a man already where a stake plants (still, within `near` of the site's edge) stands there: sent on to one
+    // spot beside the vein, three Pikeneers jostled for it, none stood, and a vein in reach went unstaked to minute 13.
+    // One is enough, and the rest stand easy: a ring of them holding their ground walled a wagon into the camp.
+    let at: Unit | null = null;
+    for (const m of men) if (site.distTo(m.pos.x, m.pos.z) <= ZERO.near * TILE * 0.9 && (!at || m.order.type === 'standGround')) at = m;
+    if (at) {
+      if (at.order.type !== 'standGround') at.command({ type: 'standGround' });
+      for (const m of men) if (m !== at && m.order.type === 'standGround') m.command({ type: 'idle' });
+      return;
+    }
     const dx = lead.pos.x - site.cx,
       dz = lead.pos.z - site.cz,
       d = dhypot(dx, dz) || 1;
