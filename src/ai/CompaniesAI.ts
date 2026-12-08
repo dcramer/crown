@@ -284,8 +284,8 @@ export class CompaniesPlan extends Plan {
     }
   }
 
-  /** To the near side of the site, then stand there (standing is how a stake is planted). */
-  private goStand(sq: Squad, site: Building) {
+  /** To the near side of the site, then stand there (standing is how a stake is planted, and how one is held). */
+  private goStand(sq: Squad, site: Building, guard = false) {
     // (a Pikeneer the economy sent to build stays at it)
     const men = sq.men.filter((m) => m.order.type !== 'build' && m.order.type !== 'repair' && !m.hidden);
     const lead = men[0];
@@ -297,7 +297,8 @@ export class CompaniesPlan extends Plan {
     for (const m of men) if (site.distTo(m.pos.x, m.pos.z) <= ZERO.near * TILE * 0.9 && (!at || m.order.type === 'standGround')) at = m;
     if (at) {
       if (at.order.type !== 'standGround') at.command({ type: 'standGround' });
-      for (const m of men) if (m !== at && m.order.type === 'standGround') m.command({ type: 'idle' });
+      // (a squad holding the far stake stands as a body, as a post: at ease, its men chased what came and won fewer fights)
+      for (const m of men) if (m !== at && (guard ? m.order.type === 'idle' && site.distTo(m.pos.x, m.pos.z) <= ZERO.near * TILE * 0.9 : m.order.type === 'standGround')) m.command({ type: guard ? 'standGround' : 'idle' });
       return;
     }
     const dx = lead.pos.x - site.cx,
@@ -371,7 +372,7 @@ export class CompaniesPlan extends Plan {
         far = s.site;
       }
     }
-    if (far) this.goStand(sq, far);
+    if (far) this.goStand(sq, far, true);
     else for (const m of sq.men) if (m.order.type === 'idle') m.command({ type: 'standGround' });
   }
 
