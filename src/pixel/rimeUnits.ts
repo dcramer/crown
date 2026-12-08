@@ -1898,6 +1898,8 @@ const HAND_MATS: Mats = { f: BONEW_HAND, b: DEAD_HAND, n: ICE, q: [HOLLOW, 0x181
 const HAND_S = 1.8;
 const HAND_CELL = 80;
 const HAND_FOOT = 76;
+/** The tallest of the cuff's crest teeth. */
+const HAND_TOOTH = 10;
 
 /**
  * Upright on its wrist, open, the fingers spread, dragging itself over the rime; to take something it rears and closes
@@ -1927,6 +1929,12 @@ function hand(view: View, act: Act, frame: number): Pix {
   g.rect(Math.round(cx + lean - pw), top, pw * 2 + 1, Math.round(s(8)), 'f');
   for (let y = top + 1; y <= top + s(11); y++) g.set(Math.round(cx + lean + pw) - (y > top + s(8) ? 1 : 0), y, 'b');
   for (let y = top + 2; y <= top + s(10); y++) for (let x = cx - pw; x <= cx + pw; x++) if (hash2(x, y, 31) < 0.05) g.set(Math.round(x + lean), y, 'b');
+  // the back of the hand's plated ridge, from the cuff's rim to the knuckles between the finger roots, in the side's
+  // colour: the dorsal rule on a hand (seen from behind and in profile, where the back faces the camera; head-on it
+  // shows its palm). Plates two rows deep, a dark seam between; the fingers, drawn over it, are claws and stay bare
+  const ridgeX = Math.round(cx + lean),
+    rimY = Math.round(foot - s(9.6));
+  if (view !== 'down') for (let y = top + 1; y <= rimY - 2; y++) if ((rimY - 2 - y) % 3 !== 2) for (let x = -3; x <= 3; x++) g.set(ridgeX + x, y, 't');
   const len = [8, 11, 10, 6];
   const tips: [number, number, number, number][] = [];
   for (let k = 0; k < 4; k++) {
@@ -1985,15 +1993,25 @@ function hand(view: View, act: Act, frame: number): Pix {
   // the cuff: the swarm's carapace grown round the torn wrist, banded in plate, the team frill on its rim
   L(p, (l) => {
     // (a cuff 3 px deep was 8% of the Hand: its side read as a trim on a pale glove; it climbs the wrist now)
-    // the cuff's body chitin, the side a band on its top rim and a crest of spines off it: the dorsal rule on a hand
-    // (DISTINCTNESS.md "The Rimeswarm"; a cuff whose top half was team read as a blue block from the side)
-    shell(l, cx + lean * 0.3, foot - s(5), s(side ? 7 : 8.5), s(4.6), { team: 0.72, ridge: 0.31, bands: 2, pale: true });
-    for (const sd of [-1, 1]) blade(l, cx + sd * s(6), foot - s(8), cx + sd * s(8), foot - s(11), cx + sd * s(10), foot - s(12), s(1.2), false, true);
-    const y0 = Math.round(foot - s(9));
-    for (let x = Math.round(cx - s(5)); x <= cx + s(5); x++) {
-      const h = [3, 6, 9, 6][((x % 4) + 4) % 4];
-      for (let k = 0; k < h; k++) l.set(x, y0 - k, TEAM[k === h - 1 && h > 3 ? 5 : k > 1 ? 4 : 3]);
+    // the cuff's body chitin; the side a 2 px band on its top rim and a saw-tooth crest of spines off it, in plates
+    // parted by dark seams (a cuff whose top half was team read as a blue block from the side, and so did a 5 px band)
+    shell(l, cx + lean * 0.3, foot - s(5), s(side ? 7 : 8.5), s(4.6), { team: 0.72, bands: 2, pale: true });
+    // the rim: each column's top two rows, and the teeth standing on it across the top (a seam column between each)
+    const tops: number[] = [];
+    for (let x = 0; x < l.w; x++) {
+      let y = 0;
+      while (y < l.h && !l.has(x, y)) y++;
+      tops.push(y);
     }
+    const crown = Math.min(...tops);
+    tops.forEach((y, x) => {
+      if (y >= l.h) return;
+      if (x % 4 === 0) return [0, 1].forEach((k) => l.set(x, y + k, HIDE[0]));
+      // (none either side of the ridge, where it climbs out of the rim)
+      const h = y > crown + 5 || (view !== 'down' && Math.abs(x - ridgeX) <= 4) ? 0 : [0, HAND_TOOTH - 3, HAND_TOOTH, HAND_TOOTH - 3][x % 4];
+      for (let k = -h; k < 2; k++) l.set(x, y + k, TEAM[k === -h && h > 3 ? 5 : k < 0 ? 4 : 3]);
+    });
+    for (const sd of [-1, 1]) blade(l, cx + sd * s(6), foot - s(8), cx + sd * s(8), foot - s(11), cx + sd * s(10), foot - s(12), s(1.2), false, true);
   });
   // violet ichor welling at the torn edge and running down onto the ground
   for (let x = Math.round(cx - s(6)); x <= cx + s(6); x++) {
