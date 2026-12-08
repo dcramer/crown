@@ -172,10 +172,11 @@ const strides = new Map<string, number>();
  */
 const SCUTTLE = new Set(['rimemelee', 'rimesapper']);
 /**
- * Bodies whose load hides their stride from the foot rows (the Gnash worker's pack, the Hogvester's sledge): the
- * ground a planted foot covers in one cycle, read off their frames. Paced by the foot rows' width, they over-stepped.
+ * Bodies whose load hides their stride from the foot rows (the Gnash worker's pack, the Hogvester's sledge, the
+ * Company's gun teams behind their guns): the ground a planted foot covers in one cycle, read off their frames. Paced by
+ * the foot rows' width, they over-stepped; the gun teams, paced at the cadence cap, paddled (0.68-0.8).
  */
-const GROUND: Record<string, number> = { hornworker: 12, hornhogvester: 10.5 };
+const GROUND: Record<string, number> = { hornworker: 12, hornhogvester: 10.5, coinribald: 12, coinsiege: 12 };
 
 /**
  * The ground one walk cycle covers at 1× (px): the view steps a walker's frames by the distance it is drawn moving
