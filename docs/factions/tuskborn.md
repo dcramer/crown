@@ -204,4 +204,4 @@ They came down from the Gnash because their own pools ran dry and their honoured
 ## Open questions
 
 - Balance waits until all six peoples are rebuilt (the user's call): the field's worth, the power numbers and the Obelisk's charge are untuned.
-- **A known lead (2026-12-07):** the Gnash AI beats every people at Normal on the Vale, 64–68% over 300 games (60 against each, `tools/balance.mjs`), after the haul and the dock and lane fixes. The user has called them a little OP. Left alone until the re-baseline once the peoples settle; balance-tools holds the deltas.
+- **Where they stand (2026-12-07):** 0.55 across all pairings (ai-design's run.mjs: 60 seeds, the Vale, Normal, both seats; main 53eeddde), in the pack with the Empire and the Council at 0.60 and the Rimeswarm at 0.57. They had led at 0.90 while the haul's income buffs outlived the dock jam they were sized for; the buffs were re-sized to pre-haul income. Left alone until the re-baseline once the peoples settle; balance-tools holds the deltas.
