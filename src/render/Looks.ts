@@ -21,6 +21,7 @@ import { strikes, type Stage } from '../pixel/mwBuildings';
 import { STRIKES } from '../pixel/hero/strike';
 import { campLoad } from '../pixel/campWagon';
 import { PACK } from '../core/Companies';
+import { GNASH } from '../core/Gnash';
 import type { Effects } from '../fx/Effects';
 import type { Titan } from '../fx/ultimateFx';
 import { TITANS } from '../pixel/sprites';
@@ -488,6 +489,8 @@ export class Looks {
       if (soot < 0.8 && b.faction === 'rime') this.fx.blood(under, b.size * TILE * 0.4, 60);
       else if (soot < 0.8) this.fx.scorch(under, b.size * TILE * 1.1);
     }
+    // a standing fire burns every frame, in one place (fx/Hearths.ts); what it gives off comes with the rest below
+    for (const e of m.emitters) if (e.kind === 'fire') this.fx.hearth(this.art.worldPos(e.obj, at), b.key === 'watchfire' ? 1 : 0.6, b.id * 2.7);
     // a Wellwrought building off the grid lets off no smoke
     l.emitT -= dt;
     if (l.emitT <= 0) {
@@ -496,7 +499,7 @@ export class Looks {
         for (const e of m.emitters) {
           this.art.worldPos(e.obj, at);
           if (e.kind === 'smoke') this.fx.chimney(at);
-          else if (e.kind === 'fire') this.fx.flame(at, 0.5);
+          else if (e.kind === 'fire') this.fx.hearthSmoke(at, b.key === 'watchfire' ? 1 : 0.6);
           else if (e.kind === 'magic') this.fx.magicMote(at, b.faction);
           else this.fx.chimney(at, true);
         }
@@ -569,6 +572,11 @@ export function unitVariant(u: Unit): string {
   if (u.key === 'camp' && u.faction === 'coin') return campLoad(u.game.companies.cargo(u));
   if (u.faction === 'coin') return coinLook(u);
   if (u.key === 'ancient') return u.game.companies.cargo(u) ?? '';
+  // a Hogvester's sledge as its load fills, in three steps: empty, part full, full (pixel/gnash/beasts.ts)
+  if (u.key === 'hogvester') {
+    const fill = u.game.gnash.load(u) / GNASH.hog.load;
+    return fill <= 0 ? 'sledge0' : fill < 0.75 ? 'sledge1' : '';
+  }
   if (u.faction === 'horn' && u.key === 'ranged' && u.game.players[u.team]?.researched.has('ranger')) return 'spotter';
   const look = unitLook(u);
   return look ? String(look) : '';

@@ -70,6 +70,17 @@ Much of the SC2 checklist was in place before this pass:
 | 39 | **The production tab was tiny and clipped** at the top right (32 px tiles, the last one off the screen's edge), and a tip card stacked over it. | Medium | 48 px tiles (the card's 64 px icons drawn smaller), 16–17 px words, inset from the edge, as wide as its tiles. At 1080p the docked tip goes left of the top bar, so the tab stays put; at 1366×768 there is no room beside the notices, so the tip stays under the bar and the tab steps below it, unclipped. | Fixed (round 5) |
 | 40 | **The bottom panel was mostly empty brick** with one unit or a few. | Medium | One selected: its stats with their names (Damage, Armour, Range, Sight, Speed), and what it is doing with the order's glyph and the orders queued after it. Two to four, where the bar has room: a wide chip each, the face then the name, health and what it is doing. The portrait already spans the bar's height; a larger one needs a taller console (see "Still missing"). | Fixed (round 5) |
 | 41 | **The minimap was nearly black early**: unexplored ground under a 75% veil. | Medium | Unexplored ground at alpha 120 (was 190): the river, roads, lakes and woods show as a silhouette (SC2's), still well apart from explored ground (64). | Fixed (round 5) |
+| 42 | **Spell buttons read as dark shapes on a dark plate** (round 6: icons and presentation). The Gnash caster's first spell, Kesk's Loan, had no glyph and fell back to the Move boot; Kesk's Flies was a dark green disc with darker dots; a disabled button was 85% grey at 75% opacity, so a spell short of aether all but vanished. | High | A glyph for Kesk's Loan (a bone hand up out of a grave holding Kesk's coin, grave-light green behind) and a new Kesk's Flies (a sickly cloud, flies on pale wings). Every glyph is baked backlit: a body near the plate's value is lifted to a middle value, and a stepped disc of its own most vivid colour (gold for steel) lights the slot behind it, so each reads by colour as well as shape (`backlight` in `src/ui/icons.ts`). Every slot and chip has a soft pool of light behind its art. | Fixed (round 6) |
+| 43 | **Unavailable buttons were grey ghosts** (the Town Sentry's D). | High | Disabled dims (saturation 0.35, brightness 0.72, full opacity) on a hatched slot; short of gold, saturation 0.25 and brightness 0.62 on the red slot. The shape and a trace of its colour stay. | Fixed (round 6) |
+| 44 | **Unit faces cut wrong**: the Monk's bust was nine rows of crook over a hood (the production tab's fourth Army tile a stick), the Longbowman's his stave, and Dame Isolde's (the Town Sentry's D) a white plume over a sliver of face. | High | A doll's bust takes its cut from the figure drawn without its weapon and pack, and centres on the head, while still drawing them (`src/pixel/busts.ts`); Isolde's starts at her plume's foot. One owner: `cmdIcon` feeds the card, chips, production tab, tray and idle roster. The Town Sentry's Ring the Bell is a bell, not the Return sack. `tools/audit/icon-sheet.mjs` draws every glyph (ready, disabled, charging) and every people's unit icons (button, disabled, chip, small chip) on one screen each. | Fixed (round 6) |
+| 45 | **A mixed group's well summed what doesn't sum**: "Health 536/680", "Aether 86/255", "64-126" damage and "1.6" armour over four kinds, and a kind list that repeated the chips ("+1 more kinds"). | High | The well speaks for the kind the card follows (Tab moves it on; else the biggest): its face, "4 Militia", that kind's pooled health, its counter tags and one of them's numbers (`kindWell` in `src/ui/selCard.ts`). The chips are the group. | Fixed (round 6) |
+| 46 | **The counter web was a sentence run on after the blurb** ("Fortified armour. Pierce: strong against Light, weak against Plate and Fortified."), and the stats mixed in Size 4×4. | Medium | Tags under the health: the armour, the damage kind, ▲ what it beats (green), ▼ what it is weak against (red), with the sentence on hover. The blurb is only what it does, two lines. A building's footprint is gone from its stats (the ghost and the codex give it). | Fixed (round 6) |
+| 47 | **A queue held for supply** showed "No supply: build a House" in amber over an empty bar, the order in hand beside nothing. | Medium | The order in hand large with its words and progress beside it, the orders behind it small under them; held, the bar gives way to the reason in red, the remedy in it. | Fixed (round 6) |
+| 48 | **Supply at the cap read "14/4" in red with nothing else** in the top bar. | Medium | A "Full" tag beside the value at the cap, "Blocked" while a queue waits on it (the cell still pulses); the remedy is in the cell's hover panel. | Fixed (round 6) |
+| 49 | **The nothing-selected panel was sparse**: six label-value pairs in small type and, past five kinds, an army row of 32 px icons beside a long empty bar. | Medium | The ledger as framed tiles, the value large under its name, Supply red at the cap; the army row is 64 px faces on lit slots, biggest kind first, folding small only once it overflows. | Fixed (round 6) |
+| 50 | **The opening minimap was a black square with a faint river**: unexplored ground showed at 26% of its value. | Medium | Round 6's 40% still read as a dark square. Now SC2's pre-explored map: the minimap's ground is pushed apart by type (chroma ×1.5), so woods, fields, river, rock and roads part at a pixel a tile. Unexplored ground keeps 66% of it, a quarter greyed, over a small floor so the woods never go ink. Where the gold lies is known from the start: a dull gold block on ground not yet seen, and the vein itself once seen. Explored ground (about 92%) and seen ground still read apart. The minimap takes no night grade, and it reads the same at night. | Fixed (round 6b) |
+| 51 | **Tooltips were wide boards reaching into the field** (560 px). | Low | 440 px at most, over the card they explain. | Fixed (round 6) |
+| 52 | **A group's selection rings were loud** against the muted field: bright SC2 green, one ellipse per unit. | Low | Our own green a step down in value (lit `#6cc05c`, shade `#3a7c34`); the line stays one art pixel inked outside, so it still holds on grass and snow (round 3's #30). The field bars' frame follows. | Fixed (round 6) |
 
 ## Still missing, ranked
 
@@ -161,3 +172,41 @@ Much of the SC2 checklist was in place before this pass:
   | this | 124 | 6.6 ms | 0.55 ms | ≤51 |
 
 - **Captures.** `docs/art/production/hud/r5-*` show main before and this build after: the war table and the descent over unexplored ground, the production tab at 1080p and at 1366×768, the bottom panel (one soldier, two, four mixed, the seat), and the opening minimap.
+
+### Round 6 (2026-12-07, icons and presentation)
+
+- **Gates.**
+  - `npm run typecheck`: pass.
+  - `npm test`: 258 pass, 0 fail.
+  - `tools/shell-test.mjs --gpu`: pass.
+  - The verify-crown doctor passes, as do these journeys:
+    - `hud-feedback`, after its check moved to "drained and darkened": a too-dear button keeps its shape now, so it is no longer `grayscale(1)`;
+    - `opening-crew`, `selection-grid`, `production-tab`, `building-queues`, `alerts`, `field-bars` and `esc-cancel`.
+- **Perf.** `perf-scene --night --uncapped --select`, three runs a build against main's build (21bf3dc7), with the box at load 43–47:
+
+  | Build | Mean fps | Main thread | HUD & minimap | Draws |
+  |---|---|---|---|---|
+  | main | 98.9 | 8.7 ms | 0.92 / 0.85 / 0.96 ms | ≤53 |
+  | this | 92.4 | 9.2 ms | 0.98 / 0.83 / 1.05 ms | ≤51 |
+
+  The sim step, which this round doesn't touch, moved by the same share (main 2.7–3.3 ms, this 2.9–3.7 ms). The gap is load, not the HUD: HUD & minimap matches main.
+- **Captures.** `docs/art/production/hud/r6-*` pair main before with this build after:
+  - the glyph sheet and Crown's unit icons;
+  - the Horn and Crown command cards;
+  - the empty panel, a mixed army, the seat with a queue, and a caster's tooltip, at 1080p and at 1366×768.
+- **Left.**
+  - Selection rings can't be thinner than one art pixel, so they are only dimmer.
+  - At 1366×768 the kind well's last counter tag (▲ …) clipped (fixed in 6b, below).
+- **Round 6b (the coordinator's review).**
+  - The opening minimap read as nearly black, so it now follows #50.
+  - At 1366×768 the kind well's tags wrap to a second row, so the ▲ tag no longer clips; the single card still fits on one row.
+  - Captures: `r6b-before-minimaps.png` and `r6b-after-minimaps.png`, each one strip of opening minimaps by day and at night on the Vale, the Winterfold, the Waste and the Mire. Also `r6b-after-1080-crown-02-army.png`, `r6b-after-1080-horn-01-nothing.png` and `r6b-after-768-{crown,horn}-02-army.png`.
+  - Gates:
+    - `npm run typecheck`: pass.
+    - `npm test`: 258 pass, 0 fail.
+    - `tools/shell-test.mjs --gpu`: pass.
+    - The HUD journeys, the same eight as round 6.
+  - Perf: `perf-scene --night --uncapped --select`, 3 runs a build against main's build (2519c8c7), with the box at load 38–49.
+    - Main: 84.3 fps, 10.2 ms on the main thread, HUD & minimap 1.02–1.15 ms.
+    - This build: 88.6 fps, 9.7 ms on the main thread, HUD & minimap 0.96–1.03 ms.
+    - The fog's colour is still built once per terrain pass. The gold blocks add one rectangle per vein.

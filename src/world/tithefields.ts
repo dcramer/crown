@@ -22,7 +22,7 @@ const ROW = 212,
 const kit = (x: number) => (dx: number, dz: number): P => [x + (x < 128 ? -dx : dx), ROW + dz];
 const seat = (x: number): Seat => {
   const at = kit(x);
-  return { hall: at(0, 0), vein: at(9, 8), ley: at(-10, 7) };
+  return { hall: at(0, 0), vein: at(12, 11), ley: at(-10, 7) };
 };
 /** Every seat's share of the land, from its kit. */
 const each = <T>(fn: (at: (dx: number, dz: number) => P) => T[]): T[] => SEATS.flatMap((x) => fn(kit(x)));

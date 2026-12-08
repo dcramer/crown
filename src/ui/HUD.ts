@@ -13,7 +13,7 @@ import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, ARMOUR_NAMES, unitCounterLine, counterLine, VEIN, MORPHS, unitDesc, tableOf } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, unitCounterLine, VEIN, MORPHS, unitDesc, tableOf } from '../core/defs';
 import { CRAWL, RANKS } from '../core/Companies';
 import { CONTRACTS, CONTRACT_KEYS, ZERO } from '../core/Company';
 import { drawStakes } from './stakeMap';
@@ -29,7 +29,7 @@ import { Unit } from '../entities/Unit';
 import { Building } from '../entities/Building';
 import type { Entity } from '../entities/Entity';
 import { cmdIcon, glyph, jobIcon, researchGlyph } from './icons';
-import { crest, plateFrame, slotFrame, statGlyph } from './hudArt';
+import { crest, plateFrame, slotFrame } from './hudArt';
 import { scale2x } from './fine';
 import { LivePortrait } from './portrait';
 import { N, TILE, WORLD } from '../world/GameMap';
@@ -57,6 +57,7 @@ import { hadHelp, lastWord, notEnough, shrug, supplyRemedy, watchHoard } from '.
 import { touchOnly } from './touch';
 import { RES_ICON, resourceCells, type ResCell } from './topbar';
 import { Tray } from './tray';
+import { buildingTags, kindWell, stat, statsOf, unitTags } from './selCard';
 import { STONE } from '../core/Stones';
 import { SEAM, seamYield } from '../core/Seams';
 
@@ -592,7 +593,7 @@ export class HUD {
       if (last.queue.length) out[8] = cancel(() => g.issue({ k: 'unqueue', b: last.id, i: last.queue.length - 1 }), 'Cancel last order');
       else if (b.def.trains) out[8] = { icon: glyph('rally'), title: 'Set rally point', key: 'Y', enabled: true, run: () => this.input.setMode({ kind: 'rally' }), desc: 'Or right-click the ground.' };
       // the Town Sentry's bell: Villeins in, and out again
-      if (b.faction === 'crown' && b.def.seat) out[6] = { icon: glyph('return'), title: b.inside ? 'Ring the All-Clear' : 'Ring the Bell', key: 'Q', enabled: true, run: () => g.issue({ k: 'bell', b: b.id }), desc: b.inside ? `${b.inside} Villeins inside, each an arrow more. Ring again and they go back to work.` : `Every Villein within ${BELL.reach} tiles runs inside, and the Town Sentry shoots an arrow more for each.` };
+      if (b.faction === 'crown' && b.def.seat) out[6] = { icon: glyph('bell'), title: b.inside ? 'Ring the All-Clear' : 'Ring the Bell', key: 'Q', enabled: true, run: () => g.issue({ k: 'bell', b: b.id }), desc: b.inside ? `${b.inside} Villeins inside, each an arrow more. Ring again and they go back to work.` : `Every Villein within ${BELL.reach} tiles runs inside, and the Town Sentry shoots an arrow more for each.` };
       else if (b.def.crew) out[6] = { icon: glyph('return'), title: 'Release crew', key: 'Q', enabled: b.inside > 0, reason: b.inside ? undefined : 'No one is working here', run: () => g.issue({ k: 'release', b: b.id }), desc: `Workers inside: ${b.inside} of ${b.def.crew}. Right-click it with workers to staff it.` };
       return out;
     }
@@ -1054,14 +1055,14 @@ export class HUD {
             ['Slain / lost', `${p.stats.kills} / ${p.stats.unitsLost}`],
           ] as [string, string | number][]
         )
-          .map(([k, v]) => `<span class="li"><i>${k}</i><b>${v}</b></span>`)
+          .map(([k, v]) => `<span class="li${k === 'Supply' && p.foodUsed >= p.foodCap ? ' full' : ''}"><i>${k}</i><b>${v}</b></span>`)
           .join('')}</div>
         ${(() => {
-          // one row always: big icons for a small army, compact ones once it has many kinds
+          // one row of big icons, biggest kind first; fitRoster folds it to small ones only once it overflows
+          // (six kinds went small at once and left most of the bar empty brick)
           // keyed by the unit's own people: a Monk's convert keeps its faction and has no art in ours
-          const kinds = Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[`${u.faction}:${u.key}`] = (a[`${u.faction}:${u.key}`] ?? 0) + 1), a), {} as Record<string, number>));
-          const compact = kinds.length > 5;
-          return `<div class="army${compact ? ' compact' : ''}">${kinds.map(([fk, n]) => { const [f, k] = fk.split(':') as [Faction, string]; return `<span><img src="${cmdIcon('unit', k, f, g.localTeam, compact ? 'sm' : 'lg')}"/><b>${n}</b></span>`; }).join('')}</div>`;
+          const kinds = Object.entries(p.units.filter((u) => !u.dead && !u.hidden).reduce((a, u) => ((a[`${u.faction}:${u.key}`] = (a[`${u.faction}:${u.key}`] ?? 0) + 1), a), {} as Record<string, number>)).sort((a, b) => b[1] - a[1]);
+          return `<div class="army">${kinds.map(([fk, n]) => { const [f, k] = fk.split(':') as [Faction, string]; return `<span title="${n} ${unitName(f, k as UnitKey, p.researched)}"><img src="${cmdIcon('unit', k, f, g.localTeam)}"/><b>${n}</b></span>`; }).join('')}</div>`;
         })()}</div>`;
       if (seat) {
         this.portrait.show(seat);
@@ -1101,7 +1102,7 @@ export class HUD {
         const words = wide ? `<div class="chip-words"><b>${e.name}</b><small>${Math.ceil(e.hp)} / ${e.maxHp}</small>${u instanceof Unit && u.team === g.localTeam ? `<span>${doing(u)}</span>` : ''}</div>` : '';
         return `<div class="chip${active && u.key === active ? ' active' : ''}${f < 0.34 ? ' low' : f < 0.67 ? ' hurt' : ''}" data-id="${e.id}" title="${e.name} · ${Math.ceil(e.hp)} / ${e.maxHp}"><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side, compact ? 'sm' : 'lg')}"/>${words}${making}<div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${mana}</div>`;
       })
-      .join('')}</div></div>${this.groupSummary(sel)}</div>`;
+      .join('')}</div></div>${kindWell(sel, active)}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip').forEach((el) => {
       el.onclick = (ev) => {
         const e = sel.find((s) => s.id === Number(el.dataset.id));
@@ -1134,21 +1135,6 @@ export class HUD {
     return `<div class="multi-head">${sel.length} selected <span class="sub-on">${n} ${name}</span> <span class="sub-key"><kbd>${keyWord(keyLabel(bound('cycle')))}</kbd> next kind</span></div>`;
   }
 
-  /**
-   * The right of a group's panel (WC3's group well): pooled health and aether, the group's strength
-   * (blows a round, average armour) and what it is made of.
-   */
-  private groupSummary(sel: Entity[]) {
-    const { hp, max, mana, maxMana, kinds, stats } = groupSums(sel);
-    const f = max ? hp / max : 0;
-    const shown = kinds.slice(0, 3);
-    return `<div class="group-sum"><div class="gs-bars"><small>Health ${Math.ceil(hp)} / ${max}</small><div class="bar gs-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div>${
-      maxMana ? `<small>Aether ${Math.floor(mana)} / ${maxMana}</small><div class="bar mana-bar"><i style="width:${(mana / maxMana) * 100}%"></i></div>` : ''
-    }</div>${stats}<div class="gs-kinds">${shown
-      .map(({ n, e }) => `<span><img src="${cmdIcon(e instanceof Building ? 'building' : 'unit', (e as Unit).key, e.faction, e.team as Side, 'sm')}"/><b>${n}</b> ${e.name}</span>`)
-      .join('')}${kinds.length > shown.length ? `<span class="more">+${kinds.length - shown.length} more kinds</span>` : ''}</div></div>`;
-  }
-
   /** A small group on the narrow console: one card as a single unit's, named for its count and kind, its health pooled. */
   private renderSmallGroup(sel: Entity[]) {
     const g = this.game;
@@ -1166,7 +1152,7 @@ export class HUD {
     const key = queuesKey(sel) + active + sel.map((b) => Math.ceil((b.hp / b.maxHp) * 20)).join(',');
     if (key === this.infoKey) return;
     this.infoKey = key;
-    this.info.innerHTML = `<div class="multi-wrap"><div class="multi-main">${this.multiHead(sel, active)}${queueRows(this.game, sel)}</div>${this.groupSummary(sel)}</div>`;
+    this.info.innerHTML = `<div class="multi-wrap"><div class="multi-main">${this.multiHead(sel, active)}${queueRows(this.game, sel)}</div>${kindWell(sel, active)}</div>`;
     this.info.querySelectorAll<HTMLElement>('.q-it').forEach((el) => {
       el.onclick = () => {
         this.game.issue({ k: 'unqueue', b: Number(el.dataset.b), i: Number(el.dataset.i) });
@@ -1201,7 +1187,7 @@ export class HUD {
         const f = us.reduce((a, x) => a + x.hp, 0) / us.reduce((a, x) => a + x.maxHp, 0);
         return `<div class="chip group${active && u.key === active ? ' active' : ''}${f < 0.34 ? ' low' : f < 0.67 ? ' hurt' : ''}" data-i="${i}" title="${us.length} ${u.name} · click: only these, Shift: drop them"><img src="${cmdIcon(u instanceof Building ? 'building' : 'unit', u.key, u.faction, u.team as Side)}"/><b>${us.length}</b><div class="bar chip-hp"><i style="width:${f * 100}%;background:${hpColor(f)}"></i></div></div>`;
       })
-      .join('')}</div></div>${this.groupSummary(sel)}</div>`;
+      .join('')}</div></div>${kindWell(sel, active)}</div>`;
     this.info.querySelectorAll<HTMLElement>('.chip.group').forEach((el) => {
       el.onclick = (ev) => {
         // a chip here is a whole kind: a click keeps it, Shift drops it
@@ -1220,12 +1206,7 @@ export class HUD {
       stats = '',
       side = '';
     if (e instanceof Unit) {
-      const s = e.stats;
-      const lo = Math.max(1, Math.round((s.basic + s.piercing) * 0.5)),
-        hi = s.basic + s.piercing;
-      if (e.key !== 'critter') {
-        stats = `<div class="stats">${hi ? stat('damage', 'Damage', `${lo}-${hi}`) : ''}${stat('armour', `Armour (${ARMOUR_NAMES[e.def.armourClass]})`, s.armor)}${hi ? stat('range', 'Range', s.range) : ''}${stat('sight', 'Sight', s.sight)}${stat('speed', 'Speed', Math.round(e.def.speed * 7))}</div>`;
-      }
+      stats = statsOf(e);
       if (e.maxMana) side += `<div class="mana"><small>Aether ${Math.floor(e.mana)} / ${e.maxMana}</small><div class="bar mana-bar"><i style="width:${(e.mana / e.maxMana) * 100}%"></i></div></div>`;
       if (e.bloodrageUntil > g.time) side += `<div class="buff">Bloodrage!</div>`;
       if (e.ward > 0 && e.wardUntil > g.time) side += `<div class="buff">Warded: ${Math.ceil(e.ward)}</div>`;
@@ -1266,22 +1247,21 @@ export class HUD {
         const stalled = q.kind === 'unit' && !q.started && this.me.foodUsed + UNITS[q.key as UnitKey].food > this.me.foodCap;
         const fix = stalled ? supplyRemedy(this.me.faction) : '';
         const label = stalled ? `No supply: ${fix[0].toLowerCase()}${fix.slice(1)}` : q.kind === 'unit' ? `${g.swarm.isMaw(b) ? 'Hatching' : 'Training'} ${unitName(b.faction, q.key as UnitKey, this.me.researched)}` : q.kind === 'research' ? `Researching ${RESEARCH_NAMES[tableOf(b.faction)][q.key as ResearchKey]}` : `Upgrading to ${BUILDING_NAMES[tableOf(b.faction)][q.key as BuildingKey]}`;
-        side += `<div class="prog${stalled ? ' stalled' : ''}"><small>${label}</small><div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div></div><div class="queue">${b.queue
-          // the order in hand large, the ones waiting behind it small (five 64 px icons overran the column)
-          .map((it, i) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${jobIcon(it, b.faction, g.localTeam, i ? 'sm' : 'lg')}"/>`)
-          .join('')}</div>`;
+        // the order in hand large with its progress beside it, the ones waiting behind it small under that (SC2's);
+        // held for supply, the bar gives way to the reason in red
+        const img = (i: number) => `<img data-i="${i}" class="${i ? 'q-next' : 'q-now'}" title="Cancel" src="${jobIcon(b.queue[i], b.faction, g.localTeam, i ? 'sm' : 'lg')}"/>`;
+        side += `<div class="prog job${stalled ? ' stalled' : ''}"><div class="queue">${img(0)}</div><div class="job-t"><small${stalled ? ' class="job-block"' : ''}>${label}</small>${stalled ? '' : `<div class="bar prog-bar"><i style="width:${q.progress * 100}%"></i></div>`}${b.queue.length > 1 ? `<div class="queue">${b.queue.slice(1).map((_, i) => img(i + 1)).join('')}</div>` : ''}</div></div>`;
       }
       if (own && b.built && b.key === 'arcane' && b.faction === 'crown') side = `<div class="carry">Relics <b>${relicsAt(g, b)}</b> · ${(relicsAt(g, b) * RELIC.gold).toFixed(2)} gold/s</div>` + side;
       if (own && b.built && b.key === 'wardstone' && b.faction === 'well') side = `<div class="carry">Ward <b>${Math.floor(b.shield)} / ${WARD.pool}</b></div>` + side;
       if (own && b.built && g.swarm.isMaw(b)) side = `<div class="carry">Larvae <b>${Math.max(0, b.larvae)} / ${SWARM.larvae.max}</b> · cocoons <b>${b.queue.filter((q) => q.kind === 'unit' && q.started).length}</b></div>` + side;
-      if (b.team !== NEUTRAL && b.built) {
-        const w = b.def.weapon;
-        stats = `<div class="stats">${w ? stat('damage', 'Damage', `${Math.round((w.basic + w.piercing) / 2)}-${w.basic + w.piercing}`) : ''}${stat('armour', 'Armour (Fortified)', b.def.armor)}${w ? stat('range', 'Range', w.range) : ''}${stat('sight', 'Sight', b.def.sight)}${stat('size', 'Size', `${b.size}×${b.size}`)}${b.def.food ? stat('supply', 'Supply', `+${b.def.food}`) : ''}</div>`;
-      }
+      if (b.team !== NEUTRAL && b.built) stats = statsOf(b);
     }
-    const w = e instanceof Building ? e.def.weapon : undefined;
-    const blurb = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : `${unitDesc(tableOf(e.faction), e.key)} ${unitCounterLine(e.def)}`) : (buildingDesc((e as Building).key, tableOf(e.faction)) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold, until the vein runs dry.' : '')) + (w ? ` ${counterLine('fortified', w.kind)}` : '');
+    const blurb = e instanceof Unit ? (e.key === 'critter' ? UNIT_DESC[e.key] : unitDesc(tableOf(e.faction), e.key)) : buildingDesc((e as Building).key, tableOf(e.faction)) || ((e as Building).key === 'goldmine' ? 'Rock cooked rich by the Sundering. Raise mine works on it to draw gold, until the vein runs dry.' : '');
+    // what it is, then where it sits in the counter web as tags (the web was a sentence run on after the blurb)
+    const tags = e.team === NEUTRAL && !(e instanceof Unit) ? '' : e instanceof Unit ? (e.key === 'critter' ? '' : unitTags(e)) : buildingTags(e as Building);
     // two lines show; the whole of it on hover, for the narrow bar where the rest is cut
+    extra = tags + extra;
     if (blurb) extra += `<div class="blurb" title="${blurb.replace(/<[^>]+>/g, '').replace(/"/g, '&quot;')}">${blurb}</div>`;
     const key = `single${e.id}${Math.ceil(hpF * 50)}${extra}${stats}${side}`;
     if (key === this.infoKey) return;
@@ -1338,17 +1318,21 @@ export class HUD {
     ctx.putImageData(img, 0, 0);
   }
   /**
-   * One minimap pixel, and the fog's colour there: the same ground sunk near black, so unexplored land keeps its
-   * lie (water, woods, fields) instead of a black box, still too dark to take for ground the side has seen.
+   * One minimap pixel, and the fog's colour there: the same ground dimmed and greyed a step (SC2's pre-explored
+   * map), so a new match shows the lie of the land (woods, fields, river, cliffs) while unseen ground still reads apart.
    */
   private put(px: Uint8ClampedArray, fog: Uint8ClampedArray, o: number, col: number) {
-    px[o] = col >> 16;
-    px[o + 1] = (col >> 8) & 255;
-    px[o + 2] = col & 255;
+    const r = col >> 16,
+      g = (col >> 8) & 255,
+      b = col & 255,
+      l = luma(r, g, b) * FOG_GREY;
+    px[o] = r;
+    px[o + 1] = g;
+    px[o + 2] = b;
     px[o + 3] = 255;
-    fog[o] = (col >> 16) * UNKNOWN;
-    fog[o + 1] = ((col >> 8) & 255) * UNKNOWN;
-    fog[o + 2] = (col & 255) * UNKNOWN;
+    fog[o] = (r * (1 - FOG_GREY) + l) * UNKNOWN + FOG_FLOOR;
+    fog[o + 1] = (g * (1 - FOG_GREY) + l) * UNKNOWN + FOG_FLOOR;
+    fog[o + 2] = (b * (1 - FOG_GREY) + l) * UNKNOWN + FOG_FLOOR;
   }
   /** A painted colour graded and lifted, as 0xRRGGBB, memoised at 6 bits a channel (grading all 65k tiles every pass was the minimap's cost). */
   private shade(r: number, g: number, b: number) {
@@ -1358,7 +1342,7 @@ export class HUD {
       key = (qr << 12) | (qg << 6) | qb;
     const hit = this.shadeMemo[key];
     if (hit) return hit & 0xffffff;
-    const [R, G, B] = lift(grade(qr * 4 + 2, qg * 4 + 2, qb * 4 + 2));
+    const [R, G, B] = vivid(lift(grade(qr * 4 + 2, qg * 4 + 2, qb * 4 + 2)));
     const col = (Math.round(R) << 16) | (Math.round(G) << 8) | Math.round(B);
     this.shadeMemo[key] = col | 0x1000000;
     return col;
@@ -1448,6 +1432,18 @@ export class HUD {
       for (let i = 0; i < N * N; i++) fd[i * 4 + 3] = vis[i] > 0.35 ? 0 : exp[i] ? 64 : 255;
       this.fogCtx.putImageData(this.fogImg, 0, 0);
       ctx.drawImage(this.fogCanvas, 0, 0, S, S);
+      // where the gold lies is the map's, known from the start (SC2's): a dull gold block on ground not yet seen;
+      // once seen, the vein itself (or its absence) is drawn above
+      const ms = Math.max(4, Math.round(3 * TILE * k));
+      for (const mine of g.map.mines) {
+        if (exp[(mine.tz + 1) * N + mine.tx + 1]) continue;
+        const bx = Math.round(mine.tx * TILE * k),
+          bz = Math.round(mine.tz * TILE * k);
+        ctx.fillStyle = '#0c0a08';
+        ctx.fillRect(bx - 1, bz - 1, ms + 2, ms + 2);
+        ctx.fillStyle = '#b8963a';
+        ctx.fillRect(bx, bz, ms, ms);
+      }
     }
     // attack pings: red corner brackets that pulse in, and a square ring that runs out from them
     for (const a of g.alerts) {
@@ -2127,9 +2123,6 @@ function brackets(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 }
 
 /** A framed stat cell: glyph and value, the name on hover. */
-function stat(glyphName: string, label: string, v: string | number) {
-  return `<span class="st" title="${label}"><i style="background-image:url(${statGlyph(glyphName)})"></i><em>${label.split(' (')[0]}</em><b>${v}</b></span>`;
-}
 
 /** At most this many selected get a wide chip each (name, health, what it is doing) when the bar has room. */
 const WIDE_CHIPS = 4;
@@ -2185,8 +2178,14 @@ function liftCss(css: string) {
   return `rgb(${up(n >> 16) | 0},${up((n >> 8) & 255) | 0},${up(n & 255) | 0})`;
 }
 
-/** How much of the minimap's ground shows through where it is unexplored. */
-const UNKNOWN = 0.26;
+/**
+ * How much of the minimap's ground shows through where it is unexplored, and how far toward grey it goes there.
+ * 0.26, then 0.4, left a new match's map a dark square with a faint river: the map's shape should read at a glance.
+ */
+const UNKNOWN = 0.66;
+const FOG_GREY = 0.25;
+/** A floor under the fog, so the woods (the darkest ground) keep their shape unexplored rather than going ink. */
+const FOG_FLOOR = 14;
 /** A wood's value on the minimap, as a share of the open ground's: what the Vale's woods measure painted (0.54). */
 const WOOD_VALUE = 0.55;
 const luma = (r: number, g: number, b: number) => r * 0.3 + g * 0.59 + b * 0.11;
@@ -2198,6 +2197,13 @@ const luma = (r: number, g: number, b: number) => r * 0.3 + g * 0.59 + b * 0.11;
 function lift(c: [number, number, number]): [number, number, number] {
   const up = (v: number) => (v < 120 ? v * 1.45 + 14 : 232 - 44 * Math.exp(-((v - 120) * 1.45) / 44));
   return [up(c[0]), up(c[1]), up(c[2])];
+}
+
+/** The minimap's ground pushed apart by type: the world's muted greens and browns are too alike at a pixel a tile. */
+function vivid([r, g, b]: [number, number, number]): [number, number, number] {
+  const l = luma(r, g, b),
+    s = (v: number) => Math.max(0, Math.min(255, l + (v - l) * 1.5));
+  return [s(r), s(g), s(b)];
 }
 
 export function hotkeyFor(name: string, taken: (Cmd | null)[]): string {
