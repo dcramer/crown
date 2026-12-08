@@ -28,6 +28,9 @@ const GOLD = [0x5a4422, 0x8a6a2e, 0xc09a44, 0xe8c870];
 const STRAW = [0x4a3e26, 0x6a5a38, 0x8c7a4e, 0xac9a66];
 /** Pale bow-wood. */
 const PALE = [0x5a524a, 0x7e7468, 0xa09484, 0xbcb09e];
+/** The Moonwell's stone: ash short of its bone-white top, so the water's silver is the lightest thing in the well (a dozen
+ * bone-white crescents were the palest thing in an Elms base by day). */
+const WELLSTONE = ASH.slice(0, 3);
 /** Dark water and the hollow's dark. */
 const DEEP = 0x0c0a0e;
 
@@ -82,7 +85,7 @@ export function moonwell(p: Pix, F: number, S: number, lv = 0, i = 0) {
         const nx = (x + 0.5 - mx) / R,
           ny = (y + 0.5 - my) / R;
         if (d2 - R2 < 1.2 && !dry) l.set(x, y, lv < 2 ? MOON[3] : MOON[2]);
-        else l.set(x, y, tone(ASH, 0.62 - nx * 0.4 - ny * 0.25 - (d1 > R - 1.2 && nx > 0 ? 0.2 : 0), x, y));
+        else l.set(x, y, tone(WELLSTONE, 0.62 - nx * 0.4 - ny * 0.25 - (d1 > R - 1.2 && nx > 0 ? 0.2 : 0), x, y));
       }
     // the seams of its carved stone, and moss up its foot
     for (const t of [0.3, 0.55, 0.8]) {
@@ -96,7 +99,7 @@ export function moonwell(p: Pix, F: number, S: number, lv = 0, i = 0) {
   // the basin: its outer wall in front, its rim, the pool in it
   layer(p, (l) => {
     l.ellipse(cx, by + 2.5, 14, 6, (x, y, nx, ny) => (ny > -0.1 ? tone(STONE, 0.5 - nx * 0.3 + (hash2(x >> 1, y, seed) < 0.15 ? -0.15 : 0), x, y) : null));
-    l.ellipse(cx, by, 14, 6, (x, y, nx, ny) => tone(ASH, 0.66 - ny * 0.3 - nx * 0.2 + (hash2(x, y, seed) < 0.12 ? -0.12 : 0), x, y));
+    l.ellipse(cx, by, 14, 6, (x, y, nx, ny) => tone(WELLSTONE, 0.66 - ny * 0.3 - nx * 0.2 + (hash2(x, y, seed) < 0.12 ? -0.12 : 0), x, y));
     // the stones' joints, round the rim and down the wall
     for (let a = 0.2; a < Math.PI * 2; a += 0.75) {
       const x = Math.round(cx + Math.cos(a) * 12.6),
