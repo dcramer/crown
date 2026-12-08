@@ -14,3 +14,6 @@ short of where a Rimeswarm building may stand (`Rime.tileOk`), and elsewhere it 
   branch right; the Vale, then the Winterfold.
 - `edge-8x.jpg`: an edge on grass and dirt, then on snow.
 - `rim-4x.jpg`: the Vale and the Winterfold by day and at night, with a Lurcher, Rimelings and a Drain on the crust.
+
+GPU cost, with the whole map under crust and the frame rate uncapped (production builds, alternating): main 1.13/1.12 ms
+at 1× and 0.48/0.48 at 3×; branch 1.16/1.16 and 0.48/0.51. The four extra samples cost about 0.03 ms at 1×.
