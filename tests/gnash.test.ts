@@ -1,17 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { buildingDef, NEUTRAL } from '../src/core/defs';
+import { buildingDef, NEUTRAL, type Team } from '../src/core/defs';
 import { GNASH } from '../src/core/Gnash';
 import { N, TILE, toTile } from '../src/world/GameMap';
 import { StyleBot } from '../src/core/StyleBot';
 import { usageOf } from '../src/core/usage';
 import type { Command } from '../src/core/Commands';
+import { MAPS } from '../src/world/maps';
 
 // the default scenario: the Lionguard (0) against the Gnash (1)
 const G = 1;
 
-test('the Gnash start with a Bitter Blossom on the home vein, a Refinery beside it and a Hogvester', () => {
+test('the Gnash start with a Bitter Blossom on the home vein, a Refinery by the Yurt and a Hogvester', () => {
   const s = scenario();
   const blossom = s.buildings(G, 'mineworks')[0];
   assert.ok(blossom?.built, 'a blossom on the home vein');
@@ -19,6 +20,21 @@ test('the Gnash start with a Bitter Blossom on the home vein, a Refinery beside 
   assert.equal(s.units(G, 'hogvester').length, 1);
   assert.equal(s.player(G).units.filter((u) => u.isWorker).length, 4);
   s.dispose();
+});
+
+test('every seat of every map, all of them Gnash, finds its start Refinery by the Yurt past the standoff', () => {
+  // (start() puts none down when no spot by the Yurt clears the standoff: a map with its home vein hard by the hall
+  // would start its Gnash with no Refinery and a Hogvester with nowhere to haul)
+  for (const m of MAPS) {
+    const s = scenario({ map: m.id, sides: Array(m.max).fill('horn') });
+    for (let t = 0; t < m.max; t++) {
+      const r = s.buildings(t as Team, 'refinery'),
+        hall = s.buildings(t as Team, 'hall')[0];
+      assert.equal(r.length, 1, `${m.id}, seat ${t}: one start Refinery`);
+      assert.ok(hall.distTo(r[0].cx, r[0].cz) < 6 * TILE, `${m.id}, seat ${t}: by the Yurt`);
+    }
+    s.dispose();
+  }
 });
 
 test('the start Refinery stands by the Yurt, a haul off the field, and none can be put down nearer', () => {
