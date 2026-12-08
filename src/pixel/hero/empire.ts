@@ -9,7 +9,6 @@
 import { Pix, hash2 } from '../Pix';
 import type { BuildingKey } from '../../core/defs';
 import type { Hero } from '../hero';
-import { goldMine } from './neutral';
 import { framed, siteSprite } from './construction';
 import { tint } from '../mw';
 import type { Stage } from '../mwBuildings';
@@ -28,7 +27,6 @@ import {
   PALE,
   RUBBLE,
   SHINGLE,
-  SLATE,
   STRAW,
   THATCH,
   TEAM,
@@ -802,185 +800,56 @@ const chapel: Draw = (p, a, G, S, v, t) => {
 };
 
 /**
- * The Mining Camp: the vein's crag, worked harder each Age. A windlass, a lean-to and a spoil heap in the Dim Age;
- * a timber headframe, a framed shed and an ore cart on its rails in the Feudal; a stone engine house with its stack
- * and an ore bin in the Castle; a pale engine house, a gilded wheel and a stamp battery in the Imperious.
+ * The Mining Camp, the Empire's drop site beside a vein (core/Carry.ts): an open-fronted store the Villeins tip their
+ * loads into, gold heaped in its mouth, an ore cart and sacks in the yard, a pick against the wall. Thatch and wattle
+ * in the Dim Age, then the Age's stuff; the cart and the gold read the same in every Age.
  */
-const miningCamp: Draw = (p, a, G, S, v, t) => {
-  const F = p.h - S;
-  const vein = v === 2 ? 'spent' : v === 1 ? 'thin' : 'rich';
-  const base = new Pix(S, S + 18);
-  goldMine(base, 18, S, true, vein, a >= 2);
-  p.blit(base, 0, F - 18);
-  headgear(p, a, G, t);
-  // the east side: what the ore comes out to
-  if (a === 0) spoil(p, 33, G + 1, vein !== 'spent');
-  else if (a === 1) oreCart(p, 30, G + 1, a, vein !== 'spent');
-  else if (a === 2) oreBin(p, 33, G + 1, vein !== 'spent');
-  else stamps(p, 31, G + 1, vein !== 'spent');
-  // the west side: where the miners keep
-  if (a <= 1) {
-    const h = a === 0 ? 11 : 16;
-    layer(p, (l) => face(l, 1, G - h, 13, h, a, 0.6, a === 1 ? 7 : 0));
-    if (a === 0)
-      layer(p, (l) => {
-        slab(l, [[0, G - 18], [15, G - 15], [15, G - 11], [0, G - 13]], THATCH, 0.62, 0.25);
-        l.rect(14, G - 15, 1, 15, TIMBER[2]);
-      });
-    else gableRoof(p, 0, 14, G - h, G - h - 9, 3, a);
-    door(p, 6, G - 2, 4, 7, a);
-    sacks(p, 12, G + 1, vein === 'spent' ? 1 : 3);
-  } else engineHouse(p, a, G);
-  pennant(p, a >= 2 ? 15 : 2, G - (a >= 2 ? 16 : 20), 9, 4, a);
-  // the seat's claim on the vein: a standard planted on the crag's east shoulder, flown high over its peak
-  standard(p, 41, G - 6, 52, a, 5, 14);
+const miningCamp: Draw = (p, a, G) => {
+  apron(p, 1, G - 2, 30, 4, a, 5);
+  const x0 = 2,
+    w = 19,
+    h = a === 0 ? 10 : 12;
+  layer(p, (l) => face(l, x0, G - h, w, h + 1, a, 0.6, a === 1 ? 6 : 0));
+  if (a === 0)
+    layer(p, (l) => {
+      slab(l, [[x0 - 2, G - h - 6], [x0 + w + 1, G - h - 9], [x0 + w + 1, G - h + 1], [x0 - 2, G - h + 3]], THATCH, 0.62, 0.25);
+      l.rect(x0 + w, G - h - 8, 1, h + 9, TIMBER[2]);
+    });
+  else gableRoof(p, x0 - 1, x0 + w, G - h, G - h - 11, 5, a);
+  // the open front: a wide dark mouth, its gold heaped to the lintel
+  door(p, x0 + 9.5, G, 13, h - 1, a, true);
+  layer(p, (l) => {
+    l.ellipse(x0 + 9.5, G - 1, 5.5, 3.2, (i, j, nx, ny) => (ny > 0.2 ? null : tone(GOLD, 0.74 - nx * 0.25 - ny * 0.35 + (hash2(i, j, 7) - 0.5) * 0.35, i, j)));
+  });
+  // a pick leant on the west jamb
+  layer(p, (l) => {
+    l.line(x0 + 1, G, x0 + 3, G - 8, TIMBER[3]);
+    l.line(x0, G - 8, x0 + 5, G - 7, IRON[3]);
+  });
+  // the yard: an ore cart heaped with gold, sacks by it
+  layer(p, (l) => {
+    slab(l, [[21, G - 6], [30, G - 6], [29, G - 1], [22, G - 1]], TIMBER.slice(2), 0.7, 0.3);
+    l.rect(21, G - 6, 10, 1, TIMBER[4]);
+    l.rect(23, G - 6, 1, 5, a >= 2 ? IRON[3] : IRON[2]);
+    l.rect(28, G - 6, 1, 5, a >= 2 ? IRON[3] : IRON[2]);
+    l.ellipse(25.5, G - 7, 4, 2, (i, j, nx, ny) => (ny > 0.3 ? null : tone(GOLD, 0.72 - nx * 0.3 - ny * 0.3 + (hash2(i, j, 9) - 0.5) * 0.4, i, j)));
+  });
+  layer(p, (l) => {
+    for (const cx of [23, 28]) {
+      l.ellipse(cx, G, 1.5, 1.5, () => IRON[1]);
+      l.set(cx, G, IRON[3]);
+    }
+  });
+  sacks(p, 13, G + 3, 3);
+  pennant(p, x0 + w - 2, G - h - (a === 0 ? 8 : 10), 8, 5, a);
 };
 
-/**
- * The winding gear over the shaft on the crag's west shoulder, standing clear above it: a gin pole and a windlass,
- * then a headframe in the Age's stuff, its wheel gilded at the last. The wheel turns while the vein is worked (`t`).
- */
-function headgear(p: Pix, a: Age, G: number, t: number) {
-  const cx = 13,
-    foot = G - 40;
-  if (a === 0) {
-    // a gin pole guyed off the crag, its pulley high over the shaft, the rope down to a windlass at its foot
-    layer(p, (l) => {
-      l.rect(cx, foot - 26, 2, 30, TIMBER[3]);
-      l.line(cx + 1, foot - 24, cx + 9, foot + 2, TIMBER[1]);
-      l.line(cx, foot - 24, cx - 7, foot + 4, TIMBER[1]);
-      l.rect(cx - 5, foot - 2, 12, 2, TIMBER[3]);
-      l.rect(cx - 5, foot - 1, 12, 1, TIMBER[1]);
-    });
-    wheelGear(p, cx + 1, foot - 27, 3.2, t, TIMBER);
-    layer(p, (l) => l.line(cx + 4, foot - 27, cx + 4, foot - 3, ROPE_LASH), null);
-    return;
-  }
-  const wr = a === 1 ? TIMBER : stoneRamp(a);
-  layer(p, (l) => {
-    l.line(cx - 6, foot + 4, cx - 1, foot - 22, wr[3]);
-    l.line(cx + 8, foot + 4, cx + 3, foot - 22, wr[2]);
-    if (a >= 2) {
-      // stone legs are piers: two wide
-      l.line(cx - 5, foot + 4, cx, foot - 22, wr[4]);
-      l.line(cx + 7, foot + 4, cx + 2, foot - 22, wr[1]);
-    }
-    l.rect(cx - 4, foot - 9, 11, 1, wr[2]);
-    l.rect(cx - 3, foot - 23, 9, 2, wr[3]);
-  });
-  wheelGear(p, cx + 1, foot - 27, a === 3 ? 5.6 : 4.6, t, a === 3 ? GOLD : a === 2 ? IRON : TIMBER);
-}
 
-/** A winding wheel: a rim lit on its upper left and four spokes, turned an eighth of a turn each frame of the work. */
-function wheelGear(p: Pix, cx: number, cy: number, r: number, t: number, rim: number[]) {
-  layer(p, (l) => {
-    l.ellipse(cx, cy, r, r, (x, y, nx, ny) => (nx * nx + ny * ny > 0.52 ? (-nx - ny > 0.4 ? rim[3] : rim[2]) : null));
-    for (let k = 0; k < 4; k++) {
-      const q = (t * Math.PI) / 8 + (k * Math.PI) / 2;
-      l.line(cx, cy, cx + Math.cos(q) * (r - 1), cy + Math.sin(q) * (r - 1), TIMBER[2]);
-    }
-    l.set(Math.round(cx), Math.round(cy), rim === GOLD ? GOLD[4] : IRON[3]);
-  });
-}
 
-/** The Dim Age's spoil: a heap of broken rock, a wicker basket of ore on it. */
-function spoil(p: Pix, x: number, by: number, ore: boolean) {
-  layer(p, (l) => {
-    l.ellipse(x + 7, by - 2, 7.5, 5, (i, j, nx, ny) => (ny > 0.4 ? null : tone(RUBBLE, 0.62 - nx * 0.25 - ny * 0.3 + (hash2(i, j, 5) - 0.5) * 0.3, i, j)));
-  });
-  layer(p, (l) => {
-    l.ellipse(x + 10, by - 6, 2.8, 2.4, (i, j, nx, ny) => (ny < -0.5 ? null : tone(STRAW, 0.6 - nx * 0.3, i, j)));
-    if (ore) for (const i of [8, 10, 12]) l.set(x + i, by - 8 + (i === 10 ? -1 : 0), GOLD[i === 10 ? 4 : 3]);
-  });
-}
 
-/** Two rails out of the adit and a timber cart on them, heaped with ore. */
-function oreCart(p: Pix, x: number, by: number, a: Age, ore: boolean) {
-  layer(
-    p,
-    (l) => {
-      for (let i = x; i < 48; i += 3) l.rect(i, by - 2, 2, 2, TIMBER[1]);
-      l.rect(x - 2, by - 2, 50 - x, 1, IRON[3]);
-    },
-    null,
-  );
-  layer(p, (l) => {
-    slab(l, [[x + 6, by - 9], [x + 16, by - 9], [x + 15, by - 3], [x + 7, by - 3]], TIMBER.slice(2), 0.7, 0.3);
-    l.rect(x + 6, by - 9, 11, 1, TIMBER[4]);
-    for (const i of [x + 8, x + 14]) l.rect(i, by - 9, 1, 6, a >= 2 ? IRON[3] : IRON[2]);
-    if (ore)
-      l.ellipse(x + 11, by - 10, 4.5, 2.2, (i, j, nx, ny) => (ny > 0.3 ? null : tone(GOLD, 0.7 - nx * 0.3 - ny * 0.3 + (hash2(i, j, 9) - 0.5) * 0.4, i, j)));
-  });
-  layer(p, (l) => {
-    for (const cx of [x + 8, x + 14]) {
-      l.ellipse(cx, by - 2, 1.6, 1.6, () => IRON[1]);
-      l.set(cx, by - 2, IRON[3]);
-    }
-  });
-}
 
-/** The Castle Age's ore bin: a stone pier carrying a timber hopper, a chute down to a waiting cart. */
-function oreBin(p: Pix, x: number, by: number, ore: boolean) {
-  oreCart(p, x - 4, by, 2, ore);
-  layer(p, (l) => {
-    // the pier legs, the cart standing between them
-    for (const i of [x, x + 11]) ashlar(l, i, by - 22, 3, 22, DRESSED, 0.6);
-    // the hopper, wide at the mouth
-    l.poly([[x - 1, by - 32], [x + 15, by - 32], [x + 12, by - 22], [x + 2, by - 22]], (i, j) => tone(TIMBER, 0.56 - ((i - x) / 16) * 0.2 + (j % 3 === 0 ? -0.12 : 0), i, j));
-    l.rect(x - 1, by - 32, 17, 1, TIMBER[4]);
-    for (const i of [x + 3, x + 10]) l.rect(i, by - 31, 1, 9, IRON[2]);
-    if (ore) for (let i = x + 1; i < x + 14; i++) l.set(i, by - 33, (i * 5) % 3 ? GOLD[3] : GOLD[2]);
-    // the chute
-    l.line(x + 6, by - 22, x + 7, by - 14, IRON[2]);
-    l.line(x + 7, by - 22, x + 8, by - 14, TIMBER[3]);
-  });
-}
 
-/** The Imperious stamp battery: a frame of pale piers and timber, iron stamps on a cam shaft, a gilded wheel turning them. */
-function stamps(p: Pix, x: number, by: number, ore: boolean) {
-  layer(p, (l) => {
-    ashlar(l, x, by - 9, 15, 9, PALE, 0.62, true);
-    for (const i of [x, x + 13]) l.rect(i, by - 30, 2, 21, TIMBER[i === x ? 4 : 3]);
-    l.rect(x, by - 30, 15, 2, TIMBER[4]);
-    l.rect(x, by - 21, 15, 1, TIMBER[3]);
-    // three stamps, caught at different heights
-    [0, 3, 1].forEach((up, n) => {
-      const sx = x + 4 + n * 3;
-      l.rect(sx, by - 28, 1, 17 - up, IRON[3]);
-      l.rect(sx - 1, by - 12 - up, 3, 3, IRON[1]);
-    });
-    l.rect(x + 1, by - 20, 13, 1, IRON[2]);
-  });
-  // a slate penthouse over the frame
-  layer(p, (l) => {
-    slab(l, [[x - 2, by - 31], [x + 17, by - 34], [x + 17, by - 31], [x - 2, by - 28]], SLATE, 0.6, 0.3);
-    l.line(x - 2, by - 31, x + 17, by - 34, GOLD[2]);
-  });
-  layer(p, (l) => {
-    l.ellipse(x + 12, by - 14, 4, 4, (i, j, nx, ny) => {
-      const d = Math.hypot(nx, ny);
-      return d > 0.7 ? (-nx - ny > 0.4 ? GOLD[4] : GOLD[3]) : i === x + 12 || j === by - 14 ? TIMBER[3] : null;
-    });
-    l.set(x + 12, by - 14, GOLD[4]);
-  });
-  if (ore)
-    layer(p, (l) => {
-      l.ellipse(x + 5, by - 1, 4, 2, (i, j, nx, ny) => (ny > 0.3 ? null : tone(GOLD, 0.72 - nx * 0.3 + (hash2(i, j, 3) - 0.5) * 0.4, i, j)));
-    });
-}
 
-/** The Castle and Imperious engine house: a tall stone house over the shaft's pump, its stack higher than the crag. */
-function engineHouse(p: Pix, a: Age, G: number) {
-  chimney(p, 1, G - 2, 4, 46, a);
-  if (a === 3) layer(p, (l) => l.rect(0, G - 40, 6, 1, GOLD[3]), null);
-  layer(p, (l) => face(l, 3, G - 28, 13, 28, a, 0.64));
-  gableRoof(p, 2, 16, G - 28, G - 37, 4, a);
-  win(p, 8, G - 24, a, true);
-  win(p, 8, G - 15, a);
-  door(p, 9, G - 2, 4, 6, a);
-  if (a === 2) crate(p, 12, G + 1, 4);
-  else sacks(p, 11, G + 1, 3);
-}
 
 /** The Ley Well: a stone well-head over the ley water, under a hood of the Age (thatch, shingle, slate, a gilded dome). */
 const leyWell: Draw = (p, a, G) => {
@@ -1478,8 +1347,7 @@ const SPECS: Partial<Record<BuildingKey, Spec>> = {
   arcane: { size: 3, top: 28, draw: monastery, work: { n: 3 } },
   workshop: { size: 3, top: 22, draw: workshop, emitters: [{ x: 8, y: 4, kind: 'smoke' }], work: { n: 3 } },
   chapel: { size: 3, top: 24, draw: chapel, work: { n: 3 } },
-  // (the winding wheel turns whenever the vein's worked)
-  mineworks: { size: 3, top: 30, draw: miningCamp, work: { n: 3, always: true } },
+  mineworks: { size: 2, top: 18, draw: miningCamp },
   leywell: { size: 2, top: 22, draw: leyWell, emitters: [{ x: 16, y: 16, kind: 'magic' }] },
   tower: { size: 2, top: 32, draw: watchTower },
   guardtower: { size: 2, top: 32, draw: guardTower },

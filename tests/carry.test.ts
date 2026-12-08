@@ -1,0 +1,89 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { scenario } from './scenario';
+import { NEUTRAL, VEIN } from '../src/core/defs';
+import { CARRY } from '../src/core/Carry';
+import { Building } from '../src/entities/Building';
+
+const rule = CARRY.crown!;
+const veins = (s: ReturnType<typeof scenario>) => s.game.entities.filter((e): e is Building => e instanceof Building && e.key === 'goldmine' && !e.dead);
+const homeVein = (s: ReturnType<typeof scenario>) => {
+  const hall = s.buildings(0, 'hall')[0];
+  return veins(s).sort((a, b) => a.distTo(hall.cx, hall.cz) - b.distTo(hall.cx, hall.cz))[0];
+};
+
+test('the Empire starts with a Mining Camp beside its home vein, never on it, and two Villeins mining it', () => {
+  const s = scenario({ sides: ['crown', 'horn'] });
+  const vein = homeVein(s);
+  assert.equal(vein.team, NEUTRAL, 'the vein stays nobody’s');
+  assert.equal(vein.gold, VEIN.home);
+  const camp = s.buildings(0, 'mineworks')[0];
+  assert.ok(camp?.built, 'a camp stands');
+  const gap = Math.max(vein.tx - (camp.tx + camp.size), camp.tx - (vein.tx + vein.size), vein.tz - (camp.tz + camp.size), camp.tz - (vein.tz + vein.size));
+  assert.equal(gap, 1, 'one tile clear of the vein');
+  assert.equal(s.units(0, 'worker').filter((u) => u.order.type === 'mine' && u.order.target === vein).length, 2);
+  // a camp can't be raised on a vein
+  assert.equal(s.game.canPlace(0, 'mineworks', vein.tx, vein.tz), false);
+  s.dispose();
+});
+
+test('Villeins carry what the vein loses to the camp: the side earns it load by load', () => {
+  const s = scenario({ sides: ['crown', 'horn'] });
+  const p = s.player(0);
+  p.harvestBonus = 1;
+  const vein = homeVein(s);
+  const miners = s.units(0, 'worker');
+  s.order(0, miners, { type: 'mine', target: vein });
+  const v0 = vein.gold,
+    g0 = p.stats.gold;
+  s.step(60);
+  const tax = (s.buildings(0, 'hall')[0].def.tax ?? 0) * 60;
+  const inHand = miners.reduce((n, u) => n + s.game.carry.load(u), 0);
+  const lost = v0 - vein.gold,
+    earned = p.stats.gold - g0 - tax;
+  assert.ok(lost > rule.load * 4, `the vein lost ${lost}`);
+  assert.ok(Math.abs(lost - earned - inHand) < 1, `the vein lost ${lost}; ${earned} came home and ${inHand} is in hand`);
+  s.dispose();
+});
+
+test('a vein takes so many miners; the rest go to the next vein near home, or stand', () => {
+  const s = scenario({ sides: ['crown', 'horn'] });
+  const vein = homeVein(s);
+  const hall = s.buildings(0, 'hall')[0];
+  const extra = Array.from({ length: rule.miners + 2 - 4 }, () => s.spawn('worker', 0, hall.cx + 6, hall.cz + 6));
+  const all = [...s.units(0, 'worker')];
+  s.order(0, all, { type: 'mine', target: vein });
+  s.step(2);
+  assert.ok(extra.length > 0);
+  const here = all.filter((u) => u.order.type === 'mine' && u.order.target === vein).length;
+  assert.equal(here, rule.miners, `${here} at the vein`);
+  s.dispose();
+});
+
+test('with the camp razed the loads go to the Town Sentry, and no vein appears where the camp stood', () => {
+  const s = scenario({ sides: ['crown', 'horn'] });
+  const p = s.player(0);
+  const vein = homeVein(s);
+  const camp = s.buildings(0, 'mineworks')[0];
+  const { tx, tz } = camp;
+  camp.damage(1e6, null);
+  s.step(8);
+  assert.ok(!veins(s).some((v) => v.tx === tx && v.tz === tz), 'a vein where the camp stood');
+  const g0 = p.stats.gold;
+  s.step(60);
+  assert.ok(p.stats.gold - g0 > (s.buildings(0, 'hall')[0].def.tax ?? 0) * 60 + rule.load, 'loads came home to the hall');
+  assert.ok(vein.gold < VEIN.home);
+  s.dispose();
+});
+
+test('a vein mined dry is left spent, and its miners move on', () => {
+  const s = scenario({ sides: ['crown', 'horn'] });
+  const vein = homeVein(s);
+  vein.gold = rule.load * 2;
+  s.until(() => vein.gold <= 0, 60, 'the vein running dry');
+  assert.equal(vein.team, NEUTRAL);
+  assert.ok(!vein.dead, 'the spent vein stays on the map');
+  s.step(20);
+  assert.ok(s.units(0, 'worker').every((u) => !(u.order.type === 'mine' && u.order.target === vein)), 'a miner still on the spent vein');
+  s.dispose();
+});

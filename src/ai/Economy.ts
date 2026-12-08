@@ -13,6 +13,7 @@ import { srand } from '../core/rng';
 import { dhypot } from '../core/dmath';
 import { free, holdGold, type Core, type Plan } from './People';
 import { gnashBuild } from '../core/Gnash';
+import { Mining } from './Mining';
 
 /** What the economy needs from the AI beyond the plan's view of the core. */
 export interface EconomyHost extends Core {
@@ -52,7 +53,12 @@ export class Economy {
   private seats: Building[] = [];
   private sitesT = -1e9;
 
-  constructor(private ai: EconomyHost) {}
+  /** A carrying people's mining (Mining.ts), null for the others. */
+  private mining: Mining | null;
+
+  constructor(private ai: EconomyHost) {
+    this.mining = Mining.for(ai.game, ai.player.team);
+  }
 
   private get g() {
     return this.ai.game;
@@ -105,7 +111,7 @@ export class Economy {
 
   /** Every crew place in our works and wells, those still rising included. */
   private crewSlots() {
-    let n = 0;
+    let n = this.mining?.crewSlots(this.veins) ?? 0;
     // (a works about to run dry needs no new hands)
     const ley = this.ai.plan.aetherWanted();
     for (const b of this.p.buildings) if (!b.dead && b.def.crew && b.def.crewYield && !(b.key === 'mineworks' && b.built && this.secondsLeft(b) < 150) && (ley || b.key !== 'leywell')) n += b.def.crew;
@@ -124,6 +130,10 @@ export class Economy {
   /** Is there work for a spare worker: a crew place free, or a site worth claiming (or clearing)? */
   workFor() {
     if (this.claimable) return true;
+    if (this.mining) {
+      this.mining.count();
+      if (this.mining.room(this.veins)) return true;
+    }
     const ley = this.ai.plan.aetherWanted();
     for (const b of this.p.buildings) if (!b.dead && b.built && b.def.crew && b.def.crewYield && b.inside < b.def.crew && this.secondsLeft(b) > 30 && (ley || b.key !== 'leywell')) return true;
     return false;
@@ -176,8 +186,10 @@ export class Economy {
     const coming = new Map<Building, number>();
     for (const u of p.units) if (!u.dead && !u.hidden && u.order.type === 'staff') coming.set(u.order.target, (coming.get(u.order.target) ?? 0) + 1);
     let repairing = p.units.some((u) => !u.dead && u.order.type === 'repair');
+    this.mining?.count();
     for (const w of p.units) {
       if (w.dead || !w.isWorker || w.hidden || w.order.type !== 'idle' || this.buildOrders.has(w) || this.ai.plan.errand(w)) continue;
+      if (this.mining?.place(w, this.veins)) continue;
       let best: Building | null = null,
         bs = Infinity;
       for (const b of crews) {
@@ -531,7 +543,8 @@ export class Economy {
     // (with the veins gone, spare hands want a well: the army clears the pack off the next stone)
     this.guarded = (wellsFirst && wantWell ? this.nextGuarded(hall, this.stones) : null) ?? this.nextGuarded(hall, this.veins) ?? (wantWell && this.spareHands ? this.nextGuarded(hall, this.stones) : null);
     if (wellsFirst && well()) return true;
-    const vein = veinBusy ? null : this.safeSite(this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
+    // (a carrying people claims a vein by putting a camp beside it: one its drops already serve is claimed)
+    const vein = veinBusy ? null : this.safeSite(this.mining?.unserved(this.veins) ?? this.veins, hall, (b) => home(b) || (due && this.ai.armySize() >= 4));
     this.claimable = !!vein || !!ley || !!this.guarded;
     const cost = this.bdef('mineworks').cost.gold;
     // a works pays for itself in half a minute: once the first soldiers are coming, it's what gold is saved for
@@ -539,7 +552,7 @@ export class Economy {
     // (after what's already held back this think: the farm, a builder on its way, a tier, a champion)
     const free = p.gold - this.reserve.gold;
     if (vein && free < cost && this.ai.armySize() >= 1) this.reserve.gold += cost;
-    if (vein && free >= cost && this.go('mineworks', vein)) {
+    if (vein && free >= cost && (this.mining ? this.goCamp(vein, hall) : this.go('mineworks', vein))) {
       if (!home(vein)) {
         this.nextExpand = g.time + this.ai.level.expandEvery;
         this.ai.escort(vein);
@@ -549,8 +562,15 @@ export class Economy {
     return !wellsFirst && well();
   }
 
+  /** Send a builder to put a drop camp down beside a vein (Mining.ts). */
+  private goCamp(vein: Building, hall: Building) {
+    const at = this.mining!.campAt(vein, hall);
+    return !!at && !this.bad(`mineworks:${at.tx},${at.tz}`) && this.assignBuilder('mineworks', [at.tx, at.tz]);
+  }
+
   /** A works of ours that will be spent within about two and a half minutes at its present draw (veins run dry). */
   private runningDry() {
+    if (this.mining?.runningDry(this.veins)) return true;
     for (const b of this.p.buildings) if (!b.dead && b.built && b.key === 'mineworks' && this.secondsLeft(b) < 150) return true;
     return false;
   }

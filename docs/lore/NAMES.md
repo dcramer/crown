@@ -212,7 +212,7 @@ Every Empire building is drawn four ways, one per Age its side has reached. The 
 | `cannontower` | Bombard Tower | A powder gun on a stone drum. Ground only, very loud, and it sees what hides. |
 | `wall` (Dim Age) | Palisade Wall | Sharpened timber until there's money for stone. |
 | `wall` | Stone Wall | Grey and patient. Never quite meets at the corners. |
-| `mineworks` | Mining Camp | Pits, sluices and a stamp-mill on a gold vein, with a cupboard shrine to Orm. |
+| `mineworks` | Mining Camp | A shed, a cart and a weighing-post beside a gold vein, where Villeins drop their sacks, with a cupboard shrine to Orm. |
 | `leywell` | Ley Well | Part shrine, part pump, part bonfire. Draws aether from the stones. |
 
 ### The Brotherhood of the Gnash

@@ -90,7 +90,8 @@ test('the sim keeps the build rules, not just the menu: soldiers, foreign and lo
 });
 
 test('mine works go only on a vein; a hall keeps its distance from one', () => {
-  const s = scenario();
+  // (a people whose works stand on the vein: the Empire's camp goes beside it)
+  const s = scenario({ sides: ['wild', 'horn'] });
   const g = s.game;
   const vein = g.entities.find((e): e is Building => e instanceof Building && e.key === 'goldmine' && !e.dead && e.team === NEUTRAL && e.gold > 0)!;
   assert.ok(vein);
