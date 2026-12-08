@@ -505,6 +505,8 @@ from inside.
 - The Hand: the top rim of its cuff and its crest, never the cuff body.
 - **Hild is the one exception:** her shard-wing webbing carries the colour too, so the champion reads as her side's from across the field. Her chest is bone, never a panel.
 
+**The creep is frozen ground, not a tint** (2026-12-08, r13-creep, f8d06e7e). Cold, low-saturation blue-grey ice plates with open cracks between them, dark veins under the ice, and violet only in the breathing pores. Hoar frost is sparse, and never as pale as the drones' ice. It carries no team colour. Its mean sits above the chitin, so the swarm stays the darkest thing on it, by day and under the night grade. On the Winterfold it stays far darker than snow, with a dark-lipped rim, so it never reads as a frozen pond. Less lavender on the ground also helps against the Elms: the Rimeswarm's violet comes out of a mouth or a pore, never off the ground.
+
 ---
 
 ## Across peoples
