@@ -19,3 +19,7 @@ Plates (main above or left, the branch below or right):
 Stature is unchanged: building stature is the canvas `top`, and no `top` moved. teamcheck and `--cb` flag 0 (the den's cloth keeps its team share over 2%).
 
 **Moonwells at night** (branch r13-elms-moonwells, `moonwells-night.png`, main above): the AI raises a dozen wells, and each one threw a yard pool, a door pool and its glass's pools in near-white moonlight, which ran into one pale sheet over the base. A built Moonwell now throws one small pool on its own water (render/Sky.ts), so the wells read as pools you can count, with dark ground between. The hall and every other work keep their light. `moonwells-day.png` shows that day is unchanged.
+
+**Moonwell stone by day** (branch r13-elms-wellstone): the crescent and rim drop from ash's bone-white top to its middle steps, so the water's silver is the lightest thing in the well. A dozen bone-white crescents were the palest thing in an Elms base. Plates:
+- `wellstone-day.png`: a staged base, main left.
+- `wellstone-sprite-day.png`, `wellstone-sprite-night.png`: the well beside the hall and barracks through the game's grade, main above.
