@@ -308,23 +308,27 @@
       "tool": "edit_image_pro_flash",
       "source": "barracks-0",
       "description": "The same barracks in its third age: keep the exact same layout, size, drill yard, weapon rack, quintain and flag pole; change only the materials: the hall is now grey dressed stone with a blue-grey slate roof and a small crenellated parapet at the gable end. Keep the magenta flag. Grim, muted colours, same pixel style and outline.",
-      "then": {
-        "tool": "edit_image_pro_flash",
-        "seed": 7,
-        "why": "slate gables are the House's alone (the Empire owner); the clay snaps to our palette's browns",
-        "description": "Change only the roof: replace the blue-grey slate on the hall and its gable with dark red-brown clay roof tiles in neat courses, no slate anywhere. Keep everything else exactly as it is."
-      }
+      "rejected": [
+        {
+          "tool": "edit_image_pro_flash",
+          "seed": 7,
+          "why": "tried to take the slate off; the Empire owner ruled slate is right for the Barracks (the plain gable with no prop is what's the House's alone), so the slate take stands",
+          "description": "Change only the roof: replace the blue-grey slate on the hall and its gable with dark red-brown clay roof tiles in neat courses, no slate anywhere. Keep everything else exactly as it is."
+        }
+      ]
     },
     "barracks-3": {
       "tool": "edit_image_pro_flash",
       "source": "barracks-0",
       "description": "The same barracks in its fourth, imperial age: keep the exact same layout, size, drill yard, weapon rack, quintain and flag pole; change only the materials: the hall is now pale cream limestone with a blue-grey slate roof trimmed with thin gold ridge lines and a gold finial. Keep the magenta flag. Muted colours apart from the gold, same pixel style and outline.",
-      "then": {
-        "tool": "edit_image_pro_flash",
-        "seed": 7,
-        "why": "slate gables are the House's alone (the Empire owner); the clay snaps to our palette's browns",
-        "description": "Change only the roof: replace the blue-grey slate on the hall and its gable with dark red-brown clay roof tiles in neat courses, keeping the thin gold ridge lines and the gold finial, no slate anywhere. Keep everything else exactly as it is."
-      }
+      "rejected": [
+        {
+          "tool": "edit_image_pro_flash",
+          "seed": 7,
+          "why": "tried to take the slate off; the Empire owner ruled slate is right for the Barracks (the plain gable with no prop is what's the House's alone), so the slate take stands",
+          "description": "Change only the roof: replace the blue-grey slate on the hall and its gable with dark red-brown clay roof tiles in neat courses, keeping the thin gold ridge lines and the gold finial, no slate anywhere. Keep everything else exactly as it is."
+        }
+      ]
     },
     "farm-0": {
       "tool": "create_image_pro_flash",
