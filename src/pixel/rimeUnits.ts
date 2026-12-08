@@ -211,8 +211,9 @@ interface Beast {
   idle?: (v: View, i: number) => Pix;
   /** It never strikes (the Overlorn): no attack frames to draw. */
   unarmed?: boolean;
-  /** Painted three-quarter views (`fq`, `bq`) for the diagonals, rather than the profile turned. */
-  quarter?: boolean;
+  /** Painted three-quarter views (`fq`, `bq`) for the diagonals, rather than the profile turned; `'fq'` paints only the
+   * view toward the camera and turns the profile away. */
+  quarter?: boolean | 'fq';
 }
 
 /** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
@@ -235,8 +236,9 @@ function sheetOf(b: Beast, team: number): MWFrames {
     // camera or away (the swarm drew SE, E and NE as one profile), the round sac half as far. Foreshortened a
     // twentieth, not a tenth: the swarm's team colour is in thin bands, and a dropped column took a fifth of it
     const td = dir === 1 || dir === 7 ? 1 : dir === 3 || dir === 5 ? -1 : 0;
-    const v: View = b.quarter && td ? (td > 0 ? 'fq' : 'bq') : VIEW8[dir];
-    const t = b.quarter ? 0 : td * (b.unarmed ? 0.5 : 1);
+    const q = b.quarter === true || (b.quarter === 'fq' && td > 0);
+    const v: View = q && td ? (td > 0 ? 'fq' : 'bq') : VIEW8[dir];
+    const t = q ? 0 : td * (b.unarmed ? 0.5 : 1);
     const fx = (p: Pix) => teamed(dir > 4 ? flipX(t ? turned(p, t, 0.95) : p) : t ? turned(p, t, 0.95) : p, team);
     const walk = Array.from({ length: wn }, (_, i) => fx(b.draw(v, 'walk', i)));
     const idle = b.idle ? [0, 1, 2, 3].map((i) => fx(b.idle!(v, i))) : [walk[0]];
@@ -1267,6 +1269,59 @@ function coldMaw(v: View, act: Act, i: number): Pix {
     limb(l, x + k, y - 2, x + d, foot, 2.8, 1.8, HIDE, bias - 0.05);
     l.set(Math.round(x + d), foot, ICE[2]);
   };
+  if (v === 'fq') {
+    // three-quarters toward the camera: the profile turned toward us, the long jaw low and running forward at us with
+    // the hump dragged behind, the gape opened our way so the Mouth's light shows down the gullet
+    const dx = hit ? [0, -1, 2, 1][i] : 0;
+    const hx = 13 + dx,
+      hy = foot - 10 + bob;
+    const tx = hx + 18,
+      ly = hy + 5;
+    const uy = hy - 4 - gape * 0.95;
+    L(p, (l) => {
+      leg(l, 7, foot - 6 + bob, -2, -3 - st, -0.22);
+      leg(l, hx + 3, hy + 4, 3, 7 + st, -0.22);
+    });
+    L(p, (l) => {
+      for (const x of [2, 7]) blade(l, x, foot - 12 + bob, x - 3, foot - 13 + bob, x - 6, foot - 13 + bob, 1.1, false, true);
+      shell(l, 7, foot - 7 + bob, 8, 5, { team: 0.4, ridge: 0.4, bands: 2, dir: -1, bias: -0.06 });
+    });
+    L(p, (l) => {
+      // the far lip of the lower jaw, across the floor of the mouth from the near one
+      limb(l, hx, hy - 1, tx - 3, ly - 4, 2.2, 1.4, HIDE, -0.1);
+    });
+    L(p, (l) => {
+      // the gullet: the floor of the open mouth, the Mouth's light deep at the hinge
+      l.poly([
+        [hx - 1, hy - 2],
+        [hx + 12, uy + 5],
+        [tx - 2, ly - 3],
+        [hx + 1, hy + 2],
+      ], (x, y) => tone(THROAT, 1 - (x - hx) * 0.05, x, y));
+    });
+    L(p, (l) => {
+      jawPlate(l, hx - 2, hy + 2, tx + 1, ly, 6, 3, false);
+      for (let x = hx + 3; x <= tx - 1; x += 3) l.set(x, Math.round(hy + 2 + ((x - hx) / 18) * (ly - hy - 2) - 2), ICE[2]);
+    });
+    L(p, (l) => {
+      jawPlate(l, hx - 2, hy - 3, tx - 2, uy, 7, 3, true);
+      for (let k = 0; k < 4; k++) {
+        const t = 0.35 + k * 0.18,
+          x = Math.round(hx - 2 + (tx - hx) * t),
+          y = Math.round(hy - 3 + (uy - hy + 3) * t + (3.4 - 2 * t));
+        l.set(x, y, ICE[3]);
+        l.set(x, y + 1, ICE[1]);
+      }
+      eye(l, hx + 2, Math.round(hy - 5 - gape * 0.15));
+      eye(l, hx + 5, Math.round(hy - 5 - gape * 0.25));
+    });
+    L(p, (l) => {
+      leg(l, 10, foot - 4 + bob, -3, -1 + st);
+      leg(l, hx + 5, hy + 5, 2, 6 - st);
+    });
+    if (hit && i === 2) for (const [x, y] of [[tx, uy - 4], [tx + 1, uy - 7], [tx - 1, uy - 9]]) p.set(x, Math.round(y), ICE[3]);
+    return p;
+  }
   if (v === 'side') {
     const dx = hit ? [0, -1, 2, 1][i] : 0;
     // the hinge, low at the back of the jaw
@@ -2122,7 +2177,7 @@ const BEASTS: Partial<Record<string, Beast>> = {
   ranged: { cell: 28, foot: 25, draw: hydrolisk, quarter: true, idle: (v, i) => hydrolisk(v, 'idle', i) },
   sapper: { cell: 20, foot: 17, draw: brineling, quarter: true },
   cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow, quarter: true, idle: (v, i) => lurcher(v, 'idle', i) },
-  siege: { cell: 38, foot: 34, draw: coldMaw, idle: (v, i) => coldMaw(v, 'idle', i) },
+  siege: { cell: 38, foot: 34, draw: coldMaw, quarter: 'fq', idle: (v, i) => coldMaw(v, 'idle', i) },
   wearer: { cell: 42, foot: 38, draw: glacialisk, idle: (v, i) => glacialisk(v, 'idle', i) },
   air: { cell: 36, foot: 30, draw: mutelisk, air: true },
   scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true, unarmed: true, quarter: true },
