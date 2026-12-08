@@ -169,16 +169,17 @@ export class HornPlan extends Plan {
     // what foes' eyes see through the veil: detector buildings and units this side knows of
     const eyes: { x: number; z: number; r: number }[] = [];
     for (const t of g.foes(p.team)) {
-      for (const b of intel.buildingsOf(t)) if (!b.dead && b.def.detector) eyes.push({ x: b.cx, z: b.cz, r: (b.sight + 3) * TILE });
-      for (const u of intel.armyOf(t)) if (!u.dead && (u.def.detector || u.seer)) eyes.push({ x: u.pos.x, z: u.pos.z, r: (u.sight + 3) * TILE });
+      for (const b of intel.buildingsOf(t)) if (b.def.detector) eyes.push({ x: b.cx, z: b.cz, r: (b.sight + 3) * TILE });
+      for (const s of intel.armyOf(t)) if (s.u.def.detector || s.u.seer) eyes.push({ x: s.x, z: s.z, r: (s.u.sight + 3) * TILE });
     }
     const watched = (x: number, z: number) => eyes.some((o) => dhypot(x - o.x, z - o.z) <= o.r);
     let best: Entity | null = null,
       bestD = Infinity;
     for (const t of g.foes(p.team)) {
-      for (const u of intel.unitsOf(t)) {
-        if (u.dead || u.hidden || u.domain !== 'land' || !intel.fresh(u) || !(u.isWorker || PREY.has(u.key)) || watched(u.pos.x, u.pos.z)) continue;
-        const d = u.distTo(x, z);
+      for (const s of intel.inView(t)) {
+        const u = s.u;
+        if (u.domain !== 'land' || !(u.isWorker || PREY.has(u.key)) || watched(s.x, s.z)) continue;
+        const d = dhypot(s.x - x, s.z - z);
         if (d < bestD) (best = u), (bestD = d);
       }
     }
@@ -186,14 +187,14 @@ export class HornPlan extends Plan {
     if (!best)
       for (const t of g.foes(p.team))
         for (const b of intel.buildingsOf(t)) {
-          if (b.dead || b.def.detector || watched(b.cx, b.cz)) continue;
+          if (b.def.detector || watched(b.cx, b.cz)) continue;
           const d = b.distTo(x, z) * 2;
           if (d < bestD) (best = b), (bestD = d);
         }
     // no prey known: lurk at the edge of the foe's base, just outside every eye, where hands and shooters pass
     const lurk = best ? null : this.lurk(x, z, watched);
     for (const u of this.pack) {
-      if (u.order.type === 'attack' && !u.order.target.dead && !(u.order.target instanceof Unit && (watched(u.order.target.pos.x, u.order.target.pos.z) || !intel.fresh(u.order.target)))) continue;
+      if (u.order.type === 'attack' && !u.order.target.dead && !(u.order.target instanceof Unit && (!intel.fresh(u.order.target) || watched(u.order.target.pos.x, u.order.target.pos.z)))) continue;
       if (best) u.command({ type: 'attack', target: best });
       else if (lurk && u.distTo(lurk.x, lurk.z) > 3 * TILE && !(u.order.type === 'move' && u.order.x === lurk.x && u.order.z === lurk.z)) u.command({ type: 'move', x: lurk.x, z: lurk.z });
     }
@@ -205,7 +206,7 @@ export class HornPlan extends Plan {
       nd = Infinity;
     for (const t of this.g.foes(this.p.team))
       for (const b of this.core.intel.buildingsOf(t)) {
-        const d = b.dead ? Infinity : b.distTo(x, z);
+        const d = b.distTo(x, z);
         if (d < nd) (near = b), (nd = d);
       }
     // (none known yet: go and look where the foe should be)
@@ -232,7 +233,8 @@ export class HornPlan extends Plan {
     let allies = 0,
       foes = 0;
     for (const e of g.spatial.near(u.pos.x, u.pos.z, 4 * TILE)) if (e instanceof Unit && !e.dead && !e.isWorker && e.team === u.team && e.distTo(u.pos.x, u.pos.z) <= 4 * TILE) allies++;
-    for (const t of g.foes(u.team)) for (const e of this.core.intel.armyOf(t)) if (!e.dead && e.distTo(u.pos.x, u.pos.z) <= 6 * TILE) foes++;
+    for (const t of g.foes(u.team)) for (const s of this.core.intel.inView(t)) if (!s.u.isWorker && s.u.domain === 'land' && dhypot(s.x - u.pos.x, s.z - u.pos.z) <= 6 * TILE) foes++;
+
     if (allies >= 5 && foes >= 3) u.command({ type: 'cast', spell: 'blooddrum', x: u.pos.x, z: u.pos.z });
   }
 }

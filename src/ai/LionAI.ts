@@ -112,7 +112,7 @@ export class LionPlan extends Plan {
       bd = 5 * TILE;
     for (const t of this.g.foes(u.team))
       for (const b of this.core.intel.buildingsOf(t)) {
-        const d = b.dead ? 1e9 : b.distTo(u.pos.x, u.pos.z);
+        const d = b.distTo(u.pos.x, u.pos.z);
         if (d < bd) {
           bd = d;
           best = b;
@@ -206,9 +206,10 @@ export class LionPlan extends Plan {
       let best: Unit | null = null,
         worth = 0;
       for (const t of g.foes(f.team))
-        for (const e of this.core.intel.armyOf(t)) {
+        for (const { u: e, x, z } of this.core.intel.inView(t)) {
           // (out to 9 tiles: the cast walks him into its 5, where a Monk waiting for a foe to come to him had healed his mana away first)
-          if (e.dead || !hearsHymn(e) || e.distTo(f.pos.x, f.pos.z) > 9 * TILE) continue;
+          if (e.isWorker || e.domain !== 'land' || !hearsHymn(e) || dhypot(x - f.pos.x, z - f.pos.z) > 9 * TILE) continue;
+
           const w = unitDef(e.faction, e.key).cost.gold;
           if (w > worth) {
             worth = w;

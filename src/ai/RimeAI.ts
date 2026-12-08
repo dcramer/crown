@@ -33,7 +33,7 @@ export class RimePlan extends Plan {
 
   /** Foe soldiers this side has seen lately (every standing foe, never an ally). */
   private seenFoes() {
-    return this.g.foes(this.p.team).flatMap((t) => this.core.intel.armyOf(t).filter((u) => !u.dead));
+    return this.g.foes(this.p.team).flatMap((t) => this.core.intel.armyOf(t));
   }
 
   /** Our standing buildings, nearest the hall first (far mine works don't anchor the base). */
@@ -198,14 +198,14 @@ export class RimePlan extends Plan {
   /** Foe fliers seen (not their scouts): the Mute Spire goes up for them, and Mutelisks hatch. */
   private foeAir() {
     let n = 0;
-    for (const u of this.seenFoes()) if (u.domain === 'air' && !u.def.detector && !u.def.feeds) n++;
+    for (const { u } of this.seenFoes()) if (u.domain === 'air' && !u.def.detector && !u.def.feeds) n++;
     return n;
   }
 
   /** Against heavy armour only spines pierce: mostly Hydrolisks then. */
   private armoured() {
     const foes = this.seenFoes();
-    return foes.length >= 6 && foes.reduce((s, u) => s + u.armor, 0) / foes.length >= 4.5;
+    return foes.length >= 6 && foes.reduce((s, r) => s + r.u.armor, 0) / foes.length >= 4.5;
   }
 
   /**
@@ -217,7 +217,7 @@ export class RimePlan extends Plan {
       p = this.p;
     if (p.has('stables')) {
       const foes = this.seenFoes();
-      const shooters = foes.length >= 6 ? foes.filter((u) => u.key === 'ranged').length / foes.length : 0;
+      const shooters = foes.length >= 6 ? foes.filter((r) => r.u.key === 'ranged').length / foes.length : 0;
       const want = Math.min(10, (shooters >= 0.45 ? 4 : 1) + this.core.pushes);
       if (this.count('cavalry') < want) {
         const h = p.units.find((u) => !u.dead && !u.hidden && u.key === 'ranged' && !this.core.committed(u) && !g.swarm.morphing(u));
@@ -225,7 +225,7 @@ export class RimePlan extends Plan {
       }
     }
     if (p.has('barracks') && this.count('melee') > 6) {
-      const foot = this.seenFoes().filter((u) => u.domain === 'land' && !u.def.hero && u.def.radius <= 0.5).length;
+      const foot = this.seenFoes().filter(({ u }) => u.domain === 'land' && !u.def.hero && u.def.radius <= 0.5).length;
       if (this.count('sapper') < Math.min(8, 1 + Math.floor(foot / 6) + this.core.pushes)) {
         const r = p.units.find((u) => !u.dead && !u.hidden && u.key === 'melee' && !this.core.committed(u) && !g.swarm.morphing(u));
         if (r && this.core.canSpend(MORPHS.melee!.cost)) g.swarm.morph(r);
@@ -350,7 +350,8 @@ export class RimePlan extends Plan {
       p = this.p;
     if (g.rime.favour[p.team] >= RIME.hand.favour) {
       const foes = this.seenFoes();
-      const at = foes.length ? { x: foes.reduce((a, u) => a + u.pos.x, 0) / foes.length, z: foes.reduce((a, u) => a + u.pos.z, 0) / foes.length } : enemy;
+      const at = foes.length ? { x: foes.reduce((a, r) => a + r.x, 0) / foes.length, z: foes.reduce((a, r) => a + r.z, 0) / foes.length } : enemy;
+
       const spire = p.buildings.filter((b) => b.key === 'tower' && b.built && !b.dead).sort((a, b) => a.distTo(at.x, at.z) - b.distTo(at.x, at.z))[0];
       if (spire) g.rime.callHand(p.team, spire);
     }

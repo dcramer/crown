@@ -642,7 +642,8 @@ export class Economy {
       let unsafe = false;
       for (const t of foes) {
         for (const x of intel.buildingsOf(t)) if ((x.def.weapon || isSeat(x.key)) && x.distTo(b.cx, b.cz) < 30) unsafe = true;
-        if (!unsafe && intel.armyOf(t).filter((u) => !u.dead && b.distTo(u.pos.x, u.pos.z) < 20).length >= 3) unsafe = true;
+        if (!unsafe && intel.armyOf(t).filter((s) => !s.gone && b.distTo(s.x, s.z) < 20).length >= 3) unsafe = true;
+
       }
       if (unsafe || monstersNear(g, b.cx, b.cz, 18)) continue;
       if (!this.reach(b, hall)) continue;

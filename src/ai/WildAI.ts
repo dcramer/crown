@@ -221,7 +221,7 @@ export class WildPlan extends Plan {
   private uproot(hall: Building) {
     const g = this.g,
       p = this.p;
-    const near = g.foes(p.team).reduce((n: number, t) => n + this.core.intel.armyOf(t).filter((e) => !e.dead && e.distTo(hall.cx, hall.cz) <= 16 * TILE).length, 0);
+    const near = g.foes(p.team).reduce((n: number, t) => n + this.core.intel.inView(t).filter((s) => !s.u.isWorker && s.u.domain === 'land' && hall.distTo(s.x, s.z) <= 16 * TILE).length, 0);
     const walkers = p.units.filter((u) => !u.dead && u.key === 'ancient');
     if (walkers.length < 2) {
       const idle = (x: Building) => !x.dead && x.built && !x.producing && !isSeat(x.key) && !g.companies.packError(x);
@@ -325,10 +325,12 @@ export class WildPlan extends Plan {
     const r = SPELLS.detonate.radius! * TILE;
     let casters = 0;
     for (const t of g.foes(p.team))
-      for (const e of this.core.intel.unitsOf(t)) {
-        if (!worth(e)) continue;
+      for (const { u: e } of this.core.intel.unitsOf(t)) {
+        // (one out of sight counts by its kind: how much aether it holds now nobody here can tell)
+        const fresh = this.core.intel.fresh(e);
+        if (fresh ? !worth(e) : !e.def.lifetime && e.maxMana < 40) continue;
         casters++;
-        if (!this.core.intel.fresh(e)) continue;
+        if (!fresh) continue;
         let sum = 0;
         for (const o of g.spatial.query(e.pos.x, e.pos.z, r + 1)) if (o instanceof Unit && o.team === e.team && o.distTo(e.pos.x, e.pos.z) <= r) sum += worth(o);
         if (sum < 1) continue;
@@ -444,7 +446,7 @@ export class WildPlan extends Plan {
   /** Foe fliers seen lately (not their scouts). */
   private foeFlyers() {
     let n = 0;
-    for (const t of this.g.foes(this.p.team)) for (const u of this.core.intel.unitsOf(t)) if (!u.dead && u.domain === 'air' && u.key !== 'scout') n++;
+    for (const t of this.g.foes(this.p.team)) for (const { u } of this.core.intel.unitsOf(t)) if (u.domain === 'air' && u.key !== 'scout') n++;
     return n;
   }
 
@@ -507,10 +509,11 @@ export class WildPlan extends Plan {
   /** An enemy column closing on the hall: grow a thicket across its way. */
   private thicketHome(u: Unit, hall: Building) {
     const g = this.g;
-    const near = g.foes(this.p.team).flatMap((t) => this.core.intel.unitsOf(t)).filter((e) => !e.dead && !e.hidden && !e.isWorker && e.domain === 'land' && hall.distTo(e.pos.x, e.pos.z) < 45);
+    const near = g.foes(this.p.team).flatMap((t) => this.core.intel.inView(t)).filter((s) => !s.u.isWorker && s.u.domain === 'land' && hall.distTo(s.x, s.z) < 45);
     if (near.length < 5) return false;
-    const cx = near.reduce((s, e) => s + e.pos.x, 0) / near.length,
-      cz = near.reduce((s, e) => s + e.pos.z, 0) / near.length;
+    const cx = near.reduce((a, s) => a + s.x, 0) / near.length,
+      cz = near.reduce((a, s) => a + s.z, 0) / near.length;
+
     const dx = hall.cx - cx,
       dz = hall.cz - cz,
       d = dhypot(dx, dz) || 1;
@@ -538,7 +541,8 @@ export class WildPlan extends Plan {
       if (this.priestessDue() && p.gold >= c.gold && p.oil >= c.oil && this.train('priestess')) count(g, p.team, USE.priestess);
     } else if (!pr.hidden && pr.mana >= g.manaCost(SPELLS.starfell.mana) && pr.order.type !== 'cast' && !g.elms.falling(pr)) {
       const r = SPELLS.starfell.radius! * TILE;
-      const foes = g.foes(pr.team).reduce((n: number, t) => n + this.core.intel.armyOf(t).filter((e) => !e.dead && e.distTo(pr.pos.x, pr.pos.z) <= r - TILE).length, 0);
+      const foes = g.foes(pr.team).reduce((n: number, t) => n + this.core.intel.inView(t).filter((s) => !s.u.isWorker && s.u.domain === 'land' && dhypot(s.x - pr.pos.x, s.z - pr.pos.z) <= r - TILE).length, 0);
+
       // (the Warden a short walk off: the stars wait a few seconds for her, so her oaks can hold the clump under them)
       const w = p.units.find((u) => !u.dead && !u.hidden && u.key === 'warden');
       const d = w ? w.distTo(pr.pos.x, pr.pos.z) : Infinity;
