@@ -641,6 +641,8 @@ const FACTION_BUILDINGS: Partial<Record<Make, Partial<Record<BuildingKey, Buildi
     guardtower: { detector: true },
     cannontower: { detector: true },
     wall: { hp: 90 },
+    // the Mining Camp is a drop site beside a vein, not a works on it: Villeins carry the gold to it (Carry.ts)
+    mineworks: { size: 2, placement: 'land', cost: C(300), time: 20, yields: undefined, crew: undefined, crewYield: undefined },
   },
   // The Brotherhood of the Gnash (Gnash.ts): the Construction Yurt builds everything from its sidebar, Power Drums feed the
   // defences, a Drudge seeds a Bitter Blossom on a vein (no crew, no yield: its gold pours out as crystal) and Hogvesters haul it
@@ -1058,6 +1060,7 @@ export const UNIT_DESC: Record<UnitKey, string> = {
 
 /** A people's own word on a shared slot, where the shared one would mislead (the Rimeswarm's hatchlings). */
 export const FACTION_UNIT_DESC: Partial<Record<Faction, Partial<Record<UnitKey, string>>>> = {
+  crown: { worker: 'Builds, repairs, and carries gold by the sack from a vein to a Mining Camp. Staffs ley wells. Answers every order. Every one.' },
   // the Construction Yurt builds the rest from its sidebar (Gnash.ts)
   horn: { worker: 'Raises nothing but Bitter Blossoms on gold veins. Repairs, and takes a foe building below half its health by walking in, spent on it.' },
   coin: {

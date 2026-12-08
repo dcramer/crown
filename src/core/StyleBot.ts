@@ -13,6 +13,7 @@
  */
 import type { Game } from './Game';
 import { gnashBotBuild } from './Gnash';
+import { veinToMine } from './Carry';
 import { isSeat, buildingDef, type BuildingKey, type Team, NEUTRAL } from './defs';
 import type { Command } from './Commands';
 import { moveCmd, orderCmd } from './Commands';
@@ -69,6 +70,9 @@ export class StyleBot implements Bot {
       const crew = idle.splice(0, works.def.crew! - works.inside);
       if (crew.length) send(orderCmd(crew, { type: 'staff', target: works }));
     }
+    // (a carrying people's hands mine the vein by their camp: Carry.ts)
+    const mine = idle.length > 1 ? veinToMine(g, this.team, hall.pos) : null;
+    if (mine) send(orderCmd(idle.splice(1, mine.room), { type: 'mine', target: mine.vein }));
 
     // what to raise next: supply, a vein, production, towers, then the wall
     const builder = idle[0] ?? workers.find((w) => w.order.type !== 'build');
