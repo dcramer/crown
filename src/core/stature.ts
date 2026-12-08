@@ -6,13 +6,15 @@
  */
 import { tableOf, type ArmourClass, type BuildingKey, type Faction, type Make, type UnitKey } from './defs';
 
-/** What a blow lands on, for the spray the view throws off it: blood, sparks, ichor, splinters or chips. */
-export type Stuff = 'flesh' | 'mail' | 'plate' | 'chitin' | 'wood' | 'stone';
+/** What a blow lands on, for the spray the view throws off it: blood, sparks, ichor, oil, splinters or chips. */
+export type Stuff = 'flesh' | 'mail' | 'plate' | 'chitin' | 'wrought' | 'wood' | 'stone';
 const STONE_WORKS = new Set<string>(['hall', 'keep', 'castle', 'wall', 'tower', 'guardtower', 'cannontower', 'fortress', 'wonder']);
 export function stuffOf(e: { kind: string; faction: Make; key?: string; def?: { armourClass?: ArmourClass } }): Stuff {
   if (e.faction === 'rime') return 'chitin';
   if (e.kind === 'building') return e.faction === 'crown' ? (STONE_WORKS.has(e.key ?? '') ? 'stone' : 'wood') : e.faction === 'well' || e.faction === 'neutral' ? 'stone' : 'wood';
-  if (e.faction === 'well' || e.key === 'golem') return 'stone';
+  // a Council wrought leaks oil and ley, not blood; the Ingeneer is a man and bleeds
+  if (e.faction === 'well' && e.key !== 'worker') return 'wrought';
+  if (e.key === 'golem') return 'stone';
   if (e.key === 'treant' || e.key === 'ancient') return 'wood';
   if (e.key === 'colossus') return 'plate';
   const a = e.def?.armourClass;
