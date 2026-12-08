@@ -644,35 +644,57 @@ function sledgeSide(p: Pix, a: Ask, X: XF, Y: XF, k: number, fill: number) {
 }
 
 /**
- * The hopper end-on, its mouth seen from above. Head-on it trails a sledge's length behind the boar, so it stands up
- * the screen clear of the boar's back with the chains running up to it (at 7 to 10 rig units it sat wholly behind the
- * boar, and a laden Hogvester coming home read as a bare boar); from behind its tail-board is nearest, in front of the
- * boar. Empty, the mouth is dark; part full, a level bed of crystal; full, the heap stands out of it.
+ * The hopper end-on, in perspective: the board toward us from `lo` to `hi`, then the mouth back to the far rim at
+ * `far` (deeper than the board is tall, as the camera looks down into it), the far end narrower and drifting off the
+ * line (`sk`), the whole turned a little (`turn`), so no level band lies across the beast (the Company's brim, DISTINCTNESS).
  */
+interface Hopper {
+  lo: number;
+  hi: number;
+  far: number;
+  /** Half-widths at the board's foot, its rim, and the far rim. */
+  wl: number;
+  wh: number;
+  wf: number;
+  /** The board's offset to the viewer's right, and how much further the far end drifts. */
+  ox: number;
+  sk: number;
+  /** How far it drops toward the viewer's right, per rig unit across. */
+  turn: number;
+}
+// (head-on, a sledge's length behind: its board tucked behind the boar's back, the open top showing over it, joined by
+// the chains; at 17 rig units up it hovered over the head as a flat box)
+const HOP_FAR: Hopper = { lo: 13.2, hi: 15.8, far: 20.2, wl: 6.2, wh: 6.8, wf: 4.4, ox: 0.8, sk: 1.6, turn: 0.16 };
+// (from behind, the tail-board nearest, in front of the boar's rump)
+const HOP_NEAR: Hopper = { lo: -3.4, hi: 0.4, far: 5, wl: 6.4, wh: 7.4, wf: 5, ox: -0.6, sk: -1.4, turn: -0.14 };
+
+/** Head-on the hopper trails behind the boar; from behind its tail-board is nearest. Empty, the mouth is dark; part full, a bed of crystal; full, the heap stands out of it. */
 function sledgeEnd(p: Pix, a: Ask, X: XF, Y: XF, near: boolean, fill: number) {
   const glint = a.act === 'attack' ? a.i : -1;
-  // the board toward us from `lo` to `hi`, then the mouth, deeper than the board is tall as the camera looks down into
-  // it, back to the far rim at `far`; half-widths at each
-  const [lo, hi, far] = near ? [-3.4, 0.4, 5] : [17, 19.6, 23.8];
-  const [wl, wh, wf] = near ? [6.4, 7.4, 6.6] : [6, 6.6, 5.6];
+  const { lo, hi, far, wl, wh, wf, ox, sk, turn } = near ? HOP_NEAR : HOP_FAR;
+  const fx = ox + sk;
+  /** A point of the hopper, turned. */
+  const P = (x: number, y: number): [number, number] => [X(x), Y(y - (x - ox) * turn)];
+  /** The mouth's outline down to depth `d` (0 the board's rim, 1 the far rim). */
+  const mouth = (d: number): [number, number][] => [P(ox - wh, hi), P(ox + wh, hi), P(ox + wh + (fx + wf - ox - wh) * d, hi + (far - hi) * d), P(ox - wh + (fx - wf - ox + wh) * d, hi + (far - hi) * d)];
   part(p, (l) => {
-    const yh = r(Y(hi)),
-      yf = r(Y(far));
-    // inside: the far rim lit, the far wall's inner face under it, the floor dark
-    l.poly([[X(-wh), Y(hi)], [X(wh), Y(hi)], [X(wf), Y(far)], [X(-wf), Y(far)]], (_x, y) => (y <= yf ? IRON[3] : y <= yf + 1 ? IRON[1] : IRON[0]));
-    // part full, a level bed below the far wall; full, to the far rim and the heap standing out of it
-    if (fill === 1) bed(l, X(-wh + 0.8), X(wh - 0.8), yh - 1, yf + 2);
+    // inside: the far wall's lit rim and inner face, the floor dark
+    l.poly(mouth(1), IRON[2]);
+    l.poly(mouth(0.86), IRON[1]);
+    l.poly(mouth(0.7), IRON[0]);
+    // part full, a bed of crystal lying low; full, to the far rim and the heap standing out of it
+    if (fill) l.poly(mouth(fill === 1 ? (near ? 0.5 : 0.62) : 0.9), (x, y) => (hash2(x, y, 9) > 0.72 ? BITTER[2] : (x + y) % 5 ? BITTER[1] : BITTER[3]));
     if (fill === 2) {
-      bed(l, X(-wh + 0.8), X(wh - 0.8), yh - 1, yf + 1);
-      heap(l, X(-wf + 0.4), X(wf - 0.4), yf + 2, near ? 3 : 5, glint);
-      heap(l, X(-wh + 1.6), X(wh - 1.6), yh - 1, near ? 2 : 3, -1);
+      heap(l, X(fx - wf + 0.6), X(fx + wf - 0.6), r(P(fx, far)[1]) + 1, near ? 3 : 4, glint);
+      heap(l, X(ox + (sk - wh) * 0.5 + 0.8), X(ox + (sk + wh) * 0.5 - 0.8), r(P(ox + sk * 0.5, hi + (far - hi) * 0.45)[1]), near ? 2 : 3, -1);
     }
-    slab(l, [[X(-wh), Y(hi)], [X(wh), Y(hi)], [X(wl), Y(lo)], [X(-wl), Y(lo)]], IRON, 0.6, 0.4);
-    for (let x = r(X(-wh + 0.4)); x <= r(X(wh - 0.4)); x++) l.set(x, yh, x % 3 ? IRON[4] : BRONZE[4]);
-    for (const bx of [-3.4, 3.4]) l.line(r(X(bx)), r(Y(hi - 0.4)), r(X(bx)), r(Y(lo + 0.4)), IRON[1]);
-    l.poly([[X(-2.4), Y(hi - 0.9)], [X(2.4), Y(hi - 0.9)], [X(2.4), Y(lo + 0.6)], [X(-2.4), Y(lo + 0.6)]], (x, y) => tone(TEAM, 0.68 - (y - Y(hi)) * 0.05, x, y));
+    slab(l, [P(ox - wh, hi), P(ox + wh, hi), P(ox + wl, lo), P(ox - wl, lo)], IRON, 0.6, 0.4);
+    const u = (x: number) => (x - X(0)) / (X(1) - X(0));
+    for (let x = r(X(ox - wh + 0.4)); x <= r(X(ox + wh - 0.4)); x++) l.set(x, r(P(u(x), hi)[1]), x % 3 ? IRON[3] : BRONZE[4]);
+    for (const bx of [-3.4, 3.4]) l.line(...P(ox + bx, hi - 0.4).map(r) as [number, number], ...P(ox + bx, lo + 0.4).map(r) as [number, number], IRON[1]);
+    l.poly([P(ox - 2.4, hi - 0.9), P(ox + 2.4, hi - 0.9), P(ox + 2.4, lo + 0.6), P(ox - 2.4, lo + 0.6)], (x, y) => tone(TEAM, 0.68 - (y - Y(hi)) * 0.05, x, y));
     // from behind, the runners' ends under the board's corners
-    if (near) for (const sd of [-1, 1]) l.line(r(X(sd * (wl + 1))), r(Y(lo - 0.4)), r(X(sd * (wl - 0.8))), r(Y(lo - 0.4)), IRON[1]);
+    if (near) for (const sd of [-1, 1]) l.line(...P(ox + sd * (wl + 1), lo - 0.4).map(r) as [number, number], ...P(ox + sd * (wl - 0.8), lo - 0.4).map(r) as [number, number], IRON[1]);
   });
 }
 
@@ -690,9 +712,9 @@ function collarFront(p: Pix, X: XF, Y: XF, by: number) {
   part(p, (l) => {
     for (const sd of [-1, 1]) {
       const x0 = r(X(sd * 3.2)) - (sd > 0 ? 1 : 0),
-        x1 = r(X(sd * 5)) - (sd > 0 ? 1 : 0),
+        x1 = r(X(HOP_FAR.ox + sd * (HOP_FAR.wh - 1.4))) - (sd > 0 ? 1 : 0),
         y0 = r(Y(by + 3.6)),
-        y1 = r(Y(17.4));
+        y1 = r(Y(HOP_FAR.hi + sd * (HOP_FAR.wh - 1.4) * -HOP_FAR.turn));
       for (let y = y1; y <= y0; y++) l.set(r(x0 + ((x1 - x0) * (y0 - y)) / Math.max(1, y0 - y1)), y, (y & 1 ? IRON[4] : IRON[1]));
     }
   }, null);
