@@ -664,8 +664,10 @@ function quarter(c: Ctx): Pix {
     // the sack's sling over the near shoulder, short of the tabard
     if (toward && f.sack) l.line(r(P(-B + 0.4, D + h)), r(Y(sh)), r(P(-T - 0.4, D)), r(Y(hip + 0.6)), STRAP[3]);
   });
-  // the stole down the face toward us (the chest, or turned away the back) to the hem
-  if (f.drape === 'stole') part(p, (l) => hide(l, [[P(-1.6, q * D + h), Y(sh + 0.4)], [P(1.6, q * D + h), Y(sh + 0.4)], [P(1.8, q * D), Y(1.2)], [P(-1.8, q * D), Y(1.2)]], toward ? 0.66 : 0.56, 0.35));
+  // the stole down the face toward us (the chest, or turned away the back) to the hem; toward the camera as broad as
+  // head-on, since the SE Hand is read by her blue front (narrower, she read as turned away)
+  const sw = toward ? 2.4 : 1.6;
+  if (f.drape === 'stole') part(p, (l) => hide(l, [[P(-sw, q * D + h), Y(sh + 0.4)], [P(sw, q * D + h), Y(sh + 0.4)], [P(sw + 0.2, q * D), Y(1.2)], [P(-sw - 0.2, q * D), Y(1.2)]], toward ? 0.66 : 0.56, 0.35));
   // the mantle over both shoulders
   if (f.drape === 'mantle') part(p, (l) => hide(l, [[L[0][0] - 0.8, Y(sh + 1)], [L[0][1] + 0.8, Y(sh + 1)], [L[0][1] + 1.2, Y(sh - 2.4)], [L[0][0] - 1.2, Y(sh - 2.4)]], toward ? 0.64 : 0.56, 0.3));
   // the cape over his back turned away: the wolfskin, its dyed strip down the middle
@@ -1169,7 +1171,7 @@ const HEADS: Record<Gear, HeadArt> = {
     down: ['...rr...', '..AAah..', '.AAaahh.', 'AAhmmhhZ', 'AameemhZ', 'ahmMMmZZ', 'nrhMMhrn', '.nNhhNn.'],
     side: ['..rr....', '.AAah...', 'AAaaah..', 'Aaahhmm.', 'aahhhem.', 'ahhZhMm.', 'rnnNhM..', 'nNN.....'],
     up: ['...rr...', '..AAah..', '.AAaahh.', 'AAaaahhZ', 'Aaaahhhh', 'aahhhhZZ', 'rnnnnNNN', '.nNNNNN.'],
-    three: ['...rr...', '..AAah..', '.AAaahh.', 'AAahhmmh', 'Aaahmeem', 'aahhMMmZ', 'rnnhMMhr', '.nNNhhN.'],
+    three: ['...rr...', '..AAah..', '.AAaahh.', 'AAahmmhZ', 'AaameemZ', 'aahmMMmZ', 'rnnhMMhr', '.nNNhhN.'],
     jaw: 6,
   },
   // white hair drawn back, braids down over the shoulders to bone beads
