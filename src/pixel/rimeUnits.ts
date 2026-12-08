@@ -260,12 +260,27 @@ function sheetOf(b: Beast, team: number): MWFrames {
     if (b.lies) {
       // (laid from the standing profile, the Cold Maw's open jaw stood up off the ground as a spike: from the slumped one)
       const side = b.draw('side', 'fall', 1);
-      const dead = laid({ plan: b.lies === 'over' ? toppled(side) : side }, LIE[dir], b.foot);
+      const dead = pooled(laid({ plan: b.lies === 'over' ? toppled(side) : side }, LIE[dir], b.foot, null));
       row.push(tint(fx(b.draw(v, 'fall', 0)), 0.92, 18), tint(fx(b.draw(v, 'fall', 1)), 0.95), tint(teamed(dir > 4 ? flipX(dead) : dead, team), 0.84));
     } else row.push(...(b.air ? crash(walk[0], b.foot, back) : death(walk[0], b.foot, back)));
     frames.push(row);
   }
   return { frames, w: b.cell, h: b.cell, ax: b.cell / 2, ay: b.foot, sets };
+}
+
+/**
+ * A laid corpse over its own dark blood, out round it as the slumped heap's was (`slump`): `laid`'s pool, sized to a
+ * soldier and set under the body's middle, was hidden under a beast.
+ */
+function pooled(body: Pix): Pix {
+  const { x0, x1, y0, y1 } = bounds(body);
+  const out = new Pix(body.w, body.h);
+  if (x1 < 0) return out;
+  const w = x1 - x0 + 1,
+    h = y1 - y0 + 1;
+  out.ellipse((x0 + x1 + 1) / 2, y1 + 0.5 - h * 0.15, w * 0.33 + 0.5, h * 0.12 + 2.2, (x, y, nx, ny) => (nx * nx + ny * ny > 0.6 && hash2(x, y, 3) < 0.4 ? null : BLOOD[ny < -0.2 ? 2 : nx > 0.3 ? 0 : 1]));
+  out.blit(body, 0, 0);
+  return out;
 }
 
 /** A profile turned a quarter forward about its middle: its top ahead, its foot behind, its front down the canvas. */
