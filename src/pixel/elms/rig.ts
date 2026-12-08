@@ -46,9 +46,7 @@ export interface Painter {
   fall?: (a: Ask, i: number) => Pix;
   /**
    * A beast's corpse as seen from above: lying on its side, drawn in profile facing right, its legs toward the canvas's
-   * foot and whatever it threw (a rider, a weapon) beyond its back. The rig lays it along the heading (`laid`). `face`
-   * is its head painted head-on, alone, and `head` where the head's middle is in the plan: laid toward the camera, the
-   * profile's head foreshortened to a smudge, so the face is put there on its side.
+   * foot and whatever it threw (a rider, a weapon) beyond its back. The rig lays it along the heading (`laid`).
    */
   corpse?: () => Corpse;
 }
@@ -56,8 +54,6 @@ export interface Painter {
 /** A beast's corpse plan (`Painter.corpse`). */
 export interface Corpse {
   plan: Pix;
-  face?: Pix;
-  head?: [number, number];
 }
 
 const DIR8: ('down' | 'right' | 'up' | 'left')[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
@@ -91,9 +87,11 @@ export function rigFrames(p: Painter, team: number): MWFrames {
     const body = walk[0];
     // struck: a beast buckles and goes down on its side; a figure drops to its knees and falls
     const side = () => (p.beast && view !== 'side' ? fx(p.paint({ view: 'side', act: 'walk', i: 0, turn: 0 })) : body);
-    // (a beast with a corpse lies along its heading: S toward the camera, the diagonals 45° off the profile; laid on its
-    // side in profile whatever its facing, a beast killed facing S lay E-W, as if it had turned as it fell)
-    const heading = view === 'side' ? turn * 45 : view === 'down' ? 90 : -90;
+    // (a beast with a corpse lies along its heading, the diagonals 45° off the profile; laid on its side in profile
+    // whatever its facing, a beast killed facing S lay E-W, as if it had turned as it fell. Killed facing S or N it lies
+    // 30° off the heading, and the view mirrors half of them (sprites.ts): laid straight at the camera it was
+    // foreshortened to a lump a third of the living sprite, its rider and gear gone)
+    const heading = view === 'side' ? turn * 45 : view === 'down' ? 60 : -60;
     const die = p.beast
       ? corpse
         ? [
@@ -241,13 +239,11 @@ function slump(q: Pix, foot: number): Pix {
 
 /**
  * A beast's corpse (`Painter.corpse`, a profile seen from above) laid on the ground along `deg` (0 facing E, 90 toward
- * the camera, −90 away) and foreshortened down the screen by `c`, the pool under it. From S it lies head nearest, its
- * legs to the viewer's left and what it threw to the right, foreshortened hard: as foreshortened as the diagonals, a
- * corpse laid toward the camera stood taller than wide, and the rider beside it read as a man on his feet. Each pixel takes the colour most of its samples land on, and
- * it is inked round afresh (turned, the old outline frayed into doubled ink). Its lowest row sits on the foot line, or as
- * low as the canvas lets a long one come.
+ * the camera, −90 away) and foreshortened down the screen by `c`, the pool under it. Each pixel takes the colour most
+ * of its samples land on, and it is inked round afresh (turned, the old outline frayed into doubled ink). Its lowest row
+ * sits on the foot line, or as low as the canvas lets a long one come.
  */
-export function laid({ plan, face, head }: Corpse, deg: number, foot: number, c = Math.abs(deg) === 90 ? 0.22 : 0.45): Pix {
+export function laid({ plan }: Corpse, deg: number, foot: number, c = 0.45): Pix {
   const W = plan.w,
     H = plan.h;
   const out = new Pix(W, H);
@@ -289,23 +285,6 @@ export function laid({ plan, face, head }: Corpse, deg: number, foot: number, c 
       for (let m = 0; m < kinds; m++) if (hits[m] > n || (hits[m] === n && (best & 0xffffff) === UNIT_INK)) (best = vals[m]), (n = hits[m]);
       body.px[y * W + x] = best;
     }
-  // toward the camera, the face on its side where the head lies, its brow toward the back
-  if (face && head && deg === 90) {
-    const u = head[0] - pcx,
-      v = head[1] - pcy;
-    const sx = ox + u * cs - v * sn,
-      sy = oy + (u * sn + v * cs) * c;
-    const [fx0, fy0, fx1, fy1] = bounds(face);
-    const fcx = (fx0 + fx1 + 1) / 2,
-      fcy = (fy0 + fy1 + 1) / 2;
-    // (turned a quarter, its width down the screen, and squashed with the body: whole, it stood up out of the heap)
-    const k = 0.6;
-    for (let Y = Math.floor(sy - ((fcx - fx0) * k)); Y <= sy + (fx1 + 1 - fcx) * k; Y++)
-      for (let X = Math.floor(sx - (fy1 + 1 - fcy)); X <= sx + (fcy - fy0); X++) {
-        const f = face.get(Math.floor(fcx + (Y + 0.5 - sy) / k), Math.floor(sx + fcy - X - 0.5));
-        if (f) body.set(X, Y, f);
-      }
-  }
   const ink = (v: number) => (v & 0xffffff) === UNIT_INK;
   const edge: number[] = [];
   for (let y = 0; y < H; y++)

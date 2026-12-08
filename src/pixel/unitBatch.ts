@@ -43,6 +43,8 @@ export class UnitSprite {
   z = 0;
   col = 0;
   row = 0;
+  /** Drawn mirrored: half the fallen facing S or N lie the other way (sprites.ts). */
+  mirror = false;
   /** A lift above the body's rest (a selected soldier standing a pixel straighter). */
   dy = 0;
   /** A sideways nudge, view only: flyers overlapping on screen ease apart (see UnitBatch.spread). */
@@ -196,7 +198,7 @@ const enum Mode {
 
 const VERT = /* glsl */ `
 attribute vec4 aPos; // root x, y, z; opacity
-attribute vec4 aCell; // column, row, lift, flash
+attribute vec4 aCell; // column (−1 − column mirrored), row, lift, flash
 attribute vec3 aState; // the fallen's settle; a status's code and strength (render/statusLook.ts)
 uniform vec4 uSheet; // cols, rows, frame width, height (world units)
 uniform vec3 uOff; // the body's centre from the root
@@ -210,9 +212,10 @@ varying float vTint;
 varying float vK;
 void main() {
   vec3 fw = aPos.xyz + vec3(0.0, aCell.z, 0.0);
-  vec3 wp = fw + uOff + vec3(position.xy * uSheet.zw, 0.0);
+  float m = step(aCell.x, -0.5);
+  vec3 wp = fw + vec3(uOff.x * (1.0 - 2.0 * m), uOff.yz) + vec3(position.xy * uSheet.zw, 0.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
-  vMapUv = vec2((uv.x + aCell.x) / uSheet.x, (uv.y + uSheet.y - 1.0 - aCell.y) / uSheet.y);
+  vMapUv = vec2((mix(uv.x, 1.0 - uv.x, m) + mix(aCell.x, -1.0 - aCell.x, m)) / uSheet.x, (uv.y + uSheet.y - 1.0 - aCell.y) / uSheet.y);
   // the camera's forward ray, followed from this pixel down to the ground at the unit's feet
   vec3 cd = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
   vec3 g = wp - cd * ((wp.y - fw.y) / min(cd.y, -0.05));
@@ -594,7 +597,7 @@ export class UnitSprites {
     d[o + 1] = y;
     d[o + 2] = z;
     d[o + 3] = s.opacity;
-    d[o + 4] = s.col;
+    d[o + 4] = s.mirror ? -1 - s.col : s.col;
     d[o + 5] = s.row;
     d[o + 6] = s.dy;
     d[o + 7] = s.flash;

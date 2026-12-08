@@ -8,7 +8,7 @@ import type { Anim } from '../entities/Entity';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 import { NEUTRAL, UNITS, unitDef } from '../core/defs';
 import { stuffOf } from '../core/stature';
-import { Pix, isTeam } from './Pix';
+import { Pix, hash2, isTeam } from './Pix';
 import { explosionStrip } from './props';
 import { BUILDING_STAGES, motionOf, type Stage } from './mwBuildings';
 import { isStrike } from './hero/strike';
@@ -654,6 +654,9 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
         f = 0;
       if (a.dead > 0 && lay.map.die) {
         action = 'die';
+        // (killed facing S or N, half lie the other way, by where they fell: every corpse toward the camera lay along
+        // the same line. The beasts lie 30° off the heading, elms/rig.ts)
+        if (deadT === 0 && (row === 0 || row === 4)) sprite.mirror = hash2(Math.floor(px * 4), Math.floor(pz * 4), 29) < 0.5;
         // the fallen lose their team base (a ring under a corpse read as a living man), take the land's
         // full night grade again (they leave the unit mask), and sink toward the ground's value over a few
         // seconds so the dead drop out of a fight at a glance
