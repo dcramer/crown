@@ -74,8 +74,6 @@ interface Pose {
   idle?: number;
   fall?: 0 | 1;
   dead?: boolean;
-  /** Dead, where the painter put the head's middle (for the corpse's face, elms/rig.ts `laid`). */
-  head?: [number, number];
 }
 
 /**
@@ -191,7 +189,6 @@ function hogSide(h: Hog, a: Ask, o: Pose = {}): Pix {
   // the head: a long wedge low and forward, a bronze chamfron on the brow, tusks curving up from the snout
   const hx0 = 8.2 * L - (L - 1) * 1.6;
   const hy0 = B(hx0) + 0.2 + hd.y;
-  if (o.dead) o.head = [X(hx0 + hd.x + 1), Y(hy0)];
   part(p, (l) => {
     const hx = hx0 + hd.x,
       hy = hy0;
@@ -797,13 +794,7 @@ const hogPainter = (h: Hog): Painter => ({
   // (at rest it stands as on the walk's first step, its own beats laid over)
   paint: (a) => (a.act === 'idle' ? hogPaint(h, { ...a, act: 'walk' }, { idle: a.i }) : hogPaint(h, a)),
   fall: (a, i) => hogPaint(h, a, { fall: i ? 1 : 0 }),
-  corpse: () => {
-    const o: Pose = { dead: true };
-    const plan = hogSide(h, { view: 'side', act: 'walk', i: 0, turn: 0 }, o);
-    const face = new Pix(h.w, h.h);
-    headOn(face, (x) => h.w / 2 + x * h.k, (y) => h.foot - y * h.k, 8, 0, h.k, {}, !!h.war);
-    return { plan, face, head: o.head };
-  },
+  corpse: () => ({ plan: hogSide(h, { view: 'side', act: 'walk', i: 0, turn: 0 }, { dead: true }) }),
 });
 export const tuskRider = hogPainter(RIDER);
 export const hogtillery = hogPainter(GUNHOG);

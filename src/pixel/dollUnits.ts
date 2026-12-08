@@ -73,6 +73,8 @@ export interface FigureSpec {
   back?: number;
   /** Struck to his knees (mwUnits' first death frame), this figure instead: gear held low lifted clear of the cut at the hips. */
   kneel?: FigureSpec;
+  /** A people's own death, frame i of three (struck, going down, dead), drawn raw like `figure` in place of the shared fall. */
+  fall?: (view: View, i: number, turn?: 'down' | 'up') => Pix;
   /**
    * Seen from behind, a blow is heaved over the head, swung across and brought down on the far side, and a bow
    * is held out wide on the far side and drawn to the ear (`heaveUp`): at rest's place the back hid the swing.

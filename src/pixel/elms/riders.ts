@@ -52,8 +52,6 @@ function leg(l: Pix, X: (x: number) => number, Y: (y: number) => number, x0: num
 interface Pose {
   fall?: 0 | 1;
   dead?: boolean;
-  /** Dead, where the painter put the head's middle (for the corpse's face, rig.ts `laid`). */
-  head?: [number, number];
 }
 
 /** The great-cat and its rider in profile, facing right. */
@@ -143,7 +141,6 @@ function side(r: Rider, a: Ask, o: Pose = {}): Pix {
   part(p, (l) => {
     const hx = 11.2 * k + (o.fall === 0 ? -0.8 : o.dead ? 0.8 : 0),
       hy = B(11.2 * k) + 2.4 * k + (o.fall === 0 ? 1.6 : o.fall === 1 ? -0.6 : o.dead ? -0.8 : 0);
-    if (o.dead) o.head = [X(hx), Y(hy)];
     ball(l, X(hx - 0.4 * k), Y(hy - 0.6), 3.4 * s * k, 2.6 * s * k, ASH, -0.04);
     ball(l, X(hx), Y(hy), 3.6 * s * k, 3.3 * s * k, ASH, 0.12);
     ball(l, X(hx + 2.5 * k), Y(hy - 1.1), 1.9 * s * k, 1.6 * s * k, ASH, 0.36);
@@ -476,13 +473,7 @@ function painter(r: Rider): Painter {
     beast: true,
     paint,
     fall: (a, i) => paint(a, { fall: i ? 1 : 0 }),
-    corpse: () => {
-      const o: Pose = { dead: true };
-      const plan = side(r, { view: 'side', act: 'walk', i: 0, turn: 0 }, o);
-      const face = new Pix(r.w, r.h);
-      catFace(face, r, (x) => r.w / 2 + x * r.s, (y) => r.foot - y * r.s, 10);
-      return { plan, face, head: o.head };
-    },
+    corpse: () => ({ plan: side(r, { view: 'side', act: 'walk', i: 0, turn: 0 }, { dead: true }) }),
   };
 }
 

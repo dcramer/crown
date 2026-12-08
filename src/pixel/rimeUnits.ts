@@ -14,6 +14,7 @@ import { staff, type FigureSpec } from './dollUnits';
 import { Doll } from './doll';
 import { Grid } from './monsters';
 import { downed, turned } from './flyers';
+import { laid } from './elms/rig';
 import { flipX, teamed, tint } from './mw';
 import { Pix, hash2 } from './Pix';
 import type { FrameSet, MWFrames } from './mwUnits';
@@ -21,7 +22,8 @@ import { BLOOD, GLOW, HOLLOW, ICE, RIME, SINEW, TEAM, UNIT_INK, ball, eye, layer
 
 /** The drawn views: head-on, side on facing right, from behind, and (for the beasts that stand up to be looked at) three-quarters toward the camera (`fq`, facing south-east) and away (`bq`, north-east). */
 type View = 'down' | 'side' | 'up' | 'fq' | 'bq';
-type Act = 'walk' | 'attack' | 'idle';
+/** `fall` is a beast's death drawn from its parts: frame 0 struck, 1 going down (`Beast.lies`). */
+type Act = 'walk' | 'attack' | 'idle' | 'fall';
 
 /** A layer ringed in the units' ink (the bake's outline pass recolours it). */
 const L = (p: Pix, f: (l: Pix) => void) => layer(p, f, UNIT_INK);
@@ -214,10 +216,16 @@ interface Beast {
   /** Painted three-quarter views (`fq`, `bq`) for the diagonals, rather than the profile turned; `'fq'` paints only the
    * view toward the camera and turns the profile away. */
   quarter?: boolean | 'fq';
+  /** It dies in its facing (round 13): struck and going down drawn from its parts (`draw` with act `fall`), and dead it
+   * lies on its side along its heading (elms/rig.ts `laid`), not one squashed heap that lay E-W from every side; `'over'`
+   * an upright thing (the Hand) toppled forward, its height laid along the ground (on its side, it lay a stub). */
+  lies?: boolean | 'over';
 }
 
 /** The 8 headings (0 = south, clockwise via east) to the three drawn views. */
 const VIEW8: View[] = ['down', 'side', 'side', 'side', 'up', 'side', 'side', 'side'];
+/** A corpse's line on the ground by heading (elms/rig.ts `laid`: 0 east, 90 at the camera; S and N 30° off it), mirrored for the west. */
+const LIE = [60, 45, 0, -45, -60, -45, 0, 45];
 
 function sheetOf(b: Beast, team: number): MWFrames {
   const wn = b.walkN ?? 4;
@@ -249,10 +257,37 @@ function sheetOf(b: Beast, team: number): MWFrames {
     if (b.burrow) for (let i = 0; i < 4; i++) row.push(fx(b.burrow(v, i)));
     // (thrown back away from its heading: drawn facing east, its back is west, and mirrored for the west)
     const back = (v === 'side' ? 1 : v === 'fq' || v === 'bq' ? 0.7 : 0) * (dir > 4 ? 1 : -1);
-    row.push(...(b.air ? crash(walk[0], b.foot, back) : death(walk[0], b.foot, back)));
+    if (b.lies) {
+      // (laid from the standing profile, the Cold Maw's open jaw stood up off the ground as a spike: from the slumped one)
+      const side = b.draw('side', 'fall', 1);
+      const dead = pooled(laid({ plan: b.lies === 'over' ? toppled(side) : side }, LIE[dir], b.foot, null));
+      row.push(tint(fx(b.draw(v, 'fall', 0)), 0.92, 18), tint(fx(b.draw(v, 'fall', 1)), 0.95), tint(teamed(dir > 4 ? flipX(dead) : dead, team), 0.84));
+    } else row.push(...(b.air ? crash(walk[0], b.foot, back) : death(walk[0], b.foot, back)));
     frames.push(row);
   }
   return { frames, w: b.cell, h: b.cell, ax: b.cell / 2, ay: b.foot, sets };
+}
+
+/**
+ * A laid corpse over its own dark blood, out round it as the slumped heap's was (`slump`): `laid`'s pool, sized to a
+ * soldier and set under the body's middle, was hidden under a beast.
+ */
+function pooled(body: Pix): Pix {
+  const { x0, x1, y0, y1 } = bounds(body);
+  const out = new Pix(body.w, body.h);
+  if (x1 < 0) return out;
+  const w = x1 - x0 + 1,
+    h = y1 - y0 + 1;
+  out.ellipse((x0 + x1 + 1) / 2, y1 + 0.5 - h * 0.15, w * 0.33 + 0.5, h * 0.12 + 2.2, (x, y, nx, ny) => (nx * nx + ny * ny > 0.6 && hash2(x, y, 3) < 0.4 ? null : BLOOD[ny < -0.2 ? 2 : nx > 0.3 ? 0 : 1]));
+  out.blit(body, 0, 0);
+  return out;
+}
+
+/** A profile turned a quarter forward about its middle: its top ahead, its foot behind, its front down the canvas. */
+function toppled(q: Pix): Pix {
+  const r = new Pix(q.w, q.h);
+  for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (q.px[y * q.w + x]) r.set(q.h - 1 - y, x, q.px[y * q.w + x]);
+  return r;
 }
 
 /** The extent of the drawn pixels. */
@@ -1199,6 +1234,9 @@ function lurcherBody(v: View, st: number, bob: number, flare: number): Pix {
 
 function lurcher(v: View, act: Act, i: number): Pix {
   if (act === 'walk') return lurcherBody(v, [0, 1, 0, -1][i], i % 2, 0);
+  // struck, its spines thrown up and its legs kicked out; going down, its belly dropped onto splayed legs, the spines
+  // raked flat
+  if (act === 'fall') return i ? lurcherBody(v, -1, 3, -0.6) : lurcherBody(v, 1, 1, 1.3);
   // at rest it settles low and its spines rattle up a little and lie back
   if (act === 'idle') return lurcherBody(v, 0, i === 1 || i === 2 ? 1 : 0, i === 2 ? 0.3 : 0);
   return lurcherBody(v, 0, 0, [0, 1, 1, 0][i]);
@@ -1256,13 +1294,15 @@ function coldMaw(v: View, act: Act, i: number): Pix {
   const foot = 34;
   const walk = act === 'walk',
     hit = act === 'attack';
-  const st = walk ? [0, 1, 0, -1][i] : 0;
-  const bob = walk && i % 2 ? 1 : 0;
+  // (struck, it rocks back with its jaw flung wide; going down, it slumps forward onto its legs, the jaw sagging)
+  const fall = act === 'fall' ? i : -1;
+  const st = walk ? [0, 1, 0, -1][i] : fall >= 0 ? [1, -1][fall] : 0;
+  const bob = walk && i % 2 ? 1 : fall >= 0 ? [1, 3][fall] : 0;
   // the jaw hangs open even at rest, working slowly as if tasting the frost; to throw it shuts on the load, then
   // snaps up and out
-  const gape = hit ? [6, 2, 12, 9][i] : act === 'idle' ? [7, 8, 9, 8][i] : 7 + (bob ? 1 : 0);
+  const gape = hit ? [6, 2, 12, 9][i] : act === 'idle' ? [7, 8, 9, 8][i] : fall >= 0 ? [13, 4][fall] : 7 + (bob ? 1 : 0);
   // head-on and from behind the throw is a heave: drawn back onto its haunches, then thrown up at the wall
-  const lunge = hit ? [0, 1, -2, -1][i] : 0;
+  const lunge = hit ? [0, 1, -2, -1][i] : fall >= 0 ? [-2, 2][fall] : 0;
   /** A crawling leg: up and out to a knee, then down to an ice claw. */
   const leg = (l: Pix, x: number, y: number, k: number, d: number, bias = 0) => {
     limb(l, x, y, x + k, y - 2, 3.2, 2.8, HIDE, bias);
@@ -1424,13 +1464,15 @@ function glacialisk(v: View, act: Act, i: number): Pix {
   const foot = 38;
   const walk = act === 'walk',
     hit = act === 'attack';
-  const st = walk ? [0, 1, 0, -1][i] : 0;
+  // (struck, the head flung up and the hulk rocked back; going down, it sinks onto buckling legs, the tusks dropped)
+  const fall = act === 'fall' ? i : -1;
+  const st = walk ? [0, 1, 0, -1][i] : fall >= 0 ? [1, -1][fall] : 0;
   // at rest the hulk heaves: its weight settles onto its legs and lifts again
-  const bob = (walk && i % 2) || (act === 'idle' && (i === 1 || i === 2)) ? 1 : 0;
+  const bob = (walk && i % 2) || (act === 'idle' && (i === 1 || i === 2)) ? 1 : fall >= 0 ? [1, 5][fall] : 0;
   // the tusks: carried low and forward; to strike the head goes down, then sweeps up and through
-  const sw = hit ? [1, 2, 3, 0][i] : 0;
+  const sw = hit ? [1, 2, 3, 0][i] : fall >= 0 ? [2, 1][fall] : 0;
   // head-on and from behind the blow is the whole hulk: it rocks back onto its haunches, then heaves forward through it
-  const lunge = !hit || v === 'side' ? 0 : [-2, 2, 3, 1][i] * (v === 'up' ? -1 : 1);
+  const lunge = fall >= 0 && v !== 'side' ? [-2, 1][fall] * (v === 'up' ? -1 : 1) : !hit || v === 'side' ? 0 : [-2, 2, 3, 1][i] * (v === 'up' ? -1 : 1);
   const by = 22 + bob + lunge;
   /** A great tusk from the jaw at (x, y): forward, then hooking up; `s` the side it sweeps to. */
   const tusk = (l: Pix, x: number, y: number, s: number, w = 2.6) => {
@@ -2058,12 +2100,14 @@ function hand(view: View, act: Act, frame: number): Pix {
   const d = new Doll(W, W);
   const g = new Grid(W, W);
   const swing = act === 'attack' ? Math.min(2, frame) : -1;
-  const rear = swing === 0 ? 1 : swing === 1 ? 2 : 0;
+  // (struck, the fingers splay and it jolts back; going down, it sinks into its cuff, the fingers curling)
+  const fall = act === 'fall' ? frame : -1;
+  const rear = swing === 0 ? 1 : swing === 1 ? 2 : fall === 0 ? 2 : 0;
   const fist = swing === 2;
-  const bob = act === 'walk' && frame % 2 ? 1 : 0;
-  const flex = act === 'idle' ? [0, 1, 2, 1][frame] : 0;
+  const bob = act === 'walk' && frame % 2 ? 1 : fall === 1 ? Math.round(s(5)) : 0;
+  const flex = act === 'idle' ? [0, 1, 2, 1][frame] : fall === 1 ? 3.5 : 0;
   const side = view === 'side';
-  const lean = s(side ? 1 : act === 'walk' ? [0, 1, 0, -1][frame % 4] * 0.5 : 0);
+  const lean = fall >= 0 ? s(fall ? 3 : -2) : s(side ? 1 : act === 'walk' ? [0, 1, 0, -1][frame % 4] * 0.5 : 0);
   const foot = HAND_FOOT,
     top = Math.round(foot - s(19) - s(rear * 2)) + bob;
   const cx = W / 2;
@@ -2176,13 +2220,13 @@ const BEASTS: Partial<Record<string, Beast>> = {
   melee: { cell: 20, foot: 17, draw: rimeling, quarter: true, idle: (v, i) => rimeling(v, 'idle', i) },
   ranged: { cell: 28, foot: 25, draw: hydrolisk, quarter: true, idle: (v, i) => hydrolisk(v, 'idle', i) },
   sapper: { cell: 20, foot: 17, draw: brineling, quarter: true },
-  cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow, quarter: true, idle: (v, i) => lurcher(v, 'idle', i) },
-  siege: { cell: 38, foot: 34, draw: coldMaw, quarter: 'fq', idle: (v, i) => coldMaw(v, 'idle', i) },
-  wearer: { cell: 42, foot: 38, draw: glacialisk, idle: (v, i) => glacialisk(v, 'idle', i) },
+  cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow, quarter: true, lies: true, idle: (v, i) => lurcher(v, 'idle', i) },
+  siege: { cell: 38, foot: 34, draw: coldMaw, quarter: 'fq', lies: true, idle: (v, i) => coldMaw(v, 'idle', i) },
+  wearer: { cell: 42, foot: 38, draw: glacialisk, lies: true, idle: (v, i) => glacialisk(v, 'idle', i) },
   air: { cell: 36, foot: 30, draw: mutelisk, air: true },
   scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true, unarmed: true, quarter: true },
   hild: { cell: 40, foot: 37, draw: hild, quarter: true },
-  hand: { cell: HAND_CELL, foot: HAND_FOOT, draw: hand, idle: (v, i) => hand(v, 'idle', i) },
+  hand: { cell: HAND_CELL, foot: HAND_FOOT, draw: hand, lies: 'over', idle: (v, i) => hand(v, 'idle', i) },
 };
 // everything on the ground that can dig in (not Hild, not the Hand) sinks into a mound its own width
 for (const [k, w, h] of [['worker', 14, 4], ['melee', 12, 3], ['ranged', 14, 4], ['sapper', 12, 4], ['siege', 26, 6], ['wearer', 28, 7]] as const) {
@@ -2302,4 +2346,207 @@ export const DEFROSTER: FigureSpec = {
   arm: P(1, 4, 'rrr', 'rrr', 'rrr', '.rr', '.ss'),
   // a forked icicle holding a cold light: raised to call, planted to cast (empty-handed, it stood still to cast)
   weapon: staff(['n.n', 'nen', '.e.', '.n.']),
+  fall: defrosterFall,
 };
+
+// The Defroster's fall (faction-homages' ruling): no man inside to fall, so the robe goes, in on itself. Struck, it drops
+// out of its hover and recoils, the hood thrown back, the sleeves flung up, the staff tipping away; going down, the
+// robe sags into its hem and the hood droops forward; dead, the robe and mantle are a pooled mound of cloth, flat and
+// wide, the hood on top, the staff lying beside it along the facing. The halo dims over the fall and is out by the
+// corpse. The cloth greys toward blue as it dies, never violet, and the team stripe stays down the hood's back.
+/** Dead cloth: the robe's bone and the mantle's graphite, cooled. */
+const NUMB = [0x4f5257, 0x73777e, 0x989ca3, 0xb9bdc3];
+const NUMB_MANTLE = [0x1f2024, 0x2e3035, 0x42454b, 0x5a5d64];
+/** The halo going out: dimmer each frame. */
+const EBB = [
+  [0x5c6168, 0x6f747c, 0x80858d],
+  [0x464a51, 0x52565e, 0x5c6068],
+];
+const STAFF_HAFT = [HOLLOWS[1], HOLLOWS[3]];
+const DCX = 15,
+  DFOOT = 28;
+/** Ground foreshortened down the screen for the dead robe: at the ground's own ~0.5 the mound stood as tall as a Rimeling. */
+const POOL_K = 0.3;
+
+function defrosterFall(view: 'down' | 'up' | 'side', i: number, turn?: 'down' | 'up'): Pix {
+  const S2 = Math.SQRT1_2;
+  // the facing on the ground (x east, z toward the camera) and the figure's right hand across it
+  const [fx, fz] = view === 'down' ? [0, 1] : view === 'up' ? [0, -1] : turn === 'down' ? [S2, S2] : turn === 'up' ? [S2, -S2] : [1, 0];
+  const [rx, rz] = [-fz, fx];
+  const p = new Pix(30, 30);
+  return i === 2 ? robePool(p, fx, fz, rx, rz) : i === 1 ? robeSag(p, fx, fz, rx, rz) : robeStruck(p, fx, fz, rx, rz);
+}
+
+/** A cloth shade: lit from the upper left, `n` the step on `ramp`. */
+const shade = (ramp: number[], nx: number, ny: number, bias = 0) => ramp[Math.max(0, Math.min(ramp.length - 1, Math.round(1.5 + bias - nx * 0.9 - ny * 1.2)))];
+/** The standing robe's cloth across it (`t` −1 … 1): graphite down the front, bone at its edges, as it is alive. */
+const robeCloth = (t: number, ny: number, fold: boolean) => (Math.abs(t) > 0.62 ? NUMB[t < 0 ? 2 : 1] : fold ? NUMB_MANTLE[0] : shade(NUMB_MANTLE, t * 0.6, ny, 0.9));
+
+/** The hood (graphite, the team stripe on its ridge) as an ellipse at (x, y), its point toward (px, py), the hollow toward (hx, hy) when shown. */
+function hood(l: Pix, x: number, y: number, rx: number, ry: number, px: number, py: number, hollow: [number, number, number] | null, stripe: [number, number][]) {
+  l.ellipse(x, y, rx, ry, (_, __, nx, ny) => shade(NUMB_MANTLE, nx, ny, 0.6));
+  l.line(x, y, px, py, NUMB_MANTLE[2]);
+  l.set(px, py, NUMB_MANTLE[3]);
+  if (hollow) l.ellipse(hollow[0], hollow[1], hollow[2], Math.max(0.8, hollow[2] * 0.7), HOLLOWS[0]);
+  stripe.forEach(([sx, sy], k) => l.set(sx, sy, R.team[k === 0 ? 2 : 1]));
+}
+
+/** The staff from (x0, y0) to its fork at (x1, y1), the cold light out of it. */
+function fallenStaff(p: Pix, x0: number, y0: number, x1: number, y1: number) {
+  L(p, (l) => {
+    l.line(x0, y0, x1, y1, STAFF_HAFT[0]);
+    const d = Math.hypot(x1 - x0, y1 - y0) || 1,
+      ux = (x1 - x0) / d,
+      uy = (y1 - y0) / d;
+    // the fork: two tines either side of the tip
+    l.set(x1, y1, ICE[1]);
+    l.set(x1 + Math.round(ux - uy), y1 + Math.round(uy + ux), ICE[2]);
+    l.set(x1 + Math.round(ux + uy), y1 + Math.round(uy - ux), ICE[3]);
+  });
+}
+
+function robePool(p: Pix, fx: number, fz: number, rx: number, rz: number): Pix {
+  const cy = DFOOT - 2.5;
+  const at = (u: number, v: number, lift = 0): [number, number] => [DCX + fx * u + rx * v, cy + (fz * u + rz * v) * POOL_K - lift];
+  // a ground ellipse (centre u0 along the facing, half-lengths a along, b across), lifted `lift` rows, shaded as a dome
+  const blob = (l: Pix, u0: number, a: number, b: number, lift: number, ramp: number[], bias: number, ragged: number, seed: number) => {
+    for (let y = 0; y < l.h; y++)
+      for (let x = 0; x < l.w; x++) {
+        const gx = x + 0.5 - DCX,
+          gz = (y + 0.5 - cy + lift) / POOL_K;
+        const u = gx * fx + gz * fz - u0,
+          v = gx * rx + gz * rz;
+        const d = (u * u) / (a * a) + (v * v) / (b * b);
+        if (d > 1 - ragged * hash2(Math.round(Math.atan2(v, u) * 3), seed, 31)) continue;
+        // its slope as seen: toward the viewer's left and up is lit; folds radiate from where the body was
+        const sx = (x + 0.5 - (DCX + fx * u0)) / (a + b),
+          sy = (y + 0.5 - (cy + fz * u0 * POOL_K - lift)) / ((a + b) * POOL_K);
+        const fold = d > 0.2 && Math.cos(Math.atan2(v, u) * 5 + seed) > 0.7 ? -1 : 0;
+        l.set(x, y, shade(ramp, sx * 2.2, sy * 1.4, bias + fold));
+      }
+  };
+  // the robe pooled out round where it stood, a little forward; the mantle heaped on it toward the back; the hood
+  // fallen forward on top of it, face down, the stripe down its back and the back of the mantle. One cloth, inked
+  // round once (each fold inked on its own, the mound was ink lines and little else)
+  const cloth = new Pix(p.w, p.h);
+  blob(cloth, 0.8, 8, 7.5, 0, NUMB, 0.5, 0.12, 3);
+  blob(cloth, -0.6, 5, 4.6, 1, NUMB_MANTLE, 1.1, 0.08, 5);
+  const [hx, hy] = at(3.2, 0, 2);
+  const [tx, ty] = at(0.6, 0, 2.6);
+  const ridge: [number, number][] = [];
+  for (let u = 4.2; u >= -3; u -= 0.5) {
+    const [sx, sy] = at(u, 0, u > 0.5 ? 2.5 : 1.6);
+    const q: [number, number] = [Math.round(sx), Math.round(sy)];
+    if (!ridge.some(([a, b]) => a === q[0] && b === q[1])) ridge.push(q);
+  }
+  const [fx0, fy0] = at(5.4, 0, 1.2);
+  hood(cloth, hx, hy, 2.8 + Math.abs(rx) * 0.4, 1.8 + Math.abs(fz) * 0.2, tx, ty, fz >= 0 ? [fx0, fy0, 1.1] : null, ridge);
+  cloth.outline(UNIT_INK);
+  p.blit(cloth, 0, 0);
+  // the staff beside it along the facing, its fork ahead
+  const [s0x, s0y] = at(-6, 9),
+    [s1x, s1y] = at(9.5, 9);
+  fallenStaff(p, s0x, s0y, s1x, s1y);
+  return tint(p, 0.92);
+}
+
+function robeSag(p: Pix, fx: number, fz: number, rx: number, rz: number): Pix {
+  const lean = fx * 2.4;
+  const toward = fz > 0.3,
+    away = fz < -0.3;
+  // the robe sagging into its hem, the hem spread on the ground
+  L(p, (l) =>
+    l.poly(
+      [
+        [DCX - 4 + lean * 0.5, DFOOT - 8],
+        [DCX + 4 + lean * 0.5, DFOOT - 8],
+        [DCX + 7.5 + lean * 0.3, DFOOT + 1],
+        [DCX - 7.5 + lean * 0.3, DFOOT + 1],
+      ],
+      (x, y) => {
+        const half = 4 + ((y - DFOOT + 8) / 9) * 3.5;
+        return robeCloth((x + 0.5 - DCX - lean * 0.4) / half, (y - DFOOT + 4) / 5, Math.cos((x - DCX) * 1.4) > 0.75 && y > DFOOT - 4);
+      },
+    ),
+  );
+  // the mantle hunched forward over it
+  L(p, (l) => l.ellipse(DCX + lean, DFOOT - 8.5, 5, 3, (_, __, nx, ny) => shade(NUMB_MANTLE, nx, ny, 0.7)));
+  // the hood drooping forward, the stripe down its back
+  const hx = DCX + lean * 1.6,
+    hy = DFOOT - 10.5 + (toward ? 1 : 0);
+  const px = DCX - fx * 1.5,
+    py = DFOOT - 13 + (away ? 1 : 0);
+  const stripe: [number, number][] = away
+    ? [[Math.round(hx), Math.round(hy - 2)], [Math.round(hx), Math.round(hy - 1)], [Math.round(hx), Math.round(hy)], [Math.round(hx), Math.round(hy + 1)]]
+    : fx > 0.5
+      ? [[Math.round(px + 1), Math.round(py + 1)], [Math.round(px), Math.round(py + 2)], [Math.round(px), Math.round(py + 3)]]
+      : [[Math.round(px), Math.round(py + 1)], [Math.round(px + (fx > 0 ? 1 : 0)), Math.round(py + 2)]];
+  L(p, (l) => hood(l, hx, hy, 3, 2.6, px, py, away ? null : [hx + fx * 1.6, hy + 1 + (toward ? 0.5 : 0), 1.2], stripe));
+  // the staff falling ahead from the right hand
+  const sx = DCX + rx * 6,
+    sy = DFOOT - 3 + rz * 1;
+  fallenStaff(p, sx - fx * 3, sy + 1, sx + fx * 9 + rx * 4, sy - 9 + fz * 2);
+  // the halo going: a few of its pixels, faint
+  for (const [dx, k] of [[-3, 0], [-1, 1], [2, 0]] as const) p.set(DCX + dx - fx, DFOOT - 17 + (dx & 1), EBB[1][k]);
+  return tint(p, 0.95);
+}
+
+function robeStruck(p: Pix, fx: number, fz: number, rx: number, rz: number): Pix {
+  const back = -fx * 1.8;
+  const toward = fz > 0.3,
+    away = fz < -0.3;
+  // out of its hover: the hem down on the ground, flung forward as the body is thrown back
+  L(p, (l) =>
+    l.poly(
+      [
+        [DCX - 3 + back, DFOOT - 10],
+        [DCX + 3 + back, DFOOT - 10],
+        [DCX + 5 - back * 0.5, DFOOT + 1],
+        [DCX - 5 - back * 0.5, DFOOT + 1],
+      ],
+      (x, y) => {
+        const k = (y - DFOOT + 10) / 11,
+          mid = DCX + back * (1 - 1.5 * k);
+        return robeCloth((x + 0.5 - mid) / (3 + 2 * k), (y - DFOOT + 6) / 6, Math.cos((x - mid) * 1.6) > 0.8 && y > DFOOT - 5);
+      },
+    ),
+  );
+  // the sleeves flung up and out, the hands open
+  L(p, (l) => {
+    for (const side of [-1, 1]) {
+      const x0 = DCX + back + side * 3,
+        y0 = DFOOT - 12;
+      const x1 = x0 + side * 3 + back * 0.4,
+        y1 = y0 - 3;
+      l.line(x0, y0, x1, y1, NUMB[2]);
+      l.line(x0, y0 + 1, x1, y1 + 1, NUMB[1]);
+      l.set(x1 + side, y1, DEAD[1]);
+    }
+  });
+  // the mantle over the shoulders, thrown back with them
+  L(p, (l) => l.ellipse(DCX + back, DFOOT - 11.5, 4.5, 3, (_, __, nx, ny) => shade(NUMB_MANTLE, nx, ny, 0.6)));
+  // the hood snapped back: the hollow turned up, the point behind
+  const hx = DCX + back * 1.5,
+    hy = DFOOT - 15;
+  const px = hx - fx * 3,
+    py = hy - (toward ? 3 : 2);
+  const stripe: [number, number][] = away
+    ? [[Math.round(hx), Math.round(hy - 2)], [Math.round(hx), Math.round(hy - 1)], [Math.round(hx), Math.round(hy)], [Math.round(hx), Math.round(hy + 1)]]
+    : [[Math.round(px + fx), Math.round(py + 1)], [Math.round(px + fx * 2), Math.round(py + 1)], [Math.round(px + fx), Math.round(py + 2)]];
+  L(p, (l) => hood(l, hx, hy, 2.9, 2.5, px, py, away ? null : [hx + fx * 1.3, hy - (toward ? 0.5 : 0), toward ? 1.4 : 1.1], stripe));
+  // the staff tipping away from the right hand
+  const sx = DCX + back + rx * 5,
+    sy = DFOOT - 3;
+  fallenStaff(p, sx, sy, sx - fx * 6 + rx * 3, sy - 15);
+  // the halo dimmed, knocked askew behind the head
+  const r = fx > 0.9 ? 2 : 3,
+    y0 = DFOOT - 21 - (toward ? 1 : 0),
+    c = Math.round(hx - fx * 2);
+  for (let x = -r; x < r; x++) {
+    p.set(c + x, y0 + (x < 0 ? 0 : fx > 0.2 ? 1 : 0), EBB[0][1]);
+    p.set(c + x, y0 + 2 + (x < 0 ? 0 : fx > 0.2 ? 1 : 0), EBB[0][0]);
+  }
+  p.set(c - r - 1, y0 + 1, EBB[0][2]);
+  p.set(c + r, y0 + 1 + (fx > 0.2 ? 1 : 0), EBB[0][2]);
+  return tint(p, 0.92, 14);
+}
