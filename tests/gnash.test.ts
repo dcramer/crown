@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scenario } from './scenario';
+import { scenario, tc } from './scenario';
 import { buildingDef, NEUTRAL, type Team } from '../src/core/defs';
 import { GNASH } from '../src/core/Gnash';
 import { N, TILE, toTile } from '../src/world/GameMap';
@@ -35,6 +35,27 @@ test('every seat of every map, all of them Gnash, finds its start Refinery by th
     }
     s.dispose();
   }
+});
+
+test('a Hogvester driving its load home passes through its own side round the Refinery, and unloads', () => {
+  // (the start Refinery stands by the Yurt, where an army stands and carts come and go: walked round, not through, a
+  // full load circled the dock for minutes; filling, a Hogvester keeps its room, so a field's trucks don't sit stacked)
+  const s = scenario();
+  const g = s.game;
+  const r = s.buildings(G, 'refinery')[0],
+    hog = s.units(G, 'hogvester')[0];
+  s.until(() => g.gnash.load(hog) >= GNASH.hog.load - 1, 60, 'the first load');
+  // two rings of Conscripts holding their ground (they give way to no one) on every open tile round the Refinery
+  const ring: ReturnType<typeof s.spawn>[] = [];
+  for (let z = r.tz - 3; z < r.tz + r.size + 3; z++)
+    for (let x = r.tx - 3; x < r.tx + r.size + 3; x++) {
+      const gap = Math.max(r.tx - 1 - x, x - (r.tx + r.size), r.tz - 1 - z, z - (r.tz + r.size));
+      if (gap >= 1 && gap <= 2 && g.map.landFree(x, z) && !g.map.occupied[z * N + x]) ring.push(s.spawn('melee', G, tc(x), tc(z)));
+    }
+  assert.ok(ring.length > 30, `a ring of ${ring.length}`);
+  s.order(G, ring, { type: 'standGround' });
+  s.until(() => g.gnash.load(hog) === 0, 40, 'the load unloaded through the ring');
+  s.dispose();
 });
 
 test('the start Refinery stands by the Yurt, a haul off the field, and none can be put down nearer', () => {

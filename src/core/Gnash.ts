@@ -817,13 +817,15 @@ export class Gnash {
   }
 
   /**
-   * No building on the ring of tiles round a footprint, as the AI's other builders keep: a Hand of Gnash set hard
-   * against the Yurt once walled a five-tile nook shut with 9 soldiers inside, 31 by minute 40 (seed 107).
+   * No building within two tiles of a footprint, so every lane between two of them is two tiles wide: a Hand of Gnash
+   * set hard against the Yurt once walled a five-tile nook shut with 9 soldiers inside, 31 by minute 40 (seed 107),
+   * and one tile kept clear round each (shared by two neighbours, a one-tile lane) still made the only way out of the
+   * base one tile wide, where a push met carts and trucks head on: 198 stalls in one game, 313 in another.
    */
   private ringClear(tx: number, tz: number, s: number) {
     const occ = this.game.map.occupied;
-    for (let z = tz - 1; z <= tz + s; z++)
-      for (let x = tx - 1; x <= tx + s; x++) {
+    for (let z = tz - 2; z <= tz + s + 1; z++)
+      for (let x = tx - 2; x <= tx + s + 1; x++) {
         if (x >= tx && x < tx + s && z >= tz && z < tz + s) continue;
         if (x >= 0 && z >= 0 && x < N && z < N && occ[z * N + x]) return false;
       }
