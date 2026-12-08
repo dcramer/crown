@@ -471,7 +471,10 @@ function spriteMesh(sheet: Sheet) {
  * placement ghost is drawn at 0.7), so the fragment's alpha is free to carry the tag; the rest writes 0.875, which the
  * grade reads as a building (lifted out of the night a step, as the living are), not as land.
  */
-function tagPaint(mesh: THREE.Mesh, mat: THREE.MeshBasicMaterial) {
+/** The Supreme Council's plan over a work rising (setRise): its ink lines, its outline, and the weld's two rows. */
+const PLAN = [0x2e7a5c, 0x52b088, 0x96e0bc, 0xd4f8e6].map((c) => `vec3(${(((c >> 16) & 255) / 255).toFixed(3)}, ${(((c >> 8) & 255) / 255).toFixed(3)}, ${((c & 255) / 255).toFixed(3)})`);
+
+function tagPaint(mesh: THREE.Mesh, mat: THREE.MeshBasicMaterial, rise: { value: THREE.Vector4 }, texel: { value: THREE.Vector2 }) {
   mat.blending = THREE.CustomBlending;
   mat.blendSrc = THREE.ConstantAlphaFactor;
   mat.blendDst = THREE.OneMinusConstantAlphaFactor;
@@ -482,10 +485,41 @@ function tagPaint(mesh: THREE.Mesh, mat: THREE.MeshBasicMaterial) {
     mat.blendAlpha = mat.opacity;
   };
   mat.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace(
-      '#include <dithering_fragment>',
-      '#include <dithering_fragment>\n  gl_FragColor.a = sampledDiffuseColor.a > 0.5 && sampledDiffuseColor.a < 0.999 ? 0.047 : 0.875;',
-    );
+    sh.uniforms.uRise = rise;
+    sh.uniforms.uRiseTexel = texel;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vQuad;').replace('#include <uv_vertex>', '#include <uv_vertex>\n  vQuad = uv;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec4 uRise;\nuniform vec2 uRiseTexel;\nvarying vec2 vQuad;')
+      // a Council work rising (setRise): finished up to the weld, a ley-white line where the beams lay it, and above
+      // it the plan: the finished art's outline and ink lines, in ley (tagged as paint, so the night keeps its light)
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+  float plan = 0.0;
+  if (uRise.x < 1.0) {
+    float row = floor(vQuad.y * uRise.y), cut = floor(uRise.x * uRise.y);
+    float a = step(0.5, sampledDiffuseColor.a);
+    if (row > cut) {
+      vec2 t = uRiseTexel;
+      vec4 r = texture2D(map, vMapUv + vec2(t.x, 0.0)), l = texture2D(map, vMapUv - vec2(t.x, 0.0));
+      vec4 u = texture2D(map, vMapUv + vec2(0.0, t.y)), d = texture2D(map, vMapUv - vec2(0.0, t.y));
+      float inner = step(0.5, min(min(r.a, l.a), min(u.a, d.a)));
+      float edge = a * (1.0 - inner);
+      // where the art steps sharply darker (its ink and its courses), so the plan is the building drawn in light,
+      // not a net over it
+      const vec3 Y = vec3(0.299, 0.587, 0.114);
+      float y0 = dot(sampledDiffuseColor.rgb, Y);
+      float ink = a * inner * step(0.16, max(dot(r.rgb, Y), dot(u.rgb, Y)) - y0);
+      if (edge + ink < 0.5) discard;
+      diffuseColor = vec4(edge > 0.5 ? ${PLAN[1]} : ${PLAN[0]}, 1.0);
+      plan = 1.0;
+    } else if (row > cut - 2.0 && a > 0.5) {
+      diffuseColor.rgb = row > cut - 1.0 ? ${PLAN[3]} : ${PLAN[2]};
+      plan = 1.0;
+    }
+  }`,
+      )
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n  gl_FragColor.a = plan > 0.5 || (sampledDiffuseColor.a > 0.5 && sampledDiffuseColor.a < 0.999) ? 0.047 : 0.875;');
   };
   mat.customProgramCacheKey = () => 'tagPaint';
 }
@@ -648,6 +682,29 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
 export interface SpriteBuildingModel extends Model {
   setStage(st: Stage): void;
   setTint(k: number): void;
+  setRise(k: number): void;
+}
+
+const spans = new WeakMap<Sheet, { top: number; foot: number; mid: number; w: number }>();
+/** The built frame's opaque rows and columns (its art, not the cell's headroom), found once a sheet. */
+function artSpan(sheet: Sheet, col: number) {
+  let s = spans.get(sheet);
+  if (s) return s;
+  const d = sheet.canvas.getContext('2d')!.getImageData(col * sheet.fw, 0, sheet.fw, sheet.fh).data;
+  let top = sheet.fh,
+    foot = 0,
+    x0 = sheet.fw,
+    x1 = 0;
+  for (let y = 0; y < sheet.fh; y++)
+    for (let x = 0; x < sheet.fw; x++)
+      if (d[(y * sheet.fw + x) * 4 + 3] > 127) {
+        top = Math.min(top, y);
+        foot = Math.max(foot, y);
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+      }
+  spans.set(sheet, (s = { top, foot, mid: (x0 + x1 + 1) / 2, w: x1 - x0 + 1 }));
+  return s;
 }
 
 /** Map features drawn by their state (pixel/hero/neutral.ts `featureHero`). */
@@ -684,7 +741,8 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   // (render/Looks.ts puts it out on a Gnash defence gone silent)
   root.userData.glow = glow?.mesh;
   const mat = body.material as THREE.MeshBasicMaterial;
-  tagPaint(body, mat);
+  const rise = { value: new THREE.Vector4(1, sheet.fh, sheet.fw, 0) };
+  tagPaint(body, mat, rise, { value: new THREE.Vector2(1 / sheet.canvas.width, 1 / sheet.canvas.height) });
   const baseMap = mat.map!;
   // a working building's motion (mwBuildings.ts motionOf): its built frame and its work frames in turn, while it
   // works; each from its own moment, so a row of mills doesn't turn as one
@@ -720,6 +778,24 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
       if (glow) glow.mesh.visible = up && st !== 'spent' && !strike;
       // (the shadow is the finished building's: a building site cast it over empty ground)
       if (shadow) shadow.visible = up && (!strike || st === 'strike1');
+    },
+    setRise(k: number) {
+      const up = k >= 1;
+      // (once whole, setStage owns the shadow and the lamps again)
+      if (up && rise.value.x >= 1) return;
+      if (shadow) shadow.visible = up;
+      if (glow) glow.mesh.visible = up;
+      if (up) {
+        rise.value.x = 1;
+        root.userData.weld = undefined;
+        return;
+      }
+      const span = artSpan(sheet, built);
+      // (rows from the cell's bottom: the art's foot, then a share of its height)
+      const row = sheet.fh - 1 - span.foot + Math.floor(k * (span.foot - span.top + 1)) - 1;
+      rise.value.x = (row + 0.5) / sheet.fh;
+      // where the weld stands, for the beams that lay it (fx/Beams.ts): its height over the root, and its reach
+      root.userData.weld = { y: body.position.y - sheet.fh / 2 / PPU + (row + 1) / PPU, x: (span.mid - sheet.fw / 2) / PPU, w: span.w / 2 / PPU, z: half + 0.02 };
     },
     setTint(k: number) {
       // damage shows as opaque soot dithered over the art, not a muddy tint

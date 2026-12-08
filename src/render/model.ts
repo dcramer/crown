@@ -25,6 +25,8 @@ export interface Model {
 export interface BuildingModel extends Model {
   setStage(st: Stage): void;
   setTint(k: number): void;
+  /** A Council work rising: laid up to `k` of its height, the plan above (1: whole). */
+  setRise?(k: number): void;
 }
 
 /** The colour a selection mark is drawn in, as this machine sees the side (render/SelectMarks.ts). */

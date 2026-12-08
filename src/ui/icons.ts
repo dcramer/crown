@@ -298,6 +298,31 @@ const G: Record<string, string> = {
   bearshape: `<circle cx="15" cy="16" r="8" fill="#3c2e24" stroke="#1a1412" stroke-width="2"/><circle cx="49" cy="16" r="8" fill="#3c2e24" stroke="#1a1412" stroke-width="2"/><ellipse cx="32" cy="34" rx="22" ry="20" fill="#524032" stroke="#1a1412" stroke-width="2"/><ellipse cx="32" cy="45" rx="11" ry="8" fill="#7a6854"/><ellipse cx="32" cy="40" rx="4.5" ry="3" fill="#101010"/><circle cx="22" cy="30" r="2.5" fill="#e6e0fa"/><circle cx="42" cy="30" r="2.5" fill="#e6e0fa"/><path d="M12 22q20-18 40 0q-20-8-40 0z" fill="#4a5862" stroke="#1c2026" stroke-width="2"/><path d="M24 12l2-6 3 6M34 11l3-7 2 7" fill="#627078"/>`,
   druidshape: `<path d="M32 6c14 0 22 12 22 26v26H10V32C10 18 18 6 32 6z" fill="#36424c" stroke="#1c2026" stroke-width="2"/><path d="M20 30q12-10 24 0v18H20z" fill="#1c2026"/><ellipse cx="32" cy="38" rx="6" ry="7" fill="#948682"/><path d="M26 36h4M34 36h4" stroke="#302650" stroke-width="2"/><path d="M14 14l-4-8 8 4M50 14l4-8-8 4M32 6v-4" stroke="#627078" stroke-width="3" stroke-linecap="round"/><path d="M44 58l14-40" stroke="#a09484" stroke-width="3"/><path d="M58 18l-4-6M58 18l2-7M58 18l5-3" stroke="#c4baa0" stroke-width="2"/>`,
   pack: `<path d="M8 40l24-28 24 28z" fill="#8a7e64" stroke="#2a1c10" stroke-width="2.5"/><rect x="10" y="40" width="44" height="8" fill="#5a4632" stroke="#2a1c10" stroke-width="2"/><circle cx="18" cy="52" r="6" fill="#3a2a1a" stroke="#1a1008" stroke-width="2"/><circle cx="46" cy="52" r="6" fill="#3a2a1a" stroke="#1a1008" stroke-width="2"/><path d="M32 12v-6M32 6h10l-4 3 4 3H32" fill="#b08848" stroke="#2a1c10" stroke-width="1.5"/>`,
+  // ---- the stat strip (src/ui/selCard.ts): an armour class, a damage kind, and the plain stats, baked small (STAT_PX) ----
+  // Light: a quilted leather jerkin, sleeveless, laced at the throat
+  'arm-light': `<defs><linearGradient id="l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8a868"/><stop offset=".55" stop-color="#9a6a38"/><stop offset="1" stop-color="#5a3a1c"/></linearGradient></defs><path d="M14 12l10-5q8 7 16 0l10 5 4 14-6 2v28H16V28l-6-2z" fill="url(#l)" stroke="#24160a" stroke-width="3" stroke-linejoin="round"/><path d="M24 20v34M40 20v34M16 38h32" stroke="#4a2c12" stroke-width="3.5"/><path d="M27 9l5 9 5-9" fill="none" stroke="#f0dcb0" stroke-width="3"/>`,
+  // Mail: a long-sleeved hauberk to the knee, its rings a dark stipple on grey steel
+  'arm-mail': `<defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2e4e6"/><stop offset=".5" stop-color="#9aa0a8"/><stop offset="1" stop-color="#4c525a"/></linearGradient><pattern id="r" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="url(#m)"/><circle cx="3" cy="3" r="1.6" fill="#2a2e34"/></pattern></defs><path d="M20 6h24l14 12 2 20-8 2-2-14v32l4 4H12l4-4V26l-2 14-8-2 2-20z" fill="url(#r)" stroke="#16181c" stroke-width="3" stroke-linejoin="round"/><path d="M24 6q8 8 16 0" fill="none" stroke="#f4f4f0" stroke-width="3"/><path d="M18 46h28" stroke="#c8a050" stroke-width="4"/>`,
+  // Plate: a great helm, its eye slit and breaths dark, a gilt ridge down the face
+  'arm-plate': `<defs><linearGradient id="p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a4a6a"/><stop offset=".35" stop-color="#c8d6f0"/><stop offset=".6" stop-color="#7a8cb4"/><stop offset="1" stop-color="#2a3450"/></linearGradient></defs><path d="M14 20q0-15 18-15t18 15v30q0 9-9 9H23q-9 0-9-9z" fill="url(#p)" stroke="#121620" stroke-width="3"/><rect x="16" y="25" width="32" height="6" fill="#0c0e14"/><path d="M32 6v19M32 31v25" stroke="#e4ecf8" stroke-width="3"/><circle cx="23" cy="42" r="2" fill="#0c0e14"/><circle cx="23" cy="49" r="2" fill="#0c0e14"/><circle cx="41" cy="42" r="2" fill="#0c0e14"/><circle cx="41" cy="49" r="2" fill="#0c0e14"/>`,
+  // Fortified: a stone tower's crown, crenellated, coursed, with its door
+  'arm-fortified': `<defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8cfbc"/><stop offset=".5" stop-color="#9a907e"/><stop offset="1" stop-color="#57503f"/></linearGradient></defs><path d="M8 22V10h10v6h8v-6h12v6h8v-6h10v12l-4 4v32H12V26z" fill="url(#f)" stroke="#1c1810" stroke-width="3" stroke-linejoin="round"/><path d="M12 34h40M12 46h40M24 26v8M40 26v8M32 34v12M20 46v12M44 46v12" stroke="#3e372a" stroke-width="2.5"/><path d="M26 58V50q6-6 12 0v8z" fill="#1a140c"/>`,
+  // Blade: a straight sword, steel and gilt, point up and right
+  'dmg-blade': `<defs>${metal('b')}${goldG('h')}</defs><g transform="rotate(45 32 32)"><path d="M28 42V12l4-9 4 9v30z" fill="url(#b)" stroke="#16181c" stroke-width="2.5"/><path d="M32 6v34" stroke="#f4f4f0" stroke-width="2"/><rect x="17" y="41" width="30" height="7" rx="2" fill="url(#h)" stroke="#2a1c08" stroke-width="2.5"/><rect x="28.5" y="48" width="7" height="10" fill="#6a2a1c" stroke="#24100a" stroke-width="2"/><circle cx="32" cy="61" r="4.5" fill="url(#h)" stroke="#2a1c08" stroke-width="2"/></g>`,
+  // Pierce: an arrow in flight, a steel bodkin and green fletching
+  'dmg-pierce': `<defs>${metal('a')}</defs><g transform="rotate(45 32 32)"><rect x="29" y="14" width="6" height="40" fill="#a87a44" stroke="#2a1a0a" stroke-width="2"/><path d="M32 1l9 16h-18z" fill="url(#a)" stroke="#16181c" stroke-width="2.5"/><path d="M29 44l-9 8v10l9-8zM35 44l9 8v10l-9-8z" fill="#7ab850" stroke="#1c2a10" stroke-width="2.5"/></g>`,
+  // Siege: a stone shot trailing fire
+  'dmg-siege': `<defs><radialGradient id="s" cx=".38" cy=".34" r=".75"><stop offset="0" stop-color="#d8d0c0"/><stop offset=".5" stop-color="#7a7266"/><stop offset="1" stop-color="#2a2620"/></radialGradient></defs><path d="M6 56l18-26 10 10zM4 44l18-20 6 8zM18 60l12-22 8 8z" fill="#f08a2a" stroke="#5a1e08" stroke-width="2.5" stroke-linejoin="round"/><path d="M14 50l12-16 6 6z" fill="#ffd860"/><circle cx="40" cy="24" r="17" fill="url(#s)" stroke="#16120c" stroke-width="3"/><path d="M34 16l6 4M44 30l5-2" stroke="#2a2620" stroke-width="2.5"/>`,
+  // Ley: a four-pointed star of aether, white at the heart
+  'dmg-ley': `<defs><radialGradient id="v" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#d8b8ff"/><stop offset=".7" stop-color="#9a5af0"/><stop offset="1" stop-color="#4a2090"/></radialGradient></defs><path d="M32 2l7 23 23 7-23 7-7 23-7-23-23-7 23-7z" fill="url(#v)" stroke="#22104a" stroke-width="3" stroke-linejoin="round"/><circle cx="52" cy="12" r="3.5" fill="#d8b8ff"/><circle cx="12" cy="52" r="3" fill="#b080ff"/>`,
+  // Range: a butt's rings, an arrow home in the gold
+  'st-range': `<circle cx="30" cy="34" r="25" fill="#e8dcc0" stroke="#2a2014" stroke-width="3"/><circle cx="30" cy="34" r="17" fill="#b8402a"/><circle cx="30" cy="34" r="9" fill="#e8c860"/><path d="M30 34L58 6" stroke="#6a4420" stroke-width="5"/><path d="M52 4l10 2-2 10z" fill="#e8e0c8" stroke="#2a2014" stroke-width="2"/>`,
+  // Sight: an open eye
+  'st-sight': `<path d="M2 32q30-30 60 0-30 30-60 0z" fill="#eae4d6" stroke="#1a1814" stroke-width="3.5"/><circle cx="32" cy="32" r="13" fill="#3aa0c8" stroke="#10303e" stroke-width="2.5"/><circle cx="32" cy="32" r="6" fill="#0c1014"/><circle cx="27" cy="27" r="3" fill="#ffffff"/>`,
+  // Speed: a riding boot, a wing at its heel
+  'st-speed': `<path d="M4 22q12-4 18 6-8 2-18-6zM2 32q12-2 18 8-10 0-18-8z" fill="#f0ece0" stroke="#3a3830" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 4h18v30l14 8q4 2 4 8v6H22l-2-8 6-6z" fill="#8a5a2e" stroke="#24160a" stroke-width="3" stroke-linejoin="round"/><path d="M26 12h18" stroke="#c89858" stroke-width="4"/><path d="M22 56h40" stroke="#24160a" stroke-width="4"/>`,
+  // Supply: the top bar's basket of fruit, drawn at the strip's size
+  'st-supply': `<path d="M8 28h48l-6 28H14z" fill="#8a5a2a" stroke="#2a1608" stroke-width="3" stroke-linejoin="round"/><path d="M12 38h40M14 47h36" stroke="#5a3616" stroke-width="2.5"/><circle cx="22" cy="23" r="9" fill="#d8402a" stroke="#4a1208" stroke-width="2.5"/><circle cx="38" cy="21" r="10" fill="#e6b830" stroke="#5a400a" stroke-width="2.5"/><path d="M30 18q4-12 16-12" stroke="#4a8a2a" stroke-width="4" fill="none"/>`,
 };
 
 const baked = new Map<string, string>();
@@ -306,13 +331,13 @@ const baked = new Map<string, string>();
 export async function bakeGlyphs(gently = false): Promise<void> {
   const jobs: (() => Promise<void>)[] = [];
   for (const name of Object.keys(G))
-    for (const level of [0, 1, 2, 3])
+    for (const level of name in STAT_ACCENT ? [0] : [0, 1, 2, 3])
       jobs.push(
         () => new Promise<void>((res) => {
           const img = new Image();
           img.onload = () => {
-            // baked at the icon box's full 64px: the HUD runs a pixel scale finer than the world
-            const N = 64;
+            // baked at the icon box's full 64px: the HUD runs a pixel scale finer than the world (a stat at its slot's)
+            const N = name in STAT_ACCENT ? STAT_PX : 64;
             const c = document.createElement('canvas');
             c.width = c.height = N;
             const ctx = c.getContext('2d')!;
@@ -342,7 +367,7 @@ export async function bakeGlyphs(gently = false): Promise<void> {
               a[k * 4] = a[k * 4 + 1] = a[k * 4 + 2] = 23;
               a[k * 4 + 3] = 255;
             }
-            backlight(a, N);
+            backlight(a, N, STAT_ACCENT[name]);
             ctx.putImageData(d, 0, 0);
             baked.set(`${name}:${level}`, c.toDataURL());
             res();
@@ -361,7 +386,7 @@ export async function bakeGlyphs(gently = false): Promise<void> {
  * a dark drum) is lifted to a readable middle value, and a stepped disc of its own accent (its most vivid
  * colour, gold for plain steel) lights the slot behind it, so each spell reads by colour as well as shape.
  */
-function backlight(a: Uint8ClampedArray, N: number) {
+function backlight(a: Uint8ClampedArray, N: number, accent?: [number, number, number]) {
   let sum = 0,
     n = 0;
   const vivid: [number, number, number, number][] = [];
@@ -389,14 +414,15 @@ function backlight(a: Uint8ClampedArray, N: number) {
   [r, g, b] = [r / top.length, g / top.length, b / top.length];
   const mx = Math.max(r, g, b);
   // steel and bone have no colour of their own: they take the HUD's gold
-  if (!mx || (mx - Math.min(r, g, b)) / mx < 0.28) [r, g, b] = [224, 184, 96];
+  if (accent) [r, g, b] = accent;
+  else if (!mx || (mx - Math.min(r, g, b)) / mx < 0.28) [r, g, b] = [224, 184, 96];
   else [r, g, b] = [r, g, b].map((c) => Math.min(255, (c * 230) / mx));
   const ringA = [0.4, 0.26, 0.13];
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
       const k = (y * N + x) * 4;
       if (a[k + 3]) continue;
-      const d = Math.hypot(x - 31.5, y - 31.5);
+      const d = (Math.hypot(x - (N - 1) / 2, y - (N - 1) / 2) * 64) / N;
       const ring = d < 13 ? 0 : d < 21 ? 1 : d < 29 ? 2 : 3;
       if (ring > 2) continue;
       a[k] = r;
@@ -405,6 +431,27 @@ function backlight(a: Uint8ClampedArray, N: number) {
       a[k + 3] = ringA[ring] * 255;
     }
 }
+
+/** A stat glyph's size: baked at its slot's own size, one baked pixel a screen pixel, rather than a 64 shrunk. */
+export const STAT_PX = 28;
+/**
+ * The stat glyphs, each with the colour it is known by behind it: armour classes and damage kinds told apart by
+ * colour as well as shape (two of each sit side by side on a card), the plain stats in the HUD's gold.
+ */
+const STAT_ACCENT: Record<string, [number, number, number]> = {
+  'arm-light': [214, 156, 80],
+  'arm-mail': [176, 190, 210],
+  'arm-plate': [96, 146, 240],
+  'arm-fortified': [150, 132, 100],
+  'dmg-blade': [232, 72, 60],
+  'dmg-pierce': [120, 200, 84],
+  'dmg-siege': [246, 140, 40],
+  'dmg-ley': [176, 112, 255],
+  'st-range': [224, 184, 96],
+  'st-sight': [96, 196, 232],
+  'st-speed': [224, 184, 96],
+  'st-supply': [224, 184, 96],
+};
 
 /** Every glyph's name (tools/audit/icon-sheet.mjs draws them all). */
 export const glyphNames = () => Object.keys(G);

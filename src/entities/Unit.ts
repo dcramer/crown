@@ -889,7 +889,15 @@ export class Unit extends Entity {
       return;
     }
     if (this.def.projectile === 'none') {
-      if (!t || t.dead || !this.inRange(t)) return;
+      // a blow begun lands on a foe that only walked on through the windup: checked at the bare reach, every swing at
+      // a wagon or anything walking away missed, and the cooldown went on anyway. Out of that leash (pushed, blinked),
+      // the swing is dropped unpaid and the chase goes on.
+      const leash = t && t.kind === 'unit' ? (t as Unit).speed * this.windup() : 0;
+      if (!t || t.dead || t.distTo(this.pos.x, this.pos.z) - this.radius > this.reach(t) + leash) {
+        this.cooldown = 0;
+        this.attackT = -1;
+        return;
+      }
       const dmg = g.combat.roll(this, t, s.basic * rage, s.piercing * rage, pen);
       t.damage(dmg, this);
       if (this.key === 'lionknight') cleave(this, t, dmg);
