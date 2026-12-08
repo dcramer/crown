@@ -1316,65 +1316,6 @@ function coldMaw(v: View, act: Act, i: number): Pix {
     if (hit && i === 2) for (const [x, y] of [[tip + 2, hy - 12], [tip + 3, hy - 15], [tip + 1, hy - 17]]) p.set(x, y, ICE[3]);
     return p;
   }
-  if (v === 'fq' || v === 'bq') {
-    // three-quarters: the jaw turned an eighth toward its heading, a little narrower than head-on, with the hump
-    // dragged behind it; toward the camera the gullet open with the Mouth's light in its throat, turned away the
-    // upper jaw's team back raised past the hump, which is nearest
-    const toward = v === 'fq',
-      jx = 22 + (hit ? [0, -1, 1, 1][i] : 0),
-      hx = 10,
-      hy = foot - 6 + bob;
-    const ly = foot - 5 + bob - lunge - (toward ? 0 : 1),
-      uy = ly - 7 - gape * 0.5 - lunge;
-    const hump = (l: Pix) => {
-      // (its spines laid back along it, short: at the profile's length they stood out past the hump as a bar)
-      for (const x of [hx - 2, hx + 3]) blade(l, x, hy - 4, x - 2, hy - 5, x - 4, hy - 6, 1.1, false, true);
-      shell(l, hx, hy, 7.5, 5, { team: 0.42, ridge: 0.4, bands: 2, dir: -1, bias: -0.06 });
-    };
-    L(p, (l) => {
-      // the far legs: the jaw's out past its far corner, the hump's behind
-      leg(l, jx + 8, ly, 3, 6 + (st > 0 ? 1 : 0), -0.2);
-      leg(l, hx - 4, hy + 1, -2, -3 - st, -0.22);
-    });
-    if (toward) L(p, hump);
-    if (toward)
-      L(p, (l) => {
-        // the gullet: black at the lips, the Mouth's light deep in it
-        l.ellipse(jx, (ly + uy) / 2 + 1, 6.5, (ly - uy) / 2 + 1, (x, y, nx, ny) => (Math.hypot(nx, ny) < 0.55 ? tone(THROAT, 0.95 - Math.hypot(nx, ny), x, y) : HOLLOW));
-      });
-    // the lower jaw on the ground; turned away, the back of the head under the raised jaw instead, as from behind
-    L(p, (l) => {
-      if (!toward) return shell(l, jx, ly - 1, 9, 5, { team: 0.42, spine: 0.22, bands: 2, bias: -0.06 });
-      shell(l, jx, ly, 11, 3.2, { team: 0, plate: 0.3, bias: -0.05 });
-      for (let x = jx - 9; x <= jx + 9; x += 3) l.set(x, Math.round(ly - 3), ICE[2]);
-    });
-    L(p, (l) => {
-      shell(l, jx, uy, 10.5, 3.5, { team: 0.5, spine: 0.2, bands: 3 });
-      for (let x = jx - 9; x <= jx + 9; x += 3) {
-        const e = Math.sqrt(Math.max(0, 1 - ((x - jx) / 10.5) ** 2));
-        const y = Math.round(uy + 3.5 * e);
-        l.set(x, y, toward ? ICE[3] : HIDE[1]);
-        if (toward) l.set(x, y + 1, ICE[1]);
-      }
-      crest(l, [
-        [jx - 2, Math.round(uy - 3)],
-        [jx + 2, Math.round(uy - 3)],
-      ], 2);
-      if (toward) {
-        eye(l, jx - 3, Math.round(uy - 1));
-        eye(l, jx + 4, Math.round(uy - 1));
-      }
-    });
-    if (!toward) L(p, hump);
-    L(p, (l) => {
-      // the near legs, splayed out toward the camera's side
-      const d = st > 0 ? 1 : 0;
-      leg(l, jx - 6, ly + 2, -3, -6 - d);
-      leg(l, hx + 2, hy + 2, -3, -2 + st);
-    });
-    if (hit && i === 2 && toward) for (const [x, y] of [[jx - 2, uy - 8], [jx + 3, uy - 9], [jx + 1, uy - 11]]) p.set(x, Math.round(y), ICE[3]);
-    return p;
-  }
   const cx = 19,
     front = v === 'down';
   // head-on: a wide flat lower jaw on the ground, the upper jaw lifted off it with sky at either corner of the gape;
@@ -2181,7 +2122,7 @@ const BEASTS: Partial<Record<string, Beast>> = {
   ranged: { cell: 28, foot: 25, draw: hydrolisk, quarter: true, idle: (v, i) => hydrolisk(v, 'idle', i) },
   sapper: { cell: 20, foot: 17, draw: brineling, quarter: true },
   cavalry: { cell: 34, foot: 30, draw: lurcher, burrow: lurcherBurrow, quarter: true, idle: (v, i) => lurcher(v, 'idle', i) },
-  siege: { cell: 38, foot: 34, draw: coldMaw, quarter: true, idle: (v, i) => coldMaw(v, 'idle', i) },
+  siege: { cell: 38, foot: 34, draw: coldMaw, idle: (v, i) => coldMaw(v, 'idle', i) },
   wearer: { cell: 42, foot: 38, draw: glacialisk, idle: (v, i) => glacialisk(v, 'idle', i) },
   air: { cell: 36, foot: 30, draw: mutelisk, air: true },
   scout: { cell: 40, foot: 34, draw: (v, act, i) => overlorn(v, act === 'walk' ? i : 0), alt: (v, i) => overlorn(v, i, true), walkN: 8, air: true, unarmed: true, quarter: true },
