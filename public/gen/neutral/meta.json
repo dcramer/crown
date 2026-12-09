@@ -1,0 +1,166 @@
+{
+ "units": {
+  "critter": {
+   "key": "critter",
+   "variant": "",
+   "fw": 36,
+   "fh": 36,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "troll": {
+   "key": "troll",
+   "variant": "",
+   "fw": 64,
+   "fh": 64,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "warg": {
+   "key": "warg",
+   "variant": "",
+   "fw": 68,
+   "fh": 68,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "pedlar": {
+   "key": "pedlar",
+   "variant": "",
+   "fw": 68,
+   "fh": 68,
+   "cols": 9,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 1
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  }
+ },
+ "buildings": {
+  "goldmine-0": {
+   "w": 96,
+   "h": 132
+  },
+  "goldmine-0-thin": {
+   "w": 96,
+   "h": 132
+  },
+  "goldmine-0-spent": {
+   "w": 96,
+   "h": 132
+  },
+  "village-0": {
+   "w": 96,
+   "h": 144
+  },
+  "pumphouse-0": {
+   "w": 64,
+   "h": 96
+  },
+  "watchfire-0": {
+   "w": 64,
+   "h": 120
+  },
+  "mendinghouse-0": {
+   "w": 64,
+   "h": 84
+  },
+  "leystone-0": {
+   "w": 64,
+   "h": 92
+  },
+  "rocks-0": {
+   "w": 128,
+   "h": 148
+  },
+  "lair-0": {
+   "w": 96,
+   "h": 120
+  },
+  "watchstone-0": {
+   "w": 32,
+   "h": 76
+  },
+  "bridge-0": {
+   "w": 32,
+   "h": 60
+  },
+  "crate-0": {
+   "w": 32,
+   "h": 40
+  },
+  "relic-0": {
+   "w": 32,
+   "h": 92
+  }
+ }
+}

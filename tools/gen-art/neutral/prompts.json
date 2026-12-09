@@ -1,0 +1,264 @@
+{
+  "about": "The world's generated art (docs/art/production/gen-neutral/): the creatures and sites no people owns, drawn as play draws them from the Empire's table (defs.ts tableOf). Inputs: ours/<id>.png is our own sprite (tools/gen-art/export.mjs, PEOPLE=neutral), keyed = its team paint painted magenta by value onto six magentas that process.mjs keys to TEAM_KEY (a village or ruin flies its holder's colour), 2x = nearest-neighbour. A site is our sprite at 2x redrawn by one edit; a site's other states (a held Watching Stone, a cracked Rockfall, a Bright Seam) are our change laid over it in genArt.ts, so they cost no call. PixelLab's terms: outputs are not used to train any model. Never generated at build time.",
+  "lighten": true,
+  "buildings": {
+    "goldmine-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/goldmine-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "fc22fb2c-c1d2-424d-a3f8-328a9b63f626",
+      "description": "This is a coarse, blocky sprite of a gold mine enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A craggy grey rock outcrop shot through with bright veins and nuggets of gold ore, a timber-framed mine entrance braced into its foot, a heap of dark ore and gold nuggets spilling out before it. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": []
+    },
+    "goldmine-0-thin": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/goldmine-0-thin.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "a78dd6c2-3f94-4e08-b4e5-410c1c27864d",
+      "description": "This is a coarse, blocky sprite of a gold mine running thin enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A craggy grey rock outcrop with only a few small veins of gold left in it, a timber-framed mine entrance braced into its foot, a small heap of dark ore before it. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": []
+    },
+    "goldmine-0-spent": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/goldmine-0-spent.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "c4f7c162-903f-4ee5-8f5a-95827b76e0ca",
+      "description": "This is a coarse, blocky sprite of a worked-out gold mine enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A craggy grey rock outcrop with no gold left, its face picked bare, the timber-framed mine entrance at its foot boarded and sagging, a cold heap of grey spoil and broken timber before it. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": []
+    },
+    "village-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/village-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "5ff05d2b-6f62-4856-ba47-e2fed512aa56",
+      "description": "This is a coarse, blocky sprite of a small village enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. Three small cottages of weathered timber and daub under shaggy straw thatch on a patch of trodden earth, a cart and a barrel by a door, and a tall pole flying a pennant. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "pumphouse-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/pumphouse-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "e3f5cf8e-74d5-4bc0-ae21-46de10eba67e",
+      "description": "This is a coarse, blocky sprite of an old ruined pumphouse enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A roofless ruin of mossy grey stone with a dark doorway, a timber pump frame and beam standing over it, a still pool of violet water at its foot, a pennant on a pole. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "watchfire-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/watchfire-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "0dcaa28a-5226-4eee-ae0f-bef6399d09a5",
+      "description": "This is a coarse, blocky sprite of an old ruined watchtower enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall square tower of mossy cracked grey stone with a dark doorway and a slit window, an iron fire basket on its broken top, a pennant on a pole at its side, rubble about its foot. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "mendinghouse-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mendinghouse-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "389d9358-d0b8-4dbd-bd1d-ff2527814d9c",
+      "description": "This is a coarse, blocky sprite of an old ruined mending house enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A small house of mossy grey stone with a gabled roof, its front open on a basin of pale green healing water, a pennant flying from its roof and a cloth hanging at its side. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "leystone-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/leystone-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "38776176-509e-4e2a-848a-61b14800d376",
+      "description": "This is a coarse, blocky sprite of a ring of ley stones enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. Five small weathered grey standing stones in a ring round a flat altar stone, thick moss and grass between them, faint violet rune marks glinting on the stones. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": []
+    },
+    "rocks-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/rocks-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "a376c357-a59c-4151-a47c-4968706a8635",
+      "description": "This is a coarse, blocky sprite of a rockfall enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A heap of big rounded grey boulders tumbled together, cracked and lichened, lit on their tops and dark beneath. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": []
+    },
+    "lair-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/lair-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "e8c659c0-3827-4cf1-a674-d525198f8fcd",
+      "description": "This is a coarse, blocky sprite of a monster lair enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A cave mouth in a mound of big dark grey boulders, its inside black with two small glowing eyes, a skull on a pole at each side, bones and a broken fence scattered across the trodden earth of its threshold. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "lighten": false,
+      "paint": [
+        [
+          208,
+          48,
+          32
+        ],
+        [
+          238,
+          124,
+          90
+        ]
+      ]
+    },
+    "watchstone-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/watchstone-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "d3aa98ce-1ccd-477b-83c5-dfc68a3b6316",
+      "description": "This is a coarse, blocky sprite of a watching stone enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A single tall weathered grey standing stone, tapering to a rounded point, lichen on it and faint carved lines down its face. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": []
+    },
+    "bridge-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/bridge-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "f674d693-0eae-4e5d-8deb-48bf76d595fd",
+      "description": "This is a coarse, blocky sprite of a bridge post enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A single weathered wooden post with a small square plaque hanging from an iron arm at its top. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": []
+    },
+    "crate-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/crate-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "86915eb4-ce0f-49e9-8fc7-45dec4389cef",
+      "description": "This is a coarse, blocky sprite of a strongbox enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A small iron-bound wooden strongbox with a heavy lock, a glint of gold coins at its lid. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": []
+    },
+    "relic-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/relic-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "23e25e6a-c680-4334-bca3-ce69df20f45a",
+      "description": "This is a coarse, blocky sprite of a relic on a plinth enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A dark stone plinth holding a small reliquary that glows violet, a thin shaft of pale violet light rising from it. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "values": false
+    }
+  },
+  "units": {
+    "critter": {
+      "key": "critter",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/critter.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "b9615cba-ac9e-497e-a75f-ffaa67bc6b2b",
+        "description": "This sheet shows one sheep in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A small woolly sheep: a round fleece of dirty cream wool, a dark grey face and dark legs, standing four-square. Light from the upper left, grim muted colours: dirty cream wool, dark grey face and hooves. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "70f7d473-facb-485e-b0d5-7247019612d7"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "trots forward on its short legs, the fleece bobbing; nothing else changes",
+        "attack": "lowers its head to the ground and crops the grass, then lifts it, chewing; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, its legs fold and it rolls onto its side, lying still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "note": "the sheep has no team paint (nobody holds it); its attack is grazing"
+    },
+    "troll": {
+      "key": "troll",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/troll.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "a2c16fc9-4c03-495e-b4dd-18ab8055f785",
+        "description": "This sheet shows one hill troll in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A hulking hill troll with grey-green warty hide, a heavy brow and small tusks, long arms, a worn leather loincloth on a rope belt, a big knotted wooden club over his shoulder. The cloth tag at his belt is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: grey-green hide, worn brown leather, pale old wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "f2f73a72-c49e-49ba-9713-9fdf36d7fef2"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "lumbers forward, the club over his shoulder, heavy and slow; nothing else changes",
+        "attack": "heaves the club high over his head and brings it crashing down in front of him, then lifts it again; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, staggers and topples forward flat on his face, the club dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "hold": {
+        "attack/east": [
+          1
+        ]
+      },
+      "hold_note": "the smash from the side drew a yellow streak down the club on its second frame",
+      "rerolls": {
+        "attack-r": "the first smash turned him to face the viewer and dropped the club partway through, in every facing; \"keeps facing the same way and grips the club in both hands the whole time\u2026 the club is in his hands in every frame\""
+      },
+      "values": 0.95,
+      "values_note": "the take's hide came back pale as stone; rank-matched to ours, darkened only"
+    },
+    "warg": {
+      "key": "warg",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/warg.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid, seed 8",
+        "seed": 8,
+        "job": "2fce8461-1d30-4ee2-a3d3-80b13f911cf6",
+        "description": "This sheet shows one warg in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A huge lean wolf-beast with shaggy charcoal-black fur, a long snout, yellow eyes and bared fangs, a crude spiked collar at its neck. The tag on its collar is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: charcoal and soot-grey fur, dull iron. Dark outline.",
+        "superseded": {
+          "seed": 7,
+          "job": "445f7448-df6a-4c1e-aa01-502f21efc50a",
+          "why": "the fur ragged and speckled at the edge, the front-right head muddled into the collar"
+        }
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "58a98da6-b9e3-4c57-8b24-ae07b90532d8"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "lopes forward, head low; nothing else changes",
+        "attack": "lunges forward with jaws wide and snaps, then draws back; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, its legs give way and it slumps flat on its belly where it stands, its head down, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
+    },
+    "pedlar": {
+      "key": "pedlar",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/pedlar.png idle S SE E NE N, keyed, 2x, one grid",
+        "seed": 7,
+        "job": "436f9673-68ce-40f9-819a-bf8b3943dee0",
+        "description": "This sheet shows one pedlar's wagon in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A small two-wheeled pedlar's cart with a hooped canvas cover of faded cream patched with dull red and blue squares, a tiny lantern on a hook at its side, drawn by a grey donkey. Light from the upper left, grim muted colours: faded cream canvas, dull red and blue patches, weathered wood, grey donkey. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "b471e3fa-f746-4abb-82a5-f7b4f9d4645a"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the donkey plods forward pulling the cart, the wheels turning; nothing else changes",
+        "attack": "",
+        "die": "a wheel gives way and the cart tips onto its side, the donkey lying down, still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "note": "the pedlar never fights (range 0), so its one attack frame, ours doubled, is never shown"
+    }
+  }
+}

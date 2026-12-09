@@ -1,4 +1,4 @@
-# sheets.py <outdir>: a people's generated sheets in team blue for the owner's ruling (units per group, buildings per Age, PEOPLE=crown|horn|wild|well|rime|coin); run from the repo root
+# sheets.py <outdir>: a people's generated sheets in team blue for the owner's ruling (units per group, buildings per Age, PEOPLE=crown|horn|wild|well|rime|coin|neutral); run from the repo root
 import sys, json, os
 from PIL import Image, ImageDraw
 out=sys.argv[1]
@@ -46,6 +46,8 @@ if F=='coin':
      ('powder',[('siege-m0','Powder Cart, crewman'),('siege-m1','second (derived)'),('siege-gun0','the gun limbered'),('siege-gun1','the gun set up'),('sapper-m0','Petardier'),('sapper-m1','second (derived)')]),
      ('wagons',[('worker-m0','Pikeneers, first man'),('worker-m1','second (derived)'),('worker-m2','third (derived)'),('camp','Camp Wagon'),('camp-seat','Camp Wagon, the HQ packed'),('camp-cook','Camp Wagon, the Cook Tent packed'),('shearman','Shearman')]),
      ('fliers',[('air','Hired Drake'),('scout','Spyglass Balloon')])]
+if F=='neutral':
+    groups=[('creatures',[('critter','Sheep (no team paint)'),('troll','Hill Troll'),('warg','Warg'),('pedlar',"Pedlar's Wagon (its attack, never shown, ours)")])]
 k=2
 for g,units in groups:
     tiles=[]
@@ -83,7 +85,12 @@ if F=='coin':
     keys=[('hall','HQ Camp'),('keep','Fortified Camp'),('castle','Counting House'),('barracks','Muster Post'),('mill','Bolt Yard'),('smith',"Armourer's Wagon"),('stables','Remount Lines'),
           ('arcane','Tallyhouse'),('aviary','Drake Pens'),('workshop','Powder Store'),('farm','Cook Tent'),('mineworks','Claim'),('tower','Watch Wagon')]
     ages=1; head='Buildings at their 2x density, 1:1; one look (no Ages)'
-cut=7 if F in ('wild','rime','coin') else 8 if F=='well' else 9
+if F=='neutral':
+    keys=[('goldmine','Gold Vein'),('village','Village'),('pumphouse','Pumphouse'),('watchfire','Old Watchfire'),('mendinghouse','Mending House'),('leystone','Ley Stones'),
+          ('rocks','Rockfall'),('lair','Monster Lair'),('watchstone','Watching Stone'),('bridge','Bridge'),('crate','Strongbox'),('relic','Relic')]
+    def bid(k,a): return f'{k}-0' + ['','-thin','-spent'][a]
+    ages=3; head="The world's sites at their 2x density, 1:1; one look each, the Gold Vein also thin and worked out (states laid over in play)"
+cut=6 if F=='neutral' else 7 if F in ('wild','rime','coin') else 8 if F=='well' else 9
 for part,ks in [('a',keys[:cut]),('b',keys[cut:])]:
     cw,ch=128,max([210]+[b['h'] for b in m['buildings'].values()])
     o=Image.new('RGBA',(cw*ages+120,(ch+8)*len(ks)+30),BG); d=ImageDraw.Draw(o)

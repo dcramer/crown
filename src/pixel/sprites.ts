@@ -32,7 +32,7 @@ import { UnitSprite } from './unitBatch';
 import { rimeWounds } from './rimeWounds';
 import { breathe } from './idle';
 import { HAUL, haulFrames, haulFrames2x } from './haul';
-import { double, genBuilding, genPaint, genUnit, genWork, halve } from './genArt';
+import { double, genBuilding, genPaint, genSite, genUnit, genWork, halve } from './genArt';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -319,8 +319,14 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
     const stages = BUILDING_STAGES(k, f),
       built = stages.indexOf('built');
     const work = (i: number) => (f === 'crown' ? g! : genWork(g!, frames[built], frames[i]));
+    // (a world site's state, a held stone, a heap's cracks, a Bright Seam, is ours laid over its stage's look)
+    const plain = g && links && genSite(k) ? buildingFrames(f, k, team, 0) : null;
+    const at = (st: string, i: number) => {
+      const w = genBuilding(f, k, links, st);
+      return w && plain ? genWork(w, plain[i], frames[i]) : w;
+    };
     s = g
-      ? genSheet([stages.map((st, i) => (st === 'built' ? g : st.startsWith('work') ? work(i) : double(frames[i])))], team, ax, ay)
+      ? genSheet([stages.map((st, i) => (st.startsWith('work') ? work(i) : (at(st, i) ?? double(frames[i]))))], team, ax, ay)
       : sheetFrom([frames], team, ax, ay, team < NEUTRAL ? buildingPaint(f, k, links, frames) : undefined);
     bSheets.set(key, s);
   }

@@ -106,4 +106,20 @@ const coin = {
   buildings: ['hall', 'keep', 'castle', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'workshop', 'tower', 'farm', 'mineworks'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
 };
 
-export const ROSTERS = { crown, horn, wild, well, rime, coin };
+// the world's creatures and sites (no people's: `neutral` in defs.ts, drawn from the Empire's table). A site's state
+// (a held Watching Stone, a Rockfall's cracks, a Bright Seam) is our change laid over the generated look (genArt.ts),
+// so only the look each state starts from is generated; `v` is links, `stage` a vein running thin or worked out
+const neutral = {
+  units: ['critter', 'troll', 'warg', 'pedlar'].map((key) => ({ id: key, key, variant: '' })),
+  buildings: [
+    ...['goldmine', 'village', 'pumphouse', 'watchfire', 'mendinghouse', 'leystone', 'watchstone', 'rocks', 'bridge', 'lair', 'crate', 'relic'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
+    { id: 'goldmine-1', key: 'goldmine', age: 0, v: 1 },
+    { id: 'goldmine-0-thin', key: 'goldmine', age: 0, stage: 'thin' },
+    { id: 'goldmine-0-spent', key: 'goldmine', age: 0, stage: 'spent' },
+    { id: 'watchstone-1', key: 'watchstone', age: 0, v: 1 },
+    { id: 'rocks-1', key: 'rocks', age: 0, v: 1 },
+    { id: 'rocks-2', key: 'rocks', age: 0, v: 2 },
+  ],
+};
+
+export const ROSTERS = { crown, horn, wild, well, rime, coin, neutral };

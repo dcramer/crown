@@ -3,7 +3,7 @@
  * The generated art's plates (docs/art/production/gen-<people>/): each scene staged twice on the same seed, main's build
  * on the left and this build on the right, under the real grade with the HUD hidden (the 1280×720 shot keeps it).
  *
- *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--people crown|horn|wild|well|rime|coin] [--only base,town,fight,crowd,shot,teams]
+ *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--people crown|horn|wild|well|rime|coin|neutral] [--only base,town,fight,crowd,shot,teams]
  *
  * Scenes: the people's base (the Empire's in each Age by day, Ages 0 and 3 at night too; the Gnash by day and night), every
  * building of theirs (the Empire's in Ages 1 and 3) over two plates, a fight of 24 a side against the other (the Empire
@@ -90,6 +90,14 @@ function stage([scene, age, night, f, foe]) {
       aft: ['ranged', 'ranged', 'caster', 'ranged', 'hild', 'air'],
       roster: ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'scout', 'sapper', 'wearer', 'hild', 'hand'],
     },
+    // the world's (played as the Empire): its sites over two plates in each state they show (`+` held by the player; a
+    // vein rich, with a Bright Seam, thin, worked out; a Rockfall whole, cracked, near broken), its creatures in the crowd
+    neutral: {
+      towna: [['goldmine', 'goldmine:seam', 'goldmine:thin', 'goldmine:spent'], ['village', 'village+', 'lair']],
+      townb: [['pumphouse', 'watchfire', 'mendinghouse+', 'leystone'], ['watchstone', 'crate', 'relic', 'watchstone']],
+      townc: [['rocks', 'rocks:1', 'rocks:2']],
+      roster: ['critter', 'troll', 'warg', 'pedlar', 'critter', 'warg'],
+    },
     coin: {
       towna: [['hall', 'keep', 'castle'], ['barracks', 'stables', 'arcane']],
       townb: [['mill', 'smith', 'aviary'], ['workshop', 'mineworks', 'farm']],
@@ -130,9 +138,14 @@ function stage([scene, age, night, f, foe]) {
     rows.forEach((row, ri) => {
       let tx = o.tx,
         h = 0;
-      for (const k of row) {
-        const b = g.spawnBuilding(k, g.localTeam, f, tx, tz, true),
+      for (const e of row) {
+        const [k, st] = e.replace('+', '').split(':'),
+          world = f === 'neutral';
+        const b = g.spawnBuilding(k, world && !e.endsWith('+') ? 8 : g.localTeam, world ? 'neutral' : f, tx, tz, true),
           s = b.size;
+        if (k === 'goldmine') b.gold = st === 'thin' ? 40 : st === 'spent' ? 0 : 1e5;
+        if (st === 'seam') g.map.seams.push({ tx: b.tx, tz: b.tz });
+        if (k === 'rocks' && st) b.hp = (b.maxHp * (st === '1' ? 0.5 : 0.2)) | 0;
         // a works off a vein is drawn spent: give it a full one
         if (k === 'mineworks') (b.gold = 1e5), (b.mark2 = f === 'well' && works++ > 0);
         if (f === 'wild' && scene === 'townc' && ri === 1) walk.push(b);
@@ -171,7 +184,7 @@ function stage([scene, age, night, f, foe]) {
     for (let i = 0; i < n; i++) {
       const x = o.tx + 2 + (i % 8) * 1.6,
         z = o.tz + 2 + Math.floor(i / 8) * 1.6;
-      const u = mk(keys[(i + Math.floor(i / 8) * (P.shift ?? 3)) % keys.length], g.localTeam, f, x, z);
+      const u = f === 'neutral' ? mk(keys[i % keys.length], 8, 'neutral', x, z) : mk(keys[(i + Math.floor(i / 8) * (P.shift ?? 3)) % keys.length], g.localTeam, f, x, z);
       if (i % 2) u.command({ type: 'move', x: W(x + (i % 4 < 2 ? 3 : -3)), z: W(z + 2) });
     }
     at = { x: W(o.tx + 8), z: W(o.tz + 4) };
@@ -186,7 +199,7 @@ function stage([scene, age, night, f, foe]) {
 async function shoot(base, scene, age, night, size, dye) {
   const p = await b.newPage({ viewport: size });
   p.on('pageerror', (err) => console.error('pageerror:', err.message));
-  await p.goto(`${base}/?play=1&f=${people}&e=${foe}&d=easy&seed=7`);
+  await p.goto(`${base}/?play=1&f=${people === 'neutral' ? 'crown' : people}&e=${foe}&d=easy&seed=7`);
   await p.waitForFunction(() => window.game?.hud && window.game.frameNo > 0, null, { timeout: 120000, polling: 100 });
   // `dye`: the Empire's seat wears another seat's colour (a dev server's own palette module, before any soldier is drawn)
   if (dye !== undefined)

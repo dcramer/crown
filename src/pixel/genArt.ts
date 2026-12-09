@@ -10,8 +10,8 @@ import { breathe } from './idle';
 import type { FrameSet } from './mwUnits';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 
-/** The peoples drawn in generated art (each has public/gen/<people>/meta.json). */
-const GEN: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
+/** The peoples drawn in generated art (each has public/gen/<people>/meta.json); `neutral`, the world's creatures and sites. */
+const GEN: (Faction | 'neutral')[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
 
 interface Meta {
   units: Record<string, { key?: string; variant: string; fw: number; fh: number; cols: number; rows: number; sets: FrameSet[] }>;
@@ -67,7 +67,8 @@ export function preloadGen(): Promise<void> {
 
 /** A look's frames at 2× (our layout, our anchor doubled), or null where it has none (the Empire's Trebuchet). */
 export function genUnit(f: Faction, k: UnitKey, variant: string): { frames: Pix[][]; sets: FrameSet[] } | null {
-  const u = units.get(f + k + variant);
+  // (a creature of the world's is the world's whoever holds it)
+  const u = units.get(f + k + variant) ?? units.get('neutral' + k + variant);
   if (u || f !== 'coin' || !/^m\d+[kc]$/.test(variant)) return u ?? null;
   const man = units.get(f + k + variant.slice(0, -1));
   if (!man) return null;
@@ -103,11 +104,14 @@ function kneel(p: Pix, foot: number): Pix {
 }
 
 /**
- * A building's finished look at 2×, or null (the Empire's wall). The sheet is `<key>-<n>`: the Empire's Age (`links`'
+ * A building's look at 2× (finished, or a world site at another stage), or null (the Empire's wall). The sheet is `<key>-<n>`: the Empire's Age (`links`'
  * high bits); a Gnash Power Drum's rig (`links` mod 4, hero/gnash.ts), mirrored here on every other run of them as
  * ours is; a Council Mass Exactor's Mark II (`links` 1); 0 for the rest.
  */
-export function genBuilding(f: Faction, k: BuildingKey, links: number): Pix | null {
+export function genBuilding(f: Faction, k: BuildingKey, links: number, stage = 'built'): Pix | null {
+  // a site of the world's: one look per stage (a vein running thin, worked out), its states laid over it (sprites.ts)
+  if (genSite(k)) return buildings.get(`neutral${k}-0${stage === 'built' ? '' : '-' + stage}`) ?? null;
+  if (stage !== 'built') return null;
   if (f === 'horn' && k === 'farm' && links % 8 >= 4) {
     const id = `hornfarm-${links % 8}`;
     if (!buildings.has(id)) {
@@ -122,6 +126,9 @@ export function genBuilding(f: Faction, k: BuildingKey, links: number): Pix | nu
   const n = f === 'crown' ? links >> 4 : (f === 'horn' && k === 'farm') || (f === 'well' && k === 'mineworks') ? links % 4 : 0;
   return buildings.get(`${f}${k}-${n}`) ?? null;
 }
+
+/** Whether a building is a site of the world's drawn in generated art (its states are laid over it: sprites.ts). */
+export const genSite = (k: BuildingKey) => buildings.has(`neutral${k}-0`);
 
 /**
  * A working building's work frame at 2×: the gen look with what our own work frame changes from our built frame

@@ -121,6 +121,13 @@ for (const [id, p] of Object.entries(prompts.buildings)) {
     panes: p.panes ?? null,
     tint: prompts.tint ?? 0.5,
     enamel: prompts.enamel ?? null,
+    // `lighten` (a people's): the greys matched to ours both ways, at our own step (the world's sites came back darker
+    // than ours throughout, where the peoples' takes drift pale); `teamUp` as a unit's
+    lighten: p.lighten ?? prompts.lighten ?? false,
+    teamUp: p.teamUp ?? 0,
+    paint: p.paint ?? null,
+    // `values: false` (a building's): no value matching (the relic's pale violet shaft is no stone)
+    values: p.values ?? true,
   });
 }
 
@@ -273,8 +280,7 @@ async function run(job) {
         l = L[k],
         // (a step under ours: fine 2× grain over a broad wall reads paler than our 1× blocks at the same mean; and
         // darkened only, so a slit or a doorway the take drew darker than ours stays dark)
-        to = Math.min(
-          l,
+        to = (job.lighten ? (x) => x : (x) => Math.min(l, x))(
           step *
             ours[
               Math.min(
@@ -692,8 +698,14 @@ async function run(job) {
       W = m.w * 2,
       H = m.h * 2;
     const take = await load(job.take);
-    matchValues(take);
-    const { im, team } = snap(take);
+    if (job.values) matchValues(take, job.lighten ? 1 : 0.9);
+    const { im, team } = snap(take, job.teamUp);
+    // `paint` (a building's): what the edit keyed as team paint drawn in this colour instead, lit on its top steps
+    // (a lair's eyes are ours in red whoever is near: hero/sites.ts)
+    if (job.paint)
+      for (let i = 0; i < im.data.length; i += 4)
+        if (im.data[i + 3] && magenta(im.data[i], im.data[i + 1], im.data[i + 2]))
+          im.data.set(job.paint[im.data[i + 2] >= 0xf4 ? 1 : 0], i);
     clean(im);
     // `trim` (a building's): a pad the edit drew under the foot, cut at its neck, this many rows up from the take's
     // bottom (the Shrine of the Hand's oval of dirt, the yurts' flared mat: lit, so the dark-run cut below misses them)
