@@ -45,3 +45,42 @@ Cost: `perf-scene --night --uncapped`, `?art=gen` on both, production builds alt
 |---|---|---|
 | Main | 357 fps | 0.59 / 0.67 / 0.72 ms |
 | Branch | 364 fps | 0.62 / 0.63 / 0.66 ms |
+
+## (b) Team rings at density 2
+
+The ring under every unit was a 14×6 texture stretched to the unit's width (16 to 28 art pixels) with nearest
+filtering. Its thin band broke into an uneven checker of doubled columns. At density 2 (`dFdx`, as in (a)), the ring
+is now drawn as ellipses at the frame's own resolution, with the same three zones in the same colours:
+- an ink rim one texel thick;
+- the team band;
+- the shadow fill.
+
+Density 1 still draws the texture, unchanged. The code is in `pixel/unitBatch.ts` (`BASE_FRAG`).
+
+Plates (left: (a) only; right: (b) and (c)):
+- `b-rings-1to1.png`;
+- `b-rings-3x-zoom.png` (nearest-neighbour).
+
+## (c) Night light on the frame's grid
+
+Lamp and fire light used to be read at each art pixel's centre and dithered on the art-pixel grid. At density 2 that
+made the pools' steps and dither into 4 px blocks. The grade now reads the light at the frame texel's centre and
+dithers per frame texel (`uDen`, and `uPx` = scale / density, in `render/Renderer.ts`). At density 2 a pool falls off
+in 2 px dither. The mean colour of a crop of the house's pool is the same to a tenth of a level, so pools are no
+brighter or dimmer. At density 1 both the grid and the dither are as before.
+
+Plates (left: (a) only; right: (b) and (c)):
+- `c-light-1to1.png`;
+- `c-light-2x-zoom.png` (nearest-neighbour).
+
+Cost of (b) and (c): `perf-scene --night --uncapped`, `?art=gen` on both, production builds against main with (a) in.
+Each pair ran alone, only when the load was below 5, and pairs where either side ran above load 10 were dropped.
+
+| Pair | Main | (b) and (c) | GPU, main vs (b) and (c) |
+|---|---|---|---|
+| 1 | 1067 fps | 1108 fps | 0.40 vs 0.39 ms |
+| 2 | 1105 fps | 1159 fps | 0.39 vs 0.38 ms |
+| 3 | 1115 fps | 594 fps | see below |
+
+In pair 3, the branch's main-thread work doubled as well (0.8 → 1.4 ms). Neither change touches the CPU, so that was
+another session's load, not this cost.

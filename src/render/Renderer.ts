@@ -133,10 +133,11 @@ export class GameRenderer {
         // the ground's view rectangle (centre x, z, width, height in world units) and art-pixel size
         uView: { value: new THREE.Vector4() },
         uPx: { value: 1 },
+        uDen: { value: 1 },
       },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D map; varying vec2 vUv;
-        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig, uNight, uStorm, uPx, uTime;
+        uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig, uNight, uStorm, uPx, uDen, uTime;
         uniform sampler2D uLight, uGround, uCanopy; uniform vec4 uView; uniform float uGroundOn;
         // 4x4 ordered dither, per art pixel: light falls off in pixel steps, not a smooth airbrush
         float bayer(vec2 p){
@@ -270,8 +271,9 @@ export class GameRenderer {
           moon += c * 0.2 * warmMid;
           // torchlight around buildings: warm, and colour comes back; stepped so it reads as pixel art
           vec2 world = uView.xy + (vUv - 0.5) * vec2(uView.z, -uView.w);
-          // (read at the art pixel's centre: read per screen pixel, a pool's steps and a flame's edge fell between art pixels)
-          vec4 L4 = texture2D(uLight, (floor(world * ${PPU.toFixed(1)}) + 0.5) / ${PPU.toFixed(1)} / ${WORLD.toFixed(1)});
+          // (read at the frame texel's centre: read per screen pixel, a pool's steps and a flame's edge fell between art
+          // pixels; per art pixel at density 2, its steps and dither were 4px blocks beside the 2× sprites)
+          vec4 L4 = texture2D(uLight, (floor(world * ${PPU.toFixed(1)} * uDen) + 0.5) / (${PPU.toFixed(1)} * uDen) / ${WORLD.toFixed(1)});
           float lamp = max(L4.r, max(L4.g, L4.b));
           float lit = max(lamp, L4.a);
           // the light's own colour, normalised (amber torchlight is (1, 0.8, 0.55)); where fire outshines it, fire's
@@ -488,7 +490,9 @@ export class GameRenderer {
     r.info.reset();
     const cam = this.camera;
     (this.blitMat.uniforms.uView.value as THREE.Vector4).set(cam.cx, cam.cz, cam.viewW, cam.viewH);
-    (this.blitMat.uniforms.uPx as { value: number }).value = this.scale;
+    // (screen pixels a frame texel: the light's steps dither on the frame's own grid, 2px blocks at density 2)
+    (this.blitMat.uniforms.uPx as { value: number }).value = this.scale / this.density;
+    (this.blitMat.uniforms.uDen as { value: number }).value = this.density;
     // only what will be drawn: most of the scene at any moment is hidden pools (effects, selection marks), and
     // three.js would recompose every one of their matrices each frame (anything reading a hidden object's
     // place asks for it: getWorldPosition updates its own chain)
