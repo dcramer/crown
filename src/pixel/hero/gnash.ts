@@ -37,14 +37,20 @@ function shard(l: Pix, x: number, by: number, h: number, w: number, lean = 0) {
 
 /**
  * The building's footing: packed earth inset from the plot's edges, so two plots side by side show ground between them,
- * and a darker lip along its front, the edge it stands on. (yard()'s pebbles were specks, and its ellipse ran the plot's
- * full width: a row of drums stood on one brown field.)
+ * its rim broken into the yard and its front fading out at the walls' foot. (yard()'s pebbles were specks, and its ellipse
+ * ran the plot's full width: a row of drums stood on one brown field. A dark lip along its front, then its front half
+ * alone, read as a drop shadow under every building: the contact row is lighting.ts's castShadow.)
  */
 function footing(p: Pix, x: number, y: number, w: number, h: number) {
   layer(
     p,
     (l) =>
-      l.ellipse(x + w / 2, y + h / 2, w / 2 - 2, h / 2, (_x, _y, nx, ny) => (ny > 0.3 && nx * nx + ny * ny > 0.62 ? 0x3e2e1c : ny < -0.5 ? 0x8a6a40 : 0x76583a)),
+      l.ellipse(x + w / 2, y + h / 2, w / 2 - 2, h / 2, (xx, yy, nx, ny) => {
+        const r = nx * nx + ny * ny;
+        if (ny > 0.15 && hash2(xx, yy, 7) < (ny - 0.15) * 4) return null;
+        if (r > 0.6 && hash2(xx, yy, 7) < (r - 0.6) * 2.2) return null;
+        return ny < -0.5 ? 0x8a6a40 : 0x76583a;
+      }),
     false,
   );
 }

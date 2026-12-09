@@ -204,8 +204,9 @@ export function skirt(l: Pix, cx: number, cy: number, rx: number, ry: number, se
     const a = Math.atan2(ny, nx);
     const rag = 0.74 + 0.18 * hash2(Math.round(a * 9), 0, seed);
     if (d > rag && hash2(x, y, seed) < (d - rag) * 5) return null;
-    // the rim: a band of dark vein where the crust thins out over the ground
-    if (d > rag - 0.12) return hash2(x, y, seed + 1) < 0.55 ? VEIN[1 + (hash2(x, y, seed + 2) < 0.4 ? 1 : 0)] : VEIN[0];
+    // the rim: dark vein where the crust thins out over the ground, a band behind and a broken thread in front (a band
+    // in front read as a drop shadow under every building)
+    if (d > rag - (ny > 0.2 ? 0.05 : 0.12)) return hash2(x, y, seed + 1) < 0.55 ? VEIN[1 + (hash2(x, y, seed + 2) < 0.4 ? 1 : 0)] : ny > 0.2 ? RIME[1] : VEIN[0];
     // veins: thin dark lines radiating out from the building, wobbling
     const vein = Math.abs(Math.sin(a * 7 + Math.sin(d * 9 + seed) * 0.6));
     if (vein < 0.08 && d > 0.25) return VEIN[1];
