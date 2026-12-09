@@ -17,6 +17,7 @@ R = {'broad': RB, 'edge': RB, 'smallBroad': RB, 'greatBroad': RB, 'olive': RB, '
 PINES = {'pine', 'smallPine', 'bigPine', 'olivePine', 'edgePine', 'tree-4', 'tree-5'}  # (the lone pines are 'tree's)
 IN, RIM = float(_os.environ.get('IN', 1.0)), float(_os.environ.get('RIM', 1.0))
 SEP = int(_os.environ.get('SEP', 1))
+FT, ST = float(_os.environ.get('FT', -0.5)), float(_os.environ.get('ST', 1.1))
 meta = json.load(open(f'{OUT}/meta.json')) if os.path.exists(f'{OUT}/meta.json') else {'stamps': {}}
 def blur(vals, w, h, r):
     """Weighted mean of a sparse field {(x,y): v} at every (x,y) within the box radius r (weights fall off linearly)."""
@@ -82,13 +83,13 @@ for arg in sys.argv[3:]:
             # asymmetric (the art director and the coordinator, round 3): on our lit face (our top two steps) the
             # take may only hold or lift a step, in our shade (bottom two) only hold or drop one, and nothing reaches
             # the top step off the face, so each crown keeps one clear lit face against its shaded side
-            n = len(ramp); o = ostep(p)
-            if o >= n - 2: t = max(0.0, t)
-            elif o <= 1: t = min(0.0, t)
-            v = max(0, min(n - 1, round(b + t)))
-            if o >= n - 2: v = max(v, o)
-            elif o <= 1: v = min(v, o)
-            if o < n - 2: v = min(v, n - 2)
+            n = len(ramp); o = ostep(p); pine = fam in PINES or id in PINES
+            if pine: v = max(0, min(n - 1, round(b + t)))
+            # on the face the step is ours or one above, by the take's detail alone (our blur would only pull its
+            # edges down); in shade ours or one below, and only where the take is clearly darker
+            elif o >= n - 2: v = min(n - 1, o + (1 if t > FT else 0))
+            elif o <= 1: v = max(0, o - (1 if t < -ST else 0))
+            else: v = min(n - 2, max(0, min(n - 1, round(b + t))))
             step[p] = v
         # 2-texel clumps: a 3x3 mode within the class, ties to the texel's own step
         clump = {}
@@ -99,7 +100,8 @@ for arg in sys.argv[3:]:
             m = max(cnt.values()); own = step[(x, y)]
             c = own if cnt.get(own, 0) >= m - 1 else max(cnt, key=lambda k: (cnt[k], -abs(k - own)))
             n = len(ramps[kind[(x, y)]]); o = ostep((x, y))
-            if o >= n - 2: c = max(c, o)
+            if fam in PINES or id in PINES: pass
+            elif o >= n - 2: c = max(c, o)
             elif o <= 1: c = min(c, o)
             if o < n - 2: c = min(c, n - 2)
             clump[(x, y)] = c
