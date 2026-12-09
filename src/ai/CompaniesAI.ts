@@ -396,7 +396,8 @@ export class CompaniesPlan extends Plan {
     for (const sq of co.squads) {
       if (sq.team !== p.team || sq.key === 'worker' || this.refit.has(sq.id) || sq.men.length * 3 > sq.size) continue;
       const lead = sq.men[0];
-      if (lead.hidden || hall.distTo(lead.pos.x, lead.pos.z) < 14 * TILE) continue;
+      // (nor its man out scouting: a squad short of men, its one far off on the walk, ran home with him before he'd seen the foe)
+      if (lead.hidden || hall.distTo(lead.pos.x, lead.pos.z) < 14 * TILE || sq.men.some((m) => this.core.scouting(m))) continue;
       if (g.apply(p.team, { k: 'retreat', u: sq.men.map((m) => m.id) }) === null) {
         this.refit.set(sq.id, g.time + 60);
         this.duty.delete(sq.id);

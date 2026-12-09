@@ -133,6 +133,9 @@ export class AI implements Core {
   committed(u: Unit) {
     return this.army.committed(u);
   }
+  scouting(u: Unit) {
+    return this.army.scouting(u);
+  }
   escort(b: Parameters<Army['escort']>[0]) {
     this.army.escort(b);
   }

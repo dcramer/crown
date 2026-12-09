@@ -138,6 +138,10 @@ export class Army {
     const gr = this.member.get(u);
     return !!gr && (gr.job === 'push' || gr.job === 'raid');
   }
+  /** Out scouting (a plan must not call it home either). */
+  scouting(u: Unit) {
+    return this.member.get(u) === this.scout;
+  }
   /** Standing still on purpose: the guard at its post, a squad taking a place by presence, the people's own hold. */
   holds(u: Unit) {
     const gr = this.member.get(u);

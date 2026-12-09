@@ -55,6 +55,8 @@ export interface Core {
   guardedSite(): Building | null;
   /** Is this unit out on a push or a raid (a plan must not pull it home)? */
   committed(u: Unit): boolean;
+  /** Is this unit the army's scout? */
+  scouting(u: Unit): boolean;
   /** Has the army pushed this many times? */
   readonly pushes: number;
 }
