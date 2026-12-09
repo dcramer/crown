@@ -14,11 +14,13 @@ import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 const GEN: (Faction | 'neutral')[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin', 'neutral'];
 
 interface Meta {
-  units: Record<string, { key?: string; variant: string; fw: number; fh: number; cols: number; rows: number; sets: FrameSet[] }>;
+  /** `ax`, `ay`: a look drawn from its spec (IDENTITY.md) brings its own anchor (2× px) and frame layout, not ours. */
+  units: Record<string, { key?: string; variant: string; fw: number; fh: number; cols: number; rows: number; sets: FrameSet[]; ax?: number; ay?: number }>;
   buildings: Record<string, { w: number; h: number }>;
 }
 
-const units = new Map<string, { frames: Pix[][]; sets: FrameSet[] }>(); // by people, key and the look play draws
+export type GenLook = { frames: Pix[][]; sets: FrameSet[]; ax?: number; ay?: number };
+const units = new Map<string, GenLook>(); // by people, key and the look play draws
 const buildings = new Map<string, Pix>(); // by people and sheet id
 let loading: Promise<void> | null = null;
 
@@ -54,7 +56,7 @@ export function preloadGen(): Promise<void> {
         ...Object.entries(meta.units).map(async ([k, m]) => {
           const { d, w } = await image(`${base}${k}.png`);
           const frames = Array.from({ length: m.rows }, (_, r) => Array.from({ length: m.cols }, (_, i) => pixOf(d, w, i * m.fw, r * m.fh, m.fw, m.fh)));
-          units.set(f + (m.key ?? k) + m.variant, breathe(frames, m.sets));
+          units.set(f + (m.key ?? k) + m.variant, { ...breathe(frames, m.sets), ax: m.ax, ay: m.ay });
         }),
         ...Object.entries(meta.buildings).map(async ([id, m]) => {
           const { d, w } = await image(`${base}${id}.png`);
@@ -66,7 +68,7 @@ export function preloadGen(): Promise<void> {
 }
 
 /** A look's frames at 2× (our layout, our anchor doubled), or null where it has none (the Empire's Trebuchet). */
-export function genUnit(f: Faction, k: UnitKey, variant: string): { frames: Pix[][]; sets: FrameSet[] } | null {
+export function genUnit(f: Faction, k: UnitKey, variant: string): GenLook | null {
   // (a creature of the world's is the world's whoever holds it)
   const u = units.get(f + k + variant) ?? units.get('neutral' + k + variant);
   if (u || f !== 'coin' || !/^m\d+[kc]$/.test(variant)) return u ?? null;
@@ -87,7 +89,7 @@ export function genUnit(f: Faction, k: UnitKey, variant: string): { frames: Pix[
     const low = (i: number) => (rising ? i < d0 : (i >= i0 && i < i1) || (i >= a0 && i < a1));
     return row.map((p, i) => (low(i) ? kneel(rising ? row[i0] : p, foot) : p));
   });
-  const out = { frames, sets: man.sets };
+  const out = { frames, sets: man.sets, ax: man.ax, ay: man.ay };
   units.set(f + k + variant, out);
   return out;
 }
