@@ -113,9 +113,6 @@ function classify(v: number, f: Faction, k: BuildingKey): number {
 function rawArt(f: Faction, k: BuildingKey, links: number): Pix | null {
   if (k === 'wall') return null;
   // the Empire's art in the side's Age (the Age in the high bits of links, as paintMW reads it)
-  // (the generated look at 2×, its windows in our palette: pixel/genArt.ts)
-  const gen = genBuilding(f, k, links);
-  if (gen) return gen;
   if (f === 'crown') return empireArt(k, 'built', links >> 4, links & 15) ?? heroFor(f, k)?.draw() ?? null;
   const wild = f === 'wild' ? WILD_HERO[k] : f === 'rime' ? RIME_HERO[k] : f === 'coin' ? COIN_HERO[k] : undefined;
   if (wild) return wild.draw();
@@ -142,9 +139,34 @@ function litOf(f: Faction, k: BuildingKey, links: number, fw: number, fh: number
   if (lit) return lit;
   lit = { glow: null, lights: [] };
   litCache.set(key, lit);
+  // (the generated look at 2× keeps our layout but not our palette, so its lamps and fires are found in our own art:
+  // the pools are ours as they were, and the glow is ours doubled, its cores kept only where the gen look is lit there)
   const raw = rawArt(f, k, links);
-  const d = raw ? raw.w / fw : 0; // art pixels per sheet pixel: 1, or 2 for the generated art's
-  if (!raw || (d !== 1 && d !== 2) || raw.h !== fh * d) return lit;
+  if (!raw || raw.w !== fw || raw.h !== fh) return lit;
+  const own = scan(raw, f, k, lit);
+  if (!own) return lit;
+  const gen = genBuilding(f, k, links);
+  if (!gen || gen.w !== fw * 2 || gen.h !== fh * 2) {
+    for (let i = 0; i < own.px.length; i++) if (own.px[i]) own.px[i] = 0x1000000 | (own.px[i] & 0xffffff);
+    return (lit.glow = own), lit;
+  }
+  const glow = new Pix(gen.w, gen.h);
+  for (let y = 0; y < gen.h; y++)
+    for (let x = 0; x < gen.w; x++) {
+      const g = own.px[(y >> 1) * fw + (x >> 1)];
+      if (!g) continue;
+      const halo = g & 0x2000000,
+        v = gen.px[y * gen.w + x];
+      if (!halo && (!v || hsv(v & 0xffffff)[2] < 0.45)) continue;
+      glow.px[y * gen.w + x] = g;
+    }
+  for (let i = 0; i < glow.px.length; i++) if (glow.px[i]) glow.px[i] = 0x1000000 | (glow.px[i] & 0xffffff);
+  lit.glow = glow;
+  return lit;
+}
+
+/** A building's own art scanned for what shines: its light points pushed onto `lit`, and its glow (halo pixels flagged 0x2000000), or null when nothing does. */
+function scan(raw: Pix, f: Faction, k: BuildingKey, lit: Lit): Pix | null {
   const w = raw.w,
     h = raw.h;
   const cls = new Uint8Array(w * h);
@@ -209,11 +231,10 @@ function litOf(f: Faction, k: BuildingKey, links: number, fw: number, fh: number
       bh = y1 - y0 + 1;
     // gold trim is the same colour as lamplight: a window is a filled block, a forge or flame has a white core
     // (and window-sized: ripe wheat and haystacks share the colour, and glowed like lamps at night)
-    const a = d * d;
-    if (kind === WARM && !hot && (n < 3 * a || bw < 2 * d || bh < 2 * d || n < bw * bh * 0.5 || n > 14 * a || bw > 5 * d || bh > 6 * d)) continue;
-    if (kind === PANE && (n < 4 * a || hash2(x0, y0, k.length) > 0.6)) continue;
-    if (kind === MAGIC && n < 2 * a) continue;
-    if (kind === WISP && n > 9 * a) continue;
+    if (kind === WARM && !hot && (n < 3 || bw < 2 || bh < 2 || n < bw * bh * 0.5 || n > 14 || bw > 5 || bh > 6)) continue;
+    if (kind === PANE && (n < 4 || hash2(x0, y0, k.length) > 0.6)) continue;
+    if (kind === MAGIC && n < 2) continue;
+    if (kind === WISP && n > 9) continue;
     for (const j of comp) {
       const c = raw.px[j] & 0xffffff;
       // a doorway glows from the hearth behind it: brightest at the floor, fading up into the dark
@@ -234,7 +255,7 @@ function litOf(f: Faction, k: BuildingKey, links: number, fw: number, fh: number
     // the pool it throws lands on the ground in front of the wall it shines from
     const cx = sx / n,
       cy = sy / n;
-    const s = kind === PANE || kind === WISP ? 0.5 : Math.min(1, 0.55 + n / a / 20);
+    const s = kind === PANE || kind === WISP ? 0.5 : Math.min(1, 0.55 + n / 20);
     // (the Council's ley, the Night Elms' moonlight, the Rimeswarm's and the Gnash's Bitterium throw their own colour; the Elms', the
     // Council's and the Gnash's at half strength (every Council pylon and slot at full laid a mint carpet over its base), since each is a lamp and as torchlight they summed to an amber blaze before a Tree of
     // Strife, and a Tusla Coil's crystal at full strength washed its ground acid green)
@@ -242,12 +263,12 @@ function litOf(f: Faction, k: BuildingKey, links: number, fw: number, fh: number
     // (the Elms' pool is their moonlight's lavender heart as it is: the mean of its silver glass, half-way to white, threw
     // a green-white under the grade)
     const c = f === 'wild' ? MOON_HEART : lightOf(cr, cg, cb);
-    lit.lights.push({ x: (cx - w / 2) / d / PPU, z: S / 2 / PPU + 0.8, k: tinted && (f === 'wild' || f === 'horn' || f === 'well') ? s * 0.5 : s, c: tinted ? c : undefined });
+    lit.lights.push({ x: (cx - w / 2) / PPU, z: S / 2 / PPU + 0.8, k: tinted && (f === 'wild' || f === 'horn' || f === 'well') ? s * 0.5 : s, c: tinted ? c : undefined });
     void cy;
   }
-  if (!halo.length) return lit;
+  if (!halo.length) return null;
   // a dim halo two pixels out, dithered at its rim: the window lights the wall round it
-  const R = 2 * d;
+  const R = 2;
   for (const [j, kind, c] of halo) {
     const x = j % w,
       y = (j / w) | 0;
@@ -258,7 +279,7 @@ function litOf(f: Faction, k: BuildingKey, links: number, fw: number, fh: number
         if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
         const q = ny * w + nx;
         if (glow.px[q] && !(glow.px[q] & 0x2000000)) continue;
-        const r = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / d);
+        const r = Math.max(Math.abs(dx), Math.abs(dy));
         if (r === 2 && ((nx + ny) & 1)) continue;
         // (a doorway's own glow is its halo)
         if (kind === HEARTH) continue;
@@ -268,9 +289,7 @@ function litOf(f: Faction, k: BuildingKey, links: number, fw: number, fh: number
         if (!glow.px[q] || hsv(tint)[2] > hsv(prev)[2]) glow.px[q] = 0x3000000 | tint;
       }
   }
-  for (let i = 0; i < w * h; i++) if (glow.px[i]) glow.px[i] = 0x1000000 | (glow.px[i] & 0xffffff);
-  lit.glow = glow;
-  return lit;
+  return glow;
 }
 
 const quad = new THREE.PlaneGeometry(1, 1);

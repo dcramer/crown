@@ -131,7 +131,9 @@
           "description": "This is a coarse, blocky sprite of a mercenary company's watch wagon enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall timber watchtower of braced posts built on a heavy wheeled wagon bed, a lookout in a wide-brimmed hat on its railed top, cloth hangings down its sides, a pennant on a pole. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
           "why": "the first take drew the hangings as wooden frames with magenta edges"
         }
-      ]
+      ],
+      "shade": "barrels",
+      "shade_note": "ours draws three water casks round its top (the prompt called them hangings); shaded as barrels, the coordinator's night read"
     },
     "farm-0": {
       "tool": "edit_image_pro_flash",

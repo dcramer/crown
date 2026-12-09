@@ -26,6 +26,13 @@ its team paint keyed magenta, at 2×, redrawn by one edit on seed 7. What's new:
 - **Rerolls on seed 8**: the Watch Wagon (its hangings came back as wooden frames edged in magenta) and the Counting
   House (its gable pennants as one smear). The Bolt Yard and the Muster Post were tried again for a pennant pole and
   drew none either, so the first takes stay (`tried`).
+- **`shade: "barrels"`** (the Watch Wagon): ours draws three water casks round its top, and the edit gave them as flat team
+  blocks, which read as placeholders at night. Each team field is re-stepped as a cask: a stave line every third
+  column, lit on its left, shadowed on its right, two hoops darker still.
+- **Night light** (`src/pixel/lighting.ts`, every people): a generated building's lamps, fires and windows are found in
+  our own 1× art, because the edits keep our layout but not our exact lamp colours. The light pools are ours, and the
+  glow is ours doubled, with its cores kept only where the generated look is lit. Before this, the camps' cauldrons and
+  fires threw a dim speck where ours lay a wide amber pool.
 - **Values**: `PEOPLE=coin python3 tools/gen-art/value.py` puts every building at 0.78–1.24 of ours.
 - **Spend**: 105 generations of the Tier 2 subscription (17 edits). Credits untouched.
 
