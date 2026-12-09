@@ -3,7 +3,7 @@
  * The frame-time budget (AGENTS.md: 60 fps with 600 units fighting on screen at 1080p) as one fixed scene:
  * the Sundered Vale on a fixed seed, two AIs spectated, and 600 soldiers (300 a side, footmen, archers and
  * riders) in two close-ranked blocks locked on the open ground nearest the middle, all in the camera's view at
- * 3x (--scale; the game opens at 4x, which shows fewer); the fallen and anyone chased off the screen are replaced from the rear ranks, so 600 stay in
+ * 3x (--scale; the game opens at 5x at 1080p, which shows fewer); the fallen and anyone chased off the screen are replaced from the rear ranks, so 600 stay in
  * view all through the window. Reports the frame rate, frame-time percentiles, where a frame's main-thread work
  * goes (sim steps, AI think, fog, flow fields, looks and sprite batching, effects, HUD, terrain, the render
  * call), the GPU's time for the render where the driver exposes a timer, and the units on screen (mean and

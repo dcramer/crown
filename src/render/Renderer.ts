@@ -51,14 +51,16 @@ export class GameRenderer {
   readonly camera = new PixelCamera();
   readonly sunDir = new THREE.Vector3(-0.5, 0.85, 0.28).normalize();
   quality: Quality = 'high';
-  /** Screen pixels per art pixel: ~270 art rows and at least ~480 art columns on screen (4x at 1080p, 3x at
-   *  768p, 5x at 1440p, 8x at 4K), still about twice Warcraft II's field at 640x480. */
-  // (4x at 1080p, the user's call after the second review: at 3x roles blurred together in a melee; the
-  // width bound keeps phones and narrow windows from zooming in past a usable field; the wheel zooms out)
-  // (no cap above: capped at 5x, a 4K screen showed 2.6 times the 1080p field and every unit at half the size)
-  scale = Math.max(2, Math.round(Math.min(window.innerHeight / 270, window.innerWidth / 480)));
-  /** The closest the wheel zooms: 5x, or the screen's own opening zoom where that is closer (a 4K screen's 8x). */
-  readonly maxScale = Math.max(5, this.scale);
+  /** Screen pixels per art pixel: ~216 art rows and at least ~384 art columns on screen (5x at 1080p, 4x at
+   *  768p, 7x at 1440p, 10x at 4K). */
+  // (5x at 1080p, the user's call of 2026-12-09: units bigger, the generated 2x art holds up close. It was 4x
+  // after the second review, where at 3x roles blurred together in a melee. The width bound keeps phones and
+  // narrow windows from zooming in past a usable field; the wheel zooms out)
+  // (no cap above: capped, a 4K screen showed far more field than 1080p and every unit at a fraction of the size)
+  scale = Math.max(2, Math.round(Math.min(window.innerHeight / 216, window.innerWidth / 384)));
+  /** The closest the wheel zooms: ~135 art rows on screen (8x at 1080p, 16x at 4K), or the opening zoom where
+   *  that is closer (a phone's width-bound one). */
+  readonly maxScale = Math.max(this.scale, Math.round(window.innerHeight / 135));
   private rt: THREE.WebGLRenderTarget;
   private blitScene = new THREE.Scene();
   private blitCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
