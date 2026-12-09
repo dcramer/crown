@@ -182,3 +182,25 @@ on main (606991d6). The title is usable at 2.44 s cold and 2.37 s warm, against 
   740. GPU time is the same (0.39–0.77 ms) and draws stay at most 59.
 - `npm run smoke` passes, its determinism included. So do `determinism:ban`, `sim:boundary`, `tools/shell-test.mjs`
   and typecheck.
+
+## The themes' own art (PixelLab, branch `claude/tree-themes`): not landed; the last boulders landed
+
+The PixelLab session made each remaining theme its own folder:
+- autumn 4be75efe and swamp 0e4e69d1, by processing only;
+- winter b7c3612a, the forest's art remapped to our winter colours under our snow, plus four bare trees from one
+  generated sheet;
+- boulders 0, 1, 3, 4 and 5, from one generated sheet (438d1791).
+
+That round cost 12 generations; the trees stand at 68 of the 150 cap. Each was judged with `?treeart=` beside baked,
+by day and at night. Plates are in `themes/rejected-*`.
+
+- **Autumn: no.** The broadleaf crowns gain as before. The pines, though floored and cleared of lone ink, still read
+  darker and busier than baked's clean lit tiers, more so at night.
+- **Swamp: no.** With detail only at the rim and the lit face lifted, the crowns part, but the wood goes lighter and
+  flatter. Baked keeps its depth.
+- **Winter: no.** In a broadleaf patch (tile 228,196) the bare trees' fine twigs and the leafy bough edges gain. But
+  the Winterfold's woods are mostly pine, and there the snow shelves break into speckle where baked's are crisp bands.
+- **Boulders: landed** in `public/gen/trees/forest/` (`boulders-day-3x.png`), the same family as 2, 6, 7 and 8. The
+  forest, wasteland and volcanic maps draw all nine in 2× art now, and the field stones derive from them.
+
+So winter, autumn and swamp keep our stamps, doubled (`SPRITE_ART` ''). Their folders stay on the branch, not on main.
