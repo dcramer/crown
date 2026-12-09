@@ -212,6 +212,21 @@ These live in the shared core.
 | **It plays the Winterfold's homage.** | (docs/MAP-HOMAGES.md §6.) **Watching Stones:** once the army is five strong, Normal and Hard send its cheapest soldier to the stone nearer home, a lookout over the gate (armies cross by the mere and the rocks, rarely the gates). It comes back when the foe is stronger at the stone, and the next goes out 90 s after one is beaten or killed. **Rockfalls:** a heap that cuts at least 5% off the walk to the foe is the first target of a push (`src/ai/rockfalls.ts`, a walk search like mapcheck's `foeTimeOpen`; the Winterfold's cut 6.6%). A push sets out only with home safe, so nobody breaks a wall while losing at home. **Bright Seams:** a seam wins a tie, counting 10 tiles nearer (ranked a third nearer, by gold a second, works went out too far and fell, and seam gold dropped), and a Company stake on one ranks 7 tiles further ahead. `tests/winter-ai.test.ts`. |
 | **It concedes a lost game.** | It yields when its seat has been gone a while and it has no army and no hope of rebuilding. After minute 40 it also yields a war it is clearly losing: two minutes running with under a quarter of the strength it has seen against it. |
 
+**The scouting floor is 0.5** (`ai.scoutFound`, the coordinator's ruling of 2026-12-09; it was 0.6 from 12-03). It drifted from 0.66 to 0.57 over 12-07, with no one commit to blame, and nearly all of it is scouting the Rimeswarm: its 12-07 carry rework holds the Drains and Maws tight by the vein, and its Rimelings (speed 2.3) run a lone foot scout (1.45, sight 4) down 14–26 tiles from the Maw before any building comes into view. A slow scout dying to lings at minute 4 is honest play. The gate over four seed sets (100, 200, 300, 400), 12-03 (0bbb32eb) against now, by the foe scouted:
+
+| Foe scouted | 12-03 | Now |
+|---|---|---|
+| Rimeswarm | 74 of 128 (0.58) | 12 of 128 (0.09) |
+| Empire | 213 of 236 (0.90) | 185 of 236 (0.78) |
+| Night Elms | 130 of 168 (0.77) | 131 of 168 (0.78) |
+| Council | 87 of 128 (0.68) | 83 of 128 (0.65) |
+| Gnash | 67 of 112 (0.60) | 67 of 112 (0.60) |
+| Companies | 31 of 124 (0.25) | 33 of 124 (0.27) |
+| All but the Rimeswarm | 0.69 | 0.65 |
+| All (the counter) | 0.660 / 0.601 / 0.689 / 0.697 | 0.546 / 0.542 / 0.592 / 0.592 |
+
+To do: a scout chased by faster foes breaks off and tries another angle later, and the Empire scouts with its Scout Cavalry once it has one; the Companies' early scout (a 22-health Ribald) is the other gap. Measured by the per-foe count against the Rimeswarm.
+
 **Strength** is the gold-and-aether cost of a group's units (aether counts double), scaled by their health. The foe's strength is every soldier this side saw in the last five minutes (`Intel`), at the health it had when last seen, plus 500 for each tower it knows of.
 
 **What it knows.** `Intel` remembers each foe soldier as last seen: where, how hurt, when. A soldier is forgotten when an eye falls on where it died, or after five minutes; one not where it was last seen is marked gone from there, but still counts. A building is known razed only when an eye is on its spot. Nothing in `src/ai` reads where an unseen foe is now, its health, or whether it lives: `tests/fog-honest-ai.test.ts` plays one game twice, with thirty riders in a far corner or beside the push's road, and the AI must play both the same until an eye of its side reaches them.

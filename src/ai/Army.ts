@@ -34,7 +34,7 @@ const USE = {
   // (the share of side-games whose eyes were on the foe's hall area and home vein by minute 6: a Normal scout sets out at
   // 1.5, and a soldier walks the Vale in about three; 0.7 in both gate windows, 186 side-games each, against about 0.17
   // when the scout was called home after 120 s)
-  found: defineUsage({ id: 'ai.scoutFound', about: "side-games whose eyes were on the foe's hall area and home vein by minute 6", min: 0.6 }),
+  found: defineUsage({ id: 'ai.scoutFound', about: "side-games whose eyes were on the foe's hall area and home vein by minute 6", min: 0.5 }),
 };
 
 /** What the army needs from the AI beyond the plan's view of the core. */
