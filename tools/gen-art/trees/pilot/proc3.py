@@ -18,6 +18,12 @@ PINES = {'pine', 'smallPine', 'bigPine', 'olivePine', 'edgePine', 'tree-4', 'tre
 IN, RIM = float(_os.environ.get('IN', 1.0)), float(_os.environ.get('RIM', 1.0))
 SEP = int(_os.environ.get('SEP', 1))
 FT, ST = float(_os.environ.get('FT', -0.5)), float(_os.environ.get('ST', 1.1))
+# THEME (the theme's tone maps our raw palette in-game; a folder per theme, render/TreeSprites.ts):
+# autumn: its ramp takes a pine's darkest step to near black, so a pine never goes below ours and keeps no darker row
+#   inside its ink (they showed as black dots); swamp: its tone maps by value alone, so the take's detail is kept to the
+#   2-texel rim and every crown is our planes inside, or the wood flattens into one mat
+THEME = _os.environ.get('THEME', 'forest')
+SWLIFT = int(_os.environ.get('SWLIFT', 1))  # swamp: our lit face a step up inside, as the forest's
 meta = json.load(open(f'{OUT}/meta.json')) if os.path.exists(f'{OUT}/meta.json') else {'stamps': {}}
 def blur(vals, w, h, r):
     """Weighted mean of a sparse field {(x,y): v} at every (x,y) within the box radius r (weights fall off linearly)."""
@@ -84,13 +90,14 @@ for arg in sys.argv[3:]:
             # take may only hold or lift a step, in our shade (bottom two) only hold or drop one, and nothing reaches
             # the top step off the face, so each crown keeps one clear lit face against its shaded side
             n = len(ramp); o = ostep(p); pine = fam in PINES or id in PINES
-            if pine: v = max(0, min(n - 1, round(b + t)))
+            if THEME == 'swamp' and not rim: v = min(n - 1, o + 1) if SWLIFT and o >= n - 2 and not pine else o
+            elif pine: v = max(0, min(n - 1, round(b + t)))
             # on the face the step is ours or one above, by the take's detail alone (our blur would only pull its
             # edges down); in shade ours or one below, and only where the take is clearly darker
             elif o >= n - 2: v = min(n - 1, o + (1 if t > FT else 0))
             elif o <= 1: v = max(0, o - (1 if t < -ST else 0))
             else: v = min(n - 2, max(0, min(n - 1, round(b + t))))
-            step[p] = v
+            step[p] = max(v, o) if THEME == 'autumn' and pine else v
         # 2-texel clumps: a 3x3 mode within the class, ties to the texel's own step
         clump = {}
         for (x, y) in on:
@@ -100,7 +107,8 @@ for arg in sys.argv[3:]:
             m = max(cnt.values()); own = step[(x, y)]
             c = own if cnt.get(own, 0) >= m - 1 else max(cnt, key=lambda k: (cnt[k], -abs(k - own)))
             n = len(ramps[kind[(x, y)]]); o = ostep((x, y))
-            if fam in PINES or id in PINES: pass
+            if THEME == 'swamp' and not any((x + i, y + j) not in on for i in range(-2, 3) for j in range(-2, 3)): c = step[(x, y)]
+            elif fam in PINES or id in PINES: c = max(c, o) if THEME == 'autumn' else c
             elif o >= n - 2: c = max(c, o)
             elif o <= 1: c = min(c, o)
             if o < n - 2: c = min(c, n - 2)
@@ -116,11 +124,21 @@ for arg in sys.argv[3:]:
         inked = {(x, y) for (x, y) in on if ((1 if (x + 1, y) not in on else 0) - (1 if (x - 1, y) not in on else 0) + (1 if (x, y + 1) not in on else 0) - (1 if (x, y - 1) not in on else 0)) > 0}
         # crowns apart: the row inside the shaded side's ink a step darker, so where crown meets crown in a wood the gap
         # still reads (the art director's round-2 note: the leafy edges blurred into each other)
-        if SEP:
+        if SEP and not (THEME == 'autumn' and (fam in PINES or id in PINES)):
             for (x, y) in on:
                 if (x, y) not in inked and kind[(x, y)] == 'leaf' and ((x + 1, y) in inked or (x, y + 1) in inked):
                     clump[(x, y)] = max(0, clump[(x, y)] - 1)
+        # an autumn pine: its leaf tufts past our tiers no darker than our second step, and no lone ink texel (each read
+        # as a black dot under the autumn ramp)
+        ap = THEME == 'autumn' and (fam in PINES or id in PINES)
+        if ap:
+            for p in on - set(ours):
+                if kind[p] == 'leaf': clump[p] = max(clump[p], 1)
+            inked -= {(x, y) for (x, y) in inked if sum((x + i, y + j) in inked for i in (-1, 0, 1) for j in (-1, 0, 1)) < 3}
         for (x, y) in on:
+            if ap:
+                pp[x, y] = (INK if (x, y) in inked else ramps[kind[(x, y)]][max(clump[(x, y)], 1 if kind[(x, y)] == 'leaf' and (x, y) not in ours else 0)]) + (255,)
+                continue
             nx = (1 if (x + 1, y) not in on else 0) - (1 if (x - 1, y) not in on else 0)
             ny = (1 if (x, y + 1) not in on else 0) - (1 if (x, y - 1) not in on else 0)
             pp[x, y] = (INK if nx + ny > 0 else ramps[kind[(x, y)]][clump[(x, y)]]) + (255,)
