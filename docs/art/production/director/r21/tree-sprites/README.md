@@ -77,3 +77,22 @@ Alone, each stamp looks good. In a wood they are not clearly better than main, f
    pinewood read. The feathered generated pines lose the shelves.
 3. **Coverage.** A Vale wood draws from about 50 stamps. With 12 of them generated, textured crowns stand among our
    smooth ones and the wood reads as a patchwork. A family (every broad, every pine) must land whole to be judged.
+
+## Generated stamps, round 2: the broadleaf family reads better
+
+The second round (branch `claude/tree-pilot`, 43004534; 32 generations so far) keeps our form. Each texel takes our
+2× art's step blurred over 3 texels, and the take's detail moves it at most one step. The pines are blurred 1 texel,
+and each tier's lit top edge is restored. The broad family is whole: broad 0–7, greatBroad 0–2, smallBroad 0–4 and
+olive 0–1.
+
+Plates (main left, the flag on right):
+- `gen2-stamps.png`: ours above, theirs below, 2×.
+- `gen2-broadleaf-day.png`, `gen2-broadleaf-night.png`: 1:1.
+- `gen2-broadleaf-day-2x.png`: nearest-neighbour zoom.
+- `gen2-pinewood-day-2x.png`: five reprocessed pines among ours.
+
+The broadleaf wood is better than main by day and at night. Its crowns keep their lit clumps and gain the 2× leaf
+breakup at their edges that the units have, where main's read as smooth blobs. The reprocessed pines keep their
+shelves and can't be picked out among ours. Next is the rest of the forest's 49 tree stamps: the pine family, the
+rim and lone trees, and rust-0. The final plates follow when the set is whole. The round-2 stamps are on main too
+(`public/gen/trees/forest/`), but only `?trees=sprite` loads them, so nothing changes with the flag off.
