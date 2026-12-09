@@ -3,8 +3,8 @@
 Every neutral creature and every world site: the Sheep, Hill Troll, Warg and Pedlar's Wagon; the Gold Vein (rich, thin and
 worked out), Village, Pumphouse, Old Watchfire, Mending House, Ley Stones, Rockfall, Monster Lair, Watching Stone,
 Bridge, Strongbox and Relic. PixelLab drew them from our own sprites at twice our pixel density, as the peoples' are
-(`docs/art/production/gen-crown/` explains the engine side). **Landed switched off**: `'neutral'` is not in `GEN`
-(`src/pixel/genArt.ts`) until the coordinator accepts the plates and the gates pass.
+(`docs/art/production/gen-crown/` explains the engine side). **Switched on** (`'neutral'` in `GEN`, `src/pixel/genArt.ts`)
+after the coordinator's review of the plates and its three fixes (below), with the gates passed.
 
 ## Plates
 
@@ -42,8 +42,17 @@ grid edit split into its eight facings, imported as a PixelLab character, its wa
   drift pale, so their greys are rank-matched to ours both ways, at our own step (0.82–1.09 of ours by `value.py`). The
   Lair keeps the darker match (ours is a dark crag), and the Relic none (`values: false`: its shaft is violet light, not
   stone).
-- **`paint`** (a building's): the Lair's eyes are a literal red in ours (`hero/sites.ts`), but the edit keyed them as
-  team paint, which a neutral side draws grey; they are drawn in our red, lit on the top steps.
+- **`paint`** (a building's): the Lair's eyes are a literal red in ours (`hero/sites.ts`), and the Bridge post's lantern
+  a literal amber, but the edit keyed both as team paint, which a neutral side draws grey; they are drawn in our colours
+  (the eyes a bright red lit pale at the top, two clear pairs at 1080p, the coordinator's fix).
+- **`facets`** (a building's, `process.mjs`): the Rockfall and the Gold Vein came back covered in one-texel light speckle.
+  A 3×3 median of the stone's value, twice, clusters it into 2–3 texel facets and chips and leaves the boulders' broad
+  lit and shadowed planes; a lone gold fleck takes the stone round it.
+- **`seams`** (the Vein's rich and thin looks): gold only where ours has gold (doubled, a texel of slack), so the flecks
+  gather into our seam bands instead of salting the rock.
+- **`carve`** (`genWork`, the Rockfall's cracked states): only what our damage frame darkens hard is taken, cut into the
+  gen stone as its own colour in deep shadow with the texel below lit as the crack's lower lip, so the cracks follow
+  the boulders' form instead of lying on them as flat black lines.
 - **`values`** on the Hill Troll (0.95): its hide came back pale as stone.
 
 ## Rerolls
@@ -63,10 +72,17 @@ grid edit split into its eight facings, imported as a PixelLab character, its wa
 ## Spend
 
 186 generations of the subscription's 5,000 for the cycle: 14 building edits, 5 unit grid edits (the Warg twice), 4
-imports, about 20 clip groups (the Troll's attack twice). 669.5 generations left; the $14.31 of credits untouched.
+imports, about 20 clip groups (the Troll's attack twice). The review's three fixes were processing only, no generations.
+
+## Gates
+
+Smoke passed. perf-scene A/B (`--uncapped`, five runs a side, alternated, load 7–25): main 676 fps, this build 776,
+42–49 draws on both: no cost, within the noise.
 
 ## Gaps
 
-- `teamcheck --gen` has not been run on the world's things: only the Village, Pumphouse, Watchfire, Mending House and
-  Bridge carry team paint, and only once held.
+- `teamcheck --gen` draws a people's own roster only, so the held sites were checked on their sheets: the Village
+  (2.3% of the texels team paint, largest patch 44 px at 1×), Pumphouse (3.2%, 30), Watchfire (2.7%, 31) and Mending
+  House (5.0%, 27) all pass the 2% / 24 px bar. The Bridge's only "team paint" was its lantern (ours is amber, not team
+  paint), now `paint`ed in our amber.
 - The HUD busts and the codex pictures stay ours.

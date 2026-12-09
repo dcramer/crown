@@ -11,7 +11,7 @@ import type { FrameSet } from './mwUnits';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 
 /** The peoples drawn in generated art (each has public/gen/<people>/meta.json); `neutral`, the world's creatures and sites. */
-const GEN: (Faction | 'neutral')[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
+const GEN: (Faction | 'neutral')[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin', 'neutral'];
 
 interface Meta {
   units: Record<string, { key?: string; variant: string; fw: number; fh: number; cols: number; rows: number; sets: FrameSet[] }>;
@@ -132,19 +132,32 @@ export const genSite = (k: BuildingKey) => buildings.has(`neutral${k}-0`);
 
 /**
  * A working building's work frame at 2×: the gen look with what our own work frame changes from our built frame
- * (a beater down, a vat's boil, a rocket's glow) laid over it, doubled, so a gen drum keeps its beat.
+ * (a beater down, a vat's boil, a rocket's glow) laid over it, doubled, so a gen drum keeps its beat. `carve` (a
+ * Rockfall's cracks): only what ours darkens hard is taken, cut into the gen stone as its own colour in deep shadow
+ * with the texel under it lit as the crack's lower lip (light from the upper left), not our flat line on its grain.
  */
-export function genWork(g: Pix, built: Pix, work: Pix): Pix {
+export function genWork(g: Pix, built: Pix, work: Pix, carve = false): Pix {
   const q = new Pix(g.w, g.h);
   q.px.set(g.px);
   if (built.w * 2 !== g.w || built.h * 2 !== g.h || work.w !== built.w || work.h !== built.h) return q;
+  const cut = carve ? new Uint8Array(g.px.length) : null;
   for (let y = 0; y < g.h; y++)
     for (let x = 0; x < g.w; x++) {
-      const j = (y >> 1) * built.w + (x >> 1);
-      if (work.px[j] !== built.px[j]) q.px[y * g.w + x] = work.px[j];
+      const j = (y >> 1) * built.w + (x >> 1),
+        k = y * g.w + x;
+      if (work.px[j] === built.px[j]) continue;
+      const r = cut && g.px[k] && work.px[j] && built.px[j] ? luma(work.px[j]) / luma(built.px[j]) : 1;
+      if (r < 0.45) (q.px[k] = tone(g.px[k], 0.4)), (cut![k] = 1);
+      // (the rest of what ours changes as it breaks is its grain drawn afresh: the gen stone keeps its own)
+      else if (!cut) q.px[k] = work.px[j];
     }
+  if (cut)
+    for (let k = 0; k < cut.length - g.w; k++) if (cut[k] && !cut[k + g.w] && g.px[k + g.w]) q.px[k + g.w] = tone(g.px[k + g.w], 1.3);
   return q;
 }
+
+/** A colour's channels times `f`, clamped. */
+const tone = (v: number, f: number) => 0x1000000 | (Math.min(255, ((v >> 16) & 255) * f) << 16) | (Math.min(255, ((v >> 8) & 255) * f) << 8) | Math.min(255, (v & 255) * f);
 
 /** Half a 2× frame back to our grid, for what reads the sheet's pixels (hit masks, spans, shadows): each 2×2 block's commonest colour, ties to the darkest. */
 export function halve(p: Pix): Pix {

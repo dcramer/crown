@@ -323,7 +323,7 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
     const plain = g && links && genSite(k) ? buildingFrames(f, k, team, 0) : null;
     const at = (st: string, i: number) => {
       const w = genBuilding(f, k, links, st);
-      return w && plain ? genWork(w, plain[i], frames[i]) : w;
+      return w && plain ? genWork(w, plain[i], frames[i], k === 'rocks') : w;
     };
     s = g
       ? genSheet([stages.map((st, i) => (st.startsWith('work') ? work(i) : (at(st, i) ?? double(frames[i]))))], team, ax, ay)

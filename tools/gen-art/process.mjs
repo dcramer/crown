@@ -126,6 +126,8 @@ for (const [id, p] of Object.entries(prompts.buildings)) {
     lighten: p.lighten ?? prompts.lighten ?? false,
     teamUp: p.teamUp ?? 0,
     paint: p.paint ?? null,
+    facets: p.facets ?? 0,
+    seams: !!p.seams,
     // `values: false` (a building's): no value matching (the relic's pale violet shaft is no stone)
     values: p.values ?? true,
   });
@@ -255,6 +257,41 @@ async function run(job) {
       (mx - mn) / mx < 0.3 &&
       !magenta(d[i], d[i + 1], d[i + 2])
     );
+  };
+  // `facets` (a building's): the take's single-texel speckle on stone, which reads as sandpaper at play size, taken
+  // into the facet round it (each grey's value the median of its 3×3 stone, so a run two texels wide holds), and a
+  // fleck of gold with fewer than two gold neighbours given to the stone, so the gold left runs in seams
+  const facets = (im, passes) => {
+    const { width: w, height: h } = im,
+      d = im.data;
+    const gold = (s, i) => s[i + 3] && s[i] > 120 && s[i] - s[i + 2] > 70 && s[i + 1] > s[i + 2] + 30 && s[i] >= s[i + 1];
+    for (let pass = 0; pass < passes; pass++) {
+      const s = new Uint8ClampedArray(d);
+      for (let y = 1; y < h - 1; y++)
+        for (let x = 1; x < w - 1; x++) {
+          const i = (y * w + x) * 4;
+          if (!s[i + 3]) continue;
+          const g = gold(s, i);
+          let n = 0;
+          const near = [];
+          for (let dy = -1; dy <= 1; dy++)
+            for (let dx = -1; dx <= 1; dx++) {
+              const j = i + (dy * w + dx) * 4;
+              if (gold(s, j)) n++;
+              else if (stony(s, j)) near.push(j);
+            }
+          if (g ? n - 1 >= 2 : !stony(s, i)) continue;
+          if (near.length < 5) continue;
+          near.sort((a, b) => luma(s[a], s[a + 1], s[a + 2]) - luma(s[b], s[b + 1], s[b + 2]));
+          const m = near[near.length >> 1];
+          if (g) {
+            for (let c = 0; c < 3; c++) d[i + c] = s[m + c];
+            continue;
+          }
+          const k = luma(s[m], s[m + 1], s[m + 2]) - luma(s[i], s[i + 1], s[i + 2]);
+          for (let c = 0; c < 3; c++) d[i + c] = s[i + c] + k;
+        }
+    }
   };
   // a unit's frame, its values matched to ours where the people asks (`values`)
   const loadV = async (src) => {
@@ -707,6 +744,7 @@ async function run(job) {
         if (im.data[i + 3] && magenta(im.data[i], im.data[i + 1], im.data[i + 2]))
           im.data.set(job.paint[im.data[i + 2] >= 0xf4 ? 1 : 0], i);
     clean(im);
+    if (job.facets) facets(im, job.facets);
     // `trim` (a building's): a pad the edit drew under the foot, cut at its neck, this many rows up from the take's
     // bottom (the Shrine of the Hand's oval of dirt, the yurts' flared mat: lit, so the dark-run cut below misses them)
     // (...then every hole the outside can't reach, which the take's background removal punched round its paint, grown
@@ -948,6 +986,40 @@ async function run(job) {
       dx = Math.round(W / 2 - (g.x0 + g.x1 + 1) / 2),
       dy = ob.y1 * 2 + 1 - g.y1 + job.lift;
     blit(out, im, dx, dy);
+    // `seams` (a vein's): the take's gold kept only within a texel of our own seams, so it runs in our bands rather
+    // than salted over the whole face; a fleck outside them is given the stone round it
+    if (job.seams) {
+      const gold = (s, i) => s[i + 3] && s[i] > 120 && s[i] - s[i + 2] > 70 && s[i + 1] > s[i + 2] + 30 && s[i] >= s[i + 1];
+      const s = new Uint8ClampedArray(out.data),
+        d = out.data;
+      for (let y = 1; y < H - 1; y++)
+        for (let x = 1; x < W - 1; x++) {
+          const i = (y * W + x) * 4;
+          if (!gold(s, i)) continue;
+          let ours = false;
+          for (let ey = -1; ey <= 1 && !ours; ey++)
+            for (let ex = -1; ex <= 1 && !ours; ex++) {
+              const X = (x >> 1) + ex,
+                Y = (y >> 1) + ey;
+              ours = X >= 0 && Y >= 0 && X < o1.width && Y < o1.height && gold(o1.data, at(o1, X, Y));
+            }
+          if (ours) continue;
+          const near = [];
+          for (let r = 1; r <= 3 && near.length < 3; r++)
+            for (let dy = -r; dy <= r; dy++)
+              for (let dx = -r; dx <= r; dx++) {
+                const X = x + dx,
+                  Y = y + dy;
+                if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+                const j = (Y * W + X) * 4;
+                if (stony(s, j) && !gold(s, j)) near.push(j);
+              }
+          if (!near.length) continue;
+          near.sort((a, b) => luma(s[a], s[a + 1], s[a + 2]) - luma(s[b], s[b + 1], s[b + 2]));
+          const m = near[near.length >> 1];
+          for (let c = 0; c < 3; c++) d[i + c] = s[m + c];
+        }
+    }
     // ...and nothing the take drew past our own foot: in the bottom six texels (1×), a texel where ours (doubled, a
     // texel of slack) is empty is cut and the edge it leaves re-inked. Ours carries the footing (the art director's)
     if (job.foot !== false) {
