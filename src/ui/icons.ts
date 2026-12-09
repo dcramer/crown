@@ -52,9 +52,12 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, make: Make, team
     return url;
   }
   const box = ICON[size];
+  // The Empire's buildings are generated at 2× (pixel/genArt.ts): the portrait fits the whole building from that 2×,
+  // shrunk smoothly where it won't fit whole (a crop of 2× art is a close-up of a wall, not the building)
+  const fine = kind === 'building' && faction === 'crown' && size === 'xl';
   // (the portrait can lose a little more of a tall building's roof and yard than a button can)
-  const slack = size === 'xl' ? 1.34 : 1.18;
-  const src = portraitCanvas(kind, key, faction, team, [box.w * slack, box.h * slack]);
+  const slack = fine ? 1 : size === 'xl' ? 1.34 : 1.18;
+  const src = portraitCanvas(kind, key, faction, team, fine ? undefined : [box.w * slack, box.h * slack]);
   const d = src.getContext('2d')!.getImageData(0, 0, src.width, src.height).data;
   let x0 = src.width,
     y0 = src.height,
@@ -87,12 +90,13 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, make: Make, team
       // one (a wall, a plinth) that fits whole at 3× takes it, the scale the units' busts already show at
       const cap = size !== 'lg' ? 99 : bw * 3 <= W && bh * 3 <= H ? 3 : 2;
       s = Math.min(cap, Math.floor(Math.min((W * slack) / bw, (H * slack) / bh)));
-      if (s < 1) s = Math.min(W / bw, H / bh);
+      if (s < 1) s = Math.min(W / bw, H / bh, fine ? 1 : Infinity);
       // a tall building (a tower, a spire, a stalk) too tall for the button at 2× was a sliver at 1×: it takes 2×
       // where its width allows, and loses its foot rather than its roof
       else if (size === 'lg' && s === 1 && bh > bw * 1.6 && bw * 2 <= W * 1.05) s = 2;
     }
     o.imageSmoothingEnabled = s < 1;
+    o.imageSmoothingQuality = 'high';
     const dw = Math.round(bw * s),
       dh = Math.round(bh * s);
     const dx = Math.round((W - dw) / 2);

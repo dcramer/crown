@@ -3,10 +3,11 @@
  * The generated art's plates (docs/art/production/gen-crown/): each scene staged twice on the same seed, main's build
  * on the left and this build on the right, under the real grade with the HUD hidden (the 1280×720 shot keeps it).
  *
- *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--only base,town,fight,crowd,shot]
+ *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--only base,town,fight,crowd,shot,teams]
  *
  * Scenes: the Empire's base in each Age by day (Ages 0 and 3 at night too), every Empire building in Ages 1 and 3 (over two plates),
  * an Empire vs Gnash fight of 24 a side, a crowd of the Empire's whole roster for role reading, and a 1280×720 shot.
+ * `teams` (--url a dev server) stages that fight with the Empire in red, then teal, against a red Gnash.
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -120,11 +121,17 @@ function stage([scene, age, night]) {
   return at;
 }
 
-async function shoot(base, scene, age, night, size) {
+async function shoot(base, scene, age, night, size, dye) {
   const p = await b.newPage({ viewport: size });
   p.on('pageerror', (err) => console.error('pageerror:', err.message));
   await p.goto(`${base}/?play=1&f=crown&e=horn&d=easy&seed=7`);
   await p.waitForFunction(() => window.game?.hud && window.game.frameNo > 0, null, { timeout: 120000, polling: 100 });
+  // `dye`: the Empire's seat wears another seat's colour (a dev server's own palette module, before any soldier is drawn)
+  if (dye !== undefined)
+    await p.evaluate(async (t) => {
+      const pal = await import('/src/pixel/palette.ts');
+      pal.TEAM_RAMPS[0].splice(0, 6, ...pal.TEAM_RAMPS[t]);
+    }, dye);
   if (scene !== 'shot') await p.addStyleTag({ content: 'body *:not(canvas){visibility:hidden !important} canvas{visibility:visible !important}' });
   const at = await p.evaluate(stage, [scene, age, night]);
   // a fight is shot once it has closed; a crowd mid-stride; everything else as it stands
@@ -143,13 +150,13 @@ async function shoot(base, scene, age, night, size) {
 }
 
 /** Main left, this build right, at 1:1, each cropped to its middle `cw` columns, a label over each. */
-async function plate(name, l, r, size, cw) {
+async function plate(name, l, r, size, cw, labels = ['main', 'generated (2× density)']) {
   const p = await b.newPage({ viewport: { width: cw * 2, height: size.height } });
   const src = (x) => `data:image/png;base64,${x.png.toString('base64')}`;
   const half = (x, label) =>
     `<div style="position:relative;width:${cw}px;height:${size.height}px;overflow:hidden"><img src="${src(x)}" style="position:absolute;left:${(cw - size.width) / 2}px;top:0;image-rendering:pixelated">` +
     `<span style="position:absolute;left:8px;top:6px;font:600 14px sans-serif;color:#e8dcc0;background:#000a;padding:2px 6px">${label}</span></div>`;
-  await p.setContent(`<body style="margin:0;display:flex">${half(l, 'main')}${half(r, 'generated (2× density)')}</body>`);
+  await p.setContent(`<body style="margin:0;display:flex">${half(l, labels[0])}${half(r, labels[1])}</body>`);
   await p.waitForTimeout(200);
   await p.screenshot({ path: `${out}/${name}.png` });
   await p.close();
@@ -164,6 +171,11 @@ if (only.includes('town')) for (const t of ['towna', 'townb']) for (const [age, 
 if (only.includes('fight')) jobs.push(['fight', 'fight', 2, false, HD, 1440]);
 if (only.includes('crowd')) jobs.push(['crowd', 'crowd', 2, false, HD, 960]);
 if (only.includes('shot')) jobs.push(['shot-1280x720', 'shot', 0, false, { width: 1280, height: 720 }, 1280]);
+// the team colour test (on --url, a dev server): the Empire in red against the Gnash in red, and in teal
+if (only.includes('teams')) {
+  const [l, r] = [await shoot(ours, 'fight', 2, false, HD, 1), await shoot(ours, 'fight', 2, false, HD, 7)];
+  await plate('fight-teams', l, r, HD, 1440, ['Empire red vs Gnash red', 'Empire teal vs Gnash red']);
+}
 for (const [name, scene, age, night, size, cw] of jobs) {
   const [l, r] = [await shoot(main, scene, age, night, size), await shoot(ours, scene, age, night, size)];
   await plate(name, l, r, size, cw);

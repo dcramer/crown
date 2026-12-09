@@ -19,6 +19,7 @@ node tools/gen-art/plates.mjs --main <main's server> --url <this build's server>
 | `base-age{0..3}-day.png`, `base-age{0,3}-night.png` | The base at the 1080p default zoom (4×): the Town Sentry of that Age, a Barracks, two Houses, the line and the bows |
 | `town{a,b}-age{1,3}-day.png`, `town{a,b}-age3-night.png` | Every Empire building of the Age over two plates: the Castle, Wonder, Arcane, Chapel and Stables (a); the rest (b) |
 | `fight.png` | Empire vs Gnash, 24 a side, four seconds into the clash, in the Castle Age. The Empire fields its line, Knights, Archers, a Longbowman and a Monk |
+| `fight-teams.png` | The same fight on this build alone with the Empire in red against a red Gnash, then in teal: the side reads without the rings (`--only teams`, on a dev server) |
 | `crowd.png` | The whole roster mixed, three of each, half of them walking, for telling the roles apart at play size |
 | `shot-1280x720.png` | A 1280×720 window as played, HUD on (3×, so a 2× texel is 1.5 screen pixels) |
 | `sheets-units-*.png`, `sheets-buildings-{a,b}.png` | The sheets themselves in team blue, for the Empire owner to rule on (`tools/gen-art/sheets.py`) |
@@ -32,6 +33,9 @@ node tools/gen-art/plates.mjs --main <main's server> --url <this build's server>
   - A later look is an edit of the earlier one on a 3×2 grid of its five facings.
   - Each is imported as a v3 character and animated in v3 (walk, attack, die), four frames per clip, over five
     facings. The other three facings are mirrors.
+  - The riders (Scout Cavalry to Paladin, and Dame Isolde) were edited again for the side's colour: a full-height
+    cross on the caparison and the surcoat (Isolde's on her cape where it hangs over the horse), then imported and
+    animated anew. Their team share went from 2–4% of the figure to 9–13% (ours is 12–14%); Isolde's from 1.5% to 8%.
 - **Buildings.** Each Age's first look is our sprite at 2× (nearest), redrawn finely by an image edit, so it keeps our
   layout and footprint. Each later Age is an edit of the Age before: the same building with only its materials
   changed.
@@ -40,8 +44,12 @@ node tools/gen-art/plates.mjs --main <main's server> --url <this build's server>
   - Age 3: limestone, slate and thin gold.
 - **Processing.** `tools/gen-art/process.mjs`:
   - snaps every take to our sprite's own colours, and keys the prompt magentas onto the team placeholder;
-  - greys stone by its `tone`, re-leads the windows in our glass so they light at night, and registers each clip on
-    our idle's feet;
+  - gives a building's stone, plaster and slate our sprite's values: each grey's rank among the take's greys takes
+    the value at that rank among ours, a step under, never lighter, and greyed. Takes drift pale and cream (the late
+    Ages most), and a cream wall lit like a lamp at night. `tools/gen-art/value.py` holds each building to within
+    about 15% of ours;
+  - draws a one-texel ink line round a building's outer silhouette, as ours has;
+  - re-leads the windows in our glass so they light at night, and registers each clip on our idle's feet;
   - writes `public/gen/crown/`.
 - **Engine.**
   - `src/pixel/genArt.ts` loads the sheets.
@@ -51,10 +59,11 @@ node tools/gen-art/plates.mjs --main <main's server> --url <this build's server>
     covers 2×2 texels, unchanged.
 - **HUD.**
   - An Empire unit's bust is cut from its generated idle at that art's own 2× (`busts.ts` genBust).
-  - A building's icon is its generated look in its first Age, halved to our grid where 2× won't fit the box.
+  - A building's button icon is its generated look in its first Age, halved to our grid where 2× won't fit. The
+    selection portrait fits the whole building from the 2×, shrunk smoothly where it won't fit whole.
   - The Empire's painted busts are deleted; only the Trebuchet's remains.
-- **Spend.** The whole Empire took 744 generations of the Tier 2 subscription's 5,000 for the cycle. Credits were
-  untouched ($14.31).
+- **Spend.** The whole Empire took 744 generations of the Tier 2 subscription's 5,000 for the cycle, and the riders'
+  team-colour pass 151 more. Credits were untouched ($14.31).
 
 ## Known gaps
 
@@ -68,5 +77,7 @@ node tools/gen-art/plates.mjs --main <main's server> --url <this build's server>
 - **The owner's open calls.**
   - The Monk's relic hangs at his hip rather than behind the shoulder.
   - The Sapper's barrow sits at his feet facing north.
+- **Team colour still short.** The Monks carry the side on a small breast cross (under 1% of the figure, against our
+  14%), and the Archer's last look (ranged-4) 5.5% against 15%.
 - **Small blemishes.** A few gold specks are left on the Wonder's spires and the Feudal Watch Tower. The Stables stand
   ten rows taller than ours doubled.

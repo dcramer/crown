@@ -1,5 +1,5 @@
 {
-  "about": "The generated art (docs/art/production/gen-crown/): every PixelLab call behind the checked-in sheets, so a take can be traced or re-rolled. Inputs named as files: ours/<id>.png is our own sprite (tools/gen-art/export.mjs), keyed = its team paint painted magenta, 2x/4x = nearest-neighbour. Palettes are our sprite's own colours plus six magentas (#500048 #800074 #b000a0 #d800c8 #f030e0 #ff80f4) that process.mjs keys to TEAM_KEY. PixelLab's terms: outputs are not used to train any model. Never generated at build time.",
+  "about": "The generated art (docs/art/production/gen-crown/): every PixelLab call behind the checked-in sheets, so a take can be traced or re-rolled. Inputs named as files: ours/<id>.png is our own sprite (tools/gen-art/export.mjs), keyed = its team paint painted magenta, 2x/4x = nearest-neighbour. Palettes are our sprite's own colours plus six magentas (#500048 #800074 #b000a0 #d800c8 #f030e0 #ff80f4) that process.mjs keys to TEAM_KEY. PixelLab's terms: outputs are not used to train any model. Never generated at build time. A building's stone takes our sprite's values in process.mjs (it once had a per-sheet tone).",
   "units": {
     "worker": {
       "character": {
@@ -487,8 +487,8 @@
         "mode": "v3",
         "body_type": "quadruped",
         "template": "horse",
-        "reference": "the pro rotations, mirrored west",
-        "id": "4d1f9f8d-ceea-47c1-9078-5ae2a4244fc0"
+        "reference": "the team edit's facings, mirrored west",
+        "id": "8a4fd0b1-295f-4dad-8dec-2d4fd563f2c8"
       },
       "anims": {
         "walk": "walk",
@@ -498,9 +498,19 @@
       "actions": {
         "walk": "the horse walks forward at a steady trot, legs stepping, body level; the rider sits upright holding the lance straight up with its pennon",
         "attack": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again",
-        "die": "the horse stumbles and falls onto its side, the rider thrown down beside it, both lying still"
+        "die": "the horse's legs buckle and it collapses all the way down onto the ground, lying flat on its side with the rider slumped across it, both still; the dark horse stays dark; no dust"
       },
-      "rerolls": {
+      "team": {
+        "tool": "edit_image_pro_flash",
+        "source": "the look's five facings (start over rotations) in one 3x2 sheet",
+        "seed": 7,
+        "use_color_palette_correction": true,
+        "job": "d5906841-f926-43d3-b5b5-336098f6953d",
+        "why": "the side read only off the ring: a small cross on a cream caparison (2-4% of the figure in team paint against our 9-12%); the coordinator and the art director asked for a full-height cross",
+        "description": "This sheet shows one horseman in five facings. Change ONLY the team crosses, in every facing: the horse's off-white caparison carries a BIG bold magenta cross whose upright bar runs the full height of the cloth, from its top edge down to its hem, and whose crossbar reaches both side edges, each bar about a fifth of the cloth's width; and the rider's off-white surcoat carries the same bold full-height magenta cross. Seen from behind, the cross is on the caparison over the horse's rump. Keep everything else exactly: each figure's pose, facing, size, place in the sheet and dark outline, ... the upright lance and its magenta pennon. Magenta only on the crosses and the pennon."
+      },
+      "import_before_team": "4d1f9f8d-ceea-47c1-9078-5ae2a4244fc0",
+      "rerolls_before_team": {
         "die-2": {
           "why": "the horse reared in dust and never fell",
           "action": "the horse's legs buckle and it collapses down onto the ground, lying flat on its side with the rider slumped across it, both still; no dust"
@@ -523,7 +533,8 @@
         "mode": "v3",
         "body_type": "quadruped",
         "template": "horse",
-        "id": "f273d7cb-a71a-493d-b744-b360484b5684"
+        "id": "8c66e071-4dd7-4b9d-91dc-e903815b5805",
+        "reference": "the team edit's facings, mirrored west"
       },
       "anims": {
         "walk": "walk",
@@ -532,9 +543,19 @@
       },
       "actions": {
         "walk": "the horse walks forward at a steady trot, legs stepping, body level; the rider sits upright holding the lance straight up with its pennon",
-        "attack": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again",
-        "die": "the horse stumbles and falls onto its side, the rider thrown down beside it, both lying still"
-      }
+        "attack": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again; no flash, no spark, no glow",
+        "die": "the horse's legs buckle and it collapses all the way down onto the ground, lying flat on its side with the rider slumped across it, both still; the dark horse stays dark; no dust"
+      },
+      "team": {
+        "tool": "edit_image_pro_flash",
+        "source": "the look's five facings (start over rotations) in one 3x2 sheet",
+        "seed": 7,
+        "use_color_palette_correction": true,
+        "job": "5cfb5a01-a396-40a6-ac44-2ab37823655b",
+        "why": "the side read only off the ring: a small cross on a cream caparison (2-4% of the figure in team paint against our 9-12%); the coordinator and the art director asked for a full-height cross",
+        "description": "This sheet shows one armoured knight on horseback in five facings. Change ONLY the team crosses, in every facing: the horse's long off-white caparison carries a BIG bold magenta cross whose upright bar runs the full height of the cloth, from its top edge down to its hem, and whose crossbar reaches both side edges, each bar about a fifth of the cloth's width; and the knight's surcoat or shield face carries the same bold full-height magenta cross. Seen from behind, the cross is on the caparison over the horse's rump. Keep everything else exactly: each figure's pose, facing, size, place in the sheet and dark outline, ... the upright lance and its magenta pennon. Magenta only on the crosses and the pennon."
+      },
+      "import_before_team": "f273d7cb-a71a-493d-b744-b360484b5684"
     },
     "cavalry-3": {
       "key": "cavalry",
@@ -552,7 +573,8 @@
         "mode": "v3",
         "body_type": "quadruped",
         "template": "horse",
-        "id": "7af7d204-67a0-4479-b6e3-efaf004f2cb4"
+        "id": "2e8e51be-9e66-4dc7-9ffb-23c85d3d8786",
+        "reference": "the team edit's facings, mirrored west"
       },
       "anims": {
         "walk": "walk",
@@ -561,9 +583,19 @@
       },
       "actions": {
         "walk": "the horse walks forward at a steady trot, legs stepping, body level; the rider sits upright holding the lance straight up with its pennon",
-        "attack": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again",
-        "die": "the horse's legs buckle and it collapses down onto the ground, lying flat on its side with the rider slumped across it, both still; no dust"
-      }
+        "attack": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again; no flash, no spark, no glow",
+        "die": "the horse's legs buckle and it collapses all the way down onto the ground, lying flat on its side with the rider slumped across it, both still; the dark horse stays dark; no dust"
+      },
+      "team": {
+        "tool": "edit_image_pro_flash",
+        "source": "the look's five facings (start over rotations) in one 3x2 sheet",
+        "seed": 7,
+        "use_color_palette_correction": true,
+        "job": "7fa7bfd2-e686-4830-bcf0-7b87cb842c88",
+        "why": "the side read only off the ring: a small cross on a cream caparison (2-4% of the figure in team paint against our 9-12%); the coordinator and the art director asked for a full-height cross",
+        "description": "This sheet shows one armoured knight on horseback in five facings. Change ONLY the team crosses, in every facing: the horse's long off-white caparison carries a BIG bold magenta cross whose upright bar runs the full height of the cloth, from its top edge down to its hem, and whose crossbar reaches both side edges, each bar about a fifth of the cloth's width; and the knight's surcoat or shield face carries the same bold full-height magenta cross. Seen from behind, the cross is on the caparison over the horse's rump. Keep everything else exactly: each figure's pose, facing, size, place in the sheet and dark outline, ... the upright lance and its magenta pennon. Magenta only on the crosses and the pennon."
+      },
+      "import_before_team": "7af7d204-67a0-4479-b6e3-efaf004f2cb4"
     },
     "cavalry-4": {
       "key": "cavalry",
@@ -581,7 +613,8 @@
         "mode": "v3",
         "body_type": "quadruped",
         "template": "horse",
-        "id": "f1cea3ae-c5a9-4795-a526-a48f84ec0b92"
+        "id": "2c6e81df-d805-4b98-b39a-79614704dd59",
+        "reference": "the team edit's facings, mirrored west"
       },
       "anims": {
         "walk": "walk",
@@ -590,10 +623,20 @@
       },
       "actions": {
         "walk": "the horse walks forward at a steady trot, legs stepping, body level; the rider sits upright holding the lance straight up with its pennon",
-        "attack": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again",
-        "die": "the horse's legs buckle and it collapses down onto the ground, lying flat on its side with the rider slumped across it, both still; no dust"
+        "attack": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again; no flash, no spark, no glow",
+        "die": "the horse's legs buckle and it collapses all the way down onto the ground, lying flat on its side with the rider slumped across it, both still; the dark horse stays dark; no dust"
       },
-      "rerolls": {
+      "team": {
+        "tool": "edit_image_pro_flash",
+        "source": "the look's five facings (start over rotations) in one 3x2 sheet",
+        "seed": 7,
+        "use_color_palette_correction": true,
+        "job": "92bb74ca-9274-4222-8e24-c3965c51e3e2",
+        "why": "the side read only off the ring: a small cross on a cream caparison (2-4% of the figure in team paint against our 9-12%); the coordinator and the art director asked for a full-height cross",
+        "description": "This sheet shows one armoured knight on horseback in five facings. Change ONLY the team crosses, in every facing: the horse's long off-white caparison carries a BIG bold magenta cross whose upright bar runs the full height of the cloth, from its top edge down to its hem, and whose crossbar reaches both side edges, each bar about a fifth of the cloth's width; and the knight's surcoat or shield face carries the same bold full-height magenta cross. Seen from behind, the cross is on the caparison over the horse's rump. Keep everything else exactly: each figure's pose, facing, size, place in the sheet and dark outline, ... the upright lance and its magenta pennon. Magenta only on the crosses and the pennon."
+      },
+      "import_before_team": "f1cea3ae-c5a9-4795-a526-a48f84ec0b92",
+      "rerolls_before_team": {
         "die-ne": {
           "why": "facing north-east the horse stayed standing",
           "action": "the horse's legs buckle and it collapses all the way down onto the ground, lying flat on its side with the rider slumped across it, both still; the dark horse stays dark; no dust"
@@ -846,8 +889,8 @@
         "mode": "v3",
         "body_type": "quadruped",
         "template": "horse",
-        "reference": "the south alone; v3 drew the other facings",
-        "id": "f4e031e6-55aa-4bf7-a174-7b419bc9e5d2"
+        "reference": "the team edit's facings, mirrored west",
+        "id": "3db64976-5d70-46e7-8a8d-6e05a91214f3"
       },
       "anims": {
         "walk": "walk",
@@ -857,9 +900,29 @@
       "actions": {
         "walk": "the white warhorse walks forward at a stately trot, body level; she holds the greatsword angled forward and down, her cape lifting",
         "attack": "she swings the greatsword in a wide cut down to the side and back to its angle, the horse steady beneath her",
-        "die": "the white horse's legs buckle and it collapses down onto the ground, lying on its side with her slumped across it, both still; no dust"
+        "die": "the white horse stumbles, its legs fold under it and it falls over onto its side on the ground; she falls with it; both end lying flat and still on the ground; no dust"
       },
-      "rerolls": {
+      "team": {
+        "tool": "edit_image_pro_flash",
+        "source": "her S, SE, E and NE in one 2x2 sheet (128 each), and her N alone",
+        "seed": 11,
+        "use_color_palette_correction": true,
+        "job": "c9009368-2c4e-4ddb-8b18-2e0def39557a",
+        "north": {
+          "seed": 7,
+          "job": "6fd151cb-2e22-4f5c-bf8e-786b37a5d164",
+          "description": "Dame Isolde on her white warhorse, seen from behind. Change ONLY this: the horse's white caparison over its rump carries a BIG bold magenta cross ... Magenta only on the cross."
+        },
+        "why": "the side read only off the ring: a small cross on a cream caparison (2-4% of the figure in team paint against our 9-12%); the coordinator and the art director asked for a full-height cross",
+        "description": "This sheet shows Dame Isolde, a knight in white and steel on a white warhorse, in four facings. Change ONLY the team crosses, in every facing: the horse's white caparison carries a BIG bold magenta cross whose upright bar runs the full height of the cloth on the horse's chest and on its flank, from the cloth's top edge down to its gold hem, each bar about a fifth of the cloth's width; where her white cape hangs over the horse, the cape itself carries the big bold magenta cross, full height. Keep everything else exactly ... Magenta only on the crosses.",
+        "rejected": {
+          "seed": 7,
+          "job": "4316fa39-3770-45c5-9c0c-a0665587e5e5",
+          "why": "facing north-east her cape hid the caparison's cross; the take that crosses the cape too reads in every facing"
+        }
+      },
+      "import_before_team": "f4e031e6-55aa-4bf7-a174-7b419bc9e5d2",
+      "rerolls_before_team": {
         "die-x": {
           "directions": [
             "south-east",
@@ -1012,7 +1075,6 @@
           "why": "ran off the right edge"
         }
       ],
-      "tone": 0.85,
       "panes": [
         [
           9,
@@ -1075,7 +1137,6 @@
           "why": "its keep was rejected"
         }
       ],
-      "tone": 0.42,
       "panes": [
         [
           9,
@@ -1183,7 +1244,6 @@
         "why": "a ringed target is the Archery Range's prop; the quintain takes a plain board and a sandbag (the Empire owner)",
         "description": "Change only the quintain in the drill yard: replace the round ringed target on its arm with a plain undyed dark-wood shield board, and hang a lumpy brown sandbag from the other end of the arm. No rings, no magenta on the quintain. Keep everything else exactly as it is: the hall, roof, door, weapon rack, fence, yard, flag pole and its magenta flag. Same pixel style, colours and dark outline."
       },
-      "tone": 0.72,
       "panes": []
     },
     "farm-0": {
@@ -1235,7 +1295,6 @@
       "tool": "edit_image_pro_flash",
       "source": "farm-0",
       "description": "The same cottage in its fourth, imperial age: keep the exact same shape, size and gable; change only the materials: pale cream limestone walls and a blue-grey slate gable roof with a thin gold ridge line and a small stone chimney. Keep the magenta cloth over the door. Muted colours apart from the gold, same pixel style and outline.",
-      "tone": 0.8,
       "panes": [
         [
           40,
@@ -1382,8 +1441,7 @@
       "source": "chapel-2",
       "seed": 7,
       "job": "9bda7ddf-718a-46c1-8408-6de58ecf6a42",
-      "description": "The same chapel in its fourth, imperial age: keep the exact same layout, size, outline and every part, the one tall spire with its gold sun disc, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same chapel in its fourth, imperial age: keep the exact same layout, size, outline and every part, the one tall spire with its gold sun disc, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "tower-2": {
       "tool": "edit_image_pro_flash",
@@ -1418,8 +1476,7 @@
       "source": "wonder-2",
       "seed": 7,
       "job": "560f7dbb-52e7-4f58-85c2-3ea09829d7ab",
-      "description": "The same cathedral wonder in its fourth, imperial age: keep the exact same layout, size, outline and every part, the spires and the great rose window, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same cathedral wonder in its fourth, imperial age: keep the exact same layout, size, outline and every part, the spires and the great rose window, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "mineworks-1": {
       "tool": "edit_image_pro_flash",
@@ -1538,7 +1595,6 @@
       "seed": 7,
       "job": "7ad7e861-0f38-4af9-8b9e-edae18bf1f7a",
       "description": "The same castle keep in its fourth, imperial age: keep the exact same layout, size, outline and every part, the towers, battlements, bell tower, chimney and door, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.42,
       "panes": [
         [
           9,
@@ -1621,64 +1677,56 @@
           7,
           9
         ]
-      ],
-      "tone": 0.6
+      ]
     },
     "mill-3": {
       "tool": "edit_image_pro_flash",
       "source": "mill-2",
       "seed": 7,
       "job": "a2798aee-50bd-49e9-85b6-e7cd75a3ae71",
-      "description": "The same archery range in its fourth, imperial age: keep the exact same layout, size, outline and every part, the two ringed practice targets, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same archery range in its fourth, imperial age: keep the exact same layout, size, outline and every part, the two ringed practice targets, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "smith-3": {
       "tool": "edit_image_pro_flash",
       "source": "smith-2",
       "seed": 7,
       "job": "e4a20601-8ae9-4c0f-a121-a38c99fbd976",
-      "description": "The same blacksmith in its fourth, imperial age: keep the exact same layout, size, outline and every part, the chimney with its glow, the forge and the anvil, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same blacksmith in its fourth, imperial age: keep the exact same layout, size, outline and every part, the chimney with its glow, the forge and the anvil, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "stables-3": {
       "tool": "edit_image_pro_flash",
       "source": "stables-2",
       "seed": 7,
       "job": "333970aa-2963-4f8b-adf5-006bd97862ed",
-      "description": "The same stables in its fourth, imperial age: keep the exact same layout, size, outline and every part, the horse's head over the half-door and the paddock with its horse, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same stables in its fourth, imperial age: keep the exact same layout, size, outline and every part, the horse's head over the half-door and the paddock with its horse, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "arcane-3": {
       "tool": "edit_image_pro_flash",
       "source": "arcane-2",
       "seed": 7,
       "job": "7af29d13-f008-4218-b3c5-98401a92d3fa",
-      "description": "The same monastery in its fourth, imperial age: keep the exact same layout, size, outline and every part, the bell-cote, the cloister walk and its ONE warm lit window, still the warmest light on it, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same monastery in its fourth, imperial age: keep the exact same layout, size, outline and every part, the bell-cote, the cloister walk and its ONE warm lit window, still the warmest light on it, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "workshop-3": {
       "tool": "edit_image_pro_flash",
       "source": "workshop-2",
       "seed": 7,
       "job": "b551ccf8-e7af-447e-9bea-ba183f0fb2c7",
-      "description": "The same siege workshop in its fourth, imperial age: keep the exact same layout, size, outline and every part, the raised trebuchet arm and the big wheel, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same siege workshop in its fourth, imperial age: keep the exact same layout, size, outline and every part, the raised trebuchet arm and the big wheel, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "tower-3": {
       "tool": "edit_image_pro_flash",
       "source": "tower-2",
       "seed": 7,
       "job": "178c8b53-1c77-4258-97b1-8df269c14014",
-      "description": "The same watch tower in its fourth, imperial age: keep the exact same layout, size, outline and every part, the lookout platform, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same watch tower in its fourth, imperial age: keep the exact same layout, size, outline and every part, the lookout platform, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "cannontower-3": {
       "tool": "edit_image_pro_flash",
       "source": "cannontower-2",
       "seed": 7,
       "job": "bc95d196-1b89-401b-a453-5de95bcb5f91",
-      "description": "The same bombard tower in its fourth, imperial age: keep the exact same layout, size, outline and every part, the gunport and its bombard, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same bombard tower in its fourth, imperial age: keep the exact same layout, size, outline and every part, the gunport and its bombard, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "hall-3": {
       "tool": "edit_image_pro_flash",
@@ -1686,7 +1734,6 @@
       "seed": 7,
       "job": "ff3fcb38-53b1-412d-b3df-eb6fd30ef2a0",
       "description": "The same town hall in its fourth, imperial age: keep the exact same layout, size, outline and every part, the bell tower, chimney, wings and double door, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8,
       "panes": [
         [
           11,
@@ -1731,8 +1778,7 @@
       "source": "fortress-2",
       "seed": 7,
       "job": "3620289d-9714-4c33-bd0e-2067e6c019cd",
-      "description": "The same castle in its fourth, imperial age: keep the exact same layout, size, outline and every part, the keep, curtain wall, gatehouse and turret, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same castle in its fourth, imperial age: keep the exact same layout, size, outline and every part, the keep, curtain wall, gatehouse and turret, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "mineworks-2": {
       "tool": "edit_image_pro_flash",
@@ -1753,16 +1799,14 @@
       "source": "guardtower-2",
       "seed": 7,
       "job": "cd891fd9-ef64-4461-8f68-eca8068cbaef",
-      "description": "The same guard tower in its fourth, imperial age: keep the exact same layout, size, outline and every part, the gallery and arrow slits, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same guard tower in its fourth, imperial age: keep the exact same layout, size, outline and every part, the gallery and arrow slits, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "mineworks-3": {
       "tool": "edit_image_pro_flash",
       "source": "mineworks-2",
       "seed": 7,
       "job": "9a5d663e-f4c8-4865-8cd6-ff02f730255a",
-      "description": "The same mining camp in its fourth, imperial age: keep the exact same layout, size, outline and every part, the ore cart and the standard on its pole, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8
+      "description": "The same mining camp in its fourth, imperial age: keep the exact same layout, size, outline and every part, the ore cart and the standard on its pole, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline."
     },
     "leywell-3": {
       "tool": "edit_image_pro_flash",
@@ -1770,7 +1814,6 @@
       "seed": 11,
       "job": "e9ba87c4-599d-47d6-8458-301bf3dda94b",
       "description": "The same ley well in its fourth, imperial age: keep the exact same layout, size, outline and every part, the pale glowing water and the winch, and the bright magenta banner on the right post unchanged, still bright magenta (magenta only on the banner); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
-      "tone": 0.8,
       "rejected": [
         {
           "job": "43f5d269-cfa1-4127-936c-196a4d45500b",

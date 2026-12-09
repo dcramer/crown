@@ -49,7 +49,7 @@ for (const [id, p] of Object.entries(prompts.units)) {
 }
 for (const [id, p] of Object.entries(prompts.buildings)) {
   if ((only.length && !only.includes(id)) || !existsSync(`${RAW}/${id}.png`)) continue;
-  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), lift: p.lift ?? 0, tone: p.tone ?? 1, panes: p.panes ?? null });
+  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), lift: p.lift ?? 0, panes: p.panes ?? null });
 }
 
 const b = await chromium.launch({ executablePath: `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` });
@@ -133,20 +133,39 @@ async function run(job) {
     });
     return best;
   };
-  // `tone` (a building's, prompts.json) darkens its stone before the snap, and greys it: the greys and creams, not its gold or dye
-  const tone = job.tone ?? 1;
+  // A building's stone, plaster and slate (its greys and creams, not its gold, wood or dye) take our sprite's values:
+  // each grey pixel's rank among the take's greys gives the value at that rank among ours (or its own, if darker), so
+  // a broad wall lands on our wall's step, not the highlight's, and no more of the take is near-white than of ours. Takes drift pale and
+  // cream (the late Ages most); a per-sheet darkening chased that one sheet at a time. Greyed too: a cream kept warm
+  // snaps to tan rather than the Empire's stone, and lights like a lamp under the night grade.
+  const stony = (d, i) => {
+    const mx = Math.max(d[i], d[i + 1], d[i + 2]),
+      mn = Math.min(d[i], d[i + 1], d[i + 2]);
+    return d[i + 3] > 127 && mx && (mx - mn) / mx < 0.3 && !magenta(d[i], d[i + 1], d[i + 2]);
+  };
+  const matchValues = (im) => {
+    const d = im.data,
+      od = o1.data,
+      ours = [],
+      take = [];
+    for (let i = 0; i < od.length; i += 4) if (stony(od, i) && od[i] === o0.data[i]) ours.push(luma(od[i], od[i + 1], od[i + 2]));
+    for (let i = 0; i < d.length; i += 4) if (stony(d, i)) take.push(i);
+    if (!ours.length || !take.length) return;
+    ours.sort((x, y) => x - y);
+    const L = take.map((i) => luma(d[i], d[i + 1], d[i + 2]));
+    const order = take.map((_, k) => k).sort((x, y) => L[x] - L[y]);
+    order.forEach((k, rank) => {
+      const i = take[k],
+        l = L[k],
+        // (a step under ours: fine 2× grain over a broad wall reads paler than our 1× blocks at the same mean; and
+        // darkened only, so a slit or a doorway the take drew darker than ours stays dark)
+        to = Math.min(l, 0.9 * ours[Math.min(ours.length - 1, Math.floor((rank / take.length) * ours.length))]);
+      for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round(to + (d[i + c] - l) * 0.5)));
+    });
+  };
   const snap = (im) => {
     const out = blank(im.width, im.height),
       d = im.data;
-    if (tone !== 1)
-      for (let i = 0; i < d.length; i += 4) {
-        const mx = Math.max(d[i], d[i + 1], d[i + 2]),
-          mn = Math.min(d[i], d[i + 1], d[i + 2]);
-        if (d[i + 3] <= 127 || !mx || (mx - mn) / mx >= 0.3) continue;
-        // (and toward grey: a cream darkened stays warm, and snapped to tan rather than the Empire's stone)
-        const l = luma(d[i], d[i + 1], d[i + 2]);
-        for (let c = 0; c < 3; c++) d[i + c] = Math.round((l + (d[i + c] - l) * 0.4) * tone);
-      }
     let team = 0;
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] <= 127) continue;
@@ -275,8 +294,21 @@ async function run(job) {
     const m = job.meta,
       W = m.w * 2,
       H = m.h * 2;
-    const { im, team } = snap(await load(job.take));
+    const take = await load(job.take);
+    matchValues(take);
+    const { im, team } = snap(take);
     clean(im);
+    // a one-texel ink line round the outer silhouette, as ours has (a take's edge is often lit stone against the ground)
+    const ink = P.reduce((a, q) => (luma(q[0], q[1], q[2]) < luma(a[0], a[1], a[2]) ? q : a));
+    const edge = [];
+    for (let y = 0; y < im.height; y++)
+      for (let x = 0; x < im.width; x++) {
+        const i = at(im, x, y);
+        if (!im.data[i + 3] || isKey(im.data, i)) continue;
+        const open = (X, Y) => X < 0 || Y < 0 || X >= im.width || Y >= im.height || !im.data[at(im, X, Y) + 3];
+        if (open(x - 1, y) || open(x + 1, y) || open(x, y - 1) || open(x, y + 1)) edge.push(i);
+      }
+    for (const i of edge) im.data.set([ink[0], ink[1], ink[2], 255], i);
     const g = bbox(im),
       ob = bbox(o1);
     // standing on our sprite's foot row, centred on its footprint (`lift` raises art drawn with ground under it)
