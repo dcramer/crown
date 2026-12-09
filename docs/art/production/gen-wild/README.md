@@ -44,7 +44,16 @@ new here:
   under which a loose piece in an attack goes (20 texels by default). The Mountain Gaunt's throw and the ancients'
   stamps scatter pebbles at their feet; `rubble: 400` cuts them. And a unit's `hold` (`{"attack/east": [2]}`): those
   frames show the next one instead, for a blow that's good but for a streak in one frame (the Gaunt's throw).
-- **Spend.** The Night Elms took about 550 generations of the Tier 2 subscription's 5,000 for the cycle (2,506 used in
+- **The owner's redos** (2026-12-08):
+  - **The Druid of the Clause** came back with an antlered head-dress, and antlers are the Green Warden's alone. He was
+    edited again: a hood rising to one point, and his two bear-claw gauntlets on long arms (the right raised, the left
+    low). The first take is kept under `superseded` in prompts.json. The edit left holes in his tabard; they were
+    filled before import (a hole with four magenta neighbours, a speck with five, takes their mean).
+  - **The Hauntress facing north** was one flat field of team colour, as ours is. The input was repainted before a
+    second edit: team colour kept on the hood and a cloak to the saddle, the rest pale cat. Her north walk, attack and
+    fall were drawn from that start (`walk-n`, `attack-n`, `die-n`, pixminimax's custom start frame). Team colour is
+    now about a tenth of that facing; the cat is most of it.
+- **Spend.** The Night Elms took about 600 generations of the Tier 2 subscription's 5,000 for the cycle (2,576 used in
   all, the Empire's and the Gnash's included). Credits untouched ($14.31).
 
 ## Known gaps
@@ -60,10 +69,6 @@ new here:
   Sentinel (0.70) and the Ancient of Lure (0.63, its moss hides the pennants facing north-east) run light; the Bear of
   the Clause (1.72), the Tree of Aches (1.92) and the Ancient of Wynd (2.10) heavy. The Woken Oak and the Ancient of
   Woes have no team paint in ours; the gen adds a sash and a drape.
-- **The Hauntress facing north** is her cloak over the cat's back from behind: one broad, flat field of team colour.
-  Shademelded in `fight.png` it reads as a blue block. Redoing it means a new edit and import; it waits on the owner.
-- **The Druid of the Clause** is busier than ours (antlers, bone and fur at 2×), and reads as a pale tangle in a
-  crowd (`crowd.png`).
 - **Clip faults left in.** What's left reads at play size:
   - Mountain Gaunt: a little dust attached at its feet on the south-east and north-east throws.
   - Hauntress: a pale blur along the glaive on the south-east and east attacks.

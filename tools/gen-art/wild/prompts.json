@@ -18,18 +18,77 @@
     "melee": {
       "key": "melee",
       "variant": "",
+      "superseded": {
+        "why": "the owner's ruling (2026-12-08): the edit gave him an antlered head-dress, and antlers are the Green Warden's alone; his two bear-claw gauntlets were lost in a pale bone-and-fur tangle",
+        "edit": {
+          "tool": "edit_image_pro_flash",
+          "source": "ours/melee.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+          "seed": 7,
+          "job": "d8a5837a-6a34-42d9-8695-684db3c47a35",
+          "description": "This sheet shows one lean wild druid warrior in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Druid of the Clause: a lean pale forest warrior with antler-like horns, a long-clawed gauntlet, bare wiry arms with bark bracers, a cloth tabard and kilt. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+        },
+        "import": {
+          "tool": "create_character",
+          "mode": "v3",
+          "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+          "id": "08044414-3a71-4005-8a48-adea6980bc97"
+        },
+        "anims": {
+          "walk": "walk",
+          "attack": "attack",
+          "die": "die"
+        },
+        "actions": {
+          "walk": "walks forward with a light prowling stride, the clawed gauntlet held low; nothing else changes",
+          "attack": "slashes the clawed gauntlet down and across in a hard swipe, then recovers; nothing else appears",
+          "die": "is struck, crumples to the knees and falls on its side, lying still at the end; nothing else appears"
+        },
+        "rerolls": [
+          {
+            "clip": "attack-x",
+            "directions": [
+              "south",
+              "south-east",
+              "east",
+              "north-east",
+              "north"
+            ],
+            "why": "the first attack drew slash arcs on every facing",
+            "kept": "claws reworded (\"strikes forward\"): arcs again; superseded"
+          },
+          {
+            "clip": "attack-y",
+            "directions": [
+              "south",
+              "north-east",
+              "north"
+            ],
+            "why": "arcs left by attack-x",
+            "kept": "a short jab: clean on south, north-east and north"
+          },
+          {
+            "clip": "attack-z",
+            "directions": [
+              "south-east",
+              "east"
+            ],
+            "why": "arcs left by attack-y",
+            "kept": "\"pushes slowly forward… slow and solid, sharp and clear in every frame, the background stays empty\": clean"
+          }
+        ]
+      },
       "edit": {
         "tool": "edit_image_pro_flash",
-        "source": "ours/melee.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "source": "ours/melee.png idle S SE E NE N, keyed, 2x, 3x2 grid; holes in the tabard filled before import (fillteam.py: a hole with 4+ magenta neighbours, a speck with 5+, takes their mean)",
         "seed": 7,
-        "job": "d8a5837a-6a34-42d9-8695-684db3c47a35",
-        "description": "This sheet shows one lean wild druid warrior in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Druid of the Clause: a lean pale forest warrior with antler-like horns, a long-clawed gauntlet, bare wiry arms with bark bracers, a cloth tabard and kilt. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+        "job": "cb485152-86a2-462f-8d92-3f887041afd2",
+        "description": "This sheet shows one lean wild druid warrior in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's pose, facing, size and place in the sheet. A Druid of the Clause: a lean forest warrior in a close dark bark-brown hood that rises to a single soft point, nothing over his head, no antlers, no horns, no branches; long bare wiry arms, each ending in a huge dark bear-claw gauntlet with long pale talons, the right one raised high talons-up, the left one held low; a plain dark cloth tabard and kilt. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Keep the body plain and dark: pale only on the talons. Light from the upper left, grim muted dusk colours: dark bark, moss, dark fur and blue-grey night. Dark outline."
       },
       "import": {
         "tool": "create_character",
         "mode": "v3",
         "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
-        "id": "08044414-3a71-4005-8a48-adea6980bc97"
+        "id": "660f1b76-eb76-471c-ae1d-b3fb18a1da1a"
       },
       "anims": {
         "walk": "walk",
@@ -37,43 +96,10 @@
         "die": "die"
       },
       "actions": {
-        "walk": "walks forward with a light prowling stride, the clawed gauntlet held low; nothing else changes",
-        "attack": "slashes the clawed gauntlet down and across in a hard swipe, then recovers; nothing else appears",
+        "walk": "walks forward with a light prowling stride, the clawed gauntlets swinging low; nothing else changes",
+        "attack": "jabs the raised claw gauntlet straight forward, then draws it back; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty",
         "die": "is struck, crumples to the knees and falls on its side, lying still at the end; nothing else appears"
-      },
-      "rerolls": [
-        {
-          "clip": "attack-x",
-          "directions": [
-            "south",
-            "south-east",
-            "east",
-            "north-east",
-            "north"
-          ],
-          "why": "the first attack drew slash arcs on every facing",
-          "kept": "claws reworded (\"strikes forward\"): arcs again; superseded"
-        },
-        {
-          "clip": "attack-y",
-          "directions": [
-            "south",
-            "north-east",
-            "north"
-          ],
-          "why": "arcs left by attack-x",
-          "kept": "a short jab: clean on south, north-east and north"
-        },
-        {
-          "clip": "attack-z",
-          "directions": [
-            "south-east",
-            "east"
-          ],
-          "why": "arcs left by attack-y",
-          "kept": "\"pushes slowly forward… slow and solid, sharp and clear in every frame, the background stays empty\": clean"
-        }
-      ]
+      }
     },
     "ranged": {
       "key": "ranged",
@@ -190,8 +216,36 @@
           ],
           "why": "one-frame arcs",
           "kept": "a thrust: clean"
+        },
+        {
+          "clip": "walk-n",
+          "directions": [
+            "north"
+          ],
+          "why": "the new north start (custom_start_frame_url, the edit above)",
+          "action": "seen from behind the whole time, the great cat pads forward away from the viewer with a smooth prowling gait, the rider steady in the saddle; it never turns around; nothing else changes",
+          "kept": "all"
+        },
+        {
+          "clip": "attack-n",
+          "directions": [
+            "north"
+          ],
+          "why": "the new north start (custom_start_frame_url, the edit above)",
+          "action": "seen from behind the whole time, the rider thrusts the glaive straight forward, away from the viewer, then draws it back, while the cat stands; it never turns around; sharp and clear in every frame, no arcs, no streaks, nothing else appears",
+          "kept": "all"
+        },
+        {
+          "clip": "die-n",
+          "directions": [
+            "north"
+          ],
+          "why": "the new north start (custom_start_frame_url, the edit above)",
+          "action": "seen from behind, the cat stumbles and collapses on its side, the rider falling beside it, lying still at the end; nothing else appears",
+          "kept": "all"
         }
-      ]
+      ],
+      "start": "north is a second edit (280873c0… superseded: a moss hood is the Priestess's; then addb55c7-6a0a-498c-9b08-252fa43fe729, seed 7) of our north facing with its team paint repainted first: kept on the hood and a cloak to the saddle, the lower part pale cat fur (the owner's ruling, 2026-12-08: our north was one flat team field from hood to haunches)"
     },
     "siege": {
       "key": "siege",
