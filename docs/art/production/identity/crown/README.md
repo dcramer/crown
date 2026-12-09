@@ -15,11 +15,18 @@ The Empire of Ages redrawn from its sheet in docs/factions/IDENTITY.md: PixelLab
 - **Lands after the 2027-01-08 reset**, with its walk and attack clips (stage 2), as the Company did. Not on main until
   then: this branch's `public/gen/crown/` is a preview (every Age variant wears the one look drawn).
 
-The checks (`stage1/report.md`):
-- Units 7 of 9 on the ladder. The two misses are the sheet's own tells: the Longbowman's stave (27 on the sheet, 25
-  drawn; the man is 19) and the Scout Cavalry's lance and pennon (30 on the sheet, 30.5 drawn).
-- Buildings 13 of 19 within the size tolerance. The misses are low: the House, Mining Camp and Ley Well a few pixels
-  taller than the sheet; the Stables and the Archery Range lower; the Castle 66 against 76, squat as ruled.
-- Silhouettes: units, one pair over 70% (the Trebuchet and Isolde facing south, 71%). Buildings: 18 pairs, most of
-  them by design (the Town Sentry's three tiers keep one shape; the seats and the Castle are all 4×4 masses). The
-  3×3 sheds overlap as filled boxes (Barracks and Stables 82%) but each has its tell above the roofline.
+**Approved** by the coordinator, 2026-12-09, as the base to animate after the reset: by eye it beats main (the
+bell-tower Town Sentry unmistakably the seat, the cottages houses, the riders above the men, Isolde apart at a glance).
+
+The checks (`stage1/report.md`, re-run with identity.mjs measuring height on the body): units 9 of 9 on the ladder,
+buildings 19 of 19. The coordinator's rulings on the first run's misses:
+- **The Longbowman** (25 tall to the stave's tip) passes: the bow above his head is reach; his body, 19.5, sits in S.
+  identity.mjs now measures height on the body and reports reach apart.
+- **The Scout Cavalry** (30.5 to the pennon, 28.5 the body) passes as M: a man on a horse should top every man.
+- **The Castle** (66 against 76) passes; ruled squat, so the sheet's size was stale and now reads 67 × 66.
+- **The House, Mining Camp, Ley Well, Stables and Archery Range** pass: they read right in the base and keep the
+  archetype order (supply < production < seat). The sheet now carries their drawn sizes.
+- **The Trebuchet and Isolde** (71% overlap facing south) pass: her gold ring, her mount's colour and their sizes part them.
+- Buildings, 18 pairs over 70%, most by design (the Town Sentry's three tiers keep one shape; the seats and the Castle
+  are 4×4 masses). The 3×3 sheds overlap as filled boxes (Barracks and Stables 82%), but each has its tell above the
+  roofline.
