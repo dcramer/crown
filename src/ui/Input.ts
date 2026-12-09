@@ -669,6 +669,9 @@ export class Input {
     // the Empire's ghost in its Age's look (hero/empire.ts: the Age in the high bits)
     const m = buildingModel(key, p.faction, this.local, p.faction === 'crown' ? (ageSteps(p.researched) << 4) | links : links);
     m.setStage('built');
+    // the ghost alone: the finished building's cast shadow, at full strength under a see-through body, showed through
+    // it and beside it as a dark slab the ghost hovered over (and its lamps lit nothing yet)
+    for (const o of m.root.children) if (o !== m.body) o.visible = false;
     const mm = (m.body as THREE.Mesh).material as THREE.MeshBasicMaterial;
     mm.transparent = true;
     mm.opacity = 0.7;
