@@ -423,6 +423,7 @@ Everything else in council1 rose: role at 4×, people at 3×, the siege, and the
   - Two exceptions:
     - The air craft, up to 25%. A dyed sail is a craft's team mark over any ground, and it isn't a block.
     - The Beadle, up to 16%. At its size the plate is already the smallest that reads at 1×.
+    - The Parcival, down to 6% (2026-12-08, the generated art): its low front is small, and an 8% plate would leave less stone than plate. The stone wins.
   - At night team colour may be the most saturated thing on a unit, but the slot stays the brightest.
   - **The plate is enamel, not a swatch** (2026-12-08, c2012a8a, b419975d). Its bronze rim and its enamel are lit along the top and left. A plate 5 px or more inside carries the Council's lozenge: an outline struck one team step down (`TEAM[1]`) round a boss in the light team step. The boss is enamel, not ley light, so the slot stays the one light. Smaller plates stay plain under the bevel. Every tone is a TEAM step, and none is ley light or stone. The broad plates keep their light edges only: a dark right edge and foot fell too near some sides' colours at night (teamcheck).
 - **No man, no face.** The wrought are headless blocks; a pale face or hat would break the people mark, not mend it. The one man is the Ingeneer: his team colour is a square enamel badge on the apron, never his cap (a dyed cap is the Company's, a red cap by a machine read as the Gnash), and his lens glows sea-green as his slot.
