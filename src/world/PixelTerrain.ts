@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { Ground, N, TILE, WORLD, type GameMap } from './GameMap';
+import type { Theme } from './maps';
 import { bayer, rgb } from '../pixel/palette';
 import { Pix, hash2 } from '../pixel/Pix';
 import { tint } from '../pixel/mw';
@@ -13,6 +14,12 @@ import { boardwalkStamps, ventStamp, wheelStamp, boneStamps, boulderStamps, bush
 import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
 import { SHADOW, treeStamps, woodStamps } from '../pixel/trees';
 
+/**
+ * Where each theme's woods and boulders find their 2× art (public/gen/trees/<folder>/, render/TreeSprites.ts): the
+ * forest's, toned by the theme as the painter tones ours, where that reads better than ours; '' where ours, doubled,
+ * still does (each theme's look judged in docs/art/production/director/r21/tree-sprites/).
+ */
+const SPRITE_ART: Record<Theme, string> = { forest: 'forest', wasteland: 'forest', volcanic: 'forest', autumn: '', swamp: '', winter: '' };
 const TPX = 16;
 /** Grass blade ramps (deep / base / light patch), each dark→light, from the pack's greens. */
 const GRASS = [
@@ -222,11 +229,14 @@ export class PixelTerrain {
   /** Each living building's roots, three to a building: x0, y0 (under its footing), dx, dy (to its tip), bend. */
   private footRoots: number[] = [];
   /**
-   * Route 2 (`spriteProps`, the forest theme only, behind `?trees=sprite`): trees and boulders are drawn as 2× sprites
+   * Route 2 (`spriteProps`): trees and boulders are drawn as 2× sprites
    * standing in the scene (render/TreeSprites.ts), sorted with units by their foot, and the painter keeps only their
    * cast shadows and the wood's floor. `spriteKinds` are the stamps so drawn; `spriteAt` holds, by the half-tile whose
    * visit in props() placed them, each one's [kind, x, y (its foot, art px), flip, shade, wooded sides] in sixes.
+   * `spriteArt` is the folder of their 2× art under public/gen/trees/ (SPRITE_ART; '' for none), which `spriteColour`
+   * tones as the painter would ours.
    */
+  spriteArt = '';
   readonly spriteKinds: { id: string; st: Stamp; raw: boolean }[] = [];
   private spriteOf = new Map<Stamp, number>();
   readonly spriteAt = new Map<number, number[]>();
@@ -423,14 +433,16 @@ export class PixelTerrain {
       return stampOf(q);
     });
     this.logs = logStamps().map(stampOf);
-    if (spriteProps && map.theme === 'forest') {
+    if (spriteProps) {
       const kind = (id: string, st: Stamp, raw: boolean) => {
         this.spriteOf.set(st, this.spriteKinds.length);
         this.spriteKinds.push({ id, st, raw });
       };
-      treeStamps(false).forEach((st, i) => kind(`tree-${i}`, st, true));
-      const W = woodStamps(false);
-      for (const set of ['broad', 'greatBroad', 'smallBroad', 'pine', 'bigPine', 'smallPine', 'olive', 'rust', 'olivePine', 'edge', 'edgePine'] as const)
+      const winter = map.theme === 'winter';
+      this.spriteArt = SPRITE_ART[map.theme];
+      treeStamps(winter).forEach((st, i) => kind(`tree-${i}`, st, true));
+      const W = woodStamps(winter);
+      for (const set of ['broad', 'greatBroad', 'smallBroad', 'pine', 'bigPine', 'smallPine', 'olive', 'rust', 'olivePine', 'edge', 'edgePine', ...(winter ? (['bare'] as const) : [])] as const)
         W[set].forEach((st, i) => kind(`${set}-${i}`, st, true));
       this.boulders.forEach((st, i) => kind(`boulder-${i}`, st, false));
       this.fieldStones.forEach((st, i) => kind(`fieldStone-${i}`, st, false));
@@ -1474,6 +1486,13 @@ export class PixelTerrain {
     this.props(R);
     this.mountains(R);
     if (soften) this.softenCanopy(R);
+  }
+
+  /** A stamp's colour `c` as put() paints a prop (no lift or cast shadow): `raw` from the dark palette as is, else
+   * graded; then the theme's tone, as a crown's (`crown`) or the ground's. For the sprites' atlas (render/TreeSprites.ts). */
+  spriteColour(c: number, raw: boolean, crown: boolean): [number, number, number] {
+    const [r, g, b] = raw ? rgb(c) : terrainGrade(c, false);
+    return this.tone ? this.tone(r, g, b, crown ? 2 : 0) : [r, g, b];
   }
 
   /** Inside a wood, ink between crowns becomes a deep-green seam: the stand reads as one dark mass outlined only at its rim. */

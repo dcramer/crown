@@ -1,4 +1,4 @@
-# Route 2: trees and rocks as sprites (on for the forest theme; `?trees=baked` for the old drawing)
+# Route 2: trees and rocks as sprites (on for every theme; `?trees=baked` for the old drawing)
 
 The woods and boulders on the forest theme (the Sundered Vale and the other green maps) can now be drawn as sprites
 standing in the scene (`src/render/TreeSprites.ts`) instead of baked into the ground texture. That is the way in for
@@ -138,3 +138,39 @@ Gates, production builds of main (23539627) and this change, alternated:
 
 Next, from the budget left (94 generations of the cap): winter, autumn and the swamp, whose trees are still baked,
 and the five remaining boulders.
+
+## Every theme (the sprites on everywhere)
+
+The woods of every theme now draw as sprites. Each theme's art comes from a folder under `public/gen/trees/`
+(`SPRITE_ART` in `src/world/PixelTerrain.ts`, '' for none). The atlas takes each texel through the painter's own colour
+path, graded and then toned by the theme (`PixelTerrain.spriteColour`), so a theme's tone, a winter's snowy stamps and
+the per-tree shade carry over as they bake. Ink and leaf for the seams are told from the stamp's colour before the tone
+and kept in the atlas alpha, so an autumn crown seams as a summer one does. The seam colour is the painter's, graded
+and toned (it was raw before, a level off). `?treeart=<folder>` tries another folder's art on a map to judge it.
+
+The forest's generated stamps, toned, beside baked (plates `theme-<map>-day.png` and `-night.png`; units walking
+along both edges of each map's densest wood near the home seat):
+
+| Theme (map) | The forest's 2× art, toned | Now |
+|---|---|---|
+| Wasteland (Waste) | Better by day and at night: each ash crown has its lit top, where baked is a black mass | the forest's art |
+| Volcanic (Hearthmouth) | Better by day, level at night | the forest's art |
+| Autumn (Tithefields) | Mixed: the broadleaf crowns gain, the pines speckle (`theme-tithe-day-2x.png`): the autumn ramp takes their darkest step to near black | ours, doubled |
+| Swamp (March) | Worse: the swamp's tone maps by value alone, so the generated detail flattens into one mat and the crowns stop parting (`theme-march-day-2x.png`) | ours, doubled |
+| Winter (Winterfold) | Its stamps carry snow, so the forest's art doesn't serve; ours doubled match baked (`theme-winter-*`) | ours, doubled |
+
+Ours, doubled, measure within a level of baked in each wood, and units behind a wood walk behind its crowns.
+The winter, autumn and swamp art is with the PixelLab session. Our winter stamps for it to follow are in
+`tools/gen-art/trees/ours-winter/` (`MAP=winter node tools/gen-art/trees/export.mjs`).
+
+**The frame after the title.** The stamps' load had run in one go: up to 220 ms of main-thread work in a dev build,
+with frames of 51–132 ms around it. The images now decode off the main thread (`createImageBitmap`), fold into the
+atlas about 2 ms at a time between frames, and upload once. A game torn down mid-load stops the work. `--startup`,
+three of each at load 3–4: the worst frame after the title was 17 ms in five of six loads (one 33 ms), against 33 ms
+on main (606991d6). The title is usable at 2.44 s cold and 2.37 s warm, against 2.59 s and 2.37 s on main.
+
+**Gates,** against main 606991d6:
+- `perf-scene --wood --uncapped`, three runs each, load 3–10: by day 1106 fps on main, 1143 here; at night 690 and
+  740. GPU time is the same (0.39–0.77 ms) and draws stay at most 59.
+- `npm run smoke` passes, its determinism included. So do `determinism:ban`, `sim:boundary`, `tools/shell-test.mjs`
+  and typecheck.

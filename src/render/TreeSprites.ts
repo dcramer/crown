@@ -1,6 +1,7 @@
 /**
- * The forest theme's woods (`?trees=baked` for the old way): the woods' trees and the boulders drawn as sprites standing in
- * the scene instead of baked into the ground, so they can carry 2× art (public/gen/trees/forest/, PixelLab) and sort
+ * The woods (`?trees=baked` for the old way): the woods' trees and the boulders drawn as sprites standing in
+ * the scene instead of baked into the ground, so they can carry 2× art (public/gen/trees/, PixelLab;
+ * world/PixelTerrain.ts SPRITE_ART, toned by the map's theme as its painter tones ours) and sort
  * with units by their foot. The painter (world/PixelTerrain.ts `spriteAt`) still lays their cast shadows and the
  * wood's floor and records where each stands; this draws them in one instanced batch, two draws a frame.
  *
@@ -13,11 +14,18 @@ import * as THREE from 'three';
 import { QuadBatch } from './QuadBatch';
 import { PPU } from './Renderer';
 import { rgb } from '../pixel/palette';
-import { terrainGrade } from '../pixel/terrainPalette';
 import { SHADOW } from '../pixel/trees';
 import type { PixelTerrain } from '../world/PixelTerrain';
 
 const ATLAS_W = 512;
+
+/** An atlas texel's alpha: 0 clear, else 255 leafy, 254 ink, 253 anything else (bark, snow, stone), told from the
+ * stamp's colour before any tone (the painter's softenCanopy tests). */
+function texel(c: number) {
+  const [r, g, b] = rgb(c);
+  const ink = r === g && g === b && r <= 0x17;
+  return ink ? 254 : g > r && g > b && g > 60 ? 255 : 253;
+}
 
 const VERT = /* glsl */ `
 attribute vec4 aA; // foot x, y (art px), flip, shade
@@ -41,12 +49,15 @@ void main() {
 const FRAG = (tint: boolean) => /* glsl */ `
 uniform sampler2D map;
 uniform vec2 uAtlas;
+uniform vec3 uSeam;
 varying vec2 vUv;
 varying float vShade;
 varying float vSides;
-bool ink(vec4 c) { return c.a > 0.5 && c.r == c.g && c.g == c.b && c.r <= 23.5 / 255.0; }
-// leafy, as the painter's softenCanopy tells it; past the stamp's edge, the crown or sward beside it
-float leafy(vec4 c) { return c.a < 0.5 ? 1.0 : c.g > c.r && c.g > c.b && c.g > 60.0 / 255.0 && !ink(c) ? 1.0 : 0.0; }
+// ink and leaf as the painter's softenCanopy tells them, read from the atlas alpha (texel() below): told from the stamp's
+// own colour, before the theme's tone, so an autumn's orange crowns seam as a summer's green ones do
+bool ink(vec4 c) { return abs(c.a * 255.0 - 254.0) < 0.5; }
+// (past the stamp's edge, the crown or sward beside it)
+float leafy(vec4 c) { return c.a < 0.5 || c.a > 254.5 / 255.0 ? 1.0 : 0.0; }
 void main() {
   vec4 c = texture2D(map, vUv);
   if (c.a < 0.5) discard;
@@ -61,7 +72,7 @@ void main() {
     vec4 l = texture2D(map, vUv - vec2(t.x, 0.0)), rr = texture2D(map, vUv + vec2(t.x, 0.0));
     float n = (leafy(l) > 0.5 || ink(l) ? 1.0 : 0.0) + (leafy(rr) > 0.5 || ink(rr) ? 1.0 : 0.0)
       + leafy(texture2D(map, vUv - vec2(0.0, t.y))) + leafy(texture2D(map, vUv + vec2(0.0, t.y)));
-    if (n >= 3.0 || (vSides > 14.5 && n >= 2.0)) c.rgb = vec3(28.0, 54.0, 27.0) / 255.0;
+    if (n >= 3.0 || (vSides > 14.5 && n >= 2.0)) c.rgb = uSeam;
   }
   gl_FragColor = vec4(min(c.rgb * vec3(vShade, vShade, min(1.0, vShade * 1.05)), 1.0), 1.0);`
   }
@@ -74,7 +85,16 @@ export class TreeSprites {
   /** Each kind's atlas cell (texel x, y), stamp size and anchor (art px). */
   private cells: { x: number; y: number; w: number; h: number; ax: number; ay: number }[] = [];
   private seen = -1;
+  private stopped = false;
   private built = 0;
+  /** The painter's colour for a stamp colour (graded and toned by the map's theme), by colour and whether raw. */
+  private colours = new Map<number, [number, number, number]>();
+  private colour(c: number, raw: boolean) {
+    const k = c * 2 + (raw ? 1 : 0);
+    let v = this.colours.get(k);
+    if (!v) this.colours.set(k, (v = this.terrain.spriteColour(c, raw, raw)));
+    return v;
+  }
 
   constructor(
     scene: THREE.Scene,
@@ -113,12 +133,12 @@ export class TreeSprites {
           const q = [C === A && C !== D && A !== B ? A : P, A === B && A !== C && B !== D ? B : P, D === C && D !== B && C !== A ? C : P, B === D && B !== A && D !== C ? D : P];
           for (let j = 0; j < 4; j++) {
             if (!q[j]) continue;
-            const [r, g, b] = raw ? rgb(q[j]) : terrainGrade(q[j], false);
+            const [r, g, b] = this.colour(q[j], raw);
             const o = ((cell.y + py * 2 + (j >> 1)) * ATLAS_W + cell.x + px * 2 + (j & 1)) * 4;
             data[o] = r;
             data[o + 1] = g;
             data[o + 2] = b;
-            data[o + 3] = 255;
+            data[o + 3] = texel(q[j]);
           }
         }
     });
@@ -128,7 +148,9 @@ export class TreeSprites {
     this.atlas.flipY = false;
     this.atlas.colorSpace = THREE.NoColorSpace;
     this.atlas.needsUpdate = true;
-    const uniforms = { map: { value: this.atlas }, uAtlas: { value: new THREE.Vector2(ATLAS_W, H) } };
+    // (the painter's seam is graded, then toned as a crown)
+    const seam = terrain.spriteColour(0x1c361b, false, true).map((v) => v / 255);
+    const uniforms = { map: { value: this.atlas }, uAtlas: { value: new THREE.Vector2(ATLAS_W, H) }, uSeam: { value: new THREE.Vector3(...seam) } };
     const mat = (tint: boolean) =>
       new THREE.ShaderMaterial({
         uniforms,
@@ -162,9 +184,12 @@ export class TreeSprites {
     void this.loadGen();
   }
 
-  /** The PixelLab stamps that exist replace ours in the atlas (the rest stay ours, doubled). */
+  /** The PixelLab stamps that exist replace ours in the atlas (the rest stay ours, doubled). The images decode off the
+   * main thread, and are folded in a couple of milliseconds a frame and uploaded once: done in one go, the first second
+   * of a battle (and the title behind it) dropped a frame. */
   private async loadGen() {
-    const base = `${import.meta.env.BASE_URL}gen/trees/forest/`;
+    if (!this.terrain.spriteArt) return;
+    const base = `${import.meta.env.BASE_URL}gen/trees/${this.terrain.spriteArt}/`;
     let meta: { stamps: Record<string, { w: number; h: number }> };
     try {
       const res = await fetch(base + 'meta.json');
@@ -173,40 +198,58 @@ export class TreeSprites {
     } catch {
       return;
     }
+    const jobs = this.terrain.spriteKinds.flatMap(({ id, raw }, k) => {
+      // a stone lying in grass is its boulder lifted toward the sward, as the painter tints ours (PixelTerrain.ts)
+      const stone = id.startsWith('fieldStone-') && !meta.stamps[id];
+      const src = stone ? id.replace('fieldStone', 'boulder') : id;
+      const m = meta.stamps[src],
+        cell = this.cells[k];
+      if (!m || m.w !== cell.w * 2 || m.h !== cell.h * 2) return [];
+      const bitmap = fetch(`${base}${src}.png`)
+        .then((r) => r.blob())
+        .then((b) => createImageBitmap(b))
+        .catch(() => null);
+      return [{ raw, stone, m, cell, bitmap }];
+    });
+    const cv = document.createElement('canvas');
+    const ctx = cv.getContext('2d', { willReadFrequently: true })!;
     const data = this.atlas.image.data as Uint8Array;
-    await Promise.all(
-      this.terrain.spriteKinds.map(async ({ id, raw }, k) => {
-        // a stone lying in grass is its boulder lifted toward the sward, as the painter tints ours (PixelTerrain.ts)
-        const stone = id.startsWith('fieldStone-') && !meta.stamps[id];
-        const src = stone ? id.replace('fieldStone', 'boulder') : id;
-        const m = meta.stamps[src],
-          cell = this.cells[k];
-        if (!m || m.w !== cell.w * 2 || m.h !== cell.h * 2) return;
-        const im = new Image();
-        im.src = `${base}${src}.png`;
-        await im.decode();
-        const cv = document.createElement('canvas');
-        cv.width = m.w;
-        cv.height = m.h;
-        const ctx = cv.getContext('2d')!;
-        ctx.drawImage(im, 0, 0);
-        const d = ctx.getImageData(0, 0, m.w, m.h).data;
-        for (let y = 0; y < m.h; y++)
-          for (let x = 0; x < m.w; x++) {
-            const i = (y * m.w + x) * 4,
-              o = ((cell.y + y) * this.atlas.image.width + cell.x + x) * 4;
-            const on = d[i + 3] > 127;
-            const lift = (v: number) => (stone ? Math.min(255, Math.floor(v * 0.8 + 40)) : v);
-            const c = (lift(d[i]) << 16) | (lift(d[i + 1]) << 8) | lift(d[i + 2]);
-            const [r, g, b] = !on ? [0, 0, 0] : raw ? rgb(c) : terrainGrade(c, false);
-            data[o] = r;
-            data[o + 1] = g;
-            data[o + 2] = b;
-            data[o + 3] = on ? 255 : 0;
-          }
-      }),
-    );
+    const W = this.atlas.image.width;
+    let slice = performance.now();
+    for (const { raw, stone, m, cell, bitmap } of jobs) {
+      const im = await bitmap;
+      if (this.stopped) return;
+      if (!im) continue;
+      if (performance.now() - slice > 2) {
+        await new Promise((r) => setTimeout(r));
+        if (this.stopped) return;
+        slice = performance.now();
+      }
+      cv.width = m.w;
+      cv.height = m.h;
+      ctx.drawImage(im, 0, 0);
+      im.close();
+      const d = ctx.getImageData(0, 0, m.w, m.h).data;
+      const lift = (v: number) => (stone ? Math.min(255, Math.floor(v * 0.8 + 40)) : v);
+      for (let y = 0; y < m.h; y++)
+        for (let x = 0; x < m.w; x++) {
+          const i = (y * m.w + x) * 4,
+            o = ((cell.y + y) * W + cell.x + x) * 4;
+          const on = d[i + 3] > 127;
+          const c = (lift(d[i]) << 16) | (lift(d[i + 1]) << 8) | lift(d[i + 2]);
+          const [r, g, b] = on ? this.colour(c, raw) : [0, 0, 0];
+          data[o] = r;
+          data[o + 1] = g;
+          data[o + 2] = b;
+          data[o + 3] = on ? texel(c) : 0;
+        }
+    }
     this.atlas.needsUpdate = true;
+  }
+
+  /** Stop folding stamps in (the game is gone). */
+  dispose() {
+    this.stopped = true;
   }
 
   /** Rebuild the instances when the painter has placed or dropped any (at most a few times a second while it paints). */
