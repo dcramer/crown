@@ -24,10 +24,19 @@ Three affect every people:
    side. Both scales are drawn, a base and its army per people, in colour and in silhouette:
    [scale-colour.png](../art/production/identity/scale-colour.png),
    [scale-silhouette.png](../art/production/identity/scale-silhouette.png). The art is today's, fitted to each sheet's
-   target sizes. A gold tick on each house marks where the Age of Empires II man would stand. **Recommended: B**, units
-   at 0.75. A man comes to about two thirds of a house and the base reads as a town with people in it. At 1080p (camera
-   scale 4) a man is still 60–72 screen pixels tall. AoE2's full 0.4 would make him 10 px at 1×, too few for our pixel
-   art.
+   target sizes. A gold tick on each house marks where the Age of Empires II man would stand.
+
+   **Chosen: B, units at 0.75 (the user, 2026-12-09), provisionally.** The user's worry: "i worry about visually being
+   able to identify them at scale". At true screen size
+   ([screen-colour.png](../art/production/identity/screen-colour.png): 1080p, camera scale 4, so each pixel at 1× is
+   4 screen pixels), a man at B is about 70 screen pixels tall, so the risk is look-alikes, not size. It holds only if:
+   - **the tell is at least 3 px at 1× in its smallest dimension** (12 screen pixels at scale 4, 9 at scale 3, a
+     1366×768 laptop), and changes the silhouette (§4);
+   - **the silhouette lineup passes a read at B before any art is generated**: mixed crowds of every people at true
+     size, at camera scale 3 and 4, by day and night, against the role bar in DISTINCTNESS (≥90% for worker, caster,
+     siege, cavalry and ranged). If it fails, units go back to 0.85, not to A.
+
+   AoE2's full 0.4 would make a man 10 px at 1×, too few for our pixel art.
 2. **Foot-unit icons: whole figure or head and shoulders.** Three sheets ask. Everything that isn't on foot is shown
    whole either way. **Recommended:** whole figures throughout, cropped tight, the Age of Empires II way. A bust hides
    the posture and kit that now tell the foot units apart.
