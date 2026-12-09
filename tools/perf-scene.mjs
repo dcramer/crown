@@ -11,7 +11,7 @@
  *
  *   node tools/perf-scene.mjs [--url http://localhost:5206[,http://localhost:5207]] [--runs 1] [--secs 12]
  *     [--size 1920x1080] [--scale n] [--units 600] [--map vale] [--night] [--storm] [--uncapped] [--swiftshader]
- *     [--startup] [--json] [--min-fps n] [--max-draws n] [--fa crown,horn] [--statuses] [--select]
+ *     [--startup] [--json] [--min-fps n] [--max-draws n] [--fa crown,horn] [--statuses] [--select] [--wood]
  *
  * Without --url it serves dist/ (run `npm run build` first). Give two urls (a production build of each side:
  * `npx vite preview --port …`) for an A/B: runs alternate between them, so whatever else loads the machine falls
@@ -52,6 +52,8 @@ const storm = args.includes('--storm');
 const statuses = args.includes('--statuses');
 // --select: the first side's whole army selected all through the fight (render/SelectMarks.ts: rings and brackets)
 const select = args.includes('--select');
+// --wood: the field half dense wood, the fight on its open half and in its edge (render/TreeSprites.ts on the bill)
+const wood = args.includes('--wood');
 const json = args.includes('--json');
 const minFps = Number(flag('--min-fps', 0));
 const maxDraws = Number(flag('--max-draws', 0));
@@ -69,7 +71,7 @@ async function measure(base) {
   // the whole map painted now, rather than waiting on the background painter (minutes on CI's software GL)
   await page.evaluate(() => window.game.terrain.paintAll());
   const r = await page.evaluate(
-    async ([n, scale, secs, night, statuses, storm, select]) => {
+    async ([n, scale, secs, night, statuses, storm, select, wood]) => {
       const g = window.game;
       // every unit drawn: the fog would hide whatever the spectator hasn't seen yet
       g.revealMap(true);
@@ -89,16 +91,22 @@ async function measure(base) {
       const { w: vw, h: vh } = g.renderer.viewSize;
       const W = Math.ceil(vw / 2),
         H = Math.ceil(vh / 2);
-      const P = new Int32Array((N + 1) * (N + 1));
+      const P = new Int32Array((N + 1) * (N + 1)),
+        T = new Int32Array((N + 1) * (N + 1));
       for (let z = 0; z < N; z++)
-        for (let x = 0; x < N; x++) P[(z + 1) * (N + 1) + x + 1] = (g.map.landFree(x, z) ? 0 : 1) + P[z * (N + 1) + x + 1] + P[(z + 1) * (N + 1) + x] - P[z * (N + 1) + x];
+        for (let x = 0; x < N; x++) {
+          P[(z + 1) * (N + 1) + x + 1] = (g.map.landFree(x, z) ? 0 : 1) + P[z * (N + 1) + x + 1] + P[(z + 1) * (N + 1) + x] - P[z * (N + 1) + x];
+          T[(z + 1) * (N + 1) + x + 1] = (g.map.trees[z * N + x] ? 1 : 0) + T[z * (N + 1) + x + 1] + T[(z + 1) * (N + 1) + x] - T[z * (N + 1) + x];
+        }
+      const sum = (A, x, z) => A[(z + H) * (N + 1) + x + W] - A[z * (N + 1) + x + W] - A[(z + H) * (N + 1) + x] + A[z * (N + 1) + x];
       let C = { x: N, z: N, blocked: Infinity };
       for (let z = 0; z + H <= N; z++)
         for (let x = 0; x + W <= N; x++) {
           const cx = (x + W / 2) * 2,
             cz = (z + H / 2) * 2;
-          if (Math.hypot(cx - N, cz - N) > 60) continue;
-          const blocked = P[(z + H) * (N + 1) + x + W] - P[z * (N + 1) + x + W] - P[(z + H) * (N + 1) + x] + P[z * (N + 1) + x];
+          if (Math.hypot(cx - N, cz - N) > (wood ? 160 : 60)) continue;
+          // (--wood: trees on about half the field and little else in the way)
+          const blocked = wood ? Math.abs(sum(T, x, z) - W * H * 0.45) + (sum(P, x, z) - sum(T, x, z)) * 4 : sum(P, x, z);
           if (blocked < C.blocked) C = { x: cx, z: cz, blocked };
         }
       // the fight: each side's soldiers in a close-ranked block, its front line at the middle of the field facing
@@ -338,7 +346,7 @@ async function measure(base) {
         draws: Math.max(...draws),
       };
     },
-    [units, scale, secs, night, statuses, storm, select],
+    [units, scale, secs, night, statuses, storm, select, wood],
   );
   await page.close();
   return r;

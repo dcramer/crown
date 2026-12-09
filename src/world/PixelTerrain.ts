@@ -221,6 +221,20 @@ export class PixelTerrain {
   private grownBy = new Uint16Array(N * N);
   /** Each living building's roots, three to a building: x0, y0 (under its footing), dx, dy (to its tip), bend. */
   private footRoots: number[] = [];
+  /**
+   * Route 2 (`spriteProps`, the forest theme only, behind `?trees=sprite`): trees and boulders are drawn as 2× sprites
+   * standing in the scene (render/TreeSprites.ts), sorted with units by their foot, and the painter keeps only their
+   * cast shadows and the wood's floor. `spriteKinds` are the stamps so drawn; `spriteAt` holds, by the half-tile whose
+   * visit in props() placed them, each one's [kind, x, y (its foot, art px), flip, shade, wooded sides] in sixes.
+   */
+  readonly spriteKinds: { id: string; st: Stamp; raw: boolean }[] = [];
+  private spriteOf = new Map<Stamp, number>();
+  readonly spriteAt = new Map<number, number[]>();
+  /** Bumped whenever `spriteAt` changes. */
+  spriteVersion = 0;
+  /** The half-tile props() is visiting (−1 outside it), and which sides of the tree it is stamping are wood (N 1, S 2, W 4, E 8). */
+  private owner = -1;
+  private woodSides = 0;
   private stumps: Stamp[] = [];
   private bushes: Stamp[] = [];
   private boulders: Stamp[] = [];
@@ -385,6 +399,7 @@ export class PixelTerrain {
   constructor(
     private map: GameMap,
     focus: { tx: number; tz: number } = { tx: N / 2, tz: N / 2 },
+    spriteProps = false,
   ) {
     this.tone = THEMES[map.theme];
     this.heath = map.theme === 'forest' || map.theme === 'autumn' || map.theme === 'swamp';
@@ -408,6 +423,18 @@ export class PixelTerrain {
       return stampOf(q);
     });
     this.logs = logStamps().map(stampOf);
+    if (spriteProps && map.theme === 'forest') {
+      const kind = (id: string, st: Stamp, raw: boolean) => {
+        this.spriteOf.set(st, this.spriteKinds.length);
+        this.spriteKinds.push({ id, st, raw });
+      };
+      treeStamps(false).forEach((st, i) => kind(`tree-${i}`, st, true));
+      const W = woodStamps(false);
+      for (const set of ['broad', 'greatBroad', 'smallBroad', 'pine', 'bigPine', 'smallPine', 'olive', 'rust', 'olivePine', 'edge', 'edgePine'] as const)
+        W[set].forEach((st, i) => kind(`${set}-${i}`, st, true));
+      this.boulders.forEach((st, i) => kind(`boulder-${i}`, st, false));
+      this.fieldStones.forEach((st, i) => kind(`fieldStone-${i}`, st, false));
+    }
     {
       const d = groundDetailStamps();
       this.detail = { tufts: d.tufts.map(stampOf), heather: d.heather.map(stampOf), pebbles: d.pebbles.map(stampOf) };
@@ -1485,6 +1512,14 @@ export class PixelTerrain {
   /** `crown` tones the stamp as a tree's crown and, unless `mask` is false (a sapling a man stands over), marks it in the canopy mask. */
   private stamp(st: Stamp, cx: number, cy: number, R: Rect, flip = false, raw = false, shade = 1, crown = false, mask = crown) {
     const p = st.pix;
+    const sk = this.owner >= 0 ? this.spriteOf.get(st) : undefined;
+    if (sk !== undefined) {
+      // drawn as a sprite: recorded once a visit, whatever the rect, and only its cast shadow painted
+      const at = this.spriteAt.get(this.owner);
+      if (at) at.push(sk, cx, cy, flip ? 1 : 0, shade, this.woodSides);
+      else this.spriteAt.set(this.owner, [sk, cx, cy, flip ? 1 : 0, shade, this.woodSides]);
+      this.spriteVersion++;
+    }
     this.kind = crown ? 2 : 0;
     for (let y = 0; y < p.h; y++) {
       const py = cy - st.ay + y;
@@ -1503,6 +1538,7 @@ export class PixelTerrain {
           this.data[o + 2] *= 0.72;
           continue;
         }
+        if (sk !== undefined) continue;
         this.put(px, py, c, false, false, raw);
         this.foot[(py - R.y0) * (R.x1 - R.x0) + (px - R.x0)] = cy;
         // (the crown's height over its own foot, +1, so the unit shader can tell a tree in front from one behind)
@@ -1555,6 +1591,8 @@ export class PixelTerrain {
     const shade = sunward ? (winter ? 1.03 : 1.12) : inside ? 1 - Math.max(0, ring - 3) * 0.045 - hash2(tx, tz, 59) * 0.06 : 1;
     const X = tx * TPX,
       Z = tz * TPX;
+    // (which sides are wood, for a sprite's seams: render/TreeSprites.ts)
+    this.woodSides = (wood(tx, tz - 1) ? 1 : 0) | (inside ? 2 : 0) | (wood(tx - 1, tz) ? 4 : 0) | (wood(tx + 1, tz) ? 8 : 0);
     const put = (st: Stamp, x: number, y: number, f = flip, s = shade) => this.stamp(st, x, y, R, f, true, s, true);
     const rim = hash2(tx, tz, 73);
     const whole = (k = hash2(tx, tz, 75)) => of(pine ? C.edgePine : C.edge, k);
@@ -1647,6 +1685,11 @@ export class PixelTerrain {
           tz = sz >> 1;
         if (tx < 0 || tz < 0 || tx >= N || tz >= N) continue;
         const i = tz * N + tx;
+        if (this.spriteKinds.length) {
+          this.owner = sz * 2 * N + sx;
+          this.woodSides = 0;
+          if (this.spriteAt.delete(this.owner)) this.spriteVersion++;
+        }
         const h = hash2(sx, sz, 51);
         const bx = sx * 8 + 4 + Math.floor((hash2(sx, sz, 52) - 0.5) * 4),
           by = sz * 8 + 8 + Math.floor((hash2(sx, sz, 53) - 0.5) * 3);
@@ -1757,6 +1800,7 @@ export class PixelTerrain {
           }
         }
       }
+    this.owner = -1;
   }
 
   /**

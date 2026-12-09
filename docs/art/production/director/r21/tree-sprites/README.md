@@ -1,0 +1,79 @@
+# Route 2 pilot: trees and rocks as sprites (`?trees=sprite`, off by default)
+
+The woods and boulders on the forest theme (the Sundered Vale and the other green maps) can now be drawn as sprites
+standing in the scene (`src/render/TreeSprites.ts`) instead of baked into the ground texture. That is the way in for
+2× trees and rocks from PixelLab. The painter (`PixelTerrain`) still lays their cast shadows and the wood's floor,
+and records where each tree stands. One instanced batch then draws them all in two draws a frame, sorted with the
+units by their foot.
+
+Until the generated stamps arrive (`public/gen/trees/forest/<id>.png` and `meta.json`; references in
+`tools/gen-art/trees/ours/`, from `tools/gen-art/trees/export.mjs`), each stamp is our own 1× art. It is doubled by
+Scale2x, as the ground's shader doubles the baked woods at density 2, so a wood looks as it does on main.
+
+## What changes on screen
+
+A unit behind a tree is now behind it. On main the woods are part of the ground, so the three Empire soldiers
+walking behind the wood's north row stand on top of the pine crowns. With the sprites they walk behind the crowns
+and show through them as a dark silhouette, as the baked canopy's x-ray meant them to. Units in front of a wood are
+drawn as before.
+
+Plates (main on the left, `?trees=sprite` on the right; the Vale, seed 7, 1080p at 4×, units walking along both
+edges of a dense wood by the home seat):
+- `wood-day.png`, `wood-night.png`: 1:1.
+- `behind-day-2x.png`, `behind-night-2x.png`: the soldiers behind the north row, 2× nearest.
+
+## Gates
+
+- **Frame time.** `perf-scene --wood --uncapped --runs 3` (new `--wood`: a field half dense wood, 600 fighting on
+  its open half and along its edges). Production builds of main and the branch, the branch with and without the
+  flag, alternated, load 7–25.
+
+  | | Main | Branch, flag off | Branch, flag on |
+  |---|---|---|---|
+  | Day, mean fps | 601 | 636 | 705 |
+  | Day, GPU per run | 0.48 / 0.42 / 0.39 ms | 0.47 / 0.38 / 0.40 ms | 0.48 / 0.45 / 0.62 ms |
+  | Night, mean fps | 908 | 946 | 837 |
+  | Night, GPU per run | 0.43 / 0.55 / 0.45 ms | 0.43 / 0.43 / 0.41 ms | 0.48 / 0.77 / 0.46 ms |
+  | Draws, most in a frame | 57 | 55 | 57 |
+
+  The flag-on night mean is pulled down by one run at 493 fps, in which main-thread work doubled as well
+  (0.9 → 1.8 ms). The batch puts no work on the main thread, so that run was another session's load. Its other two
+  runs were 964 and 1052 fps.
+- **Painter.** The whole Vale took 6.4 s with the flag and 6.4 s without (two runs each).
+- **Instance rebuild.** All 26k trees and rocks take 0.4–0.8 ms once warm; the first three rebuilds grow the buffers
+  (~3 ms each). A rebuild runs only when the painter places or drops a tree: at most four a second while it paints in
+  the background, then once per felling or burn.
+- **Startup.** The atlas takes about 3 ms when a battle is built. The title's battle never sets the flag.
+- **Determinism.** Untouched: the change is view-only (the painter's record and the batch). `determinism:ban` and
+  `sim:boundary` pass, and `tools/determinism.mjs` with the flag on passes, including headless against drawn.
+- **Felling.** `fellTree` drops the tile's trees from the batch on the next rebuild. A burning wood's `fellMany`
+  takes the same path.
+
+## Left for the generated stamps
+
+- The forest theme only. Winter, autumn and the swamp keep their baked trees, whose snow and theme tone are applied
+  as they are painted.
+- The saplings and brush at a wood's foot stay baked: a man stands over them.
+- The interior's ink seams are reproduced in the shader by the painter's rule (`softenCanopy`), keyed on ink at or
+  below 0x171717, so the generated stamps must use that ink.
+
+## Generated stamps, round 1: not yet
+
+The PixelLab session's first 16 stamps (branch `claude/tree-pilot`, 95b7feb4: five broad crowns, four pines, a
+small pine, two rim trees, four boulders; 17 generations), drawn with the flag on beside main. They are not landed.
+
+Plates (main on the left, the flag on with these stamps on the right):
+- `gen1-stamps.png`: ours doubled above, theirs below, 3×.
+- `gen1-pinewood-day.png`, `gen1-pinewood-night.png`, `gen1-pinewood-day-2x.png`: the home wood (mostly pines).
+- `gen1-broadleaf-day.png`, `gen1-broadleaf-night.png`, `gen1-broadleaf-day-2x.png`: the Vale's densest broadleaf
+  wood (tile 68,36).
+
+Alone, each stamp looks good. In a wood they are not clearly better than main, for three reasons:
+1. **Form.** Our crowns are three to five big clumps, each lit on its upper left and falling to a dark lower right
+   across the whole ramp. The generated crowns keep the ramp's steps but scatter them into fine texture: the value
+   rank-match keeps the histogram, not where the light falls. In a mass they read flatter and noisier, not more
+   sculpted.
+2. **Pines.** Ours stack tiers, each with a lit upper shelf and a dark underside, and that rhythm is what makes a
+   pinewood read. The feathered generated pines lose the shelves.
+3. **Coverage.** A Vale wood draws from about 50 stamps. With 12 of them generated, textured crowns stand among our
+   smooth ones and the wood reads as a patchwork. A family (every broad, every pine) must land whole to be judged.

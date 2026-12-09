@@ -14,6 +14,7 @@ import { GameRenderer, type PixelCamera } from './Renderer';
 import { FogTexture, fowUniforms, fogOverlay } from './FogView';
 import { Sky } from './Sky';
 import { Props } from './Props';
+import { TreeSprites } from './TreeSprites';
 import { Haulage } from './Haulage';
 import { Looks, type Look } from './Looks';
 import { Herald } from '../ui/Herald';
@@ -51,6 +52,8 @@ export class GameView {
   private readonly shots: Shots;
   private readonly gunsmoke = new Gunsmoke();
   private terrainView = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  /** The woods as 2× sprites (route 2 pilot, `?trees=sprite`, the forest theme), or null where they are baked. */
+  private readonly trees: TreeSprites | null = null;
 
   constructor(
     private g: Game,
@@ -63,7 +66,8 @@ export class GameView {
     this.camera = this.renderer.camera;
     this.sky = new Sky(g);
     // paint the home ground first; the rest of the realm fills in behind the fog
-    this.terrain = new PixelTerrain(g.map, g.map.starts[g.localTeam]);
+    this.terrain = new PixelTerrain(g.map, g.map.starts[g.localTeam], new URLSearchParams(location.search).get('trees') === 'sprite');
+    if (this.terrain.spriteKinds.length) this.trees = new TreeSprites(this.scene, this.terrain);
     setCanopyTexture(this.terrain.canopyTex);
     this.renderer.setGround(this.terrain.tex, this.terrain.canopyTex);
     setUnitLight(this.renderer.lightTex, () => 1 - g.weather.light);
@@ -124,6 +128,7 @@ export class GameView {
     tv.y0 = (cam.cz - cam.viewH / 2) / TILE;
     tv.y1 = (cam.cz + cam.viewH / 2) / TILE;
     this.terrain.update(performance.now() / 1000, tv);
+    this.trees?.frame(performance.now() / 1000);
     this.renderer.updateShadow(this.rig.focus, this.rig.currentZoom);
     this.sound.listener.x = this.rig.focus.x;
     this.sound.listener.z = this.rig.focus.z;
