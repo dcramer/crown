@@ -3,7 +3,7 @@
  * The generated art's plates (docs/art/production/gen-<people>/): each scene staged twice on the same seed, main's build
  * on the left and this build on the right, under the real grade with the HUD hidden (the 1280×720 shot keeps it).
  *
- *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--people crown|horn|wild] [--only base,town,fight,crowd,shot,teams]
+ *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--people crown|horn|wild|well] [--only base,town,fight,crowd,shot,teams]
  *
  * Scenes: the people's base (the Empire's in each Age by day, Ages 0 and 3 at night too; the Gnash by day and night), every
  * building of theirs (the Empire's in Ages 1 and 3) over two plates, a fight of 24 a side against the other (the Empire
@@ -69,6 +69,17 @@ function stage([scene, age, night, f, foe]) {
       aft: ['ranged', 'ranged', 'caster', 'ranged', 'priestess', 'siege'],
       roster: ['worker', 'melee', 'bear', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'scout', 'warden', 'priestess', 'treant'],
     },
+    // the Council keeps no farm: the base's pair beside the hall are Cisterns; the second Mass Exactor is a Mark II
+    well: {
+      home: 'leywell',
+      shift: 0, // (eleven keys: a row of 8 shifted 3 would start the roster over)
+      towna: [['hall', 'keep', 'castle'], ['barracks', 'stables', 'workshop']],
+      townb: [['mill', 'smith', 'arcane'], ['aviary', 'mineworks', 'mineworks']],
+      townc: [['leywell', 'conduit', 'wardstone', 'conduit', 'tower'], ['leywell', 'tower', 'conduit']],
+      fore: ['melee', 'melee', 'golem', 'melee', 'cavalry', 'colossus'],
+      aft: ['ranged', 'ranged', 'caster', 'siege', 'ranged', 'councillor'],
+      roster: ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'golem', 'air', 'scout', 'sapper', 'councillor'],
+    },
   }[f];
   // the most open w×h tiles near the hall, clear of buildings
   const open = (w, h) => {
@@ -86,8 +97,8 @@ function stage([scene, age, night, f, foe]) {
   let at;
   if (scene === 'base' || scene === 'shot') {
     g.spawnBuilding('barracks', g.localTeam, f, hall.tx - 6, hall.tz + 1, true);
-    g.spawnBuilding('farm', g.localTeam, f, hall.tx + 5, hall.tz, true);
-    g.spawnBuilding('farm', g.localTeam, f, hall.tx + 5, hall.tz + 3, true);
+    g.spawnBuilding(P.home ?? 'farm', g.localTeam, f, hall.tx + 5, hall.tz, true);
+    g.spawnBuilding(P.home ?? 'farm', g.localTeam, f, hall.tx + 5, hall.tz + 3, true);
     for (let i = 0; i < 4; i++) mk('melee', g.localTeam, f, hall.tx - 1 + i, hall.tz + 6);
     for (let i = 0; i < 4; i++) mk('ranged', g.localTeam, f, hall.tx - 1 + i, hall.tz + 7);
     at = { x: hall.pos.x, z: hall.pos.z + 4 };
@@ -95,7 +106,8 @@ function stage([scene, age, night, f, foe]) {
     // every building of the people (of the Age) over two plates, in rows with room for the roofs
     const rows = P[scene];
     const o = open(16, 16);
-    let tz = o.tz + 2;
+    let tz = o.tz + 2,
+      works = 0;
     const walk = [];
     rows.forEach((row, ri) => {
       let tx = o.tx,
@@ -104,7 +116,7 @@ function stage([scene, age, night, f, foe]) {
         const b = g.spawnBuilding(k, g.localTeam, f, tx, tz, true),
           s = b.size;
         // a works off a vein is drawn spent: give it a full one
-        if (k === 'mineworks') b.gold = 1e5;
+        if (k === 'mineworks') (b.gold = 1e5), (b.mark2 = f === 'well' && works++ > 0);
         if (f === 'wild' && scene === 'townc' && ri === 1) walk.push(b);
         tx += s + 1;
         h = Math.max(h, s);
@@ -141,7 +153,7 @@ function stage([scene, age, night, f, foe]) {
     for (let i = 0; i < n; i++) {
       const x = o.tx + 2 + (i % 8) * 1.6,
         z = o.tz + 2 + Math.floor(i / 8) * 1.6;
-      const u = mk(keys[(i + Math.floor(i / 8) * 3) % keys.length], g.localTeam, f, x, z);
+      const u = mk(keys[(i + Math.floor(i / 8) * (P.shift ?? 3)) % keys.length], g.localTeam, f, x, z);
       if (i % 2) u.command({ type: 'move', x: W(x + (i % 4 < 2 ? 3 : -3)), z: W(z + 2) });
     }
     at = { x: W(o.tx + 8), z: W(o.tz + 4) };
@@ -210,7 +222,7 @@ if (only.includes('shot')) jobs.push(['shot-1280x720', 'shot', 0, false, { width
 // the team colour test (on --url, a dev server): the people in red against a red foe, and in teal
 if (only.includes('teams')) {
   const age = ageless ? 0 : 2,
-    nm = { crown: 'Empire', horn: 'Gnash', wild: 'Night Elms' },
+    nm = { crown: 'Empire', horn: 'Gnash', wild: 'Night Elms', well: 'Council' },
     [a, b] = [nm[people], nm[foe]];
   const [l, r] = [await shoot(ours, 'fight', age, false, HD, 1), await shoot(ours, 'fight', age, false, HD, 7)];
   await plate('fight-teams', l, r, HD, 1440, [`${a} red vs ${b} red`, `${a} teal vs ${b} red`]);

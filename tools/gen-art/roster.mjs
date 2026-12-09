@@ -63,4 +63,14 @@ const wild = {
   buildings: ['hall', 'keep', 'castle', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'chapel', 'tower', 'mineworks', 'leywell', 'farm'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
 };
 
-export const ROSTERS = { crown, horn, wild };
+// the Supreme Council: every bot, Ashlar's suit and the Colossus; each building, the Mass Exactor also as its Mark II
+// (`v` 1, Looks.ts linksOf); the Coping Wall and the Colossus's site stay ours this round
+const well = {
+  units: ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'golem', 'air', 'scout', 'sapper', 'councillor', 'colossus'].map((key) => ({ id: key, key, variant: '' })),
+  buildings: [
+    ...['hall', 'keep', 'castle', 'conduit', 'leywell', 'mineworks', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'workshop', 'wardstone', 'tower'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
+    { id: 'mineworks-1', key: 'mineworks', age: 0, v: 1 },
+  ],
+};
+
+export const ROSTERS = { crown, horn, wild, well };

@@ -1,4 +1,4 @@
-# sheets.py <outdir>: a people's generated sheets in team blue for the owner's ruling (units per group, buildings per Age, PEOPLE=crown|horn|wild); run from the repo root
+# sheets.py <outdir>: a people's generated sheets in team blue for the owner's ruling (units per group, buildings per Age, PEOPLE=crown|horn|wild|well); run from the repo root
 import sys, json, os
 from PIL import Image, ImageDraw
 out=sys.argv[1]
@@ -30,6 +30,10 @@ if F=='wild':
      ('fliers',[('air','Hippogriff'),('scout','Night Owl')]),
      ('ancients-a',[('ancient-hall','Tree of Strife, uprooted'),('ancient-keep','Tree of Aches, uprooted'),('ancient-castle','Tree of Grudges, uprooted'),('ancient-barracks','Ancient of Woes, uprooted')]),
      ('ancients-b',[('ancient-arcane','Ancient of Lure, uprooted'),('ancient-aviary','Ancient of Wynd, uprooted'),('ancient-tower','Ancient Prosecutor, uprooted')])]
+if F=='well':
+    groups=[('line',[('melee','Mech Mason'),('cavalry','Mangoose'),('golem','Fat Golem'),('colossus','Galvanic Colossus')]),
+     ('shooters',[('ranged','Lobber'),('siege','Parcival'),('caster','Parishield'),('councillor','Supreme Councillor Ashlar')]),
+     ('others',[('worker','Ingeneer'),('sapper','Fire Beadle'),('air','Torcher'),('scout','Humming Kite')])]
 k=2
 for g,units in groups:
     tiles=[]
@@ -55,7 +59,12 @@ if F=='wild':
     keys=[('hall','Tree of Strife'),('keep','Tree of Aches'),('castle','Tree of Grudges'),('barracks','Ancient of Woes'),('arcane','Ancient of Lure'),('aviary','Ancient of Wynd'),('tower','Ancient Prosecutor'),
           ('mill',"Bowyer's Glade"),('smith',"Haunter's Hall"),('stables','Nightsabre Den'),('chapel','Altar of Elderly'),('mineworks','Entangled Vein'),('leywell','Wellspring'),('farm','Moonwell')]
     ages=1; head='Buildings at their 2x density, 1:1; one look (no Ages)'
-for part,ks in [('a',keys[:7 if F=='wild' else 9]),('b',keys[7 if F=='wild' else 9:])]:
+if F=='well':
+    keys=[('hall','Wellhouse'),('keep','Wellhouse Mark II'),('castle','Wellhouse Mark III'),('barracks','Wrighting Floor'),('stables','Walker Gantry'),('workshop','Golem Pit'),('arcane','Undrunk Cloister'),('aviary','Kite Loft'),
+          ('mill',"Mason's Lodge"),('smith','Bronze Kiln'),('mineworks','Mass Exactor'),('leywell','Cistern'),('conduit','Conduit'),('wardstone','Ward Generator'),('tower','Spillgate')]
+    ages=2; head='Buildings at their 2x density, 1:1; one look (no Ages); the Mass Exactor also as its Mark II'
+cut=7 if F=='wild' else 8 if F=='well' else 9
+for part,ks in [('a',keys[:cut]),('b',keys[cut:])]:
     cw,ch=128,max([210]+[b['h'] for b in m['buildings'].values()])
     o=Image.new('RGBA',(cw*ages+120,(ch+8)*len(ks)+30),BG); d=ImageDraw.Draw(o)
     d.text((6,4),head,fill=TX)

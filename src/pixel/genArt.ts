@@ -73,7 +73,7 @@ export function genUnit(f: Faction, k: UnitKey, variant: string): { frames: Pix[
 /**
  * A building's finished look at 2×, or null (the Empire's wall). The sheet is `<key>-<n>`: the Empire's Age (`links`'
  * high bits); a Gnash Power Drum's rig (`links` mod 4, hero/gnash.ts), mirrored here on every other run of them as
- * ours is; 0 for the rest.
+ * ours is; a Council Mass Exactor's Mark II (`links` 1); 0 for the rest.
  */
 export function genBuilding(f: Faction, k: BuildingKey, links: number): Pix | null {
   if (f === 'horn' && k === 'farm' && links % 8 >= 4) {
@@ -87,7 +87,7 @@ export function genBuilding(f: Faction, k: BuildingKey, links: number): Pix | nu
     }
     return buildings.get(id)!;
   }
-  const n = f === 'crown' ? links >> 4 : f === 'horn' && k === 'farm' ? links % 4 : 0;
+  const n = f === 'crown' ? links >> 4 : (f === 'horn' && k === 'farm') || (f === 'well' && k === 'mineworks') ? links % 4 : 0;
   return buildings.get(`${f}${k}-${n}`) ?? null;
 }
 

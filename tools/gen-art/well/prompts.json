@@ -1,0 +1,696 @@
+{
+  "about": "The Supreme Council's generated art (docs/art/production/gen-well/): every PixelLab call behind the checked-in sheets, as crown/prompts.json is for the Empire. Inputs: ours/<id>.png is our own sprite (tools/gen-art/export.mjs, PEOPLE=well), keyed = its team paint painted magenta by value onto six magentas (#500048 #800074 #b000a0 #d800c8 #f030e0 #ff80f4) that process.mjs keys to TEAM_KEY, 2x = nearest-neighbour. A unit is our five idle facings at 2x in one grid, redrawn finely by one edit, split back, imported as a v3 character and animated in pixminimax (one generation a facing, no stray effects; gen-horn/README.md). A building is our sprite at 2x redrawn by one edit. Palette correction is off: it shredded the team cloth (the pilot's first takes). PixelLab's terms: outputs are not used to train any model. Never generated at build time.",
+  "tint": 1,
+  "animation": {
+    "tool": "animate_character",
+    "mode": "pixminimax",
+    "frame_count": 4,
+    "keep_first_frame": true,
+    "directions": [
+      "south",
+      "south-east",
+      "east",
+      "north-east",
+      "north"
+    ]
+  },
+  "units": {
+    "worker": {
+      "key": "worker",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/worker.png idle S SE E NE N, keyed, 2x, 3 columns",
+        "seed": 7,
+        "job": "3eb84c83-204b-40f1-8eae-b4c8d93383a1",
+        "description": "This sheet shows one small apprentice engineer in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. An Ingeneer: a short young apprentice in a stained leather apron over a grey tunic, a cloth cap, a bronze wrench in one hand, a tool satchel. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "531fc2ed-4fca-4a4b-b9e4-81fa9f28142f"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward with a brisk short stride, the wrench in hand; nothing else changes",
+        "attack": "raises the wrench and brings it straight down in a short knock, then lifts it again; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+        "die": "is struck, crumples to the knees and falls on its side, lying still at the end; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "east"
+          ],
+          "why": "the attack drew a red arc and dropped the block",
+          "action": "jabs the wrench straight forward in a short knock, then draws it back, the block staying on his back; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty"
+        },
+        {
+          "clip": "die-x",
+          "directions": [
+            "north"
+          ],
+          "why": "blood streaks in the fall",
+          "action": "seen from behind, he sags to his knees and falls forward onto his front, lying still at the end; nothing else appears, no blood, the background stays empty"
+        }
+      ]
+    },
+    "melee": {
+      "key": "melee",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/melee.png idle S SE E NE N, keyed, 2x, 2 columns",
+        "seed": 7,
+        "job": "a1302353-a547-4898-9b78-515b986eb454",
+        "description": "This sheet shows one stone soldier machine in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Mech Mason: a squat blocky walking machine of dressed slate-grey stone and riveted verdigris bronze, a glowing slot for a face, a great stone-headed maul held over its shoulder, a broad painted chest plate. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "37c36b0c-3413-4b7e-bfb7-5f5ad4faace3"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "stomps forward on its short legs with heavy steady steps, the maul held on its shoulder; nothing else changes",
+        "attack": "pushes the stone maul slowly forward off its shoulder and down in front of it, then lifts it back; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+        "die": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "die-x",
+          "directions": [
+            "south",
+            "south-east",
+            "east",
+            "north-east",
+            "north"
+          ],
+          "why": "the first fall (\"lying still and dark at the end\") turned the wreck into a black silhouette",
+          "action": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
+        }
+      ]
+    },
+    "ranged": {
+      "key": "ranged",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ranged.png idle S SE E NE N, keyed, 2x, 3 columns",
+        "seed": 7,
+        "job": "6b951d8d-2a7a-4a13-938b-499e338fb617",
+        "description": "This sheet shows one squat artillery machine in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Lobber: a squat low walking machine of riveted slate-grey metal with a short fat mortar barrel on its back pointing up, stubby legs, a painted side plate. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "2ce543f7-8fee-4082-b95b-e34fc4257191"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "waddles forward on its stubby legs with short heavy steps; nothing else changes",
+        "attack": "crouches, the mortar barrel on its back kicks up once with a small puff at its mouth, then settles; sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+        "die": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
+      }
+    },
+    "cavalry": {
+      "key": "cavalry",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/cavalry.png idle S SE E NE N, keyed, 2x, 3 columns",
+        "seed": 7,
+        "job": "9853b4b6-393a-47c1-b171-a10c0da8a8a5",
+        "description": "This sheet shows one fast two-legged running machine in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Mangoose: a lean two-legged bronze runner with long backward-bent bird-like legs, a flat body carrying a long crank-fed bolt-thrower, a painted plate on its back. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "c5b1be77-54e1-480c-a82c-84368cba76a7"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "runs forward on its long bird-like legs with a quick springing stride, the body level; nothing else changes",
+        "attack": "stands braced, the bolt-thrower jolts back once as it fires and returns; sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+        "die": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south",
+            "south-east",
+            "east",
+            "north-east",
+            "north"
+          ],
+          "why": "\"fires\" drew big muzzle flashes, fire trails and on the north a burst that hid the runner; the game draws its own shot",
+          "action": "stands braced, the bolt-thrower on its body slides back a little and returns, a short recoil; no flash, no fire, no smoke, no bolt drawn; slow and solid, sharp and clear in every frame, the background stays empty"
+        },
+        {
+          "clip": "walk-x",
+          "directions": [
+            "south"
+          ],
+          "why": "red fire trails under the legs",
+          "action": "walks toward the viewer on its two long legs with quick even steps, the body level; nothing else changes, no fire, no trail, the background stays empty"
+        },
+        {
+          "clip": "walk-y",
+          "directions": [
+            "south"
+          ],
+          "why": "walk-x drew a flame under the body again (seen from the front the runner reads as a rocket); v3 instead of pixminimax",
+          "action": "walking toward the viewer on two long metal legs, the box body level"
+        },
+        {
+          "clip": "attack-y",
+          "directions": [
+            "south",
+            "north"
+          ],
+          "why": "attack-x lost the team plate facing south and drew red streaks facing north; v3",
+          "action": "standing braced, body jolts back slightly in a recoil and returns"
+        },
+        {
+          "clip": "walk-z",
+          "directions": [
+            "south"
+          ],
+          "why": "walk-y drew a floating tag beside the body",
+          "action": "steps in place toward the viewer, lifting one long leg then the other, the box body level and unchanged; nothing else changes, the background stays empty"
+        },
+        {
+          "clip": "attack-z",
+          "directions": [
+            "south",
+            "north"
+          ],
+          "why": "attack-y puffed smoke facing south and lost the plate facing north; the bolt-thrower left out of the words",
+          "action": "bends its legs a little so the box body dips down and rises again, the body and its painted plate unchanged; nothing else changes, no flash, no smoke, the background stays empty"
+        }
+      ],
+      "note": "walk-y and attack-y (worded around the bolt-thrower) drew flames and lost the plate facing south; walk-z and attack-z (\"a box-shaped metal machine on two long jointed legs\") replace them, and the merge takes the last letter."
+    },
+    "siege": {
+      "key": "siege",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/siege.png idle S SE E NE N, keyed, 2x, 2 columns",
+        "seed": 7,
+        "job": "382e0d1a-2b24-4840-8a94-da212d92c758",
+        "description": "This sheet shows one low armoured assault machine in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Parcival: a low wide armoured machine of riveted slate-grey metal braced on four short legs, a long heavy ley cannon along its back, a painted plate on its flank. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "eff25f98-7ae0-485f-9d07-4d220565c24a"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "crawls forward on its four short legs with slow heavy steps, the body level; nothing else changes",
+        "attack": "braces low, the long cannon on its back recoils back once with a small flash at its muzzle, then returns; sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+        "die": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south",
+            "south-east",
+            "east",
+            "north-east",
+            "north"
+          ],
+          "why": "\"a small flash at its muzzle\" drew big bursts over the barrel; the game draws its own shot",
+          "action": "braces low, the long cannon on its back slides back a little in a short recoil and returns; no flash, no fire, no smoke, no shot drawn; slow and solid, sharp and clear in every frame, the background stays empty"
+        },
+        {
+          "clip": "die-x",
+          "directions": [
+            "south-east"
+          ],
+          "why": "the wreck went black",
+          "action": "is struck, its legs buckle and it slumps down and tips onto its side, lying still at the end, its grey metal and painted plate unchanged; nothing else appears"
+        }
+      ],
+      "hold": {
+        "attack/north": [
+          2,
+          1
+        ]
+      }
+    },
+    "caster": {
+      "key": "caster",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/caster.png idle S SE E NE N, keyed, 2x, 3 columns",
+        "seed": 7,
+        "job": "a8bd3761-03cb-4471-934f-0c7a0be21e12",
+        "description": "This sheet shows one shield-bearing machine in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Parishield: a narrow column-bodied walking machine of slate metal holding up a great round verdigris-bronze ward ring over itself, a dim glowing heart, a painted base plate. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "9ec200d9-4f50-43f4-bb5a-2b5dfba9ad06"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward with slow even steps, the ward ring held steady over it; nothing else changes",
+        "attack": "lifts the ward ring a little higher as its rim glows pale cyan, then lowers it; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+        "die": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
+      }
+    },
+    "golem": {
+      "key": "golem",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/golem.png idle S SE E NE N, keyed, 2x, 2 columns",
+        "seed": 7,
+        "job": "cd2c74d2-3e02-4794-a430-3347e5b092d8",
+        "description": "This sheet shows one huge boxy walking factory in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Fat Golem: a huge fat boxy walking machine of riveted slate-grey metal plates, a dark hatch in its belly, stubby thick legs and short arms, two broad painted shoulder plates. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "6411ef6b-ab9a-4c21-9be7-f7f74f2b8d00"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "stomps forward on its stubby legs with slow heavy steps, the body rocking a little; nothing else changes",
+        "attack": "pushes one short arm slowly forward in a heavy punch, then draws it back; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+        "die": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
+      }
+    },
+    "air": {
+      "key": "air",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/air.png idle S SE E NE N, keyed, 2x, 3 columns",
+        "seed": 7,
+        "job": "9c886e9b-ef5d-460a-b3d6-69ed33767534",
+        "description": "This sheet shows one flying kite machine in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Torcher: a flying diamond-shaped kite of stretched cloth on verdigris-bronze ribs, a small fire-pot bomb hanging under it on a short chain; the kite's sail is the magenta. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "ab53c0f3-34fe-4707-855d-bcb04600de2f"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "glides forward, the kite rocking gently, the bomb swaying on its chain; nothing else changes",
+        "attack": "dips forward and lets the fire-pot swing down under it, then rises again; no flash, no fire, sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+        "die": "tips over and falls, the cloth crumpling, lying flat on the ground at the end; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south",
+            "south-east",
+            "east",
+            "north-east",
+            "north"
+          ],
+          "why": "the fire-pot drew explosions and flame streaks; the game draws its own fire",
+          "action": "the pot on its chain swings forward and back once beneath the kite, the kite tilting a little with it; no flash, no fire, no explosion, nothing falls; slow and solid, sharp and clear in every frame, the background stays empty"
+        },
+        {
+          "clip": "die-x",
+          "directions": [
+            "east"
+          ],
+          "why": "the kite shrank to a dot as it fell",
+          "action": "tips sideways and drops to the ground, the cloth crumpling, lying flat at full size at the end; nothing else appears"
+        }
+      ]
+    },
+    "scout": {
+      "key": "scout",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/scout.png idle S SE E NE N, keyed, 2x, 3 columns",
+        "seed": 7,
+        "job": "82934d60-a2c0-4644-ab89-be3246cd60b1",
+        "description": "This sheet shows one small flying scout kite in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Humming Kite: a small boxy flying kite of cloth and bronze ribs with a round brass lens at its centre and thin trailing lines. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "e62624a6-d320-4e5e-97e3-e787976d847f"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "glides forward, the kite rocking gently, its lines trailing; nothing else changes",
+        "attack": "hovers and tilts toward the front, its brass lens flashing once, then levels; sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+        "die": "tips over and falls, the cloth crumpling, lying flat on the ground at the end; nothing else appears"
+      }
+    },
+    "sapper": {
+      "key": "sapper",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/sapper.png idle S SE E NE N, keyed, 2x, 3 columns",
+        "seed": 7,
+        "job": "bf4204d9-9cd8-4151-8919-075720671a8e",
+        "description": "This sheet shows one small walking bomb beetle in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Fire Beadle: a small round bronze beetle-shaped machine on short legs carrying a bulging riveted cistern on its back, a small painted plate. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "79a46db6-b55c-41ed-a725-424b2299b297"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "scuttles forward on its short legs with quick small steps; nothing else changes",
+        "attack": "leans forward on its legs, the cistern on its back tilting forward, then settles back; nothing comes out of it, no fire, no flash, no smoke; slow and solid, sharp and clear in every frame, the background stays empty",
+        "die": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south",
+            "south-east",
+            "east",
+            "north-east",
+            "north"
+          ],
+          "why": "pixminimax drew fire and bursts from the cistern on every facing, whatever the words; v3",
+          "action": "crouching down low on its legs and rising back up"
+        },
+        {
+          "clip": "attack-y",
+          "directions": [
+            "south"
+          ],
+          "why": "v3's crouch faced south drew the beetle squat and turned",
+          "action": "bobs down a little on its legs and back up, its painted plates unchanged; nothing else changes, nothing appears, the background stays empty"
+        }
+      ],
+      "note": "The edit drew its plates hollow and speckled. They were filled (a hole with four magenta neighbours, a speck with five, takes their mean; twice) and the eight facings imported again as character 79a46db6-b55c-41ed-a725-424b2299b297; the first import (ae65e9f9-e43b-408d-9f42-7ddf7ce0d432) is not used. pixminimax drew fire and bursts from the cistern in every attack, whatever the words, so its attack is v3's crouch (attack-x) and, facing south, pixminimax's bob (attack-y)."
+    },
+    "councillor": {
+      "key": "councillor",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/councillor.png idle S SE E NE N, keyed, 2x, co1 (S SE E NE, 2 columns) and co2 (N)",
+        "seed": 7,
+        "job": "4d420760-3c23-462f-b3b0-7ed618eca21f",
+        "description": "This sheet shows one armoured command suit in four facings (front, front-right, right, back-right), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. Supreme Councillor Ashlar's armoured command suit: a tall blocky walking machine of slate-grey and verdigris metal, an open cockpit in its chest with a small figure inside, a glowing lens on one arm and a long lance barrel on the other, two broad painted shoulder plates. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "6b0418e6-977d-449e-aab3-60d0717b8e33"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "stomps forward with heavy steady steps, the arms at its sides; nothing else changes",
+        "attack": "raises the lance barrel arm straight forward, it slides back a little in a short recoil, then lowers; no flash, no fire, no smoke, no shot drawn; slow and solid, sharp and clear in every frame, the background stays empty",
+        "die": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "walk-n",
+          "directions": [
+            "north"
+          ],
+          "why": "the north edit drew a cockpit and pilot on its back; redrawn as a back (08605c80-768d-4dc3-9d64-aeb41f91618a, seed 7), its plates keyed back from ours (keyback.py) and cleaned (fillteam.py), and the north clips drawn from it (custom start frame)",
+          "action": "seen from behind the whole time, stomps forward away from the viewer with heavy steady steps, the arms at its sides; it never turns around; nothing else changes"
+        },
+        {
+          "clip": "attack-n",
+          "directions": [
+            "north"
+          ],
+          "why": "as walk-n",
+          "action": "seen from behind the whole time, raises the lance barrel arm forward, away from the viewer, it slides back a little in a short recoil, then lowers; it never turns around; no flash, no fire, no smoke; sharp and clear in every frame, the background stays empty"
+        },
+        {
+          "clip": "die-n",
+          "directions": [
+            "north"
+          ],
+          "why": "as walk-n",
+          "action": "seen from behind, is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
+        },
+        {
+          "clip": "die-x",
+          "directions": [
+            "south",
+            "north-east"
+          ],
+          "why": "the fall ran off the canvas facing south and went black facing north-east",
+          "action": "is struck, its legs buckle and it slumps down and tips onto its side, staying small and whole in the middle of the picture, lying still at the end, its grey metal and painted plates unchanged; nothing else appears"
+        },
+        {
+          "clip": "die-y",
+          "directions": [
+            "south"
+          ],
+          "why": "die-x still ran off the canvas facing south",
+          "action": "is struck, sparks once, its knees buckle and it sinks straight down and slumps forward onto its front, no wider than it stands, lying still at the end, its colours unchanged; nothing else appears"
+        }
+      ],
+      "hold": {
+        "attack/south": [
+          2,
+          1
+        ],
+        "attack/south-east": [
+          3,
+          2
+        ],
+        "attack/east": [
+          1
+        ],
+        "attack/north-east": [
+          2
+        ]
+      },
+      "start": "north is a second edit (08605c80-768d-4dc3-9d64-aeb41f91618a, seed 7) of our north cell: the first drew a cockpit and pilot on the suit's back. Its plates were drawn hollow and speckled; ours' team pixels were keyed back in (keyback.py) and the specks filled"
+    },
+    "colossus": {
+      "key": "colossus",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/colossus.png idle S SE E NE N, keyed, 2x, grid",
+        "seed": 7,
+        "job": "a6d1ada9-82de-4ea3-ae25-e9f2dbcc62b5",
+        "description": "This shows one gigantic walking war machine seen from the front, coarse and blocky, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep its exact pose, silhouette, size and place. The Galvanic Colossus: a gigantic walking war machine of riveted slate-grey and verdigris metal, a broad square body with vents, two tall antenna stacks on its top, huge clawed hands, thick legs with dull bronze hazard bands, two great painted shoulder plates. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "d3bc1ca5-0b76-4437-ab3f-a71f9c7e7eb6"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "stomps forward with slow enormous steps, the body rocking a little; nothing else changes",
+        "attack": "pushes one huge clawed hand slowly forward and closes it, then draws it back; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+        "die": "is struck, its knees buckle and it sinks down and slumps over, staying whole in the middle of the picture, lying still at the end, its grey metal and painted plates unchanged; nothing else appears"
+      },
+      "note": "Edited from our south cell (a6d1ada9-82de-4ea3-ae25-e9f2dbcc62b5) and our north cell (71c08c81-b289-4edd-86cc-930910f151d8), both seed 7; the import (v3) drew the other facings from those two."
+    }
+  },
+  "buildings": {
+    "hall-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/hall-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "027cc6ee-f7d0-4f34-92b3-cdf2e596a629",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Wellhouse enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A domed hall of dressed pale limestone blocks under a verdigris-green copper dome, bronze pipes and trim, a dark arched door, a long glowing slot over it, painted plaques. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "keep-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/keep-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "79a3fc57-0ca7-4a16-93ab-933b920d8320",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Wellhouse Mark II enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A larger domed hall of dressed pale limestone: a drum of tall arched windows under a verdigris-green copper dome, bronze pipes and trim, a dark arched door, a glowing slot, painted plaques. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "castle-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/castle-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "873d1d3e-d98e-450c-8334-3d7a18a5dc9c",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Wellhouse Mark III enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall domed hall of dressed pale limestone, a verdigris-green copper dome crowned by a bronze ring held on two arms with a dressed stone in it, buttress towers at the corners, a dark arched door, painted plaques. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "conduit-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/conduit-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "a339531a-8ea9-4361-9795-b52218e960e7",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Conduit enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A slender dressed-stone post on a small plinth, a narrow glowing cyan seam and a painted band near its top. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "leywell-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/leywell-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "f2d59c8d-2a75-4049-934c-ab156eaf943f",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Cistern enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A squat dressed-stone cistern house with a slate roof, a glowing slot, bronze pipes running down its side, a painted plaque. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "mineworks-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mineworks-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "ed358449-0ff2-4c8a-a458-2eb9515fdcea",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Mass Exactor enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A dressed-stone pump-house built over a gold vein, a tall bronze beam-pump on a post, gold ore heaps glinting at its base, a glowing slot, a painted plaque. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "mineworks-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mineworks-1.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "ab5ff1e7-0a72-400e-96ec-3eb4281a1281",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Mass Exactor Mark II enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A two-storey dressed-stone pump-house over a gold vein, vent stacks behind, a tall bronze beam-pump on a post with a ring and a glowing ley core riding over it, gold ore heaps at its base, painted plaques. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "barracks-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/barracks-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "0348701d-959d-4023-aff1-7406c6715a5b",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Wrighting Floor enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. An open stone workshop hall with a heavy lintel and two chimneys, a half-built stone soldier machine standing in its open front, a small forge glow, painted plaques. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "mill-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mill-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "c8ca1e76-f343-455b-8cf8-db87845243ce",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Mason's Lodge enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A small dressed-stone lodge with a slate roof and a chimney, a short fat stone mortar and a pile of round stone shells beside it, a painted plaque. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "smith-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/smith-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "0cd8d76e-6df2-4fb1-a1c2-13ac4595c27b",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Bronze Kiln enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall conical stone kiln of grey courses with a chimney cap, a squat stone house at its foot with a glowing door, painted plaques. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "stables-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/stables-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "97507174-ab90-4598-9085-ab623e5de8ed",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Walker Gantry enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall square bronze gantry frame with a crossbeam and a hook, a long jointed machine leg hanging in it over a stone floor with a forge fire, painted panels on the uprights. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "arcane-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/arcane-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "745c14f4-b26f-4f09-95c8-9540bba2d72d",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Undrunk Cloister enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A low arched stone cloister with a bronze ring standing on its roof, a glowing slot, painted plaques. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "aviary-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/aviary-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "ead9ea38-aa56-430d-beea-445ddb66eeac",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Kite Loft enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A stone loft with a flat roof platform, a diamond kite with a painted sail on a short mast over it, a glowing slot, a dark arched door, painted plaques. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "workshop-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/workshop-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "5e3147d4-d03b-4723-ba08-89e7ab091b42",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Golem Pit enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A round sunken stone pit with a squat stone machine body inside it, a bronze crane arm over it and a ramp, a painted plaque. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "wardstone-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/wardstone-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "e0d837c2-fe6d-4fc0-9e59-ab9618b136f8",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Ward Generator enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A small stone plinth inside a bronze frame holding a round glowing pale cyan orb at its top, a painted panel. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    },
+    "tower-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/tower-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "5e7d368f-4785-4bc3-9a0c-e1cb20b03022",
+      "description": "This is a coarse, blocky sprite of the Supreme Council's Spillgate enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall narrow tower of dressed stone, a crenellated top with a small cap, a long sluice-gate slot down its face, a painted plaque. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
+      "panes": []
+    }
+  }
+}
