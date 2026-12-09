@@ -21,8 +21,13 @@ Three affect every people:
 1. **Unit-to-building scale.** Our line man (20–24 px) is nearly a house's height (26). In Age of Empires II a
    villager is about 0.4 of a house. Matching that means smaller units in every people, which changes the sim
    (`stature.ts`) and the camera. Building widths are fixed by footprint, so the ratio can't be closed from the building
-   side. **Recommended:** draw the silhouette lineup at both scales (today's, and units at about 0.75) and choose by eye
-   before any art.
+   side. Both scales are drawn, a base and its army per people, in colour and in silhouette:
+   [scale-colour.png](../art/production/identity/scale-colour.png),
+   [scale-silhouette.png](../art/production/identity/scale-silhouette.png). The art is today's, fitted to each sheet's
+   target sizes. A gold tick on each house marks where the Age of Empires II man would stand. **Recommended: B**, units
+   at 0.75. A man comes to about two thirds of a house and the base reads as a town with people in it. At 1080p (camera
+   scale 4) a man is still 60–72 screen pixels tall. AoE2's full 0.4 would make him 10 px at 1×, too few for our pixel
+   art.
 2. **Foot-unit icons: whole figure or head and shoulders.** Three sheets ask. Everything that isn't on foot is shown
    whole either way. **Recommended:** whole figures throughout, cropped tight, the Age of Empires II way. A bust hides
    the posture and kit that now tell the foot units apart.
