@@ -297,8 +297,17 @@ export class CompaniesPlan extends Plan {
     for (const m of men) if (site.distTo(m.pos.x, m.pos.z) <= ZERO.near * TILE * 0.9 && (!at || m.order.type === 'standGround')) at = m;
     if (at) {
       if (at.order.type !== 'standGround') at.command({ type: 'standGround' });
-      // (a squad holding the far stake stands as a body, as a post: at ease, its men chased what came and won fewer fights)
-      for (const m of men) if (m !== at && (guard ? m.order.type === 'idle' && site.distTo(m.pos.x, m.pos.z) <= ZERO.near * TILE * 0.9 : m.order.type === 'standGround')) m.command({ type: guard ? 'standGround' : 'idle' });
+      if (!guard) {
+        for (const m of men) if (m !== at && m.order.type === 'standGround') m.command({ type: 'idle' });
+        return;
+      }
+      // a squad holding the far stake stands as a body, as a post (at ease, its men chased what came and won fewer
+      // fights), anywhere about it: held to the planting reach, the men a few tiles off stood idle there for minutes
+      for (const m of men) {
+        if (m === at || m.order.type !== 'idle') continue;
+        if (site.distTo(m.pos.x, m.pos.z) <= 5 * TILE) m.command({ type: 'standGround' });
+        else this.g.issueMove([m], at.pos.x, at.pos.z, 'move');
+      }
       return;
     }
     const dx = lead.pos.x - site.cx,
