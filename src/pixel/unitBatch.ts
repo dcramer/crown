@@ -477,10 +477,12 @@ void main() {
 const BASE_VERT = /* glsl */ `
 attribute vec4 aPos; // root x, y, z; width (world units)
 varying vec2 vUv;
+varying float vW;
 void main() {
   vec3 wp = aPos.xyz + vec3(0.1, -0.05, -0.01) + vec3(position.x * aPos.w, position.y * ${(6 / PPU).toFixed(4)}, 0.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   vUv = uv;
+  vW = aPos.w * ${PPU.toFixed(1)};
 }`;
 
 // after dusk the ring goes near-opaque and its bright band leans toward the side's night colour
@@ -490,9 +492,26 @@ uniform sampler2D map;
 uniform float uNightW;
 uniform vec3 uTeamN;
 uniform float uTeamOn;
+uniform float uBand;
 varying vec2 vUv;
+varying float vW;
 void main() {
-  vec4 diffuseColor = vec4(1.0, 1.0, 1.0, 0.75) * texture2D(map, vUv);
+  vec2 uv = vUv;
+  // two frame texels an art pixel (Renderer.density 2, beside the 2× sprites): the 14×6 ring stretched to the
+  // unit's width broke into an uneven checker of doubled columns, so draw its ellipses at the frame's own
+  // resolution instead (ink, the band, the shadow), each zone taking its colour from the texture's texel for it
+  if (abs(dFdx(vUv.x)) * vW < 0.75) {
+    vec2 a = vec2(vW * 0.5, 3.0);
+    vec2 t = (vUv - 0.5) * a * 2.0;
+    float sh = dot(t / (uBand > 0.5 ? a - vec2(1.5, 1.1) : a), t / (uBand > 0.5 ? a - vec2(1.5, 1.1) : a));
+    float bd = dot(t / (a - 0.5), t / (a - 0.5));
+    float ik = dot(t / a, t / a);
+    if (sh <= 1.0) uv = vec2(7.5, 3.5) / vec2(14.0, 6.0);
+    else if (uBand > 0.5 && bd <= 1.0) uv = vec2(1.5, 3.5) / vec2(14.0, 6.0);
+    else if (uBand > 0.5 && ik <= 1.0) uv = vec2(0.5, 3.5) / vec2(14.0, 6.0);
+    else discard;
+  }
+  vec4 diffuseColor = vec4(1.0, 1.0, 1.0, 0.75) * texture2D(map, uv);
   if (uTeamOn > 0.5 && (diffuseColor.g < diffuseColor.r + 0.02 || diffuseColor.b > diffuseColor.g + 0.02)) {
     if (dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)) > 0.2) diffuseColor.rgb = mix(diffuseColor.rgb, uTeamN, uNightW * 0.35);
     diffuseColor.a = mix(diffuseColor.a, min(1.0, diffuseColor.a / 0.82), uNightW);
@@ -577,7 +596,7 @@ export class UnitSprites {
       const mat = new THREE.ShaderMaterial({
         vertexShader: BASE_VERT,
         fragmentShader: BASE_FRAG,
-        uniforms: { map: { value: baseTexture(team) }, uNightW: nightU, uTeamN: { value: tn ?? new THREE.Color(0) }, uTeamOn: { value: tn ? 1 : 0 } },
+        uniforms: { map: { value: baseTexture(team) }, uNightW: nightU, uTeamN: { value: tn ?? new THREE.Color(0) }, uTeamOn: { value: tn ? 1 : 0 }, uBand: { value: team !== NEUTRAL ? 1 : 0 } },
         transparent: true,
         depthTest: false,
         depthWrite: false,

@@ -566,6 +566,29 @@ export class PixelTerrain {
             float len = 4.0 * (1.0 - abs(ph - 0.94) * 12.0);
             float on = step(0.88, ph) * step(ly, 0.5) * step(lx, len) * step(0.5, h(cell + 7.0));
             c.rgb = mix(c.rgb, vec3(0.6, 0.72, 0.74), on * 0.85);
+          } else if (dFdx(uv.x) * ${SIZE.toFixed(1)} < 0.75) {
+            // the frame draws 2 texels a ground pixel (Renderer.density 2, beside the 2× sprites): give the ground
+            // that detail from its own colours, no repaint. Each quarter of a pixel looks at the neighbours on its
+            // side: where those two agree and this pixel doesn't, the quarter takes theirs (EPX), so a stepped
+            // edge reads as a 2px diagonal; and a few quarters take a like neighbour's colour, so grass and dirt
+            // break into 2px grain instead of 4px blocks
+            vec2 t = uv * ${SIZE.toFixed(1)};
+            vec2 p = floor(t);
+            vec2 s = sign(fract(t) - 0.5);
+            vec3 X = texture2D(map, (p + vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)}).rgb;
+            vec3 Y = texture2D(map, (p + vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)}).rgb;
+            vec3 Xo = texture2D(map, (p - vec2(s.x, 0.0) + 0.5) / ${SIZE.toFixed(1)}).rgb;
+            vec3 Yo = texture2D(map, (p - vec2(0.0, s.y) + 0.5) / ${SIZE.toFixed(1)}).rgb;
+            vec3 dxy = X - Y, dxe = X - c.rgb, dyx = Y - Xo, dxy2 = X - Yo;
+            const float near = 0.0025;
+            if (dot(dxy, dxy) < near && dot(dxe, dxe) > near * 1.5 && dot(dyx, dyx) > near && dot(dxy2, dxy2) > near) c.rgb = X;
+            else {
+              vec2 q = floor(t * 2.0);
+              float r = h(q + 0.37);
+              vec3 n = r < 0.11 ? X : Y;
+              vec3 dn = n - c.rgb;
+              if (r < 0.22 && dot(dn, dn) < 0.012) c.rgb = n;
+            }
           }
           gl_FragColor = vec4(c.rgb, 1.0);
         }`,
