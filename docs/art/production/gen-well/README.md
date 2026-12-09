@@ -1,7 +1,7 @@
 # The Supreme Council in generated art, at 2× density
 
 Every Council unit (every bot, Supreme Councillor Ashlar's suit and the Galvanic Colossus) and every Council building,
-the Mass Exactor also as its Mark II. PixelLab drew them from our own sprites at twice our pixel density, and the game
+the Mass Exactor also as its Mark II. Switched on 2026-12-08, with the owner's and the coordinator's OK; the plates were retaken then, against main with the Empire and the Rimeswarm on. PixelLab drew them from our own sprites at twice our pixel density, and the game
 shows them at the size ours have, as the Empire's, the Gnash's and the Night Elms' are (`docs/art/production/gen-crown/`
 explains the engine side). The Coping Wall, the Colossus's site and the HUD busts stay ours.
 

@@ -1,6 +1,6 @@
 # The Night Elms in generated art, at 2× density
 
-Every Night Elms unit look but the Whisp, every uprooted ancient, and every Night Elms building. PixelLab drew them
+Every Night Elms unit look but the Whisp, every uprooted ancient, and every Night Elms building. Switched on 2026-12-08, with the owner's and the coordinator's OK; the plates were retaken then, against main with the Empire and the Rimeswarm on. PixelLab drew them
 from our own sprites at twice our pixel density, and the game shows them at the size ours have, as the Empire's and
 the Gnash's are (`docs/art/production/gen-crown/` explains the engine side). The Whisp, the Bramble Hedge and the HUD
 busts stay ours.
