@@ -364,19 +364,15 @@ export function castShadow(canvas: HTMLCanvasElement, col: number, fw: number, f
       v *= [0.4, 0.62, 0.82, 1][Math.min(3, edge + Math.round((1 - t) * 1))];
       a[i] = v;
     }
-  // contact shadow: the ground right at the foot of the walls is darkest, fading out over 4px,
-  // and a little way round the west corner
-  for (let x = -2; x < fw + 2; x++) {
+  // contact shadow: one row of occlusion where the walls meet the ground, nothing out front (the sun
+  // is up-left, so the ground before a south wall is lit; a 4px band fading down from the whole foot
+  // read as a drop shadow and floated every building off its yard)
+  for (let x = 0; x < fw; x++) {
     let foot = -1;
-    for (let y = base; y >= base - 3 && foot < 0; y--) if (solid(Math.max(0, Math.min(fw - 1, x)), y)) foot = y;
-    if (foot < 0) continue;
-    const side = x < 0 || x >= fw ? 0.55 : 1;
-    for (let k = 1; k <= 4; k++) {
-      const yy = foot + k;
-      if (yy >= H) break;
-      const i = yy * W + L + x;
-      a[i] = Math.max(a[i], [0, 0.74, 0.54, 0.32, 0.14][k] * side);
-    }
+    for (let y = base; y >= base - 3 && foot < 0; y--) if (solid(x, y)) foot = y;
+    if (foot < 0 || foot + 1 >= H) continue;
+    const i = (foot + 1) * W + L + x;
+    a[i] = Math.max(a[i], 0.4);
   }
   // two hard steps, a penumbra and a core, with a little dither only where they meet (in eighths
   // the shadow read as a blurred gradient at 3×, not pixel art)
