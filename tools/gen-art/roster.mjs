@@ -83,4 +83,10 @@ const rime = {
   buildings: ['hall', 'keep', 'castle', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'workshop', 'tower', 'mineworks', 'tumour'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
 };
 
-export const ROSTERS = { crown, horn, wild, well, rime };
+// (the Company's buildings first: its looks wait on the coordinator's call on its squads' men; the Pavise stays ours)
+const coin = {
+  units: [],
+  buildings: ['hall', 'keep', 'castle', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'workshop', 'tower', 'farm', 'mineworks'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
+};
+
+export const ROSTERS = { crown, horn, wild, well, rime, coin };

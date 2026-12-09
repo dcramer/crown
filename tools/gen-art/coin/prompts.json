@@ -1,0 +1,155 @@
+{
+  "about": "The Company of Zeroes' generated art (docs/art/production/gen-coin/): every PixelLab call behind the checked-in sheets, as crown/prompts.json is for the Empire. Inputs: ours/<id>.png is our own sprite (tools/gen-art/export.mjs, PEOPLE=coin), keyed = its team paint painted magenta by value onto six magentas that process.mjs keys to TEAM_KEY, 2x = nearest-neighbour. A building is our sprite at 2x redrawn by one edit; `fill` closes the pinholes the take's background removal punches in its cloth. The looks wait on the coordinator's call on the squads' men. PixelLab's terms: outputs are not used to train any model. Never generated at build time.",
+  "units": {},
+  "buildings": {
+    "hall-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/hall-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "77695502-df41-4cf0-bc4e-e1a0a4ccdd3c",
+      "description": "This is a coarse, blocky sprite of a mercenary company's headquarters camp, the HQ Camp enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A big pavilion tent of patched, weathered drab canvas on timber poles, a scalloped valance round its eaves, its door flaps tied open on a lantern-lit inside; a tall banner pole beside it flying a long banner struck with a gold coin; covered wagons, sacks and a small campfire round its foot. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "keep-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/keep-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "c095b3f4-04ee-4d97-acbb-26e9552d5a9e",
+      "description": "This is a coarse, blocky sprite of a mercenary company's fortified camp, the Fortified Camp enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. The same big pavilion tent of patched drab canvas with a scalloped valance and its door flaps tied open on a lantern-lit inside, now behind a palisade of sharpened timber stakes, a tall banner pole flying a long banner struck with a gold coin; covered wagons, sacks and a small campfire round its foot. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "castle-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/castle-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 8,
+      "job": "d44a23ec-5d89-451b-a7be-c4bfb6d26490",
+      "description": "This is a coarse, blocky sprite of a mercenary company's counting house, the Counting House enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall timber watchtower with a railed lookout platform and a great banner struck with a gold coin, beside a long gabled tent hall of patched drab canvas with a scalloped valance and two small swallow-tailed magenta pennants on short thin poles at the tops of its two gables, its front open on a counting table with gold coins and candles; a cart and sacks at its foot. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true,
+      "superseded": [
+        {
+          "job": "82eb3709-676b-45c5-a53e-797032dd4bbf",
+          "seed": 7,
+          "description": "This is a coarse, blocky sprite of a mercenary company's counting house, the Counting House enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall timber watchtower with a railed lookout platform and a great banner struck with a gold coin, beside a long gabled tent hall of patched drab canvas with a scalloped valance, its front open on a counting table with gold coins and candles; a cart and sacks at its foot. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+          "why": "the first take smeared the gables' two pennants into one magenta patch"
+        }
+      ]
+    },
+    "barracks-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/barracks-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "cc736a4f-de5d-4daa-80b8-0e146d8b8811",
+      "description": "This is a coarse, blocky sprite of a mercenary company's muster post enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A low timber shed under a patched canvas roof with a scalloped valance, racks of pikes and halberds along its front, a straw training dummy on a post and crates before it, a small pennant on a pole. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true,
+      "tried": [
+        {
+          "job": "9345cf65-67d6-48db-a9de-2daf8b96b815",
+          "seed": 8,
+          "description": "This is a coarse, blocky sprite of a mercenary company's muster post enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A low timber shed under a patched canvas roof with a scalloped valance, racks of pikes and halberds along its front, a straw training dummy on a post and crates before it, and at the right a small magenta pennant flying from the top of a tall thin timber pole planted upright in the ground, the whole pole drawn from the ground to the pennant. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+          "why": "naming the pennant pole drew no pole either; the first take kept"
+        }
+      ]
+    },
+    "mill-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mill-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "c8bb695a-cd0c-48e7-b7c1-433f29e3501c",
+      "description": "This is a coarse, blocky sprite of a mercenary company's bolt yard enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A timber shed with open racks of crossbow bolts and bundled shafts under a plank roof, a round straw archery butt on a stand with ringed target cloth beside it, barrels and a pennant on a pole. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true,
+      "tried": [
+        {
+          "job": "c96d87b3-d694-438f-bf22-cfe9a33e6768",
+          "seed": 8,
+          "description": "This is a coarse, blocky sprite of a mercenary company's bolt yard enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A timber shed with open racks of crossbow bolts and bundled shafts under a plank roof, a round straw archery butt on a stand with ringed target cloth beside it, barrels, and at the right a small magenta pennant flying from the top of a tall thin timber pole planted upright in the ground, the whole pole drawn from the ground to the pennant. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+          "why": "naming the pennant pole drew no pole either; the first take kept"
+        }
+      ]
+    },
+    "smith-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/smith-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "89c49bd5-890b-4a2d-9fc8-fbd10f38f088",
+      "description": "This is a coarse, blocky sprite of a mercenary company's armourer's wagon enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A covered wagon of weathered planks with round shields hung along its side and a canvas tilt, a small forge with an anvil and a suit of iron armour on a stand beside it, a pennant on a pole. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "stables-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/stables-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "0dfe24d5-d3fe-40a5-850b-50340c3aa919",
+      "description": "This is a coarse, blocky sprite of a mercenary company's remount lines enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. An open-sided timber shed under a plank roof with a scalloped valance, two horses, one brown and one grey, tethered in front of it, a saddle and a water trough at their feet. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "arcane-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/arcane-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "0167a53c-af59-4574-86f5-87ec75aae74f",
+      "description": "This is a coarse, blocky sprite of a mercenary company's tallyhouse enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A trader's stall under a striped canvas awning with a scalloped valance, a balance scale on its counter, an open chest heaped with gold coins and a strongbox in front of it. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "aviary-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/aviary-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "1729e2a5-8686-4938-9f5f-dca2444423c4",
+      "description": "This is a coarse, blocky sprite of a mercenary company's drake pens enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A pen of heavy planks and timber, with a grey-blue drake perched on its roof, wings half spread, scaly and lean; hay and a trough at its foot, a pennant on a pole. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "workshop-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/workshop-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "10307918-0f84-477f-8546-c37a2bb4ba72",
+      "description": "This is a coarse, blocky sprite of a mercenary company's powder store enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A low earth-banked powder bunker with a plank door marked with a red warning sign, powder kegs stacked beside it, a long iron cannon barrel lying on the ground in front, a pennant on a pole. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "tower-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/tower-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 8,
+      "job": "c19d26d1-cbb3-4f64-a6f5-641b2815b39d",
+      "description": "This is a coarse, blocky sprite of a mercenary company's watch wagon enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall timber watchtower of braced posts built on a heavy wheeled wagon bed, a lookout in a wide-brimmed hat on its railed top, three tall hanging cloth panels of solid magenta cloth hung side by side round its top, each one broad, flat and filled with magenta from edge to edge, and a small magenta pennant on a thin pole above. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true,
+      "superseded": [
+        {
+          "job": "7f232d7f-189e-443e-9c87-1c27ef879e0f",
+          "seed": 7,
+          "description": "This is a coarse, blocky sprite of a mercenary company's watch wagon enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall timber watchtower of braced posts built on a heavy wheeled wagon bed, a lookout in a wide-brimmed hat on its railed top, cloth hangings down its sides, a pennant on a pole. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+          "why": "the first take drew the hangings as wooden frames with magenta edges"
+        }
+      ]
+    },
+    "farm-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/farm-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "254686d1-25dd-4437-bbc1-eed43235dc12",
+      "description": "This is a coarse, blocky sprite of a mercenary company's cook tent enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A small A-frame tent of patched drab canvas with its door flap, an iron cooking cauldron hung over a small fire in front of it, a pennant on a pole. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    },
+    "mineworks-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mineworks-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "1c19d6ef-8f49-4293-8760-65b8885f8551",
+      "description": "This is a coarse, blocky sprite of a mercenary company's gold claim enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A timber headframe with a wheel over a mine shaft, heaps of glittering gold ore round it, a plank hut at its foot with a lantern-lit door, a wheelbarrow, and two pennants on poles. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
+      "panes": [],
+      "fill": true
+    }
+  }
+}

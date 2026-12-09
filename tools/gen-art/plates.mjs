@@ -3,7 +3,7 @@
  * The generated art's plates (docs/art/production/gen-<people>/): each scene staged twice on the same seed, main's build
  * on the left and this build on the right, under the real grade with the HUD hidden (the 1280×720 shot keeps it).
  *
- *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--people crown|horn|wild|well|rime] [--only base,town,fight,crowd,shot,teams]
+ *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--people crown|horn|wild|well|rime|coin] [--only base,town,fight,crowd,shot,teams]
  *
  * Scenes: the people's base (the Empire's in each Age by day, Ages 0 and 3 at night too; the Gnash by day and night), every
  * building of theirs (the Empire's in Ages 1 and 3) over two plates, a fight of 24 a side against the other (the Empire
@@ -89,6 +89,14 @@ function stage([scene, age, night, f, foe]) {
       fore: ['melee', 'melee', 'cavalry', 'melee', 'wearer', 'siege'],
       aft: ['ranged', 'ranged', 'caster', 'ranged', 'hild', 'air'],
       roster: ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'scout', 'sapper', 'wearer', 'hild', 'hand'],
+    },
+    coin: {
+      towna: [['hall', 'keep', 'castle'], ['barracks', 'stables', 'arcane']],
+      townb: [['mill', 'smith', 'aviary'], ['workshop', 'mineworks', 'farm']],
+      townc: [['tower', 'farm', 'farm', 'tower']],
+      fore: ['melee', 'melee', 'cavalry', 'melee', 'shearman', 'siege'],
+      aft: ['ranged', 'ranged', 'caster', 'ranged', 'ribald', 'air'],
+      roster: ['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'scout', 'sapper', 'lairbreaker', 'captain', 'camp', 'ribald', 'shearman'],
     },
   }[f];
   // the most open w×h tiles near the hall, clear of buildings
