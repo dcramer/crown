@@ -224,7 +224,8 @@ const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chro
 const b = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
 
 // the window of art pixels kept about each unit's feet for crowd.json (x and y from the anchor)
-const WIN = { x0: -40, y0: -64, w: 80, h: 76 };
+// (render-target texels: at density 2, a generated sheet's own grid, twice our art's: Renderer.density)
+const WIN = { x0: -80, y0: -128, w: 160, h: 152 };
 
 // ---- crops and patches, in a blank page of its own (canvas decodes the PNGs) ----
 const ana = await b.newPage();
@@ -764,7 +765,8 @@ for (const [si, sc] of scenes.entries()) {
         for (const [s, col, flash] of held) (s.col = col), (s.flash = flash);
         sp.list = all;
       };
-      return g.renderer.scale;
+      // screen px a render-target texel (the art's texel at density 2, not our 1× pixel: positions were twice off)
+      return g.renderer.scale / g.renderer.density;
     },
     [sc, lay, zoom, LADEN, EXTRA_UNITS],
   );
@@ -782,7 +784,7 @@ for (const [si, sc] of scenes.entries()) {
       await __rest();
       const { ROLE } = await import('/src/pixel/artcheck.ts');
       const r = g.renderer,
-        k = r.scale,
+        k = r.scale / r.density,
         v = g.camera.position.clone();
       return live.map((c) => {
         const s = g.view.look(c.u)?.model.sprite;

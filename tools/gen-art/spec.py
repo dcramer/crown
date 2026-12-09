@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+"""
+Art drawn from a people's IDENTITY.md sheet -> the sheets the game loads (public/gen/<people>/, pixel/genArt.ts).
+
+  PEOPLE=coin python3 tools/gen-art/spec.py [--still] [id ...]
+
+Reads tools/gen-art/<people>/spec/spec.json and the PixelLab downloads beside it (raw/<id>/<state>/rotations/<dir>.png
+for a unit, raw/<id>.png for a building). Unlike process.mjs, nothing is fitted to our old sprite: each look keeps its
+own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; sprites.ts, stature.ts read them).
+
+- Units: the eight facings in our row order (S, SE, E, NE, N, NW, W, SW), each standing on one foot row and centred on
+  the canvas's middle (PixelLab turns a look about it), in one cell as tight as the widest and tallest facing allows.
+  `--still` lays the idle into every action's columns (a look not yet animated, for the lineups and a still crowd).
+  `clips` {walk, attack}: the PixelLab animations (raw/<id>/<state>/animations/<name>/<dir>/frame_NNN.png, frame 0 the
+  rotation it was drawn from, which places the clip); a facing with none takes its mirror's, flipped (W, SW, NW from
+  E, SE, NE). `nofx`: an attack's flash and smoke taken out (fx/gunsmoke.ts draws the Company's). `bob`: a walk that only rises and settles (the Balloon). Every look falls by `collapse` (`wreck`: sinks
+  and scorches, for machines). `recoil`: a gun's attack drawn as its kick from the idle, not a clip.
+- Buildings: the look cropped to its pixels, standing on its own bottom row; `ay` is that row less the footprint's
+  depth, as sprites.ts anchors ours; `tell` [x0, y0, x1, y1], shares of its box, frames its icon (ui/specIcon.ts).
+- `alias` {look: look}: a squad's other men, a gun's second look and the camp's loads wear the first look's sheet.
+- Team paint: the prompts' magenta keyed to the six-step placeholder (#ff00f0..f5, darkest first), by value.
+- `chroma` (the spec's, or a unit's own): the units' saturation scaled to the people's muted palette; `chroma_hues`
+  [[h0, h1, k]] another scale for a band of hue (the ochre the night grade's saturation push turns orange).
+- `team` (the spec's, merged with a unit's own): the team paint grown into the cloth round it (`grow`).
+"""
+import colorsys, json, os, shutil, sys
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PEOPLE = os.environ.get('PEOPLE', 'coin')
+SPEC = f'{HERE}/{PEOPLE}/spec'
+OUT = os.environ.get('OUT', f'{HERE}/../../public/gen/{PEOPLE}')
+DIRS = ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west']
+STILL_SETS = [{'action': 'idle', 'n': 1}, {'action': 'walk', 'n': 4}, {'action': 'attack', 'n': 4}, {'action': 'die', 'n': 3}]
+
+args = sys.argv[1:]
+still = '--still' in args
+only = [a for a in args if not a.startswith('--')]
+spec = json.load(open(f'{SPEC}/spec.json'))
+
+
+def magenta(r, g, b):
+    mx, mn = max(r, g, b), min(r, g, b)
+    if mx < 60 or (mx - mn) / mx < 0.45:
+        return False
+    if mx == r:
+        h = ((g - b) / (mx - mn) * 60 + 360) % 360
+    elif mx == b:
+        h = (r - g) / (mx - mn) * 60 + 240
+    else:
+        return False
+    return 280 < h < 335
+
+
+def key(im, chroma=1.0, hues=()):
+    """Opaque or clear (no half alpha), the magenta onto the team placeholder's steps by value, the rest's saturation
+    times `chroma` (PixelLab paints a step brighter than ART-DIRECTION's muted palette; the night grade then lifts it)."""
+    im = im.convert('RGBA')
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a < 128:
+                px[x, y] = (0, 0, 0, 0)
+            elif magenta(r, g, b):
+                v = max(r, g, b)
+                px[x, y] = (255, 0, 240 + min(5, max(0, round((v - 70) / 185 * 5))), 255)
+            elif chroma != 1.0 or hues:
+                h, sat, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                k = next((c for h0, h1, c in hues if h0 <= h * 360 <= h1), chroma)
+                px[x, y] = tuple(round(c * 255) for c in colorsys.hsv_to_rgb(h, sat * k, v)) + (255,)
+            else:
+                px[x, y] = (r, g, b, 255)
+    return im
+
+
+def team(im):
+    px = im.load()
+    return {(x, y) for y in range(im.height) for x in range(im.width) if px[x, y][3] and px[x, y][:3] == (255, 0, px[x, y][2]) and px[x, y][2] >= 240}
+
+
+def grow(im, rule):
+    """Team paint spread from where the prompt put it into the cloth round it, a texel at a time, until it covers
+    `share` of the figure (IDENTITY.md: about 12%, AoE2's generous share) or `steps` run out: a 1-texel sash becomes
+    a band, a hat crown takes its brim. Outline and highlights stay (luminance outside `lum`), and so does anything
+    `keep` names by hue (skin, gilt). `cloth` [h0, h1, s0, s1, v0, v1] also seeds every pixel of that colour, and
+    `band` [y0, y1, v0, v1, s1] a stripe across the figure (a canvas's, a cloak's hem)."""
+    px = im.load()
+    W, H = im.size
+    body = sum(1 for y in range(H) for x in range(W) if px[x, y][3])
+    paint = team(im)
+    lum = rule.get('lum', [0.16, 0.86])
+    keep = rule.get('keep', [])
+
+    def hsv(c):
+        return colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255)
+
+    def ok(x, y):
+        c = px[x, y]
+        if not c[3] or (x, y) in paint:
+            return False
+        h, s, v = hsv(c)
+        l = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255
+        if not lum[0] <= l <= lum[1]:
+            return False
+        return not any(k[0] <= h * 360 <= k[1] and s >= k[2] for k in keep)
+
+    def put(x, y):
+        c = px[x, y]
+        v = max(c[:3])
+        px[x, y] = (255, 0, 240 + min(5, max(0, round((v - 50) / 170 * 5))), 255)
+        paint.add((x, y))
+
+    if 'cloth' in rule:
+        h0, h1, s0, s1, v0, v1 = rule['cloth']
+        for y in range(H):
+            for x in range(W):
+                if px[x, y][3] and (x, y) not in paint:
+                    h, s, v = hsv(px[x, y])
+                    if h0 <= h * 360 <= h1 and s0 <= s <= s1 and v0 <= v <= v1:
+                        put(x, y)
+    if 'band' in rule:
+        # a stripe across the figure: rows y0..y1 (shares of its height) of value v0..v1 and saturation under s1
+        y0, y1, v0, v1, s1 = rule['band']
+        b = im.getbbox()
+        for y in range(b[1] + round(y0 * (b[3] - b[1])), b[1] + round(y1 * (b[3] - b[1]))):
+            for x in range(W):
+                if px[x, y][3] and (x, y) not in paint:
+                    h, s, v = hsv(px[x, y])
+                    if v0 <= v <= v1 and s <= s1:
+                        put(x, y)
+    for _ in range(rule.get('steps', 3)):
+        if len(paint) >= rule.get('share', 0.12) * body:
+            break
+        edge = {(x + dx, y + dy) for x, y in paint for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + dx < W and 0 <= y + dy < H}
+        for x, y in edge:
+            if ok(x, y):
+                put(x, y)
+    return im
+
+
+def even(n):
+    return n + (n & 1)
+
+
+meta_path = f'{OUT}/meta.json'
+meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {'units': {}, 'buildings': {}}
+
+def offset(frame, rot):
+    """Where a clip's canvas puts the rotation it was drawn from: its frame 0 is that rotation, padded."""
+    fa, ra = frame.getchannel('A').load(), rot.getchannel('A').load()
+    pts = [(x, y) for y in range(rot.height) for x in range(rot.width) if ra[x, y] >= 128]
+    best = (-1, 0, 0)
+    for dy in range(-8, frame.height - rot.height + 9):
+        for dx in range(-8, frame.width - rot.width + 9):
+            n = sum(1 for x, y in pts if 0 <= x + dx < frame.width and 0 <= y + dy < frame.height and fa[x + dx, y + dy] >= 128)
+            if n > best[0]:
+                best = (n, dx, dy)
+    return best[1], best[2]
+
+
+def nofx(f, idle, dx, dy):
+    """A clip frame without the flash and smoke PixelLab drew into it (the game draws its own: fx/gunsmoke.ts): a fire-hot
+    texel takes the idle's texel under it, or none, and only the figure's largest piece is kept (a puff that broke off)."""
+    f = f.copy()
+    px, ip = f.load(), idle.load()
+    W, H = f.size
+    for y in range(H):
+        for x in range(W):
+            c = px[x, y]
+            if not c[3] or (c[0] == 255 and c[1] == 0 and c[2] >= 240):
+                continue
+            h, s, v = colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255)
+            if (0.01 <= h <= 0.18 and s > 0.3 and v > 0.7) or (v > 0.93 and s < 0.25):
+                ix, iy = x - dx, y - dy
+                i = ip[ix, iy] if 0 <= ix < idle.width and 0 <= iy < idle.height else (0, 0, 0, 0)
+                if not i[3] or sum(abs(i[k] - c[k]) for k in range(3)) > 60:
+                    px[x, y] = i if i[3] else (0, 0, 0, 0)
+    seen, best = set(), []
+    for y in range(H):
+        for x in range(W):
+            if px[x, y][3] and (x, y) not in seen:
+                part, todo = [], [(x, y)]
+                seen.add((x, y))
+                while todo:
+                    a, b = todo.pop()
+                    part.append((a, b))
+                    for na in (a - 1, a, a + 1):
+                        for nb in (b - 1, b, b + 1):
+                            if 0 <= na < W and 0 <= nb < H and (na, nb) not in seen and px[na, nb][3]:
+                                seen.add((na, nb))
+                                todo.append((na, nb))
+                if len(part) > len(best):
+                    best = part
+    keep = set(best)
+    for y in range(H):
+        for x in range(W):
+            if px[x, y][3] and (x, y) not in keep:
+                px[x, y] = (0, 0, 0, 0)
+    return f
+
+
+def collapse(fig, wreck):
+    """A short shared fall from the idle (the coordinator: falls may share one): a living thing drops to its knees,
+    leans and lies; a machine or a balloon only sinks and scorches. Team paint keeps its placeholder."""
+    W, H = fig.size
+    out = []
+    for n in range(3):
+        if wreck:
+            f = fig.copy()
+            px = f.load()
+            k = 0.82 - 0.14 * n
+            for y in range(H):
+                for x in range(W):
+                    r, g, b, a = px[x, y]
+                    if a and not (r == 255 and g == 0 and b >= 240):
+                        px[x, y] = (round(r * k), round(g * k * 0.95), round(b * k * 0.9), a)
+            out.append((f, 0, 1 + n))
+        elif n < 2:
+            # knees, then a lean: everything above the knee let down, then sheared toward the fall
+            f = Image.new('RGBA', (W + H // 2, H))
+            src = fig.load()
+            px = f.load()
+            knee = H - max(2, H // 5)
+            drop = H // 6 * (n + 1)
+            for y in range(H):
+                for x in range(W):
+                    if not src[x, y][3]:
+                        continue
+                    ny = y if y >= knee else min(knee - 1, y + drop)
+                    nx = x + (round((knee - y) * 0.45) if n == 1 and y < knee else 0)
+                    if 0 <= nx < f.width and 0 <= ny < H and not px[nx, ny][3]:
+                        px[nx, ny] = src[x, y]
+            out.append((f, 0, 0))
+        else:
+            f = fig.transpose(Image.Transpose.ROTATE_270)
+            out.append((f, (W - f.width) // 2 + W // 4, 0))
+    return out
+
+
+for uid, u in spec['units'].items():
+    if only and uid not in only:
+        continue
+    raw = f'{SPEC}/raw/{uid}'
+    state = next(d for d in os.listdir(raw) if os.path.isdir(f'{raw}/{d}'))
+    shift = u.get('shift', 0)
+    chroma = u.get('chroma', spec.get('chroma', 1.0))
+    hues = spec.get('chroma_hues', [])
+    rule = {**spec.get('team', {}), **u.get('team', {})} if 'team' in u or 'team' in spec else None
+
+    def prep(path):
+        im = key(Image.open(path), chroma, hues)
+        return grow(im, rule) if rule else im
+
+    # our facing i is PixelLab's facing i - shift (a look drawn three-quarter turned the whole set one step round)
+    src = [DIRS[(i - shift) % 8] for i in range(8)]
+    raws = [Image.open(f'{raw}/{state}/rotations/{d}.png').convert('RGBA') for d in src]
+    ims = [prep(f'{raw}/{state}/rotations/{d}.png') for d in src]
+    clips = u.get('clips', {})
+    animated = bool(clips) or u.get('bob')
+    # every frame as (image, its canvas's origin from the anchor): rel x from the anchor column, rel y from the feet row
+    cells = []  # per facing: {action: [(im, rx, ry)]}
+    for r in range(8):
+        im, b = ims[r], ims[r].getbbox()
+        cx, foot = im.width / 2, b[3]
+        base = (-cx, -foot)
+        row = {'idle': [(im, *base)]}
+        for act in ('walk', 'attack'):
+            name = clips.get(act)
+            clean = (lambda f, i, dx, dy: nofx(f, i, dx, dy)) if act == 'attack' and u.get('nofx') else (lambda f, i, dx, dy: f)
+            frames = None
+            if name:
+                d = f'{raw}/{state}/animations/{name}'
+                mine, partner = src[r], src[(8 - r) % 8]
+                if os.path.isdir(f'{d}/{mine}'):
+                    dx, dy = offset(Image.open(f'{d}/{mine}/frame_000.png').convert('RGBA'), raws[r])
+                    frames = [(clean(prep(f'{d}/{mine}/frame_{k:03d}.png'), ims[r], dx, dy), base[0] - dx, base[1] - dy) for k in range(1, 5)]
+                elif os.path.isdir(f'{d}/{partner}'):
+                    # the other side's clip, mirrored about the anchor (W, SW, NW from E, SE, NE)
+                    m = (8 - r) % 8
+                    mb = ims[m].getbbox()
+                    dx, dy = offset(Image.open(f'{d}/{partner}/frame_000.png').convert('RGBA'), raws[m])
+                    frames = []
+                    for k in range(1, 5):
+                        f = clean(prep(f'{d}/{partner}/frame_{k:03d}.png'), ims[m], dx, dy)
+                        rx = -ims[m].width / 2 - dx
+                        frames.append((f.transpose(Image.Transpose.FLIP_LEFT_RIGHT), -rx - f.width, -mb[3] - dy))
+            if frames is None and act == 'attack' and u.get('recoil'):
+                # a gun's kick: thrown back along its line, then run up again (its flash and smoke are fx/gunsmoke.ts's)
+                fx, fy = [(0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1)][r]
+                frames = [(im, base[0] - fx * k, base[1] - fy * k * 0.5) for k in (0, 4, 2, 1)]
+            if frames is None and act == 'walk' and u.get('bob'):
+                frames = [(im, base[0], base[1] - (k % 2)) for k in range(4)]
+            row[act] = frames or [(im, *base)] * 4
+        fig = im.crop(b)
+        row['die'] = [(f, -cx + b[0] + ox, -f.height + oy) for f, ox, oy in collapse(fig, u.get('wreck', False))]
+        cells.append(row)
+    sets = [{'action': a, 'n': len(cells[0][a])} for a in ('idle', 'walk', 'attack', 'die')] if animated or still else [{'action': 'idle', 'n': 1}]
+    order = [a['action'] for a in sets]
+    # the cell: as tight as every frame allows, the anchor on the feet's row and the middle column
+    ext = [(rx + f.getbbox()[0], ry + f.getbbox()[1], rx + f.getbbox()[2], ry + f.getbbox()[3]) for row in cells for a in order for f, rx, ry in row[a] if f.getbbox()]
+    half = max(max(-e[0], e[2]) for e in ext)
+    top, below = -min(e[1] for e in ext), max(0, max(e[3] for e in ext))
+    fw = even(int(half * 2 + 0.999) + 2)
+    ax, ay = fw // 2, int(top + 0.999) + 2
+    fh = even(ay + int(below + 0.999) + 2)
+    cols = sum(a['n'] for a in sets)
+    sheet = Image.new('RGBA', (fw * cols, fh * 8))
+    for r, row in enumerate(cells):
+        c = 0
+        for a in order:
+            for f, rx, ry in row[a]:
+                sheet.paste(f, (c * fw + ax + round(rx), r * fh + ay + round(ry)), f)
+                c += 1
+    sheet.save(f'{OUT}/{uid}.png')
+    k, _, v = uid.partition('-')
+    meta['units'][uid] = {'key': k, 'variant': v, 'fw': fw, 'fh': fh, 'cols': cols, 'rows': 8, 'sets': sets, 'ax': ax, 'ay': ay}
+    print(f'{uid}: cell {fw}x{fh}, anchor {ax},{ay}; at 1x {top / 2:g} tall; ' + ', '.join(f"{a['action']} {a['n']}" for a in sets) + (' (animated)' if animated else ''))
+
+for bid, b in spec['buildings'].items():
+    if only and bid not in only:
+        continue
+    im = key(Image.open(f'{SPEC}/raw/{bid}.png'))
+    im = im.crop(im.getbbox())
+    w, h = even(im.width), even(im.height)
+    out = Image.new('RGBA', (w, h))
+    out.paste(im, ((w - im.width) // 2, h - im.height), im)
+    out.save(f'{OUT}/{bid}.png')
+    meta['buildings'][bid] = {'w': w, 'h': h, 'ay': h - b['size'] * 16, **({'tell': b['tell']} if 'tell' in b else {})}
+    print(f'{bid}: {w}x{h} at 2x ({w / 2:g} x {h / 2:g})')
+
+# `alias`: a look not yet drawn from the spec wears another's sheet (one look per squad), so none of the old art shows
+for a, src in spec.get('alias', {}).items():
+    if a.startswith('_') or (only and src not in only and a not in only):
+        continue
+    shutil.copy(f'{OUT}/{src}.png', f'{OUT}/{a}.png')
+    k, _, v = a.partition('-')
+    meta['units'][a] = {**meta['units'][src], 'key': k, 'variant': v}
+
+json.dump(meta, open(meta_path, 'w'), indent=1)

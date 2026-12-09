@@ -1,0 +1,36 @@
+{
+  "group_id": "1c9c7be6-9479-4966-b3bb-80cf9b0674c3",
+  "states": [
+    {
+      "character": {
+        "id": "909c19b4-68a3-498d-a7de-e1743df13468",
+        "name": "Idle",
+        "prompt": "A stout paymaster in a long coat to the ground, brimmed hat with a magenta crown, a ledger under one arm, raising a rod with a pale parchment writ and a hanging red seal.",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-09T16:34:51.465285+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-09T16:41:58.717798"
+}

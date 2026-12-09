@@ -366,7 +366,17 @@ void main() {
     // one grey at night, and a battle review told the sides apart only by their rings)
     float yn = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
     // (not for flyers: the Ember Drake's amber, boosted, outshone the fires)
-    diffuseColor.rgb = clamp(mix(vec3(yn), diffuseColor.rgb, 1.0 + 0.45 * uNightW * (1.0 - uAir)), 0.0, 1.0);
+    float push = 1.0 + 0.45 * uNightW * (1.0 - uAir);
+    // (warm ochre already saturated is pushed only up to a cap: pushed in full, the Company's ochre coats went
+    // salmon at night; a dull tan, the Thornwild's, still gets the whole push)
+    vec3 w = diffuseColor.rgb;
+    if (w.r > w.g && w.g > w.b) {
+      float hue = (w.g - w.b) / (w.r - w.b);
+      float s1 = length(w - dot(w, vec3(0.333)));
+      float cap = max(1.0, 0.14 / max(s1, 0.001));
+      push = mix(push, min(push, cap), smoothstep(0.2, 0.35, hue) * (1.0 - smoothstep(0.85, 0.98, hue)));
+    }
+    diffuseColor.rgb = clamp(mix(vec3(yn), diffuseColor.rgb, push), 0.0, 1.0);
     // a floor under the darkest painted values at night (ink stays ink): the Rimebound's hood, a strider's underbody
     // and the orcs' olive went to black and their silhouettes leaned on the team rings alone
     float yf = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));

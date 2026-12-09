@@ -1,0 +1,36 @@
+{
+  "group_id": "eee098f9-2bf1-480b-978b-e17c2affa93a",
+  "states": [
+    {
+      "character": {
+        "id": "9567c3ed-a00c-4dca-8b0d-50713fe50c6d",
+        "name": "Idle",
+        "prompt": "A short, broad mercenary handgunner under a wide level-brimmed hat with a magenta crown, a magenta sash, holding a long matchlock handgun diagonally across his chest at port arms.",
+        "size": {
+          "width": 40,
+          "height": 40
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-09T16:33:36.556249+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-09T16:41:53.814932"
+}

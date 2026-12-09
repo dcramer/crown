@@ -1,0 +1,36 @@
+{
+  "group_id": "cf117fc1-277d-45d4-bdb0-f82c54e05c2c",
+  "states": [
+    {
+      "character": {
+        "id": "1f0731df-18d1-48b7-bcff-4a55bcdc5a4d",
+        "name": "Idle",
+        "prompt": "A mercenary captain on a pale dun mule with tall ears, wide brimmed hat with a pale plume, saddlebags with magenta strips, holding a short standard topped with a big gold coin.",
+        "size": {
+          "width": 72,
+          "height": 72
+        },
+        "template_id": "horse",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-09T16:38:21.717833+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-09T16:42:07.001142"
+}

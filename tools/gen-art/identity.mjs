@@ -35,6 +35,9 @@ const doc = readFileSync(`${here}../../docs/factions/IDENTITY.md`, 'utf8').split
 const PEOPLE = { Empire: 'crown', Company: 'coin', Gnash: 'horn', 'Night Elms': 'wild', Council: 'well', Rimeswarm: 'rime' };
 const cells = (l) => l.split('|').slice(1, -1).map((c) => c.trim());
 const ladder = []; // { name, step, h, l }
+// each step's band: every people's rows of that step on the §1 ladder, widened by a tenth (the coordinator's ruling,
+// 2026-12-09: the sheet's own H × L is guidance; the band and the step order are the gate)
+const band = {};
 const sheetUnits = {}; // name -> key
 const sheetBuildings = {}; // key -> { w, h, archetype }
 {
@@ -42,9 +45,12 @@ const sheetBuildings = {}; // key -> { w, h, archetype }
   const steps = cells(doc[i]).slice(1);
   for (i += 2; doc[i]?.startsWith('|'); i++) {
     const [who, ...cols] = cells(doc[i]);
-    if (PEOPLE[who] !== people) continue;
     cols.forEach((c, s) => {
-      for (const m of c.matchAll(/([^,]+?)\s+(\d+)×(\d+)/g)) ladder.push({ name: m[1].trim(), step: steps[s], h: +m[2], l: +m[3] });
+      for (const m of c.matchAll(/([^,]+?)\s+(\d+)×(\d+)/g)) {
+        const b = (band[steps[s]] ??= { h0: 1e9, h1: 0, l0: 1e9, l1: 0 });
+        (b.h0 = Math.min(b.h0, +m[2])), (b.h1 = Math.max(b.h1, +m[2])), (b.l0 = Math.min(b.l0, +m[3])), (b.l1 = Math.max(b.l1, +m[3]));
+        if (PEOPLE[who] === people) ladder.push({ name: m[1].trim(), step: steps[s], h: +m[2], l: +m[3] });
+      }
     });
   }
   let f = null, table = null;
@@ -68,7 +74,7 @@ const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chro
 const b = await chromium.launch({ executablePath: exe });
 const p = await b.newPage({ viewport: { width: 1600, height: 900 } });
 await p.goto(`${url}/?gallery=pixel`);
-const r = await p.evaluate(measure, { people, ladder, sheetUnits, sheetBuildings });
+const r = await p.evaluate(measure, { people, ladder, band, sheetUnits, sheetBuildings });
 await b.close();
 for (const [k, v] of Object.entries(r.png)) writeFileSync(`${out}/${k}.png`, Buffer.from(v.split(',')[1], 'base64'));
 writeFileSync(`${out}/report.md`, r.md);
@@ -76,7 +82,7 @@ console.log(r.md);
 console.log(`wrote ${out}/{units,buildings,icons}.png and report.md`);
 
 /** Runs in the page: no closures. */
-async function measure({ people, ladder, sheetUnits, sheetBuildings }) {
+async function measure({ people, ladder, band, sheetUnits, sheetBuildings }) {
   const G = await import('/src/pixel/genArt.ts');
   const { Pix } = await import('/src/pixel/Pix.ts');
   const D = await import('/src/core/defs.ts');
@@ -133,10 +139,13 @@ async function measure({ people, ladder, sheetUnits, sheetBuildings }) {
     const t = u.t;
     u.fails = [];
     if (!t) u.fails.push('no ladder row');
-    else {
-      if (Math.abs(u.h - t.h) > Math.max(2, t.h * 0.1)) u.fails.push(`height ${u.h} (${t.h})`);
+    else if (band[t.step] && t.step !== 'H') {
+      const b = band[t.step];
+      const lo = (v) => Math.floor(v * 0.9),
+        hi = (v) => Math.ceil(v * 1.1);
+      if (u.h < lo(b.h0) || u.h > hi(b.h1)) u.fails.push(`height ${u.h} outside ${t.step}'s ${lo(b.h0)}–${hi(b.h1)}`);
       // (a man on foot is graded by height alone: his length is whatever his weapon reaches)
-      if (t.step !== 'S' && Math.abs(u.l - t.l) > Math.max(2, t.l * 0.15)) u.fails.push(`length ${u.l} (${t.l})`);
+      if (t.step !== 'S' && (u.l < lo(b.l0) || u.l > hi(b.l1))) u.fails.push(`length ${u.l} outside ${t.step}'s ${lo(b.l0)}–${hi(b.l1)}`);
     }
   }
   // the step is the size: nothing of a lower step outsizes (in mass) anything of a higher one; heroes stand apart
@@ -290,7 +299,7 @@ async function measure({ people, ladder, sheetUnits, sheetBuildings }) {
   // ---- the report
   const pct = (v) => `${Math.round(v * 100)}%`;
   let md = `# Identity checks: \`${people}\`\n\nMeasured at 1× from \`public/gen/${people}/\` by \`tools/gen-art/identity.mjs\`; targets from IDENTITY.md.\n\n`;
-  md += `## Units on the ladder\n\nHeight is the taller of the south and side-on idle; length and mass (pixels at 1×) side-on. Pass: within 10% (2 px) of the target height and, off foot, 15% of its length, and no outweighing a higher step.\n\n`;
+  md += `## Units on the ladder\n\nHeight is the taller of the south and side-on idle; length and mass (pixels at 1×) side-on. Pass: height (and, off foot, length) inside its step's band (every people's rows of that step on the ladder, a tenth either side; heroes stand apart), and no outweighing a higher step. The sheet's own H × L is guidance, not a gate.\n\n`;
   md += `| Unit | Look | Step | Target H × L | Measured H × L | Mass | Result |\n|---|---|---|---|---|---|---|\n`;
   for (const u of units)
     md += `| ${u.name} | \`${u.k}${u.v ? '-' + u.v : ''}\` | ${u.t?.step ?? '–'} | ${u.t ? u.t.h + ' × ' + u.t.l : '–'} | ${u.h} × ${u.l} | ${u.mass} | ${u.fails.length ? '**fail**: ' + u.fails.join('; ') : 'pass'} |\n`;

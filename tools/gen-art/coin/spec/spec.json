@@ -1,0 +1,445 @@
+{
+  "about": "The Company drawn from its IDENTITY.md sheet (2026-12-09): each look's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7, the Triflemen's first frame as every later call's style anchor), turned to eight facings from that frame (create_character_pro_flash, source_image_id). `shift`: a look drawn three-quarter, so PixelLab's south is our south-east: its facings are taken one step round. tools/gen-art/spec.py makes the sheets.",
+  "chroma": 0.75,
+  "units": {
+    "melee-m0": {
+      "character": "9567c3ed-a00c-4dca-8b0d-50713fe50c6d",
+      "first": "f8568496-7b7a-5c16-8e80-125b00bab0a9",
+      "canvas": [
+        40,
+        40
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": true
+    },
+    "worker-m0": {
+      "character": "c7616a0b-7f0d-4629-9779-75e9ddd6d34f",
+      "first": "e21f8612-727a-5d91-a6fc-a4cd5aa5604f",
+      "canvas": [
+        40,
+        40
+      ],
+      "team": {
+        "steps": 9
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "ranged-m0": {
+      "character": "06c07e03-4e87-45dd-8a47-d60600df119b",
+      "first": "017dd43c-35d0-597d-9922-54bb31ac8f33",
+      "canvas": [
+        44,
+        44
+      ],
+      "team": {},
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "sapper-m0": {
+      "character": "226a1081-2406-445b-961f-2c47ac835e64",
+      "first": "22da616d-3076-5206-8d8b-4e0b5e3b6614",
+      "canvas": [
+        40,
+        40
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "lairbreaker": {
+      "character": "18aa16a8-af60-4941-a6e5-59546183bb12",
+      "first": "b95e325f-32fb-525b-af81-9388152652ba",
+      "canvas": [
+        48,
+        48
+      ],
+      "team": {
+        "band": [
+          0.78,
+          0.86,
+          0.15,
+          0.5,
+          0.35
+        ],
+        "steps": 5
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "caster": {
+      "character": "909c19b4-68a3-498d-a7de-e1743df13468",
+      "first": "e9e642bf-474d-5816-bab4-ba5401624314",
+      "canvas": [
+        48,
+        48
+      ],
+      "team": {
+        "steps": 9
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "ribald-gun": {
+      "character": "39e00c42-e19d-4096-b900-768f68bff66c",
+      "first": "941389f3-2517-54ab-8156-fff6287e3804",
+      "canvas": [
+        72,
+        60
+      ],
+      "shift": 1,
+      "rerolled": "2026-12-09, the coordinator: af6c7417 (48x44) came out 14 x 16.5, a rider-sized prop that read as a rider in the crowd; redrawn at M (about 18 x 26), drawn three-quarter south-east",
+      "team": {
+        "steps": 4
+      },
+      "wreck": true,
+      "recoil": true,
+      "clips": {
+        "walk": "walk"
+      }
+    },
+    "cavalry-m0": {
+      "character": "9871148c-059e-48a7-b82b-837f3cdd1edd",
+      "first": "02221a7b-ba0f-59c5-8456-fe33110a8cbb",
+      "canvas": [
+        44,
+        60
+      ],
+      "team": {
+        "lum": [
+          0.1,
+          0.86
+        ],
+        "steps": 3,
+        "keep": [
+          [
+            0,
+            45,
+            0.2
+          ]
+        ]
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    },
+    "scout": {
+      "character": "85a7a72b-9231-499d-b8d6-3fc737a4fbf1",
+      "first": "2d0b8f3b-0df0-564a-a281-37b0e7f8d932",
+      "canvas": [
+        44,
+        64
+      ],
+      "wreck": true,
+      "bob": true
+    },
+    "siege-gun0": {
+      "character": "217b67e1-2b8b-43b9-abe7-e3295b6ad640",
+      "first": "4160377c-f221-594f-a72a-dd82b24cb98a",
+      "canvas": [
+        96,
+        72
+      ],
+      "shift": 2,
+      "team": {
+        "steps": 10,
+        "lum": [
+          0.1,
+          0.86
+        ]
+      },
+      "rerolled": "2026-12-09, the coordinator: bcc21011 (56x56) came out 17 x 26.5; redrawn as a real L bombard (about 22 x 38). Its eight facings sit about 22 degrees off ours; shift 2 keeps east exactly side-on",
+      "clips": {
+        "walk": "walk"
+      },
+      "wreck": true,
+      "recoil": true
+    },
+    "air": {
+      "character": "abdb7084-bfd8-42da-87cd-d239746f55bb",
+      "first": "7d2c7423-a134-5639-98b5-0443b6b68464",
+      "canvas": [
+        104,
+        64
+      ],
+      "team": {
+        "lum": [
+          0.1,
+          0.86
+        ],
+        "steps": 8
+      },
+      "clips": {
+        "attack": "attack"
+      },
+      "nofx": true,
+      "bob": true,
+      "wreck": true,
+      "walk_why": "2026-12-09: PixelLab's wingbeat walk (144ba942) turned the drake round mid-beat; it glides on the idle's spread wings (bob) instead"
+    },
+    "camp": {
+      "character": "44ea003a-36c1-4b2b-8fff-6ffe63476dae",
+      "first": "4f10f6b6-61cd-5e5c-a45f-616b399bca5a",
+      "canvas": [
+        68,
+        64
+      ],
+      "shift": 1,
+      "team": {
+        "band": [
+          0.3,
+          0.42,
+          0.4,
+          1.0,
+          0.4
+        ],
+        "steps": 1
+      },
+      "wreck": true,
+      "clips": {
+        "walk": "walk"
+      }
+    },
+    "shearman": {
+      "character": "f8d6e846-f9ab-48ac-81f4-1322690851bc",
+      "first": "7a119a88-5a61-5dcf-aa42-8c57b59a471c",
+      "canvas": [
+        80,
+        80
+      ],
+      "shift": 1,
+      "team": {
+        "band": [
+          0.36,
+          0.5,
+          0.08,
+          0.7,
+          0.5
+        ],
+        "lum": [
+          0.06,
+          0.86
+        ],
+        "keep": [
+          [
+            30,
+            65,
+            0.45
+          ]
+        ],
+        "steps": 2
+      },
+      "wreck": true,
+      "recoil": true,
+      "clips": {
+        "walk": "walk"
+      }
+    },
+    "captain": {
+      "character": "1f0731df-18d1-48b7-bcff-4a55bcdc5a4d",
+      "first": "86e0d0bc-dba0-5941-b5ee-99428c3a1d1e",
+      "canvas": [
+        52,
+        72
+      ],
+      "team": {
+        "cloth": [
+          35,
+          60,
+          0.3,
+          0.85,
+          0.25,
+          0.62
+        ],
+        "lum": [
+          0.1,
+          0.86
+        ],
+        "steps": 3
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      }
+    }
+  },
+  "buildings": {
+    "hall-0": {
+      "image": "af51f4cb-57f1-5c2e-96ea-9670e627ee2e",
+      "size": 4,
+      "tell": [
+        0,
+        0,
+        1,
+        0.72
+      ]
+    },
+    "keep-0": {
+      "image": "6d116f47-6c15-5c5a-ab06-818bfda07650",
+      "size": 4,
+      "tell": [
+        0,
+        0,
+        1,
+        0.8
+      ]
+    },
+    "castle-0": {
+      "image": "bf2c0a7f-cd9c-56b7-b9c3-0a6223ef1a6e",
+      "size": 4,
+      "tell": [
+        0,
+        0,
+        1,
+        0.72
+      ]
+    },
+    "farm-0": {
+      "image": "e1662d9e-f56d-5cd6-bdbe-a1636d2504aa",
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "barracks-0": {
+      "image": "9ff66867-a349-5dd9-8b00-b0c5ac9ade4e",
+      "size": 3,
+      "seed": 8,
+      "rerolled": "seed 7 (06b21db7) drew no weapon rack, the tell",
+      "tell": [
+        0.2,
+        0,
+        1,
+        1
+      ]
+    },
+    "stables-0": {
+      "image": "0885f28a-249e-5a94-a5e8-2f95a34abadf",
+      "size": 3,
+      "tell": [
+        0.25,
+        0.25,
+        0.9,
+        1
+      ],
+      "rerolled": "2026-12-09, the coordinator: 29eeb7c9 came out 27 tall against the sheet's 36; redrawn on tall posts (96x80)"
+    },
+    "workshop-0": {
+      "image": "f4df2e0d-b3d1-560c-8748-acd0749e85af",
+      "size": 3,
+      "tell": [
+        0.1,
+        0,
+        0.9,
+        0.8
+      ]
+    },
+    "aviary-0": {
+      "image": "f8110164-5b2a-58d4-bc88-bc6c2a6bdd95",
+      "size": 3,
+      "tell": [
+        0.35,
+        0,
+        1,
+        0.62
+      ]
+    },
+    "smith-0": {
+      "image": "821bfce4-a9c2-5556-9c7c-0dbec951e07f",
+      "size": 3,
+      "rerolled": "drawn first paired with the Remount Lines in one 200 px image (1395f632): only the wagon came, 66 px wide",
+      "tell": [
+        0.15,
+        0,
+        1,
+        1
+      ]
+    },
+    "mill-0": {
+      "image": "897ce4af-4f4e-57d7-ace3-18b2a30cae79",
+      "size": 3,
+      "tell": [
+        0.45,
+        0.1,
+        1,
+        1
+      ]
+    },
+    "arcane-0": {
+      "image": "e12c94dc-e7ce-54c4-94de-764f301665fa",
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        0.62
+      ],
+      "rerolled": "2026-12-09, the coordinator: 373e99e2 came out 36 wide against the sheet's 48; redrawn wide (96x88, the booth across the canvas)"
+    },
+    "tower-0": {
+      "image": "b7489212-c9c8-55d0-bb56-9b0d17a5291e",
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.42
+      ]
+    }
+  },
+  "chroma_why": "units only: the takes came back at about 1.6x the chroma of main's Company (mean 0.19 against 0.12), and the night grade's saturation lift turned the ochre coats salmon; 0.6 read grey by day, 0.75 is the coordinator's next try",
+  "team": {
+    "share": 0.12,
+    "steps": 4,
+    "keep": [
+      [
+        10,
+        40,
+        0.25
+      ]
+    ]
+  },
+  "chroma_hues": [
+    [
+      22,
+      52,
+      0.6
+    ]
+  ],
+  "alias": {
+    "_why": "Interim, ending at the 2027-01-08 generation reset (stage 3): until each is drawn from the spec, a squad's other men wear its first man, the gun's second look its first, the guns' crews a Trifleman, and the camp wagon's loads (pixel/campWagon.ts: what it will set up as) the bare wagon. The coordinator, 2026-12-09: no art from before the spec may show in play.",
+    "worker-m1": "worker-m0",
+    "worker-m2": "worker-m0",
+    "melee-m1": "melee-m0",
+    "melee-m2": "melee-m0",
+    "melee-m3": "melee-m0",
+    "melee-m4": "melee-m0",
+    "ranged-m1": "ranged-m0",
+    "ranged-m2": "ranged-m0",
+    "sapper-m1": "sapper-m0",
+    "cavalry-m1": "cavalry-m0",
+    "siege-gun1": "siege-gun0",
+    "camp-seat": "camp",
+    "camp-cook": "camp",
+    "ribald-m0": "melee-m0",
+    "ribald-m1": "melee-m0",
+    "siege-m0": "melee-m0",
+    "siege-m1": "melee-m0"
+  }
+}

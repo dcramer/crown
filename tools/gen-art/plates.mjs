@@ -3,7 +3,7 @@
  * The generated art's plates (docs/art/production/gen-<people>/): each scene staged twice on the same seed, main's build
  * on the left and this build on the right, under the real grade with the HUD hidden (the 1280×720 shot keeps it).
  *
- *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--people crown|horn|wild|well|rime|coin|neutral] [--only base,town,fight,crowd,shot,teams]
+ *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--people crown|horn|wild|well|rime|coin|neutral] [--only base,town,fight,fightnight,crowd,crowdnight,shot,teams] [--scale 3]
  *
  * Scenes: the people's base (the Empire's in each Age by day, Ages 0 and 3 at night too; the Gnash by day and night), every
  * building of theirs (the Empire's in Ages 1 and 3) over two plates, a fight of 24 a side against the other (the Empire
@@ -25,6 +25,8 @@ const main = opt('--main', 'http://localhost:5290');
 const ours = opt('--url', 'http://localhost:5277');
 const only = opt('--only', 'base,town,fight,crowd,shot').split(',');
 const people = opt('--people', 'crown');
+// the camera's scale (the wheel's 1 to 5; the game's own when left out): the crowd read is judged at 3 and 4
+const scale = opt('--scale', null);
 const foe = people === 'crown' ? 'horn' : 'crown';
 const out = args[0] ?? `docs/art/production/gen-${people}`;
 mkdirSync(out, { recursive: true });
@@ -216,7 +218,7 @@ async function shoot(base, scene, age, night, size, dye) {
     g.speed = 0;
   }, scene === 'fight' ? 4 : 0.6);
   if (night) await p.evaluate(() => ((window.game.time = 360 + 45 + 60), window.game.weather.tick(0)));
-  await p.evaluate((at) => window.game.rig.jumpTo(at.x, at.z), at);
+  await p.evaluate(([at, k]) => (k && window.game.rig.r.setScale(Number(k)), window.game.rig.jumpTo(at.x, at.z)), [at, scale]);
   await p.waitForTimeout(800);
   const png = await p.screenshot();
   const info = await p.evaluate(() => ({ d: window.game.renderer.density, s: window.game.renderer.scale }));
@@ -251,6 +253,7 @@ if (only.includes('fight')) jobs.push(['fight', 'fight', ageless ? 0 : 2, false,
 // (`fightnight`: the same clash under the night grade, where a people must stay as dark as its owner rules)
 if (only.includes('fightnight')) jobs.push(['fight-night', 'fight', ageless ? 0 : 2, true, HD, 1440]);
 if (only.includes('crowd')) jobs.push(['crowd', 'crowd', ageless ? 0 : 2, false, HD, 960]);
+if (only.includes('crowdnight')) jobs.push(['crowd-night', 'crowd', ageless ? 0 : 2, true, HD, 960]);
 if (only.includes('shot')) jobs.push(['shot-1280x720', 'shot', 0, false, { width: 1280, height: 720 }, 1280]);
 // the team colour test (on --url, a dev server): the people in red against a red foe, and in teal
 if (only.includes('teams')) {

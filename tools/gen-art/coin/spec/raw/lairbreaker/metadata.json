@@ -1,0 +1,36 @@
+{
+  "group_id": "0bd05b2f-4bdd-4272-a96d-04eeef10eef6",
+  "states": [
+    {
+      "character": {
+        "id": "18aa16a8-af60-4941-a6e5-59546183bb12",
+        "name": "Idle",
+        "prompt": "A broad monster hunter wearing a pale troll skull helm with two tusks pointing up, a ragged hide cape, holding a long-hafted axe forward and down.",
+        "size": {
+          "width": 48,
+          "height": 48
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-09T16:34:51.195029+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-09T16:41:57.573740"
+}

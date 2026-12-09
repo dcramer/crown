@@ -1,0 +1,36 @@
+{
+  "group_id": "f7c02942-4d8f-4479-a87d-7737b0e420a7",
+  "states": [
+    {
+      "character": {
+        "id": "85a7a72b-9231-499d-b8d6-3fc737a4fbf1",
+        "name": "Idle",
+        "prompt": "A pear-shaped patched canvas observation balloon in a rope net with a magenta band, a small wicker basket below with a spyglass poking out sideways.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "custom",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-09T16:36:11.279150+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-09T16:42:01.655770"
+}

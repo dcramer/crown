@@ -1,0 +1,36 @@
+{
+  "group_id": "8f4deb16-86d2-4286-94d4-4882da1cf8ac",
+  "states": [
+    {
+      "character": {
+        "id": "c7616a0b-7f0d-4629-9779-75e9ddd6d34f",
+        "name": "Idle",
+        "prompt": "A short mercenary labourer with a lashed bundle of sharpened stakes on his back and a spade in hand, wide level-brimmed hat with a magenta crown.",
+        "size": {
+          "width": 40,
+          "height": 40
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-09T16:34:50.215674+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-09T16:41:54.679605"
+}

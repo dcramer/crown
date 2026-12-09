@@ -16,12 +16,15 @@ const GEN: (Faction | 'neutral')[] = ['crown', 'horn', 'wild', 'well', 'rime', '
 interface Meta {
   /** `ax`, `ay`: a look drawn from its spec (IDENTITY.md) brings its own anchor (2× px) and frame layout, not ours. */
   units: Record<string, { key?: string; variant: string; fw: number; fh: number; cols: number; rows: number; sets: FrameSet[]; ax?: number; ay?: number }>;
-  buildings: Record<string, { w: number; h: number }>;
+  /** `ay`: a building drawn from its spec brings its own anchor (2× px, its footprint's middle), not ours. */
+  buildings: Record<string, { w: number; h: number; ay?: number; tell?: [number, number, number, number] }>;
 }
 
 export type GenLook = { frames: Pix[][]; sets: FrameSet[]; ax?: number; ay?: number };
 const units = new Map<string, GenLook>(); // by people, key and the look play draws
 const buildings = new Map<string, Pix>(); // by people and sheet id
+const anchors = new Map<string, number>(); // a building's own anchor, by people and sheet id
+const tells = new Map<string, [number, number, number, number]>(); // where its icon is framed, shares of its box
 let loading: Promise<void> | null = null;
 
 function pixOf(d: Uint8ClampedArray, W: number, x0: number, y0: number, w: number, h: number) {
@@ -61,6 +64,8 @@ export function preloadGen(): Promise<void> {
         ...Object.entries(meta.buildings).map(async ([id, m]) => {
           const { d, w } = await image(`${base}${id}.png`);
           buildings.set(f + id, pixOf(d, w, 0, 0, m.w, m.h));
+          if (m.ay !== undefined) anchors.set(f + id, m.ay);
+          if (m.tell) tells.set(f + id, m.tell);
         }),
       ]);
     }),
@@ -125,9 +130,17 @@ export function genBuilding(f: Faction, k: BuildingKey, links: number, stage = '
     }
     return buildings.get(id)!;
   }
-  const n = f === 'crown' ? links >> 4 : (f === 'horn' && k === 'farm') || (f === 'well' && k === 'mineworks') ? links % 4 : 0;
-  return buildings.get(`${f}${k}-${n}`) ?? null;
+  return buildings.get(genId(f, k, links)) ?? null;
 }
+
+const genId = (f: Faction, k: BuildingKey, links: number) =>
+  `${f}${k}-${f === 'crown' ? links >> 4 : (f === 'horn' && k === 'farm') || (f === 'well' && k === 'mineworks') ? links % 4 : 0}`;
+
+/** A building drawn from its spec: its own anchor row at 2× (its footprint's middle), or undefined where it wears ours. */
+/** Where a building drawn from its spec is framed for its icon (IDENTITY.md §6: on its tell), as shares of its box. */
+export const genTell = (f: Faction, k: BuildingKey) => tells.get(genId(f, k, 0)) ?? null;
+
+export const genAnchor = (f: Faction, k: BuildingKey, links: number) => (genSite(k) ? undefined : anchors.get(genId(f, k, links)));
 
 /** Whether a building is a site of the world's drawn in generated art (its states are laid over it: sprites.ts). */
 export const genSite = (k: BuildingKey) => buildings.has(`neutral${k}-0`);

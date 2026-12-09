@@ -3,6 +3,7 @@ import { genPortrait, portraitCanvas } from '../pixel/sprites';
 import { grade } from '../pixel/palette';
 import { crop, upscale } from './fine';
 import { unitBust } from '../pixel/busts';
+import { specIcon } from './specIcon';
 
 /**
  * HUD art, drawn at whole-number scales only.
@@ -34,6 +35,13 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, make: Make, team
   const id = `${kind}:${key}:${faction}:${team}:${size}:${look}`;
   const hit = iconCache.get(id);
   if (hit) return hit;
+  // art drawn from its people's spec shows itself whole, or framed on its tell (IDENTITY.md §6)
+  const spec = specIcon(kind, key, faction, team, ICON[size].w, ICON[size].h);
+  if (spec) {
+    const url = spec.toDataURL('image/png');
+    iconCache.set(id, url);
+    return url;
+  }
   // a unit with a bust (src/pixel/busts.ts: every doll, flyer and siege engine) shows it, at 1×, 2× or 3×
   // through Scale2x/3x: a head and shoulders reads where an enlarged field sprite was a blur of armour
   const bust = kind === 'unit' ? unitBust(faction, key as UnitKey, team, look) : null;

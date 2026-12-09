@@ -32,7 +32,7 @@ import { UnitSprite } from './unitBatch';
 import { rimeWounds } from './rimeWounds';
 import { breathe } from './idle';
 import { HAUL, haulFrames, haulFrames2x } from './haul';
-import { double, genBuilding, genPaint, genSite, genUnit, genWork, halve } from './genArt';
+import { double, genAnchor, genBuilding, genPaint, genSite, genUnit, genWork, halve } from './genArt';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -331,12 +331,35 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
       const w = genBuilding(f, k, links, st);
       return w && plain ? genWork(w, plain[i], frames[i], k === 'rocks') : w;
     };
-    s = g
-      ? genSheet([stages.map((st, i) => (st.startsWith('work') ? work(i) : (at(st, i) ?? double(frames[i]))))], team, ax, ay)
-      : sheetFrom([frames], team, ax, ay, team < NEUTRAL ? buildingPaint(f, k, links, frames) : undefined);
+    const own = g ? genAnchor(f, k, links) : undefined;
+    s = !g
+      ? sheetFrom([frames], team, ax, ay, team < NEUTRAL ? buildingPaint(f, k, links, frames) : undefined)
+      : own === undefined
+        ? genSheet([stages.map((st, i) => (st.startsWith('work') ? work(i) : (at(st, i) ?? double(frames[i]))))], team, ax, ay)
+        : ownSheet(stages.map((st, i) => (st === 'built' || st.startsWith('work') ? { p: g, ax: g.w / 2, ay: own } : { p: double(frames[i]), ax: frames[i].w, ay: ay * 2 })), team);
     bSheets.set(key, s);
   }
   return s;
+}
+
+/**
+ * A building drawn from its spec (IDENTITY.md) at its own size, with our site and frame doubled beside it: every stage
+ * on one canvas, placed so their anchors (the footprint's middle) meet. Its work frames stand still: our work's changes
+ * are laid out for our look, not this one.
+ */
+function ownSheet(stages: { p: Pix; ax: number; ay: number }[], team: number): Sheet {
+  const L = Math.max(...stages.map((s) => s.ax)),
+    R = Math.max(...stages.map((s) => s.p.w - s.ax)),
+    T = Math.max(...stages.map((s) => s.ay)),
+    B = Math.max(...stages.map((s) => s.p.h - s.ay));
+  const w = (L + R + 1) & ~1,
+    h = (T + B + 1) & ~1;
+  const frames = stages.map((s) => {
+    const q = new Pix(w, h);
+    for (let y = 0; y < s.p.h; y++) q.px.set(s.p.px.subarray(y * s.p.w, (y + 1) * s.p.w), (T - s.ay + y) * w + L - s.ax);
+    return q;
+  });
+  return genSheet([frames], team, L / 2, T / 2);
 }
 
 // ---------------------------------------------------------------------------
@@ -777,7 +800,10 @@ const FEATURE_LOOKS: BuildingKey[] = ['watchstone', 'rocks', 'goldmine'];
 
 export function buildingModel(key: BuildingKey, faction: Faction, team: number, links = 0): SpriteBuildingModel {
   const art = artOf(faction, key);
-  const sheet = buildingSheet(faction, key, team, key === 'wall' || key === 'farm' || faction === 'crown' || (key === 'mineworks' && faction === 'well') || FEATURE_LOOKS.includes(key) ? links : 0);
+  const lk = key === 'wall' || key === 'farm' || faction === 'crown' || (key === 'mineworks' && faction === 'well') || FEATURE_LOOKS.includes(key) ? links : 0;
+  const sheet = buildingSheet(faction, key, team, lk);
+  // (a building drawn from its spec has its own chimneys and windows: ours, placed for our look, would float off it)
+  const own = genBuilding(faction, key, lk) && genAnchor(faction, key, lk) !== undefined;
   const stages = BUILDING_STAGES(key, faction);
   const root = new THREE.Group();
   const body = spriteMesh(sheet);
@@ -786,7 +812,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   const y0 = half + (sheet.ay - sheet.fh / 2) / PPU;
   body.position.set(0, y0, half);
   root.add(body);
-  const emitters = art.emitters.map((e) => {
+  const emitters = (own ? [] : art.emitters).map((e) => {
     const o = new THREE.Object3D();
     // pixel coords (x right, y up, z south, origin at footprint centre)
     o.position.set(e.p[0] / PPU, (e.p[1] - e.p[2]) / PPU + half, half + 0.01);
@@ -796,7 +822,7 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   // a soft cast shadow and a contact shadow (pixel/lighting.ts); windows and forges glow at night
   const shadow = castShadow(sheet.canvas, stages.indexOf('built'), sheet.fw, sheet.fh, body);
   if (shadow) root.add(shadow);
-  const glow = buildingGlow(faction, key, links, body, sheet.fw, sheet.fh);
+  const glow = own ? null : buildingGlow(faction, key, links, body, sheet.fw, sheet.fh);
   if (glow) root.add(glow.mesh);
   // a standing fire lights the night round it: where it burns as the screen sees it (the ground behind a beacon's
   // height), and the yard below

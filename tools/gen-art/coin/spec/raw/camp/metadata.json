@@ -1,0 +1,36 @@
+{
+  "group_id": "46e735e9-a03c-4646-95a6-9dbec32199fe",
+  "states": [
+    {
+      "character": {
+        "id": "44ea003a-36c1-4b2b-8fff-6ffe63476dae",
+        "name": "Idle",
+        "prompt": "A long covered camp wagon with a patched canvas bonnet on four big wheels, tent poles lashed on top, one ox yoked in front.",
+        "size": {
+          "width": 68,
+          "height": 68
+        },
+        "template_id": "custom",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-09T16:37:16.124208+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-09T16:42:04.785222"
+}

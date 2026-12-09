@@ -1,0 +1,36 @@
+{
+  "group_id": "2aa561a9-ff75-42a3-a5f3-b2855d1aabc5",
+  "states": [
+    {
+      "character": {
+        "id": "f8d6e846-f9ab-48ac-81f4-1322690851bc",
+        "name": "Idle",
+        "prompt": "A long slab-sided flat-topped plank war wagon with a gold coin on its side and a swivel gun on top, two oxen yoked in front.",
+        "size": {
+          "width": 80,
+          "height": 80
+        },
+        "template_id": "custom",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-09T16:37:16.573973+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-09T16:42:05.819524"
+}

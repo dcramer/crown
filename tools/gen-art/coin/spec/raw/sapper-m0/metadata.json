@@ -1,0 +1,36 @@
+{
+  "group_id": "c776c64a-599f-4c9d-969c-0366c2092235",
+  "states": [
+    {
+      "character": {
+        "id": "226a1081-2406-445b-961f-2c47ac835e64",
+        "name": "Idle",
+        "prompt": "A hunched mercenary sapper hugging a big round bronze bell petard in front of his chest, a lit fuse sparking on top, wide brimmed hat with a magenta crown.",
+        "size": {
+          "width": 40,
+          "height": 40
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-09T16:34:50.845627+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-09T16:41:56.566067"
+}

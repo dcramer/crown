@@ -23,6 +23,14 @@ function ownAnchor(f: string, k: UnitKey): number | undefined {
   return undefined;
 }
 
+/** A building drawn from its spec stands as tall as it is drawn: its gen sheet's height at 2× (the first look). */
+function ownHeight(f: string, k: BuildingKey): number | undefined {
+  const file = join(process.cwd(), `public/gen/${f}/meta.json`);
+  if (!existsSync(file)) return undefined;
+  const b = (JSON.parse(readFileSync(file, 'utf8')).buildings as Record<string, { h: number; ay?: number }>)[`${k}-0`];
+  return b?.ay !== undefined ? b.h / 2 : undefined;
+}
+
 /** What the art says, measured the way the drawn models stand: a unit's anchor and a building's top, in world units. */
 function measure() {
   const out = {} as Record<Faction, { units: Partial<Record<UnitKey, number>>; buildings: Partial<Record<BuildingKey, number>> }>;
@@ -36,7 +44,7 @@ function measure() {
       }
     }
     const buildings: Partial<Record<BuildingKey, number>> = {};
-    for (const k of Object.keys(BUILDINGS) as BuildingKey[]) buildings[k] = (MW_TOP(f, k) + BUILDINGS[k].size * 16) / PPU;
+    for (const k of Object.keys(BUILDINGS) as BuildingKey[]) buildings[k] = (ownHeight(f, k) ?? MW_TOP(f, k) + BUILDINGS[k].size * 16) / PPU;
     out[f] = { units, buildings };
   }
   return out;

@@ -1089,7 +1089,8 @@
       "job": "1c19d6ef-8f49-4293-8760-65b8885f8551",
       "description": "This is a coarse, blocky sprite of a mercenary company's gold claim enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A timber headframe with a wheel over a mine shaft, heaps of glittering gold ore round it, a plank hut at its foot with a lantern-lit door, a wheelbarrow, and two pennants on poles. Every magenta area is SOLID flat bright magenta cloth, smooth and matte, broad and unbroken, with no texture or speckle, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, weathered timber, tarnished iron. Dark outline.",
       "panes": [],
-      "fill": true
+      "fill": true,
+      "deleted": "2026-12-09: the Company raises no works (BUILD_MENU: stakes, drawn by render/CompanyView.ts), so a Claim is never drawn in play"
     }
   }
 }
