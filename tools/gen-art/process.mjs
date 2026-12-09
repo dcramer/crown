@@ -82,7 +82,7 @@ for (const [id, p] of Object.entries(prompts.units)) {
 }
 for (const [id, p] of Object.entries(prompts.buildings)) {
   if ((only.length && !only.includes(id)) || !existsSync(`${RAW}/${id}.png`)) continue;
-  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), dye: p.dye ?? prompts.dye ?? [280, 335], foot: p.foot ?? true, lift: p.lift ?? 0, panes: p.panes ?? null, tint: prompts.tint ?? 0.5, enamel: prompts.enamel ?? null });
+  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), dye: p.dye ?? prompts.dye ?? [280, 335], foot: p.foot ?? true, trim: p.trim ?? 0, lift: p.lift ?? 0, panes: p.panes ?? null, tint: prompts.tint ?? 0.5, enamel: prompts.enamel ?? null });
 }
 
 const b = await chromium.launch({ executablePath: `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` });
@@ -467,6 +467,12 @@ async function run(job) {
     matchValues(take);
     const { im, team } = snap(take);
     clean(im);
+    // `trim` (a building's): a pad the edit drew under the foot, cut at its neck, this many rows up from the take's
+    // bottom (the Shrine of the Hand's oval of dirt, the yurts' flared mat: lit, so the dark-run cut below misses them)
+    if (job.trim) {
+      const tb = bbox(im);
+      for (let y = tb.y1 - job.trim + 1; y <= tb.y1; y++) for (let x = 0; x < im.width; x++) im.data[at(im, x, y) + 3] = 0;
+    }
     // a one-texel ink line round the outer silhouette, as ours has (a take's edge is often lit stone against the ground)
     const ink = P.reduce((a, q) => (luma(q[0], q[1], q[2]) < luma(a[0], a[1], a[2]) ? q : a));
     const edge = [];
@@ -479,12 +485,17 @@ async function run(job) {
       }
     for (const i of edge) im.data.set([ink[0], ink[1], ink[2], 255], i);
     // No pad under the foot: a building meets its yard with one texel of contact (lighting.ts castShadow draws it).
-    // Per column, a run of dark texels (our ramp's two darkest steps) more than a texel deep above the bottom ink is a
-    // mat the edit copied from an old footing; it is cut and its top re-inked. A run deeper than 10 is a doorway or a
-    // hearth's mouth and stays; `foot: false` keeps a building's dark foot (a stone ring, a plinth)
+    // Per column, a run of dark texels (under our ramp's second step) more than a texel deep above the bottom ink is a
+    // mat the edit copied from an old footing; it is cut and its top re-inked. A run deeper than 12 is a doorway or a
+    // hearth's mouth and stays; `foot: "mask"` keeps a building's dark foot (a stone ring, a plinth) and cuts only what
+    // lies past ours (below), `foot: false` neither
     let pad = 0;
-    if (job.foot) {
-      const dark = luma(...[...P].sort((a, b) => luma(...a) - luma(...b))[1]);
+    if (job.foot === true) {
+      // (our ramp's second step: the building's own values, the quarter darkest of them)
+      const ls = [];
+      for (let i = 0; i < o1.data.length; i += 4) if (o1.data[i + 3] && !isKey(o1.data, i)) ls.push(luma(o1.data[i], o1.data[i + 1], o1.data[i + 2]));
+      ls.sort((a, b) => a - b);
+      const dark = ls[Math.floor(ls.length / 4)];
       for (let x = 0; x < im.width; x++) {
         let yb = -1;
         for (let y = im.height - 1; y >= 0 && yb < 0; y--) if (im.data[at(im, x, y) + 3]) yb = y;
@@ -495,7 +506,7 @@ async function run(job) {
           if (!im.data[i + 3] || isKey(im.data, i) || luma(im.data[i], im.data[i + 1], im.data[i + 2]) > dark + 1) break;
           n++;
         }
-        if (n < 3 || n > 10) continue;
+        if (n < 3 || n > 12) continue;
         for (let y = yb - n + 2; y <= yb; y++) (im.data[at(im, x, y) + 3] = 0), pad++;
         im.data.set([ink[0], ink[1], ink[2], 255], at(im, x, yb - n + 1));
       }
@@ -507,6 +518,28 @@ async function run(job) {
       dx = Math.round(W / 2 - (g.x0 + g.x1 + 1) / 2),
       dy = ob.y1 * 2 + 1 - g.y1 + job.lift;
     blit(out, im, dx, dy);
+    // ...and nothing the take drew past our own foot: in the bottom six texels (1×), a texel where ours (doubled, a
+    // texel of slack) is empty is cut and the edge it leaves re-inked. Ours carries the footing (the art director's)
+    if (job.foot !== false) {
+      const oy1 = (ob.y1 + 1) * 2,
+        ours = (x, y) => {
+          for (let ey = -1; ey <= 1; ey++)
+            for (let ex = -1; ex <= 1; ex++) {
+              const X = (x >> 1) + ex,
+                Y = (y >> 1) + ey;
+              if (X >= 0 && Y >= 0 && X < o1.width && Y < o1.height && o1.data[at(o1, X, Y) + 3]) return true;
+            }
+          return false;
+        },
+        cut = new Set();
+      for (let y = Math.max(0, oy1 - 12); y < H; y++)
+        for (let x = 0; x < W; x++) {
+          const i = (y * W + x) * 4;
+          if (out.data[i + 3] && !isKey(out.data, i) && !ours(x, y)) (out.data[i + 3] = 0), cut.add(y * W + x), pad++;
+        }
+      for (const q of cut)
+        for (const n of [q - 1, q + 1, q - W, q + W]) if (n >= 0 && n < W * H && out.data[n * 4 + 3] && !cut.has(n)) out.data.set([ink[0], ink[1], ink[2], 255], n * 4);
+    }
     // A take's windows snap to dark stone and never glow at night, so they are re-leaded in our glass, a diamond
     // lattice, and light as ours do (lighting.ts PANE): the panes a building lists (prompts.json, x y w h on the sheet,
     // for a take drawn fresh), else our own sprite's, doubled (a take redrawn from ours keeps our layout)

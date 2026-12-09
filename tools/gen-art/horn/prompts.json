@@ -1112,7 +1112,8 @@
         "job": "738b93b5-ca3e-4c47-8f04-7ab3b2068bca",
         "why": "palette correction on: the banners and band shredded"
       },
-      "panes": []
+      "panes": [],
+      "trim": 15
     },
     "keep-0": {
       "tool": "edit_image_pro_flash",
@@ -1120,7 +1121,8 @@
       "seed": 7,
       "job": "73f878ac-bdc1-4136-92e7-8ebe801e5630",
       "panes": [],
-      "description": "This is a coarse, blocky sprite of a horde's Raven Tower enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A big round yurt of laced, patched, smoke-darkened hide over a timber frame, the door under a mounted horned skull and curving bone tusks; a tall log tower stood astride its dome with a great stretched-hide ear turning on top and a raven on its rim; a tall tarred timber crane beside it with a hanging bin of glowing yellow-green crystal. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline."
+      "description": "This is a coarse, blocky sprite of a horde's Raven Tower enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A big round yurt of laced, patched, smoke-darkened hide over a timber frame, the door under a mounted horned skull and curving bone tusks; a tall log tower stood astride its dome with a great stretched-hide ear turning on top and a raven on its rim; a tall tarred timber crane beside it with a hanging bin of glowing yellow-green crystal. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "trim": 16
     },
     "castle-0": {
       "tool": "edit_image_pro_flash",
@@ -1144,7 +1146,8 @@
       "seed": 7,
       "job": "202ffd68-7553-48b1-99de-1df1c42b8fe9",
       "description": "This is a coarse, blocky sprite of a horde's crystal refinery enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. The Bitterium Refinery: a great staved timber vat bound in bronze hoops, boiling with glowing yellow-green liquid under a hide hood, a hopper ramp of planks running down from it, iron pipes to a tall soot-black stack. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
-      "panes": []
+      "panes": [],
+      "foot": "mask"
     },
     "mineworks-0": {
       "tool": "edit_image_pro_flash",
@@ -1167,7 +1170,8 @@
           "seed": 7,
           "why": "the team band round the rocket came back cream, and the whole pit 1.5x our value"
         }
-      ]
+      ],
+      "foot": "mask"
     },
     "smith-0": {
       "tool": "edit_image_pro_flash",
@@ -1175,7 +1179,8 @@
       "seed": 7,
       "job": "20943d6b-aa35-4133-83a9-1998c81ac3b7",
       "description": "This is a coarse, blocky sprite of a horde's Bloodforge enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A fieldstone furnace domed like a kiln, its round mouth white-hot with glowing yellow-green fire, a tall bronze-banded soot-black stack over it, an anvil and a quench trough before it, cleavers racked under a hide lean-to. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
-      "panes": []
+      "panes": [],
+      "trim": 16
     },
     "leywell-0": {
       "tool": "edit_image_pro_flash",
@@ -1222,7 +1227,8 @@
           "seed": 7,
           "why": "the drapes drawn thin: team 0.68 of ours"
         }
-      ]
+      ],
+      "trim": 16
     },
     "aviary-0": {
       "tool": "edit_image_pro_flash",
@@ -1276,7 +1282,8 @@
           "seed": 7,
           "why": "the drum band mottled with dark patches: team 0.60 of ours"
         }
-      ]
+      ],
+      "foot": "mask"
     },
     "farm-1": {
       "tool": "edit_image_pro_flash",
@@ -1284,7 +1291,8 @@
       "seed": 7,
       "job": "ecbf0dcd-f95b-4b47-82d7-8e58788bc689",
       "description": "This is a coarse, blocky sprite of a horde's Power Drums enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. Two squat war drums side by side, staved shells wrapped in hide between bronze rims, pale rawhide heads with a glint of green, bone-knobbed beaters, an iron rod between them. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
-      "panes": []
+      "panes": [],
+      "foot": "mask"
     },
     "farm-2": {
       "tool": "edit_image_pro_flash",
@@ -1299,7 +1307,8 @@
           "seed": 7,
           "why": "the drum band mottled: team 0.74 of ours"
         }
-      ]
+      ],
+      "foot": "mask"
     },
     "farm-3": {
       "tool": "edit_image_pro_flash",
@@ -1307,7 +1316,8 @@
       "seed": 7,
       "job": "7b9b0a01-0441-4e6b-898d-6fcd9c0bcbbb",
       "description": "This is a coarse, blocky sprite of a horde's Power Drum enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A great squat war drum on a ring of stones: a staved shell wrapped in hide between bronze rims, a pale rawhide head, a tall iron rod rising from its middle with crossed bone beaters, its tip charged. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
-      "panes": []
+      "panes": [],
+      "foot": "mask"
     }
   }
 }
