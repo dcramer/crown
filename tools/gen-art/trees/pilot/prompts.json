@@ -116,14 +116,40 @@
       "seed": 7,
       "job": "6972d3d4-46de-43c2-a722-c2902cdd193e",
       "description": "This sheet shows six trees of a 1990s real-time strategy game, seen three-quarter top-down, coarse and blocky, enlarged to twice their size: on top a fir on a brown trunk and two firs; below, two round autumn crowns of rust-brown leaves, and one bare dead tree of grey-brown branches. Redraw each as finely detailed crisp pixel art at this full resolution: keep each one's exact silhouette, size and place in the sheet. The firs in stacked tiers of muted dark blue-green boughs, each tier with a flat pale lit shelf on top and a dark shadow under it; the autumn crowns in big clumped leaf masses lit on the upper left, dark on the lower right; the dead tree's bare branches thin and forked; trunks dark brown bark. A thin dark neutral grey-black outline. No shadow on the ground, no ground, no snow, no glossy highlights; the background stays empty."
+    },
+    "j": {
+      "ids": [
+        "boulder-0",
+        "boulder-1",
+        "boulder-3",
+        "boulder-4",
+        "boulder-5"
+      ],
+      "seed": 7,
+      "job": "97fe75ed-cbee-4fed-ae10-3439cd7d970b",
+      "description": "This sheet shows five small grey boulders of a 1990s real-time strategy game, seen three-quarter top-down, coarse and blocky, enlarged to twice their size. Redraw each as finely detailed crisp pixel art at this full resolution: keep each one's exact silhouette, size and place in the sheet. Weathered pale grey stone with broad flat facets, lit pale on the top and upper left, mid grey on the front, dark slate in the cracks and on the lower right, a few chips; a small patch of green moss on the top where it is drawn, and a few short grass blades at the foot. A thin dark neutral grey-black outline. No shadow on the ground; the background stays empty."
+    },
+    "k": {
+      "ids": [
+        "bare-0",
+        "bare-1",
+        "bare-2",
+        "bare-3"
+      ],
+      "seed": 7,
+      "job": "481f01de-15da-4cde-9d2b-4a143bb6a1e0",
+      "from": "ours-winter",
+      "description": "This sheet shows four bare leafless winter trees of a 1990s real-time strategy game, seen three-quarter top-down, coarse and blocky, enlarged to twice their size. Redraw each as finely detailed crisp pixel art at this full resolution: keep each one's exact silhouette, size and place in the sheet. A dark grey-brown bark trunk lit on its left side, forking into thin crooked branches and fine twigs that spread out and up; a few small flecks of snow resting in the forks. A thin dark neutral grey-black outline on the trunk only. No leaves, no ground, no shadow on the ground, no snow on the ground; the background stays empty."
     }
   },
-  "spend": "56 generations: round 1, 17; round 2, 15; round 3, 24 (four sheets of 6)",
-  "rerun": "cd tools/gen-art/trees/pilot; python3 proc.py <ours dir> <out> c=edit/c-s7.png  (the boulders); python3 proc3.py <ours dir> <out> a=edit/a-s7.png b=edit/b-s7.png d=edit/d-s7.png e=edit/e-s7.png f=edit/f-s7.png g=edit/g-s7.png h=edit/h-s7.png i=edit/i-s7.png  (env RB, IN, RIM, SEP, FT, ST: blur, inner and rim detail, crown parting, face lift and shade drop thresholds; the defaults made these); python3 meas.py <ours dir> <out>; THEME=autumn|swamp python3 proc3.py <ours dir> <out> a=... i=...  (the theme folders)",
+  "spend": "68 generations: round 1, 17; round 2, 15; round 3, 24 (four sheets of 6); themes, 12 (sheet j, the boulders, 6; sheet k, the bare trees, 6)",
+  "rerun": "cd tools/gen-art/trees/pilot; python3 proc.py <ours dir> <out> c=edit/c-s7.png  (the boulders); python3 proc3.py <ours dir> <out> a=edit/a-s7.png b=edit/b-s7.png d=edit/d-s7.png e=edit/e-s7.png f=edit/f-s7.png g=edit/g-s7.png h=edit/h-s7.png i=edit/i-s7.png  (env RB, IN, RIM, SEP, FT, ST: blur, inner and rim detail, crown parting, face lift and shade drop thresholds; the defaults made these); python3 meas.py <ours dir> <out>; THEME=autumn|swamp python3 proc3.py <ours dir> <out> a=... i=...  (the theme folders); python3 proc.py <ours dir> <tmp> j=edit/j-s7.png  (the last boulders, into forest/); python3 winter.py ../../../../public/gen/trees/forest ../ours ../ours-winter <out> k=edit/k-s7.png",
   "round2": "The art director's round-1 read (docs/art/production/director/r21/tree-sprites, 936e7be7): alone good, in a wood flatter and noisier than ours, the pines' tier rhythm lost, and a family must land whole. proc2.py now keeps OUR light: each texel's ramp step is our 2x art's step blurred (3 texels, a pine 1), and the take's own detail (its value against its blur) moves it at most one step; a 3x3 mode holds 2-texel clumps; a pine's tier tops, from the take's own shape, rise a step. The boulders stay as round 1 (proc.py). Sheets d and e finish the broad family: broad 0-7, greatBroad 0-2, smallBroad 0-4, olive 0-1.",
   "round3": "The coordinator's last round (cap 150 generations). proc3.py makes public/gen/trees/forest. Broadleaf (every crown but the pines): on our lit face (our top two steps) the step is ours lifted one unless the take is clearly darker there (FT -0.5), so the face comes out a step above ours; in our shade (bottom two) ours, or one darker where the take is more than a step darker (ST 1.1: in practice ours); between, our 2x step blurred 3 texels moved at most a step by the take's detail and never to the top step; a 3x3 mode under the same rule. Pines (and the lone pines tree-4, tree-5): blurred 1, their top and bottom steps as ours drew them. All: the row inside the shaded side's ink a step darker, so crowns part in a wood; selective ink; ours' silhouette grown 2. meas.py (gen minus ours doubled, luma, opaque texels, the 49 tree stamps): upper-left +3.4, lower-right -4.3, whole -2.8; without the ink texels (7.9% of them, luma 22, which ours has none of) +6.1, +1.1, +2.7. In the wood (check/, mean luma of the plate, this minus main): broadleaf +1.9 day, +0.7 night; pinewood -0.8, -0.7. check/: the Vale's broadleaf wood (tile 68,36) and the home pinewood, main left, these right (wood.mjs, the art director's r21 script, aimed by AT=tx,tz); ours-9075de14-now.png: ours doubled, the previous commit, this one. Sheets f-i finish every family: all 49 tree stamps the forest draws; the 4 boulders as round 1.",
   "themes": {
     "autumn": "public/gen/trees/autumn (the Tithe): THEME=autumn proc3.py. The broadleaf crowns are the forest's; a pine (and edgePine, the lone pines) never goes below our step, keeps no darker row inside its ink, its leaf tufts past our tiers are no darker than our second step and it has no lone ink texel: the autumn ramp takes the darkest step to near black, and each of those read as a black dot. Boulders: the forest's. check/autumn-{day,night}.png: baked left, these right.",
-    "swamp": "public/gen/trees/swamp (the March, Mire, Wheel): THEME=swamp proc3.py. The swamp tone maps by value alone, so the take's detail stays in the 2-texel rim; inside, our planes, with the lit face (our top two steps) a step up as the forest's (SWLIFT; ours alone read as soft blobs); the shaded side's row inside the ink still a step darker, so crowns part. Boulders: the forest's. check/swamp-{day,night}.png: baked left, these right."
+    "swamp": "public/gen/trees/swamp (the March, Mire, Wheel): THEME=swamp proc3.py. The swamp tone maps by value alone, so the take's detail stays in the 2-texel rim; inside, our planes, with the lit face (our top two steps) a step up as the forest's (SWLIFT; ours alone read as soft blobs); the shaded side's row inside the ink still a step darker, so crowns part. Boulders: the forest's. check/swamp-{day,night}.png: baked left, these right.",
+    "winter": "public/gen/trees/winter (the Winterfold): winter.py from the forest's 2x art, no generation for the 48 forest trees it draws (tree-3 never stands there): each forest colour turns to what ours' winter stamp draws in its place, snow exactly where ours' winter stamp doubled has it, its edge broken by one texel where a dark leaf texel meets the green, a leaf tuft past our silhouette snow where its nearest texel of ours is; the bare trees (bare-0..3) from sheet k: the take's branches, our bark by rank of value, ink on the trunk and thick forks only, our snow flecks where ours has them. Boulders: the forest's nine, the winter tone handles them. check/winter-{day,night}.png: baked left, these right.",
+    "boulders": "boulder-0, 1, 3, 4, 5 into public/gen/trees/forest from sheet j, proc.py as boulders 2, 6, 7, 8 (the field stones derive from them); copied into each theme's folder."
   }
 }
