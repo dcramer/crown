@@ -44,6 +44,9 @@ Three affect every people:
    the Rimeswarm's caster and hero). Each lands with `stature.ts`, `npm test` and `tools/determinism.mjs`. That is a
    consequence to accept, not a choice.
 
+The sheets' size targets predate the "size tracks cost" rule (§1). The silhouette lineup re-spreads each class's
+rows across its band by cost before it is drawn, so beasts and machines climb in steps rather than sitting at one size.
+
 Each people's own questions are under its sheet's "Open for the user". Most are a concept change: what a unit or
 building *is* or how its joke works. For example, the Council's Fat Golem becomes a walking factory, the Company's
 Powder Cart becomes a real bombard, the Empire's Castle goes broad and squat, and the Night Elms' Gaunt is redrawn
@@ -101,6 +104,15 @@ unit). **Mass** is the count of drawn pixels in the idle frame, averaged over th
 The rules:
 - **Within a people, class order is size order.** No unit outsizes a unit of a higher class. Heroes are the exception:
   a hero outsizes every W0–W4 unit of its people and the unit it resembles, but not the W5 machines and beasts.
+- **Within a class, size tracks cost.** A class is a band, not one size. The cheapest unit of a class sits at the bottom
+  of its band and the costliest at the top, so an army reads as many sizes, the way C&C runs from buggy to tank to
+  Mammoth and StarCraft from zergling to hydralisk to ultralisk. How wide a people uses its bands follows its original
+  game:
+  - **Men on foot keep near one height** (AoE2, WC2, CoH: a villager, a spearman and an archer stand alike). They part
+    by kit and pose, and an elite foot unit is a little bulkier, not taller.
+  - **Beasts, machines and vehicles use the whole band**, and the sheets for the Rimeswarm, the Night Elms, the Gnash's
+    beasts, the Council and the Company's vehicles spread their rows across it.
+  - **Upgrades grow.** A unit's later tiers (the Empire's Ages, a Militia becoming a Long Swordsman) add up to 10% mass.
 - **Across peoples, a class's mass agrees within ±25%** once the people's own line is taken into account. Each
   people keeps its body shape (tall Empire, squat Gnash, low Rimeswarm), but a Council foot soldier may not carry a
   horseman's mass.
