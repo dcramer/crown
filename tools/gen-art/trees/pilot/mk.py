@@ -7,7 +7,12 @@ sheets={'a':(['broad-5','broad-6','broad-7','broad-4','broad-3','edge-3'],3,64,7
         'c':(['boulder-2','boulder-7','boulder-6','boulder-8'],2,48,48),
         # round 2, the rest of the broad family (the art director: a family lands whole to be judged in a wood)
         'd':(['broad-0','broad-1','broad-2','greatBroad-0','greatBroad-1','greatBroad-2'],3,64,72),
-        'e':(['smallBroad-0','smallBroad-1','smallBroad-2','smallBroad-3','smallBroad-4','olive-0','olive-1'],4,64,72)}
+        'e':(['smallBroad-0','smallBroad-1','smallBroad-2','smallBroad-3','smallBroad-4','olive-0','olive-1'],4,64,72),
+        # round 3, every family whole (the art director: 49 tree stamps the forest draws)
+        'f':(['pine-0','pine-5','smallPine-0','smallPine-2','smallPine-3','olivePine-0'],3,64,72),
+        'g':(['bigPine-0','bigPine-1','bigPine-2','edgePine-0','edgePine-1','edgePine-2'],3,64,72),
+        'h':(['edge-0','edge-1','edge-2','tree-0','tree-1','tree-2'],3,64,72),
+        'i':(['edgePine-3','tree-4','tree-5','rust-0','tree-3','tree-6'],3,64,72)}
 lay={}
 for s,(ids,cols,cw,ch) in sheets.items():
   rows=(len(ids)+cols-1)//cols; o=Image.new('RGBA',(cols*cw,rows*ch),(0,0,0,0)); lay[s]=[]
