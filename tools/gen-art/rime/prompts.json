@@ -356,7 +356,29 @@
       },
       "widen": 1,
       "halo": true,
-      "teamUp": 1
+      "teamUp": 1,
+      "crest": [
+        [
+          10,
+          6
+        ],
+        [
+          10,
+          7
+        ],
+        [
+          8,
+          12
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          6,
+          12
+        ]
+      ]
     },
     "air": {
       "key": "air",
@@ -622,7 +644,8 @@
           "action": "is struck, its fingers curl in and it sinks slowly down into the ground until only the fingertips remain, lying still at the end; the claws stay pale bone-white and the knuckles dark chitin, its colours unchanged; nothing else appears, the ground and background stay empty"
         }
       ],
-      "teamUp": 1
+      "teamUp": 2,
+      "down": 5
     }
   },
   "buildings": {

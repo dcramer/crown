@@ -1,8 +1,8 @@
 # The Rimeswarm in generated art, at 2× density
 
 Every Rimeswarm unit (every beast, the Drain also hauling, Hild, Queen of Shards, and the Overmaw's Hand) and every
-Rimeswarm building, the Rime Tumour included. PixelLab drew them from our own sprites at twice our pixel density, and
-the game shows them at the size ours have, as the other peoples' are (`docs/art/production/gen-crown/` explains the
+Rimeswarm building, the Rime Tumour included, switched on (2026-12-08, the owner's OK). PixelLab drew them from our own
+sprites at twice our pixel density, and the game shows them at the size ours have, as the other peoples' are (`docs/art/production/gen-crown/` explains the
 engine side). The Ice Wall, the sites and the HUD busts stay ours.
 
 ## Plates
@@ -61,6 +61,11 @@ new here:
   - **The Overmaw's Hand** carries team colour on its cuff's top rim and its crest only. Ours dyes the whole cuff, so
     its input was repainted first (`rim.py` in the method: the cuff's paint cut to its top four texels at 2×, the rest
     the hand's graphite). Its south-east fist and fall were rerolled, because the clip painted the knuckles.
+  - **The owner's second pass:** a stripe is 10–14%, and "narrow" meant where it runs. The edits drew both bands too
+    thin to read, so `process.mjs` paints them on every frame. The Defroster gets `crest`: a stripe over the hood's crown
+    from its topmost team texel, stopping at the brow (a cap 5×3 at 1× from the front) and running down the back behind.
+    The Hand gets `down: 5`: the cuff rim grown into an even band about 3 rows deep at 1×, in the rim's own steps
+    (`teamUp: 2`).
 - **Violet is never dye** in this people: it is the pores', mouths' and throats' own light. `dye` (top level) keys only
   hues 296–335. Under that, a Maw's lit lip and the Brineling's belly keyed as team. The Rime Tumour keys nothing
   (`dye: [0, 0]`): its lit pore snaps to our violet.
@@ -79,9 +84,9 @@ new here:
 
 ## Known gaps
 
-- **Team colour by the owner's sizes.** `teamcheck.mjs --gen` flags two looks on both palettes, and both are the rule
-  working as intended: the Defroster's band (3%, no 3×3 block) and the Hand's rim and crest (5%). The Defroster's band
-  barely shows in profile. Hild runs 1.3× our share; the rest are within 0.8–1.3×.
+- **Team colour.** `teamcheck.mjs --gen` flags nothing on either palette. From the front the Defroster shows 5% and
+  the Hand 5%, against 11–14% from behind (both are big, dark figures, and the paint stays off the face and the cuff
+  body). Hild runs 1.3× our share; the rest are within 0.8–1.3×.
 - **Building values run a little darker**: `PEOPLE=rime python3 tools/gen-art/value.py` puts every building at
   0.79–0.93 of ours, the Mute Spire darkest. None passes the cap.
 - **Clip faults left in.** What's left reads at play size:

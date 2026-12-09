@@ -67,6 +67,12 @@ for (const [id, p] of Object.entries(prompts.units)) {
     // `widen` (a unit's): its team paint grown this many texels onto the dark body beside it, never onto the outline or
     // a pale strut, each new texel its neighbour's step (the Hydrolisk's crest, drawn two texels wide, under the owner's 10%)
     widen: p.widen ?? 0,
+    // `crest` [w, d] (or one per facing, S to N): a stripe w wide painted over the hood's crown from the frame's topmost
+    // team texel, down d texels or to the first light one (the Defroster's band run brow to nape, which the edit drew as
+    // a dot from the front); `down`: the team paint grown straight down this many texels onto the dark under it (the
+    // Hand's cuff rim, drawn one texel thin). Both skip the outline and anything lit, and shade by the robe's own values
+    crest: p.crest ?? null,
+    down: p.down ?? 0,
     // `values` (a people's): each frame's greys and creams rank-matched to ours, darkened only, at this share of ours
     // (the Rimeswarm's frost and bone came back paler than ours, and its owner keeps it the darkest thing at night)
     values: p.values ?? prompts.values ?? null,
@@ -635,9 +641,52 @@ async function run(job) {
     }
     if (LEY && o) stampSlot(im, o, rest);
     if (job.enamel) enamel(im);
+    if (job.crest) crest(im, Array.isArray(job.crest[0]) ? job.crest[r] : job.crest);
+    if (job.down) down(im, job.down);
     for (let n = 0; n < job.widen; n++) widen(im);
     if (job.ice != null) frost(im);
     return im;
+  };
+  // (a robe texel's step on the key: its luma over the dark range, the darkest two steps left to the shadow side)
+  const robeKey = (d, i) => KEY[Math.max(1, Math.min(5, 1 + Math.floor(Math.min(luma(d[i], d[i + 1], d[i + 2]), 110) / 25)))];
+  const inner = (d, w, h, x, y) => x > 0 && y > 0 && x < w - 1 && y < h - 1 && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => d[((y + b) * w + x + a) * 4 + 3] > 127);
+  const crest = (im, [cw, cd]) => {
+    const d = im.data,
+      w = im.width,
+      h = im.height;
+    let tx = -1,
+      ty = -1;
+    for (let y = 0; y < h && ty < 0; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 127 && isKey(d, (y * w + x) * 4)) (tx = x), (ty = y);
+    if (ty < 0) return;
+    for (let x = tx - (cw >> 1); x < tx - (cw >> 1) + cw; x++) {
+      // (from the tip's row down past the halo and any gap to the hood's first dark texel)
+      let y = ty;
+      const dark = (i) => d[i + 3] > 127 && (isKey(d, i) || luma(d[i], d[i + 1], d[i + 2]) <= 90);
+      while (y < ty + cd && !dark((y * w + x) * 4)) y++;
+      for (let n = 0; n < cd && y < h; n++, y++) {
+        const i = (y * w + x) * 4;
+        if (!(d[i + 3] > 127) || (!isKey(d, i) && luma(d[i], d[i + 1], d[i + 2]) > 90)) break;
+        if (!isKey(d, i) && inner(d, w, h, x, y)) d.set([...robeKey(d, i), 255], i);
+      }
+    }
+  };
+  const down = (im, n) => {
+    const d = im.data,
+      w = im.width,
+      h = im.height,
+      src = d.slice(),
+      b = bbox(im),
+      low = b.y1 - ((b.y1 - b.y0) >> 3); // (not the paint at the look's foot: the Hand's cuff mouth seen from behind)
+    for (let y = 0; y < low; y++)
+      for (let x = 0; x < w; x++) {
+        if (!(src[(y * w + x) * 4 + 3] > 127) || !isKey(src, (y * w + x) * 4)) continue;
+        for (let k = 1; k <= n && y + k < h; k++) {
+          const i = ((y + k) * w + x) * 4;
+          if (isKey(src, i)) break;
+          if (!(src[i + 3] > 127) || !inner(src, w, h, x, y + k)) break;
+          d.set([src[(y * w + x) * 4], 0, src[(y * w + x) * 4 + 2], 255], i);
+        }
+      }
   };
   const widen = (im) => {
     const d = im.data,
