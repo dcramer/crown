@@ -12,10 +12,11 @@ BARK = {0x241c14, 0x3a2e22, 0x52422e, 0x66543a}
 lum = lambda c: c[0] * 3 + c[1] * 6 + c[2]
 hexv = lambda c: (c[0] << 16) | (c[1] << 8) | c[2]
 import os as _os
-RB = int(_os.environ.get('RB', 1))
+RB = int(_os.environ.get('RB', 3))
 R = {'broad': RB, 'edge': RB, 'smallBroad': RB, 'greatBroad': RB, 'olive': RB, 'rust': RB, 'tree': RB, 'pine': 1, 'smallPine': 1, 'bigPine': 1, 'olivePine': 1, 'edgePine': 1}
 PINES = {'pine', 'smallPine', 'bigPine', 'olivePine', 'edgePine', 'tree-4', 'tree-5'}  # (the lone pines are 'tree's)
-IN, RIM = float(_os.environ.get('IN', 0.5)), float(_os.environ.get('RIM', 1.0))
+IN, RIM = float(_os.environ.get('IN', 1.0)), float(_os.environ.get('RIM', 1.0))
+SEP = int(_os.environ.get('SEP', 1))
 meta = json.load(open(f'{OUT}/meta.json')) if os.path.exists(f'{OUT}/meta.json') else {'stamps': {}}
 def blur(vals, w, h, r):
     """Weighted mean of a sparse field {(x,y): v} at every (x,y) within the box radius r (weights fall off linearly)."""
@@ -59,6 +60,9 @@ for arg in sys.argv[3:]:
                 if kind[p] == k:
                     base[p] = b.get(p, idx.get(p, 0))
                     if p not in b: base[p] = min(idx.values()) if idx else 0
+        def ostep(p):
+            q = p if p in ours else min(ours, key=lambda q: (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2)
+            return ramps[kind[q]].index(ours[q]) if kind[q] == kind[p] else round(base[p])
         # the take's detail: its value against its own blur, scaled to about a step
         V = {p: lum(gp[p]) for p in on}
         Vm = {}
@@ -75,7 +79,17 @@ for arg in sys.argv[3:]:
             # lit and shadowed planes are what a wood reads by
             rim = any((p[0] + i, p[1] + j) not in on for i in range(-2, 3) for j in range(-2, 3))
             t = max(-1.0, min(1.0, (RIM if rim else IN) * D[p] / (1.5 * s)))
-            step[p] = max(0, min(len(ramp) - 1, round(b + t)))
+            # asymmetric (the art director and the coordinator, round 3): on our lit face (our top two steps) the
+            # take may only hold or lift a step, in our shade (bottom two) only hold or drop one, and nothing reaches
+            # the top step off the face, so each crown keeps one clear lit face against its shaded side
+            n = len(ramp); o = ostep(p)
+            if o >= n - 2: t = max(0.0, t)
+            elif o <= 1: t = min(0.0, t)
+            v = max(0, min(n - 1, round(b + t)))
+            if o >= n - 2: v = max(v, o)
+            elif o <= 1: v = min(v, o)
+            if o < n - 2: v = min(v, n - 2)
+            step[p] = v
         # 2-texel clumps: a 3x3 mode within the class, ties to the texel's own step
         clump = {}
         for (x, y) in on:
@@ -83,7 +97,12 @@ for arg in sys.argv[3:]:
             for q in ((x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)):
                 if q in step and kind[q] == kind[(x, y)]: cnt[step[q]] = cnt.get(step[q], 0) + 1
             m = max(cnt.values()); own = step[(x, y)]
-            clump[(x, y)] = own if cnt.get(own, 0) >= m - 1 else max(cnt, key=lambda k: (cnt[k], -abs(k - own)))
+            c = own if cnt.get(own, 0) >= m - 1 else max(cnt, key=lambda k: (cnt[k], -abs(k - own)))
+            n = len(ramps[kind[(x, y)]]); o = ostep((x, y))
+            if o >= n - 2: c = max(c, o)
+            elif o <= 1: c = min(c, o)
+            if o < n - 2: c = min(c, n - 2)
+            clump[(x, y)] = c
         # a pine's tiers are ours, whatever the take says (the art director, round 3): where our step is the ramp's
         # top (a tier's lit shelf) or its bottom (the dark underside), ours stands as drawn
         if fam in PINES or id in PINES:
@@ -92,6 +111,13 @@ for arg in sys.argv[3:]:
                     i = ramps['leaf'].index(ours[p])
                     if i in (0, len(ramps['leaf']) - 1): clump[p] = i
         out = Image.new('RGBA', (w, h), (0, 0, 0, 0)); pp = out.load()
+        inked = {(x, y) for (x, y) in on if ((1 if (x + 1, y) not in on else 0) - (1 if (x - 1, y) not in on else 0) + (1 if (x, y + 1) not in on else 0) - (1 if (x, y - 1) not in on else 0)) > 0}
+        # crowns apart: the row inside the shaded side's ink a step darker, so where crown meets crown in a wood the gap
+        # still reads (the art director's round-2 note: the leafy edges blurred into each other)
+        if SEP:
+            for (x, y) in on:
+                if (x, y) not in inked and kind[(x, y)] == 'leaf' and ((x + 1, y) in inked or (x, y + 1) in inked):
+                    clump[(x, y)] = max(0, clump[(x, y)] - 1)
         for (x, y) in on:
             nx = (1 if (x + 1, y) not in on else 0) - (1 if (x - 1, y) not in on else 0)
             ny = (1 if (x, y + 1) not in on else 0) - (1 if (x, y - 1) not in on else 0)
