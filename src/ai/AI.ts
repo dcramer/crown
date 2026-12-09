@@ -136,6 +136,9 @@ export class AI implements Core {
   scouting(u: Unit) {
     return this.army.scouting(u);
   }
+  aetherStuck() {
+    return this.aether.stuck;
+  }
   escort(b: Parameters<Army['escort']>[0]) {
     this.army.escort(b);
   }

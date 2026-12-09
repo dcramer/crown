@@ -35,6 +35,8 @@ export class AetherSpender {
   held = 0;
   /** What it last wanted, for the sim's trace. */
   wants = '-';
+  /** The bank has stood its time and nothing it may buy is there to buy: a plan may raise what would. */
+  stuck = false;
   constructor(private ai: AI) {}
 
   think() {
@@ -45,6 +47,7 @@ export class AetherSpender {
     if (aether <= AETHER.over) {
       this.since = -1;
       this.held = 0;
+      this.stuck = false;
       return;
     }
     if (this.since < 0) this.since = g.time;
@@ -71,6 +74,7 @@ export class AetherSpender {
       bv = v;
     }
     this.wants = best ? best.s.key : `none/${this.ai.plan.aetherSinks().length}`;
+    this.stuck = !best;
     if (!best) {
       this.held = 0;
       return;

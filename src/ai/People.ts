@@ -57,6 +57,8 @@ export interface Core {
   committed(u: Unit): boolean;
   /** Is this unit the army's scout? */
   scouting(u: Unit): boolean;
+  /** Is an aether bank standing with nothing there to spend it on (Aether.ts)? */
+  aetherStuck(): boolean;
   /** Has the army pushed this many times? */
   readonly pushes: number;
 }

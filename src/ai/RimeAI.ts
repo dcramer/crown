@@ -264,6 +264,9 @@ export class RimePlan extends Plan {
     this.tech[this.tech.length - 1][1] = 3 + Math.min(3, Math.floor(p.gold / 3000));
     // a Mute Spire once the foe takes to the air
     if (!this.tech.some((t) => t[0] === 'aviary') && this.foeAir()) this.tech.splice(1, 0, ['aviary', 1]);
+    // and first, once aether banks with nothing to spend it on: the rime pays it by the tile, and with no Spire its
+    // sinks (a Mutelisk, a Defroster) had nowhere to hatch, so 2,000-5,000 stood unspent; a Mutelisk takes 250 a time
+    if (!this.tech.some((t) => t[0] === 'aviary') && this.core.aetherStuck()) this.tech.unshift(['aviary', 1]);
     // the Hivemaw standing: the Defroster Mound next, as their spells are what thin the sky for the Hand
     const mound = this.tech.findIndex((t) => t[0] === 'arcane');
     if (mound > 0 && p.has('castle')) this.tech.unshift(...this.tech.splice(mound, 1));
