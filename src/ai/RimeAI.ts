@@ -257,6 +257,16 @@ export class RimePlan extends Plan {
   override reserve() {
     return this.hildDue() ? this.held('hild') : 0;
   }
+  /**
+   * A Mutelisk spends a bank only from gold to spare: it takes 1,800 gold for its 250 aether, and bought past
+   * the build's reserve (as the spender does once the bank stands high) a Spire hatched 20 of them, 36,000 gold
+   * the ground army went without, and Normal games went long and were lost. (Never saved for, either: once the
+   * spender holds gold for it, that gold is reserved, so it drops out until the spare gold is there again.)
+   */
+  override aetherSinks() {
+    const sinks = super.aetherSinks();
+    return this.core.canSpend(unitDef('rime', 'air').cost) ? sinks : sinks.filter((s) => s.key !== 'air');
+  }
 
   override think(spells: boolean) {
     const p = this.p;
