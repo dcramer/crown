@@ -62,7 +62,7 @@ const browser = await chromium.launch({ executablePath: browserPath(), args: [..
 async function measure(base) {
   const page = await browser.newPage({ viewport: { width: vw, height: vh } });
   page.on('pageerror', (e) => console.error(`[pageerror] ${e.message}`));
-  // (a url may carry a switch of its own, e.g. http://localhost:5206/?art=gen, A/B'd against the same build without it)
+  // (a url may carry a query of its own, A/B'd against the same build without it)
   const [origin, q] = base.split('?');
   await page.goto(`${origin.replace(/\/$/, '')}/?${q ? q + '&' : ''}play=1&f=${fa}&e=${fb}&d=normal&spectate=1&map=${map}&seed=4242`);
   await page.waitForFunction(() => window.game?.hud && window.game.frameNo > 0, null, { timeout: 120000, polling: 50 });

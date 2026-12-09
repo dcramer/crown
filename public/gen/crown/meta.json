@@ -442,6 +442,84 @@
      "n": 3
     }
    ]
+  },
+  "caster-3": {
+   "key": "caster",
+   "variant": "3",
+   "fw": 76,
+   "fh": 76,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "sapper": {
+   "key": "sapper",
+   "variant": "",
+   "fw": 68,
+   "fh": 68,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "lionknight": {
+   "key": "lionknight",
+   "variant": "",
+   "fw": 106,
+   "fh": 106,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
   }
  },
  "buildings": {

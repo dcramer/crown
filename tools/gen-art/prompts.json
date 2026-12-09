@@ -693,6 +693,48 @@
         "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little",
         "attack": "raises the tall crook high so the lantern on its hook shines, chants, and lowers it again; the long habit hides his feet",
         "die": "sways, lets go of the crook and crumples to the ground in his habit, lying still"
+      },
+      "rerolls": {
+        "die-ne": {
+          "why": "facing north-east he never fell",
+          "action": "sways, lets go of the crook and crumples all the way down to the ground in his habit, lying flat and still"
+        },
+        "attack-n": {
+          "why": "the light spilled over him and the ground",
+          "action": "raises the tall crook high so the small lantern on its hook glows warm, chants, and lowers it again; the long habit hides his feet; no flash, the light stays in the lantern",
+          "rejected": "the halo tipped up into two gold horns"
+        },
+        "walk-x": {
+          "directions": [
+            "east",
+            "north-east",
+            "north"
+          ],
+          "why": "pale scraps flew off his feet (east, north) and the relic swung out on its strap (north-east)",
+          "action": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little; the relic box stays slung behind his shoulder; nothing swings out from him"
+        },
+        "walk-y": {
+          "directions": [
+            "east",
+            "north"
+          ],
+          "why": "after walk-x, a second crook swung at his feet",
+          "action": "walks slowly forward, the long habit swaying over hidden feet, holding the tall crook upright in one hand and planting it with each step, its lantern swinging a little; the relic box stays slung behind his shoulder; nothing else in his hands"
+        },
+        "attack-n2": {
+          "directions": [
+            "north"
+          ],
+          "why": "attack-n tipped the halo into two gold horns",
+          "action": "raises the tall crook high so the small lantern on its hook glows warm, chants, and lowers it again; the long habit hides his feet; the thin golden ring of light stays flat and level over his head; no flash"
+        },
+        "walk-z": {
+          "directions": [
+            "north"
+          ],
+          "why": "after walk-y, a pale scrap at his feet facing north",
+          "action": "walks slowly away, the long dark habit swaying over hidden feet, holding the tall crook upright in one hand; the relic box stays slung behind his shoulder; nothing on the ground, nothing else in the frame"
+        }
       }
     },
     "longbow": {
@@ -751,6 +793,42 @@
         "walk": "pushes the wheelbarrow forward with short quick steps, leaning into the handles",
         "attack": "tips the wheelbarrow up so the powder keg rolls out forward, lets go of the handles and runs back",
         "die": "is struck and falls flat beside the wheelbarrow, lying still"
+      },
+      "rerolls": {
+        "die-x": {
+          "directions": [
+            "south",
+            "north"
+          ],
+          "why": "facing south he rose up again; facing north a white flash",
+          "action": "is struck, crumples and falls flat onto the ground beside the wheelbarrow, lying still; no flash"
+        },
+        "attack-x": {
+          "directions": [
+            "south",
+            "north"
+          ],
+          "why": "smoke and a white puff over him",
+          "action": "tips the wheelbarrow up so the powder keg rolls out forward onto the ground, lets go of the handles and steps back; no smoke, no flash"
+        },
+        "walk-s": {
+          "why": "scraps flew off him facing south",
+          "action": "pushes the wheelbarrow forward with short quick steps, leaning into the handles; nothing flies off, no dust"
+        },
+        "die-y": {
+          "directions": [
+            "south"
+          ],
+          "why": "after die-x, a white slash facing south",
+          "action": "is struck, crumples and falls flat onto the ground beside the wheelbarrow, lying still; no light, no slash, no effects"
+        },
+        "attack-y": {
+          "directions": [
+            "north"
+          ],
+          "why": "after attack-x, a pale puff over him facing north",
+          "action": "tips the wheelbarrow up so the powder keg rolls out forward onto the ground, lets go of the handles and steps back; no smoke, no light, no effects"
+        }
       }
     },
     "lionknight": {
@@ -780,6 +858,18 @@
         "walk": "the white warhorse walks forward at a stately trot, body level; she holds the greatsword angled forward and down, her cape lifting",
         "attack": "she swings the greatsword in a wide cut down to the side and back to its angle, the horse steady beneath her",
         "die": "the white horse's legs buckle and it collapses down onto the ground, lying on its side with her slumped across it, both still; no dust"
+      },
+      "rerolls": {
+        "die-x": {
+          "directions": [
+            "south-east",
+            "east",
+            "north-east",
+            "north"
+          ],
+          "why": "only facing south did she fall",
+          "action": "the white horse stumbles, its legs fold under it and it falls over onto its side on the ground; she falls with it; both end lying flat and still on the ground; no dust"
+        }
       }
     }
   },

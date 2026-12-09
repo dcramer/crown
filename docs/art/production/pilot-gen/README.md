@@ -1,5 +1,7 @@
 # Generated-art pilot: the Empire at 2× density (`?art=gen`)
 
+> Superseded: the whole Empire is generated now and is the default art, the switch gone (`docs/art/production/gen-crown/`). This page is the pilot's record.
+
 A PixelLab pilot of the Empire's Villein, Militia and Archer and its Town Sentry, Barracks and House in every Age,
 drawn at twice our pixel density and shown at the size they have today. It is behind `?art=gen`; default play is
 unchanged until the coordinator accepts it.

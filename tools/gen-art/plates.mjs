@@ -5,7 +5,7 @@
  *
  *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--only base,town,fight,crowd,shot]
  *
- * Scenes: the Empire's base in each Age by day (Ages 0 and 3 at night too), every Empire building in Ages 1 and 3,
+ * Scenes: the Empire's base in each Age by day (Ages 0 and 3 at night too), every Empire building in Ages 1 and 3 (over two plates),
  * an Empire vs Gnash fight of 24 a side, a crowd of the Empire's whole roster for role reading, and a 1280×720 shot.
  */
 import { chromium } from 'playwright-core';
@@ -60,15 +60,21 @@ function stage([scene, age, night]) {
     for (let i = 0; i < 4; i++) mk('melee', g.localTeam, 'crown', hall.tx - 1 + i, hall.tz + 6);
     for (let i = 0; i < 4; i++) mk('ranged', g.localTeam, 'crown', hall.tx - 1 + i, hall.tz + 7);
     at = { x: hall.pos.x, z: hall.pos.z + 4 };
-  } else if (scene === 'town') {
-    // every Empire building of the Age, in three rows, the big ones at the back
-    const rows = [
-      ['fortress', 'wonder', 'arcane', 'chapel'],
-      ['stables', 'workshop', 'smith', 'mill', 'barracks'],
-      ['farm', 'mineworks', 'leywell', 'tower', 'guardtower', 'cannontower'],
-    ];
-    const o = open(26, 16);
-    let tz = o.tz;
+  } else if (scene === 'towna' || scene === 'townb') {
+    // every Empire building of the Age over two plates, in rows with room for the roofs, the big ones at the back
+    const rows =
+      scene === 'towna'
+        ? [
+            ['fortress', 'wonder'],
+            ['arcane', 'chapel', 'stables'],
+          ]
+        : [
+            ['workshop', 'smith', 'mill'],
+            ['barracks', 'farm', 'mineworks'],
+            ['leywell', 'tower', 'guardtower', 'cannontower'],
+          ];
+    const o = open(16, 16);
+    let tz = o.tz + 2;
     for (const row of rows) {
       let tx = o.tx,
         h = 0;
@@ -77,9 +83,9 @@ function stage([scene, age, night]) {
         tx += s + 1;
         h = Math.max(h, s);
       }
-      tz += h + 1;
+      tz += h + 3;
     }
-    at = { x: W(o.tx + 12), z: W(o.tz + 7) };
+    at = { x: W(o.tx + 6), z: W(o.tz + (scene === 'townb' ? 9 : 7)) };
   } else if (scene === 'fight') {
     const o = open(26, 12);
     const left = o.tx + 9,
@@ -154,7 +160,7 @@ const HD = { width: 1920, height: 1080 };
 const jobs = [];
 if (only.includes('base'))
   for (const [age, night] of [[0, false], [0, true], [1, false], [2, false], [3, false], [3, true]]) jobs.push([`base-age${age}-${night ? 'night' : 'day'}`, 'base', age, night, HD, 960]);
-if (only.includes('town')) for (const [age, night] of [[1, false], [3, false], [3, true]]) jobs.push([`town-age${age}-${night ? 'night' : 'day'}`, 'town', age, night, HD, 960]);
+if (only.includes('town')) for (const t of ['towna', 'townb']) for (const [age, night] of [[1, false], [3, false], [3, true]]) jobs.push([`${t}-age${age}-${night ? 'night' : 'day'}`, t, age, night, HD, 960]);
 if (only.includes('fight')) jobs.push(['fight', 'fight', 2, false, HD, 1440]);
 if (only.includes('crowd')) jobs.push(['crowd', 'crowd', 2, false, HD, 960]);
 if (only.includes('shot')) jobs.push(['shot-1280x720', 'shot', 0, false, { width: 1280, height: 720 }, 1280]);
