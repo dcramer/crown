@@ -85,38 +85,41 @@ reference images outside the repo.
 
 Nothing is redrawn piecemeal. A unit or building that misses its row of the sheet is regenerated from the sheet.
 
-## 1. Weight: size says how much it matters
+## 1. Size: Age of Empires II's ladder
 
-Size is measured at 1× (8 px per world unit, a tile is 16 px). **Line** is the people's own line infantry (its melee
-unit). **Mass** is the count of drawn pixels in the idle frame, averaged over the facings.
+A player must see at a glance which units are big deals. Age of Empires II does it with four plain steps, and so do we.
+Sizes are height × length at 1× (8 px per world unit, a tile is 16 px), with units at 0.75 (the user's pick, above):
+a man is 18 px and a house (2×2) is 32 × 26.
 
-| Class | What | Height | Mass (× the people's line) | Shape |
-|---|---|---|---|---|
-| W0 critter | sheep, larvae | 9–12 | 0.4–0.6 | low |
-| W1 worker | the gatherer | 0.8–0.9 × line | 0.8–1.0 | bent under a load or tool |
-| W2 line | melee, ranged, sapper | 20–24 (people's own) | 1 | upright or low by people |
-| W3 caster | magic users, support | the tallest on foot: 1.15–1.3 × line | 1.0–1.3 | tall and narrow, staff above the head |
-| W4 mounted / beast / light flier | cavalry, beasts, scouts in the air | 22–30 | 1.8–2.5 | longer than tall |
-| W5 heavy | siege, golems, walkers, big beasts, transports | 26–40 | 3–4.5 | siege wider than tall |
-| W6 hero | the champions | 1.35–1.5 × the unit it most resembles | at least 2.5 | one mark nobody else of its people has, and the gold ring |
-| W7 ultimate | Tusker, Colossus, the Hand | 56–90 | at least 2 × the people's largest W5 | |
+| Step | What | AoE2 | Height × length |
+|---|---|---|---|
+| **S**, a man | every man on foot: workers, infantry, archers, casters | villager, militia, archer, monk | 18 × 12 (16–20; a staff may rise to 22) |
+| **M**, a rider | cavalry, beasts the size of a horse, light fliers, light guns | knight, cavalry archer, organ gun | 24 × 30 (about 1.4 × a man's height, 1.7 × long) |
+| **L**, siege and war beasts | siege engines, heavy beasts and machines, war wagons, transports | ram, mangonel, bombard cannon, trebuchet | 30 × 42 (about 1.7 × tall, 2.3 × long) |
+| **XL**, monsters | the few things an army is built around | war elephant | 46–64 tall |
+| **H**, a hero | the champions | (AoE2's heroes are their unit's size; ours are big deals, so a step up) | one step above its body, with the gold ring |
+
+![Every army on the ladder](../art/production/identity/ladder.png)
+
+Every unit's step and size, which replace the sheets' H × W:
+
+| People | S | M | L | XL | H |
+|---|---|---|---|---|---|
+| Empire | Villein 17×12, Militia 18×12, Archer 18×14, Longbowman 19×13, Powder Sapper 16×20, Monk 19×12 | Scout Cavalry 25×30 | Trebuchet 30×42 | – | Dame Isolde, the Maid of Wendmere 32×38 |
+| Company | Pikeneers 16×12, Triflemen 18×12, Arbalest Team 17×14, Petardier 16×14, Lairbreaker 19×15, Tallyman 19×11 | Ribald Gun Team 18×26, Outrider 24×28, Spyglass Balloon 26×18 | Powder Cart 22×38, Camp Wagon 26×40, Hired Drake 26×44, Shearman 32×54 | – | Captain Nell Fourteen-Shares 30×34 |
+| Gnash | Drudge 16×14, Conscript 16×16, Rocket Shoulder 16×22, Sabotusk 15×15, Borrowed Dead 16×13, Blackened Hand 19×11 | Tusk Rider 24×30, Porca 22×30, Recon Bladder 22×28 | Hogvester 26×40, Flame Tankard 26×38, Hogtillery 30×44, Mobile Construction Yak 32×44 | Mammoth Tusker 56×66 | The Prophet Ruk 25×20 |
+| Night Elms | Whisp 12×10, Druid of the Clause 19×11, Sentinel 19×13, Druid of the Talion 19×12 | Bear of the Clause 20×30, Hauntress 24×32, Night Owl 20×30, Hippogriff 24×34, Woken Oak 26×20 | Mountain Gaunt 30×38 | Uprooted Ancient 46×40 | Green Warden 26×18, Priestess of the Gloam 32×40 |
+| Council | Ingeneer 16×12, Mech Mason 17×15, Lobber 17×16, Fire Beadle 13×16, Parishield 20×11 | Mangoose 24×28, Humming Kite 20×24, Torcher 22×32 | Parcival 26×42, Fat Golem 32×36 | Galvanic Colossus 64×52 | Supreme Councillor Ashlar 32×32 |
+| Rimeswarm | Rimeling 12×18, Brineling 12×12, Drain 14×16, Hydrolisk 20×14, Defroster 18×9 | Lurcher 20×30, Mutelisk 20×30, Overlorn 26×28 | Cold Maw 26×38, Glacialisk 32×40 | The Overmaw's Hand 60×44 | Hild, Queen of Shards 26×22 |
 
 The rules:
-- **Within a people, class order is size order.** No unit outsizes a unit of a higher class. Heroes are the exception:
-  a hero outsizes every W0–W4 unit of its people and the unit it resembles, but not the W5 machines and beasts.
-- **Within a class, size tracks cost.** A class is a band, not one size. The cheapest unit of a class sits at the bottom
-  of its band and the costliest at the top, so an army reads as many sizes, the way C&C runs from buggy to tank to
-  Mammoth and StarCraft from zergling to hydralisk to ultralisk. How wide a people uses its bands follows its original
-  game:
-  - **Men on foot keep near one height** (AoE2, WC2, CoH: a villager, a spearman and an archer stand alike). They part
-    by kit and pose, and an elite foot unit is a little bulkier, not taller.
-  - **Beasts, machines and vehicles use the whole band**, and the sheets for the Rimeswarm, the Night Elms, the Gnash's
-    beasts, the Council and the Company's vehicles spread their rows across it.
-  - **Upgrades grow.** A unit's later tiers (the Empire's Ages, a Militia becoming a Long Swordsman) add up to 10% mass.
-- **Across peoples, a class's mass agrees within ±25%** once the people's own line is taken into account. Each
-  people keeps its body shape (tall Empire, squat Gnash, low Rimeswarm), but a Council foot soldier may not carry a
-  horseman's mass.
-- **Fliers draw at their class**, with their shadow offset below them so they read as airborne.
+- **The step is the size.** Nothing of a lower step outsizes anything of a higher one. Within a step, size varies by
+  only a few pixels, by cost and by what the thing is. A zergling-like Rimeling is smaller than a man, a Hydrolisk a
+  head taller, and the Shearman the biggest L.
+- **Men on foot are one size**, as in AoE2. They part by kit and pose, never by height. An elite foot unit is a little
+  bulkier.
+- **Upgrades grow** (a Militia becoming a Long Swordsman, a Knight a Paladin) by up to 10%, within the step.
+- **Fliers draw at their step**, with their shadow offset below them so they read as airborne.
 - A drawn height moves `src/core/stature.ts`, so a height change lands with `npm test` and `tools/determinism.mjs`.
 
 **Today's misses** (generated art, measured from `public/gen/`, line = the people's melee):
@@ -214,6 +217,9 @@ It runs on every people before its art lands, beside the by-eye judgment, which 
 ---
 
 ## The peoples
+
+**Sizes: §1's ladder wins.** The sheets were written against an earlier eight-class table (W0–W7). Their class and
+H × W columns are superseded by §1's steps and sizes; their silhouettes, tells and icons stand.
 
 One sheet each. Every sheet uses the same table. A unit's row is its whole brief: an artist (or a prompt) can draw it
 from that row alone.
