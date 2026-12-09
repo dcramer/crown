@@ -1,6 +1,6 @@
 # Identity: what every unit, building and icon must be, before it is drawn
 
-**Status: draft for the user's approval (2026-12-09).** Once approved, this page replaces the shape, size and
+**Status: approved to build (2026-12-09): the user chose units at 0.75 and handed the rest to the coordinator (Rulings, below).** Once approved, this page replaces the shape, size and
 team-colour rules in [ART-BIBLE.md](ART-BIBLE.md) and [DISTINCTNESS.md](DISTINCTNESS.md), which stay as history. Each
 people's own file keeps its design: mechanics, roster and lore.
 
@@ -51,6 +51,51 @@ Each people's own questions are under its sheet's "Open for the user". Most are 
 building *is* or how its joke works. For example, the Council's Fat Golem becomes a walking factory, the Company's
 Powder Cart becomes a real bombard, the Empire's Castle goes broad and squat, and the Night Elms' Gaunt is redrawn
 hunched.
+
+## Rulings (the coordinator, 2026-12-09, on the user's "you tell me")
+
+The user handed these calls over. Each stands until the user vetoes it.
+- **The ladder (§1) is the baseline as drawn.** The Uprooted Ancient is XL: the Night Elms' 800 hp centrepiece, as
+  WC3 draws its ancients. The Shearman is the biggest L: a war wagon is a vehicle, not an elephant.
+- **Icons:** whole figures, cropped tight, for every unit.
+- **Empire:**
+  - The Town Sentry keeps one shape through its tiers.
+  - The Castle goes broad and squat, as AoE2's does.
+  - The Monastery trades its bell for a lit lantern tower.
+  - Isolde rides a dark dappled charger, to bring her value down.
+  - The Longer Swordsman carries his blade point-down.
+  - The Wonder keeps its scaffold when finished.
+- **Company:**
+  - Nell is H; the Powder Cart and the Hired Drake are L.
+  - Every Arbalest carries his own pavise, and every Petardier his own bell.
+  - The Lairbreaker wears a troll-skull helm.
+  - The Powder Store's tell is a balloon.
+  - The Claim art goes.
+- **Gnash:**
+  - Ruk is modelled on the Blackened Hand.
+  - The Recon Bladder is sausage-shaped; the round balloon is the Company's.
+  - The Sabotusk carries its charge in front.
+  - The seat grows its yurt with the crane at every tier.
+  - The Hellipad goes up on stilts, and the Power Drum gets its stacks.
+- **Night Elms:**
+  - The Whisp sits below S, at 12 × 10.
+  - The Priestess is H, mounted.
+  - The Gaunt is redrawn hunched and wider than tall.
+  - The Woken Oak stays olive and has no face.
+  - The Bowyer's Glade, Altar of Elderly and Wellspring get their new looks.
+  - **The Haunter's Hall doesn't get antlers**, which are the Warden's alone. It gets crossed moon-glaives instead.
+- **Council:**
+  - The Fat Golem becomes a walking factory, the SupCom experimental joke.
+  - Ashlar's mark is her head in an open cockpit.
+  - The Mark III drops the ring.
+  - The Bronze Kiln becomes a square stepped stack.
+  - Units carry at least 12% team colour (AoE2's generous share), not 8%.
+- **Rimeswarm:**
+  - The Overlorn is M.
+  - The Hand walks on its fingertips.
+  - Production dens have no door and show what they unlock.
+  - The Mute Spire is capped at 1.4 × its width.
+  - The Drain's tell is the ore hump, with its sickles pointing down.
 
 ## The reference: the originals, and Age of Empires II above all
 
