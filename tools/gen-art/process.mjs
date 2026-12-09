@@ -37,6 +37,10 @@ for (const [id, p] of Object.entries(prompts.units)) {
     id,
     meta: ours.units[id],
     dye: p.dye ?? [280, 335],
+    // `teamUp`: lift the look's team paint this many steps (an edit that drew its cross on the dye's dark steps, where the line's sits mid)
+    teamUp: p.teamUp ?? 0,
+    // `islands`: a stride keeps only the figure (the Sapper's walk throws arcs; others' lance tips and halos are islands too, and his blow lets go of the barrow)
+    islands: !!p.islands,
     ours: url(`${OURS}/${id}.png`),
     ours0: url(`${OURS}/${id}-t0.png`),
     dirs: DIRS.map((d) => ({
@@ -163,13 +167,13 @@ async function run(job) {
       for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round(to + (d[i + c] - l) * 0.5)));
     });
   };
-  const snap = (im) => {
+  const snap = (im, up = 0) => {
     const out = blank(im.width, im.height),
       d = im.data;
     let team = 0;
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] <= 127) continue;
-      const c = magenta(d[i], d[i + 1], d[i + 2]) ? (team++, KEY[step(d[i], d[i + 1], d[i + 2])]) : nearest(d[i], d[i + 1], d[i + 2]);
+      const c = magenta(d[i], d[i + 1], d[i + 2]) ? (team++, KEY[Math.min(5, step(d[i], d[i + 1], d[i + 2]) + up)]) : nearest(d[i], d[i + 1], d[i + 2]);
       out.data.set([c[0], c[1], c[2], 255], i);
     }
     return { im: out, team };
@@ -346,7 +350,7 @@ async function run(job) {
     const D = job.dirs[r];
     const ours = crop(o1, 0, r * fh, fw, fh),
       ob = bbox(ours);
-    const { im: idle0 } = snap(await load(D.idle));
+    const { im: idle0 } = snap(await load(D.idle), job.teamUp);
     clean(idle0);
     const gb = bbox(idle0);
     // where this facing's takes sit in the cell: the idle's feet on our foot row, centred on our figure
@@ -365,7 +369,7 @@ async function run(job) {
       if (s.action === 'idle') row.push(place(idle0, false));
       else if (['walk', 'attack', 'die'].includes(s.action) && D[s.action]) {
         const fr = D[s.action];
-        const { im: f0 } = snap(await load(fr[0]));
+        const { im: f0 } = snap(await load(fr[0]), job.teamUp);
         clean(f0);
         const fb = bbox(f0),
           ox = Math.round((gb.x0 + gb.x1 - fb.x0 - fb.x1) / 2),
@@ -374,8 +378,8 @@ async function run(job) {
         const pick = s.action === 'die' ? [fr.length - 3, fr.length - 2, fr.length - 1] : [1, 2, 3, 4].map((i) => Math.min(fr.length - 1, i));
         let fx = 0;
         for (const i of pick.slice(0, s.n)) {
-          const { im } = snap(await load(fr[i]));
-          fx += clean(im, s.action === 'die' ? 6 : 20); // loose arrows and rings in a stride or a shot go (the game shoots its own)
+          const { im } = snap(await load(fr[i]), job.teamUp);
+          fx += clean(im, s.action === 'die' ? 6 : job.islands && s.action === 'walk' ? Infinity : 20); // loose arrows and rings in a stride or a shot go (the game shoots its own)
           row.push(place(im, s.action !== 'die', ox, oy));
         }
         report[`${s.action} ${r}`] = fx;

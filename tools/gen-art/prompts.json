@@ -290,6 +290,20 @@
         "attack-s": {
           "why": "the cross went white",
           "action": "facing the viewer: stabs the sword forward low beside the shield and pulls it back; the pointed kite shield with its bright magenta cross stays square in front, the cross staying bright magenta and the shield unchanged in shape every frame"
+        },
+        "attack-t": {
+          "directions": [
+            "south"
+          ],
+          "why": "the Empire owner: the blade rose upright over his head; kept (low until a shoulder-high finish)",
+          "action": "facing the viewer: stabs the sword forward low beside the shield, the blade kept low just over the shield's rim and never raised above the shoulder, and pulls it back; the pointed kite shield with its bright magenta cross stays square in front, unchanged in shape and colour every frame"
+        },
+        "attack-u": {
+          "directions": [
+            "south"
+          ],
+          "rejected": "raised the blade again; raw/ keeps attack-t",
+          "action": "facing the viewer: thrusts the sword straight forward toward the viewer, low at waist height beside the shield, the point aimed at us and the blade level, then draws it back to his side; the sword never rises above his waist"
         }
       }
     },
@@ -426,7 +440,8 @@
       "import": {
         "tool": "create_character",
         "mode": "v3",
-        "id": "cbcac993-243f-4b2b-9d21-dd64d07b106c"
+        "reference": "the team edit's facings, mirrored west",
+        "id": "0b4af23b-c75c-4e55-b5cd-3fd31757521e"
       },
       "anims": {
         "walk": "walk",
@@ -434,11 +449,25 @@
         "die": "die"
       },
       "actions": {
-        "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little",
-        "attack": "raises the tall crook high so the lantern on its hook shines, chants, and lowers it again; the long habit hides his feet",
-        "die": "sways, lets go of the crook and crumples to the ground in his habit, lying still"
+        "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little; the broad scapular hangs straight down front and back",
+        "attack": "raises the tall crook high so the small lantern on its hook glows warm, chants, and lowers it again; the long habit hides his feet; no flash, the light stays in the lantern",
+        "die": "sways, lets go of the crook and crumples all the way down to the ground in his habit, lying flat and still"
       },
-      "rerolls": {
+      "team": {
+        "tool": "edit_image_pro_flash",
+        "source": "the look's five facings (start over rotations) in one 3x2 sheet",
+        "seed": 7,
+        "use_color_palette_correction": true,
+        "job": "19356dd9-f9b6-476e-92cf-60545857a3b4",
+        "why": "the side read only off the ring: a small breast cross, under 1% of the figure in team paint against our 14%; in the teal plate the Monks were the one Empire unit no one could place by side (the coordinator)",
+        "description": "This sheet shows one monk in five facings. Change ONLY his scapular, in every facing: the narrow off-white strip down his front becomes a BROAD bright magenta scapular, a band of cloth about a third of his width hanging from his shoulders straight down to the hem of his habit, with a small off-white cross at the chest; seen from behind, the same broad magenta band hangs down his back from the shoulders to the hem. Keep everything else exactly: each figure's pose, facing, size, place in the sheet, dark brown habit, tonsure, crook, lantern and dark outline. Magenta only on the scapular. Muted, grim colours."
+      },
+      "import_before_team": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "cbcac993-243f-4b2b-9d21-dd64d07b106c"
+      },
+      "rerolls_before_team": {
         "attack-ne": {
           "why": "a grey post appeared beside him",
           "action": "facing up and to the right, away from the viewer: raises the tall crook high so the lantern on its hook shines, and lowers it again; nothing else appears beside him"
@@ -458,7 +487,8 @@
       "import": {
         "tool": "create_character",
         "mode": "v3",
-        "id": "012c2d42-3b95-45d2-bbba-63056c5e3815"
+        "reference": "the team edit's facings, mirrored west",
+        "id": "587322bb-e7da-4e1d-9cc0-c2b022c9a829"
       },
       "anims": {
         "walk": "walk",
@@ -466,9 +496,23 @@
         "die": "die"
       },
       "actions": {
-        "walk": "walks forward at a steady march, the heavy crossbow carried levelled across the chest",
-        "attack": "raises the heavy crossbow level to the shoulder, looses the bolt with a kick, lowers it and winds the string back",
+        "walk": "walks forward at a steady march, the heavy crossbow carried levelled across the chest; the big cross on the surcoat stays whole and bright",
+        "attack": "raises the heavy crossbow level to the shoulder, looses the bolt with a kick, lowers it and winds the string back; no flash, no spark",
         "die": "is struck, staggers, drops the crossbow and falls flat onto the ground, lying still"
+      },
+      "team": {
+        "tool": "edit_image_pro_flash",
+        "source": "the look's five facings (start over rotations) in one 3x2 sheet",
+        "seed": 7,
+        "use_color_palette_correction": true,
+        "job": "b7c1235d-a77b-494b-9ac6-42fc307fdbd7",
+        "why": "5.5% of the figure in team paint against our 15%",
+        "description": "This sheet shows one crossbowman in five facings. Change ONLY the team cross, in every facing: his off-white surcoat carries a BIG bold magenta cross whose upright bar runs the full height of the surcoat from the collar down to its hem and whose crossbar reaches both sides, each bar about a fifth of the surcoat's width; seen from behind, the same full-height cross is on the back of the surcoat. The band round his hat stays magenta. Keep everything else exactly: each figure's pose, facing, size, place in the sheet, the levelled crossbow and the dark outline. Magenta only on the cross and the hat band."
+      },
+      "import_before_team": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "012c2d42-3b95-45d2-bbba-63056c5e3815"
       }
     },
     "cavalry": {
@@ -515,7 +559,8 @@
           "why": "the horse reared in dust and never fell",
           "action": "the horse's legs buckle and it collapses down onto the ground, lying flat on its side with the rider slumped across it, both still; no dust"
         }
-      }
+      },
+      "teamUp": 1
     },
     "cavalry-2": {
       "key": "cavalry",
@@ -555,7 +600,8 @@
         "why": "the side read only off the ring: a small cross on a cream caparison (2-4% of the figure in team paint against our 9-12%); the coordinator and the art director asked for a full-height cross",
         "description": "This sheet shows one armoured knight on horseback in five facings. Change ONLY the team crosses, in every facing: the horse's long off-white caparison carries a BIG bold magenta cross whose upright bar runs the full height of the cloth, from its top edge down to its hem, and whose crossbar reaches both side edges, each bar about a fifth of the cloth's width; and the knight's surcoat or shield face carries the same bold full-height magenta cross. Seen from behind, the cross is on the caparison over the horse's rump. Keep everything else exactly: each figure's pose, facing, size, place in the sheet and dark outline, ... the upright lance and its magenta pennon. Magenta only on the crosses and the pennon."
       },
-      "import_before_team": "f273d7cb-a71a-493d-b744-b360484b5684"
+      "import_before_team": "f273d7cb-a71a-493d-b744-b360484b5684",
+      "teamUp": 2
     },
     "cavalry-3": {
       "key": "cavalry",
@@ -595,7 +641,8 @@
         "why": "the side read only off the ring: a small cross on a cream caparison (2-4% of the figure in team paint against our 9-12%); the coordinator and the art director asked for a full-height cross",
         "description": "This sheet shows one armoured knight on horseback in five facings. Change ONLY the team crosses, in every facing: the horse's long off-white caparison carries a BIG bold magenta cross whose upright bar runs the full height of the cloth, from its top edge down to its hem, and whose crossbar reaches both side edges, each bar about a fifth of the cloth's width; and the knight's surcoat or shield face carries the same bold full-height magenta cross. Seen from behind, the cross is on the caparison over the horse's rump. Keep everything else exactly: each figure's pose, facing, size, place in the sheet and dark outline, ... the upright lance and its magenta pennon. Magenta only on the crosses and the pennon."
       },
-      "import_before_team": "7af7d204-67a0-4479-b6e3-efaf004f2cb4"
+      "import_before_team": "7af7d204-67a0-4479-b6e3-efaf004f2cb4",
+      "teamUp": 2
     },
     "cavalry-4": {
       "key": "cavalry",
@@ -645,7 +692,8 @@
           "why": "a white flash at the lance point",
           "action": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again; no flash, no spark, no glow"
         }
-      }
+      },
+      "teamUp": 2
     },
     "caster-1": {
       "key": "caster",
@@ -661,7 +709,8 @@
       "import": {
         "tool": "create_character",
         "mode": "v3",
-        "id": "6aeaf308-147b-4781-a9b3-94af48a16f3b"
+        "reference": "the team edit's facings, mirrored west",
+        "id": "0bee45e3-e824-4bb3-aa87-842b0883ae03"
       },
       "anims": {
         "walk": "walk",
@@ -669,9 +718,23 @@
         "die": "die"
       },
       "actions": {
-        "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little",
-        "attack": "raises the tall crook high so the lantern on its hook shines, chants, and lowers it again; the long habit hides his feet",
-        "die": "sways, lets go of the crook and crumples to the ground in his habit, lying still"
+        "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little; the relic box stays slung behind his shoulder, unlit; the broad scapular hangs straight down front and back",
+        "attack": "raises the tall crook high so the small lantern on its hook glows warm, chants, and lowers it again; the long habit hides his feet; the relic box stays slung behind his shoulder; no flash, the light stays in the lantern",
+        "die": "sways, lets go of the crook and crumples all the way down to the ground in his habit, lying flat and still"
+      },
+      "team": {
+        "tool": "edit_image_pro_flash",
+        "source": "the look's five facings (start over rotations) in one 3x2 sheet",
+        "seed": 7,
+        "use_color_palette_correction": true,
+        "job": "c6ef1e63-fd5f-4d81-85af-8e718adf75fa",
+        "why": "the side read only off the ring: a small breast cross, under 1% of the figure in team paint against our 14%; in the teal plate the Monks were the one Empire unit no one could place by side (the coordinator)",
+        "description": "This sheet shows one monk in five facings. Change ONLY his scapular, in every facing: the narrow off-white strip down his front becomes a BROAD bright magenta scapular, a band of cloth about a third of his width hanging from his shoulders straight down to the hem of his habit, with a small off-white cross at the chest; seen from behind, the same broad magenta band hangs down his back from the shoulders to the hem. Keep everything else exactly: each figure's pose, facing, size, place in the sheet, dark brown habit, tonsure, the small gold relic box and its strap, crook, lantern and dark outline. Magenta only on the scapular. Muted, grim colours."
+      },
+      "import_before_team": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "6aeaf308-147b-4781-a9b3-94af48a16f3b"
       }
     },
     "caster-2": {
@@ -688,7 +751,8 @@
       "import": {
         "tool": "create_character",
         "mode": "v3",
-        "id": "98eb00b2-2deb-443a-884d-bdab847ea972"
+        "reference": "the team edit's facings, mirrored west",
+        "id": "fafd1d03-38a1-4da4-86fa-a489f7bd0cac"
       },
       "anims": {
         "walk": "walk",
@@ -696,11 +760,25 @@
         "die": "die"
       },
       "actions": {
-        "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little",
-        "attack": "raises the tall crook high so the lantern on its hook shines, chants, and lowers it again; the long habit hides his feet",
-        "die": "sways, lets go of the crook and crumples to the ground in his habit, lying still"
+        "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little; the thin golden ring of light floats flat and level over his head in every frame; the broad scapular hangs straight down front and back",
+        "attack": "raises the tall crook high so the small lantern on its hook glows warm, chants, and lowers it again; the long habit hides his feet; the thin golden ring of light stays flat and level over his head in every frame; no flash, the light stays in the lantern",
+        "die": "sways, lets go of the crook and crumples all the way down to the ground in his habit, lying flat and still; the ring of light fades away"
       },
-      "rerolls": {
+      "team": {
+        "tool": "edit_image_pro_flash",
+        "source": "the look's five facings (start over rotations) in one 3x2 sheet",
+        "seed": 7,
+        "use_color_palette_correction": true,
+        "job": "f118d86e-63d0-4c1e-9be1-fe9adaa8defb",
+        "why": "the side read only off the ring: a small breast cross, under 1% of the figure in team paint against our 14%; in the teal plate the Monks were the one Empire unit no one could place by side (the coordinator)",
+        "description": "This sheet shows one monk in five facings. Change ONLY his scapular, in every facing: the narrow off-white strip down his front becomes a BROAD bright magenta scapular, a band of cloth about a third of his width hanging from his shoulders straight down to the hem of his habit, with a small off-white cross at the chest; seen from behind, the same broad magenta band hangs down his back from the shoulders to the hem. Keep everything else exactly: each figure's pose, facing, size, place in the sheet, dark brown habit, tonsure, the thin gold halo ring over his head, crook, lantern and dark outline. Magenta only on the scapular. Muted, grim colours."
+      },
+      "import_before_team": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "98eb00b2-2deb-443a-884d-bdab847ea972"
+      },
+      "rerolls_before_team": {
         "walk-e": {
           "why": "facing east the Hymn's ring of light came and went",
           "action": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little; the thin golden ring of light floats over his head in every frame"
@@ -709,6 +787,14 @@
           "why": "a flash washed him white",
           "action": "raises the tall crook high so the small lantern on its hook glows warm, chants, and lowers it again; the long habit hides his feet; no flash, the light stays in the lantern"
         }
+      },
+      "south_fix": {
+        "why": "the team edit drew a second gold ring on the crook's hook facing south",
+        "tool": "edit_image_pro_flash",
+        "job": "7062d2d5-aaac-4c0d-8982-492e1efec5ba",
+        "description": "Remove ONLY the gold ring that sits on top of the crook's hook at the upper left, leaving the plain wooden hook there. Keep the one thin gold halo ring floating over the monk's head, and keep everything else exactly",
+        "how": "the edit washed the halo and lantern pale, so only its top-left corner (31x13) was pasted over the facing, and a stray speck above it cleared; imported as its own character with the other facings as they were, and only its south clips taken",
+        "character": "bc6e341f-1b07-49de-a2ca-ac9121ffeae0"
       }
     },
     "caster-3": {
@@ -725,7 +811,8 @@
       "import": {
         "tool": "create_character",
         "mode": "v3",
-        "id": "fccf1b63-a887-48cd-b7a3-8ec442ba2620"
+        "reference": "the team edit's facings, mirrored west",
+        "id": "28c67ff4-55ac-4f17-adbb-a3aa2bef7ce6"
       },
       "anims": {
         "walk": "walk",
@@ -733,11 +820,25 @@
         "die": "die"
       },
       "actions": {
-        "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little",
-        "attack": "raises the tall crook high so the lantern on its hook shines, chants, and lowers it again; the long habit hides his feet",
-        "die": "sways, lets go of the crook and crumples to the ground in his habit, lying still"
+        "walk": "walks slowly forward, the long habit swaying over hidden feet, holding the tall crook upright in one hand and planting it with each step, its lantern swinging a little; the relic box stays slung behind his shoulder; the thin golden ring of light floats flat and level over his head in every frame; nothing else in his hands",
+        "attack": "raises the tall crook high so the small lantern on its hook glows warm, chants, and lowers it again; the long habit hides his feet; the relic box stays slung behind his shoulder; the thin golden ring of light stays flat and level over his head in every frame; no flash, the light stays in the lantern",
+        "die": "sways, lets go of the crook and crumples all the way down to the ground in his habit, lying flat and still; the ring of light fades away"
       },
-      "rerolls": {
+      "team": {
+        "tool": "edit_image_pro_flash",
+        "source": "the look's five facings (start over rotations) in one 3x2 sheet",
+        "seed": 7,
+        "use_color_palette_correction": true,
+        "job": "8bf69266-3a89-4e64-a235-80dbd21daa4a",
+        "why": "the side read only off the ring: a small breast cross, under 1% of the figure in team paint against our 14%; in the teal plate the Monks were the one Empire unit no one could place by side (the coordinator)",
+        "description": "This sheet shows one monk in five facings. Change ONLY his scapular, in every facing: the narrow off-white strip down his front becomes a BROAD bright magenta scapular, a band of cloth about a third of his width hanging from his shoulders straight down to the hem of his habit, with a small off-white cross at the chest; seen from behind, the same broad magenta band hangs down his back from the shoulders to the hem. Keep everything else exactly: each figure's pose, facing, size, place in the sheet, dark brown habit, tonsure, the thin gold halo ring over his head, the small gold relic box and its strap, crook, lantern and dark outline. Magenta only on the scapular. Muted, grim colours."
+      },
+      "import_before_team": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "fccf1b63-a887-48cd-b7a3-8ec442ba2620"
+      },
+      "rerolls_before_team": {
         "die-ne": {
           "why": "facing north-east he never fell",
           "action": "sways, lets go of the crook and crumples all the way down to the ground in his habit, lying flat and still"
@@ -778,6 +879,30 @@
           "why": "after walk-y, a pale scrap at his feet facing north",
           "action": "walks slowly away, the long dark habit swaying over hidden feet, holding the tall crook upright in one hand; the relic box stays slung behind his shoulder; nothing on the ground, nothing else in the frame"
         }
+      },
+      "rerolls": {
+        "attack-x": {
+          "directions": [
+            "north-east",
+            "north"
+          ],
+          "why": "a box and a twig left on the ground",
+          "action": "raises the tall crook high so the small lantern on its hook glows warm, chants, and lowers it again; the long habit hides his feet; the relic box stays slung behind his shoulder the whole time; the thin golden ring of light stays flat and level over his head; nothing on the ground, nothing else in the frame; no flash"
+        },
+        "walk-x": {
+          "directions": [
+            "north"
+          ],
+          "why": "a box on the ground, the halo lost",
+          "action": "walks slowly away, the long dark habit swaying over hidden feet, holding the tall crook upright in one hand; the relic box stays slung behind his shoulder; the thin golden ring of light floats flat over his head; nothing on the ground, nothing else in the frame"
+        },
+        "walk-y": {
+          "directions": [
+            "north"
+          ],
+          "why": "after walk-x, the same",
+          "action": "walks slowly straight away from the viewer with small steps, his back to us; he keeps everything he carries exactly as in the first frame: the crook in his hand, the box on his back and the gold ring over his head; the ground stays empty"
+        }
       }
     },
     "longbow": {
@@ -794,7 +919,8 @@
       "import": {
         "tool": "create_character",
         "mode": "v3",
-        "id": "47e89d2a-479f-4fff-92b1-3eb724a283ee"
+        "reference": "the stave edit's facings, mirrored west",
+        "id": "523f2913-ec21-4f76-9ab9-3a72bd27d96d"
       },
       "anims": {
         "walk": "walk",
@@ -802,9 +928,28 @@
         "die": "die"
       },
       "actions": {
-        "walk": "walks forward at a steady march, the tall straight longbow carried upright at his side",
-        "attack": "raises the tall straight longbow and draws the string to his ear, the stave bending only at full draw, looses the arrow and lowers the bow",
+        "walk": "walks forward at a steady march, the tall dark yew longbow held out at arm's length at his side, its string a thin straight line",
+        "attack": "raises the tall dark yew longbow and draws the string to his ear, the stave bending only at full draw, looses the arrow and lowers the bow; no flash",
         "die": "is struck, staggers, drops the longbow and falls flat onto the ground, lying still"
+      },
+      "stave": {
+        "tool": "edit_image_pro_flash",
+        "source": "the look's five facings (start over rotations) in one 3x2 sheet",
+        "seed": 8,
+        "use_color_palette_correction": true,
+        "job": "d64efdb2-f126-4572-9471-7912bbcdca3e",
+        "why": "the Empire owner: the stave was held upright tight beside him, pale and stringless (the Monk's crook rule); his is a dark yew stave held out at arm's length on the bow side, with a string",
+        "blocked": {
+          "job": "bbe10912-d989-493b-86f2-317d0108c1fd",
+          "seed": 7,
+          "why": "refused by the image filter (it named his body); reworded"
+        },
+        "description": "This sheet shows one archer in five facings. Change ONLY his longbow, in every facing: the pale upright pole beside him becomes a dark brown yew longbow, taller than he is and gently curved, held out to the side at arm's length with a clear gap between the bow and his surcoat, with a thin light bowstring running straight from tip to tip on the inner side of the curve. Keep everything else exactly: each figure's pose, facing, size, place in the sheet, hat with its magenta band, off-white surcoat with its magenta cross, and dark outline."
+      },
+      "import_before_stave": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "47e89d2a-479f-4fff-92b1-3eb724a283ee"
       }
     },
     "sapper": {
@@ -871,8 +1016,17 @@
           ],
           "why": "after attack-x, a pale puff over him facing north",
           "action": "tips the wheelbarrow up so the powder keg rolls out forward onto the ground, lets go of the handles and steps back; no smoke, no light, no effects"
+        },
+        "attack-z": {
+          "directions": [
+            "south",
+            "north"
+          ],
+          "why": "the Empire owner: a blob at his feet and a flash in the last frames",
+          "action": "tips the wheelbarrow up so the powder keg rolls out forward onto the ground, lets go of the handles and steps back; no smoke, no flash, no spark, no light, nothing on the ground but the keg"
         }
-      }
+      },
+      "islands": true
     },
     "lionknight": {
       "key": "lionknight",
@@ -933,7 +1087,8 @@
           "why": "only facing south did she fall",
           "action": "the white horse stumbles, its legs fold under it and it falls over onto its side on the ground; she falls with it; both end lying flat and still on the ground; no dust"
         }
-      }
+      },
+      "teamUp": 2
     }
   },
   "animation": {

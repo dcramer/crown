@@ -1,6 +1,7 @@
 {
  "units": {
   "ranged": {
+   "key": "ranged",
    "variant": "1",
    "fw": 60,
    "fh": 60,
@@ -26,6 +27,7 @@
    ]
   },
   "melee": {
+   "key": "melee",
    "variant": "",
    "fw": 60,
    "fh": 60,
@@ -51,6 +53,7 @@
    ]
   },
   "worker": {
+   "key": "worker",
    "variant": "",
    "fw": 52,
    "fh": 52,

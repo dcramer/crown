@@ -21,13 +21,11 @@ import { councilBust } from './councilBusts';
 import { companyBust } from './companyBusts';
 import { empireBust } from './empireBusts';
 import { elmsBust } from './elms/busts';
-import { genUnit } from './genArt';
 
 /**
  * Most peoples paint their own busts, natively at 32×32 (two to three times their map sprite) in their kit's
- * colours, with the team placeholder ramp (TEAM_KEY) on the drape: rest and a breath (the Empire paints only its
- * Trebuchet: its men are cut from their generated looks, genBust). A key a painter doesn't take (null) falls through to
- * the cuts below.
+ * colours, with the team placeholder ramp (TEAM_KEY) on the drape: rest and a breath, and for the Empire one per
+ * look (the line's helm steps up with the Ages). A key a painter doesn't take (null) falls through to the cuts below.
  */
 const PAINTED: Partial<Record<Faction, (key: UnitKey, look: number) => Pix[] | null>> = { crown: empireBust, wild: elmsBust, horn: gnashBust, rime: rimeBust, well: councilBust, coin: companyBust };
 
@@ -68,50 +66,6 @@ function bust(src: Pix, body = src): Pix {
   return out;
 }
 
-/**
- * The Empire's bust, cut from its generated look at that art's own 2× (pixel/genArt.ts): the head-on idle and its
- * breath, 26 rows down from the head and 32 across it, seated on the bottom edge. The head is the first of six rows
- * running at least five wide within eight columns of the body's middle, so a crook, a stave or a pennoned lance held
- * beside it isn't taken for it.
- */
-function genBust(key: UnitKey, look: number): Pix[] | null {
-  // (the Archer's and the cavalry's looks start at 1)
-  const v = key === 'ranged' || key === 'cavalry' ? Math.max(1, look) : look;
-  const g = genUnit(key, v ? String(v) : '') ?? genUnit(key, '');
-  if (!g) return null;
-  // the idle comes first, widened to [rest, rest, breath, breath] (idle.ts breathe)
-  return [g.frames[0][0], g.frames[0][2] ?? g.frames[0][0]].map((src) => {
-    const opaque = (x: number, y: number) => x >= 0 && x < src.w && src.px[y * src.w + x] !== 0;
-    const median = (y0: number, y1: number, x0: number, x1: number) => {
-      const xs: number[] = [];
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (opaque(x, y)) xs.push(x);
-      return xs.sort((a, b) => a - b)[xs.length >> 1] ?? src.w >> 1;
-    };
-    // the body's middle: the median column of the frame's lower half
-    const mid = median(src.h >> 1, src.h, 0, src.w);
-    const wide = (y: number) => {
-      let n = 0;
-      for (let x = mid - 8; x <= mid + 8; x++) if (opaque(x, y)) n++;
-      return n >= 5;
-    };
-    let y0 = 0;
-    while (y0 < src.h - 6 && ![0, 1, 2, 3, 4, 5].every((i) => wide(y0 + i))) y0++;
-    // (Dame Isolde's great plume stands ten rows over her helm)
-    if (key === 'lionknight') y0 += 10;
-    // centred on the head: the median column of its first ten rows, near the middle
-    const cx = median(y0, Math.min(src.h, y0 + 10), mid - 8, mid + 9);
-    const out = new Pix(S, S);
-    const ROWS = 26;
-    for (let y = 0; y < ROWS; y++)
-      for (let x = 0; x < S; x++) {
-        const sx = cx - S / 2 + x,
-          sy = y0 + y;
-        if (sx >= 0 && sx < src.w && sy < src.h) out.px[(S - ROWS + y) * S + x] = src.px[sy * src.w + sx];
-      }
-    return out;
-  });
-}
-
 /** 32×32 bust frames for a unit in its owner's colours, or null where it has neither a doll nor full-size art. */
 export function unitBust(f: Faction, key: UnitKey, team: number, look = 0): Pix[] | null {
   const id = `${f}:${key}:${team}:${look}`;
@@ -120,7 +74,7 @@ export function unitBust(f: Faction, key: UnitKey, team: number, look = 0): Pix[
   let out: Pix[] | null = null;
   const side = team >= 2 && team < NEUTRAL;
   const engine = key === 'siege' && f !== 'crown' ? SIEGE[f] : undefined;
-  const painted = (f === 'crown' ? genBust(key, look) : null) ?? PAINTED[f]?.(key, look);
+  const painted = PAINTED[f]?.(key, look);
   if (painted) out = painted;
   else if (f === 'horn' && hasGnashArt(key)) {
     // the Gnash's production art is drawn full size: a bust of the head-on frames (at rest, a step) for those on
