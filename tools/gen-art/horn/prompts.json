@@ -1146,7 +1146,8 @@
           "why": "The Gnash owner's redo: the fist had come out as a row of upright fingers with no thumb (a bundle of sticks at play size), and the band as speckle. Redrawn from ours after the art director's modelled fist (c2012a8a, 5297431d)."
         }
       ],
-      "fill": true
+      "fill": true,
+      "shade": true
     },
     "refinery-0": {
       "tool": "edit_image_pro_flash",

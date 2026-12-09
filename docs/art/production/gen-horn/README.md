@@ -1,6 +1,6 @@
 # The Brotherhood of the Gnash in generated art, at 2× density
 
-Every Gnash unit look and every Gnash building. PixelLab drew them from our own sprites, at twice our pixel density,
+Every Gnash unit look and every Gnash building, switched on 2026-12-08 with the owner's and the coordinator's OK. The owner's redos: the Hand of Gnash's fist clenched with the thumb across, and its band as hung cloth (`shade` in `process.mjs`: seams, a lit top edge, two folds, a shadowed hem); the Bitterium Refinery's hood as clean cloth (`fill` closes the pinholes the take's background removal punched). PixelLab drew them from our own sprites, at twice our pixel density,
 and the game shows them at the size ours have, as the Empire's are (`docs/art/production/gen-crown/`, which explains
 the engine side). The Palisade stays ours, as the Empire's wall does. The HUD busts stay ours.
 

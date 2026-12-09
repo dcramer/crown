@@ -88,7 +88,7 @@ for (const [id, p] of Object.entries(prompts.units)) {
 }
 for (const [id, p] of Object.entries(prompts.buildings)) {
   if ((only.length && !only.includes(id)) || !existsSync(`${RAW}/${id}.png`)) continue;
-  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), dye: p.dye ?? prompts.dye ?? [280, 335], foot: p.foot ?? true, trim: p.trim ?? 0, fill: !!p.fill, lift: p.lift ?? 0, panes: p.panes ?? null, tint: prompts.tint ?? 0.5, enamel: prompts.enamel ?? null });
+  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), dye: p.dye ?? prompts.dye ?? [280, 335], foot: p.foot ?? true, trim: p.trim ?? 0, fill: !!p.fill, shade: !!p.shade, lift: p.lift ?? 0, panes: p.panes ?? null, tint: prompts.tint ?? 0.5, enamel: prompts.enamel ?? null });
 }
 
 const b = await chromium.launch({ executablePath: `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` });
@@ -509,6 +509,47 @@ async function run(job) {
           const pick = ks.length * 2 >= rim.length ? ks[0] : rim.filter((n) => !isKey(src, n * 4)).sort((a, b) => luma(src[a * 4], src[a * 4 + 1], src[a * 4 + 2]) - luma(src[b * 4], src[b * 4 + 1], src[b * 4 + 2]))[0];
           d.set([src[pick * 4], src[pick * 4 + 1], src[pick * 4 + 2], 255], q * 4);
         }
+      }
+    }
+    // `shade` (a building's): its biggest team field re-stepped as hung cloth: seams along its top and bottom, a lit
+    // top edge and a shadowed hem, two folds, its right side in shadow (the Hand of Gnash's band, which the edit drew
+    // as one flat step: a sticker on the roof)
+    if (job.shade) {
+      const w = im.width,
+        d = im.data,
+        seen = new Uint8Array(w * im.height);
+      let best = [];
+      for (let q = 0; q < seen.length; q++) {
+        if (seen[q] || !isKey(d, q * 4)) continue;
+        const comp = [],
+          st = [q];
+        seen[q] = 1;
+        while (st.length) {
+          const c = st.pop();
+          comp.push(c);
+          for (const n of [c - 1, c + 1, c - w, c + w])
+            if (n >= 0 && n < seen.length && Math.abs((n % w) - (c % w)) <= 1 && !seen[n] && isKey(d, n * 4)) (seen[n] = 1), st.push(n);
+        }
+        if (comp.length > best.length) best = comp;
+      }
+      const xs = best.map((q) => q % w),
+        ys = best.map((q) => (q / w) | 0),
+        x0 = Math.min(...xs),
+        x1 = Math.max(...xs),
+        y0 = Math.min(...ys),
+        y1 = Math.max(...ys),
+        inField = new Set(best);
+      // (steps on the key, 2 to 5: seams 2; the row under the top seam lit 5; the hem above the bottom seam 3; two folds
+      // down it, a lit ridge 5 beside a valley 3; the body 4, a step darker on its right quarter)
+      const W = Math.max(1, x1 - x0);
+      for (const q of best) {
+        const x = q % w,
+          u = (x - x0) / W,
+          top = !inField.has(q - w),
+          bottom = !inField.has(q + w),
+          fold = [1 / 3, 2 / 3].map((f) => x - (x0 + Math.round(f * W))).find((o) => o >= -1 && o <= 1);
+        const step = top || bottom ? 2 : !inField.has(q - 2 * w) ? 5 : !inField.has(q + 2 * w) ? 3 : fold === -1 ? 5 : fold !== undefined ? 3 : u > 0.75 ? 3 : 4;
+        d.set([255, 0, 240 + step, 255], q * 4);
       }
     }
     if (job.trim) {
