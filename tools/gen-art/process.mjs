@@ -88,7 +88,7 @@ for (const [id, p] of Object.entries(prompts.units)) {
 }
 for (const [id, p] of Object.entries(prompts.buildings)) {
   if ((only.length && !only.includes(id)) || !existsSync(`${RAW}/${id}.png`)) continue;
-  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), dye: p.dye ?? prompts.dye ?? [280, 335], foot: p.foot ?? true, trim: p.trim ?? 0, lift: p.lift ?? 0, panes: p.panes ?? null, tint: prompts.tint ?? 0.5, enamel: prompts.enamel ?? null });
+  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), dye: p.dye ?? prompts.dye ?? [280, 335], foot: p.foot ?? true, trim: p.trim ?? 0, fill: !!p.fill, lift: p.lift ?? 0, panes: p.panes ?? null, tint: prompts.tint ?? 0.5, enamel: prompts.enamel ?? null });
 }
 
 const b = await chromium.launch({ executablePath: `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` });
@@ -475,12 +475,66 @@ async function run(job) {
     clean(im);
     // `trim` (a building's): a pad the edit drew under the foot, cut at its neck, this many rows up from the take's
     // bottom (the Shrine of the Hand's oval of dirt, the yurts' flared mat: lit, so the dark-run cut below misses them)
+    // (...then every hole the outside can't reach, which the take's background removal punched round its paint, grown
+    // shut from its rim: team where most of the rim is, else the rim's darkest)
+    if (job.fill) {
+      const w = im.width,
+        h = im.height,
+        d = im.data,
+        out = new Uint8Array(w * h),
+        st = [];
+      for (let x = 0; x < w; x++) st.push(x, (h - 1) * w + x);
+      for (let y = 0; y < h; y++) st.push(y * w, y * w + w - 1);
+      while (st.length) {
+        const q = st.pop();
+        if (out[q] || d[q * 4 + 3]) continue;
+        out[q] = 1;
+        const x = q % w;
+        if (x > 0) st.push(q - 1);
+        if (x < w - 1) st.push(q + 1);
+        if (q >= w) st.push(q - w);
+        if (q < w * (h - 1)) st.push(q + w);
+      }
+      for (let left = true; left; ) {
+        left = false;
+        const src = d.slice();
+        for (let q = 0; q < w * h; q++) {
+          if (out[q] || src[q * 4 + 3]) continue;
+          const rim = [q - 1, q + 1, q - w, q + w].filter((n) => n >= 0 && n < w * h && src[n * 4 + 3]);
+          if (!rim.length) {
+            left = true;
+            continue;
+          }
+          const ks = rim.filter((n) => isKey(src, n * 4));
+          const pick = ks.length * 2 >= rim.length ? ks[0] : rim.filter((n) => !isKey(src, n * 4)).sort((a, b) => luma(src[a * 4], src[a * 4 + 1], src[a * 4 + 2]) - luma(src[b * 4], src[b * 4 + 1], src[b * 4 + 2]))[0];
+          d.set([src[pick * 4], src[pick * 4 + 1], src[pick * 4 + 2], 255], q * 4);
+        }
+      }
+    }
     if (job.trim) {
       const tb = bbox(im);
       for (let y = tb.y1 - job.trim + 1; y <= tb.y1; y++) for (let x = 0; x < im.width; x++) im.data[at(im, x, y) + 3] = 0;
     }
     // a one-texel ink line round the outer silhouette, as ours has (a take's edge is often lit stone against the ground)
     const ink = P.reduce((a, q) => (luma(q[0], q[1], q[2]) < luma(a[0], a[1], a[2]) ? q : a));
+    // `fill` (a building's): specks and pinholes in a team field (an edit that textured its cloth) take the field's step, twice over,
+    // and a lone team texel goes back to the ink (the Hand of Gnash's band, the Refinery's hood)
+    if (job.fill)
+      for (let pass = 0; pass < 2; pass++) {
+        const d = im.data,
+          w = im.width,
+          src = d.slice();
+        for (let y = 1; y < im.height - 1; y++)
+          for (let x = 1; x < w - 1; x++) {
+            const i = (y * w + x) * 4;
+            const ks = [];
+            for (let ey = -1; ey <= 1; ey++) for (let ex = -1; ex <= 1; ex++) if ((ex || ey) && isKey(src, i + (ey * w + ex) * 4)) ks.push(src[i + (ey * w + ex) * 4 + 2]);
+            // (a pinhole needs fewer: one inside the silhouette, opaque on both sides across or down)
+            const hole = !src[i + 3] && ((src[i - 4 + 3] && src[i + 4 + 3]) || (src[i - w * 4 + 3] && src[i + w * 4 + 3]));
+            if (!isKey(src, i) && (ks.length >= 5 || (hole && ks.length >= 3))) d.set([255, 0, ks.sort((a, b) => a - b)[ks.length >> 1], 255], i);
+            else if (src[i + 3] && isKey(src, i) && ks.length === 0) d.set([ink[0], ink[1], ink[2], 255], i);
+          }
+      }
     const edge = [];
     for (let y = 0; y < im.height; y++)
       for (let x = 0; x < im.width; x++) {

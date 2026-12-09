@@ -1136,18 +1136,34 @@
       "tool": "edit_image_pro_flash",
       "source": "ours/barracks-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
       "seed": 7,
-      "job": "894c23bb-f544-4445-8431-a36a5aea708a",
-      "description": "This is a coarse, blocky sprite of a horde's barracks, the Hand of Gnash, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A long log hall under a roof of laced dark hide, and out of its roof a great riveted bronze fist, knuckles to the sky, a glowing yellow-green crystal shard clenched in it and hide bound round the wrist. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
-      "panes": []
+      "job": "6f65c5ea-8c14-4f18-bbad-759d64f6aac0",
+      "description": "This is a coarse, blocky sprite of a horde's barracks, the Hand of Gnash, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A long log hall under a roof of laced dark hide. Out of its roof rises one great CLENCHED FIST of riveted, tarnished green-brown bronze, seen from the knuckle side exactly as drawn: four curled fingers folded down into the palm in a row of rounded knuckles, the THUMB wrapped across the front of the fingers, a closed heavy fist, never open or upright fingers; a glowing yellow-green crystal shard clenched in it, its point jutting up above the knuckles. The band under the fist is one SOLID flat bright magenta cloth band, smooth and matte, with no texture, no speckle, no dots, shaded only with one darker magenta along its bottom edge, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": [],
+      "superseded": [
+        {
+          "job": "894c23bb-f544-4445-8431-a36a5aea708a",
+          "description": "This is a coarse, blocky sprite of a horde's barracks, the Hand of Gnash, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A long log hall under a roof of laced dark hide, and out of its roof a great riveted bronze fist, knuckles to the sky, a glowing yellow-green crystal shard clenched in it and hide bound round the wrist. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+          "why": "The Gnash owner's redo: the fist had come out as a row of upright fingers with no thumb (a bundle of sticks at play size), and the band as speckle. Redrawn from ours after the art director's modelled fist (c2012a8a, 5297431d)."
+        }
+      ],
+      "fill": true
     },
     "refinery-0": {
       "tool": "edit_image_pro_flash",
       "source": "ours/refinery-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
       "seed": 7,
-      "job": "202ffd68-7553-48b1-99de-1df1c42b8fe9",
-      "description": "This is a coarse, blocky sprite of a horde's crystal refinery enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. The Bitterium Refinery: a great staved timber vat bound in bronze hoops, boiling with glowing yellow-green liquid under a hide hood, a hopper ramp of planks running down from it, iron pipes to a tall soot-black stack. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "job": "b7227008-5ece-4dc9-b2d3-a1f00f48464c",
+      "description": "This is a coarse, blocky sprite of a horde's crystal refinery enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. The Bitterium Refinery: a great staved timber vat bound in bronze hoops, boiling with glowing yellow-green liquid, a hopper ramp of planks running down from it, iron pipes to a tall soot-black stack. The hood over the vat is one SOLID flat bright magenta cloth, smooth and matte, with no texture, no speckle, no dots, no stitching, shaded in two or three broad clean steps of darker magenta where it folds and on its shadow side, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
       "panes": [],
-      "foot": "mask"
+      "foot": "mask",
+      "superseded": [
+        {
+          "job": "202ffd68-7553-48b1-99de-1df1c42b8fe9",
+          "description": "This is a coarse, blocky sprite of a horde's crystal refinery enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. The Bitterium Refinery: a great staved timber vat bound in bronze hoops, boiling with glowing yellow-green liquid under a hide hood, a hopper ramp of planks running down from it, iron pipes to a tall soot-black stack. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+          "why": "The Gnash owner's redo: the roof cloth had come out as speckle noise, the loudest flaw in the town at play size."
+        }
+      ],
+      "fill": true
     },
     "mineworks-0": {
       "tool": "edit_image_pro_flash",
