@@ -1,0 +1,16 @@
+# mk.py <ours dir>: three edit sheets of our stamps at 2x (nearest), transparent, and a layout json for splitting back
+import json, sys
+from PIL import Image
+T=sys.argv[1]
+sheets={'a':(['broad-5','broad-6','broad-7','broad-4','broad-3','edge-3'],3,64,72),
+        'b':(['pine-3','pine-2','pine-4','pine-1','smallPine-1','edge-4'],3,64,72),
+        'c':(['boulder-2','boulder-7','boulder-6','boulder-8'],2,48,48)}
+lay={}
+for s,(ids,cols,cw,ch) in sheets.items():
+  rows=(len(ids)+cols-1)//cols; o=Image.new('RGBA',(cols*cw,rows*ch),(0,0,0,0)); lay[s]=[]
+  for n,i in enumerate(ids):
+    a=Image.open(f'{T}/{i}.png').convert('RGBA'); a=a.resize((a.width*2,a.height*2),Image.NEAREST)
+    x=(n%cols)*cw+(cw-a.width)//2; y=(n//cols)*ch+(ch-a.height)//2
+    o.alpha_composite(a,(x,y)); lay[s].append([i,x,y,a.width,a.height])
+  o.save(f'sheet-{s}.png'); print(s,o.size)
+json.dump(lay,open('layout.json','w'))

@@ -1,0 +1,44 @@
+{
+  "note": "Route 2 pilot (the coordinator, 2026-12-09): 12 crowns and 4 boulders of the forest, from the art director's 1x exports (tools/gen-art/trees/ours on r21-tree-batch), for instanced 2x stamps. mk.py builds the three sheets at 2x (nearest); one edit_image_pro_flash each; proc.py splits them back, snaps each texel to ours' ramps by class and value rank, a 3x3 value median, a selective outline (neutral ink 0x161616 on edges facing the lower right), clipped to ours' silhouette grown 2, hard alpha.",
+  "sheets": {
+    "a": {
+      "ids": [
+        "broad-5",
+        "broad-6",
+        "broad-7",
+        "broad-4",
+        "broad-3",
+        "edge-3"
+      ],
+      "seed": 7,
+      "job": "a9851af4-a31f-485b-98c9-bae9e63a897a",
+      "description": "This sheet shows six trees of a 1990s real-time strategy game's forest, seen three-quarter top-down, coarse and blocky, enlarged to twice their size: five round leafy crowns seen from above, and one small leafy tree with its trunk. Redraw each as finely detailed crisp pixel art at this full resolution: keep each one's exact silhouette, size and place in the sheet. Dense clumped leaf masses in muted mossy greens, each clump lit pale on its upper left and falling to a deep dark green underside on the lower right; small leaf clusters break the outline. The trunk dark brown bark. A thin dark neutral grey-black outline. No shadow on the ground, no ground, no glossy highlights; the background stays empty."
+    },
+    "b": {
+      "ids": [
+        "pine-3",
+        "pine-2",
+        "pine-4",
+        "pine-1",
+        "smallPine-1",
+        "edge-4"
+      ],
+      "seed": 7,
+      "job": "cd3c8cc7-c726-4daf-8e98-81ea73657602",
+      "description": "This sheet shows six trees of a 1990s real-time strategy game's forest, seen three-quarter top-down, coarse and blocky, enlarged to twice their size: five fir trees in stacked tiers of drooping boughs, and one small leafy tree with its trunk. Redraw each as finely detailed crisp pixel art at this full resolution: keep each one's exact silhouette, size and place in the sheet. Firs in muted dark blue-greens, each bough tier lit pale on its upper left edge and falling to a deep dark shadow under it and on the right, needle tufts breaking the edges; the leafy tree in muted mossy green clumps lit on the upper left; trunks dark brown bark. A thin dark neutral grey-black outline. No shadow on the ground, no ground, no snow, no glossy highlights; the background stays empty."
+    },
+    "c": {
+      "ids": [
+        "boulder-2",
+        "boulder-7",
+        "boulder-6",
+        "boulder-8"
+      ],
+      "seed": 7,
+      "job": "ea6e958a-2406-47a6-8d2e-ef327ae5b44f",
+      "description": "This sheet shows four small grey boulders of a 1990s real-time strategy game, seen three-quarter top-down, coarse and blocky, enlarged to twice their size. Redraw each as finely detailed crisp pixel art at this full resolution: keep each one's exact silhouette, size and place in the sheet. Weathered grey stone with broad flat facets, lit pale on the top and upper left, mid grey on the front, dark in the cracks and on the lower right, a few chips. A thin dark neutral grey-black outline. No moss, no grass, no shadow on the ground; the background stays empty."
+    }
+  },
+  "spend": "17 generations (6 + 6 + 5)",
+  "rerun": "python3 tools/gen-art/trees/pilot/proc.py <ours dir> public/gen/trees/forest a=edit/a-s7.png b=edit/b-s7.png c=edit/c-s7.png  (run inside tools/gen-art/trees/pilot, for layout.json)"
+}
