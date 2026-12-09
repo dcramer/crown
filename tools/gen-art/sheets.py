@@ -1,4 +1,4 @@
-# sheets.py <outdir>: a people's generated sheets in team blue for the owner's ruling (units per group, buildings per Age, PEOPLE=crown|horn|wild|well); run from the repo root
+# sheets.py <outdir>: a people's generated sheets in team blue for the owner's ruling (units per group, buildings per Age, PEOPLE=crown|horn|wild|well|rime); run from the repo root
 import sys, json, os
 from PIL import Image, ImageDraw
 out=sys.argv[1]
@@ -34,6 +34,10 @@ if F=='well':
     groups=[('line',[('melee','Mech Mason'),('cavalry','Mangoose'),('golem','Fat Golem'),('colossus','Galvanic Colossus')]),
      ('shooters',[('ranged','Lobber'),('siege','Parcival'),('caster','Parishield'),('councillor','Supreme Councillor Ashlar')]),
      ('others',[('worker','Ingeneer'),('sapper','Fire Beadle'),('air','Torcher'),('scout','Humming Kite')])]
+if F=='rime':
+    groups=[('line',[('melee','Rimeling'),('cavalry','Lurcher'),('wearer','Glacialisk'),('hand',"The Overmaw's Hand")]),
+     ('shooters',[('ranged','Hydrolisk'),('siege','Cold Maw'),('caster','Defroster'),('hild','Hild, Queen of Shards')]),
+     ('others',[('worker','Drain'),('worker-haul','Drain, hauling'),('sapper','Brineling'),('air','Mutelisk'),('scout','Overlorn')])]
 k=2
 for g,units in groups:
     tiles=[]
@@ -63,7 +67,11 @@ if F=='well':
     keys=[('hall','Wellhouse'),('keep','Wellhouse Mark II'),('castle','Wellhouse Mark III'),('barracks','Wrighting Floor'),('stables','Walker Gantry'),('workshop','Golem Pit'),('arcane','Undrunk Cloister'),('aviary','Kite Loft'),
           ('mill',"Mason's Lodge"),('smith','Bronze Kiln'),('mineworks','Mass Exactor'),('leywell','Cistern'),('conduit','Conduit'),('wardstone','Ward Generator'),('tower','Spillgate')]
     ages=2; head='Buildings at their 2x density, 1:1; one look (no Ages); the Mass Exactor also as its Mark II'
-cut=7 if F=='wild' else 8 if F=='well' else 9
+if F=='rime':
+    keys=[('hall','Hatchmaw'),('keep','Lairmaw'),('castle','Hivemaw'),('barracks','Spawning Floe'),('stables','Lurcher Den'),('workshop','Maw Pit'),('arcane','Defroster Mound'),
+          ('mill','Hydrolisk Den'),('smith','Devolution Chamber'),('aviary','Mute Spire'),('mineworks','Frost Pit'),('tower','Shrunken Colony'),('tumour','Rime Tumour')]
+    ages=1; head='Buildings at their 2x density, 1:1; one look (no Ages)'
+cut=7 if F in ('wild','rime') else 8 if F=='well' else 9
 for part,ks in [('a',keys[:cut]),('b',keys[cut:])]:
     cw,ch=128,max([210]+[b['h'] for b in m['buildings'].values()])
     o=Image.new('RGBA',(cw*ages+120,(ch+8)*len(ks)+30),BG); d=ImageDraw.Draw(o)

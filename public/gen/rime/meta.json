@@ -1,0 +1,440 @@
+{
+ "units": {
+  "worker": {
+   "key": "worker",
+   "variant": "",
+   "fw": 52,
+   "fh": 52,
+   "cols": 17,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "sit",
+     "n": 1
+    },
+    {
+     "action": "burrow",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "worker-haul": {
+   "key": "worker",
+   "variant": "haul",
+   "fw": 52,
+   "fh": 62,
+   "cols": 17,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "sit",
+     "n": 1
+    },
+    {
+     "action": "burrow",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "melee": {
+   "key": "melee",
+   "variant": "",
+   "fw": 44,
+   "fh": 44,
+   "cols": 16,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "burrow",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "ranged": {
+   "key": "ranged",
+   "variant": "",
+   "fw": 60,
+   "fh": 60,
+   "cols": 16,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "burrow",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "cavalry": {
+   "key": "cavalry",
+   "variant": "",
+   "fw": 72,
+   "fh": 72,
+   "cols": 16,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "burrow",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "siege": {
+   "key": "siege",
+   "variant": "",
+   "fw": 80,
+   "fh": 80,
+   "cols": 16,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "burrow",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "caster": {
+   "key": "caster",
+   "variant": "",
+   "fw": 64,
+   "fh": 64,
+   "cols": 16,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "burrow",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "air": {
+   "key": "air",
+   "variant": "",
+   "fw": 76,
+   "fh": 76,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "scout": {
+   "key": "scout",
+   "variant": "",
+   "fw": 84,
+   "fh": 84,
+   "cols": 20,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 8
+    },
+    {
+     "action": "seer",
+     "n": 8
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "sapper": {
+   "key": "sapper",
+   "variant": "",
+   "fw": 44,
+   "fh": 44,
+   "cols": 16,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "burrow",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "wearer": {
+   "key": "wearer",
+   "variant": "",
+   "fw": 88,
+   "fh": 88,
+   "cols": 16,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "burrow",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "hild": {
+   "key": "hild",
+   "variant": "",
+   "fw": 84,
+   "fh": 84,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "hand": {
+   "key": "hand",
+   "variant": "",
+   "fw": 164,
+   "fh": 164,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  }
+ },
+ "buildings": {
+  "hall-0": {
+   "w": 128,
+   "h": 188
+  },
+  "keep-0": {
+   "w": 128,
+   "h": 212
+  },
+  "castle-0": {
+   "w": 128,
+   "h": 244
+  },
+  "barracks-0": {
+   "w": 96,
+   "h": 132
+  },
+  "mill-0": {
+   "w": 96,
+   "h": 148
+  },
+  "smith-0": {
+   "w": 96,
+   "h": 132
+  },
+  "stables-0": {
+   "w": 96,
+   "h": 132
+  },
+  "arcane-0": {
+   "w": 96,
+   "h": 140
+  },
+  "aviary-0": {
+   "w": 96,
+   "h": 176
+  },
+  "workshop-0": {
+   "w": 96,
+   "h": 124
+  },
+  "tower-0": {
+   "w": 64,
+   "h": 132
+  },
+  "mineworks-0": {
+   "w": 96,
+   "h": 128
+  },
+  "tumour-0": {
+   "w": 32,
+   "h": 40
+  }
+ }
+}

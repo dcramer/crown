@@ -239,8 +239,9 @@ export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): S
   let s = unitSheets.get(key);
   const e = unitFrames(f, k, team, variant);
   if (!s) {
-    // (the generated look at 2×; its hauling worker heaps the load in its own sack: haul.ts)
-    const g = variant === HAUL ? (genUnit(f, k, '') ? haulFrames2x(f, genUnit(f, k, '')!.frames) : null) : genUnit(f, k, variant)?.frames;
+    // (the generated look at 2×; a hauling worker drawn hauling where its people's is (the Drain's ore), else the
+    // worker heaping the load in its own sack: haul.ts)
+    const g = variant === HAUL ? (genUnit(f, k, HAUL)?.frames ?? (genUnit(f, k, '') ? haulFrames2x(f, genUnit(f, k, '')!.frames) : null)) : genUnit(f, k, variant)?.frames;
     s = g?.length ? genSheet(g, team, e.spec.ax, e.spec.ay) : sheetFrom(e.frames, team, e.spec.ax, e.spec.ay, team < NEUTRAL ? teamPaint(f, k, variant, e.frames) : undefined);
     unitSheets.set(key, s);
   }

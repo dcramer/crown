@@ -59,6 +59,9 @@ for (const [id, p] of Object.entries(prompts.units)) {
     plates: p.plates ?? null,
     grow: p.grow ?? false,
     slotTake: !!p.slotTake,
+    // `ice` (a people's, or a unit's): the share of chroma an icy cyan-blue body tint keeps (hue 160–235), so seat 7's
+    // teal reads off the Rimeswarm's frost (teamcheck ΔE)
+    ice: p.ice ?? prompts.ice ?? null,
     ours: url(`${OURS}/${id}.png`),
     ours0: url(`${OURS}/${id}-t0.png`),
     dirs: DIRS.map((d) => ({
@@ -559,7 +562,22 @@ async function run(job) {
     }
     if (LEY && o) stampSlot(im, o, rest);
     if (job.enamel) enamel(im);
+    if (job.ice !== null) frost(im);
     return im;
+  };
+  const frost = (im) => {
+    const d = im.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+      if (d[i + 3] <= 127 || (r === 255 && g === 0)) continue;
+      const mx = Math.max(r, g, b),
+        mn = Math.min(r, g, b);
+      if (mx - mn < 12) continue;
+      const h = mx === r ? (((g - b) / (mx - mn)) * 60 + 360) % 360 : mx === g ? ((b - r) / (mx - mn)) * 60 + 120 : ((r - g) / (mx - mn)) * 60 + 240;
+      if (h < 160 || h > 235) continue;
+      const l = luma(r, g, b);
+      for (let c = 0; c < 3; c++) d[i + c] = Math.round(l + (d[i + c] - l) * job.ice);
+    }
   };
 
   // a unit: rows S, SE, E, NE, N drawn, NW, W, SW mirrored; idle 1 | walk 4 | attack 4 | die 3 (| our other sets, doubled)
