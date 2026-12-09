@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BUILDINGS, FACTIONS, UNITS, unitDef, type BuildingKey, type Faction, type UnitKey } from '../src/core/defs';
 import { STATURE, stuffOf } from '../src/core/stature';
@@ -11,6 +11,18 @@ import { loadMW } from '../src/pixel/mw';
 
 await loadMW();
 
+/** A look drawn from its spec (IDENTITY.md) stands on its own anchor: its people's gen meta `ay`, at 2× (the squad's first man). */
+function ownAnchor(f: string, k: UnitKey): number | undefined {
+  for (const p of [f, 'neutral']) {
+    const file = join(process.cwd(), `public/gen/${p}/meta.json`);
+    if (!existsSync(file)) continue;
+    const units = JSON.parse(readFileSync(file, 'utf8')).units as Record<string, { key?: string; variant: string; ay?: number }>;
+    const u = Object.entries(units).find(([id, u]) => (u.key ?? id) === k && (u.variant === '' || u.variant === 'm0') && u.ay !== undefined)?.[1];
+    if (u) return u.ay! / 2;
+  }
+  return undefined;
+}
+
 /** What the art says, measured the way the drawn models stand: a unit's anchor and a building's top, in world units. */
 function measure() {
   const out = {} as Record<Faction, { units: Partial<Record<UnitKey, number>>; buildings: Partial<Record<BuildingKey, number>> }>;
@@ -18,7 +30,7 @@ function measure() {
     const units: Partial<Record<UnitKey, number>> = {};
     for (const k of Object.keys(UNITS) as UnitKey[]) {
       try {
-        units[k] = unitFrames(f, k, 0).spec.ay / PPU;
+        units[k] = (ownAnchor(f, k) ?? unitFrames(f, k, 0).spec.ay) / PPU;
       } catch {
         // no art for this key in this people: it never takes the field as theirs
       }

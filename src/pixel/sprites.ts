@@ -200,8 +200,11 @@ export function walkStride(f: Faction, k: UnitKey, variant = ''): number {
   let s = strides.get(key);
   if (s !== undefined) return s;
   const e = unitFrames(f, k, 0, variant);
+  // (a look drawn from its spec walks on its own legs, read off its 2× frames halved)
+  const own = genUnit(f, k, variant);
+  const side = own?.ay !== undefined ? own.frames[2].map(halve) : e.frames[2];
   // (the people's own pace: a Rimeswarm skitterer runs half again the base key's)
-  const L = layout(e.spec).map.walk,
+  const L = layout(own?.ay !== undefined ? { ...e.spec, frames: own.sets } : e.spec).map.walk,
     full = unitDef(f, k).speed * TILE * PPU;
   s = 1;
   if (L && full > 0) {
@@ -209,7 +212,7 @@ export function walkStride(f: Faction, k: UnitKey, variant = ''): number {
     let top = 1e9,
       foot = 0;
     for (let i = 0; i < L.n; i++) {
-      const q = e.frames[2][L.start + i];
+      const q = side[L.start + i];
       let y1 = -1;
       for (let y = 0; y < q.h; y++)
         for (let x = 0; x < q.w; x++)
@@ -238,15 +241,18 @@ export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): S
   const key = `${f}${k}${team}${variant}`;
   let s = unitSheets.get(key);
   const e = unitFrames(f, k, team, variant);
+  // (a look drawn from its spec, IDENTITY.md, brings its own anchor and frame layout; the rest wear ours)
+  const own = variant === HAUL ? null : genUnit(f, k, variant);
+  const spec = own?.ay !== undefined ? { ...e.spec, w: own.frames[0][0].w >> 1, h: own.frames[0][0].h >> 1, ax: own.ax! / 2, ay: own.ay / 2, frames: own.sets } : e.spec;
   if (!s) {
     // (the generated look at 2×; a hauling worker drawn hauling where its people's is (the Drain's ore), else the
     // worker heaping the load in its own sack: haul.ts)
-    const g = variant === HAUL ? (genUnit(f, k, HAUL)?.frames ?? (genUnit(f, k, '') ? haulFrames2x(f, genUnit(f, k, '')!.frames) : null)) : genUnit(f, k, variant)?.frames;
-    s = g?.length ? genSheet(g, team, e.spec.ax, e.spec.ay) : sheetFrom(e.frames, team, e.spec.ax, e.spec.ay, team < NEUTRAL ? teamPaint(f, k, variant, e.frames) : undefined);
+    const g = variant === HAUL ? (genUnit(f, k, HAUL)?.frames ?? (genUnit(f, k, '') ? haulFrames2x(f, genUnit(f, k, '')!.frames) : null)) : own?.frames;
+    s = g?.length ? genSheet(g, team, spec.ax, spec.ay) : sheetFrom(e.frames, team, e.spec.ax, e.spec.ay, team < NEUTRAL ? teamPaint(f, k, variant, e.frames) : undefined);
     unitSheets.set(key, s);
   }
   // (the Council's wrought, and its Golem and Colossus whoever holds them, are drawn with ley slots: unitBatch.ts)
-  return { ...s, spec: e.spec, ley: f === 'well' || k === 'golem' || k === 'colossus', oil: stuffOf({ kind: 'unit', faction: f, key: k }) === 'wrought' };
+  return { ...s, spec, ley: f === 'well' || k === 'golem' || k === 'colossus', oil: stuffOf({ kind: 'unit', faction: f, key: k }) === 'wrought' };
 }
 
 // ---------------------------------------------------------------------------
