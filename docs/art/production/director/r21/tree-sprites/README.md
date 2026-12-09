@@ -94,5 +94,5 @@ Plates (main left, the flag on right):
 The broadleaf wood is better than main by day and at night. Its crowns keep their lit clumps and gain the 2× leaf
 breakup at their edges that the units have, where main's read as smooth blobs. The reprocessed pines keep their
 shelves and can't be picked out among ours. Next is the rest of the forest's 49 tree stamps: the pine family, the
-rim and lone trees, and rust-0. The final plates follow when the set is whole. The stamps stay on the branch until
-then.
+rim and lone trees, and rust-0. The final plates follow when the set is whole. The round-2 stamps are on main too
+(`public/gen/trees/forest/`), but only `?trees=sprite` loads them, so nothing changes with the flag off.
