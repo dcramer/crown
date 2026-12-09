@@ -56,3 +56,24 @@ edges of a dense wood by the home seat):
 - The saplings and brush at a wood's foot stay baked: a man stands over them.
 - The interior's ink seams are reproduced in the shader by the painter's rule (`softenCanopy`), keyed on ink at or
   below 0x171717, so the generated stamps must use that ink.
+
+## Generated stamps, round 1: not yet
+
+The PixelLab session's first 16 stamps (branch `claude/tree-pilot`, 95b7feb4: five broad crowns, four pines, a
+small pine, two rim trees, four boulders; 17 generations), drawn with the flag on beside main. They are not landed.
+
+Plates (main on the left, the flag on with these stamps on the right):
+- `gen1-stamps.png`: ours doubled above, theirs below, 3×.
+- `gen1-pinewood-day.png`, `gen1-pinewood-night.png`, `gen1-pinewood-day-2x.png`: the home wood (mostly pines).
+- `gen1-broadleaf-day.png`, `gen1-broadleaf-night.png`, `gen1-broadleaf-day-2x.png`: the Vale's densest broadleaf
+  wood (tile 68,36).
+
+Alone, each stamp looks good. In a wood they are not clearly better than main, for three reasons:
+1. **Form.** Our crowns are three to five big clumps, each lit on its upper left and falling to a dark lower right
+   across the whole ramp. The generated crowns keep the ramp's steps but scatter them into fine texture: the value
+   rank-match keeps the histogram, not where the light falls. In a mass they read flatter and noisier, not more
+   sculpted.
+2. **Pines.** Ours stack tiers, each with a lit upper shelf and a dark underside, and that rhythm is what makes a
+   pinewood read. The feathered generated pines lose the shelves.
+3. **Coverage.** A Vale wood draws from about 50 stamps. With 12 of them generated, textured crowns stand among our
+   smooth ones and the wood reads as a patchwork. A family (every broad, every pine) must land whole to be judged.
