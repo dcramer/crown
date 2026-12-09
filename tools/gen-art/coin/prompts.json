@@ -1,6 +1,670 @@
 {
   "about": "The Company of Zeroes' generated art (docs/art/production/gen-coin/): every PixelLab call behind the checked-in sheets, as crown/prompts.json is for the Empire. Inputs: ours/<id>.png is our own sprite (tools/gen-art/export.mjs, PEOPLE=coin), keyed = its team paint painted magenta by value onto six magentas that process.mjs keys to TEAM_KEY, 2x = nearest-neighbour. A building is our sprite at 2x redrawn by one edit; `fill` closes the pinholes the take's background removal punches in its cloth. The looks wait on the coordinator's call on the squads' men. PixelLab's terms: outputs are not used to train any model. Never generated at build time.",
-  "units": {},
+  "units": {
+    "melee-m0": {
+      "key": "melee",
+      "variant": "m0",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/melee-m0.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "ce2b1658-e13b-4e52-8378-00652fb65f6e",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Trifleman, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat patched in squares of dull ochre, drab olive and madder brown, dark on the chest; short legs, scuffed leather boots; a short handgun, a stubby iron barrel on a dark wooden stock, held at the port slanting across his chest; a small flask on his back. The hat's low crown and the narrow sash running diagonally from one shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "0f0cddec-e7b1-4316-b445-af0fa3cda83f"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward, the handgun held across his chest; nothing else changes",
+        "attack": "raises the handgun level to his shoulder and fires, a small grey puff of smoke at the muzzle, then lowers it; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the handgun dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
+    },
+    "worker-m1": {
+      "key": "worker",
+      "variant": "m1",
+      "derive": "worker-m0",
+      "how": "coat"
+    },
+    "worker-m2": {
+      "key": "worker",
+      "variant": "m2",
+      "derive": "worker-m0",
+      "how": "coat"
+    },
+    "melee-m1": {
+      "key": "melee",
+      "variant": "m1",
+      "derive": "melee-m0",
+      "how": "coat"
+    },
+    "melee-m2": {
+      "key": "melee",
+      "variant": "m2",
+      "derive": "melee-m0",
+      "how": "coat"
+    },
+    "melee-m3": {
+      "key": "melee",
+      "variant": "m3",
+      "derive": "melee-m0",
+      "how": "coat"
+    },
+    "melee-m4": {
+      "key": "melee",
+      "variant": "m4",
+      "derive": "melee-m0",
+      "how": "coat"
+    },
+    "ranged-m1": {
+      "key": "ranged",
+      "variant": "m1",
+      "derive": "ranged-m0",
+      "how": "coat"
+    },
+    "ranged-m2": {
+      "key": "ranged",
+      "variant": "m2",
+      "derive": "ranged-m0",
+      "how": "coat"
+    },
+    "ribald-m1": {
+      "key": "ribald",
+      "variant": "m1",
+      "derive": "ribald-m0",
+      "how": "coat"
+    },
+    "siege-m1": {
+      "key": "siege",
+      "variant": "m1",
+      "derive": "siege-m0",
+      "how": "coat"
+    },
+    "sapper-m1": {
+      "key": "sapper",
+      "variant": "m1",
+      "derive": "sapper-m0",
+      "how": "coat"
+    },
+    "cavalry-m1": {
+      "key": "cavalry",
+      "variant": "m1",
+      "derive": "cavalry-m0",
+      "how": "coat"
+    },
+    "worker-m0": {
+      "key": "worker",
+      "variant": "m0",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/worker-m0.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "b8c3d791-a340-4f3b-ba0c-cf65eb3c344a",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Pikeneer, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat patched in squares of dull ochre, drab olive and madder brown, dark on the chest; short legs, scuffed leather boots, a grey beard; a long pike slanting up over his shoulder behind him, its steel point high, and a short spade in his hand. The hat's low crown and the narrow sash running diagonally from one shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "83d50a74-23e0-4e69-ad15-329d483ccab8"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "trudges forward, the pike over his shoulder; nothing else changes",
+        "attack": "levels the pike and thrusts it forward in a short slow jab and draws it back; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the pike dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
+    },
+    "ranged-m0": {
+      "key": "ranged",
+      "variant": "m0",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ranged-m0.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "97eb7df7-9204-463e-bedf-18c6e56a4757",
+        "description": "This sheet shows one foot soldier behind his board in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. An arbalester, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat patched in squares of dull ochre, drab olive and madder brown, dark on the chest; short legs, scuffed leather boots, standing behind a tall rectangular pavise of dark wooden planks bound with iron bands, a large gold coin painted at its centre; only his wide-brimmed hat and the crossbow's steel prod show above its flat top; from behind, the board rides on his back. The board is solid wood that never hangs or flares like cloth. The hat's low crown and the narrow sash running diagonally from one shoulder to the opposite hip, and the band crossing the board's planks diagonally, are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "a537949e-854f-4652-aa63-8ab1f983010a"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward carrying the tall board; nothing else changes",
+        "attack": "the crossbow rises over the board's flat top and looses a bolt, then sinks back; the board stays planted and still; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck and falls flat behind the board, the board toppling forward onto the ground, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
+    },
+    "ribald-m0": {
+      "key": "ribald",
+      "variant": "m0",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ribald-m0.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "cd490ced-2db6-48b1-8840-268037d52e29",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A gun-crewman, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat patched in squares of dull ochre, drab olive and madder brown, dark on the chest; short legs, scuffed leather boots; a short handgun, a stubby iron barrel on a dark wooden stock, held at the port slanting across his chest. The hat's low crown and the narrow sash running diagonally from one shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "709d6b74-6a23-4051-98a4-c205d4a1f081"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward, the handgun held across his chest; nothing else changes",
+        "attack": "drops to one knee, levels the handgun and fires, a small grey puff of smoke at the muzzle; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the handgun dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "rerolls": {
+        "attack-s": "the first shot from the front turned him side-on and paled his coat; \"still facing the viewer\u2026 his coat keeps its colours\"",
+        "attack-n": "the first from behind turned him round; \"still facing away from the viewer, his back to us\""
+      }
+    },
+    "siege-m0": {
+      "key": "siege",
+      "variant": "m0",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/siege-m0.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "4b53df52-b84b-4dee-a4f3-89a0aa305ff9",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A gunner, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat patched in squares of dull ochre, drab olive and madder brown, dark on the chest; short legs, scuffed leather boots; a long linstock, a wooden pole with a smouldering match-cord at its forked tip, slanting across his chest. The hat's low crown and the narrow sash running diagonally from one shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "eaefde77-f25f-4904-9a0f-5b16a95d3ec7"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward, the linstock across his chest; nothing else changes",
+        "attack": "lowers the linstock forward and down as if to touch off a gun, the match glowing, and raises it again; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the linstock dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
+    },
+    "sapper-m0": {
+      "key": "sapper",
+      "variant": "m0",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/sapper-m0.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "97bea6cd-67cf-4d71-a7cc-40d927636845",
+        "description": "This sheet shows one foot soldier and his petard in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Petardier, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat patched in squares of dull ochre, drab olive and madder brown, dark on the chest; short legs, scuffed leather boots, a dark beard; beside him stands a squat dull bronze petard shaped like a bell, its pole resting over his shoulder. The hat's low crown and the narrow sash running diagonally from one shoulder to the opposite hip, and the band round the bell's base, are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "b93f077e-5883-41cf-926a-ed22cf80e7dc"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "hurries forward bent, the bronze bell beside him on its pole; nothing else changes",
+        "attack": "crouches over the bronze bell to light its fuse, a tiny spark at the fuse, and straightens; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck and falls flat on his back beside the bronze bell, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
+    },
+    "cavalry-m0": {
+      "key": "cavalry",
+      "variant": "m0",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/cavalry-m0.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "bedf3f3c-cd73-4556-8723-bb43f2dc8331",
+        "description": "This sheet shows one mounted archer in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. An Outrider: a shaggy dun pony, low and unbarded, and on it a short broad rider in a wide-brimmed hat and a patched padded coat, holding a short curved bow out to the side. Nothing carried upright. The hat's low crown and the narrow sash running diagonally from one shoulder to the opposite hip, and the narrow girth strap under the saddle, are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; no cloth over the pony. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "8b721bed-3911-4ab0-b4ed-54cb326e511a"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the shaggy pony canters forward, its legs striding, the rider steady in the saddle; nothing else changes",
+        "attack": "the rider draws the short bow out to the side and looses an arrow, the pony standing; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "the pony stumbles and falls onto its side with its rider, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
+    },
+    "caster": {
+      "key": "caster",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/caster.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 8,
+        "job": "9578d97e-5243-4ad8-9537-c58c8ea134a6",
+        "description": "This sheet shows one robed figure in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. The Tallyman, a counting man: stout as a bell in a long patched coat of drab, ochre and madder reaching the ground, no legs showing, a wide-brimmed felt hat; a tall rod raised high above his head bearing the writ, a large pale square sheet of paper with a hanging red seal, the biggest light shape on him; a ledger at his side. Never a priest or a staff with a light. The hat's low crown and the narrow sash running diagonally from one shoulder to the opposite hip, and the rod holding the writ, are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline.",
+        "superseded": "seed 8: seed 7 (job 177f6db0-b47c-459e-85fb-d3da1fe6024a) left the hat crown and the writ rod pale, keyed as no team"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "6cb00e59-4691-403b-8a28-0f64a02be838"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward slowly, the long coat swaying, the writ held high on its rod; nothing else changes",
+        "attack": "thrusts the writ up higher on its rod and shakes it, then lowers it back; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck and slumps to the ground, the writ falling beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
+    },
+    "lairbreaker": {
+      "key": "lairbreaker",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/lairbreaker.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 8,
+        "job": "23a0ccd5-ad75-4423-a532-2cffc104f15a",
+        "description": "This sheet shows one big foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. The Lairbreaker, a heavy monster-hunter, broader than any other man of the company: a wide-brimmed felt hat, a patched hide-and-padded coat, thick arms, a heavy steel cleaver-axe held slanting. The hat's low crown and the narrow sash running diagonally from one shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline.",
+        "superseded": "seed 8: seed 7 (job 094478a8-fc8c-4cd6-b6a9-452e7e959d30) left the hat crown pale, keyed as no team"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "c903f663-1ec6-44c1-9f06-0f3038b603fd"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "stalks forward heavily, the cleaver-axe held slanting; nothing else changes",
+        "attack": "swings the heavy cleaver-axe down in a short heavy chop and lifts it back; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, staggers and falls flat on his back, the axe dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "teamUp": 1,
+      "rerolls": {
+        "attack-e": "the side chop drew the hat crown up into a peak; \"his round broad-brimmed hat keeps its shape\" drew it the same, so both read as a plume"
+      }
+    },
+    "captain": {
+      "key": "captain",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/captain.png idle, keyed, 2x, team paint keyed; two grids, S SE (captain-a) and E NE N (captain-b, job 3a58879e-b518-4e25-a748-586fb1edcd04)",
+        "seed": 7,
+        "job": "ec060654-9c86-458e-8646-5eaf1276239b",
+        "description": "This sheet shows one mounted officer in 2 facings (front, front-right), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. Captain Nell Fourteen-Shares: a stout woman officer sitting upright on a pale mule, never a horse: long ears up, a short deep body, saddlebags bulging on both sides past its flanks; a broad-brimmed hat with a plume; a madder coat; a short pole on her saddle topped by a large gold coin disc, no higher than her plume. Her hat's crown, a narrow sash across her chest and the straps of the saddlebags are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; no cloth over the mule. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "b3777780-c640-44da-a9ee-ef162d972056"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the mule jogs forward, its long ears bobbing, the rider sitting upright; nothing else changes",
+        "attack": "the rider raises a pistol from the saddle and fires, a small grey puff of smoke, then lowers it, the mule standing; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "the mule stumbles and lies down on its side with its rider, lying still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "hold": {
+        "attack/north-east": [
+          1
+        ]
+      },
+      "hold_note": "the north-east shot drew one frame as a flash over the whole figure",
+      "teamUp": 1,
+      "widen": 1
+    },
+    "air": {
+      "key": "air",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/air.png idle S SE E NE N, keyed, 2x, team paint keyed; two grids, S SE E (air-a, seed 8: seed 7 job 426df31c-b90a-42b3-9fa6-a980c30ee0bf lost the saddle cloth from the front) and NE N (air-b, job cd98dd7a-dc13-4aa5-ac83-78d213e55a2c)",
+        "seed": 7,
+        "job": "671ca617-743a-43fa-83ff-5293c2663301",
+        "description": "This sheet shows one flying dragon in 3 facings (front, front-right, right), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Hired Drake: a lean grey-scaled dragon in flight, wide leathery bat wings spread, a long neck and tail, a pale belly; on its back a saddle with a small gunner in a wide-brimmed hat. The saddle cloth on its back is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "9d2d4e56-0699-43d3-a608-b00a62ef0aba"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "flies forward, its wings beating slowly up and down; nothing else changes",
+        "attack": "swoops forward, its wings beating, and the gunner on its back fires down, a small grey puff of smoke; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, folds its wings and drops, lying crumpled on the ground at the end; nothing else appears, the ground and background stay empty"
+      },
+      "drop": [
+        "attack-s/south",
+        "attack-s2/south",
+        "attack-e/east",
+        "attack-e2/east"
+      ],
+      "hold": {
+        "attack/south": [
+          4
+        ],
+        "attack/east": [
+          3
+        ]
+      },
+      "drop_note": "the shot was rerolled twice from the front and the side (\"no flash, no beam\", then \"nothing is fired\"): each drew a beam of light down from the gun, and the front lost its saddle cloth, so the first takes stay with their one streaked frame held",
+      "rerolls": {
+        "attack-n": "the first back shot drew a beam of light; \"only a small grey puff of smoke\u2026 no flash, no beam\"",
+        "die-ne": "the first fall drew a flash streak"
+      },
+      "teamUp": 1
+    },
+    "scout": {
+      "key": "scout",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/scout.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "3f07d487-553a-4845-bfb3-b2c4b16eda63",
+        "description": "This sheet shows one balloon in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Spyglass Balloon: a round patched canvas balloon envelope in dull stripes, netted with ropes, over a small wicker basket with a lookout. The band round the envelope's middle and its vertical stripe are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "5222573a-e3ca-43ac-bfec-59d3ebb001b3"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "floats forward, the balloon swaying gently, the basket swinging a little; nothing else changes",
+        "attack": "",
+        "die": "the balloon's envelope sags and crumples down over the basket, lying collapsed at the end; nothing else appears, the ground and background stay empty"
+      },
+      "teamUp": 1
+    },
+    "camp": {
+      "key": "camp",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/camp.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "065f3249-5f7d-47ee-a624-4a33835974ae",
+        "description": "This sheet shows one covered wagon in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Camp Wagon: a covered wagon with a hooped canvas bonnet over a plank bed on big spoked wooden wheels, drawn by a stocky brown ox, a small pennant on a short pole at its back. The canvas bonnet and the pennant are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "90352cfd-3bae-4f25-a322-cbef586a3e64"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the ox plods forward pulling the wagon, the wheels turning; nothing else changes",
+        "attack": "",
+        "die": "a wheel gives way and the wagon tips onto its side, the ox lying down, still at the end; nothing else appears, the ground and background stay empty"
+      }
+    },
+    "ribald-gun": {
+      "key": "ribald",
+      "variant": "gun",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ribald-gun.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "4fee37db-5b61-4857-bcac-774fb78c39ef",
+        "description": "This sheet shows one small gun cart and its crewman in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Ribald Gun: a small low two-wheeled wooden box cart with a fan of thin iron gun barrels spread out in front of it, and a gun-crewman in a wide-brimmed felt hat and a patched coat kneeling at its back. The band round the cart's box, the crewman's hat crown and his narrow diagonal sash are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "3df644ee-5d62-4d7a-b50c-c6ac4eeef3f6"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the cart rolls forward on its wheels, the crewman walking behind it; nothing else changes",
+        "attack": "the fan of barrels fires all at once, a small grey puff of smoke at every muzzle, the cart jolting back a little; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "the cart breaks and tips over, the barrels scattered, the crewman fallen beside it, still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "rerolls": {
+        "walk-ne": "the cart became a wagon of casks; \"the cart keeps its exact shape and colours, nothing is added to it\""
+      }
+    },
+    "siege-gun0": {
+      "key": "siege",
+      "variant": "gun0",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/siege-gun0.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "c5591de7-d6ec-4f80-8be2-d816272e9b65",
+        "description": "This sheet shows one cannon and its gunner in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Powder Cart: a fat, hooped iron bombard, its short thick barrel with a flared muzzle laid low on a two-wheeled wooden carriage, the trail behind it on the ground, and a gunner in a wide-brimmed felt hat and a patched coat at the trail. The strip along the carriage's trail, the gunner's hat crown and his narrow diagonal sash are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "47fe309f-2321-4217-965f-6f940995ece4"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the gun rolls forward on its two wheels, the trail dragging, the gunner walking at the trail; nothing else changes",
+        "attack": "the bombard fires, a big grey puff of smoke at the muzzle, the barrel kicking back and the trail digging in; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "the carriage breaks, a wheel falls off and the barrel drops to the ground, the gunner fallen beside it, still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "note": "limbered (gun0) the gun never fires, so its shot (the front and back malformed) is never seen"
+    },
+    "siege-gun1": {
+      "key": "siege",
+      "variant": "gun1",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/siege-gun1.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "c7f622cf-dd5f-4ef9-b151-a6ea711117bf",
+        "description": "This sheet shows one cannon and its gunner in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Powder Cart set up to fire: a fat, hooped iron bombard, its short thick barrel with a flared muzzle raised on its two-wheeled wooden carriage, the trail dug into the ground behind it, and a gunner in a wide-brimmed felt hat and a patched coat crouched at the trail with his linstock. The strip along the carriage's trail, the gunner's hat crown and his narrow diagonal sash are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline.",
+        "note": "generated rather than derived: it differs from its base in silhouette (the gun raised and its trail splayed; the load on the bed)"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "8d13e935-d004-49f3-8604-9d9f19bcc52a"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the gun rolls forward on its two wheels, the trail dragging, the gunner walking at the trail; nothing else changes",
+        "attack": "the bombard fires, a big grey puff of smoke at the muzzle, the barrel kicking back and the trail digging in; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "the carriage breaks, a wheel falls off and the barrel drops to the ground, the gunner fallen beside it, still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "hold": {
+        "attack/south": [
+          1
+        ],
+        "attack/north": [
+          1
+        ]
+      },
+      "hold_note": "firing at and away from the camera, the first frame was a pillar of flash; the smoke after it stays",
+      "note": "set up (gun1) the gun never walks, so its walk (two muzzles side by side from the front) is never seen"
+    },
+    "shearman": {
+      "key": "shearman",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/shearman.png idle S SE E NE N, keyed, 2x, team paint keyed; three grids, S SE (shearman-a), E NE (shearman-b, job c14be915-ca70-42b3-90f9-cbe6e981ba0f), N (shearman-c, job a2c6a749-031d-4310-a8d6-1eb674824c4b)",
+        "seed": 7,
+        "job": "1fec42d9-855e-4ed2-b230-41d1e82b65ff",
+        "description": "This sheet shows one armoured wagon in 2 facings (front, front-right), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Shearman, a walking wall: a long, low, slab-sided box wagon of overlapping dark planks, taller than the two brown oxen yoked in front, a small swivel gun on a post at the top centre, a gold coin painted on the planks. The band along the top edge of its planks is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "21058a49-bab1-48d4-ab3a-2286d854f649"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the two oxen plod forward pulling the plank wagon, its wheels turning; nothing else changes",
+        "attack": "the swivel gun on top turns and fires, a small grey puff of smoke, the wagon and oxen standing still; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "the plank wagon breaks apart and slumps, planks falling, the oxen lying down, still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "hold": {
+        "attack/south": [
+          1
+        ],
+        "attack/south-east": [
+          1
+        ],
+        "attack/east": [
+          1
+        ],
+        "attack/north-east": [
+          2,
+          1
+        ],
+        "attack/north": [
+          1
+        ]
+      },
+      "hold_note": "the swivel gun's first frame (two from the back-right) was a flash that gilded the whole wagon or a beam from the front; the smoke after it stays"
+    },
+    "camp-seat": {
+      "key": "camp",
+      "variant": "seat",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/camp-seat.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "702f9800-04cd-4be0-88f3-dc19bba901a2",
+        "description": "This sheet shows one loaded ox wagon in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Camp Wagon carrying the captain's pavilion packed for the road: a plank bed on big spoked wooden wheels, drawn by a stocky brown ox, loaded with a tall bale of striped canvas rolled and lashed upright, long tent poles laid along it sticking out past the front, a small pennant on a short pole at its back. The canvas stripes, the scalloped valance at the bale's foot and the pennant are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, worn leather, dull steel, wagon-worn wood. Dark outline.",
+        "note": "generated rather than derived: it differs from its base in silhouette (the gun raised and its trail splayed; the load on the bed)"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "7a5c8029-38be-455b-823a-0fb46f1a3bbd"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the ox plods forward pulling the wagon, the wheels turning; nothing else changes",
+        "attack": "",
+        "die": "a wheel gives way and the wagon tips onto its side, the ox lying down, still at the end; nothing else appears, the ground and background stay empty"
+      }
+    },
+    "camp-cook": {
+      "key": "camp",
+      "variant": "cook",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/camp-cook.png idle S SE E NE N, keyed, 2x, team paint keyed",
+        "seed": 7,
+        "job": "575709fe-3d3d-46c4-b292-a9b293c0bb63",
+        "description": "This sheet shows one loaded ox wagon in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Camp Wagon carrying the cook tent packed for the road: a plank bed on big spoked wooden wheels, drawn by a stocky brown ox, loaded with a big black iron cauldron between two sacks on the folded drab tent fly, a small pennant on a short pole at its back. The scalloped valance along the bed's side and the pennant are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: patched ochre and drab canvas, worn leather, dull steel and black iron, wagon-worn wood. Dark outline.",
+        "note": "generated rather than derived: it differs from its base in silhouette (the gun raised and its trail splayed; the load on the bed)"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "7875db6e-2d28-4051-841c-efa4083a8851"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the ox plods forward pulling the wagon, the wheels turning; nothing else changes",
+        "attack": "",
+        "die": "a wheel gives way and the wagon tips onto its side, the ox lying down, still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "rerolls": {
+        "walk-n": "the cauldron became a pale bundle; \"the big black iron cauldron\u2026 stays exactly as it is\""
+      }
+    }
+  },
   "buildings": {
     "hall-0": {
       "tool": "edit_image_pro_flash",

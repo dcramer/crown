@@ -44,8 +44,9 @@ for (const [id, p] of Object.entries(prompts.units)) {
     const fr = readdirSync(f)
       .filter((n) => n.endsWith(".png"))
       .sort();
-    // `hold`: these frames (by file, 0 the start pose) show the next one instead (a streak drawn in one frame of a blow that's otherwise good)
-    for (const i of p.hold?.[`${action}/${d}`] ?? []) fr[i] = fr[i + 1];
+    // `hold`: these frames (by file, 0 the start pose) show the next one instead, the last the one before (a streak
+    // drawn in one frame of a blow that's otherwise good)
+    for (const i of p.hold?.[`${action}/${d}`] ?? []) fr[i] = fr[i + 1] ?? fr[i - 1];
     return fr.map((n) => url(`${f}/${n}`));
   };
   jobs.push({

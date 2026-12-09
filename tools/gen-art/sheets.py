@@ -1,4 +1,4 @@
-# sheets.py <outdir>: a people's generated sheets in team blue for the owner's ruling (units per group, buildings per Age, PEOPLE=crown|horn|wild|well|rime); run from the repo root
+# sheets.py <outdir>: a people's generated sheets in team blue for the owner's ruling (units per group, buildings per Age, PEOPLE=crown|horn|wild|well|rime|coin); run from the repo root
 import sys, json, os
 from PIL import Image, ImageDraw
 out=sys.argv[1]
@@ -38,6 +38,14 @@ if F=='rime':
     groups=[('line',[('melee','Rimeling'),('cavalry','Lurcher'),('wearer','Glacialisk'),('hand',"The Overmaw's Hand")]),
      ('shooters',[('ranged','Hydrolisk'),('siege','Cold Maw'),('caster','Defroster'),('hild','Hild, Queen of Shards')]),
      ('others',[('worker','Drain'),('worker-haul','Drain, hauling'),('sapper','Brineling'),('air','Mutelisk'),('scout','Overlorn')])]
+if F=='coin':
+    # each squad's first man generated, the rest derived (derive.py); the guns and the camp wagon in every load
+    groups=[('line',[('melee-m0','Triflemen, first man'),('melee-m1','second (derived)'),('melee-m2','third (derived)'),('melee-m3','fourth (derived)'),('melee-m4','fifth (derived)')]),
+     ('shooters',[('ranged-m0','Arbalest Team, first man'),('ranged-m1','second (derived)'),('ranged-m2','third (derived)'),('ribald-m0','Ribald Gun Team, crewman'),('ribald-m1','second (derived)'),('ribald-gun','the Ribald Gun')]),
+     ('riders',[('cavalry-m0','Outrider'),('cavalry-m1','second (derived)'),('caster','Tallyman'),('lairbreaker','Lairbreaker'),('captain','Captain Nell Fourteen-Shares')]),
+     ('powder',[('siege-m0','Powder Cart, crewman'),('siege-m1','second (derived)'),('siege-gun0','the gun limbered'),('siege-gun1','the gun set up'),('sapper-m0','Petardier'),('sapper-m1','second (derived)')]),
+     ('wagons',[('worker-m0','Pikeneers, first man'),('worker-m1','second (derived)'),('worker-m2','third (derived)'),('camp','Camp Wagon'),('camp-seat','Camp Wagon, the HQ packed'),('camp-cook','Camp Wagon, the Cook Tent packed'),('shearman','Shearman')]),
+     ('fliers',[('air','Hired Drake'),('scout','Spyglass Balloon')])]
 k=2
 for g,units in groups:
     tiles=[]
@@ -71,7 +79,11 @@ if F=='rime':
     keys=[('hall','Hatchmaw'),('keep','Lairmaw'),('castle','Hivemaw'),('barracks','Spawning Floe'),('stables','Lurcher Den'),('workshop','Maw Pit'),('arcane','Defroster Mound'),
           ('mill','Hydrolisk Den'),('smith','Devolution Chamber'),('aviary','Mute Spire'),('mineworks','Frost Pit'),('tower','Shrunken Colony'),('tumour','Rime Tumour')]
     ages=1; head='Buildings at their 2x density, 1:1; one look (no Ages)'
-cut=7 if F in ('wild','rime') else 8 if F=='well' else 9
+if F=='coin':
+    keys=[('hall','HQ Camp'),('keep','Fortified Camp'),('castle','Counting House'),('barracks','Muster Post'),('mill','Bolt Yard'),('smith',"Armourer's Wagon"),('stables','Remount Lines'),
+          ('arcane','Tallyhouse'),('aviary','Drake Pens'),('workshop','Powder Store'),('farm','Cook Tent'),('mineworks','Claim'),('tower','Watch Wagon')]
+    ages=1; head='Buildings at their 2x density, 1:1; one look (no Ages)'
+cut=7 if F in ('wild','rime','coin') else 8 if F=='well' else 9
 for part,ks in [('a',keys[:cut]),('b',keys[cut:])]:
     cw,ch=128,max([210]+[b['h'] for b in m['buildings'].values()])
     o=Image.new('RGBA',(cw*ages+120,(ch+8)*len(ks)+30),BG); d=ImageDraw.Draw(o)

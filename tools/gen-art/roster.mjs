@@ -83,9 +83,26 @@ const rime = {
   buildings: ['hall', 'keep', 'castle', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'workshop', 'tower', 'mineworks', 'tumour'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
 };
 
-// (the Company's buildings first: its looks wait on the coordinator's call on its squads' men; the Pavise stays ours)
+// the Company of Zeroes: each man of each squad (`m0`…, render/companyLook.ts), the crewed guns (`gun`, the Powder Cart's
+// `gun0` limbered and `gun1` set), the singles, and the Camp Wagon bare, with its seat and its cook pot (`seat`, `cook`);
+// the prone, rising and crouching poses are drawn from the standing man (genArt.ts); the Pavise stays ours
+const men = (key, n) => Array.from({ length: n }, (_, i) => ({ id: `${key}-m${i}`, key, variant: `m${i}` }));
 const coin = {
-  units: [],
+  units: [
+    ...men('worker', 3),
+    ...men('melee', 5),
+    ...men('ranged', 3),
+    ...men('ribald', 2),
+    { id: 'ribald-gun', key: 'ribald', variant: 'gun' },
+    ...men('siege', 2),
+    { id: 'siege-gun0', key: 'siege', variant: 'gun0' },
+    { id: 'siege-gun1', key: 'siege', variant: 'gun1' },
+    ...men('sapper', 2),
+    ...men('cavalry', 2),
+    ...['caster', 'captain', 'lairbreaker', 'shearman', 'air', 'scout', 'camp'].map((key) => ({ id: key, key, variant: '' })),
+    { id: 'camp-seat', key: 'camp', variant: 'seat' },
+    { id: 'camp-cook', key: 'camp', variant: 'cook' },
+  ],
   buildings: ['hall', 'keep', 'castle', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'workshop', 'tower', 'farm', 'mineworks'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
 };
 

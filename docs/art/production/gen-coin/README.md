@@ -1,19 +1,28 @@
-# The Company of Zeroes in generated art, at 2× density (buildings first, switched off)
+# The Company of Zeroes in generated art, at 2× density (switched off)
 
-Every Company building but the Pavise: the HQ Camp, Fortified Camp and Counting House, the Muster Post, Bolt Yard,
-Armourer's Wagon, Remount Lines, Tallyhouse, Drake Pens, Powder Store, Watch Wagon, Cook Tent and Claim. PixelLab drew
-them from our own sprites at twice our pixel density, as the other peoples' are (`docs/art/production/gen-crown/`
-explains the engine side). The looks are next, once the coordinator has ruled on the squads' men (19 looks across the
-squads, against the budget). The Pavise, the camp wagons a building packs into, and the HUD busts stay ours.
+Every Company unit and every Company building but the Pavise. PixelLab drew them from our own sprites at twice our
+pixel density, as the other peoples' are (`docs/art/production/gen-crown/` explains the engine side). The Company stays
+switched off until the coordinator has ruled on the whole, so it switches on once. The Pavise and the HUD busts stay
+ours.
 
 ## Plates
 
-`base-{day,night}.png` and `town{a,b,c}-{day,night}.png`: main on the left, this build on the right, at the 1080p
-default, with `'coin'` added to `GEN` on this build's server:
+Main on the left, this build on the right, at the 1080p default, with `'coin'` added to `GEN` on this build's server:
 
 ```
-node tools/gen-art/plates.mjs docs/art/production/gen-coin --people coin --main <main's server> --url <this build's server> --only base,town
+node tools/gen-art/plates.mjs docs/art/production/gen-coin --people coin --main <main's server> --url <this build's server> --only base,town,fight,fightnight,crowd,shot,teams
+PEOPLE=coin python3 tools/gen-art/sheets.py docs/art/production/gen-coin
 ```
+
+| Plate | What |
+|---|---|
+| `base-{day,night}.png` | The base at the 1080p default zoom (4×), squads about it |
+| `town{a,b,c}-{day,night}.png` | Every Company building over three plates |
+| `fight.png`, `fight-night.png` | The Company against the Empire, four seconds into the clash, by day and under the night grade |
+| `fight-teams.png` | The same fight on this build alone, the Company in red against a red Empire, then in teal |
+| `crowd.png` | The whole roster mixed, half of them walking |
+| `shot-1280x720.png` | A 1280×720 window as played, HUD on |
+| `sheets-units-{line,shooters,riders,powder,wagons,fliers}.png`, `sheets-buildings-{a,b}.png` | The sheets themselves in team blue, each derived man under his squad's first |
 
 ## How it's made
 
@@ -34,8 +43,60 @@ its team paint keyed magenta, at 2×, redrawn by one edit on seed 7. What's new:
   glow is ours doubled, with its cores kept only where the generated look is lit. Before this, the camps' cauldrons and
   fires threw a dim speck where ours lay a wide amber pool.
 - **Values**: `PEOPLE=coin python3 tools/gen-art/value.py` puts every building at 0.78–1.24 of ours.
-- **Spend**: 105 generations of the Tier 2 subscription (17 edits). Credits untouched.
+
+### The men
+
+Each squad fields different men (`render/companyLook.ts`: a coat, a hat, a beard, the hand he holds his weapon in,
+his place in the step), and a man pinned, rising or in cover takes a pose of his own. The coordinator's budget rule
+(2026-12-08): a look is generated where it differs in silhouette or in kit seen at play size, and derived by processing
+where it differs only in colour or a detail too small to see.
+
+**Generated** (19 looks, `prompts.json` units with an `edit`): each squad's first man (`worker-m0`, `melee-m0`,
+`ranged-m0`, `ribald-m0`, `siege-m0`, `sapper-m0`, `cavalry-m0`); the Tallyman, the Lairbreaker, Captain Nell
+Fourteen-Shares, the Hired Drake, the Spyglass Balloon and the Shearman; the Ribald Gun (`ribald-gun`); the Powder Cart limbered
+(`siege-gun0`) and set up (`siege-gun1`); the camp wagon, and its two loads (`camp-seat`, the HQ's pavilion;
+`camp-cook`, the Cook Tent's cauldron). The gun set up and the two loads were first planned as derived, but they
+change shape, so they were generated.
+
+**Derived** (no PixelLab call):
+
+- **The squads' other men** (`worker-m1` `-m2`, `melee-m1`…`-m4`, `ranged-m1` `-m2`, `ribald-m1`, `siege-m1`,
+  `sapper-m1`, `cavalry-m1`; `derive` in `prompts.json`, made by `tools/gen-art/derive.py`). Each is his squad's
+  first man's sheet recoloured: where our two men differ under the generated idle, that generated colour takes our
+  other man's hue and half his chroma at its own value, so the take's shading stays. The generated coats came darker
+  and duller than ours, so the men differ less than ours do: a greener sleeve, a paler coat. The hat's shape, the
+  beard and the weapon hand are not carried over (two texels at 1×), and the second Outrider's pony turns from the
+  generated dun to ours' brown. His step is the game's (`companyLook.ts`), so no two men of a squad still walk in time.
+- **Rising (`k`) and in cover (`c`)**: `genArt.ts` kneels the man's own 2× frames as `companiesUnits.ts` kneels ours
+  (everything above the knee let down three of our pixels): rising, his idle for every frame but the fall; in cover,
+  his idle and his shot, walking upright.
+- **Pinned (`p`)**: ours, as drawn (a man flat on his belly is a different silhouette, and the budget held it back).
+
+**Clips** are pixminimax, four frames, as the Rimeswarm's. Rerolls and held frames are in `prompts.json` (`rerolls`,
+`drop`, `hold`):
+
+- The front and back shots of the Ribald Gun Team's crewman turned him side-on; "still facing the viewer" fixed both.
+- The Hired Drake's shot drew a beam of light down from the gun from the front and the side, through two rewordings
+  ("no flash, no beam", then "nothing is fired"), and the front lost its saddle cloth. The first takes stay with their
+  one streaked frame held (`hold` now takes the last frame back one). Its back shot and its fall back-right were
+  rerolled clean.
+- The Shearman's swivel gun and the set-up Powder Cart flashed the whole wagon gold, or threw a pillar of flash, on
+  their first frame of firing: held.
+- The Ribald Gun's walk back-right became a wagon of casks, and the cook wagon's walk from behind lost its cauldron:
+  rerolled.
+- **Never seen**: the limbered Powder Cart never fires and the set-up one never walks (`companyLook.ts`), so their
+  malformed shot and walk are left as drawn.
+- **Team colour**: `teamcheck.mjs --gen` flagged the Hired Drake, the Spyglass Balloon, the Lairbreaker and the Captain
+  against seat 7's teal (ΔE 15–19; the Captain at 8% share). `teamUp: 1` on all four and `widen: 1` on the Captain clear
+  them: 0 flagged.
+
+- **Spend**: the buildings 105 generations (17 edits). The men about 450 more: 26 edits (three rerolled on seed 8
+  for a pale hat or a lost saddle cloth), 19 imports, 53 clips and 11 single-facing rerolls. Credits untouched ($14.31);
+  855 of the cycle's 5,000 left.
 
 ## Known gaps
 
+- The Lairbreaker's hat crown draws up into a peak in his side chop and fall: rerolled once, the same; it reads as a
+  plume.
+- The derived men differ less than ours (above).
 - The Bolt Yard's pennant flies on the archery butt's stand with no pole of its own, and the Muster Post's pole is short.

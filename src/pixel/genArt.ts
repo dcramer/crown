@@ -67,7 +67,39 @@ export function preloadGen(): Promise<void> {
 
 /** A look's frames at 2× (our layout, our anchor doubled), or null where it has none (the Empire's Trebuchet). */
 export function genUnit(f: Faction, k: UnitKey, variant: string): { frames: Pix[][]; sets: FrameSet[] } | null {
-  return units.get(f + k + variant) ?? null;
+  const u = units.get(f + k + variant);
+  if (u || f !== 'coin' || !/^m\d+[kc]$/.test(variant)) return u ?? null;
+  const man = units.get(f + k + variant.slice(0, -1));
+  if (!man) return null;
+  // a Company man getting up (`k`) or crouched in cover (`c`): his own 2× frames on their knees, as ours are
+  // (companiesUnits.ts risingFrames, coverFrames)
+  const at: Record<string, [number, number]> = {};
+  let c = 0;
+  for (const s of man.sets) (at[s.action] = [c, c + s.n]), (c += s.n);
+  const [i0, i1] = at.idle ?? [0, 1],
+    [d0] = at.die ?? [c],
+    [a0, a1] = at.attack ?? [0, 0];
+  const rising = variant.endsWith('k');
+  const frames = man.frames.map((row) => {
+    let foot = row[i0].h - 1;
+    while (foot > 0 && !row[i0].px.subarray(foot * row[i0].w, (foot + 1) * row[i0].w).some((v) => v)) foot--;
+    const low = (i: number) => (rising ? i < d0 : (i >= i0 && i < i1) || (i >= a0 && i < a1));
+    return row.map((p, i) => (low(i) ? kneel(rising ? row[i0] : p, foot) : p));
+  });
+  const out = { frames, sets: man.sets };
+  units.set(f + k + variant, out);
+  return out;
+}
+
+/** A 2× man on his knees: everything above the knee (two of our pixels over his soles) let down three of ours. */
+function kneel(p: Pix, foot: number): Pix {
+  const q = new Pix(p.w, p.h),
+    knee = foot - 3;
+  for (let y = 0; y < p.h; y++) {
+    const from = y >= knee ? y : y - 6;
+    if (from >= 0) q.px.set(p.px.subarray(from * p.w, (from + 1) * p.w), y * p.w);
+  }
+  return q;
 }
 
 /**
