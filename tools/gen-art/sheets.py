@@ -39,12 +39,12 @@ if F=='rime':
      ('shooters',[('ranged','Hydrolisk'),('siege','Cold Maw'),('caster','Defroster'),('hild','Hild, Queen of Shards')]),
      ('others',[('worker','Drain'),('worker-haul','Drain, hauling'),('sapper','Brineling'),('air','Mutelisk'),('scout','Overlorn')])]
 if F=='coin':
-    # each squad's first man generated, the rest derived (derive.py); the guns and the camp wagon in every load
-    groups=[('line',[('melee-m0','Triflemen, first man'),('melee-m1','second (derived)'),('melee-m2','third (derived)'),('melee-m3','fourth (derived)'),('melee-m4','fifth (derived)')]),
-     ('shooters',[('ranged-m0','Arbalest Team, first man'),('ranged-m1','second (derived)'),('ranged-m2','third (derived)'),('ribald-m0','Ribald Gun Team, crewman'),('ribald-m1','second (derived)'),('ribald-gun','the Ribald Gun')]),
-     ('riders',[('cavalry-m0','Outrider'),('cavalry-m1','second (derived)'),('caster','Tallyman'),('lairbreaker','Lairbreaker'),('captain','Captain Nell Fourteen-Shares')]),
-     ('powder',[('siege-m0','Powder Cart, crewman'),('siege-m1','second (derived)'),('siege-gun0','the gun limbered'),('siege-gun1','the gun set up'),('sapper-m0','Petardier'),('sapper-m1','second (derived)')]),
-     ('wagons',[('worker-m0','Pikeneers, first man'),('worker-m1','second (derived)'),('worker-m2','third (derived)'),('camp','Camp Wagon'),('camp-seat','Camp Wagon, the HQ packed'),('camp-cook','Camp Wagon, the Cook Tent packed'),('shearman','Shearman')]),
+    # each squad's men, each generated from his own sprite; the guns and the camp wagon in every load
+    groups=[('line',[('melee-m0','Triflemen, first man'),('melee-m1','second'),('melee-m2','third'),('melee-m3','fourth'),('melee-m4','fifth')]),
+     ('shooters',[('ranged-m0','Arbalest Team, first man'),('ranged-m1','second'),('ranged-m2','third'),('ribald-m0','Ribald Gun Team, crewman'),('ribald-m1','second'),('ribald-gun','the Ribald Gun')]),
+     ('riders',[('cavalry-m0','Outrider'),('cavalry-m1','second'),('caster','Tallyman'),('lairbreaker','Lairbreaker'),('captain','Captain Nell Fourteen-Shares')]),
+     ('powder',[('siege-m0','Powder Cart, crewman'),('siege-m1','second'),('siege-gun0','the gun limbered'),('siege-gun1','the gun set up'),('sapper-m0','Petardier'),('sapper-m1','second')]),
+     ('wagons',[('worker-m0','Pikeneers, first man'),('worker-m1','second'),('worker-m2','third'),('camp','Camp Wagon'),('camp-seat','Camp Wagon, the HQ packed'),('camp-cook','Camp Wagon, the Cook Tent packed'),('shearman','Shearman')]),
      ('fliers',[('air','Hired Drake'),('scout','Spyglass Balloon')])]
 if F=='neutral':
     groups=[('creatures',[('critter','Sheep (no team paint)'),('troll','Hill Troll'),('warg','Warg'),('pedlar',"Pedlar's Wagon (its attack, never shown, ours)")])]
