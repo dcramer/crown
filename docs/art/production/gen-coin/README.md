@@ -1,8 +1,8 @@
-# The Company of Zeroes in generated art, at 2× density (switched off)
+# The Company of Zeroes in generated art, at 2× density
 
 Every Company unit and every Company building but the Pavise. PixelLab drew them from our own sprites at twice our
-pixel density, as the other peoples' are (`docs/art/production/gen-crown/` explains the engine side). The Company stays
-switched off until the coordinator has ruled on the whole, so it switches on once. The Pavise and the HUD busts stay
+pixel density, as the other peoples' are (`docs/art/production/gen-crown/` explains the engine side). Switched on
+(2026-12-09, the coordinator's OK on the plates). The Pavise and the HUD busts stay
 ours.
 
 ## Plates
@@ -98,5 +98,9 @@ change shape, so they were generated.
 
 - The Lairbreaker's hat crown draws up into a peak in his side chop and fall: rerolled once, the same; it reads as a
   plume.
-- The derived men differ less than ours (above).
+- **Owed: the twelve derived men** (`worker-m1` `-m2`, `melee-m1`…`-m4`, `ranged-m1` `-m2`, `ribald-m1`, `siege-m1`,
+  `sapper-m1`, `cavalry-m1`). The coordinator accepted them for now (2026-12-09), but they lose the hats, beards and weapon
+  hands that tell our men apart, so a squad reads as clones up close. Squads still read apart from each other, by the lead
+  man and the kit. Generate them properly once the neutrals and the doodads are done, from what this cycle has left, or
+  after the 2027-01-08 reset.
 - The Bolt Yard's pennant flies on the archery butt's stand with no pole of its own, and the Muster Post's pole is short.

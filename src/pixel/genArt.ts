@@ -11,7 +11,7 @@ import type { FrameSet } from './mwUnits';
 import type { BuildingKey, Faction, UnitKey } from '../core/defs';
 
 /** The peoples drawn in generated art (each has public/gen/<people>/meta.json). */
-const GEN: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime'];
+const GEN: Faction[] = ['crown', 'horn', 'wild', 'well', 'rime', 'coin'];
 
 interface Meta {
   units: Record<string, { key?: string; variant: string; fw: number; fh: number; cols: number; rows: number; sets: FrameSet[] }>;
