@@ -13,16 +13,15 @@
 import * as THREE from 'three';
 import { QuadBatch } from './QuadBatch';
 import { PPU } from './Renderer';
-import { rgb } from '../pixel/palette';
 import { SHADOW } from '../pixel/trees';
 import type { PixelTerrain } from '../world/PixelTerrain';
 
 const ATLAS_W = 512;
 
-/** An atlas texel's alpha: 0 clear, else 255 leafy, 254 ink, 253 anything else (bark, snow, stone), told from the
- * stamp's colour before any tone (the painter's softenCanopy tests). */
-function texel(c: number) {
-  const [r, g, b] = rgb(c);
+/** An atlas texel's alpha: 0 clear, else 255 leafy, 254 ink, 253 anything else (bark, snow, stone), told from its
+ * painted colour as the painter's softenCanopy tells them (so a theme whose tone takes ink off grey keeps black seams,
+ * as it bakes). */
+function texel([r, g, b]: [number, number, number]) {
   const ink = r === g && g === b && r <= 0x17;
   return ink ? 254 : g > r && g > b && g > 60 ? 255 : 253;
 }
@@ -53,8 +52,7 @@ uniform vec3 uSeam;
 varying vec2 vUv;
 varying float vShade;
 varying float vSides;
-// ink and leaf as the painter's softenCanopy tells them, read from the atlas alpha (texel() below): told from the stamp's
-// own colour, before the theme's tone, so an autumn's orange crowns seam as a summer's green ones do
+// ink and leaf as the painter's softenCanopy tells them, read from the atlas alpha (texel() below)
 bool ink(vec4 c) { return abs(c.a * 255.0 - 254.0) < 0.5; }
 // (past the stamp's edge, the crown or sward beside it)
 float leafy(vec4 c) { return c.a < 0.5 || c.a > 254.5 / 255.0 ? 1.0 : 0.0; }
@@ -133,12 +131,13 @@ export class TreeSprites {
           const q = [C === A && C !== D && A !== B ? A : P, A === B && A !== C && B !== D ? B : P, D === C && D !== B && C !== A ? C : P, B === D && B !== A && D !== C ? D : P];
           for (let j = 0; j < 4; j++) {
             if (!q[j]) continue;
-            const [r, g, b] = this.colour(q[j], raw);
+            const v = this.colour(q[j], raw),
+              [r, g, b] = v;
             const o = ((cell.y + py * 2 + (j >> 1)) * ATLAS_W + cell.x + px * 2 + (j & 1)) * 4;
             data[o] = r;
             data[o + 1] = g;
             data[o + 2] = b;
-            data[o + 3] = texel(q[j]);
+            data[o + 3] = texel(v);
           }
         }
     });
@@ -236,12 +235,12 @@ export class TreeSprites {
           const i = (y * m.w + x) * 4,
             o = ((cell.y + y) * W + cell.x + x) * 4;
           const on = d[i + 3] > 127;
-          const c = (lift(d[i]) << 16) | (lift(d[i + 1]) << 8) | lift(d[i + 2]);
-          const [r, g, b] = on ? this.colour(c, raw) : [0, 0, 0];
+          const v = this.colour((lift(d[i]) << 16) | (lift(d[i + 1]) << 8) | lift(d[i + 2]), raw);
+          const [r, g, b] = on ? v : [0, 0, 0];
           data[o] = r;
           data[o + 1] = g;
           data[o + 2] = b;
-          data[o + 3] = on ? texel(c) : 0;
+          data[o + 3] = on ? texel(v) : 0;
         }
     }
     this.atlas.needsUpdate = true;

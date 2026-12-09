@@ -144,24 +144,32 @@ and the five remaining boulders.
 The woods of every theme now draw as sprites. Each theme's art comes from a folder under `public/gen/trees/`
 (`SPRITE_ART` in `src/world/PixelTerrain.ts`, '' for none). The atlas takes each texel through the painter's own colour
 path, graded and then toned by the theme (`PixelTerrain.spriteColour`), so a theme's tone, a winter's snowy stamps and
-the per-tree shade carry over as they bake. Ink and leaf for the seams are told from the stamp's colour before the tone
-and kept in the atlas alpha, so an autumn crown seams as a summer one does. The seam colour is the painter's, graded
+the per-tree shade carry over as they bake. Ink and leaf for the seams are told from the painted colour, as the painter
+tells them, and kept in the atlas alpha. (Told before the tone, a swamp wood's ink went to seams the baked one keeps
+black, and its crowns parted less.) The seam colour is the painter's, graded
 and toned (it was raw before, a level off). `?treeart=<folder>` tries another folder's art on a map to judge it.
 
-The forest's generated stamps, toned, beside baked (plates `theme-<map>-day.png` and `-night.png`; units walking
-along both edges of each map's densest wood near the home seat):
+Plates in `themes/`: one dense wood per theme near the home seat, with units walking along both its edges.
+`?trees=baked` is on the left and the drawing as landed on the right, by day, at night and at 2× by day:
+`winter-winterfold-*`, `autumn-tithefields-*`, `swamp-march-*`, `wasteland-waste-*` and `volcanic-hearthmouth-*`.
 
-| Theme (map) | The forest's 2× art, toned | Now |
+| Theme (map) | Drawn with | Beside baked (mean value of the plate, baked / sprites, day and night) |
 |---|---|---|
-| Wasteland (Waste) | Better by day and at night: each ash crown has its lit top, where baked is a black mass | the forest's art |
-| Volcanic (Hearthmouth) | Better by day, level at night | the forest's art |
-| Autumn (Tithefields) | Mixed: the broadleaf crowns gain, the pines speckle (`theme-tithe-day-2x.png`): the autumn ramp takes their darkest step to near black | ours, doubled |
-| Swamp (March) | Worse: the swamp's tone maps by value alone, so the generated detail flattens into one mat and the crowns stop parting (`theme-march-day-2x.png`) | ours, doubled |
-| Winter (Winterfold) | Its stamps carry snow, so the forest's art doesn't serve; ours doubled match baked (`theme-winter-*`) | ours, doubled |
+| Winter (Winterfold) | ours, doubled | 105.7 / 106.0, 79.6 / 79.3 |
+| Autumn (Tithefields) | ours, doubled | 72.9 / 73.2, 59.1 / 59.4 |
+| Swamp (March) | ours, doubled | 41.8 / 41.7, 38.6 / 38.3 |
+| Wasteland (Waste) | the forest's 2× art, toned | 49.7 / 51.6, 48.3 / 49.2 |
+| Volcanic (Hearthmouth) | the forest's 2× art, toned | 49.0 / 49.3, 42.3 / 42.4 |
 
-Ours, doubled, measure within a level of baked in each wood, and units behind a wood walk behind its crowns.
-The winter, autumn and swamp art is with the PixelLab session. Our winter stamps for it to follow are in
-`tools/gen-art/trees/ours-winter/` (`MAP=winter node tools/gen-art/trees/export.mjs`).
+- **Ours, doubled (winter, autumn, swamp).** At 2× they match baked texel for texel at the crown edges. The ground's
+  shader doubles the baked woods by the same Scale2x at density 2, so the doubling adds no jaggier diagonal or
+  blobbier corner than baked shows. The gain is the occlusion: units behind a wood walk behind its crowns.
+- **The forest's art, toned (wasteland, volcanic).** On the Waste each ash crown keeps a lit top and parts from its
+  neighbours, where baked is one dark mass; the take's detail shows as a fine speckle at 2×. On Hearthmouth it is
+  close to baked, a little more broken up by day.
+- **Rejected:** the forest's art toned onto autumn and swamp (`themes/rejected-forest-art-on-*`). On autumn the pines
+  speckle black, because the autumn ramp takes their darkest step to near black. On the swamp the crowns flatten into
+  a mat, because its tone maps by value alone. Both themes wait for their own processed art.
 
 **The frame after the title.** The stamps' load had run in one go: up to 220 ms of main-thread work in a dev build,
 with frames of 51–132 ms around it. The images now decode off the main thread (`createImageBitmap`), fold into the
