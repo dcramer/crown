@@ -26,7 +26,7 @@ node tools/gen-art/plates.mjs --main <main's server> --url <this build's server>
 
 ## How it's made
 
-- **Source.** `tools/gen-art/prompts.json` records every call: the edits, the imports, the clips, and each reroll
+- **Source.** `tools/gen-art/crown/prompts.json` records every call: the edits, the imports, the clips, and each reroll
   with why it was rerolled.
 - **Characters.**
   - Each look is a PixelLab character drawn from our own sprite.

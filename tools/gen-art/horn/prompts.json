@@ -1,0 +1,1313 @@
+{
+  "about": "The Gnash's generated art (docs/art/production/gen-horn/): every PixelLab call behind the checked-in sheets, as crown/prompts.json is for the Empire. Inputs: ours/<id>.png is our own sprite (tools/gen-art/export.mjs, PEOPLE=horn), keyed = its team paint painted magenta by value onto six magentas (#500048 #800074 #b000a0 #d800c8 #f030e0 #ff80f4) that process.mjs keys to TEAM_KEY, 2x = nearest-neighbour. A unit is our five idle facings at 2x in one grid, redrawn finely by one edit, split back, imported as a v3 character and animated in v3. A building is our sprite at 2x redrawn by one edit. Palette correction is off: it shredded the team cloth (the pilot's first takes). PixelLab's terms: outputs are not used to train any model. Never generated at build time.",
+  "tint": 1,
+  "units": {
+    "melee": {
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/melee.png idle S SE E NE N, keyed, 2x, one 3x2 grid (68x56 cells)",
+        "seed": 7,
+        "job": "8d770e5d-6172-49da-80f2-9d00a58d2656",
+        "description": "This sheet shows one squat foot soldier in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A broad, squat horde conscript: a horned leather cap with two curving pale bone horns, a soot-dark hide jerkin with tarnished bronze plates and rivets, a round shield on a bronze rim with a bronze boss, a short heavy blade. The shield's face and the wrap round his hips are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: soot black, tarnished bronze, bone, hide. Dark outline.",
+        "rejected": {
+          "job": "12c0a47b-cbeb-42c4-a307-9a7f11493a07",
+          "why": "palette correction on: the shield's and wrap's team cloth shredded to specks"
+        }
+      },
+      "key": "melee",
+      "variant": "",
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "3b7592eb-284a-479e-996c-c61698ed0612"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "marches forward with short heavy steps and legs wide, the round shield held forward in front of him; nothing else changes",
+        "attack": "hacks the short heavy blade forward low beside the shield and pulls it back, the shield staying in front of him; nothing else appears",
+        "die": "is struck, drops the blade and falls backward flat onto the ground, lying still at the end, the shield falling with him; nothing else appears"
+      },
+      "team": {
+        "why": "team share 0.59 of ours (the shield patterned, little hide): the edit edited again, imported and animated anew in pixminimax",
+        "edit": {
+          "tool": "edit_image_pro_flash",
+          "source": "the gen edit (edit/melee.png)",
+          "seed": 7,
+          "job": "85fa9ae5-01f2-4439-ba96-6e1900fd207a",
+          "description": "the whole face of his round shield SOLID flat magenta to its rim; a broad SOLID magenta loincloth"
+        },
+        "import": "79c5d3a1-36e0-45c2-9512-9fe371004a75",
+        "mode": "pixminimax",
+        "actions": {
+          "walk": "marches forward with short heavy steps and legs wide, the round shield held forward in front of him; nothing else changes",
+          "attack": "hacks the short heavy blade forward low beside the shield and pulls it back, the shield staying in front of him; nothing else appears",
+          "die": "is struck, drops the blade and falls backward flat onto the ground, lying still at the end, the shield falling with him; nothing else appears"
+        },
+        "edit_s": {
+          "tool": "edit_image_pro_flash",
+          "source": "the team take's S and SE side by side",
+          "seed": 7,
+          "job": "9ba2c018-0c40-434e-99c8-929647868d37",
+          "why": "the first team edit left the south and south-east shields patterned bronze (0.17 of ours)"
+        },
+        "first_import": "79c5d3a1-36e0-45c2-9512-9fe371004a75"
+      },
+      "superseded": {
+        "import": {
+          "tool": "create_character",
+          "mode": "v3",
+          "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+          "id": "c8109c2e-6a28-4ce3-8772-3bf7662ff466"
+        },
+        "actions": {
+          "walk": "marches forward with short heavy steps and legs wide, the round shield held forward in front of him, unchanged in shape and colour every frame",
+          "attack": "hacks the short heavy blade forward low beside the shield and pulls it back; the round shield stays in front of him, unchanged in shape and colour every frame; never raises the blade above his head",
+          "die": "is struck, drops the blade and falls backward flat onto the ground, the shield falling with him; no flash, no effects"
+        },
+        "rerolls": []
+      },
+      "rerolls": []
+    },
+    "worker": {
+      "key": "worker",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/worker.png idle S SE E NE N, keyed, 2x, 3x2 grid (60x52 cells)",
+        "seed": 7,
+        "job": "6871b9f0-c203-4abd-9fc2-074f8f8439d3"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "8fd7976d-ee82-4b82-b218-2d861ef014a2"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "trudges forward bent double under the heavy sack with short plodding steps; nothing else changes",
+        "attack": "swings the mending mallet from shoulder height down to the ground in a hard blow, never above the head, the sack staying on his back; nothing else appears",
+        "die": "collapses forward onto his knees and falls flat on his face, lying still at the end, the sack tumbling off; nothing else appears"
+      },
+      "team": {
+        "why": "team share 0.55 of ours: the edit edited again (the sack in smooth magenta hide; seed 7 came back speckled), imported and animated anew in pixminimax",
+        "edit": {
+          "tool": "edit_image_pro_flash",
+          "source": "the gen edit (edit/worker.png)",
+          "seed": 11,
+          "job": "6849178c-d890-4336-aea3-672e3d62cca0",
+          "description": "one broad band of flat magenta hide round the middle of the sack",
+          "rejected": [
+            {
+              "seed": 7,
+              "job": "6f47439c-7dab-48bd-8aa9-24d1399c6d80",
+              "why": "speckled"
+            },
+            {
+              "seed": 11,
+              "job": "5baf3f26-1229-4fc3-922e-c612cb9f6a37",
+              "why": "the whole sack magenta: 3x our share, and a red sack topped with green crystals read as a strawberry",
+              "import": "ababb8eb-060f-4b2a-b047-2cba9aa7aebe"
+            }
+          ]
+        },
+        "mode": "pixminimax"
+      },
+      "superseded": {
+        "import": {
+          "tool": "create_character",
+          "mode": "v3",
+          "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+          "id": "61201008-61bc-42e0-a71a-7f97c80f4e0f"
+        },
+        "actions": {
+          "walk": "trudges forward bent double under the heavy sack, short plodding steps",
+          "attack": "swings the mending mallet from shoulder height down to the ground in a hard blow, never above the head, the sack staying on his back",
+          "die": "collapses forward onto his knees and falls flat on his face, the sack tumbling off; no effects"
+        },
+        "rerolls": [],
+        "drop": []
+      },
+      "rerolls": []
+    },
+    "caster": {
+      "key": "caster",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/caster.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "b46cacd4-54d7-4825-851a-9d76884f0d61"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "2730f8e6-9ed1-4082-94a4-0e6a7d441a55"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward slowly, the tall staff upright in one hand, the robe swaying, the hood and mask unchanged",
+        "attack": "raises the staff high so the crystal in its crook is over her head and thrusts her other black hand forward, casting, then lowers them; no effects, no projectile",
+        "die": "is struck, crumples and falls to the ground in her robe, the staff falling beside her; no effects"
+      },
+      "rerolls": [
+        {
+          "clip": "attack",
+          "dirs": [
+            "south",
+            "north"
+          ],
+          "group": "5e33a9b1-f062-4630-b8c1-371d44121163",
+          "why": "white flashes at the staff",
+          "action": "... no flash, no light, no sparks, no projectile, no effects"
+        }
+      ]
+    },
+    "sapper": {
+      "key": "sapper",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/sapper.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "bc894f0a-d03b-47f4-9725-6b7c88a33aab"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "726145be-c3e5-401e-aae5-ebb95c8c27a2"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "hurries forward bent low with quick short steps, the keg on his back; nothing else changes",
+        "attack": "swings the keg down off his back and slams it onto the ground in front of him, then crouches back; nothing else appears",
+        "die": "is struck and falls flat on his face, lying still at the end, the keg rolling off his back; nothing else appears"
+      },
+      "rerolls": [],
+      "team": {
+        "why": "team share 0.54 of ours: the edit edited again (magenta hood and apron), imported and animated anew in pixminimax",
+        "edit": {
+          "tool": "edit_image_pro_flash",
+          "source": "the gen edit (edit/sapper.png)",
+          "seed": 7,
+          "job": "ccd3b362-704b-4d2a-bfa2-22f1a48e0598"
+        },
+        "mode": "pixminimax"
+      },
+      "superseded": {
+        "import": {
+          "tool": "create_character",
+          "mode": "v3",
+          "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+          "id": "afc20c74-4152-4e23-bede-1c33cfa7ee8b"
+        },
+        "actions": {
+          "walk": "sprints forward bent double with quick short steps, the keg strapped high on his back; nothing flies off, no dust",
+          "attack": "swings the keg down off his back and slams it onto the ground in front of him, then crouches back; no explosion, no smoke, no flash, no effects",
+          "die": "is struck and falls flat on his face, the keg rolling off his back; no effects"
+        },
+        "rerolls": [
+          {
+            "clip": "attack",
+            "dirs": [
+              "south"
+            ],
+            "group": "fd7874a0-a98e-4052-8c71-38df16da2b15",
+            "why": "a pale smoke ghost over him"
+          },
+          {
+            "clip": "walk",
+            "dirs": [
+              "north"
+            ],
+            "group": "b8040800-0c03-4e8e-a6c8-be1bf5d63da2",
+            "why": "a pale puff in a stride"
+          },
+          {
+            "clip": "attack",
+            "dirs": [
+              "south",
+              "north"
+            ],
+            "group": "5537370f-aa2f-4655-9b50-44c889a864b4",
+            "why": "a lit fuse (a pale flame) on the keg",
+            "action": "... the keg is unlit, it has no fuse and nothing burns; no fire, no smoke, no dust, no effects"
+          },
+          {
+            "clip": "walk",
+            "dirs": [
+              "east",
+              "north"
+            ],
+            "group": "3fd1f669-d7a4-4ebe-a61e-9ddf98c0df5f",
+            "why": "a lit fuse on the keg"
+          }
+        ],
+        "drop": [
+          "walk-y/east"
+        ]
+      }
+    },
+    "ranged": {
+      "key": "ranged",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ranged.png idle S SE E NE N, keyed, 2x, 2 columns",
+        "seed": 7,
+        "job": "3bbfb950-3454-4645-863f-79134470d163"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "7e2582f9-bdd6-46e3-9468-12fe2ba4ca43"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward with steady squat steps, the long bronze rocket tube held level on his shoulder, unchanged in shape every frame",
+        "attack": "drops to one knee and fires the rocket tube from his shoulder, the tube kicking back once, then rises; no smoke, no flash, no projectile",
+        "die": "is struck, staggers and falls to the ground, the launcher falling beside him; no effects"
+      },
+      "rerolls": [
+        {
+          "clip": "attack",
+          "dirs": [
+            "east",
+            "north-east",
+            "north"
+          ],
+          "group": "e04bad23-fe9e-4f88-bb95-371849cc365e",
+          "why": "muzzle flashes baked in (the game fires its own)"
+        },
+        {
+          "clip": "die",
+          "dirs": [
+            "south-east",
+            "east",
+            "north-east"
+          ],
+          "group": "727edabf-1633-4c52-ba45-c6bc2ebc7074",
+          "why": "green and white sparks"
+        },
+        {
+          "clip": "walk",
+          "dirs": [
+            "north-east"
+          ],
+          "group": "85d4e67b-8047-470a-b168-9ec83ba20fa9",
+          "why": "a red streamer trailing"
+        }
+      ],
+      "drop": [
+        "die-x/south-east",
+        "die-x/east",
+        "attack-x/north-east"
+      ],
+      "left": "the shot facing east and north keeps a small muzzle flash, and the fall facing south-east and east a green crackle in its first frame (rerolled once; the rerolls drew smoke clouds and a pale tube)"
+    },
+    "borrowed": {
+      "key": "borrowed",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/borrowed.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "e02fa973-7938-4c77-90b3-820a89b1bf54"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "b3801051-f449-450e-8fad-3acfe25382b3"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "shambles forward with dragging, lurching steps, arms reaching out ahead; nothing else changes",
+        "attack": "lunges and claws down with both rotten hands, then sways back; nothing else appears",
+        "die": "is struck, its body gives way and it collapses into a heap on the ground, lying still at the end; nothing else appears"
+      },
+      "rerolls": [],
+      "team": {
+        "why": "team share 0.61 of ours: the edit edited again (a magenta hide tabard; seed 7 came back speckled), imported and animated anew in pixminimax",
+        "edit": {
+          "tool": "edit_image_pro_flash",
+          "source": "the gen edit (edit/borrowed.png)",
+          "seed": 11,
+          "job": "e70fd323-6479-4242-9086-20384b71df67",
+          "rejected": {
+            "seed": 7,
+            "job": "f8f84d9e-2e09-40ff-979b-221ca42f6279",
+            "why": "speckled"
+          }
+        },
+        "mode": "pixminimax"
+      },
+      "superseded": {
+        "import": {
+          "tool": "create_character",
+          "mode": "v3",
+          "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+          "id": "75c9218d-eed6-41e0-ad65-83534d066c6c"
+        },
+        "actions": {
+          "walk": "shambles forward with dragging, lurching steps, arms reaching out ahead; no dust, no effects",
+          "attack": "lunges and claws down with both rotten hands, then sways back; no motion lines, no swoosh, no effects",
+          "die": "is struck, its body gives way and it collapses into a heap on the ground; no smoke, no effects"
+        },
+        "rerolls": [
+          {
+            "clip": "attack",
+            "dirs": [
+              "south-east",
+              "north"
+            ],
+            "group": "f7a3f5fa-3621-487e-9c36-163287188b2a",
+            "why": "a pale swoosh; a green ring"
+          },
+          {
+            "clip": "walk",
+            "dirs": [
+              "north"
+            ],
+            "group": "2f500765-e9cb-4094-986b-94e8b601ac5d",
+            "why": "the head-wrap flickered pale"
+          },
+          {
+            "clip": "die",
+            "dirs": [
+              "south-east",
+              "north"
+            ],
+            "group": "29f61194-e0e8-4664-bf5a-e1928c501574",
+            "why": "a pale arc and a green ring in the fall"
+          }
+        ],
+        "drop": []
+      }
+    },
+    "oldtusk": {
+      "key": "oldtusk",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/oldtusk.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "d8f74e97-696d-4b62-9aae-0f2621c100da"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "7b7c7762-f658-4325-8894-c51c20caf576"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward with heavy stomping steps, weapon held ready; no dust, no effects",
+        "attack": "thrusts her tall staff forward in both hands, jabbing with the bronze claw, then pulls it back upright; the staff keeps its shape; no light, no trails, no arcs, no effects",
+        "die": "is struck, sinks to her knees and falls onto her side, the staff dropping beside her; no light, no effects"
+      },
+      "rerolls": [
+        {
+          "clip": "attack",
+          "dirs": [
+            "all"
+          ],
+          "group": "42ca0f2f-ba4c-42de-9f82-97cc3cee1d0c",
+          "why": "an overhead chop drew great green swoosh arcs: a staff jab instead (the first take, group b6cec64f, is not used)"
+        },
+        {
+          "clip": "walk",
+          "dirs": [
+            "south-east"
+          ],
+          "group": "7c77a54b-1838-4e43-8261-555d2275587f",
+          "why": "a slab of her hem came loose",
+          "action": "walks forward with slow heavy steps, leaning on her tall staff, the mantle hanging still; nothing comes loose, no effects"
+        }
+      ]
+    },
+    "scout": {
+      "key": "scout",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/scout.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "84c57ac2-4040-47b3-8ada-160d00269e50"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "e26bb025-32bc-463e-92d4-7a0912d2e17d"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "walk",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "floats forward, the balloon bobbing gently up and down, the little propeller turning; no clouds, no effects",
+        "attack": "(none: it does not fight; the attack set is its walk)",
+        "die": "the balloon bursts and collapses, falling down out of the sky; the basket crashes to the ground and the empty magenta-panelled bladder falls flat in a heap over it; no smoke, no effects"
+      },
+      "rerolls": [
+        {
+          "clip": "walk",
+          "dirs": [
+            "south-east",
+            "east"
+          ],
+          "group": "695c0266-cb22-4150-bcd1-47f54b3e2fab",
+          "why": "the team panel on the balloon came and went"
+        },
+        {
+          "clip": "die",
+          "dirs": [
+            "all"
+          ],
+          "group": "65e720a0-c075-4d30-81e2-5292651730d6",
+          "why": "the first death (c4a06bc7) stayed aloft and lost its panel"
+        }
+      ]
+    },
+    "hogvester": {
+      "key": "hogvester",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/hogvester.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "3a4a06e4-9ca9-4632-95ff-19d086da441f"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "06be3ccb-6c4e-439e-839f-7246649a90a6"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the boar plods forward with heavy steps, straining in its harness, dragging the iron sledge behind it; the sledge and its load keep their shape; no dust, no effects",
+        "attack": "the boar stands in place, lowers its head and roots and paws at the ground, then lifts its head; the sledge stays still and keeps its shape; no dust, no effects (its work at a field: the game plays the attack set)",
+        "die": "the boar is struck, staggers and topples onto its side in the harness, the sledge tipping and spilling some crystal; no smoke, no glow, no effects"
+      },
+      "rerolls": [
+        {
+          "clip": "walk",
+          "dirs": [
+            "south-east",
+            "north"
+          ],
+          "group": "8e71dcac-683a-4e99-9f16-8630ce6cf0e2",
+          "why": "green wisps rose off the load; antlers grew on the boar"
+        },
+        {
+          "clip": "attack",
+          "dirs": [
+            "north-east",
+            "north"
+          ],
+          "group": "5eb5a17e-aff3-47f6-8f7f-716978671ce3",
+          "why": "a sign on a pole appeared; the boar turned to face south"
+        },
+        {
+          "clip": "walk",
+          "dirs": [
+            "north"
+          ],
+          "group": "81306acf-4a1a-442f-a79b-0dad21ff7716",
+          "why": "a smoke squiggle over the load (the second take)"
+        }
+      ]
+    },
+    "cavalry": {
+      "key": "cavalry",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/cavalry.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "22636669-237c-4198-a4b2-5dcdfaaeab7a"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "e844a675-13a9-4a56-a71d-08f603c96a84"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the war boar charges forward at a running gallop, the rider leaning low with the glaive couched; no dust, no effects",
+        "attack": "the rider thrusts the glaive forward and down from the boar's back while the boar tosses its tusks, then both recover; no motion lines, no swoosh, no effects",
+        "die": "the boar is struck, stumbles and crashes down onto its side, throwing the rider to the ground beside it; no dust, no effects"
+      },
+      "rerolls": [
+        {
+          "clip": "walk",
+          "dirs": [
+            "south-east",
+            "north"
+          ],
+          "group": "f290ac20-4458-405e-97f4-ae9981e88ede",
+          "why": "red blobs flew off the blanket; a spark"
+        },
+        {
+          "clip": "die",
+          "dirs": [
+            "north"
+          ],
+          "group": "8908f965-a9d4-4b45-943a-53b90c6e1dd4",
+          "why": "the boar turned into something like an elephant"
+        }
+      ],
+      "drop": [
+        "walk-x/north"
+      ]
+    },
+    "air": {
+      "key": "air",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/air.png idle S SE E NE N, keyed, 2x, 2 columns",
+        "seed": 7,
+        "job": "36af5e3c-6b24-4ba6-a28b-ec92c5afe110"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "e4d7c00e-1517-416d-8227-4a37e97debc0"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "flies forward, bobbing gently, the two fan pods spinning, her little legs dangling; no clouds, no wind lines, no effects",
+        "attack": "hovers and dips her snout, the rocket rack under her belly tilting down and kicking once as she fires, then levels out; no fire, no smoke, no projectile, no effects",
+        "die": "the fan pods stall and she tumbles down out of the air and crashes onto the ground on her side; no smoke, no fire, no effects"
+      },
+      "rerolls": [
+        {
+          "clip": "attack",
+          "dirs": [
+            "south",
+            "south-east",
+            "east"
+          ],
+          "group": "8503de29-7899-4772-85eb-90d8c29d81ed",
+          "why": "firing drew flashes and turned her pale, the team hide gone: a dip of the snout instead",
+          "action": "hovering, she dips her snout down sharply and bobs back up, the fan pods spinning; her colours, her magenta hide and her shape stay exactly the same every frame; no light, no flash, no fire, no smoke, no effects"
+        },
+        {
+          "clip": "attack",
+          "dirs": [
+            "north-east",
+            "north"
+          ],
+          "group": "1a79dfc3-ae71-40e0-b2a0-fc5980b943f3",
+          "why": "as south"
+        },
+        {
+          "clip": "attack",
+          "dirs": [
+            "east"
+          ],
+          "group": "1b1e0006-13c6-4c18-ad17-89fbd5ec62cd",
+          "why": "a flash again (reworded: an identical request returns the old clip)"
+        },
+        {
+          "clip": "die",
+          "dirs": [
+            "south",
+            "south-east",
+            "east"
+          ],
+          "group": "50518888-0623-458a-83ae-7677a1b0ce46",
+          "why": "the fall was pale and yellow, the hide gone"
+        },
+        {
+          "clip": "die",
+          "dirs": [
+            "east"
+          ],
+          "group": "0e175731-95a6-4df6-b838-3af7f731b35b",
+          "why": "still pale (reworded)"
+        },
+        {
+          "clip": "attack",
+          "dirs": [
+            "north-east"
+          ],
+          "group": "59bc4c5a-1cd3-4430-a86a-355381cc1977",
+          "why": "flashes again (reworded)"
+        }
+      ]
+    },
+    "tankard": {
+      "key": "tankard",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/tankard.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "3406d9d4-1247-4a57-8a09-69c794b70db8"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "8da6892f-efe3-4e97-8927-eac9712a92ed"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the two warriors lean in and shove the tankard forward on its spoked wheels with heavy steps, the wheels turning; the green flame at the spout stays small; no smoke, no dust, no effects",
+        "attack": "the two warriors heave the tankard up and tip its spout forward, pouring, then set it back down; no fire, no flame burst, no smoke, no effects",
+        "die": "the two warriors are struck and fall, and the tankard tips over onto its side and comes to rest; no fire, no smoke, no effects"
+      },
+      "rerolls": [
+        {
+          "clip": "die",
+          "dirs": [
+            "south-east",
+            "east",
+            "north"
+          ],
+          "group": "671495db-4017-4a4e-8bf0-f288c076faf3",
+          "why": "smoke; a bright green splash; white arcs"
+        }
+      ]
+    },
+    "camp": {
+      "key": "camp",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/camp.png idle S SE E NE N, keyed, 2x, 2x2 grid (S SE E NE) and the north alone",
+        "seed": 7,
+        "job": "8dc086ab-6ec6-44ae-8960-873d96aa3a36",
+        "north": {
+          "job": "50c7474a-6552-41c2-be97-e96461bec59a",
+          "source": "ours/camp.png idle N alone, keyed, 2x"
+        }
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "8b640017-777b-41a9-83f9-9fb3ea8d286e"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "walk",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the yak plods forward with slow heavy steps under its load, the folded yurt swaying a little; the load keeps its shape; no dust, no effects",
+        "attack": "(none: it does not fight; the attack set is its walk)",
+        "die": "the yak is struck, sinks to its knees and slumps onto its side, the folded yurt load sliding to the ground; no dust, no effects"
+      },
+      "rerolls": [
+        {
+          "clip": "walk",
+          "dirs": [
+            "south-east",
+            "north-east"
+          ],
+          "group": "d2bb1acb-7cd0-4b16-bcc5-b904c492827b",
+          "why": "the team cloth broke into patches"
+        },
+        {
+          "clip": "die",
+          "dirs": [
+            "south",
+            "south-east",
+            "east",
+            "north-east",
+            "north"
+          ],
+          "group": "afd7189a-1732-42d2-8992-bd290915c65e",
+          "mode": "pixminimax",
+          "why": "the yak stood while its load came off, the cloth gone"
+        }
+      ]
+    },
+    "siege": {
+      "key": "siege",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/siege.png idle S SE E NE N, keyed, 2x, 2x2 grid (S SE E NE) and the north alone",
+        "seed": 7,
+        "job": "ef47c430-4e26-4b40-8890-e35f33426d50",
+        "north": {
+          "job": "510605bf-3931-414e-9558-55c3cbdeb5fb",
+          "source": "ours/siege.png idle N alone, keyed, 2x"
+        }
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "0d946903-f2c8-40de-ae84-be933516dbf9"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the war boar plods forward with heavy steps in its harness, towing the cannon, the spoked wheels turning; the cannon keeps its shape; no dust, no effects",
+        "attack": "the boar plants its feet and the cannon behind it kicks back once on its wheels as it fires, then settles; no smoke, no flash, no fire, no projectile, no effects",
+        "die": "(pixminimax) the boar is struck, stumbles and collapses onto its side, the cannon tipping over behind it; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "walk",
+          "dirs": [
+            "south",
+            "south-east",
+            "east",
+            "north-east"
+          ],
+          "group": "830522ab-e9da-47f5-9af2-bb44f01471e3",
+          "why": "smoke puffs from the barrel"
+        },
+        {
+          "clip": "attack",
+          "dirs": [
+            "south",
+            "south-east",
+            "east",
+            "north-east",
+            "north"
+          ],
+          "group": "a201d30c-fc42-45e7-9e9f-91f6bcf49a37",
+          "why": "muzzle flashes and smoke (the game fires its own): a jolt back, nothing from the barrel"
+        },
+        {
+          "clip": "walk",
+          "dirs": [
+            "south",
+            "south-east",
+            "east",
+            "north-east"
+          ],
+          "group": "59559e78-7e10-4b58-8e71-07cfc096cd8e",
+          "mode": "pixminimax",
+          "why": "v3 drew muzzle smoke twice: pixminimax",
+          "action": "the boar walks forward with slow heavy steps, legs moving, the cannon rolling behind it; nothing else changes"
+        },
+        {
+          "clip": "attack",
+          "dirs": [
+            "south-east",
+            "east",
+            "north-east"
+          ],
+          "group": "f6553804-d02f-421a-ac16-4c25e54ae115",
+          "mode": "pixminimax",
+          "why": "v3 flashed twice: pixminimax",
+          "action": "the boar stamps its front hooves and tosses its head, the cannon jolting back a little on its wheels; nothing else changes"
+        },
+        {
+          "clip": "die",
+          "dirs": [
+            "south",
+            "south-east",
+            "east"
+          ],
+          "group": "f15be797-62b0-4d38-b9ff-bcf3450e6fc8",
+          "mode": "pixminimax",
+          "why": "it reared and never fell"
+        }
+      ]
+    },
+    "ranged-spotter": {
+      "key": "ranged",
+      "variant": "spotter",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ranged-spotter.png idle S SE E NE N, keyed, 2x, the gen ranged edit (edit/ranged.png) edited again: marker pole and magenta pennant added",
+        "seed": 7,
+        "job": "325a6cd1-31a0-45d4-a1e3-7fcb139609c7"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "4d94850a-5025-4a5d-8f3a-5a4c37e23c0b"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walking forward with short heavy steps, the rocket tube on his shoulder, the marker pole upright behind him and its pennant streaming back; no dust, no effects",
+        "attack": "he braces, aims the rocket tube on his shoulder and rocks back with its kick, then steadies; no flash, no smoke, no fire, no rocket, no effects",
+        "die": "is struck, staggers and falls to the ground, the rocket tube and the marker pole falling beside him; no effects"
+      },
+      "rerolls": [
+        {
+          "clip": "attack",
+          "dirs": [
+            "south",
+            "east",
+            "north"
+          ],
+          "group": "fda6ea97-b594-4ffa-bf15-42cf3d67ef54",
+          "why": "muzzle flashes"
+        },
+        {
+          "clip": "attack",
+          "dirs": [
+            "east",
+            "north"
+          ],
+          "group": "d713d83f-dc99-4d29-b4ed-df3b019d26fd",
+          "mode": "pixminimax",
+          "why": "flashes twice in v3"
+        },
+        {
+          "clip": "die",
+          "dirs": [
+            "south",
+            "east"
+          ],
+          "group": "0252d4cc-1f92-49bf-a5dc-a1464b5fd03a",
+          "mode": "pixminimax",
+          "why": "a green splash and white streaks"
+        }
+      ]
+    },
+    "hogvester-sledge0": {
+      "key": "hogvester",
+      "variant": "sledge0",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/hogvester-sledge0.png idle S SE E NE N, keyed, 2x, the gen hogvester edit (edit/hogvester.png) edited again: the sledge emptied",
+        "seed": 7,
+        "job": "69e8b2dc-d618-4769-8de1-7478e0c8e3cf"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "cc667797-0f19-4566-87c2-7817ecc9945c"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the boar plods forward with heavy steps, straining in its harness, dragging the empty iron sledge behind it; the sledge keeps its shape and stays empty; no dust, no effects",
+        "attack": "the boar stands in place, lowers its head and roots and paws at the ground, then lifts its head; the empty sledge stays still and keeps its shape; no dust, no effects",
+        "die": "the boar is struck, staggers and topples onto its side in the harness, the empty sledge tipping; no smoke, no glow, no effects"
+      },
+      "rerolls": [],
+      "team": {
+        "why": "team share about 0.6 of ours (the blanket patterned pale): the edit edited again for one solid magenta blanket, imported and animated anew in pixminimax; the north clips ask for the boar seen from behind (it turned to face the camera)",
+        "edit": {
+          "tool": "edit_image_pro_flash",
+          "seed": 7,
+          "job": "3d94d2bb-4b13-4ac7-b798-c9ac62e93043"
+        },
+        "mode": "pixminimax"
+      },
+      "superseded": {
+        "import": {
+          "tool": "create_character",
+          "mode": "v3",
+          "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+          "id": "c47201c8-bf8e-4d4b-9263-1a802d482824"
+        },
+        "rerolls": [
+          {
+            "clip": "walk",
+            "dirs": [
+              "east",
+              "north"
+            ],
+            "group": "5935efc7-1fe1-4e76-bd3b-5ccb41059b72",
+            "mode": "pixminimax",
+            "why": "a ring and smoke puffs over the boar"
+          },
+          {
+            "clip": "die",
+            "dirs": [
+              "east",
+              "north-east",
+              "north"
+            ],
+            "group": "05efef52-c04e-4044-bd02-64d42805dc09",
+            "mode": "pixminimax",
+            "why": "smoke clouds and sparks"
+          },
+          {
+            "clip": "attack",
+            "dirs": [
+              "north"
+            ],
+            "group": "907e416c-5a28-419c-878a-c6506b9ce999",
+            "mode": "pixminimax",
+            "why": "the boar turned round to face the camera"
+          }
+        ]
+      }
+    },
+    "hogvester-sledge1": {
+      "key": "hogvester",
+      "variant": "sledge1",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/hogvester-sledge1.png idle S SE E NE N, keyed, 2x, the gen hogvester edit (edit/hogvester.png) edited again: the sledge half full",
+        "seed": 7,
+        "job": "fbd0d852-470c-4fc3-bf82-6d78efaf084c"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "33c6355e-b067-4880-b990-ec6b54227e32"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "(pixminimax) the boar walks forward with heavy steps, straining in its harness, the sledge dragging behind; nothing else changes",
+        "attack": "(pixminimax) the boar stands in place, lowers its head and roots and paws at the ground, then lifts its head; the sledge stays still; nothing else changes",
+        "die": "(pixminimax) the boar is struck, staggers and topples onto its side in the harness, the sledge tipping; nothing else appears"
+      },
+      "rerolls": [],
+      "team": {
+        "why": "team share about 0.6 of ours (the blanket patterned pale): the edit edited again for one solid magenta blanket, imported and animated anew in pixminimax; the north clips ask for the boar seen from behind (it turned to face the camera)",
+        "edit": {
+          "tool": "edit_image_pro_flash",
+          "seed": 7,
+          "job": "8c49aceb-8655-4cc7-b6ce-c8c16c68aea3"
+        },
+        "mode": "pixminimax"
+      },
+      "superseded": {
+        "import": {
+          "tool": "create_character",
+          "mode": "v3",
+          "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+          "id": "319d0238-bdfa-4b2b-9406-aeb3294b6ae7"
+        },
+        "rerolls": [
+          {
+            "clip": "attack",
+            "dirs": [
+              "north"
+            ],
+            "group": "354f3533-e9f7-4ba7-9492-e472cbb90ab2",
+            "mode": "pixminimax",
+            "why": "the boar turned round to face the camera"
+          }
+        ]
+      }
+    },
+    "tusker": {
+      "key": "tusker",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/tusker.png idle, each facing alone, keyed, 2x (too big for one grid)",
+        "seed": 7,
+        "job": "944e9297-2838-4e4e-aa5c-7d0c47efeece",
+        "facings": {
+          "south": "944e9297-2838-4e4e-aa5c-7d0c47efeece",
+          "south-east": "0c26b294-bec7-4fad-8c31-2cc604e4c52e",
+          "east": "004f2109-8101-4517-9e10-c59235754d6f",
+          "north-east": "fcc77ab0-1d5a-42ab-8abd-77b985e814d6",
+          "north": "6cb825f3-264f-47cc-928f-39e15b0f99d7"
+        }
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "efb9d7c4-00df-42a6-8779-16c2609fc740"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "(pixminimax) the huge beast walks forward with slow, heavy, swaying steps, its legs moving; the riders and the howdah on its back stay as they are; nothing else changes",
+        "attack": "(pixminimax) the huge beast plants its feet, lowers its head and gores forward with its great tusks, then lifts its head again; the riders and the howdah stay on its back; nothing else appears",
+        "die": "(pixminimax) the huge beast staggers, its legs buckle and it collapses heavily onto its side, lying still at the end, the howdah crushed beside it; nothing else appears"
+      }
+    }
+  },
+  "animation": {
+    "tool": "animate_character",
+    "mode": "v3",
+    "frame_count": 4,
+    "keep_first_frame": true,
+    "directions": [
+      "south",
+      "south-east",
+      "east",
+      "north-east",
+      "north"
+    ],
+    "palette": "the look's own colours after the edit"
+  },
+  "buildings": {
+    "hall-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/hall-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "5f4942cf-de81-476c-b033-ae801c83cdd5",
+      "description": "This is a coarse, blocky sprite of a horde's Construction Yurt enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A big round yurt of laced, patched, smoke-darkened hide over a timber frame, its roof ring of tarred wood, a door under a mounted horned skull and curving bone tusks; a tall tarred timber crane beside it with a bronze-capped arm, a rope and a hanging bin of glowing yellow-green crystal. The two hanging banners and the band round the yurt's foot are SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: soot, bronze, bone, dark hide. Dark outline, rich textures of hide, lacing and timber grain.",
+      "rejected": {
+        "job": "738b93b5-ca3e-4c47-8f04-7ab3b2068bca",
+        "why": "palette correction on: the banners and band shredded"
+      },
+      "panes": []
+    },
+    "keep-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/keep-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "73f878ac-bdc1-4136-92e7-8ebe801e5630",
+      "panes": [],
+      "description": "This is a coarse, blocky sprite of a horde's Raven Tower enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A big round yurt of laced, patched, smoke-darkened hide over a timber frame, the door under a mounted horned skull and curving bone tusks; a tall log tower stood astride its dome with a great stretched-hide ear turning on top and a raven on its rim; a tall tarred timber crane beside it with a hanging bin of glowing yellow-green crystal. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline."
+    },
+    "castle-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/castle-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "5399ba0e-b652-4b55-a550-8f8f212794cb",
+      "description": "This is a coarse, blocky sprite of a horde's Temple enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A big round yurt of hide tarred soot-black, on a ring of dark night stone, a spire of raw jagged glowing yellow-green crystal bursting from its crown, the door under a mounted horned skull and an arch of curving bone tusks, hanging hide banners; a tall tarred timber crane beside it with a hanging bin of crystal. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "barracks-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/barracks-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "894c23bb-f544-4445-8431-a36a5aea708a",
+      "description": "This is a coarse, blocky sprite of a horde's barracks, the Hand of Gnash, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A long log hall under a roof of laced dark hide, and out of its roof a great riveted bronze fist, knuckles to the sky, a glowing yellow-green crystal shard clenched in it and hide bound round the wrist. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "refinery-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/refinery-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "202ffd68-7553-48b1-99de-1df1c42b8fe9",
+      "description": "This is a coarse, blocky sprite of a horde's crystal refinery enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. The Bitterium Refinery: a great staved timber vat bound in bronze hoops, boiling with glowing yellow-green liquid under a hide hood, a hopper ramp of planks running down from it, iron pipes to a tall soot-black stack. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "mineworks-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mineworks-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "bc5bbe81-433e-43ca-81d6-cdcdf9103cb7",
+      "description": "This is a coarse, blocky sprite of a horde's crystal pump enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. The Bitter Blossom: a thorny flower of jagged glowing yellow-green crystal shards broken up out of a heap of dark rock, its petals hard faceted shards lit on the left, its heart aglow, a bellows of tarred board and smoked hide on the rocks at its foot, a pennant on a pole. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "mill-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mill-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 11,
+      "job": "d667fd6d-2e95-49ab-8a0b-c96244fc5791",
+      "description": "This is a coarse, blocky sprite of a horde's Rocket Pit enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A log-revetted pit dug into the ground, a tall tarred timber launch gantry stood over it with a great dark riveted bronze rocket upright in it, nose to the sky, its fins green, a broad wide band of hide wrapped round the rocket's middle, a hide awning over a filling bench, powder kegs. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": [],
+      "rejected": [
+        {
+          "job": "7e5aef50-42b4-4d67-913f-d826f24b9425",
+          "seed": 7,
+          "why": "the team band round the rocket came back cream, and the whole pit 1.5x our value"
+        }
+      ]
+    },
+    "smith-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/smith-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "20943d6b-aa35-4133-83a9-1998c81ac3b7",
+      "description": "This is a coarse, blocky sprite of a horde's Bloodforge enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A fieldstone furnace domed like a kiln, its round mouth white-hot with glowing yellow-green fire, a tall bronze-banded soot-black stack over it, an anvil and a quench trough before it, cleavers racked under a hide lean-to. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "leywell-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/leywell-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "f0209093-afcd-4cd1-9100-f1761123322d",
+      "description": "This is a coarse, blocky sprite of a horde's Spirit Well enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A ring of rough stones round a dark pool where pale violet spirits rise, a peaked hide canopy over it on bone poles, a small drum beside it. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "tower-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/tower-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "242c7957-a17d-4de6-b751-2e6f0a669a98",
+      "description": "This is a coarse, blocky sprite of a horde's Lookout tower enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tarred timber tower on four braced legs, and on its platform a great round disc of glowing yellow-green crystal in a riveted bronze ring, a hide banner hanging under the platform. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "cannontower-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/cannontower-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "d717a3cf-3cfb-4085-99f4-efce40733bac",
+      "description": "This is a coarse, blocky sprite of a horde's Tusla Coil defence tower enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tarred mast on a cairn of field stone and logs, wound with stacked bronze rings that narrow upward to a bronze claw holding a glowing yellow-green crystal shard, hides lashed round its foot, sharpened bone stakes. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "stables-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/stables-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "d7e1cf9d-741d-4531-b39b-a7a43902b3a3",
+      "description": "This is a coarse, blocky sprite of a horde's Boar Pens enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A low stall roofed with laced dark hide at the back, a rough log pen fence across the front, and high on two posts over its gate a great mounted boar's head with its tusks up. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "arcane-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/arcane-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 11,
+      "job": "b0f9fa96-6a00-4582-920d-520d9efe8cb1",
+      "description": "This is a coarse, blocky sprite of a horde's Shrine of the Hand enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall slab of black night stone on a stepped stone plinth, a hand print burnt through it glowing yellow-green, bronze braziers either side with green flame, hide drapes on bone stakes behind. The team hide is SOLID flat bright magenta to its edges, one unbroken colour with no pattern, border or patches. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": [],
+      "rejected": [
+        {
+          "job": "fed0632e-61f8-449a-997a-f0ce20f37555",
+          "seed": 7,
+          "why": "the drapes drawn thin: team 0.68 of ours"
+        }
+      ]
+    },
+    "aviary-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/aviary-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "3fb953f1-d5fc-440a-ae5d-bd4f66185464",
+      "description": "This is a coarse, blocky sprite of a horde's Hellipad enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A raised deck of dark logs on posts, a landing ring painted on it in bone with a boar's snout at its heart, small crystal lamps glowing yellow-green at the corners, a windsock pennant on a pole, fuel kegs and rocks by the ramp. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "workshop-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/workshop-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "999c1d37-15b4-406b-8ab0-3dd31747e400",
+      "description": "This is a coarse, blocky sprite of a horde's Alchemist Den enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A low shed roofed in laced dark hide and, beside it, a great riveted bronze still: a pot-bellied tank on a firebox, its swan-neck pipe arched over the shed to a condenser dripping yellow-green into a vat. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "chapel-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/chapel-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 11,
+      "job": "22b0b53b-b1f0-452b-ae55-9ce51eee0b9a",
+      "description": "This is a coarse, blocky sprite of a horde's Altar of Blood enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A stepped dark stone altar under an arch of two great curving tusks, the slab black with old blood, a boar's skull on it, a long hide banner hung between the tusks, green-burning braziers either side. The team hide is SOLID flat bright magenta to its edges, one unbroken colour with no pattern, border or patches. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": [],
+      "rejected": [
+        {
+          "job": "9240a77d-88dc-458d-8fb2-02c2155286a6",
+          "seed": 7,
+          "why": "a pale border round the banner: team 0.61 of ours"
+        }
+      ]
+    },
+    "guardtower-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/guardtower-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "5cd342f7-e2d5-49ca-9fd1-530aa088fb6a",
+      "description": "This is a coarse, blocky sprite of a horde's Obelisk of Night enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall narrow needle of polished black stone on a plinth ringed with curving bone tusks, a violet stone glowing at its tip, a hide drape round its foot. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "farm-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/farm-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 11,
+      "job": "030f1af9-5b37-40ab-8746-94429153c1c1",
+      "description": "This is a coarse, blocky sprite of a horde's Power Drum enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A great war drum on a frame of timber and curving horns: a staved shell wrapped in hide between bronze rims, a pale rawhide head, two bone-knobbed beaters raised over it, a hide hung on the frame. The team hide is SOLID flat bright magenta to its edges, one unbroken colour with no pattern, border or patches. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": [],
+      "rejected": [
+        {
+          "job": "719e40b3-2792-41b9-8f41-cc3417984032",
+          "seed": 7,
+          "why": "the drum band mottled with dark patches: team 0.60 of ours"
+        }
+      ]
+    },
+    "farm-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/farm-1.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "ecbf0dcd-f95b-4b47-82d7-8e58788bc689",
+      "description": "This is a coarse, blocky sprite of a horde's Power Drums enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. Two squat war drums side by side, staved shells wrapped in hide between bronze rims, pale rawhide heads with a glint of green, bone-knobbed beaters, an iron rod between them. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    },
+    "farm-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/farm-2.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 11,
+      "job": "acb33422-b1ed-47d2-b685-2ca4a815e39b",
+      "description": "This is a coarse, blocky sprite of a horde's Power Drum enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A war drum raised high on a braced timber stand: a staved shell wrapped in hide between bronze rims, a pale rawhide head, bone-knobbed beaters raised over it, an iron rod over it. The team hide is SOLID flat bright magenta to its edges, one unbroken colour with no pattern, border or patches. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": [],
+      "rejected": [
+        {
+          "job": "5ae5cb4b-3c2d-4f16-b2bc-572df853a6ce",
+          "seed": 7,
+          "why": "the drum band mottled: team 0.74 of ours"
+        }
+      ]
+    },
+    "farm-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/farm-3.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "7b9b0a01-0441-4e6b-898d-6fcd9c0bcbbb",
+      "description": "This is a coarse, blocky sprite of a horde's Power Drum enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A great squat war drum on a ring of stones: a staved shell wrapped in hide between bronze rims, a pale rawhide head, a tall iron rod rising from its middle with crossed bone beaters, its tip charged. Every magenta area is SOLID flat bright magenta hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours. Dark outline.",
+      "panes": []
+    }
+  }
+}

@@ -114,7 +114,9 @@ function rawArt(f: Faction, k: BuildingKey, links: number): Pix | null {
   if (k === 'wall') return null;
   // the Empire's art in the side's Age (the Age in the high bits of links, as paintMW reads it)
   // (the generated look at 2×, its windows in our palette: pixel/genArt.ts)
-  if (f === 'crown') return genBuilding(k, links) ?? empireArt(k, 'built', links >> 4, links & 15) ?? heroFor(f, k)?.draw() ?? null;
+  const gen = genBuilding(f, k, links);
+  if (gen) return gen;
+  if (f === 'crown') return empireArt(k, 'built', links >> 4, links & 15) ?? heroFor(f, k)?.draw() ?? null;
   const wild = f === 'wild' ? WILD_HERO[k] : f === 'rime' ? RIME_HERO[k] : f === 'coin' ? COIN_HERO[k] : undefined;
   if (wild) return wild.draw();
   // (the Gnash beat Power Drums, drawn per plot by heroFor)

@@ -1,5 +1,5 @@
-// The generated art's one processing step: PixelLab's downloads (tools/gen-art/crown/raw/, from the calls in
-// prompts.json) -> the sheets the game loads (public/gen/crown/<id>.png + meta.json, pixel/genArt.ts).
+// The generated art's one processing step: PixelLab's downloads (tools/gen-art/<people>/raw/, from the calls in
+// <people>/prompts.json) -> the sheets the game loads (public/gen/<people>/<id>.png + meta.json, pixel/genArt.ts).
 //
 // Units: each facing's idle (the character's rotation, or an edited start frame in raw/<unit>/start/<dir>.png) and
 // its walk, attack and death clips, laid out as our sheet is (8 rows S, SE, E, NE, N, NW, W, SW; the west half
@@ -7,16 +7,17 @@
 // row, centred on our figure), walk and attack held on that foot row. Buildings: the finished look, standing on
 // our sprite's foot row at twice its canvas. Every pixel is snapped to the colours of our own sprite (the kit's
 // palette, tools/gen-art/export.mjs) and the prompts' magenta keyed to the team placeholder (TEAM_KEY).
-//   node tools/gen-art/process.mjs [id ...]
+//   PEOPLE=horn node tools/gen-art/process.mjs [id ...]   (PEOPLE defaults to crown)
 import { chromium } from 'playwright-core';
 import { existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 
 const here = new URL('.', import.meta.url).pathname;
-const OURS = `${here}crown/ours`,
-  RAW = `${here}crown/raw`,
-  OUT = `${here}../../public/gen/crown`;
+const people = process.env.PEOPLE ?? 'crown';
+const OURS = `${here}${people}/ours`,
+  RAW = `${here}${people}/raw`,
+  OUT = `${here}../../public/gen/${people}`;
 mkdirSync(OUT, { recursive: true });
-const prompts = JSON.parse(readFileSync(`${here}prompts.json`, 'utf8'));
+const prompts = JSON.parse(readFileSync(`${here}${people}/prompts.json`, 'utf8'));
 const ours = JSON.parse(readFileSync(`${OURS}/meta.json`, 'utf8'));
 const only = process.argv.slice(2);
 const url = (p) => 'data:image/png;base64,' + readFileSync(p).toString('base64');
@@ -53,7 +54,7 @@ for (const [id, p] of Object.entries(prompts.units)) {
 }
 for (const [id, p] of Object.entries(prompts.buildings)) {
   if ((only.length && !only.includes(id)) || !existsSync(`${RAW}/${id}.png`)) continue;
-  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), lift: p.lift ?? 0, panes: p.panes ?? null });
+  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), lift: p.lift ?? 0, panes: p.panes ?? null, tint: prompts.tint ?? 0.5 });
 }
 
 const b = await chromium.launch({ executablePath: `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` });
@@ -141,7 +142,8 @@ async function run(job) {
   // each grey pixel's rank among the take's greys gives the value at that rank among ours (or its own, if darker), so
   // a broad wall lands on our wall's step, not the highlight's, and no more of the take is near-white than of ours. Takes drift pale and
   // cream (the late Ages most); a per-sheet darkening chased that one sheet at a time. Greyed too: a cream kept warm
-  // snaps to tan rather than the Empire's stone, and lights like a lamp under the night grade.
+  // snaps to tan rather than the Empire's stone, and lights like a lamp under the night grade. (`tint` in a people's
+  // prompts.json: how much of a grey's tint it keeps; the Gnash's hide keeps all of its tan.)
   const stony = (d, i) => {
     const mx = Math.max(d[i], d[i + 1], d[i + 2]),
       mn = Math.min(d[i], d[i + 1], d[i + 2]);
@@ -164,7 +166,7 @@ async function run(job) {
         // (a step under ours: fine 2× grain over a broad wall reads paler than our 1× blocks at the same mean; and
         // darkened only, so a slit or a doorway the take drew darker than ours stays dark)
         to = Math.min(l, 0.9 * ours[Math.min(ours.length - 1, Math.floor((rank / take.length) * ours.length))]);
-      for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round(to + (d[i + c] - l) * 0.5)));
+      for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round(to + (d[i + c] - l) * job.tint)));
     });
   };
   const snap = (im, up = 0) => {
@@ -210,7 +212,9 @@ async function run(job) {
       const share = (f) => comp.filter((q) => f(im.data[q * 4], im.data[q * 4 + 1], im.data[q * 4 + 2])).length / comp.length;
       const pale = share((r, g, b) => luma(r, g, b) > 150);
       const dust = share((r, g, b) => luma(r, g, b) > 50 && Math.max(r, g, b) - Math.min(r, g, b) < 16); // grey puffs off the feet
-      if (comp.length < least || pale > 0.5 || dust > 0.5) for (const q of comp) (im.data[q * 4 + 3] = 0), dropped++;
+      // a piece a quarter the figure's size is part of it, come loose by a texel (a Hogvester's grey iron sledge off its chain)
+      const big = comp.length * 4 >= comps[0].length;
+      if (comp.length < least || (!big && (pale > 0.5 || dust > 0.5))) for (const q of comp) (im.data[q * 4 + 3] = 0), dropped++;
     }
     return dropped;
   };

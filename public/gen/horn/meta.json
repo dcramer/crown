@@ -1,0 +1,558 @@
+{
+ "units": {
+  "melee": {
+   "key": "melee",
+   "variant": "",
+   "fw": 64,
+   "fh": 56,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "worker": {
+   "key": "worker",
+   "variant": "",
+   "fw": 64,
+   "fh": 56,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "caster": {
+   "key": "caster",
+   "variant": "",
+   "fw": 64,
+   "fh": 68,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "sapper": {
+   "key": "sapper",
+   "variant": "",
+   "fw": 64,
+   "fh": 56,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "ranged": {
+   "key": "ranged",
+   "variant": "",
+   "fw": 100,
+   "fh": 56,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "borrowed": {
+   "key": "borrowed",
+   "variant": "",
+   "fw": 64,
+   "fh": 56,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "oldtusk": {
+   "key": "oldtusk",
+   "variant": "",
+   "fw": 84,
+   "fh": 88,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "scout": {
+   "key": "scout",
+   "variant": "",
+   "fw": 84,
+   "fh": 100,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "hogvester": {
+   "key": "hogvester",
+   "variant": "",
+   "fw": 128,
+   "fh": 84,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "cavalry": {
+   "key": "cavalry",
+   "variant": "",
+   "fw": 124,
+   "fh": 80,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "air": {
+   "key": "air",
+   "variant": "",
+   "fw": 116,
+   "fh": 92,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "tankard": {
+   "key": "tankard",
+   "variant": "",
+   "fw": 172,
+   "fh": 92,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "camp": {
+   "key": "camp",
+   "variant": "",
+   "fw": 128,
+   "fh": 112,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "siege": {
+   "key": "siege",
+   "variant": "",
+   "fw": 132,
+   "fh": 84,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "ranged-spotter": {
+   "key": "ranged",
+   "variant": "spotter",
+   "fw": 100,
+   "fh": 56,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "hogvester-sledge0": {
+   "key": "hogvester",
+   "variant": "sledge0",
+   "fw": 128,
+   "fh": 84,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "hogvester-sledge1": {
+   "key": "hogvester",
+   "variant": "sledge1",
+   "fw": 128,
+   "fh": 84,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "tusker": {
+   "key": "tusker",
+   "variant": "",
+   "fw": 160,
+   "fh": 176,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  }
+ },
+ "buildings": {
+  "hall-0": {
+   "w": 128,
+   "h": 188
+  },
+  "keep-0": {
+   "w": 128,
+   "h": 212
+  },
+  "castle-0": {
+   "w": 128,
+   "h": 204
+  },
+  "barracks-0": {
+   "w": 96,
+   "h": 140
+  },
+  "refinery-0": {
+   "w": 96,
+   "h": 120
+  },
+  "mineworks-0": {
+   "w": 96,
+   "h": 120
+  },
+  "mill-0": {
+   "w": 96,
+   "h": 156
+  },
+  "smith-0": {
+   "w": 96,
+   "h": 140
+  },
+  "leywell-0": {
+   "w": 64,
+   "h": 108
+  },
+  "tower-0": {
+   "w": 64,
+   "h": 112
+  },
+  "cannontower-0": {
+   "w": 64,
+   "h": 132
+  },
+  "stables-0": {
+   "w": 96,
+   "h": 128
+  },
+  "arcane-0": {
+   "w": 96,
+   "h": 128
+  },
+  "aviary-0": {
+   "w": 96,
+   "h": 124
+  },
+  "workshop-0": {
+   "w": 96,
+   "h": 148
+  },
+  "chapel-0": {
+   "w": 96,
+   "h": 156
+  },
+  "guardtower-0": {
+   "w": 64,
+   "h": 120
+  },
+  "farm-0": {
+   "w": 64,
+   "h": 104
+  },
+  "farm-1": {
+   "w": 64,
+   "h": 104
+  },
+  "farm-2": {
+   "w": 64,
+   "h": 104
+  },
+  "farm-3": {
+   "w": 64,
+   "h": 104
+  }
+ }
+}

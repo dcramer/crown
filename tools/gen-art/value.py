@@ -1,9 +1,10 @@
-# value.py [id ...]: each generated building's mean value against ours (tools/gen-art/crown/ours), over the greys and
+# value.py [id ...]: each generated building's mean value against ours (tools/gen-art/<PEOPLE>/ours, PEOPLE defaults to crown), over the greys and
 # creams (stone, plaster, slate: not dye, gold or wood), and the share of the broad surface above our second-lightest
 # grey. The art director's bar: within about 15% of ours. Run from the repo root.
 import sys, json
 from PIL import Image
-G = 'public/gen/crown'; O = 'tools/gen-art/crown/ours'
+import os
+F = os.environ.get('PEOPLE', 'crown'); G = f'public/gen/{F}'; O = f'tools/gen-art/{F}/ours'
 meta = json.load(open(G + '/meta.json'))['buildings']
 def stats(path):
     im = Image.open(path).convert('RGBA'); px = im.getdata()

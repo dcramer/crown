@@ -1,9 +1,10 @@
-// What the generated art covers: the Empire's looks and its buildings in each Age they show.
+// What the generated art covers, by people: the Empire's looks and its buildings in each Age they show; the Gnash's
+// looks (the Rocket Spotter, the Hogvester's sledge empty and part full) and buildings (each Power Drum rig: `v`, links).
 // (`variant`: the look play draws, Looks.ts unitVariant / empireUnits.ts EMPIRE_LOOKS: the Militia is the melee's look 0,
 // the Archer the ranged's look 1; `id` names the sheet, the key alone for a unit's first look)
 const looks = (key, ns) => ns.map((n, i) => ({ id: i ? `${key}-${n}` : key, key, variant: n ? String(n) : '' }));
 // (the Trebuchet and the wall stay ours this round, the Empire owner's ruling)
-export const ROSTER = {
+const crown = {
   units: [
     { id: 'worker', key: 'worker', variant: '' },
     ...looks('melee', [0, 1, 2, 3]),
@@ -38,3 +39,18 @@ export const ROSTER = {
     ].flatMap(([key, from, v]) => [0, 1, 2, 3].filter((a) => a >= from).map((age) => ({ id: `${key}-${age}`, key, age, ...(v ? { v } : {}) }))),
   ],
 };
+
+const horn = {
+  units: [
+    ...['worker', 'melee', 'ranged', 'caster', 'sapper', 'oldtusk', 'borrowed', 'cavalry', 'siege', 'tusker', 'hogvester', 'tankard', 'camp', 'air', 'scout'].map((key) => ({ id: key, key, variant: '' })),
+    { id: 'ranged-spotter', key: 'ranged', variant: 'spotter' },
+    { id: 'hogvester-sledge0', key: 'hogvester', variant: 'sledge0' },
+    { id: 'hogvester-sledge1', key: 'hogvester', variant: 'sledge1' },
+  ],
+  buildings: [
+    ...['hall', 'keep', 'castle', 'barracks', 'refinery', 'mineworks', 'mill', 'smith', 'leywell', 'tower', 'cannontower', 'stables', 'arcane', 'aviary', 'workshop', 'chapel', 'guardtower'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
+    ...[0, 1, 2, 3].map((v) => ({ id: `farm-${v}`, key: 'farm', age: 0, v })),
+  ],
+};
+
+export const ROSTERS = { crown, horn };

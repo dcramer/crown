@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * The generated art's plates (docs/art/production/gen-crown/): each scene staged twice on the same seed, main's build
+ * The generated art's plates (docs/art/production/gen-<people>/): each scene staged twice on the same seed, main's build
  * on the left and this build on the right, under the real grade with the HUD hidden (the 1280×720 shot keeps it).
  *
- *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--only base,town,fight,crowd,shot,teams]
+ *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--people crown|horn] [--only base,town,fight,crowd,shot,teams]
  *
- * Scenes: the Empire's base in each Age by day (Ages 0 and 3 at night too), every Empire building in Ages 1 and 3 (over two plates),
- * an Empire vs Gnash fight of 24 a side, a crowd of the Empire's whole roster for role reading, and a 1280×720 shot.
- * `teams` (--url a dev server) stages that fight with the Empire in red, then teal, against a red Gnash.
+ * Scenes: the people's base (the Empire's in each Age by day, Ages 0 and 3 at night too; the Gnash by day and night), every
+ * building of theirs (the Empire's in Ages 1 and 3) over two plates, a fight of 24 a side against the other (the Empire
+ * against the Gnash, the Gnash against the Empire), a crowd of the whole roster for role reading, and a 1280×720 shot.
+ * `teams` (--url a dev server) stages that fight with the people in red, then teal, against a red foe.
  */
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -23,13 +24,15 @@ const opt = (n, d) => {
 const main = opt('--main', 'http://localhost:5290');
 const ours = opt('--url', 'http://localhost:5277');
 const only = opt('--only', 'base,town,fight,crowd,shot').split(',');
-const out = args[0] ?? 'docs/art/production/gen-crown';
+const people = opt('--people', 'crown');
+const foe = people === 'crown' ? 'horn' : 'crown';
+const out = args[0] ?? `docs/art/production/gen-${people}`;
 mkdirSync(out, { recursive: true });
 const exe = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`;
 const b = await chromium.launch({ executablePath: exe, args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=vulkan', '--enable-features=Vulkan'] });
 
 /** Stages a scene in the page and returns the world point to centre on (orders given straight, as tools/audit/battle.mjs does: both sides are staged). Runs in the page: no closures. */
-function stage([scene, age, night]) {
+function stage([scene, age, night, f, foe]) {
   const g = window.game;
   g.revealMap(true);
   const me = g.players[g.localTeam];
@@ -40,6 +43,24 @@ function stage([scene, age, night]) {
   for (let i = 0; i < age; i++) me.researched.add(ages[i]);
   if (age >= 2) hall.upgradeTo('keep');
   if (age >= 3) hall.upgradeTo('castle');
+  // what each people fields: the town over two plates (the big ones at the back), the fight's front and back ranks, the roster
+  const P = {
+    crown: {
+      towna: [['fortress', 'wonder'], ['arcane', 'chapel', 'stables']],
+      townb: [['workshop', 'smith', 'mill'], ['barracks', 'farm', 'mineworks'], ['leywell', 'tower', 'guardtower', 'cannontower']],
+      fore: ['melee', 'melee', 'melee', 'melee', 'cavalry', 'cavalry'],
+      aft: ['ranged', 'ranged', 'longbow', 'ranged', 'caster', 'ranged'],
+      roster: ['worker', 'melee', 'ranged', 'longbow', 'caster', 'cavalry', 'sapper', 'lionknight'],
+    },
+    horn: {
+      towna: [['keep', 'castle', 'stables'], ['arcane', 'chapel', 'aviary']],
+      townb: [['barracks', 'mill', 'workshop'], ['smith', 'refinery', 'mineworks']],
+      townc: [['leywell', 'farm', 'farm'], ['tower', 'guardtower', 'cannontower']],
+      fore: ['melee', 'melee', 'borrowed', 'melee', 'cavalry', 'tusker'],
+      aft: ['ranged', 'ranged', 'caster', 'ranged', 'tankard', 'siege'],
+      roster: ['worker', 'melee', 'ranged', 'caster', 'sapper', 'oldtusk', 'borrowed', 'cavalry', 'siege', 'tusker', 'hogvester', 'tankard', 'camp', 'air', 'scout'],
+    },
+  }[f];
   // the most open w×h tiles near the hall, clear of buildings
   const open = (w, h) => {
     let best = null;
@@ -55,32 +76,25 @@ function stage([scene, age, night]) {
   };
   let at;
   if (scene === 'base' || scene === 'shot') {
-    g.spawnBuilding('barracks', g.localTeam, 'crown', hall.tx - 6, hall.tz + 1, true);
-    g.spawnBuilding('farm', g.localTeam, 'crown', hall.tx + 5, hall.tz, true);
-    g.spawnBuilding('farm', g.localTeam, 'crown', hall.tx + 5, hall.tz + 3, true);
-    for (let i = 0; i < 4; i++) mk('melee', g.localTeam, 'crown', hall.tx - 1 + i, hall.tz + 6);
-    for (let i = 0; i < 4; i++) mk('ranged', g.localTeam, 'crown', hall.tx - 1 + i, hall.tz + 7);
+    g.spawnBuilding('barracks', g.localTeam, f, hall.tx - 6, hall.tz + 1, true);
+    g.spawnBuilding('farm', g.localTeam, f, hall.tx + 5, hall.tz, true);
+    g.spawnBuilding('farm', g.localTeam, f, hall.tx + 5, hall.tz + 3, true);
+    for (let i = 0; i < 4; i++) mk('melee', g.localTeam, f, hall.tx - 1 + i, hall.tz + 6);
+    for (let i = 0; i < 4; i++) mk('ranged', g.localTeam, f, hall.tx - 1 + i, hall.tz + 7);
     at = { x: hall.pos.x, z: hall.pos.z + 4 };
   } else if (scene === 'towna' || scene === 'townb') {
-    // every Empire building of the Age over two plates, in rows with room for the roofs, the big ones at the back
-    const rows =
-      scene === 'towna'
-        ? [
-            ['fortress', 'wonder'],
-            ['arcane', 'chapel', 'stables'],
-          ]
-        : [
-            ['workshop', 'smith', 'mill'],
-            ['barracks', 'farm', 'mineworks'],
-            ['leywell', 'tower', 'guardtower', 'cannontower'],
-          ];
+    // every building of the people (of the Age) over two plates, in rows with room for the roofs
+    const rows = P[scene];
     const o = open(16, 16);
     let tz = o.tz + 2;
     for (const row of rows) {
       let tx = o.tx,
         h = 0;
       for (const k of row) {
-        const s = g.spawnBuilding(k, g.localTeam, 'crown', tx, tz, true).size;
+        const b = g.spawnBuilding(k, g.localTeam, f, tx, tz, true),
+          s = b.size;
+        // a works off a vein is drawn spent: give it a full one
+        if (k === 'mineworks') b.gold = 1e5;
         tx += s + 1;
         h = Math.max(h, s);
       }
@@ -92,26 +106,25 @@ function stage([scene, age, night]) {
     const left = o.tx + 9,
       right = o.tx + 17,
       z0 = o.tz + 1;
-    // the Empire's line and riders in front, its bows and a Monk behind
-    const fore = ['melee', 'melee', 'melee', 'melee', 'cavalry', 'cavalry'],
-      aft = ['ranged', 'ranged', 'longbow', 'ranged', 'caster', 'ranged'];
+    // the people's line in front, its shooters behind; the foe a plain line and bows
     for (let i = 0; i < 24; i++) {
       const front = i < 12;
-      mk((front ? fore : aft)[i % 6], g.localTeam, 'crown', left - (front ? 0 : 3) - (i % 3), z0 + (i % 12));
-      mk(front ? 'melee' : 'ranged', 1, 'horn', right + (front ? 0 : 3) + (i % 3), z0 + (i % 12));
+      mk((front ? P.fore : P.aft)[i % 6], g.localTeam, f, left - (front ? 0 : 3) - (i % 3), z0 + (i % 12));
+      mk(front ? 'melee' : 'ranged', 1, foe, right + (front ? 0 : 3) + (i % 3), z0 + (i % 12));
     }
     for (const u of g.entities)
       if (u.kind === 'unit' && !u.dead && !u.isWorker && Math.abs(u.pos.z - W(z0 + 6)) < 16)
         u.command({ type: 'attackMove', x: W(u.team === g.localTeam ? right : left), z: W(z0 + 6) });
     at = { x: W(o.tx + 13), z: W(o.tz + 6) };
   } else {
-    // the crowd: the whole roster, three of each, shuffled by a fixed pattern over an 8×3 block, every other one walking
+    // the crowd: the whole roster shuffled by a fixed pattern over rows of 8 (three of each for the Empire), every other one walking
     const o = open(16, 8);
-    const keys = ['worker', 'melee', 'ranged', 'longbow', 'caster', 'cavalry', 'sapper', 'lionknight'];
-    for (let i = 0; i < 24; i++) {
+    const keys = P.roster,
+      n = Math.max(24, keys.length * 2);
+    for (let i = 0; i < n; i++) {
       const x = o.tx + 2 + (i % 8) * 1.6,
         z = o.tz + 2 + Math.floor(i / 8) * 1.6;
-      const u = mk(keys[(i + Math.floor(i / 8) * 3) % 8], g.localTeam, 'crown', x, z);
+      const u = mk(keys[(i + Math.floor(i / 8) * 3) % keys.length], g.localTeam, f, x, z);
       if (i % 2) u.command({ type: 'move', x: W(x + (i % 4 < 2 ? 3 : -3)), z: W(z + 2) });
     }
     at = { x: W(o.tx + 8), z: W(o.tz + 4) };
@@ -124,7 +137,7 @@ function stage([scene, age, night]) {
 async function shoot(base, scene, age, night, size, dye) {
   const p = await b.newPage({ viewport: size });
   p.on('pageerror', (err) => console.error('pageerror:', err.message));
-  await p.goto(`${base}/?play=1&f=crown&e=horn&d=easy&seed=7`);
+  await p.goto(`${base}/?play=1&f=${people}&e=${foe}&d=easy&seed=7`);
   await p.waitForFunction(() => window.game?.hud && window.game.frameNo > 0, null, { timeout: 120000, polling: 100 });
   // `dye`: the Empire's seat wears another seat's colour (a dev server's own palette module, before any soldier is drawn)
   if (dye !== undefined)
@@ -133,7 +146,7 @@ async function shoot(base, scene, age, night, size, dye) {
       pal.TEAM_RAMPS[0].splice(0, 6, ...pal.TEAM_RAMPS[t]);
     }, dye);
   if (scene !== 'shot') await p.addStyleTag({ content: 'body *:not(canvas){visibility:hidden !important} canvas{visibility:visible !important}' });
-  const at = await p.evaluate(stage, [scene, age, night]);
+  const at = await p.evaluate(stage, [scene, age, night, people, foe]);
   // a fight is shot once it has closed; a crowd mid-stride; everything else as it stands
   await p.evaluate((s) => {
     const g = window.game;
@@ -165,16 +178,22 @@ async function plate(name, l, r, size, cw, labels = ['main', 'generated (2× den
 
 const HD = { width: 1920, height: 1080 };
 const jobs = [];
-if (only.includes('base'))
-  for (const [age, night] of [[0, false], [0, true], [1, false], [2, false], [3, false], [3, true]]) jobs.push([`base-age${age}-${night ? 'night' : 'day'}`, 'base', age, night, HD, 960]);
-if (only.includes('town')) for (const t of ['towna', 'townb']) for (const [age, night] of [[1, false], [3, false], [3, true]]) jobs.push([`${t}-age${age}-${night ? 'night' : 'day'}`, t, age, night, HD, 960]);
-if (only.includes('fight')) jobs.push(['fight', 'fight', 2, false, HD, 1440]);
-if (only.includes('crowd')) jobs.push(['crowd', 'crowd', 2, false, HD, 960]);
+// the Empire's look changes by Age; the other peoples' doesn't
+const ageless = people !== 'crown';
+const baseAges = ageless ? [[0, false], [0, true]] : [[0, false], [0, true], [1, false], [2, false], [3, false], [3, true]];
+const townAges = ageless ? [[0, false], [0, true]] : [[1, false], [3, false], [3, true]];
+const tag = (age, night) => `${ageless ? '' : `-age${age}`}-${night ? 'night' : 'day'}`;
+if (only.includes('base')) for (const [age, night] of baseAges) jobs.push([`base${tag(age, night)}`, 'base', age, night, HD, 960]);
+if (only.includes('town')) for (const t of ageless ? ['towna', 'townb', 'townc'] : ['towna', 'townb']) for (const [age, night] of townAges) jobs.push([`${t}${tag(age, night)}`, t, age, night, HD, 960]);
+if (only.includes('fight')) jobs.push(['fight', 'fight', ageless ? 0 : 2, false, HD, 1440]);
+if (only.includes('crowd')) jobs.push(['crowd', 'crowd', ageless ? 0 : 2, false, HD, 960]);
 if (only.includes('shot')) jobs.push(['shot-1280x720', 'shot', 0, false, { width: 1280, height: 720 }, 1280]);
-// the team colour test (on --url, a dev server): the Empire in red against the Gnash in red, and in teal
+// the team colour test (on --url, a dev server): the people in red against a red foe, and in teal
 if (only.includes('teams')) {
-  const [l, r] = [await shoot(ours, 'fight', 2, false, HD, 1), await shoot(ours, 'fight', 2, false, HD, 7)];
-  await plate('fight-teams', l, r, HD, 1440, ['Empire red vs Gnash red', 'Empire teal vs Gnash red']);
+  const age = ageless ? 0 : 2,
+    [a, b] = people === 'crown' ? ['Empire', 'Gnash'] : ['Gnash', 'Empire'];
+  const [l, r] = [await shoot(ours, 'fight', age, false, HD, 1), await shoot(ours, 'fight', age, false, HD, 7)];
+  await plate('fight-teams', l, r, HD, 1440, [`${a} red vs ${b} red`, `${a} teal vs ${b} red`]);
 }
 for (const [name, scene, age, night, size, cw] of jobs) {
   const [l, r] = [await shoot(main, scene, age, night, size), await shoot(ours, scene, age, night, size)];

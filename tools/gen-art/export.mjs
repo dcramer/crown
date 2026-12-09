@@ -1,19 +1,21 @@
 // The references for the generated art, from our own kit (one owner of the art and its colours):
 // each unit look's frames and each building's Age looks, raw (the team placeholder TEAM_KEY still in),
 // plus the people's palette: every colour those sprites use. Needs a dev server.
-//   PORT=5277 node tools/gen-art/export.mjs   ->  tools/gen-art/crown/ours/
+//   PORT=5277 PEOPLE=horn node tools/gen-art/export.mjs   ->  tools/gen-art/horn/ours/   (PEOPLE defaults to crown)
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { ROSTER } from './roster.mjs';
+import { ROSTERS } from './roster.mjs';
 
-const out = new URL('./crown/ours/', import.meta.url).pathname;
+const people = process.env.PEOPLE ?? 'crown';
+
+const out = new URL(`./${people}/ours/`, import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` });
 const p = await b.newPage();
 p.on('pageerror', (e) => console.error('pageerror', e.message));
 await p.goto(`http://localhost:${process.env.PORT ?? 5173}/?gallery=pixel`);
 await p.waitForTimeout(4000);
-const res = await p.evaluate(async (roster) => {
+const res = await p.evaluate(async ([f, roster]) => {
   const { unitFrames } = await import('/src/pixel/sprites.ts');
   const { paintMW, MW_TOP } = await import('/src/pixel/mwBuildings.ts');
   const { BUILDINGS } = await import('/src/core/defs.ts');
@@ -39,19 +41,19 @@ const res = await p.evaluate(async (roster) => {
   };
   const o = { units: {}, buildings: {} };
   for (const u of roster.units) {
-    const e = unitFrames('crown', u.key, 1, u.variant);
+    const e = unitFrames(f, u.key, 1, u.variant);
     // (side 0's frames too: where they differ from side 1's is the team paint)
-    o.units[u.id + '-t0'] = { url: png(unitFrames('crown', u.key, 0, u.variant).frames, false) };
+    o.units[u.id + '-t0'] = { url: png(unitFrames(f, u.key, 0, u.variant).frames, false) };
     o.units[u.id] = { url: png(e.frames), key: u.key, variant: u.variant, w: e.frames[0][0].w, h: e.frames[0][0].h, ax: e.spec.ax, ay: e.spec.ay, sets: e.spec.frames };
   }
   for (const bl of roster.buildings) {
-    const q = paintMW('crown', bl.key, 'built', 1, (bl.age << 4) | (bl.v ?? 0)).pix;
-    o.buildings[bl.id + '-t0'] = { url: png([[paintMW('crown', bl.key, 'built', 0, (bl.age << 4) | (bl.v ?? 0)).pix]], false) };
-    o.buildings[bl.id] = { url: png([[q]]), w: q.w, h: q.h, size: BUILDINGS[bl.key].size, top: MW_TOP('crown', bl.key) };
+    const q = paintMW(f, bl.key, 'built', 1, (bl.age << 4) | (bl.v ?? 0)).pix;
+    o.buildings[bl.id + '-t0'] = { url: png([[paintMW(f, bl.key, 'built', 0, (bl.age << 4) | (bl.v ?? 0)).pix]], false) };
+    o.buildings[bl.id] = { url: png([[q]]), w: q.w, h: q.h, size: BUILDINGS[bl.key].size, top: MW_TOP(f, bl.key) };
   }
   o.palette = [...pal].sort((a, b) => a - b).map((c) => '#' + c.toString(16).padStart(6, '0'));
   return o;
-}, ROSTER);
+}, [people, ROSTERS[people]]);
 const meta = { units: {}, buildings: {}, palette: res.palette };
 for (const [kind, set] of [['units', res.units], ['buildings', res.buildings]])
   for (const [id, v] of Object.entries(set)) {

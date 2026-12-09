@@ -1,5 +1,5 @@
-import { FACTION_SPELLS, RIDER_SPELL, tableOf, type Faction, type Make, type ResearchKey, type UnitKey, type Side } from '../core/defs';
-import { portraitCanvas } from '../pixel/sprites';
+import { FACTION_SPELLS, RIDER_SPELL, tableOf, type BuildingKey, type Faction, type Make, type ResearchKey, type UnitKey, type Side } from '../core/defs';
+import { genPortrait, portraitCanvas } from '../pixel/sprites';
 import { grade } from '../pixel/palette';
 import { crop, upscale } from './fine';
 import { unitBust } from '../pixel/busts';
@@ -52,9 +52,9 @@ export function cmdIcon(kind: 'unit' | 'building', key: string, make: Make, team
     return url;
   }
   const box = ICON[size];
-  // The Empire's buildings are generated at 2× (pixel/genArt.ts): the portrait fits the whole building from that 2×,
+  // A building in generated art is 2× (pixel/genArt.ts): the portrait fits the whole building from that 2×,
   // shrunk smoothly where it won't fit whole (a crop of 2× art is a close-up of a wall, not the building)
-  const fine = kind === 'building' && faction === 'crown' && size === 'xl';
+  const fine = kind === 'building' && size === 'xl' && !!genPortrait(faction, key as BuildingKey);
   // (the portrait can lose a little more of a tall building's roof and yard than a button can)
   const slack = fine ? 1 : size === 'xl' ? 1.34 : 1.18;
   const src = portraitCanvas(kind, key, faction, team, fine ? undefined : [box.w * slack, box.h * slack]);

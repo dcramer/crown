@@ -32,7 +32,7 @@ import { UnitSprite } from './unitBatch';
 import { rimeWounds } from './rimeWounds';
 import { breathe } from './idle';
 import { HAUL, haulFrames, haulFrames2x } from './haul';
-import { double, genBuilding, genPaint, genUnit, halve } from './genArt';
+import { double, genBuilding, genPaint, genUnit, genWork, halve } from './genArt';
 export { setCanopyTexture, setUnitLight } from './unitBatch';
 
 interface Sheet {
@@ -240,7 +240,7 @@ export function unitSheet(f: Faction, k: UnitKey, team: number, variant = ''): S
   const e = unitFrames(f, k, team, variant);
   if (!s) {
     // (the generated look at 2×; its hauling worker heaps the load in its own sack: haul.ts)
-    const g = f !== 'crown' ? null : variant === HAUL ? haulFrames2x(f, genUnit(k, '')?.frames ?? []) : genUnit(k, variant)?.frames;
+    const g = variant === HAUL ? (genUnit(f, k, '') ? haulFrames2x(f, genUnit(f, k, '')!.frames) : null) : genUnit(f, k, variant)?.frames;
     s = g?.length ? genSheet(g, team, e.spec.ax, e.spec.ay) : sheetFrom(e.frames, team, e.spec.ax, e.spec.ay, team < NEUTRAL ? teamPaint(f, k, variant, e.frames) : undefined);
     unitSheets.set(key, s);
   }
@@ -312,10 +312,14 @@ function buildingSheet(f: Faction, k: BuildingKey, team: number, links = 0) {
     const frames = buildingFrames(f, k, team, links);
     const ax = frames[0].w / 2,
       ay = artOf(f, k).anchorY(frames[0].h);
-    // (a gen building draws its finished look at 2×; its site and frame are ours, doubled)
-    const g = f === 'crown' ? genBuilding(k, links) : null;
+    // (a gen building draws its finished look at 2×; its site and frame are ours, doubled. Its work frames lay our
+    // work's changes over it, but the Empire's stand still: its owner took them so)
+    const g = genBuilding(f, k, links);
+    const stages = BUILDING_STAGES(k, f),
+      built = stages.indexOf('built');
+    const work = (i: number) => (f === 'crown' ? g! : genWork(g!, frames[built], frames[i]));
     s = g
-      ? genSheet([BUILDING_STAGES(k, f).map((st, i) => (st === 'built' || st.startsWith('work') ? g : double(frames[i])))], team, ax, ay)
+      ? genSheet([stages.map((st, i) => (st === 'built' ? g : st.startsWith('work') ? work(i) : double(frames[i])))], team, ax, ay)
       : sheetFrom([frames], team, ax, ay, team < NEUTRAL ? buildingPaint(f, k, links, frames) : undefined);
     bSheets.set(key, s);
   }
@@ -866,13 +870,16 @@ export function buildingModel(key: BuildingKey, faction: Faction, team: number, 
   };
 }
 
+/** A building's generated look for the HUD: the first Age it stands in (the Empire's), or null where it has none. */
+export const genPortrait = (f: Faction, k: BuildingKey) => [0, 1, 2, 3].map((a) => genBuilding(f, k, a << 4)).find((p) => p) ?? null;
+
 /**
- * Portrait for the HUD: the unit's south-facing idle frame (or building art), scaled up. The Empire's building is its
- * generated look in the first Age it stands in, at 2× where it fits `room` (w, h) and halved to our grid where it
+ * Portrait for the HUD: the unit's south-facing idle frame (or building art), scaled up. A building with generated art
+ * shows it (the Empire's in the first Age it stands in), at 2× where it fits `room` (w, h) and halved to our grid where it
  * doesn't, rather than shrunk smooth.
  */
 export function portraitCanvas(kind: 'unit' | 'building', key: string, f: Faction, team: number, room = [Infinity, Infinity]): HTMLCanvasElement {
-  const gen = kind === 'building' && f === 'crown' ? [0, 1, 2, 3].map((a) => genBuilding(key as BuildingKey, a << 4)).find((p) => p) : null;
+  const gen = kind === 'building' ? genPortrait(f, key as BuildingKey) : null;
   if (gen) return (gen.w <= room[0] && gen.h <= room[1] ? gen : halve(gen)).toCanvas(team);
   const pix = kind === 'unit' ? unitFrames(f, key as UnitKey, team).frames[0][0] : buildingFrames(f, key as BuildingKey, team)[BUILDING_STAGES(key as BuildingKey, f).indexOf('built')];
   return pix.toCanvas(team);

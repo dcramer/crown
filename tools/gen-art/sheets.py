@@ -1,5 +1,5 @@
-# sheets.py <outdir>: the Empire's generated sheets in team blue for the owner's ruling (units per group, buildings per Age); run from the repo root
-import sys, json
+# sheets.py <outdir>: a people's generated sheets in team blue for the owner's ruling (units per group, buildings per Age, PEOPLE=crown|horn); run from the repo root
+import sys, json, os
 from PIL import Image, ImageDraw
 out=sys.argv[1]
 B=['#121e3c','#24386a','#38569a','#5072b8','#6e8ed0','#9ab2e2']
@@ -11,12 +11,19 @@ def dye(im):
             r,g,b,a=px[x,y]
             if a and r==255 and g==0 and 240<=b<=245: px[x,y]=B[b-240]+(255,)
     return im
-BG=(52,64,44,255); TX=(232,220,192,255); root='public/gen/crown/'; m=json.load(open(root+'meta.json'))
+F=os.environ.get('PEOPLE','crown')
+BG=(52,64,44,255); TX=(232,220,192,255); root=f'public/gen/{F}/'; m=json.load(open(root+'meta.json'))
 groups=[('line',[('melee','Militia'),('melee-1','Man-at-Arms'),('melee-2','Long Swordsman'),('melee-3','Longer Swordsman')]),
  ('archers',[('ranged','Archer'),('ranged-2','Archer (Castle)'),('ranged-3','Archer (Imperious)'),('ranged-4','Crossbowman'),('longbow','Longbowman')]),
  ('cavalry',[('cavalry','Scout Cavalry'),('cavalry-2','Knight'),('cavalry-3','Cavalierish'),('cavalry-4','Paladin'),('lionknight','Dame Isolde')]),
  ('monks',[('caster','Monk'),('caster-1','Monk with a relic'),('caster-2','Monk singing the Hymn'),('caster-3','Monk singing, with a relic')]),
  ('others',[('worker','Villein'),('sapper','Powder Sapper')])]
+if F=='horn':
+    groups=[('line',[('melee','Conscript'),('borrowed','Borrowed Dead'),('cavalry','Tusk Rider'),('tusker','Mammoth Tusker')]),
+     ('shooters',[('ranged','Rocket Shoulder'),('ranged-spotter','Rocket Spotter'),('caster','Blackened Hand'),('oldtusk','The Prophet Ruk')]),
+     ('engines',[('siege','Hogtillery'),('tankard','Flame Tankard'),('air','Porca'),('scout','Recon Bladder')]),
+     ('workers',[('worker','Drudge'),('sapper','Sabotusk'),('camp','Mobile Construction Yak')]),
+     ('hogvester',[('hogvester','Hogvester'),('hogvester-sledge0','Hogvester, the sledge empty'),('hogvester-sledge1','Hogvester, the sledge half full')])]
 k=2
 for g,units in groups:
     tiles=[]
@@ -33,14 +40,19 @@ for g,units in groups:
     o.save(f'{out}/sheets-units-{g}.png')
 keys=[('hall','Town Sentry'),('keep','Castle-Age Town Sentry'),('castle','Imperious Town Sentry'),('farm','House'),('barracks','Barracks'),('mill','Archery Range'),('smith','Blacksmith'),('stables','Stables'),('arcane','Monastery'),('workshop','Siege Workshop'),('chapel','Chapel'),('mineworks','Mining Camp'),('leywell','Ley Well'),('tower','Watch Tower'),('guardtower','Guard Tower'),('cannontower','Bombard Tower'),('fortress','Castle'),('wonder','Wonder')]
 def bid(k,a): return f'{k}-{a}'
+ages=4; head='Buildings at their 2x density, 1:1; columns: Age 0 (Dim), 1, 2, 3 (Imperious)'
+if F=='horn':
+    keys=[('hall','Construction Yurt'),('keep','Raven Tower'),('castle','Temple of Gnash'),('barracks','Hand of Gnash'),('mill','Rocket Pit'),('smith','Bloodforge'),('stables','Boar Pens'),('arcane','Shrine of the Hand'),('aviary','Hellipad'),
+          ('workshop','Alchemist Den'),('chapel','Altar of Blood'),('refinery','Bitterium Refinery'),('mineworks','Bitter Blossom'),('leywell','Spirit Well'),('tower','Lookout'),('guardtower','Obelisk of Night'),('cannontower','Tusla Coil'),('farm','Power Drum')]
+    ages=4; head='Buildings at their 2x density, 1:1; one look (no Ages); the Power Drum in its four rigs'
 for part,ks in [('a',keys[:9]),('b',keys[9:])]:
-    cw,ch=128,210
+    cw,ch=128,max([210]+[b['h'] for b in m['buildings'].values()])
     o=Image.new('RGBA',(cw*4+120,(ch+8)*len(ks)+30),BG); d=ImageDraw.Draw(o)
-    d.text((6,4),'Buildings at their 2x density, 1:1; columns: Age 0 (Dim), 1, 2, 3 (Imperious)',fill=TX)
+    d.text((6,4),head,fill=TX)
     for r,(kk,name) in enumerate(ks):
         y=30+r*(ch+8)
         d.text((6,y+4),name,fill=TX)
-        for a in range(4):
+        for a in range(ages):
             i=bid(kk,a); mb=m['buildings'].get(i)
             if not mb: continue
             im=dye(Image.open(root+i+'.png')).crop((0,0,mb['w'],mb['h']))
