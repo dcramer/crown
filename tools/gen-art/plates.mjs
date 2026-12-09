@@ -227,6 +227,8 @@ const tag = (age, night) => `${ageless ? '' : `-age${age}`}-${night ? 'night' : 
 if (only.includes('base')) for (const [age, night] of baseAges) jobs.push([`base${tag(age, night)}`, 'base', age, night, HD, 960]);
 if (only.includes('town')) for (const t of ageless ? ['towna', 'townb', 'townc'] : ['towna', 'townb']) for (const [age, night] of townAges) jobs.push([`${t}${tag(age, night)}`, t, age, night, HD, 960]);
 if (only.includes('fight')) jobs.push(['fight', 'fight', ageless ? 0 : 2, false, HD, 1440]);
+// (`fightnight`: the same clash under the night grade, where a people must stay as dark as its owner rules)
+if (only.includes('fightnight')) jobs.push(['fight-night', 'fight', ageless ? 0 : 2, true, HD, 1440]);
 if (only.includes('crowd')) jobs.push(['crowd', 'crowd', ageless ? 0 : 2, false, HD, 960]);
 if (only.includes('shot')) jobs.push(['shot-1280x720', 'shot', 0, false, { width: 1280, height: 720 }, 1280]);
 // the team colour test (on --url, a dev server): the people in red against a red foe, and in teal

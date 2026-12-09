@@ -41,11 +41,13 @@ for (const [id, p] of Object.entries(prompts.units)) {
     kind: 'unit',
     id,
     meta: ours.units[id],
-    dye: p.dye ?? [280, 335],
+    dye: p.dye ?? prompts.dye ?? [280, 335],
     // `teamUp`: lift the look's team paint this many steps (an edit that drew its cross on the dye's dark steps, where the line's sits mid)
     teamUp: p.teamUp ?? 0,
     // `islands`: a stride keeps only the figure (the Sapper's walk throws arcs; others' lance tips and halos are islands too, and his blow lets go of the barrow)
     islands: !!p.islands,
+    // `halo`: pieces floating over the figure's head are kept, pale or not (the Defroster's icicle ring)
+    halo: !!p.halo,
     // `rubble`: in a blow, loose pieces under this many texels go (the Mountain Gaunt's throw scatters pebbles at its feet)
     rubble: p.rubble ?? 20,
     // `ley` (a people's): the take's glowing slots onto our ley ramp, which lights after dusk (the Council's wrought;
@@ -62,6 +64,12 @@ for (const [id, p] of Object.entries(prompts.units)) {
     // `ice` (a people's, or a unit's): the share of chroma an icy cyan-blue body tint keeps (hue 160–235), so seat 7's
     // teal reads off the Rimeswarm's frost (teamcheck ΔE)
     ice: p.ice ?? prompts.ice ?? null,
+    // `widen` (a unit's): its team paint grown this many texels onto the dark body beside it, never onto the outline or
+    // a pale strut, each new texel its neighbour's step (the Hydrolisk's crest, drawn two texels wide, under the owner's 10%)
+    widen: p.widen ?? 0,
+    // `values` (a people's): each frame's greys and creams rank-matched to ours, darkened only, at this share of ours
+    // (the Rimeswarm's frost and bone came back paler than ours, and its owner keeps it the darkest thing at night)
+    values: p.values ?? prompts.values ?? null,
     ours: url(`${OURS}/${id}.png`),
     ours0: url(`${OURS}/${id}-t0.png`),
     dirs: DIRS.map((d) => ({
@@ -74,7 +82,7 @@ for (const [id, p] of Object.entries(prompts.units)) {
 }
 for (const [id, p] of Object.entries(prompts.buildings)) {
   if ((only.length && !only.includes(id)) || !existsSync(`${RAW}/${id}.png`)) continue;
-  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), lift: p.lift ?? 0, panes: p.panes ?? null, tint: prompts.tint ?? 0.5, enamel: prompts.enamel ?? null });
+  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), dye: p.dye ?? prompts.dye ?? [280, 335], foot: p.foot ?? true, lift: p.lift ?? 0, panes: p.panes ?? null, tint: prompts.tint ?? 0.5, enamel: prompts.enamel ?? null });
 }
 
 const b = await chromium.launch({ executablePath: `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` });
@@ -169,7 +177,13 @@ async function run(job) {
       mn = Math.min(d[i], d[i + 1], d[i + 2]);
     return d[i + 3] > 127 && mx && (mx - mn) / mx < 0.3 && !magenta(d[i], d[i + 1], d[i + 2]);
   };
-  const matchValues = (im) => {
+  // a unit's frame, its values matched to ours where the people asks (`values`)
+  const loadV = async (src) => {
+    const im = await load(src);
+    if (job.values) matchValues(im, job.values);
+    return im;
+  };
+  const matchValues = (im, step = 0.9) => {
     const d = im.data,
       od = o1.data,
       ours = [],
@@ -185,8 +199,8 @@ async function run(job) {
         l = L[k],
         // (a step under ours: fine 2× grain over a broad wall reads paler than our 1× blocks at the same mean; and
         // darkened only, so a slit or a doorway the take drew darker than ours stays dark)
-        to = Math.min(l, 0.9 * ours[Math.min(ours.length - 1, Math.floor((rank / take.length) * ours.length))]);
-      for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round(to + (d[i + c] - l) * job.tint)));
+        to = Math.min(l, step * ours[Math.min(ours.length - 1, Math.floor((rank / take.length) * ours.length))]);
+      for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round(to + (d[i + c] - l) * (job.tint ?? 1))));
     });
   };
   // a slot's light: bright, and green-cyan well clear of the verdigris (whose highlight stops near g 160)
@@ -234,6 +248,9 @@ async function run(job) {
       comps.push(comp);
     }
     comps.sort((a, b) => b.length - a.length);
+    // (`halo`: a piece floating over the head is the look's own, the Defroster's icicle ring)
+    const top = comps.length && Math.min(...comps[0].map((q) => (q / w) | 0));
+    const overHead = (comp) => job.halo && Math.max(...comp.map((q) => (q / w) | 0)) <= top + 4;
     let dropped = 0;
     for (const comp of comps.slice(1)) {
       const share = (f) => comp.filter((q) => f(im.data[q * 4], im.data[q * 4 + 1], im.data[q * 4 + 2])).length / comp.length;
@@ -241,6 +258,7 @@ async function run(job) {
       const dust = share((r, g, b) => luma(r, g, b) > 50 && Math.max(r, g, b) - Math.min(r, g, b) < 16); // grey puffs off the feet
       // a piece a quarter the figure's size is part of it, come loose by a texel (a Hogvester's grey iron sledge off its chain)
       const big = comp.length * 4 >= comps[0].length;
+      if (overHead(comp) && comp.length >= 6) continue;
       if (comp.length < least || (!big && (pale > 0.5 || dust > 0.5))) for (const q of comp) (im.data[q * 4 + 3] = 0), dropped++;
     }
     return dropped;
@@ -460,6 +478,28 @@ async function run(job) {
         if (open(x - 1, y) || open(x + 1, y) || open(x, y - 1) || open(x, y + 1)) edge.push(i);
       }
     for (const i of edge) im.data.set([ink[0], ink[1], ink[2], 255], i);
+    // No pad under the foot: a building meets its yard with one texel of contact (lighting.ts castShadow draws it).
+    // Per column, a run of dark texels (our ramp's two darkest steps) more than a texel deep above the bottom ink is a
+    // mat the edit copied from an old footing; it is cut and its top re-inked. A run deeper than 10 is a doorway or a
+    // hearth's mouth and stays; `foot: false` keeps a building's dark foot (a stone ring, a plinth)
+    let pad = 0;
+    if (job.foot) {
+      const dark = luma(...[...P].sort((a, b) => luma(...a) - luma(...b))[1]);
+      for (let x = 0; x < im.width; x++) {
+        let yb = -1;
+        for (let y = im.height - 1; y >= 0 && yb < 0; y--) if (im.data[at(im, x, y) + 3]) yb = y;
+        if (yb < 0) continue;
+        let n = 1;
+        while (yb - n >= 0) {
+          const i = at(im, x, yb - n);
+          if (!im.data[i + 3] || isKey(im.data, i) || luma(im.data[i], im.data[i + 1], im.data[i + 2]) > dark + 1) break;
+          n++;
+        }
+        if (n < 3 || n > 10) continue;
+        for (let y = yb - n + 2; y <= yb; y++) (im.data[at(im, x, y) + 3] = 0), pad++;
+        im.data.set([ink[0], ink[1], ink[2], 255], at(im, x, yb - n + 1));
+      }
+    }
     const g = bbox(im),
       ob = bbox(o1);
     // standing on our sprite's foot row, centred on its footprint (`lift` raises art drawn with ground under it)
@@ -480,7 +520,7 @@ async function run(job) {
         }
     // (the Council's plates are enamel, as its units' are: hero/well.ts enamel())
     if (job.enamel) enamel(out);
-    return { png: sheet([[out]], W, H), meta: { w: W, h: H }, report: { team, panes: panes.length, px: [g.x1 - g.x0 + 1, g.y1 - g.y0 + 1], ours: [ob.x1 - ob.x0 + 1, ob.y1 - ob.y0 + 1] } };
+    return { png: sheet([[out]], W, H), meta: { w: W, h: H }, report: { team, pad, panes: panes.length, px: [g.x1 - g.x0 + 1, g.y1 - g.y0 + 1], ours: [ob.x1 - ob.x0 + 1, ob.y1 - ob.y0 + 1] } };
   }
 
   // what unitBatch.ts lights after dusk on a ley sheet (uLey): a bright sea-green
@@ -562,8 +602,24 @@ async function run(job) {
     }
     if (LEY && o) stampSlot(im, o, rest);
     if (job.enamel) enamel(im);
-    if (job.ice !== null) frost(im);
+    for (let n = 0; n < job.widen; n++) widen(im);
+    if (job.ice != null) frost(im);
     return im;
+  };
+  const widen = (im) => {
+    const d = im.data,
+      w = im.width,
+      h = im.height,
+      src = d.slice();
+    for (let y = 1; y < h - 1; y++)
+      for (let x = 1; x < w - 1; x++) {
+        const i = (y * w + x) * 4;
+        if (src[i + 3] <= 127 || isKey(src, i) || luma(src[i], src[i + 1], src[i + 2]) > 90) continue;
+        const nb = [i - 4, i + 4, i - w * 4, i + w * 4];
+        if (nb.some((j) => src[j + 3] <= 127)) continue;
+        const k = nb.find((j) => isKey(src, j));
+        if (k !== undefined) d.set([src[k], src[k + 1], src[k + 2], 255], i);
+      }
   };
   const frost = (im) => {
     const d = im.data;
@@ -596,7 +652,7 @@ async function run(job) {
     const D = job.dirs[r];
     const ours = crop(o1, 0, r * fh, fw, fh),
       ob = bbox(ours);
-    const { im: idle0 } = snap(await load(D.idle), job.teamUp);
+    const { im: idle0 } = snap(await loadV(D.idle), job.teamUp);
     clean(idle0);
     const gb = bbox(idle0);
     // where this facing's takes sit in the cell: the idle's feet on our foot row, centred on our figure
@@ -615,7 +671,7 @@ async function run(job) {
       if (s.action === 'idle') row.push(finish(place(idle0, false), ours, true, r));
       else if (['walk', 'attack', 'die'].includes(s.action) && D[s.action]) {
         const fr = D[s.action];
-        const { im: f0 } = snap(await load(fr[0]), job.teamUp);
+        const { im: f0 } = snap(await loadV(fr[0]), job.teamUp);
         clean(f0);
         const fb = bbox(f0),
           ox = Math.round((gb.x0 + gb.x1 - fb.x0 - fb.x1) / 2),
@@ -625,7 +681,7 @@ async function run(job) {
         let fx = 0;
         // (a set longer than the take, the Overlorn's eight-frame drift, shows each frame in turn for as long)
         for (const i of Array.from({ length: s.n }, (_, j) => pick[Math.floor((j * Math.min(s.n, pick.length)) / s.n)])) {
-          const { im } = snap(await load(fr[i]), job.teamUp);
+          const { im } = snap(await loadV(fr[i]), job.teamUp);
           fx += clean(im, s.action === 'die' ? 6 : job.islands && s.action === 'walk' ? Infinity : s.action === 'attack' ? job.rubble : 20); // loose arrows and rings in a stride or a shot go (the game shoots its own)
           row.push(finish(place(im, s.action !== 'die', ox, oy), s.action === 'die' ? null : crop(o1, (col0[s.action] + Math.min(pick.indexOf(i), (m.sets.find((t) => t.action === s.action)?.n ?? 1) - 1)) * fw, r * fh, fw, fh), s.action === 'walk', r));
         }

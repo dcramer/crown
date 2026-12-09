@@ -145,60 +145,95 @@
     "ranged": {
       "key": "ranged",
       "variant": "",
-      "edit": {
-        "tool": "edit_image_pro_flash",
-        "source": "ours/ranged.png idle S SE E NE N, keyed, 2x, team paint keyed; seed 8",
-        "seed": 7,
-        "job": "59a670e8-47ec-44c4-ad9e-583c069c1f92",
-        "description": "This sheet shows one tall serpentine spine-spitter in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Hydrolisk: a tall upright serpent of the swarm rising from a coiled tail, a hooded cobra head with a black hollow face, rows of ice spines along its hood and arms. Every magenta area is SOLID flat bright magenta paint on the creature's hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: near-black frost-bitten chitin and hide, pale bone-white and ice-blue frost on its edges and spines, dull frost-violet in the joints, black hollows where a face should be. Dark outline."
-      },
-      "import": {
-        "tool": "create_character",
-        "mode": "v3",
-        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
-        "id": "12875f4d-11da-4eff-913c-732cd547ee8d"
-      },
       "anims": {
         "walk": "walk",
         "attack": "attack",
         "die": "die"
       },
+      "superseded": [
+        {
+          "edit": {
+            "tool": "edit_image_pro_flash",
+            "source": "ours/ranged.png idle S SE E NE N, keyed, 2x, team paint keyed; seed 8",
+            "seed": 7,
+            "job": "59a670e8-47ec-44c4-ad9e-583c069c1f92",
+            "description": "This sheet shows one tall serpentine spine-spitter in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Hydrolisk: a tall upright serpent of the swarm rising from a coiled tail, a hooded cobra head with a black hollow face, rows of ice spines along its hood and arms. Every magenta area is SOLID flat bright magenta paint on the creature's hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: near-black frost-bitten chitin and hide, pale bone-white and ice-blue frost on its edges and spines, dull frost-violet in the joints, black hollows where a face should be. Dark outline."
+          },
+          "import": {
+            "tool": "create_character",
+            "mode": "v3",
+            "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+            "id": "12875f4d-11da-4eff-913c-732cd547ee8d"
+          },
+          "actions": {
+            "walk": "slithers forward on its coiled tail, its hooded head steady; nothing else changes",
+            "attack": "rears its hooded head back and thrusts it forward in a short spitting lunge, then settles; no projectile drawn, slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+            "die": "is struck, its body sags and it slumps over onto its side in a coil, lying still at the end; nothing else appears, the ground and background stay empty"
+          },
+          "rerolls": [
+            {
+              "clip": "attack-x",
+              "directions": [
+                "south",
+                "south-east"
+              ],
+              "why": "a blue spit streak drawn in front of it ('spitting' drew it)",
+              "action": "draws its hooded head back and darts it forward in a short lunge, mouth closed, then settles; slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty"
+            },
+            {
+              "clip": "die-x",
+              "directions": [
+                "north"
+              ],
+              "why": "a white ice swirl as it falls",
+              "action": "is struck, its body sags and it slumps over onto its side in a coil, lying still at the end; nothing else appears, the ground and background stay empty"
+            },
+            {
+              "clip": "die-n",
+              "directions": [
+                "north"
+              ],
+              "why": "die-x north drew a heap of white spines, its body gone",
+              "action": "is struck, its body sags and it slumps forward away from the viewer onto the ground, its red hood still showing, lying still at the end; seen from behind, it never turns around; nothing else appears, the ground and background stay empty"
+            }
+          ],
+          "drop": [
+            "die-x/north"
+          ],
+          "teamUp": 1,
+          "why": "the owner (2026-12-08): the hood is sinew, team only a crest behind it; this take's hood was all team (its edit asked for that, chasing share)"
+        }
+      ],
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ranged.png idle S SE E NE N, keyed, 2x, team paint keyed; the owner's crest only",
+        "seed": 7,
+        "job": "d07506c2-ebd1-4161-bcd5-d8e6a4a84c31",
+        "description": "This sheet shows one tall serpentine spine-spitter in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Hydrolisk: a tall upright serpent of the swarm rising from a coiled tail; its wide cobra hood is dark graphite sinew stretched between pale bone struts, a black hollow face, ice spines along the hood's rim and its arms. The magenta is ONE NARROW CREST only: a thin stripe of flat bright magenta along the ridge behind the hood, up its middle and down its back, exactly where the magenta is now and no wider, shaded only with darker magenta. The hood, the face, the coil, the spines and the arms carry no magenta at all. Light from the upper left, grim muted colours: near-black graphite chitin and sinew, pale bone struts, ice-white spines, dull violet only in the joints. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "7e5f08e8-d7f4-40c5-9117-2773923cc767"
+      },
       "actions": {
-        "walk": "slithers forward on its coiled tail, its hooded head steady; nothing else changes",
-        "attack": "rears its hooded head back and thrusts it forward in a short spitting lunge, then settles; no projectile drawn, slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty",
-        "die": "is struck, its body sags and it slumps over onto its side in a coil, lying still at the end; nothing else appears, the ground and background stay empty"
+        "walk": "slithers forward on its coiled tail, its hooded head steady, its colours unchanged; nothing else changes",
+        "attack": "draws its hooded head back and darts it forward in a short lunge, mouth closed, then settles, its colours unchanged; slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, its body sags and it slumps over onto its side in a coil, lying still at the end, its colours unchanged; nothing else appears, the ground and background stay empty"
       },
       "rerolls": [
-        {
-          "clip": "attack-x",
-          "directions": [
-            "south",
-            "south-east"
-          ],
-          "why": "a blue spit streak drawn in front of it ('spitting' drew it)",
-          "action": "draws its hooded head back and darts it forward in a short lunge, mouth closed, then settles; slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty"
-        },
-        {
-          "clip": "die-x",
-          "directions": [
-            "north"
-          ],
-          "why": "a white ice swirl as it falls",
-          "action": "is struck, its body sags and it slumps over onto its side in a coil, lying still at the end; nothing else appears, the ground and background stay empty"
-        },
         {
           "clip": "die-n",
           "directions": [
             "north"
           ],
-          "why": "die-x north drew a heap of white spines, its body gone",
-          "action": "is struck, its body sags and it slumps forward away from the viewer onto the ground, its red hood still showing, lying still at the end; seen from behind, it never turns around; nothing else appears, the ground and background stay empty"
+          "why": "the coil-ward slump turned it round; seen from behind, it falls away",
+          "action": "is struck, its body sags and it slumps forward away from the viewer onto the ground, lying still at the end; seen from behind, it never turns around; its colours unchanged; nothing else appears, the ground and background stay empty"
         }
       ],
-      "drop": [
-        "die-x/north"
-      ],
-      "teamUp": 1
+      "widen": 2,
+      "teamUp": 2
     },
     "cavalry": {
       "key": "cavalry",
@@ -272,30 +307,56 @@
     "caster": {
       "key": "caster",
       "variant": "",
-      "edit": {
-        "tool": "edit_image_pro_flash",
-        "source": "ours/caster.png idle S SE E NE N, keyed, 2x, team paint keyed",
-        "seed": 7,
-        "job": "7a8b074f-c66d-49aa-93f8-a9ad11d60eef",
-        "description": "This sheet shows one hooded swarm caster in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Defroster: a tall thin hooded figure of the swarm, a black hollow under the hood, a ring of icicles floating over its head like a crown, a long narrow robe of hide. Every magenta area is SOLID flat bright magenta paint on the creature's hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: near-black frost-bitten chitin and hide, pale bone-white and ice-blue frost on its edges and spines, dull frost-violet in the joints, black hollows where a face should be. Dark outline."
-      },
-      "import": {
-        "tool": "create_character",
-        "mode": "v3",
-        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
-        "id": "490575a5-25f8-4f63-8a68-250d0c9acf97"
-      },
       "anims": {
         "walk": "walk",
         "attack": "attack",
         "die": "die"
       },
-      "actions": {
-        "walk": "glides forward slowly, its robe swaying, the icicle ring floating over its head; nothing else changes",
-        "attack": "raises both arms slowly and lowers them again, the icicle ring floating steady over its head; slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty",
-        "die": "is struck, it sinks to its knees and falls forward onto its front, the icicle ring dropping beside it, lying still at the end; nothing else appears, the ground and background stay empty"
+      "superseded": [
+        {
+          "edit": {
+            "tool": "edit_image_pro_flash",
+            "source": "ours/caster.png idle S SE E NE N, keyed, 2x, team paint keyed",
+            "seed": 7,
+            "job": "7a8b074f-c66d-49aa-93f8-a9ad11d60eef",
+            "description": "This sheet shows one hooded swarm caster in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Defroster: a tall thin hooded figure of the swarm, a black hollow under the hood, a ring of icicles floating over its head like a crown, a long narrow robe of hide. Every magenta area is SOLID flat bright magenta paint on the creature's hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: near-black frost-bitten chitin and hide, pale bone-white and ice-blue frost on its edges and spines, dull frost-violet in the joints, black hollows where a face should be. Dark outline."
+          },
+          "import": {
+            "tool": "create_character",
+            "mode": "v3",
+            "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+            "id": "490575a5-25f8-4f63-8a68-250d0c9acf97"
+          },
+          "actions": {
+            "walk": "glides forward slowly, its robe swaying, the icicle ring floating over its head; nothing else changes",
+            "attack": "raises both arms slowly and lowers them again, the icicle ring floating steady over its head; slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+            "die": "is struck, it sinks to its knees and falls forward onto its front, the icicle ring dropping beside it, lying still at the end; nothing else appears, the ground and background stay empty"
+          },
+          "teamUp": 2,
+          "why": "the owner (2026-12-08): the robe graphite with a bone-white edge, the hood a lit violet hollow, team one narrow band down the back; this take's whole robe keyed as team"
+        }
+      ],
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/caster.png idle S SE E NE N, keyed, 2x, team paint keyed; the owner's back band only",
+        "seed": 7,
+        "job": "bc17b485-bd05-49d5-bd4b-ddaaf81b94c8",
+        "description": "This sheet shows one hooded swarm caster in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Defroster: a tall thin hooded figure of the swarm floating with no feet, a long narrow robe of dark graphite hide with a thin bone-white edge along its hem and its opening, under the hood a hollow lit faint cold violet, a ring of icicles floating over its head like a crown, a staff. The magenta is ONE NARROW BAND only, down the top of its back, exactly where the magenta is now and no wider, flat bright magenta shaded only with darker magenta. The robe, the sleeves and the front of the hood carry no magenta at all: the robe is dark graphite. Light from the upper left, grim muted colours: near-black graphite hide, a bone-white edge, pale ice for the icicles, violet only inside the hood. Dark outline."
       },
-      "teamUp": 2
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "d051fef7-a1e1-4a32-8c2b-4017edd15d9b"
+      },
+      "actions": {
+        "walk": "glides forward slowly, its robe swaying, the icicle ring floating over its head, its colours unchanged; nothing else changes",
+        "attack": "raises both arms slowly and lowers them again, the icicle ring floating steady over its head, its colours unchanged; slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, it sinks to its knees and falls forward onto its front, the icicle ring dropping beside it, lying still at the end, its colours unchanged; nothing else appears, the ground and background stay empty"
+      },
+      "widen": 1,
+      "halo": true,
+      "teamUp": 1
     },
     "air": {
       "key": "air",
@@ -497,29 +558,71 @@
     "hand": {
       "key": "hand",
       "variant": "",
-      "edit": {
-        "tool": "edit_image_pro_flash",
-        "source": "ours/hand.png idle S SE E NE N, keyed, 2x, team paint keyed; one facing an edit: south 2087b207, south-east 3b58ba0c, east c21c2d27, north-east 4c04f1e2, north 47b56a4d",
-        "seed": 7,
-        "job": "2087b207-61f1-4f70-afb5-3140eaa831d9",
-        "description": "This sheet shows one giant clawed hand rising from the ground in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. The Overmaw's Hand: a giant five-fingered clawed hand of black frozen chitin rising upright from the ground, long jointed fingers tipped with ice claws, ridges of plating across the palm and wrist. Every magenta area is SOLID flat bright magenta paint on the creature's hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: near-black frost-bitten chitin and hide, pale bone-white and ice-blue frost on its edges and spines, dull frost-violet in the joints, black hollows where a face should be. Dark outline."
-      },
-      "import": {
-        "tool": "create_character",
-        "mode": "v3",
-        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
-        "id": "2cb85eb8-c364-40b8-931f-578ff48ef944"
-      },
       "anims": {
         "walk": "walk",
         "attack": "attack",
         "die": "die"
       },
+      "superseded": [
+        {
+          "edit": {
+            "tool": "edit_image_pro_flash",
+            "source": "ours/hand.png idle S SE E NE N, keyed, 2x, team paint keyed; one facing an edit: south 2087b207, south-east 3b58ba0c, east c21c2d27, north-east 4c04f1e2, north 47b56a4d",
+            "seed": 7,
+            "job": "2087b207-61f1-4f70-afb5-3140eaa831d9",
+            "description": "This sheet shows one giant clawed hand rising from the ground in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. The Overmaw's Hand: a giant five-fingered clawed hand of black frozen chitin rising upright from the ground, long jointed fingers tipped with ice claws, ridges of plating across the palm and wrist. Every magenta area is SOLID flat bright magenta paint on the creature's hide, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: near-black frost-bitten chitin and hide, pale bone-white and ice-blue frost on its edges and spines, dull frost-violet in the joints, black hollows where a face should be. Dark outline."
+          },
+          "import": {
+            "tool": "create_character",
+            "mode": "v3",
+            "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+            "id": "2cb85eb8-c364-40b8-931f-578ff48ef944"
+          },
+          "actions": {
+            "walk": "leans slowly forward and back, its fingers flexing; nothing else changes",
+            "attack": "curls its fingers into a fist slowly and opens them again; slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+            "die": "is struck, its fingers curl in and it sinks slowly down into the ground until only the fingertips remain, lying still at the end; nothing else appears, the ground and background stay empty"
+          },
+          "why": "the owner (2026-12-08): team on the cuff's top rim and the crest only; this take (and ours) dyed the whole cuff"
+        }
+      ],
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/hand.png idle S SE E NE N, keyed, 2x, team paint keyed, the cuff's paint cut to its top rim (rim.py); one facing an edit: south b8686640, south-east a9c19daf, east 8d67463b, north-east 5ddcd28f, north a222cd0b",
+        "seed": 7,
+        "job": "b8686640-c883-4c64-8f39-417f5f49a188",
+        "description": "This image shows one giant clawed hand rising from the ground, seen from the front-right, coarse and blocky, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep its exact pose, facing, silhouette, size and place. The Overmaw's Hand: a giant five-fingered clawed hand of black frozen chitin rising upright from the ground, long jointed fingers tipped with ice claws, faint violet veins, a ridged crest up the back of the hand, a wide plated cuff of dark graphite chitin at the wrist. The magenta is only in two places, exactly where it is now and no wider: the crest up the back of the hand, and a THIN RIM along the top edge of the cuff; flat bright magenta shaded with darker magenta. The body of the cuff below the rim is dark graphite chitin with no magenta. Light from the upper left, grim muted colours: near-black frost-bitten chitin, pale bone-white and ice claws, dull violet only in the veins. Dark outline. (The same for each facing, its view named; the front has no crest.)"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "3cac644c-3b68-427a-a747-9620ef5be05f"
+      },
       "actions": {
-        "walk": "leans slowly forward and back, its fingers flexing; nothing else changes",
-        "attack": "curls its fingers into a fist slowly and opens them again; slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty",
-        "die": "is struck, its fingers curl in and it sinks slowly down into the ground until only the fingertips remain, lying still at the end; nothing else appears, the ground and background stay empty"
-      }
+        "walk": "leans slowly forward and back, its fingers flexing, its colours unchanged; nothing else changes",
+        "attack": "curls its fingers into a fist slowly and opens them again, its colours unchanged; slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, its fingers curl in and it sinks slowly down into the ground until only the fingertips remain, lying still at the end, its colours unchanged; nothing else appears, the ground and background stay empty"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south-east"
+          ],
+          "why": "the fist's knuckles came back team-coloured",
+          "action": "curls its fingers into a fist slowly and opens them again; the claws stay pale bone-white and the knuckles dark chitin, its colours unchanged; slow and solid, sharp and clear in every frame; nothing else appears, the ground and background stay empty"
+        },
+        {
+          "clip": "die-x",
+          "directions": [
+            "south-east"
+          ],
+          "why": "the knuckles came back team-coloured as it sank",
+          "action": "is struck, its fingers curl in and it sinks slowly down into the ground until only the fingertips remain, lying still at the end; the claws stay pale bone-white and the knuckles dark chitin, its colours unchanged; nothing else appears, the ground and background stay empty"
+        }
+      ],
+      "teamUp": 1
     }
   },
   "buildings": {
@@ -642,9 +745,21 @@
       "seed": 7,
       "job": "29a6f2f4-a513-409d-94b8-a1ea0b3cce9d",
       "description": "This is a coarse, blocky sprite of the Rimeswarm's Rime Tumour enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A small pale frost-grey egg-shaped lump of chitin, ribbed, on a little skirt of rime. Every magenta area is SOLID flat bright magenta membrane, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: frost-violet chitin, pale bone plate, ice-white horns and fangs, violet light only deep in its throats. Dark outline.",
-      "panes": []
+      "panes": [],
+      "dye": [
+        0,
+        0
+      ],
+      "dye_note": "ours carries no team: the take's lit pore (a magenta-violet) snaps to our violet instead of keying"
     }
   },
   "ice": 0.25,
-  "ice_note": "process.mjs `ice`: an icy cyan-blue body tint (hue 160\u2013235) keeps this share of its chroma, so seat 7's teal stands off the frost (teamcheck --gen \u0394E, which flagged the Hydrolisk, the Lurcher and the Defroster at 13\u201316 with the tints as drawn)"
+  "ice_note": "process.mjs `ice`: an icy cyan-blue body tint (hue 160\u2013235) keeps this share of its chroma, so seat 7's teal stands off the frost (teamcheck --gen \u0394E, which flagged the Hydrolisk, the Lurcher and the Defroster at 13\u201316 with the tints as drawn)",
+  "dye": [
+    296,
+    335
+  ],
+  "dye_note": "the team key's hue range for the whole people: violet (under 296: a Maw's lit lip, the pores) is never dye in the Rimeswarm but the pores', mouths' and throats' own light (the owner, DISTINCTNESS), so it stays violet",
+  "values": 1.0,
+  "values_note": "process.mjs values: each frame darkened to our value distribution (the frost and bone came back 10-50% paler than ours; the owner keeps the swarm the darkest thing at night)"
 }
