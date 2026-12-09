@@ -31,74 +31,348 @@
     "worker-m1": {
       "key": "worker",
       "variant": "m1",
-      "derive": "worker-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/worker-m1.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "fc2df8e4-97d2-40a3-bea9-924d8010ddf2",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Pikeneer, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low round crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat of drab olive with a square patch of madder brown on the left breast, dull ochre sleeves, worn leather brown breeches; short legs, scuffed leather boots; a long pike slanting up over his shoulder behind him, its steel point high, and a short spade in his hand. The hat's low crown and the narrow sash running diagonally from his left shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is darker, sacking-brown felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "d716e963-06a0-40ed-bf76-7a9cb6514b3d"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "trudges forward, the pike over his shoulder; nothing else changes",
+        "attack": "levels the pike and thrusts it forward in a short slow jab and draws it back; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the pike dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
     },
     "worker-m2": {
       "key": "worker",
       "variant": "m2",
-      "derive": "worker-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/worker-m2.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "6ec0ec67-b660-4ca6-9f56-5574ad8841ca",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Pikeneer, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low flat-topped crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat of madder brown with a square patch of dull ochre on the right breast, drab olive sleeves, drab olive breeches; short legs, scuffed leather boots; a long pike slanting up over his shoulder behind him, its steel point high, and a short spade in his hand. The hat's low crown and the narrow sash running diagonally from his right shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is darker, sacking-brown felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "5fb6c5b9-0ebc-4aed-9b20-a88daf987d44"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "trudges forward, the pike over his shoulder; nothing else changes",
+        "attack": "levels the pike and thrusts it forward in a short slow jab and draws it back; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the pike dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
     },
     "melee-m1": {
       "key": "melee",
       "variant": "m1",
-      "derive": "melee-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/melee-m1.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "a4837e2f-6715-4c4f-8344-4b47e682102e",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Trifleman, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low flat-topped crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat of dull ochre with a square patch of madder brown on the left breast, drab olive sleeves, drab olive breeches; short legs, scuffed leather boots; a short handgun, a stubby iron barrel on a dark wooden stock, held at the port slanting across his chest; a small flask on his back. The hat's low crown and the narrow sash running diagonally from his left shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "598cc61e-fc7d-499f-8071-30a0b0786065"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward, the handgun held across his chest; nothing else changes",
+        "attack": "raises the handgun level to his shoulder and fires, a small grey puff of smoke at the muzzle, then lowers it; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the handgun dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
     },
     "melee-m2": {
       "key": "melee",
       "variant": "m2",
-      "derive": "melee-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/melee-m2.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "a01f050e-d450-42cb-8f89-a4a88272bcef",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Trifleman, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low round crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat of dull ochre with a square patch of drab olive on the right breast, drab olive sleeves, madder brown breeches; short legs, scuffed leather boots; a short handgun, a stubby iron barrel on a dark wooden stock, held at the port slanting across his chest; a small flask on his back. The hat's low crown and the narrow sash running diagonally from his right shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is darker, sacking-brown felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "648367b7-c2af-4c13-ad6c-27aebf50ce08"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward, the handgun held across his chest; nothing else changes",
+        "attack": "raises the handgun level to his shoulder and fires, a small grey puff of smoke at the muzzle, then lowers it; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the handgun dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
     },
     "melee-m3": {
       "key": "melee",
       "variant": "m3",
-      "derive": "melee-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/melee-m3.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "c5601254-467c-405c-9718-26106ec7b4cd",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Trifleman, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low flat-topped crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat of madder brown with a square patch of dull ochre on the left breast, dull ochre sleeves, worn leather brown breeches; short legs, scuffed leather boots; a short handgun, a stubby iron barrel on a dark wooden stock, held at the port slanting across his chest; a small flask on his back. The hat's low crown and the narrow sash running diagonally from his left shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "404d3725-412a-42a4-a13b-028e9b5c02f7"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward, the handgun held across his chest; nothing else changes",
+        "attack": "raises the handgun level to his shoulder and fires, a small grey puff of smoke at the muzzle, then lowers it; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the handgun dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
     },
     "melee-m4": {
       "key": "melee",
       "variant": "m4",
-      "derive": "melee-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/melee-m4.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "0fe35055-41eb-4040-9523-e2cf0868012e",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Trifleman, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low round crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat of drab olive with a square patch of madder brown on the right breast, dull ochre sleeves, dull ochre breeches; short legs, scuffed leather boots, a short dark beard; a short handgun, a stubby iron barrel on a dark wooden stock, held at the port slanting across his chest; a small flask on his back. The hat's low crown and the narrow sash running diagonally from his right shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "fe38b59d-1b25-4844-88f4-2f886538ed84"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward, the handgun held across his chest; nothing else changes",
+        "attack": "raises the handgun level to his shoulder and fires, a small grey puff of smoke at the muzzle, then lowers it; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the handgun dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
     },
     "ranged-m1": {
       "key": "ranged",
       "variant": "m1",
-      "derive": "ranged-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ranged-m1.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "7c2e46a4-3a5b-41dc-a8e1-a0e07b2b489f",
+        "description": "This sheet shows one foot soldier behind his board in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. An arbalester, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low flat-topped crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat of drab olive with a square patch of dull ochre on the left breast, dull ochre sleeves, madder brown breeches; short legs, scuffed leather boots, standing behind a tall rectangular pavise of dark wooden planks bound with iron bands, a large gold coin painted at its centre; only his wide-brimmed hat and the crossbow's steel prod show above its flat top; from behind, the board rides on his back. The board is solid wood that never hangs or flares like cloth. The hat's low crown and the narrow sash running diagonally from his left shoulder to the opposite hip, and the band crossing the board's planks diagonally, are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is darker, sacking-brown felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "5eff317e-5c1f-48be-8d12-683ed530a603"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward carrying the tall board; nothing else changes",
+        "attack": "the crossbow rises over the board's flat top and looses a bolt, then sinks back; the board stays planted and still; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck and falls flat behind the board, the board toppling forward onto the ground, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
     },
     "ranged-m2": {
       "key": "ranged",
       "variant": "m2",
-      "derive": "ranged-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ranged-m2.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "f457e9ee-1b11-468b-b4f1-7d414f9b8a32",
+        "description": "This sheet shows one foot soldier behind his board in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. An arbalester, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low round crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat of madder brown with a square patch of drab olive on the right breast, drab olive sleeves, drab olive breeches; short legs, scuffed leather boots, standing behind a tall rectangular pavise of dark wooden planks bound with iron bands, a large gold coin painted at its centre; only his wide-brimmed hat and the crossbow's steel prod show above its flat top; from behind, the board rides on his back. The board is solid wood that never hangs or flares like cloth. The hat's low crown and the narrow sash running diagonally from his right shoulder to the opposite hip, and the band crossing the board's planks diagonally, are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is darker, sacking-brown felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "d5b031c2-4bb6-45df-b22c-6602ad1cc9f2"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward carrying the tall board; nothing else changes",
+        "attack": "the crossbow rises over the board's flat top and looses a bolt, then sinks back; the board stays planted and still; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck and falls flat behind the board, the board toppling forward onto the ground, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
     },
     "ribald-m1": {
       "key": "ribald",
       "variant": "m1",
-      "derive": "ribald-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ribald-m1.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "8acf9a1c-d3c6-4f9e-82f2-401fdd9e2d74",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A gun-crewman, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low round crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat of dull ochre with a square patch of drab olive on the left breast, drab olive sleeves, madder brown breeches; short legs, scuffed leather boots; a short handgun, a stubby iron barrel on a dark wooden stock, held at the port slanting across his chest. The hat's low crown and the narrow sash running diagonally from his left shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "59329b9c-bd86-4fa1-b0e2-3fae5d0716cd"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward, the handgun held across his chest; nothing else changes",
+        "attack": "drops to one knee, levels the handgun and fires, a small grey puff of smoke at the muzzle; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the handgun dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      },
+      "actions_by_facing": {
+        "attack-s": "still facing the viewer, drops to one knee, levels the handgun toward the viewer and fires, a small grey puff of smoke at the muzzle; his coat keeps its colours; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "attack-n": "still facing away from the viewer, his back to us, drops to one knee, levels the handgun away from us and fires, a small grey puff of smoke at the muzzle; sharp and clear in every frame; nothing else appears, the ground and background stay empty"
+      },
+      "actions_by_facing_note": "asked up front, as ribald-m0's rerolls found: the plain shot turns him round from the front and from behind"
     },
     "siege-m1": {
       "key": "siege",
       "variant": "m1",
-      "derive": "siege-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/siege-m1.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "b59696f8-34c4-47ce-b33f-5992968638c0",
+        "description": "This sheet shows one foot soldier in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A gunner, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low round crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat of dull ochre with a square patch of drab olive on the left breast, drab olive sleeves, madder brown breeches; short legs, scuffed leather boots; a long linstock, a wooden pole with a smouldering match-cord at its forked tip, slanting across his chest. The hat's low crown and the narrow sash running diagonally from his left shoulder to the opposite hip are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is pale undyed felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "eb74d6be-a352-4718-a545-fbba0d3fd6bc"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward, the linstock across his chest; nothing else changes",
+        "attack": "lowers the linstock forward and down as if to touch off a gun, the match glowing, and raises it again; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck, his knees buckle and he falls flat on his back, the linstock dropped beside him, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
     },
     "sapper-m1": {
       "key": "sapper",
       "variant": "m1",
-      "derive": "sapper-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/sapper-m1.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 7,
+        "job": "8fc06792-a7b1-49e3-847e-693d98af6cc5",
+        "description": "This sheet shows one foot soldier and his petard in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Petardier, a short, broad sellsword of a mercenary company: a wide soft felt hat with a level brim, half again as wide as his head, over a low flat-topped crown; puffed, slashed sleeves make his shoulders the widest part of him; a padded coat of drab olive with a square patch of dull ochre on the left breast, madder brown sleeves, worn leather brown breeches; short legs, scuffed leather boots; beside him stands a squat dull bronze petard shaped like a bell, its pole resting over his shoulder. The hat's low crown and the narrow sash running diagonally from his left shoulder to the opposite hip, and the band round the bell's base, are SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else; the hat's brim is darker, sacking-brown felt. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "d9edf72a-3abc-4797-8a25-e902b9922496"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "hurries forward bent, the bronze bell beside him on its pole; nothing else changes",
+        "attack": "crouches over the bronze bell to light its fuse, a tiny spark at the fuse, and straightens; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "is struck and falls flat on his back beside the bronze bell, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
     },
     "cavalry-m1": {
       "key": "cavalry",
       "variant": "m1",
-      "derive": "cavalry-m0",
-      "how": "coat"
+      "was": "derived by recolouring (derive.py) until 2026-12-09; generated in his own right since",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/cavalry-m1.png idle S SE E NE N, keyed, 2x, team paint keyed; one grid",
+        "seed": 8,
+        "job": "e27a25ba-d919-41f2-9113-9dc0834ee2ce",
+        "description": "This sheet shows one mounted archer in 5 facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. An Outrider: a shaggy dark bay pony, deep brown, low and unbarded, and on it a short broad rider in a wide-brimmed hat and a padded coat of drab olive patched with dull ochre, madder sleeves, holding a short curved bow out to the side. Nothing carried upright. The hat's low round crown is SOLID flat bright magenta cloth on top of a brim of darker sacking-brown felt, exactly where the magenta is now; the narrow sash running diagonally from his left shoulder to the opposite hip and the narrow girth strap under the saddle are SOLID flat bright magenta too, broad and unbroken, shaded only with darker magenta; magenta nowhere else; no cloth over the pony. Light from the upper left, grim muted colours: patched ochre, drab and madder cloth, worn leather, dull steel, wagon-worn wood. Dark outline.",
+        "superseded": {
+          "seed": 7,
+          "job": "f275b56f-69ff-476a-9131-b809c161e83d",
+          "why": "seed 7 lost the hat's team crown in most facings and drew the pony as pale as the first Outrider's"
+        }
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "ba94caef-3210-4fee-a2fa-21fad813bc65"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the shaggy pony canters forward, its legs striding, the rider steady in the saddle; nothing else changes",
+        "attack": "the rider draws the short bow out to the side and looses an arrow, the pony standing; sharp and clear in every frame; nothing else appears, the ground and background stay empty",
+        "die": "the pony stumbles and falls onto its side with its rider, lying still at the end; nothing else appears, the ground and background stay empty"
+      }
     },
     "worker-m0": {
       "key": "worker",

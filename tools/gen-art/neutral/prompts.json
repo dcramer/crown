@@ -8,7 +8,9 @@
       "seed": 7,
       "job": "fc22fb2c-c1d2-424d-a3f8-328a9b63f626",
       "description": "This is a coarse, blocky sprite of a gold mine enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A craggy grey rock outcrop shot through with bright veins and nuggets of gold ore, a timber-framed mine entrance braced into its foot, a heap of dark ore and gold nuggets spilling out before it. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
-      "panes": []
+      "panes": [],
+      "facets": 2,
+      "seams": true
     },
     "goldmine-0-thin": {
       "tool": "edit_image_pro_flash",
@@ -16,7 +18,9 @@
       "seed": 7,
       "job": "a78dd6c2-3f94-4e08-b4e5-410c1c27864d",
       "description": "This is a coarse, blocky sprite of a gold mine running thin enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A craggy grey rock outcrop with only a few small veins of gold left in it, a timber-framed mine entrance braced into its foot, a small heap of dark ore before it. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
-      "panes": []
+      "panes": [],
+      "facets": 2,
+      "seams": true
     },
     "goldmine-0-spent": {
       "tool": "edit_image_pro_flash",
@@ -24,7 +28,8 @@
       "seed": 7,
       "job": "c4f7c162-903f-4ee5-8f5a-95827b76e0ca",
       "description": "This is a coarse, blocky sprite of a worked-out gold mine enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A craggy grey rock outcrop with no gold left, its face picked bare, the timber-framed mine entrance at its foot boarded and sagging, a cold heap of grey spoil and broken timber before it. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
-      "panes": []
+      "panes": [],
+      "facets": 2
     },
     "village-0": {
       "tool": "edit_image_pro_flash",
@@ -76,7 +81,8 @@
       "seed": 7,
       "job": "a376c357-a59c-4151-a47c-4968706a8635",
       "description": "This is a coarse, blocky sprite of a rockfall enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A heap of big rounded grey boulders tumbled together, cracked and lichened, lit on their tops and dark beneath. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
-      "panes": []
+      "panes": [],
+      "facets": 2
     },
     "lair-0": {
       "tool": "edit_image_pro_flash",
@@ -88,16 +94,17 @@
       "lighten": false,
       "paint": [
         [
-          208,
-          48,
-          32
+          224,
+          52,
+          34
         ],
         [
-          238,
-          124,
-          90
+          250,
+          140,
+          100
         ]
-      ]
+      ],
+      "paint_note": "the eyes, ours red (hero/sites.ts lair); the edit keyed them as team paint"
     },
     "watchstone-0": {
       "tool": "edit_image_pro_flash",
@@ -113,7 +120,20 @@
       "seed": 7,
       "job": "f674d693-0eae-4e5d-8deb-48bf76d595fd",
       "description": "This is a coarse, blocky sprite of a bridge post enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a map feature of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A single weathered wooden post with a small square plaque hanging from an iron arm at its top. Light from the upper left, grim muted colours: weathered grey stone, dark moss, old timber, tarnished iron. Dark outline.",
-      "panes": []
+      "panes": [],
+      "paint": [
+        [
+          165,
+          111,
+          27
+        ],
+        [
+          240,
+          160,
+          32
+        ]
+      ],
+      "paint_note": "the lantern's warm core, ours amber (hero/sites.ts bridgePost); the edit keyed it as team paint"
     },
     "crate-0": {
       "tool": "edit_image_pro_flash",

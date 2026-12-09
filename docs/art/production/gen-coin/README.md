@@ -22,7 +22,7 @@ PEOPLE=coin python3 tools/gen-art/sheets.py docs/art/production/gen-coin
 | `fight-teams.png` | The same fight on this build alone, the Company in red against a red Empire, then in teal |
 | `crowd.png` | The whole roster mixed, half of them walking |
 | `shot-1280x720.png` | A 1280×720 window as played, HUD on |
-| `sheets-units-{line,shooters,riders,powder,wagons,fliers}.png`, `sheets-buildings-{a,b}.png` | The sheets themselves in team blue, each derived man under his squad's first |
+| `sheets-units-{line,shooters,riders,powder,wagons,fliers}.png`, `sheets-buildings-{a,b}.png` | The sheets themselves in team blue, each squad's men under its first |
 
 ## How it's made
 
@@ -58,15 +58,16 @@ Fourteen-Shares, the Hired Drake, the Spyglass Balloon and the Shearman; the Rib
 `camp-cook`, the Cook Tent's cauldron). The gun set up and the two loads were first planned as derived, but they
 change shape, so they were generated.
 
+**The squads' other men** (`worker-m1` `-m2`, `melee-m1`…`-m4`, `ranged-m1` `-m2`, `ribald-m1`, `siege-m1`,
+`sapper-m1`, `cavalry-m1`): generated in their own right since 2026-12-09, each from his own grid of our sprite as the
+first men were, so each keeps the hat, beard, coat and weapon hand that tell our men apart. They landed first as the
+squad's first man recoloured (`tools/gen-art/derive.py`, still there for a look that differs only in colour); that read
+as clones up close, the user's standing complaint about squads. The second Outrider's edit was rerolled on seed 8 (seed
+7 lost the hat's team crown and drew the pony as pale as the first's); the second Ribald was asked "still facing the
+viewer" / "facing away" up front for his front and back shots (`actions_by_facing`), as the first's rerolls found.
+
 **Derived** (no PixelLab call):
 
-- **The squads' other men** (`worker-m1` `-m2`, `melee-m1`…`-m4`, `ranged-m1` `-m2`, `ribald-m1`, `siege-m1`,
-  `sapper-m1`, `cavalry-m1`; `derive` in `prompts.json`, made by `tools/gen-art/derive.py`). Each is his squad's
-  first man's sheet recoloured: where our two men differ under the generated idle, that generated colour takes our
-  other man's hue and half his chroma at its own value, so the take's shading stays. The generated coats came darker
-  and duller than ours, so the men differ less than ours do: a greener sleeve, a paler coat. The hat's shape, the
-  beard and the weapon hand are not carried over (two texels at 1×), and the second Outrider's pony turns from the
-  generated dun to ours' brown. His step is the game's (`companyLook.ts`), so no two men of a squad still walk in time.
 - **Rising (`k`) and in cover (`c`)**: `genArt.ts` kneels the man's own 2× frames as `companiesUnits.ts` kneels ours
   (everything above the knee let down three of our pixels): rising, his idle for every frame but the fall; in cover,
   his idle and his shot, walking upright.
@@ -91,16 +92,12 @@ change shape, so they were generated.
   them: 0 flagged.
 
 - **Spend**: the buildings 105 generations (17 edits). The men about 450 more: 26 edits (three rerolled on seed 8
-  for a pale hat or a lost saddle cloth), 19 imports, 53 clips and 11 single-facing rerolls. Credits untouched ($14.31);
-  855 of the cycle's 5,000 left.
+  for a pale hat or a lost saddle cloth), 19 imports, 53 clips and 11 single-facing rerolls. The twelve men since:
+  267 (13 edits, one of them the Outrider's reroll; 12 imports; 36 clip groups and two single facings). 402.5 of the
+  cycle's 5,000 left; credits untouched ($14.31).
 
 ## Known gaps
 
 - The Lairbreaker's hat crown draws up into a peak in his side chop and fall: rerolled once, the same; it reads as a
   plume.
-- **Owed: the twelve derived men** (`worker-m1` `-m2`, `melee-m1`…`-m4`, `ranged-m1` `-m2`, `ribald-m1`, `siege-m1`,
-  `sapper-m1`, `cavalry-m1`). The coordinator accepted them for now (2026-12-09), but they lose the hats, beards and weapon
-  hands that tell our men apart, so a squad reads as clones up close. Squads still read apart from each other, by the lead
-  man and the kit. Generate them properly once the neutrals and the doodads are done, from what this cycle has left, or
-  after the 2027-01-08 reset.
 - The Bolt Yard's pennant flies on the archery butt's stand with no pole of its own, and the Muster Post's pole is short.
