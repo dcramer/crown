@@ -99,7 +99,8 @@ export class GameRenderer {
     this.scene.add(sun);
 
     this.lightTex.magFilter = this.lightTex.minFilter = THREE.LinearFilter;
-    this.rt = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false });
+    // (a stencil, so render/TreeSprites.ts marks a unit seen through the crowns once a pixel)
+    this.rt = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, stencilBuffer: true, generateMipmaps: false });
     // final grade (docs/ART-DIRECTION.md): the pack's candy hues pulled earthy, then the grim
     // stage: desaturation that spares team colours, fire and magic, a lower midtone curve, cold
     // shadows and warm light, a soft vignette. grade() in pixel/palette.ts is its CPU twin.
@@ -133,11 +134,15 @@ export class GameRenderer {
         uView: { value: new THREE.Vector4() },
         uPx: { value: 1 },
         uDen: { value: 1 },
+        // one frame texel in UV
+        uTexel: { value: new THREE.Vector2(1, 1) },
       },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform sampler2D map; varying vec2 vUv;
         uniform float uGreenHue, uGreenSat, uGreenVal, uBlueShift, uBlueVal, uTanSat, uTanVal, uContrast, uSat, uGamma, uKeep, uMid, uVig, uNight, uStorm, uPx, uDen, uTime;
-        uniform sampler2D uLight, uGround, uCanopy; uniform vec4 uView; uniform float uGroundOn;
+        uniform sampler2D uLight, uGround, uCanopy; uniform vec4 uView; uniform float uGroundOn; uniform vec2 uTexel;
+        // a unit seen through a tree crown (render/TreeSprites.ts): its body's alpha 24/255, its paint's ≈35/255
+        float xray(float a){ return step(19.5 / 255.0, a) * (1.0 - step(40.5 / 255.0, a)); }
         // 4x4 ordered dither, per art pixel: light falls off in pixel steps, not a smooth airbrush
         float bayer(vec2 p){
           vec2 q = mod(floor(p), 4.0);
@@ -184,6 +189,12 @@ export class GameRenderer {
         }
         void main(){
           vec4 src = texture2D(map, vUv);
+          // behind a crown: graded as the unit (or its paint) it is, then drawn a step darker below; the crown's texels
+          // round it take a light rim, so the figure reads at a glance and doesn't sink into the wood as a blot
+          float seen = xray(src.a);
+          float rim = (1.0 - seen) * step(0.5, src.a) * max(max(xray(texture2D(map, vUv + vec2(uTexel.x, 0.0)).a), xray(texture2D(map, vUv - vec2(uTexel.x, 0.0)).a)),
+            max(xray(texture2D(map, vUv + vec2(0.0, uTexel.y)).a), xray(texture2D(map, vUv - vec2(0.0, uTexel.y)).a)));
+          if (seen > 0.5) src.a = step(30.5 / 255.0, src.a) * 12.0 / 255.0;
           vec3 c = src.rgb;
           // unit sprites write alpha 0 (pixel/sprites.ts): they take the night and dusk grades lighter
           // than the land, or every army went the ground's grey-brown and only rings told them apart
@@ -394,6 +405,9 @@ export class GameRenderer {
             vec3 rc = rl > 0.55 ? c * vec3(0.72, 0.7, 0.86) : mix(c, vec3(0.62, 0.62, 0.8), 0.55) + vec3(0.06, 0.05, 0.1);
             c = mix(c, rc, r * mix(1.0, 0.6, unit));
           }
+          // (the body at two thirds of its value, cooled toward the wood's shade; its paint whole)
+          c = mix(c, c * vec3(0.62, 0.66, 0.68), seen * (1.0 - paint));
+          c = mix(c, mix(vec3(0.74, 0.78, 0.7), vec3(0.5, 0.56, 0.66), uNight), rim * 0.7);
           // vignette
           vec2 dv = (vUv - 0.5) * vec2(1.0, 1.2);
           c *= 1.0 - uVig * smoothstep(0.32, 0.8, length(dv));
@@ -417,6 +431,7 @@ export class GameRenderer {
     this.rtW = Math.ceil(w / k);
     this.rtH = Math.ceil(h / k);
     this.rt.setSize(this.rtW, this.rtH);
+    (this.blitMat.uniforms.uTexel.value as THREE.Vector2).set(1 / this.rtW, 1 / this.rtH);
     // the low-res frame may be a few pixels larger than the window: crop on blit
     const fx = (this.rtW * k) / w,
       fy = (this.rtH * k) / h;

@@ -5,10 +5,11 @@
  * with units by their foot. The painter (world/PixelTerrain.ts `spriteAt`) still lays their cast shadows and the
  * wood's floor and records where each stands; this draws them in one instanced batch, two draws a frame.
  *
- * A unit behind a crown is not hidden by it but seen through it as a dark silhouette, as the baked canopy's x-ray
- * did (pixel/unitBatch.ts): the trees draw after the living and blend by the frame's alpha, which is 0 under a
- * living unit (render/Renderer.ts reads it as the unit mask). A first pass shades unit pixels that a crown stands in
- * front of; the second draws the crown over everything else and leaves those pixels and the frame's alpha alone.
+ * A unit behind a crown is not hidden by it but seen through it: the trees draw after the living and blend by the
+ * frame's alpha, which is 0 under a living unit and ≈12/255 under its team paint (render/Renderer.ts reads it as the
+ * unit mask). The crown pass draws the crown over everything but those pixels. A second pass then marks the unit
+ * pixels a crown stands in front of, once each (the stencil): their alpha goes to `XRAY` (paint a little above), and
+ * the screen grade draws them a step darker with their team colour whole, and rims them in light.
  */
 import * as THREE from 'three';
 import { QuadBatch } from './QuadBatch';
@@ -17,6 +18,8 @@ import { SHADOW } from '../pixel/trees';
 import type { PixelTerrain } from '../world/PixelTerrain';
 
 const ATLAS_W = 512;
+/** The frame alpha a unit's pixel takes behind a crown (render/Renderer.ts reads it back: 24/255 its body, ≈35/255 its paint). */
+const XRAY = 24 / 255;
 
 /** An atlas texel's alpha: 0 clear, else 255 leafy, 254 ink, 253 anything else (bark, snow, stone), told from its
  * painted colour as the painter's softenCanopy tells them (so a theme whose tone takes ink off grey keeps black seams,
@@ -45,7 +48,7 @@ void main() {
   vSides = aC.z;
 }`;
 
-const FRAG = (tint: boolean) => /* glsl */ `
+const FRAG = (mark: boolean) => /* glsl */ `
 uniform sampler2D map;
 uniform vec2 uAtlas;
 uniform vec3 uSeam;
@@ -60,9 +63,8 @@ void main() {
   vec4 c = texture2D(map, vUv);
   if (c.a < 0.5) discard;
   ${
-    tint
-      ? // seen through a crown: the living unit under it sinks into the foliage's dark (pixel/unitBatch.ts's x-ray)
-        `gl_FragColor = vec4(vec3(0.10, 0.14, 0.09) * 0.6, 0.6);`
+    mark
+      ? `gl_FragColor = vec4(0.0, 0.0, 0.0, ${XRAY.toFixed(6)});`
       : `
   // ink between crowns in a wood is a deep-green seam, so a stand reads as one mass outlined only at its rim
   if (vSides > 0.5 && ink(c)) {
@@ -78,7 +80,7 @@ void main() {
 
 export class TreeSprites {
   private batch: QuadBatch;
-  private tint: THREE.Mesh;
+  private mark: THREE.Mesh;
   private atlas: THREE.DataTexture;
   /** Each kind's atlas cell (texel x, y), stamp size and anchor (art px). */
   private cells: { x: number; y: number; w: number; h: number; ax: number; ay: number }[] = [];
@@ -150,36 +152,39 @@ export class TreeSprites {
     // (the painter's seam is graded, then toned as a crown)
     const seam = terrain.spriteColour(0x1c361b, false, true).map((v) => v / 255);
     const uniforms = { map: { value: this.atlas }, uAtlas: { value: new THREE.Vector2(ATLAS_W, H) }, uSeam: { value: new THREE.Vector3(...seam) } };
-    const mat = (tint: boolean) =>
+    const mat = (mark: boolean) =>
       new THREE.ShaderMaterial({
         uniforms,
         vertexShader: VERT,
-        fragmentShader: FRAG(tint),
+        fragmentShader: FRAG(mark),
         transparent: true,
-        depthWrite: !tint,
+        depthWrite: !mark,
         blending: THREE.CustomBlending,
         blendEquation: THREE.AddEquation,
-        // the tint lands only where a living unit is (frame alpha 0); the crown everywhere else. Neither touches the
-        // frame's alpha, so the unit under a crown is still graded as a unit
-        blendSrc: tint ? THREE.OneMinusDstAlphaFactor : THREE.DstAlphaFactor,
-        blendDst: tint ? THREE.OneMinusSrcAlphaFactor : THREE.OneMinusDstAlphaFactor,
-        blendSrcAlpha: THREE.ZeroFactor,
+        // the crown lands where no living unit is (frame alpha 0, its paint ≈0.05), leaving the frame's alpha alone;
+        // the mark leaves the colour and lifts a unit's alpha to XRAY (alpha a + XRAY·(1 − a): the land's 1 and a
+        // building's 0.875 barely move), once a pixel however many crowns overlap it
+        blendSrc: mark ? THREE.ZeroFactor : THREE.DstAlphaFactor,
+        blendDst: mark ? THREE.OneFactor : THREE.OneMinusDstAlphaFactor,
+        blendSrcAlpha: mark ? THREE.OneMinusDstAlphaFactor : THREE.ZeroFactor,
         blendDstAlpha: THREE.OneFactor,
+        ...(mark && { stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }),
       });
     this.batch = new QuadBatch(scene, mat(false), [
       ['aA', 4],
       ['aB', 4],
       ['aC', 4],
     ]);
-    // after the living (1) and buildings (1), before effects (9+) and flyers (30)
-    this.batch.mesh.renderOrder = 1.31;
-    this.tint = new THREE.Mesh(this.batch.mesh.geometry, mat(true));
-    this.tint.frustumCulled = false;
-    this.tint.position.copy(this.batch.mesh.position);
-    this.tint.matrixAutoUpdate = false;
-    this.tint.updateMatrix();
-    this.tint.renderOrder = 1.3;
-    scene.add(this.tint);
+    // after the living (1) and buildings (1), before effects (9+) and flyers (30); the mark after the crowns, whose
+    // depth tells it which crowns stand in front of a unit
+    this.batch.mesh.renderOrder = 1.3;
+    this.mark = new THREE.Mesh(this.batch.mesh.geometry, mat(true));
+    this.mark.frustumCulled = false;
+    this.mark.position.copy(this.batch.mesh.position);
+    this.mark.matrixAutoUpdate = false;
+    this.mark.updateMatrix();
+    this.mark.renderOrder = 1.31;
+    scene.add(this.mark);
     void this.loadGen();
   }
 
@@ -278,7 +283,7 @@ export class TreeSprites {
         d[o + 11] = 0;
       }
     b.finish();
-    this.tint.geometry = b.mesh.geometry;
-    this.tint.visible = b.mesh.visible;
+    this.mark.geometry = b.mesh.geometry;
+    this.mark.visible = b.mesh.visible;
   }
 }
