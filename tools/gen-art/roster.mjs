@@ -53,4 +53,14 @@ const horn = {
   ],
 };
 
-export const ROSTERS = { crown, horn };
+// the Night Elms: the Druid of the Clause in bear shape is its own key; an uprooted ancient walks as its building's tree
+// (`variant` the building, Looks.ts unitVariant); the Moonwell's waning pools and the Bramble Hedge stay ours this round
+const wild = {
+  units: [
+    ...['worker', 'melee', 'bear', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'scout', 'warden', 'priestess', 'treant'].map((key) => ({ id: key, key, variant: '' })),
+    ...['hall', 'keep', 'castle', 'barracks', 'arcane', 'aviary', 'tower'].map((v) => ({ id: `ancient-${v}`, key: 'ancient', variant: v })),
+  ],
+  buildings: ['hall', 'keep', 'castle', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'chapel', 'tower', 'mineworks', 'leywell', 'farm'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
+};
+
+export const ROSTERS = { crown, horn, wild };

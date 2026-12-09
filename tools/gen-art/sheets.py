@@ -1,4 +1,4 @@
-# sheets.py <outdir>: a people's generated sheets in team blue for the owner's ruling (units per group, buildings per Age, PEOPLE=crown|horn); run from the repo root
+# sheets.py <outdir>: a people's generated sheets in team blue for the owner's ruling (units per group, buildings per Age, PEOPLE=crown|horn|wild); run from the repo root
 import sys, json, os
 from PIL import Image, ImageDraw
 out=sys.argv[1]
@@ -24,6 +24,12 @@ if F=='horn':
      ('engines',[('siege','Hogtillery'),('tankard','Flame Tankard'),('air','Porca'),('scout','Recon Bladder')]),
      ('workers',[('worker','Drudge'),('sapper','Sabotusk'),('camp','Mobile Construction Yak')]),
      ('hogvester',[('hogvester','Hogvester'),('hogvester-sledge0','Hogvester, the sledge empty'),('hogvester-sledge1','Hogvester, the sledge half full')])]
+if F=='wild':
+    groups=[('line',[('melee','Druid of the Clause'),('bear','Bear of the Clause'),('cavalry','Hauntress'),('warden','Green Warden'),('treant','Woken Oak')]),
+     ('shooters',[('ranged','Sentinel'),('caster','Druid of the Talion'),('priestess','Priestess of the Gloam'),('siege','Mountain Gaunt')]),
+     ('fliers',[('air','Hippogriff'),('scout','Night Owl')]),
+     ('ancients-a',[('ancient-hall','Tree of Strife, uprooted'),('ancient-keep','Tree of Aches, uprooted'),('ancient-castle','Tree of Grudges, uprooted'),('ancient-barracks','Ancient of Woes, uprooted')]),
+     ('ancients-b',[('ancient-arcane','Ancient of Lure, uprooted'),('ancient-aviary','Ancient of Wynd, uprooted'),('ancient-tower','Ancient Prosecutor, uprooted')])]
 k=2
 for g,units in groups:
     tiles=[]
@@ -45,9 +51,13 @@ if F=='horn':
     keys=[('hall','Construction Yurt'),('keep','Raven Tower'),('castle','Temple of Gnash'),('barracks','Hand of Gnash'),('mill','Rocket Pit'),('smith','Bloodforge'),('stables','Boar Pens'),('arcane','Shrine of the Hand'),('aviary','Hellipad'),
           ('workshop','Alchemist Den'),('chapel','Altar of Blood'),('refinery','Bitterium Refinery'),('mineworks','Bitter Blossom'),('leywell','Spirit Well'),('tower','Lookout'),('guardtower','Obelisk of Night'),('cannontower','Tusla Coil'),('farm','Power Drum')]
     ages=4; head='Buildings at their 2x density, 1:1; one look (no Ages); the Power Drum in its four rigs'
-for part,ks in [('a',keys[:9]),('b',keys[9:])]:
+if F=='wild':
+    keys=[('hall','Tree of Strife'),('keep','Tree of Aches'),('castle','Tree of Grudges'),('barracks','Ancient of Woes'),('arcane','Ancient of Lure'),('aviary','Ancient of Wynd'),('tower','Ancient Prosecutor'),
+          ('mill',"Bowyer's Glade"),('smith',"Haunter's Hall"),('stables','Nightsabre Den'),('chapel','Altar of Elderly'),('mineworks','Entangled Vein'),('leywell','Wellspring'),('farm','Moonwell')]
+    ages=1; head='Buildings at their 2x density, 1:1; one look (no Ages)'
+for part,ks in [('a',keys[:7 if F=='wild' else 9]),('b',keys[7 if F=='wild' else 9:])]:
     cw,ch=128,max([210]+[b['h'] for b in m['buildings'].values()])
-    o=Image.new('RGBA',(cw*4+120,(ch+8)*len(ks)+30),BG); d=ImageDraw.Draw(o)
+    o=Image.new('RGBA',(cw*ages+120,(ch+8)*len(ks)+30),BG); d=ImageDraw.Draw(o)
     d.text((6,4),head,fill=TX)
     for r,(kk,name) in enumerate(ks):
         y=30+r*(ch+8)

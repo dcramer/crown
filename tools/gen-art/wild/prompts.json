@@ -1,0 +1,832 @@
+{
+  "about": "The Night Elms' generated art (docs/art/production/gen-wild/): every PixelLab call behind the checked-in sheets, as crown/prompts.json is for the Empire. Inputs: ours/<id>.png is our own sprite (tools/gen-art/export.mjs, PEOPLE=wild), keyed = its team paint painted magenta by value onto six magentas (#500048 #800074 #b000a0 #d800c8 #f030e0 #ff80f4) that process.mjs keys to TEAM_KEY, 2x = nearest-neighbour. A unit is our five idle facings at 2x in one grid, redrawn finely by one edit, split back, imported as a v3 character and animated in pixminimax (one generation a facing, no stray effects; gen-horn/README.md). A building is our sprite at 2x redrawn by one edit. Palette correction is off: it shredded the team cloth (the pilot's first takes). PixelLab's terms: outputs are not used to train any model. Never generated at build time.",
+  "tint": 1,
+  "animation": {
+    "tool": "animate_character",
+    "mode": "pixminimax",
+    "frame_count": 4,
+    "keep_first_frame": true,
+    "directions": [
+      "south",
+      "south-east",
+      "east",
+      "north-east",
+      "north"
+    ]
+  },
+  "units": {
+    "melee": {
+      "key": "melee",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/melee.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "d8a5837a-6a34-42d9-8695-684db3c47a35",
+        "description": "This sheet shows one lean wild druid warrior in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Druid of the Clause: a lean pale forest warrior with antler-like horns, a long-clawed gauntlet, bare wiry arms with bark bracers, a cloth tabard and kilt. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "08044414-3a71-4005-8a48-adea6980bc97"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward with a light prowling stride, the clawed gauntlet held low; nothing else changes",
+        "attack": "slashes the clawed gauntlet down and across in a hard swipe, then recovers; nothing else appears",
+        "die": "is struck, crumples to the knees and falls on its side, lying still at the end; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south",
+            "south-east",
+            "east",
+            "north-east",
+            "north"
+          ],
+          "why": "the first attack drew slash arcs on every facing",
+          "kept": "claws reworded (\"strikes forward\"): arcs again; superseded"
+        },
+        {
+          "clip": "attack-y",
+          "directions": [
+            "south",
+            "north-east",
+            "north"
+          ],
+          "why": "arcs left by attack-x",
+          "kept": "a short jab: clean on south, north-east and north"
+        },
+        {
+          "clip": "attack-z",
+          "directions": [
+            "south-east",
+            "east"
+          ],
+          "why": "arcs left by attack-y",
+          "kept": "\"pushes slowly forward… slow and solid, sharp and clear in every frame, the background stays empty\": clean"
+        }
+      ]
+    },
+    "ranged": {
+      "key": "ranged",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ranged.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "a7583da7-7f6e-4138-afc4-ef31b596c9dd",
+        "description": "This sheet shows one lean elven archer in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Sentinel: a lean pale elven archer in a hooded cloth tunic, a tall curved longbow of dark wood, a quiver on her back, bark-brown leggings. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "e690d771-859c-4a1b-a254-5a74cff843e1"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward lightly, the longbow held low in one hand; nothing else changes",
+        "attack": "draws the longbow to her cheek and looses, then lowers it; no arrow, no flash, no effects",
+        "die": "is struck, crumples to the knees and falls on her side, the bow dropping, lying still at the end; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "north-east"
+          ],
+          "why": "facing north-east she turned to the camera",
+          "kept": "seen from behind: fixed"
+        },
+        {
+          "clip": "attack-y",
+          "directions": [
+            "north-east"
+          ],
+          "why": "attack-x still turned",
+          "kept": "seen from behind, \"never turns around\": fixed, a small spark left in one frame"
+        },
+        {
+          "clip": "attack-z",
+          "directions": [
+            "north-east"
+          ],
+          "why": "attack-y (its prompt said \"red hood\") drew the hood red, off the team colour, and a spark",
+          "kept": "seen from behind in the magenta tunic: clean"
+        }
+      ]
+    },
+    "bear": {
+      "key": "bear",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/bear.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "23bd0f17-5721-4759-b32c-45284a55c32e",
+        "description": "This sheet shows one great bear in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. The Bear of the Clause: a hulking dark-brown bear with shaggy fur, a pale muzzle, moss on its back and a band of cloth round its neck. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "273cd555-e8f0-4321-ae9f-f78916e8aa6c"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "lumbers forward on all four legs with heavy rolling steps; nothing else changes",
+        "attack": "rears up on its hind legs and swipes a forepaw down hard, then drops back to all fours; nothing else appears",
+        "die": "is struck, slumps and rolls onto its side, lying still at the end; nothing else appears"
+      }
+    },
+    "cavalry": {
+      "key": "cavalry",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/cavalry.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "5eb62ba6-58bb-4b4d-b6ba-0dae4be9e6c8",
+        "description": "This sheet shows one elven huntress riding a great pale cat in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Hauntress: a pale elven warrior riding a lean pale great-cat, a curved three-bladed glaive raised high, her cloth robe broad over the cat's back. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "156916f2-b1ad-4842-bd34-1d3319093ca4"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the great cat pads forward with a smooth prowling gait, the rider steady in the saddle; nothing else changes",
+        "attack": "the rider swings the three-bladed glaive in a wide arc from the shoulder while the cat stands; nothing else appears",
+        "die": "the cat stumbles and collapses on its side, the rider falling beside it, lying still at the end; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south-east",
+            "north-east"
+          ],
+          "why": "one-frame arcs",
+          "kept": "a thrust: clean"
+        }
+      ]
+    },
+    "siege": {
+      "key": "siege",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/siege.png idle S SE E NE N, keyed, 2x, 2x1 grid S,SE (sg1) + 3x1 grid E,NE,N (sg2, edit 5cc0c2f2-cf4f-49d3-a451-61a72d566f75)",
+        "seed": 7,
+        "job": "b74cc00a-4e7c-4d7c-a107-a71a0eb4e65a",
+        "description": "This sheet shows one huge mountain giant in two facings (front, front-right), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Mountain Gaunt: a towering hunched giant of brown bark-and-stone hide, a mossy boulder held up on his shoulder, a cloth loincloth, huge hands and feet. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "5efa856e-4172-440b-98ae-98cb4cbce5c3"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "lumbers forward with slow heavy steps, the boulder on its shoulder; nothing else changes",
+        "attack": "heaves the mossy boulder forward from over its shoulder in a hurl, arms ending outstretched; nothing else appears",
+        "die": "is struck, staggers, drops to its knees and topples forward, lying still at the end; nothing else appears"
+      },
+      "rubble": 400,
+      "drop": [
+        "attack-x/east",
+        "attack-x/north-east"
+      ],
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south",
+            "east",
+            "north-east"
+          ],
+          "why": "the first throw scattered dust and pebbles round its feet",
+          "action": "draws the boulder back over its shoulder and swings the arm forward as if throwing, keeping hold of it, then brings it back; feet planted; the ground stays clean, no dust, no pebbles, nothing else appears",
+          "kept": "south; east and north-east turned the giant to the camera (drop), their first take stays with its pebbles cut by `rubble`"
+        },
+        {
+          "clip": "attack-y",
+          "directions": [
+            "south-east",
+            "east",
+            "north-east"
+          ],
+          "why": "dust left at the feet facing south-east and north-east, a pale smear facing east",
+          "action": "pushes the boulder slowly forward in a heave… slow and solid",
+          "kept": "superseded by attack-z: clean, but it barely moved"
+        },
+        {
+          "clip": "attack-z",
+          "directions": [
+            "south-east",
+            "east",
+            "north-east"
+          ],
+          "why": "attack-y barely moved",
+          "action": "leans far forward and thrusts the boulder out at arm's length as if hurling it, keeping hold of it, then pulls back upright; a big clear motion; feet stay planted; it keeps its side to the viewer; the ground and the background stay clean and empty, no dust, no pebbles, no streaks",
+          "kept": "a real throw; its second frame drew a swoosh on all three, so that frame holds the third (`hold`)"
+        }
+      ],
+      "hold": {
+        "attack/south-east": [
+          2
+        ],
+        "attack/east": [
+          2
+        ],
+        "attack/north-east": [
+          2
+        ]
+      }
+    },
+    "caster": {
+      "key": "caster",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/caster.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "716acf66-c7ab-4ff9-81e5-bde4d115162b",
+        "description": "This sheet shows one tall robed druid in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Druid of the Talion: a tall druid in a pale undyed hooded robe with a broad cloth hem and sash, a crooked staff topped with a pale antler talon. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "b9256c8a-9b4d-4afa-99e5-3df6c2b8c6b1"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward slowly, the talon staff upright in one hand, the robe swaying; nothing else changes",
+        "attack": "raises the talon staff and thrusts the other hand forward, casting, then lowers them; no light, no flash, no projectile, no effects",
+        "die": "is struck, crumples and falls to the ground in the robe, the staff falling beside, lying still at the end; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south",
+            "south-east",
+            "east"
+          ],
+          "why": "spell flashes",
+          "kept": "a two-handed staff raise: clean"
+        }
+      ]
+    },
+    "air": {
+      "key": "air",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/air.png idle S SE E NE N, keyed, 2x, 2x3 grid",
+        "seed": 7,
+        "job": "044b4d63-cc9d-4471-a949-1432c625c62e",
+        "description": "This sheet shows one hippogriff in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Hippogriff: a pale tawny beast with an eagle's head, broad feathered wings and a deer's hind legs; its wing tips are dyed feathers. Every magenta area is SOLID flat bright magenta dyed feathers, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "41543aef-4d3b-47ec-b8e8-584b028562ee"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "flies forward, beating its broad wings in a steady rhythm; nothing else changes",
+        "attack": "lunges forward raking with its talons and beak, wings spread wide, then recovers; nothing else appears",
+        "die": "is struck, folds its wings and tumbles down, lying crumpled on the ground at the end; nothing else appears"
+      }
+    },
+    "scout": {
+      "key": "scout",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/scout.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "9ee2d5b5-dbb2-424c-a04a-62bb1365b1ef",
+        "description": "This sheet shows one great owl in flight in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Night Owl: a great pale horned owl in flight with round staring eyes and broad wings; its wing tips and a band on its breast are dyed feathers. Every magenta area is SOLID flat bright magenta dyed feathers, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "7225dd3a-15dd-474b-b443-1c9643880289"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "flies forward with broad slow wingbeats; nothing else changes",
+        "attack": "swoops forward talons first, wings flaring, then recovers; nothing else appears",
+        "die": "is struck, folds its wings and drops, lying crumpled on the ground at the end; nothing else appears"
+      },
+      "start": "south and north are the edit; south-east, east and north-east are the walk clip's third frame (wings spread): the edit drew them hunched with one wing up, and the flight jumped from it",
+      "rerolls": [
+        {
+          "clip": "die-x",
+          "directions": [
+            "north"
+          ],
+          "why": "a starburst in the north death",
+          "kept": "reworded, nothing else appears: clean"
+        }
+      ]
+    },
+    "warden": {
+      "key": "warden",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/warden.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "7ccf5139-77fc-4513-9d88-611face27533",
+        "description": "This sheet shows one tall elven keeper in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. The Green Warden: a tall lean pale elven keeper with antlers on her head, a long cloth robe, a tall staff of living wood sprouting leaves. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "e2214356-a327-459d-ba20-53c003f8ab7c"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward with long calm strides, the leafy staff upright; nothing else changes",
+        "attack": "swings the living staff down in a hard two-handed blow, then recovers; no light, no effects",
+        "die": "is struck, crumples to the knees and falls on her side, the staff dropping, lying still at the end; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south",
+            "north-east",
+            "north"
+          ],
+          "why": "an arc facing south, a streak facing north, the wrong-way swing facing north-east",
+          "kept": "a jab: clean"
+        }
+      ]
+    },
+    "priestess": {
+      "key": "priestess",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/priestess.png idle S SE E NE N, keyed, 2x, 2x3 grid",
+        "seed": 7,
+        "job": "4ac1302a-0296-48f0-8976-da8ab2706efb",
+        "description": "This sheet shows one elven priestess riding a great pale cat in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. The Priestess of the Gloam: a pale elven priestess in a silver moon helm with a bow, a broad cloth cloak and saddle-cloth, riding a great pale white tiger. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "1a7f5c52-4373-460a-bc75-69296c2e5936"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the white tiger pads forward with a smooth prowling gait, the rider steady in the saddle; nothing else changes",
+        "attack": "the rider draws her bow and looses from the saddle while the tiger stands; no arrow, no flash, no effects",
+        "die": "the tiger stumbles and collapses on its side, the rider falling beside it, lying still at the end; nothing else appears"
+      }
+    },
+    "treant": {
+      "key": "treant",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/treant.png idle S SE E NE N, keyed, 2x, 3x2 grid",
+        "seed": 7,
+        "job": "68751e9b-c4a7-4067-9705-eecca8504fcb",
+        "description": "This sheet shows one small walking oak tree in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. A Woken Oak: a round green leafy crown on a short dark-bark trunk with a grumpy bark face, stubby branch arms and root feet, a cloth band round its trunk. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone, pale hide and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "5aa05378-5f81-410b-adb3-ec459b0a0115"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "waddles forward on stubby root feet, the leafy crown swaying; nothing else changes",
+        "attack": "swings a stubby branch arm down in a hard blow, then recovers; nothing else appears",
+        "die": "creaks and topples over backwards, lying still on the ground at the end; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south",
+            "south-east",
+            "east"
+          ],
+          "why": "green swooshes",
+          "kept": "\"pushes slowly forward\": clean"
+        }
+      ]
+    },
+    "ancient-hall": {
+      "key": "ancient",
+      "variant": "hall",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ancient-hall.png idle S SE E NE N, keyed, 2x, south only, 1x1 (north the same, as ours); v3 drew the other facings",
+        "seed": 7,
+        "job": "ee7ed428-fa2b-4cf4-9344-e90b95024fdb",
+        "description": "This shows one uprooted ancient tree walking, seen from the front, coarse and blocky, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep its exact pose, silhouette, size and place. It is the Tree of Strife: a broad blue-grey canopy of night leaves speckled with pale starlight on a thick gnarled dark-bark trunk, cloth banners hanging from its boughs, cut off above the knees and carried on bent striding root legs. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "57185308-3ec0-4ca9-9540-b476b3b0add7"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "strides forward on its bent root legs, the crown swaying, heavy and slow; nothing else changes",
+        "attack": "swings its heavy boughs down in a hard crushing blow, then straightens; nothing else appears",
+        "die": "creaks, splits and topples over, lying still on the ground like a fallen tree at the end; nothing else appears"
+      },
+      "rubble": 400,
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south",
+            "south-east",
+            "east",
+            "north-east",
+            "north"
+          ],
+          "why": "swooshes and dust",
+          "kept": "\"lifts one root leg and stamps it down\": clean; the later ancients used the stamp from the start"
+        }
+      ]
+    },
+    "ancient-keep": {
+      "rubble": 400,
+      "key": "ancient",
+      "variant": "keep",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ancient-keep.png idle S SE E NE N, keyed, 2x, south only, 1x1 (north the same, as ours); v3 drew the other facings",
+        "seed": 7,
+        "job": "f1eda50a-55d4-45d1-9994-8d185fad81ba",
+        "description": "This shows one uprooted ancient tree walking, seen from the front, coarse and blocky, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep its exact pose, silhouette, size and place. It is the Tree of Aches: a broad blue-grey canopy of night leaves speckled with pale starlight on a thick old gnarled dark-bark trunk, cloth banners and pale lanterns hanging from its boughs, cut off above the knees and carried on bent striding root legs. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "c5ede53c-33e7-4081-b87e-c75970c2da60"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "strides forward on its bent root legs, the crown swaying, heavy and slow; nothing else changes",
+        "attack": "swings its heavy boughs down in a hard crushing blow, then straightens; nothing else appears",
+        "die": "creaks, splits and topples over, lying still on the ground like a fallen tree at the end; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "south",
+            "south-east",
+            "east",
+            "north-east",
+            "north"
+          ],
+          "why": "swooshes and dust",
+          "kept": "the stamp: clean"
+        }
+      ]
+    },
+    "ancient-castle": {
+      "rubble": 400,
+      "key": "ancient",
+      "variant": "castle",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ancient-castle.png idle S SE E NE N, keyed, 2x, south only, 1x1 (north the same, as ours); v3 drew the other facings",
+        "seed": 7,
+        "job": "3a52e98b-8f44-424d-bbd6-2998bd39c096",
+        "description": "This shows one uprooted ancient tree walking, seen from the front, coarse and blocky, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep its exact pose, silhouette, size and place. It is the Tree of Grudges: bare grey branches poking through a blue-grey canopy of night leaves on a huge gnarled dark-bark trunk, cloth banners and pale lanterns hanging from its boughs, cut off above the knees and carried on bent striding root legs. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "ab49f10c-28e8-420e-967d-28a6d37a491c"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "strides forward on its bent root legs, the crown swaying, heavy and slow; nothing else changes",
+        "attack": "swings its heavy boughs down in a hard crushing blow, then straightens; nothing else appears",
+        "die": "creaks, splits and topples over, lying still on the ground like a fallen tree at the end; nothing else appears"
+      }
+    },
+    "ancient-barracks": {
+      "rubble": 400,
+      "key": "ancient",
+      "variant": "barracks",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ancient-barracks.png idle S SE E NE N, keyed, 2x, south only, 1x1 (north the same, as ours); v3 drew the other facings",
+        "seed": 7,
+        "job": "7b365858-cc33-4cfc-9964-855ae5e3e959",
+        "description": "This shows one uprooted ancient tree walking, seen from the front, coarse and blocky, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep its exact pose, silhouette, size and place. It is the Ancient of Woes: a squat ancient tree with a crown of pale bone-like spikes round a dark hollow top and a cloth hanging on its belly, cut off above the knees and carried on bent striding root legs. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "15134715-3a63-4d90-8d9e-10a199bcc4c3"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "strides forward on its bent root legs, the crown swaying, heavy and slow; nothing else changes",
+        "attack": "swings its heavy boughs down in a hard crushing blow, then straightens; nothing else appears",
+        "die": "creaks, splits and topples over, lying still on the ground like a fallen tree at the end; nothing else appears"
+      }
+    },
+    "ancient-arcane": {
+      "rubble": 400,
+      "key": "ancient",
+      "variant": "arcane",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ancient-arcane.png idle S SE E NE N, keyed, 2x, south only, 1x1 (north the same, as ours); v3 drew the other facings",
+        "seed": 7,
+        "job": "9b8d61f9-5912-482a-a377-068491677299",
+        "description": "This shows one uprooted ancient tree walking, seen from the front, coarse and blocky, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep its exact pose, silhouette, size and place. It is the Ancient of Lure: a tall thin ancient tree draped in hanging blue-grey moss like a cloak, a crooked bough holding out a pale glowing lantern, cloth strips on its bark, cut off above the knees and carried on bent striding root legs. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "48796c44-8b4e-41c9-8d9a-d9aa99f2d819"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "strides forward on its bent root legs, the crown swaying, heavy and slow; nothing else changes",
+        "attack": "swings its heavy boughs down in a hard crushing blow, then straightens; nothing else appears",
+        "die": "creaks, splits and topples over, lying still on the ground like a fallen tree at the end; nothing else appears"
+      },
+      "rerolls": [
+        {
+          "clip": "attack-x",
+          "directions": [
+            "north-east"
+          ],
+          "why": "the lantern flared white",
+          "kept": "seen from behind, the lantern dark and unlit: clean"
+        }
+      ]
+    },
+    "ancient-aviary": {
+      "rubble": 400,
+      "key": "ancient",
+      "variant": "aviary",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ancient-aviary.png idle S SE E NE N, keyed, 2x, south only, 1x1 (north the same, as ours); v3 drew the other facings",
+        "seed": 7,
+        "job": "b0e8d650-e882-4894-83f1-7b9e798b3ba6",
+        "description": "This shows one uprooted ancient tree walking, seen from the front, coarse and blocky, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep its exact pose, silhouette, size and place. It is the Ancient of Wynd: a tall bare ancient tree with long spreading perch branches and an owl at its top, cloth pennants on its boughs, cut off above the knees and carried on bent striding root legs. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "ae8dd97e-20cb-419b-91bf-b9edbb60700c"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "strides forward on its bent root legs, the crown swaying, heavy and slow; nothing else changes",
+        "attack": "swings its heavy boughs down in a hard crushing blow, then straightens; nothing else appears",
+        "die": "creaks, splits and topples over, lying still on the ground like a fallen tree at the end; nothing else appears"
+      }
+    },
+    "ancient-tower": {
+      "rubble": 400,
+      "key": "ancient",
+      "variant": "tower",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ours/ancient-tower.png idle S SE E NE N, keyed, 2x, south only, 1x1 (north the same, as ours); v3 drew the other facings",
+        "seed": 7,
+        "job": "9243675f-b46b-4c12-849e-adbd57f91a48",
+        "description": "This shows one uprooted ancient tree walking, seen from the front, coarse and blocky, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep its exact pose, silhouette, size and place. It is the Ancient Prosecutor: a lean ancient tree holding a pale round stone high in a crooked bough, a cloth banner on its side, cut off above the knees and carried on bent striding root legs. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: dark bark, moss, pale bone and blue-grey night. Dark outline."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+        "id": "7a23e201-2521-45e2-b6d4-1a2f4830d7d3"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "strides forward on its bent root legs, the crown swaying, heavy and slow; nothing else changes",
+        "attack": "swings its heavy boughs down in a hard crushing blow, then straightens; nothing else appears",
+        "die": "creaks, splits and topples over, lying still on the ground like a fallen tree at the end; nothing else appears"
+      }
+    }
+  },
+  "buildings": {
+    "hall-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/hall-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "2ac3d871-d2d7-4418-ae98-0275ae1603cf",
+      "description": "This is a coarse, blocky sprite of the Night Elms' seat, the Tree of Strife, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A great living elm with a broad blue-grey canopy of night leaves speckled with pale starlight, a thick gnarled trunk on spreading roots, a dark doorway between the roots, long cloth banners hanging from the boughs and little pale lanterns. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "keep-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/keep-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "06f00765-639f-41dd-b42b-1d8b705dfbb2",
+      "description": "This is a coarse, blocky sprite of the Night Elms' seat grown older, the Tree of Aches, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A great living elm, older and taller, with a broad blue-grey canopy of night leaves speckled with pale starlight, a thick gnarled trunk on spreading roots, a dark doorway between the roots, long cloth banners hanging from the boughs and little pale lanterns. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "castle-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/castle-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "c44f3324-05a1-42ce-9ffa-38af5295b7b3",
+      "description": "This is a coarse, blocky sprite of the Night Elms' seat at its oldest, the Tree of Grudges, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A vast ancient elm, the tallest and oldest, bare grey branches poking through its blue-grey canopy of night leaves speckled with pale starlight, a huge gnarled trunk on spreading roots, a dark doorway between the roots, long cloth banners and pale lanterns hanging from the boughs. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "barracks-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/barracks-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "a0dbbf10-38df-4da7-9d42-5a9bdc51fb8c",
+      "description": "This is a coarse, blocky sprite of the Night Elms' barracks, the Ancient of Woes, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A squat ancient tree asleep on its haunches, roots folded under it like knees, a crown of pale bone-like spikes round a dark hollow top, a cloth-hung doorway in its belly. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "mill-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mill-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "43936afb-028e-459f-9aa9-31912d77448d",
+      "description": "This is a coarse, blocky sprite of the Night Elms' archery lodge, the Bowyer's Glade, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall tent-like lodge of dark blue-grey bark shingles with a pale antler finial, a great longbow leaning beside it and a round archery target. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "smith-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/smith-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "8bf606ad-4802-4628-8b4b-e10e2dbf9865",
+      "description": "This is a coarse, blocky sprite of the Night Elms' armoury, the Haunter's Hall, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A hollow tree-stump workshop with two crossed pale curved glaives over it, a round grinding stone beside it, cloth banners on its bark. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "stables-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/stables-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "51cf72e0-e77a-4971-a779-fa87daeeac48",
+      "description": "This is a coarse, blocky sprite of the Night Elms' beast den, the Nightsabre Den, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A low mossy den of pale stone and old roots with a dark round mouth, a pale great-cat lying on its roof on a cloth blanket. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "arcane-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/arcane-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "bc59cc6b-811f-4050-977e-aef3ba629aa4",
+      "description": "This is a coarse, blocky sprite of the Night Elms' druids' ancient, the Ancient of Lure, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall thin ancient tree draped in long hanging blue-grey moss like a cloak, a crooked bough holding out a pale glowing lantern, cloth strips hanging on its bark. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "aviary-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/aviary-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "2ea157b1-fa83-407b-9d7a-61a59ad02d7a",
+      "description": "This is a coarse, blocky sprite of the Night Elms' beast-roost ancient, the Ancient of Wynd, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall bare ancient tree with long spreading perch branches, an owl sitting at its top, cloth pennants hanging from the boughs. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "chapel-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/chapel-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "95c308db-c6ee-4431-b071-a007e2f97962",
+      "description": "This is a coarse, blocky sprite of the Night Elms' altar, the Altar of Elderly, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A ring of pale standing stones under a stone lintel, cloths hanging between the pillars, thin bare saplings with tiny pale lights rising behind it. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "tower-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/tower-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "b5c4cc71-50c4-4c26-8638-197926929a23",
+      "description": "This is a coarse, blocky sprite of the Night Elms' watch ancient, the Ancient Prosecutor, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A lean ancient tree standing on root legs, holding a pale round stone high in a crooked bough, a cloth banner on its side. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "mineworks-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mineworks-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "44ae8a37-2a2b-4f5e-8b03-1ed8b9e54f7a",
+      "description": "This is a coarse, blocky sprite of the Night Elms' gold works, the Entangled Vein, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A mound of pale grey rock glittering with gold flecks, wrapped by dark roots, a small dark-canopied tree growing over it, a cloth-hung doorway at its foot. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "leywell-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/leywell-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "7410bafe-751b-4161-9f9a-9fb37f0359b5",
+      "description": "This is a coarse, blocky sprite of the Night Elms' aether spring, the Wellspring, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall twisted stone pillar wrapped in roots, a glowing moon-white orb set in a ring at its top, a cloth hanging on it. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    },
+    "farm-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/farm-0.png keyed, at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "e3bda7a5-f8f4-400a-960f-8ee2a1bc2965",
+      "description": "This is a coarse, blocky sprite of the Night Elms' moonwell, enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A round stone basin of pale glowing moon-white water, a tall pale crescent-moon stone rising over it, a cloth banner on the stone. Every magenta area is SOLID flat bright magenta cloth, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: old dark bark, pale stone and blue-grey night leaves. Dark outline.",
+      "panes": []
+    }
+  }
+}

@@ -31,7 +31,11 @@ for (const [id, p] of Object.entries(prompts.units)) {
   const clip = (action, d) => {
     const name = p.anims[action];
     const f = `${dir}/animations/${name}/${d}`;
-    return existsSync(f) ? readdirSync(f).filter((n) => n.endsWith('.png')).sort().map((n) => url(`${f}/${n}`)) : null;
+    if (!existsSync(f)) return null;
+    const fr = readdirSync(f).filter((n) => n.endsWith('.png')).sort();
+    // `hold`: these frames (by file, 0 the start pose) show the next one instead (a streak drawn in one frame of a blow that's otherwise good)
+    for (const i of p.hold?.[`${action}/${d}`] ?? []) fr[i] = fr[i + 1];
+    return fr.map((n) => url(`${f}/${n}`));
   };
   jobs.push({
     kind: 'unit',
@@ -42,6 +46,8 @@ for (const [id, p] of Object.entries(prompts.units)) {
     teamUp: p.teamUp ?? 0,
     // `islands`: a stride keeps only the figure (the Sapper's walk throws arcs; others' lance tips and halos are islands too, and his blow lets go of the barrow)
     islands: !!p.islands,
+    // `rubble`: in a blow, loose pieces under this many texels go (the Mountain Gaunt's throw scatters pebbles at its feet)
+    rubble: p.rubble ?? 20,
     ours: url(`${OURS}/${id}.png`),
     ours0: url(`${OURS}/${id}-t0.png`),
     dirs: DIRS.map((d) => ({
@@ -383,7 +389,7 @@ async function run(job) {
         let fx = 0;
         for (const i of pick.slice(0, s.n)) {
           const { im } = snap(await load(fr[i]), job.teamUp);
-          fx += clean(im, s.action === 'die' ? 6 : job.islands && s.action === 'walk' ? Infinity : 20); // loose arrows and rings in a stride or a shot go (the game shoots its own)
+          fx += clean(im, s.action === 'die' ? 6 : job.islands && s.action === 'walk' ? Infinity : s.action === 'attack' ? job.rubble : 20); // loose arrows and rings in a stride or a shot go (the game shoots its own)
           row.push(place(im, s.action !== 'die', ox, oy));
         }
         report[`${s.action} ${r}`] = fx;

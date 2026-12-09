@@ -3,7 +3,7 @@
  * The generated art's plates (docs/art/production/gen-<people>/): each scene staged twice on the same seed, main's build
  * on the left and this build on the right, under the real grade with the HUD hidden (the 1280×720 shot keeps it).
  *
- *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--people crown|horn] [--only base,town,fight,crowd,shot,teams]
+ *   node tools/gen-art/plates.mjs [out/] --main http://localhost:5290 --url http://localhost:5277 [--people crown|horn|wild] [--only base,town,fight,crowd,shot,teams]
  *
  * Scenes: the people's base (the Empire's in each Age by day, Ages 0 and 3 at night too; the Gnash by day and night), every
  * building of theirs (the Empire's in Ages 1 and 3) over two plates, a fight of 24 a side against the other (the Empire
@@ -60,6 +60,15 @@ function stage([scene, age, night, f, foe]) {
       aft: ['ranged', 'ranged', 'caster', 'ranged', 'tankard', 'siege'],
       roster: ['worker', 'melee', 'ranged', 'caster', 'sapper', 'oldtusk', 'borrowed', 'cavalry', 'siege', 'tusker', 'hogvester', 'tankard', 'camp', 'air', 'scout'],
     },
+    wild: {
+      towna: [['hall', 'keep', 'castle'], ['barracks', 'arcane', 'aviary']],
+      townb: [['mill', 'smith', 'stables'], ['chapel', 'tower', 'mineworks']],
+      // the second row uproots and walks (an ancient's look is the building it was)
+      townc: [['leywell', 'farm', 'farm'], ['hall', 'barracks', 'tower']],
+      fore: ['melee', 'melee', 'bear', 'warden', 'cavalry', 'treant'],
+      aft: ['ranged', 'ranged', 'caster', 'ranged', 'priestess', 'siege'],
+      roster: ['worker', 'melee', 'bear', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'scout', 'warden', 'priestess', 'treant'],
+    },
   }[f];
   // the most open w×h tiles near the hall, clear of buildings
   const open = (w, h) => {
@@ -82,12 +91,13 @@ function stage([scene, age, night, f, foe]) {
     for (let i = 0; i < 4; i++) mk('melee', g.localTeam, f, hall.tx - 1 + i, hall.tz + 6);
     for (let i = 0; i < 4; i++) mk('ranged', g.localTeam, f, hall.tx - 1 + i, hall.tz + 7);
     at = { x: hall.pos.x, z: hall.pos.z + 4 };
-  } else if (scene === 'towna' || scene === 'townb') {
+  } else if (scene.startsWith('town')) {
     // every building of the people (of the Age) over two plates, in rows with room for the roofs
     const rows = P[scene];
     const o = open(16, 16);
     let tz = o.tz + 2;
-    for (const row of rows) {
+    const walk = [];
+    rows.forEach((row, ri) => {
       let tx = o.tx,
         h = 0;
       for (const k of row) {
@@ -95,10 +105,17 @@ function stage([scene, age, night, f, foe]) {
           s = b.size;
         // a works off a vein is drawn spent: give it a full one
         if (k === 'mineworks') b.gold = 1e5;
+        if (f === 'wild' && scene === 'townc' && ri === 1) walk.push(b);
         tx += s + 1;
         h = Math.max(h, s);
       }
       tz += h + 3;
+    });
+    // the Night Elms' ancients up on their roots, a step along
+    if (walk.length) {
+      for (const b of walk) g.companies.pack(b);
+      g.simulate(3);
+      for (const u of g.entities) if (u.kind === 'unit' && u.key === 'ancient') u.command({ type: 'move', x: u.pos.x + 8, z: u.pos.z + 3 });
     }
     at = { x: W(o.tx + 6), z: W(o.tz + (scene === 'townb' ? 9 : 7)) };
   } else if (scene === 'fight') {
@@ -129,6 +146,8 @@ function stage([scene, age, night, f, foe]) {
     }
     at = { x: W(o.tx + 8), z: W(o.tz + 4) };
   }
+  // a new Moonwell starts part empty, drawn waning: show them full
+  if (f === 'wild') for (const o of g.entities) if (o.kind === 'building' && o.key === 'farm') g.elms.wells.set(o, 1e6);
   if (night) g.time = 360 + 45 + 60;
   g.weather.tick(0);
   return at;
@@ -191,7 +210,8 @@ if (only.includes('shot')) jobs.push(['shot-1280x720', 'shot', 0, false, { width
 // the team colour test (on --url, a dev server): the people in red against a red foe, and in teal
 if (only.includes('teams')) {
   const age = ageless ? 0 : 2,
-    [a, b] = people === 'crown' ? ['Empire', 'Gnash'] : ['Gnash', 'Empire'];
+    nm = { crown: 'Empire', horn: 'Gnash', wild: 'Night Elms' },
+    [a, b] = [nm[people], nm[foe]];
   const [l, r] = [await shoot(ours, 'fight', age, false, HD, 1), await shoot(ours, 'fight', age, false, HD, 7)];
   await plate('fight-teams', l, r, HD, 1440, [`${a} red vs ${b} red`, `${a} teal vs ${b} red`]);
 }
