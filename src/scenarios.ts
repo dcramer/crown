@@ -25,7 +25,7 @@ export interface Thresholds {
   firstSoldier: number;
   /** Most gold banked after minute 8, beyond what's saved for something planned. */
   goldLate: number;
-  /** Most aether banked after minute 8, for a people with something to spend it on. */
+  /** Most aether banked after minute 8, for a people with something to spend it on (sampled while 500 gold beyond the reserve stands beside it, and the Rimeswarm's once its Hivemaw stands: simIdle.ts). */
   aetherLate: number;
   /** Largest share of time at the supply cap. */
   capped: number;
