@@ -1,5 +1,5 @@
-// The generated-art pilot's one processing step: PixelLab's downloads (tools/gen-art/crown/raw/, from the calls in
-// prompts.json) -> the sheets the game loads behind ?art=gen (public/gen/crown/<id>.png + meta.json, pixel/genArt.ts).
+// The generated art's one processing step: PixelLab's downloads (tools/gen-art/crown/raw/, from the calls in
+// prompts.json) -> the sheets the game loads (public/gen/crown/<id>.png + meta.json, pixel/genArt.ts).
 //
 // Units: each facing's idle (the character's rotation, or an edited start frame in raw/<unit>/start/<dir>.png) and
 // its walk, attack and death clips, laid out as our sheet is (8 rows S, SE, E, NE, N, NW, W, SW; the west half
@@ -22,7 +22,7 @@ const only = process.argv.slice(2);
 const url = (p) => 'data:image/png;base64,' + readFileSync(p).toString('base64');
 const DIRS = ['south', 'south-east', 'east', 'north-east', 'north'];
 
-// what each pilot asset brings to the page: our sprite (side 1 and side 0: where they differ is team paint) and its takes
+// what each asset brings to the page: our sprite (side 1 and side 0: where they differ is team paint) and its takes
 const jobs = [];
 for (const [id, p] of Object.entries(prompts.units)) {
   if (only.length && !only.includes(id)) continue;
@@ -36,6 +36,7 @@ for (const [id, p] of Object.entries(prompts.units)) {
     kind: 'unit',
     id,
     meta: ours.units[id],
+    dye: p.dye ?? [280, 335],
     ours: url(`${OURS}/${id}.png`),
     ours0: url(`${OURS}/${id}-t0.png`),
     dirs: DIRS.map((d) => ({
@@ -48,7 +49,7 @@ for (const [id, p] of Object.entries(prompts.units)) {
 }
 for (const [id, p] of Object.entries(prompts.buildings)) {
   if ((only.length && !only.includes(id)) || !existsSync(`${RAW}/${id}.png`)) continue;
-  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), lift: p.lift ?? 0, tone: p.tone ?? 1, panes: p.panes ?? [] });
+  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), lift: p.lift ?? 0, tone: p.tone ?? 1, panes: p.panes ?? null });
 }
 
 const b = await chromium.launch({ executablePath: `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` });
@@ -83,12 +84,14 @@ async function run(job) {
   // TEAM_KEY's six steps (#ff00f0..f5), darkest first; the prompts' magentas are keyed onto them step for step
   const KEY = [0, 1, 2, 3, 4, 5].map((i) => [255, 0, 240 + i]);
   const luma = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
+  // (`dye`, a look's hue range in prompts.json, where an edit drifted the cross off magenta, crimson the Imperious line's)
+  const [h0, h1] = job.dye ?? [280, 335];
   const magenta = (r, g, b) => {
     const mx = Math.max(r, g, b),
       mn = Math.min(r, g, b);
     if (mx < 60 || (mx - mn) / mx < 0.45) return false;
     const h = mx === r ? (((g - b) / (mx - mn)) * 60 + 360) % 360 : mx === b ? ((r - g) / (mx - mn)) * 60 + 240 : 0;
-    return h > 280 && h < 335;
+    return h > h0 && h < h1;
   };
 
   // our palette: every colour of our sprite that isn't team paint (side 1 against side 0)
@@ -98,13 +101,16 @@ async function run(job) {
   for (let i = 0; i < o1.data.length; i += 4)
     if (o1.data[i + 3] && o1.data[i] === o0.data[i] && o1.data[i + 1] === o0.data[i + 1] && o1.data[i + 2] === o0.data[i + 2]) pal.set((o1.data[i] << 16) | (o1.data[i + 1] << 8) | o1.data[i + 2], [o1.data[i], o1.data[i + 1], o1.data[i + 2]]);
   const P = [...pal.values()];
+  // a grey stays among our greys: a pale warm stone highlight snapped to our one gilt colour speckles a wall with gold
+  const sat = (r, g, b) => (Math.max(r, g, b) - Math.min(r, g, b)) / Math.max(1, r, g, b);
+  const PG = P.filter((q) => sat(q[0], q[1], q[2]) < 0.4);
   const memo = new Map();
   const nearest = (r, g, b) => {
     const k = (r << 16) | (g << 8) | b;
     let c = memo.get(k);
     if (c) return c;
     let best = 1e12;
-    for (const q of P) {
+    for (const q of sat(r, g, b) < 0.32 && PG.length ? PG : P) {
       const rm = (r + q[0]) / 2,
         dr = r - q[0],
         dg = g - q[1],
@@ -211,7 +217,7 @@ async function run(job) {
     return out;
   };
   // our sheet with its team paint (where side 1 differs from side 0) back on the placeholder, darkest to lightest, for
-  // the sets the pilot doesn't draw
+  // the sets the takes don't draw
   const own = (() => {
     const out = blank(o1.width, o1.height),
       d = o1.data,
@@ -241,6 +247,30 @@ async function run(job) {
     return c.toDataURL('image/png');
   };
 
+  /** Our sprite's windows: the bounding boxes of its glass (lighting.ts PANE's two colours), 4-connected. */
+  const ourPanes = (im) => {
+    const { width: w, height: h, data: d } = im,
+      glass = (j) => d[j * 4 + 3] && ((d[j * 4] === 0x3a && d[j * 4 + 1] === 0x3a && d[j * 4 + 2] === 0x52) || (d[j * 4] === 0x5a && d[j * 4 + 1] === 0x5a && d[j * 4 + 2] === 0x78)),
+      seen = new Uint8Array(w * h),
+      out = [];
+    for (let j = 0; j < w * h; j++) {
+      if (seen[j] || !glass(j)) continue;
+      let [x0, y0, x1, y1] = [w, h, 0, 0];
+      const st = [j];
+      seen[j] = 1;
+      while (st.length) {
+        const k = st.pop(),
+          x = k % w,
+          y = (k / w) | 0;
+        (x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (x1 = Math.max(x1, x)), (y1 = Math.max(y1, y));
+        for (const n of [k - 1, k + 1, k - w, k + w])
+          if (n >= 0 && n < w * h && Math.abs((n % w) - x) <= 1 && !seen[n] && glass(n)) (seen[n] = 1), st.push(n);
+      }
+      out.push([x0, y0, x1 - x0 + 1, y1 - y0 + 1]);
+    }
+    return out;
+  };
+  const isKey = (d, i) => d[i] === 255 && d[i + 1] === 0 && d[i + 2] >= 240 && d[i + 2] <= 245;
   if (job.kind === 'building') {
     const m = job.meta,
       W = m.w * 2,
@@ -250,18 +280,22 @@ async function run(job) {
     const g = bbox(im),
       ob = bbox(o1);
     // standing on our sprite's foot row, centred on its footprint (`lift` raises art drawn with ground under it)
-    const out = blank(W, H);
-    blit(out, im, Math.round(W / 2 - (g.x0 + g.x1 + 1) / 2), ob.y1 * 2 + 1 - g.y1 + job.lift);
-    // `panes` (prompts.json, x y w h on the sheet) relead a window in our glass, a diamond lattice over the pane, so it
-    // lights at night as ours do (lighting.ts PANE): a take's windows snap to dark stone and never glow
-    for (const [x0, y0, w, h] of job.panes)
+    const out = blank(W, H),
+      dx = Math.round(W / 2 - (g.x0 + g.x1 + 1) / 2),
+      dy = ob.y1 * 2 + 1 - g.y1 + job.lift;
+    blit(out, im, dx, dy);
+    // A take's windows snap to dark stone and never glow at night, so they are re-leaded in our glass, a diamond
+    // lattice, and light as ours do (lighting.ts PANE): the panes a building lists (prompts.json, x y w h on the sheet,
+    // for a take drawn fresh), else our own sprite's, doubled (a take redrawn from ours keeps our layout)
+    const panes = job.panes ?? ourPanes(o1).map(([x, y, w, h]) => [x * 2 + dx, y * 2 + dy, w * 2, h * 2]);
+    for (const [x0, y0, w, h] of panes)
       for (let y = y0; y < y0 + h; y++)
         for (let x = x0; x < x0 + w; x++) {
           const i = (y * W + x) * 4,
             lead = (x + y) % 3 === 0 || (x - y + 99) % 3 === 0;
-          if (out.data[i + 3] > 127) [out.data[i], out.data[i + 1], out.data[i + 2]] = lead ? [0x3a, 0x3a, 0x52] : [0x5a, 0x5a, 0x78];
+          if (out.data[i + 3] > 127 && !isKey(out.data, i)) [out.data[i], out.data[i + 1], out.data[i + 2]] = lead ? [0x3a, 0x3a, 0x52] : [0x5a, 0x5a, 0x78];
         }
-    return { png: sheet([[out]], W, H), meta: { w: W, h: H }, report: { team, px: [g.x1 - g.x0 + 1, g.y1 - g.y0 + 1], ours: [ob.x1 - ob.x0 + 1, ob.y1 - ob.y0 + 1] } };
+    return { png: sheet([[out]], W, H), meta: { w: W, h: H }, report: { team, panes: panes.length, px: [g.x1 - g.x0 + 1, g.y1 - g.y0 + 1], ours: [ob.x1 - ob.x0 + 1, ob.y1 - ob.y0 + 1] } };
   }
 
   // a unit: rows S, SE, E, NE, N drawn, NW, W, SW mirrored; idle 1 | walk 4 | attack 4 | die 3 (| our other sets, doubled)
@@ -315,7 +349,7 @@ async function run(job) {
         report[`${s.action} ${r}`] = fx;
       } else
         for (let i = 0; i < s.n; i++) {
-          // a set the pilot didn't draw (or a missing clip): ours, doubled, on the same cell
+          // a set the takes didn't draw (or a missing clip): ours, doubled, on the same cell
           const mine = crop(own, (col0[s.action] + (s.action === 'idle' ? 0 : i)) * fw, r * fh, fw, fh);
           row.push(doubled(mine));
           report[`${s.action} ${r}`] = 'ours';
@@ -332,5 +366,5 @@ async function run(job) {
         return out;
       }),
     );
-  return { png: sheet(rows, W, H), meta: { variant: m.variant, fw: W, fh: H, cols: rows[0].length, rows: 8, sets }, report };
+  return { png: sheet(rows, W, H), meta: { key: m.key ?? job.id, variant: m.variant, fw: W, fh: H, cols: rows[0].length, rows: 8, sets }, report };
 }

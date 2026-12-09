@@ -432,7 +432,7 @@ function mountRoom(code: string, preset?: RoomPreset): Unmount {
 }
 
 // the sprite sheets (in the main chunk: Game and the HUD use them)
-// (and, behind ?art=gen, the generated-art pilot's sheets: pixel/genArt.ts)
+// (and the Empire's generated sheets at 2×: pixel/genArt.ts)
 const ready = Promise.all([loadMW((n, of) => boot()?.at('art', n / of)), preloadGen()]);
 // every dialog wears the War Council's board (its frame and slots, drawn once)
 wearCouncil();

@@ -113,7 +113,7 @@ function classify(v: number, f: Faction, k: BuildingKey): number {
 function rawArt(f: Faction, k: BuildingKey, links: number): Pix | null {
   if (k === 'wall') return null;
   // the Empire's art in the side's Age (the Age in the high bits of links, as paintMW reads it)
-  // (the ?art=gen pilot's look at 2×, its windows in our palette: pixel/genArt.ts)
+  // (the generated look at 2×, its windows in our palette: pixel/genArt.ts)
   if (f === 'crown') return genBuilding(k, links) ?? empireArt(k, 'built', links >> 4, links & 15) ?? heroFor(f, k)?.draw() ?? null;
   const wild = f === 'wild' ? WILD_HERO[k] : f === 'rime' ? RIME_HERO[k] : f === 'coin' ? COIN_HERO[k] : undefined;
   if (wild) return wild.draw();
@@ -141,7 +141,7 @@ function litOf(f: Faction, k: BuildingKey, links: number, fw: number, fh: number
   lit = { glow: null, lights: [] };
   litCache.set(key, lit);
   const raw = rawArt(f, k, links);
-  const d = raw ? raw.w / fw : 0; // art pixels per sheet pixel: 1, or 2 for the generated pilot's
+  const d = raw ? raw.w / fw : 0; // art pixels per sheet pixel: 1, or 2 for the generated art's
   if (!raw || (d !== 1 && d !== 2) || raw.h !== fh * d) return lit;
   const w = raw.w,
     h = raw.h;

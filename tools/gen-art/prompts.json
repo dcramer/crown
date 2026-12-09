@@ -1,5 +1,5 @@
 {
-  "about": "The generated-art pilot (?art=gen): every PixelLab call behind the checked-in sheets, so a take can be traced or re-rolled. Inputs named as files: ours/<id>.png is our own sprite (tools/gen-art/export.mjs), keyed = its team paint painted magenta, 2x/4x = nearest-neighbour. Palettes are our sprite's own colours plus six magentas (#500048 #800074 #b000a0 #d800c8 #f030e0 #ff80f4) that process.mjs keys to TEAM_KEY. PixelLab's terms: outputs are not used to train any model. Never generated at build time.",
+  "about": "The generated art (docs/art/production/gen-crown/): every PixelLab call behind the checked-in sheets, so a take can be traced or re-rolled. Inputs named as files: ours/<id>.png is our own sprite (tools/gen-art/export.mjs), keyed = its team paint painted magenta, 2x/4x = nearest-neighbour. Palettes are our sprite's own colours plus six magentas (#500048 #800074 #b000a0 #d800c8 #f030e0 #ff80f4) that process.mjs keys to TEAM_KEY. PixelLab's terms: outputs are not used to train any model. Never generated at build time.",
   "units": {
     "worker": {
       "character": {
@@ -60,7 +60,8 @@
         "replaces": {
           "import": "5d547891-5657-4dd2-8a31-8c81acb39340"
         }
-      }
+      },
+      "key": "worker"
     },
     "melee": {
       "character": {
@@ -162,7 +163,8 @@
           },
           "anims": "walk, attack and die again from the edit (custom_start_frame_url): 'marches away from the viewer ... the dark magenta cross on the back of his surcoat unchanged every frame'"
         }
-      ]
+      ],
+      "key": "melee"
     },
     "ranged": {
       "character": {
@@ -203,6 +205,581 @@
         "walk": "walks forward at a steady march, the bow held out in front with an arrow nocked",
         "attack": "draws the bowstring back to the cheek and looses an arrow, then reaches back and nocks another; the bow arm stays held straight out",
         "die": "is struck, staggers, drops the bow and falls flat onto the ground, lying still"
+      },
+      "key": "ranged",
+      "variant": "1"
+    },
+    "melee-1": {
+      "key": "melee",
+      "variant": "1",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "melee",
+        "how": "the five facings' start frames of the look before, laid out in one 3x2 sheet and edited at once (one man re-equipped the same way in every facing), split back",
+        "seed": 7,
+        "description": "This sheet shows one foot soldier in five facings. Re-equip him in every facing as a Man-at-Arms: replace the brown leather cap with a plain steel nasal helmet over a grey mail coif, give him grey mail sleeves under the off-white surcoat, and bind the same dark kite shield with an iron rim and iron bands (same shield size, shape and dark value, its magenta cross unchanged). Keep each figure's pose, facing, size, place in the sheet and dark outline exactly; the off-white surcoat stays the lightest thing on him; magenta only on the crosses. Muted, grim colours."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "b3f32991-6f73-464e-9b03-c6444e650a7c"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "marches forward with short steps and legs wide, the pointed kite shield with its cross held square in front and unchanged in shape every frame",
+        "attack": "stabs the sword forward low beside the shield and pulls it back; the pointed kite shield with its cross stays square in front, unchanged in shape and colour every frame",
+        "die": "is struck, drops the sword and falls backward flat onto the ground, the shield falling with him"
+      },
+      "rerolls": {
+        "walk-se": {
+          "why": "the cross went white",
+          "action": "marches down and to the right with short steps and legs wide; the pointed kite shield with its bright magenta cross held square in front, the cross staying bright magenta and the shield unchanged in shape every frame"
+        },
+        "attack-e": {
+          "why": "turned toward the viewer",
+          "action": "facing right the whole time, never turning toward the viewer: stabs the sword forward to the right, low beside the shield, and pulls it back; the kite shield stays in front of him"
+        },
+        "attack-n": {
+          "why": "turned round",
+          "action": "facing away from the viewer the whole time, his back and the cross on his surcoat toward us: stabs the sword forward away from us, low beside the shield, and pulls it back; never turns round"
+        }
+      }
+    },
+    "melee-2": {
+      "key": "melee",
+      "variant": "2",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "melee-1",
+        "how": "the five facings' start frames of the look before, laid out in one 3x2 sheet and edited at once (one man re-equipped the same way in every facing), split back",
+        "seed": 7,
+        "description": "This sheet shows one man-at-arms in five facings. Re-equip him in every facing as a Long Swordsman: a flat-topped steel great helm with a narrow eye slit replaces the nasal helmet, steel plates on the shoulders and knees over the mail, a longer straight sword held low, and the same kite shield faced in dark blued steel (same shield size, shape and dark value, its magenta cross unchanged). Keep each figure's pose, facing, size, place in the sheet and dark outline exactly; the off-white surcoat stays the lightest thing on him; magenta only on the crosses. Muted, grim colours."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "50e33e37-67b7-4afc-827b-fc8c2207550b"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "marches forward with short steps and legs wide, the pointed kite shield with its cross held square in front and unchanged in shape every frame",
+        "attack": "stabs the sword forward low beside the shield and pulls it back; the pointed kite shield with its cross stays square in front, unchanged in shape and colour every frame",
+        "die": "is struck, drops the sword and falls backward flat onto the ground, the shield falling with him"
+      },
+      "rerolls": {
+        "walk-s": {
+          "why": "the cross went white",
+          "action": "marches toward the viewer with short steps and legs wide; the pointed kite shield with its bright magenta cross held square in front, the cross staying bright magenta and the shield unchanged in shape every frame"
+        },
+        "walk-se": {
+          "why": "the cross went white",
+          "action": "marches down and to the right with short steps and legs wide; the pointed kite shield with its bright magenta cross held square in front, the cross staying bright magenta and the shield unchanged in shape every frame"
+        },
+        "attack-n": {
+          "why": "turned round",
+          "action": "facing away from the viewer the whole time, his back and the cross on his surcoat toward us: stabs the sword forward away from us, low beside the shield, and pulls it back; never turns round"
+        },
+        "attack-s": {
+          "why": "the cross went white",
+          "action": "facing the viewer: stabs the sword forward low beside the shield and pulls it back; the pointed kite shield with its bright magenta cross stays square in front, the cross staying bright magenta and the shield unchanged in shape every frame"
+        }
+      }
+    },
+    "melee-3": {
+      "key": "melee",
+      "variant": "3",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "melee-2",
+        "how": "the five facings' start frames of the look before, laid out in one 3x2 sheet and edited at once (one man re-equipped the same way in every facing), split back",
+        "seed": 7,
+        "description": "This sheet shows one long swordsman in five facings. Re-equip him in every facing for the Imperious Age: a short dark crest on top of his great helm with a thin gold band round its brow, full steel plate on the arms and legs, a short dark cloak behind the shoulders, and the same kite shield given a thin gilt gold rim (same shield size, shape and dark value, its magenta cross unchanged). Keep each figure's pose, facing, size, place in the sheet and dark outline exactly; the off-white surcoat stays the lightest thing on him; magenta only on the crosses. Muted, grim colours apart from the gold."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "0f910d81-19ff-4eb4-a61d-c4c291c6fb7a"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "marches forward with short steps and legs wide, the pointed kite shield with its cross held square in front and unchanged in shape every frame",
+        "attack": "stabs the sword forward low beside the shield and pulls it back; the pointed kite shield with its cross stays square in front, unchanged in shape and colour every frame",
+        "die": "is struck, drops the sword and falls backward flat onto the ground, the shield falling with him"
+      },
+      "dye": [
+        280,
+        352
+      ],
+      "direction_prompts": {
+        "note": "walk and attack were queued with one prompt per facing (the line's rerolls folded in): E \"facing right the whole time\", N \"facing away from the viewer the whole time\"",
+        "attack": {
+          "east": "facing right the whole time, never turning toward the viewer: stabs the sword forward to the right, low beside the shield, and pulls it back; the kite shield stays in front of him",
+          "north": "facing away from the viewer the whole time, his back and the cross on his surcoat toward us: stabs the sword forward away from us, low beside the shield, and pulls it back; never turns round"
+        }
+      },
+      "rerolls": {
+        "attack-ne": {
+          "why": "a white flash on the shield",
+          "action": "facing up and to the right, away from the viewer, the whole time: stabs the sword forward low beside the shield and pulls it back; the kite shield with its magenta cross stays at his side, unchanged in shape and colour every frame; no flash, no glow"
+        }
+      }
+    },
+    "ranged-2": {
+      "key": "ranged",
+      "variant": "2",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ranged",
+        "how": "the five facings' start frames of the look before, laid out in one 3x2 sheet and edited at once (one man re-equipped the same way in every facing), split back",
+        "seed": 7,
+        "description": "This sheet shows one archer in five facings. Re-equip him in every facing for the Castle Age: a plain round steel cap replaces his hood, and a padded grey gambeson shows under the off-white surcoat; the same long bow held across at the shoulder, same span. Keep each figure's pose, facing, size, place in the sheet and dark outline exactly; the off-white surcoat stays the lightest thing on him; magenta only on the surcoat cross and the head band. Muted, grim colours."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "73945fae-c410-456c-974f-e9ff1ad36945"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward at a steady march, the bow held out in front with an arrow nocked",
+        "attack": "draws the bowstring back to the cheek and looses an arrow, then reaches back and nocks another; the bow arm stays held straight out",
+        "die": "is struck, staggers, drops the bow and falls flat onto the ground, lying still"
+      }
+    },
+    "ranged-3": {
+      "key": "ranged",
+      "variant": "3",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ranged-2",
+        "how": "the five facings' start frames of the look before, laid out in one 3x2 sheet and edited at once (one man re-equipped the same way in every facing), split back",
+        "seed": 7,
+        "description": "This sheet shows one archer in five facings. Re-equip him in every facing for the Imperious Age: a broad-brimmed steel kettle hat replaces the round cap, a short mail cape over the shoulders, and a quiver of white-fletched arrows at his hip; the same long bow held across at the shoulder, same span. Keep each figure's pose, facing, size, place in the sheet and dark outline exactly; the off-white surcoat stays the lightest thing on him; magenta only on the surcoat cross and the head band. Muted, grim colours."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "05ac9232-8986-4250-bb25-2c60cc51815f"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward at a steady march, the bow held out in front with an arrow nocked",
+        "attack": "draws the bowstring back to the cheek and looses an arrow, then reaches back and nocks another; the bow arm stays held straight out",
+        "die": "is struck, staggers, drops the bow and falls flat onto the ground, lying still"
+      }
+    },
+    "caster": {
+      "key": "caster",
+      "variant": "",
+      "character": {
+        "tool": "create_character",
+        "mode": "pro",
+        "size": 84,
+        "view": "high top-down",
+        "concept_image": "ours/caster.png south idle, keyed, 4x",
+        "palette": "ours/caster.png idle, walk and attack colours + magentas, less the old dyed scapular's reds",
+        "description": "A grim medieval monk, the tallest foot figure: a ground-length bell-shaped dark brown wool habit that hides his legs completely, a tonsured head with a ring of hair, a narrow off-white scapular strip down his front with ONE small bright magenta cross on it (magenta nowhere else), a rope belt. In one hand a long straight wooden crook taller than he is, its curled hook above his head with a small warm glowing lamp at the top. No metal armour, no weapon. Muted, desaturated earthy colours, dark outline, classic 1990s RTS unit sprite.",
+        "id": "4ad376a8-f471-49c8-8181-a308087e2d94"
+      },
+      "edits": [
+        {
+          "tool": "edit_image_pro_flash",
+          "directions": [
+            "south",
+            "south-east"
+          ],
+          "seed": 7,
+          "why": "the scapular came out a wide apron; the crook had no light (the Empire owner's rules)",
+          "description": "This sheet shows one monk in two facings. In both: make the off-white scapular a NARROW strip only as wide as his neck, hanging straight down his front from the collar to the hem, so the dark brown habit shows wide on either side of it; put one bold bright magenta cross on the strip at his chest, as wide as the strip. Hang a small warm glowing lantern from the curled top of his crook above his head. Keep everything else exactly as it is: same man, tonsure, habit, rope belt, crook, pose, size, place in the sheet, colours and dark outline."
+        },
+        {
+          "tool": "edit_image_pro_flash",
+          "directions": [
+            "east",
+            "north-east",
+            "north"
+          ],
+          "seed": 7,
+          "description": "This sheet shows one monk in three facings. In all three, hang a small warm glowing lantern from the curled top of his crook above his head. Keep everything else exactly as it is: same man, tonsure, hood, habit, crook, pose, size, place in the sheet, colours and dark outline."
+        }
+      ],
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "cbcac993-243f-4b2b-9d21-dd64d07b106c"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little",
+        "attack": "raises the tall crook high so the lantern on its hook shines, chants, and lowers it again; the long habit hides his feet",
+        "die": "sways, lets go of the crook and crumples to the ground in his habit, lying still"
+      },
+      "rerolls": {
+        "attack-ne": {
+          "why": "a grey post appeared beside him",
+          "action": "facing up and to the right, away from the viewer: raises the tall crook high so the lantern on its hook shines, and lowers it again; nothing else appears beside him"
+        }
+      }
+    },
+    "ranged-4": {
+      "key": "ranged",
+      "variant": "4",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ranged-3",
+        "how": "the five facings of the look before in one 3x2 sheet, edited at once, split back",
+        "job": "6af8be47",
+        "description": "the Archer re-armed as a Crossbowman: the bow swapped for a heavy crossbow levelled at the shoulder, the prod across, no pavise"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "012c2d42-3b95-45d2-bbba-63056c5e3815"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward at a steady march, the heavy crossbow carried levelled across the chest",
+        "attack": "raises the heavy crossbow level to the shoulder, looses the bolt with a kick, lowers it and winds the string back",
+        "die": "is struck, staggers, drops the crossbow and falls flat onto the ground, lying still"
+      }
+    },
+    "cavalry": {
+      "key": "cavalry",
+      "variant": "1",
+      "pro": {
+        "tool": "create_character",
+        "mode": "pro",
+        "id": "dc84e53e-4420-44d0-8f6a-395364b450b9",
+        "size": 84,
+        "concept": "ours, SE idle at 4x",
+        "palette": "ours, the old dyed reds left out"
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "body_type": "quadruped",
+        "template": "horse",
+        "reference": "the pro rotations, mirrored west",
+        "id": "4d1f9f8d-ceea-47c1-9078-5ae2a4244fc0"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the horse walks forward at a steady trot, legs stepping, body level; the rider sits upright holding the lance straight up with its pennon",
+        "attack": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again",
+        "die": "the horse stumbles and falls onto its side, the rider thrown down beside it, both lying still"
+      },
+      "rerolls": {
+        "die-2": {
+          "why": "the horse reared in dust and never fell",
+          "action": "the horse's legs buckle and it collapses down onto the ground, lying flat on its side with the rider slumped across it, both still; no dust"
+        }
+      }
+    },
+    "cavalry-2": {
+      "key": "cavalry",
+      "variant": "2",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "cavalry",
+        "how": "the five facings of the look before in one 3x2 sheet, edited at once (one rider re-equipped the same way in every facing), split back",
+        "seed": 7,
+        "job": "c6debe38-21b3-4801-9eda-aeafd367205e",
+        "description": "This sheet shows one horseman in five facings. Re-equip him in every facing as a Castle Age Knight: a steel great helm replaces his cap, mail with steel plates on his shoulders, and the horse's off-white caparison made longer, hanging to the horse's knees, with its magenta cross on the flank. The same dark horse, the same upright lance with its magenta pennon. Keep each figure's pose, facing, size, place in the sheet and dark outline exactly; magenta only on the crosses and the pennon. Muted, grim colours."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "body_type": "quadruped",
+        "template": "horse",
+        "id": "f273d7cb-a71a-493d-b744-b360484b5684"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the horse walks forward at a steady trot, legs stepping, body level; the rider sits upright holding the lance straight up with its pennon",
+        "attack": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again",
+        "die": "the horse stumbles and falls onto its side, the rider thrown down beside it, both lying still"
+      }
+    },
+    "cavalry-3": {
+      "key": "cavalry",
+      "variant": "3",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "cavalry-2",
+        "how": "the five facings of the look before in one 3x2 sheet, edited at once (one rider re-equipped the same way in every facing), split back",
+        "seed": 7,
+        "job": "54410f65-8f8f-438c-bc3e-e4c98fadcdce",
+        "description": "This sheet shows one mounted knight in five facings. Re-equip him in every facing as a Cavalier: steel plate on arms and legs over his mail, a steel great helm, and the horse's off-white caparison made a little longer, hanging just below the horse's knees, with the magenta cross on its flank. The same dark horse, the same upright lance with its magenta pennon. Keep each figure's pose, facing, size, place in the sheet and dark outline exactly; magenta only on the crosses and the pennon. Muted, grim colours."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "body_type": "quadruped",
+        "template": "horse",
+        "id": "7af7d204-67a0-4479-b6e3-efaf004f2cb4"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the horse walks forward at a steady trot, legs stepping, body level; the rider sits upright holding the lance straight up with its pennon",
+        "attack": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again",
+        "die": "the horse's legs buckle and it collapses down onto the ground, lying flat on its side with the rider slumped across it, both still; no dust"
+      }
+    },
+    "cavalry-4": {
+      "key": "cavalry",
+      "variant": "4",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "cavalry-2",
+        "how": "the five facings of the look before in one 3x2 sheet, edited at once (one rider re-equipped the same way in every facing), split back",
+        "seed": 7,
+        "job": "968191e5-8a1b-4ef9-b680-647dfa0500c1",
+        "description": "This sheet shows one mounted knight in five facings. Re-equip him in every facing as an Imperious Age Paladin: full bright steel plate with a short dark crest on the great helm and a thin gold band round its brow, and the horse's off-white caparison made longer still, hanging to the horse's hocks with the lower legs and hooves showing below it, a thin gold hem along its edge and the magenta cross on its flank. The same dark horse, the same upright lance with its magenta pennon. Keep each figure's pose, facing, size, place in the sheet and dark outline exactly; magenta only on the crosses and the pennon. Muted, grim colours apart from the gold."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "body_type": "quadruped",
+        "template": "horse",
+        "id": "f1cea3ae-c5a9-4795-a526-a48f84ec0b92"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the horse walks forward at a steady trot, legs stepping, body level; the rider sits upright holding the lance straight up with its pennon",
+        "attack": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again",
+        "die": "the horse's legs buckle and it collapses down onto the ground, lying flat on its side with the rider slumped across it, both still; no dust"
+      },
+      "rerolls": {
+        "die-ne": {
+          "why": "facing north-east the horse stayed standing",
+          "action": "the horse's legs buckle and it collapses all the way down onto the ground, lying flat on its side with the rider slumped across it, both still; the dark horse stays dark; no dust"
+        },
+        "attack-ne": {
+          "why": "a white flash at the lance point",
+          "action": "the rider lowers the lance level and thrusts it forward as the horse lunges a step, then raises the lance upright again; no flash, no spark, no glow"
+        }
+      }
+    },
+    "caster-1": {
+      "key": "caster",
+      "variant": "1",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "caster",
+        "how": "the five facings of the look before in one 3x2 sheet, edited at once, split back",
+        "seed": 7,
+        "job": "57a5bac7-fe41-46e0-8932-76f72973c0ed",
+        "description": "This sheet shows one monk in five facings. In every facing give him a small gilded relic box slung behind his shoulder on a dark leather strap across his chest: the box rides on his back at the shoulder, gold with a dark outline, small. Change nothing else: keep each figure's pose, facing, size, place in the sheet, habit, crook, lantern and dark outline exactly; magenta only on the cross. Muted, grim colours apart from the gold."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "6aeaf308-147b-4781-a9b3-94af48a16f3b"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little",
+        "attack": "raises the tall crook high so the lantern on its hook shines, chants, and lowers it again; the long habit hides his feet",
+        "die": "sways, lets go of the crook and crumples to the ground in his habit, lying still"
+      }
+    },
+    "caster-2": {
+      "key": "caster",
+      "variant": "2",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "caster",
+        "how": "the five facings of the look before in one 3x2 sheet, edited at once, split back",
+        "seed": 7,
+        "job": "e2bbf69c-20a5-4a88-ae92-e8abf76c119b",
+        "description": "This sheet shows one monk in five facings. In every facing, as he sings the hymn, give him a thin glowing gold halo ring floating just above his tonsured head, a flat ellipse seen from above. Change nothing else: keep each figure's pose, facing, size, place in the sheet, habit, crook, lantern and dark outline exactly; magenta only on the cross. Muted, grim colours apart from the gold."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "98eb00b2-2deb-443a-884d-bdab847ea972"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little",
+        "attack": "raises the tall crook high so the lantern on its hook shines, chants, and lowers it again; the long habit hides his feet",
+        "die": "sways, lets go of the crook and crumples to the ground in his habit, lying still"
+      },
+      "rerolls": {
+        "walk-e": {
+          "why": "facing east the Hymn's ring of light came and went",
+          "action": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little; the thin golden ring of light floats over his head in every frame"
+        },
+        "attack-se": {
+          "why": "a flash washed him white",
+          "action": "raises the tall crook high so the small lantern on its hook glows warm, chants, and lowers it again; the long habit hides his feet; no flash, the light stays in the lantern"
+        }
+      }
+    },
+    "caster-3": {
+      "key": "caster",
+      "variant": "3",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "caster-1",
+        "how": "the five facings of the look before in one 3x2 sheet, edited at once, split back",
+        "seed": 7,
+        "job": "d858a77a-4f0b-4d08-8314-5ff7069e1fd0",
+        "description": "This sheet shows one monk in five facings. In every facing, as he sings the hymn, give him a thin glowing gold halo ring floating just above his tonsured head, a flat ellipse seen from above. Change nothing else: keep each figure's pose, facing, size, place in the sheet, habit, crook, lantern, relic and dark outline exactly; magenta only on the cross. Muted, grim colours apart from the gold."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "fccf1b63-a887-48cd-b7a3-8ec442ba2620"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks slowly forward, the long habit swaying over hidden feet, planting the tall crook with each step, its lantern swinging a little",
+        "attack": "raises the tall crook high so the lantern on its hook shines, chants, and lowers it again; the long habit hides his feet",
+        "die": "sways, lets go of the crook and crumples to the ground in his habit, lying still"
+      }
+    },
+    "longbow": {
+      "key": "longbow",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "ranged (the pilot Archer, each facing set in a 64 px cell so the stave fits)",
+        "how": "the five facings of the look before in one 3x2 sheet, edited at once, split back",
+        "seed": 7,
+        "job": "80ea7077-1bd4-43e2-b6b9-ca8ac08ea652",
+        "description": "This sheet shows one archer in five facings. Re-arm him in every facing as a Longbowman: replace his short curved bow with a straight yew longbow stave taller than he is, a plain pale-brown straight pole held upright at arm's length beside him, barely curved; replace his helmet with a dark felt hat with a tall crown and a narrow brim and a magenta band round the base of the crown. Keep his off-white surcoat with its magenta cross, his build, each figure's pose, facing, feet position, size, place in the sheet and dark outline exactly. Magenta only on the cross and the hat band. Muted, grim colours."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "47e89d2a-479f-4fff-92b1-3eb724a283ee"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "walks forward at a steady march, the tall straight longbow carried upright at his side",
+        "attack": "raises the tall straight longbow and draws the string to his ear, the stave bending only at full draw, looses the arrow and lowers the bow",
+        "die": "is struck, staggers, drops the longbow and falls flat onto the ground, lying still"
+      }
+    },
+    "sapper": {
+      "key": "sapper",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "worker (the pilot Villein, each facing set in a 64 px cell)",
+        "how": "the five facings of the look before in one 3x2 sheet, edited at once, split back",
+        "seed": 11,
+        "job": "8450f5bc-1639-4bae-93b9-96a6988add7e",
+        "description": "This sheet shows one peasant in five facings. Re-equip him in every facing as a Powder Sapper: take away the sack on his back and his tool; he wears a WHITE surcoat with a magenta cross and a plain cap, and leans forward about 30 degrees pushing a one-wheeled wooden wheelbarrow longer than he is tall, its single wheel at the far end and a small dark powder keg bound with iron hoops lying in its bed; his hands hold the two handles. Facing the viewer the barrow is below him, coming toward us; facing right it runs out to the right of him; facing away it is above him, going away from us. Every facing has the barrow. Keep each figure's facing, size and place in the sheet and the dark outline. Magenta only on the cross. Muted, grim colours.",
+        "rejected": {
+          "job": "dacdeb25-1dbb-499d-a06d-fac13a16c8fb",
+          "why": "kept the Villein's sack; no barrow facing north"
+        }
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "id": "0821cad4-ff7d-41bc-91f3-07c94b32bb56"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "pushes the wheelbarrow forward with short quick steps, leaning into the handles",
+        "attack": "tips the wheelbarrow up so the powder keg rolls out forward, lets go of the handles and runs back",
+        "die": "is struck and falls flat beside the wheelbarrow, lying still"
+      }
+    },
+    "lionknight": {
+      "key": "lionknight",
+      "variant": "",
+      "edit": {
+        "tool": "edit_image_pro_flash",
+        "source": "cavalry-4 south, scaled 1.4x on a 128 canvas",
+        "job": "04015f73-bace-45f5-82cd-bc0a9216ff01",
+        "seed": 7,
+        "description": "Redraw this mounted knight, facing the viewer, as Dame Isolde, the Empire's champion, crisp pixel art at this size: a WHITE warhorse in a full white caparison hanging to its fetlocks with a jagged gilt-gold dagged hem and a magenta cross on its chest; she rides in bright steel plate with a tall white plume on her helm and a white cape lifting off the horse's croup behind her; she holds a greatsword angled about 45 degrees forward and down to her right, NOT upright: no lance, no pennon, nothing upright. Keep the horse facing straight toward the viewer, legs showing below the hem, the same size and place in the image, dark outline. Magenta only on the cross. Muted, grim colours apart from the white, steel and gold."
+      },
+      "import": {
+        "tool": "create_character",
+        "mode": "v3",
+        "body_type": "quadruped",
+        "template": "horse",
+        "reference": "the south alone; v3 drew the other facings",
+        "id": "f4e031e6-55aa-4bf7-a174-7b419bc9e5d2"
+      },
+      "anims": {
+        "walk": "walk",
+        "attack": "attack",
+        "die": "die"
+      },
+      "actions": {
+        "walk": "the white warhorse walks forward at a stately trot, body level; she holds the greatsword angled forward and down, her cape lifting",
+        "attack": "she swings the greatsword in a wide cut down to the side and back to its angle, the horse steady beneath her",
+        "die": "the white horse's legs buckle and it collapses down onto the ground, lying on its side with her slumped across it, both still; no dust"
       }
     }
   },
@@ -251,6 +828,20 @@
           "seed": 33,
           "why": "ran off the left edge"
         }
+      ],
+      "panes": [
+        [
+          12,
+          160,
+          6,
+          8
+        ],
+        [
+          107,
+          160,
+          6,
+          8
+        ]
       ]
     },
     "hall-1": {
@@ -262,7 +853,45 @@
       "seed": 44,
       "style_image": "hall-0",
       "palette": "ours/hall-1.png + magentas",
-      "description": "(the hall-0 framing) A massive medieval town hall in its second age, the largest building in the town: a stone ground floor with a timber-framed plastered upper storey, a steep roof of dark brown wooden shingles, a square stone bell tower in the centre with an open belfry, a bronze bell and a shingled spire, a stone chimney, a wing at each end, a wide dark double door in the middle, small leaded windows, one magenta banner either side of the door (magenta only on the banners), barrels and crates at the corners. Grim, muted, desaturated colours, dark outline, rich textures of shingles, timber grain, plaster and stone. Transparent background, no ground."
+      "description": "(the hall-0 framing) A massive medieval town hall in its second age, the largest building in the town: a stone ground floor with a timber-framed plastered upper storey, a steep roof of dark brown wooden shingles, a square stone bell tower in the centre with an open belfry, a bronze bell and a shingled spire, a stone chimney, a wing at each end, a wide dark double door in the middle, small leaded windows, one magenta banner either side of the door (magenta only on the banners), barrels and crates at the corners. Grim, muted, desaturated colours, dark outline, rich textures of shingles, timber grain, plaster and stone. Transparent background, no ground.",
+      "panes": [
+        [
+          11,
+          130,
+          8,
+          9
+        ],
+        [
+          106,
+          130,
+          7,
+          9
+        ],
+        [
+          12,
+          158,
+          7,
+          9
+        ],
+        [
+          106,
+          158,
+          6,
+          9
+        ],
+        [
+          35,
+          130,
+          5,
+          8
+        ],
+        [
+          81,
+          130,
+          5,
+          7
+        ]
+      ]
     },
     "keep-2": {
       "tool": "edit_image_pro_flash",
@@ -293,7 +922,45 @@
           "why": "ran off the right edge"
         }
       ],
-      "tone": 0.85
+      "tone": 0.85,
+      "panes": [
+        [
+          9,
+          131,
+          10,
+          10
+        ],
+        [
+          106,
+          131,
+          10,
+          10
+        ],
+        [
+          11,
+          158,
+          8,
+          9
+        ],
+        [
+          106,
+          158,
+          7,
+          9
+        ],
+        [
+          34,
+          130,
+          7,
+          9
+        ],
+        [
+          80,
+          130,
+          7,
+          9
+        ]
+      ]
     },
     "castle-3": {
       "tool": "edit_image_pro_flash",
@@ -373,7 +1040,8 @@
         "seed": 7,
         "why": "a ringed target is the Archery Range's prop; the quintain takes a plain board and a sandbag (the Empire owner)",
         "description": "Change only the quintain in the drill yard: replace the round ringed target on its arm with a plain undyed dark-wood shield board, and hang a lumpy brown sandbag from the other end of the arm. No rings, no magenta on the quintain. Keep everything else exactly as it is: the hall, roof, door, weapon rack, fence, yard, flag pole and its magenta flag. Same pixel style, colours and dark outline."
-      }
+      },
+      "panes": []
     },
     "barracks-1": {
       "tool": "edit_image_pro_flash",
@@ -384,7 +1052,8 @@
         "seed": 7,
         "why": "a ringed target is the Archery Range's prop; the quintain takes a plain board and a sandbag (the Empire owner)",
         "description": "Change only the quintain in the drill yard: replace the round ringed target on its arm with a plain undyed dark-wood shield board, and hang a lumpy brown sandbag from the other end of the arm. No rings, no magenta on the quintain. Keep everything else exactly as it is: the hall, roof, door, weapon rack, fence, yard, flag pole and its magenta flag. Same pixel style, colours and dark outline."
-      }
+      },
+      "panes": []
     },
     "barracks-2": {
       "tool": "edit_image_pro_flash",
@@ -403,7 +1072,8 @@
         "seed": 7,
         "why": "a ringed target is the Archery Range's prop; the quintain takes a plain board and a sandbag (the Empire owner)",
         "description": "Change only the quintain in the drill yard: replace the round ringed target on its arm with a plain undyed dark-wood shield board, and hang a lumpy brown sandbag from the other end of the arm. No rings, no magenta on the quintain. Keep everything else exactly as it is: the hall, roof, door, weapon rack, fence, yard, flag pole and its magenta flag. Same pixel style, colours and dark outline."
-      }
+      },
+      "panes": []
     },
     "barracks-3": {
       "tool": "edit_image_pro_flash",
@@ -423,7 +1093,8 @@
         "why": "a ringed target is the Archery Range's prop; the quintain takes a plain board and a sandbag (the Empire owner)",
         "description": "Change only the quintain in the drill yard: replace the round ringed target on its arm with a plain undyed dark-wood shield board, and hang a lumpy brown sandbag from the other end of the arm. No rings, no magenta on the quintain. Keep everything else exactly as it is: the hall, roof, door, weapon rack, fence, yard, flag pole and its magenta flag. Same pixel style, colours and dark outline."
       },
-      "tone": 0.72
+      "tone": 0.72,
+      "panes": []
     },
     "farm-0": {
       "tool": "create_image_pro_flash",
@@ -434,23 +1105,589 @@
       "seed": 44,
       "style_image": "hall-0, its right-hand 64x92",
       "palette": "ours/farm-0.png + magentas",
-      "description": "(the framing) A small plain medieval peasant cottage: a single steep straw-thatched gable roof seen from above, low daub-and-wattle walls on a fieldstone footing, a small dark door, one small window, a magenta cloth hung over the door (magenta only there). No props, no fence, no yard. Grim, muted, desaturated earthy colours, dark outline, textures of thatch and timber. Transparent background, no ground."
+      "description": "(the framing) A small plain medieval peasant cottage: a single steep straw-thatched gable roof seen from above, low daub-and-wattle walls on a fieldstone footing, a small dark door, one small window, a magenta cloth hung over the door (magenta only there). No props, no fence, no yard. Grim, muted, desaturated earthy colours, dark outline, textures of thatch and timber. Transparent background, no ground.",
+      "panes": [
+        [
+          40,
+          66,
+          7,
+          8
+        ]
+      ]
     },
     "farm-1": {
       "tool": "edit_image_pro_flash",
       "source": "farm-0",
-      "description": "The same cottage in its second age: keep the exact same shape, size and gable; change only the materials: a fieldstone ground course with dark timber framing and pale plaster walls, and a roof of dark brown wooden shingles instead of thatch, with a small stone chimney. Keep the magenta cloth over the door. Grim, muted colours, same pixel style and outline."
+      "description": "The same cottage in its second age: keep the exact same shape, size and gable; change only the materials: a fieldstone ground course with dark timber framing and pale plaster walls, and a roof of dark brown wooden shingles instead of thatch, with a small stone chimney. Keep the magenta cloth over the door. Grim, muted colours, same pixel style and outline.",
+      "panes": [
+        [
+          40,
+          66,
+          7,
+          8
+        ]
+      ]
     },
     "farm-2": {
       "tool": "edit_image_pro_flash",
       "source": "farm-0",
-      "description": "The same cottage in its third age: keep the exact same shape, size and gable; change only the materials: grey dressed stone walls and a blue-grey slate gable roof with a small stone chimney. Keep the magenta cloth over the door. Grim, muted colours, same pixel style and outline."
+      "description": "The same cottage in its third age: keep the exact same shape, size and gable; change only the materials: grey dressed stone walls and a blue-grey slate gable roof with a small stone chimney. Keep the magenta cloth over the door. Grim, muted colours, same pixel style and outline.",
+      "panes": [
+        [
+          37,
+          66,
+          7,
+          8
+        ]
+      ]
     },
     "farm-3": {
       "tool": "edit_image_pro_flash",
       "source": "farm-0",
       "description": "The same cottage in its fourth, imperial age: keep the exact same shape, size and gable; change only the materials: pale cream limestone walls and a blue-grey slate gable roof with a thin gold ridge line and a small stone chimney. Keep the magenta cloth over the door. Muted colours apart from the gold, same pixel style and outline.",
+      "tone": 0.8,
+      "panes": [
+        [
+          40,
+          66,
+          7,
+          8
+        ]
+      ]
+    },
+    "mill-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mill-1.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "382d997f-4d57-469a-b3c7-00f887617ca9",
+      "description": "This is a coarse, blocky sprite of a medieval archery range building enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A timber-framed hall with pale plaster walls on a fieldstone base and a steep roof of dark brown wooden shingles, a dark door, magenta banners as they are (magenta only on the banners); on the left in front, two round straw practice targets on wooden easels, each painted with white and red rings, clearly visible. Grim, muted, desaturated colours apart from the target rings, dark outline, rich textures of shingles, timber grain, plaster and stone.",
+      "rejected": [
+        {
+          "job": "56c7abff-83f7-4e04-989f-2cfaf2e29c04",
+          "why": "blocked by the content filter ('archery butts'); reworded as practice targets"
+        }
+      ]
+    },
+    "smith-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/smith-1.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "d0388f82-c1ce-4a96-bde9-93d392e3d53b",
+      "description": "This is a coarse, blocky sprite of a medieval blacksmith enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A timber-framed smithy with pale plaster walls on a fieldstone base and a steep roof of dark brown wooden shingles, a tall stone chimney with a faint warm glow at its top, an open forge glowing orange in the front wall, a dark iron anvil on a stump out front, a magenta banner as it is (magenta only on the banner). Grim, muted, desaturated colours apart from the forge glow, dark outline, rich textures of shingles, timber grain, plaster and stone."
+    },
+    "stables-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/stables-1.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "bb0f3709-b174-4e3a-a984-d195c9414aa6",
+      "description": "This is a coarse, blocky sprite of a medieval stables enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A long low timber-framed stable with pale plaster walls on a fieldstone base and a roof of dark brown wooden shingles, a brown horse's head looking out over a dark half-door, and on the right a small fenced paddock with a brown horse standing in it; magenta banners as they are (magenta only on the banners). Grim, muted, desaturated colours, dark outline, rich textures of shingles, timber grain, plaster and stone."
+    },
+    "arcane-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/arcane-1.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "c89a1dda-3fdf-4cfa-ba35-2379702fbf74",
+      "description": "This is a coarse, blocky sprite of a medieval monastery enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A timber-framed monastery with pale plaster walls on a fieldstone base and dark brown wooden shingle roofs, a low open bell-cote with a small bell on the gable, a short covered cloister walk of stone arches along the front, and exactly ONE small arched window glowing warm amber, the warmest light on the building; magenta banners as they are (magenta only on the banners). Grim, muted, desaturated colours apart from that one window, dark outline, rich textures of shingles, timber grain, plaster and stone."
+    },
+    "workshop-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/workshop-1.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "26d32e50-cab5-447f-a71c-baf2bd6f1af7",
+      "description": "This is a coarse, blocky sprite of a medieval siege workshop enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A timber-framed workshop with pale plaster walls on a fieldstone base and a steep roof of dark brown wooden shingles, a wide dark door, a long wooden trebuchet arm raised up past the roof beside it, and a big spoked wooden wheel leaning at the front corner; magenta banners as they are (magenta only on the banners). Grim, muted, desaturated colours, dark outline, rich textures of shingles, timber grain, plaster and stone."
+    },
+    "chapel-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/chapel-2.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "6cb9ff43-f448-45e3-a81e-30aa57356cc4",
+      "description": "This is a coarse, blocky sprite of a medieval chapel enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A grey dressed-stone chapel with a blue-grey slate roof and ONE tall slender slate spire topped by a small gold sun disc, no bell tower, a dark arched door, narrow leaded windows; magenta banners as they are (magenta only on the banners). Grim, muted, desaturated colours apart from the gold disc, dark outline, rich textures of slate and stone."
+    },
+    "mineworks-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/mineworks-0.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "53e6f528-0d51-47e1-a398-be756814d612",
+      "description": "This is a coarse, blocky sprite of a medieval mining camp enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A small open timber lean-to shed with a weathered straw-thatched roof on a fieldstone footing, a wooden ore cart and a pick, a wooden pole with a magenta standard flag (magenta only on the flag), no gold heap. Grim, muted, desaturated earthy colours, dark outline, rich textures of thatch, timber grain and stone."
+    },
+    "leywell-0": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/leywell-0.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "c9d75580-585b-4339-b890-d5ed31e8fb1d",
+      "description": "This is a coarse, blocky sprite of a medieval ley well enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A round fieldstone well with pale glowing blue-white water inside, a timber frame with a small weathered straw-thatched roof over it and a winch, a magenta pennant as it is (magenta only on the pennant). Grim, muted, desaturated earthy colours apart from the pale water, dark outline, rich textures of thatch, timber grain and stone."
+    },
+    "tower-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/tower-1.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "2197cd30-a31e-4186-be31-6826048b807e",
+      "description": "This is a coarse, blocky sprite of a medieval watch tower enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall round fieldstone tower with an open timber lookout platform at the top under a steep dark brown wooden shingle roof, a small dark door, a magenta banner as it is (magenta only on the banner). Grim, muted, desaturated colours, dark outline, rich textures of shingles, timber grain and stone."
+    },
+    "guardtower-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/guardtower-1.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "e4eaaf0a-7c9c-4b28-92ca-560e5ae78422",
+      "description": "This is a coarse, blocky sprite of a medieval guard tower enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall round grey dressed-stone tower, a projecting stone gallery near the top under a steep conical dark shingle roof, arrow slits, a small dark door, a magenta banner as it is (magenta only on the banner). Grim, muted, desaturated colours, dark outline, rich textures of shingles and stone."
+    },
+    "cannontower-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/cannontower-1.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "fdd8b073-ec3f-4b0e-84cd-98fbff1dc06a",
+      "description": "This is a coarse, blocky sprite of a medieval bombard tower enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A squat heavy round grey stone tower with a low conical dark shingle roof, a round black gunport with an iron bombard muzzle in its front, a small dark door, a magenta banner as it is (magenta only on the banner). Grim, muted, desaturated colours, dark outline, rich textures of shingles and stone."
+    },
+    "fortress-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/fortress-1.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "93f7efde-1e28-46a7-9dd2-567ab4d4cc04",
+      "description": "This is a coarse, blocky sprite of a medieval castle enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A grey dressed-stone castle: a tall square crenellated keep at the back with a small slate turret, a lower crenellated curtain wall and gatehouse in front with a dark gate, arrow slits, magenta banners as they are (magenta only on the banners). Grim, muted, desaturated colours, dark outline, rich textures of slate and stone."
+    },
+    "wonder-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "ours/wonder-2.png at 2x (nearest), so the layout and footprint are ours",
+      "seed": 7,
+      "job": "caf324f1-cc85-42a3-8f9e-b76b50b33d99",
+      "description": "This is a coarse, blocky sprite of a medieval cathedral wonder enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game in the style of Warcraft II, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A grand grey dressed-stone cathedral front: tall slender blue-grey slate spires round a great round rose window of leaded glass in the centre, a tall dark arched door, magenta banners as they are (magenta only on the banners). Grim, muted, desaturated colours, dark outline, rich textures of slate and stone."
+    },
+    "mill-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "mill-1",
+      "seed": 7,
+      "job": "25f003a8-60df-4eac-9645-b9cb0b1791fa",
+      "description": "The same archery range in its third age: keep the exact same layout, size, outline and every part, the two ringed practice targets, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline."
+    },
+    "smith-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "smith-1",
+      "seed": 7,
+      "job": "9b6073dc-ff7e-43d3-9442-019d54bb782e",
+      "description": "The same blacksmith in its third age: keep the exact same layout, size, outline and every part, the chimney with its glow, the forge and the anvil, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline."
+    },
+    "stables-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "stables-1",
+      "seed": 7,
+      "job": "7ed174b3-afcf-41b8-8072-d788fcfcf0d7",
+      "description": "The same stables in its third age: keep the exact same layout, size, outline and every part, the horse's head over the half-door and the paddock with its horse, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline."
+    },
+    "arcane-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "arcane-1",
+      "seed": 7,
+      "job": "3551d5de-e15d-4629-ac22-0bf33f708f09",
+      "description": "The same monastery in its third age: keep the exact same layout, size, outline and every part, the bell-cote, the cloister walk and its ONE warm lit window, still the warmest light on it, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline."
+    },
+    "workshop-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "workshop-1",
+      "seed": 7,
+      "job": "f64330bb-cf0a-4b2a-9415-1fcd83d32acb",
+      "description": "The same siege workshop in its third age: keep the exact same layout, size, outline and every part, the raised trebuchet arm and the big wheel, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline."
+    },
+    "chapel-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "chapel-2",
+      "seed": 7,
+      "job": "9bda7ddf-718a-46c1-8408-6de58ecf6a42",
+      "description": "The same chapel in its fourth, imperial age: keep the exact same layout, size, outline and every part, the one tall spire with its gold sun disc, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
       "tone": 0.8
+    },
+    "tower-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "tower-1",
+      "seed": 7,
+      "job": "340d16e2-554d-40d8-937a-3aca39653fba",
+      "description": "The same watch tower in its third age: keep the exact same layout, size, outline and every part, the lookout platform, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline."
+    },
+    "guardtower-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "guardtower-1",
+      "seed": 7,
+      "job": "59a66131-d8c1-4b77-a99a-d4973e58889d",
+      "description": "The same guard tower in its third age: keep the exact same layout, size, outline and every part, the gallery and arrow slits, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline.",
+      "rejected": [
+        {
+          "job": "d6bcd383-4555-41dd-8f16-86847c60442a",
+          "seed": 7,
+          "why": "the banner lost its magenta"
+        }
+      ]
+    },
+    "cannontower-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "cannontower-1",
+      "seed": 7,
+      "job": "cc577e19-47b8-4a2a-a06b-7b6c6476259d",
+      "description": "The same bombard tower in its third age: keep the exact same layout, size, outline and every part, the gunport and its bombard, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline."
+    },
+    "wonder-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "wonder-2",
+      "seed": 7,
+      "job": "560f7dbb-52e7-4f58-85c2-3ea09829d7ab",
+      "description": "The same cathedral wonder in its fourth, imperial age: keep the exact same layout, size, outline and every part, the spires and the great rose window, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8
+    },
+    "mineworks-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "mineworks-0",
+      "seed": 7,
+      "job": "5a8317e1-f731-4769-a211-d00d4583818a",
+      "description": "The same mining camp in its second age: keep the exact same layout, size, outline and every part, the ore cart and the standard on its pole, and the magenta banners (magenta only on the banners); change only the building materials: a fieldstone ground course with dark timber framing and pale plaster walls, and roofs of dark brown wooden shingles instead of thatch. Grim, muted colours, same pixel style and dark outline."
+    },
+    "leywell-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "leywell-0",
+      "seed": 7,
+      "job": "a7615f39-cfd7-4970-8a59-c0fa28613ec8",
+      "description": "The same ley well in its second age: keep the exact same layout, size, outline and every part, the pale glowing water and the winch, and the magenta banners (magenta only on the banners); change only the building materials: a fieldstone ground course with dark timber framing and pale plaster walls, and roofs of dark brown wooden shingles instead of thatch. Grim, muted colours, same pixel style and dark outline."
+    },
+    "fortress-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "fortress-1",
+      "seed": 7,
+      "job": "07ec2991-1153-4b7a-b760-15dc309ffa27",
+      "description": "The same castle in its third age: keep the exact same layout, size, outline and every part, the keep, curtain wall, gatehouse and turret, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline."
+    },
+    "hall-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "hall-1",
+      "seed": 7,
+      "job": "6287e500-24e6-4a7f-89f6-c4ddd8a5ccfa",
+      "description": "The same town hall in its third age: keep the exact same layout, size, outline and every part, the bell tower, chimney, wings and double door, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline.",
+      "panes": [
+        [
+          11,
+          130,
+          8,
+          9
+        ],
+        [
+          106,
+          130,
+          7,
+          9
+        ],
+        [
+          12,
+          158,
+          7,
+          9
+        ],
+        [
+          106,
+          158,
+          6,
+          9
+        ],
+        [
+          35,
+          130,
+          5,
+          8
+        ],
+        [
+          81,
+          130,
+          5,
+          7
+        ]
+      ]
+    },
+    "keep-1": {
+      "tool": "edit_image_pro_flash",
+      "source": "keep-2",
+      "seed": 7,
+      "job": "63b4bab3-a374-46ea-b6f0-e427a2bc8509",
+      "description": "The same castle keep in its second age: keep the exact same layout, size, outline and every part, the towers, battlements, bell tower, chimney and door, and the magenta banners (magenta only on the banners); change only the building materials: rough grey fieldstone walls and roofs of dark brown wooden shingles. Grim, muted colours, same pixel style and dark outline.",
+      "panes": [
+        [
+          9,
+          131,
+          10,
+          10
+        ],
+        [
+          106,
+          131,
+          10,
+          10
+        ],
+        [
+          11,
+          158,
+          8,
+          9
+        ],
+        [
+          106,
+          158,
+          7,
+          9
+        ],
+        [
+          34,
+          130,
+          7,
+          9
+        ],
+        [
+          80,
+          130,
+          7,
+          9
+        ]
+      ]
+    },
+    "keep-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "keep-2",
+      "seed": 7,
+      "job": "7ad7e861-0f38-4af9-8b9e-edae18bf1f7a",
+      "description": "The same castle keep in its fourth, imperial age: keep the exact same layout, size, outline and every part, the towers, battlements, bell tower, chimney and door, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.42,
+      "panes": [
+        [
+          9,
+          131,
+          10,
+          10
+        ],
+        [
+          106,
+          131,
+          10,
+          10
+        ],
+        [
+          11,
+          158,
+          8,
+          9
+        ],
+        [
+          106,
+          158,
+          7,
+          9
+        ],
+        [
+          34,
+          130,
+          7,
+          9
+        ],
+        [
+          80,
+          130,
+          7,
+          9
+        ]
+      ]
+    },
+    "castle-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "castle-3",
+      "seed": 7,
+      "job": "d1c0faf4-7a7a-4b5f-a348-bbca4027937c",
+      "description": "The same castle keep in its third age: keep the exact same layout, size, outline and every part, the towers, battlements, bell tower, chimney and door, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs, and the gilded dome on the bell tower becomes a blue-grey slate spire: no gold anywhere. Grim, muted colours, same pixel style and dark outline.",
+      "panes": [
+        [
+          9,
+          131,
+          10,
+          10
+        ],
+        [
+          106,
+          131,
+          10,
+          10
+        ],
+        [
+          11,
+          158,
+          8,
+          9
+        ],
+        [
+          106,
+          158,
+          7,
+          9
+        ],
+        [
+          34,
+          130,
+          7,
+          9
+        ],
+        [
+          80,
+          130,
+          7,
+          9
+        ]
+      ],
+      "tone": 0.6
+    },
+    "mill-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "mill-2",
+      "seed": 7,
+      "job": "a2798aee-50bd-49e9-85b6-e7cd75a3ae71",
+      "description": "The same archery range in its fourth, imperial age: keep the exact same layout, size, outline and every part, the two ringed practice targets, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8
+    },
+    "smith-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "smith-2",
+      "seed": 7,
+      "job": "e4a20601-8ae9-4c0f-a121-a38c99fbd976",
+      "description": "The same blacksmith in its fourth, imperial age: keep the exact same layout, size, outline and every part, the chimney with its glow, the forge and the anvil, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8
+    },
+    "stables-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "stables-2",
+      "seed": 7,
+      "job": "333970aa-2963-4f8b-adf5-006bd97862ed",
+      "description": "The same stables in its fourth, imperial age: keep the exact same layout, size, outline and every part, the horse's head over the half-door and the paddock with its horse, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8
+    },
+    "arcane-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "arcane-2",
+      "seed": 7,
+      "job": "7af29d13-f008-4218-b3c5-98401a92d3fa",
+      "description": "The same monastery in its fourth, imperial age: keep the exact same layout, size, outline and every part, the bell-cote, the cloister walk and its ONE warm lit window, still the warmest light on it, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8
+    },
+    "workshop-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "workshop-2",
+      "seed": 7,
+      "job": "b551ccf8-e7af-447e-9bea-ba183f0fb2c7",
+      "description": "The same siege workshop in its fourth, imperial age: keep the exact same layout, size, outline and every part, the raised trebuchet arm and the big wheel, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8
+    },
+    "tower-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "tower-2",
+      "seed": 7,
+      "job": "178c8b53-1c77-4258-97b1-8df269c14014",
+      "description": "The same watch tower in its fourth, imperial age: keep the exact same layout, size, outline and every part, the lookout platform, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8
+    },
+    "cannontower-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "cannontower-2",
+      "seed": 7,
+      "job": "bc95d196-1b89-401b-a453-5de95bcb5f91",
+      "description": "The same bombard tower in its fourth, imperial age: keep the exact same layout, size, outline and every part, the gunport and its bombard, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8
+    },
+    "hall-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "hall-2",
+      "seed": 7,
+      "job": "ff3fcb38-53b1-412d-b3df-eb6fd30ef2a0",
+      "description": "The same town hall in its fourth, imperial age: keep the exact same layout, size, outline and every part, the bell tower, chimney, wings and double door, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8,
+      "panes": [
+        [
+          11,
+          130,
+          8,
+          9
+        ],
+        [
+          106,
+          130,
+          7,
+          9
+        ],
+        [
+          12,
+          158,
+          7,
+          9
+        ],
+        [
+          106,
+          158,
+          6,
+          9
+        ],
+        [
+          35,
+          130,
+          5,
+          8
+        ],
+        [
+          81,
+          130,
+          5,
+          7
+        ]
+      ]
+    },
+    "fortress-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "fortress-2",
+      "seed": 7,
+      "job": "3620289d-9714-4c33-bd0e-2067e6c019cd",
+      "description": "The same castle in its fourth, imperial age: keep the exact same layout, size, outline and every part, the keep, curtain wall, gatehouse and turret, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8
+    },
+    "mineworks-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "mineworks-1",
+      "seed": 7,
+      "job": "429b04ef-789b-4fb9-8ff5-6f9f273d13de",
+      "description": "The same mining camp in its third age: keep the exact same layout, size, outline and every part, the ore cart and the standard on its pole, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline."
+    },
+    "leywell-2": {
+      "tool": "edit_image_pro_flash",
+      "source": "leywell-1",
+      "seed": 7,
+      "job": "0e81eaff-fbd7-4477-a1fd-96d5ed408d9e",
+      "description": "The same ley well in its third age: keep the exact same layout, size, outline and every part, the pale glowing water and the winch, and the magenta banners (magenta only on the banners); change only the building materials: grey dressed stone walls and blue-grey slate roofs. Grim, muted colours, same pixel style and dark outline."
+    },
+    "guardtower-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "guardtower-2",
+      "seed": 7,
+      "job": "cd891fd9-ef64-4461-8f68-eca8068cbaef",
+      "description": "The same guard tower in its fourth, imperial age: keep the exact same layout, size, outline and every part, the gallery and arrow slits, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8
+    },
+    "mineworks-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "mineworks-2",
+      "seed": 7,
+      "job": "9a5d663e-f4c8-4865-8cd6-ff02f730255a",
+      "description": "The same mining camp in its fourth, imperial age: keep the exact same layout, size, outline and every part, the ore cart and the standard on its pole, and the magenta banners (magenta only on the banners); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8
+    },
+    "leywell-3": {
+      "tool": "edit_image_pro_flash",
+      "source": "leywell-2",
+      "seed": 11,
+      "job": "e9ba87c4-599d-47d6-8458-301bf3dda94b",
+      "description": "The same ley well in its fourth, imperial age: keep the exact same layout, size, outline and every part, the pale glowing water and the winch, and the bright magenta banner on the right post unchanged, still bright magenta (magenta only on the banner); change only the building materials: pale cream limestone walls and blue-grey slate roofs trimmed with thin gold ridge lines and a gold finial. Muted colours apart from the gold, same pixel style and dark outline.",
+      "tone": 0.8,
+      "rejected": [
+        {
+          "job": "43f5d269-cfa1-4127-936c-196a4d45500b",
+          "seed": 7,
+          "why": "the banner was dropped"
+        }
+      ]
     }
   }
 }

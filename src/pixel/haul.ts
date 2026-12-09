@@ -65,7 +65,7 @@ const LOADS: Partial<Record<Faction, Load>> = {
 };
 
 /**
- * The Empire's load at the ?art=gen pilot's 2× density (pixel/genArt.ts): the Villein there always carries his sack,
+ * The Empire's load at the generated art's 2× density (pixel/genArt.ts): the Villein there always carries his sack,
  * so hauling heaps gold ore in its mouth (lumps with a lit side and a glint, the burlap's gathered rim below).
  */
 const LOAD_2X: Partial<Record<Faction, Load>> = {
@@ -99,7 +99,7 @@ export function haulFrames(f: Faction, m: MWFrames): MWFrames | null {
   return { ...m, frames, h: H, ay: m.ay + PAD };
 }
 
-/** The pilot's 2× worker frames with its people's 2× load (padded as `haulFrames` pads, at 2×), or null. */
+/** The generated 2× worker frames with its people's 2× load (padded as `haulFrames` pads, at 2×), or null. */
 export function haulFrames2x(f: Faction, frames: Pix[][]): Pix[][] | null {
   const load = LOAD_2X[f];
   if (!load) return null;

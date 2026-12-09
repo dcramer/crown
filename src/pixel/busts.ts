@@ -21,6 +21,7 @@ import { councilBust } from './councilBusts';
 import { companyBust } from './companyBusts';
 import { empireBust } from './empireBusts';
 import { elmsBust } from './elms/busts';
+import { genUnit } from './genArt';
 
 /**
  * Most peoples paint their own busts, natively at 32×32 (two to three times their map sprite) in their kit's
@@ -66,6 +67,41 @@ function bust(src: Pix, body = src): Pix {
   return out;
 }
 
+/**
+ * The Empire's bust, cut from its generated look at that art's own 2× (pixel/genArt.ts): the head-on idle and its
+ * breath, 26 rows down from the head and 32 across it, seated on the bottom edge. The head is the first row of six
+ * running at least five wide, so a crook, a stave or a pennoned lance standing over it isn't taken for it.
+ */
+function genBust(key: UnitKey, look: number): Pix[] | null {
+  // (the Archer's and the cavalry's looks start at 1)
+  const v = key === 'ranged' || key === 'cavalry' ? Math.max(1, look) : look;
+  const g = genUnit(key, v ? String(v) : '') ?? genUnit(key, '');
+  if (!g) return null;
+  // the idle comes first, widened to [rest, rest, breath, breath] (idle.ts breathe)
+  return [g.frames[0][0], g.frames[0][2] ?? g.frames[0][0]].map((src) => {
+    const wide = (y: number) => {
+      let n = 0;
+      for (let x = 0; x < src.w; x++) if (src.px[y * src.w + x]) n++;
+      return n >= 5;
+    };
+    let y0 = 0;
+    while (y0 < src.h - 6 && ![0, 1, 2, 3, 4, 5].every((i) => wide(y0 + i))) y0++;
+    // centred on the head: the median column of its first ten rows
+    const xs: number[] = [];
+    for (let y = y0; y < Math.min(src.h, y0 + 10); y++) for (let x = 0; x < src.w; x++) if (src.px[y * src.w + x]) xs.push(x);
+    const cx = xs[xs.length >> 1] ?? src.w >> 1;
+    const out = new Pix(S, S);
+    const ROWS = 26;
+    for (let y = 0; y < ROWS; y++)
+      for (let x = 0; x < S; x++) {
+        const sx = cx - S / 2 + x,
+          sy = y0 + y;
+        if (sx >= 0 && sx < src.w && sy < src.h) out.px[(S - ROWS + y) * S + x] = src.px[sy * src.w + sx];
+      }
+    return out;
+  });
+}
+
 /** 32×32 bust frames for a unit in its owner's colours, or null where it has neither a doll nor full-size art. */
 export function unitBust(f: Faction, key: UnitKey, team: number, look = 0): Pix[] | null {
   const id = `${f}:${key}:${team}:${look}`;
@@ -74,7 +110,7 @@ export function unitBust(f: Faction, key: UnitKey, team: number, look = 0): Pix[
   let out: Pix[] | null = null;
   const side = team >= 2 && team < NEUTRAL;
   const engine = key === 'siege' && f !== 'crown' ? SIEGE[f] : undefined;
-  const painted = PAINTED[f]?.(key, look);
+  const painted = (f === 'crown' ? genBust(key, look) : null) ?? PAINTED[f]?.(key, look);
   if (painted) out = painted;
   else if (f === 'horn' && hasGnashArt(key)) {
     // the Gnash's production art is drawn full size: a bust of the head-on frames (at rest, a step) for those on

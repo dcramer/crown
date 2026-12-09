@@ -78,6 +78,370 @@
      "n": 1
     }
    ]
+  },
+  "melee-1": {
+   "key": "melee",
+   "variant": "1",
+   "fw": 60,
+   "fh": 60,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "melee-2": {
+   "key": "melee",
+   "variant": "2",
+   "fw": 60,
+   "fh": 60,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "melee-3": {
+   "key": "melee",
+   "variant": "3",
+   "fw": 60,
+   "fh": 60,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "cavalry": {
+   "key": "cavalry",
+   "variant": "1",
+   "fw": 80,
+   "fh": 80,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "ranged-2": {
+   "key": "ranged",
+   "variant": "2",
+   "fw": 60,
+   "fh": 60,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "caster": {
+   "key": "caster",
+   "variant": "",
+   "fw": 76,
+   "fh": 76,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "ranged-3": {
+   "key": "ranged",
+   "variant": "3",
+   "fw": 60,
+   "fh": 60,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "ranged-4": {
+   "key": "ranged",
+   "variant": "4",
+   "fw": 60,
+   "fh": 60,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "cavalry-2": {
+   "key": "cavalry",
+   "variant": "2",
+   "fw": 80,
+   "fh": 80,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "longbow": {
+   "key": "longbow",
+   "variant": "",
+   "fw": 68,
+   "fh": 68,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "cavalry-3": {
+   "key": "cavalry",
+   "variant": "3",
+   "fw": 80,
+   "fh": 80,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "cavalry-4": {
+   "key": "cavalry",
+   "variant": "4",
+   "fw": 80,
+   "fh": 80,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "caster-1": {
+   "key": "caster",
+   "variant": "1",
+   "fw": 76,
+   "fh": 76,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
+  },
+  "caster-2": {
+   "key": "caster",
+   "variant": "2",
+   "fw": 76,
+   "fh": 76,
+   "cols": 12,
+   "rows": 8,
+   "sets": [
+    {
+     "action": "idle",
+     "n": 1
+    },
+    {
+     "action": "walk",
+     "n": 4
+    },
+    {
+     "action": "attack",
+     "n": 4
+    },
+    {
+     "action": "die",
+     "n": 3
+    }
+   ]
   }
  },
  "buildings": {
@@ -128,6 +492,182 @@
   "farm-3": {
    "w": 64,
    "h": 92
+  },
+  "mill-1": {
+   "w": 96,
+   "h": 124
+  },
+  "smith-1": {
+   "w": 96,
+   "h": 140
+  },
+  "stables-1": {
+   "w": 96,
+   "h": 120
+  },
+  "arcane-1": {
+   "w": 96,
+   "h": 152
+  },
+  "workshop-1": {
+   "w": 96,
+   "h": 140
+  },
+  "chapel-2": {
+   "w": 96,
+   "h": 144
+  },
+  "mineworks-0": {
+   "w": 64,
+   "h": 100
+  },
+  "leywell-0": {
+   "w": 64,
+   "h": 108
+  },
+  "tower-1": {
+   "w": 64,
+   "h": 128
+  },
+  "guardtower-1": {
+   "w": 64,
+   "h": 128
+  },
+  "cannontower-1": {
+   "w": 64,
+   "h": 108
+  },
+  "fortress-1": {
+   "w": 128,
+   "h": 188
+  },
+  "wonder-2": {
+   "w": 128,
+   "h": 208
+  },
+  "mill-2": {
+   "w": 96,
+   "h": 124
+  },
+  "smith-2": {
+   "w": 96,
+   "h": 140
+  },
+  "stables-2": {
+   "w": 96,
+   "h": 120
+  },
+  "arcane-2": {
+   "w": 96,
+   "h": 152
+  },
+  "workshop-2": {
+   "w": 96,
+   "h": 140
+  },
+  "chapel-3": {
+   "w": 96,
+   "h": 144
+  },
+  "tower-2": {
+   "w": 64,
+   "h": 128
+  },
+  "guardtower-2": {
+   "w": 64,
+   "h": 128
+  },
+  "cannontower-2": {
+   "w": 64,
+   "h": 108
+  },
+  "wonder-3": {
+   "w": 128,
+   "h": 208
+  },
+  "mineworks-1": {
+   "w": 64,
+   "h": 100
+  },
+  "leywell-1": {
+   "w": 64,
+   "h": 108
+  },
+  "fortress-2": {
+   "w": 128,
+   "h": 188
+  },
+  "hall-2": {
+   "w": 128,
+   "h": 188
+  },
+  "keep-1": {
+   "w": 128,
+   "h": 188
+  },
+  "keep-3": {
+   "w": 128,
+   "h": 188
+  },
+  "castle-2": {
+   "w": 128,
+   "h": 188
+  },
+  "mill-3": {
+   "w": 96,
+   "h": 124
+  },
+  "smith-3": {
+   "w": 96,
+   "h": 140
+  },
+  "stables-3": {
+   "w": 96,
+   "h": 120
+  },
+  "arcane-3": {
+   "w": 96,
+   "h": 152
+  },
+  "workshop-3": {
+   "w": 96,
+   "h": 140
+  },
+  "tower-3": {
+   "w": 64,
+   "h": 128
+  },
+  "cannontower-3": {
+   "w": 64,
+   "h": 108
+  },
+  "hall-3": {
+   "w": 128,
+   "h": 188
+  },
+  "fortress-3": {
+   "w": 128,
+   "h": 188
+  },
+  "mineworks-2": {
+   "w": 64,
+   "h": 100
+  },
+  "leywell-2": {
+   "w": 64,
+   "h": 108
+  },
+  "guardtower-3": {
+   "w": 64,
+   "h": 128
+  },
+  "mineworks-3": {
+   "w": 64,
+   "h": 100
+  },
+  "leywell-3": {
+   "w": 64,
+   "h": 108
   }
  }
 }

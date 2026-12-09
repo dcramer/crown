@@ -1,7 +1,6 @@
 import type { XYZ } from '../core/vec';
 import * as THREE from 'three';
 import { N, WORLD } from '../world/GameMap';
-import { genOn } from '../pixel/genArt';
 
 // Pixel art wants exact palette values: no colour-space conversion anywhere.
 THREE.ColorManagement.enabled = false;
@@ -67,11 +66,11 @@ export class GameRenderer {
   rtW = 1;
   rtH = 1;
   /**
-   * Low-res frame texels per art pixel: 2 under the generated-art pilot (`?art=gen`, pixel/genArt.ts), whose sheets
-   * carry twice our pixel density, so their detail survives the frame; our 1× art covers 2×2 texels, unchanged.
+   * Low-res frame texels per art pixel: 2 wherever a texel is at least a screen pixel, for the Empire's generated
+   * sheets (pixel/genArt.ts), which carry twice our pixel density; our 1× art covers 2×2 texels, unchanged.
    */
   get density() {
-    return genOn && this.scale >= 2 ? 2 : 1;
+    return this.scale >= 2 ? 2 : 1;
   }
   /**
    * Light on the ground, four bytes per texel (LIGHT_N², interleaved): night light as a colour (rgb, its

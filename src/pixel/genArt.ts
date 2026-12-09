@@ -1,19 +1,17 @@
 /**
- * `?art=gen`: the generated-art pilot (docs/art/production/pilot-gen/). Some of the Empire's units and buildings
- * drawn at twice our pixel density (PixelLab, from our own sprites; tools/gen-art/), checked in under
- * public/gen/crown/ and never generated at build time. A pilot sheet keeps our sheet's geometry (cell, anchor,
- * hit masks, rings, the sim's stature all stay 1×) and only its texture is 2×: `sprites.ts` swaps the texture in,
- * and the renderer draws the field at 2× density under the same switch (Renderer.density).
+ * The generated art (docs/art/production/gen-crown/): the Empire's units and buildings drawn at twice our pixel
+ * density (PixelLab, from our own sprites; tools/gen-art/), checked in under public/gen/crown/ and never generated
+ * at build time. A gen sheet keeps our sheet's geometry (cell, anchor, hit masks, rings, the sim's stature all stay
+ * 1×) and only its texture is 2×: `sprites.ts` swaps the texture in, and the renderer draws the field at 2× density
+ * (Renderer.density), where our 1× art covers 2×2 texels.
  */
 import { Pix, isTeam } from './Pix';
 import { breathe } from './idle';
 import type { FrameSet } from './mwUnits';
 import type { BuildingKey, UnitKey } from '../core/defs';
 
-export const genOn = typeof location !== 'undefined' && new URLSearchParams(location.search).get('art') === 'gen';
-
 interface Meta {
-  units: Record<string, { variant: string; fw: number; fh: number; cols: number; rows: number; sets: FrameSet[] }>;
+  units: Record<string, { key?: string; variant: string; fw: number; fh: number; cols: number; rows: number; sets: FrameSet[] }>;
   buildings: Record<string, { w: number; h: number }>;
 }
 
@@ -43,9 +41,8 @@ async function image(url: string) {
   return { d: ctx.getImageData(0, 0, c.width, c.height).data, w: c.width };
 }
 
-/** Loads the pilot's sheets once, before the first game is built (main.ts); a no-op without the switch. */
+/** Loads the sheets once, before the first game is built (main.ts). */
 export function preloadGen(): Promise<void> {
-  if (!genOn) return Promise.resolve();
   return (loading ??= (async () => {
     const base = `${import.meta.env.BASE_URL}gen/crown/`;
     const meta = (await (await fetch(base + 'meta.json')).json()) as Meta;
@@ -53,7 +50,7 @@ export function preloadGen(): Promise<void> {
       ...Object.entries(meta.units).map(async ([k, m]) => {
         const { d, w } = await image(`${base}${k}.png`);
         const frames = Array.from({ length: m.rows }, (_, r) => Array.from({ length: m.cols }, (_, i) => pixOf(d, w, i * m.fw, r * m.fh, m.fw, m.fh)));
-        units.set(k + m.variant, breathe(frames, m.sets));
+        units.set((m.key ?? k) + m.variant, breathe(frames, m.sets));
       }),
       ...Object.entries(meta.buildings).map(async ([id, m]) => {
         const { d, w } = await image(`${base}${id}.png`);
@@ -63,14 +60,14 @@ export function preloadGen(): Promise<void> {
   })());
 }
 
-/** A pilot look's frames at 2× (our layout, our anchor doubled), or null where it has none (another Age's look). */
+/** An Empire look's frames at 2× (our layout, our anchor doubled), or null where it has none (the Trebuchet). */
 export function genUnit(k: UnitKey, variant: string): { frames: Pix[][]; sets: FrameSet[] } | null {
-  return genOn ? (units.get(k + variant) ?? null) : null;
+  return units.get(k + variant) ?? null;
 }
 
-/** A pilot building's finished look at 2× for its Age (`links`' high bits), or null. */
+/** An Empire building's finished look at 2× for its Age (`links`' high bits), or null (the wall). */
 export function genBuilding(k: BuildingKey, links: number): Pix | null {
-  return genOn ? (buildings.get(`${k}-${links >> 4}`) ?? null) : null;
+  return buildings.get(`${k}-${links >> 4}`) ?? null;
 }
 
 /** Half a 2× frame back to our grid, for what reads the sheet's pixels (hit masks, spans, shadows): each 2×2 block's commonest colour, ties to the darkest. */
@@ -97,14 +94,14 @@ export function halve(p: Pix): Pix {
 
 const luma = (v: number) => (v ? ((v >> 16) & 255) * 3 + ((v >> 8) & 255) * 6 + (v & 255) : 1e9);
 
-/** Our 1× frame doubled (nearest), for a stage the pilot didn't draw. */
+/** Our 1× frame doubled (nearest), for a stage the gen art doesn't draw. */
 export function double(p: Pix): Pix {
   const q = new Pix(p.w * 2, p.h * 2);
   for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) q.px[y * q.w + x] = p.px[(y >> 1) * p.w + (x >> 1)];
   return q;
 }
 
-/** A pilot frame's team paint: its placeholder pixels. */
+/** A gen frame's team paint: its placeholder pixels. */
 export const genPaint = (p: Pix) => {
   const m = new Uint8Array(p.px.length);
   for (let j = 0; j < m.length; j++) if (p.px[j] && isTeam(p.px[j] & 0xffffff)) m[j] = 1;
