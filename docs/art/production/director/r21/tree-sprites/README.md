@@ -1,4 +1,4 @@
-# Route 2 pilot: trees and rocks as sprites (`?trees=sprite`, off by default)
+# Route 2: trees and rocks as sprites (on for the forest theme; `?trees=baked` for the old drawing)
 
 The woods and boulders on the forest theme (the Sundered Vale and the other green maps) can now be drawn as sprites
 standing in the scene (`src/render/TreeSprites.ts`) instead of baked into the ground texture. That is the way in for
@@ -96,3 +96,45 @@ breakup at their edges that the units have, where main's read as smooth blobs. T
 shelves and can't be picked out among ours. Next is the rest of the forest's 49 tree stamps: the pine family, the
 rim and lone trees, and rust-0. The final plates follow when the set is whole. The round-2 stamps are on main too
 (`public/gen/trees/forest/`), but only `?trees=sprite` loads them, so nothing changes with the flag off.
+
+## Round 3: landed on for the forest theme
+
+The PixelLab session's last pass (branch `claude/tree-pilot`, 69ab1766; recipe in `tools/gen-art/trees/pilot/`,
+`proc3.py`) covers all 49 tree stamps the forest theme draws. It took 56 generations of the 150 cap. The large form is
+ours: our 2× step blurred, the take's detail moving it at most one step. On each crown's lit face (our top two steps)
+the detail may only lift, so the face comes out a step above ours; in shade it may only hold. The row inside the
+lower-right ink is a step darker, so crowns part in a wood. The pines keep their shelves and undersides as ours drew
+them. Measured against ours doubled (luminance, opaque texels): the upper left +3.4, the lower right −4.3, the whole
+crown −2.8. The ink, 8% of texels, accounts for that last figure; ours has none.
+
+Five of the nine boulders (0, 1, 3, 4, 5) and the field stones derived from them are still ours, doubled. Rocks stand
+apart, so the mix doesn't read as a patchwork.
+
+Plates (`?trees=baked`, which draws as main does, on the left; the sprites on the right):
+- `final-broadleaf-day.png`, `final-broadleaf-night.png`, `final-broadleaf-day-2x.png`: tile 68,36.
+- `final-pinewood-day.png`, `final-pinewood-night.png`, `final-pinewood-day-2x.png`: the home wood, units walking along
+  both edges.
+
+By eye: the broadleaf wood is clearly better by day and at night. Each crown has its own lit top and leafy 2× edge,
+where main's crowns are smooth blobs. The pinewood is level with main. Units behind a wood walk behind its crowns
+instead of on top of them.
+
+Gates, production builds of main (23539627) and this change, alternated:
+- **Frame time,** `perf-scene --wood --uncapped`. Other sessions loaded the machine to between 3 and 79, so only the
+  quiet pairs count:
+
+  | | Load | Main | Sprites on |
+  |---|---|---|---|
+  | Day | 7 | 1051 fps, GPU 0.37 ms | 1010 fps, GPU 0.39 ms |
+  | Night | 7–9 | 999 fps, GPU 0.41 ms | 1091 fps, GPU 0.45 ms |
+
+  Across every run the sprites cost the GPU about 0.02–0.07 ms more. Draws peak at 58 against the budget of 400.
+- **Startup** (`--startup`, load 5, two of each): a usable title at 2.70 s cold and 2.33 s warm on main, 2.58 s and
+  2.41 s with the sprites. The worst frame after the title is 33 ms against main's 17 ms, a single frame. It is
+  probably the 53 stamps decoding into the atlas; packing them into one sheet would remove it if it ever matters.
+- **Painter:** unchanged by the stamps, at 6.4 s for the whole Vale (measured at the pilot).
+- **Determinism:** `npm run smoke` passes with the sprites on by default, including headless against drawn.
+  `determinism:ban` and `sim:boundary` pass, and so do `tools/shell-test.mjs` and typecheck.
+
+Next, from the budget left (94 generations of the cap): winter, autumn and the swamp, whose trees are still baked,
+and the five remaining boulders.

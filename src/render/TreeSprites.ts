@@ -1,5 +1,5 @@
 /**
- * Route 2 pilot (`?trees=sprite`, the forest theme): the woods' trees and the boulders drawn as sprites standing in
+ * The forest theme's woods (`?trees=baked` for the old way): the woods' trees and the boulders drawn as sprites standing in
  * the scene instead of baked into the ground, so they can carry 2× art (public/gen/trees/forest/, PixelLab) and sort
  * with units by their foot. The painter (world/PixelTerrain.ts `spriteAt`) still lays their cast shadows and the
  * wood's floor and records where each stands; this draws them in one instanced batch, two draws a frame.
