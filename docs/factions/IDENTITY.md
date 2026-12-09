@@ -161,6 +161,8 @@ The rules:
 - **The step is the size.** Nothing of a lower step outsizes anything of a higher one. Within a step, size varies by
   only a few pixels, by cost and by what the thing is. A zergling-like Rimeling is smaller than a man, a Hydrolisk a
   head taller, and the Shearman the biggest L.
+- **The check is the band and the order.** A unit passes inside its step's band (S 16–20, M about 22–28, L about 26–36 tall)
+  with the step order held. A sheet's exact H × L is guidance for the prompt, not a gate (Company stage 1, 2026-12-09).
 - **Men on foot are one size**, as in AoE2. They part by kit and pose, never by height. An elite foot unit is a little
   bulkier.
 - **Upgrades grow** (a Militia becoming a Long Swordsman, a Knight a Paladin) by up to 10%, within the step.
