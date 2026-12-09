@@ -42,7 +42,11 @@ The coordinator's list, 2026-12-09:
   - the Outrider (8.5%, no saddle cloth);
   - the Powder Cart (4.9%, its trail strip hidden in four facings);
   - the Pikeneers (0% from behind, the load covers him).
-- **Night:** the salmon left at night is the lift of the mids (the Company's coats sit in the band the night lift
-  raises hardest), not the saturation push. The fix belongs in the lift, for every people at once.
+
+**Night, fixed 2026-12-09:** what stayed salmon at night was the lift of the mids (the Company's coats sit in the
+band the night lift raises hardest), not the saturation push. The fix is in the lift (pixel/unitBatch.ts), for every
+people at once: nothing leaves the night lighter than it is by day. Units' screen luma, night over day, on one paused
+frame: before, the Company 1.41, Lionguard 1.30, Thornwild 1.06; after, 1.00 to 1.03 for all six peoples. Plates in
+`night/`.
 
 The Triflemen are handgunners. A reader calling them ranged is a correct read (the `melee` key is only the slot).

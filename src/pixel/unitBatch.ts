@@ -348,7 +348,8 @@ void main() {
   // as hard as the earth, a Marauder, a Spearhurler and a Hexer were one black shape inside a team rim
   // (darks and mids only: lifted too, bright mail highlights went to beige-and-black speckle in a crowd)
   if (vDead == 0.0) {
-    float yl = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 day = diffuseColor.rgb;
+    float yl = dot(day, vec3(0.299, 0.587, 0.114));
     // (not saturated colour: lifted with the rest, team cloth came out brighter at night than by day, salmon)
     float sat0 = length(diffuseColor.rgb - dot(diffuseColor.rgb, vec3(0.333)));
     // (half again, not a third: at a third the Thornwild's browns and the Rimebound's greys sank into the dark
@@ -382,6 +383,17 @@ void main() {
     float yf = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
     // (from 0.1: ink is 0x171717, 0.09, and a floor from 0.075 caught it)
     if (yf > 0.1 && yf < 0.15) diffuseColor.rgb *= mix(1.0, 0.15 / yf, uNightW);
+    // nothing leaves the night lighter than it is by day: the lift only holds a figure against the darkened ground.
+    // top undoes the screen grade's half-way pull to moonlight (render/Renderer.ts: luma about 0.056 + 0.358 y,
+    // warm mids keeping a fifth of their own light), less a fifth found by measuring day and night shots of one frame.
+    // Uncapped, every people came out lighter at night, the Company's mid-brown coats 1.4×, salmon, brightest in the
+    // dark. A plain scale, so no hue moves. (warm: the grade's warm band, red over green over blue)
+    float warm = day.r > day.g && day.g >= day.b ? (day.g - day.b) / (day.r - day.b) / 6.0 : 0.0;
+    float sd = (day.r - day.b) / max(day.r, 0.001);
+    float warmMid = smoothstep(0.0, 0.04, warm) * (1.0 - smoothstep(0.12, 0.17, warm)) * smoothstep(0.15, 0.35, sd) * smoothstep(0.06, 0.18, yl) * (1.0 - smoothstep(0.45, 0.7, yl));
+    float top = max(yl - 0.028 * uNightW, 0.0) / (1.0 - 0.321 * uNightW + 0.1 * uNightW * warmMid) * (1.0 - 0.2 * uNightW);
+    float yo = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    if (yo > top) diffuseColor.rgb *= top / yo;
   }
   // after dusk the silhouette's top edge takes the team colour: by day the side reads from
   // cloth and ring, but through the night grade the cloth sank and both armies went grey
