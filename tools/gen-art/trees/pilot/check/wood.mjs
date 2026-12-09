@@ -63,6 +63,17 @@ for (const [vi, v] of variants.entries()) {
     [scale, Number(process.env.PICK ?? 0)],
   );
   console.log('wood at', at);
+  // the 2x stamps fold into the tree atlas a few ms a frame after load: wait until it stops changing
+  await p.waitForFunction(() => {
+    const t = window.game.view?.trees ?? window.game.trees;
+    if (!t) return true;
+    const d = t.atlas.image.data;
+    let s = 0, n = 0;
+    for (let i = 0; i < d.length; i += 61) (s = (s * 31 + d[i]) | 0), (n += d[i] ? 1 : 0);
+    const same = n > 0 && s === window.__atlasSum;
+    window.__atlasSum = s;
+    return same;
+  }, null, { timeout: 90000, polling: 1500 });
   for (const night of [false, true]) {
     await p.evaluate((night) => {
       game.time = night ? 465 : 120;

@@ -23,6 +23,11 @@ FT, ST = float(_os.environ.get('FT', -0.5)), float(_os.environ.get('ST', 1.1))
 #   inside its ink (they showed as black dots); swamp: its tone maps by value alone, so the take's detail is kept to the
 #   2-texel rim and every crown is our planes inside, or the wood flattens into one mat
 THEME = _os.environ.get('THEME', 'forest')
+# CLEAN (a theme whose tone takes the darkest step to near black, now that ink stays black between crowns, main f45a5718):
+# every crown as an autumn pine, never below our step, its tufts no darker than our second, no lone ink texel
+# GROW: how far a crown may grow past our silhouette (2; 0 on a theme whose seams the tufts broke)
+GROW = int(_os.environ.get('GROW', 2))
+CLEAN = int(_os.environ.get('CLEAN', 0))
 SWLIFT = int(_os.environ.get('SWLIFT', 1))  # swamp: our lit face a step up inside, as the forest's
 meta = json.load(open(f'{OUT}/meta.json')) if os.path.exists(f'{OUT}/meta.json') else {'stamps': {}}
 def blur(vals, w, h, r):
@@ -49,7 +54,7 @@ for arg in sys.argv[3:]:
         o = Image.open(f'{T}/{id}.png').convert('RGBA').resize((w, h), Image.NEAREST); op = o.load()
         g = E.crop((x0, y0, x0 + w, y0 + h)); gp = g.load()
         ours = {(x, y): op[x, y][:3] for y in range(h) for x in range(w) if op[x, y][3]}
-        sil = {(x, y) for y in range(h) for x in range(w) if any((i, j) in ours for i in range(x - 2, x + 3) for j in range(y - 2, y + 3))}
+        sil = {(x, y) for y in range(h) for x in range(w) if any((i, j) in ours for i in range(x - GROW, x + GROW + 1) for j in range(y - GROW, y + GROW + 1))}
         on = {(x, y) for (x, y) in sil if gp[x, y][3] >= 128}
         ramps = {}
         for c in set(ours.values()): ramps.setdefault('bark' if hexv(c) in BARK else 'leaf', []).append(c)
@@ -97,7 +102,7 @@ for arg in sys.argv[3:]:
             elif o >= n - 2: v = min(n - 1, o + (1 if t > FT else 0))
             elif o <= 1: v = max(0, o - (1 if t < -ST else 0))
             else: v = min(n - 2, max(0, min(n - 1, round(b + t))))
-            step[p] = max(v, o) if THEME == 'autumn' and pine else v
+            step[p] = max(v, o) if (THEME == 'autumn' and pine) or CLEAN else v
         # 2-texel clumps: a 3x3 mode within the class, ties to the texel's own step
         clump = {}
         for (x, y) in on:
@@ -112,6 +117,7 @@ for arg in sys.argv[3:]:
             elif o >= n - 2: c = max(c, o)
             elif o <= 1: c = min(c, o)
             if o < n - 2: c = min(c, n - 2)
+            if CLEAN: c = max(c, o)
             clump[(x, y)] = c
         # a pine's tiers are ours, whatever the take says (the art director, round 3): where our step is the ramp's
         # top (a tier's lit shelf) or its bottom (the dark underside), ours stands as drawn
@@ -130,7 +136,7 @@ for arg in sys.argv[3:]:
                     clump[(x, y)] = max(0, clump[(x, y)] - 1)
         # an autumn pine: its leaf tufts past our tiers no darker than our second step, and no lone ink texel (each read
         # as a black dot under the autumn ramp)
-        ap = THEME == 'autumn' and (fam in PINES or id in PINES)
+        ap = (THEME == 'autumn' and (fam in PINES or id in PINES)) or CLEAN
         if ap:
             for p in on - set(ours):
                 if kind[p] == 'leaf': clump[p] = max(clump[p], 1)
