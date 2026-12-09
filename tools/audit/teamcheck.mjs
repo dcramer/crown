@@ -20,6 +20,7 @@
  *   node tools/audit/teamcheck.mjs --url http://localhost:5281 [--json out.json] [--md out.md] [--f crown,horn]
  *     [--looks]                         every Empire look on its own (each Age's kit, the Trebuchet's poses)
  *     [--cb]                            the colour-blind side colours (Settings) instead of the usual ones
+ *     [--gen]                           a people's generated units (pixel/genArt.ts GEN) as play draws them, halved to 1×
  *     [--sheet out.png [--buildings]]   a contact sheet: each sprite's eight seats by day, then at night (units at 3×, buildings at 2×)
  */
 import { chromium } from 'playwright-core';
@@ -45,7 +46,7 @@ await p.goto(`${base}/?play=1&f=crown&e=horn&d=easy&seed=7`);
 await p.waitForFunction(() => window.game && window.game.hud, null, { timeout: 120000 });
 
 const out = await p.evaluate(
-  async ([only, BAR, wantSheet, looks]) => {
+  async ([only, BAR, wantSheet, looks, gen]) => {
     const threeUrl = performance
       .getEntriesByType('resource')
       .map((e) => e.name)
@@ -55,6 +56,7 @@ const out = await p.evaluate(
     const { STATURE } = await import('/src/core/stature.ts');
     const { FRAMES } = await import('/src/pixel/mwUnits.ts');
     const { isTeam } = await import('/src/pixel/Pix.ts');
+    const G = await import('/src/pixel/genArt.ts');
     const R = game.renderer;
     const gl = R.renderer;
 
@@ -131,7 +133,26 @@ const out = await p.evaluate(
     function sample(kind, f, k, seat, look = '') {
       const other = seat === 0 ? 1 : 0;
       const out = [];
-      if (kind === 'unit') {
+      // --gen: a generated look's sheet (our grid, the 2× art halved, as play reads it); team is what seat 0 and 1 differ in
+      if (kind === 'unit' && gen && G.genUnit(f, k, look)) {
+        const sh = (t) => S.unitSheet(f, k, t, look);
+        const e = sh(seat),
+          px = (s, r, c) => s.canvas.getContext('2d').getImageData(c * s.fw, r * s.fh, s.fw, s.fh).data;
+        let col = 0;
+        for (const s of e.spec.frames ?? FRAMES) {
+          if (s.action === 'idle') break;
+          col += s.n;
+        }
+        for (let r = 0; r < e.rows; r++) {
+          const a = px(e, r, col),
+            c = px(sh(other), r, col),
+            d0 = px(sh(0), r, col),
+            d1 = px(sh(1), r, col);
+          const tag = new Uint8Array(e.fw * e.fh);
+          for (let j = 0; j < tag.length; j++) if (a[j * 4 + 3] && (d0[j * 4] !== d1[j * 4] || d0[j * 4 + 1] !== d1[j * 4 + 1] || d0[j * 4 + 2] !== d1[j * 4 + 2])) tag[j] = 1;
+          out.push({ w: e.fw, h: e.fh, a: new Uint8ClampedArray(a), c: new Uint8ClampedArray(c), tag });
+        }
+      } else if (kind === 'unit') {
         const e = S.unitFrames(f, k, seat, look),
           o = S.unitFrames(f, k, other, look),
           t0 = S.unitFrames(f, k, 0, look),
@@ -416,7 +437,7 @@ const out = await p.evaluate(
     }
     return { results, sheet };
   },
-  [only, BAR, opt('--sheet', null) ? (args.includes('--buildings') ? 'buildings' : 'units') : null, args.includes('--looks')],
+  [only, BAR, opt('--sheet', null) ? (args.includes('--buildings') ? 'buildings' : 'units') : null, args.includes('--looks'), args.includes('--gen')],
 );
 if (out.sheet) writeFileSync(opt('--sheet'), Buffer.from(out.sheet.split(',')[1], 'base64'));
 const rows = out.results;

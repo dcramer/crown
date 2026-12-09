@@ -48,6 +48,17 @@ for (const [id, p] of Object.entries(prompts.units)) {
     islands: !!p.islands,
     // `rubble`: in a blow, loose pieces under this many texels go (the Mountain Gaunt's throw scatters pebbles at its feet)
     rubble: p.rubble ?? 20,
+    // `ley` (a people's): the take's glowing slots onto our ley ramp, which lights after dusk (the Council's wrought;
+    // unitBatch.ts uLey); `enamel` (a people's, `false` on a unit to keep its paint as drawn): each plate bevelled in a
+    // bronze rim and struck with the lozenge (hero/well.ts enamel()); `plate` [w, h] (a unit's): its biggest plate cut
+    // to that box at 2×, the rest stone (the Mech Mason's had grown over its block's front)
+    ley: prompts.ley ?? null,
+    enamel: p.enamel === false ? null : (prompts.enamel ?? null),
+    plate: p.plate ?? null,
+    lens: !!p.lens,
+    plates: p.plates ?? null,
+    grow: p.grow ?? false,
+    slotTake: !!p.slotTake,
     ours: url(`${OURS}/${id}.png`),
     ours0: url(`${OURS}/${id}-t0.png`),
     dirs: DIRS.map((d) => ({
@@ -60,7 +71,7 @@ for (const [id, p] of Object.entries(prompts.units)) {
 }
 for (const [id, p] of Object.entries(prompts.buildings)) {
   if ((only.length && !only.includes(id)) || !existsSync(`${RAW}/${id}.png`)) continue;
-  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), lift: p.lift ?? 0, panes: p.panes ?? null, tint: prompts.tint ?? 0.5 });
+  jobs.push({ kind: 'building', id, meta: ours.buildings[id], ours: url(`${OURS}/${id}.png`), ours0: url(`${OURS}/${id}-t0.png`), take: url(`${RAW}/${id}.png`), lift: p.lift ?? 0, panes: p.panes ?? null, tint: prompts.tint ?? 0.5, enamel: prompts.enamel ?? null });
 }
 
 const b = await chromium.launch({ executablePath: `${process.env.HOME}/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome` });
@@ -175,13 +186,20 @@ async function run(job) {
       for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, Math.round(to + (d[i + c] - l) * job.tint)));
     });
   };
+  // a slot's light: bright, and green-cyan well clear of the verdigris (whose highlight stops near g 160)
+  const LEY = job.ley && job.ley.map((v) => [v >> 16, (v >> 8) & 255, v & 255]);
+  const glow = (r, g, b) => LEY && g >= 195 && g - r >= 30 && b - r >= 10;
   const snap = (im, up = 0) => {
     const out = blank(im.width, im.height),
       d = im.data;
     let team = 0;
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] <= 127) continue;
-      const c = magenta(d[i], d[i + 1], d[i + 2]) ? (team++, KEY[Math.min(5, step(d[i], d[i + 1], d[i + 2]) + up)]) : nearest(d[i], d[i + 1], d[i + 2]);
+      const c = magenta(d[i], d[i + 1], d[i + 2])
+        ? (team++, KEY[Math.min(5, step(d[i], d[i + 1], d[i + 2]) + up)])
+        : glow(d[i], d[i + 1], d[i + 2])
+          ? LEY[luma(d[i], d[i + 1], d[i + 2]) > 222 ? 1 : 0]
+          : nearest(d[i], d[i + 1], d[i + 2]);
       out.data.set([c[0], c[1], c[2], 255], i);
     }
     return { im: out, team };
@@ -304,6 +322,122 @@ async function run(job) {
     return out;
   };
   const isKey = (d, i) => d[i] === 255 && d[i + 1] === 0 && d[i + 2] >= 240 && d[i + 2] <= 245;
+  const keyStep = (im, x, y) => im.data[at(im, x, y) + 2] - 240;
+  // each plate (a 4-connected run of team paint) of a placed frame, largest first
+  const plates = (im) => {
+    const w = im.width,
+      seen = new Uint8Array(w * im.height),
+      out = [];
+    for (let s = 0; s < seen.length; s++) {
+      if (seen[s] || !isKey(im.data, s * 4)) continue;
+      const st = [s],
+        px = [];
+      seen[s] = 1;
+      while (st.length) {
+        const q = st.pop();
+        px.push(q);
+        for (const n of [q - 1, q + 1, q - w, q + w])
+          if (n >= 0 && n < seen.length && Math.abs((n % w) - (q % w)) <= 1 && !seen[n] && isKey(im.data, n * 4)) (seen[n] = 1), st.push(n);
+      }
+      const xs = px.map((q) => q % w),
+        ys = px.map((q) => (q / w) | 0);
+      out.push({ px, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+    }
+    return out.sort((a, b) => b.px.length - a.px.length);
+  };
+  // `plate`: the biggest plate cut to a w×h box about its middle; what it gives up takes the stone beside it, mirrored
+  // out from the plate's edge on the same row (or above it), else the frame's commonest stone
+  const clamp = (im, [bw, bh], p = plates(im)[0], grow = false) => {
+    if (!p || (!grow && p.x1 - p.x0 < bw && p.y1 - p.y0 < bh)) return;
+    const w = im.width,
+      bx0 = Math.round((p.x0 + p.x1 + 1 - bw) / 2),
+      by0 = grow ? p.y0 : Math.round((p.y0 + p.y1 + 1 - bh) / 2); // (grown down and out, never up into the slot)
+    const tally = new Map();
+    for (let i = 0; i < im.data.length; i += 4)
+      if (im.data[i + 3] && !isKey(im.data, i) && sat(im.data[i], im.data[i + 1], im.data[i + 2]) < 0.3) {
+        const k = (im.data[i] << 16) | (im.data[i + 1] << 8) | im.data[i + 2];
+        tally.set(k, (tally.get(k) ?? 0) + 1);
+      }
+    const common = [...tally.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0x888888;
+    const stone = (x, y) => {
+      const i = at(im, x, y);
+      return x >= 0 && y >= 0 && x < w && y < im.height && im.data[i + 3] && !isKey(im.data, i) && !glow(im.data[i], im.data[i + 1], im.data[i + 2]) ? im.data.slice(i, i + 4) : null;
+    };
+    const src = im.data.slice();
+    const was = { data: src, width: w, height: im.height };
+    const stoneWas = (x, y) => {
+      const i = at(was, x, y);
+      return x >= 0 && y >= 0 && x < w && y < im.height && src[i + 3] && !isKey(src, i) && !glow(src[i], src[i + 1], src[i + 2]) ? src.slice(i, i + 4) : null;
+    };
+    // the box, where the plate reaches, painted solid (a take's plate is ragged: a square one is a badge)
+    for (let y = grow ? by0 : Math.max(by0, p.y0); y < (grow ? by0 + bh : Math.min(by0 + bh, p.y1 + 1)); y++)
+      for (let x = grow ? bx0 : Math.max(bx0, p.x0); x < (grow ? bx0 + bw : Math.min(bx0 + bw, p.x1 + 1)); x++) {
+        if (x < 0 || y < 0 || x >= w || y >= im.height) continue;
+        const i = at(im, x, y);
+        // (a grown plate is solid: the take's dark lines across it go too, but for the box's own edge)
+        const inner = grow && x > bx0 && x < bx0 + bw - 1 && y > by0 && y < by0 + bh - 1;
+        if (src[i + 3] && !isKey(src, i) && (inner || luma(src[i], src[i + 1], src[i + 2]) > 40) && !glow(src[i], src[i + 1], src[i + 2])) im.data.set([255, 0, 242, 255], i);
+      }
+    for (const q of p.px) {
+      const x = q % w,
+        y = (q / w) | 0;
+      if (x >= bx0 && x < bx0 + bw && y >= by0 && y < by0 + bh) continue;
+      const c = stoneWas(2 * p.x0 - 1 - x, y) ?? stoneWas(2 * p.x1 + 1 - x, y) ?? stoneWas(x, 2 * p.y0 - 1 - y) ?? stone(x - 1, y) ?? [common >> 16, (common >> 8) & 255, common & 255, 255];
+      im.data.set(c, q * 4);
+    }
+  };
+  // `enamel` [rim, lit rim] (hero/well.ts enamel(), at 2×): each plate's edge a bronze rim lit along its top and left,
+  // the enamel inside lit along its top and left over the take's own steps (no darker than the middle), and a plate
+  // with room (5 by 3 inside at 1×) struck with the Council's lozenge: an outline a step down round a lit boss
+  const enamel = (im) => {
+    const [RIM, RIM_LIT] = job.enamel.map((v) => [v >> 16, (v >> 8) & 255, v & 255, 255]);
+    const k = (n) => [255, 0, 240 + n, 255];
+    const w = im.width;
+    for (const p of plates(im)) {
+      if (p.px.length < 12 || p.x1 - p.x0 < 3 || p.y1 - p.y0 < 3) continue;
+      const inP = new Set(p.px);
+      const rim = new Set(),
+        lit = new Set();
+      for (const q of p.px) {
+        const up = !inP.has(q - w),
+          left = q % w === 0 || !inP.has(q - 1),
+          down = !inP.has(q + w),
+          right = (q + 1) % w === 0 || !inP.has(q + 1);
+        if (up || left || down || right) rim.add(q);
+        if (up || left) lit.add(q);
+      }
+      const inner = p.px.filter((q) => !rim.has(q));
+      for (const q of p.px) {
+        const x = q % w,
+          y = (q / w) | 0;
+        if (rim.has(q)) im.data.set(lit.has(q) ? RIM_LIT : RIM, q * 4);
+        else im.data.set(k(rim.has(q - w) || rim.has(q - 1) ? 3 : Math.max(2, Math.min(3, keyStep(im, x, y)))), q * 4);
+      }
+      // the lozenge, at 2× (an outline two texels thick round a boss), on a plate square enough to be one
+      const xs = inner.map((q) => q % w),
+        ys = inner.map((q) => (q / w) | 0);
+      if (!inner.length) continue;
+      const ix0 = Math.min(...xs),
+        ix1 = Math.max(...xs),
+        iy0 = Math.min(...ys),
+        iy1 = Math.max(...ys),
+        iw = ix1 - ix0 + 1,
+        ih = iy1 - iy0 + 1;
+      if (iw < 10 || ih < 6 || inner.length < 0.75 * iw * ih) continue;
+      const R = ih >= 10 && iw >= 10 ? 4 : 2,
+        cx = ix0 + Math.floor((iw - 1) / 2),
+        cy = R === 4 ? iy0 + Math.min(4, Math.floor((ih - 1) / 2)) : iy0 + Math.floor((ih - 1) / 2);
+      for (let dy = -R; dy <= R; dy++)
+        for (let dx = -R; dx <= R; dx++) {
+          const m = Math.abs(dx) + Math.abs(dy),
+            q = (cy + dy) * w + cx + dx;
+          if (!inner.includes(q)) continue;
+          if (m <= 1) im.data.set(k(3), q * 4);
+          else if (m >= R - 1 && m <= R) im.data.set(k(1), q * 4);
+        }
+    }
+  };
+
   if (job.kind === 'building') {
     const m = job.meta,
       W = m.w * 2,
@@ -341,8 +475,92 @@ async function run(job) {
             lead = (x + y) % 3 === 0 || (x - y + 99) % 3 === 0;
           if (out.data[i + 3] > 127 && !isKey(out.data, i)) [out.data[i], out.data[i + 1], out.data[i + 2]] = lead ? [0x3a, 0x3a, 0x52] : [0x5a, 0x5a, 0x78];
         }
+    // (the Council's plates are enamel, as its units' are: hero/well.ts enamel())
+    if (job.enamel) enamel(out);
     return { png: sheet([[out]], W, H), meta: { w: W, h: H }, report: { team, panes: panes.length, px: [g.x1 - g.x0 + 1, g.y1 - g.y0 + 1], ours: [ob.x1 - ob.x0 + 1, ob.y1 - ob.y0 + 1] } };
   }
+
+  // what unitBatch.ts lights after dusk on a ley sheet (uLey): a bright sea-green
+  const lit = (r, g, b) => g > 153 && g > r + 51 && b > r + 25 && b < g - 20;
+  // our frame's slot (1×): its biggest run of ley (lit, or the hot core), as a box
+  const slotOf = (o) => {
+    const w = o.width,
+      on = (i) => o.data[i + 3] && (lit(o.data[i], o.data[i + 1], o.data[i + 2]) || (o.data[i] === LEY[1][0] && o.data[i + 1] === LEY[1][1] && o.data[i + 2] === LEY[1][2]));
+    const seen = new Uint8Array(w * o.height);
+    let best = null;
+    for (let s = 0; s < seen.length; s++) {
+      if (seen[s] || !on(s * 4)) continue;
+      const st = [s],
+        px = [];
+      seen[s] = 1;
+      while (st.length) {
+        const q = st.pop();
+        px.push(q);
+        for (const n of [q - 1, q + 1, q - w, q + w]) if (n >= 0 && n < seen.length && Math.abs((n % w) - (q % w)) <= 1 && !seen[n] && on(n * 4)) (seen[n] = 1), st.push(n);
+      }
+      if (!best || px.length > best.length) best = px;
+    }
+    if (!best) return null;
+    const xs = best.map((q) => q % w),
+      ys = best.map((q) => (q / w) | 0);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  };
+  // `ley`: one slot per frame, ours' box at 2× (so as long and as tall as ours: DISTINCTNESS 2 rows by 5 at 1×), on the
+  // take's own slot where it drew one near ours, else where ours is; LEY[3] round a LEY[4] core, on the body only. At
+  // rest nothing else is lit (a take's glints and seams go a step dark); a blow keeps its light
+  const stampSlot = (im, o, rest) => {
+    // (`slotTake`: the take's own slot, where ours sits elsewhere: the sapper's is on its skirt, the take's on its pod)
+    const t = job.slotTake && slotOf(im),
+      w = im.width,
+      s = t ? { x0: t.x0 / 2, x1: (t.x1 - 1) / 2, y0: t.y0 / 2, y1: (t.y1 - 1) / 2 } : slotOf(o);
+    let box = null;
+    if (s) {
+      // (a wrought's at least 5 by 2 at 1×; a `lens`, the Ingeneer's, is as ours is)
+      const sw = Math.max(job.lens ? 0 : 10, (s.x1 - s.x0 + 1) * 2),
+        sh = Math.max(job.lens ? 0 : 4, (s.y1 - s.y0 + 1) * 2);
+      let cx = Math.round(s.x0 + s.x1 + 1),
+        cy = Math.round(s.y0 + s.y1 + 1);
+      // the take's lit texels near ours: their middle
+      let n = 0,
+        tx = 0,
+        ty = 0;
+      for (let y = Math.max(0, cy - 8); y < Math.min(im.height, cy + 8); y++)
+        for (let x = Math.max(0, cx - 10); x < Math.min(w, cx + 10); x++) {
+          const i = at(im, x, y);
+          if (im.data[i + 3] && lit(im.data[i], im.data[i + 1], im.data[i + 2])) n++, (tx += x), (ty += y);
+        }
+      if (n >= 4) (cx = Math.round(tx / n + 0.5)), (cy = Math.round(ty / n + 0.5));
+      box = { x0: cx - (sw >> 1), y0: cy - (sh >> 1), w: sw, h: sh };
+    }
+    for (let y = 0; y < im.height; y++)
+      for (let x = 0; x < w; x++) {
+        const i = at(im, x, y);
+        if (!im.data[i + 3]) continue;
+        const inBox = box && x >= box.x0 && x < box.x0 + box.w && y >= box.y0 && y < box.y0 + box.h;
+        if (inBox && !isKey(im.data, i)) {
+          const core = y > box.y0 && y < box.y0 + box.h - 1 && x > box.x0 + 1 && x < box.x0 + box.w - 2;
+          im.data.set([...LEY[core ? 1 : 0], 255], i);
+        } else if (rest && lit(im.data[i], im.data[i + 1], im.data[i + 2])) im.data.set(DIM, i);
+      }
+  };
+  const DIM = [0x2e, 0x7a, 0x5c, 255];
+  // `grow`: the biggest plate is grown to `plate` (down and out from its top), where a take's falls under the 8% floor
+  const finish = (im, o, rest, r) => {
+    // (`grow: "union"`: the plates' pieces taken as one, for a band broken by legs: the sapper's skirt)
+    const union = (ps) => ps.length && { x0: Math.min(...ps.map((p) => p.x0)), x1: Math.max(...ps.map((p) => p.x1)), y0: Math.min(...ps.map((p) => p.y0)), y1: Math.max(...ps.map((p) => p.y1)), px: ps.flatMap((p) => p.px) };
+    // (`plate` may be one box per facing, S to N: the Parcival's front is small, its flank long)
+    if (job.plate) clamp(im, Array.isArray(job.plate[0]) ? job.plate[r] : job.plate, job.grow === 'union' ? union(plates(im).filter((p) => p.px.length >= 6)) : undefined, !!job.grow);
+    // `plates`: the plates top to bottom, each made that box (grown or cut) about its middle (the Ingeneer's two badges)
+    if (job.plates) {
+      const ps = plates(im)
+        .filter((p) => p.px.length >= 6)
+        .sort((a, b) => a.y0 - b.y0);
+      job.plates.forEach((box, i) => ps[i] && clamp(im, box, ps[i], true));
+    }
+    if (LEY && o) stampSlot(im, o, rest);
+    if (job.enamel) enamel(im);
+    return im;
+  };
 
   // a unit: rows S, SE, E, NE, N drawn, NW, W, SW mirrored; idle 1 | walk 4 | attack 4 | die 3 (| our other sets, doubled)
   const m = job.meta,
@@ -376,7 +594,7 @@ async function run(job) {
     };
     const row = [];
     for (const s of sets) {
-      if (s.action === 'idle') row.push(place(idle0, false));
+      if (s.action === 'idle') row.push(finish(place(idle0, false), ours, true, r));
       else if (['walk', 'attack', 'die'].includes(s.action) && D[s.action]) {
         const fr = D[s.action];
         const { im: f0 } = snap(await load(fr[0]), job.teamUp);
@@ -387,10 +605,11 @@ async function run(job) {
         // a v3 clip keeps its start pose as frame 0: walk and attack take the four after it, the death its last three
         const pick = s.action === 'die' ? [fr.length - 3, fr.length - 2, fr.length - 1] : [1, 2, 3, 4].map((i) => Math.min(fr.length - 1, i));
         let fx = 0;
-        for (const i of pick.slice(0, s.n)) {
+        // (a set longer than the take, the Overlorn's eight-frame drift, shows each frame in turn for as long)
+        for (const i of Array.from({ length: s.n }, (_, j) => pick[Math.floor((j * Math.min(s.n, pick.length)) / s.n)])) {
           const { im } = snap(await load(fr[i]), job.teamUp);
           fx += clean(im, s.action === 'die' ? 6 : job.islands && s.action === 'walk' ? Infinity : s.action === 'attack' ? job.rubble : 20); // loose arrows and rings in a stride or a shot go (the game shoots its own)
-          row.push(place(im, s.action !== 'die', ox, oy));
+          row.push(finish(place(im, s.action !== 'die', ox, oy), s.action === 'die' ? null : crop(o1, (col0[s.action] + Math.min(pick.indexOf(i), (m.sets.find((t) => t.action === s.action)?.n ?? 1) - 1)) * fw, r * fh, fw, fh), s.action === 'walk', r));
         }
         report[`${s.action} ${r}`] = fx;
       } else

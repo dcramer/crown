@@ -73,4 +73,14 @@ const well = {
   ],
 };
 
-export const ROSTERS = { crown, horn, wild, well };
+// the Rimeswarm: every beast, the Drain also hauling (HAUL, Carry.ts), Hild and the Overmaw's Hand; each building and
+// the Rime Tumour; the Ice Wall, larvae and cocoons stay ours this round
+const rime = {
+  units: [
+    ...['worker', 'melee', 'ranged', 'cavalry', 'siege', 'caster', 'air', 'scout', 'sapper', 'wearer', 'hild', 'hand'].map((key) => ({ id: key, key, variant: '' })),
+    { id: 'worker-haul', key: 'worker', variant: 'haul' },
+  ],
+  buildings: ['hall', 'keep', 'castle', 'barracks', 'mill', 'smith', 'stables', 'arcane', 'aviary', 'workshop', 'tower', 'mineworks', 'tumour'].map((key) => ({ id: `${key}-0`, key, age: 0 })),
+};
+
+export const ROSTERS = { crown, horn, wild, well, rime };

@@ -18,18 +18,63 @@
     "worker": {
       "key": "worker",
       "variant": "",
+      "lens": true,
+      "superseded": {
+        "edit": {
+          "tool": "edit_image_pro_flash",
+          "source": "ours/worker.png idle S SE E NE N, keyed, 2x, 3 columns",
+          "seed": 7,
+          "job": "3eb84c83-204b-40f1-8eae-b4c8d93383a1",
+          "description": "This sheet shows one small apprentice engineer in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. An Ingeneer: a short young apprentice in a stained leather apron over a grey tunic, a cloth cap, a bronze wrench in one hand, a tool satchel. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+        },
+        "import": {
+          "tool": "create_character",
+          "mode": "v3",
+          "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
+          "id": "531fc2ed-4fca-4a4b-b9e4-81fa9f28142f"
+        },
+        "anims": {
+          "walk": "walk",
+          "attack": "attack",
+          "die": "die"
+        },
+        "actions": {
+          "walk": "walks forward with a brisk short stride, the wrench in hand; nothing else changes",
+          "attack": "raises the wrench and brings it straight down in a short knock, then lifts it again; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+          "die": "is struck, crumples to the knees and falls on its side, lying still at the end; nothing else appears"
+        },
+        "rerolls": [
+          {
+            "clip": "attack-x",
+            "directions": [
+              "east"
+            ],
+            "why": "the attack drew a red arc and dropped the block",
+            "action": "jabs the wrench straight forward in a short knock, then draws it back, the block staying on his back; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty"
+          },
+          {
+            "clip": "die-x",
+            "directions": [
+              "north"
+            ],
+            "why": "blood streaks in the fall",
+            "action": "seen from behind, he sags to his knees and falls forward onto his front, lying still at the end; nothing else appears, no blood, the background stays empty"
+          }
+        ],
+        "why": "the Council owner's ruling (2026-12-08): the whole face of his tool block was dyed; it is a limestone block with a small square plate, and he wears a square badge on his apron. Our input was repainted so (ourgrid.py's grid, the block's and the apron's team paint cut to a 3\u00d73 square at 1\u00d7) and edited again"
+      },
       "edit": {
         "tool": "edit_image_pro_flash",
-        "source": "ours/worker.png idle S SE E NE N, keyed, 2x, 3 columns",
+        "source": "ours/worker.png idle S SE E NE N, keyed, 2x, the block face and apron repainted (one 3x3 plate each at 1x)",
         "seed": 7,
-        "job": "3eb84c83-204b-40f1-8eae-b4c8d93383a1",
-        "description": "This sheet shows one small apprentice engineer in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. An Ingeneer: a short young apprentice in a stained leather apron over a grey tunic, a cloth cap, a bronze wrench in one hand, a tool satchel. Every magenta area is SOLID flat bright magenta enamel paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted colours: dark slate-grey and verdigris metal, pale limestone, dull bronze trim, a pale cyan glow only in narrow slots. Dark outline."
+        "job": "eb7f81ee-bc74-4f6a-89c6-44febf54135d",
+        "description": "This sheet shows one small apprentice engineer in five facings (front, front-right, right, back-right, back), coarse and blocky, enlarged to twice its size. Redraw every facing as finely detailed crisp pixel art at this full resolution, a unit of a 1990s real-time strategy game, three-quarter top-down view: keep each figure's exact pose, facing, silhouette, size and place in the sheet. An Ingeneer: a short young apprentice in a stained brown leather apron over a grey tunic and a grey-green metal cap, carrying a big block of pale dressed limestone on his back above his head, a staff with a round glowing pale sea-green lens. The limestone block's face is plain pale stone with one small square magenta plate in its middle; the apron has one small square magenta badge. Every magenta area is SOLID flat bright magenta enamel paint, a small square, shaded only with darker magenta, exactly where the magenta is now and no bigger; magenta nowhere else, never on the cap. Light from the upper left, grim muted colours: pale limestone, brown leather, verdigris-grey metal, dull bronze trim, sea-green glow only in the lens. Dark outline."
       },
       "import": {
         "tool": "create_character",
         "mode": "v3",
         "reference": "the edit split back, south; the other facings as direction_images (the west mirrored)",
-        "id": "531fc2ed-4fca-4a4b-b9e4-81fa9f28142f"
+        "id": "19558764-cb83-44a1-a6ec-5b4e65938384"
       },
       "anims": {
         "walk": "walk",
@@ -37,27 +82,19 @@
         "die": "die"
       },
       "actions": {
-        "walk": "walks forward with a brisk short stride, the wrench in hand; nothing else changes",
-        "attack": "raises the wrench and brings it straight down in a short knock, then lifts it again; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty",
-        "die": "is struck, crumples to the knees and falls on its side, lying still at the end; nothing else appears"
+        "walk": "walks forward with a brisk short stride, the block staying on his back; nothing else changes",
+        "attack": "jabs his staff straight forward in a short knock, then draws it back, the block staying on his back; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty",
+        "die": "is struck, crumples to his knees and falls forward onto his front, the block sliding off beside him, lying still at the end; nothing else appears, the background stays empty"
       },
-      "rerolls": [
-        {
-          "clip": "attack-x",
-          "directions": [
-            "east"
-          ],
-          "why": "the attack drew a red arc and dropped the block",
-          "action": "jabs the wrench straight forward in a short knock, then draws it back, the block staying on his back; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty"
-        },
-        {
-          "clip": "die-x",
-          "directions": [
-            "north"
-          ],
-          "why": "blood streaks in the fall",
-          "action": "seen from behind, he sags to his knees and falls forward onto his front, lying still at the end; nothing else appears, no blood, the background stays empty"
-        }
+      "plates": [
+        [
+          12,
+          12
+        ],
+        [
+          8,
+          8
+        ]
       ]
     },
     "melee": {
@@ -99,6 +136,10 @@
           "why": "the first fall (\"lying still and dark at the end\") turned the wreck into a black silhouette",
           "action": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
         }
+      ],
+      "plate": [
+        17,
+        17
       ]
     },
     "ranged": {
@@ -126,7 +167,12 @@
         "walk": "waddles forward on its stubby legs with short heavy steps; nothing else changes",
         "attack": "crouches, the mortar barrel on its back kicks up once with a small puff at its mouth, then settles; sharp and clear in every frame; no arcs, no streaks, the background stays empty",
         "die": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
-      }
+      },
+      "plate": [
+        18,
+        16
+      ],
+      "grow": true
     },
     "cavalry": {
       "key": "cavalry",
@@ -210,7 +256,30 @@
           "action": "bends its legs a little so the box body dips down and rises again, the body and its painted plate unchanged; nothing else changes, no flash, no smoke, the background stays empty"
         }
       ],
-      "note": "walk-y and attack-y (worded around the bolt-thrower) drew flames and lost the plate facing south; walk-z and attack-z (\"a box-shaped metal machine on two long jointed legs\") replace them, and the merge takes the last letter."
+      "note": "walk-y and attack-y (worded around the bolt-thrower) drew flames and lost the plate facing south; walk-z and attack-z (\"a box-shaped metal machine on two long jointed legs\") replace them, and the merge takes the last letter.",
+      "plate": [
+        [
+          14,
+          10
+        ],
+        [
+          16,
+          10
+        ],
+        [
+          16,
+          12
+        ],
+        [
+          22,
+          14
+        ],
+        [
+          14,
+          10
+        ]
+      ],
+      "grow": true
     },
     "siege": {
       "key": "siege",
@@ -265,7 +334,12 @@
           2,
           1
         ]
-      }
+      },
+      "plate": [
+        22,
+        16
+      ],
+      "grow": true
     },
     "caster": {
       "key": "caster",
@@ -292,7 +366,12 @@
         "walk": "walks forward with slow even steps, the ward ring held steady over it; nothing else changes",
         "attack": "lifts the ward ring a little higher as its rim glows pale cyan, then lowers it; slow and solid, sharp and clear in every frame; no arcs, no streaks, the background stays empty",
         "die": "is struck, sparks once, sags and topples onto its side, lying still at the end, its colours unchanged; nothing else appears"
-      }
+      },
+      "plate": [
+        18,
+        16
+      ],
+      "grow": true
     },
     "golem": {
       "key": "golem",
@@ -368,7 +447,8 @@
           "why": "the kite shrank to a dot as it fell",
           "action": "tips sideways and drops to the ground, the cloth crumpling, lying flat at full size at the end; nothing else appears"
         }
-      ]
+      ],
+      "enamel": false
     },
     "scout": {
       "key": "scout",
@@ -395,7 +475,8 @@
         "walk": "glides forward, the kite rocking gently, its lines trailing; nothing else changes",
         "attack": "hovers and tilts toward the front, its brass lens flashing once, then levels; sharp and clear in every frame; no arcs, no streaks, the background stays empty",
         "die": "tips over and falls, the cloth crumpling, lying flat on the ground at the end; nothing else appears"
-      }
+      },
+      "enamel": false
     },
     "sapper": {
       "key": "sapper",
@@ -445,7 +526,13 @@
           "action": "bobs down a little on its legs and back up, its painted plates unchanged; nothing else changes, nothing appears, the background stays empty"
         }
       ],
-      "note": "The edit drew its plates hollow and speckled. They were filled (a hole with four magenta neighbours, a speck with five, takes their mean; twice) and the eight facings imported again as character 79a46db6-b55c-41ed-a725-424b2299b297; the first import (ae65e9f9-e43b-408d-9f42-7ddf7ce0d432) is not used. pixminimax drew fire and bursts from the cistern in every attack, whatever the words, so its attack is v3's crouch (attack-x) and, facing south, pixminimax's bob (attack-y)."
+      "note": "The edit drew its plates hollow and speckled. They were filled (a hole with four magenta neighbours, a speck with five, takes their mean; twice) and the eight facings imported again as character 79a46db6-b55c-41ed-a725-424b2299b297; the first import (ae65e9f9-e43b-408d-9f42-7ddf7ce0d432) is not used. pixminimax drew fire and bursts from the cistern in every attack, whatever the words, so its attack is v3's crouch (attack-x) and, facing south, pixminimax's bob (attack-y).",
+      "slotTake": true,
+      "plate": [
+        22,
+        10
+      ],
+      "grow": "union"
     },
     "councillor": {
       "key": "councillor",
@@ -532,7 +619,17 @@
           2
         ]
       },
-      "start": "north is a second edit (08605c80-768d-4dc3-9d64-aeb41f91618a, seed 7) of our north cell: the first drew a cockpit and pilot on the suit's back. Its plates were drawn hollow and speckled; ours' team pixels were keyed back in (keyback.py) and the specks filled"
+      "start": "north is a second edit (08605c80-768d-4dc3-9d64-aeb41f91618a, seed 7) of our north cell: the first drew a cockpit and pilot on the suit's back. Its plates were drawn hollow and speckled; ours' team pixels were keyed back in (keyback.py) and the specks filled",
+      "plates": [
+        [
+          16,
+          16
+        ],
+        [
+          16,
+          16
+        ]
+      ]
     },
     "colossus": {
       "key": "colossus",
@@ -692,5 +789,15 @@
       "description": "This is a coarse, blocky sprite of the Supreme Council's Spillgate enlarged to twice its size. Redraw it as finely detailed crisp pixel art at this full resolution, a building of a 1990s real-time strategy game, three-quarter top-down view: keep the exact same layout, silhouette, size and place of every part. A tall narrow tower of dressed stone, a crenellated top with a small cap, a long sluice-gate slot down its face, a painted plaque. Every magenta area is SOLID flat bright magenta paint, broad and unbroken, shaded only with darker magenta, exactly where the magenta is now; magenta nowhere else. Light from the upper left, grim muted dusk colours: pale limestone, verdigris bronze and dark slate, cyan ley light only in narrow seams. Dark outline.",
       "panes": []
     }
-  }
+  },
+  "ley": [
+    9887932,
+    13957350
+  ],
+  "ley_note": "process.mjs `ley`: LEY[3] and LEY[4] (councilKit.ts), what a take's glowing slot snaps to, so it lights after dusk (the owner's DISTINCTNESS ruling, 2026-12-08)",
+  "enamel": [
+    8807482,
+    11438674
+  ],
+  "enamel_note": "process.mjs `enamel`: BRONZE[2] and BRONZE[3] (councilKit.ts), each plate's rim and its lit top and left, with the lozenge struck into a plate with room (hero/well.ts enamel())"
 }
