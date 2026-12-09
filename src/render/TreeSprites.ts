@@ -1,0 +1,242 @@
+/**
+ * Route 2 pilot (`?trees=sprite`, the forest theme): the woods' trees and the boulders drawn as sprites standing in
+ * the scene instead of baked into the ground, so they can carry 2× art (public/gen/trees/forest/, PixelLab) and sort
+ * with units by their foot. The painter (world/PixelTerrain.ts `spriteAt`) still lays their cast shadows and the
+ * wood's floor and records where each stands; this draws them in one instanced batch, two draws a frame.
+ *
+ * A unit behind a crown is not hidden by it but seen through it as a dark silhouette, as the baked canopy's x-ray
+ * did (pixel/unitBatch.ts): the trees draw after the living and blend by the frame's alpha, which is 0 under a
+ * living unit (render/Renderer.ts reads it as the unit mask). A first pass shades unit pixels that a crown stands in
+ * front of; the second draws the crown over everything else and leaves those pixels and the frame's alpha alone.
+ */
+import * as THREE from 'three';
+import { QuadBatch } from './QuadBatch';
+import { PPU } from './Renderer';
+import { rgb } from '../pixel/palette';
+import { terrainGrade } from '../pixel/terrainPalette';
+import { SHADOW } from '../pixel/trees';
+import type { PixelTerrain } from '../world/PixelTerrain';
+
+const ATLAS_W = 512;
+
+const VERT = /* glsl */ `
+attribute vec4 aA; // foot x, y (art px), flip, shade
+attribute vec4 aB; // atlas x, y (texels), stamp w, h (art px)
+attribute vec4 aC; // anchor x, y (art px), wooded sides (N 1, S 2, W 4, E 8)
+uniform vec2 uAtlas;
+varying vec2 vUv;
+varying float vShade;
+varying float vSides;
+void main() {
+  float lx = uv.x * aB.z, r = (1.0 - uv.y) * aB.w;
+  // the painter's geometry: a stamp's pixel (x, y) lands at (foot − anchor + (x, y)), its row y standing (ay + 1 − y)
+  // art px over a foot one row deep, so on screen it covers what the baked one did
+  vec3 wp = vec3((aA.x - aC.x + lx) / ${PPU.toFixed(1)}, (aC.y + 1.0 - r) / ${PPU.toFixed(1)}, (aA.y + 1.0) / ${PPU.toFixed(1)});
+  gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  vUv = (aB.xy + vec2(aA.z > 0.5 ? aB.z - lx : lx, r) * 2.0) / uAtlas;
+  vShade = aA.w;
+  vSides = aC.z;
+}`;
+
+const FRAG = (tint: boolean) => /* glsl */ `
+uniform sampler2D map;
+uniform vec2 uAtlas;
+varying vec2 vUv;
+varying float vShade;
+varying float vSides;
+bool ink(vec4 c) { return c.a > 0.5 && c.r == c.g && c.g == c.b && c.r <= 23.5 / 255.0; }
+// leafy, as the painter's softenCanopy tells it; past the stamp's edge, the crown or sward beside it
+float leafy(vec4 c) { return c.a < 0.5 ? 1.0 : c.g > c.r && c.g > c.b && c.g > 60.0 / 255.0 && !ink(c) ? 1.0 : 0.0; }
+void main() {
+  vec4 c = texture2D(map, vUv);
+  if (c.a < 0.5) discard;
+  ${
+    tint
+      ? // seen through a crown: the living unit under it sinks into the foliage's dark (pixel/unitBatch.ts's x-ray)
+        `gl_FragColor = vec4(vec3(0.10, 0.14, 0.09) * 0.6, 0.6);`
+      : `
+  // ink between crowns in a wood is a deep-green seam, so a stand reads as one mass outlined only at its rim
+  if (vSides > 0.5 && ink(c)) {
+    vec2 t = 2.0 / uAtlas;
+    vec4 l = texture2D(map, vUv - vec2(t.x, 0.0)), rr = texture2D(map, vUv + vec2(t.x, 0.0));
+    float n = (leafy(l) > 0.5 || ink(l) ? 1.0 : 0.0) + (leafy(rr) > 0.5 || ink(rr) ? 1.0 : 0.0)
+      + leafy(texture2D(map, vUv - vec2(0.0, t.y))) + leafy(texture2D(map, vUv + vec2(0.0, t.y)));
+    if (n >= 3.0 || (vSides > 14.5 && n >= 2.0)) c.rgb = vec3(28.0, 54.0, 27.0) / 255.0;
+  }
+  gl_FragColor = vec4(min(c.rgb * vec3(vShade, vShade, min(1.0, vShade * 1.05)), 1.0), 1.0);`
+  }
+}`;
+
+export class TreeSprites {
+  private batch: QuadBatch;
+  private tint: THREE.Mesh;
+  private atlas: THREE.DataTexture;
+  /** Each kind's atlas cell (texel x, y), stamp size and anchor (art px). */
+  private cells: { x: number; y: number; w: number; h: number; ax: number; ay: number }[] = [];
+  private seen = -1;
+  private built = 0;
+
+  constructor(
+    scene: THREE.Scene,
+    private terrain: PixelTerrain,
+  ) {
+    // a shelf of cells, each the stamp at 2× with a clear texel round it
+    let x = 0,
+      y = 0,
+      row = 0;
+    for (const { st } of terrain.spriteKinds) {
+      const w = st.pix.w * 2 + 2,
+        h = st.pix.h * 2 + 2;
+      if (x + w > ATLAS_W) (x = 0), (y += row), (row = 0);
+      this.cells.push({ x: x + 1, y: y + 1, w: st.pix.w, h: st.pix.h, ax: st.ax, ay: st.ay });
+      x += w;
+      row = Math.max(row, h);
+    }
+    const H = THREE.MathUtils.ceilPowerOfTwo(y + row);
+    const data = new Uint8Array(ATLAS_W * H * 4);
+    terrain.spriteKinds.forEach(({ st, raw }, k) => {
+      const cell = this.cells[k],
+        { w, h } = st.pix;
+      const at = (x: number, y: number) => {
+        const v = x < 0 || y < 0 || x >= w || y >= h ? 0 : st.pix.px[y * w + x];
+        return !v || (v & 0xffffff) === SHADOW ? 0 : v & 0xffffff;
+      };
+      for (let py = 0; py < h; py++)
+        for (let px = 0; px < w; px++) {
+          // doubled by Scale2x (EPX), as the ground's shader doubles the baked woods at density 2 (PixelTerrain.ts): a
+          // stepped edge becomes a 2px diagonal, not a 4px stair
+          const P = at(px, py),
+            A = at(px, py - 1),
+            B = at(px + 1, py),
+            C = at(px - 1, py),
+            D = at(px, py + 1);
+          const q = [C === A && C !== D && A !== B ? A : P, A === B && A !== C && B !== D ? B : P, D === C && D !== B && C !== A ? C : P, B === D && B !== A && D !== C ? D : P];
+          for (let j = 0; j < 4; j++) {
+            if (!q[j]) continue;
+            const [r, g, b] = raw ? rgb(q[j]) : terrainGrade(q[j], false);
+            const o = ((cell.y + py * 2 + (j >> 1)) * ATLAS_W + cell.x + px * 2 + (j & 1)) * 4;
+            data[o] = r;
+            data[o + 1] = g;
+            data[o + 2] = b;
+            data[o + 3] = 255;
+          }
+        }
+    });
+    this.atlas = new THREE.DataTexture(data, ATLAS_W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
+    this.atlas.magFilter = this.atlas.minFilter = THREE.NearestFilter;
+    this.atlas.generateMipmaps = false;
+    this.atlas.flipY = false;
+    this.atlas.colorSpace = THREE.NoColorSpace;
+    this.atlas.needsUpdate = true;
+    const uniforms = { map: { value: this.atlas }, uAtlas: { value: new THREE.Vector2(ATLAS_W, H) } };
+    const mat = (tint: boolean) =>
+      new THREE.ShaderMaterial({
+        uniforms,
+        vertexShader: VERT,
+        fragmentShader: FRAG(tint),
+        transparent: true,
+        depthWrite: !tint,
+        blending: THREE.CustomBlending,
+        blendEquation: THREE.AddEquation,
+        // the tint lands only where a living unit is (frame alpha 0); the crown everywhere else. Neither touches the
+        // frame's alpha, so the unit under a crown is still graded as a unit
+        blendSrc: tint ? THREE.OneMinusDstAlphaFactor : THREE.DstAlphaFactor,
+        blendDst: tint ? THREE.OneMinusSrcAlphaFactor : THREE.OneMinusDstAlphaFactor,
+        blendSrcAlpha: THREE.ZeroFactor,
+        blendDstAlpha: THREE.OneFactor,
+      });
+    this.batch = new QuadBatch(scene, mat(false), [
+      ['aA', 4],
+      ['aB', 4],
+      ['aC', 4],
+    ]);
+    // after the living (1) and buildings (1), before effects (9+) and flyers (30)
+    this.batch.mesh.renderOrder = 1.31;
+    this.tint = new THREE.Mesh(this.batch.mesh.geometry, mat(true));
+    this.tint.frustumCulled = false;
+    this.tint.position.copy(this.batch.mesh.position);
+    this.tint.matrixAutoUpdate = false;
+    this.tint.updateMatrix();
+    this.tint.renderOrder = 1.3;
+    scene.add(this.tint);
+    void this.loadGen();
+  }
+
+  /** The PixelLab stamps that exist replace ours in the atlas (the rest stay ours, doubled). */
+  private async loadGen() {
+    const base = `${import.meta.env.BASE_URL}gen/trees/forest/`;
+    let meta: { stamps: Record<string, { w: number; h: number }> };
+    try {
+      const res = await fetch(base + 'meta.json');
+      if (!res.ok) return;
+      meta = await res.json();
+    } catch {
+      return;
+    }
+    const data = this.atlas.image.data as Uint8Array;
+    await Promise.all(
+      this.terrain.spriteKinds.map(async ({ id, raw }, k) => {
+        // a stone lying in grass is its boulder lifted toward the sward, as the painter tints ours (PixelTerrain.ts)
+        const stone = id.startsWith('fieldStone-') && !meta.stamps[id];
+        const src = stone ? id.replace('fieldStone', 'boulder') : id;
+        const m = meta.stamps[src],
+          cell = this.cells[k];
+        if (!m || m.w !== cell.w * 2 || m.h !== cell.h * 2) return;
+        const im = new Image();
+        im.src = `${base}${src}.png`;
+        await im.decode();
+        const cv = document.createElement('canvas');
+        cv.width = m.w;
+        cv.height = m.h;
+        const ctx = cv.getContext('2d')!;
+        ctx.drawImage(im, 0, 0);
+        const d = ctx.getImageData(0, 0, m.w, m.h).data;
+        for (let y = 0; y < m.h; y++)
+          for (let x = 0; x < m.w; x++) {
+            const i = (y * m.w + x) * 4,
+              o = ((cell.y + y) * this.atlas.image.width + cell.x + x) * 4;
+            const on = d[i + 3] > 127;
+            const lift = (v: number) => (stone ? Math.min(255, Math.floor(v * 0.8 + 40)) : v);
+            const c = (lift(d[i]) << 16) | (lift(d[i + 1]) << 8) | lift(d[i + 2]);
+            const [r, g, b] = !on ? [0, 0, 0] : raw ? rgb(c) : terrainGrade(c, false);
+            data[o] = r;
+            data[o + 1] = g;
+            data[o + 2] = b;
+            data[o + 3] = on ? 255 : 0;
+          }
+      }),
+    );
+    this.atlas.needsUpdate = true;
+  }
+
+  /** Rebuild the instances when the painter has placed or dropped any (at most a few times a second while it paints). */
+  frame(now: number) {
+    const v = this.terrain.spriteVersion;
+    if (v === this.seen || now - this.built < 0.25) return;
+    this.seen = v;
+    this.built = now;
+    const b = this.batch;
+    b.begin();
+    for (const at of this.terrain.spriteAt.values())
+      for (let j = 0; j < at.length; j += 6) {
+        const c = this.cells[at[j]];
+        const o = b.next() * 12,
+          d = b.d;
+        d[o] = at[j + 1];
+        d[o + 1] = at[j + 2];
+        d[o + 2] = at[j + 3];
+        d[o + 3] = at[j + 4];
+        d[o + 4] = c.x;
+        d[o + 5] = c.y;
+        d[o + 6] = c.w;
+        d[o + 7] = c.h;
+        d[o + 8] = c.ax;
+        d[o + 9] = c.ay;
+        d[o + 10] = at[j + 5];
+        d[o + 11] = 0;
+      }
+    b.finish();
+    this.tint.geometry = b.mesh.geometry;
+    this.tint.visible = b.mesh.visible;
+  }
+}
