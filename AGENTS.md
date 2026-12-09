@@ -29,7 +29,7 @@ Useful URLs on any server:
 | `/?audio=1` | Audio lab: every sound, call, score layer, ambience bed and battle to play by ear, metered offline against its loudness target (`tools/audio-mix.mjs` prints the same table; see `docs/AUDIO.md`) |
 | `/?gallery=pixel` | Sprite gallery (`&proportions` lines units, trees and buildings up at 1×, 2× and 3×) |
 
-**Restart your dev server after every checkout or merge, before any browser gate** (determinism.mjs, teamcheck, plates, perf-scene against a dev server). With many worktrees on one box the file watcher runs out of inotify watches and a long-running vite keeps serving old modules; node-side gates (typecheck, `npm test`, the bans) read the disk and are unaffected.
+**Restart your dev server after every checkout or merge, before any browser gate** (determinism.mjs, teamcheck, plates, perf-scene against a dev server). With many worktrees on one box the file watcher runs out of inotify watches and a long-running vite keeps serving old modules, and a file added under `public/` after it started isn't served at all (the URL falls through to `index.html`; restart after adding art); node-side gates (typecheck, `npm test`, the bans) read the disk and are unaffected.
 
 Headless Chromium for scripts and tests is at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`. For the real GPU, pass `--ignore-gpu-blocklist --enable-gpu --use-angle=vulkan --enable-features=Vulkan`. In a page, `window.game` exposes the running game: `game.simulate(seconds)`, `game.spawnUnit(key, team, faction, x, z)`, `game.rig.jumpTo(x, z)`, `game.rig.r.setScale(n)`.
 
