@@ -4,7 +4,10 @@ from PIL import Image
 T=sys.argv[1]
 sheets={'a':(['broad-5','broad-6','broad-7','broad-4','broad-3','edge-3'],3,64,72),
         'b':(['pine-3','pine-2','pine-4','pine-1','smallPine-1','edge-4'],3,64,72),
-        'c':(['boulder-2','boulder-7','boulder-6','boulder-8'],2,48,48)}
+        'c':(['boulder-2','boulder-7','boulder-6','boulder-8'],2,48,48),
+        # round 2, the rest of the broad family (the art director: a family lands whole to be judged in a wood)
+        'd':(['broad-0','broad-1','broad-2','greatBroad-0','greatBroad-1','greatBroad-2'],3,64,72),
+        'e':(['smallBroad-0','smallBroad-1','smallBroad-2','smallBroad-3','smallBroad-4','olive-0','olive-1'],4,64,72)}
 lay={}
 for s,(ids,cols,cw,ch) in sheets.items():
   rows=(len(ids)+cols-1)//cols; o=Image.new('RGBA',(cols*cw,rows*ch),(0,0,0,0)); lay[s]=[]

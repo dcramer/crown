@@ -37,8 +37,36 @@
       "seed": 7,
       "job": "ea6e958a-2406-47a6-8d2e-ef327ae5b44f",
       "description": "This sheet shows four small grey boulders of a 1990s real-time strategy game, seen three-quarter top-down, coarse and blocky, enlarged to twice their size. Redraw each as finely detailed crisp pixel art at this full resolution: keep each one's exact silhouette, size and place in the sheet. Weathered grey stone with broad flat facets, lit pale on the top and upper left, mid grey on the front, dark in the cracks and on the lower right, a few chips. A thin dark neutral grey-black outline. No moss, no grass, no shadow on the ground; the background stays empty."
+    },
+    "d": {
+      "ids": [
+        "broad-0",
+        "broad-1",
+        "broad-2",
+        "greatBroad-0",
+        "greatBroad-1",
+        "greatBroad-2"
+      ],
+      "seed": 7,
+      "job": "98191eb6-0ea5-460e-a797-35d93251c4c5",
+      "description": "This sheet shows six round leafy tree crowns of a 1990s real-time strategy game's forest, seen from above three-quarter top-down, coarse and blocky, enlarged to twice their size. Redraw each as finely detailed crisp pixel art at this full resolution: keep each one's exact silhouette, size and place in the sheet. Dense clumped leaf masses in muted mossy greens, each clump lit pale on its upper left and falling to a deep dark green underside on the lower right; small leaf clusters break the outline. A thin dark neutral grey-black outline. No trunk, no shadow on the ground, no ground, no glossy highlights; the background stays empty."
+    },
+    "e": {
+      "ids": [
+        "smallBroad-0",
+        "smallBroad-1",
+        "smallBroad-2",
+        "smallBroad-3",
+        "smallBroad-4",
+        "olive-0",
+        "olive-1"
+      ],
+      "seed": 7,
+      "job": "bae28915-6c2e-43ec-9484-6cb91de03d59",
+      "description": "This sheet shows seven small leafy tree crowns and bushes of a 1990s real-time strategy game's forest, seen from above three-quarter top-down, coarse and blocky, enlarged to twice their size; the lower ones a yellower olive green. Redraw each as finely detailed crisp pixel art at this full resolution: keep each one's exact silhouette, size and place in the sheet. Dense clumped leaf masses in muted mossy and olive greens, each clump lit pale on its upper left and falling to a deep dark green underside on the lower right; small leaf clusters break the outline. A thin dark neutral grey-black outline. No trunk, no shadow on the ground, no ground, no glossy highlights; the background stays empty."
     }
   },
-  "spend": "17 generations (6 + 6 + 5)",
-  "rerun": "python3 tools/gen-art/trees/pilot/proc.py <ours dir> public/gen/trees/forest a=edit/a-s7.png b=edit/b-s7.png c=edit/c-s7.png  (run inside tools/gen-art/trees/pilot, for layout.json)"
+  "spend": "32 generations: round 1, 17 (6 + 6 + 5); round 2, 15 (6 + 9)",
+  "rerun": "cd tools/gen-art/trees/pilot; python3 proc.py <ours dir> <out> c=edit/c-s7.png; python3 proc2.py <ours dir> <out> a=edit/a-s7.png b=edit/b-s7.png d=edit/d-s7.png e=edit/e-s7.png",
+  "round2": "The art director's round-1 read (docs/art/production/director/r21/tree-sprites, 936e7be7): alone good, in a wood flatter and noisier than ours, the pines' tier rhythm lost, and a family must land whole. proc2.py now keeps OUR light: each texel's ramp step is our 2x art's step blurred (3 texels, a pine 1), and the take's own detail (its value against its blur) moves it at most one step; a 3x3 mode holds 2-texel clumps; a pine's tier tops, from the take's own shape, rise a step. The boulders stay as round 1 (proc.py). Sheets d and e finish the broad family: broad 0-7, greatBroad 0-2, smallBroad 0-4, olive 0-1."
 }
