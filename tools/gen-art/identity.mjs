@@ -117,7 +117,15 @@ async function measure({ people, ladder, band, sheetUnits, sheetBuildings }) {
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++)
         if (px[y * w + x]) (n++, x < x0 && (x0 = x), x > x1 && (x1 = x), y < y0 && (y0 = y), y > y1 && (y1 = y));
-    return { x0, x1, y0, y1, n, w: x1 - x0 + 1, h: y1 - y0 + 1, px, W: w };
+    // the body's top: the first row at least 5 texels across (2.5 px at 1×). A held weapon above the head, a bow's
+    // stave or a lance, is reach, not height (the coordinator, 2026-12-09, on the Empire's Longbowman)
+    let yb = y0;
+    for (let y = y0, k = 0; y <= y1; y++, k = 0) {
+      for (let x = x0; x <= x1; x++) k += px[y * w + x] ? 1 : 0;
+      if (k >= 5) break;
+      yb = y + 1;
+    }
+    return { x0, x1, y0, y1, n, w: x1 - x0 + 1, h: y1 - y0 + 1, body: y1 - yb + 1, px, W: w };
   };
   const units = [];
   for (const [k, vs] of Object.entries(looks)) {
@@ -133,7 +141,8 @@ async function measure({ people, ladder, band, sheetUnits, sheetBuildings }) {
   units.sort((a, b) => (RANK[a.t?.step] ?? 9) - (RANK[b.t?.step] ?? 9) || (a.t?.h ?? 0) * (a.t?.l ?? 0) - (b.t?.h ?? 0) * (b.t?.l ?? 0));
   // at 1×: the gen art is 2× density
   for (const u of units) {
-    u.h = Math.max(u.S.h, u.E.h) / 2;
+    u.h = Math.max(u.S.body, u.E.body) / 2;
+    u.reach = Math.max(u.S.h, u.E.h) / 2;
     u.l = u.E.w / 2;
     u.mass = Math.round(u.E.n / 4);
     const t = u.t;
@@ -265,7 +274,7 @@ async function measure({ people, ladder, band, sheetUnits, sheetBuildings }) {
     (u) => [crop(u.pS, u.S), crop(u.pE, u.E)],
     (u) => [
       [`${u.name}`, '#f0e6c8'],
-      [`${u.t?.step ?? '?'} ${u.h}×${u.l} (${u.t ? u.t.h + '×' + u.t.l : '–'}) m${u.mass}`, dim],
+      [`${u.t?.step ?? '?'} ${u.h}${u.reach - u.h >= 1 ? '↑' + u.reach : ''}×${u.l} (${u.t ? u.t.h + '×' + u.t.l : '–'}) m${u.mass}`, dim],
       [u.fails.length ? u.fails[0] : 'pass', u.fails.length ? bad : ok],
     ],
   );
@@ -299,10 +308,10 @@ async function measure({ people, ladder, band, sheetUnits, sheetBuildings }) {
   // ---- the report
   const pct = (v) => `${Math.round(v * 100)}%`;
   let md = `# Identity checks: \`${people}\`\n\nMeasured at 1× from \`public/gen/${people}/\` by \`tools/gen-art/identity.mjs\`; targets from IDENTITY.md.\n\n`;
-  md += `## Units on the ladder\n\nHeight is the taller of the south and side-on idle; length and mass (pixels at 1×) side-on. Pass: height (and, off foot, length) inside its step's band (every people's rows of that step on the ladder, a tenth either side; heroes stand apart), and no outweighing a higher step. The sheet's own H × L is guidance, not a gate.\n\n`;
+  md += `## Units on the ladder\n\nHeight is the taller of the south and side-on idle, measured on the body: a held weapon above the head (a bow's stave, a lance) is reach, shown apart; length and mass (pixels at 1×) side-on. Pass: height (and, off foot, length) inside its step's band (every people's rows of that step on the ladder, a tenth either side; heroes stand apart), and no outweighing a higher step. The sheet's own H × L is guidance, not a gate.\n\n`;
   md += `| Unit | Look | Step | Target H × L | Measured H × L | Mass | Result |\n|---|---|---|---|---|---|---|\n`;
   for (const u of units)
-    md += `| ${u.name} | \`${u.k}${u.v ? '-' + u.v : ''}\` | ${u.t?.step ?? '–'} | ${u.t ? u.t.h + ' × ' + u.t.l : '–'} | ${u.h} × ${u.l} | ${u.mass} | ${u.fails.length ? '**fail**: ' + u.fails.join('; ') : 'pass'} |\n`;
+    md += `| ${u.name} | \`${u.k}${u.v ? '-' + u.v : ''}\` | ${u.t?.step ?? '–'} | ${u.t ? u.t.h + ' × ' + u.t.l : '–'} | ${u.h} × ${u.l}${u.reach - u.h >= 1 ? ` (reach ${u.reach})` : ''} | ${u.mass} | ${u.fails.length ? '**fail**: ' + u.fails.join('; ') : 'pass'} |\n`;
   md += `\n## Buildings\n\nPass: width within 10% (3 px) of the sheet's, height within 12%.\n\n| Building | Archetype | Target W × H | Measured W × H | Result |\n|---|---|---|---|---|\n`;
   for (const b of bl) md += `| ${b.name} | ${b.t?.archetype ?? '–'} | ${b.t ? b.t.w + ' × ' + b.t.h : '–'} | ${b.w} × ${b.h} | ${b.fails.length ? '**fail**: ' + b.fails.join('; ') : 'pass'} |\n`;
   const over = (ps) => ps.filter((x) => x.v > 0.7);
