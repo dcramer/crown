@@ -1,0 +1,299 @@
+{
+  "about": "The Empire drawn from its IDENTITY.md sheet, stage 1 (2026-12-09, on the PixelLab credit): each look's first frame drawn from text at its ladder size (create_image_pro_flash, seed 7; the Militia drawn first in the Company's Triflemen's line and shading, then every Empire call anchored on the Militia, the buildings on the House), turned to eight facings (create_character_pro_flash, source_image_id). A building is drawn once, in the Age it first appears in; the Age's other materials come at the reset. Unanimated: lands after the 2027-01-08 reset with its clips.",
+  "chroma": 1.0,
+  "units": {
+    "melee": {
+      "character": "df275f1d-0095-45f0-ae4c-134ae5a62779",
+      "first": "e55e9f91-b4a7-55fc-bb89-6c25a01c6838",
+      "canvas": [
+        40,
+        40
+      ]
+    },
+    "worker": {
+      "character": "b3ed5024-3b7f-466e-a2eb-414c21185dcd",
+      "first": "219308f3-1846-5b4b-ae4b-0bca82b9a99b",
+      "canvas": [
+        40,
+        40
+      ]
+    },
+    "ranged-1": {
+      "character": "3950cf3a-66e2-4573-9755-daca5f73ece6",
+      "first": "4b19ec78-5d6b-5075-a9e1-a234e63d75db",
+      "canvas": [
+        44,
+        44
+      ]
+    },
+    "longbow": {
+      "character": "eabe8a9b-1850-40e0-b70d-cce2bc25492e",
+      "first": "1fd07322-b32a-5539-99f2-ba823a0d5972",
+      "canvas": [
+        48,
+        60
+      ]
+    },
+    "sapper": {
+      "character": "bd802f7b-8355-4179-85e6-1926d38c0d2a",
+      "first": "aa10a59d-3da9-504f-a175-40bbdc7d32c0",
+      "canvas": [
+        52,
+        44
+      ],
+      "shift": 1
+    },
+    "caster": {
+      "character": "a8bad1df-7d71-42b1-8ce8-49efe5c70311",
+      "first": "4ee6760f-cd51-5196-9018-228736d3506e",
+      "canvas": [
+        40,
+        48
+      ]
+    },
+    "cavalry-1": {
+      "character": "a83645ee-423f-456d-bd38-48f61815a8c2",
+      "first": "d309146d-2a84-53ce-9162-9aa4ef6e24eb",
+      "canvas": [
+        64,
+        64
+      ],
+      "shift": 1
+    },
+    "siege": {
+      "character": "816edda3-1249-4a0a-bd92-5b0e09a8339c",
+      "first": "ddd72c5e-61da-5100-b843-d60b08ba2ea3",
+      "canvas": [
+        92,
+        72
+      ],
+      "shift": 1,
+      "wreck": true
+    },
+    "lionknight": {
+      "character": "03ec15c5-373c-422d-8b96-42d42bea3504",
+      "first": "e204d7ea-c58f-5c90-8c9d-caa09341ab0c",
+      "canvas": [
+        80,
+        76
+      ],
+      "shift": 1
+    }
+  },
+  "buildings": {
+    "hall-0": {
+      "image": "6d541488-7760-55e8-ab54-d4417a921423",
+      "size": 4,
+      "tell": [
+        0.2,
+        0,
+        0.8,
+        0.6
+      ]
+    },
+    "keep-1": {
+      "image": "78a43b2c-3951-5b41-8708-49f73ce39366",
+      "size": 4,
+      "tell": [
+        0.2,
+        0,
+        0.8,
+        0.6
+      ]
+    },
+    "castle-2": {
+      "image": "883ed155-b6ba-523e-805b-c4217f6790e4",
+      "size": 4,
+      "tell": [
+        0.2,
+        0,
+        0.8,
+        0.6
+      ]
+    },
+    "farm-0": {
+      "image": "e277dd97-f1d3-5465-bdb8-af4f86990381",
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mineworks-0": {
+      "image": "8a38cfcc-4023-5c9e-b9cb-9aac79bf5f27",
+      "size": 2,
+      "tell": [
+        0,
+        0.2,
+        1,
+        1
+      ]
+    },
+    "leywell-0": {
+      "image": "5b7bd942-dba4-5db0-93cc-4fb48fadee7f",
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "barracks-0": {
+      "image": "59df2d08-48e7-5d58-a0e3-680002428586",
+      "size": 3,
+      "tell": [
+        0.4,
+        0,
+        1,
+        1
+      ],
+      "rerolled": "baf56391 (seed 7): the pike rack stayed under the eaves; redrawn with the rack past the ridge (seed 8)"
+    },
+    "stables-1": {
+      "image": "5d105f4d-a650-520c-99de-c8a5048f61df",
+      "size": 3,
+      "tell": [
+        0.3,
+        0,
+        1,
+        1
+      ],
+      "rerolled": "2841c45d (seed 7): the horse stood under the eave line; redrawn with a big horse breaking it (seed 8)"
+    },
+    "workshop-1": {
+      "image": "edc8d609-7e4e-5599-9c47-f93f34a0eec1",
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        1,
+        0.8
+      ]
+    },
+    "mill-1": {
+      "image": "7c2f1163-2568-5b3e-8b9a-80395d697f9e",
+      "size": 3,
+      "tell": [
+        0,
+        0.2,
+        1,
+        1
+      ]
+    },
+    "smith-1": {
+      "image": "9d1fffff-9aac-5126-8a20-06d2171fbae3",
+      "size": 3,
+      "tell": [
+        0.2,
+        0,
+        1,
+        1
+      ]
+    },
+    "arcane-1": {
+      "image": "03210232-7c6c-5caf-ace1-92cbb97b3a00",
+      "size": 3,
+      "tell": [
+        0.4,
+        0,
+        1,
+        0.6
+      ]
+    },
+    "chapel-2": {
+      "image": "f67236ba-7d96-552b-af6c-c90a72058703",
+      "size": 3,
+      "tell": [
+        0,
+        0,
+        0.6,
+        1
+      ]
+    },
+    "tower-1": {
+      "image": "ec32996c-6962-50e8-b9bb-471da3e0670f",
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.5
+      ]
+    },
+    "guardtower-1": {
+      "image": "053b181e-0fd1-5af5-a6df-53a8c699806d",
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.45
+      ]
+    },
+    "cannontower-1": {
+      "image": "5b1ca7a0-7df3-5a7b-b50e-335b097224c9",
+      "size": 2,
+      "tell": [
+        0,
+        0,
+        1,
+        0.5
+      ],
+      "rerolled": "6ae49f3b came out 23 x 47 against the sheet 30 x 64; redrawn taller and thicker (seed 8)"
+    },
+    "fortress-1": {
+      "image": "cdfc26b7-af0c-509a-8f4f-55cb3f4ee80d",
+      "size": 4,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "wonder-2": {
+      "image": "ef3b2a7a-c2b0-5f1b-acaa-835943a60121",
+      "size": 4,
+      "tell": [
+        0,
+        0,
+        1,
+        0.7
+      ]
+    },
+    "wall-0": {
+      "image": "7e6fb636-f69c-5106-a24d-53b283ffe6c4",
+      "size": 1,
+      "tell": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  },
+  "team": {
+    "share": 0.12,
+    "steps": 4
+  },
+  "alias": {
+    "_why": "Stage 1 preview only: every Age variant wears the one look drawn.",
+    "melee-1": "melee",
+    "melee-2": "melee",
+    "melee-3": "melee",
+    "ranged": "ranged-1",
+    "ranged-2": "ranged-1",
+    "ranged-3": "ranged-1",
+    "ranged-4": "ranged-1",
+    "cavalry": "cavalry-1",
+    "cavalry-2": "cavalry-1",
+    "cavalry-3": "cavalry-1",
+    "cavalry-4": "cavalry-1",
+    "caster-1": "caster",
+    "caster-2": "caster",
+    "caster-3": "caster"
+  }
+}
