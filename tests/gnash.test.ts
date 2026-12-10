@@ -171,6 +171,53 @@ test('a wild field is nobody\'s: it stings infantry, regrows slowly from its sto
   s.dispose();
 });
 
+test('a wild field burns when soldiers of another people hold its heart: gone for good, and a Gnash soldier there puts the fire out', () => {
+  const s = scenario({ sides: ['crown', 'horn'] });
+  const g = s.game;
+  const at = s.clearing(9, 9, s.home(0).x + 24 * TILE, s.home(0).z);
+  const hx = at.tx + 4,
+    hz = at.tz + 4;
+  g.gnash.wild(hx, hz, 6000);
+  const heart = hz * N + hx;
+  const crystal = () => {
+    let c = 0;
+    for (let z = hz - 3; z <= hz + 3; z++) for (let x = hx - 3; x <= hx + 3; x++) c += g.gnash.crystal[z * N + x];
+    return c;
+  };
+  const cx = (hx + 0.5) * TILE,
+    cz = (hz + 0.5) * TILE;
+  // riders: no infantry, so the crystal doesn't sting them
+  const riders = [0, 1, 2].map((k) => s.spawn('cavalry', 0, cx + (k - 1) * 0.4 * TILE, cz));
+  for (const r of riders) r.stun(60);
+  // a Gnash soldier beside them: no fire
+  const boar = s.spawn('cavalry', 1, cx, cz + 0.5 * TILE);
+  boar.stun(60);
+  s.step(GNASH.wild.torch + 2);
+  assert.ok(g.gnash.crystal[heart] > 0, 'burnt with a Gnash soldier standing there');
+  boar.dispose();
+  // three riders: a third of the time
+  s.until(() => crystal() === 0, GNASH.wild.torch / GNASH.wild.crew + 1.5, 'the field burnt');
+  for (const r of riders) r.dispose();
+  s.step(GNASH.field.every * 10);
+  assert.equal(crystal(), 0, 'it grew back');
+  s.dispose();
+});
+
+test('a march through a wild field does not burn it: the heart has to be held', () => {
+  const s = scenario({ sides: ['crown', 'horn'] });
+  const g = s.game;
+  const at = s.clearing(15, 9, s.home(0).x + 24 * TILE, s.home(0).z);
+  const hx = at.tx + 7,
+    hz = at.tz + 4;
+  g.gnash.wild(hx, hz, 6000);
+  const band = [-0.5, 0, 0.5].map((k) => s.spawn('cavalry', 0, (at.tx + 0.5) * TILE, (hz + 0.5 + k) * TILE));
+  s.order(0, band, { type: 'move', x: (at.tx + 14.5) * TILE, z: (hz + 0.5) * TILE });
+  s.until(() => band.every((u) => u.pos.x > (hx + 3) * TILE), 30, 'across the field');
+  s.step(GNASH.wild.torch);
+  assert.ok(g.gnash.crystal[hz * N + hx] > 0, 'a march burnt it');
+  s.dispose();
+});
+
 test('crystal hurts foe infantry 3 a second, the Gnash 1, and none after Bitter Blood', () => {
   const s = scenario();
   const g = s.game;
