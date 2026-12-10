@@ -174,6 +174,8 @@ export class LionPlan extends Plan {
   }
 
   private struck = new Set<Entity>();
+  private sung: Entity | null = null;
+  private notSung = (e: Entity) => e !== this.sung;
   private monks() {
     const p = this.p,
       g = this.g;
@@ -206,6 +208,18 @@ export class LionPlan extends Plan {
     const struck = this.struck;
     struck.clear();
     for (const u of p.units) if (!u.dead && u.target && u.key !== 'caster') struck.add(u.target);
+    // and a foe being sung over is left to the song: one striking it turns on the next foe in reach (the line still cut
+    // down seven of eleven hymns' foes before the last verse, its old foe dead and this the nearest)
+    for (const f of fs) {
+      const t = f.hymnOn;
+      if (!t || t.dead) continue;
+      this.sung = t;
+      for (const u of p.units) {
+        if (u.dead || u.target !== t || u.key === 'caster') continue;
+        const o = g.findTarget(u, u.stats.range * TILE + u.radius + 1, u.def.hitsAir, u.def.hitsGround, this.notSung);
+        if (o) u.command({ type: 'attack', target: o });
+      }
+    }
     for (const f of fs) {
       if (carriesRelic(g, f) || f === this.seeker) continue;
       if (f.hymnOn || f.order.type === 'cast' || f.mana < g.manaCost(SPELLS.convert.mana)) continue;
