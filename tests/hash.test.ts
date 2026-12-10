@@ -26,7 +26,8 @@ test('another seed plays another game', () => {
 
 test('a command changes the hash, and the same command the same way', () => {
   const poke = (s: ReturnType<typeof scenario>) => {
-    const w = s.game.entities.find((e): e is Unit => e instanceof Unit && e.team === 0 && e.isWorker)!;
+    // (one at its work, not the AI's builder: that one it sends straight back to its site, and the poke leaves no trace)
+    const w = s.game.entities.find((e): e is Unit => e instanceof Unit && e.team === 0 && e.isWorker && e.order.type !== 'build')!;
     s.issue(0, { k: 'move', u: [w.id], x: w.pos.x + 12, z: w.pos.z + 12, m: 'move' });
   };
   const plain = hashes(7, 10),
