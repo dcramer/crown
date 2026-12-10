@@ -17,6 +17,8 @@ own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; spri
   and scorches, for machines). `recoil`: a gun's attack drawn as its kick from the idle, not a clip.
 - Buildings: the look cropped to its pixels, standing on its own bottom row; `ay` is that row less the footprint's
   depth, as sprites.ts anchors ours; `d` its texels per 1× pixel (2, or 4 to match the units at density 4); `tell` [x0, y0, x1, y1], shares of its box, frames its icon (ui/specIcon.ts).
+- `rear` (a unit's): its back facings (NE, N, NW) with the cream cloth darkened and, with `cross`, the team's cross on
+  the back (`rear()`), since cream from behind reads as bare skin at game size.
 - `alias` {look: look}: a squad's other men, a gun's second look and the camp's loads wear the first look's sheet.
 - Team paint: the prompts' magenta keyed to the six-step placeholder (#ff00f0..f5, darkest first), by value.
 - `chroma` (the spec's, or a unit's own): the units' saturation scaled to the people's muted palette; `chroma_hues`
@@ -136,6 +138,46 @@ def grow(im, rule):
         for x, y in edge:
             if ok(x, y):
                 put(x, y)
+    return im
+
+
+def rear(im, rule):
+    """A back facing's cream cloth (it reads as bare skin from behind at game size) darkened into `cloth`
+    [hue, sat, v0, v1] by its own shading, and with `cross` the team's cross painted on the back of the torso."""
+    px = im.load()
+    W, H = im.size
+    h0, s0, v0, v1 = rule['cloth']
+    cream = set()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if not a or (r, g) == (255, 0):
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if 15 <= h * 360 <= 48 and 0.05 <= s <= 0.27 and v >= 0.56:
+                cream.add((x, y))
+                k = min(1, (v - 0.56) / 0.34)
+                px[x, y] = tuple(round(c * 255) for c in colorsys.hsv_to_rgb(h0 / 360, s0, v0 + (v1 - v0) * k)) + (255,)
+    if not rule.get('cross') or not cream:
+        return im
+    # the back: the cloth within `torso` [top, bottom], shares of the figure's height (a rider's sits high)
+    fb = im.getbbox()
+    t0, t1 = rule.get('torso', [0.22, 0.62])
+    best = {(x, y) for x, y in cream if fb[1] + t0 * (fb[3] - fb[1]) <= y <= fb[1] + t1 * (fb[3] - fb[1])}
+    if not best:
+        return im
+    xs, ys = sorted(p[0] for p in best), [p[1] for p in best]
+    x0, x1, y0, y1 = xs[len(xs) // 10], xs[-1 - len(xs) // 10], min(ys), max(ys)
+    if x1 - x0 < 4 or y1 - y0 < 5:
+        return im
+    cx = (x0 + x1) // 2
+    bar = rule.get('bar', 2)
+    arm = y0 + round((y1 - y0) * rule.get('arm', 0.3))
+    paint = {(x, y) for x, y in best if cx - bar // 2 <= x < cx - bar // 2 + bar and y0 + 1 <= y <= y1 - 1}
+    paint |= {(x, y) for x, y in best if arm <= y < arm + bar and x0 + 1 <= x <= x1 - 1}
+    for x, y in paint:
+        v = max(px[x, y][:3]) / 255
+        px[x, y] = (255, 0, 240 + min(5, max(0, round((v - v0) / max(0.01, v1 - v0) * 4) + 1)), 255)
     return im
 
 
@@ -284,14 +326,15 @@ for uid, u in spec['units'].items():
     hues = spec.get('chroma_hues', [])
     rule = {**spec.get('team', {}), **u.get('team', {})} if 'team' in u or 'team' in spec else None
 
-    def prep(path):
+    def prep(path, r):
         im = key(Image.open(path), chroma, hues)
-        return grow(im, rule) if rule else im
+        im = grow(im, rule) if rule else im
+        return rear(im, u['rear']) if 'rear' in u and r in (3, 4, 5) else im
 
     # our facing i is PixelLab's facing i - shift (a look drawn three-quarter turned the whole set one step round)
     src = [DIRS[(i - shift) % 8] for i in range(8)]
     raws = [Image.open(f'{raw}/{state}/rotations/{d}.png').convert('RGBA') for d in src]
-    ims = [prep(f'{raw}/{state}/rotations/{d}.png') for d in src]
+    ims = [prep(f'{raw}/{state}/rotations/{d}.png', i) for i, d in enumerate(src)]
     clips = u.get('clips', {})
     animated = bool(clips) or u.get('bob')
     # every frame as (image, its canvas's origin from the anchor): rel x from the anchor column, rel y from the feet row
@@ -311,7 +354,7 @@ for uid, u in spec['units'].items():
                 mine, partner = src[r], src[(8 - r) % 8]
                 if os.path.isdir(f'{d}/{mine}'):
                     dx, dy = offset(Image.open(f'{d}/{mine}/frame_000.png').convert('RGBA'), raws[r])
-                    frames = [(clean(prep(f'{d}/{mine}/frame_{k:03d}.png'), ims[r], dx, dy), base[0] - dx, base[1] - dy) for k in range(1, 5)]
+                    frames = [(clean(prep(f'{d}/{mine}/frame_{k:03d}.png', r), ims[r], dx, dy), base[0] - dx, base[1] - dy) for k in range(1, 5)]
                 elif os.path.isdir(f'{d}/{partner}'):
                     # the other side's clip, mirrored about the anchor (W, SW, NW from E, SE, NE)
                     m = (8 - r) % 8
@@ -319,7 +362,7 @@ for uid, u in spec['units'].items():
                     dx, dy = offset(Image.open(f'{d}/{partner}/frame_000.png').convert('RGBA'), raws[m])
                     frames = []
                     for k in range(1, 5):
-                        f = clean(prep(f'{d}/{partner}/frame_{k:03d}.png'), ims[m], dx, dy)
+                        f = clean(prep(f'{d}/{partner}/frame_{k:03d}.png', r), ims[m], dx, dy)
                         rx = -ims[m].width / 2 - dx
                         frames.append((f.transpose(Image.Transpose.FLIP_LEFT_RIGHT), -rx - f.width, -mb[3] - dy))
             if frames is None and act == 'attack' and u.get('recoil'):

@@ -19,6 +19,10 @@ The Empire of Ages redrawn from its sheet in docs/factions/IDENTITY.md: PixelLab
     second take; the Archer's east lost a drawn arrow streak; the Trebuchet's south-west threw its mantlet with the stone.
   - spec.py's `strays`: loose bits drawn clear of the figure (arrows in flight, sparks) are dropped from clip frames.
   - Isolde turns toward the viewer while she thrusts facing north: every take turned her.
+  - From behind (the coordinator's review): the cream tunics read as bare bodies at game size, so spec.py's `rear` darkens
+    the back facings' (NE, N, NW) cream cloth into mail (the Militia, the Scout) or a dark gambeson (the archers, the
+    Villein), and paints the cross on the back where no team paint shows there. `rear-s4.png`: the same spot of the fight,
+    main (left) and here; `fight-s4.png` and `crowd-s4.png` are reshot against main. The Monk's stole already reads.
   - Each Age's other looks still wear the first figure (spec.json `alias`) until they are drawn.
   - `clips-1.png`, `clips-2.png`: every sheet as the game loads it (rows S to SW, columns idle, walk, attack, die).
     The fight and crowd plates against main at scale 3 and 4, day and night.

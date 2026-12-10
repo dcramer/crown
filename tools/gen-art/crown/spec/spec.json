@@ -19,6 +19,15 @@
           "south": "attack-r",
           "north": "attack-r"
         }
+      },
+      "rear": {
+        "cloth": [
+          215,
+          0.06,
+          0.3,
+          0.52
+        ],
+        "cross": true
       }
     },
     "worker": {
@@ -31,6 +40,19 @@
       "clips": {
         "walk": "walk",
         "attack": "attack"
+      },
+      "rear": {
+        "cloth": [
+          22,
+          0.32,
+          0.28,
+          0.46
+        ],
+        "cross": true,
+        "torso": [
+          0.3,
+          0.7
+        ]
       }
     },
     "ranged-1": {
@@ -48,6 +70,14 @@
         "attack": {
           "east": "attack-r"
         }
+      },
+      "rear": {
+        "cloth": [
+          28,
+          0.28,
+          0.26,
+          0.44
+        ]
       }
     },
     "longbow": {
@@ -60,6 +90,14 @@
       "clips": {
         "walk": "walk",
         "attack": "attack"
+      },
+      "rear": {
+        "cloth": [
+          28,
+          0.28,
+          0.26,
+          0.44
+        ]
       }
     },
     "sapper": {
@@ -98,6 +136,19 @@
       "clips": {
         "walk": "walk",
         "attack": "attack"
+      },
+      "rear": {
+        "cloth": [
+          215,
+          0.06,
+          0.3,
+          0.52
+        ],
+        "cross": true,
+        "torso": [
+          0.12,
+          0.4
+        ]
       }
     },
     "siege": {
@@ -398,5 +449,6 @@
   "clips_why": "2026-12-10: PixelLab pixminimax clips, 4 frames, the five facings drawn and the west ones mirrored. `takes`: a facing taken from a redraw (attack-r, attack-t: PixelLab drew a sword cut with an opaque white swoosh, so those facings thrust instead; the Trebuchet's south-west threw its mantlet). Every animation's group id is in raw/clips.txt.",
   "buildings_4x": "2026-12-10: every building but the Castle and the Bombard Tower (at_2x) redrawn at 4x (d: 4, its texel a unit texel) by create_image_pro from its stage-1 drawing (stage1) as both reference and style image, at twice that drawing's size; job (and index, of several candidates) is the take kept. Pro often copied the reference at its own size instead of redrawing it, so most took two to four calls.",
   "ages": 4,
-  "ages_why": "genArt finds a building by key and Age (0 Dark to 3 Imperious): spec.py gives each Age after a building's first its last drawn look (was hand-copied at stage 1, and went stale)"
+  "ages_why": "genArt finds a building by key and Age (0 Dark to 3 Imperious): spec.py gives each Age after a building's first its last drawn look (was hand-copied at stage 1, and went stale)",
+  "rear_why": "The coordinator's review of stage 2 (2026-12-10): from behind the cream tunics read as bare bodies at game size. Mail (the Militia, the Scout) or a dark gambeson (the archers, the Villein) from behind, with the cross on the back where no team paint shows there."
 }
