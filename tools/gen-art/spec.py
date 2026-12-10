@@ -13,7 +13,7 @@ own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; spri
   `--still` lays the idle into every action's columns (a look not yet animated, for the lineups and a still crowd).
   `clips` {walk, attack}: the PixelLab animations (raw/<id>/<state>/animations/<name>/<dir>/frame_NNN.png, frame 0 the
   rotation it was drawn from, which places the clip); a facing with none takes its mirror's, flipped (W, SW, NW from
-  E, SE, NE). `strays` (the spec's or a unit's): loose bits clear of the figure dropped from clip frames. `nofx`: an attack's flash and smoke taken out (fx/gunsmoke.ts draws the Company's). `bob`: a walk that only rises and settles (the Balloon). Every look falls by `collapse` (`wreck`: sinks
+  E, SE, NE). `strays` (the spec's or a unit's): loose bits clear of the figure dropped from clip frames. `nofx`: an attack's flash and smoke taken out (fx/gunsmoke.ts draws the Company's); a number also takes out colours the idle doesn't wear. `bob`: a walk that only rises and settles (the Balloon). Every look falls by `collapse` (`wreck`: sinks
   and scorches, for machines). `recoil`: a gun's attack drawn as its kick from the idle, not a clip.
 - Buildings: the look cropped to its pixels, standing on its own bottom row; `ay` is that row less the footprint's
   depth, as sprites.ts anchors ours; `d` its texels per 1× pixel (2, or 4 to match the units at density 4); `tell` [x0, y0, x1, y1], shares of its box, frames its icon (ui/specIcon.ts).
@@ -24,6 +24,8 @@ own size and brings its own cell and anchor (`ax`, `ay` at 2x in meta.json; spri
 - `chroma` (the spec's, or a unit's own): the units' saturation scaled to the people's muted palette; `chroma_hues`
   [[h0, h1, k]] another scale for a band of hue (the ochre the night grade's saturation push turns orange).
 - `team` (the spec's, merged with a unit's own): the team paint grown into the cloth round it (`grow`).
+- `lift` (the spec's, merged with a unit's own): a dark people's darkest ramp raised a step and a cool rim inside its
+  outline on the sun's side (`lift()`), so soot and black hide stay apart from forest floor and night.
 """
 import colorsys, json, os, shutil, sys
 from PIL import Image
@@ -181,6 +183,33 @@ def rear(im, rule):
     return im
 
 
+def lift(im, rule):
+    """Soot-black figures off a dark ground: the darkest ramp (value under `dark`, the outline kept) raised `step`, and
+    a one-texel `rim` colour laid inside the outline on the sun's side (up and left) at `k`. Team paint and glow kept."""
+    px = im.load()
+    W, H = im.size
+    dark, step = rule.get('dark', 0.24), rule.get('step', 0.07)
+    rim, k = rule.get('rim', [176, 196, 214]), rule.get('k', 0.45)
+    clear = lambda x, y: not (0 <= x < W and 0 <= y < H) or not px[x, y][3]
+    edge = {(x, y) for y in range(H) for x in range(W) if px[x, y][3] and any(clear(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    out = im.copy()
+    po = out.load()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if not a or (x, y) in edge or (r, g) == (255, 0):
+                continue
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if s > 0.5 and v > 0.4:
+                continue
+            if ((x - 1, y) in edge and clear(x - 2, y)) or ((x, y - 1) in edge and clear(x, y - 2)):
+                po[x, y] = tuple(round(c + (t - c) * k) for c, t in zip((r, g, b), rim)) + (255,)
+            elif v < dark:
+                rr, gg, bb = colorsys.hsv_to_rgb(h, s, v + step)
+                po[x, y] = (round(rr * 255), round(gg * 255), round(bb * 255), 255)
+    return out
+
+
 def even(n):
     return n + (n & 1)
 
@@ -237,19 +266,25 @@ def strays(f, near=3, small=24):
     return out
 
 
-def nofx(f, idle, dx, dy):
+def nofx(f, idle, dx, dy, far=None):
     """A clip frame without the flash and smoke PixelLab drew into it (the game draws its own: fx/gunsmoke.ts): a fire-hot
-    texel takes the idle's texel under it, or none, and only the figure's largest piece is kept (a puff that broke off)."""
+    texel takes the idle's texel under it, or none, and only the figure's largest piece is kept (a puff that broke off).
+    `far` (a number): so does any texel further than that (summed RGB) from every colour the idle wears, which takes
+    out swooshes, starbursts and props drawn in colours the figure doesn't have (the Gnash)."""
     f = f.copy()
     px, ip = f.load(), idle.load()
     W, H = f.size
+    wears = {ip[x, y][:3] for y in range(idle.height) for x in range(idle.width) if ip[x, y][3]} if far else ()
+    gap = {}
     for y in range(H):
         for x in range(W):
             c = px[x, y]
             if not c[3] or (c[0] == 255 and c[1] == 0 and c[2] >= 240):
                 continue
+            if far and c[:3] not in gap:
+                gap[c[:3]] = min(sum(abs(a - b) for a, b in zip(c, w)) for w in wears)
             h, s, v = colorsys.rgb_to_hsv(c[0] / 255, c[1] / 255, c[2] / 255)
-            if (0.01 <= h <= 0.18 and s > 0.3 and v > 0.7) or (v > 0.93 and s < 0.25):
+            if (0.01 <= h <= 0.18 and s > 0.3 and v > 0.7) or (v > 0.93 and s < 0.25) or (far and gap[c[:3]] > far):
                 ix, iy = x - dx, y - dy
                 i = ip[ix, iy] if 0 <= ix < idle.width and 0 <= iy < idle.height else (0, 0, 0, 0)
                 if not i[3] or sum(abs(i[k] - c[k]) for k in range(3)) > 60:
@@ -329,7 +364,9 @@ for uid, u in spec['units'].items():
     def prep(path, r):
         im = key(Image.open(path), chroma, hues)
         im = grow(im, rule) if rule else im
-        return rear(im, u['rear']) if 'rear' in u and r in (3, 4, 5) else im
+        im = rear(im, u['rear']) if 'rear' in u and r in (3, 4, 5) else im
+        lf = {**spec.get('lift', {}), **u.get('lift', {})} if 'lift' in u or 'lift' in spec else None
+        return lift(im, lf) if lf else im
 
     # our facing i is PixelLab's facing i - shift (a look drawn three-quarter turned the whole set one step round)
     src = [DIRS[(i - shift) % 8] for i in range(8)]
@@ -346,7 +383,8 @@ for uid, u in spec['units'].items():
         row = {'idle': [(im, *base)]}
         for act in ('walk', 'attack'):
             name = clips.get(act)
-            fx = (lambda f, i, dx, dy: nofx(f, i, dx, dy)) if act == 'attack' and u.get('nofx') else (lambda f, i, dx, dy: f)
+            far = u.get('nofx') if type(u.get('nofx')) in (int, float) else None
+            fx = (lambda f, i, dx, dy: nofx(f, i, dx, dy, far)) if act == 'attack' and u.get('nofx') else (lambda f, i, dx, dy: f)
             clean = (lambda f, i, dx, dy: strays(fx(f, i, dx, dy))) if u.get('strays', spec.get('strays')) else fx
             frames = None
             if name:

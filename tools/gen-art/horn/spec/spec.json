@@ -13,7 +13,17 @@
       "canvas": [
         40,
         40
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "east": "attack-t"
+        }
+      }
     },
     "worker": {
       "character": "7bcde50d-306e-4e27-818f-43562e6e7be3",
@@ -21,7 +31,12 @@
       "canvas": [
         40,
         40
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "ranged": {
       "character": "bab08a28-eaf2-43cd-9a67-1a35fa5ab0d2",
@@ -30,7 +45,21 @@
         52,
         40
       ],
-      "shift": 2
+      "shift": 2,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "west": "attack-t",
+          "south-west": "attack-t",
+          "south": "attack-t",
+          "south-east": "attack-u",
+          "east": "attack-u"
+        }
+      }
     },
     "sapper": {
       "character": "53497ceb-8cac-4901-aa17-a042b548977b",
@@ -39,7 +68,12 @@
         40,
         40
       ],
-      "shift": 2
+      "shift": 2,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "borrowed": {
       "character": "c23ec9cd-81a9-4b2d-9d2f-04885a4d2785",
@@ -47,7 +81,17 @@
       "canvas": [
         40,
         40
-      ]
+      ],
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t"
+        }
+      }
     },
     "caster": {
       "character": "0c6833d4-30cc-4035-81ff-40236e53bc4f",
@@ -55,24 +99,60 @@
       "canvas": [
         40,
         48
-      ]
+      ],
+      "lift": {
+        "dark": 0.36,
+        "step": 0.12
+      },
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t",
+          "south-east": "attack-t",
+          "east": "attack-t",
+          "north-east": "attack-t",
+          "north": "attack-t"
+        }
+      }
     },
     "oldtusk": {
-      "character": "b1949837-9549-43e5-b0a2-7cf6f5fae1b7",
-      "first": "a2056b8f-29ec-50bb-a4b8-fffe9e2e5285",
+      "character": "cc1875d1-edf0-42d3-9c32-8d8d9276f5ba",
+      "first": "130dafcd-d14c-5cb4-ba4e-07b77d42f57f",
       "canvas": [
         48,
         56
-      ]
+      ],
+      "rerolled": "a2056b8f (b1949837): a black bell with no face; edited to push the hood back and lighten the mantle (the coordinator, 2026-12-10)",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t",
+          "south-east": "attack-t",
+          "east": "attack-t"
+        }
+      }
     },
     "air": {
-      "character": "c90caddc-ba28-4905-bb54-1732571b82b3",
+      "character": "a0aee7db-7d28-4797-b9c9-90b6b2304184",
       "first": "5d92286c-e31f-57d1-a180-824ee8a3e275",
       "canvas": [
         68,
         56
       ],
-      "shift": 1
+      "shift": 1,
+      "rerolled": "c90caddc (seed 7): its turns came apart (the fans and snout swapped sides between facings); turned again at seed 8",
+      "clips": {
+        "walk": "walk"
+      },
+      "recoil": true
     },
     "scout": {
       "character": "a784bd6a-c779-4a24-b0f6-8af42a2586d5",
@@ -81,7 +161,9 @@
         60,
         52
       ],
-      "shift": 1
+      "shift": 1,
+      "wreck": true,
+      "bob": true
     },
     "tankard": {
       "character": "554b6dbd-ab4e-4842-9da6-f98a45169a6d",
@@ -90,7 +172,12 @@
         80,
         60
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "wreck": true
     },
     "siege": {
       "character": "0617b7c9-ce8d-437e-982c-47f69c289d4c",
@@ -99,7 +186,12 @@
         92,
         68
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk"
+      },
+      "wreck": true,
+      "recoil": true
     },
     "camp": {
       "character": "f724a331-d29a-44e5-bb0f-d6e69e452033",
@@ -108,7 +200,11 @@
         92,
         72
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk"
+      },
+      "wreck": true
     },
     "tusker": {
       "character": "8d0cfce2-b100-4f39-a846-da24a97a0964",
@@ -117,7 +213,12 @@
         136,
         120
       ],
-      "shift": 1
+      "shift": 1,
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90
     },
     "hogvester": {
       "character": "dfe2f55f-e38c-4492-bcf6-56faf8c655b0",
@@ -127,7 +228,10 @@
         76
       ],
       "shift": 1,
-      "rerolled": "40c8540e (84x60) 18 tall, too light for L; 747cf445 (96x76) drew an ox; seed 8 the boar"
+      "rerolled": "40c8540e (84x60) 18 tall, too light for L; 747cf445 (96x76) drew an ox; seed 8 the boar",
+      "clips": {
+        "walk": "walk"
+      }
     },
     "cavalry": {
       "character": "a00d4076-736a-4b94-b41d-f6887569ed94",
@@ -137,7 +241,17 @@
         56
       ],
       "shift": 1,
-      "rerolled": "f3c56e9c (drawn at 72x64): 31 tall, over M and outweighing the Flame Tankard; the 64x56 first drawing turned instead"
+      "rerolled": "f3c56e9c (drawn at 72x64): 31 tall, over M and outweighing the Flame Tankard; the 64x56 first drawing turned instead",
+      "clips": {
+        "walk": "walk",
+        "attack": "attack"
+      },
+      "nofx": 90,
+      "takes": {
+        "attack": {
+          "south": "attack-t"
+        }
+      }
     }
   },
   "buildings": {
@@ -388,5 +502,16 @@
     "ranged-spotter": "ranged",
     "hogvester-sledge0": "hogvester",
     "hogvester-sledge1": "hogvester"
-  }
+  },
+  "lift": {
+    "dark": 0.3,
+    "step": 0.09,
+    "rim": [
+      176,
+      196,
+      214
+    ],
+    "k": 0.55
+  },
+  "lift_why": "2026-12-10, the coordinator's review: soot-black units sank into forest floor and night, so the darkest ramp rises a value step and a cool rim sits inside the outline on the sun's side; Ruk's bell mantle rises further so her face and relic show."
 }
