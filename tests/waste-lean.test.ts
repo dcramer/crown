@@ -66,3 +66,17 @@ test('a Field Infirmary mends its holder\'s soldiers and not the foe\'s', () => 
   assert.ok(foe.hp <= foeBefore, 'the foe is not');
   s.dispose();
 });
+
+test('the Cinderwaste turns its strongboxes up twice as often, and keeps up to twice as many about', () => {
+  const crates = (off: string[]) => {
+    const s = scenario({ map: 'waste', featuresOff: off });
+    s.step(12 * 60);
+    const n = s.buildings(NEUTRAL as never, 'crate').length;
+    s.dispose();
+    return n;
+  };
+  const on = crates([]),
+    off = crates(['crates']);
+  assert.ok(off <= 4, `${off} with waste:-crates`);
+  assert.ok(on >= 6 && on <= 8, `${on} on the Cinderwaste`);
+});

@@ -26,6 +26,7 @@ import { Shrines } from './Shrines';
 import { mendAtSprings } from './Springs';
 
 const RUIN_TAKEN = defineUsage({ id: 'ruins.taken', about: 'Wellwright ruins taken', after: 12, min: 0.5 });
+const CRATES = defineUsage({ id: 'crates.opened', about: 'strongboxes a side opened on the Cinderwaste', maps: ['waste'], feature: 'crates', after: 12, min: 1 });
 const TECH_HELD = defineUsage({ id: 'tech.held', about: 'seconds a side holds a Tar Derrick or Field Infirmary', maps: ['waste'], feature: 'tech', after: 12, min: 60 });
 
 export class Sites {
@@ -135,10 +136,12 @@ export class Sites {
       }
       if (who) this.claimPickup(b, who);
     }
-    this.crateT -= step;
+    // (a map may turn up its strongboxes faster, and hold more at once: the Cinderwaste's two, `map.crates`)
+    const k = this.g.map.crates;
+    this.crateT -= step * k;
     if (this.crateT <= 0) {
       this.crateT = 110 + srand() * 40;
-      if (this.placed.filter((b) => b.key === 'crate' && !b.dead).length < 4) this.spawnCratePair();
+      if (this.placed.filter((b) => b.key === 'crate' && !b.dead).length < 4 * k) this.spawnCratePair();
     }
   }
 
@@ -176,6 +179,7 @@ export class Sites {
         if (s) this.g.gift(k, t, s.x, s.z);
       }
     };
+    if (b.def.pickup === 'crate') count(this.g, team, CRATES);
     // a Free Company's finds go to Captain Nell as items (Companies.ts)
     const item = this.g.companies.loot(team, b.def.pickup!);
     if (item) text = item;

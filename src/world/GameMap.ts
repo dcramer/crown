@@ -120,6 +120,8 @@ export class GameMap {
   readonly springs: { tx: number; tz: number }[] = [];
   /** Relic Shrines (src/core/Shrines.ts), 2×2 plinths each holding a relic, top-left tiles. Empty on most maps. */
   readonly shrines: { tx: number; tz: number }[] = [];
+  /** How many times as often strongboxes turn up (Sites.ts), and how many more may lie about at once. */
+  crates = 1;
   /** The ruins stand as tech buildings (defs TECH: the Tar Derrick, the Field Infirmary) instead of the Wellwrights'. */
   tech = false;
   /** How the land is painted (src/pixel/terrainPalette.ts THEMES). */

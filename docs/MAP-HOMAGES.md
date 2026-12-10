@@ -426,6 +426,14 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Determinism:** the Cinderwaste's vents stage also takes a Derrick, a Watchfire and an Infirmary with hurt soldiers, one of them contested.
 - **Every people:** a Derrick or an Infirmary is held by presence, as every ruin is (section 2a's row): the Gnash's Hogvesters and Yaks don't hold one, and the Company stakes one.
 
+### The Cinderwaste's strongboxes (`waste:-crates`, 2026-12-09)
+
+- **What:** strongboxes turn up twice as often on the Cinderwaste, and up to eight may lie about at once instead of four (`map.crates`, read by `Sites.tendPickups`). They are still drawn in mirrored pairs by the sim's own stream.
+- **mapcheck:** nothing to score, as §2b says: the draw is the sim's and mirrored.
+- **Usage counter:** `crates.opened`, strongboxes a side opened on the Cinderwaste (floor 1).
+- **Test:** `tests/waste-lean.test.ts`: after 12 minutes untouched, 6–8 boxes lie about, against at most 4 with `waste:-crates`.
+- **Determinism:** the vents stage runs two minutes on the Cinderwaste, so its first pair (at 45 s now) is drawn there.
+
 ### The Moot's Relic Shrines (`moot:-shrines`, 2026-12-09)
 
 - **What:** two stone daises on the Moot Hill, each with a relic on it from the start: a black-iron reliquary under the pale shaft every relic shows.

@@ -169,6 +169,7 @@ Four maps for six and eight, each a `ManySpec` for `many.ts`, each a shape the R
 Each map leaning toward one classic RTS, or a medley, and a palette of neutral map features that parody them: `docs/MAP-HOMAGES.md`, approved by the user on 2026-12-01. Built so far, each behind its own feature id:
 - the Winterfold as StarCraft (`winter:-stones`, `-rocks`, `-seams`): Watching Stones, Rockfalls and Bright Seams;
 - the Cinderwaste's tech buildings (`waste:-tech`): its Pumphouses stand as Tar Derricks, paying gold, and its Mending Houses as Field Infirmaries.
+- the Cinderwaste's strongboxes (`waste:-crates`): twice as often, up to eight at once.
 - the Moot's Relic Shrines (`moot:-shrines`): two relics on the hill, held for sight or lifted by an Empire Monk.
 - the Vale's Mending Springs (`vale:-spring`): a basin on each hill that mends anyone beside it.
 
