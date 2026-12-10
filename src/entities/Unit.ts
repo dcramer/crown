@@ -170,6 +170,8 @@ export class Unit extends Entity {
   rank = 0;
   /** Last time it moved: a powder cart unlimbers, a Night Elm melds into the shade (Wild.ts). */
   stillAt = 0;
+  /** A set-up Trebuchet told to move rolls at this time, packed (`def.pack`); -1 while it isn't packing. */
+  packUntil = -1;
   readonly bornAt: number;
 
   constructor(game: Game, key: UnitKey, team: Side, faction: Make, x: number, z: number, heading = 0) {
@@ -366,11 +368,7 @@ export class Unit extends Entity {
     const g = this.game;
     this.aimPoint(tmp);
     if (g.isVisible(this)) g.fx.magicBurst(tmp, [1.2, 4, 0.9], 12);
-    this.hp = 0;
-    this.dead = true;
-    this.setSelected(false);
-    g.onDeath(this, null);
-    this.dispose();
+    g.perish(this);
   }
 
   /** Sapper: blow up here. */
@@ -387,11 +385,7 @@ export class Unit extends Entity {
       if (e instanceof Unit && (e.domain === 'air' || e.hidden)) continue;
       if (e.distTo(this.pos.x, this.pos.z) <= r) e.damage(Math.round(this.def.basic * (0.75 + srand() * 0.25)), this);
     }
-    this.hp = 0;
-    this.dead = true;
-    this.setSelected(false);
-    g.onDeath(this, null);
-    this.dispose();
+    g.perish(this);
   }
 
   goTo(x: number, z: number, goalTest?: (tx: number, tz: number) => boolean) {
@@ -1175,12 +1169,28 @@ export class Unit extends Entity {
   // ---------------------------------------------------------------------------
   // Locomotion
 
+  /** A Trebuchet set up to throw packs up where it stands before it rolls: true while it packs. */
+  private packingUp() {
+    const pack = this.def.pack;
+    if (!pack) return false;
+    const t = this.game.time;
+    if (this.packUntil < 0) {
+      // (not yet set up, it rolls at once)
+      if (t - this.stillAt < (this.def.unlimber ?? 0)) return false;
+      this.packUntil = t + pack;
+    }
+    if (t < this.packUntil) return true;
+    this.packUntil = -1;
+    return false;
+  }
+
   private move(dt: number) {
     const g = this.game;
     let want = 0;
+    if (!this.moving) this.packUntil = -1;
     // forest walkers are slowed pushing through woods; roots hold anyone fast
     const speedMul = (this.bloodrageUntil > g.time ? 1.25 : 1) * (this.strideUntil > g.time ? 1.4 : 1) * g.companies.pace(this) * g.rime.moveMul(this) * (this.faction === 'well' ? overcharge(g) : 1) * TILE;
-    if (this.moving) {
+    if (this.moving && !this.packingUp()) {
       this.stillAt = g.time;
       const wp = this.path[this.pathIdx];
       const dx = wp.x - this.pos.x,

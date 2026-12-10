@@ -13,7 +13,7 @@ import { chunkFailed, chunks } from './chunks';
 import type { Game } from '../core/Game';
 import { SPEEDS, TEMPO, speedIndex } from '../core/tempo';
 import type { Input } from './Input';
-import { BUILDINGS, FACTION_SPELLS, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, VEIN, MORPHS, unitDesc, unitCard, cardLine, tableOf } from '../core/defs';
+import { BUILDINGS, FACTION_SPELLS, GLOOM, RESEARCH, RESEARCH_NAMES, SPELLS, SPELL_DESC, SPELL_NAMES, UNITS, UNIT_DESC, BUILDING_NAMES, costString, unitName, buildingName, type BuildingKey, type Cost, type Faction, type ResearchKey, type Team, type UnitKey, type SpellKey, PALADIN_NAMES, ENDINGS, BUILD_MENU, buildingDef, isSeat, unitDef, NEUTRAL, type Side, WARE_NAMES, MENDING, REFINE, VEIN, MORPHS, unitDesc, unitCard, cardLine, tableOf } from '../core/defs';
 import { CARRY } from '../core/Carry';
 import { CRAWL, RANKS } from '../core/Companies';
 import { CONTRACTS, CONTRACT_KEYS, ZERO } from '../core/Company';
@@ -2238,6 +2238,7 @@ export function researchDesc(k: ResearchKey, f?: Faction) {
   if (k.startsWith('siege')) return '+15 damage for siege engines.';
   if (k === 'paladin') return 'Cavalry swear an oath: they gain aether and a spell.';
   if (k === 'burrow') return `Every ground soldier can dig in: ${BURROWED}`;
+  if (k === 'gloom') return `Villeins work on into the dark: +${GLOOM.hp} health and +${GLOOM.armor} armour, those standing included.`;
   // what an Age opens, read from the data that holds it back
   if (k === 'feudal' || k === 'castleage' || k === 'imperiousage') {
     const t = f ?? 'crown';

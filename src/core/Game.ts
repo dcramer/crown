@@ -41,7 +41,7 @@ import { Swarm } from './Swarm';
 import { Rime } from './Rime';
 import { Gnash } from './Gnash';
 import { Carry, CARRY, seatStart, startCarry } from './Carry';
-import { ageReached, trainedCount } from './Lionguard';
+import { ageReached, gloom, trainedCount } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
 import { Outbox, type Presenter } from './outbox';
@@ -413,6 +413,7 @@ export class Game {
     this.entities.push(u);
     this.byId.set(u.id, u);
     if (team !== NEUTRAL) this.players[team].units.push(u);
+    if (key === 'worker' && faction === 'crown' && team !== NEUTRAL) gloom(this, team, u);
     return u;
   }
 
@@ -600,23 +601,22 @@ export class Game {
   }
 
   /**
-   * Can `team` see this (possibly concealed) unit? Uncached on purpose: render, audio and UI ask about the local
-   * side at moments the sim doesn't, so a shared memo would hand the two machines of a lockstep match different
-   * answers mid-tick (docs/MULTIPLAYER.md).
+   * Can `team` see this (possibly concealed) unit or veiled building? Each side by its own eyes, never this machine's
+   * view. Uncached on purpose: render, audio and UI ask about the local side at moments the sim doesn't, so a shared
+   * memo would hand the two machines of a lockstep match different answers mid-tick (docs/MULTIPLAYER.md).
    */
-  detected(u: Unit, team: number): boolean {
-    if (this.allied(u.team, team)) return true;
-    const hid = u.concealed;
-    if (!hid) return true;
-    // under the trees or in the Night Elms' Shademeld a foe must all but tread on you; in the dark, only come close
-    const near = (u.inWoods || shademeld(u) ? 1.6 : NIGHT_SPOTTED) * TILE;
-    for (const e of this.spatial.query(u.pos.x, u.pos.z, 26)) {
+  detected(t: Entity, team: number): boolean {
+    if (this.allied(t.team, team) || !this.veiled(t)) return true;
+    // a hiding unit is found by a foe who all but treads on it (under the trees or in the Night Elms' Shademeld) or
+    // comes close (in the dark); a burrowed one or a veiled building only by a detector
+    const u = t instanceof Unit && !t.burrowed ? t : null;
+    const near = u ? (u.inWoods || shademeld(u) ? 1.6 : NIGHT_SPOTTED) * TILE : 0;
+    for (const e of this.spatial.query(t.pos.x, t.pos.z, 26)) {
       if (!this.allied(e.team, team) || e.dead) continue;
       const det = e instanceof Unit ? (!!e.def.detector || e.seer) && !e.hidden : e instanceof Building && this.watching(e);
-      const d = e.distTo(u.pos.x, u.pos.z);
+      const d = e.distTo(t.pos.x, t.pos.z);
       if (det && d <= e.sight * TILE) return true;
-      // someone hiding is found by a foe who walks up to them
-      if (hid && !u.burrowed && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= near) return true;
+      if (u && e instanceof Unit && !e.hidden && e.domain === 'land' && d <= near) return true;
     }
     return false;
   }
@@ -624,9 +624,9 @@ export class Game {
   private watching(b: Building) {
     return !!b.def.detector && b.built && b.packAt < 0 && powered(b) && !(b.faction === 'horn' && this.gnash.short(b.team as Team));
   }
-  /** Hidden from enemy eyes: a forest walker under the trees, a Tuskborn in the dark (Unit.concealed). */
-  private veiled(e: Entity): e is Unit {
-    return e instanceof Unit && e.concealed;
+  /** Hidden from enemy eyes: a forest walker under the trees, a Tuskborn in the dark (Unit.concealed), a Rime Tumour. */
+  private veiled(e: Entity) {
+    return e instanceof Unit ? e.concealed : e instanceof Building && !!e.def.veiled;
   }
 
   // ---------------------------------------------------------------------------
@@ -887,7 +887,33 @@ export class Game {
     bloodBack(e, killer);
     fallen(e);
     if (e instanceof Unit && e.key === 'councillor') shatter(this, e);
+    this.rime.onDeath(e);
     this.released(e);
+  }
+
+  /** It dies where it stands, at no one's hand and leaving nothing to clear (withered, blown up, burst, made a sheep). */
+  perish(e: Entity) {
+    if (e.dead) return;
+    e.hp = 0;
+    e.dead = true;
+    e.setSelected(false);
+    this.onDeath(e, null);
+    e.dispose();
+  }
+
+  /**
+   * It is gone without dying (hymned over, morphed, set up, spent, sent home): no corpse, no kill, no loss counted,
+   * but every book that held it lets it go. Anything that removes an entity some other way than a death comes here.
+   */
+  vanish(e: Entity) {
+    if (e.dead) return;
+    e.hp = 0;
+    e.dead = true;
+    e.setSelected(false);
+    this.companies.onDeath(e, null);
+    if (e instanceof Unit) this.items.drop(e);
+    this.released(e);
+    e.dispose();
   }
 
   /** It leaves its side, fallen or seized: the selection, the walls, the grid and each people's books let it go. */
@@ -895,7 +921,7 @@ export class Game {
     this.deselect(e);
     if (e instanceof Building && e.key === 'wall') this.refreshWalls(e.tx, e.tz);
     if (e instanceof Building) powerChanged(this, e);
-    this.rime.onDeath(e);
+    this.rime.released(e);
     this.gnash.onDeath(e);
     for (const ai of this.ais) ai.onDeath(e);
   }
@@ -932,6 +958,7 @@ export class Game {
 
   onResearched(team: Team, key: ResearchKey) {
     if (key === 'feudal') ageReached(this, team, key);
+    if (key === 'gloom') gloom(this, team);
     this.gnash.onResearched(team, key);
     if (team === this.localTeam) {
       this.herald.researched(team, key, RESEARCH_NAMES[this.players[team].faction][key]);
@@ -958,10 +985,7 @@ export class Game {
     this.fx.poof(u.pos);
     const sheep = this.spawnUnit('critter', NEUTRAL, 'neutral', u.pos.x, u.pos.z, u.heading);
     sheep.command({ type: 'idle' });
-    u.hp = 0;
-    u.dead = true;
-    this.onDeath(u, null);
-    u.dispose();
+    this.perish(u);
   }
 
   alertAttack(e: Entity, from?: Entity | null) {

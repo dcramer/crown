@@ -355,10 +355,14 @@ export class Rime {
     return this.active && this.game.players[team].faction === 'rime' ? this.tiles[team] * RIME.perTile : 0;
   }
 
-  /** A unit dying on rime feeds the side whose rime it is. */
+  /** It leaves its side, dead or not: its slap goes with it. */
+  released(e: Entity) {
+    if (e instanceof Unit) this.slaps.delete(e);
+  }
+
+  /** A unit dying on rime feeds the side whose rime it is (a death only: one gone over or morphed pays nothing). */
   onDeath(e: Entity) {
     if (!this.active || !(e instanceof Unit) || e.def.lifetime) return;
-    this.slaps.delete(e);
     const o = this.under(e);
     if (!o) return;
     const p = this.game.players[o - 1];
@@ -501,10 +505,11 @@ export class Rime {
       s.waves--;
       for (const e of g.spatial.query(s.x, s.z, s.r + 4)) {
         if (e.dead || !g.targetable(e) || e.distTo(s.x, s.z) > s.r) continue;
-        // the caster's own side and its allies are spared (and the swarm among them mended); everyone else burns
+        // the caster's own side and its allies are spared (and the swarm among them mended); everyone else burns,
+        // walls and all, down to a last breath and never past it: the Defroster's plague softens, the swarm kills
         if (e.team !== NEUTRAL && g.allied(e.team, s.team)) {
           if (e.faction === 'rime' && e instanceof Unit && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + RIME.sky.dps);
-        } else e.damage(RIME.sky.dps, s.source);
+        } else if (e.hp > 1) e.damage(Math.min(RIME.sky.dps, e.hp - 1), s.source);
       }
       if (s.waves <= 0) this.skies.splice(i, 1);
     }
