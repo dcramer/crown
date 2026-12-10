@@ -12,6 +12,7 @@ import { dhypot } from '../core/dmath';
 import { Building } from '../entities/Building';
 import { Unit } from '../entities/Unit';
 import { TILE, tc } from '../world/GameMap';
+import { townSpot } from './Town';
 
 /**
  * Tiles the AI keeps free of buildings round each it puts down, so every lane through its base is two tiles wide: a
@@ -133,7 +134,10 @@ export function gnashThink(g: Game, p: Player, canSpend: (c: Cost) => boolean, p
       // (a Refinery goes where it serves its blossom or nowhere, and is sold back below: refinerySpot, past the field's
       // standoff on the way to the seat, so the haul road runs home)
       const by = ready === 'guardtower' && foe ? { cx: seat.cx + (foe.cx - seat.cx) * k, cz: seat.cz + (foe.cz - seat.cz) * k } : seat;
-      const at = ready === 'refinery' ? fed : (gn.spotNear(team, ready, by.cx, by.cz, 14, false, CLEAR) ?? (by !== seat ? gn.spotNear(team, ready, seat.cx, seat.cz, 14, false, CLEAR) : null));
+      // (the rest laid out as a town: Town.ts, in reach, off the crystal)
+      const site = { fits: (k: BuildingKey, tx: number, tz: number, s: number) => !gn.placeError(team, tx, tz, k) && !gn.onField(tx, tz, s) };
+      const town = ready === 'refinery' || ready === 'guardtower' ? null : townSpot(g, p, seat, ready, site, CLEAR);
+      const at = ready === 'refinery' ? fed : (town ?? gn.spotNear(team, ready, by.cx, by.cz, 14, false, CLEAR) ?? (by !== seat ? gn.spotNear(team, ready, seat.cx, seat.cz, 14, false, CLEAR) : null));
       if (at && !gn.place(team, at[0], at[1], ready)) readySince.delete(p);
     } else if (place === 'ley') {
       const stone = nearestStone(g, team, seat);

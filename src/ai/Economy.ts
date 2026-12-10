@@ -14,6 +14,7 @@ import { dhypot } from '../core/dmath';
 import { free, holdGold, type Core, type Plan } from './People';
 import { gnashBuild } from './GnashAI';
 import { Mining } from './Mining';
+import { townSpot } from './Town';
 
 /** What the economy needs from the AI beyond the plan's view of the core. */
 export interface EconomyHost extends Core {
@@ -480,7 +481,9 @@ export class Economy {
       return this.findSpot(k, hall.cx + (dx / d) * r, hall.cz + (dz / d) * r, 0, 8);
     }
     // (a seat wants room: search further out)
-    return isSeat(k) ? this.findSpot(k, hall.cx, hall.cz, 10, 30) : this.findSpot(k, hall.cx, hall.cz, 5, 16);
+    if (isSeat(k)) return this.findSpot(k, hall.cx, hall.cz, 10, 30);
+    this.nearKeep(hall.cx, hall.cz);
+    return townSpot(this.g, this.p, hall, k, this) ?? this.findSpot(k, hall.cx, hall.cz, 5, 16);
   }
 
   /** Lionguard and Tuskborn watchtowers grow into bow or bombard towers once gold allows. */
@@ -679,14 +682,10 @@ export class Economy {
 
   /** Spiral search for a free footprint that keeps veins and halls reachable and leaves a ring clear. */
   findSpot(key: BuildingKey, x: number, z: number, minR: number, maxR: number): [number, number] | null {
-    const g = this.g;
     const size = this.bdef(key).size;
     const cx = Math.floor(x / TILE),
       cz = Math.floor(z / TILE);
-    const near = (b: Building) => dhypot(b.cx - x, b.cz - z) < 50;
-    const mines = this.veins.filter(near).concat(this.p.buildings.filter((b) => !b.dead && b.key === 'mineworks' && near(b)));
-    const halls = this.seats.filter((b) => !b.dead && near(b));
-    const keepOut = mines.concat(halls);
+    this.nearKeep(x, z);
     const cands: [number, number, number][] = [];
     for (let r = minR; r <= maxR; r++)
       for (let dz = -r; dz <= r; dz++)
@@ -695,25 +694,35 @@ export class Economy {
           cands.push([cx + dx - Math.floor(size / 2), cz + dz - Math.floor(size / 2), r + srand() * 1.5]);
         }
     cands.sort((a, b) => a[2] - b[2]);
-    for (const [tx, tz] of cands) {
-      if (key !== 'hall') {
-        let bad = false;
-        for (const k of keepOut) {
-          const gap = k.key === 'goldmine' || k.key === 'mineworks' ? 2 : 1;
-          if (tx < k.tx + k.size + gap && tx + size + gap > k.tx && tz < k.tz + k.size + gap && tz + size + gap > k.tz) bad = true;
-        }
-        // keep a corridor free between halls and mines
-        if (!bad) for (const h of halls) for (const m of mines) if (dhypot(h.cx - m.cx, h.cz - m.cz) < 30 && segHitsRect(h.cx, h.cz, m.cx, m.cz, tx, tz, size)) bad = true;
-        if (bad) continue;
-      }
-      if (!g.canPlace(this.p.team, key, tx, tz)) continue;
-      if (!this.ringClear(tx, tz, size)) continue;
-      return [tx, tz];
-    }
+    for (const [tx, tz] of cands) if (this.fits(key, tx, tz, size) && this.ringClear(tx, tz, size)) return [tx, tz];
     return null;
   }
 
-  private ringClear(tx: number, tz: number, size: number) {
+  private mines: Building[] = [];
+  private halls: Building[] = [];
+  /** The veins, works and seats within reach of a search about (x, z), for `fits` to keep clear. */
+  nearKeep(x: number, z: number) {
+    const near = (b: Building) => dhypot(b.cx - x, b.cz - z) < 50;
+    const mines = this.mines,
+      halls = this.halls;
+    mines.length = halls.length = 0;
+    for (const b of this.veins) if (near(b)) mines.push(b);
+    for (const b of this.p.buildings) if (!b.dead && b.key === 'mineworks' && near(b)) mines.push(b);
+    for (const b of this.seats) if (!b.dead && near(b)) halls.push(b);
+  }
+
+  /** A footprint that may stand: off the veins and seats (`nearKeep` first), off the lanes between them, placeable. */
+  fits(key: BuildingKey, tx: number, tz: number, size: number) {
+    if (key !== 'hall') {
+      for (const k of this.mines) if (overlaps(k, k.key === 'goldmine' || k.key === 'mineworks' ? 2 : 1, tx, tz, size)) return false;
+      for (const k of this.halls) if (overlaps(k, 1, tx, tz, size)) return false;
+      // keep a corridor free between halls and mines
+      for (const h of this.halls) for (const m of this.mines) if (dhypot(h.cx - m.cx, h.cz - m.cz) < 30 && segHitsRect(h.cx, h.cz, m.cx, m.cz, tx, tz, size)) return false;
+    }
+    return this.g.canPlace(this.p.team, key, tx, tz);
+  }
+
+  ringClear(tx: number, tz: number, size: number) {
     const m = this.g.map;
     for (let z = tz - 1; z <= tz + size; z++)
       for (let x = tx - 1; x <= tx + size; x++) {
@@ -722,6 +731,11 @@ export class Economy {
       }
     return true;
   }
+}
+
+/** A footprint within `gap` tiles of a building's. */
+function overlaps(k: Building, gap: number, tx: number, tz: number, size: number) {
+  return tx < k.tx + k.size + gap && tx + size + gap > k.tx && tz < k.tz + k.size + gap && tz + size + gap > k.tz;
 }
 
 function segHitsRect(ax: number, az: number, bx: number, bz: number, tx: number, tz: number, size: number) {

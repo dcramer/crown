@@ -897,7 +897,7 @@ export class Gnash {
   }
 
   /** Would a building there sit on crystal (better left for the Hogvesters)? */
-  private onField(tx: number, tz: number, s: number) {
+  onField(tx: number, tz: number, s: number) {
     for (let z = tz; z < tz + s; z++) for (let x = tx; x < tx + s; x++) if (this.crystal[z * N + x] > 0) return true;
     return false;
   }
