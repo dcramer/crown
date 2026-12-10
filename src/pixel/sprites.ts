@@ -796,7 +796,7 @@ function artSpan(sheet: Sheet, col: number) {
 }
 
 /** Map features drawn by their state (pixel/hero/neutral.ts `featureHero`). */
-const FEATURE_LOOKS: BuildingKey[] = ['watchstone', 'rocks', 'goldmine'];
+const FEATURE_LOOKS: BuildingKey[] = ['watchstone', 'rocks', 'goldmine', 'leystone', 'village'];
 
 export function buildingModel(key: BuildingKey, faction: Faction, team: number, links = 0): SpriteBuildingModel {
   const art = artOf(faction, key);

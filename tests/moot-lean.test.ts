@@ -168,7 +168,7 @@ test('a stray sheep is claimed by the first side beside it, walks itself home an
 
 test("the Moot's Market Road joins each side's two field villages, the far side's turned half round; moot:-market takes it away", () => {
   for (const seed of [7, 100])
-    for (let layout = 0; layout < 12; layout++) {
+    for (const layout of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 96, 1234, 9999]) {
       const m = new GameMap(seed, 4, layout, 'moot');
       assert.equal(m.markets.length, 2, `seed ${seed} layout ${layout}`);
       const [[a, b], [ta, tb]] = m.markets;

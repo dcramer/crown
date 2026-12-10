@@ -549,9 +549,19 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 ### The Moot's Market Road (`moot:-market`, 2026-12-09)
 
 - **What:** each side's two field villages, the west hall's and the south hall's, are markets, drawn with two stalls under awnings striped in the holder's colour where the well was. While one alliance holds both, a Tribute Cart runs between them; each time it reaches one it pays that market's holder 5 gold for every tile between the two markets (about 400 a leg on the classic layout), then turns back. It is a wagon, raidable on the road (the Company's wagon bounty included); a lost cart is sent again 30 seconds later, and when the markets stop being one alliance's, it is called off. The holders are usually the two allies, one market each, so the road pays both. A foe who takes either market stops the trade, which makes the field villages worth raiding. No road is painted: the cart takes the walk the pathfinder gives it.
-- **Where:** `moot.ts`: the first side's pair of villages nearest the middle, each the other's reflection as the generator reflects a village (give or take its drift); the far side's are the same pair turned half round. On layouts without the field villages, the lane villages serve (a longer road, so a richer trip): 74 to 161 tiles apart over layouts 0–11, always the same for both sides.
+- **Where:** `moot.ts`: the first side's pair of villages nearest the middle, each the other's reflection as the generator reflects a village (give or take its drift, up to 8 tiles on a drawn layout); the far side's are the same pair turned half round. On layouts without the field villages, the lane villages serve (a longer road, so a richer trip): 74 to 161 tiles apart over layouts 0–11, always the same for both sides.
 - **mapcheck:** nothing moves (the markets are villages already there); both sides' roads are equal by construction, which the test holds.
 - **Usage counter:** `market.gold` (floor 200 gold a game), judged in a `market` scenario when ai-design adds one.
 - **Test:** `tests/moot-lean.test.ts` (a pair on every layout, both on the first side's half, the far pair turned; the switch; held by two allies a cart sets out, pays a leg's gold to the far end's holder, and is called off when a foe takes a market).
 - **Determinism:** the Moot stage stands side 0 and its ally at the two markets at frame 60.
+
+### The Drowned March's Black Seeps (`march:-seeps`, 2026-12-09)
+
+- **What:** four tar pools welling up in the water at the bank, drawn black and glossy with a violet ley sheen (`hero/neutral.ts` `seep`). Each is a ley site like the stones, so a worker raises its people's ley well on one, from the bank, and the well stands in the water. Each side gets one in its home moat, and a contested one at each end of the crease.
+- **Where:** `drownedmarch.ts` `seepAt`: the nearest 2×2 of water to a mark, with two land tiles beside it to build from, away from the crossings (7 tiles) and every site (a gap of 4), whose half-turned twin qualifies too. The four tiles become Shallow. Every seed and layout tested gets all four.
+- **mapcheck:** no flags. leys<140 goes from 4 to 5 per seat; seepNear 104.2 and seepFar 233.4, alike on both seats.
+- **Art note:** the ley stone has generated 2× art, so a seep skips it (`genArt.ts`). `sprites.ts` `FEATURE_LOOKS` now passes links for `leystone` and `village`. Without that, a market held by anyone but the Crown lost its stalls.
+- **Usage counter:** none of its own. The ley wells' yield counts as it already does.
+- **Test:** `tests/march-lean.test.ts`: placement on every seed and layout tested, the twins, the switch, and a Crown, Wellwrought and Thornwild worker each raising a well on a seep (a Gnash worker raises none on any ley site in the scenario, seep or not: not this feature's).
+- **Determinism:** the tide stage has each side raise a well on its moat seep.
 

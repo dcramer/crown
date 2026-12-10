@@ -7,11 +7,12 @@
  * - beyond the moat each half is two islands, north and south, joined by a ford;
  * - the fords drown at high water (src/core/Shifts.ts `tide`): for fifty seconds in every four minutes the only way
  *   across is bridge to bridge over the Moot Isle (moat, north island, isle, and the same on the far side). The
- *   eel lives in every ford.
+ *   eel lives in every ford;
+ * - Black Seeps in the shallows: ley sites any people may raise a well on, drawn as tar pools.
  * Everything below is on the south-west half; duel.ts mirrors it for the north-east.
  */
-import type { GameMap } from './GameMap';
-import { generateDuel, type DuelSpec } from './duel';
+import { Ground, N, type GameMap } from './GameMap';
+import { generateDuel, type DuelSpec, type P } from './duel';
 
 const DROWNED_MARCH: DuelSpec = {
   river: null,
@@ -113,4 +114,46 @@ const DROWNED_MARCH: DuelSpec = {
 
 export function generateDrownedMarch(map: GameMap, seed: number, layout = 0) {
   generateDuel(map, seed, layout, DROWNED_MARCH);
+  // the Warcraft II homage (docs/MAP-HOMAGES.md, the oil patches): Black Seeps, ley sites in the shallows that any
+  // people raise its own ley well on; one in the home moat, one on the crease, each with its half-turned twin
+  for (const mark of SEEPS) {
+    const at = seepAt(map, mark);
+    if (!at) continue;
+    for (const [tx, tz] of [at, [N - 2 - at[0], N - 2 - at[1]]]) {
+      // the pool stands in shallows, wherever the bank drops off
+      for (let z = tz; z < tz + 2; z++) for (let x = tx; x < tx + 2; x++) map.ground[z * N + x] = Ground.Shallow;
+      map.seeps.push({ tx, tz });
+      map.leys.push({ tx, tz });
+    }
+  }
+}
+
+/** Where the south-west half wants its seeps: the home moat's inner bank, and the crease short of the middle. */
+const SEEPS: P[] = [
+  [80, 166],
+  [56, 60],
+];
+
+/** The 2×2 spot nearest `mark` all in water at the bank, with walkable land beside it to raise a well from,
+ * clear of the crossings and every site, whose half-turned twin is too. */
+function seepAt(map: GameMap, [mx, mz]: P): P | null {
+  const sites = [...map.mines, ...map.villages, ...map.lairs].map((v) => ({ ...v, s: 3 })).concat([...map.leys, ...map.ruins].map((v) => ({ ...v, s: 2 })));
+  const wet = (x: number, z: number) => map.inBounds(x, z) && (map.ground[z * N + x] === Ground.Shallow || map.ground[z * N + x] === Ground.Water);
+  const ok = (tx: number, tz: number) => {
+    for (let z = tz; z < tz + 2; z++) for (let x = tx; x < tx + 2; x++) if (!wet(x, z)) return false;
+    let shore = 0;
+    for (let k = 0; k < 2; k++) for (const [x, z] of [[tx + k, tz - 1], [tx + k, tz + 2], [tx - 1, tz + k], [tx + 2, tz + k]]) if (map.landFree(x, z)) shore++;
+    if (shore < 2) return false;
+    if (map.crossings.some((c) => Math.abs(c.x - (tx + 1)) < 7 && Math.abs(c.z - (tz + 1)) < 7)) return false;
+    return sites.every((o) => o.tx >= tx + 6 || o.tx + o.s + 4 <= tx || o.tz >= tz + 6 || o.tz + o.s + 4 <= tz);
+  };
+  for (let r = 0; r < 14; r++)
+    for (let dz = -r; dz <= r; dz++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        const tx = mx + dx,
+          tz = mz + dz;
+        if (ok(tx, tz) && ok(N - 2 - tx, N - 2 - tz)) return [tx, tz];
+      }
+  return null;
 }

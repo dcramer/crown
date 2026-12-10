@@ -144,7 +144,7 @@ export function generateMoot(map: GameMap, seed: number, layout = 0) {
   // and the Market Road (Market.ts): a side's two field villages, the west hall's and the south hall's (its reflection,
   // as the generator reflects a village's spot, give or take its drift), the pair nearest the middle; the far side's
   // the same villages turned half round
-  const near = (x: number, z: number) => map.villages.find((o) => Math.abs(o.tx - x) <= 4 && Math.abs(o.tz - z) <= 4);
+  const near = (x: number, z: number) => map.villages.find((o) => Math.abs(o.tx - x) <= 8 && Math.abs(o.tz - z) <= 8);
   const mid = (v: { tx: number; tz: number }) => dhypot(v.tx + 1.5 - N / 2, v.tz + 1.5 - N / 2);
   const pairs = map.villages
     .filter((v) => v.tz > v.tx + 8)

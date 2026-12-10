@@ -754,6 +754,31 @@ function golemWreck(bare: boolean) {
   };
 }
 
+const TAR = [0x0c0a0c, 0x161218, 0x241e2a, 0x3a3046];
+
+/** A Black Seep: a pool of tar welling up in the shallows, glossy black with a cold violet sheen where the ley is in
+ * it, a crust of dried pitch round its rim and a few slow bubbles. Flat: a ley well stands over it. */
+function seep(p: Pix, F: number) {
+  layer(p, (q) => q.ellipse(16, F + 15, 14, 8.5, (x, y) => (hash2(x, y, 131) < 0.4 ? EARTH[0] : MUD[0])), false);
+  layer(p, (q) => q.ellipse(16, F + 15, 11.5, 6.5, (x, y, nx, ny) => (nx * nx + ny * ny > 0.75 ? TAR[1] : ny < -0.35 ? TAR[2] : TAR[0])), false);
+  // the sheen: a broken arc of lit violet across the top, and a smear lower down
+  for (let x = 9; x < 22; x++) if (hash2(x, 3, 132) < 0.7) p.set(x, F + 11 + (x > 15 ? 1 : 0), x % 3 ? TAR[3] : 0x5a4a78);
+  for (let x = 14; x < 19; x++) p.set(x, F + 17, TAR[2]);
+  // bubbles, each a dark ring with a lit point
+  for (const [x, y] of [[11, F + 15], [20, F + 14], [17, F + 18]]) {
+    p.set(x, y, 0x5a4a78);
+    p.set(x + 1, y, TAR[2]);
+    p.set(x, y + 1, TAR[2]);
+  }
+  // crusted pitch round the rim
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    const x = Math.round(16 + Math.cos(a) * 12.5),
+      y = Math.round(F + 15 + Math.sin(a) * 7.2);
+    if (hash2(k, 1, 133) < 0.7) p.set(x, y, hash2(k, 2, 133) < 0.5 ? 0x2a2018 : 0x3a2e22);
+  }
+}
+
 /** The boulders heaped across a Rockfall's slot. */
 const HEAP: Boulder[] = [
   [16, 30, 12, 10, 71],
@@ -794,6 +819,7 @@ export function featureHero(k: BuildingKey, links: number): Hero | null {
   if (k === 'spring') return hero(2, 8, spring);
   if (k === 'pool') return hero(2, 8, (p, F) => basin(p, F, POOL_WATER));
   if (k === 'wallow') return hero(2, 2, wallow);
+  if (k === 'leystone' && links) return hero(2, 2, seep);
   // (a wreck's links: 1 a golem, else a trebuchet; plus 2 once picked over)
   if (k === 'wreck') return hero(2, 10, links & 1 ? golemWreck((links & 2) > 0) : trebuchetWreck((links & 2) > 0));
   if (k === 'goldmine' && links)

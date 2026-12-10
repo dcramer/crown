@@ -63,6 +63,19 @@ function spots(g: Game, kind: ShiftKind) {
   });
 }
 
+/** On the Drowned March, each side's worker raises a ley well on its moat's Black Seep, from the bank. */
+function raiseOnSeeps(g: Game) {
+  for (const t of [0, 1] as Team[]) {
+    // the moat seeps are the first two, one each side's: take the nearer
+    const st = g.map.starts[t];
+    const s = g.map.seeps.slice(0, 2).sort((a, b) => dhypot(a.tx - st.tx, a.tz - st.tz) - dhypot(b.tx - st.tx, b.tz - st.tz))[0];
+    const w = s && g.players[t].units.find((u) => u.isWorker && !u.dead);
+    if (!w) continue;
+    g.players[t].gold += 600;
+    g.apply(t, orderCmd([w], { type: 'build', key: 'leywell', tx: s.tx, tz: s.tz }));
+  }
+}
+
 export function shiftStage(kind: ShiftKind) {
   return {
     setup(g: Game) {
@@ -73,6 +86,7 @@ export function shiftStage(kind: ShiftKind) {
           const p = g.landNear(side[t].x + ((i % 4) - 1.5) * 2, side[t].z + Math.floor(i / 4) * 2, 4);
           if (p) g.spawnUnit(i % 3 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
         }
+      raiseOnSeeps(g);
     },
     drive(g: Game) {
       const f = g.frameNo;

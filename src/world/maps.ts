@@ -61,6 +61,11 @@ export interface MapFeature {
  * Take a kind of shifting ground off a map: its tiles stay as generated (the mere open water, the tide's fords and
  * the frozen river walkable) and never change.
  */
+/** The Black Seeps out of the ley sites they joined (drownedmarch.ts). */
+const dropSeeps = (map: GameMap) => {
+  for (const s of map.seeps) map.leys.splice(map.leys.findIndex((l) => l.tx === s.tx && l.tz === s.tz), 1);
+  map.seeps.length = 0;
+};
 const dropShifts = (map: GameMap, kind: ShiftKind) => {
   for (let i = map.shifts.length - 1; i >= 0; i--) if (map.shifts[i].kind === kind) map.shifts.splice(i, 1);
 };
@@ -105,7 +110,10 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'swamp',
-    features: [{ id: 'tide', name: 'the tide', off: (map) => dropShifts(map, 'tide') }],
+    features: [
+      { id: 'tide', name: 'the tide', off: (map) => dropShifts(map, 'tide') },
+      { id: 'seeps', name: 'the Black Seeps', off: (map) => dropSeeps(map) },
+    ],
     generate: (map, seed, _sides, layout) => generateDrownedMarch(map, seed, layout),
   },
   {

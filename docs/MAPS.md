@@ -177,6 +177,7 @@ Each map leaning toward one classic RTS, or a medley, and a palette of neutral m
 - the Mirefields' Mending Springs and Still Pools (`mire:-spring`, `mire:-pool`): one of each by each Rush Bridge.
 - the Moot's Boar Wallows (`moot:-boars`): two boars in a mud pit in each side's half of the field, 150 gold each.
 - the Moot's Stray Flocks (`moot:-flocks`): three sheep before each hall, claimed by the first side to reach them, walked home for 100 gold each.
+- the Drowned March's Black Seeps (`march:-seeps`): ley sites in the water at the bank, raised from the shore.
 - the Moot's Market Road (`moot:-market`): a Tribute Cart between a side's two field villages while one alliance holds both.
 - the Mirefields' Stray Flocks (`mire:-flocks`): the same, in the reeds before each of the six halls.
 - the Long Ice's Shallow Seams (`longice:-shallow`): a row of three small veins on each side's line to the middle.
