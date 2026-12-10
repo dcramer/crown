@@ -1892,7 +1892,7 @@ export class HUD {
     const head = g.opts.spectate ? (v ? `${victors.map((p) => sideShort(g, p)).join(' and ')} ${victors.length > 1 ? 'Win' : 'Wins'}` : 'No One Wins') : won ? 'Victory' : 'Defeat';
     const sub = g.opts.spectate ? (v ? `${sideName(g, v)} hold the field. ${ENDINGS[v.faction].victory}` : 'Every side is broken.') : `${why} ${won ? ENDINGS[me.faction].victory : ENDINGS[me.faction].defeat}`;
     const el = h('div', `modal end ${won || g.opts.spectate ? 'won' : 'lost'}`);
-    const verdict = `<h1>${head}</h1><p class="sub">${sub} Time ${m}:${String(s).padStart(2, '0')}</p>${many || g.opts.spectate ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, sideShort(g, won ? foe : me))} ${hadHelp(foe.harvestBonus)}</p>`}`;
+    const verdict = `<h1>${head}</h1><p class="sub">${sub} ${watch ? 'Fell at' : 'Time'} ${m}:${String(s).padStart(2, '0')}</p>${many || g.opts.spectate ? '' : `<p class="sub">${lastWord((won ? foe : me).faction, sideShort(g, won ? foe : me))} ${hadHelp(foe.harvestBonus)}</p>`}`;
     el.innerHTML = `<div class="panel wide end-board">${endHeroHtml(g, verdict)}<div class="end-body">${keyMomentsHtml(g)}<div class="end-main">${endTabsHtml(table)}</div></div><div class="row">${watch ? '<button data-a="watch">Watch the Battle</button>' : ''}<button data-a="again" class="primary">Play Again</button><button data-a="menu">Main Menu</button></div></div>`;
     // the battle is over: no menu or manual stays open under the tally, and only its buttons leave it
     this.closeMenu();
