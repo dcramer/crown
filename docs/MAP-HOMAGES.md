@@ -537,3 +537,12 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **mapcheck** (6 seats, layouts 100–109, no flags): `flockNear` 38.8 for the corner seats, 37.8 for the flanks; `flockFar` 234.7 / 208.4 / 203.3; `foeNear` and `springFar` move by 0.1 (the glades cut).
 - **Test:** `tests/mire-lean.test.ts` (six flocks over seeds and layouts: the flanks' four twins, the corner's pair on the line, all on cleared land; the switch).
 
+### The Long Ice's Old Battlefield (`longice:-wrecks`, 2026-12-09)
+
+- **What:** the last war's engines frozen along each bank, three to a hall's quarter: a broken trebuchet with 150 gold, another with 250, and a toppled golem with 400. Workers standing beside a wreck strip it for their own side as they stand there, 4 gold a second each (the Council's Ingeneers 8), up to three at a wreck, unless a foe stands there too. Stripped bare, it is gone; past half, it is drawn picked over. There is no new order: a worker moved beside a wreck works it, and the wreck belongs to no one. The plan's "reclaim shimmer" waits; the wreck's picked-over look shows the work instead.
+- **Where:** `longice.ts` `wreckAt`: the 2×2 spot nearest each mark ([44, 62], [60, 80], [74, 94]) on firm land of one level off the road and the ice, wood cut, clear of sites and of the other wrecks, kept off both creases, whose three twins (turned half round, reflected for the south hall, and that turned) are open too. On most seeds and layouts that is [44, 62], [58, 81] and [74, 94]. The golem lies within reach of the bank's warg lair on every quarter, so the richest wreck is guarded.
+- **mapcheck** (4 seats, layouts 100–109, no flags): `wreckNear` 59.1 / 63.8 and `wreckFar` 199.5 / 196.4 for the west and south seats; `foeNear` 160.4 → 161.9 on every seat; `ley2` and `woodFoe` move by 0.1–0.3.
+- **Usage counter:** `wrecks.gold` (floor 100 gold a game), judged in a `wrecks` scenario when ai-design adds one.
+- **Test:** `tests/longice-lean.test.ts` (twelve wrecks in their four-twin sets, the same gold across a set, on open land, over seeds and layouts; the switch; two workers strip at twice one's rate, an Ingeneer as fast as two, a foe stops them, stripped bare it is gone).
+- **Determinism:** the Long Ice stage puts two workers of side 0 at one wreck and one of side 1 at another, and walks a side-1 soldier up to contest the first.
+

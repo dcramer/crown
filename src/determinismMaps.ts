@@ -223,6 +223,14 @@ export const thinStage = {
         const p = g.landNear(c.x + (t ? 16 : -16) + (i % 3) * 2, c.z + (t ? -16 : 16) + Math.floor(i / 3) * 2, 6);
         if (p) g.spawnUnit(i % 3 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
       }
+    // and the Old Battlefield: two workers of side 0 stripping one wreck, one of side 1 at another, and a side-1
+    // soldier walking up to contest the first (Wrecks.ts)
+    const [w0, w1] = g.entities.filter((e): e is Building => e instanceof Building && e.key === 'wreck');
+    if (!w0 || !w1) return;
+    for (const k of [1, -1]) g.spawnUnit('worker', 0, g.players[0].faction, w0.cx + k * 2.6, w0.cz);
+    g.spawnUnit('worker', 1, g.players[1].faction, w1.cx + 2.6, w1.cz);
+    const r = g.spawnUnit('melee', 1, g.players[1].faction, w0.cx, w0.cz + 20);
+    g.apply(1, moveCmd([r], w0.cx, w0.cz + 2.6, 'move'));
   },
   drive(g: Game) {
     if (g.frameNo !== 3 * 60) return;

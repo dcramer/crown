@@ -179,6 +179,7 @@ Each map leaning toward one classic RTS, or a medley, and a palette of neutral m
 - the Moot's Stray Flocks (`moot:-flocks`): three sheep before each hall, claimed by the first side to reach them, walked home for 100 gold each.
 - the Mirefields' Stray Flocks (`mire:-flocks`): the same, in the reeds before each of the six halls.
 - the Long Ice's Shallow Seams (`longice:-shallow`): a row of three small veins on each side's line to the middle.
+- the Long Ice's Old Battlefield (`longice:-wrecks`): wrecks along each bank, stripped of their gold by workers standing beside them.
 - the Wheelfen's Tar Derrick (`wheel:-tech`): on the Wheel's pier, reached over whichever causeway is drained.
 - the Crowned Ring's Relic Shrines (`ring:-shrines`): one by the lake shore in each sector.
 

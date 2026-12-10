@@ -677,6 +677,83 @@ function wallow(p: Pix, F: number) {
   }
 }
 
+/** Snow lying on whatever of `p` is open to the sky: the topmost pixel of each column's runs, and one under it. */
+function snowed(p: Pix, k: number) {
+  for (let x = 0; x < p.w; x++)
+    for (let y = 1; y < p.h; y++) {
+      const v = p.get(x, y);
+      const up = p.get(x, y - 1);
+      if (!v || (v & 0xffffff) === INK || (up && (up & 0xffffff) !== INK)) continue;
+      if (hash2(x, y, k) < 0.75) p.set(x, y, SNOW[2]);
+      if (hash2(x, y, k + 1) < 0.4 && p.get(x, y + 1) && (p.get(x, y + 1) & 0xffffff) !== INK) p.set(x, y + 1, SNOW[1]);
+    }
+}
+
+/** A trebuchet of the last war, broken where it fell: the frame's beams askew, the arm snapped and pointing up out of
+ * it, a wheel on its side and the counterweight box burst. `bare`: picked over, the arm and box carted off. */
+function trebuchetWreck(bare: boolean) {
+  return (p: Pix, F: number) => {
+    layer(p, (q) => q.ellipse(16, F + 17, 14, 6, (x, y) => (hash2(x, y, 111) < 0.3 ? EARTH[0] : EARTH[1])), false);
+    layer(p, (q) => {
+      // the frame: two long beams crossed where they fell, a third short one
+      for (let d = 0; d < 2; d++) {
+        q.line(3, F + 19 + d, 27, F + 11 + d, d ? TIMBER[1] : TIMBER[3]);
+        q.line(6, F + 11 + d, 26, F + 20 + d, d ? TIMBER[0] : TIMBER[2]);
+      }
+      q.line(10, F + 21, 17, F + 22, TIMBER[2]);
+      // a wheel on its side: an iron-shod rim, spokes, the hub
+      q.ellipse(7, F + 19, 4, 2.4, (x, y, nx, ny) => (nx * nx + ny * ny > 0.5 ? IRON[1] : TIMBER[1]));
+      q.set(7, F + 19, IRON[2]);
+      if (bare) return;
+      // the snapped arm standing up out of the wreck, splintered at its end
+      for (let d = 0; d < 2; d++) q.line(15 + d, F + 16, 22 + d, F - 4, d ? TIMBER[1] : TIMBER[3]);
+      q.set(22, F - 5, TIMBER[3]);
+      q.set(24, F - 5, TIMBER[2]);
+      q.set(23, F - 6, TIMBER[3]);
+      // the counterweight box, burst, its stones spilled
+      q.rect(19, F + 15, 7, 5, (x, y) => (y === F + 15 ? TIMBER[3] : x === 19 ? TIMBER[1] : TIMBER[2]));
+      q.rect(20, F + 16, 5, 3, (x, y) => (hash2(x, y, 112) < 0.5 ? ROCK[2] : ROCK[3]));
+      for (const [x, y] of [[27, F + 21], [25, F + 22], [28, F + 19]]) q.set(x, y, ROCK[3]);
+    });
+    snowed(p, 113);
+  };
+}
+
+const BRONZE = [0x2a3a30, 0x3e5646, 0x587a62, 0x7aa080];
+
+/** A golem of the last war, toppled on its back: the great stone barrel of its body banded in bronze gone green, its
+ * rune slot dark, an arm flung out, the head rolled off beside it. `bare`: picked over, only the body left. */
+function golemWreck(bare: boolean) {
+  return (p: Pix, F: number) => {
+    layer(p, (q) => q.ellipse(16, F + 17, 14, 6, (x, y) => (hash2(x, y, 121) < 0.3 ? EARTH[0] : EARTH[1])), false);
+    // its legs, two stone pillars with bronze feet, stuck out to the right, one bent under
+    layer(p, (q) => {
+      q.rect(22, F + 10, 8, 4, (x, y) => (x >= 28 ? BRONZE[2] : y === F + 10 ? DRESSED[3] : DRESSED[1]));
+      q.rect(21, F + 16, 6, 4, (x, y) => (x >= 25 ? BRONZE[1] : y === F + 16 ? DRESSED[2] : DRESSED[0]));
+    });
+    layer(p, (q) => {
+      if (!bare) {
+        // an arm flung up over its head, the stone fist on the ground beyond
+        q.rect(5, F + 5, 4, 8, (x, y) => (x === 5 ? DRESSED[1] : y === F + 5 ? DRESSED[3] : DRESSED[2]));
+        q.ellipse(7, F + 4, 3, 2.5, (x, y, nx, ny) => (ny < 0 ? DRESSED[3] : DRESSED[1]));
+      }
+      // the body, a great barrel of dressed stone on its back: two bronze bands, the rune slot gone dark
+      q.ellipse(15, F + 14, 9, 6.5, (x, y, nx, ny) => (ny < -0.4 ? DRESSED[3] : ny > 0.5 ? DRESSED[0] : nx < -0.6 ? DRESSED[1] : DRESSED[2]));
+      for (const bx of [11, 19]) for (let y = F + 8; y <= F + 20; y++) if (q.get(bx, y)) q.set(bx, y, y < F + 11 ? BRONZE[3] : BRONZE[1]), q.set(bx + 1, y, BRONZE[2]);
+      q.rect(14, F + 12, 3, 3, VOID);
+      q.set(15, F + 13, 0x3a2e4a);
+    });
+    if (!bare)
+      layer(p, (q) => {
+        // the head, knocked askew at the shoulders: a squat helm, its eye slit dark where its light was
+        q.ellipse(5, F + 16, 4, 3.5, (x, y, nx, ny) => (ny < -0.3 ? DRESSED[3] : nx > 0.4 ? DRESSED[1] : DRESSED[2]));
+        q.rect(3, F + 16, 4, 1, VOID);
+        q.set(5, F + 13, BRONZE[3]);
+      });
+    snowed(p, 123);
+  };
+}
+
 /** The boulders heaped across a Rockfall's slot. */
 const HEAP: Boulder[] = [
   [16, 30, 12, 10, 71],
@@ -717,6 +794,8 @@ export function featureHero(k: BuildingKey, links: number): Hero | null {
   if (k === 'spring') return hero(2, 8, spring);
   if (k === 'pool') return hero(2, 8, (p, F) => basin(p, F, POOL_WATER));
   if (k === 'wallow') return hero(2, 2, wallow);
+  // (a wreck's links: 1 a golem, else a trebuchet; plus 2 once picked over)
+  if (k === 'wreck') return hero(2, 10, links & 1 ? golemWreck((links & 2) > 0) : trebuchetWreck((links & 2) > 0));
   if (k === 'goldmine' && links)
     return hero(3, 18, (p, F, S) => {
       goldMine(p, F, S);

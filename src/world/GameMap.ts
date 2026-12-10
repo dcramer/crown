@@ -128,6 +128,8 @@ export class GameMap {
   readonly wallows: { tx: number; tz: number }[] = [];
   /** Stray Flocks (moot.ts): where each flock of sheep grazes, the tile at its middle (src/core/Flocks.ts). */
   readonly flocks: { tx: number; tz: number }[] = [];
+  /** The Old Battlefield (longice.ts): each wreck's 2×2 footprint and the gold in it (src/core/Wrecks.ts). */
+  readonly wrecks: { tx: number; tz: number; gold: number }[] = [];
   /** Relic Shrines (src/core/Shrines.ts), 2×2 plinths each holding a relic, top-left tiles. Empty on most maps. */
   readonly shrines: { tx: number; tz: number }[] = [];
   /** How many times as often strongboxes turn up (Sites.ts), and how many more may lie about at once. */

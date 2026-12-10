@@ -6,11 +6,12 @@
  *   stretches breaks under a crowd (src/core/Shifts.ts `thin`) and freezes again a minute and a half later;
  * - each side's two halls stand on terraces in its half, the west hall and the south hall, a shared vein between;
  * - spruce woods and outcrops split each half into three lanes down to the ice; rich veins on the banks;
- * - a row of Shallow Seams, small veins quick to work out, on each side's line from its corner to the middle.
+ * - a row of Shallow Seams, small veins quick to work out, on each side's line from its corner to the middle;
+ * - the Old Battlefield: wrecks of the last war along each bank, for workers to strip (src/core/Wrecks.ts).
  * Every seat is alike: the west hall's quarter is written out here, the south hall's is its reflection across the
  * line from the south-west corner to the middle, and duel.ts mirrors both for the far side.
  */
-import { N, type GameMap } from './GameMap';
+import { Ground, N, type GameMap } from './GameMap';
 import { generateDuel, type DuelSpec, type P } from './duel';
 
 const M = 255;
@@ -127,6 +128,49 @@ export function generateLongIce(map: GameMap, seed: number, layout = 0) {
     map.mines.push({ tx, tz, gold: SHALLOW }, { tx: M - 2 - tx, tz: M - 2 - tz, gold: SHALLOW });
     map.shallow.push({ tx, tz }, { tx: M - 2 - tx, tz: M - 2 - tz });
   }
+  // and the Old Battlefield (the reclaim): the last war's wrecks frozen along each bank, nearer the halls the poorer
+  // (src/core/Wrecks.ts); each with its three twins, so both of a side's halls and the far side's find them alike
+  for (const [mark, gold] of WRECKS) {
+    const at = wreckAt(map, mark);
+    if (at) for (const [tx, tz] of twins4(at)) map.wrecks.push({ tx, tz, gold });
+  }
+}
+
+/** Where the west hall's quarter wants its wrecks along the bank, and the gold in each. */
+const WRECKS: [P, number][] = [
+  [[44, 62], 150],
+  [[60, 80], 250],
+  [[74, 94], 400],
+];
+
+/** A 2×2 footprint's twins: itself, turned half round, reflected (the south hall's), and that turned. */
+const twins4 = ([tx, tz]: P): P[] => [[tx, tz], [M - 1 - tx, M - 1 - tz], [M - 1 - tz, M - 1 - tx], [tz, tx]];
+
+/** The 2×2 spot nearest `mark` on firm land of one level with a tile round it (wood is cut), off the road and the ice,
+ * clear of every site and wreck, whose three twins are too, and far enough from both creases to stay four. */
+function wreckAt(map: GameMap, [mx, mz]: P): P | null {
+  const sites = [...map.mines, ...map.villages, ...map.lairs].map((v) => ({ ...v, s: 3 })).concat([...map.leys, ...map.ruins, ...map.wrecks].map((v) => ({ ...v, s: 2 })));
+  const open = (tx: number, tz: number) => {
+    for (let z = tz - 1; z < tz + 3; z++)
+      for (let x = tx - 1; x < tx + 3; x++) {
+        const i = z * N + x;
+        if (!map.woodFree(x, z) || map.road[i] || map.ground[i] === Ground.Ice || map.level[i] !== map.level[tz * N + tx]) return false;
+      }
+    return sites.every((o) => o.tx >= tx + 6 || o.tx + o.s + 4 <= tx || o.tz >= tz + 6 || o.tz + o.s + 4 <= tz);
+  };
+  for (let r = 0; r < 12; r++)
+    for (let dz = -r; dz <= r; dz++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        const tx = mx + dx,
+          tz = mz + dz;
+        if (Math.abs(tx + tz - (M - 1)) < 8 || Math.abs(tx - tz) < 4) continue;
+        const all = twins4([tx, tz]);
+        if (!all.every(([x, z]) => open(x, z))) continue;
+        for (const [x0, z0] of all) for (let z = z0 - 1; z < z0 + 3; z++) for (let x = x0 - 1; x < x0 + 3; x++) map.trees[z * N + x] = 0;
+        return [tx, tz];
+      }
+  return null;
 }
 
 /** Up to three spots on the line tx + tz = M − 2 (a 3×3 footprint's own reflection), each land or wood off the road, one

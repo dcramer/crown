@@ -168,6 +168,7 @@ export const MAPS: readonly MapInfo[] = [
     theme: 'winter',
     features: [
       { id: 'thin', name: 'the thin ice', off: (map) => dropShifts(map, 'thin') },
+      { id: 'wrecks', name: 'the Old Battlefield', off: (map) => void (map.wrecks.length = 0) },
       {
         id: 'shallow',
         name: 'the Shallow Seams',

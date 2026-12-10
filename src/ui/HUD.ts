@@ -1,4 +1,5 @@
 import { WALLOW } from '../core/Wallows';
+import { WRECK } from '../core/Wrecks';
 import * as THREE from 'three';
 import { RIME } from '../core/Rime';
 import { confirmDialog, openSettings, uiScale } from './dialogs';
@@ -2297,6 +2298,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     watchstone: `Stand beside it with no foe there and see ${STONE.sight} tiles around it. It wears its holder's colour for all to see, hidden or not.`,
     spring: `Anyone's units within ${SPRING.reach} tiles heal ${SPRING.hp} health a second, foes included. Nobody owns it.`,
     wallow: `Two wild boars keep to this mud. Strike one and it fights back; each slain pays ${WALLOW.gold} gold.`,
+    wreck: `An engine of the last war, frozen where it fell, gold still in it. Workers standing beside it strip it, ${WRECK.rate} gold a second each (Ingeneers twice that), up to ${WRECK.crew} at once, unless a foe stands there too.`,
     pool: `Anyone's casters within ${SPRING.reach} tiles regain ${SPRING.mana} aether a second, foes included. Nobody owns it.`,
     shrine: `Stand beside it with no foe there, and while its relic rests on it your units within ${SHRINE.aura} tiles see a tenth farther. A Monastery's Monk may lift the relic and carry it home.`,
     rocks: 'Boulders shutting a narrow way through the ridge. Order an army to break them and the way is open for good.',
