@@ -83,6 +83,13 @@ export class GameMap {
   readonly crossings: { x: number; z: number; ux: number; uz: number; hw: number; len: number; kind: 'bridge' | 'ford'; broken?: boolean; tiles?: number[] }[] = [];
   /** Road tiles: quicker going. */
   readonly road = new Uint8Array(N * N);
+  /**
+   * Bocage (tithefields.ts): a low earth bank per tile, walked round but shot over. Counted into `occupied` once the
+   * map is laid, so nothing walks, builds or grows on one; beside one a Company man is in cover (Company.ts).
+   */
+  readonly banks = new Uint8Array(N * N);
+  /** Old shell craters: open ground, and cover for a Company man standing in one (Company.ts). */
+  readonly craters = new Uint8Array(N * N);
   readonly starts: { tx: number; tz: number }[] = [];
   readonly mines: MineSpot[] = [];
   /** Neutral villages (3×3) and ley stones (2×2), top-left tiles. */
@@ -225,6 +232,7 @@ export class GameMap {
       if (!feature) throw new Error(`${info.name} has no feature "${f}" (it has: ${info.features?.map((x) => x.id).join(', ') || 'none'})`);
       feature.off(this);
     }
+    for (let i = 0; i < N * N; i++) if (this.banks[i]) this.occupied[i]++;
     this.computeComponents();
   }
 

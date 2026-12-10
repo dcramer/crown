@@ -222,6 +222,17 @@ export const MAPS: readonly MapInfo[] = [
     max: 8,
     theme: 'autumn',
     sides: 2,
+    features: [
+      {
+        id: 'bocage',
+        name: 'the Bocage and Craters',
+        // the old hedgerows of trees again, and no craters
+        off: (map) => {
+          for (let i = 0; i < map.banks.length; i++) if (map.banks[i]) [map.banks[i], map.trees[i]] = [0, 1];
+          map.craters.fill(0);
+        },
+      },
+    ],
     generate: (map, seed, sides, layout) => generateTithefields(map, seed, sides, layout),
   },
   {

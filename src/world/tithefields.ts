@@ -65,10 +65,22 @@ const TITHEFIELDS: ManySpec = {
     [248, 238, 14],
   ],
   hedges: [
-    // field boundaries between the lanes, each with a gap halfway
-    { pts: [[68, 134], [68, 162]], w: 1.2, gaps: [[68, 148]] },
-    { pts: [[188, 134], [188, 162]], w: 1.2, gaps: [[188, 148]] },
-    { pts: [[128, 146], [128, 162]], w: 1.2, gaps: [] },
+    // field boundaries between the lanes, each with a gap halfway: Bocage, earth banks (`tithe:-bocage` makes them
+    // the old hedgerows of trees)
+    { pts: [[68, 134], [68, 162]], w: 1.2, gaps: [[68, 148]], bank: true },
+    { pts: [[188, 134], [188, 162]], w: 1.2, gaps: [[188, 148]], bank: true },
+    { pts: [[128, 146], [128, 162]], w: 1.2, gaps: [], bank: true },
+  ],
+  // the last war's shell craters in the fields, mirrored east to west: off the lanes' roads and the sites
+  craters: [
+    [119, 156],
+    [137, 156],
+    [76, 144],
+    [180, 144],
+    [39, 142],
+    [217, 142],
+    [104, 160],
+    [152, 160],
   ],
   clear: [],
   wood: -0.2,

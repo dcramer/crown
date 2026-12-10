@@ -151,6 +151,45 @@ test('cover: a Company man beside the trees, in a squad or not, takes less from 
   s.dispose();
 });
 
+test('Bocage and Craters: a man in an old crater, or beside an earth bank, is in cover, and those blows are the map\'s count', () => {
+  const { s, co } = company();
+  const m = s.game.map;
+  // open ground: nothing within three tiles (the map's own cover)
+  const open = (tx: number, tz: number) => {
+    for (let z = tz - 3; z <= tz + 3; z++) for (let x = tx - 3; x <= tx + 3; x++) if (!m.landFree(x, z)) return false;
+    return true;
+  };
+  let at: { tx: number; tz: number } | null = null;
+  for (let i = 0; i < N * N && !at; i++) {
+    const tx = i % N,
+      tz = Math.floor(i / N);
+    if (tx > 20 && tz > 20 && tx < 230 && tz < 230 && open(tx, tz) && open(tx + 6, tz)) at = { tx, tz };
+  }
+  assert.ok(at);
+  // a crater under one man, a bank beside the other (laid as the map lays them: a bank counts in `occupied`)
+  m.craters[at.tz * N + at.tx] = 1;
+  const bank = at.tz * N + at.tx + 7;
+  m.banks[bank] = 1;
+  m.occupied[bank]++;
+  const dug = s.spawn('caster', 0, (at.tx + 0.5) * TILE, (at.tz + 0.5) * TILE),
+    lee = s.spawn('caster', 0, (at.tx + 6.5) * TILE, (at.tz + 0.5) * TILE);
+  s.order(0, [dug, lee], { type: 'standGround' });
+  s.step(1);
+  assert.ok(co.inCover(dug), 'in the crater');
+  assert.ok(co.inCover(lee), 'beside the bank');
+  const archer = s.spawn('ranged', 1, dug.pos.x + 30, dug.pos.z + 30);
+  const blows = () => usageOf(s.game, 0, 'coin', 'tithe')['bocage.blows'];
+  assert.equal(blows(), 0);
+  assert.equal(co.taken(dug, 100, archer), 100 * ZERO.cover);
+  assert.equal(co.taken(lee, 100, archer), 100 * ZERO.cover);
+  assert.equal(blows(), 2);
+  // out of the crater, in the open: no cover
+  m.craters[at.tz * N + at.tx] = 0;
+  s.step(1);
+  assert.ok(!co.inCover(dug), 'still in cover with the crater gone');
+  s.dispose();
+});
+
 test("the Shearman: a man beside his side's war wagon is in cover, a foe's gives none, and volleys don't pin it", () => {
   const { s, co } = company();
   const m = s.game.map;

@@ -77,7 +77,7 @@ The squad sizes follow CoH's logic:
   - A foe who stands 5 s on a stake with none of ours there pulls it down (Outriders 2.5 times quicker).
   - A Spyglass Balloon within 6 tiles of a linked stake makes it an observation post, paying half as much again.
   - The HQ still pays its toll.
-- **Cover:** any Company infantry next to trees or anything solid (a building, a wall, a Pavise) keeps 60% of a ranged blow. The **Pavise** fills the `wall` slot: 75 gold, built by Pikeneers.
+- **Cover:** any Company infantry next to trees or anything solid (a building, a wall, a Pavise, a Tithefields bank) or standing in an old crater keeps 60% of a ranged blow (the Bocage: `bocage.blows`, docs/MAP-HOMAGES.md). The **Pavise** fills the `wall` slot: 75 gold, built by Pikeneers.
 - **Suppression and the pin:**
   - Every Ribald Gun volley, and every Hired Drake blow, suppresses infantry for 3 s: half pace, half a blow.
   - Six volleys running **pin** the man's whole squad. Pinned men lie flat and neither move nor fire until the volleys stop and the suppression lifts.

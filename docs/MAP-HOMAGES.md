@@ -565,6 +565,15 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Test:** `tests/march-lean.test.ts`: placement on every seed and layout tested, the twins, the switch, and a Crown, Wellwrought and Thornwild worker each raising a well on a seep (a Gnash worker raises none on any ley site in the scenario, seep or not: not this feature's).
 - **Determinism:** the tide stage has each side raise a well on its moat seep.
 
+### The Tithefields' Bocage and Craters (`tithe:-bocage`, 2026-12-09)
+
+- **What:** the hedgerows between the lanes are earth banks, a tile or two wide, turfed with a thorn hedge along the crest: walked round by everyone (Thornwild too) and shot over, as the hedgerows of trees were walked round. Sixteen old shell craters lie in the fields, open ground. Beside a bank or in a crater, a Company man is in cover (`Company.ts`: the same 60% of a ranged blow as beside trees or a wall). For every other people a bank is only a bank to walk round.
+- **Where:** `many.ts`: a hedge with `bank` lays `GameMap.banks` along its line (half-width 0.75) instead of trees, open at its gaps and the roads; `craters` (sector 0's centres, turned with the rest) lay `GameMap.craters` in discs of 1.6 tiles on firm ground off the roads and banks, taking any tree there. `GameMap.generate` counts every bank into `occupied`, so nothing walks, builds, plants or grows crystal on one. `tithefields.ts`: the three hedges as banks, and eight craters a half, mirrored east to west, in the fields between the sites.
+- **Look:** code-drawn until the art comes (`props.ts` `bankStamp`, `craterStamp`, placed by `PixelTerrain.placeDecor`): a bank tile knows which sides go on, so a run of them reads as one bank; a crater is a scorched dish in a ring of thrown earth.
+- **Usage counter:** `bocage.blows`, ranged blows a Company side's men took softened behind a bank or in a crater (the Tithefields, floor 1).
+- **Test:** `tests/tithe-lean.test.ts`: banks and sixteen craters on every seed and layout tested, turned half round, a bank walked by nobody, a crater open ground, neither on a site, and the switch (the hedgerows are trees again). `tests/company.test.ts`: a man in a crater and a man beside a bank in cover, and the count.
+- **Not yet:** craters left by fights (siege shells, the Moot's char), and a mapcheck for cover near each seat (`bocage` in the table above). Nor does the Company's AI step into a bank's lee on its own (its squads take cover where they stand).
+
 ### The Vale's Fold Doors (`vale:-doors`, 2026-12-09)
 
 - **What:** a pair of old stone arches, a dark blur folded inside each (`hero/neutral.ts` `foldDoor`). Anything on the ground that stands still, idle, within 2.5 tiles of one for 3 seconds steps out in front of the other with a violet burst. Anyone may use either. A group goes through as each member's own wait ends, and the only order needed is a move to the arch. A unit that came through can't go back until it steps away from the arch; units walking past, fighting or busy never go. Workers count too: a raid can bring its own builder.
