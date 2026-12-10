@@ -4,6 +4,10 @@
  * stage, its hurt, its dying) and lets off the smoke, fire and motes that go with it. The sim never sees any
  * of it; a headless game has none.
  */
+import { herder } from '../core/Flocks';
+import { WRECK } from '../core/Wrecks';
+import { isMarket } from '../core/Market';
+import { denGrade } from '../core/Dens';
 import * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Entity } from '../entities/Entity';
@@ -321,7 +325,7 @@ export class Looks {
     const g = this.g;
     let model: Model;
     if (e instanceof Unit) {
-      model = this.art.unit(e.key, tableOf(e.faction), e.team, unitVariant(e) || undefined);
+      model = this.art.unit(e.key, tableOf(e.faction), drawnSide(e), unitVariant(e) || undefined);
       if (model.sprite) model.sprite.icon = iconCell(e);
     } else {
       const links = this.linksOf(e as Building);
@@ -381,7 +385,7 @@ export class Looks {
     if (variant !== l.key) {
       const vis = m.root.visible;
       this.scene.remove(m.root);
-      l.model = this.art.unit(u.key, tableOf(u.faction), u.team, (l.key = variant) || undefined);
+      l.model = this.art.unit(u.key, tableOf(u.faction), drawnSide(u), (l.key = variant) || undefined);
       place(l.model.root, u.pos);
       l.model.root.visible = vis;
       this.show(l);
@@ -429,6 +433,8 @@ export class Looks {
    * high bits (hero/empire.ts), with a Monastery's housed relics in the low ones.
    */
   private linksOf(b: Building) {
+    // (a Market Road's village draws its stalls)
+    if (b.key === 'village') return isMarket(this.g, b) ? 1 : 0;
     if (b.neutral) return featureLinks(this.g, b);
     const low = b.key === 'wall' || b.key === 'farm' ? b.links : 0;
     // (a Council Mass Exactor's Mark II is drawn as its variant)
@@ -557,6 +563,8 @@ export class Looks {
   private builtStage(b: Building): Stage {
     // a Company camp packing strikes its canvas a stage at a time over the pack
     if (b.packAt >= 0 && strikes(b.faction, b.key)) return STRIKES[Math.min(2, Math.floor(((this.g.time - b.packAt) / PACK.pack) * 3))];
+    // (a Shallow Seam looks thin from the start: it is)
+    if (b.key === 'goldmine' && b.gold > 0 && this.g.map.shallow.some((s) => s.tx === b.tx && s.tz === b.tz)) return 'thin';
     if (b.key === 'goldmine' || (b.key === 'mineworks' && !isCamp(b))) return veinLook(b.gold);
     if (b.key === 'farm' && b.faction === 'wild') return this.g.elms.wellLook(b);
     return 'built';
@@ -576,8 +584,20 @@ function featureLinks(g: Game, b: Building): number {
   }
   if (b.key === 'rocks') return b.hp > (b.maxHp * 2) / 3 ? 0 : b.hp > b.maxHp / 3 ? 1 : 2;
   if (b.key === 'goldmine') return seamYield(g, b) > 1 ? 1 : 0;
+  // a lair's grade, by the bones at its mouth (Dens.ts)
+  if (b.key === 'lair') return denGrade(g, b) ?? 0;
+  // a ley site in the shallows is a Black Seep's tar pool
+  if (b.key === 'leystone') return g.map.seeps.some((s) => s.tx === b.tx && s.tz === b.tz) ? 1 : 0;
+  // a wreck: a golem if it lay with the most gold in it, else a trebuchet; past half stripped, picked over
+  if (b.key === 'wreck') {
+    const w = g.map.wrecks.find((v) => v.tx === b.tx && v.tz === b.tz);
+    return w ? (w.gold >= WRECK.golem ? 1 : 0) | (b.gold < w.gold / 2 ? 2 : 0) : 0;
+  }
   return 0;
 }
+
+/** A stray sheep walking home wears its herder's ribbon (Flocks.ts); every other unit its own side's colour. */
+const drawnSide = (u: Unit) => (u.key === 'critter' ? herder(u.game, u) : u.team);
 
 /** A held Watching Stone or Relic Shrine wears its holder's colour; everything else its own side's. */
 const drawnTeam = (b: Building, links: number) =>
@@ -618,6 +638,7 @@ export function trainedLook(f: Make, key: string, r: ReadonlySet<ResearchKey> | 
 
 /** A unit's look within its key, as its model is made for it: an uprooted ancient walks as the tree it was, an Empire unit wears its look. */
 export function unitVariant(u: Unit): string {
+  if (u.key === 'critter') return herder(u.game, u) === NEUTRAL ? '' : `herd${herder(u.game, u)}`;
   // a Company camp wagon is loaded with the camp it will set up as
   if (u.key === 'camp' && u.faction === 'coin') return campLoad(u.game.companies.cargo(u));
   if (u.faction === 'coin') return coinLook(u);

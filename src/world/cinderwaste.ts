@@ -7,11 +7,13 @@
  * - vents (src/core/Vents.ts) in the Scar and along the plain burst in mirrored pairs every minute or so;
  * - each hall on a mesa with two ramps; tar pools here and there;
  * - its ruins are tech buildings: Tar Derricks pay gold, Field Infirmaries mend (`map.tech`), and strongboxes turn up
- *   twice as often (`map.crates`).
+ *   twice as often (`map.crates`);
+ * - Wild Bitterium in the Scar, a field on each half (`map.bitterium`, Gnash.ts `wild`).
  * Everything below is on the south-west half; duel.ts mirrors it for the north-east.
  */
-import type { GameMap } from './GameMap';
+import { N, type GameMap } from './GameMap';
 import { generateDuel, type DuelSpec, type P } from './duel';
+import { layWild } from './bitterium';
 import { dcos, dsin } from '../core/dmath';
 
 const C = 127.5;
@@ -115,4 +117,6 @@ export function generateCinderwaste(map: GameMap, seed: number, layout = 0) {
   map.tech = true;
   // and its strongboxes (the crates) turn up twice as often
   map.crates = 2;
+  // and Wild Bitterium in the Scar: a field on each half, turned half round
+  layWild(map, [106, 138], ([x, z]) => [[x, z], [N - 1 - x, N - 1 - z]]);
 }

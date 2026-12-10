@@ -8,9 +8,11 @@
  * - marsh along the rivers and round the mere, a rich vein under a lair on each corner's shore of it.
  * Twist: the Wellwrights' Wheel. A water-wheel on a pier in the mere still drives their sluices: at each bell it
  * drains one causeway across the mere and floods the other, so it joins one pair of opposite corners at a time
- * (src/core/Shifts.ts, 'sluice').
+ * (src/core/Shifts.ts, 'sluice'). A Tar Derrick on the pier pays whoever holds it (src/core/Sites.ts), and Wild
+ * Bitterium lies in each corner's fen, a field toward each hall's ford (src/world/bitterium.ts).
  */
-import { Ground, type GameMap } from './GameMap';
+import { Ground, N, type GameMap } from './GameMap';
+import { layWild } from './bitterium';
 import { generateMany, type ManySpec, type P } from './many';
 
 /** The mere's radius, the pier's at its heart, and the Wheel's half-width (tiles). */
@@ -101,9 +103,17 @@ const WHEELFEN: ManySpec = {
       for (const i of tiles) map.ground[i] = Ground.Water;
       map.shifts.push({ kind: 'sluice', tiles, phase: k ^ first });
     });
+    // the Command & Conquer homage (docs/MAP-HOMAGES.md): a Tar Derrick on the pier, the heart of the turn, reached
+    // only over a drained causeway, so whichever pair of corners the wheel joins can take it until the next bell
+    map.derricks.push({ tx: c - 1, tz: c - 1 });
   },
 };
 
 export function generateWheelfen(map: GameMap, seed: number, sides: number, layout: number) {
   generateMany(map, seed, sides, layout, WHEELFEN);
+  // Wild Bitterium (the Command & Conquer lean): a field in each corner's fen toward each hall's ford, mirrored across
+  // the corner's diagonal and turned a quarter at a time
+  const mirror = ([x, z]: P): P => [N - 1 - z, N - 1 - x],
+    turn = ([x, z]: P): P => [N - 1 - z, x];
+  layWild(map, [70, 160], (p) => [p, turn(p), turn(turn(p)), turn(turn(turn(p)))].flatMap((q) => [q, mirror(q)]));
 }

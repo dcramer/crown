@@ -108,7 +108,27 @@ export class MemoryStore implements Store {
       }
       case 'ZRANGE': {
         const m = e?.v instanceof Map ? e.v : new Map<string, number>();
-        return [...m.entries()].sort((x, y) => x[1] - y[1]).flatMap(([id, s]) => [id, String(s)]);
+        const all = [...m.entries()].sort((x, y) => x[1] - y[1]);
+        const at = (i: number) => (i < 0 ? all.length + i : i);
+        const part = all.slice(Math.max(0, at(Number(a[0]))), at(Number(a[1])) + 1);
+        return a.some((x) => String(x).toUpperCase() === 'WITHSCORES') ? part.flatMap(([id, s]) => [id, String(s)]) : part.map(([id]) => id);
+      }
+      case 'ZREMRANGEBYSCORE': {
+        const m = e?.v instanceof Map ? e.v : null;
+        const lo = a[0] === '-inf' ? -Infinity : Number(a[0]);
+        const hi = a[1] === '+inf' ? Infinity : Number(a[1]);
+        let n = 0;
+        for (const [id, sc] of m ?? []) if (sc >= lo && sc <= hi && m!.delete(id)) n++;
+        return n;
+      }
+      case 'ZREMRANGEBYRANK': {
+        const m = e?.v instanceof Map ? e.v : null;
+        if (!m) return 0;
+        const all = [...m.entries()].sort((x, y) => x[1] - y[1]);
+        const at = (i: number) => (i < 0 ? all.length + i : i);
+        const gone = all.slice(Math.max(0, at(Number(a[0]))), at(Number(a[1])) + 1);
+        for (const [id] of gone) m.delete(id);
+        return gone.length;
       }
       case 'RPUSH': {
         const l = Array.isArray(e?.v) ? e.v : [];

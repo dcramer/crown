@@ -1020,3 +1020,81 @@ export function spoilStamps(gold = true): { west: Doodad; east: Doodad; scree: D
   });
   return { west, east, scree };
 }
+
+/**
+ * Bocage (the Tithefields): one tile of a low earth bank, turfed, a tangle of thorn along its crest, lit on its upper
+ * left. `open` says which sides have no bank beside them (1 north, 2 east, 4 south, 8 west): those fall away as bare
+ * earth, so a run of tiles reads as one bank whichever way it goes. Code-drawn until the art comes.
+ */
+export function bankStamp(open: number, seed: number): Doodad {
+  // (a step darker than the fields round it, no more: darker still, a bank read as a black slab)
+  const TURF = [0x4e5226, 0x60662e, 0x737836, 0x868a40];
+  const EARTH = [0x4a3a28, 0x5e4a32, 0x74603e];
+  const THORN = [0x262a16, 0x343a1e, 0x46502a];
+  const n = open & 1,
+    e = open & 2,
+    so = open & 4,
+    w = open & 8;
+  const p = new Pix(16, 16);
+  // the crest runs along the bank: north-south where it goes on both north and south, east-west where it goes on both
+  // ways across; at an end or a corner, a knot of it (a bank two tiles wide goes on to one side as well: no crest that way)
+  const ns = !n && !so,
+    ew = !e && !w;
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      // rounded where two open sides meet
+      if ((n && w && x + y < 3) || (n && e && 15 - x + y < 3) || (so && w && x + 15 - y < 3) || (so && e && 30 - x - y < 3)) continue;
+      // the flanks: the open sides fall away as bare earth, lit to the north and west, in shade to the south and east
+      const fl = w && x < 3 ? 2 : n && y < 2 ? 2 : e && x > 12 ? 0 : so && y > 12 ? 0 : -1;
+      if (fl >= 0) {
+        p.set(x, y, EARTH[hash2(x + seed * 16, y, 79) < 0.25 ? Math.max(0, fl - 1) : fl]);
+        continue;
+      }
+      // turf, lit toward its upper left, with a little grain
+      const lit = (w ? (8 - x) / 16 : 0) + (n ? (8 - y) / 16 : 0) - (e ? (x - 8) / 16 : 0) - (so ? (y - 8) / 16 : 0);
+      // (tussocks: grain in pairs of pixels, so the turf reads as grass and not as dressed stone)
+      const k = Math.max(0, Math.min(3, Math.round(1.6 + lit * 3 + (hash2((x >> 1) + seed * 8, y, 80) - 0.5) * 2)));
+      p.set(x, y, TURF[k]);
+    }
+  // the thorn along the crest, on the middle of the bank (a bank two tiles wide: on the edge the two share), a few
+  // faded hips in it
+  const cx = w && !e ? 15.5 : e && !w ? -0.5 : 7.5,
+    cy = n && !so ? 15.5 : so && !n ? -0.5 : 7.5;
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const d = ns && ew ? Math.min(Math.abs(x - cx), Math.abs(y - cy)) : ns ? Math.abs(x - cx) : ew ? Math.abs(y - cy) : Math.hypot(x - cx, y - cy) - 2;
+      // the hedge in clumps (a 2-pixel hash), lit on its upper left
+      const clump = hash2((x >> 1) + seed * 8, y >> 1, 81);
+      if (d < 3.5 && p.has(x, y) && clump < 0.78 - d * 0.2) p.set(x, y, THORN[x < cx && hash2(x, y, 82) < 0.5 ? 2 : hash2(x, y + seed * 16, 82) < 0.5 ? 0 : 1]);
+    }
+  if (hash2(seed, open, 83) < 0.6) p.set(5 + Math.floor(hash2(seed, open, 84) * 6), 5 + Math.floor(hash2(seed, open, 85) * 6), 0x5e3022);
+  return { pix: p, ax: 0, ay: 0 };
+}
+
+/**
+ * An old shell crater (the Tithefields' fields): a shallow scorched dish in a ring of thrown-up earth, lit on its
+ * upper left, a clod or two kicked out past the rim. About three tiles across. Code-drawn until the art comes.
+ */
+export function craterStamp(): Doodad {
+  const p = new Pix(48, 34);
+  const RIM = [0x5a4630, 0x725a3c, 0x8a7048, 0xa08656];
+  // (scorched earth, not a hole: a near-black dish read as a pit to fall in)
+  const PIT = [0x5e4e3a, 0x6e5c44, 0x7e6a4e];
+  p.ellipse(24, 17, 22, 15, (x, y, nx, ny) => {
+    const r = nx * nx + ny * ny;
+    if (r < 0.5) {
+      // the dish: darkest at its middle, its far (lower) side catching some light
+      const k = r < 0.15 ? 0 : ny > 0.3 ? 2 : 1;
+      return hash2(x >> 1, y >> 1, 75) < 0.15 ? PIT[Math.min(2, k + 1)] : PIT[k];
+    }
+    // the rim: thrown earth, lit on the far side of the dish's upper left, ragged at its outer edge
+    if (r > 0.85 && hash2(x, y, 76) < (r - 0.85) * 5) return null;
+    const lit = -nx * 0.6 - ny * 0.8;
+    return RIM[lit < -0.3 ? 3 : lit < 0.2 ? 2 : lit < 0.6 ? 1 : 0];
+  });
+  for (const [x, y] of [[4, 26], [43, 9], [40, 30], [8, 6]] as const) {
+    p.rect(x, y, 2, 1, RIM[1]);
+    p.set(x, y, RIM[2]);
+  }
+  return { pix: p, ax: 24, ay: 17 };
+}

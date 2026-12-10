@@ -17,7 +17,7 @@ import { count, defineUsage } from './usage';
 /** Tiles from the plinth a unit must stand to hold it; how far round it the holder's units see farther, and by how much. */
 export const SHRINE = { reach: 2, aura: 12, sight: 1.1 };
 
-const HELD = defineUsage({ id: 'shrines.held', about: 'seconds a side holds a Relic Shrine with its relic on it', maps: ['moot'], feature: 'shrines', after: 12, min: 60 });
+const HELD = defineUsage({ id: 'shrines.held', about: 'seconds a side holds a Relic Shrine with its relic on it', maps: ['moot', 'ring'], feature: 'shrines', after: 12, min: 60, scenario: 'shrines' });
 
 export class Shrines {
   readonly shrines: Building[];

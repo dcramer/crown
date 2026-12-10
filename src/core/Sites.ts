@@ -5,6 +5,7 @@
  */
 import { canLift, takeRelic } from './Relics';
 import { Vec3 } from './vec';
+import { isCart } from './Market';
 import type { Game } from './Game';
 import { BUILDINGS, BUILDING_NAMES, MENDING, TRIBUTE, isSeat, type BuildingKey, type Team, NEUTRAL, type Side } from './defs';
 import { Building } from '../entities/Building';
@@ -27,7 +28,7 @@ import { mendAtSprings } from './Springs';
 
 const RUIN_TAKEN = defineUsage({ id: 'ruins.taken', about: 'Wellwright ruins taken', after: 12, min: 0.5 });
 const CRATES = defineUsage({ id: 'crates.opened', about: 'strongboxes a side opened on the Cinderwaste', maps: ['waste'], feature: 'crates', after: 12, min: 1 });
-const TECH_HELD = defineUsage({ id: 'tech.held', about: 'seconds a side holds a Tar Derrick or Field Infirmary', maps: ['waste'], feature: 'tech', after: 12, min: 60 });
+const TECH_HELD = defineUsage({ id: 'tech.held', about: 'seconds a side holds a Tar Derrick or Field Infirmary', maps: ['waste', 'wheel'], feature: 'tech', after: 12, min: 60 });
 
 export class Sites {
   /** Veins, ley stones and relics waiting to appear (after a razing, or a lair's fall). */
@@ -309,7 +310,7 @@ export class Sites {
     // wagons that reach a hall pay out; lost ones head for the nearest one again
     for (const p of this.g.players)
       for (const u of p.units) {
-        if (u.dead || u.key !== 'wagon') continue;
+        if (u.dead || u.key !== 'wagon' || isCart(this.g, u)) continue;
         const seat = this.seatOf(p.team, u.pos.x, u.pos.z);
         if (!seat) continue;
         if (seat.distTo(u.pos.x, u.pos.z) < seat.size * TILE * 0.5 + 2.5) {
@@ -340,6 +341,7 @@ export class Sites {
     const nv = this.g.spawnBuilding(v.key, team, 'neutral', tx, tz, true);
     this.villageState.set(nv, { who: -1, prog: 0, tribute: 20 });
     if (v.key !== 'village') return this.ruinTaken(v.key, was, team, by);
+    this.g.chronicle.village(team, was);
     if (team === NEUTRAL) this.g.notify(by, 'A village is freed from the foe', 'good');
     else this.g.notify(team, 'A village swears fealty', 'good');
     if (was !== NEUTRAL) this.g.notify(was as Team, team === NEUTRAL ? 'A village no longer pays us' : 'A village now pays the enemy', 'bad');
@@ -352,6 +354,7 @@ export class Sites {
       k === 'pumphouse' ? `+${BUILDINGS.pumphouse.yields?.oil} aether a second`
       : k === 'derrick' ? `+${BUILDINGS.derrick.yields?.gold} gold a second`
       : k === 'watchfire' ? `we see ${BUILDINGS.watchfire.sight} tiles around it`
+      : k === 'muster' ? 'it counts toward our Muster'
       : 'our soldiers heal beside it';
     if (team === NEUTRAL) this.g.notify(by, `The ${name} is freed from the foe`, 'good');
     else this.g.notify(team, `The ${name} is ours: ${boon}`, 'good');

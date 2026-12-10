@@ -626,3 +626,35 @@ export function generateDuel(map: GameMap, seed: number, layout: number, spec: D
     for (const tiles of stretches) if (tiles.length) map.shifts.push({ kind: 'thin', tiles });
   }
 }
+
+/**
+ * Stray Flocks for a map whose two halves are each their own reflection across the line from the south-west corner to
+ * the middle (the Moot, the Mirefields; core/Flocks.ts): the tile nearest `mark` with walkable land of one level three
+ * tiles round, off the road and clear of every site, as are its reflection and both their half-turned twins, in the
+ * order spot, its twin, reflection, its twin. `onLine`: one spot on the line itself (tx + tz = 255), and its twin;
+ * there the road may run by (a corner hall's road keeps to the line).
+ * Wood under a flock is cut.
+ */
+export function strayFlocks(map: GameMap, [mx, mz]: P, onLine = false): { tx: number; tz: number }[] {
+  const M = N - 1;
+  const sites = [...map.mines, ...map.villages, ...map.lairs, ...map.wallows].map((v) => ({ ...v, s: 3 })).concat([...map.leys, ...map.ruins, ...map.shrines, ...map.springs, ...map.pools].map((v) => ({ ...v, s: 2 })));
+  const open = (tx: number, tz: number) => {
+    for (let z = tz - 3; z <= tz + 3; z++) for (let x = tx - 3; x <= tx + 3; x++) if (!map.woodFree(x, z) || (!onLine && map.road[z * N + x]) || map.level[z * N + x] !== map.level[tz * N + tx]) return false;
+    return sites.every((o) => Math.abs(o.tx + o.s / 2 - tx) > 6 || Math.abs(o.tz + o.s / 2 - tz) > 6);
+  };
+  const twins = (tx: number, tz: number): P[] => (onLine ? [[tx, tz], [M - tx, M - tz]] : [[tx, tz], [M - tx, M - tz], [M - tz, M - tx], [tz, tx]]);
+  for (let r = 0; r < 24; r++)
+    for (let dz = -r; dz <= r; dz++)
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+        const tx = mx + dx,
+          tz = onLine ? M - tx : mz + dz;
+        if (onLine && dz) continue;
+        const all = twins(tx, tz);
+        if (!all.every(([x, z]) => open(x, z))) continue;
+        for (const [x0, z0] of all) for (let z = z0 - 3; z <= z0 + 3; z++) for (let x = x0 - 3; x <= x0 + 3; x++) map.trees[z * N + x] = 0;
+        return all.map(([x, z]) => ({ tx: x, tz: z }));
+      }
+  return [];
+}
+

@@ -175,6 +175,22 @@ Each map leaning toward one classic RTS, or a medley, and a palette of neutral m
 - the Sherds' Watching Stones (`sherds:-stones`): a pair on each shard's rim, by the basin ramp.
 - the Hearthmouth's Bright Seams (`hearth:-seams`): the Hearth floor's eight veins.
 - the Mirefields' Mending Springs and Still Pools (`mire:-spring`, `mire:-pool`): one of each by each Rush Bridge.
+- the Moot's Boar Wallows (`moot:-boars`): two boars in a mud pit in each side's half of the field, 150 gold each.
+- the Moot's Stray Flocks (`moot:-flocks`): three sheep before each hall, claimed by the first side to reach them, walked home for 100 gold each.
+- The Cinderwaste's Wild Bitterium (`waste:-bitterium`): a field on each half of the Scar, nobody's, stinging infantry, stripped only by Hogvesters.
+- The Tithefields' Muster Stones (`tithe:-muster`): three stones on the Tithe Wall's line; once the harvest is in, the side holding fewer bleeds Resolve, and at none is beaten.
+- The Wheelfen's Wild Bitterium (`wheel:-bitterium`): a field toward each hall's ford in every corner's fen.
+- Hollowcrown's Hireling Posts (`crown:-posts`): a troll and two wargs for 500 gold at the foot of each hill ramp, once every 150 seconds a side.
+- Hollowcrown's den grades (`crown:-dens`): Quiet, Restless and Hungry Dens, by how far out they lie, each with its own brood and spoils.
+- the Vale's Fold Doors (`vale:-doors`): two arches, each stepping out of the other, for anyone who stands still at one for 3 seconds.
+- the Drowned March's Black Seeps (`march:-seeps`): ley sites in the water at the bank, raised from the shore.
+- the Moot's Market Road (`moot:-market`): a Tribute Cart between a side's two field villages while one alliance holds both.
+- the Mirefields' Stray Flocks (`mire:-flocks`): the same, in the reeds before each of the six halls.
+- the Long Ice's Shallow Seams (`longice:-shallow`): a row of three small veins on each side's line to the middle.
+- the Long Ice's Old Battlefield (`longice:-wrecks`): wrecks along each bank, stripped of their gold by workers standing beside them.
+- the Wheelfen's Tar Derrick (`wheel:-tech`): on the Wheel's pier, reached over whichever causeway is drained.
+- the Crowned Ring's Relic Shrines (`ring:-shrines`): one by the lake shore in each sector.
+- the Crowned Ring's Wayside Altars (`ring:-altars`): one between each pair of neighbours. A minute held earns a side one Favour for the game: Far Sight, Mending or Thunder.
 
 The rest are built in the order MAP-HOMAGES.md gives, cheapest first.
 

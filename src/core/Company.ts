@@ -121,6 +121,7 @@ export const USE = {
   stakes: defineUsage({ id: 'stakes.planted', about: 'stakes planted', people: 'coin', min: 3, after: 12 }),
   linked: defineUsage({ id: 'stakes.paid', about: 'stake-minutes paid while linked home', people: 'coin', min: 20, after: 12 }),
   cover: defineUsage({ id: 'cover.blows', about: 'ranged blows softened by cover', people: 'coin', min: 3, after: 12 }),
+  bocage: defineUsage({ id: 'bocage.blows', about: 'ranged blows softened behind a bank or in a crater', people: 'coin', maps: ['tithe'], feature: 'bocage', min: 1, after: 12 }),
   pavise: defineUsage({ id: 'pavises.planted', about: 'Pavises raised', people: 'coin', min: 1, after: 12 }),
   // (a pin takes nine volleys running, so it comes about once in two games: balance round 2)
   pinned: defineUsage({ id: 'foes.pinned', about: 'foes pinned by a Ribald Gun', people: 'coin', min: 0.5, after: 20 }),
@@ -164,8 +165,9 @@ export class Company {
   readonly squads: Squad[] = [];
   private of = new Map<Unit, Squad>();
   readonly stakes: Stake[] = [];
-  /** Men in cover now. */
+  /** Men in cover now, and those of them whose cover is the land's own (a bank or a crater: the map's counter). */
   private covered = new Set<Unit>();
+  private dug = new Set<Unit>();
   /** One side's Shearmen, refilled each cover tick. */
   private wagons: Unit[] = [];
   /** Suppressed men: until when, volleys running, and whether pinned. */
@@ -483,12 +485,16 @@ export class Company {
     return !!s && s.pinned && s.until > this.g.time;
   }
 
-  /** Any Company infantry beside trees, a wall, a building, a Pavise or its own side's Shearman: any of the eight tiles round a man. */
+  /**
+   * Any Company infantry beside trees, a wall, a building, a bank (Bocage), a Pavise or its own side's Shearman (any of
+   * the eight tiles round a man), or standing in an old crater.
+   */
   private coverTick() {
     const g = this.g,
       m = g.map,
       wagons = this.wagons;
     this.covered.clear();
+    this.dug.clear();
     for (const p of g.players) {
       if (p.faction !== 'coin') continue;
       wagons.length = 0;
@@ -497,22 +503,25 @@ export class Company {
         if (u.dead || u.hidden || !this.infantry(u)) continue;
         const tx = Math.floor(u.pos.x / TILE),
           tz = Math.floor(u.pos.z / TILE);
-        let c = false;
+        let c = false,
+          dug = m.inBounds(tx, tz) && m.craters[tz * N + tx] === 1;
         for (const w of wagons) {
           const dx = (w.pos.x - u.pos.x) / TILE,
             dz = (w.pos.z - u.pos.z) / TILE;
           if (dx * dx + dz * dz <= ZERO.wagonCover * ZERO.wagonCover) c = true;
         }
-        for (let z = tz - 1; z <= tz + 1 && !c; z++)
+        for (let z = tz - 1; z <= tz + 1 && !c && !dug; z++)
           for (let x = tx - 1; x <= tx + 1; x++) {
             if ((x === tx && z === tz) || x < 0 || z < 0 || x >= N || z >= N) continue;
             const i = z * N + x;
+            if (m.banks[i]) dug = true;
             if (m.trees[i] || m.occupied[i]) {
               c = true;
               break;
             }
           }
-        if (c) this.covered.add(u);
+        if (dug) this.dug.add(u);
+        if (c || dug) this.covered.add(u);
       }
     }
   }
@@ -530,6 +539,7 @@ export class Company {
     if (ranged && this.covered.has(e)) {
       amount *= ZERO.cover;
       count(this.g, e.team, USE.cover);
+      if (this.dug.has(e)) count(this.g, e.team, USE.bocage);
     }
     if (from instanceof Unit && from.def.suppresses && this.infantry(e)) {
       this.volley(e, from);
@@ -929,6 +939,7 @@ export class Company {
   onDeath(e: Entity) {
     if (!(e instanceof Unit)) return;
     this.covered.delete(e);
+    this.dug.delete(e);
     this.sup.delete(e);
     this.running.delete(e);
     this.fired.delete(e);

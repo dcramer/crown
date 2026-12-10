@@ -89,6 +89,11 @@ export class Items {
     list.forEach((k, i) => this.place(k, u.pos.x + (i - 1) * 0.9, u.pos.z + 0.6));
   }
 
+  /** Lay an item on the ground for the first to reach it (a Hungry Den's hoard: Dens.ts). */
+  lay(key: ItemKey, x: number, z: number) {
+    this.place(key, x, z);
+  }
+
   private place(key: ItemKey, x: number, z: number) {
     this.ground.push({ key, x, z });
   }

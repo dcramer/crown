@@ -8,9 +8,10 @@ import { canMend } from '../core/Well';
 import { canAssist } from '../core/Assist';
 import { PowerOverlay, gridWhy } from './PowerOverlay';
 import { GnashReach } from './gnashReach';
+import { drudgeRefusal } from '../core/Gnash';
 import { Building } from '../entities/Building';
 import { notEnough } from './notices';
-import { BUILDING_NAMES, buildingName, ageSteps, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
+import { buildingName, ageSteps, buildingDef, SPELLS, type BuildingKey, type SpellKey, type Team, NEUTRAL, type WareKey } from '../core/defs';
 import { buildingModel, type SpriteBuildingModel } from '../pixel/sprites';
 import { PPU } from '../render/Renderer';
 import type { MarkKind } from '../render/SelectMarks';
@@ -30,7 +31,9 @@ export type Mode =
   | { kind: 'cast'; spell: SpellKey }
   | { kind: 'build'; key: BuildingKey }
   /** Reading a ware bought from the Pedlar's Wagon over a spot. */
-  | { kind: 'scroll'; pedlar: number; ware: WareKey };
+  | { kind: 'scroll'; pedlar: number; ware: WareKey }
+  /** Calling the Altars' Thunder down on a spot (core/Altars.ts). */
+  | { kind: 'favour' };
 
 /** A sanity bound only: armies are commanded in the hundreds. */
 const MAX_SEL = 500;
@@ -527,7 +530,7 @@ export class Input {
       }
     }
     for (const b of batches.values()) g.issue(orderCmd(b.units, b.o, queue));
-    if (noWell) g.notify(this.local, `Drudges raise no ${BUILDING_NAMES.horn.leywell}: place one from the ${BUILDING_NAMES.horn.hall}'s sidebar`, 'warn');
+    if (noWell) g.notify(this.local, drudgeRefusal('leywell'), 'warn');
     const movers = units.filter((u) => {
       const o = given.get(u) ?? u.order;
       return !(target && target !== u && ((o.type === 'attack' && o.target === target) || o.type === 'build' || o.type === 'repair' || o.type === 'mend' || o.type === 'staff' || o.type === 'follow' || o.type === 'assist'));
@@ -635,8 +638,9 @@ export class Input {
         this.ack(units, p, 'neutral', target);
         break;
       }
+      case 'favour':
       case 'scroll': {
-        const err = g.issue({ k: 'buy', p: m.pedlar, w: m.ware, x: p.x, z: p.z });
+        const err = m.kind === 'favour' ? g.issue({ k: 'favour', f: 'bolt', x: p.x, z: p.z }) : g.issue({ k: 'buy', p: m.pedlar, w: m.ware, x: p.x, z: p.z });
         if (err) {
           g.hud?.message(err, 'warn');
           g.sound.play('error');

@@ -61,6 +61,11 @@ export interface MapFeature {
  * Take a kind of shifting ground off a map: its tiles stay as generated (the mere open water, the tide's fords and
  * the frozen river walkable) and never change.
  */
+/** The Black Seeps out of the ley sites they joined (drownedmarch.ts). */
+const dropSeeps = (map: GameMap) => {
+  for (const s of map.seeps) map.leys.splice(map.leys.findIndex((l) => l.tx === s.tx && l.tz === s.tz), 1);
+  map.seeps.length = 0;
+};
 const dropShifts = (map: GameMap, kind: ShiftKind) => {
   for (let i = map.shifts.length - 1; i >= 0; i--) if (map.shifts[i].kind === kind) map.shifts.splice(i, 1);
 };
@@ -79,7 +84,10 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'forest',
-    features: [{ id: 'spring', name: 'the Mending Springs', off: (map) => void (map.springs.length = 0) }],
+    features: [
+      { id: 'spring', name: 'the Mending Springs', off: (map) => void (map.springs.length = 0) },
+      { id: 'doors', name: 'the Fold Doors', off: (map) => void (map.doors.length = 0) },
+    ],
     generate: (map, seed, _sides, layout) => generateVale(map, seed, layout),
   },
   {
@@ -105,7 +113,10 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'swamp',
-    features: [{ id: 'tide', name: 'the tide', off: (map) => dropShifts(map, 'tide') }],
+    features: [
+      { id: 'tide', name: 'the tide', off: (map) => dropShifts(map, 'tide') },
+      { id: 'seeps', name: 'the Black Seeps', off: (map) => dropSeeps(map) },
+    ],
     generate: (map, seed, _sides, layout) => generateDrownedMarch(map, seed, layout),
   },
   {
@@ -119,6 +130,7 @@ export const MAPS: readonly MapInfo[] = [
       { id: 'vents', name: 'the vents', off: (map) => void (map.vents.length = 0) },
       { id: 'tech', name: 'the Tar Derricks and Field Infirmaries', off: (map) => void (map.tech = false) },
       { id: 'crates', name: 'the strongboxes twice as often', off: (map) => void (map.crates = 1) },
+      { id: 'bitterium', name: 'the Wild Bitterium', off: (map) => void (map.bitterium.length = 0) },
     ],
     generate: (map, seed, _sides, layout) => generateCinderwaste(map, seed, layout),
   },
@@ -129,7 +141,11 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'forest',
-    features: [{ id: 'wargs', name: 'the warg run', off: (map) => void (map.run.length = 0) }],
+    features: [
+      { id: 'wargs', name: 'the warg run', off: (map) => void (map.run.length = 0) },
+      { id: 'dens', name: 'the den grades', off: (map) => map.lairs.forEach((l) => delete l.grade) },
+      { id: 'posts', name: 'the Hireling Posts', off: (map) => void (map.posts.length = 0) },
+    ],
     generate: (map, seed, _sides, layout) => generateHollowcrown(map, seed, layout),
   },
   {
@@ -139,6 +155,10 @@ export const MAPS: readonly MapInfo[] = [
     min: 3,
     max: 8,
     theme: 'forest',
+    features: [
+      { id: 'shrines', name: 'the Relic Shrines', off: (map) => void (map.shrines.length = 0) },
+      { id: 'altars', name: 'the Wayside Altars', off: (map) => void (map.altars.length = 0) },
+    ],
     generate: (map, seed, sides, layout) => generateRealm(map, seed, sides, layout),
   },
   {
@@ -152,6 +172,9 @@ export const MAPS: readonly MapInfo[] = [
     features: [
       { id: 'fire', name: 'the dry woods', off: (map) => void (map.wildfire = false) },
       { id: 'shrines', name: 'the Relic Shrines', off: (map) => void (map.shrines.length = 0) },
+      { id: 'boars', name: 'the Boar Wallows', off: (map) => void (map.wallows.length = 0) },
+      { id: 'flocks', name: 'the Stray Flocks', off: (map) => void (map.flocks.length = 0) },
+      { id: 'market', name: 'the Market Road', off: (map) => void (map.markets.length = 0) },
     ],
     generate: (map, seed, _sides, layout) => generateMoot(map, seed, layout),
   },
@@ -163,7 +186,19 @@ export const MAPS: readonly MapInfo[] = [
     max: 4,
     sides: 2,
     theme: 'winter',
-    features: [{ id: 'thin', name: 'the thin ice', off: (map) => dropShifts(map, 'thin') }],
+    features: [
+      { id: 'thin', name: 'the thin ice', off: (map) => dropShifts(map, 'thin') },
+      { id: 'wrecks', name: 'the Old Battlefield', off: (map) => void (map.wrecks.length = 0) },
+      {
+        id: 'shallow',
+        name: 'the Shallow Seams',
+        off: (map) => {
+          const gone = (v: { tx: number; tz: number }) => map.shallow.some((s) => s.tx === v.tx && s.tz === v.tz);
+          for (let i = map.mines.length - 1; i >= 0; i--) if (gone(map.mines[i])) map.mines.splice(i, 1);
+          map.shallow.length = 0;
+        },
+      },
+    ],
     generate: (map, seed, _sides, layout) => generateLongIce(map, seed, layout),
   },
   {
@@ -178,6 +213,7 @@ export const MAPS: readonly MapInfo[] = [
       { id: 'wisps', name: 'the bog lights', off: (map) => void (map.wisps = 0) },
       { id: 'spring', name: 'the Mending Springs', off: (map) => void (map.springs.length = 0) },
       { id: 'pool', name: 'the Still Pools', off: (map) => void (map.pools.length = 0) },
+      { id: 'flocks', name: 'the Stray Flocks', off: (map) => void (map.flocks.length = 0) },
     ],
     generate: (map, seed, _sides, layout) => generateMirefields(map, seed, layout),
   },
@@ -189,6 +225,18 @@ export const MAPS: readonly MapInfo[] = [
     max: 8,
     theme: 'autumn',
     sides: 2,
+    features: [
+      { id: 'muster', name: 'the Muster Stones', off: (map) => void (map.musters.length = 0) },
+      {
+        id: 'bocage',
+        name: 'the Bocage and Craters',
+        // the old hedgerows of trees again, and no craters
+        off: (map) => {
+          for (let i = 0; i < map.banks.length; i++) if (map.banks[i]) [map.banks[i], map.trees[i]] = [0, 1];
+          map.craters.fill(0);
+        },
+      },
+    ],
     generate: (map, seed, sides, layout) => generateTithefields(map, seed, sides, layout),
   },
   {
@@ -199,6 +247,10 @@ export const MAPS: readonly MapInfo[] = [
     max: 8,
     theme: 'swamp',
     sides: 2,
+    features: [
+      { id: 'tech', name: 'the Tar Derrick on the pier', off: (map) => void (map.derricks.length = 0) },
+      { id: 'bitterium', name: 'the Wild Bitterium', off: (map) => void (map.bitterium.length = 0) },
+    ],
     generate: (map, seed, sides, layout) => generateWheelfen(map, seed, sides, layout),
   },
   {

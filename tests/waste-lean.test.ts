@@ -1,11 +1,12 @@
 /**
  * The Cinderwaste's Command & Conquer homage (docs/MAP-HOMAGES.md): its ruins stand as tech buildings, a Tar Derrick
- * paying its holder gold and a Field Infirmary mending its holder's soldiers, switched off by `waste:-tech`.
+ * paying its holder gold and a Field Infirmary mending its holder's soldiers, switched off by `waste:-tech`; and Wild
+ * Bitterium in the Scar (`waste:-bitterium`).
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { GameMap } from '../src/world/GameMap';
+import { GameMap, N, TILE } from '../src/world/GameMap';
 import { BUILDINGS, MENDING, NEUTRAL } from '../src/core/defs';
 import { Building } from '../src/entities/Building';
 
@@ -79,4 +80,31 @@ test('the Cinderwaste turns its strongboxes up twice as often, and keeps up to t
     off = crates(['crates']);
   assert.ok(off <= 4, `${off} with waste:-crates`);
   assert.ok(on >= 6 && on <= 8, `${on} on the Cinderwaste`);
+});
+
+test('the Cinderwaste lays a field of Wild Bitterium on each half of the Scar, turned half round; waste:-bitterium takes them away', () => {
+  for (const seed of [7, 100])
+    for (const layout of [0, 1, 5, 96, 1234]) {
+      const f = new GameMap(seed, 2, layout, 'waste').bitterium;
+      assert.equal(f.length, 2);
+      assert.deepEqual([f[1].tx, f[1].tz], [N - 1 - f[0].tx, N - 1 - f[0].tz]);
+      for (const p of f) assert.ok(Math.hypot(p.tx + 0.5 - 127.5, p.tz + 0.5 - 127.5) < 27, 'in the Scar');
+    }
+  assert.equal(new GameMap(7, 2, 0, 'waste', ['bitterium']).bitterium.length, 0);
+});
+
+test('Wild Bitterium blooms with no Gnash in the match, and stings infantry standing in it', () => {
+  const s = scenario({ map: 'waste', sides: ['crown', 'wild'] });
+  const g = s.game;
+  assert.ok(g.gnash.active, 'a wild field wakes the crystal');
+  const [f] = g.map.bitterium;
+  assert.ok(g.gnash.crystal[f.tz * N + f.tx] > 0, 'it blooms');
+  const u = s.spawn('melee', 0, (f.tx + 0.5) * TILE, (f.tz + 0.5) * TILE);
+  const hp = u.hp;
+  s.step(2);
+  assert.ok(u.hp < hp, 'it stings');
+  s.dispose();
+  const off = scenario({ map: 'waste', sides: ['crown', 'wild'], featuresOff: ['bitterium'] });
+  assert.ok(!off.game.gnash.active, 'and without it, no crystal');
+  off.dispose();
 });

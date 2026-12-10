@@ -19,6 +19,9 @@ import { foundryCancel, foundryQueue } from './Foundry';
 import { SKILLS, type Skill } from './Nell';
 import { CONTRACTS, type ContractKey } from './Company';
 import { pester } from './Sheep';
+import { hire } from './Hirelings';
+import { callFavour, FAVOURS, type FavourKind } from './Altars';
+import { drudgeRefusal, drudgeRefuses } from './Gnash';
 
 /** An `Order` with its entity references replaced by ids. */
 export type WireOrder =
@@ -86,6 +89,10 @@ export type Command =
   | { k: 'surrender' }
   /** Buy a ware from the Pedlar's Wagon `p`; `x`,`z` is where a ground ware is read. */
   | { k: 'buy'; p: number; w: WareKey; x?: number; z?: number }
+  /** Call the Favour a side earned at the Wayside Altars; `x`,`z` is where the Thunder falls (src/core/Altars.ts). */
+  | { k: 'favour'; f: FavourKind; x?: number; z?: number }
+  /** Hire the brood at Hireling Post `b` (src/core/Hirelings.ts). */
+  | { k: 'hire'; b: number }
   /** Click a sheep once too often (src/core/Sheep.ts). */
   | { k: 'pester'; s: number }
   /** Mark (x,z) for one's allies. Presentation only: it changes nothing in the sim (src/ui/Pings.ts). */
@@ -142,6 +149,8 @@ const KINDS: Record<Command['k'], (c: Fields) => boolean> = {
   surrender: () => true,
   buy: (c) => int(c.p) && key(WARES)(c.w) && (c.x === undefined && c.z === undefined ? true : at(c)),
   pester: (c) => int(c.s),
+  hire: (c) => int(c.b),
+  favour: (c) => key(FAVOURS)(c.f) && (c.x === undefined && c.z === undefined ? true : at(c)),
   ping: at,
 };
 
@@ -264,8 +273,11 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
     case 'order': {
       const o = fromWire(g, c.o);
       if (!o) return null;
+      const us = units(c.u);
+      // a Drudge drops the order (Unit.command): say where the building comes from, rather than nothing
+      if (o.type === 'build' && us.some((u) => drudgeRefuses(u, o.key))) g.notify(team, drudgeRefusal(o.key), 'warn');
       // each unit gets its own copy: a unit edits its order as it works (a patrol's leg)
-      for (const u of units(c.u)) {
+      for (const u of us) {
         // only a caster who knows the spell takes a cast (the HUD offers no other; a forged command could)
         if (o.type === 'cast' && !u.knows(o.spell)) continue;
         if (c.q) u.enqueueOrder({ ...o });
@@ -376,6 +388,10 @@ export function applyCommand(g: Game, team: Team, c: Command): string | null {
       return null;
     case 'buy':
       return g.sites.pedlar.buy(team, c.p, c.w, c.x, c.z);
+    case 'hire':
+      return hire(g, team, c.b);
+    case 'favour':
+      return callFavour(g, team, c.f, c.x, c.z);
     case 'ping':
       g.hud?.ping?.(team, c.x, c.z);
       return null;

@@ -7,7 +7,7 @@
  * heartbeat every 20 s. Modelled on slag's (docs/MULTIPLAYER.md).
  */
 
-const SIGNAL_OPS = ['join', 'beat', 'leave', 'signal', 'poll'] as const;
+export const SIGNAL_OPS = ['join', 'beat', 'leave', 'signal', 'poll', 'advert', 'list'] as const;
 export type SignalOp = (typeof SIGNAL_OPS)[number];
 
 /** Players in one match. The host uploads every bundle to each, so this stays small. */
@@ -83,6 +83,47 @@ export function isSignal(v: unknown): v is Signal {
   if (typeof s.c !== 'string' || !ATTEMPT_RE.test(s.c)) return false;
   if (typeof s.sdp !== 'string' || s.sdp.length === 0 || s.sdp.length > MAX_SDP_CHARS) return false;
   return s.k === 'offer' || s.k === 'answer';
+}
+
+/**
+ * A room on the public list (the title's Open Games): what its host advertises. The host renews it every beat and
+ * when its lobby changes; it lapses AD_TTL_S after the host goes quiet.
+ */
+export interface RoomAd {
+  room: string;
+  /** The host's name. */
+  host: string;
+  mode: string;
+  map: string;
+  /** Seats filled (people and computers), of `seats` in play; `open` of them free for a joiner. */
+  filled: number;
+  seats: number;
+  open: number;
+  watchers: number;
+  /** Under way: a joiner watches. */
+  playing: boolean;
+}
+export const AD_TTL_S = 50;
+/** Rooms the list holds at most (the newest adverts). */
+export const MAX_LISTED = 40;
+export interface ListReply {
+  rooms: RoomAd[];
+}
+const ID_RE = /^[a-z0-9-]{1,16}$/;
+const count = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0 && (v as number) <= 64;
+
+/** A well-formed advert (its room is checked against the request's own). */
+export function isRoomAd(v: unknown): v is RoomAd {
+  if (typeof v !== 'object' || v === null) return false;
+  const a = v as Record<string, unknown>;
+  return (
+    typeof a.room === 'string' && ROOM_RE.test(a.room) &&
+    typeof a.host === 'string' && a.host.length <= 24 && !/[\u0000-\u001f\u007f<>]/.test(a.host) &&
+    typeof a.mode === 'string' && ID_RE.test(a.mode) &&
+    typeof a.map === 'string' && ID_RE.test(a.map) &&
+    count(a.filled) && count(a.seats) && count(a.open) && count(a.watchers) &&
+    typeof a.playing === 'boolean'
+  );
 }
 
 /** Public STUN only. TURN comes from the server's `CROWN_ICE_SERVERS`. */

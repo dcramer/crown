@@ -313,7 +313,56 @@ function infirmary(p: Pix, F: number) {
   rag(p, 30, F + 2, 12);
 }
 
+/** A Muster Stone (Muster.ts): a ring of three grey menhirs on trodden turf, a levy's banner pole in their midst flying the
+ * holder's colours (a grey rag while nobody holds it). */
+function muster(p: Pix, F: number) {
+  layer(p, (q) => q.ellipse(16, F + 20, 15, 9, (x, y) => (hash2(x, y, 41) < 0.2 ? MOSS[0] : hash2(x, y, 42) < 0.5 ? 0x6a5a3a : 0x7a6a44)), false);
+  // the back stone, then the two in front of the pole (so the pole stands among them)
+  const menhir = (x: number, base: number, h: number, seed: number) =>
+    layer(p, (q) => {
+      for (let y = 0; y < h; y++) {
+        const w = y < 2 ? 3 : y < 4 ? 5 : 6;
+        const x0 = x - (w >> 1) + (y < 3 && hash2(seed, 1, 43) < 0.5 ? 1 : 0);
+        q.rect(x0, base - h + y, w, 1, (xx) => (xx === x0 ? ST[3] : xx >= x0 + w - 2 ? ST[0] : hash2(xx, y, seed) < 0.12 ? MOSS[1] : ST[2]));
+      }
+      q.rect(x - 2, base - 1, 6, 1, ST[0]);
+    });
+  menhir(11, F + 14, 17, 1);
+  rag(p, 22, F + 20, 28);
+  menhir(5, F + 26, 14, 2);
+  menhir(27, F + 25, 15, 3);
+}
+
+/** A Wayside Altar (Altars.ts): a low slab of old stone on two squat legs, worn offerings at its foot and a bronze bowl
+ * on top where a flame still gutters (the emitter keeps it alive). */
+function altar(p: Pix, F: number) {
+  layer(p, (q) => q.ellipse(16, F + 19, 14, 8, (x, y) => (hash2(x, y, 51) < 0.25 ? MOSS[0] : hash2(x, y, 52) < 0.5 ? 0x6a5a3a : 0x7a6a44)), false);
+  layer(p, (q) => {
+    // the legs, then the slab: a lit top, a dressed face
+    q.rect(7, F + 15, 5, 7, (x) => (x === 7 ? ST[3] : x === 11 ? ST[0] : ST[1]));
+    q.rect(20, F + 15, 5, 7, (x) => (x === 20 ? ST[3] : x === 24 ? ST[0] : ST[1]));
+    q.rect(4, F + 10, 24, 3, (x, y) => (y === F + 10 ? ST[4] : hash2(x, y, 53) < 0.1 ? MOSS[1] : ST[3]));
+    q.rect(4, F + 13, 24, 3, (x, y) => ((x + (y === F + 14 ? 3 : 0)) % 7 === 6 ? ST[0] : hash2(x, y, 54) < 0.12 ? MOSS[1] : ST[2]));
+    // a carved band of old marks along its face
+    for (let x = 6; x < 26; x += 4) q.set(x, F + 14, VERD[0]);
+  });
+  // the bowl and its flame
+  layer(p, (q) => {
+    q.rect(12, F + 7, 8, 3, (x, y) => (y === F + 7 ? BRONZE[3] : x < 14 ? BRONZE[2] : BRONZE[1]));
+    q.rect(14, F + 3, 4, 4, (x, y) => (y < F + 5 ? (x === 15 ? 0xfff0b0 : 0xffb040) : 0xe06a20));
+    q.set(15, F + 2, 0xffd070);
+  }, false);
+  // offerings at its foot: a cup and a few stones
+  layer(p, (q) => {
+    q.rect(5, F + 22, 3, 2, BRONZE[2]);
+    q.rect(24, F + 23, 2, 1, ST[3]);
+    q.rect(27, F + 22, 2, 2, ST[2]);
+  });
+}
+
 export const RUINS_HERO: Partial<Record<BuildingKey, Hero>> = {
+  muster: hero(22, muster),
+  altar: hero(8, altar, [{ x: 16, y: 3, kind: 'fire' }]),
   // (emitters stand from the footprint's top row F, as every hero's do: counted from the canvas top, the Watchfire's
   // flame burned halfway down the tower's face and the basins' motes rose out of the yard below them)
   pumphouse: hero(16, pumphouse, [{ x: 10, y: 22, kind: 'magic' }]),

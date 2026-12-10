@@ -116,6 +116,8 @@ function kneel(p: Pix, foot: number): Pix {
  * ours is; a Council Mass Exactor's Mark II (`links` 1); 0 for the rest.
  */
 export function genBuilding(f: Faction, k: BuildingKey, links: number, stage = 'built'): Pix | null {
+  // (a ley site in the shallows is a Black Seep, a drawing of its own: hero/neutral.ts)
+  if (k === 'leystone' && links) return null;
   // a site of the world's: one look per stage (a vein running thin, worked out), its states laid over it (sprites.ts)
   if (genSite(k)) return buildings.get(`neutral${k}-0${stage === 'built' ? '' : '-' + stage}`) ?? null;
   if (stage !== 'built') return null;

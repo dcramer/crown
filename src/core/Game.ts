@@ -1,3 +1,12 @@
+import { boarSlain, raiseWallows } from './Wallows';
+import { flocksTick, raiseFlocks } from './Flocks';
+import { raiseWrecks, wrecksTick } from './Wrecks';
+import { doorsTick, raiseDoors } from './Doors';
+import { denFalls, denPack } from './Dens';
+import { raisePosts } from './Hirelings';
+import { marketsTick } from './Market';
+import { musterTick, raiseMusters } from './Muster';
+import { altarsTick, raiseAltars } from './Altars';
 import { Vec3 } from './vec';
 import type * as THREE from 'three';
 import { TEMPO } from './tempo';
@@ -39,11 +48,12 @@ import { wonderAllowed, wonderHash, wonderStood, wonderWinner } from './Wonder';
 import { Flow } from './Flow';
 import { Swarm } from './Swarm';
 import { Rime } from './Rime';
-import { Gnash } from './Gnash';
+import { Gnash, drudgeRefuses } from './Gnash';
 import { Carry, CARRY, seatStart, startCarry } from './Carry';
 import { ageReached, gloom, trainedCount } from './Lionguard';
 import { NIGHT_SPOTTED, bloodBack, fallen } from './Tuskborn';
 import { Timeline } from './Timeline';
+import { Chronicle } from './Chronicle';
 import { Outbox, type Presenter } from './outbox';
 import { datan2, dcos, dhypot, dsin } from './dmath';
 
@@ -213,6 +223,8 @@ export class Game {
   readonly elms: Elms;
   /** The match over time, for the end screen's graphs. */
   readonly timeline = new Timeline(this);
+  /** The match's turning points, for the end screen. */
+  readonly chronicle = new Chronicle(this);
   /** Items on champions, and on the ground where one fell (items.ts). */
   readonly items: Items;
   /** Effects, sound and terrain painting as the rules call them: recorded for the view to replay (outbox.ts). */
@@ -332,6 +344,15 @@ export class Game {
     for (const s of m.shrines) this.spawnBuilding('shrine', NEUTRAL, 'neutral', s.tx, s.tz, true);
     for (const s of m.springs) this.spawnBuilding('spring', NEUTRAL, 'neutral', s.tx, s.tz, true);
     for (const s of m.pools) this.spawnBuilding('pool', NEUTRAL, 'neutral', s.tx, s.tz, true);
+    for (const s of m.derricks) this.spawnBuilding('derrick', NEUTRAL, 'neutral', s.tx, s.tz, true);
+    raiseWallows(this);
+    raiseFlocks(this);
+    raiseWrecks(this);
+    raiseDoors(this);
+    raisePosts(this);
+    raiseMusters(this);
+    raiseAltars(this);
+    for (const f of this.map.bitterium) this.gnash.wild(f.tx, f.tz, f.gold);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins. Each stands turned with its site's bearing from the middle, so every turned copy of a site
     // (a duel's half-turn, the Ring's and the Hearthmouth's) has its guards alike: at fixed angles, each seat met
@@ -360,8 +381,9 @@ export class Game {
     // monster lairs, each with its pack
     for (const l of m.lairs) {
       const lair = this.spawnBuilding('lair', NEUTRAL, 'neutral', l.tx, l.tz, true);
-      (['troll', 'troll', 'warg', 'warg', 'warg'] as const).forEach((k, i) => {
-        const a = (i / 5) * Math.PI * 2;
+      const pack = denPack(l) ?? (['troll', 'troll', 'warg', 'warg', 'warg'] as const);
+      pack.forEach((k, i) => {
+        const a = (i / pack.length) * Math.PI * 2;
         guard(k, lair.cx, lair.cz, dcos(a) * 5, dsin(a) * 5 + 2);
       });
     }
@@ -528,6 +550,12 @@ export class Game {
     this.carry.tick(step);
     this.sites.tick(step);
     relicsTick(this);
+    flocksTick(this);
+    wrecksTick(this, step);
+    doorsTick(this);
+    marketsTick(this, step);
+    musterTick(this, step);
+    altarsTick(this, step);
   }
 
   /** Is a site of this kind (a relic, a vein) waiting to appear where something fell? */
@@ -577,7 +605,8 @@ export class Game {
       const r = b.rally;
       const target = this.entityAt(r.x, r.z);
       if (target instanceof Building && target.key === 'goldmine' && this.carry.rule(u)) u.command({ type: 'mine', target });
-      else if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone')) u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
+      else if (u.isWorker && target instanceof Building && (target.key === 'goldmine' || target.key === 'leystone') && !drudgeRefuses(u, target.key === 'goldmine' ? 'mineworks' : 'leywell'))
+        u.command({ type: 'build', key: target.key === 'goldmine' ? 'mineworks' : 'leywell', tx: target.tx, tz: target.tz });
       else u.command({ type: 'move', x: r.x + srange(-1, 1), z: r.z + srange(-1, 1) });
     }
     if (p.team === this.localTeam) {
@@ -778,7 +807,7 @@ export class Game {
   targetable(e: Entity) {
     if (e.dead || e.removed) return false;
     // villages change hands by presence, never by the sword
-    if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken) || e.key === 'watchstone' || e.key === 'shrine' || e.key === 'spring' || e.key === 'pool')) return false;
+    if (e instanceof Building && (e.def.capturable || e.def.pickup || (e.key === 'bridge' && e.broken) || e.key === 'watchstone' || e.key === 'shrine' || e.key === 'spring' || e.key === 'pool' || e.key === 'wallow' || e.key === 'wreck' || e.key === 'door' || e.key === 'post' || e.key === 'altar')) return false;
     if (e instanceof Unit && e.key === 'pedlar') return false;
     if (e instanceof Unit && e.hidden) return false;
     return true;
@@ -865,11 +894,12 @@ export class Game {
     if (e instanceof Unit) this.items.drop(e);
     // a razed works leaves its vein, a razed well its stones
     // a razed lair gives up its hoard
-    if (e instanceof Building && e.key === 'lair') {
+    if (e instanceof Building && e.key === 'lair' && !denFalls(this, e, killer)) {
       this.sites.pendingSites.push({ key: 'relic', tx: e.tx + 1, tz: e.tz + 1, t: this.time + 1.5 });
       if (killer && killer.team !== NEUTRAL) this.notify(killer.team as Team, 'The lair is broken: claim its relic', 'good');
     }
     if (e instanceof Building && e.key === 'rocks') rocksDown(this, e, killer);
+    if (e instanceof Unit && e.key === 'boar') boarSlain(this, killer);
     // (a camp beside a vein leaves no vein behind)
     if (e instanceof Building && (e.key === 'mineworks' || e.key === 'leywell') && e.def.placement !== 'land') {
       const b = e;
@@ -886,6 +916,7 @@ export class Game {
         if (e instanceof Building) kp.stats.razed++;
         else kp.stats.kills++;
       }
+      this.chronicle.fell(e, killer);
       if (e instanceof Building && e.team === this.localTeam && e.built) this.herald.destroyed(this.localTeam, e.name, e.key === 'farm' ? (e.def.food ?? 0) : 0);
     }
     bloodBack(e, killer);
@@ -932,6 +963,7 @@ export class Game {
 
   onBuildingComplete(b: Building) {
     this.joined(b);
+    this.chronicle.built(b);
     if (b.key === 'wonder') wonderStood(b);
     if (b.team !== NEUTRAL && b.def.placement === 'land' && b.key !== 'wall') {
       const hall = this.players[b.team as Team].buildings.find((h) => h !== b && !h.dead && isSeat(h.key));
@@ -954,6 +986,7 @@ export class Game {
 
   onUpgraded(b: Building) {
     ageReached(b.game, b.team as Team, b.key);
+    this.chronicle.grown(b);
     if (b.team === this.localTeam) {
       this.herald.upgraded(this.localTeam, b.name, isSeat(b.key), b.pos);
       this.sound.play('ready');
@@ -1525,6 +1558,7 @@ export class Game {
     // a Wonder that has stood its time ends the war for its alliance
     const w = wonderWinner(this);
     if (w !== null) for (const p of this.players) if (this.alliance[p.team] !== w) p.defeated = true;
+    this.chronicle.beatenNow();
     const me = this.players[this.localTeam];
     const standing = new Set(this.players.filter((p) => !p.defeated).map((p) => this.alliance[p.team]));
     // the match is over when one alliance (or none) stands; allies beaten along the way share its victory

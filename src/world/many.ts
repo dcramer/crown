@@ -52,8 +52,13 @@ export interface ManySpec {
   roads: P[][];
   /** Dense stands of wood: [x, z, radius]. */
   woods: [number, number, number][];
-  /** Hedgerows: narrow lines of trees, `w` tiles either side, open at the gaps (discs of radius 3). */
-  hedges: { pts: P[]; w: number; gaps: P[] }[];
+  /**
+   * Hedgerows: narrow lines of trees, `w` tiles either side, open at the gaps (discs of radius 3); or with `bank`,
+   * Bocage: an earth bank along the line (`GameMap.banks`), a tile or two wide.
+   */
+  hedges: { pts: P[]; w: number; gaps: P[]; bank?: boolean }[];
+  /** Old shell craters (`GameMap.craters`): sector 0's centres, each a scar of about three tiles across. */
+  craters?: P[];
   /** Ground kept clear of trees: [x, z, radius]. */
   clear: [number, number, number][];
   /** Wood everywhere: added to the noise (higher is thicker). */
@@ -87,6 +92,10 @@ export interface ManyTools {
   layout: number;
 }
 
+/** A bank's half-width (tiles: one or two tiles wide), and a crater's radius. */
+const BANK = 0.75,
+  CRATER = 1.6;
+
 export function generateMany(map: GameMap, seed: number, sides: number, layout: number, spec: ManySpec) {
   // (inside the function: GameMap imports this module, so N isn't ready at module load)
   const { k } = spec;
@@ -100,7 +109,7 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
     nB = createNoise2D(rng),
     nC = createNoise2D(rng),
     nD = createNoise2D(rng);
-  const { ground, level, trees, road } = map;
+  const { ground, level, trees, road, banks, craters } = map;
   const at = (x: number, z: number) => z * N + x;
   const inB = (x: number, z: number) => x >= 0 && z >= 0 && x < N && z < N;
   ground.fill(Ground.Grass);
@@ -390,12 +399,16 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
     lineField(h.pts, h.w + 1, (x, z, d, i) => {
       if (d > h.w || ground[i] !== Ground.Grass || gaps.some((p) => dhypot(x + 0.5 - p[0], z + 0.5 - p[1]) < 3)) return;
       if (clearings.some((c) => dhypot(x + 0.5 - c.x, z + 0.5 - c.z) < c.r)) return;
-      trees[i] = 1;
+      if (!h.bank) trees[i] = 1;
+      else if (d <= BANK) {
+        banks[i] = 1;
+        trees[i] = 0;
+      }
     });
   }
   // a few snags in the marsh
   for (let i = 0; i < N * N; i++) if (ground[i] === Ground.Marsh && sym(nD, i % N, (i / N) | 0, 0.7) > 0.62) trees[i] = 1;
-  for (let i = 0; i < N * N; i++) if (road[i]) trees[i] = 0;
+  for (let i = 0; i < N * N; i++) if (road[i]) trees[i] = banks[i] = 0;
 
   // ---------------------------------------------------------------- the copy: every sector takes sector 0's ground
   for (let z = 0; z < N; z++)
@@ -406,7 +419,7 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
       const [sx, sz] = turn([x + 0.5, z + 0.5], -s);
       if (!inB(Math.floor(sx), Math.floor(sz))) {
         // a corner the turn carries off the map: wood, like the rest of the rim
-        [ground[i], level[i], trees[i], road[i]] = [Ground.Grass, 0, 1, 0];
+        [ground[i], level[i], trees[i], road[i], banks[i]] = [Ground.Grass, 0, 1, 0, 0];
         continue;
       }
       const j = at(Math.floor(sx), Math.floor(sz));
@@ -414,7 +427,15 @@ export function generateMany(map: GameMap, seed: number, sides: number, layout: 
       level[i] = level[j];
       trees[i] = trees[j];
       road[i] = road[j];
+      banks[i] = banks[j];
     }
+  // old shell craters, every copy of each, on firm ground off the roads and banks (the shell took any tree there)
+  for (const c of spec.craters ?? [])
+    discs(c, CRATER, (_x, _z, _d, i) => {
+      if ((ground[i] !== Ground.Grass && ground[i] !== Ground.Dirt) || banks[i] || road[i]) return;
+      craters[i] = 1;
+      trees[i] = 0;
+    });
 
   // ---------------------------------------------------------------- starts and veins
   /** A footprint's top-left for each sector, from sector 0's. */

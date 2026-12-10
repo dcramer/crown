@@ -653,6 +653,188 @@ function basin(p: Pix, F: number, SPRING_WATER: number[]) {
   for (let x = 9; x < 23; x++) if (hash2(x, 5, 95) < 0.5) p.set(x, F + 19 + (x % 2), MOSS[1]);
 }
 
+const MUD = [0x3a2a1a, 0x4a3622, 0x5a442c, 0x6c5638];
+
+/** A Boar Wallow: a churned pit of wet mud in trampled earth, a puddle at its low end, hoof-scuffs round the rim, a
+ * few rooted-up tufts thrown aside. Flat: the boars stand about it. */
+function wallow(p: Pix, F: number) {
+  layer(p, (q) => q.ellipse(16, F + 15, 15, 9, (x, y) => (hash2(x, y, 101) < 0.35 ? EARTH[1] : hash2(x, y, 102) < 0.5 ? EARTH[2] : EARTH[0])), false);
+  layer(p, (q) => q.ellipse(16, F + 15, 12, 7, (x, y) => (y < F + 11 ? MUD[3] : hash2(x, y, 103) < 0.25 ? MUD[2] : y > F + 18 ? MUD[0] : MUD[1])), false);
+  // the puddle, a dull sheen of sky in it, and wet streaks where the boars rolled
+  layer(p, (q) => q.ellipse(19, F + 17, 5, 2.4, (x, y) => (hash2(x, y, 104) < 0.25 ? 0x8a8a78 : y < F + 17 ? 0x5a5a4a : 0x46463a)), false);
+  for (let k = 0; k < 6; k++) {
+    const x = 7 + Math.round(hash2(k, 5, 106) * 14),
+      y = F + 11 + Math.round(hash2(k, 6, 106) * 6);
+    for (let j = 0; j < 3; j++) p.set(x + j, y, j === 1 ? 0x7a6a50 : MUD[3]);
+  }
+  // hoof-scuffs and rooted-up tufts round the rim
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * Math.PI * 2;
+    const x = Math.round(16 + Math.cos(a) * (12 + hash2(k, 1, 105) * 2)),
+      y = Math.round(F + 15 + Math.sin(a) * (7 + hash2(k, 2, 105) * 1.5));
+    p.set(x, y, hash2(k, 3, 105) < 0.4 ? MOSS[1] : MUD[0]);
+    if (hash2(k, 4, 105) < 0.3) p.set(x + 1, y - 1, MOSS[0]);
+  }
+}
+
+/** Snow lying on whatever of `p` is open to the sky: the topmost pixel of each column's runs, and one under it. */
+function snowed(p: Pix, k: number) {
+  for (let x = 0; x < p.w; x++)
+    for (let y = 1; y < p.h; y++) {
+      const v = p.get(x, y);
+      const up = p.get(x, y - 1);
+      if (!v || (v & 0xffffff) === INK || (up && (up & 0xffffff) !== INK)) continue;
+      if (hash2(x, y, k) < 0.75) p.set(x, y, SNOW[2]);
+      if (hash2(x, y, k + 1) < 0.4 && p.get(x, y + 1) && (p.get(x, y + 1) & 0xffffff) !== INK) p.set(x, y + 1, SNOW[1]);
+    }
+}
+
+/** A trebuchet of the last war, broken where it fell: the frame's beams askew, the arm snapped and pointing up out of
+ * it, a wheel on its side and the counterweight box burst. `bare`: picked over, the arm and box carted off. */
+function trebuchetWreck(bare: boolean) {
+  return (p: Pix, F: number) => {
+    layer(p, (q) => q.ellipse(16, F + 17, 14, 6, (x, y) => (hash2(x, y, 111) < 0.3 ? EARTH[0] : EARTH[1])), false);
+    layer(p, (q) => {
+      // the frame: two long beams crossed where they fell, a third short one
+      for (let d = 0; d < 2; d++) {
+        q.line(3, F + 19 + d, 27, F + 11 + d, d ? TIMBER[1] : TIMBER[3]);
+        q.line(6, F + 11 + d, 26, F + 20 + d, d ? TIMBER[0] : TIMBER[2]);
+      }
+      q.line(10, F + 21, 17, F + 22, TIMBER[2]);
+      // a wheel on its side: an iron-shod rim, spokes, the hub
+      q.ellipse(7, F + 19, 4, 2.4, (x, y, nx, ny) => (nx * nx + ny * ny > 0.5 ? IRON[1] : TIMBER[1]));
+      q.set(7, F + 19, IRON[2]);
+      if (bare) return;
+      // the snapped arm standing up out of the wreck, splintered at its end
+      for (let d = 0; d < 2; d++) q.line(15 + d, F + 16, 22 + d, F - 4, d ? TIMBER[1] : TIMBER[3]);
+      q.set(22, F - 5, TIMBER[3]);
+      q.set(24, F - 5, TIMBER[2]);
+      q.set(23, F - 6, TIMBER[3]);
+      // the counterweight box, burst, its stones spilled
+      q.rect(19, F + 15, 7, 5, (x, y) => (y === F + 15 ? TIMBER[3] : x === 19 ? TIMBER[1] : TIMBER[2]));
+      q.rect(20, F + 16, 5, 3, (x, y) => (hash2(x, y, 112) < 0.5 ? ROCK[2] : ROCK[3]));
+      for (const [x, y] of [[27, F + 21], [25, F + 22], [28, F + 19]]) q.set(x, y, ROCK[3]);
+    });
+    snowed(p, 113);
+  };
+}
+
+const BRONZE = [0x2a3a30, 0x3e5646, 0x587a62, 0x7aa080];
+
+/** A golem of the last war, toppled on its back: the great stone barrel of its body banded in bronze gone green, its
+ * rune slot dark, an arm flung out, the head rolled off beside it. `bare`: picked over, only the body left. */
+function golemWreck(bare: boolean) {
+  return (p: Pix, F: number) => {
+    layer(p, (q) => q.ellipse(16, F + 17, 14, 6, (x, y) => (hash2(x, y, 121) < 0.3 ? EARTH[0] : EARTH[1])), false);
+    // its legs, two stone pillars with bronze feet, stuck out to the right, one bent under
+    layer(p, (q) => {
+      q.rect(22, F + 10, 8, 4, (x, y) => (x >= 28 ? BRONZE[2] : y === F + 10 ? DRESSED[3] : DRESSED[1]));
+      q.rect(21, F + 16, 6, 4, (x, y) => (x >= 25 ? BRONZE[1] : y === F + 16 ? DRESSED[2] : DRESSED[0]));
+    });
+    layer(p, (q) => {
+      if (!bare) {
+        // an arm flung up over its head, the stone fist on the ground beyond
+        q.rect(5, F + 5, 4, 8, (x, y) => (x === 5 ? DRESSED[1] : y === F + 5 ? DRESSED[3] : DRESSED[2]));
+        q.ellipse(7, F + 4, 3, 2.5, (x, y, nx, ny) => (ny < 0 ? DRESSED[3] : DRESSED[1]));
+      }
+      // the body, a great barrel of dressed stone on its back: two bronze bands, the rune slot gone dark
+      q.ellipse(15, F + 14, 9, 6.5, (x, y, nx, ny) => (ny < -0.4 ? DRESSED[3] : ny > 0.5 ? DRESSED[0] : nx < -0.6 ? DRESSED[1] : DRESSED[2]));
+      for (const bx of [11, 19]) for (let y = F + 8; y <= F + 20; y++) if (q.get(bx, y)) q.set(bx, y, y < F + 11 ? BRONZE[3] : BRONZE[1]), q.set(bx + 1, y, BRONZE[2]);
+      q.rect(14, F + 12, 3, 3, VOID);
+      q.set(15, F + 13, 0x3a2e4a);
+    });
+    if (!bare)
+      layer(p, (q) => {
+        // the head, knocked askew at the shoulders: a squat helm, its eye slit dark where its light was
+        q.ellipse(5, F + 16, 4, 3.5, (x, y, nx, ny) => (ny < -0.3 ? DRESSED[3] : nx > 0.4 ? DRESSED[1] : DRESSED[2]));
+        q.rect(3, F + 16, 4, 1, VOID);
+        q.set(5, F + 13, BRONZE[3]);
+      });
+    snowed(p, 123);
+  };
+}
+
+const TAR = [0x0c0a0c, 0x161218, 0x241e2a, 0x3a3046];
+
+/** A Black Seep: a pool of tar welling up in the shallows, glossy black with a cold violet sheen where the ley is in
+ * it, a crust of dried pitch round its rim and a few slow bubbles. Flat: a ley well stands over it. */
+function seep(p: Pix, F: number) {
+  layer(p, (q) => q.ellipse(16, F + 15, 14, 8.5, (x, y) => (hash2(x, y, 131) < 0.4 ? EARTH[0] : MUD[0])), false);
+  layer(p, (q) => q.ellipse(16, F + 15, 11.5, 6.5, (x, y, nx, ny) => (nx * nx + ny * ny > 0.75 ? TAR[1] : ny < -0.35 ? TAR[2] : TAR[0])), false);
+  // the sheen: a broken arc of lit violet across the top, and a smear lower down
+  for (let x = 9; x < 22; x++) if (hash2(x, 3, 132) < 0.7) p.set(x, F + 11 + (x > 15 ? 1 : 0), x % 3 ? TAR[3] : 0x5a4a78);
+  for (let x = 14; x < 19; x++) p.set(x, F + 17, TAR[2]);
+  // bubbles, each a dark ring with a lit point
+  for (const [x, y] of [[11, F + 15], [20, F + 14], [17, F + 18]]) {
+    p.set(x, y, 0x5a4a78);
+    p.set(x + 1, y, TAR[2]);
+    p.set(x, y + 1, TAR[2]);
+  }
+  // crusted pitch round the rim
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    const x = Math.round(16 + Math.cos(a) * 12.5),
+      y = Math.round(F + 15 + Math.sin(a) * 7.2);
+    if (hash2(k, 1, 133) < 0.7) p.set(x, y, hash2(k, 2, 133) < 0.5 ? 0x2a2018 : 0x3a2e22);
+  }
+}
+
+/** A Fold Door: an old arch of dressed stone on a worn step, and inside it, where the far side should show, a dark blur
+ * folded on itself with a cold violet glint. Its twin across the vale is the same arch. */
+function foldDoor(p: Pix, F: number) {
+  const FOLD = [0x16121e, 0x221a32, 0x34284e, 0x5a4a8a];
+  layer(p, (q) => q.rect(2, F + 19, 28, 7, (x, y) => (y === F + 19 ? ROCK[3] : (x + ((y - F) >> 1) * 3) % 7 === 0 ? ROCK[0] : ROCK[1])));
+  // the blur in the opening: darkest at its rim, a lighter fold at its heart, a few streaks turning round it
+  layer(p, (q) => q.ellipse(16, F + 5, 6.5, 14, (x, y, nx, ny) => { const r = nx * nx + ny * ny; return r > 0.65 ? FOLD[0] : r > 0.25 ? FOLD[1] : FOLD[2]; }), false);
+  for (const [x, y] of [[13, F - 4], [14, F - 3], [18, F + 2], [19, F + 3], [12, F + 9], [13, F + 10], [17, F + 13], [16, F + 6]]) p.set(x, y, FOLD[3]);
+  layer(p, (q) => {
+    // two pillars of dressed stone, coursed, lit on the west face
+    for (const x0 of [4, 23])
+      q.rect(x0, F - 4, 5, 24, (x, y) => ((y - F) % 5 === 0 ? ROCK[0] : x === x0 ? ROCK[3] : x === x0 + 4 ? ROCK[1] : ROCK[2]));
+    // the round head: a ring of voussoirs, and its keystone standing proud
+    for (let y = F - 17; y <= F - 4; y++)
+      for (let x = 4; x <= 28; x++) {
+        const d = Math.hypot(x - 16, y - (F - 4));
+        if (d > 12 || d < 6.5) continue;
+        const joint = Math.round((Math.atan2(F - 4 - y, x - 16) / Math.PI) * 9) !== Math.round((Math.atan2(F - 4 - y + 0.5, x - 16 + 0.5) / Math.PI) * 9);
+        q.set(x, y, joint ? ROCK[0] : y < F - 11 ? ROCK[3] : ROCK[2]);
+      }
+    q.rect(15, F - 18, 3, 5, (x, y) => (y === F - 18 ? ROCK[3] : ROCK[2]));
+  });
+  // moss in the joints low down, and creeping up the shaded pillar
+  for (let k = 0; k < 14; k++) {
+    const x = k < 7 ? 4 + Math.floor(hash2(k, 1, 141) * 5) : 23 + Math.floor(hash2(k, 2, 141) * 5);
+    const y = F + 19 - Math.floor(hash2(k, 3, 141) * (k < 7 ? 6 : 12));
+    if (hash2(k, 4, 141) < 0.75) p.set(x, y, MOSS[hash2(k, 5, 141) < 0.5 ? 0 : 1]);
+  }
+}
+
+/** A Hireling Post: a short palisade of sharpened stakes lashed to a rail, a round shield hung on it, quartered red and
+ * ochre, and a bench before it with a jug on it, where the brood waits to be hired. */
+function hirelingPost(p: Pix, F: number) {
+  layer(p, (q) => q.ellipse(16, F + 20, 14, 7, (x, y) => (hash2(x, y, 161) < 0.35 ? EARTH[0] : EARTH[1])), false);
+  layer(p, (q) => {
+    for (let x = 3; x <= 27; x += 3) {
+      const h = 14 + Math.floor(hash2(x, 1, 162) * 4);
+      q.rect(x, F + 17 - h, 3, h, (xx) => (xx === x ? TIMBER[0] : xx === x + 2 ? TIMBER[3] : TIMBER[1]));
+      q.set(x + 1, F + 16 - h, TIMBER[1]);
+    }
+    q.rect(3, F + 8, 27, 1, TIMBER[3]);
+  });
+  layer(p, (q) =>
+    q.ellipse(16, F + 6, 5, 5, (x, y, nx, ny) => {
+      const r = nx * nx + ny * ny;
+      return r > 0.7 ? IRON[1] : r < 0.12 ? IRON[2] : x < 16 !== y < F + 6 ? 0x7a2a1e : 0xa88a4a;
+    }),
+  );
+  layer(p, (q) => {
+    q.rect(7, F + 20, 18, 2, (x, y) => (y === F + 20 ? TIMBER[0] : TIMBER[2]));
+    q.rect(8, F + 22, 1, 3, TIMBER[3]);
+    q.rect(23, F + 22, 1, 3, TIMBER[3]);
+    q.rect(18, F + 17, 3, 3, (x, y) => (y === F + 17 ? 0x8a7a5a : 0x5a4a34));
+  });
+}
+
 /** The boulders heaped across a Rockfall's slot. */
 const HEAP: Boulder[] = [
   [16, 30, 12, 10, 71],
@@ -692,6 +874,12 @@ export function featureHero(k: BuildingKey, links: number): Hero | null {
   if (k === 'shrine') return hero(2, 22, shrine(links >= 16, (links & 15) > 0));
   if (k === 'spring') return hero(2, 8, spring);
   if (k === 'pool') return hero(2, 8, (p, F) => basin(p, F, POOL_WATER));
+  if (k === 'wallow') return hero(2, 2, wallow);
+  if (k === 'leystone' && links) return hero(2, 2, seep);
+  if (k === 'door') return hero(2, 20, foldDoor);
+  if (k === 'post') return hero(2, 4, hirelingPost);
+  // (a wreck's links: 1 a golem, else a trebuchet; plus 2 once picked over)
+  if (k === 'wreck') return hero(2, 10, links & 1 ? golemWreck((links & 2) > 0) : trebuchetWreck((links & 2) > 0));
   if (k === 'goldmine' && links)
     return hero(3, 18, (p, F, S) => {
       goldMine(p, F, S);

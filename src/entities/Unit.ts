@@ -1,3 +1,4 @@
+import { WALLOW } from '../core/Wallows';
 import { Vec3 } from '../core/vec';
 import { isSeat, BUILD_MENU, FACTION_SPELLS, RIDER_SPELL, SPELLS, buildingDef, unitDef, walksWoods, unitName, tableOf, type BuildingKey, type Make, type SpellKey, type Team, type UnitDef, type UnitKey, NEUTRAL, type Side } from '../core/defs';
 import type { Game } from '../core/Game';
@@ -14,7 +15,7 @@ import { flows } from '../core/Flow';
 import { assist } from '../core/Assist';
 import { cleave, hymnTick } from '../core/Lionguard';
 import { ROUT, drummed, panic, routCheck, sweep, tuskerTick } from '../core/Tuskborn';
-import { boarHidden, boarStrikes } from '../core/Gnash';
+import { boarHidden, boarStrikes, drudgeRefuses } from '../core/Gnash';
 import { isFire } from '../core/fire';
 import { foundryTick } from '../core/Foundry';
 import { ASHLAR, assistColossus, colossusLaid, colossusTick, mend, overcharge, soak, surge, wroughtTick } from '../core/Well';
@@ -296,7 +297,7 @@ export class Unit extends Entity {
     // a routed soldier hears no orders until it stops running
     if (this.dead || this.hidden || this.routUntil > this.game.time) return;
     // a Gnash Drudge seeds blossoms but raises nothing else: the Yurt's sidebar does (Gnash.ts)
-    if (o.type === 'build' && this.faction === 'horn' && this.isWorker && o.key !== 'mineworks') return;
+    if (o.type === 'build' && drudgeRefuses(this, o.key)) return;
     // a burrowed unit comes up for anything but standing, or a Lurcher's strike
     if (this.burrowed && o.type !== 'idle' && o.type !== 'standGround' && !(o.type === 'attack' && this.def.burrowStrike)) this.game.swarm.unburrow(this);
     if (!fromQueue) this.orderQueue = [];
@@ -608,7 +609,12 @@ export class Unit extends Entity {
     switch (this.order.type) {
       case 'idle':
         if (this.key === 'critter') this.wander(dt);
-        else {
+        // a boar keeps to its wallow until struck, then goes for whoever struck it (Wallows.ts)
+        else if (this.key === 'boar') {
+          const hit = this.lastAttacker;
+          if (hit && !hit.dead && this.game.time - this.lastHitTime < WALLOW.angry && this.game.canHit(this, hit)) this.target = hit;
+          if (this.target) this.engage(dt, true, WALLOW.leash * TILE);
+        } else {
           this.acquire(dt, this.seeing * TILE, true);
           if (this.target) this.engage(dt, true, 6 * TILE);
         }

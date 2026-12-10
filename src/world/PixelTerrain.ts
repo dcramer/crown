@@ -10,7 +10,7 @@ import type { Theme } from './maps';
 import { bayer, rgb } from '../pixel/palette';
 import { Pix, hash2 } from '../pixel/Pix';
 import { tint } from '../pixel/mw';
-import { boardwalkStamps, ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, beastBonesStamp, cairnStamp, fieldWallStamps, peatStackStamp, pillarStamp, spoilStamps, stoneRowStamp, type Doodad } from '../pixel/props';
+import { bankStamp, craterStamp, boardwalkStamps, ventStamp, wheelStamp, boneStamps, boulderStamps, bushStamps, fenceStamps, groundDetailStamps, logStamps, milestoneStamp, ruinStamp, stumpStamps, villageStamps, beastBonesStamp, cairnStamp, fieldWallStamps, peatStackStamp, pillarStamp, spoilStamps, stoneRowStamp, type Doodad } from '../pixel/props';
 import { CANOPY, GROUND, HIGH, ICE, THEMES, WATER, terrainGrade, type Tone, type ToneKind } from '../pixel/terrainPalette';
 import { SHADOW, treeStamps, woodStamps } from '../pixel/trees';
 
@@ -2717,6 +2717,44 @@ export class PixelTerrain {
     // a cinder cone on every vent (no tiles to clear it: the vent's own ash is worn ground)
     const vent = ventStamp();
     for (const v of m.vents) add(v.tx, v.tz, vent, 8, 13, false, [], true);
+    // Bocage: an earth bank on every bank tile, a row of them one bank; a scorched dish on each old crater (each run
+    // of crater tiles, at its middle)
+    const banks = new Map<number, Doodad>();
+    const bank = (x: number, z: number) => m.inBounds(x, z) && m.banks[z * N + x] === 1;
+    for (let i = 0; i < N * N; i++) {
+      if (!m.banks[i]) continue;
+      const x = i % N,
+        z = (i / N) | 0;
+      const open = (bank(x, z - 1) ? 0 : 1) | (bank(x + 1, z) ? 0 : 2) | (bank(x, z + 1) ? 0 : 4) | (bank(x - 1, z) ? 0 : 8),
+        seed = hash2(x, z, 77) < 0.5 ? 1 : 2,
+        key = open * 4 + seed;
+      if (!banks.has(key)) banks.set(key, bankStamp(open, seed));
+      add(x, z, banks.get(key)!, 0, 0, false, []);
+    }
+    const crater = craterStamp(),
+      seen = new Uint8Array(N * N);
+    for (let i = 0; i < N * N; i++) {
+      if (!m.craters[i] || seen[i]) continue;
+      let sx = 0,
+        sz = 0,
+        n = 0;
+      const run = [i];
+      seen[i] = 1;
+      while (run.length) {
+        const t = run.pop()!,
+          x = t % N,
+          z = (t / N) | 0;
+        sx += x;
+        sz += z;
+        n++;
+        for (const u of [t - 1, t + 1, t - N, t + N]) if (u >= 0 && u < N * N && m.craters[u] && !seen[u] && Math.abs((u % N) - x) <= 1) (seen[u] = 1), run.push(u);
+      }
+      const cx = sx / n,
+        cz = sz / n,
+        tx = Math.round(cx),
+        tz = Math.round(cz);
+      add(tx, tz, crater, Math.round((cx - tx) * TPX) + 8, Math.round((cz - tz) * TPX) + 8, false, [], true);
+    }
     // the Wellwrights' Wheel on its pier at the heart of the Wheelfen's mere
     if (m.shifts.some((s) => s.kind === 'sluice')) add(128, 128, wheelStamp(), 0, 8, false, []);
     // spoil heaped against each vein's flanks and scree at its front corners, past its footprint as ground (see
