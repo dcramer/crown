@@ -23,11 +23,14 @@ function ownAnchor(f: string, k: UnitKey): number | undefined {
   return undefined;
 }
 
-/** A building drawn from its spec stands as tall as it is drawn: its gen sheet's height at its density (`d`, 2 when left out; 4 for buildings redrawn to match the units texel for texel), the first look. */
+/** A building drawn from its spec stands as tall as it is drawn: its gen sheet's height at its density (`d`, 2 when left
+ *  out; 4 for buildings redrawn to match the units texel for texel), in the first Age it stands in (most of the
+ *  Empire's from the Feudal Age on). */
 function ownHeight(f: string, k: BuildingKey): number | undefined {
   const file = join(process.cwd(), `public/gen/${f}/meta.json`);
   if (!existsSync(file)) return undefined;
-  const b = (JSON.parse(readFileSync(file, 'utf8')).buildings as Record<string, { h: number; ay?: number; d?: number }>)[`${k}-0`];
+  const all = JSON.parse(readFileSync(file, 'utf8')).buildings as Record<string, { h: number; ay?: number; d?: number }>;
+  const b = [0, 1, 2, 3].map((n) => all[`${k}-${n}`]).find((b) => b);
   return b?.ay !== undefined ? b.h / (b.d ?? 2) : undefined;
 }
 
