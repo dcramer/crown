@@ -273,8 +273,10 @@ export class GameRenderer {
           // in the mids, so the ground's grain and the meadow's swards survive, and more of each material's own hue
           // under a cool moon (moonlit greens, grey roads and stone), where the map above took every field to one navy
           // (night is carried by a cool cast and drained colour, not by darkness: at 0.3 to 0.6 of the day's value
-          // the field sat at 35 to 48 of 255 and read as a black screen; now about seven tenths of it, with a floor)
-          float fv = lum < 0.45 ? 0.02 + 0.68 * lum : 0.326 + 0.55 * (lum - 0.45);
+          // the field sat at 35 to 48 of 255 and read as a black screen. At seven tenths, meadow, road and forest still
+          // went to one slate murk ("AoE2 never hides the board", 2026-12-10): now about 0.85 of it, with a floor, so
+          // night is a mood and the board stays plain)
+          float fv = lum < 0.45 ? 0.05 + 0.82 * lum : 0.419 + 0.62 * (lum - 0.45);
           // (timber, thatch and stone are darker than grass: a building's darks get a floor)
           fv += bld * 0.05 * (1.0 - smoothstep(0.2, 0.45, lum));
           // pale warm ground (straw, sand, dust) a step darker under the moon: taken to slate as the sward is, the
@@ -282,7 +284,8 @@ export class GameRenderer {
           // cream by day, is paler still and keeps its light)
           float warmPale = smoothstep(0.02, 0.1, c.r - c.b) * smoothstep(0.3, 0.5, lum) * (1.0 - smoothstep(0.6, 0.7, lum)) * (1.0 - bld);
           fv *= 1.0 - 0.3 * warmPale;
-          vec3 moonLand = fv * mix(vec3(1.0), c / max(lum, 0.04), 0.45 + 0.05 * warmPale) * mix(vec3(0.8, 0.97, 1.26), vec3(0.86, 0.97, 1.18), warmPale) * 1.06;
+          // (two thirds of each material's hue, under a gentler blue: at under half, grass and dirt were one slate)
+          vec3 moonLand = fv * mix(vec3(1.0), c / max(lum, 0.04), 0.68 + 0.05 * warmPale) * mix(vec3(0.86, 0.97, 1.17), vec3(0.9, 0.97, 1.12), warmPale) * 1.06;
           moon = mix(moonLand, moon, step(0.5, unit));
           // warm mid-tones (skin, leather, timber) keep a step more of their light
           float warmMid = band(g2.x, 0.02, 0.14) * smoothstep(0.15, 0.35, g2.y) * smoothstep(0.06, 0.18, lum) * (1.0 - smoothstep(0.45, 0.7, lum));
