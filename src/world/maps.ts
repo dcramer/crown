@@ -130,6 +130,7 @@ export const MAPS: readonly MapInfo[] = [
       { id: 'vents', name: 'the vents', off: (map) => void (map.vents.length = 0) },
       { id: 'tech', name: 'the Tar Derricks and Field Infirmaries', off: (map) => void (map.tech = false) },
       { id: 'crates', name: 'the strongboxes twice as often', off: (map) => void (map.crates = 1) },
+      { id: 'bitterium', name: 'the Wild Bitterium', off: (map) => void (map.bitterium.length = 0) },
     ],
     generate: (map, seed, _sides, layout) => generateCinderwaste(map, seed, layout),
   },

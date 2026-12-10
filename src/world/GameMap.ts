@@ -138,6 +138,8 @@ export class GameMap {
   readonly doors: { tx: number; tz: number }[] = [];
   /** Hireling Posts (hollowcrown.ts): where the brood is hired (src/core/Hirelings.ts). */
   readonly posts: { tx: number; tz: number }[] = [];
+  /** Wild Bitterium (cinderwaste.ts): a field's heart tile and all the gold it will ever give (Gnash.ts `wild`). */
+  readonly bitterium: { tx: number; tz: number; gold: number }[] = [];
   /** Relic Shrines (src/core/Shrines.ts), 2×2 plinths each holding a relic, top-left tiles. Empty on most maps. */
   readonly shrines: { tx: number; tz: number }[] = [];
   /** How many times as often strongboxes turn up (Sites.ts), and how many more may lie about at once. */

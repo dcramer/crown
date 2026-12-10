@@ -348,6 +348,7 @@ export class Game {
     raiseWrecks(this);
     raiseDoors(this);
     raisePosts(this);
+    for (const f of this.map.bitterium) this.gnash.wild(f.tx, f.tz, f.gold);
     // packs guard what is worth taking far from either start: contested villages, distant ley stones,
     // rich far veins. Each stands turned with its site's bearing from the middle, so every turned copy of a site
     // (a duel's half-turn, the Ring's and the Hearthmouth's) has its guards alike: at fixed angles, each seat met

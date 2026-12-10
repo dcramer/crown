@@ -9,7 +9,7 @@
  * The Cinderwaste's vents (src/core/Vents.ts): a band of each side stands round the vents on its own half and
  * marches on the other's; within two minutes a pair bursts, wherever the sim's own draw puts it. Meanwhile side 0
  * takes a Tar Derrick, an Old Watchfire and a Field Infirmary, hurt, and side 1 contests the first (the map's tech
- * buildings, docs/MAP-HOMAGES.md).
+ * buildings, docs/MAP-HOMAGES.md). The bands cross the Scar's Wild Bitterium on the way (stung, its crystal regrowing).
  *
  * The Moot's wildfire (src/core/Wildfire.ts): Thornwild archers in a wood and Lionguard soldiers at its edge, on
  * both halves; lightning strikes beside them, and the fire burns through the wood round them. Meanwhile both sides
