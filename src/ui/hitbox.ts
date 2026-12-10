@@ -5,6 +5,7 @@
  * minimum). A circle at the unit's middle, as before, missed heads, raised weapons, riders and flyers.
  * View only: nothing here is read by the sim.
  */
+import { BLIP } from '../pixel/strategic';
 import type * as THREE from 'three';
 import type { Game } from '../core/Game';
 import type { Unit } from '../entities/Unit';
@@ -85,6 +86,10 @@ export class UnitHit {
   private fw = 1;
   private fh = 1;
   cell: Cell | null = null;
+  /** At the far zooms a unit is its blip (pixel/strategic.ts): hit by the icon's square, its middle at (bx, by). */
+  blip = false;
+  private bx = 0;
+  private by = 0;
   constructor(private game: Game) {}
 
   /** Place `u`'s current frame; false when it isn't drawn. */
@@ -100,6 +105,11 @@ export class UnitHit {
     this.fx = (p.x + s.dx - sh.ax / PPU - (cam.cx - cam.viewW / 2)) * PPU * k;
     this.fy = (p.z - p.y - s.dy - sh.ay / PPU - (cam.cz - cam.viewH / 2)) * PPU * k;
     this.k = k;
+    this.blip = !!this.game.view?.looks.far;
+    if (this.blip) {
+      this.bx = (p.x + s.dx - (cam.cx - cam.viewW / 2)) * PPU * k;
+      this.by = (p.z - p.y - s.oy - (cam.cz - cam.viewH / 2)) * PPU * k;
+    }
     this.fw = sh.fw;
     this.fh = sh.fh;
     this.cell = cellOf(sh, s.col, s.row);
@@ -108,6 +118,7 @@ export class UnitHit {
 
   /** The pointer on one of its pixels (or beside one). */
   exact(x: number, y: number): boolean {
+    if (this.blip) return Math.abs(x - this.bx) <= BLIP / 2 && Math.abs(y - this.by) <= BLIP / 2;
     const px = Math.floor((x - this.fx) / this.k + 1e-6),
       py = Math.floor((y - this.fy) / this.k + 1e-6);
     return px >= 0 && py >= 0 && px < this.fw && py < this.fh && this.cell!.mask[py * this.fw + px] === 1;
@@ -115,6 +126,8 @@ export class UnitHit {
 
   /** The pointer in its box (grown to the minimum): how far from the box's middle, or -1 outside it. */
   loose(x: number, y: number): number {
+    // (a blip's minimum box: a few pixels round the icon)
+    if (this.blip) return Math.abs(x - this.bx) <= BLIP / 2 + 3 && Math.abs(y - this.by) <= BLIP / 2 + 3 ? Math.hypot(x - this.bx, y - this.by) : -1;
     const c = this.cell!,
       k = this.k;
     const x0 = this.fx + c.lx0 * k,
@@ -127,6 +140,8 @@ export class UnitHit {
 
   /** Its opaque box overlaps the screen rectangle. */
   overlaps(ax: number, ay: number, bx: number, by: number): boolean {
+    const h = BLIP / 2;
+    if (this.blip) return this.bx + h > ax && this.bx - h < bx && this.by + h > ay && this.by - h < by;
     const c = this.cell!,
       k = this.k;
     return this.fx + c.x1 * k > ax && this.fx + c.x0 * k < bx && this.fy + c.y1 * k > ay && this.fy + c.y0 * k < by;

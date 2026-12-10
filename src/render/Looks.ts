@@ -30,6 +30,7 @@ import type { Titan } from '../fx/ultimateFx';
 import { TITANS } from '../pixel/sprites';
 import { rooting, rootingFx, shiftFx } from './elmsLook';
 import { colonyFx, colonyStage } from './rimeLook';
+import { iconCell } from '../pixel/strategic';
 import type { BatchSheet, UnitSprites } from '../pixel/unitBatch';
 import type { Art, BuildingModel, Model, RingKind } from './model';
 import { SelectMarks, type MarkKind } from './SelectMarks';
@@ -124,6 +125,8 @@ export class Looks {
    * whatever zoom: at 1× a packed army's corners and bars were a lattice no one could read man by man.
    */
   crowded = false;
+  /** The far zooms: units draw as strategic blips (pixel/unitBatch.ts), whose light outline is a selected one's mark. */
+  far = false;
   /** This frame's selected and drawn, marked once the selection's crowding is known. */
   private chosen: Look[] = [];
   /** Their tags on screen, in art pixels (y down it): middle, row, half breadth; sorted by left edge in `order`. */
@@ -168,10 +171,11 @@ export class Looks {
       if (e instanceof Unit) this.unit(l, e, dt);
       else this.building(l, e as Building, dt);
       // a hero's ground ring wherever its body is drawn (render/HeroRings.ts), as the selection mark is
-      if (e instanceof Unit && e.def.hero && !e.dead && l.model.sprite && l.model.root.visible) this.heroRing(l);
+      if (e instanceof Unit && e.def.hero && !e.dead && l.model.sprite && l.model.root.visible && !this.far) this.heroRing(l);
       const sel = e.selected && !e.dead;
-      if (sel && l.model.root.visible) this.chosen.push(l);
+      if (sel && l.model.root.visible && !(this.far && e instanceof Unit)) this.chosen.push(l);
       l.model.setSelected?.(sel);
+      if (l.model.sprite) l.model.sprite.picked = sel;
       if (e.lastHitTime !== l.hitAt) {
         l.hitAt = e.lastHitTime;
         l.model.flash?.();
@@ -185,7 +189,7 @@ export class Looks {
       b.t += real;
       const l = this.all.get(b.e);
       if (!l || b.e.dead || b.t > 1) b.e = null;
-      else if (SelectMarks.blink(b.t) && l.model.root.visible) this.mark(l, b.e, b.kind, this.marks.wide ? 3 : 2);
+      else if (SelectMarks.blink(b.t) && l.model.root.visible && !(this.far && b.e instanceof Unit)) this.mark(l, b.e, b.kind, this.marks.wide ? 3 : 2);
     }
     for (const l of this.all.values()) if (l.e.removed) this.drop(l);
     this.marks.finish();
@@ -318,6 +322,7 @@ export class Looks {
     let model: Model;
     if (e instanceof Unit) {
       model = this.art.unit(e.key, tableOf(e.faction), e.team, unitVariant(e) || undefined);
+      if (model.sprite) model.sprite.icon = iconCell(e);
     } else {
       const links = this.linksOf(e as Building);
       model = this.art.building((e as Building).key, tableOf(e.faction), drawnTeam(e as Building, links), links);

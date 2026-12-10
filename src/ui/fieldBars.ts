@@ -14,6 +14,7 @@ import { Unit } from '../entities/Unit';
 import type { Input } from './Input';
 import { PPU } from '../render/Renderer';
 import { TONES } from '../render/SelectMarks';
+import { BLIP } from '../pixel/strategic';
 
 // healthy field green through amber to blood, never loud while whole (the art direction keeps saturation for blood)
 const STOPS: [number, number, number][] = [
@@ -73,8 +74,12 @@ export class FieldBars {
       if (e.dead || (e instanceof Unit && e.hidden) || !l?.model.root.visible) continue;
       if (e.team === NEUTRAL && e instanceof Building) continue;
       // a unit's tag over its head, the selection's brackets round it; a building's top edge (render/Looks.ts `ring`)
-      this.p.set(l.ring.position.x, l.ring.position.y + l.ring.scale.y, l.ring.position.z);
+      // (at the far zooms a unit is a blip: its bar sits just over the icon, as wide as it)
+      const blip = e instanceof Unit && view.looks.far ? l.model.sprite : undefined;
+      if (blip) this.p.set(blip.x + blip.dx, blip.y + blip.oy, blip.z);
+      else this.p.set(l.ring.position.x, l.ring.position.y + l.ring.scale.y, l.ring.position.z);
       const s = this.input.toScreen(this.p);
+      if (blip) s.y -= BLIP / 2 + 3;
       if (s.behind || s.x < -40 || s.y < -20 || s.x > W + 40 || s.y > H + 20) continue;
       const f = e.hp / e.maxHp,
         hov = e === hovered,
@@ -85,11 +90,12 @@ export class FieldBars {
       // a crowded selection drops its brackets (render/Looks.ts `crowded`): the bar alone carries the mark, framed in
       // its colour so a selected man stands apart from a wounded neighbour who isn't
       const framed = sel && e instanceof Unit && view.looks.crowded;
-      if (!bar && !((crowd || framed) && sel)) continue;
+      if (!bar && (blip || !((crowd || framed) && sel))) continue;
       let w = crowd ? Math.max(10, Math.min(24, 12 * e.radius * g.renderer.scale)) : Math.max(22, Math.min(80, (e instanceof Building ? 14 : 18) * e.radius * (58 / g.rig.currentZoom)));
       // between the brackets' corners (render/SelectMarks.ts: arms of three art pixels, and one clear each side); with
       // none, six art pixels, so a packed army's bars stand apart rather than run into a stripe
-      if (e instanceof Unit) w = Math.min(w, framed ? 6 * g.renderer.scale : Math.max(6, (l.ring.scale.x * PPU - 8) * g.renderer.scale));
+      if (blip) w = BLIP;
+      else if (e instanceof Unit) w = Math.min(w, framed ? 6 * g.renderer.scale : Math.max(6, (l.ring.scale.x * PPU - 8) * g.renderer.scale));
       const bh = crowd ? 2 : 3;
       const bx = Math.round(s.x - w / 2),
         by = Math.round(s.y - bh / 2),

@@ -10,7 +10,7 @@ import { dhypot } from '../core/dmath';
 import type { Entity } from '../entities/Entity';
 import { TILE, tc } from '../world/GameMap';
 import { PixelTerrain } from '../world/PixelTerrain';
-import { GameRenderer, type PixelCamera } from './Renderer';
+import { GameRenderer, PPU, type PixelCamera } from './Renderer';
 import { FogTexture, fowUniforms, fogOverlay } from './FogView';
 import { Sky } from './Sky';
 import { Props } from './Props';
@@ -138,6 +138,8 @@ export class GameView {
     this.sound.listener.zoom = this.rig.currentZoom;
     this.sound.update(g, dt);
     g.hud?.update(dt);
+    this.sprites.far = this.looks.far = this.renderer.scale <= 2;
+    this.sprites.blipK = PPU * this.renderer.scale;
     this.sprites.build(this.camera);
     this.renderer.render(dt);
   }
