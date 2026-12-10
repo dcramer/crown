@@ -103,7 +103,9 @@ export class Intel {
     const g = this.game;
     if (o.dead || o.team === eye.team || g.allied(o.team, this.team) || !g.foes(this.team).includes(o.team as Team)) return;
     if (o.distTo(eye.pos.x, eye.pos.z) > r) return;
-    if (o instanceof Building) this.buildings.add(o);
+    if (o instanceof Building) {
+      if (g.detected(o, this.team)) this.buildings.add(o);
+    }
     else if (o instanceof Unit && !o.hidden && g.detected(o, this.team)) {
       let s = this.units.get(o);
       if (!s) this.units.set(o, (s = { u: o, x: 0, z: 0, hp: 0, t: 0, gone: false }));

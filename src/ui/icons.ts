@@ -448,7 +448,7 @@ export function gradeCanvas(c: HTMLCanvasElement) {
 
 /** A research's glyph name: the kit it betters, or the spell it teaches. */
 export function researchGlyph(k: ResearchKey, f: Faction) {
-  if (k === 'bitterblood') return 'armor';
+  if (k === 'bitterblood' || k === 'gloom') return 'armor';
   if (k === 'exactor2') return 'harvest';
   if (k.startsWith('melee')) return 'melee';
   if (k.startsWith('armor')) return 'armor';

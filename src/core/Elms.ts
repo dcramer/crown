@@ -151,11 +151,7 @@ export class Elms {
     count(g, w.team, DETONATED);
     w.aimPoint(tmp);
     if (g.isVisible(w)) g.fx.detonate(tmp);
-    w.hp = 0;
-    w.dead = true;
-    w.setSelected(false);
-    g.onDeath(w, null);
-    w.dispose();
+    g.perish(w);
   }
 
   // -------------------------------------------------------------------------
@@ -183,12 +179,7 @@ export class Elms {
     for (const ai of g.ais) if (ai.player.team === u.team) ai.onTrained(n);
     if (into === 'bear') count(g, u.team as Team, BEARS);
     if (g.isVisible(n)) g.fx.moonBurst(n.aimPoint(tmp), 10);
-    // gone without dying: no corpse, no kill
-    u.hp = 0;
-    u.dead = true;
-    u.setSelected(false);
-    g.deselect(u);
-    u.dispose();
+    g.vanish(u);
     return null;
   }
 

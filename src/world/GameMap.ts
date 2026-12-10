@@ -36,6 +36,12 @@ export const enum Ground {
 
 /** Walking speed on each ground (roads add their own bonus). */
 const GROUND_SPEED: Record<number, number> = { [Ground.Ford]: 0.6, [Ground.Marsh]: 0.65 };
+/** Ground a land unit can walk on, by `Ground` value: the one list `isLandTile`, `landFree` and `woodFree` read. */
+const WALKABLE = (() => {
+  const w = new Uint8Array(16);
+  for (const g of [Ground.Grass, Ground.Dirt, Ground.Ford, Ground.Bridge, Ground.Marsh, Ground.Ice]) w[g] = 1;
+  return w;
+})();
 
 export const tc = (t: number) => t * TILE + TILE / 2;
 export const toTile = (w: number) => Math.floor(w / TILE);
@@ -155,8 +161,7 @@ export class GameMap {
     return this.ground[tz * N + tx] as Ground;
   }
   isLandTile(tx: number, tz: number) {
-    const g = this.groundAt(tx, tz);
-    return g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh || g === Ground.Ice;
+    return WALKABLE[this.groundAt(tx, tz)] === 1;
   }
   /** Firm, level ground a building can stand on. */
   buildable(tx: number, tz: number) {
@@ -174,15 +179,13 @@ export class GameMap {
   landFree(tx: number, tz: number) {
     if (!this.inBounds(tx, tz)) return false;
     const i = tz * N + tx;
-    const g = this.ground[i];
-    return (g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh || g === Ground.Ice) && this.trees[i] === 0 && this.occupied[i] === 0;
+    return WALKABLE[this.ground[i]] === 1 && this.trees[i] === 0 && this.occupied[i] === 0;
   }
   /** Forest walkers (the Thornwild) can stand here: open land or woods, but no buildings or water. */
   woodFree(tx: number, tz: number) {
     if (!this.inBounds(tx, tz)) return false;
     const i = tz * N + tx;
-    const g = this.ground[i];
-    return (g === Ground.Grass || g === Ground.Dirt || g === Ground.Ford || g === Ground.Bridge || g === Ground.Marsh || g === Ground.Ice) && this.occupied[i] === 0;
+    return WALKABLE[this.ground[i]] === 1 && this.occupied[i] === 0;
   }
   hasTree(tx: number, tz: number) {
     return this.inBounds(tx, tz) && this.trees[tz * N + tx] === 1;

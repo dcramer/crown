@@ -470,7 +470,8 @@ export class Looks {
       m.root.visible = vis;
       this.dress(l, b, m);
     }
-    m.root.visible = b.team === g.viewTeam || g.fog.isExplored(b.cx, b.cz);
+    // (a veiled building, a Rime Tumour, only while it's seen: no memory of one on explored ground)
+    m.root.visible = b.team === g.viewTeam || (b.def.veiled ? g.isVisible(b) : g.fog.isExplored(b.cx, b.cz));
     if (b.dead) {
       // it comes down: after the first blasts it slumps into its footprint, shaking, over the rubble the sim laid as
       // it fell, and rolls dust out along its foot (it used to blink out and the rubble pop in after it)
@@ -599,6 +600,7 @@ export function unitLook(u: Unit): number {
     case 'siege': {
       // packed while it rolls, the frame raised as it stands, the weight hung once it may throw (Unit `unlimber`)
       const still = g.time - u.stillAt;
+      if (u.packUntil > g.time) return u.packUntil - g.time > 0.5 ? 1 : 0;
       return still >= (u.def.unlimber ?? 0) ? 2 : still >= 0.5 ? 1 : 0;
     }
   }

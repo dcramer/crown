@@ -56,10 +56,18 @@ export class Sites {
   shrines: Shrines | null | undefined;
   /** Sight a side holds over a spot for a while (a Scroll of Far Sight), radius in tiles. */
   sights: { team: Team; x: number; z: number; r: number; until: number }[] = [];
+  /** The buildings the once-a-second rules tend (villages, ruins, pickups, bridges), in spawn order: a short
+   * list instead of every entity. Game.spawnBuilding hands each one in (`add`). */
+  private placed: Building[] = [];
 
   constructor(private g: Game) {
     this.pedlar = new Pedlar(g);
     this.eel = new Eel(g);
+  }
+
+  /** A new building: kept if a rule here tends it. */
+  add(b: Building) {
+    if (b.def.capturable || b.def.pickup || b.key === 'bridge') this.placed.push(b);
   }
 
   /** Every tick: bring back razed sites whose footprint is clear. */
@@ -78,6 +86,7 @@ export class Sites {
 
   /** Once a second: villages, treasure, bridges being rebuilt. */
   tick(step: number) {
+    if (this.placed.some((b) => b.removed)) this.placed = this.placed.filter((b) => !b.removed);
     this.tendVillages(step);
     this.mend(step);
     if (this.g.map.springs.length) mendAtSprings(this.g, step);
@@ -114,8 +123,9 @@ export class Sites {
       this.revealUntil = -1;
       if (!this.g.opts.spectate) this.g.sight.revealAll = false;
     }
-    for (const b of [...this.g.entities]) {
-      if (!(b instanceof Building) || !b.def.pickup || b.dead || b.removed) continue;
+    for (let i = 0, n = this.placed.length; i < n; i++) {
+      const b = this.placed[i];
+      if (!b.def.pickup || b.dead || b.removed) continue;
       // the first soldier or worker to reach it claims it
       let who: Unit | null = null;
       for (const e of this.g.spatial.query(b.cx, b.cz, 3)) {
@@ -128,7 +138,7 @@ export class Sites {
     this.crateT -= step;
     if (this.crateT <= 0) {
       this.crateT = 110 + srand() * 40;
-      if (this.g.entities.filter((e) => e instanceof Building && e.key === 'crate' && !e.dead).length < 4) this.spawnCratePair();
+      if (this.placed.filter((b) => b.key === 'crate' && !b.dead).length < 4) this.spawnCratePair();
     }
   }
 
@@ -231,9 +241,10 @@ export class Sites {
 
   private tendVillages(step: number) {
     const R = 5 * TILE;
-    for (const v of [...this.g.entities]) {
+    for (let i = 0, n = this.placed.length; i < n; i++) {
+      const v = this.placed[i];
       // villages and the Wellwright ruins alike
-      if (!(v instanceof Building) || !v.def.capturable || v.dead || v.removed) continue;
+      if (!v.def.capturable || v.dead || v.removed) continue;
       let st = this.villageState.get(v);
       if (!st) {
         st = { who: -1, prog: 0, tribute: 25 };
@@ -346,8 +357,8 @@ export class Sites {
   /** Each Mending House (or Field Infirmary) heals its holder's side (and allies) standing near it. */
   private mend(step: number) {
     const g = this.g;
-    for (const e of g.entities) {
-      if (!(e instanceof Building) || e.team === NEUTRAL || e.dead) continue;
+    for (const e of this.placed) {
+      if (e.team === NEUTRAL || e.dead) continue;
       if (e.key === 'derrick' || e.key === 'infirmary') count(g, e.team, TECH_HELD, step);
       if (e.key !== 'mendinghouse' && e.key !== 'infirmary') continue;
       const R = MENDING.reach * TILE + e.size;
@@ -420,8 +431,8 @@ export class Sites {
   }
 
   private mendBridges() {
-    for (const e of this.g.entities) {
-      if (!(e instanceof Building) || e.key !== 'bridge' || !e.broken || e.hp < e.maxHp * 0.5) continue;
+    for (const e of this.placed) {
+      if (e.key !== 'bridge' || !e.broken || e.hp < e.maxHp * 0.5) continue;
       const c = this.crossingOf(e);
       if (!c) continue;
       for (const i of c.tiles ?? []) this.g.map.ground[i] = Ground.Bridge;
