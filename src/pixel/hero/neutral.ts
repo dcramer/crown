@@ -779,6 +779,36 @@ function seep(p: Pix, F: number) {
   }
 }
 
+/** A Fold Door: an old arch of dressed stone on a worn step, and inside it, where the far side should show, a dark blur
+ * folded on itself with a cold violet glint. Its twin across the vale is the same arch. */
+function foldDoor(p: Pix, F: number) {
+  const FOLD = [0x16121e, 0x221a32, 0x34284e, 0x5a4a8a];
+  layer(p, (q) => q.rect(2, F + 19, 28, 7, (x, y) => (y === F + 19 ? ROCK[3] : (x + ((y - F) >> 1) * 3) % 7 === 0 ? ROCK[0] : ROCK[1])));
+  // the blur in the opening: darkest at its rim, a lighter fold at its heart, a few streaks turning round it
+  layer(p, (q) => q.ellipse(16, F + 5, 6.5, 14, (x, y, nx, ny) => { const r = nx * nx + ny * ny; return r > 0.65 ? FOLD[0] : r > 0.25 ? FOLD[1] : FOLD[2]; }), false);
+  for (const [x, y] of [[13, F - 4], [14, F - 3], [18, F + 2], [19, F + 3], [12, F + 9], [13, F + 10], [17, F + 13], [16, F + 6]]) p.set(x, y, FOLD[3]);
+  layer(p, (q) => {
+    // two pillars of dressed stone, coursed, lit on the west face
+    for (const x0 of [4, 23])
+      q.rect(x0, F - 4, 5, 24, (x, y) => ((y - F) % 5 === 0 ? ROCK[0] : x === x0 ? ROCK[3] : x === x0 + 4 ? ROCK[1] : ROCK[2]));
+    // the round head: a ring of voussoirs, and its keystone standing proud
+    for (let y = F - 17; y <= F - 4; y++)
+      for (let x = 4; x <= 28; x++) {
+        const d = Math.hypot(x - 16, y - (F - 4));
+        if (d > 12 || d < 6.5) continue;
+        const joint = Math.round((Math.atan2(F - 4 - y, x - 16) / Math.PI) * 9) !== Math.round((Math.atan2(F - 4 - y + 0.5, x - 16 + 0.5) / Math.PI) * 9);
+        q.set(x, y, joint ? ROCK[0] : y < F - 11 ? ROCK[3] : ROCK[2]);
+      }
+    q.rect(15, F - 18, 3, 5, (x, y) => (y === F - 18 ? ROCK[3] : ROCK[2]));
+  });
+  // moss in the joints low down, and creeping up the shaded pillar
+  for (let k = 0; k < 14; k++) {
+    const x = k < 7 ? 4 + Math.floor(hash2(k, 1, 141) * 5) : 23 + Math.floor(hash2(k, 2, 141) * 5);
+    const y = F + 19 - Math.floor(hash2(k, 3, 141) * (k < 7 ? 6 : 12));
+    if (hash2(k, 4, 141) < 0.75) p.set(x, y, MOSS[hash2(k, 5, 141) < 0.5 ? 0 : 1]);
+  }
+}
+
 /** The boulders heaped across a Rockfall's slot. */
 const HEAP: Boulder[] = [
   [16, 30, 12, 10, 71],
@@ -820,6 +850,7 @@ export function featureHero(k: BuildingKey, links: number): Hero | null {
   if (k === 'pool') return hero(2, 8, (p, F) => basin(p, F, POOL_WATER));
   if (k === 'wallow') return hero(2, 2, wallow);
   if (k === 'leystone' && links) return hero(2, 2, seep);
+  if (k === 'door') return hero(2, 20, foldDoor);
   // (a wreck's links: 1 a golem, else a trebuchet; plus 2 once picked over)
   if (k === 'wreck') return hero(2, 10, links & 1 ? golemWreck((links & 2) > 0) : trebuchetWreck((links & 2) > 0));
   if (k === 'goldmine' && links)

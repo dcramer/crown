@@ -2,7 +2,8 @@
  * The determinism check's staged game for the map's neutral homages (src/core/Pedlar.ts and its
  * neighbours): both sides march soldiers to the Pedlar's Wagon and buy from it through commands, and a
  * crowd of both stands in a ford until the eel takes some, two sheep are pestered until they burst, and
- * both sides send hurt soldiers to take the Wellwright ruins (one contested) and to fight at the Mending Springs. Played once as each side; anything the sim
+ * both sides send hurt soldiers to take the Wellwright ruins (one contested) and to fight at the Mending Springs, and a
+ * band of each stands at a Fold Door, to come out of the other among the other side's. Played once as each side; anything the sim
  * decides from this machine's view shows up as a mismatch.
  */
 import type { Game } from './core/Game';
@@ -21,6 +22,7 @@ export function driveHomages(g: Game) {
   if (f === 20 * 60) wadeIn(g);
   if (f === 30 * 60) takeRuins(g);
   if (f === 32 * 60) drinkAtSprings(g);
+  if (f === 34 * 60) foldThrough(g);
   // a sheep is clicked once too often, by each side in turn
   if (f === 25 * 60 || f === 26 * 60) {
     const sheep = g.entities.find((e) => e instanceof Unit && e.key === 'critter' && !e.dead);
@@ -72,6 +74,14 @@ function wadeIn(g: Game) {
 
 /** Hurt soldiers of both sides meet at each Mending Spring and fight in its water: it mends them all. At a Still Pool,
  * spent casters meet instead. */
+/** A band of each side stands at a Fold Door, side 0's at the first, side 1's at the second: each comes out among the other. */
+function foldThrough(g: Game) {
+  const doors = g.entities.filter((e): e is Building => e instanceof Building && e.key === 'door' && !e.dead);
+  doors.forEach((d, t) => {
+    for (let k = 0; k < 3; k++) g.spawnUnit(k ? 'melee' : 'ranged', t as Team, g.players[t].faction, d.cx - 2 + k * 2, d.cz + 2 * 2);
+  });
+}
+
 export function drinkAtSprings(g: Game) {
   for (const b of g.entities) {
     if (!(b instanceof Building) || (b.key !== 'spring' && b.key !== 'pool')) continue;

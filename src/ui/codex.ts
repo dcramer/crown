@@ -336,7 +336,7 @@ function entries(section: CodexSection, f: Faction): Entry[] {
     case 'wilds':
       return [...(['troll', 'warg', 'critter'] as UnitKey[]).map((k) => unitEntry(null, k)), buildingEntry(null, 'lair')];
     case 'sites':
-      return (['goldmine', 'leystone', 'village', 'relic', 'crate', 'bridge', 'watchstone', 'rocks', 'shrine', 'spring', 'pool', 'wallow', 'wreck'] as BuildingKey[]).map((k) => buildingEntry(null, k));
+      return (['goldmine', 'leystone', 'village', 'relic', 'crate', 'bridge', 'watchstone', 'rocks', 'shrine', 'spring', 'pool', 'wallow', 'wreck', 'door'] as BuildingKey[]).map((k) => buildingEntry(null, k));
     case 'vale':
       return places().map((p, i) => ({ key: String(i), title: p.name, sub: p.place, body: () => flav(p.flavour) }));
     case 'world':

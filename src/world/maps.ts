@@ -84,7 +84,10 @@ export const MAPS: readonly MapInfo[] = [
     min: 2,
     max: 2,
     theme: 'forest',
-    features: [{ id: 'spring', name: 'the Mending Springs', off: (map) => void (map.springs.length = 0) }],
+    features: [
+      { id: 'spring', name: 'the Mending Springs', off: (map) => void (map.springs.length = 0) },
+      { id: 'doors', name: 'the Fold Doors', off: (map) => void (map.doors.length = 0) },
+    ],
     generate: (map, seed, _sides, layout) => generateVale(map, seed, layout),
   },
   {

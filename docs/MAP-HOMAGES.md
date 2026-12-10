@@ -565,3 +565,12 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Test:** `tests/march-lean.test.ts`: placement on every seed and layout tested, the twins, the switch, and a Crown, Wellwrought and Thornwild worker each raising a well on a seep (a Gnash worker raises none on any ley site in the scenario, seep or not: not this feature's).
 - **Determinism:** the tide stage has each side raise a well on its moat seep.
 
+### The Vale's Fold Doors (`vale:-doors`, 2026-12-09)
+
+- **What:** a pair of old stone arches, a dark blur folded inside each (`hero/neutral.ts` `foldDoor`). Anything on the ground that stands still, idle, within 2.5 tiles of one for 3 seconds steps out in front of the other with a violet burst. Anyone may use either. A group goes through as each member's own wait ends, and the only order needed is a move to the arch. A unit that came through can't go back until it steps away from the arch; units walking past, fighting or busy never go. Workers count too: a raid can bring its own builder.
+- **Where:** `mapgen.ts` `doorAt`: one arch in the clearing of the first half's north lane, near [40,114], with a two-tile ring of land at one level, off the road and clear of every site (trees cut); its twin is the same arch turned half round (214,140), in the far half's own north lane. A raider at one comes out at the same distance from the enemy hall as it stood from its own: about 99 tiles from each hall, against a walk of some 300 between them.
+- **mapcheck:** no flags; doorNear 99.2 and doorFar 223.7, alike on both seats.
+- **Usage counter:** `doors.through` (one unit a game), judged in a `doors` scenario when ai-design adds one.
+- **Test:** `tests/vale-lean.test.ts`: placement on every seed and layout tested, the twins, the cleared ring, the switch; a unit standing at an arch comes out of its twin, a walker going past doesn't, one that came through stays put, and after stepping away and back it goes again.
+- **Determinism:** the homages stage stands a band of each side at an arch at 34 s, and each comes out among the other's.
+
