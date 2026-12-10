@@ -522,8 +522,15 @@ export class Unit extends Entity {
     if (this.team === this.game.localTeam) this.game.alertAttack(this, from);
     // workers caught in the open run for the nearest hall rather than fight
     if (this.isWorker && this.order.type === 'idle' && this.team !== NEUTRAL) {
-      const home = this.game.players[this.team as Team].buildings.filter((b) => !b.dead && b.built && isSeat(b.key)).sort((a, b) => a.distTo(this.pos.x, this.pos.z) - b.distTo(this.pos.x, this.pos.z))[0];
-      if (home && home.distTo(this.pos.x, this.pos.z) > 4) {
+      // the nearest standing seat, the first of equals (as the stable sort this replaced chose)
+      let home: Building | null = null,
+        best = Infinity;
+      for (const b of this.game.players[this.team as Team].buildings) {
+        if (b.dead || !b.built || !isSeat(b.key)) continue;
+        const d = b.distTo(this.pos.x, this.pos.z);
+        if (d < best) (home = b), (best = d);
+      }
+      if (home && best > 4) {
         const at = awayFromMiddle(home.cx, home.cz, home.size);
         this.command({ type: 'move', x: at.x, z: at.z });
         return;
