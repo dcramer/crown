@@ -12,13 +12,15 @@ Each people's progress is in its own folder here (`coin/`, `crown/`).
 - **The Empire** (`crown/`): stage 1 drawn 2026-12-09 on the PixelLab credit, on the branch `claude/crown-spec-stage1`.
   Not landed: it lands once animated.
 
-## After the generation reset (2027-01-08, 5,000 generations)
+## The redraw, restarted 2026-12-10
 
-The coordinator's order, 2026-12-09:
+The user chose to start now rather than wait for the 2027-01-08 reset ("Start it now", 2026-12-10): the credit is
+spent to about $1 left, and topping it up is the user's own action. The coordinator's order, 2026-12-09, with the
+Empire first (its stage 1 is drawn, and it is the default people) and its buildings at 4× right after it:
 
-1. **The Company's stage 3** (the list in `coin/README.md`): the squads' other men and the guns' crews, siege-gun1 and the
+1. **The Empire's stage 2**: animate the stage 1 looks, then land; then the Empire's buildings at 4× (item 7).
+2. **The Company's stage 3** (the list in `coin/README.md`): the squads' other men and the guns' crews, siege-gun1 and the
    camp loads, the Arbalest's pose, Nell's mark and size, and three cloth regenerations.
-2. **The Empire's stage 2**: animate the stage 1 looks, then land.
 3. **The Gnash**: stage 1, review, stage 2.
 4. **The Council**: stage 1, review, stage 2.
 5. **The Night Elms**: stage 1, review, stage 2.
@@ -34,4 +36,4 @@ For the new scale (units at half the field's scale, 2026-12-09; [the plates](../
    four times the paint time.
 
 Credit: PixelLab bills its USD credit by use once the subscription's generations run out, about $0.035 for a Pro Flash
-image (the Empire's 31 images and nine turns cost $0.89). The user's rule: stop at about $1 left, never buy more.
+image (the Empire's 31 images and nine turns cost $0.89). Stop at about $1 left; sessions never buy more (the user tops up themselves).
