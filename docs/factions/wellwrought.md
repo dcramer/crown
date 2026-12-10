@@ -97,7 +97,7 @@ How the mechanics read in lore:
 | `siege` | Parcival | The armoured assault bot: a low, wide wrought braced on four legs, with a ley cannon on its back whose damage climbs ×1 → ×3 over 4 s on one target. 160 hp, armour 4, range 8, 400 + 160. |
 | `caster` | Parishield | The mobile shield: a wrought carrying a bronze ward ring, a woken Undrunk at its heart. **Ward** (allies in 1.5 tiles soak the next 60), **Siphon** (spell2: up to 50 Energy from each foe caster in 2 tiles, into its own), **Undertow** (spell3: drags foes in 2.5 tiles toward the centre). |
 | `golem` | Fat Golem | The mobile factory: 600 hp, armour 8, slow, 700 + 300, 3 supply, from the Golem Pit. Builds Mech Masons, Lobbers and Mangooses as it walks; powers what stands within 6 tiles; refills nearby Parishields from its 200-Energy store. |
-| `air` | Torcher | The bomber: a bronze-ribbed kite that drops burning aether on the ground below, splash 1. Can't fight fliers. Otherwise the shared flier's stats. |
+| `air` | Torcher | The bomber: a bronze-ribbed kite that drops burning aether on the ground below, splash 1 (half its blow on the knot round its target, never a flier; live since 2026-12-09: the AI raises no Kite Loft, so AI-vs-AI games don't see it, and seeds 100–109 against the Empire played the very same ten games as before). Can't fight fliers. Otherwise the shared flier's stats. |
 | `scout` | Humming Kite | The air scout: a small kite that reads the ley from above and sees what hides. Shared stats. |
 | `sapper` | Fire Beadle | The walking bomb: a bronze beetle with a cistern built to fail. It walks to the wall and does. Shared stats. |
 
@@ -179,10 +179,9 @@ Where it lives:
 **Balance:** none until all six peoples are rebuilt (the user's call). The Wellwright-era log, with and without the Drawer, is in this file's git history before 2026-12-02.
 
 **Not built yet:**
-- the Torcher's splash: `defs.ts` gives it `splash: 1`, but the fire path has always hit only its target, and the Flame Tankard's fire splash is for land attackers only (found 2026-12-04). It goes live as the bomber the recast meant, with a balance-tools run, once the AI freeze lifts;
-- the strategic zoom's unit icons;
-- the Council's own death and impact effects (they borrow the Empire's row in `factionFx.ts`);
 - recorded voice.
+
+**Built since:** the strategic zoom's unit icons (`src/pixel/strategic.ts`, shared with the war table); the Council's own impact row (`IMPACT_ROW` in `src/fx/factionFx.ts`) and its own fall: a wrought breaks open (`Effects.fall`), leaks oil where it is struck and leaves a wreck in its oil, not bones in blood (`src/pixel/wroughtRemains.ts`).
 
 ## Open questions
 

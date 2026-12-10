@@ -80,7 +80,10 @@ export class CameraRig {
       this.onZoomPast();
       return;
     }
-    const z = clamp(this.r.scale + (this.wheel > 0 ? -1 : 1), this.minZoom, this.maxZoom);
+    // the next step of the wheel's ladder (Renderer.ladder) that way, from wherever the zoom is (a pinch leaves it off it)
+    const L = this.r.ladder,
+      now = this.r.scale;
+    const z = this.wheel > 0 ? ([...L].reverse().find((v) => v < now) ?? L[0]) : (L.find((v) => v > now) ?? L[L.length - 1]);
     this.wheel = 0;
     if (z !== this.r.scale) {
       this.restView();

@@ -185,7 +185,8 @@ test("the Shearman: a man beside his side's war wagon is in cover, a foe's gives
   s.step(6);
   assert.ok(band.filter((b) => co.inCover(b)).length >= 3, 'sent to the wagon, its front rank stops in the lee');
   for (const b of band) b.damage(1e6, null);
-  const far = s.spawn('caster', 0, at.x - 2 * TILE, at.z);
+  // (three tiles off the wagon where the band left it: the shoving moves it a little)
+  const far = s.spawn('caster', 0, w.pos.x - 3 * TILE, w.pos.z);
   s.order(0, [far], { type: 'standGround' });
   s.step(1);
   assert.ok(!co.inCover(far), 'three tiles off is the open');

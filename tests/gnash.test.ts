@@ -574,9 +574,11 @@ test('the Flame Tankard pours fire over the knot round its target, and only from
   const kt = s.site(G, 'keep', h.x + 14, h.z - 14);
   s.building('keep', G, kt.tx, kt.tz);
   assert.equal(pens.queueError('unit', 'tankard'), null);
-  // a knot of four Lionguard spearmen a tile apart, one well off to the side
+  // a knot of four Lionguard spearmen shoulder to shoulder, one well off to the side
   const c = s.land(h.x + 30, h.z + 20);
-  const knot = [s.spawn('melee', 0, c.x, c.z), s.spawn('melee', 0, c.x + 1.2, c.z), s.spawn('melee', 0, c.x, c.z + 1.2), s.spawn('melee', 0, c.x - 1.2, c.z)];
+  // (placed as they are: s.spawn puts each on a tile of its own)
+  const man = (x: number, z: number) => s.game.spawnUnit('melee', 0, s.game.players[0].faction, x, z);
+  const knot = [man(c.x, c.z), man(c.x + 0.9, c.z), man(c.x, c.z + 0.9), man(c.x - 0.9, c.z)];
   const apart = s.spawn('melee', 0, c.x, c.z - 7);
   const tank = s.spawn('tankard', G, c.x + 4, c.z);
   s.order(G, [tank], { type: 'attack', target: knot[0] });
@@ -586,14 +588,27 @@ test('the Flame Tankard pours fire over the knot round its target, and only from
   s.dispose();
 });
 
-test('a flier\'s fiery breath still strikes only what it aims at: the Torcher\'s splash stays as it was', () => {
-  const s = scenario({ sides: ['crown', 'well'] });
+test('the Great Tusker tramples every foot soldier in its reach in one step, even when its blows set a rout going', () => {
+  const s = scenario();
   const h = s.home(0);
-  const c = s.land(h.x + 24, h.z + 16);
-  const knot = [s.spawn('melee', 0, c.x, c.z), s.spawn('melee', 0, c.x + 1.2, c.z), s.spawn('melee', 0, c.x, c.z + 1.2)];
-  const torcher = s.spawn('air', 1, c.x + 6, c.z);
-  s.order(1, [torcher], { type: 'attack', target: knot[0] });
-  s.until(() => knot[0].hp < knot[0].maxHp, 8, 'the first breath');
-  for (const u of knot.slice(1)) assert.equal(u.hp, u.maxHp);
+  const c = s.clearing(24, 8, h.x + 40, h.z + 24);
+  const at = { x: (c.tx + 6) * TILE, z: (c.tz + 4) * TILE };
+  const tusker = s.spawn('tusker', G, at.x, at.z);
+  s.order(G, [tusker], { type: 'move', x: at.x + 28, z: at.z });
+  s.until(() => tusker.moving, 2, 'the Tusker under way');
+  // a ring of badly hurt foot soldiers in its reach, mobbed, so every blow runs a rout check (which queries the grid mid-trample)
+  const line = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * 2 * Math.PI;
+    // (placed as they are, inside the trample's reach of (ra + rb) * 2: s.spawn would put each on a tile of its own)
+    const v = s.game.spawnUnit('melee', 0, s.game.players[0].faction, tusker.pos.x + Math.cos(a) * 1.3, tusker.pos.z + Math.sin(a) * 1.3);
+    v.maxHp = 1000;
+    v.hp = 200;
+    v.stun(30);
+    return v;
+  });
+  for (let i = 0; i < 4; i++) s.spawn('melee', G, tusker.pos.x - 6 + i, tusker.pos.z + 3.5).stun(30);
+  s.step(1 / 60);
+  const missed = line.filter((v) => v.hp > 200 - 30);
+  assert.equal(missed.length, 0, `${missed.length} of ${line.length} in reach were never trampled`);
   s.dispose();
 });

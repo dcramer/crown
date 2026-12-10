@@ -23,7 +23,7 @@ export const NEEDS = [
   { key: 'woods30', people: 'Night Elms', min: 100, about: 'trees within 30 tiles of the hall' },
   // soft: a Maw can stand off the rime and spread its own, so a seat short of room is a warning, never a FAIL
   { key: 'rimeRoom16', people: 'Rimeswarm', min: 400, soft: true, about: 'land within 16 tiles of the hall, for rime' },
-  { key: 'relicTime', people: 'Empire', max: 130, about: 'walking time to the nearest relic source (lairs; shrines once built)' },
+  { key: 'relicTime', people: 'Empire', max: 130, about: 'walking time to the nearest relic source (lairs and Relic Shrines)' },
   { key: 'stakeChain', people: 'Company', min: 3, about: 'sites a chain of stakes from the hall holds, every link within 24 tiles' },
   { key: 'bloomRoom', people: 'Gnash', min: 60, about: 'open land within 4 tiles of the nearest vein within 40, for Bitterium' },
   { key: 'exactors80', people: 'Council', min: 2, about: 'vein points within an 80-tile walk, for Exactors' },

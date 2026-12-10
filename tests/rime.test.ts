@@ -388,3 +388,61 @@ test('Hild lays her tumour only on open ground all round, never against a wood w
   }
   s.dispose();
 });
+
+test('a unit gone without dying on the rime feeds it nothing; one that dies there does', () => {
+  const { s, p, maw } = swarm();
+  const a = s.spawn('melee', 1, maw.cx + 6, maw.cz),
+    b = s.spawn('melee', 1, maw.cx + 6, maw.cz + 2);
+  const oil = p.oil;
+  s.game.vanish(a);
+  assert.equal(p.oil, oil, 'a vanished foe paid the Thinning');
+  b.damage(b.hp + 1, null);
+  assert.ok(p.oil > oil, 'a foe dying on the rime paid nothing');
+  s.dispose();
+});
+
+test('Open the Sky is the Defroster’s plague: it wounds every foe beneath, walls and all, but never kills', () => {
+  const { s, p } = swarm();
+  p.researched.add('spell3');
+  const h = s.home(1);
+  const c = s.site(1, 'farm', h.x + 20, h.z + 10);
+  const house = s.building('farm', 1, c.tx, c.tz);
+  const foe = s.spawn('melee', 1, house.cx + 4, house.cz);
+  foe.hp = 40;
+  foe.stun(30);
+  const d = s.spawn('caster', 0, foe.pos.x - 10, foe.pos.z);
+  d.mana = d.maxMana;
+  const hp0 = house.hp;
+  s.order(0, [d], { type: 'cast', spell: 'opensky', x: (foe.pos.x + house.cx) / 2, z: foe.pos.z });
+  s.until(() => d.mana < d.maxMana - 50, 10, 'the sky opening');
+  d.stun(30); // (its own bolts would kill)
+  s.step(8);
+  assert.ok(!foe.dead && foe.hp === 1, `the soldier at ${foe.hp}${foe.dead ? ', dead' : ''}`);
+  assert.ok(house.hp < hp0, 'the House beneath was untouched');
+  s.dispose();
+});
+
+test('a veiled building (the Rime Tumour, once switched on): foes walking past neither see nor strike it until a detector of theirs is near', () => {
+  const { s, maw } = swarm();
+  const tumour = s.building('tumour', 0, Math.floor(maw.cx / TILE) + 8, Math.floor(maw.cz / TILE));
+  // (the def is shared: veil it for this test only)
+  const def = tumour.def as { veiled?: boolean };
+  def.veiled = true;
+  try {
+    const foe = s.spawn('melee', 1, tumour.cx + 3, tumour.cz);
+    s.step(5);
+    assert.equal(s.game.detected(tumour, 1), false, 'a soldier alongside found it');
+    assert.equal(tumour.hp, tumour.maxHp, 'struck unseen');
+    assert.ok(s.game.detected(tumour, 0), 'hidden from its own side');
+    // the Empire's Watch Tower sees what hides
+    const c = s.site(1, 'tower', tumour.cx + 6, tumour.cz + 6);
+    s.building('tower', 1, c.tx, c.tz);
+    s.step(1);
+    assert.ok(s.game.detected(tumour, 1), 'a tower in reach never found it');
+    s.order(1, [foe], { type: 'attack', target: tumour });
+    s.until(() => tumour.hp < tumour.maxHp, 10, 'the blow, once it is seen');
+  } finally {
+    delete def.veiled;
+  }
+  s.dispose();
+});

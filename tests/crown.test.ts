@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { scenario } from './scenario';
-import { BUILDINGS, BUILD_MENU, FACTION_SPELLS, NEUTRAL, RESEARCH, SPELLS, buildingDef, unitDef, unitName } from '../src/core/defs';
+import { TILE } from '../src/world/GameMap';
+import { BUILDINGS, BUILD_MENU, FACTION_SPELLS, GLOOM, NEUTRAL, RESEARCH, SPELLS, buildingDef, unitDef, unitName } from '../src/core/defs';
 import { RELIC, carriesRelic, relicIncome, relicsAt } from '../src/core/Relics';
 import { WONDER, wonderHold } from '../src/core/Wonder';
 import { knowsSpell } from '../src/core/Autocast';
@@ -248,4 +249,67 @@ test('no more than four Villeins raise a Wonder at once', () => {
     six = rate(6);
   assert.ok(four > 0, 'four raised nothing');
   assert.ok(Math.abs(six - four) < four * 0.05, `six raised it faster than four (${six} vs ${four})`);
+});
+
+test('a Company man hymned over leaves his squad, and a camp packed on the road will not listen', () => {
+  const s = scenario({ sides: ['crown', 'coin'] });
+  const hall = s.buildings(0).find((b) => b.def.seat)!;
+  const monk = s.spawn('caster', 0, hall.cx + 14, hall.cz);
+  monk.mana = 400;
+  const co = s.game.companies.company;
+  const first = s.spawn('melee', 1, monk.pos.x + 8, monk.pos.z);
+  const sq = co.muster(first, null)!;
+  const men = [...sq.men];
+  // (a shot at the Monk breaks the hymn: the squad stands stunned)
+  for (const m of men) m.stun(30);
+  s.order(0, [monk], { type: 'cast', spell: 'convert', target: first });
+  s.until(() => first.dead, 15, 'the convert');
+  assert.ok(!sq.men.includes(first), 'the hymned man still stands in his squad');
+  assert.ok(sq.men.every((m) => m.team === 1 && men.includes(m)));
+  const wagon = s.game.companies.wagon(1, 'coin', 'barracks', monk.pos.x + 8, monk.pos.z + 4);
+  s.order(0, [monk], { type: 'cast', spell: 'convert', target: wagon });
+  s.step(10);
+  assert.ok(!wagon.dead && wagon.team === 1, 'the wagon came over');
+  assert.equal(s.game.companies.cargo(wagon), 'barracks');
+  s.dispose();
+});
+
+test('Gloom, at the Town Sentry: every Villein, standing or yet to come, gains its health and armour', () => {
+  const { s, p, hall } = empire();
+  const v = s.units(0, 'worker')[0];
+  const hp0 = v.maxHp,
+    armor0 = s.game.armorOf(v);
+  assert.equal(s.issue(0, { k: 'queue', b: hall.id, kind: 'research', key: 'gloom' }), null);
+  s.until(() => p.researched.has('gloom'), RESEARCH.gloom.time + 5, 'Gloom');
+  assert.equal(v.maxHp, hp0 + GLOOM.hp);
+  assert.equal(s.game.armorOf(v), armor0 + GLOOM.armor);
+  const fresh = s.spawn('worker', 0, hall.cx + 6, hall.cz + 6);
+  assert.equal(fresh.maxHp, hp0 + GLOOM.hp);
+  assert.equal(fresh.hp, fresh.maxHp);
+  // only the Empire's Villeins
+  const foe = s.spawn('worker', 1, hall.cx + 8, hall.cz + 8);
+  assert.equal(foe.maxHp, unitDef('horn', 'worker').hp);
+  s.dispose();
+});
+
+test('a Trebuchet set up to throw packs up before it rolls; one still packed rolls at once', () => {
+  const { s, hall } = empire();
+  const c = s.clearing(16, 6, hall.cx + 30, hall.cz);
+  const treb = s.spawn('siege', 0, (c.tx + 2) * TILE, (c.tz + 3) * TILE);
+  const { x, z } = treb.pos;
+  const pack = unitDef('crown', 'siege').pack!;
+  s.step(unitDef('crown', 'siege').unlimber! + 1);
+  s.order(0, [treb], { type: 'move', x: x + 20, z });
+  s.step(pack - 1);
+  assert.ok(Math.abs(treb.pos.x - x) < 0.3, `it rolled ${(treb.pos.x - x).toFixed(1)} while packing`);
+  s.step(3);
+  assert.ok(treb.pos.x - x > 1, 'it never rolled once packed');
+  // stopped short of setting up, it goes again at once
+  s.order(0, [treb], { type: 'idle' });
+  s.step(1);
+  const x1 = treb.pos.x;
+  s.order(0, [treb], { type: 'move', x: x + 20, z });
+  s.step(1);
+  assert.ok(treb.pos.x - x1 > 0.3, 'a Trebuchet not yet set up waited to pack');
+  s.dispose();
 });

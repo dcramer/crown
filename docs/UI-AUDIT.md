@@ -56,7 +56,7 @@ Severity:
 | L8 | Notices keep fading while a dialog pauses the game. | `battle-20-menu` | Notices run on the HUD's frame clock, held while `layersOpen()`. `hud-feedback` keeps the menu open for 8 s and checks the notice is still there. | Fixed |
 | L9 | Settings opened from the Game Menu shows the menu's title above it. | `battle-21-settings` | The menu's panel steps out while a shell dialog (Settings, Codex, About, a confirmation) stands over it, and comes back when that closes. | Fixed (2:7) |
 | L10 | The stale-chunk note sits over the War Council's heading. | `title-2-stale-note` | Out of a battle it docks at the foot of the screen. In a battle it stays under the top bar, where it was. The note's markup is the shell's (`src/ui/chunks.ts`), not lobby-modes', so it changed here. | Fixed (2:8) |
-| L11 | The Replays dialog is a flat navy panel beside the War Council's board. | `battle-28-replays-list` | lobby-modes owns the title's dialogs (sent). | Open |
+| L11 | The Replays dialog is a flat navy panel beside the War Council's board. | `battle-28-replays-list` | lobby-modes owns the title's dialogs (sent). | Fixed: it sits on the same riveted board as the War Council (checked on screen at 1280×720, 2026-12-09) |
 | L12 | Early in a match the minimap is black except the home base. | `battle-01-after-20s` | WC2's unexplored black, kept then. HUD-AUDIT #23 (SC2's) now shows the known map faintly under the fog. | Changed |
 
 ## Checked and fine

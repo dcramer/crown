@@ -519,7 +519,7 @@ export class Company {
 
   /** Infantry: men on foot, not champions, monsters, engines or wagons. */
   private infantry(u: Unit) {
-    return u.domain === 'land' && !u.def.hero && !u.def.monster && u.def.radius <= 0.5 && !u.def.unlimber && !u.def.minRange;
+    return u.domain === 'land' && !u.def.hero && !u.def.monster && u.def.radius <= 0.25 && !u.def.unlimber && !u.def.minRange;
   }
 
   /** A blow about to land (Entity.damage): halved on the run home, softened in cover; a Ribald Gun's volley suppresses. */

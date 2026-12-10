@@ -385,7 +385,7 @@ export function ward(g: Game, caster: Unit, x: number, z: number, r: number) {
 export function siphon(g: Game, caster: Unit, x: number, z: number, r: number) {
   let took = 0;
   for (const e of g.spatial.query(x, z, r + 1)) {
-    if (!(e instanceof Unit) || e.dead || e.team === caster.team || e.team === NEUTRAL || !e.maxMana || dhypot(e.pos.x - x, e.pos.z - z) > r) continue;
+    if (!(e instanceof Unit) || e.dead || g.allied(e.team, caster.team) || e.team === NEUTRAL || !e.maxMana || dhypot(e.pos.x - x, e.pos.z - z) > r) continue;
     const t = Math.min(50, e.mana);
     e.mana -= t;
     took += t;
@@ -403,7 +403,7 @@ export function undertow(g: Game, caster: Unit, x: number, z: number, r: number)
   tmp.set(x, g.map.heightAt(x, z) + 0.3, z);
   if (g.fog.isVisible(x, z) || caster.team === g.localTeam) g.fx.magicBurst(tmp, AETHER, 24);
   for (const e of g.spatial.query(x, z, r + 1)) {
-    if (!(e instanceof Unit) || e.dead || e.hidden || e.team === caster.team || e.team === NEUTRAL || e.domain !== 'land') continue;
+    if (!(e instanceof Unit) || e.dead || e.hidden || g.allied(e.team, caster.team) || e.team === NEUTRAL || e.domain !== 'land') continue;
     if (dhypot(e.pos.x - x, e.pos.z - z) > r) continue;
     const nx = x + (e.pos.x - x) * 0.25,
       nz = z + (e.pos.z - z) * 0.25;

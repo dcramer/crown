@@ -309,12 +309,7 @@ export class Companies {
   private setUp(w: Unit, c: Packed) {
     const g = this.g;
     const at = c.at!;
-    w.hp = 0;
-    w.dead = true;
-    w.setSelected(false);
-    g.deselect(w);
-    w.dispose();
-    this.packed.delete(w);
+    g.vanish(w);
     const b = g.spawnBuilding(c.key, w.team as Team, w.faction, at.tx, at.tz, false);
     b.hp = c.hp;
     this.unpacking.set(b, c);

@@ -12,7 +12,7 @@ import { Pix, hash2, isTeam } from './Pix';
 import { explosionStrip } from './props';
 import { BUILDING_STAGES, motionOf, type Stage } from './mwBuildings';
 import { isStrike } from './hero/strike';
-import { PPU } from '../render/Renderer';
+import { PPU, UPU } from '../render/Renderer';
 import { TILE } from '../world/GameMap';
 import { mwUnitFrames, FRAMES, type FrameSet } from './mwUnits';
 
@@ -205,7 +205,7 @@ export function walkStride(f: Faction, k: UnitKey, variant = ''): number {
   const side = own?.ay !== undefined ? own.frames[2].map(halve) : e.frames[2];
   // (the people's own pace: a Rimeswarm skitterer runs half again the base key's)
   const L = layout(own?.ay !== undefined ? { ...e.spec, frames: own.sets } : e.spec).map.walk,
-    full = unitDef(f, k).speed * TILE * PPU;
+    full = unitDef(f, k).speed * TILE * UPU;
   s = 1;
   if (L && full > 0) {
     const ws: number[] = [];
@@ -632,7 +632,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
   if (domain === 'air') {
     shadow = new THREE.Mesh(shadowGeo, shadowMat);
     // (smaller and fainter: a full-size dark oval far below its flyer read as a pit)
-    shadow.scale.set(1.6, 1, 0.8);
+    shadow.scale.set(0.8, 1, 0.4);
     shadow.renderOrder = 2;
     root.add(shadow);
   }
@@ -739,7 +739,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
       } else if (held < 0.35 && lay.map.walk) {
         // (by its drift, held to twelve frames a second: hasted, or on the swarm's creep, a unit slides a little rather
         // than strobe)
-        if (striding) walkT += dt * Math.min((Math.sqrt(v2) * PPU) / stride, 3);
+        if (striding) walkT += dt * Math.min((Math.sqrt(v2) * UPU) / stride, 3);
         action = 'walk';
         f = Math.floor(walkT * lay.map.walk.n) % lay.map.walk.n;
       }
@@ -757,7 +757,7 @@ export function unitModel(key: UnitKey, faction: Faction, team: number, variant 
       // a living flyer drawn higher than the sim's flying height, its shadow and ring left on the ground: at
       // the sim's height it sat on the melee under it and the two read as one pile (a view-only lift; the
       // hit box follows `dy`, and the fallen lie where they fell)
-      sprite.dy = (straight && action === 'idle' ? 1 / PPU : 0) + (domain === 'air' && !(a.dead > 0) ? FLY_LIFT : 0);
+      sprite.dy = (straight && action === 'idle' ? 1 / UPU : 0) + (domain === 'air' && !(a.dead > 0) ? FLY_LIFT : 0);
       const L = lay.map[action] ?? lay.map.idle;
       sprite.col = L.start + f;
       sprite.row = row;
@@ -928,7 +928,7 @@ export const INK = P.ink;
 
 /** World units a living flyer's sprite is drawn over its sim height (view only). At 1.6 a flyer still sat inside
  * the melee under it, and two flyers over a packed fight were one pile in every night battle review. */
-const FLY_LIFT = 3;
+const FLY_LIFT = 1.5;
 
 /** Show frame i of an objectSprite strip. */
 export function objectFrame(m: THREE.Mesh, i: number) {
@@ -1019,7 +1019,8 @@ export function puffSprite(dark = false): THREE.Mesh {
   tex.repeat.set(1 / PUFF_N, 1);
   const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.05, transparent: true, depthTest: false, depthWrite: false, color: dark ? 0x74706c : 0xc4c4c4 });
   const m = new THREE.Mesh(quad, mat);
-  m.scale.set(PUFF_S / PPU, PUFF_S / PPU, 1);
+  // (a shot's smoke and blast at the units' scale, UPU)
+  m.scale.set(PUFF_S / UPU, PUFF_S / UPU, 1);
   m.renderOrder = 11;
   m.userData.frames = PUFF_N;
   return m;
@@ -1033,7 +1034,7 @@ export function explosionSprite(): THREE.Mesh {
   tex.repeat.set(1 / 5, 1);
   const mat = new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.5, transparent: true, depthTest: false, depthWrite: false });
   const m = new THREE.Mesh(quad, mat);
-  m.scale.set(32 / PPU, 32 / PPU, 1);
+  m.scale.set(32 / UPU, 32 / UPU, 1);
   m.renderOrder = 25;
   m.userData.frames = 5;
   return m;

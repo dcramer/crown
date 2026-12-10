@@ -1202,7 +1202,7 @@ export class Effects {
   private spriteFx(kind: 'flame' | 'boom' | 'bigflame', x: number, y: number, z: number, life: number, scale = 1) {
     if (this.sfx.length >= SFX_MAX) return;
     const m = kind === 'boom' ? explosionSprite() : flameSprite(kind === 'bigflame');
-    // shown 1:1 (the strip draws the blast about 20 px across, a man and a half), and a little
+    // shown 1:1 on the units' grid (the strip draws the blast about 20 px across, a man and a half), and a little
     // see-through so the fighters it lands on still show
     if (kind === 'boom') (m.material as THREE.MeshBasicMaterial).opacity = 0.85;
     else m.scale.multiplyScalar(scale);

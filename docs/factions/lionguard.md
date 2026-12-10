@@ -11,9 +11,9 @@ Owner: the faction-homages session (on the asymmetry session's Lionguard). Statu
 The Lionguard became **the Empire of Ages** in the redesign of 2026-12-01 (design page: https://claude.ai/artifact/RZqbqoHYHBsoAiBzRC5qbf): Wendmere counts its history in Ages and is sure it's due another.
 
 1. **Four Ages** (`ageReached` in `src/core/Lionguard.ts`). The **Feudal Age** is a research at the Town Sentry (800 gold, 50 s) that needs a Barracks and a House (the "two buildings of the Dim Age"). The Archery Range, the Blacksmith, the Watch Tower and Scout Cavalry wait on it. The **Castle** and **Imperious Ages** are the Town Sentry's two tiers. Every side hears the fanfare. For each Age past the Dim, the infantry and cavalry lines gain 1 attack and 1 armour and the archers 1 piercing (`ageSteps`, `Player.upgraded`), and the lines rename: Militia → Man-at-Arms → Long Swordsman → Longer Swordsman; Scout Cavalry → Knight → Cavalierish → Paladin (with the Paladin Order).
-2. **The Town Sentry and the bell.** The Sentry shoots arrows (range 6) and holds up to 10 Villeins, shooting faster for each inside. **Ring the Bell** sends every Villein within 12 tiles inside; ringing again sends them back out.
-3. **Monks and relics** (`src/core/Relics.ts`). The Monk heals without research (decision 17), sings the **Hymn of Turning** (a converted worker joins the converter's people and builds from their menu) and, with the Monastery's research, casts **Shepherding**. Relics come from lairs, plus two mirrored ones on any map with an Empire side. On such a map **only Monks lift relics** (decision 12): a Monk walks one to a Monastery, where it pays 0.75 gold a second for good. A fallen Monk drops it; a razed Monastery spills what it held.
-4. **Trebuchets and the Castle.** The Trebuchet (trained at the Barracks once the Castle Age and a Blacksmith stand) has range 11 and a minimum of 3, and takes 4 s to unpack before it throws. The **Castle** (`fortress`, Castle Age, 1,400 + 300) shoots 7 tiles and trains **Longbowmen** (range 6, sight 8), who take the archery upgrades.
+2. **The Town Sentry and the bell.** The Sentry shoots arrows (range 6) and holds up to 10 Villeins, shooting faster for each inside. **Ring the Bell** sends every Villein within 12 tiles inside; ringing again sends them back out. **Gloom** (the Loom, at a Town Sentry of any Age: one Villein's price, 400 gold, 25 s) gives every Villein, those standing included, +15 health and +1 armour (2026-12-09).
+3. **Monks and relics** (`src/core/Relics.ts`). The Monk heals without research (decision 17), sings the **Hymn of Turning** (a converted worker joins the converter's people and builds from their menu; a camp packed on the road is a building and doesn't hear it) and, with the Monastery's research, casts **Shepherding**. Relics come from lairs, plus two mirrored ones on any map with an Empire side. On such a map **only Monks lift relics** (decision 12): a Monk walks one to a Monastery, where it pays 0.75 gold a second for good. A fallen Monk drops it; a razed Monastery spills what it held.
+4. **Trebuchets and the Castle.** The Trebuchet (trained at the Barracks once the Castle Age and a Blacksmith stand) has range 11 and a minimum of 3, takes 4 s to unpack before it throws, and once set up takes 4 s to pack up where it stands before it rolls (2026-12-09). The **Castle** (`fortress`, Castle Age, 1,400 + 300) shoots 7 tiles and trains **Longbowmen** (range 6, sight 8), who take the archery upgrades.
 5. **The Wonder** (`src/core/Wonder.ts`; the Empire's ultimate, decision 5). In the Imperious Age: 4×4, 4,000 gold and 1,000 aether, 240 s of one Villein's work, one at a time, with **at most 4 builders** (decision 11). Laying it out and finishing it are announced to every side. A finished Wonder starts a countdown on every side's top bar: **5 minutes in a duel, 8 with more than two sides.** If it still stands at zero, its alliance wins. Razing it stops the clock. It can't be captured.
 6. **No air** (decision 17): no Skyhawk, Ornithopter or Eyrie. The Siege Workshop makes Powder Sappers. The **Watch, Guard and Bombard Towers detect** what hides (decision 4).
 7. **Houses feed 5** (decision 6), the Town Sentry 4 at every Age.
@@ -77,7 +77,7 @@ They came from the west to claim the Vale for the Crown, and to seal its wells u
 | `ranged` | Archer | Shared stats, +1 piercing an Age. From the Archery Range (Feudal). |
 | `longbow` | Longbowman | From the Castle: range 6, sight 8, piercing 7. |
 | `cavalry` | Scout Cavalry line | From the Feudal Age; slower (1.95). Paladins cast Sun's Mercy. |
-| `siege` | Trebuchet | Range 11, minimum 3, unpacks in 4 s. From the Barracks, with the Castle Age and a Blacksmith. |
+| `siege` | Trebuchet | Range 11, minimum 3, unpacks in 4 s and packs up in 4. From the Barracks, with the Castle Age and a Blacksmith. |
 | `caster` | Monk | Heals (no research), the Hymn of Turning, Shepherding (the Monastery's research). Lifts and carries relics. |
 | `sapper` | Powder Sapper | From the Siege Workshop. |
 | `lionknight` | Dame Isolde | The champion (below). |
@@ -110,6 +110,7 @@ Rules 2 and 3 above.
 - Researches the Feudal Age as soon as it can, ahead of any reserve; then the Castle and Imperious Ages with the shared tier-up.
 - Rings the bell when three or more foes stand at the Sentry with fewer of its own soldiers there, and gives the all-clear when they've gone.
 - Sends idle Monks for the nearest relic and walks carriers home; Monks heal, sing at the dearest foe within 9 tiles (walking into the hymn's 5), and shepherd. It keeps three Monks (one fetching relics, two to sing), saving their 900 gold unless the Imperious Age or the Wonder is being saved for. Before (2026-12-02), the army's spending left the Monastery idle most of a game, about one Monk stood at a time, and `hymn.turned` came from a single game in ten. Now hymns come in three or four games of the ten.
+- Doesn't learn Gloom yet (2026-12-09): taken with the other research it tipped the AI gate's `imperious` games (the foes' soldiers idled past the target in two of four), so it waits for ai-design to fit it into the plan.
 - Raises the Castle right after the Monastery and trains Longbowmen there.
 - Once the Imperious Age stands, saves the Wonder's gold and aether, lays it near home and puts its four Villeins on it.
 - A watchtower beside every works away from the hall.
@@ -132,7 +133,7 @@ The Empire's late counters are judged in the `empire` scenario: ten 30-minute ga
 ## As built
 
 Where it lives:
-- **Mechanics:** `src/core/Lionguard.ts` (the Ages, the bell and the Sentry's arrows, Isolde's cleave and charge, the Hymn), `src/core/Relics.ts`, `src/core/Wonder.ts`.
+- **Mechanics:** `src/core/Lionguard.ts` (the Ages, the bell and the Sentry's arrows, Gloom, Isolde's cleave and charge, the Hymn); the Trebuchet's pack-up in `Unit.packingUp`, `src/core/Relics.ts`, `src/core/Wonder.ts`.
 - **Hooks:** `Game` (the Wonder in `checkEnd`, the Ages, relics on the map); `Player` (`ageSteps`); `Autocast.knowsSpell` (the Monk's heal); `Sites` (only Monks lift relics on an Empire map). Command: `bell`.
 - **AI:** `src/ai/LionAI.ts`.
 - **Art:** what's still borrowed is in [ART-TODO.md](ART-TODO.md); a redrawn base per Age is not built.
@@ -141,9 +142,7 @@ Where it lives:
 **Balance:** none until all six peoples are rebuilt (the user's call). The Lionguard-era log is in this file's git history before 2026-12-02.
 
 **Not built yet:**
-- a redrawn base for each Age;
-- Gloom (the Villeins' hp research);
-- the Trebuchet packing up before it moves (it unpacks to throw; moving needs no pack-up step yet).
+- a redrawn base for each Age.
 
 ## Open questions
 

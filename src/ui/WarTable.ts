@@ -211,7 +211,7 @@ export class WarTable {
 
     const me = g.localTeam;
     // a building is remembered once its ground is explored; a vein or village out in the blank is not yet known
-    const seen = (e: Entity) => e.team === me || g.isVisible(e) || (e instanceof Building && (g.fog.revealAll || g.fog.isExplored(e.cx, e.cz)));
+    const seen = (e: Entity) => e.team === me || g.isVisible(e) || (e instanceof Building && !e.def.veiled && (g.fog.revealAll || g.fog.isExplored(e.cx, e.cz)));
     // seals: buildings and sites
     for (const e of g.entities) {
       if (!(e instanceof Building) || e.dead || e.removed || !seen(e)) continue;

@@ -12,9 +12,6 @@ export function pester(g: Game, team: Team, id: number) {
   g.fx.strip('wool', u.pos.x, u.pos.z);
   g.sound.play('baa', u.pos);
   g.sound.play('thud', u.pos);
-  u.hp = 0;
-  u.dead = true;
-  g.onDeath(u, null);
-  u.dispose();
+  g.perish(u);
   g.notify(team, 'That sheep had had enough', 'info');
 }

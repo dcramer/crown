@@ -121,7 +121,7 @@ interface Haul {
 const STILL: Unit['path'] = Object.freeze([]);
 
 const tmp = new Vec3();
-const isInfantry = (u: Unit) => u.domain === 'land' && u.def.radius <= 0.5 && u.key !== 'critter' && !u.def.hero;
+const isInfantry = (u: Unit) => u.domain === 'land' && u.def.radius <= 0.25 && u.key !== 'critter' && !u.def.hero;
 
 export class Gnash {
   /** Crystal on each tile, in gold. */
@@ -704,11 +704,7 @@ export class Gnash {
     if (g.isVisible(b)) g.fx.seized(b, u.team);
     g.companies.seize(b, u.team as Team, 'by a Drudge');
     count(g, u.team, USE.captured);
-    u.hp = 0;
-    u.dead = true;
-    u.setSelected(false);
-    g.deselect(u);
-    u.dispose();
+    g.vanish(u);
   }
 
   /** The Prophet can't be trained while she is on her way back. */
