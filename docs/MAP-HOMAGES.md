@@ -606,13 +606,13 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
   - The field is nobody's, and holds 6,000 gold in all: a fifth blooms at once, and the rest regrows into what's stripped at 2 gold a second.
   - It stings any infantry standing in it, whatever the match. Only a Gnash side's Hogvesters strip it.
   - A field in the match wakes the crystal sim even with no Gnash side, so it stings in a Crown-against-Thornwild game too.
-  - **Not yet:** burning a field to deny it (the other peoples' way in). That is a Gnash.ts rule and the Gnash session's to add; the fields take it as soon as it exists.
+  - Burning one to deny it (the other peoples' way in, `Gnash.torches`, 2026-12-09): soldiers of any other people holding its heart, with no Gnash soldier and no foe of theirs beside them, for 12 soldier-seconds (three of them hurry it to 4). Burnt, it is gone for good. No AI sets out to burn one yet (ai-design's).
 - **Where:** `src/world/bitterium.ts layWild`: the tile nearest a mark whose 7×7 lies on open ground off the road, with no site's middle within 10 tiles, and so do all its images under the map's symmetry. The trees in each field are cut (crystal grows under none).
   - **The Cinderwaste:** two fields, the mark [106, 138] and its half-turned twin. They land at [107, 137] and [148, 118] on every layout tested, between the rich vein and the vents.
   - **The Wheelfen** (the user's 2026-12-01 decision: the maps that lean C&C): eight fields. The mark is [70, 160], in each corner's fen toward a hall's ford, mirrored across the corner's diagonal and turned a quarter at a time, so every hall has one 36 tiles' walk out.
 - **Look:** the Gnash's crystal overlay (`render/CrystalOverlay.ts`), unchanged.
 - **mapcheck:** the Cinderwaste: bitteriumNear 106 and bitteriumFar 149.5, alike for both seats. The Wheelfen: bitteriumNear 35.9 for all eight seats, bitteriumFar 217–217.8. No flags.
-- **Usage counter:** none yet. Gold hauled from a wild field, and fields burnt, both live in Gnash.ts. They're for the Gnash session to count (`bitterium` in the table above).
+- **Usage counter:** `bitterium.burnt`, fields a side burnt (the Cinderwaste and the Wheelfen, floor 0.25). Gold hauled from a wild field isn't counted yet.
 - **Test:** `tests/waste-lean.test.ts`: the pair on every seed and layout tested, twinned, in the Scar, and the switch; a field blooming and stinging with no Gnash side, and nothing with the switch off. `tests/wheel-lean.test.ts`: eight on every seed and layout tested, closed under the turn and the mirror, the switch, and every field blooming.
 - **Determinism:** the Cinderwaste's vent stage walks both bands across the Scar's fields, and the Wheelfen's sluice stage sends a third band through a corner's field. The Gnash stage already strips a wild field.
 

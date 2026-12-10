@@ -45,6 +45,9 @@ const USE = {
   obelisk: defineUsage({ id: 'obelisk.raised', about: 'Obelisks of Night put down', people: 'horn', min: 0.5, after: 20 }),
 };
 
+/** Wild fields burnt (the map's counter: MAP-HOMAGES `bitterium`). */
+const BURNT = defineUsage({ id: 'bitterium.burnt', about: 'Wild Bitterium fields a side burnt', maps: ['waste', 'wheel'], feature: 'bitterium', after: 12, min: 0.25 });
+
 /** Laid by a Stealth Boar's rider (Combat.ts): counted there. */
 export const RUNES_LAID = defineUsage({ id: 'runes.laid', about: 'Rune Traps laid by Stealth Boars', people: 'horn', min: 0.5, after: 20 });
 
@@ -52,8 +55,11 @@ export const RUNES_LAID = defineUsage({ id: 'runes.laid', about: 'Rune Traps lai
 export const GNASH = {
   /** A field: rings beyond the blossom's footprint, crystal a tile holds, gold a second the blossom pours, and what it is worth. */
   field: { reach: 4, cap: 300, pour: 24, worth: 1.25, regrow: 2, creep: 6, every: 2, head: 1200 },
-  /** A wild field (a map's): rings around its heart, and gold a second its store regrows into it. */
-  wild: { reach: 3, regrow: 2 },
+  /**
+   * A wild field (a map's): rings around its heart, and gold a second its store regrows into it; and its burning: the
+   * seconds one soldier holds the heart to burn it, the most that hurry it, and how near (tiles) they stand.
+   */
+  wild: { reach: 3, regrow: 2, torch: 12, crew: 3, near: 1.5 },
   /** Infantry in crystal lose this a second (the Gnash's own `own`, none after Bitter Blood). */
   burn: { foe: 3, own: 1, every: 0.5 },
   /** A Hogvester's load and how fast it fills (a load the more for the road home: still ten seconds' filling). */
@@ -104,6 +110,8 @@ interface Field {
   dry: boolean;
   /** The tiles its outer ring reaches, inclusive: x0, z0, x1, z1. */
   box: [number, number, number, number];
+  /** A wild field's burning so far, in soldier-seconds at its heart. */
+  torch: number;
 }
 
 interface Haul {
@@ -198,7 +206,7 @@ export class Gnash {
         ring.push(r);
       }
     }
-    const f: Field = { b, vein, id, tiles, ring, open: 1, creepT: GNASH.field.creep, dry: vein.gold <= 0, box: [tx - R, tz - R, tx + s - 1 + R, tz + s - 1 + R] };
+    const f: Field = { b, vein, id, tiles, ring, open: 1, creepT: GNASH.field.creep, dry: vein.gold <= 0, box: [tx - R, tz - R, tx + s - 1 + R, tz + s - 1 + R], torch: 0 };
     this.fields.push(f);
     return f;
   }
@@ -291,6 +299,59 @@ export class Gnash {
         if (u.dead || u.hidden || !isInfantry(u)) continue;
         if (this.crystal[toTile(u.pos.z) * N + toTile(u.pos.x)] > 0) u.damage(rate * step, null);
       }
+    }
+  }
+
+  /**
+   * The others' way in (the one crystal rule): a wild field burns when soldiers of a side that isn't the Gnash hold its
+   * heart, with no Gnash soldier and no foe of theirs beside it, for `torch` seconds (up to `crew` of them the faster).
+   * Let go, the fire dies back as fast. Burnt, its crystal is gone and it grows no more. No order is needed: as with
+   * the wrecks, whoever stands there does it, and an army walking through doesn't stand there long enough.
+   */
+  private torches(step: number) {
+    const g = this.game,
+      W = GNASH.wild;
+    for (let i = this.fields.length - 1; i >= 0; i--) {
+      const f = this.fields[i];
+      if (f.b) continue;
+      const heart = -f.id - 1,
+        hx = tc(heart % N),
+        hz = tc((heart / N) | 0);
+      let side = -1,
+        n = 0,
+        held = false;
+      for (const e of g.spatial.near(hx, hz, W.near * TILE)) {
+        if (!(e instanceof Unit) || e.dead || e.hidden || e.domain !== 'land' || e.team === NEUTRAL || e.def.monster || e.key === 'critter') continue;
+        if (dhypot(e.pos.x - hx, e.pos.z - hz) > W.near * TILE) continue;
+        if (e.faction === 'horn' || (side >= 0 && !g.allied(e.team, side as Team))) {
+          held = true;
+          break;
+        }
+        if (side < 0) side = e.team;
+        n++;
+      }
+      if (held || !n) {
+        f.torch = Math.max(0, f.torch - step);
+        continue;
+      }
+      f.torch += step * Math.min(n, W.crew);
+      tmp.set(hx, 0.2, hz);
+      g.fx.flame(tmp, 0.8);
+      if (f.torch < W.torch) continue;
+      // burnt: what lies there goes up, and the store with it
+      for (let k = 0; k < f.tiles.length; k++) {
+        const t = f.tiles[k];
+        if (this.crystal[t] <= 0) continue;
+        this.crystal[t] = 0;
+        if (k % 3 === 0) g.fx.flame(tmp.set(tc(t % N), 0.2, tc((t / N) | 0)), 1.2);
+      }
+      g.fx.scorch(tmp.set(hx, 0, hz), 3);
+      f.vein.gold = 0;
+      this.fields.splice(i, 1);
+      this.version++;
+      count(g, side as Team, BURNT);
+      g.notify(side as Team, 'Wild Bitterium burnt: no Gnash will harvest that field', 'good');
+      for (const p of g.players) if (p.faction === 'horn' && !g.allied(p.team, side as Team)) g.notify(p.team, 'A wild Bitterium field was burnt', 'warn');
     }
   }
 
@@ -862,6 +923,7 @@ export class Gnash {
     if (this.burnT <= 0) {
       this.burnT += GNASH.burn.every;
       this.burn(GNASH.burn.every);
+      this.torches(GNASH.burn.every);
     }
     this.haulT += dt;
     if (this.haulT >= 10) {
@@ -886,6 +948,7 @@ export class Gnash {
     for (const f of this.fields) {
       mix(f.id);
       mix(f.open);
+      mix(Math.round(f.torch * 64));
       for (const t of f.tiles) total += this.crystal[t];
     }
     mix(Math.round(total * 64));
@@ -912,12 +975,12 @@ export function boarStrikes(u: Unit) {
   if (u.key === 'cavalry' && u.concealed && boarHidden(u)) count(u.game, u.team, USE.boar);
 }
 
-/** Can this side's seat pack into a Mobile Construction Yak? */
 /** A Gnash Drudge seeds blossoms but raises nothing else: the Yurt's sidebar does (a Spirit Well too, on stones or a seep). */
 export const drudgeRefuses = (u: Unit, key: BuildingKey) => u.faction === 'horn' && u.isWorker && key !== 'mineworks';
 /** What the player hears when a Drudge is sent to raise one. */
 export const drudgeRefusal = (key: BuildingKey) => `Drudges raise no ${BUILDING_NAMES.horn[key]}: place one from the ${BUILDING_NAMES.horn.hall}'s sidebar`;
 
+/** Can this side's seat pack into a Mobile Construction Yak? */
 export const yurt = (b: Building) => b.faction === 'horn' && b.team !== NEUTRAL && isSeat(b.key);
 
 /**
