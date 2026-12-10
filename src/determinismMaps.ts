@@ -37,7 +37,7 @@ import { DAY } from './core/Weather';
 import { TIDE, type ShiftKind } from './core/Shifts';
 import { dhypot } from './core/dmath';
 import { RUN } from './core/Wargs';
-import { takeRuins } from './determinismHomages';
+import { drinkAtSprings, takeRuins } from './determinismHomages';
 
 /** Game times just before each kind's ground opens, and just before it closes again (the large maps' kinds are staged in determinismLarge.ts). */
 const TIMES: Partial<Record<ShiftKind, { open: number; close: number }>> = {
@@ -214,6 +214,8 @@ export const wispStage = {
           if (p) g.spawnUnit(i % 2 ? 'melee' : 'ranged', t, g.players[t].faction, p.x, p.z);
         }
     if (g.frameNo === 4 * 60) for (const t of [0, 1] as Team[]) g.apply(t, moveCmd(g.players[t].units.filter((u) => !u.dead && !u.isWorker), l[t].x + 12, l[t].z, 'move'));
+    // and the Rush Bridges' springs and pools: hurt soldiers and spent casters of both sides meet at each
+    if (g.frameNo === 6 * 60) drinkAtSprings(g);
   },
 };
 

@@ -2291,6 +2291,7 @@ export function buildingDesc(k: BuildingKey, f: Faction) {
     bridge: 'Timber on old stone piers. It burns; workers can repair it.',
     watchstone: `Stand beside it with no foe there and see ${STONE.sight} tiles around it. It wears its holder's colour for all to see, hidden or not.`,
     spring: `Anyone's units within ${SPRING.reach} tiles heal ${SPRING.hp} health a second, foes included. Nobody owns it.`,
+    pool: `Anyone's casters within ${SPRING.reach} tiles regain ${SPRING.mana} aether a second, foes included. Nobody owns it.`,
     shrine: `Stand beside it with no foe there, and while its relic rests on it your units within ${SHRINE.aura} tiles see a tenth farther. A Monastery's Monk may lift the relic and carry it home.`,
     rocks: 'Boulders shutting a narrow way through the ridge. Order an army to break them and the way is open for good.',
     stables: `Needed to train ${unitName(f, 'cavalry')}s.`,

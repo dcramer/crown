@@ -70,14 +70,16 @@ function wadeIn(g: Game) {
   for (const t of [0, 1] as Team[]) g.apply(t, orderCmd(band[t], { type: 'standGround' }));
 }
 
-/** Hurt soldiers of both sides meet at each Mending Spring and fight in its water: it mends them all. */
-function drinkAtSprings(g: Game) {
+/** Hurt soldiers of both sides meet at each Mending Spring and fight in its water: it mends them all. At a Still Pool,
+ * spent casters meet instead. */
+export function drinkAtSprings(g: Game) {
   for (const b of g.entities) {
-    if (!(b instanceof Building) || b.key !== 'spring') continue;
+    if (!(b instanceof Building) || (b.key !== 'spring' && b.key !== 'pool')) continue;
     for (const t of [0, 1] as Team[])
       for (let k = 0; k < 3; k++) {
-        const u = g.spawnUnit(k ? 'melee' : 'ranged', t, g.players[t].faction, b.cx + (t ? 4 : -4), b.cz - 2 + k * 2);
+        const u = g.spawnUnit(b.key === 'pool' ? (k ? 'caster' : 'melee') : k ? 'melee' : 'ranged', t, g.players[t].faction, b.cx + (t ? 4 : -4), b.cz - 2 + k * 2);
         u.hp = Math.ceil(u.maxHp / 2);
+        u.mana = 0;
       }
   }
 }

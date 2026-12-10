@@ -626,9 +626,14 @@ function shrine(full: boolean, held: boolean) {
 }
 
 const SPRING_WATER = [0x2a4a5a, 0x4a7a8a, 0x8ab8c0, 0xd0ecee];
+/** The Still Pool's: aether, violet, darker and stiller. */
+const POOL_WATER = [0x2a1e44, 0x48327a, 0x8a6ac8, 0xd8c8f4];
 
 /** A Mending Spring: a round basin of worn stone brimming with pale water, a cracked spout, moss where it spills. */
-function spring(p: Pix, F: number) {
+const spring = (p: Pix, F: number) => basin(p, F, SPRING_WATER);
+
+/** A basin of worn stone brimming with water of the given colours (pale for a spring, violet for a Still Pool). */
+function basin(p: Pix, F: number, SPRING_WATER: number[]) {
   layer(p, (q) => q.ellipse(16, F + 18, 15, 9, (x, y) => (hash2(x, y, 91) < 0.3 ? MOSS[1] : hash2(x, y, 92) < 0.5 ? MOSS[0] : EARTH[1])), false);
   layer(p, (q) => {
     // the rim, lit along its back edge
@@ -686,6 +691,7 @@ export function featureHero(k: BuildingKey, links: number): Hero | null {
   // (a shrine's links: 1 + its holder, or 0, plus 16 while its relic is on it)
   if (k === 'shrine') return hero(2, 22, shrine(links >= 16, (links & 15) > 0));
   if (k === 'spring') return hero(2, 8, spring);
+  if (k === 'pool') return hero(2, 8, (p, F) => basin(p, F, POOL_WATER));
   if (k === 'goldmine' && links)
     return hero(3, 18, (p, F, S) => {
       goldMine(p, F, S);

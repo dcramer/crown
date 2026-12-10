@@ -174,7 +174,11 @@ export const MAPS: readonly MapInfo[] = [
     max: 6,
     sides: 2,
     theme: 'swamp',
-    features: [{ id: 'wisps', name: 'the bog lights', off: (map) => void (map.wisps = 0) }],
+    features: [
+      { id: 'wisps', name: 'the bog lights', off: (map) => void (map.wisps = 0) },
+      { id: 'spring', name: 'the Mending Springs', off: (map) => void (map.springs.length = 0) },
+      { id: 'pool', name: 'the Still Pools', off: (map) => void (map.pools.length = 0) },
+    ],
     generate: (map, seed, _sides, layout) => generateMirefields(map, seed, layout),
   },
   {

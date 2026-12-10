@@ -90,7 +90,7 @@ export class Sites {
     if (this.placed.some((b) => b.removed)) this.placed = this.placed.filter((b) => !b.removed);
     this.tendVillages(step);
     this.mend(step);
-    if (this.g.map.springs.length) mendAtSprings(this.g, step);
+    if (this.g.map.springs.length || this.g.map.pools.length) mendAtSprings(this.g, step);
     this.tendPickups(step);
     this.mendBridges();
     this.pedlar.tick();

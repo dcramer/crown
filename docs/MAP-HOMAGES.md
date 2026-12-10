@@ -477,3 +477,12 @@ Each feature below is behind its own switch, scored per seat by `mapcheck`, test
 - **Test:** `tests/hearth-lean.test.ts` (the eight floor veins and only they, the switch, the yield in play).
 - **Determinism:** the Hearthmouth's large-map stage plays with the seams on.
 
+### The Mirefields' Mending Springs and Still Pools (`mire:-spring`, `mire:-pool`, 2026-12-09)
+
+- **What:** the Vale's Mending Spring (`Springs.ts`), and its twin the Still Pool: a basin of violet water where anyone's casters within 4 tiles regain 3 aether a second (on top of their own 0.9), foes included.
+- **Where:** the plan said "on the Rush Bridge island", but there is none: the channel runs the crease between the sides, crossed by two Rush Bridges (half-turned twins). So by the near bridge a spring on the south-west bank and a pool on the north-east, each beside the bridge's foot, upstream; the far bridge has their twins. Each side has a spring at one bridge and a pool at the other, on its own bank. `mirefields.ts` snaps each to the nearest 2×2 of open land off the road, clear of sites, whose twin is too.
+- **mapcheck** (6 seats, layouts 100–109, no flags), by seat: `springNear` 126.7/96.5/114.9, `springFar` 148.5/148.2/132, `poolNear` 128.3/119.2/92.7, `poolFar` 146.9/134.7/145.3, the same for the far team rank by rank. Within a team the west hall is nearer the spring and the south hall nearer the pool. `chokeFoe` 3.2–3.3 → 3.1–3.2 (a basin narrows a bank a little); every other metric as main's.
+- **Usage counters:** `spring.mended` now on the Mirefields too; `pool.drunk` (caster-seconds, floor 10). Both wait for a `springs` scenario, as the Vale's does.
+- **Test:** `tests/mire-lean.test.ts` (twins on open land over seeds and layouts, a spring on one bank and the pool across, the switches; a pool fills both sides' casters, not one out of reach; a spring mends).
+- **Determinism:** the Mirefields' bog-lights stage also brings hurt soldiers and spent casters of both sides to every spring and pool.
+
